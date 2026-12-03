@@ -330,6 +330,15 @@ theorem finrank_complexOn_X [StrongRankCondition R] (n : ℕ) :
   -- The carrier of `ModuleCat.of R A` is `A` itself.
   exact (finrank_finsupp_self (R := R)).trans Nat.card_eq_fintype_card.symm
 
+/-- There are no Morse chains with value in `s` above the dimension: every Morse index is at most
+the dimension of the model space. -/
+theorem isZero_complexOn_X_of_finrank_lt {n : ℕ} (hn : finrank ℝ E < n) :
+    IsZero ((C.complexOn s).X n) := by
+  rw [complexOn_X, ModuleCat.isZero_iff_subsingleton]
+  have : IsEmpty (MorseGenerators E f n s) :=
+    ⟨fun p ↦ (manifoldMorseIndex_le_finrank.trans_lt hn).ne p.property.1⟩
+  infer_instance
+
 /-- If all critical values of critical points in `s` agree, all coefficients between these critical
 points vanish, so the Morse boundary with values in `s` vanishes. -/
 theorem boundaryOn_eq_zero {s : Set ℝ}
