@@ -12,8 +12,7 @@ import TauCeti.Analysis.InnerProductSpace.Positive.Definite
 import TauCeti.Analysis.Sobolev.LipschitzDomain.GraphPatch
 import TauCeti.Analysis.Sobolev.LipschitzDomain.Wkp.RellichKondrachov
 import TauCeti.Analysis.PDE.Regularity.Hessian.VanishingMeanOscillation.Dirichlet
-import TauCeti.MeasureTheory.Function.BoundedMeanOscillation.Bilinear
-import Mathlib.Topology.UrysohnsLemma
+import TauCeti.Analysis.PDE.Regularity.Hessian.VanishingMeanOscillation.Extension
 
 /-!
 # The `W^{2,p}` Dirichlet problem for coefficients of vanishing mean oscillation
@@ -64,9 +63,8 @@ Theorem 9.15 (`TauCeti.exists_norm_le_of_traceCLM_comp_iteratedGradient_add_inne
   `eq_zero_of_traceCLM_comp_iteratedGradient_add_mul_eq_zero_of_memVMO`). That regularity asks
   for a coefficient elliptic on all of `ℝ^{n+1}`. The blend `(1 - ψ) I + ψ A`, for a continuous
   cutoff `0 ≤ ψ ≤ 1` equal to `1` on `closure Ω` with compact support in the set where `A` is
-  elliptic, is one: it agrees with `A` on `Ω`, and it keeps vanishing mean oscillation, since
-  `ψ (A - I)` is the product of a bounded function of vanishing mean oscillation with a uniformly
-  continuous one (`TauCeti.MemVMO.bilinear`).
+  elliptic, is one: it agrees with `A` on `Ω` and keeps vanishing mean oscillation
+  (`TauCeti.MemVMO.exists_memVMO_forall_inner_and_eqOn`).
 * **The a priori estimate.** The global estimate `‖u‖ ≤ C (‖L u‖ + ‖u‖_{Lᵖ})`
   (`TauCeti.PDE.exists_norm_le_of_memVMO_of_lipschitzWith_fderiv_graph`), Rellich–Kondrachov on the
   Lipschitz domain `Ω` and uniqueness remove `‖u‖_{Lᵖ}` by Peetre's argument
@@ -104,56 +102,6 @@ open Wkp
 variable {n : ℕ} {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
 local notation "E" => EuclideanSpace ℝ (Fin (n + 1))
-
-/-- A coefficient of vanishing mean oscillation, bounded by `Λ` and elliptic with constant `λ` on
-an open set `W` containing a compact set `K`, agrees on `K` with a coefficient of vanishing mean
-oscillation that is elliptic with constant `min 1 λ` and bounded by `max 1 Λ` on all of `ℝ^{n+1}`:
-the blend `(1 - ψ) I + ψ A` for a continuous cutoff `0 ≤ ψ ≤ 1` equal to `1` on `K` with compact
-support in `W`. -/
-private theorem exists_memVMO_forall_inner_and_eqOn {A : E → E →L[ℝ] E} (hA : MemVMO A volume)
-    {Λ : ℝ≥0} (hAΛ : ∀ y, ‖A y‖ ≤ Λ) {K W : Set E} (hK : IsCompact K) (hW : IsOpen W)
-    (hKW : K ⊆ W) {lam : ℝ} (hell : ∀ y ∈ W, ∀ ξ, lam * ‖ξ‖ ^ 2 ≤ ⟪A y ξ, ξ⟫_ℝ) :
-    ∃ A' : E → E →L[ℝ] E, MemVMO A' volume ∧ (∀ y ξ, min 1 lam * ‖ξ‖ ^ 2 ≤ ⟪A' y ξ, ξ⟫_ℝ) ∧
-      (∀ y, ‖A' y‖ ≤ max 1 (Λ : ℝ)) ∧ EqOn A' A K := by
-  obtain ⟨ψ, hψK, hψW, hψc, hψ01⟩ := exists_continuous_one_zero_of_isCompact hK hW.isClosed_compl
-    (disjoint_compl_right_iff_subset.2 hKW)
-  refine ⟨fun y => (1 - ψ y) • ContinuousLinearMap.id ℝ E + ψ y • A y, ?_, fun y ξ => ?_,
-    fun y => ?_, fun y hy => ?_⟩
-  · -- `(1 - ψ) I + ψ A = I + ψ (A - I)`, and `ψ (A - I)` is a product of a bounded function of
-    -- vanishing mean oscillation with a uniformly continuous one.
-    have hI : MemVMO (fun _ : E => ContinuousLinearMap.id ℝ E) volume := memVMO_const _
-    have hB := (hA.sub hI).bilinear
-      (ContinuousLinearMap.lsmul ℝ ℝ).flip (M := Λ + 1)
-      (ae_of_all _ fun y => (norm_sub_le _ _).trans (by
-        push_cast
-        exact add_le_add (hAΛ y) ContinuousLinearMap.norm_id_le))
-      (hψc.uniformContinuous_of_continuous ψ.continuous) (N := 1)
-      (fun y => by simpa [abs_of_nonneg (hψ01 y).1] using (hψ01 y).2)
-    convert hI.add hB using 1
-    funext y
-    simp only [Pi.add_apply, Pi.sub_apply, ContinuousLinearMap.flip_apply,
-      ContinuousLinearMap.lsmul_apply]
-    module
-  · by_cases hy : y ∈ W
-    · exact ContinuousLinearMap.min_one_mul_norm_sq_le_inner_one_sub_smul_id_add_smul_apply
-        (hell y hy) (hψ01 y) ξ
-    · -- Off `W` the blend is the identity.
-      have h0 :
-          (1 - ψ y) • ContinuousLinearMap.id ℝ E + ψ y • A y = ContinuousLinearMap.id ℝ E := by
-        rw [show ψ y = 0 from hψW hy]
-        module
-      beta_reduce
-      rw [h0, ContinuousLinearMap.id_apply, real_inner_self_eq_norm_sq]
-      exact mul_le_of_le_one_left (sq_nonneg _) (min_le_left _ _)
-  · -- A convex combination of `I` and `A y`, both in the closed ball of radius `max 1 Λ`.
-    have h := (convex_closedBall (0 : E →L[ℝ] E) (max 1 Λ))
-      (mem_closedBall_zero_iff.2 (ContinuousLinearMap.norm_id_le.trans (le_max_left _ _)))
-      (mem_closedBall_zero_iff.2 ((hAΛ y).trans (le_max_right _ _)))
-      (sub_nonneg.2 (hψ01 y).2) (hψ01 y).1 (sub_add_cancel 1 (ψ y))
-    exact mem_closedBall_zero_iff.1 h
-  · beta_reduce
-    rw [show ψ y = 1 from hψK hy]
-    module
 
 /-- The a priori estimate for the Dirichlet problem with VMO coefficients, in the range of
 exponents where uniqueness is known: `n + 1 < p`, or `n + 1 < 2p` without drift. -/
@@ -210,7 +158,7 @@ private theorem exists_norm_le_of_memVMO_of_lt_or_lt_two_mul_of_eq_zero
       · -- Without drift, `n + 1 < 2p` suffices, for a coefficient elliptic everywhere that agrees
         -- with `A` on `closure Ω`.
         obtain ⟨A', hA', hell'', hA'Λ, hA'A⟩ :=
-          exists_memVMO_forall_inner_and_eqOn hA hAΛ hΩ.isCompact_closure hW hΩW hell
+          hA.exists_memVMO_forall_inner_and_eqOn hAΛ hΩ.isCompact_closure hW hΩW hell
         refine eq_zero_of_traceCLM_comp_iteratedGradient_add_mul_eq_zero_of_memVMO
           (ENNReal.one_lt_two.trans hp) hp_top (by rwa [finrank_euclideanSpace_fin]) hL hΩ hA'
           (lt_min one_pos hlam) hell'' hA'Λ hc hcκ hc0 hu0 ?_

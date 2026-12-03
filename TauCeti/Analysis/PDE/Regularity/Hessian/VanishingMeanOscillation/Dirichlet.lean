@@ -7,8 +7,6 @@ module
 
 public import TauCeti.Analysis.PDE.Regularity.Hessian.Dirichlet.Basic
 public import TauCeti.Analysis.PDE.Regularity.Hessian.VanishingMeanOscillation.Regularity
-import TauCeti.Analysis.Sobolev.LipschitzDomain.SobolevEmbedding
-import TauCeti.Analysis.Sobolev.Wkp.Embedding
 
 /-!
 # Uniqueness for the `W^{2,p}` Dirichlet problem with coefficients of vanishing mean oscillation
@@ -90,24 +88,14 @@ theorem eq_zero_of_traceCLM_comp_iteratedGradient_add_mul_eq_zero_of_memVMO (hp 
   have : IsFiniteMeasure (volume.restrict (Omega : Set F)) :=
     isFiniteMeasure_restrict.2 hb.measure_lt_top.ne
   -- The value and the weak gradient of `u` lie in `L^{2p}(Ω)`, by the Sobolev embedding
-  -- `W^{2,p}(Ω) → W^{1,2p}(Ω)`, a subcritical gain since `1/p - 1/(2p) < 1/n`, and so in `L^q(Ω)`.
+  -- `W^{2,p}(Ω) → W^{1,2p}(Ω)`, and so in `L^q(Ω)`.
   obtain ⟨huq, hgq⟩ : MemLp (value 2 u) q (volume.restrict (Omega : Set F)) ∧
       MemLp (iteratedGradient 0 (lowerOrder 1 u)) q (volume.restrict (Omega : Set F)) := by
     lift p to ℝ≥0 using hp_top
-    have hp0 : (p : ℝ≥0∞) ≠ 0 := (zero_lt_one.trans_le Fact.out).ne'
     have h2p : ((2 * p : ℝ≥0) : ℝ≥0∞) = 2 * p := by rw [ENNReal.coe_mul, ENNReal.coe_ofNat]
-    have hps : (p : ℝ≥0∞)⁻¹ < ((2 * p : ℝ≥0) : ℝ≥0∞)⁻¹ + (finrank ℝ F : ℝ≥0∞)⁻¹ := by
-      have hhalf : ((2 * p : ℝ≥0) : ℝ≥0∞)⁻¹ + ((2 * p : ℝ≥0) : ℝ≥0∞)⁻¹ = (p : ℝ≥0∞)⁻¹ := by
-        simp [ENNReal.mul_inv, ← two_mul, ← mul_assoc, ENNReal.mul_inv_cancel]
-      rw [← hhalf]
-      exact ENNReal.add_lt_add_left (ENNReal.inv_ne_top.2 (by simpa using hp0))
-        (ENNReal.inv_lt_inv.2 (by rwa [h2p]))
     have : Fact (1 ≤ ((2 * p : ℝ≥0) : ℝ≥0∞)) := ⟨(Fact.out : (1 : ℝ≥0∞) ≤ p).trans
       (by rw [h2p]; exact le_mul_of_one_le_left zero_le one_le_two)⟩
-    obtain ⟨S, hS⟩ := W1p.exists_lpEmbeddingL_of_eLpNorm_value_le subset_rfl
-      (W1p.exists_eLpNorm_value_le_of_subcritical_gain_of_isLipschitzDomain (mu := volume)
-        ENNReal.coe_ne_top hps hΩ hb)
-    obtain ⟨T, hT⟩ := Wkp.exists_sobolevEmbeddingL_succ_of_ae_eq le_rfl S hS 0
+    obtain ⟨T, hT⟩ := Wkp.exists_sobolevEmbeddingL_two_mul_of_isLipschitzDomain hpn hΩ hb
     have hq : q ≤ ((2 * p : ℝ≥0) : ℝ≥0∞) := h2p ▸ hq2p
     exact ⟨((Lp.memLp _).ae_eq (hT u).1).mono_exponent hq,
       ((Lp.memLp _).ae_eq (hT u).2).mono_exponent hq⟩
