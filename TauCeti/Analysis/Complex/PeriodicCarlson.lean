@@ -10,33 +10,27 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Complex
 import Mathlib.Analysis.Complex.Liouville
+import Mathlib.Analysis.Complex.Periodic
 import Mathlib.Analysis.Complex.ReImTopology
-import Mathlib.Analysis.Complex.RemovableSingularity
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
-import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
-import TauCeti.Analysis.Complex.IntegerCompl
-import TauCeti.Analysis.SpecialFunctions.Trigonometric.Bounds
 
 /-!
 # A periodic form of Carlson's theorem
 
 A `1`-periodic entire function `f` that vanishes at `0` and grows at most like
-`C (1 + |Im z|) ^ K e^{σ |Im z|}` with `σ < π` on the strip `0 ≤ Re z ≤ 1` vanishes identically.
-Indeed `f` vanishes at every integer, so `f z = g z sin (π z)` with `g` entire; since
-`‖sin (π z)‖ ≥ e^{π |Im z|} / 4` for `|Im z| ≥ 1`, the quotient `g` is bounded on the strip, and by
-periodicity of `‖g‖` on all of `ℂ`. By Liouville's theorem `g` is constant, and the decay of
-`g (i y)` as `y → ∞` makes the constant `0`. This is the form of Carlson's theorem
-(compare G. E. Andrews, R. Askey and R. Roy, *Special Functions*, Theorem 2.8.1) used to prove
-summation identities such as Dougall's bilateral sum.
+`C (1 + |Im z|) ^ K e^{σ |Im z|}` with `σ < 2π` on the strip `0 ≤ Re z ≤ 1` vanishes identically.
+Indeed `f e^{2πiz}` is `1`-periodic and tends to `0` at `i∞`, so by its `q`-expansion
+(`Function.Periodic.exp_decay_of_zero_at_inf`) it is `O(e^{-2π Im z})`, and `f` is bounded near
+`i∞`; likewise near `-i∞`. By periodicity `f` is bounded on `ℂ`, so it is constant by
+Liouville's theorem, and the constant is `f 0 = 0`. The bound `σ < 2π` is sharp, as `sin (2πz)`
+shows. This is the form of Carlson's theorem (compare G. E. Andrews, R. Askey and R. Roy, *Special
+Functions*, Theorem 2.8.1) used to prove summation identities such as Dougall's bilateral sum.
 
 ## Main results
 
-* `Complex.exists_differentiable_eq_mul_sin_pi_mul`: an entire function vanishing at every integer
-  is `g z * sin (π z)` with `g` entire.
-* `Complex.exp_div_four_le_norm_sin_pi_mul`, `Complex.norm_div_sin_pi_mul_le`:
-  `‖sin (π z)‖ ≥ e^{π |Im z|} / 4` for `|Im z| ≥ 1`.
-* `Complex.le_of_periodic_of_le_on_strip`, `Complex.norm_le_of_eq_mul_sin_pi_mul`: bounds
-  transferred from a strip by periodicity, and across the integers by continuity.
+* `Complex.le_of_periodic_of_le_on_strip`: bounds transferred from a strip by periodicity.
+* `Complex.exists_norm_le_of_periodic_of_norm_le`: a `1`-periodic entire function of growth
+  less than `e^{2π Im z}` at `i∞` is bounded near `i∞`.
 * `Complex.eq_zero_of_periodic_of_norm_le`: the periodic Carlson theorem for entire functions.
 * `Complex.eqOn_zero_of_periodic_of_norm_le`: the same for a function holomorphic and `1`-periodic
   on the right half-plane.
@@ -52,99 +46,6 @@ open Filter Set Topology
 open scoped Real
 
 namespace Complex
-
-/-- The zeros of `sin (π z)` are the integers. -/
-theorem sin_pi_mul_eq_zero_iff {z : ℂ} : sin (π * z) = 0 ↔ ∃ n : ℤ, z = n := by
-  rw [sin_eq_zero_iff]
-  have hπ : (π : ℂ) ≠ 0 := ofReal_ne_zero.2 Real.pi_ne_zero
-  constructor
-  · rintro ⟨k, hk⟩
-    exact ⟨k, mul_left_cancel₀ hπ (by rw [hk]; ring)⟩
-  · rintro ⟨k, rfl⟩
-    exact ⟨k, by ring⟩
-
-/-- An entire function that vanishes at every integer is divisible by `sin (π z)`: it equals
-`g z * sin (π z)` for an entire function `g`. -/
-theorem exists_differentiable_eq_mul_sin_pi_mul {f : ℂ → ℂ} (hf : Differentiable ℂ f)
-    (h : ∀ n : ℤ, f n = 0) :
-    ∃ g : ℂ → ℂ, Differentiable ℂ g ∧ ∀ z, f z = g z * sin (π * z) := by
-  set s : ℂ → ℂ := fun z => sin (π * z) with hs_def
-  have hs : Differentiable ℂ s := (differentiable_id.const_mul _).csin
-  refine ⟨fun z => if s z = 0 then deriv f z / deriv s z else f z / s z, fun z₀ => ?_,
-    fun z => ?_⟩
-  · by_cases h₀ : s z₀ = 0
-    · obtain ⟨n, rfl⟩ := sin_pi_mul_eq_zero_iff.1 h₀
-      have hball : Metric.ball (n : ℂ) 1 ∈ 𝓝 (n : ℂ) := Metric.ball_mem_nhds _ one_pos
-      -- the only zero of `s` in the unit ball around `n` is `n`
-      have hne : ∀ z ∈ Metric.ball (n : ℂ) 1, z ≠ n → s z ≠ 0 := by
-        intro z hz hzn hsz
-        obtain ⟨m, rfl⟩ := sin_pi_mul_eq_zero_iff.1 hsz
-        rw [Metric.mem_ball, dist_eq_norm, ← Int.cast_sub, norm_intCast] at hz
-        have : m - n = 0 := Int.abs_lt_one_iff.1 (by exact_mod_cast hz)
-        exact hzn (by rw [sub_eq_zero.1 this])
-      have hderiv : deriv s n = π * cos (π * n) := by
-        have : HasDerivAt (fun z : ℂ => sin (π * z)) (cos (π * n) * (π * 1)) n :=
-          ((hasDerivAt_id (n : ℂ)).const_mul (π : ℂ)).csin
-        rw [hs_def, this.deriv]
-        ring
-      have hcos : cos (π * n) ≠ 0 := by
-        intro hc
-        have := cos_sq_add_sin_sq (π * (n : ℂ))
-        rw [hc, show sin (π * (n : ℂ)) = s n from rfl, h₀] at this
-        norm_num at this
-      have hds : ∀ z ∈ Metric.ball (n : ℂ) 1, dslope s n z ≠ 0 := by
-        intro z hz
-        rcases eq_or_ne z n with rfl | hzn
-        · rw [dslope_same, hderiv]
-          exact mul_ne_zero (ofReal_ne_zero.2 Real.pi_ne_zero) hcos
-        · rw [dslope_of_ne _ hzn, slope_def_field, h₀, sub_zero]
-          exact div_ne_zero (hne z hz hzn) (sub_ne_zero.2 hzn)
-      have hq : DifferentiableAt ℂ (fun z => dslope f n z / dslope s n z) n :=
-        (((differentiableOn_dslope hball).2 hf.differentiableOn).differentiableAt hball).div
-          (((differentiableOn_dslope hball).2 hs.differentiableOn).differentiableAt hball)
-          (hds n (Metric.mem_ball_self one_pos))
-      refine hq.congr_of_eventuallyEq ?_
-      filter_upwards [hball] with z hz
-      rcases eq_or_ne z n with rfl | hzn
-      · simp only [h₀, ite_true, dslope_same]
-      · simp only [hne z hz hzn, ite_false, dslope_of_ne _ hzn, slope_def_field, h n, h₀,
-          sub_zero]
-        field_simp [sub_ne_zero.2 hzn]
-    · have hev : ∀ᶠ z in 𝓝 z₀, s z ≠ 0 := hs.continuous.continuousAt.eventually_ne h₀
-      refine ((hf z₀).div (hs z₀) h₀).congr_of_eventuallyEq ?_
-      filter_upwards [hev] with z hz
-      simp only [hz, ite_false, Pi.div_apply]
-  · by_cases hz : s z = 0
-    · obtain ⟨n, rfl⟩ := sin_pi_mul_eq_zero_iff.1 hz
-      rw [h n, show sin (π * (n : ℂ)) = s n from rfl, hz, mul_zero]
-    · simp only [hz, ite_false, show sin (π * z) = s z from rfl, div_mul_cancel₀ _ hz]
-
-/-- Away from the real axis `sin (π z)` grows exponentially: `‖sin (π z)‖ ≥ e^{π |Im z|} / 4`
-when `|Im z| ≥ 1`. -/
-theorem exp_div_four_le_norm_sin_pi_mul {z : ℂ} (hz : 1 ≤ |z.im|) :
-    Real.exp (π * |z.im|) / 4 ≤ ‖sin (π * z)‖ := by
-  have h1 := abs_sinh_im_le_norm_cos ((π : ℂ) / 2 - π * z)
-  rw [cos_pi_div_two_sub] at h1
-  have him : ((π : ℂ) / 2 - π * z).im = -(π * z.im) := by simp
-  rw [him, Real.sinh_neg, abs_neg, Real.abs_sinh, abs_mul, abs_of_pos Real.pi_pos] at h1
-  refine le_trans ?_ h1
-  set t := π * |z.im|
-  have ht : 1 ≤ t := by nlinarith [Real.two_le_pi]
-  have he : 2 ≤ Real.exp t := by linarith [Real.add_one_le_exp t]
-  have hinv : Real.exp (-t) ≤ 1 / 2 := by
-    rw [Real.exp_neg]
-    exact inv_le_of_inv_le₀ (by norm_num) (by linarith)
-  rw [Real.sinh_eq]
-  linarith
-
-/-- Dividing by `sin (π z)` gains a factor `4 e^{-π |Im z|}` when `|Im z| ≥ 1`. -/
-theorem norm_div_sin_pi_mul_le {z : ℂ} (hz : 1 ≤ |z.im|) (w : ℂ) :
-    ‖w / sin (π * z)‖ ≤ 4 * ‖w‖ * Real.exp (-(π * |z.im|)) := by
-  have hsin := exp_div_four_le_norm_sin_pi_mul hz
-  rw [norm_div, Real.exp_neg]
-  calc ‖w‖ / ‖sin (π * z)‖ ≤ ‖w‖ / (Real.exp (π * |z.im|) / 4) :=
-        div_le_div_of_nonneg_left (norm_nonneg _) (by positivity) hsin
-    _ = _ := by field_simp
 
 /-- The polynomially modulated exponential `(1 + t) ^ K e^{-b t}` tends to `0` as `t → ∞`,
 for `0 < b`. -/
@@ -166,77 +67,90 @@ theorem le_of_periodic_of_le_on_strip {q : ℂ → ℝ} (hq : Function.Periodic 
   simp only [mul_one, sub_re, intCast_re]
   exact ⟨by linarith [Int.floor_le z.re], by linarith [Int.lt_floor_add_one z.re]⟩
 
-/-- If `f z = g z * sin (π z)` with `g` continuous and `‖f z / sin (π z)‖ ≤ B` for all `z`, then
-`‖g z‖ ≤ B` for all `z`: the bound holds off the integers, which are nowhere dense. -/
-theorem norm_le_of_eq_mul_sin_pi_mul {f g : ℂ → ℂ} (hg : Continuous g)
-    (hfg : ∀ z, f z = g z * sin (π * z)) {B : ℝ} (hB : ∀ z, ‖f z / sin (π * z)‖ ≤ B) (z : ℂ) :
-    ‖g z‖ ≤ B := by
-  have hclosed :=
-    isClosed_le (continuous_norm.comp hg) (continuous_const : Continuous fun _ : ℂ => B)
-  have hsub : integerComplement ⊆ {z | ‖g z‖ ≤ B} := fun z hz => by
-    have hs : sin (π * z) ≠ 0 := fun h => by
-      obtain ⟨n, rfl⟩ := sin_pi_mul_eq_zero_iff.1 h
-      exact hz ⟨n, rfl⟩
-    simpa [hfg z, mul_div_cancel_right₀ _ hs] using hB z
-  exact hclosed.closure_subset_iff.2 hsub (dense_integerComplement.closure_eq ▸ mem_univ z)
+/-- **Boundedness at `i∞`.** A `1`-periodic entire function satisfying
+`‖f z‖ ≤ C (1 + Im z) ^ K e^{σ Im z}` with `σ < 2π` on the strip `0 ≤ Re z ≤ 1` for `Im z ≥ T`
+is bounded on a half-plane `Im z ≥ T'`. -/
+theorem exists_norm_le_of_periodic_of_norm_le {f : ℂ → ℂ} (hf : Differentiable ℂ f)
+    (hper : Function.Periodic f 1) {C K T σ : ℝ} (hσ : σ < 2 * π)
+    (hb : ∀ z : ℂ, z.re ∈ Icc 0 1 → T ≤ z.im →
+      ‖f z‖ ≤ C * (1 + z.im) ^ K * Real.exp (σ * z.im)) :
+    ∃ B T' : ℝ, ∀ z : ℂ, T' ≤ z.im → ‖f z‖ ≤ B := by
+  -- `g = f e^{2πiz}` is `1`-periodic and tends to `0` at `i∞`
+  set g : ℂ → ℂ := fun z => f z * exp (2 * π * I * z)
+  have hnorm (z : ℂ) : ‖g z‖ = ‖f z‖ * Real.exp (-2 * π * z.im) := by
+    simp [g, norm_exp]
+  have hgper : Function.Periodic g 1 := fun z => by
+    simp only [g, hper z, mul_add, mul_one, exp_add, exp_two_pi_mul_I]
+  have hdecay := tendsto_one_add_rpow_mul_exp_neg_mul_atTop_nhds_zero K
+    (b := 2 * π - σ) (by linarith)
+  have hzero : Tendsto g (comap im atTop) (𝓝 0) := by
+    refine squeeze_zero_norm' ?_ (by simpa using (hdecay.comp tendsto_comap).const_mul |C|)
+    filter_upwards [tendsto_comap.eventually (eventually_ge_atTop (max T 0))] with z hz
+    have hw := hgper.sub_int_mul_eq (n := ⌊z.re⌋) (x := z)
+    have hre : (z - ⌊z.re⌋ * 1).re ∈ Icc 0 1 := by
+      simp only [mul_one, sub_re, intCast_re]
+      exact ⟨by linarith [Int.floor_le z.re], by linarith [Int.lt_floor_add_one z.re]⟩
+    have him : (z - ⌊z.re⌋ * 1).im = z.im := by simp
+    rw [← hw, hnorm, him]
+    have hfz := hb _ hre (him ▸ (le_max_left _ _).trans hz)
+    rw [him] at hfz
+    calc ‖f (z - ⌊z.re⌋ * 1)‖ * Real.exp (-2 * π * z.im)
+        ≤ |C| * (1 + z.im) ^ K * Real.exp (σ * z.im) * Real.exp (-2 * π * z.im) := by
+          refine mul_le_mul_of_nonneg_right (hfz.trans ?_) (Real.exp_pos _).le
+          exact mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right (le_abs_self C)
+            (Real.rpow_nonneg (by linarith [(le_max_right T 0).trans hz]) K)) (Real.exp_pos _).le
+      _ = |C| * ((fun t => (1 + t) ^ K * Real.exp (-((2 * π - σ) * t))) ∘ im) z := by
+          simp only [Function.comp, mul_assoc, ← Real.exp_add]
+          ring_nf
+  -- by the `q`-expansion, `g = O(e^{-2π Im z})`, so `f` is bounded
+  obtain ⟨c, hc⟩ := (hgper.exp_decay_of_zero_at_inf one_pos
+    (Eventually.of_forall fun z => (hf z).mul (by fun_prop)) hzero).bound
+  obtain ⟨T', hT'⟩ := eventually_atTop.1 (eventually_comap.1 hc)
+  refine ⟨c, T', fun z hz => ?_⟩
+  have h := hT' _ hz z rfl
+  rw [hnorm, div_one, Real.norm_of_nonneg (Real.exp_pos _).le] at h
+  exact le_of_mul_le_mul_right h (Real.exp_pos _)
 
 /-- **Carlson's theorem for periodic entire functions.** A `1`-periodic entire function that
-vanishes at `0` and satisfies `‖f z‖ ≤ C (1 + |Im z|) ^ K e^{σ |Im z|}` with `σ < π` on the strip
-`0 ≤ Re z ≤ 1`, for `|Im z| ≥ T`, vanishes identically. -/
+vanishes at `0` and satisfies `‖f z‖ ≤ C (1 + |Im z|) ^ K e^{σ |Im z|}` with `σ < 2π` on the
+strip `0 ≤ Re z ≤ 1`, for `|Im z| ≥ T`, vanishes identically. -/
 theorem eq_zero_of_periodic_of_norm_le {f : ℂ → ℂ} (hf : Differentiable ℂ f)
-    (hper : Function.Periodic f 1) (h0 : f 0 = 0) {C K T σ : ℝ} (hσ : σ < π)
+    (hper : Function.Periodic f 1) (h0 : f 0 = 0) {C K T σ : ℝ} (hσ : σ < 2 * π)
     (hb : ∀ z : ℂ, z.re ∈ Icc 0 1 → T ≤ |z.im| →
       ‖f z‖ ≤ C * (1 + |z.im|) ^ K * Real.exp (σ * |z.im|)) : f = 0 := by
-  obtain ⟨g, hg, hfg⟩ := exists_differentiable_eq_mul_sin_pi_mul hf
-    fun n => by simpa using (hper.int_mul_eq n).trans h0
-  set ρ : ℝ → ℝ := fun t => (1 + t) ^ K * Real.exp (-((π - σ) * t))
-  have hdecay : Tendsto ρ atTop (𝓝 0) :=
-    tendsto_one_add_rpow_mul_exp_neg_mul_atTop_nhds_zero K (by linarith)
-  obtain ⟨T₁, hT₁⟩ := eventually_atTop.1 (hdecay.eventually (ge_mem_nhds one_pos))
-  set T₂ := max (max T 1) T₁
-  -- the quotient `f / sin (π ·)` on the strip, for large imaginary part
-  have hfar : ∀ z : ℂ, z.re ∈ Icc 0 1 → T₂ ≤ |z.im| →
-      ‖f z / sin (π * z)‖ ≤ 4 * |C| * ρ |z.im| := by
-    intro z hz hT
-    have hfz : ‖f z‖ ≤ |C| * (1 + |z.im|) ^ K * Real.exp (σ * |z.im|) :=
-      (hb z hz ((le_max_left T 1).trans ((le_max_left _ _).trans hT))).trans
-        (by gcongr; exact le_abs_self C)
-    refine (norm_div_sin_pi_mul_le ((le_max_right T 1).trans ((le_max_left _ _).trans hT))
-      _).trans ((mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hfz (by norm_num))
-        (Real.exp_pos _).le).trans_eq ?_)
-    simp only [ρ, mul_assoc, ← Real.exp_add]
-    ring_nf
+  -- `f` is bounded near `i∞` and, through `z ↦ f (-z)`, near `-i∞`
+  obtain ⟨B₁, T₁, h₁⟩ := exists_norm_le_of_periodic_of_norm_le hf hper hσ (T := max T 0)
+    fun z hz hT => by
+      have hT0 : 0 ≤ z.im := (le_max_right _ _).trans hT
+      simpa [abs_of_nonneg hT0] using
+        hb z hz (by rw [abs_of_nonneg hT0]; exact (le_max_left _ _).trans hT)
+  obtain ⟨B₂, T₂, h₂⟩ := exists_norm_le_of_periodic_of_norm_le (f := fun z => f (-z))
+    (hf.comp differentiable_neg) (fun z => by
+      simpa [show -(z + 1) = -z - 1 by ring] using hper.sub_eq (-z))
+    hσ (T := max T 0) fun z hz hT => by
+      have hT0 : 0 ≤ z.im := (le_max_right _ _).trans hT
+      have hre : (1 - z).re ∈ Icc 0 1 := by
+        simp only [sub_re, one_re]; exact ⟨by linarith [hz.2], by linarith [hz.1]⟩
+      have him : |(1 - z).im| = z.im := by simp [abs_of_nonneg hT0]
+      have h := hb (1 - z) hre (him ▸ (le_max_left _ _).trans hT)
+      rw [him, show 1 - z = -z + 1 by ring, hper] at h
+      exact h
+  -- on the rest of the strip `f` is bounded by compactness
   obtain ⟨M, hM⟩ := (Metric.isCompact_of_isClosed_isBounded (isClosed_Icc.reProdIm isClosed_Icc)
-      (Metric.isBounded_Icc (0 : ℝ) 1 |>.reProdIm (Metric.isBounded_Icc (-T₂) T₂))
-    ).exists_bound_of_continuousOn hg.continuous.continuousOn
-  -- `‖f / sin (π ·)‖` is `1`-periodic and bounded on the strip, hence everywhere
-  have hbound : ∀ z, ‖f z / sin (π * z)‖ ≤ max (4 * |C|) M := by
-    refine le_of_periodic_of_le_on_strip (fun z => by
-      simp only [mul_add, mul_one, sin_add_pi, hper z, div_neg, norm_neg]) fun w hw => ?_
-    rcases le_or_gt T₂ |w.im| with hT | hT
-    · calc ‖f w / sin (π * w)‖ ≤ 4 * |C| * ρ |w.im| := hfar w hw hT
-        _ ≤ 4 * |C| * 1 := by gcongr; exact hT₁ _ ((le_max_right _ _).trans hT)
-        _ ≤ max (4 * |C|) M := by rw [mul_one]; exact le_max_left _ _
-    · refine le_trans ?_ ((hM w ⟨hw, abs_le.1 hT.le⟩).trans (le_max_right _ _))
-      by_cases hz : sin (π * w) = 0
-      · simp [hz]
-      · rw [hfg w, mul_div_cancel_right₀ _ hz]
-  -- `g` is bounded, hence constant by Liouville's theorem
-  have hgb := norm_le_of_eq_mul_sin_pi_mul hg.continuous hfg hbound
-  have hconst : ∀ z, g z = g 0 := fun z => hg.apply_eq_apply_of_bounded
-    (isBounded_iff_forall_norm_le.2 ⟨_, by rintro _ ⟨w, rfl⟩; exact hgb w⟩) z 0
-  -- the constant is `0`, by the decay of `g (i y)`
-  have hg0 : ‖g 0‖ ≤ 0 := by
-    refine ge_of_tendsto (by simpa using hdecay.const_mul (4 * |C|)) ?_
-    filter_upwards [eventually_ge_atTop T₂] with y hy
-    have hy1 : 1 ≤ y := (le_max_right T 1).trans ((le_max_left _ _).trans hy)
-    have hyI : |((y : ℂ) * I).im| = y := by simp [abs_of_nonneg (zero_le_one.trans hy1)]
-    have hs : sin (π * ((y : ℂ) * I)) ≠ 0 := norm_ne_zero_iff.1 (ne_of_gt (lt_of_lt_of_le
-      (by positivity) (exp_div_four_le_norm_sin_pi_mul (by rw [hyI]; exact hy1))))
-    have := hfar ((y : ℂ) * I) (by simp) (by rw [hyI]; exact hy)
-    rwa [hfg, mul_div_cancel_right₀ _ hs, hconst, hyI] at this
+      (Metric.isBounded_Icc (0 : ℝ) 1 |>.reProdIm (Metric.isBounded_Icc (-T₂) T₁))
+    ).exists_bound_of_continuousOn hf.continuous.continuousOn
+  have hbound : ∀ z, ‖f z‖ ≤ max (max B₁ B₂) M := by
+    refine le_of_periodic_of_le_on_strip (fun z => by simp only [hper z]) fun w hw => ?_
+    rcases le_or_gt T₁ w.im with h | h
+    · exact (h₁ w h).trans ((le_max_left _ _).trans (le_max_left _ _))
+    rcases le_or_gt T₂ (-w).im with h' | h'
+    · simpa using (h₂ (-w) h').trans ((le_max_right _ _).trans (le_max_left _ _))
+    · rw [neg_im] at h'
+      exact (hM w ⟨hw, by linarith, h.le⟩).trans (le_max_right _ _)
+  -- so `f` is constant by Liouville's theorem, and the constant is `f 0 = 0`
   funext z
-  rw [hfg z, hconst z, norm_le_zero_iff.1 hg0, zero_mul, Pi.zero_apply]
+  rw [hf.apply_eq_apply_of_bounded (isBounded_iff_forall_norm_le.2
+    ⟨_, by rintro _ ⟨w, rfl⟩; exact hbound w⟩) z 0, h0, Pi.zero_apply]
 
 /-- A function that is `1`-periodic on the right half-plane takes the same value at `z + j` and
 `z + k` for natural numbers `j, k` with both points in the half-plane. -/
@@ -257,10 +171,11 @@ theorem apply_add_natCast_eq_of_periodicOn_re_pos {f : ℂ → ℂ}
 
 /-- **Carlson's theorem for functions periodic on the right half-plane.** A function holomorphic
 on `0 < Re z`, `1`-periodic there, vanishing at `1`, and satisfying
-`‖f z‖ ≤ C (1 + |Im z|) ^ K e^{σ |Im z|}` with `σ < π` on the strip `1 ≤ Re z ≤ 2` for
+`‖f z‖ ≤ C (1 + |Im z|) ^ K e^{σ |Im z|}` with `σ < 2π` on the strip `1 ≤ Re z ≤ 2` for
 `|Im z| ≥ T`, vanishes on the right half-plane. -/
 theorem eqOn_zero_of_periodic_of_norm_le {f : ℂ → ℂ} (hf : DifferentiableOn ℂ f {z | 0 < z.re})
-    (hper : ∀ z : ℂ, 0 < z.re → f (z + 1) = f z) (h1 : f 1 = 0) {C K T σ : ℝ} (hσ : σ < π)
+    (hper : ∀ z : ℂ, 0 < z.re → f (z + 1) = f z) (h1 : f 1 = 0) {C K T σ : ℝ}
+    (hσ : σ < 2 * π)
     (hb : ∀ z : ℂ, z.re ∈ Icc 1 2 → T ≤ |z.im| →
       ‖f z‖ ≤ C * (1 + |z.im|) ^ K * Real.exp (σ * |z.im|)) :
     EqOn f 0 {z | 0 < z.re} := by

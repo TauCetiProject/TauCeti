@@ -159,35 +159,49 @@ private theorem exists_norm_inv_Gamma_add_intCast_le {x₁ : ℝ} {N : ℕ} (hN�
 
 /-- The right tail of the `n`-independent part of the majorant is summable. -/
 private theorem summable_norm_mul_invGammaWeight_natCast {x₁ : ℝ}
-    (hx : 1 + (a + b - c).re < x₁) {N : ℕ} (hN₁ : 0 < x₁ + N) :
+    (hx : 1 + (a + b - c).re < x₁) (N : ℕ) :
     Summable fun k : ℕ => ‖Gamma (a + ((k + N : ℕ) : ℤ)) * Gamma (b + ((k + N : ℕ) : ℤ)) *
       (Gamma (c + ((k + N : ℕ) : ℤ)))⁻¹‖ * invGammaWeight x₁ N ((k + N : ℕ) : ℤ) := by
   simp only [sub_re, add_re] at hx
   have hq := (summable_norm_Gamma_quotient_natCast_add (p := a + N) (q := b + N) (r := c + N)
     (s := ((x₁ + N : ℝ) : ℂ))
     (by simp only [add_re, sub_re, natCast_re, ofReal_re]; linarith)).mul_left
-    (Real.Gamma (x₁ + N))
-  refine hq.congr fun k => ?_
-  have hpos := Real.Gamma_pos_of_pos (show 0 < x₁ + N + k by positivity)
+    |Real.Gamma (x₁ + N)|
+  -- the terms agree with those of `hq` up to sign
+  refine Summable.of_norm (hq.congr fun k => ?_)
   have hw : invGammaWeight x₁ N ((k + N : ℕ) : ℤ) =
       Real.Gamma (x₁ + N) / Real.Gamma (x₁ + N + k) := by
     simp only [invGammaWeight, show (N : ℤ) ≤ ((k + N : ℕ) : ℤ) by omega, ↓reduceIte,
       show x₁ + (((k + N : ℕ) : ℤ) : ℝ) = x₁ + N + k by push_cast; ring]
-  have hnorm : ‖(Gamma ((k : ℂ) + ((x₁ + N : ℝ) : ℂ)))⁻¹‖ = (Real.Gamma (x₁ + N + k))⁻¹ := by
+  have hnorm : ‖(Gamma ((k : ℂ) + ((x₁ + N : ℝ) : ℂ)))⁻¹‖ = |Real.Gamma (x₁ + N + k)|⁻¹ := by
     rw [show (k : ℂ) + ((x₁ + N : ℝ) : ℂ) = ((x₁ + N + k : ℝ) : ℂ) by push_cast; ring,
-      Gamma_ofReal, ← ofReal_inv, norm_real, Real.norm_of_nonneg (inv_nonneg.2 hpos.le)]
+      Gamma_ofReal, ← ofReal_inv, norm_real, Real.norm_eq_abs, abs_inv]
   have e : ∀ z : ℂ, z + (((k + N : ℕ) : ℤ) : ℂ) = k + (z + N) := fun z => by push_cast; ring
-  rw [hw, e a, e b, e c, norm_mul _ (Gamma _)⁻¹, hnorm]
+  rw [hw, e a, e b, e c, norm_mul _ (Gamma _)⁻¹, hnorm, Real.norm_eq_abs, abs_mul, abs_div,
+    abs_norm]
   ring
 
-/-- The left tail of the `n`-independent part of the majorant is summable, by the reflection
-formula. -/
-private theorem summable_norm_mul_invGammaWeight_neg_natCast (ha : ∀ n : ℤ, a ≠ n)
-    (hb : ∀ n : ℤ, b ≠ n) {x₁ : ℝ} (hx : 1 + (a + b - c).re < x₁) {N : ℕ} (hN₁ : 0 < x₁ + N)
-    (hN₂ : x₁ + 2 ≤ N) (hN₃ : c.re ≤ N) :
+/-- The left tail of the `n`-independent part of the majorant is summable: by the reflection
+formula, and trivially when `a` or `b` is an integer, since the tail then vanishes. -/
+private theorem summable_norm_mul_invGammaWeight_neg_natCast {x₁ : ℝ}
+    (hx : 1 + (a + b - c).re < x₁) {N : ℕ} (hN₁ : 0 < x₁ + N) (hN₂ : x₁ + 2 ≤ N)
+    (hN₃ : c.re ≤ N) :
     Summable fun k : ℕ => ‖Gamma (a + (-((k + N : ℕ) : ℤ) : ℤ)) *
       Gamma (b + (-((k + N : ℕ) : ℤ) : ℤ)) * (Gamma (c + (-((k + N : ℕ) : ℤ) : ℤ)))⁻¹‖ *
         invGammaWeight x₁ N (-((k + N : ℕ) : ℤ)) := by
+  -- at an integer, `Γ` vanishes on the left tail
+  have hint : ∀ z : ℂ, (∃ j : ℤ, z = j) →
+      ∀ᶠ k : ℕ in atTop, Gamma (z + (-((k + N : ℕ) : ℤ) : ℤ)) = 0 := by
+    rintro z ⟨j, rfl⟩
+    filter_upwards [eventually_ge_atTop j.toNat] with k hk
+    obtain ⟨m, hm⟩ : ∃ m : ℕ, j + -((k + N : ℕ) : ℤ) = -(m : ℤ) := ⟨(k + N - j).toNat, by omega⟩
+    exact (Gamma_eq_zero_iff _).2 ⟨m, by exact_mod_cast hm⟩
+  by_cases hab : (∃ j : ℤ, a = j) ∨ ∃ j : ℤ, b = j
+  · refine summable_zero.congr_cofinite ?_
+    rw [Nat.cofinite_eq_atTop]
+    rcases hab with h | h <;> filter_upwards [hint _ h] with k hk <;> rw [hk] <;> simp
+  push Not at hab
+  obtain ⟨ha, hb⟩ := hab
   simp only [sub_re, add_re] at hx
   have hq := ((summable_nat_add_iff N).2 (summable_norm_Gamma_quotient_natCast_add
     (p := 1 - c) (q := ((1 - x₁ : ℝ) : ℂ)) (r := 1 - a) (s := 1 - b)
@@ -226,12 +240,11 @@ private theorem summable_norm_mul_invGammaWeight_neg_natCast (ha : ∀ n : ℤ, 
     field_simp, ← hC]
   field_simp
 
-/-- **A summable majorant for Dougall's terms**, uniform on vertical strips: for `a, b ∉ ℤ` and
+/-- **A summable majorant for Dougall's terms**, uniform on vertical strips: for
 `x₁ > 1 + Re(a + b - c)` there are `C, K ≥ 0` and a summable `u ≥ 0` with
 `‖Γ(a + n) Γ(b + n) / (Γ(c + n) Γ(d + n))‖ ≤ C (1 + |Im d|)^K e^{π |Im d|} u n` whenever
 `x₁ ≤ Re d ≤ x₁ + 1`. -/
-theorem exists_norm_dougallTerm_le (ha : ∀ n : ℤ, a ≠ n) (hb : ∀ n : ℤ, b ≠ n) {x₁ : ℝ}
-    (hx : 1 + (a + b - c).re < x₁) :
+theorem exists_norm_dougallTerm_le {x₁ : ℝ} (hx : 1 + (a + b - c).re < x₁) :
     ∃ C K : ℝ, ∃ u : ℤ → ℝ, 0 ≤ C ∧ 0 ≤ K ∧ Summable u ∧ (∀ n, 0 ≤ u n) ∧
       ∀ d : ℂ, d.re ∈ Icc x₁ (x₁ + 1) → ∀ n : ℤ,
         ‖dougallTerm a b c d n‖ ≤ C * (1 + |d.im|) ^ K * Real.exp (π * |d.im|) * u n := by
@@ -246,8 +259,8 @@ theorem exists_norm_dougallTerm_le (ha : ∀ n : ℤ, a ≠ n) (hb : ∀ n : ℤ
     invGammaWeight x₁ N n, hC, hK, Summable.of_nat_of_neg ((summable_nat_add_iff N).1 ?_)
     ((summable_nat_add_iff N).1 ?_),
     fun n => mul_nonneg (norm_nonneg _) (invGammaWeight_nonneg hN₁ hN₂ n), fun d hd n => ?_⟩
-  · exact summable_norm_mul_invGammaWeight_natCast hx hN₁
-  · exact summable_norm_mul_invGammaWeight_neg_natCast ha hb hx hN₁ hN₂ hN₃
+  · exact summable_norm_mul_invGammaWeight_natCast hx N
+  · exact summable_norm_mul_invGammaWeight_neg_natCast hx hN₁ hN₂ hN₃
   rw [dougallTerm_def, norm_mul]
   calc ‖Gamma (a + n) * Gamma (b + n) * (Gamma (c + n))⁻¹‖ * ‖(Gamma (d + n))⁻¹‖
       ≤ ‖Gamma (a + n) * Gamma (b + n) * (Gamma (c + n))⁻¹‖ *
@@ -256,18 +269,19 @@ theorem exists_norm_dougallTerm_le (ha : ∀ n : ℤ, a ≠ n) (hb : ∀ n : ℤ
         exact hbound d hd n
     _ = _ := by ring
 
-/-- **Convergence of Dougall's series.** For `a, b ∉ ℤ` and `Re(c + d - a - b) > 1` the bilateral
-series `∑_{n ∈ ℤ} Γ(a + n) Γ(b + n) / (Γ(c + n) Γ(d + n))` converges absolutely. -/
-theorem summable_dougallTerm (ha : ∀ n : ℤ, a ≠ n) (hb : ∀ n : ℤ, b ≠ n) {d : ℂ}
-    (h : 1 < (c + d - a - b).re) : Summable (dougallTerm a b c d) := by
-  obtain ⟨C, K, u, -, -, hu, -, hbd⟩ := exists_norm_dougallTerm_le (c := c) ha hb (x₁ := d.re)
+/-- **Convergence of Dougall's series.** For `Re(c + d - a - b) > 1` the bilateral series
+`∑_{n ∈ ℤ} Γ(a + n) Γ(b + n) / (Γ(c + n) Γ(d + n))` converges absolutely. -/
+theorem summable_dougallTerm {d : ℂ} (h : 1 < (c + d - a - b).re) :
+    Summable (dougallTerm a b c d) := by
+  obtain ⟨C, K, u, -, -, hu, -, hbd⟩ := exists_norm_dougallTerm_le (a := a) (b := b)
+    (c := c) (x₁ := d.re)
     (by simp only [sub_re, add_re] at h ⊢; linarith)
   exact Summable.of_norm_bounded (hu.mul_left (C * (1 + |d.im|) ^ K * Real.exp (π * |d.im|)))
     fun n => hbd d ⟨le_rfl, by linarith⟩ n
 
 /-- **Holomorphy of Dougall's sum** in `d` on its half-plane of convergence
-`Re(c + d - a - b) > 1`, for `a, b ∉ ℤ`. -/
-theorem differentiableOn_tsum_dougallTerm (ha : ∀ n : ℤ, a ≠ n) (hb : ∀ n : ℤ, b ≠ n) :
+`Re(c + d - a - b) > 1`. -/
+theorem differentiableOn_tsum_dougallTerm :
     DifferentiableOn ℂ (fun d => ∑' n : ℤ, dougallTerm a b c d n)
       {d : ℂ | 1 < (c + d - a - b).re} := by
   intro d₀ hd₀'
@@ -278,8 +292,8 @@ theorem differentiableOn_tsum_dougallTerm (ha : ∀ n : ℤ, a ≠ n) (hb : ∀ 
   have hr1 : r ≤ 1 / 2 := min_le_left _ _
   have hr2 : r ≤ ((c + d₀ - a - b).re - 1) / 2 := min_le_right _ _
   simp only [sub_re, add_re] at hr2
-  obtain ⟨C, K, u, hC, hK, hu, hu0, hbd⟩ := exists_norm_dougallTerm_le (c := c) ha hb
-    (x₁ := d₀.re - r) (by simp only [sub_re, add_re]; linarith)
+  obtain ⟨C, K, u, hC, hK, hu, hu0, hbd⟩ := exists_norm_dougallTerm_le (a := a) (b := b)
+    (c := c) (x₁ := d₀.re - r) (by simp only [sub_re, add_re]; linarith)
   have hball : DifferentiableOn ℂ (fun d => ∑' n : ℤ, dougallTerm a b c d n)
       (Metric.ball d₀ r) := by
     refine differentiableOn_tsum_of_summable_norm (hu.mul_left
@@ -326,27 +340,55 @@ theorem mul_dougallTerm_add_one_sub_mul_dougallTerm (ha : ∀ n : ℤ, a ≠ n) 
   rw [e1, e2, e3, e5, e6, e7, e4]
   ring
 
-/-- **The recurrence of Dougall's sum in `d`**: for `a, b ∉ ℤ` and `Re(c + d - a - b) > 2`,
+/-- **The recurrence of Dougall's sum in `d`**: for `a, b ∉ ℤ` and `Re(c + d - a - b) > 1`,
 `(d - a)(d - b) ∑ₙ T(d + 1)ₙ = (c + d - a - b - 1) ∑ₙ T(d)ₙ`. -/
 theorem tsum_dougallTerm_add_one (ha : ∀ n : ℤ, a ≠ n) (hb : ∀ n : ℤ, b ≠ n) {d : ℂ}
-    (h : 2 < (c + d - a - b).re) :
+    (h : 1 < (c + d - a - b).re) :
     (d - a) * (d - b) * ∑' n : ℤ, dougallTerm a b c (d + 1) n =
       (c + d - a - b - 1) * ∑' n : ℤ, dougallTerm a b c d n := by
-  simp only [sub_re, add_re] at h
-  have h1 : Summable (dougallTerm a b c (d + 1)) :=
-    summable_dougallTerm ha hb (by simp only [sub_re, add_re, one_re]; linarith)
-  have h2 : Summable (dougallTerm a b c d) :=
-    summable_dougallTerm ha hb (by simp only [sub_re, add_re]; linarith)
-  have h3 : Summable (dougallTerm a b (c - 1) d) :=
-    summable_dougallTerm ha hb (by simp only [sub_re, add_re, one_re]; linarith)
-  have h4 : Summable fun n : ℤ => dougallTerm a b (c - 1) d (n + 1) :=
-    (Equiv.addRight (1 : ℤ)).summable_iff.2 h3
-  rw [← sub_eq_zero, ← tsum_mul_left, ← tsum_mul_left, ← (h1.mul_left _).tsum_sub (h2.mul_left _)]
-  simp_rw [mul_dougallTerm_add_one_sub_mul_dougallTerm (c := c) ha hb d]
-  have hshift :
-      ∑' n : ℤ, dougallTerm a b (c - 1) d (n + 1) = ∑' n : ℤ, dougallTerm a b (c - 1) d n :=
-    (Equiv.addRight (1 : ℤ)).tsum_eq (dougallTerm a b (c - 1) d)
-  rw [h4.tsum_sub h3, hshift, sub_self]
+  set F : ℂ → ℂ := fun d ↦ (d - a) * (d - b) * ∑' n : ℤ, dougallTerm a b c (d + 1) n -
+    (c + d - a - b - 1) * ∑' n : ℤ, dougallTerm a b c d n
+  -- the telescoping sum for `Re(c + d - a - b) > 2`, where all three series converge
+  have hfar : ∀ d : ℂ, 2 < (c + d - a - b).re → F d = 0 := fun d h ↦ by
+    simp only [sub_re, add_re] at h
+    have h1 : Summable (dougallTerm a b c (d + 1)) :=
+      summable_dougallTerm (by simp only [sub_re, add_re, one_re]; linarith)
+    have h2 : Summable (dougallTerm a b c d) :=
+      summable_dougallTerm (by simp only [sub_re, add_re]; linarith)
+    have h3 : Summable (dougallTerm a b (c - 1) d) :=
+      summable_dougallTerm (by simp only [sub_re, add_re, one_re]; linarith)
+    have h4 : Summable fun n : ℤ => dougallTerm a b (c - 1) d (n + 1) :=
+      (Equiv.addRight (1 : ℤ)).summable_iff.2 h3
+    simp only [F]
+    rw [← tsum_mul_left, ← tsum_mul_left, ← (h1.mul_left _).tsum_sub (h2.mul_left _)]
+    simp_rw [mul_dougallTerm_add_one_sub_mul_dougallTerm (c := c) ha hb d]
+    have hshift :
+        ∑' n : ℤ, dougallTerm a b (c - 1) d (n + 1) = ∑' n : ℤ, dougallTerm a b (c - 1) d n :=
+      (Equiv.addRight (1 : ℤ)).tsum_eq (dougallTerm a b (c - 1) d)
+    rw [h4.tsum_sub h3, hshift, sub_self]
+  -- the identity theorem on the half-plane of convergence
+  set U : Set ℂ := {d : ℂ | 1 + (a + b - c).re < d.re}
+  have hmem : ∀ d : ℂ, d ∈ U ↔ 1 < (c + d - a - b).re := fun d ↦ by
+    simp only [U, mem_ofPred_eq, sub_re, add_re]
+    constructor <;> intro h <;> linarith
+  have hUo : IsOpen U := isOpen_lt continuous_const continuous_re
+  have hS : DifferentiableOn ℂ (fun d => ∑' n : ℤ, dougallTerm a b c d n) U :=
+    differentiableOn_tsum_dougallTerm.mono fun d hd ↦ (hmem d).1 hd
+  have hF : DifferentiableOn ℂ F U := by
+    refine (((by fun_prop : Differentiable ℂ fun d : ℂ ↦ (d - a) * (d - b)).differentiableOn).mul
+      (hS.comp (differentiableOn_id.add_const 1) fun d hd ↦ ?_)).sub
+      ((by fun_prop : Differentiable ℂ fun d : ℂ ↦ c + d - a - b - 1).differentiableOn.mul hS)
+    simp only [U, mem_ofPred_eq, add_re, one_re, id] at hd ⊢
+    linarith
+  set z₀ : ℂ := ((3 + (a + b - c).re : ℝ) : ℂ)
+  have hz₀ : z₀ ∈ U := by simp only [U, mem_ofPred_eq, z₀, ofReal_re]; linarith
+  have hev : F =ᶠ[𝓝 z₀] 0 := by
+    filter_upwards [(isOpen_lt continuous_const continuous_re).mem_nhds
+      (show 1 + (a + b - c).re + 1 < z₀.re by simp only [z₀, ofReal_re]; linarith)]
+      with z hz using hfar z (by simp only [sub_re, add_re] at hz ⊢; linarith)
+  have := (hF.analyticOnNhd hUo).eqOn_zero_of_preconnected_of_eventuallyEq_zero
+    (convex_halfSpace_re_gt _).isPreconnected hz₀ hev ((hmem d).2 h)
+  exact sub_eq_zero.1 this
 
 /-- At an integer `d = m`, Dougall's terms with `n + m ≤ 0` vanish. -/
 theorem dougallTerm_intCast_eq_zero (a b c : ℂ) {m n : ℤ} (h : n + m ≤ 0) :
@@ -434,14 +476,14 @@ theorem exists_norm_Gamma_mul_Gamma_mul_inv_Gamma_le (e : ℂ) :
 /-- The normalized Dougall sum `∑ₙ T(d)ₙ · Γ(d - a) Γ(d - b) / Γ(c + d - a - b - 1)`, minus a
 constant, grows at most like `(1 + |Im d|)^K e^{π |Im d| / 2}` on the strip
 `m₀ + 1 ≤ Re d ≤ m₀ + 2`. -/
-private theorem exists_norm_tsum_dougallTerm_mul_sub_le (ha : ∀ n : ℤ, a ≠ n)
-    (hb : ∀ n : ℤ, b ≠ n) {m₀ : ℕ} (hm₀ : (a + b - c).re < m₀) (K₀ : ℂ) :
+private theorem exists_norm_tsum_dougallTerm_mul_sub_le {m₀ : ℕ} (hm₀ : (a + b - c).re < m₀)
+    (K₀ : ℂ) :
     ∃ C K T : ℝ, ∀ w : ℂ, w.re ∈ Icc 1 2 → T ≤ |w.im| →
       ‖(∑' n : ℤ, dougallTerm a b c (m₀ + w) n) * (Gamma (m₀ + w - a) * Gamma (m₀ + w - b) *
         (Gamma (c + (m₀ + w) - a - b - 1))⁻¹) - K₀‖ ≤
         C * (1 + |w.im|) ^ K * Real.exp (π / 2 * |w.im|) := by
-  obtain ⟨C, K, u, hC, -, hu, hu0, hbd⟩ := exists_norm_dougallTerm_le (c := c) ha hb
-    (x₁ := m₀ + 1) (by linarith)
+  obtain ⟨C, K, u, hC, -, hu, hu0, hbd⟩ := exists_norm_dougallTerm_le (a := a) (b := b)
+    (c := c) (x₁ := m₀ + 1) (by linarith)
   obtain ⟨C', K', T, hC', hG⟩ := exists_norm_Gamma_mul_Gamma_mul_inv_Gamma_le (a := a) (b := b)
     (c := c) (m₀ : ℂ)
   have hS : 0 ≤ ∑' n, u n := tsum_nonneg hu0
@@ -481,7 +523,7 @@ private theorem exists_norm_tsum_dougallTerm_mul_sub_le (ha : ∀ n : ℤ, a ≠
 /-- **Periodicity of the normalized Dougall sum**: by the recurrence in `d`, the sum
 `∑ₙ T(d)ₙ` times `Γ(d - a) Γ(d - b) / Γ(c + d - a - b - 1)` is unchanged under `d ↦ d + 1`. -/
 theorem tsum_dougallTerm_add_one_mul (ha : ∀ n : ℤ, a ≠ n) (hb : ∀ n : ℤ, b ≠ n) {d : ℂ}
-    (hda : d - a ≠ 0) (hdb : d - b ≠ 0) (h : 2 < (c + d - a - b).re) :
+    (hda : d - a ≠ 0) (hdb : d - b ≠ 0) (h : 1 < (c + d - a - b).re) :
     (∑' n : ℤ, dougallTerm a b c (d + 1) n) *
         (Gamma (d + 1 - a) * Gamma (d + 1 - b) * (Gamma (c + (d + 1) - a - b - 1))⁻¹) =
       (∑' n : ℤ, dougallTerm a b c d n) *
@@ -500,12 +542,11 @@ theorem tsum_dougallTerm_add_one_mul (ha : ∀ n : ℤ, a ≠ n) (hb : ∀ n : �
 
 /-- Holomorphy of the normalized Dougall sum where `Re (d - a)`, `Re (d - b) > 0` and
 `Re (c + d - a - b) > 1`. -/
-private theorem differentiableAt_tsum_dougallTerm_mul (ha : ∀ n : ℤ, a ≠ n)
-    (hb : ∀ n : ℤ, b ≠ n) {d : ℂ} (h1 : 0 < (d - a).re) (h2 : 0 < (d - b).re)
-    (h3 : 1 < (c + d - a - b).re) :
+private theorem differentiableAt_tsum_dougallTerm_mul {d : ℂ} (h1 : 0 < (d - a).re)
+    (h2 : 0 < (d - b).re) (h3 : 1 < (c + d - a - b).re) :
     DifferentiableAt ℂ (fun d => (∑' n : ℤ, dougallTerm a b c d n) *
       (Gamma (d - a) * Gamma (d - b) * (Gamma (c + d - a - b - 1))⁻¹)) d := by
-  refine ((differentiableOn_tsum_dougallTerm ha hb).differentiableAt
+  refine ((differentiableOn_tsum_dougallTerm).differentiableAt
     ((isOpen_lt continuous_const (by fun_prop)).mem_nhds h3)).mul ?_
   exact (((differentiableAt_Gamma _ (ne_neg_natCast_of_re_pos h1)).comp d
     (by fun_prop)).mul ((differentiableAt_Gamma _ (ne_neg_natCast_of_re_pos h2)).comp d
@@ -546,23 +587,23 @@ private theorem exists_tsum_dougallTerm_eq (ha : ∀ n : ℤ, a ≠ n) (hb : ∀
   have hm : (a + b - c).re < (m₀ : ℝ) := by
     simp only [sub_re, add_re]
     linarith [abs_nonneg a.re, abs_nonneg b.re, abs_nonneg c.re]
-  obtain ⟨C, K, T, hbound⟩ := exists_norm_tsum_dougallTerm_mul_sub_le ha hb hm K₀
+  obtain ⟨C, K, T, hbound⟩ := exists_norm_tsum_dougallTerm_mul_sub_le hm K₀
   set F : ℂ → ℂ := fun w => L (m₀ + w) * N (m₀ + w) - K₀
   have hgood' : ∀ w : ℂ, w ∈ {w : ℂ | 0 < w.re} → 0 < (m₀ + w - a).re ∧ 0 < (m₀ + w - b).re ∧
       2 < (c + (m₀ + w) - a - b).re := fun w hw =>
     hgood _ (by simp only [add_re, natCast_re]; linarith [show 0 < w.re from hw])
   have hF : EqOn F 0 {w : ℂ | 0 < w.re} := by
     refine eqOn_zero_of_periodic_of_norm_le (fun w hw => ?_) (fun w hw => ?_) ?_
-      (by linarith [Real.pi_pos] : π / 2 < π) hbound
+      (by linarith [Real.pi_pos] : π / 2 < 2 * π) hbound
     · -- holomorphy
       obtain ⟨h1, h2, h3⟩ := hgood' w hw
-      exact ((differentiableAt_tsum_dougallTerm_mul ha hb h1 h2 (by linarith)).comp w
+      exact ((differentiableAt_tsum_dougallTerm_mul h1 h2 (by linarith)).comp w
         (differentiableAt_id.const_add _)).sub_const _ |>.differentiableWithinAt
     · -- periodicity, from the recurrence
       obtain ⟨h1, h2, h3⟩ := hgood' w hw
       have h := tsum_dougallTerm_add_one_mul (c := c) ha hb (fun h => by
         rw [h, zero_re] at h1; exact lt_irrefl 0 h1) (fun h => by
-        rw [h, zero_re] at h2; exact lt_irrefl 0 h2) h3
+        rw [h, zero_re] at h2; exact lt_irrefl 0 h2) (by linarith)
       have hw1 : (m₀ : ℂ) + (w + 1) = (m₀ + w) + 1 := by ring
       simp only [F, L, N, hw1]
       rw [h]
@@ -597,7 +638,7 @@ theorem hasSum_dougall {a b c d : ℂ} (ha : ∀ n : ℤ, a ≠ n) (hb : ∀ n :
     simp only [U, mem_ofPred_eq, sub_re, add_re]
     constructor <;> intro h <;> linarith
   have hL : DifferentiableOn ℂ (fun d => ∑' n : ℤ, dougallTerm a b c d n) U :=
-    (differentiableOn_tsum_dougallTerm ha hb).mono fun d hd => (hmem d).1 hd
+    differentiableOn_tsum_dougallTerm.mono fun d hd => (hmem d).1 hd
   set R : ℂ → ℂ := fun d => (π : ℂ) ^ 2 / (sin (π * a) * sin (π * b)) *
     Gamma (c + d - a - b - 1) *
       ((Gamma (c - a))⁻¹ * (Gamma (d - a))⁻¹ * (Gamma (c - b))⁻¹ * (Gamma (d - b))⁻¹)
@@ -624,7 +665,7 @@ theorem hasSum_dougall {a b c d : ℂ} (ha : ∀ n : ℤ, a ≠ n) (hb : ∀ n :
   have heq := (hL.analyticOnNhd hUo).eqOn_of_preconnected_of_eventuallyEq (hR.analyticOnNhd hUo)
     (convex_halfSpace_re_gt _).isPreconnected hz₀ hev ((hmem d).2 h)
   -- `heq` is stated for the beta-redex `(fun d => ...) d`; `show` reads it at `d`
-  have hS := (summable_dougallTerm ha hb h).hasSum
+  have hS := (summable_dougallTerm h).hasSum
   rw [show ∑' n : ℤ, dougallTerm a b c d n = R d from heq] at hS
   exact hS
 
