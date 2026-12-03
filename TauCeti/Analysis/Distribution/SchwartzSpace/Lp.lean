@@ -14,6 +14,7 @@ import Mathlib.Geometry.Manifold.SmoothApprox
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Distribution.TemperateGrowth
 import TauCeti.MeasureTheory.Function.L2Space
+import TauCeti.Topology.ContinuousMap.Bounded.ZeroAtInfty
 
 /-!
 # Schwartz functions in `Lᵖ`: extension of functionals, `L^∞`, uniform approximation, pairings
@@ -185,13 +186,9 @@ theorem toLpTop_mem_closure_range_schwartz_toLp_top_iff {μ : Measure E}
     have hmem : f ∈ closure (Set.range fun g : 𝓢(E, F) ↦ g.toBoundedContinuousFunction) := by
       rwa [hiso.isUniformInducing.isInducing.closure_eq_preimage_closure_image, Set.mem_preimage,
         him]
-    have hsub :
-        (Set.range fun g : 𝓢(E, F) ↦ g.toBoundedContinuousFunction) ⊆
-          Set.range (ZeroAtInftyContinuousMap.toBCF : ZeroAtInftyContinuousMap E F → E →ᵇ F) :=
-      Set.range_subset_iff.2 fun g ↦ ⟨g.toZeroAtInfty, g.toZeroAtInfty_toBCF⟩
-    obtain ⟨h, hh⟩ := closure_minimal hsub ZeroAtInftyContinuousMap.isClosed_range_toBCF hmem
-    rw [← hh]
-    exact zero_at_infty h
+    refine BoundedContinuousFunction.tendsto_cocompact_of_mem_closure ?_ hmem
+    rintro _ ⟨g, rfl⟩
+    exact g.toZeroAtInfty.zero_at_infty'
   · intro hf
     refine Metric.mem_closure_iff.2 fun ε hε ↦ ?_
     obtain ⟨g, hpt⟩ := f.continuous.exists_schwartzMap_norm_sub_le hf (half_pos hε)
