@@ -45,6 +45,8 @@ The squarefree count and its expression through `M` are adapted from `Q-def` and
 * `TauCeti.squarefreeCount_one`: `Q(1) = 1`.
 * `TauCeti.squarefreeCount_eq_sum_moebius_mul_natFloor`: `Q(x) = ∑_{d ≤ √x} μ(d) ⌊x / d²⌋`.
 * `TauCeti.squarefreeCount_eq_sum_moebiusSum`: `Q(x) = ∑_{k ≤ x} M(√(x / k))`.
+* `TauCeti.squarefreeRemainder`: the remainder `R(x) = Q(x) - 6x/π²`.
+* `TauCeti.squarefreeRemainder_natFloor`: `R(x) = R(⌊x⌋₊) - 6(x - ⌊x⌋₊)/π²`.
 
 [PNT-mobius-lemma]: https://github.com/AlexKontorovich/PrimeNumberTheoremAnd/blob/471f10c8164d59ed782680c5cd5d884e632e43c9/PrimeNumberTheoremAnd/IEANTN/MobiusLemma.lean#L30-L243
 -/
@@ -141,24 +143,20 @@ theorem squarefreeCount_eq_sum_moebiusSum (x : ℝ) :
 noncomputable def squarefreeRemainder (x : ℝ) : ℝ :=
   squarefreeCount x - 6 * x / Real.pi ^ 2
 
-/-- Expand `squarefreeRemainder` in terms of `squarefreeCount` and the main term. -/
-@[simp] theorem squarefreeRemainder_def (x : ℝ) :
-    squarefreeRemainder x = squarefreeCount x - 6 * x / Real.pi ^ 2 := (rfl)
-
 /-- For `x < 1`, the count is empty, so `R(x)` is the negative of the main term. -/
 theorem squarefreeRemainder_of_lt_one (hx : x < 1) :
     squarefreeRemainder x = -(6 * x / Real.pi ^ 2) := by
-  rw [squarefreeRemainder_def, squarefreeCount_of_lt_one hx, zero_sub]
+  rw [squarefreeRemainder, squarefreeCount_of_lt_one hx, zero_sub]
 
 /-- At a natural number `N`, `R(N)` is the sum of `μ²` over `Finset.Icc 1 N` minus the main term. -/
-theorem squarefreeRemainder_natCast (N : ℕ) :
+@[simp] theorem squarefreeRemainder_natCast (N : ℕ) :
     squarefreeRemainder N = (∑ n ∈ Icc 1 N, (μ n : ℝ) ^ 2) - 6 * N / Real.pi ^ 2 := by
-  rw [squarefreeRemainder_def, squarefreeCount_natCast]
+  rw [squarefreeRemainder, squarefreeCount_natCast]
 
 /-- The change from `R(⌊x⌋₊)` to `R(x)` comes entirely from the change in the main term. -/
 theorem squarefreeRemainder_natFloor (x : ℝ) :
     squarefreeRemainder x = squarefreeRemainder ⌊x⌋₊ - 6 * (x - ⌊x⌋₊) / Real.pi ^ 2 := by
-  rw [squarefreeRemainder_def, squarefreeRemainder_def, squarefreeCount_natFloor]
+  rw [squarefreeRemainder, squarefreeRemainder, squarefreeCount_natFloor]
   ring
 
 end TauCeti
