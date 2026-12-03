@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.Basic
+public import TauCeti.Algebra.Ring.QPochhammer.Basic
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Basic
 import Mathlib.Algebra.Ring.GeomSum
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.Card
 
@@ -13,9 +14,8 @@ import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.Card
 # Complete flag indices
 
 Over a finite field of order `q`, the index of the triangular subgroup of `GLₙ` is the
-product of `1 + q + ⋯ + q^i` for `i < n`. The factors count lines in the successive
-quotients of a complete flag. Over a local ring, reduction gives the same index for
-its Iwahori subgroup, with `q` the size of the residue field.
+q-factorial `[n]_q!`, the product of `1 + q + ⋯ + q^i` for `i < n`. The factors count
+lines in the successive quotients of a complete flag.
 
 The comparison with the Pieri volume uses the flag factor in `New.index_borel_le`,
 `New/UpperBound/ElementaryDivisors/DefectCount.lean` of [lsernau/grh-lean][short-proof].
@@ -25,27 +25,17 @@ The comparison with the Pieri volume uses the flag factor in `New.index_borel_le
 
 public section
 
-open Matrix Finset IsLocalRing
+open Matrix Finset
 
 namespace TauCeti
 
-/-- The index of the upper-unitriangular group in the upper-triangular group is the
-cardinality of the group of invertible diagonals. -/
-theorem UpperTriangularGroup.relIndex_upperUnitriangularGroup {m : Type*} [Fintype m]
-    [LinearOrder m] {R : Type*} [CommRing R] :
-    (upperUnitriangularGroup m R).relIndex (upperTriangularGroup m R) =
-      Nat.card Rˣ ^ Fintype.card m := by
-  rw [Subgroup.relIndex, ← ker_diag, Subgroup.index_ker,
-    MonoidHom.range_eq_top.mpr diag_surjective, Subgroup.card_top, Nat.card_fun,
-    Nat.card_eq_fintype_card (α := m)]
-
 /-- The index of the upper-triangular subgroup over a finite field of size `q` is the
-product of the geometric sums `1 + q + ⋯ + q^i` for `i` less than the matrix size. -/
-theorem index_upperTriangularGroup_eq_prod_geom_sum (m : Type*) [Fintype m] [LinearOrder m]
+q-factorial of the matrix size, counting complete flags. -/
+theorem index_upperTriangularGroup_eq_qFactorial (m : Type*) [Fintype m] [LinearOrder m]
     (F : Type*) [Field F] [Finite F] :
-    (upperTriangularGroup m F).index =
-      ∏ i ∈ range (Fintype.card m), ∑ j ∈ range (i + 1), Nat.card F ^ j := by
+    (upperTriangularGroup m F).index = qFactorial (Nat.card F) (Fintype.card m) := by
   classical
+  rw [qFactorial_def]
   set q := Nat.card F
   have hq : 1 < q := Finite.one_lt_card
   have h := Subgroup.relIndex_mul_index
@@ -58,14 +48,5 @@ theorem index_upperTriangularGroup_eq_prod_geom_sum (m : Type*) [Fintype m] [Lin
   rw [h, ← hprod, ← prod_mul_distrib]
   exact prod_congr rfl fun i _ ↦ by
     rw [mul_comm, geom_sum_mul_of_one_le hq.le]
-
-/-- The Iwahori index over a local ring with finite residue field of size `q` is the
-product of `1 + q + ⋯ + q^i` for `i` less than the matrix size. Taking the order dual
-of the index type gives the same formula for lower-triangular reduction. -/
-theorem index_iwahori_eq_prod_geom_sum (m : Type*) [Fintype m] [LinearOrder m]
-    (R : Type*) [CommRing R] [IsLocalRing R] [Finite (ResidueField R)] :
-    (iwahori m R).index =
-      ∏ i ∈ range (Fintype.card m), ∑ j ∈ range (i + 1), Nat.card (ResidueField R) ^ j := by
-  rw [index_iwahori, index_upperTriangularGroup_eq_prod_geom_sum]
 
 end TauCeti

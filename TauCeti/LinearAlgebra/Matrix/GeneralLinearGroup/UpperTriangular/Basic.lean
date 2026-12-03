@@ -9,6 +9,8 @@ module
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 -- The upper-unitriangular subgroup is the kernel of the diagonal projection.
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.Basic
+public import Mathlib.GroupTheory.Index
+import Mathlib.SetTheory.Cardinal.NatCard
 
 /-!
 # Upper-triangular general linear groups
@@ -40,6 +42,7 @@ defined in `TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Borel`.
 * `TauCeti.UpperTriangularGroup.exists_det_eq_one_map_inv_mul_mul_map_mem`:
   a triangularizing basis can be rescaled to have determinant one.
 * `TauCeti.UpperTriangularGroup.ker_diag`: identification of the diagonal kernel.
+* `TauCeti.UpperTriangularGroup.relIndex_upperUnitriangularGroup`: the index of the diagonal kernel.
 * `Module.Basis.eq_one_of_toMatrix_mem_upperUnitriangularGroup_of_reindex_toDual`:
   an automorphism that is upper unitriangular in an ordered basis and upper triangular in the
   reversed order is the identity.
@@ -241,6 +244,15 @@ theorem ker_diag :
       (upperUnitriangularGroup m R).subgroupOf (upperTriangularGroup m R) := by
   ext g
   rw [MonoidHom.mem_ker, Subgroup.mem_subgroupOf, diag_eq_one_iff]
+
+/-- The index of the upper-unitriangular group in the upper-triangular group is the
+cardinality of the group of invertible diagonals. -/
+theorem relIndex_upperUnitriangularGroup :
+    (upperUnitriangularGroup m R).relIndex (upperTriangularGroup m R) =
+      Nat.card Rˣ ^ Fintype.card m := by
+  rw [Subgroup.relIndex, ← ker_diag, Subgroup.index_ker,
+    MonoidHom.range_eq_top.mpr diag_surjective, Subgroup.card_top, Nat.card_fun,
+    Nat.card_eq_fintype_card (α := m)]
 
 /-- Removing an invertible diagonal factor on the right of an upper-triangular matrix gives an
 upper-unitriangular matrix exactly when the factor equals its diagonal projection. -/

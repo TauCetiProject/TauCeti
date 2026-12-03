@@ -9,7 +9,6 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iw
 public import TauCeti.MeasureTheory.Measure.Lebesgue.PieriCone
 public import TauCeti.NumberTheory.ThetaLift.FrobeniusCycle.Basic
 import Mathlib.Algebra.Field.GeomSum
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Index
 
 /-!
 # The complete flag index in the Pieri volume formula
@@ -47,10 +46,11 @@ theorem index_iwahori_mul_volume_real_inter_degreeSlab
   have hq : (T.P : ℝ) ^ N ≠ 1 := (one_lt_pow₀ hP (NeZero.ne N)).ne'
   have hindex : ((iwahori (Fin k)ᵒᵈ W).index : ℝ) =
       ∏ i : Fin k, (((T.P : ℝ) ^ N) ^ (i.val + 1) - 1) / ((T.P : ℝ) ^ N - 1) := by
-    rw [index_iwahori_eq_prod_geom_sum]
+    rw [index_iwahori_eq_qFactorial]
+    change Nat.castRingHom ℝ (qFactorial _ _) = _
+    rw [map_qFactorial, qFactorial_def]
     simp only [Fintype.card_orderDual, Fintype.card_fin, T.card_residueField_eq_q, T.q_def,
-      Nat.cast_prod, Nat.cast_sum, Nat.cast_pow, ← Fin.prod_univ_eq_prod_range,
-      geom_sum_eq hq]
+      Nat.coe_castRingHom, Nat.cast_pow, ← Fin.prod_univ_eq_prod_range, geom_sum_eq hq]
   let f := pieriStepMap (k := k) T.isEven (T.P : ℝ) 1
   have hPabs : |(T.P : ℝ)| ≠ 1 := by
     simpa only [abs_of_pos (zero_lt_one.trans hP)] using hP.ne'
