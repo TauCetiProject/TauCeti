@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.LocalPrimeSum
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Remainder
+public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.SmallNonsplitPrimes
 import TauCeti.NumberTheory.PrimeCounting
 
 /-!
@@ -186,6 +187,27 @@ theorem chainPrimeGain_eq_zero_of_le {X : ℝ} {p : ℕ} (hXp : X ≤ p)
   simp only [chainPrimeGain_def, localPrimeSumTotal_def, hzero a le_rfl, hdir,
     sum_const_zero, mul_zero, add_zero]
 
+/-- With positive cutoff `X`, nonnegative order `a`, and weights between `a / X` and `a`,
+no gain occurs at a split prime or at a prime at or above `X`. -/
+theorem chainPrimeGain_eq_zero_of_not_lt_and_legendreSym_ne_one {X : ℝ} {p : ℕ}
+    (hp : ¬ ((p : ℝ) < X ∧ legendreSym d p ≠ 1))
+    (hX : 0 < X) (ha : 0 ≤ a) (hκ : ∀ σ, a / X ≤ κ σ) (hκ' : ∀ σ, κ σ ≤ a) :
+    chainPrimeGain d A m k S a κ next p = 0 := by
+  simp only [not_and_or, not_lt, not_ne_iff] at hp
+  rcases hp with hle | hsplit
+  · exact chainPrimeGain_eq_zero_of_le d hle hX ha hκ hκ'
+  · exact chainPrimeGain_eq_zero_of_legendreSym_eq_one d hsplit
+
+/-- With `0 < X`, `0 ≤ a`, and weights between `a / X` and `a`, the gain vanishes outside
+`smallNonsplitPrimes d X`, for any prime-power truncation and partner map. -/
+theorem chainPrimeGain_eq_zero_of_notMem_smallNonsplitPrimes {X : ℕ} {p : Nat.Primes}
+    (hp : p ∉ smallNonsplitPrimes d X)
+    (hX : 0 < X) (ha : 0 ≤ a) (hκ : ∀ σ, a / X ≤ κ σ) (hκ' : ∀ σ, κ σ ≤ a) :
+    chainPrimeGain d A m k S a κ next p.val = 0 := by
+  refine chainPrimeGain_eq_zero_of_not_lt_and_legendreSym_ne_one d ?_ (Nat.cast_pos.mpr hX)
+    ha hκ hκ'
+  exact fun h ↦ hp (mem_smallNonsplitPrimes.mpr ⟨Nat.cast_lt.mp h.1, h.2⟩)
+
 /-- Twice the log-weighted sum of the gains restores the two `primeWeight d 1` sums.
 Only primes up to `A`, the cutoff for their powers, are required. -/
 theorem two_mul_sum_chainPrimeGain_mul_log :
@@ -216,11 +238,8 @@ theorem two_mul_sum_smallNonsplit_chainPrimeGain_mul_log {X : ℝ} (hX : 0 < X) 
   classical
   rw [sum_filter_of_ne (fun p _ hp ↦ ?_), two_mul_sum_chainPrimeGain_mul_log]
   by_contra hnot
-  apply hp
-  simp only [not_and_or, not_lt, not_ne_iff] at hnot
-  rcases hnot with hle | hsplit
-  · rw [chainPrimeGain_eq_zero_of_le d hle hX ha hκ hκ', zero_mul]
-  · rw [chainPrimeGain_eq_zero_of_legendreSym_eq_one d hsplit, zero_mul]
+  exact hp (by
+    rw [chainPrimeGain_eq_zero_of_not_lt_and_legendreSym_ne_one d hnot hX ha hκ hκ', zero_mul])
 
 /-- For `0 < X`, `0 ≤ a` and `a / X ≤ κ σ ≤ a`, the doubled log-weighted gain over
 nonsplit primes below `X` cancels the weighted prime sums subtracted from the direction jet
