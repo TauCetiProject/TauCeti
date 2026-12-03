@@ -495,7 +495,7 @@ private theorem card_graphDeriv : Fintype.card (ι ⊕ κ) = finrank ℝ E := by
   rw [Fintype.card_sum, ← finrank_eq_card_basis b.toBasis, ← finrank_eq_card_basis c.toBasis,
     V.finrank_add_finrank_orthogonal]
 
-variable {L : (E → F) → E → G} {h : ℝ} {B C : ℕ → ℝ}
+variable (V) {L : (E → F) → E → G} {h : ℝ} {B C : ℕ → ℝ}
 
 /-- **The commutator induction for the mixed norms.** Let `b` and `c` be orthonormal bases of
 `V` and `Vᗮ`. Let `L` map smooth fields on `E` with all derivatives in `L²` to such fields, and let
