@@ -16,6 +16,7 @@ import Mathlib.RingTheory.LocalRing.RingHom.Basic
 import Mathlib.Tactic.NoncommRing
 import TauCeti.GroupTheory.QuotientGroup.KerEquiv
 import TauCeti.RingTheory.Jacobson.Basic
+import TauCeti.RingTheory.LocalRing.Residue
 import TauCeti.RingTheory.Ideal.Operations
 
 /-!
@@ -165,18 +166,15 @@ theorem unitsMap_quotientMk_surjective {I : Ideal R} [I.IsTwoSided] (hI : I ≤ 
   exact IsLocalRing.surjective_units_map_of_local_ringHom _ Quotient.mk_surjective this
 
 /-- Over a local ring, which need not be commutative, reduction of units modulo a two-sided ideal
-`I` is surjective. A proper left ideal `I` of a local ring lies in the Jacobson radical, since for
-`x ∈ I` and every `y` the element `-(y * x) ∈ I` is not a unit, so that `1 + y * x` is one; and
-modulo `I = ⊤` there is only one unit. -/
+`I` is surjective. A proper left ideal `I` of a local ring contains no unit, so it lies in the
+Jacobson radical, which consists of the non-units; and modulo `I = ⊤` there is only one unit. -/
 theorem unitsMap_quotientMk_surjective_of_isLocalRing [IsLocalRing R] (I : Ideal R)
     [I.IsTwoSided] : Function.Surjective (Units.map (Quotient.mk I).toMonoidHom) := by
   rcases eq_or_ne I ⊤ with rfl | hI
   · have : Subsingleton (R ⧸ (⊤ : Ideal R)) := Quotient.subsingleton_iff.mpr rfl
     exact fun _ ↦ ⟨1, Subsingleton.elim _ _⟩
-  refine unitsMap_quotientMk_surjective fun x hx ↦
-    TauCeti.Ring.mem_jacobson_iff_isUnit_one_add_mul_left.mpr fun y ↦ ?_
-  simpa using IsLocalRing.isUnit_one_sub_self_of_mem_nonunits _
-    fun hu ↦ hI (I.eq_top_of_isUnit_mem (I.neg_mem (I.mul_mem_left y hx)) hu)
+  exact unitsMap_quotientMk_surjective fun x hx ↦
+    TauCeti.IsLocalRing.mem_jacobson_iff_not_isUnit.mpr fun hu ↦ hI (I.eq_top_of_isUnit_mem hx hu)
 
 /-- For a two-sided ideal `I` contained in the Jacobson radical, the units of `R` modulo the
 principal unit group of `I` are the units of `R ⧸ I`. -/
