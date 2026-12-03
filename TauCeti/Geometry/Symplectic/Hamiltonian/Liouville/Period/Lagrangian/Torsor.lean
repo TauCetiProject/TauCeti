@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.DifferentialForm.Closed.CechClass
 public import TauCeti.Geometry.Manifold.DifferentialForm.DegreeOne.Opens
-public import TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Period.Lagrangian.Class
+public import TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Period.Lagrangian.Section
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Period.Quotient
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Period.Restrict
 
@@ -21,10 +21,10 @@ always has smooth Lagrangian sections over the members of an open cover of `B`
 (`IsLagrangianTorusFibration.exists_isOpen_contMDiffOn_section_eval₂_mfderiv_eq_zero`). This file
 builds Duistermaat's torsor cocycle of such local sections on a given cover. With no global section
 of `π`, it proves that the class of this cocycle does not depend on the local sections and vanishes
-exactly when `π` has a smooth Lagrangian section; when `π` has a smooth section, it proves that
-this class is the Lagrangian class of
-`TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Period.Lagrangian.Class`, and derives from the
-torsor results that the latter is the obstruction to a Lagrangian section.
+exactly when `π` has a smooth Lagrangian section; when `π` has a smooth section `s`, it proves
+that this class is the Lagrangian class of `s`, the class of the primitive cocycle of `s^* σ`
+(`TauCeti.primitiveCocycle`), and derives from the torsor results that the latter is the
+obstruction to a Lagrangian section.
 
 Two points `x` and `y` of the fibre over `b` differ by a class `y - x ∈ T*_b B / Λ_b`
 (`IsLagrangianTorusFibration.fiberDifference`, in
@@ -59,8 +59,10 @@ family of opens, the differences `t i j = s_j - s_i` on `U i ∩ U j`
   if `t = d₀₁ β`, the points `s_i + (-β i)` glue to the Lagrangian section;
 * when `π` has a smooth section `s`, it is the class of the primitive cocycle `[α j - α i]` of
   `s^* σ` (`IsLagrangianTorusFibration.toHomology_torsorCocycle_eq_primitiveCocycle`), the
-  Lagrangian class of `TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Period.Lagrangian.Class`:
-  the local Lagrangian sections `Φ_s ∘ α i` have torsor cochain exactly the primitive cochain
+  Lagrangian class of `s`: for local primitives `α i` of `s^* σ`, the sections `Φ_s ∘ α i` are
+  Lagrangian (`IsLagrangianTorusFibration.eval₂_mfderiv_sectionMapGraph_eq_zero`, in
+  `TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Period.Lagrangian.Section`) and their torsor
+  cochain is exactly the primitive cochain
   (`IsLagrangianTorusFibration.torsorCochain_sectionMapGraph`).
 
 **The Lagrangian class of a section.** Through the sections `Φ_s ∘ α i`, the torsor results
