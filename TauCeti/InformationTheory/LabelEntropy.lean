@@ -11,6 +11,7 @@ public import Mathlib.Probability.Independence.Basic
 import Mathlib.Analysis.Convex.Jensen
 import Mathlib.MeasureTheory.Measure.Real
 import Mathlib.MeasureTheory.Measure.Typeclasses.Probability
+import TauCeti.Analysis.MeanInequalities.LogSum
 import TauCeti.InformationTheory.KullbackLeibler.KLFun
 import TauCeti.MeasureTheory.Measure.Real
 import TauCeti.Probability.Independence.Basic
@@ -30,6 +31,8 @@ measurable structure of `Ω` (standard Borel, countably generated) is needed.
 
 * `TauCeti.labelEntropy_pair_eq_add`: the chain rule `H((X, Y)) = H(Y) + H(X | Y)` for the joint
   label `ω ↦ (X ω, Y ω)`, for a finite measure and a measurable `X`.
+* `TauCeti.condLabelEntropy_pair_le_left`: refining the conditioning label cannot increase
+  conditional entropy, by `TauCeti.sum_mul_log_div_le_of_nonneg`.
 * `TauCeti.labelEntropy_nonneg_le_log_card`: for a probability measure and a measurable `X`,
   `0 ≤ H(X) ≤ log |A|`.
 * `TauCeti.labelEntropy_pair_of_indepFun`: independent labels have additive entropy.
@@ -179,6 +182,32 @@ theorem condLabelEntropy_nonneg (μ : Measure Ω) (X : Ω → A) (Y : Ω → B) 
     0 ≤ condLabelEntropy μ X Y :=
   Finset.sum_nonneg fun a _ ↦ Finset.sum_nonneg fun b _ ↦
     measureReal_inter_mul_log_div_nonneg μ (X ⁻¹' {a}) (Y ⁻¹' {b})
+
+/-- Conditioning on the joint label `(Y, Z)` cannot increase the conditional entropy of `X`
+relative to conditioning on `Y`, for a finite measure and measurable fibres of `Z`.
+This is the conditional form of Cover and Thomas, *Elements of Information Theory*, §2.6. -/
+theorem condLabelEntropy_pair_le_left [Fintype C] [IsFiniteMeasure μ]
+    (X : Ω → A) (Y : Ω → B) {Z : Ω → C} (hZ : ∀ c, MeasurableSet (Z ⁻¹' {c})) :
+    condLabelEntropy μ X (fun ω ↦ (Y ω, Z ω)) ≤ condLabelEntropy μ X Y := by
+  simp only [condLabelEntropy_def, Fintype.sum_prod_type, ← Set.singleton_prod_singleton,
+    Set.mk_preimage_prod]
+  refine Finset.sum_le_sum fun a _ ↦ Finset.sum_le_sum fun b _ ↦ ?_
+  let s := X ⁻¹' {a}
+  let t := Y ⁻¹' {b}
+  let r (c : C) := Z ⁻¹' {c}
+  let p (c : C) := μ.real (s ∩ (t ∩ r c))
+  let q (c : C) := μ.real (t ∩ r c)
+  have hp : ∑ c, p c = μ.real (s ∩ t) := by
+    simpa only [p, r, Set.inter_left_comm, Set.inter_assoc, Set.inter_comm] using
+      sum_measureReal_preimage_singleton_inter (μ := μ) hZ (s ∩ t)
+  have hq : ∑ c, q c = μ.real t := by
+    simpa only [q, r, Set.inter_comm] using
+      sum_measureReal_preimage_singleton_inter (μ := μ) hZ t
+  have hpq (c : C) : p c ≤ q c := measureReal_mono Set.inter_subset_right
+  have h := neg_le_neg (sum_mul_log_div_le_of_nonneg (s := Finset.univ) (a := p) (b := q)
+    (fun _ _ ↦ measureReal_nonneg) (fun _ _ ↦ measureReal_nonneg)
+    (fun c _ hc ↦ le_antisymm (hc ▸ hpq c) measureReal_nonneg))
+  simpa only [← Finset.sum_neg_distrib, ← mul_neg, ← log_inv, inv_div, hp, hq] using h
 
 end Basic
 
