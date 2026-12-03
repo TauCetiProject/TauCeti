@@ -381,7 +381,8 @@ theorem norm_tsum_le_norm_mul {R E : Type*} [SeminormedRing R]
     (hf : ∀ w : R, ‖w‖ < 1 → ‖f w‖ ≤ ‖w‖) {q w : R} (hq : ‖q‖ ≤ 1) (hw : ‖q * w‖ < 1) :
     ‖∑' n : ℕ, f (q ^ (n + 1) * w)‖ ≤ ‖q * w‖ := by
   refine IsUltrametricDist.norm_tsum_le_of_forall_le_of_nonneg (norm_nonneg _) fun n ↦ ?_
-  have h := norm_pow_succ_mul_le hq w n
+  have h : ‖q ^ (n + 1) * w‖ ≤ ‖q * w‖ := by
+    simpa only [pow_one] using norm_pow_mul_le_norm_pow_mul hq w (Nat.le_add_left 1 n)
   exact (hf _ (h.trans_lt hw)).trans h
 
 /-- Two convergent one-sided series `∑_{n ≥ 1} f(qⁿ w)` and `∑_{n ≥ 1} f(qⁿ w')` with values in
@@ -396,10 +397,11 @@ theorem norm_tsum_sub_tsum_le_norm_mul {R E : Type*} [SeminormedRing R]
     ‖∑' n : ℕ, f (q ^ (n + 1) * w) - ∑' n : ℕ, f (q ^ (n + 1) * w')‖ ≤ ‖q * (w - w')‖ := by
   rw [← hs.tsum_sub hs']
   refine IsUltrametricDist.norm_tsum_le_of_forall_le_of_nonneg (norm_nonneg _) fun n ↦ ?_
-  refine (hf _ _ ((norm_pow_succ_mul_le hq w n).trans_lt hw)
-    ((norm_pow_succ_mul_le hq w' n).trans_lt hw')).trans ?_
+  have h (x : R) : ‖q ^ (n + 1) * x‖ ≤ ‖q * x‖ := by
+    simpa only [pow_one] using norm_pow_mul_le_norm_pow_mul hq x (Nat.le_add_left 1 n)
+  refine (hf _ _ ((h w).trans_lt hw) ((h w').trans_lt hw')).trans ?_
   rw [← mul_sub]
-  exact norm_pow_succ_mul_le hq _ n
+  exact h _
 
 /-- A one-sided series `∑_{n ≥ 1} f(qⁿ u)` at `u` and one `∑_{n ≥ 1} g(qⁿ u⁻¹)` at `u⁻¹`, with
 values in an ultrametric group, together depend on `u` in a `‖q‖`-Lipschitz way on the unit
@@ -655,13 +657,29 @@ theorem norm_prod_sub_prod_le {ι R : Type*} [SeminormedCommRing R]
 
 /-- **Ultrametric perturbation bound for powers.** If `‖x‖ ≤ r`, `‖y‖ ≤ r`, and `‖x - y‖ ≤ δ * r`
 with `0 ≤ δ`, then `‖x ^ m - y ^ m‖ ≤ δ * r ^ m` for every `m : ℕ`. -/
-theorem norm_pow_sub_pow_le_mul_pow {R : Type*} [SeminormedCommRing R] [IsUltrametricDist R]
+theorem norm_pow_sub_pow_le_mul_pow {R : Type*} [SeminormedRing R] [IsUltrametricDist R]
     {x y : R} {r δ : ℝ} (hδ : 0 ≤ δ) (hx : ‖x‖ ≤ r) (hy : ‖y‖ ≤ r)
     (hxy : ‖x - y‖ ≤ δ * r) (m : ℕ) :
     ‖x ^ m - y ^ m‖ ≤ δ * r ^ m := by
-  simpa using norm_prod_sub_prod_le_mul_prod (s := Finset.range m)
-    (f := fun _ ↦ x) (g := fun _ ↦ y) (M := fun _ ↦ r) hδ
-    (fun _ _ ↦ hx) (fun _ _ ↦ hy) (fun _ _ ↦ hxy)
+  have hr : 0 ≤ r := (norm_nonneg x).trans hx
+  induction m with
+  | zero => simpa
+  | succ m ih =>
+    calc
+      ‖x ^ (m + 1) - y ^ (m + 1)‖ = ‖x * (x ^ m - y ^ m) + (x - y) * y ^ m‖ := by
+        rw [pow_succ', pow_succ', mul_sub, sub_mul, sub_add_sub_cancel]
+      _ ≤ max (‖x‖ * ‖x ^ m - y ^ m‖) (‖x - y‖ * ‖y‖ ^ m) :=
+        (IsUltrametricDist.norm_add_le_max _ _).trans
+          (max_le_max (norm_mul_le _ _) (norm_mul_pow_le _ _ _))
+      _ ≤ δ * r ^ (m + 1) := by
+        rw [max_le_iff, pow_succ]
+        constructor
+        · calc
+            ‖x‖ * ‖x ^ m - y ^ m‖ ≤ r * (δ * r ^ m) := by gcongr
+            _ = δ * (r ^ m * r) := by ring
+        · calc
+            ‖x - y‖ * ‖y‖ ^ m ≤ (δ * r) * r ^ m := by gcongr
+            _ = δ * (r ^ m * r) := by ring
 
 /-- In an ultrametric seminormed ring, elements `x, y` in the closed unit ball satisfy
 `‖x ^ n - y ^ n‖ ≤ ‖x - y‖` for every `n : ℕ`. Neither commutativity nor `‖1‖ = 1` is needed. -/
