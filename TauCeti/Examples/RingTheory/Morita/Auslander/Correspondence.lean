@@ -11,7 +11,7 @@ import Mathlib.RingTheory.SimpleModule.WedderburnArtin
 import TauCeti.Algebra.Category.FGModuleCat.Generator.Basic
 import TauCeti.Algebra.Category.FGModuleCat.Generator.Cogenerator
 import TauCeti.Algebra.Category.FGModuleCat.KrullSchmidt
-import TauCeti.Algebra.Category.FGModuleCat.Residue.DualNumber
+import TauCeti.Algebra.Category.FGModuleCat.Residue.AdditiveGenerator
 import TauCeti.Algebra.DualNumber.Basic
 import TauCeti.Algebra.Module.Injective.LocalRing
 import TauCeti.Data.ZMod.LocalRing
@@ -71,16 +71,20 @@ variable (k : Type u) [Field k]
 example : IsAuslanderAlgebra (Module.End k[ε] (FGModuleCat.of k[ε] k[ε] ⊞ residueFG k[ε]).obj) ∧
     globalDimension.{u} (Module.End k[ε] (FGModuleCat.of k[ε] k[ε] ⊞ residueFG k[ε]).obj) = 2 ∧
     dominantDimension (Module.End k[ε] (FGModuleCat.of k[ε] k[ε] ⊞ residueFG k[ε]).obj) = 2 :=
-  ⟨isAuslanderAlgebra_end k _ (DualNumber.isAdditiveGenerator_self_biprod_residueFG k),
+  ⟨isAuslanderAlgebra_end k _ (isAdditiveGenerator_self_biprod_residueFG
+      (DualNumber.maximalIdeal_eq_span_singleton_eps (K := k)) DualNumber.eps_mul_eps),
     IsAdditiveGenerator.globalDimension_moduleEnd_eq_two_and_dominantDimension_moduleEnd_eq_two k
-      (DualNumber.isAdditiveGenerator_self_biprod_residueFG k)
+      (isAdditiveGenerator_self_biprod_residueFG
+        (DualNumber.maximalIdeal_eq_span_singleton_eps (K := k)) DualNumber.eps_mul_eps)
       fun _ ↦ DualNumber.not_isReduced (R := k) inferInstance⟩
 
 /-- *isGeneratorCogenerator_dualNumber*: `B ⊕ k` and `B` are generator-cogenerators of `mod B`.
 For `B` this holds because `k` embeds into `B` via `ε`. -/
 example : IsGeneratorCogenerator (FGModuleCat.of k[ε] k[ε] ⊞ residueFG k[ε]) ∧
     IsGeneratorCogenerator (FGModuleCat.of k[ε] k[ε]) := by
-  have hM := (DualNumber.isAdditiveGenerator_self_biprod_residueFG k).isGeneratorCogenerator
+  have hM := (isAdditiveGenerator_self_biprod_residueFG
+    (DualNumber.maximalIdeal_eq_span_singleton_eps (K := k))
+    DualNumber.eps_mul_eps).isGeneratorCogenerator
   refine ⟨hM, isGeneratorCogenerator_iff.2 ⟨(FGModuleCat.isSeparator_iff_additiveClosure _).2
     (additiveClosure_self _), ?_⟩⟩
   have hm := DualNumber.maximalIdeal_eq_span_singleton_eps (K := k)
@@ -136,7 +140,8 @@ example (A : {A : AlgCat.{u} k // Module.Finite k A ∧ IsRepresentationFinite.{
   subst hA hΓ
   rw [Equiv.symm_apply_eq, eq_comm]
   exact (auslanderCorrespondence_apply_mk_eq_iff k _ _ _
-    (DualNumber.isAdditiveGenerator_self_biprod_residueFG k)).2
+    (isAdditiveGenerator_self_biprod_residueFG
+      (DualNumber.maximalIdeal_eq_span_singleton_eps (K := k)) DualNumber.eps_mul_eps)).2
     (.of_algEquiv k AlgEquiv.refl)
 
 end DualNumber
