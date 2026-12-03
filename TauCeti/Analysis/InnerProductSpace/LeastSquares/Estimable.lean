@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.InnerProductSpace.Adjoint
 public import TauCeti.Analysis.InnerProductSpace.LeastSquares.Basic
 
 /-!
@@ -17,10 +16,11 @@ Equivalently, the functional has the same value at every least-squares solution 
 observation. This value can be evaluated on the fitted observation, or by pairing the observation
 with an observation-space coefficient projected onto the range of the design.
 
-Every parameter functional is estimable exactly when the design is injective, by
-`LinearMap.forall_mem_range_adjoint_iff_injective`. The adjoint API gives the representation
-on the mean space in `LinearMap.mem_range_adjoint_iff_exists_inner_apply_eq` and identifies a
-specified coefficient in `LinearMap.forall_inner_apply_eq_iff_eq_adjoint_apply`.
+In `TauCeti.Analysis.InnerProductSpace.Adjoint`, `LinearMap.forall_mem_range_adjoint_iff_injective`
+shows that every parameter functional is estimable exactly when the design is injective.
+`LinearMap.mem_range_adjoint_iff_exists_inner_apply_eq` gives the representation on the mean
+space, and `LinearMap.forall_inner_apply_eq_iff_eq_adjoint_apply` identifies a specified
+coefficient.
 
 ## Main results
 
