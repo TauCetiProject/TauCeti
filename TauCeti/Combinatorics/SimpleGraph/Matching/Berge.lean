@@ -531,7 +531,7 @@ theorem IsMaximumMatching.exists_sdiff_subset (hM : M.IsMaximumMatching)
   refine ncard_lt_ncard ⟨fun e ⟨heM, heN'⟩ ↦ ⟨heM, fun heN ↦ ?_⟩, fun h ↦ ?_⟩
   · have he : e ∈ ({s(x, y), s(y, z)} : Set (Sym2 V)) := by
       by_contra he
-      exact heN' (hedges ▸ Or.inl ⟨heN, he⟩)
+      exact heN' (hedges ▸ mem_symmDiff.mpr (Or.inl ⟨heN, he⟩))
     rcases he with rfl | rfl
     exacts [hxyN heN, hyzM heM]
   · have := (h ⟨Subgraph.mem_edgeSet.mpr hxy, hxyN⟩).2
