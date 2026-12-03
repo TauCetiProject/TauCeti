@@ -7,6 +7,8 @@ module
 
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Chebotarev
 import TauCeti.Algebra.Group.Conj
+import TauCeti.Algebra.Group.Subgroup.Ker
+import TauCeti.FieldTheory.Galois.FixedField
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.DirichletDensity.Negligible
 
 /-!
@@ -66,15 +68,6 @@ section Topological
 
 variable {X : Type*} [TopologicalSpace X] {φ : Field.absoluteGaloisGroup F → X}
 
-/-- **The images of Frobenius lifts are dense in the image.** For a continuous map `φ` out of
-`G_F` and a set `Pl` of places of Dirichlet density one, every point of the image of `φ` is in
-the closure of the images of the Frobenius lifts above `Pl`. -/
-theorem range_subset_closure_image_frobeniusSet (hφ : Continuous φ)
-    (hPl : NumberField.Set.HasDirichletDensity Pl 1) :
-    Set.range φ ⊆ closure (φ '' frobeniusSet Pl) := by
-  rw [← Set.image_univ, ← (dense_frobeniusSet hPl).closure_eq]
-  exact image_closure_subset_closure_image hφ
-
 /-- **The images of Frobenius lifts are dense in the compact image.** For a continuous map `φ` out
 of `G_F` to a Hausdorff space and a set `Pl` of places of Dirichlet density one, the closure of
 the images of the Frobenius lifts above `Pl` is the image of `φ`. -/
@@ -82,14 +75,14 @@ theorem closure_image_frobeniusSet [T2Space X] (hφ : Continuous φ)
     (hPl : NumberField.Set.HasDirichletDensity Pl 1) :
     closure (φ '' frobeniusSet Pl) = Set.range φ :=
   (closure_minimal (Set.image_subset_range _ _) (isCompact_range hφ).isClosed).antisymm
-    (range_subset_closure_image_frobeniusSet hφ hPl)
+    (hφ.range_subset_closure_image_dense (dense_frobeniusSet hPl))
 
 /-- A closed condition holding at the images of the Frobenius lifts above a set of places of
 Dirichlet density one holds on the image of `φ`. -/
 theorem range_subset_of_forall_mem_frobeniusSet {C : Set X} (hC : IsClosed C)
     (hφ : Continuous φ) (hPl : NumberField.Set.HasDirichletDensity Pl 1)
     (h : ∀ Φ ∈ frobeniusSet Pl, φ Φ ∈ C) : Set.range φ ⊆ C :=
-  (range_subset_closure_image_frobeniusSet hφ hPl).trans
+  (hφ.range_subset_closure_image_dense (dense_frobeniusSet hPl)).trans
     (closure_minimal (Set.image_subset_iff.2 h) hC)
 
 /-- **Agreement at Frobenius images.** Two continuous maps on `X` to a Hausdorff space that agree
@@ -118,84 +111,6 @@ section Discrete
 variable {H : Type*} [Group H] [TopologicalSpace H] [DiscreteTopology H]
   {φ : Field.absoluteGaloisGroup F →* H}
 
-omit [NumberField F] in
-/-- The kernel of a continuous homomorphism from `G_F` to a discrete group is open. -/
-theorem isOpen_ker (hφ : Continuous φ) : IsOpen (φ.ker : Set (Field.absoluteGaloisGroup F)) := by
-  rw [MonoidHom.coe_ker]
-  exact (isOpen_discrete _).preimage hφ
-
-/-- The kernel of a continuous homomorphism from `G_F` to a discrete group is the fixing subgroup
-of its fixed field. -/
-theorem fixingSubgroup_fixedField_ker (hφ : Continuous φ) :
-    (IntermediateField.fixedField φ.ker).fixingSubgroup = φ.ker := by
-  have : IsGalois F (AlgebraicClosure F) := {}
-  exact InfiniteGalois.fixingSubgroup_fixedField
-    ⟨φ.ker, Subgroup.isClosed_of_isOpen _ (isOpen_ker hφ)⟩
-
-/-- The fixed field of the kernel of a continuous homomorphism from `G_F` to a discrete group is
-a finite Galois extension of `F`. -/
-theorem finiteDimensional_fixedField_ker_and_isGalois (hφ : Continuous φ) :
-    FiniteDimensional F (IntermediateField.fixedField φ.ker) ∧
-      IsGalois F (IntermediateField.fixedField φ.ker) := by
-  have : IsGalois F (AlgebraicClosure F) := {}
-  have h := fixingSubgroup_fixedField_ker hφ
-  refine (InfiniteGalois.isOpen_and_normal_iff_finite_and_isGalois _).1 ⟨?_, ?_⟩
-  · rw [h]
-    exact isOpen_ker hφ
-  · rw [h]
-    exact φ.normal_ker
-
-/-- For the fixed field `E` of the kernel of `φ`, an element of `G_F` restricts to the identity
-of `E` exactly when it lies in the kernel of `φ`. -/
-theorem restrictNormalHom_eq_one_iff (hφ : Continuous φ)
-    [Normal F (IntermediateField.fixedField φ.ker)] (σ : Field.absoluteGaloisGroup F) :
-    AlgEquiv.restrictNormalHom (IntermediateField.fixedField φ.ker) σ = 1 ↔ φ σ = 1 := by
-  have hk := (IntermediateField.restrictNormalHom_ker _).trans (fixingSubgroup_fixedField_ker hφ)
-  exact SetLike.ext_iff.1 hk σ
-
-/-- The restriction to the fixed field `E` of the kernel of `φ`, as a homomorphism out of
-`G_F`. -/
-noncomputable abbrev restrictFixedFieldKer
-    [Normal F (IntermediateField.fixedField φ.ker)] :
-    Field.absoluteGaloisGroup F →* Gal(IntermediateField.fixedField φ.ker / F) :=
-  AlgEquiv.restrictNormalHom (IntermediateField.fixedField φ.ker)
-
-/-- For the fixed field `E` of the kernel of `φ`, two elements of `G_F` have the same image under
-`φ` exactly when they have the same restriction to `E`. -/
-theorem apply_eq_apply_iff_restrictNormalHom_eq (hφ : Continuous φ)
-    [Normal F (IntermediateField.fixedField φ.ker)] (σ g : Field.absoluteGaloisGroup F) :
-    φ σ = φ g ↔ AlgEquiv.restrictNormalHom (IntermediateField.fixedField φ.ker) σ =
-      AlgEquiv.restrictNormalHom (IntermediateField.fixedField φ.ker) g := by
-  rw [MonoidHom.eq_iff φ, MonoidHom.mem_ker, ← restrictNormalHom_eq_one_iff hφ]
-  exact ⟨fun h ↦ (MonoidHom.eq_iff (restrictFixedFieldKer (φ := φ))).2 h,
-    fun h ↦ (MonoidHom.eq_iff (restrictFixedFieldKer (φ := φ))).1 h⟩
-
-/-- For the fixed field `E` of the kernel of `φ`, the Galois group `Gal(E/F)` is the image
-`φ(G_F)`, matching `σ|_E` with `φ σ`. -/
-noncomputable def restrictNormalHomRangeEquiv (hφ : Continuous φ)
-    [Normal F (IntermediateField.fixedField φ.ker)] :
-    Gal(IntermediateField.fixedField φ.ker / F) ≃* φ.range :=
-  (QuotientGroup.quotientKerEquivOfSurjective (restrictFixedFieldKer (φ := φ))
-      (AlgEquiv.restrictNormalHom_surjective (AlgebraicClosure F))).symm.trans
-    ((QuotientGroup.quotientMulEquivOfEq (Subgroup.ext fun σ ↦
-      (restrictNormalHom_eq_one_iff hφ σ).trans (MonoidHom.mem_ker).symm)).trans
-        (QuotientGroup.quotientKerEquivRange φ))
-
-/-- `restrictNormalHomRangeEquiv` sends `σ|_E` to `φ σ`. -/
-theorem restrictNormalHomRangeEquiv_restrictNormalHom (hφ : Continuous φ)
-    [Normal F (IntermediateField.fixedField φ.ker)] (g : Field.absoluteGaloisGroup F) :
-    restrictNormalHomRangeEquiv hφ
-        (AlgEquiv.restrictNormalHom (IntermediateField.fixedField φ.ker) g) =
-      ⟨φ g, g, rfl⟩ := by
-  have h : (QuotientGroup.quotientKerEquivOfSurjective (restrictFixedFieldKer (φ := φ))
-      (AlgEquiv.restrictNormalHom_surjective (AlgebraicClosure F))).symm
-        (AlgEquiv.restrictNormalHom (IntermediateField.fixedField φ.ker) g) =
-          (g : _ ⧸ (restrictFixedFieldKer (φ := φ)).ker) :=
-    (MulEquiv.symm_apply_eq _).2 rfl
-  simp only [restrictNormalHomRangeEquiv, MulEquiv.trans_apply]
-  rw [h]
-  rfl
-
 /-- **Chebotarev density for the images of Frobenius lifts.** Let `φ : G_F → H` be a continuous
 homomorphism to a discrete group, `Pl` a set of finite places of Dirichlet density one and
 `g ∈ G_F`. The places `v ∈ Pl` with a maximal ideal `Q` of `O` above them at which every
@@ -209,19 +124,37 @@ theorem hasDirichletDensity_setOf_forall_apply_eq (hφ : Continuous φ)
           IsArithFrobAtIntegralPrime σ Q → φ σ = φ g}
       ((Nat.card (ConjClasses.mk (⟨φ g, g, rfl⟩ : φ.range)).carrier : ℝ) /
         (Nat.card φ.range : ℝ)) := by
+  -- `φ` factors through `Gal(E/F)`, for `E` the finite Galois extension fixed by its open kernel
   set E := IntermediateField.fixedField φ.ker
-  obtain ⟨hfin, hgal⟩ := finiteDimensional_fixedField_ker_and_isGalois hφ
+  have : IsGalois F (AlgebraicClosure F) := {}
+  have hopen : IsOpen (φ.ker : Set (Field.absoluteGaloisGroup F)) :=
+    (isOpen_discrete {1}).preimage hφ
+  have : FiniteDimensional F E := IntermediateField.finiteDimensional_fixedField_of_isOpen hopen
+  have : Normal F E := IntermediateField.normal_fixedField (hH := φ.normal_ker) _
+  have : IsGalois F E := IsGalois.mk
   have : NumberField E := NumberField.of_module_finite F E
+  have hker : (AlgEquiv.restrictNormalHom E).ker = φ.ker :=
+    (IntermediateField.restrictNormalHom_ker E).trans
+      (IntermediateField.fixingSubgroup_fixedField_of_isOpen hopen)
+  have hφE (σ : Field.absoluteGaloisGroup F) :
+      φ σ = φ g ↔ AlgEquiv.restrictNormalHom E σ = AlgEquiv.restrictNormalHom E g := by
+    rw [φ.eq_iff, ← hker]
+    exact (MonoidHom.eq_iff _).symm
+  -- `Gal(E/F) ≃* φ(G_F)`, sending `σ|_E` to `φ σ`
+  let e : Gal(E/F) ≃* φ.range := (Subgroup.topEquiv.symm.trans (MulEquiv.subgroupCongr
+    (MonoidHom.range_eq_top.2 (AlgEquiv.restrictNormalHom_surjective _)).symm)).trans
+      (MonoidHom.rangeEquivRange _ φ hker)
+  have he : e (AlgEquiv.restrictNormalHom E g) = ⟨φ g, g, rfl⟩ :=
+    MonoidHom.rangeEquivRange_rangeRestrict hker g
   have hD := hasDirichletDensity_setOf_forall_isArithFrobAtIntegralPrime E hPl g
   have hcard : ((Nat.card (ConjClasses.mk (AlgEquiv.restrictNormalHom E g)).carrier : ℝ) /
       (Nat.card (E ≃ₐ[F] E) : ℝ)) =
       ((Nat.card (ConjClasses.mk (⟨φ g, g, rfl⟩ : φ.range)).carrier : ℝ) /
         (Nat.card φ.range : ℝ)) := by
-    rw [← restrictNormalHomRangeEquiv_restrictNormalHom hφ g, MulEquiv.card_carrier_mk_apply,
-      Nat.card_congr (restrictNormalHomRangeEquiv hφ).toEquiv]
+    rw [← he, MulEquiv.card_carrier_mk_apply, Nat.card_congr e.toEquiv]
   rw [hcard] at hD
   refine hD.of_finite_symmDiff ((Chebotarev.ramifiedPrimes F E).finite_toSet.subset ?_)
-  simp only [apply_eq_apply_iff_restrictNormalHom_eq hφ]
+  simp only [hφE]
   rintro v (⟨⟨hv, hQ⟩, hn⟩ | ⟨⟨hv, -, hQ⟩, hn⟩)
   · by_contra hr
     exact hn ⟨hv, hr, hQ⟩
