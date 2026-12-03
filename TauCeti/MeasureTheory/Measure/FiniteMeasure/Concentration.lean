@@ -70,7 +70,8 @@ theorem eventually_lt_measure_ball_of_lt_measure_singleton_of_tendsto {X ι : Ty
 /-- A sequence of finite measures of uniformly bounded mass on a compact metric space has a
 weakly convergent subsequence. At each atom of the limit of mass at least `ε`, every open ball
 eventually has mass above any strictly smaller threshold. Off those atoms there is a closed ball
-of positive radius with eventually subthreshold mass. -/
+of positive radius with eventually subthreshold mass. There are finitely many such atoms, and
+their number multiplied by `ε` is at most `C`. -/
 theorem exists_strictMono_tendsto_and_finite_setOf_le_measure_singleton {X : Type*}
     [MetricSpace X] [CompactSpace X] [MeasurableSpace X] [BorelSpace X]
     (μ : ℕ → FiniteMeasure X) {C ε : ℝ≥0} (hC : ∀ i, (μ i).mass ≤ C) (hε : 0 < ε) :
