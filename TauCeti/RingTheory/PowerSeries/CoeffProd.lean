@@ -36,6 +36,8 @@ in degree `m + 1` is `coeff m q - a * coeff (m + 1) q`, and its constant coeffic
 
 Factors congruent to `1` modulo `X ^ (n + 1)` do not change the coefficient of degree `n`.
 This also gives a finite-cutoff formula for products with many such factors.
+When every factor is congruent to `1` modulo `X ^ n` with `n ≠ 0`, the coefficient of degree
+`n` of the product is the sum of those of the factors.
 
 Substituting `t = 1 - X` into `(1 - t ^ d) / (1 - t) = ∑_{j < d} t ^ j` gives a series with constant
 coefficient `d` and twice its linear coefficient `-d (d - 1)`, which computes twice the linear
@@ -51,8 +53,12 @@ commutative ring.
   of the linear coefficient of one factor times the constant coefficients of the others.
 * `PowerSeries.coeff_succ_X_sub_C_mul` and `PowerSeries.coeff_zero_X_sub_C_mul`: the coefficients
   of `(X - a) * q`.
+* `PowerSeries.X_pow_dvd_prod_sub_one`: a finite product of factors congruent to `1` modulo
+  `X ^ n` is congruent to `1` modulo `X ^ n`.
 * `PowerSeries.coeff_prod_eq_coeff_prod_of_X_pow_dvd_sub_one`: factors congruent to `1` modulo
   `X ^ (n + 1)` do not affect the `n`-th coefficient of a finite product.
+* `PowerSeries.coeff_prod_of_X_pow_dvd_sub_one`: when every factor is congruent to `1` modulo
+  `X ^ n`, `n ≠ 0`, the `n`-th coefficient of a finite product is the sum of those of the factors.
 * `PowerSeries.coeff_mul_prod_one_add_X_pow_of_lt`: multiplying by a finite product of factors
   `1 + X ^ d i` with `k < d i` does not change the `k`-th coefficient.
 * `PowerSeries.coeff_prod_sum_type`: the coefficients of a product over `σ ⊕ τ` of mapped factors
@@ -173,19 +179,43 @@ section CommRing
 
 variable {R : Type*} [CommRing R] {ι : Type*}
 
+/-- A finite product of power series congruent to `1` modulo `X ^ n` is congruent to `1` modulo
+`X ^ n`. -/
+theorem X_pow_dvd_prod_sub_one {s : Finset ι} {g : ι → R⟦X⟧} {n : ℕ}
+    (h : ∀ i ∈ s, X ^ n ∣ g i - 1) : X ^ n ∣ ∏ i ∈ s, g i - 1 := by
+  refine prod_induction g (fun a ↦ X ^ n ∣ a - 1) (fun a b ha hb ↦ ?_) (by simp) h
+  have := dvd_add (dvd_mul_of_dvd_right hb a) ha
+  rwa [mul_sub_one, sub_add_sub_cancel] at this
+
 /-- **Finite cutoff.** Factors congruent to `1` modulo `X ^ (n + 1)` do not change the `n`-th
 coefficient of a finite product. -/
 theorem coeff_prod_eq_coeff_prod_of_X_pow_dvd_sub_one [DecidableEq ι] {s t : Finset ι}
     (hts : t ⊆ s) {g : ι → R⟦X⟧} {n : ℕ} (h : ∀ i ∈ s \ t, X ^ (n + 1) ∣ g i - 1) :
     coeff n (∏ i ∈ s, g i) = coeff n (∏ i ∈ t, g i) := by
-  have hdvd : X ^ (n + 1) ∣ ∏ i ∈ s \ t, g i - 1 := by
-    refine prod_induction g (fun a ↦ X ^ (n + 1) ∣ a - 1) (fun a b ha hb ↦ ?_) (by simp) h
-    have := dvd_add (dvd_mul_of_dvd_right hb a) ha
-    rwa [mul_sub_one, sub_add_sub_cancel] at this
-  obtain ⟨q, hq⟩ := hdvd
+  obtain ⟨q, hq⟩ := X_pow_dvd_prod_sub_one h
   rw [← prod_sdiff hts, sub_eq_iff_eq_add.1 hq, add_mul, one_mul, map_add, mul_assoc,
     coeff_X_pow_mul']
   simp
+
+/-- **Congruent factors add up.** If every factor of a finite product is congruent to `1` modulo
+`X ^ n` with `n ≠ 0`, the `n`-th coefficient of the product is the sum of the `n`-th coefficients
+of the factors. -/
+theorem coeff_prod_of_X_pow_dvd_sub_one {s : Finset ι} {g : ι → R⟦X⟧} {n : ℕ} (hn : n ≠ 0)
+    (h : ∀ i ∈ s, X ^ n ∣ g i - 1) :
+    coeff n (∏ i ∈ s, g i) = ∑ i ∈ s, coeff n (g i) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp [coeff_one, hn]
+  | insert a s ha ih =>
+    have hs : ∀ i ∈ s, X ^ n ∣ g i - 1 := fun i hi ↦ h i (mem_insert_of_mem hi)
+    rw [prod_insert ha, sum_insert ha, ← ih hs]
+    obtain ⟨u, hu⟩ := h a (mem_insert_self a s)
+    obtain ⟨v, hv⟩ := X_pow_dvd_prod_sub_one hs
+    rw [sub_eq_iff_eq_add.1 hu, sub_eq_iff_eq_add.1 hv]
+    have hprod : (X ^ n * u + 1) * (X ^ n * v + 1) =
+        X ^ (n + n) * (u * v) + (X ^ n * u + 1) + (X ^ n * v + 1) - 1 := by ring
+    rw [hprod, map_sub, map_add, map_add]
+    simp [coeff_X_pow_mul', coeff_one, hn]
 
 /-- After the substitution `t = 1 - X`, the factor `(1 - t ^ d) / (1 - t) = ∑_{j < d} t ^ j` has
 constant coefficient `d` and twice its linear coefficient is `-d (d - 1)`, so twice the linear
