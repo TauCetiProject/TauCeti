@@ -598,7 +598,7 @@ theorem momentCocycle_apply (σ : SmoothTwoForm I M) (a : InfinitesimalAction �
   simp only [momentCocycle, ← LieModule.Cohomology.twoCochain_val_apply, LinearMap.compr₂_apply,
     LinearMap.sub_apply, LinearMap.compl₁₂_apply, InfinitesimalAction.eval_apply,
     SmoothForm.bilinFormAt_apply, LieHom.coe_toLinearMap, LieModule.toEnd_apply_apply,
-    LinearEquiv.coe_coe]
+    LinearEquiv.coe_toLinearMap]
 
 /-- The cocycle of `μ` vanishes at `x` exactly when `σ(Z_M x, Z'_M x) = μ(x)(⁅Z, Z'⁆)` for all
 `Z, Z'`: the pointwise infinitesimal-equivariance condition. -/
@@ -621,7 +621,7 @@ theorem momentCocycle_add_const (σ : SmoothTwoForm I M) (a : InfinitesimalActio
   refine DFunLike.ext _ _ fun Z ↦ LinearMap.ext fun Z' ↦ ?_
   simp only [momentCocycle_apply, LieModule.Cohomology.add_apply_apply,
     LieModule.Cohomology.d₁₂_apply_apply_ofTrivial, LinearMap.add_apply, LinearMap.comp_apply,
-    LinearEquiv.coe_coe]
+    LinearEquiv.coe_toLinearMap]
   rw [← map_neg, ← map_add]
   congr 1
   ring
@@ -764,7 +764,7 @@ private theorem eval₂_sub_lie_add (h : σ.IsMomentMap a μ) (hσ : σ.IsClosed
     ((a.contMDiff Z x).mdifferentiableAt (by simp))
   rw [(SmoothForm.isClosed_def σ).1 hσ] at hd
   simp only [← SmoothBundleForm.eval₂_apply, h.mvfderiv_eval₂ hσ, ← h.eval₂_apply, hb,
-    SmoothBundleForm.eval₂_neg_left, Pi.zero_apply, ContinuousAlternatingMap.coe_zero] at hd
+    SmoothBundleForm.eval₂_neg_left, Pi.zero_apply, FunLike.coe_zero] at hd
   simp only [← lie_skew X Z, map_neg, Pi.neg_apply, SmoothBundleForm.eval₂_neg_left] at hd
   have hj : μ x ⁅X, ⁅Y, Z⁆⁆ + μ x ⁅Y, ⁅Z, X⁆⁆ + μ x ⁅Z, ⁅X, Y⁆⁆ = 0 := by
     rw [← map_add, ← map_add, lie_jacobi, map_zero]

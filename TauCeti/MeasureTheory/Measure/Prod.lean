@@ -64,7 +64,11 @@ specializations for function-valued and product laws.
 
 `MeasureTheory.MeasurePreserving.prodMap_of_sfinite_imp` combines measure-preserving maps
 on both factors when s-finiteness of the right measure is reflected, using Mathlib’s
-`MeasureTheory.Measure.map_prod_map`.
+`MeasureTheory.Measure.map_prod_map`. `MeasureTheory.MeasurePreserving.prod_param` extends a
+measure-preserving map `φ : X × Γ → Z` by an s-finite parameter space `(Y, m)` (adapted from
+`New.Exchange.measurePreserving_prod_parameters` in
+`src/Lib/SiegelWeil/Tower/FiniteTateIntegral.lean` of grh-lean,
+https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic PBC).
 
 Finally, for a measurable map `f` into an additive group, the law of `f z.1 - f z.2` under
 `μ.prod μ` is symmetric (`MeasureTheory.Measure.map_neg_map_sub_prod_self`): swapping the two
@@ -111,6 +115,21 @@ theorem prodMap_of_sfinite_imp {α β γ δ : Type*} [MeasurableSpace α] [Measu
   · have hs' : ¬ SFinite ν' := fun h ↦ hs (hν h)
     simp only [Measure.prod_eq_zero_of_not_sfinite hs, Measure.prod_eq_zero_of_not_sfinite hs',
       Measure.map_zero]
+
+/-- Extending a measure-preserving map `φ : X × Γ → Z` by an s-finite parameter space `(Y, m)`
+gives a measure-preserving map `((x, y), γ) ↦ (y, φ (x, γ))` from `(μ.prod m).prod ν` to
+`m.prod ζ`. -/
+theorem prod_param
+    {X Y Γ Z : Type*} [MeasurableSpace X] [MeasurableSpace Y] [MeasurableSpace Γ]
+    [MeasurableSpace Z] {μ : Measure X} {ν : Measure Γ} {ζ : Measure Z}
+    [SFinite μ] [SFinite ν]
+    {φ : X × Γ → Z} (hφ : MeasurePreserving φ (μ.prod ν) ζ)
+    (m : Measure Y) [SFinite m] :
+    MeasurePreserving (fun p : (X × Y) × Γ ↦ (p.1.2, φ (p.1.1, p.2)))
+      ((μ.prod m).prod ν) (m.prod ζ) :=
+  ((MeasurePreserving.id m).prod hφ).comp <|
+    (measurePreserving_prodAssoc m μ ν).comp <|
+      (Measure.measurePreserving_swap (μ := μ) (ν := m)).prod (.id ν)
 
 end MeasureTheory.MeasurePreserving
 

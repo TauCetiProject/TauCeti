@@ -52,6 +52,10 @@ sides: they have the shape `arccos x ≤ y ↔ cos y ≤ x` where the `arcsin` f
 * `Real.arccos_one_half` and `Real.arccos_neg_one_half` — the values `arccos (1 / 2) = π / 3` and
   `arccos (-(1 / 2)) = 2π / 3`, the `Real.arccos` counterparts of Mathlib's
   `Real.cos_pi_div_three`.
+* `Real.cot_arccos` — `cot (arccos x) = x / √(1 - x ^ 2)`, the counterpart of Mathlib's
+  `Real.tan_arccos`.
+* `TauCeti.cosIccHomeomorph` — the cosine as a homeomorphism from `[0, π]` onto `[-1, 1]`, with
+  inverse the arccosine.
 -/
 
 public section
@@ -252,4 +256,38 @@ theorem arccos_neg_one_half : arccos (-(1 / 2)) = 2 * π / 3 := by
   rw [arccos_neg, arccos_one_half]
   ring
 
+/-- `cot (arccos x) = x / √(1 - x ^ 2)`, the counterpart of Mathlib's `Real.tan_arccos`. No
+hypothesis on `x` is needed: for `|x| > 1` both sides are `0`. -/
+theorem cot_arccos (x : ℝ) : cot (arccos x) = x / √(1 - x ^ 2) := by
+  rw [cot_eq_cos_div_sin, sin_arccos]
+  by_cases hx : -1 ≤ x ∧ x ≤ 1
+  · rw [cos_arccos hx.1 hx.2]
+  · have h : √(1 - x ^ 2) = 0 := by
+      refine Real.sqrt_eq_zero'.2 ?_
+      rcases not_and_or.1 hx with hx | hx <;> nlinarith
+    rw [h, div_zero, div_zero]
+
 end Real
+
+namespace TauCeti
+
+/-- The cosine as a homeomorphism from `[0, π]` onto `[-1, 1]`, with inverse the arccosine. -/
+noncomputable def cosIccHomeomorph : Set.Icc 0 Real.pi ≃ₜ Set.Icc (-1 : ℝ) 1 where
+  toFun δ := ⟨Real.cos δ, Real.neg_one_le_cos _, Real.cos_le_one _⟩
+  invFun v := ⟨Real.arccos v, Real.arccos_nonneg _, Real.arccos_le_pi _⟩
+  left_inv δ := Subtype.ext (Real.arccos_cos δ.property.1 δ.property.2)
+  right_inv v := Subtype.ext (Real.cos_arccos v.property.1 v.property.2)
+  continuous_toFun := (Real.continuous_cos.comp continuous_subtypeVal).subtype_mk _
+  continuous_invFun := (Real.continuous_arccos.comp continuous_subtypeVal).subtype_mk _
+
+@[simp]
+theorem coe_cosIccHomeomorph_apply (δ : Set.Icc 0 Real.pi) :
+    (cosIccHomeomorph δ : ℝ) = Real.cos δ :=
+  (rfl)
+
+@[simp]
+theorem coe_cosIccHomeomorph_symm_apply (v : Set.Icc (-1 : ℝ) 1) :
+    (cosIccHomeomorph.symm v : ℝ) = Real.arccos v :=
+  (rfl)
+
+end TauCeti

@@ -30,6 +30,9 @@ for `T` stable under the Galois group.
 
 ## Main results
 
+* `NumberField.IdeleGroup.toClassGroup_comp_toFiniteIdele_surjective`:
+  every ideal class has an idele representative.
+
 * `NumberField.IdeleGroup.exists_valued_ideleFiniteCoord_mul_unitEmbedding_eq_one`:
   `I_K = Kˣ · I_{K,T}`.
 * `NumberField.IdeleGroup.mem_principalSubgroup_iff_exists_mem_unit`: `Kˣ ∩ I_{K,T} = U_T`.
@@ -68,6 +71,14 @@ namespace NumberField.IdeleGroup
 
 variable {R : Type*} [CommRing R] [IsDedekindDomain R]
 variable {K : Type*} [Field K] [Algebra R K] [IsFractionRing R K]
+
+/-- Every ideal class is represented by the finite component of an idele. -/
+theorem toClassGroup_comp_toFiniteIdele_surjective :
+    Function.Surjective ((FiniteAdeleRing.toClassGroup R K).comp (toFiniteIdele R K)) := by
+  intro a
+  obtain ⟨u, hu⟩ := FiniteAdeleRing.toClassGroup_surjective (R := R) (K := K) a
+  exact ⟨ofFiniteIdele R K u, by simpa only [MonoidHom.comp_apply,
+    toFiniteIdele_ofFiniteIdele] using hu⟩
 
 /-- The finite component of the idele concentrated at a finite place `v` is the finite idele
 concentrated at `v`. Through this, the divisor of an idele concentrated at one finite place is

@@ -136,6 +136,7 @@ lemma tildeHomPushforwardEquiv_globalSectionsSmul
       c * q.tildeHomPushforwardEquiv M φ m := by
   rw [Scheme.Hom.tildeHomPushforwardEquiv_apply,
     Scheme.Hom.tildeHomPushforwardEquiv_apply]
+  -- The section maps use the underlying sheaf of modules of the affine pushforward.
   erw [Scheme.Modules.Hom.comp_val_app_apply,
     Scheme.Hom.pushforwardStructureAlgebraΓRingEquiv_symm_apply,
     Scheme.Hom.pushforwardStructureAlgebraΓRingEquiv_symm_apply,

@@ -238,6 +238,8 @@ lemma linearYonedaFunctor_obj (X : (ChainComplex C α)ᵒᵖ) :
 @[simp]
 lemma linearYonedaFunctor_map_f_hom_apply {X X' : (ChainComplex C α)ᵒᵖ} (φ : X ⟶ X') (i : α)
     (g : (X.unop.linearYonedaObj k Y).X i) :
+    dsimp% only [ChainComplex.linearYonedaObj_X, linearYoneda_obj_obj_carrier,
+      linearYonedaFunctor_obj]
     ConcreteCategory.hom (X := (X.unop.linearYonedaObj k Y).X i)
       (Y := (X'.unop.linearYonedaObj k Y).X i) (((linearYonedaFunctor k Y).map φ).f i) g =
         φ.unop.f i ≫ g := rfl
@@ -256,6 +258,8 @@ lemma _root_.ChainComplex.linearYonedaFunctor_map_smul_id {S : Type*} [CommRing 
 @[simp]
 lemma _root_.Homotopy.linearYonedaFunctorMap_hom_apply {X X' : ChainComplex C α} {φ ψ : X ⟶ X'}
     (h : Homotopy φ ψ) (i j : α) (g : (X'.linearYonedaObj k Y).X i) :
+    dsimp% only [ChainComplex.linearYonedaObj_X, linearYoneda_obj_obj_carrier,
+      linearYonedaFunctor_obj]
     ConcreteCategory.hom (X := (X'.linearYonedaObj k Y).X i) (Y := (X.linearYonedaObj k Y).X j)
       ((h.linearYonedaFunctorMap k Y).hom i j) g = h.hom j i ≫ g := (rfl)
 

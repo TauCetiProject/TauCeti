@@ -48,6 +48,8 @@ off.
 * `TauCeti.AlgebraicGeometry.Scheme.residueFieldAlgEquivOfSpecializes`: over a base ring `k`,
   the residue field of that prime is `κ(x)` as a `k`-algebra, restricting the general
   `Ideal.residueFieldAlgEquivOfIsLocalization` along `isLocalization_stalkSpecializes`.
+* `TauCeti.AlgebraicGeometry.Scheme.stalkSpecializes_algebraMap`: over a base ring `k`, the
+  specialization map is a map of `k`-algebras.
 * `TauCeti.AlgebraicGeometry.Scheme.exists_comap_stalkSpecializes_maximalIdeal_eq_span_singleton`:
   on a locally Noetherian integral scheme, every prime element of `𝒪_{X,y}` generates the prime of
   a codimension-one generization of `y`, by Krull's principal ideal theorem.
@@ -236,7 +238,7 @@ noncomputable def residueFieldAlgEquivOfSpecializes (h : x ⤳ y) :
   letI := (X.presheaf.stalkSpecializes h).hom.toAlgebra
   haveI := isLocalization_stalkSpecializes h
   let P := (maximalIdeal (X.presheaf.stalk x)).comap (X.presheaf.stalkSpecializes h).hom
-  AlgEquiv.ofRingEquiv (f := (P.residueFieldAlgEquivOfIsLocalization
+  AlgEquiv.ofCommutes (e := (P.residueFieldAlgEquivOfIsLocalization
     (X.presheaf.stalk x)).toRingEquiv) fun c ↦ by
     rw [IsScalarTower.algebraMap_apply k (X.presheaf.stalk y)]
     -- The codomain `X.residueField x` is `ResidueField (stalk x)` only after unfolding
@@ -258,6 +260,16 @@ theorem residueFieldAlgEquivOfSpecializes_algebraMap (h : x ⤳ y) (a : X.preshe
   letI := (X.presheaf.stalkSpecializes h).hom.toAlgebra
   haveI := isLocalization_stalkSpecializes h
   Ideal.residueFieldAlgEquivOfIsLocalization_algebraMap (X.presheaf.stalk x) _ a
+
+variable (k : Type u) [CommRing k] [X.Over (Spec (.of k))] in
+/-- For a specialization `x ⤳ y` of a scheme over `Spec k`, the specialization map
+`𝒪_{X,y} ⟶ 𝒪_{X,x}` is compatible with the `k`-algebra structures of the stalks. -/
+theorem stalkSpecializes_algebraMap (h : x ⤳ y) (c : k) :
+    X.presheaf.stalkSpecializes h (algebraMap k (X.presheaf.stalk y) c) =
+      algebraMap k (X.presheaf.stalk x) c := by
+  simp only [_root_.AlgebraicGeometry.Scheme.algebraMap_stalk_eq_baseRingToStalk,
+    _root_.AlgebraicGeometry.Scheme.baseRingToStalk_apply]
+  exact congr($(X.presheaf.germ_stalkSpecializes trivial h) _)
 
 /-- **Prime elements of a local ring and codimension-one generizations.** On a locally Noetherian
 integral scheme, every prime element `p` of the local ring `𝒪_{X,y}` generates the prime of
