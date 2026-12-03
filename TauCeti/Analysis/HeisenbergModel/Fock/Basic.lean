@@ -13,7 +13,7 @@ import TauCeti.Data.Int.Sign
 import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.Analysis.SpecialFunctions.Gaussian.Accretive.Basic
 import TauCeti.Analysis.SpecialFunctions.Gaussian.Reproducing
-import TauCeti.MeasureTheory.Measure.Lebesgue.EqHaar
+import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.MeasurePreserving
 
 /-!
 # The Fock model of `U(ε)`: datum, vacuum and multiplier
@@ -372,11 +372,8 @@ theorem continuous_negBlock_det :
 
 theorem measurePreserving_smul (g : unitaryGroup ε) :
     MeasurePreserving (g • · : (ι → ℂ) → ι → ℂ) (measure ι) (measure ι) := by
-  have h_norm : ‖((g : GL ι ℂ) : Matrix ι ι ℂ).det‖ = 1 :=
-    norm_det_eq_one_of_mem_unitaryGroupOf isUnit_signMatrix g.property
-  refine ⟨(continuous_const.matrix_mulVec continuous_id).measurable, ?_⟩
-  rw [funext (smul_def g), map_mulVec_addHaar_eq_smul fun h ↦ by simp [h] at h_norm]
-  simp [h_norm]
+  simpa only [smul_def] using
+    unitaryGroupOf.measurePreserving_mulVec isUnit_signMatrix g (measure ι)
 
 variable (ε) in
 /-- The multiplier `Δ_∞(u) = conj (det u₋₋)` of `U(ε)` for `β_ε` and `π^{-|ι|} dx`. -/

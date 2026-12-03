@@ -59,7 +59,7 @@ determinant, with arbitrary cochain coefficients and projective chain coefficien
 theorem singularCohomologyMap_continuousLinearMap_compl_zero (f : E →L[ℝ] E)
     (hf : Set.MapsTo f ({0}ᶜ : Set E) {0}ᶜ) (n : ℕ) :
     TopPair.singularCohomologyMap (R := R) (k := k) (M := N)
-        (TopPair.ofSubsetMap (TopCat.ofHom (f : C(E, E))) hf) n =
+        (TopPair.ofSubsetMap (TopCat.ofHom (ContinuousMap.ofClass f)) hf) n =
       (SignType.sign f.det : ℤ) • 𝟙 _ := by
   have hx : (0 : E) ∈ (OpenPartialHomeomorph.refl E).source := by simp
   apply ModuleCat.hom_ext
@@ -89,7 +89,7 @@ theorem _root_.ContinuousLinearEquiv.singularCohomologyMap_complZeroPairIso_hom_
   -- `f'` is `f` followed by the automorphism `A = f⁻¹ ≫ f'` of `E`, which acts by its sign.
   have hcomp : f'.complZeroPairIso.hom =
       f.complZeroPairIso.hom ≫
-        TopPair.ofSubsetMap (TopCat.ofHom ((A : E →L[ℝ] E) : C(E, E))) hA := by
+        TopPair.ofSubsetMap (TopCat.ofHom (ContinuousMap.ofClass ((A : E →L[ℝ] E)))) hA := by
     have h : f' = f.trans A := by ext; simp [A]
     rw [h, ContinuousLinearEquiv.complZeroPairIso_trans, Iso.trans_hom]
     exact congrArg _ (ContinuousLinearEquiv.complZeroPairIso_hom _)
@@ -115,12 +115,14 @@ theorem singularCohomologyMap_neg_complZeroPairIso_hom (d : ℕ) (hodd : Odd (fi
     (ContinuousLinearEquiv.neg ℝ : E ≃L[ℝ] E).mapsTo_compl_zero
   have hneg : (ContinuousLinearEquiv.neg ℝ : E ≃L[ℝ] E).complZeroPairIso.hom =
       TopPair.ofSubsetMap
-        (TopCat.ofHom (((ContinuousLinearEquiv.neg ℝ : E ≃L[ℝ] E) : E →L[ℝ] E) : C(E, E))) hf :=
+        (TopCat.ofHom
+            (ContinuousMap.ofClass (((ContinuousLinearEquiv.neg ℝ : E ≃L[ℝ] E) : E →L[ℝ] E)))) hf :=
     ContinuousLinearEquiv.complZeroPairIso_hom _
   -- The determinant-sign action.
   have hact : TopPair.singularCohomologyMap (R := R) (k := k) (M := N)
       (TopPair.ofSubsetMap
-        (TopCat.ofHom (((ContinuousLinearEquiv.neg ℝ : E ≃L[ℝ] E) : E →L[ℝ] E) : C(E, E))) hf)
+        (TopCat.ofHom
+            (ContinuousMap.ofClass (((ContinuousLinearEquiv.neg ℝ : E ≃L[ℝ] E) : E →L[ℝ] E)))) hf)
       d = -𝟙 _ := by
     refine (singularCohomologyMap_continuousLinearMap_compl_zero R N _ hf d).trans ?_
     simp [hdet]

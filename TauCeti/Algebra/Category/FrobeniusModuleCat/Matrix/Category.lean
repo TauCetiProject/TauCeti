@@ -1,0 +1,227 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Algebra.Category.FrobeniusModuleCat.Matrix.Basic
+public import Mathlib.CategoryTheory.EssentialImage
+import Mathlib.LinearAlgebra.FreeModule.Finite.Basic
+
+/-!
+# The category of matrix difference systems
+
+The objects are invertible system matrices of all finite sizes, including zero. Morphisms
+are rectangular matrices satisfying the horizontal equation, so that composition is ordinary
+matrix multiplication. Isomorphisms are the horizontal matrices with two-sided inverses.
+Realization on coordinate modules is fully faithful. A basis of a
+linearized module identifies it with the realization of its system matrix. Over a field this
+gives an equivalence with the full subcategory of finite-dimensional linearized modules.
+
+The horizontal equation follows J. Sauloy, *Galois theory of fuchsian q-difference equations*,
+§1.1.2.
+-/
+
+public section
+
+noncomputable section
+
+open CategoryTheory Module Matrix
+
+universe u
+
+namespace TauCeti
+
+/-- A system `σ(Y) = A Y` of finite size over a ring with a specified endomorphism. -/
+@[ext] structure MatrixDifferenceSystem {R : Type u} [Semiring R] (σ : R →+* R) where
+  /-- The number of coordinates in the system. -/
+  size : ℕ
+  /-- The invertible coefficient matrix in the equation `σ(Y) = A Y`. -/
+  matrix : GL (Fin size) R
+
+namespace MatrixDifferenceSystem
+
+section Semiring
+
+variable {R : Type u} [Semiring R] {σ : R →+* R}
+
+/-- Horizontal matrices from `A` to `B`, with target indices on the rows. -/
+abbrev Hom (A B : MatrixDifferenceSystem σ) :=
+  {H : Matrix (Fin B.size) (Fin A.size) R // H.map σ * A.matrix.val = B.matrix.val * H}
+
+instance : Category (MatrixDifferenceSystem σ) where
+  Hom := Hom
+  id A := ⟨1, by simp [Matrix.map_one _ (map_zero σ) (map_one σ)]⟩
+  comp f g := ⟨g.val * f.val, by
+    rw [Matrix.map_mul, Matrix.mul_assoc, f.property, ← Matrix.mul_assoc, g.property,
+      Matrix.mul_assoc]⟩
+  id_comp _ := Subtype.ext (Matrix.mul_one _)
+  comp_id _ := Subtype.ext (Matrix.one_mul _)
+  assoc _ _ _ := Subtype.ext (Matrix.mul_assoc _ _ _).symm
+
+/-- A horizontal matrix defines a morphism between the corresponding systems. -/
+def homMk {A B : MatrixDifferenceSystem σ} (H : Matrix (Fin B.size) (Fin A.size) R)
+    (h : H.map σ * A.matrix.val = B.matrix.val * H) : A ⟶ B := ⟨H, h⟩
+
+@[simp] theorem homMk_val {A B : MatrixDifferenceSystem σ}
+    (H : Matrix (Fin B.size) (Fin A.size) R) (h) : (homMk (A := A) (B := B) H h).val = H := (rfl)
+
+/-- Two horizontal morphisms agree if their matrices agree. -/
+@[ext] theorem hom_ext {A B : MatrixDifferenceSystem σ} {f g : A ⟶ B}
+    (h : f.val = g.val) : f = g := Subtype.ext h
+
+@[simp] theorem id_val (A : MatrixDifferenceSystem σ) : (𝟙 A : A ⟶ A).val = 1 := (rfl)
+
+@[simp] theorem comp_val {A B C : MatrixDifferenceSystem σ} (f : A ⟶ B) (g : B ⟶ C) :
+    (f ≫ g).val = g.val * f.val := (rfl)
+
+/-- The isomorphisms are exactly the gauges. A two-sided matrix inverse of a horizontal
+map is automatically horizontal in the reverse direction. -/
+theorem isIso_iff_exists_inverse {A B : MatrixDifferenceSystem σ} (f : A ⟶ B) :
+    IsIso f ↔ ∃ G : Matrix (Fin A.size) (Fin B.size) R,
+      G * f.val = 1 ∧ f.val * G = 1 := by
+  constructor
+  · intro hf
+    exact ⟨(inv f).val, congrArg Subtype.val (IsIso.hom_inv_id f),
+      congrArg Subtype.val (IsIso.inv_hom_id f)⟩
+  · rintro ⟨G, hGA, hAG⟩
+    have hσ : G.map σ * f.val.map σ = 1 := by
+      rw [← Matrix.map_mul, hGA, Matrix.map_one _ (map_zero σ) (map_one σ)]
+    have hG : G.map σ * B.matrix.val = A.matrix.val * G := calc
+      _ = G.map σ * (B.matrix.val * f.val) * G := by simp [Matrix.mul_assoc, hAG]
+      _ = A.matrix.val * G := by rw [← f.property, ← Matrix.mul_assoc, hσ, Matrix.one_mul]
+    exact ⟨⟨homMk G hG, hom_ext hGA, hom_ext hAG⟩⟩
+
+end Semiring
+
+variable {R : Type u} [CommRing R] {σ : R →+* R}
+
+open FrobeniusModuleCat
+
+/-- Realize a matrix system on its standard coordinate module. -/
+@[expose] def toFrobeniusModule (A : MatrixDifferenceSystem σ) : FrobeniusModuleCat σ :=
+  ofSystemMatrix σ (P := ModuleCat.of R (Fin A.size → R)) (Pi.basisFun R _) A.matrix
+
+/-- The standard basis recovers the original system matrix from its coordinate module. -/
+@[simp] theorem systemMatrix_toFrobeniusModule (A : MatrixDifferenceSystem σ) :
+    A.toFrobeniusModule.systemMatrix (Pi.basisFun R _) = A.matrix :=
+  systemMatrix_ofSystemMatrix σ _ _
+
+/-- Standard coordinates identify morphisms between realizations with horizontal matrices. -/
+def realizationHomEquiv (A B : MatrixDifferenceSystem σ) :
+    (A.toFrobeniusModule ⟶ B.toFrobeniusModule) ≃ (A ⟶ B) :=
+  (homEquivMatrix (Pi.basisFun R _) (Pi.basisFun R _)).trans
+    (Equiv.subtypeEquivRight fun _ ↦ by simp only [systemMatrix_toFrobeniusModule])
+
+/-- The horizontal matrix of a realized morphism is its matrix in the standard bases. -/
+@[simp] theorem realizationHomEquiv_apply_val {A B : MatrixDifferenceSystem σ}
+    (f : A.toFrobeniusModule ⟶ B.toFrobeniusModule) :
+    (realizationHomEquiv A B f).val =
+      LinearMap.toMatrix (Pi.basisFun R _) (Pi.basisFun R _) f.hom.f.hom := by
+  rw [realizationHomEquiv, Equiv.trans_apply, Equiv.subtypeEquivRight_apply]
+  exact homEquivMatrix_apply (Pi.basisFun R _) (Pi.basisFun R _) f
+
+/-- The inverse coordinate equivalence sends a horizontal matrix to its linear map on columns. -/
+theorem realizationHomEquiv_symm_apply_hom_f_hom
+    {A B : MatrixDifferenceSystem σ} (f : A ⟶ B) :
+    ((realizationHomEquiv A B).symm f).hom.f.hom = f.val.mulVecLin := by
+  rw [realizationHomEquiv, Equiv.symm_trans_apply, Equiv.subtypeEquivRight_symm_apply]
+  refine (homEquivMatrix_symm_apply_hom_f_hom (M := A.toFrobeniusModule)
+    (N := B.toFrobeniusModule) (Pi.basisFun R _) (Pi.basisFun R _) _).trans ?_
+  exact (congrArg (fun e ↦ e f.val) Matrix.toLin_eq_toLin').trans (Matrix.toLin'_apply' f.val)
+
+/-- Realization sends a horizontal matrix to its linear map on columns. -/
+@[expose] def realization (σ : R →+* R) : MatrixDifferenceSystem σ ⥤ FrobeniusModuleCat σ where
+  obj A := A.toFrobeniusModule
+  map {A B} := (realizationHomEquiv A B).symm
+  map_id A := by
+    apply FrobeniusModuleCat.hom_ext
+    apply ModuleCat.hom_injective
+    simp only [realizationHomEquiv_symm_apply_hom_f_hom, id_val,
+      id_hom_f, ModuleCat.hom_id]
+    exact Matrix.mulVecLin_one
+  map_comp f g := by
+    apply FrobeniusModuleCat.hom_ext
+    apply ModuleCat.hom_injective
+    simp only [realizationHomEquiv_symm_apply_hom_f_hom, comp_val,
+      comp_hom_f, ModuleCat.hom_comp]
+    exact Matrix.mulVecLin_mul g.val f.val
+
+/-- The inverse coordinate equivalence is the map of the realization functor. -/
+@[simp] theorem realizationHomEquiv_symm_apply {A B : MatrixDifferenceSystem σ} (f : A ⟶ B) :
+    (realizationHomEquiv A B).symm f = (realization σ).map f := (rfl)
+
+@[simp] theorem realization_obj (A : MatrixDifferenceSystem σ) :
+    (realization σ).obj A = A.toFrobeniusModule := (rfl)
+
+/-- The underlying linear map of a horizontal matrix acts by matrix-vector multiplication. -/
+@[simp] theorem realization_map_hom_f_hom {A B : MatrixDifferenceSystem σ} (f : A ⟶ B) :
+    ((realization σ).map f).hom.f.hom = f.val.mulVecLin :=
+  realizationHomEquiv_symm_apply_hom_f_hom f
+
+instance : (realization σ).Full where
+  map_surjective := (realizationHomEquiv _ _).symm.surjective
+
+instance : (realization σ).Faithful where
+  map_injective h := (realizationHomEquiv _ _).symm.injective h
+
+/-- A finite basis of a linearized module identifies it with the standard-coordinate
+realization of its system matrix. -/
+def realizationIso (M : FrobeniusModuleCat σ) {n : ℕ} (b : Basis (Fin n) R M.carrier) :
+    (realization σ).obj ⟨n, M.systemMatrix b⟩ ≅ M := by
+  let X : MatrixDifferenceSystem σ := ⟨n, M.systemMatrix b⟩
+  let d : Basis (Fin n) R ((realization σ).obj X).carrier := Pi.basisFun R _
+  refine isoMk ((d.equiv b (Equiv.refl _)).toModuleIso)
+    ((map_comp_linearization_hom_iff_toMatrix d b _).mpr ?_)
+  have he : LinearMap.toMatrix d b (d.equiv b (Equiv.refl _)).toModuleIso.hom.hom = 1 := by
+    simpa only [LinearEquiv.toModuleIso_hom, ModuleCat.hom_ofHom] using
+      LinearMap.toMatrix_basis_equiv b d
+  rw [he, Matrix.map_one _ (map_zero σ) (map_one σ), Matrix.one_mul, Matrix.mul_one]
+  -- Realization's object is X.toFrobeniusModule, with d its standard coordinate basis.
+  exact congrArg Units.val (systemMatrix_toFrobeniusModule X)
+
+@[simp] theorem realizationIso_hom_hom_f (M : FrobeniusModuleCat σ) {n : ℕ}
+    (b : Basis (Fin n) R M.carrier) :
+    (realizationIso M b).hom.hom.f = ((Pi.basisFun R _).equiv b (Equiv.refl _)).toModuleIso.hom :=
+  isoMk_hom_hom_f _ _
+
+@[simp] theorem realizationIso_inv_hom_f (M : FrobeniusModuleCat σ) {n : ℕ}
+    (b : Basis (Fin n) R M.carrier) :
+    (realizationIso M b).inv.hom.f = ((Pi.basisFun R _).equiv b (Equiv.refl _)).toModuleIso.inv :=
+  isoMk_inv_hom_f _ _
+
+/-- The essential image of realization consists precisely of the finite free modules,
+with their given linearizations. -/
+theorem essImage_realization_iff (M : FrobeniusModuleCat σ) :
+    (realization σ).essImage M ↔ Module.Finite R M.carrier ∧ Module.Free R M.carrier := by
+  constructor
+  · rintro ⟨A, ⟨e⟩⟩
+    let d : Basis (Fin A.size) R ((realization σ).obj A).carrier := Pi.basisFun R _
+    let b := d.map (((forget σ).mapIso e).toLinearEquiv)
+    exact ⟨Module.Finite.of_basis b, Module.Free.of_basis b⟩
+  · rintro ⟨hfin, hfree⟩
+    let b := (Module.Free.chooseBasis R M.carrier).reindex (Fintype.equivFin _)
+    exact ⟨_, ⟨realizationIso M b⟩⟩
+
+/-- Over a field, standard-coordinate realization is an equivalence with the full subcategory
+of finite-dimensional linearized modules. For an automorphic shift these are difference modules. -/
+def finiteDimensionalEquivalence {K : Type u} [Field K] (σ : K →+* K) :
+    MatrixDifferenceSystem σ ≌
+      ObjectProperty.FullSubcategory (fun M : FrobeniusModuleCat σ ↦ Module.Finite K M.carrier) :=
+  (realization σ).toEssImage.asEquivalence.trans (ObjectProperty.fullSubcategoryCongr
+    (funext fun M ↦ propext ((essImage_realization_iff M).trans
+      (and_iff_left (inferInstance : Module.Free K M.carrier)))))
+
+/-- Forgetting the dimension condition after the equivalence gives the realization functor. -/
+def finiteDimensionalEquivalence.functorCompιIso {K : Type u} [Field K] (σ : K →+* K) :
+    (finiteDimensionalEquivalence σ).functor ⋙
+      ObjectProperty.ι (fun M : FrobeniusModuleCat σ ↦ Module.Finite K M.carrier) ≅
+        realization σ :=
+  -- toEssImage and fullSubcategoryCongr preserve the underlying objects and maps;
+  -- the inclusion projects these out, and proof irrelevance erases the property witnesses.
+  Iso.refl _
+
+end MatrixDifferenceSystem
+
+end TauCeti

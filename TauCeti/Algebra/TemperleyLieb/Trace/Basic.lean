@@ -26,8 +26,8 @@ and the normalization determines it on at most one strand, where the algebra is 
 So up to any number `N` of strands (`TauCeti.TemperleyLieb.IsMarkovTraceUpTo.unique`), and hence
 on the full tower (`TauCeti.TemperleyLieb.IsMarkovTrace.unique`), there is at most one Markov
 trace at each loop parameter over every commutative semiring. Bounded uniqueness lets a path model
-defined only up to depth `N` identify and control the global Markov trace up to `N` strands. This
-file does not assert the existence of a Markov trace at every loop parameter.
+defined only up to depth `N` identify and control the global Markov trace up to `N` strands.
+Existence over commutative rings is proved in `TauCeti.Algebra.TemperleyLieb.MarkovTrace`.
 
 ## Main definitions
 
@@ -197,11 +197,8 @@ theorem exists_of_restrictScalars {S : Type*} [CommSemiring S] [Algebra R S]
     {τ : ∀ n : ℕ, TemperleyLieb S (algebraMap R S δ) n →ₗ[S] S}
     (hτ : IsMarkovTrace S (algebraMap R S δ) τ) (π : S →ₗ[R] R) (hπ : π 1 = 1) :
     ∃ tr : ∀ n : ℕ, TemperleyLieb R δ n →ₗ[R] R, IsMarkovTrace R δ tr := by
-  let (n : ℕ) : Algebra R (TemperleyLieb S (algebraMap R S δ) n) :=
-    Algebra.restrictScalars R S _
-  let (n : ℕ) : IsScalarTower R S (TemperleyLieb S (algebraMap R S δ) n) :=
-    IsScalarTower.of_algebraMap_eq' rfl
-  let F (n : ℕ) := baseChangeHom S δ n
+  let F (n : ℕ) : TemperleyLieb R δ n →ₐ[R] TemperleyLieb S (algebraMap R S δ) n :=
+    map n rfl
   let tr (n : ℕ) : TemperleyLieb R δ n →ₗ[R] R :=
     π ∘ₗ (τ n).restrictScalars R ∘ₗ (F n).toLinearMap
   have tr_apply (n : ℕ) (x : TemperleyLieb R δ n) : tr n x = π (τ n (F n x)) := rfl
@@ -214,10 +211,10 @@ theorem exists_of_restrictScalars {S : Type*} [CommSemiring S] [Algebra R S]
   · intro n x y
     simp only [tr_apply, map_mul, hτ.map_mul_comm n (F n x) (F n y)]
   · intro n x
-    simp only [tr_apply, F, baseChangeHom_strandIncl, hτ.map_strandIncl]
+    simp only [tr_apply, F, TemperleyLieb.map_strandIncl, hτ.map_strandIncl]
     rw [← smul_eq_mul, IsScalarTower.algebraMap_smul S, map_smul, smul_eq_mul]
   · intro n x
-    simp only [tr_apply, F, map_mul, baseChangeHom_strandIncl, baseChangeHom_e,
+    simp only [tr_apply, F, map_mul, TemperleyLieb.map_strandIncl, map_e,
       hτ.map_strandIncl_mul_e_last]
 
 /-- **Uniqueness of the Markov trace.** Over every commutative semiring and at every loop parameter

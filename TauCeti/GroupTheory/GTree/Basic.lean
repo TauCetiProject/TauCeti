@@ -386,7 +386,7 @@ theorem isEllipticSubgroup_iff {H : Subgroup G} :
 /-- A subgroup is elliptic exactly when some vertex is fixed by each of its elements. -/
 theorem isEllipticSubgroup_iff_forall {H : Subgroup G} :
     T.IsEllipticSubgroup H ↔ ∃ v : T.V, ∀ h ∈ H, h • v = v := by
-  simp only [isEllipticSubgroup_iff, IsConcreteLE.le_iff, mem_stabilizer_iff]
+  simp only [isEllipticSubgroup_iff, IsMemLE.le_iff_mem_imp_mem, mem_stabilizer_iff]
 
 /-- An elliptic subgroup fixes a vertex of every nonempty convex set of vertices which it
 preserves: the vertex of the set nearest to a fixed vertex. -/

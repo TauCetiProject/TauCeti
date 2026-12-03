@@ -25,6 +25,10 @@ restriction of `p` over `S` with the first projection
 (`Bundle.Trivialization.preimageIso_hom_comp`), and the fibre inclusion
 `TopCat.prodFiberInclusion` of `S × F` at `x` with the fibre inclusion of `t` over `x`
 (`Bundle.Trivialization.prodFiberInclusion_comp_preimageIso_hom`).
+
+For the trivial product `B × F → B` itself, `TauCeti.TopCat.fstFiberHomeomorph` identifies the
+fibre of the first projection over `b` with `F`, through `(b, f) ↦ f`, with inverse the fibre
+inclusion `TopCat.prodFiberInclusion`.
 -/
 
 public section
@@ -104,3 +108,39 @@ theorem prodFiberInclusion_comp_preimageIso_hom (t : Bundle.Trivialization F p) 
   simp
 
 end Bundle.Trivialization
+
+namespace TauCeti.TopCat
+
+variable {B F : TopCat.{u}}
+
+/-! ### The fibre of a product projection
+
+The carrier of `B ⊗ F` in `TopCat` is the product `B × F` (Mathlib's `TopCat.prodBinaryFan`), on
+which `fst B F` and `snd B F` are the two coordinate projections. The proofs below use this by `rfl`
+and through `Prod.ext` at the types `B` and `F`, as Mathlib's `TopCat.tensor_apply` does.
+-/
+
+variable (F) in
+/-- The fibre of the projection `B × F → B` over `b` is `F`, through `(b, f) ↦ f`, with inverse
+the slice `f ↦ (b, f)`. -/
+def fstFiberHomeomorph (b : B) : (fst B F).fiber b ≃ₜ F where
+  toFun x := snd B F x.val
+  invFun f := ⟨TopCat.prodFiberInclusion B F b f,
+    ConcreteCategory.congr_hom (TopCat.prodFiberInclusion_fst B F b) f⟩
+  left_inv x := Subtype.ext ((TopCat.prodFiberInclusion_apply B F b _).trans
+    (Prod.ext (α := B) (β := F) x.property.symm rfl))
+  right_inv f := ConcreteCategory.congr_hom (TopCat.prodFiberInclusion_snd B F b) f
+  continuous_toFun := by fun_prop
+  continuous_invFun := by fun_prop
+
+@[simp]
+theorem fstFiberHomeomorph_apply (b : B) (x : (fst B F).fiber b) :
+    fstFiberHomeomorph F b x = snd B F x.val :=
+  (rfl)
+
+@[simp]
+theorem coe_fstFiberHomeomorph_symm_apply (b : B) (f : F) :
+    ((fstFiberHomeomorph F b).symm f).val = TopCat.prodFiberInclusion B F b f :=
+  (rfl)
+
+end TauCeti.TopCat
