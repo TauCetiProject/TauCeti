@@ -119,6 +119,36 @@ theorem reindex_companion_eq {p q : R[X]} {d : ℕ}
   subst q
   rfl
 
+/-- At a column `j` other than the last, companion matrices reindexed to the same size
+have equal columns, regardless of the coefficients. -/
+theorem col_reindex_companion_eq_of_ne {p q : R[X]} {d : ℕ}
+    (hp : p.natDegree = d) (hq : q.natDegree = d) {j : Fin d}
+    (hj : (j : ℕ) + 1 ≠ d) :
+    (Matrix.reindex (finCongr hp) (finCongr hp) p.companion).col j =
+      (Matrix.reindex (finCongr hq) (finCongr hq) q.companion).col j := by
+  funext i
+  simp [Matrix.col_apply, companion_apply, hp, hq, hj]
+
+/-- After reindexing to a common size and mapping coefficients, the difference of two
+companion matrices has rank at most one. -/
+theorem rank_reindex_companion_map_sub_le_one {S : Type*} [CommRing S]
+    {p q : R[X]} {d : ℕ}
+    (hp : p.natDegree = d) (hq : q.natDegree = d) (f : R → S) :
+    (((Matrix.reindex (finCongr hp) (finCongr hp) p.companion).map f) -
+      ((Matrix.reindex (finCongr hq) (finCongr hq) q.companion).map f)).rank ≤ 1 := by
+  nontriviality S
+  cases d with
+  | zero => exact (Matrix.rank_le_card_width _).trans (by simp)
+  | succ n =>
+    apply Matrix.rank_sub_le_one_of_col_eq _ _ (Fin.last n)
+    intro j hj
+    have hj' : (j : ℕ) + 1 ≠ n + 1 := by
+      intro he
+      apply hj
+      exact Fin.ext ((Nat.add_right_cancel he).trans (Fin.val_last n).symm)
+    funext i
+    exact congrArg f (congrFun (col_reindex_companion_eq_of_ne hp hq hj') i)
+
 end Ring
 
 section CommRing
@@ -177,6 +207,14 @@ theorem hasEigenvalue_toLin'_companion_iff [IsDomain R] (hp : p.Monic) {μ : R} 
   rw [Module.End.hasEigenvalue_iff_isRoot_charpoly, Matrix.toLin'_apply', Matrix.charpoly_mulVecLin,
     charpoly_companion hp]
 
+/-- The difference of equal-degree companion matrices has rank at most one, since only
+the last column can differ. -/
+theorem rank_reindex_companion_sub_companion_le_one {q : R[X]}
+    (hdegree : q.natDegree = p.natDegree) :
+    (Matrix.reindex (finCongr hdegree) (finCongr hdegree) q.companion - p.companion).rank ≤ 1 := by
+  simpa only [Matrix.map_id, finCongr_refl, Matrix.reindex_refl_refl] using
+    rank_reindex_companion_map_sub_le_one hdegree rfl (id : R → R)
+
 /-- The companion matrices of distinct monic polynomials `p` and `q` of equal degree differ
 by a rank-one matrix over a domain: after reindexing they differ only in the last column. -/
 theorem rank_reindex_companion_sub_companion_eq_one [IsDomain R] {q : R[X]}
@@ -189,17 +227,38 @@ theorem rank_reindex_companion_sub_companion_eq_one [IsDomain R] {q : R[X]}
     have he : Q = p.companion := sub_eq_zero.mp (Matrix.ext fun i j ↦ h i j)
     have hc : Q.charpoly = p := (congrArg Matrix.charpoly he).trans (charpoly_companion hp)
     exact hne (hc.symm.trans ((charpoly_reindex e _).trans (charpoly_companion hq)))
-  let last : Fin p.natDegree := ⟨p.natDegree - 1, by have := i.isLt; omega⟩
-  refine le_antisymm (Matrix.rank_sub_le_one_of_col_eq Q p.companion last ?_) ?_
-  · intro b hb
-    funext a
-    have hnotlast : (b : ℕ) + 1 ≠ p.natDegree :=
-      fun he ↦ hb (Fin.ext (by dsimp only [last]; omega))
-    simp [Q, e, Matrix.col_apply, companion_apply, hdegree, hnotlast]
+  refine le_antisymm (rank_reindex_companion_sub_companion_le_one hdegree) ?_
   let B : Matrix (Fin 1) (Fin 1) R := (Q - p.companion).submatrix (fun _ ↦ i) (fun _ ↦ j)
   have hB : B.det ≠ 0 := (det_fin_one B).trans_ne hij
   have hrank : B.rank = 1 := by rw [rank_of_det_ne_zero hB, Fintype.card_fin]
   exact hrank ▸ rank_submatrix_le (Q - p.companion) (fun _ : Fin 1 ↦ i) (fun _ : Fin 1 ↦ j)
+
+/-- Multiplying the reindexed companion of `q` by the inverse of the companion of `p`
+gives the identity outside the first column, provided the latter companion is invertible. -/
+theorem reindex_companion_mul_inv_companion_sub_one_apply_eq_zero_of_ne_zero
+    {q : R[X]} (hdegree : q.natDegree = p.natDegree) (hdet : IsUnit p.companion.det)
+    (i : Fin p.natDegree) {j : Fin p.natDegree} (hj : (j : ℕ) ≠ 0) :
+    (Matrix.reindex (finCongr hdegree) (finCongr hdegree) q.companion * p.companion⁻¹ - 1)
+      i j = 0 := by
+  let Q := Matrix.reindex (finCongr hdegree) (finCongr hdegree) q.companion
+  let D := Q * p.companion⁻¹ - 1
+  let k : Fin p.natDegree := ⟨(j : ℕ) - 1, by have := j.isLt; omega⟩
+  have hkj : (k : ℕ) + 1 = j := by dsimp only [k]; omega
+  have hk : (k : ℕ) + 1 ≠ p.natDegree := hkj ▸ j.isLt.ne
+  have hcol : Q.col k = p.companion.col k := by
+    simpa [Q] using col_reindex_companion_eq_of_ne hdegree rfl hk
+  have hmul : D * p.companion = Q - p.companion := by
+    dsimp only [D]
+    rw [sub_mul, one_mul, Matrix.mul_assoc, nonsing_inv_mul _ hdet, mul_one]
+  have hentry : (D * p.companion) i k = D i j := by
+    rw [Matrix.mul_apply, Fintype.sum_eq_single j]
+    · simp [companion_apply, hkj]
+    · intro l hl
+      have hl' : (l : ℕ) ≠ j := fun h ↦ hl (Fin.ext h)
+      simp [companion_apply, hkj, hl', j.isLt.ne]
+  calc
+    D i j = (D * p.companion) i k := hentry.symm
+    _ = 0 := by rw [hmul, Matrix.sub_apply, sub_eq_zero]; exact congrFun hcol i
 
 /-- For distinct monic polynomials `p` and `q` of equal degree over a domain, if `p` has unit
 constant coefficient, the product of the companion of `q` with the inverse companion of `p`,
