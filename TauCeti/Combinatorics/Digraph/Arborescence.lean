@@ -114,6 +114,10 @@ theorem IsArborescence.apply_eq_self_iff (h : IsArborescence r p) {v : V} :
   obtain ⟨k, hk⟩ := h.exists_iterate_eq v
   rwa [iterate_fixed hv] at hk
 
+/-- Every arc `v → p v` of an arborescence with `v ≠ r` joins two distinct vertices. -/
+theorem IsArborescence.ne_apply (h : IsArborescence r p) {v : V} (hv : v ≠ r) : v ≠ p v :=
+  fun hvp ↦ hv (h.apply_eq_self_iff.1 hvp.symm)
+
 /-- If every arc `v → p v` of an arborescence converging to `r` lies in a relation `s`, then
 every vertex reaches `r` along `s`. -/
 theorem IsArborescence.reflTransGen {s : V → V → Prop} (h : IsArborescence r p)
@@ -234,7 +238,7 @@ theorem arborescenceSum_of_univ_eq_pair (w : V → V → R) {r v : V} (hvr : v �
       prod_singleton]
   rcases hmem u with rfl | rfl
   · exact hp.apply_root
-  · exact (hmem (p u)).resolve_right fun h ↦ hvr (hp.apply_eq_self_iff.1 h)
+  · exact (hmem (p u)).resolve_right (hp.ne_apply hvr).symm
 
 /-- On `Fin 2` the arborescence sum at `0` is the weight of the arc from `1` to `0`. -/
 theorem arborescenceSum_fin_two_zero (w : Fin 2 → Fin 2 → R) :
@@ -255,7 +259,7 @@ nonnegative, since none of its arcs is a loop. -/
 private theorem prod_nonneg_of_isArborescence [IsOrderedRing R]
     (hw : ∀ u v, u ≠ v → 0 ≤ w u v) {r : V} {p : V → V} (hp : IsArborescence r p) :
     0 ≤ ∏ v ∈ univ.erase r, w v (p v) :=
-  prod_nonneg fun v hv ↦ hw v (p v) fun h ↦ ne_of_mem_erase hv (hp.apply_eq_self_iff.1 h.symm)
+  prod_nonneg fun v hv ↦ hw v (p v) (hp.ne_apply (ne_of_mem_erase hv))
 
 /-- Nonnegative off-diagonal weights have a nonnegative arborescence sum. Loop weights are
 unrestricted, since a loop is never an arc of an arborescence. -/
@@ -284,9 +288,8 @@ theorem arborescenceSum_pos_iff [IsStrictOrderedRing R] (hw : ∀ u v, u ≠ v �
   -- Some arborescence has nonzero weight, so all its arcs have positive weight.
   obtain ⟨p, hp, hne⟩ := exists_ne_zero_of_sum_ne_zero h.ne'
   have hp := (mem_filter.1 hp).2
-  refine hp.reflTransGen fun v hv ↦ (hw v (p v) fun h ↦ hv ?_).lt_of_ne fun h0 ↦ hne ?_
-  · exact hp.apply_eq_self_iff.1 h.symm
-  · exact prod_eq_zero (mem_erase.2 ⟨hv, mem_univ v⟩) h0.symm
+  exact hp.reflTransGen fun v hv ↦ (hw v (p v) (hp.ne_apply hv)).lt_of_ne fun h0 ↦
+    hne (prod_eq_zero (mem_erase.2 ⟨hv, mem_univ v⟩) h0.symm)
 
 end Order
 
