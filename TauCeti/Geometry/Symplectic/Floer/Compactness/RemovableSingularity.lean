@@ -29,14 +29,14 @@ import TauCeti.Topology.MetricSpace.Lebesgue
 # Removal of finite-energy punctures of pseudoholomorphic maps in a closed manifold
 
 Let `ω` be a nondegenerate two-form on a compact boundaryless manifold `M`, such as a closed
-symplectic manifold, taming a smooth almost complex structure `J₀`, and let `u` be a
+symplectic manifold, taming a smooth almost complex structure `J₀`, and let `u` be a `C¹`,
 `J₀`-holomorphic map on a punctured disc `B_R(z₀) \ {z₀}` of `ℝ × ℝ`, written as the Floer
 equation with zero perturbation, of finite energy `∫ ω(∂ₛu, ∂ₜu)`. This file proves that `u`
 extends continuously across the puncture
 (`TauCeti.SmoothTwoForm.IsNondegenerate.exists_continuousOn_update_of_finite_energy`), with no
 condition on where the map takes its values; for a map into a symplectic vector space with compact
-image this is `TauCeti.SymplecticForm.exists_continuousOn_update_of_finite_energy`. When `u` is
-`C¹`, the filled map is `Cⁿ` on the whole disc for every `n ≤ ∞`
+image this is `TauCeti.SymplecticForm.exists_continuousOn_update_of_finite_energy`. The filled
+map is moreover `Cⁿ` on the whole disc for every `n ≤ ∞`
 (`TauCeti.SmoothTwoForm.IsNondegenerate.exists_contMDiffOn_update_of_finite_energy`): in the chart
 at the limit, a punctured disc about `z₀` is mapped into a compact ball on which `J₀` is tamed by a
 constant form, and the removal of singularities in a vector space
@@ -712,7 +712,7 @@ open Classical in
 /-- **Removal of a finite-energy puncture in a closed manifold.** Let `ω` be a nondegenerate
 two-form on a compact boundaryless manifold `M` taming a smooth almost complex structure `J₀`,
 uniformly tame with respect to an injective differentiable map `e : M → F` with constant `c > 0`.
-Let `u` be `C³` and `J₀`-holomorphic on a punctured disc `B_R(z₀) \ {z₀}` of `ℝ × ℝ`, with
+Let `u` be `C¹` and `J₀`-holomorphic on a punctured disc `B_R(z₀) \ {z₀}` of `ℝ × ℝ`, with
 integrable energy density `ρ = ω(∂ₛu, ∂ₜu)` on `B_R(z₀)`. Then `u` has a limit `q ∈ M` at `z₀`, and
 updating `u` at `z₀` to `q` gives a continuous map on `B_R(z₀)`.
 
@@ -725,13 +725,17 @@ theorem IsNondegenerate.exists_continuousOn_update_of_finite_energy
     (hJc : ∀ x v, c * ‖mvfderiv I e x v‖ ^ 2 ≤
       hω.symplecticFormAt x v (J₀.almostComplexStructureAt x v))
     {u : ℝ × ℝ → M} {z₀ : ℝ × ℝ} {R : ℝ} (hR : 0 < R)
-    (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 3 u (ball z₀ R \ {z₀}))
+    (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u (ball z₀ R \ {z₀}))
     (hhol : ∀ z ∈ ball z₀ R \ {z₀}, IsComplexLinearMap (AlmostComplexStructure.product ℝ)
       (J₀.almostComplexStructureAt (u z))
       (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun _ _ ↦ 0) u z).toLinearMap)
     (hint : IntegrableOn (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun _ _ ↦ 0) u) (ball z₀ R)) :
     ∃ q : M, Tendsto u (𝓝[≠] z₀) (𝓝 q) ∧ ContinuousOn (Function.update u z₀ q) (ball z₀ R) := by
-  obtain ⟨q, hq⟩ := hω.exists_tendsto_nhdsNE_of_finite_energy J₀ hJ₀ he he_inj hc hJc hR hu hhol
+  -- Off the puncture `u` is `C³` by elliptic regularity.
+  have hu3 : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 3 u (ball z₀ R \ {z₀}) :=
+    ω.contMDiffOn_of_isComplexLinearMap_perturbedMFDeriv_zero J₀
+      (isOpen_ball.sdiff isClosed_singleton) hu hhol
+  obtain ⟨q, hq⟩ := hω.exists_tendsto_nhdsNE_of_finite_energy J₀ hJ₀ he he_inj hc hJc hR hu3 hhol
     hint
   exact ⟨q, hq, continuousOn_update_iff.mpr ⟨hu.continuousOn, fun _ ↦
     hq.mono_left (nhdsWithin_mono _ (sdiff_subset_compl _ _))⟩⟩
