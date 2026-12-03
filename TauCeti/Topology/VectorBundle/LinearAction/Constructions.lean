@@ -71,11 +71,10 @@ on `F` whose action map `(g, v) ↦ ρ g v` is jointly continuous, together with
 of `G` on `M`, gives the action `g • (x, v) = (g • x, ρ g v)` on the trivial bundle `M × F`. -/
 def trivial [ContinuousInv G] [ContinuousSMul G M] (ρ : ContRepresentation 𝕜 G F)
     (hρ : Continuous fun p : G × F ↦ ρ p.1 p.2) : LinearBundleAction 𝕜 F (Trivial M F) G where
-  toFun g _ := .ofContinuousLinearMap (ρ g) (ρ g⁻¹)
-    (by rw [← ContinuousLinearMap.mul_def, ← _root_.map_mul, mul_inv_cancel, _root_.map_one,
-      ContinuousLinearMap.one_def])
-    (by rw [← ContinuousLinearMap.mul_def, ← _root_.map_mul, inv_mul_cancel, _root_.map_one,
-      ContinuousLinearMap.one_def])
+  -- `ρ g` and `ρ g⁻¹` are inverse to each other, by `ContRepresentation.apply_inv_apply` at `g`
+  -- and at `g⁻¹`.
+  toFun g _ := .ofContinuousLinearMap (ρ g) (ρ g⁻¹) (by ext v; simp)
+    (by ext v; simpa using ρ.apply_inv_apply 𝕜 F g⁻¹ v)
   map_one' s y := by
     -- The fibres of the trivial bundle are all `F`, so `s` can be evaluated at equal points.
     have hs : (s ((1 : G)⁻¹ • y) : F) = s y := by rw [inv_one, one_smul]
@@ -204,10 +203,12 @@ def pullback [TopologicalSpace N] [ContinuousInv G] [ContinuousSMul G N] :
     refine (inducing_pullbackTotalSpaceEmbedding F E f).continuous_iff.2 ?_
     refine (continuous_fst.inv.smul ((Pullback.continuous_proj F E f).comp continuous_snd)).prodMk
       ?_
-    -- Read in `E`, the action is the action of `G` on `E` on the image of the vector.
+    -- Read in `E`, the action is the action of `G` on `E` on the image of the vector, since the
+    -- inverse identification of fibres does not move points of the total space.
     exact (Φ.continuous_symm.comp (continuous_fst.prodMk
       ((Pullback.continuous_lift F E f).comp continuous_snd))).congr fun q ↦
-        (mk_fiberCast_symm (hf q.1⁻¹ q.2.proj) _).symm
+        (by rw [fiberCast_symm, mk_fiberCast]; rfl : TotalSpace.mk' F _
+          ((fiberCast (R := 𝕜) (E := E) (hf q.1⁻¹ q.2.proj)).symm _) = _).symm
 
 variable [TopologicalSpace N] [ContinuousInv G] [ContinuousSMul G N]
 
