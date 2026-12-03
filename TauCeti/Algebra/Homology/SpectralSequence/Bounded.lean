@@ -89,9 +89,11 @@ lemma exists_stabilisesAt_of_finite {s : ℤ} (hs : r₀ ≤ s) (pq : κ)
     ∃ (t : ℤ) (ht : r₀ ≤ t), E.StabilisesAt pq t ht := by
   obtain ⟨t₁, ht₁⟩ := E.exists_page_dFrom_eq_zero_of_finite A hs pq hfin₁
   obtain ⟨t₀, ht₀⟩ := E.exists_page_dTo_eq_zero_of_finite A hs pq hfin₀
-  exact ⟨max r₀ (max t₀ t₁), le_max_left _ _, (E.stabilisesAt_iff pq _ _).2 fun r hr ↦
-    ⟨ht₁ r _ ((le_max_right _ _).trans ((le_max_right _ _).trans hr)),
-      ht₀ r _ ((le_max_left _ _).trans ((le_max_right _ _).trans hr))⟩⟩
+  exact (E.isRegularAt_and_isCoregularAt_iff_exists_stabilisesAt pq).1
+    ⟨(E.isRegularAt_iff pq).2 ⟨max r₀ t₁, le_max_left _ _, fun r hr ↦
+        ht₁ r _ ((le_max_right _ _).trans hr)⟩,
+      (E.isCoregularAt_iff pq).2 ⟨max r₀ t₀, le_max_left _ _, fun r hr ↦
+        ht₀ r _ ((le_max_right _ _).trans hr)⟩⟩
 
 section FirstQuadrant
 
