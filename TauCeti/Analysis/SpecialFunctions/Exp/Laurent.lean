@@ -212,10 +212,10 @@ theorem expLaurentCoeff_div_two_neg_div_two (x : ℂ) (n : ℤ) :
     expLaurentCoeff (x / 2) (-(x / 2)) n = besselJ n x := by
   have hJ (m : ℕ) : (x / 2) ^ m * regularizedHGFun 0 {(m : ℂ) + 1} (x / 2 * -(x / 2)) =
       besselJ m x := by
-    rw [besselJ, cpow_natCast, mul_neg, ← sq]
+    simp only [besselJ_def, cpow_natCast, mul_neg, ← sq]
   obtain ⟨m, rfl | rfl⟩ := Int.eq_nat_or_neg n
   · rw [expLaurentCoeff_natCast, hJ, Int.cast_natCast]
-  · rw [expLaurentCoeff_neg_natCast, Int.cast_neg, besselJ_neg_int, Int.cast_natCast, ← hJ,
-      neg_eq_neg_one_mul (x / 2), mul_pow, zpow_natCast, mul_assoc]
+  · rw [expLaurentCoeff_neg_natCast, Int.cast_neg, besselJ_neg_int, Int.cast_natCast, ← hJ]
+    simp [neg_pow (x / 2), mul_assoc]
 
 end TauCeti

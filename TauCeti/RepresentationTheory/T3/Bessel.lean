@@ -38,9 +38,9 @@ arguments, since for integer order every term is entire.
   (Miller (3.14)).
 * `TauCeti.hasSum_zpow_mul_besselJ_mul_zpow_mul_besselJ`: the addition theorem of the matrix
   elements in the coordinates `(r, v)`.
-* `TauCeti.hasSum_besselJ_mul_besselJ_mul_exp`: Graf's addition theorem for integer order
-  (DLMF 10.23.7).
-* `TauCeti.hasSum_besselJ_add`: Neumann's addition theorem for integer order (DLMF 10.23.2).
+* `TauCeti.hasSum_besselJ_intCast_mul_besselJ_mul_exp`: Graf's addition theorem for integer
+  order (DLMF 10.23.7).
+* `TauCeti.hasSum_besselJ_intCast_add`: Neumann's addition theorem for integer order (DLMF 10.23.2).
 
 ## References
 
@@ -88,9 +88,8 @@ theorem hasSum_zpow_mul_besselJ_mul_zpow_mul_besselJ {r r₁ r₂ v v₁ v₂ : 
     ext
     · simp [hrv, add_div]
     · simp only [T3.mul_c, neg_zero, exp_zero, one_mul]
-      rw [neg_div, neg_div, neg_div, div_mul_eq_div_div_swap, div_mul_eq_div_div_swap,
-        div_mul_eq_div_div_swap, hrv', add_div]
-      ring
+      field_simp at hrv' ⊢
+      linear_combination hrv'
     · simp
   have h := T3.hasSum_millerMatrix_mul (-1) 0 n 0 ⟨r₁ * v₁ / 2, -r₁ / (2 * v₁), 0⟩
     ⟨r₂ * v₂ / 2, -r₂ / (2 * v₂), 0⟩
@@ -112,8 +111,8 @@ theorem hasSum_zpow_mul_besselJ_mul_zpow_mul_besselJ {r r₁ r₂ v v₁ v₂ : 
 (3.32)): if
 `u - s cos α = w cos χ` and `s sin α = w sin χ` (DLMF 10.23.6), then
 `J_n(w) e^{i n χ} = ∑_k J_{n + k}(u) J_k(s) e^{i k α}`, for all complex `u`, `s`, `w`, `α`, `χ`. -/
-theorem hasSum_besselJ_mul_besselJ_mul_exp {u s w α χ : ℂ} (hcos : u - s * cos α = w * cos χ)
-    (hsin : s * sin α = w * sin χ) (n : ℤ) :
+theorem hasSum_besselJ_intCast_mul_besselJ_mul_exp {u s w α χ : ℂ}
+    (hcos : u - s * cos α = w * cos χ) (hsin : s * sin α = w * sin χ) (n : ℤ) :
     HasSum (fun k : ℤ => besselJ (n + k : ℤ) u * besselJ k s * exp (k * α * I))
       (besselJ n w * exp (n * χ * I)) := by
   have hexp (z : ℂ) : exp (-(z * I)) = cos z - sin z * I := by
@@ -125,8 +124,8 @@ theorem hasSum_besselJ_mul_besselJ_mul_exp {u s w α χ : ℂ} (hcos : u - s * c
     convert h using 1
     · ext k
       have hk : (-exp (-(α * I))) ^ (-k) = (-1) ^ k * exp (k * α * I) := by
-        rw [zpow_neg, ← inv_zpow, exp_neg, neg_inv, inv_inv, neg_eq_neg_one_mul, mul_zpow,
-          ← exp_intCast_mul, mul_assoc]
+        rw [neg_eq_neg_one_mul, mul_zpow, ← exp_intCast_mul]
+        simp [mul_assoc, ← inv_zpow]
       have hpow : (-1 : ℂ) ^ k * (-1) ^ k = 1 := by
         rw [← mul_zpow, neg_one_mul, neg_neg, one_zpow]
       simp only [Function.comp_apply, Equiv.neg_apply, one_zpow, one_mul, sub_neg_eq_add, hk,
@@ -141,7 +140,7 @@ theorem hasSum_besselJ_mul_besselJ_mul_exp {u s w α χ : ℂ} (hcos : u - s * c
 
 /-- **Neumann's addition theorem for integer order** (DLMF 10.23.2 at `𝒞 = J`, `ν = n`):
 `J_n(u + s) = ∑_j J_{n - j}(u) J_j(s)` for all complex `u`, `s`. -/
-theorem hasSum_besselJ_add (u s : ℂ) (n : ℤ) :
+theorem hasSum_besselJ_intCast_add (u s : ℂ) (n : ℤ) :
     HasSum (fun j : ℤ => besselJ (n - j : ℤ) u * besselJ j s) (besselJ n (u + s)) := by
   simpa using hasSum_zpow_mul_besselJ_mul_zpow_mul_besselJ (r := u + s) (r₁ := u) (r₂ := s)
     one_ne_zero one_ne_zero one_ne_zero (by ring) (by ring) n
