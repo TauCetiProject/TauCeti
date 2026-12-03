@@ -18,10 +18,10 @@ with a ring endomorphism `φ : A →+* A` reflecting divisibility by powers of `
 equation `Q.map φ = C * (Q * B)` with `Q.det ≠ 0` forces `¬ p ∣ B.det`
 (`Matrix.not_dvd_det_of_map_eq_mul`).
 
-In the typical setting of a Frobenius lift `φ` on a `p`-adically separated ring (such as a discrete
-valuation ring with uniformizer `p`), this shows that the Frobenius matrix `B` of a frame with
-nonzero determinant has determinant not divisible by `p` (hence is invertible modulo `p`) whenever
-`φ` reflects `p`-power divisibility.
+In the typical setting of a Frobenius lift `φ` reflecting `p`-power divisibility on a `p`-adically
+separated ring (such as a discrete valuation ring with uniformizer `p`), this shows that the
+Frobenius matrix `B` of a frame with `Q.det ≠ 0` has determinant not divisible by `p` (and hence
+invertible modulo `p` when `(p)` is maximal, e.g. in the discrete valuation ring case).
 
 ## Provenance
 
@@ -36,8 +36,9 @@ namespace Matrix
 
 /-- If `A` is `(p)`-adically Hausdorff and `φ : A →+* A` reflects divisibility by powers of `p`,
 then any semilinear matrix relation `Q.map φ = C * (Q * B)` with `Q.det ≠ 0` forces `¬ p ∣ B.det`.
-In particular, for a Frobenius lift on a `p`-adically separated ring, the Frobenius matrix `B` of
-a frame has determinant not divisible by `p`. -/
+In particular, for a Frobenius lift reflecting divisibility by powers of `p` on a `p`-adically
+separated ring, the Frobenius matrix `B` of a frame with `Q.det ≠ 0` has determinant not divisible
+by `p`. -/
 theorem not_dvd_det_of_map_eq_mul {d A : Type*} [Fintype d] [DecidableEq d] [CommRing A]
     {φ : A →+* A} {p : A} [IsHausdorff (Ideal.span {p}) A] {Q B C : Matrix d d A}
     (hφ : ∀ (n : ℕ) (x : A), p ^ n ∣ φ x → p ^ n ∣ x)
