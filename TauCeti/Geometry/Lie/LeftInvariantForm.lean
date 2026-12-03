@@ -9,7 +9,7 @@ public import Mathlib.Geometry.Manifold.GroupLieAlgebra
 public import TauCeti.Algebra.Lie.Cohomology.FiniteDimensional
 public import TauCeti.Geometry.Lie.InvariantVectorField.Basic
 public import TauCeti.Geometry.Lie.Tangent.Differential
-public import TauCeti.Geometry.Manifold.DifferentialForm.Closed
+public import TauCeti.Geometry.Manifold.DifferentialForm.Closed.Basic
 public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Positivity
 public import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Basic
 import TauCeti.Geometry.Manifold.DifferentialForm.VectorField
@@ -168,7 +168,7 @@ theorem leftInvariantForm_apply_eq_zero_iff {α : GroupLieAlgebra I G [⋀^Fin k
   refine ⟨fun h ↦ ?_, fun h ↦ by rw [h, map_zero, Pi.zero_apply]⟩
   ext X
   rw [← leftInvariantForm_apply_mulInvariantVectorField α g X, h,
-    ContinuousAlternatingMap.coe_zero, Pi.zero_apply, ContinuousAlternatingMap.coe_zero,
+    FunLike.coe_zero, Pi.zero_apply, FunLike.coe_zero,
     Pi.zero_apply]
 
 /-- A left-invariant form vanishes nowhere unless its value at the identity is zero. -/
@@ -391,7 +391,7 @@ theorem mextDeriv_leftInvariantForm (α : GroupLieAlgebra I G [⋀^Fin k]→L[�
       rw [Subsingleton.elim (α := Fin 1) i j, mlieBracket_self, Pi.zero_apply],
       LieModule.Cohomology.trivialD_zero]
     simp only [hconst, mvfderiv_const, zero_apply, smul_zero, Finset.sum_const_zero,
-      LinearMap.zero_apply, ContinuousAlternatingMap.coe_zero, Pi.zero_apply]
+      LinearMap.zero_apply]
   | succ n =>
     -- The bracket terms are values of `α` on brackets in the Lie algebra.
     have hvec (i j : Fin (n + 1)) :

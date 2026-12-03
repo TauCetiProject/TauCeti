@@ -26,7 +26,7 @@ and the Strichartz estimate `‖S(t) f‖_{L⁴_t L^∞_x} ≤ C ‖f‖₂` tes
 
 In every dimension `n`, the dispersive estimate from `L^{r'}` to `L^r`,
 `‖S(t) g‖_r ≤ (4π|t|)^(-n (1/2 - 1/r)) ‖g‖_{r'}`
-(`TauCeti.eLpNorm_schrodingerPropagator_le_of_memLp`), obtained from the Riesz–Thorin theorem for
+(`TauCeti.eLpNorm_schrodingerPropagator_le_of_two_le`), obtained from the Riesz–Thorin theorem for
 complex-valued functions, decays like `|t| ^ (-2 / q)` exactly when `(q, r)` is admissible,
 
 `2 / q + n / r = n / 2`.
@@ -158,13 +158,33 @@ section Admissible
 variable {p q : ℝ≥0} {r r' : ℝ≥0∞} [r'.HolderConjugate r]
 
 omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
+/-- In dimension `n ≥ 1`, the spatial exponent `r ≠ 0` of an admissible pair
+`2 / q + n / r = n / 2`, with any time exponent `q`, including `q = ∞`, satisfies `2 ≤ r`. -/
+theorem two_le_of_admissible_of_finrank_pos {q : ℝ≥0∞} (hE : 0 < Module.finrank ℝ E)
+    (hr0 : r ≠ 0)
+    (hqr : 2 * (q⁻¹).toReal + Module.finrank ℝ E * (r⁻¹).toReal = Module.finrank ℝ E / 2) :
+    2 ≤ r := by
+  have hn0 : (0 : ℝ) < Module.finrank ℝ E := by exact_mod_cast hE
+  exact ENNReal.two_le_of_toReal_inv_le hr0 (by nlinarith [ENNReal.toReal_nonneg (a := q⁻¹)])
+
+omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
+/-- Admissibility `2 / q + n / r = n / 2` with `0 < q` forces `n > 0`. -/
+theorem finrank_pos_of_admissible (hq : 0 < q)
+    (hqr : 2 / (q : ℝ) + Module.finrank ℝ E * (r⁻¹).toReal = Module.finrank ℝ E / 2) :
+    0 < Module.finrank ℝ E := by
+  refine Nat.pos_of_ne_zero fun h ↦ ?_
+  have hq0 : (0 : ℝ) < 2 / q := div_pos two_pos (by exact_mod_cast hq)
+  simp only [h, Nat.cast_zero, zero_mul, add_zero, zero_div] at hqr
+  linarith
+
+omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
 /-- Admissibility `2 / q + n / r = n / 2` with `0 < q` forces `n > 0`, hence `1 / r < 1 / 2`, so
 `2 ≤ r`. -/
 theorem two_le_of_admissible (hq : 0 < q) (hr0 : r ≠ 0)
     (hqr : 2 / (q : ℝ) + Module.finrank ℝ E * (r⁻¹).toReal = Module.finrank ℝ E / 2) :
-    2 ≤ r := by
-  have hq0 : (0 : ℝ) < 2 / q := div_pos two_pos (by exact_mod_cast hq)
-  exact ENNReal.two_le_of_toReal_inv_le hr0 (by nlinarith)
+    2 ≤ r :=
+  two_le_of_admissible_of_finrank_pos (q := q) (finrank_pos_of_admissible hq hqr) hr0
+    (by simpa [div_eq_mul_inv] using hqr)
 
 omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
 /-- The Hölder conjugate `r'` of the space exponent of an admissible pair `2 / q + n / r = n / 2`
@@ -199,10 +219,7 @@ private theorem eLpNorm_schrodingerPropagator_adjoint_le (hq : 2 < q)
       ← ENNReal.ofReal_mul (by positivity), Real.mul_rpow (by positivity) (abs_nonneg _)]
   rw [schrodingerPropagator_def, schrodingerPropagator_def, adjoint_phasePropagator,
     ← phasePropagator_add_apply, ← sub_eq_add_neg, ← schrodingerPropagator_def, hk]
-  by_cases hg : MemLp g r' volume
-  · exact eLpNorm_schrodingerPropagator_le_of_memLp hst' hr g hg
-  · rw [top_unique (not_lt.1 (memLp_iff.not.1 hg)), ENNReal.mul_top (by positivity)]
-    exact le_top
+  exact eLpNorm_schrodingerPropagator_le_of_two_le hst' hr g
 
 /-- **The bilinear Strichartz estimate for the Schrödinger equation** in every dimension `n`, at
 a non-endpoint admissible pair: `2 < q < ∞` and `2 / q + n / r = n / 2`, with `p` and `r'` the

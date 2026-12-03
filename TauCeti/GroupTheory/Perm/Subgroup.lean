@@ -16,6 +16,8 @@ import TauCeti.Data.Fintype.Sort
 
 These formulas describe how the permutation associated by Mathlib's
 `Equiv.Perm.subgroupOfMulAction`, and its inverse permutation, act on points of a faithful action.
+A subgroup of `Equiv.Perm α` is the image of its own action on `α`
+(`Subgroup.range_mulActionToPermHom`, `Subgroup.range_coe_mulActionToPermHom`).
 
 When `ι` has a single element, the transpositions `swap (inl default) x` of `ι ⊕ κ` form a left
 transversal of the subgroup `Perm ι × Perm κ`, the range of `Equiv.Perm.sumCongrHom`
@@ -51,6 +53,24 @@ theorem subgroupOfMulAction_inv_apply {G H : Type*} [Group G] [MulAction G H]
   simpa only [map_inv, Subgroup.coe_inv] using subgroupOfMulAction_apply g⁻¹ x
 
 end TauCeti
+
+namespace Subgroup
+
+/-- A group of permutations is the image of its own action, as a set of permutations. Rewriting
+with this lemma turns a statement about the centralizer of `Set.range (MulAction.toPermHom H α)`
+into one about the centralizer of `H`. -/
+@[simp]
+theorem range_coe_mulActionToPermHom {α : Type*} (H : Subgroup (Equiv.Perm α)) :
+    Set.range (MulAction.toPermHom H α) = H :=
+  Set.ext fun σ ↦ ⟨fun ⟨h, hσ⟩ ↦ hσ ▸ h.property, fun hσ ↦ ⟨⟨σ, hσ⟩, rfl⟩⟩
+
+/-- A group of permutations is the image of its own action. -/
+@[simp]
+theorem range_mulActionToPermHom {α : Type*} (H : Subgroup (Equiv.Perm α)) :
+    (MulAction.toPermHom H α).range = H :=
+  SetLike.coe_injective ((MonoidHom.coe_range _).trans H.range_coe_mulActionToPermHom)
+
+end Subgroup
 
 namespace Equiv.Perm
 

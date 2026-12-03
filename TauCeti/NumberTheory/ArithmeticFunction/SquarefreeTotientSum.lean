@@ -11,7 +11,7 @@ public import Mathlib.NumberTheory.ArithmeticFunction.Moebius
 
 import Mathlib.NumberTheory.Harmonic.Bounds
 import TauCeti.Data.Nat.Totient
-import TauCeti.NumberTheory.SmoothNumbers
+import TauCeti.NumberTheory.SmoothNumbers.Basic
 
 /-!
 # The squarefree reciprocal-totient sum over integers coprime to a modulus
@@ -93,7 +93,8 @@ private theorem sum_inv_filter_coprimePart_le {k : ℕ} (hk : k ≠ 0) (N e : �
     refine sum_congr rfl fun n hn ↦ ?_
     rw [← mul_inv, ← Nat.cast_mul, Nat.mul_div_cancel' (hmem n hn).1]
   have hsum : ∑ m ∈ F.image (· / e), (m : ℝ)⁻¹ ≤ (e * k : ℕ) / φ (e * k) := by
-    rw [← TauCeti.Nat.prod_inv_one_sub_inv_eq_div_totient (mul_ne_zero he0 hk),
+    rw [← TauCeti.Nat.prod_inv_one_sub_inv_eq_div_totient
+      (Nat.cast_ne_zero.2 (mul_ne_zero he0 hk)),
       ← filter_true_of_mem fun p hp ↦ Nat.prime_of_mem_primeFactors hp]
     classical
     refine sum_le_hasSum (f := fun m : Nat.factoredNumbers (e * k).primeFactors ↦ ((m : ℕ) : ℝ)⁻¹)

@@ -52,16 +52,10 @@ theorem mem_iff_of_vadd_eq {M : Set TriEdge} (h₁ : ((1 : ℤ), (0 : ℤ)) +ᵥ
     key (fun y => (⟨(0, y), k⟩ : TriEdge) ∈ M) (fun y => by
       simpa [add_comm] using step _ h₂ ⟨(0, y), k⟩) y, Prod.mk_zero_zero]
 
-/-- The tilings by lozenges of a single type are `1 × 1` torus tilings. -/
-theorem isTorusTiling_edgesOfDir (j : Fin 3) : IsTorusTiling 1 1 (edgesOfDir j) := by
-  refine isTorusTiling_def.2 ⟨isTiling_edgesOfDir j, ?_, ?_⟩ <;>
-  · ext e
-    simp [Set.mem_vadd_set_iff_neg_vadd_mem]
-
 /-- **The `1 × 1` torus has exactly three tilings**, one of each type. -/
 theorem isTorusTiling_one_one_iff (M : Set TriEdge) :
     IsTorusTiling 1 1 M ↔ ∃ j : Fin 3, M = edgesOfDir j := by
-  refine ⟨fun h => ?_, fun ⟨j, hj⟩ => hj ▸ isTorusTiling_edgesOfDir j⟩
+  refine ⟨fun h => ?_, fun ⟨j, hj⟩ => hj ▸ isTorusTiling_edgesOfDir 1 1 j⟩
   have hM := isTorusTiling_def.1 h
   have hmem := mem_iff_of_vadd_eq (by exact_mod_cast hM.2.1) (by exact_mod_cast hM.2.2)
   obtain ⟨j, hj, hu⟩ := (TriFace.existsUnique_mem_edges_iff ⟨0, true⟩ M).1

@@ -18,6 +18,7 @@ import TauCeti.Geometry.Manifold.ChartedSpace
 import TauCeti.Geometry.Manifold.Polish
 import TauCeti.MeasureTheory.Covering.DisjointCover
 import TauCeti.MeasureTheory.Constructions.BorelSpace.Basic
+import TauCeti.MeasureTheory.Measure.ChangeOfVariables
 
 /-!
 # Change of variables for the Riemannian volume
@@ -582,7 +583,7 @@ theorem _root_.Module.Basis.setLIntegral_riemannianVolume_image_of_injOn
   have := I.secondCountableTopology
   have := ChartedSpace.secondCountable_of_lindelof H M
   obtain ⟨d, hd, hddisj, hcover, hsub⟩ :=
-    exists_disjoint_measurableSet_cover_of_mem_nhds (S := univ) ⟨f 0, mem_univ _⟩
+    exists_disjoint_measurableSet_cover_of_mem_nhds (S := univ) ⟨f 0, mem_univ _⟩ isLindelof_univ
       (fun x : M ↦ (chartAt H x).source) (fun x _ ↦ chart_source_mem_nhds H x)
       (fun x _ ↦ (chartAt H x).open_source.measurableSet)
   choose c _ hcsub using hsub
@@ -624,17 +625,11 @@ theorem _root_.Module.Basis.map_withDensity_riemannianJacobian_of_injOn
       (fun x ↦ ENNReal.ofReal (riemannianJacobian (I := I) b f x))) =
       (riemannianVolume I M).restrict (f '' s) := by
   have hc : ContinuousOn f s := fun x hx ↦ (hf x hx).continuousAt.continuousWithinAt
-  have hF := (hc.aemeasurable hs).mono_ac (withDensity_absolutelyContinuous
-    (b.addHaar.restrict s) (fun x ↦ ENNReal.ofReal (riemannianJacobian (I := I) b f x)))
-  ext A hA
-  have hS : MeasurableSet (f ⁻¹' A ∩ s) :=
-    hc.measurableSet_preimage_inter hs hA
-  have hcov := b.setLIntegral_riemannianVolume_image_of_injOn hdim hS
-    (hinj.mono inter_subset_right) (fun x hx ↦ hf x hx.2) (fun _ ↦ 1)
-  simp only [image_preimage_inter, lintegral_one, Measure.restrict_apply_univ, mul_one] at hcov
-  rw [Measure.restrict_apply hA, Measure.map_apply_of_aemeasurable hF hA,
-    withDensity_apply', Measure.restrict_restrict' hs]
-  exact hcov.symm
+  refine Measure.map_withDensity_eq_restrict_image _ _ hs hc.domRestrict.measurable
+    fun t ht hts ↦ ?_
+  simpa only [lintegral_one, Measure.restrict_apply_univ, mul_one] using
+    b.setLIntegral_riemannianVolume_image_of_injOn hdim ht (hinj.mono hts)
+      (fun x hx ↦ hf x (hts hx)) (fun _ ↦ 1)
 
 /-- The subtype restriction of an injective differentiable map pushes the Jacobian-weighted
 coordinate measure to Riemannian volume on its image. -/
@@ -647,13 +642,8 @@ theorem _root_.Module.Basis.restrict_map_withDensity_riemannianJacobian_of_injOn
         (riemannianJacobian (I := I) b f x))).comap (Subtype.val : s → F)) =
       (riemannianVolume I M).restrict (f '' s) := by
   have hc : ContinuousOn f s := fun x hx ↦ (hf x hx).continuousAt.continuousWithinAt
-  rw [← b.map_withDensity_riemannianJacobian_of_injOn hdim hs hinj hf,
-    ← restrict_withDensity hs, ← map_comap_subtypeVal hs,
-    AEMeasurable.map_map_of_aemeasurable]
-  · rw [Set.domRestrict_eq]
-  · rw [map_comap_subtypeVal hs, restrict_withDensity hs]
-    exact (hc.aemeasurable hs).mono_ac (withDensity_absolutelyContinuous _ _)
-  · exact measurable_subtypeVal.aemeasurable
+  rw [Measure.map_domRestrict_comap_withDensity _ hs hc.domRestrict.measurable,
+    b.map_withDensity_riemannianJacobian_of_injOn hdim hs hinj hf]
 
 variable {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
 
@@ -671,13 +661,10 @@ theorem _root_.Module.Basis.setIntegral_riemannianVolume_image_of_injOn
   have he := hc.measurableEmbedding_chartedSpace F H hs hinj
   have hρ := (b.aemeasurable_riemannianJacobian (I := I) (μ := b.addHaar) hs
     (fun x hx ↦ (hf x hx).continuousAt)).ennreal_ofReal
-  rw [← b.restrict_map_withDensity_riemannianJacobian_of_injOn hdim hs hinj hf,
-    he.integral_map]
-  simp only [Set.domRestrict_apply]
-  rw [integral_subtype_comap hs (fun x ↦ φ (f x)),
-    setIntegral_withDensity_eq_setIntegral_toReal_smul₀ hρ
-      (Filter.Eventually.of_forall fun _ ↦ ENNReal.ofReal_lt_top) _ hs]
-  simp only [ENNReal.toReal_ofReal (riemannianJacobian_nonneg b f _)]
+  simpa only [ENNReal.toReal_ofReal (riemannianJacobian_nonneg b f _)] using
+    setIntegral_image_eq_of_map_withDensity hs he hρ
+      (Filter.Eventually.of_forall fun _ ↦ ENNReal.ofReal_lt_top)
+      (b.map_withDensity_riemannianJacobian_of_injOn hdim hs hinj hf) φ
 
 /-- Integrability on an injective image of a measurable carrier is equivalent to integrability
 of the Jacobian-weighted pullback, for a map differentiable at every point of the carrier. -/
@@ -693,14 +680,10 @@ theorem _root_.Module.Basis.integrableOn_riemannianVolume_image_iff_of_injOn
   have he := hc.measurableEmbedding_chartedSpace F H hs hinj
   have hρ := (b.aemeasurable_riemannianJacobian (I := I) (μ := b.addHaar) hs
     (fun x hx ↦ (hf x hx).continuousAt)).ennreal_ofReal
-  rw [IntegrableOn, ← b.restrict_map_withDensity_riemannianJacobian_of_injOn hdim hs hinj hf,
-    he.integrable_map_iff]
-  rw [Set.domRestrict_eq, ← Function.comp_assoc,
-    ← integrableOn_iff_comap_subtypeVal hs, IntegrableOn, restrict_withDensity hs,
-    integrable_withDensity_iff_integrable_smul₀' hρ
-      (Filter.Eventually.of_forall fun _ ↦ ENNReal.ofReal_lt_top)]
-  simp only [ENNReal.toReal_ofReal (riemannianJacobian_nonneg b f _), Function.comp_apply,
-    IntegrableOn]
+  simpa only [ENNReal.toReal_ofReal (riemannianJacobian_nonneg b f _)] using
+    integrableOn_image_iff_of_map_withDensity hs he hρ
+      (Filter.Eventually.of_forall fun _ ↦ ENNReal.ofReal_lt_top)
+      (b.map_withDensity_riemannianJacobian_of_injOn hdim hs hinj hf) φ
 
 /-- An injective local diffeomorphism on a measurable carrier pushes its Jacobian-weighted
 coordinate measure to Riemannian volume on its image. -/

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Bicategory.LocallyInduced.Adjunction
+public import TauCeti.CategoryTheory.Bicategory.Adjunction.Pseudofunctor
 public import TauCeti.CategoryTheory.DoubleCategory.Representation.Bicategory
 
 /-!
@@ -15,6 +16,8 @@ An adjunction between singleton paths corresponds to an adjunction between the s
 in the represented horizontal bicategory. The correspondence includes the specified unit and
 counit, conjugated by the binary and nullary comparison cells. Its inverse is the action of
 singleton inclusion on adjunctions, and the two round trips recover the entire adjunction data.
+The identity and composite comparisons are isomorphisms of specified adjunctions, with the
+given nullary and binary representation cells as their components.
 
 Only a horizontal representation is needed. In particular the construction applies when the
 vertical generating quiver is empty; it does not ask for nonexistent vertical identity
@@ -32,7 +35,7 @@ universe s u h v
 
 namespace TauCeti.StrictDoubleCategory.HorizontalRepresentation
 
-open CategoryTheory
+open CategoryTheory CategoryTheory.Bicategory
 open scoped Bicategory
 
 variable {O : Type u} {H : Quiver.{h} O} {V : Category.{v} O}
@@ -87,5 +90,79 @@ theorem singletonAdjunctionEquiv_symm_counit (adj : f ⊣ g) :
       (R.mulIso g f).hom ≫ adj.counit.hom ≫ (R.unitIso b.obj).inv := by
   rw [singletonAdjunctionEquiv_symm_apply]
   rfl
+
+/-- The identity adjunction on generators transfers to the identity path adjunction through
+the chosen nullary comparison. This is an isomorphism of full specified adjunctions. -/
+def singletonAdjunctionIdIso (a : R.GeneratorBicategory) :
+    @Iso ((Adj.mk (R.singletonPseudofunctor.obj a) : Adj D.HorizontalBicategory) ⟶
+        Adj.mk (R.singletonPseudofunctor.obj a)) inferInstance
+      (Adj.Hom.mk (R.singletonAdjunctionEquiv.symm (Adjunction.id a)))
+      (𝟙 (Adj.mk (R.singletonPseudofunctor.obj a))) :=
+  Adj.iso₂Mk (R.unitIso a.obj).symm (R.unitIso a.obj) (by
+    simpa only [Pseudofunctor.mapAdjunctionIdIso_hom_τl,
+      Pseudofunctor.mapAdjunctionIdIso_hom_τr, ← singletonAdjunctionEquiv_symm_apply,
+      BicategoryInductionData.inclusion_mapId, inductionData_mapUnit, Iso.symm_hom,
+      Iso.symm_inv] using
+      (R.singletonPseudofunctor.mapAdjunctionIdIso a).hom.conjugateEquiv_τl)
+
+@[simp]
+theorem singletonAdjunctionIdIso_hom_τl (a : R.GeneratorBicategory) :
+    (R.singletonAdjunctionIdIso a).hom.τl = (R.unitIso a.obj).inv := (rfl)
+
+@[simp]
+theorem singletonAdjunctionIdIso_hom_τr (a : R.GeneratorBicategory) :
+    (R.singletonAdjunctionIdIso a).hom.τr = (R.unitIso a.obj).hom := (rfl)
+
+@[simp]
+theorem singletonAdjunctionIdIso_inv_τl (a : R.GeneratorBicategory) :
+    (R.singletonAdjunctionIdIso a).inv.τl = (R.unitIso a.obj).hom := (rfl)
+
+@[simp]
+theorem singletonAdjunctionIdIso_inv_τr (a : R.GeneratorBicategory) :
+    (R.singletonAdjunctionIdIso a).inv.τr = (R.unitIso a.obj).inv := (rfl)
+
+variable {c : R.GeneratorBicategory} {f₂ : b ⟶ c} {g₂ : c ⟶ b}
+
+/-- Transfer two singleton-path adjunctions to generators, compose there, and transfer back.
+The result is isomorphic to their path composite through the chosen binary comparisons,
+including the specified units and counits. -/
+def singletonAdjunctionCompIso
+    (adj₁ : R.singletonPseudofunctor.map f ⊣ R.singletonPseudofunctor.map g)
+    (adj₂ : R.singletonPseudofunctor.map f₂ ⊣ R.singletonPseudofunctor.map g₂) :
+    @Iso ((Adj.mk (R.singletonPseudofunctor.obj a) : Adj D.HorizontalBicategory) ⟶
+        Adj.mk (R.singletonPseudofunctor.obj c)) inferInstance
+      (Adj.Hom.mk (R.singletonAdjunctionEquiv.symm
+        ((R.singletonAdjunctionEquiv adj₁).comp (R.singletonAdjunctionEquiv adj₂))))
+      (Adj.Hom.mk adj₁ ≫ Adj.Hom.mk adj₂) :=
+  Adj.iso₂Mk (R.mulIso f f₂).symm (R.mulIso g₂ g) (by
+    simpa only [Adj.comp_adj, Adj.comp_l, Adj.comp_r, ← singletonAdjunctionEquiv_symm_apply,
+      Equiv.symm_apply_apply, BicategoryInductionData.inclusion_mapComp,
+      inductionData_mapMul, Iso.symm_hom, Iso.symm_inv] using
+      R.singletonPseudofunctor.conjugateEquiv_mapComp
+        (R.singletonAdjunctionEquiv adj₁) (R.singletonAdjunctionEquiv adj₂))
+
+@[simp]
+theorem singletonAdjunctionCompIso_hom_τl
+    (adj₁ : R.singletonPseudofunctor.map f ⊣ R.singletonPseudofunctor.map g)
+    (adj₂ : R.singletonPseudofunctor.map f₂ ⊣ R.singletonPseudofunctor.map g₂) :
+    (R.singletonAdjunctionCompIso adj₁ adj₂).hom.τl = (R.mulIso f f₂).inv := (rfl)
+
+@[simp]
+theorem singletonAdjunctionCompIso_hom_τr
+    (adj₁ : R.singletonPseudofunctor.map f ⊣ R.singletonPseudofunctor.map g)
+    (adj₂ : R.singletonPseudofunctor.map f₂ ⊣ R.singletonPseudofunctor.map g₂) :
+    (R.singletonAdjunctionCompIso adj₁ adj₂).hom.τr = (R.mulIso g₂ g).hom := (rfl)
+
+@[simp]
+theorem singletonAdjunctionCompIso_inv_τl
+    (adj₁ : R.singletonPseudofunctor.map f ⊣ R.singletonPseudofunctor.map g)
+    (adj₂ : R.singletonPseudofunctor.map f₂ ⊣ R.singletonPseudofunctor.map g₂) :
+    (R.singletonAdjunctionCompIso adj₁ adj₂).inv.τl = (R.mulIso f f₂).hom := (rfl)
+
+@[simp]
+theorem singletonAdjunctionCompIso_inv_τr
+    (adj₁ : R.singletonPseudofunctor.map f ⊣ R.singletonPseudofunctor.map g)
+    (adj₂ : R.singletonPseudofunctor.map f₂ ⊣ R.singletonPseudofunctor.map g₂) :
+    (R.singletonAdjunctionCompIso adj₁ adj₂).inv.τr = (R.mulIso g₂ g).inv := (rfl)
 
 end TauCeti.StrictDoubleCategory.HorizontalRepresentation

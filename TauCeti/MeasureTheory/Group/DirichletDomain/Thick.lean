@@ -60,7 +60,8 @@ every translate of `x` is at distance at least `ε` from `y`. -/
 private theorem le_dist_smul_of_mem_dirichletDomain {p x y : X} {ε : ℝ}
     (hx : x ∈ dirichletDomain G p) (hxy : dist y p + ε ≤ dist x p) (g : G) :
     ε ≤ dist (g • x) y := by
-  linarith [dist_le_dist_smul_of_mem_dirichletDomain hx g, dist_triangle (g • x) y p]
+  linarith [mem_dirichletDomain_iff_forall_dist_le_dist_smul.mp hx g,
+    dist_triangle (g • x) y p]
 
 variable [MeasurableSpace X] [OpensMeasurableSpace X] [Countable G] [MeasurableConstSMul G X]
   {μ : Measure X} [SMulInvariantMeasure G X μ] {s : Set X}

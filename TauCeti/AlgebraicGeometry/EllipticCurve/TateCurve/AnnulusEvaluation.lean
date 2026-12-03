@@ -44,7 +44,7 @@ product `u v`. -/
 theorem evalIntBivariateSeries_tateParamHom (u : K) (hu : ‖u‖ < 1) (v : K) (hv : ‖v‖ < 1)
     (f : ℤ⟦X⟧) :
     evalIntBivariateSeries u hu v hv (tateParamHom ℤ f) =
-      evalIntSeries (u * v) (norm_mul_lt_one u v hu hv) f := by
+      evalIntSeries (u * v) (norm_mul_lt_one u v hu hv.le) f := by
   rw [evalIntBivariateSeries_apply, evalIntSeries_apply]
   apply tsum_congr
   intro b
@@ -62,14 +62,14 @@ at the product of the two parameters. -/
 theorem evalIntBivariateSeries_comp_tateParamHom (u : K) (hu : ‖u‖ < 1)
     (v : K) (hv : ‖v‖ < 1) :
     (evalIntBivariateSeries u hu v hv).comp (tateParamHom ℤ) =
-      evalIntSeries (u * v) (norm_mul_lt_one u v hu hv) := by
+      evalIntSeries (u * v) (norm_mul_lt_one u v hu hv.le) := by
   ext f
   exact evalIntBivariateSeries_tateParamHom u hu v hv f
 
 /-- **The convergently evaluated formal Tate point satisfies the specialized Tate equation.** -/
 theorem equation_eval_tateFormalX_tateFormalY (u : K) (hu : ‖u‖ < 1)
     (v : K) (hv : ‖v‖ < 1) :
-    (tateCurve.map (evalIntSeries (u * v) (norm_mul_lt_one u v hu hv))).toAffine.Equation
+    (tateCurve.map (evalIntSeries (u * v) (norm_mul_lt_one u v hu hv.le))).toAffine.Equation
       (evalIntBivariateSeries u hu v hv (tateFormalX ℤ))
       (evalIntBivariateSeries u hu v hv (tateFormalY ℤ)) := by
   have h := (equation_tateFormalX_tateFormalY ℤ).map (evalIntBivariateSeries u hu v hv)

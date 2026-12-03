@@ -8,6 +8,7 @@ module
 public import TauCeti.Combinatorics.SimpleGraph.CycleGraph
 public import TauCeti.GroupTheory.Coxeter.Bipartite
 public import TauCeti.LinearAlgebra.RootSystem.AffineDynkinType.Basic
+import TauCeti.Data.Fin.Parity
 import TauCeti.Data.Finset.Card
 
 /-!
@@ -183,20 +184,6 @@ theorem reverseD_trans_reverseD {n : ℕ} (hn : 4 ≤ n) :
     (reverseD hn).trans (reverseD hn) = .refl _ :=
   RelIso.ext fun i ↦ reverseD_reverseD hn i
 
-/-- Colours alternate along the path `0 - 1 - ⋯ - (n-2)` of `Dₙ`. -/
-private theorem apply_eq_apply_zero_iff_even_D {n : ℕ} (hn : 4 ≤ n)
-    (c : (D n).graph.Coloring Bool) :
-    ∀ (i : ℕ) (hi : i ≤ n - 2),
-      c (⟨i, by simp only [nodes_D]; omega⟩ : Fin (D n).nodes) = c ⟨0, by simp⟩ ↔ Even i
-  | 0, _ => by simp
-  | i + 1, hi => by
-    have hne := c.valid (v := (⟨i, by simp only [nodes_D]; omega⟩ : Fin (D n).nodes))
-      (w := ⟨i + 1, by simp only [nodes_D]; omega⟩) ((graph_D_adj hn).2 (Or.inl ⟨rfl, hi⟩))
-    rw [Nat.even_add_one, ← apply_eq_apply_zero_iff_even_D hn c i (by omega)]
-    -- Adjacent nodes have different colours, so exactly one of them has the colour of `0`.
-    have key : ∀ x y d : Bool, x ≠ y → (y = d ↔ ¬x = d) := by decide
-    exact key _ _ _ hne
-
 /-- **The reversal of `Dₙ` preserves the colours exactly when `n` is even**: it sends the end node
 `0` of the path to the other end node `n - 2`, an even number of steps away exactly when `n` is
 even. Otherwise it exchanges the two colours. -/
@@ -204,7 +191,12 @@ theorem forall_coloring_reverseD_eq_iff {n : ℕ} (hn : 4 ≤ n) (c : (D n).grap
     (∀ i, c (reverseD hn i) = c i) ↔ Even n := by
   have h0 : reverseD hn ⟨0, by simp⟩ = ⟨n - 2, by simp only [nodes_D]; omega⟩ :=
     Fin.ext (by rw [val_reverseD hn]; simp)
-  have hpath := apply_eq_apply_zero_iff_even_D hn c (n - 2) le_rfl
+  -- Colours alternate along the path `0 - 1 - ⋯ - (n-2)`, as consecutive nodes are adjacent.
+  have hpath : c (⟨n - 2, by simp only [nodes_D]; omega⟩ : Fin (D n).nodes) = c ⟨0, by simp⟩ ↔
+      Even (n - 2) :=
+    Fin.apply_eq_apply_zero_iff_even
+      (b := fun t : Fin (n - 2 + 1) ↦ c ⟨t, by simp only [nodes_D]; omega⟩)
+      (fun t ↦ c.valid ((graph_D_adj hn).2 (Or.inl ⟨rfl, by simp⟩))) (Fin.last _)
   rw [← h0] at hpath
   have hev : Even (n - 2) ↔ Even n := by
     obtain ⟨m, rfl⟩ : ∃ m, n = m + 2 := ⟨n - 2, by omega⟩

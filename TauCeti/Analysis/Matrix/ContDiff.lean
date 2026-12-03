@@ -71,3 +71,11 @@ theorem Matrix.contDiff_frobenius_mul {𝕜 R : Type*} [NontriviallyNormedField 
     by simpa using frobenius_norm_mul A B).isBoundedBilinearMap.contDiff
 
 end Frobenius
+
+/-- Multiplying a matrix family by a vector family, both smooth on the same set, is smooth on
+that set. -/
+@[fun_prop]
+theorem ContDiffOn.matrix_mulVec {f : E → Matrix m n R} {g : E → n → R} {s : Set E}
+    (hf : ContDiffOn 𝕜 k f s) (hg : ContDiffOn 𝕜 k g s) :
+    ContDiffOn 𝕜 k (fun x => f x *ᵥ g x) s :=
+  (contDiff_fst.matrix_mulVec contDiff_snd).comp_contDiffOn (hf.prodMk hg)

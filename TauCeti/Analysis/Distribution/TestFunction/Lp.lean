@@ -50,6 +50,8 @@ evaluation on integrable forms (`Distribution.extendL1`).
 * `TestFunction.denseRange_toLp`: test functions are dense in `Lᵖ(μ)` for `p < ∞`.
 * `TestFunction.integrable_bilin_of_memLp`: a continuous bilinear map applied to a test function
   and an `Lᵖ` function is integrable.
+* `TestFunction.lpPairingCLM`: the integral of a continuous bilinear map applied to a test
+  function and an `Lᵖ` function, as a continuous bilinear map.
 * `TestFunction.integrable_smul_of_memLp`: a test function times an `Lᵖ` function is integrable.
 * `TestFunction.integrable_laplacian_smul_of_memLp`: so is the Laplacian of a test function
   times an `Lᵖ` function.
@@ -171,11 +173,13 @@ private theorem hasLocallyFiniteMass_memLp_toLp :
       (memLp_subtype (p := p) (μ := μ) φ).toLp fun x : Ω => φ x := by
   refine Distribution.hasLocallyFiniteMass_def.2 fun K hK hKΩ =>
     ⟨(μ ((↑) ⁻¹' K) ^ p.toReal⁻¹).toReal, ENNReal.toReal_nonneg, fun φ hφK => ?_⟩
-  exact MemLp.norm_toLp_le_of_support_subset _
+  exact MemLp.norm_toLp_le_of_ae_compl_eq_zero _
     (Ω.isOpen.isOpenEmbedding_subtypeVal.isInducing.isCompact_preimage' hK
       (by simpa using hKΩ)).measure_ne_top
-    (fun x hx => hφK (subset_tsupport _ hx)) (norm_nonneg (φ : E →ᵇ F))
-    (ae_of_all _ fun x => BoundedContinuousFunction.norm_coe_le_norm (φ : E →ᵇ F) x)
+    (.of_forall <| Function.support_subset_iff'.1 fun x hx => hφK (subset_tsupport _ hx))
+    (norm_nonneg φ.toBoundedContinuousFunction)
+    (ae_of_all _ fun x => BoundedContinuousFunction.norm_coe_le_norm φ.toBoundedContinuousFunction
+        x)
 
 variable (p μ) in
 /-- The class in `Lᵖ(μ)` of the restriction to `Ω` of a test function on `Ω`, for a measure `μ`
@@ -254,9 +258,11 @@ private theorem hasLocallyFiniteMass_memLp_ambientToLp :
       (φ.continuous.memLp_of_hasCompactSupport (p := p) (μ := ν) φ.hasCompactSupport).toLp φ := by
   refine Distribution.hasLocallyFiniteMass_def.2 fun K hK _ =>
     ⟨(ν K ^ p.toReal⁻¹).toReal, ENNReal.toReal_nonneg, fun φ hφK => ?_⟩
-  exact MemLp.norm_toLp_le_of_support_subset _ hK.measure_ne_top
-    (fun x hx => hφK (subset_tsupport _ hx)) (norm_nonneg (φ : E →ᵇ F))
-    (ae_of_all _ fun x => BoundedContinuousFunction.norm_coe_le_norm (φ : E →ᵇ F) x)
+  exact MemLp.norm_toLp_le_of_ae_compl_eq_zero _ hK.measure_ne_top
+    (.of_forall <| Function.support_subset_iff'.1 fun x hx => hφK (subset_tsupport _ hx))
+    (norm_nonneg φ.toBoundedContinuousFunction)
+    (ae_of_all _ fun x => BoundedContinuousFunction.norm_coe_le_norm φ.toBoundedContinuousFunction
+        x)
 
 variable {𝕜 : Type*} [NormedField 𝕜] [NormedSpace 𝕜 F] [SMulCommClass ℝ 𝕜 F]
 
@@ -373,10 +379,50 @@ theorem integrable_bilin_of_memLp {𝕜 F₁ F₂ F₃ : Type*} [NontriviallyNor
     B.memLp_of_bilin 1 (p := ENNReal.conjExponent p)
       (φ.continuous.memLp_of_hasCompactSupport φ.hasCompactSupport) hf
 
+section Pairing
+
+variable {𝕜 F₁ F₂ F₃ : Type*} [NontriviallyNormedField 𝕜]
+  [NormedAddCommGroup F₁] [NormedSpace ℝ F₁] [NormedSpace 𝕜 F₁] [SMulCommClass ℝ 𝕜 F₁]
+  [NormedAddCommGroup F₂] [NormedSpace 𝕜 F₂] [NormedAddCommGroup F₃] [NormedSpace ℝ F₃]
+  [NormedSpace 𝕜 F₃] [SMulCommClass ℝ 𝕜 F₃] [CompleteSpace F₃]
+
+/-- The pairing `(φ, f) ↦ ∫ B(φ, f) dν` of test functions with `Lᵖ(ν)`, `1 ≤ p ≤ ∞`, induced by a
+continuous bilinear map `B`, as a continuous bilinear map. For `B` the scalar multiplication, it
+sends `f` to its integral `∫ φ • f dν` against `φ`. -/
+def lpPairingCLM (B : F₁ →L[𝕜] F₂ →L[𝕜] F₃) (p : ℝ≥0∞) [Fact (1 ≤ p)] (ν : Measure E)
+    [IsFiniteMeasureOnCompacts ν] :
+    𝓓^{n}(Ω, F₁) →L[𝕜] Lp F₂ p ν →L[𝕜] F₃ :=
+  haveI : (ENNReal.conjExponent p).HolderConjugate p :=
+    (ENNReal.HolderConjugate.conjExponent Fact.out).symm
+  haveI : Fact (1 ≤ ENNReal.conjExponent p) := ⟨ENNReal.HolderConjugate.one_le _ p⟩
+  B.lpPairing ν (ENNReal.conjExponent p) p ∘L ambientToLp 𝕜 (ENNReal.conjExponent p) ν
+
+/-- `lpPairingCLM B p ν φ f` is the integral of `B(φ, f)`. -/
+@[simp]
+theorem lpPairingCLM_apply (B : F₁ →L[𝕜] F₂ →L[𝕜] F₃) {ν : Measure E}
+    [IsFiniteMeasureOnCompacts ν] (φ : 𝓓^{n}(Ω, F₁)) (f : Lp F₂ p ν) :
+    lpPairingCLM B p ν φ f = ∫ x, B (φ x) (f x) ∂ν := by
+  have : (ENNReal.conjExponent p).HolderConjugate p :=
+    (ENNReal.HolderConjugate.conjExponent Fact.out).symm
+  have : Fact (1 ≤ ENNReal.conjExponent p) := ⟨ENNReal.HolderConjugate.one_le _ p⟩
+  rw [lpPairingCLM, ContinuousLinearMap.comp_apply, ContinuousLinearMap.lpPairing_eq_integral]
+  refine integral_congr_ae ?_
+  filter_upwards [coeFn_ambientToLp (𝕜 := 𝕜) (p := ENNReal.conjExponent p) (ν := ν) φ] with x hx
+  rw [hx]
+
+end Pairing
+
 /-- A test function multiplied by an `Lᵖ` function, `1 ≤ p`, is integrable. -/
 theorem integrable_smul_of_memLp {ν : Measure E} [IsFiniteMeasureOnCompacts ν]
     (φ : 𝓓^{n}(Ω, ℝ)) {f : E → F} (hf : MemLp f p ν) : Integrable (fun x ↦ φ x • f x) ν :=
   φ.integrable_bilin_of_memLp (ContinuousLinearMap.lsmul ℝ ℝ) hf
+
+/-- A test function multiplied by a component `⟪c, f⟫` of an `Lᵖ` field `f`, `1 ≤ p`, is
+integrable. -/
+theorem integrable_mul_inner_of_memLp {G : Type*} [NormedAddCommGroup G] [InnerProductSpace ℝ G]
+    {ν : Measure E} [IsFiniteMeasureOnCompacts ν] (φ : 𝓓^{n}(Ω, ℝ)) {f : E → G}
+    (hf : MemLp f p ν) (c : G) : Integrable (fun x ↦ φ x * ⟪c, f x⟫_ℝ) ν :=
+  φ.integrable_smul_of_memLp (hf.const_inner c)
 
 /-- **An `Lᵖ` function is determined by its pairings with test functions.** If `1 ≤ p` and
 `∫ φ • g = 0` for every test function `φ` on a finite-dimensional space, then `g = 0` in `Lᵖ`. -/

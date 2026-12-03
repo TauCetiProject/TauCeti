@@ -174,7 +174,6 @@ theorem isIsotropic_codeInTypeA2Discriminant_iff (C : AdditiveCode (ZMod 3) ι) 
     ((IntegralLattice.typeAStandardQuadraticModule 2).coordinatePower ι).IsIsotropic C := by
   rw [codeInTypeA2Discriminant, ← typeA2CoordinateDiscriminantQuadraticIsometry_toAddEquiv]
   exact FiniteQuadraticModule.Isometry.isIsotropic_map_iff
-    ((IntegralLattice.typeAStandardQuadraticModule 2).coordinatePower ι)
     ((IntegralLattice.typeADiscriminantQuadraticIsometry 2).coordinatePower ι) C
 
 /-- Transport to the `A₂` discriminant groups preserves and reflects the quadratic
@@ -187,7 +186,6 @@ theorem isLagrangian_codeInTypeA2Discriminant_iff (C : AdditiveCode (ZMod 3) ι)
     ((IntegralLattice.typeAStandardQuadraticModule 2).coordinatePower ι).IsLagrangian C := by
   rw [codeInTypeA2Discriminant, ← typeA2CoordinateDiscriminantQuadraticIsometry_toAddEquiv]
   exact FiniteQuadraticModule.Isometry.isLagrangian_map_iff
-    ((IntegralLattice.typeAStandardQuadraticModule 2).coordinatePower ι)
     ((IntegralLattice.typeADiscriminantQuadraticIsometry 2).coordinatePower ι) C
 
 namespace Tetracode
@@ -206,8 +204,7 @@ theorem isIsotropic_typeA2 :
 theorem isLagrangian_typeA2 :
     ((IntegralLattice.typeAStandardQuadraticModule 2).coordinatePower (Fin 4)).IsLagrangian
       tetracode.toAddSubgroup := by
-  apply FiniteQuadraticModule.IsIsotropic.isLagrangian_of_card_sq_eq
-    ((IntegralLattice.typeAStandardQuadraticModule 2).coordinatePower (Fin 4)) isIsotropic_typeA2
+  apply FiniteQuadraticModule.IsIsotropic.isLagrangian_of_card_sq_eq isIsotropic_typeA2
     (FiniteQuadraticModule.IsNondegenerate.coordinatePower
       (IntegralLattice.isNondegenerate_typeAStandardQuadraticModule 2) (Fin 4))
   -- Unfolding the specialized type-`A` carrier exposes the concrete ternary word space.
@@ -242,8 +239,7 @@ alphabet. -/
 theorem isLagrangian_typeA2 :
     ((IntegralLattice.typeAStandardQuadraticModule 2).coordinatePower (Fin 12)).IsLagrangian
       code.toAddSubgroup := by
-  apply FiniteQuadraticModule.IsIsotropic.isLagrangian_of_card_sq_eq
-    ((IntegralLattice.typeAStandardQuadraticModule 2).coordinatePower (Fin 12)) isIsotropic_typeA2
+  apply FiniteQuadraticModule.IsIsotropic.isLagrangian_of_card_sq_eq isIsotropic_typeA2
     (FiniteQuadraticModule.IsNondegenerate.coordinatePower
       (IntegralLattice.isNondegenerate_typeAStandardQuadraticModule 2) (Fin 12))
   -- Unfolding the specialized type-`A` carrier exposes the concrete ternary word space.

@@ -120,6 +120,20 @@ theorem insertVertex_apply_finRotate_succ_self :
     poly.insertVertex i c (finRotate (n + 1) i.succ) = poly (finRotate n i) := by
   rw [Fin.finRotate_succ_eq_succ_succAbove, insertVertex_apply_succAbove]
 
+/-- Inserting a vertex into an edge `poly i → poly (i + 1)` keeps all edges nondegenerate, as long
+as the new vertex differs from both endpoints. -/
+theorem hasNondegenerateEdges_insertVertex (hp : poly.HasNondegenerateEdges)
+    (hac : poly i ≠ c) (hcb : c ≠ poly (finRotate n i)) :
+    (poly.insertVertex i c).HasNondegenerateEdges := fun j ↦ by
+  rcases Fin.eq_succ_or_eq_castSucc_or_eq_succAbove i j with rfl | rfl | ⟨k, hk, rfl⟩
+  · rw [insertVertex_apply_succ_self, insertVertex_apply_finRotate_succ_self]
+    exact hcb
+  · rw [Fin.finRotate_castSucc, insertVertex_apply_castSucc_self, insertVertex_apply_succ_self]
+    exact hac
+  · rw [Fin.finRotate_succ_succAbove_of_ne hk, insertVertex_apply_succAbove,
+      insertVertex_apply_succAbove]
+    exact hp k
+
 /-- The vertices of `poly.insertVertex i c` by position: vertex `j` of `poly` for `j ≤ i`, then
 `c` at position `i + 1`, then vertex `j - 1` of `poly` at every later position `j`. -/
 theorem insertVertex_apply (j : Fin (n + 1)) :

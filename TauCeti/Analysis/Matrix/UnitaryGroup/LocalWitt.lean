@@ -10,7 +10,7 @@ public import Mathlib.Analysis.Matrix.Normed
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 import TauCeti.Analysis.Normed.Algebra.SquareRoot
 import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
-import Mathlib.Analysis.Calculus.FDeriv.Star
+import TauCeti.Algebra.Ring.Idempotent.Pair
 import TauCeti.Analysis.Matrix.ContDiff
 
 /-!
@@ -87,33 +87,23 @@ section Transport
 
 variable {J P Q : Matrix n n 𝕜}
 
-private noncomputable def projectorIntertwiner (P Q : Matrix n n 𝕜) : Matrix n n 𝕜 :=
-  Q * P + (1 - Q) * (1 - P)
-
 private noncomputable def projectorGram (P Q : Matrix n n 𝕜) : Matrix n n 𝕜 :=
   P * Q * P + (1 - P) * (1 - Q) * (1 - P)
 
-private theorem projectorIntertwiner_mul (hP : P * P = P) (hQ : Q * Q = Q) :
-    projectorIntertwiner P Q * P = Q * projectorIntertwiner P Q := by
-  have hp : (1 - P) * P = 0 := by simp [sub_mul, hP]
-  have hq : Q * (1 - Q) = 0 := by simp [mul_sub, hQ]
-  simp only [projectorIntertwiner, add_mul, mul_add, Matrix.mul_assoc, hp, hP, mul_zero, add_zero]
-  rw [← Matrix.mul_assoc Q Q P, ← Matrix.mul_assoc Q (1 - Q), hQ, hq, zero_mul, add_zero]
-
 private theorem star_projectorIntertwiner_mul (hP : star P * J = J * P)
     (hQ : star Q * J = J * Q) (hQQ : Q * Q = Q) :
-    star (projectorIntertwiner P Q) * J * projectorIntertwiner P Q = J * projectorGram P Q := by
-  have h₁ : (1 - Q) * (1 - Q) = 1 - Q := by
-    simp [mul_sub, sub_mul, hQQ]
-  have h₂ : (1 - Q) * Q = 0 := by simp [sub_mul, hQQ]
-  have h₃ : Q * (1 - Q) = 0 := by simp [mul_sub, hQQ]
+    star (intertwiner P Q) * J * intertwiner P Q = J * projectorGram P Q := by
+  have hq : IsIdempotentElem Q := hQQ
+  have h₁ := hq.one_sub.eq
+  have h₂ := hq.one_sub_mul_self
+  have h₃ := hq.mul_one_sub_self
   have hP' : star (1 - P) * J = J * (1 - P) := by simp [sub_mul, mul_sub, hP]
   have hQ' : star (1 - Q) * J = J * (1 - Q) := by simp [sub_mul, mul_sub, hQ]
-  have h : star (projectorIntertwiner P Q) * J =
+  have h : star (intertwiner P Q) * J =
       J * (P * Q + (1 - P) * (1 - Q)) := by
-    simp only [projectorIntertwiner, star_add, star_mul, add_mul, mul_add, Matrix.mul_assoc,
+    simp only [intertwiner_def, star_add, star_mul, add_mul, mul_add, Matrix.mul_assoc,
       hQ, hQ', ← Matrix.mul_assoc _ J, hP, hP']
-  rw [h, Matrix.mul_assoc, projectorIntertwiner, projectorGram]
+  rw [h, Matrix.mul_assoc, intertwiner_def, projectorGram]
   congr 1
   simp only [add_mul, mul_add, Matrix.mul_assoc]
   rw [← Matrix.mul_assoc Q Q P, ← Matrix.mul_assoc Q (1 - Q),
@@ -121,8 +111,9 @@ private theorem star_projectorIntertwiner_mul (hP : star P * J = J * P)
   simp
 
 private theorem commute_projectorGram (hP : P * P = P) : Commute P (projectorGram P Q) := by
-  have hp : (1 - P) * P = 0 := by simp [sub_mul, hP]
-  have hp' : P * (1 - P) = 0 := by simp [mul_sub, hP]
+  have hid : IsIdempotentElem P := hP
+  have hp := hid.one_sub_mul_self
+  have hp' := hid.mul_one_sub_self
   simp [Commute, SemiconjBy, projectorGram, add_mul, mul_add, Matrix.mul_assoc, hp,
     ← Matrix.mul_assoc P P, ← Matrix.mul_assoc P (1 - P), hP, hp']
 
@@ -139,7 +130,7 @@ private theorem star_sqrtNearOne_mul {H : Matrix n n 𝕜} (h : ‖H - 1‖ < 1)
 private theorem projectorTransport (hJ : J.IsHermitian) (hP : P * P = P) (hQ : Q * Q = Q)
     (hPJ : star P * J = J * P) (hQJ : star Q * J = J * Q)
     (hH : ‖projectorGram P Q - 1‖ < 1) :
-    let K := projectorIntertwiner P Q * Ring.inverse (sqrtNearOne _ (projectorGram P Q))
+    let K := intertwiner P Q * Ring.inverse (sqrtNearOne _ (projectorGram P Q))
     star K * J * K = J ∧ K * P = Q * K := by
   intro K
   let R := sqrtNearOne _ (projectorGram P Q)
@@ -174,8 +165,8 @@ private theorem projectorTransport (hJ : J.IsHermitian) (hP : P * P = P) (hQ : Q
         simp only [star_mul, Matrix.mul_assoc, hroot]
       _ = J := by simp [hRinv]
   · dsimp only [K]
-    rw [Matrix.mul_assoc, hc.eq, ← Matrix.mul_assoc, projectorIntertwiner_mul hP hQ,
-      Matrix.mul_assoc]
+    rw [Matrix.mul_assoc, hc.eq, ← Matrix.mul_assoc,
+      IsIdempotentElem.intertwiner_mul hP hQ, Matrix.mul_assoc]
 
 end Transport
 
@@ -186,7 +177,8 @@ private theorem exists_frame_coordinates {J K : Matrix n n 𝕜} {X Y : Matrix n
     ∃ C : Matrix m m 𝕜, Y = K * X * C := by
   let Z := K⁻¹ * Y
   have hKZ : K * Z = Y := by
-    rw [show Z = K⁻¹ * Y from rfl, ← Matrix.mul_assoc,
+    dsimp only [Z]
+    rw [← Matrix.mul_assoc,
       mul_nonsing_inv _ ((isUnit_iff_isUnit_det _).mp hK), Matrix.one_mul]
   refine ⟨(Xᴴ * J * X)⁻¹ * Xᴴ * J * Z, ?_⟩
   calc
@@ -204,13 +196,14 @@ private theorem exists_local_frame_transport {J : Matrix n n 𝕜} (hJ : J.IsHer
   let Q : Matrix n m 𝕜 → Matrix n n 𝕜 := frameProjector J
   let H := fun Y ↦ projectorGram P (Q Y)
   let R := fun Y ↦ sqrtNearOne _ (H Y)
-  let K := fun Y ↦ projectorIntertwiner P (Q Y) * Ring.inverse (R Y)
+  let K := fun Y ↦ intertwiner P (Q Y) * Ring.inverse (R Y)
   have hP : P * P = P := frameProjector_idempotent hX
-  have hPP : (1 - P) * (1 - P) = 1 - P := by simp [mul_sub, sub_mul, hP]
+  have hid : IsIdempotentElem P := hP
+  have hPP := hid.one_sub.eq
   have hQX : Q X = P := rfl
   have hH₁ : H X = 1 := by simp [H, hQX, projectorGram, hP, hPP]
   have hR₁ : R X = 1 := by simp [R, hH₁]
-  have hK₁ : K X = 1 := by simp [K, hQX, hR₁, projectorIntertwiner, hP, hPP]
+  have hK₁ : K X = 1 := by simp [K, hQX, hR₁, hid.intertwiner_self]
   have hQc := contDiffAt_frameProjector hX
   have hPc : ContDiffAt ℝ ω (fun _ : Matrix n m 𝕜 ↦ P) X := contDiffAt_const
   have hP' := contDiffAt_const (c := (1 : Matrix n n 𝕜) - P) (x := X) (n := ω) (𝕜 := ℝ)
@@ -225,7 +218,8 @@ private theorem exists_local_frame_transport {J : Matrix n n 𝕜} (hJ : J.IsHer
     rw [hR₁]
     exact contDiffAt_ringInverse ℝ (1 : (Matrix n n 𝕜)ˣ)
   have hRinv : ContDiffAt ℝ ω (fun Y ↦ Ring.inverse (R Y)) X := hInv.comp X hR
-  have hK : ContDiffAt ℝ ω K X := ((hQc.mul hPc).add (hQ'.mul hP')).mul hRinv
+  have hK : ContDiffAt ℝ ω K X := by
+    simpa only [K, intertwiner_def] using ((hQc.mul hPc).add (hQ'.mul hP')).mul hRinv
   refine ⟨K, hK₁, hK, ?_⟩
   have hHball : ∀ᶠ Y in 𝓝 X, ‖H Y - 1‖ < 1 := by
     have hmem : Metric.ball (1 : Matrix n n 𝕜) 1 ∈ 𝓝 (H X) := by
@@ -267,8 +261,8 @@ theorem IsHermitian.exists_contDiff_local_witt {J : Matrix n n 𝕜} (hJ : J.IsH
     · exact (mul_le_of_le_one_left dist_nonneg b.le_one).trans_lt hy
     · simp [b.zero_of_le_dist (le_of_not_gt hy), hε]
   have hfix : ∀ᶠ Y in 𝓝 X, f Y = Y := by
-    filter_upwards [Metric.closedBall_mem_nhds X (half_pos hε)] with Y hy
-    simp [f, b.one_of_mem_closedBall hy]
+    filter_upwards [b.eventuallyEq_one_of_mem_ball (Metric.mem_ball_self (half_pos hε))] with Y hy
+    simp [f, hy]
   let u (Y : Matrix n m 𝕜) : IsUnit (K (f Y)) ∧ star (K (f Y)) * J * K (f Y) = J ∧
       ∃ C : Matrix m m 𝕜, f Y = K (f Y) * X * C := (hball (hfmem Y)).2
   let g (Y : Matrix n m 𝕜) : unitaryGroupOf J :=

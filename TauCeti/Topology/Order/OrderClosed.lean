@@ -52,6 +52,13 @@ unchanged, since the escaping branch is eventually dominated by the convergent o
 * `TauCeti.inter_closure_subset_setOf_le`: if, inside an open set `U`, a set `Ω` is the strict
   sublevel set `{z | f z < g z}` of two functions continuous on `U`, then inside `U` the closure of
   `Ω` lies in `{z | f z ≤ g z}`. This is the local form of Mathlib's `closure_lt_subset_le`.
+* `TauCeti.frontier_iInter_lt_subset_iUnion_eq`: the frontier of a finite intersection of strict
+  sublevel sets `{x | f j x < g j x}` of continuous functions lies in the union of the level sets
+  `{x | f j x = g j x}`. This is the finite-intersection form of Mathlib's
+  `frontier_lt_subset_eq`.
+* `TauCeti.isOpen_lt_add_const`, `TauCeti.isClosed_le_add_const`: in a linearly ordered additive
+  group with an order-closed topology, `{p | p.1 < p.2 + d}` is open and `{p | p.1 ≤ p.2 + d}` is
+  closed, without continuity of translation.
 -/
 
 public section
@@ -221,5 +228,51 @@ theorem inter_closure_subset_setOf_le {X α : Type*} [TopologicalSpace X] [Topol
   have hcl : y ∈ closure (U ∩ {z | f z < g z}) := hΩ ▸ hU.inter_closure hy
   exact ((hf y hy.1).mono Set.inter_subset_left).closure_le hcl
     ((hg y hy.1).mono Set.inter_subset_left) fun z hz => le_of_lt hz.2
+
+/-- The frontier of a finite intersection of strict sublevel sets `{x | f j x < g j x}` of
+continuous functions lies in the union of the level sets `{x | f j x = g j x}`. This is the
+finite-intersection form of Mathlib's `frontier_lt_subset_eq`. -/
+theorem frontier_iInter_lt_subset_iUnion_eq {X α ι : Type*} [TopologicalSpace X]
+    [LinearOrder α] [TopologicalSpace α] [OrderClosedTopology α] [Finite ι] {f g : ι → X → α}
+    (hf : ∀ j, Continuous (f j)) (hg : ∀ j, Continuous (g j)) :
+    frontier (⋂ j, {x | f j x < g j x}) ⊆ ⋃ j, {x | f j x = g j x} := by
+  intro x hx
+  rw [(isOpen_iInter_of_finite fun j ↦ isOpen_lt (hf j) (hg j)).frontier_eq] at hx
+  have hle (j : ι) : f j x ≤ g j x :=
+    closure_lt_subset_le (hf j) (hg j) (closure_mono (Set.iInter_subset _ j) hx.1)
+  have hn : ¬ ∀ j, f j x < g j x := fun h ↦ hx.2 (Set.mem_iInter.2 h)
+  push Not at hn
+  obtain ⟨j, hj⟩ := hn
+  exact Set.mem_iUnion.2 ⟨j, (hle j).antisymm hj⟩
+
+section OrderedAddGroup
+
+variable {α : Type*} [AddGroup α] [LinearOrder α] [AddRightStrictMono α] [TopologicalSpace α]
+  [OrderClosedTopology α]
+
+/-- In a linearly ordered additive group with an order-closed topology, `a < b + d` is an open
+condition on `(a, b)`. Translation by `d` need not be continuous, so this is not a case of
+Mathlib's `isOpen_lt`. -/
+theorem isOpen_lt_add_const (d : α) : IsOpen {p : α × α | p.1 < p.2 + d} := by
+  refine isOpen_iff_mem_nhds.2 fun p hp ↦ ?_
+  by_cases hm : ∃ m, p.1 < m ∧ m < p.2 + d
+  · obtain ⟨m, hm₁, hm₂⟩ := hm
+    filter_upwards [prod_mem_nhds (Iio_mem_nhds hm₁) (Ioi_mem_nhds (sub_lt_iff_lt_add.2 hm₂))]
+      with q ⟨hq₁, hq₂⟩
+    exact lt_trans hq₁ (sub_lt_iff_lt_add.1 hq₂)
+  · filter_upwards [prod_mem_nhds (Iio_mem_nhds hp) (Ioi_mem_nhds (sub_lt_iff_lt_add.2 hp))]
+      with q ⟨hq₁, hq₂⟩
+    exact (not_lt.1 fun h ↦ hm ⟨q.1, h, hq₁⟩).trans_lt (sub_lt_iff_lt_add.1 hq₂)
+
+/-- In a linearly ordered additive group with an order-closed topology, `a ≤ b + d` is a closed
+condition on `(a, b)`, even when translation by `d` is not continuous. -/
+theorem isClosed_le_add_const (d : α) : IsClosed {p : α × α | p.1 ≤ p.2 + d} := by
+  have hcompl : {p : α × α | p.1 ≤ p.2 + d}ᶜ = Prod.swap ⁻¹' {p | p.1 < p.2 + -d} := by
+    ext p
+    exact not_le.trans lt_add_neg_iff_add_lt.symm
+  rw [← isOpen_compl_iff, hcompl]
+  exact (isOpen_lt_add_const (-d)).preimage continuous_swap
+
+end OrderedAddGroup
 
 end TauCeti

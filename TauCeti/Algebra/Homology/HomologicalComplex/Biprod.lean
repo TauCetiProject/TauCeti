@@ -6,14 +6,17 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Homology.HomologicalComplexBiprod
+public import Mathlib.Algebra.Homology.HomologicalComplexLimits
 public import Mathlib.Algebra.Homology.QuasiIso
 public import Mathlib.Algebra.Homology.ShortComplex.HomologicalComplex
 public import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Biproducts
 
 /-!
-# Homology of a biproduct of homological complexes
+# Biproducts of homological complexes and their homology
 
-Homology commutes with binary biproducts: `Hᵢ(A ⊞ B) ≅ Hᵢ(A) ⊞ Hᵢ(B)`
+Homological complexes over a category with finite biproducts have finite biproducts
+(`HomologicalComplex.instHasFiniteBiproducts`), computed degreewise since evaluation preserves
+limits. Homology commutes with binary biproducts: `Hᵢ(A ⊞ B) ≅ Hᵢ(A) ⊞ Hᵢ(B)`
 (`HomologicalComplex.homologyBiprodIso`). Hence a biproduct `A ⊞ B` of homological complexes is
 exact in a degree, or acyclic, exactly when both of its summands are, and the maps induced on
 homology by morphisms into and out of `A ⊞ B` can be read off from their components.
@@ -39,6 +42,12 @@ open CategoryTheory Limits
 attribute [local instance] preservesBinaryBiproduct_of_preservesBiproduct
 
 namespace HomologicalComplex
+
+/-- Homological complexes over a category with finite biproducts have finite biproducts. -/
+instance instHasFiniteBiproducts {C ι : Type*} [Category* C] [Preadditive C]
+    [HasFiniteBiproducts C] {c : ComplexShape ι} : HasFiniteBiproducts (HomologicalComplex C c) :=
+  have : HasFiniteProducts (HomologicalComplex C c) := ⟨fun _ => inferInstance⟩
+  HasFiniteBiproducts.of_hasFiniteProducts
 
 variable {C ι : Type*} [Category* C] [Preadditive C] [HasBinaryBiproducts C]
   [CategoryWithHomology C] {c : ComplexShape ι} (A B : HomologicalComplex C c)
