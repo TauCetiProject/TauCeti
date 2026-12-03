@@ -7,10 +7,11 @@ module
 
 public import TauCeti.LinearAlgebra.BilinearForm.CausalCharacter
 public import TauCeti.LinearAlgebra.BilinearForm.Lorentzian.Basic
+public import TauCeti.LinearAlgebra.BilinearForm.PosSemidef
+import Mathlib.LinearAlgebra.Matrix.BilinearForm
 import TauCeti.LinearAlgebra.BilinearForm.Lorentzian.TimeCone
 import TauCeti.LinearAlgebra.BilinearForm.NullHyperplane
 import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
-import TauCeti.LinearAlgebra.BilinearForm.PosSemidef
 
 /-!
 # The causal type of a subspace for a Lorentzian form
@@ -24,7 +25,8 @@ Let `b` be a Lorentzian form on `V` and `W` a subspace. Exactly one of the follo
 
 The first two cases are the nondegenerate restrictions. In the null case `b` is positive
 semidefinite on `W`, the radical `W ⊓ W^⊥` of the restriction is a line spanned by a null vector,
-and the null vectors of `W` are exactly the nonzero vectors of this line. A subspace is null
+and the null vectors of `W` are exactly the nonzero vectors of this line. For every subspace, the
+radical of the restriction has dimension at most one. A subspace is null
 exactly when it contains a null vector and no timelike vector. The orthogonal complement exchanges
 the first two types and preserves the third: `W` is timelike exactly when `W^⊥` is spacelike, and
 null exactly when `W^⊥` is (`LinearMap.BilinForm.restrict_orthogonal_nondegenerate_iff`).
@@ -49,11 +51,14 @@ of nonpositive square is a multiple of `u`.
   nondegenerate exactly when `W` is spacelike or timelike.
 * `LinearMap.BilinForm.IsLorentzian.not_restrict_nondegenerate_iff`: `W` is null exactly when it
   contains a null vector and no timelike vector.
-* `LinearMap.BilinForm.IsLorentzian.apply_self_nonneg_of_not_restrict_nondegenerate`,
+* `LinearMap.BilinForm.IsLorentzian.isPosSemidef_restrict_of_not_nondegenerate`,
   `LinearMap.BilinForm.IsLorentzian.exists_isNull_and_inf_orthogonal_eq_span` and
   `LinearMap.BilinForm.IsLorentzian.isNull_iff_mem_span_singleton`: a null subspace is positive
   semidefinite, its radical is a null line, and its null vectors are the nonzero vectors of that
   line.
+* `LinearMap.BilinForm.IsLorentzian.finrank_ker_restrict_le_one` and
+  `LinearMap.BilinForm.IsLorentzian.finrank_ker_restrict_eq_one_of_not_nondegenerate`: the radical
+  of every restriction has dimension at most one, and exactly one for a null subspace.
 * `LinearMap.BilinForm.IsLorentzian.forall_isSpacelike_orthogonal_iff` and
   `LinearMap.BilinForm.IsLorentzian.exists_isTimelike_orthogonal_iff`: `W^⊥` is spacelike exactly
   when `W` is timelike, and timelike exactly when `W` is spacelike.
@@ -117,19 +122,31 @@ theorem restrict_nondegenerate_iff (hb : b.IsLorentzian) :
     · exact Submodule.disjoint_def.mp ((restrict_nondegenerate_iff_disjoint_orthogonal
         hb.isSymm.isRefl).mp (hb.isLorentzian_restrict_iff.mpr h).nondegenerate) w hw hwo
 
-/-- A Lorentzian form is positive semidefinite on a subspace to which its restriction is
-degenerate: such a subspace contains no timelike vector. -/
-theorem apply_self_nonneg_of_not_restrict_nondegenerate (hb : b.IsLorentzian)
-    (hW : ¬(b.restrict W).Nondegenerate) (hw : w ∈ W) : 0 ≤ b w w :=
-  not_lt.mp fun h ↦
-    hW (hb.isLorentzian_restrict_iff.mpr ⟨w, hw, isTimelike_iff.mpr h⟩).nondegenerate
+/-- A degenerate restriction of a Lorentzian form is positive semidefinite. -/
+theorem isPosSemidef_restrict_of_not_nondegenerate
+    (hb : b.IsLorentzian) (hW : ¬ (b.restrict W).Nondegenerate) :
+    (b.restrict W).IsPosSemidef := by
+  have := hb.finiteDimensional
+  let rad : Submodule ℝ W := LinearMap.ker (b.restrict W)
+  have hrad : rad ≠ ⊥ := mt nondegenerate_iff_ker_eq_bot.mpr hW
+  have horth (z x : W) (hz : z ∈ rad) : b (z : V) (x : V) = 0 := by
+    simpa only [restrict_apply, LinearMap.domRestrict_apply, LinearMap.zero_apply] using
+      LinearMap.congr_fun (LinearMap.mem_ker.mp hz) x
+  obtain ⟨z, hz, hz0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hrad
+  have hzV : (z : V) ≠ 0 := fun h ↦ hz0 (Subtype.ext h)
+  refine (isPosSemidef_iff_forall_nonneg _ (hb.isSymm.restrict W)).mpr fun x ↦ ?_
+  have hzx : b (x : V) (z : V) = 0 := (hb.isSymm.eq _ _).trans (horth z x hz)
+  rw [restrict_apply, LinearMap.domRestrict_apply]
+  exact not_lt.mp fun hx ↦
+    (hb.apply_self_pos_of_apply_eq_zero hx hzx hzV).ne' (horth z z hz)
 
 /-- **Null subspaces.** The restriction of a Lorentzian form to a subspace `W` is degenerate exactly
 when `W` contains a null vector and no timelike vector. -/
 theorem not_restrict_nondegenerate_iff (hb : b.IsLorentzian) :
     ¬(b.restrict W).Nondegenerate ↔ (∃ w ∈ W, b.IsNull w) ∧ ∀ w ∈ W, ¬b.IsTimelike w := by
   refine ⟨fun hW ↦ ⟨?_, fun w hw ↦ isTimelike_iff.not.mpr <| not_lt.mpr <|
-    hb.apply_self_nonneg_of_not_restrict_nondegenerate hW hw⟩, fun ⟨⟨w, hwW, hw⟩, hT⟩ h ↦ ?_⟩
+    (hb.isPosSemidef_restrict_of_not_nondegenerate hW).nonneg ⟨w, hw⟩⟩,
+    fun ⟨⟨w, hwW, hw⟩, hT⟩ h ↦ ?_⟩
   · -- A nonzero vector of the radical `W ⊓ W^⊥` is null.
     rw [restrict_nondegenerate_iff_disjoint_orthogonal hb.isSymm.isRefl, Submodule.disjoint_def]
       at hW
@@ -145,7 +162,8 @@ are the nonzero vectors of the radical `W ⊓ W^⊥`. -/
 theorem isNull_iff_mem_orthogonal (hb : b.IsLorentzian) (hW : ¬(b.restrict W).Nondegenerate)
     (hw : w ∈ W) : b.IsNull w ↔ w ∈ b.orthogonal W ∧ w ≠ 0 :=
   ⟨fun h ↦ ⟨hb.isSymm.mem_orthogonal_of_apply_self_eq_zero
-      (fun _ ↦ hb.apply_self_nonneg_of_not_restrict_nondegenerate hW) hw (isNull_iff.mp h).1,
+      (fun x hx ↦ (hb.isPosSemidef_restrict_of_not_nondegenerate hW).nonneg ⟨x, hx⟩) hw
+      (isNull_iff.mp h).1,
       h.ne_zero⟩,
     fun h ↦ isNull_iff.mpr ⟨h.1 w hw, h.2⟩⟩
 
@@ -169,6 +187,36 @@ theorem exists_isNull_and_inf_orthogonal_eq_span (hb : b.IsLorentzian)
   · obtain ⟨hrW, hro⟩ := Submodule.mem_inf.mp hr
     exact hb.mem_span_singleton_of_apply_eq_zero hu (hro u huW) (hro r hrW).le
   · exact (Submodule.span_singleton_le_iff_mem _ _).mpr (Submodule.mem_inf.mpr ⟨huW, huo⟩)
+
+/-- The radical of any restriction of a Lorentzian form has dimension at most one. -/
+theorem finrank_ker_restrict_le_one (hb : b.IsLorentzian) (W : Submodule ℝ V) :
+    Module.finrank ℝ (LinearMap.ker (b.restrict W)) ≤ 1 := by
+  have := hb.finiteDimensional
+  let rad : Submodule ℝ W := LinearMap.ker (b.restrict W)
+  obtain ⟨t, ht⟩ := hb.exists_apply_self_neg
+  -- Pairing with a timelike vector is injective on the radical.
+  let f : rad →ₗ[ℝ] ℝ := ((b t).domRestrict W).domRestrict rad
+  have hf : Function.Injective f := LinearMap.ker_eq_bot.mp <|
+    LinearMap.ker_eq_bot'.mpr fun z hz ↦ by
+      have htz : b t ((z : W) : V) = 0 := by
+        simpa only [f, LinearMap.domRestrict_apply] using hz
+      have hzz : b ((z : W) : V) ((z : W) : V) = 0 := by
+        simpa only [restrict_apply, LinearMap.domRestrict_apply, LinearMap.zero_apply] using
+          LinearMap.congr_fun (LinearMap.mem_ker.mp z.property) (z : W)
+      exact Subtype.ext <| Subtype.ext <|
+        hb.eq_zero_of_apply_eq_zero_of_apply_self_nonpos ht htz hzz.le
+  exact (LinearMap.finrank_le_finrank_of_injective hf).trans_eq (Module.finrank_self ℝ)
+
+/-- A degenerate restriction of a Lorentzian form has a one-dimensional radical. -/
+theorem finrank_ker_restrict_eq_one_of_not_nondegenerate
+    (hb : b.IsLorentzian) (hW : ¬ (b.restrict W).Nondegenerate) :
+    Module.finrank ℝ (LinearMap.ker (b.restrict W)) = 1 := by
+  have := hb.finiteDimensional
+  have hrad : LinearMap.ker (b.restrict W) ≠ ⊥ := mt nondegenerate_iff_ker_eq_bot.mpr hW
+  have hle := finrank_ker_restrict_le_one hb W
+  have hpos : 0 < Module.finrank ℝ (LinearMap.ker (b.restrict W)) :=
+    Nat.pos_of_ne_zero (mt Submodule.finrank_eq_zero.mp hrad)
+  exact le_antisymm hle hpos
 
 /-- **The orthogonal complement of a timelike subspace is spacelike.** For a Lorentzian form, all
 vectors of `W^⊥` are spacelike exactly when `W` contains a timelike vector. -/
