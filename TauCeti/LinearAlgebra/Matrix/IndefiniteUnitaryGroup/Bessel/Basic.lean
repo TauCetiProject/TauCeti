@@ -354,6 +354,22 @@ theorem splitGram_mul_apply_eStar (M : Matrix (SplitIndex ϱ μ) (SplitIndex ϱ 
     (k : SplitIndex ϱ μ) : (splitGram ϱ T * M) (.inr (.inr a)) k = M (.inl a) k := by
   simp [Matrix.mul_apply, Fintype.sum_sum_type, Matrix.one_apply]
 
+/-- Applying `splitGram ϱ T` to a vector `w` gives `w (e*_a)` in the `e_a`-entry. -/
+@[simp]
+theorem splitGram_mulVec_inl (a : Fin ϱ) (w : SplitIndex ϱ μ → R) :
+    (splitGram ϱ T *ᵥ w) (.inl a) = w (.inr (.inr a)) := by
+  simp only [mulVec, dotProduct, Fintype.sum_sum_type, splitGram_inl_inl, splitGram_inl_middle,
+    splitGram_inl_eStar, zero_mul, Finset.sum_const_zero, zero_add, Matrix.one_apply, ite_mul,
+    one_mul, Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte]
+
+/-- Applying `splitGram ϱ T` to a vector `w` gives `w (e_a)` in the `e*_a`-entry. -/
+@[simp]
+theorem splitGram_mulVec_eStar (a : Fin ϱ) (w : SplitIndex ϱ μ → R) :
+    (splitGram ϱ T *ᵥ w) (.inr (.inr a)) = w (.inl a) := by
+  simp only [mulVec, dotProduct, Fintype.sum_sum_type, splitGram_eStar_inl, splitGram_eStar_middle,
+    splitGram_eStar_eStar, zero_mul, Finset.sum_const_zero, add_zero, Matrix.one_apply, ite_mul,
+    one_mul, Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte]
+
 /-- A row of the middle block of `J M` is the corresponding combination, by `T`, of the rows of the
 middle block of `M`, for the Gram matrix `J` of the split form. -/
 theorem splitGram_mul_apply_middle (M : Matrix (SplitIndex ϱ μ) (SplitIndex ϱ μ) R) (i : μ)
