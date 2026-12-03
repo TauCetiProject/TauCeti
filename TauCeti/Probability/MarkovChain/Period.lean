@@ -44,6 +44,8 @@ is the minimal period `Function.minimalPeriod f x` of `x` under `f`.
   `x` with positive probability at every sufficiently large multiple of the period.
 * `ProbabilityTheory.Kernel.period_eq_period_of_pos`: mutually reachable states have the same
   period.
+* `ProbabilityTheory.Kernel.period_ne_zero`: on a countable state space, the states of an
+  irreducible Markov kernel have positive period.
 * `ProbabilityTheory.Kernel.eventually_pos_pow_apply_singleton_of_period_eq_one`: from a state of
   period one, every reachable state is reached with positive probability at every sufficiently
   large time.
@@ -188,6 +190,16 @@ theorem period_eq_period [IsIrreducible Measure.count κ] (x y : α) :
 theorem isAperiodic_iff_period_eq_one [IsIrreducible Measure.count κ] (x : α) :
     κ.IsAperiodic ↔ κ.period x = 1 :=
   ⟨fun h ↦ h x, fun h y ↦ (period_eq_period y x).trans h⟩
+
+/-- On a countable state space, every state of an irreducible Markov kernel has a positive period:
+the chain leaves the state for some state charged by its first step, and comes back from there. -/
+theorem period_ne_zero [Countable α] [IsMarkovKernel κ] [IsIrreducible Measure.count κ] (x : α) :
+    κ.period x ≠ 0 := by
+  obtain ⟨y, hy⟩ : ∃ y, 0 < κ x {y} :=
+    exists_measure_pos_of_not_measure_iUnion_null (by simp [Set.iUnion_of_singleton])
+  obtain ⟨m, hm⟩ := exists_pos_pow_apply_singleton (κ := κ) y x
+  rw [Ne, period_eq_zero_iff, ← Ne, Set.ne_empty_iff_nonempty]
+  exact ⟨1 + m, by lia, pow_add_apply_pos (by rwa [pow_one]) hm⟩
 
 /-- For an irreducible aperiodic kernel, every transition mass `(κ ^ n) x {y}` is positive for all
 sufficiently large `n`. -/
