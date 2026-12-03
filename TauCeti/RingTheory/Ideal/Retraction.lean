@@ -9,6 +9,8 @@ public import Mathlib.Algebra.Algebra.Hom
 public import Mathlib.RingTheory.Ideal.Maps
 import Mathlib.Algebra.Algebra.Tower
 import Mathlib.RingTheory.Ideal.Operations
+import TauCeti.RingTheory.Ideal.Operations
+import TauCeti.RingTheory.SplitAlgebra.Basic
 
 /-!
 # Ideal contraction and quotient divisibility along linear retractions
@@ -17,8 +19,9 @@ Let `S` be a commutative ring and `A` a commutative `S`-algebra admitting an `S`
 `f : A →ₗ[S] S`. Because the extended ideal `I.map (algebraMap S A)` coincides with `I • ⊤`,
 `f` maps `I.map (algebraMap S A)` into `I` (`Ideal.apply_mem_of_mem_map`). When `f` is an
 `S`-linear left inverse of `algebraMap S A`, every ideal `I` of `S` contracts back from its
-extension (`Ideal.comap_map_eq_self_of_leftInverse`), so ideal membership and divisibility
-descend from `A` to `S`.
+extension (`TauCeti.SplitAlgebra.comap_map_eq_self`), so ideal membership and divisibility
+descend from `A` to `S` (`Ideal.algebraMap_mem_map_iff_of_leftInverse`,
+`Ideal.algebraMap_dvd_algebraMap_iff_of_leftInverse`).
 
 For a surjective ring homomorphism `φ : A →+* R` whose kernel is contained in (or equals)
 `I.map (algebraMap S A)`, `f` transfers divisibility in `R` by elements of `φ (S)` to
@@ -51,22 +54,16 @@ theorem apply_mem_of_mem_map {I : Ideal S} (f : A →ₗ[S] S) {a : A}
     (ha : a ∈ I.map (algebraMap S A)) : f a ∈ I := by
   have hmem : a ∈ I • (⊤ : Submodule S A) := by
     rwa [Ideal.smul_top_eq_map]
-  have hf : f a ∈ I • (⊤ : Submodule S S) := Submodule.smul_top_le_comap_smul_top I f hmem
-  rwa [smul_eq_mul, Ideal.mul_top] at hf
-
-/-- If `algebraMap S A` admits an `S`-linear left inverse `f : A →ₗ[S] S`, then every ideal `I`
-of `S` is contracted back from its extension `I.map (algebraMap S A)`. -/
-theorem comap_map_eq_self_of_leftInverse (I : Ideal S) {f : A →ₗ[S] S}
-    (hf : Function.LeftInverse f (algebraMap S A)) :
-    (I.map (algebraMap S A)).comap (algebraMap S A) = I :=
-  le_antisymm (fun s hs ↦ hf s ▸ apply_mem_of_mem_map f hs) le_comap_map
+  exact f.apply_mem_of_mem_smul_top hmem
 
 /-- Along an algebra map admitting an `S`-linear left inverse, an element of `S` lies in the
 extended ideal `I.map (algebraMap S A)` if and only if it lies in `I`. -/
 theorem algebraMap_mem_map_iff_of_leftInverse {I : Ideal S} {f : A →ₗ[S] S}
     (hf : Function.LeftInverse f (algebraMap S A)) {s : S} :
     algebraMap S A s ∈ I.map (algebraMap S A) ↔ s ∈ I := by
-  rw [← mem_comap, comap_map_eq_self_of_leftInverse I hf]
+  rw [← mem_comap,
+    TauCeti.SplitAlgebra.comap_map_eq_self (TauCeti.SplitAlgebra.of_map_one f (by simpa using hf 1))
+      I]
 
 /-- Along an algebra map admitting an `S`-linear left inverse, divisibility between elements of
 `S` holds in `A` if and only if it holds in `S`. -/
