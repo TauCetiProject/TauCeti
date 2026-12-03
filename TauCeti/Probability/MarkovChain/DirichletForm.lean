@@ -45,6 +45,8 @@ reversible chain and Cheeger's inequality.
   defining `γ` is attained.
 * `ProbabilityTheory.Kernel.dirichletForm_comp_le`: a `1`-Lipschitz map does not increase the
   Dirichlet form.
+* `ProbabilityTheory.Kernel.dirichletForm_posPart_add_dirichletForm_negPart_le`: splitting `f`
+  into its positive and negative parts does not increase the Dirichlet form.
 * `ProbabilityTheory.Kernel.Invariant.spectralGap_le_two`: `γ ≤ 2` for an invariant `π`.
 * `ProbabilityTheory.Kernel.spectralGap_lazyKernel`: the lazy chain has spectral gap `γ / 2`.
 * `ProbabilityTheory.Kernel.spectralGap_le_of_dirichletForm_le`: the comparison theorem.
@@ -124,6 +126,27 @@ theorem dirichletForm_comp_le {φ : ℝ → ℝ} (hφ : LipschitzWith 1 φ) :
   rw [NNReal.coe_one, one_mul, Real.dist_eq, Real.dist_eq] at h
   exact mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right (sq_le_sq.2 h) measureReal_nonneg)
     measureReal_nonneg
+
+/-- Splitting a function into its positive and negative parts does not increase the Dirichlet
+form: `E(f⁺) + E(f⁻) ≤ E(f)`. -/
+theorem dirichletForm_posPart_add_dirichletForm_negPart_le :
+    κ.dirichletForm π f⁺ + κ.dirichletForm π f⁻ ≤ κ.dirichletForm π f := by
+  simp only [dirichletForm_def, ← add_div, ← Finset.sum_add_distrib]
+  refine div_le_div_of_nonneg_right
+    (Finset.sum_le_sum fun x _ => Finset.sum_le_sum fun y _ => ?_) zero_le_two
+  rw [← add_mul, ← add_mul]
+  refine mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right ?_ measureReal_nonneg)
+    measureReal_nonneg
+  simp only [Pi.posPart_apply, Pi.negPart_apply]
+  rcases le_total (f x) 0 with hx | hx <;> rcases le_total (f y) 0 with hy | hy
+  · rw [posPart_eq_zero.2 hx, posPart_eq_zero.2 hy, negPart_eq_neg.2 hx, negPart_eq_neg.2 hy]
+    nlinarith
+  · rw [posPart_eq_zero.2 hx, posPart_eq_self.2 hy, negPart_eq_neg.2 hx, negPart_eq_zero.2 hy]
+    nlinarith
+  · rw [posPart_eq_self.2 hx, posPart_eq_zero.2 hy, negPart_eq_zero.2 hx, negPart_eq_neg.2 hy]
+    nlinarith
+  · rw [posPart_eq_self.2 hx, posPart_eq_self.2 hy, negPart_eq_zero.2 hx, negPart_eq_zero.2 hy]
+    nlinarith
 
 /-- The Dirichlet form is continuous in the function. -/
 @[fun_prop]
