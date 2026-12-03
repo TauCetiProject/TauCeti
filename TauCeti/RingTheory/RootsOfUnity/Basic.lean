@@ -69,6 +69,8 @@ Finally, for `n ∣ m` it records the power map from the `m`-th to the `n`-th ro
   of groups `μ_{n i}` is nonzero as soon as each `n i` is.
 * `IsPrimitiveRoot.neg_one_of_two_ne_zero`: when `2 ≠ 0`, `-1` is a primitive square root of
   unity.
+* `TauCeti.ne_two_of_not_exists_isPrimitiveRoot`: when `2 ≠ 0`, a ring with no primitive `n`-th
+  root of unity has `n ≠ 2`.
 * `IsPrimitiveRoot.neg_of_odd`: when `2 ≠ 0`, the negative of a primitive root of unity of odd
   order `n` is a primitive `2n`-th root of unity.
 * `IsPrimitiveRoot.sq_eq_neg_one`: a primitive fourth root of unity squares to `-1`.
@@ -90,7 +92,9 @@ Finally, for `n ∣ m` it records the power map from the `m`-th to the `n`-th ro
 * `TauCeti.exists_rootsOfUnity_isPrimitiveRoot_of_dvd`: for `k ∣ m`, if `M` has enough `k`-th roots
   of unity, then some `m`-th root of unity is a primitive `k`-th root of unity.
 * `TauCeti.natCard_powMonoidHom_ker`: with enough `n`-th roots of unity, the kernel of the `n`-th
-  power map has `n` elements.
+  power map has `n` elements; in particular it is finite (`TauCeti.finite_powMonoidHom_ker`).
+* `TauCeti.forall_powMonoidHom_ker_zpow_eq_one_iff`: with enough `n`-th roots of unity, every
+  element of the kernel of the `n`-th power map has `k`-th power `1` exactly when `n ∣ k`.
 -/
 
 public section
@@ -159,6 +163,12 @@ theorem _root_.IsPrimitiveRoot.neg_one_of_two_ne_zero (h2 : (2 : R) ≠ 0) :
   have : Nontrivial R := ⟨⟨2, 0, h2⟩⟩
   IsPrimitiveRoot.neg_one (ringChar R) fun h ↦
     h2 (by simpa [h] using ringChar.Nat.cast_ringChar (R := R))
+
+/-- In a commutative ring in which `2 ≠ 0`, if there is no primitive `n`-th root of unity, then
+`n ≠ 2`. -/
+theorem ne_two_of_not_exists_isPrimitiveRoot (h2 : (2 : R) ≠ 0) {n : ℕ}
+    (hno : ¬ ∃ ζ : R, IsPrimitiveRoot ζ n) : n ≠ 2 :=
+  fun h ↦ hno ⟨-1, h ▸ IsPrimitiveRoot.neg_one_of_two_ne_zero h2⟩
 
 /-- In a domain in which `2 ≠ 0`, the group `μ₂ = {±1}` of square roots of unity has two
 elements. -/
@@ -310,11 +320,8 @@ theorem _root_.IsPrimitiveRoot.sum_prod_pow_mul_inv_pow_eq {K : Type*} [Field K]
   simp_rw [hpow]
   rw [← Fintype.prod_sum (fun i (t : Fin m) ↦ (ζ ^ ((β i : ℤ) - α i)) ^ (t : ℕ))]
   simp_rw [hζ.sum_zpow_pow_eq]
-  have hdvd (i : ι) : ((m : ℤ) ∣ (β i : ℤ) - α i) ↔ β i = α i := by
-    refine ⟨fun h ↦ ?_, fun h ↦ by simp [h]⟩
-    have habs : |(β i : ℤ) - α i| < (m : ℤ) :=
-      abs_sub_lt_iff.2 ⟨by have := hβ i; omega, by have := hα i; omega⟩
-    exact_mod_cast sub_eq_zero.1 (Int.eq_zero_of_abs_lt_dvd h habs)
+  have hdvd (i : ι) : ((m : ℤ) ∣ (β i : ℤ) - α i) ↔ β i = α i :=
+    ⟨fun h ↦ (Nat.modEq_iff_dvd.2 h).symm.eq_of_lt_of_lt (hβ i) (hα i), fun h ↦ by simp [h]⟩
   simp_rw [hdvd]
   split_ifs with hβα
   · simp [hβα]
@@ -435,6 +442,21 @@ theorem natCard_powMonoidHom_ker (G : Type*) [CommGroup G] (n : ℕ) [NeZero n]
     [HasEnoughRootsOfUnity G n] : Nat.card (powMonoidHom n : G →* G).ker = n :=
   (Nat.card_congr (powMonoidHomKerEquivRootsOfUnity n).toEquiv).trans
     (HasEnoughRootsOfUnity.natCard_rootsOfUnity G n)
+
+/-- In a commutative group with enough `n`-th roots of unity, the kernel of the `n`-th power map
+is finite. -/
+instance finite_powMonoidHom_ker (G : Type*) [CommGroup G] (n : ℕ) [NeZero n]
+    [HasEnoughRootsOfUnity G n] : Finite (powMonoidHom n : G →* G).ker :=
+  Nat.finite_of_card_ne_zero ((natCard_powMonoidHom_ker G n).trans_ne (NeZero.ne n))
+
+/-- In a commutative group with enough `n`-th roots of unity, every element of the kernel of the
+`n`-th power map has `k`-th power `1` exactly when `n` divides `k`. -/
+theorem forall_powMonoidHom_ker_zpow_eq_one_iff (G : Type*) [CommGroup G] (n : ℕ)
+    [HasEnoughRootsOfUnity G n] (k : ℤ) :
+    (∀ a : (powMonoidHom n : G →* G).ker, (a : G) ^ k = 1) ↔ (n : ℤ) ∣ k := by
+  obtain ⟨ζ, hζ⟩ := HasEnoughRootsOfUnity.exists_isPrimitiveRoot G n
+  refine ⟨fun h ↦ (hζ.zpow_eq_one_iff_dvd k).1 (h ⟨ζ, hζ.pow_eq_one⟩), fun ⟨j, hj⟩ a ↦ ?_⟩
+  rw [hj, zpow_mul, zpow_natCast, ← powMonoidHom_apply, a.property, one_zpow]
 
 /-- For `n ∣ m`, raising to the power `m / n` maps the `m`-th roots of unity to the `n`-th roots of
 unity. -/

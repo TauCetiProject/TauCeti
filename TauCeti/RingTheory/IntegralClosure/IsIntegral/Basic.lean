@@ -15,6 +15,7 @@ import Mathlib.RingTheory.IntegralClosure.IsIntegralClosure.Basic
 import Mathlib.RingTheory.Polynomial.ScaleRoots
 import Mathlib.Tactic.ComputeDegree
 import TauCeti.Algebra.Module.Submodule.MultiplierRing
+import TauCeti.LinearAlgebra.End.Aeval
 
 /-!
 # Integrality and clearing denominators
@@ -45,6 +46,8 @@ other.
 * `Set.Finite.fg_adjoin_of_pairwise_commute`: finitely many pairwise commuting integral
   elements of a possibly noncommutative algebra generate a subalgebra that is a finitely generated
   module.
+* `Submodule.isIntegral_of_mem`: an element `x` of a finitely generated submodule `J` of an
+  algebra with `x * J ⊆ J`, such as any element of a finite left ideal, is integral.
 * `TauCeti.isIntegral_trans_common`: if every element of `P` becomes integral over `R` once
   mapped into `L`, then an element of `L` integral over `P` is integral over `R`.
 * `TauCeti.dvd_of_isIntegral_div`: an element of a field extension of `A` that is a quotient of
@@ -65,6 +68,9 @@ other.
   ring with the strong rank condition is integral.
 * `Subalgebra.isUnit_iff_isUnit_val_of_isIntegral`: an element of a subalgebra of an integral
   `O`-algebra `B` is a unit in the subalgebra if and only if it is a unit in `B`.
+* `Algebra.exists_finset_subset_span_of_isIntegral`: any finite set `G` of elements integral over
+  `R` sits inside the `R`-span of a finite set `S` whose pairwise products `S * S` also lie in
+  `Submodule.span R S`.
 
 ## Integrality from a monic quadratic relation
 
@@ -414,3 +420,37 @@ theorem Subalgebra.isUnit_iff_isUnit_val_of_isIntegral {O B : Type*} [CommRing O
         (algebraMap_isIntegral_iff.mpr (inferInstance : Algebra.IsIntegral O B))
   have : IsLocalHom (A.val : A →+* B) := hint.isLocalHom Subtype.val_injective
   exact (isUnit_map_iff (A.val : A →+* B) y).symm
+
+open scoped Pointwise in
+/-- For a finite set `G` of elements of a commutative `R`-algebra `D` that are integral over `R`,
+there is a finite set `S : Finset D` whose `R`-span contains `insert 1 G` and `S * S`. -/
+theorem Algebra.exists_finset_subset_span_of_isIntegral {R D : Type*} [CommRing R] [CommRing D]
+    [Algebra R D] (G : Set D) [Finite G] (hD : ∀ g ∈ G, IsIntegral R g) :
+    ∃ S : Finset D, insert 1 G ∪ (S : Set D) * (S : Set D) ⊆ ↑(Submodule.span R (S : Set D)) := by
+  classical
+  obtain ⟨S, hS⟩ : (Algebra.adjoin R G).toSubmodule.FG := fg_adjoin_of_finite G.toFinite hD
+  refine ⟨S, ?_⟩
+  have hS_sub : (S : Set D) ⊆ (Algebra.adjoin R G).toSubmodule := by
+    rw [← hS]
+    exact Submodule.subset_span
+  rw [hS]
+  refine Set.union_subset (Set.insert_subset (Algebra.adjoin R G).one_mem Algebra.subset_adjoin) ?_
+  rintro _ ⟨a, ha, b, hb, rfl⟩
+  exact (Algebra.adjoin R G).mul_mem (hS_sub ha) (hS_sub hb)
+
+open Polynomial in
+/-- An element `x` of a finitely generated submodule `J` of an algebra over a commutative ring `R`
+with `x * J ⊆ J` is integral over `R`. This applies to every element of a finite left ideal, given
+as a scalar submodule closed under left multiplication. -/
+theorem Submodule.isIntegral_of_mem {R B : Type*} [CommRing R] [Ring B] [Algebra R B]
+    (J : Submodule R B) [Module.Finite R J] {x : B} (hxJ : x ∈ J) (hJ : ∀ y ∈ J, x * y ∈ J) :
+    IsIntegral R x := by
+  -- By Cayley–Hamilton, a monic `p` kills left multiplication by `x` on `J`; evaluating at
+  -- `x ∈ J` gives `p (x) * x = 0`.
+  obtain ⟨p, hp, hpf⟩ :=
+    LinearMap.exists_monic_and_aeval_eq_zero R ((Algebra.lmul R B x).restrict hJ)
+  have hpx : aeval x p * x = 0 := by
+    have h := Module.End.coe_aeval_restrict_apply (Algebra.lmul R B x) hJ p ⟨x, hxJ⟩
+    rw [aeval_algHom_apply, hpf] at h
+    simpa using h.symm
+  exact ⟨p * X, hp.mul monic_X, by rwa [← aeval_def, map_mul, aeval_X]⟩

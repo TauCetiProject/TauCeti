@@ -6,10 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Holder.Normed
+public import TauCeti.Analysis.Sobolev.LipschitzDomain.Basic
 public import TauCeti.Analysis.Sobolev.W1p.Convex
 public import TauCeti.Analysis.Sobolev.W1p.Zero
+import TauCeti.Analysis.Calculus.Gradient
+import TauCeti.Analysis.Holder.LipschitzDomain
 import TauCeti.Analysis.Sobolev.W1p.Extension
 import TauCeti.Analysis.Sobolev.W1p.InteriorMorrey
+import TauCeti.Analysis.Sobolev.W1p.Restriction
+import TauCeti.Analysis.Sobolev.WeakDeriv.Classical
 import TauCeti.MeasureTheory.Measure.OpenPos
 import TauCeti.Topology.MetricSpace.Holder
 
@@ -33,7 +38,15 @@ Near a boundary point the same local bound gives Lipschitz representatives of ze
 that vanish at the point. If `u ∈ W^{1,p}_0(Ω)` has essentially bounded gradient near `x`, and `x`
 is a limit of points outside a closed set containing `Ω`, then the precise representative of the
 extension of `u` by zero is Lipschitz near `x` and vanishes at `x`
-(`TauCeti.W1p0.exists_lipschitzOnWith_ae_eq_of_ae_norm_gradient_le`).
+(`TauCeti.W1p0.exists_lipschitzOnWith_ae_eq_of_ae_norm_gradient_le`). A representative that is
+`C¹` near `x` with bounded derivative is then itself Lipschitz near `x` and tends to `0` at `x`
+(`TauCeti.W1p0.lipschitzOnWith_and_tendsto_of_contDiffOn`).
+
+On a bounded Lipschitz domain `Ω`, a function `u ∈ W^{1,p}(Ω)` with a Hölder representative and
+a gradient that agrees almost everywhere with a field Hölder on `Ω` has a Lipschitz
+representative: the Hölder representative itself is `C¹` on `Ω` with that gradient, and its bounded
+derivative makes it Lipschitz on `Ω`
+(`TauCeti.W1p.contDiffOn_and_hasFDerivAt_and_exists_lipschitzOnWith_of_ae_eq`).
 
 ## Main declarations
 
@@ -47,6 +60,11 @@ extension of `u` by zero is Lipschitz near `x` and vanishes at `x`
   `W^{1,p}_0(Ω)` with essentially bounded gradient near a point `x` that is a limit of points
   outside a closed set `F ⊇ Ω` has a representative that is Lipschitz near `x` and vanishes at
   `x`.
+* `TauCeti.W1p0.lipschitzOnWith_and_tendsto_of_contDiffOn`: near such a point, a `C¹`
+  representative with bounded derivative is Lipschitz and tends to `0`.
+* `TauCeti.W1p.contDiffOn_and_hasFDerivAt_and_exists_lipschitzOnWith_of_ae_eq`: on a bounded
+  Lipschitz domain, a Hölder representative of `u ∈ W^{1,p}(Ω)` whose gradient is Hölder on `Ω`
+  is `C¹` and Lipschitz on `Ω`.
 
 ## References
 
@@ -58,7 +76,7 @@ public section
 noncomputable section
 
 open Filter MeasureTheory Set TopologicalSpace TauCeti.MeasureTheory
-open scoped ENNReal NNReal Topology
+open scoped ENNReal Gradient NNReal Topology
 
 namespace TauCeti
 
@@ -244,5 +262,92 @@ theorem W1p0.exists_lipschitzOnWith_ae_eq_of_ae_norm_gradient_le {p : ℝ≥0∞
     exact hzero.of_subset_closure
       (hL.continuousOn.mono (insert_subset (Metric.mem_ball_self hρ) inter_subset_left))
       continuousOn_const (subset_insert _ _) (insert_subset hxO subset_closure) (mem_insert _ _)
+
+omit hΩ in
+/-- **A `C¹` representative tends to zero at a boundary point.** Let `Ω` lie in a closed set `F`
+and let `x` be a limit of points outside `F`. If `u ∈ W^{1,p}_0(Ω)` agrees almost everywhere on
+`Ω ∩ B(x, ρ)` with a function `g` that is `C¹` there with `‖Dg‖ ≤ M`, then `g` is `M`-Lipschitz on
+`Ω ∩ B(x, ρ)`, satisfies `‖g y‖ ≤ M ‖y - x‖` there, and tends to `0` at `x` within `Ω`: on
+`Ω ∩ B(x, ρ)` it agrees with the Lipschitz representative vanishing at `x` of
+`TauCeti.W1p0.exists_lipschitzOnWith_ae_eq_of_ae_norm_gradient_le`. -/
+theorem W1p0.lipschitzOnWith_and_tendsto_of_contDiffOn {p : ℝ≥0∞} [Fact (1 ≤ p)]
+    {F : Set E} (hF : IsClosed F) (hΩF : (Ω : Set E) ⊆ F) (u : W1p0 μ Ω p) {x : E}
+    (hx : x ∈ closure Fᶜ) {ρ : ℝ} (hρ : 0 < ρ) {g : E → ℝ}
+    (hg : ContDiffOn ℝ 1 g ((Ω : Set E) ∩ Metric.ball x ρ))
+    (hug : W1p.value (u : W1p μ Ω p) =ᵐ[μ.restrict ((Ω : Set E) ∩ Metric.ball x ρ)] g)
+    {M : ℝ≥0} (hM : ∀ y ∈ (Ω : Set E) ∩ Metric.ball x ρ, ‖fderiv ℝ g y‖ ≤ M) :
+    LipschitzOnWith M g ((Ω : Set E) ∩ Metric.ball x ρ) ∧
+      (∀ y ∈ (Ω : Set E) ∩ Metric.ball x ρ, ‖g y‖ ≤ M * dist y x) ∧
+      Tendsto g (𝓝[Ω] x) (𝓝 0) := by
+  set T : Opens E := Ω ⊓ ⟨Metric.ball x ρ, Metric.isOpen_ball⟩
+  have hTΩ : T ≤ Ω := inf_le_left
+  -- On `T` the weak gradient is the classical one, so it is bounded by `M`.
+  have hgrad : ∀ᵐ y ∂μ, y ∈ T → W1p.gradient (u : W1p μ Ω p) y = ∇ g y :=
+    (ae_restrict_iff' T.isOpen.measurableSet).1 ((W1p.gradient_restrictL_ae hTΩ _).symm.trans
+      (W1p.gradient_ae_eq_of_contDiffOn _ hg ((W1p.value_restrictL_ae hTΩ _).trans hug)))
+  obtain ⟨u', hu', hL, hu'x⟩ := W1p0.exists_lipschitzOnWith_ae_eq_of_ae_norm_gradient_le hF hΩF u
+    hx hρ (M := M) (by
+      filter_upwards [hgrad] with y hy hyT
+      rw [hy hyT, norm_gradient_eq_norm_fderiv]
+      exact hM y hyT)
+  -- The Lipschitz representative `u'` is `g` on `T`.
+  have heq : EqOn g u' T :=
+    Measure.eqOn_open_of_ae_eq (μ := μ)
+      (hug.symm.trans (ae_restrict_of_ae_restrict_of_subset inter_subset_left hu')) T.isOpen
+      hg.continuousOn (hL.continuousOn.mono inter_subset_right)
+  have hb (y : E) (hy : y ∈ T) : ‖g y‖ ≤ M * dist y x := by
+    rw [heq hy, ← dist_zero_right, ← hu'x]
+    exact hL.dist_le_mul y hy.2 x (Metric.mem_ball_self hρ)
+  refine ⟨LipschitzOnWith.of_dist_le_mul fun y hy z hz => ?_, hb, ?_⟩
+  · rw [heq hy, heq hz]
+    exact hL.dist_le_mul y hy.2 z hz.2
+  · -- Near `x`, `Ω` and `T` agree, and `‖g‖ ≤ M dist · x` on `T`.
+    rw [← nhdsWithin_inter_of_mem' (mem_nhdsWithin_of_mem_nhds (Metric.ball_mem_nhds x hρ))]
+    have hc : Continuous fun y : E => (M : ℝ) * dist y x := by fun_prop
+    exact squeeze_zero_norm' (eventually_nhdsWithin_of_forall hb)
+      (by simpa using (hc.tendsto x).mono_left nhdsWithin_le_nhds)
+
+end TauCeti
+
+/-! ### Lipschitz representatives on Lipschitz domains -/
+
+namespace TauCeti
+
+open InnerProductSpace
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure] {Ω : Opens E}
+  {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
+
+/-- **Lipschitz representatives.** Let `Ω` be a bounded Lipschitz domain in a finite-dimensional
+real inner product space and `u ∈ W^{1,p}(Ω)`. If `u` agrees almost everywhere on `Ω` with a
+function `v` that is `γ`-Hölder on `Ω`, and `∇u` with a field `g` that is `β`-Hölder on `Ω`,
+for some `γ, β > 0`, then `v` is `C¹` on `Ω` with `∇v = g`
+(`TauCeti.HasWeakFDerivOn.hasFDerivAt_of_continuousOn`). Its derivative is bounded, so `v` is
+Lipschitz on `Ω` (`Set.IsLipschitzDomain.exists_holderOnWith_of_norm_fderiv_le`). -/
+theorem W1p.contDiffOn_and_hasFDerivAt_and_exists_lipschitzOnWith_of_ae_eq
+    (hΩ : Bornology.IsBounded (Ω : Set E))
+    (hLip : (Ω : Set E).IsLipschitzDomain E')
+    {p : ℝ≥0∞} [Fact (1 ≤ p)] {u : W1p μ Ω p} {v : E → ℝ} {g : E → E} {γ β Cv Cg : ℝ≥0}
+    (hγ : 0 < γ) (hβ : 0 < β) (huv : W1p.value u =ᵐ[μ.restrict Ω] v)
+    (hv : HolderOnWith Cv γ v Ω) (hgu : ⇑(W1p.gradient u) =ᵐ[μ.restrict Ω] g)
+    (hg : HolderOnWith Cg β g Ω) :
+    ContDiffOn ℝ 1 v Ω ∧
+      (∀ x ∈ (Ω : Set E), HasFDerivAt v (innerSL ℝ (g x)) x) ∧
+      ∃ K : ℝ≥0, LipschitzOnWith K v Ω := by
+  have hW := ((W1p.hasWeakFDerivOn u).congr_ae huv).congr_ae_deriv (hgu.fun_comp (innerSL ℝ))
+  have hgc := (innerSL ℝ).continuous.comp_continuousOn (hg.continuousOn hβ)
+  have hder : ∀ x ∈ (Ω : Set E), HasFDerivAt v (innerSL ℝ (g x)) x := fun x hx =>
+    hW.hasFDerivAt_of_continuousOn (hv.continuousOn hγ) hgc hx
+  obtain ⟨M₀, hM₀⟩ := (hv.isBounded_image hΩ).exists_norm_le
+  obtain ⟨M₁, hM₁⟩ := (hg.isBounded_image hΩ).exists_norm_le
+  obtain ⟨CL, hCL⟩ := hLip.exists_holderOnWith_of_norm_fderiv_le hΩ (α := 1) le_rfl
+  exact ⟨by simpa using hW.contDiffOn_succ (hv.continuousOn hγ) (n := 0) (contDiffOn_zero.2 hgc),
+    hder, _, holderOnWith_one.1 (hCL (g := v) (M := M₀.toNNReal) (L := M₁.toNNReal)
+      (fun x hx => (hder x hx).differentiableAt)
+      (fun x hx => (hM₀ _ (mem_image_of_mem _ hx)).trans (Real.le_coe_toNNReal _))
+      (fun x hx => by
+        rw [(hder x hx).fderiv, innerSL_apply_norm]
+        exact (hM₁ _ (mem_image_of_mem _ hx)).trans (Real.le_coe_toNNReal _)))⟩
 
 end TauCeti

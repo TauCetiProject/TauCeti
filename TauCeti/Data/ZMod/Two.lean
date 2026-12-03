@@ -35,6 +35,7 @@ and an isomorphism onto `C₂` is unique, since it must send every non-identity 
 * `ZMod.natCast_gcd_two`: `gcd(2, n)` and `n` agree modulo two.
 * `ZMod.eq_zero_or_eq_one`: every element of `ZMod 2` is `0` or `1`.
 * `ZMod.ne_zero_iff_eq_one`: a residue in `ZMod 2` is nonzero if and only if it equals `1`.
+* `ZMod.add_one_eq_iff_ne`: two residues in `ZMod 2` differ if and only if `a + 1 = b`.
 * `ZMod.val_eq_ite_mod_two`: `a.val = if a ≠ 0 then 1 else 0` for `a : ZMod 2`.
 * `ZMod.sum_univ_two`: a sum over `ZMod 2` is the sum of the values at `0` and at `1`.
 * `ZMod.isUnit_two_mul_add`: `2c + u` is a unit in `ℤ/2^n` when `u` is.
@@ -47,6 +48,8 @@ and an isomorphism onto `C₂` is unique, since it must send every non-identity 
   character.
 * `MulEquiv.apply_eq_ofAdd_one_of_ne_one`: an isomorphism onto `C₂` sends every non-identity
   element to `σ`, so there is at most one such isomorphism.
+* `TauCeti.one_ne_ofAdd_one`, `TauCeti.ofAdd_one_mul_ofAdd_one`: the generator `σ` is not the
+  identity and squares to the identity.
 * `TauCeti.sum_cyclicTwo`: a sum over `C₂` is the sum of the values at `1` and at `σ`.
 -/
 
@@ -67,6 +70,11 @@ theorem eq_zero_or_eq_one (a : ZMod 2) : a = 0 ∨ a = 1 := by
 /-- A residue modulo two is nonzero if and only if it equals `1`. -/
 theorem ne_zero_iff_eq_one {a : ZMod 2} : a ≠ 0 ↔ a = 1 := by
   rcases a.eq_zero_or_eq_one with rfl | rfl <;> decide
+
+/-- Two residues modulo two differ if and only if the second is the first plus `1`. -/
+theorem add_one_eq_iff_ne {a b : ZMod 2} : a + 1 = b ↔ a ≠ b := by
+  revert a b
+  decide
 
 /-- **The representative of a residue modulo two is the indicator of being nonzero.** -/
 theorem val_eq_ite_mod_two (a : ZMod 2) : a.val = if a ≠ 0 then 1 else 0 := by
@@ -146,6 +154,13 @@ instance : Subsingleton (H ≃* Multiplicative (ZMod 2)) where
 end MulEquiv
 
 namespace TauCeti
+
+/-- The generator `σ = Multiplicative.ofAdd 1` of `C₂` is not the identity. -/
+theorem one_ne_ofAdd_one : (1 : Multiplicative (ZMod 2)) ≠ Multiplicative.ofAdd 1 := by decide
+
+/-- The generator `σ = Multiplicative.ofAdd 1` of `C₂` squares to `1`. -/
+theorem ofAdd_one_mul_ofAdd_one :
+    (Multiplicative.ofAdd (1 : ZMod 2)) * Multiplicative.ofAdd 1 = 1 := by decide
 
 /-- A sum over `C₂` is the sum of the values at `1` and at the generator. -/
 theorem sum_cyclicTwo {M : Type*} [AddCommMonoid M] (f : Multiplicative (ZMod 2) → M) :

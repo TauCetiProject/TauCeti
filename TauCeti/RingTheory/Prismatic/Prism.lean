@@ -34,6 +34,8 @@ elements unique up to units in the rigidity of maps of prisms (Bhatt and Scholze
 
 * `TauCeti.Prism p B`: a prism structure on the `δ`-ring `B`.
 * `TauCeti.Prism.IsBounded`: `B ⧸ J` has bounded `p`-power torsion.
+* `TauCeti.Prism.IsOrientable`: `J` is principal.
+* `TauCeti.Prism.IsCrystalline`: `J = (p)`.
 
 ## Main results
 
@@ -41,11 +43,14 @@ elements unique up to units in the rigidity of maps of prisms (Bhatt and Scholze
   lie in the Jacobson radical of `B`.
 * `TauCeti.Prism.isBounded_of_isLeftRegular` and `TauCeti.Prism.isBounded_of_pow_eq_zero`:
   a prism is bounded if `B ⧸ J` has no `p`-torsion, or if a power of `p` vanishes in `B ⧸ J`.
+* `TauCeti.Prism.isBounded_of_natCast_mem`: a prism whose ideal contains `p` is bounded.
+* `TauCeti.Prism.IsCrystalline.isOrientable`, `TauCeti.Prism.IsCrystalline.isBounded`:
+  crystalline prisms are orientable and bounded.
 
 ## References
 
 * B. Bhatt and P. Scholze, *Prisms and prismatic cohomology*, Ann. of Math. 196 (2022), §3,
-  Definition 3.2 and Lemma 3.5.
+  Definition 3.2, Example 3.3 and Lemma 3.5.
 -/
 
 public section
@@ -96,6 +101,41 @@ theorem isBounded_of_isLeftRegular (h : IsLeftRegular (p : B ⧸ P.ideal)) : P.I
 /-- A prism `(B, J)` in which some power of `p` vanishes in `B ⧸ J` is bounded. -/
 theorem isBounded_of_pow_eq_zero {n : ℕ} (h : (p : B ⧸ P.ideal) ^ n = 0) : P.IsBounded :=
   ⟨n, fun x _ ↦ by rw [h, zero_mul]⟩
+
+/-- A prism whose ideal contains `p` is bounded: `p = 0` in `B ⧸ J`. -/
+theorem isBounded_of_natCast_mem (h : (p : B) ∈ P.ideal) : P.IsBounded :=
+  isBounded_of_pow_eq_zero (n := 1) P <| by
+    rw [pow_one, ← map_natCast (Ideal.Quotient.mk P.ideal)]
+    exact Ideal.Quotient.eq_zero_iff_mem.mpr h
+
+/-- A prism is **orientable** if its ideal is principal; a generator is an orientation. -/
+def IsOrientable : Prop :=
+  P.ideal.IsPrincipal
+
+/-- A prism is orientable exactly when its ideal is principal. -/
+theorem isOrientable_iff : P.IsOrientable ↔ P.ideal.IsPrincipal :=
+  Iff.rfl
+
+/-- A prism is **crystalline** if its ideal is `(p)` (Bhatt and Scholze, Example 3.3). -/
+def IsCrystalline : Prop :=
+  P.ideal = Ideal.span {(p : B)}
+
+/-- A prism is crystalline exactly when its ideal is `(p)`. -/
+theorem isCrystalline_iff : P.IsCrystalline ↔ P.ideal = Ideal.span {(p : B)} :=
+  Iff.rfl
+
+variable {P} in
+/-- A crystalline prism is orientable, with orientation `p`. -/
+theorem IsCrystalline.isOrientable (h : P.IsCrystalline) : P.IsOrientable := by
+  rw [isOrientable_iff, P.isCrystalline_iff.mp h]
+  exact ⟨⟨p, rfl⟩⟩
+
+variable {P} in
+/-- A crystalline prism is bounded: `p` vanishes in `B ⧸ (p)`. -/
+theorem IsCrystalline.isBounded (h : P.IsCrystalline) : P.IsBounded :=
+  P.isBounded_of_natCast_mem <| by
+    rw [P.isCrystalline_iff.mp h]
+    exact Ideal.mem_span_singleton_self _
 
 /-- **The ideal of a prism lies in the Jacobson radical.** -/
 theorem ideal_le_jacobson : P.ideal ≤ Ring.jacobson B :=

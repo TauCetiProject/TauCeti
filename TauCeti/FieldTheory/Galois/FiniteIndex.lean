@@ -108,8 +108,9 @@ private theorem exists_monic_map_eq_prod_orbit (hx : (orbit U x).Finite) :
   set s := hx.toFinset
   have hs : ∀ y, y ∈ s ↔ y ∈ orbit U x := fun y ↦ Set.Finite.mem_toFinset hx
   have hinv : ∀ u : U, u • ∏ y ∈ s, (X - C y) = ∏ y ∈ s, (X - C y) := fun u ↦ by
-    rw [Finset.smul_prod']
-    simp_rw [smul_sub, smul_X, smul_C]
+    -- `Finset.smul_prod'` no longer matches the action on `M[X]`; act through `Polynomial.map`.
+    rw [congrFun (smul_eq_map M u), Polynomial.map_prod]
+    simp_rw [Polynomial.map_sub, map_X, map_C, MulSemiringAction.toRingHom_apply]
     refine Finset.prod_nbij' (u • ·) (u⁻¹ • ·) (fun y hy ↦ ?_) (fun y hy ↦ ?_)
       (fun y _ ↦ inv_smul_smul u y) (fun y _ ↦ smul_inv_smul u y) fun y _ ↦ rfl
     · exact (hs _).mpr (mem_orbit_of_mem_orbit u ((hs y).mp hy))

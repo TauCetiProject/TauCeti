@@ -45,6 +45,9 @@ algebra maps of the coefficient rings:
 * the projections `p_v : G(𝔸_K) → G(K_v)` to the points over the completion at a finite place
   `v`, and `p_w : G(𝔸_K) → G(K_w)` at an infinite place `w`.
 
+Precomposition via `BialgHom.mapDomain` commutes with the rational diagonal by
+`TauCeti.AdelicPoints.mapDomain_diagonal`.
+
 The projections are continuous, and each of them carries the rational diagonal to the
 corresponding rational diagonal; in particular `p_v` sends a rational point to its image in
 `G(K_v)`. Finally, the splitting `𝔸_K = K_∞ × 𝔸_{K,f}` gives an isomorphism of topological groups
@@ -171,6 +174,13 @@ theorem infiniteDiagonal_apply_apply (g : WithConv (H →ₐ[K] K)) (h : H) :
 in `𝔸_K`. -/
 theorem diagonal_injective [NumberField K] : Function.Injective (diagonal R K H) :=
   AlgHom.mapValue_injective (AdeleRing.algebraMap_injective R K)
+
+variable (R) {H': Type*} [Semiring H'] [Bialgebra K H'] in
+/-- Precomposition by the bialgebra homomorphism `φ` commutes with the rational diagonal
+`G(K) → G(𝔸_K)`. -/
+theorem mapDomain_diagonal (φ : H →ₐc[K] H') (g : WithConv (H' →ₐ[K] K)) :
+    BialgHom.mapDomain φ (diagonal R K H' g) = diagonal R K H (BialgHom.mapDomain φ g) :=
+  BialgHom.mapDomain_mapValue_apply φ (Algebra.ofId K (AdeleRing R K)) g
 
 /-! ### Finite and infinite components -/
 

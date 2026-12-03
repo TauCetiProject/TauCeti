@@ -187,10 +187,10 @@ variable {n m : ℕ} (hn : IsUnit (n : R)) (hm : IsUnit (m : R))
 /-- The morphism of finite étale algebras underlying `kummerCoverMap`. -/
 private noncomputable def kummerAlgebraMap (h : n ∣ m) :
     kummerAlgebra t n hn ⟶ kummerAlgebra t m hm :=
-  ObjectProperty.homMk (CommAlgCat.ofHom (standardTameCoverAlgHomOfDvd (t : R) h))
+  ObjectProperty.homMk (CommAlgCat.ofHom (rootChartTransition R (t : R) h))
 
 private theorem kummerAlgebraMap_hom_hom (h : n ∣ m) :
-    (kummerAlgebraMap t hn hm h).hom.hom = standardTameCoverAlgHomOfDvd (t : R) h :=
+    (kummerAlgebraMap t hn hm h).hom.hom = rootChartTransition R (t : R) h :=
   (rfl)
 
 /-- For `n ∣ m`, the map of Kummer covers from degree `m` to degree `n`, given on coordinate
@@ -211,7 +211,7 @@ theorem kummerCoverMap_refl : kummerCoverMap t hn hn (dvd_refl n) = 𝟙 _ := by
       have : Subsingleton (standardTameCover R (t : R) 0) := Module.subsingleton R _
       exact AlgHom.ext fun _ ↦ Subsingleton.elim _ _
     · have : NeZero n := ⟨hn₀⟩
-      exact standardTameCoverAlgHomOfDvd_refl (t : R)
+      exact rootChartTransition_self _
   rw [kummerCoverMap, this, kummerSpecMap_id]
 
 /-- The maps between Kummer covers are compatible with composition. -/
@@ -222,7 +222,7 @@ theorem kummerCoverMap_comp {k : ℕ} (hk : IsUnit (k : R)) (h₁ : n ∣ m) (h�
   have : kummerAlgebraMap t hn hm h₁ ≫ kummerAlgebraMap t hm hk h₂ =
       kummerAlgebraMap t hn hk (h₁.trans h₂) := by
     ext : 2
-    simp [kummerAlgebraMap_hom_hom, standardTameCoverAlgHomOfDvd_comp]
+    simp [kummerAlgebraMap_hom_hom, rootChartTransition_comp_rootChartTransition]
   rw [kummerCoverMap, kummerCoverMap, kummerCoverMap, kummerSpecMap_comp, this]
 
 end Map
@@ -281,7 +281,7 @@ theorem kummerCoverDeck_hom_comp_kummerCoverMap {m : ℕ} (hm : IsUnit (m : R)) 
       (kummerAlgebraDeck t hn ξ).hom ≫ kummerAlgebraMap t hn hm h := by
     ext : 2
     simp [kummerAlgebraMap_hom_hom, kummerAlgebraDeck_hom_hom_hom,
-      standardTameCoverAut_comp_standardTameCoverAlgHomOfDvd (t : R) h ζ ξ hξ]
+      standardTameCoverAut_comp_rootChartTransition (t : R) h ζ ξ hξ]
   rw [kummerCoverDeck_hom, kummerCoverDeck_hom, kummerCoverMap, kummerSpecMap_comp,
     kummerSpecMap_comp, this]
 
@@ -329,7 +329,7 @@ theorem kummerCoverFiberEquiv_map_kummerCoverMap (h : n ∣ m)
   -- `kummerCoverMap` is the spectrum of `kummerAlgebraMap`, so `specFiberEquiv_map` applies.
   refine (DFunLike.congr_fun (specFiberEquiv_map R Ω (kummerAlgebraMap t hn hm h) y)
     (AdjoinRoot.root _)).trans ?_
-  rw [AlgHom.comp_apply, kummerAlgebraMap_hom_hom, standardTameCoverAlgHomOfDvd_root, map_pow]
+  rw [AlgHom.comp_apply, kummerAlgebraMap_hom_hom, rootChartTransition_root, map_pow]
 
 /-- On geometric fibres, the deck transformation of an `n`-th root of unity `ζ` of `R` multiplies
 an `n`-th root of `t` by the image of `ζ`. -/

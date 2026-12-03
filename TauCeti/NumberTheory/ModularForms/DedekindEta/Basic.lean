@@ -9,7 +9,6 @@ public import Mathlib.NumberTheory.ModularForms.Discriminant
 public import TauCeti.Analysis.SpecialFunctions.QPochhammer
 import TauCeti.Analysis.Complex.Sqrt
 import TauCeti.Analysis.Complex.UpperHalfPlane.Exp
-import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 
 /-!
 # Product identities for the Dedekind eta function
@@ -147,7 +146,7 @@ theorem eta_add_one_div_two {τ : ℂ} (hτ : 0 < τ.im) :
   rw [eta_eq_exp_mul_tprod, eta_eq_exp_mul_tprod, hs, he,
     tprod_one_sub_pow_eq_tprod_one_sub_pow_odd_mul hs', neg_sq,
     ← UpperHalfPlane.exp_two_pi_I_eq_exp_pi_I_sq]
-  simp only [one_sub_neg_pow_odd]
+  simp only [sub_neg_pow_odd]
   ring
 
 /-- **The square of the `S`-transformation of `η`**: `η(-1/τ)² = -i τ η(τ)²` on the upper
@@ -168,10 +167,8 @@ theorem eta_neg_one_div_ofReal_mul_mul {c : ℝ} (hc : 0 < c) {τ : ℂ} (hτ : 
     simpa using _root_.ModularForm.eta_comp_eq_csqrt_I_inv hcτ
   have h₂ : η (-1 / τ) = (Complex.sqrt I)⁻¹ * (Complex.sqrt τ * η τ) := by
     simpa using _root_.ModularForm.eta_comp_eq_csqrt_I_inv hτ
-  -- `Complex.sqrt` is the principal power `2⁻¹`, which splits across the real factor `c ≥ 0`.
-  have hsqrt : Complex.sqrt (c * τ) = √c * Complex.sqrt τ :=
-    (TauCeti.ofReal_mul_cpow hc.le τ 2⁻¹).trans
-      (congrArg (· * Complex.sqrt τ) (Complex.sqrt_of_nonneg (zero_le_real.2 hc.le)))
+  have hsqrt : Complex.sqrt (c * τ) = √c * Complex.sqrt τ := by
+    rw [Complex.sqrt_ofReal_mul hc.le τ, Complex.sqrt_of_nonneg (zero_le_real.2 hc.le), ofReal_re]
   rw [h₁, h₂, hsqrt]
   ring
 

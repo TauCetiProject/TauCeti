@@ -102,6 +102,17 @@ namespace BidegreeAssignment
 
 variable {κ κ' : Type*} {c : ℤ → ComplexShape κ} {c' : ℤ → ComplexShape κ'} {r₀ r₀' : ℤ}
 
+/-- Restrict a bidegree assignment to pages at or after a later initial page. -/
+@[expose, simps]
+def fromPage (A : BidegreeAssignment c r₀) (s : ℤ) (hs : r₀ ≤ s) :
+    BidegreeAssignment c s where
+  fil := A.fil
+  deg := A.deg
+  e := A.e
+  injective := A.injective
+  deg_rel r hr := A.deg_rel r (hs.trans hr)
+  fil_rel r hr := A.fil_rel r (hs.trans hr)
+
 /-- **Pulling back a bidegree assignment.** If an injective map `f : κ' → κ` carries the shape
 `c' r` into the shape `c (r + d)` of the page `r + d` for every `r`, a bidegree assignment for `c`
 from the page `r₀ ≤ r₀' + d` gives one for `c'` from the page `r₀'`, with the same degrees read

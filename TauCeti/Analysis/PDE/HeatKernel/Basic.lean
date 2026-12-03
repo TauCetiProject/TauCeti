@@ -52,6 +52,7 @@ hold in the degenerate cases only through those conventions.
 * `TauCeti.differentiableAt_heatKernel_uncurry`: joint differentiability in time and space for
   `t > 0`.
 * `TauCeti.hasGradientAt_heatKernel`: the gradient of `K_t` at `x` is `-(2t)⁻¹ K_t(x) x`.
+* `TauCeti.norm_fderiv_heatKernel`: its size, `‖∇K_t(x)‖ = ‖x‖ / (2t) K_t(x)` for `t ≥ 0`.
 * `TauCeti.integral_heatKernel`: `∫ K_t = 1` for `t > 0`.
 * `TauCeti.eLpNorm_heatKernel_le`: an explicit `Lᵠ` bound for `1 ≤ q ≤ ∞`.
 * `TauCeti.memLp_heatKernel`: for `t > 0`, `K_t` belongs to every `Lᵠ`, `0 ≤ q ≤ ∞`.
@@ -100,6 +101,13 @@ def heatKernel (t : ℝ) (x : E) : ℝ :=
 theorem heatKernel_apply (t : ℝ) (x : E) :
     heatKernel t x = (4 * π * t) ^ (-(Module.finrank ℝ E : ℝ) / 2) * exp (-‖x‖ ^ 2 / (4 * t)) :=
   (rfl)
+
+/-- On a plane the heat kernel is `K_t(x) = exp(-‖x‖² / (4t)) / (4πt)`. -/
+theorem heatKernel_apply_of_finrank_eq_two (hE : Module.finrank ℝ E = 2) (t : ℝ) (x : E) :
+    heatKernel t x = exp (-‖x‖ ^ 2 / (4 * t)) / (4 * π * t) := by
+  -- In dimension two the normalising exponent `-n / 2` is `-1`.
+  have hexp : -((2 : ℕ) : ℝ) / 2 = -1 := by norm_num
+  rw [heatKernel_apply, hE, hexp, rpow_neg_one, inv_mul_eq_div]
 
 /-- The heat kernel is positive at every positive time. -/
 theorem heatKernel_pos {t : ℝ} (ht : 0 < t) (x : E) : 0 < heatKernel t x := by
@@ -183,6 +191,15 @@ theorem hasGradientAt_heatKernel [CompleteSpace E] (t : ℝ) (x : E) :
   ext w
   simp only [id_eq, ContinuousLinearMap.comp_id, smul_apply,
     coe_innerSL_apply, nsmul_eq_mul, Nat.cast_ofNat, smul_eq_mul, map_smul, toDual_apply_apply]
+  ring
+
+/-- **The size of the gradient of the heat kernel.** For `t ≥ 0`,
+`‖∇K_t(x)‖ = ‖x‖ / (2t) K_t(x)`. -/
+theorem norm_fderiv_heatKernel [CompleteSpace E] {t : ℝ} (ht : 0 ≤ t) (x : E) :
+    ‖fderiv ℝ (heatKernel t) x‖ = ‖x‖ / (2 * t) * heatKernel t x := by
+  have hK : 0 ≤ heatKernel t x := by rw [heatKernel_apply]; positivity
+  rw [(hasGradientAt_heatKernel t x).hasFDerivAt.fderiv]
+  simp [norm_smul, abs_of_nonneg hK, abs_of_nonneg ht]
   ring
 
 section Laplacian

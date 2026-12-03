@@ -8,9 +8,11 @@ module
 public import Mathlib.Algebra.Polynomial.AlgebraMap
 public import Mathlib.Data.ZMod.Basic
 public import Mathlib.RingTheory.Ideal.Basic
+public import Mathlib.RingTheory.Polynomial.DegreeLT
 import Mathlib.Algebra.Field.ZMod
 import Mathlib.Algebra.Polynomial.FieldDivision
 import Mathlib.RingTheory.PrincipalIdealDomain
+import TauCeti.RingTheory.Polynomial.DegreeLT
 
 /-!
 # Reduction of integer polynomials modulo `n`
@@ -21,7 +23,8 @@ polynomials with the same reduction modulo `n` differ by `n` times an integer po
 the reduction of `Φ` divides the reduction of `G` then `G = Φ Q + n D` for integer polynomials
 `Q` and `D`. Conversely, for a prime `p`, if `Φ` reduces to an irreducible polynomial and `Φ(x)`
 and `G(x)` lie in a proper ideal containing `p`, then the reduction of `Φ` divides the reduction
-of `G`.
+of `G`. Finally, the polynomial of degree `< m` assembled from the canonical lifts `(b i).val` of
+residues `b i` modulo `n` reduces back to the polynomial with coefficients `b`.
 
 ## Main results
 
@@ -33,6 +36,9 @@ of `G`.
   `G = Φ * Q + C n * D`.
 * `Polynomial.map_zmod_dvd_map_of_aeval_mem`: if `Φ mod p` is irreducible and `Φ(x)`, `G(x)` lie
   in a proper ideal containing the prime `p`, then `Φ mod p` divides `G mod p`.
+* `Polynomial.map_degreeLTEquiv_symm_zmod_val`: reducing modulo `n` the integer polynomial of
+  degree `< m` with coefficients the canonical lifts `(b i).val` gives the polynomial with
+  coefficients `b`.
 -/
 
 public section
@@ -89,5 +95,13 @@ theorem map_zmod_dvd_map_of_aeval_mem {A : Type*} [Ring A] {p : ℕ} [Fact p.Pri
   refine P.sub_mem (P.add_mem (P.mul_mem_left _ hΦ) (P.mul_mem_left _ hG)) ?_
   rw [Nat.cast_comm]
   exact P.mul_mem_left _ hp
+
+/-- Reducing modulo `n` the integer polynomial of degree `< m` whose coefficients are the canonical
+lifts `(b i).val` of residues `b i` gives the polynomial with coefficients `b`. -/
+theorem map_degreeLTEquiv_symm_zmod_val [NeZero n] {m : ℕ} (b : Fin m → ZMod n) :
+    ((degreeLTEquiv ℤ m).symm (fun i ↦ ((b i).val : ℤ)) : ℤ[X]).map
+        (Int.castRingHom (ZMod n)) = ((degreeLTEquiv (ZMod n) m).symm b : (ZMod n)[X]) := by
+  rw [map_degreeLTEquiv_symm, show Int.castRingHom (ZMod n) ∘ (fun i ↦ ((b i).val : ℤ)) = b from
+    _root_.funext fun i => by simp]
 
 end Polynomial
