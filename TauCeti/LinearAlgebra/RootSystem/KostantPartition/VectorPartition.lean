@@ -12,13 +12,15 @@ public import TauCeti.LinearAlgebra.RootSystem.KostantPartition.Basic
 /-!
 # Kostant partitions as vector partitions
 
-A base `b` of a root pairing makes the root lattice free on the simple roots, so an element
+For a finite root pairing over a characteristic-zero commutative ring, a base `b` makes the root
+lattice free on the simple roots, so an element
 `ν = ∑ₖ cₖ αₖ` of the root lattice is recorded by its column `c` of simple-root coefficients, and a
 positive root `β` by its column `b.rootCoefficients β`. Collect the columns of the positive roots
 into an integer matrix `A`. Writing `ν` as a sum of positive roots with multiplicities `d` is then
 the same as writing `c` as the nonnegative integer combination `A *ᵥ d` of the columns of `A`.
 Hence the Kostant partition function of `b` is the vector partition function of `A`:
-`P(∑ₖ cₖ αₖ) = #{d : A *ᵥ d = c}`.
+`P(∑ₖ cₖ αₖ) = #{d : ι' → ℕ | A *ᵥ (fun p ↦ (d p : ℤ)) = c}`.
+Here `ι'` indexes the columns of `A`.
 
 This is what lets the chamber theory of vector partition functions be applied to Kostant partition
 functions. To apply it to a concrete coordinate model, such as the interval matrix of type `A`, the
@@ -154,6 +156,14 @@ theorem coe_kostantPartitionEquivVectorPartitions_symm_apply
     (hA : ∀ k p, A k p = b.rootCoefficients (s p) (r k)) (c : κ → ℤ) (d : A.vectorPartitions c)
     (p : ι') : ((kostantPartitionEquivVectorPartitions hA c).symm d : ι → ℕ) (s p) = d.val p :=
   extendPosRoots_apply_coe s d.val p
+
+/-- The Kostant partition attached to a vector partition vanishes off the positive roots. -/
+@[simp]
+theorem coe_kostantPartitionEquivVectorPartitions_symm_apply_of_not_mem
+    (hA : ∀ k p, A k p = b.rootCoefficients (s p) (r k)) (c : κ → ℤ)
+    (d : A.vectorPartitions c) {i : ι} (hi : i ∉ posRootsFinset P b) :
+    ((kostantPartitionEquivVectorPartitions hA c).symm d : ι → ℕ) i = 0 := by
+  simp [kostantPartitionEquivVectorPartitions, extendPosRoots, hi]
 
 /-- **The Kostant partition function is a vector partition function.** If the column `p` of `A` is
 the column of simple-root coefficients of the positive root `s p`, with rows labelled by the simple

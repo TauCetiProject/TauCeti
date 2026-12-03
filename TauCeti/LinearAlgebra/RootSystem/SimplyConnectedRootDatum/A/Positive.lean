@@ -78,14 +78,19 @@ theorem coe_typeASimpleSupportEquiv (i : Fin n) :
     (typeASimpleSupportEquiv n i : Fin (n * (n + 1))) = typeASimpleIndex n i :=
   (rfl)
 
+/-- The label of a simple root is its underlying root index as a natural number. -/
+@[simp]
+theorem typeASimpleSupportEquiv_symm_apply_val (j : (typeASimplyConnectedBase n).support) :
+    ((typeASimpleSupportEquiv n).symm j).val = j.val.val := by
+  rfl
+
 /-- The labelling of the pinned base by `Fin n` in Bourbaki order realizes `CartanMatrix.A n`. -/
 theorem cartanMatrix_typeASimpleSupportEquiv (i j : Fin n) :
     (b).cartanMatrix (typeASimpleSupportEquiv n i) (typeASimpleSupportEquiv n j) =
       CartanMatrix.A n i j := by
   have h := (b).algebraMap_cartanMatrixIn_apply ℤ (typeASimpleSupportEquiv n i)
     (typeASimpleSupportEquiv n j)
-  rwa [coe_typeASimpleSupportEquiv, coe_typeASimpleSupportEquiv, pairing_typeASimpleIndex,
-    Algebra.algebraMap_self, RingHom.id_apply] at h
+  simpa [pairing_typeASimpleIndex] using h
 
 /-- The coroot potential `[a ≤ k]` of `e_a` maps under the Cartan matrix to `e_a - e_n`, by
 telescoping along the simple coroots `Pi.single i 1`, whose Cartan images are the simple roots. -/

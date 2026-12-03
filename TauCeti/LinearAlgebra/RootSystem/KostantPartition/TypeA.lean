@@ -14,20 +14,22 @@ import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.Reduced
 /-!
 # The type-A Kostant partition function as an interval-matrix count
 
-Let `b` be a base of Cartan type `Aₙ` of a finite reduced crystallographic root pairing, its simple
-roots `α₀, …, α_{n-1}` labelled by `Fin n` in Bourbaki order (label `i` is Bourbaki node `i + 1`).
+Let `b` be a base of Cartan type `Aₙ` of a finite reduced crystallographic root pairing over a
+characteristic-zero integral domain. Its simple roots `α₀, …, α_{n-1}` are labelled by `Fin n` in
+Bourbaki order (label `i` is Bourbaki node `i + 1`).
 The positive roots are then the sums
 `α_i + ⋯ + α_{j-1}` for `0 ≤ i < j ≤ n`, that is the roots `e_i - e_j` of the classical model, and
 the column of simple-root coefficients of `e_i - e_j` is the indicator of the interval of nodes
 `i ≤ k < j`. These columns are the columns of the interval matrix `TauCeti.intervalMatrix (n + 1)`,
 so the Kostant partition function of `b` is its vector partition function:
-`P(∑ₖ cₖ αₖ) = #{d : intervalMatrix (n + 1) *ᵥ d = c}`
+`P(∑ₖ cₖ αₖ) =
+  #{d : PositiveInterval (n + 1) → ℕ | intervalMatrix (n + 1) *ᵥ (fun p ↦ (d p : ℤ)) = c}`
 (`TauCeti.kostantPartition_eq_vectorPartitionCount_intervalMatrix`).
 
-This identifies the native Kostant partition function of every root system of type `A` with the
-count to which the chamber theory of unimodular vector partition functions applies: the interval
-matrix is totally unimodular (`TauCeti.intervalMatrix_isTotallyUnimodular`) and the all-ones
-covector is positive on its columns (`TauCeti.sum_intervalMatrix_apply_pos`).
+This identifies the native Kostant partition function of every root system of type `A` in this
+setting with the count to which the chamber theory of unimodular vector partition functions applies:
+the interval matrix is totally unimodular (`TauCeti.intervalMatrix_isTotallyUnimodular`) and the
+all-ones covector is positive on its columns (`TauCeti.sum_intervalMatrix_apply_pos`).
 
 The positive roots are identified with intervals through the pinned datum
 `TauCeti.DynkinType.typeASimplyConnectedRootDatum n`, whose roots are indexed by ordered pairs and
@@ -78,8 +80,8 @@ private lemma cartanMatrix_pinnedSupportEquiv {e : Fin n ≃ b.support}
     (he : ∀ i j, b.cartanMatrix (e i) (e j) = CartanMatrix.A n i j) (i j : b.support) :
     (typeASimplyConnectedBase n).cartanMatrix (pinnedSupportEquiv e i) (pinnedSupportEquiv e j) =
       b.cartanMatrix i j := by
-  rw [pinnedSupportEquiv, Equiv.trans_apply, Equiv.trans_apply,
-    cartanMatrix_typeASimpleSupportEquiv, ← he, Equiv.apply_symm_apply, Equiv.apply_symm_apply]
+  simpa [pinnedSupportEquiv, cartanMatrix_typeASimpleSupportEquiv] using
+    (he (e.symm i) (e.symm j)).symm
 
 variable {e : Fin n ≃ b.support} (he : ∀ i j, b.cartanMatrix (e i) (e j) = CartanMatrix.A n i j)
 
@@ -101,7 +103,8 @@ private lemma rootCoefficients_pinnedIndexEquiv (i : ι) (k : Fin n) :
 
 private lemma isPos_pinnedIndexEquiv_symm_iff (j : Fin (n * (n + 1))) :
     (typeASimplyConnectedBase n).IsPos j ↔ (pinnedIndexEquiv he).symm j ∈ posRootsFinset P b := by
-  rw [mem_posRootsFinset, mem_posRoots, ← isPos_pinnedIndexEquiv_iff he, Equiv.apply_symm_apply]
+  simpa [mem_posRootsFinset, mem_posRoots] using
+    isPos_pinnedIndexEquiv_iff he ((pinnedIndexEquiv he).symm j)
 
 /-- The positive roots of a base `b` of Cartan type `Aₙ`, labelled along `e` by the intervals of
 the classical model: the interval `(i, j)` labels the positive root `α_i + ⋯ + α_{j-1}`. -/
@@ -115,13 +118,24 @@ noncomputable def typeAPosRootEquiv : PositiveInterval (n + 1) ≃ posRootsFinse
 private lemma coe_typeAPosRootEquiv (p : PositiveInterval (n + 1)) :
     (typeAPosRootEquiv he p : ι) =
       (pinnedIndexEquiv he).symm (typeAIndexEquiv n ⟨p.val, p.property.ne⟩) := by
-  simp [typeAPosRootEquiv, Equiv.subtypeSubtypeEquivSubtype,
-    Equiv.subtypeSubtypeEquivSubtypeInter, Equiv.subtypeSubtypeEquivSubtypeExists,
-    Equiv.subtypeEquivRight_symm_apply]
+  simp only [typeAPosRootEquiv, Equiv.trans_apply, Equiv.subtypeEquiv_apply]
+  exact congrArg (fun q ↦ (pinnedIndexEquiv he).symm (typeAIndexEquiv n q))
+    (Subtype.ext (Equiv.subtypeSubtypeEquivSubtype_symm_apply_coe_coe _ p))
 
 private lemma pinnedIndexEquiv_typeAPosRootEquiv (p : PositiveInterval (n + 1)) :
     pinnedIndexEquiv he (typeAPosRootEquiv he p) = typeAIndexEquiv n ⟨p.val, p.property.ne⟩ := by
   rw [coe_typeAPosRootEquiv, Equiv.apply_symm_apply]
+
+/-- The interval column identity in the pinned type-A datum. -/
+private lemma rootCoefficients_pinned_interval (p : PositiveInterval (n + 1)) (k : Fin n) :
+    (typeASimplyConnectedBase n).rootCoefficients (typeAIndexEquiv n ⟨p.val, p.property.ne⟩)
+      (typeASimpleSupportEquiv n k) = intervalMatrix (n + 1) k p := by
+  have hl : typeASimpleSupportEquiv n k = ⟨typeASimpleIndex n k, by simp⟩ :=
+    Subtype.ext (coe_typeASimpleSupportEquiv k)
+  rw [hl, rootCoefficients_typeASimplyConnectedBase, coroot_typeAIndexEquiv, intervalMatrix_apply]
+  have hp : p.val.1 < p.val.2 := p.property
+  simp only [Fin.le_def, Fin.lt_def, Fin.val_castSucc] at hp ⊢
+  split_ifs <;> omega
 
 /-- **The positive roots of type `Aₙ` are the intervals of simple roots.** The column of
 simple-root coefficients of the positive root labelled by the interval `(i, j)` is the column
@@ -130,13 +144,25 @@ otherwise. -/
 @[simp]
 theorem rootCoefficients_typeAPosRootEquiv (p : PositiveInterval (n + 1)) (k : Fin n) :
     b.rootCoefficients (typeAPosRootEquiv he p) (e k) = intervalMatrix (n + 1) k p := by
-  have hl : typeASimpleSupportEquiv n k = ⟨typeASimpleIndex n k, by simp⟩ :=
-    Subtype.ext (coe_typeASimpleSupportEquiv k)
-  rw [← rootCoefficients_pinnedIndexEquiv he, pinnedIndexEquiv_typeAPosRootEquiv, hl,
-    rootCoefficients_typeASimplyConnectedBase, coroot_typeAIndexEquiv, intervalMatrix_apply]
-  have hp : p.val.1 < p.val.2 := p.property
-  simp only [Fin.le_def, Fin.lt_def, Fin.val_castSucc] at hp ⊢
-  split_ifs <;> omega
+  rw [← rootCoefficients_pinnedIndexEquiv he, pinnedIndexEquiv_typeAPosRootEquiv]
+  exact rootCoefficients_pinned_interval p k
+
+/-- A positive root has interval label `p` exactly when its simple-root coefficient column is the
+interval column of `p`. -/
+theorem typeAPosRootEquiv_symm_apply_eq_iff (i : posRootsFinset P b)
+    (p : PositiveInterval (n + 1)) :
+    (typeAPosRootEquiv he).symm i = p ↔
+      ∀ k, b.rootCoefficients i (e k) = intervalMatrix (n + 1) k p := by
+  rw [Equiv.symm_apply_eq]
+  constructor
+  · rintro rfl
+    exact fun k ↦ rootCoefficients_typeAPosRootEquiv he p k
+  · intro h
+    apply Subtype.ext
+    apply b.rootCoefficients_injective
+    funext k
+    obtain ⟨k, rfl⟩ := e.surjective k
+    exact (h k).trans (rootCoefficients_typeAPosRootEquiv he p k).symm
 
 include he in
 /-- **The Kostant partition function of type `Aₙ` is the vector partition function of the interval
