@@ -9,7 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.Probability.Independence.Basic
 public import Mathlib.Probability.Moments.Basic
 import Mathlib.Analysis.Complex.ExponentialBounds
-import TauCeti.Probability.Moments.Bernstein
+import TauCeti.Probability.Moments.Bernstein.Basic
 import TauCeti.Probability.Moments.Bounded
 
 /-!
@@ -143,7 +143,7 @@ private theorem exp_lt_measureReal_sum_gt_of_tilt {ι : Type*} {X : ι → Ω �
     MemLp.of_bound (hX i hi).aestronglyMeasurable M (by simpa using hb i hi)
   have hup : ∀ i ∈ s, ∀ᵐ ω ∂μ, X i ω ≤ M := fun i hi ↦ by
     filter_upwards [hb i hi] with ω hω using (le_abs_self _).trans hω
-  have hexp := h_indep.integrable_exp_mul_sum_of_aemeasurable hX (t := a * (1 + δ))
+  have hexp := h_indep.integrable_exp_mul_fun_sum (t := a * (1 + δ))
     fun i hi ↦ integrable_exp_mul_of_le _ M (by positivity) (hX i hi) (hup i hi)
   -- The moment-generating function at `a` from below, at `a (1 ∓ δ)` from above.
   have hlow := h_indep.exp_le_mgf_sum_of_abs_le hX hmean hb (t := a)

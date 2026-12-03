@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Geometry.Manifold.MFDeriv.Tangent
 public import Mathlib.Geometry.Manifold.VectorBundle.MDifferentiable
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import TauCeti.Geometry.Manifold.MFDeriv.Curve
@@ -42,6 +43,8 @@ curve and one on its velocity.
 * `TauCeti.Manifold.hasMFDerivAt_totalSpace_curve_iff`: its unrestricted case.
 * `TauCeti.Manifold.extChartAt_totalSpace_apply_snd`: the fibre coordinate of a point in a chart
   of the total space is its fibre coordinate in the trivialization at the centre of the chart.
+* `TauCeti.Manifold.mvfderiv_extChartAt_proj_apply`: the derivative of the base point read in a
+  chart of the base is the tangent coordinate change applied to the base component.
 * `Bundle.TotalSpace.hasMFDerivAt_smul_curve`: in a vector bundle, the velocity of a scalar
   curve `r ↦ f r • z` through the fibre of `z`.
 * `TauCeti.Manifold.hasMFDerivAt_totalSpaceMk_add_smul`: in a vector bundle, the velocity of a
@@ -74,6 +77,22 @@ theorem extChartAt_totalSpace_apply_snd (x y : TotalSpace F V) :
     (extChartAt (IB.prod 𝓘(𝕜, F)) x y).2 = (trivializationAt F V x.proj y).2 := by
   rw [FiberBundle.extChartAt]
   -- The second factor of `(extChartAt IB x.proj).prod (PartialEquiv.refl F)` is the identity.
+  rfl
+
+/-- The derivative of the base point of `z`, read in the chart of the base at `b₀`, at a point `x`
+of the total space over the chart domain at `b₀`, is the tangent coordinate change from the chart
+at `x.proj` to the chart at `b₀` applied to the base component of the tangent vector. -/
+theorem mvfderiv_extChartAt_proj_apply [IsManifold IB 1 B] {b₀ : B} {x : TotalSpace F V}
+    (hx : x.proj ∈ (chartAt HB b₀).source) (v : TangentSpace (IB.prod 𝓘(𝕜, F)) x) :
+    mvfderiv (IB.prod 𝓘(𝕜, F)) (fun z ↦ extChartAt IB b₀ z.proj) x v =
+      tangentCoordChange IB x.proj b₀ x.proj v.1 := by
+  refine (mvfderiv_comp_apply (g := extChartAt IB b₀) (f := π F V) x
+    (mdifferentiableAt_extChartAt hx) (mdifferentiableAt_proj V) v).trans ?_
+  rw [Bundle.mfderiv_proj_apply]
+  refine (mvfderiv_apply_eq_mfderiv_apply _ _ _).trans ?_
+  rw [(hasMFDerivAt_extChartAt hx).mfderiv, mfderiv_chartAt_eq_tangentCoordChange hx]
+  -- The two sides differ only in the type ascription of `v.1`, in `TangentSpace IB x.proj` on the
+  -- left and in the model `EB` on the right, which are the same type by definition.
   rfl
 
 section General

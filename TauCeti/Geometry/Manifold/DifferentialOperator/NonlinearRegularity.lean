@@ -148,7 +148,8 @@ private theorem isLocallyMemSobolevAt_six_of_localOperatorDualCLM_eq (hr : r ≠
   | zero => simpa using hreg hx (isLocallyMemSobolevAt_zero_six_ofSection_bilin Q hf (hf13 x hx))
   | succ k ih =>
     have h := hreg hx (isLocallyMemSobolevAt_ofSection_bilin (by norm_num)
-      (by simp only [finrank_euclideanSpace_fin]; norm_num) k.succ_ne_zero Q hf hf (ih hx) (ih hx))
+      (by simp only [finrank_euclideanSpace_fin]; push_cast; linarith [k.cast_nonneg (α := ℝ)])
+      Q hf hf (ih hx) (ih hx))
     push_cast at h ⊢
     exact h
 

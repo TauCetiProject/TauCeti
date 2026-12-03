@@ -35,8 +35,11 @@ needed.
 Integrating it along the open interval of times at which the flow through `x` is defined: if
 `L_Z α = g • α` for a continuous function `g`, then `(φₜ^* α)ₓ = exp (∫₀ᵗ g (φₛ x) ds) • αₓ`
 (`TauCeti.mpullback_flowOf_apply_eq_exp_integral_smul`). This is how the local flow of a contact
-Hamiltonian vector field rescales the contact form. When `αₓ ≠ 0`, the flow preserves `α` at `x`
-at all times at which it is defined exactly when `g` vanishes along the trajectory of `x`
+Hamiltonian vector field rescales the contact form. Only the trajectory from `x` to `φₜ x` enters:
+it suffices that `L_Z α = g s • α` at each of its points `φₛ x`
+(`TauCeti.mpullback_flowOf_apply_eq_exp_integral_smul_of_forall_mem_uIcc`). When `αₓ ≠ 0`, the
+flow preserves `α` at `x` at all times at which it is defined exactly when `g` vanishes along the
+trajectory of `x`
 (`TauCeti.forall_mpullback_flowOf_apply_eq_self_iff_of_mlieDerivForm_eq_smul`). For a closed form
 `β` with closed contraction `ι_Z β`, Cartan's formula gives `L_Z β = 0`, so `(φₜ^* β)ₓ = βₓ`
 wherever the flow through `x` is defined at time `t`
@@ -90,6 +93,8 @@ along `V t`.
   of `φₜ^* α` is `φₜ^* L_Z α`.
 * `TauCeti.mpullback_flowOf_apply_eq_exp_integral_smul`: if `L_Z α = g • α`, then
   `(φₜ^* α)ₓ = exp (∫₀ᵗ g (φₛ x) ds) • αₓ` wherever the maximal flow is defined.
+* `TauCeti.mpullback_flowOf_apply_eq_exp_integral_smul_of_forall_mem_uIcc`: the same when
+  `L_Z α = g s • α` holds only at the points `φₛ x` of the trajectory from `x` to `φₜ x`.
 * `TauCeti.forall_mpullback_flowOf_apply_eq_self_iff_of_mlieDerivForm_eq_smul`,
   `TauCeti.forall_mpullback_globalFlow_apply_eq_self_iff_of_mlieDerivForm_eq_smul`: if
   `L_Z α = g • α` and `αₓ ≠ 0`, the flow preserves `α` at `x` at all times exactly when `g`
@@ -356,6 +361,32 @@ theorem hasDerivAt_mpullback_flowOf {t : ℝ} {x : M} (hx : (t, x) ∈ flowDomai
     exact (contMDiffAt_flowOf_comp (n := 1) le_rfl hZ contMDiffAt_const contMDiffAt_id
       hs.self_of_nhds.2).mdifferentiableAt (by norm_num)
 
+/-- **Rescaling along one trajectory.** Let the maximal flow `φ` of a `C¹` vector field `Z` through
+`x` be defined at time `t`. If at each point `φₛ x` of the trajectory, for times `s` between `0` and
+`t`, the form `α` is differentiable and its Lie derivative along `Z` is `g s • α`, for a function
+`g` continuous on these times, then the time-`t` map pulls `α` back at `x` to
+`exp (∫₀ᵗ g s ds) • α x`. Only the trajectory from `x` to `φₜ x` enters. -/
+theorem mpullback_flowOf_apply_eq_exp_integral_smul_of_forall_mem_uIcc {g : ℝ → ℝ} {t : ℝ}
+    {x : M} (hx : (t, x) ∈ flowDomain Z) (hg : ContinuousOn g (uIcc 0 t))
+    (hα : ∀ s ∈ uIcc 0 t, MDifferentiableAt I (I.prod 𝓘(ℝ, E [⋀^Fin k]→L[ℝ] F))
+      (fun z ↦ TotalSpace.mk' (E [⋀^Fin k]→L[ℝ] F) z (α z)) (flowOf Z s x))
+    (hL : ∀ s ∈ uIcc 0 t, mlieDerivForm Z α (flowOf Z s x) = g s • α (flowOf Z s x)) :
+    mpullback I I (flowOf Z t) α x = Real.exp (∫ s in 0..t, g s) • α x := by
+  have hsub := uIcc_subset_setOf_mem_flowDomain hx
+  -- The pullbacks at `x`, as alternating maps on the model space.
+  set P : ℝ → E [⋀^Fin k]→L[ℝ] F := fun s ↦ mpullback I I (flowOf Z s) α x
+  have hP (s : ℝ) (hs : s ∈ uIcc 0 t) : HasDerivAt P (g s • P s) s := by
+    have h := hasDerivAt_mpullback_flowOf hZ (hsub hs) (hα s hs)
+    rwa [mpullback_apply_congr (η := g s • α) (hL s hs), mpullback_smul] at h
+  have hP0 : P 0 = α x := by
+    have h : mpullback I I (flowOf Z 0) α = α := by
+      rw [show flowOf Z 0 = id from funext (flowOf_zero Z), mpullback_id]
+    exact congrFun h x
+  -- The value at `x` of the pulled-back form is `P t`.
+  rw [← hP0]
+  exact eq_exp_integral_smul_of_hasDerivWithinAt_smul (V := E [⋀^Fin k]→L[ℝ] F) ordConnected_uIcc
+    hg (fun s hs ↦ (hP s hs).hasDerivWithinAt) left_mem_uIcc right_mem_uIcc
+
 /-- **Rescaling along a maximal flow.** If the Lie derivative of a differentiable form `α` along a
 `C¹` vector field `Z` is `g • α` for a continuous function `g`, then wherever the maximal flow `φ`
 of `Z` through `x` is defined at time `t`, the time-`t` map pulls `α` back at `x` to
@@ -364,29 +395,11 @@ theorem mpullback_flowOf_apply_eq_exp_integral_smul {g : M → ℝ} (hg : Contin
     (hα : MDifferentiable I (I.prod 𝓘(ℝ, E [⋀^Fin k]→L[ℝ] F))
       (fun z ↦ TotalSpace.mk' (E [⋀^Fin k]→L[ℝ] F) z (α z)))
     (hL : mlieDerivForm Z α = fun y ↦ g y • α y) {t : ℝ} {x : M} (hx : (t, x) ∈ flowDomain Z) :
-    mpullback I I (flowOf Z t) α x = Real.exp (∫ s in 0..t, g (flowOf Z s x)) • α x := by
-  -- The times at which the flow through `x` is defined form an interval `J` containing `0`.
-  set J : Set ℝ := {s | (s, x) ∈ flowDomain Z}
-  have hJ : J = maximalIntegralCurveInterval Z x := by
-    ext s
-    exact mem_flowDomain
-  have hJc : J.OrdConnected := hJ ▸ ordConnected_maximalIntegralCurveInterval
-  have hJ0 : (0 : ℝ) ∈ J := mem_flowDomain_zero (hZ x)
-  -- The pullbacks at `x`, as alternating maps on the model space.
-  set P : ℝ → E [⋀^Fin k]→L[ℝ] F := fun s ↦ mpullback I I (flowOf Z s) α x
-  have hcont : ContinuousOn (fun s ↦ g (flowOf Z s x)) J :=
-    hg.comp_continuousOn (isMIntegralCurveOn_flowOf hZ x).continuousOn
-  have hP (s : ℝ) (hs : s ∈ J) : HasDerivAt P (g (flowOf Z s x) • P s) s := by
-    have h := hasDerivAt_mpullback_flowOf hZ hs (hα _)
-    rwa [hL, mpullback_fun_smul] at h
-  have hP0 : P 0 = α x := by
-    have h : mpullback I I (flowOf Z 0) α = α := by
-      rw [show flowOf Z 0 = id from funext (flowOf_zero Z), mpullback_id]
-    exact congrFun h x
-  -- The value at `x` of the pulled-back form is `P t`.
-  rw [← hP0]
-  exact eq_exp_integral_smul_of_hasDerivWithinAt_smul (V := E [⋀^Fin k]→L[ℝ] F) hJc hcont
-    (fun s hs ↦ (hP s hs).hasDerivWithinAt) hJ0 hx
+    mpullback I I (flowOf Z t) α x = Real.exp (∫ s in 0..t, g (flowOf Z s x)) • α x :=
+  mpullback_flowOf_apply_eq_exp_integral_smul_of_forall_mem_uIcc hZ hx
+    (hg.comp_continuousOn ((isMIntegralCurveOn_flowOf hZ x).continuousOn.mono
+      (uIcc_subset_setOf_mem_flowDomain hx)))
+    (fun _ _ ↦ hα _) fun _ _ ↦ congrFun hL _
 
 /-- **Preservation of a form along one trajectory.** Let the Lie derivative of a differentiable
 form `α` along a `C¹` vector field `Z` be `g • α` for a continuous function `g`, and let `α` not
@@ -456,7 +469,7 @@ theorem mpullback_flowOf_apply_of_interior_mextDeriv_eq_zero {α : SmoothForm I 
     refine ContinuousAlternatingMap.ext fun v ↦ ?_
     obtain ⟨w, rfl⟩ : ∃ w, v = ![w] := ⟨v 0, funext fun i ↦ by fin_cases i; rfl⟩
     have h0 := congrArg (fun β : RoughForm I M F 1 ↦ β y ![w]) hZα
-    simp only [RoughForm.interior_apply, Pi.zero_apply, ContinuousAlternatingMap.coe_zero] at h0
+    simp only [RoughForm.interior_apply, Pi.zero_apply, FunLike.coe_zero] at h0
     rw [mlieDerivForm_apply_eq_mextDeriv_add hαZ (α.mdifferentiable y)
       (hZ.mdifferentiable one_ne_zero y), h0]
     simp [mvfderiv_const]

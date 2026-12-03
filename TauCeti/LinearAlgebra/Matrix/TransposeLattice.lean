@@ -59,7 +59,8 @@ theorem exists_generalLinearGroup_mulVec_eq_of_mulVec_eq {F : Type*}
     obtain ⟨w, rfl⟩ := hL u
     have hmap : (N * M).map ((↑) : ℤ → ℝ) = N.map (↑) * M.map (↑) :=
       Matrix.map_mul (f := Int.castRingHom ℝ)
-    simp only [Matrix.toLin'_apply, hmap, ← mulVec_mulVec, ← hM, ← hN, one_mulVec]
+    simp only [Matrix.toLin'_apply', Matrix.mulVecLin_apply, hmap, ← mulVec_mulVec, ← hM, ← hN,
+      one_mulVec]
   have hNM : N * M = 1 := Matrix.map_injective Int.cast_injective hcast
   exact ⟨⟨M, N, mul_eq_one_comm.1 hNM, hNM⟩, hM⟩
 
@@ -133,7 +134,6 @@ theorem exists_generalLinearGroup_mulVec_eq_of_transposeLattice_eq [DecidableEq 
 
 /-- **Changing the basis by `GL(κ, ℤ)` preserves the transpose lattice.** For an invertible integer
 matrix `M`, the maps `M L` and `L` have the same transpose lattice. -/
-@[simp]
 theorem transposeLattice_toLin'_comp [DecidableEq κ] (M : GL κ ℤ) (L : (ι → ℝ) →L[ℝ] (κ → ℝ)) :
     ((Matrix.toLin' ((M : Matrix κ κ ℤ).map (↑))).toContinuousLinearMap.comp L).transposeLattice =
       L.transposeLattice := by
@@ -143,9 +143,19 @@ theorem transposeLattice_toLin'_comp [DecidableEq κ] (M : GL κ ℤ) (L : (ι �
   have hmap : ((M⁻¹ : GL κ ℤ) * M : Matrix κ κ ℤ).map ((↑) : ℤ → ℝ) =
       ((M⁻¹ : GL κ ℤ) : Matrix κ κ ℤ).map (↑) * (M : Matrix κ κ ℤ).map (↑) :=
     Matrix.map_mul (f := Int.castRingHom ℝ)
-  rw [comp_apply, LinearMap.coe_toContinuousLinearMap', Matrix.toLin'_apply, mulVec_mulVec,
+  rw [comp_apply, LinearMap.coe_toContinuousLinearMap', Matrix.toLin'_apply',
+      Matrix.mulVecLin_apply, mulVec_mulVec,
     ← hmap, ← Units.val_mul, inv_mul_cancel, Units.val_one, Matrix.map_one _ Int.cast_zero
     Int.cast_one, one_mulVec]
+
+/-- **Changing the basis by `GL(κ, ℤ)` preserves the transpose lattice**, stated with
+`Matrix.mulVecLin`, the simp normal form of `Matrix.toLin'`. -/
+@[simp]
+theorem transposeLattice_mulVecLin_comp [DecidableEq κ] (M : GL κ ℤ)
+    (L : (ι → ℝ) →L[ℝ] (κ → ℝ)) :
+    (((M : Matrix κ κ ℤ).map (↑)).mulVecLin.toContinuousLinearMap.comp L).transposeLattice =
+      L.transposeLattice :=
+  transposeLattice_toLin'_comp M L
 
 /-- **Transpose lattices under a linear change of coordinates.** For mutually inverse square
 matrices `A` and `B`, the transpose lattice of `L B` is the preimage of that of `L` under
@@ -156,7 +166,8 @@ theorem transposeLattice_comp_toLin' [DecidableEq ι] (L : (ι → ℝ) →L[ℝ
       L.transposeLattice.comap A.vecMulLinear.toAddMonoidHom := by
   ext w
   simp only [AddSubgroup.mem_comap, LinearMap.toAddMonoidHom_coe, Matrix.vecMulLinear_apply,
-    mem_transposeLattice, comp_apply, LinearMap.coe_toContinuousLinearMap', Matrix.toLin'_apply]
+    mem_transposeLattice, comp_apply, LinearMap.coe_toContinuousLinearMap',
+    Matrix.toLin'_apply', Matrix.mulVecLin_apply]
   refine exists_congr fun n ↦ ⟨fun h c ↦ ?_, fun h c ↦ ?_⟩
   · -- `(w A) ⬝ᵥ c = w ⬝ᵥ A c` and `B A c = c`.
     rw [← dotProduct_mulVec, h, mulVec_mulVec, mul_eq_one_comm.1 hAB, one_mulVec]

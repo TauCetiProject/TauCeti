@@ -101,7 +101,7 @@ theorem liftEquiv_bijective_of_basis {R S A B ι : Type*} [CommSemiring R] [Comm
   let e := (b.baseChange S).equiv b' (Equiv.refl ι)
   have he : (liftEquiv R S A B φ).toLinearMap = e.toLinearMap :=
     (b.baseChange S).ext fun i ↦ by
-      rw [LinearEquiv.coe_coe, (b.baseChange S).equiv_apply]
+      rw [LinearEquiv.coe_toLinearMap, (b.baseChange S).equiv_apply]
       simp [liftEquiv_tmul, hb]
   exact (liftEquiv R S A B φ).coe_toLinearMap ▸ he ▸ e.bijective
 

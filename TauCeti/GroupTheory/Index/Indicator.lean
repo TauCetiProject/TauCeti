@@ -145,7 +145,7 @@ theorem signIndicatorHom_surjective_iff (H : Subgroup G)
   refine ⟨fun hsurj htop ↦ ?_, fun htop u ↦ ?_⟩
   · obtain ⟨x, hx⟩ := hsurj (-1)
     simp [htop, Units.ext_iff] at hx
-  · obtain ⟨a, -, ha⟩ := IsConcreteLE.exists_of_lt (lt_top_iff_ne_top.mpr htop)
+  · obtain ⟨a, -, ha⟩ := exists_mem_notMem_of_lt (lt_top_iff_ne_top.mpr htop)
     rcases Int.units_eq_one_or u with rfl | rfl
     · exact ⟨1, by simp⟩
     · exact ⟨a, by simp [ha]⟩
