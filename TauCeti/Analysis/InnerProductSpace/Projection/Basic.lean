@@ -126,6 +126,8 @@ AIQ-Kitware DKPS formalization (Apache-2.0; Jon Crall and GPT-6).
   `‖⟪w, z⟫‖ ≤ ‖w‖ * infDist z P`.
 * `TauCeti.exists_mem_orthogonal_inner_ne_zero_of_not_le`: if `S` is not contained in `P`, some
   vector orthogonal to `P` is not orthogonal to `S`.
+* `TauCeti.tendsto_starProjection_span_finset_atTop`: the projections onto the spans of finite
+  sets of vectors, directed by inclusion, converge strongly to the identity.
 * `TauCeti.inner_sub_div_norm_sq_smul_self_eq_zero`, `TauCeti.norm_sub_div_norm_sq_smul_self_le`:
   the explicit projection `z - (⟪ν, z⟫ / ‖ν‖²) ν` is orthogonal to `ν` and does not increase
   norms, in a seminormed inner product space.
@@ -154,6 +156,8 @@ AIQ-Kitware DKPS formalization (Apache-2.0; Jon Crall and GPT-6).
   `infDist w U ≤ infDist w V + ‖P_U - P_V‖ * ‖w‖`.
 * `Submodule.norm_sub_add_sq_of_mem_of_mem_orthogonal`: Pythagoras for `‖v - (b + c)‖²` with
   `b ∈ R` and `c ∈ Rᗮ`, split along `R` and `Rᗮ`.
+* `Submodule.norm_sq_starProjection_eq_inner`: `‖P v‖² = ⟪P v, v⟫` for a real orthogonal
+  projection `P`.
 * `Submodule.inner_sub_starProjection_singleton`:
   inner product of components orthogonal to a vector `u`.
 * `Submodule.inner_starProjection_mul_inner_starProjection_of_finrank_eq_one`: the sign identity
@@ -182,6 +186,9 @@ AIQ-Kitware DKPS formalization (Apache-2.0; Jon Crall and GPT-6).
   `Submodule.apply_mem_of_commute_starProjection`: additive maps vanishing on `Uᗮ` factor through
   `U.starProjection`, commutation with `Uᗮ.starProjection` is equivalent to commutation with
   `U.starProjection`, and operators commuting with `U.starProjection` leave `U` invariant.
+* `Submodule.apply_starProjection_orthogonal_apply_starProjection_orthogonal`: a bilinear map
+  vanishing whenever either argument lies in `K` takes the same values on vectors and on their
+  projections onto `Kᗮ`.
 * `Submodule.starProjection_toLinearMap_comp_self`: orthogonal projection is idempotent as a
   linear map.
 * `Submodule.id_eq_sum_starProjection_toLinearMap_self_orthogonalComplement`:
@@ -694,6 +701,13 @@ theorem norm_sub_add_sq_of_mem_of_mem_orthogonal (v : F) {b c : F} (hb : b ∈ R
     norm_sub_sq_real, real_inner_comm]
   ring
 
+/-- The squared norm of the orthogonal projection `P` onto `R` is the quadratic form of `P`:
+`‖P v‖² = ⟪P v, v⟫`. -/
+theorem norm_sq_starProjection_eq_inner (v : F) :
+    ‖R.starProjection v‖ ^ 2 = ⟪R.starProjection v, v⟫_ℝ := by
+  rw [← RCLike.re_to_real (x := ⟪_, _⟫_ℝ), R.re_inner_starProjection_eq_normSq,
+    starProjection_apply, norm_coe]
+
 omit R [R.HasOrthogonalProjection] in
 /-- The inner product of the components of `v` and `w` orthogonal to a vector `u`:
 `⟪v - P_u v, w - P_u w⟫ = ⟪v, w⟫ - ⟪v, u⟫ * ⟪w, u⟫ / ‖u‖²`. Holds for `u = 0` as well by the
@@ -743,6 +757,18 @@ theorem apply_starProjection_eq_of_forall_mem_orthogonal
     T (U.starProjection x) = T x := by
   have h := congrArg T (sub_add_cancel x (U.starProjection x))
   rwa [map_add, hker _ (U.sub_starProjection_mem_orthogonal x), zero_add] at h
+
+/-- A bilinear map `B` vanishing whenever either argument lies in `K` takes the same values on
+vectors and on their projections onto `Kᗮ`: `B (P_{Kᗮ} x) (P_{Kᗮ} y) = B x y`. -/
+theorem apply_starProjection_orthogonal_apply_starProjection_orthogonal
+    {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+    {K : Submodule 𝕜 E} [K.HasOrthogonalProjection] {B : E →L[𝕜] E →L[𝕜] F}
+    (hleft : ∀ k ∈ K, ∀ y, B k y = 0) (hright : ∀ k ∈ K, ∀ x, B x k = 0) (x y : E) :
+    B (Kᗮ.starProjection x) (Kᗮ.starProjection y) = B x y := by
+  rw [Kᗮ.apply_starProjection_eq_of_forall_mem_orthogonal (T := B) fun k hk ↦
+      ContinuousLinearMap.ext (hleft k (K.orthogonal_orthogonal ▸ hk)),
+    Kᗮ.apply_starProjection_eq_of_forall_mem_orthogonal (T := B x) fun k hk ↦
+      hright k (K.orthogonal_orthogonal ▸ hk) x]
 
 /-- A bounded operator vanishing on `Uᗮ` is fixed by right multiplication by `U.starProjection`. -/
 theorem mul_starProjection_eq_self {U : Submodule 𝕜 E} [U.HasOrthogonalProjection]
@@ -942,11 +968,21 @@ vector orthogonal to `P` has nonzero inner product with some vector of `S`. -/
 theorem exists_mem_orthogonal_inner_ne_zero_of_not_le {S P : Submodule 𝕜 E}
     [P.HasOrthogonalProjection] (h : ¬ S ≤ P) : ∃ w ∈ Pᗮ, ∃ s ∈ S, ⟪w, s⟫_𝕜 ≠ 0 := by
   rw [← P.orthogonal_orthogonal] at h
-  obtain ⟨s, hs, hsP⟩ := IsConcreteLE.not_le_iff_exists.mp h
+  obtain ⟨s, hs, hsP⟩ := not_le_iff_exists_mem_notMem.mp h
   rw [Submodule.mem_orthogonal] at hsP
   push Not at hsP
   obtain ⟨w, hw, hne⟩ := hsP
   exact ⟨w, hw, s, hs, hne⟩
+
+open Filter Topology in
+/-- The orthogonal projections onto the spans of finite sets of vectors, directed by inclusion,
+converge strongly to the identity. -/
+theorem tendsto_starProjection_span_finset_atTop (x : E) :
+    Tendsto (fun s : Finset E ↦ (Submodule.span 𝕜 (s : Set E)).starProjection x) atTop (𝓝 x) := by
+  refine tendsto_const_nhds.congr' ?_
+  filter_upwards [eventually_ge_atTop {x}] with s hs
+  exact (Submodule.starProjection_eq_self_iff.2
+    (Submodule.subset_span (Finset.singleton_subset_iff.1 hs))).symm
 
 section ProjectedBasis
 

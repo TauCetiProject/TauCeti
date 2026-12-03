@@ -332,7 +332,7 @@ theorem modQuotientEquiv_mk (n : ℕ+) (x : zHat.{u}) :
 @[simp]
 theorem modSubgroup_index (n : ℕ+) : (modSubgroup.{u} n).toSubgroup.index = n := by
   rw [Subgroup.index_eq_card, Nat.card_congr (modQuotientEquiv n).toEquiv]
-  simp
+  rw [Nat.card_congr Multiplicative.toAdd, Nat.card_zmod]
 
 /-- The cyclic transversal chooses the least nonnegative exponent representing a coset. -/
 def modTransversal (n : ℕ+) (x : zHat.{u} ⧸ (modSubgroup n).toSubgroup) : zHat.{u} :=

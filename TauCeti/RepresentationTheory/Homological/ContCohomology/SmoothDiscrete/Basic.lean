@@ -495,7 +495,7 @@ def ofDiscreteModuleIso (e : M ≃ₗ[R] N) (he : ∀ (g : G) (m : M), e (g • 
     ofDiscreteModule R G M ≅ ofDiscreteModule R G N where
   hom := ofDiscreteModuleMap e.toLinearMap he
   inv := ofDiscreteModuleMap e.symm.toLinearMap fun g n ↦ by
-    simpa only [MulActionHom.inverse_apply, LinearEquiv.coe_coe] using
+    simpa only [MulActionHom.inverse_apply, LinearEquiv.coe_toLinearMap] using
       (MulActionHom.inverse (M := G) ⟨e, he⟩ e.symm e.symm_apply_apply e.apply_symm_apply).map_smul
         g n
   hom_inv_id := by simp

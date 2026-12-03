@@ -66,7 +66,7 @@ theorem mackeySubgroup_eq_bot_of_le_residueLevel_of_mem_auxiliaryPrimePlaces
     have hodd : Odd p := hp.odd_iff.mpr
       ((by decide : 3 ≤ 2 ^ 10).trans ((Nat.pow_le_pow_left hb 10).trans hlarge))
     exact V.mackeySubgroup_eq_bot_of_le_residueLevel w i hodd hunram hH hJ g
-  have haux := D.auxiliaryModulus_mem_of_mem_auxiliaryPrimePlaces hi
+  have haux := D.natCast_mem_of_mem_auxiliaryPrimePlaces hi
   rw [Nat.cast_mul] at haux
   rcases (w i).isPrime.mem_or_mem haux with h₀ | h₁
   · exact freeAt D.p₀ D.prime_p₀ D.p₀_mem.1 D.p₀_modEq h₀

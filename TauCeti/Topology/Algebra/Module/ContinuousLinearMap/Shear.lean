@@ -5,73 +5,91 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.PiProd
 public import Mathlib.Topology.Algebra.Module.Equiv.Basic
+public import TauCeti.LinearAlgebra.Prod
 
 /-!
-# The shear of a product by a continuous linear map
+# Shears of a product of topological modules
 
-A continuous linear map `L : M₂ →L[R] M₁` shears the product `M₁ × M₂` along its first factor:
-`(x, y) ↦ (x + L y, y)` is a continuous linear automorphism of `M₁ × M₂`, with inverse
-`(x, y) ↦ (x - L y, y)`. Shears compose by adding the maps, and the shear by `0` is the identity.
-Precomposing a coproduct `T.coprod B` with the shear by `L` replaces `B` by `B + T ∘L L`.
+For a continuous linear map `f : M₂ →L[R] M₁`, the **shear** `(x, y) ↦ (x + f y, y)` is a
+continuous linear automorphism of `M₁ × M₂` (`ContinuousLinearMap.shearEquiv`), with inverse
+`(x, y) ↦ (x - f y, y)`. Mathlib's `ContinuousLinearEquiv.skewProd` shears the second factor
+along the first; this is the shear of the first factor along the second. Its underlying linear
+equivalence is `LinearMap.shear` of `f` (`ContinuousLinearMap.shearEquiv_toLinearEquiv`), from
+which it inherits its algebraic laws.
 
-Mathlib's `ContinuousLinearEquiv.skewProd` instead shears the second factor by the first.
-
-## Main declarations
-
-* `ContinuousLinearMap.shearEquiv`: the shear `(x, y) ↦ (x + L y, y)` by `L`, with
-  `ContinuousLinearMap.shearEquiv_zero`, `ContinuousLinearMap.shearEquiv_trans_shearEquiv` and
-  `ContinuousLinearMap.shearEquiv_symm`.
-* `ContinuousLinearMap.coprod_comp_shearEquiv`: precomposing with the shear,
-  `(T.coprod B) ∘ L.shearEquiv = T.coprod (B + T ∘ L)`.
+The shear fixes `M₁ × 0` pointwise and does not change the second component
+(`ContinuousLinearMap.shearEquiv_comp_inl`, `ContinuousLinearMap.snd_comp_shearEquiv`). The shear
+along `0` is the identity, shears compose by adding the maps and the inverse of a shear is the
+shear along `-f` (`ContinuousLinearMap.shearEquiv_zero`,
+`ContinuousLinearMap.shearEquiv_trans_shearEquiv`, `ContinuousLinearMap.shearEquiv_symm`).
+Composing `D₁.coprod D₂` with the shear along `f` gives `D₁.coprod (D₂ + D₁ ∘ f)`
+(`ContinuousLinearMap.coprod_comp_shearEquiv`).
 -/
 
 public section
 
 namespace ContinuousLinearMap
 
-variable {R M M₁ M₂ : Type*} [Ring R]
-  [TopologicalSpace M₁] [AddCommGroup M₁] [Module R M₁] [IsTopologicalAddGroup M₁]
-  [TopologicalSpace M₂] [AddCommGroup M₂] [Module R M₂] [ContinuousAdd M₂]
+variable {R : Type*} [Ring R]
+  {M₁ : Type*} [TopologicalSpace M₁] [AddCommGroup M₁] [Module R M₁] [IsTopologicalAddGroup M₁]
+  {M₂ : Type*} [TopologicalSpace M₂] [AddCommGroup M₂] [Module R M₂]
+  (f : M₂ →L[R] M₁)
 
-/-- The **shear** `(x, y) ↦ (x + L y, y)` of `M₁ × M₂` by a continuous linear map
-`L : M₂ →L[R] M₁`, a continuous linear automorphism with inverse `(x, y) ↦ (x - L y, y)`. -/
-def shearEquiv (L : M₂ →L[R] M₁) : (M₁ × M₂) ≃L[R] (M₁ × M₂) :=
-  ContinuousLinearEquiv.ofContinuousLinearMap
-    (.id R _ + (inl R M₁ M₂).comp (L.comp (snd R M₁ M₂)))
-    (.id R _ + (inl R M₁ M₂).comp ((-L).comp (snd R M₁ M₂)))
-    (ContinuousLinearMap.ext fun x ↦ by simp [Prod.ext_iff])
-    (ContinuousLinearMap.ext fun x ↦ by simp [Prod.ext_iff])
+/-- The **shear** of `M₁ × M₂` along `f : M₂ →L[R] M₁`: the continuous linear automorphism
+`(x, y) ↦ (x + f y, y)`, with inverse `(x, y) ↦ (x - f y, y)`
+(`ContinuousLinearMap.shearEquiv_apply`, `ContinuousLinearMap.shearEquiv_symm_apply`). It is
+`LinearMap.shear` of `f`, which is continuous. -/
+def shearEquiv : (M₁ × M₂) ≃L[R] M₁ × M₂ where
+  toLinearEquiv := (f : M₂ →ₗ[R] M₁).shear
+  continuous_toFun := (show Continuous fun x : M₁ × M₂ ↦ (x.1 + f x.2, x.2) by fun_prop).congr
+    fun x ↦ (LinearMap.shear_apply _ x).symm
+  continuous_invFun := (show Continuous fun x : M₁ × M₂ ↦ (x.1 - f x.2, x.2) by fun_prop).congr
+    fun x ↦ (LinearMap.shear_symm_apply _ x).symm
+
+/-- The underlying linear equivalence of the shear along `f` is `LinearMap.shear` of `f`. -/
+@[simp]
+theorem shearEquiv_toLinearEquiv : f.shearEquiv.toLinearEquiv = (f : M₂ →ₗ[R] M₁).shear :=
+  (rfl)
 
 @[simp]
-theorem shearEquiv_apply (L : M₂ →L[R] M₁) (x : M₁ × M₂) :
-    L.shearEquiv x = (x.1 + L x.2, x.2) := by
-  simp [shearEquiv, Prod.ext_iff]
+theorem shearEquiv_apply (x : M₁ × M₂) : f.shearEquiv x = (x.1 + f x.2, x.2) :=
+  LinearMap.shear_apply (f : M₂ →ₗ[R] M₁) x
 
 @[simp]
-theorem shearEquiv_symm_apply (L : M₂ →L[R] M₁) (x : M₁ × M₂) :
-    L.shearEquiv.symm x = (x.1 - L x.2, x.2) := by
-  simp [shearEquiv, Prod.ext_iff, sub_eq_add_neg]
+theorem shearEquiv_symm_apply (x : M₁ × M₂) : f.shearEquiv.symm x = (x.1 - f x.2, x.2) :=
+  LinearMap.shear_symm_apply (f : M₂ →ₗ[R] M₁) x
 
-/-- The shear by `0` is the identity. -/
+/-- The shear fixes `M₁ × 0` pointwise. -/
+@[simp]
+theorem shearEquiv_comp_inl :
+    (f.shearEquiv : M₁ × M₂ →L[R] M₁ × M₂).comp (inl R M₁ M₂) = inl R M₁ M₂ :=
+  ext fun x ↦ by simp
+
+/-- The shear does not change the second component. -/
+@[simp]
+theorem snd_comp_shearEquiv :
+    (snd R M₁ M₂).comp (f.shearEquiv : M₁ × M₂ →L[R] M₁ × M₂) = snd R M₁ M₂ :=
+  ext fun x ↦ by simp
+
+/-- The shear along `0` is the identity. -/
 @[simp]
 theorem shearEquiv_zero : (0 : M₂ →L[R] M₁).shearEquiv = ContinuousLinearEquiv.refl R _ :=
-  ContinuousLinearEquiv.ext (funext fun x ↦ by simp)
+  ContinuousLinearEquiv.toLinearEquiv_injective LinearMap.shear_zero
 
 /-- Shears compose by adding the maps. -/
-theorem shearEquiv_trans_shearEquiv (L L' : M₂ →L[R] M₁) :
-    L.shearEquiv.trans L'.shearEquiv = (L + L').shearEquiv :=
-  ContinuousLinearEquiv.ext (funext fun x ↦ by simp [add_assoc])
+theorem shearEquiv_trans_shearEquiv (g : M₂ →L[R] M₁) :
+    f.shearEquiv.trans g.shearEquiv = (f + g).shearEquiv :=
+  ContinuousLinearEquiv.toLinearEquiv_injective <| LinearMap.shear_trans_shear _ _
 
-/-- The inverse of the shear by `L` is the shear by `-L`. -/
-theorem shearEquiv_symm (L : M₂ →L[R] M₁) : L.shearEquiv.symm = (-L).shearEquiv :=
-  ContinuousLinearEquiv.ext (funext fun x ↦ by simp [sub_eq_add_neg])
+/-- The inverse of the shear along `f` is the shear along `-f`. -/
+theorem shearEquiv_symm : f.shearEquiv.symm = (-f).shearEquiv :=
+  ContinuousLinearEquiv.toLinearEquiv_injective <| LinearMap.shear_symm _
 
-/-- Precomposing the coproduct `T.coprod B` with the shear by `L` replaces `B` by `B + T ∘L L`. -/
-theorem coprod_comp_shearEquiv [TopologicalSpace M] [AddCommGroup M] [Module R M]
-    [ContinuousAdd M] (T : M₁ →L[R] M) (B : M₂ →L[R] M) (L : M₂ →L[R] M₁) :
-    (T.coprod B).comp L.shearEquiv.toContinuousLinearMap = T.coprod (B + T.comp L) :=
-  ContinuousLinearMap.ext fun x ↦ by simp [add_assoc, add_comm (B x.2)]
+/-- Composing `D₁.coprod D₂` with the shear along `f` gives `D₁.coprod (D₂ + D₁ ∘ f)`. -/
+theorem coprod_comp_shearEquiv {M : Type*} [TopologicalSpace M] [AddCommMonoid M] [Module R M]
+    [ContinuousAdd M] (D₁ : M₁ →L[R] M) (D₂ : M₂ →L[R] M) :
+    (D₁.coprod D₂).comp (f.shearEquiv : M₁ × M₂ →L[R] M₁ × M₂) = D₁.coprod (D₂ + D₁.comp f) :=
+  ext fun x ↦ by simp [add_assoc, add_comm]
 
 end ContinuousLinearMap

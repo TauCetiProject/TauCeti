@@ -181,6 +181,17 @@ theorem ofReal_apply (f : C^n⟮I, M; ℝ⟯) (x : M) :
     ofReal f x = (f x : ℂ) := by
   rfl
 
+/-- The inclusion of real functions into complex ones does not change the support. -/
+@[simp]
+theorem support_ofReal (f : C^n⟮I, M; ℝ⟯) : Function.support (ofReal f) = Function.support f := by
+  ext x
+  simp
+
+/-- The inclusion of real functions into complex ones does not change the topological support. -/
+@[simp]
+theorem tsupport_ofReal (f : C^n⟮I, M; ℝ⟯) : tsupport (ofReal f) = tsupport f := by
+  rw [tsupport, support_ofReal, tsupport]
+
 @[simp]
 theorem ofReal_re (f : C^n⟮I, M; ℝ⟯) : (ofReal f).re = f := by
   ext x
@@ -287,12 +298,11 @@ def conj : C^n⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯ ≃ₐ[ℝ] C^n⟮I, M; 𝓘(ℝ, 
           fun x ↦ (Complex.conjCLE_apply (f x)).symm⟩
       left_inv f := by ext x; exact star_star (f x)
       right_inv f := by ext x; exact star_star (f x) }
-  commutes' r := by
+  map_smul' r f := by
     ext x
-    -- Mathlib has no application lemmas for compLeftRingHom or the real algebra map.
-    -- Expose their pointwise definitions before simplifying conjugation of a real constant.
-    dsimp [compLeftRingHom, algebraMap, C]
-    exact Complex.conj_ofReal r
+    -- Mathlib has no application lemma for compLeftRingHom; state the pointwise goal directly.
+    change (starRingEnd ℂ) ((r • f) x) = (r : ℂ) * (starRingEnd ℂ) (f x)
+    simp [Complex.real_smul]
 
 @[simp]
 theorem conj_apply (f : C^n⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯) (x : M) : conj f x = star (f x) := by

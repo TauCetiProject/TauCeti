@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LowDimTopology.Heegaard.MapRegion
 public import TauCeti.LowDimTopology.Heegaard.MaslovIndex
 public import TauCeti.LowDimTopology.Heegaard.Swap
 import Mathlib.Algebra.BigOperators.Field
@@ -133,6 +134,15 @@ theorem sameAlphaComponent_iff {r r' : Region} :
       Relation.EqvGen (fun a b => ∃ p, H.betaLeft p = a ∧ H.betaRight p = b) r r' :=
   Iff.rfl
 
+/-- Moving the basepoints, along the identity relabelling of the regions, does not change the
+components of `Σ - α`. -/
+@[simp]
+theorem sameAlphaComponent_mapRegion_id_iff {Basepoint' : Type*} (b : Basepoint' → Region)
+    {r r' : Region} :
+    (H.mapRegion Function.surjective_id b).SameAlphaComponent r r' ↔
+      H.SameAlphaComponent r r' := by
+  simp only [sameAlphaComponent_iff, Function.id_comp]
+
 /-- **Elimination principle for components of `Σ - α`.** A function of the regions taking the same
 value on the two sides of every `β`-arc takes the same value on two regions of a common
 component. For instance, two regions are in different components when some set of regions
@@ -236,6 +246,15 @@ theorem alphaComponentDomain_congr (h : H.SameAlphaComponent r₀ r₁) :
       alphaComponentDomain_of_sameAlphaComponent (hr.trans h)]
   · rw [alphaComponentDomain_of_not_sameAlphaComponent hr,
       alphaComponentDomain_of_not_sameAlphaComponent fun hr' => hr (hr'.trans h.symm)]
+
+/-- Moving the basepoints, along the identity relabelling of the regions, does not change the
+domains of the components of `Σ - α`. -/
+@[simp]
+theorem alphaComponentDomain_mapRegion_id {Basepoint' : Type*} (b : Basepoint' → Region)
+    (r₀ : Region) :
+    (H.mapRegion Function.surjective_id b).alphaComponentDomain r₀ =
+      H.alphaComponentDomain r₀ := by
+  simp only [alphaComponentDomain, sameAlphaComponent_mapRegion_id_iff]
 
 variable (H)
 
