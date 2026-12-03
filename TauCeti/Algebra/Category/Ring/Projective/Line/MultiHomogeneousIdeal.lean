@@ -90,15 +90,9 @@ theorem multiHomogeneousIdeal_bot_unimodularRow_eq_top_iff (Φ : MvPolynomial ι
       exact ((MvPolynomial.multiHomogeneousIdeal_bot_eq_top_iff Φ φ _).mp h_top).left i
     choose x hx using fun i ↦ (mem_affineChart_iff_exists_affinePt (q i)).mp (h_fst i)
     refine ⟨x, hx, ?_⟩
-    have hq : (fun i ↦ affinePt (x i)) = q := funext hx
-    rw [← hq, multiHomogeneousIdeal_unimodularRow_affinePt, Ideal.map_bot (f := φ), sup_bot_eq,
-      Ideal.span_singleton_eq_top] at h_top
-    exact h_top
+    simpa [← hx, Ideal.span_singleton_eq_top] using h_top
   · rintro ⟨x, hx, h_unit⟩
-    have hq : (fun i ↦ affinePt (x i)) = q := funext hx
-    rw [← hq, multiHomogeneousIdeal_unimodularRow_affinePt, Ideal.map_bot (f := φ), sup_bot_eq,
-      Ideal.span_singleton_eq_top]
-    exact h_unit
+    simpa [← hx, Ideal.span_singleton_eq_top] using h_unit
 
 end MultiHomogeneousIdeal
 

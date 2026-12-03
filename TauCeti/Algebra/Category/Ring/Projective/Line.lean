@@ -296,7 +296,7 @@ theorem mem_affineChart_iff_exists_affinePt (q : projLine.obj B) :
       rw [← hε]
       ext
       · simp [← hu]
-      · rfl
+      · simp
     exact (eq_and_eq_of_smul_unimodularRow_eq h_eq).right.symm
   · rintro ⟨x, rfl⟩
     exact affinePt_mem_affineChart x
