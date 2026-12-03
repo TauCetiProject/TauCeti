@@ -146,31 +146,43 @@ section Spanning
 
 variable {i : I} (C : Submodule K (HalfSerre D q))
 
-/-- The span of the products `c θᵢⁿ` with `c ∈ C`. -/
-private def mulPowSpan (i : I) : Submodule K (HalfSerre D q) :=
-  Submodule.span K {y | ∃ c ∈ C, ∃ n : ℕ, y = c * halfSerreGenerator D q i ^ n}
+variable (i) in
+/-- The map `c ↦ ∑ₙ cₙ θᵢⁿ` from finitely supported sequences in a subspace `C`. -/
+private def mulPowSum : (ℕ →₀ C) →ₗ[K] HalfSerre D q :=
+  Finsupp.lsum K fun n => LinearMap.mulRight K (halfSerreGenerator D q i ^ n) ∘ₗ C.subtype
+
+private theorem mulPowSum_apply (c : ℕ →₀ C) :
+    mulPowSum i C c = c.sum fun n x => (x : HalfSerre D q) * halfSerreGenerator D q i ^ n := by
+  rw [mulPowSum, Finsupp.lsum_apply]
+  -- Each summand is right multiplication by `θᵢⁿ` composed with the inclusion of `C`.
+  exact Finsupp.sum_congr fun n _ => rfl
+
+private theorem mulPowSum_single (n : ℕ) (c : C) :
+    mulPowSum i C (Finsupp.single n c) = (c : HalfSerre D q) * halfSerreGenerator D q i ^ n := by
+  rw [mulPowSum_apply, Finsupp.sum_single_index (by simp)]
 
 variable (hθ : ∀ j, j ≠ i → ∀ c ∈ C, halfSerreGenerator D q j * c ∈ C)
   (had : ∀ c ∈ C, halfSerreAd D q i c ∈ C)
   (hσ : ∀ c ∈ C, halfSerreScale D q (cartanBraiding D q i) c ∈ C)
 include hθ had hσ
 
-/-- Left multiplication by a generator preserves the span of the `c θᵢⁿ`. -/
-private theorem generator_mul_mem_mulPowSpan (j : I) {y : HalfSerre D q}
-    (hy : y ∈ mulPowSpan C i) : halfSerreGenerator D q j * y ∈ mulPowSpan C i := by
-  induction hy using Submodule.span_induction with
-  | mem y hy =>
-    obtain ⟨c, hc, n, rfl⟩ := hy
+/-- Left multiplication by a generator preserves the span of the `c θᵢⁿ`, `c ∈ C`. -/
+private theorem generator_mul_mem_range_mulPowSum (j : I) {y : HalfSerre D q}
+    (hy : y ∈ LinearMap.range (mulPowSum i C)) :
+    halfSerreGenerator D q j * y ∈ LinearMap.range (mulPowSum i C) := by
+  obtain ⟨f, rfl⟩ := hy
+  induction f using Finsupp.induction_linear with
+  | zero => simp
+  | add f g hf hg => rw [map_add, mul_add]; exact add_mem hf hg
+  | single n c =>
+    rw [mulPowSum_single]
     by_cases hij : j = i
     · subst hij
       rw [← mul_assoc, halfSerreGenerator_mul_eq_halfSerreAd_add, add_mul, mul_assoc, ← pow_succ']
-      exact add_mem (Submodule.subset_span ⟨_, had c hc, n, rfl⟩)
-        (Submodule.subset_span ⟨_, hσ c hc, n + 1, rfl⟩)
+      exact add_mem ⟨Finsupp.single n ⟨_, had c c.property⟩, mulPowSum_single C n _⟩
+        ⟨Finsupp.single (n + 1) ⟨_, hσ c c.property⟩, mulPowSum_single C (n + 1) _⟩
     · rw [← mul_assoc]
-      exact Submodule.subset_span ⟨_, hθ j hij c hc, n, rfl⟩
-  | zero => simp
-  | add x y _ _ hx hy => rw [mul_add]; exact add_mem hx hy
-  | smul a x _ hx => rw [mul_smul_comm]; exact Submodule.smul_mem _ a hx
+      exact ⟨Finsupp.single n ⟨_, hθ j hij c c.property⟩, mulPowSum_single C n _⟩
 
 /-- **The `c θᵢⁿ`, `c ∈ C`, span the Serre half algebra** for any subspace `C` containing `1` and
 stable under left multiplication by the `θⱼ`, `j ≠ i`, under `ad θᵢ` and under `σᵢ`: every element
@@ -178,32 +190,19 @@ is a finite sum `∑ₙ cₙ θᵢⁿ` with each `cₙ ∈ C`. -/
 theorem exists_eq_sum_mul_halfSerreGenerator_pow_of_submodule (h1 : (1 : HalfSerre D q) ∈ C)
     (y : HalfSerre D q) :
     ∃ c : ℕ →₀ C, y = c.sum fun n x => (x : HalfSerre D q) * halfSerreGenerator D q i ^ n := by
-  have htop : mulPowSpan C i = ⊤ := by
-    refine Submodule.eq_top_iff'.mpr fun y => ?_
+  suffices h : ∀ x : FreeAlgebra K I, ∀ v ∈ LinearMap.range (mulPowSum i C),
+      halfSerreMk D q x * v ∈ LinearMap.range (mulPowSum i C) by
     obtain ⟨x, rfl⟩ := halfSerreMk_surjective D q y
-    suffices h : ∀ v ∈ mulPowSpan C i, halfSerreMk D q x * v ∈ mulPowSpan C i by
-      simpa using h 1 (Submodule.subset_span ⟨1, h1, 0, by simp⟩)
-    induction x using FreeAlgebra.induction with
-    | grade0 r =>
-      intro v hv; simpa [Algebra.algebraMap_eq_smul_one] using Submodule.smul_mem _ r hv
-    | grade1 j => intro v hv; simpa using generator_mul_mem_mulPowSpan C hθ had hσ j hv
-    | mul x y hx hy => intro v hv; rw [map_mul, mul_assoc]; exact hx _ (hy v hv)
-    | add x y hx hy => intro v hv; rw [map_add, add_mul]; exact add_mem (hx v hv) (hy v hv)
-  have hy : y ∈ mulPowSpan C i := htop ▸ Submodule.mem_top
-  induction hy using Submodule.span_induction with
-  | mem y hy =>
-    obtain ⟨c, hc, n, rfl⟩ := hy
-    exact ⟨Finsupp.single n ⟨c, hc⟩, by simp⟩
-  | zero => exact ⟨0, by simp⟩
-  | add x y _ _ hx hy =>
-    obtain ⟨c, rfl⟩ := hx
-    obtain ⟨d, rfl⟩ := hy
-    exact ⟨c + d, (Finsupp.sum_add_index' (by simp) fun _ _ _ => by simp [add_mul]).symm⟩
-  | smul a x _ hx =>
-    obtain ⟨c, rfl⟩ := hx
-    refine ⟨a • c, ?_⟩
-    rw [Finsupp.sum_smul_index' (by simp), Finsupp.smul_sum]
-    simp
+    obtain ⟨c, hc⟩ := by
+      simpa using h x 1 ⟨Finsupp.single 0 ⟨1, h1⟩, by rw [mulPowSum_single]; simp⟩
+    exact ⟨c, by rw [← hc, mulPowSum_apply]⟩
+  intro x
+  induction x using FreeAlgebra.induction with
+  | grade0 r =>
+    intro v hv; simpa [Algebra.algebraMap_eq_smul_one] using Submodule.smul_mem _ r hv
+  | grade1 j => intro v hv; simpa using generator_mul_mem_range_mulPowSum C hθ had hσ j hv
+  | mul x y hx hy => intro v hv; rw [map_mul, mul_assoc]; exact hx _ (hy v hv)
+  | add x y hx hy => intro v hv; rw [map_add, add_mul]; exact add_mem (hx v hv) (hy v hv)
 
 end Spanning
 
@@ -289,38 +288,23 @@ theorem eq_zero_of_sum_mul_halfSerreGenerator_pow_eq_zero {i : I}
 /-! ### The decomposition -/
 
 variable (D q) in
-/-- The map `c ↦ ∑ₙ cₙ θᵢⁿ` from finitely supported sequences in the kernel of `Rᵢ`. -/
-private def kerMulPowSum (i : I) :
-    (ℕ →₀ LinearMap.ker (halfSerreRemoveRight D q hfac i)) →ₗ[K] HalfSerre D q :=
-  Finsupp.lsum K fun n =>
-    LinearMap.mulRight K (halfSerreGenerator D q i ^ n) ∘ₗ Submodule.subtype _
-
-private theorem kerMulPowSum_apply (i : I)
-    (c : ℕ →₀ LinearMap.ker (halfSerreRemoveRight D q hfac i)) :
-    kerMulPowSum D q hfac i c =
-      c.sum fun n x => (x : HalfSerre D q) * halfSerreGenerator D q i ^ n := by
-  rw [kerMulPowSum, Finsupp.lsum_apply]
-  -- Each summand is right multiplication by `θᵢⁿ` composed with the inclusion of `ker Rᵢ`.
-  exact Finsupp.sum_congr fun n _ => rfl
-
-variable (D q) in
 /-- **The decomposition `H = ⊕ₙ Cᵢ θᵢⁿ`** of the Serre half algebra along a simple generator, with
 `Cᵢ = ker Rᵢ`: the linear equivalence `c ↦ ∑ₙ cₙ θᵢⁿ`. It needs the geometric sums
 `1 + t + ⋯ + tⁿ`, `t = χ i i = qᵢ²`, to be nonzero. -/
 def halfSerreDecomposition (i : I)
     (hgeom : ∀ n, ∑ m ∈ range (n + 1), cartanBraiding D q i i ^ m ≠ 0) :
     (ℕ →₀ LinearMap.ker (halfSerreRemoveRight D q hfac i)) ≃ₗ[K] HalfSerre D q :=
-  LinearEquiv.ofBijective (kerMulPowSum D q hfac i)
+  LinearEquiv.ofBijective (mulPowSum i (LinearMap.ker (halfSerreRemoveRight D q hfac i)))
     ⟨by
       refine (injective_iff_map_eq_zero _).mpr fun c hc => ?_
       have h := eq_zero_of_sum_mul_halfSerreGenerator_pow_eq_zero hfac hgeom
         (c := c.mapRange Subtype.val rfl) (fun n => by simp)
-        (by rwa [Finsupp.sum_mapRange_index (by simp), ← kerMulPowSum_apply])
+        (by rwa [Finsupp.sum_mapRange_index (by simp), ← mulPowSum_apply])
       ext n
       simpa using DFunLike.congr_fun h n,
     fun y => by
       obtain ⟨c, rfl⟩ := exists_eq_sum_mul_halfSerreGenerator_pow hfac i y
-      exact ⟨c, kerMulPowSum_apply hfac i c⟩⟩
+      exact ⟨c, (mulPowSum_apply _ c).symm⟩⟩
 
 /-- The decomposition sends `c` to `∑ₙ cₙ θᵢⁿ`. -/
 @[simp]
@@ -329,7 +313,7 @@ theorem halfSerreDecomposition_apply (i : I)
     (c : ℕ →₀ LinearMap.ker (halfSerreRemoveRight D q hfac i)) :
     halfSerreDecomposition D q hfac i hgeom c =
       c.sum fun n x => (x : HalfSerre D q) * halfSerreGenerator D q i ^ n :=
-  kerMulPowSum_apply hfac i c
+  mulPowSum_apply _ c
 
 /-- The inverse of the decomposition reads off the single component of `c θᵢⁿ`, `c ∈ ker Rᵢ`. -/
 @[simp]

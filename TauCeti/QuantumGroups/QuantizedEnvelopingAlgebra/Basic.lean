@@ -294,8 +294,10 @@ inductive Rel (D : CartanDatum ι X Y) (q : K) :
   | serre_f {i j : ι} (hij : i ≠ j) :
       Rel D q (serreSum D q (fun l => FreeAlgebra.ι K (.f l)) i j) 0
 
-/-- The `q`-commutator string of length `1 - aᵢⱼ` is `(-1)^(1 - aᵢⱼ)` times the quantum Serre
-combination: at that length the twist exponent `aᵢⱼ + r - 1` vanishes and the sum is reversed. -/
+/-- The `q`-commutator string of length `serreLength i j` is `(-1)^(serreLength i j)` times the
+quantum Serre combination. For `i ≠ j` the length is `1 - aᵢⱼ`, at which the twist exponent
+`aᵢⱼ + r - 1` vanishes and the sum is the Serre sum reversed; for `i = j` the length is `0` and both
+sides are `xᵢ`. -/
 theorem qCommString_serreLength {A : Type*} [Ring A] [Algebra K A]
     (D : CartanDatum ι X Y) (q : K) (x : ι → A) (i j : ι) :
     qCommString (q ^ D.symmetrizer i) (D.cartan i j) (x i) (x j) (D.serreLength i j) =
