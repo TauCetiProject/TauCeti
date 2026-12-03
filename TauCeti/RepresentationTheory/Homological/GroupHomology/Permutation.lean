@@ -26,8 +26,10 @@ This is the computation of the first page of the spectral sequence of a group ac
 of permutation representations, such as a general linear group acting on a complex of unimodular
 frames (`HomologicalComplex.groupHyperhomologySpectralSequence`, whose first page is
 `E¹_(p,q) = H_q(G, C_p)`): when `C_p` is the permutation representation of a transitive `G`-set,
-`E¹_(p,q)` is the homology of the stabilizer of a point, and the differentials between such terms
-are maps induced by inclusions of stabilizers.
+`E¹_(p,q)` is the homology of the stabilizer of a point. A differential between such terms is
+induced by a stabilizer inclusion when its coefficient map sends the chosen basis vector to the
+chosen basis vector and the corresponding stabilizers are nested, as above. General boundaries
+can involve sums and conjugations.
 
 ## Main definitions
 
