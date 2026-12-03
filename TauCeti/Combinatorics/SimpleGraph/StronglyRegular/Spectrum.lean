@@ -174,7 +174,7 @@ theorem IsSRGWith.srgEigenvalues_compl (h : G.IsSRGWith n k ℓ μ) (htop : G �
   classical
   obtain ⟨v, _, _⟩ := ne_bot_iff_exists_adj.1 hbot
   have hk : k + 1 ≤ n := h.succ_le_card v
-  have hℓ : 2 * k - ℓ ≤ n := h.two_mul_sub_le_of_ne_bot hbot
+  have hℓ : 2 * k - ℓ ≤ n := h.two_mul_sub_le v
   have hμ : 2 * k - μ + 2 ≤ n := h.two_mul_sub_add_two_le_of_ne_top htop
   have hk2 : k ≤ 2 * k := by omega
   have hcastℓ : ℓ ≤ 2 * k := (h.lt_of_ne_bot hbot).le.trans hk2

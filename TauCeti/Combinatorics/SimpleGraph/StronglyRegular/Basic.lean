@@ -18,12 +18,11 @@ A finite simple graph `G` with adjacency matrix `A` is strongly regular with par
 `A² = (ℓ - μ) A + (k - μ) I + μ J`, where `J` is the all-ones matrix. Since the `(v, w)` entry of
 `A²` counts the common neighbours of `v` and `w`, an identity `A² = a A + b I + c J` says that
 every degree is `b + c`, that adjacent vertices have `a + c` common neighbours and that distinct
-nonadjacent vertices have `c`. This file proves this dictionary and the parameter inequalities
-that hold away from the complete and the edgeless graphs.
+nonadjacent vertices have `c`. This file proves this dictionary and bounds on the parameters.
 
 Mathlib's `SimpleGraph.IsSRGWith` admits the complete graph (with every `μ`) and the edgeless
-graph (with every `ℓ`); the matrix equation and its converse hold in these cases as well, while
-the parameter bounds exclude them by hypothesis.
+graph (with every `ℓ`). The matrix equation and its converse hold in these cases as well; the
+parameter bounds specify separately when a nonadjacent pair, an edge, or just a vertex is needed.
 
 ## Main results
 
@@ -38,9 +37,9 @@ the parameter bounds exclude them by hypothesis.
 * `SimpleGraph.IsSRGWith.le_of_ne_top`, `SimpleGraph.IsSRGWith.lt_of_ne_bot`: `μ ≤ k` when `G` is
   not complete, and `ℓ < k` when `G` has an edge.
 * `SimpleGraph.IsSRGWith.two_mul_sub_add_two_le_of_ne_top` and
-  `SimpleGraph.IsSRGWith.two_mul_sub_le_of_ne_bot`: the complement's adjacent and nonadjacent
-  common-neighbour parameters do not truncate when the graph is not complete and when it has an
-  edge, respectively.
+  `SimpleGraph.IsSRGWith.two_mul_sub_le`: the complement's adjacent and nonadjacent
+  common-neighbour parameters do not truncate when the graph is not complete and when it has a
+  vertex, respectively.
 * `SimpleGraph.IsSRGWith.succ_le_card`: `k + 1 ≤ n` when the graph has a vertex.
 * `SimpleGraph.IsSRGWith.ne_bot`: a strongly regular graph with `0 < μ` that is not complete has
   an edge.
@@ -161,15 +160,21 @@ theorem IsSRGWith.two_mul_sub_add_two_le_of_ne_top (h : G.IsSRGWith n k ℓ μ) 
     h.card] at hcard
   omega
 
-/-- If a strongly regular graph has an edge, then `2 * k - ℓ ≤ n`: the union of the
-neighborhoods of an adjacent pair has at most `n` vertices. This ensures that the nonadjacent
-common-neighbor parameter in `SimpleGraph.IsSRGWith.compl` does not truncate. -/
-theorem IsSRGWith.two_mul_sub_le_of_ne_bot (h : G.IsSRGWith n k ℓ μ) (hbot : G ≠ ⊥) :
-    2 * k - ℓ ≤ n := by
+/-- In a strongly regular graph with a vertex, `2 * k - ℓ ≤ n`. The degree is zero if the graph
+is edgeless; otherwise, the union of the neighborhoods of an adjacent pair has at most `n`
+vertices. This ensures that the nonadjacent common-neighbor parameter in
+`SimpleGraph.IsSRGWith.compl` does not truncate. -/
+theorem IsSRGWith.two_mul_sub_le (h : G.IsSRGWith n k ℓ μ) (v : V) : 2 * k - ℓ ≤ n := by
   classical
-  obtain ⟨a, b, hab⟩ := ne_bot_iff_exists_adj.1 hbot
-  rw [← h.card_neighborFinset_union_of_adj hab, ← h.card]
-  exact Finset.card_le_univ _
+  by_cases hbot : G = ⊥
+  · subst G
+    have hk : k = 0 := by
+      rw [← h.regular v, degree_eq_zero]
+      exact IsIsolated.bot
+    simp only [hk, Nat.mul_zero, Nat.zero_sub, Nat.zero_le]
+  · obtain ⟨a, b, hab⟩ := ne_bot_iff_exists_adj.1 hbot
+    rw [← h.card_neighborFinset_union_of_adj hab, ← h.card]
+    exact Finset.card_le_univ _
 
 /-- A strongly regular graph with `0 < μ` that is not complete has an edge. -/
 theorem IsSRGWith.ne_bot (h : G.IsSRGWith n k ℓ μ) (hμ : 0 < μ) (htop : G ≠ ⊤) : G ≠ ⊥ := by
