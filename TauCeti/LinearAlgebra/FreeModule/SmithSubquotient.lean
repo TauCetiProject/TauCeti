@@ -11,7 +11,6 @@ public import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
 public import Mathlib.Algebra.Module.Torsion.Basic
 public import TauCeti.Algebra.Module.Submodule.Quotient
 import TauCeti.Algebra.Module.Torsion.Basic
-import TauCeti.Algebra.Module.Torsion.Injective
 import TauCeti.LinearAlgebra.Span.Basic
 
 /-!
@@ -319,7 +318,7 @@ private theorem map_topEquiv_symm_eq (snf : Basis.SmithNormalForm N ι n) :
       (span R (Set.range fun j ↦ snf.a j • snf.bM (snf.f j))).comap
         (⊤ : Submodule R M).subtype := by
   rw [map_equiv_eq_comap_symm, LinearEquiv.symm_symm, ← snf.eq_span_range_smul]
-  rfl
+  exact congrArg (comap · N) (LinearMap.ext fun x ↦ by simp)
 
 /-- **The quotient by a submodule in Smith normal form.** If `N` has a Smith normal form with
 diagonal coefficients `a j` along the selected basis vectors `bM (f j)` of `M`, then `M ⧸ N` is
@@ -338,6 +337,32 @@ theorem quotientEquiv_mk_fst (snf : Basis.SmithNormalForm N ι n) (x : M) (j : F
     (snf.quotientEquiv (Submodule.Quotient.mk x)).1 j =
       Ideal.Quotient.mk _ (snf.bM.repr x (snf.f j)) := by
   simp [quotientEquiv]
+
+/-- The free component of the class of `x` under `quotientEquiv` is the remainder of `x` off the
+selected basis vectors. -/
+@[simp]
+theorem coe_quotientEquiv_mk_snd (snf : Basis.SmithNormalForm N ι n) (x : M) :
+    ((snf.quotientEquiv (Submodule.Quotient.mk x)).2 : M) =
+      x - ∑ j, snf.bM.repr x (snf.f j) • snf.bM (snf.f j) := by
+  simp [quotientEquiv]
+
+/-- The inverse of `quotientEquiv` sends the classes of coordinates `c j` and a vector `w` off the
+selected basis vectors to the class of `∑ j, c j • bM (f j) + w`. -/
+@[simp]
+theorem quotientEquiv_symm_apply (snf : Basis.SmithNormalForm N ι n) (c : Fin n → R)
+    (w : span R (snf.bM '' (Set.range snf.f)ᶜ)) :
+    snf.quotientEquiv.symm (fun j ↦ Ideal.Quotient.mk _ (c j), w) =
+      Submodule.Quotient.mk (∑ j, c j • snf.bM (snf.f j) + w) := by
+  -- a vector off the selected basis vectors has no coordinates along them
+  have h0 : ∀ j, snf.bM.repr w (snf.f j) = 0 := fun j ↦
+    Finsupp.notMem_support_iff.1 fun h ↦ (snf.bM.mem_span_image.1 w.property) h ⟨j, rfl⟩
+  have hc : ∀ j, snf.bM.repr (∑ j', c j' • snf.bM (snf.f j') + w) (snf.f j) = c j := fun j ↦ by
+    classical
+    simp [h0, Finsupp.single_apply, snf.f.injective.eq_iff]
+  rw [LinearEquiv.symm_apply_eq]
+  ext j
+  · rw [quotientEquiv_mk_fst, hc]
+  · simp_rw [coe_quotientEquiv_mk_snd, hc, add_sub_cancel_left]
 
 /-- A class whose free part under `quotientEquiv` vanishes is the image of its cyclic part. -/
 private theorem quotientEquiv_symm_fst_zero_of_snd_eq_zero
@@ -387,9 +412,7 @@ factors. -/
 theorem coe_torsionQuotientEquiv_symm_apply (snf : Basis.SmithNormalForm N ι n)
     (c : ∀ j, R ⧸ Ideal.span ({snf.a j} : Set R)) :
     (snf.torsionQuotientEquiv.symm c : M ⧸ N) = snf.quotientEquiv.symm (c, 0) := by
-  simp only [torsionQuotientEquiv, LinearEquiv.trans_symm, LinearEquiv.symm_symm,
-    LinearEquiv.trans_apply, LinearMap.coe_torsionEquivOfInjective_apply]
-  rfl
+  simp [torsionQuotientEquiv, cyclicInclusion]
 
 /-- `torsionQuotientEquiv` is the cyclic part of `quotientEquiv`: with `quotientEquiv_mk_fst`, it
 sends the class of `x` to the classes of the coordinates of `x` along the selected basis

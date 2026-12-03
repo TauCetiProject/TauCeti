@@ -11,7 +11,6 @@ public import TauCeti.LinearAlgebra.FreeModule.CardQuotient
 public import TauCeti.LinearAlgebra.Determinant.Basic
 public import TauCeti.Algebra.Module.Torsion.Basic
 public import TauCeti.LinearAlgebra.FreeModule.SmithSubquotient
-import TauCeti.Algebra.Module.Torsion.Injective
 public import Mathlib.RingTheory.Ideal.Int
 
 /-!
@@ -38,11 +37,12 @@ equals that of `k ⧸ (det (𝟙 - φ_*))`, and over `ℤ` it is finite of order
 the fibre embeds in `Hₙ(F)`, so every torsion class comes from the fibre. When `φ_*` has
 eigenvalue one, as for a surface mapping torus with first Betti number above one, the cokernel
 also has a free part, and the torsion keeps only its cyclic factors. Over a principal ideal domain,
-with `Hₙ₊₁(F)` free of finite rank, a Smith normal form of the image of `𝟙 - φ_*` writes the
-torsion of `Hₙ₊₁(T_φ)` as `∏ j, k ⧸ (a j)`, with as many nonzero `a j` as the rank of
-`𝟙 - φ_*`; over `ℤ` its order is `∏ j, |a j|`. For `H₁(F; ℤ) = ℤ²` and `φ_* = [[1, m], [0, 1]]`
-with `m ≠ 0`, the image of `𝟙 - φ_*` is `mℤ × 0`, with Smith coefficient `m`, so the torsion of
-`H₁(T_φ; ℤ)` is cyclic of order `|m|`, although `det (𝟙 - φ_*) = 0`.
+with `Hₙ₊₁(F)` free of finite rank, the torsion of `Hₙ₊₁(T_φ)` is `∏ j, k ⧸ (a j)` for some
+nonzero `a j`, as many as the rank of `𝟙 - φ_*`. Over `ℤ`, if the image of `𝟙 - φ_*` has a Smith
+normal form with diagonal coefficients `a j`, the torsion has order `∏ j, |a j|`. For
+`H₁(F; ℤ) = ℤ²` and `φ_* = [[1, m], [0, 1]]` with `m ≠ 0`, the image of `𝟙 - φ_*` is `mℤ × 0`,
+with Smith coefficient `m`, so the torsion of `H₁(T_φ; ℤ)` is cyclic of order `|m|`, although
+`det (𝟙 - φ_*) = 0`.
 
 In degree one the torsion-freeness hypothesis always holds, since `H₀(F)` is free on the path
 components of `F`. When `H₁(F; ℤ)` is free of finite rank, as for a closed orientable surface, and
@@ -60,9 +60,10 @@ cokernel of `1 - φ_*`, and its order as `|det (1 - φ_*)|`.
 * `TauCeti.MappingTorus.torsionWangCokernelEquiv`: for every monodromy, the torsion of
   `Hₙ₊₁(T_φ)` is the torsion of the cokernel of `𝟙 - φ_*` on `Hₙ₊₁(F)`.
 * `TauCeti.MappingTorus.exists_torsion_homology_linearEquiv`: over a principal ideal domain it is
-  `∏ j, k ⧸ (a j)` for the nonzero Smith coefficients `a j` of the image of `𝟙 - φ_*`.
+  `∏ j, k ⧸ (a j)` for some nonzero `a j`, as many as the rank of `𝟙 - φ_*`.
 * `TauCeti.MappingTorus.natCard_torsion_homology_eq_prod_natAbs`: over `ℤ` its order is
-  `∏ j, |a j|`.
+  `∏ j, |a j|` for the diagonal coefficients `a j` of a Smith normal form of the image of
+  `𝟙 - φ_*`.
 
 See A. Hatcher, *Algebraic Topology*, Section 2.2, for the Wang sequence of a mapping torus.
 -/
@@ -220,9 +221,8 @@ theorem card_torsion_homology_one_eq_natAbs_det {F : Type} [TopologicalSpace F]
 
 /-- **The torsion of the homology of a mapping torus over a principal ideal domain, for every
 monodromy.** If `Hₙ₊₁(F)` is free of finite rank and `Hₙ(F)` is torsion-free, the torsion of
-`Hₙ₊₁(T_φ)` is a product `∏ j, k ⧸ (a j)` of cyclic modules, with as many nonzero `a j` as the
-rank of `𝟙 - φ_*` on `Hₙ₊₁(F)`: the `a j` are the diagonal coefficients of a Smith normal form of
-the image of `𝟙 - φ_*`. -/
+`Hₙ₊₁(T_φ)` is a product `∏ j, k ⧸ (a j)` of cyclic modules for some nonzero `a j`, as many as
+the rank of `𝟙 - φ_*` on `Hₙ₊₁(F)`. -/
 theorem exists_torsion_homology_linearEquiv [IsPrincipalIdealRing k] (n : ℕ)
     [Module.Free k ((((singularChainComplexFunctor (ModuleCat.{w} k)).obj
       (ModuleCat.of k k)).obj (TopCat.of F)).homology (n + 1))]
