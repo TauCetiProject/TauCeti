@@ -27,8 +27,9 @@ gives the full-period degree sums of Gleason, Lim and Xu (equations (5.2) and (5
 §5.1), through which Chen's invariant-line criterion describes crystalline monodromy groups.
 
 The jump behaves like an additive valuation: it is invariant under multiplication by units, and
-`min (filtrationJump F v) (filtrationJump F w) ≤ filtrationJump F (v + w)`, with equality when the
-two jumps differ.
+for an exhaustive and separated decreasing filtration,
+`min (filtrationJump F v) (filtrationJump F w) ≤ filtrationJump F (v + w)` when `v + w ≠ 0`, with
+equality when `v` and `w` are nonzero with different jumps.
 
 ## Main definitions
 
@@ -196,11 +197,11 @@ end DivisionSemiring
 
 /-! ### The ultrametric inequality -/
 
-/-- For a decreasing filtration, the jump of a sum is at least the smaller of the jumps of the
-summands. -/
-theorem HasFiltrationJump.min_le_of_add (hF : Antitone F) (hv : HasFiltrationJump F v a)
-    (hw : HasFiltrationJump F w b) (hvw : HasFiltrationJump F (v + w) d) : min a b ≤ d :=
-  (hvw.mem_iff hF).1 (add_mem (hF (min_le_left a b) hv.mem) (hF (min_le_right a b) hw.mem))
+/-- For a decreasing filtration, if `v ∈ F a` and `w ∈ F b`, then the jump of `v + w` is at least
+`min a b`. -/
+theorem HasFiltrationJump.min_le_of_add (hF : Antitone F) (hv : v ∈ F a) (hw : w ∈ F b)
+    (hvw : HasFiltrationJump F (v + w) d) : min a b ≤ d :=
+  (hvw.mem_iff hF).1 (add_mem (hF (min_le_left a b) hv) (hF (min_le_right a b) hw))
 
 /-- For an exhaustive and separated decreasing filtration, the jump of a nonzero sum is at least
 the smaller of the jumps of the summands. -/
@@ -211,9 +212,9 @@ theorem min_le_filtrationJump_add (hF : Antitone F) (hex : ⨆ i, F i = ⊤) (hs
   · simp
   rcases eq_or_ne w 0 with rfl | hw
   · simp
-  exact (hasFiltrationJump_filtrationJump hF hex hsep hv).min_le_of_add hF
-    (hasFiltrationJump_filtrationJump hF hex hsep hw)
-    (hasFiltrationJump_filtrationJump hF hex hsep hvw)
+  exact (hasFiltrationJump_filtrationJump hF hex hsep hvw).min_le_of_add hF
+    (hasFiltrationJump_filtrationJump hF hex hsep hv).mem
+    (hasFiltrationJump_filtrationJump hF hex hsep hw).mem
 
 /-! ### Pulling back along a map -/
 
@@ -235,11 +236,11 @@ theorem filtrationJump_comap (f : M →ₛₗ[τ] N) :
     filtrationJump (fun i ↦ (G i).comap f) v = filtrationJump G (f v) := by
   simp [filtrationJump]
 
-/-- A map carrying each step `F i` into `G i` does not decrease jumps, for `G` decreasing. -/
+/-- A map carrying each step `F i` into `G i` does not decrease jumps, for `G` decreasing: if
+`v ∈ F a` and `f v` has jump `b`, then `a ≤ b`. -/
 theorem HasFiltrationJump.le_of_le_comap (hG : Antitone G) {f : M →ₛₗ[τ] N}
-    (hf : ∀ i, F i ≤ (G i).comap f) (hv : HasFiltrationJump F v a)
-    (hfv : HasFiltrationJump G (f v) b) : a ≤ b :=
-  (hfv.mem_iff hG).1 (hf a hv.mem)
+    (hf : ∀ i, F i ≤ (G i).comap f) (hv : v ∈ F a) (hfv : HasFiltrationJump G (f v) b) : a ≤ b :=
+  (hfv.mem_iff hG).1 (hf a hv)
 
 end Comap
 
@@ -260,11 +261,12 @@ theorem hasFiltrationJump_neg_iff : HasFiltrationJump F (-v) a ↔ HasFiltration
 theorem filtrationJump_neg : filtrationJump F (-v) = filtrationJump F v := by
   simp [filtrationJump]
 
-/-- For a decreasing filtration, if `v` and `w` have jumps `a < b` then `v + w` has jump `a`. -/
+/-- For a decreasing filtration, if `v` has jump `a` and `w ∈ F b` with `a < b`, then `v + w` has
+jump `a`. -/
 theorem HasFiltrationJump.add_of_lt (hF : Antitone F) (hv : HasFiltrationJump F v a)
-    (hw : HasFiltrationJump F w b) (hab : a < b) : HasFiltrationJump F (v + w) a :=
-  have hw' : w ∈ F (a + 1) := hF (Int.add_one_le_of_lt hab) hw.mem
-  ⟨add_mem hv.mem (hF hab.le hw.mem), fun h ↦ hv.notMem_add_one (((F _).add_mem_iff_left hw').1 h)⟩
+    (hw : w ∈ F b) (hab : a < b) : HasFiltrationJump F (v + w) a :=
+  have hw' : w ∈ F (a + 1) := hF (Int.add_one_le_of_lt hab) hw
+  ⟨add_mem hv.mem (hF hab.le hw), fun h ↦ hv.notMem_add_one (((F _).add_mem_iff_left hw').1 h)⟩
 
 /-- For an exhaustive and separated decreasing filtration, if `v ≠ 0` and
 `filtrationJump F v < filtrationJump F w`, then `v + w` has the jump of `v`. -/
@@ -274,7 +276,7 @@ theorem filtrationJump_add_of_lt (hF : Antitone F) (hex : ⨆ i, F i = ⊤) (hse
   rcases eq_or_ne w 0 with rfl | hw
   · simp
   exact ((hasFiltrationJump_filtrationJump hF hex hsep hv).add_of_lt hF
-    (hasFiltrationJump_filtrationJump hF hex hsep hw) hlt).filtrationJump_eq hF
+    (hasFiltrationJump_filtrationJump hF hex hsep hw).mem hlt).filtrationJump_eq hF
 
 /-- For an exhaustive and separated decreasing filtration, if the nonzero vectors `v` and `w`
 have different jumps, then the jump of `v + w` is the smaller of the two. -/
@@ -296,8 +298,8 @@ example {K : Type*} [Field K] (a : ℤ) :
     HasFiltrationJump (fun i : ℤ ↦ if i ≤ a then (⊤ : Submodule K K) else ⊥) 1 a := by
   constructor <;> simp
 
-/-- In `K e₁ ⊕ K e₂` with `F i = V` for `i ≤ -1`, `F i = K e₁` for `0 ≤ i ≤ 2` and `F i = 0` for
-`i ≥ 3`, the vector `e₁` has jump `2` and `e₁ + e₂` has jump `-1 = min 2 (-1)`. -/
+/-- In `K e₁ ⊕ K e₂` with `F i = K e₁ ⊕ K e₂` for `i ≤ -1`, `F i = K e₁` for `0 ≤ i ≤ 2` and
+`F i = 0` for `i ≥ 3`, the vector `e₁` has jump `2` and `e₁ + e₂` has jump `-1 = min 2 (-1)`. -/
 example {K : Type*} [Field K] :
     let e₁ : Fin 2 → K := Pi.single 0 1
     let e₂ : Fin 2 → K := Pi.single 1 1
