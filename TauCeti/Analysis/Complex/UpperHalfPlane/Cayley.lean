@@ -374,8 +374,13 @@ theorem mem_inter_ball_I_mul_one_sub_div_one_add {ζ : ℂ} (hζ : ‖ζ‖ ≤ 
     bijOn_I_mul_one_add_div_one_sub_closedBall_sdiff.mapsTo hmem, ?_⟩
   -- `‖1 - ζ‖ < ‖1 + ζ‖` is the Cayley inequality for `i ζ`, whose imaginary part is `re ζ`.
   have h := (norm_sub_I_lt_norm_add_I_iff (z := I * ζ)).2 (by simpa using hre)
-  rw [mem_ball_zero_iff, norm_div, norm_mul, norm_I, one_mul, div_lt_one (norm_pos_iff.2 h1)]
-  simpa [← mul_sub_one, ← mul_add_one, norm_sub_rev, add_comm 1 ζ] using h
+  have hsub : ‖I * ζ - I‖ = ‖1 - ζ‖ := by
+    rw [← mul_sub_one, norm_mul, norm_I, one_mul, norm_sub_rev]
+  have hadd : ‖I * ζ + I‖ = ‖1 + ζ‖ := by
+    rw [← mul_add_one, norm_mul, norm_I, one_mul, add_comm]
+  rw [mem_ball_zero_iff, norm_div, norm_mul, norm_I, one_mul, div_lt_one (norm_pos_iff.2 h1),
+    ← hsub, ← hadd]
+  exact h
 
 /-- The Cayley transform is complex differentiable away from its pole at `-i`. -/
 theorem differentiableOn_sub_I_div_add_I :

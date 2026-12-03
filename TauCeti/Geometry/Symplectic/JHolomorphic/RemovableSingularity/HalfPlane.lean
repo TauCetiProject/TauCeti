@@ -123,7 +123,7 @@ theorem contDiffOn_comp_neg_inv_and_integrableOn_of_finite_energy_inter
     integrableOn_norm_fderivWithin_comp_neg_inv_apply_one_sq (hu.of_le (by norm_num)) hCR
       (fun z hz ↦ hM _ (huK hz)) henergy⟩
   · exact fderivWithin_comp_neg_inv_apply_I_eq hw.2.2
-      ((hu.differentiableOn (by norm_num)).differentiableWithinAt_neg_inv hw)
+      ((hu.differentiableOn (by norm_num)).differentiableWithinAt_setOf_im_nonneg_neg_inv hw)
       (fun _ hz ↦ im_neg_inv_nonneg.2 hz)
       (uniqueDiffOn_setOfPred_le_im 0 w hw.1) (hCR _ (hDS hw)) (hJsq _ (huK (hDS hw)))
   · exact huL _ (hDS ⟨(hw0.symm.le : 0 ≤ w.im), hw⟩).2 (by simp [Complex.inv_im, hw0])

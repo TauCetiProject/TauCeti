@@ -413,25 +413,6 @@ theorem integrableOn_norm_fderiv_comp_inv_apply_one_sq [CompleteSpace E] {u : �
 
 /-! ### The coordinate `-z⁻¹` on the closed upper half-plane -/
 
-/-- If `u` is `C^n` on the part `{0 ≤ im z} ∩ {‖z‖ > R}` of the closed upper half-plane outside the
-disc of radius `R`, then `w ↦ u (-w⁻¹)` is `C^n` on the punctured half-disc
-`{0 ≤ im w} ∩ B(0, R⁻¹) \ {0}`. -/
-theorem _root_.ContDiffOn.comp_neg_inv_inter_ball_diff_singleton {u : ℂ → E} {R : ℝ}
-    {n : WithTop ℕ∞} (hu : ContDiffOn ℝ n u ({z | 0 ≤ z.im} ∩ (closedBall 0 R)ᶜ)) :
-    ContDiffOn ℝ n (fun w ↦ u (-w⁻¹)) ({z | 0 ≤ z.im} ∩ (ball 0 R⁻¹ \ {0})) :=
-  hu.comp ((contDiffOn_inv ℝ).neg.mono fun w (hw : w ∈ {z : ℂ | 0 ≤ z.im} ∩ (ball 0 R⁻¹ \ {0})) ↦
-    hw.2.2) (mapsTo_neg_inv_inter_ball_diff_singleton R)
-
-/-- If `u` is differentiable on the part `{0 ≤ im z} ∩ {‖z‖ > R}` of the closed upper half-plane
-outside the disc of radius `R`, then it is differentiable within the closed upper half-plane at
-`-w⁻¹` for every `w` in the punctured half-disc `{0 ≤ im w} ∩ B(0, R⁻¹) \ {0}`. -/
-theorem _root_.DifferentiableOn.differentiableWithinAt_neg_inv {u : ℂ → E} {R : ℝ}
-    (hu : DifferentiableOn ℝ u ({z | 0 ≤ z.im} ∩ (closedBall 0 R)ᶜ)) {w : ℂ}
-    (hw : w ∈ {z : ℂ | 0 ≤ z.im} ∩ (ball 0 R⁻¹ \ {0})) :
-    DifferentiableWithinAt ℝ u {z | 0 ≤ z.im} (-w⁻¹) :=
-  have hw' := mapsTo_neg_inv_inter_ball_diff_singleton R hw
-  (differentiableWithinAt_inter (isClosed_closedBall.isOpen_compl.mem_nhds hw'.2)).1 (hu _ hw')
-
 /-- **The energy near the end of a half-plane is the energy of the map read in the coordinate
 `w = -z⁻¹` near zero**, up to a constant. For a `C¹` solution of
 `∂ₜu = J(u) ∂ₛu` on `{0 ≤ im z} ∩ {‖z‖ > R}`, with derivatives within the closed upper half-plane
@@ -464,12 +445,10 @@ theorem integrableOn_norm_fderivWithin_comp_neg_inv_apply_one_sq {u : ℂ → E}
     exact pow_le_pow_left₀ (norm_nonneg _)
       ((fderivWithin ℝ u H z).norm_le_of_apply_I_eq (hCR z hz) (hM z hz) le_rfl) 2
   -- The change of variables `z = -w⁻¹`, whose derivative is `(w ^ 2)⁻¹`.
-  have hderiv (w : ℂ) (hw : w ≠ 0) : HasDerivAt (fun w : ℂ ↦ -w⁻¹) (w ^ 2)⁻¹ w := by
-    simpa using (hasDerivAt_inv hw).fun_neg
   have himage : IntegrableOn
       (fun w ↦ ‖deriv (fun w : ℂ ↦ -w⁻¹) w‖ ^ 2 • ‖fderivWithin ℝ u H (-w⁻¹)‖ ^ 2) D :=
     (integrableOn_image_iff_integrableOn_norm_deriv_sq_smul
-      (fun w (hw : w ∈ D) ↦ (hderiv w hw.2.2).differentiableAt) hDm
+      (fun w (hw : w ∈ D) ↦ (hasDerivAt_neg_inv hw.2.2).differentiableAt) hDm
       (fun a _ b _ h ↦ inv_injective (neg_injective h)) _).1 (hfull.mono_set hDS.image_subset)
   -- The derivative of the inverted map is that of `u` precomposed with multiplication by
   -- `(w ^ 2)⁻¹`.
@@ -480,9 +459,9 @@ theorem integrableOn_norm_fderivWithin_comp_neg_inv_apply_one_sq {u : ℂ → E}
         continuousOn_const).norm.pow 2).aestronglyMeasurable hDm)
       (ae_restrict_of_forall_mem hDm fun w hw ↦ ?_)
     rw [norm_pow, norm_norm, fderivWithin_comp_neg_inv_apply hw.2.2
-      ((hu.differentiableOn (by norm_num)).differentiableWithinAt_neg_inv hw)
+      ((hu.differentiableOn (by norm_num)).differentiableWithinAt_setOf_im_nonneg_neg_inv hw)
       (fun _ hz ↦ im_neg_inv_nonneg.2 hz) (uniqueDiffOn_setOfPred_le_im 0 w hw.1), mul_one,
-      (hderiv w hw.2.2).deriv, smul_eq_mul, ← mul_pow]
+      (hasDerivAt_neg_inv hw.2.2).deriv, smul_eq_mul, ← mul_pow]
     refine pow_le_pow_left₀ (norm_nonneg _) ?_ 2
     exact ((fderivWithin ℝ u H (-w⁻¹)).le_opNorm _).trans_eq (mul_comm _ _)
   -- The puncture is a null set.

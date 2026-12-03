@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Analysis.Complex.UpperHalfPlane.Topology
 public import TauCeti.Analysis.Normed.Field.AtInfinity
+public import Mathlib.Analysis.Calculus.ContDiff.Defs
+import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Normed.Module.Connected
 import Mathlib.Analysis.SpecialFunctions.Log.Basic
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
@@ -29,8 +31,9 @@ decay along the whole plane, provided it is continuous at sufficiently distant r
 
 A continuous injection of the closed upper half-plane sends every real point to the frontier of
 the image of the open half-plane.  The inversion `w ↦ -w⁻¹` preserves the closed upper
-half-plane, and so transfers limits at infinity in it to limits at `0`.  More generally, for real
-`c` the Möbius map `z ↦ c - z⁻¹` exchanges `0` with infinity and infinity with `c`: a function
+half-plane, and so transfers limits at infinity in it to limits at `0`, and smoothness on the
+half-plane outside a disc to smoothness on a punctured half-disc about `0`.  More generally, for
+real `c` the Möbius map `z ↦ c - z⁻¹` exchanges `0` with infinity and infinity with `c`: a function
 continuous on the closed upper half-plane with a limit at infinity, precomposed with this map and
 given that limit at `0`, stays continuous there, and now tends at infinity to its value at `c`. If
 the function is injective away from its zeros, so is the new one, provided the value at `0` is not
@@ -74,6 +77,9 @@ many points, such as the vertices of a tessellation, therefore keeps `ℍ` conne
   half-plane outside discs.
 * `TauCeti.bijOn_const_sub_inv_upperHalfPlaneSet`.
 * `TauCeti.tendsto_comp_neg_inv_nhdsWithin_zero`, `TauCeti.continuousOn_comp_neg_inv`.
+* `ContDiffOn.comp_neg_inv_inter_ball_diff_singleton`,
+  `DifferentiableOn.differentiableWithinAt_setOf_im_nonneg_neg_inv`: smoothness of `u` on the
+  half-plane outside a disc carries over to `w ↦ u (-w⁻¹)` on the punctured half-disc.
 * `TauCeti.continuousOn_update_comp_const_sub_inv`,
   `TauCeti.tendsto_update_comp_const_sub_inv_cobounded`,
   `TauCeti.insert_image_update_comp_const_sub_inv`,
@@ -315,6 +321,27 @@ theorem continuousOn_comp_neg_inv {α : Type*} [TopologicalSpace α] {f : ℂ �
     ContinuousOn (fun w => f (-w⁻¹)) ({w : ℂ | 0 ≤ w.im} \ {0}) := fun _ hw =>
   (hfc _ (im_neg_inv_nonneg.mpr hw.1)).comp (f := fun w : ℂ => -w⁻¹)
     (continuousAt_inv₀ hw.2).neg.continuousWithinAt fun _ hy => im_neg_inv_nonneg.mpr hy.1
+
+/-- If `u` is `C^n` on the part `{0 ≤ im z} ∩ {‖z‖ > R}` of the closed upper half-plane outside the
+disc of radius `R`, then `w ↦ u (-w⁻¹)` is `C^n` on the punctured half-disc
+`{0 ≤ im w} ∩ B(0, R⁻¹) \ {0}`. -/
+theorem _root_.ContDiffOn.comp_neg_inv_inter_ball_diff_singleton {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] {u : ℂ → E} {R : ℝ} {n : WithTop ℕ∞}
+    (hu : ContDiffOn ℝ n u ({z | 0 ≤ z.im} ∩ (closedBall 0 R)ᶜ)) :
+    ContDiffOn ℝ n (fun w ↦ u (-w⁻¹)) ({z | 0 ≤ z.im} ∩ (ball 0 R⁻¹ \ {0})) :=
+  hu.comp ((contDiffOn_inv ℝ).neg.mono fun w (hw : w ∈ {z : ℂ | 0 ≤ z.im} ∩ (ball 0 R⁻¹ \ {0})) ↦
+    hw.2.2) (mapsTo_neg_inv_inter_ball_diff_singleton R)
+
+/-- If `u` is differentiable on the part `{0 ≤ im z} ∩ {‖z‖ > R}` of the closed upper half-plane
+outside the disc of radius `R`, then it is differentiable within the closed upper half-plane at
+`-w⁻¹` for every `w` in the punctured half-disc `{0 ≤ im w} ∩ B(0, R⁻¹) \ {0}`. -/
+theorem _root_.DifferentiableOn.differentiableWithinAt_setOf_im_nonneg_neg_inv {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] {u : ℂ → E} {R : ℝ}
+    (hu : DifferentiableOn ℝ u ({z | 0 ≤ z.im} ∩ (closedBall 0 R)ᶜ)) {w : ℂ}
+    (hw : w ∈ {z : ℂ | 0 ≤ z.im} ∩ (ball 0 R⁻¹ \ {0})) :
+    DifferentiableWithinAt ℝ u {z | 0 ≤ z.im} (-w⁻¹) :=
+  have hw' := mapsTo_neg_inv_inter_ball_diff_singleton R hw
+  (differentiableWithinAt_inter (isClosed_closedBall.isOpen_compl.mem_nhds hw'.2)).1 (hu _ hw')
 
 /-- For real `c`, the Möbius map `z ↦ c - z⁻¹` carries the closed upper half-plane near infinity
 to the closed upper half-plane near `c`. -/
