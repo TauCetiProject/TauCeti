@@ -11,8 +11,9 @@ public import Mathlib.RepresentationTheory.Maschke
 public import Mathlib.Topology.Instances.ZMod
 public import TauCeti.FieldTheory.Finite.Four
 public import TauCeti.RepresentationTheory.LinearCharacter.Scalar
-public import TauCeti.Topology.Pi.FiniteSupport
+public import TauCeti.Topology.Constructions.Pi
 import Mathlib.LinearAlgebra.Basis.VectorSpace
+import TauCeti.LinearAlgebra.Finsupp.Pi
 import TauCeti.RepresentationTheory.FDRep.Basic
 
 /-!
@@ -119,32 +120,20 @@ example : ∃ (ω : GaloisField 2 2) (hω : ω ^ 3 = 1),
 
 section Continuity
 
-/-- The finitely supported sequences in `ℕ → ZMod 2`, as an `𝔽₂`-subspace: the range of the
-coercion from `ℕ →₀ ZMod 2`. -/
-abbrev finiteSupport : Submodule (ZMod 2) (ℕ → ZMod 2) :=
-  LinearMap.range (Finsupp.lcoeFun (R := ZMod 2) (α := ℕ) (M := ZMod 2))
-
-/-- A sequence lies in `finiteSupport` exactly when its support is finite. -/
-theorem mem_finiteSupport_iff {x : ℕ → ZMod 2} : x ∈ finiteSupport ↔ x.support.Finite := by
-  refine ⟨?_, fun h ↦ ⟨Finsupp.ofSupportFinite x h, rfl⟩⟩
-  rintro ⟨f, rfl⟩
-  simp [Finsupp.fun_support_eq]
-
-/-- The constant sequence `1` is not finitely supported. -/
-theorem one_notMem_finiteSupport : (1 : ℕ → ZMod 2) ∉ finiteSupport := by
-  rw [mem_finiteSupport_iff, Function.support_one]
-  exact Set.infinite_univ
-
 /-- **An abstract character trivial on a dense subgroup.** There is an additive character
 `ψ : ∏_{i ∈ ℕ} ℤ/2 → 𝔽₃^×` that is trivial on the finitely supported sequences and `-1` at the
 constant sequence `1`. -/
 theorem exists_addChar_eq_one_of_support_finite :
     ∃ ψ : AddChar (ℕ → ZMod 2) (ZMod 3),
       (∀ x : ℕ → ZMod 2, x.support.Finite → ψ x = 1) ∧ ψ 1 = -1 := by
-  obtain ⟨ℓ, hℓ1, hℓ⟩ := Submodule.exists_le_ker_of_notMem one_notMem_finiteSupport
+  -- The constant sequence `1` is not finitely supported.
+  have h1 : (1 : ℕ → ZMod 2) ∉ LinearMap.range (Finsupp.lcoeFun (R := ZMod 2)) := by
+    rw [Finsupp.mem_range_lcoeFun_iff, Function.support_one]
+    exact Set.infinite_univ
+  obtain ⟨ℓ, hℓ1, hℓ⟩ := Submodule.exists_le_ker_of_notMem h1
   have hsign : (-1 : ZMod 3) ^ 2 = 1 := by decide
   refine ⟨(AddChar.zmodChar 2 hsign).compAddMonoidHom ℓ.toAddMonoidHom, fun x hx ↦ ?_, ?_⟩
-  · have : ℓ x = 0 := hℓ (mem_finiteSupport_iff.2 hx)
+  · have : ℓ x = 0 := hℓ (Finsupp.mem_range_lcoeFun_iff.2 hx)
     simp [this]
   · have : ℓ 1 = 1 := by
       generalize ℓ 1 = c at hℓ1
