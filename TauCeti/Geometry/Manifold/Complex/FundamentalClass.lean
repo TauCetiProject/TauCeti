@@ -188,7 +188,7 @@ theorem localHomologyMap_complexHomologicalOrientation_of_mem_maximalAtlas {k : 
       (Complex.orientation.localOrientation Complex.finrank_real_complex).val := by
   set φ := e
   rw [complexHomologicalOrientation_apply_of_mem_maximalAtlas he hz]
-  have hσ : (((ContinuousLinearEquiv.refl ℝ ℂ : ℂ →L[ℝ] ℂ) : C(ℂ, ℂ)).comp
+  have hσ : ((ContinuousMap.ofClass (ContinuousLinearEquiv.refl ℝ ℂ : ℂ →L[ℝ] ℂ)).comp
       ((⟨fun y ↦ y - φ z, by fun_prop⟩ : C(ℂ, ℂ)).comp φ.sourceRestrict)) =
       (⟨fun y : φ.source ↦ φ y - φ z,
         φ.continuousOn.domRestrict.sub continuous_const⟩ : C(φ.source, ℂ)) :=
@@ -292,7 +292,7 @@ compact Riemann surfaces, for `k ≠ 0`, carries the fundamental class of `M` to
 theorem _root_.Diffeomorph.mapFundamentalClass_complexHomologicalOrientation [CompactSpace N]
     {k : ℕ∞ω} [NeZero k] (Φ : M ≃ₘ^k⟮𝓘(ℂ, ℂ), 𝓘(ℂ, ℂ)⟯ N) :
     (complexHomologicalOrientation M).mapFundamentalClass Complex.finrank_real_complex
-      (Φ.toHomeomorph : C(M, N)) = complexFundamentalClass N := by
+      Φ.toHomeomorph.toContinuousMap = complexFundamentalClass N := by
   rw [← comap_complexHomologicalOrientation Φ.toHomeomorph.isOpenEmbedding
     Φ.isLocalDiffeomorph]
   exact HomologicalOrientation.mapFundamentalClass_comap _ _ Φ.toHomeomorph
@@ -303,7 +303,7 @@ for `k ≠ 0`, carries `[M]` to `[N]`. -/
 theorem _root_.Diffeomorph.singularHomologyFunctor_map_complexFundamentalClass [CompactSpace N]
     {k : ℕ∞ω} [NeZero k] (Φ : M ≃ₘ^k⟮𝓘(ℂ, ℂ), 𝓘(ℂ, ℂ)⟯ N) :
     (((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj
-      (ModuleCat.of ℤ (ULift.{0} ℤ))).map (TopCat.ofHom (Φ.toHomeomorph : C(M, N)))).hom
+      (ModuleCat.of ℤ (ULift.{0} ℤ))).map (TopCat.ofHom Φ.toHomeomorph.toContinuousMap)).hom
         (complexFundamentalClass M) = complexFundamentalClass N := by
   rw [complexFundamentalClass_def, ← HomologicalOrientation.mapFundamentalClass_def]
   exact Φ.mapFundamentalClass_complexHomologicalOrientation
@@ -315,7 +315,7 @@ theorem _root_.Diffeomorph.mapFundamentalClass_complexHomologicalOrientation_com
     [CompactSpace N] {X : Type} [TopologicalSpace X] {k : ℕ∞ω} [NeZero k]
     (Φ : M ≃ₘ^k⟮𝓘(ℂ, ℂ), 𝓘(ℂ, ℂ)⟯ N) (f : C(N, X)) :
     (complexHomologicalOrientation M).mapFundamentalClass Complex.finrank_real_complex
-      (f.comp (Φ.toHomeomorph : C(M, N))) =
+      (f.comp Φ.toHomeomorph.toContinuousMap) =
       (complexHomologicalOrientation N).mapFundamentalClass Complex.finrank_real_complex f := by
   rw [← comap_complexHomologicalOrientation Φ.toHomeomorph.isOpenEmbedding
     Φ.isLocalDiffeomorph]

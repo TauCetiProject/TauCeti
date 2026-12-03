@@ -182,7 +182,7 @@ private theorem cellularChainRealizationLinearEquiv_cellularChainGroupMap_succ (
   simp only [ModuleCat.hom_comp, LinearMap.comp_apply] at hF
   have hd := LinearMap.congr_fun hlin
     ((cellularDifferential (univ : Set (Realization K)) (ModuleCat.of R R) n).hom b)
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe] at hd
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] at hd
   have hb : OrderedSimplicialChain.boundary R n (cellularChainRealizationLinearEquiv L R (n + 1)
       (cellularChainGroupMap (univ : Set (Realization K)) (univ : Set (Realization L))
         f.isCellular_realizationMap (ModuleCat.of R R) (n + 1) b)) =

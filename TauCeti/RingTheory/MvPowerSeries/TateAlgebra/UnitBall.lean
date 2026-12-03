@@ -522,8 +522,8 @@ noncomputable def canonicalReductionAlgEquiv :
     rw [Ideal.mem_comap, Huber.mem_topologicallyNilpotentIdeal,
       isTopologicallyNilpotent_iff_norm_lt_one, mem_ker_restrictedReduction]
     exact Iff.of_eq (by rw [RingEquiv.subringCongr_symm, RingEquiv.coe_subringCongr_apply])
-  AlgEquiv.ofRingEquiv
-    (f := (Ideal.quotientEquiv _ _ e₀ hmap.symm).trans restrictedReductionQuotientEquiv)
+  AlgEquiv.ofCommutes
+    (e := (Ideal.quotientEquiv _ _ e₀ hmap.symm).trans restrictedReductionQuotientEquiv)
     fun x ↦ by
       obtain ⟨c, rfl⟩ := residue_surjective (R := 𝒪[K]) x
       have hc : algebraMap K T c ∈ T° := Subring.mem_unitClosedBall.mpr
@@ -540,7 +540,7 @@ theorem canonicalReductionAlgEquiv_mk (f : Huber.powerBoundedSubring T) :
     canonicalReductionAlgEquiv (Ideal.Quotient.mk (Huber.topologicallyNilpotentIdeal T) f) =
       restrictedReduction
         ⟨f.val, (powerBoundedSubring_eq_unitClosedBall (σ := σ) (K := K)).le f.property⟩ := by
-  rw [canonicalReductionAlgEquiv, AlgEquiv.ofRingEquiv_apply, RingEquiv.trans_apply,
+  rw [canonicalReductionAlgEquiv, AlgEquiv.ofCommutes_apply, RingEquiv.trans_apply,
     Ideal.quotientEquiv_mk, restrictedReductionQuotientEquiv_mk]
   exact congrArg restrictedReduction (Subtype.ext (RingEquiv.coe_subringCongr_apply _ f))
 
