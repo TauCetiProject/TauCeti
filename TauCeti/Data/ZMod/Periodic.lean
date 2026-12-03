@@ -64,6 +64,17 @@ theorem val_add_one_eq_or {N : ℕ} [NeZero N] (k : ZMod N) :
     have hN : k.val + 1 = N := by have := k.val_lt; omega
     rw [hk, hN, ZMod.natCast_self, ZMod.val_zero, zero_add]
 
+/-- For even `N`, stepping by `1` in `ZMod N` reverses the parity of `val`. -/
+theorem even_val_add_one_iff {N : ℕ} (k : ZMod N) (hN : Even N) :
+    Even (k + 1).val ↔ ¬Even k.val := by
+  simp only [Nat.even_iff] at hN ⊢
+  by_cases h : N = 0
+  · subst N
+    change Int.natAbs ((show ℤ from k) + 1) % 2 = 0 ↔ ¬Int.natAbs (show ℤ from k) % 2 = 0
+    omega
+  · have : NeZero N := ⟨h⟩
+    rcases k.val_add_one_eq_or with h | h <;> omega
+
 /-- Stepping back by `1` in `ZMod N` (`N ≠ 0`): one more than the canonical representative of
 `k - 1` is `N` if `k = 0`, and `k.val` otherwise. -/
 theorem one_add_val_sub_one {N : ℕ} [NeZero N] (k : ZMod N) :

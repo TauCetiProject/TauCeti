@@ -42,6 +42,14 @@ power of `c`: `a ≡ b` modulo `c` gives `a ^ q ^ k ≡ b ^ q ^ k` modulo `c ^ (
 
 public section
 
+/-- If a ring map intertwines an endomorphism with the `q`-th power map, it intertwines
+its `n`-th iterate with the `q ^ n`-th power map. -/
+theorem RingHom.map_pow_endomorphism_apply {A B : Type*} [Semiring A] [Semiring B]
+    (f : A →+* B) {φ : A →+* A} {q : ℕ} (hφ : ∀ a, f (φ a) = f a ^ q)
+    (n : ℕ) (a : A) : f ((φ ^ n) a) = f a ^ q ^ n := by
+  have h : Function.Semiconj f φ (fun b : B ↦ b ^ q) := hφ
+  simpa only [RingHom.coe_pow, pow_iterate] using (h.iterate_right n).eq a
+
 namespace TauCeti
 
 /-- If a ring endomorphism `φ` satisfies `φ(q) = q ^ p`, its iterates satisfy
