@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 import TauCeti.LinearAlgebra.Matrix.Diagonal
+import TauCeti.LinearAlgebra.Matrix.OneSubVecMulVec
 
 /-!
 # Negative reflections of matrices
@@ -45,15 +46,19 @@ variable {n : Type*} [Fintype n] [DecidableEq n]
 def IsNegReflection {R : Type*} [Ring R] (J : Matrix n n R) : Prop :=
   ∃ u w : n → R, w ⬝ᵥ u = 2 ∧ J = vecMulVec u w - 1
 
+/-- Characterization of `Matrix.IsNegReflection` in terms of outer-product witnesses. -/
+theorem isNegReflection_iff {R : Type*} [Ring R] {J : Matrix n n R} :
+    IsNegReflection J ↔ ∃ u w : n → R, w ⬝ᵥ u = 2 ∧ J = vecMulVec u w - 1 :=
+  Iff.rfl
+
 /-- Every negative reflection is an involution: `J * J = 1`. -/
 @[simp]
 theorem IsNegReflection.mul_self {R : Type*} [Ring R] {J : Matrix n n R}
     (hJ : IsNegReflection J) : J * J = 1 := by
   rcases hJ with ⟨u, w, hdot, rfl⟩
-  have hsq : vecMulVec u w * vecMulVec u w = vecMulVec u w + vecMulVec u w := by
-    rw [vecMulVec_mul_vecMulVec, hdot, two_smul, vecMulVec_add]
-  rw [sub_mul, mul_sub, mul_sub, mul_one, one_mul, one_mul, hsq]
-  abel
+  have h := TauCeti.one_sub_vecMulVec_mul_inv (1 : Rˣ)
+    (by simpa only [Units.val_one, one_add_one_eq_two] using hdot)
+  simpa only [inv_one, Units.val_one, one_smul, ← neg_sub (1 : Matrix n n R), neg_mul_neg] using h
 
 /-- Negative reflections are preserved by conjugation in `GL n R`. -/
 theorem IsNegReflection.conj {R : Type*} [Ring R] {J : Matrix n n R}

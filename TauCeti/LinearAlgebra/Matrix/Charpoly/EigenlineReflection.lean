@@ -17,8 +17,8 @@ import TauCeti.LinearAlgebra.Matrix.Polynomial
 For a matrix `A` over a field `K` and a family `ρ : n → K`, the **eigenline reflection**
 `Matrix.eigenlineReflection A ρ i` evaluates at `A` the Lagrange interpolation polynomial taking
 `1` at `ρ i` and `-1` at `ρ j` (`j ≠ i`) when `ρ` is injective. It always commutes with `A`
-(`Matrix.commute_eigenlineReflection`) and evaluates to `diagonal (Pi.single i 2) - 1` on
-`diagonal ρ` (`Matrix.eigenlineReflection_diagonal`).
+(`Matrix.commute_eigenlineReflection`), and for injective `ρ` evaluates to
+`diagonal (Pi.single i 2) - 1` on `diagonal ρ` (`Matrix.eigenlineReflection_diagonal`).
 
 When `ρ` enumerates distinct eigenvalues of `A`, simultaneously diagonalizing `A` and its
 eigenline reflections (`Matrix.exists_conj_diagonal_and_eigenlineReflection`) shows each is a
@@ -47,6 +47,12 @@ for the indicator `j ↦ if j = i then 1 else -1`, evaluated at `A`. When `ρ` i
 polynomial takes `1` at `ρ i` and `-1` at `ρ j` for `j ≠ i`. -/
 noncomputable def eigenlineReflection (A : Matrix n n K) (ρ : n → K) (i : n) : Matrix n n K :=
   aeval A (Lagrange.interpolate univ ρ fun j ↦ if j = i then (1 : K) else -1)
+
+/-- Definitional unfolding of `Matrix.eigenlineReflection`. -/
+theorem eigenlineReflection_def (A : Matrix n n K) (ρ : n → K) (i : n) :
+    eigenlineReflection A ρ i =
+      aeval A (Lagrange.interpolate univ ρ fun j ↦ if j = i then (1 : K) else -1) := by
+  rfl
 
 /-- For injective `ρ`, `eigenlineReflection (diagonal ρ) ρ i` is the standard diagonal negative
 reflection `diagonal (Pi.single i 2) - 1`. -/
