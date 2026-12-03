@@ -71,6 +71,8 @@ algebraization theorems of Calegari, Dimitrov and Tang.
 * `TauCeti.tangentIntegralSeries_X_mul_iff`: `X s` lies in the tangent lattice exactly when
   `s(0) = 1` and `s` lies in the integral lattice at the same scale.
 * `TauCeti.IntegralSeries.subst`: integral series are closed under substitution.
+* `TauCeti.IntegralSeries.substInvOfIsUnit`: the compositional inverse of an integral series
+  with linear coefficient `1` is integral.
 * `TauCeti.TangentIntegralSeries.subst`, `TauCeti.TangentIntegralSeries.of_subst_eq_X`: the
   tangent lattice at scale `M` is closed under composition and compositional inversion.
 * `TauCeti.TangentIntegralSeries.subst_mem_scaledIntegralSeries_iff`: for `χ` in the tangent
@@ -131,6 +133,11 @@ over `A`. -/
 theorem integralSeries_iff_mem_range_map {f : R⟦X⟧} :
     IntegralSeries A f ↔ f ∈ (map (algebraMap A R)).range :=
   (mem_map_range _).symm
+
+/-- The zero power series is `A`-integral. -/
+@[simp]
+theorem integralSeries_zero : IntegralSeries A (0 : R⟦X⟧) :=
+  integralSeries_iff.mpr fun n ↦ by simp
 
 /-- A power series is `ℤ`-integral exactly when all its coefficients are integers. -/
 theorem integralSeries_int_iff {f : R⟦X⟧} :
@@ -321,6 +328,22 @@ theorem IntegralSeries.subst {f g : R⟦X⟧} (hf : IntegralSeries A f) (hg : In
   rw [← coeff_def rfl]
   exact integralSeries_iff.mp hg _
 
+/-- The compositional inverse construction `substInvOfIsUnit` of an `A`-integral series with
+linear coefficient `1` is `A`-integral. When the series has no constant term, this is its
+compositional inverse. -/
+theorem IntegralSeries.substInvOfIsUnit {φ : R⟦X⟧} (hφ : IntegralSeries A φ)
+    (h₁ : coeff 1 φ = 1) : IntegralSeries A (φ.substInvOfIsUnit (h₁ ▸ isUnit_one)) := by
+  -- lift `φ` to a series over `A` with linear coefficient `1`
+  obtain ⟨φA, hφA⟩ := integralSeries_iff_mem_range_map.mp hφ
+  have h₁A : algebraMap A R (coeff 1 φA) = 1 := by simpa [← hφA] using h₁
+  set φ' := φA - C (coeff 1 φA - 1) * X
+  have hφ' : map (algebraMap A R) φ' = φ := by simp [φ', hφA, h₁A]
+  have hφ'₁ : coeff 1 φ' = 1 := by simp [φ']
+  rw [integralSeries_iff_mem_range_map]
+  refine ⟨φ'.substInvOfIsUnit (hφ'₁ ▸ isUnit_one), ?_⟩
+  rw [map_substInvOfIsUnit]
+  exact substInvOfIsUnit_congr hφ' _ _
+
 section Field
 
 variable {K : Type*} [Field K] [Algebra A K] {M : K} {f χ ψ τ : K⟦X⟧}
@@ -337,7 +360,7 @@ theorem TangentIntegralSeries.subst (hχ : TangentIntegralSeries A M χ)
       map_zero]
   · rw [coeff_one_subst hψ₀, hχ₁, hψ₁, map_one, one_mul]
   · rw [inv_smul_rescale_subst hψ₀]
-    exact hχA.subst hψA (.of_constantCoeff_zero' (by simp [hψ₀]))
+    exact hχA.subst hψA ((HasSubst.of_constantCoeff_zero' hψ₀).smul_rescale M⁻¹ M)
 
 /-- The tangent lattice at scale `M` is closed under compositional inversion: a right inverse
 `τ` of `χ` for substitution, without constant term, lies in the tangent lattice at scale `M`
@@ -351,31 +374,18 @@ theorem TangentIntegralSeries.of_subst_eq_X (hχ : TangentIntegralSeries A M χ)
   refine ⟨by rwa [coeff_zero_eq_constantCoeff_apply], hτ₁, ?_⟩
   rcases eq_or_ne M 0 with rfl | hM
   · rw [inv_zero, zero_smul]
-    exact fun n ↦ by rw [map_zero]; exact zero_mem _
+    exact integralSeries_zero
   set φ := M⁻¹ • rescale M χ
   have hφ₀ : constantCoeff φ = 0 := by
     simp [φ, show constantCoeff χ = 0 by rwa [← coeff_zero_eq_constantCoeff_apply]]
   have hφ₁ : coeff 1 φ = 1 := by
     rw [coeff_smul, coeff_rescale, hχ₁, pow_one, mul_one, smul_eq_mul, inv_mul_cancel₀ hM]
-  -- lift `φ` to a series over `A` with constant coefficient `0` and linear coefficient `1`
-  obtain ⟨φA, hφA⟩ := integralSeries_iff_mem_range_map.mp hχA
-  set φ' := φA - C (constantCoeff φA) - C (coeff 1 φA - 1) * X
-  have h₀ : algebraMap A K (constantCoeff φA) = 0 := by
-    rw [← coeff_zero_eq_constantCoeff_apply, ← coeff_map, hφA, coeff_zero_eq_constantCoeff_apply,
-      hφ₀]
-  have h₁ : algebraMap A K (coeff 1 φA) = 1 := by simpa [← hφA] using hφ₁
-  have hφ' : map (algebraMap A K) φ' = φ := by
-    simp [φ', hφA, h₀, h₁]
-  have hφ'₁ : coeff 1 φ' = 1 := by simp [φ']
-  have hφu : IsUnit (coeff 1 φ) := hφ₁ ▸ isUnit_one
   have hsubst : φ.subst (M⁻¹ • rescale M τ) = X := by
     rw [← inv_smul_rescale_subst hτ, h, rescale_X, smul_eq_C_mul, ← mul_assoc, ← map_mul,
       inv_mul_cancel₀ hM, map_one, one_mul]
-  have hτ' : HasSubst (M⁻¹ • rescale M τ) := .of_constantCoeff_zero' (by simp [hτ])
-  rw [eq_substInvOfIsUnit_of_subst_eq_X φ hφ₀ hφu hτ' hsubst, integralSeries_iff_mem_range_map]
-  refine ⟨φ'.substInvOfIsUnit (hφ'₁ ▸ isUnit_one), ?_⟩
-  rw [map_substInvOfIsUnit]
-  exact substInvOfIsUnit_congr hφ' _ _
+  rw [eq_substInvOfIsUnit_of_subst_eq_X φ hφ₀ (hφ₁ ▸ isUnit_one)
+    ((HasSubst.of_constantCoeff_zero' hτ).smul_rescale M⁻¹ M) hsubst]
+  exact hχA.substInvOfIsUnit hφ₁
 
 /-- A series in the tangent lattice at scale `M` maps the integral lattice at scale `M` into
 itself under substitution: `f (χ) (M X) = f (M X) (M⁻¹ χ (M X))`. -/
@@ -385,7 +395,8 @@ theorem TangentIntegralSeries.subst_mem_scaledIntegralSeries (hχ : TangentInteg
   obtain ⟨hχ₀, -, hχA⟩ := hχ
   rw [coeff_zero_eq_constantCoeff_apply] at hχ₀
   rw [← integralSeries_rescale_iff, rescale_subst_eq_subst_inv_smul_rescale hχ₀]
-  exact (integralSeries_rescale_iff.mpr hf).subst hχA (.of_constantCoeff_zero' (by simp [hχ₀]))
+  exact (integralSeries_rescale_iff.mpr hf).subst hχA
+    ((HasSubst.of_constantCoeff_zero' hχ₀).smul_rescale M⁻¹ M)
 
 /-- **Pulling back the integral lattice along a tangent coordinate.** For `χ` in the tangent
 lattice at scale `M`, a series `f` lies in the integral lattice at scale `M` exactly when `f (χ)`
@@ -466,15 +477,14 @@ private theorem mem_scaledIntegralSeries_sq_of_integralSeries_pow {s : K⟦X⟧}
     rw [show Y + _ = C (n₀ ^ 2)⁻¹ * (a ^ (L + 1) - 1) by
       linear_combination -(C (n₀ ^ 2)⁻¹ * hexp) - (Y + ∑ i ∈ Finset.range L,
         C (n₀ ^ i * ((L + 1).choose (i + 2) : K)) * Y ^ (i + 2)) * hinv]
-    obtain ⟨b, hb⟩ := h n
+    obtain ⟨b, hb⟩ := integralSeries_iff.mp h n
     rw [coeff_C_mul, map_sub, ← ha_def, ← map_pow, coeff_rescale, ← hb, coeff_one]
     rcases n with _ | m
     · rw [coeff_zero_eq_constantCoeff_apply, map_pow, hs, one_pow] at hb
       rw [ite_eq_left rfl, pow_zero, one_mul, ← hb, sub_self, mul_zero]
       exact zero_mem _
-    · rw [ite_eq_right (Nat.succ_ne_zero m), sub_zero, pow_succ' (n₀ ^ 2) m, mul_assoc,
-        inv_mul_cancel_left₀ (pow_ne_zero 2 hn₀0)]
-      exact mul_mem (pow_mem (pow_mem hn₀R 2) m) ⟨b, rfl⟩
+    · convert mul_mem (pow_mem (pow_mem hn₀R 2) m) ⟨b, rfl⟩ using 1
+      simp [pow_succ' (n₀ ^ 2) m, mul_assoc, hn₀0]
   have hY := coeff_mem_of_coeff_add_sum_C_mul_pow_mem hY₀
     (fun i _ ↦ mul_mem (pow_mem hn₀R i) (natCast_mem _ _)) hsum
   intro n

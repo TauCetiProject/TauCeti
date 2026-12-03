@@ -83,14 +83,10 @@ private theorem exists_tangentIntegralSeries_subst {P ω χ : ℚ⟦X⟧} {N : �
   -- `c sᴺ` is integral, so `c` is an integer `k` and `sᴺ` lies in the lattice at scale `c`
   have hint : IntegralSeries ℤ (c • s ^ N) := integralSeries_iff.mpr fun n ↦ by
     have h := congrArg (coeff (n + N)) hsN
-    rw [coeff_X_pow_mul', ite_eq_left (Nat.le_add_left N n), Nat.add_sub_cancel, map_sub,
-      coeff_C, ite_eq_right (by omega), sub_zero] at h
-    rw [h]
-    exact integralSeries_iff.mp hP _
+    simp [coeff_X_pow_mul', coeff_C, hN] at h
+    simpa [h] using integralSeries_iff.mp hP (n + N)
   obtain ⟨k, hk⟩ := integralSeries_int_iff.mp hint 0
-  have hkc : (k : ℚ) = c := by
-    rw [hk, coeff_smul, coeff_zero_eq_constantCoeff_apply, map_pow, hs₀, one_pow, smul_eq_mul,
-      mul_one]
+  have hkc : (k : ℚ) = c := by simpa [hs₀] using hk
   refine ⟨k, hkc, ?_⟩
   have hsc : s ^ N ∈ scaledIntegralSeries ℤ c := by
     rw [mem_scaledIntegralSeries_int_iff]
