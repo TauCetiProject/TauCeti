@@ -22,6 +22,10 @@ separate bound at the middle index when the number of vertices is odd.
 * J. A. Bondy and U. S. R. Murty, *Graph Theory with Applications*, North-Holland, 1976,
   Theorem 4.5, pp. 57–58.
 * R. Diestel, *Graph Theory*, sixth edition, Theorem 10.2.1 and Chapter 10, Exercise 9.
+* V. Chvátal, *On Hamilton's ideals*, Journal of Combinatorial Theory, Series B 12 (1972),
+  163–168.
+* L. Pósa, *A theorem concerning Hamilton lines*, Magyar Tud. Akad. Mat. Kutató Int. Közl.
+  7 (1962), 225–226.
 -/
 
 public section
@@ -31,7 +35,7 @@ namespace TauCeti
 variable {V : Type*} [Fintype V]
 
 /-- Chvátal's condition on a degree function on `n` vertices: whenever at least `i` values
-are at most `i`, at least `i + 1` values are at least `n - i`, for `1 ≤ i < n / 2`.
+are at most `i`, at least `i + 1` values are at least `n - i`, for `1 ≤ i` and `2 * i < n`.
 For a nondecreasing listing this is `dᵢ ≤ i → n ≤ dₙ₋ᵢ + i`. -/
 def ChvatalCondition (d : V → ℕ) : Prop :=
   ∀ i, 1 ≤ i → 2 * i < Fintype.card V →
@@ -177,7 +181,7 @@ theorem IsDegreeClosed.eq_top_of_chvatalCondition (hclosed : IsDegreeClosed G)
 
 /-- **Chvátal's theorem.** A graph on at least three vertices whose degrees satisfy
 Chvátal's condition has a Hamilton cycle. -/
-theorem isHamiltonian_of_chvatalCondition (G : SimpleGraph V) [DecidableRel G.Adj]
+theorem isHamiltonian_of_chvatalCondition {G : SimpleGraph V} [DecidableRel G.Adj]
     [DecidableEq V] (hn : 3 ≤ Fintype.card V) (hcond : ChvatalCondition (fun v => G.degree v)) :
     G.IsHamiltonian := by
   classical
@@ -187,13 +191,14 @@ theorem isHamiltonian_of_chvatalCondition (G : SimpleGraph V) [DecidableRel G.Ad
 
 /-- **Pósa's theorem.** A graph on `n ≥ 3` vertices is Hamiltonian if fewer than `i` vertices
 have degree at most `i` whenever `1 ≤ i` and `2 * i + 1 < n`, and at most `i` have degree at
-most `i` when `n = 2 * i + 1`. -/
-theorem isHamiltonian_of_posa (G : SimpleGraph V) [DecidableRel G.Adj] [DecidableEq V]
+most `i` when `n = 2 * i + 1`. This is the form in Pósa's 1962 paper
+*A theorem concerning Hamilton lines*. -/
+theorem isHamiltonian_of_posa {G : SimpleGraph V} [DecidableRel G.Adj] [DecidableEq V]
     (hn : 3 ≤ Fintype.card V)
     (hsmall : ∀ i, 1 ≤ i → 2 * i + 1 < Fintype.card V →
       (Finset.univ.filter fun v => G.degree v ≤ i).card < i)
     (hmiddle : ∀ i, 1 ≤ i → Fintype.card V = 2 * i + 1 →
       (Finset.univ.filter fun v => G.degree v ≤ i).card ≤ i) : G.IsHamiltonian :=
-  G.isHamiltonian_of_chvatalCondition hn (chvatalCondition_of_posa hsmall hmiddle)
+  isHamiltonian_of_chvatalCondition hn (chvatalCondition_of_posa hsmall hmiddle)
 
 end SimpleGraph
