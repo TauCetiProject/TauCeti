@@ -40,7 +40,7 @@ each pair of points in `s`. -/
 
 namespace FirmlyNonexpansiveOn
 
-variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+variable {E : Type*} [SeminormedAddCommGroup E] [InnerProductSpace ℝ E]
 
 /-- Firm nonexpansiveness on `s` is equivalent to bounding the squared output
 distance by the inner product of the input and output differences.
