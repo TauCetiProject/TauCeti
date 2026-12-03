@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LowDimTopology.Bordered.StrandsAlgebra.Matched
 public import TauCeti.LowDimTopology.Bordered.StrandsAlgebra.Reverse
+import TauCeti.Data.Finset.Basic
 
 /-!
 # Strong boundary monotonicity of sequences of Reeb chords
@@ -109,44 +110,7 @@ variable {R α β : Type*} [CommSemiring R] [LinearOrder α] [Fintype α] [Decid
 
 section ChordElement
 
-variable {M : α → β} {ρ : StrandDiagram α} {h : Finset β}
-
-/-- A pair `(ρ, ∅)` indexing a generator stays one when horizontal strands are added along pairs
-avoiding the ends of the chords. -/
-theorem IsMatchedGenerator.of_disjoint (hρ : IsMatchedGenerator M ρ ∅)
-    (hh : Disjoint (ρ.source.image M ∪ ρ.target.image M) h) : IsMatchedGenerator M ρ h where
-  notMem_self := hρ.notMem_self
-  injOn_source := hρ.injOn_source
-  injOn_target := hρ.injOn_target
-  disjoint_source := (disjoint_union_left.1 hh).1
-  disjoint_target := (disjoint_union_left.1 hh).2
-
-/-- A set `s` is the union of a set `A` with a set `h` disjoint from it exactly when `A ⊆ s` and
-`h = s \ A`. -/
-private theorem eq_union_iff_of_disjoint {A s h : Finset β} (hAh : Disjoint A h) :
-    s = A ∪ h ↔ A ⊆ s ∧ s \ A = h := by
-  constructor
-  · rintro rfl
-    exact ⟨subset_union_left, union_sdiff_cancel_left hAh⟩
-  · rintro ⟨hA, rfl⟩
-    exact (union_sdiff_of_subset hA).symm
-
-/-- A generator `a(ρ, h)` over pairs of the matching is nonzero over a nontrivial semiring. -/
-theorem horizontalCompletion_ne_zero [Nontrivial R] (hρ : IsMatchedGenerator M ρ h)
-    (hh : (h : Set β) ⊆ Set.range M) : (horizontalCompletion M ρ h : StrandsAlgebra R α) ≠ 0 := by
-  obtain ⟨U, hU⟩ := matchedChoices_nonempty_iff.2 fun b hb ↦ by simpa using hh hb
-  intro h0
-  have := congrArg (fun x ↦ (basis R α).repr x (ρ.addHorizontal U)) h0
-  simp [repr_horizontalCompletion_apply hρ, mem_image_of_mem _ hU] at this
-
-/-- For a set of Reeb chords without horizontal strands, `(ρ, ∅)` indexes a generator exactly when
-no two chords start, or end, at matched points. -/
-theorem isMatchedGenerator_empty_iff (hρ : ∀ i, i ∉ ρ i) :
-    IsMatchedGenerator M ρ ∅ ↔ Set.InjOn M ρ.source ∧ Set.InjOn M ρ.target :=
-  ⟨fun h ↦ ⟨h.injOn_source, h.injOn_target⟩, fun h ↦
-    ⟨hρ, h.1, h.2, disjoint_empty_right _, disjoint_empty_right _⟩⟩
-
-variable [Fintype β]
+variable [Fintype β] {M : α → β} {ρ : StrandDiagram α}
 
 variable (R M) in
 open scoped Classical in
@@ -202,7 +166,7 @@ theorem matchedIdem_mul_chordElement (hρ : IsMatchedGenerator M ρ ∅) (s : Fi
     intro h hh
     have hAB := (mem_filter.1 hh).2
     rw [matchedIdem_mul_horizontalCompletion s (hρ.of_disjoint hAB)]
-    exact if_congr (eq_union_iff_of_disjoint (disjoint_union_left.1 hAB).1) rfl rfl
+    exact if_congr (Finset.eq_union_iff_of_disjoint (disjoint_union_left.1 hAB).1) rfl rfl
   rw [sum_congr rfl hsum]
   by_cases hA : A ⊆ s
   · have hmem : s \ A ∈ ({h | Disjoint (A ∪ B) h} : Finset (Finset β)) ↔
@@ -258,6 +222,11 @@ theorem chordsOccupancy_cons (s : Finset β) (ρ : StrandDiagram α) (ρs : List
     chordsOccupancy M s (ρ :: ρs) = chordsOccupancy M (chordOccupancy M s ρ) ρs :=
   (rfl)
 
+@[simp]
+theorem chordsOccupancy_append (s : Finset β) (ρs σs : List (StrandDiagram α)) :
+    chordsOccupancy M s (ρs ++ σs) = chordsOccupancy M (chordsOccupancy M s ρs) σs :=
+  List.foldl_append ..
+
 /-- One step of strong boundary monotonicity: the chords of `ρ` start at distinct pairs, all of
 them occupied in `s`, and end at distinct pairs, none of them occupied once the starting pairs are
 vacated. -/
@@ -280,6 +249,13 @@ def IsStronglyBoundaryMonotone : Finset β → List (StrandDiagram α) → Prop
 
 variable {M}
 
+/-- The four conditions of a boundary monotone step. -/
+theorem isBoundaryMonotoneStep_iff {s : Finset β} {ρ : StrandDiagram α} :
+    IsBoundaryMonotoneStep M s ρ ↔ Set.InjOn M ρ.source ∧ Set.InjOn M ρ.target ∧
+      ρ.source.image M ⊆ s ∧ Disjoint (ρ.target.image M) (s \ ρ.source.image M) :=
+  ⟨fun h ↦ ⟨h.injOn_source, h.injOn_target, h.image_source_subset, h.disjoint_image_target⟩,
+    fun ⟨h₁, h₂, h₃, h₄⟩ ↦ ⟨h₁, h₂, h₃, h₄⟩⟩
+
 @[simp]
 theorem isStronglyBoundaryMonotone_nil (s : Finset β) : IsStronglyBoundaryMonotone M s [] :=
   trivial
@@ -290,6 +266,16 @@ theorem isStronglyBoundaryMonotone_cons {s : Finset β} {ρ : StrandDiagram α}
     IsStronglyBoundaryMonotone M s (ρ :: ρs) ↔
       IsBoundaryMonotoneStep M s ρ ∧ IsStronglyBoundaryMonotone M (chordOccupancy M s ρ) ρs :=
   Iff.rfl
+
+/-- A concatenation of two sequences of sets of Reeb chords is strongly boundary monotone exactly
+when the first is, and the second is from the occupancy after the first. -/
+theorem isStronglyBoundaryMonotone_append {s : Finset β} {ρs σs : List (StrandDiagram α)} :
+    IsStronglyBoundaryMonotone M s (ρs ++ σs) ↔
+      IsStronglyBoundaryMonotone M s ρs ∧
+        IsStronglyBoundaryMonotone M (chordsOccupancy M s ρs) σs := by
+  induction ρs generalizing s with
+  | nil => simp
+  | cons ρ ρs ih => simp [ih, and_assoc]
 
 /-- A boundary monotone step keeps the number of occupied pairs: as many pairs are vacated as
 entered. -/
@@ -341,17 +327,20 @@ theorem matchedIdem_mul_chordElement_ne_zero_iff_isBoundaryMonotoneStep [Nontriv
     exact iff_of_false (fun h ↦ h rfl) fun h ↦
       hg ((isMatchedGenerator_empty_iff hρ).2 ⟨h.injOn_source, h.injOn_target⟩)
 
-/-- **The right idempotent of `I(s) a(ρ)`** is that of the occupancy `o(s, ρ)`. -/
-theorem matchedIdem_mul_chordElement_mul_matchedIdem_chordOccupancy {ρ : StrandDiagram α}
-    (hρ : IsMatchedGenerator M ρ ∅) (s : Finset β) :
+/-- **The right idempotent of `I(s) a(ρ)`** is that of the occupancy `o(s, ρ)`. When `(ρ, ∅)`
+does not index a generator both sides are zero. -/
+theorem matchedIdem_mul_chordElement_mul_matchedIdem_chordOccupancy (ρ : StrandDiagram α)
+    (s : Finset β) :
     matchedIdem R M s * chordElement R M ρ * matchedIdem R M (chordOccupancy M s ρ) =
       matchedIdem R M s * chordElement R M ρ := by
-  rw [matchedIdem_mul_chordElement hρ s]
-  split_ifs with hC
-  · have hg : IsMatchedGenerator M ρ (s \ ρ.source.image M) :=
-      hρ.of_disjoint (disjoint_union_left.2 ⟨disjoint_sdiff, hC.2⟩)
-    simp [horizontalCompletion_mul_matchedIdem hg, chordOccupancy_def, union_comm]
-  · exact zero_mul _
+  by_cases hρ : IsMatchedGenerator M ρ ∅
+  · rw [matchedIdem_mul_chordElement hρ s]
+    split_ifs with hC
+    · have hg : IsMatchedGenerator M ρ (s \ ρ.source.image M) :=
+        hρ.of_disjoint (disjoint_union_left.2 ⟨disjoint_sdiff, hC.2⟩)
+      simp [horizontalCompletion_mul_matchedIdem hg, chordOccupancy_def, union_comm]
+    · exact zero_mul _
+  · simp [chordElement_of_not_isMatchedGenerator hρ]
 
 /-- **Strong boundary monotonicity in terms of the idempotents.** For a set `s` of pairs of the
 matching and a sequence `ρs = (ρ₁, …, ρₙ)` of sets of Reeb chords, `(s, ρs)` is strongly boundary
@@ -405,15 +394,6 @@ theorem chordOccupancy_reverse (t : Finset β) (ρ : StrandDiagram α) :
     chordOccupancy (M ∘ ofDual) t ρ.reverse = (t \ ρ.target.image M) ∪ ρ.source.image M := by
   rw [chordOccupancy_def, image_source_reverse, image_target_reverse]
 
-omit [LinearOrder α] [Fintype α] [DecidableEq β] in
-/-- `M ∘ ofDual` is injective on the points of `αᵒᵈ` corresponding to a set of points of `α`
-exactly when `M` is injective on that set. -/
-private theorem injOn_comp_ofDual_map_iff (u : Finset α) :
-    Set.InjOn (M ∘ ofDual) (u.map toDual.toEmbedding : Set αᵒᵈ) ↔ Set.InjOn M u := by
-  rw [coe_map, Set.InjOn, Set.forall_mem_image, Set.InjOn]
-  simp only [Set.forall_mem_image]
-  rfl
-
 /-- **The boundary monotone steps of `-ρ`.** The reversed chords `-ρ` form a boundary monotone step
 from `t` exactly when the chords of `ρ` end at distinct pairs of `t`, start at distinct pairs, and
 start at pairs outside `t` once the end pairs are vacated. -/
@@ -421,23 +401,10 @@ theorem isBoundaryMonotoneStep_reverse_iff {t : Finset β} {ρ : StrandDiagram �
     IsBoundaryMonotoneStep (M ∘ ofDual) t ρ.reverse ↔
       Set.InjOn M ρ.target ∧ Set.InjOn M ρ.source ∧ ρ.target.image M ⊆ t ∧
         Disjoint (ρ.source.image M) (t \ ρ.target.image M) := by
-  constructor
-  · intro h
-    have h₁ := h.injOn_source
-    have h₂ := h.injOn_target
-    have h₃ := h.image_source_subset
-    have h₄ := h.disjoint_image_target
-    rw [source_reverse, injOn_comp_ofDual_map_iff] at h₁
-    rw [target_reverse, injOn_comp_ofDual_map_iff] at h₂
-    rw [image_source_reverse] at h₃
-    rw [image_source_reverse, image_target_reverse] at h₄
-    exact ⟨h₁, h₂, h₃, h₄⟩
-  · rintro ⟨h₁, h₂, h₃, h₄⟩
-    refine ⟨?_, ?_, ?_, ?_⟩
-    · rwa [source_reverse, injOn_comp_ofDual_map_iff]
-    · rwa [target_reverse, injOn_comp_ofDual_map_iff]
-    · rwa [image_source_reverse]
-    · rwa [image_source_reverse, image_target_reverse]
+  rw [isBoundaryMonotoneStep_iff, image_source_reverse, image_target_reverse, source_reverse,
+    target_reverse, coe_map, coe_map, ← toDual.toEmbedding.injective.injOn.comp_iff,
+    ← toDual.toEmbedding.injective.injOn.comp_iff]
+  simp [Function.comp_def]
 
 /-- **Starting at occupied pairs on both sides is enough.** If the chords of `ρ` start at distinct
 pairs of `s`, end at distinct pairs of `t`, and `s` and `t` are disjoint, then `ρ` is a boundary

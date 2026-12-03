@@ -90,6 +90,8 @@ import TauCeti.Data.Set.PowersetCard
 * `Finset.union_eq_union_and_disjoint_and_disjoint_of_repartition` shows that two pairs of
   disjoint finsets partition the same elements, given two such partitions with which they agree
   away from a set of exceptional elements, and a comparison at the exceptional elements.
+* `Finset.eq_union_iff_of_disjoint` says that `s = A ∪ h`, for `h` disjoint from `A`, exactly
+  when `A ⊆ s` and `s \ A = h`.
 * `Finset.sum_filter_le_sum_filter_le` reindexes a double sum over chains in a finite type with a
   `≤` relation.
 * `Finset.sum_sum_add_swap_mul` splits `∑ i ∈ s, (∑ j ∈ s, (a i j + a j i)) * f i` into the
@@ -449,6 +451,16 @@ theorem union_eq_union_and_disjoint_and_disjoint_of_repartition {α : Type*} [De
     · exact (hq p hp).2 ⟨h₁, h₂⟩
     · exact disjoint_left.mp hAB ((hA p hp).mp h₁) ((hB p hp).mp h₂)
   · exact disjoint_left.mp hSF h₁ ((hF p (hS p h₁)).mp h₂)
+
+/-- A finset `s` is the union of a finset `A` with a finset `h` disjoint from it exactly when
+`A ⊆ s` and `h = s \ A`. -/
+theorem eq_union_iff_of_disjoint {α : Type*} [DecidableEq α] {A s h : Finset α}
+    (hAh : Disjoint A h) : s = A ∪ h ↔ A ⊆ s ∧ s \ A = h := by
+  constructor
+  · rintro rfl
+    exact ⟨subset_union_left, union_sdiff_cancel_left hAh⟩
+  · rintro ⟨hA, rfl⟩
+    exact (union_sdiff_of_subset hA).symm
 
 /-- The two coordinates of every element of a finite set of natural-number pairs lie below a
 common bound. -/
