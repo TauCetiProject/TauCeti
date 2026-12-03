@@ -131,7 +131,7 @@ theorem synthesisMap_apply (v : ι → E) (a : EuclideanSpace 𝕜 ι) :
 theorem linearIndependent_iff_injective_synthesisMap (v : ι → E) :
     LinearIndependent 𝕜 v ↔ Function.Injective (synthesisMap 𝕜 v) := by
   rw [linearIndependent_iff_injective_fintypeLinearCombination, synthesisMap, LinearMap.coe_comp,
-    LinearEquiv.coe_coe, EquivLike.injective_comp]
+    LinearEquiv.coe_toLinearMap, EquivLike.injective_comp]
 
 theorem synthesisMap_single [DecidableEq ι] (v : ι → E) (i : ι) (c : 𝕜) :
     synthesisMap 𝕜 v (EuclideanSpace.single i c) = c • v i := by

@@ -70,22 +70,13 @@ variable {C : Type u} [Category.{v} C] [HasCoproducts.{w} C] [Abelian C] (R : C)
 every point has a neighbourhood `U` such that local homology along every compact subset of `U`
 vanishes above degree `n`. Then local homology along every compact set vanishes above degree
 `n`: a compact set is a finite union of compact pieces, each in such a neighbourhood, and the
-intersection of two pieces again lies in one (`TauCeti.isZero_localHomology_biUnion`). -/
+intersection of two pieces again lies in one (`TauCeti.mayerVietoris_induction_isCompact`). -/
 theorem isZero_localHomology_of_isCompact_of_forall_mem_nhds {n : ℕ}
     (h : ∀ x : M, ∃ U ∈ 𝓝 x, ∀ B ⊆ U, IsCompact B → ∀ k, n < k → IsZero (localHomology R B k))
-    {A : Set M} (hA : IsCompact A) {k : ℕ} (hk : n < k) : IsZero (localHomology R A k) := by
-  choose U hU hUz using h
-  obtain ⟨t, -, hAt⟩ := hA.elim_nhds_subcover (fun x ↦ interior (U x))
-    fun x _ ↦ interior_mem_nhds.2 (hU x)
-  obtain ⟨K, hKc, hKU, rfl⟩ :=
-    hA.finite_compact_cover t _ (fun _ _ ↦ isOpen_interior) hAt
-  refine isZero_localHomology_biUnion (𝒢 := {B | IsCompact B ∧ ∃ x, B ⊆ U x})
-    (fun B hB ↦ hB.1.isClosed) (fun B hB B' hB' ↦ ?_) (fun B hB ↦ ?_) t
-    (fun x _ ↦ ⟨hKc x, x, (hKU x).trans interior_subset⟩) hk
-  · obtain ⟨x, hx⟩ := hB.2
-    exact ⟨hB.1.inter_right hB'.1.isClosed, x, inter_subset_left.trans hx⟩
-  · obtain ⟨x, hx⟩ := hB.2
-    exact hUz x B hx hB.1
+    {A : Set M} (hA : IsCompact A) {k : ℕ} (hk : n < k) : IsZero (localHomology R A k) :=
+  mayerVietoris_induction_isCompact (P := fun S k ↦ IsZero (localHomology R S k))
+    (fun k _ ↦ isZero_localHomology_empty R k)
+    (fun _ _ hS hT _ _ ↦ isZero_localHomology_union hS hT) h hA hk
 
 end Abelian
 

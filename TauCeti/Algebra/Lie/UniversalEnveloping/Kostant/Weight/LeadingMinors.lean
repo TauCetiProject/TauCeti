@@ -66,7 +66,8 @@ theorem isUnit_leading_weight_minors_iff (θ : M ≃ₗ[ℤ] M) (φ : (κ → �
     (hφ : Set.InjOn φ (Set.range wt))
     (hθ : ∀ j, IsCartanWeightVector h ρ (φ (wt j)) (θ (b j) : V))
     (r : Set.range wt ≃ β) :
-    (∀ a, IsUnit ((((LinearMap.toMatrix b b θ).map (Int.castRingHom A)).toSquareBlockProp
+    (∀ a, IsUnit ((((LinearMap.toMatrix b b θ).map (Int.castRingHom A)).toBlock
+      (fun i => r ⟨wt i, Set.mem_range_self i⟩ ≤ a)
       fun i => r ⟨wt i, Set.mem_range_self i⟩ ≤ a).det)) ↔ ∀ j, φ (wt j) = wt j := by
   let N := (LinearMap.toMatrix b b θ).map (Int.castRingHom A)
   have hN : IsUnit N.det := by
@@ -86,7 +87,8 @@ theorem isUnit_leading_weight_minors_iff_eq_one
     (θ : M ≃ₗ[ℤ] M) (φ : Module.End ℤ (κ → ℤ)) (hφ : Set.InjOn φ (Set.range wt))
     (hθ : ∀ j, IsCartanWeightVector h ρ (φ (wt j)) (θ (b j) : V))
     (r : Set.range wt ≃ β) :
-    (∀ a, IsUnit ((((LinearMap.toMatrix b b θ).map (Int.castRingHom A)).toSquareBlockProp
+    (∀ a, IsUnit ((((LinearMap.toMatrix b b θ).map (Int.castRingHom A)).toBlock
+      (fun i => r ⟨wt i, Set.mem_range_self i⟩ ≤ a)
       fun i => r ⟨wt i, Set.mem_range_self i⟩ ≤ a).det)) ↔ φ = 1 := by
   rw [isUnit_leading_weight_minors_iff h ρ M b wt hwt θ φ hφ hθ r]
   constructor

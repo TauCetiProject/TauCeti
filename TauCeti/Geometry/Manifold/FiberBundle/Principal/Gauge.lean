@@ -381,7 +381,7 @@ theorem mpullback_gaugeMap_of_isMulCommutative [IsMulCommutative G] (hA : IsConn
   have h := hA.mpullback_op_smul_apply_of_isMulCommutative (s := id)
     mdifferentiableAt_id ((hu x).mdifferentiableAt (by simp)) v
   simp only [id, TauCeti.mpullback_id] at h
-  rw [Submodule.coe_add, Pi.add_apply, ContinuousAlternatingMap.add_apply,
+  rw [Submodule.coe_add, Pi.add_apply, _root_.add_apply,
     SmoothForm.coe_mpullback, SmoothForm.coe_mpullback, gaugeMap_def]
   exact h
 
