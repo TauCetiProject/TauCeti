@@ -182,6 +182,10 @@ theorem height_mk (p : WithLp 2 (E × ℝ)) (hp : 0 < p.snd) : height (mk p hp) 
 def basePoint : UpperHalfSpace E :=
   mk (WithLp.toLp 2 (0, 1)) (by simp)
 
+/-- The base point is the point of the upper half-space built from `(0, 1)`. -/
+theorem basePoint_def : (basePoint : UpperHalfSpace E) = mk (WithLp.toLp 2 (0, 1)) (by simp) :=
+  (rfl)
+
 /-- The base point is `(0, 1)` in `E × ℝ`. -/
 @[simp]
 theorem coe_basePoint :
@@ -279,6 +283,8 @@ theorem mvfderiv_comp_coe_apply {F : Type*} [NormedAddCommGroup F] [NormedSpace 
       mvfderiv 𝓘(ℝ, WithLp 2 (E × ℝ)) h (coe x) :=
     TauCeti.Manifold.mvfderiv_comp_subtype_val (U := upperHalfSpaceOpens E) h x
   rw [key]
+  -- On the model space the tangent space cast `tangentSpaceCastModel` is the identity, so
+  -- `(tangentSpaceCastModel _ x).symm a` is `a` by definition.
   exact mvfderiv_eq_fderiv_apply h (coe x) _
 
 /-- The differential of the height function is the last coordinate of a tangent vector. -/
