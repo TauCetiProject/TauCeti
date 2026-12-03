@@ -79,17 +79,6 @@ lemma principalKernel_eq_bot_iff :
     S.principalKernel = ⊥ ↔ Function.Injective S.principalDivisor :=
   AddMonoidHom.ker_eq_bot_iff S.principalDivisor
 
-/-- If the only function with zero principal divisor is zero, the principal-divisor map is
-injective. -/
-lemma principalDivisor_injective_of_principalKernel_eq_bot (h : S.principalKernel = ⊥) :
-    Function.Injective S.principalDivisor :=
-  S.principalKernel_eq_bot_iff.mp h
-
-/-- An injective principal-divisor map has trivial kernel. -/
-lemma principalKernel_eq_bot_of_principalDivisor_injective
-    (h : Function.Injective S.principalDivisor) : S.principalKernel = ⊥ :=
-  S.principalKernel_eq_bot_iff.mpr h
-
 /-! ### Principal divisors as a quotient of functions -/
 
 /-- The quotient of the function group by functions with zero principal divisor.
@@ -148,6 +137,8 @@ lemma principalFunctionClassEquivPrincipalSubgroup_mk (g : G) :
   Subtype.ext <| by
     simp only [principalFunctionClassEquivPrincipalSubgroup, AddEquiv.trans_apply,
       AddEquiv.addSubgroupCongr_apply, QuotientAddGroup.quotientKerEquivRange]
+    -- Mathlib has no evaluation lemma for `quotientKerEquivRange` at `mk g`; the goal closes
+    -- by unfolding `rangeKerLift` and `rangeRestrict`, whose value at `mk g` is `⟨φ g, _⟩`.
     rfl
 
 @[simp]
