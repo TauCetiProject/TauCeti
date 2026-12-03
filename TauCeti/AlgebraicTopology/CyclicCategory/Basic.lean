@@ -306,9 +306,13 @@ lemma δ_zero_comp_τ (n : ℕ) :
 /-- The relation on morphisms of `Λ_∞` whose quotient is Connes' cyclic category: two morphisms
 `[m] ⟶ [n]` are related when they differ by a translation of the target by a multiple of
 `n + 1`. -/
-@[expose]
 def homRel : HomRel ParacyclicCategory := fun ⦃_ b⦄ f g ↦
   ∃ k : ℤ, ∀ x, g x = f x + k * ((b.len : ℤ) + 1)
+
+@[simp]
+lemma homRel_iff {a b : ParacyclicCategory} (f g : a ⟶ b) :
+    homRel f g ↔ ∃ k : ℤ, ∀ x, g x = f x + k * ((b.len : ℤ) + 1) :=
+  Iff.rfl
 
 /-- Translation of the target by multiples of `n + 1` is a congruence on `Λ_∞`. -/
 instance : Congruence homRel where
