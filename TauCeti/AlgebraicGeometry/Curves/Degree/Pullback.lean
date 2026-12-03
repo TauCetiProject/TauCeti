@@ -10,8 +10,7 @@ public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Pullback
 public import TauCeti.AlgebraicGeometry.IdealSheaf.BaseChange
 public import TauCeti.AlgebraicGeometry.Morphisms.Finite.ProjectionFormula
 public import TauCeti.AlgebraicGeometry.Morphisms.Modification.Basic
-import Mathlib.FieldTheory.Relrank
-import TauCeti.AlgebraicGeometry.Morphisms.Modification.FunctionField
+import TauCeti.AlgebraicGeometry.Birational.TopologicalDegree.Birationality
 import TauCeti.AlgebraicGeometry.Noetherian
 
 /-!
@@ -194,11 +193,8 @@ finite modification over `k` from an integral scheme with finite-dimensional `H�
 line-bundle class on `C`. -/
 theorem eulerDegree_pullback_of_isModification [IsIntegral C'] [IsModification g]
     (a : LineBundleClass C) : eulerDegree k (pullback g a) = eulerDegree k a := by
-  -- A modification induces an isomorphism of function fields, so `g` has degree one.
-  have hrange : g.functionFieldMap.hom.fieldRange = ⊤ :=
-    RingHom.fieldRange_eq_top_iff.mpr (ConcreteCategory.bijective_of_isIso _).surjective
-  rw [eulerDegree_pullback_of_isDominant k g a, ← Subfield.relfinrank_top_right, hrange,
-    Subfield.relfinrank_self, Nat.cast_one, one_mul]
+  rw [eulerDegree_pullback_of_isDominant k g a, ← Scheme.Hom.topologicalDegree_toRationalMap,
+    IsModification.topologicalDegree_toRationalMap, Nat.cast_one, one_mul]
 
 end Curve
 
