@@ -87,6 +87,14 @@ theorem coe_symmNorm_apply (C : BilinForm R M) :
     (symmNorm R M C : BilinForm R M) = C + C.flip :=
   (rfl)
 
+/-- **The Tate group need not vanish.** For `a : R` that is not even, the symmetric form
+`(x, y) ↦ a * (x * y)` on `R` is not a norm `C + C.flip`, since its value at `(1, 1)` is not
+even. For `a = 1` this is the unit form `⟨1⟩`, for instance over `ℤ` or over `ZMod 2`. -/
+theorem add_flip_ne_smul_mul {a : R} (ha : ¬Even a) (C : BilinForm R R) :
+    C + C.flip ≠ a • LinearMap.mul R R := by
+  intro h
+  exact ha ⟨C 1 1, by simpa using congr($h 1 1).symm⟩
+
 end CommSemiring
 
 variable {R : Type*} [CommRing R]
@@ -199,14 +207,6 @@ theorem mem_range_symmDiagonal [Module.Projective R M]
   simpa [hπ x] using congr($hB (s x))
 
 end AddCommGroup
-
-/-- **The Tate group need not vanish.** For `a : R` that is not even, the symmetric form
-`(x, y) ↦ a * (x * y)` on `R` is not a norm `C + C.flip`, since its value at `(1, 1)` is not
-even. For `a = 1` this is the unit form `⟨1⟩`, for instance over `ℤ` or over `ZMod 2`. -/
-theorem add_flip_ne_smul_mul {a : R} (ha : ¬Even a) (C : BilinForm R R) :
-    C + C.flip ≠ a • LinearMap.mul R R := by
-  intro h
-  exact ha ⟨C 1 1, by simpa using congr($h 1 1).symm⟩
 
 /-- The Wu class of the integral unit form `⟨1⟩, (x, y) ↦ x * y`, is reduction modulo `2`, since
 `x * x ≡ x` modulo `2`. -/
