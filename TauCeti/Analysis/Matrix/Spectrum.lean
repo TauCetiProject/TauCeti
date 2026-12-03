@@ -103,6 +103,8 @@ symmetric matrix by an orthogonal one: `X = O * diagonal d * O⁻¹` with `O⁻�
   `Fin (Fintype.card ι) ≃ ι` reindexes the sorted eigenvalues `hB.eigenvalues₀` as the
   matrix-indexed eigenvalues `hB.eigenvalues`, so a simple sorted eigenvalue is simple as a
   matrix-indexed one;
+* `Matrix.IsHermitian.eigenvalues₀_mem_spectrum_real` — the sorted eigenvalues lie in the real
+  spectrum;
 * `Matrix.IsHermitian.prod_erase_sub_eigenvalues_ne_zero` — at a simple sorted eigenvalue `λᵢ`,
   the gaps `λᵢ - λₖ` to the other matrix-indexed eigenvalues have nonzero product;
 * `Matrix.IsHermitian.det_scalar_eigenvalues₀_sub_eq_zero` — every sorted eigenvalue `μ` is a root
@@ -540,6 +542,12 @@ theorem eigenvalues₀_equivOfCardEq_symm (hA : A.IsHermitian) (i : ι) :
     hA.eigenvalues₀ ((Fintype.equivOfCardEq (Fintype.card_fin (Fintype.card ι))).symm i) =
       hA.eigenvalues i := by
   rw [← eigenvalues_apply_equivOfCardEq, Equiv.apply_symm_apply]
+
+/-- The sorted eigenvalues of a Hermitian matrix lie in its real spectrum. -/
+theorem eigenvalues₀_mem_spectrum_real (hA : A.IsHermitian)
+    (i : Fin (Fintype.card ι)) : hA.eigenvalues₀ i ∈ spectrum ℝ A := by
+  rw [← hA.eigenvalues_apply_equivOfCardEq]
+  exact hA.eigenvalues_mem_spectrum_real _
 
 /-- A product of a function over the matrix-indexed eigenvalues of a Hermitian matrix is its
 product over the sorted eigenvalues. -/
