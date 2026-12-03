@@ -593,6 +593,17 @@ def toFunctorSigmaIso (F : C ⥤ Type (max u w)) :
     ext y
     exact sigmaSubtype_fiberMap F f y
 
+@[simp]
+theorem toFunctorSigmaIso_hom_app_apply (F : C ⥤ Type (max u w)) (m : C)
+    (y : {s : Σ m, F.obj m // s.fst = m}) :
+    (toFunctorSigmaIso F).hom.app m y = Equiv.sigmaSubtype m y :=
+  (rfl)
+
+@[simp]
+theorem toFunctorSigmaIso_inv_app_apply (F : C ⥤ Type (max u w)) (m : C) (v : F.obj m) :
+    (toFunctorSigmaIso F).inv.app m v = (Equiv.sigmaSubtype m).symm v :=
+  (rfl)
+
 /-- An action is recovered from its fibre functor: `Equiv.sigmaFiberEquiv p` identifies the total
 space `Σ m, p⁻¹(m)` of the fibre functor with `X` equivariantly. -/
 theorem isEquivariant_sigmaFiberEquiv :
