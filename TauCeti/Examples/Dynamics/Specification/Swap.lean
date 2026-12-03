@@ -42,14 +42,20 @@ open Function
 
 namespace TauCeti.Examples
 
-variable {X : Type*} [PseudoMetricSpace X] {T : X → X}
+variable {X : Type*} {T : X → X}
+
+/-- A map that moves every point to every other point is its own inverse. -/
+private theorem involutive_of_eq_or_apply_eq (hswap : ∀ z w : X, z = w ∨ T z = w) :
+    Involutive T :=
+  fun z ↦ (hswap (T z) z).elim (fun h ↦ by rw [h, h]) id
+
+variable [PseudoMetricSpace X]
 
 /-- **The swap has weak specification.** A map `T` on a nonempty space that moves every point
 to every other point has weak specification. -/
 theorem hasWeakSpecification_of_eq_or_apply_eq [Nonempty X]
     (hswap : ∀ z w : X, z = w ∨ T z = w) : HasWeakSpecification T := by
-  have hT : T^[2] = id := involutive_iff_iter_2_eq_id.1 fun z ↦
-    (hswap (T z) z).elim (fun h ↦ by rw [h, h]) id
+  have hT : T^[2] = id := involutive_iff_iter_2_eq_id.1 (involutive_of_eq_or_apply_eq hswap)
   -- Every gap is `0` or `1`, chosen so that the parity of the start time of every segment is
   -- right.
   refine hasWeakSpecification_iff.2 fun ε hε ↦ ⟨1, fun k x length ↦ ?_⟩
@@ -89,7 +95,7 @@ some point `a` has `0 < dist a (T a)`, then `T` has no strong specification. -/
 theorem not_hasStrongSpecification_of_eq_or_apply_eq
     (hswap : ∀ z w : X, z = w ∨ T z = w) {a : X} (ha : 0 < dist a (T a)) :
     ¬ HasStrongSpecification T := by
-  have hinv : Involutive T := fun z ↦ (hswap (T z) z).elim (fun h ↦ by rw [h, h]) id
+  have hinv : Involutive T := involutive_of_eq_or_apply_eq hswap
   -- At the scale `dist a (T a)`, the segments `(a, 1), (a, 1)` need an even gap plus one and the
   -- segments `(a, 1), (T a, 1)` an odd one.
   intro h
