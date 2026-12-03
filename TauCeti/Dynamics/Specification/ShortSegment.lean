@@ -101,13 +101,22 @@ theorem HasWeakSpecificationAt.zero {g : Flow ℝ X} {ε τ T₀ : ℝ}
     g.HasWeakSpecificationAt ε (τ + T₀) 0 := by
   simpa using h.shorten hT₀
 
+/-- Weak specification of a flow, phrased through `Flow.HasWeakSpecificationAt` with minimal
+segment length `0`. -/
+theorem hasWeakSpecification_iff_forall_hasWeakSpecificationAt_zero {g : Flow ℝ X} :
+    g.HasWeakSpecification ↔
+      ∀ ε : ℝ, 0 < ε → ∃ τ : ℝ, 0 ≤ τ ∧ g.HasWeakSpecificationAt ε τ 0 :=
+  -- The inner clause of `hasWeakSpecification_def` is the body of `HasWeakSpecificationAt`
+  -- with `T₀ = 0`, so both sides unfold to the same proposition.
+  hasWeakSpecification_def
+
 /-- **Weak specification from long segments.** A real flow has weak specification as soon as,
 for a fixed `T₀` and at every scale `ε > 0`, the finite lists of orbit segments of lengths at
 least `T₀` are `ε`-shadowed with a bounded gap. -/
 theorem hasWeakSpecification_of_hasWeakSpecificationAt {g : Flow ℝ X} {T₀ : ℝ}
     (h : ∀ ε : ℝ, 0 < ε → ∃ τ : ℝ, 0 ≤ τ ∧ g.HasWeakSpecificationAt ε τ T₀) :
     g.HasWeakSpecification := by
-  refine hasWeakSpecification_def.2 fun ε hε ↦ ?_
+  refine hasWeakSpecification_iff_forall_hasWeakSpecificationAt_zero.2 fun ε hε ↦ ?_
   obtain ⟨τ, hτ, hτε⟩ := h ε hε
   exact ⟨τ + (max T₀ 0 - 0), by linarith [le_max_right T₀ 0],
     (hτε.mono le_rfl le_rfl (le_max_left T₀ 0)).shorten (le_max_right T₀ 0)⟩
@@ -118,9 +127,8 @@ theorem hasWeakSpecification_iff_hasWeakSpecificationAt {g : Flow ℝ X} (T₀ :
     g.HasWeakSpecification ↔
       ∀ ε : ℝ, 0 < ε → ∃ τ : ℝ, 0 ≤ τ ∧ g.HasWeakSpecificationAt ε τ T₀ := by
   refine ⟨fun h ε hε ↦ ?_, hasWeakSpecification_of_hasWeakSpecificationAt⟩
-  obtain ⟨τ, hτ, hτε⟩ := hasWeakSpecification_def.1 h ε hε
+  obtain ⟨τ, hτ, hτε⟩ := hasWeakSpecification_iff_forall_hasWeakSpecificationAt_zero.1 h ε hε
   exact ⟨τ + (0 - min T₀ 0), by linarith [min_le_right T₀ 0],
-    ((show g.HasWeakSpecificationAt ε τ 0 from hτε).shorten (min_le_right T₀ 0)).mono le_rfl
-      le_rfl (min_le_left T₀ 0)⟩
+    (hτε.shorten (min_le_right T₀ 0)).mono le_rfl le_rfl (min_le_left T₀ 0)⟩
 
 end Flow
