@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Homology.Functor
 public import Mathlib.Algebra.Homology.QuasiIso
 public import Mathlib.Algebra.Homology.Single
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Tor.Basic
@@ -13,9 +12,8 @@ public import TauCeti.CategoryTheory.Preadditive.ModCat.Tor.Basic
 import Mathlib.Algebra.Homology.HomologySequence
 import Mathlib.Algebra.Homology.SingleHomology
 import TauCeti.Algebra.Homology.HomologicalComplex.Basic
-import TauCeti.CategoryTheory.Preadditive.ModCat.Tensor.Adjunction
-import TauCeti.CategoryTheory.Preadditive.ModCat.Tensor.Projective
 import TauCeti.CategoryTheory.Preadditive.ModCat.Tor.Balance
+import TauCeti.CategoryTheory.Preadditive.ModCat.Tor.LongExact
 
 /-!
 # Dimension shifting for Tor in the left module
@@ -35,7 +33,8 @@ resolution) compares `Tor` of the cokernel `K.opcycles 0` in degree `i + k + 1` 
 (`TauCeti.ModCat.isZero_tor_opcycles_zero_iff`). For a quasi-isomorphism `K ⟶ F[0]` this gives
 `Tor_{n+1}(G, F) = 0 ↔ Tor₁(G, K.opcycles n) = 0`
 (`TauCeti.ModCat.isZero_tor_succ_iff_isZero_tor_one_opcycles`), the step used to characterize flat
-dimension by syzygies.
+dimension by syzygies. For a projective resolution `P` this is
+`CategoryTheory.ProjectiveResolution.isZero_tor_succ_iff_isZero_tor_one_opcycles`.
 
 ## References
 
@@ -51,36 +50,6 @@ noncomputable section
 open CategoryTheory Limits HomologicalComplex
 
 universe w v u
-
-namespace TauCeti.ModCat
-
-variable {C : Type u} [Category.{v} C] [Preadditive C] [EssentiallySmall.{w} C]
-
-/-- Tensoring left modules with a fixed complex of right modules is additive, so it sends short
-complexes of left modules to short complexes of complexes. -/
-instance (K : ChainComplex (ModCat.{w} Cᵒᵖ) ℕ) :
-    ((tensor.mapHomologicalComplex _).obj K).asFunctor.Additive where
-  map_add {F F'} f g := by
-    ext n : 1
-    rw [add_f_apply]
-    -- In degree `n` the map is that of tensoring with the fixed right module `K.X n`.
-    exact (tensor.obj (K.X n)).map_add (f := f) (g := g)
-
-/-- Tensoring a short exact sequence of left modules with a complex of projective right modules
-gives a short exact sequence of complexes. -/
-private theorem shortExact_map_tensorComplex {K : ChainComplex (ModCat.{w} Cᵒᵖ) ℕ}
-    (hK : ∀ n, Projective (K.X n)) {S : ShortComplex (ModCat.{w} C)} (hS : S.ShortExact) :
-    (S.map ((tensor.mapHomologicalComplex _).obj K).asFunctor).ShortExact := by
-  have := hS.mono_f
-  have := hS.epi_g
-  refine shortExact_of_degreewise_shortExact _ fun n ↦ ?_
-  let T := tensor.obj (K.X n)
-  have := hK n
-  -- In degree `n` the complex functor is the tensor with the projective right module `K.X n`.
-  exact .mk' (hS.exact.map_of_epi_of_preservesCokernel T hS.epi_g inferInstance)
-    (T.map_mono S.f) (T.map_epi S.g)
-
-end TauCeti.ModCat
 
 namespace CategoryTheory.ShortComplex.ShortExact
 
@@ -98,7 +67,7 @@ theorem isZero_tor_add_two_X₃_iff {S : ShortComplex (ModCat.{w} C)} (hS : S.Sh
     IsZero (((tor (n + 2)).obj G).obj S.X₃) ↔ IsZero (((tor (n + 1)).obj G).obj S.X₁) := by
   let Q := CategoryTheory.projectiveResolution G
   let e (m : ℕ) := torObjIsoHomologyRight Q m
-  have hT := shortExact_map_tensorComplex Q.projective hS
+  have hT := shortExact_map_tensorComplex Q.complex Q.projective hS
   -- The connecting map `H_{n+2}(Q ⊗ F₃) ⟶ H_{n+1}(Q ⊗ F₁)` is an isomorphism. The homology of
   -- the image of `S` in degree `m` is by definition the value of the functor in `e m`.
   let δ := hT.δIso (n + 2) (n + 1) rfl (h₂.of_iso ((e (n + 2)).app S.X₂).symm)
@@ -146,3 +115,20 @@ theorem isZero_tor_succ_iff_isZero_tor_one_opcycles {K : ChainComplex (ModCat.{w
     Nat.zero_add]
 
 end TauCeti.ModCat
+
+namespace CategoryTheory.ProjectiveResolution
+
+open TauCeti (ModCat)
+open TauCeti.ModCat (tor isZero_tor_succ_of_projective)
+
+variable {C : Type u} [Category.{v} C] [Preadditive C] [EssentiallySmall.{w} C]
+
+/-- For a projective resolution `P` of a left module `F`, `Tor_{n+1}(G, F)` vanishes exactly when
+`Tor₁` of `G` and the `n`-th syzygy `P.complex.opcycles n` vanishes. -/
+theorem isZero_tor_succ_iff_isZero_tor_one_opcycles {F : ModCat.{w} C}
+    (P : ProjectiveResolution F) (G : ModCat.{w} Cᵒᵖ) (n : ℕ) :
+    IsZero (((tor (n + 1)).obj G).obj F) ↔ IsZero (((tor 1).obj G).obj (P.complex.opcycles n)) :=
+  TauCeti.ModCat.isZero_tor_succ_iff_isZero_tor_one_opcycles P.π
+    (fun _ m G ↦ isZero_tor_succ_of_projective G _ m) G n
+
+end CategoryTheory.ProjectiveResolution

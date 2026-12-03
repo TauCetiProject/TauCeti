@@ -52,11 +52,23 @@ sequences with flat middle term
 
 The implications between (1), (2), (3), (5) and (6) are dimension shifting: along the syzygies of
 a projective or flat resolution `K` of `F`, `Tor_{n+1}(G, F)` vanishes exactly when
-`Tor₁(G, K.opcycles n)` does (`TauCeti.ModCat.isZero_tor_succ_iff_isZero_tor_one_opcycles`), and
+`Tor₁(G, K.opcycles n)` does (`TauCeti.ModCat.isZero_tor_succ_iff_isZero_tor_one_opcycles`, and
+`CategoryTheory.ProjectiveResolution.isZero_tor_succ_iff_isZero_tor_one_opcycles` for a
+projective resolution), and
 the vanishing of `Tor₁(-, M)` on cyclic right modules, or on all right modules, characterizes
 flatness of `M` (`TauCeti.ModCat.flat_tfae`). A flat resolution of length `≤ n` is obtained from a
 projective resolution by Mathlib's canonical truncation along
 `ComplexShape.embeddingDownFin n`, which replaces the term of degree `n` by the `n`-th syzygy.
+
+The order-theoretic API of `TauCeti.ModCat.flatDimension` is adapted from Mathlib's API for
+`CategoryTheory.projectiveDimension`: the proofs of `flatDimension_lt_iff`, `flatDimension_le_iff`,
+`flatDimension_ge_iff`, `flatDimension_eq_of_iso`, `flatDimension_eq_bot_iff`,
+`flatDimension_ne_top_iff`, `flatDimension_eq_zero_iff` and `flatDimension_ge_zero_iff` follow
+those of `CategoryTheory.projectiveDimension_lt_iff`, `projectiveDimension_le_iff`,
+`projectiveDimension_ge_iff`, `projectiveDimension_eq_of_iso`, `projectiveDimension_eq_bot_iff`,
+`projectiveDimension_ne_top_iff`, `projectiveDimension_eq_zero_iff` and
+`projectiveDimension_ge_zero_iff`, and `hasFlatDimensionLT_X₃_iff` mirrors
+`CategoryTheory.ShortComplex.ShortExact.hasProjectiveDimensionLT_X₃_iff`.
 
 ## References
 
@@ -99,10 +111,28 @@ theorem hasFlatDimensionLT_of_ge (F : ModCat.{v} C) (n m : ℕ) (h : n ≤ m)
   isZero_tor_cokernel_coyonedaSpan _ hi _ _ _ β :=
     HasFlatDimensionLT.isZero_tor_cokernel_coyonedaSpan (h.trans hi) β
 
+instance (F : ModCat.{v} C) (n k : ℕ) [F.HasFlatDimensionLT n] : F.HasFlatDimensionLT (n + k) :=
+  F.hasFlatDimensionLT_of_ge n (n + k) (by omega)
+
+instance (F : ModCat.{v} C) (n k : ℕ) [F.HasFlatDimensionLT n] : F.HasFlatDimensionLT (k + n) :=
+  F.hasFlatDimensionLT_of_ge n (k + n) (by omega)
+
+instance (F : ModCat.{v} C) (n : ℕ) [F.HasFlatDimensionLT n] : F.HasFlatDimensionLT n.succ :=
+  inferInstanceAs (F.HasFlatDimensionLT (n + 1))
+
+/-- A zero module has flat dimension `< 0`. -/
+theorem _root_.CategoryTheory.Limits.IsZero.hasFlatDimensionLT_zero {F : ModCat.{v} C}
+    (hF : IsZero F) : F.HasFlatDimensionLT 0 :=
+  ⟨fun i _ _ _ _ _ ↦ ((tor i).obj _).map_isZero hF⟩
+
+open ZeroObject in
+instance : HasFlatDimensionLT (0 : ModCat.{v} C) 0 :=
+  (isZero_zero _).hasFlatDimensionLT_zero
+
 /-- A module has flat dimension `< 0` exactly when it is zero. -/
 theorem hasFlatDimensionLT_zero_iff_isZero (F : ModCat.{v} C) :
     F.HasFlatDimensionLT 0 ↔ IsZero F := by
-  refine ⟨fun h ↦ ?_, fun hF ↦ ⟨fun i _ _ _ _ _ ↦ ((tor i).obj _).map_isZero hF⟩⟩
+  refine ⟨fun h ↦ ?_, fun hF ↦ hF.hasFlatDimensionLT_zero⟩
   by_contra hF
   obtain ⟨X, x, hx⟩ := exists_ne_zero_of_not_isZero F hF
   -- The empty family spans the zero ideal, so the cyclic module is the representable itself.
@@ -123,14 +153,12 @@ theorem hasFlatDimensionLE_iff_forall_isZero_tor (F : ModCat.{v} C) (n : ℕ) :
     F.HasFlatDimensionLE n ↔ ∀ G : ModCat.{v} Cᵒᵖ, IsZero (((tor (n + 1)).obj G).obj F) := by
   refine ⟨fun h G ↦ ?_, fun h ↦ ⟨fun i hi _ _ _ _ ↦ ?_⟩⟩
   · let P := CategoryTheory.projectiveResolution F
-    have hX (k m : ℕ) (G : ModCat.{v} Cᵒᵖ) : IsZero (((tor (m + 1)).obj G).obj (P.complex.X k)) :=
-      isZero_tor_succ_of_projective G _ m
     -- The `n`-th syzygy of `P` passes the cyclic `Tor₁` test, hence is flat.
     have : (P.complex.opcycles n).Flat :=
       flat_of_isZero_tor_one_cokernel_coyonedaSpan fun _ _ _ β ↦
-        (isZero_tor_succ_iff_isZero_tor_one_opcycles P.π hX _ n).1
+        (P.isZero_tor_succ_iff_isZero_tor_one_opcycles _ n).1
           (h.isZero_tor_cokernel_coyonedaSpan le_rfl β)
-    exact (isZero_tor_succ_iff_isZero_tor_one_opcycles P.π hX G n).2 (Flat.isZero_tor_one G)
+    exact (P.isZero_tor_succ_iff_isZero_tor_one_opcycles G n).2 (Flat.isZero_tor_one G)
   · obtain ⟨i, rfl⟩ : ∃ k, i = k + 1 := ⟨i - 1, by omega⟩
     exact isZero_tor_succ_of_le h (by omega) _
 
@@ -165,7 +193,7 @@ instance (F : ModCat.{v} C) [F.Flat] : F.HasFlatDimensionLT 1 :=
   (flat_iff_hasFlatDimensionLE_zero F).1 inferInstance
 
 /-- A module of flat dimension `≤ 0` is flat. -/
-theorem flat_of_hasFlatDimensionLT_one (F : ModCat.{v} C) [F.HasFlatDimensionLT 1] : F.Flat :=
+instance (priority := low) (F : ModCat.{v} C) [F.HasFlatDimensionLT 1] : F.Flat :=
   (flat_iff_hasFlatDimensionLE_zero F).2 inferInstance
 
 /-- A flat resolution of length at most `n` of a module whose projective resolution has a flat
@@ -220,11 +248,9 @@ theorem hasFlatDimensionLE_tfae (F : ModCat.{v} C) (n : ℕ) :
   tfae_have 1 ↔ 2 := (hasFlatDimensionLT_iff F (n + 1)).trans
     ⟨fun h G i hi ↦ h i hi G, fun h i hi G ↦ h G i hi⟩
   tfae_have 1 ↔ 3 := hasFlatDimensionLE_iff_forall_isZero_tor F n
-  tfae_have 3 → 5 := fun h P ↦ by
-    have hX (k m : ℕ) (G : ModCat.{v} Cᵒᵖ) : IsZero (((tor (m + 1)).obj G).obj (P.complex.X k)) :=
-      isZero_tor_succ_of_projective G _ m
-    exact flat_iff_forall_isZero_tor_one.2 fun G ↦
-      (isZero_tor_succ_iff_isZero_tor_one_opcycles P.π hX G n).1 (h G)
+  tfae_have 3 → 5 := fun h P ↦
+    flat_iff_forall_isZero_tor_one.2 fun G ↦
+      (P.isZero_tor_succ_iff_isZero_tor_one_opcycles G n).1 (h G)
   tfae_have 5 → 6 := fun h ↦ ⟨_, h (CategoryTheory.projectiveResolution F)⟩
   tfae_have 6 → 4 := fun ⟨P, hP⟩ ↦ exists_flat_resolution_of_flat_opcycles P n hP
   tfae_have 4 → 3 := fun ⟨K, π, _, hflat, hzero⟩ G ↦ by
@@ -262,6 +288,7 @@ has flat dimension `< i` for every natural number `i > d`. -/
 def flatDimension (F : ModCat.{v} C) : WithBot ℕ∞ :=
   sInf {d : WithBot ℕ∞ | ∀ i : ℕ, d < i → F.HasFlatDimensionLT i}
 
+/-- The flat dimension of `F` is `< n` exactly when `F` has flat dimension `< n`. -/
 theorem flatDimension_lt_iff {F : ModCat.{v} C} {n : ℕ} :
     F.flatDimension < n ↔ F.HasFlatDimensionLT n := by
   refine ⟨fun h ↦ ?_, fun h ↦ sInf_lt_iff.2 ?_⟩
@@ -273,10 +300,17 @@ theorem flatDimension_lt_iff {F : ModCat.{v} C} {n : ℕ} :
     · exact ⟨n, fun i hi ↦ F.hasFlatDimensionLT_of_ge (n + 1) _ (by simpa using hi),
         by simp [ENat.WithBot.lt_add_one_iff]⟩
 
+/-- The flat dimension of `F` is `≤ n` exactly when `F` has flat dimension `≤ n`. -/
 theorem flatDimension_le_iff (F : ModCat.{v} C) (n : ℕ) :
     F.flatDimension ≤ n ↔ F.HasFlatDimensionLE n := by
   simp [← flatDimension_lt_iff, ← ENat.WithBot.lt_add_one_iff]
 
+/-- The flat dimension of `F` is `≥ n` exactly when `F` does not have flat dimension `< n`. -/
+theorem flatDimension_ge_iff (F : ModCat.{v} C) (n : ℕ) :
+    n ≤ F.flatDimension ↔ ¬ F.HasFlatDimensionLT n := by
+  contrapose!; exact flatDimension_lt_iff
+
+/-- Isomorphic modules have the same flat dimension. -/
 theorem flatDimension_eq_of_iso {F F' : ModCat.{v} C} (e : F ≅ F') :
     F.flatDimension = F'.flatDimension := by
   simp only [flatDimension]
@@ -288,9 +322,45 @@ theorem flatDimension_eq_bot_iff (F : ModCat.{v} C) : F.flatDimension = ⊥ ↔ 
   rw [← hasFlatDimensionLT_zero_iff_isZero, ← flatDimension_lt_iff, Nat.cast_zero,
     ← WithBot.lt_coe_bot, bot_eq_zero', WithBot.coe_zero]
 
+/-- The flat dimension of a module is finite exactly when the module has flat dimension `≤ n`
+for some natural number `n`. -/
+theorem flatDimension_ne_top_iff (F : ModCat.{v} C) :
+    F.flatDimension ≠ ⊤ ↔ ∃ n, F.HasFlatDimensionLE n := by
+  generalize hd : F.flatDimension = d
+  induction d with
+  | bot =>
+    simp only [ne_eq, bot_ne_top, not_false_eq_true, true_iff]
+    exact ⟨0, by simp [← flatDimension_le_iff, hd]⟩
+  | coe d =>
+    induction d with
+    | top =>
+      by_contra!
+      simp only [WithBot.coe_top, ne_eq, not_true_eq_false, false_and, true_and, false_or] at this
+      obtain ⟨n, hn⟩ := this
+      rw [← flatDimension_le_iff, hd, WithBot.coe_top, top_le_iff] at hn
+      exact ENat.natCast_ne_top _ ((WithBot.coe_eq_coe).1 hn)
+    | coe d =>
+      simp only [ne_eq, WithBot.coe_eq_top, ENat.natCast_ne_top, not_false_eq_true, true_iff]
+      exact ⟨d, by simpa only [← flatDimension_le_iff] using! hd.le⟩
+
 /-- A module has flat dimension `≤ 0` exactly when it is flat. -/
 theorem flatDimension_le_zero_iff (F : ModCat.{v} C) : F.flatDimension ≤ 0 ↔ F.Flat := by
   rw [flat_iff_hasFlatDimensionLE_zero, ← flatDimension_le_iff, Nat.cast_zero]
+
+/-- A flat module has flat dimension at most zero. -/
+theorem Flat.flatDimension_le_zero (F : ModCat.{v} C) [F.Flat] : F.flatDimension ≤ 0 :=
+  (flatDimension_le_zero_iff F).2 ‹_›
+
+/-- A module has flat dimension zero exactly when it is flat and nonzero. -/
+theorem flatDimension_eq_zero_iff (F : ModCat.{v} C) :
+    F.flatDimension = 0 ↔ F.Flat ∧ ¬ IsZero F := by
+  rw [← flatDimension_eq_bot_iff, flat_iff_hasFlatDimensionLE_zero, ← flatDimension_le_iff,
+    ← WithBot.lt_zero_iff_eq_bot, not_lt, Nat.cast_zero, le_antisymm_iff]
+
+/-- A module has flat dimension `≥ 0` exactly when it is nonzero. -/
+theorem flatDimension_ge_zero_iff (F : ModCat.{v} C) :
+    0 ≤ F.flatDimension ↔ ¬ IsZero F := by
+  rw [← Nat.cast_zero, flatDimension_ge_iff, hasFlatDimensionLT_zero_iff_isZero]
 
 /-- The flat dimension of a module is at most its projective dimension. -/
 theorem flatDimension_le_projectiveDimension (F : ModCat.{v} C) :
