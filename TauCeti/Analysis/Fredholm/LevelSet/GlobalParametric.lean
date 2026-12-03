@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Fredholm.LevelSet.Parametric
 import TauCeti.Analysis.Calculus.FDeriv.Basic
+import Mathlib.Topology.Baire.CompleteMetrizable
 
 /-!
 # Global parametric transversality for Fredholm equations

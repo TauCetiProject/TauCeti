@@ -244,7 +244,7 @@ theorem quotientEquivProdOfLE'_inv_smul_symm (a : G ⧸ U) (b : U ⧸ V.subgroup
   let e := Subgroup.quotientEquivProdOfLE' hVU t ht
   apply e.symm.injective
   rw [e.symm_apply_apply]
-  induction b using Quotient.inductionOn' with
+  induction b using Quotient.inductionOn with
   | _ b =>
       -- Quotient induction exposes representatives on both sides of the translated coset.
       change QuotientGroup.mk (γ⁻¹ * (t a * (b : G))) =

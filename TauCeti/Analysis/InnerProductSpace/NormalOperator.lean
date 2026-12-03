@@ -61,8 +61,9 @@ dimensionality.
 * `IsStarNormal.adjoint_apply_eq_smul_iff`: for a normal bounded operator `T`,
   `T† x = conj μ • x ↔ T x = μ • x`.
 
-* `IsStarNormal.orthogonalFamily_eigenspaces`: the eigenspaces of a normal bounded operator are
-  mutually orthogonal.
+* `IsStarNormal.orthogonalFamily_eigenspaces` and `IsStarNormal.orthogonalFamily_iInf_eigenspaces`:
+  the eigenspaces of a normal bounded operator and the joint eigenspaces of a family of such
+  operators are mutually orthogonal.
 
 ## References
 
@@ -110,6 +111,17 @@ theorem orthogonalFamily_eigenspaces (hT : IsStarNormal T) :
   rw [(hT.adjoint_apply_eq_smul_iff μ v).2 hv, hw, inner_smul_left, inner_smul_right,
     RCLike.conj_conj] at h
   exact (mul_eq_mul_right_iff.mp h).resolve_left hμν
+
+/-- Joint eigenspaces for distinct eigenvalue functions of a normal family are orthogonal.
+Commutativity and finite dimensionality are not required for orthogonality. -/
+theorem orthogonalFamily_iInf_eigenspaces {ι : Type*} {S : ι → E →L[𝕜] E}
+    (hS : ∀ i, IsStarNormal (S i)) :
+    OrthogonalFamily 𝕜 (fun χ : ι → 𝕜 ↦ ↥(⨅ i, eigenspace (S i : Module.End 𝕜 E) (χ i)))
+      (fun χ ↦ (⨅ i, eigenspace (S i : Module.End 𝕜 E) (χ i)).subtypeₗᵢ) := by
+  intro χ ψ hχψ x y
+  obtain ⟨i, hi⟩ := Function.ne_iff.mp hχψ
+  exact (hS i).orthogonalFamily_eigenspaces hi
+    ⟨x, (Submodule.mem_iInf _).mp x.property i⟩ ⟨y, (Submodule.mem_iInf _).mp y.property i⟩
 
 /-- The orthogonal complement of the eigenspaces of a normal operator is invariant under the
 operator. -/

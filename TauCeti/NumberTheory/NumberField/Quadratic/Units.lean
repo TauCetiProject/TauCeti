@@ -14,6 +14,7 @@ import TauCeti.NumberTheory.NumberField.Quadratic.RingOfIntegers
 import TauCeti.NumberTheory.NumberField.Units.Torsion
 import TauCeti.RingTheory.RootsOfUnity.FourthAndSixth
 import Mathlib.NumberTheory.NumberField.Cyclotomic.Basic
+import Mathlib.RingTheory.Polynomial.Cyclotomic.Expand
 
 /-!
 # Roots of unity and units of quadratic fields
@@ -90,7 +91,8 @@ private theorem eq_neg_one_of_isPrimitiveRoot_four (hK : finrank ℚ K = 2)
 private theorem eq_neg_three_of_isPrimitiveRoot_six (hK : finrank ℚ K = 2)
     (hmin : minpoly ℤ θ = X ^ 2 - C d) (hd : Squarefree d) {μ : K} (hμ : IsPrimitiveRoot μ 6) :
     d = -3 := by
-  have h := isPrimitiveRoot_six_iff.1 hμ
+  have h : μ ^ 2 - μ + 1 = 0 := by
+    simpa [cyclotomic_six] using hμ.isRoot_cyclotomic (by norm_num)
   have hz : (2 * μ - 1) ^ 2 = ((-3 : ℤ) : K) := by
     push_cast
     linear_combination 4 * h

@@ -37,6 +37,9 @@ meant for locally profinite groups: a group with no compact open subgroup impose
 * `Representation.IsAdmissible.comp`: the restriction of an admissible representation along a
   continuous open homomorphism, in particular to an open subgroup
   (`Representation.IsAdmissible.comp_openSubgroup`), is admissible.
+* `Representation.IsAdmissible.comp_of_image_subset`: over a noetherian ring, the restriction
+  along a continuous homomorphism `φ : H →* G` is admissible when every compact open subgroup of
+  `H` acts by all the operators of some compact open subgroup of `G`.
 * `Representation.IsAdmissible.of_injective_of_isNoetherian`: a representation with an injective
   intertwining map to a smooth one whose compact open invariants are noetherian is admissible.
 * `Representation.IsAdmissible.of_injective`: over a noetherian ring, a representation with an
@@ -184,6 +187,30 @@ theorem IsAdmissible.comp [IsAdmissible ρ] {H : Type*} [Group H] [TopologicalSp
   have := IsAdmissible.finite_invariants (ρ := ρ) U' hU'
   rw [invariants_comp_comp_subtype]
   exact this
+
+/-- Over a noetherian ring, the restriction of an admissible representation along a continuous
+homomorphism `φ : H →* G` is admissible when each compact open subgroup `J` of `H` acts through
+`ρ` by all the operators of some compact open subgroup `U` of `G`: then `V^J` is a submodule of
+the finitely generated `V^U`. This covers maps that are not open, such as the inclusion of `SL n` in
+`GL n`, where `U` is found inside the product of `J` with central elements acting trivially. -/
+theorem IsAdmissible.comp_of_image_subset [IsNoetherianRing A] [IsAdmissible ρ] {H : Type*}
+    [Group H] [TopologicalSpace H] {φ : H →* G} (hφ : Continuous φ)
+    (h : ∀ J : OpenSubgroup H, IsCompact (J : Set H) →
+      ∃ U : OpenSubgroup G, IsCompact (U : Set G) ∧ ρ '' (U : Set G) ⊆ ρ.comp φ '' (J : Set H)) :
+    IsAdmissible (ρ.comp φ) := by
+  have : IsSmooth (ρ.comp φ) := IsSmooth.comp hφ
+  refine ⟨fun J hJ ↦ ?_⟩
+  obtain ⟨U, hU, hUJ⟩ := h J hJ
+  have := IsAdmissible.finite_invariants (ρ := ρ) U hU
+  -- A vector fixed by `J` is fixed by every operator `ρ g`, `g ∈ U`.
+  have hinv : invariants ((ρ.comp φ).comp (J : Subgroup H).subtype) ≤
+      invariants (ρ.comp (U : Subgroup G).subtype) := by
+    intro v hv
+    rw [mem_invariants] at hv ⊢
+    intro g
+    obtain ⟨j, hj, hjg⟩ := hUJ ⟨g, g.property, rfl⟩
+    simpa [← hjg] using hv ⟨j, hj⟩
+  exact Module.Finite.of_injective (Submodule.inclusion hinv) (Submodule.inclusion_injective _)
 
 /-- The restriction of an admissible representation to an open subgroup is admissible. -/
 instance IsAdmissible.comp_openSubgroup [IsAdmissible ρ] (H : OpenSubgroup G) :
