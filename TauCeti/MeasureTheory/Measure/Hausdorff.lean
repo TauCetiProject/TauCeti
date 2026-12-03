@@ -192,12 +192,12 @@ theorem hausdorffMeasure_image_of_edist_eq {X Y : Type*} [EMetricSpace X] [Measu
     (s : Set X) : μH[d] (f '' s) = (K : ℝ≥0∞) ^ d * μH[d] s := by
   have hlip : LipschitzWith K f := fun x y ↦ (hf x y).le
   have hanti : AntilipschitzWith K⁻¹ f := fun x y ↦ by
-    rw [ENNReal.coe_inv hK, hf, ← mul_assoc, ENNReal.inv_mul_cancel (by simpa using hK) (by simp),
-      one_mul]
+    rw [hf, ← mul_assoc]
+    simp [hK, ENNReal.inv_mul_cancel]
   refine le_antisymm (hlip.hausdorffMeasure_image_le hd s) ?_
   have hKd : (K : ℝ≥0∞) ^ d * ((K⁻¹ : ℝ≥0) : ℝ≥0∞) ^ d = 1 := by
-    rw [← ENNReal.mul_rpow_of_nonneg _ _ hd, ← ENNReal.coe_mul, mul_inv_cancel₀ hK,
-      ENNReal.coe_one, ENNReal.one_rpow]
+    rw [← ENNReal.mul_rpow_of_nonneg _ _ hd]
+    simp [hK, ENNReal.mul_inv_cancel]
   calc (K : ℝ≥0∞) ^ d * μH[d] s
       ≤ (K : ℝ≥0∞) ^ d * (((K⁻¹ : ℝ≥0) : ℝ≥0∞) ^ d * μH[d] (f '' s)) := by
         gcongr

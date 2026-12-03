@@ -90,15 +90,12 @@ has one member. -/
 theorem eq_zero_iff_card_eq_one_of_sum_rpow_eq_one (hr₁ : ∀ i, r i < 1)
     (h : ∑ i, r i ^ s = 1) : s = 0 ↔ Fintype.card ι = 1 := by
   refine ⟨fun hs ↦ by simpa [hs] using h, fun hι ↦ ?_⟩
+  have hs₀ := nonneg_of_sum_rpow_eq_one hr₁ h
   obtain ⟨i, hi⟩ := Fintype.card_eq_one_iff.1 hι
   have : Unique ι := ⟨⟨i⟩, hi⟩
   rw [Fintype.sum_unique] at h
   by_contra hs
-  rcases eq_zero_or_pos (r default) with h₀ | h₀
-  · simp [h₀, zero_rpow hs] at h
-  · rcases lt_or_gt_of_ne hs with hs | hs
-    · exact (one_lt_rpow_of_pos_of_lt_one_of_neg h₀ (hr₁ _) hs).ne' h
-    · exact (rpow_lt_one (hr₁ _) hs).ne h
+  exact (rpow_lt_one (hr₁ _) (hs₀.lt_of_ne' hs)).ne h
 
 /-- When all `N` members of a nonempty finite family equal `c ∈ (0, 1)`, the solution of
 `∑ i, r i ^ s = 1` is `s = log N / log (1 / c)`. -/
