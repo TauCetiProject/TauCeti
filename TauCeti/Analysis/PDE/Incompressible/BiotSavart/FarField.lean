@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.PDE.Incompressible.BiotSavart.Basic
 public import Mathlib.Analysis.Asymptotics.Defs
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
-import Mathlib.MeasureTheory.Function.L2Space
+import TauCeti.MeasureTheory.Integral.NormRpow
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Basic
 
 /-!
@@ -107,9 +107,8 @@ theorem isBigO_convolution_biotSavartKernel_sub_integral_smul (hω : Integrable 
     (hc : HasCompactSupport ω) :
     (fun x ↦ (ω ⋆[lsmul ℝ ℝ] o.biotSavartKernel) x - (∫ y, ω y) • o.biotSavartKernel x)
       =O[cocompact E] fun x ↦ (‖x‖ ^ 2)⁻¹ := by
-  obtain ⟨R, -, hR⟩ := hc.exists_pos_le_norm
-  have hsupp : support ω ⊆ closedBall 0 R := fun y hy ↦
-    mem_closedBall_zero_iff.2 (not_le.1 fun h ↦ hy (hR y h)).le
+  obtain ⟨R, hR⟩ := hc.isCompact.isBounded.subset_closedBall 0
+  have hsupp : support ω ⊆ closedBall 0 R := (subset_tsupport ω).trans hR
   refine .of_bound (R * (∫ y, ‖ω y‖) / π) ?_
   filter_upwards [tendsto_norm_cocompact_atTop.eventually_ge_atTop (2 * R)] with x hx
   refine (o.norm_convolution_biotSavartKernel_sub_integral_smul_le hω hsupp hx).trans_eq ?_
@@ -123,12 +122,9 @@ private lemma exists_norm_convolution_biotSavartKernel_sub_integral_smul_le (hω
     ∃ R, 1 ≤ R ∧ ∀ x : E, 2 * R ≤ ‖x‖ →
       ‖(ω ⋆[lsmul ℝ ℝ] o.biotSavartKernel) x - (∫ y, ω y) • o.biotSavartKernel x‖ ≤
         4 * R * (∫ y, ‖ω y‖) / π * ((1 + ‖x‖) ^ 2)⁻¹ := by
-  obtain ⟨R₀, -, hR₀⟩ := hc.exists_pos_le_norm
-  set R := max R₀ 1
-  have hsupp : support ω ⊆ closedBall 0 R := fun y hy ↦ mem_closedBall_zero_iff.2
-    ((not_le.1 fun h ↦ hy (hR₀ y h)).le.trans (le_max_left _ _))
-  have hR : 1 ≤ R := le_max_right _ _
-  refine ⟨R, hR, fun x hx ↦ ?_⟩
+  obtain ⟨R, hR, hR₀⟩ := hc.isCompact.isBounded.subset_closedBall_lt 1 0
+  have hsupp : support ω ⊆ closedBall 0 R := (subset_tsupport ω).trans hR₀
+  refine ⟨R, hR.le, fun x hx ↦ ?_⟩
   have hx1 : 1 ≤ ‖x‖ := by linarith
   calc _ ≤ R * (∫ y, ‖ω y‖) / (π * ‖x‖ ^ 2) :=
         o.norm_convolution_biotSavartKernel_sub_integral_smul_le hω hsupp hx
@@ -145,42 +141,25 @@ the plane. -/
 theorem not_memLp_restrict_compl_closedBall_smul_biotSavartKernel {μ : Measure E}
     [μ.IsAddHaarMeasure] {c : ℝ} (hc : c ≠ 0) (ρ : ℝ) :
     ¬ MemLp (fun x ↦ c • o.biotSavartKernel x) 2 (μ.restrict (closedBall 0 ρ)ᶜ) := by
-  -- The proof is adapted from that of `Orientation.not_memLp_lambOseenVelocity` in
-  -- `TauCeti.Analysis.PDE.Incompressible.LambOseen`: compare the energy density with the
-  -- Japanese bracket `(1 + ‖x‖²)⁻¹`, which is not integrable in the plane.
   intro hK
   have : Nontrivial E := Module.nontrivial_of_finrank_eq_succ (Fact.out : Module.finrank ℝ E = 2)
-  -- Shrink the region to the complement of a ball of nonnegative radius, which avoids the pole.
-  set r := max ρ 0
+  -- Shrink the region to the complement of a ball of radius at least `1`.
+  set r := max ρ 1
   replace hK := hK.mono_measure (Measure.restrict_mono_set μ
-    (compl_subset_compl.2 (closedBall_subset_closedBall (le_max_left ρ 0))))
-  have hsq := (memLp_two_iff_integrable_sq_norm hK.aestronglyMeasurable).1 hK
-  have hcont : Continuous fun x : E ↦ (1 + ‖x‖ ^ 2) ^ (-(2 : ℝ) / 2) :=
-    (continuous_const.add (continuous_norm.pow 2)).rpow_const fun y ↦
-      Or.inl (by positivity : (1 : ℝ) + ‖y‖ ^ 2 ≠ 0)
-  -- Off the ball, the bracket `(1 + ‖x‖²)⁻¹` is dominated by the energy density of the vortex.
-  have hbound : ∀ x ∈ (closedBall (0 : E) r)ᶜ, ‖(1 + ‖x‖ ^ 2) ^ (-(2 : ℝ) / 2)‖ ≤
-      4 * π ^ 2 / c ^ 2 * ‖c • o.biotSavartKernel x‖ ^ 2 := by
-    intro x hx
-    have hxr : r < ‖x‖ := by simpa using hx
-    have hx0 : 0 < ‖x‖ := (le_max_right ρ 0).trans_lt hxr
-    have hexp : -(2 : ℝ) / 2 = -1 := by norm_num
-    have hdens : 4 * π ^ 2 / c ^ 2 * ‖c • o.biotSavartKernel x‖ ^ 2 = (‖x‖ ^ 2)⁻¹ := by
-      rw [norm_smul, o.norm_biotSavartKernel, mul_pow, Real.norm_eq_abs, sq_abs]
-      field_simp
-      norm_num
-    rw [Real.norm_of_nonneg (by positivity), hexp, rpow_neg_one, hdens]
-    gcongr
-    linarith
-  have hbracket : Integrable (fun x : E ↦ (1 + ‖x‖ ^ 2) ^ (-(2 : ℝ) / 2)) μ := by
-    rw [← integrableOn_univ, ← union_compl_self (closedBall (0 : E) r), integrableOn_union]
-    refine ⟨hcont.continuousOn.integrableOn_compact (isCompact_closedBall _ _), ?_⟩
-    exact (hsq.const_mul _).mono' hcont.aestronglyMeasurable.restrict
-      (ae_restrict_of_forall_mem measurableSet_closedBall.compl hbound)
-  -- But the bracket at the critical exponent `2 = dim E` is not integrable.
-  have h2 := (TauCeti.integrable_rpow_neg_one_add_norm_sq_iff μ).1 hbracket
-  rw [(Fact.out : Module.finrank ℝ E = 2)] at h2
-  norm_num at h2
+    (compl_subset_compl.2 (closedBall_subset_closedBall (le_max_left ρ 1))))
+  -- The vortex has norm `|c| / (2π ‖x‖)`, so `‖x‖⁻¹` would be square integrable there.
+  have hpt (x : E) : ‖‖x‖ ^ (-1 : ℝ)‖ = 2 * π / |c| * ‖c • o.biotSavartKernel x‖ := by
+    rw [Real.norm_of_nonneg (rpow_nonneg (norm_nonneg x) _), rpow_neg_one, norm_smul,
+      o.norm_biotSavartKernel, Real.norm_eq_abs]
+    field_simp
+  have hnorm : MemLp (fun x : E ↦ ‖x‖ ^ (-1 : ℝ)) 2 (μ.restrict (closedBall 0 r)ᶜ) :=
+    hK.of_le_mul (by fun_prop : Measurable fun x : E ↦ ‖x‖ ^ (-1 : ℝ)).aestronglyMeasurable
+      (.of_forall fun x ↦ (hpt x).le)
+  -- But `‖x‖⁻¹` is not square integrable at infinity in the plane.
+  have h := (TauCeti.memLp_norm_rpow_compl_closedBall_iff (one_pos.trans_le (le_max_right ρ 1))
+    two_ne_zero ENNReal.ofNat_ne_top).1 hnorm
+  rw [(Fact.out : Module.finrank ℝ E = 2)] at h
+  norm_num at h
 
 /-- **A finite-energy Biot–Savart velocity has zero total vorticity.** If `ω` is integrable and
 compactly supported and its velocity `ω ⋆ K` is square integrable for some additive Haar measure,
