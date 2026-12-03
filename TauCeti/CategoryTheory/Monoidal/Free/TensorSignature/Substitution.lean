@@ -32,6 +32,11 @@ is associative with the identity substitution as a two-sided unit (`Substitution
 `Substitution.id_comp`, `Substitution.comp_id`), and the induced functors satisfy
 `Substitution.toFunctor_comp` and `Substitution.toFunctor_id`.
 
+For a square of substitutions, `Substitution.projectObj_projectObj_eq_of_comm` identifies
+the boundary words. `Substitution.subst_subst_eq_of_comm` shows that the square commutes on
+raw expressions when it commutes on the generators. This applies to transport along signature
+maps, represented by substitutions sending generators to generators.
+
 The syntax and soundness argument use the constructors of `TensorSignature.FreeMonoidal`
 and follow its interpretation construction. The mathematical setting is Joyal–Street,
 *The geometry of tensor calculus I*, §1 (tensor schemes and their interpretations).
@@ -426,6 +431,39 @@ theorem toFunctor_comp (σ : Substitution S T) (τ : Substitution T U) :
   exact homMk_heq (congrArg FreeMonoidal.as (projectObj_projectObj τ.obj σ.obj X)).symm
     (congrArg FreeMonoidal.as (projectObj_projectObj τ.obj σ.obj Y)).symm
     (Hom.subst_subst_heq σ τ f).symm
+
+/-- If transport and substitution agree on the object generators, their two orders of
+application give the same boundary word. -/
+theorem projectObj_projectObj_eq_of_comm {W : TensorSignature.{u''', v'''}} (σ : Substitution S T)
+    (τ : Substitution U W) (m : Substitution S U) (n : Substitution T W)
+    (hobj : (σ.comp n).obj = (m.comp τ).obj) (X : FreeMonoidalCategory S.Obj) :
+    projectObj n.obj (projectObj σ.obj X).as =
+      projectObj τ.obj (projectObj m.obj X).as := by
+  have hword : projectObj (σ.comp n).obj X = projectObj (m.comp τ).obj X :=
+    congrArg (fun obj ↦ projectObj obj X) hobj
+  exact (projectObj_projectObj n.obj σ.obj X).trans
+    (hword.trans (projectObj_projectObj τ.obj m.obj X).symm)
+
+/-- Transporting a raw expression after substitution agrees with substituting after transport
+if the two operations commute on each object generator and coupon. Transport along a
+signature map is the case in which `m` and `n` send generators to generators. The cast
+identifies the boundary words using `projectObj_projectObj_eq_of_comm`. -/
+theorem subst_subst_eq_of_comm {W : TensorSignature.{u''', v'''}} (σ : Substitution S T)
+    (τ : Substitution U W) (m : Substitution S U) (n : Substitution T W)
+    (hobj : (σ.comp n).obj = (m.comp τ).obj)
+    (hcoupon : ∀ g : S.Coupon, ((σ.coupon g).subst n) ≍ ((m.coupon g).subst τ))
+    {X Y : FreeMonoidalCategory S.Obj} (f : FreeMonoidal.Hom X Y) :
+    cast (congrArg₂ (fun A B : W.FreeMonoidal ↦ FreeMonoidal.Hom A.as B.as)
+      (projectObj_projectObj_eq_of_comm σ τ m n hobj X)
+      (projectObj_projectObj_eq_of_comm σ τ m n hobj Y))
+      ((f.subst σ).subst n) = (f.subst m).subst τ := by
+  have hcomp : σ.comp n = m.comp τ :=
+    hext hobj fun g ↦
+      (comp_coupon_heq σ n g).trans ((hcoupon g).trans (comp_coupon_heq m τ g).symm)
+  have hsubst : f.subst (σ.comp n) ≍ f.subst (m.comp τ) := by
+    rw [hcomp]
+  exact eq_of_heq ((cast_heq _ _).trans
+    ((Hom.subst_subst_heq σ n f).trans (hsubst.trans (Hom.subst_subst_heq m τ f).symm)))
 
 end Substitution
 
