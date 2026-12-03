@@ -13,8 +13,9 @@ public import TauCeti.Topology.Algebra.Nonarchimedean.AdicTopology.Basic
 
 Using `FormalGroup.TopNilpotentPoint.val_add_eq_eval₂`, evaluation gives the law
 `x + y + xy` on topologically nilpotent coordinates.
-For the topology defined by a radical ideal `I`, `FormalGroup.TopNilpotentPoint.onePlusEquiv`
-identifies this law with multiplication of the units congruent to `1` modulo `I`.
+For the `I`-adic topology, `FormalGroup.TopNilpotentPoint.multiplicativeFormalGroupPointEquiv`
+identifies this law with multiplication of the units congruent to `1` modulo `I.radical`,
+using `IsAdic.isTopologicallyNilpotent_sub_one_iff`.
 -/
 
 public section
@@ -27,7 +28,7 @@ variable {R A : Type*} [CommRing R] [CommRing A] [Algebra R A]
 
 /-- Evaluating the multiplicative formal group law gives `x + y + xy`. -/
 @[simp]
-theorem val_add_multiplicative (x y : (𝔾ₘ (R := R)).TopNilpotentPoint A) :
+theorem val_add_𝔾ₘ (x y : (𝔾ₘ (R := R)).TopNilpotentPoint A) :
     (x + y).val = x.val + y.val + x.val * y.val := by
   let _ : UniformSpace R := ⊥
   have ha : MvPowerSeries.HasEval (![x.val, y.val] : Fin 2 → A) :=
@@ -37,53 +38,49 @@ theorem val_add_multiplicative (x y : (𝔾ₘ (R := R)).TopNilpotentPoint A) :
   simp only [map_add, map_mul, MvPowerSeries.coe_eval₂Hom, MvPowerSeries.eval₂_X,
     Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one]
 
-/-- For a radical ideal `I` defining the topology, translation by `1` identifies the
-multiplicative formal group points with the kernel of reduction on units modulo `I`.
-In particular, this applies to the maximal ideal of a complete local ring. -/
-noncomputable def onePlusEquiv {I : Ideal A} (hI : IsAdic I) (hIrad : I.IsRadical) :
+/-- With the `I`-adic topology, translation by `1` identifies multiplicative formal group
+points with the kernel of reduction on units modulo `I.radical`. -/
+noncomputable def multiplicativeFormalGroupPointEquiv {I : Ideal A} (hI : IsAdic I) :
     Multiplicative ((𝔾ₘ (R := R)).TopNilpotentPoint A) ≃*
-      (Units.map (Ideal.Quotient.mk I : A →* A ⧸ I)).ker :=
+      (Units.map (Ideal.Quotient.mk I.radical : A →* A ⧸ I.radical)).ker :=
   let onePlus : Multiplicative ((𝔾ₘ (R := R)).TopNilpotentPoint A) →* A :=
     { toFun := fun x ↦ 1 + x.toAdd.val
-      map_one' := _root_.add_zero 1
+      map_one' := by simp only [toAdd_one, val_zero, _root_.add_zero]
       map_mul' := fun x y ↦ calc
         1 + (x.toAdd + y.toAdd).val = 1 + (x.toAdd.val + y.toAdd.val + x.toAdd.val * y.toAdd.val) :=
-          congrArg (1 + ·) (val_add_multiplicative x.toAdd y.toAdd)
+          congrArg (1 + ·) (val_add_𝔾ₘ x.toAdd y.toAdd)
         _ = (1 + x.toAdd.val) * (1 + y.toAdd.val) := by ring }
-  let f := onePlus.toHomUnits.codRestrict (Units.map (Ideal.Quotient.mk I : A →* A ⧸ I)).ker
-    fun x ↦ by
-      apply MonoidHom.mem_ker.mpr
-      apply Units.ext
-      have hx : x.toAdd.val ∈ I.radical :=
-        hI.isTopologicallyNilpotent_iff_mem_radical.mp x.toAdd.hasEval
-      rw [hIrad.radical] at hx
-      apply (Ideal.Quotient.mk_eq_one_iff_sub_mem _).mpr
+  let f := onePlus.toHomUnits.codRestrict _ fun x ↦ by
+      apply (hI.isTopologicallyNilpotent_sub_one_iff _).mp
       rw [MonoidHom.coe_toHomUnits]
-      exact (add_sub_cancel_left 1 x.toAdd.val).symm ▸ hx
+      have hx : IsTopologicallyNilpotent ((1 + x.toAdd.val) - 1) := by
+        simpa only [add_sub_cancel_left] using x.toAdd.hasEval
+      exact hx
+  have hf (x : Multiplicative ((𝔾ₘ (R := R)).TopNilpotentPoint A)) :
+      ((f x).val : A) = 1 + x.toAdd.val := by
+    have hx : (onePlus.toHomUnits x : A) = 1 + x.toAdd.val := onePlus.coe_toHomUnits x
+    simpa only [f, MonoidHom.codRestrict_apply] using hx
   { toFun := f
-    invFun := fun u ↦ Multiplicative.ofAdd ⟨(u.val : A) - 1, by
-      have hu : Units.map (Ideal.Quotient.mk I : A →* A ⧸ I) u.val = 1 :=
-        MonoidHom.mem_ker.mp u.property
-      have hred : Ideal.Quotient.mk I (u.val : A) = 1 :=
-        congrArg (fun v : (A ⧸ I)ˣ ↦ (v : A ⧸ I)) hu
-      exact hI.isTopologicallyNilpotent_of_mem ((Ideal.Quotient.mk_eq_one_iff_sub_mem _).mp hred)⟩
-    left_inv := fun x ↦
-      Multiplicative.toAdd.injective (TopNilpotentPoint.ext (add_sub_cancel_left 1 x.toAdd.val))
-    right_inv := fun u ↦ Subtype.ext (Units.ext (calc
-      1 + ((u.val : A) - 1) = ((u.val : A) - 1) + 1 := add_comm _ _
-      _ = (u.val : A) := sub_add_cancel _ _))
+    invFun := fun u ↦ Multiplicative.ofAdd
+      ⟨(u.val : A) - 1, (hI.isTopologicallyNilpotent_sub_one_iff _).mpr u.property⟩
+    left_inv := fun x ↦ Multiplicative.toAdd.injective (TopNilpotentPoint.ext
+      ((congrArg (· - 1) (hf x)).trans (add_sub_cancel_left 1 x.toAdd.val)))
+    right_inv := fun u ↦ Subtype.ext (Units.ext
+      ((hf _).trans (add_sub_cancel 1 (u.val : A))))
     map_mul' := f.map_mul }
 
-/-- The unit corresponding to a multiplicative formal group point `x` has value `1 + x`. -/
+/-- The unit corresponding to a multiplicative formal group point `x` has value `1 + x`,
+by definition of `multiplicativeFormalGroupPointEquiv`. -/
 @[simp]
-theorem onePlusEquiv_apply_coe {I : Ideal A} (hI : IsAdic I) (hIrad : I.IsRadical)
+theorem multiplicativeFormalGroupPointEquiv_apply_coe {I : Ideal A} (hI : IsAdic I)
     (x : Multiplicative ((𝔾ₘ (R := R)).TopNilpotentPoint A)) :
-    ((onePlusEquiv hI hIrad x).val : A) = 1 + x.toAdd.val := by rfl
+    ((multiplicativeFormalGroupPointEquiv hI x).val : A) = 1 + x.toAdd.val := by rfl
 
-/-- The point corresponding to a principal unit `u` has coordinate `u - 1`. -/
+/-- The point corresponding to a principal unit `u` has coordinate `u - 1`,
+by definition of the inverse of `multiplicativeFormalGroupPointEquiv`. -/
 @[simp]
-theorem onePlusEquiv_symm_apply_val {I : Ideal A} (hI : IsAdic I) (hIrad : I.IsRadical)
-    (u : (Units.map (Ideal.Quotient.mk I : A →* A ⧸ I)).ker) :
-    ((onePlusEquiv (R := R) hI hIrad).symm u).toAdd.val = (u.val : A) - 1 := by rfl
+theorem multiplicativeFormalGroupPointEquiv_symm_apply_val {I : Ideal A} (hI : IsAdic I)
+    (u : (Units.map (Ideal.Quotient.mk I.radical : A →* A ⧸ I.radical)).ker) :
+    ((multiplicativeFormalGroupPointEquiv (R := R) hI).symm u).toAdd.val = (u.val : A) - 1 := by rfl
 
 end FormalGroup.TopNilpotentPoint
