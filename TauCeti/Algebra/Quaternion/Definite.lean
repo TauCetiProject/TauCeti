@@ -19,6 +19,8 @@ import TauCeti.Algebra.Quaternion.BaseChange
 Total definiteness (`IsTotallyDefinite`) combines Mathlib’s `NumberField.IsTotallyReal`
 with the condition `IsHamiltonAtAllRealEmbeddings`. The latter condition alone gives a domain
 and, by finite dimensionality, a division-ring structure if the field has a real embedding.
+For a totally definite algebra over a number field, `isDomain_of_isTotallyDefinite` and
+`divisionRingOfIsTotallyDefinite` need no separate real-embedding hypothesis.
 -/
 
 public section
@@ -27,12 +29,12 @@ open scoped Quaternion TensorProduct
 
 namespace TauCeti.QuaternionAlgebra
 
+variable {K : Type*} [Field K]
+
 /-- At every real embedding `σ`, the quaternion algebra with parameters `σ a`, `σ b`, and
 `σ c` is isomorphic to `ℍ[ℝ]`. This condition does not assert that there is a real embedding. -/
-abbrev IsHamiltonAtAllRealEmbeddings {R : Type*} [CommRing R] (a b c : R) : Prop :=
-  ∀ σ : R →+* ℝ, Nonempty (ℍ[ℝ,σ a,σ b,σ c] ≃ₐ[ℝ] ℍ[ℝ])
-
-variable {K : Type*} [Field K]
+abbrev IsHamiltonAtAllRealEmbeddings (a b c : K) : Prop :=
+  ∀ σ : K →+* ℝ, Nonempty (ℍ[ℝ,σ a,σ b,σ c] ≃ₐ[ℝ] ℍ[ℝ])
 
 /-- A quaternion algebra over a number field is totally definite if the field has no complex
 places and the algebra becomes the Hamilton quaternions at every real embedding. -/
@@ -66,6 +68,21 @@ noncomputable abbrev divisionRingOfIsHamiltonAtAllRealEmbeddings
     [Nonempty (K →+* ℝ)] {a b c : K}
     (h : IsHamiltonAtAllRealEmbeddings a b c) : DivisionRing ℍ[K,a,b,c] :=
   letI : IsDomain ℍ[K,a,b,c] := isDomain_of_isHamiltonAtAllRealEmbeddings h
+  divisionRingOfFiniteDimensional K ℍ[K,a,b,c]
+
+/-- A totally definite quaternion algebra over a number field has no zero divisors. -/
+theorem isDomain_of_isTotallyDefinite [NumberField K] {a b c : K}
+    (h : IsTotallyDefinite a b c) : IsDomain ℍ[K,a,b,c] := by
+  obtain ⟨hreal, hhamilton⟩ := isTotallyDefinite_iff.mp h
+  obtain ⟨w⟩ := (inferInstance : Nonempty (NumberField.InfinitePlace K))
+  let _ : Nonempty (K →+* ℝ) :=
+    ⟨NumberField.InfinitePlace.embedding_of_isReal (hreal.isReal w)⟩
+  exact isDomain_of_isHamiltonAtAllRealEmbeddings hhamilton
+
+/-- A totally definite quaternion algebra over a number field is a division ring. -/
+noncomputable abbrev divisionRingOfIsTotallyDefinite [NumberField K] {a b c : K}
+    (h : IsTotallyDefinite a b c) : DivisionRing ℍ[K,a,b,c] :=
+  letI : IsDomain ℍ[K,a,b,c] := isDomain_of_isTotallyDefinite h
   divisionRingOfFiniteDimensional K ℍ[K,a,b,c]
 
 end TauCeti.QuaternionAlgebra
