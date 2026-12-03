@@ -63,7 +63,7 @@ theorem exceptionalPair_succ (j : ℕ) : exceptionalPair (j + 1) =
 private theorem exceptionalPair_order (j : ℕ) :
     0 < (exceptionalPair j).1 ∧ (exceptionalPair j).1 < (exceptionalPair j).2 := by
   induction j with
-  | zero => decide
+  | zero => norm_num [exceptionalPair_zero]
   | succ j ih =>
     rw [exceptionalPair_succ]
     dsimp only
@@ -103,7 +103,7 @@ theorem exceptionalPair_invariant (j : ℕ) :
     ((exceptionalPair j).1 : ℤ) ^ 2 - 4 * (exceptionalPair j).1 * (exceptionalPair j).2 +
       ((exceptionalPair j).2 : ℤ) ^ 2 = (exceptionalPair j).1 + (exceptionalPair j).2 := by
   induction j with
-  | zero => decide
+  | zero => norm_num [exceptionalPair_zero]
   | succ j ih =>
     have hle : (exceptionalPair j).1 ≤ 4 * (exceptionalPair j).2 + 1 := by
       have := exceptionalPair_fst_lt_snd j
