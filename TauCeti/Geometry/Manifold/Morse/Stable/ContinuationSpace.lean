@@ -443,20 +443,9 @@ theorem IsMorseSmale.compactSpace_morseContinuationSpace [Countable ι]
     (hreg₀ : ∀ i y, f₀ y = c₀ i → mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f₀ y ≠ 0)
     (hreg₁ : ∀ i y, f₁ y = c₁ i → mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f₁ y ≠ 0) (p r : M) :
     CompactSpace (hX₀.morseContinuationSpace hX₁ hf₁ c₀ c₁ p r) := by
-  have e₀ : hX₀.morseLatourCell c₀ p =
-      hX₀.morseBrokenUnstableRecords p ((c₀ ⁻¹' Iio (f₀ p)).domRestrict c₀) :=
-    Set.ext fun _ ↦ mem_morseLatourCell
-  have e₁ : (hX₁.neg hf₁).morseLatourCell (-c₁) r = (hX₁.neg hf₁).morseBrokenUnstableRecords r
-      (((-c₁) ⁻¹' Iio ((-f₁) r)).domRestrict (-c₁)) :=
-    Set.ext fun _ ↦ mem_morseLatourCell
-  have : CompactSpace (hX₀.morseLatourCell c₀ p) := isCompact_iff_compactSpace.1 <| e₀ ▸
-    (h₀.isCompact_morseBrokenUnstableRecords hf₀ (p := p) (c := (c₀ ⁻¹' Iio (f₀ p)).domRestrict c₀)
-      (fun i y hy ↦ hreg₀ i y hy) fun i ↦ i.property)
-  have : CompactSpace ((hX₁.neg hf₁).morseLatourCell (-c₁) r) := isCompact_iff_compactSpace.1 <|
-    e₁ ▸ ((h₁.neg hf₁).isCompact_morseBrokenUnstableRecords hf₁.neg (p := r)
-      (c := ((-c₁) ⁻¹' Iio ((-f₁) r)).domRestrict (-c₁))
-      (fun i y hy ↦ mfderiv_neg_eq_zero_iff.not.2 (hreg₁ i y (neg_injective hy)))
-      fun i ↦ i.property)
+  have := isCompact_iff_compactSpace.1 (h₀.isCompact_morseLatourCell hf₀ hreg₀ p)
+  have := isCompact_iff_compactSpace.1 ((h₁.neg hf₁).isCompact_morseLatourCell hf₁.neg
+    (c := -c₁) (fun i y hy ↦ mfderiv_neg_eq_zero_iff.not.2 (hreg₁ i y (neg_injective hy))) r)
   refine isCompact_iff_compactSpace.1 (IsClosed.isCompact ?_)
   exact isClosed_eq (continuous_fst.comp (continuous_subtypeVal.comp continuous_fst))
     (continuous_fst.comp (continuous_subtypeVal.comp continuous_snd))

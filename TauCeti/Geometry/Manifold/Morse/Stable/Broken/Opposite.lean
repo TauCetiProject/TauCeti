@@ -40,6 +40,8 @@ with those of the trajectory spaces of `X`.
 
 * `TauCeti.IsAdaptedPseudoGradient.mem_morseBrokenTrajectoryRecords_neg`: the records of `-X` from
   `r` to `p` on the levels `-c` are the records of `X` from `p` to `r` on the levels `c`.
+* `TauCeti.IsAdaptedPseudoGradient.mem_morseBrokenTrajectorySpace_neg_iff`: reindexed records lie
+  in a trajectory space of `-X` exactly when they lie in the reversed trajectory space of `X`.
 * `TauCeti.IsAdaptedPseudoGradient.morseBrokenTrajectorySpaceNegHomeomorph`: the trajectory space
   of `X` from `x` to `y` is homeomorphic to the trajectory space of `-X` from `y` to `x`.
 * `TauCeti.IsAdaptedPseudoGradient.morseBrokenTrajectorySpaceNegHomeomorph_concat`,
@@ -113,23 +115,38 @@ section Spaces
 
 variable (hf : IsMorse 𝓘(ℝ, E) f) (c : ι → ℝ)
 
+variable {c} in
+/-- **Membership in the trajectory spaces of the reversed pseudo-gradient.** For a Morse function
+`f`, records `w` on the levels of `c` strictly between `f y` and `f x`, reindexed along the equality
+of these levels with the levels of `-c` strictly between `-f x` and `-f y`
+(`TauCeti.neg_preimage_Ioo_neg_neg`), lie in the trajectory space of `-X` from `y` to `x` exactly
+when `w` lies in the trajectory space of `X` from `x` to `y`. -/
+theorem mem_morseBrokenTrajectorySpace_neg_iff {x y : M} {w : c ⁻¹' Ioo (f y) (f x) → M} :
+    w ∘ Set.equivOfEq (neg_preimage_Ioo_neg_neg c (f y) (f x)) ∈
+        (hX.neg hf).morseBrokenTrajectorySpace (-c) y x ↔
+      w ∈ hX.morseBrokenTrajectorySpace c x y := by
+  have h := neg_preimage_Ioo_neg_neg c (f y) (f x)
+  have hlev : (c ⁻¹' Ioo (f y) (f x)).domRestrict c ∘ Set.equivOfEq h =
+      -(((-c) ⁻¹' Ioo ((-f) x) ((-f) y)).domRestrict (-c)) := by
+    funext i
+    simp [Set.domRestrict]
+  refine Iff.symm ?_
+  rw [mem_morseBrokenTrajectorySpace, mem_morseBrokenTrajectorySpace, ne_comm,
+    ← comp_mem_morseBrokenTrajectoryRecords_comp_iff (σ := Set.equivOfEq h) (Equiv.surjective _),
+    hlev, ← hX.mem_morseBrokenTrajectoryRecords_neg hf, neg_neg]
+
 /-- **The trajectory spaces of the reversed pseudo-gradient.** For a Morse function `f`, the space
 of broken trajectories of `X` from `x` to `y` on the levels of `c` is homeomorphic to the space of
 broken trajectories of `-X` from `y` to `x` on the levels of `-c`: a broken trajectory read
-backwards has the same points on the same levels. -/
+backwards has the same points on the same levels
+(`TauCeti.IsAdaptedPseudoGradient.mem_morseBrokenTrajectorySpace_neg_iff`). -/
 noncomputable def morseBrokenTrajectorySpaceNegHomeomorph (x y : M) :
     hX.morseBrokenTrajectorySpace c x y ≃ₜ (hX.neg hf).morseBrokenTrajectorySpace (-c) y x :=
   -- The levels of `-c` between `-f x` and `-f y` are the levels of `c` between `f y` and `f x`.
-  have h := neg_preimage_Ioo_neg_neg c (f y) (f x)
-  (Homeomorph.piCongrLeft (Y := fun _ ↦ M) (Set.equivOfEq h)).symm.subtype fun w ↦ by
-    have hlev : (c ⁻¹' Ioo (f y) (f x)).domRestrict c ∘ Set.equivOfEq h =
-        -(((-c) ⁻¹' Ioo ((-f) x) ((-f) y)).domRestrict (-c)) := by
-      funext i
-      simp [Set.domRestrict]
-    rw [mem_morseBrokenTrajectorySpace, mem_morseBrokenTrajectorySpace, ne_comm,
-      ← comp_mem_morseBrokenTrajectoryRecords_comp_iff (σ := Set.equivOfEq h) (Equiv.surjective _),
-      hlev, ← hX.mem_morseBrokenTrajectoryRecords_neg hf, neg_neg,
-      Homeomorph.piCongrLeft_symm_apply, comp_def]
+  (Homeomorph.piCongrLeft (Y := fun _ ↦ M)
+    (Set.equivOfEq (neg_preimage_Ioo_neg_neg c (f y) (f x)))).symm.subtype fun w ↦ by
+    rw [Homeomorph.piCongrLeft_symm_apply]
+    exact (hX.mem_morseBrokenTrajectorySpace_neg_iff hf).symm
 
 /-- The homeomorphism `TauCeti.IsAdaptedPseudoGradient.morseBrokenTrajectorySpaceNegHomeomorph`
 does not move the recorded points: it only reindexes them along the equality of the two sets of
@@ -164,17 +181,10 @@ theorem morseBrokenTrajectorySpaceNegHomeomorph_concat (hz : ∀ i, c i ≠ f z)
         (hX.morseBrokenTrajectorySpaceNegHomeomorph hf c z y w.2,
           hX.morseBrokenTrajectorySpaceNegHomeomorph hf c x z w.1) := by
   refine Subtype.ext (funext fun i ↦ ?_)
-  rw [coe_morseBrokenTrajectorySpaceConcat_apply, coe_morseBrokenTrajectorySpaceNegHomeomorph_apply,
-    comp_apply, coe_morseBrokenTrajectorySpaceConcat_apply]
-  rcases (hz i).lt_or_gt with h | h
-  · have h' : (-f) z < (-c) i := by simpa only [Pi.neg_apply, neg_lt_neg_iff] using h
-    rw [concatLevelRecords_of_gt _ _ _ h, concatLevelRecords_of_lt _ _ _ h',
-      coe_morseBrokenTrajectorySpaceNegHomeomorph_apply, comp_apply]
-    simp only [Set.equivOfEq_apply]
-  · have h' : (-c) i < (-f) z := by simpa only [Pi.neg_apply, neg_lt_neg_iff] using h
-    rw [concatLevelRecords_of_lt _ _ _ h, concatLevelRecords_of_gt _ _ _ h',
-      coe_morseBrokenTrajectorySpaceNegHomeomorph_apply, comp_apply]
-    simp only [Set.equivOfEq_apply]
+  simp only [coe_morseBrokenTrajectorySpaceConcat_apply,
+    coe_morseBrokenTrajectorySpaceNegHomeomorph_apply, comp_apply]
+  rcases (hz i).lt_or_gt with h | h <;>
+    simp [concatLevelRecords_of_lt, concatLevelRecords_of_gt, h]
 
 /-- **Reading backwards reverses the composition maps.** For levels `c` avoiding the critical
 values, reading backwards the composite at `y` of broken trajectories of `X` from `x` to `y` and

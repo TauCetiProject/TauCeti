@@ -79,6 +79,8 @@ between the critical values, the boundary of the cell of `x` is exactly the unio
   unbroken.
 * `TauCeti.IsAdaptedPseudoGradient.morseBrokenUnstableRecords_eq_union`: a broken half-trajectory
   is unbroken or a concatenation at its first breaking point.
+* `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.isCompact_morseLatourCell`: the Latour cells of a
+  Morse–Smale pseudo-gradient are compact.
 * `TauCeti.IsAdaptedPseudoGradient.morseLatourCellComp_assoc`: the composition maps are
   associative.
 * `TauCeti.IsAdaptedPseudoGradient.morseLatourCellBoundary_eq_iUnion_range`: the boundary of a
@@ -434,6 +436,14 @@ theorem mem_morseLatourCellBoundary {x : M} {yw : hX.morseLatourCell c x} :
     yw ∈ hX.morseLatourCellBoundary c x ↔ (yw : M × (c ⁻¹' Iio (f x) → M)) ∉
       hX.morseUnstableRecords x ((c ⁻¹' Iio (f x)).domRestrict c) :=
   Iff.rfl
+
+/-- **The Latour cells are compact.** For a Morse function, a Morse–Smale pseudo-gradient and
+countably many levels `c` containing no critical point, the Latour cell of every point is compact
+(`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.isCompact_morseBrokenUnstableRecords`). -/
+theorem IsMorseSmale.isCompact_morseLatourCell [Countable ι] (h : hX.IsMorseSmale)
+    (hf : IsMorse 𝓘(ℝ, E) f) (hreg : ∀ i y, f y = c i → mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f y ≠ 0) (x : M) :
+    IsCompact (hX.morseLatourCell c x) :=
+  h.isCompact_morseBrokenUnstableRecords hf (fun i y hy ↦ hreg i y hy) fun i ↦ i.property
 
 end Cells
 
