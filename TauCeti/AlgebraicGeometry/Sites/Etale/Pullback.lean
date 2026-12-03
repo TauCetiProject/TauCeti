@@ -29,7 +29,9 @@ weak sheafification) inverse image `f.smallEtalePullback A`:
 * **Pseudofunctoriality**: `smallEtalePullbackId`, `smallEtalePullbackComp`,
   `smallEtalePullbackSquareIso`,
   `smallEtalePullbackCongr`, `smallEtalePullbackConstantSheafIso`, and
-  `yonedaCompSmallEtalePullbackIso`. Under the direct-image adjunctions, the conjugate of
+  `yonedaCompSmallEtalePullbackIso`. The constant-sheaf identifications are compatible with
+  `smallEtalePullbackId` and `smallEtalePullbackComp` (`smallEtalePullbackConstantSheafIso_id`,
+  `smallEtalePullbackConstantSheafIso_comp`). Under the direct-image adjunctions, the conjugate of
   `smallEtalePullbackSquareIso` is the matching composite of direct-image comparisons
   (`conjugateEquiv_smallEtalePullbackSquareIso_hom`).
 * **Étale morphism case**: for étale `j : X ⟶ Y`, `j.smallEtaleMap ⊣ j.smallEtaleBaseChange`
@@ -454,6 +456,39 @@ theorem smallEtalePullbackConstantSheafIso_id (X : Scheme.{u}) (A : Type*) [Cate
     smallEtalePullbackConstantSheafIso (𝟙 X) A M =
       (smallEtalePullbackId X A).app ((constantSheaf (smallEtaleTopology X) A).obj M) :=
   Iso.ext (smallEtalePullbackId_hom_app_constantSheaf X A M).symm
+
+/-- **Inverse image of a constant sheaf along a composite.** The identification
+`(f ≫ g)⁻¹ M ≅ M` is the composition isomorphism `(f ≫ g)⁻¹ M ≅ f⁻¹ g⁻¹ M`, followed by `f⁻¹` of
+the identification `g⁻¹ M ≅ M` and the identification `f⁻¹ M ≅ M`. -/
+@[reassoc]
+theorem smallEtalePullbackComp_hom_app_constantSheaf (A : Type*) [Category* A]
+    [HasWeakSheafify (smallEtaleTopology X) A] [HasWeakSheafify (smallEtaleTopology Y) A]
+    [HasWeakSheafify (smallEtaleTopology Z) A] (f : X ⟶ Y) (g : Y ⟶ Z)
+    [(f.smallEtalePushforward A).IsRightAdjoint] [(g.smallEtalePushforward A).IsRightAdjoint]
+    [((f ≫ g).smallEtalePushforward A).IsRightAdjoint] (M : A) :
+    (f.smallEtalePullbackComp g A).hom.app ((constantSheaf (smallEtaleTopology Z) A).obj M) ≫
+        (f.smallEtalePullback A).map (g.smallEtalePullbackConstantSheafIso A M).hom ≫
+        (f.smallEtalePullbackConstantSheafIso A M).hom =
+      ((f ≫ g).smallEtalePullbackConstantSheafIso A M).hom := by
+  have h := Functor.sheafPullbackComp'_hom_app_constantSheaf (smallEtaleBaseChangeComp f g).symm A
+    (smallEtaleTopology Z) (smallEtaleTopology Y) (smallEtaleTopology X) M
+  simp only [smallEtalePullbackComp, smallEtalePullbackConstantSheafIso, Iso.symm_hom,
+    Functor.sheafPullbackConstantSheafIso_hom]
+  rw [← h]
+  exact Iso.inv_hom_id_app_assoc _ _ _
+
+/-- The identification `(f ≫ g)⁻¹ M ≅ M` of `smallEtalePullbackConstantSheafIso`, as the composite
+`(f ≫ g)⁻¹ M ≅ f⁻¹ g⁻¹ M ≅ f⁻¹ M ≅ M`. -/
+theorem smallEtalePullbackConstantSheafIso_comp (A : Type*) [Category* A]
+    [HasWeakSheafify (smallEtaleTopology X) A] [HasWeakSheafify (smallEtaleTopology Y) A]
+    [HasWeakSheafify (smallEtaleTopology Z) A] (f : X ⟶ Y) (g : Y ⟶ Z)
+    [(f.smallEtalePushforward A).IsRightAdjoint] [(g.smallEtalePushforward A).IsRightAdjoint]
+    [((f ≫ g).smallEtalePushforward A).IsRightAdjoint] (M : A) :
+    (f ≫ g).smallEtalePullbackConstantSheafIso A M =
+      (f.smallEtalePullbackComp g A).app ((constantSheaf (smallEtaleTopology Z) A).obj M) ≪≫
+        (f.smallEtalePullback A).mapIso (g.smallEtalePullbackConstantSheafIso A M) ≪≫
+          f.smallEtalePullbackConstantSheafIso A M :=
+  Iso.ext (smallEtalePullbackComp_hom_app_constantSheaf A f g M).symm
 
 /-- When `j : X ⟶ Y` is étale, `j.smallEtalePullback A` identifies naturally with sheaf
 precomposition along `j.smallEtaleMap : X.Etale ⥤ Y.Etale`. -/

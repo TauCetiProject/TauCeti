@@ -16,9 +16,8 @@ import TauCeti.RingTheory.QuotSMulTop
 For a perfect ring `S` of characteristic `p` and an ideal `I` of `W(S)`, the zeroth Witt
 coordinate induces an isomorphism
 `(W(S) / I) / p ≃ S / constantCoeff(I)`.
-In particular, for `I = (ξ)` the right side is `S / (ξ.coeff 0)`. Frobenius on this
-reduction is surjective. These are the reduction and Frobenius calculations used to
-recover the integral tilt of a quotient by a primitive Witt vector.
+Frobenius on this reduction is surjective. These calculations are used to recover the integral
+tilt of a quotient by a primitive Witt vector.
 
 The construction composes Mathlib's `DoubleQuot.quotQuotEquivComm`,
 `WittVector.quotientPEquiv`, and `Ideal.quotientEquiv`.

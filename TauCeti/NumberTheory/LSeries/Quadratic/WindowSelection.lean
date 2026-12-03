@@ -28,8 +28,8 @@ open scoped ArithmeticFunction.vonMangoldt
 namespace TauCeti
 
 open scoped Classical in
-/-- Suppose at most `η₁ * #P` nontrivial primitive characters of conductor at most `F * U`
-have zeros in the closed box of width `δ₀` and height `F * U`. Suppose also that at most
+/-- Suppose at most `η₁ * #P` primes in `P` yield a twist with a zero in the box
+`1 - δ₀ < Re s`, `|Im s| ≤ F * U`. Suppose also that at most
 `η₂ * #P` primes `p ∈ P` have, for some member of `Ξ` and some `y` in the window `[Y, Y^K]`,
 a clipped Mangoldt sum of its Jacobi twist by `p` (cutoff `⌊(Y^K)^(1/δ₀)⌋₊`) exceeding
 `y^(1/2+τ)/2`.
@@ -46,7 +46,7 @@ theorem exists_eventually_legendreTwist_bounds_on_window
         (∀ p ∈ P, p.Prime ∧ p ≠ 2 ∧ F < (p : ℝ) ∧ (p : ℝ) ≤ U) →
         (∀ ξ ∈ Ξ, (ξ.level : ℝ) ≤ F) →
         (Y ^ K) ^ (1 / δ₀ + 3) ≤ F * U → log (F * U) ≤ Y ^ b →
-        ((primitiveCharactersWithBoxZero (F * U) (1 - δ₀) (F * U)).ncard : ℝ) ≤ η₁ * P.card →
+        (((↑P : Set ℕ) ∩ legendreTwistBadPrimes ↑Ξ (1 - δ₀) (F * U)).ncard : ℝ) ≤ η₁ * P.card →
         ((P.filter fun p ↦ ∃ ξ ∈ Ξ, ∃ y ∈ Set.Icc Y (Y ^ K), y ^ (1 / 2 + τ : ℝ) / 2 <
           ‖clippedSum (Icc 1 ⌊(Y ^ K) ^ (1 / δ₀)⌋₊)
             (fun n ↦ (Λ n : ℂ) * ξ.character n * jacobiSym n p) y‖).card : ℝ) ≤ η₂ * P.card →
@@ -67,12 +67,9 @@ theorem exists_eventually_legendreTwist_bounds_on_window
     ‖clippedSum (Icc 1 ⌊(Y ^ K) ^ (1 / δ₀)⌋₊)
       (fun n ↦ (Λ n : ℂ) * ξ.character n * jacobiSym n p) y‖
   have hB₁ : (B₁.card : ℝ) ≤ η₁ * P.card := by
-    have h := ncard_legendreTwistBadPrimes_le (Ξ := ↑Ξ) (P := ↑P) hΞ
-      (fun p hp ↦ ⟨(hP p hp).2.2.1.le, (hP p hp).2.2.2⟩) (σ := 1 - δ₀) (H := F * U)
     have he : (↑B₁ : Set ℕ) = (↑P : Set ℕ) ∩ legendreTwistBadPrimes (↑Ξ) (1 - δ₀) (F * U) :=
       coe_filter ..
-    rw [← he, Set.ncard_coe_finset] at h
-    exact (Nat.cast_le.mpr h).trans hcount
+    simpa only [← he, Set.ncard_coe_finset] using hcount
   refine ⟨P \ (B₁ ∪ B₂), sdiff_subset, ?_, ?_⟩
   · have hsub : P \ (P \ (B₁ ∪ B₂)) ⊆ B₁ ∪ B₂ := by simp
     have hcard : (↑(P \ (P \ (B₁ ∪ B₂))).card : ℝ) ≤ B₁.card + B₂.card := by

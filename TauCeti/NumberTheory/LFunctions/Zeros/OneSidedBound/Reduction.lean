@@ -13,10 +13,10 @@ import TauCeti.NumberTheory.DirichletCharacter.LFunction.Basic
 /-!
 # Reduction to the moduli of the one-sided prime sum bound
 
-At each positive multiple `q₀` of `18480`, the designated class `q₀ / 2 - 1` is reduced
-(`coprime_div_two_sub_one_of_dvd`) and congruent to `7` modulo `8` (`div_two_sub_one_modEq_seven`).
-Dirichlet's theorem gives arbitrarily large primes in this class, so the possible parameter moduli
-are exactly the positive multiples of `18480`.
+At each positive multiple `q₀` of `1680`, the designated class `q₀ / 2 - 1` is reduced
+(`Nat.coprime_div_two_sub_one_of_four_dvd`) and congruent to `7` modulo `8`
+(`Nat.div_two_sub_one_modEq_of_mul_dvd`). Dirichlet's theorem gives arbitrarily large primes in
+this class, so the possible parameter moduli are exactly the positive multiples of `1680`.
 
 The reduction `forall_zeroFreeRightOf_LFunction_iff_forall_parameters` shows that it is enough
 to establish pointwise nonvanishing off `s = 1` at these moduli, for every open half-plane with
@@ -33,12 +33,13 @@ namespace TauCeti.OneSidedBound
 
 open DirichletCharacter
 
-/-- Every positive multiple of `18480` occurs as the modulus of parameters with prime `d`
+/-- Every positive multiple of `1680` occurs as the modulus of parameters with prime `d`
 larger than any specified bound. -/
-theorem Parameters.exists_q₀_eq_and_lt_d {q₀ : ℕ} (hq₀ : q₀ ≠ 0) (hq : 18480 ∣ q₀) (B : ℕ) :
+theorem Parameters.exists_q₀_eq_and_lt_d {q₀ : ℕ} (hq₀ : q₀ ≠ 0) (hq : 1680 ∣ q₀) (B : ℕ) :
     ∃ P : Parameters, P.q₀ = q₀ ∧ B < P.d := by
   obtain ⟨d, hd, hprime, hmod⟩ := Filter.frequently_atTop'.mp
-    (Nat.frequently_atTop_prime_and_modEq hq₀ (coprime_div_two_sub_one_of_dvd hq₀ hq)) B
+    (Nat.frequently_atTop_prime_and_modEq hq₀
+      (Nat.coprime_div_two_sub_one_of_four_dvd hq₀ ((by norm_num : 4 ∣ 1680).trans hq))) B
   exact ⟨Parameters.ofModEq hq hprime hmod, Parameters.ofModEq_q₀ hq hprime hmod,
     (Parameters.ofModEq_d hq hprime hmod).symm ▸ hd⟩
 
@@ -54,7 +55,7 @@ theorem forall_zeroFreeRightOf_LFunction_iff_forall_parameters :
     exact (zeroFreeRightOf_iff.mp (h P.q₀ χ) s (hβ.trans hs)).not_gt
       (χ.meromorphicOrderAt_LFunction_pos_iff.mpr ⟨hz, .inl hs₁⟩)
   · intro h N _ χ
-    obtain ⟨P, hP, _⟩ := Parameters.exists_q₀_eq_and_lt_d (q₀ := 18480 * N)
+    obtain ⟨P, hP, _⟩ := Parameters.exists_q₀_eq_and_lt_d (q₀ := 1680 * N)
       (Nat.mul_ne_zero (by decide) (NeZero.ne N)) (dvd_mul_right _ _) 0
     have hd : N ∣ P.q₀ := hP.symm ▸ dvd_mul_left _ _
     apply zeroFreeRightOf_iff_forall_gt.mpr

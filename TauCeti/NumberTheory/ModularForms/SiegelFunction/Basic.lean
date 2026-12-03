@@ -454,7 +454,7 @@ theorem siegelFunction_half_half {τ : ℂ} (hτ : 0 < τ.im) :
   rw [siegelFunction_eq_qTheta]
   simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one]
   rw [hq, hw, hB, hph, qTheta_sq_self hs]
-  simp only [one_sub_neg_pow_odd]
+  simp only [sub_neg_pow_odd]
   ring
 
 /-- **The product of the level-two Siegel functions**: `g₀ g₁ g₂ = 2 ζ₈` on the upper half-plane,
@@ -531,7 +531,7 @@ theorem siegelFunction_half_half_pow_four {τ : ℂ} (hτ : 0 < τ.im) :
     push_cast
     ring
   have hodd : ∏' n : ℕ, (1 + 𝕢 2 τ ^ (2 * n + 1)) = ∏' n : ℕ, (1 - (-𝕢 2 τ) ^ (2 * n + 1)) :=
-    tprod_congr fun n ↦ (one_sub_neg_pow_odd _ n).symm
+    tprod_congr fun n ↦ (sub_neg_pow_odd 1 _ n).symm
   rw [siegelFunction_half_half hτ, Periodic.exp_pi_mul_I_mul_eq_qParam_two, hodd, mul_pow, mul_pow,
     neg_pow,
     exp_neg_pi_I_mul_div_twelve_pow_four, h₄, ← pow_mul]

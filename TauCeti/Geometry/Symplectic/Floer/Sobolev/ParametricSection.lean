@@ -9,14 +9,13 @@ public import Mathlib.Analysis.Convex.Uniform
 public import Mathlib.LinearAlgebra.Finsupp.LinearCombination
 public import Mathlib.Topology.Algebra.Module.FiniteDimension
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Section
-import Mathlib.Topology.MetricSpace.UniformConvergence
-import Mathlib.Topology.UniformSpace.HeineCantor
 import TauCeti.Analysis.Calculus.ContDiff.Differentiable
 import TauCeti.Analysis.Calculus.MeanValue
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Coprod
 import TauCeti.Topology.UniformSpace.Equicontinuity
 import TauCeti.Geometry.Symplectic.Floer.Transversality.Surjective
 import TauCeti.Geometry.Symplectic.Hamiltonian.Variation
+import TauCeti.Geometry.Symplectic.Hamiltonian.Variation.CompactSupport
 
 /-!
 # The parametric Floer section over finitely many Hamiltonian variations
@@ -539,28 +538,13 @@ private theorem continuous_and_exists_hasFDerivAt_hamiltonianVectorField {δK : 
       ∃ (X' : ℝ × ℝ → V → V →L[ℝ] V) (L : ℝ≥0), Continuous (uncurry X') ∧
         (∀ z y, HasFDerivAt (ω.hamiltonianVectorField (δK z)) (X' z y) y) ∧
         (∀ z y, ‖X' z y‖ ≤ L) ∧ UniformEquicontinuous X' := by
-  set Φ : (ℝ × ℝ) × V → V := fun q ↦ ω.hamiltonianVectorField (δK q.1) q.2
-  have hΦ : ContDiff ℝ 1 Φ :=
-    ω.contDiff_hamiltonianVectorField_uncurry (n := 1) (by simpa [one_add_one_eq_two] using hδK)
-  have hΦc : HasCompactSupport Φ := HasCompactSupport.intro hc fun q hq ↦
-    ω.hamiltonianVectorField_eq_zero_of_notMem_tsupport_uncurry hq
-  set X' : ℝ × ℝ → V → V →L[ℝ] V :=
-    fun z y ↦ (fderiv ℝ Φ (z, y)).comp (ContinuousLinearMap.inr ℝ (ℝ × ℝ) V)
-  have hX'c : Continuous (uncurry X') :=
-    (hΦ.continuous_fderiv one_ne_zero).clm_comp continuous_const
-  have hX'cs : HasCompactSupport (uncurry X') :=
-    (hΦc.fderiv (𝕜 := ℝ)).comp_left
-      (g := fun T : (ℝ × ℝ) × V →L[ℝ] V ↦ T.comp (ContinuousLinearMap.inr ℝ (ℝ × ℝ) V))
-      (ContinuousLinearMap.zero_comp _)
-  obtain ⟨C, hC⟩ := hX'c.bounded_above_of_compact_support hX'cs
-  refine ⟨hΦ.continuous, X', C.toNNReal, hX'c, fun z y ↦ ?_,
-    fun z y ↦ (hC (z, y)).trans (Real.le_coe_toNNReal C), ?_⟩
-  · exact ((hΦ.differentiable one_ne_zero (z, y)).hasFDerivAt).comp y
-      (hasFDerivAt_prodMk_right z y)
-  · refine Metric.uniformEquicontinuous_iff.2 fun ε hε ↦ ?_
-    obtain ⟨δ, hδ, h⟩ :=
-      Metric.uniformContinuous_iff.1 (hX'cs.uniformContinuous_of_continuous hX'c) ε hε
-    exact ⟨δ, hδ, fun y y' hy z ↦ h (a := (z, y)) (b := (z, y')) (by simpa [Prod.dist_eq] using hy)⟩
+  have hΦ : ContDiff ℝ 1 fun q : (ℝ × ℝ) × V ↦ ω.hamiltonianVectorField (δK q.1) q.2 :=
+    ω.contDiff_hamiltonianVectorField_uncurry (n := 1) (by norm_num [hδK])
+  obtain ⟨C, hC⟩ := ω.exists_bound_fderiv_hamiltonianVectorField hδK hc
+  exact ⟨hΦ.continuous, fun z y ↦ fderiv ℝ (ω.hamiltonianVectorField (δK z)) y, C,
+    ω.continuous_fderiv_hamiltonianVectorField_uncurry hδK,
+    fun z y ↦ (ω.differentiable_hamiltonianVectorField_of_contDiff_uncurry hδK z y).hasFDerivAt, hC,
+    ω.uniformEquicontinuous_fderiv_hamiltonianVectorField hδK hc⟩
 
 /-- **The variation term of a compactly supported variation is `C¹`.** Let `e` give continuous
 representatives of the values of the elements of `X`, let `δK` be jointly `C²` with compact

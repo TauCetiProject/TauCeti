@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.EnergyForm.HyperplaneReflection
 public import TauCeti.Analysis.PDE.Regularity.HolderContinuity
-import TauCeti.Analysis.PDE.Regularity.Inhomogeneous
+import TauCeti.Analysis.PDE.Regularity.LowerOrder
 
 /-!
 # De Giorgi's Hölder estimate up to a flat boundary

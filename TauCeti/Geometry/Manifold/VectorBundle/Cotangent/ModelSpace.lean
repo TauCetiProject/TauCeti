@@ -64,7 +64,7 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] (E : Type*) [NormedAddCom
 /-- Over the model space, the canonical trivialization at any point reads a covector as itself. -/
 private theorem trivializationAt_snd_modelSpace (q : E) (z : CotangentBundle 𝓘(𝕜, E) E) :
     (trivializationAt (E →L[𝕜] 𝕜) (fun x : E ↦ TangentSpace 𝓘(𝕜, E) x →L[𝕜] 𝕜) q z).2 = z.snd := by
-  rw [trivializationAt_mk_snd, TangentBundle.symmL_model_space]
+  rw [dual_trivializationAt_apply_snd, TangentBundle.symmL_model_space]
   -- The covector `z.2` precomposed with the identity of `E`.
   exact ContinuousLinearMap.comp_id _
 

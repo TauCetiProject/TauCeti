@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.DiophantineApproximation.HeightApproximation
-public import TauCeti.NumberTheory.DiophantineApproximation.Roth.Auxiliary
+public import TauCeti.NumberTheory.DiophantineApproximation.Roth.Auxiliary.Basic
 public import TauCeti.NumberTheory.DiophantineApproximation.Roth.IndexEstimate
 public import TauCeti.NumberTheory.DiophantineApproximation.Roth.KeyInequality
 public import TauCeti.NumberTheory.DiophantineApproximation.Roth.Parameters

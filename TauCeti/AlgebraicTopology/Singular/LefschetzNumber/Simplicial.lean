@@ -26,6 +26,14 @@ of `φ`:
 
 (`PreAbstractSimplicialComplex.SimplicialMap.IsSimplicialApproximation.`
 `finsum_neg_one_pow_trace_eq_lefschetzNumber`).
+For the ordered iterated subdivision `sd^r K`
+(`AbstractSimplicialComplex.orderedIteratedBarycentricSubdivision`), with `S` the iterated
+subdivision chain map `Sd^r` (`TauCeti.iteratedSubdivisionHomotopyEquiv`), this reads
+`∑ₙ (-1) ^ n tr ((a_# ∘ Sd^r)ₙ) = L(φ)` for every simplicial approximation `a : sd^r K → K` of
+`φ ∘ b_r`
+(`PreAbstractSimplicialComplex.SimplicialMap.IsSimplicialApproximation.`
+`finsum_neg_one_pow_trace_iteratedSubdivision_eq_lefschetzNumber`); such an `a` exists for all
+large `r` (`AbstractSimplicialComplex.eventually_exists_isSimplicialApproximation_orderedIterated`).
 Indeed `T` induces `φ_*` on homology
 (`PreAbstractSimplicialComplex.SimplicialMap.IsSimplicialApproximation.`
 `orderedSimplicialHomologyIsoSingularHomology_hom_naturality_comp`), so the traces of `T` on
@@ -135,5 +143,27 @@ theorem finsum_neg_one_pow_trace_eq_lefschetzNumber [Finite (TauCeti.SetLike.Fac
     ChainComplex.sum_range_trace_f_eq_sum_range_trace_homologyMap T (fun i _ ↦ hfin i)
       ((hN (N + 1) N.le_succ).eq_of_src _ _)]
   simp only [htrace]
+
+/-- **The Lefschetz number as the trace of a simplicial approximation after iterated
+subdivision.** Let `K` have finitely many faces, `φ : |K| → |K|` be a continuous map and
+`a : sd^r K → K` a simplicial approximation of `φ ∘ b_r`, where `sd^r K` is the ordered iterated
+barycentric subdivision and `b_r : |sd^r K| ≃ₜ |K|` the canonical homeomorphism. Then the
+alternating sum of the traces of the chain endomorphism `a_# ∘ Sd^r` of the ordered chains of `K`
+over a field `k` is the Lefschetz number of `φ`. -/
+theorem finsum_neg_one_pow_trace_iteratedSubdivision_eq_lefschetzNumber
+    [Finite (TauCeti.SetLike.Face K)] {r : ℕ}
+    {a : SimplicialMap (K.orderedIteratedBarycentricSubdivision r).2.toPreAbstractSimplicialComplex
+      K.toPreAbstractSimplicialComplex}
+    {φ : C(Realization K, Realization K)}
+    (ha : a.IsSimplicialApproximation
+      (φ.comp (K.orderedIteratedBarycentricSubdivisionRealizationHomeomorph r))) :
+    ∑ᶠ n : ℕ, (-1 : k) ^ n * LinearMap.trace k _
+        (((iteratedSubdivisionHomotopyEquiv K k r).hom ≫
+          orderedSimplicialChainComplexMap k a).f n).hom =
+      φ.lefschetzNumber k :=
+  (isSimplicialApproximation_iteratedLastVertexMap K r).finsum_neg_one_pow_trace_eq_lefschetzNumber
+    k (ha := ha) <|
+    iteratedSubdivisionHomotopyEquiv_hom_comp_orderedSimplicialChainComplexMap_iteratedLastVertexMap
+      K k r
 
 end PreAbstractSimplicialComplex.SimplicialMap.IsSimplicialApproximation
