@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Dynamics.OmegaLimit
 public import Mathlib.Topology.Connected.Basic
+public import TauCeti.Topology.MapClusterPt
 import Mathlib.Topology.Ultrafilter
 import TauCeti.Dynamics.OmegaLimit
 import TauCeti.Topology.Continuum
@@ -47,6 +48,13 @@ which the flow acts by surjections.
 
 ## Main results
 
+* `TauCeti.omegaLimit_singleton_eq_singleton_of_tendsto`: the ω-limit set of a convergent
+  trajectory is the singleton of its limit.
+* `Flow.isFixedPt_of_tendsto_of_tendsto_add`: the limit of a convergent trajectory is fixed by
+  each time map whose left translation tends to the time filter along itself.
+
+Both convergence results use the cluster-point characterizations in `TauCeti.Topology.MapClusterPt`.
+
 * `Flow.isClosed_setOf_forall_apply_mem`: the maximal invariant subset of a closed set is closed.
 * `Flow.isInvariant_setOf_forall_apply_mem`, `Flow.setOf_forall_apply_mem_subset`: the maximal
   invariant subset of `P` is invariant and contained in `P`.
@@ -59,8 +67,6 @@ which the flow acts by surjections.
 * `Flow.image_omegaLimit_eq_of_eventually_mem`: for a translation invariant and translation
   surjective filter, every time map carries the limit set of a trajectory that eventually lies in a
   compact set onto itself.
-* `Flow.fixed_of_tendsto`: the limit of a convergent trajectory along a translation invariant
-  nontrivial filter is a fixed point.
 * `Flow.isConnected_omegaLimit_of_hasBasis`: for a nontrivial filter with a basis of preconnected
   sets of times, the limit set of a trajectory that eventually lies in a compact set is connected.
 
@@ -75,7 +81,31 @@ public section
 open Filter Set Topology
 open scoped omegaLimit
 
+/-- If the trajectory of `x` converges to `p` along a nontrivial filter in a Hausdorff space,
+its ω-limit set is exactly `{p}`. -/
+theorem TauCeti.omegaLimit_singleton_eq_singleton_of_tendsto {τ α β : Type*}
+    [TopologicalSpace β] [T2Space β] (ϕ : τ → α → β) {f : Filter τ} [NeBot f] {x : α} {p : β}
+    (h : Tendsto (fun t ↦ ϕ t x) f (𝓝 p)) : ω f ϕ {x} = {p} := by
+  calc
+    ω f ϕ {x} = {q | MapClusterPt q f (fun t ↦ ϕ t x)} :=
+      Set.ext fun q ↦ mem_omegaLimit_singleton_iff_mapClusterPt f ϕ x q
+    _ = {p} := h.setOf_mapClusterPt_eq_singleton
+
 namespace Flow
+
+/-- If the trajectory of `x` converges to `p` along the nontrivial filter `f` in a Hausdorff
+space, then `p` is fixed by the time map at `t` whenever left translation by `t` tends to
+`f` along `f`. -/
+theorem isFixedPt_of_tendsto_of_tendsto_add {τ X : Type*}
+    [TopologicalSpace τ] [AddZero τ] [TopologicalSpace X] [T2Space X]
+    (ϕ : Flow τ X) {f : Filter τ} [NeBot f] {x p : X}
+    (h : Tendsto (fun s ↦ ϕ s x) f (𝓝 p)) {t : τ} (ht : Tendsto (t + ·) f f) :
+    Function.IsFixedPt (ϕ t) p := by
+  have hc : ContinuousAt (ϕ t) p := (ϕ.continuous_toFun t).continuousAt
+  have hshift : MapClusterPt (ϕ t p) f (fun s ↦ ϕ (t + s) x) := by
+    simp only [ϕ.map_add]
+    exact h.mapClusterPt.continuousAt_comp hc
+  exact h.mapClusterPt_iff_eq.mp (hshift.of_comp ht)
 
 variable {τ : Type*} [TopologicalSpace τ] [AddMonoid τ] {α : Type*} [TopologicalSpace α]
   {ϕ : Flow τ α} {f : Filter τ} {P s : Set α} {x : α} {K : Set α}
@@ -142,13 +172,6 @@ theorem image_omegaLimit_eq_of_eventually_mem [T2Space α] (hK : IsCompact K)
   refine ⟨z, (mem_omegaLimit_singleton_iff_mapClusterPt f ϕ x z).2
     (mapClusterPt_iff_ultrafilter.2 ⟨U, hUf, hz⟩), ?_⟩
   exact tendsto_nhds_unique (((ϕ.continuous_toFun t).tendsto z).comp hz) hU
-
-/-- **The limit of a convergent trajectory is a fixed point.** If `ϕ t x` converges to `p` along a
-nontrivial translation invariant filter in a Hausdorff space, then every time map fixes `p`. -/
-theorem fixed_of_tendsto [T2Space α] [f.NeBot] (hf : ∀ t, Tendsto (t + ·) f f) {p : α}
-    (h : Tendsto (fun t ↦ ϕ t x) f (𝓝 p)) (t : τ) : ϕ t p = p := by
-  have hω := TauCeti.omegaLimit_singleton_eq_of_tendsto h
-  simpa [hω] using isInvariant_omegaLimit f ϕ {x} hf t (hω ▸ mem_singleton p)
 
 /-- **Connectedness of limit sets.** Let `f` be a nontrivial filter on the times with a basis of
 preconnected sets, as `atTop` and `atBot` on `ℝ` have. If the trajectory of `x` eventually lies in

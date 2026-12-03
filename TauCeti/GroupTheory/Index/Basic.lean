@@ -510,6 +510,18 @@ theorem le_of_coprime_index {H N : Subgroup G} (hH : H ≤ normalizer N)
     (relIndex_dvd_index_of_le le_sup_left)
     ((relIndex_sup_of_le_normalizer hH).symm ▸ relIndex_dvd_card H N)
 
+/-- If `N` normalizes `H`, then `[H ⊔ N : H] = [N : H ⊓ N]`, even if `H` is not normal in
+the ambient group. This is the index form of the second isomorphism theorem. -/
+@[to_additive /-- If an additive subgroup `N` normalizes `H`, then `[H ⊔ N : H] = [N : H ⊓ N]`,
+even if `H` is not normal in the ambient group. -/]
+theorem relIndex_sup_of_right_le_normalizer {H N : Subgroup G} (hN : N ≤ normalizer H) :
+    H.relIndex (H ⊔ N) = H.relIndex N := by
+  have := normal_subgroupOf_of_le_normalizer hN
+  have := normal_subgroupOf_sup_of_le_normalizer hN
+  rw [sup_comm]
+  simp only [relIndex, index]
+  exact Nat.card_congr (QuotientGroup.quotientInfEquivProdNormalizerQuotient N H hN).toEquiv.symm
+
 /-- **A two-element subgroup normalised by `Γ` and not already inside it has relative index
 `2`.** If every element of `N` is `1` or `a`, and `a ∉ Γ`, then `Γ ⊔ N` splits into the two
 cosets `Γ` and `Γ * a`.

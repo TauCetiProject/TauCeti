@@ -560,7 +560,7 @@ noncomputable def cokernelBaseChangeEquiv (f : M →ₗ[R] N) :
     S ⊗[R] (N ⧸ range f) ≃ₗ[S] (S ⊗[R] N) ⧸ range (f.baseChange S) :=
   TensorProduct.AlgebraTensorModule.tensorQuotientEquiv S R S (range f) ≪≫ₗ
     Submodule.quotEquivOfEq _ _ (by
-      rw [← baseChange_range, Submodule.baseChange]
+      rw [range_baseChange, Submodule.baseChange]
       ext x
       constructor <;> rintro ⟨y, rfl⟩ <;> exact ⟨y, rfl⟩)
 

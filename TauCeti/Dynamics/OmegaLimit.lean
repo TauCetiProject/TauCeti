@@ -14,9 +14,10 @@ Let `ϕ : τ → α → β` be a family of maps indexed by times and `f` a filte
 `omegaLimit f ϕ s`, written `ω f ϕ s`, is the set of points approached by `ϕ t x`, `x ∈ s`, along
 `f`. This file adds the basic facts about these limit sets that need no structure on the times: a
 limit set lies in every closed set into which `s` is eventually carried, and so is compact when
-that set is compact; the limit set of a convergent trajectory is its limit; and a limit set is the
-intersection over a basis of the filter. The limit sets of a point of a flow over a general monoid
-of times are in `TauCeti/Dynamics/Flow/OmegaLimit.lean`.
+that set is compact; and a limit set is the intersection over a basis of the filter. The limit
+sets of a point of a flow over a general monoid of times, and the limit set of a convergent
+trajectory (`TauCeti.omegaLimit_singleton_eq_singleton_of_tendsto`), are in
+`TauCeti/Dynamics/Flow/OmegaLimit.lean`.
 
 ## Main results
 
@@ -24,8 +25,6 @@ of times are in `TauCeti/Dynamics/Flow/OmegaLimit.lean`.
   which the maps `ϕ t` eventually carry `s`.
 * `TauCeti.isCompact_omegaLimit_of_isCompact_absorbing`: the limit set of a set eventually carried
   into a compact subset of a Hausdorff space is compact.
-* `TauCeti.omegaLimit_singleton_eq_of_tendsto`: the limit set of a convergent trajectory along a
-  nontrivial filter is its limit.
 * `Filter.HasBasis.omegaLimit_eq`: a limit set is the intersection of the closures of the images of
   the sets of a basis of the filter.
 
@@ -61,14 +60,6 @@ theorem isCompact_omegaLimit_of_isCompact_absorbing [T2Space β] (hc : IsCompact
     (hs : ∀ᶠ t in f, MapsTo (ϕ t) s c) : IsCompact (ω f ϕ s) :=
   hc.of_isClosed_subset (isClosed_omegaLimit f ϕ s)
     (omegaLimit_subset_of_isClosed_absorbing hc.isClosed hs)
-
-/-- **The limit set of a convergent trajectory.** If `ϕ t x` converges to `p` along a nontrivial
-filter in a Hausdorff space, the limit set of `x` is `{p}`. -/
-theorem omegaLimit_singleton_eq_of_tendsto [T2Space β] [f.NeBot] {x : α} {p : β}
-    (h : Tendsto (fun t ↦ ϕ t x) f (𝓝 p)) : ω f ϕ {x} = {p} := by
-  ext y
-  rw [mem_omegaLimit_singleton_iff_mapClusterPt, mem_singleton_iff]
-  exact ⟨fun hy ↦ eq_of_nhds_neBot (ClusterPt.mono hy h), fun hy ↦ hy ▸ h.mapClusterPt⟩
 
 end TauCeti
 
