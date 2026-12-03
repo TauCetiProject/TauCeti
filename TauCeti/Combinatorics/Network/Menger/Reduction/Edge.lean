@@ -146,24 +146,44 @@ theorem arrowSum_one_lt_edgeMengerTerminalCapacity
       rw [arrowSum_one, edgeMengerTerminalCapacity_def]
       simp
 
+/-- The total unit capacity of the arrows leaving one vertex is smaller than the large terminal
+capacity. -/
+theorem sum_out_one_lt_edgeMengerTerminalCapacity
+    [Fintype V] [∀ x y, Fintype (Q x y)] (a : V) :
+    ∑ w, ∑ _e : Q a w, (1 : ℤ) < edgeMengerTerminalCapacity (Q := Q) := by
+  classical
+  calc
+    ∑ w, ∑ _e : Q a w, (1 : ℤ) = arrowSum (1 : Assignment Q ℤ) {a} univ := by
+      rw [arrowSum_def, sum_singleton]
+      simp
+    _ < edgeMengerTerminalCapacity (Q := Q) :=
+      arrowSum_one_lt_edgeMengerTerminalCapacity {a} univ
+
+/-- The total unit capacity of the arrows entering one vertex is smaller than the large terminal
+capacity. -/
+theorem sum_in_one_lt_edgeMengerTerminalCapacity
+    [Fintype V] [∀ x y, Fintype (Q x y)] (b : V) :
+    ∑ v, ∑ _e : Q v b, (1 : ℤ) < edgeMengerTerminalCapacity (Q := Q) := by
+  classical
+  calc
+    ∑ v, ∑ _e : Q v b, (1 : ℤ) = arrowSum (1 : Assignment Q ℤ) univ {b} := by
+      rw [arrowSum_def]
+      simp
+    _ < edgeMengerTerminalCapacity (Q := Q) :=
+      arrowSum_one_lt_edgeMengerTerminalCapacity univ {b}
+
 /-- The canonical auxiliary capacities for a unit-capacity set flow fit below the uniform large
 terminal capacities of the edge-Menger network. -/
 theorem setFlowCapacity_one_le_edgeMengerCapacity
     [Fintype V] [∀ x y, Fintype (Q x y)] (A B : Finset V) :
     setFlowCapacity (1 : Assignment Q ℤ) A B ≤ edgeMengerCapacity A B := by
   classical
-  simp only [Pi.le_def]
-  have h : ∀ ⦃x y⦄ (e : AuxTerminalHom Q A B x y),
-      setFlowCapacity (1 : Assignment Q ℤ) A B e ≤ edgeMengerCapacity A B e :=
-    AuxTerminalHom.forall_iff.2 <| by
-      refine ⟨fun _ _ e ↦ by simp, fun a ha ↦ ?_, fun b hb ↦ ?_⟩
-      · rw [setFlowCapacity_source, edgeMengerCapacity_source]
-        simpa [arrowSum_def] using
-          (arrowSum_one_lt_edgeMengerTerminalCapacity (Q := Q) {a} univ).le
-      · rw [setFlowCapacity_sink, edgeMengerCapacity_sink]
-        simpa [arrowSum_def] using
-          (arrowSum_one_lt_edgeMengerTerminalCapacity (Q := Q) univ {b}).le
-  exact fun _ _ e ↦ h e
+  refine AuxTerminalHom.forall_iff.2
+    ⟨fun _ _ e ↦ by simp, fun a ha ↦ ?_, fun b hb ↦ ?_⟩
+  · rw [setFlowCapacity_source, edgeMengerCapacity_source]
+    exact (sum_out_one_lt_edgeMengerTerminalCapacity a).le
+  · rw [setFlowCapacity_sink, edgeMengerCapacity_sink]
+    exact (sum_in_one_lt_edgeMengerTerminalCapacity b).le
 
 /-- Send a unit-capacity flow between two vertex sets to the edge-Menger auxiliary network. -/
 def SetFlow.toEdgeMengerFlow
@@ -213,12 +233,12 @@ theorem edgeMengerFlowEquiv_symm_apply
       g.toSetFlow (fun _ _ e ↦ (edgeMengerCapacity_original e).le) hAB := by
   rw [edgeMengerFlowEquiv, SetFlow.auxFlowEquiv_symm_apply]
 
-/-- The unit set flow carried by a finite family of pairwise arrow-disjoint paths between
-disjoint terminal sets. -/
+/-- The unit set flow carried by a finite family of pairwise arrow-disjoint, arrow-nodup walks
+between disjoint terminal sets. -/
 noncomputable def edgeMengerSetFlowOfPaths
     [Fintype V] [DecidableEq V] [∀ x y, Fintype (Q x y)] {A B : Finset V} {k : ℕ}
     {a b : Fin k → V} (P : ∀ i, ArrowWalk Q (a i) (b i)) (hAB : Disjoint A B)
-    (ha : ∀ i, a i ∈ A) (hb : ∀ i, b i ∈ B) (hpath : ∀ i, (P i).IsPath)
+    (ha : ∀ i, a i ∈ A) (hb : ∀ i, b i ∈ B) (hnodup : ∀ i, (P i).arrows.Nodup)
     (hdisj : Pairwise fun i j ↦ (P i).arrows.Disjoint (P j).arrows) :
     SetFlow (1 : Assignment Q ℤ) A B where
   toFun := ∑ i, walkAssignment (P i) 1
@@ -227,97 +247,82 @@ noncomputable def edgeMengerSetFlowOfPaths
       simp only [Pi.zero_apply, Fintype.sum_apply]
       exact sum_nonneg fun i _ ↦
         (walkAssignment_nonneg (P i) (q := (1 : ℤ)) zero_le_one) x y e,
-    fun x y e ↦ by
-      simp only [Fintype.sum_apply, Pi.one_apply]
-      by_cases he : ∃ i, ⟨x, y, e⟩ ∈ (P i).arrows
-      · obtain ⟨i, hei⟩ := he
-        rw [sum_eq_single i]
-        · exact walkAssignment_le (hpath i).nodup_arrows zero_le_one e
-        · intro j _ hji
-          rw [walkAssignment_eq_zero_of_notMem]
-          intro hej
-          exact hdisj hji hej hei
-        · simp
-      · simp only [not_exists] at he
-        simp_rw [walkAssignment_eq_zero_of_notMem (P _) (1 : ℤ) (he _)]
-        simp⟩
+    sum_walkAssignment_le_of_pairwise_disjoint P hnodup hdisj zero_le_one⟩
   conserve v hA hB := by
-    rw [excessAt_sum]
+    rw [excessAt_sum_walkAssignment]
     apply sum_eq_zero
     intro i
-    rw [excessAt_walkAssignment]
     have hva : v ≠ a i := fun h ↦ hA (h ▸ ha i)
     have hvb : v ≠ b i := fun h ↦ hB (h ▸ hb i)
     simp [hva, hvb]
   excessAt_nonpos v hv := by
-    rw [excessAt_sum]
+    rw [excessAt_sum_walkAssignment]
     apply sum_nonpos
     intro i _
-    rw [excessAt_walkAssignment]
     have hvb : v ≠ b i := fun h ↦
       disjoint_left.1 hAB hv (h ▸ hb i)
     simp only [hvb, ite_false, zero_sub, neg_nonpos]
     split_ifs <;> omega
   excessAt_nonneg v hv := by
-    rw [excessAt_sum]
+    rw [excessAt_sum_walkAssignment]
     apply sum_nonneg
     intro i _
-    rw [excessAt_walkAssignment]
     have hva : v ≠ a i := fun h ↦
       disjoint_left.1 hAB (h ▸ ha i) hv
     simp only [hva, ite_false, sub_zero]
     split_ifs <;> omega
 
-/-- The assignment underlying the set flow from an arrow-disjoint path family. -/
+/-- The assignment underlying the set flow from an arrow-disjoint, arrow-nodup walk family. -/
 @[simp]
 theorem edgeMengerSetFlowOfPaths_toFun
     [Fintype V] [DecidableEq V] [∀ x y, Fintype (Q x y)] {A B : Finset V} {k : ℕ}
     {a b : Fin k → V} (P : ∀ i, ArrowWalk Q (a i) (b i)) (hAB : Disjoint A B)
-    (ha : ∀ i, a i ∈ A) (hb : ∀ i, b i ∈ B) (hpath : ∀ i, (P i).IsPath)
+    (ha : ∀ i, a i ∈ A) (hb : ∀ i, b i ∈ B) (hnodup : ∀ i, (P i).arrows.Nodup)
     (hdisj : Pairwise fun i j ↦ (P i).arrows.Disjoint (P j).arrows) :
-    (edgeMengerSetFlowOfPaths P hAB ha hb hpath hdisj).toFun =
+    (edgeMengerSetFlowOfPaths P hAB ha hb hnodup hdisj).toFun =
       ∑ i, walkAssignment (P i) (1 : ℤ) :=
   (rfl)
 
-/-- The set flow carried by an arrow-disjoint family has value equal to the number of paths. -/
+/-- The set flow carried by an arrow-disjoint, arrow-nodup walk family has value equal to the
+number of walks. -/
 @[simp]
 theorem val_edgeMengerSetFlowOfPaths
     [Fintype V] [DecidableEq V] [∀ x y, Fintype (Q x y)] {A B : Finset V} {k : ℕ}
     {a b : Fin k → V} (P : ∀ i, ArrowWalk Q (a i) (b i)) (hAB : Disjoint A B)
-    (ha : ∀ i, a i ∈ A) (hb : ∀ i, b i ∈ B) (hpath : ∀ i, (P i).IsPath)
+    (ha : ∀ i, a i ∈ A) (hb : ∀ i, b i ∈ B) (hnodup : ∀ i, (P i).arrows.Nodup)
     (hdisj : Pairwise fun i j ↦ (P i).arrows.Disjoint (P j).arrows) :
-    (edgeMengerSetFlowOfPaths P hAB ha hb hpath hdisj).val = k := by
+    (edgeMengerSetFlowOfPaths P hAB ha hb hnodup hdisj).val = k := by
   rw [SetFlow.val_def, edgeMengerSetFlowOfPaths_toFun]
   calc
     ∑ v ∈ B, excessAt (∑ i, walkAssignment (P i) (1 : ℤ)) v =
-        ∑ i, ∑ v ∈ B, excessAt (walkAssignment (P i) (1 : ℤ)) v := by
+        ∑ i, ∑ v ∈ B, ((if v = b i then 1 else 0) - if v = a i then 1 else 0) := by
       rw [sum_comm]
       apply sum_congr rfl
       intro v _
-      rw [excessAt_sum]
+      rw [excessAt_sum_walkAssignment]
     _ = ∑ _i : Fin k, (1 : ℤ) := by
       apply sum_congr rfl
       intro i _
-      simp [excessAt_walkAssignment, hb i, disjoint_left.1 hAB (ha i)]
+      simp [hb i, disjoint_left.1 hAB (ha i)]
     _ = k := by simp
 
-/-- A finite family of pairwise arrow-disjoint paths gives an edge-Menger auxiliary flow whose
-value is the number of paths. -/
+/-- A finite family of pairwise arrow-disjoint, arrow-nodup walks gives an edge-Menger auxiliary
+flow whose value is the number of walks. -/
 noncomputable def edgeMengerFlowOfPaths
     [Fintype V] [DecidableEq V] [∀ x y, Fintype (Q x y)] {A B : Finset V} {k : ℕ}
     {a b : Fin k → V} (P : ∀ i, ArrowWalk Q (a i) (b i)) (hAB : Disjoint A B)
-    (ha : ∀ i, a i ∈ A) (hb : ∀ i, b i ∈ B) (hpath : ∀ i, (P i).IsPath)
+    (ha : ∀ i, a i ∈ A) (hb : ∀ i, b i ∈ B) (hnodup : ∀ i, (P i).arrows.Nodup)
     (hdisj : Pairwise fun i j ↦ (P i).arrows.Disjoint (P j).arrows) :
     Flow (edgeMengerCapacity (Q := Q) A B) (inr false) (inr true) :=
-  (edgeMengerSetFlowOfPaths P hAB ha hb hpath hdisj).toEdgeMengerFlow
+  (edgeMengerSetFlowOfPaths P hAB ha hb hnodup hdisj).toEdgeMengerFlow
 
 @[simp]
 theorem val_edgeMengerFlowOfPaths
     [Fintype V] [DecidableEq V] [∀ x y, Fintype (Q x y)] {A B : Finset V} {k : ℕ}
     {a b : Fin k → V} (P : ∀ i, ArrowWalk Q (a i) (b i)) (hAB : Disjoint A B)
-    (ha : ∀ i, a i ∈ A) (hb : ∀ i, b i ∈ B) (hpath : ∀ i, (P i).IsPath)
+    (ha : ∀ i, a i ∈ A) (hb : ∀ i, b i ∈ B) (hnodup : ∀ i, (P i).arrows.Nodup)
     (hdisj : Pairwise fun i j ↦ (P i).arrows.Disjoint (P j).arrows) :
-    (edgeMengerFlowOfPaths P hAB ha hb hpath hdisj).val = k := by
+    (edgeMengerFlowOfPaths P hAB ha hb hnodup hdisj).val = k := by
   rw [edgeMengerFlowOfPaths, SetFlow.val_toEdgeMengerFlow,
     val_edgeMengerSetFlowOfPaths]
 
@@ -337,8 +342,7 @@ theorem Flow.exists_paths_card_eq_val_edgeMenger
     f.exists_paths_card_eq_val fun _ _ e ↦ f.le_cap e
   have hval : f.val = g.val := by
     simpa only [f, edgeMengerFlowEquiv_symm_apply] using
-      g.val_toSetFlow hAB (setFlowCapacity_one_le_edgeMengerCapacity A B)
-        (fun _ _ e ↦ (edgeMengerCapacity_original e).le)
+      g.val_toSetFlow hAB (fun _ _ e ↦ (edgeMengerCapacity_original e).le)
   exact ⟨k, a, b, P, hk.trans hval, ha, hb, hP, hint, hdisj⟩
 
 /-- The original arrows crossing an auxiliary source side. -/

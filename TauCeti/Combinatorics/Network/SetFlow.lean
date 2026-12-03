@@ -497,13 +497,20 @@ theorem Flow.toSetFlow_toAuxFlow (hAB : Disjoint A B)
 /-- Restricting a flow for larger auxiliary capacities preserves its value. -/
 @[simp]
 theorem Flow.val_toSetFlow {auxCap : Assignment (AuxTerminalHom Q A B) K}
-    (hAB : Disjoint A B) (hle : setFlowCapacity cap A B ≤ auxCap)
+    (hAB : Disjoint A B)
     (hcap : ∀ (x y : V) (e : Q x y), auxCap (AuxTerminalHom.original e) ≤ cap e)
     (g : Flow auxCap (inr false) (inr true)) :
     (g.toSetFlow hcap hAB).val = g.val := by
-  have h := congrArg (fun q : Flow auxCap (inr false) (inr true) ↦ q.val)
-    ((SetFlow.auxFlowEquiv hAB hle hcap).apply_symm_apply g)
-  simpa using h
+  rw [SetFlow.val_def, BoundedFlow.val_def, AuxTerminalHom.excessAt_inr_true]
+  calc
+    ∑ b ∈ B, excessAt (auxTerminalRestrict g.toFun) b =
+        ∑ b ∈ B, ∑ e : AuxTerminalHom Q A B (inl b) (inr true), g.toFun e := by
+      apply sum_congr rfl
+      intro b hb
+      rw [g.excessAt_auxTerminalRestrict,
+        AuxTerminalHom.sum_source_of_notMem (disjoint_right.1 hAB hb), sub_zero]
+    _ = ∑ b, ∑ e : AuxTerminalHom Q A B (inl b) (inr true), g.toFun e :=
+      sum_subset (subset_univ B) fun b _ hb ↦ AuxTerminalHom.sum_sink_of_notMem hb _
 
 /-- An `A`–`B` flow is maximum exactly when the corresponding flow of the auxiliary network is. -/
 @[simp]
