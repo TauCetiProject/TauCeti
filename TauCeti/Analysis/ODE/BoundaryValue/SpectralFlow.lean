@@ -133,7 +133,7 @@ theorem smul_valueL_sub_compLpL_comp_boundaryValueOperator {K : X →L[ℝ] X}
 
 /-- The class `A + c K` in `L∞` of a coefficient `A` represented by `S` is represented by
 `S + c K`. -/
-private theorem add_smul_const_ae_eq {A : Lp (X →L[ℝ] X) ∞ μ₁} {S : ℝ → X →L[ℝ] X}
+theorem add_smul_const_ae_eq {A : Lp (X →L[ℝ] X) ∞ μ₁} {S : ℝ → X →L[ℝ] X}
     (hA : A =ᵐ[μ₁] S) (K : X →L[ℝ] X) (c : ℝ) :
     A + c • Lp.const ∞ μ₁ K =ᵐ[μ₁] fun t ↦ S t + c • K := by
   filter_upwards [Lp.coeFn_add A (c • Lp.const ∞ μ₁ K), Lp.coeFn_smul c (Lp.const ∞ μ₁ K),
