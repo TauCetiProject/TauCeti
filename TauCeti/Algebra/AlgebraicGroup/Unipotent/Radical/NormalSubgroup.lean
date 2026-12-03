@@ -46,17 +46,16 @@ variable (I : HopfIdeal k H)
 
 /-- The unipotent radical of a normal closed subgroup of a reduced finite-type affine group
 over an algebraically closed field is normal in the ambient group. -/
-theorem isNormal_comapOfSurjective_unipotentRadicalDefiningIdeal (hI : I.IsNormal) :
-    ((unipotentRadicalDefiningIdeal (quotient H I)).comapOfSurjective
-      (CommHopfAlgCat.mkQuotient H.obj I).hom
-      (CommHopfAlgCat.mkQuotient_surjective H.obj I)).IsNormal := by
+theorem isNormal_quotientUnipotentRadicalDefiningIdeal (hI : I.IsNormal) :
+    (H.quotientUnipotentRadicalDefiningIdeal I).IsNormal := by
   let N := quotient H I
   let q := CommHopfAlgCat.mkQuotient H.obj I
   let R := unipotentRadicalDefiningIdeal N
-  let J := R.comapOfSurjective q.hom (CommHopfAlgCat.mkQuotient_surjective H.obj I)
+  let J := H.quotientUnipotentRadicalDefiningIdeal I
   -- The ambient presentation of the radical inherits smoothness from the subgroup presentation.
-  let eJ := CommHopfAlgCat.Hom.quotientIsoOfSurjective q
-    (CommHopfAlgCat.mkQuotient_surjective H.obj I) R
+  let eJ : CommHopfAlgCat.quotient H.obj J ≅ CommHopfAlgCat.quotient N.obj R := by
+    simpa only [J, quotientUnipotentRadicalDefiningIdeal_eq_comapOfSurjective] using
+      CommHopfAlgCat.Hom.quotientIsoOfSurjective q (CommHopfAlgCat.mkQuotient_surjective H.obj I) R
   have hsm : smoothCommHopfAlgProperty k (CommHopfAlgCat.quotient H.obj J) :=
     (smoothCommHopfAlgProperty k).prop_of_iso eJ.symm
       ((smoothCommHopfAlgProperty_iff _).mpr
@@ -81,15 +80,13 @@ theorem isNormal_comapOfSurjective_unipotentRadicalDefiningIdeal (hI : I.IsNorma
     (CommHopfAlgCat.quotientIsoOfComapEq e I hstable)
   have hR := comapOfSurjective_unipotentRadicalDefiningIdeal eN
   have hpres : toBialgHom eN.hom (q.hom x) ∈ R := by
-    have hmem : q.hom x ∈ R.comapOfSurjective (toBialgHom eN.hom)
-        (ConcreteCategory.bijective_of_isIso eN.hom).2 := by
-      rw [hR]
-      exact HopfIdeal.mem_comapOfSurjective.mp hx
-    exact HopfIdeal.mem_comapOfSurjective.mp hmem
+    rw [← HopfIdeal.mem_comapOfSurjective (f := toBialgHom eN.hom)
+      (hf := (ConcreteCategory.bijective_of_isIso eN.hom).2), hR]
+    exact mem_quotientUnipotentRadicalDefiningIdeal_iff.mp hx
   have hcomm := congrArg (fun f ↦ f.hom x)
     (CommHopfAlgCat.mkQuotient_comp_quotientIsoOfComapEq_hom e I hstable)
   rw [CommHopfAlgCat.comp_apply, CommHopfAlgCat.comp_apply] at hcomm
-  rw [HopfIdeal.mem_conjugate, HopfIdeal.mem_comapOfSurjective]
+  rw [HopfIdeal.mem_conjugate, mem_quotientUnipotentRadicalDefiningIdeal_iff]
   -- The quotient automorphism is induced by point conjugation; its public commuting equation
   -- identifies the underlying bialgebra map without unfolding either quotient construction.
   have hc : e.hom.hom x = HopfAlgebra.pointConjugationAlgHom g x :=
@@ -99,21 +96,18 @@ theorem isNormal_comapOfSurjective_unipotentRadicalDefiningIdeal (hI : I.IsNorma
 
 /-- The unipotent radical of a normal closed subgroup lies in the ambient unipotent radical.
 The inclusion is reversed on defining Hopf ideals. -/
-theorem unipotentRadicalDefiningIdeal_le_comapOfSurjective_quotient (hI : I.IsNormal) :
-    unipotentRadicalDefiningIdeal H ≤
-      (unipotentRadicalDefiningIdeal (quotient H I)).comapOfSurjective
-        (CommHopfAlgCat.mkQuotient H.obj I).hom
-        (CommHopfAlgCat.mkQuotient_surjective H.obj I) := by
+theorem unipotentRadicalDefiningIdeal_le_quotientUnipotentRadicalDefiningIdeal (hI : I.IsNormal) :
+    H.unipotentRadicalDefiningIdeal ≤ H.quotientUnipotentRadicalDefiningIdeal I := by
   let N := quotient H I
   let q := CommHopfAlgCat.mkQuotient H.obj I
   let R := unipotentRadicalDefiningIdeal N
-  let J := R.comapOfSurjective q.hom (CommHopfAlgCat.mkQuotient_surjective H.obj I)
-  let eJ : quotient H J ≅ unipotentRadical N :=
-    ObjectProperty.isoMk (finiteTypeCommHopfAlgProperty k)
+  let eJ : quotient H (H.quotientUnipotentRadicalDefiningIdeal I) ≅ unipotentRadical N := by
+    rw [quotientUnipotentRadicalDefiningIdeal_eq_comapOfSurjective]
+    exact ObjectProperty.isoMk (finiteTypeCommHopfAlgProperty k)
       (CommHopfAlgCat.Hom.quotientIsoOfSurjective q
         (CommHopfAlgCat.mkQuotient_surjective H.obj I) R)
   apply unipotentRadicalDefiningIdeal_le
-  refine .mk (isNormal_comapOfSurjective_unipotentRadicalDefiningIdeal H I hI) ?_ ?_
+  refine .mk (isNormal_quotientUnipotentRadicalDefiningIdeal H I hI) ?_ ?_
   · exact (geometricallyConnectedCommHopfAlgProperty k).prop_of_iso
       ((forget₂ (FiniteTypeCommHopfAlgCat.{u, u} k)
         (_root_.CommHopfAlgCat.{u} k)).mapIso eJ.symm)
@@ -131,7 +125,8 @@ theorem unipotentRadicalDefiningIdeal_quotient_eq_augmentation_of_isNormal (hI :
     (CommHopfAlgCat.mkQuotient H.obj I).hom
     (CommHopfAlgCat.mkQuotient_surjective H.obj I), HopfIdeal.comapOfSurjective_augmentation]
   rw [← hH]
-  exact unipotentRadicalDefiningIdeal_le_comapOfSurjective_quotient H I hI
+  rw [← quotientUnipotentRadicalDefiningIdeal_eq_comapOfSurjective]
+  exact unipotentRadicalDefiningIdeal_le_quotientUnipotentRadicalDefiningIdeal H I hI
 
 end
 

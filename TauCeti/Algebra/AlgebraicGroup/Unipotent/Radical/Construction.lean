@@ -31,6 +31,8 @@ geometric fibre gives the geometric unipotent radical.
 
 * `TauCeti.FiniteTypeCommHopfAlgCat.unipotentRadicalDefiningIdeal`: the Hopf ideal cutting out
   the unipotent radical.
+* `TauCeti.FiniteTypeCommHopfAlgCat.quotientUnipotentRadicalDefiningIdeal`: the Hopf ideal
+  cutting out the radical of a closed subgroup in the ambient group.
 * `TauCeti.FiniteTypeCommHopfAlgCat.unipotentRadicalDefiningIdeal_le`: the radical's defining
   ideal is below every candidate ideal, so every candidate subgroup lies in the radical.
 * `TauCeti.FiniteTypeCommHopfAlgCat.eq_unipotentRadicalDefiningIdeal_iff`: the choice-free
@@ -70,6 +72,40 @@ noncomputable def unipotentRadicalDefiningIdeal
     (H : FiniteTypeCommHopfAlgCat.{u, u} k) : HopfIdeal k H :=
   Classical.choose
     (HopfIdeal.exists_isUnipotentRadicalCandidate_maximal_finrank_quotientLie H)
+
+/-- The Hopf ideal cutting out the `k`-unipotent radical of the subgroup defined by `B`,
+viewed as a closed subgroup of `G`. -/
+def quotientUnipotentRadicalDefiningIdeal
+    (G : FiniteTypeCommHopfAlgCat.{u, u} k) (B : HopfIdeal k G) : HopfIdeal k G :=
+  (G.quotient B).unipotentRadicalDefiningIdeal.comapOfSurjective
+    (CommHopfAlgCat.mkQuotient G.obj B).hom (CommHopfAlgCat.mkQuotient_surjective _ _)
+
+/-- The ambient defining ideal of the subgroup radical is its pullback along the coordinate
+quotient. This is not a simp rule: simplify membership without expanding the ideal itself. -/
+theorem quotientUnipotentRadicalDefiningIdeal_eq_comapOfSurjective
+    (G : FiniteTypeCommHopfAlgCat.{u, u} k) (B : HopfIdeal k G) :
+    G.quotientUnipotentRadicalDefiningIdeal B =
+      (G.quotient B).unipotentRadicalDefiningIdeal.comapOfSurjective
+        (CommHopfAlgCat.mkQuotient G.obj B).hom
+        (CommHopfAlgCat.mkQuotient_surjective _ _) := by
+  rw [quotientUnipotentRadicalDefiningIdeal]
+
+/-- Membership in the ambient defining ideal of the subgroup radical is tested in the quotient. -/
+@[simp]
+theorem mem_quotientUnipotentRadicalDefiningIdeal_iff
+    {G : FiniteTypeCommHopfAlgCat.{u, u} k} {B : HopfIdeal k G} {x : G} :
+    x ∈ G.quotientUnipotentRadicalDefiningIdeal B ↔
+      (CommHopfAlgCat.mkQuotient G.obj B).hom x ∈ (G.quotient B).unipotentRadicalDefiningIdeal := by
+  rw [quotientUnipotentRadicalDefiningIdeal_eq_comapOfSurjective, HopfIdeal.mem_comapOfSurjective]
+
+/-- The subgroup defined by `B` contains its own unipotent radical. -/
+theorem le_quotientUnipotentRadicalDefiningIdeal
+    (G : FiniteTypeCommHopfAlgCat.{u, u} k) (B : HopfIdeal k G) :
+    B ≤ G.quotientUnipotentRadicalDefiningIdeal B := by
+  intro x hx
+  rw [mem_quotientUnipotentRadicalDefiningIdeal_iff,
+    (CommHopfAlgCat.mkQuotient_eq_zero_iff G.obj B x).mpr hx]
+  exact (G.quotient B).unipotentRadicalDefiningIdeal.toIdeal.zero_mem
 
 /-- The defining ideal of the unipotent radical cuts out a connected normal smooth unipotent
 closed subgroup. -/
