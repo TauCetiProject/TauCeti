@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Normed.Module.Convex
 public import Mathlib.Topology.Algebra.Module.Basic
+import Mathlib.Analysis.Normed.Affine.AddTorsor
 import TauCeti.Analysis.Convex.Topology
 
 /-!
@@ -194,20 +195,14 @@ theorem StarConvex.ball_add_smul_sub_subset {E : Type*} [SeminormedAddCommGroup 
     Metric.ball (x + t • (c - x)) (t * r) ⊆ s := by
   rcases ht₀.eq_or_lt with rfl | ht₀
   · simp
-  intro w hw
-  -- `w` is the image under the homothety of the point `z` of `ball c r`.
-  set z := x + t⁻¹ • (w - x)
-  have hzc : z - c = t⁻¹ • (w - (x + t • (c - x))) := by
-    rw [smul_sub t⁻¹ w, smul_add, smul_smul, inv_mul_cancel₀ ht₀.ne', one_smul]
-    simp only [z, smul_sub]
-    abel
-  have hz : z ∈ Metric.ball c r := by
-    rw [Metric.mem_ball, dist_eq_norm] at hw ⊢
-    rwa [hzc, norm_smul, Real.norm_of_nonneg (inv_nonneg.2 ht₀.le), inv_mul_lt_iff₀ ht₀]
-  have hw' : x + t • (z - x) = w := by
-    simp only [z, add_sub_cancel_left, smul_smul, mul_inv_cancel₀ ht₀.ne', one_smul,
-      add_sub_cancel]
-  exact hw' ▸ hs.add_smul_sub_mem (hball hz) ht₀.le ht
+  -- The ball is the image of `ball c r` under the homothety with centre `x` and ratio `t`.
+  have h := Metric.image_homothety_ball c x r ht₀.ne'
+  simp only [Real.norm_of_nonneg ht₀.le, AffineMap.homothety_apply, vsub_eq_sub, vadd_eq_add,
+    add_comm _ x] at h
+  rw [← h]
+  rintro _ ⟨z, hz, rfl⟩
+  simpa only [AffineMap.homothety_apply, vsub_eq_sub, vadd_eq_add, add_comm _ x] using
+    hs.add_smul_sub_mem (hball hz) ht₀.le ht
 
 /-- A convex combination stays in the set when the weighted displacement of one
 point fits inside the weighted ball around the other point. -/

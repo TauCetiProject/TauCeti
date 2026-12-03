@@ -33,8 +33,8 @@ The proof is a packing argument. Let `m` be the smallest of the radii. The homot
 `x` and ratio `m / r i` maps `ball (c i) (r i)` to a ball of radius `m` lying in the interior of
 `K i` (`StarConvex.ball_add_smul_sub_subset`), and its centre lies within `R * m` of `x`. These
 balls of a common radius `m` are pairwise disjoint, so their centres are `2 * m`-separated points
-of `closedBall x (R * m)`. The volumetric packing bound
-`TauCeti.card_le_of_le_dist_of_subset_closedBall` then gives at most `(1 + R) ^ n` of them.
+of `closedBall x (R * m)`. The volumetric packing bound for indexed families
+`TauCeti.encard_le_of_le_dist_of_subset_closedBall` then gives at most `(1 + R) ^ n` of them.
 
 ## References
 
@@ -79,28 +79,19 @@ theorem card_le_of_starConvex_of_pairwiseDisjoint_interior {ι : Type*} {s : Fin
     have h := ((hdisj hi hj hij).mono (hyK i hi) (hyK j hj))
     rw [disjoint_ball_ball_iff hm hm] at h
     linarith
-  have hinj : InjOn y s := fun i hi j hj hij ↦ by
-    by_contra hne
-    have h := hsep i hi j hj hne
-    rw [hij, dist_self] at h
-    linarith
   -- The centres lie within `R * m` of `x`.
   have hyx (i : ι) (hi : i ∈ s) : y i ∈ closedBall x (R * m) := by
-    rw [mem_closedBall, dist_eq_norm, add_sub_cancel_left, norm_smul,
-      Real.norm_of_nonneg (div_nonneg hm.le (hr i hi).le), ← dist_eq_norm, dist_comm]
-    calc m / r i * dist x (c i) ≤ m / r i * (R * r i) :=
-          mul_le_mul_of_nonneg_left (hdist i hi) (div_nonneg hm.le (hr i hi).le)
+    simp only [y, mem_closedBall, dist_eq_norm, add_sub_cancel_left, norm_smul,
+      Real.norm_of_nonneg (div_nonneg hm.le (hr i hi).le), norm_sub_rev (c i) x]
+    calc m / r i * ‖x - c i‖ ≤ m / r i * (R * r i) :=
+          mul_le_mul_of_nonneg_left ((dist_eq_norm x (c i)).symm.trans_le (hdist i hi))
+            (div_nonneg hm.le (hr i hi).le)
       _ = R * m := by field_simp [(hr i hi).ne']
-  have h := card_le_of_le_dist_of_subset_closedBall (x := x) (s := s.image y) (δ := 2 * m)
-    (mul_nonneg hR hm.le) (by positivity) (fun a ha b hb hab ↦ by
-      obtain ⟨i, hi, rfl⟩ := Finset.mem_image.1 ha
-      obtain ⟨j, hj, rfl⟩ := Finset.mem_image.1 hb
-      exact hsep i hi j hj fun h ↦ hab (h ▸ rfl))
-    (by
-      rw [Finset.coe_image]
-      rintro _ ⟨i, hi, rfl⟩
-      exact hyx i hi)
-  rw [Finset.card_image_of_injOn hinj] at h
+  -- The volumetric packing bound for the indexed family `y`.
+  have h := encard_le_of_le_dist_of_subset_closedBall (S := (s : Set ι)) (by positivity)
+    (fun i hi j hj hij ↦ hsep i hi j hj hij) hyx
+  rw [Set.encard_coe_eq_coe_finsetCard, ENat.toENNReal_coe,
+    ENNReal.natCast_le_ofReal hs.card_pos.ne'] at h
   convert h using 3
   field_simp
 
