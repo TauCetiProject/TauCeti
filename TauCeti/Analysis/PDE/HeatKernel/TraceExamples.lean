@@ -11,6 +11,7 @@ import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 import TauCeti.Analysis.Calculus.MeanValue.SecondDerivative
 import TauCeti.Analysis.InnerProductSpace.Reflection
 import TauCeti.Analysis.PDE.HeatKernel.ApproximateIdentity
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.PlaneWave
 import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
 import TauCeti.MeasureTheory.Function.Sign
 
@@ -20,7 +21,7 @@ import TauCeti.MeasureTheory.Function.Sign
 On a finite-dimensional real inner product space `E`, the heat flow `S(t) g = K_t ⋆ g` attains a
 bounded uniformly continuous initial datum `g` uniformly, `‖S(t) g - g‖_∞ → 0` as `t → 0⁺`
 (`TauCeti.tendstoUniformly_heatKernel_convolution`), and the rate is governed by a modulus of
-continuity of `g`. This file records three examples showing what this does and does not cover.
+continuity of `g`. This file records examples showing what this does and does not cover.
 
 * **A Lipschitz datum.** For `g(x) = min ‖x‖ 1`, which is `1`-Lipschitz, the rate is `√t`:
   `|S(t) g (x) - g(x)| ≤ M₁ √t` with `M₁ = ∫ ‖y‖ K_1(y) dy`
@@ -45,6 +46,17 @@ continuity of `g`. This file records three examples showing what this does and d
   `ξ = k • e`, `k → ∞`, for any `e ≠ 0`
   (`TauCeti.tendsto_eLpNorm_heatKernel_convolution_sin_inner_smul_sub`). So a common modulus of
   continuity cannot be dropped from a uniform rate of attainment for a family of data.
+* **Plane-wave families.** For a family of sine waves `gₖ = sin ⟪ξₖ, ·⟫`, the heat flow attains
+  the data uniformly in the family, `sup_k ‖S(t) gₖ - gₖ‖_∞ → 0` as `t → 0⁺`, exactly when the
+  frequencies are bounded
+  (`TauCeti.tendsto_iSup_eLpNorm_heatKernel_convolution_sin_inner_sub_iff`), which is exactly when
+  the family is uniformly equicontinuous (`TauCeti.uniformEquicontinuous_sin_inner_iff`). With
+  unbounded frequencies, `sup_k ‖S(t) gₖ - gₖ‖_∞ = 1` for every `t > 0`
+  (`TauCeti.iSup_eLpNorm_heatKernel_convolution_sin_inner_sub_eq_one`). On `ℝ` the family
+  `sin (x / i)`, `i ≥ 1`, of `1`-Lipschitz waves is attained uniformly
+  (`TauCeti.tendsto_iSup_eLpNorm_heatKernel_convolution_sin_div_natCast_add_one_sub`), while for
+  `sin (i x)` the supremum is `1` at every `t > 0`
+  (`TauCeti.iSup_eLpNorm_heatKernel_convolution_sin_natCast_add_one_mul_sub_eq_one`).
 
 ## The argument for the second derivatives
 
@@ -371,6 +383,92 @@ theorem tendsto_eLpNorm_heatKernel_convolution_sin_inner_smul_sub {e : E} (he : 
       ((tendsto_const_nhds : Tendsto (fun _ : ℝ ↦ (1 : ℝ)) atTop (𝓝 1)).sub hexp)
     rwa [sub_zero, ENNReal.ofReal_one] at h
   exact h1.congr fun k ↦ (eLpNorm_heatKernel_convolution_sin_inner_sub ht (k • e)).symm
+
+/-- For `t > 0` and a frequency with `‖ξ‖ ≤ R`, the heat flow moves the sine wave `sin ⟪ξ, ·⟫` by
+at most `1 - exp (-t R²)`: `‖S(t) sin ⟪ξ, ·⟫ - sin ⟪ξ, ·⟫‖_∞ ≤ 1 - exp (-t R²)`. -/
+theorem eLpNorm_heatKernel_convolution_sin_inner_sub_le (ht : 0 < t) {ξ : E} {R : ℝ}
+    (hξ : ‖ξ‖ ≤ R) :
+    eLpNorm (fun x ↦ (heatKernel t ⋆ fun y ↦ Real.sin ⟪ξ, y⟫) x - Real.sin ⟪ξ, x⟫) ∞ volume ≤
+      ENNReal.ofReal (1 - Real.exp (-(t * R ^ 2))) := by
+  rw [eLpNorm_heatKernel_convolution_sin_inner_sub ht]
+  refine ENNReal.ofReal_le_ofReal (sub_le_sub_left (Real.exp_le_exp.2 (neg_le_neg ?_)) 1)
+  exact mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (norm_nonneg ξ) hξ 2) ht.le
+
+/-- **Plane waves of unbounded frequency are not attained uniformly.** For a family of
+frequencies `ξₖ` whose norms are unbounded and every `t > 0`, the heat flow moves the sine waves
+`sin ⟪ξₖ, ·⟫`, all bounded by `1`, by `sup_k ‖S(t) sin ⟪ξₖ, ·⟫ - sin ⟪ξₖ, ·⟫‖_∞ = 1`. -/
+theorem iSup_eLpNorm_heatKernel_convolution_sin_inner_sub_eq_one {κ : Type*} {ξ : κ → E}
+    (hξ : ¬BddAbove (range fun k ↦ ‖ξ k‖)) (ht : 0 < t) :
+    ⨆ k, eLpNorm (fun x ↦ (heatKernel t ⋆ fun y ↦ Real.sin ⟪ξ k, y⟫) x - Real.sin ⟪ξ k, x⟫)
+      ∞ volume = 1 := by
+  simp_rw [eLpNorm_heatKernel_convolution_sin_inner_sub ht]
+  refine le_antisymm (iSup_le fun k ↦ ENNReal.ofReal_le_one.2 (sub_le_self _ (exp_pos _).le))
+    (le_of_forall_lt fun c hc ↦ ?_)
+  -- The moved amount `1 - exp (-t r²)` at the frequency norm `r` tends to `1` as `r → ∞`.
+  have hlim : Tendsto (fun r : ℝ ↦ ENNReal.ofReal (1 - Real.exp (-(t * r ^ 2)))) atTop
+      (𝓝 1) := by
+    have hexp : Tendsto (fun r : ℝ ↦ Real.exp (-(t * r ^ 2))) atTop (𝓝 0) :=
+      Real.tendsto_exp_atBot.comp (tendsto_neg_atTop_atBot.comp
+        ((tendsto_pow_atTop two_ne_zero).const_mul_atTop ht))
+    have h := (ENNReal.continuous_ofReal.tendsto (1 - 0)).comp (tendsto_const_nhds.sub hexp)
+    rwa [sub_zero, ENNReal.ofReal_one] at h
+  obtain ⟨M, hM⟩ := eventually_atTop.1 (hlim.eventually (lt_mem_nhds hc))
+  obtain ⟨_, ⟨k, rfl⟩, hk⟩ := not_bddAbove_iff.1 hξ M
+  exact lt_iSup_iff.2 ⟨k, hM _ hk.le⟩
+
+/-- **Uniform attainment of plane-wave data is equivalent to bounded frequencies.** For a family
+of sine waves `gₖ = sin ⟪ξₖ, ·⟫`, all bounded by `1`, the heat flow attains the data uniformly in
+the family, `sup_k ‖S(t) gₖ - gₖ‖_∞ → 0` as `t → 0⁺`, if and only if the frequencies `ξₖ` are
+bounded. By `TauCeti.uniformEquicontinuous_sin_inner_iff` this is exactly when the family `gₖ` is
+uniformly equicontinuous. -/
+theorem tendsto_iSup_eLpNorm_heatKernel_convolution_sin_inner_sub_iff {κ : Type*} (ξ : κ → E) :
+    Tendsto (fun t ↦ ⨆ k, eLpNorm (fun x ↦ (heatKernel t ⋆ fun y ↦ Real.sin ⟪ξ k, y⟫) x -
+      Real.sin ⟪ξ k, x⟫) ∞ volume) (𝓝[>] 0) (𝓝 0) ↔ BddAbove (range fun k ↦ ‖ξ k‖) := by
+  constructor
+  · intro h
+    by_contra hξ
+    have h1 : Tendsto (fun t ↦ ⨆ k, eLpNorm (fun x ↦ (heatKernel t ⋆ fun y ↦ Real.sin ⟪ξ k, y⟫) x -
+        Real.sin ⟪ξ k, x⟫) ∞ volume) (𝓝[>] 0) (𝓝 1) :=
+      tendsto_const_nhds.congr' (eventually_nhdsWithin_of_forall fun (t : ℝ) (ht : t ∈ Ioi 0) ↦
+        (iSup_eLpNorm_heatKernel_convolution_sin_inner_sub_eq_one hξ ht).symm)
+    exact one_ne_zero (tendsto_nhds_unique h1 h)
+  · rintro ⟨R, hR⟩
+    -- Every member moves by at most `1 - exp (-t R²)`, which tends to `0` as `t → 0`.
+    have hb : Tendsto (fun t : ℝ ↦ ENNReal.ofReal (1 - Real.exp (-(t * R ^ 2)))) (𝓝[>] 0)
+        (𝓝 0) := by
+      have hc : Continuous fun t : ℝ ↦ ENNReal.ofReal (1 - Real.exp (-(t * R ^ 2))) :=
+        ENNReal.continuous_ofReal.comp (by fun_prop)
+      simpa using (hc.tendsto 0).mono_left nhdsWithin_le_nhds
+    refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hb
+      (Eventually.of_forall fun _ ↦ zero_le) ?_
+    filter_upwards [self_mem_nhdsWithin] with t (ht : 0 < t)
+    exact iSup_le fun k ↦ eLpNorm_heatKernel_convolution_sin_inner_sub_le ht (hR (mem_range_self k))
+
+/-- **The heat flow attains the waves `sin (x / i)` uniformly in `i ≥ 1`.** On `ℝ`,
+`sup_{i ≥ 1} ‖S(t) gᵢ - gᵢ‖_∞ → 0` as `t → 0⁺` for `gᵢ(x) = sin (x / i)`, a uniformly
+equicontinuous family (`TauCeti.uniformEquicontinuous_sin_div_natCast_add_one`). -/
+theorem tendsto_iSup_eLpNorm_heatKernel_convolution_sin_div_natCast_add_one_sub :
+    Tendsto (fun t ↦ ⨆ i : ℕ, eLpNorm (fun x : ℝ ↦
+      (heatKernel t ⋆ fun y ↦ Real.sin (y / (i + 1))) x - Real.sin (x / (i + 1))) ∞ volume)
+      (𝓝[>] 0) (𝓝 0) := by
+  have h := (tendsto_iSup_eLpNorm_heatKernel_convolution_sin_inner_sub_iff
+    (fun i : ℕ ↦ ((i : ℝ) + 1)⁻¹)).2 ⟨1, forall_mem_range.2 fun i ↦ by
+      rw [norm_inv, Real.norm_of_nonneg (by positivity)]
+      exact inv_le_one_of_one_le₀ (by simp)⟩
+  simpa only [RCLike.inner_apply', conj_trivial, inv_mul_eq_div] using h
+
+/-- **The heat flow does not attain the waves `sin (i x)` uniformly in `i ≥ 1`.** On `ℝ`, for
+every `t > 0`, `sup_{i ≥ 1} ‖S(t) gᵢ - gᵢ‖_∞ = 1` for `gᵢ(x) = sin (i x)`, a family bounded by `1`
+that is not uniformly equicontinuous
+(`TauCeti.not_uniformEquicontinuous_sin_natCast_add_one_mul`). -/
+theorem iSup_eLpNorm_heatKernel_convolution_sin_natCast_add_one_mul_sub_eq_one (ht : 0 < t) :
+    ⨆ i : ℕ, eLpNorm (fun x : ℝ ↦
+      (heatKernel t ⋆ fun y ↦ Real.sin ((i + 1) * y)) x - Real.sin ((i + 1) * x)) ∞ volume = 1 := by
+  have h := iSup_eLpNorm_heatKernel_convolution_sin_inner_sub_eq_one
+    (ξ := fun i : ℕ ↦ (i : ℝ) + 1) (not_bddAbove_iff.2 fun M ↦ by
+      obtain ⟨i, hi⟩ := exists_nat_gt M
+      exact ⟨_, mem_range_self i, by rw [Real.norm_of_nonneg (by positivity)]; linarith⟩) ht
+  simpa only [RCLike.inner_apply', conj_trivial] using h
 
 end PlaneWave
 
