@@ -138,14 +138,14 @@ lemma spectralSequenceHomologicalNatPageXIso_hom_comp
 
 /-- The spectral sequence of the recipe `coreE₂CohomologicalNat` on `ℕ × ℕ` stabilises at
 `(p, q)` from page `p + q + 2`. -/
-lemma spectralSequenceCohomologicalNat_stabilisesAt
+lemma stabilisesAt_spectralSequenceCohomologicalNat
     [X.HasSpectralSequence coreE₂CohomologicalNat] (pq : ℕ × ℕ) :
     (X.spectralSequence coreE₂CohomologicalNat).StabilisesAt pq (pq.1 + pq.2 + 2) (by lia) :=
   SpectralSequence.stabilisesAt_of_cohomologicalNat _ pq _ (by lia) (by lia)
 
 /-- The spectral sequence of the recipe `coreE₂HomologicalNat` on `ℕ × ℕ` stabilises at `(p, q)`
 from page `p + q + 2`. -/
-lemma spectralSequenceHomologicalNat_stabilisesAt
+lemma stabilisesAt_spectralSequenceHomologicalNat
     [X.HasSpectralSequence coreE₂HomologicalNat] (pq : ℕ × ℕ) :
     (X.spectralSequence coreE₂HomologicalNat).StabilisesAt pq (pq.1 + pq.2 + 2) (by lia) :=
   SpectralSequence.stabilisesAt_of_homologicalNat _ pq _ (by lia) (by lia)
@@ -160,12 +160,12 @@ variable [X.IsFirstQuadrant]
 piece `gr^p H^{p+q}` of the filtered abutment. -/
 noncomputable def spectralSequenceCohomologicalNatLimitPageIsoGr (pq : ℕ × ℕ) :
     letI := SpectralSequence.hasLimitPageAt_of_stabilisesAt _ pq _
-      (X.spectralSequenceCohomologicalNat_stabilisesAt pq)
+      (X.stabilisesAt_spectralSequenceCohomologicalNat pq)
     (X.spectralSequence coreE₂CohomologicalNat).limitPage pq ≅
       (FilteredObject.gr (pq.1 : ℤ)).obj (X.filteredAbutment (pq.1 + pq.2)) :=
   (X.hasConvergenceBounds_of_isFirstQuadrant (pq.1 + pq.2)).limitPageIsoGrOfPageXIso pq
     ((pq.1 : ℤ), (pq.2 : ℤ)) rfl (by lia) (by lia) (by lia)
-    (X.spectralSequenceCohomologicalNat_stabilisesAt pq)
+    (X.stabilisesAt_spectralSequenceCohomologicalNat pq)
     (X.spectralSequenceCohomologicalNatPageXIso _ _ pq)
 
 /-- `spectralSequenceCohomologicalNatLimitPageIsoGr` is the identification of the limit page with
@@ -174,10 +174,10 @@ page `p + q + 2`, followed by the comparison of page objects
 spectral sequence on `ℤ × ℤ` to `X.EInfty`, identified with the graded piece of the abutment. -/
 lemma spectralSequenceCohomologicalNatLimitPageIsoGr_hom (pq : ℕ × ℕ) :
     letI := SpectralSequence.hasLimitPageAt_of_stabilisesAt _ pq _
-      (X.spectralSequenceCohomologicalNat_stabilisesAt pq)
+      (X.stabilisesAt_spectralSequenceCohomologicalNat pq)
     (X.spectralSequenceCohomologicalNatLimitPageIsoGr pq).hom =
       ((X.spectralSequence coreE₂CohomologicalNat).limitPageIsoPageX pq _ _
-        (X.spectralSequenceCohomologicalNat_stabilisesAt pq)).hom ≫
+        (X.stabilisesAt_spectralSequenceCohomologicalNat pq)).hom ≫
         (X.spectralSequenceCohomologicalNatPageXIso _ _ pq).hom ≫
         X.spectralSequencePageXToEInfty _ (by lia) ((pq.1 : ℤ), (pq.2 : ℤ)) (pq.1 + pq.2) rfl
           ((X.hasConvergenceBounds_of_isFirstQuadrant (pq.1 + pq.2)).isZero_H_add_one _
@@ -185,7 +185,7 @@ lemma spectralSequenceCohomologicalNatLimitPageIsoGr_hom (pq : ℕ × ℕ) :
         eqToHom (by simp) ≫ (X.EInftyIsoGr _ _).hom :=
   (X.hasConvergenceBounds_of_isFirstQuadrant (pq.1 + pq.2)).limitPageIsoGrOfPageXIso_hom pq
     ((pq.1 : ℤ), (pq.2 : ℤ)) rfl (by lia) (by lia) (by lia)
-    (X.spectralSequenceCohomologicalNat_stabilisesAt pq)
+    (X.stabilisesAt_spectralSequenceCohomologicalNat pq)
     (X.spectralSequenceCohomologicalNatPageXIso _ _ pq)
 
 /-- **Mathlib's first-quadrant spectral sequence converges strongly.** For a first-quadrant
@@ -197,7 +197,7 @@ noncomputable def strongConvergenceOfIsFirstQuadrant :
       (TauCeti.BidegreeAssignment.cohomologicalNat 2) Set.univ X.filteredAbutment :=
   SpectralSequence.WeakConvergence.toStrongConvergence
     { hasLimitPageAt pq _ := SpectralSequence.hasLimitPageAt_of_stabilisesAt _ pq _
-        (X.spectralSequenceCohomologicalNat_stabilisesAt pq)
+        (X.stabilisesAt_spectralSequenceCohomologicalNat pq)
       comparison pq _ := X.spectralSequenceCohomologicalNatLimitPageIsoGr pq
       isZero_gr n _ p hp := by
         have h := X.hasConvergenceBounds_of_isFirstQuadrant n
@@ -242,12 +242,12 @@ variable [X.IsThirdQuadrant]
 object at `(p, q)` is the graded piece `gr^{-p} H^{-p-q}` of the filtered abutment. -/
 noncomputable def spectralSequenceHomologicalNatLimitPageIsoGr (pq : ℕ × ℕ) :
     letI := SpectralSequence.hasLimitPageAt_of_stabilisesAt _ pq _
-      (X.spectralSequenceHomologicalNat_stabilisesAt pq)
+      (X.stabilisesAt_spectralSequenceHomologicalNat pq)
     (X.spectralSequence coreE₂HomologicalNat).limitPage pq ≅
       (FilteredObject.gr (-(pq.1 : ℤ))).obj (X.filteredAbutment (-pq.1 - pq.2)) :=
   (X.hasConvergenceBounds_of_isThirdQuadrant (-pq.1 - pq.2)).limitPageIsoGrOfPageXIso pq
     (-(pq.1 : ℤ), -(pq.2 : ℤ)) (by dsimp; lia) (by lia) (by lia) (by lia)
-    (X.spectralSequenceHomologicalNat_stabilisesAt pq)
+    (X.stabilisesAt_spectralSequenceHomologicalNat pq)
     (X.spectralSequenceHomologicalNatPageXIso _ _ pq)
 
 /-- `spectralSequenceHomologicalNatLimitPageIsoGr` is the identification of the limit page with
@@ -256,10 +256,10 @@ page `p + q + 2`, followed by the comparison of page objects
 spectral sequence on `ℤ × ℤ` to `X.EInfty`, identified with the graded piece of the abutment. -/
 lemma spectralSequenceHomologicalNatLimitPageIsoGr_hom (pq : ℕ × ℕ) :
     letI := SpectralSequence.hasLimitPageAt_of_stabilisesAt _ pq _
-      (X.spectralSequenceHomologicalNat_stabilisesAt pq)
+      (X.stabilisesAt_spectralSequenceHomologicalNat pq)
     (X.spectralSequenceHomologicalNatLimitPageIsoGr pq).hom =
       ((X.spectralSequence coreE₂HomologicalNat).limitPageIsoPageX pq _ _
-        (X.spectralSequenceHomologicalNat_stabilisesAt pq)).hom ≫
+        (X.stabilisesAt_spectralSequenceHomologicalNat pq)).hom ≫
         (X.spectralSequenceHomologicalNatPageXIso _ _ pq).hom ≫
         X.spectralSequencePageXToEInfty _ (by lia) (-(pq.1 : ℤ), -(pq.2 : ℤ)) (-pq.1 - pq.2)
           (by dsimp; lia)
@@ -268,7 +268,7 @@ lemma spectralSequenceHomologicalNatLimitPageIsoGr_hom (pq : ℕ × ℕ) :
         eqToHom (by congr 1; lia) ≫ (X.EInftyIsoGr _ _).hom :=
   (X.hasConvergenceBounds_of_isThirdQuadrant (-pq.1 - pq.2)).limitPageIsoGrOfPageXIso_hom pq
     (-(pq.1 : ℤ), -(pq.2 : ℤ)) (by dsimp; lia) (by lia) (by lia) (by lia)
-    (X.spectralSequenceHomologicalNat_stabilisesAt pq)
+    (X.stabilisesAt_spectralSequenceHomologicalNat pq)
     (X.spectralSequenceHomologicalNatPageXIso _ _ pq)
 
 /-- **Mathlib's first-quadrant homological spectral sequence converges strongly.** For a
@@ -280,7 +280,7 @@ noncomputable def strongConvergenceOfIsThirdQuadrant :
       (TauCeti.BidegreeAssignment.homologicalNat 2) Set.univ X.filteredAbutment :=
   SpectralSequence.WeakConvergence.toStrongConvergence
     { hasLimitPageAt pq _ := SpectralSequence.hasLimitPageAt_of_stabilisesAt _ pq _
-        (X.spectralSequenceHomologicalNat_stabilisesAt pq)
+        (X.stabilisesAt_spectralSequenceHomologicalNat pq)
       comparison pq _ := X.spectralSequenceHomologicalNatLimitPageIsoGr pq
       isZero_gr n _ p hp := by
         have h := X.hasConvergenceBounds_of_isThirdQuadrant n

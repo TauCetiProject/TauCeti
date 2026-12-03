@@ -62,7 +62,7 @@ noncomputable example [X.IsFirstQuadrant] :
     ((X.spectralSequence SpectralObject.coreE₂CohomologicalNat).page 2).X (0, 0) ≅
       (FilteredObject.gr 0).obj (X.filteredAbutment 0) :=
   letI := SpectralSequence.hasLimitPageAt_of_stabilisesAt _ (0, 0) _
-    (X.spectralSequenceCohomologicalNat_stabilisesAt (0, 0))
+    (X.stabilisesAt_spectralSequenceCohomologicalNat (0, 0))
   ((X.spectralSequence SpectralObject.coreE₂CohomologicalNat).limitPageIsoPageX (0, 0) 2 le_rfl
     (SpectralSequence.stabilisesAt_of_cohomologicalNat _ (0, 0) le_rfl (by simp) (by simp))).symm ≪≫
     X.spectralSequenceCohomologicalNatLimitPageIsoGr (0, 0)
