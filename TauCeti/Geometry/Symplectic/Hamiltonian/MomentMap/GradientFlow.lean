@@ -9,7 +9,7 @@ public import TauCeti.Geometry.Manifold.Morse.ExponentialConvergence
 public import TauCeti.Geometry.Manifold.Morse.Lojasiewicz.Retraction
 public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Lojasiewicz
 -- Public: the smoothness of `‖T ∘ μ‖²` enters the statement of the retraction of a stable stratum.
-public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.NormSq
+public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.NormSq.Basic
 -- Private: a `C¹` metric is continuous, which is used only inside proofs.
 import TauCeti.Geometry.Manifold.Riemannian.Basic
 import TauCeti.Topology.Compactness.Compact
