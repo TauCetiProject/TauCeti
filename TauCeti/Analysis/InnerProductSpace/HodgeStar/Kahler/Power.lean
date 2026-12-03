@@ -205,7 +205,7 @@ theorem kahlerPowerForm_zero_apply (v : Fin (2 * 0) → V) : J.kahlerPowerForm 0
 @[simp]
 theorem kahlerPowerForm_one : J.kahlerPowerForm 1 = alternatingFormEquiv V 2 J.kahlerForm := by
   ext v
-  rw [kahlerPowerForm_def, ContinuousAlternatingMap.smul_apply, wedgePow_succ,
+  rw [kahlerPowerForm_def, smul_apply, wedgePow_succ,
     pairedWedge_apply_zero_left]
   simp
 
@@ -255,7 +255,7 @@ theorem wedgePow_kahlerForm_apply_complexRealFrame {r : ℕ} {u : Fin r → V}
 is orthonormal for the Hermitian metric of `J`. -/
 theorem kahlerPowerForm_apply_complexRealFrame {r : ℕ} {u : Fin r → V} (hu : Orthonormal ℝ u)
     (hJu : ∀ i j, ⟪J (u i), u j⟫ = 0) : J.kahlerPowerForm r (J.complexRealFrame u) = 1 := by
-  rw [kahlerPowerForm_def, ContinuousAlternatingMap.smul_apply, smul_eq_mul,
+  rw [kahlerPowerForm_def, smul_apply, smul_eq_mul,
     wedgePow_kahlerForm_apply_complexRealFrame hJ hu hJu, inv_mul_cancel₀ (by positivity)]
 
 /-- On a space of dimension `2r`, a form `φ` of top degree is `φ(u₀, J u₀, …) ω ^ r / r!` for the
@@ -269,7 +269,7 @@ theorem eq_smul_kahlerPowerForm {r : ℕ} (hr : finrank ℝ V = 2 * r) {u : Fin 
   have hB : (B : Fin (2 * r) → V) = J.complexRealFrame u :=
     coe_basisOfLinearIndependentOfCardEqFinrank' _ _ _
   ext v
-  rw [ContinuousAlternatingMap.smul_apply, apply_eq_det_mul φ B v,
+  rw [smul_apply, apply_eq_det_mul φ B v,
     apply_eq_det_mul (J.kahlerPowerForm r) B v, hB,
     kahlerPowerForm_apply_complexRealFrame hJ hu hJu, smul_eq_mul]
   ring
@@ -309,8 +309,8 @@ theorem kahlerPowerForm_succ_apply_vecCons {r : ℕ} {x : V} (y : V) {q : Fin (2
       ⟪J x, y⟫ * J.kahlerPowerForm r q := by
   have hω (w w' : V) : alternatingFormEquiv V 2 J.kahlerForm ![w, w'] = ⟪J w, w'⟫ := by
     simp [alternatingFormEquiv_kahlerForm_apply hJ]
-  rw [kahlerPowerForm_def, kahlerPowerForm_def, ContinuousAlternatingMap.smul_apply,
-    ContinuousAlternatingMap.smul_apply, wedgePow_succ_apply_vecCons_vecCons _ _ y
+  rw [kahlerPowerForm_def, kahlerPowerForm_def, smul_apply,
+    smul_apply, wedgePow_succ_apply_vecCons_vecCons _ _ y
       fun i ↦ (hω _ _).trans (hq i), hω, smul_eq_mul, smul_eq_mul, Nat.factorial_succ]
   push_cast
   field_simp
@@ -552,6 +552,6 @@ theorem kahlerPowerForm_compContinuousLinearMap {V' : Type*} [NormedAddCommGroup
     exact LinearIsometry.alternatingFormEquiv_map f.toLinearIsometry J.kahlerForm
   ext v
   simp only [kahlerPowerForm_def, compContinuousLinearMap_apply,
-    ContinuousAlternatingMap.smul_apply, ← hω, ← wedgePow_compContinuousLinearMap]
+    smul_apply, ← hω, ← wedgePow_compContinuousLinearMap]
 
 end TauCeti.AlmostComplexStructure

@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Topology.VectorBundle.Basic
 public import TauCeti.Geometry.Symplectic.Manifold.ZeroCharge
+public import TauCeti.Topology.VectorBundle.Orientation.Complex.Basic
+public import TauCeti.Topology.VectorBundle.Orientation.ZeroMultiplicity
 import TauCeti.Topology.UnitInterval.Contractible
 import TauCeti.Topology.VectorBundle.Contractible
 
@@ -44,13 +46,27 @@ cohomology assignment (`TauCeti.PositiveCohomologyAssignment`) other than positi
   (`ContinuousMap.sectionZeroCharge_eq_of_homotopy`);
 * **degree**: it multiplies by the degree of a proper reparametrization `θ : 𝔻 → 𝔻`
   (`ContinuousMap.sectionZeroCharge_comp`);
-* **additivity**: it is the sum of the zero charges of finitely many disjoint round subdiscs
-  containing `σ⁻¹(Z)` (`ContinuousMap.sectionZeroCharge_eq_sum`).
+* **additivity**: it is the sum of the zero charges of finitely many disjoint subdiscs containing
+  `σ⁻¹(Z)`, parametrized by orientation-preserving open embeddings `𝔻 → 𝔻`
+  (`ContinuousMap.sectionZeroCharge_eq_sum_of_isOpenEmbedding`), in particular of round subdiscs
+  (`ContinuousMap.sectionZeroCharge_eq_sum`).
 
 Each law is the law of `ContinuousMap.zeroCharge` for the coordinate functions, read in a frame
 along the whole homotopy, reparametrization or disc. These are the integers that a framing section
 of a line bundle on a closed four-manifold assigns to discs, the input of the reconstruction of
 pseudoholomorphic curves from positive cohomology assignments.
+
+The zero charge is the relative Euler degree of `α ∘ σ`. Give `E` its canonical orientation as a
+real plane bundle (`TauCeti.VectorBundleOrientation.complex`), with Thom class
+`U ∈ H²(E, E₀; ℤ)`. When the zero set `A = σ⁻¹(Z)` is compact, the zero charge is the Kronecker
+pairing of the relative Euler class `(α ∘ σ)^* U ∈ H²(𝔻, 𝔻 ∖ A; ℤ)` with the fundamental class
+`[𝔻]_A` of the disc along `A` (`ContinuousMap.sectionZeroCharge_eq_kronecker_thomClass`). In a
+complex frame along `σ`, that relative Euler class is the zero class of the coordinate of `α ∘ σ`
+(`TauCeti.VectorBundleOrientation.`
+`singularCohomologyMap_thomPairMapOfNeZero_thomClass_eq_zeroClass`), whose pairing is the zero
+charge of the coordinate (`ContinuousMap.zeroCharge_eq_kronecker_zeroClass`). For a section `α`,
+the class `(α ∘ σ)^* U` is the pull-back along `σ` of the relative Euler class
+`α^* U ∈ H²(Y, Y ∖ Z; ℤ)` (`TauCeti.ofSubsetMap_comp_thomPairMapOfNeZero_of_comp_eq`).
 
 ## Main definitions
 
@@ -65,9 +81,12 @@ pseudoholomorphic curves from positive cohomology assignments.
   trivialization.
 * `ContinuousMap.sectionZeroCharge_eq_of_eq_smul`: invariance under nonvanishing rescaling.
 * `ContinuousMap.sectionZeroCharge_eq_of_homotopy`, `ContinuousMap.sectionZeroCharge_comp`,
-  `ContinuousMap.sectionZeroCharge_eq_sum`: the homotopy, degree and additivity laws.
+  `ContinuousMap.sectionZeroCharge_eq_sum_of_isOpenEmbedding`: the homotopy, degree and additivity
+  laws; `ContinuousMap.sectionZeroCharge_eq_sum` is additivity over round subdiscs.
 * `ContinuousMap.exists_sectionZeroCharge_comp_eq_zeroCharge`: along a map from a contractible
   space, the zero charges are those of the coordinate function in a frame.
+* `ContinuousMap.sectionZeroCharge_eq_kronecker_thomClass`: the zero charge is the relative Euler
+  degree, the pairing of the pulled-back Thom class with the fundamental class along the zeros.
 
 ## References
 
@@ -79,7 +98,7 @@ public section
 
 noncomputable section
 
-open Bundle Metric Set TauCeti
+open Bundle Metric Set Topology TauCeti
 open TauCeti.Complex.UnitDisc
 open scoped Complex.UnitDisc
 
@@ -217,7 +236,7 @@ theorem sectionZeroCharge_eq_of_homotopy {σ₀ σ₁ : C(𝔻, Y)} (F : σ₀.H
     α.sectionZeroCharge σ₀ = α.sectionZeroCharge σ₁ := by
   -- A frame along the whole homotopy, over the contractible paracompact `[0, 1] × 𝔻`.
   obtain ⟨Φ, C, hΦ, hC⟩ :=
-    exists_continuous_frame_coordinate (𝕜 := ℂ) (α.comp (F : C(unitInterval × 𝔻, Y)))
+    exists_continuous_frame_coordinate (𝕜 := ℂ) (α.comp F.toContinuousMap)
   -- The coordinate `C` is a homotopy between the coordinates of the two ends.
   let j (t : unitInterval) : C(𝔻, unitInterval × 𝔻) := ⟨fun z ↦ (t, z), by fun_prop⟩
   rw [α.sectionZeroCharge_eq_comp hΦ hC (j 0) F.apply_zero,
@@ -240,6 +259,28 @@ theorem sectionZeroCharge_comp (o : HomologicalOrientation 𝔻 ℂ 2) {σ : C(�
     α.sectionZeroCharge_eq_comp hΦ hC (ContinuousMap.id 𝔻) fun _ ↦ rfl, C.comp_id]
   exact zeroCharge_comp o ((preimage_coordinate_zero α hC).symm ▸ h) hθ
 
+/-- **Additivity over embedded subdiscs.** If finitely many orientation-preserving open embeddings
+`eᵢ : 𝔻 → 𝔻` with pairwise disjoint images contain every zero of `α ∘ σ`, and the zeros of `α ∘ σ`
+form a compact set, the zero charge of `σ` is the sum of the zero charges of the restrictions
+`σ ∘ eᵢ`. Orientation-preserving means that `eᵢ` read in `ℂ` pulls the canonical orientation of
+`ℂ` back to its restriction to `𝔻`. -/
+theorem sectionZeroCharge_eq_sum_of_isOpenEmbedding {ι : Type} [Fintype ι] {σ : C(𝔻, Y)}
+    (h : IsCompact (σ ⁻¹' {y | (α y).snd = 0})) (e : ι → C(𝔻, 𝔻))
+    (he : ∀ i, IsOpenEmbedding (e i))
+    (ho : ∀ i, (complexHomologicalOrientation ℂ).comap
+      (Complex.UnitDisc.isOpenEmbedding_coe.comp (he i)) =
+        (complexHomologicalOrientation ℂ).comap Complex.UnitDisc.isOpenEmbedding_coe)
+    (hdisj : Pairwise fun i j ↦ Disjoint (range (e i)) (range (e j)))
+    (hcov : ∀ z, (α (σ z)).snd = 0 → ∃ i, z ∈ range (e i)) :
+    α.sectionZeroCharge σ = ∑ i, α.sectionZeroCharge (σ.comp (e i)) := by
+  obtain ⟨Φ, C, hΦ, hC⟩ := exists_continuous_frame_coordinate (𝕜 := ℂ) (α.comp σ)
+  have hZ := preimage_coordinate_zero α hC
+  rw [α.sectionZeroCharge_eq_comp hΦ hC (ContinuousMap.id 𝔻) fun _ ↦ rfl, C.comp_id,
+    zeroCharge_eq_sum_of_isOpenEmbedding (hZ.symm ▸ h) e he ho hdisj fun z hz ↦ hcov z ?_]
+  · exact Finset.sum_congr rfl fun i _ ↦
+      (α.sectionZeroCharge_eq_comp hΦ hC (e i) fun _ ↦ rfl).symm
+  · exact (Set.ext_iff.1 hZ z).1 hz
+
 /-- **Additivity.** If finitely many disjoint round subdiscs `B(cᵢ, rᵢ) ⊆ 𝔻` contain every zero
 of `α ∘ σ`, and the zeros of `α ∘ σ` form a compact set, the zero charge of `σ` is the sum of the
 zero charges of the restrictions of `σ` to these subdiscs. -/
@@ -249,14 +290,11 @@ theorem sectionZeroCharge_eq_sum {ι : Type} [Fintype ι] {σ : C(𝔻, Y)}
     (hdisj : Pairwise fun i j ↦ Disjoint (ball (c i) (r i)) (ball (c j) (r j)))
     (hcov : ∀ z, (α (σ z)).snd = 0 → ∃ i, (z : ℂ) ∈ ball (c i) (r i)) :
     α.sectionZeroCharge σ =
-      ∑ i, α.sectionZeroCharge (σ.comp (subdisc (c i) (r i) (hc i) (hr i))) := by
-  obtain ⟨Φ, C, hΦ, hC⟩ := exists_continuous_frame_coordinate (𝕜 := ℂ) (α.comp σ)
-  have hZ := preimage_coordinate_zero α hC
-  rw [α.sectionZeroCharge_eq_comp hΦ hC (ContinuousMap.id 𝔻) fun _ ↦ rfl, C.comp_id,
-    zeroCharge_eq_sum (hZ.symm ▸ h) c r hc hr hdisj fun z hz ↦ hcov z ?_]
-  · exact Finset.sum_congr rfl fun i _ ↦
-      (α.sectionZeroCharge_eq_comp hΦ hC (subdisc (c i) (r i) (hc i) (hr i)) fun _ ↦ rfl).symm
-  · exact (Set.ext_iff.1 hZ z).1 hz
+      ∑ i, α.sectionZeroCharge (σ.comp (subdisc (c i) (r i) (hc i) (hr i))) :=
+  α.sectionZeroCharge_eq_sum_of_isOpenEmbedding h _ (fun _ ↦ isOpenEmbedding_subdisc)
+    (fun _ ↦ comap_coe_comp_subdisc_complexHomologicalOrientation)
+    (fun _ _ hij ↦ disjoint_range_subdisc (hdisj hij)) fun z hz ↦
+      (hcov z hz).imp fun _ ↦ mem_range_subdisc.2
 
 /-- **The zero charges along a map are those of a function.** Along a continuous map `G : B → Y`
 from a contractible paracompact R₁ space, for instance the disc `𝔻` or the cylinder
@@ -271,5 +309,72 @@ theorem exists_sectionZeroCharge_comp_eq_zeroCharge {B : Type*} [TopologicalSpac
   refine ⟨C, fun τ ↦ ?_, fun b ↦ ?_⟩
   · rw [α.sectionZeroCharge_eq_comp hΦ hC τ fun _ ↦ rfl, id_zeroCharge_comp]
   · rw [snd_eq_frame_apply α hC b, (Φ b).map_eq_zero_iff]
+
+end ContinuousMap
+
+/-! ### The zero charge as a relative Euler degree -/
+
+namespace ContinuousMap
+
+variable {Y : Type} [TopologicalSpace Y]
+  {E : Y → Type} [∀ y, AddCommGroup (E y)] [∀ y, Module ℂ (E y)] [∀ y, Module ℝ (E y)]
+  [∀ y, IsScalarTower ℝ ℂ (E y)] [∀ y, TopologicalSpace (E y)]
+  [TopologicalSpace (TotalSpace ℂ E)] [FiberBundle ℂ E] [VectorBundle ℂ ℂ E]
+  [∀ y, IsTopologicalAddGroup (E y)] [∀ y, ContinuousSMul ℂ (E y)]
+
+local instance : VectorBundle ℝ ℂ E := VectorBundle.restrictScalars ℝ ℂ ℂ E
+
+/-- **The zero charge is the relative Euler degree.** Let `E` be a complex line bundle with its
+canonical orientation as a real plane bundle (`TauCeti.VectorBundleOrientation.complex`) and Thom
+class `U ∈ H²(E, E₀; ℤ)`, and let `α : Y → E` be continuous. For a disc `σ : 𝔻 → Y` whose zero
+set `A = {z | α (σ z) = 0}` is compact, the zero charge of `σ` for `α` is the Kronecker pairing of
+the relative Euler class `(α ∘ σ)^* U ∈ H²(𝔻, 𝔻 ∖ A; ℤ)`, the pull-back of the Thom class along
+`α ∘ σ : (𝔻, 𝔻 ∖ A) ⟶ (E, E₀)`, with the fundamental class `[𝔻]_A` of the disc along `A`. -/
+theorem sectionZeroCharge_eq_kronecker_thomClass (α : C(Y, TotalSpace ℂ E)) {σ : C(𝔻, Y)}
+    (h : IsCompact {z | (α (σ z)).snd = 0}) :
+    α.sectionZeroCharge σ =
+      (((TopPair.ofSubset ({z | (α (σ z)).snd = 0}ᶜ : Set (TopCat.of 𝔻))).singularKronecker ℤ 2
+        (TopPair.singularCohomologyMap (thomPairMapOfNeZero (α.comp σ) fun _ hz ↦ hz) 2
+          ((VectorBundleOrientation.reindex (finCongr (by simp))
+            (VectorBundleOrientation.complex ℂ E)).thomClass Complex.finrank_real_complex))).hom
+        (((complexHomologicalOrientation ℂ).comap
+          Complex.UnitDisc.isOpenEmbedding_coe).fundamentalClassOn
+          Complex.finrank_real_complex h)).down := by
+  -- Read `α ∘ σ` in a continuous complex frame `φ` along it, with coordinate `c`.
+  obtain ⟨φ, c, hφ, hc⟩ := exists_continuous_frame_coordinate (𝕜 := ℂ) (α.comp σ)
+  have hcα (z : 𝔻) : φ z (c z) = (α (σ z)).snd :=
+    (TotalSpace.mk_inj.1 ((hc z).trans (TotalSpace.eta _).symm))
+  have hcS (z : 𝔻) (hz : z ∉ {z | (α (σ z)).snd = 0}) : c z ≠ 0 :=
+    fun h0 ↦ hz (by rw [Set.mem_ofPred_eq, ← hcα z, h0, map_zero])
+  -- The relative Euler class is the zero class of `c`.
+  have ho (z : 𝔻) : Orientation.map (Fin 2) ((φ z).restrictScalars' ℝ).toLinearEquiv
+      Complex.orientation = VectorBundleOrientation.reindex (finCongr (by simp))
+        (VectorBundleOrientation.complex ℂ E) ((α.comp σ) z).proj := by
+    rw [ContinuousLinearEquiv.restrictScalars'_toLinearEquiv]
+    exact VectorBundleOrientation.map_orientation_eq_reindex_complex _ (φ z).toLinearEquiv
+  have hφ' : Continuous fun q : 𝔻 × ℂ ↦
+      TotalSpace.mk' ℂ ((α.comp σ) q.1).proj ((φ q.1).restrictScalars' ℝ q.2) := by
+    simpa only [ContinuousLinearEquiv.coe_restrictScalars'] using hφ
+  have hcα' (z : 𝔻) : (φ z).restrictScalars' ℝ (c z) = ((α.comp σ) z).snd := by
+    rw [ContinuousLinearEquiv.coe_restrictScalars']
+    exact hcα z
+  have hK :=
+    VectorBundleOrientation.singularCohomologyMap_thomPairMapOfNeZero_thomClass_eq_zeroClass _
+      (α.comp σ) (S := {z | (α (σ z)).snd = 0}) (fun _ hz ↦ hz)
+      (fun z ↦ (φ z).restrictScalars' ℝ) hφ' ho c hcα' hcS
+  rw [hK, α.sectionZeroCharge_eq_zeroCharge hφ hc]
+  -- The zero set of `α ∘ σ` is that of `c`, and the zero charge of `c` is the pairing of its zero
+  -- class with the fundamental class along it.
+  have hS : {z | (α (σ z)).snd = 0} = c ⁻¹' ((ContinuousMap.id ℂ) ⁻¹' {0}) := by
+    ext z
+    rw [Set.mem_ofPred_eq, ← hcα z, Set.mem_preimage, Set.mem_preimage, Set.mem_singleton_iff,
+      ContinuousMap.id_apply, (φ z).map_eq_zero_iff]
+  -- Replace the zero set of `α ∘ σ` by that of `c` in the goal and in the hypotheses it depends on.
+  clear hK
+  generalize {z | (α (σ z)).snd = 0} = S at h hcS hS ⊢
+  subst hS
+  -- `(ContinuousMap.id ℂ).comp c` is `c` by definition (`ContinuousMap.id_comp`), so this is the
+  -- pairing for the zero charge of `c`.
+  exact (ContinuousMap.id ℂ).zeroCharge_eq_kronecker_zeroClass h
 
 end ContinuousMap

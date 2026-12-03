@@ -32,7 +32,9 @@ which is how a domain with `C^k` boundary is described near a boundary point. In
 * if `γ` is continuous on `U`, the closure of `Ω` is the closed region `{z | γ z ≤ ⟪z, ν⟫}`
   (`TauCeti.inter_closure_eq_inter_setOf_le_inner`), and the frontier of `Ω` is the graph
   `{z | ⟪z, ν⟫ = γ z}` (`TauCeti.inter_frontier_eq_inter_setOf_inner_eq`); `Ω` need not be open,
-  since the patch makes `U ∩ Ω` open;
+  since the patch makes `U ∩ Ω` open. So a frontier point `x ∈ U` satisfies `γ x = ⟪x, ν⟫`
+  (`TauCeti.apply_eq_inner_of_mem_frontier`), while a point `y ∈ U` lies in `Ω` exactly when
+  `γ y < ⟪y, ν⟫` (`TauCeti.mem_iff_lt_inner_of_inter_eq`, with no hypothesis on `γ`);
 * if `‖ν‖ = 1` and `γ` is `G`-Lipschitz, every segment from a point `x` on or above the graph to a
   point `x + ε ν + e` with `(1 + G) ‖e‖ ≤ ε` that stays in `U` lies in the closure of `Ω`
   (`TauCeti.segment_add_smul_add_subset_closure`): the graph rises by at most `G t ‖e‖` along
@@ -145,6 +147,21 @@ theorem inter_frontier_eq_inter_setOf_inner_eq (hU : IsOpen U) (hν : ν ≠ 0)
     refine ⟨hy, ((hcl y).2 ⟨hy, heq.ge⟩).2, fun hyΩ => ?_⟩
     -- A point of `U ∩ Ω` lies strictly above the graph.
     exact (((Set.ext_iff.1 hΩ y).1 ⟨hy, interior_subset hyΩ⟩).2 : γ y < ⟪y, ν⟫_ℝ).ne heq.symm
+
+/-- Inside a graph patch `U ∩ Ω = U ∩ {z | γ z < ⟪z, ν⟫}` on an open set `U`, with `γ` continuous
+on `U` and invariant along `ν ≠ 0`, a frontier point `x ∈ U` of `Ω` lies on the graph of `γ`. -/
+theorem apply_eq_inner_of_mem_frontier (hU : IsOpen U) (hν : ν ≠ 0)
+    (hγ : ContinuousOn γ U) (hγν : ∀ z (t : ℝ), γ (z + t • ν) = γ z)
+    (hΩ : U ∩ Ω = U ∩ {z | γ z < ⟪z, ν⟫_ℝ}) {x : E} (hxU : x ∈ U) (hx : x ∈ frontier Ω) :
+    γ x = ⟪x, ν⟫_ℝ :=
+  ((Set.ext_iff.1 (inter_frontier_eq_inter_setOf_inner_eq hU hν hγ hγν hΩ) x).1
+    ⟨hxU, hx⟩).2.symm
+
+/-- Inside a graph patch `U ∩ Ω = U ∩ {z | γ z < ⟪z, ν⟫}`, a point `y ∈ U` lies in `Ω` exactly
+when it lies strictly above the graph of `γ`. -/
+theorem mem_iff_lt_inner_of_inter_eq (hΩ : U ∩ Ω = U ∩ {z | γ z < ⟪z, ν⟫_ℝ}) {y : E}
+    (hy : y ∈ U) : y ∈ Ω ↔ γ y < ⟪y, ν⟫_ℝ := by
+  simpa [hy] using Set.ext_iff.1 hΩ y
 
 /-- **A ball above a point of a Lipschitz graph patch.** Let `U ∩ Ω = U ∩ {z | γ z < ⟪z, ν⟫}`
 with `‖ν‖ = 1` and `γ` `G`-Lipschitz and invariant along `ν`. If `z` lies on or above the graph and

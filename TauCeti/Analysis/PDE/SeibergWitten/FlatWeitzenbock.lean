@@ -129,12 +129,22 @@ variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
 
 /-! ### The covariant derivative -/
 
+/-- **The Leibniz rule for the covariant derivative**: for a function `α` and a spinor field `u`,
+both differentiable at `x`, `∇_v (α u) = (∇_a α)(v) u + α dᵥu`, where `α` carries the connection
+and `u` is differentiated with the trivial connection. -/
+theorem covariantDeriv_smul {α : V → ℂ} {u : V → W} (hα : DifferentiableAt ℝ α x)
+    (hu : DifferentiableAt ℝ u x) (v : V) :
+    covariantDeriv b (fun y ↦ α y • u y) x v =
+      covariantDeriv b α x v • u x + α x • fderiv ℝ u x v := by
+  rw [covariantDeriv_apply, fderiv_fun_smul hα hu, covariantDeriv_apply]
+  simp only [add_apply, smul_apply, ContinuousLinearMap.smulRight_apply, add_smul, smul_assoc]
+  abel
+
 /-- The covariant derivative of `α u₀` for a constant spinor `u₀` is `(∇_a α) u₀`. -/
 theorem covariantDeriv_smul_const {α : V → ℂ} (hα : DifferentiableAt ℝ α x) (u₀ : W)
     (v : V) :
     covariantDeriv b (fun y ↦ α y • u₀) x v = covariantDeriv b α x v • u₀ := by
-  rw [covariantDeriv_apply, fderiv_smul_const hα, covariantDeriv_apply]
-  simp only [ContinuousLinearMap.smulRight_apply, add_smul, smul_assoc]
+  simpa using covariantDeriv_smul (b := b) hα (differentiableAt_const u₀) v
 
 /-! ### Second covariant derivatives and the curvature -/
 
@@ -357,7 +367,7 @@ theorem flatDirac_add_connection (b b' : V → V [⋀^Fin 1]→L[ℝ] ℝ) (ψ :
     flatDirac ρ (b + b') ψ x = flatDirac ρ b ψ x + flatDirac ρ b' (fun _ ↦ ψ x) x := by
   simp only [flatDirac_eq_sum ρ (stdOrthonormalBasis ℝ V), covariantDeriv_apply, fderiv_fun_const,
     Pi.zero_apply, zero_apply, zero_add, Pi.add_apply,
-    ContinuousAlternatingMap.add_apply, add_smul, map_add, Finset.sum_add_distrib, add_assoc]
+    add_apply, add_smul, map_add, Finset.sum_add_distrib, add_assoc]
 
 /-- The flat Dirac operator is additive in fields differentiable at the point. -/
 theorem flatDirac_add {ζ : V → W} (hψ : DifferentiableAt ℝ ψ x) (hζ : DifferentiableAt ℝ ζ x) :
@@ -381,7 +391,7 @@ theorem flatDirac_smul_connection_const (c : ℝ) (φ : W) :
     flatDirac ρ (c • b) (fun _ ↦ φ) x = c • flatDirac ρ b (fun _ ↦ φ) x := by
   simp only [flatDirac_eq_sum ρ (stdOrthonormalBasis ℝ V), covariantDeriv_apply, fderiv_fun_const,
     Pi.zero_apply, zero_apply, zero_add, Pi.smul_apply,
-    ContinuousAlternatingMap.smul_apply, smul_eq_mul, mul_smul, Finset.smul_sum,
+    smul_apply, smul_eq_mul, mul_smul, Finset.smul_sum,
     LinearMap.map_smul_of_tower]
 
 /-- **The Clifford multiplication by a connection form**: the flat Dirac operator of a constant

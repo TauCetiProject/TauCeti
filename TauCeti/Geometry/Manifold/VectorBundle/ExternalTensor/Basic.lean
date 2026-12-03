@@ -21,11 +21,13 @@ modelled on the projective tensor product of the model fibres, and a `C^n` vecto
 `M × N` when `V` and `W` are `C^n` vector bundles.
 
 For sections `s` of `V` and `t` of `W`, the section `(x, y) ↦ s x ⊗ t y` of `V ⊠ W`
-(`ContMDiffSection.externalTensor`) is `C^n` when `s` and `t` are, and it is supported in the
-product of their supports (`ContMDiffSection.tsupport_externalTensor_subset`). Its regularity is
+(`ContMDiffSection.externalTensor`, and `TauCeti.ExternalTensor.contMDiff_totalSpace_tmul` for
+its total-space form) is `C^n` when `s` and `t` are, and it is supported in the product of their
+supports (`ContMDiffSection.tsupport_externalTensor_subset`). Its regularity is
 read at each point in the trivialization of `V ⊠ W` induced by those of `V` and `W` there, where its
 coordinates are the pure tensors of those of `s` and `t`, so it needs no regularity of the
-transition maps of `V` and `W`.
+transition maps of `V` and `W`. Likewise the local frame of that trivialization consists of the
+pure tensors of the local frames of `V` and `W` (`Bundle.Trivialization.localFrame_externalTensor`).
 
 External tensor products are the coefficient bundles of distributional kernels: an operator from
 sections of `W` to distributional sections of a bundle over `M` has a kernel on `M × N` whose
@@ -86,7 +88,84 @@ theorem ExternalTensor.smul_tmul_smul {p : M × N} (a b : 𝕜) (v : V p.1) (w :
     _ = a • b • m v w := congrArg (a • ·) (map_smul (m v) b w)
     _ = (a * b) • (v ⊗ₜ[𝕜] w : ExternalTensor 𝕜 V W p) := smul_smul a b _
 
-variable {𝕜 V W} [∀ x, TopologicalSpace (V x)] [∀ y, TopologicalSpace (W y)]
+/-! The following forms of `TensorProduct.tmul_zero`, `TensorProduct.sub_tmul` and the like are
+stated for vectors of `V p.1` and `W p.2`, as `ExternalTensor.smul_tmul_smul` is, so that they
+rewrite pure tensors in a fibre of `V ⊠ W` whose factors are not syntactically in the pullback
+fibres. -/
+
+variable {𝕜 V W} {p : M × N}
+
+/-- `v ⊗ 0 = 0` in a fibre of `V ⊠ W`, for `v ∈ V x`. -/
+@[simp]
+theorem ExternalTensor.tmul_zero (v : V p.1) :
+    (v ⊗ₜ[𝕜] (0 : W p.2) : ExternalTensor 𝕜 V W p) = 0 :=
+  TensorProduct.tmul_zero _ _
+
+/-- `0 ⊗ w = 0` in a fibre of `V ⊠ W`, for `w ∈ W y`. -/
+@[simp]
+theorem ExternalTensor.zero_tmul (w : W p.2) :
+    ((0 : V p.1) ⊗ₜ[𝕜] w : ExternalTensor 𝕜 V W p) = 0 :=
+  TensorProduct.zero_tmul _ _
+
+/-- `(-v) ⊗ w = -(v ⊗ w)` in a fibre of `V ⊠ W`, for `v ∈ V x` and `w ∈ W y`. -/
+theorem ExternalTensor.neg_tmul (v : V p.1) (w : W p.2) :
+    ((-v) ⊗ₜ[𝕜] w : ExternalTensor 𝕜 V W p) = -(v ⊗ₜ[𝕜] w : ExternalTensor 𝕜 V W p) :=
+  TensorProduct.neg_tmul _ _
+
+/-- `v ⊗ (-w) = -(v ⊗ w)` in a fibre of `V ⊠ W`, for `v ∈ V x` and `w ∈ W y`. -/
+theorem ExternalTensor.tmul_neg (v : V p.1) (w : W p.2) :
+    (v ⊗ₜ[𝕜] (-w) : ExternalTensor 𝕜 V W p) = -(v ⊗ₜ[𝕜] w : ExternalTensor 𝕜 V W p) :=
+  TensorProduct.tmul_neg _ _
+
+/-- `(v₁ + v₂) ⊗ w = v₁ ⊗ w + v₂ ⊗ w` in a fibre of `V ⊠ W`, for `vᵢ ∈ V x` and `w ∈ W y`. -/
+theorem ExternalTensor.add_tmul (v₁ v₂ : V p.1) (w : W p.2) :
+    ((v₁ + v₂) ⊗ₜ[𝕜] w : ExternalTensor 𝕜 V W p) =
+      (v₁ ⊗ₜ[𝕜] w : ExternalTensor 𝕜 V W p) + (v₂ ⊗ₜ[𝕜] w : ExternalTensor 𝕜 V W p) :=
+  TensorProduct.add_tmul _ _ _
+
+/-- `v ⊗ (w₁ + w₂) = v ⊗ w₁ + v ⊗ w₂` in a fibre of `V ⊠ W`, for `v ∈ V x` and `wᵢ ∈ W y`. -/
+theorem ExternalTensor.tmul_add (v : V p.1) (w₁ w₂ : W p.2) :
+    (v ⊗ₜ[𝕜] (w₁ + w₂) : ExternalTensor 𝕜 V W p) =
+      (v ⊗ₜ[𝕜] w₁ : ExternalTensor 𝕜 V W p) + (v ⊗ₜ[𝕜] w₂ : ExternalTensor 𝕜 V W p) :=
+  TensorProduct.tmul_add _ _ _
+
+/-- `(v₁ - v₂) ⊗ w = v₁ ⊗ w - v₂ ⊗ w` in a fibre of `V ⊠ W`, for `vᵢ ∈ V x` and `w ∈ W y`. -/
+theorem ExternalTensor.sub_tmul (v₁ v₂ : V p.1) (w : W p.2) :
+    ((v₁ - v₂) ⊗ₜ[𝕜] w : ExternalTensor 𝕜 V W p) =
+      (v₁ ⊗ₜ[𝕜] w : ExternalTensor 𝕜 V W p) - (v₂ ⊗ₜ[𝕜] w : ExternalTensor 𝕜 V W p) :=
+  TensorProduct.sub_tmul _ _ _
+
+/-- `v ⊗ (w₁ - w₂) = v ⊗ w₁ - v ⊗ w₂` in a fibre of `V ⊠ W`, for `v ∈ V x` and `wᵢ ∈ W y`. -/
+theorem ExternalTensor.tmul_sub (v : V p.1) (w₁ w₂ : W p.2) :
+    (v ⊗ₜ[𝕜] (w₁ - w₂) : ExternalTensor 𝕜 V W p) =
+      (v ⊗ₜ[𝕜] w₁ : ExternalTensor 𝕜 V W p) - (v ⊗ₜ[𝕜] w₂ : ExternalTensor 𝕜 V W p) :=
+  TensorProduct.tmul_sub _ _ _
+
+/-- `(∑ vᵢ) ⊗ w = ∑ vᵢ ⊗ w` in a fibre of `V ⊠ W`, for `vᵢ ∈ V x` and `w ∈ W y`. -/
+theorem ExternalTensor.sum_tmul {ι : Type*} (s : Finset ι) (v : ι → V p.1) (w : W p.2) :
+    ((∑ i ∈ s, v i : V p.1) ⊗ₜ[𝕜] w : ExternalTensor 𝕜 V W p) =
+      ∑ i ∈ s, (v i ⊗ₜ[𝕜] w : ExternalTensor 𝕜 V W p) :=
+  TensorProduct.sum_tmul _ _ _
+
+/-- `v ⊗ (∑ wᵢ) = ∑ v ⊗ wᵢ` in a fibre of `V ⊠ W`, for `v ∈ V x` and `wᵢ ∈ W y`. -/
+theorem ExternalTensor.tmul_sum {ι : Type*} (s : Finset ι) (v : V p.1) (w : ι → W p.2) :
+    (v ⊗ₜ[𝕜] (∑ i ∈ s, w i : W p.2) : ExternalTensor 𝕜 V W p) =
+      ∑ i ∈ s, (v ⊗ₜ[𝕜] w i : ExternalTensor 𝕜 V W p) :=
+  TensorProduct.tmul_sum _ _ _
+
+/-- `a • (v ⊗ w) = (a • v) ⊗ w` in a fibre of `V ⊠ W`, for `v ∈ V x` and `w ∈ W y`. -/
+theorem ExternalTensor.smul_tmul' (a : 𝕜) (v : V p.1) (w : W p.2) :
+    a • (v ⊗ₜ[𝕜] w : ExternalTensor 𝕜 V W p) = ((a • v) ⊗ₜ[𝕜] w : ExternalTensor 𝕜 V W p) :=
+  TensorProduct.smul_tmul' _ _ _
+
+/-- `v ⊗ (a • w) = a • (v ⊗ w)` in a fibre of `V ⊠ W`, for `v ∈ V x` and `w ∈ W y`. -/
+@[simp]
+theorem ExternalTensor.tmul_smul (a : 𝕜) (v : V p.1) (w : W p.2) :
+    (v ⊗ₜ[𝕜] (a • w) : ExternalTensor 𝕜 V W p) = a • (v ⊗ₜ[𝕜] w : ExternalTensor 𝕜 V W p) :=
+  map_smul (TensorProduct.mk 𝕜 (((ContinuousMap.fst : C(M × N, M)) *ᵖ V) p)
+    (((ContinuousMap.snd : C(M × N, N)) *ᵖ W) p) v) a w
+
+variable [∀ x, TopologicalSpace (V x)] [∀ y, TopologicalSpace (W y)]
   {A : Type*} [Semiring A] [Algebra 𝕜 A] [TopologicalSpace A] [ContinuousAdd A]
   [ContinuousSMul 𝕜 A]
 
@@ -173,6 +252,22 @@ theorem externalTensor_symm_apply_tmul {p : M × N} (hp : p ∈ t.baseSet ×ˢ t
   -- definition, so both sides are the same pure tensor.
   rfl
 
+variable (t t') in
+/-- Over the product of the base sets of trivializations `t` of `V` and `t'` of `W`, the local
+frame of `V ⊠ W` induced by `t.externalTensor 𝕜 t'` and the basis `bᵢ ⊗ b'ⱼ` of the model fibre
+consists of the pure tensors `tᵢ ⊠ t'ⱼ` of the local frames of `t` and `t'`. -/
+theorem localFrame_externalTensor {ι κ : Type*} (b : Module.Basis ι 𝕜 F)
+    (b' : Module.Basis κ 𝕜 G) {p : M × N} (hp : p ∈ t.baseSet ×ˢ t'.baseSet) (k : ι × κ) :
+    (t.externalTensor 𝕜 t').localFrame (ProjectiveTensor.basis b b') k p =
+      (t.localFrame b k.1 p.1 ⊗ₜ[𝕜] t'.localFrame b' k.2 p.2 : ExternalTensor 𝕜 V W p) := by
+  have hp' : p ∈ (t.externalTensor 𝕜 t').baseSet := by
+    rwa [baseSet_externalTensor]
+  rw [localFrame_apply_of_mem_baseSet _ _ hp', localFrame_apply_of_mem_baseSet _ _ hp.1,
+    localFrame_apply_of_mem_baseSet _ _ hp.2]
+  simp only [basisAt, Module.Basis.map_apply, linearEquivAt_symm_apply,
+    ProjectiveTensor.basis_apply]
+  exact externalTensor_symm_apply_tmul hp _ _
+
 end Bundle.Trivialization
 
 namespace TauCeti.ExternalTensor
@@ -251,9 +346,9 @@ def externalTensor (s : Cₛ^n⟮I; F, V⟯) (t : Cₛ^n⟮J; G, W⟯) :
   contMDiff_toFun := ContMDiff.tmul_section (E₁ := (ContinuousMap.fst : C(M × N, M)) *ᵖ V)
     (E₂ := (ContinuousMap.snd : C(M × N, N)) *ᵖ W)
     ((s.pullback (ContMDiffMap.fst : C^n⟮I.prod J, M × N; I, M⟯)).contMDiff.congr fun p ↦ by
-      rw [pullback_apply]; rfl)
+      erw [pullback_apply]; rfl)
     ((t.pullback (ContMDiffMap.snd : C^n⟮I.prod J, M × N; J, N⟯)).contMDiff.congr fun p ↦ by
-      rw [pullback_apply]; rfl)
+      erw [pullback_apply]; rfl)
 
 /-- The external tensor product of sections is `(x, y) ↦ s x ⊗ t y`. -/
 @[simp]
@@ -273,5 +368,14 @@ theorem tsupport_externalTensor_subset (s : Cₛ^n⟮I; F, V⟯) (t : Cₛ^n⟮J
     exact TensorProduct.zero_tmul _ _
   · rw [externalTensor_apply, h]
     exact TensorProduct.tmul_zero _ _
+
+/-- For `C^n` sections `s` of `V` and `t` of `W`, the section `q ↦ s q.1 ⊗ t q.2` of `V ⊠ W` is
+`C^n` as a map into the total space: the total-space form of `ContMDiffSection.externalTensor`. -/
+theorem _root_.TauCeti.ExternalTensor.contMDiff_totalSpace_tmul {s : Π x : M, V x}
+    {t : Π y : N, W y} (hs : CMDiff n (T% s)) (ht : CMDiff n (T% t)) :
+    ContMDiff (I.prod J) ((I.prod J).prod 𝓘(𝕜, ProjectiveTensor 𝕜 F G)) n
+      (fun q ↦ TotalSpace.mk' (ProjectiveTensor 𝕜 F G) (E := ExternalTensor 𝕜 V W) q
+        (s q.1 ⊗ₜ[𝕜] t q.2)) := by
+  simpa using (externalTensor ⟨s, hs⟩ ⟨t, ht⟩).contMDiff
 
 end ContMDiffSection
