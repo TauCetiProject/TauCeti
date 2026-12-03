@@ -73,11 +73,11 @@ where the scalar acts through the inclusion `ℝ → 𝕜`. -/
   rw [traceInner_comm, traceInner_zero_left]
 
 /-- Negating the first argument negates the real trace pairing. -/
-theorem traceInner_neg_left (A B : E →ₗ[𝕜] F) : traceInner (-A) B = -traceInner A B := by
+@[simp] theorem traceInner_neg_left (A B : E →ₗ[𝕜] F) : traceInner (-A) B = -traceInner A B := by
   simp only [traceInner_def, map_neg, neg_comp]
 
 /-- Negating the second argument negates the real trace pairing. -/
-theorem traceInner_neg_right (A B : E →ₗ[𝕜] F) : traceInner A (-B) = -traceInner A B := by
+@[simp] theorem traceInner_neg_right (A B : E →ₗ[𝕜] F) : traceInner A (-B) = -traceInner A B := by
   rw [traceInner_comm A (-B), traceInner_neg_left, traceInner_comm B A]
 
 /-- The real trace pairing distributes over subtraction in its first argument. -/
