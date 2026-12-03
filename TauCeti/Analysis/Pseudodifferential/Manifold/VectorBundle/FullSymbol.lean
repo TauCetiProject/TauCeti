@@ -25,10 +25,10 @@ the chart. Only the values of `a` over the chart target matter.
 The full symbols of one operator in two charts and two pairs of frames are related on the overlap:
 the two chart quantizations, localized by the cutoffs of both charts, agree modulo order `-∞`
 (`TauCeti.HasSectionChartFullSymbol.isSectionChartSymbolCompatible`). This is the relation
-`TauCeti.IsSectionChartSymbolCompatible`. It compares the operators, not the symbols: it asks the
-two full symbols to agree on the overlap after the complete change of coordinates and of frames,
-modulo smoothing symbols, and not only through their principal symbols. No explicit formula for
-the change of the symbols is needed to state or use it.
+`TauCeti.IsSectionChartSymbolCompatible`. It compares the operators, not the symbols: it only asks
+the localized chart quantizations of the two symbols to agree modulo order `-∞`. No formula for
+the change of the symbols under a change of coordinates or of frames is proved here, and none is
+needed to state or use it.
 
 Conversely, a compatible family of full local symbols determines a classical pseudodifferential
 operator between the bundles modulo order `-∞`, independently of the atlas, the frames, the
@@ -198,26 +198,6 @@ theorem IsSectionChartSymbolCompatible.symm
   rw [← neg_sub]
   exact neg_mem (h φ ψ ρ τ)
 
-omit [FiniteDimensional ℂ W] in
-/-- Reading `τ s` with the cutoff `ψ` in a chart and a frame gives the reading of `ψ s` with the
-cutoff `τ`, both cutoffs being read on `M` through the chart: both are
-`y ↦ ψ(y) τ(y) t(s(e⁻¹ y))`. -/
-private theorem sectionCutoffPushforwardSchwartz_smul_comm (ψ τ : 𝓓(⟨e.target, e.open_target⟩, ℝ))
-    (hψ : e.symm '' tsupport ψ ⊆ t.baseSet) (hτ : e.symm '' tsupport τ ⊆ t.baseSet)
-    (s : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) :
-    e.sectionCutoffPushforwardSchwartz he t ψ hψ (e.complexCutoffPullback he τ 1 • s) =
-      e.sectionCutoffPushforwardSchwartz he t τ hτ (e.complexCutoffPullback he ψ 1 • s) := by
-  ext y
-  simp only [OpenPartialHomeomorph.sectionCutoffPushforwardSchwartz_apply,
-    ContMDiffSection.smul_apply_of_normedAlgebra]
-  by_cases hy : y ∈ e.target
-  · simp only [OpenPartialHomeomorph.complexCutoffPullback_apply_of_mem he _ _ (e.map_target hy),
-      e.right_inv hy, ContMDiffMap.coe_one, Pi.one_apply, map_smul]
-    simp only [Complex.real_smul, mul_one, ← smul_assoc]
-    rw [mul_comm]
-  · rw [image_eq_zero_of_notMem_tsupport fun h ↦ hy (ψ.tsupport_subset h),
-      image_eq_zero_of_notMem_tsupport fun h ↦ hy (τ.tsupport_subset h), zero_smul, zero_smul]
-
 /-- **A symbol is compatible with itself.** In a single chart and pair of frames, the operators
 `ρ Op(a) τ` localized by `φ` and `ψ` and `φ Op(a) ψ` localized by `ρ` and `τ` are equal: both are
 `s ↦ t'⁻¹ (φ ρ · Op(a) (ψ τ · t(s ∘ e⁻¹))) ∘ e`. -/
@@ -232,7 +212,7 @@ theorem isSectionChartSymbolCompatible_self :
   by_cases hx : x ∈ e.source
   · rw [OpenPartialHomeomorph.sectionChartQuantization_apply_of_mem he t t' _ _ _ _ a _ hx,
       OpenPartialHomeomorph.sectionChartQuantization_apply_of_mem he t t' _ _ _ _ a _ hx,
-      sectionCutoffPushforwardSchwartz_smul_comm ψ τ _
+      OpenPartialHomeomorph.sectionCutoffPushforwardSchwartz_smul_comm he t ψ τ _
         ((e.symm_image_tsupport_subset_source τ).trans hE),
       OpenPartialHomeomorph.complexCutoffPullback_apply_of_mem he _ _ hx,
       OpenPartialHomeomorph.complexCutoffPullback_apply_of_mem he _ _ hx]
