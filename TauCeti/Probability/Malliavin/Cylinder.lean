@@ -9,9 +9,8 @@ public import Mathlib.Analysis.Distribution.TemperateGrowth
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import TauCeti.Probability.Malliavin.Isonormal
 import Mathlib.Analysis.Calculus.FDeriv.Measurable
-import Mathlib.Probability.Distributions.Gaussian.Fernique
-import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
 import TauCeti.Analysis.Calculus.MeanValue.PolynomialGrowth
+import TauCeti.Probability.Distributions.Gaussian.Integrable
 import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Multivariate
 import TauCeti.Probability.Distributions.Gaussian.IsGaussianProcess
 
@@ -131,24 +130,8 @@ theorem memLp_comp_wVec [Fintype ι] (hW : IsIsonormal W P) (h : ι → H) {F : 
     [NormedAddCommGroup F] {g : EuclideanSpace ℝ ι → F}
     (hg : AEStronglyMeasurable (fun ω ↦ g (wVec W h ω)) P) {C : ℝ} {m : ℕ}
     (hgC : ∀ x, ‖g x‖ ≤ C * (1 + ‖x‖) ^ m) {p : ℝ≥0∞} (hp : p ≠ ∞) :
-    MemLp (fun ω ↦ g (wVec W h ω)) p P := by
-  classical
-  have := hW.isProbabilityMeasure
-  have hY := hW.hasGaussianLaw_wVec h
-  -- The function `(1 + ‖wVec W h‖) ^ m` lies in `Lᵖ`.
-  have hpow : MemLp (fun ω ↦ (1 + ‖wVec W h ω‖) ^ m) p P := by
-    rcases eq_or_ne m 0 with rfl | hm
-    · simpa using memLp_const (1 : ℝ)
-    have h1 : MemLp (fun ω ↦ 1 + ‖wVec W h ω‖) (p * m) P :=
-      (memLp_const 1).add (hY.memLp (ENNReal.mul_ne_top hp (by simp))).norm
-    have h2 := h1.norm_rpow_div m
-    rw [ENNReal.mul_div_cancel_right (by simpa using hm) (by simp)] at h2
-    refine h2.congr_norm (((continuous_const.add continuous_norm).pow m).comp_aestronglyMeasurable
-      hY.aemeasurable.aestronglyMeasurable) (ae_of_all _ fun ω ↦ ?_)
-    have h0 : 0 ≤ 1 + ‖wVec W h ω‖ := by positivity
-    simp [Real.norm_of_nonneg h0]
-  exact hpow.of_le_mul hg (ae_of_all _ fun ω ↦ (hgC _).trans (by
-    rw [Real.norm_of_nonneg (by positivity)]))
+    MemLp (fun ω ↦ g (wVec W h ω)) p P :=
+  (hW.hasGaussianLaw_wVec h).memLp_comp_of_norm_le hg hgC hp
 
 /-- If `W` is isonormal and `‖f' x‖ ≤ C (1 + ‖x‖) ^ m`, then every directional derivative
 `f' (W h₁, …, W hₙ) v` is integrable. -/
