@@ -91,6 +91,12 @@ theorem spectralFamily_mul_spectralFamily (s t : ℝ) :
   rw [spectralFamily, spectralFamily, P.proj_inter, spectralFamily]
   exact P.proj_congr Iic_inter_Iic _ _
 
+/-- `E(s) (E(t) ξ) = E(min s t) ξ`. -/
+@[simp]
+theorem spectralFamily_apply_spectralFamily (s t : ℝ) (ξ : H) :
+    P.spectralFamily s (P.spectralFamily t ξ) = P.spectralFamily (min s t) ξ := by
+  rw [← mul_apply_eq_comp, spectralFamily_mul_spectralFamily]
+
 /-- **Interval differences**: `E(b) - E(a) = P((a, b])` for `a ≤ b`. -/
 theorem spectralFamily_sub_spectralFamily {a b : ℝ} (hab : a ≤ b) :
     P.spectralFamily b - P.spectralFamily a = P.proj (Ioc a b) measurableSet_Ioc := by
