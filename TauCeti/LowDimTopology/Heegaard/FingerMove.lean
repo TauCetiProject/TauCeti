@@ -17,7 +17,8 @@ An isotopy of the attaching curves of a pointed Heegaard diagram, in general pos
 the basepoints, creates and cancels pairs of intersection points. The local model of a creation is
 the *finger move*: a small finger of an `α`-arc is pushed through a region `R` and across one of the
 `β`-arcs on the boundary of `R`, meeting it in two new points. This file performs the finger move
-on the incidence data `TauCeti.HeegaardRegionSystem` (`TauCeti.HeegaardRegionSystem.fingerMove`),
+from an `α`-arc having `R` to its left across a `β`-arc having `R` to its right, on the incidence
+data `TauCeti.HeegaardRegionSystem` (`TauCeti.HeegaardRegionSystem.fingerMove`),
 and shows that it changes neither the periodic domains nor their Maslov indices, so that it
 preserves weak admissibility, and weak and strong admissibility at every old generator.
 
@@ -38,7 +39,10 @@ corner bigon between them and the path is empty (`TauCeti.HeegaardRegionSystem.F
 this is the finger move at a corner, which is a finger path at every positive crossing
 (`TauCeti.HeegaardRegionSystem.isFingerPath_corner`). Finger moves across the `β`-arcs of
 consecutive regions are the steps of winding an `α`-curve along a curve on the surface, as in the
-construction of admissible diagrams.
+construction of admissible diagrams. This file constructs only the steps across a `β`-arc having
+the region of the finger to its right; across a `β`-arc having it to its left, the two new points
+would follow each other in the opposite order along the `β`-curve, and that move is not constructed
+here.
 
 **The new diagram.** The finger crosses the `β`-arc in the new points `Sum.inr 0` and then
 `Sum.inr 1`, which follow `a` along its `α`-curve and `b` along its `β`-curve. The cut-off
@@ -201,6 +205,22 @@ def fingerMoveAlphaNext : Equiv.Perm (Point ⊕ Fin 2) :=
 def fingerMoveBetaNext : Equiv.Perm (Point ⊕ Fin 2) :=
   Equiv.Perm.sumCongr H.betaNext 1 * Equiv.swap (Sum.inl P.betaStart) (Sum.inr 1) *
     Equiv.swap (Sum.inl P.betaStart) (Sum.inr 0)
+
+/-- The successor along the `α`-curves after the finger move splices the two new points into the
+old successor after the start of the `α`-arc of the finger. -/
+theorem fingerMoveAlphaNext_def :
+    H.fingerMoveAlphaNext P =
+      Equiv.Perm.sumCongr H.alphaNext 1 * Equiv.swap (Sum.inl P.alphaStart) (Sum.inr 1) *
+        Equiv.swap (Sum.inl P.alphaStart) (Sum.inr 0) :=
+  (rfl)
+
+/-- The successor along the `β`-curves after the finger move splices the two new points into the
+old successor after the start of the `β`-arc of the finger. -/
+theorem fingerMoveBetaNext_def :
+    H.fingerMoveBetaNext P =
+      Equiv.Perm.sumCongr H.betaNext 1 * Equiv.swap (Sum.inl P.betaStart) (Sum.inr 1) *
+        Equiv.swap (Sum.inl P.betaStart) (Sum.inr 0) :=
+  (rfl)
 
 /-- The region to the left of each `α`-arc after the finger move along `P`: the cut-off piece
 `Sum.inr 0` for the old arcs of `P.alphaLeftCut`, the old region for the other old arcs, the region
@@ -394,6 +414,28 @@ theorem fingerMoveBetaNext_symm_inl_of_ne {q : Point} (hq : q ≠ H.betaNext P.b
     (H.fingerMoveBetaNext P).symm (Sum.inl q) = Sum.inl (H.betaNext.symm q) :=
   Equiv.Perm.sumCongr_one_mul_swap_mul_swap_symm_apply_inl_of_ne H.betaNext P.betaStart hq
 
+/-- A labelling `f` of the new points that agrees with a labelling `g` of the old points on the
+old points other than the start of the `α`-arc of the finger, and gives the second new point the
+label of that start, reads at the new predecessor along the `α`-curves of an old point the label
+of its old predecessor. -/
+theorem apply_fingerMoveAlphaNext_symm_inl {X : Type*} {f : Point ⊕ Fin 2 → X} {g : Point → X}
+    (h₁ : f (Sum.inr 1) = g P.alphaStart) (hne : ∀ r, r ≠ P.alphaStart → f (Sum.inl r) = g r)
+    (q : Point) : f ((H.fingerMoveAlphaNext P).symm (Sum.inl q)) = g (H.alphaNext.symm q) := by
+  rw [fingerMoveAlphaNext_def]
+  exact Equiv.Perm.apply_sumCongr_one_mul_swap_mul_swap_symm_apply_inl H.alphaNext P.alphaStart
+    h₁ hne q
+
+/-- A labelling `f` of the new points that agrees with a labelling `g` of the old points on the
+old points other than the start of the `β`-arc of the finger, and gives the second new point the
+label of that start, reads at the new predecessor along the `β`-curves of an old point the label
+of its old predecessor. -/
+theorem apply_fingerMoveBetaNext_symm_inl {X : Type*} {f : Point ⊕ Fin 2 → X} {g : Point → X}
+    (h₁ : f (Sum.inr 1) = g P.betaStart) (hne : ∀ r, r ≠ P.betaStart → f (Sum.inl r) = g r)
+    (q : Point) : f ((H.fingerMoveBetaNext P).symm (Sum.inl q)) = g (H.betaNext.symm q) := by
+  rw [fingerMoveBetaNext_def]
+  exact Equiv.Perm.apply_sumCongr_one_mul_swap_mul_swap_symm_apply_inl H.betaNext P.betaStart
+    h₁ hne q
+
 /-- **A finger path.** The data `P` describe a cut of the region `R` to the left of the `α`-arc
 starting at `P.alphaStart`, along a finger from that arc to the `β`-arc starting at `P.betaStart`:
 
@@ -552,8 +594,8 @@ theorem alphaArcBoundary_fingerMove_sumElim (c : Point → ℤ) :
   ext (q | k)
   · simp only [alphaArcBoundary_apply, Sum.elim_inl]
     exact congrArg (· - c q)
-      (Equiv.Perm.apply_sumCongr_one_mul_swap_mul_swap_symm_apply_inl H.alphaNext P.alphaStart
-        (f := Sum.elim c fun _ => c P.alphaStart) (g := c) (by simp) (fun r _ => by simp) q)
+      (H.apply_fingerMoveAlphaNext_symm_inl P (f := Sum.elim c fun _ => c P.alphaStart) (g := c)
+        (by simp) (fun r _ => by simp) q)
   · fin_cases k <;> simp
 
 /-- The boundary of a `1`-chain on the `β`-arcs of the new diagram that is constant on the three
@@ -565,8 +607,8 @@ theorem betaArcBoundary_fingerMove_sumElim (c : Point → ℤ) :
   ext (q | k)
   · simp only [betaArcBoundary_apply, Sum.elim_inl]
     exact congrArg (· - c q)
-      (Equiv.Perm.apply_sumCongr_one_mul_swap_mul_swap_symm_apply_inl H.betaNext P.betaStart
-        (f := Sum.elim c fun _ => c P.betaStart) (g := c) (by simp) (fun r _ => by simp) q)
+      (H.apply_fingerMoveBetaNext_symm_inl P (f := Sum.elim c fun _ => c P.betaStart) (g := c)
+        (by simp) (fun r _ => by simp) q)
   · fin_cases k <;> simp
 
 end Construction
@@ -581,26 +623,26 @@ labels of the old predecessor. -/
 private theorem fingerMoveAlphaLeft_corner_symm_inl (q : Point) :
     H.fingerMoveAlphaLeft (.corner p) ((H.fingerMoveAlphaNext (.corner p)).symm (Sum.inl q)) =
       Sum.inl (H.alphaLeft (H.alphaNext.symm q)) :=
-  Equiv.Perm.apply_sumCongr_one_mul_swap_mul_swap_symm_apply_inl H.alphaNext p
-    (g := Sum.inl ∘ H.alphaLeft) (by simp) (fun r hr => by simp [hr]) q
+  H.apply_fingerMoveAlphaNext_symm_inl (.corner p) (g := Sum.inl ∘ H.alphaLeft) (by simp)
+    (fun r hr => by simpa using hr) q
 
 private theorem fingerMoveAlphaRight_corner_symm_inl (q : Point) :
     H.fingerMoveAlphaRight (.corner p) ((H.fingerMoveAlphaNext (.corner p)).symm (Sum.inl q)) =
       Sum.inl (H.alphaRight (H.alphaNext.symm q)) :=
-  Equiv.Perm.apply_sumCongr_one_mul_swap_mul_swap_symm_apply_inl H.alphaNext p
-    (g := Sum.inl ∘ H.alphaRight) (by simp) (fun r _ => by simp) q
+  H.apply_fingerMoveAlphaNext_symm_inl (.corner p) (g := Sum.inl ∘ H.alphaRight) (by simp)
+    (fun r _ => by simp) q
 
 private theorem fingerMoveBetaLeft_corner_symm_inl (q : Point) :
     H.fingerMoveBetaLeft (.corner p) ((H.fingerMoveBetaNext (.corner p)).symm (Sum.inl q)) =
       Sum.inl (H.betaLeft (H.betaNext.symm q)) :=
-  Equiv.Perm.apply_sumCongr_one_mul_swap_mul_swap_symm_apply_inl H.betaNext p
-    (g := Sum.inl ∘ H.betaLeft) (by simp) (fun r _ => by simp) q
+  H.apply_fingerMoveBetaNext_symm_inl (.corner p) (g := Sum.inl ∘ H.betaLeft) (by simp)
+    (fun r _ => by simp) q
 
 private theorem fingerMoveBetaRight_corner_symm_inl (q : Point) :
     H.fingerMoveBetaRight (.corner p) ((H.fingerMoveBetaNext (.corner p)).symm (Sum.inl q)) =
       Sum.inl (H.betaRight (H.betaNext.symm q)) :=
-  Equiv.Perm.apply_sumCongr_one_mul_swap_mul_swap_symm_apply_inl H.betaNext p
-    (g := Sum.inl ∘ H.betaRight) (by simp) (fun r hr => by simp [hr]) q
+  H.apply_fingerMoveBetaNext_symm_inl (.corner p) (g := Sum.inl ∘ H.betaRight) (by simp)
+    (fun r hr => by simpa using hr) q
 
 /-- **The finger move at a corner.** At a positive crossing `p`, the finger leaving the `α`-arc
 starting at `p` through the corner between the two outgoing arcs and across the `β`-arc starting at
@@ -949,6 +991,15 @@ theorem fingerMoveEuler_inr_one (χ : Region → ℤ) (e : ℤ) :
     H.fingerMoveEuler P χ e (Sum.inr 1) = 1 :=
   (rfl)
 
+/-- On the old regions, the Euler characteristic term of a domain `D` changes by `(1 - e) D(R)`:
+the rest of the region `R` of the finger is the only old region whose Euler characteristic
+changes. -/
+private theorem sum_fingerMoveEuler_inl_mul [Fintype Region] (χ : Region → ℤ) (e : ℤ)
+    (D : Region → ℤ) :
+    ∑ r, (H.fingerMoveEuler P χ e (Sum.inl r) : ℚ) * D r =
+      ∑ r, (χ r : ℚ) * D r + (1 - e) * D (H.alphaLeft P.alphaStart) := by
+  simp [Pi.single_apply, add_mul, Finset.sum_add_distrib]
+
 end Euler
 
 section MaslovIndex
@@ -962,14 +1013,14 @@ theorem pointMeasure_fingerMove_fingerMoveDomain_inl (D : Region → ℤ) (q : P
   have hL : H.fingerMoveDomain P D
       (H.fingerMoveAlphaLeft P ((H.fingerMoveAlphaNext P).symm (Sum.inl q))) =
         D (H.alphaLeft (H.alphaNext.symm q)) :=
-    Equiv.Perm.apply_sumCongr_one_mul_swap_mul_swap_symm_apply_inl H.alphaNext P.alphaStart
-      (f := H.fingerMoveDomain P D ∘ H.fingerMoveAlphaLeft P) (g := D ∘ H.alphaLeft) (by simp)
+    H.apply_fingerMoveAlphaNext_symm_inl P (f := H.fingerMoveDomain P D ∘ H.fingerMoveAlphaLeft P)
+      (g := D ∘ H.alphaLeft) (by simp)
       (fun r _ => H.fingerMoveDomain_fingerMoveAlphaLeft_inl hP D r) q
   have hR : H.fingerMoveDomain P D
       (H.fingerMoveAlphaRight P ((H.fingerMoveAlphaNext P).symm (Sum.inl q))) =
         D (H.alphaRight (H.alphaNext.symm q)) :=
-    Equiv.Perm.apply_sumCongr_one_mul_swap_mul_swap_symm_apply_inl H.alphaNext P.alphaStart
-      (f := H.fingerMoveDomain P D ∘ H.fingerMoveAlphaRight P) (g := D ∘ H.alphaRight) (by simp)
+    H.apply_fingerMoveAlphaNext_symm_inl P (f := H.fingerMoveDomain P D ∘ H.fingerMoveAlphaRight P)
+      (g := D ∘ H.alphaRight) (by simp)
       (fun r _ => H.fingerMoveDomain_fingerMoveAlphaRight_inl hP D r) q
   rw [pointMeasure_apply, pointMeasure_apply, fingerMove_alphaNext, fingerMove_alphaLeft,
     fingerMove_alphaRight, hL, hR, H.fingerMoveDomain_fingerMoveAlphaLeft_inl hP,
@@ -1004,13 +1055,9 @@ theorem eulerMeasure_fingerMove_fingerMoveDomain (χ : Region → ℤ) (e : ℤ)
       H.eulerMeasure χ D := by
   rw [eulerMeasure_eq_sub_sum_pointMeasure, eulerMeasure_eq_sub_sum_pointMeasure,
     Fintype.sum_sum_type, Fintype.sum_sum_type]
-  simp only [fingerMoveEuler_inl, fingerMoveEuler_inr_zero, fingerMoveEuler_inr_one,
-    fingerMoveDomain_inl, H.pointMeasure_fingerMove_fingerMoveDomain_inl hP,
-    H.pointMeasure_fingerMove_fingerMoveDomain_inr hP, Fin.sum_univ_two,
-    fingerMoveDomain_inr_zero, fingerMoveDomain_inr_one, Int.cast_add, add_mul,
-    Finset.sum_add_distrib, Pi.single_apply, Int.cast_ite, Int.cast_zero, ite_mul, zero_mul,
-    Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte]
-  push_cast
+  simp only [fingerMoveDomain_inl, H.sum_fingerMoveEuler_inl_mul]
+  simp [H.pointMeasure_fingerMove_fingerMoveDomain_inl hP,
+    H.pointMeasure_fingerMove_fingerMoveDomain_inr hP, Fin.sum_univ_two]
   ring
 
 /-- **The Maslov index is unchanged by a finger move**: a transported domain between old
