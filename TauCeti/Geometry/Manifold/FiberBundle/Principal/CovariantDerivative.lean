@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.AdPairing
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Affine
 import TauCeti.Geometry.Lie.Adjoint.Infinitesimal
+import TauCeti.Geometry.Lie.Adjoint.InvariantForm
 
 /-!
 # Covariant derivatives of tensorial forms
@@ -54,6 +55,10 @@ with the Atiyah–Bott form gives the moment map equation of the gauge action.
 * `TauCeti.PrincipalBundle.IsConnectionForm.isAdTensorialForm_gaugeCovariantDeriv`,
   `TauCeti.PrincipalBundle.IsConnectionForm.isAdTensorialForm_gaugeCovariantExtDeriv`: the
   covariant derivatives of tensorial zero- and one-forms are tensorial.
+* `TauCeti.PrincipalBundle.adCurvature_add_smul`: the curvature along a line of connections,
+  `F_(A + t b) = F_A + t d_A b + (t² / 2) [b ∧ b]`.
+* `TauCeti.PrincipalBundle.adPairing_adCovariantExtDeriv`: the covariant Leibniz rule
+  `κ(d_A b, ξ)_B = d κ(b, ξ)_B + κ(-d_A ξ ∧ b)_B` for the pairing on the base.
 
 ## References
 
@@ -259,6 +264,41 @@ theorem coe_adCovariantExtDeriv (hA : IsConnectionForm A) (b : adTensorialForms 
     (adCovariantExtDeriv hβ hA b : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 2) =
       gaugeCovariantExtDeriv β A b :=
   (rfl)
+
+/-- **The curvature along a line of connections**, as tensorial two-forms:
+`F_(A + t b) = F_A + t d_A b + (t² / 2) [b ∧ b]`. -/
+theorem adCurvature_add_smul (hA : IsConnectionForm A) (b : adTensorialForms G P IB IG 1)
+    (t : ℝ) :
+    adCurvature hβ (hA.add_isAdTensorialForm ((mem_adTensorialForms.1 b.property).smul t)) =
+      adCurvature hβ hA + t • adCovariantExtDeriv hβ hA b + (t ^ 2 / 2) • adBracket hβ b b := by
+  refine Subtype.ext ?_
+  rw [coe_adCurvature, Submodule.coe_add, Submodule.coe_add, Submodule.coe_smul,
+    Submodule.coe_smul, coe_adCurvature, coe_adCovariantExtDeriv, coe_adBracket]
+  exact gaugeCurvature_add_smul β (Lie.skew_of_eq_lie hβ) A b t
+
+/-- **The covariant Leibniz rule on the base**: for a symmetric bilinear form `κ` invariant under
+the adjoint action, `κ(d_A b, ξ)_B = d κ(b, ξ)_B + κ(-d_A ξ ∧ b)_B`, the descent of the covariant
+Leibniz rule `TauCeti.wedgeWith_gaugeCovariantExtDeriv` on the total space. -/
+theorem adPairing_adCovariantExtDeriv {κ : EG →L[ℝ] EG →L[ℝ] ℝ}
+    (hκ : ∀ (g : G) (u v : EG), κ (Lie.adjointContinuousLinearMap (I := IG) g u)
+      (Lie.adjointContinuousLinearMap (I := IG) g v) = κ u v)
+    (hκs : ∀ u v, κ u v = κ v u) (hA : IsConnectionForm A)
+    (b : adTensorialForms G P IB IG 1) (ξ : adTensorialForms G P IB IG 0) :
+    adPairing κ hκ (adCovariantExtDeriv hβ hA b) ξ =
+      mextDerivₗ IB 1 (adPairing κ hκ b ξ) + adPairing κ hκ (-adCovariantDeriv hβ hA ξ) b := by
+  -- The infinitesimal invariance `κ([u, v], w) = κ(u, [v, w])` of `κ`.
+  have hκβ (u v w : GroupLieAlgebra IG G) : κ (β u v) w = κ u (β v w) := by
+    rw [hβ, hβ]
+    exact Lie.apply_lie_apply_of_adjoint_invariant (b := κ) hκ u v w
+  -- The pullbacks of the pairings on the base are the paired wedges on the total space.
+  have hb := mpullback_proj_adPairing (hκ := hκ) (η := b) (η' := ξ)
+  have hξ : SmoothForm.mpullback (proj G P) (ManifoldTotalSpace.contMDiff_proj ∞ G P IB IG)
+        (adPairing κ hκ (-adCovariantDeriv hβ hA ξ) b) =
+      SmoothForm.wedgeWith κ (-gaugeCovariantDeriv β A ξ) (b : SmoothForm _ _ EG 1) := by
+    rw [mpullback_proj_adPairing, Submodule.coe_neg, coe_adCovariantDeriv]
+  refine (eq_adPairing_iff.2 ?_).symm
+  rw [map_add, ← SmoothForm.mextDerivₗ_mpullback, hb, hξ, coe_adCovariantExtDeriv]
+  exact (wedgeWith_gaugeCovariantExtDeriv β κ hκs hκβ (Lie.skew_of_eq_lie hβ) A b ξ).symm
 
 end Bundled
 

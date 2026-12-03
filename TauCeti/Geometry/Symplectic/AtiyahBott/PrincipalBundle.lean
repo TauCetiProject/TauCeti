@@ -9,7 +9,6 @@ public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Regularity
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.AdPairing
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Affine
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.CovariantDerivative
-import TauCeti.Geometry.Lie.Adjoint.InvariantForm
 import TauCeti.Geometry.Manifold.DifferentialForm.Integration.BoundarylessStokes
 
 /-!
@@ -52,9 +51,11 @@ group acting on its Lie algebra by `u · ξ = Φ_{u⁻¹}^* ξ`.
 
 **The moment map equation.** The infinitesimal generator of `ξ` at `A` is `ξ_A = -d_A ξ`, a
 tensorial one-form (`TauCeti.PrincipalBundle.adCovariantDeriv`). Along a line of connections,
-`F_(A + t b) = F_A + t d_A b + (t² / 2) [b ∧ b]`, and the covariant Leibniz rule on the total space
-(`TauCeti.wedgeWith_gaugeCovariantExtDeriv`) descends to `κ(d_A b, ξ) = d κ(b, ξ) + κ(ξ_A ∧ b)` on
-`Σ`, whose exact term integrates to zero by Stokes' theorem on the closed surface. Hence
+`F_(A + t b) = F_A + t d_A b + (t² / 2) [b ∧ b]` (`TauCeti.PrincipalBundle.adCurvature_add_smul`),
+and the covariant Leibniz rule on the total space (`TauCeti.wedgeWith_gaugeCovariantExtDeriv`)
+descends to `κ(d_A b, ξ) = d κ(b, ξ) + κ(ξ_A ∧ b)` on `Σ`
+(`TauCeti.PrincipalBundle.adPairing_adCovariantExtDeriv`), whose exact term integrates to zero by
+Stokes' theorem on the closed surface. Hence
 `⟨μ(A + t b), ξ⟩ = ⟨μ(A), ξ⟩ + t Ω(ξ_A, b) + (t² / 2) ∫_Σ κ([b ∧ b], ξ)`
 (`TauCeti.PrincipalBundle.atiyahBottMoment_add_smul`), and the derivative at `t = 0` is the moment
 map equation `ι_(ξ_A) Ω = dμ_ξ` in directional form
@@ -201,41 +202,6 @@ section MomentMapEquation
 
 variable [T2Space B]
 
-omit [FiniteDimensional ℝ EB] [CompactSpace B] [T2Space B] in
-/-- The curvature along a line of connections, as tensorial two-forms:
-`F_(A + t b) = F_A + t d_A b + (t² / 2) [b ∧ b]`. -/
-private theorem adCurvature_add_smul (hA : IsConnectionForm A) (b : adTensorialForms G P IB IG 1)
-    (t : ℝ) :
-    adCurvature hβ (hA.add_isAdTensorialForm ((mem_adTensorialForms.1 b.property).smul t)) =
-      adCurvature hβ hA + t • adCovariantExtDeriv hβ hA b + (t ^ 2 / 2) • adBracket hβ b b := by
-  refine Subtype.ext ?_
-  rw [coe_adCurvature, Submodule.coe_add, Submodule.coe_add, Submodule.coe_smul,
-    Submodule.coe_smul, coe_adCurvature, coe_adCovariantExtDeriv, coe_adBracket]
-  exact gaugeCurvature_add_smul β (Lie.skew_of_eq_lie hβ) A b t
-
-omit [FiniteDimensional ℝ EB] [CompactSpace B] [T2Space B] in
-/-- **Integration by parts on the base**: `κ(d_A b, ξ)_B = d κ(b, ξ)_B + κ(-d_A ξ ∧ b)_B`, the
-descent of the covariant Leibniz rule on the total space. -/
-private theorem adPairing_adCovariantExtDeriv (hκs : ∀ u v, κ u v = κ v u)
-    (hA : IsConnectionForm A)
-    (b : adTensorialForms G P IB IG 1) (ξ : adTensorialForms G P IB IG 0) :
-    adPairing κ hκ (adCovariantExtDeriv hβ hA b) ξ =
-      mextDerivₗ IB 1 (adPairing κ hκ b ξ) + adPairing κ hκ (-adCovariantDeriv hβ hA ξ) b := by
-  -- The infinitesimal invariance `κ([u, v], w) = κ(u, [v, w])` of `κ`.
-  have hκβ (u v w : GroupLieAlgebra IG G) : κ (β u v) w = κ u (β v w) := by
-    rw [hβ, hβ]
-    exact Lie.apply_lie_apply_of_adjoint_invariant (b := κ) hκ u v w
-  -- The pullbacks of the pairings on the base are the paired wedges on the total space.
-  have hb := mpullback_proj_adPairing (hκ := hκ) (η := b) (η' := ξ)
-  have hξ : SmoothForm.mpullback (ManifoldTotalSpace.proj G P)
-      (ManifoldTotalSpace.contMDiff_proj ∞ G P IB IG)
-        (adPairing κ hκ (-adCovariantDeriv hβ hA ξ) b) =
-      SmoothForm.wedgeWith κ (-gaugeCovariantDeriv β A ξ) (b : SmoothForm _ _ EG 1) := by
-    rw [mpullback_proj_adPairing, Submodule.coe_neg, coe_adCovariantDeriv]
-  refine (eq_adPairing_iff.2 ?_).symm
-  rw [map_add, ← SmoothForm.mextDerivₗ_mpullback, hb, hξ, coe_adCovariantExtDeriv]
-  exact (wedgeWith_gaugeCovariantExtDeriv β κ hκs hκβ (Lie.skew_of_eq_lie hβ) A b ξ).symm
-
 /-- **The moment map along a line of connections.** For a symmetric `κ` invariant under the
 adjoint action,
 `⟨μ(A + t b), ξ⟩ = ⟨μ(A), ξ⟩ + t Ω(ξ_A, b) + (t² / 2) ∫_Σ κ([b ∧ b], ξ)`, where
@@ -249,7 +215,7 @@ theorem atiyahBottMoment_add_smul (hκs : ∀ u v, κ u v = κ v u)
         t ^ 2 / 2 * SmoothForm.integralTopFormₗ o (adPairing κ hκ (adBracket hβ b b) ξ) := by
   rw [atiyahBottMoment, atiyahBottMoment, atiyahBottForm, adCurvature_add_smul hβ hA b t]
   simp only [LinearMap.comp_apply, LinearMap.compr₂_apply, map_add, map_smul, LinearMap.add_apply,
-    LinearMap.smul_apply, adPairing_adCovariantExtDeriv hκ hβ hκs hA,
+    LinearMap.smul_apply, adPairing_adCovariantExtDeriv hβ hκ hκs hA,
     SmoothForm.integralTopFormₗ_mextDerivₗ_eq_zero, smul_eq_mul]
   ring
 
