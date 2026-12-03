@@ -29,34 +29,6 @@ variable {E F ι : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 local notation "S" => upperHalfSpace E
 
-/-- A fixed cutoff supported in a compact set `K` carries derivative convergence to zero on
-`S ∩ K` of a family over all of the half-space. -/
-private theorem tendstoUniformlyOn_iteratedFDerivWithin_smul_zero {l : Filter ι} {n : ℕ∞}
-    {U K : Set (ℝ × E)} (hU : IsOpen U) (hK : IsCompact K) (hKU : K ⊆ U)
-    {χ : ℝ × E → ℝ} (hχ : ContDiff ℝ n χ) (hχK : tsupport χ ⊆ K)
-    {f : ι → ℝ × E → F} (hf : ∀ i, ContDiffOn ℝ n (f i) (S ∩ U))
-    (hconv : ∀ m : ℕ, (m : ℕ∞) ≤ n →
-      TendstoUniformlyOn (fun i x ↦ iteratedFDerivWithin ℝ m (f i) S x)
-        (fun _ ↦ 0) l (S ∩ K)) {m : ℕ} (hm : (m : ℕ∞) ≤ n) :
-    TendstoUniformlyOn (fun i x ↦ iteratedFDerivWithin ℝ m (fun y ↦ χ y • f i y) S x)
-      (fun _ ↦ 0) l S := by
-  have hD : UniqueDiffOn ℝ (S ∩ U) := (uniqueDiffOn_upperHalfSpace (E := E)).inter hU
-  have hχm : ContDiffOn ℝ m χ (S ∩ U) := (hχ.of_le (by exact_mod_cast hm)).contDiffOn
-  have hcomp := hχm.tendstoUniformlyOn_iteratedFDerivWithin_smul hD
-    (hK.inter_left isClosed_upperHalfSpace) (inter_subset_inter_right _ hKU)
-    (.of_forall fun i ↦ (hf i).of_le (by exact_mod_cast hm)) fun j hj ↦
-      (hconv j (le_trans (by exact_mod_cast hj) hm)).congr
-        (.of_forall fun i x hx ↦ (iteratedFDerivWithin_inter_open hU (hKU hx.2)).symm)
-  rw [Metric.tendstoUniformlyOn_iff] at hcomp ⊢
-  intro ε hε
-  filter_upwards [hcomp ε hε] with i hi x hx
-  by_cases h : x ∈ K
-  · rw [← iteratedFDerivWithin_inter_open hU (hKU h)]
-    exact hi x ⟨hx, h⟩
-  · rw [iteratedFDerivWithin_of_notMem_tsupport
-      fun hs ↦ h (hχK (tsupport_smul_subset_left _ _ hs))]
-    simpa using hε
-
 variable [CompleteSpace F]
 
 private theorem norm_iteratedFDeriv_seeleyExtension_le_uniform {n : ℕ∞} {g : ℝ × E → F}
@@ -73,6 +45,30 @@ private theorem norm_iteratedFDeriv_seeleyExtension_le_uniform {n : ℕ∞} {g :
       (by simpa only [one_mul] using mul_le_mul_of_nonneg_right (le_max_left 1 _) hC)
   · exact (norm_iteratedFDeriv_seeleyExtension_le_of_neg hg (lt_of_not_ge hx) hm hcut).trans
       (mul_le_mul_of_nonneg_right (le_max_right _ _) hC)
+
+/-- If the derivatives of order `m` within the half-space of a family `g i` and of its Seeley
+cutoffs tend to zero uniformly on the half-space, then the ordinary derivatives of order `m` of the
+Seeley extensions tend to zero uniformly on the whole ambient space. -/
+theorem tendstoUniformlyOn_iteratedFDeriv_seeleyExtension_zero {l : Filter ι} {n : ℕ∞}
+    {g : ι → ℝ × E → F} (hg : ∀ i, ContDiffOn ℝ n (g i) S) {m : ℕ} (hm : (m : ℕ∞) ≤ n)
+    (hd : TendstoUniformlyOn (fun i ↦ iteratedFDerivWithin ℝ m (g i) S) (fun _ ↦ 0) l S)
+    (hcut : TendstoUniformlyOn (fun i ↦ iteratedFDerivWithin ℝ m (seeleyCutoff (g i)) S)
+      (fun _ ↦ 0) l S) :
+    TendstoUniformlyOn (fun i ↦ iteratedFDeriv ℝ m (seeleyExtension (g i))) (fun _ ↦ 0) l univ := by
+  -- `norm_iteratedFDeriv_seeleyExtension_le_uniform` bounds the extension by `C` times the larger
+  -- of the two relative derivative bounds, so it suffices to make both smaller than `ε / (2 * C)`.
+  let C := max 1 (∑' k, |seeleyCoeff k| * ((2 : ℝ) ^ k) ^ m)
+  have hC : 0 < C := zero_lt_one.trans_le (le_max_left _ _)
+  rw [Metric.tendstoUniformlyOn_iff] at hd hcut ⊢
+  intro ε hε
+  filter_upwards [hd _ (by positivity : 0 < ε / (2 * C)),
+    hcut _ (by positivity : 0 < ε / (2 * C))] with i hi hic x _
+  rw [dist_zero_left]
+  calc _ ≤ C * (ε / (2 * C)) := norm_iteratedFDeriv_seeleyExtension_le_uniform (hg i) hm
+        (fun y hy ↦ by simpa only [dist_zero_left] using (hi y hy).le)
+        (fun y hy ↦ by simpa only [dist_zero_left] using (hic y hy).le) x
+    _ = ε / 2 := by field_simp [hC.ne']
+    _ < ε := by linarith
 
 /-- A fixed compactly supported cutoff of class `Cⁿ` preserves derivative convergence under
 Seeley extension. Only the relative derivatives on the compact set containing the cutoff
@@ -94,50 +90,43 @@ theorem tendstoUniformlyOn_iteratedFDeriv_seeleyExtension_smul {l : Filter ι} {
   let g := fun i x ↦ χ x • f i x
   let g₀ := fun x ↦ χ x • f₀ x
   have hχU := hχK.trans hKU
+  have hmn : (m : WithTop ℕ∞) ≤ n := by exact_mod_cast hm
   have hg (i : ι) : ContDiffOn ℝ n (g i) S :=
     contDiffOn_smul_of_tsupport_subset hχ.contDiffOn (hf i) hU hχU
   have hg₀ : ContDiffOn ℝ n g₀ S := contDiffOn_smul_of_tsupport_subset hχ.contDiffOn hf₀ hU hχU
-  have hd₀ (j : ℕ) (hj : (j : ℕ∞) ≤ n) := tendstoUniformlyOn_iteratedFDerivWithin_sub_zero
+  have hd₀ (j : ℕ) (hj : j ≤ m) := tendstoUniformlyOn_iteratedFDerivWithin_sub_zero
     uniqueDiffOn_upperHalfSpace inter_subset_left
     (.of_forall fun i x hx ↦ (contDiffWithinAt_inter (hU.mem_nhds (hKU hx.2))).1
-      ((hf i x ⟨hx.1, hKU hx.2⟩).of_le (by exact_mod_cast hj)))
+      ((hf i x ⟨hx.1, hKU hx.2⟩).of_le (le_trans (by exact_mod_cast hj) hmn)))
     (fun x hx ↦ (contDiffWithinAt_inter (hU.mem_nhds (hKU hx.2))).1
-      ((hf₀ x ⟨hx.1, hKU hx.2⟩).of_le (by exact_mod_cast hj)))
-    (hconv j hj)
-  have hd := tendstoUniformlyOn_iteratedFDerivWithin_smul_zero hU hK hKU hχ hχK
-    (fun i ↦ (hf i).sub hf₀) hd₀ hm
+      ((hf₀ x ⟨hx.1, hKU hx.2⟩).of_le (le_trans (by exact_mod_cast hj) hmn)))
+    (hconv j (le_trans (by exact_mod_cast hj) hm))
+  -- Both the extension and its cutoff part are cutoffs `c • (f i - f₀)` with `c` supported in `K`.
+  have hloc {c : ℝ × E → ℝ} (hc : ContDiff ℝ n c) (hcK : tsupport c ⊆ K) :=
+    (hc.of_le hmn).contDiffOn.tendstoUniformlyOn_iteratedFDerivWithin_smul_of_tsupport_subset
+      uniqueDiffOn_upperHalfSpace isClosed_upperHalfSpace hU hK hKU hcK
+      (.of_forall fun i ↦ ((hf i).sub hf₀).of_le hmn) hd₀
   let θ := fun x : ℝ × E ↦ Real.smoothTransition (2 - x.1)
   have hθ : ContDiff ℝ ∞ θ := Real.smoothTransition.contDiff.comp (contDiff_const.sub contDiff_fst)
-  have hθχ : ContDiff ℝ n (θ * χ) := (hθ.of_le (by simp)).mul hχ
-  have hcut := tendstoUniformlyOn_iteratedFDerivWithin_smul_zero hU hK hKU hθχ
-    (tsupport_mul_subset_right.trans hχK) (fun i ↦ (hf i).sub hf₀) hd₀ hm
-  let C := max 1 (∑' k, |seeleyCoeff k| * ((2 : ℝ) ^ k) ^ m)
-  have hC : 0 < C := zero_lt_one.trans_le (le_max_left _ _)
-  rw [Metric.tendstoUniformlyOn_iff]
-  intro ε hε
-  have hδ : 0 < ε / (2 * C) := by positivity
-  filter_upwards [Metric.tendstoUniformlyOn_iff.1 hd _ hδ,
-    Metric.tendstoUniformlyOn_iff.1 hcut _ hδ] with i hi hic x _
-  have hχd : (fun y ↦ χ y • (f i y - f₀ y)) = g i - g₀ :=
+  have hd := hloc hχ hχK
+  have hcut := hloc ((hθ.of_le (by simp)).mul hχ) (tsupport_mul_subset_right.trans hχK)
+  have hχd (i : ι) : (fun y ↦ χ y • (f i y - f₀ y)) = g i - g₀ :=
     funext fun y ↦ by simp only [g, g₀, Pi.sub_apply, smul_sub]
-  have hcutd : (fun y ↦ (θ * χ) y • (f i y - f₀ y)) = seeleyCutoff (g i - g₀) :=
+  have hcutd (i : ι) : (fun y ↦ (θ y * χ y) • (f i y - f₀ y)) = seeleyCutoff (g i - g₀) :=
     funext fun y ↦ by
-      simp only [θ, g, g₀, seeleyCutoff_apply, Pi.mul_apply, Pi.sub_apply, mul_smul, smul_sub]
-  have h := norm_iteratedFDeriv_seeleyExtension_le_uniform (g := g i - g₀)
-    ((hg i).sub hg₀) hm (fun y hy ↦ by
-      rw [← hχd]
-      simpa only [dist_zero_left] using (hi y hy).le) (fun y hy ↦ by
-      rw [← hcutd]
-      simpa only [dist_zero_left] using (hic y hy).le) x
-  have hmn : (m : WithTop ℕ∞) ≤ n := by exact_mod_cast hm
-  have hgi := (contDiff_seeleyExtension (hg i)).of_le hmn
-  have hgf := (contDiff_seeleyExtension hg₀).of_le hmn
-  rw [seeleyExtension_sub,
-    iteratedFDeriv_sub_apply hgi.contDiffAt hgf.contDiffAt] at h
-  rw [dist_comm, dist_eq_norm]
-  refine h.trans_lt ?_
-  calc C * (ε / (2 * C)) = ε / 2 := by field_simp [hC.ne']
-    _ < ε := by linarith
+      simp only [θ, g, g₀, seeleyCutoff_apply, Pi.sub_apply, mul_smul, smul_sub]
+  have h := tendstoUniformlyOn_iteratedFDeriv_seeleyExtension_zero (g := fun i ↦ g i - g₀)
+    (fun i ↦ (hg i).sub hg₀) hm
+    (hd.congr (.of_forall fun i x _ ↦ by rw [hχd i]))
+    (hcut.congr (.of_forall fun i x _ ↦ by rw [hcutd i]))
+  rw [Metric.tendstoUniformlyOn_iff] at h ⊢
+  intro ε hε
+  filter_upwards [h ε hε] with i hi x hx
+  have hx := hi x hx
+  rw [dist_zero_left, seeleyExtension_sub, iteratedFDeriv_sub_apply
+    ((contDiff_seeleyExtension (hg i)).of_le hmn).contDiffAt
+    ((contDiff_seeleyExtension hg₀).of_le hmn).contDiffAt] at hx
+  rwa [dist_eq_norm, norm_sub_rev]
 
 /-- One fixed cutoff produces extensions for a convergent family of local half-space data.
 All extensions agree with their input on one smaller half-ball, and their ordinary derivatives

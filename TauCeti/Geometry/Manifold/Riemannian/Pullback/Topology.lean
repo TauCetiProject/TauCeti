@@ -213,14 +213,11 @@ private theorem tendstoUniformlyOn_iteratedFDerivWithin_chartMetric_sub
         (extChartAt J x).target (τ z)) (fun _ ↦ 0) l B := by
   have ht : IsOpen (extChartAt J x).target := isOpen_extChartAt_target x
   have hBt : τ '' B ⊆ (extChartAt J x).target := image_subset_iff.mpr hτt
-  have h := TauCeti.tendstoUniformlyOn_iteratedFDerivWithin_sub_zero ht.uniqueDiffOn hBt
-    (.of_forall fun i z hz ↦ contDiffWithinAt_infty.mp
-      ((g i).toNondegenerateMetric.contDiffOn_chartMetric x z (hBt hz)) j)
-    (fun z hz ↦ contDiffWithinAt_infty.mp
-      (g₀.toNondegenerateMetric.contDiffOn_chartMetric x z (hBt hz)) j)
-    (((hg j hj (τ '' B) (image_subset_iff.mpr hτV) (hBc.image_of_continuousOn hτc)).congr
-      (.of_forall fun i z hz ↦ (iteratedFDerivWithin_of_isOpen j ht (hBt hz)).symm)).congr_right
-      fun z hz ↦ (iteratedFDerivWithin_of_isOpen j ht (hBt hz)).symm)
+  have h := TauCeti.tendstoUniformlyOn_iteratedFDerivWithin_sub_zero_of_isOpen ht hBt
+    (.of_forall fun i ↦
+      contDiffOn_infty.mp ((g i).toNondegenerateMetric.contDiffOn_chartMetric x) j)
+    (contDiffOn_infty.mp (g₀.toNondegenerateMetric.contDiffOn_chartMetric x) j)
+    (hg j hj (τ '' B) (image_subset_iff.mpr hτV) (hBc.image_of_continuousOn hτc))
   exact (h.comp τ).mono (subset_preimage_image τ B)
 
 /-- Near each point `z₀` of a chart target of `M`, the order-`m` coordinate derivatives of the
