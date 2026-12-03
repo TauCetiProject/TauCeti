@@ -73,7 +73,7 @@ theorem mem_jacobsonRadical_of_range_le_jacobson_smul {M : ModCat.{v} C} {c : C}
   obtain ⟨n, Y, g, y, hg, hsum⟩ := (LeftMorphismIdeal.mem_smul_iff_exists_sum _ M).1 hf
   rw [← yonedaHomEquiv.symm_apply_apply f, ← hsum, map_sum]
   refine AddSubgroup.sum_mem _ fun i _ ↦ ?_
-  rw [← Quiver.Hom.op_unop (g i), yonedaHomEquiv_symm_map]
+  rw [← Quiver.Hom.op_unop (g i), ← yonedaHomEquiv_symm_naturality_left]
   refine comp_mem_jacobsonRadical_right ?_ _
   rw [Functor.map_mem_jacobsonRadical_iff]
   simpa using hg i
