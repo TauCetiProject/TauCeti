@@ -16,6 +16,11 @@ Using Mathlib’s `Composition`, `TauCeti.restrictedCompositionCount` counts the
 of an integer weight whose parts are strictly below a given bound.
 Splitting off the first part gives the recurrence
 `TauCeti.restrictedCompositionCount_eq_sum_of_ne_zero`.
+
+## References
+
+* T. Ngo Dac, *On Zagier-Hoffman’s conjectures in positive characteristic*, Ann. of Math.
+  194 (2021), 361–392, HAL hal-03298790v1, Conjecture 1.5 and the remark after it, p. 3.
 -/
 
 public section
@@ -23,7 +28,7 @@ public section
 namespace TauCeti
 
 /-- The number of compositions of `w` with every part less than `q`, extended by zero to
-negative weights. This is the sequence `c(w)` (Ngo Dac, remark after Conjecture 1.5). -/
+negative weights. This is the sequence `c(w)` from the cited remark after Conjecture 1.5. -/
 noncomputable def restrictedCompositionCount (q : ℕ) (w : ℤ) : ℕ :=
   Nat.card {c : Composition w.toNat // 0 ≤ w ∧ ∀ i ∈ c.blocks, i < q}
 
