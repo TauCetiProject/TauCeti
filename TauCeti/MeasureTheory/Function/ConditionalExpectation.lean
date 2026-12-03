@@ -28,6 +28,8 @@ import Mathlib.MeasureTheory.Function.ConditionalExpectation.Real
   checked on the fibers of a countable-valued observation.
 - `condExp_ae_eq_of_le_of_le`: if conditioning on a σ-algebra agrees a.e. with conditioning on a
   coarser one, then so does conditioning on every σ-algebra between them.
+- `condExp_ae_eq_of_le_of_condExp_ae_eq`: if conditioning on a σ-algebra gives a.e. a function
+  measurable for a coarser one, then conditioning on the coarser one gives it too.
 - `condExp_ae_eq_of_forall_exists_ae_eq`: conditioning on two nested σ-algebras gives a.e. the
   same result when every set of the finer one agrees a.e. with a set of the coarser one.
 - `condExp_comap_ae_eq_of_injOn`: conditioning on a measurable observation from a standard Borel
@@ -234,6 +236,17 @@ theorem condExp_ae_eq_of_le_of_le {Ω E : Type*} [NormedAddCommGroup E] [NormedS
   _ =ᵐ[μ] μ[μ[f | m₁] | m₂] := condExp_congr_ae h
   _ = μ[f | m₁] := condExp_of_stronglyMeasurable (h₂₃.trans h₃)
     (stronglyMeasurable_condExp.mono h₁₂) integrable_condExp
+
+/-- **Tower step for a measurable version.** If `g` is `m₁`-measurable and `μ[f | m₂] = g`
+almost everywhere for a larger sub-σ-algebra `m₂`, then also `μ[f | m₁] = g` almost everywhere,
+provided `μ` trimmed to `m₁` is σ-finite. -/
+theorem condExp_ae_eq_of_le_of_condExp_ae_eq {Ω E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [CompleteSpace E] {m₁ m₂ m₀ : MeasurableSpace Ω} {μ : Measure Ω}
+    {f g : Ω → E} (h₁₂ : m₁ ≤ m₂) (h₂ : m₂ ≤ m₀) [SigmaFinite (μ.trim (h₁₂.trans h₂))]
+    (hg : StronglyMeasurable[m₁] g) (hf : μ[f | m₂] =ᵐ[μ] g) : μ[f | m₁] =ᵐ[μ] g := by
+  have : SigmaFinite (μ.trim h₂) := sigmaFiniteTrim_mono h₂ h₁₂
+  refine (condExp_condExp_of_le h₁₂ h₂).symm.trans ((condExp_congr_ae hf).trans ?_)
+  rw [condExp_of_stronglyMeasurable (h₁₂.trans h₂) hg (integrable_condExp.congr hf)]
 
 /-- **Conditioning on σ-algebras that agree up to null sets.** If `m₁ ≤ m₂` and every
 `m₂`-measurable set agrees `μ`-almost everywhere with an `m₁`-measurable set, then conditioning on

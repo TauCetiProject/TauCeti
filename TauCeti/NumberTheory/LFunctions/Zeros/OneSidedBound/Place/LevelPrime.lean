@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.DedekindDomain.AdicValuation.Completion
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.AdmissibleData
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.SplitPrimes
 import TauCeti.NumberTheory.NumberField.PrimeIdeal
@@ -41,15 +42,20 @@ def levelPrimePlaces : Finset (HeightOneSpectrum (𝓞 E)) := by
   letI : Fact D.N.Prime := ⟨D.prime_N⟩
   exact (heightOneSpectrumPrimesOverFinset E D.N).filter (fun w ↦ D.πN ∈ w.asIdeal)
 
+/-- An ideal of the host containing the level factor `πN` also contains the rational level
+prime `N`. -/
+theorem natCast_levelPrime_mem_of_πN_mem {I : Ideal (𝓞 E)}
+    (h : D.πN ∈ I) : (D.N : 𝓞 E) ∈ I := by
+  rw [← D.πN_mul_conj]
+  exact I.mul_mem_right _ h
+
 /-- A place belongs to the level factor exactly when its prime ideal contains `πN`. -/
 @[simp] theorem mem_levelPrimePlaces_iff {w : HeightOneSpectrum (𝓞 E)} :
     w ∈ D.levelPrimePlaces ↔ D.πN ∈ w.asIdeal := by
   classical
   let : Fact D.N.Prime := ⟨D.prime_N⟩
   rw [levelPrimePlaces, Finset.mem_filter, mem_heightOneSpectrumPrimesOverFinset_iff]
-  refine and_iff_right_of_imp fun hw ↦ ?_
-  rw [← D.πN_mul_conj]
-  exact w.asIdeal.mul_mem_right _ hw
+  exact and_iff_right_of_imp D.natCast_levelPrime_mem_of_πN_mem
 
 /-- Every place of the level factor lies over the rational level prime. -/
 theorem liesOver_of_mem_levelPrimePlaces {w : HeightOneSpectrum (𝓞 E)}
@@ -89,6 +95,12 @@ theorem absNorm_eq_of_mem_levelPrimePlaces {w : HeightOneSpectrum (𝓞 E)}
   let : NeZero D.N := ⟨D.prime_N.ne_zero⟩
   rw [Ideal.absNorm_eq_natCard, ← Nat.card_congr (D.levelPrimeResidueEquiv ⟨w, hw⟩).toEquiv,
     Nat.card_eq_fintype_card, ZMod.card]
+
+/-- The rational level prime is a uniformizer in each completion above it. -/
+theorem valued_levelPrime_eq_exp_neg_one (w : HeightOneSpectrum (𝓞 E))
+    [w.asIdeal.LiesOver (span {(D.N : ℤ)})] :
+    Valued.v (D.N : w.adicCompletion E) = WithZero.exp (-1) :=
+  w.valued_natCast_eq_exp_neg_one_of_ncard_primesOver_eq_finrank D.ncard_primesOver_levelPrime
 
 /-- There is one place of the level factor for every infinite place of the host, in
 cardinality. In particular the number of scalar ramification tests is the number of

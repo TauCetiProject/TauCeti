@@ -90,8 +90,7 @@ agrees with `equivContinuousLinearMapComplex`, so it is isometric
 noncomputable def starAlgEquivContinuousLinearMapComplex :
     AdjointableMap ℂ H H ≃⋆ₐ[ℂ] (H →L[ℂ] H) :=
   StarAlgEquiv.ofAlgEquiv
-    (AlgEquiv.ofLinearEquiv equivContinuousLinearMapComplex.toLinearEquiv
-      (by simp) (by simp))
+    (AlgEquiv.ofLinearEquiv equivContinuousLinearMapComplex.toLinearEquiv (by simp))
     fun T => ContinuousLinearMap.ext fun y => CStarModule.ext_inner_left (A := ℂ) fun x => by
       simp only [AlgEquiv.ofLinearEquiv_apply, LinearIsometryEquiv.coe_toLinearEquiv,
         equivContinuousLinearMapComplex_apply, star_eq_adjoint, ContinuousLinearMap.star_eq_adjoint]

@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.UniformSpace.Equicontinuity
+import Mathlib.Topology.Compactness.LocallyCompact
+import Mathlib.Topology.UniformSpace.Compact
 
 /-!
-# Equicontinuity of a sequence from equicontinuity of a tail
+# Equicontinuous families at a point
 
 Equicontinuity at a point is insensitive to finitely many members of a family, provided each of
 them is continuous there (`equicontinuousAt_finite`). For a sequence `F : ℕ → X → α` this means
@@ -20,11 +22,31 @@ control into equicontinuity of the original sequence.
 
 Equicontinuity within a neighbourhood of `x₀` is equicontinuity at `x₀`
 (`EquicontinuousWithinAt.equicontinuousAt`), as for continuity.
+
+If a family is equicontinuous on a set of indices belonging to a filter and its centre values
+lie eventually in a compact set, finitely many members of an open target cover suffice on
+one compact source neighbourhood. The selected target window depends only on the centre
+value. The neighbourhood may also be taken inside each corresponding source window
+(`TauCeti.exists_finset_isCompact_mem_nhds_eventually_mapsTo_of_equicontinuousAt`).
+
+A constant family is uniformly equicontinuous (`TauCeti.uniformEquicontinuous_const`), and
+composing every member of a uniformly equicontinuous family on the left with one uniformly
+continuous map keeps it uniformly equicontinuous
+(`UniformContinuous.comp_uniformEquicontinuous`).
+
+An equicontinuous family `F t` whose values `F t x` depend continuously on `t` is jointly
+continuous in `t` and `x` (`Equicontinuous.continuousOn_uncurry`).
+
+Finally, uniform equicontinuity on a totally bounded set `s` (even restricted to a filter member
+`S ∈ l`) upgrades pointwise convergence on `s` to uniform convergence on `s`
+(`TauCeti.tendstoUniformlyOn_of_uniformEquicontinuousOn`).
 -/
 
 public section
 
-open Filter Topology
+open Filter Set Topology
+
+open scoped Uniformity
 
 variable {ι X α : Type*} [TopologicalSpace X] [UniformSpace α]
 
@@ -33,7 +55,34 @@ theorem EquicontinuousWithinAt.equicontinuousAt {F : ι → X → α} {S : Set X
     (hF : EquicontinuousWithinAt F S x₀) (hS : S ∈ 𝓝 x₀) : EquicontinuousAt F x₀ := by
   rwa [EquicontinuousWithinAt, nhdsWithin_eq_nhds.2 hS] at hF
 
+/-- Composing every member of a uniformly equicontinuous family on the left with a uniformly
+continuous map gives a uniformly equicontinuous family. -/
+theorem UniformContinuous.comp_uniformEquicontinuous {β γ : Type*} [UniformSpace β]
+    [UniformSpace γ] {g : α → γ} (hg : UniformContinuous g) {F : ι → β → α}
+    (hF : UniformEquicontinuous F) : UniformEquicontinuous fun i ↦ g ∘ F i :=
+  fun _ hU ↦ hF _ (hg hU)
+
+/-- **Joint continuity of an equicontinuous family.** Let `F t`, for `t ∈ S`, be an equicontinuous
+family of maps. If `F t x` is continuous in `t ∈ S` for every `x`, then `F` is jointly continuous
+on `S ×ˢ univ`. -/
+theorem Equicontinuous.continuousOn_uncurry {T : Type*} [TopologicalSpace T] {S : Set T}
+    {F : T → X → α} (hF : Equicontinuous fun t : S ↦ F t) (hc : ∀ x, ContinuousOn (F · x) S) :
+    ContinuousOn (Function.uncurry F) (S ×ˢ univ) := by
+  rintro ⟨t₀, x₀⟩ ⟨ht₀, -⟩
+  rw [Uniform.continuousWithinAt_iff'_right, nhdsWithin_prod_eq, nhdsWithin_univ]
+  intro U hU
+  obtain ⟨V, hV, hVU⟩ := comp_mem_uniformity_sets hU
+  have ht := Uniform.continuousWithinAt_iff'_right.1 (hc x₀ t₀ ht₀) hV
+  rw [mem_map]
+  filter_upwards [(eventually_mem_nhdsWithin.and ht).prod_mk (hF x₀ V hV)] with p ⟨⟨hpS, hpt⟩, hpx⟩
+  exact hVU ⟨F p.1 x₀, hpt, hpx ⟨p.1, hpS⟩⟩
+
 namespace TauCeti
+
+/-- A family of constant maps, all with the same value, is uniformly equicontinuous. -/
+theorem uniformEquicontinuous_const {β : Type*} [UniformSpace β] (c : α) :
+    UniformEquicontinuous fun (_ : ι) (_ : β) ↦ c :=
+  fun _ hU ↦ Filter.Eventually.of_forall fun _ _ ↦ refl_mem_uniformity hU
 
 /-- A sequence of functions is equicontinuous at `x₀` if one of its tails `n ↦ F (n + N)` is,
 and its first `N` members are continuous at `x₀`. -/
@@ -48,5 +97,72 @@ theorem equicontinuousAt_of_equicontinuousAt_add {F : ℕ → X → α} {x₀ : 
   · exact hhead ⟨n, hn⟩
   · obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' hn
     exact htail k
+
+/-- Suppose that a family is equicontinuous at `x₀` on a set of indices belonging to a filter,
+and that its values at `x₀` eventually lie in a compact set `K`. From open target windows
+covering `K`, choose finitely many and a single compact source neighbourhood `P`. For every
+eventual index the window selected by the centre value contains the image of all of `P`.
+The neighbourhood lies in the prescribed `Q` and in every selected source window `V i`. -/
+theorem exists_finset_isCompact_mem_nhds_eventually_mapsTo_of_equicontinuousAt
+    {κ : Type*} [LocallyCompactSpace X] {l : Filter κ} {F : κ → X → α} {x₀ : X}
+    (hF : ∃ s ∈ l, EquicontinuousAt (fun k : s ↦ F k) x₀)
+    {Q : Set X} (hQ : Q ∈ 𝓝 x₀) {K : Set α} (hK : IsCompact K)
+    (hcentre : ∀ᶠ k in l, F k x₀ ∈ K)
+    (V : ι → Set X) (hV : ∀ i, V i ∈ 𝓝 x₀)
+    (W : ι → Set α) (hW : ∀ i, IsOpen (W i)) (hcover : K ⊆ ⋃ i, W i) :
+    ∃ (t : Finset ι) (P : Set X) (select : K → t),
+      IsCompact P ∧ P ∈ 𝓝 x₀ ∧ P ⊆ Q ∧ (∀ i ∈ t, P ⊆ V i) ∧
+        ∀ᶠ k in l, ∃ hk : F k x₀ ∈ K, MapsTo (F k) P (W (select ⟨F k x₀, hk⟩)) := by
+  classical
+  obtain ⟨t, ht⟩ := hK.elim_finite_subcover W hW hcover
+  have hfinite : K ⊆ ⋃ i : t, W i := by
+    rwa [iUnion_subtype (· ∈ t) fun i ↦ W i]
+  obtain ⟨U, hU, hLeb⟩ := lebesgue_number_lemma hK (fun i : t ↦ hW i) hfinite
+  choose select hselect using fun y : K ↦ hLeb y y.property
+  obtain ⟨s, hs, hEq⟩ := hF
+  have hNear := hEq (Prod.swap ⁻¹' U) (symm_le_uniformity hU)
+  have hSource : Q ∩ (⋂ i ∈ t, V i) ∈ 𝓝 x₀ :=
+    inter_mem hQ ((biInter_finset_mem _).2 fun i _ ↦ hV i)
+  obtain ⟨P, ⟨hPx, hP⟩, hSub⟩ := (compact_basis_nhds x₀).mem_iff.1 (inter_mem hSource hNear)
+  refine ⟨t, P, select, hP, hPx, fun _ hz ↦ (hSub hz).1.1, ?_, ?_⟩
+  · exact fun i hi _ hz ↦ mem_iInter₂.1 (hSub hz).1.2 i hi
+  · filter_upwards [hcentre, hs] with k hk hks
+    exact ⟨hk, fun _ hz ↦ hselect ⟨F k x₀, hk⟩ ((hSub hz).2 ⟨k, hks⟩)⟩
+
+/-- If a family `F : ι → β → α` between uniform spaces restricts on a set `S ∈ l` to a family
+uniformly equicontinuous on a totally bounded set `s`, and converges pointwise to `f` on `s`, then
+`F` converges uniformly to `f` on `s` along `l`. -/
+theorem tendstoUniformlyOn_of_uniformEquicontinuousOn {ι β α : Type*} [UniformSpace β]
+    [UniformSpace α] {l : Filter ι} {F : ι → β → α} {f : β → α} {s : Set β} {S : Set ι}
+    (hS : S ∈ l) (hF : UniformEquicontinuousOn (fun j : S ↦ F j.val) s) (hs : TotallyBounded s)
+    (hpt : ∀ x ∈ s, Tendsto (F · x) l (𝓝 (f x))) : TendstoUniformlyOn F f l s := by
+  rcases eq_or_neBot l with rfl | hl
+  · exact fun _ _ ↦ eventually_bot
+  have : (l.comap ((↑) : S → ι)).NeBot := hl.comap_of_range_mem (by rwa [Subtype.range_coe])
+  have hf : UniformContinuousOn f s :=
+    Filter.Tendsto.uniformContinuousOn_of_uniformEquicontinuousOn
+      (fun x hx ↦ (hpt x hx).comp tendsto_comap) hF
+  intro U hU
+  rcases comp_comp_symm_mem_uniformity_sets hU with ⟨V, hV, hVsymm, hVU⟩
+  let W : Set (β × β) :=
+    {xy | xy ∈ s ×ˢ s → (f xy.1, f xy.2) ∈ V ∧ ∀ j : S, (F j.val xy.1, F j.val xy.2) ∈ V}
+  have hW : W ∈ 𝓤 β := by
+    have h1 : {xy : β × β | xy ∈ s ×ˢ s → (f xy.1, f xy.2) ∈ V} ∈ 𝓤 β :=
+      mem_inf_principal.mp (hf hV)
+    have h2 : {xy : β × β | xy ∈ s ×ˢ s → ∀ j : S, (F j.val xy.1, F j.val xy.2) ∈ V} ∈ 𝓤 β :=
+      mem_inf_principal.mp (hF V hV)
+    filter_upwards [h1, h2] with xy hxy1 hxy2 hxy
+    exact ⟨hxy1 hxy, hxy2 hxy⟩
+  have hW' : W ∩ Prod.swap ⁻¹' W ∈ 𝓤 β := inter_mem hW (symm_le_uniformity hW)
+  obtain ⟨t, hts, htfin, hcov⟩ := hs.exists_subset hW'
+  have hconv : ∀ᶠ i in l, ∀ y ∈ t, (f y, F i y) ∈ V :=
+    (eventually_all_finite htfin).mpr fun y hy ↦
+      Eventually.mono (hpt y (hts hy) (SetRel.ball_mem_nhds (f y) hV)) fun _ h ↦ hVsymm.symm _ _ h
+  filter_upwards [hS, hconv] with i hiS hicov x hx
+  obtain ⟨y, hyt, hxy⟩ := Set.mem_iUnion₂.mp (hcov hx)
+  have h1 : (f x, f y) ∈ V := (hxy.1 ⟨hx, hts hyt⟩).1
+  have h2 : (f y, F i y) ∈ V := hicov y hyt
+  have h3 : (F i y, F i x) ∈ V := (hxy.2 ⟨hts hyt, hx⟩).2 ⟨i, hiS⟩
+  exact hVU ⟨_, ⟨_, h1, h2⟩, h3⟩
 
 end TauCeti

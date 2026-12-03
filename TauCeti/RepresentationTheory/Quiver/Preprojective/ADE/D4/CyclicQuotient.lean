@@ -12,9 +12,9 @@ import TauCeti.RepresentationTheory.Quiver.Preprojective.Signless.GraphGrading
 /-!
 # A positive-degree cyclic class in type `D₄` in characteristic two
 
-The closed walk `1 → 0 → 1 → 2 → 1` in the Bourbaki-labelled doubled `D₄` diagram survives
-modulo additive commutators in characteristic two. It has path degree four. Its nonzero cyclic
-class detects the bad characteristic of type `D` in the Hochschild calculations underlying
+The closed walk `2 → 3 → 2 → 1 → 2` in the doubled `D₄` diagram, numbered as in `CartanMatrix.D`,
+survives modulo additive commutators in characteristic two. It has path degree four. Its nonzero
+cyclic class detects the bad characteristic of type `D` in the Hochschild calculations underlying
 zigzag intrinsic formality.
 
 The existing Frobenius functional of `D₄` becomes symmetric when `2 = 0`: its Gram matrix on
@@ -51,17 +51,17 @@ section CommRing
 
 variable [CommRing k]
 
-/-- The Frobenius functional takes the closed degree-four walk through leaves `0` and `2`
+/-- The Frobenius functional takes the closed degree-four walk through leaves `3` and `1`
 to one, over every commutative coefficient ring. -/
 private theorem signlessPreprojectiveD4FrobeniusFunctional_cyclicWord :
-    φ (W [1, 2, 1, 0, 1]) = 1 := by
+    φ (W [2, 1, 2, 3, 2]) = 1 := by
   rw [signlessPreprojectiveD4FrobeniusFunctional_signlessWord k _]
   norm_num [List.reverse_cons]
 
-/-- In characteristic two, the closed walk through leaves `0` and `2` is not a sum of
+/-- In characteristic two, the closed walk through leaves `3` and `1` is not a sum of
 commutators. This is stronger than its nonvanishing in the algebra itself. -/
 theorem signlessWord_D4_cyclicWord_not_mem_commutatorSubmodule [Nontrivial k]
-    (h2 : (2 : k) = 0) : W [1, 2, 1, 0, 1] ∉ commutatorSubmodule k Π := by
+    (h2 : (2 : k) = 0) : W [2, 1, 2, 3, 2] ∉ commutatorSubmodule k Π := by
   intro hw
   have hker := (commutatorSubmodule_le_ker_iff (φ)).2
     (isSymmetricFrobeniusFunctional_signlessPreprojectiveD4FrobeniusFunctional k h2).apply_mul_comm
@@ -71,7 +71,7 @@ theorem signlessWord_D4_cyclicWord_not_mem_commutatorSubmodule [Nontrivial k]
 
 /-- The cyclic class of the explicit degree-four closed walk is nonzero when `2 = 0`. -/
 theorem mkQ_signlessWord_D4_cyclicWord_ne_zero [Nontrivial k] (h2 : (2 : k) = 0) :
-    (commutatorSubmodule k Π).mkQ (W [1, 2, 1, 0, 1]) ≠ 0 := by
+    (commutatorSubmodule k Π).mkQ (W [2, 1, 2, 3, 2]) ≠ 0 := by
   intro h
   exact signlessWord_D4_cyclicWord_not_mem_commutatorSubmodule k h2
     ((Submodule.Quotient.mk_eq_zero _).mp h)
@@ -105,7 +105,7 @@ theorem signlessPreprojectiveGrade_D4_four_le_commutatorSubmodule_iff :
     signlessPreprojectiveGrade k Q 4 ≤ commutatorSubmodule k Π ↔ (2 : k) ≠ 0 := by
   refine ⟨fun h h2 => ?_, fun h2 => ?_⟩
   · exact signlessWord_D4_cyclicWord_not_mem_commutatorSubmodule k h2
-      (h (signlessWord_mem_grade k zigzagD4Graph [1, 2, 1, 0, 1]))
+      (h (signlessWord_mem_grade k zigzagD4Graph [2, 1, 2, 3, 2]))
   · exact signlessPreprojectiveGrade_le_commutatorSubmodule k
       (d4Path_mem_commutatorSubmodule k (isUnit_iff_ne_zero.mpr h2)) (by decide)
 
@@ -120,7 +120,7 @@ theorem commutatorSubmodule_signlessPreprojectiveAlgebra_D4_eq_ker_iff :
     apply signlessWord_D4_cyclicWord_not_mem_commutatorSubmodule k h2
     rw [h, LinearMap.mem_ker, AlgHom.toLinearMap_apply]
     simp only [signlessWord_cons_cons, map_mul]
-    have hadj : zigzagD4Graph.Adj 2 1 := by decide
+    have hadj : zigzagD4Graph.Adj 1 2 := by decide
     rw [signlessArrow_of_adj k hadj,
       signlessPreprojectiveAugmentation_ofArrow, zero_mul]
   · exact commutatorSubmodule_signlessPreprojectiveAlgebra_eq_ker k

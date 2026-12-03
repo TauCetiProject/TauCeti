@@ -697,7 +697,7 @@ def filtrationCokernelIso (q : ℤ) :
         (homOfLE (CochainComplex.coe_le_coe_of_eq_add_one (rfl : q = q) rfl))) ≅
       (C.complexOn (Ioc (a q) (a (q + 1)))).extend ComplexShape.embeddingDownNat :=
   CochainComplex.cokernelFiltrationFunctorMapIsoOfIsColimit _ _
-    (fun q ↦ C.filtrationι (a q)) (C.filtration_eq_mk a) q _
+    (fun q ↦ C.filtrationι (a q)) (C.filtration_eq_mk a) (Int.le_add_one le_rfl : q ≤ q + 1) _
     (C.extendMap_complexOnInclusion_comp_filtrationι (ha (Int.le_add_one le_rfl))) _ _
     ((C.bandSequence_shortExact (ha (Int.le_add_one le_rfl))).extend
       ComplexShape.embeddingDownNat).gIsCokernel

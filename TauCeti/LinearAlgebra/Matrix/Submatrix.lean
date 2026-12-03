@@ -23,15 +23,41 @@ and packages them as the subgroup `TauCeti.matrixSymmetryGroup` of `Equiv.Perm`.
 off the entries of a reindexed matrix: `A.reindex eₘ eₙ = A'` gives `A' (eₘ a) (eₙ b) = A a b`
 (`Matrix.apply_apply_of_reindex_eq`), restricts triple products to chosen rows and columns
 (`Matrix.submatrix_mul_mul_submatrix`), and shows that the `n × m` matrix of an injection
-`f : m ↪ n` has a left inverse, its transpose (`Matrix.submatrix_one_mul_submatrix_one`). A left
+`f : m ↪ n` has a left inverse, its transpose (`Matrix.submatrix_one_mul_submatrix_one`), and
+therefore has injective `mulVec` (`Matrix.mulVec_submatrix_one_injective`). A left
 inverse of a matrix restricts to a left inverse of any injectively indexed family of its columns
-(`Matrix.submatrix_mul_submatrix_eq_one`).
+(`Matrix.submatrix_mul_submatrix_eq_one`). Restricting to fixed rows and columns is linear
+(`Matrix.submatrixLinearMap`).
 
 For the Cartan matrix of a Dynkin diagram these permutations are the diagram symmetries.
+
+For an entrywise twisted transpose `(g ^ σ)ᵀ`, selecting columns of `g` selects rows of a product
+`(g ^ σ)ᵀ J` (`Matrix.transpose_map_submatrix_mul`,
+`Matrix.transpose_map_submatrix_mul_mul_submatrix`), and a product with a vector vanishing at the
+indices `e (β)` of a splitting `e : β ⊕ α ≃ ν` only sees the columns `e (α)`
+(`Matrix.mulVec_eq_mulVec_comp_of_comp_eq_zero`).
 
 ## Main definitions
 
 * `TauCeti.matrixSymmetryGroup`: the group of permutations preserving a given square matrix.
+* `Matrix.submatrixLinearMap`: `Matrix.submatrix` with fixed reindexings, as a linear map.
+
+## Main results
+
+* `Matrix.submatrix_one_mul_submatrix_one`:
+  `(1 : Matrix n n α).submatrix f id * (1 : Matrix n n α).submatrix id f = 1`.
+* `Matrix.mulVec_submatrix_one_injective`: left multiplication by
+  `(1 : Matrix n n α).submatrix id f` is injective over any non-associative semiring `α`.
+* `Matrix.submatrix_mul_submatrix_eq_one`: a left inverse restricts to any injectively indexed
+  family of columns.
+
+## Provenance
+
+* `Matrix.mulVec_submatrix_one_injective` generalizes `New.inclMatrix_mulVecLin_injective` from
+  [BlockEmbeddings.lean](https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/Lib/General/LinearAlgebra/BlockEmbeddings.lean)
+  of `grh-lean` (commit `72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026
+  Anthropic, PBC) from fields to any `[NonAssocSemiring α]` without `[Fintype n]` or
+  `[DecidableEq m]`.
 -/
 
 public section
@@ -95,12 +121,58 @@ theorem apply_apply_of_reindex_eq {l m n o α : Type*} {A : Matrix m n α} {A' :
   subst h
   simp
 
+section SelectRowsColumns
+
+variable {l m n p A B F : Type*} [Fintype m] [Mul B] [AddCommMonoid B] [FunLike F A B] {σ : F}
+
+/-- The rows `f` of `(g ^ σ)ᵀ J` are `((g_{·, f}) ^ σ)ᵀ J`, where `^ σ` applies `σ : A → B` to every
+entry. -/
+theorem transpose_map_submatrix_mul (g : Matrix m l A) (J : Matrix m n B) (f : p → l) :
+    ((g.submatrix id f).map σ)ᵀ * J = ((g.map σ)ᵀ * J).submatrix f id := by
+  rw [← submatrix_map, transpose_submatrix]
+  simpa only [Equiv.coe_refl, submatrix_id_id] using
+    submatrix_mul_equiv (g.map σ)ᵀ J f (Equiv.refl m) id
+
+/-- With `^ σ` applying `σ : A → B` to every entry, `((g_{·, f}) ^ σ)ᵀ J N_{·, h}` is the block
+`(f, h)` of `(g ^ σ)ᵀ J N`. -/
+theorem transpose_map_submatrix_mul_mul_submatrix {o q : Type*} [Fintype n] (g : Matrix m l A)
+    (J : Matrix m n B) (N : Matrix n o B) (f : p → l) (h : q → o) :
+    ((g.submatrix id f).map σ)ᵀ * J * N.submatrix id h = ((g.map σ)ᵀ * J * N).submatrix f h := by
+  rw [← submatrix_map, transpose_submatrix, submatrix_mul_mul_submatrix]
+
+end SelectRowsColumns
+
+/-- A product `H *ᵥ x`, where `x` vanishes at the indices `e (β)` of a splitting `e : β ⊕ α ≃ ν`,
+only involves the columns `e (α)` of `H` and the entries `e (α)` of `x`: `x` is the zero extension
+of its entries at `e (α)` (`Matrix.mulVec_extend_zero`). -/
+theorem mulVec_eq_mulVec_comp_of_comp_eq_zero {A ν β α m : Type*} [NonUnitalNonAssocSemiring A]
+    [Fintype ν] [Fintype α] {H : Matrix m ν A} {x : ν → A} (e : β ⊕ α ≃ ν)
+    (hx : x ∘ e ∘ Sum.inl = 0) :
+    H *ᵥ x = H.submatrix id (e ∘ Sum.inr) *ᵥ (x ∘ e ∘ Sum.inr) := by
+  have hinj : Function.Injective (e ∘ Sum.inr) := e.injective.comp Sum.inr_injective
+  have hext : (e ∘ Sum.inr).extend (x ∘ e ∘ Sum.inr) 0 = x := by
+    funext j
+    obtain ⟨b | a, rfl⟩ := e.surjective j
+    · rw [Function.extend_apply' _ _ _ fun ⟨a, ha⟩ ↦ Sum.inr_ne_inl (e.injective ha)]
+      exact (congrFun hx b).symm
+    · exact hinj.extend_apply _ _ a
+  rw [← mulVec_extend_zero hinj, hext]
+
 /-- The `n × m` matrix of an injection `f : m ↪ n` and its transpose compose to the identity of
 `m`: the columns of the first are distinct standard basis vectors. -/
 theorem submatrix_one_mul_submatrix_one {m n α : Type*} [Fintype n] [DecidableEq m]
     [DecidableEq n] [NonAssocSemiring α] (f : m ↪ n) :
     (1 : Matrix n n α).submatrix f id * (1 : Matrix n n α).submatrix id f = 1 := by
   rw [← submatrix_mul _ _ _ _ _ Function.bijective_id, Matrix.one_mul, submatrix_one_embedding]
+
+/-- Over any non-associative semiring `α`, left multiplication by
+`(1 : Matrix n n α).submatrix id f` is injective for every embedding `f : m ↪ n`. -/
+theorem mulVec_submatrix_one_injective {m n : Type*} [Fintype m] [DecidableEq n]
+    (α : Type*) [NonAssocSemiring α] (f : m ↪ n) :
+    Function.Injective ((1 : Matrix n n α).submatrix id f).mulVec := fun _ _ h ↦ by
+  classical
+  exact funext fun i ↦ by
+    simpa [Matrix.mulVec, dotProduct, Matrix.one_apply, f.injective.eq_iff] using congrFun h (f i)
 
 /-- A left inverse `T` of `v` restricts to a left inverse of the columns of `v` indexed by an
 injective `e`.
@@ -113,5 +185,19 @@ theorem submatrix_mul_submatrix_eq_one {l m n α : Type*} [Fintype n] [Decidable
     [DecidableEq m] [NonAssocSemiring α] {T : Matrix m n α} {v : Matrix n m α} {e : l → m}
     (he : Function.Injective e) (hT : T * v = 1) : T.submatrix e id * v.submatrix id e = 1 := by
   rw [← submatrix_mul _ _ _ _ _ Function.bijective_id, hT, submatrix_one _ he]
+
+/-- `Matrix.submatrix` with fixed reindexings `r` of the rows and `c` of the columns, as an
+`R`-linear map. -/
+def submatrixLinearMap (R : Type*) {l m n o α : Type*} [Semiring R] [AddCommMonoid α]
+    [Module R α] (r : l → m) (c : o → n) : Matrix m n α →ₗ[R] Matrix l o α where
+  toFun A := A.submatrix r c
+  map_add' _ _ := rfl
+  map_smul' _ _ := rfl
+
+@[simp]
+theorem submatrixLinearMap_apply (R : Type*) {l m n o α : Type*} [Semiring R] [AddCommMonoid α]
+    [Module R α] (r : l → m) (c : o → n) (A : Matrix m n α) :
+    submatrixLinearMap R r c A = A.submatrix r c :=
+  (rfl)
 
 end Matrix

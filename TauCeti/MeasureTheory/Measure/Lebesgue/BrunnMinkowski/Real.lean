@@ -141,7 +141,7 @@ theorem mul_volume_add_mul_volume_le {A B : Set ℝ} (hAn : A.Nonempty) (hBn : B
     ENNReal.ofReal c * volume A + ENNReal.ofReal d * volume B ≤
       volume (c • A + d • B) := by
   have h := volume_add_volume_le_of_nullMeasurableSet (hAn.smul_set (a := c)) hBn.smul_set
-    (Measure.NullMeasurableSet.const_smul hBm d)
+    (MeasureTheory.NullMeasurableSet.const_smul hBm d)
   simp only [Measure.addHaar_smul, Module.finrank_self, pow_one] at h
   exact le_trans (add_le_add
     (mul_le_mul_left (ENNReal.ofReal_le_ofReal (le_abs_self c)) _)

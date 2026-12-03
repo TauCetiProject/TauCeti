@@ -14,7 +14,8 @@ public import Mathlib.Data.Int.Cast.Lemmas
 
 Coefficient maps preserve the Laurent variable and map constant Laurent polynomials through the
 coefficient homomorphism. The lemmas `LaurentPolynomial.mapAlgHom_C` and
-`LaurentPolynomial.mapAlgHom_T` record these identities for algebra homomorphisms.
+`LaurentPolynomial.mapAlgHom_T` record these identities for algebra homomorphisms, and
+`LaurentPolynomial.mapRingHom_C` and `LaurentPolynomial.mapRingHom_T` for ring homomorphisms.
 
 Mathlib's `LaurentPolynomial.eval₂` substitutes a unit of a *commutative* semiring into a Laurent
 polynomial.  The Laurent coefficient ring of graded `K`-theory has to act on abelian groups, so it
@@ -41,7 +42,8 @@ every `R[T;T⁻¹]`-module. That automorphism is what a shift-compatible invaria
   integer powers, and behavior under Laurent algebra maps.
 * `TauCeti.laurentTAut`: the action of `T` as an additive automorphism under a
   `DistribMulAction (LaurentPolynomial R) N`; Laurent modules are a specialization.
-* `LaurentPolynomial.rescale`: the rescaling `T ↦ c T` by a unit `c` of the coefficients.
+* `LaurentPolynomial.rescale`: the rescaling `T ↦ c T` by a unit `c` of the coefficients; it
+  multiplies the coefficient of `Tⁿ` by `cⁿ` (`LaurentPolynomial.coeff_rescale`).
 
 ## Main results
 
@@ -61,6 +63,8 @@ every `R[T;T⁻¹]`-module. That automorphism is what a shift-compatible invaria
 * `TauCeti.laurentEval_eq_eval₂`: over a commutative target, this evaluation is Mathlib's
   `LaurentPolynomial.eval₂`.
 * `LaurentPolynomial.hom_eval₂`: a ring homomorphism commutes with `LaurentPolynomial.eval₂`.
+* `LaurentPolynomial.algebraMap_T_zpow`: into a division ring, `T n` maps to the `n`-th power of
+  the image of `T`.
 * `LaurentPolynomial.laurentEval_one_eq_sum`: evaluating a Laurent polynomial at `1` sums its
   coefficients.
 * `LaurentPolynomial.eval₂_id_one_eq_sum_coeff`: so does `LaurentPolynomial.eval₂` at `T = 1`.
@@ -99,6 +103,23 @@ theorem mapAlgHom_C (φ : A →ₐ[R] B) (a : A) :
 theorem mapAlgHom_T (φ : A →ₐ[R] B) (n : ℤ) :
     (AddMonoidAlgebra.mapAlgHom ℤ φ) (T n) = T n := by
   simp only [T, AddMonoidAlgebra.mapAlgHom_single, map_one]
+
+/-- A map of Laurent coefficient rings maps constant Laurent polynomials coefficientwise. -/
+@[simp]
+theorem mapRingHom_C (f : A →+* B) (a : A) :
+    AddMonoidAlgebra.mapRingHom ℤ f (C a) = C (f a) := by
+  rw [← single_eq_C, AddMonoidAlgebra.mapRingHom_single, single_eq_C]
+
+/-- A map of Laurent coefficient rings commutes with the inclusion of constants. -/
+theorem mapRingHom_comp_C (f : A →+* B) :
+    (AddMonoidAlgebra.mapRingHom ℤ f).comp C = C.comp f :=
+  RingHom.ext (mapRingHom_C f)
+
+/-- A map of Laurent coefficient rings fixes every Laurent monomial. -/
+@[simp]
+theorem mapRingHom_T (f : A →+* B) (n : ℤ) :
+    AddMonoidAlgebra.mapRingHom ℤ f (T n) = T n := by
+  simp only [T, AddMonoidAlgebra.mapRingHom_single, map_one]
 
 /-- The Laurent monomial of a finite sum of exponents is the product of the monomials. -/
 theorem T_sum {ι : Type*} (s : Finset ι) (f : ι → ℤ) :
@@ -142,6 +163,18 @@ theorem hom_eval₂ {R S U : Type*} [CommSemiring R] [CommSemiring S] [CommSemir
   induction p using LaurentPolynomial.induction_on' with
   | add p q hp hq => rw [map_add, map_add, map_add, hp, hq]
   | C_mul_T n a => simp [eval₂_C_mul_T, ← map_zpow]
+
+/-- In a division ring `B` that is an `R[T;T⁻¹]`-algebra, the Laurent monomial `T n` maps to the
+`n`-th integer power of the image of `T`. -/
+theorem algebraMap_T_zpow {R B : Type*} [CommSemiring R] [DivisionRing B] [Algebra R[T;T⁻¹] B]
+    (n : ℤ) : algebraMap R[T;T⁻¹] B (T n) = algebraMap R[T;T⁻¹] B (T 1) ^ n := by
+  have h₀ : algebraMap R[T;T⁻¹] B (T 1) ≠ 0 := ((isUnit_T 1).map _).ne_zero
+  have h₁ : algebraMap R[T;T⁻¹] B (T (-1)) = (algebraMap R[T;T⁻¹] B (T 1))⁻¹ :=
+    eq_inv_of_mul_eq_one_right (by rw [← map_mul, ← T_add, add_neg_cancel, T_zero, map_one])
+  induction n using Int.induction_on with
+  | zero => simp
+  | succ n ih => rw [T_add, map_mul, ih, zpow_add_one₀ h₀]
+  | pred n ih => rw [sub_eq_add_neg, T_add, map_mul, ih, h₁, zpow_add₀ h₀, zpow_neg_one]
 
 end LaurentPolynomial
 
@@ -431,6 +464,16 @@ theorem genericUnit_zpow_val (n : ℤ) :
       rw [sub_eq_add_neg, zpow_add, zpow_neg_one, Units.val_mul, ih, genericUnit_inv,
         ← LaurentPolynomial.T_add]
 
+variable {A} in
+/-- A map of coefficient rings sends the generic unit to the generic unit. -/
+@[simp]
+theorem units_map_mapRingHom_genericUnit {B : Type*} [Semiring B] (f : A →+* B) :
+    Units.map (AddMonoidAlgebra.mapRingHom ℤ f : A[T;T⁻¹] →* B[T;T⁻¹]) (genericUnit A) =
+      genericUnit B :=
+  Units.ext <| by
+    simp only [Units.coe_map, MonoidHom.coe_ofClass, genericUnit_val]
+    exact mapRingHom_T f 1
+
 end GenericUnit
 
 variable (A : Type*) [CommSemiring A]
@@ -476,6 +519,18 @@ theorem rescale_rescale (c d : Aˣ) (p : A[T;T⁻¹]) :
 @[simp]
 theorem rescale_one : rescale A 1 = AlgHom.id A A[T;T⁻¹] :=
   (laurentEval_unique _ _ (by simp)).symm
+
+/-- Rescaling by `c` multiplies the coefficient of `Tⁿ` by `cⁿ`. -/
+@[simp]
+theorem coeff_rescale (c : Aˣ) (p : A[T;T⁻¹]) (n : ℤ) :
+    (rescale A c p).coeff n = ((c ^ n : Aˣ) : A) * p.coeff n := by
+  induction p using LaurentPolynomial.induction_on' with
+  | add p r hp hr => simp only [map_add, AddMonoidAlgebra.coeff_add, Finsupp.add_apply, hp, hr,
+      mul_add]
+  | C_mul_T m a =>
+    rw [map_mul, rescale_C, rescale_T, ← mul_assoc, ← map_mul]
+    simp only [← single_eq_C_mul_T, AddMonoidAlgebra.coeff_single, Finsupp.single_apply]
+    split_ifs with h <;> simp [h, mul_comm]
 
 /-- If `x` commutes with a unit `u` up to the scalar `c`, that is `x u = c u x`, then moving `x`
 past the evaluation of a Laurent polynomial `p` at `u` rescales `p` by `c`. -/

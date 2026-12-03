@@ -31,6 +31,8 @@ through the constant functions. These constructions are inverse to each other.
 * `TopCat.locallyConstantRingCatSheaf X R`: the sheaf of rings of locally constant `R`-valued
   functions on `X`, and, for commutative `R`, `TopCat.locallyConstantSheaf X R`, the same sheaf as
   a sheaf of commutative rings.
+* `TopCat.locallyConstantAddCommGrpSheaf X R`: the same sheaf as a sheaf of abelian groups; for
+  `R = ℤ` it is the sheaf `ℤ_X` of locally constant integer-valued functions.
 * `TopCat.Sheaf.instModuleLocallyConstant`: the module structure over `LocallyConstant U R` on the
   sections over `U` of a sheaf of `R`-modules.
 * `TopCat.Sheaf.toLocallyConstantModule F`: a sheaf of `R`-modules as a sheaf of `R_X`-modules.
@@ -160,6 +162,27 @@ lemma locallyConstantRingCatSheafMap_comp (φ : R →+* S) (ψ : S →+* T) :
       locallyConstantRingCatSheafMap X φ ≫ locallyConstantRingCatSheafMap X ψ := by
   ext
   rfl
+
+variable (R) in
+/-- The sheaf of abelian groups of locally constant `R`-valued functions on `X`: the sheaf `R_X` of
+rings of `TopCat.locallyConstantRingCatSheaf` with its additive structure. For `R = ℤ` this is the
+sheaf `ℤ_X` of locally constant integer-valued functions, the kernel of the exponential map of
+smooth functions with values in a circle. -/
+@[expose] def locallyConstantAddCommGrpSheaf : X.Sheaf AddCommGrpCat.{u} :=
+  (sheafCompose _ (forget₂ RingCat AddCommGrpCat.{u})).obj (locallyConstantRingCatSheaf X R)
+
+variable (R) in
+@[simp]
+theorem locallyConstantAddCommGrpSheaf_obj_obj (U : (Opens X)ᵒᵖ) :
+    (locallyConstantAddCommGrpSheaf X R).obj.obj U = AddCommGrpCat.of (LocallyConstant U.unop R) :=
+  (rfl)
+
+variable {X} in
+@[simp]
+theorem locallyConstantAddCommGrpSheaf_obj_map_apply {U V : (Opens X)ᵒᵖ} (i : U ⟶ V)
+    (f : LocallyConstant U.unop R) :
+    (locallyConstantAddCommGrpSheaf X R).obj.map i f =
+      f.comap ⟨Set.inclusion i.unop.le, continuous_inclusion i.unop.le⟩ := (rfl)
 
 end Ring
 

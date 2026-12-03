@@ -54,6 +54,8 @@ of `u`.
   `a ^ n ∣ b ^ n ↔ a ∣ b` in `R`.
 * `IsIntegrallyClosedIn.exists_algebraMap_eq_of_pow_eq_algebraMap`: an element of `A` some nonzero
   power of which is the image of a unit of `R` is itself the image of a unit of `R`.
+* `IsIntegrallyClosedIn.exists_units_map_eq_of_zpow_eq`: the same for unit groups and integer
+  exponents, i.e. `Rˣ` is saturated in `Aˣ`.
 * `IsIntegrallyClosedIn.of_ringEquiv`: transport along a semilinear ring isomorphism.
 * `IsIntegrallyClosedIn.of_isLocalization_of_le_powers`: `R` is integrally closed in its
   localization at any submonoid of the powers of a nonzerodivisor `x` with `R ⧸ (x)` reduced.
@@ -62,6 +64,8 @@ of `u`.
   the radical of `(x)` has a nonzerodivisor generator.
 * `Subring.isIntegrallyClosedIn_comap`: the preimage of an integrally closed subring is integrally
   closed.
+* `Subring.integralClosure_adjoin_toSubring_le_iff`: for a subring `U` integrally closed in `K`
+  and a set `s : Set K`, `(integralClosure (Algebra.adjoin S s) K).toSubring ≤ U ↔ S ≤ U ∧ s ⊆ U`.
 * `Subring.isIntegrallyClosedIn_map_of_ker_le`: a surjective ring homomorphism carries an
   integrally closed subring containing its kernel to an integrally closed subring.
 * `Subring.mem_of_pow_mem_of_isIntegrallyClosedIn`: a subring integrally closed in `A` contains
@@ -133,6 +137,22 @@ theorem exists_algebraMap_eq_of_pow_eq_algebraMap {n : ℕ} (hn : n ≠ 0) {x : 
     (h ▸ isIntegral_algebraMap)
   have ha : a ^ n = w := IsIntegralClosure.algebraMap_injective R R A (by rw [map_pow, h])
   exact ⟨((isUnit_pow_iff hn).mp (ha ▸ w.isUnit)).unit, rfl⟩
+
+/-- If `R` is integrally closed in `A`, a unit of `A` some nonzero integer power of which comes from
+`Rˣ` itself comes from `Rˣ`: the image of `Rˣ` in `Aˣ` is saturated. This is the unit-group,
+integer-exponent form of `exists_algebraMap_eq_of_pow_eq_algebraMap`. -/
+theorem exists_units_map_eq_of_zpow_eq {n : ℤ} (hn : n ≠ 0) {y : Aˣ} {w : Rˣ}
+    (h : y ^ n = Units.map (algebraMap R A : R →* A) w) :
+    ∃ v : Rˣ, Units.map (algebraMap R A : R →* A) v = y := by
+  obtain ⟨m, rfl | rfl⟩ := Int.eq_nat_or_neg n
+  · have hm : m ≠ 0 := by rintro rfl; exact hn rfl
+    obtain ⟨v, hv⟩ := exists_algebraMap_eq_of_pow_eq_algebraMap hm (w := w)
+      (x := (y : A)) (by simpa using congr(($h : A)))
+    exact ⟨v, Units.ext (by simpa using hv)⟩
+  · have hm : m ≠ 0 := by rintro rfl; exact hn rfl
+    obtain ⟨v, hv⟩ := exists_algebraMap_eq_of_pow_eq_algebraMap hm (w := w⁻¹)
+      (x := (y : A)) (by simpa using congr(((($h)⁻¹ : Aˣ) : A)))
+    exact ⟨v, Units.ext (by simpa using hv)⟩
 
 /-- If `k` is integrally closed in `A`, an element of `A` outside the line `k ∙ 1` is
 transcendental over `k`. -/
@@ -212,7 +232,8 @@ theorem of_isLocalization_away_of_radical_eq_span {R A : Type*} [CommRing R] [Co
     h ▸ Ideal.le_radical (Ideal.mem_span_singleton_self x)
   obtain ⟨n, hn⟩ := (h ▸ Ideal.mem_span_singleton_self g : g ∈ (Ideal.span {x}).radical)
   have : IsLocalization.Away g A :=
-    IsLocalization.Away.of_dvd_of_dvd_pow hxg (Ideal.mem_span_singleton.mp hn)
+    IsLocalization.Away.of_dvd_pow_of_dvd_pow (m := 1) (by simpa using hxg)
+      (Ideal.mem_span_singleton.mp hn)
   have : IsReduced (R ⧸ Ideal.span {g}) :=
     (Ideal.isRadical_iff_quotient_reduced _).mp (h ▸ Ideal.radical_isRadical _)
   exact of_isLocalization_away hg
@@ -357,3 +378,17 @@ theorem IsIntegrallyClosed.isSquare_algebraMap_iff {R : Type*} [CommRing R] [IsI
     two_pos (by rw [sq, ← hr]; exact isIntegral_algebraMap)
   rw [← map_mul, (IsFractionRing.injective R K).eq_iff] at hr
   exact ⟨y, hr⟩
+
+/-- Universal property of the integral closure of `Algebra.adjoin S s` in `K`: when a subring
+`U ≤ K` is integrally closed in `K`, `(integralClosure (Algebra.adjoin S s) K).toSubring ≤ U`
+holds if and only if `S ≤ U` and `s ⊆ U`. -/
+theorem Subring.integralClosure_adjoin_toSubring_le_iff {K : Type*} [CommRing K]
+    {S U : Subring K} {s : Set K} [IsIntegrallyClosedIn U K] :
+    (integralClosure (Algebra.adjoin S s) K).toSubring ≤ U ↔ S ≤ U ∧ s ⊆ U := by
+  rw [Subring.integralClosure_le_iff]
+  refine ⟨fun h ↦ ⟨fun x hx ↦ h (algebraMap S _ ⟨x, hx⟩),
+      fun z hz ↦ h ⟨z, Algebra.subset_adjoin hz⟩⟩,
+    fun ⟨hSU, hsU⟩ r ↦ ?_⟩
+  exact Algebra.adjoin_induction (p := fun y _ ↦ y ∈ U)
+    (fun z hz ↦ hsU hz)
+    (fun a ↦ hSU a.property) (fun _ _ _ _ ↦ U.add_mem) (fun _ _ _ _ ↦ U.mul_mem) r.property
