@@ -57,13 +57,45 @@ noncomputable def upperLeftDini (f : ℝ → ℝ) (x : ℝ) : EReal :=
 noncomputable def lowerLeftDini (f : ℝ → ℝ) (x : ℝ) : EReal :=
   liminf (fun y ↦ (slope f x y : EReal)) (𝓝[<] x)
 
+/-- The upper right Dini derivative is the `limsup` of the slope over the right punctured
+neighborhood. -/
+theorem upperRightDini_def (f : ℝ → ℝ) (x : ℝ) :
+    upperRightDini f x = limsup (fun y ↦ (slope f x y : EReal)) (𝓝[>] x) := (rfl)
+
+/-- The lower right Dini derivative is the `liminf` of the slope over the right punctured
+neighborhood. -/
+theorem lowerRightDini_def (f : ℝ → ℝ) (x : ℝ) :
+    lowerRightDini f x = liminf (fun y ↦ (slope f x y : EReal)) (𝓝[>] x) := (rfl)
+
+/-- The upper left Dini derivative is the `limsup` of the slope over the left punctured
+neighborhood. -/
+theorem upperLeftDini_def (f : ℝ → ℝ) (x : ℝ) :
+    upperLeftDini f x = limsup (fun y ↦ (slope f x y : EReal)) (𝓝[<] x) := (rfl)
+
+/-- The lower left Dini derivative is the `liminf` of the slope over the left punctured
+neighborhood. -/
+theorem lowerLeftDini_def (f : ℝ → ℝ) (x : ℝ) :
+    lowerLeftDini f x = liminf (fun y ↦ (slope f x y : EReal)) (𝓝[<] x) := (rfl)
+
+/-- The lower right Dini derivative is at most the upper right Dini derivative. -/
+theorem lowerRightDini_le_upperRightDini (f : ℝ → ℝ) (x : ℝ) :
+    lowerRightDini f x ≤ upperRightDini f x := by
+  rw [lowerRightDini_def, upperRightDini_def]
+  exact Filter.liminf_le_limsup
+
+/-- The lower left Dini derivative is at most the upper left Dini derivative. -/
+theorem lowerLeftDini_le_upperLeftDini (f : ℝ → ℝ) (x : ℝ) :
+    lowerLeftDini f x ≤ upperLeftDini f x := by
+  rw [lowerLeftDini_def, upperLeftDini_def]
+  exact Filter.liminf_le_limsup
+
 /-- A real function has derivative `d` from the right at `x` exactly when both right Dini
 derivatives equal `(d : EReal)`. -/
 theorem hasDerivWithinAt_Ioi_iff_dini {f : ℝ → ℝ} {d x : ℝ} :
     HasDerivWithinAt f d (Ioi x) x ↔
       upperRightDini f x = (d : EReal) ∧ lowerRightDini f x = (d : EReal) := by
   rw [hasDerivWithinAt_iff_tendsto_slope' self_notMem_Ioi, ← EReal.tendsto_coe]
-  rw [upperRightDini.eq_1, lowerRightDini.eq_1]
+  rw [upperRightDini_def, lowerRightDini_def]
   exact ⟨fun h ↦ ⟨h.limsup_eq, h.liminf_eq⟩, fun h ↦ tendsto_of_liminf_eq_limsup h.2 h.1⟩
 
 /-- A real function has derivative `d` from the left at `x` exactly when both left Dini
@@ -72,7 +104,7 @@ theorem hasDerivWithinAt_Iio_iff_dini {f : ℝ → ℝ} {d x : ℝ} :
     HasDerivWithinAt f d (Iio x) x ↔
       upperLeftDini f x = (d : EReal) ∧ lowerLeftDini f x = (d : EReal) := by
   rw [hasDerivWithinAt_iff_tendsto_slope' self_notMem_Iio, ← EReal.tendsto_coe]
-  rw [upperLeftDini.eq_1, lowerLeftDini.eq_1]
+  rw [upperLeftDini_def, lowerLeftDini_def]
   exact ⟨fun h ↦ ⟨h.limsup_eq, h.liminf_eq⟩, fun h ↦ tendsto_of_liminf_eq_limsup h.2 h.1⟩
 
 /-- A real function has derivative `d` at `x` exactly when all four Dini derivatives equal
