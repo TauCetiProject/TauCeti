@@ -104,9 +104,8 @@ theorem Measure.completionMeasuredSetsIsometryEquiv_symm_mk (μ : Measure α)
     (hst : (s : Set (NullMeasurableSpace α μ)) =ᵐ[μ] (t : Set α)) :
     μ.completionMeasuredSetsIsometryEquiv.symm (SeparationQuotient.mk s) =
       SeparationQuotient.mk t := by
-  apply μ.completionMeasuredSetsIsometryEquiv.injective
-  rw [IsometryEquiv.apply_symm_apply, Measure.completionMeasuredSetsIsometryEquiv_mk,
-    SeparationQuotient.mk_eq_mk]
-  exact ((MeasuredSets.inseparable_toCompletion_iff t s).2 hst.symm).symm
+  rw [IsometryEquiv.symm_apply_eq, eq_comm, Measure.completionMeasuredSetsIsometryEquiv_mk,
+    SeparationQuotient.mk_eq_mk, MeasuredSets.inseparable_toCompletion_iff]
+  exact hst.symm
 
 end MeasureTheory
