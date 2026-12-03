@@ -751,8 +751,8 @@ theorem MeasureTheory.Measure.measure_compl_eq_top_of_isCompact_closure_of_isMul
   -- infinite mass, and the two complements have the same measure.
   obtain ⟨g, hg⟩ := exists_disjoint_smul_of_isCompact hs hs
   have h := measure_union_le (μ := μ) (closure s)ᶜ (g • closure s)ᶜ
-  rw [← Set.compl_inter, hg.inter_eq, Set.compl_empty, measure_univ_of_isMulLeftInvariant μ,
-    ← Set.smul_set_compl, measure_smul, top_le_iff, ENNReal.add_eq_top, or_self] at h
-  exact top_unique (h.ge.trans (measure_mono (Set.compl_subset_compl.2 subset_closure)))
+  rw [← Set.compl_inter, hg.inter_eq, ← Set.smul_set_compl, measure_smul] at h
+  have h' : μ (closure s)ᶜ = ∞ := by simpa [measure_univ_of_isMulLeftInvariant μ] using h
+  exact top_unique (h'.ge.trans (measure_mono (Set.compl_subset_compl.2 subset_closure)))
 
 end ComplCompact

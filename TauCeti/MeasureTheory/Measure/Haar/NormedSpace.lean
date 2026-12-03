@@ -653,8 +653,8 @@ theorem mul_measureReal_ball_le_measureReal_ball_inter_iff
   rw [mu.addHaar_closedBall_eq_addHaar_ball, measure_congr
     ((mu.addHaar_closedBall_ae_eq_ball x r).inter Filter.EventuallyEqSet.rfl),
     ← ENNReal.toReal_le_toReal (ENNReal.mul_ne_top ENNReal.coe_ne_top measure_ball_lt_top.ne)
-      measure_ball_inter_ne_top, ENNReal.toReal_mul, ENNReal.coe_toReal, measureReal_def,
-    measureReal_def]
+      measure_ball_inter_ne_top]
+  simp [measureReal_def]
 
 /-- A null-measurable set inside a closed ball of radius `r` agrees up to a null set with this
 closed ball if and only if it has the measure of some closed ball of radius `r`. -/
@@ -1022,7 +1022,8 @@ theorem measurePreserving_iff_abs_det_eq_one
     have hdet' : LinearMap.det (T.contLinear : E →ₗ[ℝ] E) = 0 := hdet
     have h0 : μ (Set.range T) = 0 := by
       rw [← Set.image_univ, hT0, Set.image_comp, Set.image_add_right, measure_preimage_add_right,
-        Measure.addHaar_image_continuousLinearMap, hdet', abs_zero, ENNReal.ofReal_zero, zero_mul]
+        Measure.addHaar_image_continuousLinearMap, hdet']
+      simp
     simp only [hdet, abs_zero, zero_ne_one, iff_false]
     intro hmp
     have h := hmp.measure_preimage (NullMeasurableSet.of_null h0)
