@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Fredholm.DeterminantLine.Regularity
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.Atlas
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.Exponent
+public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.Orientation
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Torus.ComplexReference
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Torus.FrameChange
 
@@ -42,6 +43,13 @@ determinant sign.
   bijective complex-linear operator `∂bar + ν` has sign `1`
   (`TauCeti.detLineSign_torusCanonicalDetLineOrientation_zero`), and a complex-linear operator
   never has sign `-1` (`TauCeti.detLineSign_torusCanonicalDetLineOrientation_ne_neg_one`).
+* **The sign as a real Cauchy–Riemann operator.** The canonical orientation of a smooth real
+  Cauchy–Riemann operator on any bundle
+  (`TauCeti.IsRealCauchyRiemannOperator.canonicalDetLineOrientation`) is read from its
+  complex-linear part, which for `D` is `∂bar + ν`, and does not depend on the complex-linear
+  reference. So the determinant sign of `D` defined here is its determinant sign as a real
+  Cauchy–Riemann operator, by
+  `TauCeti.detLineSign_torusCanonicalDetLineOrientation_eq_detLineSign_canonicalDetLineOrientation`.
 
 * **Independence of the exponent.** For `1 < p ≤ p' < ∞`, lowering the exponent identifies the
   kernels and cokernels of the realizations at `p'` and at `p`, by elliptic regularity
@@ -86,6 +94,8 @@ among the three twisted ones (`TauCeti.twistIndex`).
 
 ## Main results
 
+* `TauCeti.detLineSign_torusCanonicalDetLineOrientation_eq_detLineSign_canonicalDetLineOrientation`:
+  the determinant sign is the determinant sign of the operator as a real Cauchy–Riemann operator.
 * `TauCeti.detLineSign_torusCanonicalDetLineOrientation_of_forall_bijective`: the determinant sign
   is `1` along an invertible segment.
 * `TauCeti.torusCanonicalDetLineOrientation_zero`: the canonical orientation of the
@@ -193,6 +203,42 @@ theorem detLineSign_torusCanonicalDetLineOrientation_zero (hp : 1 < p) (hp_top :
   detLineSign_torusCanonicalDetLineOrientation_of_forall_bijective (A := A) (hν := hν)
     (μ := fun _ ↦ 0) (hμ := contMDiff_const) hp hp_top fun t _ ↦ by
     simpa using hb
+
+/-- **The determinant sign of the normal operator of a torus is its determinant sign as a real
+Cauchy–Riemann operator.** The canonical orientation of `∂bar + ν + μ conj` defined here is read
+from the complex-linear reference `∂bar + ν`; the canonical orientation of a smooth real
+Cauchy–Riemann operator (`TauCeti.IsRealCauchyRiemannOperator.canonicalDetLineOrientation`) is read
+from its complex-linear part, and it can be read from any smooth complex-linear reference
+(`TauCeti.IsRealCauchyRiemannOperator.canonicalDetLineOrientation_eq`). The two realizations
+of the references, and of the operator, agree (`TauCeti.torusCauchyRiemannSobolevL_def`), so the
+two determinant signs agree. -/
+theorem detLineSign_torusCanonicalDetLineOrientation_eq_detLineSign_canonicalDetLineOrientation
+    (hp : 1 < p) (hp_top : p ≠ ⊤) :
+    (torusCanonicalDetLineOrientation A hν hμ hp hp_top).detLineSign =
+      ((isRealCauchyRiemannOperator_torusCauchyRiemannOperator ν μ).canonicalDetLineOrientation A
+        (contMDiffCovariantDerivativeOn_torusCauchyRiemannOperator le_rfl hν hμ) hp
+        hp_top).detLineSign := by
+  have hD₀ := isRealCauchyRiemannOperator_torusCauchyRiemannOperator (Λ := Λ) ν fun _ ↦ 0
+  have hD₀s := contMDiffCovariantDerivativeOn_torusCauchyRiemannOperator le_rfl hν
+    (contMDiff_const (c := (0 : ℂ)))
+  have hD₀c := isComplexLinearOperator_torusCauchyRiemannOperator (Λ := Λ) ν
+  rw [(isRealCauchyRiemannOperator_torusCauchyRiemannOperator ν μ).canonicalDetLineOrientation_eq A
+      (contMDiffCovariantDerivativeOn_torusCauchyRiemannOperator le_rfl hν hμ) hD₀ hD₀s hD₀c hp
+      hp_top,
+    torusCanonicalDetLineOrientation_def]
+  -- The identity isomorphisms carry the orientation read from the realization of `∂bar + ν` to the
+  -- orientation read from the same operator written as a generic realization.
+  exact (Module.Ray.detLineSign_map_detLineCongr _ _ _ _).symm.trans <| congrArg _ <|
+    IsComplexLinearMap.map_detLineCongr_canonicalDetLineOrientation
+      (isComplexLinearMap_torusCauchyRiemannSobolevL A hν p)
+      (isFredholm_torusCauchyRiemannSobolevL A hν contMDiff_const p hp hp_top)
+      (isCompactOperator_torusCauchyRiemannSobolevL_sub A hν p hμ hp_top)
+      (IsRealCauchyRiemannOperator.isComplexLinearMap_sobolevL A volume p hD₀ hD₀s hD₀c)
+      (IsRealCauchyRiemannOperator.isFredholm_sobolevL A hD₀ hD₀s hp hp_top)
+      (IsRealCauchyRiemannOperator.isCompactOperator_sobolevL_sub A hD₀ hD₀s _ _ volume hp_top)
+      (ContinuousLinearEquiv.refl ℝ _) (ContinuousLinearEquiv.refl ℝ _) (fun _ ↦ by simp)
+      (fun _ ↦ by simp) (by ext; simp [torusCauchyRiemannSobolevL_def])
+      (by ext; simp [torusCauchyRiemannSobolevL_def])
 
 /-! ### Independence of the trivialization -/
 

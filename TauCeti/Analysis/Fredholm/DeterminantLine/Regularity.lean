@@ -46,8 +46,7 @@ path does not depend on the regularity level at which the operators are realized
   (`TauCeti.IsComplexLinearMap.map_detLineEquivOfRegularity_canonicalDetLineOrientation`). This
   is the input for showing that canonical orientations of realizations of real Cauchy–Riemann
   operators do not depend on the exponent; see
-  `TauCeti.map_detLineEquivOfRegularity_torusCanonicalDetLineOrientation` for the normal operator
-  of a torus.
+  `TauCeti.IsRealCauchyRiemannOperator.map_detLineEquivOfRegularity_canonicalDetLineOrientation`.
 
 ## Main definitions
 
@@ -56,6 +55,8 @@ path does not depend on the regularity level at which the operators are realized
 
 ## Main results
 
+* `ContinuousLinearMap.IsFredholm.detLineSign_map_detLineEquivOfRegularity`: the identifications
+  preserve determinant signs.
 * `TauCeti.IsDetLineCoherentWithinAt.detLineEquivOfRegularity`: the identifications preserve
   coherence.
 * `TauCeti.detLineOrientationTransport_map_detLineEquivOfRegularity`: orientation transport
@@ -107,6 +108,17 @@ theorem IsFredholm.detLineEquivOfRegularity_def (hT : IsFredholm T)
       LinearMap.detLineCongrKerCoker (LinearMap.kerEquivOfRegularity hcomm hi hj hreg)
         (LinearMap.cokerEquivOfRegularity hcomm hj hreg (hT.range_sup_range_eq_top hjd)) :=
   (rfl)
+
+/-- **The identification of a regularity square preserves determinant signs.** It is induced by
+isomorphisms of kernels and cokernels, so an orientation of the determinant line of `T'` and its
+image in the determinant line of `T` have the same sign (`Module.Ray.detLineSign`). -/
+theorem IsFredholm.detLineSign_map_detLineEquivOfRegularity [LinearOrder 𝕜]
+    [IsStrictOrderedRing 𝕜] (hT : IsFredholm T) (hcomm : ∀ x, T (i x) = j (T' x))
+    (hi : Function.Injective i) (hj : Function.Injective j) (hjd : DenseRange j)
+    (hreg : ∀ x y, T x = j y → ∃ x', i x' = x) (o : Module.Ray 𝕜 (T' : E' →ₗ[𝕜] F').detLine) :
+    (Module.Ray.map (hT.detLineEquivOfRegularity hcomm hi hj hjd hreg) o).detLineSign =
+      o.detLineSign := by
+  rw [detLineEquivOfRegularity_def, Module.Ray.detLineSign_map_detLineCongrKerCoker]
 
 /-- The isomorphisms of determinant lines of regularity squares of equal operators are related by
 the identifications of the determinant lines of equal maps (`LinearMap.detLineCongrOfEq`). -/
