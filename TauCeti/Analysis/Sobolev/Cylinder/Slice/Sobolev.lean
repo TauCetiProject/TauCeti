@@ -11,6 +11,7 @@ public import TauCeti.Analysis.Sobolev.Cylinder.Slice.Fourier
 public import TauCeti.Analysis.Sobolev.Cylinder.WeakDeriv
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.Distribution.AEEqOfIntegralContDiff
+import TauCeti.Analysis.Fourier.Monomial
 
 /-!
 # Sections of `W^{1,2}` of the cylinder as paths of loops
@@ -23,9 +24,6 @@ that this path lies in `L²(ℝ, H¹(S¹, F)) ∩ W^{1,2}(ℝ, H⁰(S¹, F))`, t
 operators `u ↦ (ι ∘ u)' + A(s) u` of `TauCeti.WeakDerivStep.familyDomainTrajectoryOperator` for
 `ι` the inclusion of `H¹(S¹, F)` in `H⁰(S¹, F)`, and that slicing is bounded below.
 
-* **The components of the jet.** `TauCeti.CylinderSobolev.derivSL` and
-  `TauCeti.CylinderSobolev.derivTL` are the derivatives `ξ_s` and `ξ_t`, next to the value
-  `TauCeti.CylinderSobolev.valueL`.
 * **The `t`-derivative.** Pairing with `φ(s) e^{-2πint}` for test functions `φ`, the weak
   derivative identity on the strip
   (`TauCeti.CylinderSobolev.integral_complex_smul_add_eq_zero_of_mem_W1p`) and the fundamental
@@ -83,23 +81,11 @@ private theorem modeTest_apply (φ : ℝ → ℝ) (n : ℤ) (z : ℝ × ℝ) :
     modeTest φ n z = (φ z.1 : ℂ) * AddCircle.fourier (-n) (z.2 : AddCircle (1 : ℝ)) :=
   (rfl)
 
-private theorem hasDerivAt_fourier_neg (n : ℤ) (t : ℝ) :
-    HasDerivAt (fun t : ℝ ↦ AddCircle.fourier (-n) (t : AddCircle (1 : ℝ)))
-      (-(2 * Real.pi * Complex.I * n) * AddCircle.fourier (-n) (t : AddCircle (1 : ℝ))) t := by
-  convert AddCircle.hasDerivAt_fourier 1 (-n) t using 1
-  push_cast
-  ring
-
-private theorem contDiff_fourier (n : ℤ) :
-    ContDiff ℝ 2 (fun t : ℝ ↦ AddCircle.fourier n (t : AddCircle (1 : ℝ))) := by
-  simp_rw [AddCircle.fourier_coe_apply]
-  exact ((contDiff_const.mul Complex.ofRealCLM.contDiff).div_const _).cexp
-
 private theorem differentiable_modeTest {φ : ℝ → ℝ} (hφ : Differentiable ℝ φ) (n : ℤ) :
     Differentiable ℝ (modeTest φ n) := by
   unfold modeTest
   exact ((Complex.ofRealCLM.differentiable.comp hφ).comp differentiable_fst).mul
-    (((contDiff_fourier (-n)).differentiable (by simp)).comp differentiable_snd)
+    ((AddCircle.differentiable_fourier 1 (-n)).comp differentiable_snd)
 
 private theorem modeTest_mem_testSection {φ : ℝ → ℝ} (hφ : ContDiff ℝ 2 φ)
     (hφc : HasCompactSupport φ) (n : ℤ) : modeTest φ n ∈ testSection ℂ := by
@@ -107,7 +93,7 @@ private theorem modeTest_mem_testSection {φ : ℝ → ℝ} (hφ : ContDiff ℝ 
   refine mem_testSection_iff.2 ⟨?_, fun s t ↦ ?_, R, fun s t hs ↦ ?_⟩
   · unfold modeTest
     exact ((Complex.ofRealCLM.contDiff.comp hφ).comp contDiff_fst).mul
-      ((contDiff_fourier (-n)).comp contDiff_snd)
+      ((contDiff_fourier_coe (-n)).comp contDiff_snd)
   · simp [modeTest]
   · simp [modeTest, hR s (by rwa [Real.norm_eq_abs])]
 
@@ -133,79 +119,33 @@ private theorem fderiv_modeTest_snd {φ : ℝ → ℝ} (hφ : Differentiable ℝ
   have h₂ : HasDerivAt (fun t ↦ modeTest φ n (z.1, t))
       (-(2 * Real.pi * Complex.I * n) * modeTest φ n z) z.2 := by
     simp only [modeTest_apply]
-    convert (hasDerivAt_fourier_neg n z.2).const_mul ((φ z.1 : ℝ) : ℂ) using 1
+    convert (AddCircle.hasDerivAt_fourier_neg 1 n z.2).const_mul ((φ z.1 : ℝ) : ℂ) using 1
+    push_cast
     ring
   exact h₁.unique h₂
 
 /-! ### The slices of the derivatives -/
 
-variable (F) in
-/-- The `s`-derivative `(ξ, ξ_s, ξ_t) ↦ ξ_s` of an element of `W^{1,2}(ℝ × S¹, F)`. -/
-def derivSL : H1 F →L[ℝ] Lp F 2 stripMeasure :=
-  (((ContinuousLinearMap.fst ℝ F F).comp (ContinuousLinearMap.snd ℝ F (F × F))).compLpL 2
-    stripMeasure).comp (H1 F).subtypeL
-
-variable (F) in
-/-- The `t`-derivative `(ξ, ξ_s, ξ_t) ↦ ξ_t` of an element of `W^{1,2}(ℝ × S¹, F)`. -/
-def derivTL : H1 F →L[ℝ] Lp F 2 stripMeasure :=
-  (((ContinuousLinearMap.snd ℝ F F).comp (ContinuousLinearMap.snd ℝ F (F × F))).compLpL 2
-    stripMeasure).comp (H1 F).subtypeL
-
-/-- The `s`-derivative of an element of `H1` is represented by the second component of its
-jet. -/
-theorem coeFn_derivSL (x : H1 F) :
-    derivSL F x =ᵐ[stripMeasure] fun z ↦ ((x : Lp (F × F × F) 2 stripMeasure) z).2.1 :=
-  ((ContinuousLinearMap.fst ℝ F F).comp (ContinuousLinearMap.snd ℝ F (F × F))).coeFn_compLpL _
-
-/-- The `t`-derivative of an element of `H1` is represented by the third component of its jet. -/
-theorem coeFn_derivTL (x : H1 F) :
-    derivTL F x =ᵐ[stripMeasure] fun z ↦ ((x : Lp (F × F × F) 2 stripMeasure) z).2.2 :=
-  ((ContinuousLinearMap.snd ℝ F F).comp (ContinuousLinearMap.snd ℝ F (F × F))).coeFn_compLpL _
-
-/-- The `W^{1,2}` norm is at most the sum of the `L²` norms of the three components of the jet. -/
-private theorem norm_le_norm_valueL_add_norm_derivSL_add_norm_derivTL (x : H1 F) :
-    ‖x‖ ≤ ‖valueL 2 x‖ + ‖derivSL F x‖ + ‖derivTL F x‖ := by
-  set L₁ : F →L[ℝ] F × F × F := ContinuousLinearMap.inl ℝ F (F × F)
-  set L₂ : F →L[ℝ] F × F × F :=
-    (ContinuousLinearMap.inr ℝ F (F × F)).comp (ContinuousLinearMap.inl ℝ F F)
-  set L₃ : F →L[ℝ] F × F × F :=
-    (ContinuousLinearMap.inr ℝ F (F × F)).comp (ContinuousLinearMap.inr ℝ F F)
-  have hx : ‖x‖ ≤
-      ‖L₁.compLp (valueL 2 x) + L₂.compLp (derivSL F x) + L₃.compLp (derivTL F x)‖ := by
-    rw [← Submodule.norm_coe]
-    refine Lp.norm_le_norm_of_ae_le ?_
-    filter_upwards [Lp.coeFn_add (L₁.compLp (valueL 2 x) + L₂.compLp (derivSL F x))
-        (L₃.compLp (derivTL F x)), Lp.coeFn_add (L₁.compLp (valueL 2 x)) (L₂.compLp (derivSL F x)),
-      L₁.coeFn_compLp (valueL 2 x), L₂.coeFn_compLp (derivSL F x), L₃.coeFn_compLp (derivTL F x),
-      coeFn_valueL x, coeFn_derivSL x, coeFn_derivTL x] with z h₁ h₂ h₃ h₄ h₅ h₆ h₇ h₈
-    rw [h₁, Pi.add_apply, h₂, Pi.add_apply, h₃, h₄, h₅, h₆, h₇, h₈]
-    simp [L₁, L₂, L₃]
-  have hn (L : F →L[ℝ] F × F × F) (hL : ∀ a, ‖L a‖ ≤ ‖a‖) (f : Lp F 2 stripMeasure) :
-      ‖L.compLp f‖ ≤ ‖f‖ :=
-    Lp.norm_le_norm_of_ae_le ((L.coeFn_compLp f).mono fun z hz ↦ by rw [hz]; exact hL _)
-  refine hx.trans (norm_add₃_le.trans ?_)
-  exact (add_le_add_three (hn L₁ (fun a ↦ by simp [L₁, Prod.norm_def]) _)
-    (hn L₂ (fun a ↦ by simp [L₂, Prod.norm_def]) _) (hn L₃ (fun a ↦ by simp [L₃, Prod.norm_def]) _))
-
 variable [CompleteSpace F]
 
-/-- Pairing the `n`-th coefficients of the slices of `f` with a function `φ` of `s` is pairing `f`
-with `φ(s) e^{-2πint}` over the strip. -/
-private theorem integral_smul_coeff_sliceLpₗᵢ (f : Lp F 2 stripMeasure) {φ : ℝ → ℝ}
-    (hφ : ContDiff ℝ 2 φ) (hφc : HasCompactSupport φ) (n : ℤ) :
-    ∫ s, φ s • (sliceLpₗᵢ f s).coeff n = ∫ z, modeTest φ n z • f z ∂stripMeasure := by
+/-- Pairing the `n`-th coefficients of the slices of `f` with a function `φ` of `s` is pairing a
+representative `g` of `f` with `φ(s) e^{-2πint}` over the strip. -/
+private theorem integral_smul_coeff_sliceLpₗᵢ (f : Lp F 2 stripMeasure) {g : ℝ × ℝ → F}
+    (hg : f =ᵐ[stripMeasure] g) {φ : ℝ → ℝ} (hφ : ContDiff ℝ 2 φ) (hφc : HasCompactSupport φ)
+    (n : ℤ) : ∫ s, φ s • (sliceLpₗᵢ f s).coeff n = ∫ z, modeTest φ n z • g z ∂stripMeasure := by
+  refine Eq.trans ?_ (integral_congr_ae (hg.mono fun z hz ↦ congrArg (modeTest φ n z • ·) hz))
   have hint : Integrable (fun z ↦ modeTest φ n z • f z) stripMeasure :=
     memLp_one_iff_integrable.1
       ((memLp_of_mem_testSection (modeTest_mem_testSection hφ hφc n)).smul (r := 1) (Lp.memLp f))
-  set g : ℝ × ℝ → F := fun z ↦ modeTest φ n z • f z
+  set G : ℝ × ℝ → F := fun z ↦ modeTest φ n z • f z
   rw [stripMeasure_eq_prod] at hint
-  rw [show ∫ z, g z ∂stripMeasure = ∫ z, g z ∂(volume.prod (volume.restrict (Icc (0 : ℝ) 1))) by
+  rw [show ∫ z, G z ∂stripMeasure = ∫ z, G z ∂(volume.prod (volume.restrict (Icc (0 : ℝ) 1))) by
     rw [stripMeasure_eq_prod], integral_prod _ hint]
   refine integral_congr_ae ?_
   filter_upwards [ae_coeff_sliceLpₗᵢ f] with s hs
   rw [hs n, intervalIntegral.integral_of_le zero_le_one, ← integral_Icc_eq_integral_Ioc,
     ← integral_smul]
-  simp only [g, modeTest_apply, mul_smul, Complex.coe_smul]
+  simp only [G, modeTest_apply, mul_smul, Complex.coe_smul]
 
 /-- The `n`-th coefficients of the slices of `f ∈ L²(ℝ × S¹, F)` form a function in `L²(ℝ, F)`. -/
 private theorem memLp_coeff_sliceLpₗᵢ (f : Lp F 2 stripMeasure) (n : ℤ) :
@@ -222,15 +162,10 @@ private theorem integrable_smul_coeff_sliceLpₗᵢ (f : Lp F 2 stripMeasure) {�
 /-- The `t`-derivative identity, paired with a function of `s`. -/
 private theorem integral_smul_coeff_sliceLpₗᵢ_derivTL (x : H1 F) {φ : ℝ → ℝ}
     (hφ : ContDiff ℝ 2 φ) (hφc : HasCompactSupport φ) (n : ℤ) :
-    ∫ s, φ s • (sliceLpₗᵢ (derivTL F x) s).coeff n =
+    ∫ s, φ s • (sliceLpₗᵢ (derivTL 2 x) s).coeff n =
       (2 * Real.pi * Complex.I * n) • ∫ s, φ s • (sliceLpₗᵢ (valueL 2 x) s).coeff n := by
-  have e₁ : ∫ z, modeTest φ n z • derivTL F x z ∂stripMeasure =
-      ∫ z, modeTest φ n z • ((x : Lp (F × F × F) 2 stripMeasure) z).2.2 ∂stripMeasure :=
-    integral_congr_ae ((coeFn_derivTL x).mono fun z hz ↦ by simp only [hz])
-  have e₂ : ∫ z, modeTest φ n z • valueL 2 x z ∂stripMeasure =
-      ∫ z, modeTest φ n z • ((x : Lp (F × F × F) 2 stripMeasure) z).1 ∂stripMeasure :=
-    integral_congr_ae ((coeFn_valueL x).mono fun z hz ↦ by simp only [hz])
-  rw [integral_smul_coeff_sliceLpₗᵢ _ hφ hφc, integral_smul_coeff_sliceLpₗᵢ _ hφ hφc, e₁, e₂]
+  rw [integral_smul_coeff_sliceLpₗᵢ _ (coeFn_derivTL x) hφ hφc,
+    integral_smul_coeff_sliceLpₗᵢ _ (coeFn_valueL x) hφ hφc]
   have h := integral_complex_smul_add_eq_zero_of_mem_W1p x.property
     (modeTest_mem_testSection hφ hφc n) (Or.inr rfl)
     (P := (ContinuousLinearMap.snd ℝ F F).comp (ContinuousLinearMap.snd ℝ F (F × F)))
@@ -243,11 +178,11 @@ private theorem integral_smul_coeff_sliceLpₗᵢ_derivTL (x : H1 F) {φ : ℝ �
 `n`-th Fourier coefficient of the slice of the `t`-derivative `ξ_t` of `x ∈ W^{1,2}(ℝ × S¹, F)` is
 `2πin` times that of the slice of its value `ξ`, for every `n`. -/
 theorem ae_coeff_sliceLpₗᵢ_derivTL (x : H1 F) :
-    ∀ᵐ s, ∀ n : ℤ, (sliceLpₗᵢ (derivTL F x) s).coeff n =
+    ∀ᵐ s, ∀ n : ℤ, (sliceLpₗᵢ (derivTL 2 x) s).coeff n =
       (2 * Real.pi * Complex.I * n) • (sliceLpₗᵢ (valueL 2 x) s).coeff n := by
   rw [ae_all_iff]
   intro n
-  have hloc : LocallyIntegrable (fun s ↦ (sliceLpₗᵢ (derivTL F x) s).coeff n -
+  have hloc : LocallyIntegrable (fun s ↦ (sliceLpₗᵢ (derivTL 2 x) s).coeff n -
       (2 * Real.pi * Complex.I * n) • (sliceLpₗᵢ (valueL 2 x) s).coeff n) volume :=
     ((memLp_coeff_sliceLpₗᵢ _ n).sub ((memLp_coeff_sliceLpₗᵢ _ n).const_smul _)).locallyIntegrable
       (by norm_num)
@@ -261,17 +196,11 @@ theorem ae_coeff_sliceLpₗᵢ_derivTL (x : H1 F) :
 /-- The `s`-derivative identity, paired with a function of `s`. -/
 private theorem integral_smul_coeff_sliceLpₗᵢ_derivSL (x : H1 F) {φ : ℝ → ℝ}
     (hφ : ContDiff ℝ (2 + 1) φ) (hφc : HasCompactSupport φ) (n : ℤ) :
-    ∫ s, φ s • (sliceLpₗᵢ (derivSL F x) s).coeff n =
+    ∫ s, φ s • (sliceLpₗᵢ (derivSL 2 x) s).coeff n =
       -∫ s, deriv φ s • (sliceLpₗᵢ (valueL 2 x) s).coeff n := by
   have hφ2 : ContDiff ℝ 2 φ := hφ.of_le (by norm_num)
-  have e₁ : ∫ z, modeTest φ n z • derivSL F x z ∂stripMeasure =
-      ∫ z, modeTest φ n z • ((x : Lp (F × F × F) 2 stripMeasure) z).2.1 ∂stripMeasure :=
-    integral_congr_ae ((coeFn_derivSL x).mono fun z hz ↦ by simp only [hz])
-  have e₂ : ∫ z, modeTest (deriv φ) n z • valueL 2 x z ∂stripMeasure =
-      ∫ z, modeTest (deriv φ) n z • ((x : Lp (F × F × F) 2 stripMeasure) z).1 ∂stripMeasure :=
-    integral_congr_ae ((coeFn_valueL x).mono fun z hz ↦ by simp only [hz])
-  rw [integral_smul_coeff_sliceLpₗᵢ _ hφ2 hφc,
-    integral_smul_coeff_sliceLpₗᵢ _ hφ.deriv' hφc.deriv, e₁, e₂]
+  rw [integral_smul_coeff_sliceLpₗᵢ _ (coeFn_derivSL x) hφ2 hφc,
+    integral_smul_coeff_sliceLpₗᵢ _ (coeFn_valueL x) hφ.deriv' hφc.deriv]
   have h := integral_complex_smul_add_eq_zero_of_mem_W1p x.property
     (modeTest_mem_testSection hφ2 hφc n) (Or.inl rfl)
     (P := (ContinuousLinearMap.fst ℝ F F).comp (ContinuousLinearMap.snd ℝ F (F × F)))
@@ -285,7 +214,7 @@ private theorem integral_smul_coeff_sliceLpₗᵢ_derivSL (x : H1 F) {φ : ℝ �
 `x ∈ W^{1,2}(ℝ × S¹, F)` with value `ξ` and `s`-derivative `ξ_s`, the path `s ↦ ξ_s(s, ·)` in
 `H⁰(S¹, F)` is the weak derivative of the path `s ↦ ξ(s, ·)`. -/
 theorem hasWeakLineDerivOn_sliceLpₗᵢ (x : H1 F) :
-    HasWeakLineDerivOn volume ⊤ (sliceLpₗᵢ (valueL 2 x)) (sliceLpₗᵢ (derivSL F x)) 1 := by
+    HasWeakLineDerivOn volume ⊤ (sliceLpₗᵢ (valueL 2 x)) (sliceLpₗᵢ (derivSL 2 x)) 1 := by
   refine hasWeakLineDerivOn_iff_testFunction.2 ⟨inferInstance,
     ((Lp.memLp _).locallyIntegrable (by norm_num)).locallyIntegrableOn _,
     ((Lp.memLp _).locallyIntegrable (by norm_num)).locallyIntegrableOn _, fun φ ↦ ?_⟩
@@ -298,7 +227,7 @@ theorem hasWeakLineDerivOn_sliceLpₗᵢ (x : H1 F) :
     memLp_one_iff_integrable.1
       ((hψ.memLp_of_hasCompactSupport (p := 2) hψc).smul (r := 1) (Lp.memLp _))
   have hd := hint (hφ.continuous_deriv (by norm_num)) φ.hasCompactSupport.deriv (valueL 2 x)
-  have hs := hint φ.contDiff.continuous φ.hasCompactSupport (derivSL F x)
+  have hs := hint φ.contDiff.continuous φ.hasCompactSupport (derivSL 2 x)
   refine CircleSobolev.ext (funext fun n ↦ ?_)
   rw [← CircleSobolev.coeffCLM_apply, CircleSobolev.coeff_neg, Pi.neg_apply,
     ← CircleSobolev.coeffCLM_apply, ← (CircleSobolev.coeffCLM n).integral_comp_comm hd,
@@ -343,26 +272,26 @@ variable (F) in
 under the inverse of `ζ ↦ ζ' + ζ`. -/
 private def pathL : H1 F →L[ℝ] Lp (CircleSobolev 1 F) 2 μ₀ :=
   (((derivAddInclusion F).symm : CircleSobolev 0 F →L[ℂ] CircleSobolev 1 F).restrictScalars
-    ℝ).compLpL 2 μ₀ ∘L sliceL F ∘L (valueL 2 + derivTL F)
+    ℝ).compLpL 2 μ₀ ∘L sliceL F ∘L (valueL 2 + derivTL 2)
 
 /-- The path attached to `x` takes values in `H¹(S¹, F)` whose inclusion in `H⁰(S¹, F)` and whose
 derivative are the slices of `ξ` and of `ξ_t`. -/
 private theorem ae_pathL (x : H1 F) : ∀ᵐ s, CircleSobolev.inclusion zero_le_one (pathL F x s) =
       sliceLpₗᵢ (valueL 2 x) s ∧
-    CircleSobolev.derivative 1 (zero_add (1 : ℝ)).le (pathL F x s) = sliceLpₗᵢ (derivTL F x) s := by
+    CircleSobolev.derivative 1 (zero_add (1 : ℝ)).le (pathL F x s) = sliceLpₗᵢ (derivTL 2 x) s := by
   have hpath : pathL F x =ᵐ[volume] fun s ↦ (derivAddInclusion F).symm
-      (sliceLpₗᵢ (valueL 2 x + derivTL F x) s) := by
+      (sliceLpₗᵢ (valueL 2 x + derivTL 2 x) s) := by
     rw [← ae_restrict_top]
     filter_upwards [ContinuousLinearMap.coeFn_compLpL (p := 2)
       (((derivAddInclusion F).symm : CircleSobolev 0 F →L[ℂ] CircleSobolev 1 F).restrictScalars ℝ)
-      (sliceL F (valueL 2 x + derivTL F x))] with s hs
+      (sliceL F (valueL 2 x + derivTL 2 x))] with s hs
     simp only [pathL, ContinuousLinearMap.comp_apply, add_apply] at hs ⊢
     rw [hs, ContinuousLinearMap.coe_restrictScalars', ContinuousLinearEquiv.coe_coe, coeFn_sliceL]
   filter_upwards [hpath, ae_coeff_sliceLpₗᵢ_derivTL x,
-    Lp.coeFn_add (sliceLpₗᵢ (valueL 2 x)) (sliceLpₗᵢ (derivTL F x))] with s hs hcoeff hadd
+    Lp.coeFn_add (sliceLpₗᵢ (valueL 2 x)) (sliceLpₗᵢ (derivTL 2 x))] with s hs hcoeff hadd
   rw [map_add, hadd, Pi.add_apply] at hs
   have key (n : ℤ) : ((derivAddInclusion F).symm
-      (sliceLpₗᵢ (valueL 2 x) s + sliceLpₗᵢ (derivTL F x) s)).coeff n =
+      (sliceLpₗᵢ (valueL 2 x) s + sliceLpₗᵢ (derivTL 2 x) s)).coeff n =
         (sliceLpₗᵢ (valueL 2 x) s).coeff n := by
     set c := (sliceLpₗᵢ (valueL 2 x) s).coeff n
     have hne : (1 + 2 * Real.pi * Complex.I * n : ℂ) ≠ 0 := fun h ↦ by
@@ -380,7 +309,7 @@ private theorem ae_pathL (x : H1 F) : ∀ᵐ s, CircleSobolev.inclusion zero_le_
 private theorem hasWeakLineDerivOn_pathL (x : H1 F) :
     HasWeakLineDerivOn volume ⊤
       (((CircleSobolev.inclusion (E := F) zero_le_one).restrictScalars ℝ).compLpL 2 μ₀ (pathL F x))
-      (sliceL F (derivSL F x)) 1 := by
+      (sliceL F (derivSL 2 x)) 1 := by
   refine ((hasWeakLineDerivOn_sliceLpₗᵢ x).congr_ae ?_).congr_ae_deriv
     (Eventually.of_forall fun s ↦ (coeFn_sliceL _ s).symm)
   rw [ae_restrict_top]
@@ -408,7 +337,7 @@ def sliceH1L : H1 F →L[ℝ] WeakDerivStep volume ⊤ 2
       ((pathL F).prod
         (((ContinuousLinearMap.toSpanSingletonLIE ℝ
           (CircleSobolev 0 F)).toLinearIsometry.toContinuousLinearMap.compLpL 2 μ₀).comp
-          ((sliceL F).comp (derivSL F)))))
+          ((sliceL F).comp (derivSL 2)))))
     _ fun x ↦ (mem_weakDerivStepSubmodule_iff_hasWeakFDerivOn _ _).2 (by
       simpa using (hasWeakLineDerivOn_pathL x).hasWeakFDerivOn_toSpanSingletonLIE_compLp)
 
@@ -419,7 +348,7 @@ private theorem weakFDeriv_sliceH1L (x : H1 F) :
     WeakDerivStep.weakFDeriv _ (sliceH1L F x) =
       (ContinuousLinearMap.toSpanSingletonLIE ℝ
         (CircleSobolev 0 F)).toLinearIsometry.toContinuousLinearMap.compLp
-          (sliceL F (derivSL F x)) := by
+          (sliceL F (derivSL 2 x)) := by
   simp [WeakDerivStep.weakFDeriv_coe, sliceH1L]
 
 /-- The path of `sliceH1L F x`, included in `H⁰(S¹, F)`, is the path of slices of the value `ξ` of
@@ -434,16 +363,16 @@ theorem ae_inclusion_prev_sliceH1L (x : H1 F) :
 `t`-derivative `ξ_t` of `x`. -/
 theorem ae_derivative_prev_sliceH1L (x : H1 F) :
     ∀ᵐ s, CircleSobolev.derivative 1 (zero_add (1 : ℝ)).le
-      (WeakDerivStep.prev _ (sliceH1L F x) s) = sliceLpₗᵢ (derivTL F x) s := by
+      (WeakDerivStep.prev _ (sliceH1L F x) s) = sliceLpₗᵢ (derivTL 2 x) s := by
   filter_upwards [ae_pathL x] with s hs
   rw [prev_sliceH1L, hs.2]
 
 /-- The weak derivative in `s` of the path of `sliceH1L F x` is the path of slices of the
 `s`-derivative `ξ_s` of `x`. -/
 theorem ae_weakFDeriv_sliceH1L_apply_one (x : H1 F) :
-    ∀ᵐ s, WeakDerivStep.weakFDeriv _ (sliceH1L F x) s 1 = sliceLpₗᵢ (derivSL F x) s := by
+    ∀ᵐ s, WeakDerivStep.weakFDeriv _ (sliceH1L F x) s 1 = sliceLpₗᵢ (derivSL 2 x) s := by
   have h := ContinuousLinearMap.coeFn_compLp (ContinuousLinearMap.toSpanSingletonLIE ℝ
-    (CircleSobolev 0 F)).toLinearIsometry.toContinuousLinearMap (sliceL F (derivSL F x))
+    (CircleSobolev 0 F)).toLinearIsometry.toContinuousLinearMap (sliceL F (derivSL 2 x))
   rw [ae_restrict_top] at h
   filter_upwards [h] with s hs
   rw [weakFDeriv_sliceH1L, hs, ← coeFn_sliceL]
@@ -461,7 +390,7 @@ private theorem norm_valueL_le_norm_prev_sliceH1L (x : H1 F) :
   exact CircleSobolev.norm_inclusion_le _ _
 
 private theorem norm_derivTL_le_norm_prev_sliceH1L (x : H1 F) :
-    ‖derivTL F x‖ ≤ 2 * Real.pi * ‖WeakDerivStep.prev _ (sliceH1L F x)‖ := by
+    ‖derivTL 2 x‖ ≤ 2 * Real.pi * ‖WeakDerivStep.prev _ (sliceH1L F x)‖ := by
   rw [← norm_sliceL]
   refine Lp.norm_le_mul_norm_of_ae_le_mul ?_
   rw [ae_restrict_top]
@@ -470,7 +399,7 @@ private theorem norm_derivTL_le_norm_prev_sliceH1L (x : H1 F) :
   simpa using CircleSobolev.norm_derivative_le 1 (zero_add (1 : ℝ)).le _
 
 private theorem norm_derivSL_le_norm_weakFDeriv_sliceH1L (x : H1 F) :
-    ‖derivSL F x‖ ≤ ‖WeakDerivStep.weakFDeriv _ (sliceH1L F x)‖ := by
+    ‖derivSL 2 x‖ ≤ ‖WeakDerivStep.weakFDeriv _ (sliceH1L F x)‖ := by
   rw [← norm_sliceL]
   refine Lp.norm_le_norm_of_ae_le ?_
   rw [ae_restrict_top]
@@ -484,7 +413,7 @@ theorem norm_le_mul_norm_sliceH1L (x : H1 F) :
   have h₁ := WeakDerivStep.norm_prev_le _ (sliceH1L F x)
   have h₂ := WeakDerivStep.norm_weakFDeriv_le _ (sliceH1L F x)
   have hπ := Real.pi_pos
-  calc ‖x‖ ≤ ‖valueL 2 x‖ + ‖derivSL F x‖ + ‖derivTL F x‖ :=
+  calc ‖x‖ ≤ ‖valueL 2 x‖ + ‖derivSL 2 x‖ + ‖derivTL 2 x‖ :=
         norm_le_norm_valueL_add_norm_derivSL_add_norm_derivTL x
     _ ≤ ‖WeakDerivStep.prev _ (sliceH1L F x)‖ + ‖WeakDerivStep.weakFDeriv _ (sliceH1L F x)‖ +
           2 * Real.pi * ‖WeakDerivStep.prev _ (sliceH1L F x)‖ :=
