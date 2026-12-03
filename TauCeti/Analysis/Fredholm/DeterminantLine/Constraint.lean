@@ -615,10 +615,8 @@ theorem isComplexPositiveDetLine_prod_iff
   set P : E →ₗ[ℂ] F × G := ((D.prod L : E →L[ℂ] F × G) : E →ₗ[ℂ] F × G)
   -- The complex kernels and cokernels are finite dimensional, as the real ones are.
   have : FiniteDimensional ℝ (LinearMap.ker (P.restrictScalars ℝ)) :=
-    Submodule.finiteDimensional_of_le
-      (S₂ := LinearMap.ker ((D.restrictScalars ℝ : E →L[ℝ] F) : E →ₗ[ℝ] F)) fun v hv ↦ by
-        rw [LinearMap.mem_ker] at hv ⊢
-        simpa [P] using congrArg Prod.fst hv
+    ContinuousLinearMap.finiteDimensional_ker_prod (D := D.restrictScalars ℝ)
+      (L := L.restrictScalars ℝ)
   have : FiniteDimensional ℂ (LinearMap.ker P) := P.finite_ker_of_restrictScalars ℝ
   have : Module.Finite ℝ ((F × G) ⧸ LinearMap.range (P.restrictScalars ℝ)) :=
     ContinuousLinearMap.finiteDimensional_quotient_range_prod (D := D.restrictScalars ℝ)
