@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Calculus.IteratedFDeriv.Mixed
 public import TauCeti.Analysis.Sobolev.Semiclassical.Basic
 import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
+import TauCeti.Analysis.Calculus.IteratedFDeriv.Lp
 import TauCeti.MeasureTheory.Function.Lp.Dilation
 import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
 import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm
@@ -170,6 +171,14 @@ theorem memLp_mixedIteratedFDeriv {n : ℕ} {f : E → F} (hD : MemLp (iteratedF
         |>.comp_aestronglyMeasurable hD.aestronglyMeasurable).congr <| .of_forall fun x ↦ by
       simp only [ContinuousMultilinearMap.compContinuousLinearMapL_apply, mixedIteratedFDeriv_def])
     (.of_forall fun x ↦ V.norm_mixedIteratedFDeriv_le n a f x)
+
+/-- The mixed derivatives of total order `n ≤ j` of a compactly supported function of class `Cʲ`
+are in every `Lᵖ`. -/
+theorem memLp_mixedIteratedFDeriv_of_hasCompactSupport [OpensMeasurableSpace E]
+    [IsFiniteMeasureOnCompacts μ] {j n : ℕ} (hn : n ≤ j) {f : E → F} (hf : ContDiff ℝ j f)
+    (hc : HasCompactSupport f) (a : ℕ) : MemLp (V.mixedIteratedFDeriv n a f) p μ :=
+  V.memLp_mixedIteratedFDeriv (hf.memLp_iteratedFDeriv_of_hasCompactSupport (by exact_mod_cast hn)
+    hc) a
 
 /-- The `Lᵖ` norms of the mixed derivatives of a normal derivative:
 `‖∂^{a, n - a} (∂_v f)‖_p ≤ ‖v‖ ‖∂^{a, n + 1 - a} f‖_p` for `a ≤ n`, `f` of class `Cⁿ⁺¹` and
