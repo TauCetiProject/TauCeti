@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Lie.Adjoint.Basic
 public import TauCeti.Geometry.Lie.LeftInvariantForm
+public import TauCeti.Geometry.Manifold.MFDeriv.Constancy
 
 /-!
 # The left Maurer–Cartan form of a Lie group
@@ -47,6 +48,10 @@ the form takes values in `E`, as `TauCeti.leftMaurerCartanEval` does.
   by `Ad(h⁻¹)`.
 * `TauCeti.leftMaurerCartanForm_apply_mfderiv_mul`: along the multiplication,
   `θ_{g h}(dm (v, w)) = Ad(h⁻¹) (θ_g v) + θ_h w`.
+* `TauCeti.leftMaurerCartanForm_apply_eq_zero_iff`: `θ_g` is injective, since it inverts the
+  translation of the Lie algebra to the left-invariant vector fields.
+* `TauCeti.mpullback_leftMaurerCartanForm_eq_zero_iff`: a smooth map `u` into `G` has
+  `u^* θ = 0` exactly when it is locally constant.
 
 ## References
 
@@ -58,7 +63,7 @@ public section
 
 noncomputable section
 
-open scoped ContDiff Manifold
+open scoped ContDiff Manifold Topology
 
 namespace TauCeti
 
@@ -138,5 +143,41 @@ theorem leftMaurerCartanForm_apply_mfderiv_mul (g h : G) (v : TangentSpace I g)
     (mpullback_mul_left_leftMaurerCartanForm (I := I) g)
   rw [SmoothForm.mpullback_apply_one] at hleft
   exact congrArg₂ (· + ·) (leftMaurerCartanForm_apply_mfderiv_mul_right g h v) hleft
+
+/-- **The Maurer–Cartan form is injective on each tangent space**: `θ_g v = 0` only for `v = 0`,
+since every tangent vector at `g` is the value of the left-invariant vector field of `θ_g v`. -/
+theorem leftMaurerCartanForm_apply_eq_zero_iff {g : G} {v : TangentSpace I g} :
+    (leftMaurerCartanForm I G).val g ![v] = 0 ↔ v = 0 := by
+  obtain ⟨ξ, rfl⟩ := exists_mulInvariantVectorField_eq (I := I) (G := G) (g := g) v
+  rw [leftMaurerCartanForm_apply_mulInvariantVectorField]
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · subst h
+    exact congrFun (mulInvariantVectorField_zero (I := I) (G := G)) g
+  rw [← leftMaurerCartanForm_apply_mulInvariantVectorField (I := I) ξ g, h,
+    leftMaurerCartanForm_apply, map_zero]
+  rfl
+
+variable {EM : Type*} [NormedAddCommGroup EM] [NormedSpace ℝ EM]
+  {HM : Type*} [TopologicalSpace HM] {IM : ModelWithCorners ℝ EM HM}
+  {M : Type*} [TopologicalSpace M] [ChartedSpace HM M] [IsManifold IM 1 M]
+
+/-- **A map into a Lie group with vanishing logarithmic derivative is locally constant**: for a
+smooth map `u : M → G`, the pullback `u^* θ`, which is `u⁻¹ du` for a matrix group, vanishes
+exactly when `u` is locally constant. -/
+theorem mpullback_leftMaurerCartanForm_eq_zero_iff {u : M → G} (hu : ContMDiff IM I ∞ u) :
+    SmoothForm.mpullback u hu (leftMaurerCartanForm I G) = 0 ↔ IsLocallyConstant u := by
+  refine ⟨fun h ↦ (hu.mdifferentiable (by simp)).isLocallyConstant_of_mfderiv_eq_zero
+    fun x ↦ ?_, fun h ↦ ?_⟩
+  · ext v
+    have hv := congrArg (fun φ : SmoothForm IM M E 1 ↦ φ.val x ![v]) h
+    simp only [SmoothForm.mpullback_apply_one] at hv
+    exact leftMaurerCartanForm_apply_eq_zero_iff.mp hv
+  · refine SmoothBundleForm.ext_eval₁ fun x v ↦ ?_
+    have hx : mfderiv IM I u x = 0 := by
+      have hux : u =ᶠ[𝓝 x] fun _ ↦ u x := h.eventually_eq x
+      rw [hux.mfderiv_eq, mfderiv_const, ContinuousLinearMap.comp_zero]
+    rw [SmoothForm.mpullback_apply_one, hx, zero_apply,
+      leftMaurerCartanForm_apply, map_zero]
+    rfl
 
 end TauCeti
