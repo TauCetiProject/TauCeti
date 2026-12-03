@@ -9,6 +9,7 @@ public import Mathlib.Data.Nat.Basic
 public import Mathlib.Data.Set.Subsingleton
 public import Mathlib.Logic.Function.Basic
 public import Mathlib.Logic.Pairwise
+public import Mathlib.Order.Bounds.Basic
 public import Mathlib.Order.Interval.Set.Basic
 public import Mathlib.Order.Monotone.Defs
 
@@ -34,6 +35,9 @@ inside one of these intervals lies in no other (`Monotone.mem_Icc_iff_eq_of_mem_
 A decreasing surjection of a closed interval `[a, b]` onto itself exchanges its endpoints
 (`Antitone.coe_apply_eq_left_of_surjective`, `Antitone.coe_apply_eq_right_of_surjective`).
 
+A strictly increasing family indexed by an order without a maximum lies strictly below exactly
+its upper bounds (`StrictMono.forall_lt_iff_mem_upperBounds_range`).
+
 A function on a linearly ordered domain that decreases on `s ∩ (-∞, a]` and increases
 on `s ∩ [a, ∞)` attains its global minimum on `s` at `a` (`TauCeti.le_of_antitoneOn_monotoneOn`),
 strictly so away from `a` when both halves are strict (`TauCeti.lt_of_strictAntiOn_strictMonoOn`).
@@ -52,6 +56,8 @@ strictly so away from `a` when both halves are strict (`TauCeti.lt_of_strictAnti
   of a monotone `ℤ`-indexed sequence lies in `[a q, a (q + 1)]` exactly when `q = k`.
 * `Antitone.coe_apply_eq_left_of_surjective`, `Antitone.coe_apply_eq_right_of_surjective`: an
   antitone surjection of `[a, b]` onto itself sends `b` to `a` and `a` to `b`.
+* `StrictMono.forall_lt_iff_mem_upperBounds_range`: for `f` strictly monotone on an index order
+  without a maximum, `f i < a` for all `i` exactly when `a` is an upper bound of `range f`.
 * `TauCeti.le_of_antitoneOn_monotoneOn`: if `f` is antitone on `s ∩ Iic a` and monotone on
   `s ∩ Ici a` with `a ∈ s`, then `f a ≤ f x` for all `x ∈ s`.
 * `TauCeti.lt_of_strictAntiOn_strictMonoOn`: if `f` is strictly antitone on `s ∩ Iic a` and
@@ -141,6 +147,14 @@ theorem Antitone.coe_apply_eq_right_of_surjective {α : Type*} [PartialOrder α]
   obtain ⟨z, hz⟩ := hs ⟨b, right_mem_Icc.2 (y.property.1.trans y.property.2)⟩
   have hzy : y ≤ z := Subtype.coe_le_coe.1 (by rw [hy]; exact z.property.1)
   exact le_antisymm (f y).property.2 (by simpa [hz] using Subtype.coe_le_coe.2 (hf hzy))
+
+/-- A strictly increasing family indexed by an order without a maximum lies strictly below exactly
+its upper bounds. -/
+theorem StrictMono.forall_lt_iff_mem_upperBounds_range {α ι : Type*} [Preorder α] [Preorder ι]
+    [NoMaxOrder ι] {f : ι → α} (hf : StrictMono f) {a : α} :
+    (∀ i, f i < a) ↔ a ∈ upperBounds (Set.range f) := by
+  rw [mem_upperBounds, Set.forall_mem_range]
+  exact ⟨fun h i => (h i).le, fun h i => let ⟨j, hj⟩ := exists_gt i; (hf hj).trans_le (h j)⟩
 
 namespace TauCeti
 
