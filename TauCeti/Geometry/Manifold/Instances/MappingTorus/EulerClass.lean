@@ -40,11 +40,13 @@ using `e(TM)[M] = χ(M)` gives
 
 (`TauCeti.SmoothMappingTorus.evalFundamentalClass_mk_eulerClass_verticalOrientation`).
 
-For a closed oriented surface `F` of genus `g` this is `⟨e(V), [F]⟩ = 2 - 2g`. This evaluation
-determines the canonical class of the symplectic suspension `(ℝ / ℤ) × Y_φ` modulo torsion: for an
-almost complex structure preserving `V` and sending `∂_s` to `T`, the anticanonical line is `V`
-with its complex orientation, so the canonical class is `-e(V)` pulled back from `Y_φ`, which pairs
-to `2g - 2` with the fibre class. That identification of the canonical class is not made here.
+For a closed oriented surface `F` of genus `g` this is `⟨e(V), [F]⟩ = 2 - 2g`. For an almost
+complex structure on the symplectic suspension `(ℝ / ℤ) × Y_φ` preserving `V` and sending `∂_s` to
+`T`, the anticanonical line is `V` with its complex orientation, so the canonical class is `-e(V)`
+pulled back from `Y_φ`, which pairs to `2g - 2` with the fibre class. When `b₁(Y_φ) = 1`, so that
+`H²(Y_φ)` is `ℤ` modulo torsion, detected on the fibre class, this evaluation determines `e(V)`,
+and hence the canonical class, modulo torsion. That identification of the canonical class is not
+made here.
 
 ## Main definitions
 
