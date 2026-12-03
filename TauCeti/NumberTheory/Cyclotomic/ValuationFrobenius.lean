@@ -59,7 +59,7 @@ theorem coe_modularCyclotomicCharacter_eq_of_valuation_sub_pow_lt_one {n q : ℕ
   refine (modularCyclotomicCharacter.unique L hn σ (c := (q : ZMod n)) fun t ht ↦ ?_).symm
   have ht' : (t : L) ^ n = 1 := (mem_rootsOfUnity' n t).1 ht
   rw [ZMod.val_natCast, ← pow_eq_pow_mod q ht']
-  exact v.eq_pow_of_valuation_sub_pow_lt_one hvn ht' hfrob
+  exact v.eq_pow_of_sub_pow_lt_one hvn ht' hfrob
 
 /-- An automorphism acting trivially modulo the maximal ideal of `v` lies in the kernel of
 `modularCyclotomicCharacter` at any level `n` with `v n = 1`. -/
@@ -90,7 +90,7 @@ theorem coe_cyclotomicCharacter_eq_of_valuation_sub_pow_lt_one {l q : ℕ} [Fact
     (hfrob : ∀ x, v x ≤ 1 → v (σ x - x ^ q) < 1) :
     (cyclotomicCharacter L l σ : ℤ_[l]) = q :=
   coe_cyclotomicCharacter_eq_natCast l (c := q) fun r _ hζ ↦
-    v.eq_pow_of_valuation_sub_pow_lt_one (by rw [Nat.cast_pow, map_pow, hvl, one_pow]) hζ hfrob
+    v.eq_pow_of_sub_pow_lt_one (by rw [Nat.cast_pow, map_pow, hvl, one_pow]) hζ hfrob
 
 /-- An automorphism acting trivially modulo the maximal ideal of `v` lies in the kernel of the
 `l`-adic cyclotomic character whenever `v l = 1` (requiring no roots-of-unity assumption on `L`).
@@ -99,7 +99,7 @@ theorem cyclotomicCharacter_eq_one_of_valuation_sub_lt_one {l : ℕ} [Fact l.Pri
     (hvl : v l = 1) (hinertia : ∀ x, v x ≤ 1 → v (σ x - x) < 1) :
     cyclotomicCharacter L l σ = 1 :=
   (cyclotomicCharacter_eq_of_forall_pow_eq_one l (h := 1) fun _ _ ht ↦ by
-    simpa only [pow_one, RingAut.one_apply] using v.eq_pow_of_valuation_sub_pow_lt_one (q := 1)
+    simpa only [pow_one, RingAut.one_apply] using v.eq_pow_of_sub_pow_lt_one (q := 1)
       (by rw [Nat.cast_pow, map_pow, hvl, one_pow]) ht
       fun x hx ↦ by simpa only [pow_one] using hinertia x hx).trans (map_one _)
 

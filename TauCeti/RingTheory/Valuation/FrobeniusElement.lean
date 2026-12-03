@@ -16,16 +16,18 @@ Let `v` be a valuation on a field `L` and `q` a natural number. A map `τ : L �
 `q`-power map: it preserves the valuation ring, and the residue of `τ x` is the `q`-th power of
 the residue of `x`. When `τ` is a ring endomorphism and `q ≠ 0`, it also keeps elements outside
 the valuation ring outside it, since it sends `x⁻¹` into the maximal ideal. A Frobenius element
-of a Galois group at a place with finite residue field is the standard example.
+of a Galois group at a place with finite residue field is the standard example. The same
+congruence, for a valuation on any commutative ring without zero divisors, forces a ring
+endomorphism to act as `ζ ↦ ζ ^ q` on `m`-th roots of unity whenever `v m = 1`.
 
 ## Main results
 
 * `Valuation.exists_le_one_and_residue_eq_pow`: such a map preserves the valuation ring and raises
   residues to the `q`-th power.
 * `Valuation.one_lt_map_of_one_lt`: such a ring endomorphism keeps a pole a pole.
-* `TauCeti.eq_pow_of_valuation_sub_pow_lt_one`: a ring endomorphism satisfying the Frobenius
-  congruence on a valuation subring `A` acts as `ζ ↦ ζ ^ q` on `m`-th roots of unity when
-  `A.valuation m = 1`.
+* `Valuation.eq_pow_of_sub_pow_lt_one`: for a valuation `v` on a commutative ring without zero
+  divisors, a ring endomorphism `σ` with `v (σ x - x ^ q) < 1` whenever `v x ≤ 1` acts as
+  `ζ ↦ ζ ^ q` on `m`-th roots of unity when `v m = 1`.
 
 ## References
 
@@ -77,14 +79,10 @@ theorem one_lt_map_of_one_lt {R : Type*} [FunLike R L L] [RingHomClass R L L] (h
   have hx0 : τ x ≠ 0 := (map_ne_zero τ).mpr (v.ne_zero_iff.mp (zero_lt_one.trans hx).ne')
   rwa [map_inv₀, map_inv₀, inv_lt_one₀ (v.pos_iff.mpr hx0)] at h'
 
-end Valuation
-
-namespace Valuation
-
 /-- If a ring endomorphism `σ` of a commutative ring without zero divisors satisfies the Frobenius
 congruence `v (σ x - x ^ q) < 1` for all `x` with `v x ≤ 1` and `v m = 1`, then `σ ζ = ζ ^ q` for
 every `m`-th root of unity `ζ`. -/
-theorem eq_pow_of_valuation_sub_pow_lt_one {R Γ₀ S : Type*} [CommRing R] [NoZeroDivisors R]
+theorem eq_pow_of_sub_pow_lt_one {R Γ₀ S : Type*} [CommRing R] [NoZeroDivisors R]
     [LinearOrderedCommMonoidWithZero Γ₀] [FunLike S R R] [RingHomClass S R R]
     (v : Valuation R Γ₀) {σ : S} {m q : ℕ} {ζ : R} (hm : v m = 1) (hζ : ζ ^ m = 1)
     (hfrob : ∀ x, v x ≤ 1 → v (σ x - x ^ q) < 1) : σ ζ = ζ ^ q := by
