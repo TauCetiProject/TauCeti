@@ -12,6 +12,7 @@ public import TauCeti.NumberTheory.NumberField.Global.Ideles.GaloisAction
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Congruence
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Relative
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Compatibility
+import TauCeti.Analysis.RCLike.Basic
 import TauCeti.NumberTheory.ClassFieldTheory.Global.Ideles.Hilbert90
 import TauCeti.NumberTheory.NumberField.CMField.IntegralNormOne
 import TauCeti.NumberTheory.NumberField.ComplexConjugation.MaximalRealSubfield
@@ -157,10 +158,7 @@ theorem _root_.NumberField.InfinitePlace.extensionEmbedding_ideleInfiniteCoord_i
     exact InfiniteAdeleRing.extensionEmbedding_star_apply _ w
   rw [coe_ideleDivConj_apply, map_div, Units.val_div_eq_div_val,
     map_div₀, hc]
-  set z := extensionEmbedding w (w.ideleInfiniteCoord y : w.Completion)
-  have hz : z ≠ 0 := (map_ne_zero (extensionEmbedding w)).2 (Units.ne_zero _)
-  rw [div_pow, ← Complex.ofReal_pow, ← Complex.normSq_eq_norm_sq, ← Complex.mul_conj,
-    pow_two, mul_div_mul_left _ _ hz]
+  exact RCLike.div_conj_eq_div_norm_sq _
 
 /-- Every adelic point of the CM norm-one torus is a quotient by complex conjugation. -/
 theorem ideleDivConj_surjective : Function.Surjective (ideleDivConj (E := E)) := by
