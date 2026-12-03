@@ -48,15 +48,17 @@ theorem norm_map_det_gram_le_of_norm_inner_sum_smul_le_one
     (hV : (ι.prime : ℝ) ^ (-b) ≤ ‖ι.iso V.det‖)
     (hpair : ∀ i j, ‖ι.iso ⟪∑ k, U i k • x k, ∑ k, V j k • x k⟫_ℂ‖ ≤ 1) :
     ‖ι.iso (Matrix.gram ℂ x).det‖ ≤ (ι.prime : ℝ) ^ (a + b) := by
-  have hnorm : ‖ι.iso (star U.det)‖ * ‖ι.iso V.det‖ * ‖ι.iso (Matrix.gram ℂ x).det‖ ≤ 1 := by
-    simpa only [RingEquiv.toRingHom_eq_coe, RingHom.coe_coe, starRingEnd_apply,
-      mul_right_comm] using
-      ι.iso.toRingHom.norm_map_star_det_mul_norm_map_det_gram_mul_norm_map_det_le_one hpair
+  have hnorm : ‖ι.iso (star U.det)‖ * ‖ι.iso (Matrix.gram ℂ x).det‖ * ‖ι.iso V.det‖ ≤ 1 := by
+    simpa only [RingEquiv.toRingHom_eq_coe, RingHom.coe_coe, starRingEnd_apply] using
+      ι.iso.toRingHom.norm_map_star_det_mul_norm_map_det_gram_mul_norm_map_det_le_one
+        (fun i j ↦ by simpa only [RingEquiv.toRingHom_eq_coe, RingHom.coe_coe] using hpair i j)
   have hp : 0 < (ι.prime : ℝ) := by exact_mod_cast ι.fact_prime.out.pos
   have h : (ι.prime : ℝ) ^ (-(a + b)) * ‖ι.iso (Matrix.gram ℂ x).det‖ ≤ 1 := by
     rw [neg_add, Real.rpow_add hp]
-    exact (mul_le_mul_of_nonneg_right
-      (mul_le_mul hU hV (Real.rpow_nonneg hp.le _) (norm_nonneg _)) (norm_nonneg _)).trans hnorm
+    refine (mul_le_mul_of_nonneg_right
+      (mul_le_mul hU hV (Real.rpow_nonneg hp.le _) (norm_nonneg _)) (norm_nonneg _)).trans ?_
+    rw [mul_right_comm]
+    exact hnorm
   calc
     ‖ι.iso (Matrix.gram ℂ x).det‖ ≤ 1 / (ι.prime : ℝ) ^ (-(a + b)) :=
       (le_div_iff₀ (Real.rpow_pos_of_pos hp _)).2 (by simpa [mul_comm] using h)
