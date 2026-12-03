@@ -37,7 +37,9 @@ real bundle `E`, the real and imaginary parts of `(u + i v) • σ` are `u Re σ
 A complex differential operator between sections of complex bundles, of finite order in
 Grothendieck's sense for commutators with multiplication by elements of `A_ℂ`, is local: `P s`
 vanishes near every point near which `s` vanishes
-(`TauCeti.complexDifferentialOperators_section_apply_eq_zero_of_eventuallyEq`). In particular an
+(`TauCeti.complexDifferentialOperators_section_apply_eq_zero_of_eventuallyEq`), so it does not
+enlarge closed supports
+(`TauCeti.complexDifferentialOperators_section_tsupport_apply_subset`). In particular an
 `A_ℂ`-linear operator is local (`TauCeti.apply_eq_zero_of_map_smul`). When the real structures of
 the fibres are those underlying their complex structures, a real function acts on sections as its
 complex inclusion does, so such an operator is also, as a real-linear operator, a differential
@@ -249,6 +251,25 @@ theorem complexDifferentialOperators_section_apply_eq_zero_of_eventuallyEq {m : 
       ContMDiffSection.smul_apply_of_normedAlgebra, hg, ρ.eq_one,
       ih (smulCommutator_mem_differentialOperators hP g)] at hx
     simpa using hx.symm
+
+/-- A complex differential operator between sections vanishes off the closed support of its
+input. -/
+theorem complexDifferentialOperators_section_apply_eq_zero_of_notMem_tsupport {m : ℕ}
+    {P : Cₛ^∞⟮I; F, V⟯ →ₗ[ℂ] Cₛ^∞⟮I; F', W⟯}
+    (hP : P ∈ differentialOperators ℂ C^∞⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯ Cₛ^∞⟮I; F, V⟯ Cₛ^∞⟮I; F', W⟯ m)
+    {s : Cₛ^∞⟮I; F, V⟯} {x : M} (hx : x ∉ s.tsupport) :
+    P s x = 0 :=
+  complexDifferentialOperators_section_apply_eq_zero_of_eventuallyEq hP
+    (Filter.eventually_of_mem ((ContMDiffSection.isClosed_tsupport s).isOpen_compl.mem_nhds hx)
+      fun _ hy ↦ s.eq_zero_of_notMem_tsupport hy)
+
+/-- A complex differential operator between sections does not enlarge closed supports. -/
+theorem complexDifferentialOperators_section_tsupport_apply_subset {m : ℕ}
+    {P : Cₛ^∞⟮I; F, V⟯ →ₗ[ℂ] Cₛ^∞⟮I; F', W⟯}
+    (hP : P ∈ differentialOperators ℂ C^∞⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯ Cₛ^∞⟮I; F, V⟯ Cₛ^∞⟮I; F', W⟯ m)
+    (s : Cₛ^∞⟮I; F, V⟯) : (P s).tsupport ⊆ s.tsupport :=
+  (ContMDiffSection.tsupport_subset_iff (ContMDiffSection.isClosed_tsupport s)).2 fun _ hx ↦
+    complexDifferentialOperators_section_apply_eq_zero_of_notMem_tsupport hP hx
 
 /-- An operator between sections of complex bundles which is linear over the complex-valued smooth
 functions is local: `P s` vanishes at every point near which `s` vanishes. -/

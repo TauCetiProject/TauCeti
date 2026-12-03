@@ -5,13 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.DifferentialOperator.Complexification
-public import TauCeti.Geometry.Manifold.DifferentialOperator.Transpose.SmoothDensity
+public import TauCeti.Geometry.Manifold.DifferentialOperator.Transpose.Complex.SmoothDensity
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.ComplexModule
-public import TauCeti.Geometry.Manifold.VectorBundle.Section.Pairing
+public import TauCeti.Geometry.Manifold.VectorBundle.Section.Pairing.Integral
 public import Mathlib.LinearAlgebra.PerfectPairing.Basic
-import Mathlib.Analysis.Distribution.AEEqOfIntegralContDiff
 import Mathlib.Geometry.Manifold.BumpFunction
+import TauCeti.Geometry.Manifold.ContMDiffMap.FundamentalLemma
+import TauCeti.Geometry.Manifold.ContMDiffMap.Integrable
 import TauCeti.Geometry.Manifold.PartitionOfUnity.Compact
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
 
@@ -47,22 +47,25 @@ supports is a differential operator of order at most `m`
 
 ## The argument
 
-The transpose is built globally, without local frames or partitions of unity. For smooth sections
-`s` of `E` and `t` of `F'`, the scalar operator `g ↦ βF (P (g s)) t` on the complex-valued smooth
-functions is a complex differential operator of order at most `m`. Its real and imaginary parts on
-real-valued functions are real differential operators
-(`TauCeti.re_comp_restrictScalars_comp_ofReal_mem_differentialOperators`), which have formal
-transposes for `μ` (`LinearMap.isFormalTranspose_formalTranspose_of_hasSmoothPositiveDensity`).
-Applying these to the constant function `1` gives a smooth function `T t s` with
+The coefficients of the transpose come from scalar formal transposes and the fundamental lemma of
+the calculus of variations; local frames enter only through the dual frames of
+`IsCompact.exists_sum_pairing_smul_eq`. For smooth sections `s` of `E` and `t` of `F'`, the scalar
+operator `g ↦ βF (P (g s)) t` on the complex-valued smooth functions is a complex differential
+operator of order at most `m`, so there is a smooth function `T t s` with
 
 `∫ βF (P (g s)) t dμ = ∫ g · T t s dμ`
 
-for every compactly supported `g`. By the fundamental lemma of the calculus of variations, `T t s`
-is linear over the smooth functions in `s`, so its value at `x` depends only on `s x`: it is a
-smooth field of functionals on `E`, which the perfect pairing `βE` represents by a smooth section
-`Q t` of `E'`, `βE (s x) (Q t x) = T t s x`. Dual frames of `βE` over compact sets
+for every compactly supported `g`
+(`LinearMap.exists_forall_integral_apply_eq_integral_mul_of_hasSmoothPositiveDensity`). By the
+fundamental lemma (`ContMDiffMap.eq_of_forall_integral_mul_eq`), `T t s` is linear over the
+smooth functions in `s`, so its value at `x` depends only on `s x`: it is a smooth field of
+functionals on `E`, which the perfect pairing `βE` represents by a smooth section `Q t` of `E'`,
+`βE (s x) (Q t x) = T t s x`. Dual frames of `βE` over compact sets
 (`IsCompact.exists_sum_pairing_smul_eq`) expand a compactly supported `u` as `∑ₖ cₖ rₖ`, which
-gives the transpose identity. The order of `Q` follows as for formal adjoints: the transpose of a
+gives the transpose identity. Uniqueness is the fundamental lemma for pairings
+(`TauCeti.eq_zero_of_forall_integral_pairing_eq_zero`). The order of `Q` follows by adapting the
+argument for formal adjoints (`LinearMap.IsFormalAdjoint.smulCommutator` and
+`LinearMap.IsFormalAdjoint.mem_differentialOperators`) to bilinear pairings: the transpose of a
 commutator `[P, a]` is `-[Q, a]`, and transposes are unique.
 
 ## References
@@ -88,178 +91,6 @@ variable {EM : Type*} [NormedAddCommGroup EM] [NormedSpace ℝ EM] [FiniteDimens
   {M : Type*} [TopologicalSpace M] [ChartedSpace EM M] [IsManifold 𝓘(ℝ, EM) ∞ M] [T2Space M]
   [SigmaCompactSpace M] [MeasurableSpace M] [BorelSpace M] {μ : Measure M}
   [IsFiniteMeasureOnCompacts μ] (hμ : HasSmoothPositiveDensity EM μ)
-
-/-! ### Complex-valued functions -/
-
-section Scalar
-
-section FundamentalLemma
-
-variable [IsLocallyFiniteMeasure μ] [μ.IsOpenPosMeasure]
-
-omit [MeasureSpace EM] [BorelSpace EM] [(volume : Measure EM).IsAddHaarMeasure]
-  [IsFiniteMeasureOnCompacts μ] in
-/-- **The fundamental lemma, locally.** If `∫ g h dμ = 0` for every compactly supported smooth
-complex-valued function `g` supported in an open set `U`, then `h` vanishes on `U`. -/
-private theorem apply_eq_zero_of_forall_integral_mul_eq_zero
-    {h : C^∞⟮𝓘(ℝ, EM), M; 𝓘(ℝ, ℂ), ℂ⟯} {U : Set M} (hU : IsOpen U)
-    (H : ∀ g : C^∞⟮𝓘(ℝ, EM), M; 𝓘(ℝ, ℂ), ℂ⟯, HasCompactSupport g → tsupport g ⊆ U →
-      ∫ x, g x * h x ∂μ = 0) {x : M} (hx : x ∈ U) : h x = 0 := by
-  -- Cut `h` off by a bump function `ρ` at `x` supported in `U`; then `ρ h` vanishes.
-  obtain ⟨ρ, -, hρU⟩ :=
-    (SmoothBumpFunction.nhds_basis_tsupport (I := 𝓘(ℝ, EM)) x).mem_iff.1 (hU.mem_nhds hx)
-  have hρ : ContMDiff 𝓘(ℝ, EM) 𝓘(ℝ) ∞ ρ := ρ.contMDiff
-  have hcont : Continuous fun y ↦ (ρ y : ℂ) * h y :=
-    (Complex.continuous_ofReal.comp hρ.continuous).mul h.contMDiff.continuous
-  have hae : ∀ᵐ y ∂μ, (ρ y : ℂ) * h y = 0 := by
-    refine ae_eq_zero_of_integral_contMDiff_smul_eq_zero 𝓘(ℝ, EM) hcont.locallyIntegrable
-      fun φ hφ hφc ↦ ?_
-    set φρ : C^∞⟮𝓘(ℝ, EM), M; ℝ⟯ := ⟨φ * ⇑ρ, hφ.mul hρ⟩
-    have hφρ : ⇑(ContMDiffMap.ofReal φρ) = fun y ↦ ((φ y * ρ y : ℝ) : ℂ) :=
-      funext fun y ↦ ContMDiffMap.ofReal_apply φρ y
-    have hg := H (ContMDiffMap.ofReal φρ)
-      (by rw [hφρ]; exact (hφc.mul_right (f' := ⇑ρ)).comp_left Complex.ofReal_zero)
-      (by
-        rw [hφρ]
-        exact (tsupport_comp_subset Complex.ofReal_zero (φ * ⇑ρ)).trans
-          (tsupport_mul_subset_right.trans hρU))
-    rw [hφρ] at hg
-    simpa [Complex.real_smul, mul_assoc] using hg
-  simpa [ρ.eq_one] using congr_fun ((hcont.ae_eq_iff_eq μ continuous_const).1 hae) x
-
-omit [MeasureSpace EM] [BorelSpace EM] [(volume : Measure EM).IsAddHaarMeasure] in
-/-- **The fundamental lemma.** A smooth complex-valued function `h` is determined by the integrals
-`∫ g h dμ` against the compactly supported smooth functions `g`. -/
-private theorem eq_of_forall_integral_mul_eq {h₁ h₂ : C^∞⟮𝓘(ℝ, EM), M; 𝓘(ℝ, ℂ), ℂ⟯}
-    (H : ∀ g : C^∞⟮𝓘(ℝ, EM), M; 𝓘(ℝ, ℂ), ℂ⟯, HasCompactSupport g →
-      ∫ x, g x * h₁ x ∂μ = ∫ x, g x * h₂ x ∂μ) : h₁ = h₂ := by
-  ext x
-  refine sub_eq_zero.1 (apply_eq_zero_of_forall_integral_mul_eq_zero (μ := μ) (h := h₁ - h₂)
-    isOpen_univ (fun g hg _ ↦ ?_) (mem_univ x))
-  have hint (h : C^∞⟮𝓘(ℝ, EM), M; 𝓘(ℝ, ℂ), ℂ⟯) : Integrable (fun y ↦ g y * h y) μ :=
-    (g.contMDiff.continuous.mul h.contMDiff.continuous).integrable_of_hasCompactSupport
-      hg.mul_right
-  simp only [ContMDiffMap.coe_sub, Pi.sub_apply, mul_sub]
-  rw [integral_sub (hint _) (hint _), H g hg, sub_self]
-
-end FundamentalLemma
-
-omit [FiniteDimensional ℝ EM] [MeasureSpace EM] [BorelSpace EM]
-  [(volume : Measure EM).IsAddHaarMeasure] [IsManifold 𝓘(ℝ, EM) ∞ M] [T2Space M]
-  [SigmaCompactSpace M] in
-/-- If `∫ D u dμ = ∫ u h dμ` for the compactly supported real-valued `u`, then
-`∫ D g dμ = ∫ g h dμ` for the compactly supported complex-valued `g`, since `D` is complex-linear
-and `g = Re g + i Im g`. -/
-private theorem forall_integral_apply_eq_of_forall_ofReal
-    {D : C^∞⟮𝓘(ℝ, EM), M; 𝓘(ℝ, ℂ), ℂ⟯ →ₗ[ℂ] C^∞⟮𝓘(ℝ, EM), M; 𝓘(ℝ, ℂ), ℂ⟯}
-    {h : C^∞⟮𝓘(ℝ, EM), M; 𝓘(ℝ, ℂ), ℂ⟯}
-    (hreal : ∀ u : C^∞⟮𝓘(ℝ, EM), M; ℝ⟯, HasCompactSupport u →
-      ∫ x, D (ContMDiffMap.ofReal u) x ∂μ = ∫ x, (u x : ℂ) * h x ∂μ)
-    (hDint : ∀ u : C^∞⟮𝓘(ℝ, EM), M; ℝ⟯, HasCompactSupport u →
-      Integrable (fun x ↦ D (ContMDiffMap.ofReal u) x) μ)
-    {g : C^∞⟮𝓘(ℝ, EM), M; 𝓘(ℝ, ℂ), ℂ⟯} (hg : HasCompactSupport g) :
-    ∫ x, D g x ∂μ = ∫ x, g x * h x ∂μ := by
-  have hre : HasCompactSupport g.re :=
-    hg.mono' fun x hx ↦ subset_tsupport _ fun h0 ↦ hx (by simp [h0])
-  have him : HasCompactSupport g.im :=
-    hg.mono' fun x hx ↦ subset_tsupport _ fun h0 ↦ hx (by simp [h0])
-  have huh {u : C^∞⟮𝓘(ℝ, EM), M; ℝ⟯} (hu : HasCompactSupport u) :
-      Integrable (fun x ↦ (u x : ℂ) * h x) μ :=
-    ((Complex.continuous_ofReal.comp u.contMDiff.continuous).mul
-      h.contMDiff.continuous).integrable_of_hasCompactSupport
-      (hu.comp_left Complex.ofReal_zero).mul_right
-  have hsplit : D g = D (ContMDiffMap.ofReal g.re) + Complex.I • D (ContMDiffMap.ofReal g.im) := by
-    conv_lhs => rw [← ContMDiffMap.ofReal_re_add_I_smul_im g]
-    rw [map_add, map_smul]
-  have hg' (x : M) : g x * h x = (g.re x : ℂ) * h x + Complex.I * ((g.im x : ℂ) * h x) := by
-    conv_lhs => rw [← ContMDiffMap.ofReal_re_add_I_smul_im g]
-    simp only [ContMDiffMap.coe_add, Pi.add_apply, ContMDiffMap.complex_smul_apply,
-      ContMDiffMap.ofReal_apply]
-    ring
-  rw [hsplit]
-  simp only [ContMDiffMap.coe_add, Pi.add_apply, ContMDiffMap.complex_smul_apply, hg']
-  rw [integral_add (hDint _ hre) ((hDint _ him).const_mul _), integral_add (huh hre)
-    ((huh him).const_mul _), integral_const_mul, integral_const_mul, hreal _ hre, hreal _ him]
-
-omit [MeasureSpace EM] [BorelSpace EM] [(volume : Measure EM).IsAddHaarMeasure]
-  [SigmaCompactSpace M] in
-/-- On real-valued functions, let `D u = A u + i B u` for real differential operators `A` and `B`
-with formal transposes `A'` and `B'`. Then `∫ D u dμ = ∫ u (A' 1 + i B' 1) dμ` for compactly
-supported `u`, and `D u` is integrable. -/
-private theorem integral_apply_ofReal_eq {m : ℕ}
-    {D : C^∞⟮𝓘(ℝ, EM), M; 𝓘(ℝ, ℂ), ℂ⟯ →ₗ[ℂ] C^∞⟮𝓘(ℝ, EM), M; 𝓘(ℝ, ℂ), ℂ⟯}
-    {A B A' B' : C^∞⟮𝓘(ℝ, EM), M; ℝ⟯ →ₗ[ℝ] C^∞⟮𝓘(ℝ, EM), M; ℝ⟯}
-    (hDu : ∀ u x, D (ContMDiffMap.ofReal u) x = (A u x : ℂ) + (B u x : ℂ) * Complex.I)
-    (hA : A ∈ differentialOperators ℝ C^∞⟮𝓘(ℝ, EM), M; ℝ⟯ C^∞⟮𝓘(ℝ, EM), M; ℝ⟯
-      C^∞⟮𝓘(ℝ, EM), M; ℝ⟯ m)
-    (hB : B ∈ differentialOperators ℝ C^∞⟮𝓘(ℝ, EM), M; ℝ⟯ C^∞⟮𝓘(ℝ, EM), M; ℝ⟯
-      C^∞⟮𝓘(ℝ, EM), M; ℝ⟯ m)
-    (hA' : A.IsFormalTranspose A' μ) (hB' : B.IsFormalTranspose B' μ)
-    {u : C^∞⟮𝓘(ℝ, EM), M; ℝ⟯} (hu : HasCompactSupport u) :
-    ∫ x, D (ContMDiffMap.ofReal u) x ∂μ =
-        ∫ x, (u x : ℂ) * ((A' 1 x : ℂ) + (B' 1 x : ℂ) * Complex.I) ∂μ ∧
-      Integrable (fun x ↦ D (ContMDiffMap.ofReal u) x) μ := by
-  have hAu : Integrable (A u) μ := (A u).contMDiff.continuous.integrable_of_hasCompactSupport
-    (hu.mono' ((subset_tsupport _).trans (tsupport_differentialOperators_apply_subset hA u)))
-  have hBu : Integrable (B u) μ := (B u).contMDiff.continuous.integrable_of_hasCompactSupport
-    (hu.mono' ((subset_tsupport _).trans (tsupport_differentialOperators_apply_subset hB u)))
-  have hint (a : C^∞⟮𝓘(ℝ, EM), M; ℝ⟯) : Integrable (fun x ↦ u x * a x) μ :=
-    (u.contMDiff.continuous.mul a.contMDiff.continuous).integrable_of_hasCompactSupport
-      hu.mul_right
-  have e₁ : ∫ x, A u x ∂μ = ∫ x, u x * A' 1 x ∂μ := by
-    simpa using hA'.integral_mul_eq (f := u) (g := 1) (.inl hu)
-  have e₂ : ∫ x, B u x ∂μ = ∫ x, u x * B' 1 x ∂μ := by
-    simpa using hB'.integral_mul_eq (f := u) (g := 1) (.inl hu)
-  simp_rw [hDu]
-  refine ⟨?_, hAu.ofReal.add (hBu.ofReal.mul_const _)⟩
-  calc ∫ x, ((A u x : ℂ) + (B u x : ℂ) * Complex.I) ∂μ
-      = ((∫ x, A u x ∂μ : ℝ) : ℂ) + ((∫ x, B u x ∂μ : ℝ) : ℂ) * Complex.I := by
-        rw [integral_add hAu.ofReal (hBu.ofReal.mul_const _), integral_mul_const,
-          integral_complex_ofReal, integral_complex_ofReal]
-    _ = ((∫ x, u x * A' 1 x ∂μ : ℝ) : ℂ) + ((∫ x, u x * B' 1 x ∂μ : ℝ) : ℂ) * Complex.I := by
-        rw [e₁, e₂]
-    _ = _ := by
-        rw [← integral_complex_ofReal, ← integral_complex_ofReal, ← integral_mul_const,
-          ← integral_add (hint _).ofReal ((hint _).ofReal.mul_const _)]
-        refine integral_congr_ae (.of_forall fun x ↦ ?_)
-        push_cast
-        ring
-
-include hμ
-
-/-- **Integrals of complex differential operators.** For a complex differential operator `D` of
-order at most `m` on the complex-valued smooth functions there is a smooth function `h` with
-`∫ D g dμ = ∫ g h dμ` for every compactly supported `g`: if `A` and `B` are the real and imaginary
-parts of `D` on real-valued functions, `h = Aᵗ 1 + i Bᵗ 1` for their formal transposes. -/
-private theorem exists_forall_integral_apply_eq {m : ℕ}
-    {D : C^∞⟮𝓘(ℝ, EM), M; 𝓘(ℝ, ℂ), ℂ⟯ →ₗ[ℂ] C^∞⟮𝓘(ℝ, EM), M; 𝓘(ℝ, ℂ), ℂ⟯}
-    (hD : D ∈ differentialOperators ℂ C^∞⟮𝓘(ℝ, EM), M; 𝓘(ℝ, ℂ), ℂ⟯
-      C^∞⟮𝓘(ℝ, EM), M; 𝓘(ℝ, ℂ), ℂ⟯ C^∞⟮𝓘(ℝ, EM), M; 𝓘(ℝ, ℂ), ℂ⟯ m) :
-    ∃ h : C^∞⟮𝓘(ℝ, EM), M; 𝓘(ℝ, ℂ), ℂ⟯, ∀ g : C^∞⟮𝓘(ℝ, EM), M; 𝓘(ℝ, ℂ), ℂ⟯,
-      HasCompactSupport g → ∫ x, D g x ∂μ = ∫ x, g x * h x ∂μ := by
-  have hA := re_comp_restrictScalars_comp_ofReal_mem_differentialOperators hD
-  have hB := im_comp_restrictScalars_comp_ofReal_mem_differentialOperators hD
-  have hA' := LinearMap.isFormalTranspose_formalTranspose_of_hasSmoothPositiveDensity hμ hA
-  have hB' := LinearMap.isFormalTranspose_formalTranspose_of_hasSmoothPositiveDensity hμ hB
-  set A' :=
-    (ContMDiffMap.re ∘ₗ D.restrictScalars ℝ ∘ₗ ContMDiffMap.ofReal.toLinearMap).formalTranspose μ
-  set B' :=
-    (ContMDiffMap.im ∘ₗ D.restrictScalars ℝ ∘ₗ ContMDiffMap.ofReal.toLinearMap).formalTranspose μ
-  have hDu (u : C^∞⟮𝓘(ℝ, EM), M; ℝ⟯) (x : M) : D (ContMDiffMap.ofReal u) x =
-      ((ContMDiffMap.re ∘ₗ D.restrictScalars ℝ ∘ₗ ContMDiffMap.ofReal.toLinearMap) u x : ℂ) +
-        ((ContMDiffMap.im ∘ₗ D.restrictScalars ℝ ∘ₗ ContMDiffMap.ofReal.toLinearMap) u x : ℂ) *
-          Complex.I := by
-    simp [Complex.re_add_im]
-  have hh (x : M) : (ContMDiffMap.ofReal (A' 1) + Complex.I • ContMDiffMap.ofReal (B' 1)) x =
-      (A' 1 x : ℂ) + (B' 1 x : ℂ) * Complex.I := by
-    simp [mul_comm]
-  refine ⟨ContMDiffMap.ofReal (A' 1) + Complex.I • ContMDiffMap.ofReal (B' 1), fun g hg ↦
-    forall_integral_apply_eq_of_forall_ofReal (fun u hu ↦ ?_)
-      (fun u hu ↦ (integral_apply_ofReal_eq hDu hA hB hA' hB' hu).2) hg⟩
-  simp_rw [hh]
-  exact (integral_apply_ofReal_eq hDu hA hB hA' hB' hu).1
-
-end Scalar
 
 /-! ### Transposes between bundles -/
 
@@ -287,25 +118,6 @@ variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] [FiniteDimension
   {hβF : ∀ (s : Cₛ^∞⟮𝓘(ℝ, EM); W, F⟯) (s' : Cₛ^∞⟮𝓘(ℝ, EM); W', F'⟯),
     ContMDiff 𝓘(ℝ, EM) 𝓘(ℝ, ℂ) ∞ fun x ↦ βF x (s x) (s' x)}
   {P : Cₛ^∞⟮𝓘(ℝ, EM); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, EM); W, F⟯} {m : ℕ}
-
-/-! #### Supports -/
-
-section Support
-
-omit [FiniteDimensional ℂ V] [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, EM)] [MeasureSpace EM]
-  [BorelSpace EM] [(volume : Measure EM).IsAddHaarMeasure] [SigmaCompactSpace M]
-  [MeasurableSpace M] [BorelSpace M] in
-/-- A complex differential operator between sections vanishes off the closed support of its
-input. -/
-private theorem apply_eq_zero_of_notMem_tsupport
-    (hP : P ∈ differentialOperators ℂ C^∞⟮𝓘(ℝ, EM), M; 𝓘(ℝ, ℂ), ℂ⟯ Cₛ^∞⟮𝓘(ℝ, EM); V, E⟯
-      Cₛ^∞⟮𝓘(ℝ, EM); W, F⟯ m) {s : Cₛ^∞⟮𝓘(ℝ, EM); V, E⟯} {x : M} (hx : x ∉ s.tsupport) :
-    P s x = 0 :=
-  complexDifferentialOperators_section_apply_eq_zero_of_eventuallyEq hP
-    (eventually_of_mem ((ContMDiffSection.isClosed_tsupport s).isOpen_compl.mem_nhds hx)
-      fun _ hy ↦ s.eq_zero_of_notMem_tsupport hy)
-
-end Support
 
 /-! #### The scalar operators `g ↦ βF (P (g s)) t` -/
 
@@ -362,9 +174,9 @@ private theorem pairingCoeff_apply_eq_zero_of_notMem_tsupport
       Cₛ^∞⟮𝓘(ℝ, EM); W, F⟯ m) (s : Cₛ^∞⟮𝓘(ℝ, EM); V, E⟯) (t : Cₛ^∞⟮𝓘(ℝ, EM); W', F'⟯)
     {g : C^∞⟮𝓘(ℝ, EM), M; 𝓘(ℝ, ℂ), ℂ⟯} {x : M} (hx : x ∉ tsupport g) :
     pairingCoeff βF hβF P s t g x = 0 := by
-  rw [pairingCoeff_apply, apply_eq_zero_of_notMem_tsupport hP fun h ↦ hx
-    ((ContMDiffSection.tsupport_smul_function_subset_of_normedAlgebra g s h).1), map_zero,
-    LinearMap.zero_apply]
+  rw [pairingCoeff_apply, complexDifferentialOperators_section_apply_eq_zero_of_notMem_tsupport hP
+    fun h ↦ hx ((ContMDiffSection.tsupport_smul_function_subset_of_normedAlgebra g s h).1),
+    map_zero, LinearMap.zero_apply]
 
 omit [FiniteDimensional ℂ V] [MeasureSpace EM] [BorelSpace EM]
   [(volume : Measure EM).IsAddHaarMeasure] [SigmaCompactSpace M]
@@ -380,15 +192,6 @@ private theorem integrable_pairingCoeff
     (hg.mono' fun _ hx ↦ by_contra fun h ↦
       hx (pairingCoeff_apply_eq_zero_of_notMem_tsupport hP s t h))
 
-omit [FiniteDimensional ℝ EM] [MeasureSpace EM] [BorelSpace EM]
-  [(volume : Measure EM).IsAddHaarMeasure] [IsManifold 𝓘(ℝ, EM) ∞ M] [T2Space M]
-  [SigmaCompactSpace M] in
-/-- The product of a compactly supported smooth function with a smooth function is integrable. -/
-private theorem integrable_mul_of_hasCompactSupport {g : C^∞⟮𝓘(ℝ, EM), M; 𝓘(ℝ, ℂ), ℂ⟯}
-    (hg : HasCompactSupport g) (h : C^∞⟮𝓘(ℝ, EM), M; 𝓘(ℝ, ℂ), ℂ⟯) :
-    Integrable (fun x ↦ g x * h x) μ :=
-  (g.contMDiff.continuous.mul h.contMDiff.continuous).integrable_of_hasCompactSupport hg.mul_right
-
 end Coeff
 
 /-! #### The transposed coefficients -/
@@ -401,7 +204,8 @@ private def transposeCoeffFun
     (hP : P ∈ differentialOperators ℂ C^∞⟮𝓘(ℝ, EM), M; 𝓘(ℝ, ℂ), ℂ⟯ Cₛ^∞⟮𝓘(ℝ, EM); V, E⟯
       Cₛ^∞⟮𝓘(ℝ, EM); W, F⟯ m) (t : Cₛ^∞⟮𝓘(ℝ, EM); W', F'⟯) (s : Cₛ^∞⟮𝓘(ℝ, EM); V, E⟯) :
     C^∞⟮𝓘(ℝ, EM), M; 𝓘(ℝ, ℂ), ℂ⟯ :=
-  (exists_forall_integral_apply_eq hμ (pairingCoeff_mem (βF := βF) (hβF := hβF) hP s t)).choose
+  (LinearMap.exists_forall_integral_apply_eq_integral_mul_of_hasSmoothPositiveDensity hμ
+    (pairingCoeff_mem (βF := βF) (hβF := hβF) hP s t)).choose
 
 variable (hP : P ∈ differentialOperators ℂ C^∞⟮𝓘(ℝ, EM), M; 𝓘(ℝ, ℂ), ℂ⟯ Cₛ^∞⟮𝓘(ℝ, EM); V, E⟯
   Cₛ^∞⟮𝓘(ℝ, EM); W, F⟯ m)
@@ -412,8 +216,8 @@ private theorem integral_pairingCoeff (t : Cₛ^∞⟮𝓘(ℝ, EM); W', F'⟯) 
     {g : C^∞⟮𝓘(ℝ, EM), M; 𝓘(ℝ, ℂ), ℂ⟯} (hg : HasCompactSupport g) :
     ∫ x, pairingCoeff βF hβF P s t g x ∂μ =
       ∫ x, g x * transposeCoeffFun (βF := βF) (hβF := hβF) hμ hP t s x ∂μ :=
-  (exists_forall_integral_apply_eq hμ (pairingCoeff_mem (βF := βF) (hβF := hβF) hP s t)).choose_spec
-    g hg
+  (LinearMap.exists_forall_integral_apply_eq_integral_mul_of_hasSmoothPositiveDensity hμ
+    (pairingCoeff_mem (βF := βF) (hβF := hβF) hP s t)).choose_spec g hg
 
 omit [FiniteDimensional ℂ V] [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, EM)] [(x : M) → Module ℝ (F' x)]
   [VectorBundle ℝ W' F'] [VectorBundle ℂ W' F'] in
@@ -425,7 +229,7 @@ private theorem eq_transposeCoeffFun {t : Cₛ^∞⟮𝓘(ℝ, EM); W', F'⟯} {
     transposeCoeffFun (βF := βF) (hβF := hβF) hμ hP t s = h :=
   have := hμ.isPositiveDensityMeasure.isLocallyFiniteMeasure
   have := hμ.isPositiveDensityMeasure.isOpenPosMeasure
-  eq_of_forall_integral_mul_eq (μ := μ) fun g hg ↦
+  ContMDiffMap.eq_of_forall_integral_mul_eq (μ := μ) fun g hg ↦
     (integral_pairingCoeff hμ hP t s hg).symm.trans (H g hg)
 
 /-- `T` as a complex-linear map in the section `s` of `E`. -/
@@ -438,8 +242,8 @@ private def transposeCoeff (t : Cₛ^∞⟮𝓘(ℝ, EM); W', F'⟯) :
       simp [pairingCoeff_apply, smul_add]
     simp only [hpt, ContMDiffMap.coe_add, Pi.add_apply, mul_add]
     rw [integral_add (integrable_pairingCoeff hP s₁ t hg) (integrable_pairingCoeff hP s₂ t hg),
-      integral_add (integrable_mul_of_hasCompactSupport hg _)
-        (integrable_mul_of_hasCompactSupport hg _),
+      integral_add (ContMDiffMap.integrable_mul_of_hasCompactSupport (.inl hg))
+        (ContMDiffMap.integrable_mul_of_hasCompactSupport (.inl hg)),
       integral_pairingCoeff hμ hP t s₁ hg, integral_pairingCoeff hμ hP t s₂ hg]
   map_smul' c s := eq_transposeCoeffFun hμ hP fun g hg ↦ by
     have hpt (x : M) :
@@ -486,8 +290,8 @@ private theorem transposeCoeff_add_left (t₁ t₂ : Cₛ^∞⟮𝓘(ℝ, EM); W
       simp [pairingCoeff_apply]
     simp only [hpt, ContMDiffMap.coe_add, Pi.add_apply, mul_add]
     rw [integral_add (integrable_pairingCoeff hP s t₁ hg) (integrable_pairingCoeff hP s t₂ hg),
-      integral_add (integrable_mul_of_hasCompactSupport hg _)
-        (integrable_mul_of_hasCompactSupport hg _),
+      integral_add (ContMDiffMap.integrable_mul_of_hasCompactSupport (.inl hg))
+        (ContMDiffMap.integrable_mul_of_hasCompactSupport (.inl hg)),
       integral_pairingCoeff_eq hμ hP t₁ s hg, integral_pairingCoeff_eq hμ hP t₂ s hg]
 
 omit [FiniteDimensional ℂ V] [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, EM)] in
@@ -511,7 +315,7 @@ private theorem transposeCoeff_apply_eq_zero_of_notMem_tsupport {t : Cₛ^∞⟮
     transposeCoeff (βF := βF) (hβF := hβF) hμ hP t s x = 0 := by
   have := hμ.isPositiveDensityMeasure.isLocallyFiniteMeasure
   have := hμ.isPositiveDensityMeasure.isOpenPosMeasure
-  refine apply_eq_zero_of_forall_integral_mul_eq_zero (μ := μ)
+  refine ContMDiffMap.apply_eq_zero_of_forall_integral_mul_eq_zero (μ := μ)
     (ContMDiffSection.isClosed_tsupport t).isOpen_compl (fun g hg hgt ↦ ?_) hx
   rw [← integral_pairingCoeff_eq hμ hP t s hg]
   refine integral_eq_zero_of_ae (.of_forall fun y ↦ ?_)
@@ -561,47 +365,6 @@ private theorem transposeCoeff_apply_eq_zero (hβEp : ∀ x, (βE x).IsPerfPair)
 
 end TransposeCoeff
 
-/-! #### Integrability of pairings -/
-
-section Integrable
-
-variable [OpensMeasurableSpace M]
-
-omit [FiniteDimensional ℂ V] [FiniteDimensional ℂ V'] [MeasureSpace EM] [BorelSpace EM]
-  [(volume : Measure EM).IsAddHaarMeasure] [SigmaCompactSpace M] [BorelSpace M] in
-include hβE in
-omit [FiniteDimensional ℝ EM] [IsManifold 𝓘(ℝ, EM) ∞ M] [T2Space M] [(x : M) → Module ℝ (E x)]
-  [VectorBundle ℝ V E] [VectorBundle ℂ V E] [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, EM)]
-  [(x : M) → Module ℝ (E' x)] [VectorBundle ℝ V' E'] [VectorBundle ℂ V' E']
-  [ContMDiffVectorBundle ∞ V' E' 𝓘(ℝ, EM)] in
-private theorem integrable_pairingE {u : Cₛ^∞⟮𝓘(ℝ, EM); V, E⟯} {w : Cₛ^∞⟮𝓘(ℝ, EM); V', E'⟯}
-    (h : IsCompact u.tsupport ∨ IsCompact w.tsupport) :
-    Integrable (fun x ↦ βE x (u x) (w x)) μ := by
-  refine (hβE u w).continuous.integrable_of_hasCompactSupport ?_
-  rcases h with h | h
-  · exact HasCompactSupport.intro' h (ContMDiffSection.isClosed_tsupport u) fun x hx ↦ by
-      simp [u.eq_zero_of_notMem_tsupport hx]
-  · exact HasCompactSupport.intro' h (ContMDiffSection.isClosed_tsupport w) fun x hx ↦ by
-      simp [w.eq_zero_of_notMem_tsupport hx]
-
-omit [FiniteDimensional ℂ V] [FiniteDimensional ℂ V'] [MeasureSpace EM] [BorelSpace EM]
-  [(volume : Measure EM).IsAddHaarMeasure] [SigmaCompactSpace M] [BorelSpace M] in
-include hβF in
-omit [FiniteDimensional ℝ EM] [IsManifold 𝓘(ℝ, EM) ∞ M] [T2Space M] [(x : M) → Module ℝ (F x)]
-  [VectorBundle ℝ W F] [VectorBundle ℂ W F] [(x : M) → Module ℝ (F' x)] [VectorBundle ℝ W' F']
-  [VectorBundle ℂ W' F'] in
-private theorem integrable_pairingF {u : Cₛ^∞⟮𝓘(ℝ, EM); W, F⟯} {w : Cₛ^∞⟮𝓘(ℝ, EM); W', F'⟯}
-    (h : IsCompact u.tsupport ∨ IsCompact w.tsupport) :
-    Integrable (fun x ↦ βF x (u x) (w x)) μ := by
-  refine (hβF u w).continuous.integrable_of_hasCompactSupport ?_
-  rcases h with h | h
-  · exact HasCompactSupport.intro' h (ContMDiffSection.isClosed_tsupport u) fun x hx ↦ by
-      simp [u.eq_zero_of_notMem_tsupport hx]
-  · exact HasCompactSupport.intro' h (ContMDiffSection.isClosed_tsupport w) fun x hx ↦ by
-      simp [w.eq_zero_of_notMem_tsupport hx]
-
-end Integrable
-
 /-! #### Uniqueness -/
 
 section Unique
@@ -610,50 +373,24 @@ variable [IsLocallyFiniteMeasure μ] [μ.IsOpenPosMeasure]
 
 variable (hβE) in
 include hβE in
-omit [FiniteDimensional ℂ V] [FiniteDimensional ℂ V'] [VectorBundle ℂ V' E']
-  [ContMDiffVectorBundle ∞ V' E' 𝓘(ℝ, EM)] [MeasureSpace EM] [BorelSpace EM]
-  [(volume : Measure EM).IsAddHaarMeasure] in
-/-- **The fundamental lemma for pairings.** If the pairing `βE` is nondegenerate in its second
-argument, a smooth section `w` of `E'` with `∫ βE u w dμ = 0` for every compactly supported smooth
-section `u` of `E` vanishes. -/
-theorem eq_zero_of_forall_integral_pairing_eq_zero
-    (hβE' : ∀ x, Function.Injective (βE x).flip) {w : Cₛ^∞⟮𝓘(ℝ, EM); V', E'⟯}
-    (h : ∀ u : Cₛ^∞⟮𝓘(ℝ, EM); V, E⟯, IsCompact u.tsupport → ∫ x, βE x (u x) (w x) ∂μ = 0) :
-    w = 0 := by
-  -- The function `βE s w` vanishes for every smooth section `s`: its integral against every
-  -- compactly supported `g` is that of `βE (g s) w`.
-  have hk (s : Cₛ^∞⟮𝓘(ℝ, EM); V, E⟯) : sectionPairing βE hβE w s = 0 :=
-    eq_of_forall_integral_mul_eq (μ := μ) fun g hg ↦ by
-      simp only [ContMDiffMap.coe_zero, Pi.zero_apply, mul_zero, integral_zero]
-      rw [← h (g • s)
-        (ContMDiffSection.isCompact_tsupport_smul_function_of_hasCompactSupport_of_normedAlgebra hg
-          s)]
-      simp [ContMDiffSection.smul_apply_of_normedAlgebra]
-  refine ContMDiffSection.ext fun x ↦ hβE' x (LinearMap.ext fun y ↦ ?_)
-  obtain ⟨s, hs, -⟩ := ContMDiffSection.exists_apply_eq_isCompact_tsupport_subset
-    (I := 𝓘(ℝ, EM)) (n := ∞) (F := V) (V := E) x y univ_mem
-  simpa [hs] using congrArg (· x) (hk s)
-
-variable (hβE) in
-include hβE in
 omit [FiniteDimensional ℂ V] [FiniteDimensional ℂ V'] [ContMDiffVectorBundle ∞ V' E' 𝓘(ℝ, EM)]
-  [MeasureSpace EM] [BorelSpace EM] [(volume : Measure EM).IsAddHaarMeasure] in
+  [MeasureSpace EM] [BorelSpace EM] [(volume : Measure EM).IsAddHaarMeasure]
+  [IsFiniteMeasureOnCompacts μ] in
 /-- **Transposes are unique.** If the pairing `βE` is nondegenerate in its second argument, an
 operator `Q : Γ(F') → Γ(E')` is determined by the integrals `∫ βE u (Q v) dμ` over compactly
 supported smooth sections `u` of `E`. In particular an operator `P : Γ(E) → Γ(F)` has at most one
 transpose. -/
-theorem eq_of_forall_integral_pairing_eq [OpensMeasurableSpace M]
-    (hβE' : ∀ x, Function.Injective (βE x).flip)
+theorem eq_of_forall_integral_pairing_eq (hβE' : ∀ x, Function.Injective (βE x).flip)
     {Q₁ Q₂ : Cₛ^∞⟮𝓘(ℝ, EM); W', F'⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, EM); V', E'⟯}
     (h : ∀ (u : Cₛ^∞⟮𝓘(ℝ, EM); V, E⟯) (v : Cₛ^∞⟮𝓘(ℝ, EM); W', F'⟯), IsCompact u.tsupport →
       ∫ x, βE x (u x) (Q₁ v x) ∂μ = ∫ x, βE x (u x) (Q₂ v x) ∂μ) :
     Q₁ = Q₂ :=
   LinearMap.ext fun v ↦ sub_eq_zero.1 <|
-    eq_zero_of_forall_integral_pairing_eq_zero (μ := μ) hβE hβE'
+    eq_zero_of_forall_integral_pairing_eq_zero (μ := μ) βE hβE hβE'
     fun u hu ↦ by
       simp only [ContMDiffSection.coe_sub, Pi.sub_apply, map_sub]
-      rw [integral_sub (integrable_pairingE (hβE := hβE) (.inl hu))
-        (integrable_pairingE (hβE := hβE) (.inl hu)), h u v hu, sub_self]
+      rw [integral_sub (integrable_pairing_of_isCompact_tsupport hβE (.inl hu))
+        (integrable_pairing_of_isCompact_tsupport hβE (.inl hu)), h u v hu, sub_self]
 
 end Unique
 
@@ -699,28 +436,19 @@ private theorem integral_pairing_smulCommutator
       βE x ((a • u) x) (Q v x) - βE x (u x) (Q (a • v) x) := by
     simp [ContMDiffSection.smul_apply_of_normedAlgebra]
   simp only [h₁, h₂]
-  rw [integral_sub (integrable_pairingF (hβF := hβF) (huv.imp (hcPu ∘ hau) id))
-      (integrable_pairingF (hβF := hβF) (huv.imp hcPu hav)),
-    integral_sub (integrable_pairingE (hβE := hβE) (huv.imp hau hcQv))
-      (integrable_pairingE (hβE := hβE) (huv.imp id (hcQv ∘ hav))),
+  rw [integral_sub (integrable_pairing_of_isCompact_tsupport hβF (huv.imp (hcPu ∘ hau) id))
+      (integrable_pairing_of_isCompact_tsupport hβF (huv.imp hcPu hav)),
+    integral_sub (integrable_pairing_of_isCompact_tsupport hβE (huv.imp hau hcQv))
+      (integrable_pairing_of_isCompact_tsupport hβE (huv.imp id (hcQv ∘ hav))),
     hPQ _ _ (huv.imp hau id), hPQ _ _ (huv.imp id hav)]
-
-omit [FiniteDimensional ℂ V] [MeasureSpace EM] [BorelSpace EM]
-  [(volume : Measure EM).IsAddHaarMeasure] [SigmaCompactSpace M] [MeasurableSpace M]
-  [BorelSpace M] [OpensMeasurableSpace M] [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, EM)] in
-/-- A complex differential operator between sections does not enlarge supports. -/
-private theorem tsupport_apply_subset
-    (hP : P ∈ differentialOperators ℂ C^∞⟮𝓘(ℝ, EM), M; 𝓘(ℝ, ℂ), ℂ⟯ Cₛ^∞⟮𝓘(ℝ, EM); V, E⟯
-      Cₛ^∞⟮𝓘(ℝ, EM); W, F⟯ m) (u : Cₛ^∞⟮𝓘(ℝ, EM); V, E⟯) : (P u).tsupport ⊆ u.tsupport :=
-  (ContMDiffSection.tsupport_subset_iff (ContMDiffSection.isClosed_tsupport u)).2 fun _ hx ↦
-    apply_eq_zero_of_notMem_tsupport hP hx
 
 variable [IsLocallyFiniteMeasure μ] [μ.IsOpenPosMeasure]
 
 variable (hβE hβF) in
 include hβE hβF in
 omit [FiniteDimensional ℂ V] [FiniteDimensional ℂ V'] [ContMDiffVectorBundle ∞ V' E' 𝓘(ℝ, EM)]
-  [MeasureSpace EM] [BorelSpace EM] [(volume : Measure EM).IsAddHaarMeasure] in
+  [MeasureSpace EM] [BorelSpace EM] [(volume : Measure EM).IsAddHaarMeasure]
+  [IsFiniteMeasureOnCompacts μ] [OpensMeasurableSpace M] in
 /-- **The order of a transpose.** If `P : Γ(E) → Γ(F)` is a complex differential operator of order
 at most `m` and `Q : Γ(F') → Γ(E')` is a transpose of `P` that does not enlarge supports, then `Q`
 is a complex differential operator of order at most `m`. -/
@@ -740,8 +468,9 @@ theorem mem_differentialOperators_of_forall_integral_pairing_eq
     -- The commutators `[P, a]` vanish, so the commutators `-[Q, a]`, their transposes, vanish.
     refine mem_differentialOperators_zero_iff_smulCommutator.2 fun a ↦ neg_eq_zero.1 ?_
     refine eq_of_forall_integral_pairing_eq (μ := μ) hβE hβE' (Q₂ := 0) fun u v hu ↦ ?_
-    rw [← integral_pairing_smulCommutator (hβE := hβE) (hβF := hβF) (tsupport_apply_subset hP)
-      hQs hPQ a u v (.inl hu), smulCommutator_eq_zero_of_mem_differentialOperators_zero hP a]
+    rw [← integral_pairing_smulCommutator (hβE := hβE) (hβF := hβF)
+      (complexDifferentialOperators_section_tsupport_apply_subset hP) hQs hPQ a u v (.inl hu),
+      smulCommutator_eq_zero_of_mem_differentialOperators_zero hP a]
     simp
   | succ m ih =>
     refine mem_differentialOperators_succ_iff.2 fun a ↦ ?_
@@ -754,8 +483,8 @@ theorem mem_differentialOperators_of_forall_integral_pairing_eq
           have h₂ : Q v x = 0 := (Q v).eq_zero_of_notMem_tsupport fun h ↦ hx (hQs v h)
           simp [h₁, h₂, ContMDiffSection.smul_apply_of_normedAlgebra]
     simpa using neg_mem <| ih (smulCommutator_mem_differentialOperators hP a) hQa
-      (integral_pairing_smulCommutator (hβE := hβE) (hβF := hβF) (tsupport_apply_subset hP) hQs
-        hPQ a)
+      (integral_pairing_smulCommutator (hβE := hβE) (hβF := hβF)
+        (complexDifferentialOperators_section_tsupport_apply_subset hP) hQs hPQ a)
 
 end Order
 
@@ -867,9 +596,9 @@ private theorem integral_pairing_transposeOp_of_isCompact (t : Cₛ^∞⟮𝓘(�
       ∫ x, βE x (u x) (transposeOp (hβE := hβE) (βF := βF) (hβF := hβF) hμ hP hβEp t x) ∂μ := by
   obtain ⟨N, r, e, -, hre⟩ := hu.exists_sum_pairing_smul_eq hβE fun x ↦ (hβEp x).bijective_left
   set c : Fin N → C^∞⟮𝓘(ℝ, EM), M; 𝓘(ℝ, ℂ), ℂ⟯ := fun k ↦ sectionPairing βE hβE (e k) u
-  have hc (k : Fin N) : HasCompactSupport (c k) :=
-    HasCompactSupport.intro' hu (ContMDiffSection.isClosed_tsupport u) fun x hx ↦ by
-      simp [c, u.eq_zero_of_notMem_tsupport hx]
+  have hc (k : Fin N) : HasCompactSupport (c k) := by
+    rw [show ⇑(c k) = fun x ↦ βE x (u x) (e k x) from funext (sectionPairing_apply _ _)]
+    exact hasCompactSupport_pairing_of_isCompact_tsupport βE (.inl hu)
   have hu_eq : u = ∑ k, c k • r k := ContMDiffSection.ext fun x ↦ by
     by_cases hx : x ∈ u.tsupport
     · simpa [c, ContMDiffSection.coe_sum, ContMDiffSection.smul_apply_of_normedAlgebra] using
@@ -886,7 +615,7 @@ private theorem integral_pairing_transposeOp_of_isCompact (t : Cₛ^∞⟮𝓘(�
       pairing_transposeOp]
   simp only [hl, hr]
   rw [integral_finsetSum _ fun k _ ↦ integrable_pairingCoeff hP (r k) t (hc k),
-    integral_finsetSum _ fun k _ ↦ integrable_mul_of_hasCompactSupport (hc k) _]
+    integral_finsetSum _ fun k _ ↦ ContMDiffMap.integrable_mul_of_hasCompactSupport (.inl (hc k))]
   exact Finset.sum_congr rfl fun k _ ↦ integral_pairingCoeff_eq hμ hP t (r k) (hc k)
 
 /-- **The transpose identity.** `∫ βF (P u) v dμ = ∫ βE u (Q v) dμ` whenever `u` or `v` has compact
