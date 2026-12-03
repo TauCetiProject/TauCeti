@@ -111,7 +111,8 @@ private theorem index_eq_one : generator.index = 1 := by
   rw [generator_val, discr_minpoly, sq, mul_assoc] at h
   have hd : (generator.index : ℤ) ∣ (243 : ℤ) := dvd_neg.mp ⟨_, h⟩
   have hd' : generator.index ∣ 243 := by exact_mod_cast hd
-  rw [show (243 : ℕ) = 3 ^ 5 by norm_num] at hd'
+  have h243 : (243 : ℕ) = 3 ^ 5 := by norm_num
+  rw [h243] at hd'
   exact Nat.eq_one_of_dvd_coprimes
     ((Nat.prime_three.coprime_iff_not_dvd.mpr three_not_dvd_index).symm.pow_right 5) dvd_rfl hd'
 
