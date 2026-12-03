@@ -86,9 +86,8 @@ theorem overlap_induced [Finite (E →+* ℂ)] {f : E₀ →+* E} {n : ℕ}
     ext ψ
     simp [RingHom.comp_assoc]
   rw [overlap_eq_ncard, overlap_eq_ncard, h, ← Nat.card_coe_set_eq,
-    Finset.card_preimage_eq_sum_card_image_eq fun _ _ ↦ Set.toFinite _,
-    Finset.sum_congr rfl fun φ _ ↦ hf φ, Finset.sum_const, smul_eq_mul, mul_comm,
-    Set.ncard_eq_toFinset_card']
+    Finset.card_preimage_eq_sum_card_image_eq fun _ _ ↦ Set.toFinite _]
+  simp [hf, Set.ncard_eq_toFinset_card', mul_comm]
 
 /-- **Averaged overlaps of induced types.** If every complex embedding of `E₀` has exactly `n`
 extensions along `f : E₀ →+* E`, then inducing along `f` multiplies the conjugacy-averaged
@@ -108,13 +107,10 @@ theorem averageOverlap_induced [Finite (E →+* ℂ)] {f : E₀ →+* E} {n : �
   have hker (τ : RingAut ℂ) (hτ : π τ = 1) :
       RingAut.toPermRingHom E₀ ℂ τ = 1 ∧ RingAut.toPermRingHom E ℂ τ = 1 :=
     Prod.ext_iff.mp (congrArg Subtype.val hτ)
-  have h₀ (τ : RingAut ℂ) (hτ : π τ = 1) (φ : E₀ →+* ℂ) : (τ : ℂ →+* ℂ).comp φ = φ := by
-    simpa only [RingAut.toPermRingHom_apply, RingEquiv.toRingHom_eq_coe, Equiv.Perm.one_apply]
-      using congrArg (fun p : Equiv.Perm (E₀ →+* ℂ) ↦ p φ) (hker τ hτ).1
-  have h₁ (τ : RingAut ℂ) (hτ : π τ = 1) (ψ : E →+* ℂ) : (τ : ℂ →+* ℂ).comp ψ = ψ := by
-    simpa only [RingAut.toPermRingHom_apply, RingEquiv.toRingHom_eq_coe, Equiv.Perm.one_apply]
-      using congrArg (fun p : Equiv.Perm (E →+* ℂ) ↦ p ψ) (hker τ hτ).2
-  rw [averageOverlap_eq_inv_card_mul_sum π h₁ hs, averageOverlap_eq_inv_card_mul_sum π h₀ hs]
+  rw [averageOverlap_eq_inv_card_mul_sum π
+      (fun τ hτ ↦ RingAut.comp_eq_of_toPermRingHom_eq_one (hker τ hτ).2) hs,
+    averageOverlap_eq_inv_card_mul_sum π
+      (fun τ hτ ↦ RingAut.comp_eq_of_toPermRingHom_eq_one (hker τ hτ).1) hs]
   simp only [overlap_induced hf, Nat.cast_mul, ← Finset.mul_sum]
   ring
 
@@ -124,13 +120,6 @@ section Field
 
 variable {F K : Type*} [Field F] [Field K] [Algebra F K] [FiniteDimensional F K]
 
-/-- A finite extension `K / F` has exactly `[K : F]` complex embeddings restricting to each
-complex embedding of `F`. -/
-private theorem natCard_comp_algebraMap (φ : F →+* ℂ) :
-    Nat.card {ψ : K →+* ℂ // ψ.comp (algebraMap F K) = φ} = finrank F K :=
-  (Nat.card_congr (Equiv.subtypeEquivRight fun _ ↦ ComplexEmbedding.liesOver_iff)).symm.trans
-    (ComplexEmbedding.natCard_extension K φ)
-
 variable [StarCompCommute F] [StarCompCommute K] [Finite (K →+* ℂ)]
 
 /-- Inducing a CM type along a finite field extension `K / F` multiplies its overlap by the
@@ -138,14 +127,14 @@ degree: `a_{Φ_K}(σ) = [K : F] · a_Φ(σ)`. -/
 @[simp]
 theorem overlap_induced_algebraMap (Φ : CMType F) (σ : RingAut ℂ) :
     (Φ.induced (algebraMap F K)).overlap σ = finrank F K * Φ.overlap σ :=
-  overlap_induced natCard_comp_algebraMap Φ σ
+  overlap_induced (ComplexEmbedding.natCard_comp_algebraMap_eq K ·) Φ σ
 
 /-- Inducing a CM type along a finite field extension `K / F` multiplies its conjugacy-averaged
 overlap by the degree: `a⁰_{Φ_K}(σ) = [K : F] · a⁰_Φ(σ)`. -/
 @[simp]
 theorem averageOverlap_induced_algebraMap (Φ : CMType F) (σ : RingAut ℂ) :
     (Φ.induced (algebraMap F K)).averageOverlap σ = finrank F K * Φ.averageOverlap σ :=
-  averageOverlap_induced natCard_comp_algebraMap Φ σ
+  averageOverlap_induced (ComplexEmbedding.natCard_comp_algebraMap_eq K ·) Φ σ
 
 end Field
 
@@ -175,6 +164,6 @@ theorem galoisAverageOverlap_induced_algebraMap {F K : Type*} [Field F] [Field K
     galoisAverageOverlap Ω (Φ.induced (algebraMap F K)) =
       finrank F K • galoisAverageOverlap Ω Φ :=
   have : FiniteDimensional F K := Module.Finite.of_restrictScalars_finite ℚ F K
-  galoisAverageOverlap_induced Ω natCard_comp_algebraMap Φ
+  galoisAverageOverlap_induced Ω (ComplexEmbedding.natCard_comp_algebraMap_eq K ·) Φ
 
 end TauCeti.CMType
