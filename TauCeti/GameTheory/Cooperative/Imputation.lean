@@ -18,10 +18,10 @@ An imputation distributes the worth of the grand coalition among the players, gi
 player at least the worth of its singleton coalition. For a nonempty finite player set,
 imputations exist exactly when the grand worth covers the sum of singleton worths.
 
-When they exist, the imputations form the convex hull of the payoffs that allocate all of
-the surplus to one player. This describes the individual-rationality simplex before imposing
-the additional coalition constraints defining the core. No normalization at the empty
-coalition is required.
+For a nonempty player set, when imputations exist they form the convex hull of the payoffs
+that allocate all of the surplus to one player. This describes the individual-rationality
+simplex before imposing the additional coalition constraints defining the core. No normalization
+at the empty coalition is required.
 
 The imputation simplex is described in L. S. Shapley, *A value for n-person games*,
 RAND paper P-295 (1952), Section 5.
@@ -128,11 +128,8 @@ theorem imputations_eq_convexHull [DecidableEq ι] [Nonempty ι] {v : Finset ι 
         (imputationVertex v) (fun i ↦ div_nonneg (sub_nonneg.mpr (hx.2 i)) hs.le)
         hw (fun i ↦ Set.mem_range_self i) ?_
       ext j
-      simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, imputationVertex_apply, mul_add,
-        sum_add_distrib, ← sum_mul, hw, one_mul, mul_ite, mul_zero, sum_ite_eq', mem_univ,
-        ite_true]
-      dsimp [s]
-      rw [div_mul_cancel₀ _ hs.ne']
+      simp [imputationVertex_apply, mul_add, sum_add_distrib, ← sum_mul, hw, mul_ite]
+      field_simp
       ring
   · exact convexHull_min
       (Set.range_subset_iff.mpr fun i ↦ (imputationVertex_mem_imputations_iff i).mpr hv)
