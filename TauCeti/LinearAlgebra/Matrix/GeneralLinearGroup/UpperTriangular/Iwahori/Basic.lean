@@ -36,10 +36,8 @@ reduction to `GL_m(k)` is surjective, and this file computes in terms of the res
 * `TauCeti.iwahori`, `TauCeti.iwahoriOne`: the subgroups `Iw` and `Iw₁` of `GL_m(R)`.
 * `TauCeti.comap_generalLinearGroupMap_residue_upperTriangularGroup`: `Iw` is the preimage of
   the upper-triangular subgroup of `GL_m(k)`.
-* `TauCeti.generalLinearGroupMap_residue_mem_upperTriangularGroup_of_mem_iwahori` and
-  `TauCeti.generalLinearGroupMap_residue_mem_blockTriangularGroup_of_mem_iwahori`: the residue
-  reduction of an element of `Iw` lies in `upperTriangularGroup m k` and, for monotone `b`, in
-  `blockTriangularGroup k b`.
+* `TauCeti.generalLinearGroupMap_residue_mem_upperTriangularGroup_of_mem_iwahori`: the residue
+  reduction of an element of `Iw` lies in `upperTriangularGroup m k`.
 * `TauCeti.index_iwahori`: `[GL_m(R) : Iw]` is the index of the upper-triangular subgroup of
   `GL_m(k)`.
 * `TauCeti.index_iwahori_fin_two`: `[GL₂(R) : Iw] = q + 1`.
@@ -131,14 +129,6 @@ theorem generalLinearGroupMap_residue_mem_upperTriangularGroup_of_mem_iwahori {g
     (hg : g ∈ iwahori m R) :
     GeneralLinearGroup.map (residue R) g ∈ upperTriangularGroup m (ResidueField R) := by
   rwa [← comap_generalLinearGroupMap_residue_upperTriangularGroup] at hg
-
-/-- If `b : m → α` is monotone, then the residue reduction of any element of `iwahori m R` lies in
-`blockTriangularGroup (ResidueField R) b`. -/
-theorem generalLinearGroupMap_residue_mem_blockTriangularGroup_of_mem_iwahori {α : Type*}
-    [LinearOrder α] {b : m → α} (hb : Monotone b) {g : GL m R} (hg : g ∈ iwahori m R) :
-    GeneralLinearGroup.map (residue R) g ∈ blockTriangularGroup (ResidueField R) b :=
-  upperTriangularGroup_le_blockTriangularGroup hb
-    (generalLinearGroupMap_residue_mem_upperTriangularGroup_of_mem_iwahori hg)
 
 /-- The pro-`p` Iwahori subgroup is the preimage of the upper-unitriangular subgroup of `GL_m` of
 the residue field. -/

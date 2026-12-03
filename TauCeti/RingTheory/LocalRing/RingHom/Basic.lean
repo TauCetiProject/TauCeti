@@ -41,9 +41,7 @@ maximal ideal of `A'` (`TauCeti.IsLocalRing.radical_map_maximalIdeal_of_surjecti
 point of `Spec A'` is the only point over the closed point of `Spec A`.
 
 For a commutative local ring `R`, the residue map is surjective on units
-(`TauCeti.IsLocalRing.surjective_unitsMap_residue`), so monoid homomorphisms out of
-`(ResidueField R)ˣ` are determined by their pullback along `Units.map (residue R)`
-(`TauCeti.IsLocalRing.monoidHom_comp_unitsMap_residue_eq_iff`).
+(`TauCeti.IsLocalRing.surjective_unitsMap_residue`).
 -/
 
 public section
@@ -131,13 +129,5 @@ theorem surjective_unitsMap_residue (R : Type*) [CommRing R] [IsLocalRing R] :
     Function.Surjective (Units.map (IsLocalRing.residue R).toMonoidHom) :=
   IsLocalRing.surjective_units_map_of_local_ringHom (IsLocalRing.residue R)
     (IsLocalRing.residue_surjective (R := R)) inferInstance
-
-/-- Two monoid homomorphisms out of `(ResidueField R)ˣ` are equal if and only if their pullbacks
-along `Units.map (residue R)` are equal. -/
-theorem monoidHom_comp_unitsMap_residue_eq_iff {R M : Type*} [CommRing R] [IsLocalRing R]
-    [Monoid M] {f g : (IsLocalRing.ResidueField R)ˣ →* M} :
-    f.comp (Units.map (IsLocalRing.residue R).toMonoidHom) =
-      g.comp (Units.map (IsLocalRing.residue R).toMonoidHom) ↔ f = g :=
-  MonoidHom.cancel_right (surjective_unitsMap_residue R)
 
 end TauCeti.IsLocalRing
