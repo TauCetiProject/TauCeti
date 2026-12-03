@@ -236,6 +236,7 @@ theorem phaseMeasure_pos_of_isOpen {U : Set (AddCircle ℓ × ℝ)} (hU : IsOpen
 
 /-- **The support of the phase measure** is the closed cylinder `AddCircle ℓ × [0, π]`, the
 closure of the phase cylinder `A`. -/
+@[simp]
 theorem support_phaseMeasure : (phaseMeasure ℓ).support = univ ×ˢ Icc 0 Real.pi := by
   have hcl : closure (univ ×ˢ Ioo 0 Real.pi : Set (AddCircle ℓ × ℝ)) = univ ×ˢ Icc 0 Real.pi := by
     rw [closure_prod_eq, closure_univ, closure_Ioo Real.pi_pos.ne]
