@@ -157,9 +157,15 @@ theorem isOrientationPreservingAt_inl_sheetOrientation (x : M) :
     IsOrientationPreservingAt (sheetOrientation M) oF (DoubleAlong.inl A) x :=
   Manifold.Orientation.isOrientationPreservingAt_pullback _ _ _ _ x
 
-/-- The second sheet inclusion preserves orientation from the opposite of the first-sheet
-orientation. -/
+/-- The second sheet inclusion reverses orientation from the first-sheet orientation. -/
 @[simp]
+theorem isOrientationReversingAt_inr_sheetOrientation (x : M) :
+    IsOrientationReversingAt (sheetOrientation M) oF (DoubleAlong.inr A) x :=
+  isOrientationReversingAt_inr_of_isOrientationPreservingAt_inl
+    (isOrientationPreservingAt_inl_sheetOrientation x)
+
+/-- The second sheet inclusion preserves orientation from the opposite of the first-sheet
+orientation. `simp` proves this from `isOrientationReversingAt_inr_sheetOrientation`. -/
 theorem isOrientationPreservingAt_inr_neg_sheetOrientation (x : M) :
     IsOrientationPreservingAt (-sheetOrientation M) oF (DoubleAlong.inr A) x :=
   isOrientationPreservingAt_neg_inr_of_isOrientationPreservingAt_inl
