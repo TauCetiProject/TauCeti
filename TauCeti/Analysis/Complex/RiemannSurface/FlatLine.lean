@@ -189,6 +189,16 @@ theorem proj_mk (p : ℂ × ℂ) :
     proj (Quotient.mk _ p : FlatLine ψ) = Quotient.mk (AddAction.orbitRel L ℂ) p.1 :=
   (rfl)
 
+/-- A point of the flat line over `[z]` has a representative `(z, v)` over the lift `z` itself. -/
+theorem exists_eq_mk_of_proj_eq {x : FlatLine ψ} {z : ℂ}
+    (hx : proj x = Quotient.mk (AddAction.orbitRel L ℂ) z) :
+    ∃ v, x = Quotient.mk _ (z, v) := by
+  obtain ⟨⟨z', v'⟩, rfl⟩ := Quotient.mk_surjective x
+  obtain ⟨γ, hγ⟩ : ∃ γ : L, (γ : ℂ) = z' - z :=
+    ⟨⟨_, L.orbitRelQuotient_mk_eq_mk_iff.1 hx⟩, rfl⟩
+  refine ⟨(ψ γ : ℂ)⁻¹ * v', ?_⟩
+  rw [← mk_add_mul z _ γ, mul_inv_cancel_left₀ (Circle.coe_ne_zero _), hγ, add_sub_cancel]
+
 variable [DiscreteTopology L]
 
 /-- The projection of the flat line to the torus is holomorphic. -/
@@ -222,12 +232,7 @@ omit [DiscreteTopology L] in
 private theorem mk_fiberCoord {z : ℂ} {x : FlatLine ψ}
     (hx : proj x = Quotient.mk (AddAction.orbitRel L ℂ) z) :
     Quotient.mk _ (z, fiberCoord z x) = x := by
-  obtain ⟨⟨z', v'⟩, rfl⟩ := Quotient.mk_surjective x
-  obtain ⟨γ, hγ⟩ : ∃ γ : L, (γ : ℂ) = z' - z :=
-    ⟨⟨_, L.orbitRelQuotient_mk_eq_mk_iff.1 hx⟩, rfl⟩
-  have h : ∃ v, (Quotient.mk _ (z', v') : FlatLine ψ) = Quotient.mk _ (z, v) := by
-    refine ⟨(ψ γ : ℂ)⁻¹ * v', ?_⟩
-    rw [← mk_add_mul z _ γ, mul_inv_cancel_left₀ (Circle.coe_ne_zero _), hγ, add_sub_cancel]
+  have h := exists_eq_mk_of_proj_eq hx
   rw [fiberCoord, dite_eq_left h]
   exact h.choose_spec.symm
 
