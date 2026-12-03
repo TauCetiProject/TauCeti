@@ -17,8 +17,8 @@ by `-a⁻¹ • u` stays inside `W ⊔ span {a⁻¹ • u}`. For `a = 0` the lef
 
 ## Main results
 
-* `Submodule.norm_mul_infDist_sup_span_singleton_le_infDist_add_smul`: the distance of a shifted
-  and rescaled vector to `W` dominates the distance to `W ⊔ span {a⁻¹ • u}`.
+* `Submodule.norm_mul_infDist_sup_span_singleton_le_infDist_add_smul`: the distance from
+  `u + a • y` to `W` dominates `‖a‖` times the distance from `y` to `W ⊔ span {a⁻¹ • u}`.
 -/
 
 public section
