@@ -116,7 +116,7 @@ map. -/
   obj G := ⟨_, isFreeFiniteModule_ker_lieExpAddMonoidHom G⟩
   map {G K} f := ObjectProperty.homMk (ModuleCat.ofHom
     (lieMapKer (I := G.obj.modelWithCorners) (I' := K.obj.modelWithCorners)
-      (f.hom.hom : G.obj →ₜ* K.obj)).toIntLinearMap)
+      (ContinuousMonoidHom.ofClass f.hom.hom)).toIntLinearMap)
   map_id G := by
     apply ObjectProperty.hom_ext
     apply ModuleCat.hom_ext
@@ -126,7 +126,7 @@ map. -/
     apply ObjectProperty.hom_ext
     apply ModuleCat.hom_ext
     simp only [ObjectProperty.FullSubcategory.comp_hom, ObjectProperty.homMk_hom,
-      ModuleCat.hom_comp, ModuleCat.hom_ofHom, hom_comp,
+      ModuleCat.hom_comp, ModuleCat.hom_ofHom, LieGroupCat.hom_comp,
       ContMDiffMonoidMorphism.toContinuousMonoidHom_comp]
     rw [lieMapKer_comp (I := G.obj.modelWithCorners) (I' := K.obj.modelWithCorners)
       (I'' := L.obj.modelWithCorners)]
@@ -144,7 +144,7 @@ theorem coe_lieExpKerFunctor_map_hom_hom_apply {G K : isTorus.{u, v, w}.FullSubc
     (f : G ⟶ K) (X : (lieExpAddMonoidHom (I := G.obj.modelWithCorners) (G := G.obj)).ker) :
     ((lieExpKerFunctor.map f).hom.hom X).val =
       lieMap (I := G.obj.modelWithCorners) (I' := K.obj.modelWithCorners)
-        (f.hom.hom : G.obj →ₜ* K.obj) X := by
+        (ContinuousMonoidHom.ofClass f.hom.hom) X := by
   simp only [lieExpKerFunctor, ObjectProperty.homMk_hom, ModuleCat.hom_ofHom]
   exact coe_lieMapKer_apply _ X
 

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Sobolev.Local.Basic
+public import TauCeti.Analysis.Sobolev.W1p.LogLogTraceExample
 import Mathlib.Analysis.Calculus.BumpFunction.InnerProduct
 import Mathlib.Analysis.Calculus.FDeriv.Measurable
 import Mathlib.Analysis.Calculus.FDeriv.Norm
@@ -49,7 +50,9 @@ The classical derivative is also the weak derivative across the singularity at t
 `-z / ‖z‖²` (`TauCeti.hasWeakFDerivOn_log_norm`) and is bounded below by `log 4 > 0` there, so the
 chain rule `TauCeti.W1p.exists_value_gradient_ae_eq_log` gives the weak derivative of `u`. Away
 from the origin `u` is smooth. Hence `u` lies in the local class `W^{1,p}` of `ball 0 4` for every
-`p ≤ 2` (`TauCeti.memWkpLoc_logLogInterior`).
+`p ≤ 2` (`TauCeti.memWkpLoc_logLogInterior`). Translating, the boundary profile
+`TauCeti.logLogTraceExample`, `log log (4 / ‖1 - z‖)`, lies in the local class `W^{1,p}` of
+every subset of `ball 1 4` for `p ≤ 2` (`TauCeti.memWkpLoc_logLogTraceExample`).
 
 On the other hand `u(z) → ∞` as `z → 0` (`TauCeti.tendsto_logLogInterior`), so no function equal
 to `u` almost everywhere near the origin is continuous at the origin
@@ -249,6 +252,23 @@ theorem memWkpLoc_logLogInterior {p : ℝ≥0∞} {U : Set ℂ} (hp : p ≤ 2)
         hasWeakFDerivOn_logLogInterior,
         memWkpLoc_zero_iff.2 (memLpLoc_ball_iff.2 fun _ hR => memLp_fderiv_logLogInterior hR)⟩
   exact (h2.mono_exponent hp).mono hU
+
+/-- **The translated profile `log log (4 / ‖1 - z‖)` is in the local class `W^{1,p}` for
+`p ≤ 2`** on every subset of the disc `ball 1 4`, by translating `memWkpLoc_logLogInterior`. -/
+theorem memWkpLoc_logLogTraceExample {p : ℝ≥0∞} {U : Set ℂ} (hp : p ≤ 2)
+    (hU : U ⊆ ball (1 : ℂ) 4) : MemWkpLoc p U 1 logLogTraceExample := by
+  refine MemWkpLoc.mono ?_ hU
+  have hmaps : MapsTo (fun z : ℂ ↦ (ContinuousLinearEquiv.refl ℝ ℂ) z + -1)
+      (ball (1 : ℂ) 4) (ball (0 : ℂ) 4) := by
+    intro z hz
+    simpa only [ContinuousLinearEquiv.refl_apply, mem_ball, dist_zero_right, ← sub_eq_add_neg,
+      dist_eq_norm, sub_zero] using hz
+  have h := (memWkpLoc_logLogInterior (p := p) (U := ball (0 : ℂ) 4) hp Subset.rfl)
+    |>.comp_continuousLinearEquiv_add (ContinuousLinearEquiv.refl ℝ ℂ) (-1) hmaps
+  convert h using 1
+  funext z
+  rw [logLogTraceExample_def, logLogInterior_def, ContinuousLinearEquiv.refl_apply,
+    ← sub_eq_add_neg, norm_sub_rev]
 
 /-- The function `u(z) = log log (4 / ‖z‖)` tends to `∞` at the origin. -/
 theorem tendsto_logLogInterior : Tendsto logLogInterior (𝓝[≠] 0) atTop :=

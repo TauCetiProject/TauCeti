@@ -216,6 +216,16 @@ theorem testLocalization_apply_of_notMem (i : ι) (j : Fin (Module.finrank ℝ F
     A.testLocalization i j s y = 0 := by
   simp [testLocalization, A.localizationCLM_apply_of_notMem _ _ _ _ hy]
 
+/-- The localization of a bundle test vanishes at every point of the model space where the
+`i`-th cutoff, read in the `i`-th chart, vanishes, and off the chart target. -/
+theorem testLocalization_apply_eq_zero (i : ι) (j : Fin (Module.finrank ℝ F))
+    (s : BundleTest I F V) {y : E}
+    (hy : y ∈ (A.chartData i).chart.target → A.cutoff i ((A.chartData i).chart.symm y) = 0) :
+    A.testLocalization i j s y = 0 := by
+  by_cases hyc : y ∈ (A.chartData i).chart.target
+  · rw [A.testLocalization_apply_of_mem i j s hyc, hy hyc, zero_mul, Complex.ofReal_zero]
+  · exact A.testLocalization_apply_of_notMem i j s hyc
+
 /-- The functional `s ↦ ∑ᵢⱼ Re vᵢⱼ (sᵢⱼ)` on bundle tests. -/
 private def reconstructionCLM (v : ι × Fin (Module.finrank ℝ F) → 𝓢'(E, ℂ)) :
     BundleTest I F V →L_c[ℝ] ℝ where

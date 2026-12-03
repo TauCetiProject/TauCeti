@@ -43,7 +43,9 @@ It also proves that Hamming distance and Hamming weight are invariant under rela
 coordinate type along an equivalence, and evaluates a product over the coordinates of a word which
 only depends on which coordinates vanish; this is how weight monomials `X^(n - wt x) Y^(wt x)`
 factor over the coordinates. For set indicators, weight is cardinality and distance is the
-cardinality of the symmetric difference.
+cardinality of the symmetric difference; the restriction `(B : Set ι).indicator x` of a word to a
+finite set `B` has weight at most `#B`, and `Pi.single i a` has at most one nonzero coordinate, so
+its weight is at most `1`.
 
 Finally, for a binary word `c : ι → Bool` and any `x` in a commutative semiring,
 `∑ y, x ^ hammingDist y c = (1 + x) ^ card ι` (`TauCeti.sum_pow_hammingDist_eq`), and for every
@@ -121,6 +123,19 @@ theorem hammingNorm_eq_ncard_support (x : ι → A) : hammingNorm x = (support x
 theorem hammingNorm_eq_card_toFinset_support (x : ι → A) [Fintype (support x)] :
     hammingNorm x = (support x).toFinset.card := by
   rw [hammingNorm_eq_ncard_support, Set.ncard_eq_toFinset_card']
+
+/-- The restriction `(B : Set ι).indicator x` of a word to a finite set `B` of coordinates,
+which replaces the coordinates outside `B` by zero, has weight at most `#B`. -/
+theorem hammingNorm_indicator_le (B : Finset ι) (x : ι → A) :
+    hammingNorm ((B : Set ι).indicator x) ≤ B.card := by
+  rw [hammingNorm_eq_ncard_support, ← Set.ncard_coe_finset B]
+  exact Set.ncard_le_ncard Set.support_indicator_subset B.finite_toSet
+
+/-- `Pi.single i a` has at most one nonzero coordinate, so its weight is at most `1`. -/
+theorem hammingNorm_single_le_one [DecidableEq ι] (i : ι) (a : A) :
+    hammingNorm (Pi.single i a : ι → A) ≤ 1 := by
+  rw [hammingNorm_eq_ncard_support, ← Set.ncard_singleton i]
+  exact Set.ncard_le_ncard Pi.support_single_subset (Set.finite_singleton i)
 
 /-- A word whose support is contained in the support of another word has at most its weight. -/
 theorem hammingNorm_le_hammingNorm_of_support_subset {B : Type*} [Zero B] [DecidableEq B]

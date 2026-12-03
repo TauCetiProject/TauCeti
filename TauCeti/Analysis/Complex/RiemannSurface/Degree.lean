@@ -81,7 +81,10 @@ identity theorem (`TauCeti.RiemannSurface.not_eventuallyConst_of_ne` in
   `TauCeti.RiemannSurface.localMultiplicity_comp`, `TauCeti.RiemannSurface.degree_comp` and
   `TauCeti.RiemannSurface.biholomorphOfDegreeEqOne`, the biholomorphism constructed from a
   degree-one map, and `TauCeti.RiemannSurface.degree_eq_one_of_injOn`: a map injective near a
-  point which is alone in its fibre has degree one.
+  point which is alone in its fibre has degree one. Together they give
+  `TauCeti.RiemannSurface.degree_eq_one_iff_injective`. Conversely a biholomorphism is a finite
+  holomorphic map, `Diffeomorph.toFiniteHolomorphicMap`, with local multiplicity and degree one,
+  `Diffeomorph.localMultiplicity_eq_one` and `Diffeomorph.degree_eq_one`.
 
 ## References
 
@@ -507,6 +510,45 @@ theorem FiniteHolomorphicMap.coe_ofMDifferentiable [CompactSpace X] [Preconnecte
     ⇑(FiniteHolomorphicMap.ofMDifferentiable hf hne) = f :=
   (rfl)
 
+omit [IsManifold 𝓘(ℂ) 1 X] [IsManifold 𝓘(ℂ) 1 Y] in
+/-- A biholomorphism `ψ : X → Y` of Riemann surfaces, of any smoothness `n ≠ 0`, with `X`
+nontrivial is a finite holomorphic map: it is injective, so its fibres have at most one point. Its
+local multiplicities and degree are `1` (`Diffeomorph.localMultiplicity_eq_one`,
+`Diffeomorph.degree_eq_one`). -/
+def _root_.Diffeomorph.toFiniteHolomorphicMap [Nontrivial X] {n : WithTop ℕ∞}
+    (ψ : X ≃ₘ^n⟮𝓘(ℂ), 𝓘(ℂ)⟯ Y) (hn : n ≠ 0) : FiniteHolomorphicMap X Y where
+  toFun := ψ
+  holomorphic := ψ.contMDiff.mdifferentiable hn
+  nonconstant :=
+    let ⟨x, x', h⟩ := exists_pair_ne X
+    ⟨x, x', ψ.injective.ne h⟩
+  finite_fiber _ := (subsingleton_singleton.preimage ψ.injective).finite
+
+omit [IsManifold 𝓘(ℂ) 1 X] [IsManifold 𝓘(ℂ) 1 Y] in
+@[simp]
+theorem _root_.Diffeomorph.coe_toFiniteHolomorphicMap [Nontrivial X] {n : WithTop ℕ∞}
+    (ψ : X ≃ₘ^n⟮𝓘(ℂ), 𝓘(ℂ)⟯ Y) (hn : n ≠ 0) : ⇑(ψ.toFiniteHolomorphicMap hn) = ψ :=
+  (rfl)
+
+/-- A biholomorphism of Riemann surfaces, of any smoothness `n ≠ 0`, has local multiplicity one at
+every point, being injective. -/
+@[simp]
+theorem _root_.Diffeomorph.localMultiplicity_eq_one {n : WithTop ℕ∞} (ψ : X ≃ₘ^n⟮𝓘(ℂ), 𝓘(ℂ)⟯ Y)
+    (hn : n ≠ 0) (x : X) : localMultiplicity ψ x = 1 :=
+  (localMultiplicity_eq_one_iff (.of_forall fun y ↦ ψ.contMDiff.mdifferentiable hn y)).2
+    ⟨univ, univ_mem, ψ.injective.injOn⟩
+
+/-- A biholomorphism of Riemann surfaces, of any smoothness `n ≠ 0`, onto a nonempty surface has
+degree one: each fibre is a single point, of local multiplicity one. -/
+@[simp]
+theorem _root_.Diffeomorph.degree_eq_one [Nonempty Y] {n : WithTop ℕ∞}
+    (ψ : X ≃ₘ^n⟮𝓘(ℂ), 𝓘(ℂ)⟯ Y) (hn : n ≠ 0) : degree ψ = 1 := by
+  have (y : Y) : fiberMultiplicitySum ψ y = 1 := by
+    rw [fiberMultiplicitySum_def, show ⇑ψ ⁻¹' {y} = {ψ.symm y} from
+      ext fun _ ↦ ψ.toEquiv.eq_symm_apply.symm, finsum_mem_singleton,
+      ψ.localMultiplicity_eq_one hn]
+  simp_rw [degree_def, this, ciSup_const]
+
 section Compact
 
 variable [CompactSpace X] [T2Space X] [T2Space Y] [PreconnectedSpace Y]
@@ -641,6 +683,14 @@ noncomputable def biholomorphOfDegreeEqOne (f : FiniteHolomorphicMap X Y) (hf : 
 theorem biholomorphOfDegreeEqOne_toFun (f : FiniteHolomorphicMap X Y) (hf : degree f = 1) :
     ⇑(biholomorphOfDegreeEqOne f hf) = f :=
   (rfl)
+
+/-- **A finite holomorphic map has degree one exactly when it is injective.** For a finite
+holomorphic map `f` from a compact Hausdorff Riemann surface to a connected Hausdorff Riemann
+surface, `degree f = 1` if and only if `f` is injective. -/
+theorem degree_eq_one_iff_injective : degree f = 1 ↔ Injective f := by
+  refine ⟨fun hf ↦ by simpa using (biholomorphOfDegreeEqOne f hf).injective, fun hf ↦ ?_⟩
+  obtain ⟨x, -, -⟩ := f.nonconstant
+  exact degree_eq_one_of_injOn f (x := x) univ_mem hf.injOn fun _ h ↦ hf h
 
 end Compact
 

@@ -77,7 +77,7 @@ theorem exists_rat_neg_eq_and_den_dvd_of_isFiniteFace_of_neg {φ : K[X]} {α : L
         ((valuation L).normalizedRealAddVal_eq_top_iff.not.mp hm))
       hface hlu
   have hqneg : q < 0 := by exact_mod_cast hq.trans_lt hσ
-  exact ⟨-q, neg_pos.mpr hqneg, by push_cast; linarith, Rat.den_neg_eq_den q ▸ hdvd⟩
+  exact ⟨-q, neg_pos.mpr hqneg, by push_cast; linarith, Rat.neg_den q ▸ hdvd⟩
 
 /-- When `α ≠ 0` is a root of `φ` and `ramificationPolynomial φ α` is separable,
 `ramificationPolynomial φ α` has `φ.natDegree - 1` Newton slopes. -/

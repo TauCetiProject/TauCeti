@@ -221,10 +221,11 @@ Proposition 9.3.3): if `k` is a field of characteristic `p` and
 `k[G] / rad k[G] ≅ ∏_{i ∈ ι} M_{n_i}(k)` with every `n_i` nonempty, then `|ι|` is the number of
 `p`-regular conjugacy classes of `G`. -/
 theorem card_eq_card_pRegularConjClasses_of_algEquiv_pi_matrix [Finite G] {ι : Type*} [Fintype ι]
-    {n : ι → Type*} [∀ i, Fintype (n i)] [∀ i, DecidableEq (n i)] [∀ i, Nonempty (n i)]
+    {n : ι → Type*} [∀ i, Fintype (n i)] [∀ i, Nonempty (n i)]
     (e : (MonoidAlgebra k G ⧸ Ring.jacobson (MonoidAlgebra k G)) ≃ₐ[k]
       Π i, Matrix (n i) (n i) k) :
     Fintype.card ι = Nat.card (pRegularConjClasses p G) := by
+  classical
   rw [← finrank_quotient_pPowerCommutatorSubmodule_of_algEquiv_pi_matrix p k e,
     finrank_quotient_pPowerCommutatorSubmodule_monoidAlgebra]
 

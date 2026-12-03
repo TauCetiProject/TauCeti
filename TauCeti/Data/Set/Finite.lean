@@ -9,7 +9,9 @@ public import Mathlib.Algebra.Order.Group.Defs
 public import Mathlib.Data.Set.Card
 public import Mathlib.Basic.Finite.Sigma
 import Mathlib.Algebra.Order.Group.Unbundled.Basic
+import Mathlib.Data.Int.Interval
 import Mathlib.Data.Set.Finite.Lattice
+import Mathlib.Data.Set.Finite.Lemmas
 import Mathlib.Data.Set.Finite.Range
 
 /-!
@@ -34,9 +36,44 @@ for two functions `f` and `g`, it also holds for `f x + g y` on pairs
 
 Finitely many upward-closed predicates on a nonempty directed preorder, each holding somewhere,
 hold together at one point (`Set.Finite.exists_forall_of_forall_exists`).
+
+A set of integers is finite if its pullback to each residue class modulo a nonzero integer is
+finite (`Set.Finite.of_finite_residue_classes`).
+
+A finite, nonempty strict superlevel set gives an attained maximum with finitely many maximizers
+and a gap to the remaining values (`Set.exists_isGreatest_image_and_gap_of_finite_superlevel`).
 -/
 
 public section
+
+namespace Set
+
+/-- If only finitely many points of `s` have values of `f` strictly above `a`, and at least one
+does, then `f` attains a maximum `M` at finitely many points of `s`. All remaining values on `s`
+are bounded by some `r` with `a ≤ r < M`. -/
+theorem exists_isGreatest_image_and_gap_of_finite_superlevel {α β : Type*} [LinearOrder β]
+    (s : Set α) (f : α → β) {a : β} (hfin : {x ∈ s | a < f x}.Finite)
+    (hex : ∃ x ∈ s, a < f x) :
+    ∃ r M, a ≤ r ∧ r < M ∧ IsGreatest (f '' s) M ∧
+      {x ∈ s | f x = M}.Finite ∧ ∀ x ∈ s, f x ≠ M → f x ≤ r := by
+  obtain ⟨m, hm, hmax⟩ := exists_max_image _ f hfin hex
+  have haM : a < f m := hm.2
+  have hM : IsGreatest (f '' s) (f m) := by
+    refine ⟨⟨m, hm.1, rfl⟩, forall_mem_image.mpr fun x hx ↦ ?_⟩
+    exact (le_or_gt (f x) a).elim (·.trans haM.le) fun h ↦ hmax x ⟨hx, h⟩
+  let t := insert a ((f '' {x ∈ s | a < f x}) ∩ Iio (f m))
+  have ht : t.Finite := ((hfin.image f).inter_of_left _).insert a
+  obtain ⟨r, hr, hbound⟩ := exists_max_image t id ht ⟨a, mem_insert _ _⟩
+  have har : a ≤ r := hbound a (mem_insert _ _)
+  have hrM : r < f m := (mem_insert_iff.mp hr).elim (fun h ↦ h.symm ▸ haM) (·.2)
+  refine ⟨r, f m, har, hrM, hM, hfin.subset (fun x hx ↦ ⟨hx.1, hx.2.symm ▸ haM⟩), ?_⟩
+  intro x hx hne
+  rcases le_or_gt (f x) a with h | h
+  · exact h.trans har
+  · have hlt : f x < f m := (hM.2 ⟨x, hx, rfl⟩).lt_of_ne hne
+    exact hbound (f x) (mem_insert_of_mem _ ⟨⟨x, ⟨hx, h⟩, rfl⟩, hlt⟩)
+
+end Set
 
 namespace Set.Finite
 
@@ -89,6 +126,18 @@ theorem exists_forall_of_forall_exists [Preorder β] [IsDirectedOrder β] [Nonem
   -- A common upper bound of the finitely many witnesses `f i` is a common witness.
   obtain ⟨b, hb⟩ := (hs.image f).bddAbove
   exact ⟨b, fun i hi ↦ hp i hi (hb (mem_image_of_mem f hi)) (hf i hi)⟩
+
+/-- A set of integers is finite if its pullback along each residue-class parametrization
+`q ↦ r + N * q` modulo a nonzero integer `N` is finite. -/
+theorem of_finite_residue_classes {N : ℤ} (hN : N ≠ 0) {s : Set ℤ}
+    (h : ∀ r, {q : ℤ | r + N * q ∈ s}.Finite) : s.Finite := by
+  refine ((Set.finite_iUnion fun r : Finset.Ico (0 : ℤ) N.natAbs ↦
+    (h r).image fun q ↦ (r : ℤ) + N * q)).subset ?_
+  intro m hm
+  have hr : m % N ∈ Finset.Ico (0 : ℤ) N.natAbs :=
+    Finset.mem_Ico.mpr ⟨Int.emod_nonneg _ hN, Int.emod_lt _ hN⟩
+  refine Set.mem_iUnion.mpr ⟨⟨_, hr⟩, m / N, ?_, Int.emod_add_mul_ediv m N⟩
+  simpa only [Set.mem_ofPred_eq, Int.emod_add_mul_ediv] using hm
 
 end Set.Finite
 

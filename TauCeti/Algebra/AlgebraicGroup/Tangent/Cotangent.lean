@@ -35,10 +35,11 @@ to turn the coefficient-natural adjoint action into an action on one fixed finit
   space and counit-valued derivations.
 * `Derivation.tangentScalarExtensionEquiv`: scalar extension of the
   cotangent dual when the cotangent space is finite projective.
-* `TauCeti.Bialgebra.cotangentSpaceMap` and `Derivation.dualCotangentMap`: a bialgebra morphism
-  `φ : A →ₐc[R] A'` maps cotangent spaces covariantly, hence their duals contravariantly; the
-  dual map is the differential of `Spec A' → Spec A` and agrees with precomposition of
-  derivations (`Derivation.cotangentLinearEquiv_comp_cotangentSpaceMap`,
+* `TauCeti.Bialgebra.cotangentSpaceMap` maps cotangent spaces covariantly under bialgebra
+  morphisms (`TauCeti.Bialgebra.cotangentSpaceMap_id`, `TauCeti.Bialgebra.cotangentSpaceMap_comp`).
+* `Derivation.dualCotangentMap` is the differential of `Spec A' → Spec A` for
+  `φ : A →ₐc[R] A'`. It agrees with precomposition of derivations
+  (`Derivation.cotangentLinearEquiv_comp_cotangentSpaceMap`,
   `Derivation.cotangentLinearEquiv_dualCotangentMap`).
 * `Derivation.dualCotangentEquiv`: the differential of a bialgebra equivalence.
 
@@ -169,6 +170,25 @@ lemma cotangentSpaceMap_cotangentMap (φ : A →ₐc[R] A') (a : A) :
   congr 1
   ext
   simp [CoalgHomClass.counit_comp_apply, AlgHomClass.commutes]
+
+/-- `BialgHom.id` induces `LinearMap.id` on the augmentation cotangent space. -/
+@[simp]
+lemma cotangentSpaceMap_id : cotangentSpaceMap (BialgHom.id R A) = LinearMap.id := by
+  apply LinearMap.ext
+  intro x
+  obtain ⟨a, rfl⟩ := cotangentMap_surjective R A x
+  simp only [cotangentSpaceMap_cotangentMap, _root_.BialgHom.coe_id, id_eq, LinearMap.id_apply]
+
+/-- `cotangentSpaceMap` preserves composition `ψ.comp φ` of bialgebra homomorphisms,
+so it reverses composition of the corresponding affine group scheme morphisms. -/
+lemma cotangentSpaceMap_comp {A'' : Type*} [CommRing A''] [Bialgebra R A'']
+    (ψ : A' →ₐc[R] A'') (φ : A →ₐc[R] A') :
+    cotangentSpaceMap (ψ.comp φ) = cotangentSpaceMap ψ ∘ₗ cotangentSpaceMap φ := by
+  apply LinearMap.ext
+  intro x
+  obtain ⟨a, rfl⟩ := cotangentMap_surjective R A x
+  simp only [LinearMap.comp_apply, cotangentSpaceMap_cotangentMap, _root_.BialgHom.coe_comp,
+    Function.comp_apply]
 
 end Map
 
@@ -385,51 +405,45 @@ lemma dualCotangentMap_cotangentLinearEquiv_symm (φ : A →ₐc[R] A')
 /-- The differential of the identity is the identity. -/
 @[simp]
 lemma dualCotangentMap_id : dualCotangentMap (BialgHom.id R A) = LinearMap.id := by
-  ext y : 1
-  apply (cotangentLinearEquiv (R := R) (A := A) (B := R)).injective
-  rw [cotangentLinearEquiv_dualCotangentMap, derivationComp_id, LinearMap.id_apply,
-    LinearMap.id_apply]
+  rw [dualCotangentMap, TauCeti.Bialgebra.cotangentSpaceMap_id, LinearMap.dualMap_id]
 
 /-- The differential is contravariantly functorial. -/
 lemma dualCotangentMap_comp (ψ : A' →ₐc[R] A'') (φ : A →ₐc[R] A') :
     dualCotangentMap (ψ.comp φ) = dualCotangentMap φ ∘ₗ dualCotangentMap ψ := by
-  ext y : 1
-  apply (cotangentLinearEquiv (R := R) (A := A) (B := R)).injective
-  rw [LinearMap.comp_apply, cotangentLinearEquiv_dualCotangentMap,
-    cotangentLinearEquiv_dualCotangentMap, cotangentLinearEquiv_dualCotangentMap,
-    derivationComp_comp, LinearMap.comp_apply]
+  exact (congrArg LinearMap.dualMap (TauCeti.Bialgebra.cotangentSpaceMap_comp ψ φ)).trans
+    (LinearMap.dualMap_comp_dualMap _ _).symm
 
 /-- The differential of a bialgebra equivalence, as a linear equivalence of Lie algebras written
 as duals of augmentation cotangent spaces. -/
 noncomputable def dualCotangentEquiv (e : A ≃ₐc[R] A') :
     Module.Dual R (Bialgebra.CotangentSpace R A') ≃ₗ[R]
       Module.Dual R (Bialgebra.CotangentSpace R A) :=
-  LinearEquiv.ofLinearMap (dualCotangentMap (e : A →ₐc[R] A'))
-    (dualCotangentMap (e.symm : A' →ₐc[R] A))
+  LinearEquiv.ofLinearMap (dualCotangentMap e.toBialgHom)
+    (dualCotangentMap e.symm.toBialgHom)
     (by rw [← dualCotangentMap_comp, BialgEquiv.symm_comp, dualCotangentMap_id])
     (by rw [← dualCotangentMap_comp, BialgEquiv.comp_symm, dualCotangentMap_id])
 
 @[simp]
 lemma dualCotangentEquiv_apply (e : A ≃ₐc[R] A')
     (y : Module.Dual R (Bialgebra.CotangentSpace R A')) :
-    dualCotangentEquiv e y = dualCotangentMap (e : A →ₐc[R] A') y :=
+    dualCotangentEquiv e y = dualCotangentMap e.toBialgHom y :=
   (rfl)
 
 @[simp]
 lemma dualCotangentEquiv_symm_apply (e : A ≃ₐc[R] A')
     (y : Module.Dual R (Bialgebra.CotangentSpace R A)) :
-    (dualCotangentEquiv e).symm y = dualCotangentMap (e.symm : A' →ₐc[R] A) y :=
+    (dualCotangentEquiv e).symm y = dualCotangentMap e.symm.toBialgHom y :=
   (rfl)
 
 lemma coe_dualCotangentEquiv (e : A ≃ₐc[R] A') :
     (dualCotangentEquiv e : Module.Dual R (Bialgebra.CotangentSpace R A') →ₗ[R]
-      Module.Dual R (Bialgebra.CotangentSpace R A)) = dualCotangentMap (e : A →ₐc[R] A') :=
+      Module.Dual R (Bialgebra.CotangentSpace R A)) = dualCotangentMap e.toBialgHom :=
   (rfl)
 
 /-- The differential of a bialgebra equivalence is bijective on cotangent duals. -/
 lemma _root_.BialgEquiv.dualCotangentMap_bijective (e : A ≃ₐc[R] A') :
-    Function.Bijective (dualCotangentMap (e : A →ₐc[R] A')) := by
-  simpa only [← coe_dualCotangentEquiv, LinearEquiv.coe_coe] using
+    Function.Bijective (dualCotangentMap e.toBialgHom) := by
+  simpa only [← coe_dualCotangentEquiv, LinearEquiv.coe_toLinearMap] using
     (dualCotangentEquiv e).bijective
 
 end Functoriality

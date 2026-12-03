@@ -96,6 +96,12 @@ theorem iSup_rowFiniteIndexFiltration_eq_top :
   simpa only [rowFiniteIndexFiltration, hs, Finsupp.supported_univ] using
     (Finsupp.supported_iUnion (M := A) (R := R) fun p : ℤ ↦ {x | ind x ≤ p}).symm
 
+/-- An upper bound on generator indices makes every later filtration stage everything. -/
+theorem rowFiniteIndexFiltration_eq_top {p : ℤ} (hp : ∀ x, ind x ≤ p) :
+    rowFiniteIndexFiltration (R := R) (A := A) ind p = ⊤ := by
+  have hs : {x | ind x ≤ p} = (Set.univ : Set P) := Set.eq_univ_of_forall hp
+  rw [rowFiniteIndexFiltration_eq_supported, hs, Finsupp.supported_univ]
+
 /-- A lower bound on generator indices makes every earlier filtration stage zero. -/
 theorem rowFiniteIndexFiltration_eq_bot {p : ℤ} (hp : ∀ x, p < ind x) :
     rowFiniteIndexFiltration (R := R) (A := A) ind p = ⊥ := by
@@ -672,7 +678,8 @@ noncomputable def indexCochainComplexProj (p : ℤ) :
       (rowFiniteIndexGradedPieceComplexXEquiv hM p (i + 1)).injective (Subtype.ext ?_))
     ext x
     simp only [ModuleCat.hom_comp, LinearMap.comp_apply, ModuleCat.hom_ofHom,
-      rowFiniteIndexGradedPieceComplexXEquiv_d, indexCochainComplexXEquiv_d, LinearEquiv.coe_coe,
+      rowFiniteIndexGradedPieceComplexXEquiv_d, indexCochainComplexXEquiv_d,
+          LinearEquiv.coe_toLinearMap,
       LinearEquiv.apply_symm_apply, LinearMap.codRestrict_apply, rowFiniteIndexProjection_apply,
       Submodule.coe_inclusion, Finsupp.mapRange.linearMap_apply, Finsupp.mapRange_apply]
     exact (m.coefficientDifferential_apply_of_eq hM hm
@@ -686,7 +693,7 @@ theorem indexCochainComplexProj_f_apply (p n : ℤ) (f : (m.indexCochainComplex 
       rowFiniteIndexProjection ind p ⟨_, rowFiniteIndexGrading_le_rowFiniteIndexFiltration p n
         (m.indexCochainComplexXEquiv hM hm p n f).property⟩ := by
   simp only [indexCochainComplexProj, ModuleCat.hom_ofHom, LinearMap.comp_apply,
-    LinearEquiv.coe_coe, LinearEquiv.apply_symm_apply, LinearMap.codRestrict_apply,
+    LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply, LinearMap.codRestrict_apply,
     Submodule.inclusion_apply]
 
 @[reassoc (attr := simp)]

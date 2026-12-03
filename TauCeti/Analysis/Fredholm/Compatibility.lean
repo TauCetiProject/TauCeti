@@ -6,6 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Fredholm.Adjoint
+public import Mathlib.Topology.Algebra.Module.Complement
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.LeftInverse
+import TauCeti.Topology.Algebra.Module.FiniteDimension
 
 /-!
 # Compatibility conditions for Fredholm operators
@@ -47,6 +50,8 @@ the kernel of its formal adjoint, with `D` the inclusion of smooth sections.
   pairing, checked on a dense subspace.
 * `TauCeti.finrank_quotient_eq_finrank_of_forall_mem_iff`: a subspace cut out by the pairings with
   `K` has codimension `dim K`.
+* `TauCeti.isTopCompl_map_iInf_ker`: the image `D K` and the common kernel of the pairings with `K`
+  are topological complements.
 
 ## References
 
@@ -212,6 +217,39 @@ theorem finrank_quotient_eq_finrank_of_forall_mem_iff [FiniteDimensional 𝕜 K]
     ⟨_, hw⟩
   rw [hrange, (Ψ.toLinearMap.quotKerEquivOfSurjective hsurj).finrank_eq]
   simp
+
+/-- **A complement cut out by a pairing.** Let `B : Z → (Y →L 𝕜)` be a semilinear pairing,
+`D : Z →ₗ Y` a linear map and `K` a finite-dimensional subspace of `Z` on which `B v (D v) = 0` only
+for `v = 0`. The image `D K` and the common kernel of the functionals `B v`, `v ∈ K`, are
+topological complements in `Y`. -/
+theorem isTopCompl_map_iInf_ker [CompleteSpace 𝕜] [IsTopologicalAddGroup Y] [ContinuousSMul 𝕜 Y]
+    [FiniteDimensional 𝕜 K] (hB : ∀ v ∈ K, B v (D v) = 0 → v = 0) :
+    (K.map D).IsTopCompl (⨅ v : K, (B v).ker) := by
+  set b := Module.finBasis 𝕜 K
+  set Ψ := ContinuousLinearMap.pi fun i ↦ B (b i)
+  -- The common kernel is the kernel of the compatibility functionals `Ψ`.
+  have hΨ : (⨅ v : K, (B v).ker) = Ψ.ker := by
+    ext y
+    simp only [Submodule.mem_iInf, LinearMap.mem_ker, ContinuousLinearMap.coe_coe]
+    rw [pi_basis_apply_eq_zero_iff b]
+    exact ⟨fun h v hv ↦ h ⟨v, hv⟩, fun h v ↦ h v v.property⟩
+  -- `Ψ` maps `D K` bijectively onto `𝕜ᵈ`.
+  have hbij := bijective_pi_basis_comp b hB
+  set A := Ψ ∘L (K.map D).subtypeL
+  have hA : Function.Bijective A := by
+    refine ⟨(injective_iff_map_eq_zero _).2 fun y hy ↦ ?_, fun z ↦ ?_⟩
+    · obtain ⟨v, hv, hvy⟩ := y.property
+      have h0 : (Ψ.toLinearMap ∘ₗ D ∘ₗ K.subtype) ⟨v, hv⟩ = 0 := by
+        simpa [A, hvy] using hy
+      have hv0 := hbij.1 (h0.trans (map_zero _).symm)
+      rw [Subtype.ext_iff, ← hvy, show v = 0 from congrArg Subtype.val hv0, map_zero,
+        ZeroMemClass.coe_zero]
+    · obtain ⟨v, hv⟩ := hbij.2 z
+      exact ⟨⟨D v, v, v.property, rfl⟩, hv⟩
+  rw [hΨ, ← Submodule.range_subtype (K.map D)]
+  exact ContinuousLinearMap.isTopCompl_range_ker_of_isInvertible_comp (L := (K.map D).subtypeL)
+    ((ContinuousLinearMap.isInvertible_iff_injective_of_finrank_eq
+      (LinearEquiv.ofBijective (A : K.map D →ₗ[𝕜] _) hA).finrank_eq).2 hA.1)
 
 end Pairing
 

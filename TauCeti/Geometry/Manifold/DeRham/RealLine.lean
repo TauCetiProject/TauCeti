@@ -92,19 +92,10 @@ theorem mem_exactCompactlySupportedForms_one_real {φ : SmoothForm 𝓘(ℝ, ℝ
   have hFc (x : ℝ) (hx : r < |x|) : F x = F R :=
     intervalIntegral.eq_of_integral_eq_sub hF (fun t ht ↦ by simp [hφ0 t ht]) h hx hR
   -- Subtracting the constant `F R` from `g` gives a compactly supported primitive.
-  let κ := (closedFormsZeroEquiv 𝓘(ℝ, ℝ) ℝ).symm (LocallyConstant.const ℝ (F R))
-  rw [exactCompactlySupportedForms_succ]
-  refine Submodule.mem_map.mpr ⟨g - κ.val, ?_, ?_⟩
-  · rw [mem_compactlySupportedForms]
-    refine (isCompact_closedBall 0 r).of_isClosed_subset (isClosed_tsupport _)
-      (closure_minimal (fun x hx ↦ ?_) Metric.isClosed_closedBall)
-    rw [Metric.mem_closedBall, Real.dist_eq, sub_zero]
-    by_contra hxr
-    have hβ : (g - κ.val).val x 0 = F x - F R := by simp [κ, F]
-    refine RoughForm.mem_support_iff.mp hx (ContinuousAlternatingMap.ext fun v ↦ ?_)
-    rw [Subsingleton.elim v 0, hβ, hFc x (not_le.mp hxr), sub_self,
-      ContinuousAlternatingMap.coe_zero, Pi.zero_apply]
-  · rw [map_sub, hg, (mem_closedForms_iff_mextDerivₗ_eq_zero _ _).mp κ.property, sub_zero]
+  rw [← hg]
+  refine mextDerivₗ_mem_exactCompactlySupportedForms_of_eq_const _ (isCompact_closedBall 0 r)
+    Metric.isClosed_closedBall fun x hx ↦ hFc x ?_
+  rwa [Metric.mem_closedBall, Real.dist_eq, sub_zero, not_le] at hx
 
 /-- Integration `H¹_c(ℝ) → ℝ` against the standard orientation is bijective. -/
 private theorem bijective_integral_standard :
@@ -154,7 +145,7 @@ theorem compactlySupportedDeRhamCohomology.integral_mk_funSMulₗ_realLineCoordF
     (SmoothForm.isSmoothForm _ |>.of_le (by simp)) ((mem_compactlySupportedForms _).mp
       ((mem_compactlySupportedClosedForms _).mp
         (funSMulₗ_realLineCoordForm_mem_compactlySupportedClosedForms hgc)).1)]
-  simp only [SmoothForm.coe_funSMulₗ, ContinuousAlternatingMap.coe_smul, Pi.smul_apply,
+  simp only [SmoothForm.coe_funSMulₗ, FunLike.coe_smul, Pi.smul_apply,
     SmoothForm.realLineCoordForm_apply]
   -- The value of `g dx` on the unit vector `1` is `g r • 1 = g r`.
   exact congrArg (fun f : ℝ → ℝ ↦ ∫ r, f r) (funext fun r ↦ mul_one (g r))
