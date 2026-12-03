@@ -45,7 +45,8 @@ noncomputable def mvPolynomialDerivationLinearEquiv
     Derivation R (CommAlgCat.of R (MvPolynomial σ R)) A ≃ₗ[A] (σ → A) :=
   letI := corepresentablePointAlgebra x
   haveI := corepresentablePoint_isScalarTower x
-  { (mkDerivationEquiv (σ := σ) (A := A) R).symm with map_smul' _ _ := rfl }
+  { (mkDerivationEquiv (σ := σ) (A := A) R).symm with
+    map_smul' c D := funext fun i ↦ smul_apply D c (X i) }
 
 @[simp]
 lemma mvPolynomialDerivationLinearEquiv_apply

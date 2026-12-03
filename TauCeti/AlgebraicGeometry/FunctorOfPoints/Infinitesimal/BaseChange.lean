@@ -88,14 +88,14 @@ private lemma baseChange_pair_fst [IsInfinitesimallyLinear F] (φ : A ⟶ A')
     (v w : tangentSpace F x) :
     F.map (sqZeroExtMap (LinearMap.fst A' A' A')).op.op
       (F.map (dualNumber₂BaseChange φ).op.op (pair v w)) = (baseChange φ v).val := by
-  rw [map_op_op_comp_apply, ← sqZeroExtMap_fst_dualNumberBaseChange,
+  rw [map_op_op_comp_apply, ← sqZeroExtMap_linearMapFst_dualNumberBaseChange,
     ← map_op_op_comp_apply, pair_fst, baseChange_val]
 
 private lemma baseChange_pair_snd [IsInfinitesimallyLinear F] (φ : A ⟶ A')
     (v w : tangentSpace F x) :
     F.map (sqZeroExtMap (LinearMap.snd A' A' A')).op.op
       (F.map (dualNumber₂BaseChange φ).op.op (pair v w)) = (baseChange φ w).val := by
-  rw [map_op_op_comp_apply, ← sqZeroExtMap_snd_dualNumberBaseChange,
+  rw [map_op_op_comp_apply, ← sqZeroExtMap_linearMapSnd_dualNumberBaseChange,
     ← map_op_op_comp_apply, pair_snd, baseChange_val]
 
 /-- Base change is additive. -/

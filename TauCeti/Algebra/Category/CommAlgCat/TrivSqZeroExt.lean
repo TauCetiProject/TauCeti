@@ -129,6 +129,13 @@ def sqZeroExtBaseChange (φ : A ⟶ A') (g : M →+ M') (hg : ∀ (a : A) (m : M
       map_add' z w := by ext <;> simp [add_add_add_comm]
       commutes' r := by ext <;> simp [algebraMap_eq_inl'] }
 
+/-- The value of base change on an element. The final `rfl` unfolds the anonymous algebra
+homomorphism in the definition of `sqZeroExtBaseChange` to its `toFun` field.
+
+The lemma is simp-tagged, but `simp` does not fire on it in goals produced by
+`CommAlgCat.hom_ext`: there the argument has type `↑(sqZeroExt A M)` and the morphism's
+domain is elaborated through a different path, so the lemmas below rewrite with it explicitly
+(`rw`, which unifies up to instances) before finishing with `ext <;> simp`. -/
 @[simp]
 lemma sqZeroExtBaseChange_apply (φ : A ⟶ A') (g : M →+ M')
     (hg : ∀ (a : A) (m : M), g (a • m) = φ a • g m) (z : sqZeroExt A M) :
@@ -207,19 +214,14 @@ noncomputable abbrev dualNumber₂BaseChange (φ : A ⟶ A') :
 
 /-- Base change of dual numbers along the identity is the identity. -/
 @[simp]
-lemma dualNumberBaseChange_id : dualNumberBaseChange (𝟙 A) = 𝟙 _ := by
-  refine CommAlgCat.hom_ext (AlgHom.ext fun z ↦ ?_)
-  rw [sqZeroExtBaseChange_apply]
-  ext <;> simp
+lemma dualNumberBaseChange_id : dualNumberBaseChange (𝟙 A) = 𝟙 _ :=
+  sqZeroExtBaseChange_id
 
-/-- Base change of dual numbers is compatible with composition. Not a simp lemma: `simp` already
-proves it through `sqZeroExtBaseChange_comp`. -/
+-- Not a simp lemma: `simp` already proves it through `sqZeroExtBaseChange_comp`.
+/-- Base change of dual numbers is compatible with composition. -/
 lemma dualNumberBaseChange_comp (φ : A ⟶ A') (ψ : A' ⟶ A'') :
-    dualNumberBaseChange φ ≫ dualNumberBaseChange ψ = dualNumberBaseChange (φ ≫ ψ) := by
-  refine CommAlgCat.hom_ext (AlgHom.ext fun z ↦ ?_)
-  simp only [hom_comp, AlgHom.comp_apply]
-  rw [sqZeroExtBaseChange_apply, sqZeroExtBaseChange_apply, sqZeroExtBaseChange_apply]
-  ext <;> simp
+    dualNumberBaseChange φ ≫ dualNumberBaseChange ψ = dualNumberBaseChange (φ ≫ ψ) :=
+  sqZeroExtBaseChange_comp φ ψ _ _ _ _
 
 /-- Base change of dual numbers commutes with multiplication of `ε` by a scalar. -/
 lemma sqZeroExtMap_smul_dualNumberBaseChange (φ : A ⟶ A') (c : A) :
@@ -228,13 +230,13 @@ lemma sqZeroExtMap_smul_dualNumberBaseChange (φ : A ⟶ A') (c : A) :
   sqZeroExtMap_baseChange φ _ _ _ _ fun m ↦ by simp
 
 /-- Base change commutes with the first projection `A[ε₁, ε₂] → A[ε]`. -/
-lemma sqZeroExtMap_fst_dualNumberBaseChange (φ : A ⟶ A') :
+lemma sqZeroExtMap_linearMapFst_dualNumberBaseChange (φ : A ⟶ A') :
     sqZeroExtMap (LinearMap.fst A A A) ≫ dualNumberBaseChange φ =
       dualNumber₂BaseChange φ ≫ sqZeroExtMap (LinearMap.fst A' A' A') :=
   sqZeroExtMap_baseChange φ _ _ _ _ fun _ ↦ rfl
 
 /-- Base change commutes with the second projection `A[ε₁, ε₂] → A[ε]`. -/
-lemma sqZeroExtMap_snd_dualNumberBaseChange (φ : A ⟶ A') :
+lemma sqZeroExtMap_linearMapSnd_dualNumberBaseChange (φ : A ⟶ A') :
     sqZeroExtMap (LinearMap.snd A A A) ≫ dualNumberBaseChange φ =
       dualNumber₂BaseChange φ ≫ sqZeroExtMap (LinearMap.snd A' A' A') :=
   sqZeroExtMap_baseChange φ _ _ _ _ fun _ ↦ rfl
