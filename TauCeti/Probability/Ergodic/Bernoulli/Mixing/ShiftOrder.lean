@@ -9,9 +9,10 @@ public import Mathlib.Probability.ProductMeasure
 public import TauCeti.Dynamics.Ergodic.MixingOfOrder
 public import TauCeti.Dynamics.SymbolicDynamics.Shift
 public import TauCeti.Probability.Process.PathLaw.Basic
+import TauCeti.Algebra.Order.BigOperators.Fin
+import TauCeti.Logic.Function.Iterate
 import TauCeti.MeasureTheory.Measure.CorrelationApproximation
-import TauCeti.Probability.Independence.DisjointBlocks
-import TauCeti.Probability.Independence.InfinitePi
+import TauCeti.Order.Filter.AtTopBot.Translate
 import TauCeti.Probability.ProductMeasure
 
 /-!
@@ -25,7 +26,8 @@ order `k` (`TauCeti.IsMixingOfOrder`) for the product `ν^{⊗ι}` of a probabil
 The preimage of a cylinder over a finite set `I` under `T^[n]` reads only the coordinates in
 `σ^[n] '' I`. When all gaps of the times `n_0 = 0 < n_1 < ⋯ < n_k` are large, the blocks
 `σ^[n_i] '' I_i` are pairwise disjoint, so the preimages are independent under the product measure
-and the measure of their intersection is exactly the product of the measures of the cylinders.
+and the measure of their intersection is exactly the product of the measures of the cylinders
+(`TauCeti.infinitePi_iInter_preimage_reindex_eq_prod_cylinder`).
 Cylinders form a ring of sets generating the product σ-algebra, so the approximation lemma
 `TauCeti.tendsto_measureReal_iInter_preimage_of_isSetRing` extends this to all measurable sets.
 
@@ -59,31 +61,6 @@ namespace Probability
 
 variable {ι S : Type*} [MeasurableSpace S] {ν : Measure S} [IsProbabilityMeasure ν]
 
-omit [MeasurableSpace S] in
-/-- The iterates of reindexing along `σ` are reindexing along the iterates of `σ`. -/
-theorem iterate_comp_eq_comp_iterate (σ : ι → ι) (n : ℕ) (x : ι → S) :
-    (fun y : ι → S ↦ y ∘ σ)^[n] x = x ∘ σ^[n] := by
-  induction n with
-  | zero => rfl
-  | succ n ih => rw [Function.iterate_succ_apply', ih, Function.iterate_succ, Function.comp_assoc]
-
-/-- If all gaps of a gap vector are at least `N`, then the partial sums at `i < j` differ by at
-least `N`. -/
-private theorem partialSum_add_le_of_lt {k N : ℕ} {g : Fin k → ℕ} (hg : ∀ i, N ≤ g i)
-    {i j : Fin (k + 1)} (hij : i < j) : Fin.partialSum g i + N ≤ Fin.partialSum g j := by
-  induction j using Fin.induction with
-  | zero => exact absurd hij (Fin.not_lt_zero i)
-  | succ m ih =>
-    rw [Fin.partialSum_succ]
-    have hle : i ≤ m.castSucc := Fin.le_castSucc_iff.2 hij
-    rcases hle.lt_or_eq with h | h
-    · have := ih h
-      have := hg m
-      omega
-    · rw [h]
-      have := hg m
-      omega
-
 /-- If the iterates of an injective `σ` eventually move every finite set of indices off itself,
 then along the product of the `atTop` filters on the gaps, the blocks `σ^[n_i] '' I i` at the
 partial sums `n_i` are eventually pairwise disjoint. -/
@@ -104,7 +81,8 @@ private theorem eventually_pairwise_disjoint_image_iterate {σ : ι → ι}
         (σ^[Fin.partialSum g j] '' (I j : Set ι)) := by
     rw [Set.disjoint_left]
     rintro _ ⟨b, hb, rfl⟩ ⟨a, ha, hab⟩
-    obtain ⟨d, hd⟩ := Nat.exists_eq_add_of_le (partialSum_add_le_of_lt hg hij)
+    obtain ⟨d, hd⟩ :=
+      Nat.exists_eq_add_of_le (Fin.partialSum_add_le_of_lt (fun _ ↦ Nat.zero_le _) hg hij)
     rw [hd, add_assoc, Function.iterate_add_apply] at hab
     have hda : σ^[N + d] a = b := hσ.iterate _ hab
     refine hN (N + d) (Nat.le_add_right N d) a
@@ -116,10 +94,11 @@ private theorem eventually_pairwise_disjoint_image_iterate {σ : ι → ι}
   · exact key h
   · exact (key h).symm
 
-/-- **Reindexing along an injective map is mixing of every order.** Let `σ : ι → ι` be injective
-and suppose that for every finite set `I` of indices, eventually no `σ^[n] j` with `j ∈ I` lies in
-`I`. Then for a probability measure `ν` on `S`, the map `x ↦ x ∘ σ` on `ι → S` is mixing of every
-order `k` for the product measure `ν^{⊗ι}`. -/
+/-- **Reindexing along an injective map whose iterates move every finite set off itself is mixing
+of every order.** Let `σ : ι → ι` be injective and suppose that for every finite set `I` of
+indices, eventually no `σ^[n] j` with `j ∈ I` lies in `I`. Then for a probability measure `ν` on
+`S`, the map `x ↦ x ∘ σ` on `ι → S` is mixing of every order `k` for the product measure
+`ν^{⊗ι}`. -/
 theorem isMixingOfOrder_comp_infinitePi_const {σ : ι → ι} (hσ : Function.Injective σ)
     (hmove : ∀ I : Finset ι, ∀ᶠ n in atTop, ∀ j ∈ I, σ^[n] j ∉ I) (k : ℕ) :
     IsMixingOfOrder (fun x : ι → S ↦ x ∘ σ) (Measure.infinitePi fun _ ↦ ν) k := by
@@ -140,28 +119,11 @@ theorem isMixingOfOrder_comp_infinitePi_const {σ : ι → ι} (hσ : Function.I
       (fun x : ι → S ↦ x ∘ σ)^[Fin.partialSum g i] ⁻¹' A i =
         (fun (x : ι → S) (j : I i) ↦ x (σ^[Fin.partialSum g i] j)) ⁻¹' s i := by
     ext x
-    simp [hAeq i, iterate_comp_eq_comp_iterate, Finset.restrict_def]
-  have hind := (iIndepFun_eval_infinitePi (fun _ : ι ↦ ν)).iIndep_blockSigma
-    (B := fun i ↦ σ^[Fin.partialSum g i] '' (I i : Set ι)) (fun _ _ _ ↦ measurable_pi_apply _) hg
-  have hmeas (i : Fin (k + 1)) :
-      MeasurableSet[blockSigma (fun j (x : ι → S) ↦ x j)
-        (σ^[Fin.partialSum g i] '' (I i : Set ι))]
-        ((fun x : ι → S ↦ x ∘ σ)^[Fin.partialSum g i] ⁻¹' A i) := by
-    have hf : Measurable[blockSigma (fun j (x : ι → S) ↦ x j)
-        (σ^[Fin.partialSum g i] '' (I i : Set ι))]
-        (fun (x : ι → S) (j : I i) ↦ x (σ^[Fin.partialSum g i] j)) :=
-      @Measurable.of_eval _ _ _ (blockSigma (fun j (x : ι → S) ↦ x j)
-        (σ^[Fin.partialSum g i] '' (I i : Set ι))) _ _ fun j : I i ↦
-        measurable_blockSigma_of_mem (Z := fun j (x : ι → S) ↦ x j)
-          (mem_image_of_mem _ (Finset.mem_coe.2 j.property))
-    rw [hpre]
-    exact hf (hs i)
-  rw [measureReal_def, hind.meas_iInter hmeas, ENNReal.toReal_prod]
-  refine Finset.prod_congr rfl fun i _ ↦ ?_
-  have hAi : MeasurableSet (A i) := by
-    rw [hAeq i]
-    exact MeasurableSet.cylinder _ (hs i)
-  rw [(hmp.iterate _).measure_preimage hAi.nullMeasurableSet, measureReal_def]
+    simp [hAeq i, Function.iterate_comp_right_apply, Finset.restrict_def]
+  simp only [hpre]
+  rw [measureReal_def, infinitePi_iInter_preimage_reindex_eq_prod_cylinder ν
+    (fun _ ↦ hσ.iterate _) hg hs, ENNReal.toReal_prod]
+  simp [measureReal_def, hAeq]
 
 end Probability
 
@@ -182,11 +144,8 @@ theorem isMixingOfOrder_shift_infinitePi_const (μ : Measure α) [IsProbabilityM
   have hshift : shift α = fun x ↦ x ∘ (· + 1) := funext fun x ↦ funext fun n ↦ shift_apply x n
   rw [hshift]
   refine isMixingOfOrder_comp_infinitePi_const (add_left_injective 1) (fun I ↦ ?_) k
-  filter_upwards [eventually_gt_atTop (I.sup id)] with n hn j _ hjI
-  simp only [add_right_iterate, smul_eq_mul, mul_one] at hjI
-  have hj := Finset.le_sup (f := id) hjI
-  simp only [id] at hj
-  omega
+  simpa only [add_right_iterate, smul_eq_mul, mul_one] using
+    TauCeti.eventually_forall_add_notMem_nat I I
 
 end OneSided
 
@@ -206,12 +165,7 @@ theorem isMixingOfOrder_shift_one_infinitePi_const (p : Measure A) [IsProbabilit
     funext fun x ↦ funext fun n ↦ shift_apply 1 x n
   rw [hshift]
   refine isMixingOfOrder_comp_infinitePi_const (add_right_injective 1) (fun I ↦ ?_) k
-  -- Every index of `I` has absolute value at most `M`, so shifting by more than `2 M` leaves `I`.
-  filter_upwards [eventually_gt_atTop (2 * I.sup Int.natAbs)] with n hn j hj hjI
-  simp only [add_left_iterate, nsmul_eq_mul, mul_one] at hjI
-  have h₁ := Finset.le_sup (f := Int.natAbs) hj
-  have h₂ := Finset.le_sup (f := Int.natAbs) hjI
-  omega
+  simpa only [add_left_iterate, nsmul_one] using TauCeti.eventually_forall_add_notMem_int I I
 
 end TwoSided
 
