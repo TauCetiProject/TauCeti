@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.SU11.BoostMatrixElement
-import Mathlib.Analysis.Complex.Poisson
+import TauCeti.Analysis.Complex.Poisson.InverseSquare
 import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
 
 /-!
@@ -48,59 +48,37 @@ open scoped Real ComplexConjugate
 
 namespace TauCeti.SU11
 
-/-- `𝔓^{-1}_{00}(cosh t) = 1`: the integrand is the Poisson kernel
-`1 / |A_t(θ)|² = 1 / (cosh t + sinh t cos θ)` of the unit disc at `-tanh(t/2)`, whose mean over
-the circle is `1`. -/
+/-- `𝔓^{-1}_{00}(cosh t) = 1`: the integrand is `1 / |A_t(θ)|² = 1 / (cosh t + sinh t cos θ)`,
+and `A_t(θ)` runs over the circle of radius `sinh(t/2)` about `cosh(t/2)`, which avoids `0`, so
+the mean of `1 / |A_t(θ)|²` is `1 / (cosh²(t/2) - sinh²(t/2)) = 1`. -/
 theorem boostMatrixElement_neg_one_zero_zero (t : ℝ) : boostMatrixElement (-1) 0 0 t = 1 := by
-  have hw : -(Real.tanh (t / 2) : ℂ) ∈ Metric.ball (0 : ℂ) 1 := by
-    rw [mem_ball_zero_iff, norm_neg, norm_real, Real.norm_eq_abs]
-    exact Real.abs_tanh_lt_one _
-  -- On the unit circle, `1 / (cosh t + sinh t cos θ)` is the Poisson kernel at `-tanh(t/2)`.
-  have hP (θ : ℝ) : poissonKernel 0 (-(Real.tanh (t / 2) : ℂ)) (circleMap 0 1 θ) =
-      (Real.cosh t + Real.sinh t * Real.cos θ)⁻¹ := by
-    have hc : 0 < Real.cosh (t / 2) := Real.cosh_pos _
-    have hcosh : Real.cosh t = Real.cosh (t / 2) ^ 2 + Real.sinh (t / 2) ^ 2 := by
-      rw [← Real.cosh_two_mul, mul_div_cancel₀ t two_ne_zero]
-    have hsinh : Real.sinh t = 2 * Real.sinh (t / 2) * Real.cosh (t / 2) := by
-      rw [← Real.sinh_two_mul, mul_div_cancel₀ t two_ne_zero]
-    have hnorm : ‖circleMap 0 1 θ - -(Real.tanh (t / 2) : ℂ)‖ ^ 2 =
-        (Real.cos θ + Real.tanh (t / 2)) ^ 2 + Real.sin θ ^ 2 := by
-      rw [circleMap_zero, ofReal_one, one_mul, sub_neg_eq_add, ← normSq_eq_norm_sq, normSq_apply]
-      simp only [add_re, add_im, exp_ofReal_mul_I_re, exp_ofReal_mul_I_im, ofReal_re, ofReal_im,
-        add_zero]
-      ring
-    rw [poissonKernel_def]
-    simp only [sub_zero]
-    rw [hnorm, norm_circleMap_zero, abs_one, one_pow, norm_neg, norm_real, Real.norm_eq_abs, sq_abs,
-      Real.tanh_eq_sinh_div_cosh]
-    have ha : 1 - (Real.sinh (t / 2) / Real.cosh (t / 2)) ^ 2 = (Real.cosh (t / 2) ^ 2)⁻¹ := by
-      field_simp
-      linear_combination Real.cosh_sq_sub_sinh_sq (t / 2)
-    have hb : (Real.cos θ + Real.sinh (t / 2) / Real.cosh (t / 2)) ^ 2 + Real.sin θ ^ 2 =
-        (Real.cosh t + Real.sinh t * Real.cos θ) * (Real.cosh (t / 2) ^ 2)⁻¹ := by
-      rw [hcosh, hsinh]
-      field_simp
-      linear_combination Real.cosh (t / 2) ^ 2 * Real.sin_sq_add_cos_sq θ
-    rw [ha, hb, div_mul_cancel_right₀ (inv_ne_zero (pow_ne_zero 2 hc.ne'))]
-  have h := (diffContOnCl_const (c := (1 : ℂ))).circleAverage_poissonKernel_smul hw
-  simp only [Real.circleAverage_def, Pi.smul_apply', hP, real_smul, mul_one] at h
-  refine Eq.trans ?_ h
-  rw [boostMatrixElement_def, ofReal_inv]
+  have hw : (0 : ℂ) ∉ Metric.closedBall (Real.cosh (t / 2) : ℂ) |Real.sinh (t / 2)| := by
+    rw [Metric.mem_closedBall, dist_comm, dist_zero_right, norm_real, Real.norm_eq_abs, not_le,
+      abs_of_pos (Real.cosh_pos _)]
+    exact abs_lt_of_sq_lt_sq (by linarith [Real.cosh_sq_sub_sinh_sq (t / 2)])
+      (Real.cosh_pos _).le
+  have h := circleAverage_inv_norm_sub_sq_of_notMem_closedBall hw
+  rw [zero_sub, norm_neg, norm_real, Real.norm_eq_abs, sq_abs, Real.cosh_sq_sub_sinh_sq, inv_one,
+    Real.circleAverage_def, smul_eq_mul] at h
+  -- On that circle, `|A_t(θ)|² = A_t(θ) A_t(-θ)`.
+  have hA (θ : ℝ) : ((‖circleMap (Real.cosh (t / 2) : ℂ) (Real.sinh (t / 2)) θ‖ ^ 2 : ℝ) : ℂ) =
+      boostFactor t θ * boostFactor t (-θ) := by
+    rw [ofReal_pow, ← mul_conj', ← conj_boostFactor, boostFactor_def, circleMap]
+  refine Eq.trans ?_ ((congrArg ofReal h).trans ofReal_one)
+  rw [ofReal_mul, ofReal_inv, ← intervalIntegral.integral_ofReal, boostMatrixElement_def]
   congr 1
   refine integral_congr fun θ _ => ?_
-  simp only [ofReal_zero, add_zero, sub_zero, sub_self, zero_mul, exp_zero, mul_one,
-    cpow_neg_one, ← mul_inv, boostFactor_mul_boostFactor_neg, ofReal_inv]
+  simp only [ofReal_inv, hA, ofReal_zero, add_zero, sub_zero, sub_self, zero_mul, exp_zero,
+    mul_one, cpow_neg_one, mul_inv]
 
 /-- `|A_t(-θ)^{τ+n} A_t(θ)^{τ-n}|² = A_t(θ)^{2 Re τ} A_t(-θ)^{2 Re τ}`: the imaginary parts of the
 exponents cancel against the reflected angle. -/
 private theorem norm_sq_boostFactor_cpow_mul (τ : ℂ) (n t θ : ℝ) :
     ((‖boostFactor t (-θ) ^ (τ + n) * boostFactor t θ ^ (τ - n)‖ ^ 2 : ℝ) : ℂ) =
       boostFactor t θ ^ ((2 * τ.re : ℝ) : ℂ) * boostFactor t (-θ) ^ ((2 * τ.re : ℝ) : ℂ) := by
+  -- Group the two powers of `A_t(θ)` and the two powers of `A_t(-θ)`, then add exponents.
   rw [ofReal_pow, ← mul_conj', map_mul, conj_boostFactor_cpow, conj_boostFactor_cpow, neg_neg,
-    ← add_conj, show boostFactor t (-θ) ^ (τ + n) * boostFactor t θ ^ (τ - n) *
-        (boostFactor t θ ^ conj (τ + n) * boostFactor t (-θ) ^ conj (τ - n)) =
-      boostFactor t θ ^ (τ - n) * boostFactor t θ ^ conj (τ + n) *
-        (boostFactor t (-θ) ^ (τ + n) * boostFactor t (-θ) ^ conj (τ - n)) by ring,
+    ← add_conj, mul_comm (boostFactor t (-θ) ^ (τ + n)), mul_mul_mul_comm,
     ← cpow_add _ _ (boostFactor_ne_zero t θ), ← cpow_add _ _ (boostFactor_ne_zero t (-θ))]
   simp only [map_add, map_sub, conj_ofReal]
   congr 2 <;> ring
