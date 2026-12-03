@@ -31,7 +31,7 @@ deleting the entry at `k` from `b` deletes the entry at that position from the r
   the same increasing rearrangement.
 * `Tuple.val_sort_symm_apply`: the position of `b k` in the increasing rearrangement of an
   injective tuple `b` is the number of entries below `b k`.
-* `Fin.exists_perm_apply_lt_of_mem_of_not_mem`: reordering the two parts of a partition can
+* `Fin.exists_perm_apply_lt_of_mem_of_notMem`: reordering the two parts of a partition can
   change an index’s rank without changing the order within either part.
 * `Tuple.comp_succAbove_comp_sort`: deleting an entry of a tuple commutes with the increasing
   rearrangement.
@@ -102,7 +102,7 @@ theorem val_sort_symm_apply {b : Fin m → β} (hb : Function.Injective b) (k : 
 /-- Given a partition of the indices into `S` and its complement, there are two rankings
 that preserve the order within each part but give different ranks to `a` in `S`, provided
 `b` is outside `S`. -/
-theorem _root_.Fin.exists_perm_apply_lt_of_mem_of_not_mem {m : ℕ} (a : Fin m) {b : Fin m}
+theorem _root_.Fin.exists_perm_apply_lt_of_mem_of_notMem {m : ℕ} (a : Fin m) {b : Fin m}
     {S : Set (Fin m)} (ha : a ∈ S) (hb : b ∉ S) :
     ∃ σ τ : Equiv.Perm (Fin m), σ a < τ a ∧
       ∀ i j, (i ∈ S ↔ j ∈ S) → (σ i < σ j ↔ i < j) ∧ (τ i < τ j ↔ i < j) := by
