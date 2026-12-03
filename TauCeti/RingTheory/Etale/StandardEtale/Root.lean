@@ -25,10 +25,9 @@ units and `f(x)` is associated to `x - y` (`StandardEtalePair.exists_notMem_asso
 `StandardEtalePair.exists_notMem_hasMap_and_associated`). If `x` is also a root of `f`, then `x`
 and `y` agree on a principal open neighbourhood of `m`
 (`StandardEtalePair.exists_notMem_mul_sub_eq_zero`) and in `Localization.AtPrime m`
-(`StandardEtalePair.algebraMap_localization_eq_of_aeval_f_eq_zero`). Over a local ring `S`, these
-yield global statements modulo `IsLocalRing.maximalIdeal S`
-(`StandardEtalePair.associated_aeval_f_of_sub_mem_maximalIdeal`,
-`StandardEtalePair.eq_of_aeval_f_eq_zero_of_sub_mem_maximalIdeal`).
+(`StandardEtalePair.algebraMap_localization_eq_of_aeval_f_eq_zero`). Over a local ring `S`, this
+yields a global association modulo `IsLocalRing.maximalIdeal S`
+(`StandardEtalePair.associated_aeval_f_of_sub_mem_maximalIdeal`).
 
 ## References
 
@@ -123,8 +122,8 @@ theorem exists_notMem_hasMap_and_associated (P : StandardEtalePair R) {m : Ideal
   · simpa [Polynomial.aeval_algHom_apply] using hux
   · simpa [Polynomial.aeval_algHom_apply] using hassoc
 
-/-- Two roots of `P.f` congruent modulo a prime ideal `m`, with `P.g ∉ m` at one of them, are
-annihilated by an element outside `m`. -/
+/-- The difference of two roots of `P.f` congruent modulo a prime ideal `m`, with `P.g ∉ m` at one
+of them, is annihilated by an element outside `m`. -/
 theorem exists_notMem_mul_sub_eq_zero (P : StandardEtalePair R) {m : Ideal S} [m.IsPrime]
     {x y : S} (hy : Polynomial.aeval y P.f = 0) (hx : Polynomial.aeval x P.f = 0)
     (hxy : x - y ∈ m) (hg : Polynomial.aeval y P.g ∉ m ∨ Polynomial.aeval x P.g ∉ m) :
@@ -153,16 +152,5 @@ theorem associated_aeval_f_of_sub_mem_maximalIdeal (P : StandardEtalePair R) [Is
     (hg.imp (IsLocalRing.notMem_maximalIdeal.mpr ·) (IsLocalRing.notMem_maximalIdeal.mpr ·))
   rw [heq]
   exact associated_unit_mul_left (x - y) r (IsLocalRing.notMem_maximalIdeal.mp hr)
-
-/-- Over a local ring `S`, two roots of `P.f` congruent modulo the maximal ideal, with `P.g` a
-unit at one of them, are equal. -/
-theorem eq_of_aeval_f_eq_zero_of_sub_mem_maximalIdeal (P : StandardEtalePair R) [IsLocalRing S]
-    {x y : S} (hy : Polynomial.aeval y P.f = 0) (hx : Polynomial.aeval x P.f = 0)
-    (hxy : x - y ∈ IsLocalRing.maximalIdeal S)
-    (hg : IsUnit (Polynomial.aeval y P.g) ∨ IsUnit (Polynomial.aeval x P.g)) :
-    x = y := by
-  obtain ⟨r, hr, hmul⟩ := P.exists_notMem_mul_sub_eq_zero hy hx hxy
-    (hg.imp (IsLocalRing.notMem_maximalIdeal.mpr ·) (IsLocalRing.notMem_maximalIdeal.mpr ·))
-  exact sub_eq_zero.mp (((IsLocalRing.notMem_maximalIdeal.mp hr).mul_right_eq_zero).mp hmul)
 
 end StandardEtalePair
