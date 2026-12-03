@@ -149,12 +149,9 @@ private theorem exists_frozen_ball_inter {U H : Opens (EuclideanSpace ℝ (Fin (
     h.exists_sub_mem_w1p0Submodule_mul_norm_gradient_sub_le hz hα haK hGK hBΩ hBr hu hf
   -- Glue `w` on `B` with zero on `B(z, r) ∖ H`.
   have hUb : Ub ≤ U := hball
-  have hu0b : ∀ᵐ x ∂volume.restrict (ball z r), x ∉ H → W1p.value (W1p.restrictL hUb u) x = 0 := by
-    filter_upwards [W1p.value_restrictL_ae hUb u, ae_restrict_of_ae_restrict_of_subset hball hu0]
-      with x h1 h2 hxH
-    rw [h1, h2 hxH]
   rw [W1p.restrictL_restrictL, ← W1p.restrictL_restrictL hUb hBUb] at hsub
-  obtain ⟨W, hWB, hW0⟩ := W1p0.exists_restrictL_eq_and_value_eq_zero hu0b hsub
+  obtain ⟨W, hWB, hW0⟩ := W1p0.exists_restrictL_eq_and_value_eq_zero
+    (W1p.value_restrictL_ae_eq_zero_of_notMem hUb hu0) hsub
   refine ⟨W, hW0, fun v => ?_, ?_⟩
   · rw [hWB]
     exact hw0 v

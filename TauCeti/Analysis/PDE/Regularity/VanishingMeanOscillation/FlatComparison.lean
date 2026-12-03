@@ -673,38 +673,34 @@ private theorem exists_value_eq_zero_setIntegral_ball_norm_indicator_gradient_su
   calc _ ≤ _ := add_le_add (add_le_add h4 h3) h2
     _ = _ := by ring
 
-/-- **Hölder's inequality with Meyers' bound on the boundary layer.** Let `0 < λ ≤ Λ ≤ K λ`, and let
+/-- **Hölder's inequality with Meyers' bound on the boundary layer.** Let
 `g ∈ L^{2+ε}(B(x₀, R/2))` satisfy `⨍_{B(x₀, R/2)} ‖g‖^{2+ε} ≤ C (⨍_{B(x₀, R)} ‖g‖²)^{(2+ε)/2}`.
 For a unit vector `ν`, `δ ≥ 0` and the layer `S = {-δR < ⟪z - x₀, ν⟫ < 2δR}`, with `q = (2+ε)/2`,
-`⨍_{B(x₀, R/2)} 1_S ‖g‖² ≤ (2K)² (3 · 2^{n+3} δ)^{1/q'} C^{1/q} ⨍_{B(x₀, R)} ‖g‖²`: the layer fills
+`⨍_{B(x₀, R/2)} 1_S ‖g‖² ≤ (3 · 2^{n+3} δ)^{1/q'} C^{1/q} ⨍_{B(x₀, R)} ‖g‖²`: the layer fills
 a fraction at most `3 · 2^{n+3} δ` of the ball. -/
 private theorem setAverage_indicator_norm_sq_le_of_setAverage_rpow_le
     {g : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1))}
-    {x₀ ν : EuclideanSpace ℝ (Fin (n + 1))} (hν : ‖ν‖ = 1) {R δ ε C lam Lam K : ℝ} (hR : 0 < R)
-    (hδ : 0 ≤ δ) (hε : 0 < ε) (hC : 0 ≤ C) (hlam : 0 < lam) (hlL : lam ≤ Lam) (hK : Lam ≤ K * lam)
+    {x₀ ν : EuclideanSpace ℝ (Fin (n + 1))} (hν : ‖ν‖ = 1) {R δ ε C : ℝ} (hR : 0 < R)
+    (hδ : 0 ≤ δ) (hε : 0 < ε) (hC : 0 ≤ C)
     (hmem : MemLp g (ENNReal.ofReal (2 + ε)) (volume.restrict (ball x₀ (R / 2))))
     (hmey : ⨍ x in ball x₀ (R / 2), ‖g x‖ ^ (2 + ε) ≤
       C * (⨍ x in ball x₀ R, ‖g x‖ ^ 2) ^ ((2 + ε) / 2)) :
     ⨍ x in ball x₀ (R / 2), {z | ⟪z - x₀, ν⟫_ℝ ∈ Set.Ioo (-(δ * R)) (2 * (δ * R))}.indicator
         (fun y => ‖g y‖ ^ 2) x ≤
-      (2 * K) ^ 2 * (3 * 2 ^ (n + 3) * δ) ^ ((2 + ε) / 2).conjExponent⁻¹ *
+      (3 * 2 ^ (n + 3) * δ) ^ ((2 + ε) / 2).conjExponent⁻¹ *
         (C ^ ((2 + ε) / 2)⁻¹ * ⨍ x in ball x₀ R, ‖g x‖ ^ 2) := by
   set S := {z : EuclideanSpace ℝ (Fin (n + 1)) | ⟪z - x₀, ν⟫_ℝ ∈ Set.Ioo (-(δ * R)) (2 * (δ * R))}
   have hSm : MeasurableSet S := measurableSet_setOf_inner_sub_mem_Ioo x₀ ν _ _
   set γ := ((2 + ε) / 2).conjExponent⁻¹
   have hγ : 0 ≤ γ := inv_nonneg.2 (Real.HolderConjugate.conjExponent (by linarith)).symm.pos.le
-  set θ : EuclideanSpace ℝ (Fin (n + 1)) → ℝ := S.indicator fun _ => lam
-  have key := setAverage_sq_mul_norm_sq_le_of_setAverage_rpow_le (M := 2 * K) hε hC hlam
-    (by nlinarith) (θ := θ) ((aestronglyMeasurable_const.indicator hSm)) (.of_forall fun x => by
-      by_cases hx : x ∈ S
-      · simp only [θ, Set.indicator_of_mem hx]
-        exact ⟨hlam.le, by linarith⟩
-      · simp only [θ, Set.indicator_of_notMem hx]
-        exact ⟨le_rfl, by nlinarith⟩) hmem hmey
+  set θ : EuclideanSpace ℝ (Fin (n + 1)) → ℝ := S.indicator fun _ => 1
+  have key := setAverage_sq_mul_norm_sq_le_of_setAverage_rpow_le (M := 1) (m := 1) hε hC one_pos
+    le_rfl (θ := θ) ((aestronglyMeasurable_const.indicator hSm)) (.of_forall fun x => by
+      by_cases hx : x ∈ S <;> simp [θ, hx]) hmem hmey
   have hB : 0 < volume.real (ball x₀ (R / 2)) :=
     ENNReal.toReal_pos (measure_ball_pos volume x₀ (by linarith)).ne' measure_ball_lt_top.ne
-  -- The weight `θ = λ 1_S` averages to `λ |B ∩ S| / |B|`, at most `λ · 3 · 2^{n+3} δ`.
-  have hθ : (⨍ x in ball x₀ (R / 2), θ x) / lam ≤ 3 * 2 ^ (n + 3) * δ := by
+  -- The weight `θ = 1_S` averages to `|B ∩ S| / |B|`, at most `3 · 2^{n+3} δ`.
+  have hθ : ⨍ x in ball x₀ (R / 2), θ x ≤ 3 * 2 ^ (n + 3) * δ := by
     have hm := volume.addHaar_ball_inter_setOf_inner_sub_mem_Ioo_le hν x₀ (R / 2) (-(δ * R))
       (2 * (δ * R))
     rw [finrank_euclideanSpace_fin, show 2 * (δ * R) - -(δ * R) = 3 * δ * R by ring,
@@ -713,34 +709,26 @@ private theorem setAverage_indicator_norm_sq_le_of_setAverage_rpow_le
     have hmr := ENNReal.toReal_mono (by finiteness) hm
     rw [ENNReal.toReal_mul, ENNReal.toReal_ofReal (by positivity)] at hmr
     have havθ : ⨍ x in ball x₀ (R / 2), θ x =
-        lam * (volume.real (ball x₀ (R / 2) ∩ S) / volume.real (ball x₀ (R / 2))) := by
-      rw [setAverage_eq, integral_indicator_const _ hSm, measureReal_restrict_apply hSm,
-        Set.inter_comm S, smul_eq_mul, smul_eq_mul]
+        volume.real (ball x₀ (R / 2) ∩ S) / volume.real (ball x₀ (R / 2)) := by
+      rw [setAverage_eq, integral_indicator_const _ hSm,
+        measureReal_restrict_apply hSm, Set.inter_comm S, smul_eq_mul, smul_eq_mul]
       ring
-    rw [havθ, mul_div_cancel_left₀ _ hlam.ne', div_le_iff₀ hB]
+    rw [havθ, div_le_iff₀ hB]
     simpa only [measureReal_def] using hmr
   have hav : ⨍ x in ball x₀ (R / 2), θ x ^ 2 * ‖g x‖ ^ 2 =
-      lam ^ 2 * ⨍ x in ball x₀ (R / 2), S.indicator (fun y => ‖g y‖ ^ 2) x := by
-    have hfun : (fun x => θ x ^ 2 * ‖g x‖ ^ 2) =
-        fun x => lam ^ 2 * S.indicator (fun y => ‖g y‖ ^ 2) x := by
-      funext x
-      by_cases hx : x ∈ S <;> simp [θ, hx]
-    rw [hfun, setAverage_eq, setAverage_eq, integral_const_mul, smul_eq_mul, smul_eq_mul]
-    ring
-  rw [hav] at key
-  have hθγ := Real.rpow_le_rpow (div_nonneg (average_nonneg fun x => by
-    by_cases hx : x ∈ S <;> simp [θ, hx, hlam.le]) hlam.le) hθ hγ
-  have hrhs : 0 ≤ C ^ ((2 + ε) / 2)⁻¹ * ⨍ x in ball x₀ R, ‖g x‖ ^ 2 :=
-    mul_nonneg (Real.rpow_nonneg hC _) (average_nonneg fun x => by positivity)
-  refine le_of_mul_le_mul_left (key.trans ?_) (by positivity : 0 < lam ^ 2)
-  calc _ ≤ (2 * K) ^ 2 * lam ^ 2 * (3 * 2 ^ (n + 3) * δ) ^ γ *
-        (C ^ ((2 + ε) / 2)⁻¹ * ⨍ x in ball x₀ R, ‖g x‖ ^ 2) := by gcongr
-    _ = _ := by ring
+      ⨍ x in ball x₀ (R / 2), S.indicator (fun y => ‖g y‖ ^ 2) x := by
+    congr 1
+    funext x
+    by_cases hx : x ∈ S <;> simp [θ, hx]
+  rw [hav, one_pow, one_mul, one_mul, div_one] at key
+  refine key.trans (mul_le_mul_of_nonneg_right (Real.rpow_le_rpow (average_nonneg fun x => by
+    by_cases hx : x ∈ S <;> simp [θ, hx]) hθ hγ) ?_)
+  exact mul_nonneg (Real.rpow_nonneg hC _) (average_nonneg fun x => by positivity)
 
 /-- **From the integral bound to averages.** If `∫_{B(x₀, R/4)} f ≤ 4 λ⁻² ∫_{B(x₀, R/2)} P +
 M ∫_{B(x₀, R/2)} Q` with `⨍_{B(x₀, R/2)} P ≤ (2K)² λ² T X` and
-`⨍_{B(x₀, R/2)} Q ≤ (2K)² (c δ)^γ X`, then
-`⨍_{B(x₀, R/4)} f ≤ 2^{n+1} (2K)² (4 + M c^γ) (T + δ^γ) X`, since
+`⨍_{B(x₀, R/2)} Q ≤ (c δ)^γ X`, then
+`⨍_{B(x₀, R/4)} f ≤ 2^{n+1} (4 (2K)² + M c^γ) (T + δ^γ) X`, since
 `|B(x₀, R/2)| = 2^{n+1} |B(x₀, R/4)|` in dimension `n + 1`. -/
 private theorem setAverage_ball_div_four_le {f P Q : EuclideanSpace ℝ (Fin (n + 1)) → ℝ}
     {x₀ : EuclideanSpace ℝ (Fin (n + 1))} {R lam K M T X c δ γ : ℝ} (hR : 0 < R) (hlam : 0 < lam)
@@ -748,9 +736,9 @@ private theorem setAverage_ball_div_four_le {f P Q : EuclideanSpace ℝ (Fin (n 
     (hint : ∫ x in ball x₀ (R / 4), f x ≤
       4 / lam ^ 2 * (∫ x in ball x₀ (R / 2), P x) + M * ∫ x in ball x₀ (R / 2), Q x)
     (hP : ⨍ x in ball x₀ (R / 2), P x ≤ (2 * K) ^ 2 * lam ^ 2 * T * X)
-    (hQ : ⨍ x in ball x₀ (R / 2), Q x ≤ (2 * K) ^ 2 * (c * δ) ^ γ * X) :
+    (hQ : ⨍ x in ball x₀ (R / 2), Q x ≤ (c * δ) ^ γ * X) :
     ⨍ x in ball x₀ (R / 4), f x ≤
-      2 ^ (n + 1) * (2 * K) ^ 2 * (4 + M * c ^ γ) * ((T + δ ^ γ) * X) := by
+      2 ^ (n + 1) * (4 * (2 * K) ^ 2 + M * c ^ γ) * ((T + δ ^ γ) * X) := by
   have h4 : 0 < volume.real (ball x₀ (R / 4)) := Metric.measureReal_ball_pos volume x₀ (by linarith)
   have h2 : volume.real (ball x₀ (R / 2)) = 2 ^ (n + 1) * volume.real (ball x₀ (R / 4)) := by
     rw [measureReal_def, measureReal_def, show R / 2 = 2 * (R / 4) by ring,
@@ -767,11 +755,11 @@ private theorem setAverage_ball_div_four_le {f P Q : EuclideanSpace ℝ (Fin (n 
     field_simp
   calc _ ≤ 4 / lam ^ 2 * (2 ^ (n + 1) * volume.real (ball x₀ (R / 4)) *
         ((2 * K) ^ 2 * lam ^ 2 * T * X)) + M * (2 ^ (n + 1) * volume.real (ball x₀ (R / 4)) *
-          ((2 * K) ^ 2 * (c ^ γ * δ ^ γ) * X)) := by gcongr
+          (c ^ γ * δ ^ γ * X)) := by gcongr
     _ ≤ _ := by
       rw [e]
-      have : 0 ≤ 2 ^ (n + 1) * volume.real (ball x₀ (R / 4)) * (2 * K) ^ 2 * X *
-          (4 * δ ^ γ + M * c ^ γ * T) := by positivity
+      have : 0 ≤ 2 ^ (n + 1) * volume.real (ball x₀ (R / 4)) * X *
+          (4 * (2 * K) ^ 2 * δ ^ γ + M * c ^ γ * T) := by positivity
       nlinarith
 
 /-- **Putting back the datum near the ball.** For `u, u₁ ∈ H¹₀(Ω)` and a field `f`, if
@@ -901,7 +889,7 @@ private theorem nonneg_of_ball_inter_subset {Ω : Set (EuclideanSpace ℝ (Fin (
 near `B_R`, `⨍_{B_R} ‖1_Ω ∇u₁‖² ≤ G`, the field `g = 1_Ω ∇(u - u₁)` satisfies Meyers' bound on
 `B_{R/2}`, and `v` satisfies the flat comparison in integral form for `u - u₁`, then
 `⨍_{B_{R/4}} ‖1_Ω ∇u - ∇v‖² ≤ (2 · 4^{n+1} + 4 C₃ (2K + 2)) ((T + δ^γ) ⨍_{B_R} ‖1_Ω ∇u‖² + G)`
-with `C₃ = 2^{n+1} (2K)² (4 + M (3 · 2^{n+3})^γ) C^{1/q}`. -/
+with `C₃ = 2^{n+1} (4 (2K)² + M (3 · 2^{n+3})^γ) C^{1/q}`. -/
 private theorem setAverage_norm_indicator_gradient_sub_sq_le_of_setIntegral_le
     {Omega : Opens (EuclideanSpace ℝ (Fin (n + 1)))}
     {a : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
@@ -910,7 +898,6 @@ private theorem setAverage_norm_indicator_gradient_sub_sq_le_of_setIntegral_le
     (hK : Lam ≤ K * lam)
     (ham : AEStronglyMeasurable a (volume.restrict (Omega : Set (EuclideanSpace ℝ (Fin (n + 1))))))
     (hA : UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))) (fun _ => A) lam Lam)
-    (hK1 : 1 ≤ K)
     {u u₁ : W1p0 volume Omega 2} {x₀ ν : EuclideanSpace ℝ (Fin (n + 1))} {R δ ε CM M G : ℝ}
     {v : W1p volume (⟨ball x₀ (R / 4), isOpen_ball⟩ : Opens (EuclideanSpace ℝ (Fin (n + 1)))) 2}
     (hR : 0 < R) (hν : ‖ν‖ = 1) (hδ0 : 0 ≤ δ) (hδ : δ ≤ 1 / 16) (hε : 0 < ε) (hCM : 0 ≤ CM)
@@ -939,8 +926,9 @@ private theorem setAverage_norm_indicator_gradient_sub_sq_le_of_setIntegral_le
             (W1p.gradient ((u - u₁ : W1p0 volume Omega 2) : W1p volume Omega 2)) y‖ ^ 2) x) :
     ⨍ x in ball x₀ (R / 4), ‖(Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))).indicator
         (W1p.gradient (u : W1p volume Omega 2)) x - W1p.gradient v x‖ ^ 2 ≤
-      (2 * 4 ^ (n + 1) + 4 * (2 ^ (n + 1) * (2 * K) ^ 2 *
-          (4 + M * (3 * 2 ^ (n + 3)) ^ ((2 + ε) / 2).conjExponent⁻¹) * CM ^ ((2 + ε) / 2)⁻¹) *
+      (2 * 4 ^ (n + 1) + 4 * (2 ^ (n + 1) *
+          (4 * (2 * K) ^ 2 + M * (3 * 2 ^ (n + 3)) ^ ((2 + ε) / 2).conjExponent⁻¹) *
+            CM ^ ((2 + ε) / 2)⁻¹) *
           (1 + 2 * (K + 1 / 2))) *
         ((((⨍ x in ball x₀ (R / 2), (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))).indicator
             (fun y => ‖matrixBilinearForm (a y) - matrixBilinearForm A‖) x) / lam) ^
@@ -963,8 +951,7 @@ private theorem setAverage_norm_indicator_gradient_sub_sq_le_of_setIntegral_le
     (setAverage_sq_mul_norm_sq_le_of_setAverage_rpow_le (M := 2 * K) hε hCM ha.pos
       (by nlinarith [ha.pos, ha.le]) hθm.restrict
       (.of_forall fun x => ⟨(hθ x).1, (hθ x).2.trans (by linarith)⟩) hmem hmey)
-    (setAverage_indicator_norm_sq_le_of_setAverage_rpow_le hν hR hδ0 hε hCM ha.pos ha.le hK hmem
-      hmey)
+    (setAverage_indicator_norm_sq_le_of_setAverage_rpow_le hν hR hδ0 hε hCM hmem hmey)
   obtain ⟨h5, h6⟩ := setAverage_norm_indicator_gradient_sub_sq_le_of_sub hR (Lp.memLp _) hE₁ h4
   exact le_mul_add_of_le_two_mul_add (by positivity)
     (mul_nonneg (by positivity) (Real.rpow_nonneg hCM _)) (add_nonneg hT0 hδγ0)
@@ -1032,10 +1019,9 @@ theorem exists_ae_eq_zero_forall_energyFormH1_eq_zero_setAverage_norm_indicator_
   have hq := Real.HolderConjugate.conjExponent (show 1 < (2 + ε) / 2 by linarith)
   set γ := ((2 + ε) / 2).conjExponent⁻¹
   have hγ0 : 0 < γ := inv_pos.2 hq.symm.pos
-  set C₃ := 2 ^ (n + 1) * (2 * K) ^ 2 * (4 + M * (3 * 2 ^ (n + 3)) ^ γ) * CM ^ ((2 + ε) / 2)⁻¹
+  set C₃ := 2 ^ (n + 1) * (4 * (2 * K) ^ 2 + M * (3 * 2 ^ (n + 3)) ^ γ) * CM ^ ((2 + ε) / 2)⁻¹
   refine ⟨γ, hγ0, 2 * 4 ^ (n + 1) + 4 * C₃ * (1 + 2 * (K + 1 / 2)) + 4 ^ (n + 1) * 16 ^ γ, ?_⟩
   intro Omega H a A lam Lam G u r₀ x₀ ν R δ ha hK ham hA hfin hG hu hdens hR hν hH hin hout
-  have hK1 : 1 ≤ K := (le_mul_iff_one_le_left ha.pos).1 (ha.le.trans hK)
   obtain ⟨hv0, hvA, hv⟩ := value_zero_ae_and_setAverage_norm_sub_gradient_zero (H := H) A x₀ R
     ((Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))).indicator
       (W1p.gradient (u : W1p volume Omega 2)))
@@ -1067,11 +1053,12 @@ theorem exists_ae_eq_zero_forall_energyFormH1_eq_zero_setAverage_norm_indicator_
     obtain ⟨hmem, hmey⟩ := hMey ha hK ham hFm hu₂ hdens hR hF0
     obtain ⟨v, hv, hvA, hint⟩ := hD ha hK ham hA hFm hu₂ hF0 hν hδ0 hδ hH hin hout hR0
     exact ⟨v, hv, hvA, (setAverage_norm_indicator_gradient_sub_sq_le_of_setIntegral_le ha hK ham
-      hA hK1 hR0 hν hδ0 hδ hε hCM hM hG0 hmem hmey hE₁ hint).trans
+      hA hR0 hν hδ0 hδ hε hCM hM hG0 hmem hmey hE₁ hint).trans
         (mul_le_mul_of_nonneg_right (le_add_of_nonneg_right (by positivity)) hX)⟩
   · -- A thick layer: `v = 0` will do.
     refine ⟨0, hv0, hvA, hv.trans_le ((setAverage_ball_div_four_norm_indicator_gradient_sq_le
       (u : W1p volume Omega 2) hR0 hδ hγ0.le hT0 hG0).trans (mul_le_mul_of_nonneg_right ?_ hX))⟩
+    have hK1 : 1 ≤ K := (le_mul_iff_one_le_left ha.pos).1 (ha.le.trans hK)
     have : 0 ≤ 4 * C₃ * (1 + 2 * (K + 1 / 2)) := by positivity
     linarith [(by positivity : (0 : ℝ) ≤ 2 * 4 ^ (n + 1))]
 

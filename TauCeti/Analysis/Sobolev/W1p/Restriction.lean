@@ -31,6 +31,8 @@ interior regularity arguments pass from a weak solution on `Ω` to smaller open 
 * `TauCeti.W1p.value_restrictL` and `TauCeti.W1p.gradient_restrictL`: restriction commutes with
   the value and weak-gradient projections; their `_ae` variants identify representatives.
 * `TauCeti.W1p.value_restrictL_add_const_ae`: the value of a restriction shifted by a constant.
+* `TauCeti.W1p.value_restrictL_ae_eq_zero_of_notMem`: a function vanishing off a set still vanishes
+  off it after restriction.
 * `TauCeti.W1p.value_restrictL_ofTestFunctionₗ_ae` and
   `TauCeti.W1p.gradient_restrictL_ofTestFunctionₗ_ae`: a restricted test function has its original
   value and gradient almost everywhere on the smaller open set, and
@@ -235,6 +237,15 @@ theorem W1p.le_value_restrictL_add_const_ae [IsFiniteMeasure (mu.restrict (U : S
   filter_upwards [W1p.value_restrictL_add_const_ae hU u c, hu] with x h1 h2
   rw [h1]
   linarith
+
+/-- If `u` vanishes almost everywhere on `Omega \ S`, its restriction to `U` vanishes almost
+everywhere on `U \ S`. -/
+theorem W1p.value_restrictL_ae_eq_zero_of_notMem (hU : U ≤ Omega) {u : W1p mu Omega p}
+    (hu : ∀ᵐ x ∂mu.restrict Omega, x ∉ S → W1p.value u x = 0) :
+    ∀ᵐ x ∂mu.restrict U, x ∉ S → W1p.value (W1p.restrictL hU u) x = 0 := by
+  filter_upwards [W1p.value_restrictL_ae hU u,
+    ae_restrict_of_ae_restrict_of_subset (SetLike.coe_subset_coe.2 hU) hu] with x h1 h2 hxS
+  rw [h1, h2 hxS]
 
 /-- Restricting a test function from `Omega` to `U` preserves its value almost everywhere on
 `U`. -/

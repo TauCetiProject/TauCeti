@@ -75,7 +75,9 @@ private theorem natCast_mul_addHaar_ball_inter_setOf_inner_sub_mem_Ioo_le {ν : 
     measurableSet_ball.inter (TauCeti.measurableSet_setOf_inner_sub_mem_Ioo x ν a b)
   have hinner : ∀ (k : ℕ) (z : E),
       ⟪z + -((k * w : ℝ) • ν) - x, ν⟫_ℝ = ⟪z - x, ν⟫_ℝ - k * w := fun k z => by
-    rw [← sub_eq_add_neg, TauCeti.real_inner_sub_smul_sub_eq_of_norm_eq_one hν]
+    rw [show z + -((k * w : ℝ) • ν) - x = (z - x) + (-(k * w)) • ν by module,
+      TauCeti.real_inner_add_smul_self_of_norm_eq_one hν]
+    ring
   -- The translates lie in disjoint slabs.
   have hdisj : (Finset.range N : Set ℕ).PairwiseDisjoint T := by
     intro j _ k _ hjk

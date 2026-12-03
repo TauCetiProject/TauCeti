@@ -72,7 +72,10 @@ private theorem enorm_rpow_le_lintegral_indicator {V : Type*} [NormedAddCommGrou
   have hzx := mem_ball_iff_norm.1 hz.1
   have hzb : ⟪z - x, ν⟫_ℝ < b := hz.2
   have hinner : ∀ s : ℝ, ⟪z - s • ν - x, ν⟫_ℝ = ⟪z - x, ν⟫_ℝ - s :=
-    real_inner_sub_smul_sub_eq_of_norm_eq_one hν z x
+    fun s => by
+      rw [show z - s • ν - x = (z - x) + (-s) • ν by module,
+        real_inner_add_smul_self_of_norm_eq_one hν]
+      ring
   have hnorm : ∀ s : ℝ, 0 ≤ s → ‖z - s • ν - x‖ < ρ + s := fun s hs => by
     calc ‖z - s • ν - x‖ = ‖(z - x) - s • ν‖ := by congr 1; abel
       _ ≤ ‖z - x‖ + ‖s • ν‖ := norm_sub_le _ _

@@ -144,11 +144,8 @@ theorem exists_frozen_ball_inter_of_norm_matrixBilinearForm_sub_le
     aestronglyMeasurable_const (hBset.trans_subset inter_subset_left) (W1p.restrictL hBU u)
   -- Glue `w` on `B_r⁺` with zero on `B(z, r) ∖ H`.
   have hUb : (⟨ball z r, isOpen_ball⟩ : Opens (EuclideanSpace ℝ (Fin (n + 1)))) ≤ U := hball
-  have hu0b : ∀ᵐ x ∂volume.restrict (ball z r), x ∉ H → W1p.value (W1p.restrictL hUb u) x = 0 := by
-    filter_upwards [W1p.value_restrictL_ae hUb u, ae_restrict_of_ae_restrict_of_subset hball hu0]
-      with x h1 h2 hxH
-    rw [h1, h2 hxH]
-  obtain ⟨W, hWB, hW0⟩ := W1p0.exists_restrictL_eq_and_value_eq_zero hu0b
+  obtain ⟨W, hWB, hW0⟩ := W1p0.exists_restrictL_eq_and_value_eq_zero
+    (W1p.value_restrictL_ae_eq_zero_of_notMem hUb hu0)
     (by rwa [W1p.restrictL_restrictL] : W1p.restrictL inf_le_left (W1p.restrictL hUb u) - w ∈ _)
   refine ⟨W, hW0, fun v => ?_, ?_⟩
   · rw [hWB]
