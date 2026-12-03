@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Topology.VectorBundle.Riemannian.WithFiberMetric
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Support
+public import Mathlib.Geometry.Manifold.VectorBundle.Riemannian
 
 /-!
 # Smooth sections of the fibre copy carrying a metric
@@ -15,7 +16,9 @@ The copy `TauCeti.WithFiberMetric g` of a vector bundle `E` has the same total-s
 bundle structure as `E`, so a `C^n` vector-bundle structure on `E` is one on the copy. Fibrewise
 transport `TauCeti.WithFiberMetric.toWithFiberMetric` then identifies the `C^n` sections of `E`
 with those of the copy (`TauCeti.WithFiberMetric.contMDiffSectionEquiv`), preserving closed
-supports (`TauCeti.WithFiberMetric.tsupport_contMDiffSectionEquiv`).
+supports (`TauCeti.WithFiberMetric.tsupport_contMDiffSectionEquiv`). When the metric is `C^n`, the
+copy is a `C^n` Riemannian bundle, so the constructions over smooth Riemannian bundles, such as
+formal adjoints of differential operators, apply to any `C^n` metric on `E`.
 -/
 
 public section
@@ -81,6 +84,11 @@ theorem tsupport_contMDiffSectionEquiv_symm (s : Cₛ^n⟮IB; F, WithFiberMetric
     ((contMDiffSectionEquiv g).symm s).tsupport = s.tsupport := by
   simp only [ContMDiffSection.tsupport_def, contMDiffSectionEquiv_symm_apply,
     EmbeddingLike.map_ne_zero_iff]
+
+/-- The copy carrying a `C^n` metric is a `C^n` Riemannian bundle. -/
+instance (g : ContMDiffRiemannianMetric IB n F E) :
+    IsContMDiffRiemannianBundle IB n F (WithFiberMetric g.toContinuousRiemannianMetric) :=
+  ⟨⟨g.inner, g.contMDiff, fun b v w ↦ inner_eq _ b v w⟩⟩
 
 end WithFiberMetric
 

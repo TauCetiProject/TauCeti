@@ -9,7 +9,9 @@ public import TauCeti.Analysis.InnerProductSpace.Density
 public import TauCeti.Geometry.Manifold.Density.Integral
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Volume
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeForm
+public import TauCeti.Geometry.Manifold.VectorBundle.Density
 import TauCeti.Geometry.Manifold.Density.Regularity
+import TauCeti.Geometry.Manifold.VectorBundle.LocalFrame
 
 /-!
 # The Riemannian density
@@ -21,11 +23,13 @@ density `ρ_g`, `TauCeti.riemannianDensity`. On an oriented manifold it is the d
 Riemannian volume form (`TauCeti.toDensity_riemannianVolumeForm`).
 
 In the chart at `α`, read in the reindexed standard model basis, the coefficient of `ρ_g` is the
-chart volume density `√(det g)` (`TauCeti.inChartAt_riemannianDensity`). Consequently, for a
-continuous Riemannian metric and a continuous compactly supported function `f`, the density
-`f ρ_g` is integrable and its integral is the integral of `f` against the Riemannian volume
-measure (`TauCeti.integral_riemannianVolume_eq_integralDensity`):
-`∫ f d(vol_g) = ∫ f ρ_g`. This holds without an orientation and on manifolds with boundary.
+chart volume density `√(det g)` (`TauCeti.inChartAt_riemannianDensity`). For a smooth metric this
+coefficient is smooth, so `ρ_g` is a smooth section of the density line, which vanishes nowhere
+(`TauCeti.contMDiff_riemannianDensity`). Consequently, for a continuous Riemannian metric and a
+continuous compactly supported function `f`, the density `f ρ_g` is integrable and its integral is
+the integral of `f` against the Riemannian volume measure
+(`TauCeti.integral_riemannianVolume_eq_integralDensity`): `∫ f d(vol_g) = ∫ f ρ_g`. This holds
+without an orientation and on manifolds with boundary.
 
 ## Main definitions
 
@@ -40,6 +44,9 @@ measure (`TauCeti.integral_riemannianVolume_eq_integralDensity`):
 * `TauCeti.inChartAt_riemannianDensity`: in a chart, the coefficient of `ρ_g` is `√(det g)`.
 * `TauCeti.integral_riemannianVolume_eq_integralDensity`: `∫ f d(vol_g) = ∫ f ρ_g` for continuous
   compactly supported `f`.
+* `TauCeti.riemannianDensity_ne_zero`: `ρ_g` vanishes nowhere.
+* `TauCeti.contMDiff_riemannianDensity`: for a smooth metric, `ρ_g` is a smooth section of the
+  density line `TauCeti.DensityBundle I M`.
 
 ## References
 
@@ -52,7 +59,7 @@ public section
 noncomputable section
 
 open Bundle MeasureTheory Module Set
-open scoped Manifold
+open scoped Manifold ContDiff
 
 namespace TauCeti
 
@@ -87,6 +94,46 @@ theorem riemannianDensity_apply_orthonormal (x : M)
     riemannianDensity I M m x b = 1 :=
   have := fact_finrank_tangentSpace (𝕜 := ℝ) (I := I) (m := m) x
   volumeDensity_apply_orthonormal b
+
+/-- The Riemannian density vanishes nowhere: it takes the value `1` on orthonormal bases. -/
+theorem riemannianDensity_ne_zero [FiniteDimensional ℝ E] (x : M) :
+    riemannianDensity I M m x ≠ 0 := by
+  have := fact_finrank_tangentSpace (𝕜 := ℝ) (I := I) (m := m) x
+  intro h
+  have h₁ := riemannianDensity_apply_orthonormal (I := I) (M := M) (m := m) x
+    ((stdOrthonormalBasis ℝ (TangentSpace I x)).reindex (finCongr Fact.out))
+  rw [h] at h₁
+  exact zero_ne_one h₁
+
+section Smooth
+
+-- The Riemannian density of degree `dim M` is a section of the density line `DensityBundle I M`.
+local instance : Fact (finrank ℝ E = finrank ℝ E) := ⟨rfl⟩
+
+/-- **The Riemannian density is smooth.** For a smooth metric, the Riemannian density `ρ_g` is a
+smooth section of the density line: on the preferred local tangent frame at `α` it is the chart
+volume density `√(det g)`, which is smooth on the base set of the chart. -/
+theorem contMDiff_riemannianDensity [FiniteDimensional ℝ E] [IsManifold I ∞ M]
+    [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] :
+    ContMDiff I (I.prod 𝓘(ℝ)) ∞ (fun x ↦
+      TotalSpace.mk' ℝ (E := DensityBundle I M) x (riemannianDensity I M (finrank ℝ E) x)) := by
+  have : IsManifold I ((∞ : ℕ∞ω) + 1) M := IsManifold.of_le (n := ∞) (by simp)
+  refine Density.contMDiff_section_iff.2 fun α ↦ ?_
+  have hU := (trivializationAt E (TangentSpace I) α).open_baseSet.mem_nhds
+    (mem_baseSet_trivializationAt E (TangentSpace I) α)
+  refine ContMDiffAt.congr_of_eventuallyEq
+    ((contMDiffOn_chartVolumeDensity (I := I) (n := ∞) α).contMDiffAt hU) ?_
+  filter_upwards [hU] with x hx
+  have hbasis : (fun i ↦ (trivializationAt E (TangentSpace I) α).symm x (finBasis ℝ E i)) =
+      ⇑((trivializationAt E (TangentSpace I) α).basisAt (finBasis ℝ E) hx) := by
+    funext i
+    rw [TauCeti.Manifold.basisAt_apply, Bundle.Trivialization.symmL_apply _ hx]
+  have hgram := Riemannian.Tensor.gram_basisAt_finBasis_reindex (Equiv.refl _) α hx
+  rw [Module.Basis.reindex_refl, Equiv.refl_symm, Equiv.coe_refl, Matrix.submatrix_id_id]
+    at hgram
+  rw [hbasis, riemannianDensity_apply, hgram, chartVolumeDensity_def]
+
+end Smooth
 
 variable [FiniteDimensional ℝ E] [IsManifold I 1 M]
 
