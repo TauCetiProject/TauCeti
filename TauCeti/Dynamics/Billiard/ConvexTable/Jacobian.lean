@@ -23,7 +23,7 @@ with Jacobian determinant
 (`TauCeti.ConvexTable.det_fderiv_billiardLift`). The lift is the next-collision map
 `B` of the underlying strictly convex billiard table read through `Ψ(s, δ) = (s, cos δ)` and
 `(t, w) ↦ (t, arccos w)` (`TauCeti.ConvexTable.billiardLift_eq_nextCollision`); `B` has Jacobian
-determinant `1` (`TauCeti.StrictConvexBilliardTable.det_fderiv_nextCollision_of_contDiff`),
+determinant `1` (`TauCeti.StrictConvexBilliardTable.det_fderiv_nextCollision`),
 `det DΨ(s, δ) = -sin δ` and the inverse change of coordinates contributes `-1 / sin δ₁`.
 
 So `F` multiplies `dδ ds` by `sin δ / sin δ₁` and preserves `sin δ dδ ds`.
@@ -66,7 +66,7 @@ theorem det_fderiv_billiardLift (hk : 2 ≤ k) {s δ : ℝ} (hδ : δ ∈ Ioo 0 
   -- The three factors and their derivatives.
   have hLB := (χ.differentiableAt_nextCollision (x := (s, Real.cos δ)) hχ.contDiffAt
     hχ.contDiffAt hc).hasFDerivAt
-  have hdetB := χ.det_fderiv_nextCollision_of_contDiff hχ (x := (s, Real.cos δ)) hc
+  have hdetB := χ.det_fderiv_nextCollision (x := (s, Real.cos δ)) hχ.contDiffAt hχ.contDiffAt hc
   have hΨ : HasFDerivAt (fun p : ℝ × ℝ => (p.1, Real.cos p.2))
       ((ContinuousLinearMap.fst ℝ ℝ ℝ).prod
         ((-Real.sin δ) • ContinuousLinearMap.snd ℝ ℝ ℝ)) (s, δ) :=
