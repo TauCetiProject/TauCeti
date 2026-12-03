@@ -65,4 +65,12 @@ theorem antidiagonalTupleEquivDegreeLE_apply_coe {d k : ℕ} (α : antidiagonalT
     (i : Fin d) : (antidiagonalTupleEquivDegreeLE d k α).val i = α.val i.succ := by
   simp [antidiagonalTupleEquivDegreeLE, Fin.tail_def]
 
+/-- The antidiagonal tuple attached to an exponent vector of degree at most `k` has first entry
+`k` minus the degree, followed by the coordinates of the vector. -/
+@[simp]
+theorem antidiagonalTupleEquivDegreeLE_symm_apply_coe {d k : ℕ}
+    (s : {s : Fin d →₀ ℕ // s.degree ≤ k}) :
+    ((antidiagonalTupleEquivDegreeLE d k).symm s).val = Fin.cons (k - s.val.degree) s.val := by
+  simp [antidiagonalTupleEquivDegreeLE]
+
 end Finset.Nat
