@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Normed.Lp.lpSpace
 public import TauCeti.Analysis.Normed.Module.Dual.Submodule
+import TauCeti.Analysis.Normed.Lp.Basic
 
 /-!
 # An incomplete-domain counterexample to the closed-range theorem
@@ -21,7 +22,7 @@ The adjoint of the inclusion is nevertheless surjective: this is the existing re
 theorem `Submodule.surjective_precomp_subtypeL`. Thus completeness of the domain is necessary
 for the implication from closed adjoint range to closed operator range.
 
-The density argument uses Mathlib's `lp.hasSum_single`, and the dual restriction result uses
+The density argument uses `lp.dense_setOf_finite_support`, and the dual restriction result uses
 the Hahn–Banach extension theorem.
 -/
 
@@ -47,17 +48,6 @@ theorem mem_finiteSupportL2_iff (x : lp (fun _ : ℕ ↦ 𝕜) 2) :
     x ∈ finiteSupportL2 𝕜 ↔ (support fun n ↦ x n).Finite :=
   memℓp_zero_iff
 
-/-- Finite coordinate sums are dense in `ℓ²`. -/
-theorem dense_finiteSupportL2 : Dense (finiteSupportL2 𝕜 : Set (lp (fun _ : ℕ ↦ 𝕜) 2)) := by
-  intro x
-  apply mem_closure_of_tendsto (lp.hasSum_single (by norm_num) x)
-  apply Filter.Eventually.of_forall
-  intro s
-  apply Submodule.sum_mem
-  intro i _
-  rw [mem_finiteSupportL2_iff]
-  exact (lp.memℓp (lp.single (E := fun _ : ℕ ↦ 𝕜) 0 i (x i))).finite_dsupport
-
 end NormedField
 
 variable (𝕜 : Type*) [RCLike 𝕜]
@@ -79,7 +69,10 @@ theorem not_isClosed_finiteSupportL2 :
     ¬ IsClosed (finiteSupportL2 𝕜 : Set (lp (fun _ : ℕ ↦ 𝕜) 2)) := by
   intro h
   apply geometricL2_not_mem_finiteSupportL2 𝕜
-  have hx := dense_finiteSupportL2 𝕜 (geometricL2 𝕜)
+  have hd : Dense (finiteSupportL2 𝕜 : Set (lp (fun _ : ℕ ↦ 𝕜) 2)) := by
+    refine (lp.dense_setOf_finite_support (p := 2) (by norm_num)).mono fun x hx ↦ ?_
+    exact (mem_finiteSupportL2_iff 𝕜 x).2 hx
+  have hx := hd (geometricL2 𝕜)
   rwa [h.closure_eq] at hx
 
 /-- The inherited ℓ² norm does not make the finite-support submodule complete. -/
