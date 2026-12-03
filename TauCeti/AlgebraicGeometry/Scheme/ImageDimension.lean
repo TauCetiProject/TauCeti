@@ -14,8 +14,7 @@ public import TauCeti.Topology.KrullDimension.Image
 For a morphism of schemes over a common field, the closure of an image has dimension bounded by
 the dimension of the source subset's closure when the source is locally of finite type and the
 closure has finitely many irreducible components. The target can be any scheme over the field.
-The pointwise comparison uses
-`TauCeti.AlgebraicGeometry.height_eq_toNat_trdeg_residueField` at the source point.
+The bound applies to the closures of orbits and of sets of translates under a monoid action.
 -/
 
 public section

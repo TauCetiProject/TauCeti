@@ -58,6 +58,8 @@ an irreducibility assumption on the group.
 
 ## Main declarations
 
+* `topologicalKrullDim_preimage_pullback_fst_eq_of_field`: the preimage of a closed subset under
+  extension of the ground field has the same dimension as the subset.
 * `TauCeti.AlgebraicGeometry.topologicalKrullDim_Spec`: the Krull dimension of an affine scheme
   `Spec R` equals `ringKrullDim R`.
 * `TauCeti.AlgebraicGeometry.topologicalKrullDim_eq_iSup_openCover`: the Krull dimension of a
@@ -232,8 +234,7 @@ theorem topologicalKrullDim_pullback_Spec_map_of_field {K L : Type u} [Field K] 
   exact topologicalKrullDim_pullback_Spec_of_field (A := X.affineOpenCover.X i) (hg := this) _
 
 /-- Pullback along the projection from a field extension preserves the dimension of a closed
-subset of a scheme locally of finite type over the original field. Apply
-`topologicalKrullDim_pullback_Spec_map_of_field` to the reduced closed subscheme. -/
+subset of a scheme locally of finite type over the original field. -/
 theorem topologicalKrullDim_preimage_pullback_fst_eq_of_field {k : Type u} [Field k]
     (K : Type u) [Field K] [Algebra k K] (G : Over (Spec (.of k))) [LocallyOfFiniteType G.hom]
     (Z : TopologicalSpace.Closeds G.left) :
@@ -249,11 +250,9 @@ theorem topologicalKrullDim_preimage_pullback_fst_eq_of_field {k : Type u} [Fiel
     exact congrArg (Set.preimage π) (Scheme.IdealSheafData.coe_support_vanishingIdeal Z)
   calc
     _ = topologicalKrullDim (I.comap π).subscheme := by
-      have hdim : topologicalKrullDim (π ⁻¹' (Z : Set G.left)) =
-          topologicalKrullDim (I.comap π).subscheme := by
-        rw [← hl]
-        exact topologicalKrullDim_range_of_isPreimmersion _
-      simpa only [π, φ] using hdim
+      change topologicalKrullDim (π ⁻¹' (Z : Set G.left)) = _
+      rw [← hl]
+      exact topologicalKrullDim_range_of_isPreimmersion _
     _ = _ := (I.comapPullbackFstIso G.hom φ).hom.homeomorph.isHomeomorph.topologicalKrullDim_eq
     _ = _ := topologicalKrullDim_pullback_Spec_map_of_field (L := K) (I.subschemeι ≫ G.hom)
     _ = _ := (topologicalKrullDim_range_of_isPreimmersion I.subschemeι).symm.trans

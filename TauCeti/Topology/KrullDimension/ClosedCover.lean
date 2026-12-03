@@ -79,9 +79,8 @@ theorem topologicalKrullDim_eq_iSup_of_isClosed {X ι : Type*} [TopologicalSpace
   exact le_iSup_of_le i (IsEmbedding.inclusion hCW).isInducing.topologicalKrullDim_le
 
 /-- The dimension of the closure of a finite union is the supremum of the individual
-closure dimensions, including for the empty family. The closures form the finite closed
-cover in `TauCeti.topologicalKrullDim_eq_iSup_of_isClosed`. -/
-theorem topologicalKrullDim_closure_iUnion {X ι : Type*} [TopologicalSpace X] [Finite ι]
+closure dimensions, including for the empty family. -/
+theorem topologicalKrullDim_closure_iUnion_of_finite {X ι : Type*} [TopologicalSpace X] [Finite ι]
     (s : ι → Set X) :
     topologicalKrullDim (closure (⋃ i, s i)) = ⨆ i, topologicalKrullDim (closure (s i)) := by
   let U := ⋃ i, closure (s i)

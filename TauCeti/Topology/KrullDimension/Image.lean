@@ -12,7 +12,7 @@ public import TauCeti.Topology.KrullDimension.ClosedCover
 
 For a subset whose closure has finitely many irreducible components with generic points, a
 continuous map bounds the dimension of the image closure whenever it bounds the dimensions of
-individual point closures. Take the supremum over this finite closed cover. Quasi-sobriety of
+individual point closures. Quasi-sobriety of
 the source supplies the generic points. The empty set is included.
 -/
 
@@ -50,7 +50,7 @@ theorem topologicalKrullDim_closure_image_le_of_singleton {X Y : Type*}
     topologicalKrullDim (closure (f '' A)) = topologicalKrullDim (closure (f '' C)) :=
       congrArg (fun Z : Set Y ↦ topologicalKrullDim Z) (closure_image_closure hf).symm
     _ = ⨆ i, topologicalKrullDim (closure (f '' B i)) := by
-      conv_lhs => rw [← hcov, image_iUnion, topologicalKrullDim_closure_iUnion]
+      conv_lhs => rw [← hcov, image_iUnion, topologicalKrullDim_closure_iUnion_of_finite]
     _ ≤ _ := ?_
   refine iSup_le fun i ↦ ?_
   obtain ⟨p, hp⟩ := hgen i

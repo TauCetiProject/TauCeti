@@ -364,6 +364,11 @@ namespace PrimeSpectrum
 
 variable {R : Type*} [CommRing R]
 
+/-- The dimension of a prime's closure in the spectrum is the Krull dimension of its quotient. -/
+theorem topologicalKrullDim_closure_singleton (p : PrimeSpectrum R) :
+    topologicalKrullDim (closure ({p} : Set (PrimeSpectrum R))) = ringKrullDim (R ⧸ p.asIdeal) := by
+  rw [PrimeSpectrum.closure_singleton, Ideal.topologicalKrullDim_zeroLocus]
+
 /-- The coheight of a point `p` of `Spec R`, the supremum of the lengths of chains of primes
 starting at `p`, is the Krull dimension of `R ⧸ p`. -/
 theorem coheight_eq_ringKrullDim_quotient (p : PrimeSpectrum R) :

@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.GroupAction.Orbit.Basic
 public import TauCeti.AlgebraicGeometry.Scheme.ImageDimension
 import TauCeti.AlgebraicGeometry.Noetherian
+import TauCeti.Topology.Spectral.Prespectral
 import TauCeti.AlgebraicGeometry.Pullback.Over
 import TauCeti.CategoryTheory.Monoidal.Cartesian.Over
 
@@ -65,7 +66,7 @@ theorem topologicalKrullDim_closure_iUnion_orbit_le {J : Type v} [Finite J]
     [LocallyOfFiniteType G.hom] [CompactSpace G.left]
     (x : J → (𝟙_ (Over (Spec (.of k))) ⟶ X)) :
     topologicalKrullDim (closure (⋃ i, orbit G (x i))) ≤ topologicalKrullDim G.left := by
-  rw [topologicalKrullDim_closure_iUnion]
+  rw [topologicalKrullDim_closure_iUnion_of_finite]
   refine iSup_le fun i ↦ ?_
   have h := topologicalKrullDim_closure_orbitMap_image_le G (x i) Set.univ (by
     simpa only [closure_univ] using (isCompact_univ : IsCompact (Set.univ : Set G.left)))
@@ -111,9 +112,9 @@ theorem topologicalKrullDim_closure_range_smul_left_apply_le {J : Type v}
   have h := topologicalKrullDim_closure_orbitMap_image_le G x (Set.range coeff) hc
   rwa [← Set.range_comp, hmap] at h
 
-/-- After a field extension, the translated orbit of a family of rational sections still has
-dimension bounded by the quasi-compact closure of the family over the original field. The
-original monoid is locally of finite type. The family can be any subgroup of rational points. -/
+/-- The closure of the translates of `x` by the base-changed rational sections `points i`
+has dimension at most that of the quasi-compact closure of the original sections. A subgroup
+of rational points gives the special case indexed by the elements of the subgroup. -/
 theorem topologicalKrullDim_closure_range_smul_left_apply_baseChange_le {J : Type v}
     (K : Type u) [Field K] [Algebra k K]
     (G : Over (Spec (.of k))) [MonObj G] [LocallyOfFiniteType G.hom]
@@ -141,11 +142,10 @@ theorem topologicalKrullDim_closure_range_smul_left_apply_baseChange_le {J : Typ
     have h := congrArg (fun a : Spec (.of K) ⟶ G.left ↦ a (IsLocalRing.closedPoint K))
       (Over.baseChange_section_left_fst f (points i))
     have hpoint : f (IsLocalRing.closedPoint K) = IsLocalRing.closedPoint k :=
-      @Subsingleton.elim (Spec (.of k)) (inferInstanceAs (Subsingleton (PrimeSpectrum k))) _ _
+      AlgebraicGeometry.Spec_closedPoint
     exact subset_closure ⟨i, ((congrArg (points i).left hpoint).symm.trans h.symm)⟩
-  obtain ⟨W, hWc, hWo, hZW, -⟩ := PrespectralSpace.exists_isCompact_and_isOpen_between
-    hc isOpen_univ (Set.subset_univ _)
-  have hcomp := (QuasiCompact.isCompact_preimage (f := π) _ hWo hWc).of_isClosed_subset
+  obtain ⟨W, hZW, hWc⟩ := hc.exists_isCompact_open_superset
+  have hcomp := (QuasiCompact.isCompact_preimage (f := π) _ W.isOpen hWc).of_isClosed_subset
     isClosed_closure (hsub.trans (Set.preimage_mono hZW))
   exact (topologicalKrullDim_closure_range_smul_left_apply_le (F.obj G) g x hcomp).trans
     ((IsEmbedding.inclusion hsub).isInducing.topologicalKrullDim_le.trans
