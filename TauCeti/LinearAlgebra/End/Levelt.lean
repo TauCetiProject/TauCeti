@@ -13,7 +13,6 @@ import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.LinearAlgebra.Matrix.Basis
 import TauCeti.LinearAlgebra.Charpoly.Quotient
 import TauCeti.LinearAlgebra.LinearMap.Range
-import TauCeti.LinearAlgebra.Matrix.Rank
 import TauCeti.LinearAlgebra.TensorProduct.Range
 
 /-!
