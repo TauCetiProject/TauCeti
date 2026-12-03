@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.RingTheory.Flat.Basic
 public import Mathlib.RingTheory.Ideal.Operations
 public import Mathlib.Algebra.Module.Submodule.Pointwise
@@ -26,7 +27,9 @@ The scalar ring can have zero divisors, and the module need not be faithful.
 Central scalar images in a possibly noncommutative algebra give both divisibility
 orientations and principal left-ideal intersections.
 
-Over a ring `A` of characteristic `m`, a module flat over `ℤ ⧸ m` has no `k`-torsion beyond
+In a flat module the elements killed by a scalar `r` are exactly `ann(r) • M`
+(`Module.Flat.torsionBy_eq_annihilator_smul_top`). Over a ring `A` of characteristic `m`, a module
+flat over `ℤ ⧸ m` similarly has no `k`-torsion beyond
 `ann(k) • M` (`Module.Flat.mem_annihilator_smul_top_of_smul_eq_zero`), the torsion condition of
 `Module.Projective.of_quotient_smul_top`.
 
@@ -120,6 +123,20 @@ theorem exists_smul_eq_iff
   simpa only [Submodule.mem_inf, Submodule.mem_smul_pointwise_iff_exists,
     Submodule.mem_top, true_and] using
     (Submodule.ext_iff.mp (smul_top_inf_smul_top_eq_smul_top (M := M) h) z).symm
+
+/-- In a flat module the elements killed by a scalar `r` are exactly `ann(r) • M`. The inclusion
+`⊇` holds in every module; flatness gives `⊆`, by the equational criterion. -/
+theorem torsionBy_eq_annihilator_smul_top (r : R) :
+    Submodule.torsionBy R M r = (Ideal.span {r}).annihilator • (⊤ : Submodule R M) := by
+  refine le_antisymm (fun x hx ↦ ?_) (Submodule.smul_le.mpr fun a ha m _ ↦ ?_)
+  · obtain ⟨l, a, y, hxy, hrel⟩ := isTrivialRelation_of_sum_smul_eq_zero (ι := Unit)
+      (f := fun _ ↦ r) (x := fun _ ↦ x) (by simpa using hx)
+    rw [show x = ∑ j, a () j • y j from hxy ()]
+    refine Submodule.sum_mem _ fun j _ ↦ Submodule.smul_mem_smul ?_ Submodule.mem_top
+    rw [Submodule.mem_annihilator_span_singleton, smul_eq_mul, mul_comm]
+    simpa using hrel j
+  · rw [Submodule.mem_annihilator_span_singleton, smul_eq_mul] at ha
+    rw [Submodule.mem_torsionBy_iff, smul_smul, mul_comm, ha, zero_smul]
 
 /-- A common scalar multiple in a flat module is a multiple of any generator `d` of
 `(p) ∩ (q)`. Neither scalar has to be regular and the module need not be faithful. -/
