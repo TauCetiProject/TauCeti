@@ -581,7 +581,8 @@ theorem essentialBimoduleSubmodule_eq_inf_of_tendsto_mul_right
     simp only [Rop, Lop, compUnop_apply]
     exact (hLR b.unop a.unop x).symm
   have h := essentialBimoduleSubmodule_eq_inf_of_tendsto_mul_left (l := l.map MulOpposite.op)
-    hLop hRLop (Filter.eventually_map.2 hC) (TauCeti.tendsto_mul_left_map_op hl)
+    hLop hRLop (Filter.eventually_map.2 hC)
+    (fun a ↦ TauCeti.tendsto_mul_left_map_op_iff.2 (hl a.unop))
   rwa [essentialBimoduleSubmodule_compUnop, ← essentialBimoduleSubmodule_comm hLR,
     essentialSubmodule_compUnop, essentialSubmodule_compUnop, inf_comm] at h
 
