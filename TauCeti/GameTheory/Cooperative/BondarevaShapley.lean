@@ -7,7 +7,7 @@ module
 
 public import TauCeti.GameTheory.Cooperative.Core
 public import TauCeti.GameTheory.Cooperative.Balanced
-import TauCeti.Geometry.Convex.Cone.Alternative
+import TauCeti.Geometry.Convex.Cone.Farkas
 import Mathlib.Algebra.BigOperators.Field
 
 /-!
@@ -18,9 +18,9 @@ of coalition worths is at most the grand coalition's worth. The empty coalition 
 in both the core inequalities and the balanced weights, so the theorem requires no
 normalization and also covers an empty player set.
 
-The converse uses Tucker's key lemma from
-`TauCeti.exists_nonneg_sum_smul_eq_zero_and_coeff_add_dual_pos_at` on the coalition
-inequalities, the reversed grand-coalition inequality, and a slack vector. Normalizing
+The converse uses the Farkas infeasibility certificate from
+`Matrix.not_exists_mulVec_le_and_mulVec_eq_iff` on the coalition inequalities and the
+reversed grand-coalition inequality. Normalizing
 nonnegative covering weights after adding one unit at the grand coalition avoids any
 assumption that the covering multiplicity is positive.
 
@@ -34,6 +34,7 @@ assumption that the covering multiplicity is positive.
 public section
 
 open Finset
+open scoped Matrix
 
 namespace TauCeti
 
@@ -64,43 +65,6 @@ private theorem sum_mul_le_of_cover {v : Finset ι → ℝ}
   rw [heq, div_le_iff₀ hcpos] at hh
   nlinarith
 
-private theorem exists_core_certificate (v : Finset ι → ℝ) :
-    ∃ (a : Finset ι → ℝ) (c t : ℝ) (p : ι → ℝ) (q : ℝ),
-      (∀ S, 0 ≤ a S) ∧ 0 ≤ c ∧
-      (∀ i, ∑ S : Finset ι with i ∈ S, a S = c) ∧
-      (∑ S, a S * v S) = c * v univ + t ∧
-      (∀ S, q * v S ≤ ∑ i ∈ S, p i) ∧
-      (∑ i, p i) ≤ q * v univ ∧ 0 < t + q := by
-  let z : Finset ι → (ι → ℝ) × ℝ := fun S ↦
-    (∑ i ∈ S, Pi.single i 1, -v S)
-  let b : Finset ι ⊕ Bool → (ι → ℝ) × ℝ :=
-    Sum.elim z (fun e ↦ if e then (0, 1) else -z univ)
-  obtain ⟨a, y, ha, hsum, hy, hpos⟩ :=
-    exists_nonneg_sum_smul_eq_zero_and_coeff_add_dual_pos_at
-      (K := ℝ) b (Sum.inr true)
-  let p : ι → ℝ := fun i ↦ y (Pi.single i 1, 0)
-  let q := y (0, 1)
-  have heval (S : Finset ι) : y (z S) = (∑ i ∈ S, p i) - q * v S := by
-    have hz : z S = (∑ i ∈ S, (Pi.single i 1, (0 : ℝ))) + (-v S) • (0, 1) := by
-      ext i <;> simp [z, Prod.fst_sum, Prod.snd_sum]
-    rw [hz, map_add, map_sum, map_smul]
-    simp [p, q, smul_eq_mul, sub_eq_add_neg, mul_comm]
-  have hcoord (i : ι) := congrArg (fun u : (ι → ℝ) × ℝ ↦ u.1 i) hsum
-  have hlast := congrArg (fun u : (ι → ℝ) × ℝ ↦ u.2) hsum
-  simp [b, z, Fintype.sum_sum_type, Prod.fst_sum, Prod.snd_sum,
-    Pi.single_apply, smul_eq_mul, ← sum_filter] at hcoord hlast
-  refine ⟨fun S ↦ a (Sum.inl S), a (Sum.inr false), a (Sum.inr true), p, q,
-    fun S ↦ ha _, ha _, fun i ↦ ?_, ?_, fun S ↦ ?_, ?_, ?_⟩
-  · linarith [hcoord i]
-  · linarith [hlast]
-  · have h := hy (Sum.inl S)
-    simp only [b, Sum.elim_inl, heval] at h
-    linarith
-  · have h := hy (Sum.inr false)
-    simp only [b, Sum.elim_inr, Bool.false_eq_true, ↓reduceIte, map_neg, heval] at h
-    linarith
-  · simpa [b, q] using hpos
-
 /-- **The Bondareva–Shapley theorem.** The core is nonempty exactly when every balanced
 weighted sum of coalition worths is at most the worth of the grand coalition. No assumption
 on the empty coalition's worth or on the existence of players is required. -/
@@ -110,16 +74,32 @@ theorem core_nonempty_iff_forall_isBalanced (v : Finset ι → ℝ) :
   · rintro ⟨x, hx⟩ w hw
     exact hw.sum_mul_le_of_mem_core hx
   · intro h
-    obtain ⟨a, c, t, p, q, ha, hc, hcover, hworth, hp, hpN, htq⟩ :=
-      exists_core_certificate v
-    have hbound := sum_mul_le_of_cover h a ha c hc hcover
-    have hq : 0 < q := by linarith
-    refine ⟨fun i ↦ p i / q, mem_core.mpr ⟨?_, fun S ↦ ?_⟩⟩
-    · rw [← Finset.sum_div, div_eq_iff hq.ne']
-      have := hp univ
-      nlinarith
-    · rw [← Finset.sum_div, le_div_iff₀ hq]
-      simpa [mul_comm] using hp S
+    classical
+    let A : Matrix (Option (Finset ι)) ι ℝ := fun S i ↦
+      S.elim 1 (fun S ↦ if i ∈ S then -1 else 0)
+    let b : Option (Finset ι) → ℝ := fun S ↦ S.elim (v univ) (fun S ↦ -v S)
+    by_contra hcore
+    have hne : ¬∃ x, A *ᵥ x ≤ b ∧ (0 : Matrix (Fin 0) ι ℝ) *ᵥ x = 0 := by
+      rintro ⟨x, hx, -⟩
+      apply hcore
+      refine ⟨x, mem_core.mpr ⟨?_, fun S ↦ ?_⟩⟩
+      · have hu := hx (some univ)
+        have hn := hx none
+        simp [Matrix.mulVec, dotProduct, A, b] at hu hn
+        linarith
+      · have hs := hx (some S)
+        simp [Matrix.mulVec, dotProduct, A, b] at hs
+        linarith
+    obtain ⟨y, hy, z, hzero, hlt⟩ :=
+      (Matrix.not_exists_mulVec_le_and_mulVec_eq_iff A b (0 : Matrix (Fin 0) ι ℝ) 0).mp hne
+    have hcover (i : ι) : ∑ S : Finset ι with i ∈ S, y (some S) = y none := by
+      have hi := congrFun hzero i
+      simp [Matrix.vecMul, dotProduct, Fintype.sum_option, A, mul_ite, ← sum_filter] at hi
+      linarith
+    have hbound := sum_mul_le_of_cover h (fun S ↦ y (some S)) (fun S ↦ hy (some S))
+      (y none) (hy none) hcover
+    simp [dotProduct, Fintype.sum_option, b, Finset.sum_neg_distrib] at hlt
+    linarith
 
 /-! The majority game violates the balanced inequality, whereas unanimity on two players
 satisfies it. The final example checks the empty-player boundary of the theorem. -/
