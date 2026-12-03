@@ -602,8 +602,8 @@ and `cL i` of `L.X i` of the same size, only finitely many of them nonempty. Its
 acyclic, and its torsion, for the basis `homotopyCofiber.basis` made of the basis of `L.X i`
 followed by that of `K.X (i - 1)`, is `∏ᵢ det (ψᵢ) ^ (-(-1) ^ i)`, where `det (ψᵢ)` is the
 determinant of the matrix of `ψ.f i` in the bases `cK i` and `cL i`. Neither `K` nor `L` need be
-acyclic. For the two-term complexes `K₀ = F` and `L₀ = F`, the cone is `F —ψ₀→ F` in degrees `1`
-and `0`, of torsion `ψ₀⁻¹`. -/
+acyclic. For complexes `K` and `L` concentrated in degree `0` with `K₀ = L₀ = F`, the cone is the
+two-term complex `F —ψ₀→ F` in degrees `1` and `0`, of torsion `ψ₀⁻¹`. -/
 theorem reidemeisterTorsion_homotopyCofiber_of_forall_bijective (hn : {i | n i ≠ 0}.Finite) :
     (homotopyCofiber ψ).reidemeisterTorsion (basis ψ cK cL) =
       (∏ᶠ i : ℤ, (LinearMap.toMatrix (cK i) (cL i) (ψ.f i).hom).det ^ (i.negOnePow : ℤ))⁻¹ := by
