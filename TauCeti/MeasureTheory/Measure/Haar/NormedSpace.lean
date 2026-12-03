@@ -57,7 +57,7 @@ off it has `∫ ‖f‖ ≤ K rⁿ |B(0, 1)| s ^ (μ + n)`, since that ball has 
 
 For a continuous linear equivalence `L` and a scale `t`, the rescaled coordinate
 `t⁻¹ • L (y - x)` turns integrals of functions of it into integrals over the target scaled by
-`|t|ⁿ / ρ`, when `L` carries the measure to `ρ⁻¹` times a Haar measure of the target. In positive
+`c |t|ⁿ`, when `L` carries the measure to `c` times a Haar measure of the target. In positive
 dimension `n`, rescaling a set of positive finite measure by the inverse `n`-th root of its measure
 gives a set of measure one.
 
@@ -73,7 +73,7 @@ gives a set of measure one.
 * `MeasureTheory.Measure.setAverage_ball_le_div_pow_mul_setAverage_ball`,
   `MeasureTheory.Measure.rpow_setAverage_ball_le_div_pow_rpow_mul`: the average of a function,
   integrable and almost everywhere nonnegative on `B(y, s)`, over a ball `B(x, r) ⊆ B(y, s)` of
-  radius `r > 0` is at most `(s / r)ⁿ` times its average over `B(y, s)`, and the same holds for
+  radius `r ≥ 0` is at most `(s / r)ⁿ` times its average over `B(y, s)`, and the same holds for
   nonnegative powers of both sides.
 * `MeasureTheory.Measure.addHaar_real_ball_rpow`: `μ (ball x r) ^ e = r ^ (n e) μ (ball 0 1) ^ e` in
   dimension `n`, and `MeasureTheory.Measure.addHaar_real_ball_rpow_of_finrank_mul_eq`, the same
@@ -178,6 +178,10 @@ gives a set of measure one.
 * `DifferentiableAt.inv_pow_le_norm_det_fderiv_of_comp_eventuallyEq_id`,
   `DifferentiableAt.inv_pow_le_abs_det_fderiv_of_comp_eventuallyEq_id`: the corresponding Jacobian
   lower bound for maps satisfying `g ∘ f =ᶠ[𝓝 x] id`.
+* `MeasureTheory.Measure.ae_prod_mk_preimage_image_eq_zero_of_addHaar_eq_zero`,
+  `MeasureTheory.Measure.addHaar_eq_zero_iff_ae_prod_mk_preimage_image_eq_zero`: for a continuous
+  linear equivalence `e` onto a product, almost every slice of the image under `e` of a null set
+  is null, and a null-measurable set is null exactly when almost every slice of its image is.
 * `MeasureTheory.Measure.finiteDimensional_of_isCompact_measure_ne_zero`: a compact set of
   nonzero measure for a left-invariant measure finite on compact sets forces a normed space over a
   complete nontrivially normed field to be finite-dimensional.
@@ -185,7 +189,8 @@ gives a set of measure one.
   `K s ^ μ` on the closed ball of radius `s r` about the origin and vanishing off it has
   `∫ ‖f‖ ≤ K rⁿ |B(0, 1)| s ^ (μ + n)` in dimension `n`.
 * `TauCeti.integral_comp_rescale_eq`: integrals of functions of the rescaled coordinate are the
-  target integrals scaled by `|t|ⁿ / ρ`.
+  target integrals scaled by `c |t|ⁿ`, when the equivalence carries the measure to `c` times a
+  Haar measure of the target.
 * `TauCeti.addHaar_inv_measureReal_rpow_smul_eq_one`: rescaling a set `s` of positive finite
   measure by `(μ.real s ^ (n : ℝ)⁻¹)⁻¹` gives measure one in positive dimension `n`.
 -/
@@ -236,14 +241,18 @@ theorem addHaar_ball_two_mul
     ENNReal.ofReal_pow zero_le_two, ENNReal.ofReal_ofNat]
 
 /-- The average of a function, integrable and almost everywhere nonnegative on a ball `B(y, s)`,
-over a ball `B(x, r)` of radius `r > 0` contained in `B(y, s)` is at most `(s / r)ⁿ` times its
+over a ball `B(x, r)` of radius `r ≥ 0` contained in `B(y, s)` is at most `(s / r)ⁿ` times its
 average over `B(y, s)`, in dimension `n`. -/
 theorem setAverage_ball_le_div_pow_mul_setAverage_ball
     {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
     [MeasurableSpace E] [BorelSpace E] (mu : Measure E) [mu.IsAddHaarMeasure]
-    {f : E → ℝ} {x y : E} {r s : ℝ} (hf0 : ∀ᵐ z ∂mu.restrict (ball y s), 0 ≤ f z) (hr : 0 < r)
+    {f : E → ℝ} {x y : E} {r s : ℝ} (hf0 : ∀ᵐ z ∂mu.restrict (ball y s), 0 ≤ f z) (hr : 0 ≤ r)
     (hsub : ball x r ⊆ ball y s) (hf : IntegrableOn f (ball y s) mu) :
     ⨍ z in ball x r, f z ∂mu ≤ (s / r) ^ finrank ℝ E * ⨍ z in ball y s, f z ∂mu := by
+  obtain rfl | hr := hr.eq_or_lt
+  · -- The average over the empty ball vanishes, and the right-hand side is nonnegative.
+    rw [ball_zero, Measure.restrict_empty, average_zero_measure]
+    exact mul_nonneg (pow_nonneg (by simp) _) (average_nonneg_of_ae hf0)
   have hs : 0 < s := dist_nonneg.trans_lt (mem_ball.1 (hsub (mem_ball_self hr)))
   have hmr : 0 < mu.real (ball x r) := measureReal_ball_pos mu x hr
   have hms : 0 < mu.real (ball y s) := measureReal_ball_pos mu y hs
@@ -258,17 +267,20 @@ theorem setAverage_ball_le_div_pow_mul_setAverage_ball
         field_simp
 
 /-- A nonnegative power of the average of a function, integrable and almost everywhere nonnegative
-on a ball `B(y, s)`, over a ball `B(x, r)` of radius `r > 0` contained in `B(y, s)` is at most the
+on a ball `B(y, s)`, over a ball `B(x, r)` of radius `r ≥ 0` contained in `B(y, s)` is at most the
 same power of `(s / r)ⁿ` times that of its average over `B(y, s)`, in dimension `n`. -/
 theorem rpow_setAverage_ball_le_div_pow_rpow_mul
     {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
     [MeasurableSpace E] [BorelSpace E] (mu : Measure E) [mu.IsAddHaarMeasure]
-    {f : E → ℝ} {x y : E} {r s e : ℝ} (hf0 : ∀ᵐ z ∂mu.restrict (ball y s), 0 ≤ f z) (hr : 0 < r)
+    {f : E → ℝ} {x y : E} {r s e : ℝ} (hf0 : ∀ᵐ z ∂mu.restrict (ball y s), 0 ≤ f z) (hr : 0 ≤ r)
     (hsub : ball x r ⊆ ball y s) (hf : IntegrableOn f (ball y s) mu) (he : 0 ≤ e) :
     (⨍ z in ball x r, f z ∂mu) ^ e ≤
       ((s / r) ^ finrank ℝ E) ^ e * (⨍ z in ball y s, f z ∂mu) ^ e := by
-  have hs : 0 < s := dist_nonneg.trans_lt (mem_ball.1 (hsub (mem_ball_self hr)))
-  rw [← Real.mul_rpow (by positivity) (average_nonneg_of_ae hf0)]
+  have hsr : 0 ≤ s / r := by
+    obtain rfl | hr := hr.eq_or_lt
+    · simp
+    · exact div_nonneg (dist_nonneg.trans (mem_ball.1 (hsub (mem_ball_self hr))).le) hr.le
+  rw [← Real.mul_rpow (pow_nonneg hsr _) (average_nonneg_of_ae hf0)]
   exact Real.rpow_le_rpow (average_nonneg_of_ae (ae_restrict_of_ae_restrict_of_subset hsub hf0))
     (mu.setAverage_ball_le_div_pow_mul_setAverage_ball hf0 hr hsub hf) he
 
@@ -1116,44 +1128,44 @@ variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
   {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G] [FiniteDimensional ℝ G]
   [MeasurableSpace G] [BorelSpace G]
 
+variable {ν} in
+/-- Fubini for a null set in a split space: for `e : F ≃L[ℝ] H × G`, if a set `S` is null for an
+additive Haar measure `ν` of `F`, then almost every slice `{y | (t, y) ∈ e S}` of its image is
+null for an additive Haar measure `μG` of `G`, for almost every `t` for an additive Haar measure
+`μH` of `H`. No measurability of `S` is needed. -/
+theorem ae_prod_mk_preimage_image_eq_zero_of_addHaar_eq_zero (μH : Measure H)
+    [IsAddHaarMeasure μH] (μG : Measure G) [IsAddHaarMeasure μG] (e : F ≃L[ℝ] H × G) {S : Set F}
+    (h : ν S = 0) : ∀ᵐ t ∂μH, μG (Prod.mk t ⁻¹' (e '' S)) = 0 := by
+  have : FiniteDimensional ℝ F := e.symm.toLinearEquiv.finiteDimensional
+  have hprod : (μH.prod μG) (e '' S) = 0 := by
+    rw [e.image_eq_preimage_symm]
+    exact (e.symm.toContinuousAddEquiv.quasiMeasurePreserving_addHaar (μH.prod μG)
+      ν).preimage_null h
+  simpa only [Filter.EventuallyEq, Pi.zero_apply] using measure_ae_null_of_prod_null hprod
+
 /-- Fubini for a null-measurable set in a split space: for `e : F ≃L[ℝ] H × G`, a set `S`,
 null-measurable for an additive Haar measure `ν` of `F`, is `ν`-null if and only if almost every
 slice `{y | (t, y) ∈ e S}` of its image is null for an additive Haar measure `μG` of `G`, for
-almost every `t` for an additive Haar measure `μH` of `H`. -/
+almost every `t` for an additive Haar measure `μH` of `H`. The forward implication,
+`MeasureTheory.Measure.ae_prod_mk_preimage_image_eq_zero_of_addHaar_eq_zero`, holds for every
+set. -/
 theorem addHaar_eq_zero_iff_ae_prod_mk_preimage_image_eq_zero (μH : Measure H)
     [IsAddHaarMeasure μH] (μG : Measure G) [IsAddHaarMeasure μG] (e : F ≃L[ℝ] H × G) {S : Set F}
     (hS : NullMeasurableSet S ν) :
     ν S = 0 ↔ ∀ᵐ t ∂μH, μG (Prod.mk t ⁻¹' (e '' S)) = 0 := by
-  have : FiniteDimensional ℝ F := e.symm.toLinearEquiv.finiteDimensional
-  -- The criterion for a measurable set `T`: both `e` and its inverse carry null sets of one Haar
-  -- measure to null sets of the other, and a measurable set is null for the product measure
-  -- exactly when almost all of its slices are null.
-  have key {T : Set F} (hT : MeasurableSet T) :
-      ν T = 0 ↔ ∀ᵐ t ∂μH, μG (Prod.mk t ⁻¹' (e '' T)) = 0 := by
-    have hprod : ν T = 0 ↔ (μH.prod μG) (e '' T) = 0 := by
-      refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-      · rw [e.image_eq_preimage_symm]
-        exact (e.symm.toContinuousAddEquiv.quasiMeasurePreserving_addHaar (μH.prod μG)
-          ν).preimage_null h
-      · have :=
-          (e.toContinuousAddEquiv.quasiMeasurePreserving_addHaar ν (μH.prod μG)).preimage_null h
-        rwa [ContinuousLinearEquiv.toContinuousAddEquiv_coe,
-          Set.preimage_image_eq _ e.injective] at this
-    have hm : MeasurableSet (e '' T) :=
-      e.toHomeomorph.measurableEmbedding.measurableSet_image.2 hT
-    rw [hprod, measure_prod_null hm]
-    simp only [Filter.EventuallyEq, Pi.zero_apply]
-  -- A null set lies in the measurable null set `toMeasurable ν S`, and a null-measurable set
-  -- contains a measurable set a.e. equal to it; the slices of `e '' S` grow with `S`.
-  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-  · filter_upwards [(key (measurableSet_toMeasurable ν S)).1 (by rwa [measure_toMeasurable])]
-      with t ht
-    exact measure_mono_null (Set.preimage_mono (Set.image_mono (subset_toMeasurable ν S))) ht
-  · obtain ⟨T, hTS, hT, hTS'⟩ := hS.exists_measurable_subset_ae_eq
-    rw [← measure_congr hTS']
-    refine (key hT).2 ?_
+  refine ⟨ae_prod_mk_preimage_image_eq_zero_of_addHaar_eq_zero μH μG e, fun h ↦ ?_⟩
+  -- A null-measurable set contains a measurable set `T` a.e. equal to it. The slices of `e '' T`
+  -- lie in those of `e '' S`, so the measurable set `e '' T` is null for the product measure, and
+  -- `e` pulls null sets of the product measure back to null sets of `ν`.
+  obtain ⟨T, hTS, hT, hTS'⟩ := hS.exists_measurable_subset_ae_eq
+  have hm : MeasurableSet (e '' T) := e.toHomeomorph.measurableEmbedding.measurableSet_image.2 hT
+  have hprod : (μH.prod μG) (e '' T) = 0 := by
+    rw [measure_prod_null hm]
     filter_upwards [h] with t ht
     exact measure_mono_null (Set.preimage_mono (Set.image_mono hTS)) ht
+  have := (e.toContinuousAddEquiv.quasiMeasurePreserving_addHaar ν (μH.prod μG)).preimage_null hprod
+  rwa [ContinuousLinearEquiv.toContinuousAddEquiv_coe, Set.preimage_image_eq _ e.injective,
+    measure_congr hTS'] at this
 
 end Fubini
 
@@ -1209,25 +1221,24 @@ variable {E F G : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCo
   [NormedSpace ℝ F] [NormedAddCommGroup G] [NormedSpace ℝ G]
 
 /-- Integrals of functions of the rescaled coordinate `Ψ y = t⁻¹ • L (y - x)` are integrals over
-the target scaled by `|t| ^ n / ρ`, when `L` carries the measure `μ` to `ρ⁻¹` times a Haar measure
-`ν` of the target (here `n` is the dimension of the target). The integrand may take values in any
+the target scaled by `c |t| ^ n`, when `L` carries the measure `μ` to `c` times a Haar measure `ν`
+of the target (here `n` is the dimension of the target). The integrand may take values in any
 real normed space. -/
 theorem integral_comp_rescale_eq [FiniteDimensional ℝ F] [MeasurableSpace E] [BorelSpace E]
-    [MeasurableSpace F] [BorelSpace F] {μ : Measure E} [μ.IsAddRightInvariant]
-    {ν : Measure F} [ν.IsAddHaarMeasure] {ρ t : ℝ} (hρ : 0 < ρ) (L : E ≃L[ℝ] F)
-    (hmap : Measure.map L μ = ρ⁻¹.toNNReal • ν) (x : E) {Ψ : E → F}
+    [MeasurableSpace F] [BorelSpace F] {μ : Measure E} {ν : Measure F} [ν.IsAddHaarMeasure]
+    {c : NNReal} {t : ℝ} (L : E ≃L[ℝ] F) (hmap : Measure.map L μ = c • ν) (x : E) {Ψ : E → F}
     (hΨ : Ψ = fun y ↦ t⁻¹ • L (y - x)) (k : F → G) :
-    ∫ y, k (Ψ y) ∂μ = (ρ⁻¹ * |t| ^ finrank ℝ F) • ∫ z, k z ∂ν := by
+    ∫ y, k (Ψ y) ∂μ = ((c : ℝ) * |t| ^ finrank ℝ F) • ∫ z, k z ∂ν := by
   subst hΨ
-  have h := integral_map_equiv L.toHomeomorph.toMeasurableEquiv (μ := μ) fun z ↦ k (t⁻¹ • z)
+  have h := integral_map_equiv L.toHomeomorph.toMeasurableEquiv (μ := μ)
+    fun z ↦ k (t⁻¹ • (z - L x))
   simp only [Homeomorph.toMeasurableEquiv_coe, ContinuousLinearEquiv.coe_toHomeomorph] at h
   calc ∫ y, k (t⁻¹ • L (y - x)) ∂μ
-      = ∫ z, k (t⁻¹ • z) ∂Measure.map L μ := by
-        rw [integral_sub_right_eq_self (fun y ↦ k (t⁻¹ • L y)) x, h]
-    _ = ρ⁻¹ • ∫ z, k (t⁻¹ • z) ∂ν := by
-        rw [hmap, integral_smul_nnreal_measure]
-        simp [NNReal.smul_def, hρ.le]
-    _ = (ρ⁻¹ * |t| ^ finrank ℝ F) • ∫ z, k z ∂ν := by
+      = ∫ z, k (t⁻¹ • (z - L x)) ∂Measure.map L μ := by simp only [h, map_sub]
+    _ = (c : ℝ) • ∫ z, k (t⁻¹ • z) ∂ν := by
+        rw [hmap, integral_smul_nnreal_measure,
+          integral_sub_right_eq_self (fun z ↦ k (t⁻¹ • z)), NNReal.smul_def]
+    _ = ((c : ℝ) * |t| ^ finrank ℝ F) • ∫ z, k z ∂ν := by
         rw [Measure.integral_comp_inv_smul, smul_smul, abs_pow]
 
 open scoped Pointwise in

@@ -500,7 +500,7 @@ theorem exists_forall_energyFormH1_eq_zero_setAverage_norm_gradient_sub_sq_le (K
         refine hF1.trans ?_
         gcongr
         · have h2 := volume.setAverage_ball_le_div_pow_mul_setAverage_ball
-            (.of_forall fun x => by positivity) (half_pos hR) hsub2 huh
+            (.of_forall fun x => by positivity) (half_pos hR).le hsub2 huh
           rw [show R / (R / 2) = 2 by field_simp, finrank_euclideanSpace_fin] at h2
           exact h2.trans (by gcongr)
         · exact hhw.trans (by gcongr)
@@ -670,7 +670,7 @@ private theorem setAverage_norm_indicator_sub_indicator_sq_le
   -- `⨍_{B_{R/2}} ‖1_S f₁‖² ≤ 2^{n+1} G`.
   have hg₁ : ⨍ x in ball x₀ (R / 2), ‖S.indicator f₁ x‖ ^ 2 ≤ 2 ^ (n + 1) * Gv := by
     have h2 := volume.setAverage_ball_le_div_pow_mul_setAverage_ball
-      (.of_forall fun x => by positivity) (half_pos hR) (ball_subset_ball (by linarith))
+      (.of_forall fun x => by positivity) (half_pos hR).le (ball_subset_ball (by linarith))
       (hint hf₁ (ball x₀ R))
     rw [show R / (R / 2) = 2 by field_simp, finrank_euclideanSpace_fin] at h2
     exact h2.trans (by gcongr)
