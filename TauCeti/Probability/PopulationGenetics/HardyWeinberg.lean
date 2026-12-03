@@ -81,9 +81,12 @@ private theorem randomMatingWeights_eq (g : GenotypeDistribution) (k : Fin 3) :
   dsimp only [p] at hp
   dsimp only [q, p] at hq
   rw [randomMatingWeights]
-  fin_cases k <;>
-    simp [mul_add, Finset.sum_add_distrib, hprod, hp, hq, pow_two]
-  ring
+  fin_cases k
+  · simp [hprod, hq, pow_two]
+  · simp only [Fin.mk_one, Fin.isValue, Matrix.cons_val_one, Matrix.cons_val_zero, mul_add,
+      Finset.sum_add_distrib, hprod, hp, hq, Nat.succ_eq_add_one, Nat.reduceAdd]
+    ring
+  · simp [hprod, hp, pow_two]
 
 /-- The offspring distribution from two independent parents, each transmitting one of their
 two alleles uniformly. The heterozygote weight adds the two possible transmission orders. -/
