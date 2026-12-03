@@ -29,7 +29,7 @@ This file passes to the whole cylinder, as
 
 Suppose that the loops `u(s, ·)` converge in `C¹` to loops `x₀` as `s → -∞` and `x₁` as `s → ∞`,
 and that `x₁` has a cap. The loops `u(s, ·)` near `s = ∞` are joined to `x₁` by short cylinders
-(`TauCeti.exists_isLoopCylinder_tendsto_rectangleIntegral`), so they have caps, and through `u`
+(`TauCeti.exists_isLoopCylinder_of_tendsto`), so they have caps, and through `u`
 every loop `u(s, ·)` has one; the limit `x₀` of contractible loops has a cap as well
 (`TauCeti.exists_isCap_of_tendsto`). The actions of the loops `u(s, ·)` converge to those of the
 asymptotic loops (`TauCeti.IsWeaklyExact.tendsto_contractibleLoopAction_of_isCap`), which gives
@@ -104,24 +104,40 @@ private theorem IsNondegenerate.integral_floerEnergyDensity_Icc_neg_nonneg_and_l
       |>.integrableOn_compact (isCompact_Icc.prod isCompact_Icc))
     (ae_restrict_of_forall_mem (measurableSet_Icc.prod measurableSet_Icc) hnonneg)).symm
 
-/-- The loops of a `C²` map `u`, `1`-periodic in its second coordinate, are `C²` and
-`1`-periodic, and if the loops converge in `C¹` to a loop with a cap as `s → ∞`, each of them has a
-cap. -/
-private theorem forall_exists_isCap_of_tendsto (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 2 u)
-    (hper : ∀ z : ℝ × ℝ, u (z.1, z.2 + 1) = u z) {x₁ : ℝ → M} {v : ℝ × ℝ → M}
-    (hv : IsCap I v x₁)
+/-- Let `u` be a `C²` map, `1`-periodic in its second coordinate, whose loops converge in `C¹` to a
+`C²`, `1`-periodic loop `x₀` as `s → -∞` and to a loop `x₁` with a cap as `s → ∞`. Then every loop
+of `u` has a cap, and for a continuous weakly exact form and a continuous Hamiltonian the actions of
+the loops of `u` tend to those of `x₀` and `x₁`. -/
+private theorem forall_exists_isCap_and_tendsto_contractibleLoopAction (hωe : IsWeaklyExact ω.val)
+    (hH : Continuous (uncurry H)) (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 2 u)
+    (hper : ∀ z : ℝ × ℝ, u (z.1, z.2 + 1) = u z) {x₀ x₁ : ℝ → M} (hx₀ : ContMDiff 𝓘(ℝ) I 2 x₀)
+    (hx₀p : Periodic x₀ 1) {v : ℝ × ℝ → M} (hv : IsCap I v x₁)
+    (hlim₀ : ∀ t ∈ Icc (0 : ℝ) 1, Tendsto (fun z : ℝ × ℝ ↦
+      (⟨u z, Manifold.curveVelocity I (fun τ ↦ u (z.1, τ)) z.2⟩ : TangentBundle I M))
+      (atBot ×ˢ 𝓝[Icc 0 1] t) (𝓝 ⟨x₀ t, Manifold.curveVelocity I x₀ t⟩))
     (hlim₁ : ∀ t ∈ Icc (0 : ℝ) 1, Tendsto (fun z : ℝ × ℝ ↦
       (⟨u z, Manifold.curveVelocity I (fun τ ↦ u (z.1, τ)) z.2⟩ : TangentBundle I M))
-      (atTop ×ˢ 𝓝[Icc 0 1] t) (𝓝 ⟨x₁ t, Manifold.curveVelocity I x₁ t⟩)) (b : ℝ) :
-    ∃ w, IsCap I w fun t ↦ u (b, t) := by
+      (atTop ×ˢ 𝓝[Icc 0 1] t) (𝓝 ⟨x₁ t, Manifold.curveVelocity I x₁ t⟩)) :
+    (∀ b, ∃ w, IsCap I w fun t ↦ u (b, t)) ∧
+      Tendsto (fun s ↦ contractibleLoopAction ω.val H fun t ↦ u (s, t)) atBot
+        (𝓝 (contractibleLoopAction ω.val H x₀)) ∧
+      Tendsto (fun s ↦ contractibleLoopAction ω.val H fun t ↦ u (s, t)) atTop
+        (𝓝 (contractibleLoopAction ω.val H x₁)) := by
+  have hω₀ : IsSmoothForm I 0 ω.val := ω.isSmoothForm.of_le (by simp)
   have hloop (s : ℝ) : ContMDiff 𝓘(ℝ) I 2 (fun t ↦ u (s, t)) ∧ Periodic (fun t ↦ u (s, t)) 1 :=
     ⟨hu.comp (contDiff_const.prodMk contDiff_id).contMDiff, fun t ↦ hper (s, t)⟩
-  obtain ⟨y, hv'⟩ := isCap_iff.1 hv
-  obtain ⟨w, hw, -⟩ := exists_isLoopCylinder_tendsto_rectangleIntegral (I := I)
-    (φ := (0 : RoughForm I M ℝ 2)) (IsSmoothForm.zero 0) hv'.contMDiff_left hv'.periodic_left
-    (γ := fun s t ↦ u (s, t)) (.of_forall hloop) hlim₁
-  obtain ⟨s, hws⟩ := hw.exists
-  exact ⟨_, ((isLoopCylinder_comp_prodMap hu hper b s).trans (hws.trans hv')).isCap⟩
+  -- The loops near `s = ∞` are joined to `x₁` by cylinders, and through `u` every loop is.
+  have hcap (b : ℝ) : ∃ w, IsCap I w fun t ↦ u (b, t) := by
+    obtain ⟨y, hv'⟩ := isCap_iff.1 hv
+    obtain ⟨w, hw⟩ := exists_isLoopCylinder_of_tendsto hv'.contMDiff_left hv'.periodic_left
+      (γ := fun s t ↦ u (s, t)) (.of_forall hloop) hlim₁
+    obtain ⟨s, hws⟩ := hw.exists
+    exact ⟨_, ((isLoopCylinder_comp_prodMap hu hper b s).trans (hws.trans hv')).isCap⟩
+  obtain ⟨v₀, hv₀⟩ := exists_isCap_of_tendsto (γ := fun s t ↦ u (s, t)) hx₀ hx₀p
+    (.of_forall hloop) hlim₀ (.of_forall hcap)
+  exact ⟨hcap, hωe.tendsto_contractibleLoopAction_of_isCap hω₀ hH hv₀
+    (.of_forall hloop) hlim₀, hωe.tendsto_contractibleLoopAction_of_isCap hω₀ hH hv
+    (.of_forall hloop) hlim₁⟩
 
 /-- **The action decreases along a Floer cylinder for a weakly exact form.** Let `ω` be a
 nondegenerate weakly exact two-form on a Hausdorff boundaryless manifold modelled on a
@@ -150,16 +166,8 @@ theorem IsNondegenerate.contractibleLoopAction_le_of_tendsto
       (⟨u z, Manifold.curveVelocity I (fun τ ↦ u (z.1, τ)) z.2⟩ : TangentBundle I M))
       (atTop ×ˢ 𝓝[Icc 0 1] t) (𝓝 ⟨x₁ t, Manifold.curveVelocity I x₁ t⟩)) :
     contractibleLoopAction ω.val H x₁ ≤ contractibleLoopAction ω.val H x₀ := by
-  have hω₀ : IsSmoothForm I 0 ω.val := ω.isSmoothForm.of_le (by simp)
-  have hloop (s : ℝ) : ContMDiff 𝓘(ℝ) I 2 (fun t ↦ u (s, t)) ∧ Periodic (fun t ↦ u (s, t)) 1 :=
-    ⟨hu.comp (contDiff_const.prodMk contDiff_id).contMDiff, fun t ↦ hper (s, t)⟩
-  have hcap := forall_exists_isCap_of_tendsto hu hper hv hlim₁
-  obtain ⟨v₀, hv₀⟩ := exists_isCap_of_tendsto (γ := fun s t ↦ u (s, t)) hx₀ hx₀p
-    (.of_forall hloop) hlim₀ (.of_forall hcap)
-  have hbot := hωe.tendsto_contractibleLoopAction_of_isCap hω₀ hH.continuous hv₀
-    (.of_forall hloop) hlim₀
-  have htop := hωe.tendsto_contractibleLoopAction_of_isCap hω₀ hH.continuous hv
-    (.of_forall hloop) hlim₁
+  obtain ⟨hcap, hbot, htop⟩ := forall_exists_isCap_and_tendsto_contractibleLoopAction hωe
+    hH.continuous hu hper hx₀ hx₀p hv hlim₀ hlim₁
   have hn : Tendsto (fun n : ℕ ↦ (n : ℝ)) atTop atTop := tendsto_natCast_atTop_atTop
   -- On each rectangle `[-n, n] × [0, 1]` the energy is nonnegative and is the drop of the action.
   refine le_of_tendsto_of_tendsto' (htop.comp hn) (hbot.comp (tendsto_neg_atTop_atBot.comp hn))
@@ -200,12 +208,8 @@ theorem IsNondegenerate.lintegral_floerEnergyDensity_eq_contractibleLoopAction_s
     ∫⁻ z in (univ : Set ℝ) ×ˢ Icc 0 1,
         ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z) =
       ENNReal.ofReal (contractibleLoopAction ω.val H x₀ - contractibleLoopAction ω.val H x₁) := by
-  have hω₀ : IsSmoothForm I 0 ω.val := ω.isSmoothForm.of_le (by simp)
-  have hloop (s : ℝ) : ContMDiff 𝓘(ℝ) I 2 (fun t ↦ u (s, t)) ∧ Periodic (fun t ↦ u (s, t)) 1 :=
-    ⟨hu.comp (contDiff_const.prodMk contDiff_id).contMDiff, fun t ↦ hper (s, t)⟩
-  have hcap := forall_exists_isCap_of_tendsto hu hper hv hlim₁
-  obtain ⟨v₀, hv₀⟩ := exists_isCap_of_tendsto (γ := fun s t ↦ u (s, t)) hx₀ hx₀p
-    (.of_forall hloop) hlim₀ (.of_forall hcap)
+  obtain ⟨hcap, hbot, htop⟩ := forall_exists_isCap_and_tendsto_contractibleLoopAction hωe
+    hH.continuous hu hper hx₀ hx₀p hv hlim₀ hlim₁
   set A : ℝ → ℝ := fun s ↦ contractibleLoopAction ω.val H fun t ↦ u (s, t)
   -- On each rectangle `[-n, n] × [0, 1]` the energy is the drop of the action.
   have hE (n : ℕ) : ∫⁻ z in Icc (-(n : ℝ)) n ×ˢ Icc 0 1,
@@ -218,11 +222,7 @@ theorem IsNondegenerate.lintegral_floerEnergyDensity_eq_contractibleLoopAction_s
     congr 1
     simp only [A]
     ring
-  rw [setLIntegral_univ_prod_eq_ofReal_of_tendsto hE
-    (hωe.tendsto_contractibleLoopAction_of_isCap hω₀ hH.continuous hv₀ (.of_forall hloop)
-      hlim₀).neg
-    (hωe.tendsto_contractibleLoopAction_of_isCap hω₀ hH.continuous hv (.of_forall hloop)
-      hlim₁).neg]
+  rw [setLIntegral_univ_prod_eq_ofReal_of_tendsto hE hbot.neg htop.neg]
   congr 1
   ring
 

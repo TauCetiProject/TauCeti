@@ -17,7 +17,11 @@ jointly as `i` tends along a filter `l` and `t` tends to `t₀` within `[a, b]`,
 `t₀ ∈ [a, b]`. Then the limit `g` is continuous on `[a, b]`
 (`TauCeti.continuousOn_of_tendsto_prod`), `G i` converges to `g` uniformly on the compact
 interval, and the integrals of `G i` over `a..b` tend to that of `g`
-(`TauCeti.tendsto_intervalIntegral_of_tendsto_prod`).
+(`TauCeti.tendsto_intervalIntegral_of_tendsto_prod`). Likewise, for continuous functions `G i` of
+two variables converging jointly on the rectangle `[a, b] × [c, d]`, the iterated integrals
+`∫ s in a..b, ∫ t in c..d, G i (s, t)` converge
+(`TauCeti.tendsto_intervalIntegral_intervalIntegral_of_tendsto_prod`), as used for the rectangle
+integrals of cylinders.
 
 Joint convergence along `l ×ˢ 𝓝[[[a, b]]] t₀` is how the loops `t ↦ u (s, t)` of a cylinder
 converge to a loop as `s → ±∞` when the target carries no uniform structure, such as a manifold or
