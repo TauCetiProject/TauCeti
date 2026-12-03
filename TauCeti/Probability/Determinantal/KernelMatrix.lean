@@ -117,18 +117,25 @@ theorem det_kernelMatrix_eq_zero [CommRing R] (K : S → S → R) {n : ℕ} {x :
 
 /-! ### Gauge, weights and the pair correlation -/
 
+/-- Scaling a kernel on the left by `a` and on the right by `b` multiplies its determinant
+by the product of the corresponding scale factors. -/
+theorem det_kernelMatrix_mul_mul [CommRing R] (K : S → S → R) (a b : S → R)
+    {n : ℕ} (x : Fin n → S) :
+    (kernelMatrix (fun y z ↦ a y * K y z * b z) x).det =
+      (∏ i, a (x i) * b (x i)) * (kernelMatrix K x).det := by
+  have hM : kernelMatrix (fun y z ↦ a y * K y z * b z) x =
+      Matrix.diagonal (fun i ↦ a (x i)) * kernelMatrix K x *
+        Matrix.diagonal (fun i ↦ b (x i)) := by
+    ext i j
+    simp [Matrix.diagonal_mul, Matrix.mul_diagonal]
+  rw [hM]
+  simp [Matrix.det_mul, prod_mul_distrib, mul_assoc, mul_left_comm, mul_comm]
+
 /-- A gauge change `h x K x y (h y)⁻¹` does not change kernel determinants. -/
 theorem det_kernelMatrix_gauge [Field R] (K : S → S → R) {h : S → R} (hh : ∀ x, h x ≠ 0)
     {n : ℕ} (x : Fin n → S) :
     (kernelMatrix (fun y z ↦ h y * K y z * (h z)⁻¹) x).det = (kernelMatrix K x).det := by
-  have hM : kernelMatrix (fun y z ↦ h y * K y z * (h z)⁻¹) x =
-      Matrix.diagonal (fun i ↦ h (x i)) * kernelMatrix K x *
-        Matrix.diagonal (fun i ↦ (h (x i))⁻¹) := by
-    ext i j
-    simp [Matrix.diagonal_mul, Matrix.mul_diagonal]
-  rw [hM, Matrix.det_mul, Matrix.det_mul, Matrix.det_diagonal, Matrix.det_diagonal,
-    mul_comm (∏ i, h (x i)), mul_assoc, ← prod_mul_distrib]
-  simp [hh]
+  simp [det_kernelMatrix_mul_mul, hh]
 
 /-- **Weighted kernels.** For `f : S → ℝ≥0`, the kernel `√f(x) K(x,y) √f(y)` has determinants
 `∏ i, f (x i) · det [K (x i) (x j)]`. -/
@@ -136,17 +143,8 @@ theorem det_kernelMatrix_mul_sqrt (K : S → S → 𝕜) (f : S → ℝ≥0) {n 
     (kernelMatrix (fun y z ↦ ((NNReal.sqrt (f y) : ℝ) : 𝕜) * K y z *
         ((NNReal.sqrt (f z) : ℝ) : 𝕜)) x).det =
       (∏ i, ((f (x i) : ℝ) : 𝕜)) * (kernelMatrix K x).det := by
-  set d : Fin n → 𝕜 := fun i ↦ ((NNReal.sqrt (f (x i)) : ℝ) : 𝕜)
-  have hM : kernelMatrix (fun y z ↦ ((NNReal.sqrt (f y) : ℝ) : 𝕜) * K y z *
-      ((NNReal.sqrt (f z) : ℝ) : 𝕜)) x =
-      Matrix.diagonal d * kernelMatrix K x * Matrix.diagonal d := by
-    ext i j
-    simp [d, Matrix.diagonal_mul, Matrix.mul_diagonal]
-  rw [hM, Matrix.det_mul, Matrix.det_mul, Matrix.det_diagonal, mul_comm, ← mul_assoc,
-    ← prod_mul_distrib]
-  congr 1
-  refine prod_congr rfl fun i _ ↦ ?_
-  simp only [d, ← RCLike.ofReal_mul, ← NNReal.coe_mul, NNReal.mul_self_sqrt]
+  simp only [det_kernelMatrix_mul_mul, ← RCLike.ofReal_mul, ← NNReal.coe_mul,
+    NNReal.mul_self_sqrt]
 
 /-- The pair correlation function `1 - |K x y|² / (K x x K y y)` of a kernel. -/
 @[expose] def pairCorrelation (K : S → S → 𝕜) (x y : S) : ℝ :=
@@ -173,7 +171,8 @@ theorem pairCorrelation_determinantal {K : S → S → 𝕜} (hK : Matrix.PosSem
     mul_nonneg (RCLike.nonneg_iff.1 hK.diag_nonneg).1 (RCLike.nonneg_iff.1 hK.diag_nonneg).1
   refine ⟨?_, ?_, sub_le_self _ (div_nonneg (sq_nonneg _) hnn)⟩
   · rcases hnn.eq_or_lt with h0 | hpos
-    · rw [hdet, ← h0, zero_mul, le_antisymm (h0 ▸ hle) (sq_nonneg _), sub_zero]
+    · have hnorm : ‖K x y‖ ^ 2 = 0 := by linarith [sq_nonneg ‖K x y‖]
+      simp [hdet, ← h0, hnorm]
     · rw [hdet, pairCorrelation, mul_sub, mul_one, mul_div_cancel₀ _ hpos.ne']
   · rcases hnn.eq_or_lt with h0 | hpos
     · simp [pairCorrelation, ← h0]
@@ -212,8 +211,8 @@ theorem det_kernelMatrix_cons [Field R] (K : S → S → R) {u : S} (hu : K u u 
     ext i j
     simp [B, c, M]
     ring
-  rw [hB, Matrix.det_succ_column_zero, Fin.sum_univ_succ,
-    sum_eq_zero fun i _ ↦ by rw [hcol, mul_zero, zero_mul], add_zero, Fin.succAbove_zero, hsub]
+  rw [hB, Matrix.det_succ_column_zero, Fin.sum_univ_succ]
+  simp only [hcol, mul_zero, zero_mul, sum_const_zero, add_zero, Fin.succAbove_zero, hsub]
   simp [B, c, M]
 
 /-- **The reduced kernel of a positive semidefinite kernel is positive semidefinite.** -/
@@ -282,7 +281,7 @@ theorem factorial_mul_det_kernelMatrix_finiteRank {r : ℕ} (lam : Fin r → ℝ
         have hΦ : (Φ f).det = ∑ σ : Perm (Fin n), (Perm.sign σ : ℤ) * ∏ i, φ (f (σ i)) (x i) := by
           rw [← Matrix.det_transpose, Matrix.det_apply']
           simp [Φ]
-        rw [← sum_mul, ← mul_sum, ← hΦ, RCLike.ofReal_pow, ← RCLike.mul_conj, RCLike.star_def,
-          mul_assoc]
+        simp only [← sum_mul, ← mul_sum, ← hΦ]
+        simp [RCLike.ofReal_pow, ← RCLike.mul_conj, RCLike.star_def, mul_assoc, Φ]
 
 end TauCeti
