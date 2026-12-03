@@ -22,7 +22,7 @@ and uniform closeness of forward solutions from sufficiently close initial point
 stable point are constant, and `TauCeti.IsLyapunovStable.eq_zero` shows it is an equilibrium.
 `TauCeti.IsAsymptoticallyStable` and `TauCeti.IsGloballyAsymptoticallyStable` add convergence
 of forward solutions from nearby initial points and from all initial points, respectively.
-`TauCeti.isAsymptoticallyStable_of_isGloballyAsymptoticallyStable` derives local asymptotic
+`TauCeti.IsGloballyAsymptoticallyStable.isAsymptoticallyStable` derives local asymptotic
 stability from the global condition.
 -/
 
@@ -124,6 +124,7 @@ def IsGloballyAsymptoticallyStable (f : E → E) (x₀ : E) : Prop :=
   IsLyapunovStable f x₀ ∧ ∀ x,
     (forwardSolutions f x).Nonempty ∧ ∀ γ ∈ forwardSolutions f x, Tendsto γ atTop (𝓝 x₀)
 
+-- Keep this out of the simp set so simplification does not expand stability into quantifiers.
 /-- Local asymptotic stability is equivalent to Lyapunov stability together with a neighborhood
 where forward solutions exist and all converge to the equilibrium. -/
 theorem isAsymptoticallyStable_iff :
@@ -131,21 +132,47 @@ theorem isAsymptoticallyStable_iff :
       (forwardSolutions f y).Nonempty ∧ ∀ γ ∈ forwardSolutions f y, Tendsto γ atTop (𝓝 x) :=
   Iff.rfl
 
-/-- The global asymptotic stability predicate is characterized by Lyapunov stability and
-convergence of forward solutions from every initial point. -/
+-- Keep this out of the simp set so simplification does not expand stability into quantifiers.
+/-- Global asymptotic stability means Lyapunov stability together with existence of forward
+solutions from every initial point and convergence of every such solution. -/
 theorem isGloballyAsymptoticallyStable_iff :
     IsGloballyAsymptoticallyStable f x ↔ IsLyapunovStable f x ∧ ∀ y,
       (forwardSolutions f y).Nonempty ∧ ∀ γ ∈ forwardSolutions f y, Tendsto γ atTop (𝓝 x) :=
   Iff.rfl
 
-/-- Global asymptotic stability implies local asymptotic stability: any ball of positive
-radius can be used in IsAsymptoticallyStable. -/
-theorem isAsymptoticallyStable_of_isGloballyAsymptoticallyStable
-    (h : IsGloballyAsymptoticallyStable f x) : IsAsymptoticallyStable f x := by
-  obtain ⟨hstable, hall⟩ := isGloballyAsymptoticallyStable_iff.mp h
-  apply isAsymptoticallyStable_iff.mpr
-  refine ⟨hstable, 1, zero_lt_one, ?_⟩
-  intro y _
-  exact hall y
+/-- An asymptotically stable point is Lyapunov stable. -/
+theorem IsAsymptoticallyStable.isLyapunovStable (h : IsAsymptoticallyStable f x) :
+    IsLyapunovStable f x :=
+  (isAsymptoticallyStable_iff.mp h).1
+
+/-- Near an asymptotically stable point `x`, forward solutions exist and all tend to `x`
+as time tends to infinity. -/
+theorem IsAsymptoticallyStable.exists_tendsto (h : IsAsymptoticallyStable f x) :
+    ∃ δ > 0, ∀ y, dist y x < δ →
+      (forwardSolutions f y).Nonempty ∧ ∀ γ ∈ forwardSolutions f y, Tendsto γ atTop (𝓝 x) :=
+  (isAsymptoticallyStable_iff.mp h).2
+
+/-- A globally asymptotically stable point is Lyapunov stable. -/
+theorem IsGloballyAsymptoticallyStable.isLyapunovStable
+    (h : IsGloballyAsymptoticallyStable f x) : IsLyapunovStable f x :=
+  (isGloballyAsymptoticallyStable_iff.mp h).1
+
+/-- If `x` is globally asymptotically stable, a forward solution exists from every point `y`. -/
+theorem IsGloballyAsymptoticallyStable.nonempty_forwardSolutions
+    (h : IsGloballyAsymptoticallyStable f x) (y : E) : (forwardSolutions f y).Nonempty :=
+  ((isGloballyAsymptoticallyStable_iff.mp h).2 y).1
+
+/-- Every forward solution tends to the globally asymptotically stable point `x` as time
+tends to infinity. -/
+theorem IsGloballyAsymptoticallyStable.tendsto (h : IsGloballyAsymptoticallyStable f x)
+    {y : E} (hγ : γ ∈ forwardSolutions f y) : Tendsto γ atTop (𝓝 x) :=
+  ((isGloballyAsymptoticallyStable_iff.mp h).2 y).2 γ hγ
+
+/-- Global asymptotic stability implies local asymptotic stability. -/
+theorem IsGloballyAsymptoticallyStable.isAsymptoticallyStable
+    (h : IsGloballyAsymptoticallyStable f x) : IsAsymptoticallyStable f x :=
+  isAsymptoticallyStable_iff.mpr
+    ⟨h.isLyapunovStable, 1, zero_lt_one, fun y _ ↦
+      ⟨h.nonempty_forwardSolutions y, fun _ hγ ↦ h.tendsto hγ⟩⟩
 
 end TauCeti
