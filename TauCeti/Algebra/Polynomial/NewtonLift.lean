@@ -31,9 +31,9 @@ modulo an ideal `I` of `R` (in particular `π ∣ φ t - x`) lifts to arbitraril
   `(y - x) ^ (2 ^ n) ∣ (fun z ↦ aeval z (X - g * P))^[n] y - x`.
 * `TauCeti.Polynomial.iterate_aeval_sub_mem_ideal_pow_two_pow`: ideal-power convergence
   of the explicit Newton iterates.
-* `TauCeti.Polynomial.exists_map_sub_mem_pow_of_separable`: lifting an approximate
+* `AlgHom.exists_map_sub_mem_pow_of_separable`: lifting an approximate
   root of a separable polynomial along `φ : T →ₐ[K] R` from `I` to `I ^ m`.
-* `TauCeti.Polynomial.exists_pow_dvd_map_sub_of_separable`: element-divisibility specialization
+* `AlgHom.exists_pow_dvd_map_sub_of_separable`: element-divisibility specialization
   lifting `π ∣ φ t - x` to `π ^ m ∣ φ s - x`.
 
 ## Provenance
@@ -49,8 +49,6 @@ public section
 namespace TauCeti.Polynomial
 
 open _root_.Polynomial
-
-section Explicit
 
 variable {K R : Type*} [CommRing K] [CommRing R] [Algebra K R]
 
@@ -91,9 +89,11 @@ theorem iterate_aeval_sub_mem_ideal_pow_two_pow {P g : K[X]} {x y : R} (hx : aev
   rw [hr]
   exact Ideal.mul_mem_right r _ (Ideal.pow_mem_pow hy (2 ^ n))
 
-end Explicit
+end TauCeti.Polynomial
 
-section Separable
+namespace AlgHom
+
+open Polynomial
 
 variable {K T R : Type*} [CommRing K] [CommRing T] [CommRing R] [Algebra K T] [Algebra K R]
 
@@ -112,7 +112,7 @@ theorem exists_map_sub_mem_pow_of_separable (φ : T →ₐ[K] R) {P : K[X]} (hP 
     fun z ↦ (aeval_algHom_apply φ z (X - g * P)).symm
   rw [hcomm.iterate_right m t]
   exact Ideal.pow_le_pow_right m.lt_two_pow_self.le
-    (iterate_aeval_sub_mem_ideal_pow_two_pow hx hg ht m)
+    (TauCeti.Polynomial.iterate_aeval_sub_mem_ideal_pow_two_pow hx hg ht m)
 
 /-- **Element-divisibility Newton lifting for separable polynomials.** If `P : K[X]` is
 separable, `x : R` is a root of `P`, and `π ∣ φ t - x`, then for every `m : ℕ` there exists
@@ -121,10 +121,8 @@ theorem exists_pow_dvd_map_sub_of_separable (φ : T →ₐ[K] R) {P : K[X]} (hP 
     {x π : R} (hx : aeval x P = 0) {t : T} (ht : π ∣ φ t - x) (m : ℕ) :
     ∃ s : T, π ^ m ∣ φ s - x := by
   have htI : φ t - x ∈ Ideal.span {π} := Ideal.mem_span_singleton.mpr ht
-  obtain ⟨s, hs⟩ := exists_map_sub_mem_pow_of_separable φ hP hx htI m
+  obtain ⟨s, hs⟩ := φ.exists_map_sub_mem_pow_of_separable hP hx htI m
   rw [Ideal.span_singleton_pow, Ideal.mem_span_singleton] at hs
   exact ⟨s, hs⟩
 
-end Separable
-
-end TauCeti.Polynomial
+end AlgHom
