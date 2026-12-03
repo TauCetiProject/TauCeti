@@ -97,17 +97,6 @@ lemma arrowApp_c {r r' r'' : G.R.obj a.as} {x y z : G.X.obj a.as}
   rw [arrowApp_eq] at this
   simp [arrowApp_eq, this]
 
-instance isIso_cellApp (r : G.R.obj a.as) : IsIso (cellApp c.iso.hom r) :=
-  have : IsIso (c.iso.hom.as.app a) := by
-    rw [← StrongTrans.isoApp_hom]
-    infer_instance
-  ((Cat.Hom.toNatIso (asIso (c.iso.hom.as.app a))).app _).isIso_hom
-
-instance isIso_arrowApp (r : G.R.obj a.as) {x y : G.X.obj a.as} (hs : G.s.app a.as r = x)
-    (ht : G.t.app a.as r = y) : IsIso (arrowApp c.iso.hom r hs ht) := by
-  rw [arrowApp_eq]
-  infer_instance
-
 /-- Identity arrows are mapped to the identifications of `c.hom` at equal sections. -/
 lemma arrowApp_eq_objAppMap {r : G.R.obj a.as} {x y : G.X.obj a.as} (hs : G.s.app a.as r = x)
     (ht : G.t.app a.as r = y) (hr : r = G.e.app a.as x) :
@@ -224,10 +213,10 @@ lemma ofObjects_naturality_hom_app_arr (f : a ⟶ b) (x : (ofPresheaf.{w'} G.X).
   strongTransMk_naturality_hom_toNatTrans_app_arr _ _ _ _ _ f x
 
 /-- The naturality isomorphisms of `ofPresheafMap q ≫ ofObjects G` are identity arrows. -/
-lemma ofPresheafMap_comp_ofObjects_naturality_hom_app_arr (q : G.R ⟶ G.X) (f : a ⟶ b)
-    (r : (ofPresheaf.{w'} G.R).obj a) :
+lemma ofPresheafMap_comp_ofObjects_naturality_hom_app_arr {Q : Cᵒᵖ ⥤ Type w} (q : Q ⟶ G.X)
+    (f : a ⟶ b) (r : (ofPresheaf.{w'} Q).obj a) :
     (((ofPresheafMap.{w'} q ≫ ofObjects G).naturality f).hom.toNatTrans.app r).arr =
-      G.e.app b.as (q.app b.as (G.R.map f.as (ofPresheaf.objEquiv a.as r))) := by
+      G.e.app b.as (q.app b.as (Q.map f.as (ofPresheaf.objEquiv a.as r))) := by
   rw [StrongTrans.comp_naturality_hom_app]
   refine (toPseudofunctor_comp_arr_of_left _ (ofObjectsFunctor_map_arr _)).trans ?_
   refine (ofObjects_naturality_hom_app_arr f _).trans ?_

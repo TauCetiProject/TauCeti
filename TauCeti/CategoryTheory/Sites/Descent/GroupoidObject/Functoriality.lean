@@ -24,6 +24,8 @@ identities. It induces a strong transformation between the pseudofunctors `U ↦
   essentially surjective if `X ⟶ X'` is locally surjective.
 * `TauCeti.CategoryTheory.GroupoidObject.Hom.exists_covering_homR_eq`: if it is a relative gerbe,
   then arrows of `R'` between images of sections of `X` lift locally to `R`.
+* `CategoryTheory.Sheaf.MulActionSheaf.pointHom φ`: the morphism between the action groupoids on the
+  point induced by a morphism `φ` of sheaves of groups.
 
 ## References
 
@@ -142,3 +144,26 @@ lemma exists_covering_homR_eq {J : GrothendieckTopology C}
 end Hom
 
 end TauCeti.CategoryTheory.GroupoidObject
+
+namespace CategoryTheory.Sheaf.MulActionSheaf
+
+open TauCeti.CategoryTheory
+
+variable {C : Type u} [Category.{v} C] {J : GrothendieckTopology C}
+
+/-- A morphism `φ : H ⟶ G` of sheaves of groups induces a morphism from the action groupoid of `H`
+on the point to the action groupoid of `G` on the point, given by `φ` on arrows. -/
+@[expose] def pointHom {H G : Sheaf J GrpCat.{w}} (φ : H ⟶ G) :
+    GroupoidObject.Hom (point H).actionGroupoid (point G).actionGroupoid where
+  homX := 𝟙 _
+  homR :=
+    { app U := ↾fun a ↦ (φ.hom.app U a.1, a.2)
+      naturality _ _ f := by
+        ext a
+        · exact NatTrans.naturality_apply φ.hom f a.1
+        · rfl }
+  s_homR _ _ := rfl
+  t_homR _ _ := rfl
+  homR_c U r r' _ := Prod.ext (map_mul (φ.hom.app U).hom r'.1 r.1) rfl
+
+end CategoryTheory.Sheaf.MulActionSheaf

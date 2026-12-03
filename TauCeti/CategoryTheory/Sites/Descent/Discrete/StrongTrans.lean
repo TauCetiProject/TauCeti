@@ -178,6 +178,19 @@ lemma arrowApp_eq (r : Q.obj a.as) {x y : P.obj a.as} (hs : s.app a.as r = x)
     arrowApp β r hs ht = objAppMap h hs.symm ≫ cellApp β r ≫ objAppMap h ht :=
   (rfl)
 
+/-- The components of an invertible modification are isomorphisms. -/
+instance isIso_cellApp [IsIso β] (r : Q.obj a.as) : IsIso (cellApp β r) :=
+  have : IsIso (β.as.app a) := by
+    rw [← asIso_hom β, ← StrongTrans.isoApp_hom]
+    infer_instance
+  ((Cat.Hom.toNatIso (asIso (β.as.app a))).app _).isIso_hom
+
+/-- The morphisms attached to arrows by an invertible modification are isomorphisms. -/
+instance isIso_arrowApp [IsIso β] (r : Q.obj a.as) {x y : P.obj a.as} (hs : s.app a.as r = x)
+    (ht : t.app a.as r = y) : IsIso (arrowApp β r hs ht) := by
+  rw [arrowApp_eq]
+  infer_instance
+
 /-- Between the source and the target of `r` themselves, `arrowApp` is the component at `r`. -/
 @[simp]
 lemma arrowApp_rfl (r : Q.obj a.as) : arrowApp β r rfl rfl = cellApp β r := by

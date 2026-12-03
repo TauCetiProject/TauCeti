@@ -26,16 +26,29 @@ universe u
 
 namespace AlgebraicGeometry
 
-/-- The presheaf of groups `T ↦ C(T, G)` on schemes, for a topological group `G`. -/
+/-- The presheaf of groups `T ↦ C(T, G)` on schemes, for a topological group `G`.
+
+The body is exposed because the sections over `T` are, by definition, the continuous maps
+`C(T, G)`. Use `continuousMapPresheafGrp_map_apply` rather than unfolding the restrictions. -/
 @[expose] def continuousMapPresheafGrp (G : Type u) [TopologicalSpace G] [Group G]
     [IsTopologicalGroup G] : Scheme.{u}ᵒᵖ ⥤ GrpCat.{u} where
   obj T := .of C(T.unop, G)
   map f := GrpCat.ofHom (ContinuousMap.compMonoidHom' f.unop.base.hom)
 
+/-- Restriction along `f` in `continuousMapPresheafGrp G` is precomposition with `f`. -/
+@[simp]
+lemma continuousMapPresheafGrp_map_apply {G : Type u} [TopologicalSpace G] [Group G]
+    [IsTopologicalGroup G] {T T' : Scheme.{u}ᵒᵖ} (f : T ⟶ T') (a : C(T.unop, G)) (x : T'.unop) :
+    DFunLike.coe (F := C(T'.unop, G)) ((continuousMapPresheafGrp G).map f a) x = a (f.unop x) :=
+  (rfl)
+
 namespace Scheme
 
 /-- The sheaf of groups `T ↦ C(T, G)` on the big fppf site of a scheme `S`, for a topological
-group `G`. If `G` is discrete, this is the constant group with value `G`. -/
+group `G`. If `G` is discrete, this is the constant group with value `G`.
+
+The body is exposed because the sections over `T` are, by definition, the continuous maps
+`C(T, G)`. Use `continuousMapGroup_map_apply` rather than unfolding the restrictions. -/
 @[expose] def continuousMapGroup (S : Scheme.{u}) (G : Type u) [TopologicalSpace G] [Group G]
     [IsTopologicalGroup G] : Sheaf (Scheme.fppfTopology.over S) GrpCat.{u} :=
   Sheaf.over
@@ -47,12 +60,42 @@ group `G`. If `G` is discrete, this is the constant group with value `G`. -/
 variable (S : Scheme.{u}) {H G : Type u} [TopologicalSpace H] [Group H] [IsTopologicalGroup H]
   [TopologicalSpace G] [Group G] [IsTopologicalGroup G]
 
+/-- Restriction along `f` in `continuousMapGroup S G` is precomposition with `f`. -/
+@[simp]
+lemma continuousMapGroup_map_apply {T T' : (Over S)ᵒᵖ} (f : T ⟶ T') (a : C(T.unop.left, G))
+    (x : T'.unop.left) :
+    DFunLike.coe (F := C(T'.unop.left, G)) ((continuousMapGroup S G).obj.map f a) x =
+      a (f.unop.left x) :=
+  (rfl)
+
 /-- The morphism of sheaves of groups `C(-, H) ⟶ C(-, G)` given by composition with a continuous
 homomorphism `φ : H →ₜ* G`. -/
-@[expose] def continuousMapGroupMap (φ : H →ₜ* G) :
+def continuousMapGroupMap (φ : H →ₜ* G) :
     continuousMapGroup S H ⟶ continuousMapGroup S G :=
   ⟨{ app T := GrpCat.ofHom
       (MonoidHom.compLeftContinuous T.unop.left (φ : H →* G) φ.continuous_toFun) }⟩
+
+/-- The morphism `continuousMapGroupMap S φ` is postcomposition with `φ` on sections. -/
+@[simp]
+lemma continuousMapGroupMap_hom_app_apply (φ : H →ₜ* G) (T : (Over S)ᵒᵖ) (a : C(T.unop.left, H))
+    (x : T.unop.left) :
+    DFunLike.coe (F := C(T.unop.left, G)) ((continuousMapGroupMap S φ).hom.app T a) x = φ (a x) :=
+  (rfl)
+
+/-- The identity homomorphism induces the identity morphism. -/
+@[simp]
+lemma continuousMapGroupMap_id :
+    continuousMapGroupMap S (ContinuousMonoidHom.id G) = 𝟙 (continuousMapGroup S G) :=
+  (rfl)
+
+/-- The morphism induced by a composite of homomorphisms is the composite of the induced
+morphisms. -/
+@[reassoc]
+lemma continuousMapGroupMap_comp {K : Type u} [TopologicalSpace K] [Group K] [IsTopologicalGroup K]
+    (ψ : H →ₜ* G) (φ : K →ₜ* H) :
+    continuousMapGroupMap S (ψ.comp φ) =
+      continuousMapGroupMap S φ ≫ continuousMapGroupMap S ψ :=
+  (rfl)
 
 end Scheme
 

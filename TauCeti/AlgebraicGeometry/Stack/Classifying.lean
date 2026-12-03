@@ -64,7 +64,8 @@ theorem surjective_of_isRelativeGerbe_classifying_map [Nonempty S] (φ : H →�
   | @of T f hf =>
   obtain ⟨t, ht⟩ := (Sieve.overEquiv_iff _ f).1 (hRS T f hf)
   let t' : C(T, H) := t
-  exact ⟨t' y, congrArg (fun a : C(T, G) ↦ a y) ht⟩
+  have hy := continuousMapGroupMap_hom_app_apply S φ (op (Over.mk f)) t' y
+  exact ⟨t' y, hy.symm.trans (congrArg (fun a : C(T, G) ↦ a y) ht)⟩
 
 /-- **`BH ⟶ BG` is not a relative gerbe for a proper subgroup `H` of `G`**, over any nonempty
 scheme. -/
