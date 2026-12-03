@@ -503,16 +503,8 @@ theorem variance_inner_gaussianPosteriorMeasure (w : EuclideanSpace ℝ ι)
       (gaussianPosteriorMeasure μ₀ c s y)) :
     variance (fun x ↦ ⟪w, x⟫) (gaussianPosteriorMeasure μ₀ c s y) =
       ⟪posteriorCov μ₀ c s y w, w⟫ := by
-  let ν := gaussianPosteriorMeasure μ₀ c s y
-  let m := denoiser μ₀ c s y
-  have hsq : Integrable (fun x ↦ ‖x - m‖ ^ 2) ν := by
-    simpa only [m, sq, norm_rankOne] using hg.norm
-  have hcenter : MemLp (fun x ↦ x - m) 2 ν :=
-    (memLp_two_iff_integrable_sq_norm (by fun_prop)).2 hsq
-  have hi : Integrable id ν := by
-    have hcancel : (fun x ↦ (x - m) + m) = id := by funext x; exact sub_add_cancel x m
-    rw [← hcancel]
-    exact (hcenter.integrable one_le_two).add (integrable_const m)
+  have hi : Integrable id (gaussianPosteriorMeasure μ₀ c s y) :=
+    hg.of_integrable_rankOne_sub (by fun_prop)
   rw [← integral_id_gaussianPosteriorMeasure] at hg
   rw [← integral_rankOne_sub_denoiser_gaussianPosteriorMeasure,
     ← integral_id_gaussianPosteriorMeasure]

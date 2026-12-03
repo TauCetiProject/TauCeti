@@ -23,6 +23,9 @@ and no regularity or isolation assumption on the zero set is needed.
 On a finite measure space, an almost everywhere norm bound also gives integrability of the
 centered rank-one operator
 (`MeasureTheory.AEStronglyMeasurable.integrable_rankOne_sub_of_ae_norm_le`).
+An almost everywhere strongly measurable vector field on a finite measure space is also
+integrable if its centered rank-one operator is integrable
+(`MeasureTheory.Integrable.of_integrable_rankOne_sub`).
 
 For a strongly measurable family of coefficients `C`, linear over an independent normed field,
 and vectors `u`, the
@@ -85,6 +88,19 @@ theorem AEStronglyMeasurable.integrable_rankOne_sub_of_ae_norm_le [IsFiniteMeasu
     simp only [norm_rankOne, ← sq]
     gcongr
     exact (norm_sub_le (x t) m).trans (add_le_add_left ht _)
+
+/-- On a finite measure space, an almost everywhere strongly measurable `x` is integrable if
+its rank-one operator centered at `m` is integrable. -/
+theorem Integrable.of_integrable_rankOne_sub [IsFiniteMeasure μ] {m : E}
+    (hg : Integrable (fun t ↦ InnerProductSpace.rankOne 𝕜 (x t - m) (x t - m)) μ)
+    (hx : AEStronglyMeasurable x μ) : Integrable x μ := by
+  have hm : AEStronglyMeasurable (fun t ↦ x t - m) μ := hx.sub aestronglyMeasurable_const
+  have hsq : Integrable (fun t ↦ ‖x t - m‖ ^ 2) μ := by
+    simpa only [sq, norm_rankOne] using hg.norm
+  have hnorm : Integrable (fun t ↦ ‖x t - m‖) μ := by
+    simpa only [pow_one] using integrable_norm_pow_of_le hm one_le_two hsq
+  have hcenter : Integrable (fun t ↦ x t - m) μ := (integrable_norm_iff hm).1 hnorm
+  simpa only [sub_add_cancel] using hcenter.fun_add (integrable_const m)
 
 /-- Strong measurability of normalized rank-one operators, including zeros of the input vector. -/
 theorem AEStronglyMeasurable.rankOneDivNormSq (hy : AEStronglyMeasurable y μ)
