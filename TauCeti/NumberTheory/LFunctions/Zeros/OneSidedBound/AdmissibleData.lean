@@ -14,8 +14,10 @@ public import TauCeti.NumberTheory.ModularForms.ThetaLift.Level
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.ConductorBound
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.LargeScale
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Level.Host
+import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Cardinality
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Host
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Ranks
+import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.WeightBounds
 import TauCeti.NumberTheory.NumberField.CMField.QuadraticNorm
 
 /-!
@@ -128,6 +130,50 @@ structure AdmissibleData (P : Parameters) (vacuumBound : ℝ≥0) (x : ℕ) wher
       (𝔼 v : (ZMod (P.q₁ (22 * e)))ˣ, log (if v ∈ bPlaces then b else x * b / x₁ : ℕ))
       ((p₀ : ℝ) * p₁) (rootDiscr (P.hostField (22 * e))) (log b)
     log (N : ℝ) ∈ Icc U (U + √(log b))
+
+namespace AdmissibleData
+
+variable {P : Parameters} {v : ℝ≥0} {x : ℕ}
+
+/-- The long-row places, indexed by cyclotomic unit labels reducing to the identity. -/
+def aPlaces (D : AdmissibleData P v x) : Finset (ZMod (P.q₁ (22 * D.e)))ˣ :=
+  Finset.univ.filter fun τ ↦ ZMod.unitsMap (P.q₀_dvd_q₁ (22 * D.e)) τ = 1
+
+/-- The long-row places form the identity fiber of reduction to the base modulus. -/
+theorem aPlaces_def (D : AdmissibleData P v x) :
+    D.aPlaces = Finset.univ.filter (fun τ ↦ ZMod.unitsMap (P.q₀_dvd_q₁ (22 * D.e)) τ = 1) := (rfl)
+
+/-- A place carries a long row precisely when its base residue class is the identity. -/
+@[simp] theorem mem_aPlaces (D : AdmissibleData P v x) (τ : (ZMod (P.q₁ (22 * D.e)))ˣ) :
+    τ ∈ D.aPlaces ↔ ZMod.unitsMap (P.q₀_dvd_q₁ (22 * D.e)) τ = 1 := by
+  simp [aPlaces_def]
+
+/-- The number of long-row places equals the degree of the tower. -/
+theorem card_aPlaces (D : AdmissibleData P v x) : D.aPlaces.card = towerDeg (22 * D.e) := by
+  rw [D.aPlaces_def, ← Fintype.card_subtype, P.card_unitsMap_q₁_fiber]
+
+/-- The second cutoff divides the full order of the long rows. -/
+theorem x₁_dvd_mul_b (D : AdmissibleData P v x) : D.x₁ ∣ x * D.b :=
+  ((dvd_mul_left D.x₁ (P.q₁ (22 * D.e))).trans D.order_mul_dvd_b).mul_left x
+
+/-- On admissible data, the integral weights agree with the two-cutoff analytic caps. -/
+theorem cast_weight_eq (D : AdmissibleData P v x) (τ : (ZMod (P.q₁ (22 * D.e)))ˣ) :
+    ((if τ ∈ D.bPlaces then D.b else x * D.b / D.x₁ : ℕ) : ℝ) =
+      if τ ∈ D.bPlaces then (x * D.b : ℕ) / (x : ℝ) else (x * D.b : ℕ) / (D.x₁ : ℝ) :=
+  cast_twoCutoffWeight (τ ∈ D.bPlaces) D.x_pos D.x₁_dvd_mul_b
+
+/-- Every cap is at least the full order divided by the second cutoff, and at most the full
+order. -/
+theorem cast_weight_mem_Icc (D : AdmissibleData P v x) (τ : (ZMod (P.q₁ (22 * D.e)))ˣ) :
+    ((if τ ∈ D.bPlaces then D.b else x * D.b / D.x₁ : ℕ) : ℝ) ∈
+      Icc ((x * D.b : ℕ) / (D.x₁ : ℝ)) (x * D.b : ℕ) := by
+  have hx : x ≤ D.x₁ := (Nat.le_self_pow (by decide : (10 ^ 6 : ℕ) ≠ 0) x).trans D.pow_x_le_x₁
+  have h := (dvd_and_cutoffWeight_mem_Icc (τ ∈ D.bPlaces) hx D.order_mul_dvd_b).2
+  refine ⟨?_, Nat.cast_le.mpr (h.2.trans (Nat.le_mul_of_pos_left _ D.x_pos))⟩
+  rw [← Nat.cast_div_charZero D.x₁_dvd_mul_b]
+  exact Nat.cast_le.mpr h.1
+
+end AdmissibleData
 
 /-- The integral norm of the auxiliary generator is the product of the two auxiliary primes. -/
 theorem AdmissibleData.norm_πM {P : Parameters} {vacuumBound : ℝ≥0} {x : ℕ}
