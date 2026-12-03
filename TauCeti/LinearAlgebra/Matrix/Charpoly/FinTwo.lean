@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import Mathlib.LinearAlgebra.Matrix.Trace
+import Mathlib.Tactic.LinearCombination
 
 /-!
 # The characteristic polynomial of a `2 × 2` matrix
@@ -38,6 +39,12 @@ The same coefficient reading descends the trace: if the characteristic polynomia
 `f : A →+* F`, then the trace of `M` is the image of some `t : A` with `f t = u + v`. For the
 residue map of a local ring `A`, this is integrality of the trace with residue `u + v`.
 
+Over a field, trace and determinant also decide when the eigenvalues have a prescribed ratio `q`:
+for `q ≠ 0` and determinant `q s`, the characteristic polynomial is `(X - a) (X - q a)` for some
+`a` exactly when `trace ^ 2 = (q + 1) ^ 2 s` and `s` is a square. This is the shape of the
+level-raising condition for modular forms at an auxiliary prime `q`, where the eigenvalues of
+Frobenius at `q` are required to have ratio `q`.
+
 ## Main results
 
 * `TauCeti.Matrix.det_smul_sub_smul_one_fin_two`: the identity displayed above.
@@ -57,6 +64,10 @@ residue map of a local ring `A`, this is integrality of the trace with residue `
 * `TauCeti.exists_algebraMap_eq_trace_fin_two`: a `2 × 2` matrix whose characteristic
   polynomial comes from `P` over `A`, where `P` maps to `(X - u) (X - v)` along `f : A →+* F`,
   has trace the image of some `t : A` with `f t = u + v`.
+* `TauCeti.exists_X_sub_C_mul_X_sub_C_mul_eq_iff`,
+  `Matrix.exists_charpoly_eq_X_sub_C_mul_X_sub_C_mul_iff_fin_two`: over a field and for `q ≠ 0`,
+  `X ^ 2 - t X + q s` factors as `(X - a) (X - q a)` exactly when `t ^ 2 = (q + 1) ^ 2 s` and `s`
+  is a square; for a characteristic polynomial, `t` is the trace and `q s` the determinant.
 
 ## Provenance
 
@@ -197,3 +208,58 @@ theorem exists_algebraMap_eq_trace_fin_two {M : Matrix (Fin 2) (Fin 2) K} {P : A
   abel
 
 end TauCeti
+
+namespace TauCeti
+
+open Polynomial
+
+variable {K : Type*} [Field K]
+
+/-- Over a field and for `q ≠ 0`, the quadratic `X ^ 2 - t X + q s` factors as `(X - a) (X - q a)`
+for some `a` exactly when `t ^ 2 = (q + 1) ^ 2 s` and `s` is a square. When `q + 1 ≠ 0` the
+first condition implies the second. -/
+theorem exists_X_sub_C_mul_X_sub_C_mul_eq_iff {t q s : K} (hq : q ≠ 0) :
+    (∃ a, (X - C a) * (X - C (q * a)) = X ^ 2 - C t * X + C (q * s)) ↔
+      t ^ 2 = (q + 1) ^ 2 * s ∧ IsSquare s := by
+  have hfac (a : K) :
+      (X - C a) * (X - C (q * a)) = X ^ 2 - C ((q + 1) * a) * X + C (q * (a * a)) := by
+    simp only [map_mul, map_add, map_one]
+    ring
+  constructor
+  · rintro ⟨a, ha⟩
+    rw [hfac] at ha
+    have h1 : (q + 1) * a = t := by simpa using congrArg (fun p : K[X] => p.coeff 1) ha
+    have h0 : q * (a * a) = q * s := by simpa using congrArg (eval 0) ha
+    have hs : s = a * a := (mul_left_cancel₀ hq h0).symm
+    exact ⟨by rw [← h1, hs]; ring, ⟨a, hs⟩⟩
+  · rintro ⟨ht, b, rfl⟩
+    by_cases hq1 : q + 1 = 0
+    · have ht0 : t = 0 := by simpa [hq1] using ht
+      refine ⟨b, ?_⟩
+      rw [hfac, hq1, ht0]
+      simp
+    · refine ⟨t / (q + 1), ?_⟩
+      have ha : t / (q + 1) * (t / (q + 1)) = b * b := by
+        rw [div_mul_div_comm, div_eq_iff (mul_ne_zero hq1 hq1)]
+        linear_combination ht
+      rw [hfac, mul_div_cancel₀ t hq1, ha]
+
+end TauCeti
+
+namespace Matrix
+
+open Polynomial
+
+variable {K : Type*} [Field K]
+
+/-- A `2 × 2` matrix `A` over a field with `det A = q s` and `q ≠ 0` has characteristic polynomial
+`(X - a) (X - q a)` for some `a`, that is, eigenvalues of ratio `q`, exactly when
+`trace A ^ 2 = (q + 1) ^ 2 s` and `s` is a square. -/
+theorem exists_charpoly_eq_X_sub_C_mul_X_sub_C_mul_iff_fin_two (A : Matrix (Fin 2) (Fin 2) K)
+    {q s : K} (hq : q ≠ 0) (hA : A.det = q * s) :
+    (∃ a, A.charpoly = (X - C a) * (X - C (q * a))) ↔
+      A.trace ^ 2 = (q + 1) ^ 2 * s ∧ IsSquare s := by
+  rw [← TauCeti.exists_X_sub_C_mul_X_sub_C_mul_eq_iff hq, charpoly_fin_two, hA]
+  exact exists_congr fun _ => eq_comm
+
+end Matrix

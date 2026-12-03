@@ -70,6 +70,8 @@ trace is `2 cos θ`, is in `TauCeti.Analysis.SpecialFunctions.Trigonometric.Matr
 * `Matrix.det_one_sub_eq_two_sub_trace_of_det_eq_one`,
   `Matrix.det_one_add_eq_two_add_trace_of_det_eq_one`: `det (1 ∓ A) = 2 ∓ trace A` for a
   determinant-one matrix `A`.
+* `Matrix.det_sq_sub_smul_one_fin_two`:
+  `det (A ^ 2 - s • 1) = (det A + s) ^ 2 - s * (trace A) ^ 2`.
 * `Matrix.mul_eq_neg_sq_of_trace_eq_zero_of_det_eq_zero_fin_two`: `Y₀₁ Y₁₀ = -Y₀₀²` for a `2 × 2`
   matrix of trace zero and determinant zero.
 * `Matrix.eq_zero_of_isDiag_of_trace_eq_zero_of_det_eq_zero_fin_two`: such a matrix that is
@@ -231,6 +233,14 @@ theorem det_one_add_sq_eq_trace_sq_of_det_eq_one {A : Matrix (Fin 2) (Fin 2) R}
     sq_eq_trace_smul_sub_det_smul_one_fin_two A, hdet]
   simp only [one_smul, trace_sub, trace_smul, smul_eq_mul, trace_one, Fintype.card_fin,
     Nat.cast_ofNat]
+  ring
+
+/-- For a `2 × 2` matrix `A` and a scalar `s`,
+`det (A ^ 2 - s • 1) = (det A + s) ^ 2 - s * (trace A) ^ 2`. -/
+theorem det_sq_sub_smul_one_fin_two (A : Matrix (Fin 2) (Fin 2) R) (s : R) :
+    (A ^ 2 - s • 1).det = (A.det + s) ^ 2 - s * A.trace ^ 2 := by
+  rw [sq_eq_trace_smul_sub_det_smul_one_fin_two, sub_sub, ← add_smul,
+    TauCeti.Matrix.det_smul_sub_smul_one_fin_two]
   ring
 
 /-- The off-diagonal entries of a `2 × 2` matrix of trace zero and determinant zero satisfy
