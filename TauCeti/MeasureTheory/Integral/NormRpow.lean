@@ -69,6 +69,8 @@ at most `|x - Re e| ^ s`.
   integral over the annulus `a < ‖x‖ < b` is `d * μ.real (ball 0 1) * log (b / a)`, with any
   centre.
 * `TauCeti.locallyIntegrable_norm_sub_rpow`: local integrability after translation.
+* `TauCeti.integrable_norm_rpow_smul`: for `s > -d`, `‖x‖ ^ s ψ(x)` is integrable for every
+  continuous compactly supported `ψ`.
 * `TauCeti.setLIntegral_closedBall_enorm_sub_rpow`: the lower integral with any centre, over a
   closed ball.
 * `TauCeti.lintegral_setLIntegral_enorm_sub_rpow_le`: an upper bound
@@ -92,7 +94,7 @@ at most `|x - Re e| ^ s`.
   dominated almost everywhere by `C ‖x - y‖ ^ s` is `Lʳ` for every finite `r` with `-d < s r`.
 * `Bornology.IsBounded.memLp_norm_inv_restrict`, `TauCeti.not_memLp_norm_inv_closedBall`:
   `‖x‖⁻¹` is `Lʳ` on bounded sets for `r < dim E`, and not near the origin for `r ≥ dim E`.
-* `TauCeti.not_memLp_norm_rpow_neg_smul`: if `χ = 1` near the origin, `‖x‖ ^ (-b) χ(x)` is not
+* `TauCeti.not_memLp_norm_rpow_neg_smul`: if `‖χ‖ = 1` near the origin, `‖x‖ ^ (-b) χ(x)` is not
   `L^q` when `dim E ≤ b q`.
 * `Bornology.IsBounded.memLp_norm_rpow_restrict`,
   `Bornology.IsBounded.memLp_norm_rpow_restrict_iff`: `‖x‖ ^ s` is `Lᵖ` on a bounded
@@ -333,6 +335,15 @@ theorem locallyIntegrable_norm_sub_rpow {s : ℝ} (hs : -(Module.finrank ℝ E :
   intro K hK
   obtain ⟨R, hKR⟩ := hK.isBounded.subset_ball x
   exact (integrableOn_norm_sub_rpow_ball (mu := mu) hs x).mono_set hKR
+
+/-- For `s > -dim E` and a continuous compactly supported `ψ`, the cut-off power
+`x ↦ ‖x‖ ^ s ψ(x)` is integrable. -/
+theorem integrable_norm_rpow_smul {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {s : ℝ}
+    (hs : -(Module.finrank ℝ E : ℝ) < s) {ψ : E → F} (hψ : Continuous ψ)
+    (hψc : HasCompactSupport ψ) : Integrable (fun x : E ↦ ‖x‖ ^ s • ψ x) mu := by
+  have := locallyIntegrable_norm_sub_rpow (mu := mu) hs 0
+  simp only [zero_sub, norm_neg] at this
+  exact this.integrable_smul_right_of_hasCompactSupport hψ hψc
 
 /-- The kernel with pole `x` and exponent `s > -dim E` is integrable on every bounded set. -/
 theorem integrableOn_norm_sub_rpow_of_isBounded {s : ℝ} (hs : -(Module.finrank ℝ E : ℝ) < s)
@@ -746,9 +757,10 @@ theorem not_memLp_norm_inv_closedBall [Nontrivial E] {ε : ℝ} (hε : 0 < ε) {
     (closedBall_mem_nhds 0 hε) (by simp)).1 h2).trans_eq (by simp))
 
 /-- A power singularity `‖x‖ ^ (-b)` with `b q ≥ dim E` is not in `L^q` near the origin: if
-`χ = 1` near `0`, the function `‖x‖ ^ (-b) χ(x)` is not in `L^q`. -/
-theorem not_memLp_norm_rpow_neg_smul [Nontrivial E] {b : ℝ} {q : ℝ≥0∞}
-    (hbq : Module.finrank ℝ E ≤ b * q.toReal) {χ : E → ℂ} (hχ : χ =ᶠ[𝓝 0] 1) :
+`‖χ‖ = 1` near `0`, the function `‖x‖ ^ (-b) χ(x)` is not in `L^q`. -/
+theorem not_memLp_norm_rpow_neg_smul [Nontrivial E] {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] {b : ℝ} {q : ℝ≥0∞} (hbq : Module.finrank ℝ E ≤ b * q.toReal) {χ : E → F}
+    (hχ : ∀ᶠ x in 𝓝 0, ‖χ x‖ = 1) :
     ¬ MemLp (fun x : E ↦ ‖x‖ ^ (-b) • χ x) q mu := by
   intro hmem
   have hd : (0 : ℝ) < Module.finrank ℝ E := Nat.cast_pos.2 Module.finrank_pos
@@ -763,7 +775,7 @@ theorem not_memLp_norm_rpow_neg_smul [Nontrivial E] {b : ℝ} {q : ℝ≥0∞}
   have h := (isBounded_ball.memLp_norm_rpow_restrict_iff (ball_mem_nhds (0 : E) hr) hq
     (mu := mu) (s := -b)).1 <| (hmem.norm.restrict (ball 0 r)).ae_eq <|
       (ae_restrict_mem measurableSet_ball).mono fun x hx ↦ by
-        rw [hχr x hx, Pi.one_apply, norm_smul, norm_one, mul_one, Real.norm_of_nonneg
+        rw [norm_smul, hχr x hx, mul_one, Real.norm_of_nonneg
           (Real.rpow_nonneg (norm_nonneg x) _)]
   linarith
 
