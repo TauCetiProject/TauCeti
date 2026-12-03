@@ -212,7 +212,7 @@ theorem comapOfIso_coordinateMap (T : SplitMaximalTorus R L r) (e : H ≅ L) :
 underlying the isomorphism. -/
 theorem hom_comapOfIso_coordinateMap (T : SplitMaximalTorus R L r) (e : H ≅ L) :
     (T.comapOfIso e).coordinateMap.hom =
-      T.coordinateMap.hom.comp (CommHopfAlgCat.ofIso e : H →ₐc[R] L) := by
+      T.coordinateMap.hom.comp (CommHopfAlgCat.ofIso e).toBialgHom := by
   rw [comapOfIso_coordinateMap, CommHopfAlgCat.hom_comp, CommHopfAlgCat.coe_ofIso]
 
 /-- The defining ideal of the transported torus is the pullback of the original defining ideal

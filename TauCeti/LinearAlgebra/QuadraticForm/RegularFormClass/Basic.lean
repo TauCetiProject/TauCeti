@@ -175,7 +175,7 @@ noncomputable def _root_.QuadraticForm.orthogonalPairIsometryEquiv
   map_app' c := by
     -- Unfold the restriction and the range equivalence, so that the goal is about `Q` applied to
     -- the linear combination `c 0 • x + c 1 • y` itself.
-    simp only [QuadraticMap.restrict_apply, LinearMap.toFun_eq_coe, LinearEquiv.coe_coe,
+    simp only [QuadraticMap.restrict_apply, LinearMap.toFun_eq_coe, LinearEquiv.coe_toLinearMap,
       LinearEquiv.ofInjective_apply]
     simp only [Fintype.linearCombination_apply, Fin.sum_univ_two, Matrix.cons_val_zero,
       Matrix.cons_val_one, Matrix.cons_val_fin_one, QuadraticMap.map_add, QuadraticMap.map_smul,

@@ -146,6 +146,13 @@ variable {A} {D C : FiniteRankAtlas 𝕜 Y}
 @[simp] theorem fiberMap_pullbackMap (g : A ⟶ D) (x : X) :
     (pullbackMap f g).fiberMap x = g.fiberMap (f x) := (rfl)
 
+/-- The pulled-back bundle map acts on the fibre at `x` as the continuous linear fibre map of the
+original map at `f x`. -/
+@[simp] theorem fiberCLM_pullbackMap (g : A ⟶ D) (x : X) :
+    (pullbackMap f g).fiberCLM x = g.fiberCLM (f x) :=
+  ContinuousLinearMap.ext fun v ↦
+    ((pullbackMap f g).fiberCLM_apply x v).trans (g.fiberCLM_apply (f x) v).symm
+
 /-- The canonical lifts intertwine a pulled-back bundle map with the original one. -/
 @[simp] theorem pullbackLift_totalSpaceMap (g : A ⟶ D)
     (p : TotalSpace Unit (A.pullback f).Fiber) :

@@ -28,7 +28,9 @@ topology of a finite-dimensional vector space. It is a vector bundle with model 
 * every trivialization `e` of `E` in its atlas induces a trivialization
   `TauCeti.DetBundle.trivialization e` of `det E` over the same base set, which reads
   `v₁ ∧ ⋯ ∧ vᵣ` over `x` as the determinant of `(e v₁, …, e vᵣ)` in the fixed basis
-  `Module.finBasis 𝕜 F` of the model fibre (`TauCeti.DetBundle.chartCoord_ιMulti`);
+  `Module.finBasis 𝕜 F` of the model fibre (`TauCeti.DetBundle.chartCoord_ιMulti`), and every
+  trivialization in the atlas of `det E` arises this way
+  (`TauCeti.DetBundle.exists_eq_trivialization_of_memTrivializationAtlas`);
 * its coordinate changes are the determinants of the coordinate changes of `E`
   (`TauCeti.DetBundle.coordChangeL_trivialization`).
 
@@ -369,6 +371,16 @@ theorem trivialization_baseSet (e : Trivialization F (π F E)) [MemTrivializatio
 theorem trivialization_toPretrivialization (e : Trivialization F (π F E))
     [MemTrivializationAtlas e] :
     (trivialization (𝕜 := 𝕜) e).toPretrivialization = pretrivialization e := (rfl)
+
+/-- The atlas of the determinant line consists of the trivializations induced from the atlas of
+`E`. -/
+theorem exists_eq_trivialization_of_memTrivializationAtlas
+    {t : Trivialization 𝕜 (π 𝕜 (DetBundle 𝕜 F E))} (ht : MemTrivializationAtlas t) :
+    ∃ (e : Trivialization F (π F E)) (_ : MemTrivializationAtlas e), t = trivialization e := by
+  obtain ⟨_, h, rfl⟩ := ht.out
+  obtain ⟨e, he, rfl⟩ := mem_pretrivializationAtlas_vectorPrebundle.mp h
+  exact ⟨e, he, Trivialization.toPretrivialization_injective
+    (trivialization_toPretrivialization e).symm⟩
 
 /-- The preferred trivialization of the determinant line at `x` is induced by the preferred
 trivialization of `E` at `x`. -/

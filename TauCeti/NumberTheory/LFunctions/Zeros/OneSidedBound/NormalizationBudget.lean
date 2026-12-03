@@ -44,15 +44,13 @@ theorem sum_smallNonsplitPrimes_eq_sum_filter_primesLE {M : Type*} [AddCommMonoi
     (d : ℕ) [Fact d.Prime] {X A : ℕ} (hXA : X ≤ A + 1) (f : ℕ → M) :
     (∑ p ∈ smallNonsplitPrimes d X, f p.val) =
       ∑ p ∈ (Nat.primesLE A).filter (fun p : ℕ ↦ (p : ℝ) < X ∧ legendreSym d p ≠ 1), f p := by
-  classical
-  let e := Function.Embedding.subtype Nat.Prime
-  have hmap : (smallNonsplitPrimes d X).map e =
-      (Nat.primesLE A).filter (fun p : ℕ ↦ (p : ℝ) < X ∧ legendreSym d p ≠ 1) := by
-    rw [smallNonsplitPrimes, Finset.subtype_map]
-    ext p
-    simp only [mem_filter, Nat.mem_primesBelow, Nat.mem_primesLE, Nat.cast_lt]
-    grind
-  exact (Finset.sum_map _ e f).symm.trans (congrArg (fun s ↦ ∑ p ∈ s, f p) hmap)
+  change (∑ p ∈ ((Nat.primesBelow X).filter (fun p : ℕ ↦ legendreSym d p ≠ 1)).subtype Nat.Prime,
+    f p.val) = _
+  rw [Finset.sum_subtype_eq_sum_filter]
+  congr 1
+  ext p
+  simp only [mem_filter, Nat.mem_primesBelow, Nat.mem_primesLE, Nat.cast_lt]
+  grind
 
 /-- If each loss in the normalizing product is bounded by the allowed loss for the chain,
 its total contribution to the real logarithm costs at most `f * (x * b) * log b ^ 3`.

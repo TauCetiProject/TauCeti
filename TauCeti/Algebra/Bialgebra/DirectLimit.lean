@@ -72,13 +72,13 @@ sum, which carries the coalgebra structure `Module.DirectLimit.instCoalgebra`. T
 `DirectLimit A f` is formed with the coercion of the linear maps `f i j h` to functions. -/
 noncomputable def moduleDirectLimitLinearEquiv [DecidableEq ι] :
     DirectLimit A f ≃ₗ[R]
-      Module.DirectLimit A fun i j h ↦ ((f i j h : A i →ₗc[R] A j) : A i →ₗ[R] A j) :=
+      Module.DirectLimit A fun i j h ↦ ((f i j h).toCoalgHom : A i →ₗ[R] A j) :=
   .ofLinearMap
     (Module.lift R ι A f (fun i ↦ Module.DirectLimit.of R ι A _ i) fun _ j h x ↦ by
       rw [← Module.DirectLimit.of_f (j := j) (hij := h) (x := x), LinearMap.coe_ofClass,
-        CoalgHom.coe_ofClass])
+        BialgHom.coe_toCoalgHom])
     (Module.DirectLimit.lift R ι A _ (fun i ↦ Module.of R ι A f i) fun _ _ _ _ ↦ by
-      rw [LinearMap.coe_ofClass, CoalgHom.coe_ofClass, Module.of_f])
+      rw [LinearMap.coe_ofClass, BialgHom.coe_toCoalgHom, Module.of_f])
     (by
       ext i x
       simp only [LinearMap.comp_apply, LinearMap.id_apply]
