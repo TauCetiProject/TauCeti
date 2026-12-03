@@ -25,6 +25,8 @@ Mathlib's `incMatrix` at the edges), `Q = U Uᵀ` over each non-associative semi
 ## Main definitions
 
 * `SimpleGraph.signlessLapMatrix`: the signless Laplacian `Q = D + A`.
+* `SimpleGraph.edgeLapMatrix` and `SimpleGraph.edgeSignlessLapMatrix`: outer products of the
+  difference and sum, respectively, of the coordinate vectors at the endpoints of an edge.
 
 ## Main results
 
@@ -41,6 +43,11 @@ Mathlib's `incMatrix` at the edges), `Q = U Uᵀ` over each non-associative semi
 * `SimpleGraph.signlessLapMatrix_mulVec_eq_zero_iff`: over a linearly and strictly ordered ring,
   `Q u = 0` if and only if `u_x + u_y = 0` for every edge `xy`.
 * `SimpleGraph.unsignedIncMatrix_mul_transpose`: `U Uᵀ = Q`.
+* `SimpleGraph.lapMatrix_eq_sum_edgeLapMatrix` and
+  `SimpleGraph.signlessLapMatrix_eq_sum_edgeSignlessLapMatrix`: the two Laplacians are sums
+  of their edge outer products, using the unsigned incidence factorization for the signless case.
+* `SimpleGraph.posSemidef_edgeLapMatrix` and `SimpleGraph.posSemidef_edgeSignlessLapMatrix`:
+  the edge outer products are positive semidefinite over a star-ordered ring.
 * `SimpleGraph.signDiagonal_mul_lapMatrix_mul_signDiagonal`: `S L S = Q` for the sign matrix `S`
   of a proper `2`-colouring.
 
@@ -60,7 +67,78 @@ open Finset Matrix
 
 namespace SimpleGraph
 
-variable {V : Type*} [Fintype V] [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
+variable {V : Type*}
+
+/-- The contribution of an unordered edge to the Laplacian: the outer product of the
+difference of its endpoint coordinate vectors with itself. -/
+noncomputable def edgeLapMatrix (R : Type*) [NonAssocRing R] : Sym2 V → Matrix V V R :=
+  open scoped Classical in
+  Sym2.lift ⟨fun x y ↦
+    vecMulVec (Pi.single x 1 - Pi.single y 1) (Pi.single x 1 - Pi.single y 1), fun x y ↦ by
+      classical
+      dsimp only
+      rw [← neg_sub (Pi.single x 1 : V → R) (Pi.single y 1), neg_vecMulVec, vecMulVec_neg,
+        neg_neg]⟩
+
+/-- The contribution of an unordered edge to the signless Laplacian: the outer product of the
+sum of its endpoint coordinate vectors with itself. -/
+noncomputable def edgeSignlessLapMatrix (R : Type*) [AddZeroClass R] [One R] [Mul R] :
+    Sym2 V → Matrix V V R :=
+  open scoped Classical in
+  Sym2.lift ⟨fun x y ↦
+    vecMulVec (Pi.single x 1 + Pi.single y 1) (Pi.single x 1 + Pi.single y 1),
+    fun _ _ ↦ congrArg (fun u ↦ vecMulVec u u) (funext fun i ↦ by
+      simp only [Pi.add_apply, Pi.single_apply]
+      split_ifs <;> simp only [zero_add, add_zero])⟩
+
+/-- The edge Laplacian of `s(x, y)` is the outer product of `eₓ - eᵧ` with itself. -/
+@[simp]
+theorem edgeLapMatrix_mk [DecidableEq V] (R : Type*) [NonAssocRing R] (x y : V) :
+    edgeLapMatrix R s(x, y) =
+      vecMulVec (Pi.single x 1 - Pi.single y 1) (Pi.single x 1 - Pi.single y 1) := by
+  cases Subsingleton.elim (inferInstance : DecidableEq V) (Classical.decEq V)
+  rfl
+
+/-- The signless edge Laplacian of `s(x, y)` is the outer product of `eₓ + eᵧ` with itself. -/
+@[simp]
+theorem edgeSignlessLapMatrix_mk [DecidableEq V] (R : Type*) [AddZeroClass R] [One R] [Mul R]
+    (x y : V) :
+    edgeSignlessLapMatrix R s(x, y) =
+      vecMulVec (Pi.single x 1 + Pi.single y 1) (Pi.single x 1 + Pi.single y 1) := by
+  cases Subsingleton.elim (inferInstance : DecidableEq V) (Classical.decEq V)
+  rfl
+
+/-- For distinct endpoints, the edge Laplacians agree on the diagonal and have opposite
+entries off the diagonal. -/
+theorem edgeLapMatrix_apply_eq_ite_of_not_isDiag [DecidableEq V] (R : Type*) [NonAssocRing R]
+    {e : Sym2 V} (he : ¬ e.IsDiag) (i j : V) :
+    edgeLapMatrix R e i j =
+      if i = j then edgeSignlessLapMatrix R e i j else -edgeSignlessLapMatrix R e i j := by
+  induction e using Sym2.ind with | _ x y =>
+    have hxy : x ≠ y := fun h ↦ he (Sym2.mk_isDiag_iff.mpr h)
+    simp only [edgeLapMatrix_mk, edgeSignlessLapMatrix_mk, vecMulVec_apply,
+      Pi.add_apply, Pi.sub_apply, Pi.single_apply]
+    split_ifs <;> simp_all [eq_comm]
+
+/-- Every edge Laplacian is positive semidefinite over a star-ordered ring. -/
+theorem posSemidef_edgeLapMatrix (R : Type*) [Ring R] [PartialOrder R] [StarRing R]
+    [StarOrderedRing R] (e : Sym2 V) : (edgeLapMatrix R e).PosSemidef := by
+  classical
+  induction e using Sym2.ind with | _ x y =>
+    rw [edgeLapMatrix_mk]
+    have h := posSemidef_vecMulVec_self_star (Pi.single x 1 - Pi.single y 1 : V → R)
+    simpa only [star_sub, Pi.star_single, star_one] using h
+
+/-- Every signless edge Laplacian is positive semidefinite over a star-ordered ring. -/
+theorem posSemidef_edgeSignlessLapMatrix (R : Type*) [Ring R] [PartialOrder R] [StarRing R]
+    [StarOrderedRing R] (e : Sym2 V) : (edgeSignlessLapMatrix R e).PosSemidef := by
+  classical
+  induction e using Sym2.ind with | _ x y =>
+    rw [edgeSignlessLapMatrix_mk]
+    have h := posSemidef_vecMulVec_self_star (Pi.single x 1 + Pi.single y 1 : V → R)
+    simpa only [star_add, Pi.star_single, star_one] using h
+
+variable [Fintype V] [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
 
 /-- The signless Laplacian `Q = D + A` of a simple graph: the sum of the degree matrix and the
 adjacency matrix. -/
@@ -168,6 +246,44 @@ theorem unsignedIncMatrix_mul_transpose (R : Type*) [NonAssocSemiring R] :
       (fun e _ he ↦ Set.indicator_of_notMem he _) (fun h ↦ (h (mem_univ _)).elim)]
     simp
   · exact sum_eq_zero fun e _ ↦ G.incMatrix_apply_mul_incMatrix_apply_of_not_adj hij ha
+
+/-- The signless Laplacian is the sum of its edge contributions over `G.edgeFinset`. -/
+theorem signlessLapMatrix_eq_sum_edgeSignlessLapMatrix (R : Type*) [NonAssocSemiring R] :
+    G.signlessLapMatrix R = ∑ e ∈ G.edgeFinset, edgeSignlessLapMatrix R e := by
+  rw [← G.unsignedIncMatrix_mul_transpose]
+  ext i j
+  simp only [Matrix.mul_apply, transpose_apply, unsignedIncMatrix_apply, Matrix.sum_apply]
+  rw [← sum_subtype G.edgeFinset (fun _ ↦ mem_edgeFinset)
+    (fun e ↦ (if i ∈ e then 1 else 0 : R) * (if j ∈ e then 1 else 0))]
+  refine sum_congr rfl fun e he ↦ ?_
+  induction e using Sym2.ind with | _ x y =>
+    have hxy : x ≠ y := ((mem_edgeSet (G := G)).mp (mem_edgeFinset.mp he)).ne
+    have h (k : V) : (if k ∈ s(x, y) then 1 else 0 : R) =
+        (Pi.single x 1 + Pi.single y 1 : V → R) k := by
+      simp only [Sym2.mem_iff, Pi.add_apply, Pi.single_apply]
+      split_ifs <;> simp_all
+    rw [h i, h j, edgeSignlessLapMatrix_mk, vecMulVec_apply]
+
+/-- The Laplacian is the sum of its edge contributions over `G.edgeFinset`. -/
+theorem lapMatrix_eq_sum_edgeLapMatrix (R : Type*) [NonAssocRing R] :
+    G.lapMatrix R = ∑ e ∈ G.edgeFinset, edgeLapMatrix R e := by
+  ext i j
+  have hsum : (∑ e ∈ G.edgeFinset, edgeLapMatrix R e i j) =
+      ∑ e ∈ G.edgeFinset,
+        if i = j then edgeSignlessLapMatrix R e i j else -edgeSignlessLapMatrix R e i j :=
+    sum_congr rfl fun _ he ↦
+      edgeLapMatrix_apply_eq_ite_of_not_isDiag R (G.not_isDiag_of_mem_edgeFinset he) i j
+  have hQ (i j : V) : G.signlessLapMatrix R i j =
+      ∑ e ∈ G.edgeFinset, edgeSignlessLapMatrix R e i j := by
+    rw [G.signlessLapMatrix_eq_sum_edgeSignlessLapMatrix, Matrix.sum_apply]
+  rw [Matrix.sum_apply, hsum]
+  rcases eq_or_ne i j with rfl | hij
+  · simp only [eq_self, ite_true]
+    rw [← hQ, signlessLapMatrix_apply_self]
+    simp [lapMatrix, degMatrix]
+  · simp only [ite_eq_right hij, sum_neg_distrib]
+    rw [← hQ, G.signlessLapMatrix_apply_of_ne hij]
+    simp [lapMatrix, degMatrix, hij]
 
 /-- **Sign conjugation.** For a proper `2`-colouring `c` with sign matrix
 `S = diag(if c x then -1 else 1)`, the conjugate `S L S` of the Laplacian is the signless
