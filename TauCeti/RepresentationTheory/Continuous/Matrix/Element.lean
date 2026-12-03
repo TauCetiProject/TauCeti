@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.l2Space
-public import TauCeti.RepresentationTheory.Continuous.MatrixCoefficient
+public import TauCeti.RepresentationTheory.Continuous.Matrix.Coefficient
 import Mathlib.Analysis.Normed.Module.FiniteDimension
 import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Basic
 
@@ -32,6 +32,7 @@ inner product and assumes continuity in the operator norm; the bridge
   `ContRepresentation.summable_norm_matrixElement_mul`: the **addition theorem**
   `D_{mn}(gh) = Σₖ D_{mk}(g) D_{kn}(h)`, with absolute convergence.
 * `ContRepresentation.matrixElement_one`: `D_{mn}(1) = δ_{mn}`.
+* `ContRepresentation.matrixElement_trivial`: the trivial representation has `D_{mn}(g) = δ_{mn}`.
 * `ContRepresentation.matrixElement_inv`: for a unitary representation of a group,
   `D_{mn}(g⁻¹) = conj D_{nm}(g)`.
 * `ContRepresentation.isUnitary_iff_hasSum_matrixElement`: the **unitarity relations**: `U` is
@@ -70,7 +71,7 @@ open scoped InnerProductSpace ComplexConjugate
 
 namespace ContRepresentation
 
-variable {𝕜 G H ι : Type*} [RCLike 𝕜] [NormedAddCommGroup H] [InnerProductSpace 𝕜 H]
+variable {𝕜 G H ι ι' : Type*} [RCLike 𝕜] [NormedAddCommGroup H] [InnerProductSpace 𝕜 H]
 
 section Monoid
 
@@ -110,6 +111,12 @@ theorem matrixElement_one [DecidableEq ι] (U : ContRepresentation 𝕜 G H)
   simpa only [matrixElement_def, map_one, one_apply_eq_self] using
     orthonormal_iff_ite.mp e.orthonormal m n
 
+/-- For the trivial representation, `D_{mn}(g) = δ_{mn}` for every `g`. -/
+@[simp]
+theorem matrixElement_trivial [DecidableEq ι] (e : HilbertBasis ι 𝕜 H) (m n : ι) (g : G) :
+    (trivial 𝕜 G H).matrixElement e m n g = if m = n then 1 else 0 := by
+  simpa only [matrixElement_def, trivial_apply] using
+    orthonormal_iff_ite.mp e.orthonormal m n
 
 /-- **Addition theorem.** `D_{mn}(gh) = Σₖ D_{mk}(g) D_{kn}(h)`. -/
 theorem hasSum_matrixElement_mul (U : ContRepresentation 𝕜 G H)
@@ -136,7 +143,7 @@ theorem hasSum_matrixElement_mul_inner (U : ContRepresentation 𝕜 G H)
 elements in `e'` are the iterated sums `D'_{m'm}(g) = Σⱼ conj c_{jm'} (Σₖ D_{jk}(g) c_{km})`;
 the inner sums are `hasSum_matrixElement_mul_inner`. -/
 theorem hasSum_matrixElement_basis_change (U : ContRepresentation 𝕜 G H)
-    (e e' : HilbertBasis ι 𝕜 H) (m' m : ι) (g : G) :
+    (e : HilbertBasis ι 𝕜 H) (e' : HilbertBasis ι' 𝕜 H) (m' m : ι') (g : G) :
     HasSum (fun j => conj ⟪e j, e' m'⟫_𝕜 *
         ∑' k, U.matrixElement e j k g * ⟪e k, e' m⟫_𝕜) (U.matrixElement e' m' m g) := by
   rw [matrixElement_def]
