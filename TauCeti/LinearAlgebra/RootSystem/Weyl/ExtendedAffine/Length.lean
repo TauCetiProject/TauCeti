@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Affine.Coxeter
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.ExtendedAffine.Semidirect
+import Mathlib.Data.Int.Interval
 
 /-!
 # Length on extended affine Weyl groups
