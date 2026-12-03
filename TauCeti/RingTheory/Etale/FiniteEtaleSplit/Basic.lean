@@ -286,7 +286,7 @@ theorem baseChange (S : Type*) [CommRing S] [Algebra R S] (h : IsTotallySplit R 
     (TauCeti.Algebra.TensorProduct.tensorPiQuotEquiv S (fun k ↦ Ideal.span {1 - e k})).trans <|
       AlgEquiv.piCongrRight fun k ↦ Ideal.quotientEquivAlgOfEq S (by simp [Ideal.map_span])
 
-open TensorProduct in
+open _root_.TensorProduct in
 /-- If an `R`-algebra `S` becomes totally split over an `R`-algebra `B`, then it stays totally
 split over every `B`-algebra `C` compatible with `R`: `C ⊗[R] S` is the base change of `B ⊗[R] S`
 from `B` to `C`. -/
