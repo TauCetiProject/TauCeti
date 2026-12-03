@@ -40,9 +40,9 @@ edge `X ⟶ Y` of both triangles this is the given square, and the long edges ar
 
 Some special cases are checked. The mapping cone and the mapping cocone of an identity are zero
 vertices of the dg nerve. If `X` is zero, then the edge from `Y` to the mapping cone of `f` is an
-equivalence. If `Y` is zero, then the third map of the mapping cone triangle is an equivalence from
-the mapping cone of `f` to `X⟦1⟧`, and it carries the filling cochain to minus the canonical
-degree `-1` cochain from `X` to `X⟦1⟧`.
+equivalence. For every `f`, the third map of the mapping cone triangle carries the filling cochain
+to minus the canonical degree `-1` cochain from `X` to `X⟦1⟧`; if `Y` is zero, then this map is an
+equivalence from the mapping cone of `f` to `X⟦1⟧`.
 
 ## References
 
@@ -94,8 +94,8 @@ private lemma eq_fst {e : dgCycles R (mappingCocone f) X}
 
 /-! ### The Hom complex into the mapping cone -/
 
-/-- On the shifted source summand, the comparison for the Hom complex into the mapping cone is, up
-to the Koszul sign, composition with the filling cochain of the cone triangle. -/
+/-- On the shifted `Hom(Z, X)` summand, the comparison for the Hom complex into the mapping cone is,
+up to the Koszul sign, composition with the filling cochain of the cone triangle. -/
 theorem linearHomComplexMappingConeIso_hom_f_inl_eq_dgComp {γ : DGHom R (-1) X (mappingCone f)}
     (hγ : (mappingConeTriangle R f).coh 0 2 {1} (-1) (by decide) (by decide) (by simp) ≍ γ)
     (n m : ℤ) (hm : m + -1 = n) (a : DGHom R m Z X) :
@@ -107,8 +107,8 @@ theorem linearHomComplexMappingConeIso_hom_f_inl_eq_dgComp {γ : DGHom R (-1) X 
     Int.units_mul_self, one_smul]
   exact linearHomComplexMappingConeIso_hom_f_inl R f Z n a
 
-/-- On the target summand, the comparison for the Hom complex into the mapping cone is composition
-with the edge from `Y` to the mapping cone in the cone triangle. -/
+/-- On the `Hom(Z, Y)` summand, the comparison for the Hom complex into the mapping cone is
+composition with the edge from `Y` to the mapping cone in the cone triangle. -/
 theorem linearHomComplexMappingConeIso_hom_f_inr_eq_dgComp {e : dgCycles R Y (mappingCone f)}
     (he : (dgNerve R (CochainComplex C ℤ)).δ 0 (mappingConeTriangle R f) =
       DGNerve.Simplex.edge e) (n : ℤ) (b : DGHom R n Z Y) :
@@ -175,8 +175,8 @@ theorem dgComp_linearHomComplexMappingCoconeIso_hom_f_coh {γ : DGHom R (-1) (ma
 
 /-! ### The Hom complex out of the mapping cocone -/
 
-/-- On the target summand, the inverse comparison for the Hom complex out of the mapping cocone is
-composition with the edge from the mapping cocone to `X` in the cocone triangle. -/
+/-- On the `Hom(X, Z)` summand, the inverse comparison for the Hom complex out of the mapping cocone
+is composition with the edge from the mapping cocone to `X` in the cocone triangle. -/
 theorem linearHomComplexMappingCoconePrecompIso_inv_f_inr_eq_dgComp
     {e : dgCycles R (mappingCocone f) X}
     (he : (dgNerve R (CochainComplex C ℤ)).δ 2 (mappingCoconeTriangle R f) =
@@ -190,8 +190,9 @@ theorem linearHomComplexMappingCoconePrecompIso_inv_f_inr_eq_dgComp
   exact (congrArg (fun g ↦ (g.f n).hom a) h.symm).trans
     (linearHomComplexPrecomp_f_apply (mappingCocone.fst f) Z n a)
 
-/-- On the shifted source summand, the inverse comparison for the Hom complex out of the mapping
-cocone is composition with the filling cochain of the cocone triangle. -/
+/-- On the shifted `Hom(Y, Z)` summand (the source of precomposition by `f`), the inverse comparison
+for the Hom complex out of the mapping cocone is composition with the filling cochain of the cocone
+triangle. -/
 theorem linearHomComplexMappingCoconePrecompIso_inv_f_inl_eq_dgComp
     {γ : DGHom R (-1) (mappingCocone f) Y}
     (hγ : (mappingCoconeTriangle R f).coh 0 2 {1} (-1) (by decide) (by decide) (by simp) ≍ γ)

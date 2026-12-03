@@ -31,6 +31,8 @@ compares the mapping cone of the first map with the third term.
 
 ## Main results
 
+* `CochainComplex.mappingCocone.inl_v_fst_f_apply`, `inl_v_snd_v_apply`, `inr_v_fst_f_apply` and
+  `inr_v_snd_v_apply`: the composites of the inclusions and the projections, on elements.
 * `CochainComplex.mappingCocone.fst_f`, `CochainComplex.mappingCocone.snd_v`: the components of
   the projections of the mapping cocone are those of the mapping cone.
 * `CochainComplex.mappingCocone.shiftFunctor_map_mappingCone_map_comp_fst` and
@@ -79,6 +81,9 @@ open CategoryTheory Limits HomologicalComplex
 namespace CochainComplex.mappingCocone
 
 open HomComplex
+
+-- The composites of the inclusions and the projections, on elements of a concrete category.
+attribute [elementwise (attr := simp)] inl_v_fst_f inl_v_snd_v inr_v_fst_f inr_v_snd_v
 
 section
 

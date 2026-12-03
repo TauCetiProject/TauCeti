@@ -35,6 +35,8 @@ whose cones are acyclic.
 
 ## Main results
 
+* `CochainComplex.mappingCone.inl_v_fst_v_apply`, `inl_v_snd_v_apply`, `inr_f_fst_v_apply` and
+  `inr_f_snd_v_apply`: the composites of the inclusions and the projections, on elements.
 * `CochainComplex.mappingCone.inrCompHomotopy`: the standard null-homotopy of the composite of
   `f` with the right inclusion into its mapping cone.
 * `CochainComplex.mappingCone.nonempty_homotopy_id_zero_of_isIso_quotient_map`: the mapping cone
@@ -111,6 +113,9 @@ open CategoryTheory CategoryTheory.Limits CategoryTheory.Pretriangulated Homolog
 universe v u
 
 namespace CochainComplex.mappingCone
+
+-- The composites of the inclusions and the projections, on elements of a concrete category.
+attribute [elementwise (attr := simp)] inl_v_fst_v inl_v_snd_v inr_f_fst_v inr_f_snd_v
 
 variable {C : Type u} [Category.{v} C] [Preadditive C] {K L : CochainComplex C ℤ} (f : K ⟶ L)
 

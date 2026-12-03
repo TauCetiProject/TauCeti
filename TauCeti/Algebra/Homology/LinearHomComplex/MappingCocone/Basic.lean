@@ -163,24 +163,17 @@ lemma linearHomComplexMappingCoconeIso_inv_f_snd_ofHom (g : Z ⟶ mappingCocone 
   -- Only the identity of the degree-zero term of the Hom complex is left to apply to `g`.
   rfl
 
-/-- On the source summand, the comparison is postcomposition with the degree-zero inclusion. -/
+/-- On the `Hom(Z, X)` summand, the comparison is postcomposition with the degree-zero inclusion. -/
 lemma linearHomComplexMappingCoconeIso_hom_f_inl (n : ℤ) (a : Cochain Z X n) :
     (dsimp% only [linearHomComplex_X]
       ((linearHomComplexMappingCoconeIso R f Z).hom.f n).hom
         (((mappingCocone.inl (linearHomComplexPostcomp R Z f)).v n n (add_zero n)).hom a)) =
       a.comp (mappingCocone.inl f) (add_zero n) := by
   rw [linearHomComplexMappingCoconeIso_hom_f_apply]
-  have hfst := congrArg (fun k ↦ k.hom a)
-    (mappingCocone.inl_v_fst_f (linearHomComplexPostcomp R Z f) n)
-  have hsnd := congrArg (fun k ↦ k.hom a)
-    (mappingCocone.inl_v_snd_v (linearHomComplexPostcomp R Z f) n (n + -1) rfl)
-  simp only [ModuleCat.hom_comp, LinearMap.comp_apply, ModuleCat.hom_id, ModuleCat.hom_zero,
-    LinearMap.id_apply, LinearMap.zero_apply] at hfst hsnd
-  rw [hfst, hsnd]
   apply (mappingCocone.ext_cochain_to_iff f n (n + -1) rfl).2
   constructor <;> simp
 
-/-- On the shifted target summand, the comparison is postcomposition with the degree-one
+/-- On the shifted `Hom(Z, Y)` summand, the comparison is postcomposition with the degree-one
 inclusion. -/
 lemma linearHomComplexMappingCoconeIso_hom_f_inr (n m : ℤ) (hm : m + 1 = n) (b : Cochain Z Y m) :
     (dsimp% only [linearHomComplex_X]
@@ -189,13 +182,6 @@ lemma linearHomComplexMappingCoconeIso_hom_f_inr (n m : ℤ) (hm : m + 1 = n) (b
       b.comp (mappingCocone.inr f).val hm := by
   obtain rfl : m = n + -1 := by omega
   rw [linearHomComplexMappingCoconeIso_hom_f_apply]
-  have hfst := congrArg (fun k ↦ k.hom b)
-    (mappingCocone.inr_v_fst_f (linearHomComplexPostcomp R Z f) (n + -1) n hm)
-  have hsnd := congrArg (fun k ↦ k.hom b)
-    (mappingCocone.inr_v_snd_v (linearHomComplexPostcomp R Z f) (n + -1) n hm)
-  simp only [ModuleCat.hom_comp, LinearMap.comp_apply, ModuleCat.hom_id, ModuleCat.hom_zero,
-    LinearMap.id_apply, LinearMap.zero_apply] at hfst hsnd
-  rw [hfst, hsnd]
   apply (mappingCocone.ext_cochain_to_iff f n (n + -1) rfl).2
   constructor <;> simp
 

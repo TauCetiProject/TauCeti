@@ -125,15 +125,6 @@ lemma linearHomComplexMappingConeIso_hom_f_inl (n : ℤ) (a : Cochain Z X (n + 1
         (((mappingCone.inl (linearHomComplexPostcomp R Z f)).v (n + 1) n (by omega)).hom a)) =
       a.comp (mappingCone.inl f) (by omega) := by
   rw [linearHomComplexMappingConeIso_hom_f_apply]
-  have hfst := congrArg (fun k ↦ k.hom a)
-    (mappingCone.inl_v_fst_v (linearHomComplexPostcomp R Z f) (n + 1) n rfl)
-  have hsnd := congrArg (fun k ↦ k.hom a)
-    (mappingCone.inl_v_snd_v (linearHomComplexPostcomp R Z f) (n + 1) n (by omega))
-  simp only [ModuleCat.hom_comp, LinearMap.comp_apply, ModuleCat.hom_id,
-    LinearMap.id_apply] at hfst
-  simp only [ModuleCat.hom_comp, LinearMap.comp_apply, ModuleCat.hom_zero,
-    LinearMap.zero_apply] at hsnd
-  rw [hfst, hsnd]
   apply (mappingCone.ext_cochain_to_iff f n (n + 1) rfl).2
   constructor <;> simp
 

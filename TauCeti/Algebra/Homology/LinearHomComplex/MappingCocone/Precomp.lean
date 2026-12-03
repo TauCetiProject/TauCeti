@@ -179,20 +179,14 @@ lemma linearHomComplexPrecomp_fst_comp_linearHomComplexMappingCoconePrecompIso_h
       mappingCone.inr (linearHomComplexPrecomp R f Z) := by
   rw [← Iso.eq_comp_inv]
   ext n (z : Cochain X Z n)
-  have hfst := congrArg (fun k ↦ k.hom z)
-    (mappingCone.inr_f_fst_v (linearHomComplexPrecomp R f Z) n (n + 1) rfl)
-  have hsnd := congrArg (fun k ↦ k.hom z)
-    (mappingCone.inr_f_snd_v (linearHomComplexPrecomp R f Z) n)
-  simp only [ModuleCat.hom_comp, LinearMap.comp_apply, ModuleCat.hom_id, ModuleCat.hom_zero,
-    LinearMap.id_apply, LinearMap.zero_apply] at hfst hsnd
   rw [HomologicalComplex.comp_f, ModuleCat.comp_apply,
-    linearHomComplexMappingCoconePrecompIso_inv_f_apply, hfst, hsnd,
-    linearHomComplexPrecomp_f_apply]
+    linearHomComplexMappingCoconePrecompIso_inv_f_apply, linearHomComplexPrecomp_f_apply]
   apply (mappingCocone.ext_cochain_from_iff f n (n + 1) (add_comm 1 n)).2
   constructor <;> simp
 
-/-- On the shifted target summand of the mapping cone, the inverse comparison is signed
-precomposition with the degree `-1` projection `mappingCocone.snd f`. -/
+/-- On the shifted `Hom(Y, Z)` summand of the mapping cone (the source of precomposition by `f`),
+the inverse comparison is signed precomposition with the degree `-1` projection
+`mappingCocone.snd f`. -/
 lemma linearHomComplexMappingCoconePrecompIso_inv_f_inl (n m : ℤ) (hm : m + -1 = n)
     (b : Cochain Y Z m) :
     dsimp% only [linearHomComplex_X]
@@ -200,13 +194,7 @@ lemma linearHomComplexMappingCoconePrecompIso_inv_f_inl (n m : ℤ) (hm : m + -1
         (((mappingCone.inl (linearHomComplexPrecomp R f Z)).v m n hm).hom b) =
       n.negOnePow • (mappingCocone.snd f).comp b (by omega)) := by
   obtain rfl : m = n + 1 := by omega
-  have hfst := congrArg (fun k ↦ k.hom b)
-    (mappingCone.inl_v_fst_v (linearHomComplexPrecomp R f Z) (n + 1) n rfl)
-  have hsnd := congrArg (fun k ↦ k.hom b)
-    (mappingCone.inl_v_snd_v (linearHomComplexPrecomp R f Z) (n + 1) n hm)
-  simp only [ModuleCat.hom_comp, LinearMap.comp_apply, ModuleCat.hom_id, ModuleCat.hom_zero,
-    LinearMap.id_apply, LinearMap.zero_apply] at hfst hsnd
-  rw [linearHomComplexMappingCoconePrecompIso_inv_f_apply, hfst, hsnd]
+  rw [linearHomComplexMappingCoconePrecompIso_inv_f_apply]
   apply (mappingCocone.ext_cochain_from_iff f n (n + 1) (add_comm 1 n)).2
   constructor <;> simp
 
