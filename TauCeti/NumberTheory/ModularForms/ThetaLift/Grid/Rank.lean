@@ -36,12 +36,12 @@ theorem card_gridIndex_le {enlarged : Bool} {r t i j m : ℕ} (hi : i ≤ m) (hj
     Nat.card (GridIndex enlarged r t i j) ≤ Nat.card (GridIndex true r t m m) := by
   rw [card_gridIndex, card_gridIndex]
   calc
-    _ ≤ (r + enlarged.toNat) + (m * (t + enlarged.toNat) + m * (t - enlarged.toNat)) :=
-      Nat.add_le_add_left (Nat.add_le_add (Nat.mul_le_mul_right _ hi) (Nat.mul_le_mul_right _ hj)) _
+    _ ≤ (r + enlarged.toNat) + (m * (t + enlarged.toNat) + m * (t - enlarged.toNat)) := by
+      gcongr
     _ ≤ _ := by
       cases enlarged
       · simp only [Bool.toNat_false, Bool.toNat_true, Nat.add_zero, Nat.sub_zero, ← Nat.mul_add]
-        exact Nat.add_le_add (Nat.le_succ _) (Nat.mul_le_mul_left _ (by omega))
+        gcongr ?_ + m * ?_ <;> omega
       · exact le_rfl
 
 /-- The enlarged terminal node has rank `r + 1 + 2mt` when `t` is positive. -/
@@ -55,13 +55,12 @@ theorem card_gridIndex_true_diag {r t m : ℕ} (ht : 0 < t) :
 /-- Every node in either grid has rank at most `2 * (k + m * (t + 1))` when the enlarged stem
 has rank at most `2 * k + m`. In particular this applies when `r + 1 = k + m`, so the bound is
 twice the terminal rank of the source chain. -/
-theorem card_gridIndex_le_two_mul_lastRank {enlarged : Bool} {r t i j k m : ℕ}
+theorem card_gridIndex_le_two_mul {enlarged : Bool} {r t i j k m : ℕ}
     (hr : r + 1 ≤ 2 * k + m) (hi : i ≤ m) (hj : j ≤ m) :
     Nat.card (GridIndex enlarged r t i j) ≤ 2 * (k + m * (t + 1)) := by
   apply (card_gridIndex_le hi hj).trans
-  rw [card_gridIndex, Bool.toNat_true, Nat.mul_add, Nat.mul_one, two_mul]
-  have h := Nat.mul_le_mul_left m (Nat.sub_le t 1)
-  omega
+  rw [card_gridIndex, Bool.toNat_true]
+  nlinarith [Nat.mul_le_mul_left m (Nat.sub_le t 1)]
 
 /-- The number of rectangular matrix data between two nodes of either grid is bounded by the
 residue cardinality raised to the square of twice the terminal rank of the source chain. The
@@ -73,15 +72,15 @@ theorem card_matrix_gridIndex_le {R : Type*} [Finite R] [Nonempty R]
       Nat.card R ^ (2 * (k + m * (t + 1))) ^ 2 := by
   rw [Matrix.card_matrix, pow_two (2 * (k + m * (t + 1)))]
   exact Nat.pow_le_pow_right Nat.card_pos
-    (Nat.mul_le_mul (card_gridIndex_le_two_mul_lastRank hr hi' hj')
-      (card_gridIndex_le_two_mul_lastRank hr hi hj))
+    (Nat.mul_le_mul (card_gridIndex_le_two_mul hr hi' hj')
+      (card_gridIndex_le_two_mul hr hi hj))
 
 /-- For column data, the exponent in the uniform matrix count is just twice the terminal rank,
 not its square. This is the count used when a turn introduces one column variable. -/
-theorem card_gridIndex_fun_le {R : Type*} [Finite R] [Nonempty R]
+theorem card_fun_gridIndex_le {R : Type*} [Finite R] [Nonempty R]
     {z : Bool} {r t i j k m : ℕ} (hr : r + 1 ≤ 2 * k + m) (hi : i ≤ m) (hj : j ≤ m) :
     Nat.card (GridIndex z r t i j → R) ≤ Nat.card R ^ (2 * (k + m * (t + 1))) := by
   rw [Nat.card_fun]
-  exact Nat.pow_le_pow_right Nat.card_pos (card_gridIndex_le_two_mul_lastRank hr hi hj)
+  exact Nat.pow_le_pow_right Nat.card_pos (card_gridIndex_le_two_mul hr hi hj)
 
 end TauCeti.ThetaLift
