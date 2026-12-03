@@ -53,7 +53,7 @@ order.
   `C ‖r‖ ⟨ξ⟩ ^ d' / (1 + ‖r‖ ⟨ξ⟩ ^ d)`. At large frequencies this is at most `C ⟨ξ⟩ ^ (d' - d)`,
   small since `d' < d`. On the remaining bounded set of frequencies it is at most a constant times
   `‖r‖`. So for small `r` it is at most `1 / 2`, and the Neumann series inverts `1 - r (p + q)`
-  with twice the bound (`NormedRing.isUnit_one_sub_mul_add_and_norm_inverse_le`). The
+  with twice the bound (`NormedRing.isUnit_add_and_norm_inverse_le`). The
   restriction to large `‖λ‖` cannot be removed: for `d > 0` the scalar symbol `p = ⟨ξ⟩ ^ d` is
   parameter-elliptic on the negative real axis, while for `q(x, ξ) = -2 χ(x)` of order `0`, with a
   cutoff `χ` equal to `1` at `0`, the value `1 - r (p + q)` vanishes at `x = 0`, `ξ = 0` and
@@ -305,7 +305,7 @@ theorem IsParameterElliptic.exists_pos_add_inclusion {p : Symbol n V V d}
   rw [not_not] at hx₀
   obtain ⟨hinv, hbound⟩ := hC₀ x hx₀ ξ r hrR
   -- `1 - r (P + Q)` perturbs `1 - r P` by `-(r Q)`, and `‖(1 - r P)⁻¹‖ ‖r Q‖ ≤ 1 / 2`.
-  set M := ‖(1 - r • P).inverse‖
+  set M := ‖(1 - r • P).inverse‖ with hMdef
   have hT : M ≤ C₀ / w := by
     rw [le_div_iff₀ (by positivity), mul_comm]
     exact hbound
@@ -319,13 +319,13 @@ theorem IsParameterElliptic.exists_pos_add_inclusion {p : Symbol n V V d}
       _ = (max C₀ 0 * B * (‖r‖ * (1 + ‖ξ‖ ^ 2) ^ (d' / 2))) / w := by ring
       _ ≤ (w / 2) / w := by gcongr
       _ = 1 / 2 := by field_simp [show w ≠ 0 by positivity]
-  have hsum : 1 - r • (P + Q) = (1 - 0) * (1 - r • P) + -(r • Q) := by
-    rw [sub_zero, one_mul, smul_add]
+  have hsum : 1 - r • (P + Q) = (1 - r • P) + -(r • Q) := by
+    rw [smul_add]
     abel
-  obtain ⟨hunit, hnorm⟩ := NormedRing.isUnit_one_sub_mul_add_and_norm_inverse_le (w := 0)
+  obtain ⟨hunit, hnorm⟩ := NormedRing.isUnit_add_and_norm_inverse_le (M := M)
     (d := -(r • Q)) (ContinuousLinearMap.isInvertible_iff_isUnit.1 hinv)
-    (by rw [ContinuousLinearMap.ringInverse_eq_inverse]) (by rw [norm_zero]; linarith)
-  rw [← hsum, norm_zero, sub_zero] at hnorm
+    (by rw [hMdef, ContinuousLinearMap.ringInverse_eq_inverse]) (by linarith)
+  rw [← hsum] at hnorm
   refine ⟨ContinuousLinearMap.isInvertible_iff_isUnit.2 (hsum ▸ hunit), ?_⟩
   rw [← ContinuousLinearMap.ringInverse_eq_inverse]
   calc w * ‖Ring.inverse (1 - r • (P + Q))‖ ≤ w * (M / (1 - M * ‖-(r • Q)‖)) := by gcongr

@@ -123,6 +123,14 @@ theorem isUnit_one_sub_mul_add_and_norm_inverse_le {a w d : R} {M : ℝ}
     rw [div_le_div_iff₀ (by linarith) (by linarith)]
     nlinarith [norm_nonneg d]
 
+/-- Perturbing a unit `a` with `‖a⁻¹‖ ≤ M` by `d` with `M * ‖d‖ < 1` gives a unit whose inverse has
+norm at most `M / (1 - M * ‖d‖)`. This is the case `w = 0` of
+`NormedRing.isUnit_one_sub_mul_add_and_norm_inverse_le`. -/
+theorem isUnit_add_and_norm_inverse_le {a d : R} {M : ℝ}
+    (ha : IsUnit a) (hM : ‖Ring.inverse a‖ ≤ M) (hd : M * ‖d‖ < 1) :
+    IsUnit (a + d) ∧ ‖Ring.inverse (a + d)‖ ≤ M / (1 - M * ‖d‖) := by
+  simpa using isUnit_one_sub_mul_add_and_norm_inverse_le (w := 0) ha hM (by simpa using hd)
+
 end NormedRing
 
 namespace TauCeti

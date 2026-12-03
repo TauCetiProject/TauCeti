@@ -103,8 +103,7 @@ theorem isInvertible_one_sub_smul (hP : IsSelfAdjoint P) (hw : 0 ≤ w)
     rw [le_inv_mul_iff₀ hκ, ← hsr]
     exact hP.mul_norm_le_norm_one_sub_smul_apply hw hPw hs v
   have hadj : ContinuousLinearMap.adjoint (1 - r • P) = 1 - conj r • P := by
-    rw [← ContinuousLinearMap.star_eq_adjoint, star_sub, star_one, star_smul, hP.star_eq,
-      Complex.star_def]
+    simp [← ContinuousLinearMap.star_eq_adjoint, hP.star_eq]
   have hinj : Function.Injective (ContinuousLinearMap.adjoint (1 - r • P)) := by
     rw [hadj]
     refine (injective_iff_map_eq_zero _).2 fun v hv ↦ norm_le_zero_iff.1 ?_
