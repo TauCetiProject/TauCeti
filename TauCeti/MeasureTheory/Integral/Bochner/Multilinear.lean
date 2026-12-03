@@ -74,9 +74,9 @@ private theorem integral_pi_fin {n : ℕ} {X E : Fin n → Type*}
     have hcons (t : X 0) (z : ∀ i : Fin n, X i.succ) :
         (fun i ↦ f i (((MeasurableEquiv.piFinSuccAbove X 0).symm (t, z)) i)) =
           Fin.cons (f 0 t) (fun i ↦ f i.succ (z i)) := by
-      have he : (MeasurableEquiv.piFinSuccAbove X 0).symm (t, z) = Fin.cons t z :=
-        (congrFun (MeasurableEquiv.piFinSuccAbove_symm_apply X 0) (t, z)).trans
-          (congrArg (fun e ↦ e (t, z)) (Fin.insertNthEquiv_zero X))
+      have he : (MeasurableEquiv.piFinSuccAbove X 0).symm (t, z) = Fin.cons t z := by
+        rw [MeasurableEquiv.piFinSuccAbove_symm_apply, Fin.insertNthEquiv_zero]
+        exact Fin.consEquiv_apply X (t, z)
       rw [he]
       funext i
       refine Fin.cases ?_ (fun j ↦ ?_) i <;> simp
@@ -110,7 +110,11 @@ theorem integral_pi {ι : Type*} [Fintype ι] {X E : ι → Type*}
     ⟨MultilinearMap.domDomCongrLinearEquiv' 𝕜 (.id 𝕜) E F e L.toMultilinearMap,
       L.coe_continuous.comp (Homeomorph.piCongrLeft (Y := E) e.symm).continuous⟩
   have hL (v : ∀ i, E i) : L' (fun j ↦ v (e.symm j)) = L v := by
-    exact congrArg L ((e.piCongrLeft' E).symm_apply_apply v)
+    -- Name the forward transport so simp can match `Equiv.symm_apply_apply`.
+    change L' ((e.piCongrLeft' E) v) = L v
+    rw [← coe_coe L']
+    simp only [L', MultilinearMap.domDomCongrLinearEquiv'_apply, MultilinearMap.coe_mk,
+      Function.comp_apply, Equiv.symm_apply_apply, coe_coe]
   calc
     _ = ∫ y, L (fun i ↦ f i (MeasurableEquiv.piCongrLeft X e.symm y i))
         ∂Measure.pi (fun j ↦ μ (e.symm j)) :=
