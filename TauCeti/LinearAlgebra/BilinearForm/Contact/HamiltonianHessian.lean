@@ -9,7 +9,7 @@ public import TauCeti.LinearAlgebra.BilinearForm.Isometry.OrthogonalExtension
 public import TauCeti.LinearAlgebra.SesquilinearForm.SymplecticNormal
 
 /-!
-# The normal Hessian of a quadratic Hamiltonian
+# The Hessian of a quadratic Hamiltonian on normal data
 
 Let `B` be a bilinear form on a space `V`, and let `(S, ω)` be normal data: a finite-dimensional
 space `S` with a nondegenerate bilinear form `ω`, and a linear map `t : S → V`. This is the shape
@@ -17,9 +17,8 @@ of the conformal symplectic normal data of an isotropic submanifold `N` of a con
 `(M, α)` at a point `x`: `V = T_x M`, `B = dα_x`, and `t` lifts the conformal symplectic normal
 space `S`, with its form `ω` induced by `dα_x`, into the contact hyperplane.
 
-The **normal projection** `P : V → S` is the orthogonal projection along `t` for the flipped
-forms, `P = B.flip.orthogonalProjection t hω.flip` (`LinearMap.BilinForm.orthogonalProjection`):
-it is determined by
+The **normal projection** `P : V → S` is the left adjoint of `t` for the flipped forms,
+`P = B.flip.leftAdjoint t hω.flip` (`LinearMap.BilinForm.leftAdjoint`): it is determined by
 
 `ω y (P v) = B (t y) v` for all `y ∈ S` and `v ∈ V`.
 
@@ -28,23 +27,23 @@ It kills exactly the vectors `v` with `B (t y) v = 0` for every `y`. When `t` la
 whose kernel is spanned by the Reeb vector they include the Reeb vector. When `t` pulls `B` back
 to `ω`, `P` is a left inverse of `t`. For the symplectic normal space `W^⊥ ⧸ W` of an isotropic
 subspace `W`, with `t` given by a section of the quotient map, `P` restricts to the quotient map on
-`W^⊥` (`LinearMap.BilinForm.orthogonalProjection_flip_apply_eq_mk`).
+`W^⊥` (`LinearMap.BilinForm.leftAdjoint_flip_apply_eq_mk`).
 
-For an endomorphism `K` of `S`, the **normal Hessian** (`LinearMap.BilinForm.normalHessian`) is the
-bilinear form
+For an endomorphism `K` of `S`, the **Hamiltonian Hessian** of `K`
+(`LinearMap.BilinForm.hamiltonianHessian`) is the bilinear form
 
 `H v w = -ω (K (P v)) (P w)` on `V`,
 
 the polarization of the quadratic Hamiltonian `v ↦ -½ ω (K (P v)) (P v)`. When `ω` is alternating
-and `K` is infinitesimally symplectic, that is skew-adjoint for `ω`, the normal Hessian is
-symmetric (`LinearMap.BilinForm.isSymm_normalHessian`), and it vanishes as soon as one argument is
-killed by `P` (`LinearMap.BilinForm.normalHessian_apply_eq_zero_of_left`,
-`LinearMap.BilinForm.normalHessian_apply_eq_zero_of_right`). Its defining property is that the
-composite `t ∘ K ∘ P` represents `-H` through `B`:
+and `K` is infinitesimally symplectic, that is skew-adjoint for `ω`, the Hamiltonian Hessian is
+symmetric (`LinearMap.BilinForm.isSymm_hamiltonianHessian`), and it vanishes as soon as one
+argument is killed by `P` (`LinearMap.BilinForm.hamiltonianHessian_apply_eq_zero_of_left`,
+`LinearMap.BilinForm.hamiltonianHessian_apply_eq_zero_of_right`). Its defining property is that
+the composite `t ∘ K ∘ P` represents `-H` through `B`:
 
 `B (t (K (P v))) w = -H v w` for all `v` and `w`
 
-(`LinearMap.BilinForm.apply_apply_eq_neg_normalHessian`). The linearization `L` of a contact
+(`LinearMap.BilinForm.apply_apply_eq_neg_hamiltonianHessian`). The linearization `L` of a contact
 Hamiltonian vector field at a second-order zero `x` of its Hamiltonian lies in the contact
 hyperplane and is determined there by `dα_x(L v, w) = -Hess(v, w)` for `w` in the contact
 hyperplane (`fderiv_mpullbackWithin_contactHamiltonianVectorField_apply_eq_iff`, in the namespace
@@ -56,16 +55,16 @@ maps by a contact Hamiltonian flow.
 
 ## Main definitions
 
-* `LinearMap.BilinForm.normalHessian`: the form `-ω (K (P ·)) (P ·)`.
+* `LinearMap.BilinForm.hamiltonianHessian`: the form `-ω (K (P ·)) (P ·)`.
 
 ## Main results
 
-* `LinearMap.BilinForm.orthogonalProjection_flip_apply_eq_mk`: for the symplectic normal space,
+* `LinearMap.BilinForm.leftAdjoint_flip_apply_eq_mk`: for the symplectic normal space,
   the normal projection is the quotient map on the orthogonal.
-* `LinearMap.BilinForm.isSymm_normalHessian`: the normal Hessian of an infinitesimally symplectic
-  map is symmetric.
-* `LinearMap.BilinForm.apply_apply_eq_neg_normalHessian`: `t ∘ K ∘ P` represents `-H` through
-  `B`.
+* `LinearMap.BilinForm.isSymm_hamiltonianHessian`: the Hamiltonian Hessian of an infinitesimally
+  symplectic map is symmetric.
+* `LinearMap.BilinForm.apply_apply_eq_neg_hamiltonianHessian`: `t ∘ K ∘ P` represents `-H`
+  through `B`.
 
 ## References
 
@@ -91,59 +90,61 @@ variable {𝕜 V S : Type*} [Field 𝕜] [AddCommGroup V] [Module 𝕜 V] [AddCo
 `B` restricts to a reflexive form, let `W ⊆ D` and let `l` be a section of the quotient map from
 the orthogonal `W^⊥` of `W` in `D` onto the symplectic normal space `W^⊥ ⧸ (W ∩ W^⊥)`. For the
 normal data given by `l`, with the form induced by `B` on the symplectic normal space, the normal
-projection `B.flip.orthogonalProjection` restricts to the quotient map on `W^⊥`. -/
-theorem orthogonalProjection_flip_apply_eq_mk [FiniteDimensional 𝕜 V] {D : Submodule 𝕜 V}
+projection `B.flip.leftAdjoint` restricts to the quotient map on `W^⊥`. -/
+theorem leftAdjoint_flip_apply_eq_mk [FiniteDimensional 𝕜 V] {D : Submodule 𝕜 V}
     {W : Submodule 𝕜 D}
     (hB : (B.domRestrict₁₂ D D).IsRefl)
     (l : SymplecticNormal (B.domRestrict₁₂ D D) W →ₗ[𝕜] W.orthogonalBilin (B.domRestrict₁₂ D D))
     (hl : ∀ y, Submodule.Quotient.mk (l y) = y) (hω : (hB.symplecticNormalForm W).Nondegenerate)
     (u : W.orthogonalBilin (B.domRestrict₁₂ D D)) :
-    B.flip.orthogonalProjection (D.subtype ∘ₗ (W.orthogonalBilin _).subtype ∘ₗ l)
+    B.flip.leftAdjoint (D.subtype ∘ₗ (W.orthogonalBilin _).subtype ∘ₗ l)
       (Nondegenerate.flip hω) (u : D) = Submodule.Quotient.mk u := by
-  refine ((eq_orthogonalProjection_iff _ _ _).2 fun y ↦ ?_).symm
+  refine ((eq_leftAdjoint_iff _ _ _).2 fun y ↦ ?_).symm
   conv_lhs => rw [flip_apply, ← hl y, IsRefl.symplecticNormalForm_mk]
   simp [LinearMap.domRestrict₁₂_apply]
 
-/-! ### The normal Hessian -/
+/-! ### The Hamiltonian Hessian -/
 
 variable (B t) in
-/-- The **normal Hessian** of an endomorphism `K` of the normal data: the bilinear form
+/-- The **Hamiltonian Hessian** of an endomorphism `K` of the normal data: the bilinear form
 `v, w ↦ -ω (K (P v)) (P w)` on `V`, for the normal projection
-`P = B.flip.orthogonalProjection t hω.flip`, determined by `ω y (P v) = B (t y) v`. It is the
-polarization of the quadratic Hamiltonian `v ↦ -½ ω (K (P v)) (P v)`, and it is symmetric when `K`
-is skew-adjoint for an alternating `ω` (`LinearMap.BilinForm.isSymm_normalHessian`). -/
-def normalHessian (hω : ω.Nondegenerate) (K : Module.End 𝕜 S) : LinearMap.BilinForm 𝕜 V :=
-  -ω.compl₁₂ (K ∘ₗ B.flip.orthogonalProjection t hω.flip) (B.flip.orthogonalProjection t hω.flip)
+`P = B.flip.leftAdjoint t hω.flip`, determined by `ω y (P v) = B (t y) v`. It is the
+polarization, hence the Hessian, of the quadratic Hamiltonian `v ↦ -½ ω (K (P v)) (P v)`, and it
+is symmetric when `K` is skew-adjoint for an alternating `ω`
+(`LinearMap.BilinForm.isSymm_hamiltonianHessian`). -/
+def hamiltonianHessian (hω : ω.Nondegenerate) (K : Module.End 𝕜 S) : LinearMap.BilinForm 𝕜 V :=
+  -ω.compl₁₂ (K ∘ₗ B.flip.leftAdjoint t hω.flip) (B.flip.leftAdjoint t hω.flip)
 
 @[simp]
-theorem normalHessian_apply (K : Module.End 𝕜 S) (v w : V) :
-    B.normalHessian t hω K v w =
-      -ω (K (B.flip.orthogonalProjection t hω.flip v)) (B.flip.orthogonalProjection t hω.flip w) :=
+theorem hamiltonianHessian_apply (K : Module.End 𝕜 S) (v w : V) :
+    B.hamiltonianHessian t hω K v w =
+      -ω (K (B.flip.leftAdjoint t hω.flip v)) (B.flip.leftAdjoint t hω.flip w) :=
   (rfl)
 
-/-- **The normal Hessian is represented by `t ∘ K ∘ P`**: `B (t (K (P v))) w = -H v w`. -/
-theorem apply_apply_eq_neg_normalHessian (K : Module.End 𝕜 S) (v w : V) :
-    B (t (K (B.flip.orthogonalProjection t hω.flip v))) w = -B.normalHessian t hω K v w := by
-  rw [normalHessian_apply, neg_neg]
-  exact (apply_orthogonalProjection (B := B.flip) (t := t) hω.flip w _).symm
+/-- **The Hamiltonian Hessian is represented by `t ∘ K ∘ P`**: `B (t (K (P v))) w = -H v w`. -/
+theorem apply_apply_eq_neg_hamiltonianHessian (K : Module.End 𝕜 S) (v w : V) :
+    B (t (K (B.flip.leftAdjoint t hω.flip v))) w = -B.hamiltonianHessian t hω K v w := by
+  rw [hamiltonianHessian_apply, neg_neg]
+  exact (apply_leftAdjoint (B := B.flip) (t := t) hω.flip w _).symm
 
-/-- The normal Hessian vanishes when its first argument is killed by the normal projection. -/
-theorem normalHessian_apply_eq_zero_of_left (K : Module.End 𝕜 S) {v : V}
-    (hv : B.flip.orthogonalProjection t hω.flip v = 0) (w : V) :
-    B.normalHessian t hω K v w = 0 := by
+/-- The Hamiltonian Hessian vanishes when its first argument is killed by the normal projection. -/
+theorem hamiltonianHessian_apply_eq_zero_of_left (K : Module.End 𝕜 S) {v : V}
+    (hv : B.flip.leftAdjoint t hω.flip v = 0) (w : V) :
+    B.hamiltonianHessian t hω K v w = 0 := by
   simp [hv]
 
-/-- The normal Hessian vanishes when its second argument is killed by the normal projection. -/
-theorem normalHessian_apply_eq_zero_of_right (K : Module.End 𝕜 S) (v : V) {w : V}
-    (hw : B.flip.orthogonalProjection t hω.flip w = 0) : B.normalHessian t hω K v w = 0 := by
+/-- The Hamiltonian Hessian vanishes when its second argument is killed by the normal projection. -/
+theorem hamiltonianHessian_apply_eq_zero_of_right (K : Module.End 𝕜 S) (v : V) {w : V}
+    (hw : B.flip.leftAdjoint t hω.flip w = 0) : B.hamiltonianHessian t hω K v w = 0 := by
   simp [hw]
 
-/-- **The normal Hessian of an infinitesimally symplectic map is symmetric.** If `ω` is alternating
-and `K` is skew-adjoint for `ω`, then `-ω (K (P ·)) (P ·)` is a symmetric bilinear form. -/
-theorem isSymm_normalHessian (hωa : ω.IsAlt) {K : Module.End 𝕜 S} (hK : ω.IsSkewAdjoint K) :
-    (B.normalHessian t hω K).IsSymm := by
+/-- **The Hamiltonian Hessian of an infinitesimally symplectic map is symmetric.** If `ω` is
+alternating and `K` is skew-adjoint for `ω`, then `-ω (K (P ·)) (P ·)` is a symmetric bilinear
+form. -/
+theorem isSymm_hamiltonianHessian (hωa : ω.IsAlt) {K : Module.End 𝕜 S} (hK : ω.IsSkewAdjoint K) :
+    (B.hamiltonianHessian t hω K).IsSymm := by
   refine LinearMap.BilinForm.isSymm_iff_flip.2 (LinearMap.ext₂ fun v w ↦ ?_)
-  simp only [flip_apply, normalHessian_apply, neg_inj]
+  simp only [flip_apply, hamiltonianHessian_apply, neg_inj]
   rw [hK, Pi.neg_apply, map_neg, hωa.neg_eq]
 
 end LinearMap.BilinForm

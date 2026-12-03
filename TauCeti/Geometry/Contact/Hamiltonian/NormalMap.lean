@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Contact.Hamiltonian.TimeDependent
-public import TauCeti.LinearAlgebra.BilinearForm.Contact.NormalHessian
+public import TauCeti.LinearAlgebra.BilinearForm.Contact.HamiltonianHessian
 import TauCeti.Analysis.ODE.Caratheodory
 
 /-!
@@ -17,20 +17,20 @@ hyperplanes `ξ = ker α`, and let `p` be a point of `M`. Fix normal data at `p`
 finite-dimensional space `S` with a nondegenerate bilinear form `σ`, and a linear map
 `t : S → ξ_p` pulling `dα_p` back to `σ`. For an isotropic submanifold `N` through `p`, the
 conformal symplectic normal space `S` of `N` at `p` with a lift `t` into the Levi orthogonal of
-`T_p N` is such data. Let `P : T_p M → S` be the normal projection, the orthogonal projection
-along `t` for the flipped forms (`LinearMap.BilinForm.orthogonalProjection` of `dα_p.flip`),
-determined by `σ y (P v) = dα_p (t y, v)`. It is a left inverse of `t`, and it kills every vector
-`v` with `dα_p (t y, v) = 0` for all `y`: for the data of `N` these are the tangent vectors of `N`
-and the Reeb vector.
+`T_p N` is such data. Let `P : T_p M → S` be the normal projection, the left adjoint of `t` for
+the flipped forms (`LinearMap.BilinForm.leftAdjoint` of `dα_p.flip`), determined by
+`σ y (P v) = dα_p (t y, v)`. It is a left inverse of `t`, and it kills every vector `v` with
+`dα_p (t y, v) = 0` for all `y`: for the data of `N` these are the tangent vectors of `N` and the
+Reeb vector.
 
 Let `u ↦ K u` be a continuous path of endomorphisms of `S`, and let `N(u)` solve the linear
 equation `N' = K N` with `N(s) = 1`. Let `G` be a jointly `C³` time-dependent Hamiltonian which
 vanishes at `p` to second order at all times, with critical Hessian at `p` given on `T_p M × ξ_p`
-by the normal Hessian
+by the Hamiltonian Hessian
 
 `Hess G_u (p) (v, w) = -σ (K u (P v)) (P w)` for `w ∈ ξ_p`
 
-(`LinearMap.BilinForm.normalHessian`), the polarization of the quadratic Hamiltonian
+(`LinearMap.BilinForm.hamiltonianHessian`), the polarization of the quadratic Hamiltonian
 `v ↦ -½ σ (K u (P v)) (P v)`. Then the time-dependent flow `φ` of the contact Hamiltonian vector
 fields of `G` fixes `p`, and its differential at `p` is
 
@@ -39,7 +39,7 @@ fields of `G` fixes `p`, and its differential at `p` is
 (`mfderiv_timeDependentFlowOf_contactHamiltonianVectorField_apply`, in the namespace
 `TauCeti.SmoothForm.IsContactForm`).
 Indeed the linearization of the contact Hamiltonian vector field of `G_u` at `p` is
-`t ∘ K u ∘ P` (`LinearMap.BilinForm.apply_apply_eq_neg_normalHessian`), so both sides solve the
+`t ∘ K u ∘ P` (`LinearMap.BilinForm.apply_apply_eq_neg_hamiltonianHessian`), so both sides solve the
 linear equation `A' = (t ∘ K ∘ P) A` with value `1` at time `s`, and they agree by uniqueness of
 solutions of linear equations. Consequently the differential of the flow fixes every vector killed
 by `P`, in particular the tangent vectors of `N` and the Reeb vector, and it acts on the normal data
@@ -50,8 +50,8 @@ contactomorphism germ extending a diffeomorphism of isotropic submanifolds induc
 symplectic normal map that is only homotopic to the prescribed one; the remaining path `N(τ)` of
 symplectic normal maps is realized by the flow of a Hamiltonian that is quadratic in the normal
 directions, with value and differential zero along the submanifold. For `K u` skew-adjoint for an
-alternating `σ`, that is infinitesimally symplectic, the normal Hessian is symmetric
-(`LinearMap.BilinForm.isSymm_normalHessian`), which is necessary for it to be the Hessian of a
+alternating `σ`, that is infinitesimally symplectic, the Hamiltonian Hessian is symmetric
+(`LinearMap.BilinForm.isSymm_hamiltonianHessian`), which is necessary for it to be the Hessian of a
 Hamiltonian.
 
 ## Main results
@@ -62,7 +62,7 @@ All declarations are in the namespace `TauCeti.SmoothForm.IsContactForm`.
   at `p` is `1 + t ∘ (N(τ) - 1) ∘ P`.
 * `mfderiv_timeDependentFlowOf_contactHamiltonianVectorField_apply_of_mem_ker`: it fixes the
   vectors killed by `P`.
-* `orthogonalProjection_mfderiv_timeDependentFlowOf_contactHamiltonianVectorField_apply`: it acts on
+* `leftAdjoint_mfderiv_timeDependentFlowOf_contactHamiltonianVectorField_apply`: it acts on
   the normal data by `N(τ)`.
 * `mfderiv_timeDependentFlowOf_contactHamiltonianVectorField_apply_apply`: it maps `t y` to
   `t (N(τ) y)`.
@@ -93,7 +93,7 @@ variable (hα : α.IsContactForm) (hG : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(�
   (hp : ∀ u, G u p = 0 ∧ mvfderiv I (G u) p = 0) (ht : ∀ y, t y ∈ α.kerDistribution p)
   (htt : ∀ y y', mextDeriv α.val p ![t y, t y'] = σ y y') (hK : Continuous K)
   (hH : ∀ u v, ∀ w ∈ α.kerDistribution p, criticalHessian I (G u) p v w =
-    ((mextDerivₗ I 1 α).bilinFormAt p).normalHessian t hσ (K u) v w)
+    ((mextDerivₗ I 1 α).bilinFormAt p).hamiltonianHessian t hσ (K u) v w)
   (hN : ∀ u, HasDerivAt N ((K u).comp (N u)) u) (hNs : N s = 1)
 
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M] [FiniteDimensional ℝ S] in
@@ -105,37 +105,37 @@ private theorem flip_apply_apply_of_mextDeriv
 
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M] in
 /-- When `t` pulls `dα_p` back to `σ`, the normal projection is a left inverse of `t`. -/
-private theorem orthogonalProjection_flip_apply_apply_of_mextDeriv
+private theorem leftAdjoint_flip_apply_apply_of_mextDeriv
     (htt : ∀ y y', mextDeriv α.val p ![t y, t y'] = σ y y') (y : S) :
-    ((mextDerivₗ I 1 α).bilinFormAt p).flip.orthogonalProjection t hσ.flip (t y) = y :=
-  LinearMap.BilinForm.orthogonalProjection_apply_left hσ.flip
+    ((mextDerivₗ I 1 α).bilinFormAt p).flip.leftAdjoint t hσ.flip (t y) = y :=
+  LinearMap.BilinForm.leftAdjoint_apply_left hσ.flip
     (flip_apply_apply_of_mextDeriv htt) y
 
 include hα hG hp ht htt hK hH hN hNs
 
 /-- **A contact Hamiltonian flow with a prescribed normal map.** Let `α` be a contact form, and let
 `t : S → ξ_p` pull `dα_p` back to a nondegenerate form `σ` on a finite-dimensional space `S`, with
-normal projection `P` (`LinearMap.BilinForm.orthogonalProjection` of the flipped forms). Let `K`
+normal projection `P` (`LinearMap.BilinForm.leftAdjoint` of the flipped forms). Let `K`
 be a continuous path of endomorphisms of `S` and `N` the solution of `N' = K N` with `N(s) = 1`.
 If the jointly `C³` time-dependent Hamiltonian `G` vanishes to second order at `p` with critical
-Hessian on `T_p M × ξ_p` the normal Hessian `-σ (K u (P ·)) (P ·)`
-(`LinearMap.BilinForm.normalHessian`), then the time-dependent flow `φ` of its contact Hamiltonian
-vector fields has differential `1 + t ∘ (N(τ) - 1) ∘ P` at `p`:
+Hessian on `T_p M × ξ_p` the Hamiltonian Hessian `-σ (K u (P ·)) (P ·)`
+(`LinearMap.BilinForm.hamiltonianHessian`), then the time-dependent flow `φ` of its contact
+Hamiltonian vector fields has differential `1 + t ∘ (N(τ) - 1) ∘ P` at `p`:
 `dφ_{s,τ}(p) v = v + t (N(τ) (P v) - P v)`. -/
 theorem mfderiv_timeDependentFlowOf_contactHamiltonianVectorField_apply (τ : ℝ)
     (v : TangentSpace I p) :
     mfderiv I I (timeDependentFlowOf (fun u ↦ α.contactHamiltonianVectorField (G u)) s τ) p v =
-      v + t (N τ (((mextDerivₗ I 1 α).bilinFormAt p).flip.orthogonalProjection t hσ.flip v) -
-        ((mextDerivₗ I 1 α).bilinFormAt p).flip.orthogonalProjection t hσ.flip v) := by
+      v + t (N τ (((mextDerivₗ I 1 α).bilinFormAt p).flip.leftAdjoint t hσ.flip v) -
+        ((mextDerivₗ I 1 α).bilinFormAt p).flip.leftAdjoint t hσ.flip v) := by
   set B := (mextDerivₗ I 1 α).bilinFormAt p
   -- Work with endomorphisms of the model space `E`, as the variational equation does.
   let tE : S →L[ℝ] E := t
   have htE (y : S) : tE y = t y := rfl
-  set P : E →L[ℝ] S := LinearMap.toContinuousLinearMap (B.flip.orthogonalProjection t hσ.flip)
+  set P : E →L[ℝ] S := LinearMap.toContinuousLinearMap (B.flip.leftAdjoint t hσ.flip)
   set L : ℝ → E →L[ℝ] E := fun u ↦ tE ∘L K u ∘L P
   have hPt (y : S) : P (tE y) = y := by
     rw [htE]
-    exact orthogonalProjection_flip_apply_apply_of_mextDeriv (hσ := hσ) htt y
+    exact leftAdjoint_flip_apply_apply_of_mextDeriv (hσ := hσ) htt y
   -- The differentials `A(u)` of the flow solve `A' = L A`: the linearization of the contact
   -- Hamiltonian vector field of `G_u` at `p` is `t ∘ K u ∘ P`, which represents the Hessian.
   set A : ℝ → E →L[ℝ] E := fun u ↦ mfderiv I I
@@ -144,13 +144,13 @@ theorem mfderiv_timeDependentFlowOf_contactHamiltonianVectorField_apply (τ : �
     -- `L u` is `t ∘ K u ∘ P`, and `P` is the normal projection read as a continuous linear map
     -- (`LinearMap.coe_toContinuousLinearMap'` holds by `rfl`).
     have hw (w : E) :
-        ((L u).comp (A u)) w = t (K u (B.flip.orthogonalProjection t hσ.flip (A u w))) := rfl
+        ((L u).comp (A u)) w = t (K u (B.flip.leftAdjoint t hσ.flip (A u w))) := rfl
     refine (hα.hasDerivAt_mfderiv_timeDependentFlowOf_contactHamiltonianVectorField_iff hG hp s u
       _).2 fun w ↦ ⟨hw w ▸ ht _, fun v hv ↦ ?_⟩
     rw [mextDeriv_eq_bilinFormAt]
     exact (congrArg (fun x ↦ B x v) (hw w)).trans
-      ((LinearMap.BilinForm.apply_apply_eq_neg_normalHessian (B := B) (hω := hσ) (K u) _ v).trans
-        (congrArg Neg.neg (hH u (A u w) v hv).symm))
+      ((LinearMap.BilinForm.apply_apply_eq_neg_hamiltonianHessian (B := B) (hω := hσ) (K u) _
+        v).trans (congrArg Neg.neg (hH u (A u w) v hv).symm))
   -- The candidate `Y(u) = 1 + t ∘ (N(u) - 1) ∘ P` solves the same equation, as `P ∘ t = 1`.
   set Y : ℝ → E →L[ℝ] E := fun u ↦ 1 + tE ∘L (N u - 1) ∘L P
   have hY (u : ℝ) : HasDerivAt Y ((L u).comp (Y u)) u := by
@@ -177,7 +177,7 @@ vector killed by the normal projection, such as the tangent vectors of an isotro
 whose normal data are `t`, and the Reeb vector. -/
 theorem mfderiv_timeDependentFlowOf_contactHamiltonianVectorField_apply_of_mem_ker
     (τ : ℝ) {v : TangentSpace I p}
-    (hv : v ∈ LinearMap.ker (((mextDerivₗ I 1 α).bilinFormAt p).flip.orthogonalProjection t
+    (hv : v ∈ LinearMap.ker (((mextDerivₗ I 1 α).bilinFormAt p).flip.leftAdjoint t
       hσ.flip)) :
     mfderiv I I (timeDependentFlowOf (fun u ↦ α.contactHamiltonianVectorField (G u)) s τ) p v =
       v := by
@@ -189,14 +189,14 @@ theorem mfderiv_timeDependentFlowOf_contactHamiltonianVectorField_apply_of_mem_k
 
 /-- The differential at `p` of a contact Hamiltonian flow with prescribed normal map acts on the
 normal data by `N(τ)`: `P ∘ dφ_{s,τ}(p) = N(τ) ∘ P` for the normal projection `P`. -/
-theorem orthogonalProjection_mfderiv_timeDependentFlowOf_contactHamiltonianVectorField_apply
+theorem leftAdjoint_mfderiv_timeDependentFlowOf_contactHamiltonianVectorField_apply
     (τ : ℝ) (v : TangentSpace I p) :
-    ((mextDerivₗ I 1 α).bilinFormAt p).flip.orthogonalProjection t hσ.flip (mfderiv I I
+    ((mextDerivₗ I 1 α).bilinFormAt p).flip.leftAdjoint t hσ.flip (mfderiv I I
         (timeDependentFlowOf (fun u ↦ α.contactHamiltonianVectorField (G u)) s τ) p v) =
-      N τ (((mextDerivₗ I 1 α).bilinFormAt p).flip.orthogonalProjection t hσ.flip v) := by
-  have h := LinearMap.BilinForm.orthogonalProjection_orthogonalExtension hσ.flip
+      N τ (((mextDerivₗ I 1 α).bilinFormAt p).flip.leftAdjoint t hσ.flip v) := by
+  have h := LinearMap.BilinForm.leftAdjoint_adjointExtension hσ.flip
     (flip_apply_apply_of_mextDeriv htt) (N τ : S →ₗ[ℝ] S) v
-  rw [LinearMap.BilinForm.orthogonalExtension_apply] at h
+  rw [LinearMap.BilinForm.adjointExtension_apply] at h
   rw [mfderiv_timeDependentFlowOf_contactHamiltonianVectorField_apply hα hG hp ht htt hK hH hN hNs]
   simpa only [ContinuousLinearMap.coe_coe] using h
 
@@ -207,6 +207,6 @@ theorem mfderiv_timeDependentFlowOf_contactHamiltonianVectorField_apply_apply (�
       (t y) = t (N τ y) := by
   refine (mfderiv_timeDependentFlowOf_contactHamiltonianVectorField_apply hα hG hp ht htt hK hH hN
     hNs τ (t y)).trans ?_
-  rw [orthogonalProjection_flip_apply_apply_of_mextDeriv (hσ := hσ) htt, map_sub, add_sub_cancel]
+  rw [leftAdjoint_flip_apply_apply_of_mextDeriv (hσ := hσ) htt, map_sub, add_sub_cancel]
 
 end TauCeti.SmoothForm.IsContactForm
