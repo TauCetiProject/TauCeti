@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Preadditive.ModCat.Proj.Basic
+public import TauCeti.CategoryTheory.Preadditive.ModCat.Proj
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Tensor.Basic
 import Mathlib.Algebra.Group.Shrink
 import Mathlib.CategoryTheory.Limits.Shapes.Opposites.Products

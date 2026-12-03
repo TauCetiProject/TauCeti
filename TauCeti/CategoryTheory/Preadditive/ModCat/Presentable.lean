@@ -7,7 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Presentable.Finite
 public import Mathlib.CategoryTheory.Presentable.LocallyPresentable
-public import TauCeti.CategoryTheory.Preadditive.ModCat.Proj.Basic
+public import TauCeti.CategoryTheory.Preadditive.ModCat.Proj
 
 import Mathlib.CategoryTheory.Presentable.StrongGenerator
 import TauCeti.CategoryTheory.Functor.LocallySmall

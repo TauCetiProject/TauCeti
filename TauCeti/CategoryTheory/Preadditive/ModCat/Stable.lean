@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Exact.Stable.Basic
-public import TauCeti.CategoryTheory.Preadditive.ModCat.Proj.Basic
+public import TauCeti.CategoryTheory.Preadditive.ModCat.Proj
 public import TauCeti.CategoryTheory.Preadditive.MorphismIdeal.Equivalence
 
 /-!

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Preadditive.ModCat.Proj.Basic
+public import TauCeti.CategoryTheory.Preadditive.ModCat.Proj
 import Mathlib.Algebra.Category.Grp.Biproducts
 import TauCeti.CategoryTheory.Idempotents.AdditiveFunctor
 import TauCeti.CategoryTheory.Idempotents.Karoubi
