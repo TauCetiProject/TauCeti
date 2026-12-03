@@ -13,6 +13,12 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular
 
 `orderedProduct_bijective` and `superdiagonalOrderedProduct_bijective` give coordinates by
 multiplying `transvection` factors in increasing superdiagonal distance and then row order.
+
+## References
+
+* Y. Harpaz and O. Wittenberg, *The Massey vanishing conjecture for number fields*, §2, p. 4.
+* I. M. Michailov, *Bogomolov multipliers for unitriangular groups*, arXiv:1308.3408v2
+  (C. R. Acad. Bulgare Sci. 68 (2015), 689–696), §3, (3.2), p. 5.
 -/
 
 public section
