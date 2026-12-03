@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Fredholm.Spectral.CommonDomain.Shift
 public import TauCeti.Analysis.ODE.BoundaryValue.SpectralFlow
 public import TauCeti.Analysis.ODE.TrajectoryOperator.CommonDomain.WeightCrossing
 import TauCeti.Analysis.Normed.Operator.LinearPMap.CommonDomain.Spectrum
+import TauCeti.MeasureTheory.Function.Lp.Const
 import TauCeti.MeasureTheory.Function.Lp.ContinuousLinearEquiv
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 
@@ -125,7 +126,7 @@ private theorem ae_inner_add_smul_const_inverse_comm (hJ : ∀ u v : X, ⟪J u, 
     (hJinv : J.IsInvertible) (hSymm : ∀ᵐ t ∂μ₁, ∀ u v : X, ⟪A t u, J v⟫ = ⟪J u, A t v⟫) (δ : ℝ) :
     ∀ᵐ t ∂μ₁, ∀ u v : X, ⟪(A + δ • Lp.const ∞ μ₁ J.inverse) t u, J v⟫ =
       ⟪J u, (A + δ • Lp.const ∞ μ₁ J.inverse) t v⟫ := by
-  filter_upwards [hSymm, add_smul_const_ae_eq (S := ⇑A) .rfl J.inverse δ] with t ht h u v
+  filter_upwards [hSymm, Lp.coeFn_add_smul_const A δ J.inverse] with t ht h u v
   have h' : (A + δ • Lp.const ∞ μ₁ J.inverse) t = A t + δ • J.inverse := h
   simp only [h', FunLike.coe_add, FunLike.coe_smul, Pi.add_apply,
     Pi.smul_apply, inner_add_left, inner_add_right, real_inner_smul_left, real_inner_smul_right, ht,
@@ -153,7 +154,7 @@ theorem finrank_ker_compLpL_comp_boundaryValueOperator_sub_smul_eq_finrank_map_i
   have hS' : Continuous fun t ↦ S t + δ • J.inverse := hS.add continuous_const
   rw [compLpL_comp_boundaryValueOperator_sub_smul_valueL hJinv δ,
     ← (kerCompLpLCompBoundaryValueOperatorEquiv hJ hJinv hF₀ hF₁ hdim
-      (add_smul_const_ae_eq hA J.inverse δ) hS'
+      ((Lp.coeFn_add_smul_const A δ J.inverse).trans <| hA.mono fun _ h ↦ by simp only [h]) hS'
       (ae_inner_add_smul_const_inverse_comm hJ hJinv hSymm δ)).finrank_eq]
   -- The initial values in `F₀` ending in `F₁` are carried onto `Ψ_δ(1) F₀ ∩ F₁` by the
   -- injective map `Ψ_δ(1)`.
@@ -175,7 +176,8 @@ theorem isInvertible_compLpL_comp_boundaryValueOperator_sub_smul_iff (δ : ℝ) 
   obtain ⟨E, hE⟩ := hJinv.compLpL 2 μ₁
   rw [compLpL_comp_boundaryValueOperator_sub_smul_valueL hJinv δ, ← hE,
     ContinuousLinearMap.isInvertible_equiv_comp,
-    isInvertible_boundaryValueOperator_iff (add_smul_const_ae_eq hA J.inverse δ)
+    isInvertible_boundaryValueOperator_iff (S := fun t ↦ S t + δ • J.inverse)
+      ((Lp.coeFn_add_smul_const A δ J.inverse).trans <| hA.mono fun _ h ↦ by simp only [h])
       (hS.add continuous_const) hdim]
 
 /-! ### Spectral flow and the weighted trivial strip -/
@@ -279,22 +281,17 @@ theorem
           (WeakDerivStep.familyDomainTrajectoryOperator (p := 2) (valueL F₀ F₁) AL).index =
             -(finrank ℝ ↥(F₀.map (↑(dysonSeriesLeft S 1) : X →ₗ[ℝ] X) ⊓ F₁) : ℤ) := by
   set B := (J.compLpL 2 μ₁).comp (boundaryValueOperator F₀ F₁ A)
-  -- The exceptional weights are isolated: only finitely many lie in `[-1, 1]`.
+  -- The exceptional weights are isolated.
   obtain ⟨c₀, hc₀⟩ := exists_isInvertible_smul_valueL_sub_compLpL_comp_boundaryValueOperator hJ
     hJinv hF₀ hF₁ hdim hA hS hSymm
-  have hfin := (ContinuousLinearMap.finite_inter_setOf_not_isInvertible_smul_sub
-    (A := B) isCompactOperator_valueL hc₀ (Metric.isBounded_closedBall (x := (0 : ℝ)) (r := 1)))
-  have hnhds : ∀ᶠ c in 𝓝 (0 : ℝ), c ≠ 0 → (B - c • valueL F₀ F₁).IsInvertible := by
-    filter_upwards [(hfin.sdiff (t := {0})).isClosed.isOpen_compl.mem_nhds
-      (fun h ↦ h.2 rfl), Metric.closedBall_mem_nhds (0 : ℝ) one_pos] with c hc hc1 hc0
-    refine ContinuousLinearMap.isInvertible_sub_comm.1 ?_
-    by_contra hinv
-    exact hc ⟨⟨hc1, hinv⟩, hc0⟩
-  obtain ⟨δ₀, hδ₀, hball⟩ := Metric.eventually_nhds_iff.1 hnhds
+  obtain ⟨δ₀, hδ₀, hball⟩ := Metric.eventually_nhds_iff.1 <| eventually_nhdsWithin_iff.1 <|
+    ContinuousLinearMap.eventually_isInvertible_smul_sub (A := B) isCompactOperator_valueL hc₀
+      (0 : ℝ)
   refine ⟨δ₀, hδ₀, fun δ hδ lam hlam hbot htop AL hAL ↦ ?_⟩
   -- Every weight in `[-δ, δ]` other than `0` is nonexceptional.
   have hinv (c : ℝ) (hc : c ∈ Icc (-δ) δ) (hc0 : c ≠ 0) : (B - c • valueL F₀ F₁).IsInvertible :=
-    hball (by rw [Real.dist_eq, sub_zero]; exact (abs_le.2 hc).trans_lt hδ.2) hc0
+    ContinuousLinearMap.isInvertible_sub_comm.1 <|
+      hball (by rw [Real.dist_eq, sub_zero]; exact (abs_le.2 hc).trans_lt hδ.2) hc0
   have hdisj (c : ℝ) (hc : c ∈ Icc (-δ) δ) (hc0 : c ≠ 0) :=
     (isInvertible_compLpL_comp_boundaryValueOperator_sub_smul_iff hJinv hdim hA hS c).1
       (hinv c hc hc0)
