@@ -23,6 +23,11 @@ Each component table is transported to `RootPairing.ambientComponentPairing` usi
 `RootPairing.ChevalleyConstants.reindex`. The ambient perfect pairing is unchanged, and
 mixed-component terms in the root-coordinate Jacobi identity vanish individually.
 
+For any table, the entries on different components are zero and the root vectors of different
+components commute in the Chevalley Lie algebra
+(`RootPairing.ChevalleyConstants.structConst_eq_zero_of_componentOf_ne`,
+`RootPairing.ChevalleyLieAlgebra.root_lie_root_of_componentOf_ne`).
+
 ## References
 
 * C. Chevalley, *Sur certains groupes simples*, Tohoku Math. J. (2) **7** (1955), 14--66.
@@ -32,6 +37,30 @@ mixed-component terms in the root-coordinate Jacobi identity vanish individually
 public section
 
 open Set
+
+namespace RootPairing
+
+section DifferentComponents
+
+variable {ι X Y : Type*} [Finite ι] [AddCommGroup X] [AddCommGroup Y] {P : RootPairing ι ℤ X Y}
+  (c : P.ChevalleyConstants) {i j : ι}
+
+/-- The entries of any table of Chevalley constants on different components are zero. -/
+@[simp] theorem ChevalleyConstants.structConst_eq_zero_of_componentOf_ne
+    (h : P.componentOf i ≠ P.componentOf j) : c.structConst i j = 0 :=
+  c.structConst_eq_zero_of_notMem_range i j (root_add_notMem_range_of_componentOf_ne h)
+
+/-- Root vectors of different components commute in the integral Chevalley Lie algebra. -/
+theorem ChevalleyLieAlgebra.root_lie_root_of_componentOf_ne
+    (h : P.componentOf i ≠ P.componentOf j) : ⁅root c i, root c j⁆ = 0 := by
+  refine root_lie_root_of_notMem_of_add_ne_zero c (root_add_notMem_range_of_componentOf_ne h) ?_
+  intro h0
+  apply h
+  rw [P.root_eq_neg_iff.mp (add_eq_zero_iff_eq_neg.mp h0), componentOf_reflectionPerm]
+
+end DifferentComponents
+
+end RootPairing
 
 namespace RootPairing.ChevalleyConstants
 
@@ -243,12 +272,6 @@ noncomputable def ofComponents : P.ChevalleyConstants where
 @[simp] theorem ofComponents_structConst_of_mem (C : P.Component) (i j : C.supp) :
     (ofComponents Q e he c).structConst i j = (c C).structConst (e C i) (e C j) :=
   componentConst_of_mem Q e c C i j
-
-/-- Entries of the assembled table on different components are zero. -/
-@[simp] theorem ofComponents_structConst_eq_zero_of_componentOf_ne {i j : ι}
-    (h : P.componentOf i ≠ P.componentOf j) :
-    (ofComponents Q e he c).structConst i j = 0 :=
-  componentConst_of_ne Q e c h
 
 /-- The component tables are recovered uniquely from the assembled table. -/
 theorem ofComponents_injective : Function.Injective (ofComponents Q e he) := by

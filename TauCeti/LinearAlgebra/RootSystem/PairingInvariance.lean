@@ -159,6 +159,15 @@ theorem sum_zsmul_root_eq_zero_iff_of_pairingIn {κ : Type*} [Fintype κ] (c : �
   exact ⟨fun h s ↦ by simpa [he] using h (e s), fun h s₂ ↦ by
     obtain ⟨s, rfl⟩ := e.surjective s₂; simpa [he] using h s⟩
 
+/-- The finitely supported form of `RootPairing.sum_zsmul_root_eq_zero_iff_of_pairingIn`. -/
+theorem linearCombination_root_eq_zero_iff_of_pairingIn (z : ι →₀ ℤ) :
+    Finsupp.linearCombination ℤ (P₂.root ∘ e) z = 0 ↔
+      Finsupp.linearCombination ℤ P.root z = 0 := by
+  simp only [Finsupp.linearCombination_apply, Finsupp.sum, Function.comp_apply]
+  rw [← Finset.sum_coe_sort z.support fun i ↦ z i • P₂.root (e i),
+    ← Finset.sum_coe_sort z.support fun i ↦ z i • P.root i]
+  exact sum_zsmul_root_eq_zero_iff_of_pairingIn e he (fun a : z.support ↦ z a) (↑)
+
 /-- Three-term integer linear relations among roots are preserved and reflected by `e`. -/
 theorem zsmul_add_zsmul_add_zsmul_root_eq_zero_iff_of_pairingIn (a b c : ℤ) (i j k : ι) :
     a • P₂.root (e i) + b • P₂.root (e j) + c • P₂.root (e k) = 0 ↔
