@@ -43,10 +43,10 @@ open _root_.Quiver PathAlgebra DoubledQuiver
 attribute [local instance] SimpleGraph.neighborSetFintypeOfFinite
 
 private def d4SocleWalk : Fin 4 → List (Fin 4)
-  | 0 => [0, 1, 2, 1, 0]
-  | 1 => [1, 2, 1, 0, 1]
-  | 2 => [2, 1, 3, 1, 2]
-  | 3 => [3, 1, 0, 1, 3]
+  | 0 => [0, 2, 3, 2, 0]
+  | 1 => [1, 2, 0, 2, 1]
+  | 2 => [2, 1, 2, 3, 2]
+  | 3 => [3, 2, 1, 2, 3]
 
 private theorem d4SocleWalk_isChain (v : Fin 4) :
     (d4SocleWalk v).IsChain zigzagD4Graph.Adj := by

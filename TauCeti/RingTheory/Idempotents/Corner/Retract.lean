@@ -166,9 +166,9 @@ noncomputable def cornerEndRetractAlgEquiv {i : X →ₗ[A] M} {p : M →ₗ[A] 
   map_add' c c' := by
     ext x
     simp
-  commutes' r := by
+  map_smul' r c := by
     ext x
-    simp [← LinearMap.comp_apply p i, hip]
+    simp
 
 /-- The endomorphism of `X` underlying the image of a corner element `c` is `p ∘ c ∘ i`. -/
 @[simp]

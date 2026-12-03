@@ -112,7 +112,7 @@ variable {A : Type*} [NonUnitalCStarAlgebra A] [PartialOrder A] [StarOrderedRing
 compositions of the `φ_i` with the corner embeddings. -/
 def blockDiagonal (φ : ∀ i, A →CP CStarMatrix (n i) (n i) B) :
     A →CP CStarMatrix (Σ i, n i) (Σ i, n i) B :=
-  ∑ i, (CompletelyPositiveMapClass.toCompletelyPositiveLinearMap
+  ∑ i, (CompletelyPositiveMap.ofClass
     (CStarMatrix.blockDiagonalSingle ℂ B i)).comp (φ i)
 
 /-- The block-diagonal sum evaluates to the block-diagonal matrix `diag(φ_i(a))`. -/
@@ -208,9 +208,6 @@ def submatrix (f : m → n) : CStarMatrix n n B →CP CStarMatrix m m B where
     convert CStarMatrix.submatrix_nonneg (Prod.map id f) hM' using 1
     ext ⟨a, b⟩ ⟨c, d⟩
     simp [eA, eB, CStarMatrix.ofMatrix_apply]
-    -- The left side applies the linear map under construction entrywise, which no simp lemma
-    -- unfolds; by its `toFun` it is the entry `M a c (f b) (f d)` of the right side.
-    rfl
 
 @[simp]
 theorem submatrix_apply (f : m → n) (x : CStarMatrix n n B) (i j : m) :
@@ -318,7 +315,7 @@ theorem exists_unital_eq_sqrt_mul_mul_sqrt_of_finite_spectrum [Nontrivial A] (φ
   -- `ψ(a) = g φ(a) g + ω(a)(1 - p)` for the support projection `p` of `h`, the inverse `g` of `h`
   -- on the range of `p`, and a state `ω`.
   let ψ : A →CP B := (conj g).comp φ + (conj (1 - p)).comp
-    ((CompletelyPositiveMapClass.toCompletelyPositiveLinearMap (StarAlgHom.ofId ℂ B)).comp
+    ((CompletelyPositiveMap.ofClass (StarAlgHom.ofId ℂ B)).comp
       ω.toCompletelyPositiveMap)
   have hψ (a : A) : ψ a = g * φ a * g + ω a • (1 - p) := by
     simp [ψ, hgsa.star_eq, hq.isSelfAdjoint.star_eq, Algebra.algebraMap_eq_smul_one,
