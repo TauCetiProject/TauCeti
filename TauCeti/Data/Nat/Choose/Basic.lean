@@ -326,13 +326,13 @@ remaining `a - 1` members of the subset. -/
 theorem add_choose_mul_mul_eq_mul_pred_mul_choose {a b : ℕ} (ha : 0 < a) :
     (a + b).choose a * (a * b) =
       ((a + b) * (a + b - 1)) * (a + b - 2).choose (a - 1) := by
-  have hblocks := add_choose_mul_choose_mul_choose (i := b) (r := 1) (s := 1) ha
-  have htwo : 2 * (a + b).choose 2 = (a + b) * (a + b - 1) := by
-    simpa using two_mul_choose_two_add_mul (a + b) 0
-  rw [Nat.add_comm b a, ← choose_symm_add (a := a)] at hblocks
-  simp only [choose_one_right, Nat.reduceAdd] at hblocks
-  rw [Nat.mul_comm _ 2, htwo] at hblocks
-  simpa only [Nat.mul_assoc, Nat.mul_comm b a] using hblocks
+  have hmark : (a + b).choose a * (a * b) =
+      ((a + b).choose 2 * 2) * (a + b - 2).choose (a - 1) := by
+    simpa [Nat.add_comm b a, ← choose_symm_add (a := a) (b := b), Nat.mul_assoc,
+      Nat.mul_comm b a] using add_choose_mul_choose_mul_choose (i := b) (r := 1) (s := 1) ha
+  have htwo : (a + b).choose 2 * 2 = (a + b) * (a + b - 1) := by
+    simpa [Nat.mul_comm 2] using two_mul_choose_two_add_mul (a + b) 0
+  exact hmark.trans (congrArg (· * (a + b - 2).choose (a - 1)) htwo)
 
 /-- Membership in the set of `k ≤ n` with `p ∤ n choose k` only depends on the divisibility:
 `n choose k = 0` is divisible by `p` for `k > n`. -/

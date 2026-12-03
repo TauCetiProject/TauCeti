@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Order.Ring.Int
 public import Mathlib.Order.Monotone.Basic
 import Mathlib.Logic.Function.Iterate
 import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.LinearCombination
 
 /-!
 # The exceptional pairs of Lawrence and Sawin
@@ -110,7 +111,7 @@ theorem exceptionalPair_invariant (j : ℕ) :
     rw [exceptionalPair_succ]
     dsimp only
     push_cast [Nat.cast_sub hle]
-    nlinarith only [ih]
+    linear_combination ih
 
 private theorem exceptionalPair_descent {a b : ℕ} (ha : 1 < a) (hab : a ≤ b)
     (heq : (a : ℤ) ^ 2 - 4 * a * b + (b : ℤ) ^ 2 = a + b) :
@@ -131,7 +132,7 @@ private theorem exceptionalPair_descent {a b : ℕ} (ha : 1 < a) (hab : a ≤ b)
   refine ⟨c, Nat.sub_pos_of_lt hb, hca, hsum, ?_⟩
   have hsumZ : (c : ℤ) + b = 4 * a + 1 := by exact_mod_cast hsum
   rw [eq_sub_of_add_eq hsumZ]
-  nlinarith only [heq]
+  linear_combination heq
 
 private theorem exists_exceptionalPair {a b : ℕ} (ha : 0 < a) (hab : a ≤ b)
     (heq : (a : ℤ) ^ 2 - 4 * a * b + (b : ℤ) ^ 2 = a + b) :
@@ -140,7 +141,7 @@ private theorem exists_exceptionalPair {a b : ℕ} (ha : 0 < a) (hab : a ≤ b)
   | ind a ih =>
     by_cases hbase : a = 1
     · subst a
-      have hz : (b : ℤ) * (b - 5) = 0 := by norm_num at heq; nlinarith only [heq]
+      have hz : (b : ℤ) * (b - 5) = 0 := by linear_combination heq
       have hb : b = 5 := by rcases mul_eq_zero.mp hz with h | h <;> omega
       exact ⟨0, by simp [hb]⟩
     obtain ⟨c, hc, hca, hsum, heq'⟩ := exceptionalPair_descent (by omega : 1 < a) hab heq
