@@ -167,25 +167,25 @@ theorem tensorProductGradedObjectIso_inv_tmul (G : InternalGrading R M ℤ)
 noncomputable def tensorProductKoszulSymmetry (G : InternalGrading R M ℤ)
     (H : InternalGrading R N ℤ) :
     (G.tensorProduct H).toGradedObject ≅ (H.tensorProduct G).toGradedObject :=
-  GradedObject.isoMk _ _ fun n ↦
-    ((G.koszulComm H).ofSubmodules _ _ (by
-      apply le_antisymm
-      · rintro _ ⟨z, hz, rfl⟩
-        simpa only [add_zero] using (G.isHomogeneous_koszulComm H).map_mem hz
-      · intro z hz
-        have hmem : H.koszulComm G z ∈ (G.tensorProduct H).piece n := by
-          simpa only [add_zero, LinearEquiv.coe_toLinearMap] using
-            (H.isHomogeneous_koszulComm G).map_mem hz
-        exact ⟨_, hmem, H.koszulComm_koszulComm G z⟩)).toModuleIso
+  GradedObject.isoMk _ _ fun n ↦ ((G.isHomogeneous_koszulComm H).pieceEquiv n).toModuleIso
 
 /-- On underlying tensors the degreewise symmetry is the ambient `koszulComm`. -/
 @[simp]
-theorem tensorProductKoszulSymmetry_hom_coe (G : InternalGrading R M ℤ)
+theorem coe_tensorProductKoszulSymmetry_hom_apply (G : InternalGrading R M ℤ)
     (H : InternalGrading R N ℤ) (n : ℤ) (z : (G.tensorProduct H).piece n) :
     ((G.tensorProductKoszulSymmetry H).hom n z : N ⊗[R] M) = G.koszulComm H z := by
-  rw [tensorProductKoszulSymmetry]
-  exact LinearEquiv.ofSubmodules_apply (e := G.koszulComm H)
-    (p := (G.tensorProduct H).piece n) (q := (H.tensorProduct G).piece n) _ z
+  rw [tensorProductKoszulSymmetry, GradedObject.isoMk_hom, LinearEquiv.toModuleIso_hom,
+    ModuleCat.ofHom_apply, LinearEquiv.coe_toLinearMap]
+  rw [LinearMap.IsHomogeneous.coe_pieceEquiv_apply]
+
+/-- On underlying tensors the inverse degreewise symmetry is the inverse of `koszulComm`. -/
+@[simp]
+theorem coe_tensorProductKoszulSymmetry_inv_apply (G : InternalGrading R M ℤ)
+    (H : InternalGrading R N ℤ) (n : ℤ) (z : (H.tensorProduct G).piece n) :
+    ((G.tensorProductKoszulSymmetry H).inv n z : M ⊗[R] N) = (G.koszulComm H).symm z := by
+  rw [tensorProductKoszulSymmetry, GradedObject.isoMk_inv, LinearEquiv.toModuleIso_inv,
+    ModuleCat.ofHom_apply, LinearEquiv.coe_toLinearMap]
+  rw [LinearMap.IsHomogeneous.coe_pieceEquiv_symm_apply]
 
 /-- Via the tensor comparison, the degreewise symmetry sends a pure tensor in the `(p, q)`
 summand to its signed swap in the `(q, p)` summand. -/
@@ -200,7 +200,7 @@ theorem tensorProductKoszulSymmetry_hom_tmul (G : InternalGrading R M ℤ)
         (ιTensorObj H.toGradedObject G.toGradedObject q p n
           ((add_comm q p).trans h) (y ⊗ₜ[R] x)) := by
   apply Subtype.ext
-  rw [tensorProductKoszulSymmetry_hom_coe, tensorProductGradedObjectIso_hom_tmul,
+  rw [coe_tensorProductKoszulSymmetry_hom_apply, tensorProductGradedObjectIso_hom_tmul,
     koszulComm_tmul G H x.property y.property]
   exact congrArg ((p * q).negOnePow • ·)
     (H.tensorProductGradedObjectIso_hom_tmul G ((add_comm q p).trans h) y x).symm
@@ -213,17 +213,11 @@ theorem tensorProductKoszulSymmetry_symm (G : InternalGrading R M ℤ)
   apply Iso.ext
   apply GradedObject.hom_ext
   intro n
-  apply ModuleCat.hom_ext
-  apply LinearMap.ext
+  apply ConcreteCategory.hom_ext
   intro z
   apply Subtype.ext
-  have hinv : ((G.tensorProductKoszulSymmetry H).inv n z : M ⊗[R] N) =
-      (G.koszulComm H).symm z := by
-    rw [tensorProductKoszulSymmetry]
-    exact LinearEquiv.ofSubmodules_symm_apply (e := G.koszulComm H)
-      (p := (G.tensorProduct H).piece n) (q := (H.tensorProduct G).piece n) _ z
-  exact hinv.trans ((LinearEquiv.congr_fun (G.koszulComm_symm H) z).trans
-    (H.tensorProductKoszulSymmetry_hom_coe G n z).symm)
+  rw [Iso.symm_hom, coe_tensorProductKoszulSymmetry_inv_apply, koszulComm_symm,
+    coe_tensorProductKoszulSymmetry_hom_apply]
 
 /-- Taking the Koszul symmetry on a total-degree piece commutes with tensoring degree-zero
 maps and then exchanging their order. -/
@@ -244,20 +238,18 @@ theorem tensorProductKoszulSymmetry_natural (G : InternalGrading R M ℤ)
   apply ConcreteCategory.hom_ext
   intro z
   apply Subtype.ext
-  have hpoint :
-      ((G'.tensorProductKoszulSymmetry H').hom n ((hf.tensorProduct hg).restrict n z) :
-        N' ⊗[R] M') =
-      ((hg.tensorProduct hf).restrict n ((G.tensorProductKoszulSymmetry H).hom n z) :
-        N' ⊗[R] M') := by
-    rw [tensorProductKoszulSymmetry_hom_coe, LinearMap.IsHomogeneous.coe_restrict_apply,
-      LinearMap.IsHomogeneous.coe_restrict_apply, tensorProductKoszulSymmetry_hom_coe]
-    simpa only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] using
-      LinearMap.congr_fun (G.koszulComm_natural H hf hg) z
-  exact hpoint
+  dsimp only [GradedObject.categoryOfGradedObjects_comp]
+  rw [ConcreteCategory.comp_apply, ConcreteCategory.comp_apply, ModuleCat.ofHom_apply,
+    ModuleCat.ofHom_apply]
+  rw [coe_tensorProductKoszulSymmetry_hom_apply, LinearMap.IsHomogeneous.coe_restrict_apply,
+    LinearMap.IsHomogeneous.coe_restrict_apply,
+    coe_tensorProductKoszulSymmetry_hom_apply]
+  simpa only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] using
+    LinearMap.congr_fun (G.koszulComm_natural H hf hg) z
 
 /-- Via the tensor comparison and the decompositions of the factors, the degreewise Koszul
 symmetry agrees with Mathlib's `TensorProduct.gradedComm` on each native graded tensor piece. -/
-theorem tensorProductGradedObjectIso_gradedComm (G : InternalGrading R M ℤ)
+theorem tensorProductKoszulSymmetry_hom_gradedComm (G : InternalGrading R M ℤ)
     (H : InternalGrading R N ℤ) (n : ℤ)
     (z : (tensorObj G.toGradedObject H.toGradedObject n : ModuleCat R)) :
     TensorProduct.congr (DirectSum.decomposeLinearEquiv H.piece)
@@ -268,7 +260,7 @@ theorem tensorProductGradedObjectIso_gradedComm (G : InternalGrading R M ℤ)
         (TensorProduct.congr (DirectSum.decomposeLinearEquiv G.piece)
           (DirectSum.decomposeLinearEquiv H.piece)
           ((G.tensorProductGradedObjectIso H).hom n z : M ⊗[R] N)) := by
-  rw [tensorProductKoszulSymmetry_hom_coe, koszulComm_def]
+  rw [coe_tensorProductKoszulSymmetry_hom_apply, koszulComm_def]
   simp only [LinearEquiv.trans_apply, LinearEquiv.apply_symm_apply]
 
 end TauCeti.InternalGrading
