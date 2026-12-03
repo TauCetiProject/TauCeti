@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Exact.ExtOrthogonal.Presentation
-public import TauCeti.CategoryTheory.ObjectProperty.Resolving
+public import TauCeti.CategoryTheory.ObjectProperty.Resolving.Abelian
 
 /-!
 # Ext orthogonals of resolving and coresolving subcategories
@@ -35,39 +35,11 @@ public section
 
 namespace CategoryTheory.ObjectProperty
 
-open Abelian Limits
+open Abelian
 
 universe w v u
 
 variable {C : Type u} [Category.{v} C] [Abelian C]
-
-section
-
-variable {P : ObjectProperty C} {X Y : C}
-
-/-- A resolving property is closed under kernels of epimorphisms between its objects. -/
-theorem IsARResolving.prop_kernel [P.IsARResolving] (f : X ⟶ Y) [Epi f]
-    (hX : P X) (hY : P Y) : P (kernel f) :=
-  IsARResolving.prop_X₁_of_shortExact (TauCeti.kernelSequence_shortExact f) hX hY
-
-/-- The kernel of a projective presentation of an object satisfying a resolving property
-also satisfies that property. -/
-theorem IsARResolving.prop_kernel_projectivePresentation [P.IsARResolving]
-    (p : ProjectivePresentation X) (hX : P X) : P (kernel p.f) :=
-  IsARResolving.prop_kernel p.f (IsARResolving.contains_projectives p.p) hX
-
-/-- A coresolving property is closed under cokernels of monomorphisms between its objects. -/
-theorem IsARCoresolving.prop_cokernel [P.IsARCoresolving] (f : X ⟶ Y) [Mono f]
-    (hX : P X) (hY : P Y) : P (cokernel f) :=
-  IsARCoresolving.prop_X₃_of_shortExact (TauCeti.cokernelSequence_shortExact f) hX hY
-
-/-- The cokernel of an injective presentation of an object satisfying a coresolving property
-also satisfies that property. -/
-theorem IsARCoresolving.prop_cokernel_injectivePresentation [P.IsARCoresolving]
-    (p : InjectivePresentation Y) (hY : P Y) : P (cokernel p.f) :=
-  IsARCoresolving.prop_cokernel p.f hY (IsARCoresolving.contains_injectives p.J)
-
-end
 
 variable [HasExt.{w} C] (P : ObjectProperty C)
 

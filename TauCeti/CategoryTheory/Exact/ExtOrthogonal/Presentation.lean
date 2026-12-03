@@ -17,6 +17,12 @@ positive right orthogonal. Dually, injective presentations whose cokernels satis
 give the corresponding left orthogonal equality. Both results use presentations only for objects
 satisfying the property.
 
+For an example in the category of all `R`-modules, let `R = k[x, y]` over a field `k`, and
+let `K = R/(x, y)`. The Koszul resolution gives `Ext¹_R(K, R) = 0` and `Ext²_R(K, R) ≅ k`.
+For the property `Ext¹_R(-, R) = 0`, the degree-one right orthogonal contains `R`, while
+the positive right orthogonal excludes it. The property `Ext¹_R(K, -) = 0` gives the
+corresponding failure of left orthogonality at `K`.
+
 ## References
 
 * Maurice Auslander and Idun Reiten, *Applications of contravariantly finite subcategories*,

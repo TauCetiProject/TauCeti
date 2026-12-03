@@ -116,7 +116,14 @@ end
 
 variable [Preadditive C] [Balanced C]
 
-/-- The projective objects form a resolving subcategory in a balanced preadditive category. -/
+/-- The projective objects form a resolving subcategory in a balanced preadditive category.
+
+Both hypotheses matter for extension closure. In the category of groups, the inclusion and
+projection of `ℤ × ℤ` give a short exact sequence with free endpoints and nonprojective middle.
+For balancedness, consider vector spaces with one subspace and filtration-preserving maps.
+The identity on `k` gives a monic epimorphism `u : (k, 0) ⟶ (k, k)`. The short complex
+`(k, 0) ⟶ (k, k) ⟶ 0` is exact because `u` is epic. Its endpoints are projective, whereas
+projectivity of the middle term would give a filtration-preserving section of `u`. -/
 instance isARResolving_isProjective : (isProjective C).IsARResolving where
   toIsStableUnderRetracts := isStableUnderRetracts_isProjective
   prop_X₂_of_shortExact {S} hS h₁ h₃ := by
