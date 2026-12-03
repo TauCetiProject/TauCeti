@@ -200,6 +200,34 @@ theorem HasHomotopyExtensionProperty.exists_basedInverse_homotopicRel {x₀ : X}
         rw [Set.mem_singleton_iff.1 a.property, hh, Set.mem_singleton_iff.1 (Subtype.prop _)]
   exact ⟨g, (hg ⟨y₀, rfl⟩).trans (Set.mem_singleton_iff.1 (Subtype.prop _)), hgh, hhg⟩
 
+/-- **Deforming the homotopy inverse of `h` to extend a homotopy inverse of `h₀`.** Let `B ⊆ Y`
+have the homotopy extension property, and let `h : X ≃ₕ Y` restrict to a homotopy equivalence
+`h₀ : A ≃ₕ B`. Given a left homotopy inverse `g₀ : B → A` of `h₀`, the homotopy inverse `h⁻¹` of
+`h` is homotopic to a map `g₁ : Y → X` which is `g₀` on `B`. -/
+theorem HasHomotopyExtensionProperty.exists_homotopic_invFun_eq_on
+    (hB : HasHomotopyExtensionProperty B) (h : X ≃ₕ Y) (h₀ : A ≃ₕ B)
+    (hh₀ : ∀ a : A, (h₀ a : Y) = h a) (g₀ : C(B, A))
+    (hg₀ : (g₀.comp h₀.toFun).Homotopic (ContinuousMap.id A)) :
+    ∃ g₁ : C(Y, X), h.invFun.Homotopic g₁ ∧ ∀ b : B, g₁ b = g₀ b := by
+  -- `g₀` is also a right homotopy inverse of `h₀`.
+  have hh₀g₀ := h₀.toFun_comp_homotopic_id_of_comp_toFun_homotopic_id hg₀
+  -- On `B`, the homotopy inverse `h⁻¹` is homotopic to `g₀`: `h⁻¹ ≃ h⁻¹ h₀ g₀ = h⁻¹ h g₀ ≃ g₀`.
+  have hι : (subtypeVal B).comp h₀.toFun = h.toFun.comp (subtypeVal A) :=
+    ContinuousMap.ext hh₀
+  have hM : (h.invFun.comp (subtypeVal B)).Homotopic ((subtypeVal A).comp g₀) := by
+    have e₁ := (Homotopic.refl (h.invFun.comp (subtypeVal B))).comp hh₀g₀.symm
+    have e₂ := h.left_inv.comp (Homotopic.refl ((subtypeVal A).comp g₀))
+    simp only [ContinuousMap.comp_id, ContinuousMap.id_comp, ContinuousMap.comp_assoc] at e₁ e₂
+    rw [← ContinuousMap.comp_assoc (subtypeVal B), hι, ContinuousMap.comp_assoc] at e₁
+    exact e₁.trans e₂
+  -- Deform `h⁻¹`, following this homotopy on `B`, to a map `g₁` which is `g₀` on `B`.
+  have hres : h.invFun.restrict B = h.invFun.comp (subtypeVal B) := by
+    ext
+    simp
+  rw [← hres] at hM
+  obtain ⟨g₁, hg₁h, hg₁⟩ := hB.exists_homotopic_eq_on h.invFun hM
+  exact ⟨g₁, hg₁h, fun b => by simpa using hg₁ b⟩
+
 /-- **Extending a homotopy inverse from the subspaces.** Let `A ⊆ X` and `B ⊆ Y` have the
 homotopy extension property, and let `h : X ≃ₕ Y` restrict to a homotopy equivalence
 `h₀ : A ≃ₕ B`. Given a left homotopy inverse `g₀ : B → A` of `h₀` together with a homotopy
@@ -212,26 +240,8 @@ theorem HasHomotopyExtensionProperty.exists_inverse_extending_homotopy
     ∃ (g : C(Y, X)) (H : (g.comp h.toFun).Homotopy (ContinuousMap.id X)),
       (∀ b : B, g b = g₀ b) ∧ (∀ (t : I) (a : A), H (t, a) = H₀ (t, a)) ∧
         (h.toFun.comp g).Homotopic (ContinuousMap.id Y) := by
-  -- `g₀` is also a right homotopy inverse of `h₀`.
-  have hg₀ := h₀.toFun_comp_homotopic_id_of_comp_toFun_homotopic_id ⟨H₀⟩
-  -- On `B`, the homotopy inverse `h⁻¹` is homotopic to `g₀`: `h⁻¹ ≃ h⁻¹ h₀ g₀ = h⁻¹ h g₀ ≃ g₀`.
-  have hι : (subtypeVal B).comp h₀.toFun = h.toFun.comp (subtypeVal A) :=
-    ContinuousMap.ext hh₀
-  have hM : (h.invFun.comp (subtypeVal B)).Homotopic ((subtypeVal A).comp g₀) := by
-    have e₁ := (Homotopic.refl (h.invFun.comp (subtypeVal B))).comp hg₀.symm
-    have e₂ := h.left_inv.comp (Homotopic.refl ((subtypeVal A).comp g₀))
-    simp only [ContinuousMap.comp_id, ContinuousMap.id_comp, ContinuousMap.comp_assoc] at e₁ e₂
-    rw [← ContinuousMap.comp_assoc (subtypeVal B), hι, ContinuousMap.comp_assoc] at e₁
-    exact e₁.trans e₂
-  obtain ⟨M⟩ := hM
-  -- Deform `h⁻¹`, following `M` on `B`, to a map `g₁` which is `g₀` on `B`.
-  obtain ⟨G₁, hG₁₀, hG₁₁⟩ := hB.exists_extension h.invFun M.toContinuousMap M.apply_zero
-  let g₁ : C(Y, X) := ⟨fun y => G₁ (1, y), by fun_prop⟩
-  have hg₁ (b : B) : g₁ b = g₀ b := (hG₁₁ 1 b).trans (M.apply_one b)
-  have hg₁h : h.invFun.Homotopic g₁ :=
-    ⟨{ toContinuousMap := G₁
-       map_zero_left := hG₁₀
-       map_one_left := fun _ => rfl }⟩
+  -- Deform `h⁻¹` to a map `g₁` which is `g₀` on `B`.
+  obtain ⟨g₁, hg₁h, hg₁⟩ := hB.exists_homotopic_invFun_eq_on h h₀ hh₀ g₀ ⟨H₀⟩
   -- `φ = g₁ h` is homotopic to the identity and is `g₀ h₀` on `A`. Extend `H₀` to a homotopy `K`
   -- from `φ` to a map `φ₁` fixing `A`.
   set φ := g₁.comp h.toFun with hφ_def
