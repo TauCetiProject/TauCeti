@@ -79,19 +79,6 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpa
   [μ.IsAddHaarMeasure] {p : ℝ≥0∞} [Fact (1 ≤ p)] {k : ℕ} {ν : Measure M}
   (hν : IsPositiveDensityMeasure 𝓘(ℝ, CoordinateSpace n) ν)
 
-omit [MeasurableSpace M] [BorelSpace M] [IsContinuousRiemannianBundle V E] in
-/-- The smooth kernel of an elliptic operator over a compact manifold is finite-dimensional as a
-real space. -/
-private theorem finiteDimensional_restrictScalars_ker [CompactSpace M]
-    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
-    (hPe : IsSectionClassicalElliptic m P) :
-    FiniteDimensional ℝ ((LinearMap.ker P).restrictScalars ℝ) := by
-  have := hPe.finiteDimensional_ker hP
-  have : IsScalarTower ℝ ℂ (LinearMap.ker P) := Submodule.isScalarTower _
-  have : FiniteDimensional ℝ (LinearMap.ker P) := Module.Finite.trans ℂ _
-  exact Module.Finite.equiv
-    ((Submodule.restrictScalarsEquiv ℝ ℂ _ (LinearMap.ker P)).restrictScalars ℝ).symm
-
 /-- **The kernel of an elliptic operator between bundles and its orthogonal complement in
 `W^{k,p}`.** On a compact manifold with a positive continuous density measure `ν`, let
 `P : Γ(E) → Γ(F)` be an elliptic classical pseudodifferential operator of order `m`. For every
@@ -107,7 +94,8 @@ theorem isTopCompl_map_ker_ofContMDiffSection_comp_ofLE
         (SobolevSection.integralInnerL A μ p k hν
           (v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯)).ker) := by
   have := A.compactSpace
-  have := finiteDimensional_restrictScalars_ker hP hPe
+  have : FiniteDimensional ℝ ((LinearMap.ker P).restrictScalars ℝ) :=
+    .of_fg (Module.Finite.iff_fg.1 (hPe.finiteDimensional_ker hP)).restrictScalars
   exact SobolevSection.isTopCompl_map_ofContMDiffSection_comp_ofLE hν _ _
 
 /-- **The kernel projection on `W^{k,p}` is the orthogonal projection onto the smooth kernel.** On a
@@ -129,7 +117,8 @@ theorem exists_projectionL_ofContMDiffSection_ofLE_eq
           (SobolevSection.ofContMDiffSection A μ p k (ContMDiffSection.ofLE ENat.LEInfty.out u)) =
         SobolevSection.ofContMDiffSection A μ p k (ContMDiffSection.ofLE ENat.LEInfty.out w) := by
   have := A.compactSpace
-  have := finiteDimensional_restrictScalars_ker hP hPe
+  have : FiniteDimensional ℝ ((LinearMap.ker P).restrictScalars ℝ) :=
+    .of_fg (Module.Finite.iff_fg.1 (hPe.finiteDimensional_ker hP)).restrictScalars
   have := hν.isLocallyFiniteMeasure
   obtain ⟨w, hw, horth, hproj⟩ := SobolevSection.exists_projectionL_ofContMDiffSection_ofLE_eq hν
     ENat.LEInfty.out ((LinearMap.ker P).restrictScalars ℝ) u (A := A) (μ := μ) (p := p) (k := k)

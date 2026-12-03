@@ -102,6 +102,13 @@ private theorem continuousOn_innerSL_comp_symmL (σ : Cₛ^n⟮𝓘(ℝ, E); F, 
   (trivializationAt F V x₀).continuousOn_innerSL_comp_symmL subset_rfl
     σ.contMDiff.continuous.continuousOn
 
+/-- The functional `TauCeti.SobolevSection.integralL` of the covector field `⟪σ, ·⟫`, read on a
+section `s` representing `w`, is `∫ ⟪σ x, s x⟫ dν`. -/
+private theorem integralL_innerSL_apply (σ : Cₛ^n⟮𝓘(ℝ, E); F, V⟯) {w : SobolevSection A μ p k}
+    {s : ∀ x, V x} (hs : w.Represents s) :
+    integralL A μ p k hν (continuousOn_innerSL_comp_symmL σ) w = ∫ x, ⟪σ x, s x⟫ ∂ν :=
+  integralL_apply hν _ hs
+
 variable (A μ p k) in
 /-- **The `L²` pairing of Sobolev sections with a `Cⁿ` section.** For a `Cⁿ` section `σ`, the
 continuous linear functional `w ↦ ∫ ⟪σ x, s x⟫ dν` on `W^{k,p}(V)`, where `s` is any section
@@ -112,27 +119,23 @@ def integralInnerL : Cₛ^n⟮𝓘(ℝ, E); F, V⟯ →ₗ[ℝ] SobolevSection A
   map_add' σ τ := by
     ext w
     have hw := w.represents_representative
-    rw [add_apply, integralL_apply hν (continuousOn_innerSL_comp_symmL (σ + τ)) hw,
-      integralL_apply hν (continuousOn_innerSL_comp_symmL σ) hw,
-      integralL_apply hν (continuousOn_innerSL_comp_symmL τ) hw, ← integral_add
-        (integrable_apply hν (continuousOn_innerSL_comp_symmL σ) hw)
-        (integrable_apply hν (continuousOn_innerSL_comp_symmL τ) hw)]
-    simp
+    rw [add_apply, integralL_innerSL_apply hν _ hw, integralL_innerSL_apply hν _ hw,
+      integralL_innerSL_apply hν _ hw]
+    simpa [inner_add_left] using
+      integral_add (integrable_apply hν (continuousOn_innerSL_comp_symmL σ) hw)
+        (integrable_apply hν (continuousOn_innerSL_comp_symmL τ) hw)
   map_smul' c σ := by
     ext w
     have hw := w.represents_representative
-    rw [smul_apply, integralL_apply hν (continuousOn_innerSL_comp_symmL (c • σ)) hw,
-      integralL_apply hν (continuousOn_innerSL_comp_symmL σ) hw,
-      RingHom.id_apply, smul_eq_mul, ← integral_const_mul]
-    simp
+    rw [smul_apply, integralL_innerSL_apply hν _ hw, integralL_innerSL_apply hν _ hw]
+    simp [real_inner_smul_left, integral_const_mul]
 
 /-- **The value of the `L²` pairing.** For every section `s` representing `w ∈ W^{k,p}(V)`, the
 pairing of `w` with `σ` is `∫ ⟪σ x, s x⟫ dν`. -/
 theorem integralInnerL_apply (σ : Cₛ^n⟮𝓘(ℝ, E); F, V⟯) {w : SobolevSection A μ p k}
     {s : ∀ x, V x} (hs : w.Represents s) :
-    integralInnerL A μ p k hν σ w = ∫ x, ⟪σ x, s x⟫ ∂ν := by
-  simp only [integralInnerL, LinearMap.coe_mk, AddHom.coe_mk, integralL_apply hν _ hs,
-    innerSL_apply_apply]
+    integralInnerL A μ p k hν σ w = ∫ x, ⟪σ x, s x⟫ ∂ν :=
+  integralL_innerSL_apply hν σ hs
 
 /-- On `Cᵏ` sections `τ`, the `L²` pairing with `σ` is `∫ ⟪σ x, τ x⟫ dν`. -/
 @[simp]

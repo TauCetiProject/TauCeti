@@ -273,6 +273,16 @@ theorem eq_zero_of_integral_complexInnerSection_self_eq_zero [MeasurableSpace M]
   exact eq_zero_of_integral_inner_self_eq_zero (μ := μ) hs
     (by rw [← re_integral_complexInnerSection (.inl hs), h, Complex.zero_re])
 
+/-- When multiplication by `i` preserves the inner products of the fibres, the complex pairing
+`⟪s, r⟫_ℂ` (`ContMDiffSection.complexInnerSection`) is conjugate-linear in `s`:
+`⟪c s, r⟫_ℂ = conj c ⟪s, r⟫_ℂ`. -/
+theorem complexInnerSection_smul_left
+    (hV : ∀ x (v w : V x), ⟪Complex.I • v, Complex.I • w⟫ = ⟪v, w⟫) (c : ℂ)
+    (s r : Cₛ^n⟮I; F, V⟯) (x : M) :
+    complexInnerSection (c • s) r x = starRingEnd ℂ c * complexInnerSection s r x := by
+  rw [complexInnerSection_apply, complexInnerSection_apply, coe_smul_of_normedAlgebra,
+    Pi.smul_apply, TauCeti.extendRCLike_innerₗ_smul_left (hV x)]
+
 /-- **Real and Hermitian orthogonality to a complex space of sections.** When multiplication by `i`
 preserves the inner products of the fibres, a compactly supported section `r` satisfies
 `∫ ⟪s, r⟫_ℂ dμ = 0` for every `s` in a complex space `K` of sections exactly when it satisfies
@@ -287,11 +297,7 @@ theorem forall_integral_complexInnerSection_eq_zero_iff [MeasurableSpace M]
   -- The complex pairing with `i s` is `-i` times the complex pairing with `s`.
   have hI : ∫ x, complexInnerSection (Complex.I • s) r x ∂μ =
       -Complex.I * ∫ x, complexInnerSection s r x ∂μ := by
-    rw [← integral_const_mul]
-    congr 1
-    funext x
-    rw [complexInnerSection_apply, complexInnerSection_apply, coe_smul_of_normedAlgebra,
-      Pi.smul_apply, TauCeti.extendRCLike_innerₗ_smul_left (hV x), Complex.conj_I]
+    simp only [complexInnerSection_smul_left hV, Complex.conj_I, integral_const_mul]
   have him := re_integral_complexInnerSection (μ := μ) (s := Complex.I • s) (.inr hr)
   rw [hI, h _ (K.smul_mem _ hs)] at him
   refine Complex.ext ?_ ?_
