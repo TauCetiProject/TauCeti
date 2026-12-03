@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Squarefree.Basic
 import Mathlib.Algebra.Order.BigOperators.GroupWithZero.Multiset
 import Mathlib.RingTheory.Polynomial.UniqueFactorization
 import Mathlib.RingTheory.Prime
+import TauCeti.RingTheory.Polynomial.RootEnumeration
 
 /-!
 # Splitting from the degrees of irreducible factors, and evaluating split polynomials
@@ -38,15 +39,24 @@ and scalar extension.
 * `Polynomial.Splits.eq_prod_roots_of_coeff_zero_eq_one`: the case of constant coefficient `1`,
   where the polynomial is the product of the factors `1 - α⁻¹ X` alone.
 * `Polynomial.Splits.exists_eq_prod_X_sub_C_units` and
-  `Polynomial.Splits.exists_injective_eq_prod_X_sub_C_units`: a split monic polynomial with nonzero
-  constant term factors as a product of `natDegree` linear factors `X - C (a i)` indexed by units
-  `a : Fin f.natDegree → Kˣ`, with `a` injective when `f` is squarefree.
+  `Polynomial.Splits.exists_injective_eq_prod_X_sub_C_units`: over an integral domain `R`, a split
+  monic polynomial with unit constant term factors as a product of `natDegree` linear factors
+  `X - C (a i)` indexed by units `a : Fin f.natDegree → Rˣ`, with `a` injective when `f` is
+  squarefree.
 * `Polynomial.Splits.eval_nonpos_of_forall_mem_erase_le`: over an ordered domain, a split
   polynomial with nonnegative leading coefficient is nonpositive between its largest root and the
   remaining ones.
 * `Polynomial.Splits.exists_eq_C_mul_map_of_dvd_map`: descent up to a unit constant of divisors
   of mapped split polynomials whose mapped leading coefficient is a unit.
 * `Units.exists_pow_eq_of_splits`: a unit `a` is an `m`-th power of a unit when `Xᵐ - a` splits.
+
+## Provenance
+
+* `Polynomial.Splits.exists_eq_prod_X_sub_C_units` and
+  `Polynomial.Splits.exists_injective_eq_prod_X_sub_C_units` are adapted from
+  `src/Lib/LocalGL/Green/LabelCharacters.lean` in `grh-lean` (`https://github.com/lsernau/grh-lean`,
+  Apache 2.0, Copyright 2026 Anthropic PBC): `New.IsLabel.exists_eq_prod_charName_of_splits`,
+  generalized from finite fields to integral domains with unit constant term.
 -/
 
 public section
@@ -109,43 +119,42 @@ theorem Splits.eq_prod_roots_of_coeff_zero_eq_one {f : K[X]} (hf : f.Splits)
     (h0 : f.coeff 0 = 1) : f = (f.roots.map fun α ↦ 1 - C α⁻¹ * X).prod := by
   simpa [h0] using hf.eq_C_mul_prod_roots_of_coeff_zero_ne_zero (by simp [h0])
 
-/-- **A split monic polynomial with nonzero constant term** factors as a product of `f.natDegree`
-linear factors `X - C (a i : K)` indexed by units `a : Fin f.natDegree → Kˣ`. -/
-theorem Splits.exists_eq_prod_X_sub_C_units {f : K[X]} (hf_splits : f.Splits)
-    (hf_monic : f.Monic) (hf_coeff : f.coeff 0 ≠ 0) :
-    ∃ a : Fin f.natDegree → Kˣ, f = ∏ i : Fin f.natDegree, (X - C (a i : K)) := by
-  have hcard : f.roots.toList.length = f.natDegree := by
-    rw [Multiset.length_toList, hf_splits.natDegree_eq_card_roots]
-  have hne (i : Fin f.natDegree) : f.roots.toList[i.val]'(by omega) ≠ 0 := by
-    intro h0
-    have hmem : (0 : K) ∈ f.roots := h0 ▸ Multiset.mem_toList.mp (List.getElem_mem _)
-    exact hf_coeff
-      (by simpa [Polynomial.mem_roots hf_monic.ne_zero, coeff_zero_eq_eval_zero] using hmem)
-  refine ⟨fun i ↦ Units.mk0 (f.roots.toList[i.val]'(by omega)) (hne i), ?_⟩
-  have hprod : (∏ i : Fin f.natDegree, (X - C (f.roots.toList[i.val]'(by omega)))) =
-      (f.roots.map fun r ↦ X - C r).prod := by
-    conv_rhs => rw [← Multiset.coe_toList f.roots, Multiset.map_coe, Multiset.prod_coe]
-    rw [← List.prod_ofFn]
-    exact congrArg List.prod (List.ext_getElem (by simp [hcard]) fun n _ _ ↦ by simp)
-  simpa [Units.val_mk0, hprod] using hf_splits.eq_prod_roots_of_monic hf_monic
+/-- **A split monic polynomial with unit constant term** over an integral domain factors as a
+product of `f.natDegree` linear factors `X - C (a i : R)` indexed by units
+`a : Fin f.natDegree → Rˣ`. -/
+theorem Splits.exists_eq_prod_X_sub_C_units {R : Type*} [CommRing R] [IsDomain R] {f : R[X]}
+    (hf_splits : f.Splits) (hf_monic : f.Monic) (hf_coeff : IsUnit (f.coeff 0)) :
+    ∃ a : Fin f.natDegree → Rˣ, f = ∏ i : Fin f.natDegree, (X - C (a i : R)) := by
+  obtain ⟨r, hr⟩ := (exists_isRootEnumeration_iff_splits (R := R) (L := R) (ι := Fin f.natDegree)
+    (f := f) (by simp)).mpr (by simpa using hf_splits)
+  have hfac : f = ∏ i : Fin f.natDegree, (X - C (r i)) := by
+    simpa [hf_monic.leadingCoeff] using hr.map_eq_C_mul_prod_X_sub_C
+  have hunit (i : Fin f.natDegree) : IsUnit (r i) := by
+    have hcoeff : f.coeff 0 = ∏ j : Fin f.natDegree, -r j := by
+      simpa [coeff_zero_eq_eval_zero, eval_prod] using congrArg (eval 0) hfac
+    simpa using (isUnit_of_dvd_unit
+      (Finset.dvd_prod_of_mem (fun j ↦ -r j) (Finset.mem_univ i)) (hcoeff ▸ hf_coeff)).neg
+  exact ⟨fun i ↦ (hunit i).unit, by simpa only [IsUnit.unit_spec] using hfac⟩
 
-/-- **A split monic squarefree polynomial with nonzero constant term** factors as a product of
-distinct linear factors `X - C (a i : K)` indexed by units `a : Fin f.natDegree → Kˣ`. -/
-theorem Splits.exists_injective_eq_prod_X_sub_C_units {f : K[X]} (hf_splits : f.Splits)
-    (hf_monic : f.Monic) (hf_sqfree : Squarefree f) (hf_coeff : f.coeff 0 ≠ 0) :
-    ∃ a : Fin f.natDegree → Kˣ,
-      Function.Injective a ∧ f = ∏ i : Fin f.natDegree, (X - C (a i : K)) := by
+/-- **A split monic squarefree polynomial with unit constant term** over an integral domain factors
+as a product of distinct linear factors `X - C (a i : R)` indexed by units
+`a : Fin f.natDegree → Rˣ`. -/
+theorem Splits.exists_injective_eq_prod_X_sub_C_units {R : Type*} [CommRing R] [IsDomain R]
+    {f : R[X]} (hf_splits : f.Splits) (hf_monic : f.Monic) (hf_sqfree : Squarefree f)
+    (hf_coeff : IsUnit (f.coeff 0)) :
+    ∃ a : Fin f.natDegree → Rˣ,
+      Function.Injective a ∧ f = ∏ i : Fin f.natDegree, (X - C (a i : R)) := by
   obtain ⟨a, ha⟩ := hf_splits.exists_eq_prod_X_sub_C_units hf_monic hf_coeff
   refine ⟨a, fun i j hij ↦ ?_, ha⟩
   by_contra hne
-  have hdvd : (X - C (a i : K)) * (X - C (a i : K)) ∣ f := by
+  have hdvd : (X - C (a i : R)) * (X - C (a i : R)) ∣ f := by
     rw [ha]
-    have hpair : (X - C (a i : K)) * (X - C (a i : K)) =
-        ∏ l ∈ ({i, j} : Finset _), (X - C (a l : K)) := by
+    have hpair : (X - C (a i : R)) * (X - C (a i : R)) =
+        ∏ l ∈ ({i, j} : Finset _), (X - C (a l : R)) := by
       rw [Finset.prod_pair hne, hij]
     rw [hpair]
     exact Finset.prod_dvd_prod_of_subset _ _ _ (Finset.subset_univ _)
-  exact (irreducible_X_sub_C (a i : K)).not_isUnit (hf_sqfree _ hdvd)
+  exact (prime_X_sub_C (a i : R)).not_isUnit (hf_sqfree _ hdvd)
 
 section Order
 

@@ -30,9 +30,9 @@ conjugacy classes of `GL₂(𝔽_q)` are read off from.
 * `TauCeti.FiniteField.pow_card_eq_self_iff_mem_range_algebraMap`: the criterion above, with
   `TauCeti.FiniteField.pow_natCard_eq_self_iff_mem_range_algebraMap` its `Nat.card` spelling.
 * `TauCeti.FiniteField.splits_of_forall_aeval_eq_zero_pow_natCard_eq` and
-  `TauCeti.FiniteField.splits_iff_forall_aeval_eq_zero_pow_natCard_eq`: a polynomial over `K`
-  splitting over a domain `L` splits over `K` if and only if every root in `L` is fixed by the
-  `q`-power map.
+  `TauCeti.FiniteField.splits_iff_forall_aeval_eq_zero_pow_natCard_eq`: a nonzero polynomial over
+  `K` splitting over a domain `L` splits over `K` if and only if every root in `L` is fixed by the
+  `q`-power map (with the backward direction holding for all polynomials over `K`).
 * `TauCeti.algebraMap_bijective_of_pow_card_eq_self`: its immediate global consequence, that a
   domain over `K` *all* of whose elements are fixed by the `q`-power map is `K` itself.
 * `Ideal.exists_natCast_sub_mem_of_pow_sub_self_mem`: its case `K = 𝔽_p` read modulo a prime

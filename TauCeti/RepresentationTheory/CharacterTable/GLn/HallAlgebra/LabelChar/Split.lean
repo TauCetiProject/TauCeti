@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.DetTwist.Basic
-public import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.LabelChar
+public import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.LabelChar.Basic
 
 import Mathlib.Algebra.GroupWithZero.Units.Fintype
 import TauCeti.Algebra.Polynomial.Splits
@@ -76,7 +76,7 @@ theorem exists_labelChar_eq_prod_rankPart_detChar_of_splits (T : MulChar K ℂ) 
       (∀ i (x : k),
         χ i x = T.thetaChar (Nat.card k - 1) (algebraMap k K (a i : k)) (algebraMap k K x)) ∧
       labelChar T c = ∏ i, rankPart 1 (χ i).detChar := by
-  obtain ⟨a, ha⟩ := hc_splits.exists_eq_prod_X_sub_C_units hc_monic hc_coeff
+  obtain ⟨a, ha⟩ := hc_splits.exists_eq_prod_X_sub_C_units hc_monic hc_coeff.isUnit
   refine ⟨a, fun i ↦ (T.thetaChar (Nat.card k - 1) (algebraMap k K (a i : k))).compLocalHom
     (algebraMap k K), ha, fun _ _ ↦ MulChar.compLocalHom_apply .., ?_⟩
   simpa only [ha] using labelChar_prod_X_sub_C Finset.univ T (fun i ↦ (a i : k))
@@ -96,7 +96,7 @@ theorem exists_injective_labelChar_eq_prod_rankPart_detChar_of_splits
         χ i x = T.thetaChar (Nat.card k - 1) (algebraMap k K (a i : k)) (algebraMap k K x)) ∧
       labelChar T c = ∏ i, rankPart 1 (χ i).detChar := by
   obtain ⟨a, ha_inj, ha⟩ :=
-    hc_splits.exists_injective_eq_prod_X_sub_C_units hc_monic hc_sqfree hc_coeff
+    hc_splits.exists_injective_eq_prod_X_sub_C_units hc_monic hc_sqfree hc_coeff.isUnit
   let χ : Fin c.natDegree → MulChar k ℂ := fun i ↦
     (T.thetaChar (Nat.card k - 1) (algebraMap k K (a i : k))).compLocalHom (algebraMap k K)
   have hχ : ∀ i (x : k),
