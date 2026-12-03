@@ -59,6 +59,8 @@ commutative ring.
   `X ^ (n + 1)` do not affect the `n`-th coefficient of a finite product.
 * `PowerSeries.coeff_prod_of_X_pow_dvd_sub_one`: when every factor is congruent to `1` modulo
   `X ^ n`, `n ≠ 0`, the `n`-th coefficient of a finite product is the sum of those of the factors.
+* `PowerSeries.coeff_prod_one_sub_C_mul_X_pow_eq`: factors `1 - a X ^ e i` with `n < e i` do not
+  affect the `n`-th coefficient of a finite product.
 * `PowerSeries.coeff_mul_prod_one_add_X_pow_of_lt`: multiplying by a finite product of factors
   `1 + X ^ d i` with `k < d i` does not change the `k`-th coefficient.
 * `PowerSeries.coeff_prod_sum_type`: the coefficients of a product over `σ ⊕ τ` of mapped factors
@@ -216,6 +218,15 @@ theorem coeff_prod_of_X_pow_dvd_sub_one {s : Finset ι} {g : ι → R⟦X⟧} {n
         X ^ (n + n) * (u * v) + (X ^ n * u + 1) + (X ^ n * v + 1) - 1 := by ring
     rw [hprod, map_sub, map_add, map_add]
     simp [coeff_X_pow_mul', coeff_one, hn]
+
+/-- Factors `1 - a X ^ e i` with `n < e i` do not change the `n`-th coefficient of a finite product
+of such factors. -/
+theorem coeff_prod_one_sub_C_mul_X_pow_eq [DecidableEq ι] (a : R) (e : ι → ℕ) {n : ℕ}
+    {s t : Finset ι} (hts : t ⊆ s) (h : ∀ i ∈ s \ t, n < e i) :
+    coeff n (∏ i ∈ s, (1 - C a * X ^ e i)) = coeff n (∏ i ∈ t, (1 - C a * X ^ e i)) := by
+  refine coeff_prod_eq_coeff_prod_of_X_pow_dvd_sub_one hts fun i hi ↦ ?_
+  rw [sub_sub_cancel_left, dvd_neg]
+  exact (pow_dvd_pow X (h i hi)).mul_left _
 
 /-- After the substitution `t = 1 - X`, the factor `(1 - t ^ d) / (1 - t) = ∑_{j < d} t ^ j` has
 constant coefficient `d` and twice its linear coefficient is `-d (d - 1)`, so twice the linear
