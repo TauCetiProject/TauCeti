@@ -33,6 +33,8 @@ the same count.
 
 ## Main results
 
+* `FormDensity.cast_card_primitiveVectors`: there are `#Rᵐ (1 - q⁻ᵐ)` primitive vectors of
+  length `m`.
 * `FormDensity.sum_card_primitiveZeros`: the total number of primitive zeros of all primitive
   forms.
 * `FormDensity.sum_localDensity_div_card_primitiveVectors`: the exact first moment over a finite
@@ -82,8 +84,8 @@ theorem sum_card_primitiveZeros :
     (isUnimodular_veronese (mem_primitiveVectors.mp hb)), Fintype.card_coe, card_monomials_fin]
 
 /-- Over a finite local ring with residue field of size `q`, there are `#Rᵐ (1 - q⁻ᵐ)` primitive
-vectors of length `m`. -/
-private theorem card_primitiveVectors_eq_real (ι : Type*) [Fintype ι] :
+vectors of length `m`, as a real number. -/
+theorem cast_card_primitiveVectors (ι : Type*) [Fintype ι] :
     (#(primitiveVectors ι R) : ℝ) =
       (Nat.card R : ℝ) ^ Fintype.card ι *
         (1 - ((Nat.card (ResidueField R) : ℝ) ^ Fintype.card ι)⁻¹) := by
@@ -122,10 +124,10 @@ private theorem sum_localDensity_div_card_primitiveVectors_eq_sub_one :
       Nat.add_sub_cancel, Nat.cast_mul, hcard, ← Nat.card_eq_fintype_card]
   have hN : (#(primitiveVectors (Monomials (Fin (n + 1)) d) R) : ℝ) =
       #(primitiveVectors (Fin (M + 1)) R) := by
-    rw [card_primitiveVectors_eq_real, card_primitiveVectors_eq_real, Fintype.card_coe,
+    rw [cast_card_primitiveVectors, cast_card_primitiveVectors, Fintype.card_coe,
       card_monomials_fin, hM, Fintype.card_fin]
   rw [hsum, hN, hM, Nat.add_sub_cancel]
-  simp only [card_primitiveVectors_eq_real, Fintype.card_fin]
+  simp only [cast_card_primitiveVectors, Fintype.card_fin]
   have hq : (Nat.card R : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr Nat.card_pos.ne'
   have hk := one_lt_card_residueField_real (R := R)
   field_simp
