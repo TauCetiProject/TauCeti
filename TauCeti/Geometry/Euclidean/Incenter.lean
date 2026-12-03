@@ -88,7 +88,7 @@ theorem ball_incenter_inradius_subset_interior (hs : affineSpan ℝ (range s.poi
 theorem two_mul_inradius_le_diam_closedInterior : 2 * s.inradius ≤ diam s.closedInterior := by
   -- With `v` an edge vector and `t < r`, the points `c ± (t / ‖v‖) • v` lie in the affine span
   -- at distance `t` from the incenter `c`, hence in the simplex, and they are `2 t` apart.
-  set c := s.incenter
+  set c := s.incenter with hc
   have hne : s.points (Fin.last n) ≠ s.points 0 :=
     s.independent.injective.ne (Fin.last_pos'.ne' : Fin.last n ≠ 0)
   set v := s.points (Fin.last n) -ᵥ s.points 0
@@ -104,7 +104,7 @@ theorem two_mul_inradius_le_diam_closedInterior : 2 * s.inradius ≤ diam s.clos
       (a / ‖v‖) • v +ᵥ c ∈ s.closedInterior := by
     refine s.interior_subset_closedInterior
       (s.ball_incenter_inradius_inter_affineSpan_subset_interior ⟨?_, ?_⟩)
-    · change dist ((a / ‖v‖) • v +ᵥ c) c < s.inradius
+    · rw [Metric.mem_ball, ← hc]
       simpa [dist_vadd_left, norm_smul, norm_div, hv, ha] using htr
     · exact AffineSubspace.vadd_mem_of_mem_direction
         (Submodule.smul_mem _ _ hvdir) s.incenter_mem_affineSpan_range
