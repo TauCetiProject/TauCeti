@@ -36,6 +36,11 @@ maxima as an upper bound for this rank.
 
 public section
 
+/-- In an `ℕ`-graded preorder, a cover increases the grade by exactly one. -/
+theorem CovBy.grade_eq_add_one {α : Type*} [Preorder α] [GradeOrder ℕ α]
+    {a b : α} (h : a ⋖ b) : grade ℕ b = grade ℕ a + 1 :=
+  (Nat.covBy_iff_add_one_eq.mp (h.grade ℕ)).symm
+
 namespace Finset
 
 /-- Let `c` be a finite set in an `ℕ`-graded order that is saturated: two of its elements with no
@@ -58,7 +63,7 @@ theorem exists_mem_grade_eq_of_covBy {α : Type*} [PartialOrder α] [GradeOrder 
   obtain ⟨hbc, hab, hby⟩ := mem_filter.1 hb
   have hcov : a ⋖ b := hc a hac b hbc hab fun z hz haz hzb ↦
     (grade_strictMono hzb).not_ge (hbmin z (mem_filter.2 ⟨hz, haz, hzb.le.trans hby⟩))
-  have hgrade : grade ℕ a + 1 = grade ℕ b := Nat.covBy_iff_add_one_eq.1 (hcov.grade ℕ)
+  have hgrade : grade ℕ a + 1 = grade ℕ b := hcov.grade_eq_add_one.symm
   have := hamax b (mem_filter.2 ⟨hbc, hby, by omega⟩)
   omega
 
@@ -95,7 +100,7 @@ instance gradeOrder [∀ i, GradeOrder ℕ (α i)] : GradeOrder ℕ (∀ i, α i
     classical
     apply Nat.covBy_iff_add_one_eq.mpr
     have hstep : grade ℕ (x i) + 1 = grade ℕ (y i) :=
-      Nat.covBy_iff_add_one_eq.mp (CovBy.grade ℕ hi)
+      hi.grade_eq_add_one.symm
     have hsum : ∑ j ∈ Finset.univ.erase i, grade ℕ (x j) =
         ∑ j ∈ Finset.univ.erase i, grade ℕ (y j) :=
       Finset.sum_congr rfl fun j hj ↦ congrArg (grade ℕ) (heq j (Finset.ne_of_mem_erase hj))

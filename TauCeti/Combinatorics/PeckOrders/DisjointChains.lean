@@ -6,36 +6,29 @@ Authors: Tau Ceti contributors
 module
 
 public import Mathlib.Logic.Embedding.Set
-public import Mathlib.Order.Grade
+public import TauCeti.Order.Grade
 
 /-!
 # Disjoint chains between adjacent grades
 
-Using Mathlib’s `GradeOrder`, `exists_orderMatching_of_injective_coverMap` restricts an
-injective cover map on one grade to an embedding into the next grade. The pairs in
-this matching are disjoint saturated chains of length one.
+`exists_embedding_grade_add_one_of_injective_of_covBy` uses `CovBy.grade_eq_add_one`
+to restrict the codomain of a given injective map whose images cover their preimages.
+The original elements and their images form disjoint two-element saturated chains.
 -/
 
 public section
 
 namespace TauCeti.PeckOrders
 
-/-- An injective map sending each element of grade `i` to an element covering it gives an
-order matching into grade `i + 1`. No finiteness is needed for this restriction.
-
-This is the cover-map case of the adjacent-level matching in Stanley,
-*Algebraic Combinatorics*, Lemma 4.5. -/
-theorem exists_orderMatching_of_injective_coverMap {α : Type*} [Preorder α] [GradeOrder ℕ α]
-    {i : ℕ} {f : {x : α // grade ℕ x = i} → α} (hf : Function.Injective f)
-    (hcover : ∀ x, x.val ⋖ f x) :
+/-- An injective map sending each element of grade `i` to an element covering it restricts
+to an embedding into grade `i + 1` with the same underlying values. -/
+theorem exists_embedding_grade_add_one_of_injective_of_covBy {α : Type*}
+    [Preorder α] [GradeOrder ℕ α] {i : ℕ} {f : {x : α // grade ℕ x = i} → α}
+    (hf : Function.Injective f) (hcover : ∀ x, x.val ⋖ f x) :
     ∃ e : {x : α // grade ℕ x = i} ↪ {y : α // grade ℕ y = i + 1},
-      ∀ x, x.val ⋖ (e x).val := by
-  have hgrade (x : {x : α // grade ℕ x = i}) : grade ℕ (f x) = i + 1 := by
-    have hsucc : grade ℕ x.val + 1 = grade ℕ (f x) :=
-      Nat.covBy_iff_add_one_eq.mp ((hcover x).grade ℕ)
-    rw [x.property] at hsucc
-    exact hsucc.symm
-  -- Restricting the codomain leaves each image unchanged after projecting to `α`.
-  exact ⟨Function.Embedding.codRestrict {y | grade ℕ y = i + 1} ⟨f, hf⟩ hgrade, hcover⟩
+      ∀ x, (e x).val = f x := by
+  have hgrade (x : {x : α // grade ℕ x = i}) : grade ℕ (f x) = i + 1 :=
+    (hcover x).grade_eq_add_one.trans (congrArg (· + 1) x.property)
+  exact ⟨Function.Embedding.codRestrict {y | grade ℕ y = i + 1} ⟨f, hf⟩ hgrade, fun _ ↦ rfl⟩
 
 end TauCeti.PeckOrders
