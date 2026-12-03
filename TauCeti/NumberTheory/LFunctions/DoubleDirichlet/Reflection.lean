@@ -41,16 +41,11 @@ theorem quadraticReflectionVars_snd (z : ℂ × ℂ) :
     (quadraticReflectionVars z).2 = z.1 + z.2 - 1 / 2 := by
   rw [quadraticReflectionVars]
 
-/-- The pair form of `quadraticReflectionVars`. -/
-theorem quadraticReflectionVars_eq_pair (z : ℂ × ℂ) :
-    quadraticReflectionVars z = (1 - z.1, z.1 + z.2 - 1 / 2) := by
-  rw [quadraticReflectionVars]
-
 /-- The value of `quadraticReflectionVars` on a pair. -/
 @[simp]
 theorem quadraticReflectionVars_mk (s w : ℂ) :
-    quadraticReflectionVars (s, w) = (1 - s, s + w - 1 / 2) :=
-  quadraticReflectionVars_eq_pair (s, w)
+    quadraticReflectionVars (s, w) = (1 - s, s + w - 1 / 2) := by
+  rw [quadraticReflectionVars]
 
 /-- The involution property of the variable reflection. -/
 theorem quadraticReflectionVars_involutive : Function.Involutive quadraticReflectionVars := by
