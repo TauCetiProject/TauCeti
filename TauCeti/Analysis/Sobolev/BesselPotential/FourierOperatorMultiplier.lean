@@ -51,12 +51,6 @@ variable {E F G : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [Finit
   [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup F] [InnerProductSpace ℂ F]
   [CompleteSpace F] [NormedAddCommGroup G] [InnerProductSpace ℂ G] [CompleteSpace G] {r s t : ℝ}
 
-/-- The `Lᵖ` part of the element of `H^{s,p}` with `Lᵖ` part `f` is `f`. -/
-@[simp]
-theorem toLp_toLpₗᵢ_symm_apply {p : ℝ≥0∞} [Fact (1 ≤ p)] (f : Lp F p (volume : Measure E)) :
-    ((toLpₗᵢ E F s p).symm f).toLp = f := by
-  rw [← toLpₗᵢ_apply, LinearIsometryEquiv.apply_symm_apply]
-
 variable (m : Lp (F →L[ℂ] G) ∞ (volume : Measure E))
 
 variable (s) in
@@ -80,7 +74,7 @@ theorem toLp_fourierOperatorMultiplierCLM (u : H^{s}(E, F)) :
     (fourierOperatorMultiplierCLM s m u).toLp = Lp.fourierOperatorMultiplierCLM m u.toLp := by
   simp only [fourierOperatorMultiplierCLM, ContinuousLinearMap.coe_comp, Function.comp_apply,
     ContinuousLinearEquiv.coe_coe, LinearIsometryEquiv.coe_toContinuousLinearEquiv]
-  rw [toLp_toLpₗᵢ_symm_apply, toLpₗᵢ_apply]
+  rw [toLpₗᵢ_symm_apply_eq_ofLp, toLp_ofLp, toLpₗᵢ_apply]
 
 variable {m} in
 /-- `T_m u = v` in `Hˢ` exactly when the `L²` multiplier maps the `L²` part of `u` to that of
@@ -139,7 +133,7 @@ theorem toDistr_fourierOperatorMultiplierCLM_eq_lp_of_toDistr_eq {u : H^{s}(E, F
       (by rw [h, toDistr_toLpₗᵢ_zero_symm_apply]),
     ← toDistr_toLpₗᵢ_zero_symm_apply]
   congr 1
-  rw [fourierOperatorMultiplierCLM_eq_iff, toLp_toLpₗᵢ_symm_apply, toLp_toLpₗᵢ_symm_apply]
+  simp only [fourierOperatorMultiplierCLM_eq_iff, toLpₗᵢ_symm_apply_eq_ofLp, toLp_ofLp]
 
 /-- For `s ≥ 0`, the multiplier commutes with the inclusion `Hˢ ⊆ L²`. -/
 theorem inclusionLp_fourierOperatorMultiplierCLM (hs : 0 ≤ s) (u : H^{s}(E, F)) :
@@ -160,8 +154,8 @@ theorem toDistr_fourierOperatorMultiplierCLM_eq_besselPotential {u : H^{s}(E, F)
   have hT : fourierOperatorMultiplierCLM (s - r) m
       ((toLpₗᵢ E F (s - r) 2).symm (toLpₗᵢ E F s 2 u)) =
         (toLpₗᵢ E G (s - r) 2).symm (toLpₗᵢ E G s 2 (fourierOperatorMultiplierCLM s m u)) := by
-    rw [fourierOperatorMultiplierCLM_eq_iff, toLp_toLpₗᵢ_symm_apply, toLp_toLpₗᵢ_symm_apply,
-      toLpₗᵢ_apply, toLpₗᵢ_apply, toLp_fourierOperatorMultiplierCLM]
+    simp only [fourierOperatorMultiplierCLM_eq_iff, toLpₗᵢ_symm_apply_eq_ofLp, toLp_ofLp,
+      toLpₗᵢ_apply, toLp_fourierOperatorMultiplierCLM]
   rw [← toDistr_fourierOperatorMultiplierCLM_eq_of_toDistr_eq m hw, hT,
     toDistr_toLpₗᵢ_symm_toLpₗᵢ, sub_sub_cancel]
 

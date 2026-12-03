@@ -168,10 +168,8 @@ theorem complexLerayProjection_eq_fourierOperatorMultiplierCLM :
 `ξ`. -/
 theorem coeFn_fourier_complexLerayProjection (f : Lp E_ℂ 2 (volume : Measure E)) :
     𝓕 (complexLerayProjection E f) =ᵐ[volume] fun ξ ↦ lerayProjectionSymbol E ξ (𝓕 f ξ) := by
-  rw [complexLerayProjection_eq_fourierOperatorMultiplierCLM]
-  filter_upwards [Lp.coeFn_fourier_fourierOperatorMultiplierCLM (lerayProjectionSymbolLinfty E) f,
-    coeFn_lerayProjectionSymbolLinfty] with ξ h₁ h₂
-  rw [h₁, h₂]
+  rw [complexLerayProjection_eq_fourierOperatorMultiplierCLM, lerayProjectionSymbolLinfty]
+  exact Lp.coeFn_fourier_fourierOperatorMultiplierCLM_toLp f _
 
 /-- The complex Leray projection is characterized by its symbol: `ℙf = g` exactly when
 `P(ξ) f̂(ξ) = ĝ(ξ)` for almost every `ξ`. -/
