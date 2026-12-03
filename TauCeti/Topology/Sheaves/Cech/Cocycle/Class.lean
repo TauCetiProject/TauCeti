@@ -9,6 +9,7 @@ public import TauCeti.Topology.Sheaves.Cech.Cocycle.Basic
 public import TauCeti.Topology.Sheaves.Cech.Cofinal
 import Mathlib.CategoryTheory.Limits.ConcreteCategory.WithAlgebraicStructures
 import TauCeti.Algebra.Category.ModuleCat.FilteredColimits
+import TauCeti.Topology.Sets.OpenCover
 
 /-!
 # Classes of degree one Čech cocycles in the Čech cohomology of a space
@@ -17,7 +18,11 @@ Let `P` be a presheaf of modules on a topological space `X`. A one-cocycle `c` o
 cover `U` of `X` has a class in the degree one cohomology `H¹(U, P)` of the Čech complex of the
 cover (`TauCeti.Topology.CechOne.toHomology`), and through the structure map
 `TauCeti.Topology.toCechCohomology` a class in the Čech cohomology `H¹(X, P)`, the colimit of the
-`H¹(U, P)` over all open covers. This file describes when that class vanishes.
+`H¹(U, P)` over all open covers. This file compares such classes and describes when they vanish.
+
+* Cocycles `c` for `U` and `c'` for `V` have the same class in `H¹(X, P)` as soon as their
+  restrictions to the cover by the pairwise intersections `U i ⊓ V k` have the same class there
+  (`TauCeti.Topology.CechOne.toCechCohomology_toHomology_eq_of_cocyclesMap₁_inf`).
 
 * The colimit is filtered, so if the class of `c` in `H¹(X, P)` vanishes, then the restriction of
   `c` to some point-neighbourhood refinement of `U` is a coboundary
@@ -34,6 +39,9 @@ single cover carrying a representative.
 
 ## Main results
 
+* `TauCeti.Topology.CechOne.toCechCohomology_toHomology_eq_of_cocyclesMap₁_inf`: cocycles on two
+  covers whose restrictions to the pairwise intersections have the same class have the same class
+  in the Čech cohomology of `X`.
 * `TauCeti.Topology.CechOne.exists_d₀₁_eq_cochainsMap₁_of_toCechCohomology_eq_zero`: a cocycle
   whose class in the Čech cohomology of `X` vanishes is a coboundary on some refinement.
 * `TauCeti.Topology.CechOne.toCechCohomology_toHomology_eq_zero_iff`: for a sheaf, the class of a
@@ -57,6 +65,25 @@ universe v u r
 namespace TauCeti.Topology.CechOne
 
 variable {X : TopCat.{u}} {R : Type r} [Ring R]
+
+/-- **Comparing cocycles on two covers.** Let `c` and `c'` be one-cocycles of a presheaf of
+modules `P` for open covers `U` and `V` of `X`. If their restrictions to the cover by the pairwise
+intersections `U i ⊓ V k` have the same class in the Čech cohomology of that cover, then `c` and
+`c'` have the same class in the degree one Čech cohomology of `X`. -/
+theorem toCechCohomology_toHomology_eq_of_cocyclesMap₁_inf
+    {P : (Opens X)ᵒᵖ ⥤ ModuleCat.{max u v} R} {ι κ : Type u} {U : ι → Opens X}
+    {V : κ → Opens X} (hU : IsOpenCover U) (hV : IsOpenCover V) (c : cocycles₁ P U)
+    (c' : cocycles₁ P V)
+    (h : toHomology P _ (cocyclesMap₁ (⟨Prod.fst, fun _ ↦ homOfLE inf_le_left⟩ :
+        FormalCoproduct.mk _ (fun p : ι × κ ↦ U p.1 ⊓ V p.2) ⟶ FormalCoproduct.mk _ U) c) =
+      toHomology P _ (cocyclesMap₁ (⟨Prod.snd, fun _ ↦ homOfLE inf_le_right⟩ :
+        FormalCoproduct.mk _ (fun p : ι × κ ↦ U p.1 ⊓ V p.2) ⟶ FormalCoproduct.mk _ V) c')) :
+    (toCechCohomology (ModuleCat.{max u v} R) 1 U hU).app P (toHomology P U c) =
+      (toCechCohomology (ModuleCat.{max u v} R) 1 V hV).app P (toHomology P V c') := by
+  rw [toHomology_cocyclesMap₁, toHomology_cocyclesMap₁] at h
+  rw [← homologyMap_cechComplexMap_comp_toCechCohomology_app _ _ _ hU (hU.inf hV),
+    ← homologyMap_cechComplexMap_comp_toCechCohomology_app _ _ _ hV (hU.inf hV),
+    ConcreteCategory.comp_apply, ConcreteCategory.comp_apply, h]
 
 /-- **A cocycle whose Čech class vanishes is a coboundary on a refinement.** If the class of a
 one-cocycle `c` of a presheaf of modules `P` for an open cover `U` of `X` vanishes in the degree
