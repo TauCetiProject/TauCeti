@@ -9,6 +9,8 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.ConvexHull.Fixed
 public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.FixedPoints
 public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.NormSq
 
+import TauCeti.Analysis.Convex.QuadraticMinimizer
+
 /-!
 # The critical values of the norm square of a torus moment map
 
@@ -31,10 +33,11 @@ convex hulls, so:
   (`TauCeti.SmoothTwoForm.IsMomentMap.finite_image_momentNormSq_criticalPoints`);
 * when `K` is positive definite, the point of least norm of a convex set is unique, so `μ` takes
   only finitely many values on the critical set of `‖μ‖²`
-  (`TauCeti.SmoothTwoForm.IsMomentMap.finite_image_criticalPoints_momentNormSq`). These values,
-  read in `𝔤` through `K`, lie in Kirwan's finite set `B` of closest points to `0` of the convex
-  hulls of subsets of `μ(M^G)`, which indexes the critical sets `Z_β ∩ μ⁻¹(β)` and the strata of
-  the norm-square stratification.
+  (`TauCeti.SmoothTwoForm.IsMomentMap.finite_image_criticalPoints_momentNormSq`, using
+  `TauCeti.subsingleton_isMinOn_of_posDef`). These values, read in `𝔤` through `K`, lie in
+  Kirwan's finite set `B` of closest points to `0` of the convex hulls of subsets of `μ(M^G)`,
+  which indexes the critical sets `Z_β ∩ μ⁻¹(β)` and the strata of the norm-square
+  stratification.
 
 The proof starts from the critical points of `‖μ‖²`
 (`TauCeti.SmoothTwoForm.IsMomentMap.criticalPoints_momentNormSq_eq_iUnion_fixedPoints`): with
@@ -94,28 +97,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 
 attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
 attribute [local instance] ContMDiffMul.boundarylessManifold
-
-/-- **A positive definite quadratic form has at most one minimum point on a convex set.** For a
-symmetric linear map `K : V* → V` with `ν (K ν) > 0` for `ν ≠ 0` and a convex set `C ⊆ V*`, the
-function `ν ↦ ν (K ν)` has at most one minimum point on `C`: at the midpoint `m` of two minimum
-points `a` and `b`, `‖m‖² = ‖a‖² - ‖a - b‖² / 4`. -/
-private theorem subsingleton_isMinOn_of_posDef {V : Type*} [AddCommGroup V] [Module ℝ V]
-    {K : Module.Dual ℝ V →ₗ[ℝ] V} (hK : ∀ ν ν' : Module.Dual ℝ V, ν (K ν') = ν' (K ν))
-    (hKpos : ∀ ν : Module.Dual ℝ V, ν ≠ 0 → 0 < ν (K ν)) {C : Set (Module.Dual ℝ V)}
-    (hC : Convex ℝ C) : {a ∈ C | IsMinOn (fun ν ↦ ν (K ν)) C a}.Subsingleton := by
-  rintro a ⟨ha, hamin⟩ b ⟨hb, hbmin⟩
-  have hmid : (1 / 2 : ℝ) • (a + b) ∈ C := by
-    simpa [smul_add] using
-      hC ha hb (by norm_num : (0 : ℝ) ≤ 1 / 2) (by norm_num : (0 : ℝ) ≤ 1 / 2) (by norm_num)
-  have hma := hamin hmid
-  have hab := hamin hb
-  have hba := hbmin ha
-  simp only [mem_ofPred_eq, map_smul, map_add, LinearMap.smul_apply, LinearMap.add_apply,
-    smul_eq_mul, hK b a] at hma hab hba
-  by_contra hne
-  have hpos := hKpos (a - b) (sub_ne_zero.2 hne)
-  simp only [map_sub, LinearMap.sub_apply, hK b a] at hpos
-  nlinarith
 
 /-- **Kirwan's description of the critical points of the norm square.** Let a compact connected
 commutative Lie group `G` act smoothly on a compact boundaryless manifold, preserving a

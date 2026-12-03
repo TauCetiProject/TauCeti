@@ -148,12 +148,9 @@ theorem apply_eq_of_mem_connectedComponentIn_fixedPoints [FiniteDimensional ℝ 
   -- At a point of `M^{T_β}` the field `β_M` vanishes, so `dμ^β = ι_{β_M} σ` does too, and `μ^β` is
   -- locally constant on `M^{T_β}`.
   have hlc := TauCeti.isLocallyConstant_domRestrict_fixedPoints
-    (K := Lie.closedOneParameterSubgroup β) (fun k ↦ hG k) (f := fun y ↦ μ y β) fun y hy ↦ by
-      have hβ : InfinitesimalAction.fundamental I G I' M β y = 0 :=
-        (InfinitesimalAction.mem_isotropy_iff _ _).1
-          (Lie.mem_isotropy_fundamental_iff_closedOneParameterSubgroup_le.2 fun g hg ↦ hy ⟨g, hg⟩)
-      have hc := mem_criticalPoints_iff_mfderiv_eq_zero.1 (h.mem_criticalPoints_of_eq_zero hβ)
-      simpa [hc] using (h.mdifferentiableAt β y).hasMFDerivAt
+    (K := Lie.closedOneParameterSubgroup β) (fun k ↦ hG k) (f := fun y ↦ μ y β) fun y hy ↦
+      h.hasMFDerivAt_zero_of_eq_zero <| (InfinitesimalAction.mem_isotropy_iff _ _).1
+        (Lie.mem_isotropy_fundamental_iff_closedOneParameterSubgroup_le.2 fun g hg ↦ hy ⟨g, hg⟩)
   exact hlc.apply_eq_of_isPreconnected_of_subset isPreconnected_connectedComponentIn
     (connectedComponentIn_subset _ _) hz (mem_connectedComponentIn hx)
 
