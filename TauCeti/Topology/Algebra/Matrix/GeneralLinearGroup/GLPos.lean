@@ -14,7 +14,8 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.GLPos
 
 Over a linearly ordered topological commutative ring whose open half-lines `(a, ∞)` are open, the
 invertible matrices of positive determinant form an open subgroup `GLPos n R` of `GL n R`, as the
-preimage of `(0, ∞)` under the continuous determinant; as an open subgroup it is also closed.
+preimage of `(0, ∞)` under the continuous determinant; as an open subgroup it is also closed, so
+the determinant keeps its sign on each connected component of `GL n R`.
 Over `ℝ` the determinant-one rescaling `Matrix.GLPos.toSL : GLPos n ℝ →* SpecialLinearGroup n ℝ`,
 by `(det g) ^ (-1 / n)` in positive dimension `n`, is continuous, and so is its projectivization
 `Matrix.GLPos.toPSL` to `PSL(n, ℝ)`.
@@ -23,6 +24,8 @@ by `(det g) ^ (-1 / n)` in positive dimension `n`, is continuous, and so is its 
 
 * `Matrix.GLPos.isOpen`, `Matrix.GLPos.isClosed`, `Matrix.GLPos.isClopen`: `GLPos n R` is open and
   closed in `GL n R`.
+* `Matrix.GeneralLinearGroup.det_mul_det_pos_of_mem_connectedComponent`: the determinant keeps
+  its sign on each connected component of `GL n R`.
 * `Matrix.GLPos.continuous_toSL`, `Matrix.GLPos.continuous_toPSL`: the determinant-one rescaling
   and its projectivization are continuous.
 -/
@@ -77,3 +80,24 @@ theorem continuous_toPSL : Continuous (toPSL : GLPos n ℝ → ProjectiveSpecial
   (QuotientGroup.continuous_mk.comp continuous_toSL).congr fun g ↦ (toPSL_apply g).symm
 
 end Matrix.GLPos
+
+namespace Matrix.GeneralLinearGroup
+
+variable {n : Type*} [Fintype n] [DecidableEq n] {R : Type*} [CommRing R] [LinearOrder R]
+  [IsStrictOrderedRing R] [TopologicalSpace R] [IsTopologicalRing R] [ClosedIicTopology R]
+
+/-- The determinant keeps its sign on a connected component of `GL n R`: two invertible matrices
+in the same connected component have determinants of the same sign. The matrices `h` with
+`0 < det g * det h` form the preimage of the clopen subgroup `GLPos n R` under left
+multiplication by `g`. -/
+theorem det_mul_det_pos_of_mem_connectedComponent {g h : GL n R}
+    (hh : h ∈ connectedComponent g) : 0 < (g.det : R) * (h.det : R) := by
+  have hset : {h : GL n R | 0 < (g.det : R) * (h.det : R)} =
+      (g * ·) ⁻¹' (GLPos n R : Set (GL n R)) := by
+    ext h
+    simp [mem_glpos]
+  have hclopen : IsClopen {h : GL n R | 0 < (g.det : R) * (h.det : R)} :=
+    hset ▸ GLPos.isClopen.preimage (continuous_const.mul continuous_id)
+  exact hclopen.connectedComponent_subset (mul_self_pos.2 g.det.ne_zero) hh
+
+end Matrix.GeneralLinearGroup

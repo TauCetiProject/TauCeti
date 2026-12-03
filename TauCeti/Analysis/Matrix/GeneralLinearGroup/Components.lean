@@ -26,7 +26,8 @@ Over `ℝ` there are exactly two of them when `n` is nonempty. The unitary facto
 orthogonal matrix, of determinant `1` or `-1`, and two orthogonal matrices with the same
 determinant are joined by a path of orthogonal matrices
 (`TauCeti.Matrix.joined_orthogonalGroup_iff_det_eq`). Conversely the determinant is continuous
-and never vanishes on `GL(n, ℝ)`, so it cannot change sign on a connected set. Hence two invertible
+and never vanishes on `GL(n, ℝ)`, so it cannot change sign on a connected set
+(`Matrix.GeneralLinearGroup.det_mul_det_pos_of_mem_connectedComponent`). Hence two invertible
 real matrices lie in the same component exactly when their determinants have the same sign
 (`Matrix.GeneralLinearGroup.mem_connectedComponent_iff_det_mul_pos`), the identity component is
 `GL⁺(n, ℝ)`, the subgroup `Matrix.GLPos` of matrices of positive determinant, and it is path
@@ -102,23 +103,6 @@ instance instFiniteConnectedComponents : Finite (ConnectedComponents (GL n 𝕜)
 section Real
 
 variable {n : Type*} [Fintype n] [DecidableEq n]
-
-/-- The invertible real matrices whose determinant has the sign of that of `g` form a clopen set:
-the preimage of the clopen subgroup `GL⁺(n, ℝ)` under left multiplication by `g`. -/
-private theorem isClopen_setOf_det_mul_pos (g : GL n ℝ) :
-    IsClopen {h : GL n ℝ | 0 < (det g : ℝ) * (det h : ℝ)} := by
-  have hset : {h : GL n ℝ | 0 < (det g : ℝ) * (det h : ℝ)} =
-      (g * ·) ⁻¹' (GLPos n ℝ : Set (GL n ℝ)) := by
-    ext h
-    simp [mem_glpos]
-  rw [hset]
-  exact GLPos.isClopen.preimage (continuous_const.mul continuous_id)
-
-/-- Two invertible real matrices in the same connected component have determinants of the same
-sign. -/
-private theorem det_mul_det_pos_of_mem_connectedComponent {g h : GL n ℝ}
-    (hh : h ∈ connectedComponent g) : 0 < (det g : ℝ) * (det h : ℝ) :=
-  (isClopen_setOf_det_mul_pos g).connectedComponent_subset (mul_self_pos.2 (det g).ne_zero) hh
 
 /-- **The connected components of `GL(n, ℝ)`**: two invertible real matrices lie in the same
 connected component exactly when their determinants have the same sign. -/
