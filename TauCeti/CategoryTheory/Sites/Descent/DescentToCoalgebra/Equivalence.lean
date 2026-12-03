@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Sites.Descent.DescentToCoalgebra
+public import TauCeti.CategoryTheory.Sites.Descent.DescentToCoalgebra.Basic
 
 /-!
 # Descent data are equivalent to coalgebras when base change holds
@@ -16,22 +16,32 @@ category `C` with pullbacks. This file defines the comparison functor
 `Pseudofunctor.descentToCoalgebra F hBC f : (F.comp Adj.forget₁).DescentData f ⥤
 F.DescentDataAsCoalgebra f`, which keeps the local objects and the components of morphisms and
 replaces gluing morphisms by the coactions `descentCoalgebraHom`, and proves that it is an
-equivalence (`descentToCoalgebra_isEquivalence`). The inverse `Pseudofunctor.coalgebraToDescent`
-is the reverse adjoint transposition `baseChangeTranspose`; it needs neither pullbacks nor base
-change. The unit and counit of `Pseudofunctor.descentToCoalgebraEquivalence` have identity
-components.
+equivalence (`descentToCoalgebra_isEquivalence`). This is the Bénabou–Roubaud theorem. The
+inverse `Pseudofunctor.coalgebraToDescent` is the reverse adjoint transposition
+`baseChangeTranspose`; it needs neither pullbacks nor base change. The unit and counit of
+`Pseudofunctor.descentToCoalgebraEquivalence` have identity components.
 
-On the descent datum of an object `M` over `S` the coaction is the unit of the adjunction
-(`descentCoalgebraHom_ofObj`), so the descent functor followed by `descentToCoalgebra` is
-isomorphic to Mathlib's `toDescentDataAsCoalgebra` by a natural transformation with identity
-components (`descentComparison`, `descentComparison_isIso`). For a single morphism `g`, Mathlib's
-`DescentDataAsCoalgebra.coalgebraEquivalence` then identifies the composite with Beck's comonad
-comparison functor (`toDescentDataCompDescentToCoalgebraIso`), so the descent functor along `g` is
-an equivalence if and only if Beck's comparison functor is
+On the descent datum of an object `M` over `S`, the coaction `i → j` is `f_i^*` applied to the
+unit of `f_j^* ⊣ (f_j)_*` at `M` (`descentCoalgebraHom_ofObj`), which is the coaction of Mathlib's
+`toDescentDataAsCoalgebra`. So the descent functor followed by `descentToCoalgebra` is isomorphic
+to `toDescentDataAsCoalgebra` by a natural transformation with identity components
+(`descentComparison`, `descentComparison_isIso`), and the descent functor is an equivalence if and
+only if `toDescentDataAsCoalgebra` is
+(`isEquivalence_toDescentData_iff_isEquivalence_toDescentDataAsCoalgebra`). For a single morphism
+`g`, Mathlib's `DescentDataAsCoalgebra.coalgebraEquivalence` identifies the composite with Beck's
+comonad comparison functor
+(`toDescentDataCompDescentToCoalgebraCompCoalgebraEquivalenceFunctorIso`), so the descent functor
+along `g` is an equivalence if and only if Beck's comparison functor is
 (`isEquivalence_toDescentData_iff_isEquivalence_comonadComparison`).
+
+## References
+
+* J. Bénabou, J. Roubaud, *Monades et descente*, C. R. Acad. Sci. Paris Sér. A-B 270 (1970),
+  A96–A98.
+* G. Janelidze, W. Tholen, *Facets of descent, I*, Appl. Categ. Structures 2 (1994), 245–281.
 -/
 
-@[expose] public section
+public section
 
 universe t v' v u' u
 
@@ -41,34 +51,6 @@ open Bicategory Opposite Limits LocallyDiscreteOpToCat Quiver.Hom
 
 variable {C : Type u} [Category.{v} C] {F : LocallyDiscrete Cᵒᵖ ⥤ᵖ Adj Cat.{v', u'}}
 
-/-- `baseChangeTranspose` of a morphism satisfying the counit law, along a square with equal legs,
-is the identity. -/
-lemma baseChangeTranspose_self {Y Z S : C} {r : Z ⟶ S} {g : Y ⟶ Z} {q : Y ⟶ S} (hg : g ≫ r = q)
-    {M : (F.comp Adj.forget₁).obj (.mk (op Z))}
-    (c : M ⟶ ((F.comp Adj.forget₁).map r.op.toLoc).toFunctor.obj
-      ((F.descentPushforward r).obj M))
-    (hc : c ≫ (F.descentAdjunction r).counit.app M = 𝟙 _) :
-    baseChangeTranspose hg hg c = 𝟙 _ := by
-  rw [← pullHom_baseChangeTranspose (a := 𝟙 _) (b := 𝟙 _) (Category.id_comp _)
-    (Category.id_comp _) _ g g g q (Category.comp_id _) (Category.comp_id _) hg,
-    baseChangeTranspose_id, hc, Functor.map_id]
-  simp [pullHom]
-
-/-- `baseChangeTranspose` turns a morphism of coactions into a commutative square. -/
-lemma baseChangeTranspose_naturality {Y Z W S : C} {a : Y ⟶ Z} {b : Y ⟶ W} {r : Z ⟶ S}
-    {g : W ⟶ S} {s : Y ⟶ S} (ha : a ≫ r = s) (hb : b ≫ g = s)
-    {B B' : (F.comp Adj.forget₁).obj (.mk (op Z))} {M M' : (F.comp Adj.forget₁).obj (.mk (op W))}
-    (k : B ⟶ B') (k' : M ⟶ M')
-    (c : B ⟶ ((F.comp Adj.forget₁).map r.op.toLoc).toFunctor.obj
-      ((F.descentPushforward g).obj M))
-    (c' : B' ⟶ ((F.comp Adj.forget₁).map r.op.toLoc).toFunctor.obj
-      ((F.descentPushforward g).obj M'))
-    (h : c ≫ ((F.comp Adj.forget₁).map r.op.toLoc).toFunctor.map
-        ((F.descentPushforward g).map k') = k ≫ c') :
-    ((F.comp Adj.forget₁).map a.op.toLoc).toFunctor.map k ≫ baseChangeTranspose ha hb c' =
-      baseChangeTranspose ha hb c ≫ ((F.comp Adj.forget₁).map b.op.toLoc).toFunctor.map k' := by
-  rw [← baseChangeTranspose_precomp, ← h, baseChangeTranspose_comp_map]
-
 section
 
 variable {ι : Type t} {S : C} {X : ι → C} {f : ∀ i, X i ⟶ S}
@@ -76,7 +58,7 @@ variable {ι : Type t} {S : C} {X : ι → C} {f : ∀ i, X i ⟶ S}
 variable (F f) in
 /-- The descent datum attached to a coalgebra: its gluing morphism along `a : Y ⟶ X i` and
 `b : Y ⟶ X j` is the `baseChangeTranspose` of the coaction `K.hom i j : K_i ⟶ f_i^* (f_j)_* K_j`. -/
-noncomputable def coalgebraToDescentObj (K : F.DescentDataAsCoalgebra f) :
+@[expose] noncomputable def coalgebraToDescentObj (K : F.DescentDataAsCoalgebra f) :
     (F.comp Adj.forget₁).DescentData f where
   obj := K.obj
   hom _ _ i₁ i₂ _ _ hf₁ hf₂ := baseChangeTranspose hf₁ hf₂ (K.hom i₁ i₂)
@@ -89,13 +71,30 @@ noncomputable def coalgebraToDescentObj (K : F.DescentDataAsCoalgebra f) :
 variable (F f) in
 /-- The functor from coalgebras to descent data, by the reverse adjoint transposition
 `baseChangeTranspose`. It needs neither pullbacks nor base change. -/
-noncomputable def coalgebraToDescent :
+@[expose] noncomputable def coalgebraToDescent :
     F.DescentDataAsCoalgebra f ⥤ (F.comp Adj.forget₁).DescentData f where
   obj := coalgebraToDescentObj F f
   map {K K'} φ :=
     { hom := φ.hom
       comm _ _ i₁ i₂ _ _ hf₁ hf₂ :=
         baseChangeTranspose_naturality hf₁ hf₂ _ _ _ _ (φ.comm i₁ i₂) }
+
+/-- `coalgebraToDescent` keeps the local objects. -/
+@[simp]
+lemma coalgebraToDescent_obj_obj (K : F.DescentDataAsCoalgebra f) (i : ι) :
+    ((coalgebraToDescent F f).obj K).obj i = K.obj i := (rfl)
+
+/-- The gluing morphisms of `coalgebraToDescent` are the transposes of the coactions. -/
+@[simp]
+lemma coalgebraToDescent_obj_hom (K : F.DescentDataAsCoalgebra f) {Y : C} (q : Y ⟶ S)
+    {i₁ i₂ : ι} (f₁ : Y ⟶ X i₁) (f₂ : Y ⟶ X i₂) (hf₁ : f₁ ≫ f i₁ = q) (hf₂ : f₂ ≫ f i₂ = q) :
+    ((coalgebraToDescent F f).obj K).hom q f₁ f₂ hf₁ hf₂ =
+      baseChangeTranspose hf₁ hf₂ (K.hom i₁ i₂) := (rfl)
+
+/-- `coalgebraToDescent` keeps the components of morphisms. -/
+@[simp]
+lemma coalgebraToDescent_map_hom {K K' : F.DescentDataAsCoalgebra f} (φ : K ⟶ K') (i : ι) :
+    ((coalgebraToDescent F f).map φ).hom i = φ.hom i := (rfl)
 
 end
 
@@ -105,7 +104,7 @@ variable (F) [HasPullbacks C] (hBC : F.HasPullbackBaseChange) {ι : Type t} {S :
 /-- The comparison functor from descent data to coalgebras: it keeps the local objects and the
 components of morphisms, and replaces the gluing morphisms by the coactions
 `descentCoalgebraHom`. -/
-noncomputable def descentToCoalgebra :
+@[expose] noncomputable def descentToCoalgebra :
     (F.comp Adj.forget₁).DescentData f ⥤ F.DescentDataAsCoalgebra f where
   obj D :=
     { obj := D.obj
@@ -119,48 +118,76 @@ noncomputable def descentToCoalgebra :
 /-- `descentToCoalgebra` keeps the local objects. -/
 @[simp]
 theorem descentToCoalgebra_obj_obj (D : (F.comp Adj.forget₁).DescentData f) (i : ι) :
-    ((descentToCoalgebra F hBC f).obj D).obj i = D.obj i := rfl
+    ((descentToCoalgebra F hBC f).obj D).obj i = D.obj i := (rfl)
 
 /-- The coactions of `descentToCoalgebra` are `descentCoalgebraHom`. -/
 @[simp]
 theorem descentToCoalgebra_obj_hom (D : (F.comp Adj.forget₁).DescentData f) (i j : ι) :
-    ((descentToCoalgebra F hBC f).obj D).hom i j = descentCoalgebraHom F hBC f D i j := rfl
+    ((descentToCoalgebra F hBC f).obj D).hom i j = descentCoalgebraHom F hBC f D i j := (rfl)
 
 /-- `descentToCoalgebra` keeps the components of morphisms. -/
 @[simp]
 theorem descentToCoalgebra_map_hom {D E : (F.comp Adj.forget₁).DescentData f} (φ : D ⟶ E)
-    (i : ι) : ((descentToCoalgebra F hBC f).map φ).hom i = φ.hom i := rfl
+    (i : ι) : ((descentToCoalgebra F hBC f).map φ).hom i = φ.hom i := (rfl)
 
 /-- The coaction of the descent datum attached to a coalgebra is the coaction of the coalgebra. -/
-lemma descentCoalgebraHom_coalgebraToDescentObj (K : F.DescentDataAsCoalgebra f) (i j : ι) :
-    descentCoalgebraHom F hBC f (coalgebraToDescentObj F f K) i j = K.hom i j :=
+@[simp]
+lemma descentCoalgebraHom_coalgebraToDescent_obj (K : F.DescentDataAsCoalgebra f) (i j : ι) :
+    descentCoalgebraHom F hBC f ((coalgebraToDescent F f).obj K) i j = K.hom i j :=
   baseChangeTranspose_injective hBC (IsPullback.of_hasPullback (f i) (f j))
     (baseChangeTranspose_descentCoalgebraHom F hBC f _ _ _ _ rfl pullback.condition.symm)
 
 /-- `descentToCoalgebra` is an equivalence, with inverse `coalgebraToDescent`: the unit and
 counit have identity components. -/
-noncomputable def descentToCoalgebraEquivalence :
+@[expose] noncomputable def descentToCoalgebraEquivalence :
     (F.comp Adj.forget₁).DescentData f ≌ F.DescentDataAsCoalgebra f where
   functor := descentToCoalgebra F hBC f
   inverse := coalgebraToDescent F f
   unitIso := NatIso.ofComponents
     (fun D ↦ DescentData.isoMk (fun _ ↦ Iso.refl _) (fun _ q _ _ f₁ f₂ hf₁ hf₂ ↦ by
+      -- `erw`: `(Iso.refl _).hom` is `𝟙` only after unfolding the fibres of `F.comp Adj.forget₁`
+      -- to those of `F`, which `simp` does not do.
       erw [Functor.map_id, Functor.map_id, Category.id_comp, Category.comp_id]
       exact baseChangeTranspose_descentCoalgebraHom F hBC f D f₁ f₂ q hf₁ hf₂))
     (fun _ ↦ by ext; exact (Category.comp_id _).trans (Category.id_comp _).symm)
   counitIso := NatIso.ofComponents
     (fun K ↦ DescentDataAsCoalgebra.isoMk (fun _ ↦ Iso.refl _) (fun i j ↦ by
+      -- `erw`: `(Iso.refl _).hom` is `𝟙` only after unfolding the fibres of `F.comp Adj.forget₁`
+      -- to those of `F`, which `simp` does not do.
       erw [Functor.map_id, Functor.map_id, Category.id_comp, Category.comp_id]
-      exact descentCoalgebraHom_coalgebraToDescentObj F hBC f K i j))
+      exact descentCoalgebraHom_coalgebraToDescent_obj F hBC f K i j))
     (fun _ ↦ by ext; exact (Category.comp_id _).trans (Category.id_comp _).symm)
+  -- The components of the unit and counit are identities, by `Iso.refl`.
   functor_unitIso_comp D := by ext i; exact Category.comp_id (𝟙 (D.obj i))
+
+/-- The functor of `descentToCoalgebraEquivalence` is `descentToCoalgebra`. -/
+@[simp]
+lemma descentToCoalgebraEquivalence_functor :
+    (descentToCoalgebraEquivalence F hBC f).functor = descentToCoalgebra F hBC f := (rfl)
+
+/-- The inverse of `descentToCoalgebraEquivalence` is `coalgebraToDescent`. -/
+@[simp]
+lemma descentToCoalgebraEquivalence_inverse :
+    (descentToCoalgebraEquivalence F hBC f).inverse = coalgebraToDescent F f := (rfl)
+
+/-- The unit of `descentToCoalgebraEquivalence` has identity components. -/
+@[simp]
+lemma descentToCoalgebraEquivalence_unitIso_hom_app_hom
+    (D : (F.comp Adj.forget₁).DescentData f) (i : ι) :
+    ((descentToCoalgebraEquivalence F hBC f).unitIso.hom.app D).hom i = 𝟙 _ := (rfl)
+
+/-- The counit of `descentToCoalgebraEquivalence` has identity components. -/
+@[simp]
+lemma descentToCoalgebraEquivalence_counitIso_hom_app_hom (K : F.DescentDataAsCoalgebra f)
+    (i : ι) : ((descentToCoalgebraEquivalence F hBC f).counitIso.hom.app K).hom i = 𝟙 _ := (rfl)
 
 /-- The comparison functor `descentToCoalgebra` is an equivalence. -/
 theorem descentToCoalgebra_isEquivalence : (descentToCoalgebra F hBC f).IsEquivalence :=
   (descentToCoalgebraEquivalence F hBC f).isEquivalence_functor
 
-/-- The coaction of the descent datum of an object `M` over `S` is the unit of the adjunction;
-this is the component identity relating `descentToCoalgebra` to Beck's comparison. -/
+/-- The coaction `i → j` of the descent datum of `M` is `f_i^*` applied to the unit of
+`f_j^* ⊣ (f_j)_*` at `M`, i.e. the coaction of `toDescentDataAsCoalgebra`. -/
+@[simp]
 theorem descentCoalgebraHom_ofObj (M : (F.obj (.mk (op S))).obj) (i j : ι) :
     descentCoalgebraHom F hBC f ((F.comp Adj.forget₁).toDescentData f |>.obj M) i j =
       (F.map (f i).op.toLoc).l.toFunctor.map
@@ -172,6 +199,8 @@ theorem descentCoalgebraHom_ofObj (M : (F.obj (.mk (op S))).obj) (i j : ι) :
   rw [baseChangeTranspose_descentCoalgebraHom F hBC f _ _ _ _ rfl pullback.condition.symm]
   refine Eq.trans ?_ this.symm
   rw [Functor.map_id, Category.id_comp]
+  -- The two sides differ only in writing the left adjoints and the unit with `F.comp Adj.forget₁`
+  -- and `descentAdjunction`, which agree definitionally with `(F.map _).l` and `(F.map _).adj`.
   rfl
 
 /-- The comparison isomorphism between the coalgebra attached to the descent datum of `M` and the
@@ -180,8 +209,15 @@ noncomputable def descentComparisonAppIso (M : (F.obj (.mk (op S))).obj) :
     ((F.comp Adj.forget₁).toDescentData f ⋙ descentToCoalgebra F hBC f).obj M ≅
       (F.toDescentDataAsCoalgebra f).obj M :=
   DescentDataAsCoalgebra.isoMk (fun _ ↦ Iso.refl _) (fun i j ↦ by
+    -- `erw`: `(Iso.refl _).hom` is `𝟙` only after unfolding the fibres of `F.comp Adj.forget₁`
+    -- to those of `F`, which `simp` does not do.
     erw [Functor.map_id, Functor.map_id, Category.id_comp, Category.comp_id]
     exact descentCoalgebraHom_ofObj F hBC f M i j)
+
+/-- The components of `descentComparisonAppIso` are identities. -/
+@[simp]
+lemma descentComparisonAppIso_hom_hom (M : (F.obj (.mk (op S))).obj) (i : ι) :
+    (descentComparisonAppIso F hBC f M).hom.hom i = 𝟙 _ := (rfl)
 
 /-- The natural transformation from the descent functor followed by `descentToCoalgebra` to
 Mathlib's `toDescentDataAsCoalgebra`, with identity components. -/
@@ -193,11 +229,31 @@ noncomputable def descentComparison :
     ext i
     exact (Category.comp_id _).trans (Category.id_comp _).symm
 
+/-- The components of `descentComparison` are identities. -/
+@[simp]
+lemma descentComparison_app_hom (M : (F.obj (.mk (op S))).obj) (i : ι) :
+    ((descentComparison F hBC f).app M).hom i = 𝟙 _ := (rfl)
+
 /-- `descentComparison` is an isomorphism. -/
 instance descentComparison_isIso : IsIso (descentComparison F hBC f) := by
   have (M : (F.comp Adj.forget₁).obj (.mk (op S))) : IsIso ((descentComparison F hBC f).app M) :=
     (descentComparisonAppIso F hBC f M).isIso_hom
   exact NatIso.isIso_of_isIso_app _
+
+include hBC in
+/-- The descent functor along `f` is an equivalence if and only if Mathlib's
+`toDescentDataAsCoalgebra f` is. -/
+theorem isEquivalence_toDescentData_iff_isEquivalence_toDescentDataAsCoalgebra :
+    ((F.comp Adj.forget₁).toDescentData f).IsEquivalence ↔
+      (F.toDescentDataAsCoalgebra f).IsEquivalence := by
+  -- The instances are passed explicitly: the local hypotheses below are not found by instance
+  -- synthesis here.
+  have hD := descentToCoalgebra_isEquivalence F hBC f
+  refine Iff.trans ?_ (Functor.isEquivalence_iff_of_iso
+    (@asIso _ _ _ _ (descentComparison F hBC f) (descentComparison_isIso F hBC f)))
+  constructor <;> intro h
+  · exact @Functor.isEquivalence_trans _ _ _ _ _ _ _ (descentToCoalgebra F hBC f) h hD
+  · exact @Functor.isEquivalence_of_comp_right _ _ _ _ _ _ _ (descentToCoalgebra F hBC f) hD h
 
 section Singleton
 
@@ -206,7 +262,7 @@ variable (J : Type*) [Unique J] {Y : C} (g : Y ⟶ S)
 /-- For a single morphism `g`, the descent functor followed by `descentToCoalgebra` and Mathlib's
 `DescentDataAsCoalgebra.coalgebraEquivalence` is Beck's comparison functor for the comonad of
 `g^* ⊣ g_*`. -/
-noncomputable def toDescentDataCompDescentToCoalgebraIso :
+noncomputable def toDescentDataCompDescentToCoalgebraCompCoalgebraEquivalenceFunctorIso :
     (F.comp Adj.forget₁).toDescentData (fun _ : J ↦ g) ⋙ descentToCoalgebra F hBC (fun _ ↦ g) ⋙
       (DescentDataAsCoalgebra.coalgebraEquivalence F J g).functor ≅
     Comonad.comparison (Adjunction.ofCat (F.map g.op.toLoc).adj) :=
@@ -219,16 +275,9 @@ include hBC in
 comparison functor for the comonad of `g^* ⊣ g_*` is an equivalence. -/
 theorem isEquivalence_toDescentData_iff_isEquivalence_comonadComparison :
     ((F.comp Adj.forget₁).toDescentData (fun _ : J ↦ g)).IsEquivalence ↔
-      (Comonad.comparison (Adjunction.ofCat (F.map g.op.toLoc).adj)).IsEquivalence := by
-  have := descentToCoalgebra_isEquivalence F hBC (fun _ : J ↦ g)
-  refine Iff.trans ?_
-    (Functor.isEquivalence_iff_of_iso (toDescentDataCompDescentToCoalgebraIso F hBC J g))
-  let E := descentToCoalgebra F hBC (fun _ : J ↦ g) ⋙
-    (DescentDataAsCoalgebra.coalgebraEquivalence F J g).functor
-  have : E.IsEquivalence := Functor.isEquivalence_trans _ _
-  constructor <;> intro h
-  · exact @Functor.isEquivalence_trans _ _ _ _ _ _ _ E h this
-  · exact @Functor.isEquivalence_of_comp_right _ _ _ _ _ _ _ E this h
+      (Comonad.comparison (Adjunction.ofCat (F.map g.op.toLoc).adj)).IsEquivalence :=
+  (isEquivalence_toDescentData_iff_isEquivalence_toDescentDataAsCoalgebra F hBC _).trans
+    (isEquivalence_toDescentDataAsCoalgebra_iff_isEquivalence_comonadComparison J g)
 
 end Singleton
 

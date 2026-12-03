@@ -221,8 +221,8 @@ lemma baseChangeTranspose_comp_baseChangeTranspose {Y W₁ W₂ W₃ S : C} {a�
       baseChangeTranspose h₁ h₃ c₁₃ := by
   have e := baseChangeTranspose_comp_map h₁ h₂ c₁₂ c₂₃
   rw [h, baseChangeTranspose_comp_map_unit] at e
-  conv_lhs => arg 2; rw [baseChangeTranspose]
-  rw [reassoc_of% e.symm]
+  rw [← Category.comp_id c₂₃, baseChangeTranspose_precomp, reassoc_of% e.symm,
+    ← Category.comp_id c₁₃, baseChangeTranspose_precomp h₁ h₃]
   simp [baseChangeTranspose]
 
 /-- Pulling back `baseChangeTranspose` along `h : Y' ⟶ Y` is `baseChangeTranspose` for the
@@ -293,6 +293,34 @@ lemma baseChangeTranspose_injective (hBC : F.HasPullbackBaseChange) {P X Y S : C
   have := hBC.isIso_app h M
   rw [baseChangeTranspose_eq_homEquiv_symm h.w, baseChangeTranspose_eq_homEquiv_symm h.w] at e
   exact (cancel_mono _).1 (((F.descentAdjunction p).homEquiv _ _).symm.injective e)
+
+/-- `baseChangeTranspose` of a morphism satisfying the counit law, along a square with equal legs,
+is the identity. -/
+lemma baseChangeTranspose_self {Y Z S : C} {r : Z ⟶ S} {g : Y ⟶ Z} {q : Y ⟶ S} (hg : g ≫ r = q)
+    {M : (F.comp Adj.forget₁).obj (.mk (op Z))}
+    (c : M ⟶ ((F.comp Adj.forget₁).map r.op.toLoc).toFunctor.obj
+      ((F.descentPushforward r).obj M))
+    (hc : c ≫ (F.descentAdjunction r).counit.app M = 𝟙 _) :
+    baseChangeTranspose hg hg c = 𝟙 _ := by
+  rw [← pullHom_baseChangeTranspose (a := 𝟙 _) (b := 𝟙 _) (Category.id_comp _)
+    (Category.id_comp _) _ g g g q (Category.comp_id _) (Category.comp_id _) hg,
+    baseChangeTranspose_id, hc, Functor.map_id]
+  simp [pullHom]
+
+/-- `baseChangeTranspose` turns a morphism of coactions into a commutative square. -/
+lemma baseChangeTranspose_naturality {Y Z W S : C} {a : Y ⟶ Z} {b : Y ⟶ W} {r : Z ⟶ S}
+    {g : W ⟶ S} {s : Y ⟶ S} (ha : a ≫ r = s) (hb : b ≫ g = s)
+    {B B' : (F.comp Adj.forget₁).obj (.mk (op Z))} {M M' : (F.comp Adj.forget₁).obj (.mk (op W))}
+    (k : B ⟶ B') (k' : M ⟶ M')
+    (c : B ⟶ ((F.comp Adj.forget₁).map r.op.toLoc).toFunctor.obj
+      ((F.descentPushforward g).obj M))
+    (c' : B' ⟶ ((F.comp Adj.forget₁).map r.op.toLoc).toFunctor.obj
+      ((F.descentPushforward g).obj M'))
+    (h : c ≫ ((F.comp Adj.forget₁).map r.op.toLoc).toFunctor.map
+        ((F.descentPushforward g).map k') = k ≫ c') :
+    ((F.comp Adj.forget₁).map a.op.toLoc).toFunctor.map k ≫ baseChangeTranspose ha hb c' =
+      baseChangeTranspose ha hb c ≫ ((F.comp Adj.forget₁).map b.op.toLoc).toFunctor.map k' := by
+  rw [← baseChangeTranspose_precomp, ← h, baseChangeTranspose_comp_map]
 
 variable (F) [HasPullbacks C] (hBC : F.HasPullbackBaseChange) {ι : Type t} {S : C} {X : ι → C}
   (f : ∀ i, X i ⟶ S)
