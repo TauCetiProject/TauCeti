@@ -49,9 +49,8 @@ theorem geometricallyUnipotentPoints_rootsOfUnity (p : ℕ) [Fact p.Prime] [Char
     (G := ULift.{u} (Multiplicative (ZMod p)))).injective
   ext a
   rw [map_pow, MonoidHom.pow_apply, ← map_pow, pow_one]
-  have ha : a ^ p = 1 := ULift.ext (by
-    rw [ULift.pow_down, ULift.one_down, ← ofAdd_toAdd a.down, ← ofAdd_nsmul, nsmul_eq_mul,
-      ZMod.natCast_self, zero_mul, ofAdd_zero])
+  have ha : a ^ p = 1 := ULift.ext
+    (Multiplicative.toAdd.injective (by simp [nsmul_eq_mul]))
   simp [ha]
 
 /-- In characteristic `p`, the group `μₚ` has only unipotent geometric points but is not unipotent
