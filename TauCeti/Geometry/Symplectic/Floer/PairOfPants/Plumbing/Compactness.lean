@@ -176,30 +176,6 @@ private theorem TauCeti.ThricePuncturedSphere.Puncture.preimage_truncation_subse
   simp only [mem_ofPred_eq, equivRealProdCLM_symm_realChart]
   exact plumbingMap_mem_plumbedSphere_of_mem_truncation hq hL (truncation_mono hRL hw)
 
-/-- As `Lₖ → ∞`, the interiors `Uₖ` of the truncations `S_{(Lₖ - 2)/2}`, read in real coordinates,
-exhaust `S`: they are open subsets of the truncations, hence of `S`, they eventually contain every
-compact subset of `S`, and `2 * ((Lₖ - 2) / 2) + 2 ≤ Lₖ`. -/
-private theorem TauCeti.ThricePuncturedSphere.exhaustion_interior_truncation
-    {L : ℕ → ℝ} (hL : Tendsto L atTop atTop) :
-    (∀ k, IsOpen (Complex.equivRealProdCLM.symm ⁻¹' interior (truncation ((L k - 2) / 2)))) ∧
-      (∀ k, Complex.equivRealProdCLM.symm ⁻¹' interior (truncation ((L k - 2) / 2)) ⊆
-        Complex.equivRealProdCLM.symm ⁻¹' truncation ((L k - 2) / 2)) ∧
-      (∀ k, Complex.equivRealProdCLM.symm ⁻¹' interior (truncation ((L k - 2) / 2)) ⊆
-        Floer.thricePuncturedSphereReal) ∧
-      (∀ C, IsCompact C → C ⊆ Floer.thricePuncturedSphereReal → ∀ᶠ k in atTop,
-        C ⊆ Complex.equivRealProdCLM.symm ⁻¹' interior (truncation ((L k - 2) / 2))) ∧
-      ∀ k, 2 * ((L k - 2) / 2) + 2 ≤ L k := by
-  refine ⟨fun _ ↦ isOpen_interior.preimage Complex.equivRealProdCLM.symm.continuous,
-    fun _ ↦ preimage_mono interior_subset,
-    fun _ ↦ (preimage_mono interior_subset).trans
-      (Floer.preimage_truncation_subset_thricePuncturedSphereReal _),
-    fun C hC hCS ↦ ?_, fun _ ↦ by linarith⟩
-  have hT : Tendsto (fun k ↦ (L k - 2) / 2) atTop atTop :=
-    (tendsto_atTop_add_const_right _ (-2) hL).atTop_div_const two_pos
-  exact (eventually_subset_interior_truncation hT
-    (hC.image Complex.equivRealProdCLM.symm.continuous) (image_subset_iff.2 hCS)).mono
-    fun _ ↦ image_subset_iff.1
-
 namespace TauCeti.SymplecticForm
 
 open Floer TauCeti.MeasureTheory
