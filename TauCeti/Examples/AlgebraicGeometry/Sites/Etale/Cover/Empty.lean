@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Sites.Etale.Cover.Action
-import TauCeti.AlgebraicGeometry.Sites.Etale.Covering
+import TauCeti.Examples.AlgebraicGeometry.Sites.Proetale.Empty
 
 /-!
 # Automorphisms of a cover of the empty scheme
@@ -17,9 +17,9 @@ cohomology group of every abelian sheaf on `Y` is zero, so the action `a^♮` of
 of a cover `p : Y ⟶ X` is the unique map, both zero and the identity.
 
 Every object of the small étale site of the empty scheme is covered by the empty sieve, so every
-sheaf on it is terminal (`Sheaf.isTerminalOfEqTop`), hence a zero object of the preadditive
-category of abelian sheaves, and the cohomology of a zero sheaf vanishes
-(`Sheaf.subsingleton_H_of_isZero`).
+sheaf on it is terminal (`TauCeti.Examples.ProetaleEmpty.isTerminalEtaleSheaf`), hence a zero
+object whenever the coefficients have zero morphisms (`IsTerminal.isZero`), and the cohomology of
+a zero sheaf vanishes (`Sheaf.subsingleton_H_of_isZero`).
 -/
 
 public section
@@ -34,10 +34,11 @@ variable {Y : Scheme.{u}} [IsEmpty Y]
   [HasExt.{w} (Sheaf (Scheme.smallEtaleTopology Y) AddCommGrpCat.{u})]
 
 omit [HasExt.{w} (Sheaf (Scheme.smallEtaleTopology Y) AddCommGrpCat.{u})] in
-/-- Every abelian sheaf on the small étale site of the empty scheme is zero. -/
-theorem isZero_sheaf (F : Sheaf (Scheme.smallEtaleTopology Y) AddCommGrpCat.{u}) : IsZero F :=
-  (IsZero.iff_id_eq_zero F).2
-    ((Sheaf.isTerminalOfEqTop (Scheme.smallEtaleTopology_eq_top_of_isEmpty Y) F).hom_ext _ _)
+/-- Every sheaf on the small étale site of the empty scheme, with values in a category with zero
+morphisms, is zero. -/
+theorem isZero_sheaf {A : Type*} [Category A] [HasZeroMorphisms A]
+    (F : Sheaf (Scheme.smallEtaleTopology Y) A) : IsZero F :=
+  (ProetaleEmpty.isTerminalEtaleSheaf Y A F).isZero
 
 /-- Every étale cohomology group of the empty scheme is zero. -/
 theorem subsingleton_H (F : Sheaf (Scheme.smallEtaleTopology Y) AddCommGrpCat.{u}) (n : ℕ) :
