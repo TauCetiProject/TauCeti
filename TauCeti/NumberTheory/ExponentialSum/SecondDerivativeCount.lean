@@ -26,7 +26,8 @@ constant `λ > 0`.
   than `A` apart.
 * `TauCeti.nearIntegerCount_le_of_hasDerivAt_of_hasDerivAt` and
   `TauCeti.nearIntegerCount_le_of_contDiffOn_two` are the second-derivative test: if
-  `λ ≤ |f''| ≤ c λ` on `[a, a + N]`, `λ > 0` and `c N λ ≥ 1`, then
+  `λ ≤ |f''| ≤ c λ` on `[a, a + N]` (on its interior `(a, a + N)` for the `HasDerivAt` form),
+  `N ≥ 0`, `λ > 0` and `c N λ ≥ 1`, then
   `R(f, a, N, δ) ≤ 3 ((3c)^{1/3} N λ^{1/3} + (12c)^{1/2} N δ^{1/2}) + 1`. Each differenced phase
   `Δ_h f` satisfies the first-derivative test (`TauCeti.nearIntegerCount_le_of_hasDerivAt`) with
   `h λ ≤ |(Δ_h f)'| ≤ c h λ`, and `A` is the least of `(3cλ)^{-1/3}` and `(12cδ)^{-1/2}`.
@@ -163,7 +164,7 @@ private theorem nearIntegerCount_le_of_le {A : ℝ} (hA : 1 ≤ A) (hAN : A ≤ 
       exact mul_le_mul_of_nonneg_right hfloor hterm
   have hred := nearIntegerCount_le_div_add_sum_nearIntegerCount f a δ (by linarith : 0 < A)
     (by linarith : -A ≤ N)
-  nlinarith
+  linarith [hred, hsum]
 
 /-- The second-derivative bound `3 N max(α, β) + 1` when `α = (3cL)^{1/3}` and
 `β = (12cδ)^{1/2}` are both in `(0, 1)`, from the parameter `A = 1 / max(α, β)`. -/
@@ -197,11 +198,11 @@ private theorem nearIntegerCount_le_three_mul_max {α β : ℝ} (hα : 0 < α) (
     calc β ^ 2 * μ⁻¹ ≤ μ ^ 2 * μ⁻¹ := by gcongr
       _ = μ := by field_simp
   rw [div_inv_eq_mul]
-  nlinarith [mul_le_mul_of_nonneg_left h₁ hN, mul_le_mul_of_nonneg_left h₂ hN]
+  linarith [mul_le_mul_of_nonneg_left h₁ hN, mul_le_mul_of_nonneg_left h₂ hN]
 
 /-- **Second-derivative test for near-integer points.** If `f` is continuous on `[a, a + N]`, has
 derivative `f'` and second derivative `f''` on the interior, and `L ≤ |f''| ≤ c L` there with
-`L > 0` and `c N L ≥ 1`, then
+`N ≥ 0`, `L > 0` and `c N L ≥ 1`, then
 `R(f, a, N, δ) ≤ 3 ((3c)^{1/3} N L^{1/3} + (12c)^{1/2} N δ^{1/2}) + 1`. -/
 theorem nearIntegerCount_le_of_hasDerivAt_of_hasDerivAt (hN : 0 ≤ N) (hL : 0 < L)
     (hNL : 1 ≤ c * N * L) (hf : ContinuousOn f (Set.Icc a (a + N)))
@@ -241,7 +242,7 @@ theorem nearIntegerCount_le_of_hasDerivAt_of_hasDerivAt (hN : 0 ≤ N) (hL : 0 <
 
 /-- **Second-derivative test for near-integer points, `C²` form.** If `f` is twice continuously
 differentiable on `[a, a + N]` and its second derivative within this interval satisfies
-`L ≤ |f''| ≤ c L` with `L > 0` and `c N L ≥ 1`, then
+`L ≤ |f''| ≤ c L` with `N ≥ 0`, `L > 0` and `c N L ≥ 1`, then
 `R(f, a, N, δ) ≤ 3 ((3c)^{1/3} N L^{1/3} + (12c)^{1/2} N δ^{1/2}) + 1`. -/
 theorem nearIntegerCount_le_of_contDiffOn_two (hN : 0 ≤ N) (hL : 0 < L) (hNL : 1 ≤ c * N * L)
     (hf : ContDiffOn ℝ 2 f (Set.Icc a (a + N)))

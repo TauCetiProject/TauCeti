@@ -110,7 +110,8 @@ theorem Finset.cast_card_le_of_forall_sub_le {R : Type*} [AddCommGroupWithOne R]
     _ ≤ d + 1 := add_le_add_left hspan 1
 
 /-- A finite set of integers whose distinct elements are at least `A > 0` apart and whose
-pairwise differences are at most `D` has at most `D / A + 1` elements. -/
+pairwise differences are at most `D`, where `-A ≤ D` (automatic when `s` is nonempty), has at
+most `D / A + 1` elements. -/
 theorem Finset.cast_card_le_div_add_one_of_le_sub {K : Type*} [Field K] [LinearOrder K]
     [IsStrictOrderedRing K] [FloorSemiring K] (s : Finset ℤ) {A D : K} (hA : 0 < A)
     (hD : -A ≤ D) (hsep : ∀ m ∈ s, ∀ n ∈ s, m < n → A ≤ (n : K) - m)
