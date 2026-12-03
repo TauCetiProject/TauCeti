@@ -56,8 +56,9 @@ For smooth solutions the `C¹` form of that compactness theorem
 `TauCeti.SmoothTwoForm`) applies on each piece with the same exhaustions. The limits are then `C¹`
 Floer solutions of the data of their piece off the bubbling sets, the convergence holds in `C¹`
 there, and no energy is created: on each piece the energy of the limit off its bubbling set is at
-most `E`, by Fatou's lemma along the exhausting domains. Finite energy is the hypothesis under
-which the ends of the limits converge to periodic orbits and their punctures are removable.
+most `E`, by Fatou's lemma along the exhausting domains. Finite energy is a hypothesis of the
+theorems on the convergence of the ends to periodic orbits; they need a solution on the whole piece,
+so they apply to the limits only once the bubbling points are removed.
 
 ## Main results
 
@@ -645,9 +646,10 @@ solutions of finite energy.** Combine the settings of
 to a `C¹` Floer pair of pants `v` for the pair-of-pants datum of `Hb`, and the maps `uₖ ∘ ψ_{Lₖ}`
 converge in `C¹` on the whole plane off a set `Z'` to a `C¹` Floer plane `v'` for the negative plane
 datum of `Hb q`, where `Z` and `Z'` meet every compact subset of their piece in finitely many
-points, and each limit has energy at most `E` off its bubbling points. Being Floer solutions of
-finite energy, the limits are in the setting of the theorems on the convergence of their ends to
-periodic orbits. -/
+points, and each limit has energy at most `E` off its bubbling points. Finite energy and the Floer
+equation off the bubbling sets are hypotheses of the theorems on the convergence of the ends to
+periodic orbits, which need a solution on the whole piece and so apply only once the points of `Z`
+and `Z'` are removed. -/
 theorem exists_tendstoLocallyUniformlyOn_fderiv_subseq_off_discrete_capping_longNeck
     (hω : ω.IsNondegenerate) (hq : q ≠ inf) (hHb : ∀ r, Periodic (Hb r) 1)
     (hHbs : ∀ r, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry (Hb r)))

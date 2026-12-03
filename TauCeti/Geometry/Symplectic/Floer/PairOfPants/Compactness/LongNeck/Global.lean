@@ -57,8 +57,10 @@ For smooth solutions the limit is a Floer pair of pants on `S` off the bubbling 
 convergence holds in `C¹` there, by the `C¹` form of the compactness theorem on exhausting domains
 (`IsNondegenerate.exists_tendstoLocallyUniformlyOn_fderiv_subseq_off_discrete` in the namespace
 `TauCeti.SmoothTwoForm`). Its energy for the pair-of-pants data is finite, at most
-`A + 2 (B₀ + B₁ + B_∞)`, by the energy conclusion of that theorem, so such a limit is the input
-of the theorems on the convergence of the ends of a Floer pair of pants to periodic orbits.
+`A + 2 (B₀ + B₁ + B_∞)`, by the energy conclusion of that theorem. Finite energy, together with
+the Floer equation off the bubbling points, are hypotheses of the theorems on the convergence of the
+ends of a Floer pair of pants to periodic orbits; those theorems need a solution on the whole of
+`S`, so they apply to the limit only once the bubbling points are removed.
 
 The threshold of the window theorems depends on the window, so this exhaustion argument does not
 show that the set of bubbling points is finite. A second argument does
