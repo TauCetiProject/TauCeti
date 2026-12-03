@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Convex.StdSimplex
 public import Mathlib.Analysis.InnerProductSpace.PiL2
+public import TauCeti.Analysis.Convex.StdSimplex.ProbabilitySimplex
 public import TauCeti.Probability.Distributions.Gamma.Pi
 public import TauCeti.MeasureTheory.Measure.Typeclasses.Probability
 
@@ -61,7 +62,7 @@ variable {ι : Type*} [Fintype ι]
 Lean's division on `ℝ` is totalized, so this map returns the zero vector when the coordinate sum
 vanishes. -/
 def dirichletNormalize (x : ι → ℝ) : EuclideanSpace ℝ ι :=
-  (EuclideanSpace.equiv ι ℝ).symm fun i ↦ x i / ∑ j, x j
+  (EuclideanSpace.equiv ι ℝ).symm (normalizeWeights x)
 
 /-- A coordinate of a normalized vector is the original coordinate divided by the total. -/
 @[simp]
@@ -74,6 +75,7 @@ theorem dirichletNormalize_apply (x : ι → ℝ) (i : ι) :
 theorem measurable_dirichletNormalize : Measurable (dirichletNormalize (ι := ι)) := by
   refine (EuclideanSpace.equiv ι ℝ).symm.continuous.measurable.comp
     (Measurable.of_eval fun i ↦ ?_)
+  simp only [normalizeWeights_apply]
   exact (measurable_pi_apply i).div
     (Finset.measurable_sum _ fun j _ ↦ measurable_pi_apply j)
 
@@ -82,8 +84,10 @@ theorem measurable_dirichletNormalize : Measurable (dirichletNormalize (ι := ι
 theorem continuousAt_dirichletNormalize {x : ι → ℝ} (hx : ∑ i, x i ≠ 0) :
     ContinuousAt dirichletNormalize x := by
   exact (EuclideanSpace.equiv ι ℝ).symm.continuous.continuousAt.comp <|
-    continuousAt_pi.mpr fun i ↦ (continuous_apply i).continuousAt.div
-      (continuous_finsetSum _ fun j _ ↦ continuous_apply j).continuousAt hx
+    continuousAt_pi.mpr fun i ↦ by
+      simp only [normalizeWeights_apply]
+      exact (continuous_apply i).continuousAt.div
+        (continuous_finsetSum _ fun j _ ↦ continuous_apply j).continuousAt hx
 
 /-- A vector with zero coordinate sum is normalized to zero. -/
 theorem dirichletNormalize_eq_zero_of_sum_eq_zero {x : ι → ℝ} (hx : ∑ i, x i = 0) :
@@ -102,22 +106,15 @@ theorem dirichletNormalize_const_mul {c : ℝ} (hc : c ≠ 0) (x : ι → ℝ) :
 /-- The coordinates of a normalized vector with nonzero total sum to one. -/
 theorem sum_dirichletNormalize {x : ι → ℝ} (hx : ∑ i, x i ≠ 0) :
     ∑ i, dirichletNormalize x i = 1 := by
-  simp_rw [dirichletNormalize_apply]
-  rw [← Finset.sum_div, div_self hx]
+  exact sum_normalizeWeights hx
 
 /-- Normalizing a nonnegative vector with nonzero total gives a point of the standard simplex. -/
 theorem dirichletNormalize_mem_stdSimplex {x : ι → ℝ} (hx : ∀ i, 0 ≤ x i)
     (hsum : ∑ i, x i ≠ 0) :
     (EuclideanSpace.equiv ι ℝ) (dirichletNormalize x) ∈
       Set.range (fun p : StdSimplex ℝ ι ↦ (p.weights : ι → ℝ)) := by
-  rw [StdSimplex.range_toFun_comp_weights]
-  have hsum_nonneg : 0 ≤ ∑ i, x i := Finset.sum_nonneg fun i _ ↦ hx i
-  constructor
-  · simp only [Set.mem_iInter, Set.mem_ofPred_eq]
-    intro i
-    simp only [dirichletNormalize, ContinuousLinearEquiv.apply_symm_apply]
-    exact div_nonneg (hx i) hsum_nonneg
-  · simpa [dirichletNormalize] using sum_dirichletNormalize hsum
+  rw [dirichletNormalize, ContinuousLinearEquiv.apply_symm_apply, ← simplex_def]
+  exact normalizeWeights_mem_simplex hx hsum
 
 /-! ### The measure and its support -/
 

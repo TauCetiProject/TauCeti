@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Geometry.Convex.ConvexSpace.CompactSpaceStdSimplex
 public import TauCeti.Analysis.Convex.StdSimplex.Faces
+import Mathlib.Algebra.BigOperators.Field
 import Mathlib.Topology.Algebra.Ring.Real
 import Mathlib.Topology.Order.Compact
 
@@ -23,6 +24,8 @@ probability distributions, or mixed strategies, over `ι`.
 * `TauCeti.convex_simplex`, `TauCeti.isCompact_simplex`: the simplex is convex, and compact over
   a finite type.
 * `TauCeti.single_mem_simplex`: the vertices `Pi.single i 1` lie in the simplex.
+* `TauCeti.normalizeWeights_mem_simplex`: dividing nonnegative weights by their nonzero
+  total puts them in the simplex.
 -/
 
 public section
@@ -48,6 +51,30 @@ theorem simplex_def : simplex ι = Set.range fun p : StdSimplex ℝ ι ↦ ⇑p.
 theorem mem_simplex_iff [Fintype ι] {p : ι → ℝ} :
     p ∈ simplex ι ↔ (∀ i, 0 ≤ p i) ∧ ∑ i, p i = 1 :=
   StdSimplex.mem_range_toFun_comp_weights_iff
+
+/-- Divide each weight by the total, returning zero weights when the total is zero. -/
+noncomputable def normalizeWeights [Fintype ι] (x : ι → ℝ) : ι → ℝ :=
+  fun i ↦ x i / ∑ j, x j
+
+/-- Each normalized weight is the original weight divided by the total. -/
+@[simp]
+theorem normalizeWeights_apply [Fintype ι] (x : ι → ℝ) (i : ι) :
+    normalizeWeights x i = x i / ∑ j, x j := by
+  rfl
+
+/-- Weights with nonzero total sum to one after normalization. -/
+theorem sum_normalizeWeights [Fintype ι] {x : ι → ℝ} (hsum : ∑ i, x i ≠ 0) :
+    ∑ i, normalizeWeights x i = 1 := by
+  simp only [normalizeWeights_apply, ← Finset.sum_div, div_self hsum]
+
+/-- Normalizing nonnegative weights with nonzero total gives a point of the simplex. -/
+theorem normalizeWeights_mem_simplex [Fintype ι] {x : ι → ℝ} (hx : ∀ i, 0 ≤ x i)
+    (hsum : ∑ i, x i ≠ 0) : normalizeWeights x ∈ simplex ι := by
+  have htotal : 0 ≤ ∑ i, x i := Finset.sum_nonneg fun i _ ↦ hx i
+  have hnonneg (i : ι) : 0 ≤ normalizeWeights x i := by
+    rw [normalizeWeights_apply]
+    exact div_nonneg (hx i) htotal
+  exact mem_simplex_iff.mpr ⟨hnonneg, sum_normalizeWeights hsum⟩
 
 variable (ι) in
 /-- The probability simplex is convex. -/

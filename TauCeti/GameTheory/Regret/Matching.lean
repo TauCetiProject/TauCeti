@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GameTheory.Regret.Basic
-import Mathlib.Algebra.BigOperators.Field
+import TauCeti.Analysis.Convex.StdSimplex.ProbabilitySimplex
 import Mathlib.Geometry.Convex.ConvexSpace.Barycenter
 
 /-!
@@ -35,7 +35,7 @@ variable {ι : Type*} [Fintype ι]
 /-- The regret-matching strategy normalizes the positive parts of `R` if their total is positive
 and assigns equal weight to all actions if their total is zero. -/
 noncomputable def regretMatchingStrategy (R : ι → ℝ) : ι → ℝ :=
-  if 0 < ∑ a, max (R a) 0 then fun a ↦ max (R a) 0 / ∑ b, max (R b) 0
+  if 0 < ∑ a, max (R a) 0 then normalizeWeights (fun a ↦ max (R a) 0)
   else fun _ ↦ 1 / Fintype.card ι
 
 /-- Evaluation of `regretMatchingStrategy` when the positive regrets have positive total. -/
@@ -43,7 +43,7 @@ noncomputable def regretMatchingStrategy (R : ι → ℝ) : ι → ℝ :=
 theorem regretMatchingStrategy_apply_of_pos (R : ι → ℝ)
     (h : 0 < ∑ a, max (R a) 0) (a : ι) :
     regretMatchingStrategy R a = max (R a) 0 / ∑ b, max (R b) 0 := by
-  exact congrFun (ite_eq_left h) a
+  rw [regretMatchingStrategy, ite_eq_left h, normalizeWeights_apply]
 
 /-- Pointwise evaluation of `regretMatchingStrategy` when the positive regrets have zero total. -/
 @[simp]
@@ -77,11 +77,8 @@ to one. -/
 theorem regretMatchingStrategy_mem_simplex [Nonempty ι] (R : ι → ℝ) :
     regretMatchingStrategy R ∈ simplex ι := by
   by_cases h : 0 < ∑ a, max (R a) 0
-  · have hsum : ∑ a, max (R a) 0 / (∑ b, max (R b) 0) = 1 :=
-      (sum_div _ _ _).symm.trans (div_self h.ne')
-    rw [mem_simplex_iff]
-    simp only [regretMatchingStrategy_apply_of_pos R h]
-    exact ⟨fun a ↦ div_nonneg (le_max_right (R a) 0) h.le, hsum⟩
+  · rw [regretMatchingStrategy, ite_eq_left h]
+    exact normalizeWeights_mem_simplex (fun a ↦ le_max_right (R a) 0) h.ne'
   · rw [simplex_def]
     refine ⟨Convexity.StdSimplex.barycenter, funext fun a ↦ ?_⟩
     simp only [Convexity.StdSimplex.weights_barycenter_apply,
