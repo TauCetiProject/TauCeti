@@ -115,24 +115,43 @@ theorem lameHillPotential_apply (ν k x : ℝ) :
     lameHillPotential ν k x =
       (2 * legendreK k / π) ^ 2 * lamePotential ν k (2 * legendreK k / π * x) := (rfl)
 
-/-- For `k ^ 2 < 1`, the Hill normalization of Lamé's equation (DLMF 29.2.1) has a continuous,
-`π`-periodic potential. A solution with eigenvalue `h` pulls back along `x ↦ (2K/π) * x`
 /-- The Hill-normalized Lamé potential is continuous for every real `k`. -/
 theorem lameHillPotential_continuous (ν k : ℝ) : Continuous (lameHillPotential ν k) := by
-  have hQ : Continuous (lamePotential ν k) := by
-    rw [lamePotential_def]
+  have hQ : lamePotential ν k = fun x ↦ -(ν * (ν + 1) * k ^ 2 * jacobiSn k x ^ 2) :=
+    funext (lamePotential_def ν k)
+  have hcont : Continuous (lamePotential ν k) := by
+    rw [hQ]
     exact (continuous_const.mul ((Real.continuous_jacobiSn k).pow 2)).neg
-  rw [show lameHillPotential ν k = fun x ↦
-    (2 * legendreK k / π) ^ 2 * lamePotential ν k (2 * legendreK k / π * x) by
-      funext x
-      exact lameHillPotential_apply ν k x]
-  exact continuous_const.mul (hQ.comp (continuous_const.mul continuous_id))
+  have hscale : lameHillPotential ν k = fun x ↦
+      (2 * legendreK k / π) ^ 2 * lamePotential ν k (2 * legendreK k / π * x) :=
+    funext (lameHillPotential_apply ν k)
+  rw [hscale]
+  exact continuous_const.mul (hcont.comp (continuous_const.mul continuous_id))
 
 /-- For `k ^ 2 < 1`, the Hill-normalized Lamé potential is `π`-periodic. -/
 theorem lameHillPotential_periodic {k : ℝ} (hk : k ^ 2 < 1) (ν : ℝ) :
     Function.Periodic (lameHillPotential ν k) π := by
-  have hscale : 2 * legendreK k / π ≠ 0 :=
-    (div_pos (mul_pos two_pos (Real.legendreK_pos hk)) Real.pi_pos).ne
+  intro x
+  have hshift : 2 * legendreK k / π * (x + π) =
+      2 * legendreK k / π * x + 2 * legendreK k := by
+    rw [mul_add, div_mul_cancel₀ _ Real.pi_ne_zero]
+  simp only [lameHillPotential_apply, hshift, lamePotential_def,
+    Real.jacobiSn_antiperiodic hk _, neg_sq]
+
+/-- For `k ^ 2 < 1`, rescaling the argument by `2K/π` in Lamé's equation (DLMF 29.2.1)
+is equivalent to solving Hill's equation for `lameHillPotential` with eigenvalue scaled by
+`(2K/π)²`, where `K = legendreK k`. -/
+@[simp]
+theorem lameHillPotential_solution_iff {k ν : ℝ} {h : ℂ} {w : ℝ → ℂ} (hk : k ^ 2 < 1) :
+    IsHillSolution (lameHillPotential ν k) ((2 * (legendreK k : ℂ) / (π : ℂ)) ^ 2 * h)
+        (fun x ↦ w (2 * legendreK k / π * x)) ↔ IsHillSolution (lamePotential ν k) h w := by
+  have hscale : ((2 * legendreK k / π : ℝ) : ℂ) = 2 * (legendreK k : ℂ) / (π : ℂ) := by
+    simp only [Complex.ofReal_div, Complex.ofReal_mul, Complex.ofReal_ofNat]
+  rw [← hscale]
+  exact isHillSolution_comp_const_mul_iff
+    (div_pos (mul_pos two_pos (Real.legendreK_pos hk)) Real.pi_pos).ne'
+
+/-- **The trigonometric form of Lamé's equation** (DLMF 29.2.4–29.2.5), pointwise: for a modulus
 with `k ^ 2 < 1` and `W` differentiable near `φ = π/2 − am(z, k)` with `W′` differentiable at `φ`,
 the left side `w'' + (h + Q) w` of Lamé's equation for `w(z) = W(π/2 − am(z, k))` at `z` equals
 the left side `(1 − k² cos² φ) W'' + k² cos φ sin φ W' + (h − ν(ν + 1) k² cos² φ) W` of the
