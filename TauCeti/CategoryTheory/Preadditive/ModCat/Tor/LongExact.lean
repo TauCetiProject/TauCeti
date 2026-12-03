@@ -79,13 +79,20 @@ theorem shortExact_map_tensorChainComplex (K : ChainComplex (ModCat.{w} C) ℕ)
   -- Evaluating the termwise tensor in degree n gives the tensor with `K.X n`.
   exact hT
 
+/-- A projective resolution computes Tor naturally in the right module. -/
+@[expose, simps! hom_app]
+def torResolutionIso {F : ModCat.{w} C} (P : ProjectiveResolution F) (n : ℕ) :
+    (tor n).flip.obj F ≅ tensorChainComplex P.complex ⋙ HomologicalComplex.homologyFunctor _ _ n :=
+  NatIso.ofComponents (fun G ↦ P.isoLeftDerivedObj (tensor.obj G) n)
+    (fun f ↦ tor_map_app_comp_isoLeftDerivedObj_hom f P n)
+
 end TauCeti.ModCat
 
 namespace CategoryTheory.ShortComplex.ShortExact
 
 open TauCeti (ModCat)
 open TauCeti.ModCat (tensor tensorObj tor fromTorZero tensorChainComplex
-  shortExact_map_tensorChainComplex tor_map_app_comp_isoLeftDerivedObj_hom)
+  shortExact_map_tensorChainComplex torResolutionIso torResolutionIso_hom_app)
 
 variable {C : Type u} [Category.{v} C] [Preadditive C] [EssentiallySmall.{w} C]
 variable {S S' : ShortComplex (ModCat.{w} Cᵒᵖ)} {F F' : ModCat.{w} C}
@@ -152,13 +159,6 @@ theorem torConnecting_eq (hS : S.ShortExact) (P : ProjectiveResolution F) (n : �
   rw [((tor (n + 1)).obj S.X₃).map_id, ((tor n).obj S.X₁).map_id,
     Category.id_comp, Category.comp_id] at h
   exact h
-
-/-- A projective resolution computes Tor naturally in the right module. -/
-@[simps! hom_app]
-private def torResolutionIso (P : ProjectiveResolution F) (n : ℕ) :
-    (tor n).flip.obj F ≅ tensorChainComplex P.complex ⋙ HomologicalComplex.homologyFunctor _ _ n :=
-  NatIso.ofComponents (fun G ↦ P.isoLeftDerivedObj (tensor.obj G) n)
-    (fun f ↦ tor_map_app_comp_isoLeftDerivedObj_hom f P n)
 
 @[reassoc]
 private theorem torConnecting_comp_resolutionIso_hom (hS : S.ShortExact)

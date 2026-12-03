@@ -944,6 +944,20 @@ theorem finsum_complexCutoffPullback_one_apply {ι : Type*} {e : ι → OpenPart
   exact (Complex.ofRealHom.toAddMonoidHom.map_finsum_of_injective Complex.ofReal_injective _).symm
 
 omit [FiniteDimensional ℝ E] [IsManifold 𝓘(ℝ, E) ∞ M] in
+/-- **Chart cutoffs adding up to one cover the manifold.** If the complex pullbacks of chart cutoffs
+`ψᵢ` add up to `1` at every point, then the chart sources cover `M`: at each point some `ψᵢ ∘ eᵢ` is
+nonzero, so the point lies in the source of `eᵢ`. -/
+theorem exists_mem_source_of_finsum_complexCutoffPullback_eq_one {ι : Type*}
+    {e : ι → OpenPartialHomeomorph M E} (he : ∀ i, e i ∈ IsManifold.maximalAtlas 𝓘(ℝ, E) ∞ M)
+    (ψ : ∀ i, 𝓓(⟨(e i).target, (e i).open_target⟩, ℝ))
+    (hψ : ∀ x, ∑ᶠ i, (e i).complexCutoffPullback (he i) (ψ i) 1 x = 1) (x : M) :
+    ∃ i, x ∈ (e i).source := by
+  by_contra! hx
+  have h0 (i : ι) : (e i).complexCutoffPullback (he i) (ψ i) 1 x = 0 :=
+    (e i).complexCutoffPullback_apply_of_notMem (he i) _ _ (hx i)
+  simpa [finsum_eq_zero_of_forall_eq_zero h0] using hψ x
+
+omit [FiniteDimensional ℝ E] [IsManifold 𝓘(ℝ, E) ∞ M] in
 /-- If finitely many chart cutoffs `ψᵢ`, read on `M` as `ψᵢ ∘ eᵢ` extended by `0`, add up to `1`
 at every point, then so do their complex pullbacks: `∑ᵢ ψᵢ ∘ eᵢ = 1` as complex-valued smooth
 functions on `M`. -/
