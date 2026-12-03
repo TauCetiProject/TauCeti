@@ -539,13 +539,13 @@ variable {E H M E' H' N E'' H'' P : Type*}
   {v : N → P} {x : M}
 
 /-- **Pseudoholomorphic maps out of the target of a local diffeomorphism.** Let `q` be a local
-diffeomorphism at `x`, pseudoholomorphic there from `J` to `K`. A map `v` out of the target of `q`
-is pseudoholomorphic at `q x` exactly when `v ∘ q` is pseudoholomorphic at `x`: near `q x`, `v` is
-`v ∘ q` read through the local inverse of `q`, which is pseudoholomorphic. -/
+diffeomorphism at `x`, pseudoholomorphic there from `J` to `K`. For a map `v` out of the target of
+`q`, `v ∘ q` is pseudoholomorphic at `x` exactly when `v` is pseudoholomorphic at `q x`: near `q x`,
+`v` is `v ∘ q` read through the local inverse of `q`, which is pseudoholomorphic. -/
 theorem _root_.IsLocalDiffeomorphAt.isPseudoholomorphicAt_comp_iff
     (hq : IsLocalDiffeomorphAt I I' ∞ q x) (hJK : IsPseudoholomorphicAt J K q x) :
-    IsPseudoholomorphicAt K L v (q x) ↔ IsPseudoholomorphicAt J L (v ∘ q) x := by
-  refine ⟨fun hv ↦ hv.comp hJK, fun hvq ↦ ?_⟩
+    IsPseudoholomorphicAt J L (v ∘ q) x ↔ IsPseudoholomorphicAt K L v (q x) := by
+  refine ⟨fun hvq ↦ ?_, fun hv ↦ hv.comp hJK⟩
   set s := hq.localInverse
   have hsx : s (q x) = x := hq.localInverse_left_inv hq.localInverse_mem_target
   -- The local inverse `s` is pseudoholomorphic at `q x`, since `q ∘ s` is the identity near `q x`

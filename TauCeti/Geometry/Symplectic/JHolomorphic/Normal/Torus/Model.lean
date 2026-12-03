@@ -8,14 +8,14 @@ module
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.ClosedCurve
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.FlatLine
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Descent
-import TauCeti.Topology.Discrete
 
 /-!
 # The normal model structure on the normal line of a torus
 
-Let `C = ℂ / L` be an embedded pseudoholomorphic torus in an almost complex four-manifold, `L` a
-lattice, and write its normal line as the flat line of a unitary character `ψ : L → S¹`: the orbit
-space `N` of `ℂ × ℂ` under `γ +ᵥ (z, w) = (z + γ, ψ γ w)` (`TauCeti.FlatLine ψ`). Over the cover
+Let `C = ℂ / L` be an embedded square-zero pseudoholomorphic torus in an almost complex
+four-manifold, `L` a lattice. Its normal line has degree zero, hence is flat, and we write it as the
+flat line of a unitary character `ψ : L → S¹`: the orbit space `N` of `ℂ × ℂ` under
+`γ +ᵥ (z, w) = (z + γ, ψ γ w)` (`TauCeti.FlatLine ψ`). Over the cover
 `ℂ` of `C`, in the frame of the normal line given by the second coordinate, the real normal
 Cauchy–Riemann operator of `C` reads `D s = ∂bar s + ν s + μ conj s`, and the almost complex
 structure `J_N` of its linear normal model on `ℂ × ℂ` is (`TauCeti.normalModelStructure`,
@@ -195,13 +195,11 @@ theorem smoothNormalModelStructure_zero :
   -- projection is holomorphic.
   have h : TauCeti.smoothNormalModelStructure (ν := 0) (μ := 0) contDiff_const contDiff_const =
       ofComplexManifold (ℂ × ℂ) (ℂ × ℂ) := by
-    refine SmoothAlmostComplexStructure.ext fun p ξ ↦
-      (smoothNormalModelStructure_apply _ _ p ξ).trans
-        (Eq.trans ?_ (ofComplexManifold_apply (E := ℂ × ℂ) p ξ).symm)
-    refine (normalModelStructure_apply 0 0 p ξ).trans ?_
-    -- `simp` leaves `I * ξ.i = (I • ξ).i` for the scalar action on the tangent space
-    -- `TangentSpace 𝓘(ℝ, ℂ × ℂ) p`, which is `ℂ × ℂ` with its own action, so `rfl` closes it.
-    ext <;> simp <;> rfl
+    rw [ofComplexManifold_self_eq_constSmooth]
+    refine SmoothAlmostComplexStructure.ext fun p (ξ : ℂ × ℂ) ↦ ?_
+    rw [smoothNormalModelStructure_apply, normalModelStructure_apply,
+      AlmostComplexStructure.constSmooth_apply, AlmostComplexStructure.ofComplexModule_apply]
+    refine Prod.ext ?_ ?_ <;> simp
   rw [h, isPseudoholomorphic_ofComplexManifold_iff]
   exact (isLocalDiffeomorph_addQuotientMk (G := FlatLineLattice ψ) (I := 𝓘(ℂ, ℂ × ℂ))
     (n := ⊤)).contMDiff.mdifferentiable (by simp)
@@ -213,18 +211,18 @@ theorem isPseudoholomorphic_proj_smoothNormalModelStructure :
       (ofComplexManifold ℂ (AddAction.orbitRel.Quotient L ℂ)) proj := by
   refine isPseudoholomorphic_iff.2 fun y ↦ ?_
   obtain ⟨p, rfl⟩ := Quotient.mk_surjective y
-  rw [(isLocalDiffeomorph_mk p).isPseudoholomorphicAt_comp_iff
+  rw [← (isLocalDiffeomorph_mk p).isPseudoholomorphicAt_comp_iff
     ((isPseudoholomorphic_mk_smoothNormalModelStructure hν hμ hνL hμL).isPseudoholomorphicAt p)]
   -- On the cover, the projection is `(z, w) ↦ z` followed by the holomorphic map `ℂ → ℂ / L`.
   have hfst : IsPseudoholomorphicAt (TauCeti.smoothNormalModelStructure hν hμ)
       (ofComplexManifold ℂ ℂ) Prod.fst p := by
-    -- Both structures on `ℂ` are multiplication by `I`; after `simp`, the two products `I * w`
-    -- are taken in `ℂ` and in the tangent space `TangentSpace 𝓘(ℝ, ℂ) z = ℂ`, so `rfl` closes it.
+    -- `ofComplexManifold ℂ ℂ` is the constant structure of multiplication by `I`.
     have h : ofComplexManifold ℂ ℂ = SmoothAlmostComplexStructure.const
         (LinearMap.toContinuousLinearMap (AlmostComplexStructure.ofComplexModule ℂ).toLinearMap)
         (AlmostComplexStructure.ofComplexModule ℂ).apply_apply :=
-      SmoothAlmostComplexStructure.ext fun z (w : ℂ) ↦ (ofComplexManifold_apply z w).trans
-        ((SmoothAlmostComplexStructure.const_apply _ _ z w).trans (by simp; rfl)).symm
+      ofComplexManifold_self_eq_constSmooth.trans <| SmoothAlmostComplexStructure.ext fun z w ↦
+        (AlmostComplexStructure.constSmooth_apply _ z w).trans
+          (const_apply (LinearMap.toContinuousLinearMap _) _ z w).symm
     rw [h]
     exact (isPseudoholomorphic_fst_smoothNormalModelStructure hν hμ).isPseudoholomorphicAt p
   have hmk : IsPseudoholomorphicAt (ofComplexManifold ℂ ℂ)
@@ -240,52 +238,6 @@ theorem isPseudoholomorphic_proj_smoothNormalModelStructure :
   exact hmk.comp hfst
 
 /-! ### Closed curves over a point of the torus -/
-
-/-- A map `u` into the flat line lying over the point `[z₀]` of the torus has smooth fibre
-coordinate over the lift `z₀` wherever `u` is smooth: near each point, `u` read in a chart of
-the flat line has first coordinate in `z₀ + L`, hence a constant one `z₀ + γ`, and moving it back by
-the deck transformation of `-γ` gives `(z₀, fiberCoord z₀ ∘ u)`. -/
-private theorem contMDiffAt_prodMk_fiberCoord {X : Type*} [TopologicalSpace X] {EX HX : Type*}
-    [NormedAddCommGroup EX] [NormedSpace ℝ EX] [TopologicalSpace HX]
-    {IX : ModelWithCorners ℝ EX HX} [ChartedSpace HX X] {u : X → FlatLine ψ} {z₀ : ℂ} {x : X}
-    (hu : ContMDiffAt IX 𝓘(ℝ, ℂ × ℂ) ∞ u x)
-    (hb : ∀ x', proj (u x') = Quotient.mk (AddAction.orbitRel L ℂ) z₀) :
-    ContMDiffAt IX 𝓘(ℝ, ℂ × ℂ) ∞ (fun x' ↦ (z₀, fiberCoord z₀ (u x'))) x := by
-  -- The chart `c` of the flat line at `u x` lifts `u` near `x` to `ℂ × ℂ`.
-  set c := chartAt (ℂ × ℂ) (u x)
-  have hsrc : ∀ᶠ x' in 𝓝 x, u x' ∈ c.source :=
-    hu.continuousAt.eventually_mem (c.open_source.mem_nhds (mem_chart_source _ _))
-  have hmk : ∀ᶠ x' in 𝓝 x, Quotient.mk _ (c (u x')) = u x' :=
-    hsrc.mono fun x' h ↦ addQuotientMk_apply_of_mem_atlas_addQuotient (chart_mem_atlas _ _) h
-  have hlift : ContMDiffAt IX 𝓘(ℝ, ℂ × ℂ) ∞ (fun x' ↦ c (u x')) x :=
-    (contMDiffAt_of_mem_maximalAtlas (IsManifold.chart_mem_maximalAtlas _)
-      (mem_chart_source _ _)).comp x hu
-  -- Its first coordinate lies in `z₀ + L`, so it is constant near `x`.
-  have hδ : ∀ᶠ x' in 𝓝 x, (c (u x')).1 - z₀ ∈ L := by
-    filter_upwards [hmk] with x' h
-    have h' := hb x'
-    rw [← h, proj_mk] at h'
-    exact L.orbitRelQuotient_mk_eq_mk_iff.1 h'
-  obtain ⟨γ, hγ⟩ : ∃ γ : L, (γ : ℂ) = (c (u x)).1 - z₀ := ⟨⟨_, hδ.self_of_nhds⟩, rfl⟩
-  have hδc : ContinuousAt (fun x' ↦ (c (u x')).1 - z₀) x :=
-    hlift.continuousAt.fst.sub continuousAt_const
-  have hconst := hδc.tendsto.eventually_eq_of_isDiscrete hδ.self_of_nhds hδ
-    (isDiscrete_iff_discreteTopology.2 (inferInstanceAs (DiscreteTopology L)))
-  -- Moving the lift back by `-γ` gives `(z₀, fiberCoord z₀ ∘ u)` near `x`.
-  set g : FlatLineLattice ψ := (FlatLineLattice.toLattice ψ).symm (-γ)
-  refine ((contMDiff_const_vadd g).contMDiffAt.comp x hlift).congr_of_eventuallyEq ?_
-  filter_upwards [hmk, hconst] with x' h₁ h₂
-  have h₃ : (g +ᵥ c (u x')).1 = z₀ := by
-    simp only [FlatLineLattice.vadd_def, g, AddEquiv.apply_symm_apply, Submodule.coe_neg]
-    linear_combination h₂ - hγ
-  have h₄ : (Quotient.mk _ (g +ᵥ c (u x')) : FlatLine ψ) = u x' :=
-    (Quotient.sound (s := AddAction.orbitRel (FlatLineLattice ψ) (ℂ × ℂ)) ⟨g, rfl⟩).trans h₁
-  have h₅ : g +ᵥ c (u x') = (z₀, (g +ᵥ c (u x')).2) := Prod.ext h₃ rfl
-  have h₆ : fiberCoord z₀ (u x') = (g +ᵥ c (u x')).2 := by
-    have h := fiberCoord_mk (ψ := ψ) z₀ (g +ᵥ c (u x')).2
-    rwa [← h₅, h₄] at h
-  rw [comp_apply, h₆]
-  exact h₅.symm
 
 variable {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDimensional ℝ E']
   {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'} {C : Type*}
@@ -310,7 +262,8 @@ theorem apply_eq_of_isPseudoholomorphicAt_smoothNormalModelStructure_of_proj_eq
   -- The lift of `u` to the fibre `{z₀} × ℂ` of `ℂ × ℂ`.
   set v : C → ℂ × ℂ := fun c'' ↦ (z₀, fiberCoord z₀ (u c''))
   have hqv (c'' : C) : Quotient.mk _ (v c'') = u c'' := mk_fiberCoord (hb c'')
-  have hv : ContMDiff I' 𝓘(ℝ, ℂ × ℂ) ∞ v := fun c'' ↦ contMDiffAt_prodMk_fiberCoord (hu c'') hb
+  have hv : ContMDiff I' 𝓘(ℝ, ℂ × ℂ) ∞ v := fun c'' ↦
+    contMDiffAt_const.prodMk_space (contMDiffAt_fiberCoord (hu c'') (.of_forall hb))
   -- The lift is a `J_N`-curve, since the orbit projection is a pseudoholomorphic immersion.
   have hvhol (c'' : C) : IsPseudoholomorphicAt j (TauCeti.smoothNormalModelStructure hν hμ) v c'' :=
     IsPseudoholomorphicAt.of_comp (v := Quotient.mk _)
