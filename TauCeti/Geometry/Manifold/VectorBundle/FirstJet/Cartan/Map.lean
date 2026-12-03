@@ -59,7 +59,8 @@ the induced line bundle map.
 
 * `TauCeti.FirstJetBundle.totalSpaceMap_id`, `TauCeti.FirstJetBundle.totalSpaceMap_comp`:
   functoriality.
-* `TauCeti.FirstJetBundle.contMDiff_totalSpaceMap`: the prolongation of a `C^(n+1)` bundle
+* `TauCeti.FirstJetBundle.contMDiffAt_totalSpaceMap`,
+  `TauCeti.FirstJetBundle.contMDiff_totalSpaceMap`: the prolongation of a `C^(n+1)` bundle
   morphism is `C^n` on total spaces.
 * `TauCeti.FirstJetBundle.cartanForm_mfderiv_totalSpaceMap`: `θ_W (dJ¹Φ v) = Φₓ (θ_V v)`.
 * `TauCeti.FirstJetBundle.mfderiv_totalSpaceMap_mem_cartanDistribution`,
@@ -348,6 +349,26 @@ end
 
 variable {I F G}
 
+/-- **The prolongation of a bundle morphism that is `C^(n+1)` at a point is `C^n` over it**: if
+`Φ` is a `C^(n+1)` section of `Hom(V, W)` at `x₀`, then `J¹Φ : J¹V → J¹W` is `C^n` at every first
+jet over `x₀`. -/
+theorem contMDiffAt_totalSpaceMap {n : ℕ∞ω} [IsManifold I (n + 1) M]
+    [ContMDiffVectorBundle (n + 1) F V I] [ContMDiffVectorBundle (n + 1) G W I]
+    {Φ : ∀ y, V y →L[𝕜] W y} {x₀ : M}
+    (hΦ : ContMDiffAt I (I.prod 𝓘(𝕜, F →L[𝕜] G)) (n + 1)
+      (fun y ↦ TotalSpace.mk' (F →L[𝕜] G) (E := fun y ↦ V y →L[𝕜] W y) y (Φ y)) x₀) :
+    haveI : IsManifold I 1 M := .of_le (n := n + 1) le_add_self
+    haveI : ContMDiffVectorBundle 1 F V I := .of_le (n := n + 1) le_add_self
+    haveI : ContMDiffVectorBundle 1 G W I := .of_le (n := n + 1) le_add_self
+    ∀ j : TotalSpace (F × (E →L[𝕜] F)) (FirstJetBundle I F V), j.proj = x₀ →
+      ContMDiffAt (I.prod 𝓘(𝕜, F × (E →L[𝕜] F))) (I.prod 𝓘(𝕜, G × (E →L[𝕜] G))) n
+        (totalSpaceMap I F G Φ) j := by
+  have : IsManifold I 1 M := .of_le (n := n + 1) le_add_self
+  have : ContMDiffVectorBundle 1 F V I := .of_le (n := n + 1) le_add_self
+  have : ContMDiffVectorBundle 1 G W I := .of_le (n := n + 1) le_add_self
+  rintro j rfl
+  exact ((contMDiffAt_map hΦ).comp j (contMDiffAt_proj _)).clm_bundle_apply contMDiffAt_id
+
 /-- **The prolongation of a `C^(n+1)` bundle morphism is `C^n` on total spaces**: if `Φ` is a
 `C^(n+1)` section of `Hom(V, W)`, then `J¹Φ : J¹V → J¹W` is `C^n`. -/
 theorem contMDiff_totalSpaceMap {n : ℕ∞ω} [IsManifold I (n + 1) M]
@@ -359,12 +380,8 @@ theorem contMDiff_totalSpaceMap {n : ℕ∞ω} [IsManifold I (n + 1) M]
     haveI : ContMDiffVectorBundle 1 F V I := .of_le (n := n + 1) le_add_self
     haveI : ContMDiffVectorBundle 1 G W I := .of_le (n := n + 1) le_add_self
     ContMDiff (I.prod 𝓘(𝕜, F × (E →L[𝕜] F))) (I.prod 𝓘(𝕜, G × (E →L[𝕜] G))) n
-      (totalSpaceMap I F G Φ) := fun j ↦ by
-  have : IsManifold I 1 M := .of_le (n := n + 1) le_add_self
-  have : ContMDiffVectorBundle 1 F V I := .of_le (n := n + 1) le_add_self
-  have : ContMDiffVectorBundle 1 G W I := .of_le (n := n + 1) le_add_self
-  exact ((contMDiffAt_map (hΦ j.proj)).comp j (contMDiffAt_proj _)).clm_bundle_apply
-    contMDiffAt_id
+      (totalSpaceMap I F G Φ) :=
+  fun j ↦ contMDiffAt_totalSpaceMap (hΦ j.proj) j rfl
 
 /-! ### Bundle isomorphisms -/
 
@@ -437,13 +454,13 @@ theorem map_mfderiv_cartanDistribution_totalSpaceDiffeomorph (Φ : ∀ y, V y �
         (mfderiv (I.prod 𝓘(𝕜, F × (E →L[𝕜] F))) (I.prod 𝓘(𝕜, G × (E →L[𝕜] G)))
           (totalSpaceDiffeomorph I F G Φ hΦ hΦ') j).toLinearMap =
       cartanDistribution I G W (totalSpaceDiffeomorph I F G Φ hΦ hΦ' j) := by
-  set e := totalSpaceDiffeomorph I F G Φ hΦ hΦ'
-  have hT : MDifferentiableAt (I.prod 𝓘(𝕜, F × (E →L[𝕜] F))) (I.prod 𝓘(𝕜, G × (E →L[𝕜] G)))
-      (totalSpaceMap I F G fun y ↦ (Φ y : V y →L[𝕜] W y)) j :=
-    (e.contMDiff j).mdifferentiableAt (by simp)
+  have hT := ((totalSpaceDiffeomorph I F G Φ hΦ hΦ').contMDiff j).mdifferentiableAt (by simp)
+  have hsurj :=
+    ((totalSpaceDiffeomorph I F G Φ hΦ hΦ').isInvertible_mfderiv (x := j) (by simp)).surjective
+  rw [coe_totalSpaceDiffeomorph] at hT hsurj ⊢
   rw [cartanDistribution_eq_comap_mfderiv_totalSpaceMap
     (Eventually.of_forall fun y ↦ (hΦ y).mdifferentiableAt (by simp)) hT (Φ j.proj).injective]
-  exact Submodule.map_comap_eq_of_surjective (e.isInvertible_mfderiv (by simp)).surjective _
+  exact Submodule.map_comap_eq_of_surjective hsurj _
 
 end Diffeomorph
 
