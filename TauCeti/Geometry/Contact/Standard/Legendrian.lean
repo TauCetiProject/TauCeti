@@ -54,8 +54,8 @@ Strictness is a property of the chosen contact forms, not of the contact structu
 **Isotropic submanifolds are curves.** A smooth map into `(ℝ³, ker (dz - x dy))` that is tangent
 to the contact structure and immersive at some point has a source of dimension at most one: no
 surface is tangent to the standard contact structure
-(`TauCeti.IsHorizontalMap.finrank_le_one_of_standardContactForm`). An immersed curve tangent to
-it is Legendrian, so its conformal symplectic normal spaces vanish
+(`TauCeti.IsHorizontalMap.finrank_le_one_of_standardContactForm`). A curve tangent to it has zero
+conformal symplectic normal space wherever it is immersive
 (`TauCeti.IsHorizontalMap.subsingleton_conformalSymplecticNormal_of_standardContactForm`), whereas
 that of a point is the whole contact plane.
 
@@ -287,20 +287,20 @@ theorem IsHorizontalMap.finrank_le_one_of_standardContactForm {E' H' N : Type*}
   omega
 
 /-- **Curves tangent to the standard contact structure of `ℝ³` have zero conformal symplectic
-normal spaces.** A smooth immersion of a one-dimensional manifold into `ℝ³` that is tangent to
-`ker (dz - x dy)` is a Legendrian immersion, so its conformal symplectic normal spaces vanish. By
-contrast, the conformal symplectic normal space of a point is the whole contact plane
-(`TauCeti.conformalSymplecticNormalEquivOfDisjoint`). -/
+normal spaces.** A map from a one-dimensional manifold into `ℝ³` that is tangent to
+`ker (dz - x dy)`, of class `C²` at `y` and with injective differential at `y`, has zero conformal
+symplectic normal space at `y`. By contrast, the conformal symplectic normal space of a point is
+the whole contact plane (`TauCeti.conformalSymplecticNormalEquivOfDisjoint`). -/
 theorem IsHorizontalMap.subsingleton_conformalSymplecticNormal_of_standardContactForm
     {E' H' N : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H']
     {J : ModelWithCorners ℝ E' H'} [TopologicalSpace N] [ChartedSpace H' N] [IsManifold J 2 N]
-    {f : N → ℝ × ℝ × ℝ} (hf : IsHorizontalMap J standardContactForm.kerDistribution f)
-    (hfi : Manifold.IsImmersion J 𝓘(ℝ, ℝ × ℝ × ℝ) ∞ f) (hN : finrank ℝ E' = 1) (y : N) :
+    {f : N → ℝ × ℝ × ℝ} (hf : IsHorizontalMap J standardContactForm.kerDistribution f) {y : N}
+    (hfy : ContMDiffAt J 𝓘(ℝ, ℝ × ℝ × ℝ) 2 f y)
+    (hinj : Injective (mfderiv J 𝓘(ℝ, ℝ × ℝ × ℝ) f y)) (hN : finrank ℝ E' = 1) :
     Subsingleton (ConformalSymplecticNormal J standardContactForm.kerDistribution f y) := by
-  have : Nonempty N := ⟨y⟩
-  refine IsLegendrianImmersion.subsingleton_conformalSymplecticNormal ?_ y
-  rw [isLegendrianImmersion_iff_finrank_le (n := 1)
-    isContactForm_standardContactForm.isContactDistribution_kerDistribution le_rfl hfi hf]
-  simp [Module.finrank_prod, hN]
+  have h := hf.finrank_conformalSymplecticNormal_add (n := 1)
+    isContactForm_standardContactForm.isContactDistribution_kerDistribution le_rfl hfy hinj
+  simp only [Module.finrank_prod, Module.finrank_self, hN] at h
+  exact finrank_zero_iff (R := ℝ) |>.1 (by omega)
 
 end TauCeti
