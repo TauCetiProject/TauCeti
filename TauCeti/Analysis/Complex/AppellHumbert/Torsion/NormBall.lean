@@ -127,8 +127,8 @@ theorem exists_smul_thetaNorm_eq (hD : D.IsPositive) {N : ℕ} (hN : v N = 1)
     ∃ c : ℂ, ∃ x ∈ M, g = c • x ∧ thetaNorm L v D.form g = v c * thetaNorm L v D.form f := by
   rcases eq_or_ne g 0 with rfl | hg₀
   · exact ⟨0, 0, M.zero_mem, by simp, by simp⟩
-  have hN_unit : IsUnit (N : v.valuationSubring) := isUnit_iff_exists_inv.mpr
-    ⟨⟨(N : ℂ)⁻¹, by simp [hN]⟩, Subtype.ext (mul_inv_cancel₀ (v.ne_zero_iff.mp (by simp [hN])))⟩
+  have hN_unit : IsUnit (N : v.valuationSubring) :=
+    (Valuation.valuationSubring.integers v).isUnit_of_one' (by rwa [map_natCast])
   obtain ⟨γ, hγ₀, h_scale⟩ := hD.exists_ne_zero_forall_mem_iff_forall_smul_mem
     (O := v.valuationSubring) hN_unit hN_kills (c := 1) (fun _ _ ↦ ⟨1, by simp⟩)
     (ι := Unit) (κ := Unit) (f := fun _ ↦ g) (g := fun _ ↦ f)
@@ -158,7 +158,8 @@ theorem exists_smul_thetaNorm_eq (hD : D.IsPositive) {N : ℕ} (hN : v N = 1)
     simp only [K, mem_iInf, mem_comap, LinearMap.coe_restrictScalars] at hK
     simpa using hK 0 (zero_mem _)
   refine ⟨γ⁻¹, γ • g, h_in_M, by simp [hγ₀], ?_⟩
-  rw [h_norm, ← mul_assoc, ← ENNReal.coe_mul, ← map_mul, inv_mul_cancel₀ hγ₀]; simp
+  have h_cancel : (v γ)⁻¹ * v γ = 1 := inv_mul_cancel₀ (by simpa using hγ₀)
+  simp [h_norm, ← mul_assoc, ← ENNReal.coe_mul, h_cancel]
 
 /-- Under the hypotheses of `exists_smul_thetaNorm_eq` together with `thetaNorm L v D.form f ≠ ⊤`,
 `M` contains every `g ∈ D.normBall v f`. -/
