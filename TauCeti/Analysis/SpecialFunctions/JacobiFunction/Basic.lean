@@ -24,7 +24,10 @@ namespace TauCeti
 /-- The Jacobi function `φ_λ^{(α,β)}(t)` (DLMF 15.9.11). For `z = -sinh² t`, Pfaff’s
 transformation (DLMF 15.8.1) replaces `z` by `z / (z - 1) ∈ [0, 1)` and the second upper
 parameter `b` by `c - b`, with prefactor `(1 - z)^(-a)`. The ordinary function is recovered
-from the regularized series by multiplying by `Γ(c)`, giving the junk value `0` at its poles. -/
+from the regularized series by multiplying by `Γ(c)`, giving the junk value `0` at its poles.
+
+This adapts Bastiaan J. Braams’s lean-DLMF `jacobiFunction` to a real radius, using Pfaff’s
+transformation to bring the argument inside the unit disc. -/
 noncomputable def jacobiFunction (α β lam : ℂ) (t : ℝ) : ℂ :=
   let a := (α + β + 1 + Complex.I * lam) / 2
   let b := (α + β + 1 - Complex.I * lam) / 2
@@ -32,7 +35,8 @@ noncomputable def jacobiFunction (α β lam : ℂ) (t : ℝ) : ℂ :=
   let z := -(Real.sinh t : ℂ) ^ 2
   (1 - z) ^ (-a) * (Complex.Gamma c * Complex.regularizedGaussHGFun a (c - b) c (z / (z - 1)))
 
-/-- The Jacobi function is normalized to `1` at the origin when `α + 1` is not a Gamma pole. -/
+/-- The Jacobi function is normalized to `1` at the origin when `α + 1` is not a Gamma pole.
+The proof adapts lean-SFVK’s `SFVK.RankOne.jacobiFunction_zero`. -/
 @[simp]
 theorem jacobiFunction_zero (α β lam : ℂ) (hα : ∀ k : ℕ, α + 1 ≠ -k) :
     jacobiFunction α β lam 0 = 1 := by
