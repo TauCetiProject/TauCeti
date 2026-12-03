@@ -140,7 +140,7 @@ theorem localRep_apply_localRep_extChartAt (Φ : ∀ y, V y →L[𝕜] W y) (s :
 
 /-- At the base point, the local representative of `Φ` is `Φ` read in the trivializations, so
 on values it is `Φ` itself. -/
-private theorem symm_localRep_extChartAt_apply (Φ : ∀ y, V y →L[𝕜] W y) {x : M} (v : F) :
+theorem symm_localRep_extChartAt_apply (Φ : ∀ y, V y →L[𝕜] W y) {x : M} (v : F) :
     (trivializationAt G W x).symm x (localRep I (F →L[𝕜] G) Φ x (extChartAt I x x) v) =
       Φ x ((trivializationAt F V x).symm x v) := by
   have hV := mem_baseSet_trivializationAt F V x
