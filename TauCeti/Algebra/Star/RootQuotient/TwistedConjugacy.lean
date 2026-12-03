@@ -100,7 +100,9 @@ covering `σ : S →+* S` compatible with `ω : unitary A →* unitary A`, and p
 `aeval ν (z₀ (q ν))` and `aeval (e ν) ((z₀ (q ν)).map φ * ((b (q ν)).map σ * z (q ν)))` are units
 and every root quotient of the product at `e ν` is a root quotient of `b (q ν)`, there exist
 conjugation-equivariant `A_map : unitary A → unitary A` and `B_map : unitary A → unitary B`
-realizing the twisted-conjugacy factorization whenever `SemiconjBy δ (ω ν) ν`. -/
+sending each `ν` with `C (q ν)` to the unitary root quotients of `z₀ (q ν)` at `ν` and of
+`(z₀ (q ν)).map φ * ((b (q ν)).map σ * z (q ν))` at `e ν`, respectively, and realizing the
+twisted-conjugacy factorization whenever `SemiconjBy δ (ω ν) ν`. -/
 theorem exists_conj_equivariant_twisted_conj
     (he : (algebraMap S B).comp φ = e.comp (algebraMap R A))
     (he_star : ∀ y, e (star y) = star (e y))
@@ -118,6 +120,9 @@ theorem exists_conj_equivariant_twisted_conj
       IsRootQuotient ((z₀ (q ν)).map φ * ((b (q ν)).map σ * z (q ν))) (e ν) a →
         IsRootQuotient (b (q ν)) (e ν) a) :
     ∃ (A_map : unitary A → unitary A) (B_map : unitary A → unitary B),
+      (∀ ν : unitary A, C (q ν) →
+        IsRootQuotient (z₀ (q ν)) (ν : A) (A_map ν) ∧
+        IsRootQuotient ((z₀ (q ν)).map φ * ((b (q ν)).map σ * z (q ν))) (e ν) (B_map ν)) ∧
       (∀ {ν ν' : unitary A} (g : unitary A), C (q ν) → SemiconjBy g ν ν' →
         C (q ν') ∧ A_map ν' = g * A_map ν * g⁻¹ ∧
         B_map ν' = Unitary.map ⟨e.toMonoidHom, he_star⟩ g * B_map ν *
@@ -135,7 +140,8 @@ theorem exists_conj_equivariant_twisted_conj
     existsUnique_isRootQuotient (hz₀_unit ν hν)
   choose! B_map hB hB_uniq using fun ν (hν : C (q ν)) ↦
     existsUnique_isRootQuotient (x := (eU ν : B)) (hx_unit ν hν)
-  refine ⟨A_map, B_map, fun {ν ν'} g hν hg ↦ ?_, fun {ν δ} hν hδ ↦ ?_⟩
+  refine ⟨A_map, B_map, fun ν hν ↦ ⟨hA ν hν, hB ν hν⟩, fun {ν ν'} g hν hg ↦ ?_,
+    fun {ν δ} hν hδ ↦ ?_⟩
   · have hq_eq : q ν = q ν' := hq hg
     have hν' : C (q ν') := hq_eq ▸ hν
     refine ⟨hν', (hA_uniq ν' hν' (g * A_map ν * g⁻¹) ?_).symm,
@@ -156,21 +162,17 @@ theorem exists_conj_equivariant_twisted_conj
       rw [← map_mul]; exact (Commute.all _ _).map (aeval (e ν : B))
     have hcomm₂ : Commute (aeval (e ν : B) ((b (q ν)).map σ)) (aeval (e ν : B) (z (q ν))) :=
       (Commute.all _ _).map (aeval (e ν : B))
-    have hz_unit : IsUnit (aeval (eU ν : B) (z (q ν))) := by
-      rw [heU]
-      exact (hcomm₂.isUnit_mul_iff.mp (hcomm₁.isUnit_mul_iff.mp hmul_unit).right).right
+    have hz_unit : IsUnit (aeval (eU ν : B) (z (q ν))) :=
+      (hcomm₂.isUnit_mul_iff.mp (hcomm₁.isUnit_mul_iff.mp hmul_unit).right).right
     obtain ⟨r, hr, -⟩ := existsUnique_isRootQuotient hz_unit
     have hcomm_ν : (eU ν : B) * eU δ = eU δ * τ (eU ν) := by
       have h1 := congrArg eU hδ.eq.symm
       simp only [map_mul, eU, StarMonoidHom.coe_toMonoidHom, he_ω] at h1
       simpa only [Submonoid.coe_mul, Unitary.coe_map, StarMonoidHom.coe_mk,
         RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass, heU] using congrArg Subtype.val h1
-    refine ⟨r, by rwa [← heU], by rwa [← heU], ?_⟩
-    have ha_map : IsRootQuotient ((z₀ (q ν)).map φ) (eU ν : B) (eU (A_map ν) : B) := by
-      rw [heU, heU]; exact (hA ν hν).map he he_star
-    have hfac := inv_mul_eq_twisted_conj hτ hτ_star hcomm_ν ha_map (hB ν hν)
-      (by rw [heU]; exact hx_le ν hν _ (by rw [← heU]; exact hB ν hν)) hr
-      (by rw [heU]; exact hx_unit ν hν)
+    refine ⟨r, hz_unit, hr, ?_⟩
+    have hfac := inv_mul_eq_twisted_conj (a := eU (A_map ν)) hτ hτ_star hcomm_ν
+      ((hA ν hν).map he he_star) (hB ν hν) (hx_le ν hν _ (hB ν hν)) hr (hx_unit ν hν)
     simpa only [eU, map_mul, StarMonoidHom.coe_toMonoidHom] using hfac
 
 end EquivariantFamily
