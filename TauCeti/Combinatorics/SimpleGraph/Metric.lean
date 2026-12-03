@@ -18,6 +18,9 @@ step further away.
 
 ## Main results
 
+* `SimpleGraph.Reachable.dist_eq_two_of_le_two`: reachable distinct nonadjacent vertices at
+  distance at most `2` are at distance `2`.
+
 * `SimpleGraph.exists_adj_dist_add_one_eq`, `SimpleGraph.exists_adj_dist_eq`: a vertex at
   positive distance from another has a neighbour one step closer to it.
 * `SimpleGraph.card_adj_dist_add_card_add_card_eq_degree`: the degree of `y` is the number of its
@@ -31,7 +34,7 @@ step further away.
   neighbours of `y` one step closer to `x` are those at distance `dist x y - 1` from `x`.
 * `SimpleGraph.card_adj_dist_eq_one_eq_card_commonNeighbors`: the neighbours of `y` at distance
   `1` from `x` are the common neighbours of `x` and `y`.
-* `SimpleGraph.Preconnected.card_adj_dist_eq_zero`: in a preconnected graph, `y` has one neighbour
+* `SimpleGraph.card_adj_dist_eq_zero_eq_ite`: if `y` is reachable from `x`, it has one neighbour
   at distance `0` from `x` when `x` and `y` are adjacent, and none otherwise.
 
 The last two counts are adapted from the file
@@ -66,6 +69,13 @@ theorem exists_adj_dist_eq {x y : V} {i : ℕ} (h : G.dist x y = i + 1) :
   have h1 := dist_comm (G := G) (u := y) (v := x)
   have h2 := dist_comm (G := G) (u := y) (v := u)
   exact ⟨u, hu.symm, by omega⟩
+
+/-- Reachable distinct nonadjacent vertices at distance at most `2` are at distance `2`. -/
+theorem Reachable.dist_eq_two_of_le_two {x y : V} (hxy : G.Reachable x y)
+    (hd : G.dist x y ≤ 2) (hne : x ≠ y) (hna : ¬G.Adj x y) : G.dist x y = 2 := by
+  have := mt hxy.dist_eq_zero_iff.1 hne
+  have := mt dist_eq_one_iff_adj.1 hna
+  omega
 
 section Count
 
@@ -126,18 +136,21 @@ theorem card_adj_dist_eq_one_eq_card_commonNeighbors (x y : V) :
   refine Fintype.card_congr (Equiv.subtypeEquiv (Equiv.refl V) fun z ↦ ?_)
   simp only [Equiv.refl_apply, mem_commonNeighbors, dist_eq_one_iff_adj, and_comm]
 
-/-- In a preconnected graph, the only neighbour of `y` that can be at distance `0` from `x` is `x`
+/-- If `y` is reachable from `x`, its only possible neighbour at distance `0` from `x` is `x`
 itself: there is one such neighbour when `x` and `y` are adjacent, and none otherwise. -/
-theorem Preconnected.card_adj_dist_eq_zero (hG : G.Preconnected) (x y : V) :
+theorem card_adj_dist_eq_zero_eq_ite {x y : V} (hxy : G.Reachable x y) :
     #{z | G.Adj y z ∧ G.dist x z = 0} = if G.Adj x y then 1 else 0 := by
-  split_ifs with hxy
+  split_ifs with ha
   · refine card_eq_one.2 ⟨x, ?_⟩
     ext z
-    simp only [mem_filter, mem_univ, true_and, (hG x z).dist_eq_zero_iff, mem_singleton]
-    exact ⟨fun hz ↦ hz.2.symm, fun hz ↦ ⟨hz ▸ hxy.symm, hz.symm⟩⟩
-  · refine card_eq_zero.2 (filter_eq_empty_iff.2 fun z _ hz ↦ hxy ?_)
-    rw [(hG x z).dist_eq_zero_iff] at hz
-    exact hz.2 ▸ hz.1.symm
+    simp only [mem_filter, mem_univ, true_and, mem_singleton]
+    constructor
+    · intro hz
+      exact ((hxy.trans hz.1.reachable).dist_eq_zero_iff.1 hz.2).symm
+    · rintro rfl
+      exact ⟨ha.symm, by simp⟩
+  · refine card_eq_zero.2 (filter_eq_empty_iff.2 fun z _ hz ↦ ha ?_)
+    exact ((hxy.trans hz.1.reachable).dist_eq_zero_iff.1 hz.2) ▸ hz.1.symm
 
 end Count
 

@@ -41,12 +41,12 @@ the parameter bounds exclude them by hypothesis.
   an edge.
 * `SimpleGraph.IsSRGWith.connected_iff`: a strongly regular graph that is not complete is
   connected exactly when `0 < μ`.
+* `SimpleGraph.IsSRGWith.param_eq_cast`: the parameter relation `k (k - ℓ - 1) = (n - k - 1) μ`
+  with subtraction in a commutative ring.
 
 The connectedness criterion is adapted from `IsSRGWith.connected_iff` in the file
 `ASGT/StronglyRegularGraphsAndDesigns/Basic.lean` of the project lean-ASGT
 (https://github.com/bjbraams/lean-ASGT).
-* `SimpleGraph.IsSRGWith.param_eq_cast`: the parameter relation `k (k - ℓ - 1) = (n - k - 1) μ`
-  with subtraction in a commutative ring.
 
 ## References
 
@@ -194,13 +194,7 @@ theorem IsSRGWith.connected_iff (h : G.IsSRGWith n k ℓ μ) (htop : G ≠ ⊤) 
         by_contra! hab
         exact hμ ((hcn hab.1 hab.2).2 ⟨⟨u, hau, hub.symm⟩⟩)
     exact hvw ((key (hc v w).some).resolve_left hne)
-  · have : Nonempty V := ⟨v⟩
-    refine ⟨fun a b ↦ ?_⟩
-    by_cases hab : a = b
-    · exact hab ▸ Reachable.rfl
-    by_cases hadj : G.Adj a b
-    · exact hadj.reachable
-    obtain ⟨⟨u, hau, hbu⟩⟩ := (hcn hab hadj).1 hμ
-    exact hau.reachable.trans hbu.symm.reachable
+  · have : Nontrivial V := ⟨v, w, hne⟩
+    exact connected_iff_ediam_ne_top.2 (by simp [h.ediam_eq_two htop hμ.ne'])
 
 end SimpleGraph
