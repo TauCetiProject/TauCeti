@@ -18,7 +18,8 @@ instance Lebesgue measure. A vector `f` is of absolutely continuous type when it
 measure `μ_f = P.diag f` is absolutely continuous with respect to `ν`. The *absolutely continuous
 spectrum* `σ_ac(P)` is the support of `P` on these vectors: `t ∈ σ_ac(P)` when every neighbourhood
 of `t` is charged by `μ_f` for some `f` of absolutely continuous type. For the spectral measure of
-a self-adjoint operator `A` it is the spectrum of the absolutely continuous part of `A`.
+a self-adjoint operator `A` and `ν` Lebesgue measure, this is expected to be the spectrum of the
+absolutely continuous part of `A`; that identification is not proved here.
 
 No separability of the Hilbert space and no maximal spectral vector are assumed. The vectors of
 absolutely continuous type need not be the range of a spectral projection, and the definition

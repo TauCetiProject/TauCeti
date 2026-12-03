@@ -171,9 +171,7 @@ theorem exists_diag_absolutelyContinuous_forall_diag_ne_zero (P : ProjValMeasure
     ∃ f : H, P.diag f ≪ ν ∧ ∀ i, P.diag f (A i) ≠ 0 := by
   -- The projected vectors `w i = P(A i) (g i)` are nonzero and separated by the projections.
   set w : ℕ → H := fun i ↦ P.proj (A i) (hA i) (g i)
-  have hw : ∀ i, w i ≠ 0 := fun i h0 ↦ hgA i <| by
-    rw [← P.enorm_sq_proj_apply _ (hA i)]
-    simp [w, h0]
+  have hw : ∀ i, w i ≠ 0 := fun i ↦ (P.diag_apply_eq_zero_iff (hA i) (g i)).not.1 (hgA i)
   have hPw : ∀ j i, P.proj (A j) (hA j) (w i) = if i = j then w j else 0 := by
     intro j i
     split_ifs with hij
@@ -198,14 +196,12 @@ theorem exists_diag_absolutelyContinuous_forall_diag_ne_zero (P : ProjValMeasure
     simp
   refine ⟨∑' i, c i • w i, AbsolutelyContinuous.mk fun B hB hνB ↦ ?_, fun j ↦ ?_⟩
   · have hzero : ∀ i, P.proj B hB (w i) = 0 := fun i ↦ by
-      have h : P.diag (w i) B = 0 := by
-        rw [P.diag_proj, restrict_apply hB]
-        exact measure_mono_null Set.inter_subset_left (hg i hνB)
-      rwa [← P.enorm_sq_proj_apply _ hB, pow_eq_zero_iff two_ne_zero, eNorm_eq_zero] at h
-    rw [← P.enorm_sq_proj_apply _ hB, hproj]
+      rw [← P.diag_apply_eq_zero_iff hB, P.diag_proj, restrict_apply hB]
+      exact measure_mono_null Set.inter_subset_left (hg i hνB)
+    rw [P.diag_apply_eq_zero_iff hB, hproj]
     simp [hzero]
-  · rw [← P.enorm_sq_proj_apply _ (hA j), hproj, tsum_eq_single j fun i hij ↦ by simp [hPw, hij],
-      hPw]
+  · rw [Ne, P.diag_apply_eq_zero_iff (hA j), hproj,
+      tsum_eq_single j fun i hij ↦ by simp [hPw, hij], hPw]
     simp [c, hw j]
 
 /-! ### The three spectral types
