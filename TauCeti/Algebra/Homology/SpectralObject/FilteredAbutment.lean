@@ -142,4 +142,18 @@ lemma HasConvergenceBounds.isFinite_filteredAbutment {n a b : ℤ}
   · rw [FilteredObject.step_eq_bot_iff]
     exact h.isZero_abutmentFiltration (by dsimp; lia)
 
+/-- Under convergence bounds `a, b` in degree `n`, the graded piece `gr^p H^n`, which is
+`EInfty (n - p) n`, vanishes when `n - p < a`. -/
+lemma HasConvergenceBounds.isZero_gr_filteredAbutment_of_sub_lt {n a b : ℤ}
+    (h : X.HasConvergenceBounds n a b) {p : ℤ} (hp : n - p < a) :
+    IsZero ((FilteredObject.gr p).obj (X.filteredAbutment n)) :=
+  (h.isZero_EInfty_of_lt hp).of_iso (X.EInftyIsoGr n p).symm
+
+/-- Under convergence bounds `a, b` in degree `n`, the graded piece `gr^p H^n`, which is
+`EInfty (n - p) n`, vanishes when `b ≤ n - p`. -/
+lemma HasConvergenceBounds.isZero_gr_filteredAbutment_of_le_sub {n a b : ℤ}
+    (h : X.HasConvergenceBounds n a b) {p : ℤ} (hp : b ≤ n - p) :
+    IsZero ((FilteredObject.gr p).obj (X.filteredAbutment n)) :=
+  (h.isZero_EInfty_of_le hp).of_iso (X.EInftyIsoGr n p).symm
+
 end CategoryTheory.Abelian.SpectralObject
