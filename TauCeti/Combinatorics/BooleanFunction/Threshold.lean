@@ -38,7 +38,6 @@ def IsLinearThreshold (f : (Fin n → Bool) → Bool) : Prop :=
   ∃ θ : (neuron n).Parameters, ∀ x, f x = decide (0 < neuronOutput θ (bit x))
 
 /-- A function is linear threshold exactly when some neuron realizes its strict sign test. -/
-@[simp]
 theorem isLinearThreshold_iff_exists_neuron (f : (Fin n → Bool) → Bool) :
     IsLinearThreshold f ↔
       ∃ θ : (neuron n).Parameters, ∀ x, f x = decide (0 < neuronOutput θ (bit x)) := (Iff.rfl)

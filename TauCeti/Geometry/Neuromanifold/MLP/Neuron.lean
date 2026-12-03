@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Fin.VecNotation
+public import Mathlib.LinearAlgebra.Matrix.RowCol
 public import TauCeti.Geometry.Neuromanifold.MLP.Composition
 
 /-!
@@ -57,20 +58,18 @@ theorem neuronOutput_eq_sum [NonUnitalNonAssocSemiring K]
 
 /-- Package weights `w` and bias `b` as the parameters of the sole layer of `neuron n`. -/
 def neuronParams (w : Fin n → K) (b : K) : (neuron n : MLPSpec K 1).Parameters :=
-  Fin.cases (Matrix.of (fun _ ↦ w), fun _ ↦ b) (fun i ↦ i.elim0)
+  Fin.cases (Matrix.replicateRow (Fin 1) w, fun _ ↦ b) (fun i ↦ i.elim0)
 
 /-- At layer zero, the packaged parameters have constant rows `w` and constant bias `b`. -/
 @[simp]
 theorem neuronParams_apply_zero (w : Fin n → K) (b : K) :
-    neuronParams w b 0 = (Matrix.of (fun _ ↦ w), fun _ ↦ b) := Fin.cases_zero
+    neuronParams w b 0 = (Matrix.replicateRow (Fin 1) w, fun _ ↦ b) := Fin.cases_zero
 
 /-- A neuron with parameters from `w` and `b` computes their affine form. -/
 @[simp high]
 theorem neuronOutput_neuronParams [NonUnitalNonAssocSemiring K]
     (w : Fin n → K) (b : K) (x : Fin n → K) :
     neuronOutput (neuronParams w b) x = (∑ j, w j * x j) + b := by
-  simp only [neuronOutput_eq_sum, neuronParams_apply_zero]
-  refine congrArg (· + b) (Finset.sum_congr rfl fun j _ ↦ ?_)
-  exact congrArg (· * x j) (Matrix.of_apply (fun _ : Fin 1 ↦ w) (0 : Fin 1) j)
+  simp only [neuronOutput_eq_sum, neuronParams_apply_zero, Matrix.replicateRow_apply]
 
 end TauCeti.Neuromanifold.MLPSpec
