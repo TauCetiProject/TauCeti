@@ -82,17 +82,20 @@ theorem ruinTime_eq_zero_iff : ruinTime Y u ω = 0 ↔ u < 0 := by
 /-- Increasing the initial capital can only delay ruin. -/
 theorem monotone_ruinTime (Y : ℕ → Ω → ℝ) : Monotone (ruinTime Y) := by
   intro u v huv ω
-  exact hittingAfter_anti (fun n ω ↦ ∑ i ∈ Finset.range n, Y i ω) 0 (Ioi_subset_Ioi huv) ω
+  simp only [ruinTime_def, leastGT]
+  exact hittingAfter_anti (fun n ω ↦ ∑ i ∈ Finset.range n, Y i ω) ⊥ (Ioi_subset_Ioi huv) ω
 
 /-- Before the time of ruin every partial sum is at most the initial capital. -/
 theorem sum_le_of_lt_ruinTime (hn : (n : WithTop ℕ) < ruinTime Y u ω) :
     ∑ i ∈ Finset.range n, Y i ω ≤ u := by
+  rw [ruinTime_def, leastGT] at hn
   exact le_of_not_gt (notMem_of_lt_hittingAfter (u := fun n ω ↦
-    ∑ i ∈ Finset.range n, Y i ω) hn (Nat.zero_le n))
+    ∑ i ∈ Finset.range n, Y i ω) hn bot_le)
 
 /-- On the event of ruin, the stopped walk strictly exceeds the initial capital. -/
 theorem lt_stoppedValue_ruinTime (h : ruinTime Y u ω ≠ ⊤) :
     u < stoppedValue (fun n ω ↦ ∑ i ∈ Finset.range n, Y i ω) (ruinTime Y u) ω := by
+  rw [ruinTime_def, leastGT] at h ⊢
   exact hittingAfter_mem_set_of_ne_top (u := fun n ω ↦
     ∑ i ∈ Finset.range n, Y i ω) h
 
