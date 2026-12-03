@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.LocalExtr.Basic
+public import Mathlib.Geometry.Convex.Cone.Pointed
 
 /-!
 # The feasible set and the linearized cone of a nonlinear program
@@ -32,15 +33,15 @@ inequality constraints do not enter the linearized cone.
 ## Main definitions
 
 * `TauCeti.NonlinearProgramming.feasibleSet g h`: the feasible set of the constraints `g`, `h`.
-* `TauCeti.NonlinearProgramming.linearizedCone g h x`: the linearized cone at `x`.
+* `TauCeti.NonlinearProgramming.linearizedCone g h x`: the linearized cone at `x`, a
+  `PointedCone ℝ E`.
 
 ## Main statements
 
 * `TauCeti.NonlinearProgramming.posTangentConeAt_feasibleSet_subset_linearizedCone`: the tangent
   cone of the feasible set is contained in the linearized cone.
-* `TauCeti.NonlinearProgramming.convex_linearizedCone`,
-  `TauCeti.NonlinearProgramming.isClosed_linearizedCone`: the linearized cone is a closed convex
-  cone (see also `add_mem_linearizedCone` and `smul_mem_linearizedCone`).
+* `TauCeti.NonlinearProgramming.isClosed_linearizedCone`: the linearized cone is closed. Its
+  convexity is `PointedCone.convex`.
 
 ## References
 
@@ -89,11 +90,20 @@ variable [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 section LinearizedCone
 
-/-- The linearized cone at `x` of the constraints `g i ≤ 0` and `h j = 0`: the directions `d`
-with `fderiv ℝ (g i) x d ≤ 0` for every inequality constraint active at `x` (that is,
-`g i x = 0`) and `fderiv ℝ (h j) x d = 0` for every equality constraint. -/
-def linearizedCone (g : ι → E → ℝ) (h : κ → E → ℝ) (x : E) : Set E :=
-  {d | (∀ i, g i x = 0 → fderiv ℝ (g i) x d ≤ 0) ∧ ∀ j, fderiv ℝ (h j) x d = 0}
+/-- The linearized cone at `x` of the constraints `g i ≤ 0` and `h j = 0`: the cone of
+directions `d` with `fderiv ℝ (g i) x d ≤ 0` for every inequality constraint active at `x` (that
+is, `g i x = 0`) and `fderiv ℝ (h j) x d = 0` for every equality constraint. -/
+def linearizedCone (g : ι → E → ℝ) (h : κ → E → ℝ) (x : E) : PointedCone ℝ E where
+  carrier := {d | (∀ i, g i x = 0 → fderiv ℝ (g i) x d ≤ 0) ∧ ∀ j, fderiv ℝ (h j) x d = 0}
+  zero_mem' := by simp
+  add_mem' hd₁ hd₂ :=
+    ⟨fun i hi ↦ by rw [map_add]; exact add_nonpos (hd₁.1 i hi) (hd₂.1 i hi),
+      fun j ↦ by rw [map_add, hd₁.2 j, hd₂.2 j, add_zero]⟩
+  smul_mem' c _ hd :=
+    ⟨fun i hi ↦ by
+        rw [← Nonneg.coe_smul, map_smul, smul_eq_mul]
+        exact mul_nonpos_of_nonneg_of_nonpos c.property (hd.1 i hi),
+      fun j ↦ by rw [← Nonneg.coe_smul, map_smul, hd.2 j, smul_zero]⟩
 
 variable {g : ι → E → ℝ} {h : κ → E → ℝ} {x d : E}
 
@@ -103,32 +113,12 @@ theorem mem_linearizedCone :
       (∀ i, g i x = 0 → fderiv ℝ (g i) x d ≤ 0) ∧ ∀ j, fderiv ℝ (h j) x d = 0 :=
   Iff.rfl
 
-theorem zero_mem_linearizedCone : (0 : E) ∈ linearizedCone g h x := by
-  simp
-
-/-- The linearized cone is closed under addition. -/
-theorem add_mem_linearizedCone {d₁ d₂ : E} (hd₁ : d₁ ∈ linearizedCone g h x)
-    (hd₂ : d₂ ∈ linearizedCone g h x) : d₁ + d₂ ∈ linearizedCone g h x :=
-  ⟨fun i hi ↦ by rw [map_add]; exact add_nonpos (hd₁.1 i hi) (hd₂.1 i hi),
-    fun j ↦ by rw [map_add, hd₁.2 j, hd₂.2 j, add_zero]⟩
-
-/-- The linearized cone is closed under multiplication by nonnegative scalars. -/
-theorem smul_mem_linearizedCone {c : ℝ} (hc : 0 ≤ c) (hd : d ∈ linearizedCone g h x) :
-    c • d ∈ linearizedCone g h x :=
-  ⟨fun i hi ↦ by rw [map_smul, smul_eq_mul]; exact mul_nonpos_of_nonneg_of_nonpos hc (hd.1 i hi),
-    fun j ↦ by rw [map_smul, hd.2 j, smul_zero]⟩
-
-/-- The linearized cone is convex. -/
-theorem convex_linearizedCone (g : ι → E → ℝ) (h : κ → E → ℝ) (x : E) :
-    Convex ℝ (linearizedCone g h x) :=
-  fun _ hd₁ _ hd₂ _ _ ha hb _ ↦
-    add_mem_linearizedCone (smul_mem_linearizedCone ha hd₁) (smul_mem_linearizedCone hb hd₂)
-
 /-- The linearized cone is closed, since the derivatives `fderiv ℝ (g i) x` and
 `fderiv ℝ (h j) x` are continuous linear maps. -/
 theorem isClosed_linearizedCone (g : ι → E → ℝ) (h : κ → E → ℝ) (x : E) :
-    IsClosed (linearizedCone g h x) := by
-  simp only [linearizedCone, ofPred_and, ofPred_forall]
+    IsClosed (linearizedCone g h x : Set E) := by
+  change IsClosed {d | (∀ i, g i x = 0 → fderiv ℝ (g i) x d ≤ 0) ∧ ∀ j, fderiv ℝ (h j) x d = 0}
+  simp only [ofPred_and, ofPred_forall]
   exact (isClosed_iInter fun i ↦ isClosed_iInter fun _ ↦
       isClosed_le (fderiv ℝ (g i) x).continuous continuous_const).inter
     (isClosed_iInter fun j ↦ isClosed_eq (fderiv ℝ (h j) x).continuous continuous_const)
@@ -136,7 +126,7 @@ theorem isClosed_linearizedCone (g : ι → E → ℝ) (h : κ → E → ℝ) (x
 /-- Without constraints the linearized cone is the whole space. -/
 @[simp]
 theorem linearizedCone_of_isEmpty [IsEmpty ι] [IsEmpty κ] (g : ι → E → ℝ) (h : κ → E → ℝ)
-    (x : E) : linearizedCone g h x = univ := by
+    (x : E) : linearizedCone g h x = ⊤ := by
   ext; simp
 
 /-- **The tangent cone lies in the linearized cone.** Every tangent direction of the feasible set
