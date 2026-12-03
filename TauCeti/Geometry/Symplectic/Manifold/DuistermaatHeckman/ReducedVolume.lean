@@ -149,17 +149,16 @@ theorem integralTopForm_mpullback_volumeForm_eq_add
   -- The variation `Θ^* [ω₁] = [ω₀] + [F]` says that `Θ^* ω₁ - (ω₀ + F)` is exact.
   have hcls := h.equivOfDiffeomorph_mk_eq_add_of_isConnectionForm hσ hσinv hi₀ hi₁ e he hΦ hΦμ
     hΦG hΦ₀ hΦ₁ hA hβ hc hω₀ hω₁ hFc h₀ h₁ hF
-  rw [deRhamCohomology.equivOfDiffeomorph_apply, deRhamCohomology.map_mk, ← map_add,
-    ← sub_eq_zero, ← map_sub, deRhamCohomology.mk_eq_zero_iff] at hcls
+  simp only [deRhamCohomology.equivOfDiffeomorph_apply, deRhamCohomology.map_mk, ← map_add,
+    deRhamCohomology.mk_eq_mk_iff] at hcls
   -- Pulling back the volume form is taking the volume form of the pulled-back form, and the
   -- integral of a wedge power of a closed form only depends on its class.
   rw [SmoothForm.coe_mpullback,
     mpullback_volumeForm (SmoothForm.coe_mpullback Θ Θ.contMDiff ω₁).symm]
   have key := SmoothForm.integralTopForm_wedgePow_eq_of_sub_mem_exactForms (m := n) o
     (closedForms.mpullback Θ Θ.contMDiff 2 ⟨ω₁, hω₁⟩).property hcls
-  rw [closedForms.coe_mpullback, wedgePow_eq_factorial_smul_volumeForm,
-    wedgePow_eq_factorial_smul_volumeForm, Submodule.coe_smul, Submodule.coe_smul,
-    integralTopForm_smul, integralTopForm_smul] at key
+  simp only [closedForms.coe_mpullback, wedgePow_eq_factorial_smul_volumeForm, Submodule.coe_smul,
+    integralTopForm_smul] at key
   exact mul_left_cancel₀ (by positivity) key
 
 /-- **Reduced volumes are polynomial over a convex set of regular values.** Let a compact Lie group
@@ -268,11 +267,13 @@ theorem exists_totalDegree_le_integralTopForm_mpullback_volumeForm_eq_eval [T2Sp
   rw [integralTopForm_mpullback_volumeForm_eq_add h hσ hσinv hi₀.contMDiff hi₁.contMDiff e he hΦ
     hΦμ hΦG hΦ₀ hΦ₁ hA hβ (hUc c hc) o hω₀ hω₁ (hFsum fun i ↦ (c - c₀) (b i)) h₀ h₁
     (hFν (c - c₀)), ← hPc _ (mem_univ _)]
-  congr 3
-  refine Subtype.ext ?_
-  simp only [Submodule.coe_add, Submodule.coe_sub, Submodule.coe_sum, Submodule.coe_smul,
-    LinearMap.sub_apply, sub_smul, Finset.sum_sub_distrib]
-  abel
+  have hform : ω₀ + ∑ i, (c - c₀) (b i) • F i =
+      ω₀ - ∑ i, c₀ (b i) • F i + ∑ i, c (b i) • F i := by
+    refine Subtype.ext ?_
+    simp only [Submodule.coe_add, Submodule.coe_sub, Submodule.coe_sum, Submodule.coe_smul,
+      LinearMap.sub_apply, sub_smul, Finset.sum_sub_distrib]
+    abel
+  rw [hform]
 
 end IsMomentMap
 
