@@ -20,8 +20,8 @@ The components of `ModuleCat.extendScalarsComp'` and `ModuleCat.extendScalarsId'
 Mathlib's `ModuleCat.extendScalarsComp` and `ModuleCat.extendScalarsId` after transport along the
 equality of ring morphisms (`ModuleCat.extendScalarsComp'_hom_app`,
 `ModuleCat.extendScalarsId'_hom_app`), and their inverses satisfy the cocycle and unit
-conditions of a pseudofunctor in component form (`ModuleCat.extendScalarsComp'_inv_app_assoc`,
-`ModuleCat.extendScalarsComp'_inv_app_id`), with ring morphisms only propositionally equal to
+conditions of a pseudofunctor in component form (`ModuleCat.extendScalarsComp'_assoc_inv_app`,
+`ModuleCat.extendScalarsComp'_comp_id_inv_app`), with ring morphisms only propositionally equal to
 the composites.
 -/
 
@@ -82,9 +82,10 @@ section Coherence
 
 variable {R₄ : Type u} [CommRing R₄]
 
-/-- The cocycle condition for the inverses of the isomorphisms `extendScalarsComp'`, along four
-ring morphisms with their composites. -/
-theorem extendScalarsComp'_inv_app_assoc (f₁₂ : R₁ →+* R₂) (f₂₃ : R₂ →+* R₃) (f₃₄ : R₃ →+* R₄)
+/-- The cocycle condition for the inverses of the isomorphisms `extendScalarsComp'`, along three
+composable ring morphisms `R₁ → R₂ → R₃ → R₄` and ring morphisms propositionally equal to their
+composites. -/
+theorem extendScalarsComp'_assoc_inv_app (f₁₂ : R₁ →+* R₂) (f₂₃ : R₂ →+* R₃) (f₃₄ : R₃ →+* R₄)
     (f₁₃ : R₁ →+* R₃) (f₂₄ : R₂ →+* R₄) (f₁₄ f₁₄' : R₁ →+* R₄) (h₁₃ : f₁₃ = f₂₃.comp f₁₂)
     (h₂₄ : f₂₄ = f₃₄.comp f₂₃) (h₁₄ : f₁₄ = f₂₄.comp f₁₂) (h₁₄' : f₁₄' = f₃₄.comp f₁₃)
     (N : ModuleCat.{u} R₁) :
@@ -100,12 +101,15 @@ theorem extendScalarsComp'_inv_app_assoc (f₁₂ : R₁ →+* R₂) (f₂₃ : 
     Functor.associator_inv_app, Category.comp_id] at this
   rw [← cancel_epi ((extendScalarsComp f₁₂ (f₃₄.comp f₂₃)).hom.app N), Iso.hom_inv_id_app,
     ← reassoc_of% this]
-  simp [← Functor.map_comp_assoc]
+  rw [← Functor.map_comp_assoc, Iso.hom_inv_id_app, CategoryTheory.Functor.map_id, Category.id_comp,
+    Iso.hom_inv_id_app]
+  -- `(f₃₄.comp f₂₃).comp f₁₂` and `f₃₄.comp (f₂₃.comp f₁₂)` are equal by `RingHom.comp_assoc`,
+  -- which is `rfl`.
   rfl
 
 /-- The unit condition for the inverses of the isomorphisms `extendScalarsComp'`: along a ring
 endomorphism equal to the identity, it is the unitor `extendScalarsId'`. -/
-theorem extendScalarsComp'_inv_app_id (f₁₂ : R₁ →+* R₂) (f₂₂ : R₂ →+* R₂) (f₁₂' : R₁ →+* R₂)
+theorem extendScalarsComp'_comp_id_inv_app (f₁₂ : R₁ →+* R₂) (f₂₂ : R₂ →+* R₂) (f₁₂' : R₁ →+* R₂)
     (hf₂₂ : f₂₂ = RingHom.id R₂) (h : f₁₂' = f₂₂.comp f₁₂) (N : ModuleCat.{u} R₁) :
     (extendScalarsComp' f₁₂ f₂₂ f₁₂' h).inv.app N =
       (extendScalarsId' hf₂₂).hom.app ((extendScalars f₁₂).obj N) ≫
