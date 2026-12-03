@@ -775,7 +775,7 @@ omit [FiniteDimensional K V] in
 /-- The line spanned by a vector `v` with `Q v ≠ 0` has the rank-one class `⟨Q v⟩`. -/
 theorem _root_.QuadraticForm.formClass_restrict_span_singleton (Q : QuadraticForm K V) {v : V}
     (hv : Q v ≠ 0) :
-    formClass (Q.restrict (K ∙ v)) (nondegenerate_restrict_span_singleton hv) =
+    formClass (Q.restrict (K ∙ v)) (nondegenerate_restrict_span_singleton (.of_ne_zero hv)) =
       Quotient.mk (regularFormSetoid K) ⟨1, fun _ => Units.mk0 (Q v) hv⟩ := by
   refine formClass_mk _ _ _ ⟨IsometryEquiv.symm
     { toLinearEquiv := (LinearEquiv.funUnique (Fin 1) K K).trans
@@ -791,7 +791,8 @@ theorem _root_.QuadraticForm.formClass_eq_mk_rankOne_add (Q : QuadraticForm K V)
     (hQ : Q.Nondegenerate) {v : V} (hv : Q v ≠ 0) :
     formClass Q hQ = Quotient.mk (regularFormSetoid K) ⟨1, fun _ => Units.mk0 (Q v) hv⟩ +
       formClass (Q.restrict (LinearMap.BilinForm.orthogonal Q.polarBilin (K ∙ v)))
-        (hQ.nondegenerate_restrict_orthogonal (nondegenerate_restrict_span_singleton hv)) := by
+        (hQ.nondegenerate_restrict_orthogonal
+          (nondegenerate_restrict_span_singleton (.of_ne_zero hv))) := by
   rw [← formClass_restrict_span_singleton Q hv,
     formClass_restrict_add_formClass_restrict_orthogonal]
 

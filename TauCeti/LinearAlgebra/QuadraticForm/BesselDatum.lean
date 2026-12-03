@@ -53,7 +53,8 @@ the Gram matrix of Jiang–Zhang.
   when `ℓ ≤ r` and `2ℓ + 1 ≤ d`.
 * `TauCeti.OrthogonalBesselDatum.isCompl_span_besselSpace`,
   `TauCeti.OrthogonalBesselDatum.finrank_besselSpace`: `V` is the direct sum of the span of the
-  `e±ᵢ` and `w` and the Bessel space, which has codimension `2ℓ + 1`.
+  `e±ᵢ` and `w` and the Bessel space when `Q w` is a unit. Over an integral domain, the
+  Bessel space has codimension `2ℓ + 1` whenever the ambient module has finite rank.
 * `OrthogonalBesselDatum.formClass_eq_nsmul_hyperbolicClass_add_formClass_restrict_middleSpace`,
   `TauCeti.OrthogonalBesselDatum.formClass_restrict_middleSpace`: the isometry classes split as
   `V ≅ ℓ ℍ ⊥ V_ℓ` and `V_ℓ ≅ ⟨Q w⟩ ⊥ (V_ℓ ∩ w^⊥)`.
@@ -274,9 +275,28 @@ theorem mem_besselSpace_iff {x : M} :
 theorem besselSpace_le_middleSpace : D.besselSpace ≤ D.middleSpace :=
   fun _ hx ↦ (D.mem_besselSpace_iff.mp hx).1
 
-/-- The Bessel space of a Bessel datum in a regular quadratic space over an integral domain is
-regular. -/
-theorem nondegenerate_restrict_besselSpace [IsDomain R] (hQ : Q.Nondegenerate) :
+/-- The span of the vectors `e₋ℓ, …, e₋₁, e₁, …, e_ℓ` and `w` of a Bessel datum and its Bessel
+space are complementary when `Q w` is a unit. -/
+theorem isCompl_span_besselSpace (hw : IsUnit (Q D.w)) :
+    IsCompl (Submodule.span R (Set.range D.e ∪ Set.range D.f ∪ {D.w})) D.besselSpace := by
+  classical
+  obtain ⟨a, ha⟩ := hw
+  -- Pairing with `e₋ₖ`, with `eₖ` and with `(Q w)⁻¹ • w` gives forms biorthogonal
+  -- to `eᵢ`, `e₋ᵢ` and `w`.
+  have h := Submodule.isCompl_span_range_iInf_ker_of_apply_eq_ite
+    (v := Sum.elim (Sum.elim D.e D.f) fun _ : Unit ↦ D.w)
+    (f := Sum.elim (Sum.elim (fun k ↦ associated Q (D.f k)) fun k ↦ associated Q (D.e k))
+      fun _ ↦ (↑a⁻¹ : R) • associated Q D.w)
+    (by
+      rintro ((i | i) | -) ((k | k) | -) <;>
+        simp [eq_comm, associated_isSymm R Q D.w, associated_eq_self_apply, ← ha])
+  rw [Set.Sum.elim_range, Set.Sum.elim_range, Set.range_const] at h
+  convert h using 1
+  ext x
+  simp [Submodule.mem_iInf, Sum.forall, and_comm]
+
+/-- The Bessel space in a regular quadratic space is regular when `Q w` is a non-zero-divisor. -/
+theorem nondegenerate_restrict_besselSpace (hQ : Q.Nondegenerate) (hw : IsRegular (Q D.w)) :
     (Q.restrict D.besselSpace).Nondegenerate := by
   rw [← nondegenerate_associated_iff] at hQ ⊢
   -- `associated (Q.restrict W)` is definitionally `(associated Q).restrict W`.
@@ -284,7 +304,7 @@ theorem nondegenerate_restrict_besselSpace [IsDomain R] (hQ : Q.Nondegenerate) :
     (QuadraticForm.associated_isSymm R Q).isRefl (Submodule.disjoint_def.mpr fun x hx hxo ↦ ?_)
   obtain ⟨hxm, hxw⟩ := D.mem_besselSpace_iff.mp hx
   obtain ⟨hxe, hxf⟩ := D.mem_middleSpace_iff.mp hxm
-  refine hQ.2 x fun v ↦ (mul_eq_zero.mp ?_).resolve_left D.apply_w_ne_zero
+  refine hQ.2 x fun v ↦ hw.left.mul_left_eq_zero_iff.mp ?_
   -- Removing from `Q w • v` its components along the `e±ᵢ` and `w` lands in the Bessel space.
   have hy : Q D.w • v - ∑ k, (Q D.w * associated Q (D.f k) v) • D.e k -
       ∑ k, (Q D.w * associated Q (D.e k) v) • D.f k - associated Q D.w v • D.w ∈
@@ -294,8 +314,8 @@ theorem nondegenerate_restrict_besselSpace [IsDomain R] (hQ : Q.Nondegenerate) :
   simpa [hxe, hxf, hxw] using h
 
 /-- The Bessel space of a Bessel datum of index `ℓ` over an integral domain has codimension
-`2ℓ + 1`. -/
-theorem finrank_besselSpace [IsDomain R] [Module.Finite R M] :
+`2ℓ + 1` when the ambient module has finite rank. -/
+theorem finrank_besselSpace [IsDomain R] (hM : Module.rank R M < Cardinal.aleph0) :
     finrank R D.besselSpace + (2 * ℓ + 1) = finrank R M := by
   -- The Bessel space is the kernel of the pairing with the `e∓ₖ` and `w`, whose range has rank
   -- `2ℓ + 1` since it contains the vectors `B(e∓ₖ, e±ᵢ) = δᵢₖ` and `B(w, w) = Q w ≠ 0`.
@@ -317,10 +337,19 @@ theorem finrank_besselSpace [IsDomain R] [Module.Finite R M] :
     change LinearIndependent R fun i ↦ φ (v i)
     rw [hφ]
     exact Pi.linearIndependent_single_of_ne_zero (by rintro (_ | -) <;> simp [D.apply_w_ne_zero])
-  have hrange : finrank R (LinearMap.range φ) = 2 * ℓ + 1 := by
-    refine le_antisymm ((Submodule.finrank_le _).trans (by simp [two_mul])) ?_
-    simpa [two_mul] using hli.fintype_card_le_finrank
-  rw [← hker, ← hrange, add_comm, φ.finrank_range_add_finrank_ker]
+  have hrange : Module.rank R (LinearMap.range φ) = ↑(2 * ℓ + 1) := by
+    refine le_antisymm ((Submodule.rank_le _).trans_eq (by simp [two_mul])) ?_
+    simpa [two_mul] using hli.cardinal_lift_le_rank
+  have hker_finite := (Submodule.rank_le (LinearMap.ker φ)).trans_lt hM
+  have hrange_finite : Module.rank R (LinearMap.range φ) < Cardinal.aleph0 := by
+    rw [hrange]
+    exact Cardinal.natCast_lt_aleph0
+  have h := congrArg Cardinal.toNat φ.lift_rank_range_add_rank_ker
+  rw [Cardinal.toNat_add (Cardinal.lift_lt_aleph0.mpr hrange_finite)
+    (Cardinal.lift_lt_aleph0.mpr hker_finite)] at h
+  simp only [Cardinal.toNat_lift, hrange, Cardinal.toNat_natCast] at h
+  rw [← hker, add_comm]
+  exact h
 
 /-! ### Transport along isometries -/
 
@@ -441,25 +470,6 @@ theorem finrank_middleSpace [FiniteDimensional K V] :
     finrank K D.middleSpace + 2 * ℓ = finrank K V := by
   rw [← D.finrank_span_e_f, add_comm,
     Submodule.finrank_add_eq_of_isCompl D.isCompl_span_middleSpace]
-
-/-- The span of the vectors `e₋ℓ, …, e₋₁, e₁, …, e_ℓ` and `w` of a Bessel datum and its Bessel
-space are complementary. -/
-theorem isCompl_span_besselSpace :
-    IsCompl (Submodule.span K (Set.range D.e ∪ Set.range D.f ∪ {D.w})) D.besselSpace := by
-  classical
-  -- Pairing with `e₋ₖ`, with `eₖ` and with `w / Q w` gives forms biorthogonal to `eᵢ`, `e₋ᵢ`, `w`.
-  have h := Submodule.isCompl_span_range_iInf_ker_of_apply_eq_ite
-    (v := Sum.elim (Sum.elim D.e D.f) fun _ : Unit ↦ D.w)
-    (f := Sum.elim (Sum.elim (fun k ↦ associated Q (D.f k)) fun k ↦ associated Q (D.e k))
-      fun _ ↦ (Q D.w)⁻¹ • associated Q D.w)
-    (by
-      rintro ((i | i) | -) ((k | k) | -) <;>
-        simp [eq_comm, associated_isSymm K Q D.w, associated_eq_self_apply,
-          inv_mul_cancel₀ D.apply_w_ne_zero])
-  rw [Set.Sum.elim_range, Set.Sum.elim_range, Set.range_const] at h
-  convert h using 1
-  ext x
-  simp [Submodule.mem_iInf, Sum.forall, D.apply_w_ne_zero, and_comm]
 
 end Field
 
@@ -594,7 +604,8 @@ where `V_ℓ ∩ w^⊥` is the Bessel space. -/
 theorem formClass_restrict_middleSpace :
     formClass (Q.restrict D.middleSpace) (D.nondegenerate_restrict_middleSpace hQ) =
       Quotient.mk (regularFormSetoid K) ⟨1, fun _ => Units.mk0 (Q D.w) D.apply_w_ne_zero⟩ +
-        formClass (Q.restrict D.besselSpace) (D.nondegenerate_restrict_besselSpace hQ) := by
+        formClass (Q.restrict D.besselSpace) (D.nondegenerate_restrict_besselSpace hQ
+          (.of_ne_zero D.apply_w_ne_zero)) := by
   let w' : D.middleSpace := ⟨D.w, D.w_mem_middleSpace⟩
   rw [QuadraticForm.formClass_eq_mk_rankOne_add _ (D.nondegenerate_restrict_middleSpace hQ)
     (v := w') D.apply_w_ne_zero]
@@ -641,7 +652,8 @@ space of Witt index `r` and anisotropic part `V_an`, the Bessel space `V_ℓ ∩
 `r - ℓ` exactly when `V_an` contains the line `⟨Q w⟩`, that is, represents `Q w`. -/
 theorem add_wittIndex_formClass_restrict_besselSpace_eq_iff :
     ℓ + wittIndex
-        (formClass (Q.restrict D.besselSpace) (D.nondegenerate_restrict_besselSpace hQ)) =
+        (formClass (Q.restrict D.besselSpace) (D.nondegenerate_restrict_besselSpace hQ
+          (.of_ne_zero D.apply_w_ne_zero))) =
       wittIndex (formClass Q hQ) ↔
       ∃ y, anisotropicPart (formClass Q hQ) =
         Quotient.mk (regularFormSetoid K) ⟨1, fun _ => Units.mk0 (Q D.w) D.apply_w_ne_zero⟩ +
@@ -655,7 +667,8 @@ space of Witt index `r` and anisotropic part `V_an`, the Witt index `b` of the B
 `V_ℓ ∩ w^⊥` satisfies `ℓ + b + 1 = r` exactly when `V_an` does not represent `Q w`. -/
 theorem add_wittIndex_formClass_restrict_besselSpace_add_one_eq_iff :
     ℓ + wittIndex
-        (formClass (Q.restrict D.besselSpace) (D.nondegenerate_restrict_besselSpace hQ)) + 1 =
+        (formClass (Q.restrict D.besselSpace) (D.nondegenerate_restrict_besselSpace hQ
+          (.of_ne_zero D.apply_w_ne_zero))) + 1 =
       wittIndex (formClass Q hQ) ↔
       ¬∃ y, anisotropicPart (formClass Q hQ) =
         Quotient.mk (regularFormSetoid K) ⟨1, fun _ => Units.mk0 (Q D.w) D.apply_w_ne_zero⟩ +
@@ -664,9 +677,11 @@ theorem add_wittIndex_formClass_restrict_besselSpace_add_one_eq_iff :
   have h := D.add_wittIndex_formClass_restrict_middleSpace hQ
   rw [D.formClass_restrict_middleSpace hQ] at h
   have h₁ := wittIndex_le_wittIndex_mk_rankOne_add (Units.mk0 (Q D.w) D.apply_w_ne_zero)
-    (formClass (Q.restrict D.besselSpace) (D.nondegenerate_restrict_besselSpace hQ))
+    (formClass (Q.restrict D.besselSpace) (D.nondegenerate_restrict_besselSpace hQ
+          (.of_ne_zero D.apply_w_ne_zero)))
   have h₂ := wittIndex_mk_rankOne_add_le_add_one (Units.mk0 (Q D.w) D.apply_w_ne_zero)
-    (formClass (Q.restrict D.besselSpace) (D.nondegenerate_restrict_besselSpace hQ))
+    (formClass (Q.restrict D.besselSpace) (D.nondegenerate_restrict_besselSpace hQ
+          (.of_ne_zero D.apply_w_ne_zero)))
   omega
 
 end WittIndex
