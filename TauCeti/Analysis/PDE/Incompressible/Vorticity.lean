@@ -57,6 +57,8 @@ positively oriented orthonormal frame. The vorticity equation then becomes the s
   `∂ₜω + u·∇ω + ω div u = 0` in the plane.
 * `Orientation.deriv_scalarVorticity_add_fderiv_scalarVorticity_eq_zero`: `∂ₜω + u·∇ω = 0` for
   divergence-free planar velocities.
+* `Orientation.scalarVorticity_rightAngleRotation_gradient`: the stream-function field `J ∇ψ`
+  has scalar vorticity `Δψ`.
 
 ## References
 
@@ -398,5 +400,18 @@ theorem scalarVorticity_rightAngleRotation (x : E) : o.scalarVorticity J x = 2 :
   rw [o.scalarVorticity_eq_inner_sub_inner _ x he, LinearIsometryEquiv.fderiv]
   simp [he]
   norm_num
+
+/-- **The vorticity of a stream-function field is the Laplacian of the stream function.** For a
+function `ψ` on an oriented plane, the scalar vorticity of `J ∇ψ` is `Δψ`. Both sides use Mathlib's
+totalized derivatives, so no regularity of `ψ` is needed. -/
+theorem scalarVorticity_rightAngleRotation_gradient {ψ : E → ℝ} (x : E) :
+    o.scalarVorticity (fun y ↦ J (∇ ψ y)) x = Δ ψ x := by
+  have hderiv : fderiv ℝ (fun y ↦ J (∇ ψ y)) x = (J : E →L[ℝ] E) ∘L fderiv ℝ (∇ ψ) x :=
+    o.rightAngleRotation.comp_fderiv
+  have hJJ : (J : E →L[ℝ] E) ∘L ((J : E →L[ℝ] E) ∘L fderiv ℝ (∇ ψ) x) = -fderiv ℝ (∇ ψ) x := by
+    ext v
+    simp
+  rw [o.scalarVorticity_def, hderiv, hJJ, laplacian_eq_trace_iteratedGradientChain_one]
+  simp
 
 end Orientation

@@ -7,13 +7,11 @@ module
 
 public import TauCeti.Analysis.Calculus.Morse.Linearization
 public import TauCeti.Analysis.PDE.Incompressible.Sobolev
-public import TauCeti.Analysis.PDE.Incompressible.Vorticity
 public import Mathlib.Analysis.InnerProductSpace.TwoDim
 import Mathlib.Analysis.Calculus.BumpFunction.InnerProduct
 import TauCeti.Analysis.Calculus.FDeriv.Hessian.Energy
 import TauCeti.Analysis.InnerProductSpace.HilbertSchmidt.Isometry
 import TauCeti.Analysis.InnerProductSpace.Laplacian.HessianEnergy
-import TauCeti.Analysis.InnerProductSpace.Laplacian.Trace
 import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Linear
 import TauCeti.Analysis.Sobolev.WeakDeriv.GelfandTriple
 
@@ -24,7 +22,7 @@ Let `E` be an oriented plane, `J` its rotation by a right angle and `ψ` a compa
 function. The field `u = ∇^⊥ψ = J ∇ψ` with stream function `ψ` belongs to `W^{1,p}_σ(E)` for every
 `1 ≤ p ≤ ∞`, and its weak derivative is `J ∘ D²ψ`
 (`exists_solenoidalW1p_rightAngleRotation_gradient`). Its scalar vorticity is `Δψ`
-(`scalarVorticity_rightAngleRotation_gradient`), and since `J` is an isometry,
+(`Orientation.scalarVorticity_rightAngleRotation_gradient`), and since `J` is an isometry,
 `‖∇u‖₂ = ‖D²ψ‖₂ = ‖Δψ‖₂`, with pointwise Hilbert–Schmidt norms
 (`integral_sq_hilbertSchmidtNorm_rightAngleRotation_comp_hessianOperator_eq_integral_laplacian_sq`).
 In particular `H¹_σ(E)` is not the zero space (`nontrivial_solenoidalW1p_two`).
@@ -76,20 +74,6 @@ theorem exists_solenoidalW1p_rightAngleRotation_gradient (p : ℝ≥0∞) [Fact 
     exact hw.filter_mono Measure.ae_le_ae_restrict_coe_opens_top
   · rw [SolenoidalW1p.subtypeₗᵢ_mk, ← hderiv]
     exact hdw.filter_mono Measure.ae_le_ae_restrict_coe_opens_top
-
-omit [MeasurableSpace E] [BorelSpace E] in
-/-- **The vorticity of a stream-function field is the Laplacian of the stream function.** For a
-function `ψ` on an oriented plane, the scalar vorticity of `J ∇ψ` is `Δψ`. Both sides use Mathlib's
-totalized derivatives, so no regularity of `ψ` is needed. -/
-theorem scalarVorticity_rightAngleRotation_gradient (x : E) :
-    o.scalarVorticity (fun y ↦ J (∇ ψ y)) x = Δ ψ x := by
-  have hderiv : fderiv ℝ (fun y ↦ J (∇ ψ y)) x = J ∘L fderiv ℝ (∇ ψ) x :=
-    o.rightAngleRotation.comp_fderiv
-  have hJJ : J ∘L (J ∘L fderiv ℝ (∇ ψ) x) = -fderiv ℝ (∇ ψ) x := by
-    ext v
-    simp
-  rw [o.scalarVorticity_def, hderiv, hJJ, laplacian_eq_trace_iteratedGradientChain_one]
-  simp
 
 omit [MeasurableSpace E] [BorelSpace E] in
 /-- Composing an operator with the rotation by a right angle does not change its Hilbert–Schmidt
