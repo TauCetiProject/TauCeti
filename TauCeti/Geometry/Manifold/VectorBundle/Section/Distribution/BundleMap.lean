@@ -320,6 +320,15 @@ theorem mapCLM_comp
   ext x
   simp [ContinuousLinearMap.comp_assoc]
 
+/-- Bundle maps that agree at every point act equally on distributional sections. -/
+theorem mapCLM_congr {B : ∀ x, V x →L[ℝ] W x}
+    (hB : ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] G)) ∞
+      (fun x ↦ TotalSpace.mk' (F →L[ℝ] G) (E := fun x ↦ V x →L[ℝ] W x) x (B x)))
+    (hAB : ∀ x, A x = B x) (T : BundleDistribution I M F V) : mapCLM hA T = mapCLM hB T := by
+  obtain rfl : A = B := funext hAB
+  -- Once `A = B`, the smoothness proofs `hA` and `hB` are equal by proof irrelevance.
+  rfl
+
 /-- **Linearity over the smooth functions.** If `A = ∑ᵢ gᵢ Bᵢ` for smooth functions `gᵢ` and smooth
 sections `Bᵢ` of the hom bundle, then `A T = ∑ᵢ gᵢ (Bᵢ T)`. -/
 theorem mapCLM_eq_sum_smulLeftDualCLM {ι : Type*} (s : Finset ι) (g : ι → C^∞⟮I, M; ℝ⟯)

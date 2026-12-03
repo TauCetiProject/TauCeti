@@ -29,7 +29,7 @@ import TauCeti.Topology.MetricSpace.Lebesgue
 # Removal of finite-energy punctures of pseudoholomorphic maps in a closed manifold
 
 Let `ω` be a nondegenerate two-form on a compact boundaryless manifold `M`, such as a closed
-symplectic manifold, taming a smooth almost complex structure `J₀`, and let `u` be a
+symplectic manifold, taming a smooth almost complex structure `J₀`, and let `u` be a `C¹`,
 `J₀`-holomorphic map on a punctured disc `B_R(z₀) \ {z₀}` of `ℝ × ℝ`, written as the Floer
 equation with zero perturbation, of finite energy `∫ ω(∂ₛu, ∂ₜu)`. This file proves that `u`
 extends continuously across the puncture
