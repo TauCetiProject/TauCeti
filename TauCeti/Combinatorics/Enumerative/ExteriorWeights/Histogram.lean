@@ -83,10 +83,13 @@ private def weightPart (w : Fin m → ℤ) (s : Finset (Fin m)) (j : weightSuppo
 def weightHistogram (w : Fin m → ℤ) (s : Finset (Fin m)) : WeightHistogram w := fun j =>
   ⟨(weightPart w s j).card, Nat.lt_succ_of_le (Finset.card_le_card Finset.inter_subset_right)⟩
 
+private theorem weightHistogram_val (w : Fin m → ℤ) (s : Finset (Fin m)) (j : weightSupport w) :
+    (weightHistogram w s j : ℕ) = (weightPart w s j).card := rfl
+
 /-- The occupancy of a subset at a weight is its number of selected indices of that weight. -/
 theorem weightHistogram_apply (w : Fin m → ℤ) (s : Finset (Fin m)) (j : weightSupport w) :
     (weightHistogram w s j : ℕ) = (s.filter fun i => w i = j.val).card := by
-  change (s ∩ weightFiber w j).card = _
+  rw [weightHistogram_val, weightPart]
   congr 1
   ext i
   simp
@@ -183,7 +186,8 @@ theorem card_filter_weightHistogram_eq (w : Fin m → ℤ) (h : WeightHistogram 
         have hh := (Finset.mem_filter.mp hs).2
         exact Fintype.mem_piFinset.mpr fun j =>
           Finset.mem_powersetCard.mpr
-            ⟨Finset.inter_subset_right, congrArg Fin.val (congrFun hh j)⟩
+            ⟨Finset.inter_subset_right,
+              (weightHistogram_val w s j).symm.trans (congrArg Fin.val (congrFun hh j))⟩
       · intro s _ t _ heq
         simpa only [joinWeightParts_weightPart] using congrArg (joinWeightParts w) heq
       · intro p hp
@@ -192,8 +196,7 @@ theorem card_filter_weightHistogram_eq (w : Fin m → ℤ) (h : WeightHistogram 
         refine ⟨joinWeightParts w p, Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩, heq⟩
         funext j
         apply Fin.ext
-        change (weightPart w (joinWeightParts w p) j).card = _
-        rw [heq]
+        rw [weightHistogram_val, heq]
         exact (Finset.mem_powersetCard.mp (hmem j)).2
     _ = _ := by simp [choices]
 
