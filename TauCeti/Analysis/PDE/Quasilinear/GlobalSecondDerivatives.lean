@@ -24,14 +24,13 @@ Let `0 < α < 1`, let `Ω ⊆ ℝⁿ⁺¹` be a bounded open set with `C^{2,α}`
 `-∂ᵢ(Aⁱʲ(x, u) ∂ⱼu) = f - div G` in `Ω`, `u = φ` on `∂Ω`,
 
 whose coefficient matrix depends on the solution. The boundary condition means `u - g ∈ H¹₀(Ω)`
-for some `g ∈ H¹(Ω)` representing `φ`. Suppose that on `closure Ω` every `A(·, s)` is
-uniformly elliptic with constants `λ, Λ`, and that on each bounded range `s ∈ [-M, M]` the field `A`
-is `α`-Hölder in `x` uniformly in `s` and Lipschitz in `s` uniformly in `x`, with constants
-depending on `M`; that the entries of `A` are `C¹` in `(x, s)` on `Ω × ℝ`, with derivatives that are
-`α`-Hölder on `Ω × [-M, M]` for every `M`; that `f` is `α`-Hölder on `Ω`; and that the vector field
-`G` has a weak divergence which is `α`-Hölder on `Ω`, as every `G` of class `C^{1,α}` on `Ω` does.
-This file proves that every weak solution `u ∈ H¹(Ω)` agrees almost everywhere on `Ω` with an
-element `v` of `C^{2,α}(Ω)` with `v - φ` vanishing on `∂Ω`
+for some `g ∈ H¹(Ω)` representing `φ`. Suppose that every `A(·, s)` is uniformly elliptic on `Ω`
+with constants `λ, Λ`; that the entries of `A` are `C¹` in `(x, s)` on `Ω × ℝ`, with derivatives
+that are `α`-Hölder on `Ω × [-M, M]` for every `M`, so that `A` is of class `C^{1,α}` on each
+bounded range of `s`; that `f` is `α`-Hölder on `Ω`; and that the vector field `G` has a weak
+divergence which is `α`-Hölder on `Ω`, as every `G` of class `C^{1,α}` on `Ω` does. Nothing is
+assumed of `A` outside `Ω × ℝ`. This file proves that every weak solution `u ∈ H¹(Ω)` agrees almost
+everywhere on `Ω` with an element `v` of `C^{2,α}(Ω)` with `v - φ` vanishing on `∂Ω`
 (`TauCeti.PDE.exists_sub_mem_vanishingOnFrontierSubmodule_value_ae_eq_extend_of_quasilinear_eq`):
 a function which is `C²` on `Ω`, with derivatives through order two bounded on `Ω`, second
 derivative `α`-Hölder on `Ω`, and `v - φ` tending to `0` at `∂Ω`. For `φ = 0`, every weak solution
@@ -44,6 +43,16 @@ Together with the existence of weak solutions
 
 ## The bootstrap
 
+* **The coefficients up to the boundary.** The global Hölder and Schauder theorems used below take
+  their coefficients on `closure Ω`. On the bounded Lipschitz domain `Ω` the entries of `A(·, s)`
+  are bounded by `Λ` and have derivatives bounded on `Ω × [-M, M]`, so they are Lipschitz on `Ω`
+  uniformly in `s ∈ [-M, M]` (`Set.IsLipschitzDomain.exists_holderOnWith_of_norm_fderiv_le`), and by
+  the mean value inequality they are Lipschitz in `s ∈ [-M, M]` uniformly in `x ∈ Ω`. Extending each
+  entry to `closure Ω` by its limit along `Ω` (`HolderOnWith.extendFrom_closure`) gives a field `A'`
+  that agrees with `A` on `Ω`, is uniformly elliptic on `closure Ω`, since ellipticity is a closed
+  condition, and keeps both Lipschitz bounds there
+  (`TauCeti.PDE.exists_eq_and_uniformlyEllipticOn_closure_and_lipschitzOnWith_of_differentiableOn`).
+  The weak formulation only sees `A` on `Ω`, so `u` solves the problem with `A'` in place of `A`.
 * **The divergence datum.** If `G` has weak divergence `d`, then
   `∫_Ω ⟨G, ∇ψ⟩ + ∫_Ω f ψ = ∫_Ω (f - d) ψ` for every test function `ψ`
   (`TauCeti.HasWeakDivergenceOn.setIntegral_inner_gradient_add_setIntegral_mul_eq`), so `u` is a
@@ -94,6 +103,107 @@ open scoped Distributions ENNReal Gradient InnerProductSpace NNReal
 namespace TauCeti
 
 namespace PDE
+
+section CoefficientExtension
+
+variable {E E' ι : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  [NormedAddCommGroup E'] [NormedSpace ℝ E'] [Fintype ι] [DecidableEq ι] {Ω : Set E}
+  {A : E → ℝ → Matrix ι ι ℝ}
+
+/-- **The entries on `Ω`.** Under the hypotheses of
+`TauCeti.PDE.exists_eq_and_uniformlyEllipticOn_closure_and_lipschitzOnWith_of_differentiableOn`,
+for every `M` each entry of `A` is Lipschitz in `x ∈ Ω`, with a constant independent of
+`s ∈ [-M, M]`, and Lipschitz in `s ∈ [-M, M]`, with a constant independent of `x ∈ Ω`. -/
+private theorem exists_lipschitzOnWith_apply_apply_of_differentiableOn [ProperSpace E]
+    (hb : Bornology.IsBounded Ω) (hLip : Ω.IsLipschitzDomain E') {lam Lam : ℝ}
+    (hA : ∀ s, UniformlyEllipticOn Ω (fun x => A x s) lam Lam)
+    (hAd : ∀ i j, DifferentiableOn ℝ (fun p : E × ℝ => A p.1 p.2 i j) (Ω ×ˢ univ))
+    (hdA : ∀ (M : ℝ) (i j : ι), ∃ L : ℝ, ∀ p ∈ Ω ×ˢ Icc (-M) M,
+      ‖fderiv ℝ (fun p : E × ℝ => A p.1 p.2 i j) p‖ ≤ L) (M : ℝ) (i j : ι) :
+    (∃ K : ℝ≥0, ∀ s ∈ Icc (-M) M, LipschitzOnWith K (fun x => A x s i j) Ω) ∧
+      ∃ L : ℝ≥0, ∀ x ∈ Ω, LipschitzOnWith L (fun s => A x s i j) (Icc (-M) M) := by
+  have hd : ∀ x ∈ Ω, ∀ s, DifferentiableAt ℝ (fun p : E × ℝ => A p.1 p.2 i j) (x, s) :=
+    fun x hx s =>
+      (hAd i j _ ⟨hx, trivial⟩).differentiableAt
+        ((hLip.isOpen.prod isOpen_univ).mem_nhds ⟨hx, trivial⟩)
+  obtain ⟨L, hL⟩ := hdA M i j
+  constructor
+  · -- **In `x`**: on the Lipschitz domain `Ω`, the entries are bounded by `Λ` and have bounded
+    -- derivatives, so they are Lipschitz on `Ω`.
+    obtain ⟨C, hC⟩ := hLip.exists_holderOnWith_of_norm_fderiv_le hb (α := 1) le_rfl
+    have hslice : ∀ x ∈ Ω, ∀ s, HasFDerivAt (fun y => A y s i j)
+        ((fderiv ℝ (fun p : E × ℝ => A p.1 p.2 i j) (x, s)).comp (.inl ℝ E ℝ)) x :=
+      fun x hx s => HasFDerivAt.comp (g := fun p : E × ℝ => A p.1 p.2 i j) x
+        (hd x hx s).hasFDerivAt (hasFDerivAt_prodMk_left (𝕜 := ℝ) x s)
+    refine ⟨_, fun s hs => holderOnWith_one.1 <| hC (M := Lam.toNNReal) (L := L.toNNReal)
+      (fun x hx => (hslice x hx s).differentiableAt) (fun x hx => ?_) fun x hx => ?_⟩
+    · rw [Real.norm_eq_abs]
+      exact ((hA s).abs_apply_le hx i j).trans (Real.le_coe_toNNReal _)
+    · rw [(hslice x hx s).fderiv]
+      exact (ContinuousLinearMap.opNorm_comp_le _ _).trans
+        ((mul_le_of_le_one_right (norm_nonneg _) (ContinuousLinearMap.norm_inl_le_one ℝ E ℝ)).trans
+          ((hL _ ⟨hx, hs⟩).trans (Real.le_coe_toNNReal _)))
+  · -- **In `s`**: by the mean value inequality on `[-M, M]`.
+    have hslice : ∀ x ∈ Ω, ∀ s, HasFDerivAt (fun t => A x t i j)
+        ((fderiv ℝ (fun p : E × ℝ => A p.1 p.2 i j) (x, s)).comp (.inr ℝ E ℝ)) s :=
+      fun x hx s => HasFDerivAt.comp (g := fun p : E × ℝ => A p.1 p.2 i j) s
+        (hd x hx s).hasFDerivAt (hasFDerivAt_prodMk_right (𝕜 := ℝ) x s)
+    exact ⟨L.toNNReal, fun x hx => (convex_Icc (-M) M).lipschitzOnWith_of_nnNorm_hasFDerivWithin_le
+      (fun s _ => (hslice x hx s).hasFDerivWithinAt) fun s hs => by
+        rw [← NNReal.coe_le_coe, coe_nnNorm]
+        exact (ContinuousLinearMap.opNorm_comp_le _ _).trans <|
+          (mul_le_of_le_one_right (norm_nonneg _) (ContinuousLinearMap.norm_inr_le_one ℝ E ℝ)).trans
+            ((hL _ ⟨hx, hs⟩).trans (Real.le_coe_toNNReal _))⟩
+
+/-- **Coefficients of class `C¹` on `Ω × ℝ` extend to `closure Ω`.** Let `Ω` be a bounded
+Lipschitz domain and let `A(x, s)` be a field of matrices which, for every `s`, is uniformly
+elliptic on `Ω` with constants `λ, Λ`, whose entries are differentiable in `(x, s)` on `Ω × ℝ`, with
+derivatives bounded on `Ω × [-M, M]` for every `M`. Then `A` agrees on `Ω` with a field `A'` which,
+on `closure Ω`, is uniformly elliptic with the same constants and, for every `M`, Lipschitz in `x`
+with a constant independent of `s ∈ [-M, M]` and Lipschitz in `s ∈ [-M, M]` with a constant
+independent of `x`. Nothing is assumed of `A` outside `Ω`, and only the values of `A` on `Ω`
+enter a weak formulation on `Ω`, so this supplies the coefficient hypotheses on `closure Ω` of the
+global Hölder and Schauder theorems for quasilinear equations from hypotheses on `Ω` alone. -/
+theorem exists_eq_and_uniformlyEllipticOn_closure_and_lipschitzOnWith_of_differentiableOn
+    [ProperSpace E] (hb : Bornology.IsBounded Ω) (hLip : Ω.IsLipschitzDomain E') {lam Lam : ℝ}
+    (hA : ∀ s, UniformlyEllipticOn Ω (fun x => A x s) lam Lam)
+    (hAd : ∀ i j, DifferentiableOn ℝ (fun p : E × ℝ => A p.1 p.2 i j) (Ω ×ˢ univ))
+    (hdA : ∀ (M : ℝ) (i j : ι), ∃ L : ℝ, ∀ p ∈ Ω ×ˢ Icc (-M) M,
+      ‖fderiv ℝ (fun p : E × ℝ => A p.1 p.2 i j) p‖ ≤ L) :
+    ∃ A' : E → ℝ → Matrix ι ι ℝ, (∀ x ∈ Ω, A' x = A x) ∧
+      (∀ s, UniformlyEllipticOn (closure Ω) (fun x => A' x s) lam Lam) ∧
+      (∀ M : ℝ, ∃ K : ℝ≥0, ∀ s ∈ Icc (-M) M,
+        LipschitzOnWith K (fun x => matrixBilinearForm (A' x s)) (closure Ω)) ∧
+      ∀ M : ℝ, ∃ L : ℝ≥0, ∀ x ∈ closure Ω,
+        LipschitzOnWith L (fun s => matrixBilinearForm (A' x s)) (Icc (-M) M) := by
+  have h := exists_lipschitzOnWith_apply_apply_of_differentiableOn hb hLip hA hAd hdA
+  choose Kx hKx using fun M i j => (h M i j).1
+  choose Ls hLs using fun M i j => (h M i j).2
+  -- **The extension**: each entry is extended to `closure Ω` by its limit along `Ω`.
+  have hext : ∀ (M s : ℝ), s ∈ Icc (-M) M → ∀ i j,
+      EqOn (extendFrom Ω fun y => A y s i j) (fun y => A y s i j) Ω ∧
+        HolderOnWith (Kx M i j) 1 (extendFrom Ω fun y => A y s i j) (closure Ω) :=
+    fun M s hs i j => (hKx M i j s hs).holderOnWith.extendFrom_closure one_pos
+  have habs : ∀ s : ℝ, s ∈ Icc (-|s|) |s| := fun s => abs_le.1 le_rfl
+  refine ⟨fun x s => Matrix.of fun i j => extendFrom Ω (fun y => A y s i j) x,
+    fun x hx => funext fun s => Matrix.ext fun i j => (hext _ s (habs s) i j).1 hx, fun s => ?_,
+    fun M => ⟨∑ i, ∑ j, Kx M i j, fun s hs => holderOnWith_one.1
+      (holderOnWith_matrixBilinearForm_of_forall fun i j => (hext M s hs i j).2)⟩,
+    fun M => ⟨∑ i, ∑ j, Ls M i j, fun x hx => holderOnWith_one.1
+      (holderOnWith_matrixBilinearForm_of_forall fun i j => ?_)⟩⟩
+  · -- Ellipticity is a closed condition, and the extension is continuous on `closure Ω`.
+    refine ((hA s).congr fun x hx => Matrix.ext fun i j => (hext _ s (habs s) i j).1 hx)
+      |>.closure_of_continuousOn ?_
+    exact (holderOnWith_matrixBilinearForm_of_forall fun i j =>
+      (hext _ s (habs s) i j).2).continuousOn one_pos
+  · -- The Lipschitz bound in `s` passes to the limit along `Ω`.
+    have := mem_closure_iff_nhdsWithin_neBot.1 hx
+    refine holderOnWith_one.2 (LipschitzOnWith.of_dist_le_mul fun s hs t ht => ?_)
+    exact le_of_tendsto (((hKx _ i j s (habs s)).holderOnWith.tendsto_extendFrom one_pos hx).dist
+      ((hKx _ i j t (habs t)).holderOnWith.tendsto_extendFrom one_pos hx))
+      (eventually_nhdsWithin_of_forall fun y hy => (hLs M i j y hy).dist_le_mul s hs t ht)
+
+end CoefficientExtension
 
 variable {n : ℕ} {α : ℝ≥0} {Ω : Opens (EuclideanSpace ℝ (Fin (n + 1)))}
   {A : EuclideanSpace ℝ (Fin (n + 1)) → ℝ → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
@@ -186,23 +296,12 @@ private theorem exists_value_ae_eq_and_lipschitzOnWith_and_hasFDerivAt
   exact ⟨v, h, M₀, Kv, C, huv, hvC, hder,
     fun x hx => by simpa using hM₀ _ (mem_image_of_mem _ (hΩΩ hx)), hvL, hhH.mono hΩΩ⟩
 
-/-- **Global `C^{2,α}` regularity for quasilinear divergence-form equations with `C^{2,α}` boundary
-values.** Let `0 < α < 1`, let `Ω ⊆ ℝⁿ⁺¹` be a bounded open set with `C^{2,α}` boundary, and let
-`A(x, s)` be a field of matrices which, on `closure Ω`, is uniformly elliptic with constants `λ, Λ`
-in `x` for every `s` and, for every `M`, `α`-Hölder in `x` with a constant independent of
-`s ∈ [-M, M]` and Lipschitz in `s ∈ [-M, M]` with a constant independent of `x`. Suppose that the
-entries of `A` are `C¹` in `(x, s)` on `Ω × ℝ`, with derivatives `α`-Hölder on `Ω × [-M, M]` for
-every `M`, let `f` be `α`-Hölder on `Ω`, let the vector field `G` have a weak divergence `d` on `Ω`
-which is `α`-Hölder on `Ω`, and let `φ ∈ C^{2,α}(Ω)` be represented by `g ∈ H¹(Ω)`. If `u ∈ H¹(Ω)`
-is a weak solution of
-
-`-∂ᵢ(Aⁱʲ(x, u) ∂ⱼu) = f - div G` in `Ω`, `u = φ` on `∂Ω`,
-
-that is `u - g ∈ H¹₀(Ω)` and `∫_Ω ⟨A(x, u) ∇u, ∇ψ⟩ = ∫_Ω ⟨G, ∇ψ⟩ + ∫_Ω f ψ` for every test
-function `ψ`, then `u` agrees almost everywhere on `Ω` with an element `v` of `C^{2,α}(Ω)` such that
-`v - φ` vanishes on `∂Ω`. Every `G` of class `C^{1,α}` on `Ω` qualifies
-(`ContDiffOn.hasWeakDivergenceOn`). -/
-theorem exists_sub_mem_vanishingOnFrontierSubmodule_value_ae_eq_extend_of_quasilinear_eq
+/-- **`C^{2,α}` regularity with the coefficient hypotheses on `closure Ω`.** The theorem
+`TauCeti.PDE.exists_sub_mem_vanishingOnFrontierSubmodule_value_ae_eq_extend_of_quasilinear_eq`
+when `A` is moreover uniformly elliptic on `closure Ω` and, for every `M`, `α`-Hölder in `x` on
+`closure Ω` uniformly in `s ∈ [-M, M]` and Lipschitz in `s ∈ [-M, M]` uniformly in
+`x ∈ closure Ω`. -/
+private theorem exists_sub_mem_vanishingOnFrontierSubmodule_value_ae_eq_extend_of_closure
     (hb : Bornology.IsBounded (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))))
     (hbdry : (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))).HasC2HolderBoundary α) (hα : 0 < α)
     (hα1 : α < 1) {lam Lam : ℝ}
@@ -254,12 +353,80 @@ theorem exists_sub_mem_vanishingOnFrontierSubmodule_value_ae_eq_extend_of_quasil
   rw [← hu ψ]
   exact energyFormH1_congr_ae (huub.mono fun x hx => by simp only [hx]) .rfl .rfl _ _
 
+/-- **Global `C^{2,α}` regularity for quasilinear divergence-form equations with `C^{2,α}` boundary
+values.** Let `0 < α < 1`, let `Ω ⊆ ℝⁿ⁺¹` be a bounded open set with `C^{2,α}` boundary, and let
+`A(x, s)` be a field of matrices which, for every `s`, is uniformly elliptic on `Ω` with constants
+`λ, Λ`, whose entries are `C¹` in `(x, s)` on `Ω × ℝ`, with derivatives `α`-Hölder on `Ω × [-M, M]`
+for every `M`. Let `f` be `α`-Hölder on `Ω`, let the vector field `G` have a weak divergence `d` on
+`Ω` which is `α`-Hölder on `Ω`, and let `φ ∈ C^{2,α}(Ω)` be represented by `g ∈ H¹(Ω)`. If
+`u ∈ H¹(Ω)` is a weak solution of
+
+`-∂ᵢ(Aⁱʲ(x, u) ∂ⱼu) = f - div G` in `Ω`, `u = φ` on `∂Ω`,
+
+that is `u - g ∈ H¹₀(Ω)` and `∫_Ω ⟨A(x, u) ∇u, ∇ψ⟩ = ∫_Ω ⟨G, ∇ψ⟩ + ∫_Ω f ψ` for every test
+function `ψ`, then `u` agrees almost everywhere on `Ω` with an element `v` of `C^{2,α}(Ω)` such that
+`v - φ` vanishes on `∂Ω`. Every `G` of class `C^{1,α}` on `Ω` qualifies
+(`ContDiffOn.hasWeakDivergenceOn`). Nothing is assumed of `A` outside `Ω × ℝ`. -/
+theorem exists_sub_mem_vanishingOnFrontierSubmodule_value_ae_eq_extend_of_quasilinear_eq
+    (hb : Bornology.IsBounded (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))))
+    (hbdry : (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))).HasC2HolderBoundary α) (hα : 0 < α)
+    (hα1 : α < 1) {lam Lam : ℝ}
+    (hA : ∀ s, UniformlyEllipticOn (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))) (fun x => A x s)
+      lam Lam)
+    (hAC : ∀ i j, ContDiffOn ℝ 1 (fun p : EuclideanSpace ℝ (Fin (n + 1)) × ℝ => A p.1 p.2 i j)
+      ((Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))) ×ˢ univ))
+    (hdA : ∀ M : ℝ, ∃ K : ℝ≥0, ∀ i j, HolderOnWith K α
+      (fderiv ℝ fun p : EuclideanSpace ℝ (Fin (n + 1)) × ℝ => A p.1 p.2 i j)
+      ((Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))) ×ˢ Icc (-M) M))
+    {f : EuclideanSpace ℝ (Fin (n + 1)) → ℝ} {Kf : ℝ≥0} (hf : HolderOnWith Kf α f Ω)
+    {G : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1))}
+    {d : EuclideanSpace ℝ (Fin (n + 1)) → ℝ} {Kd : ℝ≥0} (hG : HasWeakDivergenceOn volume Ω G d)
+    (hdH : HolderOnWith Kd α d Ω) (φ : CkHolderSpaceOn 2 α Ω ℝ) {u g : W1p volume Ω 2}
+    (hug : u - g ∈ w1p0Submodule volume Ω 2)
+    (hg : W1p.value g =ᵐ[volume.restrict Ω] φ.extend)
+    (hu : ∀ ψ : 𝓓(Ω, ℝ), energyFormH1 (fun x => A x (W1p.value u x)) 0 0 u
+      (W1p.ofTestFunctionₗ volume Ω 2 ψ) =
+        (∫ x in Ω, ⟪G x, ∇ (ψ : EuclideanSpace ℝ (Fin (n + 1)) → ℝ) x⟫_ℝ) +
+          ∫ x in Ω, f x * ψ x) :
+    ∃ v : CkHolderSpaceOn 2 α Ω ℝ, v - φ ∈ CkHolderSpaceOn.vanishingOnFrontierSubmodule 2 α Ω ℝ ∧
+      W1p.value u =ᵐ[volume.restrict Ω] v.extend := by
+  have hΩ : IsOpen ((Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))) ×ˢ (univ : Set ℝ)) :=
+    Ω.isOpen.prod isOpen_univ
+  -- **The coefficients on `closure Ω`.** The derivatives of `A` are Hölder, hence bounded, on the
+  -- bounded sets `Ω × [-M, M]`, so `A` agrees on `Ω` with a field `A'` which satisfies the
+  -- coefficient hypotheses on `closure Ω`.
+  obtain ⟨A', hAA', hA', hA'x, hA's⟩ :=
+    exists_eq_and_uniformlyEllipticOn_closure_and_lipschitzOnWith_of_differentiableOn hb
+      (hbdry.hasLipschitzGraphBoundary.isLipschitzDomain finrank_euclideanSpace_fin) hA
+      (fun i j => (hAC i j).differentiableOn one_ne_zero) fun M i j => by
+        obtain ⟨K, hK⟩ := hdA M
+        obtain ⟨L, hL⟩ :=
+          ((hK i j).isBounded_image (hb.prod (Metric.isBounded_Icc _ _))).exists_norm_le
+        exact ⟨L, fun p hp => hL _ (mem_image_of_mem _ hp)⟩
+  have hEq : ∀ i j, EqOn (fun p : EuclideanSpace ℝ (Fin (n + 1)) × ℝ => A' p.1 p.2 i j)
+      (fun p => A p.1 p.2 i j) ((Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))) ×ˢ univ) :=
+    fun i j p hp => by simp only [hAA' p.1 hp.1]
+  refine exists_sub_mem_vanishingOnFrontierSubmodule_value_ae_eq_extend_of_closure hb hbdry hα hα1
+    hA' (fun M => ?_) hA's (fun i j => (hAC i j).congr (hEq i j)) (fun M => ?_) hf hG hdH φ hug hg
+    fun ψ => ?_
+  · -- Lipschitz in `x` and bounded by `Λ` on `closure Ω`, hence `α`-Hölder there.
+    obtain ⟨K, hK⟩ := hA'x M
+    exact ⟨_, fun s hs => (hK s hs).holderOnWith_of_norm_le (M := Lam.toNNReal)
+      (fun x hx => ((hA' s).opNorm_matrixBilinearForm_le hx).trans (Real.le_coe_toNNReal _))
+      hα1.le⟩
+  · -- On the open set `Ω × ℝ`, `A'` and `A` have the same derivatives.
+    obtain ⟨K, hK⟩ := hdA M
+    exact ⟨K, fun i j => (hK i j).congr fun p hp =>
+      (Filter.EventuallyEq.fderiv_eq (Filter.eventually_of_mem (hΩ.mem_nhds ⟨hp.1, trivial⟩)
+        (hEq i j))).symm⟩
+  · rw [← hu ψ]
+    exact energyFormH1_congr_ae (ae_restrict_of_forall_mem Ω.isOpen.measurableSet fun x hx => by
+      simp only [hAA' x hx]) .rfl .rfl _ _
+
 /-- **Global `C^{2,α}` regularity for quasilinear divergence-form equations.** Let `0 < α < 1`, let
 `Ω ⊆ ℝⁿ⁺¹` be a bounded open set with `C^{2,α}` boundary, and let `A(x, s)` be a field of matrices
-which, on `closure Ω`, is uniformly elliptic with constants `λ, Λ` in `x` for every `s` and, for
-every `M`, `α`-Hölder in `x` with a constant independent of `s ∈ [-M, M]` and Lipschitz in
-`s ∈ [-M, M]` with a constant independent of `x`. Suppose that the entries of `A` are `C¹` in
-`(x, s)` on `Ω × ℝ`, with derivatives `α`-Hölder on `Ω × [-M, M]` for every `M`, let `f` be
+which, for every `s`, is uniformly elliptic on `Ω` with constants `λ, Λ`, whose entries are `C¹` in
+`(x, s)` on `Ω × ℝ`, with derivatives `α`-Hölder on `Ω × [-M, M]` for every `M`. Let `f` be
 `α`-Hölder on `Ω`, and let the vector field `G` have a weak divergence `g` on `Ω` which is
 `α`-Hölder on `Ω`. If `u ∈ H¹₀(Ω)` is a weak solution of
 
@@ -274,13 +441,8 @@ theorem exists_mem_vanishingOnFrontierSubmodule_value_ae_eq_extend_of_quasilinea
     (hb : Bornology.IsBounded (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))))
     (hbdry : (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))).HasC2HolderBoundary α) (hα : 0 < α)
     (hα1 : α < 1) {lam Lam : ℝ}
-    (hA : ∀ s, UniformlyEllipticOn (closure (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))))
-      (fun x => A x s) lam Lam)
-    (hAx : ∀ M : ℝ, ∃ Kx : ℝ≥0, ∀ s ∈ Icc (-M) M,
-      HolderOnWith Kx α (fun x => matrixBilinearForm (A x s))
-        (closure (Ω : Set (EuclideanSpace ℝ (Fin (n + 1))))))
-    (hAs : ∀ M : ℝ, ∃ L : ℝ≥0, ∀ x ∈ closure (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))),
-      LipschitzOnWith L (fun s => matrixBilinearForm (A x s)) (Icc (-M) M))
+    (hA : ∀ s, UniformlyEllipticOn (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))) (fun x => A x s)
+      lam Lam)
     (hAC : ∀ i j, ContDiffOn ℝ 1 (fun p : EuclideanSpace ℝ (Fin (n + 1)) × ℝ => A p.1 p.2 i j)
       ((Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))) ×ˢ univ))
     (hdA : ∀ M : ℝ, ∃ K : ℝ≥0, ∀ i j, HolderOnWith K α
@@ -298,7 +460,7 @@ theorem exists_mem_vanishingOnFrontierSubmodule_value_ae_eq_extend_of_quasilinea
       W1p.value (u : W1p volume Ω 2) =ᵐ[volume.restrict Ω] v.extend := by
   obtain ⟨v, hv, huv⟩ :=
     exists_sub_mem_vanishingOnFrontierSubmodule_value_ae_eq_extend_of_quasilinear_eq hb hbdry hα
-      hα1 hA hAx hAs hAC hdA hf hG hg 0 (g := 0) (by simp)
+      hα1 hA hAC hdA hf hG hg 0 (g := 0) (by simp)
       (by rw [W1p.value_zero, CkHolderSpaceOn.extend_zero]; exact Lp.coeFn_zero ..) hu
   exact ⟨v, by simpa using hv, huv⟩
 
