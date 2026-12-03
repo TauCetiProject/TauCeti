@@ -66,7 +66,7 @@ noncomputable def piTensor :
     refine Finset.sum_congr rfl fun a _ ↦ Finset.sum_congr rfl fun b _ ↦ ?_
     by_cases h : a * b = g
     · subst h; simp [Finset.prod_mul_distrib]
-    · have ⟨i, hi⟩ : ∃ i, a i * b i ≠ g i := by contrapose! h; exact funext h
+    · obtain ⟨i, hi⟩ := Function.ne_iff.mp h
       simp only [h, ↓reduceIte]; exact Finset.prod_eq_zero (Finset.mem_univ i) (ite_eq_right hi)
 
 /-- The coefficient of `piTensor x` at `g` is `∏ i, (x i).coeff (g i)`. -/
@@ -83,7 +83,7 @@ theorem piTensor_single [Fintype ι] (g : (i : ι) → G i) (r : ι → R) :
   classical
   ext h; by_cases hgh : g = h
   · subst hgh; simp
-  · have ⟨i, hi⟩ : ∃ i, g i ≠ h i := by contrapose! hgh; exact funext hgh
+  · obtain ⟨i, hi⟩ := Function.ne_iff.mp hgh
     simp only [coeff_piTensor, coeff_single, Finsupp.single_apply, hgh, ↓reduceIte]
     exact Finset.prod_eq_zero (Finset.mem_univ i) (ite_eq_right hi)
 
@@ -165,7 +165,7 @@ theorem orthogonalIdempotents_piTensor {κ : ι → Type*}
   idem c := IsIdempotentElem.map (f := piTensor) (e := fun i ↦ e i (c i))
     (funext fun i ↦ (he i).idem (c i))
   ortho {c d} hcd := by
-    have ⟨i, hi⟩ : ∃ i, c i ≠ d i := by contrapose! hcd; exact funext hcd
+    obtain ⟨i, hi⟩ := Function.ne_iff.mp hcd
     exact piTensor_mul_eq_zero i ((he i).ortho hi)
 
 end MonoidAlgebra
