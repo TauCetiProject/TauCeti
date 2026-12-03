@@ -266,7 +266,8 @@ theorem exact_minusToInfinity_infinityToPlus :
     AddMonoidHom.ext fun c => by simp
   refine LinearMap.exact_homologyMap_of_isShortExactDifferential _ _ _ _ _ _ _ ?_
   rw [Finsupp.mapRange.linearMap_toAddMonoidHom, algebraLinearMap_toAddMonoidHom, hd]
-  exact H.isShortExactDifferential_mapRange_toLaurent_mkQ h
+  exact isShortExactDifferential_mapRange_toLaurent_mkQ infinityDifferential_mapRange_toLaurent
+    plusDifferential_mk h
 
 /-- **The image of `HF^∞` in `HF⁺` is `U`-power torsion.** Every class of `HF⁺` coming from
 `HF^∞` is killed by a power of `U`. -/

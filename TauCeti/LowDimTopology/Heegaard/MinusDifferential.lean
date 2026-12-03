@@ -88,6 +88,8 @@ is spanned by the `[x, i]` with `i < 0`, the two versions of `CF⁻` differ by m
   by one.
 * `TauCeti.HeegaardRegionSystem.infinityDifferential_mapRange_toLaurent`: the infinity
   differential restricts to the minus differential on `CF⁻`.
+* `TauCeti.HeegaardRegionSystem.minusLattice_le_comap_of_apply_mapRange_toLaurent`: over any
+  coefficients, a linear map of `CF^∞` restricting to a linear map of `CF⁻` preserves `CF⁻`.
 * `TauCeti.HeegaardRegionSystem.plusDifferential_mk`: the plus differential is induced by the
   infinity differential.
 
@@ -152,6 +154,17 @@ theorem minusLattice_withBasepoints {B : Type*} (b : B → Region) :
     (H.withBasepoints b).minusLattice R = H.minusLattice R := by
   ext c
   rw [mem_minusLattice_iff, mem_minusLattice_iff]
+
+/-- A linear map `di` of `CF^∞` that agrees on the chains with polynomial coefficients with a
+linear map `dm` of `CF⁻` preserves `CF⁻`, over any coefficients `R`. -/
+theorem minusLattice_le_comap_of_apply_mapRange_toLaurent
+    {dm : (H.Generator →₀ R[X]) →ₗ[R[X]] H.Generator →₀ R[X]}
+    {di : (H.Generator →₀ R[T;T⁻¹]) →ₗ[R[T;T⁻¹]] H.Generator →₀ R[T;T⁻¹]}
+    (hdi : ∀ c, di (Finsupp.mapRange toLaurent (map_zero _) c) =
+      Finsupp.mapRange toLaurent (map_zero _) (dm c)) :
+    H.minusLattice R ≤ (H.minusLattice R).comap (di.restrictScalars R[X]) := fun c hc => by
+  obtain ⟨d, rfl⟩ := mem_minusLattice_iff_exists.mp hc
+  simp [hdi]
 
 end Lattice
 
@@ -410,24 +423,17 @@ theorem infinityDifferential_mapRange_toLaurent (c : H.Generator →₀ (ZMod 2)
     Finsupp.sum_mapRange_index fun _ => zero_mul _, map_finsuppSum]
   simp only [map_mul]
 
-/-- The infinity differential preserves `CF⁻`, the chains with polynomial coefficients. -/
-theorem minusLattice_le_comap_infinityDifferential :
-    H.minusLattice (ZMod 2) ≤
-      (H.minusLattice (ZMod 2)).comap ((H.infinityDifferential χ).restrictScalars (ZMod 2)[X]) :=
-  fun c hc => by
-    obtain ⟨d, rfl⟩ := mem_minusLattice_iff_exists.mp hc
-    simp [infinityDifferential_mapRange_toLaurent]
-
 variable (H) in
 /-- The plus differential of a Heegaard diagram with region Euler characteristics `χ`: the
 `(ZMod 2)[X]`-linear endomorphism of `CF⁺ = CF^∞ / CF⁻` induced by the infinity differential,
-which preserves `CF⁻` (`minusLattice_le_comap_infinityDifferential`). -/
+which preserves `CF⁻` since it restricts there to the minus differential
+(`infinityDifferential_mapRange_toLaurent`). -/
 noncomputable def plusDifferential (χ : Region → ℤ) :
     ((H.Generator →₀ (ZMod 2)[T;T⁻¹]) ⧸ H.minusLattice (ZMod 2)) →ₗ[(ZMod 2)[X]]
       (H.Generator →₀ (ZMod 2)[T;T⁻¹]) ⧸ H.minusLattice (ZMod 2) :=
   (H.minusLattice (ZMod 2)).mapQ (H.minusLattice (ZMod 2))
     ((H.infinityDifferential χ).restrictScalars (ZMod 2)[X])
-    minusLattice_le_comap_infinityDifferential
+    (minusLattice_le_comap_of_apply_mapRange_toLaurent infinityDifferential_mapRange_toLaurent)
 
 /-- The plus differential of the class of a chain is the class of its infinity differential. -/
 @[simp]
