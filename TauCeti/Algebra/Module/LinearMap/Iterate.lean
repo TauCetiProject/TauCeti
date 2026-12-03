@@ -17,7 +17,7 @@ Mathlib records that the iterates `f^[n]` of an additive map preserve zero, addi
 and integer multiples (`iterate_map_zero`, `iterate_map_add`, ...). This file adds finite sums
 and rational scalar multiplication, and the fact that once an iterate kills a vector, every
 later iterate kills it too. A semilinear iterate with trivial scalar twist is bundled as an
-endomorphism by `LinearMap.linearIterateOfAlgEquiv`.
+endomorphism by `LinearMap.linearIterate`.
 
 ## Main results
 
@@ -59,21 +59,18 @@ end TauCeti
 
 namespace LinearMap
 
-/-- When the scalar automorphism raised to the `n`th power is the identity, the `n`th
-iterate of a semilinear endomorphism is linear over the original semiring. -/
-def linearIterateOfAlgEquiv {F E V : Type*} [CommSemiring F] [Semiring E] [Algebra F E]
-    [AddCommMonoid V] [Module E V] (σ : E ≃ₐ[F] E) (φ : V →ₛₗ[(σ.toRingEquiv : E →+* E)] V)
-    {n : ℕ} (hn : σ ^ n = 1) : Module.End E V where
+/-- The iterate of a semilinear endomorphism is linear when the corresponding iterate
+of its scalar endomorphism is the identity. -/
+def linearIterate {E V : Type*} [Semiring E] [AddCommMonoid V] [Module E V]
+    {σ : E →+* E} (φ : V →ₛₗ[σ] V) {n : ℕ} (hn : (σ : E → E)^[n] = _root_.id) : Module.End E V where
   toFun := φ^[n]
   map_add' := iterate_map_add φ n
   map_smul' a v := by
-    rw [TauCeti.iterate_map_smulₛₗ φ]
-    change σ^[n] a • _ = a • _
-    rw [← AlgEquiv.coe_pow, hn, AlgEquiv.one_apply]
+    rw [TauCeti.iterate_map_smulₛₗ φ, hn]
+    rfl
 
-@[simp] theorem linearIterateOfAlgEquiv_apply {F E V : Type*} [CommSemiring F] [Semiring E]
-    [Algebra F E] [AddCommMonoid V] [Module E V] (σ : E ≃ₐ[F] E)
-    (φ : V →ₛₗ[(σ.toRingEquiv : E →+* E)] V) {n : ℕ} (hn : σ ^ n = 1) (v : V) :
-    linearIterateOfAlgEquiv σ φ hn v = φ^[n] v := (rfl)
+@[simp↓] theorem linearIterate_apply {E V : Type*} [Semiring E] [AddCommMonoid V] [Module E V]
+    {σ : E →+* E} (φ : V →ₛₗ[σ] V) {n : ℕ} (hn : (σ : E → E)^[n] = _root_.id) (v : V) :
+    φ.linearIterate hn v = φ^[n] v := (rfl)
 
 end LinearMap
