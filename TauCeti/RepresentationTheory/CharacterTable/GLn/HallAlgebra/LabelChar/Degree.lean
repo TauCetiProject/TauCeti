@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.LabelChar
+import TauCeti.Data.Nat.Choose.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Basis
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Card
 
@@ -51,12 +52,10 @@ private theorem blockAverage_idMoebius [Fintype k] (a : SimilarityClass k) {d : 
   · simp only [idMoebius, rep_ofEnd_eq_one_iff, hiff, and_true]
     by_cases ha : a.rep = 1 <;> by_cases hg : g = 1 <;>
       simp only [ha, hg, and_self, and_false, false_and, ↓reduceIte, zero_mul, smul_zero]
-    have hch (m n : ℕ) : (m + n).choose 2 = m.choose 2 + n.choose 2 + m * n := by
-      induction n <;> simp [← Nat.add_assoc, Nat.choose_succ_succ, *]; ring
     rw [(by rw [← ha, ← hg]; exact (hiff 0).2 ⟨ha, hg, rfl⟩ : End.blockTriangular 1 1 0 = 1),
       NNRat.smul_def, NNRat.cast_inv, NNRat.cast_natCast, ← Nat.card_eq_fintype_card,
       natCard_eq_pow_finrank (K := k), finrank_linearMap, mul_comm, Nat.cast_pow]
-    simp only [moebius_ofEnd_one, finrank_prod, finrank_fin_fun, hch, pow_add]
+    simp only [moebius_ofEnd_one, finrank_prod, finrank_fin_fun, Nat.add_choose_two, pow_add]
     field_simp [Nat.cast_ne_zero.mpr (Nat.card_pos (α := k)).ne']; ring
   · exact fun x _ hx ↦ by simp [idMoebius, rep_ofEnd_eq_one_iff, hiff, hx]
 
@@ -93,11 +92,8 @@ private theorem rankInner_greenTau_mul_idMoebius [Fintype k] [DecidableEq k]
       field_simp [hGL0]; linear_combination idMoebius a * hgc
     · exact fun g _ hg ↦ by
         rw [blockAverage_idMoebius, ite_eq_right (Matrix.toLin'_coe_eq_one_iff.not.2 hg), mul_zero]
-  simp only [rankInner_def, expect_univ, NNRat.smul_def, NNRat.cast_inv, NNRat.cast_natCast]
-  rw [mul_assoc, mul_left_comm ((-1 : ℂ) ^ d)]; refine congrArg _ ?_; rw [sum_mul, mul_sum]
-  exact sum_congr rfl fun g _ ↦ by
-    linear_combination conj (F (ofEnd (Matrix.toLin' (g : Matrix (Fin m) (Fin m) k)))) *
-      hmul (ofEnd (Matrix.toLin' (g : Matrix (Fin m) (Fin m) k)))
+  rw [mul_comm, ← rankInner_smul_right, ← rankInner_smul_right]
+  exact congrArg _ (funext fun a ↦ by rw [Pi.smul_apply, smul_eq_mul, mul_comm, hmul]; rfl)
 
 private theorem rankInner_prod_greenTau_idMoebius [Fintype k] [DecidableEq k]
     {K : Type*} [Field K] [Algebra k K] (T : MulChar K ℂ) (s : Multiset k[X])
