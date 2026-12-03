@@ -152,9 +152,8 @@ private theorem norm_mgradient_height_euclidean (x : UpperHalfSpace E) :
       simp [WithLp.prod_inner_apply]
     rw [hasGradientAt_iff_hasFDerivAt, h]
     exact (WithLp.sndL 2 ℝ E ℝ).hasFDerivAt
-  have h1 : ‖(WithLp.toLp 2 ((0 : E), (1 : ℝ)) : P)‖ = 1 := by simp
   exact ((congrArg norm ((mgradient_eq_gradient _ _).trans hgrad)).trans
-    norm_tangentSpace_vectorSpace).trans h1
+    norm_tangentSpace_vectorSpace).trans WithLp.norm_toLp_zero_one
 
 /-- The hyperbolic Laplacian of the height function is `Δ t = (1 - dim E) t`. -/
 @[simp]
