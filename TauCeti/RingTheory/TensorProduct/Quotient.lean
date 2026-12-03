@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.TensorProduct.Pi
 public import Mathlib.RingTheory.TensorProduct.Quotient
 public import TauCeti.RingTheory.TensorProduct.MvPolynomial
 
@@ -29,6 +30,10 @@ tensor products involving quotient algebras:
   transporting the double-quotient comparison along `MvPolynomial.tensorEquivSum`, the tensor
   product of quotients of `R[X_σ]` and `R[X_ι]` is the quotient of `R[X_(σ ⊕ ι)]` by the images of
   the two ideals under `rename Sum.inl` and `rename Sum.inr`.
+* **Base change of finite products of quotients**
+  (`TauCeti.Algebra.TensorProduct.tensorPiQuotEquiv`): base change of a finite product of quotient
+  rings is the product of the quotients by the extended ideals. This comparison is used for base
+  change and descent of totally split algebras.
 -/
 
 public section
@@ -224,3 +229,50 @@ theorem quotientTensorQuotientEquivSum_symm_mk_rename_inr (I : Ideal (MvPolynomi
 end QuotientSum
 
 end MvPolynomial
+
+namespace TauCeti.Algebra.TensorProduct
+
+/-- Base change of a finite product of quotient rings is the product of the quotients by the
+extended ideals. -/
+noncomputable def tensorPiQuotEquiv {R : Type*} [CommRing R]
+    (S : Type*) [CommRing S] [Algebra R S] {ι : Type*} [Fintype ι] (I : ι → Ideal R) :
+    S ⊗[R] ((k : ι) → R ⧸ I k) ≃ₐ[S] ((k : ι) → S ⧸ (I k).map (algebraMap R S)) := by
+  classical
+  exact (_root_.Algebra.TensorProduct.piRight R S S _).trans <| AlgEquiv.piCongrRight fun k ↦
+    (_root_.Algebra.TensorProduct.quotIdealMapEquivTensorQuot S (I k)).symm
+
+/-- The quotient-product comparison sends a tensor of residue classes to the classes of the
+coordinatewise products. -/
+@[simp]
+theorem tensorPiQuotEquiv_tmul {R : Type*} [CommRing R]
+    (S : Type*) [CommRing S] [Algebra R S] {ι : Type*} [Fintype ι] (I : ι → Ideal R)
+    (s : S) (r : ι → R) :
+    tensorPiQuotEquiv S I (s ⊗ₜ[R] fun k ↦ Ideal.Quotient.mk (I k) (r k)) =
+      fun k ↦ Ideal.Quotient.mk _ (s * algebraMap R S (r k)) := by
+  classical
+  ext k
+  simp [tensorPiQuotEquiv, Algebra.smul_def, mul_comm]
+
+/-- The inverse quotient-product comparison sends a family of residue classes to the sum of
+tensors supported at the individual coordinates. -/
+@[simp]
+theorem tensorPiQuotEquiv_symm_mk {R : Type*} [CommRing R]
+    (S : Type*) [CommRing S] [Algebra R S] {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (I : ι → Ideal R) (s : ι → S) :
+    (tensorPiQuotEquiv S I).symm (fun k ↦ Ideal.Quotient.mk _ (s k)) =
+      ∑ k, s k ⊗ₜ[R] (Pi.single k 1 : (j : ι) → R ⧸ I j) := by
+  apply (tensorPiQuotEquiv S I).injective
+  ext k
+  simp only [AlgEquiv.apply_symm_apply, tensorPiQuotEquiv, map_sum, Finset.sum_apply,
+    AlgEquiv.trans_apply, AlgEquiv.piCongrRight_apply,
+    _root_.Algebra.TensorProduct.piRight_tmul]
+  rw [Finset.sum_eq_single k]
+  · rw [Pi.single_eq_same,
+      ← _root_.Algebra.TensorProduct.quotIdealMapEquivTensorQuot_mk S (I k) (s k)]
+    exact ((_root_.Algebra.TensorProduct.quotIdealMapEquivTensorQuot S (I k)).symm_apply_apply
+      _).symm
+  · intro j _ hj
+    simp [Pi.single_eq_of_ne hj.symm]
+  · simp
+
+end TauCeti.Algebra.TensorProduct
