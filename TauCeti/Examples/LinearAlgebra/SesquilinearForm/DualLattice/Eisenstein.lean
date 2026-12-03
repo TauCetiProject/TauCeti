@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.Length
 public import TauCeti.LinearAlgebra.SesquilinearForm.Dual.Submodule
 public import TauCeti.LinearAlgebra.Projection
 public import TauCeti.NumberTheory.NumberField.Quadratic.Model
+public import TauCeti.NumberTheory.NumberField.Quadratic.Prime.Decomposition
 
 /-!
 # Duals of a projected lattice over `ℚ(√-3)`
@@ -28,7 +29,7 @@ onto `Z` along `Z^⊥`. Then, duals in `Z` being taken for the restricted form:
 * `(P M)^∨ = M^∨ ∩ Z = O_E (1, 1)`;
 * `(M ∩ Z)^∨ = P (M^∨) = O_E (1, 1) / 2`;
 * `P M / (P M ∩ (P M)^∨)` is `O_E / 2 O_E`, of length `1` over `O_E`, because `2 O_E` is maximal
-  (an element of `O_E` outside `2 O_E` has odd norm);
+  (`X² - X + 1` has no root modulo `2`);
 * `P M / (M ∩ Z)` also has length `1`, so with `𝔞 = O_E` the bound
   `length (P M / (P M ∩ (P M)^∨)) ≤ length (P M / (M ∩ Z)) + dim Z · v(𝔞)` is the equality
   `1 = 1 + 0`.
@@ -52,12 +53,15 @@ abbrev E : Type := QuadraticAlgebra ℚ ((-3 : ℤ) : ℚ) 0
 /-- The ring of integers `O_E` of `E = ℚ(√-3)`. -/
 abbrev OE : Type := 𝓞 E
 
+/-- `-3` is squarefree. -/
+theorem squarefree_neg_three : Squarefree (-3 : ℤ) :=
+  (Int.prime_iff_natAbs_prime.mpr (by simpa using Nat.prime_three)).squarefree
+
 /-- An element of `E` lies in `O_E` exactly when `re - im` and `2 im` are integers. -/
 theorem mem_one_iff (x : E) :
     x ∈ (1 : Submodule OE E) ↔ (∃ m : ℤ, x.re - x.im = m) ∧ ∃ n : ℤ, 2 * x.im = n := by
-  have hsf : Squarefree (-3 : ℤ) :=
-    (Int.prime_iff_natAbs_prime.mpr (by simpa using Nat.prime_three)).squarefree
-  rw [← isIntegral_iff_of_mod_four_eq_one (d := -3) hsf (by decide), Submodule.mem_one]
+  rw [← isIntegral_iff_of_mod_four_eq_one (d := -3) squarefree_neg_three (by decide),
+    Submodule.mem_one]
   exact ⟨fun ⟨r, hr⟩ ↦ hr ▸ r.property, fun h ↦ ⟨⟨x, h⟩, rfl⟩⟩
 
 /-- The conjugation `σ` of `E`. -/
@@ -86,23 +90,18 @@ noncomputable def H : (Fin 2 → E) →ₛₗ[σ] (Fin 2 → E) →ₗ[E] E :=
 theorem H_apply (x y : Fin 2 → E) : H x y = σ (x 0) * y 0 + σ (x 1) * y 1 :=
   (rfl)
 
-/-- `σ` is an involution. -/
-theorem σ_σ (x : E) : σ (σ x) = x := star_star x
-
 /-- `x ∈ O_E` if and only if `σ x ∈ O_E`. -/
 theorem σ_mem_one_iff {x : E} : σ x ∈ (1 : Submodule OE E) ↔ x ∈ (1 : Submodule OE E) := by
   refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
   · obtain ⟨r, hr⟩ := Submodule.mem_one.mp h
-    simpa [hr, σ_σ] using σ_mem_one r
+    simpa [hr, starRingEnd_self_apply] using σ_mem_one r
   · obtain ⟨r, rfl⟩ := Submodule.mem_one.mp h
     exact σ_mem_one r
 
 /-- `O_E` is closed under products. -/
 theorem mul_mem_one {x y : E} (hx : x ∈ (1 : Submodule OE E)) (hy : y ∈ (1 : Submodule OE E)) :
     x * y ∈ (1 : Submodule OE E) := by
-  obtain ⟨r, rfl⟩ := Submodule.mem_one.mp hx
-  obtain ⟨s, rfl⟩ := Submodule.mem_one.mp hy
-  exact Submodule.mem_one.mpr ⟨r * s, map_mul _ _ _⟩
+  simpa using Submodule.mul_mem_mul hx hy
 
 /-- The vector `(1, 1)` of `E²`. -/
 abbrev u : Fin 2 → E := ![1, 1]
@@ -265,71 +264,22 @@ theorem dualSubmodule_comap_M :
   refine ⟨fun h ↦ ?_, fun h y hy ↦ ?_⟩
   · have := h w (Submodule.mem_span_singleton_self w)
     rwa [LinearMap.domRestrict₁₂_apply, H_smul_u_u, ← σ_mem_one_iff, map_mul, map_ofNat,
-      σ_σ] at this
+      starRingEnd_self_apply] at this
   · obtain ⟨r, rfl⟩ := Submodule.mem_span_singleton.mp hy
     rw [LinearMap.domRestrict₁₂_apply, Submodule.coe_smul_of_tower, ← algebraMap_smul E r,
       map_smul, smul_eq_mul, H_smul_u_u]
     refine mul_mem_one (Submodule.mem_one.mpr ⟨r, rfl⟩) ?_
-    rwa [← σ_mem_one_iff, map_mul, map_ofNat, σ_σ]
+    rwa [← σ_mem_one_iff, map_mul, map_ofNat, starRingEnd_self_apply]
 
-/-- `a² + a b + b²` is odd unless `a` and `b` are both even. -/
-theorem odd_sq_add_mul_add_sq {m n : ℤ} (h : ¬ (Even m ∧ Even n)) :
-    Odd (m ^ 2 + m * n + n ^ 2) := by
-  rw [← Int.not_even_iff_odd, ← ZMod.intCast_eq_zero_iff_even]
-  rw [← ZMod.intCast_eq_zero_iff_even, ← ZMod.intCast_eq_zero_iff_even] at h
-  push_cast
-  generalize (m : ZMod 2) = a at h
-  generalize (n : ZMod 2) = b at h
-  revert a b
-  decide
-
-/-- **`2` is inert in `ℚ(√-3)`:** the ideal `2 O_E` is maximal. If `x ∉ 2 O_E`, its norm
-`x σ(x) = m² + m n + n²` (`x = (m + n/2) + (n/2) √-3`) is odd, so `1 ∈ (2, x)`. -/
+/-- **`2` is inert in `ℚ(√-3)`:** the ideal `2 O_E` is maximal, because `X² - X + 1` has no root
+modulo `2`. -/
 theorem isMaximal_span_two : (Ideal.span {(2 : OE)}).IsMaximal := by
-  have hinj := FaithfulSMul.algebraMap_injective OE E
-  rw [Ideal.isMaximal_iff]
-  refine ⟨fun h ↦ ?_, fun J x hle hx hxJ ↦ ?_⟩
-  · obtain ⟨r, hr⟩ := Ideal.mem_span_singleton'.mp h
-    have hE := congrArg (algebraMap OE E) hr
-    rw [map_mul, map_ofNat, map_one, QuadraticAlgebra.ext_iff] at hE
-    obtain ⟨⟨m, hm⟩, -⟩ := (mem_one_iff _).mp (Submodule.mem_one.mpr ⟨r, rfl⟩)
-    simp only [QuadraticAlgebra.re_mul, QuadraticAlgebra.im_mul, QuadraticAlgebra.re_ofNat,
-      QuadraticAlgebra.im_ofNat, QuadraticAlgebra.re_one, QuadraticAlgebra.im_one] at hE
-    have h2 : (2 * m : ℚ) = 1 := by linarith [hE.1, hE.2]
-    have h2' : 2 * m = 1 := by exact_mod_cast h2
-    omega
-  set X := algebraMap OE E x
-  obtain ⟨⟨m, hm⟩, n, hn⟩ := (mem_one_iff X).mp (Submodule.mem_one.mpr ⟨x, rfl⟩)
-  by_cases hmn : Even m ∧ Even n
-  · obtain ⟨⟨m', rfl⟩, ⟨n', rfl⟩⟩ := hmn
-    obtain ⟨y, hy⟩ := Submodule.mem_one.mp
-      ((mem_one_iff (⟨X.re / 2, X.im / 2⟩ : E)).mpr ⟨⟨m', by push_cast at hm; linarith⟩,
-        ⟨n', by push_cast at hn; linarith⟩⟩)
-    refine absurd (Ideal.mem_span_singleton'.mpr ⟨y, hinj ?_⟩) hx
-    rw [map_mul, hy, map_ofNat]
-    ext <;> simp only [QuadraticAlgebra.re_mul, QuadraticAlgebra.im_mul,
-      QuadraticAlgebra.re_ofNat, QuadraticAlgebra.im_ofNat] <;> ring
-  · obtain ⟨k, hk⟩ := odd_sq_add_mul_add_sq hmn
-    obtain ⟨xb, hxb⟩ := Submodule.mem_one.mp (σ_mem_one x)
-    have h1 : (1 : OE) = x * xb - 2 * k := hinj <| by
-      rw [map_one, map_sub, map_mul, map_mul, hxb, map_ofNat, map_intCast]
-      have hk' : ((m : ℚ) ^ 2 + m * n + n ^ 2) = 2 * k + 1 := by exact_mod_cast hk
-      rw [← hm, ← hn] at hk'
-      ext
-      · simp only [QuadraticAlgebra.re_one, QuadraticAlgebra.re_sub, QuadraticAlgebra.re_mul,
-          QuadraticAlgebra.re_ofNat, QuadraticAlgebra.im_ofNat, QuadraticAlgebra.re_intCast,
-          QuadraticAlgebra.im_intCast, σ, starRingEnd_apply, QuadraticAlgebra.re_star,
-          QuadraticAlgebra.im_star]
-        push_cast
-        linear_combination -hk'
-      · simp only [QuadraticAlgebra.im_one, QuadraticAlgebra.im_sub, QuadraticAlgebra.im_mul,
-          QuadraticAlgebra.re_ofNat, QuadraticAlgebra.im_ofNat, QuadraticAlgebra.re_intCast,
-          QuadraticAlgebra.im_intCast, σ, starRingEnd_apply, QuadraticAlgebra.re_star,
-          QuadraticAlgebra.im_star]
-        ring
-    rw [h1]
-    exact J.sub_mem (J.mul_mem_right _ hxJ)
-      (J.mul_mem_right _ (hle (Ideal.mem_span_singleton_self 2)))
+  have h := (isMaximal_span_natCast_iff_of_mod_four_eq_one (p := 2) squarefree_neg_three
+    (by decide)).mpr fun r ↦ by
+      rw [show r ^ 2 - r - (-3 - 1) / 4 = r * (r - 1) + 1 by ring]
+      obtain ⟨k, hk⟩ := Int.even_mul_pred_self r
+      omega
+  exact_mod_cast h
 
 /-- `O_E / 2 O_E` is a simple `O_E`-module: its length is `1`. -/
 theorem length_quotient_span_two : length OE (OE ⧸ Ideal.span {(2 : OE)}) = 1 :=
