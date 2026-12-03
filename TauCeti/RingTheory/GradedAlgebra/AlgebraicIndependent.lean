@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.AlgebraicIndependent.Defs
 public import Mathlib.RingTheory.GradedAlgebra.Basic
 import Mathlib.RingTheory.AlgebraicIndependent.TranscendenceBasis
 import TauCeti.RingTheory.GradedAlgebra.HilbertSeries
+import TauCeti.RingTheory.MvPolynomial.WeightedHomogeneous
 
 /-!
 # Degrees of homogeneous algebraically independent elements

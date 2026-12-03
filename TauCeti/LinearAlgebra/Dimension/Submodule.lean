@@ -17,10 +17,14 @@ Dimension-counting criteria for nontrivial submodule intersection: two subspaces
 finite-dimensional space whose dimensions sum to more than the ambient dimension meet
 nontrivially, as do three subspaces whose dimensions sum to more than twice the ambient dimension,
 and a subspace of rank greater than the rank of a linear map `f` meets `ker f`
-nontrivially. Dually, the preimage of a subspace `W` under a linear map out of an
-`m`-dimensional space has codimension at most the codimension of `W`; without finiteness, the
-codimension (the rank of the quotient) of a preimage is at most that of the submodule, and the
-codimension of an intersection is at most the sum of the codimensions. A set spans a subspace of
+nontrivially. Two distinct hyperplanes of a finite-dimensional space meet in a subspace of
+codimension two (`Submodule.finrank_inf_add_two_eq_of_ne`). Dually, the preimage of a subspace
+`W` under a linear map out of an `m`-dimensional space has codimension at most the codimension
+of `W`; without finiteness, the codimension (the rank of the quotient) of a preimage is at most
+that of the submodule, and the codimension of an intersection is at most the sum of the
+codimensions. A subspace whose codimension is less than the number of factors of a finite product
+maps onto one of the factors under every surjection onto the product
+(`Submodule.exists_map_proj_comp_eq_top_of_rank_quotient_lt`). A set spans a subspace of
 dimension at least `n` exactly when it contains `n` linearly independent vectors, and a subspace
 of rank at least `k` contains a subspace of rank exactly `k`; for `1 ≤ k ≤ rank E`, every
 vector lies in a subspace of rank exactly `k`. Two disjoint subspaces of a
@@ -100,6 +104,18 @@ theorem inf_ne_bot_of_finrank_lt [FiniteDimensional 𝕜 E] {V W : Submodule �
     (h : finrank 𝕜 E < finrank 𝕜 V + finrank 𝕜 W) : V ⊓ W ≠ ⊥ := fun hbot =>
   absurd (Submodule.finrank_add_finrank_le_of_disjoint (disjoint_iff.mpr hbot))
     (by omega)
+
+/-- Two distinct hyperplanes of a finite-dimensional space meet in a subspace of codimension
+two. -/
+theorem finrank_inf_add_two_eq_of_ne [FiniteDimensional 𝕜 E] {P Q : Submodule 𝕜 E}
+    (hP : finrank 𝕜 P + 1 = finrank 𝕜 E) (hQ : finrank 𝕜 Q + 1 = finrank 𝕜 E) (hPQ : P ≠ Q) :
+    finrank 𝕜 ↥(P ⊓ Q) + 2 = finrank 𝕜 E := by
+  have hlt : P < P ⊔ Q := lt_of_le_of_ne le_sup_left fun h ↦
+    hPQ (eq_of_le_of_finrank_eq (h ▸ le_sup_right) (by omega)).symm
+  have h₁ := finrank_lt_finrank_of_lt hlt
+  have h₂ := (P ⊔ Q).finrank_le
+  have h₃ := finrank_sup_add_finrank_inf_eq P Q
+  omega
 
 /-
 Call sites supply `E` explicitly. Leaving it to unification makes the elaborator look for an
@@ -376,6 +392,37 @@ theorem _root_.TauCeti.finrank_biSup_range_le [FiniteDimensional 𝕜 E] {Θ G :
   rw [h_dim, h_split]
   exact (finrank_add_le_finrank_add_finrank _ _).trans
     (Nat.add_le_add_left (finrank_biSup_map_le B t C) _)
+
+/-- **A subspace of small codimension maps onto one factor.** Let `f` be a surjective linear map
+from `E` onto a finite product `Π i, F i`. If a subspace `W` of `E` has codimension (the rank of
+`E ⧸ W`) less than the number of factors, then `W` maps onto at least one factor `F i`. Over `ℤ`
+this fails: `W = 2ℤ × 2ℤ` in `ℤ × ℤ` has codimension zero but maps onto neither factor. -/
+theorem exists_map_proj_comp_eq_top_of_rank_quotient_lt (W : Submodule 𝕜 E) {ι : Type*}
+    [Fintype ι] {F : ι → Type*} [∀ i, AddCommGroup (F i)] [∀ i, Module 𝕜 (F i)]
+    {f : E →ₗ[𝕜] Π i, F i} (hf : Function.Surjective f)
+    (hW : Module.rank 𝕜 (E ⧸ W) < Fintype.card ι) :
+    ∃ i, W.map (LinearMap.proj i ∘ₗ f) = ⊤ := by
+  by_contra! h
+  choose φ hφ hWφ using fun i ↦ (W.map (LinearMap.proj i ∘ₗ f)).exists_le_ker_of_lt_top
+    (h i).lt_top
+  -- The functionals `φ i`, one on each factor, give a map `E → (ι → 𝕜)` vanishing on `W`.
+  let Φ : E →ₗ[𝕜] ι → 𝕜 := LinearMap.pi (fun i ↦ φ i ∘ₗ LinearMap.proj i) ∘ₗ f
+  have hWΦ : W ≤ LinearMap.ker Φ := fun w hw ↦ funext fun i ↦
+    hWφ i (mem_map_of_mem (f := LinearMap.proj i ∘ₗ f) hw)
+  -- It is onto, since each `φ i` is a nonzero functional and `f` is onto.
+  have hΦ : Function.Surjective Φ := by
+    intro t
+    have hv (i : ι) : ∃ v, φ i v ≠ 0 := by
+      by_contra! hi
+      exact hφ i (LinearMap.ext hi)
+    choose v hv using hv
+    obtain ⟨x, hx⟩ := hf fun i ↦ (t i * (φ i (v i))⁻¹) • v i
+    refine ⟨x, funext fun i ↦ ?_⟩
+    simp [Φ, hx, inv_mul_cancel_right₀ (hv i)]
+  have hle := LinearMap.lift_rank_le_of_surjective (W.liftQ Φ hWΦ)
+    (by rwa [← LinearMap.range_eq_top, range_liftQ, LinearMap.range_eq_top])
+  rw [rank_fun', Cardinal.lift_natCast, Cardinal.nat_le_lift_iff] at hle
+  exact hle.not_gt hW
 
 end DivisionRing
 

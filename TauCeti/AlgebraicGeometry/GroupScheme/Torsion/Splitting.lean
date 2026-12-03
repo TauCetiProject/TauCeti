@@ -8,7 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.FiniteEtale.Splitting
 public import TauCeti.AlgebraicGeometry.GroupScheme.Torsion.Basic
 import TauCeti.AlgebraicGeometry.Scheme.SpecAlgHom
-import TauCeti.GroupTheory.ExponentPrime
+import TauCeti.GroupTheory.ExponentPrime.Basic
 
 /-!
 # Splitting finite étale `ℓ`-torsion over a field

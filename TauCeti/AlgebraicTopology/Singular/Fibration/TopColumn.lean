@@ -81,12 +81,6 @@ variable {E B : _root_.TopCat.{u}} {p : E ⟶ B} [T2Space B] {C D : Set B} [RelC
 variable (hC : (skeletonLT C ((n + 1 : ℕ) : ℕ∞) : Set B) = univ)
 include hC
 
-/-- Over a complex whose `n`-skeleton is all of `B`, the stage `n` of the skeletal filtration is
-all of `E`. -/
-private lemma preimageSkeleton_natCast_sub_one_add_one :
-    preimageSkeleton C p ((n : ℤ) - 1 + 1) = univ := by
-  rw [preimageSkeleton_def, show ((n : ℤ) - 1 + 1 + 1).toNat = n + 1 by lia, hC, preimage_univ]
-
 variable (p) in
 /-- **The projection onto the top column of the Serre spectral sequence.** Let `C ⊆ B` be a
 relative CW complex whose `n`-skeleton is all of `B`. The homology `Hₖ(E; R)` is the top piece
@@ -98,7 +92,7 @@ def toSerreTopColumnEInfty (k : ℕ) :
     ((_root_.TopCat.toSSet.obj E).homology (ModuleCat.of R R) k : ModuleCat.{u} R) ⟶
       (serreSpectralObject C p R).EInfty ((n : ℤ) - 1) (-k) :=
   toFilteredSpaceTopColumnEInfty (ModuleCat.of R R) (monotone_preimageSkeleton p)
-    (preimageSkeleton_natCast_sub_one_add_one hC) k
+    (preimageSkeleton_natCast_sub_one_add_one_eq_univ p hC) k
 
 /-- **The defining property of the projection onto the top column.** On the top piece
 `F_n Hₖ(E)` of the filtration of the abutment, identified with `Hₖ(E; R)`, the projection is the
@@ -112,7 +106,7 @@ theorem abutmentFiltrationι_comp_chainFiltrationAbutmentIso_hom_comp_toSerreTop
       cokernel.π ((serreSpectralObject C p R).abutmentFiltrationMap ((n : ℤ) - 1) (-k)) ≫
         ((serreSpectralObject C p R).EInftyIsoCokernel ((n : ℤ) - 1) (-k)).inv :=
   abutmentFiltrationι_comp_chainFiltrationAbutmentIso_hom_comp_chainFiltrationToTopColumnEInfty _ _
-    (preimageSkeleton_natCast_sub_one_add_one hC) k
+    (preimageSkeleton_natCast_sub_one_add_one_eq_univ p hC) k
 
 instance (k : ℕ) : Epi (toSerreTopColumnEInfty p R hC k) := by
   rw [toSerreTopColumnEInfty]
@@ -127,7 +121,8 @@ theorem toSerreTopColumnEInfty_eq_zero_iff {k : ℕ}
         (TopPair.ofSubset (X := E) (p ⁻¹' (skeletonLT C n : Set B))).map)
           (ModuleCat.of R R) k).hom := by
   have h := toFilteredSpaceTopColumnEInfty_eq_zero_iff (ModuleCat.of R R)
-    (monotone_preimageSkeleton (C := C) p) (preimageSkeleton_natCast_sub_one_add_one hC) α
+    (monotone_preimageSkeleton (C := C) p) (preimageSkeleton_natCast_sub_one_add_one_eq_univ p hC)
+    α
   rw [preimageSkeleton_natCast_sub_one] at h
   exact h
 

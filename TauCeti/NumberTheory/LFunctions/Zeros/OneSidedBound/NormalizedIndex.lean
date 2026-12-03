@@ -88,23 +88,18 @@ theorem indexLe_of_mem_image_inverseGainFactor (L : TwistedLattice S C V)
             if ι.primeIndex ∈ P then (ι.prime : ℝ) ^ (loss ι.primeIndex - gain ι.primeIndex) else 1)
     (hy : ∀ i, y i ∈ ⋃ k ∈ s, (((P.inverseGainFactor gain loss : ℚ) : ℂ) • f k) '' X) :
     PrimePadicIso.IndexLe L.integralVectors y ((s.card : ℝ) * B) := by
-  classical
   have hsum : ∑ _ ∈ s, B = (s.card : ℝ) * B := by rw [Finset.sum_const, nsmul_eq_mul]
   rw [← hsum]
-  apply PrimePadicIso.indexLe_of_mem_biUnion s (d := fun _ ↦ B) _ hy
-  intro k hk K _ _ z hz
-  apply PrimePadicIso.indexLe_of_colengthDvd e hbudget
-  intro ι
+  refine PrimePadicIso.indexLe_of_mem_biUnion_image_of_colengthDvd s
+    (fun k ↦ ((P.inverseGainFactor gain loss : ℚ) : ℂ) • f k) (fun _ ↦ e)
+    (fun _ _ ↦ hbudget) ?_ hy
+  intro k hk ι
   obtain ⟨M, N, hX, n, hn, hcol, htest⟩ := hlocal k hk ι
-  let F := (((P.inverseGainFactor gain loss : ℚ) : ℂ) • f k).restrictScalars ι.integers
-  refine ⟨M.map F, fun i ↦ ?_, n, hn, hcol.map F le_sup_left ?_⟩
-  · change z i ∈ (↑(M.map F) : Set V)
-    simpa only [Submodule.map_coe, F, LinearMap.coe_restrictScalars] using Set.image_mono hX (hz i)
-  · rw [Submodule.map_le_iff_le_comap]
-    intro x hx
-    simpa only [Submodule.mem_comap, F, LinearMap.restrictScalars_apply, LinearMap.smul_apply] using
-      L.inverseGainFactor_smul_mem_integralVectors ι coord (fun t ↦ hint t ι) P gain loss
-        (htest x hx)
+  refine ⟨M, hX, n, hn, hcol.mono le_rfl ?_⟩
+  intro x hx
+  rw [Submodule.mem_comap, LinearMap.restrictScalars_apply, LinearMap.smul_apply]
+  exact L.inverseGainFactor_smul_mem_integralVectors ι coord (fun t ↦ hint t ι) P gain loss
+    (htest x hx)
 
 /-- With the allowed losses of a theta-lift chain, the index of a family of normalized images
 is at most the number of translates times `R · F · (xb) · (log b)³`. Here `F` counts places,

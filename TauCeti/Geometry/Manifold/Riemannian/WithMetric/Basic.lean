@@ -138,6 +138,13 @@ theorem coe_homeomorph : ⇑(homeomorph g) = ofWithMetric :=
 theorem coe_homeomorph_symm : ⇑(homeomorph g).symm = toWithMetric g :=
   (rfl)
 
+variable {g} in
+/-- A compactly supported function remains compactly supported on the copy carrying `g`. -/
+theorem _root_.HasCompactSupport.comp_ofWithMetric {A : Type*} [Zero A] {f : M → A}
+    (hf : HasCompactSupport f) :
+    HasCompactSupport (f ∘ (ofWithMetric : WithMetric g → M)) := by
+  simpa only [coe_homeomorph] using hf.comp_homeomorph (homeomorph g)
+
 /-- A set of `M` is compact if and only if its preimage in the copy carrying `g` is compact. -/
 @[simp]
 theorem isCompact_preimage_ofWithMetric {K : Set M} :

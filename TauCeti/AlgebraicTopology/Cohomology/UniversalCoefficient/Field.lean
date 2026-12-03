@@ -143,7 +143,7 @@ theorem det_id_sub_singularCohomologyMap (g : X ⟶ X) (n : ℕ) :
     -- `𝟙 - g_*`.
     refine (LinearMap.det_eq_of_comp_eq (X.singularCohomologyDualEquiv n)
       (LinearMap.ext fun α ↦ ?_)).trans (LinearMap.det_dualMap _)
-    simp only [LinearMap.comp_apply, LinearMap.sub_apply, LinearEquiv.coe_coe,
+    simp only [LinearMap.comp_apply, LinearMap.sub_apply, LinearEquiv.coe_toLinearMap,
       singularCohomologyDualEquiv_singularCohomologyMap, Dual.transpose_apply,
       LinearMap.dualMap_apply', LinearMap.comp_sub, LinearMap.comp_id]
   · rw [LinearMap.det_eq_one_of_not_module_finite hfin, LinearMap.det_eq_one_of_not_module_finite]

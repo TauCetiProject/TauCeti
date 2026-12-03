@@ -83,11 +83,8 @@ theorem IsSectionClassicalElliptic.isMicrolocallySmoothAt_sectionPseudodifferent
     {ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ} (hξ : ξ ≠ 0) :
     IsMicrolocallySmoothAt (sectionPseudodifferentialDualCLM P hP T) x ξ ↔
       IsMicrolocallySmoothAt T x ξ := by
-  obtain ⟨Q, hQ, hQN⟩ :=
-    hPe.exists_comp_sub_id_mem_sectionClassicalPseudodifferentialOperators hP
-  have hPQ : P ∘ₗ Q - LinearMap.id ∈ sectionSmoothingPseudodifferentialOperators :=
-    (mem_sectionSmoothingPseudodifferentialOperators_iff_forall_mem 0).2 fun N ↦ by
-      simpa using (hQN N).1
+  obtain ⟨Q, hQ, hPQ, -⟩ :=
+    hPe.exists_comp_sub_id_mem_sectionSmoothingPseudodifferentialOperators hP
   exact ⟨IsMicrolocallySmoothAt.of_sectionPseudodifferentialDualCLM hP hQ hPQ hξ,
     fun h ↦ h.sectionPseudodifferentialDualCLM hP hξ⟩
 

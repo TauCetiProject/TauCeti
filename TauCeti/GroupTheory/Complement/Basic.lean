@@ -13,8 +13,9 @@ import TauCeti.Algebra.Group.Subgroup.Normalizer
 
 Mathlib packages the unique product decomposition of a complement `Subgroup.IsComplement` as
 `Subgroup.IsComplement.equiv` and relates complements to coset spaces via
-`Subgroup.IsComplement.leftQuotientEquiv` and, for subgroup complements `Subgroup.IsComplement'`,
-the quotient isomorphism `Subgroup.IsComplement'.QuotientMulEquiv`.
+`Subgroup.IsComplement.leftQuotientEquiv`, `Subgroup.IsComplement.rightQuotientEquiv` and, for
+subgroup complements `Subgroup.IsComplement'`, the quotient isomorphism
+`Subgroup.IsComplement'.QuotientMulEquiv`.
 
 This file evaluates those quotient maps on explicit cosets in terms of `Subgroup.IsComplement.equiv`
 and deduces the multiplicative and conjugation-twisted product laws for the two components of
@@ -30,6 +31,8 @@ and deduces the multiplicative and conjugation-twisted product laws for the two 
   `N` is equal to it.
 * `Subgroup.IsComplement.leftQuotientEquiv_mk`: `leftQuotientEquiv` sends the coset of `g` to the
   left component of `g` in `Subgroup.IsComplement.equiv`.
+* `Subgroup.IsComplement.rightQuotientEquiv_symm_apply`: the inverse of `rightQuotientEquiv` sends
+  an element of the transversal to its right coset.
 * `Subgroup.IsComplement'.quotientMulEquiv_mk`,
   `Subgroup.IsComplement'.equiv_snd_eq_quotientMulEquiv`: `Subgroup.IsComplement'.QuotientMulEquiv`
   evaluates on a coset to the corresponding complement component of `Subgroup.IsComplement.equiv`.
@@ -90,6 +93,13 @@ theorem IsComplement.leftQuotientEquiv_mk {S : Set G} (h : IsComplement S K) (g 
   refine (h.quotientGroupMk_leftQuotientEquiv (g : G ⧸ K)).trans ?_
   rw [eq_comm, QuotientGroup.eq, ← h.equiv_snd_eq_inv_mul g]
   exact (h.equiv g).2.property
+
+/-- The inverse of `Subgroup.IsComplement.rightQuotientEquiv` sends `s ∈ S` to its right coset. -/
+@[to_additive (attr := simp) /-- The inverse of `AddSubgroup.IsComplement.rightQuotientEquiv`
+sends `s ∈ S` to its right coset. -/]
+theorem IsComplement.rightQuotientEquiv_symm_apply {S : Set G} (hS : IsComplement (H : Set G) S)
+    (s : S) : hS.rightQuotientEquiv.symm s = Quotient.mk'' (s : G) := by
+  rw [← hS.mk''_rightQuotientEquiv (hS.rightQuotientEquiv.symm s), Equiv.apply_symm_apply]
 
 /-- For a complement `H` of a normal subgroup `K`, the isomorphism `G ⧸ K ≃* H` sends the coset
 of `g` to the `H`-component of `g`. -/
