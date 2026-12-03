@@ -6,7 +6,7 @@ Authors: Codex
 module
 
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.CoinvariantsTensor
-import TauCeti.Algebra.Homology.Kronecker
+public import TauCeti.Algebra.Homology.Kronecker
 
 /-!
 # The Kronecker pairing for group (co)homology
@@ -31,6 +31,8 @@ descends it to homology and cohomology.
 * `Rep.sum_inhomogeneousCochains_d_eq_sum_inhomogeneousChains_d` gives the adjointness of the bar
   differentials.
 * `Rep.groupCohomologyKronecker_π_π` evaluates the pairing on inhomogeneous representatives.
+* `Rep.groupCohomologyKronecker_eq_resolution` identifies the pairing on arbitrary classes
+  with the Kronecker pairing for any projective resolution.
 * `Rep.groupCohomologyKronecker_resolution_π` evaluates it in any projective resolution.
 * `Rep.groupCohomologyKronecker_H0Iso_inv_H0π` computes it on invariants and coinvariants.
 
@@ -135,7 +137,12 @@ theorem groupCohomologyKronecker_coefficient_naturality {N' : Type u}
   rw [hx, TauCeti.ChainComplex.kronecker_coefficient_naturality]
   exact ModuleCat.comp_apply _ _ _
 
-private theorem kronecker_eq_resolution (n : ℕ)
+variable (A N) in
+/-- Transporting both classes along the comparisons for any projective resolution identifies the
+group cohomology pairing with the Kronecker pairing of the tensor coinvariant complex.
+The chain pairing uses `ModuleCat.instLinear` for the scalar action on morphisms. Use that
+instance when writing the formula over a concrete ring such as `ℤ`. -/
+theorem groupCohomologyKronecker_eq_resolution (n : ℕ)
     (P : ProjectiveResolution (Rep.trivial k G k))
     (x : groupCohomology ((Rep.ihom A).obj (Rep.trivial k G N)) n) (y : groupHomology A n) :
     A.groupCohomologyKronecker N n x y =
@@ -178,70 +185,11 @@ theorem groupCohomologyKronecker_resolution_π (n : ℕ)
   have hπ := ConcreteCategory.congr_hom (homologyπ_naturality t n) κ
   have hi := ConcreteCategory.congr_hom (cyclesMap_i t n) κ
   simp only [ConcreteCategory.comp_apply] at he hπ hi
-  rw [kronecker_eq_resolution n P, he, hπ, ModuleCat.hom_inv_apply,
+  rw [A.groupCohomologyKronecker_eq_resolution N n P, he, hπ, ModuleCat.hom_inv_apply,
     TauCeti.ChainComplex.kronecker_homologyπ_homologyπ, hi]
   exact congrArg (fun ℓ : (P.complex.coinvariantsTensorObj A).X n ⟶ ModuleCat.of k N ↦
     ℓ ((P.complex.coinvariantsTensorObj A).iCycles n c))
     (coinvariantsTensorObjLinearYonedaObjIso_inv_f_apply A P.complex N n _)
-
-private def barCochainIso :
-    groupCohomology.inhomogeneousCochains ((Rep.ihom A).obj (Rep.trivial k G N)) ≅
-      ((barComplex k G).coinvariantsTensorObj A).linearYonedaObj k (ModuleCat.of k N) :=
-  groupCohomology.inhomogeneousCochainsIso _ ≪≫
-    ((barComplex k G).coinvariantsTensorObjLinearYonedaObjIso A N).symm
-
-private theorem barCochainIso_hom_f_apply (n : ℕ)
-    (κ : (Fin n → G) → (Rep.ihom A).obj (Rep.trivial k G N)) (c : (Fin n → G) →₀ A) :
-    ConcreteCategory.hom (X := ((barComplex k G).coinvariantsTensorObj A).X n)
-        (Y := ModuleCat.of k N) ((barCochainIso (A := A) (N := N)).hom.f n κ)
-        ((groupHomology.inhomogeneousChainsIso A).hom.f n c) =
-      c.sum (fun g a ↦ DFunLike.coe (F := A →ₗ[k] N) (κ g) a) := by
-  let ℓ : (Fin n → G) → A →ₗ[k] N := κ
-  let f : ((barComplex k G).coinvariantsTensorObj A).X n ⟶ ModuleCat.of k N :=
-    (barCochainIso (A := A) (N := N)).hom.f n κ
-  have he : f.hom.comp ((groupHomology.inhomogeneousChainsIso A).hom.f n).hom =
-      Finsupp.lsum k ℓ := by
-    refine Finsupp.lhom_ext fun g a ↦ ?_
-    let basisElt : (barComplex k G).X n := Finsupp.single g (MonoidAlgebra.single 1 1)
-    have hchain : (groupHomology.inhomogeneousChainsIso A).hom.f n (Finsupp.single g a) =
-        coinvariantsTensorMk A ((barComplex k G).X n) a basisElt :=
-      finsuppToCoinvariantsTensorFree_single g a
-    have hcochain :
-        ((groupCohomology.inhomogeneousCochainsIso
-          ((Rep.ihom A).obj (Rep.trivial k G N))).hom.f n κ).hom basisElt = κ g := by
-      -- The bar cochain comparison extends a function from the free generators equivariantly.
-      exact (Representation.freeLift_single_single _ g (1 : G) (1 : k) κ).trans
-        (by rw [one_smul, map_one, one_apply_eq_self])
-    simp only [LinearMap.comp_apply, Finsupp.lsum_single]
-    rw [hchain]
-    -- The component of the composite is the inverse tensor-coinvariants adjunction.
-    have hf : f = (Rep.coinvariantsTensorHomLinearEquiv A N ((barComplex k G).X n)).symm
-        ((groupCohomology.inhomogeneousCochainsIso
-          ((Rep.ihom A).obj (Rep.trivial k G N))).hom.f n κ) := by
-      simp only [f, barCochainIso, Iso.trans_hom, Iso.symm_hom, comp_f,
-        ConcreteCategory.comp_apply]
-      exact coinvariantsTensorObjLinearYonedaObjIso_inv_f_apply A (barComplex k G) N n _
-    rw [hf, Rep.coinvariantsTensorHomLinearEquiv_symm_apply_coinvariantsTensorMk, hcochain]
-  exact LinearMap.congr_fun he c
-
-private theorem barCochainIso_homologyMap_hom (n : ℕ) :
-    homologyMap (barCochainIso (A := A) (N := N)).hom n =
-      (groupCohomologyIhomIso A N n (barResolution k G)).hom := by
-  let D := (Rep.ihom A).obj (Rep.trivial k G N)
-  let e := groupCohomology.inhomogeneousCochainsIso D
-  let X : ChainComplex (Rep.{u} k G) ℕ := barComplex k G
-  have h₀ : HomologicalComplex.Hom.f (𝟙 X) 0 ≫ (barResolution k G).π.f 0 =
-      (barResolution k G).π.f 0 := Category.id_comp _
-  have hid := ChainComplex.homologyMap_linearYonedaFunctor_map_id k D X n
-  have h := (TauCeti.Rep.groupCohomologyIso_inv_eq_homologyMap D (barResolution k G)
-    (𝟙 X) h₀ n).trans ((homologyMap_comp _ e.inv n).trans
-      ((congrArg (· ≫ homologyMap e.inv n) hid).trans (Category.id_comp _)))
-  let adj := (barComplex k G).coinvariantsTensorObjLinearYonedaObjIso A N
-  have h' : (groupCohomologyIhomIso A N n (barResolution k G)).inv =
-      (homologyMapIso (barCochainIso (A := A) (N := N)) n).inv :=
-    (groupCohomologyIhomIso_inv A N n (barResolution k G)).trans
-      ((congrArg (homologyMap adj.hom n ≫ ·) h).trans (homologyMap_comp adj.hom e.inv n).symm)
-  exact (Iso.inv_eq_inv _ _).mp h'.symm
 
 variable (A) in
 /-- On inhomogeneous representatives the pairing is the sum of evaluations of the cocycle
@@ -253,7 +201,7 @@ theorem groupCohomologyKronecker_π_π (n : ℕ)
     A.groupCohomologyKronecker N n (groupCohomology.π _ n κ) (groupHomology.π A n c) =
       (groupHomology.iCycles A n c).sum
         (fun g a ↦ DFunLike.coe (F := A →ₗ[k] N) (groupCohomology.iCocycles _ n κ g) a) := by
-  let ψ := (barCochainIso (A := A) (N := N)).hom
+  let ψ := (A.inhomogeneousCochainsIhomIso N).hom
   let t := (groupHomology.inhomogeneousChainsIso A).hom
   have hκ := ConcreteCategory.congr_hom (homologyπ_naturality ψ n) κ
   have hc := ConcreteCategory.congr_hom (homologyπ_naturality t n) c
@@ -261,12 +209,13 @@ theorem groupCohomologyKronecker_π_π (n : ℕ)
   -- The cycle classes are the homology projections in the inhomogeneous complexes.
   have evaluate := TauCeti.ChainComplex.kronecker_homologyπ_homologyπ n
     (cyclesMap ψ n κ) (cyclesMap t n c)
-  rw [← hκ, ← hc, barCochainIso_homologyMap_hom, ← groupHomologyIso_barResolution_hom] at evaluate
+  rw [← hκ, ← hc, inhomogeneousCochainsIhomIso_homologyMap_hom,
+    ← groupHomologyIso_barResolution_hom] at evaluate
   have hκ' := ConcreteCategory.congr_hom (cyclesMap_i ψ n) κ
   have hc' := ConcreteCategory.congr_hom (cyclesMap_i t n) c
   simp only [ConcreteCategory.comp_apply] at hκ' hc'
   rw [hκ', hc'] at evaluate
-  exact evaluate.trans (barCochainIso_hom_f_apply n _ _)
+  exact evaluate.trans (A.inhomogeneousCochainsIhomIso_hom_f_apply N n _ _)
 
 variable (A) in
 /-- The inhomogeneous coboundary and boundary are adjoint under evaluation.
@@ -278,12 +227,13 @@ theorem sum_inhomogeneousCochains_d_eq_sum_inhomogeneousChains_d (n : ℕ)
       (inhomogeneousCochains.d _ n κ g) a) =
       (groupHomology.inhomogeneousChains.d A n c).sum
         (fun g a ↦ DFunLike.coe (F := A →ₗ[k] N) (κ g) a) := by
-  let ψ := (barCochainIso (A := A) (N := N)).hom
+  let ψ := (A.inhomogeneousCochainsIhomIso N).hom
   let t := (groupHomology.inhomogeneousChainsIso A).hom
   have hκ := ConcreteCategory.congr_hom (ψ.comm n (n + 1)) κ
   have hc := ConcreteCategory.congr_hom (t.comm (n + 1) n) c
   simp only [ConcreteCategory.comp_apply] at hκ hc
-  rw [← barCochainIso_hom_f_apply, ← barCochainIso_hom_f_apply]
+  rw [← A.inhomogeneousCochainsIhomIso_hom_f_apply N,
+    ← A.inhomogeneousCochainsIhomIso_hom_f_apply N]
   -- Use the two chain map identities in the presentations with `.d` of the complexes.
   rw [← groupCohomology.inhomogeneousCochains.d_def, ← groupHomology.inhomogeneousChains.d_def,
     ← hκ, TauCeti.ChainComplex.linearYonedaObj_d_apply, ConcreteCategory.comp_apply, hc]
