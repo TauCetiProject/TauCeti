@@ -18,9 +18,10 @@ loop when `p r = r`.
 
 For a parent function fixing `r`, `TauCeti.IsArborescence r p` is equivalent to the existence
 of a unique path from `r` to every vertex in this quiver. The construction
-`TauCeti.IsArborescence.toQuiverArborescence` provides Mathlib's `Quiver.Arborescence` structure
-with precisely that root. The proofs use Mathlib's `Quiver.arborescenceMk`, with height given
-by the least number of iterations needed to reach the root.
+`TauCeti.parentQuiver.arborescence` provides Mathlib's `Quiver.Arborescence` structure
+with precisely that root, assuming only that every vertex eventually reaches it. The proofs use
+Mathlib's `Quiver.arborescenceMk`, with a height obtained from the least number of iterations
+needed to reach the root.
 -/
 
 public section
@@ -79,7 +80,7 @@ theorem _root_.Quiver.Path.iterate_length_eq_of_parentQuiver {a b : V}
   induction q with
   | nil => rfl
   | cons q e ih =>
-    rw [_root_.Quiver.Path.length_cons, iterate_succ_apply, e.down.2, ih]
+    rw [_root_.Quiver.Path.length_cons, iterate_succ_apply, e.parent_eq_of_parentQuiver, ih]
 
 /-- A vertex is reachable from `r` in the parent quiver exactly when its iterated parents
 eventually reach `r`. -/
@@ -101,55 +102,60 @@ theorem parentQuiver_reachable_iff (v : V) :
       · subst v
         exact ⟨.nil⟩
       · obtain ⟨q⟩ := ih (p v) (by simpa only [iterate_succ_apply] using hn)
-        exact ⟨q.cons ⟨hv, rfl⟩⟩
+        exact ⟨q.cons (parentQuiver.arrow hv rfl)⟩
 
-/-- A parent-function arborescence yields Mathlib's rooted quiver arborescence, with root `r`.
-The arrows of this quiver are directed away from `r`. -/
+/-- If every vertex eventually reaches `r` under `p`, the parent quiver is a rooted
+arborescence with root `r`. The root need not be fixed by `p`. -/
 @[instance_reducible]
-noncomputable def IsArborescence.toQuiverArborescence (h : IsArborescence r p) :
+noncomputable def parentQuiver.arborescence (h : ∀ v : V, ∃ n : ℕ, p^[n] v = r) :
     @_root_.Quiver.Arborescence V (parentQuiver r p) := by
   classical
   let : _root_.Quiver V := parentQuiver r p
-  let d (v : V) := Nat.find (h.exists_iterate_eq v)
+  let d := (exists_height_of_forall_exists_iterate_eq h).choose
+  have hd := (exists_height_of_forall_exists_iterate_eq h).choose_spec
   refine _root_.Quiver.arborescenceMk r d ?_ ?_ ?_
   · intro a b e
-    obtain ⟨hb, rfl⟩ := e.down
-    have hpos : 0 < d b := by
-      refine Nat.pos_of_ne_zero fun hzero ↦ hb ?_
-      simpa only [d, hzero, iterate_zero, id_eq] using Nat.find_spec (h.exists_iterate_eq b)
-    refine lt_of_le_of_lt (Nat.find_min' (h.exists_iterate_eq (p b)) ?_)
-      (Nat.sub_one_lt_of_lt hpos)
-    rw [← iterate_succ_apply, Nat.succ_eq_add_one, Nat.sub_add_cancel hpos]
-    exact Nat.find_spec (h.exists_iterate_eq b)
+    rw [← e.parent_eq_of_parentQuiver]
+    exact hd b e.ne_root_of_parentQuiver
   · intro a b c e f
-    have hab : a = b := e.down.2.symm.trans f.down.2
+    have hab : a = b := e.parent_eq_of_parentQuiver.symm.trans f.parent_eq_of_parentQuiver
     subst b
-    exact ⟨rfl, heq_of_eq (PLift.ext (Subsingleton.elim e.down f.down))⟩
+    exact ⟨rfl, heq_of_eq (Subsingleton.elim e f)⟩
   · intro b
     by_cases hb : b = r
     · exact Or.inl hb
-    · exact Or.inr ⟨p b, ⟨⟨hb, rfl⟩⟩⟩
+    · exact Or.inr ⟨p b, ⟨parentQuiver.arrow hb rfl⟩⟩
 
-/-- The quiver arborescence constructed from a parent-function arborescence has the specified
-root, rather than an independently chosen vertex. -/
+/-- The parent quiver arborescence has the specified root, rather than an independently
+chosen vertex. -/
 @[simp]
-theorem IsArborescence.toQuiverArborescence_root (h : IsArborescence r p) :
-    h.toQuiverArborescence.root = r := by
-  unfold IsArborescence.toQuiverArborescence
+theorem parentQuiver.arborescence_root (h : ∀ v : V, ∃ n : ℕ, p^[n] v = r) :
+    (parentQuiver.arborescence h).root = r := by
+  unfold parentQuiver.arborescence
   rfl
+
+/-- Every vertex eventually reaches `r` under `p` exactly when the parent quiver has a unique
+path from `r` to every vertex. This does not require `p` to fix `r`. -/
+theorem forall_exists_iterate_eq_iff_unique_parentQuiver_path :
+    (∀ v : V, ∃ n : ℕ, p^[n] v = r) ↔
+      ∀ v : V, Nonempty (Unique (@_root_.Quiver.Path V (parentQuiver r p) r v)) := by
+  constructor
+  · intro h v
+    simpa only [parentQuiver.arborescence_root] using
+      (⟨(parentQuiver.arborescence h).uniquePath v⟩ :
+        Nonempty (Unique (@_root_.Quiver.Path V (parentQuiver r p)
+          (parentQuiver.arborescence h).root v)))
+  · intro h v
+    obtain ⟨hv⟩ := h v
+    exact (parentQuiver_reachable_iff v).1 ⟨hv.default⟩
 
 /-- For a parent function fixing `r`, reaching the root by iteration is equivalent to having
 exactly one path from the root in its outward-pointing quiver. -/
 theorem isArborescence_iff_unique_parentQuiver_path (hp : p r = r) :
     IsArborescence r p ↔
       ∀ v : V, Nonempty (Unique (@_root_.Quiver.Path V (parentQuiver r p) r v)) := by
-  constructor
-  · intro h v
-    exact ⟨h.toQuiverArborescence.uniquePath v⟩
-  · intro h
-    refine isArborescence_def.2 ⟨hp, fun v ↦ ?_⟩
-    obtain ⟨hv⟩ := h v
-    exact (parentQuiver_reachable_iff v).1 ⟨hv.default⟩
+  rw [isArborescence_def, and_iff_right hp,
+    forall_exists_iterate_eq_iff_unique_parentQuiver_path]
 
 end
 

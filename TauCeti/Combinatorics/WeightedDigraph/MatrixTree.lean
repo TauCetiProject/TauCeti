@@ -127,27 +127,20 @@ private theorem det_of_not_isArborescence {r : V} {p : V → V} (hp : p r = r)
 determinant `1`: it is block triangular for the distance to the root, with identity blocks. -/
 private theorem det_of_isArborescence {r : V} {p : V → V} (h : IsArborescence r p) :
     (of fun v : {v // v ≠ r} ↦ coordVec R r v - coordVec R r (p v)).det = 1 := by
-  let d : V → ℕ := fun v ↦ Nat.find (h.exists_iterate_eq v)
-  have hd (v : {v // v ≠ r}) : d (p v) < d v := by
-    have hpos : 0 < d v := by
-      refine Nat.pos_of_ne_zero fun h0 ↦ v.property ?_
-      simpa [d, h0] using Nat.find_spec (h.exists_iterate_eq v)
-    refine lt_of_le_of_lt (Nat.find_min' _ ?_) (Nat.sub_one_lt_of_lt hpos)
-    rw [← iterate_succ_apply, Nat.succ_eq_add_one, Nat.sub_add_cancel hpos]
-    exact Nat.find_spec (h.exists_iterate_eq v)
+  obtain ⟨d, hd⟩ := exists_height_of_forall_exists_iterate_eq h.exists_iterate_eq
   set M := of fun v : {v // v ≠ r} ↦ coordVec R r v - coordVec R r (p v)
   have hM : M.BlockTriangular fun v ↦ OrderDual.toDual (d v) := by
     intro i j hij
     have hij' : d i < d j := OrderDual.toDual_lt_toDual.mp hij
     have hji : (j : V) ≠ i := fun he ↦ hij'.ne (by rw [he])
-    have hjp : (j : V) ≠ p i := fun he ↦ (hij'.trans' (hd i)).ne (by rw [he])
+    have hjp : (j : V) ≠ p i := fun he ↦ (hij'.trans' (hd i i.property)).ne (by rw [he])
     simp [M, coordVec, hji, hjp]
   rw [hM.det]
   refine prod_eq_one fun a _ ↦ ?_
   have hblock : M.toSquareBlock (fun v ↦ OrderDual.toDual (d v)) a = 1 := by
     ext i j
     have hij : d i = d j := by simpa using i.property.trans j.property.symm
-    have hjp : ((j : {v // v ≠ r}) : V) ≠ p i := fun he ↦ (hd i).ne (by rw [hij, he])
+    have hjp : ((j : {v // v ≠ r}) : V) ≠ p i := fun he ↦ (hd i i.val.property).ne (by rw [hij, he])
     by_cases hji : i = j
     · subst hji
       simp [M, coordVec, hjp]
