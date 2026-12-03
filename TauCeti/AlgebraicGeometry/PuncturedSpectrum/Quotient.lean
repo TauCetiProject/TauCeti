@@ -62,6 +62,13 @@ restricted from `Spec A`.
 
 * [The Stacks Project, Lemma 58.20.7](https://stacks.math.columbia.edu/tag/0BLM), the local
   Lefschetz extension theorem, and [Lemma 58.19.7](https://stacks.math.columbia.edu/tag/0BLJ).
+* The plan for checking the lifting hypotheses in the complete case of 0BLM (a weakly regular pair
+  from depth `A ⧸ (f)` ≥ 2, carried with `f` to the flat ring `Γ(W, 𝒪) ≅ B`, raising `f` to the
+  power `n + 1`, and completeness along `J = f Γ(W, 𝒪)` for finite `B`) follows T. Dupuy,
+  T. Tucker and Z. Wang, [pcfawd-formalization](https://github.com/tdupu/pcfawd-formalization) at
+  commit `9a20b3f351446d64e6015d704198bc71c7002008` (Apache-2.0),
+  `lean/Pcf/Stacks/Purity/HypersurfaceLiftingComplete.lean`, as credited in
+  `TauCeti.RingTheory.Etale.HartogsLifting`.
 -/
 
 public section
@@ -180,20 +187,24 @@ theorem ker_appTop_pullback_fst_puncturedSpectrum_quotient [IsNoetherianRing A]
     have : (Spec.map (CommRingCat.ofHom r)).appTop =
         (Scheme.ΓSpecIso (.of B)).hom ≫ CommRingCat.ofHom r ≫ (Scheme.ΓSpecIso _).inv := by
       rw [← Scheme.ΓSpecIso_naturality_assoc, Iso.hom_inv_id, Category.comp_id]
-    rw [this, CommRingCat.hom_comp, CommRingCat.hom_comp, ← RingHom.comap_ker,
-      RingHom.ker_comp_of_injective _ (ConcreteCategory.bijective_of_isIso _).1,
-      CommRingCat.hom_ofHom, hr]
+    -- Up to the isomorphisms `ΓSpecIso`, this is the kernel of `r`.
+    have hinj :=
+      (ConcreteCategory.bijective_of_isIso (Scheme.ΓSpecIso (.of ((A ⧸ I) ⊗[A] B))).inv).1
+    have hcomap : RingHom.ker (Spec.map (CommRingCat.ofHom r)).appTop.hom =
+        (RingHom.ker r).comap (Scheme.ΓSpecIso (.of B)).hom.hom := by
+      rw [this, CommRingCat.hom_comp, CommRingCat.hom_comp, ← RingHom.comap_ker,
+        RingHom.ker_comp_of_injective _ hinj, CommRingCat.hom_ofHom]
+    rw [hcomap, hr]
     exact (Ideal.map_comap_of_equiv (Scheme.ΓSpecIso (.of B)).commRingCatIsoToRingEquiv.symm).symm
+  -- Transport the kernel along the isomorphism `α`; there it is the kernel of `Spec.map r` on
+  -- functions followed by the isomorphism `σ`.
+  have hker : RingHom.ker (pullback.fst (pullback.snd g (puncturedSpectrum A).ι) κ).appTop.hom =
+      (RingHom.ker (Spec.map (CommRingCat.ofHom r)).appTop.hom).map α.hom := by
+    rw [← Ideal.map_comap_of_surjective _ hα.2 (RingHom.ker _), RingHom.comap_ker,
+      ← CommRingCat.hom_comp, h, CommRingCat.hom_comp, RingHom.ker_comp_of_injective _ hσ.1]
   -- The `A`-algebra structure of `Γ(W, 𝒪)` factors through `B`.
-  have hφ : (Scheme.ΓSpecIso (.of A)).inv ≫ (pullback.snd g (puncturedSpectrum A).ι ≫
-      (puncturedSpectrum A).ι).appTop =
-      CommRingCat.ofHom (algebraMap A B) ≫ (Scheme.ΓSpecIso (.of B)).inv ≫ α := by
-    rw [← pullback.condition, Scheme.Hom.comp_appTop, Scheme.ΓSpecIso_inv_naturality_assoc]
-  -- Pull the kernel back along the isomorphism `α`, and use the factorization through `σ`.
-  rw [hφ, ← Ideal.map_comap_of_surjective _ hα.2 (RingHom.ker _), RingHom.comap_ker,
-    ← CommRingCat.hom_comp, h, CommRingCat.hom_comp, RingHom.ker_comp_of_injective _ hσ.1,
-    hj, CommRingCat.hom_comp, CommRingCat.hom_comp, ← Ideal.map_map, ← Ideal.map_map,
-    CommRingCat.hom_ofHom]
+  rw [ΓSpecIso_inv_comp_appTop_pullback_snd_comp_ι, hker, hj]
+  simp only [α, g, Ideal.map_map, CommRingCat.hom_comp, CommRingCat.hom_ofHom, RingHom.comp_assoc]
 
 /-- Let `A` be a complete Noetherian local ring of depth at least two, `I` an ideal with `A ⧸ I` a
 local ring of depth at least two, and `B` a finite flat `A`-algebra. Let `W` be the restriction of
@@ -216,7 +227,7 @@ theorem isAdicComplete_ker_appTop_pullback_fst_puncturedSpectrum_quotient [IsNoe
     ((Scheme.ΓSpecIso (.of A)).inv ≫ (pullback.snd (Spec.map (CommRingCat.ofHom
       (algebraMap A B))) (puncturedSpectrum A).ι ≫ (puncturedSpectrum A).ι).appTop).hom.toAlgebra
   -- `Γ(W, 𝒪)` is `B`, a finite module over the complete Noetherian ring `A`.
-  obtain ⟨e⟩ := nonempty_algEquiv_appTop_pullback_puncturedSpectrum A hdepth B rfl
+  let e := algEquivAppTopPullbackPuncturedSpectrum A hdepth B rfl
   have := Module.Finite.equiv e.toLinearEquiv
   have hI : I ≤ maximalIdeal A := le_maximalIdeal (Ideal.Quotient.nontrivial_iff.mp inferInstance)
   exact (IsAdicComplete.map_algebraMap_iff I _).mpr
@@ -259,7 +270,7 @@ theorem exists_isWeaklyRegular_quotient_ker_appTop_pullback_fst_pow [IsNoetheria
     rw [← depth_quotSMulTop_succ_eq_depth hf hfm]
     exact hdepth'.trans le_self_add
   -- `Γ(W, 𝒪)` is `B` as an `A`-algebra, hence flat over `A`.
-  obtain ⟨e⟩ := nonempty_algEquiv_appTop_pullback_puncturedSpectrum A hdepthA B hφ
+  let e := algEquivAppTopPullbackPuncturedSpectrum A hdepthA B hφ
   have : Module.Flat A Γ(pullback (Spec.map (CommRingCat.ofHom (algebraMap A B)))
       (puncturedSpectrum A).ι, ⊤) :=
     Module.Flat.of_linearEquiv e.symm.toLinearEquiv
