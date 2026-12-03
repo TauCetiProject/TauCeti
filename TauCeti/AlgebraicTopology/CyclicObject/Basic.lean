@@ -6,21 +6,27 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicTopology.SimplicialObject.Basic
-public import Mathlib.CategoryTheory.Endomorphism
+public import Mathlib.CategoryTheory.Conj
 
 /-!
 # Cyclic objects via operators
 
 A `TauCeti.CyclicObject` is a `CategoryTheory.SimplicialObject` with cyclic operators satisfying
-the face, degeneracy, and order relations. `TauCeti.CyclicObject.map` postcomposes this data
-with a functor.
+the face, degeneracy, and order relations. This is the Connes–Loday operator presentation,
+using the convention `d₀ ∘ τₙ = dₙ` for `n ≥ 1`. The cyclic bar construction of an algebra
+gives cyclic data of this kind for cyclic homology. We do not construct Connes’ cyclic category
+`Λ` or prove the equivalence with functors `Λᵒᵖ ⥤ C`.
+
+`TauCeti.CyclicObject.map` postcomposes a cyclic object with a functor;
+`TauCeti.CyclicObject.map_id` and `TauCeti.CyclicObject.map_comp` give the identity and
+composition laws.
 -/
 
 public section
 
 open CategoryTheory Simplicial
 
-universe v v' u u'
+universe v v' v'' u u' u''
 
 namespace TauCeti
 
@@ -52,11 +58,22 @@ structure CyclicObject (C : Type u) [Category.{v} C] where
 
 namespace CyclicObject
 
-variable {C : Type u} [Category.{v} C] {D : Type u'} [Category.{v'} D]
+variable {C : Type u} [Category.{v} C]
+
+/-- Cyclic objects are equal if their underlying simplicial objects and cyclic operators agree. -/
+@[ext]
+theorem ext {X Y : CyclicObject C} (h : X.toSimplicial = Y.toSimplicial)
+    (ht : HEq X.t Y.t) : X = Y := by
+  cases X
+  cases Y
+  cases h
+  cases eq_of_heq ht
+  rfl
+
+variable {D : Type u'} [Category.{v'} D]
 
 /-- Postcompose a cyclic object with a functor, applying the functor to each cyclic operator. -/
-@[simps toSimplicial t]
-abbrev map (X : CyclicObject C) (F : C ⥤ D) : CyclicObject D where
+def map (X : CyclicObject C) (F : C ⥤ D) : CyclicObject D where
   toSimplicial := X.toSimplicial ⋙ F
   t n := F.mapEnd (X := X.toSimplicial _⦋n⦌) (X.t n)
   t_pow n := by
@@ -74,6 +91,33 @@ abbrev map (X : CyclicObject C) (F : C ⥤ D) : CyclicObject D where
   t_comp_σ_succ i := by
     simpa only [SimplicialObject.whiskering_obj_obj_σ, Functor.mapEnd_apply_asHom, F.map_comp]
       using congrArg (fun f => F.map f) (X.t_comp_σ_succ i)
+
+/-- The simplicial object underlying postcomposition is the composite functor. -/
+@[simp]
+lemma map_toSimplicial (X : CyclicObject C) (F : C ⥤ D) :
+    (X.map F).toSimplicial = X.toSimplicial ⋙ F := by
+  rfl
+
+/-- The rotation of a postcomposed cyclic object is the functorial image of the original
+rotation, transported along the equality of underlying simplicial objects. -/
+@[simp]
+lemma map_t (X : CyclicObject C) (F : C ⥤ D) (n : ℕ) :
+    (X.map F).t n =
+      (eqToIso (congrArg (fun S : SimplicialObject D ↦ S _⦋n⦌)
+        (X.map_toSimplicial F).symm)).conj
+        (F.mapEnd (X := X.toSimplicial _⦋n⦌) (X.t n)) := by
+  exact (Iso.refl_conj (F.mapEnd (X := X.toSimplicial _⦋n⦌) (X.t n))).symm
+
+/-- Postcomposing with the identity functor leaves a cyclic object unchanged. -/
+@[simp]
+lemma map_id (X : CyclicObject C) : X.map (𝟭 C) = X := by
+  exact CyclicObject.ext rfl (heq_of_eq rfl)
+
+/-- Postcomposing with a composite functor is the same as postcomposing with each in order. -/
+@[simp]
+lemma map_comp {E : Type u''} [Category.{v''} E] (X : CyclicObject C) (F : C ⥤ D)
+    (G : D ⥤ E) : X.map (F ⋙ G) = (X.map F).map G := by
+  exact CyclicObject.ext rfl (heq_of_eq rfl)
 
 end CyclicObject
 end TauCeti
