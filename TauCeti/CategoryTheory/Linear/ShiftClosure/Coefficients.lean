@@ -11,17 +11,15 @@ public import Mathlib.CategoryTheory.Linear.FunctorCategory
 /-!
 # Homogeneous coefficients as shifted natural transformations
 
-Suppose the full morphism modules of a graded category are linear over a graded
-commutative algebra `A`. A homogeneous coefficient `a` of degree `d` gives a natural
-transformation from the identity of the formal shift closure to its native shift by `d`.
+Suppose the full morphism modules of a graded category are linear over a semiring
+`A` with homogeneous coefficient submodules. A homogeneous coefficient `a` of degree `d` gives
+a natural transformation from the identity of the formal shift closure to its native shift by `d`.
 Its component is the map `X → X{-d}` with underlying morphism `a • 𝟙 X`.
 
 `coefficientAction` is linear on each coefficient piece. Its components multiply by
 native shifted composition, commute with all homogeneous morphisms without signs,
-and commute with shifts and linear graded functors. Composition on either side of
-a homogeneous morphism recovers the original coefficient action on the full hom
-module. Thus passage to degree-zero morphisms with formal shifts retains coefficients
-of nonzero degree.
+and commute with shifts and linear graded functors. Thus passage to degree-zero
+morphisms with formal shifts retains coefficients of nonzero degree.
 
 This is the unsigned internal grading convention: the centrality formula has no
 Koszul sign, even for odd coefficients and odd morphisms.
@@ -35,7 +33,7 @@ open CategoryTheory
 
 universe v u w wA
 
-variable {k : Type w} [CommRing k] {A : Type wA} [CommRing A] [Algebra k A]
+variable {k : Type w} [CommRing k] {A : Type wA} [Semiring A] [Module k A]
   {C : Type u} [Category.{v} C] [Preadditive C] [Linear k C] [Linear A C]
   (G : HomGrading k C) (𝒜 : ℤ → Submodule k A)
   [∀ X Y : C, IsScalarTower k A (X ⟶ Y)]
@@ -99,7 +97,7 @@ theorem coefficientAction_central {d e : ℤ} (a : 𝒜 d)
 
 /-- Shifting a coefficient map does not change its scalar identity. The equality
 includes the canonical comparison between the two orders of applying shifts. -/
-theorem coefficientAction_shift {d : ℤ} (a : 𝒜 d) (X : GradedShiftClosure G) (n : ℤ) :
+theorem coefficientAction_shift_app {d : ℤ} (a : 𝒜 d) (X : GradedShiftClosure G) (n : ℤ) :
     (shiftFunctor G n).map ((coefficientAction G 𝒜 d a).app X) ≫
         eqToHom (by
           simp only [shiftFunctor_eq, shiftFunctor_obj, shiftObj]
@@ -110,31 +108,32 @@ theorem coefficientAction_shift {d : ℤ} (a : 𝒜 d) (X : GradedShiftClosure G
   simp only [val_comp, shiftFunctor_map_val, coefficientAction_app_val, val_eqToHom]
   exact Category.comp_id ((a : A) • 𝟙 X.obj)
 
-section GradedAlgebra
+section GradedMonoid
 
-variable [GradedAlgebra 𝒜]
+variable [SetLike.GradedMonoid 𝒜]
 
 /-- The unit coefficient acts as the canonical map into the zero shift. -/
-@[simp] theorem coefficientAction_one (X : GradedShiftClosure G) :
-    (coefficientAction G 𝒜 0 ⟨1, SetLike.one_mem_graded 𝒜⟩).app X =
+@[simp] theorem coefficientAction_one_app (X : GradedShiftClosure G) :
+    (coefficientAction G 𝒜 0 1).app X =
       (shiftFunctorZeroIso G).inv.app X := by
   apply Subtype.ext
   simp
 
 /-- Multiplication of homogeneous coefficients is native shifted composition.
 The comparison in `ShiftedHom.comp` accounts for addition of the shifts. -/
-theorem coefficientAction_mul {d e : ℤ} (a : 𝒜 d) (b : 𝒜 e)
+theorem coefficientAction_mul_app {d e : ℤ} (a : 𝒜 d) (b : 𝒜 e)
     (X : GradedShiftClosure G) :
     (coefficientAction G 𝒜 (d + e)
-      ⟨(a : A) * (b : A), SetLike.mul_mem_graded a.property b.property⟩).app X =
+      (GradedMonoid.GMul.mul (A := fun i => 𝒜 i) a b)).app X =
         ShiftedHom.comp ((coefficientAction G 𝒜 d a).app X)
           ((coefficientAction G 𝒜 e b).app X) (add_comm e d) := by
   apply Subtype.ext
-  simp only [shiftedHom_comp_val, coefficientAction_app_val, Linear.smul_comp]
+  simp only [shiftedHom_comp_val, coefficientAction_app_val, SetLike.coe_gMul,
+    Linear.smul_comp]
   exact (mul_smul (a : A) (b : A) (𝟙 X.obj)).trans
     (congrArg ((a : A) • ·) (Category.id_comp ((b : A) • 𝟙 X.obj))).symm
 
-end GradedAlgebra
+end GradedMonoid
 
 section Functor
 
@@ -150,7 +149,7 @@ variable {D : Type u'} [Category.{v'} D] [Preadditive D] [Linear k D] [Linear A 
 
 /-- A linear graded functor preserves the shifted coefficient maps, using the
 object comparison that commutes its formal-shift extension with shifts. -/
-theorem map_coefficientAction {d : ℤ} (a : 𝒜 d) (X : GradedShiftClosure G) :
+@[simp] theorem map_coefficientAction_app {d : ℤ} (a : 𝒜 d) (X : GradedShiftClosure G) :
     (F.mapGradedShiftClosure G H hF).map ((coefficientAction G 𝒜 d a).app X) =
       (coefficientAction H 𝒜 d a).app ((F.mapGradedShiftClosure G H hF).obj X) := by
   apply Subtype.ext
