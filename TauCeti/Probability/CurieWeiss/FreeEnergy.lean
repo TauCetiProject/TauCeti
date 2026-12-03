@@ -32,7 +32,8 @@ magnetisation density, and this file defines them and develops their basic theor
 * `TauCeti.CurieWeiss.pressure β h` is the variational pressure
   `ψ(β, h) = max_{m ∈ [-1, 1]} (h m - f_β(m))`. The maximum is attained
   (`TauCeti.CurieWeiss.isGreatest_pressure`), the pressure is convex in the field
-  (`TauCeti.CurieWeiss.convexOn_pressure`), at zero field it is minus the minimum of the free
+  (`TauCeti.CurieWeiss.convexOn_pressure`) and monotone on the nonnegative half-line
+  (`TauCeti.CurieWeiss.monotoneOn_pressure`). At zero field it is minus the minimum of the free
   energy (`TauCeti.CurieWeiss.pressure_zero_right`), and at `β = 0` it is the pressure
   `log (2 cosh h)` of independent spins (`TauCeti.CurieWeiss.pressure_zero_left`).
 * `TauCeti.CurieWeiss.rateFunction β h m = f_β(m) - h m + ψ(β, h)` is the rate function of the
@@ -181,6 +182,23 @@ theorem convexOn_pressure (β : ℝ) : ConvexOn ℝ univ (pressure β) := by
     _ ≤ a * pressure β h₁ + b * pressure β h₂ := by
         gcongr
         exacts [le_pressure β h₁ hm, le_pressure β h₂ hm]
+
+/-- At fixed inverse temperature `β`, the variational pressure is monotone on nonnegative fields. -/
+theorem monotoneOn_pressure (β : ℝ) : MonotoneOn (pressure β) (Ici 0) := by
+  intro x hx y _ hxy
+  refine pressure_le_iff.mpr fun m hm ↦ ?_
+  have hmabs : |m| ∈ Icc (-1 : ℝ) 1 :=
+    ⟨neg_nonpos.mpr zero_le_one |>.trans (abs_nonneg m), abs_le.mpr hm⟩
+  have hx0 : 0 ≤ x := hx
+  have hmle : m ≤ |m| := le_abs_self m
+  have hmul : x * m ≤ y * |m| := by
+    calc
+      x * m ≤ x * |m| := by gcongr
+      _ ≤ y * |m| := by gcongr
+  calc
+    x * m - freeEnergy β m ≤ y * |m| - freeEnergy β m := sub_le_sub_right hmul _
+    _ = y * |m| - freeEnergy β |m| := by rw [freeEnergy_abs]
+    _ ≤ pressure β y := le_pressure β y hmabs
 
 /-- **The pressure at zero field** is minus the minimum of the free energy on `[-1, 1]`. -/
 theorem pressure_zero_right (β : ℝ) : pressure β 0 = -sInf (freeEnergy β '' Icc (-1) 1) := by
