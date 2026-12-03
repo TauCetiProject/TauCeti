@@ -22,7 +22,7 @@ a simple graph `G`. The graph is read as a list of conditional independences in 
   `{v} ⊥ V \ ({v} ∪ N(v)) | N(v)`.
 * `p` is *globally Markov* for `G` when `A ⊥ B | S` whenever `S` separates `A` from `B` in `G`.
   Requiring this only for pairwise disjoint `A`, `B`, `S` gives the same property
-  (`SimpleGraph.isGlobalMarkov_iff_of_disjoint`).
+  (`SimpleGraph.isGlobalMarkov_iff_forall_disjoint`).
 
 For every law the global property implies the local one, since the neighbours of `v` separate `v`
 from the remaining vertices, and the local property implies the pairwise one, by weak union and
@@ -91,7 +91,7 @@ def IsLocalMarkov (G : SimpleGraph V) [DecidableRel G.Adj] (p : (∀ v, X v) →
   ∀ v, CondIndep p {v} (insert v (G.neighborFinset v))ᶜ (G.neighborFinset v)
 
 /-- The law `p` is *globally Markov* for `G` when `A ⊥ B | S` whenever `S` separates `A` from `B`
-in `G`. The sets need not be disjoint; see `SimpleGraph.isGlobalMarkov_iff_of_disjoint`. -/
+in `G`. The sets need not be disjoint; see `SimpleGraph.isGlobalMarkov_iff_forall_disjoint`. -/
 def IsGlobalMarkov (G : SimpleGraph V) (p : (∀ v, X v) → ℝ≥0) : Prop :=
   ∀ ⦃A B S : Finset V⦄, G.IsVertexSetSeparator S A B → CondIndep p A B S
 
@@ -111,7 +111,7 @@ theorem isGlobalMarkov_def : G.IsGlobalMarkov p ↔
 
 /-- The global Markov property holds as soon as `A ⊥ B | S` for pairwise disjoint `A`, `B`, `S`
 with `S` separating `A` from `B`. -/
-theorem isGlobalMarkov_iff_of_disjoint : G.IsGlobalMarkov p ↔
+theorem isGlobalMarkov_iff_forall_disjoint : G.IsGlobalMarkov p ↔
     ∀ ⦃A B S : Finset V⦄, Disjoint A B → Disjoint A S → Disjoint B S →
       G.IsVertexSetSeparator S A B → CondIndep p A B S := by
   refine ⟨fun h A B S _ _ _ hsep => h hsep, fun h A B S hsep => ?_⟩
@@ -260,7 +260,7 @@ private theorem IsPairwiseMarkov.condIndep_of_pos (h : G.IsPairwiseMarkov p) (hp
 /-- **Pearl–Paz.** A positive law that is pairwise Markov for `G` is globally Markov for `G`. -/
 theorem IsPairwiseMarkov.isGlobalMarkov_of_pos (h : G.IsPairwiseMarkov p) (hp : ∀ x, 0 < p x) :
     G.IsGlobalMarkov p := by
-  refine isGlobalMarkov_iff_of_disjoint.2 fun A B S _ hAS hBS hsep => ?_
+  refine isGlobalMarkov_iff_forall_disjoint.2 fun A B S _ hAS hBS hsep => ?_
   clear ‹Disjoint A B›
   induction hn : #Sᶜ using Nat.strong_induction_on generalizing A B S with
   | _ n ih =>

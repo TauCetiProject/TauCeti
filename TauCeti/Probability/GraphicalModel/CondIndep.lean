@@ -202,6 +202,7 @@ theorem condIndep_of_subset (h : A ⊆ S) : CondIndep p A B S := fun x => by
   rw [union_right_comm, union_eq_right.2 h, union_comm S B]
 
 /-- Conditional independence given `S` only depends on the variables of `A` and `B` outside `S`. -/
+@[simp]
 theorem condIndep_sdiff_iff : CondIndep p (A \ S) (B \ S) S ↔ CondIndep p A B S := by
   have h : A \ S ∪ B \ S ∪ S = A ∪ B ∪ S := by
     ext v

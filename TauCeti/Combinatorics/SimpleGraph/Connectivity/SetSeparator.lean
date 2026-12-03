@@ -108,6 +108,18 @@ theorem IsVertexSetSeparator.anti (h : G.IsVertexSetSeparator S A B) (hA : A' �
     (hB : B' ⊆ B) : G.IsVertexSetSeparator S A' B' := fun a ha b hb =>
   h a (hA ha) b (hB hb)
 
+/-- A set separates `A ∪ A'` from `B` exactly when it separates both `A` and `A'` from `B`. -/
+@[simp]
+theorem isVertexSetSeparator_union_left_iff : G.IsVertexSetSeparator S (A ∪ A') B ↔
+    G.IsVertexSetSeparator S A B ∧ G.IsVertexSetSeparator S A' B := by
+  simp only [isVertexSetSeparator_def, Set.forall_mem_union]
+
+/-- A set separates `A` from `B ∪ B'` exactly when it separates `A` from both `B` and `B'`. -/
+@[simp]
+theorem isVertexSetSeparator_union_right_iff : G.IsVertexSetSeparator S A (B ∪ B') ↔
+    G.IsVertexSetSeparator S A B ∧ G.IsVertexSetSeparator S A B' := by
+  simp only [isVertexSetSeparator_comm (A := A), isVertexSetSeparator_union_left_iff]
+
 /-- A separator of `A` from `B` contains every common vertex of `A` and `B`, which is joined to
 itself by the walk of length `0`. -/
 theorem IsVertexSetSeparator.inter_subset (h : G.IsVertexSetSeparator S A B) : A ∩ B ⊆ S :=
