@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.NumberTheory.RamificationInertia.Inertia
+public import Mathlib.RingTheory.RamificationInertia.Inertia
 public import TauCeti.RingTheory.Ideal.FiniteQuotient
 public import TauCeti.RingTheory.Ideal.Quotient.Frobenius
 import Mathlib.Data.ZMod.QuotientRing
