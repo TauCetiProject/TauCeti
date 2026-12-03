@@ -57,9 +57,6 @@ of bounded degree and bounded house.
 * `TauCeti.one_le_house`, `TauCeti.house_eq_one_iff`: a nonzero algebraic integer has house at
   least `1`, and Kronecker's theorem, an algebraic integer has house `1` exactly when it is a root
   of unity.
-* `TauCeti.eq_zero_of_isIntegral_of_all_embeddings_coord_abs_le_two_thirds`: an algebraic
-  integer vanishes if both coordinates of every conjugate have absolute value at most `2 / 3`,
-  by `NumberField.exists_conjugate_one_le_norm`.
 * `TauCeti.exists_algEquiv_one_le_norm`: a nonzero algebraic integer of a finite normal subfield
   `L` of `ℂ` has a Galois conjugate over `ℚ` of modulus at least `1`.
 * `TauCeti.house_le_mahlerMeasure`,
@@ -305,22 +302,6 @@ theorem one_le_house {x : F} (hx : IsIntegral ℤ x) (h0 : x ≠ 0) : 1 ≤ hous
   rw [house_coe]
   rw [← IntermediateField.algebraMap_apply, isIntegral_algebraMap_iff] at hx
   exact NumberField.one_le_house_of_isIntegral hx (by simpa using h0)
-
-/-- An algebraic integer in a number field is zero if both coordinates of every complex
-conjugate have absolute value at most `2 / 3` (Evertse, *Diophantine Approximation*, Lemma 3.19). -/
-theorem eq_zero_of_isIntegral_of_all_embeddings_coord_abs_le_two_thirds
-    {K : Type*} [Field K] [NumberField K] {x : K} (hx : IsIntegral ℤ x)
-    (h : ∀ σ : K →ₐ[ℚ] ℂ, |(σ x).re| ≤ 2 / 3 ∧ |(σ x).im| ≤ 2 / 3) : x = 0 := by
-  by_contra h0
-  have hx0 : (⟨x, hx⟩ : NumberField.RingOfIntegers K) ≠ 0 := fun he ↦ h0 congr(Subtype.val $he)
-  obtain ⟨σ, hσ⟩ := NumberField.exists_conjugate_one_le_norm hx0
-  obtain ⟨hre, him⟩ := h σ.toRatAlgHom
-  have habs : |(2 / 3 : ℝ)| = 2 / 3 := abs_of_nonneg (by positivity)
-  have hre_sq : (σ x).re ^ 2 ≤ (2 / 3 : ℝ) ^ 2 := sq_le_sq.mpr (hre.trans_eq habs.symm)
-  have him_sq : (σ x).im ^ 2 ≤ (2 / 3 : ℝ) ^ 2 := sq_le_sq.mpr (him.trans_eq habs.symm)
-  have hnorm_sq : 1 ≤ ‖σ x‖ ^ 2 := one_le_pow₀ hσ
-  rw [Complex.sq_norm, Complex.normSq_apply] at hnorm_sq
-  nlinarith only [hre_sq, him_sq, hnorm_sq]
 
 /-- **A Galois conjugate of modulus at least `1`.** A nonzero algebraic integer `x` of a finite
 normal subfield `L` of `ℂ` has a Galois conjugate `τ x`, for some `τ ∈ Gal(L/ℚ)`, of modulus at

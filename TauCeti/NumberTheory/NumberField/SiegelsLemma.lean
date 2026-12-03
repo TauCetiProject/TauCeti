@@ -45,6 +45,8 @@ most `2 / 3` in absolute value, because then every conjugate has modulus at most
 * `NumberField.mixedEmbedding.stdBasis_repr_mulVec_intCast`: the `stdBasis` coordinates of the
   mixed embedding of `a *ᵥ x`, for an integer vector `x`, are `ℤ`-linear combinations of those of
   the entries of `a`.
+* `NumberField.RingOfIntegers.eq_zero_of_forall_norm_lt_one`: an algebraic integer whose
+  conjugates all have modulus less than `1` is zero.
 * `NumberField.RingOfIntegers.eq_zero_of_abs_stdBasis_repr_le`: an algebraic integer whose
   `stdBasis` coordinates are all at most `2 / 3` in absolute value is zero.
 * `NumberField.RingOfIntegers.eq_zero_of_abs_re_le_of_abs_im_le`: an algebraic integer whose
@@ -117,17 +119,22 @@ open mixedEmbedding
 
 namespace RingOfIntegers
 
+/-- An algebraic integer is zero if all its complex conjugates have modulus less than `1`,
+by `NumberField.exists_conjugate_one_le_norm`. -/
+theorem eq_zero_of_forall_norm_lt_one {x : 𝓞 K} (h : ∀ σ : K →+* ℂ, ‖σ x‖ < 1) : x = 0 := by
+  by_contra hx
+  obtain ⟨σ, hσ⟩ := exists_conjugate_one_le_norm hx
+  exact (h σ).not_ge hσ
+
 /-- An algebraic integer whose real coordinates `(stdBasis K).repr (mixedEmbedding K x)` are all
 at most `2 / 3` in absolute value is zero: each of its conjugates then has modulus at most
 `2 √2 / 3 < 1`. -/
 theorem eq_zero_of_abs_stdBasis_repr_le {x : 𝓞 K}
     (h : ∀ r, |(stdBasis K).repr (mixedEmbedding K (x : K)) r| ≤ 2 / 3) : x = 0 := by
-  by_contra hx
-  obtain ⟨σ, hσ⟩ := exists_conjugate_one_le_norm hx
+  refine eq_zero_of_forall_norm_lt_one fun σ ↦ ?_
   have hsqrt : √2 * (2 / 3) < 1 := by
     nlinarith [Real.sq_sqrt (zero_le_two : (0 : ℝ) ≤ 2), Real.sqrt_nonneg 2]
-  rw [← InfinitePlace.apply, ← normAtPlace_apply] at hσ
-  refine hσ.not_gt ?_
+  rw [← InfinitePlace.apply, ← normAtPlace_apply]
   by_cases hw : IsReal (InfinitePlace.mk σ)
   · rw [normAtPlace_apply_of_isReal hw, Real.norm_eq_abs, ← stdBasis_apply_isReal]
     exact (h _).trans_lt (by norm_num)
