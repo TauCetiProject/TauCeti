@@ -5,11 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.ConcreteCategory.EpiMono
 public import Mathlib.CategoryTheory.Limits.ConcreteCategory.Basic
+public import Mathlib.CategoryTheory.Limits.Shapes.BinaryBiproducts
 public import Mathlib.CategoryTheory.Limits.Shapes.Products
 
 /-!
-# Limits and filtered colimits in concrete categories
+# Limits, filtered colimits and biproducts in concrete categories
 
 The `j`-th coordinate of the image of an element under the map `IsLimit.map c hd α` between limit
 cones in a concrete category is the image under `α j` of its `j`-th coordinate
@@ -20,6 +22,9 @@ from some stage (Mathlib's `CategoryTheory.Limits.Concrete.isColimit_exists_rep`
 elements then come from a common stage, obtained by bounding their stages in the filtered
 category.
 
+When the forgetful functor reflects isomorphisms, as for modules, the biproduct `biprod.map f g`
+of two morphisms is bijective exactly when both morphisms are.
+
 ## Main results
 
 * `CategoryTheory.Limits.IsLimit.map_π_apply`: the elementwise form of
@@ -28,6 +33,8 @@ category.
   elements with families of elements when the forgetful functor preserves the product.
 * `CategoryTheory.Limits.Concrete.isColimit_exists_rep_fin`: finitely many elements of the point
   of a colimit cocone of a filtered diagram come from a common stage.
+* `CategoryTheory.Limits.Concrete.biprod_map_bijective_iff`: `biprod.map f g` is bijective if and
+  only if `f` and `g` are.
 -/
 
 public section
@@ -85,5 +92,16 @@ theorem isColimit_exists_rep_fin {C : Type*} [Category C]
   have hO (i : ι) : j i ∈ O := Finset.mem_image_of_mem j (Finset.mem_univ i)
   refine ⟨IsFiltered.sup O ∅, fun i => F.map (IsFiltered.toSup O ∅ (hO i)) (y i), fun i => ?_⟩
   rw [← hy i, ← c.w (IsFiltered.toSup O ∅ (hO i)), ConcreteCategory.comp_apply]
+
+/-- When the forgetful functor reflects isomorphisms, the biproduct `biprod.map f g` of two
+morphisms is bijective if and only if both morphisms are. -/
+theorem biprod_map_bijective_iff {C : Type*} [Category C]
+    {FC : C → C → Type*} {CC : C → Type*} [∀ X Y, FunLike (FC X Y) (CC X) (CC Y)]
+    [ConcreteCategory C FC] [(forget C).ReflectsIsomorphisms] [HasZeroMorphisms C]
+    [HasBinaryBiproducts C] {X Y X' Y' : C} (f : X ⟶ X') (g : Y ⟶ Y') :
+    Function.Bijective (biprod.map f g) ↔ Function.Bijective f ∧ Function.Bijective g := by
+  simp only [← ConcreteCategory.isIso_iff_bijective]
+  exact ⟨fun _ ↦ ⟨isIso_left_of_isIso_biprod_map f g, isIso_right_of_isIso_biprod_map f g⟩,
+    fun ⟨_, _⟩ ↦ (biprod.mapIso (asIso f) (asIso g)).isIso_hom⟩
 
 end CategoryTheory.Limits.Concrete

@@ -14,19 +14,20 @@ import TauCeti.SetTheory.Cardinal.Finite
 /-!
 # The partial virtual complexes are homotopy K-sheaves
 
-Let `𝒜` be an implicit atlas of virtual dimension `d` on a locally compact Hausdorff space `X`, and
+Let `𝒜` be an implicit atlas of virtual dimension `d` on a locally compact Hausdorff space `X`,
+with or without boundary, through its core `TauCeti.ImplicitAtlas.Core`, and
 let `I ⊆ J ⊆ B` be finite sets of indices. The partial virtual complex `R_IJ` of `𝒜`
-(`TauCeti.ImplicitAtlas.partialVirtualComplex`) is the K-presheaf of cochain complexes
+(`TauCeti.ImplicitAtlas.Core.partialVirtualComplex`) is the K-presheaf of cochain complexes
 
 `K ↦ C_(d + m_B - •)(D_(I,J,B), D_(I,J,B) ∖ Z_K; o_(E_B)^∨)^(Γ_B)`
 
 of invariant relative chains on the deformation space `D_(I,J,B)`, relative to the complement of
 the support `Z_K` of `K`. This file proves that it is a homotopy K-sheaf
-(`TauCeti.ImplicitAtlas.isHomotopyKSheaf_partialVirtualComplex`), for coefficients in a commutative
-ring `k` in which the orders of the isotropy groups are units. This is the first part of Pardon's
-partial purity (Pardon, Section 4.3): it is the hypothesis under which the sheaf theory of homotopy
-K-sheaves, and with it the comparison of virtual and Čech cohomology, applies to the partial
-complexes. The argument has two steps.
+(`TauCeti.ImplicitAtlas.Core.isHomotopyKSheaf_partialVirtualComplex`), for coefficients in a
+commutative ring `k` in which the orders of the isotropy groups are units. This is the first part of
+Pardon's partial purity (Pardon, Section 4.3): it is the hypothesis under which the sheaf theory of
+homotopy K-sheaves, and with it the comparison of virtual and Čech cohomology, applies to the
+partial complexes. The argument has two steps.
 
 * **Relative chains along the supports.** Before taking invariants, the complexes
   `C_(d + m_B - •)(D, D ∖ Z_K; o_(E_B)^∨)` are relative singular chains along the closed sets
@@ -34,20 +35,20 @@ complexes. The argument has two steps.
   Lemma A.6.3 (`TauCeti.isHomotopyKSheaf_localChainKPresheaf`). Its hypotheses on `K ↦ Z_K` hold:
   `Z_K` is the set of points `(0, t, x)` with `ψ_∅J(x) ∈ K`, a preimage of `K`, so it is empty for
   `K = ∅` and takes unions to unions and intersections to intersections
-  (`TauCeti.ImplicitAtlas.deformationSupport_union`,
-  `TauCeti.ImplicitAtlas.deformationSupport_inter`); it is closed
-  (`TauCeti.ImplicitAtlas.isClosed_deformationSupport`); and a compact set `T ⊆ D` disjoint from
-  `Z_K` is disjoint from `Z_L` for a compact neighbourhood `L` of `K`
-  (`TauCeti.ImplicitAtlas.exists_mem_compactNhds_disjoint_deformationSupport`), since the points of
-  `T` with `e = 0` lie over a compact subset of `X` disjoint from `K`.
+  (`TauCeti.ImplicitAtlas.Core.deformationSupport_union`,
+  `TauCeti.ImplicitAtlas.Core.deformationSupport_inter`); it is closed
+  (`TauCeti.ImplicitAtlas.Core.isClosed_deformationSupport`); and a compact set `T ⊆ D` disjoint
+  from `Z_K` is disjoint from `Z_L` for a compact neighbourhood `L` of `K`
+  (`TauCeti.ImplicitAtlas.Core.exists_mem_compactNhds_disjoint_deformationSupport`), since the
+  points of `T` with `e = 0` lie over a compact subset of `X` disjoint from `K`.
 * **Invariants.** When the order of `Γ_B` is a unit of `k`, averaging over `Γ_B` retracts the
   chains onto the invariant chains, naturally in the pair
   (`CategoryTheory.Limits.SingleObj.limRetract`). So `R_IJ` is a retract of the K-presheaf of all
-  chains (`TauCeti.ImplicitAtlas.invariantChainsRetract`), and a retract of a homotopy
+  chains (`TauCeti.ImplicitAtlas.Core.invariantChainsRetract`), and a retract of a homotopy
   K-sheaf is a homotopy K-sheaf (`TopCat.KPresheaf.IsHomotopyKSheaf.of_retract`).
 
 The same holds for the invariant chains placed in the cochain degrees `n - •` for any integer `n`
-(`TauCeti.ImplicitAtlas.isHomotopyKSheaf_deformationPairPresheaf_comp_invariantChainsFunctor`).
+(`TauCeti.ImplicitAtlas.Core.isHomotopyKSheaf_deformationPairPresheaf_comp_invariantChainsFunctor`).
 In the flag total of the virtual cochain complex, a flag of length `p` reads the partial complexes
 in cochain degrees `d + m_B - p - •`.
 
@@ -56,15 +57,15 @@ are not treated here.
 
 ## Main results
 
-* `TauCeti.ImplicitAtlas.deformationPairChainsIso`: before taking invariants, the chains of the
+* `TauCeti.ImplicitAtlas.Core.deformationPairChainsIso`: before taking invariants, the chains of the
   deformation pairs are the relative chains along the supports `Z_K`.
-* `TauCeti.ImplicitAtlas.invariantChainsRetract`: the invariant chains of the deformation pairs,
-  in particular the partial virtual complex, are a retract of the K-presheaf of relative chains
-  along the supports.
-* `TauCeti.ImplicitAtlas.isHomotopyKSheaf_deformationPairPresheaf_comp_invariantChainsFunctor`:
+* `TauCeti.ImplicitAtlas.Core.invariantChainsRetract`: the invariant chains of the deformation
+  pairs, in particular the partial virtual complex, are a retract of the K-presheaf of relative
+  chains along the supports.
+* `TauCeti.ImplicitAtlas.Core.isHomotopyKSheaf_deformationPairPresheaf_comp_invariantChainsFunctor`:
   the invariant chains of the deformation pairs, in any cochain degrees, are a homotopy K-sheaf.
-* `TauCeti.ImplicitAtlas.isHomotopyKSheaf_partialVirtualComplex`: the partial virtual complex is a
-  homotopy K-sheaf.
+* `TauCeti.ImplicitAtlas.Core.isHomotopyKSheaf_partialVirtualComplex`: the partial virtual complex
+  is a homotopy K-sheaf.
 
 ## References
 
@@ -88,7 +89,11 @@ variable {A : Type u} [DecidableEq A] {Γ : A → Type u} [∀ α, Group (Γ α)
   [∀ α, FiniteDimensional ℝ (E α)] {ρ : ∀ α, Representation ℝ (Γ α) (E α)}
   {T : Finset A → Type u} [∀ I, TopologicalSpace (T I)] [∀ I, T2Space (T I)]
   {act : ∀ I : Finset A, ((α : I) → Γ α) →* (T I ≃ₜ T I)}
-  {X : Type u} [TopologicalSpace X] {d : ℤ} (𝒜 : ImplicitAtlas Γ E ρ T act X d)
+  {X : Type u} [TopologicalSpace X]
+
+namespace Core
+
+variable (𝒜 : ImplicitAtlas.Core Γ E ρ T act X)
 
 /-! ### The supports along the compact sets of the base -/
 
@@ -186,11 +191,13 @@ orders of the isotropy groups are units, the partial virtual complex
 `K ↦ C_(d + m_B - •)(D_(I,J,B), D_(I,J,B) ∖ Z_K; o_(E_B)^∨)^(Γ_B)` is a homotopy K-sheaf: it is a
 retract of the relative chains along the supports `Z_K`, which form one by Pardon's
 Lemma A.6.3. -/
-theorem isHomotopyKSheaf_partialVirtualComplex [T2Space X] [LocallyCompactSpace X]
+theorem isHomotopyKSheaf_partialVirtualComplex [T2Space X] [LocallyCompactSpace X] (d : ℤ)
     (I : Finset A) {J B : Finset A} (hJB : J ⊆ B) :
-    (𝒜.partialVirtualComplex k I hJB).IsHomotopyKSheaf :=
+    (𝒜.partialVirtualComplex k d I hJB).IsHomotopyKSheaf :=
   𝒜.isHomotopyKSheaf_deformationPairPresheaf_comp_invariantChainsFunctor hΓ I hJB _
 
 end Complexes
+
+end Core
 
 end TauCeti.ImplicitAtlas

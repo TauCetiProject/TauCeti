@@ -66,7 +66,8 @@ theorem aeval_derivative_mem_differentIdeal_of_aeval_eq_zero {x : B}
   have : FiniteDimensional K L := by
     have := IntermediateField.adjoin.finiteDimensional hint
     rw [htop] at this
-    exact LinearEquiv.finiteDimensional IntermediateField.topEquiv.toLinearEquiv
+    exact LinearEquiv.finiteDimensional
+      (LinearEquiv.ofClass (IntermediateField.topEquiv (F := K) (E := L)))
   have hf : aeval x (derivative (minpoly A x)) ∈ differentIdeal A B := by
     by_cases hsep : Algebra.IsSeparable K L
     · exact aeval_derivative_mem_differentIdeal A K L x hx

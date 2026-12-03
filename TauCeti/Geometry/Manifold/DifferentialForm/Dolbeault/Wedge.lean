@@ -162,7 +162,7 @@ theorem wedgeWith_mk (μ : F →L[ℂ] G →L[ℂ] H) (p q r s : ℕ)
     wedgeWith μ p q r s (mk p q φ) (mk r s ψ) =
       mk (p + r) (q + s) (closedForms.wedgeWith μ p q r s φ ψ) := by
   rw [← quotientEquiv_mk p q φ, ← quotientEquiv_mk r s ψ]
-  simp only [wedgeWith, LinearMap.compl₁₂_apply, LinearEquiv.coe_coe,
+  simp only [wedgeWith, LinearMap.compl₁₂_apply, LinearEquiv.coe_toLinearMap,
     LinearEquiv.symm_apply_apply]
   exact LinearMap.liftQ₂_mk _ _ φ ψ
 

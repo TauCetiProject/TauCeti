@@ -108,7 +108,7 @@ theorem IsPrimitive.inf_le_iff {P : Ideal R} (hP : P.IsPrimitive)
     by_cases hJ : J.asIdeal ≤ P
     · exact Or.inr hJ
     · left
-      obtain ⟨b, hb, hbP⟩ := IsConcreteLE.not_le_iff_exists.mp hJ
+      obtain ⟨b, hb, hbP⟩ := not_le_iff_exists_mem_notMem.mp hJ
       intro a ha
       refine (hP.mem_or_mem_of_forall_mul_mul_mem fun r ↦ ?_).resolve_right hbP
       exact h ⟨I.mul_mem_right _ _ (I.mul_mem_right _ _ ha), J.mul_mem_left _ _ hb⟩

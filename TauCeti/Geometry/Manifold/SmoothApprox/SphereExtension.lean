@@ -5,6 +5,7 @@ Authors: Axel Delaval, Zhiyuan Zhang, Leheng Chen
 -/
 module
 
+public import TauCeti.Analysis.Normed.Module.Ball.Opens
 public import TauCeti.Geometry.Manifold.Instances.Sphere
 public import TauCeti.Geometry.Manifold.SmoothApprox.Basic
 public import TauCeti.Topology.Homotopy.Extension.Ball
@@ -66,16 +67,16 @@ private theorem exists_contMDiff_homotopicRel_radial
     (hf : ContMDiff (𝓡 n) J m f) {r : ℝ} (hr : 0 < r) :
     ∃ g : C(E, M), ContMDiff 𝓘(ℝ, E) J m g ∧
       (F.comp (dilatedRadialRetraction (2 / r))).HomotopicRel g {x | r ≤ ‖x‖} ∧
-      ∀ x : (⟨{0}ᶜ, isOpen_compl_singleton⟩ : Opens E), r ≤ ‖(x : E)‖ →
+      ∀ x : TauCeti.puncturedSpace E, r ≤ ‖(x : E)‖ →
         g x = f (TauCeti.normalizeSphereMap (n := n) (m := (m : ℕ∞ω)) x) := by
   have : FiniteDimensional ℝ E := .of_fact_finrank_eq_succ n
   let P : C(E, closedBall (0 : E) 1) := dilatedRadialRetraction (2 / r)
   let G := F.comp P
   let U : Opens E := ⟨{x | r / 2 < ‖x‖}, isOpen_lt continuous_const continuous_norm⟩
-  let V : Opens E := ⟨{0}ᶜ, isOpen_compl_singleton⟩
+  let V := TauCeti.puncturedSpace E
   have hUV : (U : Set E) ⊆ V := by
     intro x hx
-    exact (norm_pos_iff.1 ((half_pos hr).trans hx))
+    exact TauCeti.mem_puncturedSpace.mpr (norm_pos_iff.1 ((half_pos hr).trans hx))
   have hrad (x : V) (hx : r / 2 ≤ ‖(x : E)‖) :
       G x = f (TauCeti.normalizeSphereMap (n := n) (m := (m : ℕ∞ω)) x) := by
     have hlarge : 1 ≤ (2 / r) * ‖(x : E)‖ := by
@@ -122,7 +123,7 @@ theorem exists_contMDiff_extension_homotopicRel
     ∃ g : C(E, M), ContMDiff 𝓘(ℝ, E) J m g ∧
       F.HomotopicRel (g.comp (ContinuousMap.subtypeVal _))
         (Subtype.val ⁻¹' sphere (0 : E) 1) ∧
-      ∀ x : (⟨{0}ᶜ, isOpen_compl_singleton⟩ : Opens E), r ≤ ‖(x : E)‖ →
+      ∀ x : TauCeti.puncturedSpace E, r ≤ ‖(x : E)‖ →
         g x = f (TauCeti.normalizeSphereMap (n := n) (m := (m : ℕ∞ω)) x) := by
   let ρ := min r 1
   have hρ : 0 < ρ := lt_min hr zero_lt_one

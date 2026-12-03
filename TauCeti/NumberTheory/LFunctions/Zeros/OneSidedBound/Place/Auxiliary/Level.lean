@@ -109,10 +109,10 @@ private theorem auxiliaryLevelFactor_notMem_sq (w : HeightOneSpectrum (𝓞 E)) 
   have hM : (D.p₀ : 𝓞 E) * D.p₁ ∉ w.asIdeal ^ 2 := by
     rcases D.liesOver_of_auxiliaryLevelFactor_mem hw with h | h
     · let : Fact D.p₀.Prime := ⟨D.prime_p₀⟩
-      exact hlocal D.p₀_ne_p₁ D.prime_p₁ D.p₀_modEq_q₂
+      exact hlocal D.p₀_ne_p₁ D.prime_p₁ D.p₀_modEq_one_q₂
     · let : Fact D.p₁.Prime := ⟨D.prime_p₁⟩
       simpa only [mul_comm (D.p₁ : 𝓞 E)] using
-        hlocal D.p₀_ne_p₁.symm D.prime_p₀ D.p₁_modEq_q₂
+        hlocal D.p₀_ne_p₁.symm D.prime_p₀ D.p₁_modEq_one_q₂
   exact hM (D.auxiliaryLevelFactor_mul ▸ (w.asIdeal ^ 2).mul_mem_right _ hsq)
 
 /-- The auxiliary level ideal is the product of the prime ideals containing the factor,
@@ -148,10 +148,10 @@ private theorem auxiliaryPrime_spec {w : HeightOneSpectrum (𝓞 E)}
     exact ⟨hn, by simpa only [hn] using And.intro h hs⟩
   rcases D.liesOver_of_auxiliaryLevelFactor_mem hw with h | h
   · let : Fact D.p₀.Prime := ⟨D.prime_p₀⟩
-    obtain ⟨hn, hs⟩ := hlocal h D.p₀_modEq_q₂
+    obtain ⟨hn, hs⟩ := hlocal h D.p₀_modEq_one_q₂
     exact ⟨Or.inl hn, hs⟩
   · let : Fact D.p₁.Prime := ⟨D.prime_p₁⟩
-    obtain ⟨hn, hs⟩ := hlocal h D.p₁_modEq_q₂
+    obtain ⟨hn, hs⟩ := hlocal h D.p₁_modEq_one_q₂
     exact ⟨Or.inr hn, hs⟩
 
 /-- Each selected residue field has cardinality one of the two auxiliary primes. -/

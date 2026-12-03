@@ -581,11 +581,8 @@ theorem exists_eqOn_and_comp_hyperplaneReflection_eq_neg_and_memLp [NormedSpace 
     at hgp hgle
   refine ⟨fun x => H.indicator f x - H.indicator (fun y => T (f y)) (hyperplaneReflection ν c x),
     fun x hx => ?_, fun x => ?_, hgp, hgle⟩
-  · -- The reflection of a point of `H` lies outside `H`.
-    have hnotH : hyperplaneReflection ν c x ∉ H := by
-      rw [hH, not_lt]
-      exact ((inner_hyperplaneReflection_lt_iff hν c).2 ((hH x).1 hx)).le
-    simp only [Set.indicator_of_mem hx, Set.indicator_of_notMem hnotH, sub_zero]
+  · simp only [Set.indicator_of_mem hx,
+      Set.indicator_of_notMem (hyperplaneReflection_notMem hν hH hx), sub_zero]
   · simp only [hyperplaneReflection_hyperplaneReflection]
     by_cases h1 : x ∈ H <;> by_cases h2 : hyperplaneReflection ν c x ∈ H <;>
       simp [Set.indicator_of_mem, Set.indicator_of_notMem, h1, h2, hT]
