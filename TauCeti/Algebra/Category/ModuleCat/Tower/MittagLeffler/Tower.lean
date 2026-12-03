@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Category.ModuleCat.Abelian
-public import Mathlib.Algebra.Category.ModuleCat.Subobject
-public import TauCeti.Algebra.Category.ModuleCat.Tower.MittagLeffler
+public import TauCeti.Algebra.Category.ModuleCat.Subobject
+public import TauCeti.Algebra.Category.ModuleCat.Tower.MittagLeffler.Basic
 public import TauCeti.CategoryTheory.Functor.MittagLefflerTower
 
 /-!
@@ -17,13 +16,12 @@ A tower of modules `F : ℕᵒᵖ ⥤ ModuleCat R` has two Mittag–Leffler cond
 `TauCeti.ModuleTower.IsMittagLeffler`, Mathlib's eventual-range condition on the underlying tower
 of types, and `CategoryTheory.Functor.IsMittagLefflerTower`, the condition on the image
 subobjects of the composite transitions, which makes sense in any category with images. We show
-that they agree: under the order isomorphism `ModuleCat.subobjectModule` between subobjects and
-submodules, the image subobject of a linear map is its range.
+that they agree, because under the order isomorphism `ModuleCat.subobjectModule` between
+subobjects and submodules the image subobject of a linear map is its range
+(`ModuleCat.subobjectModule_imageSubobject`).
 
 ## Main declarations
 
-* `ModuleCat.subobjectModule_imageSubobject`: the image subobject of `f` corresponds to the
-  submodule `LinearMap.range f.hom`.
 * `TauCeti.ModuleTower.isMittagLeffler_iff_isMittagLefflerTower`: the two Mittag–Leffler
   conditions on a tower of modules agree.
 
@@ -34,31 +32,9 @@ submodules, the image subobject of a linear map is its range.
 
 public section
 
-open CategoryTheory Limits Opposite
+open CategoryTheory
 
 universe v u
-
-namespace ModuleCat
-
-variable {R : Type u} [Ring R]
-
-/-- Under the order isomorphism between subobjects and submodules of a module, the image subobject
-of a linear map is its range. -/
-theorem subobjectModule_imageSubobject {M N : ModuleCat.{v} R} (f : M ⟶ N) :
-    subobjectModule N (imageSubobject f) = LinearMap.range f.hom := by
-  change LinearMap.range (imageSubobject f).arrow.hom = _
-  conv_rhs => rw [← imageSubobject_arrow_comp f, hom_comp, LinearMap.range_comp]
-  rw [LinearMap.range_eq_top.2 ((epi_iff_surjective (factorThruImageSubobject f)).1 inferInstance),
-    Submodule.map_top]
-
-/-- Two linear maps into the same module have the same image subobject exactly when they have the
-same range. -/
-theorem imageSubobject_eq_iff_range_eq {M M' N : ModuleCat.{v} R} (f : M ⟶ N) (f' : M' ⟶ N) :
-    imageSubobject f = imageSubobject f' ↔ LinearMap.range f.hom = LinearMap.range f'.hom := by
-  rw [← subobjectModule_imageSubobject, ← subobjectModule_imageSubobject,
-    (subobjectModule N).injective.eq_iff]
-
-end ModuleCat
 
 namespace TauCeti
 

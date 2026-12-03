@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Category.ModuleCat.Tower.MittagLefflerTower
+public import TauCeti.Algebra.Category.ModuleCat.Tower.MittagLeffler.Tower
 public import TauCeti.Algebra.Category.ModuleCat.Tower.Padic
 
 /-!
