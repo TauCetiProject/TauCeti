@@ -75,6 +75,40 @@ theorem adjoinBot_map_succ {X Y : AugmentedSimplexCategory} (f : X ⟶ Y)
     (i : Fin X.card) :
     (adjoinBot.map f).hom.toOrderHom i.succ = (toOrderHom f i).succ := (rfl)
 
+/-- Adjoining a bottom vertex shifts the index of a nonempty coface by one. -/
+@[simp]
+theorem adjoinBot_map_δ {n : ℕ} (i : Fin (n + 2)) :
+    adjoinBot.map (X := .of ⦋n⦌) (Y := .of ⦋n + 1⦌) (SimplexCategory.δ i) =
+      BotPreserving.δ i := by
+  apply BotPreserving.hom_ext'
+  ext j : 2
+  induction j using Fin.cases with
+  | zero =>
+    -- Extended rewriting sees the common endpoint type through the ordinal wrappers.
+    erw [BotPreserving.hom_toOrderHom_zero, BotPreserving.hom_toOrderHom_zero]
+  | succ j =>
+    -- Extended rewriting reduces the coerced map via WithInitial.down in toOrderHom_of.
+    erw [adjoinBot_map_succ, toOrderHom_of, SimplexCategory.toOrderHom_δ_apply,
+      BotPreserving.δ_hom, SimplexCategory.toOrderHom_δ_apply]
+    exact (Fin.succ_succAbove_succ i j).symm
+
+/-- Adjoining a bottom vertex shifts the index of a nonempty codegeneracy by one. -/
+@[simp]
+theorem adjoinBot_map_σ {n : ℕ} (i : Fin (n + 1)) :
+    adjoinBot.map (X := .of ⦋n + 1⦌) (Y := .of ⦋n⦌) (SimplexCategory.σ i) =
+      BotPreserving.σ i.succ := by
+  apply BotPreserving.hom_ext'
+  ext j : 2
+  induction j using Fin.cases with
+  | zero =>
+    -- Extended rewriting sees the common endpoint type through the ordinal wrappers.
+    erw [BotPreserving.hom_toOrderHom_zero, BotPreserving.hom_toOrderHom_zero]
+  | succ j =>
+    -- Extended rewriting reduces the coerced map via WithInitial.down in toOrderHom_of.
+    erw [adjoinBot_map_succ, toOrderHom_of, SimplexCategory.toOrderHom_σ_apply,
+      BotPreserving.σ_hom, SimplexCategory.toOrderHom_σ_apply]
+    exact (Fin.succ_predAbove_succ i j).symm
+
 /-- Forget the condition that a simplex map preserves its least vertex. Its body is
 exposed so underlying ordinals compute in dependent morphism types. -/
 @[expose]
@@ -88,6 +122,24 @@ theorem forgetBot_obj (X : BotPreserving) : forgetBot.obj X = .of X.obj := (rfl)
 theorem forgetBot_map_toOrderHom {X Y : BotPreserving} (f : X ⟶ Y) :
     toOrderHom (forgetBot.map f) = f.hom.toOrderHom :=
   toOrderHom_inclusion_map f.hom
+
+/-- Adjoining and then forgetting a bottom vertex shifts a coface by one. -/
+theorem adjoinBot_forgetBot_map_δ {n : ℕ} (i : Fin (n + 2)) :
+    (adjoinBot ⋙ forgetBot).map (X := .of ⦋n⦌) (Y := .of ⦋n + 1⦌)
+      (SimplexCategory.δ i) = inclusion.map (SimplexCategory.δ i.succ) := by
+  dsimp only [Functor.comp_map]
+  rw [adjoinBot_map_δ]
+  -- Forgetting bottom preservation applies inclusion to the underlying simplex map.
+  exact congrArg inclusion.map (BotPreserving.δ_hom i)
+
+/-- Adjoining and then forgetting a bottom vertex shifts a codegeneracy by one. -/
+theorem adjoinBot_forgetBot_map_σ {n : ℕ} (i : Fin (n + 1)) :
+    (adjoinBot ⋙ forgetBot).map (X := .of ⦋n + 1⦌) (Y := .of ⦋n⦌)
+      (SimplexCategory.σ i) = inclusion.map (SimplexCategory.σ i.succ) := by
+  dsimp only [Functor.comp_map]
+  rw [adjoinBot_map_σ]
+  -- Forgetting bottom preservation applies inclusion to the underlying simplex map.
+  exact congrArg inclusion.map (BotPreserving.σ_hom i.succ)
 
 private def _root_.AugmentedSimplexCategory.unitApp : (X : AugmentedSimplexCategory) →
     X ⟶ forgetBot.obj (adjoinBot.obj X)
