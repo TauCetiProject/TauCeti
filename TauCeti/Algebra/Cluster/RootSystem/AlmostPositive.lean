@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.Cartan.TruncatedReflection
 public import TauCeti.LinearAlgebra.RootSystem.CoefficientReflection
+import Mathlib.Logic.Equiv.Set
 
 /-!
 # Colour-class actions on almost-positive roots
@@ -53,20 +54,6 @@ theorem coe_almostPosNegativeSimple (i : b.support) :
 
 /-- The simple-root coefficient columns of the almost-positive roots. -/
 def almostPosCoefficients : Set (b.support → ℤ) := b.rootCoefficients '' b.almostPosRoots
-
-/-- The coefficient map identifies the actual almost-positive roots with their coefficient
-image. -/
-def almostPosCoefficientEquiv : b.almostPosRoots ≃ b.almostPosCoefficients := by
-  refine Equiv.ofBijective
-    (fun r : b.almostPosRoots ↦ ⟨b.rootCoefficients r, ⟨r, r.property, rfl⟩⟩) ⟨?_, ?_⟩
-  · intro i j h
-    exact Subtype.ext (b.rootCoefficients_injective (congrArg Subtype.val h))
-  · rintro ⟨_, j, hj, rfl⟩
-    exact ⟨⟨j, hj⟩, rfl⟩
-
-@[simp]
-theorem coe_almostPosCoefficientEquiv_apply (r : b.almostPosRoots) :
-    (b.almostPosCoefficientEquiv r : b.support → ℤ) = b.rootCoefficients r := (rfl)
 
 variable [DecidableEq ι] [Finite ι] [IsDomain R] [P.IsCrystallographic] [P.IsReduced]
 
@@ -124,7 +111,8 @@ def almostPosRootReflection (s : Finset b.support)
       b.mapsTo_truncatedColumnReflections_almostPosCoefficients s hs c.property⟩
   let hf : Function.Involutive f := fun c ↦
     Subtype.ext (b.cartanMatrix.truncatedColumnReflections_involutive s hs c)
-  (b.almostPosCoefficientEquiv.trans (hf.toPerm f)).trans b.almostPosCoefficientEquiv.symm
+  (Equiv.Set.image b.rootCoefficients b.almostPosRoots b.rootCoefficients_injective).symm.permCongr
+    (hf.toPerm f)
 
 /-- The coefficients of the image root are given by the simultaneous truncated update. -/
 theorem rootCoefficients_almostPosRootReflection_apply (s : Finset b.support)
@@ -132,8 +120,11 @@ theorem rootCoefficients_almostPosRootReflection_apply (s : Finset b.support)
     (r : b.almostPosRoots) :
     b.rootCoefficients (b.almostPosRootReflection s hs r : ι) =
       b.cartanMatrix.truncatedColumnReflections s (b.rootCoefficients r) := by
-  rw [← b.coe_almostPosCoefficientEquiv_apply (b.almostPosRootReflection s hs r)]
-  simp [almostPosRootReflection, Function.Involutive.toPerm]
+  change ((Equiv.Set.image b.rootCoefficients b.almostPosRoots b.rootCoefficients_injective
+    (b.almostPosRootReflection s hs r) : b.almostPosCoefficients) : b.support → ℤ) = _
+  simp only [almostPosRootReflection, Equiv.permCongr_apply, Equiv.symm_symm,
+    Equiv.apply_symm_apply, Equiv.Set.image_apply]
+  rfl
 
 /-- The colour-class action is an involution on almost-positive roots. -/
 theorem almostPosRootReflection_involutive (s : Finset b.support)
