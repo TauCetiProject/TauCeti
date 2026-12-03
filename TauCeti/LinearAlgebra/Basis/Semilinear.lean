@@ -23,12 +23,12 @@ result in `b'` gives the `σ`-semilinear map
 
 This is the comparison map between a based module and its scalar extension along `σ`, presented by
 a basis of the extension rather than by a tensor product. It applies `σ` to the matrices of linear
-maps and to determinants: a linear map `g` whose matrix in the bases `b'` is the image under `σ` of
-the matrix of a linear map `f` in the bases `b` is intertwined with `f`, and the determinant in `b'`
-of the image of a family is `σ` of its determinant in `b`. When `σ` is injective and `S` is a
-domain, a family is linearly independent exactly when its image is. This is how invariants
-computed from matrices, such as the torsion of a based chain complex, are compared along a
-homomorphism of fields.
+maps and to determinants: a linear map `g` is intertwined with a linear map `f` exactly when its
+matrix in the bases `b'` is the image under `σ` of the matrix of `f` in the bases `b`, and the
+determinant in `b'` of the image of a family is `σ` of its determinant in `b`. When `σ` is
+injective and `S` is a domain, a family is linearly independent exactly when its image is. This is
+how invariants computed from matrices, such as the torsion of a based chain complex, are compared
+along a homomorphism of fields.
 
 When `σ` is invertible, a `σ`-semilinear equivalence `f : M ≃ₛₗ[σ] M'` carries a basis `b` of `M`
 to the basis `f ∘ b` of `M'` (`Module.Basis.mapₛₗ`), and so preserves `finrank`
@@ -43,7 +43,7 @@ form of `Module.Basis.semilinearMap (starRingEnd R) b b`, which conjugates deter
 * `Module.Basis.semilinearMap`: the `σ`-semilinear map sending each `b k` to `b' k`.
 * `Module.Basis.repr_semilinearMap_apply`: its coordinates are the images of the coordinates under
   `σ`.
-* `Module.Basis.semilinearMap_comp_apply_of_toMatrix_eq`: it intertwines two linear maps whose
+* `LinearMap.toMatrix_eq_map_toMatrix_iff`: it intertwines two linear maps exactly when their
   matrices correspond under `σ`.
 * `Module.Basis.det_comp_semilinearMap`: the determinant of the image of a family is the image of
   its determinant.
@@ -149,30 +149,6 @@ theorem semilinearMapEquivFun_symm_apply (v : ι → M') (x : M) :
 
 end SemilinearMapEquivFun
 
-section CommSemiring
-
-variable {ι κ R S M M' N N' : Type*} [CommSemiring R] [CommSemiring S] {σ : R →+* S}
-  [AddCommMonoid M] [Module R M] [AddCommMonoid M'] [Module S M']
-  [AddCommMonoid N] [Module R N] [AddCommMonoid N'] [Module S N']
-  [Fintype ι] [DecidableEq ι] [Finite κ]
-
-/-- Let `f : M → N` and `g : M' → N'` be linear maps whose matrices correspond under `σ`: the
-matrix of `g` in the bases `b'` and `c'` is the image under `σ` of the matrix of `f` in the bases
-`b` and `c`. Then `g` is intertwined with `f` by the maps `semilinearMap σ b b'` and
-`semilinearMap σ c c'`. -/
-theorem semilinearMap_comp_apply_of_toMatrix_eq {b : Basis ι R M} {b' : Basis ι S M'}
-    {c : Basis κ R N} {c' : Basis κ S N'} {f : M →ₗ[R] N} {g : M' →ₗ[S] N'}
-    (h : LinearMap.toMatrix b' c' g = (LinearMap.toMatrix b c f).map σ) (x : M) :
-    g (b.semilinearMap σ b' x) = c.semilinearMap σ c' (f x) := by
-  have hcomp : g ∘ₛₗ b.semilinearMap σ b' = c.semilinearMap σ c' ∘ₛₗ f :=
-    b.ext fun k ↦ c'.repr.injective <| Finsupp.ext fun l ↦ by
-      have hkl := congrFun (congrFun h l) k
-      simp only [LinearMap.toMatrix_apply, Matrix.map_apply] at hkl
-      simp [hkl]
-  exact LinearMap.congr_fun hcomp x
-
-end CommSemiring
-
 section CommRing
 
 variable {ι R S M M' : Type*} [CommRing R] [CommRing S] (σ : R →+* S)
@@ -227,6 +203,7 @@ def mapₛₗ (b : Basis ι R M) (f : M ≃ₛₗ[σ] M') : Basis ι S M' :=
       map_smul' := fun r x ↦ by simp }
   Basis.ofRepr (f.symm.trans (b.repr.trans (Finsupp.mapRange.linearEquiv e)))
 
+/-- The mapped basis `b.mapₛₗ f` consists of the images `f (b i)` of the basis vectors. -/
 @[simp]
 theorem mapₛₗ_apply (b : Basis ι R M) (f : M ≃ₛₗ[σ] M') (i : ι) : b.mapₛₗ f i = f (b i) := by
   simp [mapₛₗ]
@@ -352,6 +329,30 @@ theorem finrank_eqₛₗ (f : M ≃ₛₗ[σ] M') : Module.finrank R M = Module.
 end LinearEquiv
 
 namespace LinearMap
+
+section ToMatrix
+
+variable {ι κ R S M M' N N' : Type*} [CommSemiring R] [CommSemiring S] {σ : R →+* S}
+  [AddCommMonoid M] [Module R M] [AddCommMonoid M'] [Module S M']
+  [AddCommMonoid N] [Module R N] [AddCommMonoid N'] [Module S N']
+  [Fintype ι] [DecidableEq ι] [Finite κ]
+
+/-- Let `f : M → N` and `g : M' → N'` be linear maps. The matrix of `g` in the bases `b'` and `c'`
+is the image under `σ` of the matrix of `f` in the bases `b` and `c` exactly when `g` is
+intertwined with `f` by the maps `Module.Basis.semilinearMap σ b b'` and
+`Module.Basis.semilinearMap σ c c'`. -/
+theorem toMatrix_eq_map_toMatrix_iff {b : Module.Basis ι R M} {b' : Module.Basis ι S M'}
+    {c : Module.Basis κ R N} {c' : Module.Basis κ S N'} {f : M →ₗ[R] N} {g : M' →ₗ[S] N'} :
+    toMatrix b' c' g = (toMatrix b c f).map σ ↔
+      ∀ x, g (b.semilinearMap σ b' x) = c.semilinearMap σ c' (f x) := by
+  refine ⟨fun h ↦ ?_, fun h ↦ Matrix.ext fun l k ↦ ?_⟩
+  · have hcomp : g ∘ₛₗ b.semilinearMap σ b' = c.semilinearMap σ c' ∘ₛₗ f :=
+      b.ext fun k ↦ c'.repr.injective <| Finsupp.ext fun l ↦ by
+        simpa [toMatrix_apply] using congrFun (congrFun h l) k
+    exact LinearMap.congr_fun hcomp
+  · simpa [toMatrix_apply] using congrArg (c'.repr · l) (h (b k))
+
+end ToMatrix
 
 variable {ι R S M : Type*} [Semiring R] [Semiring S] {σ : R →+* S} [AddCommMonoid M] [Module R M]
   [Fintype ι] [DecidableEq ι]

@@ -14,6 +14,7 @@ import Mathlib.FieldTheory.IntermediateField.Adjoin.Basic
 import Mathlib.RingTheory.DedekindDomain.IntegralClosure
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.Basic
 import TauCeti.RingTheory.Localization.AsSubring
+import TauCeti.RingTheory.Valuation.ValuationSubring
 
 /-!
 # Localizations of integral closures of Dedekind domains are valuation rings
@@ -40,6 +41,9 @@ decomposition and inertia groups, and Frobenius elements.
 * `IsDedekindDomain.HeightOneSpectrum.valuationSubringAtPrime_asIdeal`: at a nonzero prime, the
   localization as a valuation subring is Mathlib's
   `IsDedekindDomain.HeightOneSpectrum.valuationSubringAtPrime`.
+* `ValuationSubring.IsCenteredAt.valuation_algebraMap_lt_of_mem_pow_of_notMem_pow`: for a valuation
+  subring centred at a nonzero prime `v` of a Dedekind domain embedded in a field, elements in
+  `v ^ k` have strictly smaller valuation than elements outside `v ^ k`.
 * `IsIntegralClosure.preValuationRing_atPrime`: the localizations at primes of the integral
   closure of a Dedekind domain in a separable algebraic extension of its fraction field are
   valuation rings.
@@ -68,6 +72,45 @@ theorem IsDedekindDomain.HeightOneSpectrum.valuationSubringAtPrime_asIdeal {C L 
   rw [Ideal.mem_valuationSubringAtPrime_iff,
     IsDedekindDomain.HeightOneSpectrum.mem_valuationSubringAtPrime_iff]
   simp only [Ideal.mem_primeCompl_iff]
+
+/-- If a valuation subring `A` of a field `L` is centred at a nonzero prime `v` of a Dedekind
+domain `R` embedded into `L`, and `a ∈ v ^ k`, `b ∉ v ^ k`, then `A.valuation a < A.valuation b`. -/
+theorem ValuationSubring.IsCenteredAt.valuation_algebraMap_lt_of_mem_pow_of_notMem_pow
+    {R L : Type*} [CommRing R] [IsDedekindDomain R] [Field L] [Algebra R L]
+    {v : IsDedekindDomain.HeightOneSpectrum R} {A : ValuationSubring L}
+    (hA : A.IsCenteredAt v.asIdeal) (hinj : Function.Injective (algebraMap R L))
+    {k : ℕ} {a b : R} (ha : a ∈ v.asIdeal ^ k) (hb : b ∉ v.asIdeal ^ k) :
+    A.valuation (algebraMap R L a) < A.valuation (algebraMap R L b) := by
+  let K := FractionRing R
+  let : Algebra K L := (IsFractionRing.lift hinj).toAlgebra
+  have : IsScalarTower R K L := IsScalarTower.of_algebraMap_eq fun r ↦
+    (IsFractionRing.lift_algebraMap hinj r).symm
+  have hcomap_eq : A.comap (algebraMap K L) = (v.valuation K).valuationSubring := by
+    rw [← IsDedekindDomain.HeightOneSpectrum.valuationSubringAtPrime_eq_valuationSubring,
+      ← v.valuationSubringAtPrime_asIdeal (L := K)]
+    exact (hA.comap (K := K)).eq_valuationSubringAtPrime
+  have hb0 : b ≠ 0 := fun h ↦ hb (h ▸ Ideal.zero_mem _)
+  have hbK : algebraMap R K b ≠ 0 :=
+    (map_ne_zero_iff (algebraMap R K) (IsFractionRing.injective R K)).mpr hb0
+  have hv_lt : v.intValuation a < v.intValuation b :=
+    lt_of_le_of_lt ((v.intValuation_le_pow_iff_mem a k).mpr ha)
+      (lt_of_not_ge fun h ↦ hb ((v.intValuation_le_pow_iff_mem b k).mp h))
+  have hdiv_lt : v.valuation K (algebraMap R K a / algebraMap R K b) < 1 := by
+    have hpos : 0 < v.intValuation b := by
+      simpa [v.valuation_of_algebraMap] using
+        pos_iff_ne_zero.mpr ((v.valuation K).ne_zero_iff.mpr hbK)
+    simpa [div_lt_one₀ hpos, v.valuation_of_algebraMap] using hv_lt
+  have hmem : algebraMap R K a / algebraMap R K b ∈ (A.comap (algebraMap K L)).nonunits := by
+    rw [hcomap_eq, ValuationSubring.mem_nonunits_iff]
+    exact (Valuation.isEquiv_valuation_valuationSubring (v.valuation K)).lt_one_iff_lt_one.mp
+      hdiv_lt
+  have hAdiv : A.valuation (algebraMap R L a / algebraMap R L b) < 1 := by
+    rw [ValuationSubring.mem_nonunits_comap, ValuationSubring.mem_nonunits_iff] at hmem
+    simpa [← IsScalarTower.algebraMap_apply R K L] using hmem
+  have hbL : algebraMap R L b ≠ 0 := (map_ne_zero_iff (algebraMap R L) hinj).mpr hb0
+  have hposL : 0 < A.valuation (algebraMap R L b) :=
+    pos_iff_ne_zero.mpr (A.valuation.ne_zero_iff.mpr hbL)
+  simpa [div_lt_one₀ hposL] using hAdiv
 
 namespace IsIntegralClosure
 

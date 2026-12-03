@@ -46,6 +46,8 @@ theta functions (`TauCeti.AppellHumbertData.thetaSpace`) at the torsion points o
   datum on a full lattice, the theta norm is the finite `ℝ≥0` supremum of its sizes.
 * `TauCeti.AppellHumbertData.HasMultiplicativeThetaNorm.thetaNorm_mul`: under a multiplicative
   theta norm, the theta norm of a product of theta functions is the product of their theta norms.
+* `TauCeti.AppellHumbertData.thetaNorm_eq_of_le_of_nsmul_mem`: commensurable lattices
+  (`L ≤ L₀`, `N • L₀ ≤ L`) induce the same theta norm.
 * `TauCeti.AppellHumbertData.thetaNorm_pos`: on a full lattice, a nonzero continuous function has
   positive theta norm.
 * `TauCeti.AppellHumbertData.HasGoodReduction.nsmul_pow`: good reduction passes from `D` to
@@ -223,6 +225,15 @@ theorem thetaNorm_add_le_max (f g : V → ℂ) :
   thetaNorm_le_iff.mpr fun x ↦ (ENNReal.coe_le_coe.mpr (thetaSize_add_le_max f g x)).trans <| by
     rw [ENNReal.coe_max]
     exact max_le_max (thetaSize_le_thetaNorm f x) (thetaSize_le_thetaNorm g x)
+
+/-- Commensurable lattices (`L ≤ L₀` with `N • L₀ ≤ L` for some `N ≠ 0`) have the same torsion
+points and hence induce the same theta norm. -/
+theorem thetaNorm_eq_of_le_of_nsmul_mem {L₀ : Submodule ℤ V} (h_le : L ≤ L₀) {N : ℕ} (hN : N ≠ 0)
+    (hN_le : ∀ x ∈ L₀, N • x ∈ L) (f : V → ℂ) : thetaNorm L v B f = thetaNorm L₀ v B f := by
+  have hE := Submodule.torsionPoints_eq_of_le_of_nsmul_mem h_le hN hN_le
+  refine le_antisymm (thetaNorm_le_iff.mpr fun ⟨x, hx⟩ ↦ ?_) (thetaNorm_le_iff.mpr fun ⟨x, hx⟩ ↦ ?_)
+  · simpa only [thetaSize_apply] using thetaSize_le_thetaNorm (L := L₀) (B := B) f ⟨x, hE ▸ hx⟩
+  · simpa only [thetaSize_apply] using thetaSize_le_thetaNorm (L := L) (B := B) f ⟨x, hE.symm ▸ hx⟩
 
 /-- The size of a product in the sum of degrees is the product of the sizes. -/
 @[simp]
@@ -447,7 +458,7 @@ theorem bddAbove_of_mem_thetaSizes {φ : L.torsionPoints → ℝ≥0} (hφ : φ 
     rw [← hc]
     refine thetaSize_sum_le fun i _ ↦ ?_
     let a : L.torsionPoints :=
-      ⟨i, Submodule.mem_torsionPoints_iff.mpr ⟨N, hN, hNL _ (ht i.property)⟩⟩
+      ⟨i, Submodule.le_torsionPoints_of_nsmul_mem hN hNL (ht i.property)⟩
     have ha : a ∈ H := (hmem_H a).mpr (by
       rw [mul_comm, mul_smul]; exact nsmul_mem (hNL _ (ht i.property)) m)
     rw [← map_smul]

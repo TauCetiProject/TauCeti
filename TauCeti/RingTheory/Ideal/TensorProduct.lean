@@ -56,6 +56,17 @@ annihilator of that scalar (`Ideal.inf_ker_mulLeft_eq_mul_of_flat`).
 For an ideal `J` of `S` with `R → S ⧸ J` surjective, every element of `S ⊗[R] M` is `1 ⊗ m` modulo
 `J (S ⊗[R] M)` (`TensorProduct.exists_sub_one_tmul_mem_smul_top`). For an ideal `J` of `R`,
 `m ∈ J M` gives `1 ⊗ m ∈ (J S) (S ⊗[R] M)` (`TensorProduct.one_tmul_mem_map_smul_top`).
+
+For a flat ideal `I` of a commutative ring `R`, a reduced commutative `R`-algebra `S`, and `t : R`,
+if every element of `I` factors as `s * k` with `k ∈ I` and `s ∈ √(t)`, then `t` is regular on
+`I ⊗[R] S` (`Ideal.isSMulRegular_tensorProduct_of_isReduced`); when this holds for every regular
+`t`, `I ⊗[R] S` is torsion-free over `R` (`Ideal.isTorsionFree_tensorProduct_of_isReduced`).
+
+## References
+
+* `grh-lean`, https://github.com/lsernau/grh-lean (at commit `647eeedb4f0a`, Apache 2.0,
+  Copyright 2026 Anthropic, PBC), file `src/Lib/PadicComparison/Descent/AlmostDescent.lean`
+  (`New.Variety.MaxIdealTensor.isTorsionFree_of_isReduced`).
 -/
 
 public section
@@ -508,3 +519,52 @@ theorem exists_sub_one_tmul_mem_smul_top {J : Ideal S}
     abel
 
 end TensorProduct
+
+namespace Ideal
+
+section Reduced
+
+variable {R S : Type*} [CommRing R] [CommRing S] [Algebra R S] [IsReduced S]
+
+/-- For a flat ideal `I` of `R`, a reduced `R`-algebra `S`, and `t : R`, if every `m ∈ I` factors
+as `s * k` with `k ∈ I` and `s ∈ √(t)`, then `t` is regular on `I ⊗[R] S`. -/
+theorem isSMulRegular_tensorProduct_of_isReduced (I : Ideal R) [Module.Flat R I] {t : R}
+    (hI : ∀ m ∈ I, ∃ s ∈ (Ideal.span {t}).radical, ∃ k ∈ I, s * k = m) :
+    IsSMulRegular (I ⊗[R] S) t := by
+  -- Every `t`-torsion element `x ∈ S` is killed by `s`, since `s ^ n ∈ (t)` makes `s • x`
+  -- nilpotent in the reduced ring `S`.
+  have h_ker : LinearMap.lTensor I (LinearMap.ker (LinearMap.lsmul R S t)).subtype = 0 := by
+    refine TensorProduct.ext' fun ⟨m, hm⟩ ⟨x, hx⟩ ↦ ?_
+    obtain ⟨s, hs, k, hk, rfl⟩ := hI m hm
+    obtain ⟨n, hn⟩ := Ideal.mem_radical_iff.mp hs
+    obtain ⟨d, hd⟩ := Ideal.mem_span_singleton.mp hn
+    have htx : t • x = 0 := LinearMap.mem_ker.mp hx
+    have hsnx : algebraMap R S s ^ n * x = 0 := by
+      have : s ^ n • x = 0 := by rw [hd, mul_comm, mul_smul, htx, smul_zero]
+      simpa [Algebra.smul_def] using this
+    have hnil : (s • x) ^ (n + 1) = 0 := by
+      rw [Algebra.smul_def]
+      linear_combination algebraMap R S s * x ^ n * hsnx
+    have hsx : s • x = 0 := IsReduced.eq_zero _ ⟨n + 1, hnil⟩
+    have hm_eq : (⟨s * k, hm⟩ : I) = s • (⟨k, hk⟩ : I) :=
+      Subtype.ext (Submodule.coe_smul s ⟨k, hk⟩).symm
+    rw [LinearMap.lTensor_tmul, hm_eq, smul_tmul]
+    simp [hsx]
+  have h_inj : Function.Injective (LinearMap.lTensor I (LinearMap.lsmul R S t)) :=
+    (LinearMap.injective_iff_eq_zero_of_exact
+      (Module.Flat.lTensor_exact I (LinearMap.lsmul R S t).exact_subtype_ker_map)).mpr h_ker
+  rw [LinearMap.lsmul_eq_distribSMulToLinearMap, LinearMap.lTensor_smul_action] at h_inj
+  exact fun a b h ↦ h_inj (by simpa using h)
+
+/-- For a flat ideal `I` of `R` and a reduced `R`-algebra `S`, if for every regular element `t`
+of `R` each `m ∈ I` factors as `s * k` with `k ∈ I` and `s ∈ √(t)`, then `I ⊗[R] S` is
+torsion-free over `R`. -/
+theorem isTorsionFree_tensorProduct_of_isReduced (I : Ideal R) [Module.Flat R I]
+    (hI : ∀ t : R, IsRegular t → ∀ m ∈ I,
+      ∃ s ∈ (Ideal.span {t}).radical, ∃ k ∈ I, s * k = m) :
+    Module.IsTorsionFree R (I ⊗[R] S) :=
+  ⟨fun t ht ↦ I.isSMulRegular_tensorProduct_of_isReduced (hI t ht)⟩
+
+end Reduced
+
+end Ideal
