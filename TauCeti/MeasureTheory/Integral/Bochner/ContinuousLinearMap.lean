@@ -31,7 +31,10 @@ composed with a linear change of coordinates.
 
 The Bochner integral of an integrable function taking values almost everywhere in a closed
 submodule `K` belongs to `K` (`MeasureTheory.integral_mem_of_isClosed`), proved by passing the
-quotient projection `K.mkQL` under the integral.
+quotient projection `K.mkQL` under the integral. Consequently, the Bochner integral of any function
+with finite range belongs to every `R`-submodule containing its values
+(`MeasureTheory.integral_mem_of_finite_range`), for any `[SMul ℝ R]` with `[IsScalarTower ℝ R E]`,
+with no topology, integrability or completeness hypothesis.
 -/
 
 public section
@@ -116,5 +119,24 @@ theorem integral_mem_of_isClosed {E 𝕜 : Type*} [RCLike 𝕜] [NormedAddCommGr
   refine integral_eq_zero_of_ae ?_
   filter_upwards [hmem] with a ha
   exact (hmk_eq_zero (f a)).2 ha
+
+/-- The Bochner integral of a function with finite range lies in every `R`-submodule containing
+its values, for any measure `μ` and any `[SMul ℝ R]` with `[IsScalarTower ℝ R E]`. The integral
+lies in the finite-dimensional, hence closed, real span of the range, which `P` contains. -/
+theorem integral_mem_of_finite_range {X E R : Type*} [MeasurableSpace X] [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {μ : Measure X} [Semiring R] [Module R E] [SMul ℝ R] [IsScalarTower ℝ R E]
+    {f : X → E} (hfin : (Set.range f).Finite) {P : Submodule R E} (hP : ∀ x, f x ∈ P) :
+    ∫ x, f x ∂μ ∈ P := by
+  by_cases hE : CompleteSpace E
+  · by_cases hint : Integrable f μ
+    · set S := Submodule.span ℝ (Set.range f)
+      have : FiniteDimensional ℝ S := FiniteDimensional.span_of_finite ℝ hfin
+      have hS : ∫ x, f x ∂μ ∈ S := integral_mem_of_isClosed (𝕜 := ℝ)
+        S.isClosed_of_finiteDimensional hint
+        (ae_of_all _ fun x ↦ Submodule.subset_span (Set.mem_range_self x))
+      exact Submodule.span_induction (fun _ ⟨x, hx⟩ ↦ hx ▸ hP x) P.zero_mem
+        (fun _ _ _ _ ↦ P.add_mem) (fun c _ _ ↦ P.smul_of_tower_mem c) hS
+    · rw [integral_undef hint]; exact P.zero_mem
+  · rw [integral_of_not_completeSpace hE]; exact P.zero_mem
 
 end MeasureTheory
