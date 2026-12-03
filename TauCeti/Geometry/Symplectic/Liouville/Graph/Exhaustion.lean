@@ -66,9 +66,10 @@ The function `G` is the smooth lower truncation of `L` at a level below its valu
 smoothly at the value `2` far out along the flow-out, extended by its constant values to the points
 of `W` and of `M` that the flow-out misses, and finally raised by a nonnegative smooth proper
 function vanishing on a compact set containing everything below the cap
-(`TauCeti.exists_contMDiffMap_isProperMap_nonneg_eqOn_zero`). The cap makes the extension smooth:
-a point of `M` outside the flow-out and outside `W` has a neighbourhood on which the extended core
-is the cap `2`, since the points of the flow-out below the cap lie in the image of a compact set.
+(`TauCeti.exists_contMDiffMap_isProperMap_nonneg_eqOn_zero_iff_isCompact_closure`). The cap makes
+the extension smooth: a point of `M` outside the flow-out and outside `W` has a neighbourhood on
+which the extended core is the cap `2`, since the points of the flow-out below the cap lie in the
+image of a compact set.
 
 ## Main results
 
@@ -449,8 +450,9 @@ theorem exists_smooth_exhaustion_liouvilleGraph [SigmaCompactSpace M] :
   have hb : b ≤ 0 := hb₀.le
   -- Add a smooth proper function vanishing on the compact set `C` off which the core is `2`.
   set C := graphCoreSupport Z W ι T
-  obtain ⟨ρ, hρp, hρ₀, hρC⟩ := exists_contMDiffMap_isProperMap_nonneg_eqOn_zero I
-    (h.isCompact_graphCoreSupport hZ hc hι hιs hinj hιW hdim : IsCompact C)
+  obtain ⟨ρ, hρp, hρ₀, hρC⟩ :=
+    (exists_contMDiffMap_isProperMap_nonneg_eqOn_zero_iff_isCompact_closure I).2
+      (h.isCompact_graphCoreSupport hZ hc hι hιs hinj hιW hdim : IsCompact C).closure
   have hG : ContMDiff I 𝓘(ℝ) (⊤ : ℕ∞) fun x ↦ graphCore Z W ι f a b x + ρ x :=
     (h.contMDiff_graphCore hZ hc hι hιs hinj hιW hdim hf hf₁ hab hb ha hT).add ρ.contMDiff
   set ε := min (-b) 1

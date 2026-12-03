@@ -1106,7 +1106,8 @@ private theorem map_correlationLebesgue_of_signedPerm
     (h : ∀ x, f (correlationMatrix p x) = correlationMatrix p fun ij => c ij * x (e ij)) :
     (correlationLebesgue p).map f = correlationLebesgue p := by
   have hR := (correlationMatrix p).continuous.measurable
-  have hg := volume_preserving_signedPerm e c hc
+  have hg := volume_preserving_mul_comp e c
+    (by rw [Finset.abs_prod]; exact Finset.prod_eq_one fun ij _ => hc ij)
   have hcomp : f ∘ correlationMatrix p =
       correlationMatrix p ∘ fun (x : strictLowerTriangle p → ℝ) ij => c ij * x (e ij) :=
     funext h
