@@ -84,6 +84,8 @@ additive-group statement.
   `periodicSequences R S`.
 * `TauCeti.periodicSequences.exists_periodic_factorial`: every element of `periodicSequences R S`
   has a factorial period `n !`.
+* `TauCeti.periodicSequences.exists_periodic_of_finite`: every finite family of elements of
+  `periodicSequences R S` admits a common positive period.
 
 ## References
 
@@ -376,6 +378,18 @@ theorem exists_periodic_factorial (y : periodicSequences R S) :
   obtain ⟨n, hn, hper⟩ := mem_periodicSequences_iff.mp y.property
   obtain ⟨c, hc⟩ := Nat.dvd_factorial hn le_rfl
   exact ⟨n, by rw [hc, mul_comm]; exact hper.nat_mul c⟩
+
+/-- Every finite family of elements of `periodicSequences R S` admits a common positive period. -/
+theorem exists_periodic_of_finite {ι : Sort*} [Finite ι] (w : ι → periodicSequences R S) :
+    ∃ N : ℕ, 0 < N ∧ ∀ i : ι, Function.Periodic (w i).val N := by
+  classical
+  obtain ⟨m, ⟨e⟩⟩ := Finite.exists_equiv_fin ι
+  choose n hn_pos hper using fun i ↦ mem_periodicSequences_iff.mp (w i).property
+  refine ⟨∏ j : Fin m, n (e.symm j), Finset.prod_pos fun j _ ↦ hn_pos (e.symm j), fun i ↦ ?_⟩
+  obtain ⟨c, hc⟩ :=
+    Finset.dvd_prod_of_mem (fun j : Fin m ↦ n (e.symm j)) (Finset.mem_univ (e i))
+  rw [hc, e.symm_apply_apply, mul_comm]
+  exact (hper i).nat_mul c
 
 end periodicSequences
 

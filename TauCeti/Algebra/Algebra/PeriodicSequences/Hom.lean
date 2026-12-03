@@ -89,20 +89,10 @@ divisors and a finite family of periodic sequences `w`, there exists `k : ℕ` s
 `ψ (w i) = ψ (const R S ((w i).val k))` for every `i`. -/
 theorem exists_eq_eval [Finite ι] (ψ : F) (w : ι → periodicSequences R S) :
     ∃ k : ℕ, ∀ i : ι, ψ (w i) = ψ (const R S ((w i).val k)) := by
-  classical
   cases subsingleton_or_nontrivial D with
   | inl _ => exact ⟨0, fun _ ↦ Subsingleton.elim _ _⟩
   | inr _ =>
-    obtain ⟨m, ⟨e⟩⟩ := Finite.exists_equiv_fin ι
-    choose n hn_pos hper using fun i ↦ mem_periodicSequences_iff.mp (w i).property
-    let N : ℕ := ∏ j : Fin m, n (e.symm j)
-    have hN_pos : 0 < N := Finset.prod_pos fun j _ ↦ hn_pos (e.symm j)
-    have hN_per (i : ι) : Function.Periodic (w i).val N := by
-      obtain ⟨c, hc⟩ :=
-        Finset.dvd_prod_of_mem (fun j : Fin m ↦ n (e.symm j)) (Finset.mem_univ (e i))
-      have hN_eq : N = c * n i := by dsimp only [N]; rw [hc, e.symm_apply_apply, mul_comm]
-      rw [hN_eq]
-      exact (hper i).nat_mul c
+    obtain ⟨N, hN_pos, hN_per⟩ := exists_periodic_of_finite w
     let δ (k : ℕ) : periodicSequences R S :=
       ⟨fun x ↦ if x % N = k then 1 else 0,
         mem_periodicSequences_iff.mpr ⟨N, hN_pos, fun x ↦ by simp [Nat.add_mod_right]⟩⟩
@@ -144,6 +134,14 @@ theorem eventuallyEq_apply_of_periodic {a : ℕ → ℕ} {d k : ℕ}
     (fun _ ↦ y.val (a k)) =ᶠ[atTop] fun m ↦ y.val (a m) :=
   ha.mono fun m hm ↦ by dsimp only; rw [← hd.map_mod_nat (a k), ← hd.map_mod_nat (a m), hm]
 
+/-- For `a : ℕ → ℕ` with `a m ≡ a n [MOD n !]` eventually for every `n`, the constant sequence at
+the value of `y` on `a k`, where `k` is a factorial period of `y`, agrees eventually with
+`m ↦ y.val (a m)`. -/
+theorem eventuallyEq_choose_apply {a : ℕ → ℕ}
+    (ha : ∀ n : ℕ, ∀ᶠ m in atTop, a m % n ! = a n % n !) (y : periodicSequences R S) :
+    (fun _ ↦ y.val (a (exists_periodic_factorial y).choose)) =ᶠ[atTop] fun m ↦ y.val (a m) :=
+  eventuallyEq_apply_of_periodic (ha _) (exists_periodic_factorial y).choose_spec
+
 /-- The limit evaluation `R`-algebra homomorphism `periodicSequences R S →ₐ[R] S` associated to a
 sequence of indices `a : ℕ → ℕ` such that, for every `n : ℕ`, `a m ≡ a n [MOD n !]` for all
 sufficiently large `m`. It evaluates each `n !`-periodic sequence at `a n`
@@ -155,13 +153,11 @@ noncomputable def limEval (a : ℕ → ℕ)
   map_one' := rfl
   map_zero' := rfl
   map_mul' y y' := eventually_const.mp <|
-    (eventuallyEq_apply_of_periodic (ha _) (exists_periodic_factorial (y * y')).choose_spec).trans
-      ((eventuallyEq_apply_of_periodic (ha _) (exists_periodic_factorial y).choose_spec).mul
-        (eventuallyEq_apply_of_periodic (ha _) (exists_periodic_factorial y').choose_spec)).symm
+    (eventuallyEq_choose_apply ha (y * y')).trans
+      ((eventuallyEq_choose_apply ha y).mul (eventuallyEq_choose_apply ha y')).symm
   map_add' y y' := eventually_const.mp <|
-    (eventuallyEq_apply_of_periodic (ha _) (exists_periodic_factorial (y + y')).choose_spec).trans
-      ((eventuallyEq_apply_of_periodic (ha _) (exists_periodic_factorial y).choose_spec).add
-        (eventuallyEq_apply_of_periodic (ha _) (exists_periodic_factorial y').choose_spec)).symm
+    (eventuallyEq_choose_apply ha (y + y')).trans
+      ((eventuallyEq_choose_apply ha y).add (eventuallyEq_choose_apply ha y')).symm
   commutes' _ := rfl
 
 /-- For an `n !`-periodic sequence `y`, `limEval a ha y` equals `y.val (a n)`. -/
@@ -170,8 +166,7 @@ theorem limEval_apply_of_periodic (a : ℕ → ℕ)
     {y : periodicSequences R S} {n : ℕ} (hn : Function.Periodic y.val n !) :
     limEval a ha y = y.val (a n) :=
   eventually_const.mp <|
-    (eventuallyEq_apply_of_periodic (ha _) (exists_periodic_factorial y).choose_spec).trans
-      (eventuallyEq_apply_of_periodic (ha n) hn).symm
+    (eventuallyEq_choose_apply ha y).trans (eventuallyEq_apply_of_periodic (ha n) hn).symm
 
 @[simp]
 theorem limEval_const (a : ℕ → ℕ)
