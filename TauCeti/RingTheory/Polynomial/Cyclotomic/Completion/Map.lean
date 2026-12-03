@@ -344,8 +344,9 @@ theorem tensorQuotientSpanAlgEquiv_tmul_mk (R' : Type*) [CommRing R'] [Algebra R
       R' ⊗[R] (CycloCompletion R S ⧸ Ideal.span {fromPoly R S (f : R[X])})) =
       r' • (1 ⊗ₜ Ideal.Quotient.mk _ x) := by
     rw [TensorProduct.smul_tmul', smul_eq_mul, mul_one]
-  rw [htmul, ← AlgEquiv.toLinearMap_apply, LinearMap.map_smul, AlgEquiv.toLinearMap_apply,
-    tensorQuotientSpanAlgEquiv_one_tmul_mk]
+  rw [htmul]
+  exact ((tensorQuotientSpanAlgEquiv R' f).map_smul' r' _).trans
+    (congrArg (r' • ·) (tensorQuotientSpanAlgEquiv_one_tmul_mk R' f x))
 
 @[simp]
 theorem tensorQuotientSpanAlgEquiv_symm_mk_map (R' : Type*) [CommRing R'] [Algebra R R']

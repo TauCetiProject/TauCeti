@@ -305,7 +305,7 @@ theorem IsContactForm.reebVectorField_eq_inv_smul_add_iff (hα : α.IsContactFor
   have ha : ∀ v, a v = α.val x ![v] := degreeOneEquiv_coe_apply α x
   have hb : (degreeOneEquiv β x : TangentSpace I x →ₗ[ℝ] ℝ) = f x • a := by
     ext v
-    rw [degreeOneEquiv_coe_apply, hβ, LinearMap.smul_apply, ContinuousAlternatingMap.smul_apply,
+    rw [degreeOneEquiv_coe_apply, hβ, LinearMap.smul_apply, _root_.smul_apply,
       ha]
   -- The Leibniz rule `d(f α) = df ∧ α + f dα`, evaluated against a vector of `ker α`.
   have hdβ : ∀ v w, a w = 0 → (mextDerivₗ I 1 β).bilinFormAt x v w =
@@ -390,11 +390,11 @@ theorem IsContactForm.reebVectorField_smul (hα : α.IsContactForm) (c : ℝ) (x
       c • (degreeOneEquiv α x : TangentSpace I x →ₗ[ℝ] ℝ) := by
     ext v
     simp only [degreeOneEquiv_coe_apply, LinearMap.smul_apply, Submodule.coe_smul, Pi.smul_apply,
-      ContinuousAlternatingMap.smul_apply]
+      _root_.smul_apply]
   have hB : (mextDerivₗ I 1 (c • α)).bilinFormAt x = c • (mextDerivₗ I 1 α).bilinFormAt x := by
     ext v w
     simp only [map_smul, bilinFormAt_apply, SmoothBundleForm.eval₂_apply, LinearMap.smul_apply,
-      Submodule.coe_smul, Pi.smul_apply, ContinuousAlternatingMap.smul_apply]
+      Submodule.coe_smul, Pi.smul_apply, _root_.smul_apply]
   rw [reebVectorField, reebVectorField, characteristicVectorField_def,
     characteristicVectorField_def, ha]
   rcases eq_or_ne c 0 with rfl | hc

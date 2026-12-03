@@ -227,7 +227,7 @@ theorem exists_finset_forall_exists_toMatrix_mem (n : ℕ) (D : ℤ) :
     simpa [B'] using hpos (f x) (by simpa using hx)
   have hdet : toMatrix (Pi.basisFun ℤ (Fin n)) B' = toMatrix b B := by
     ext i j
-    simp only [toMatrix_apply, B', compl₁₂_apply, LinearEquiv.coe_coe, hf]
+    simp only [toMatrix_apply, B', compl₁₂_apply, LinearEquiv.coe_toLinearMap, hf]
   obtain ⟨c', hc'⟩ := hS B' hB' hpos' (hdet ▸ hD)
   refine ⟨c'.map f, ?_⟩
   convert hc' using 1

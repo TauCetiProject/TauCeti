@@ -78,9 +78,10 @@ bundle is read off its transition functions. In
 degree zero, every class of `H¹(M; ℤ_M)` is the image of a smooth global function with values in
 the circle.
 
-The comparison of `ℤ_M` with Mathlib's sheafified constant sheaf `constantSheaf`, and of
-`C^∞(-, ℝ / ℤ)` with Mathlib's multiplicative sheaf `smoothSheafCommGroup` of `Circle`-valued
-functions, are not constructed here.
+The comparison of `ℤ_M` with Mathlib's sheafified constant sheaf `constantSheaf` is not
+constructed here. The comparison of `C^∞(-, AddCircle p)` with Mathlib's multiplicative sheaf
+`smoothSheafCommGroup` of `Circle`-valued functions, and the exponential sequence with values in
+`Circle`, are in `TauCeti.Geometry.Manifold.Sheaf.Smooth.Circle`.
 
 ## Main definitions
 

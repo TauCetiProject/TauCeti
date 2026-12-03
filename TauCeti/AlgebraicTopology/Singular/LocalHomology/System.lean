@@ -419,16 +419,17 @@ by `e.symm`. -/
 @[reassoc]
 lemma localHomologyMap_comp_localHomologyMap_symm (e : M ≃ₜ N) {S : Set M} {T : Set N}
     (h : e ⁻¹' T ⊆ S) (h' : e.symm ⁻¹' S ⊆ T) (k : ℕ) :
-    localHomologyMap R (e : C(M, N)) h k ≫ localHomologyMap R (e.symm : C(N, M)) h' k = 𝟙 _ := by
-  rw [localHomologyMap_comp]
+    localHomologyMap R e.toContinuousMap h k ≫ localHomologyMap R e.symm.toContinuousMap h' k =
+      𝟙 _ := by
+  refine (localHomologyMap_comp R e.toContinuousMap e.symm.toContinuousMap h h' k).trans ?_
   exact localHomologyMap_eq_id R (ContinuousMap.ext e.symm_apply_apply) _ k
 
 /-- A homeomorphism `e : M ≃ₜ N` with `e ⁻¹' T ⊆ S` and `e.symm ⁻¹' S ⊆ T` induces an
 isomorphism from the local homology along `S` to the local homology along `T`. -/
 theorem isIso_localHomologyMap_homeomorph (e : M ≃ₜ N) {S : Set M} {T : Set N}
     (h : e ⁻¹' T ⊆ S) (h' : e.symm ⁻¹' S ⊆ T) (k : ℕ) :
-    IsIso (localHomologyMap R (e : C(M, N)) h k) :=
-  ⟨localHomologyMap R (e.symm : C(N, M)) h' k,
+    IsIso (localHomologyMap R e.toContinuousMap h k) :=
+  ⟨localHomologyMap R e.symm.toContinuousMap h' k,
     localHomologyMap_comp_localHomologyMap_symm R e h h' k,
     localHomologyMap_comp_localHomologyMap_symm R e.symm h' h k⟩
 

@@ -186,6 +186,11 @@ end HomImage
 
 variable (h : ∀ i, closure (A.dom i) ⊆ (trivializationAt F₂ V₂ (A.center i)).baseSet)
 
+/-- The chart images of `A`, as an atlas of `V₂`, lie in those of the hom atlas. -/
+theorem image_ofBaseSet_subset_image_hom (i : Fin A.n) :
+    ((A.ofBaseSet h).image i : Set E) ⊆ (A.hom (𝕜 := 𝕜) h).image i :=
+  SetLike.coe_subset_coe.2 ((image_ofBaseSet i).trans (image_hom i).symm).le
+
 /-- A section of the hom bundle read in a chart of `A.hom h` is its value at the corresponding
 point of `M` expressed in the preferred trivializations of `V₁` and `V₂` at the centre of the
 chart (`hom_trivializationAt_apply`). -/
