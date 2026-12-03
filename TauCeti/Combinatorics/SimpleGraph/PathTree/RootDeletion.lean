@@ -111,7 +111,7 @@ theorem pathTreePrepend_adj (w : G.neighborSet u)
       (∃ h : G.Adj p.1.val q.1.val,
         (G.pathTreePrepend u w p.2).val.concat h = (G.pathTreePrepend u w q.2).val) ↔
       ∃ h : (G.induce ({u}ᶜ : Set V)).Adj p.1 q.1, p.2.val.concat h = q.2.val := by
-    refine exists_congr fun h ↦ ?_
+    refine (Equiv.ofIff induce_adj.symm).exists_congr fun h ↦ ?_
     have hc : (G.pathTreePrepend u w p.2).val.concat h =
         Walk.cons ((G.mem_neighborSet u w).1 w.property)
           ((p.2.val.concat (induce_adj.2 h)).map (Embedding.induce _).toHom) := by
@@ -178,16 +178,16 @@ noncomputable def pathTreeRootDeletionIso :
       constructor
       · intro h
         obtain rfl := G.neighbor_eq_of_pathTreePrepend_adj u w w' p q h
-        exact (iSup_map_sigmaMk_adj
+        exact (TauCeti.iSup_map_sigmaMk_adj
           (fun w : G.neighborSet u ↦ (G.induce ({u}ᶜ : Set V)).pathTree
             ⟨w, G.neighborSet_subset_compl u w.property⟩) w p q).2
           ((G.pathTreePrepend_adj u w p q).1 h)
       · intro h
         have hw : w = w' := by
           by_contra hne
-          exact not_adj_iSup_map_sigmaMk_of_fst_ne _ hne h
+          exact TauCeti.not_adj_iSup_map_sigmaMk_of_fst_ne _ hne h
         subst w'
-        exact (G.pathTreePrepend_adj u w p q).2 ((iSup_map_sigmaMk_adj
+        exact (G.pathTreePrepend_adj u w p q).2 ((TauCeti.iSup_map_sigmaMk_adj
           (fun w : G.neighborSet u ↦ (G.induce ({u}ᶜ : Set V)).pathTree
             ⟨w, G.neighborSet_subset_compl u w.property⟩) w p q).1 h))
 
@@ -209,18 +209,25 @@ theorem pathTreeRootDeletionIso_symm_apply_fst
   exact (Walk.snd_cons (q.2.val.map (Embedding.induce _).toHom)
     ((G.mem_neighborSet u w).1 w.property)).symm
 
+/-- The inverse root-deletion isomorphism preserves the endpoint of the original path. -/
+@[simp]
+theorem pathTreeRootDeletionIso_symm_apply_snd_fst
+    (p : ({G.pathTreeRoot u}ᶜ : Set (Σ v, G.Path u v))) :
+    ((G.pathTreeRootDeletionIso u).symm p).2.1.val = p.val.1 := by
+  obtain ⟨⟨w, q⟩, rfl⟩ := (G.pathTreeRootDeletionIso u).surjective p
+  rw [RelIso.symm_apply_apply, pathTreeRootDeletionIso_apply_val]
+
 /-- Mapping the inverse's tail back to `G` removes the original path's first edge.
 The equality is heterogeneous because both endpoints are retained in the inverse. -/
 @[simp]
-theorem pathTreeRootDeletionIso_symm_apply_tail
+theorem map_pathTreeRootDeletionIso_symm_apply_heq_tail
     (p : ({G.pathTreeRoot u}ᶜ : Set (Σ v, G.Path u v))) :
     HEq (((G.pathTreeRootDeletionIso u).symm p).2.2.val.map (Embedding.induce _).toHom)
       p.val.2.val.tail := by
   obtain ⟨⟨w, q⟩, rfl⟩ := (G.pathTreeRootDeletionIso u).surjective p
   rw [RelIso.symm_apply_apply, pathTreeRootDeletionIso_apply_val, pathTreePrepend_val]
-  exact (eqRec_heq (φ := fun x ↦ G.Walk x q.1.val)
-    (Walk.getVert_zero (q.2.val.map (Embedding.induce _).toHom)).symm
-    (q.2.val.map (Embedding.induce _).toHom)).symm.trans
+  exact ((q.2.val.map (Embedding.induce _).toHom).copy_heq
+    (Walk.getVert_zero _).symm rfl).symm.trans
       (heq_of_eq (Walk.tail_cons ((G.mem_neighborSet u w).1 w.property)
         (q.2.val.map (Embedding.induce _).toHom))).symm
 

@@ -10,6 +10,7 @@ public import Mathlib.Combinatorics.SimpleGraph.Metric
 public import Mathlib.Combinatorics.SimpleGraph.Walk.Chord
 
 import TauCeti.Combinatorics.SimpleGraph.CycleGraph
+import TauCeti.Combinatorics.SimpleGraph.Walk.Maps
 
 /-!
 # Chordless paths and chordless cycles
@@ -93,10 +94,8 @@ theorem exists_isPath_isChordless_of_forall_mem_support (p : G.Walk u v) {s : Se
     (hp : ∀ w ∈ p.support, w ∈ s) :
     ∃ q : G.Walk u v, q.IsPath ∧ q.IsChordless ∧ ∀ w ∈ q.support, w ∈ s := by
   obtain ⟨q, hq, hqc⟩ := Reachable.exists_isPath_isChordless ⟨p.induce s hp⟩
-  refine ⟨q.map (Embedding.induce s).toHom, hq.map Subtype.val_injective,
-    hqc.map (Embedding.induce s), fun w hw ↦ ?_⟩
-  obtain ⟨x, -, rfl⟩ := List.mem_map.1 ((q.support_map _) ▸ hw)
-  exact x.property
+  exact ⟨q.map (Embedding.induce s).toHom, hq.map Subtype.val_injective,
+    hqc.map (Embedding.induce s), q.forall_mem_support_map_induce⟩
 
 /-- Two chordless walks `P` from `x` to `y` and `Q` from `y` to `z` append to a chordless walk
 when each vertex of `P` lies on `Q` or in `A`, each vertex of `Q` lies on `P` or in `B`, and no

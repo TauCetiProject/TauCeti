@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Combinatorics.SimpleGraph.Walk.Maps
+public import TauCeti.Combinatorics.SimpleGraph.Walk.Operations
 
 /-!
 # Mapping concatenated walks and induced walks

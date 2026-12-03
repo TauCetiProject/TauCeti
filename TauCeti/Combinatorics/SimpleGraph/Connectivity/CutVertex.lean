@@ -9,6 +9,7 @@ public import TauCeti.Combinatorics.Graph.Connectivity.CutVertex
 
 import TauCeti.Combinatorics.Graph.Connectivity.Walk.Maps
 import Mathlib.Data.Set.Finite.Lattice
+import TauCeti.Combinatorics.SimpleGraph.Walk.Maps
 
 /-!
 # Cut vertices of simple graphs
@@ -188,10 +189,8 @@ theorem not_isCutVertex_induce_sUnion_of_directedOn {S : Set (Set V)}
   set q : G.Walk a b := (p.map (Embedding.induce (⋃₀ S)).toHom).copy (hinduce a) (hinduce b)
     with hq_def
   have hq : ∀ y ∈ q.support, y ∈ ⋃₀ S := by
-    intro y hy
-    rw [hq_def, Walk.support_copy, Walk.support_map] at hy
-    obtain ⟨z, -, rfl⟩ := List.mem_map.mp hy
-    simp
+    rw [hq_def, Walk.support_copy]
+    exact p.forall_mem_support_map_induce
   obtain ⟨B, hB, -⟩ := Set.mem_sUnion.mp x.property
   -- A single member contains the finite witness walk and the proposed cut vertex.
   obtain ⟨D, hD, hsub⟩ := hS.exists_mem_subset_of_finite_of_subset_sUnion ⟨B, hB⟩

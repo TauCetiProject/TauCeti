@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Combinatorics.SimpleGraph.PathGraph.Basic
 import Mathlib.Combinatorics.SimpleGraph.Ends.Defs
+import TauCeti.Combinatorics.SimpleGraph.Walk.Maps
 
 /-!
 # Components left by deleting a branch vertex of a tree
@@ -56,13 +57,7 @@ private theorem connectedComponentMk_neighborSet_injective (hG : G.IsAcyclic) (c
   let qG : G.Path x y := q.map (Embedding.induce (G := G) ({c}ᶜ : Set V)).toHom
     (Embedding.induce (G := G) ({c}ᶜ : Set V)).injective
   have hcq : c ∉ qG.val.support := by
-    intro hc
-    -- Unfold the mapped path while retaining its coerced endpoints, so the walk-level
-    -- `support_map` lemma applies.
-    change c ∈ (q.val.map (Embedding.induce (G := G) ({c}ᶜ : Set V)).toHom).support at hc
-    rw [Walk.support_map] at hc
-    obtain ⟨z, -, hz⟩ := List.mem_map.mp hc
-    exact z.property (by simpa using hz)
+    exact fun hc ↦ q.val.forall_mem_support_map_induce c hc (by simp)
   have hxadj : G.Adj c x := x.property
   have hyadj : G.Adj c y := y.property
   have hxc : (x : V) ≠ c := (G.ne_of_adj hxadj).symm

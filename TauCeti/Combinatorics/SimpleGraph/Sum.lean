@@ -157,6 +157,12 @@ theorem ncard_edgeSet_subgraphSumEquiv_symm {G : SimpleGraph V} {H : SimpleGraph
   induction f using Sym2.ind
   simp at h
 
+end SimpleGraph
+
+namespace TauCeti
+
+open SimpleGraph
+
 /-- Within one fiber, the supremum of graphs mapped into a sigma type has exactly the
 adjacency of that fiber. -/
 @[simp↓]
@@ -184,4 +190,4 @@ theorem not_adj_iSup_map_sigmaMk_of_fst_ne {ι : Type*} {V : ι → Type*}
   obtain ⟨u, v, _, rfl, rfl⟩ := (map_adj _ _ _ _).1 hi
   exact h rfl
 
-end SimpleGraph
+end TauCeti

@@ -9,6 +9,7 @@ public import TauCeti.Combinatorics.SimpleGraph.Connectivity.BlockCut.Basic
 
 import TauCeti.Combinatorics.SimpleGraph.Connectivity.Connected
 import Mathlib.Combinatorics.SimpleGraph.Ends.Defs
+import TauCeti.Combinatorics.SimpleGraph.Walk.Maps
 
 /-!
 # Degrees of cut vertices in the block--cut forest
@@ -96,12 +97,7 @@ private theorem incidentBlockComponent_injective :
   let q : G.Walk (c.neighborInBlock B) (c.neighborInBlock D) :=
     p.map (Embedding.induce ({(c : V)}ᶜ : Set V)).toHom
   have hcq : (c : V) ∉ q.support := by
-    intro hc
-    -- Unfold the local walk abbreviation so the support transport lemma applies.
-    change (c : V) ∈ (p.map (Embedding.induce ({(c : V)}ᶜ : Set V)).toHom).support at hc
-    rw [Walk.support_map] at hc
-    obtain ⟨z, -, hz⟩ := List.mem_map.mp hc
-    exact z.property (by simpa using hz)
+    exact fun hc ↦ p.forall_mem_support_map_induce c hc (by simp)
   have hne' : (B.val : Set V) ≠ (D.val : Set V) := fun h ↦ hne (Subtype.ext h)
   exact hcq (B.val.property.mem_support_of_ne D.val.property hne' B.property D.property
     (c.neighborInBlock_mem B) (c.neighborInBlock_mem D) q)

@@ -8,6 +8,8 @@ module
 public import Mathlib.Combinatorics.SimpleGraph.Connectivity.Connected
 public import TauCeti.Combinatorics.Network.Walk
 
+import TauCeti.Combinatorics.SimpleGraph.Walk.Maps
+
 /-!
 # Walks of a simple graph as directed walks of its adjacency arrow family
 
@@ -243,10 +245,8 @@ theorem reachable_iff_nonempty_arrowWalk : G.Reachable s t ↔ Nonempty (ArrowWa
 of `G` between them visits only vertices of `S`. -/
 theorem reachable_induce_iff {S : Set V} {s t : S} :
     (G.induce S).Reachable s t ↔ ∃ p : G.Walk s t, ∀ v ∈ p.support, v ∈ S := by
-  refine ⟨fun ⟨q⟩ ↦ ⟨q.map (Embedding.induce S).toHom, fun v hv ↦ ?_⟩,
+  exact ⟨fun ⟨q⟩ ↦ ⟨q.map (Embedding.induce S).toHom, q.forall_mem_support_map_induce⟩,
     fun ⟨p, hp⟩ ↦ ⟨p.induce S hp⟩⟩
-  obtain ⟨x, -, rfl⟩ := List.mem_map.1 (q.support_map (Embedding.induce S).toHom ▸ hv)
-  exact x.property
 
 /-- Reachability along the adjacency arrow family avoiding a set `X` of vertices is the existence
 of a walk of `G` visiting no vertex of `X`. -/
