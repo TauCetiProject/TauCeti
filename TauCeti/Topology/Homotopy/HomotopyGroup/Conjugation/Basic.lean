@@ -343,7 +343,7 @@ private theorem continuous_conjDoubleLoop_family (hq : Continuous ↿q)
     (α : Ω (Ω X x) (refl x)) :
     Continuous fun w : ι × I × I => (q w.1).conjDoubleLoop α w.2.1 w.2.2 := by
   -- concatenate the families of double loops as families of paths in `C(I, X)`
-  have hc : ∀ {a b : X}, Continuous fun ℓ : Path a b => (ℓ : C(I, X)) :=
+  have hc : ∀ {a b : X}, Continuous fun ℓ : Path a b => ℓ.toContinuousMap :=
     continuous_induced_dom
   let P := fun i => ((q i).conjLoopContraction).map hc
   let A := fun i => (α.map (q i).conjLoop.continuous).map hc
@@ -443,7 +443,7 @@ the reverse of the reparametrization `Path.conjLoopReflPath γ₁`, its class is
 namespace ContinuousMap.HomotopyWith
 
 variable {X : Type*} [TopologicalSpace X] {x y : X} {γ₀ : Ω X x} {γ₁ : Ω X y}
-  (F : HomotopyWith (γ₀ : C(I, X)) γ₁ fun g => g 0 = g 1)
+  (F : HomotopyWith γ₀.toContinuousMap γ₁.toContinuousMap fun g => g 0 = g 1)
 
 /-- The **base-point path** of a free homotopy of loops: the path `s ↦ F (s, 0)` traced by the
 base points of its loops, from the base point `x` of `γ₀` to the base point `y` of `γ₁`. -/
@@ -501,7 +501,7 @@ theorem conjLoopHom_def :
 
 section Based
 
-variable {γ₀ γ₁ : Ω X x} (F : HomotopyWith (γ₀ : C(I, X)) γ₁ fun g => g 0 = g 1)
+variable {γ₀ γ₁ : Ω X x} (F : HomotopyWith γ₀.toContinuousMap γ₁.toContinuousMap fun g => g 0 = g 1)
 
 /-- The homotopy of loops at `x` given by a free homotopy of loops whose base point stays at
 `x`: the path `s ↦ F (s, ·)` in `Ω X x`. -/
@@ -774,7 +774,7 @@ end Path
 namespace ContinuousMap.HomotopyWith
 
 variable {X : Type*} [TopologicalSpace X] {x y z : X} {γ₀ : Ω X x} {γ₁ : Ω X y}
-  (F : HomotopyWith (γ₀ : C(I, X)) γ₁ fun g => g 0 = g 1)
+  (F : HomotopyWith γ₀.toContinuousMap γ₁.toContinuousMap fun g => g 0 = g 1)
 
 /-- The **based homotopy class of a free homotopy of loops followed by a path**: for a free
 homotopy of loops `F` from `γ₀` to `γ₁` and a path `p` from the base point of `γ₁` to `z`, the

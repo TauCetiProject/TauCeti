@@ -116,7 +116,7 @@ private noncomputable def splittingInv :
     have hx' := (LieModule.mem_maxTrivSubmodule _ _ _ _).mp hx
     have hy' := (LieModule.mem_maxTrivSubmodule _ _ _ _).mp hy
     simp only [LinearMap.toFun_eq_coe, LinearMap.coprod_apply, LinearMap.comp_apply,
-      LinearEquiv.coe_coe, Submodule.subtype_apply, LieHom.coe_toLinearMap,
+      LinearEquiv.coe_toLinearMap, Submodule.subtype_apply, LieHom.coe_toLinearMap,
       LieAlgebra.Prod.bracket_apply, LieHom.map_lie, trivial_lie_zero, map_zero, add_zero,
       add_lie, lie_add, hy']
     rw [← lie_skew (cartanElement R ↑(AbelianLieAlgebra.equiv K Z x.2))
@@ -133,7 +133,7 @@ private theorem splittingInv_comp_splittingHom :
   apply hom_ext <;> intro x
   · simp only [LieHom.comp_apply, LieHom.id_apply, splittingHom, LieHom.prod_apply,
       retraction, centralProjection, lift_cartanElement,
-      LinearMap.comp_apply, LinearEquiv.coe_coe, splittingInv_apply, inclusion]
+      LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, splittingInv_apply, inclusion]
     simp only [Submodule.subtype_apply, LinearEquiv.apply_symm_apply, ← map_add]
     exact congrArg (cartanElement R) (Submodule.projection_add_projection_eq_self h x)
   · simp [splittingHom, retraction, centralProjection, inclusion]
