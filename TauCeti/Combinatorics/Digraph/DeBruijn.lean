@@ -58,7 +58,7 @@ def step (u : Fin n → α) (a : α) : Fin n → α :=
     simp only [List.foldl_cons, List.foldl_nil, step_succ]
     rw [← List.foldl_hom Fin.tail (g₁ := step) (g₂ := step)
       (fun u a ↦ by simpa only [step] using (congrArg Fin.tail (step_succ u a)).symm), ih]
-    exact Fin.snoc_init_self v
+    simpa only [Fin.init_def] using (Fin.snoc_init_self v)
 
 section Finite
 
