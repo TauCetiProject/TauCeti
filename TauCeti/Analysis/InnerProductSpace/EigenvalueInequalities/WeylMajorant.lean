@@ -52,21 +52,28 @@ open scoped InnerProductSpace
 
 namespace LinearMap
 
-variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℂ E] [FiniteDimensional ℂ E]
-  (T : E →ₗ[ℂ] E)
+section RCLike
+
+variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
+  [FiniteDimensional 𝕜 E] (T : E →ₗ[𝕜] E)
 
 /-- The determinant of the restriction of `T` to an invariant subspace `V` has norm at most the
 product of the `dim V` largest singular values of `T`. -/
-theorem norm_det_restrict_le {V : Submodule ℂ E} (hV : ∀ x ∈ V, T x ∈ V) :
-    ‖(T.restrict hV).det‖ ≤ ∏ i ∈ Finset.range (finrank ℂ V), T.singularValues i := by
-  set b := stdOrthonormalBasis ℂ V
-  have hb : Orthonormal ℂ fun i ↦ (b i : E) := b.orthonormal.comp_linearIsometry V.subtypeₗᵢ
-  have hdet : (T.restrict hV).det = (Matrix.of fun i j ↦ ⟪(b i : E), T (b j)⟫_ℂ).det := by
+theorem norm_det_restrict_le {V : Submodule 𝕜 E} (hV : ∀ x ∈ V, T x ∈ V) :
+    ‖(T.restrict hV).det‖ ≤ ∏ i ∈ Finset.range (finrank 𝕜 V), T.singularValues i := by
+  set b := stdOrthonormalBasis 𝕜 V
+  have hb : Orthonormal 𝕜 fun i ↦ (b i : E) := b.orthonormal.comp_linearIsometry V.subtypeₗᵢ
+  have hdet : (T.restrict hV).det = (Matrix.of fun i j ↦ ⟪(b i : E), T (b j)⟫_𝕜).det := by
     rw [← det_toMatrix b.toBasis]
     congr 1
     ext i j
     simp [toMatrix_apply, b.repr_apply_apply]
   exact hdet ▸ T.norm_det_compression_le hb hb
+
+end RCLike
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℂ E] [FiniteDimensional ℂ E]
+  (T : E →ₗ[ℂ] E)
 
 /-- For `k` at most the dimension, the product of the `k` largest eigenvalue moduli of `T` is the
 norm of the determinant of the restriction of `T` to some invariant subspace of dimension `k`. -/
@@ -94,15 +101,8 @@ theorem prod_eigenvalueModuli_le_prod_singularValues :
     · -- Past the dimension the left side has the factor `|λ|_{dim E} = 0`.
       rw [prod_eq_zero (Finset.mem_range.2 hk) (T.eigenvalueModuli_of_finrank_le le_rfl)]
       exact prod_nonneg fun i _ ↦ T.singularValues_nonneg i
-  · -- At `k = dim E` the moduli are those of all the roots, and `|det T| = ∏ sᵢ(T)`.
-    obtain ⟨s, hs, hsm⟩ := T.exists_le_roots_charpoly_map_norm_eq le_rfl
-    have hcard : Multiset.card T.charpoly.roots ≤ Multiset.card s := by
-      rw [IsAlgClosed.card_roots_eq_natDegree, charpoly_natDegree]
-      simpa using (congrArg Multiset.card hsm).ge
-    rw [← normDet_eq_prod_singularValues, normDet_eq_norm_det,
-      Module.End.det_eq_prod_roots_charpoly_of_splits (IsAlgClosed.splits _),
-      ← Multiset.eq_of_le_of_card_le hs hcard, Multiset.norm_prod, hsm, prod_eq_multiset_prod,
-      Finset.range_val]
+  · rw [prod_eigenvalueModuli_eq_norm_det, ← normDet_eq_norm_det,
+      normDet_eq_prod_singularValues]
 
 /-- **Weyl's majorant theorem**, as a weak log-majorization: for every `k`, the `k` largest
 eigenvalue moduli of `T` are weakly log-majorized by its `k` largest singular values. -/

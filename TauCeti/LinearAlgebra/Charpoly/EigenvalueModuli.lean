@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.Charpoly.Basic
 
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.Data.List.GetD
+import Mathlib.LinearAlgebra.Eigenspace.Charpoly
 import Mathlib.LinearAlgebra.Eigenspace.Zero
 
 /-!
@@ -37,6 +38,7 @@ The ordering is by modulus: for `diag(1, -2)` the eigenvalue moduli are `2, 1`.
   modulus of an eigenvalue.
 * `LinearMap.exists_le_roots_charpoly_map_norm_eq`: for `k` at most the dimension, the first `k`
   are, with multiplicity, the moduli of a submultiset of the eigenvalues.
+* `LinearMap.prod_eigenvalueModuli_eq_norm_det`: their product is the norm of the determinant.
 * `LinearMap.eigenvalueModuli_eq_zero_of_isNilpotent`: a nilpotent endomorphism has all
   eigenvalue moduli `0`.
 
@@ -122,6 +124,17 @@ theorem exists_le_roots_charpoly_map_norm_eq {k : ℕ} (hk : k ≤ finrank ℂ E
     exact Multiset.coe_le.2 hl''.subperm
   · rw [Multiset.map_coe, Multiset.range, Multiset.map_coe, htake]
     exact Multiset.coe_eq_coe.2 hperm
+
+/-- The product of all eigenvalue moduli is the norm of the determinant. -/
+theorem prod_eigenvalueModuli_eq_norm_det :
+    ∏ i ∈ Finset.range (finrank ℂ E), T.eigenvalueModuli i = ‖T.det‖ := by
+  obtain ⟨s, hs, hsm⟩ := T.exists_le_roots_charpoly_map_norm_eq le_rfl
+  have hcard : Multiset.card T.charpoly.roots ≤ Multiset.card s := by
+    rw [IsAlgClosed.card_roots_eq_natDegree, charpoly_natDegree]
+    simpa using (congrArg Multiset.card hsm).ge
+  rw [Module.End.det_eq_prod_roots_charpoly_of_splits (IsAlgClosed.splits _),
+    ← Multiset.eq_of_le_of_card_le hs hcard, Multiset.norm_prod, hsm,
+    Finset.prod_eq_multiset_prod, Finset.range_val]
 
 /-- The eigenvalue moduli are nonnegative. -/
 theorem eigenvalueModuli_nonneg (i : ℕ) : 0 ≤ T.eigenvalueModuli i := by
