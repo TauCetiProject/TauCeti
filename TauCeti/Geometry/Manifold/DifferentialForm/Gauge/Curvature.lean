@@ -51,7 +51,9 @@ wedges `SmoothForm.wedgeWith β`. Each statement assumes only the identities of 
 * `TauCeti.gaugeCovariantExtDeriv_gaugeCovariantDeriv`: `d_A (d_A η) = [F_A, η]`.
 * `TauCeti.mapCoeff_gaugeCurvature`, `TauCeti.mpullback_gaugeCurvature`: naturality of the
   curvature in the coefficients and under pullback.
-* `TauCeti.mapCoeff_gaugeCovariantDeriv`, `TauCeti.mpullback_gaugeCovariantDeriv`: the same for
+* `TauCeti.mpullback_gaugeCurvature_apply_pair`: the same under pullback along a map which is
+  only `C²` at a point.
+* `TauCeti.mapCoeff_gaugeCovariantDeriv`, `TauCeti.mpullback_gaugeCovariantDeriv`: naturality of
   the covariant derivative of `𝔨`-valued functions.
 * `TauCeti.wedgeWith_gaugeCovariantExtDeriv`: the covariant Leibniz rule
   `B(d_A b, ξ) = d B(b, ξ) + B(-d_A ξ ∧ b)` for an `ad`-invariant pairing `B`.
@@ -107,7 +109,7 @@ theorem gaugeCovariantDeriv_val (A : SmoothForm I M 𝔨 1) (ξ : SmoothForm I M
     (v : Fin 1 → TangentSpace I x) :
     (gaugeCovariantDeriv β A ξ).val x v = mextDeriv ξ.val x v + β (A.val x v) (ξ.val x 0) := by
   rw [gaugeCovariantDeriv_apply, Submodule.coe_add, Pi.add_apply,
-    ContinuousAlternatingMap.add_apply, mextDerivₗ_apply]
+    _root_.add_apply, mextDerivₗ_apply]
   exact congrArg _ (SmoothForm.wedgeWith_apply_zero_right β A ξ x v)
 
 /-- The covariant exterior derivative `d_A b = db + [A ∧ b]` evaluated at two tangent vectors. -/
@@ -116,7 +118,7 @@ theorem gaugeCovariantExtDeriv_val (A b : SmoothForm I M 𝔨 1) (x : M)
     (gaugeCovariantExtDeriv β A b).val x ![v, w] = mextDeriv b.val x ![v, w] +
       (β (A.val x ![v]) (b.val x ![w]) - β (A.val x ![w]) (b.val x ![v])) := by
   rw [gaugeCovariantExtDeriv_apply, Submodule.coe_add, Pi.add_apply,
-    ContinuousAlternatingMap.add_apply, mextDerivₗ_apply, SmoothForm.wedgeWith_apply_one_one]
+    _root_.add_apply, mextDerivₗ_apply, SmoothForm.wedgeWith_apply_one_one]
 
 /-- The curvature `F_A = dA + ½ [A ∧ A]` evaluated at two tangent vectors. For a skew-symmetric
 bracket, `½ [A ∧ A] (v, w) = [A v, A w]`. -/
@@ -125,7 +127,7 @@ theorem gaugeCurvature_val (hβ : ∀ a b, β a b = -β b a) (A : SmoothForm I M
     (gaugeCurvature β A).val x ![v, w] =
       mextDeriv A.val x ![v, w] + β (A.val x ![v]) (A.val x ![w]) := by
   simp only [gaugeCurvature_def, Submodule.coe_add, Submodule.coe_smul, Pi.add_apply,
-    Pi.smul_apply, ContinuousAlternatingMap.add_apply, ContinuousAlternatingMap.smul_apply,
+    Pi.smul_apply, _root_.add_apply, _root_.smul_apply,
     mextDerivₗ_apply, SmoothForm.wedgeWith_apply_one_one, hβ (A.val x ![w])]
   module
 
@@ -200,7 +202,7 @@ theorem gaugeCovariantExtDeriv_gaugeCovariantDeriv (hβ : ∀ a b, β a b = -β 
     rw [gaugeCovariantDeriv_apply, map_add, hdd, zero_add]
   refine SmoothBundleForm.ext_eval₂ fun x v w ↦ ?_
   simp only [SmoothBundleForm.eval₂_apply, gaugeCovariantExtDeriv_apply, Submodule.coe_add,
-    Pi.add_apply, ContinuousAlternatingMap.add_apply, hdA, mextDerivₗ_apply,
+    Pi.add_apply, _root_.add_apply, hdA, mextDerivₗ_apply,
     SmoothForm.coe_wedgeWith, SmoothForm.mextDeriv_wedgeWith_apply_one_zero,
     RoughForm.wedgeWith_apply_one_one, RoughForm.wedgeWith_apply_zero_right,
     gaugeCovariantDeriv_val, gaugeCurvature_val β hβ, map_add, add_apply]
@@ -250,10 +252,10 @@ theorem wedgeWith_gaugeCovariantExtDeriv (B : 𝔨 →L[ℝ] 𝔨 →L[ℝ] ℝ)
         SmoothForm.wedgeWith B (-gaugeCovariantDeriv β A ξ) b := by
   refine SmoothBundleForm.ext_eval₂ fun x v w ↦ ?_
   simp only [SmoothBundleForm.eval₂_apply, Submodule.coe_add, Pi.add_apply,
-    ContinuousAlternatingMap.add_apply, mextDerivₗ_apply, SmoothForm.coe_wedgeWith,
+    _root_.add_apply, mextDerivₗ_apply, SmoothForm.coe_wedgeWith,
     SmoothForm.mextDeriv_wedgeWith_apply_one_zero, RoughForm.wedgeWith_apply_zero_right,
     RoughForm.wedgeWith_apply_one_one, gaugeCovariantExtDeriv_val, Submodule.coe_neg,
-    Pi.neg_apply, ContinuousAlternatingMap.neg_apply, LinearMap.neg_apply,
+    Pi.neg_apply, _root_.neg_apply, LinearMap.neg_apply,
     gaugeCovariantDeriv_val, map_add, map_sub, map_neg, add_apply, sub_apply, hBβ,
     hβ (ξ.val x 0)]
   linear_combination hB (b.val x ![v]) (mextDeriv ξ.val x ![w]) -
@@ -283,5 +285,20 @@ theorem mpullback_gaugeCovariantDeriv {E' H' M' : Type*} [NormedAddCommGroup E']
     SmoothForm.mextDerivₗ_mpullback]
   -- The wedge has degree `1 + 0`, which `SmoothForm.mpullback_wedgeWith` states explicitly.
   exact congrArg (_ + ·) (SmoothForm.mpullback_wedgeWith β f hf A ξ)
+
+/-- **The curvature pulled back at a point.** For a skew-symmetric bracket and a map `f` which is
+`C²` at `x`, the pullback of `F_A` at `x` is computed from the pulled-back form `a = f^* A`,
+`(f^* F_A)_x (v, w) = da_x (v, w) + [a_x v, a_x w]`. Unlike `TauCeti.mpullback_gaugeCurvature`,
+`f` need not be smooth everywhere, as for a local section of a principal bundle. -/
+theorem mpullback_gaugeCurvature_apply_pair {E' H' M' : Type*} [NormedAddCommGroup E']
+    [NormedSpace ℝ E'] [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'} [TopologicalSpace M']
+    [ChartedSpace H' M'] [IsManifold I' 2 M'] (hβ : ∀ a b, β a b = -β b a) {f : M' → M}
+    {x : M'} (hf : ContMDiffAt I' I 2 f x) (A : SmoothForm I M 𝔨 1) (v w : TangentSpace I' x) :
+    mpullback (F := 𝔨) I' I f (gaugeCurvature β A).val x ![v, w] =
+      mextDeriv (mpullback (F := 𝔨) I' I f A.val) x ![v, w] +
+        β (mpullback (F := 𝔨) I' I f A.val x ![v]) (mpullback (F := 𝔨) I' I f A.val x ![w]) := by
+  rw [mpullback_apply_pair, gaugeCurvature_val β hβ, ← mpullback_apply_pair,
+    mpullback_mextDeriv_at hf ((A.contMDiff (f x)).of_le (m := 1) (by simp)),
+    mpullback_apply_one, mpullback_apply_one]
 
 end TauCeti

@@ -249,7 +249,7 @@ theorem atiyahBottFormWith_neg_gaugeCovariantDeriv_neg_gaugeCovariantDeriv
       SmoothForm.wedgeWith B (gaugeCurvature β A) (SmoothForm.wedgeWith β ξ η) :=
     SmoothBundleForm.ext_eval₂ fun x v w ↦ by
       simp only [SmoothBundleForm.eval₂_apply, Submodule.coe_neg, Pi.neg_apply,
-        ContinuousAlternatingMap.neg_apply, SmoothForm.wedgeWith_apply_zero_right, hBβ,
+        _root_.neg_apply, SmoothForm.wedgeWith_apply_zero_right, hBβ,
         hβ (η.val x 0), map_neg, neg_neg]
       rw [SmoothForm.wedgeWith_apply_zero_right, SmoothForm.wedgeWith_apply_zero_right]
   rw [map_neg, atiyahBottFormWith_neg_gaugeCovariantDeriv β B o hB hBβ hβ,

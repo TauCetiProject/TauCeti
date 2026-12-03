@@ -65,7 +65,7 @@ noncomputable def integralForm : QuadraticForm R L.carrier :=
 @[simp]
 theorem algebraMap_integralForm (x : L.carrier) :
     algebraMap R K (L.integralForm x) = Q x := by
-  rw [integralForm, LinearMap.compQuadraticMap_apply, LinearEquiv.coe_coe]
+  rw [integralForm, LinearMap.compQuadraticMap_apply, LinearEquiv.coe_toLinearMap]
   refine (LinearEquiv.ofInjective_symm_apply (Algebra.linearMap R K) _).trans ?_
   refine (QuadraticMap.coe_codRestrict_apply _ _ _ x).trans ?_
   rw [QuadraticMap.restrict_apply, QuadraticMap.restrictScalars_apply]

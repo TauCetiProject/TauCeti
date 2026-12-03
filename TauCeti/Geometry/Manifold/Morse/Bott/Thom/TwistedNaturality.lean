@@ -270,7 +270,7 @@ theorem isIso_biproductDesc_singularHomologyMap_negativeDiscCharacteristicMap_of
       hn hn' hnr hnr' hdim hdim' σ hm2 hσi h h' hg hV hV' hε K
   -- `σ` induces an isomorphism of the sublevel pairs, with inverse induced by `σ⁻¹`.
   have : IsIso (TopPair.singularHomologyMap (sublevelPairMap (f := f ∘ σ) (f' := f)
-      (σ.toHomeomorph : C(M, M')) (fun _ ↦ le_rfl) (by linarith : c - ε ≤ c + ε))
+      σ.toHomeomorph.toContinuousMap (fun _ ↦ le_rfl) (by linarith : c - ε ≤ c + ε))
       (ModuleCat.of K K) d) :=
     (TopPair.singularHomologyMapIso _ (sublevelPairIsoOfHomeomorph σ.toHomeomorph f _) d).isIso_hom
   exact (isIso_biproductDesc_iff_of_comp_eq _ _ hsq).2 hψ
@@ -327,7 +327,7 @@ theorem singularHomologyIsoBiproductTwistedHomologyOfGaugeDiscSpherePairs_hom_na
     haveI := isIso_biproductDesc_singularHomologyMap_negativeDiscCharacteristicMap_of_comp hn hn'
       hnr hnr' hdim hdim' σ hm hm2 hσi h h' hg Θ hV hV' hε hΘc hΘf K d hψ
     TopPair.singularHomologyMap (sublevelPairMap (f := f ∘ σ) (f' := f)
-          (σ.toHomeomorph : C(M, M')) (fun _ ↦ le_rfl) (by linarith : c - ε ≤ c + ε))
+          σ.toHomeomorph.toContinuousMap (fun _ ↦ le_rfl) (by linarith : c - ε ≤ c + ε))
         (ModuleCat.of K K) d ≫
       (singularHomologyIsoBiproductTwistedHomologyOfGaugeDiscSpherePairs
         (fun j ↦ (Fintype.card_fin _).trans (finrank_fintype_fun_eq_card ℝ).symm) K o
@@ -393,7 +393,7 @@ theorem singularHomologyIsoBiproductTwistedHomologyOfGaugeDiscSpherePairs_hom_na
       j _)
     (fun j ↦ negativeNormalGauge_negativeNormalSpaceEquivOfDiffeomorph hn hn' σ hm2 hσi h h' hg j _
       ε)
-    (sublevelPairMap (f := f ∘ σ) (f' := f) (σ.toHomeomorph : C(M, M')) (fun _ ↦ le_rfl)
+    (sublevelPairMap (f := f ∘ σ) (f' := f) σ.toHomeomorph.toContinuousMap (fun _ ↦ le_rfl)
       (by linarith : c - ε ≤ c + ε))
     (fun j ↦ IsNondegenerateCriticalSubmanifold.negativeDiscCharacteristicMap_comp_sublevelPairMap
       hn hn' hnr hnr' (hdim j) (hdim' j) σ hm hm2 (hσi j) (h j) (h' j) (hg j) (Θ j) (κ j → ℝ) hε
@@ -497,7 +497,7 @@ theorem filteredSpaceSpectralSequenceSublevelCompIso_hom_naturality_of_comp
   -- definition but not syntactically, so this naturality is applied through `Eq.trans` rather than
   -- rewritten with.
   have hcol := filteredSpaceSpectralSequenceFirstPageXIsoOfCollars_hom_naturality
-    (ModuleCat.of K K) (hfs.comp (σ.contMDiff.of_le hm')) hfs (σ.toHomeomorph : C(M, M'))
+    (ModuleCat.of K K) (hfs.comp (σ.contMDiff.of_le hm')) hfs σ.toHomeomorph.toContinuousMap
     (fun _ ↦ le_rfl) ha pq d hpq (σ.toHomeomorph.isCompact_preimage.2 hcompact) hcompact hs
     (by linarith) ht (fun x hx hfx ↦ hcrit (σ x)
       (((σ.isLocalDiffeomorph x).mem_criticalPoints_comp_iff (one_le_two.trans hm2)).1 hx) hfx)

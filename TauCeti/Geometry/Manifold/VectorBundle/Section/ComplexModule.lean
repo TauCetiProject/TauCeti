@@ -44,7 +44,10 @@ complex inclusion does, so such an operator is also, as a real-linear operator, 
 operator of the same order for commutators with real-valued functions
 (`TauCeti.restrictScalars_mem_differentialOperators_of_complex`), and its iterated commutators with
 a real function are those of the complex operator with the function's complex inclusion
-(`TauCeti.smulCommutator_pow_restrictScalars_ofReal`).
+(`TauCeti.smulCommutator_pow_restrictScalars_ofReal`). Conversely a complex-linear operator which
+is a real differential operator of order at most `m` is a complex one
+(`TauCeti.restrictScalars_mem_differentialOperators_iff`), since the commutator with `u + i v` is
+the commutator with `u` plus `i` times the commutator with `v`.
 
 ## References
 
@@ -299,5 +302,45 @@ theorem smulCommutator_pow_restrictScalars_ofReal {k : ℕ}
       Module.End ℝ (Cₛ^n⟮I; F, V⟯ →ₗ[ℝ] Cₛ^n⟮I; F', W⟯)) = smulCommutator ℝ f :=
     LinearMap.ext fun D ↦ LinearMap.ext fun s ↦ by simp
   rw [← h, smulCommutator_pow_restrictScalars]
+
+/-- **Complex-linear real differential operators are complex differential operators.** Let the
+real structures of the fibres of `V` and `W` be those underlying their complex structures. A
+complex-linear operator `P` between the `C^n` sections of `V` and `W` is a differential operator
+of order at most `m` for commutators with multiplication by complex-valued `C^n` functions exactly
+when, as a real-linear operator, it is one for commutators with multiplication by real-valued `C^n`
+functions. Indeed a complex function is `u + i v` with real `u` and `v`, so its commutator with `P`
+is the commutator with `u` plus `i` times the commutator with `v`. -/
+theorem restrictScalars_mem_differentialOperators_iff {m : ℕ}
+    {P : Cₛ^n⟮I; F, V⟯ →ₗ[ℂ] Cₛ^n⟮I; F', W⟯} :
+    P.restrictScalars ℝ ∈ differentialOperators ℝ C^n⟮I, M; ℝ⟯ Cₛ^n⟮I; F, V⟯ Cₛ^n⟮I; F', W⟯ m ↔
+      P ∈ differentialOperators ℂ C^n⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯ Cₛ^n⟮I; F, V⟯ Cₛ^n⟮I; F', W⟯ m := by
+  refine ⟨fun hP ↦ ?_, restrictScalars_mem_differentialOperators_of_complex⟩
+  -- The commutator with `u + i v` is that with `u` plus `i` times that with `v`.
+  have hsplit (f : C^n⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯) (D : Cₛ^n⟮I; F, V⟯ →ₗ[ℂ] Cₛ^n⟮I; F', W⟯) :
+      smulCommutator ℂ f D = smulCommutator ℂ (ContMDiffMap.ofReal f.re) D +
+        Complex.I • smulCommutator ℂ (ContMDiffMap.ofReal f.im) D := by
+    conv_lhs => rw [← ContMDiffMap.ofReal_re_add_I_smul_im f]
+    rw [smulCommutator_add, smulCommutator_smul, LinearMap.add_apply, LinearMap.smul_apply]
+  -- The commutator with a real function `u` is, as a real operator, that of the real operator.
+  have hreal (u : C^n⟮I, M; ℝ⟯) (D : Cₛ^n⟮I; F, V⟯ →ₗ[ℂ] Cₛ^n⟮I; F', W⟯) :
+      (smulCommutator ℂ (ContMDiffMap.ofReal u) D).restrictScalars ℝ =
+        smulCommutator ℝ u (D.restrictScalars ℝ) := by
+    simpa using (smulCommutator_pow_restrictScalars_ofReal (k := 1) D u).symm
+  induction m generalizing P with
+  | zero =>
+    refine mem_differentialOperators_zero_iff_smulCommutator.2 fun f ↦ ?_
+    have h0 (u : C^n⟮I, M; ℝ⟯) : smulCommutator ℂ (ContMDiffMap.ofReal u) P = 0 :=
+      LinearMap.restrictScalars_injective ℝ <| by
+        rw [hreal, smulCommutator_eq_zero_of_mem_differentialOperators_zero hP,
+          LinearMap.restrictScalars_zero]
+    rw [hsplit, h0, h0, smul_zero, add_zero]
+  | succ m ih =>
+    refine mem_differentialOperators_succ_iff.2 fun f ↦ ?_
+    have hC (u : C^n⟮I, M; ℝ⟯) :
+        smulCommutator ℂ (ContMDiffMap.ofReal u) P ∈
+          differentialOperators ℂ C^n⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯ Cₛ^n⟮I; F, V⟯ Cₛ^n⟮I; F', W⟯ m :=
+      ih (by rw [hreal]; exact smulCommutator_mem_differentialOperators hP u)
+    rw [hsplit]
+    exact add_mem (hC _) (Submodule.smul_mem _ _ (hC _))
 
 end TauCeti
