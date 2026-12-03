@@ -53,16 +53,28 @@ theorem edgeLapMatrix_of_isDiag {e : Sym2 V} (R : Type*) [Zero R] [One R] [Neg R
 
 /-- The edge Laplacian of `s(x, y)` is the outer product of `eₓ - eᵧ` with itself. -/
 @[simp]
-theorem edgeLapMatrix_mk [DecidableEq V] (R : Type*) [NonAssocRing R] (x y : V) :
+theorem edgeLapMatrix_mk [DecidableEq V] (R : Type*) [AddGroup R] [MulOneClass R]
+    [RightDistribClass R] (x y : V) :
     (s(x, y) : Sym2 V).edgeLapMatrix R =
       vecMulVec (Pi.single x 1 - Pi.single y 1) (Pi.single x 1 - Pi.single y 1) := by
   classical
+  have hzero (a : R) : 0 * a = 0 := by
+    have h : 0 * a + 0 = 0 * a + 0 * a := by
+      rw [add_zero, ← add_mul, add_zero]
+    exact (add_left_cancel h).symm
+  have hneg (a : R) : (-1 : R) * a = -a := by
+    apply eq_neg_of_add_eq_zero_left
+    calc
+      (-1 : R) * a + a = (-1 : R) * a + 1 * a := by rw [one_mul]
+      _ = 0 := by rw [← add_mul, neg_add_cancel, hzero]
   rcases eq_or_ne x y with rfl | hxy
-  · simp [mk_isDiag_iff]
+  · ext i j
+    simp [mk_isDiag_iff, vecMulVec_apply, hzero]
   · ext i j
     by_cases hix : i = x <;> by_cases hiy : i = y <;>
       by_cases hjx : j = x <;> by_cases hjy : j = y <;>
-      simp_all [mk_isDiag_iff, mem_iff, vecMulVec_apply, Pi.single_apply, Pi.sub_apply, eq_comm]
+      simp [mk_isDiag_iff, mem_iff, vecMulVec_apply, Pi.sub_apply,
+        hzero, hneg, hxy, hix, hiy, hjx, hjy, eq_comm]
 
 /-- Every ordinary edge contribution is positive semidefinite over a star-ordered ring. -/
 theorem posSemidef_edgeLapMatrix (e : Sym2 V) (R : Type*) [Ring R] [PartialOrder R]

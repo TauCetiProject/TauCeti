@@ -45,7 +45,7 @@ Mathlib's `incMatrix` at the edges), `Q = U Uᵀ` over each non-associative semi
   `Q u = 0` if and only if `u_x + u_y = 0` for every edge `xy`.
 * `SimpleGraph.unsignedIncMatrix_mul_transpose`: `U Uᵀ = Q`.
 * `SimpleGraph.signlessLapMatrix_eq_sum_edgeSignlessLapMatrix`: the signless Laplacian
-  is the sum of its edge contributions, using `SimpleGraph.unsignedIncMatrix_mul_transpose`.
+  over an additive commutative monoid with one is the sum of its edge contributions.
 * `Sym2.posSemidef_edgeSignlessLapMatrix`: the signless edge contribution is positive
   semidefinite over a star-ordered ring.
 * `SimpleGraph.signDiagonal_mul_lapMatrix_mul_signDiagonal`: `S L S = Q` for the sign matrix `S`
@@ -103,17 +103,19 @@ theorem edgeSignlessLapMatrix_of_not_isDiag {e : Sym2 V} (R : Type*) [MulZeroOne
 /-- At distinct endpoints, the signless edge contribution is the outer product of
 `eₓ + eᵧ` with itself. -/
 @[simp]
-theorem edgeSignlessLapMatrix_mk [DecidableEq V] (R : Type*) [NonAssocSemiring R]
+theorem edgeSignlessLapMatrix_mk [DecidableEq V] (R : Type*) [MulZeroOneClass R] [Add R]
+    [Std.LawfulIdentity (· + · : R → R → R) 0]
     {x y : V} (hxy : x ≠ y) :
     (s(x, y) : Sym2 V).edgeSignlessLapMatrix R =
       vecMulVec (Pi.single x 1 + Pi.single y 1) (Pi.single x 1 + Pi.single y 1) := by
-  classical
+  let : AddZeroClass R :=
+    { zero_add := Std.LawfulLeftIdentity.left_id
+      add_zero := Std.LawfulRightIdentity.right_id }
   rw [edgeSignlessLapMatrix_of_not_isDiag R (mk_isDiag_iff.not.mpr hxy)]
   have hind : (s(x, y) : Set V).indicator (1 : V → R) = Pi.single x 1 + Pi.single y 1 := by
-    funext i
-    simp only [Set.indicator_apply, SetLike.mem_coe, mem_iff, Pi.one_apply, Pi.add_apply,
-      Pi.single_apply]
-    by_cases hix : i = x <;> by_cases hiy : i = y <;> simp_all
+    rw [Sym2.coe_mk, Set.insert_eq]
+    exact (Set.indicator_union_of_disjoint (Set.disjoint_singleton.mpr hxy) (1 : V → R)).trans
+      (by rw [Set.indicator_singleton, Set.indicator_singleton]; rfl)
   rw [hind]
 
 /-- Every signless edge contribution is positive semidefinite over a star-ordered ring. -/

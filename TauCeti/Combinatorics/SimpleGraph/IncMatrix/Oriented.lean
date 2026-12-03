@@ -41,8 +41,8 @@ this is `Matrix.mem_range_mulVecLin_transpose_iff` applied to `B`.
 ## Main results
 
 * `SimpleGraph.orientedIncMatrix_mul_transpose`: `B Bᵀ = L`.
-* `SimpleGraph.lapMatrix_eq_sum_edgeLapMatrix`: the ordinary Laplacian is the sum of its edge
-  contributions, using `SimpleGraph.orientedIncMatrix_mul_transpose` over the integers.
+* `SimpleGraph.lapMatrix_eq_sum_edgeLapMatrix`: the ordinary Laplacian over an additive
+  commutative group with one is the sum of its edge contributions.
 * `SimpleGraph.transpose_orientedIncMatrix_mulVec_apply`: `(Bᵀ f) d = f d.fst - f d.snd`.
 * `Set.transpose_orientedIncMatrix_mulVec_indicator_apply_eq_ite`: the entries of the cut
   vector `Bᵀ 𝟙_S` are given by membership of the two ends of each chosen dart in `S`.
@@ -206,8 +206,8 @@ theorem orientedIncMatrix_mul_transpose [Fintype V] [DecidableRel G.Adj] [Fintyp
 
 end NonAssocRing
 
-/-- The Laplacian is the sum of its edge contributions, by
-`SimpleGraph.orientedIncMatrix_mul_transpose` over the integers. -/
+/-- Over an additive commutative group with one, the Laplacian `G.lapMatrix R` is the sum of
+`e.edgeLapMatrix R` over `e ∈ G.edgeFinset`. -/
 theorem lapMatrix_eq_sum_edgeLapMatrix [Fintype V] [DecidableRel G.Adj]
     (R : Type*) [AddCommGroupWithOne R] :
     G.lapMatrix R = ∑ e ∈ G.edgeFinset, e.edgeLapMatrix R := by
