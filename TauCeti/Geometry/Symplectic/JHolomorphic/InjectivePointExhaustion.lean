@@ -33,7 +33,7 @@ metrics, and let `s` be a closed subset of `N` not containing the whole image of
 Hence `u` lies in the piece of some constant `n`
 (`TauCeti.IsSomewhereInjective.exists_nat_antilipschitzWithFrom_inv_le_infEDist`). Since `u` is
 `C¹` on a compact connected surface, it is moreover Lipschitz for the Riemannian distances
-(`ContMDiff.exists_lipschitzWith`), and so, for one constant `n`, it lies in the compact piece of
+(`ContMDiff.exists_lipschitzWith`), and so, for one constant `n`, it lies in the piece of
 `n`-Lipschitz curves antilipschitz with constant `n` from a point at distance at least `1 / n`
 from `s`
 (`TauCeti.IsSomewhereInjective.exists_nat_lipschitzWith_antilipschitzWithFrom_inv_le_infEDist`).
@@ -42,7 +42,7 @@ curve lying in an open set on which a taming form is exact is constant
 (`TauCeti.apply_eq_of_isPseudoholomorphicAt_of_range_subset`), so a nonconstant one leaves every
 closed region inside such a set. For fixed
 constants the pieces are closed (`TauCeti.isClosed_setOfPred_antilipschitzWithFrom_and_le_infEDist`)
-and, with a Lipschitz bound, compact
+and, with a Lipschitz bound and when `N` is compact, compact
 (`TauCeti.isCompact_setOfPred_lipschitzWith_antilipschitzWithFrom_le_infEDist`).
 
 ## References
@@ -89,13 +89,13 @@ theorem IsSomewhereInjective.exists_nat_antilipschitzWithFrom_inv_le_infEDist [C
       hz.mdifferentiableAt hs).1 ⟨hz, hzs⟩
   exact ⟨n, z, hn⟩
 
-/-- **Somewhere injective closed curves leaving a closed region lie in a compact piece of the
+/-- **Somewhere injective closed curves leaving a closed region lie in a Lipschitz piece of the
 exhaustion.** Let `u : S → N` be a somewhere injective `C²` pseudoholomorphic map from a compact
 connected Riemann surface into an almost complex manifold, both with Riemannian metrics, and let
 `s` be a closed subset of `N` that does not contain the whole image of `u`. Then, for some natural
 number `n`, `u` is `n`-Lipschitz and antilipschitz with constant `n` from some point `z` whose
-image lies at extended distance at least `1 / n` from `s`. For fixed `n` these curves, with the
-point `z`, form a compact subset of `C(S, N) × S`
+image lies at extended distance at least `1 / n` from `s`. When `N` is compact, for fixed `n`
+these curves, with the point `z`, form a compact subset of `C(S, N) × S`
 (`TauCeti.isCompact_setOfPred_lipschitzWith_antilipschitzWithFrom_le_infEDist`). -/
 theorem IsSomewhereInjective.exists_nat_lipschitzWith_antilipschitzWithFrom_inv_le_infEDist
     [CompactSpace S] [ConnectedSpace S] (hu : ContMDiff 𝓘(ℝ, ℂ) I 2 u)
