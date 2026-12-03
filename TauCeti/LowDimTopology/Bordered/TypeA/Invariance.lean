@@ -55,9 +55,10 @@ tensor products `M ⊗ N` over the ring of idempotents.
   `D` structure (`TauCeti.TypeDStructure.typeABoxTensorHomologyEquivOfHomOfIsBounded`), and for
   bounded modules, morphisms and homotopies with any type `D` structure
   (`TauCeti.TypeDStructure.typeABoxTensorHomologyEquivOfHom`). Together with the invariance in the
-  type `D` structure (`TauCeti.TypeDStructure.typeABoxTensorHomologyEquiv`), the homology of the
-  box tensor product over the idempotents is invariant under homotopy equivalences of both
-  factors.
+  type `D` structure (`TauCeti.TypeDStructure.typeABoxTensorHomologyEquiv`), which needs a bounded
+  module, the homology of the box tensor product over the idempotents is invariant under homotopy
+  equivalences of both factors when the modules, morphisms and homotopies are bounded (operations
+  vanishing from some arity on).
 
 ## Main definitions
 
