@@ -882,7 +882,8 @@ theorem hasEigenvalue_mixedSolutionOperator_laplacian_empty_intervalDomain_iff (
           Lp ℝ 2 (volume.restrict (intervalDomain a b : Set (EuclideanSpace ℝ (Fin 1))))) μ ↔
       ∃ k : ℕ, μ = (1 + (k * π / (b - a)) ^ 2)⁻¹ := by
   -- The eigenvalue `μ ≠ 0` of the solution operator is the Neumann eigenvalue `μ⁻¹ - 1`.
-  rw [hasEigenvalue_mixedSolutionOperator_iff_ne_zero_and _ (Set.empty_disjoint _) hB]
+  rw [hasEigenvalue_mixedSolutionOperator_iff_ne_zero_and _ (Set.empty_disjoint _) hB,
+    isMixedEigenvalue_iff]
   simp_rw [energyFormH1_one_zero_zero_eq_inner]
   rw [exists_ne_zero_forall_inner_gradient_eq_iff_intervalDomain_empty hab]
   constructor
