@@ -59,10 +59,8 @@ whose restriction to `C` has finite-dimensional `H⁰` and `H¹`, and
 `(D · C) = dim_k Γ(D ∩ C, 𝒪_{D ∩ C}) ≥ 0`, with `(D · C) > 0` exactly when `C` meets `D`. On a
 regular model, this computes the intersection numbers of a component `C` of the special fibre with
 the other components, which are effective Cartier divisors meeting `C` properly. Full additivity
-of `L ↦ (L · C)` on `Pic X` holds on every proper integral curve `C` over `k` with
-finite-dimensional `H⁰` and `H¹` of `𝒪_C`, possibly singular, such as an irreducible component of
-the special fibre with its reduced structure; on a proper integral curve whose codimension-one
-local rings are discrete valuation rings the finiteness of `H¹(C, 𝒪_C)` suffices.
+of `L ↦ (L · C)` on `Pic X` holds on every proper integral curve `C` over `k`, possibly singular,
+such as an irreducible component of the special fibre with its reduced structure.
 
 Two effective Cartier divisors `D` and `E` on `X` which are proper curves over `k`, and which meet
 properly in the sense that each cuts out an effective Cartier divisor on the other, have
@@ -108,22 +106,14 @@ off-diagonal entries of the intersection matrix.
   possibly singular, with `LineBundleClass.intersectionNumber_pow_of_isIntegral`,
   `LineBundleClass.intersectionNumber_zpow_of_isIntegral` and
   `LineBundleClass.intersectionNumber_prod_of_isIntegral` for powers and finite products;
-* `LineBundleClass.intersectionNumber_mul_of_topologicalKrullDim_le_one`,
-  `LineBundleClass.intersectionNumber_inv_of_topologicalKrullDim_le_one` and
-  `LineBundleClass.intersectionNumber_pow_of_topologicalKrullDim_le_one`: additivity on an
-  integral scheme, possibly singular, proper over `k` and of dimension at most one;
-* `LineBundleClass.intersectionNumber_mul_of_isClosedImmersion`,
-  `LineBundleClass.intersectionNumber_inv_of_isClosedImmersion` and
-  `LineBundleClass.intersectionNumber_pow_of_isClosedImmersion`: additivity on an integral closed
+* `LineBundleClass.intersectionNumber_mul_of_isClosedImmersion` and
+  `LineBundleClass.intersectionNumber_inv_of_isClosedImmersion`: additivity on an integral closed
   curve, possibly singular, of a proper scheme over `k`;
 * `LineBundleClass.intersectionNumber_eq_eulerDegree_of_isClosedImmersion`: on an integral scheme
   of dimension at most one, the only integral closed curve is the scheme itself, so the
   intersection number with it is the degree;
-* `LineBundleClass.intersectionNumber_mul` and `LineBundleClass.intersectionNumber_inv`:
-  additivity on a regular proper integral curve, bundled as
-  `LineBundleClass.intersectionNumberHom k ι : Pic X →+ ℤ`; for powers
-  `LineBundleClass.intersectionNumber_pow` and `LineBundleClass.intersectionNumber_zpow` give
-  `(aⁿ · C) = n (a · C)`;
+* `LineBundleClass.intersectionNumberHom k ι : Pic X →+ ℤ`: the intersection number with a regular
+  proper integral curve as a homomorphism;
 * `LineBundleClass.intersectionNumber_mk_toInvertibleSheaf_comm` and
   `LineBundleClass.intersectionNumber_inv_mk_toInvertibleSheaf_comm`: `(-D · E) = (-E · D)` and
   `(D · E) = (E · D)` for effective Cartier divisors `D` and `E` meeting properly;
@@ -142,8 +132,7 @@ off-diagonal entries of the intersection matrix.
   divisors with vertical curves on arithmetic surfaces, defined there as sums over closed points of
   local intersection multiplicities weighted by residue degrees and compared with the degrees of
   restrictions of line bundles.
-* The statements of `LineBundleClass.intersectionNumber_pow` and
-  `LineBundleClass.intersectionNumber_zpow` are adapted from split 11 of the Tau Ceti lookahead
+* The power formulas generalize statements from split 11 of the Tau Ceti lookahead
   branch `lookahead/StableReduction/relative-ampleness` of `roed-math/TauCeti-w2-fresh`, at
   commit `efa6fc8`:
   <https://github.com/roed-math/TauCeti-w2-fresh/tree/efa6fc8f3735429eb3c763c1304db4db05ff5394>.
@@ -380,28 +369,29 @@ end Effective
 section Integral
 
 variable [IsIntegral C] [IsProper (C ↘ Spec (.of k))] [RelativeDimensionLE 1 (C ↘ Spec (.of k))]
-  [FiniteDimensional k (Cohomology (InvertibleSheaf.trivial C).obj 0)]
-  [FiniteDimensional k (Cohomology (InvertibleSheaf.trivial C).obj 1)]
 
-/-- **Additivity of the intersection number** with a proper integral curve `C` over `k` with
-finite-dimensional `H⁰(C, 𝒪_C)` and `H¹(C, 𝒪_C)`. The curve may be singular; this covers an
-irreducible component, with its reduced structure, of the special fibre of a regular model. -/
+/-- **Additivity of the intersection number** with a proper integral scheme `C` over `k` of
+dimension at most one. This covers an irreducible component, with its reduced structure, of the
+special fibre of a regular model. -/
 @[simp]
 theorem intersectionNumber_mul_of_isIntegral (a b : LineBundleClass X) :
     intersectionNumber k ι (a * b) = intersectionNumber k ι a + intersectionNumber k ι b := by
+  have hC := (relativeDimensionLE_iff_of_field (C ↘ Spec (.of k))).mp
+    (inferInstance : RelativeDimensionLE 1 (C ↘ Spec (.of k)))
+  have := Scheme.Modules.finiteDimensional_cohomology_trivial_of_topologicalKrullDim_le_one k hC
   simp only [intersectionNumber_def, pullback_mul]
   exact eulerDegree_mul_of_isIntegral k _ _
 
-/-- The inverse class has the opposite intersection number with a proper integral curve over `k`
-with finite-dimensional `H⁰(C, 𝒪_C)` and `H¹(C, 𝒪_C)`. -/
+/-- The inverse class has the opposite intersection number with a proper integral scheme over `k`
+of dimension at most one. -/
 @[simp]
 theorem intersectionNumber_inv_of_isIntegral (a : LineBundleClass X) :
     intersectionNumber k ι a⁻¹ = -intersectionNumber k ι a := by
-  rw [intersectionNumber_def, intersectionNumber_def, pullback_inv]
-  exact eulerDegree_inv_of_isIntegral k _
+  rw [eq_neg_iff_add_eq_zero, ← intersectionNumber_mul_of_isIntegral, inv_mul_cancel,
+    intersectionNumber_one]
 
-/-- The intersection number of a power of a class with a proper integral curve over `k` with
-finite-dimensional `H⁰(C, 𝒪_C)` and `H¹(C, 𝒪_C)` is the corresponding multiple. -/
+/-- The intersection number of a power of a class with a proper integral scheme over `k` of
+dimension at most one is the corresponding multiple. -/
 @[simp]
 theorem intersectionNumber_pow_of_isIntegral (a : LineBundleClass X) (n : ℕ) :
     intersectionNumber k ι (a ^ n) = n * intersectionNumber k ι a := by
@@ -409,8 +399,8 @@ theorem intersectionNumber_pow_of_isIntegral (a : LineBundleClass X) (n : ℕ) :
   | zero => simp
   | succ n ih => rw [pow_succ, intersectionNumber_mul_of_isIntegral, ih]; push_cast; ring
 
-/-- The intersection number of an integer power of a class with a proper integral curve over `k`
-with finite-dimensional `H⁰(C, 𝒪_C)` and `H¹(C, 𝒪_C)` is the corresponding multiple. -/
+/-- The intersection number of an integer power of a class with a proper integral scheme over `k`
+of dimension at most one is the corresponding multiple. -/
 @[simp]
 theorem intersectionNumber_zpow_of_isIntegral (a : LineBundleClass X) (n : ℤ) :
     intersectionNumber k ι (a ^ n) = n * intersectionNumber k ι a := by
@@ -421,9 +411,8 @@ theorem intersectionNumber_zpow_of_isIntegral (a : LineBundleClass X) (n : ℤ) 
       Int.negSucc_eq]
     push_cast; ring
 
-/-- The intersection number of a finite product of classes with a proper integral curve over `k`
-with finite-dimensional `H⁰(C, 𝒪_C)` and `H¹(C, 𝒪_C)` is the sum of their intersection
-numbers. -/
+/-- The intersection number of a finite product of classes with a proper integral scheme over `k`
+of dimension at most one is the sum of their intersection numbers. -/
 @[simp]
 theorem intersectionNumber_prod_of_isIntegral {α : Type*} (s : Finset α)
     (a : α → LineBundleClass X) :
@@ -436,41 +425,6 @@ theorem intersectionNumber_prod_of_isIntegral {α : Type*} (s : Finset α)
 
 end Integral
 
-section ProperCurve
-
-variable [IsIntegral C] [IsProper (C ↘ Spec (.of k))]
-
-/-- **Additivity on proper curves.** The intersection number with an integral scheme `C` proper
-over `k` of dimension at most one is additive; `C` may be singular. -/
-theorem intersectionNumber_mul_of_topologicalKrullDim_le_one (hC : topologicalKrullDim C ≤ 1)
-    (a b : LineBundleClass X) :
-    intersectionNumber k ι (a * b) = intersectionNumber k ι a + intersectionNumber k ι b := by
-  have : RelativeDimensionLE 1 (C ↘ Spec (.of k)) := (relativeDimensionLE_iff_of_field _).mpr hC
-  have := Scheme.Modules.finiteDimensional_cohomology_trivial_of_topologicalKrullDim_le_one k
-    (X := C) hC
-  exact intersectionNumber_mul_of_isIntegral k ι a b
-
-/-- The intersection number with an integral scheme proper over `k` of dimension at most one
-changes sign under inversion. -/
-theorem intersectionNumber_inv_of_topologicalKrullDim_le_one (hC : topologicalKrullDim C ≤ 1)
-    (a : LineBundleClass X) : intersectionNumber k ι a⁻¹ = -intersectionNumber k ι a := by
-  have : RelativeDimensionLE 1 (C ↘ Spec (.of k)) := (relativeDimensionLE_iff_of_field _).mpr hC
-  have := Scheme.Modules.finiteDimensional_cohomology_trivial_of_topologicalKrullDim_le_one k
-    (X := C) hC
-  exact intersectionNumber_inv_of_isIntegral k ι a
-
-/-- The intersection number of a power of a class with an integral scheme proper over `k` of
-dimension at most one is the corresponding multiple. -/
-theorem intersectionNumber_pow_of_topologicalKrullDim_le_one (hC : topologicalKrullDim C ≤ 1)
-    (a : LineBundleClass X) (n : ℕ) :
-    intersectionNumber k ι (a ^ n) = n * intersectionNumber k ι a := by
-  have : RelativeDimensionLE 1 (C ↘ Spec (.of k)) := (relativeDimensionLE_iff_of_field _).mpr hC
-  have := Scheme.Modules.finiteDimensional_cohomology_trivial_of_topologicalKrullDim_le_one k
-    (X := C) hC
-  exact intersectionNumber_pow_of_isIntegral k ι a n
-
-end ProperCurve
-
 section ClosedImmersion
 
 variable [IsIntegral C] [IsClosedImmersion ι] {x : X ⟶ Spec (.of k)} [IsProper x]
@@ -481,7 +435,8 @@ theorem intersectionNumber_mul_of_isClosedImmersion (hι : C ↘ Spec (.of k) = 
     (hC : topologicalKrullDim C = 1) (a b : LineBundleClass X) :
     intersectionNumber k ι (a * b) = intersectionNumber k ι a + intersectionNumber k ι b := by
   have : IsProper (C ↘ Spec (.of k)) := hι ▸ inferInstance
-  exact intersectionNumber_mul_of_topologicalKrullDim_le_one k ι hC.le a b
+  have : RelativeDimensionLE 1 (C ↘ Spec (.of k)) := (relativeDimensionLE_iff_of_field _).2 hC.le
+  exact intersectionNumber_mul_of_isIntegral k ι a b
 
 /-- The intersection number with an integral closed curve of a proper `k`-scheme changes sign
 under inversion. -/
@@ -489,15 +444,8 @@ theorem intersectionNumber_inv_of_isClosedImmersion (hι : C ↘ Spec (.of k) = 
     (hC : topologicalKrullDim C = 1) (a : LineBundleClass X) :
     intersectionNumber k ι a⁻¹ = -intersectionNumber k ι a := by
   have : IsProper (C ↘ Spec (.of k)) := hι ▸ inferInstance
-  exact intersectionNumber_inv_of_topologicalKrullDim_le_one k ι hC.le a
-
-/-- The intersection number of a power of a class with an integral closed curve of a proper
-`k`-scheme is the corresponding multiple. -/
-theorem intersectionNumber_pow_of_isClosedImmersion (hι : C ↘ Spec (.of k) = ι ≫ x)
-    (hC : topologicalKrullDim C = 1) (a : LineBundleClass X) (n : ℕ) :
-    intersectionNumber k ι (a ^ n) = n * intersectionNumber k ι a := by
-  have : IsProper (C ↘ Spec (.of k)) := hι ▸ inferInstance
-  exact intersectionNumber_pow_of_topologicalKrullDim_le_one k ι hC.le a n
+  have : RelativeDimensionLE 1 (C ↘ Spec (.of k)) := (relativeDimensionLE_iff_of_field _).2 hC.le
+  exact intersectionNumber_inv_of_isIntegral k ι a
 
 end ClosedImmersion
 
@@ -531,27 +479,6 @@ variable [IsIntegral C]
   [IsProper (C ↘ Spec (.of k))] [RelativeDimensionLE 1 (C ↘ Spec (.of k))]
   [FiniteDimensional k (Cohomology (InvertibleSheaf.trivial C).obj 1)]
 
-/-- **Additivity of the intersection number** with a proper integral curve over `k` whose
-codimension-one local rings are discrete valuation rings and whose `H¹(C, 𝒪_C)` is
-finite-dimensional. -/
-@[simp]
-theorem intersectionNumber_mul (a b : LineBundleClass X) :
-    intersectionNumber k ι (a * b) = intersectionNumber k ι a + intersectionNumber k ι b := by
-  have : IsLocallyNoetherian C := LocallyOfFiniteType.isLocallyNoetherian (C ↘ Spec (.of k))
-  simp only [intersectionNumber_def, pullback_mul]
-  exact eulerDegree_mul k (coheight_le_of_relativeDimensionLE_of_field (d := 1) (C ↘ Spec (.of k)))
-    _ _
-
-/-- The inverse class has the opposite intersection number with a proper integral curve whose
-codimension-one local rings are discrete valuation rings. -/
-@[simp]
-theorem intersectionNumber_inv (a : LineBundleClass X) :
-    intersectionNumber k ι a⁻¹ = -intersectionNumber k ι a := by
-  have : IsLocallyNoetherian C := LocallyOfFiniteType.isLocallyNoetherian (C ↘ Spec (.of k))
-  rw [intersectionNumber_def, intersectionNumber_def, pullback_inv]
-  exact eulerDegree_inv k (coheight_le_of_relativeDimensionLE_of_field (d := 1) (C ↘ Spec (.of k)))
-    _
-
 /-- The intersection number with a proper integral curve whose codimension-one local rings are
 discrete valuation rings, as a homomorphism `Pic X →+ ℤ` on the additively written Picard
 group. -/
@@ -566,26 +493,6 @@ lemma intersectionNumberHom_apply (a : Additive (LineBundleClass X)) :
     intersectionNumberHom k ι a = intersectionNumber k ι a.toMul := by
   rw [intersectionNumberHom, AddMonoidHom.comp_apply, eulerDegreeHom_apply,
     MonoidHom.toAdditive_apply_apply, pullbackHom_apply, toMul_ofMul, intersectionNumber_def]
-
-/-- The intersection number of a power `aⁿ` with a proper integral curve whose codimension-one
-local rings are discrete valuation rings is `n` times that of `a`. -/
-@[simp]
-theorem intersectionNumber_pow (a : LineBundleClass X) (n : ℕ) :
-    intersectionNumber k ι (a ^ n) = n * intersectionNumber k ι a := by
-  have := InvertibleSheaf.finiteDimensional_cohomology_zero k
-    (coheight_le_of_relativeDimensionLE_of_field (d := 1) (C ↘ Spec (.of k)))
-    (InvertibleSheaf.trivial C)
-  exact intersectionNumber_pow_of_isIntegral k ι a n
-
-/-- The intersection number of an integer power `aⁿ` with a proper integral curve whose
-codimension-one local rings are discrete valuation rings is `n` times that of `a`. -/
-@[simp]
-theorem intersectionNumber_zpow (a : LineBundleClass X) (n : ℤ) :
-    intersectionNumber k ι (a ^ n) = n * intersectionNumber k ι a := by
-  have := InvertibleSheaf.finiteDimensional_cohomology_zero k
-    (coheight_le_of_relativeDimensionLE_of_field (d := 1) (C ↘ Spec (.of k)))
-    (InvertibleSheaf.trivial C)
-  exact intersectionNumber_zpow_of_isIntegral k ι a n
 
 end Regular
 

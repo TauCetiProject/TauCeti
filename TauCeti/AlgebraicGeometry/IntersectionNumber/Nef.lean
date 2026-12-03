@@ -140,14 +140,16 @@ variable {a b : LineBundleClass X}
 
 /-- A product of nef classes is nef. -/
 theorem IsNef.mul (ha : IsNef k x a) (hb : IsNef k x b) : IsNef k x (a * b) :=
-  fun _ _ _ _ i _ hi hC ↦ by
-    rw [intersectionNumber_mul_of_topologicalKrullDim_le_one k i hC.le]
+  fun C _ _ _ i _ hi hC ↦ by
+    have : RelativeDimensionLE 1 (C ↘ Spec (.of k)) := (relativeDimensionLE_iff_of_field _).2 hC.le
+    rw [intersectionNumber_mul_of_isIntegral]
     exact add_nonneg (ha.intersectionNumber_nonneg i hi hC) (hb.intersectionNumber_nonneg i hi hC)
 
 /-- Every power of a nef class is nef. -/
 theorem IsNef.pow (ha : IsNef k x a) (n : ℕ) : IsNef k x (a ^ n) :=
-  fun _ _ _ _ i _ hi hC ↦ by
-    rw [intersectionNumber_pow_of_topologicalKrullDim_le_one k i hC.le]
+  fun C _ _ _ i _ hi hC ↦ by
+    have : RelativeDimensionLE 1 (C ↘ Spec (.of k)) := (relativeDimensionLE_iff_of_field _).2 hC.le
+    rw [intersectionNumber_pow_of_isIntegral]
     exact mul_nonneg (Int.natCast_nonneg n) (ha.intersectionNumber_nonneg i hi hC)
 
 /-- A positive power `aⁿ` of a class is nef exactly when `a` is: the intersection numbers of `aⁿ`
@@ -155,21 +157,19 @@ are `n` times those of `a`. -/
 @[simp]
 theorem isNef_pow_iff {n : ℕ} (hn : n ≠ 0) : IsNef k x (a ^ n) ↔ IsNef k x a := by
   refine ⟨fun ha C _ _ _ i _ hi hC ↦ ?_, fun ha ↦ ha.pow n⟩
+  have : RelativeDimensionLE 1 (C ↘ Spec (.of k)) := (relativeDimensionLE_iff_of_field _).2 hC.le
   have h := ha.intersectionNumber_nonneg i hi hC
-  rw [intersectionNumber_pow_of_topologicalKrullDim_le_one k i hC.le] at h
+  rw [intersectionNumber_pow_of_isIntegral] at h
   exact nonneg_of_mul_nonneg_right h (by positivity)
 
 /-- Nefness is unchanged by twisting with a numerically trivial class `b`: on every test curve
 the intersection number of `a * b` is that of `a`. -/
 theorem isNef_mul_iff_of_numericallyTrivial (hb : NumericallyTrivial k x b) :
     IsNef k x (a * b) ↔ IsNef k x a := by
-  refine ⟨fun h C _ _ _ i _ hi hC ↦ ?_, fun ha C _ _ _ i _ hi hC ↦ ?_⟩
-  · have h₀ := h.intersectionNumber_nonneg i hi hC
-    rwa [intersectionNumber_mul_of_topologicalKrullDim_le_one k i hC.le,
-      hb.intersectionNumber_eq_zero i hi hC, add_zero] at h₀
-  · rw [intersectionNumber_mul_of_topologicalKrullDim_le_one k i hC.le,
-      hb.intersectionNumber_eq_zero i hi hC, add_zero]
-    exact ha.intersectionNumber_nonneg i hi hC
+  refine ⟨fun h C _ _ _ i _ hi hC ↦ ?_, fun ha ↦ ha.mul hb.isNef⟩
+  have : RelativeDimensionLE 1 (C ↘ Spec (.of k)) := (relativeDimensionLE_iff_of_field _).2 hC.le
+  have h₀ := h.intersectionNumber_nonneg i hi hC
+  rwa [intersectionNumber_mul_of_isIntegral, hb.intersectionNumber_eq_zero i hi hC, add_zero] at h₀
 
 variable (k x) in
 /-- The submonoid of nef classes on a `k`-scheme `X`: the nef cone at the level of the Picard
@@ -195,8 +195,9 @@ theorem numericallyTrivial_iff_isNef_and_isNef_inv :
   refine ⟨fun ha ↦ ⟨ha.isNef, ha.inv.isNef⟩, fun ⟨ha, ha'⟩ ↦
     (numericallyTrivial_iff k x a).mpr fun C _ _ i _ hi hC ↦ ?_⟩
   have : IsProper (C ↘ Spec (.of k)) := hi ▸ inferInstance
+  have : RelativeDimensionLE 1 (C ↘ Spec (.of k)) := (relativeDimensionLE_iff_of_field _).2 hC.le
   have h := ha'.intersectionNumber_nonneg i hi hC
-  rw [intersectionNumber_inv_of_topologicalKrullDim_le_one k i hC.le] at h
+  rw [intersectionNumber_inv_of_isIntegral] at h
   exact le_antisymm (neg_nonneg.mp h) (ha.intersectionNumber_nonneg i hi hC)
 
 variable (k x) in
