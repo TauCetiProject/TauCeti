@@ -137,7 +137,7 @@ theorem coeFn_toLp_toBesselPotentialSpaceCLM (u : 𝓢(E, F)) :
     (toBesselPotentialSpaceCLM s p u).toLp =ᵐ[volume]
       fourierMultiplierCLM F (fun x : E ↦ (((1 + ‖x‖ ^ 2) ^ (s / 2) : ℝ) : ℂ)) u := by
   rw [toLp_toBesselPotentialSpaceCLM]
-  exact coeFn_toLp _ p volume
+  exact coeFn_toLp _ (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne' volume
 
 /-- The `H^{s,p}` norm of a Schwartz function `u` is the `Lᵖ` norm of the Schwartz function
 `J^s u`. -/
@@ -163,7 +163,8 @@ theorem toBesselPotentialSpaceCLM_injective (s : ℝ) (p : ℝ≥0∞) [Fact (1 
   have hd := congrArg BesselPotentialSpace.toDistr h
   simp only [toDistr_toBesselPotentialSpaceCLM,
     ← Lp.toTemperedDistribution_toLp_eq (p := p)] at hd
-  exact injective_toLp p volume (LinearMap.ker_eq_bot.1 Lp.ker_toTemperedDistributionCLM_eq_bot hd)
+  exact injective_toLp (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne' volume
+    (LinearMap.ker_eq_bot.1 Lp.ker_toTemperedDistributionCLM_eq_bot hd)
 
 /-- In `H^{0,p} = Lᵖ` the `Lᵖ` part of a Schwartz function `u` is `u` itself. -/
 theorem toLp_toBesselPotentialSpaceCLM_zero (u : 𝓢(E, F)) :
@@ -198,7 +199,8 @@ theorem eLpNorm_le_of_toBesselPotentialSpaceCLM_eq {G : Type*} [NormedAddCommGro
   have hle := A.le_opNorm (toBesselPotentialSpaceCLM 0 p u)
   rw [h, norm_toBesselPotentialSpaceCLM_zero, norm_toBesselPotentialSpaceCLM_zero] at hle
   calc eLpNorm w p volume = ENNReal.ofReal (eLpNorm w p volume).toReal :=
-        (ENNReal.ofReal_toReal (w.memLp p).eLpNorm_ne_top).symm
+        (ENNReal.ofReal_toReal
+          (w.memLp p (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne').eLpNorm_ne_top).symm
     _ ≤ ENNReal.ofReal (‖A‖ * (eLpNorm u p volume).toReal) := ENNReal.ofReal_le_ofReal hle
     _ ≤ ENNReal.ofReal ‖A‖ * eLpNorm u p volume := by
         rw [ENNReal.ofReal_mul (norm_nonneg A)]
@@ -224,11 +226,11 @@ omit [CompleteSpace F] in
 /-- The weighted Fourier transform `⟨ξ⟩ ^ s 𝓕 u` of a Schwartz function is a Schwartz function,
 so it lies in every `L^q`. When `F` is a complex Hilbert space, its `L²` norm is the `H^s` norm of
 `u` (`SchwartzMap.norm_toBesselPotentialSpaceCLM`). -/
-theorem memLp_one_add_norm_sq_rpow_smul_fourier (s : ℝ) (u : 𝓢(E, F)) (q : ℝ≥0∞) :
+theorem memLp_one_add_norm_sq_rpow_smul_fourier (s : ℝ) (u : 𝓢(E, F)) (q : ℝ≥0∞) (hq : q ≠ 0) :
     MemLp (fun ξ ↦ (((1 + ‖ξ‖ ^ 2) ^ (s / 2) : ℝ) : ℂ) • 𝓕 u ξ) q volume := by
   have hw : (fun x : E ↦ (((1 + ‖x‖ ^ 2) ^ (s / 2) : ℝ) : ℂ)).HasTemperateGrowth := by fun_prop
   exact ((smulLeftCLM F (fun x : E ↦ (((1 + ‖x‖ ^ 2) ^ (s / 2) : ℝ) : ℂ)) (𝓕 u)).memLp q
-    volume).ae_eq (.of_forall fun ξ ↦ smulLeftCLM_apply_apply hw _ ξ)
+    hq volume).ae_eq (.of_forall fun ξ ↦ smulLeftCLM_apply_apply hw _ ξ)
 
 /-- The `L²` Fourier transform of the `L²` part of a Schwartz function `u` in `H^s` is the weighted
 Fourier transform `⟨ξ⟩ ^ s 𝓕 u`. -/

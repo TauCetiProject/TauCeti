@@ -279,8 +279,9 @@ theorem ae_le_of_forall_notMem_calderonZygmundCubes [Nonempty ι] (hg : AEMeasur
   -- `g` is locally integrable, since it lies in `Lᵖ` with `p ≥ 1`.
   have hloc : LocallyIntegrable g := by
     have hp' : ENNReal.ofReal p ≠ 0 := (ENNReal.ofReal_pos.2 (zero_lt_one.trans_le hp)).ne'
-    refine MemLp.locallyIntegrable ((eLpNorm_lt_top_iff_lintegral_rpow_eNorm_lt_top hp'
-      ENNReal.ofReal_ne_top hg.aestronglyMeasurable).2 ?_) (ENNReal.one_le_ofReal.2 hp)
+    refine MemLp.locallyIntegrable ((memLp_iff_eLpNorm_of_ne_zero hp').2
+      ((eLpNorm_lt_top_iff_lintegral_rpow_eNorm_lt_top hp' ENNReal.ofReal_ne_top
+        hg.aestronglyMeasurable).2 ?_)) (ENNReal.one_le_ofReal.2 hp)
     simpa [ENNReal.toReal_ofReal (zero_le_one.trans hp)] using hg'.lt_top
   filter_upwards [ae_tendsto_setLAverage_dyadicCube hloc] with x hx hnot
   refine le_of_tendsto hx (Eventually.of_forall fun k => le_of_not_gt fun hlt => ?_)
@@ -522,7 +523,8 @@ theorem memLp_two_calderonZygmundGood (hf : Integrable f) (ht : t ≠ 0)
     exact memLp_const _
   have h := (sq_eLpNorm_calderonZygmundGood_le hf ht).trans_lt <|
     ENNReal.mul_lt_top (ENNReal.mul_lt_top (by simp) ht'.lt_top) hf.2
-  exact memLp_iff.2 ((WithTop.pow_lt_top_iff.1 h).resolve_right two_ne_zero)
+  exact (memLp_iff_eLpNorm_of_ne_zero two_ne_zero).2
+    ((WithTop.pow_lt_top_iff.1 h).resolve_right two_ne_zero)
 
 /-- At each point at most one bad part is nonzero. -/
 theorem subsingleton_support_calderonZygmundBad (f : (ι → ℝ) → E) (t : ℝ≥0∞) (x : ι → ℝ) :

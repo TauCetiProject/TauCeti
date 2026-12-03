@@ -491,8 +491,9 @@ theorem memLp_rieszPotential_restrict_of_le {Ω : Set E} (hb : Bornology.IsBound
       (p = 1 ∧ q = ∞ ∧ (finrank ℝ E : ℝ) ≤ α))
     {f : E → F} (hf : MemLp f p (μ.restrict Ω)) :
     MemLp (rieszPotential (μ.restrict Ω) α f) q (μ.restrict Ω) :=
-  (eLpNorm_rieszPotential_restrict_le_of_le hb hp hpq hα f).trans_lt
-    (ENNReal.mul_lt_top ENNReal.ofReal_lt_top hf.eLpNorm_lt_top)
+  (memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans_le (hp.trans hpq)).ne').2 <|
+    (eLpNorm_rieszPotential_restrict_le_of_le hb hp hpq hα f).trans_lt
+      (ENNReal.mul_lt_top ENNReal.ofReal_lt_top hf.eLpNorm_lt_top)
 
 /-- `MemLp` form of `TauCeti.eLpNorm_rieszPotential_restrict_le`: for `1 ≤ p ≤ ∞` and `0 < α`,
 `rieszPotential (μ.restrict Ω) α` maps `Lᵖ(Ω)` into `Lᵖ(Ω)` on every bounded set `Ω`. -/
@@ -500,8 +501,9 @@ theorem memLp_rieszPotential_restrict {Ω : Set E} (hb : Bornology.IsBounded Ω)
     {α : ℝ} (hα : 0 < α) {p : ℝ≥0∞} (hp : 1 ≤ p) {f : E → F}
     (hf : MemLp f p (μ.restrict Ω)) :
     MemLp (rieszPotential (μ.restrict Ω) α f) p (μ.restrict Ω) :=
-  (eLpNorm_rieszPotential_restrict_le hb hα hp f).trans_lt
-    (ENNReal.mul_lt_top ENNReal.ofReal_lt_top hf.eLpNorm_lt_top)
+  (memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans_le hp).ne').2 <|
+    (eLpNorm_rieszPotential_restrict_le hb hα hp f).trans_lt
+      (ENNReal.mul_lt_top ENNReal.ofReal_lt_top hf.eLpNorm_lt_top)
 
 end Estimates
 

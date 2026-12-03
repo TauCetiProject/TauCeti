@@ -720,7 +720,7 @@ private theorem HasCompactSpatialSupport.memLp_smul_fourier_quantizeSchwartzValu
       𝓕 (quantizeSchwartzValue a.coefficient u) ξ) 2 := by
   obtain ⟨C, -, hC⟩ := ha.exists_eLpNorm_smul_fourier_quantizeSchwartzValue_le s
   exact (hC u).trans_lt (ENNReal.mul_lt_top ENNReal.ofReal_lt_top
-    (SchwartzMap.memLp_one_add_norm_sq_rpow_smul_fourier s u 2))
+    (SchwartzMap.memLp_one_add_norm_sq_rpow_smul_fourier s u 2 two_ne_zero))
 
 omit [CompleteSpace V] in
 private theorem HasCompactSpatialSupport.memSobolev_quantizeLp (ha : a.HasCompactSpatialSupport)
@@ -767,7 +767,7 @@ private theorem HasCompactSpatialSupport.norm_quantizeBessel_le
     Lp.norm_toLp, SchwartzMap.norm_toBesselPotentialSpaceCLM, ← ENNReal.toReal_ofReal hC0,
     ← ENNReal.toReal_mul]
   exact ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.ofReal_ne_top
-    (SchwartzMap.memLp_one_add_norm_sq_rpow_smul_fourier s u 2).eLpNorm_ne_top) (hC u)
+    (SchwartzMap.memLp_one_add_norm_sq_rpow_smul_fourier s u 2 two_ne_zero).eLpNorm_ne_top) (hC u)
 
 private theorem HasCompactSpatialSupport.exists_norm_quantizeBessel_le
     (ha : a.HasCompactSpatialSupport) (s : ℝ) :

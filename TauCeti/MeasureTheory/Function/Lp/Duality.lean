@@ -290,7 +290,8 @@ theorem tendsto_integral_mul_integral_inner_of_tendsto_eLpNorm_eLpNorm_sub {𝕜
     (by simpa using ENNReal.Tendsto.const_mul hlim' (Or.inr hθ.eLpNorm_ne_top))
     (Eventually.of_forall fun _ ↦ zero_le) ?_
   filter_upwards [hlim'.eventually_lt_const ENNReal.zero_lt_top] with i hi
-  have hPw : MemLp (P - w i) q ρ := (hmix i).trans_lt hi
+  have hPw : MemLp (P - w i) q ρ :=
+    (memLp_iff_eLpNorm_of_ne_zero (ENNReal.HolderConjugate.ne_zero q p)).2 ((hmix i).trans_lt hi)
   have hint : Integrable (θ * (P - w i)) ρ := hθ.integrable_mul hPw
   have hθP : Integrable (fun b ↦ θ b * P b) ρ :=
     (hint.add (hθu i)).congr (ae_of_all _ fun b ↦ by simp [w, mul_sub])
@@ -392,9 +393,10 @@ private theorem exists_simpleFunc_inner_eq_rpow {H : Type*} [NormedAddCommGroup 
     eLpNorm_le_eLpNorm_rpow_toReal_sub_one hq g.aestronglyMeasurable (ae_of_all _ fun x => by
       simpa [g] using norm_ofReal_rpow_sub_two_smul_le (𝕜 := 𝕜) q.toReal (φ x))
   -- The extremal function vanishes where `φ` does, so it has finite-measure support.
-  refine ⟨g, SimpleFunc.FinMeasSupp.integrable ?_, memLp_iff.2 (hgX.trans_lt
+  refine ⟨g, SimpleFunc.FinMeasSupp.integrable ?_,
+    (memLp_iff_eLpNorm_of_ne_zero (ENNReal.HolderConjugate.ne_zero q' q)).2 (hgX.trans_lt
     (ENNReal.rpow_lt_top_of_nonneg (by linarith) hφ.eLpNorm_lt_top.ne)), hgX, fun x => ?_⟩
-  · exact ((SimpleFunc.memLp_iff_finMeasSupp hqq.ne_zero hq).1 hφ).map (by simp)
+  · exact ((SimpleFunc.memLp_iff_finMeasSupp hq).1 hφ).map (by simp)
   · simpa [g] using inner_ofReal_rpow_sub_two_smul (𝕜 := 𝕜) (by linarith : q.toReal ≠ 0) (φ x)
 
 /-- **Norming by simple functions, inner product version, `q < ∞`.** Let `q < ∞` and `q'` be
@@ -519,7 +521,8 @@ private theorem eLpNorm_indicator_le_mul_measure_of_forall_enorm_integral_mul_le
     gcongr
     exact Measure.restrict_le_self
   have hgmem : MemLp (g.restrict F) 1 μ :=
-    memLp_iff.2 (hgF.trans_lt (ENNReal.mul_lt_top hFtop (g.memLp_top μ).eLpNorm_lt_top))
+    (memLp_iff_eLpNorm_of_ne_zero one_ne_zero).2
+      (hgF.trans_lt (ENNReal.mul_lt_top hFtop (g.memLp_top μ).eLpNorm_lt_top))
   calc ‖∫ x, F.indicator h x * g x ∂μ‖ₑ = ‖∫ x, h x * g.restrict F x ∂μ‖ₑ := by
         congr 2 with x
         rw [SimpleFunc.restrict_apply _ hFm]
@@ -658,7 +661,7 @@ theorem AEStronglyMeasurable.eLpNorm_top_le_of_forall_enorm_integral_inner_le
       mul_comm]
   calc ‖∫ x, ((‖h x‖ : ℝ) : 𝕜) * g x ∂μ‖ₑ = ‖∫ x, ⟪h x, g₁ x⟫_𝕜 ∂μ‖ₑ := by rw [hint]
     _ ≤ C * eLpNorm g₁ 1 μ :=
-        hC g₁ _ (g.measure_support_lt_top_of_memLp hg one_ne_zero ENNReal.one_ne_top).ne
+        hC g₁ _ (g.measure_support_lt_top_of_memLp hg ENNReal.one_ne_top).ne
           (fun x hx ↦ by simp [g₁, Function.notMem_support.1 hx])
           ((g.memLp_top μ).of_le hg₁m (ae_of_all _ hg₁))
     _ ≤ C * eLpNorm g 1 μ := by gcongr; exact eLpNorm_mono hg₁m hg₁
@@ -758,7 +761,7 @@ private theorem eLpNorm_simpleFunc_le_add_eLpNorm_sub
     {φ : SimpleFunc α X} (hφ : MemLp φ q μ) :
     eLpNorm φ q μ ≤ C + eLpNorm (h - ⇑φ) q μ := by
   have hφfin : μ (Function.support φ) < ∞ := SimpleFunc.finMeasSupp_iff_support.1
-    ((SimpleFunc.memLp_iff_finMeasSupp hqq.ne_zero hq).1 hφ)
+    ((SimpleFunc.memLp_iff_finMeasSupp hq).1 hφ)
   have hsub : AEStronglyMeasurable (h - ⇑φ) μ :=
     hh.aestronglyMeasurable.sub φ.aestronglyMeasurable
   refine ENNReal.le_of_forall_lt_one_mul_le fun a ha ↦ ?_
@@ -1303,8 +1306,8 @@ theorem exists_mem_dualitySet_apply_eq_integral (hp : p ≠ ∞) (u : Lp H p μ)
         ((Lp.aestronglyMeasurable u).norm.aemeasurable.pow_const _).aestronglyMeasurable).smul
         (Lp.aestronglyMeasurable u))
       (ae_of_all _ fun x ↦ norm_ofReal_rpow_sub_two_smul_le p.toReal (u x))
-  have hwmem : MemLp w q μ :=
-    hwq.trans_lt (ENNReal.rpow_lt_top_of_nonneg (by linarith) (Lp.eLpNorm_ne_top u))
+  have hwmem : MemLp w q μ := (memLp_iff_eLpNorm_of_ne_zero (ENNReal.HolderConjugate.ne_zero q p)).2
+    (hwq.trans_lt (ENNReal.rpow_lt_top_of_nonneg (by linarith) (Lp.eLpNorm_ne_top u)))
   -- Integration against `w` has norm at most `‖u‖ ^ (p - 1)`, by Hölder.
   have hgnorm : ‖hwmem.innerLpCLM 𝕜 (q' := p)‖ ≤ ‖u‖ ^ (p.toReal - 1) := by
     refine (MemLp.norm_innerLpCLM_le hwmem).trans ?_

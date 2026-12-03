@@ -125,7 +125,8 @@ theorem heatKernel_convolution_heatKernel_convolution [CompleteSpace F] {s t : â
     (integrable_heatKernel ht).aestronglyMeasurable hf.aestronglyMeasurable
     ((integrable_heatKernel hs).ae_convolution_exists _ (integrable_heatKernel ht))
     (htn.ae_convolution_exists_of_memLp _ hf.norm hp)
-    (ConvolutionExists.of_memLp_memLp _ (memLp_heatKernel hs (q := ENNReal.conjExponent p)).norm
+    (ConvolutionExists.of_memLp_memLp _ (memLp_heatKernel hs (q := ENNReal.conjExponent p)
+      (by simp [ENNReal.conjExponent])).norm
       (htn.memLp_convolution _ hf.norm hp) x)).symm
 
 /-- **Ultracontractivity of the heat semigroup.** At every positive time its `Láµ–` output

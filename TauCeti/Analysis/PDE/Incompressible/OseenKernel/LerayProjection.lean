@@ -200,7 +200,7 @@ theorem coeFn_lerayProjection_eq_oseenKernel_convolution {t : ℝ} (ht : 0 < t)
     ext x
     simp [oseenGradientKernel]
   refine coeFn_lerayProjection_of_ae_eq_integral (W := E →L[ℝ] E) (ContinuousLinearMap.apply ℝ E)
-    (memLp_one_iff_integrable.1 (memLp_gradient_heatKernel ht))
+    (memLp_one_iff_integrable.1 (memLp_gradient_heatKernel ht one_ne_zero))
     (memLp_one_iff_integrable.1 ((hC ht le_rfl).trans_lt ENNReal.ofReal_lt_top)) hF
     (isSolenoidalOn_oseenKernel_apply ht) (fun A => ?_) (fun A x a b => ?_) hu
   · rw [hsub]
@@ -218,9 +218,9 @@ theorem heatKernel_convolution_eq_integral_apply_gradient {t : ℝ} (ht : 0 < t)
   have : p.conjExponent.HolderConjugate p := (ENNReal.HolderConjugate.conjExponent hp).symm
   have hmp := (volume : Measure E).measurePreserving_sub_left x
   have hK : MemLp (fun y : E => heatKernel t (x - y)) p.conjExponent volume :=
-    (memLp_heatKernel ht).comp_measurePreserving hmp
+    (memLp_heatKernel ht (by simp [ENNReal.conjExponent])).comp_measurePreserving hmp
   have hDK : MemLp (fun y : E => ∇ (heatKernel t) (x - y)) p.conjExponent volume :=
-    (memLp_gradient_heatKernel ht).comp_measurePreserving hmp
+    (memLp_gradient_heatKernel ht (by simp [ENNReal.conjExponent])).comp_measurePreserving hmp
   have hFa (a : E) : MemLp (fun y => adjoint (F y) a) p volume :=
     ((ContinuousLinearMap.apply ℝ E a).comp (starL' ℝ).toContinuousLinearMap).comp_memLp' hF
   have hKf : Integrable fun y => heatKernel t (x - y) • f y :=
