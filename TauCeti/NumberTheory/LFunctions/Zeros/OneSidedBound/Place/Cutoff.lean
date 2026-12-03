@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.AdmissibleData
+import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.WeightBounds
 
 /-!
 # Place labels and weights for the two cutoffs
@@ -20,14 +21,15 @@ These are `New.Data.aPlaces` and the weight of `New.Data` in [lsernau/grh-lean,
 
 public section
 
-open scoped NNReal
+open NumberField Real
+open scoped BigOperators NNReal
 
 namespace TauCeti.OneSidedBound.AdmissibleData
 
 variable {P : Parameters} {vacuumBound : ℝ≥0} {x : ℕ} (D : AdmissibleData P vacuumBound x)
 
 /-- The cyclotomic places with class one modulo the base modulus, at which a lift diagram
-has long columns. -/
+has a long first row, with `x * D.b` extra height-one columns. -/
 def aPlaces : Finset (ZMod (P.q₁ (22 * D.e)))ˣ :=
   Finset.univ.filter fun τ ↦ ZMod.unitsMap (P.q₀_dvd_q₁ (22 * D.e)) τ = 1
 
@@ -49,6 +51,16 @@ def cutoffWeight (τ : (ZMod (P.q₁ (22 * D.e)))ˣ) : ℕ :=
 theorem cutoffWeight_def (τ : (ZMod (P.q₁ (22 * D.e)))ˣ) :
     D.cutoffWeight τ = (if τ ∈ D.bPlaces then D.b else x * D.b / D.x₁) := (rfl)
 
+/-- The cyclotomic order divides every direction weight. -/
+theorem order_dvd_cutoffWeight (τ : (ZMod (P.q₁ (22 * D.e)))ˣ) :
+    P.q₁ (22 * D.e) ∣ D.cutoffWeight τ :=
+  (dvd_and_cutoffWeight_mem_Icc (τ ∈ D.bPlaces) D.x_le_x₁_and_x₁_le_b.1 D.order_mul_dvd_b).1
+
+/-- Every direction weight lies between the smaller cutoff weight and `b`. -/
+theorem cutoffWeight_mem_Icc (τ : (ZMod (P.q₁ (22 * D.e)))ˣ) :
+    D.cutoffWeight τ ∈ Set.Icc (x * D.b / D.x₁) D.b :=
+  (dvd_and_cutoffWeight_mem_Icc (τ ∈ D.bPlaces) D.x_le_x₁_and_x₁_le_b.1 D.order_mul_dvd_b).2
+
 /-- The natural-number jet order agrees with the real weights in the two-cutoff prime sum. -/
 theorem cast_cutoffWeight (τ : (ZMod (P.q₁ (22 * D.e)))ˣ) :
     (D.cutoffWeight τ : ℝ) =
@@ -58,5 +70,12 @@ theorem cast_cutoffWeight (τ : (ZMod (P.q₁ (22 * D.e)))ˣ) :
   by_cases h : τ ∈ D.bPlaces
   · simp [cutoffWeight_def, h, mul_div_cancel_left₀, Nat.cast_ne_zero.mpr D.x_pos.ne']
   · simp [cutoffWeight_def, h, Nat.cast_div hd (Nat.cast_ne_zero.mpr D.x₁_pos.ne')]
+
+/-- The level window gives a lower bound for `log N` in terms of the mean logarithmic
+cutoff weight, auxiliary level and host root discriminant. -/
+theorem logLevelMin_le_log_N :
+    ThetaLift.logLevelMin (2 ^ D.e) (𝔼 τ, log (D.cutoffWeight τ : ℝ))
+      ((D.p₀ : ℝ) * D.p₁) (rootDiscr (P.hostField (22 * D.e))) (log D.b) ≤ log (D.N : ℝ) := by
+  simpa only [cutoffWeight_def] using D.log_N_mem.1
 
 end TauCeti.OneSidedBound.AdmissibleData

@@ -18,7 +18,6 @@ import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.RamificationBudget
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.RootDiscriminant
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.RowBudget
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.RowSizes
-import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.WeightBounds
 import TauCeti.NumberTheory.NumberField.Discriminant.RootDiscr
 
 /-!
@@ -90,8 +89,7 @@ theorem log_auxiliaryLevel_div_jetScale_mem_Icc :
   have hxb : x ^ 13 ≤ D.b := calc
     _ ≤ x ^ (10 ^ 6) := pow_le_pow_right₀ D.x_pos (by decide)
     _ ≤ D.x₁ := D.pow_x_le_x₁
-    _ ≤ D.x₁ ^ (10 ^ 6) := Nat.le_self_pow (by decide) _
-    _ ≤ D.b := D.pow_x₁_le_b
+    _ ≤ D.b := D.x_le_x₁_and_x₁_le_b.2
   exact P.log_M_div_jetScale_hostField_mem_Icc D.constant_le D.log_b_pow_le
     (m := 2 ^ D.e) (by exact_mod_cast hm) (by rw [← pow_mul']) hdyadic hxb D.auxiliaryLevel_mem_Icc
 
@@ -107,8 +105,8 @@ theorem sum_liftRowCost_le :
       m * (D.aPlaces.card * jetSize c a + k * ∑ τ, jetSize c (D.cutoffWeight τ)) +
         (f : ℝ) * (a : ℝ) * log (D.b : ℝ) ^ 3 / 2 := by
   intro m k c a f
-  have hx₁ := (Nat.le_self_pow (by decide) x).trans D.pow_x_le_x₁
-  have hxb := hx₁.trans ((Nat.le_self_pow (by decide) D.x₁).trans D.pow_x₁_le_b)
+  obtain ⟨hx₁, h₁b⟩ := D.x_le_x₁_and_x₁_le_b
+  have hxb := hx₁.trans h₁b
   have hc := D.log_auxiliaryLevel_div_jetScale_mem_Icc
   have hrow (j : ℕ) (hj : j < m) (τ : (ZMod (P.q₁ (22 * D.e)))ˣ) (i : ℕ) :=
     D.rowLen_liftDiagram_le_row_budget τ hj.le i
@@ -122,9 +120,9 @@ theorem sum_liftRowCost_le :
   · intro j hj τ i _
     simpa only [mem_aPlaces, cutoffWeight_def] using (hrow j hj τ i).1
 
-/-- The host root discriminant is at most `b`: the cyclotomic order times the second cutoff
-already divides `b`, and the second cutoff dominates the quadratic discriminant. -/
-theorem rootDiscr_hostField_le_large_cutoff :
+/-- On admissible data the host root discriminant is at most `b`; this bounds the
+archimedean part of the jet scale. -/
+theorem rootDiscr_hostField_le_b :
     rootDiscr (P.hostField (22 * D.e)) ≤ (D.b : ℝ) := by
   have hd : (P.d : ℝ) ≤ log (D.b : ℝ) :=
     ((le_max_left _ _).trans ((le_max_right _ _).trans (P.max_le_constantBound vacuumBound))).trans
@@ -134,8 +132,8 @@ theorem rootDiscr_hostField_le_large_cutoff :
       _ = log (D.b : ℝ) ^ 1 := (pow_one _).symm
       _ ≤ log (D.b : ℝ) ^ 100 := pow_le_pow_right₀ (by linarith [D.sixty_four_le_log_b]) (by decide)
       _ ≤ x := D.log_b_pow_le
-  have hx₁ := (Nat.le_self_pow (by decide) x).trans D.pow_x_le_x₁
-  have hd' : (P.d : ℝ) ≤ D.x₁ := hd.trans (hlogx.trans (Nat.cast_le.mpr hx₁))
+  -- The second cutoff dominates the quadratic discriminant.
+  have hd' : (P.d : ℝ) ≤ D.x₁ := hd.trans (hlogx.trans (Nat.cast_le.mpr D.x_le_x₁_and_x₁_le_b.1))
   have hq := (P.rootDiscr_mem_Icc (22 * D.e) (P.hostField (22 * D.e)) P.discr_baseField).2
   refine hq.trans ((mul_le_mul_of_nonneg_left hd' (Nat.cast_nonneg _)).trans ?_)
   exact_mod_cast Nat.le_of_dvd D.b_pos D.order_mul_dvd_b
@@ -170,17 +168,17 @@ private theorem long_row_excess_le :
       _ ≤ log ((D.b : ℝ) ^ 22 * D.b) := by
         apply log_le_log (by positivity : 0 < M * rd / (2 * π))
         exact (div_le_self (by positivity) (by linarith [pi_gt_three])).trans
-          (mul_le_mul D.auxiliaryLevel_mem_Icc.2 D.rootDiscr_hostField_le_large_cutoff
+          (mul_le_mul D.auxiliaryLevel_mem_Icc.2 D.rootDiscr_hostField_le_b
             hrd.le (by positivity))
       _ = _ := by rw [← pow_succ, log_pow]; norm_num
-  have hx₁ := (Nat.le_self_pow (by decide) x).trans D.pow_x_le_x₁
-  have hxb := hx₁.trans ((Nat.le_self_pow (by decide) D.x₁).trans D.pow_x₁_le_b)
+  obtain ⟨hx₁, h₁b⟩ := D.x_le_x₁_and_x₁_le_b
+  have hxb := hx₁.trans h₁b
   have ha : log (a : ℝ) ≤ 2 * log (D.b : ℝ) := by
     rw [show (a : ℝ) = (x : ℝ) * D.b from Nat.cast_mul x D.b,
       log_mul (Nat.cast_ne_zero.mpr D.x_pos.ne') (Nat.cast_ne_zero.mpr D.b_pos.ne')]
     linarith only [log_le_log (Nat.cast_pos.mpr D.x_pos) (Nat.cast_le.mpr hxb)]
-  have hN : (m : ℝ) * μ + ((m : ℝ) - 1) * B - 15 / 2 * log (D.b : ℝ) ≤ log (D.N : ℝ) := by
-    simpa only [ThetaLift.logLevelMin_def, μ, cutoffWeight_def, B, M, rd, m] using D.log_N_mem.1
+  have hN := D.logLevelMin_le_log_N
+  rw [ThetaLift.logLevelMin_def] at hN
   rw [jetSize_def, hc]
   exact mul_jetSize_sub_mainPrimeSum_sub_le
     (D.chainLength_le_cutoff.trans (Nat.le_mul_of_pos_right _ D.b_pos))
@@ -189,7 +187,7 @@ private theorem long_row_excess_le :
 /-- Subtracting the level contribution from the total row cost leaves at most the main
 amount minus the weighted total remainder plus the doubled log-weighted prime gains and
 the explicit row error. The gain sum needs only nonsplit primes below `x₁`. -/
-theorem chain_row_cost_sub_level_le :
+theorem sum_liftRowCost_sub_card_aPlaces_mul_log_N_le :
     let s := 22 * D.e
     let m := (2 : ℕ) ^ D.e
     let k := (3 : ℕ) ^ D.e' + 1 - m
@@ -208,18 +206,13 @@ theorem chain_row_cost_sub_level_le :
         32 * (f : ℝ) * (a : ℝ) * log (D.b : ℝ) := by
   intro s m k a f c κ main gain
   let expected := (a : ℝ) * (log a - (𝔼 τ, log (κ τ)) + (logDerivMean P.d 1 1).re)
-  have hx₁ := (Nat.le_self_pow (by decide) x).trans D.pow_x_le_x₁
   have hκ (τ) : a / (D.x₁ : ℝ) ≤ κ τ ∧ κ τ ≤ a := by
-    dsimp only [κ]
-    constructor
-    · rw [D.cast_cutoffWeight]
-      split_ifs
-      · simpa only [a, Nat.cast_mul] using div_le_div_of_nonneg_left (Nat.cast_nonneg (α := ℝ) a)
-          (Nat.cast_pos.mpr D.x_pos) (Nat.cast_le.mpr hx₁)
-      · simp only [a, Nat.cast_mul, le_refl]
-    · rw [D.cutoffWeight_def]
-      have h := (dvd_and_cutoffWeight_mem_Icc (τ ∈ D.bPlaces) hx₁ D.order_mul_dvd_b).2.2
-      exact Nat.cast_le.mpr (h.trans (Nat.le_mul_of_pos_left _ D.x_pos))
+    have h := D.cutoffWeight_mem_Icc τ
+    have hd : D.x₁ ∣ a := ((dvd_mul_left D.x₁ _).trans D.order_mul_dvd_b).trans
+      (dvd_mul_left D.b x)
+    refine ⟨?_, Nat.cast_le.mpr (h.2.trans (Nat.le_mul_of_pos_left _ D.x_pos))⟩
+    rw [← Nat.cast_div_charZero hd]
+    exact Nat.cast_le.mpr h.1
   have hrem : P.totalRemainder s D.bPlaces a a x D.x₁ =
       ∑ τ ∈ D.aPlaces, (P.placePrimeSum s a κ a τ - expected) := by
     simp only [Parameters.totalRemainder_def, aPlaces_def, s, expected,
@@ -232,9 +225,10 @@ theorem chain_row_cost_sub_level_le :
       2 * (∑ p ∈ (Nat.primesLE a).filter (fun p ↦ p < D.x₁ ∧ legendreSym P.d p ≠ 1),
         gain p * log p) = m * D.aPlaces.card * expected + m * k * ∑ τ,
           jetSize c (D.cutoffWeight τ) := by
-    rw [hrem]
-    simpa only [main, directionAmount_def, Parameters.placePrimeSum_def, gain, Nat.cast_lt]
-      using hcancel
+    dsimp only [main, gain]
+    rw [hrem, directionAmount_def]
+    simp only [Parameters.placePrimeSum_def, Nat.cast_lt] at hcancel ⊢
+    exact hcancel
   rw [hcancel']
   have hcard : (D.aPlaces.card : ℝ) ≤ f := by
     exact_mod_cast (card_le_univ D.aPlaces)

@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.AdmissibleData
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.TotalRemainder
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.IntegerEstimate
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Cardinality
+import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Cutoff
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Rate
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.RealCutoffs
 
@@ -46,19 +47,17 @@ theorem AdmissibleData.primeRemainder_le_of_main_inequality {P : Parameters}
     primeRemainder P.d P.q₀ x ≤
       (P.q₀.totient : ℝ) * log D.b ^ 6 / (2 : ℝ) ^ D.e +
         |primeRemainder P.d P.q₀ D.x₁| + log D.b * |primeRemainder P.d 1 D.x₁| := by
-  have hx₁ : x ≤ D.x₁ := (Nat.le_self_pow (by decide) x).trans D.pow_x_le_x₁
-  have h₁b : D.x₁ ≤ D.b := (Nat.le_self_pow (by decide) D.x₁).trans D.pow_x₁_le_b
+  obtain ⟨hx₁, h₁b⟩ := D.x_le_x₁_and_x₁_le_b
   have hcut : ⌊max (x : ℝ) D.x₁⌋₊ ≤ x * D.b := by
     rw [max_eq_right (Nat.cast_le.mpr hx₁), Nat.floor_natCast]
     exact h₁b.trans (Nat.le_mul_of_pos_left _ D.x_pos)
-  have hsize :
-      ((Finset.univ.filter fun τ ↦ ZMod.unitsMap (P.q₀_dvd_q₁ (22 * D.e)) τ = 1).card : ℝ) ≤
-        D.bPlaces.card * log D.b := by
-    rw [← Fintype.card_subtype, P.card_unitsMap_q₁_fiber]
+  have hsize : (D.aPlaces.card : ℝ) ≤ D.bPlaces.card * log D.b := by
+    rw [D.aPlaces_def, ← Fintype.card_subtype, P.card_unitsMap_q₁_fiber]
     exact D.towerDeg_le
   exact P.primeRemainder_le_of_totalRemainder_bound D.bPlaces_class
     (mul_pos (Nat.cast_pos.mpr D.x_pos) (Nat.cast_pos.mpr D.b_pos))
-    (Nat.cast_pos.mpr D.x_pos) (Nat.cast_pos.mpr D.x₁_pos) hcut (by positivity) hsize hmain
+    (Nat.cast_pos.mpr D.x_pos) (Nat.cast_pos.mpr D.x₁_pos) hcut (by positivity)
+    (by simpa only [D.aPlaces_def] using hsize) hmain
 
 /-- If the main inequality holds on admissible data at all sufficiently large integer cutoffs,
 the signed prime remainder has the upper bound `(64 * φ(q₀) + 3) * x ^ (-1/2 + 6ε)` for
