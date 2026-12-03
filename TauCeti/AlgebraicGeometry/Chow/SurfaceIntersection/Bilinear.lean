@@ -35,6 +35,9 @@ intersection with the class of a Weil divisor `Σ nᵢ Cᵢ` is `Σ nᵢ (Cᵢ �
 * R. Hartshorne, *Algebraic Geometry*, Chapter V, Section 1.
 * The Stacks Project, Tags 0BEU and 0BE9 (restriction to Cartier divisors and locally factorial
   schemes).
+* The prime-divisor nonnegativity and Weil-divisor intersection formula follow
+  [QPainleve's surface intersection theory](https://github.com/q-painleve-lean/QPainleve/blob/4699729cb2fef744c02c7a4af1414badd4ad43cb/QPainleve/AlgebraicGeometry/Chow/SurfaceIntersection.lean)
+  (Apache-2.0).
 -/
 
 public section
@@ -83,6 +86,15 @@ private lemma topologicalKrullDim_subscheme_vanishingIdeal_le_one
     exact WithBot.coe_le_coe.mp ((coheight_le_topologicalKrullDim x).trans hdim)
   · exact Order.coheight_ne_zero.mp (by simp [η.property])
 
+private lemma primeDivisorSubscheme_projectiveOver_and_relativeDimensionLE [X.IsProjectiveOver k]
+    (hdim : topologicalKrullDim X ≤ 2) (η : CodimensionOnePoint X) :
+    let I := vanishingIdeal (⟨closure {(η : X)}, isClosed_closure⟩ : Closeds X)
+    I.subscheme.IsProjectiveOver k ∧ RelativeDimensionLE 1 (I.subscheme ↘ Spec (.of k)) := by
+  intro I
+  exact ⟨Scheme.IsProjectiveOver.of_isClosedImmersion k I.subschemeι,
+    (relativeDimensionLE_iff_of_field _).mpr
+      (topologicalKrullDim_subscheme_vanishingIdeal_le_one hdim η)⟩
+
 variable [X.IsProjectiveOver k] [IsIntegral X]
   [∀ x : X, UniqueFactorizationMonoid (X.presheaf.stalk x)]
 
@@ -113,12 +125,7 @@ theorem classIntersectionNumber_primeDivisorClass_right [IsLocallyNoetherian X]
 private lemma primeClass_mem_intersectionAdditiveClasses [IsNoetherian X]
     (hdim : topologicalKrullDim X ≤ 2) (η : CodimensionOnePoint X) :
     LineBundleClass.primeDivisorClass η ∈ intersectionAdditiveClasses k (X := X) := by
-  let I := vanishingIdeal (⟨closure {(η : X)}, isClosed_closure⟩ : Closeds X)
-  have hIproj : I.subscheme.IsProjectiveOver k :=
-    Scheme.IsProjectiveOver.of_isClosedImmersion k I.subschemeι
-  have : RelativeDimensionLE 1 (I.subscheme ↘ Spec (.of k)) :=
-    (relativeDimensionLE_iff_of_field _).mpr
-      (topologicalKrullDim_subscheme_vanishingIdeal_le_one hdim η)
+  obtain ⟨hproj, hdim'⟩ := primeDivisorSubscheme_projectiveOver_and_relativeDimensionLE k hdim η
   intro a b
   have h := classIntersectionNumber_third_difference k a b (LineBundleClass.primeDivisorClass η)
   rw [classIntersectionNumber_primeDivisorClass_left k hdim,
@@ -218,12 +225,7 @@ theorem classIntersectionNumber_primeDivisorClass_nonneg_of_ne [IsLocallyNoether
     (hdim : topologicalKrullDim X ≤ 2) {η η' : CodimensionOnePoint X} (hne : η ≠ η') :
     0 ≤ classIntersectionNumber k X (LineBundleClass.primeDivisorClass η)
       (LineBundleClass.primeDivisorClass η') := by
-  let I := vanishingIdeal (⟨closure {(η : X)}, isClosed_closure⟩ : Closeds X)
-  have : I.subscheme.IsProjectiveOver k :=
-    Scheme.IsProjectiveOver.of_isClosedImmersion k I.subschemeι
-  have : RelativeDimensionLE 1 (I.subscheme ↘ Spec (.of k)) :=
-    (relativeDimensionLE_iff_of_field _).mpr
-      (topologicalKrullDim_subscheme_vanishingIdeal_le_one hdim η)
+  obtain ⟨hproj, hdim'⟩ := primeDivisorSubscheme_projectiveOver_and_relativeDimensionLE k hdim η
   rw [classIntersectionNumber_primeDivisorClass_left k hdim, LineBundleClass.primeDivisorClass_def]
   exact LineBundleClass.intersectionNumber_inv_mk_toInvertibleSheaf_nonneg_of_ne k hne
 

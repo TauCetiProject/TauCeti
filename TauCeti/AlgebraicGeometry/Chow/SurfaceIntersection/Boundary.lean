@@ -57,6 +57,11 @@ lemma for the components of `Y`.
   equations*, J. Algebraic Geom. 11 (2002), Definition 1.1 and Proposition 1.2.
 * W. Barth, K. Hulek, C. Peters, A. Van de Ven, *Compact Complex Surfaces*, Lemma III.8.2
   (Zariski's lemma).
+* The boundary lattice, its orthogonal complement, and the intersection matrix are adapted from
+  [QPainleve's surface intersection theory](https://github.com/q-painleve-lean/QPainleve/blob/4699729cb2fef744c02c7a4af1414badd4ad43cb/QPainleve/AlgebraicGeometry/Chow/SurfaceIntersection.lean).
+  The multiplicity-vector kernel argument for Zariski's lemma follows
+  [QPainleve's boundary multiplicity results](https://github.com/q-painleve-lean/QPainleve/blob/4699729cb2fef744c02c7a4af1414badd4ad43cb/QPainleve/AlgebraicGeometry/Chow/BoundaryMultiplicity.lean)
+  (Apache-2.0).
 -/
 
 public section
@@ -164,19 +169,11 @@ section BoundaryIntegral
 
 variable [IsIntegral X] [IsNoetherian X] [∀ x : X, UniqueFactorizationMonoid (X.presheaf.stalk x)]
 
-/-- The class of `Y` is the combination `Σᵢ mᵢ [Dᵢ]` of the classes of its components. -/
-private theorem sum_zsmul_ofMul_primeDivisorClass (Y : SchemeWeilDivisor X) :
-    ∑ η : Y.support, Y η • Additive.ofMul (LineBundleClass.primeDivisorClass η.val) =
-      Scheme.CartierDivisor.weilToLineBundleClassHom X Y := by
-  apply Additive.toMul.injective
-  rw [LineBundleClass.toMul_weilToLineBundleClassHom, Finsupp.prod, toMul_sum,
-    ← Finset.prod_coe_sort Y.support]
-  simp only [toMul_zsmul, toMul_ofMul]
-
 /-- The class `δ = [Y]` of a Weil divisor lies in its boundary lattice. -/
 theorem weilToLineBundleClassHom_mem_boundaryLattice (Y : SchemeWeilDivisor X) :
     Scheme.CartierDivisor.weilToLineBundleClassHom X Y ∈ boundaryLattice Y :=
-  mem_boundaryLattice_iff.mpr ⟨fun η ↦ Y η, sum_zsmul_ofMul_primeDivisorClass Y⟩
+  mem_boundaryLattice_iff.mpr
+    ⟨fun η ↦ Y η, (LineBundleClass.weilToLineBundleClassHom_eq_sum Y).symm⟩
 
 variable [X.IsProjectiveOver k]
 
@@ -218,7 +215,7 @@ theorem primeIntersectionMatrix_mulVec_eq_zero (hdim : topologicalKrullDim X ≤
   ext i
   have h := dotProduct_mulVec_primeIntersectionMatrix k
     (Subtype.val : Y.support → CodimensionOnePoint X) hdim (Pi.single i 1) (fun η ↦ Y η)
-  rw [single_dotProduct, one_mul, sum_zsmul_ofMul_primeDivisorClass] at h
+  rw [single_dotProduct, one_mul, ← LineBundleClass.weilToLineBundleClassHom_eq_sum] at h
   simp only [Pi.single_apply, ite_smul, one_smul, zero_smul, Finset.sum_ite_eq',
     Finset.mem_univ, ite_true, classIntersectionForm_apply, toMul_ofMul] at h
   exact h.trans ((mem_orthogonal_boundaryLattice_iff k hdim).mp hY i.val i.property)
