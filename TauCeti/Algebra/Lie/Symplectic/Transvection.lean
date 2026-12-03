@@ -48,13 +48,15 @@ for `v ∈ V` span the skew-adjoint endomorphisms
 * `LinearMap.BilinForm.transvection_smul_flip_eq_one_add`: the transvection
   `LinearMap.transvection (c • B.flip δ) δ` is `1 + c • N(δ)`.
 * `LinearMap.BilinForm.smulRight_flip_mem_skewAdjointSubmodule`: `N(δ)` is skew-adjoint.
-* `LinearMap.BilinForm.smulRight_flip_mul_self`: `N(δ) * N(δ) = 0`.
+* `LinearMap.smulRight_mul_self_of_apply_eq_zero`: `N(δ) * N(δ) = 0`.
 * `LinearMap.BilinForm.smulRight_flip_smul`: `N(t • δ) = (t * t) • N(δ)`.
 * `LinearMap.BilinForm.smulRight_flip_add`: `N(a + b)` is `N(a) + N(b)` plus the polarization
   `x ↦ B x b • a + B x a • b`.
 * `LinearMap.BilinForm.lie_smulRight_flip`: the bracket of `N(a)` and `N(b)`.
-* `LinearMap.BilinForm.lie_smulRight_flip_lie_smulRight_flip`: bracketing twice with `N(u)`
+* `LinearMap.lie_smulRight_lie_smulRight`: bracketing twice with `N(u)`
   extracts a scalar multiple of `N(u)` from an arbitrary endomorphism.
+* `LinearMap.BilinForm.IsAlt.not_isLieAbelian_skewAdjointLieSubalgebra`: a nonzero alternating
+  form over a reduced commutative ring has nonabelian skew-adjoint Lie algebra.
 * `LinearMap.BilinForm.span_smulRight_flip_eq_skewAdjointSubmodule`: for a nondegenerate form on
   a finite-dimensional space, the `N(v)` span the skew-adjoint endomorphisms.
 * `LinearMap.BilinForm.lieSpan_smulRight_flip_eq_skewAdjointLieSubalgebra`: a family of `N(δ i)`
@@ -86,11 +88,16 @@ theorem transvection_smul_flip_eq_one_add (c : R) (δ : M) :
   ext x
   simp [LinearMap.transvection.apply, smul_smul]
 
+/-- The operator `x ↦ f x • u` squares to zero whenever `f u = 0`. -/
+theorem _root_.LinearMap.smulRight_mul_self_of_apply_eq_zero (f : M →ₗ[R] R) (u : M)
+    (hu : f u = 0) : f.smulRight u * f.smulRight u = 0 := by
+  ext x
+  simp [hu]
+
 /-- For an alternating form `B`, the endomorphism `x ↦ B x δ • δ` squares to zero. -/
 theorem smulRight_flip_mul_self (hB : B.IsAlt) (δ : M) :
-    (B.flip δ).smulRight δ * (B.flip δ).smulRight δ = 0 := by
-  ext x
-  simp [hB.self_eq_zero δ]
+    (B.flip δ).smulRight δ * (B.flip δ).smulRight δ = 0 :=
+  (B.flip δ).smulRight_mul_self_of_apply_eq_zero δ (hB.self_eq_zero δ)
 
 /-- The endomorphism `x ↦ B x δ • δ` is homogeneous of degree two in `δ`. -/
 theorem smulRight_flip_smul (t : R) (δ : M) :
@@ -129,16 +136,50 @@ theorem lie_smulRight_flip (hB : B.IsAlt) (a b : M) :
   ext x
   simp [LieRing.of_associative_ring_bracket, ← hB.neg_eq b a, smul_smul, mul_comm, sub_eq_add_neg]
 
-/-- Bracketing an endomorphism twice with the same symplectic rank-one operator gives a
-scalar multiple of that operator. -/
-theorem lie_smulRight_flip_lie_smulRight_flip (hB : B.IsAlt) (u : M) (X : Module.End R M) :
-    ⁅(B.flip u).smulRight u, ⁅(B.flip u).smulRight u, X⁆⁆ =
-      (-(2 : R) * B (X u) u) • (B.flip u).smulRight u := by
+/-- For `N : x ↦ f x • u` with `f u = 0`, the bracket `⁅N, ⁅N, X⁆⁆` equals
+`(-2 * f (X u)) • N`. -/
+theorem _root_.LinearMap.lie_smulRight_lie_smulRight (f : M →ₗ[R] R) (u : M)
+    (hu : f u = 0) (X : Module.End R M) :
+    ⁅f.smulRight u, ⁅f.smulRight u, X⁆⁆ = (-(2 : R) * f (X u)) • f.smulRight u := by
+  let N := f.smulRight u
+  have hs : N * N = 0 := f.smulRight_mul_self_of_apply_eq_zero u hu
+  have he : ⁅N, ⁅N, X⁆⁆ = -(N * X * N + N * X * N) := by
+    simp only [LieRing.of_associative_ring_bracket, mul_sub, sub_mul, ← mul_assoc N N X,
+      mul_assoc X N N, hs, zero_mul, mul_zero, zero_sub, sub_zero, ← mul_assoc N X N]
+    abel
+  rw [he]
   ext x
-  simp only [LieRing.of_associative_ring_bracket, mul_apply_eq_comp, LinearMap.sub_apply,
-    LinearMap.smul_apply, smulRight_apply, flip_apply, map_sub, map_smul, hB.self_eq_zero,
-    smul_zero, zero_smul, zero_sub, map_zero, sub_zero]
+  simp only [N, LinearMap.neg_apply, LinearMap.add_apply, mul_apply_eq_comp, smulRight_apply,
+    map_smul, LinearMap.smul_apply]
   module
+
+/-- The alternating-form specialization of the double bracket for a square-zero operator
+`x ↦ B x u • u`. -/
+theorem lie_smulRight_flip_lie_smulRight_flip (B : BilinForm R M) (hB : B.IsAlt)
+    (u : M) (X : Module.End R M) :
+    ⁅(B.flip u).smulRight u, ⁅(B.flip u).smulRight u, X⁆⁆ =
+      (-(2 : R) * B (X u) u) • (B.flip u).smulRight u :=
+  (B.flip u).lie_smulRight_lie_smulRight u (hB.self_eq_zero u) X
+
+/-- Over a reduced commutative ring, the skew-adjoint Lie algebra of a nonzero alternating
+form is nonabelian. -/
+theorem IsAlt.not_isLieAbelian_skewAdjointLieSubalgebra [IsReduced R]
+    (hB : B.IsAlt) (hB0 : B ≠ 0) : ¬ IsLieAbelian (skewAdjointLieSubalgebra B) := by
+  obtain ⟨u, v, huv⟩ : ∃ u v, B u v ≠ 0 := by
+    by_contra! h
+    exact hB0 (LinearMap.BilinForm.ext h)
+  let N (x : M) : skewAdjointLieSubalgebra B :=
+    ⟨(B.flip x).smulRight x, smulRight_flip_mem_skewAdjointSubmodule hB x⟩
+  intro hab
+  have h := congrArg Subtype.val (hab.trivial (N u) (N v))
+  rw [LieSubalgebra.coe_bracket] at h
+  have he : ⁅(B.flip u).smulRight u, (B.flip v).smulRight v⁆ = 0 := h
+  rw [lie_smulRight_flip hB] at he
+  have huv0 := congrArg (fun A : Module.End R M ↦ B (A u) v) he
+  have hc : B v u = -B u v := (hB.neg_eq _ _).symm
+  have hnil : IsNilpotent (B u v) :=
+    ⟨3, by simpa [hB.self_eq_zero, hc, pow_succ, mul_assoc] using huv0⟩
+  exact huv (isNilpotent_iff_eq_zero.mp hnil)
 
 /-- The polarization `x ↦ B x b • a + B x a • b` lies in every submodule containing all the
 endomorphisms `x ↦ B x δ • δ`. -/

@@ -84,7 +84,7 @@ theorem tprod_mem_symplecticHarmonicTensors {v : Fin d → ((Fin n ⊕ Fin n) �
 /-- Every pure power is symplectic harmonic, since the pairing is alternating. -/
 theorem tprod_const_mem_symplecticHarmonicTensors (v : (Fin n ⊕ Fin n) → k) :
     PiTensorProduct.tprod k (fun _ : Fin d => v) ∈ symplecticHarmonicTensors k n d :=
-  tprod_mem_symplecticHarmonicTensors fun _ _ _ => isAlt_stdSymplecticBilinForm k n v
+  tprod_mem_symplecticHarmonicTensors fun _ _ _ => Matrix.isAlt_toBilin'_J (Fin n) k v
 
 /-- There are no trace conditions in tensor degrees zero and one. -/
 theorem symplecticHarmonicTensors_eq_top_of_le_one (hd : d ≤ 1) :
@@ -117,7 +117,8 @@ theorem symplecticHarmonicTensors_two_eq_ker_symplecticCap :
       fin_cases i <;> fin_cases j
       · exact (hij rfl).elim
       · simp
-      · simpa using ((isAlt_stdSymplecticBilinForm k n).neg_eq (v 0) (v 1)).symm
+      · have hAlt : (stdSymplecticBilinForm k n).IsAlt := Matrix.isAlt_toBilin'_J (Fin n) k
+        simpa using (hAlt.neg_eq (v 0) (v 1)).symm
       · exact (hij rfl).elim
     ext x
     have hezero := e.map_eq_zero_iff

@@ -96,8 +96,9 @@ theorem exists_mem_symplecticGroup_mul_map_eq_map_mul_diagonal
   have hM' := SymplecticGroup.mem_iff'.1 hM
   have hW := iSup_rationalEigenspace_eq_top hP₀ (fun s : Qˣ ↦ (s : Q)) h
   -- A homogeneous symplectic basis.
+  have hAlt : (TauCeti.stdSymplecticBilinForm k m).IsAlt := Matrix.isAlt_toBilin'_J (Fin m) k
   obtain ⟨m', b, hb, hbW⟩ :=
-    (TauCeti.isAlt_stdSymplecticBilinForm k m).exists_basis_toMatrix_eq_J_of_iSup_eq_top
+    hAlt.exists_basis_toMatrix_eq_J_of_iSup_eq_top
       (TauCeti.stdSymplecticBilinForm_nondegenerate k m)
       (W := fun s : Qˣ ↦ rationalEigenspace M (s : Q))
       (σ := fun s ↦ s⁻¹) inv_involutive hW fun s r hsr v hv w hw ↦

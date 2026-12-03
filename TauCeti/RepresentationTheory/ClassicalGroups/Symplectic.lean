@@ -7,7 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.ClassicalGroups.Standard
 public import Mathlib.Algebra.Lie.Classical
-public import Mathlib.LinearAlgebra.BilinearForm.Orthogonal
+public import TauCeti.LinearAlgebra.BilinearForm.SymplecticBasis
 public import Mathlib.LinearAlgebra.Matrix.BilinearForm
 public import Mathlib.LinearAlgebra.SymplecticGroup
 public import TauCeti.RepresentationTheory.InvariantForm
@@ -134,6 +134,7 @@ noncomputable abbrev stdSymplecticFDRep :
   FDRep.of (stdSymplecticRep k n)
 
 /-- The standard alternating bilinear form represented by `Matrix.J`. -/
+@[expose]
 def stdSymplecticBilinForm :
     LinearMap.BilinForm k ((Fin n ⊕ Fin n) → k) :=
   Matrix.toBilin' (Matrix.J (Fin n) k)
@@ -161,11 +162,9 @@ theorem stdSymplecticBilinForm_one_right (w : (Fin n ⊕ Fin n) → k) :
     Matrix.toBilin'_apply]
   simp
 
-/-- The standard symplectic form is alternating. -/
-theorem isAlt_stdSymplecticBilinForm : (stdSymplecticBilinForm k n).IsAlt := by
-  intro v
-  simp [stdSymplecticBilinForm_apply, Matrix.J, Matrix.fromBlocks_mulVec, dotProduct, mul_comm,
-    Matrix.neg_mulVec]
+/-- The standard form of the symplectic representation is alternating. -/
+theorem isAlt_stdSymplecticBilinForm : (stdSymplecticBilinForm k n).IsAlt :=
+  Matrix.isAlt_toBilin'_J (Fin n) k
 
 /-- The standard symplectic form is nondegenerate. -/
 theorem stdSymplecticBilinForm_nondegenerate : (stdSymplecticBilinForm k n).Nondegenerate := by
@@ -357,11 +356,11 @@ theorem exists_map_stdSymplecticRep_eq {U₁ U₂ : Submodule k ((Fin n ⊕ Fin 
     (h₂ : U₂ ≤ LinearMap.BilinForm.orthogonal (stdSymplecticBilinForm k n) U₂)
     (h : Module.finrank k U₁ = Module.finrank k U₂) :
     ∃ g : Matrix.symplecticGroup (Fin n) k, U₁.map (stdSymplecticRep k n g) = U₂ := by
-  obtain ⟨g, hg⟩ := (isAlt_stdSymplecticBilinForm k n).exists_isometryEquiv_map_eq
+  obtain ⟨g, hg⟩ := (Matrix.isAlt_toBilin'_J (Fin n) k).exists_isometryEquiv_map_eq
     (stdSymplecticBilinForm_nondegenerate k n) h₁ h₂ h
   have hA : LinearMap.toMatrix' (g : ((Fin n ⊕ Fin n) → k) →ₗ[k] (Fin n ⊕ Fin n) → k) ∈
       Matrix.symplecticGroup (Fin n) k :=
-    (toMatrix'_mem_symplecticGroup_iff k n).mpr (BilinForm.isIsometry_iff.mpr fun x y => by simp)
+    (toMatrix'_mem_symplecticGroup_iff k n).mpr (BilinForm.isIsometry_iff.mpr g.map_app')
   refine ⟨⟨_, hA⟩, ?_⟩
   simpa only [stdSymplecticRep_apply, LinearMap.mulVecLin_toMatrix'] using hg
 
@@ -377,7 +376,7 @@ theorem exists_eq_smul_stdSymplecticBilinForm {B : LinearMap.BilinForm k ((Fin n
   let τ := LinearMap.transvection (stdSymplecticBilinForm k n v) v
   have hτ : LinearMap.toMatrix' τ ∈ Matrix.symplecticGroup (Fin n) k :=
     (toMatrix'_mem_symplecticGroup_iff k n).mpr
-      ((isAlt_stdSymplecticBilinForm k n).isIsometry_transvection v)
+      ((Matrix.isAlt_toBilin'_J (Fin n) k).isIsometry_transvection v)
   have h := hB.isIsometry ⟨_, hτ⟩
   simpa only [stdSymplecticRep_apply, LinearMap.mulVecLin_toMatrix'] using h
 

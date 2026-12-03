@@ -108,7 +108,7 @@ private theorem toBilin'_JFin_eq_congr :
 private theorem isAlt_toBilin'_JFin : (Matrix.toBilin' (JFin m k)).IsAlt := by
   intro v
   rw [toBilin'_JFin_eq_congr, LinearMap.BilinForm.congr_apply]
-  exact isAlt_stdSymplecticBilinForm k m _
+  exact Matrix.isAlt_toBilin'_J (Fin m) k _
 
 /-- Read through the symplectic coordinate morphism, the general-linear matrix of a point of
 `Sp₂ₘ` is its symplectic matrix. -/
