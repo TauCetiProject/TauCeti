@@ -72,7 +72,7 @@ theorem isIdempotentElem_evenPart {K X : Type*} [CommRing K] [Invertible (2 : K)
 
 /-- Applying `evenPart` twice is the same as applying it once when negation is involutive. -/
 @[simp]
-theorem evenPart_idempotent {K X : Type*} [CommRing K] [Invertible (2 : K)] [InvolutiveNeg X]
+theorem evenPart_evenPart {K X : Type*} [CommRing K] [Invertible (2 : K)] [InvolutiveNeg X]
     (f : X → K) :
     evenPart K X (evenPart K X f) = evenPart K X f :=
   LinearMap.congr_fun (isIdempotentElem_evenPart (K := K) (X := X)).eq f
@@ -80,6 +80,6 @@ theorem evenPart_idempotent {K X : Type*} [CommRing K] [Invertible (2 : K)] [Inv
 /-- The image of any function under `evenPart` is even when negation is involutive. -/
 theorem even_evenPart {K X : Type*} [CommRing K] [Invertible (2 : K)] [InvolutiveNeg X]
     (f : X → K) : (evenPart K X f).Even :=
-  evenPart_eq_self_iff.mp (evenPart_idempotent f)
+  evenPart_eq_self_iff.mp (evenPart_evenPart f)
 
 end TauCeti
