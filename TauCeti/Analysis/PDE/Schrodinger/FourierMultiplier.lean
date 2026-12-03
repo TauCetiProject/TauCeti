@@ -33,7 +33,8 @@ Write `(q, r)` and `(q₁, r₁)` for admissible pairs, `2 ≤ q ≤ ∞` and `2
 
 * **The free evolution.** If `f ∈ 𝓢'(E)` and `g(D) f = h ∈ L²`, then
   `g(D) (S(t) f) = S(t) h` for every `t`
-  (`TemperedDistribution.fourierMultiplierCLM_schrodingerPropagator_of_eq`), so
+  (`TemperedDistribution.fourierMultiplierCLM_schrodingerPropagator_of_eq`, in
+  `TauCeti.Analysis.PDE.Schrodinger.TemperedDistribution`), so
   `‖g(D) S(t) f‖_{L^q_t L^r_x} ≤ C ‖g(D) f‖₂` on the whole time line
   (`TauCeti.exists_eLpNorm_eLpNorm_le_of_fourierMultiplierCLM_schrodingerPropagator_eq`).
 * **Distributional solutions.** Let `u, G : ℝ → 𝓢'(E)` satisfy `i ∂ₜu + Δu = G` on `[0, T]` in
@@ -103,21 +104,6 @@ theorem fourierMultiplierCLM_apply_eq_add_I_smul_setIntegral {F : Type*} [Normed
   simp_rw [fourierMultiplierCLM_apply_apply_transpose, SchwartzMap.fourierMultiplierCLM_laplacian]
   exact h _ t ht
 
-/-- **`S(t)` maps the exact domain of a Fourier multiplier into itself.** If `g(D) f` is the `L²`
-function `h`, then `g(D) (S(t) f)` is the `L²` function `S(t) h`. -/
-theorem fourierMultiplierCLM_schrodingerPropagator_of_eq {F : Type*} [NormedAddCommGroup F]
-    [InnerProductSpace ℂ F] [CompleteSpace F] {g : E → ℂ} {f : 𝓢'(E, F)}
-    {h : Lp F 2 (volume : Measure E)} (hfh : fourierMultiplierCLM F g f = h) (t : ℝ) :
-    fourierMultiplierCLM F g (schrodingerPropagator E F t f) =
-      (TauCeti.schrodingerPropagator F t h : 𝓢'(E, F)) := by
-  by_cases hg : g.HasTemperateGrowth
-  · rw [← schrodingerPropagator_fourierMultiplierCLM_comm hg, hfh,
-      schrodingerPropagator_toTemperedDistribution]
-  -- Without temperate growth `g(D)` is zero, so `h = 0`.
-  rw [fourierMultiplierCLM_eq_zero_of_not_hasTemperateGrowth hg] at hfh ⊢
-  have h0 : h = 0 := Lp.toTemperedDistribution_injective (by simpa using hfh.symm)
-  simp [h0]
-
 end TemperedDistribution
 
 namespace TauCeti
@@ -127,15 +113,6 @@ open TemperedDistribution
 variable {q q₁ p₁ r r₁ r₁' : ℝ≥0∞}
 
 /-! ### The bilinear and the sesquilinear pairing -/
-
-/-- The pairing of an `L²` function with a Schwartz function `φ` is its inner product with the
-conjugate of `φ`. -/
-private theorem toTemperedDistribution_apply_eq_inner (w : Lp ℂ 2 (volume : Measure E))
-    (φ : 𝓢(E, ℂ)) : (w : 𝓢'(E, ℂ)) φ = ⟪(SchwartzMap.conjCLM φ).toLp 2, w⟫_ℂ := by
-  rw [Lp.toTemperedDistribution_apply_eq_integral_inner, L2.inner_def]
-  refine integral_congr_ae ?_
-  filter_upwards [(SchwartzMap.conjCLM φ).coeFn_toLp 2 volume] with x hx
-  rw [hx]
 
 /-- **Duhamel's formula solves the Schrödinger equation in the sense of distributions**, in the
 bilinear pairing of tempered distributions: for `G` locally integrable on `[0, ∞)`, every Schwartz
@@ -153,7 +130,7 @@ theorem toTemperedDistribution_schrodingerDuhamel_apply {f : Lp ℂ 2 (volume : 
   have hu : IntegrableOn (schrodingerDuhamel f G) (Ioc 0 t) :=
     ((continuousOn_schrodingerDuhamel f hG).mono Icc_subset_Ici_self).integrableOn_Icc.mono_set
       Ioc_subset_Icc_self
-  simp_rw [toTemperedDistribution_apply_eq_inner, ← SchwartzMap.laplacian_conjCLM]
+  simp_rw [Lp.toTemperedDistribution_apply_eq_inner, ← SchwartzMap.laplacian_conjCLM]
   rw [inner_toLp_schrodingerDuhamel hG _ ht, integral_sub (hu.const_inner _) (hGt.const_inner _),
     smul_eq_mul]
 
@@ -207,17 +184,17 @@ theorem eqOn_schrodingerDuhamel_of_fourierMultiplierCLM_eq (g : E → ℂ) {u G 
     have := fourierMultiplierCLM_apply_eq_add_I_smul_setIntegral g h φ ht
     rw [hv t ht, hv 0 h0, setIntegral_congr_fun measurableSet_Ioc fun s hs ↦ by
       rw [hv s (Ioc_subset_Icc_self (hsub hs)), hH s (hsub hs)]] at this
-    simpa only [toTemperedDistribution_apply_eq_inner] using this
+    simpa only [Lp.toTemperedDistribution_apply_eq_inner] using this
   -- The weak formulation for Duhamel's formula.
   have hDt : ⟪ψ, D t⟫_ℂ = ⟪ψ, v 0⟫_ℂ + I • ∫ s in Ioc 0 t, (⟪χ, D s⟫_ℂ - ⟪ψ, H s⟫_ℂ) := by
     have := toTemperedDistribution_schrodingerDuhamel_apply (f := v 0) hH'loc φ ht.1
     rw [setIntegral_congr_fun measurableSet_Ioc fun s hs ↦ by
       rw [show H' s = H s from indicator_of_mem (hsub hs) H]] at this
-    simpa only [toTemperedDistribution_apply_eq_inner] using this
+    simpa only [Lp.toTemperedDistribution_apply_eq_inner] using this
   have hvχ : IntegrableOn (fun s ↦ ⟪χ, v s⟫_ℂ) (Ioc 0 t) := (hvi.mono_set hsub).const_inner χ
   have hDχ : IntegrableOn (fun s ↦ ⟪χ, D s⟫_ℂ) (Ioc 0 t) := (hDi.mono_set hsub).const_inner χ
   have hHψ : IntegrableOn (fun s ↦ ⟪ψ, H s⟫_ℂ) (Ioc 0 t) := (hHi.mono_set hsub).const_inner ψ
-  simp only [← Lp.toTemperedDistribution_apply, toTemperedDistribution_apply_eq_inner,
+  simp only [← Lp.toTemperedDistribution_apply, Lp.toTemperedDistribution_apply_eq_inner,
     inner_sub_right]
   rw [hvt, hDt, integral_sub hvχ hDχ, integral_sub hvχ hHψ, integral_sub hDχ hHψ]
   simp only [smul_eq_mul]
@@ -303,12 +280,10 @@ theorem exists_eLpNorm_eLpNorm_le_of_lineDerivOp_schrodingerPropagator_eq
       eLpNorm (fun t ↦ eLpNorm (v t) r volume) q volume ≤ C * ‖h‖ₑ := by
   obtain ⟨C, hC⟩ :=
     exists_eLpNorm_eLpNorm_le_of_fourierMultiplierCLM_schrodingerPropagator_eq hE hq hn hqr
-  refine ⟨C, fun m f h v hfh hv ↦ hC ((2 * π * I) • fun ξ ↦ (inner ℝ ξ m : ℂ)) f h v ?_ fun t ↦ ?_⟩
   -- `∂ₘ` is the Fourier multiplier with symbol `2πi ⟪ξ, m⟫`.
-  · rw [fourierMultiplierCLM_smul (by fun_prop), smul_apply, ← lineDeriv_eq_fourierMultiplierCLM,
-      hfh]
-  · rw [fourierMultiplierCLM_smul (by fun_prop), smul_apply, ← lineDeriv_eq_fourierMultiplierCLM,
-      hv]
+  exact ⟨C, fun m f h v hfh hv ↦
+    hC _ f h v ((fourierMultiplierCLM_two_pi_I_smul_inner m f).trans hfh)
+      fun t ↦ (fourierMultiplierCLM_two_pi_I_smul_inner m _).trans (hv t)⟩
 
 /-- **The inhomogeneous Strichartz estimate for a directional derivative**, for any two admissible
 pairs in dimension `n ≥ 1`. There is `C` such that, whenever `u, G : ℝ → 𝓢'(E)` satisfy
@@ -333,12 +308,9 @@ theorem exists_eLpNorm_eLpNorm_le_of_lineDerivOp_eq
           eLpNorm (fun s ↦ eLpNorm (H s) r₁' volume) p₁ (volume.restrict (Ioc 0 T))) := by
   obtain ⟨C, hC⟩ := exists_eLpNorm_eLpNorm_le_of_fourierMultiplierCLM_eq (p₁ := p₁) (r₁' := r₁')
     hE hq hn hqr hq₁ hn₁ hqr₁
-  refine ⟨C, fun m u G v H T h hv hH ↦ hC ((2 * π * I) • fun ξ ↦ (inner ℝ ξ m : ℂ)) u G v H T h
-    (fun t ht ↦ ?_) fun s hs ↦ ?_⟩
   -- `∂ₘ` is the Fourier multiplier with symbol `2πi ⟪ξ, m⟫`.
-  · rw [fourierMultiplierCLM_smul (by fun_prop), smul_apply, ← lineDeriv_eq_fourierMultiplierCLM,
-      hv t ht]
-  · rw [fourierMultiplierCLM_smul (by fun_prop), smul_apply, ← lineDeriv_eq_fourierMultiplierCLM,
-      hH s hs]
+  exact ⟨C, fun m u G v H T h hv hH ↦ hC _ u G v H T h
+    (fun t ht ↦ (fourierMultiplierCLM_two_pi_I_smul_inner m _).trans (hv t ht))
+    fun s hs ↦ (fourierMultiplierCLM_two_pi_I_smul_inner m _).trans (hH s hs)⟩
 
 end TauCeti

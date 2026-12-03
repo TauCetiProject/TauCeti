@@ -8,6 +8,8 @@ module
 public import TauCeti.Analysis.PDE.Schrodinger.Basic
 public import TauCeti.Analysis.Distribution.TemperedDistribution.LittlewoodPaley
 public import Mathlib.Analysis.Distribution.Sobolev
+import TauCeti.Analysis.Distribution.TemperedDistribution.FourierMultiplier
+import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 import TauCeti.Analysis.Fourier.L2Multiplier
 
 /-!
@@ -43,6 +45,8 @@ scale and to the dyadic blocks of the solution.
   `TemperedDistribution.besselPotential_schrodingerPropagator`,
   `TemperedDistribution.littlewoodPaleyBlock_schrodingerPropagator`: commutation with Fourier
   multipliers, derivatives, the Laplacian, Bessel potentials and Littlewood–Paley blocks.
+* `TemperedDistribution.fourierMultiplierCLM_schrodingerPropagator_of_eq`: `S(t)` maps the exact
+  domain of a Fourier multiplier `g(D)` in `L²` into itself, `g(D) S(t) f = S(t) (g(D) f)`.
 * `TemperedDistribution.MemSobolev.schrodingerPropagator`: `S(t)` preserves `H^{s,2}`.
 
 ## References
@@ -166,6 +170,20 @@ theorem schrodingerPropagator_toTemperedDistribution (t : ℝ) (f : Lp F 2 (volu
   exact Lp.fourierMultiplierCLM_toTemperedDistribution_eq f
     (TauCeti.hasTemperateGrowth_phaseSymbol_laplacianSymbol t)
     (TauCeti.memLp_phaseSymbol TauCeti.laplacianSymbol t)
+
+/-- **`S(t)` maps the exact domain of a Fourier multiplier into itself.** If `g(D) f` is the `L²`
+function `h`, then `g(D) (S(t) f)` is the `L²` function `S(t) h`. -/
+theorem fourierMultiplierCLM_schrodingerPropagator_of_eq {g : E → ℂ} {f : 𝓢'(E, F)}
+    {h : Lp F 2 (volume : Measure E)} (hfh : fourierMultiplierCLM F g f = h) (t : ℝ) :
+    fourierMultiplierCLM F g (schrodingerPropagator E F t f) =
+      (TauCeti.schrodingerPropagator F t h : 𝓢'(E, F)) := by
+  by_cases hg : g.HasTemperateGrowth
+  · rw [← schrodingerPropagator_fourierMultiplierCLM_comm hg, hfh,
+      schrodingerPropagator_toTemperedDistribution]
+  -- Without temperate growth `g(D)` is zero, so `h = 0`.
+  rw [fourierMultiplierCLM_eq_zero_of_not_hasTemperateGrowth hg] at hfh ⊢
+  have h0 : h = 0 := Lp.toTemperedDistribution_injective (by simpa using hfh.symm)
+  simp [h0]
 
 /-- **`S(t)` preserves the Bessel-potential space `H^{s,2}`.** -/
 theorem MemSobolev.schrodingerPropagator {s : ℝ} {u : 𝓢'(E, F)} (hu : MemSobolev s 2 u)
