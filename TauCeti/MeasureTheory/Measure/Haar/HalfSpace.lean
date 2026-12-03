@@ -126,6 +126,27 @@ theorem eq_setOf_inner_lt_or_le_of_forall_inner_nonpos {S : Set E}
     obtain ⟨t, ht, hlt⟩ := not_bddAbove_iff.1 hbdd ⟪y, ν⟫
     exact hlow hlt.le ht
 
+/-- **A half-space through the origin determines its unit normal.** For unit vectors `ν` and
+`ν'` and a measure charging every nonempty open set, the half-spaces `{y | ⟪y, ν⟫ < 0}` and
+`{y | ⟪y, ν'⟫ < 0}` agree almost everywhere exactly when `ν = ν'`. -/
+theorem setOf_inner_lt_zero_ae_eq_iff [MeasurableSpace E] {μ : Measure E} [μ.IsOpenPosMeasure]
+    {ν' : E} (hν : ‖ν‖ = 1) (hν' : ‖ν'‖ = 1) :
+    {y : E | ⟪y, ν⟫ < 0} =ᵐ[μ] {y | ⟪y, ν'⟫ < 0} ↔ ν = ν' := by
+  refine ⟨fun h => ?_, fun h => h ▸ .rfl⟩
+  by_contra hne
+  have hlt : ⟪ν', ν⟫ < 1 := (inner_lt_one_iff_real_of_norm_eq_one hν' hν).2 (Ne.symm hne)
+  -- The direction `ν' - ν` lies in the first half-space and strictly outside the second, so a
+  -- nonempty open set separates them.
+  have hV : IsOpen ({y : E | ⟪y, ν⟫ < 0} ∩ {y | 0 < ⟪y, ν'⟫}) :=
+    (isOpen_lt (by fun_prop) continuous_const).inter (isOpen_lt continuous_const (by fun_prop))
+  refine (hV.measure_pos μ ⟨ν' - ν, ?_, ?_⟩).ne' (measure_mono_null (fun y hy => ?_)
+    (ae_eq_set.1 h).1)
+  · simp only [mem_ofPred_eq, inner_sub_left, real_inner_self_eq_norm_sq, hν]
+    linarith
+  · simp only [mem_ofPred_eq, inner_sub_left, real_inner_self_eq_norm_sq, hν']
+    linarith [real_inner_comm ν ν']
+  · exact ⟨hy.1, fun h' : ⟪y, ν'⟫ < 0 => (lt_asymm hy.2 h')⟩
+
 variable [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] {μ : Measure E}
   [μ.IsAddHaarMeasure]
 
