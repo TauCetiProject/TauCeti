@@ -109,6 +109,24 @@ theorem continuous_hessianOperator_negativeGradientFlow (hf : LipschitzWith K (�
     ((contDiff_negativeGradientFlow f hf hfs).continuous.comp
       (continuous_id.prodMk continuous_const))
 
+/-- Along a trajectory leaving `p` in backward time, the coefficient `s ↦ Hess f(φ s y)` of the
+linearized equation tends to `Hess f(p)` as `s → -∞`. -/
+theorem tendsto_hessianOperator_negativeGradientFlow_atBot (hfs : ContDiff ℝ 2 f)
+    (hf : LipschitzWith K (∇ f)) (hy : y ∈ Flow.unstableSet (negativeGradientFlow f hf) p) :
+    Tendsto (fun s ↦ hessianOperator f (negativeGradientFlow f hf s y)) atBot
+      (𝓝 (hessianOperator f p)) :=
+  ((hfs.contDiff_hessianOperator (m := 0) (by norm_num)).continuous.tendsto p).comp
+    (Flow.mem_unstableSet.1 hy)
+
+/-- Along a trajectory converging to `q` in forward time, the coefficient `s ↦ Hess f(φ s y)` of
+the linearized equation tends to `Hess f(q)` as `s → ∞`. -/
+theorem tendsto_hessianOperator_negativeGradientFlow_atTop (hfs : ContDiff ℝ 2 f)
+    (hf : LipschitzWith K (∇ f)) (hy : y ∈ Flow.stableSet (negativeGradientFlow f hf) q) :
+    Tendsto (fun s ↦ hessianOperator f (negativeGradientFlow f hf s y)) atTop
+      (𝓝 (hessianOperator f q)) :=
+  ((hfs.contDiff_hessianOperator (m := 0) (by norm_num)).continuous.tendsto q).comp
+    (Flow.mem_stableSet.1 hy)
+
 /-- The initial values `v` for which `s ↦ Dφ_s(y) v` lies in `L²(μ)`. -/
 private def memLpSolutions (hf : LipschitzWith K (∇ f)) (y : E) (μ : Measure ℝ) :
     Submodule ℝ E where
@@ -173,6 +191,14 @@ private theorem finrank_memLpSolutions_add_finrank_le (hf : LipschitzWith K (∇
 
 namespace IsNondegenerateCriticalPoint
 
+/-- At a nondegenerate critical point `p`, the Hessian is symmetric and bounded below, so it has a
+Lyapunov form (`ContinuousLinearMap.hasLyapunovForm_of_isSymmetric`). -/
+theorem hasLyapunovForm_hessianOperator (hp : IsNondegenerateCriticalPoint f p) :
+    (hessianOperator f p).HasLyapunovForm := by
+  obtain ⟨α, hα, hBα⟩ := hp.exists_pos_mul_norm_le_hessianOperator
+  exact ContinuousLinearMap.hasLyapunovForm_of_isSymmetric
+    hp.contDiffAt.isSelfAdjoint_hessianOperator.isSymmetric hα hBα
+
 /-- **Tangent vectors of a stable set decay along the flow.** Let `q` be a nondegenerate critical
 point of a `C²` function with globally Lipschitz gradient, and `y` a point of its stable set. A
 vector `v` is tangent to the stable set of `q` at `y` exactly when `s ↦ Dφ_s(y) v`, the solution
@@ -188,8 +214,7 @@ theorem mem_span_tangentConeAt_stableSet_iff_memLp (hq : IsNondegenerateCritical
   have hBsym := hq.contDiffAt.isSelfAdjoint_hessianOperator.isSymmetric
   obtain ⟨α, hα, hBα⟩ := hq.exists_pos_mul_norm_le_hessianOperator
   have hA : Tendsto (fun s ↦ hessianOperator f (φ s y)) atTop (𝓝 B) :=
-    ((hfs.contDiff_hessianOperator (m := 0) (by norm_num)).continuous.tendsto q).comp
-      (Flow.mem_stableSet.1 hy)
+    tendsto_hessianOperator_negativeGradientFlow_atTop hfs hf hy
   have hw (v : E) := hasDerivAt_fderiv_negativeGradientFlow_apply hf hfs y v
   have hd (t : ℝ) (z : E) : DifferentiableAt ℝ (φ t) z :=
     differentiable_negativeGradientFlow_apply f hf hfs t z
@@ -235,8 +260,7 @@ theorem mem_span_tangentConeAt_unstableSet_iff_memLp (hp : IsNondegenerateCritic
   have hBsym := hp.contDiffAt.isSelfAdjoint_hessianOperator.isSymmetric
   obtain ⟨α, hα, hBα⟩ := hp.exists_pos_mul_norm_le_hessianOperator
   have hA : Tendsto (fun s ↦ hessianOperator f (φ s y)) atBot (𝓝 B) :=
-    ((hfs.contDiff_hessianOperator (m := 0) (by norm_num)).continuous.tendsto p).comp
-      (Flow.mem_unstableSet.1 hy)
+    tendsto_hessianOperator_negativeGradientFlow_atBot hfs hf hy
   have hw (v : E) := hasDerivAt_fderiv_negativeGradientFlow_apply hf hfs y v
   have hd (t : ℝ) (z : E) : DifferentiableAt ℝ (φ t) z :=
     differentiable_negativeGradientFlow_apply f hf hfs t z

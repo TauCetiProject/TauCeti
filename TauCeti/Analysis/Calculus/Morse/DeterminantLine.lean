@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Calculus.Morse.LinearizedTransversality
 public import TauCeti.Analysis.ODE.TrajectoryOperator.DeterminantLine
 import TauCeti.Analysis.Calculus.Morse.RegularLevel
+import TauCeti.LinearAlgebra.LinearMap.DomRestrict
 
 /-!
 # The determinant line of the linearized operator along a gradient trajectory
@@ -95,7 +96,7 @@ trajectory of the negative-gradient flow `φ` from a nondegenerate critical poin
 nondegenerate critical point `q` of a `C²` function with globally Lipschitz gradient. Evaluation at
 time `0` identifies the kernel of `ξ ↦ ξ' + Hess f(φ s y) ξ` on `W^{1,2}(ℝ, E)` with the
 intersection `T_y W^u(p) ∩ T_y W^s(q)` of the tangent spaces of the unstable set of `p` and the
-stable set of `q` (`TauCeti.coe_kerTrajectoryOperatorHessianOperatorEquiv`). -/
+stable set of `q` (`TauCeti.kerTrajectoryOperatorHessianOperatorEquiv_apply`). -/
 def kerTrajectoryOperatorHessianOperatorEquiv (hp : IsNondegenerateCriticalPoint f p)
     (hq : IsNondegenerateCriticalPoint f q) (hfs : ContDiff ℝ 2 f) (hf : LipschitzWith K (∇ f))
     (hyu : y ∈ Flow.unstableSet (negativeGradientFlow f hf) p)
@@ -113,7 +114,7 @@ def kerTrajectoryOperatorHessianOperatorEquiv (hp : IsNondegenerateCriticalPoint
 
 /-- `TauCeti.kerTrajectoryOperatorHessianOperatorEquiv` evaluates at time `0` any continuous
 representative of the value of a kernel element. -/
-theorem coe_kerTrajectoryOperatorHessianOperatorEquiv (hp : IsNondegenerateCriticalPoint f p)
+theorem kerTrajectoryOperatorHessianOperatorEquiv_apply (hp : IsNondegenerateCriticalPoint f p)
     (hq : IsNondegenerateCriticalPoint f q) (hfs : ContDiff ℝ 2 f) (hf : LipschitzWith K (∇ f))
     (hyu : y ∈ Flow.unstableSet (negativeGradientFlow f hf) p)
     (hys : y ∈ Flow.stableSet (negativeGradientFlow f hf) q)
@@ -150,33 +151,50 @@ def detLineTrajectoryOperatorHessianOperatorEquiv (hp : IsNondegenerateCriticalP
         Dual ℝ (detLine ℝ E) :=
   WeakDerivStep.detLineTrajectoryOperatorEquiv
       (continuous_hessianOperator_negativeGradientFlow hf hfs y)
-      (Aminus := hessianOperator f p) (Aplus := hessianOperator f q)
-      (by
-        obtain ⟨α, hα, hBα⟩ := hp.exists_pos_mul_norm_le_hessianOperator
-        exact ContinuousLinearMap.hasLyapunovForm_of_isSymmetric
-          hp.contDiffAt.isSelfAdjoint_hessianOperator.isSymmetric hα hBα)
-      (by
-        obtain ⟨α, hα, hBα⟩ := hq.exists_pos_mul_norm_le_hessianOperator
-        exact ContinuousLinearMap.hasLyapunovForm_of_isSymmetric
-          hq.contDiffAt.isSelfAdjoint_hessianOperator.isSymmetric hα hBα)
-      (((hfs.contDiff_hessianOperator (m := 0) (by norm_num)).continuous.tendsto p).comp
-        (Flow.mem_unstableSet.1 hyu))
-      (((hfs.contDiff_hessianOperator (m := 0) (by norm_num)).continuous.tendsto q).comp
-        (Flow.mem_stableSet.1 hys)) AL hAL ≪≫ₗ
+      hp.hasLyapunovForm_hessianOperator hq.hasLyapunovForm_hessianOperator
+      (tendsto_hessianOperator_negativeGradientFlow_atBot hfs hf hyu)
+      (tendsto_hessianOperator_negativeGradientFlow_atTop hfs hf hys) AL hAL ≪≫ₗ
     LinearEquiv.rTensor _ (TensorProduct.congr
       (LinearEquiv.detLineCongr (LinearEquiv.ofEq _ _
         (hp.squareIntegrableSolutionsOn_Iio_hessianOperator_negativeGradientFlow hfs hf hyu)))
       (LinearEquiv.detLineCongr (LinearEquiv.ofEq _ _
         (hq.squareIntegrableSolutionsOn_Ioi_hessianOperator_negativeGradientFlow hfs hf hys))))
 
+/-- `TauCeti.detLineTrajectoryOperatorHessianOperatorEquiv` applies
+`TauCeti.WeakDerivStep.detLineTrajectoryOperatorEquiv`, whose value on `x ⊗ φ` is
+`TauCeti.WeakDerivStep.detLineTrajectoryOperatorEquiv_tmul`, and then reads the spaces of decaying
+solutions as the tangent spaces `T_y W^u(p)` and `T_y W^s(q)`. -/
+theorem detLineTrajectoryOperatorHessianOperatorEquiv_tmul (hp : IsNondegenerateCriticalPoint f p)
+    (hq : IsNondegenerateCriticalPoint f q) (hfs : ContDiff ℝ 2 f) (hf : LipschitzWith K (∇ f))
+    (hyu : y ∈ Flow.unstableSet (negativeGradientFlow f hf) p)
+    (hys : y ∈ Flow.stableSet (negativeGradientFlow f hf) q)
+    (hAL : AL =ᵐ[volume.restrict ((⊤ : Opens ℝ) : Set ℝ)]
+      fun s ↦ hessianOperator f (negativeGradientFlow f hf s y))
+    (x : detLine ℝ (WeakDerivStep.trajectoryOperator (p := 2) AL).ker)
+    (φ : Dual ℝ (detLine ℝ (Lp E 2 (volume.restrict ((⊤ : Opens ℝ) : Set ℝ)) ⧸
+      (WeakDerivStep.trajectoryOperator (p := 2) AL).range))) :
+    detLineTrajectoryOperatorHessianOperatorEquiv hp hq hfs hf hyu hys hAL (x ⊗ₜ φ) =
+      LinearEquiv.rTensor _ (TensorProduct.congr
+          (LinearEquiv.detLineCongr (LinearEquiv.ofEq _ _
+            (hp.squareIntegrableSolutionsOn_Iio_hessianOperator_negativeGradientFlow hfs hf hyu)))
+          (LinearEquiv.detLineCongr (LinearEquiv.ofEq _ _
+            (hq.squareIntegrableSolutionsOn_Ioi_hessianOperator_negativeGradientFlow hfs hf hys))))
+        (WeakDerivStep.detLineTrajectoryOperatorEquiv
+          (continuous_hessianOperator_negativeGradientFlow hf hfs y)
+          hp.hasLyapunovForm_hessianOperator hq.hasLyapunovForm_hessianOperator
+          (tendsto_hessianOperator_negativeGradientFlow_atBot hfs hf hyu)
+          (tendsto_hessianOperator_negativeGradientFlow_atTop hfs hf hys) AL hAL (x ⊗ₜ φ)) :=
+  (rfl)
+
 /-- **The determinant line of a transverse linearized operator.** Let `y` lie on a trajectory from
 a nondegenerate critical point `p` to a nondegenerate critical point `q` of a `C²` function with
 globally Lipschitz gradient, at which the unstable set of `p` and the stable set of `q` are
 transverse, so that the linearized operator `D` is onto. Then `det (ker D) ⊗ det E` is identified
-with `det T_y W^u(p) ⊗ det T_y W^s(q)`, through the identification of `ker D` with
-`T_y W^u(p) ∩ T_y W^s(q)` (`TauCeti.kerTrajectoryOperatorHessianOperatorEquiv`) and the short
-exact sequence `0 → T_y W^u(p) ∩ T_y W^s(q) → T_y W^u(p) × T_y W^s(q) → E → 0`
-(`Submodule.detLineInfEquivOfSupEqTop`). -/
+with `det T_y W^u(p) ⊗ det T_y W^s(q)`. This is
+`TauCeti.WeakDerivStep.detLineKerTrajectoryOperatorEquiv`, through the identification of `ker D`
+with the intersection of the spaces of decaying solutions and the short exact sequence
+`0 → T_y W^u(p) ∩ T_y W^s(q) → T_y W^u(p) × T_y W^s(q) → E → 0`, whose spaces of decaying
+solutions are the tangent spaces of the unstable set of `p` and of the stable set of `q`. -/
 def detLineKerTrajectoryOperatorHessianOperatorEquiv (hp : IsNondegenerateCriticalPoint f p)
     (hq : IsNondegenerateCriticalPoint f q) (hfs : ContDiff ℝ 2 f) (hf : LipschitzWith K (∇ f))
     (hyu : y ∈ Flow.unstableSet (negativeGradientFlow f hf) p)
@@ -190,14 +208,20 @@ def detLineKerTrajectoryOperatorHessianOperatorEquiv (hp : IsNondegenerateCritic
           (tangentConeAt ℝ (Flow.unstableSet (negativeGradientFlow f hf) p) y)) ⊗[ℝ]
         detLine ℝ ↥(Submodule.span ℝ
           (tangentConeAt ℝ (Flow.stableSet (negativeGradientFlow f hf) q) y)) :=
-  LinearEquiv.rTensor _
-      (LinearEquiv.detLineCongr (kerTrajectoryOperatorHessianOperatorEquiv hp hq hfs hf hyu hys
-        hAL)) ≪≫ₗ
-    Submodule.detLineInfEquivOfSupEqTop _ _ htr
+  WeakDerivStep.detLineKerTrajectoryOperatorEquiv
+      (continuous_hessianOperator_negativeGradientFlow hf hfs y) AL hAL (by
+        rwa [hp.squareIntegrableSolutionsOn_Iio_hessianOperator_negativeGradientFlow hfs hf hyu,
+          hq.squareIntegrableSolutionsOn_Ioi_hessianOperator_negativeGradientFlow hfs hf hys]) ≪≫ₗ
+    TensorProduct.congr
+      (LinearEquiv.detLineCongr (LinearEquiv.ofEq _ _
+        (hp.squareIntegrableSolutionsOn_Iio_hessianOperator_negativeGradientFlow hfs hf hyu)))
+      (LinearEquiv.detLineCongr (LinearEquiv.ofEq _ _
+        (hq.squareIntegrableSolutionsOn_Ioi_hessianOperator_negativeGradientFlow hfs hf hys)))
 
-/-- `TauCeti.detLineKerTrajectoryOperatorHessianOperatorEquiv` transports the kernel factor along
-`TauCeti.kerTrajectoryOperatorHessianOperatorEquiv`, and then applies
-`Submodule.detLineInfEquivOfSupEqTop`. -/
+/-- `TauCeti.detLineKerTrajectoryOperatorHessianOperatorEquiv` applies
+`TauCeti.WeakDerivStep.detLineKerTrajectoryOperatorEquiv`, whose value on `x ⊗ z` is
+`TauCeti.WeakDerivStep.detLineKerTrajectoryOperatorEquiv_tmul`, and then reads the spaces of
+decaying solutions as the tangent spaces `T_y W^u(p)` and `T_y W^s(q)`. -/
 theorem detLineKerTrajectoryOperatorHessianOperatorEquiv_tmul
     (hp : IsNondegenerateCriticalPoint f p)
     (hq : IsNondegenerateCriticalPoint f q) (hfs : ContDiff ℝ 2 f) (hf : LipschitzWith K (∇ f))
@@ -209,9 +233,16 @@ theorem detLineKerTrajectoryOperatorHessianOperatorEquiv_tmul
       Submodule.span ℝ (tangentConeAt ℝ (Flow.stableSet (negativeGradientFlow f hf) q) y) = ⊤)
     (x : detLine ℝ (WeakDerivStep.trajectoryOperator (p := 2) AL).ker) (z : detLine ℝ E) :
     detLineKerTrajectoryOperatorHessianOperatorEquiv hp hq hfs hf hyu hys hAL htr (x ⊗ₜ z) =
-      Submodule.detLineInfEquivOfSupEqTop _ _ htr
-        (LinearEquiv.detLineCongr (kerTrajectoryOperatorHessianOperatorEquiv hp hq hfs hf hyu hys
-          hAL) x ⊗ₜ z) :=
+      TensorProduct.congr
+        (LinearEquiv.detLineCongr (LinearEquiv.ofEq _ _
+          (hp.squareIntegrableSolutionsOn_Iio_hessianOperator_negativeGradientFlow hfs hf hyu)))
+        (LinearEquiv.detLineCongr (LinearEquiv.ofEq _ _
+          (hq.squareIntegrableSolutionsOn_Ioi_hessianOperator_negativeGradientFlow hfs hf hys)))
+        (WeakDerivStep.detLineKerTrajectoryOperatorEquiv
+          (continuous_hessianOperator_negativeGradientFlow hf hfs y) AL hAL (by
+            rwa [hp.squareIntegrableSolutionsOn_Iio_hessianOperator_negativeGradientFlow hfs hf hyu,
+              hq.squareIntegrableSolutionsOn_Ioi_hessianOperator_negativeGradientFlow hfs hf hys])
+          (x ⊗ₜ z)) :=
   (rfl)
 
 /-- At a point `y` of a nonconstant connecting trajectory, `df_y` is onto on
@@ -252,10 +283,8 @@ def detLineUnstableSetInterStableSetLevelEquiv (hf : LipschitzWith K (∇ f)) (h
         (tangentConeAt ℝ (Flow.unstableSet (negativeGradientFlow f hf) p) y) ⊓
         Submodule.span ℝ (tangentConeAt ℝ (Flow.stableSet (negativeGradientFlow f hf) q) y)) :=
   -- The kernel of the restriction of `df_y` is the level part, the range of the inclusion.
-  detLineShortExactEquiv (f := Submodule.inclusion inf_le_left)
-      (g := (fderiv ℝ f y : E →ₗ[ℝ] ℝ).domRestrict _) (Submodule.inclusion_injective _)
-      (fun x ↦ ⟨fun hx ↦ ⟨⟨x, Submodule.mem_inf.2 ⟨x.property, LinearMap.mem_ker.2 hx⟩⟩, rfl⟩,
-        fun h ↦ h.elim fun z hz ↦ hz ▸ LinearMap.mem_ker.1 (Submodule.mem_inf.1 z.property).2⟩)
+  detLineShortExactEquiv (Submodule.inclusion_injective _)
+      (LinearMap.exact_inclusion_inf_ker_domRestrict _ (fderiv ℝ f y : E →ₗ[ℝ] ℝ))
       (surjective_domRestrict_fderiv hf hpq hyu hys)
 
 /-- **The value of the translation splitting.** Let `w` be a vector of
