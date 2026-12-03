@@ -138,17 +138,24 @@ theorem isMatching_of_bot_iff {M : (⊥ : SimpleGraph V).Subgraph} : M.IsMatchin
     obtain ⟨w, hvw, -⟩ := hM hv
     exact (SimpleGraph.bot_adj v w).mp (M.adj_sub hvw)
 
+/-- Adding an edge disjoint from the vertices of a matching gives a matching. -/
+theorem IsMatching.sup_subgraphOfAdj {M : G.Subgraph} {u v : V} (hM : M.IsMatching)
+    (huv : G.Adj u v) (havoid : M.verts ⊆ ({u, v} : Set V)ᶜ) :
+    (M ⊔ G.subgraphOfAdj huv).IsMatching := by
+  refine hM.sup (.subgraphOfAdj huv) ?_
+  rw [hM.support_eq_verts, (IsMatching.subgraphOfAdj huv).support_eq_verts,
+    subgraphOfAdj_verts, Set.disjoint_left]
+  exact fun _ hx hy ↦ havoid hx hy
+
 /-- A subgraph `M` is a maximal matching if and only if it is a matching and its vertex set is a
 vertex cover of `G`. -/
 theorem maximal_isMatching_iff :
     Maximal IsMatching M ↔ M.IsMatching ∧ G.IsVertexCover M.verts := by
   refine ⟨fun ⟨hM, hmax⟩ ↦ ⟨hM, fun u v huv ↦ ?_⟩, fun ⟨hM, hcov⟩ ↦ ⟨hM, fun M' hM' hle ↦ ?_⟩⟩
   · by_contra! h
-    have hdisj : Disjoint M.support (G.subgraphOfAdj huv).support := by
-      rw [hM.support_eq_verts, IsMatching.subgraphOfAdj huv |>.support_eq_verts,
-        subgraphOfAdj_verts]
-      simp [h.1, h.2]
-    have hsup : (M ⊔ G.subgraphOfAdj huv).IsMatching := hM.sup (.subgraphOfAdj huv) hdisj
+    have hsup := hM.sup_subgraphOfAdj huv (fun x hx hx' ↦ by
+      simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hx'
+      rcases hx' with rfl | rfl <;> simp_all)
     have hback : M ⊔ G.subgraphOfAdj huv ≤ M := hmax hsup le_sup_left
     exact h.1 <| hback.1 <| mem_union_right _ (by simp [subgraphOfAdj_verts])
   · have hadj {x y : V} (hxy : M'.Adj x y) : M.Adj x y := by
@@ -431,15 +438,6 @@ theorem IsMatching.deleteVerts_sup_subgraphOfAdj_eq_self {M : G.Subgraph} (hM : 
         rcases hy with rfl | rfl
         · exact hx (by simp [hM.eq_of_adj_left huv hxy.symm])
         · exact hx (by simp [hM.eq_of_adj_left huv.symm hxy.symm])
-
-/-- Adding an edge disjoint from the vertices of a matching gives a matching. -/
-theorem IsMatching.sup_subgraphOfAdj {M : G.Subgraph} (hM : M.IsMatching)
-    (huv : G.Adj u v) (havoid : M.verts ⊆ ({u, v} : Set V)ᶜ) :
-    (M ⊔ G.subgraphOfAdj huv).IsMatching := by
-  refine hM.sup (.subgraphOfAdj huv) ?_
-  rw [hM.support_eq_verts, (IsMatching.subgraphOfAdj huv).support_eq_verts,
-    subgraphOfAdj_verts, Set.disjoint_left]
-  exact fun _ hx hy ↦ havoid hx hy
 
 open Classical in
 /-- A weight attached to a matching splits into the case where a vertex is unmatched and the
