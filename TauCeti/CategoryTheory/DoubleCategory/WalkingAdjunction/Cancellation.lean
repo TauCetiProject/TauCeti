@@ -42,14 +42,12 @@ theorem postcomp_f_obj_bijective : Function.Bijective (postcomp plus f).obj := b
   constructor
   · exact Quiver.Path.comp_injective_left f
   · intro p
-    refine ⟨WalkingAdjunctionQuiver.plusLoop (p.length / 2), ?_⟩
-    -- The named boundaries are the generating quiver objects; composition is
-    -- path concatenation, and f is the singleton of Arrow.f.
-    have hp : WalkingAdjunctionQuiver.normalPath .plus .minus (p.length / 2) = p :=
-      p.walkingAdjunction_normalPath_length_div_two
-    rw [WalkingAdjunctionQuiver.normalPath_plus_minus] at hp
-    exact (Quiver.Path.comp_toPath_eq_cons (V := WalkingAdjunctionQuiver.Obj)
-      (WalkingAdjunctionQuiver.plusLoop (p.length / 2)) WalkingAdjunctionQuiver.Arrow.f).trans hp
+    obtain ⟨n, rfl⟩ := (WalkingAdjunctionQuiver.pathEquiv .plus .minus).symm.surjective p
+    refine ⟨WalkingAdjunctionQuiver.plusLoop n, ?_⟩
+    rw [WalkingAdjunctionQuiver.pathEquiv_symm_apply,
+      WalkingAdjunctionQuiver.normalPath_plus_minus]
+    exact Quiver.Path.comp_toPath_eq_cons (V := WalkingAdjunctionQuiver.Obj)
+      (WalkingAdjunctionQuiver.plusLoop n) WalkingAdjunctionQuiver.Arrow.f
 
 /-- The hom-category counit splits at every mixed path, since that path ends in
 the left adjoint `f`. -/

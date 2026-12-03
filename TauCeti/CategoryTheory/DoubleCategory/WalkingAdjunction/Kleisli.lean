@@ -64,6 +64,21 @@ theorem mixedKleisliIso_inverse_obj_comp_f (p : plus ⟶ plus) :
   simpa only [mixedKleisliIso, Bicategory.postcomp_obj] using
     (adjunction.postcomp plus).kleisliIso_inverse_obj_obj postcomp_f_obj_bijective p
 
+/-- On mixed cells, the inverse is the bicategorical adjunction transpose,
+with transports removing the final generating left adjoints from the boundaries. -/
+@[simp]
+theorem mixedKleisliIso_inverse_map {p q : plus ⟶ plus} (α : p ≫ f ⟶ q ≫ f) :
+    mixedKleisliIso.inverse.map α =
+      eqToHom (mixedKleisliIso_inverse_obj_comp_f p) ≫
+        (⟨adjunction.homEquiv₂ α⟩ :
+          Kleisli.mk (adjunction.postcomp plus).toMonad p ⟶ Kleisli.mk _ q) ≫
+        eqToHom (mixedKleisliIso_inverse_obj_comp_f q).symm := by
+  convert! (adjunction.postcomp plus).kleisliIso_inverse_map
+    postcomp_f_obj_bijective α using 1
+  rw [Bicategory.Adjunction.postcomp_homEquiv]
+  -- The concrete boundary equalities are the generic ones, up to proof irrelevance.
+  rfl
+
 /-- In particular the generating left adjoint corresponds to the empty positive path. -/
 @[simp]
 theorem mixedKleisliIso_inverse_obj_f :

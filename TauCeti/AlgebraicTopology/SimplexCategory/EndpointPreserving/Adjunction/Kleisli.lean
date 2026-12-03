@@ -37,16 +37,6 @@ namespace TauCeti.AugmentedSimplexCategory
 
 open _root_.AugmentedSimplexCategory TauCeti.SimplexCategory
 
-/-- Adjoining a bottom vertex bijects augmented ordinals with nonempty pointed ordinals. -/
-theorem adjoinBot_obj_bijective : Function.Bijective adjoinBot.obj := by
-  constructor
-  · intro X Y h
-    simp only [adjoinBot_obj] at h
-    have hcard : X.card = Y.card := congrArg (fun Z : BotPreserving ↦ Z.obj.len) h
-    rw [← ofCard_card X, ← ofCard_card Y, hcard]
-  · rintro ⟨⟨n⟩⟩
-    exact ⟨ofCard n, congrArg BotPreserving.mk (card_ofCard n)⟩
-
 /-- The bottom-preserving simplex category is the Kleisli category of adjoining
 a bottom vertex, with strict inverse functor laws. Its object map is exposed
 so the finite vertex types of its maps compute. -/
@@ -54,19 +44,20 @@ so the finite vertex types of its maps compute. -/
 def botKleisliIso : IsoCat (Kleisli adjoinBotAdjunction.toMonad) BotPreserving :=
   adjoinBotAdjunction.kleisliIso adjoinBot_obj_bijective
 
-/-- The ordinal with `n` old vertices gives the pointed ordinal `[n]`. -/
 @[simp]
-theorem botKleisliIso_functor_obj (X : Kleisli adjoinBotAdjunction.toMonad) :
-    botKleisliIso.functor.obj X = BotPreserving.mk X.of.card := (rfl)
+theorem botKleisliIso_functor :
+    botKleisliIso.functor = adjoinBotAdjunction.kleisliComparison :=
+  Adjunction.kleisliIso_functor _ _
 
 /-- A Kleisli map acts on old vertices by its underlying augmented ordinal map. -/
 @[simp]
 theorem botKleisliIso_functor_map_succ {X Y : Kleisli adjoinBotAdjunction.toMonad}
     (α : X ⟶ Y) (i : Fin X.of.card) :
     (botKleisliIso.functor.map α).hom.toOrderHom i.succ = toOrderHom α.of i := by
-  -- Normalize the forward functor's dependent vertex types before using its map formula.
-  dsimp only [botKleisliIso, Adjunction.kleisliIso, Functor.asIsomorphism]
-  rw [Adjunction.kleisliComparison_map]
+  have hmap : botKleisliIso.functor.map α =
+      adjoinBotAdjunction.kleisliComparison.map α :=
+    eq_of_heq (Functor.hcongr_hom botKleisliIso_functor α)
+  rw [hmap, Adjunction.kleisliComparison_map]
   exact adjoinBotAdjunction_homEquiv_symm_apply_succ X.of (adjoinBot.obj Y.of) α.of i
 
 /-- The inverse at `[n]` is the augmented ordinal with `n` elements. -/
@@ -75,5 +66,22 @@ theorem botKleisliIso_inverse_obj_mk (n : ℕ) :
     botKleisliIso.inverse.obj (BotPreserving.mk n) = Kleisli.mk _ (ofCard n) := by
   simpa only [botKleisliIso, adjoinBot_obj, card_ofCard] using
     adjoinBotAdjunction.kleisliIso_inverse_obj_obj adjoinBot_obj_bijective (ofCard n)
+
+/-- After identifying the inverse objects, the inverse comparison restricts a
+bottom-preserving map to the old vertices. Use this equation explicitly before
+simplifying Kleisli composition, which expands the endpoint transports. -/
+theorem botKleisliIso_inverse_map_apply
+    {X Y : AugmentedSimplexCategory} (α : adjoinBot.obj X ⟶ adjoinBot.obj Y)
+    (i : Fin X.card) :
+    toOrderHom
+      ((eqToHom (adjoinBotAdjunction.kleisliIso_inverse_obj_obj
+            adjoinBot_obj_bijective X).symm ≫ botKleisliIso.inverse.map α ≫
+          eqToHom (adjoinBotAdjunction.kleisliIso_inverse_obj_obj
+            adjoinBot_obj_bijective Y) :
+        Kleisli.mk adjoinBotAdjunction.toMonad X ⟶ Kleisli.mk _ Y).of) i =
+      α.hom.toOrderHom i.succ := by
+  simp only [botKleisliIso, Adjunction.kleisliIso_inverse_map, Category.assoc,
+    eqToHom_trans_assoc, eqToHom_trans, eqToHom_refl, Category.comp_id, Category.id_comp]
+  exact adjoinBotAdjunction_homEquiv_apply X (adjoinBot.obj Y) α i
 
 end TauCeti.AugmentedSimplexCategory

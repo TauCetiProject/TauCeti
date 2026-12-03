@@ -32,6 +32,14 @@ namespace CategoryTheory.Adjunction
 variable {C : Type u₁} [Category.{v₁} C] {D : Type u₂} [Category.{v₂} D]
   {L : C ⥤ D} {R : D ⥤ C} (adj : L ⊣ R)
 
+/-- Applying the right adjoint to a transpose is Kleisli extension for the induced monad. -/
+theorem map_homEquiv_symm_toMonad {X Y : C} (g : X ⟶ R.obj (L.obj Y)) :
+    R.map ((adj.homEquiv X (L.obj Y)).symm g) =
+      adj.toMonad.map g ≫ adj.toMonad.μ.app Y := by
+  rw [adj.homEquiv_counit, R.map_comp]
+  -- Normalize the induced monad's dependent object types and multiplication.
+  rfl
+
 /-- The comparison from the Kleisli category to the category realizing an adjunction.
 It sends a Kleisli map to its adjunction transpose. Its object map is exposed so
 the boundary types of the transpose compute. -/
@@ -42,11 +50,10 @@ def kleisliComparison : Kleisli adj.toMonad ⥤ D where
   map_id X := adj.homEquiv_symm_unit X.of
   map_comp {X Y Z} f g := by
     simp only [Kleisli.category_comp_of]
-    -- Normalize the induced functor in dependent hom types before rewriting its maps.
-    dsimp only [toMonad, Functor.comp_map, Functor.comp_obj]
-    simp only [Functor.whiskerRight_app, Functor.whiskerLeft_app]
-    rw [← R.map_comp, adj.homEquiv_naturality_right_symm,
-      adj.homEquiv_counit, adj.homEquiv_counit]
+    have hg := adj.map_homEquiv_symm_toMonad g.of
+    -- Normalize the monad's dependent object types before substituting its map identity.
+    dsimp only [toMonad, Functor.comp_map, Functor.comp_obj] at hg ⊢
+    rw [← hg, adj.homEquiv_naturality_right_symm]
 
 @[simp]
 theorem kleisliComparison_obj (X : Kleisli adj.toMonad) :
@@ -78,10 +85,7 @@ theorem kleisliComparison_comp_right :
   intro X Y f
   apply heq_of_eq
   simp only [Functor.comp_map, kleisliComparison_map, Kleisli.Adjunction.fromKleisli_map]
-  -- Normalize the induced functor in dependent hom types before rewriting its maps.
-  dsimp only [toMonad, Functor.comp_map, Functor.comp_obj]
-  simp only [Functor.whiskerRight_app, Functor.whiskerLeft_app, adj.homEquiv_counit]
-  exact R.map_comp _ _
+  exact adj.map_homEquiv_symm_toMonad f.of
 
 /-- Every map between images of the left adjoint is a Kleisli map. -/
 instance : adj.kleisliComparison.Full where
@@ -92,24 +96,23 @@ instance : adj.kleisliComparison.Full where
 instance : adj.kleisliComparison.Faithful where
   map_injective h := Kleisli.hom_ext ((adj.homEquiv _ _).symm.injective h)
 
+/-- The preimage of a map under the comparison is its adjunction transpose. -/
+@[simp]
+theorem kleisliComparison_preimage {X Y : Kleisli adj.toMonad}
+    (g : L.obj X.of ⟶ L.obj Y.of) :
+    adj.kleisliComparison.preimage g = ⟨adj.homEquiv X.of (L.obj Y.of) g⟩ := by
+  apply adj.kleisliComparison.map_injective
+  simpa only [kleisliComparison_map, Equiv.symm_apply_apply] using
+    adj.kleisliComparison.map_preimage g
+
 /-- The comparison is bijective on objects precisely when the left adjoint is. -/
 theorem kleisliComparison_obj_bijective_iff :
     Function.Bijective adj.kleisliComparison.obj ↔ Function.Bijective L.obj := by
-  constructor
-  · rintro ⟨hi, hs⟩
-    constructor
-    · intro X Y h
-      exact congrArg Kleisli.of (hi (a₁ := Kleisli.mk _ X) (a₂ := Kleisli.mk _ Y) h)
-    · intro Y
-      obtain ⟨X, h⟩ := hs Y
-      exact ⟨X.of, h⟩
-  · rintro ⟨hi, hs⟩
-    constructor
-    · rintro ⟨X⟩ ⟨Y⟩ h
-      exact congrArg (Kleisli.mk _) (hi h)
-    · intro Y
-      obtain ⟨X, h⟩ := hs Y
-      exact ⟨Kleisli.mk _ X, h⟩
+  let e : Kleisli adj.toMonad ≃ C :=
+    ⟨Kleisli.of, Kleisli.mk _, Kleisli.mk_of, Kleisli.of_mk⟩
+  have hobj : adj.kleisliComparison.obj = L.obj ∘ e := funext adj.kleisliComparison_obj
+  rw [hobj]
+  exact e.bijective_comp L.obj
 
 /-- An adjunction with bijective left object map presents its target as a Kleisli
 category, with strict inverse functor laws. Its forward object map is exposed
@@ -129,9 +132,9 @@ theorem kleisliIso_functor (h : Function.Bijective L.obj) :
 @[simp]
 theorem kleisliIso_inverse_obj_obj (h : Function.Bijective L.obj) (X : C) :
     (adj.kleisliIso h).inverse.obj (L.obj X) = Kleisli.mk _ X := by
-  simpa only [Functor.comp_obj, Functor.id_obj, kleisliIso_functor,
+  simpa only [IsoCat.objEquiv_apply, IsoCat.objEquiv_symm_apply, kleisliIso_functor,
     kleisliComparison_obj, Kleisli.of_mk] using
-    (Functor.congr_obj (adj.kleisliIso h).unit_eq (Kleisli.mk _ X)).symm
+    (adj.kleisliIso h).objEquiv.symm_apply_apply (Kleisli.mk _ X)
 
 /-- On images of the left adjoint, the inverse comparison is adjunction transposition,
 with equality transports identifying the recovered objects. -/
@@ -147,7 +150,11 @@ theorem kleisliIso_inverse_map (h : Function.Bijective L.obj) {X Y : C}
     (⟨adj.homEquiv X (L.obj Y) g⟩ : Kleisli.mk _ X ⟶ Kleisli.mk _ Y) using 1
   simp only [Functor.comp_map]
   congr 1
-  simp only [kleisliIso, Functor.asIsomorphism, kleisliComparison_map, Kleisli.of_mk,
-    Equiv.symm_apply_apply]
+  symm
+  apply eq_of_heq
+  refine (Functor.hcongr_hom (adj.kleisliIso_functor h) _).trans ?_
+  simp only [kleisliComparison_map, Kleisli.of_mk, Equiv.symm_apply_apply]
+  -- The same target map now has definitionally equal comparison object boundaries.
+  rfl
 
 end CategoryTheory.Adjunction
