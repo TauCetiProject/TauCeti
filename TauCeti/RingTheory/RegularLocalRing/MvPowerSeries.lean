@@ -9,7 +9,10 @@ public import Mathlib.RingTheory.MvPowerSeries.Equiv
 public import Mathlib.RingTheory.MvPowerSeries.Rename
 public import TauCeti.RingTheory.RegularLocalRing.PowerSeries
 
+import Mathlib.RingTheory.KrullDimension.Zero
+import TauCeti.RingTheory.MvPowerSeries.Basic
 import TauCeti.RingTheory.MvPowerSeries.Ideal.LocalOrder
+import TauCeti.RingTheory.MvPowerSeries.NonZeroDivisors
 
 /-!
 # Multivariate power series over a regular local ring
@@ -28,6 +31,8 @@ outside its square are again regular, hence domains.
   every finite type `σ` whenever `R` is.
 * `TauCeti.MvPowerSeries.ringKrullDim_le_natCard`: over a field, `MvPowerSeries σ k` has
   dimension at most the number of variables, since its maximal ideal is spanned by the variables.
+* `TauCeti.MvPowerSeries.ringKrullDim_pos`: over a field, `MvPowerSeries σ k` has positive
+  dimension when there is at least one variable.
 
 ## References
 
@@ -64,5 +69,16 @@ theorem ringKrullDim_le_natCard (k σ : Type*) [Field k] [Finite σ] :
     _root_.MvPowerSeries.maximalIdeal_eq_span_range_X, ← Set.image_univ]
   exact_mod_cast (Submodule.spanFinrank_span_le_ncard_of_finite (Set.toFinite _)).trans
     ((Set.ncard_image_le Set.finite_univ).trans (by simp))
+
+/-- Power series in at least one variable over a field have positive Krull dimension: they form a
+domain, and it is not a field because a variable is a nonzero nonunit. -/
+theorem ringKrullDim_pos (k σ : Type*) [Field k] [Nonempty σ] :
+    0 < ringKrullDim (MvPowerSeries σ k) := by
+  by_contra h
+  have : Ring.KrullDimLE 0 (MvPowerSeries σ k) := Ring.krullDimLE_iff.mpr (not_lt.mp h)
+  obtain ⟨i⟩ := ‹Nonempty σ›
+  obtain ⟨f, hf⟩ := (Ring.KrullDimLE.isField_of_isDomain (R := MvPowerSeries σ k)).mul_inv_cancel
+    (_root_.MvPowerSeries.X_ne_zero i)
+  simpa using congrArg _root_.MvPowerSeries.constantCoeff hf
 
 end TauCeti.MvPowerSeries
