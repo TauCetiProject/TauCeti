@@ -7,7 +7,7 @@ module
 
 public import Mathlib.RingTheory.Nullstellensatz
 public import TauCeti.NumberTheory.ThetaLift.FrobeniusCycle.Forms
-import TauCeti.RingTheory.MvPolynomial.Ideal.Weighted
+import TauCeti.RingTheory.MvPolynomial.Ideal.Pow
 
 /-!
 # Multiplicity of deep forms at orbit points
