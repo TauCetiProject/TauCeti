@@ -95,11 +95,11 @@ theorem brouwerFixedPoint_topCatDisk (n : ℕ) (f : TopCat.disk.{w} n ⟶ TopCat
     Homeomorph.ulift
   let g : C(closedBall (0 : EuclideanSpace ℝ (Fin n)) 1,
       closedBall (0 : EuclideanSpace ℝ (Fin n)) 1) :=
-    (e : C(_, _)).comp (f.hom.comp e.symm)
+    e.toContinuousMap.comp (f.hom.comp e.symm.toContinuousMap)
   have hg (x) : g x ≠ x := fun h ↦ hf (e.symm x) (e.injective (by simpa [g] using h))
   let r : C(TopCat.disk.{w} n, TopCat.diskBoundary.{w} n) :=
-    (eS.symm : C(sphere (0 : EuclideanSpace ℝ (Fin n)) 1, TopCat.diskBoundary.{w} n)).comp
-      ((g.closedBallRayRetraction hg).comp e)
+    eS.symm.toContinuousMap.comp
+      ((g.closedBallRayRetraction hg).comp e.toContinuousMap)
   refine (noRetraction_diskBoundary n).false
     ⟨TopCat.diskBoundaryInclusion n, TopCat.ofHom r, ?_⟩
   ext s

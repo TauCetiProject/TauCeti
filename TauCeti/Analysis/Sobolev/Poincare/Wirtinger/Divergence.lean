@@ -272,9 +272,7 @@ theorem exists_memLp_forall_integral_mul_eq_integral_inner_gradient_of_halfSpace
       by_cases hφx : (φ : E → ℝ) x = 0
       · simp [hφx]
       have hxH : x ∈ H := φ.tsupport_subset (subset_tsupport _ hφx)
-      have hρH : ρ x ∉ H := fun hm =>
-        lt_asymm ((inner_hyperplaneReflection_lt_iff hν c₀).2 ((hH x).1 hxH)) ((hH _).1 hm)
-      simp [h', hx fun hm => hρH hm.2]
+      simp [h', hx fun hm => hyperplaneReflection_notMem hν hH hxH hm.2]
     have hψ := hFφ (TestFunction.monoCLM ℝ φ)
     rw [TestFunction.coe_monoCLM_of_le le_rfl le_top] at hψ
     rw [← integral_congr_ae hzero]

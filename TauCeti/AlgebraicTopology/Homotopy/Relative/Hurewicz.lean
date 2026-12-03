@@ -82,7 +82,7 @@ namespace TauCeti
 
 /-- Split a point of `Iⁿ⁺¹` into its first coordinate and the remaining ones. -/
 private def cubeSplit (n : ℕ) : C(ULift.{w} (I^(Fin (n + 1))), I × (I^(Fin n))) :=
-  (cubeSplitHomeomorph n : C(_, _)).comp ⟨ULift.down, continuous_uliftDown⟩
+  (cubeSplitHomeomorph n).toContinuousMap.comp ⟨ULift.down, continuous_uliftDown⟩
 
 @[simp]
 private lemma cubeSplit_apply {n : ℕ} (z : ULift.{w} (I^(Fin (n + 1)))) :
@@ -113,9 +113,9 @@ theorem apply_mem_range_of_mem_boundary (p : RelGenLoop (Fin n) X) {z : I^(Fin (
 into the subspace. -/
 theorem mapsTo_comp_cubeSplitHomeomorph (p : RelGenLoop (Fin n) X) :
     Set.MapsTo ((p : C(I × (I^(Fin n)), X.pair.fst)).comp
-        (cubeSplitHomeomorph n : C(I^(Fin (n + 1)), I × (I^(Fin n)))))
+        (cubeSplitHomeomorph n).toContinuousMap)
       (Cube.boundary (Fin (n + 1))) (Set.range X.pair.map) := fun z hz ↦ by
-  rw [ContinuousMap.comp_apply, ContinuousMap.coe_ofClass, cubeSplitHomeomorph_apply]
+  rw [ContinuousMap.comp_apply, Homeomorph.coe_toContinuousMap, cubeSplitHomeomorph_apply]
   exact apply_mem_range_of_mem_boundary p hz
 
 /-- A relative cube `p : I × Iⁿ → X`, read on `Iⁿ⁺¹` with the first coordinate as the distinguished
@@ -141,9 +141,9 @@ pairs, then so are the maps of pairs `(Iⁿ⁺¹, ∂Iⁿ⁺¹) ⟶ (X, A)` they
 theorem _root_.TauCeti.singularHomologyMap_cubeBoundaryPairHom_eq {P : TopPair.{w}}
     {g₀ g₁ : C(I × (I^(Fin n)), P.fst)}
     (h : g₀.HomotopicWith g₁ fun f ↦ Set.MapsTo f (Cube.prodBoundary (Fin n)) (Set.range P.map))
-    (hg₀ : Set.MapsTo (g₀.comp (cubeSplitHomeomorph n : C(_, _)))
+    (hg₀ : Set.MapsTo (g₀.comp (cubeSplitHomeomorph n).toContinuousMap)
       (Cube.boundary (Fin (n + 1))) (Set.range P.map))
-    (hg₁ : Set.MapsTo (g₁.comp (cubeSplitHomeomorph n : C(_, _)))
+    (hg₁ : Set.MapsTo (g₁.comp (cubeSplitHomeomorph n).toContinuousMap)
       (Cube.boundary (Fin (n + 1))) (Set.range P.map)) (k : ℕ) :
     TopPair.singularHomologyMap (cubeBoundaryPairHom _ hg₀) R k =
       TopPair.singularHomologyMap (cubeBoundaryPairHom _ hg₁) R k := by

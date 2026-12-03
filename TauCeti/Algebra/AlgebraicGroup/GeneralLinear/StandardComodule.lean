@@ -111,6 +111,13 @@ theorem coefficientMatrix_basisFun :
       (Comodule.counit_basisFun_of_map_counit R (genericMatrix R n)
         (map_counit_genericMatrix R n))
 
+/-- An entry of the generic matrix is the matrix coefficient of the standard comodule at the
+corresponding basis vector and coordinate. -/
+theorem genericMatrix_eq_matrixCoefficient (i j : Fin n) :
+    genericMatrix R n i j = Comodule.matrixCoefficient (R := R) (C := coordinateHopfAlgebra R n)
+      ((Pi.basisFun R (Fin n)).coord i) (Pi.basisFun R (Fin n) j) := by
+  rw [← coefficientMatrix_basisFun, Comodule.coefficientMatrix_apply]
+
 /-- The coordinate morphism of the standard comodule is the identity of `O(GLₙ)`. -/
 @[simp]
 theorem coordinateBialgHom_basisFun :
@@ -154,7 +161,7 @@ theorem rid_lTensor_comp_standardCoact (f : coordinateHopfAlgebra R n →ₗ[R] 
   intro j
   simp only [LinearMap.coe_comp, Function.comp_apply, Pi.basisFun_apply,
     standardCoact_apply_basisFun, map_sum, LinearMap.lTensor_tmul,
-    LinearEquiv.coe_coe, TensorProduct.rid_tmul]
+    LinearEquiv.coe_toLinearMap, TensorProduct.rid_tmul]
   ext i
   simp [Matrix.mulVec, dotProduct, Pi.single_apply, Finset.sum_ite_eq']
 
@@ -169,7 +176,7 @@ theorem basePointsRepresentation_eq_mulVec
   rw [standardComodule_coact R n]
   have h := DFunLike.congr_fun
     (rid_lTensor_comp_standardCoact R n g.ofConv.toLinearMap) w
-  simp only [LinearMap.coe_comp, Function.comp_apply, LinearEquiv.coe_coe] at h
+  simp only [LinearMap.coe_comp, Function.comp_apply, LinearEquiv.coe_toLinearMap] at h
   rw [h, Matrix.mulVecLin_apply]
   congr 1
   ext i j
@@ -311,7 +318,7 @@ private theorem exists_generalLinearGroup_mulVec {v w : Fin m → k} (hv : v ≠
     simp
   · rw [← LinearMap.toMatrix'_comp]
     simp
-  · rw [← Matrix.toLin'_apply, Matrix.toLin'_toMatrix']
+  · rw [← Matrix.mulVecLin_apply, LinearMap.mulVecLin_toMatrix']
     exact hφw
 
 /-- **The standard comodule of `GLₘ` over a field is simple** for `m ≠ 0`: its only subcomodules

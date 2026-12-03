@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Matrix.Order
 public import Mathlib.Data.Matrix.ColumnRowPartitioned
 public import TauCeti.LinearAlgebra.Matrix.Block
+import Mathlib.Tactic.Linarith
 
 /-!
 # Positive-semidefinite matrix algebra
@@ -27,11 +28,16 @@ but do not depend on Tau Ceti's positive-definite-function theory.
 The positive-weights inequality bounds the dot-product square of the weighted vector sum
 by the sum of the weighted quadratic forms. Its real case is used in Friedrichs’
 stability theorem (P. D. Lax,
-*Hyperbolic Partial Differential Equations*, 2006, Theorem 8.1, p. 85).
+*Hyperbolic Partial Differential Equations*, 2006, Theorem 8.1, p. 85), with the weights
+`(2n)⁻¹ ± (μ/2) A`, which are positive semidefinite for symmetric `A` with
+`n μ |⟪A ξ, ξ⟫| ≤ |ξ|²`.
 
 ## Main declarations
 
 * `TauCeti.star_sum_mulVec_dotProduct_self_le`: the positive-weights inequality.
+* `Matrix.IsSymm.posSemidef_smul_one_add` and `Matrix.IsSymm.posSemidef_smul_one_sub`:
+  `c ± A` is positive semidefinite when the quadratic form of the real symmetric matrix `A` is
+  bounded by `c |ξ|²` from the appropriate side.
 * `Matrix.posSemidef_vecMulVec_self`: the outer product `vecMulVec a a` over a ring with trivial
   star.
 * `TauCeti.posSemidef_const_one` and `TauCeti.posSemidef_const_of_nonneg`: constant matrices.
@@ -408,3 +414,27 @@ theorem star_sum_mulVec_dotProduct_self_le {I d R : Type*} [Fintype d] [Decidabl
   exact sub_nonneg.mp hnonneg
 
 end TauCeti
+
+namespace Matrix.IsSymm
+
+/-- If the quadratic form of a real symmetric matrix `A` is bounded below by `-c |ξ|²`, then
+`c + A` is positive semidefinite. -/
+theorem posSemidef_smul_one_add {d : Type*} [Fintype d] [DecidableEq d] {A : Matrix d d ℝ}
+    (hA : A.IsSymm) {c : ℝ} (h : ∀ ξ : d → ℝ, -(ξ ⬝ᵥ (A *ᵥ ξ)) ≤ c * (ξ ⬝ᵥ ξ)) :
+    (c • (1 : Matrix d d ℝ) + A).PosSemidef := by
+  refine Matrix.PosSemidef.of_dotProduct_mulVec_nonneg
+    (isHermitian_iff_isSymm.mpr ((isSymm_one.smul _).add hA)) fun ξ ↦ ?_
+  simp only [star_trivial, add_mulVec, smul_mulVec, one_mulVec, dotProduct_add, dotProduct_smul,
+    smul_eq_mul]
+  linarith [h ξ]
+
+/-- If the quadratic form of a real symmetric matrix `A` is bounded above by `c |ξ|²`, then
+`c - A` is positive semidefinite. -/
+theorem posSemidef_smul_one_sub {d : Type*} [Fintype d] [DecidableEq d] {A : Matrix d d ℝ}
+    (hA : A.IsSymm) {c : ℝ} (h : ∀ ξ : d → ℝ, ξ ⬝ᵥ (A *ᵥ ξ) ≤ c * (ξ ⬝ᵥ ξ)) :
+    (c • (1 : Matrix d d ℝ) - A).PosSemidef := by
+  simpa only [← sub_eq_add_neg] using
+    hA.neg.posSemidef_smul_one_add fun ξ ↦ by
+      simpa only [neg_mulVec, dotProduct_neg, neg_neg] using h ξ
+
+end Matrix.IsSymm

@@ -62,7 +62,7 @@ theorem hasLaw_gaussianReal_of_hasLaw_brownianRealProjectiveFamily (s : S) :
 /-- A process with the Brownian finite-dimensional laws has centered Gaussian increments,
 including increments of zero length. No assumption on its sample space is needed. -/
 theorem hasLaw_sub_gaussianReal_of_hasLaw_brownianRealProjectiveFamily (s t : S) :
-    HasLaw (fun ω ↦ X s ω - X t ω) (gaussianReal 0 (nndist s.val t.val)) P := by
+    HasLaw (fun ω ↦ X s ω - X t ω) (gaussianReal 0 (nnDist s.val t.val)) P := by
   classical
   let I : Finset ℝ≥0 := {s.val, t.val}
   have hI : (I : Set ℝ≥0) ⊆ S := by

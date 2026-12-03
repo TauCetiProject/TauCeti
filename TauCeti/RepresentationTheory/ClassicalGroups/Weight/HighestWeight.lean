@@ -392,7 +392,7 @@ theorem IsRationalRep.nonempty_equiv_of_highestWeightVector {V : Type*} [AddComm
     e.toLinearEquiv.toLinearMap).mpr fun X x ↦ by
       simpa only [LieRingModule.compLieHom_apply, Module.End.lie_apply,
         LieModuleEquiv.coe_toLieModuleHom, LieModuleEquiv.coe_toLinearEquiv,
-        LinearEquiv.coe_coe] using e.toLieModuleHom.map_lie X x
+        LinearEquiv.coe_toLinearMap] using e.toLieModuleHom.map_lie X x
   exact (Representation.isIntertwiningMap_iff _ _ _).mp hint g x
 
 end TauCeti

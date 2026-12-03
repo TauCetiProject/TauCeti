@@ -33,8 +33,8 @@ theorem MapClusterPt.apply_eq_of_tendsto_inclusionInDoubleDual
     (hE : MapClusterPt (StrongDual.toWeakDual E) l
       (fun x ↦ StrongDual.toWeakDual (inclusionInDoubleDual 𝕜 X x)))
     (g : StrongDual 𝕜 X) {c : 𝕜} (hg : Tendsto (fun x ↦ g x) l (𝓝 c)) : E g = c := by
-  have hc := hE.continuousAt_comp (WeakDual.eval_continuous g).continuousAt
-  simp only [Function.comp_def, StrongDual.toWeakDual_apply, dual_def] at hc
+  have hc := hE.continuousAt_comp (WeakDual.continuous_eval continuous_id g).continuousAt
+  simp only [Function.comp_def] at hc
   exact eq_of_nhds_neBot (hc.clusterPt.mono hg).neBot
 
 /-- An eventually norm-bounded proper filter of continuous linear functionals has a weak-star
