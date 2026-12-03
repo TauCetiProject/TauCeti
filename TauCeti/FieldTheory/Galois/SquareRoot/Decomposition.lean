@@ -6,14 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.FieldTheory.Galois.Basic
-public import Mathlib.RingTheory.DedekindDomain.AdicValuation.Valuation
+public import Mathlib.RingTheory.DedekindDomain.Ideal.Lemmas
 public import Mathlib.RingTheory.Valuation.RamificationGroup
 public import TauCeti.RingTheory.Valuation.Center
 import Mathlib.FieldTheory.IntermediateField.Adjoin.Basic
 import TauCeti.FieldTheory.Galois.SquareRoot.Basic
 import TauCeti.FieldTheory.Galois.SquareRoot.Character
 import TauCeti.RingTheory.DedekindDomain.Prufer
-import TauCeti.RingTheory.Valuation.LocalizationAtCenter
+import TauCeti.RingTheory.Valuation.Ramification.Group
 
 /-!
 # Local splitting criteria for square roots in decomposition groups
@@ -33,8 +33,7 @@ If `g ∈ A.decompositionSubgroup K` and `A.valuation (1 - x * u ^ 2) < A.valuat
   subgroup fixes `K⟮c⟯`.
 * `TauCeti.character_eq_one_of_mem_decompositionSubgroup_of_valuation_lt`: the sign character of
   `c` is trivial on `A.decompositionSubgroup K`.
-* `TauCeti.valuation_algebraMap_lt_of_mem_pow_of_notMem_pow` and
-  `TauCeti.apply_eq_self_of_sub_mul_sq_mem_pow`: Dedekind domain ideal-power specialization.
+* `TauCeti.apply_eq_self_of_sub_mul_sq_mem_pow`: Dedekind domain ideal-power specialization.
 
 ## Provenance
 
@@ -46,7 +45,6 @@ to arbitrary valued field extensions and Dedekind domains.
 public section
 
 open IsDedekindDomain
-open scoped Pointwise
 
 namespace TauCeti
 
@@ -64,15 +62,8 @@ theorem apply_eq_self_of_valuation_sub_mul_sq_lt {g : L ≃ₐ[K] L}
   let a' : L := 1 - c * algebraMap K L u
   have hga : g a = a' := by simp [a, a', hneg, sub_eq_add_neg]
   have hga' : g a' = a := by simp [a, a', hneg, sub_eq_add_neg]
-  have hiff (z : L) : g z ∈ A ↔ z ∈ A := by
-    have hstab : g • A = A := hg
-    conv_lhs => rw [← hstab]
-    simp [ValuationSubring.mem_pointwise_smul_iff_inv_smul_mem]
-  have hequiv : (A.valuation.comap g.toRingHom).IsEquiv A.valuation :=
-    Valuation.isEquiv_iff_val_le_one.mpr fun {z} ↦ by
-      simp only [Valuation.comap_apply, ValuationSubring.valuation_le_one_iff]; exact hiff z
   have hswap : A.valuation a' ≤ A.valuation a ↔ A.valuation a ≤ A.valuation a' := by
-    simpa [Valuation.comap_apply, hga, hga'] using hequiv a a'
+    simpa [hga, hga'] using A.valuation_apply_le_apply_iff_of_mem_decompositionSubgroup hg a a'
   have hval : A.valuation a' = A.valuation a :=
     (le_total (A.valuation a') (A.valuation a)).elim
       (fun h ↦ le_antisymm h (hswap.mp h)) (fun h ↦ le_antisymm (hswap.mpr h) h)
@@ -124,56 +115,19 @@ variable {R K L : Type*} [CommRing R] [IsDedekindDomain R] [Field K] [Algebra R 
   [IsFractionRing R K] [Field L] [Algebra R L] [Algebra K L] [IsScalarTower R K L]
   {v : HeightOneSpectrum R} {A : ValuationSubring L}
 
-include K in
-/-- If `A` is centred at `v` of a Dedekind domain `R`, and `a ∈ v ^ k`, `b ∉ v ^ k`, then
-`A.valuation a < A.valuation b`. -/
-theorem valuation_algebraMap_lt_of_mem_pow_of_notMem_pow (hA : A.IsCenteredAt v.asIdeal)
-    {k : ℕ} {a b : R} (ha : a ∈ v.asIdeal ^ k) (hb : b ∉ v.asIdeal ^ k) :
-    A.valuation (algebraMap R L a) < A.valuation (algebraMap R L b) := by
-  have hnon (y : K) : y ∈ (A.comap (algebraMap K L)).nonunits ↔ algebraMap K L y ∈ A.nonunits := by
-    simp only [ValuationSubring.mem_nonunits_iff_or, ValuationSubring.mem_comap, map_inv₀,
-      map_eq_zero]
-  have hA_comap : (A.comap (algebraMap K L)).IsCenteredAt v.asIdeal :=
-    ⟨fun r ↦ by simpa [ValuationSubring.mem_comap, ← IsScalarTower.algebraMap_apply R K L] using
-        hA.algebraMap_mem r,
-      fun r ↦ (hnon _).trans (by
-        rw [← IsScalarTower.algebraMap_apply R K L]; exact hA.algebraMap_mem_nonunits_iff r)⟩
-  have hcomap_eq : A.comap (algebraMap K L) = (v.valuation K).valuationSubring := by
-    rw [← HeightOneSpectrum.valuationSubringAtPrime_eq_valuationSubring,
-      ← v.valuationSubringAtPrime_asIdeal (L := K)]
-    exact hA_comap.eq_valuationSubringAtPrime
-  have hb0 : b ≠ 0 := fun h ↦ hb (h ▸ Ideal.zero_mem _)
-  have hbK : algebraMap R K b ≠ 0 :=
-    mt (map_eq_zero_iff (algebraMap R K) (IsFractionRing.injective R K)).mp hb0
-  have hdiv_lt : v.valuation K (algebraMap R K a / algebraMap R K b) < 1 := by
-    rw [map_div₀, div_lt_one₀ (pos_iff_ne_zero.mpr ((v.valuation K).ne_zero_iff.mpr hbK)),
-      v.valuation_of_algebraMap, v.valuation_of_algebraMap]
-    exact lt_of_le_of_lt ((v.intValuation_le_pow_iff_mem a k).mpr ha)
-      (lt_of_not_ge fun h ↦ hb ((v.intValuation_le_pow_iff_mem b k).mp h))
-  have hmem : algebraMap R K a / algebraMap R K b ∈ (v.valuation K).valuationSubring.nonunits := by
-    rw [ValuationSubring.mem_nonunits_iff_or]
-    by_cases ha0 : a = 0
-    · exact Or.inl (by simp [ha0])
-    · refine Or.inr fun hinv ↦ hdiv_lt.not_ge ((inv_le_one₀ (pos_iff_ne_zero.mpr
-        ((v.valuation K).ne_zero_iff.mpr (div_ne_zero
-          (mt (map_eq_zero_iff (algebraMap R K) (IsFractionRing.injective R K)).mp ha0) hbK)))).mp
-        (by rw [← map_inv₀]; exact hinv))
-  rw [← hcomap_eq, hnon, ValuationSubring.mem_nonunits_iff] at hmem
-  have hbL : algebraMap R L b ≠ 0 := by
-    rw [IsScalarTower.algebraMap_apply R K L]; exact (map_ne_zero _).mpr hbK
-  rwa [map_div₀, ← IsScalarTower.algebraMap_apply R K L, ← IsScalarTower.algebraMap_apply R K L,
-    map_div₀, div_lt_one₀ (pos_iff_ne_zero.mpr (A.valuation.ne_zero_iff.mpr hbL))] at hmem
-
 /-- **Local splitting criterion over a Dedekind domain**: if `A` is centred at `v`, `4 ∉ v ^ k`,
 `c ^ 2 = x`, and `1 - x * u ^ 2 ∈ v ^ k`, every `g ∈ A.decompositionSubgroup K` fixes `c`. -/
 theorem apply_eq_self_of_sub_mul_sq_mem_pow (hA : A.IsCenteredAt v.asIdeal) {k : ℕ}
     (hk : (4 : R) ∉ v.asIdeal ^ k) {g : L ≃ₐ[K] L} (hg : g ∈ A.decompositionSubgroup K)
     {c : L} {x u : R} (hc : c ^ 2 = algebraMap R L x) (hu : 1 - x * u ^ 2 ∈ v.asIdeal ^ k) :
     g c = c := by
+  have hinj : Function.Injective (algebraMap R L) :=
+    IsScalarTower.algebraMap_eq R K L ▸
+      (algebraMap K L).injective.comp (IsFractionRing.injective R K)
   refine apply_eq_self_of_valuation_sub_mul_sq_lt hg (x := algebraMap R K x) (u := algebraMap R K u)
     (by rwa [← IsScalarTower.algebraMap_apply R K L]) ?_
   simpa [IsScalarTower.algebraMap_apply R K L, map_ofNat] using
-    valuation_algebraMap_lt_of_mem_pow_of_notMem_pow (K := K) hA hu hk
+    hA.valuation_algebraMap_lt_of_mem_pow_of_notMem_pow hinj hu hk
 
 end DedekindDomain
 
