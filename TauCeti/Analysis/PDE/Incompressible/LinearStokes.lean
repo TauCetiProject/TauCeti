@@ -13,6 +13,7 @@ import TauCeti.Analysis.Distribution.TestFunction.LineDeriv
 import TauCeti.Analysis.ODE.Gronwall.Quadratic
 import TauCeti.Analysis.PDE.Incompressible.LerayProjection.Commute
 import TauCeti.Analysis.PDE.Parabolic.IntegrableForcing
+import TauCeti.Analysis.PDE.Parabolic.TimeRegularity
 import TauCeti.Analysis.Semigroups.CauchyProblem.Inhomogeneous
 import TauCeti.Analysis.Sobolev.WeakDeriv.Coordinates
 import TauCeti.Analysis.Sobolev.WeakDeriv.Laplacian
@@ -40,6 +41,10 @@ weak solution is given by **Duhamel's formula** with the Stokes semigroup `S_ν`
 (`TauCeti.stokesSemigroup`), for every `ν ≥ 0`, including `ν = 0`, where `S_0` is the identity,
 
 `u(t) = S_ν(t - a) u₀ + ∫_{(a,t]} S_ν(t - s) ℙf(s) ds`.
+
+Finally, it proves **maximal regularity in `L²`**: if `F = 0`, `f ∈ L²(a, b; L²(E; E))` and
+`u₀ ∈ H¹_σ(E)`, then `∂ₜu ∈ L²(a, b; L²_σ(E))`, `u` is continuous with values in `H¹_σ(E)`, and, for
+Lebesgue measure, `Δu ∈ L²(a, b; L²)`, so that `u ∈ L²(a, b; H²)`.
 
 A weak solution (`TauCeti.IsLinearStokesSolution`) is a `u ∈ L²(a, b; H¹_σ(E))` such that, for every
 `v ∈ H¹_σ(E)`,
@@ -88,6 +93,13 @@ test function at every time, then the solutions are those for `f = 0`.
 * `TauCeti.IsLinearStokesSolution.eqOn_stokesSemigroup_of_ae_lerayProjection_eq_zero`: if `F = 0`
   and `ℙf(t) = 0` for almost every `t`, for instance if `f` is a gradient, then
   `w t = S_ν(t - a) (w a)`.
+* `TauCeti.IsLinearStokesSolution.exists_memLp_hasWeakLineDerivOn`: **maximal regularity**. For
+  `F = 0`, `f ∈ L²(a, b; L²)` and `w a ∈ H¹_σ(E)`, the time derivative `d` of `u` lies in
+  `L²(a, b; L²_σ(E))`, `u` has a representative `v` continuous with values in `H¹_σ(E)`, and
+  `ν ‖∇v(t)‖² + ∫ₐᵗ ‖d‖² ≤ ν ‖∇v(a)‖² + ∫ₐᵗ ‖ℙf‖²`.
+* `TauCeti.IsLinearStokesSolution.exists_hasWeakLineDerivOn_and_ae_mem_graph_weakLaplacianLp`: in
+  the same setting, for Lebesgue measure, `Δu = ν⁻¹ (d - ℙf)` at almost every time, so
+  `Δu ∈ L²(a, b; L²)`.
 
 ## The argument
 
@@ -114,6 +126,13 @@ This adapts the weak-to-mild argument of `TauCeti.Analysis.PDE.Parabolic.Duhamel
 (`HasWeakLineDerivOn.mem_graph_formGenerator_of_gelfandDual` there), which treats the form
 semigroup of a coercive form on a Hilbert space, to the Stokes semigroup and the weak Laplacian.
 
+Maximal regularity is the abstract time regularity theorem
+`TauCeti.HasWeakLineDerivOn.exists_memLp_hasWeakLineDerivOn_of_gelfandDual_of_symm` for the
+symmetric operator `ν A`, which satisfies Gårding's inequality, and the forcing
+`ℙf ∈ L²(a, b; L²_σ)`. It gives `∂ₜu = d ∈ L²(a, b; L²_σ)` with `ν A u = ℙf - d`, and the weak
+Stokes operator is `-Δ`
+(`TauCeti.SolenoidalW1p.mem_graph_weakLaplacianLp_of_forall_gradientForm_eq`), so `ν Δu = d - ℙf`.
+
 ## References
 
 * R. Temam, *Navier–Stokes Equations: Theory and Numerical Analysis*, AMS Chelsea, 2001,
@@ -129,6 +148,9 @@ semigroup of a coercive form on a Hilbert space, to the Stokes semigroup and the
   formula).
 * A. Pazy, *Semigroups of Linear Operators and Applications to Partial Differential Equations*,
   Springer, 1983, Section 4.2 (mild solutions).
+* L. C. Evans, *Partial Differential Equations*, 2nd ed., §7.1.3, Theorem 5 (the bounds on `∂ₜu`
+  and `sup_t ‖∇u(t)‖` for second-order parabolic equations, obtained there by Galerkin
+  approximation).
 -/
 
 public section
@@ -760,5 +782,111 @@ theorem eqOn_stokesSemigroup_of_ae_lerayProjection_eq_zero
 end IsLinearStokesSolution
 
 end Duhamel
+
+/-! ### Maximal regularity in `L²` -/
+
+section MaximalRegularity
+
+variable {μ : Measure E} [μ.IsAddHaarMeasure] {ν a b : ℝ} {f : ℝ → Lp E 2 μ}
+  {u : ℝ → SolenoidalW1p E 2 μ} {w : ℝ → (solenoidalLp E 2 μ).toSubmodule}
+
+namespace IsLinearStokesSolution
+
+/-- **Maximal regularity for the linear Stokes system in `L²`.** Let `ν > 0`, let the force be
+`f ∈ L²(a, b; L²(E; E))` and `F = 0`, and let the initial value lie in `H¹_σ(E)`: the continuous
+representative `w` of a weak solution `u` has `w a = v₀` with `v₀ ∈ H¹_σ(E)`. Then
+
+* the time derivative `d` of `u`, with values in `L²_σ(E)`, lies in `L²(a, b; L²_σ(E))`;
+* `ν A u = ℙf - d` for almost every `t`, where `A` is the gradient form: in the sense of
+  distributions, `ν Δu = d - ℙf`;
+* `u` has a representative `v` continuous on `[a, b]` with values in `H¹_σ(E)`, with `v a = v₀`, so
+  `u ∈ L^∞(a, b; H¹_σ(E))`;
+* the second energy identity `ν ‖∇v(t)‖² - ν ‖∇v(s)‖² = 2 ∫ₛᵗ ⟪ℙf - d, d⟫` holds for all
+  `s, t ∈ [a, b]`, and with it the estimate `ν ‖∇v(t)‖² + ∫ₐᵗ ‖d‖² ≤ ν ‖∇v₀‖² + ∫ₐᵗ ‖ℙf‖²`.
+
+Here `‖∇v‖²` is `TauCeti.SolenoidalW1p.gradientForm` on the diagonal. For Lebesgue measure,
+`TauCeti.IsLinearStokesSolution.exists_hasWeakLineDerivOn_and_ae_mem_graph_weakLaplacianLp`
+identifies `Δu` with the field `ν⁻¹ (d - ℙf)` of `L²(a, b; L²)`, so that `u ∈ L²(a, b; H²)`. -/
+theorem exists_memLp_hasWeakLineDerivOn (hν : 0 < ν) (h : IsLinearStokesSolution ν f 0 a b u)
+    (hf : MemLp f 2 (volume.restrict (Ioo a b))) (hw : ContinuousOn w (Icc a b))
+    (hae : (fun t ↦ toLpL E 2 μ (u t)) =ᵐ[volume.restrict (Ioo a b)] w)
+    {v₀ : SolenoidalW1p E 2 μ} (h₀ : w a = toLpL E 2 μ v₀) :
+    ∃ (d : ℝ → (solenoidalLp E 2 μ).toSubmodule) (v : ℝ → SolenoidalW1p E 2 μ),
+      MemLp d 2 (volume.restrict (Ioo a b)) ∧
+      HasWeakLineDerivOn volume ⟨Ioo a b, isOpen_Ioo⟩ (fun t ↦ toLpL E 2 μ (u t)) d 1 ∧
+      (∀ᵐ t ∂volume.restrict (Ioo a b), ∀ v' : SolenoidalW1p E 2 μ,
+        ν * gradientForm μ (u t) v' = ⟪solenoidalProjection μ (f t) - d t, toLpL E 2 μ v'⟫_ℝ) ∧
+      ContinuousOn v (Icc a b) ∧ u =ᵐ[volume.restrict (Ioo a b)] v ∧ v a = v₀ ∧
+      (∀ s ∈ Icc a b, ∀ t ∈ Icc a b,
+        ν * gradientForm μ (v t) (v t) - ν * gradientForm μ (v s) (v s) =
+          2 * ∫ r in s..t, ⟪solenoidalProjection μ (f r) - d r, d r⟫_ℝ) ∧
+      ∀ t ∈ Icc a b, ν * gradientForm μ (v t) (v t) + ∫ r in a..t, ‖d r‖ ^ 2 ≤
+        ν * gradientForm μ v₀ v₀ + ∫ r in a..t, ‖solenoidalProjection μ (f r)‖ ^ 2 := by
+  have : IsFiniteMeasure (volume.restrict (Ioo a b)) :=
+    isFiniteMeasure_restrict.2 measure_Ioo_lt_top.ne
+  have : SeparableSpace (solenoidalLp E 2 μ).toSubmodule :=
+    (denseRange_toLpL (p := 2) ENNReal.ofNat_ne_top).separableSpace (toLpL E 2 μ).continuous
+  have hF : MemLp (0 : ℝ → Lp (E →L[ℝ] E) 2 μ) 2 (volume.restrict (Ioo a b)) := MemLp.zero
+  have hPf : MemLp (fun t ↦ solenoidalProjection μ (f t)) 2 (volume.restrict (Ioo a b)) :=
+    (solenoidalProjection μ).comp_memLp' hf
+  have hd' := (h.memLp_dual hF).add ((toLpL E 2 μ).gelfandDual.comp_memLp' hPf)
+  -- In the Gelfand triple, `u' + ν A u = ℙf`, and `ν A` satisfies Gårding's inequality.
+  obtain ⟨d, v, hd, hdd, hu'd, hv, huv, hva, hid, hle⟩ :=
+    HasWeakLineDerivOn.exists_memLp_hasWeakLineDerivOn_of_gelfandDual_of_symm
+      (A := ν • gradientForm μ) (β := ν) toLpL_injective
+      (fun x y ↦ by simp only [smul_apply, gradientForm_comm x y]) hν
+      (mul_norm_sq_sub_le_smul_gradientForm hν.le) hPf
+      (h.hasWeakLineDerivOn_gelfandDual (hf.integrable one_le_two) hF) h.memLp hd'
+      (.of_forall fun t ↦ by simp only [Pi.zero_apply, map_zero]; abel) hw hae h₀
+  refine ⟨d, v, hd, hdd, ?_, hv, huv, hva,
+    fun s hs t ht ↦ by simpa only [smul_apply, smul_eq_mul] using hid s hs t ht,
+    fun t ht ↦ by simpa only [smul_apply, smul_eq_mul] using hle t ht⟩
+  filter_upwards [hu'd] with t ht v'
+  have key := DFunLike.congr_fun ht v'
+  simp only [Pi.zero_apply, map_zero, zero_sub, add_apply, neg_apply, smul_apply, smul_eq_mul,
+    gelfandDual_apply] at key
+  rw [inner_sub_left]
+  linarith
+
+end IsLinearStokesSolution
+
+/-- **The Laplacian of the solution of the linear Stokes system.** For Lebesgue measure, `ν > 0`,
+`f ∈ L²(a, b; L²(E; E))`, `F = 0` and an initial value in `H¹_σ(E)`, the time derivative `d` of a
+weak solution `u` lies in `L²(a, b; L²_σ(E))`, and for almost every `t` the Laplacian of `u(t)` in
+the sense of distributions is `Δu(t) = ν⁻¹ (d t - ℙf(t))`. So `Δu ∈ L²(a, b; L²)`: since `u(t)` is
+square integrable and its Laplacian is too, every component of `u(t)` lies in `H²(E)`
+(`TauCeti.mem_domain_heatSemigroup_iff_forall_memSobolev`), and `u ∈ L²(a, b; H²)`. This is the
+equation `∂ₜu - ν Δu = ℙf` in `L²(a, b; L²)`. -/
+theorem IsLinearStokesSolution.exists_hasWeakLineDerivOn_and_ae_mem_graph_weakLaplacianLp
+    {f : ℝ → Lp E 2 (volume : Measure E)} {u : ℝ → SolenoidalW1p E 2 (volume : Measure E)}
+    {w : ℝ → (solenoidalLp E 2 (volume : Measure E)).toSubmodule}
+    (hν : 0 < ν) (h : IsLinearStokesSolution ν f 0 a b u)
+    (hf : MemLp f 2 (volume.restrict (Ioo a b))) (hw : ContinuousOn w (Icc a b))
+    (hae : (fun t ↦ toLpL E 2 volume (u t)) =ᵐ[volume.restrict (Ioo a b)] w)
+    {v₀ : SolenoidalW1p E 2 (volume : Measure E)} (h₀ : w a = toLpL E 2 volume v₀) :
+    ∃ d : ℝ → (solenoidalLp E 2 (volume : Measure E)).toSubmodule,
+      MemLp d 2 (volume.restrict (Ioo a b)) ∧
+      HasWeakLineDerivOn volume ⟨Ioo a b, isOpen_Ioo⟩ (fun t ↦ toLpL E 2 volume (u t)) d 1 ∧
+      ∀ᵐ t ∂volume.restrict (Ioo a b), ((toLpL E 2 volume (u t) : Lp E 2 (volume : Measure E)),
+        ν⁻¹ • ((d t : Lp E 2 (volume : Measure E)) - lerayProjection volume (f t))) ∈
+          (weakLaplacianLp E E 2).graph := by
+  obtain ⟨d, -, hd, hdd, heq, -⟩ := h.exists_memLp_hasWeakLineDerivOn hν hf hw hae h₀
+  refine ⟨d, hd, hdd, ?_⟩
+  filter_upwards [heq] with t ht
+  -- The field `ν⁻¹ (d - ℙf)` is solenoidal, so the Leray projection fixes it.
+  have hΔ := SolenoidalW1p.mem_graph_weakLaplacianLp_of_forall_gradientForm_eq (u := u t)
+    (g := ((ν⁻¹ • (d t - solenoidalProjection volume (f t)) :
+      (solenoidalLp E 2 (volume : Measure E)).toSubmodule) : Lp E 2 (volume : Measure E)))
+    fun v' ↦ by
+      have key := ht v'
+      rw [inner_sub_left] at key
+      rw [← Submodule.coe_inner, real_inner_smul_left, inner_sub_left]
+      field_simp
+      linarith
+  rwa [lerayProjection_eq_self_iff.2 (ν⁻¹ • (d t - solenoidalProjection volume (f t)) :
+      (solenoidalLp E 2 (volume : Measure E)).toSubmodule).property, Submodule.coe_smul,
+    Submodule.coe_sub, coe_solenoidalProjection] at hΔ
+
+end MaximalRegularity
 
 end TauCeti
