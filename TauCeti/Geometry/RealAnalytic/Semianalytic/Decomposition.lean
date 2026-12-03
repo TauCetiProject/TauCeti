@@ -650,10 +650,6 @@ private theorem exists_partition_signInvariant_aux.{u} {n : ℕ} {ι : Type u} [
     set W := (Fin.tail ⁻¹' U') ∩ {y : Fin (n + 1) → ℝ | y 0 ∈ Ioo (y₀ 0 - ε) (y₀ 0 + ε)}
     have hWB₀ (y : Fin (n + 1) → ℝ) (hy : y ∈ W) : Fin.tail y ∈ B₀ :=
       hball₀ ((Metric.ball_subset_ball (half_lt_self hr₀).le) (hU'ball hy.1))
-    -- Images under `L` of semialgebraic sets are semialgebraic.
-    have hLsa {s : Set (Fin (n + 1) → ℝ)} (hs : IsSemialgebraic s) : IsSemialgebraic (L '' s) := by
-      rw [L.image_eq_preimage_symm]
-      exact hs.preimage_affineMap L.symm.toLinearEquiv.toLinearMap.toAffineMap
     obtain ⟨hUo, hx₀U, hUV, hUsa, h𝒞fin, h𝒞disj, h𝒞cov, h𝒞cell⟩ :=
       image_continuousLinearEquiv_partition (V := V)
         (Q := fun C ↦ (∃ d' ≤ n + 1, IsAnalyticSubmanifold d' C) ∧ (∀ i, SignInvariant (f i) C) ∧
@@ -669,7 +665,7 @@ private theorem exists_partition_signInvariant_aux.{u} {n : ℕ} {ι : Type u} [
             signInvariant_image_of_slab (fun x hx ↦ (hV₁sub x hx).2) L
               (fun y hy ↦ (hslab y (hWB₀ y (hEW hy)) (hEW hy).2).1)
               (fun y hy j ↦ (hslab y (hWB₀ y (hEW hy)) (hEW hy).2).2 j) hEsign,
-            fun hN ↦ hLsa (hEN hN)⟩
+            fun hN ↦ (hEN hN).image_affineEquiv L.toLinearEquiv.toAffineEquiv⟩
     obtain ⟨h𝒞front, h𝒞dim, h𝒞conn⟩ :=
       frontierCondition_image_continuousLinearEquiv L h𝒞₀front h𝒞₀dim
         fun E hE ↦ (h𝒞₀cell E hE).2.2.2.2.2
@@ -677,7 +673,8 @@ private theorem exists_partition_signInvariant_aux.{u} {n : ℕ} {ι : Type u} [
       fun C hC ↦ ⟨(h𝒞cell C hC).1, (h𝒞cell C hC).2.1, (h𝒞cell C hC).2.2.1,
         (h𝒞cell C hC).2.2.2.1⟩,
       h𝒞front, h𝒞dim, h𝒞conn,
-      fun hN ↦ ⟨hLsa (isSemialgebraic_slab (h𝒟N (hgN hN)).1 _ _),
+      fun hN ↦ ⟨(isSemialgebraic_slab (h𝒟N (hgN hN)).1 _ _).image_affineEquiv
+          L.toLinearEquiv.toAffineEquiv,
         fun C hC ↦ (h𝒞cell C hC).2.2.2.2 hN⟩⟩
 
 /-- **Local normal decomposition of real analytic germs in `Fin n → ℝ`.** Given a finite family of
