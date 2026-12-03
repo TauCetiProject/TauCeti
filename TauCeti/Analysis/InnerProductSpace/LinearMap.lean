@@ -22,6 +22,10 @@ An operator `T` whose matrix coefficients satisfy `‖⟪η, T ξ⟫‖ ≤ C �
 `⟪D f, g⟫ = ⟪H (T f), T g⟫ + ⟪w, S f g⟫` has norm at most `‖T‖² ‖H‖ + ‖S‖ ‖w‖`
 (`ContinuousLinearMap.opNorm_le_of_forall_inner_eq`); this is the pointwise bound for the Hessian
 of a composition `u ∘ Φ`, with `T = DΦ` and `S = D²Φ`.
+
+A linear map multiplying all norms by `c` multiplies inner products by `c²`
+(`LinearMap.inner_map_map_of_norm_map_eq_mul`); this generalises the case `c = 1` of
+`LinearIsometry.inner_map_map`.
 -/
 
 public section
@@ -84,15 +88,16 @@ theorem opNorm_le_of_forall_inner_eq {E F G : Type*} [NormedAddCommGroup E]
 
 end ContinuousLinearMap
 
-namespace TauCeti
+namespace LinearMap
 
-/-- The real part of the quadratic form of a real scalar multiple of a vector. -/
-theorem re_inner_smul_real {S : Type*} [NormedAddCommGroup S] [InnerProductSpace ℂ S]
-    (v : S) (c : ℝ) :
-    RCLike.re ⟪v, (c : ℂ) • v⟫_ℂ = c * ‖v‖ ^ 2 := by
-  rw [inner_smul_right]
-  -- The real scalar action on the scalar field is multiplication by its real embedding.
-  change RCLike.re (RCLike.ofReal c * ⟪v, v⟫_ℂ) = _
-  rw [RCLike.re_ofReal_mul, inner_self_eq_norm_sq]
+/-- A linear map multiplying norms by `c` multiplies inner products by `c²`, by polarization. -/
+theorem inner_map_map_of_norm_map_eq_mul {𝕜 E F : Type*} [RCLike 𝕜] [NormedAddCommGroup E]
+    [InnerProductSpace 𝕜 E] [NormedAddCommGroup F] [InnerProductSpace 𝕜 F] (T : E →ₗ[𝕜] F)
+    {c : ℝ} (hT : ∀ x, ‖T x‖ = c * ‖x‖) (x y : E) :
+    ⟪T x, T y⟫_𝕜 = ((c ^ 2 : ℝ) : 𝕜) * ⟪x, y⟫_𝕜 := by
+  rw [inner_eq_sum_norm_sq_div_four (T x), inner_eq_sum_norm_sq_div_four x y]
+  simp only [← map_add, ← map_sub, ← map_smul, hT]
+  push_cast
+  ring
 
-end TauCeti
+end LinearMap

@@ -130,7 +130,7 @@ theorem IsOfType.sum_pairedWedge_holCurry_apply {ι : Type*} [DecidableEq ι] [F
   refine (Finset.sum_congr rfl fun i _ ↦ (alternatizeUncurryFin_smulRight_apply
     (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : ι ↦ ℂ) i)
       (ContinuousAlternatingMap.holCurry (Pi.single i 1) φ) v).symm).trans ?_
-  exact (sum_apply _ _).symm.trans (congrArg (fun A ↦ A v) hfin)
+  exact (sum_apply _ _ v).symm.trans (congrArg (fun A ↦ A v) hfin)
 
 /-- Holomorphic contraction anticommutes with alternation of a conjugate-linear family. -/
 theorem alternatizeUncurryFin_holCurry_comp

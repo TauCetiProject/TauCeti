@@ -44,4 +44,13 @@ theorem re_inner_smul_eq_real_inner_lsmul (c : ℂ) (x y : E) :
   rw [ContinuousLinearMap.lsmul_apply, real_inner_eq_re_inner ℂ, ← RCLike.re_to_complex,
     inner_re_symm]
 
+/-- Scaling the right entry of the inner product of a vector with itself by a real scalar
+makes its real part that scalar times the squared norm of the vector. -/
+theorem re_inner_smul_real_self_right (v : E) (c : ℝ) :
+    RCLike.re ⟪v, (c : ℂ) • v⟫_ℂ = c * ‖v‖ ^ 2 := by
+  rw [inner_smul_right]
+  -- The complex coercion of a real scalar is its `RCLike` real embedding.
+  change RCLike.re (RCLike.ofReal c * ⟪v, v⟫_ℂ) = _
+  rw [RCLike.re_ofReal_mul, inner_self_eq_norm_sq]
+
 end TauCeti

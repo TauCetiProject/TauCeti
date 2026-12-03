@@ -149,7 +149,7 @@ theorem detectionTensorMap_map_lie (act : V →ₗ[ℂ] Module.End ℂ U)
     exact hP a y
   | succ t ih =>
     apply (dualTensorHomEquiv ℂ V (detectionTensorSpace V M t)).injective
-    rw [← LinearEquiv.coe_coe, toLinearMap_dualTensorHomEquiv]
+    rw [← LinearEquiv.coe_toLinearMap, toLinearMap_dualTensorHomEquiv]
     apply LinearMap.ext
     intro X
     calc
@@ -209,7 +209,7 @@ theorem detectionTensorCoordinates_succ (b : Module.Basis J ℂ V) (t : ℕ)
       detectionTensorCoordinates b t
         (dualTensorHom ℂ V (detectionTensorSpace V M t) z (b (w 0))) (Fin.tail w) := by
   simp only [detectionTensorCoordinates, LinearEquiv.trans_apply, finTupleUncurry_apply,
-    LinearEquiv.piCongrRight_apply, Module.Basis.constr_symm_apply, ← LinearEquiv.coe_coe
+    LinearEquiv.piCongrRight_apply, Module.Basis.constr_symm_apply, ← LinearEquiv.coe_toLinearMap
       (dualTensorHomEquiv ℂ V (detectionTensorSpace V M t)), toLinearMap_dualTensorHomEquiv]
 
 end Coordinates

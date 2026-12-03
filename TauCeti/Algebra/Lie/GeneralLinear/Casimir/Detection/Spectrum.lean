@@ -110,7 +110,7 @@ private theorem hilbertDetection_glBlockCasimir [(glBlockSpan ρ ε x).HasOrthog
   have hab := h.elim id Eq.symm
   have hc := glBlockDetection_map_compact (x := x) hρ t (glCompactBlockSingle ε a b hab) z
   rw [coe_glCompactBlockSingle] at hc
-  simp only [D, LinearMap.comp_apply, LinearEquiv.coe_coe]
+  simp only [D, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
   rw [hc]
   exact hilbertCoordinates_action t a b hab _
 
