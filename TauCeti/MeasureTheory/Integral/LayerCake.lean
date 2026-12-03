@@ -130,6 +130,8 @@ the first stage of the proof of `CKSD.isDifferentiallyPrivate_compProd` in lean-
 * `TauCeti.integrable_rpow_iff_integrableOn_weighted_tail` and
   `TauCeti.integrable_rpow_iff_integrableAtFilter_weighted_tail` — the weighted-tail
   integrability criteria for positive real-power moments.
+* `MeasureTheory.Integrable.integral_max_sub_zero_eq_integral_measureReal_Ioi` — the stop-loss
+  formula `∫ (x - t)⁺ dρ = ∫ s in Ioi 0, ρ.real (Ioi (t + s))` when `(x - t)⁺` is integrable;
 * `TauCeti.lintegral_le_mul_lintegral_add_of_forall_measure_le` — affine domination of measures
   extends from sets to functions with values at most `1`.
 -/
@@ -1044,7 +1046,7 @@ theorem integral_max_sub_zero_eq_integral_measureReal_Ioi {ρ : Measure ℝ} {t 
   exact setIntegral_congr_fun measurableSet_Ioi fun s (hs : 0 < s) ↦ by
     simp only [TauCeti.setOf_lt_max_sub_zero hs.le]
 
-/-- If the stop-loss transform `(x - t)⁺` is integrable, the shifted real-valued tail is
+/-- If the positive part `(x - t)⁺` is integrable, the shifted real-valued tail is
 integrable over the positive half-line. No finiteness of the measure is required. -/
 theorem integrableOn_measureReal_Ioi_add {ρ : Measure ℝ} {t : ℝ}
     (hf : Integrable (fun x ↦ max (x - t) 0) ρ) :
