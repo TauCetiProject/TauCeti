@@ -168,6 +168,13 @@ lemma mk_tensorPow (L : InvertibleSheaf X) (n : ℕ) : mk (TauCeti.tensorPow L n
   | zero => exact mk_tensorUnit X
   | succ n ih => simp [ih, pow_succ, mul_comm]
 
+/-- The class of the tensor power `L^{⊗n}` formed in `X.Modules` is the `n`-th power of the class
+of `L`. -/
+@[simp]
+lemma mk_objTensorPow (L : InvertibleSheaf X) (n : ℕ) : mk (L.objTensorPow n) = mk L ^ n := by
+  rw [← mk_tensorPow, mk_eq_mk_iff]
+  exact ⟨eqToIso (InvertibleSheaf.tensorPow_obj L n).symm⟩
+
 end LineBundleClass
 
 namespace InvertibleSheaf
