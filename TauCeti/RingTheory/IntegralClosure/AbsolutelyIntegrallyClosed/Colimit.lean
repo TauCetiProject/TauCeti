@@ -33,8 +33,6 @@ preorder `ι`, `quotientFunctor J γ` sends `iSupCocone B` to a colimit cocone i
 * `TauCeti.absolutelyIntegrallyClosedSubrings.iSupCocone`: cocone of inclusions from a monotone
   family `B : ι →o absolutelyIntegrallyClosedSubrings γ` into `iSup B` (with `iSupCocone_pt`,
   `iSupCocone_ι_app`).
-* `TauCeti.absolutelyIntegrallyClosedSubrings.quotientFunctor_map_mk`: action of
-  `quotientFunctor J γ` on cosets `Ideal.Quotient.mk`.
 * `TauCeti.absolutelyIntegrallyClosedSubrings.isColimitMapCoconeQuotientFunctor`: for any ideal
   `J` of `D`, `quotientFunctor J γ` sends `iSupCocone B` to a colimit cocone in `CommRingCat`.
 
@@ -115,15 +113,6 @@ theorem iSupCocone_ι_app {ι : Type*} [Preorder ι] [IsDirectedOrder ι] [Nonem
     (iSupCocone B).ι.app i =
       homOfLE ((absolutelyIntegrallyClosedSubrings.le_iSup B B.monotone.directed_le i).trans_eq
         (iSupCocone_pt B).symm) := (rfl)
-
-/-- The morphism induced by `quotientFunctor J γ` on an inclusion `h : U ≤ V` sends the coset of
-`x` to the coset of `Subring.inclusion h x`. -/
-theorem quotientFunctor_map_mk (J : Ideal D) {U V : absolutelyIntegrallyClosedSubrings γ}
-    (h : U ≤ V) (x : U.val) :
-    ((quotientFunctor J γ).map (homOfLE h)) (Ideal.Quotient.mk (extendedIdeal J U) x) =
-      Ideal.Quotient.mk (extendedIdeal J V) (Subring.inclusion h x) := by
-  rw [quotientFunctor_map]
-  exact (CommRingCat.ofHom_apply _ _).trans Ideal.quotientMap_mk
 
 /-- For any ideal `J` of `D`, `quotientFunctor J γ` sends the directed-union cocone `iSupCocone B`
 to a colimit cocone in `CommRingCat`. -/
