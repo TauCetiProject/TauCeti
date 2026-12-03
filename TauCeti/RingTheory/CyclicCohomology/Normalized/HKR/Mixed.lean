@@ -116,8 +116,9 @@ theorem hkrScaledProjection_B (n : ℕ) (x : normalizedHochschildChains R A n) :
     hkrScaledProjection R A (n + 1) (B R A n x) =
       TauCeti.DeRham.d R A n (hkrScaledProjection R A n x) := by
   -- `1 / (n + 1)! = (1 / n!) (1 / (n + 1))`, and `1 / (n + 1)` cancels the factor `n + 1`.
-  rw [hkrScaledProjection_apply, hkrProjection_B, Nat.factorial_succ, Nat.cast_mul, mul_inv,
-    mul_comm, map_mul, mul_smul,
+  have h : ((n + 1).factorial : ℚ)⁻¹ = (n.factorial : ℚ)⁻¹ * ((n + 1 : ℕ) : ℚ)⁻¹ := by
+    rw [Nat.factorial_succ, Nat.cast_mul, mul_inv_rev]
+  rw [hkrScaledProjection_apply, hkrProjection_B, h, map_mul, mul_smul,
     TauCeti.algebraMap_inv_natCast_smul_nsmul (Nat.cast_ne_zero.2 n.succ_ne_zero),
     hkrScaledProjection_apply, LinearMap.map_smul_of_tower]
 
