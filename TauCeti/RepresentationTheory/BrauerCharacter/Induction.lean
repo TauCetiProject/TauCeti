@@ -42,8 +42,12 @@ namespace Representation
 open TauCeti
 open TauCeti.Rep (rightCosetFactor rightCosetFactor_eq_of_fixed)
 
-variable {k L G W : Type*} [Field k] [Field L] [Group G] {S : Subgroup G}
+variable {k L G W : Type*} [Field k] [Group G] {S : Subgroup G}
   [AddCommGroup W] [Module k W] [FiniteDimensional k W] {m : ℕ} [NeZero m]
+
+section CommRing
+
+variable [CommRing L]
 
 /-- The contribution of one right coset: zero unless the coset is fixed, in which case it is the
 Brauer character at the conjugate of `g` into the subgroup. -/
@@ -68,7 +72,7 @@ private theorem brauerCharacter_rightCoset_term
   · rw [ite_eq_right hfix,
       dite_eq_right (by simpa using mt (S.out_mul_mul_out_inv_mem_iff g q).mp hfix)]
 
-private theorem brauerCharacter_ind_eq_indClassFun_of_coprime [S.FiniteIndex]
+private theorem brauerCharacter_ind_eq_indClassFun_of_coprime [IsDomain L] [S.FiniteIndex]
     [HasEnoughRootsOfUnity k m] (p : ℕ) (τ : rootsOfUnity m k ≃* rootsOfUnity m L)
     (σ : Representation k S W) {g : G} (hg : p.Coprime (orderOf g)) (hm : orderOf g ∣ m) :
     (Representation.ind S.subtype σ).brauerCharacter p τ g =
@@ -79,12 +83,10 @@ private theorem brauerCharacter_ind_eq_indClassFun_of_coprime [S.FiniteIndex]
   let e := Representation.indVEquivPi σ
   have hgm := orderOf_dvd_iff_pow_eq_one.mp hm
   have hpow : e.conj (Representation.ind S.subtype σ g) ^ m = 1 := by
-    -- Conjugation as a ring equivalence has the same values as `e.conj`, and preserves powers.
-    have hring : e.conjRingEquiv (Representation.ind S.subtype σ g) =
-        e.conj (Representation.ind S.subtype σ g) := by
-      ext x
-      simp [LinearEquiv.conj_apply]
-    rw [← hring, ← map_pow, ← map_pow, hgm, map_one, map_one]
+    -- `e.conj` is definitionally the ring equivalence `e.conjRingEquiv`, which preserves powers.
+    rw [show e.conj (Representation.ind S.subtype σ g) =
+        e.conjRingEquiv (Representation.ind S.subtype σ g) from rfl,
+      ← map_pow, ← map_pow, hgm, map_one, map_one]
   -- In the right-coset coordinates this is the lifted characteristic-root sum of a weighted
   -- coordinate permutation.
   rw [Representation.brauerCharacter_of_coprime p τ _ hg,
@@ -100,7 +102,8 @@ private theorem brauerCharacter_ind_eq_indClassFun_of_coprime [S.FiniteIndex]
 the Brauer character of the representation induced from a finite-index subgroup `S` is the
 induced class function of the Brauer character of the original representation. Both sides
 vanish at elements whose order is not prime to `p`. -/
-theorem brauerCharacter_ind_eq_indClassFun [S.FiniteIndex] [HasEnoughRootsOfUnity k m]
+theorem brauerCharacter_ind_eq_indClassFun [IsDomain L] [S.FiniteIndex]
+    [HasEnoughRootsOfUnity k m]
     (p : ℕ) (τ : rootsOfUnity m k ≃* rootsOfUnity m L)
     (σ : Representation k S W) {g : G} (hm : orderOf g ∣ m) :
     (Representation.ind S.subtype σ).brauerCharacter p τ g =
@@ -115,6 +118,10 @@ theorem brauerCharacter_ind_eq_indClassFun [S.FiniteIndex] [HasEnoughRootsOfUnit
         Subgroup.orderOf_eq_of_coe_eq_conj (by rw [inv_inv])
       exact Representation.brauerCharacter_of_not_coprime p τ _ (horder.symm ▸ hg)
     · rfl
+
+end CommRing
+
+variable [Field L]
 
 open scoped Classical in
 /-- **Brauer characters of induced representations, averaged over the group.** When the order
