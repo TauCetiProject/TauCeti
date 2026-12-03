@@ -14,6 +14,7 @@ public import Mathlib.Analysis.Normed.Operator.LinearIsometry
 public import Mathlib.Topology.Algebra.ContinuousAffineMap
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.Deriv.Pow
+import TauCeti.Analysis.Normed.Affine.Isometry.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.MeasureTheory.Function.Lp.Restriction
 import TauCeti.MeasureTheory.Integral.Bochner.Set
@@ -170,6 +171,11 @@ gives a set of measure one.
   isometry self-equivalence of a finite-dimensional real normed space preserves every additive Haar
   measure.
 * `AffineIsometryEquiv.measurePreserving_addHaar`: so does an affine isometry self-equivalence.
+* `AffineIsometryEquiv.addHaar_image`: an affine isometry self-equivalence preserves the additive
+  Haar measure of the image of every set.
+* `AffineIsometryEquiv.addHaar_image_add_closedBall_zero`,
+  `AffineIsometryEquiv.addHaar_real_image_add_closedBall_zero`: it preserves the measure of every
+  outer parallel set `s + closedBall 0 r`.
 * `ContinuousLinearMap.abs_det_le_opNorm_pow`: `|det f| ≤ ‖f‖ ^ n` in dimension `n`.
 * `ContinuousLinearMap.norm_det_le_opNorm_pow`: `‖det f‖ ≤ ‖f‖ ^ n` in dimension `n` over an
   `RCLike` field.
@@ -1102,6 +1108,35 @@ theorem measurePreserving_addHaar
   rw [hf]
   exact (measurePreserving_add_right μ (f 0)).comp
     (f.linearIsometryEquiv.measurePreserving_addHaar μ)
+
+section Image
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [BorelSpace E]
+
+/-- An affine isometry self-equivalence of a finite-dimensional real normed space preserves the
+additive Haar measure of the image of every set, measurable or not. -/
+theorem addHaar_image (f : E ≃ᵃⁱ[ℝ] E) (μ : Measure E) [μ.IsAddHaarMeasure] (s : Set E) :
+    μ (f '' s) = μ s := by
+  rw [← (f.measurePreserving_addHaar μ).measure_preimage_emb f.toHomeomorph.measurableEmbedding,
+    Set.preimage_image_eq _ f.injective]
+
+open scoped Pointwise in
+/-- An affine isometry self-equivalence of a finite-dimensional real normed space preserves the
+additive Haar measure of every outer parallel set `s + closedBall 0 r`. -/
+theorem addHaar_image_add_closedBall_zero (f : E ≃ᵃⁱ[ℝ] E) (μ : Measure E) [μ.IsAddHaarMeasure]
+    (s : Set E) (r : ℝ) : μ (f '' s + closedBall 0 r) = μ (s + closedBall 0 r) := by
+  rw [← f.image_add_closedBall_zero, f.addHaar_image]
+
+open scoped Pointwise in
+/-- An affine isometry self-equivalence of a finite-dimensional real normed space preserves the
+real additive Haar measure of every outer parallel set `s + closedBall 0 r`. -/
+theorem addHaar_real_image_add_closedBall_zero (f : E ≃ᵃⁱ[ℝ] E) (μ : Measure E)
+    [μ.IsAddHaarMeasure] (s : Set E) (r : ℝ) :
+    μ.real (f '' s + closedBall 0 r) = μ.real (s + closedBall 0 r) := by
+  rw [measureReal_def, measureReal_def, f.addHaar_image_add_closedBall_zero]
+
+end Image
 
 end AffineIsometryEquiv
 

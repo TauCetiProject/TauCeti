@@ -9,7 +9,6 @@ public import Mathlib.LinearAlgebra.Lagrange
 public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 public import TauCeti.Geometry.Euclidean.Volume.UnitBall
 import TauCeti.Analysis.Convex.Parallel
-import TauCeti.Analysis.Normed.Affine.Isometry.Basic
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 
 /-!
@@ -21,7 +20,11 @@ interpolating the volume of the outer parallel sets `ε ↦ vol (K + closedBall 
 `d + 1` nodes `ε = 0, 1, …, d`. The **intrinsic volume** `V_j(K) = TauCeti.intrinsicVolume j K`
 is the coefficient of `ε ^ (d - j)` in it, divided by the volume `ω_(d - j)` of the unit ball of
 `ℝ ^ (d - j)`, and is `0` for `j > d`. Both are defined for every set, so that the intersection
-of two convex bodies, which may be empty, needs no case split.
+of two convex bodies, which may be empty, needs no case split. They are the classical Steiner
+polynomial and intrinsic volumes only for convex bodies, and only through Steiner's formula, which
+is not proved here. For other sets their values are a convention of the interpolation: they depend
+on the choice of the nodes `0, 1, …, d`, `volume.real` counts a parallel set of infinite volume as
+`0`, and they are not the additive extension of the intrinsic volumes to polyconvex sets.
 
 Steiner's formula states that for a convex body `K` the parallel volume is a polynomial in
 `ε ≥ 0` of degree at most `d`; it is then the Steiner polynomial, and the expansion
@@ -32,8 +35,9 @@ volume, without Steiner's formula:
 
 * `TauCeti.intrinsicVolume_top`: `V_d(K)` is the volume of `K`, for every set `K`;
 * `TauCeti.intrinsicVolume_empty`: every `V_j` vanishes on the empty set;
-* `TauCeti.intrinsicVolume_image_affineIsometryEquiv`: every `V_j` is invariant under affine
-  isometries, for every set;
+* `TauCeti.steinerPolynomial_image_affineIsometryEquiv`,
+  `TauCeti.intrinsicVolume_image_affineIsometryEquiv`: the Steiner polynomial and every `V_j` are
+  invariant under affine isometries, for every set;
 * `TauCeti.intrinsicVolume_union_add_inter`: every `V_j` is additive,
   `V_j(K ∪ M) + V_j(K ∩ M) = V_j(K) + V_j(M)`, for compact `K` and `M` with convex union, since
   taking outer parallel sets commutes with union and, for such pairs, with intersection
@@ -71,7 +75,9 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 polynomial of degree at most `d` interpolating the parallel volume
 `ε ↦ vol (K + closedBall 0 ε)` at the nodes `ε = 0, 1, …, d`. Steiner's formula says that for a
 convex body the parallel volume is a polynomial of degree at most `d` in `ε ≥ 0`, which is then
-this polynomial (`TauCeti.steinerPolynomial_eq_of_eval_eq`). -/
+this polynomial (`TauCeti.steinerPolynomial_eq_of_eval_eq`); only then is this the classical
+Steiner polynomial. For other sets it is a convention of the interpolation, depending on the
+nodes, with `volume.real` counting a parallel set of infinite volume as `0`. -/
 def steinerPolynomial (K : Set E) : ℝ[X] :=
   Lagrange.interpolate (Finset.range (finrank ℝ E + 1)) (fun i : ℕ ↦ (i : ℝ))
     (fun i ↦ volume.real (K + closedBall (0 : E) i))
@@ -85,7 +91,10 @@ theorem steinerPolynomial_def (K : Set E) :
 for `j ≤ d`, the coefficient of `ε ^ (d - j)` in the Steiner polynomial of `K`, divided by the
 volume `ω_(d - j)` of the unit ball of `ℝ ^ (d - j)`; for `j > d`, zero. The top one `V_d` is the
 volume (`TauCeti.intrinsicVolume_top`), and the Steiner polynomial is
-`∑_{j ≤ d} ω_(d - j) V_j(K) X ^ (d - j)` (`TauCeti.steinerPolynomial_eq_sum`). -/
+`∑_{j ≤ d} ω_(d - j) V_j(K) X ^ (d - j)` (`TauCeti.steinerPolynomial_eq_sum`). For a convex body
+this is the classical intrinsic volume once Steiner's formula, not proved here, is available; for
+other sets the value is a convention of the interpolation (it depends on the nodes `0, 1, …, d`),
+not the additive extension of the intrinsic volumes to polyconvex sets. -/
 def intrinsicVolume (j : ℕ) (K : Set E) : ℝ :=
   if j ≤ finrank ℝ E then
     (steinerPolynomial K).coeff (finrank ℝ E - j) / (unitBallVolume (finrank ℝ E - j)).toReal
@@ -183,24 +192,21 @@ theorem intrinsicVolume_empty (j : ℕ) : intrinsicVolume j (∅ : Set E) = 0 :=
 @[simp]
 theorem intrinsicVolume_top (K : Set E) : intrinsicVolume (finrank ℝ E) K = volume.real K := by
   have h0 := eval_steinerPolynomial_natCast K (Nat.zero_le (finrank ℝ E))
-  simp only [Nat.cast_zero, closedBall_zero, add_singleton, add_zero, image_id'] at h0
-  rw [intrinsicVolume_def, ite_eq_left le_rfl, Nat.sub_self, unitBallVolume_zero,
-    ENNReal.toReal_one, div_one, coeff_zero_eq_eval_zero, h0]
+  simpa [intrinsicVolume_def, coeff_zero_eq_eval_zero] using h0
 
-/-- The parallel volume is invariant under affine isometries, for every set. -/
-private theorem volume_real_image_add_closedBall_zero (f : E ≃ᵃⁱ[ℝ] E) (K : Set E) (r : ℝ) :
-    volume.real (f '' K + closedBall (0 : E) r) = volume.real (K + closedBall (0 : E) r) := by
-  have h := (f.measurePreserving_addHaar volume).measure_preimage_emb
-    f.toHomeomorph.measurableEmbedding (f '' (K + closedBall (0 : E) r))
-  rw [preimage_image_eq _ f.injective] at h
-  rw [← f.image_add_closedBall_zero, measureReal_def, measureReal_def, ← h]
+/-- **Motion invariance of the Steiner polynomial.** The Steiner polynomial is invariant under
+affine isometries, for every set. -/
+@[simp]
+theorem steinerPolynomial_image_affineIsometryEquiv (f : E ≃ᵃⁱ[ℝ] E) (K : Set E) :
+    steinerPolynomial (f '' K) = steinerPolynomial K := by
+  simp only [steinerPolynomial_def, f.addHaar_real_image_add_closedBall_zero]
 
 /-- **Motion invariance.** The intrinsic volumes are invariant under affine isometries, for every
 set. -/
 @[simp]
 theorem intrinsicVolume_image_affineIsometryEquiv (f : E ≃ᵃⁱ[ℝ] E) (j : ℕ) (K : Set E) :
     intrinsicVolume j (f '' K) = intrinsicVolume j K := by
-  simp only [intrinsicVolume_def, steinerPolynomial_def, volume_real_image_add_closedBall_zero]
+  rw [intrinsicVolume_def, steinerPolynomial_image_affineIsometryEquiv, intrinsicVolume_def]
 
 /-- **The Steiner polynomial is additive.** For compact `K` and `M` with convex union,
 `P_{K ∪ M} + P_{K ∩ M} = P_K + P_M`. -/
