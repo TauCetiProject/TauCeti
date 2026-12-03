@@ -24,8 +24,10 @@ image volume by change of variables.
 * `TauCeti.nullMeasurableSet_image_of_injOn_mdifferentiableAt`: an injective map differentiable
   at every point of a null-measurable carrier has a null-measurable image when the target
   dimension is at least the source dimension.
-* `TauCeti.riemannianVolume_image_eq_lintegral_of_injOn`: the image volume of a null-measurable
-  injective carrier equals its Jacobian integral.
+* `Module.Basis.setLIntegral_riemannianVolume_image_of_injOn₀`: change of variables on a
+  null-measurable injective carrier for arbitrary bases and nonnegative weights.
+* `TauCeti.riemannianVolume_image_eq_setLIntegral_riemannianJacobian_of_injOn`: the image volume
+  of a null-measurable injective carrier equals its Jacobian integral.
 * `TauCeti.le_riemannianVolume_image_of_le_norm_mfderiv`: a lower differential bound gives a
   lower image-volume bound.
 * `TauCeti.riemannianVolume_image_le_of_norm_mfderiv_le`: an upper differential bound gives an
@@ -55,19 +57,21 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   [MeasurableSpace M] [BorelSpace M] [LindelofSpace M]
   {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
   [MeasurableSpace V] [BorelSpace V]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+  [MeasurableSpace F] [BorelSpace F]
 
 /-- A map differentiable at every point of `s` sends an almost-everywhere equal subset `t`
 to an almost-everywhere equal image, provided the target dimension is at least the source
 dimension. No injectivity or measurability of either carrier is required. -/
 theorem image_ae_eq_image_of_subset_of_mdifferentiableAt
-    (hdim : Module.finrank ℝ V ≤ Module.finrank ℝ E) {σ : V → M} {s t : Set V}
-    (hts : t ⊆ s) (htae : t =ᵐ[volume] s)
-    (hσ : ∀ y ∈ s, MDifferentiableAt 𝓘(ℝ, V) I σ y) :
+    (hdim : Module.finrank ℝ F ≤ Module.finrank ℝ E) {σ : F → M} {s t : Set F}
+    {μ : Measure F} [μ.IsAddHaarMeasure] (hts : t ⊆ s) (htae : t =ᵐ[μ] s)
+    (hσ : ∀ y ∈ s, MDifferentiableAt 𝓘(ℝ, F) I σ y) :
     σ '' s =ᵐ[riemannianVolume I M] σ '' t := by
   let _ : MeasurableSpace E := borel E
   have : BorelSpace E := ⟨rfl⟩
-  have hnull : IsNullSet 𝓘(ℝ, V) (s \ t) :=
-    (isNullSet_modelWithCornersSelf_iff volume).2 (ae_subset.1 htae.symm.subset)
+  have hnull : IsNullSet 𝓘(ℝ, F) (s \ t) :=
+    (isNullSet_modelWithCornersSelf_iff μ).2 (ae_subset.1 htae.symm.subset)
   have hz : riemannianVolume I M (σ '' (s \ t)) = 0 :=
     (hnull.image_of_mdifferentiableOn hdim fun y hy ↦
       (hσ y hy.1).mdifferentiableWithinAt).riemannianVolume_eq_zero
@@ -90,21 +94,36 @@ theorem nullMeasurableSet_image_of_injOn_mdifferentiableAt
       (fun y hy ↦ (hσ y (hts hy)).continuousAt.continuousWithinAt) (hinj.mono hts)
   exact ⟨σ '' t, hm, image_ae_eq_image_of_subset_of_mdifferentiableAt hdim hts htae hσ⟩
 
+omit [FiniteDimensional ℝ F] in
+/-- Change of variables on a null-measurable injective carrier for a map differentiable
+at every point of the carrier. The basis is arbitrary, and the nonnegative weight need not
+be measurable. -/
+theorem _root_.Module.Basis.setLIntegral_riemannianVolume_image_of_injOn₀
+    {ι : Type*} [Fintype ι] [DecidableEq ι] (b : Module.Basis ι ℝ F)
+    (hdim : Module.finrank ℝ F = Module.finrank ℝ E) {f : F → M} {s : Set F}
+    (hs : NullMeasurableSet s b.addHaar) (hinj : InjOn f s)
+    (hf : ∀ x ∈ s, MDifferentiableAt 𝓘(ℝ, F) I f x) (φ : M → ℝ≥0∞) :
+    ∫⁻ y in f '' s, φ y ∂riemannianVolume I M =
+      ∫⁻ x in s, ENNReal.ofReal (riemannianJacobian (I := I) b f x) * φ (f x) ∂b.addHaar := by
+  have : FiniteDimensional ℝ F := b.finiteDimensional_of_finite
+  obtain ⟨t, hts, ht, htae⟩ := hs.exists_measurable_subset_ae_eq
+  have heq := image_ae_eq_image_of_subset_of_mdifferentiableAt hdim.le hts htae hf
+  rw [setLIntegral_congr heq, ← setLIntegral_congr htae]
+  exact b.setLIntegral_riemannianVolume_image_of_injOn hdim ht (hinj.mono hts)
+    (fun x hx ↦ hf x (hts hx)) φ
+
 /-- The volume of the image of an injective map differentiable at every point of a
 null-measurable carrier equals the Riemannian Jacobian integral in equal dimensions. -/
-theorem riemannianVolume_image_eq_lintegral_of_injOn
+theorem riemannianVolume_image_eq_setLIntegral_riemannianJacobian_of_injOn
     (hdim : Module.finrank ℝ V = Module.finrank ℝ E) {σ : V → M} {s : Set V}
     (hs : NullMeasurableSet s volume) (hinj : InjOn σ s)
     (hσ : ∀ y ∈ s, MDifferentiableAt 𝓘(ℝ, V) I σ y) :
     riemannianVolume I M (σ '' s) =
       ∫⁻ y in s, ENNReal.ofReal (riemannianJacobian (I := I)
         (stdOrthonormalBasis ℝ V).toBasis σ y) := by
-  obtain ⟨t, hts, ht, htae⟩ := hs.exists_measurable_subset_ae_eq
-  have heq := image_ae_eq_image_of_subset_of_mdifferentiableAt hdim.le hts htae hσ
-  rw [measure_congr heq, ← setLIntegral_congr htae]
   simpa only [setLIntegral_one, OrthonormalBasis.addHaar_eq_volume, mul_one] using
-    (stdOrthonormalBasis ℝ V).toBasis.setLIntegral_riemannianVolume_image_of_injOn
-      hdim ht (hinj.mono hts) (fun y hy ↦ hσ y (hts hy)) (fun _ ↦ 1)
+    (stdOrthonormalBasis ℝ V).toBasis.setLIntegral_riemannianVolume_image_of_injOn₀
+      hdim (by simpa only [OrthonormalBasis.addHaar_eq_volume] using hs) hinj hσ (fun _ ↦ 1)
 
 /-- An injective map differentiable at every point of a null-measurable carrier `s`, between
 spaces of equal dimension, has image volume at least `c ^ n * volume s` if its differential
@@ -116,7 +135,8 @@ theorem le_riemannianVolume_image_of_le_norm_mfderiv
     (hc : ∀ y ∈ s, ∀ v : V, (c : ℝ) * ‖v‖ ≤ ‖mfderiv 𝓘(ℝ, V) I σ y v‖) :
     ENNReal.ofReal ((c : ℝ) ^ Module.finrank ℝ V) * volume s ≤
       riemannianVolume I M (σ '' s) := by
-  rw [riemannianVolume_image_eq_lintegral_of_injOn hdim hs hinj hσ, ← setLIntegral_const]
+  rw [riemannianVolume_image_eq_setLIntegral_riemannianJacobian_of_injOn hdim hs hinj hσ,
+    ← setLIntegral_const]
   refine lintegral_mono_ae ((ae_restrict_mem₀ hs).mono fun y hy ↦ ?_)
   rw [riemannianJacobian_eq_normDet]
   exact ENNReal.ofReal_le_ofReal
@@ -131,7 +151,8 @@ theorem riemannianVolume_image_le_of_norm_mfderiv_le
     (hσ : ∀ y ∈ s, MDifferentiableAt 𝓘(ℝ, V) I σ y) {C : ℝ}
     (hC : ∀ y ∈ s, ∀ v : V, ‖mfderiv 𝓘(ℝ, V) I σ y v‖ ≤ C * ‖v‖) :
     riemannianVolume I M (σ '' s) ≤ ENNReal.ofReal (C ^ Module.finrank ℝ V) * volume s := by
-  rw [riemannianVolume_image_eq_lintegral_of_injOn hdim hs hinj hσ, ← setLIntegral_const]
+  rw [riemannianVolume_image_eq_setLIntegral_riemannianJacobian_of_injOn hdim hs hinj hσ,
+    ← setLIntegral_const]
   refine lintegral_mono_ae ((ae_restrict_mem₀ hs).mono fun y hy ↦ ?_)
   rw [riemannianJacobian_eq_normDet]
   exact ENNReal.ofReal_le_ofReal (LinearMap.normDet_le_pow_finrank_of_norm_le _ (hC y hy))
