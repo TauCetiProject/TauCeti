@@ -59,7 +59,7 @@ instance instMulOpposite : CStarModule Aᵐᵒᵖ A where
   inner_add_right := by simp [mul_add]
   inner_self_nonneg := op_nonneg.mpr (star_mul_self_nonneg _)
   inner_self := by simp
-  inner_op_smul_right := by simp [smul_eq_mul_unop, mul_assoc]
+  inner_smul_right := by simp [smul_eq_mul_unop, mul_assoc]
   inner_smul_right_complex := by simp [mul_smul_comm]
   star_inner _ _ := by simp
   norm_eq_sqrt_norm_inner_self x := by

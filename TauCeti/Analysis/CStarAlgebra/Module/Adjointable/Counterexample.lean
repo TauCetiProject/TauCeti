@@ -63,7 +63,7 @@ theorem exists_continuousLinearMap_smul_not_adjointable :
       inner_self_nonneg {x} := CStarModule.inner_self_nonneg (A := C(I, ℂ)ᵐᵒᵖ) (x := x.val)
       inner_self {x} :=
         (CStarModule.inner_self (A := C(I, ℂ)ᵐᵒᵖ) (x := x.val)).trans Submodule.coe_eq_zero
-      inner_op_smul_right {a x y} :=
+      inner_smul_right {a x y} :=
         CStarModule.inner_smul_right (A := C(I, ℂ)ᵐᵒᵖ) (a := a) (x := x.val) (y := y.val)
       inner_smul_right_complex {z x y} :=
         CStarModule.inner_smul_right_complex (A := C(I, ℂ)ᵐᵒᵖ) (z := z) (x := x.val) (y := y.val)

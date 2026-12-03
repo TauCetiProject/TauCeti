@@ -127,7 +127,7 @@ instance [FiniteDimensional K V] [FiniteDimensional K (N ⧸ range f)] :
   -- `coker (f.prod g)` sits between `ker (fst)`, a copy of `V`, and `coker (fst ∘ₗ f.prod g)`,
   -- which is `coker f` since `fst ∘ₗ f.prod g = f`.
   have : FiniteDimensional K (N ⧸ range (fst K N V ∘ₗ f.prod g)) := by
-    rw [fst_prod]
+    rw [LinearMap.fst_comp_prod]
     infer_instance
   ((f.prod g).exact_kerToCoker_cokerToCokerComp (fst K N V)).moduleFinite
 

@@ -155,7 +155,8 @@ variable [HasFilteredColimitsOfSize.{w, w} C] [AB5OfSize.{w, w} C] [WeaklyLocall
 private noncomputable abbrev colimitShortComplex
     (S : ShortComplex (KPresheaf (CochainComplex C ℤ) X)) (K : Compacts X) :
     ShortComplex (CochainComplex C ℤ) :=
-  ShortComplex.mk (colim.map (Functor.whiskerLeft (Set.subtypeVal_monotone K.compactNhds).functor.op S.f))
+  ShortComplex.mk
+    (colim.map (Functor.whiskerLeft (Set.subtypeVal_monotone K.compactNhds).functor.op S.f))
     (colim.map (Functor.whiskerLeft (Set.subtypeVal_monotone K.compactNhds).functor.op S.g))
     (colimit.hom_ext fun L ↦ by simp [f_app_comp_g_app_assoc])
 

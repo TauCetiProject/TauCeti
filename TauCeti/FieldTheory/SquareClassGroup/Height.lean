@@ -149,7 +149,8 @@ theorem oddSupport_eq_empty_iff_mk_mem_selmerGroup (u : Kˣ) :
     exact h v
   · have := h v (Set.notMem_empty v)
     rw [HeightOneSpectrum.valuationOfNeZeroMod_mk_eq_one_iff,
-      ← HeightOneSpectrum.toAdd_valuationOfNeZero_eq_log, Nat.cast_ofNat, ← even_iff_two_dvd] at this
+      ← HeightOneSpectrum.toAdd_valuationOfNeZero_eq_log, Nat.cast_ofNat,
+      ← even_iff_two_dvd] at this
     exact Int.not_odd_iff_even.mpr this hv
 
 /-- **The fibres of the odd support are the cosets of `K(∅, 2)`**: two units have the same odd

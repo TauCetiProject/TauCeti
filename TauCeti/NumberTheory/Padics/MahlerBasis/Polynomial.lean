@@ -60,7 +60,7 @@ theorem pow_smul_eq_sum_mahlerTerm (k : ℕ) (a : E) :
   intro n _
   apply ContinuousMap.ext
   intro x
-  simp only [ContinuousMap.smul_apply', smul_apply, ContinuousMap.const_apply,
+  simp only [ContinuousMap.smul_apply', _root_.smul_apply, ContinuousMap.const_apply,
     mahlerTerm_apply]
   rw [smul_assoc, smul_comm (n.factorial * k.stirlingSecond n) ((mahler n) x) a]
 
@@ -98,7 +98,7 @@ theorem mahlerEquiv_toContinuousMap_apply (P : ℤ_[p][X]) (n : ℕ) :
       P.coeff k • (ContinuousMap.id ℤ_[p]) ^ k := by
     apply ContinuousMap.ext
     intro x
-    simpa [Polynomial.sum, smul_apply] using P.eval_eq_sum (x := x)
+    simpa [Polynomial.sum, _root_.smul_apply] using P.eval_eq_sum (x := x)
   rw [hP]
   simp [PadicInt.mahlerEquiv_id_pow_apply]
 
