@@ -110,18 +110,6 @@ variable (hX : IsBottAdaptedPseudoGradient f X) (hπ : ContMDiff 𝓘(ℝ, F) �
   (hreg : ∀ z, IsRegularPoint 𝓘(ℝ, F) 𝓘(ℝ, E) π z)
 include hX hπ hreg
 
-omit [FiniteDimensional ℝ E] [FiniteDimensional ℝ F] [IsManifold 𝓘(ℝ, F) ∞ Z] in
-/-- The preimage of a piece of the critical set of `f` is a piece of the critical set of `f ∘ π`:
-near each of its points, every critical point of `f ∘ π` lies over a critical point of `f` near a
-point of `S`, hence over `S`. -/
-private theorem eventually_mem_preimage
-    (hSo : ∀ p ∈ S, ∀ᶠ q in 𝓝 p, mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f q = 0 → q ∈ S) :
-    ∀ p ∈ π ⁻¹' S, ∀ᶠ q in 𝓝 p, mfderiv 𝓘(ℝ, F) 𝓘(ℝ) (f ∘ π) q = 0 → q ∈ π ⁻¹' S :=
-  fun p hp ↦ ((hπ.continuous.tendsto p).eventually (hSo _ hp)).mono fun q hq h0 ↦ hq <|
-    mem_criticalPoints_iff_mfderiv_eq_zero.1 <| ((hreg q).mem_criticalPoints_comp_iff
-      ((hπ q).mdifferentiableAt two_ne_zero) (hX.mdifferentiable (π q))).1
-        (mem_criticalPoints_iff_mfderiv_eq_zero.2 h0)
-
 omit [FiniteDimensional ℝ E] [IsManifold 𝓘(ℝ, F) ∞ Z] in
 /-- At a critical point `p` of `f ∘ π`, the point `π p` is critical for `f`, and the Morse indices
 of `f ∘ π` at `p` and of `f` at `π p` agree, as do those of their negatives. -/
@@ -222,7 +210,8 @@ theorem span_mtangentConeAt_biUnion_stableSet_preimage (hS : ∀ p ∈ S, f p = 
       ← hX.apply_stableEndpoint hY (hπ.mdifferentiable two_ne_zero) hYX,
       hY.stableEndpoint_eq_iff_mem_stableSet.2 hzp]
   have hup := hY.finrank_span_mtangentConeAt_biUnion_stableSet_add_manifoldMorseIndex
-    (fun p hp ↦ hS _ hp) (hX.eventually_mem_preimage hπ hreg hSo) hp hzp
+    (fun p hp ↦ hS _ hp) (eventually_mem_preimage_of_mfderiv_eq_zero
+      (hπ.mdifferentiable two_ne_zero) hreg hX.mdifferentiable hSo) hp hzp
   have hdown :=
     hX.finrank_span_mtangentConeAt_biUnion_stableSet_add_manifoldMorseIndex hS hSo hp hπz
   rw [hX.biUnion_stableSet_preimage hY (hπ.mdifferentiable two_ne_zero) hYX S] at hup ⊢
@@ -248,7 +237,8 @@ theorem span_mtangentConeAt_biUnion_unstableSet_preimage (hS : ∀ p ∈ S, f p 
       ← hX.apply_unstableEndpoint hY (hπ.mdifferentiable two_ne_zero) hYX,
       hY.unstableEndpoint_eq_iff_mem_unstableSet.2 hzp]
   have hup := hY.finrank_span_mtangentConeAt_biUnion_unstableSet_add_manifoldMorseIndex_neg
-    (fun p hp ↦ hS _ hp) (hX.eventually_mem_preimage hπ hreg hSo) hp hzp
+    (fun p hp ↦ hS _ hp) (eventually_mem_preimage_of_mfderiv_eq_zero
+      (hπ.mdifferentiable two_ne_zero) hreg hX.mdifferentiable hSo) hp hzp
   have hdown :=
     hX.finrank_span_mtangentConeAt_biUnion_unstableSet_add_manifoldMorseIndex_neg hS hSo hp hπz
   rw [hX.biUnion_unstableSet_preimage hY (hπ.mdifferentiable two_ne_zero) hYX S] at hup ⊢
@@ -296,14 +286,6 @@ theorem biUnion_unstableSet_inter_biUnion_stableSet_preimage_singleton
 
 namespace IsMorseSmale
 
-omit [FiniteDimensional ℝ E] [CompactSpace B] [T2Space B] in
-/-- A critical point of a Morse function is a piece of its critical set. -/
-private theorem eventually_mem_singleton (hf : IsMorse 𝓘(ℝ, E) f) (a : B) :
-    ∀ p ∈ ({a} : Set B), ∀ᶠ q in 𝓝 p, mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f q = 0 → q ∈ ({a} : Set B) := by
-  rintro p rfl
-  exact (hf.eventually_eq_of_mem_criticalPoints p).mono fun q hq h0 ↦
-    hq (mem_criticalPoints_iff_mfderiv_eq_zero.2 h0)
-
 variable {hX : IsAdaptedPseudoGradient f X} (h : hX.IsMorseSmale) (hf : IsMorse 𝓘(ℝ, E) f)
   (hY : IsBottAdaptedPseudoGradient (f ∘ π) Y) (hπ : ContMDiff 𝓘(ℝ, F) 𝓘(ℝ, E) 2 π)
   (hreg : ∀ z, IsRegularPoint 𝓘(ℝ, F) 𝓘(ℝ, E) π z)
@@ -324,8 +306,9 @@ theorem span_mtangentConeAt_preimage_sup_eq_top {a b : B}
       (hπ.mdifferentiable two_ne_zero) hYX a b]
   rw [hX.isBottAdaptedPseudoGradient.span_mtangentConeAt_preimage_sup_eq_top_iff hY hπ hYX hreg
     (c := f a) (d := f b) (fun _ hp ↦ by rw [mem_singleton_iff.1 hp])
-    (eventually_mem_singleton hf a) (fun _ hq ↦ by rw [mem_singleton_iff.1 hq])
-    (eventually_mem_singleton hf b) hz]
+    (hf.eventually_mem_singleton_of_mfderiv_eq_zero a)
+    (fun _ hq ↦ by rw [mem_singleton_iff.1 hq])
+    (hf.eventually_mem_singleton_of_mfderiv_eq_zero b) hz]
   simp only [biUnion_singleton, hX.isBottAdaptedPseudoGradient_flow]
   exact h.span_mtangentConeAt_sup_eq_top hπz
 
@@ -364,9 +347,11 @@ theorem exists_isManifold_isSmoothEmbedding_preimage {a b : B}
   replace hna := hna.manifoldMorseIndex_neg_add_manifoldMorseIndex_eq_finrank
   exact hY.exists_isManifold_isSmoothEmbedding_biUnion_unstableSet_inter_biUnion_stableSet
     (c := f a) (d := f b) (fun _ hp ↦ by rw [comp_apply, mem_singleton_iff.1 hp])
-    (hX'.eventually_mem_preimage hπ hreg (eventually_mem_singleton hf a))
+    (eventually_mem_preimage_of_mfderiv_eq_zero (hπ.mdifferentiable two_ne_zero) hreg
+      hX'.mdifferentiable (hf.eventually_mem_singleton_of_mfderiv_eq_zero a))
     (fun _ hq ↦ by rw [comp_apply, mem_singleton_iff.1 hq])
-    (hX'.eventually_mem_preimage hπ hreg (eventually_mem_singleton hf b))
+    (eventually_mem_preimage_of_mfderiv_eq_zero (hπ.mdifferentiable two_ne_zero) hreg
+      hX'.mdifferentiable (hf.eventually_mem_singleton_of_mfderiv_eq_zero b))
     (fun p hp ↦ (hind a p hp ha).2) (fun q hq ↦ (hind b q hq hb).1)
     (fun y hy ↦ span_mtangentConeAt_preimage_sup_eq_top h hf hY hπ hreg hYX hy)
     (by omega)
