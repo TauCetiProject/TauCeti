@@ -43,10 +43,11 @@ A cruder bound needs no interpolation parameter: `‖f‖_p ≤ max (‖f‖_{p�
 (`MeasureTheory.eLpNorm_le_max_of_le_of_le`), from logarithmic convexity since
 `‖f‖_{p₀} ^ (1 - θ) ‖f‖_{p₁} ^ θ` is at most the maximum.
 
-Dually, `Lᵖ ⊆ L^{p₀} + L^{p₁}` for `p₀ ≤ p ≤ p₁`: every `f ∈ Lᵖ` is almost everywhere a sum `g + h`
-with `‖g‖_{p₀} ≤ ‖f‖_p` and `‖h‖_{p₁} ≤ ‖f‖_p` (`MeasureTheory.MemLp.exists_add_ae_eq_of_le_of_le`,
-and `MeasureTheory.Lp.exists_add_ae_eq_of_le_of_le` for elements of `Lᵖ`). The part of `f` where
-`‖f‖` exceeds `‖f‖_p` and the part where it does not are such a pair
+Dually, `Lᵖ ⊆ L^{p₀} + L^{p₁}` for `0 < p₀ ≤ p ≤ p₁`: every `f ∈ Lᵖ` is almost everywhere a sum
+`g + h` with `‖g‖_{p₀} ≤ ‖f‖_p` and `‖h‖_{p₁} ≤ ‖f‖_p`
+(`MeasureTheory.MemLp.exists_add_ae_eq_of_le_of_le`, and
+`MeasureTheory.Lp.exists_add_ae_eq_of_le_of_le` for elements of `Lᵖ`). The part of `f` where `‖f‖`
+exceeds `‖f‖_p` and the part where it does not are such a pair
 (`MeasureTheory.eLpNorm_indicator_eLpNorm_lt_enorm_le`,
 `MeasureTheory.eLpNorm_indicator_enorm_le_eLpNorm_le`). Together the two inclusions make `Lᵖ` an
 intermediate space of the couple `(L^{p₀}, L^{p₁})`. For a split at an arbitrary height `h`,
@@ -226,27 +227,29 @@ theorem memLp_indicator_of_setLIntegral_rpow_ne_top {f : α → E} (hf : AEStron
   exact ENNReal.rpow_lt_top_of_nonneg (by positivity) hfin
 
 /-- A function in `Lᵖ` is the sum of a function in `L^{p₀}` and a function in `L^{p₁}` for every
-`p₀ ≤ p ≤ p₁`, each of norm at most `‖f‖_p`. This is the inclusion `Lᵖ ⊆ L^{p₀} + L^{p₁}`. -/
+`0 < p₀ ≤ p ≤ p₁`, each of norm at most `‖f‖_p`. This is the inclusion `Lᵖ ⊆ L^{p₀} + L^{p₁}`. -/
 theorem MemLp.exists_add_ae_eq_of_le_of_le {f : α → E} {p₀ p p₁ : ℝ≥0∞} (hf : MemLp f p μ)
-    (h₀ : p₀ ≤ p) (h₁ : p ≤ p₁) :
+    (hp₀ : p₀ ≠ 0) (h₀ : p₀ ≤ p) (h₁ : p ≤ p₁) :
     ∃ g h : α → E, MemLp g p₀ μ ∧ eLpNorm g p₀ μ ≤ eLpNorm f p μ ∧
       MemLp h p₁ μ ∧ eLpNorm h p₁ μ ≤ eLpNorm f p μ ∧ g + h =ᵐ[μ] f := by
   -- Split `f` at the level `‖f‖_p`.
   have hf' := hf.aestronglyMeasurable
   have hg := eLpNorm_indicator_eLpNorm_lt_enorm_le hf' h₀
   have hh := eLpNorm_indicator_enorm_le_eLpNorm_le hf' h₁
-  refine ⟨_, _, hg.trans_lt hf.eLpNorm_lt_top, hg, hh.trans_lt hf.eLpNorm_lt_top, hh,
+  have hp₁ : p₁ ≠ 0 := (hp₀.bot_lt.trans_le (h₀.trans h₁)).ne'
+  refine ⟨_, _, (memLp_iff_eLpNorm_of_ne_zero hp₀).2 (hg.trans_lt hf.eLpNorm_lt_top), hg,
+    (memLp_iff_eLpNorm_of_ne_zero hp₁).2 (hh.trans_lt hf.eLpNorm_lt_top), hh,
     Filter.Eventually.of_forall fun x => ?_⟩
   by_cases hx : eLpNorm f p μ < ‖f x‖ₑ
   · simp [hx, not_le.2 hx]
   · simp [hx, not_lt.1 hx]
 
 /-- An element of `Lᵖ` is the sum of an element of `L^{p₀}` and an element of `L^{p₁}` for every
-`p₀ ≤ p ≤ p₁`, each of norm at most `‖f‖_p`. -/
-theorem Lp.exists_add_ae_eq_of_le_of_le {p₀ p p₁ : ℝ≥0∞} (f : Lp E p μ) (h₀ : p₀ ≤ p)
-    (h₁ : p ≤ p₁) :
+`0 < p₀ ≤ p ≤ p₁`, each of norm at most `‖f‖_p`. -/
+theorem Lp.exists_add_ae_eq_of_le_of_le {p₀ p p₁ : ℝ≥0∞} (f : Lp E p μ) (hp₀ : p₀ ≠ 0)
+    (h₀ : p₀ ≤ p) (h₁ : p ≤ p₁) :
     ∃ (g : Lp E p₀ μ) (h : Lp E p₁ μ), ⇑g + ⇑h =ᵐ[μ] f ∧ ‖g‖ ≤ ‖f‖ ∧ ‖h‖ ≤ ‖f‖ := by
-  obtain ⟨g, h, hg, hgf, hh, hhf, hgh⟩ := (Lp.memLp f).exists_add_ae_eq_of_le_of_le h₀ h₁
+  obtain ⟨g, h, hg, hgf, hh, hhf, hgh⟩ := (Lp.memLp f).exists_add_ae_eq_of_le_of_le hp₀ h₀ h₁
   refine ⟨hg.toLp g, hh.toLp h, ?_, ?_, ?_⟩
   · filter_upwards [hg.coeFn_toLp, hh.coeFn_toLp, hgh] with a ha hb hab
     rw [Pi.add_apply, ha, hb]
