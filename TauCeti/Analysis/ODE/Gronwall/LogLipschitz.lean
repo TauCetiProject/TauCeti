@@ -355,7 +355,7 @@ theorem eqOn_zero_of_le_integral_mul_one_add_posLog_inv {D : ℝ → ℝ} {a b :
   have hg : ContinuousOn g (Icc a b) :=
     continuousOn_const.mul (continuousOn_mul_one_add_posLog_inv.comp hD fun s hs ↦ hD₀ s hs)
   have hg₀ (s : ℝ) (hs : s ∈ Icc a b) : 0 ≤ g s :=
-    mul_nonneg C.coe_nonneg (mul_nonneg (hD₀ s hs) (add_nonneg zero_le_one Real.posLog_nonneg))
+    mul_nonneg C.coe_nonneg (mul_one_add_posLog_inv_nonneg (hD₀ s hs))
   have hsub : Icc a t ⊆ Icc a b := Icc_subset_Icc_right ht.2
   set F : ℝ → ℝ := fun s ↦ ∫ r in a..s, g r
   have hF₀ (s : ℝ) (hs : s ∈ Icc a t) : 0 ≤ F s :=

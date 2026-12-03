@@ -11,6 +11,7 @@ public import Mathlib.Analysis.SpecialFunctions.Log.PosLog
 public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 public import TauCeti.Topology.MetricSpace.LogLipschitz
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
+import TauCeti.MeasureTheory.Function.EssSup
 import TauCeti.MeasureTheory.Integral.NormRpow
 import TauCeti.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 
@@ -426,9 +427,7 @@ private lemma integral_norm_smul_sub_smul_le (hω : Integrable ω) (hM : ∀ᵐ 
         dist x y / π * ∫ z, ‖ω z‖) := by
   set r := dist x y
   have hr : 0 < r := dist_pos.2 hxy
-  have hM0 : 0 ≤ M := by
-    obtain ⟨z, hz⟩ := hM.exists
-    exact (norm_nonneg _).trans hz
+  have hM0 : 0 ≤ M := TauCeti.nonneg_of_ae_abs_le hM
   set ρ := max 1 (2 * r)
   have hF : Integrable fun z ↦
       ‖ω z • o.biotSavartKernel (x - z) - ω z • o.biotSavartKernel (y - z)‖ :=
@@ -460,9 +459,7 @@ theorem integral_norm_mul_norm_biotSavartKernel_sub_le (hω : Integrable ω)
   set r := dist x y
   have hr : 0 < r := dist_pos.2 hxy
   have hA : 0 ≤ A := integral_nonneg fun _ ↦ norm_nonneg _
-  have hM0 : 0 ≤ M := by
-    obtain ⟨z, hz⟩ := hM.exists
-    exact (norm_nonneg _).trans hz
+  have hM0 : 0 ≤ M := TauCeti.nonneg_of_ae_abs_le hM
   have hL : 0 ≤ log⁺ r⁻¹ := Real.posLog_nonneg
   have hπ : r / π ≤ r := div_le_self hr.le (by linarith [Real.two_le_pi])
   calc ∫ z, ‖ω z‖ * ‖o.biotSavartKernel (x - z) - o.biotSavartKernel (y - z)‖

@@ -37,10 +37,11 @@ by upper bounds.
   `0 ≤ x ≤ x'` and `0 ≤ y ≤ y'`.
 * `Real.mul_one_add_posLog_div_le_one_add`: `x * (1 + log⁺ (y / x)) ≤ 1 + x * (1 + log⁺ y)` for
   `0 ≤ x`.
-* `Real.mul_one_add_posLog_inv_of_le_one`, `Real.continuousOn_mul_one_add_posLog_inv` and
-  `Real.mul_one_add_posLog_inv_le`: the log-Lipschitz modulus `r * (1 + log⁺ r⁻¹)` is
-  `r * (1 - log r)` on `[0, 1]`, it is continuous on `[0, ∞)`, and it lies below the affine
-  function `(1 - log ε) * (r + ε)` for every `ε ∈ (0, 1]`.
+* `Real.mul_one_add_posLog_inv_nonneg`, `Real.mul_one_add_posLog_inv_of_le_one`,
+  `Real.continuousOn_mul_one_add_posLog_inv` and `Real.mul_one_add_posLog_inv_le`: the
+  log-Lipschitz modulus `r * (1 + log⁺ r⁻¹)` is nonnegative on `[0, ∞)`, it is `r * (1 - log r)`
+  on `[0, 1]`, it is continuous on `[0, ∞)`, and it lies below the affine function
+  `(1 - log ε) * (r + ε)` for every `ε ∈ (0, 1]`.
 * `Complex.neg_log_norm_one_sub_le_posLog_one_div_abs_one_sub_norm`:
   `-log ‖1 - w‖ ≤ log⁺ (1 / |1 - ‖w‖|)` for `‖w‖ ≠ 1`.
 -/
@@ -105,6 +106,10 @@ theorem mul_one_add_posLog_div_le_one_add {x : ℝ} (hx : 0 ≤ x) (y : ℝ) :
     gcongr
     exact posLog_mul
   linarith
+
+/-- The log-Lipschitz modulus `r * (1 + log⁺ r⁻¹)` is nonnegative on `[0, ∞)`. -/
+theorem mul_one_add_posLog_inv_nonneg {r : ℝ} (hr : 0 ≤ r) : 0 ≤ r * (1 + log⁺ r⁻¹) :=
+  mul_nonneg hr (add_nonneg zero_le_one posLog_nonneg)
 
 /-- On `[0, 1]` the log-Lipschitz modulus `r * (1 + log⁺ r⁻¹)` is `r * (1 - log r)`. -/
 theorem mul_one_add_posLog_inv_of_le_one {r : ℝ} (hr : 0 ≤ r) (hr₁ : r ≤ 1) :

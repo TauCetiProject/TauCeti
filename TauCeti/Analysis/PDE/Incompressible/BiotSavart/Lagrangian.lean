@@ -8,11 +8,14 @@ module
 public import Mathlib.Dynamics.Ergodic.MeasurePreserving
 public import TauCeti.Analysis.PDE.Incompressible.BiotSavart.Basic
 public import TauCeti.Dynamics.Flow.Interval
+import TauCeti.Analysis.Convolution.Basic
 import TauCeti.Analysis.ODE.Gronwall.LogLipschitz
 import TauCeti.Analysis.PDE.Incompressible.BiotSavart.Planar
 import TauCeti.Analysis.PDE.Incompressible.VolumePreservation
 import TauCeti.Analysis.SpecialFunctions.Log.PosLog
 import TauCeti.Dynamics.Flow.LogLipschitz
+import TauCeti.MeasureTheory.Function.EssSup
+import TauCeti.MeasureTheory.Integral.PosLog
 
 /-!
 # Uniqueness of Lagrangian vorticities in the plane
@@ -29,7 +32,14 @@ Lagrangian evolution is determined by `ω₀`: two of them have the same flow on
 
 Since each time map preserves area, the velocity can be written in Lagrangian coordinates,
 `u t p = ∫ ω₀ x K (p - φ t x) dx`
-(`Orientation.convolution_biotSavartKernel_eq_integral_comp`).
+(`Orientation.convolution_biotSavartKernel_eq_integral_comp`, the Biot–Savart case of
+`MeasureTheory.MeasurePreserving.convolution_eq_integral_comp`).
+
+At a single time, two vorticities carried from `ω₀` by area-preserving maps `φ₁` and `φ₂` have
+velocities whose difference along the two families of positions, in the mean weighted by `|ω₀|`,
+is at most `14 (A + M) (A + 1) ℓ(D)`, where `D = ∫ |ω₀ x| ‖φ₁ x - φ₂ x‖ dx`
+(`Orientation.lintegral_enorm_mul_edist_convolution_biotSavartKernel_le`). This stability estimate
+drives the uniqueness argument below.
 
 ## The argument
 
@@ -38,8 +48,11 @@ Let `(ω₁, φ₁)` and `(ω₂, φ₂)` be two Lagrangian evolutions of `ω₀
 
 `D t = ∫ |ω₀ x| ‖φ₁ t x - φ₂ t x‖ dx`
 
-be the mean distance of the two flows, weighted by the initial vorticity. Along each trajectory,
-`‖φ₁ t x - φ₂ t x‖ ≤ ∫ₐᵗ ‖u₁ s (φ₁ s x) - u₂ s (φ₂ s x)‖ ds`. Split the integrand at
+be the mean distance of the two flows, weighted by the initial vorticity. It is finite and
+continuous in time (`TauCeti.IsFlowOn.continuousOn_integral_norm_mul_dist`). Along each
+trajectory, `‖φ₁ t x - φ₂ t x‖ ≤ ∫ₐᵗ ‖u₁ s (φ₁ s x) - u₂ s (φ₂ s x)‖ ds`, and averaging against
+`|ω₀|` gives the same bound for `D t` (`TauCeti.IsFlowOn.ofReal_integral_norm_mul_dist_le`).
+Split the integrand at
 `u₁ s (φ₂ s x)`:
 
 * `‖u₁ s (φ₁ s x) - u₁ s (φ₂ s x)‖ ≤ C ℓ(‖φ₁ s x - φ₂ s x‖)`, since `u₁ s` is log-Lipschitz,
@@ -52,10 +65,12 @@ be the mean distance of the two flows, weighted by the initial vorticity. Along 
 
 The modulus `ℓ` is not concave, but `ℓ(r) ≤ (1 - log ε) (r + ε)` for `ε ∈ (0, 1]`
 (`Real.mul_one_add_posLog_inv_le`), and the choice `ε = min (D s) 1` gives
-`∫ |ω₀| ℓ(‖φ₁ s - φ₂ s‖) ≤ (A + 1) ℓ(D s)`. Hence `D t ≤ ∫ₐᵗ 2 C (A + 1) ℓ(D s) ds`, and Osgood's
-lemma (`TauCeti.eqOn_zero_of_le_integral_mul_one_add_posLog_inv`) gives `D = 0`. Then the two
-velocities agree, so the flows agree by uniqueness of the flow of a log-Lipschitz field, and the
-vorticities agree because the time maps preserve area.
+`∫ |ω₀| ℓ(‖φ₁ s - φ₂ s‖) ≤ (A + 1) ℓ(D s)`
+(`MeasureTheory.Integrable.lintegral_enorm_mul_ofReal_mul_one_add_posLog_inv_le`). Hence
+`D t ≤ ∫ₐᵗ 2 C (A + 1) ℓ(D s) ds`, and Osgood's lemma
+(`TauCeti.eqOn_zero_of_le_integral_mul_one_add_posLog_inv`) gives `D = 0`. Then the two velocities
+agree, so the flows agree by uniqueness of the flow of a log-Lipschitz field, and the vorticities
+agree because the time maps preserve area.
 
 ## References
 
@@ -89,12 +104,8 @@ with the vorticity it carries. -/
 theorem convolution_biotSavartKernel_eq_integral_comp {ω ω₀ : E → ℝ} {φ : E → E}
     (hφ : MeasurePreserving φ) (hω : AEStronglyMeasurable ω) (h : ω ∘ φ =ᵐ[volume] ω₀) (p : E) :
     (ω ⋆[lsmul ℝ ℝ] o.biotSavartKernel) p = ∫ x, ω₀ x • o.biotSavartKernel (p - φ x) := by
-  have hm : AEStronglyMeasurable (fun z ↦ ω z • o.biotSavartKernel (p - z)) :=
-    hω.smul (by fun_prop : Measurable fun z ↦ o.biotSavartKernel (p - z)).aestronglyMeasurable
-  have hmap := integral_map (μ := volume) hφ.aemeasurable (by rw [hφ.map_eq]; exact hm)
-  rw [hφ.map_eq] at hmap
-  rw [convolution_lsmul, hmap]
-  exact integral_congr_ae (h.mono fun x hx ↦ by dsimp only; rw [← hx]; rfl)
+  simpa only [lsmul_apply] using hφ.convolution_eq_integral_comp (lsmul ℝ ℝ) hω
+    o.measurable_biotSavartKernel.aestronglyMeasurable h p
 
 section Uniqueness
 
@@ -111,8 +122,7 @@ private lemma lintegral_enorm_mul_enorm_biotSavartKernel_sub_le {ω : E → ℝ}
     ((o.convolutionExistsAt_biotSavartKernel hω hM x).integrable.sub
       (o.convolutionExistsAt_biotSavartKernel hω hM y).integrable).norm.congr
       (.of_forall fun z ↦ by simp only [lsmul_apply, Pi.sub_apply, ← smul_sub, norm_smul])
-  have hℓ : 0 ≤ dist x y * (1 + log⁺ (dist x y)⁻¹) :=
-    mul_nonneg dist_nonneg (add_nonneg zero_le_one posLog_nonneg)
+  have hℓ : 0 ≤ dist x y * (1 + log⁺ (dist x y)⁻¹) := mul_one_add_posLog_inv_nonneg dist_nonneg
   calc ∫⁻ z, ‖ω z‖ₑ * ‖o.biotSavartKernel (z - x) - o.biotSavartKernel (z - y)‖ₑ
       = ENNReal.ofReal
           (∫ z, ‖ω z‖ * ‖o.biotSavartKernel (x - z) - o.biotSavartKernel (y - z)‖) := by
@@ -197,7 +207,7 @@ private lemma lintegral_enorm_mul_edist_convolution_comp_le (hφ₁ : MeasurePre
 area-preserving maps `φ₁` and `φ₂`, the velocities along the two families of positions differ,
 in the mean weighted by `|ω₀|`, by at most `2 ∫ |ω₀ x| C ℓ(‖φ₁ x - φ₂ x‖) dx`, with
 `C = 7 (A + M)`. -/
-private lemma lintegral_enorm_mul_edist_convolution_le (hφ₁ : MeasurePreserving φ₁)
+private lemma lintegral_enorm_mul_edist_convolution_le_two_mul (hφ₁ : MeasurePreserving φ₁)
     (hφ₂ : MeasurePreserving φ₂) (hω₁ : Integrable ω₁) (hω₂ : Integrable ω₂)
     (hA₁ : ∫ z, ‖ω₁ z‖ ≤ A) (hA₂ : ∫ z, ‖ω₂ z‖ ≤ A) (hM₁ : ∀ᵐ z, ‖ω₁ z‖ ≤ M)
     (hM₂ : ∀ᵐ z, ‖ω₂ z‖ ≤ M) (h₁ : ω₁ ∘ φ₁ =ᵐ[volume] ω₀) (h₂ : ω₂ ∘ φ₂ =ᵐ[volume] ω₀) :
@@ -217,8 +227,7 @@ private lemma lintegral_enorm_mul_edist_convolution_le (hφ₁ : MeasurePreservi
   have h1 (x : E) : edist (u₁ (φ₁ x)) (u₁ (φ₂ x)) ≤ ℓ x := by
     rw [edist_dist, dist_eq_norm]
     refine ENNReal.ofReal_le_ofReal ((o.norm_convolution_biotSavartKernel_sub_le hω₁ hM₁ _ _).trans
-      (mul_le_mul_of_nonneg_right (by linarith)
-        (mul_nonneg dist_nonneg (add_nonneg zero_le_one posLog_nonneg))))
+      (mul_le_mul_of_nonneg_right (by linarith) (mul_one_add_posLog_inv_nonneg dist_nonneg)))
   calc ∫⁻ x, ‖ω₀ x‖ₑ * edist (u₁ (φ₁ x)) (u₂ (φ₂ x))
       ≤ ∫⁻ x, (‖ω₀ x‖ₑ * ℓ x + ‖ω₀ x‖ₑ * edist (u₁ (φ₂ x)) (u₂ (φ₂ x))) :=
         lintegral_mono fun x ↦ by
@@ -232,82 +241,17 @@ private lemma lintegral_enorm_mul_edist_convolution_le (hφ₁ : MeasurePreservi
         exact add_le_add le_rfl
           (o.lintegral_enorm_mul_edist_convolution_comp_le hφ₁ hφ₂ hω₁ hω₂ hA₂ hM₁ hM₂ h₁ h₂)
 
-/-- The affine bound `ℓ(r) ≤ (1 - log ε) (r + ε)` of the modulus `ℓ(r) = r (1 + log⁺ r⁻¹)`,
-integrated against `|ω₀|`: if the mean of `δ ≥ 0` against `|ω₀|` is `D` and `A ≥ ‖ω₀‖₁`, then the
-mean of `ℓ ∘ δ` is at most `(1 - log ε) (D + A ε)` for every `ε ∈ (0, 1]`. -/
-private lemma lintegral_enorm_mul_ofReal_le_of_pos {δ : E → ℝ} {D ε : ℝ} (hω₀ : Integrable ω₀)
-    (hA : ∫ x, ‖ω₀ x‖ ≤ A) (hδ₀ : ∀ x, 0 ≤ δ x) (hD₀ : 0 ≤ D)
-    (hD : ∫⁻ x, ‖ω₀ x‖ₑ * ENNReal.ofReal (δ x) = ENNReal.ofReal D) (hε : 0 < ε) (hε₁ : ε ≤ 1) :
-    ∫⁻ x, ‖ω₀ x‖ₑ * ENNReal.ofReal (δ x * (1 + log⁺ (δ x)⁻¹)) ≤
-      ENNReal.ofReal ((1 - log ε) * (D + A * ε)) := by
-  have hA₀ : 0 ≤ A := (integral_nonneg fun _ ↦ norm_nonneg _).trans hA
-  have hW : ∫⁻ x, ‖ω₀ x‖ₑ ≤ ENNReal.ofReal A := by
-    rw [← ofReal_integral_norm_eq_lintegral_eNorm hω₀]
-    exact ENNReal.ofReal_le_ofReal hA
-  have hl : 0 ≤ 1 - log ε := by linarith [log_nonpos hε.le hε₁]
-  calc ∫⁻ x, ‖ω₀ x‖ₑ * ENNReal.ofReal (δ x * (1 + log⁺ (δ x)⁻¹))
-      ≤ ∫⁻ x, ENNReal.ofReal (1 - log ε) *
-          (‖ω₀ x‖ₑ * ENNReal.ofReal (δ x) + ENNReal.ofReal ε * ‖ω₀ x‖ₑ) :=
-        lintegral_mono fun x ↦ by
-          calc ‖ω₀ x‖ₑ * ENNReal.ofReal (δ x * (1 + log⁺ (δ x)⁻¹))
-              ≤ ‖ω₀ x‖ₑ * ENNReal.ofReal ((1 - log ε) * (δ x + ε)) :=
-                mul_le_mul_right (ENNReal.ofReal_le_ofReal
-                  (mul_one_add_posLog_inv_le (hδ₀ x) hε hε₁)) _
-            _ = _ := by
-              rw [ENNReal.ofReal_mul hl, ENNReal.ofReal_add (hδ₀ x) hε.le]
-              ring
-    _ = ENNReal.ofReal (1 - log ε) * (ENNReal.ofReal D + ENNReal.ofReal ε * ∫⁻ x, ‖ω₀ x‖ₑ) := by
-        rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top,
-          lintegral_add_right' _ (hω₀.aestronglyMeasurable.eNorm.const_mul _),
-          lintegral_const_mul' _ _ ENNReal.ofReal_ne_top, hD]
-    _ ≤ ENNReal.ofReal (1 - log ε) *
-          (ENNReal.ofReal D + ENNReal.ofReal ε * ENNReal.ofReal A) := by
-        gcongr
-    _ = ENNReal.ofReal ((1 - log ε) * (D + A * ε)) := by
-        rw [← ENNReal.ofReal_mul hε.le, ← ENNReal.ofReal_add hD₀ (by positivity),
-          ← ENNReal.ofReal_mul hl, mul_comm ε A]
-
-/-- **A substitute for Jensen's inequality.** If the mean of `δ ≥ 0` against `|ω₀|` is `D`, then
-the mean of `ℓ ∘ δ`, with `ℓ(r) = r (1 + log⁺ r⁻¹)`, is at most `(A + 1) ℓ(D)`, where
-`A ≥ ‖ω₀‖₁`. The modulus `ℓ` is not concave, so Jensen's inequality does not apply directly. -/
-private lemma lintegral_enorm_mul_ofReal_le {δ : E → ℝ} {D : ℝ} (hω₀ : Integrable ω₀)
-    (hA : ∫ x, ‖ω₀ x‖ ≤ A) (hδ : AEMeasurable δ) (hδ₀ : ∀ x, 0 ≤ δ x) (hD₀ : 0 ≤ D)
-    (hD : ∫⁻ x, ‖ω₀ x‖ₑ * ENNReal.ofReal (δ x) = ENNReal.ofReal D) :
-    ∫⁻ x, ‖ω₀ x‖ₑ * ENNReal.ofReal (δ x * (1 + log⁺ (δ x)⁻¹)) ≤
-      ENNReal.ofReal ((A + 1) * (D * (1 + log⁺ D⁻¹))) := by
-  have hA₀ : 0 ≤ A := (integral_nonneg fun _ ↦ norm_nonneg _).trans hA
-  have key {ε : ℝ} (hε : 0 < ε) (hε₁ : ε ≤ 1) :=
-    lintegral_enorm_mul_ofReal_le_of_pos hω₀ hA hδ₀ hD₀ hD hε hε₁
-  rcases hD₀.eq_or_lt with rfl | hDpos
-  · -- If `D = 0`, then `δ = 0` wherever `ω₀ ≠ 0`.
-    have h0 : ∀ᵐ x, ‖ω₀ x‖ₑ * ENNReal.ofReal (δ x) = 0 :=
-      (lintegral_eq_zero_iff' (f := fun x ↦ ‖ω₀ x‖ₑ * ENNReal.ofReal (δ x))
-        (hω₀.aestronglyMeasurable.eNorm.mul hδ.ennreal_ofReal)).1 (by rw [hD, ENNReal.ofReal_zero])
-    refine le_trans (le_of_eq ?_) zero_le
-    refine (lintegral_congr_ae (h0.mono fun x hx ↦ ?_)).trans lintegral_zero
-    rcases mul_eq_zero.1 hx with h | h
-    · simp [h]
-    · rw [ENNReal.ofReal_eq_zero] at h
-      simp [le_antisymm h (hδ₀ x)]
-  rcases le_or_gt D 1 with hD1 | hD1
-  · -- `ε = D`
-    refine (key hDpos hD1).trans (ENNReal.ofReal_le_ofReal (le_of_eq ?_))
-    rw [mul_one_add_posLog_inv_of_le_one hD₀ hD1]
-    ring
-  · -- `ε = 1`
-    refine (key one_pos le_rfl).trans (ENNReal.ofReal_le_ofReal ?_)
-    rw [log_one, (posLog_eq_zero_iff _).2 (by
-      rw [abs_inv, abs_of_pos hDpos]; exact inv_le_one_of_one_le₀ hD1.le)]
-    nlinarith
-
-/-- **The stability estimate at one time, in terms of the mean distance.** With
-`D = ∫ |ω₀ x| ‖φ₁ x - φ₂ x‖ dx`, the velocities along the two families of positions differ, in
-the mean weighted by `|ω₀|`, by at most `14 (A + M) (A + 1) ℓ(D)`. -/
-private lemma lintegral_enorm_mul_edist_convolution_le_ofReal (hφ₁ : MeasurePreserving φ₁)
+/-- **The stability estimate at one time.** Let `ω₁` and `ω₂` be vorticities bounded in `L¹` by
+`A` and in `L^∞` by `M`, carried from `ω₀` by area-preserving maps `φ₁` and `φ₂`:
+`ωᵢ (φᵢ x) = ω₀ x` for almost every `x`. With the mean distance
+`D = ∫ |ω₀ x| ‖φ₁ x - φ₂ x‖ dx` of the two families of positions, the velocities `uᵢ = ωᵢ ⋆ K`
+along them differ, in the mean weighted by `|ω₀|`, by
+`∫ |ω₀ x| ‖u₁ (φ₁ x) - u₂ (φ₂ x)‖ dx ≤ 14 (A + M) (A + 1) ℓ(D)`, with `ℓ(r) = r (1 + log⁺ r⁻¹)`.
+This is the estimate behind both the uniqueness and the construction of Lagrangian solutions. -/
+theorem lintegral_enorm_mul_edist_convolution_biotSavartKernel_le (hφ₁ : MeasurePreserving φ₁)
     (hφ₂ : MeasurePreserving φ₂) (hω₁ : Integrable ω₁) (hω₂ : Integrable ω₂)
     (hA₁ : ∫ z, ‖ω₁ z‖ ≤ A) (hA₂ : ∫ z, ‖ω₂ z‖ ≤ A) (hM₁ : ∀ᵐ z, ‖ω₁ z‖ ≤ M)
     (hM₂ : ∀ᵐ z, ‖ω₂ z‖ ≤ M) (h₁ : ω₁ ∘ φ₁ =ᵐ[volume] ω₀) (h₂ : ω₂ ∘ φ₂ =ᵐ[volume] ω₀)
-    (hω₀ : Integrable ω₀) (hA₀ : ∫ x, ‖ω₀ x‖ ≤ A)
     (hint : Integrable fun x ↦ ‖ω₀ x‖ * dist (φ₁ x) (φ₂ x)) :
     ∫⁻ x, ‖ω₀ x‖ₑ * edist ((ω₁ ⋆[lsmul ℝ ℝ] o.biotSavartKernel) (φ₁ x))
         ((ω₂ ⋆[lsmul ℝ ℝ] o.biotSavartKernel) (φ₂ x)) ≤
@@ -316,20 +260,25 @@ private lemma lintegral_enorm_mul_edist_convolution_le_ofReal (hφ₁ : MeasureP
   set D := ∫ x, ‖ω₀ x‖ * dist (φ₁ x) (φ₂ x)
   have hm₁ := hφ₁.measurable
   have hm₂ := hφ₂.measurable
+  -- `ω₀` is `ω₁` pulled back along the area-preserving map `φ₁`.
+  have hω₀ : Integrable ω₀ := (hφ₁.integrable_comp_of_integrable hω₁).congr h₁
+  have hA₀ : ∫ x, ‖ω₀ x‖ ≤ A := by
+    have hmap := integral_map (μ := volume) hφ₁.aemeasurable (f := fun y ↦ ‖ω₁ y‖)
+      (by rw [hφ₁.map_eq]; exact hω₁.aestronglyMeasurable.norm)
+    rw [hφ₁.map_eq] at hmap
+    exact (integral_congr_ae (h₁.fun_comp norm)).symm.trans_le (hmap.symm.trans_le hA₁)
   have hD₀ : 0 ≤ D := integral_nonneg fun _ ↦ by positivity
   have hA0 : 0 ≤ A := (integral_nonneg fun _ ↦ norm_nonneg _).trans hA₀
-  have hM0 : 0 ≤ M := by
-    obtain ⟨z, hz⟩ := hM₁.exists
-    exact (norm_nonneg _).trans hz
+  have hM0 : 0 ≤ M := nonneg_of_ae_abs_le hM₁
   have hC : 0 ≤ 7 * (A + M) := by positivity
   have hDl : ∫⁻ x, ‖ω₀ x‖ₑ * ENNReal.ofReal (dist (φ₁ x) (φ₂ x)) = ENNReal.ofReal D := by
     rw [ofReal_integral_eq_lintegral_ofReal hint (.of_forall fun _ ↦ by positivity)]
     exact lintegral_congr fun x ↦ by rw [ENNReal.ofReal_mul (norm_nonneg _), ofReal_norm]
-  have hJ := lintegral_enorm_mul_ofReal_le (δ := fun x ↦ dist (φ₁ x) (φ₂ x)) hω₀ hA₀
-    (by fun_prop) (fun _ ↦ dist_nonneg) hD₀ hDl
+  have hJ := hω₀.lintegral_enorm_mul_ofReal_mul_one_add_posLog_inv_le
+    (δ := fun x ↦ dist (φ₁ x) (φ₂ x)) hA₀ (by fun_prop) (fun _ ↦ dist_nonneg) hD₀ hDl
   calc _ ≤ 2 * ∫⁻ x, ‖ω₀ x‖ₑ * ENNReal.ofReal
           (7 * (A + M) * (dist (φ₁ x) (φ₂ x) * (1 + log⁺ (dist (φ₁ x) (φ₂ x))⁻¹))) :=
-        o.lintegral_enorm_mul_edist_convolution_le hφ₁ hφ₂ hω₁ hω₂ hA₁ hA₂ hM₁ hM₂ h₁ h₂
+        o.lintegral_enorm_mul_edist_convolution_le_two_mul hφ₁ hφ₂ hω₁ hω₂ hA₁ hA₂ hM₁ hM₂ h₁ h₂
     _ = 2 * ENNReal.ofReal (7 * (A + M)) * ∫⁻ x, ‖ω₀ x‖ₑ *
           ENNReal.ofReal (dist (φ₁ x) (φ₂ x) * (1 + log⁺ (dist (φ₁ x) (φ₂ x))⁻¹)) := by
         rw [mul_assoc, ← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
@@ -359,75 +308,6 @@ private lemma convolution_biotSavartKernel_eq_of_integral_eq_zero (hφ₁ : Meas
   · simp [norm_eq_zero.1 h]
   · simp [dist_eq_zero.1 h]
 
-/-- The mean distance `∫ |ω₀ x| ‖ψ₁ t x - ψ₂ t x‖ dx` of two flows with bounded velocities and
-measurable time maps is finite and continuous in time on `[a, b]`. -/
-private lemma continuousOn_integral_norm_mul_dist {a b V : ℝ} {v₁ v₂ ψ₁ ψ₂ : ℝ → E → E}
-    (hω₀ : Integrable ω₀) (hψ₁ : IsFlowOn v₁ ψ₁ a b) (hψ₂ : IsFlowOn v₂ ψ₂ a b)
-    (hV₁ : ∀ s ∈ Icc a b, ∀ y, ‖v₁ s y‖ ≤ V) (hV₂ : ∀ s ∈ Icc a b, ∀ y, ‖v₂ s y‖ ≤ V)
-    (hm₁ : ∀ t ∈ Icc a b, Measurable (ψ₁ t)) (hm₂ : ∀ t ∈ Icc a b, Measurable (ψ₂ t)) :
-    (∀ t ∈ Icc a b, Integrable fun x ↦ ‖ω₀ x‖ * dist (ψ₁ t x) (ψ₂ t x)) ∧
-      ContinuousOn (fun t ↦ ∫ x, ‖ω₀ x‖ * dist (ψ₁ t x) (ψ₂ t x)) (Icc a b) := by
-  -- Each trajectory moves by at most `V (b - a)`.
-  have hdisp {v ψ : ℝ → E → E} (hψ : IsFlowOn v ψ a b) (hV : ∀ s ∈ Icc a b, ∀ y, ‖v s y‖ ≤ V)
-      {t : ℝ} (ht : t ∈ Icc a b) (x : E) : ‖ψ t x - x‖ ≤ V * (b - a) := by
-    have h := norm_image_sub_le_of_norm_deriv_le_segment' (hψ.isIntegralCurveOn x)
-      (fun s hs ↦ hV s (Ico_subset_Icc_self hs) _) t ht
-    rw [hψ.initial] at h
-    exact h.trans (mul_le_mul_of_nonneg_left (by linarith [ht.2])
-      ((norm_nonneg _).trans (hV t ht x)))
-  have hbound {t : ℝ} (ht : t ∈ Icc a b) (x : E) :
-      ‖‖ω₀ x‖ * dist (ψ₁ t x) (ψ₂ t x)‖ ≤ ‖ω₀ x‖ * (2 * (V * (b - a))) := by
-    rw [Real.norm_of_nonneg (by positivity), dist_eq_norm, ← sub_sub_sub_cancel_right _ _ x]
-    refine mul_le_mul_of_nonneg_left ((norm_sub_le _ _).trans ?_) (norm_nonneg _)
-    linarith [hdisp hψ₁ hV₁ ht x, hdisp hψ₂ hV₂ ht x]
-  have hmeas {t : ℝ} (ht : t ∈ Icc a b) :
-      AEStronglyMeasurable fun x ↦ ‖ω₀ x‖ * dist (ψ₁ t x) (ψ₂ t x) :=
-    hω₀.aestronglyMeasurable.norm.mul ((hm₁ t ht).dist (hm₂ t ht)).aestronglyMeasurable
-  refine ⟨fun t ht ↦ (hω₀.norm.mul_const _).mono' (hmeas ht) (.of_forall (hbound ht)), ?_⟩
-  exact continuousOn_of_dominated (fun t ht ↦ hmeas ht) (fun t ht ↦ .of_forall (hbound ht))
-    (hω₀.norm.mul_const _) (.of_forall fun x ↦ continuousOn_const.mul
-      (continuous_dist.comp_continuousOn (ContinuousOn.prodMk
-        (hψ₁.isIntegralCurveOn x).continuousOn (hψ₂.isIntegralCurveOn x).continuousOn)))
-
-/-- Along two flows `ψ₁` of `v₁` and `ψ₂` of `v₂`, with a velocity difference jointly continuous on
-`[a, b] × E`, the mean distance at time `t`, weighted by `|ω₀|`, is at most the time integral of
-the weighted mean difference `∫ |ω₀ x| ‖v₁ s (ψ₁ s x) - v₂ s (ψ₂ s x)‖ dx`. -/
-private lemma ofReal_integral_norm_mul_dist_le {a b t : ℝ} {v₁ v₂ ψ₁ ψ₂ : ℝ → E → E}
-    (hψ₁ : IsFlowOn v₁ ψ₁ a b) (hψ₂ : IsFlowOn v₂ ψ₂ a b) (hω₀ : Integrable ω₀)
-    (hg : ContinuousOn (fun q : ℝ × E ↦ v₁ q.1 (ψ₁ q.1 q.2) - v₂ q.1 (ψ₂ q.1 q.2))
-      (Icc a b ×ˢ univ))
-    (hint : Integrable fun x ↦ ‖ω₀ x‖ * dist (ψ₁ t x) (ψ₂ t x)) (ht : t ∈ Icc a b) :
-    ENNReal.ofReal (∫ x, ‖ω₀ x‖ * dist (ψ₁ t x) (ψ₂ t x)) ≤
-      ∫⁻ s in Ioc a t, ∫⁻ x, ‖ω₀ x‖ₑ * ‖v₁ s (ψ₁ s x) - v₂ s (ψ₂ s x)‖ₑ := by
-  set g : ℝ → E → E := fun s x ↦ v₁ s (ψ₁ s x) - v₂ s (ψ₂ s x)
-  have hIoc : Ioc a t ⊆ Icc a b := fun s hs ↦ ⟨hs.1.le, hs.2.trans ht.2⟩
-  have hgx (x : E) : ContinuousOn (fun s ↦ g s x) (Icc a b) :=
-    hg.comp (continuousOn_id.prodMk continuousOn_const) fun s hs ↦ ⟨hs, mem_univ _⟩
-  -- Along each trajectory, the distance at time `t` is at most the integral of `‖g s x‖`.
-  have hpt (x : E) : ENNReal.ofReal (dist (ψ₁ t x) (ψ₂ t x)) ≤ ∫⁻ s in Ioc a t, ‖g s x‖ₑ := by
-    refine (ENNReal.ofReal_le_ofReal (hψ₁.dist_le_integral_norm_sub hψ₂ (hgx x) ht)).trans
-      (le_of_eq ?_)
-    rw [intervalIntegral.integral_of_le ht.1, ofReal_integral_eq_lintegral_ofReal
-      (((hgx x).norm.mono (Icc_subset_Icc_right ht.2)).integrableOn_Icc.mono_set
-        Ioc_subset_Icc_self) (.of_forall fun _ ↦ norm_nonneg _)]
-    simp_rw [ofReal_norm]
-  have hgm : AEMeasurable (fun q : E × ℝ ↦ ‖g q.2 q.1‖ₑ)
-      ((volume : Measure E).prod (volume.restrict (Ioc a t))) := by
-    have hc : ContinuousOn (fun q : E × ℝ ↦ ‖g q.2 q.1‖ₑ) (univ ×ˢ Ioc a t) :=
-      continuous_eNorm.comp_continuousOn (hg.comp (continuousOn_snd.prodMk continuousOn_fst)
-        fun q hq ↦ ⟨hIoc hq.2, mem_univ _⟩)
-    rw [← Measure.restrict_univ (μ := (volume : Measure E)), Measure.prod_restrict]
-    exact hc.aemeasurable (MeasurableSet.univ.prod measurableSet_Ioc)
-  calc ENNReal.ofReal (∫ x, ‖ω₀ x‖ * dist (ψ₁ t x) (ψ₂ t x))
-      = ∫⁻ x, ‖ω₀ x‖ₑ * ENNReal.ofReal (dist (ψ₁ t x) (ψ₂ t x)) := by
-        rw [ofReal_integral_eq_lintegral_ofReal hint (.of_forall fun _ ↦ by positivity)]
-        exact lintegral_congr fun x ↦ by rw [ENNReal.ofReal_mul (norm_nonneg _), ofReal_norm]
-    _ ≤ ∫⁻ x, ‖ω₀ x‖ₑ * ∫⁻ s in Ioc a t, ‖g s x‖ₑ :=
-        lintegral_mono fun x ↦ mul_le_mul_right (hpt x) _
-    _ = ∫⁻ s in Ioc a t, ∫⁻ x, ‖ω₀ x‖ₑ * ‖g s x‖ₑ := by
-        rw [lintegral_congr fun x ↦ (lintegral_const_mul' _ _ eNorm_ne_top).symm]
-        exact lintegral_lintegral_swap (hω₀.aestronglyMeasurable.eNorm.comp_fst.mul hgm)
-
 /-- **The integral inequality for the mean distance.** For two Lagrangian evolutions of `ω₀`, the
 mean distance `D t = ∫ |ω₀ x| ‖φ₁ t x - φ₂ t x‖ dx` satisfies
 `D t ≤ ∫ₐᵗ 14 (A + M) (A + 1) ℓ(D s) ds` on `[a, b]`. -/
@@ -442,7 +322,6 @@ private lemma integral_norm_mul_dist_le_integral {a b : ℝ} {ω₁ ω₂ : ℝ 
     (hmp₂ : ∀ t ∈ Icc a b, MeasurePreserving (φ₂ t))
     (h₁ : ∀ t ∈ Icc a b, ω₁ t ∘ φ₁ t =ᵐ[volume] ω₀)
     (h₂ : ∀ t ∈ Icc a b, ω₂ t ∘ φ₂ t =ᵐ[volume] ω₀) (hω₀ : Integrable ω₀)
-    (hA₀ : ∫ x, ‖ω₀ x‖ ≤ A)
     (hg : ContinuousOn (fun q : ℝ × E ↦ (ω₁ q.1 ⋆[lsmul ℝ ℝ] o.biotSavartKernel) (φ₁ q.1 q.2) -
       (ω₂ q.1 ⋆[lsmul ℝ ℝ] o.biotSavartKernel) (φ₂ q.1 q.2)) (Icc a b ×ˢ univ))
     (hint : ∀ t ∈ Icc a b, Integrable fun x ↦ ‖ω₀ x‖ * dist (φ₁ t x) (φ₂ t x))
@@ -453,14 +332,12 @@ private lemma integral_norm_mul_dist_le_integral {a b : ℝ} {ω₁ ω₂ : ℝ 
         (1 + log⁺ (∫ x, ‖ω₀ x‖ * dist (φ₁ s x) (φ₂ s x))⁻¹)) := by
   set D : ℝ → ℝ := fun s ↦ ∫ x, ‖ω₀ x‖ * dist (φ₁ s x) (φ₂ s x)
   set K := 14 * (A + M) * (A + 1)
-  have hA0 : 0 ≤ A := (integral_nonneg fun _ ↦ norm_nonneg _).trans hA₀
-  have hM0 : 0 ≤ M := by
-    obtain ⟨z, hz⟩ := (hM₁ t ht).exists
-    exact (norm_nonneg _).trans hz
+  have hA0 : 0 ≤ A := (integral_nonneg fun _ ↦ norm_nonneg _).trans (hA₁ t ht)
+  have hM0 : 0 ≤ M := nonneg_of_ae_abs_le (hM₁ t ht)
   have hK : 0 ≤ K := by positivity
   have hD₀ (s : ℝ) : 0 ≤ D s := integral_nonneg fun _ ↦ by positivity
   have hℓ (s : ℝ) : 0 ≤ K * (D s * (1 + log⁺ (D s)⁻¹)) :=
-    mul_nonneg hK (mul_nonneg (hD₀ s) (add_nonneg zero_le_one posLog_nonneg))
+    mul_nonneg hK (mul_one_add_posLog_inv_nonneg (hD₀ s))
   have hIoc : Ioc a t ⊆ Icc a b := fun s hs ↦ ⟨hs.1.le, hs.2.trans ht.2⟩
   have hDc : ContinuousOn (fun s ↦ K * (D s * (1 + log⁺ (D s)⁻¹))) (Icc a b) :=
     continuousOn_const.mul (continuousOn_mul_one_add_posLog_inv.comp hD fun s _ ↦ hD₀ s)
@@ -468,13 +345,13 @@ private lemma integral_norm_mul_dist_le_integral {a b : ℝ} {ω₁ ω₂ : ℝ 
   calc ENNReal.ofReal (D t)
       ≤ ∫⁻ s in Ioc a t, ∫⁻ x, ‖ω₀ x‖ₑ * ‖(ω₁ s ⋆[lsmul ℝ ℝ] o.biotSavartKernel) (φ₁ s x) -
           (ω₂ s ⋆[lsmul ℝ ℝ] o.biotSavartKernel) (φ₂ s x)‖ₑ :=
-        ofReal_integral_norm_mul_dist_le hφ₁ hφ₂ hω₀ hg (hint t ht) ht
+        hφ₁.ofReal_integral_norm_mul_dist_le hφ₂ hω₀.aestronglyMeasurable hg (hint t ht) ht
     _ ≤ ∫⁻ s in Ioc a t, ENNReal.ofReal (K * (D s * (1 + log⁺ (D s)⁻¹))) := by
         refine setLIntegral_mono' measurableSet_Ioc fun s hs ↦ ?_
-        have h := o.lintegral_enorm_mul_edist_convolution_le_ofReal (hmp₁ s (hIoc hs))
-          (hmp₂ s (hIoc hs)) (hω₁ s (hIoc hs)) (hω₂ s (hIoc hs)) (hA₁ s (hIoc hs))
-          (hA₂ s (hIoc hs)) (hM₁ s (hIoc hs)) (hM₂ s (hIoc hs)) (h₁ s (hIoc hs))
-          (h₂ s (hIoc hs)) hω₀ hA₀ (hint s (hIoc hs))
+        have h := o.lintegral_enorm_mul_edist_convolution_biotSavartKernel_le
+          (hmp₁ s (hIoc hs)) (hmp₂ s (hIoc hs)) (hω₁ s (hIoc hs)) (hω₂ s (hIoc hs))
+          (hA₁ s (hIoc hs)) (hA₂ s (hIoc hs)) (hM₁ s (hIoc hs)) (hM₂ s (hIoc hs))
+          (h₁ s (hIoc hs)) (h₂ s (hIoc hs)) (hint s (hIoc hs))
         refine (le_of_eq (lintegral_congr fun x ↦ ?_)).trans h
         rw [edist_dist, dist_eq_norm, ofReal_norm]
     _ = ENNReal.ofReal (∫ s in a..t, K * (D s * (1 + log⁺ (D s)⁻¹))) := by
@@ -531,9 +408,7 @@ theorem eqOn_of_isFlowOn_convolution_biotSavartKernel
     EqOn φ₁ φ₂ (Icc a b) := by
   intro t ht
   have ha : a ∈ Icc a b := ⟨le_rfl, ht.1.trans ht.2⟩
-  have hM0 : 0 ≤ M := by
-    obtain ⟨z, hz⟩ := (hM₁ a ha).exists
-    exact (norm_nonneg _).trans hz
+  have hM0 : 0 ≤ M := nonneg_of_ae_abs_le (hM₁ a ha)
   obtain ⟨hLL₁, hV₁, hmp₁, hc₁⟩ :=
     o.isFlowOn_convolution_biotSavartKernel_facts hω₁ hA₁ hM₁ hM0 hcont₁ hφ₁
   obtain ⟨-, hV₂, hmp₂, hc₂⟩ :=
@@ -543,20 +418,20 @@ theorem eqOn_of_isFlowOn_convolution_biotSavartKernel
     have h := h₁ a ha
     rwa [show φ₁ a = id from funext hφ₁.initial, Function.comp_id] at h
   have hω₀i : Integrable ω₀ := (hω₁ a ha).congr hω₀
-  have hA₀ : ∫ x, ‖ω₀ x‖ ≤ A :=
-    (integral_congr_ae (hω₀.fun_comp norm)).symm.trans_le (hA₁ a ha)
   -- The mean distance of the flows vanishes, by Osgood's lemma.
-  obtain ⟨hint, hD⟩ := continuousOn_integral_norm_mul_dist hω₀i hφ₁ hφ₂ hV₁ hV₂
+  have hint (s : ℝ) (hs : s ∈ Icc a b) :=
+    hφ₁.integrable_norm_mul_dist hφ₂ hω₀i hV₁ hV₂ hs (hmp₁ s hs).measurable (hmp₂ s hs).measurable
+  have hD := hφ₁.continuousOn_integral_norm_mul_dist hφ₂ hω₀i hV₁ hV₂
     (fun t ht ↦ (hmp₁ t ht).measurable) (fun t ht ↦ (hmp₂ t ht).measurable)
   have hK : 0 ≤ 14 * (A + M) * (A + 1) := by
-    have := (integral_nonneg fun _ ↦ norm_nonneg _).trans hA₀
+    have := (integral_nonneg fun _ ↦ norm_nonneg _).trans (hA₁ a ha)
     positivity
   have hD0 := eqOn_zero_of_le_integral_mul_one_add_posLog_inv
     (C := (14 * (A + M) * (A + 1)).toNNReal) hD (fun s _ ↦ integral_nonneg fun _ ↦ by positivity)
     fun s hs ↦ by
       rw [Real.coe_toNNReal _ hK]
       exact o.integral_norm_mul_dist_le_integral hω₁ hω₂ hA₁ hA₂ hM₁ hM₂ hφ₁ hφ₂ hmp₁ hmp₂ h₁ h₂
-        hω₀i hA₀ (hc₁.sub hc₂) hint hD hs
+        hω₀i (hc₁.sub hc₂) hint hD hs
   -- Hence the velocities agree, and so do their flows.
   have hu (s : ℝ) (hs : s ∈ Icc a b) :
       ω₁ s ⋆[lsmul ℝ ℝ] o.biotSavartKernel = ω₂ s ⋆[lsmul ℝ ℝ] o.biotSavartKernel :=
@@ -579,9 +454,7 @@ theorem ae_eq_of_isFlowOn_convolution_biotSavartKernel
     (h₁ : ∀ t ∈ Icc a b, ω₁ t ∘ φ₁ t =ᵐ[volume] ω₀)
     (h₂ : ∀ t ∈ Icc a b, ω₂ t ∘ φ₂ t =ᵐ[volume] ω₀) {t : ℝ} (ht : t ∈ Icc a b) :
     ω₁ t =ᵐ[volume] ω₂ t := by
-  have hM0 : 0 ≤ M := by
-    obtain ⟨z, hz⟩ := (hM₁ t ht).exists
-    exact (norm_nonneg _).trans hz
+  have hM0 : 0 ≤ M := nonneg_of_ae_abs_le (hM₁ t ht)
   have hmp := (o.isFlowOn_convolution_biotSavartKernel_facts hω₁ hA₁ hM₁ hM0 hcont₁ hφ₁).2.2.1 t ht
   have heq : φ₂ t = φ₁ t := (o.eqOn_of_isFlowOn_convolution_biotSavartKernel hω₁ hω₂ hA₁ hA₂
     hM₁ hM₂ hcont₁ hcont₂ hφ₁ hφ₂ h₁ h₂ ht).symm
