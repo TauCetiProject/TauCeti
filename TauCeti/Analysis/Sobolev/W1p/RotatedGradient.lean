@@ -14,13 +14,12 @@ import TauCeti.Analysis.Sobolev.W1p.IntegrationByParts
 /-!
 # Orthogonality of a gradient and a rotated zero-trace gradient
 
-On an open subset `Ω` of the complex plane, the weak gradient of any `u ∈ W^{1,2}(Ω)` is
-`L²`-orthogonal to the weak gradient of a zero-trace `v ∈ W^{1,2}_0(Ω)` rotated by `I`
-(`TauCeti.W1p.inner_gradient_compLpL_I_smul_gradient_eq_zero`). For a test function `v` this is
-the commutation of the mixed partial derivatives `∂₁∂₂ v = ∂₂∂₁ v` after integration by parts, and
-density extends it to all of `W^{1,2}_0(Ω)`. It is the cancellation behind the energy identity
-`4 ‖(∇u + I ∇v) / 2‖² = ‖∇u‖² + ‖∇v‖²` of the Cauchy–Riemann operator with zero imaginary
-trace.
+On an open subset `Ω` of the complex plane, with any additive Haar measure, the weak gradient of any
+`u ∈ W^{1,2}(Ω)` is `L²`-orthogonal to the weak gradient of a zero-trace `v ∈ W^{1,2}_0(Ω)` rotated
+by `I` (`TauCeti.W1p.inner_gradient_compLpL_I_smul_gradient_eq_zero`). For a test function `v` this
+is the commutation of the mixed partial derivatives `∂₁∂₂ v = ∂₂∂₁ v` after integration by parts,
+and density extends it to all of `W^{1,2}_0(Ω)`. It is the cancellation behind the energy identity
+`4 ‖(∇u + I ∇v) / 2‖² = ‖∇u‖² + ‖∇v‖²` of the Cauchy–Riemann operator with zero imaginary trace.
 -/
 
 public section
@@ -32,7 +31,7 @@ open scoped ContDiff Distributions ENNReal Gradient InnerProductSpace
 
 namespace TauCeti
 
-variable {Ω : Opens ℂ}
+variable {Ω : Opens ℂ} {mu : Measure ℂ} [mu.IsAddHaarMeasure]
 
 private theorem real_inner_I_smul (z w : ℂ) :
     ⟪z, (Complex.I • ContinuousLinearMap.id ℝ ℂ) w⟫_ℝ =
@@ -42,15 +41,15 @@ private theorem real_inner_I_smul (z w : ℂ) :
     real_inner_smul_right, real_inner_smul_right]
   ring
 
-private theorem inner_gradient_compLpL_I_smul_gradient_test (u : W1p volume Ω 2)
+private theorem inner_gradient_compLpL_I_smul_gradient_test (u : W1p mu Ω 2)
     (φ : 𝓓(Ω, ℝ)) :
     ⟪W1p.gradient u, (Complex.I • ContinuousLinearMap.id ℝ ℂ).compLpL 2
-      (volume.restrict (Ω : Set ℂ)) (W1p.gradient (W1p.ofTestFunctionₗ volume Ω 2 φ))⟫_ℝ = 0 := by
-  let v := W1p.ofTestFunctionₗ volume Ω 2 φ
+      (mu.restrict (Ω : Set ℂ)) (W1p.gradient (W1p.ofTestFunctionₗ mu Ω 2 φ))⟫_ℝ = 0 := by
+  let v := W1p.ofTestFunctionₗ mu Ω 2 φ
   let ρ : ℂ →L[ℝ] ℂ := Complex.I • ContinuousLinearMap.id ℝ ℂ
   have hpair (a b : ℂ) : Integrable
       (fun z ↦ ⟪W1p.gradient u z, a⟫_ℝ * ⟪W1p.gradient v z, b⟫_ℝ)
-        (volume.restrict (Ω : Set ℂ)) := by
+        (mu.restrict (Ω : Set ℂ)) := by
     have h := ((innerSL ℝ a).comp_memLp (W1p.gradient u)).integrable_mul
       ((innerSL ℝ b).comp_memLp (W1p.gradient v))
     convert h using 1
@@ -69,7 +68,7 @@ private theorem inner_gradient_compLpL_I_smul_gradient_test (u : W1p volume Ω 2
       hK ψ.hasCompactSupport ψ.tsupport_subset a
     rw [hibp, neg_neg]
     apply integral_congr_ae
-    filter_upwards [gradientTestFunctionLp_apply_ae (mu := volume) 2 φ] with z hz
+    filter_upwards [gradientTestFunctionLp_apply_ae (mu := mu) 2 φ] with z hz
     have hgrad : W1p.gradient v z = ∇ (φ : ℂ → ℝ) z := by
       simpa only [v, W1p.gradient_ofTestFunctionₗ] using hz
     rw [hgrad, TestFunction.lineDerivCLM_apply_of_le le_top, TestFunction.lineDeriv_eq_fderiv,
@@ -91,16 +90,17 @@ private theorem inner_gradient_compLpL_I_smul_gradient_test (u : W1p volume Ω 2
           simpa only [TestFunction.lineDerivOp_eq_lineDerivCLM ℝ] using
             TestFunction.lineDeriv_lineDerivOp_comm φ (1 : ℂ) Complex.I z))
 
-/-- On an open subset of the complex plane, the weak gradient of `u ∈ W^{1,2}(Ω)` is
-`L²`-orthogonal to the weak gradient of a zero-trace `v ∈ W^{1,2}_0(Ω)` rotated by `I`. -/
-theorem W1p.inner_gradient_compLpL_I_smul_gradient_eq_zero (u : W1p volume Ω 2)
-    (v : W1p0 volume Ω 2) :
+/-- On an open subset of the complex plane, for an additive Haar measure, the weak gradient of
+`u ∈ W^{1,2}(Ω)` is `L²`-orthogonal to the weak gradient of a zero-trace `v ∈ W^{1,2}_0(Ω)`
+rotated by `I`. -/
+theorem W1p.inner_gradient_compLpL_I_smul_gradient_eq_zero (u : W1p mu Ω 2)
+    (v : W1p0 mu Ω 2) :
     ⟪W1p.gradient u, (Complex.I • ContinuousLinearMap.id ℝ ℂ).compLpL 2
-      (volume.restrict (Ω : Set ℂ)) (W1p.gradient (v : W1p volume Ω 2))⟫_ℝ = 0 := by
-  let ρ := (Complex.I • ContinuousLinearMap.id ℝ ℂ).compLpL 2 (volume.restrict (Ω : Set ℂ))
-  have hcont : Continuous (fun w : W1p volume Ω 2 ↦ ⟪W1p.gradient u, ρ (W1p.gradientL w)⟫_ℝ) :=
+      (mu.restrict (Ω : Set ℂ)) (W1p.gradient (v : W1p mu Ω 2))⟫_ℝ = 0 := by
+  let ρ := (Complex.I • ContinuousLinearMap.id ℝ ℂ).compLpL 2 (mu.restrict (Ω : Set ℂ))
+  have hcont : Continuous (fun w : W1p mu Ω 2 ↦ ⟪W1p.gradient u, ρ (W1p.gradientL w)⟫_ℝ) :=
     continuous_const.inner (ρ.continuous.comp W1p.gradientL.continuous)
-  have hclosed : IsClosed {w : W1p volume Ω 2 | ⟪W1p.gradient u, ρ (W1p.gradientL w)⟫_ℝ = 0} :=
+  have hclosed : IsClosed {w : W1p mu Ω 2 | ⟪W1p.gradient u, ρ (W1p.gradientL w)⟫_ℝ = 0} :=
     isClosed_eq hcont continuous_const
   simpa only [ρ, Set.mem_ofPred_eq, W1p.gradientL_apply] using
     w1p0Submodule_subset_of_isClosed hclosed
