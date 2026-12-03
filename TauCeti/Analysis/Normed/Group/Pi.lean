@@ -26,9 +26,8 @@ most twice the norm (`Pi.norm_sub_le_two_mul_norm`). For real coordinates this i
 `|v i - v j| ≤ 2 * ‖v‖` (`Pi.abs_sub_le_two_mul_norm`), with equality at `v = eᵢ - eⱼ`
 (`Pi.abs_sub_eq_two_mul_norm_single_sub_single`). For a non-unital seminormed ring, a row of
 coefficients against a vector satisfies `‖∑ⱼ aⱼ wⱼ‖ ≤ (∑ⱼ ‖aⱼ‖) ‖w‖` (`Pi.norm_sum_mul_le`). In a
-finite product of copies of one seminormed group, the decay weight `(1 + ‖s‖) ^ (-k |ι|)` is at
-most the product `∏ᵢ (1 + ‖sᵢ‖) ^ (-k)` of the coordinate weights
-(`Pi.inv_one_add_norm_pow_le_prod`).
+finite product of seminormed groups, the decay weight `(1 + ‖s‖) ^ (-k |ι|)` is at most the
+product `∏ᵢ (1 + ‖sᵢ‖) ^ (-k)` of the coordinate weights (`Pi.inv_one_add_norm_pow_le_prod`).
 -/
 
 public section
@@ -100,8 +99,8 @@ theorem Pi.norm_sum_mul_le {ι : Type*} [Fintype ι] {E : Type*} [NonUnitalSemin
     (mul_le_mul_of_nonneg_left (norm_le_pi_norm w j) (norm_nonneg _)))
 
 /-- In the sup norm on a finite product, `(1 + ‖s‖) ^ (-k |ι|) ≤ ∏ᵢ (1 + ‖sᵢ‖) ^ (-k)`. -/
-theorem Pi.inv_one_add_norm_pow_le_prod {ι : Type*} [Fintype ι] {E : Type*}
-    [SeminormedAddCommGroup E] (s : ι → E) (k : ℕ) :
+theorem Pi.inv_one_add_norm_pow_le_prod {ι : Type*} [Fintype ι] {E : ι → Type*}
+    [∀ i, SeminormedAddGroup (E i)] (s : ∀ i, E i) (k : ℕ) :
     ((1 + ‖s‖) ^ (k * Fintype.card ι))⁻¹ ≤ ∏ i, ((1 + ‖s i‖) ^ k)⁻¹ := by
   rw [Finset.prod_inv_distrib, pow_mul, ← Finset.card_univ, ← Finset.prod_const]
   exact inv_anti₀ (Finset.prod_pos fun _ _ ↦ by positivity) (Finset.prod_le_prod₀
