@@ -9,6 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.GroupTheory.PGroup
 public import Mathlib.NumberTheory.Padics.ProperSpace
 public import Mathlib.Topology.Algebra.Group.Units
+public import Mathlib.Topology.Algebra.Module.Cardinality
 public import Mathlib.Topology.MetricSpace.Ultra.TotallySeparated
 public import TauCeti.Analysis.Normed.Ring.Units
 public import TauCeti.RingTheory.ProfiniteRing
@@ -276,6 +277,14 @@ theorem intCast_not_surjective : ¬Function.Surjective (Int.cast : ℤ → ℤ_[
   have hmul : (1 + p : ℤ) * m = 1 :=
     Int.cast_injective (α := ℤ_[p]) <| by rw [Int.cast_mul, hm, IsUnit.mul_val_inv, Int.cast_one]
   rcases Int.eq_one_or_neg_one_of_mul_eq_one hmul with h1 | h1 <;> omega
+
+/-- The unit ball contains a p-adic number outside the rational subfield. -/
+theorem exists_coe_notMem_range_algebraMap (p : ℕ) [Fact p.Prime] :
+    ∃ a : ℤ_[p], (a : ℚ_[p]) ∉ Set.range (algebraMap ℚ ℚ_[p]) := by
+  have hd := (Set.countable_range (algebraMap ℚ ℚ_[p])).dense_compl ℚ_[p]
+  obtain ⟨a, hirr, ha⟩ := hd.exists_mem_open (U := Metric.ball (0 : ℚ_[p]) 1)
+    Metric.isOpen_ball (Metric.nonempty_ball.mpr (by norm_num))
+  exact ⟨⟨a, le_of_lt (by simpa using ha : ‖a‖ < 1)⟩, hirr⟩
 
 /-- `2` is not a unit in `ℤ_2`. -/
 theorem not_isUnit_two : ¬IsUnit (2 : ℤ_[2]) := by

@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.NumberTheory.Padics.RingHoms
-public import Mathlib.Topology.Algebra.Module.Cardinality
+public import TauCeti.NumberTheory.Padics.PadicInt.Basic
 public import TauCeti.RingTheory.TensorProduct.IsDomain
 
 /-!
@@ -46,14 +45,6 @@ theorem tmul_one_sub_one_tmul_ne_zero (a : ℤ_[p])
   rw [neg_one_smul, ← sub_eq_add_neg] at h
   intro hz
   exact h (by simpa [g, f] using congrArg g hz)
-
-/-- The unit ball contains a p-adic number outside the rational subfield. -/
-theorem exists_coe_notMem_range_algebraMap (p : ℕ) [Fact p.Prime] :
-    ∃ a : ℤ_[p], (a : ℚ_[p]) ∉ Set.range (algebraMap ℚ ℚ_[p]) := by
-  have hd := (Set.countable_range (algebraMap ℚ ℚ_[p])).dense_compl ℚ_[p]
-  obtain ⟨a, hirr, ha⟩ := hd.exists_mem_open (U := Metric.ball (0 : ℚ_[p]) 1)
-    Metric.isOpen_ball (Metric.nonempty_ball.mpr (by norm_num))
-  exact ⟨⟨a, le_of_lt (by simpa using ha : ‖a‖ < 1)⟩, hirr⟩
 
 /-- Multiplication on the algebraic tensor square of `ℤ_[p]` over `ℤ` is not injective. -/
 theorem lmul'_not_injective (p : ℕ) [Fact p.Prime] :
