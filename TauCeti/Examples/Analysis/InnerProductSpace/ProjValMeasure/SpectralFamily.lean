@@ -107,13 +107,19 @@ theorem isSelfAdjoint_diag01 : IsSelfAdjoint diag01 :=
   LinearPMap.isSelfAdjoint_toPMap_top <| IsSelfAdjoint.map (toEuclideanCLM (n := Fin 2) (𝕜 := ℂ))
     (isHermitian_diagonal_iff.2 fun i ↦ by fin_cases i <;> simp).isSelfAdjoint
 
-/-- The eigenvectors `e₀`, `e₁` of `diag(0, 1)`, with eigenvalues `0` and `1`. -/
+/-- The eigenvectors `e₀`, `e₁` of the matrix `diag(0, 1)`, with eigenvalues `0` and `1`. -/
+theorem toEuclideanCLM_diag01_single (i : Fin 2) :
+    toEuclideanCLM (n := Fin 2) (𝕜 := ℂ) (diagonal ![0, 1]) (EuclideanSpace.single i 1) =
+      ((![0, 1] i : ℝ) : ℂ) • EuclideanSpace.single i (1 : ℂ) := by
+  rw [EuclideanSpace.single, ← PiLp.toLp_single, toEuclideanCLM_toLp, diagonal_mulVec_single,
+    mul_one]
+  fin_cases i <;> simp
+
+/-- The eigenvectors `e₀`, `e₁` of `diag01`, with eigenvalues `0` and `1`. -/
 theorem diag01_single (i : Fin 2) :
     diag01 (⟨EuclideanSpace.single i 1, Submodule.mem_top⟩ : diag01.domain) =
-      ((![0, 1] i : ℝ) : ℂ) • EuclideanSpace.single i (1 : ℂ) := by
-  change WithLp.toLp 2 (diagonal ![0, 1] *ᵥ Pi.single i 1) = _
-  rw [diagonal_mulVec_single, mul_one]
-  fin_cases i <;> simp
+      ((![0, 1] i : ℝ) : ℂ) • EuclideanSpace.single i (1 : ℂ) :=
+  (LinearMap.toPMap_apply _ _ _).trans (toEuclideanCLM_diag01_single i)
 
 /-- For `A = diag(0, 1)` on `ℂ²`, `E(1) - E(0) = diag(0, 1)`: the projection of
 `(0, 1]` is the eigenprojection onto `e₁`. -/
@@ -127,8 +133,7 @@ theorem spectralFamily_one_sub_spectralFamily_zero_diag :
   have h := LinearPMap.spectralPVM_proj_apply_of_apply_eq_smul isSelfAdjoint_diag01
     (measurableSet_Ioc (a := (0 : ℝ)) (b := 1)) _ (diag01_single i)
   simp only [EuclideanSpace.basisFun_toBasis, PiLp.basisFun_apply, ContinuousLinearMap.coe_coe]
-  rw [h]
-  refine Eq.trans ?_ (diag01_single i).symm
+  rw [h, toEuclideanCLM_diag01_single]
   fin_cases i <;> simp
 
 /-- The increment `E(1) - E(0)` for `A = diag(0, 1)` is not a scalar multiple of the
@@ -140,9 +145,9 @@ theorem spectralFamily_one_sub_spectralFamily_zero_diag_ne_smul_one (c : ℂ) :
   rw [spectralFamily_one_sub_spectralFamily_zero_diag]
   intro h
   have h0 := congrArg (· 0)
-    ((diag01_single 0).symm.trans (congrArg (· (EuclideanSpace.single 0 1)) h))
+    ((toEuclideanCLM_diag01_single 0).symm.trans (congrArg (· (EuclideanSpace.single 0 1)) h))
   have h1 := congrArg (· 1)
-    ((diag01_single 1).symm.trans (congrArg (· (EuclideanSpace.single 1 1)) h))
+    ((toEuclideanCLM_diag01_single 1).symm.trans (congrArg (· (EuclideanSpace.single 1 1)) h))
   simp at h0 h1
   simp [← h0] at h1
 
