@@ -12,6 +12,7 @@ public import TauCeti.NumberTheory.NumberField.Global.Adeles.AdeleTensor.Haar
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Fourier.AdeleTensor.SchwartzBruhat
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Basic
 import TauCeti.Algebra.Module.Equiv.Basic
+import TauCeti.LinearAlgebra.Determinant.Basic
 import TauCeti.LinearAlgebra.TensorProduct.Basis
 import TauCeti.NumberTheory.NumberField.Global.Adeles.Fourier.AdeleTensor.Dilation
 import TauCeti.NumberTheory.NumberField.Global.Adeles.Fourier.Poisson.Pi
@@ -35,10 +36,11 @@ statement is Poisson summation on `𝔸^n` (`tsum_adelePiFourier_algebraMap`).
 The **dilated form**: for an `𝔸`-linear automorphism `g` of `V_𝔸`,
 `∑_{v ∈ V} f (g (1 ⊗ v)) = |det g|_𝔸⁻¹ ∑_{v ∈ V} f̂ (g^* (1 ⊗ v))`, where `g^*` is the inverse of
 the `B_𝔸`-adjoint of `g` (`LinearMap.pairingContragredient`), i.e. `B_𝔸 (g x) (g^* y) = B_𝔸 x y`
-(`tsum_comp_linearEquiv_one_tmul`). It is the undilated form for `f ∘ g`, which lies in `S(V_𝔸)`
-(`comp_linearEquiv_mem_adeleTensorSchwartzBruhat_iff`), with the transform of `f ∘ g` from
-`fourierIntegral_comp_linearEquiv`. For an idele `a` acting by scalars, `det g = a ^ dim V` and
-`g^*` is multiplication by `a⁻¹`, so `∑_{v ∈ V} f (a ⊗ v) = |a|_𝔸^(-dim V) ∑_{v ∈ V} f̂ (a⁻¹ ⊗ v)`
+(`tsum_comp_linearEquiv_one_tmul_eq_tsum_fourierIntegral`). It is the undilated form for `f ∘ g`,
+which lies in `S(V_𝔸)` (`comp_linearEquiv_mem_adeleTensorSchwartzBruhat_iff`), with the transform
+of `f ∘ g` from `fourierIntegral_comp_linearEquiv`. For an idele `a` acting by scalars,
+`det g = a ^ dim V` (`LinearEquiv.det_eq_pow_of_forall_eq_smul`) and `g^*` is multiplication by
+`a⁻¹`, so `∑_{v ∈ V} f (a ⊗ v) = |a|_𝔸^(-dim V) ∑_{v ∈ V} f̂ (a⁻¹ ⊗ v)`
 (`tsum_tmul_eq_tsum_fourierIntegral_inv_tmul`).
 
 ## Main results
@@ -46,8 +48,8 @@ the `B_𝔸`-adjoint of `g` (`LinearMap.pairingContragredient`), i.e. `B_𝔸 (g
 * `TauCeti.GlobalNumberFields.summable_norm_one_tmul_of_mem_adeleTensorSchwartzBruhat`,
   `TauCeti.GlobalNumberFields.summable_norm_fourierIntegral_one_tmul`: absolute convergence.
 * `TauCeti.GlobalNumberFields.tsum_fourierIntegral_one_tmul`: Poisson summation over `V`.
-* `TauCeti.GlobalNumberFields.tsum_comp_linearEquiv_one_tmul`: Poisson summation over `V` dilated
-  by `g ∈ GL(V_𝔸)`, with `summable_norm_comp_linearEquiv_one_tmul` and
+* `TauCeti.GlobalNumberFields.tsum_comp_linearEquiv_one_tmul_eq_tsum_fourierIntegral`: Poisson
+  summation over `V` dilated by `g ∈ GL(V_𝔸)`, with `summable_norm_comp_linearEquiv_one_tmul` and
   `summable_norm_fourierIntegral_pairingContragredient_one_tmul` for absolute convergence.
 * `TauCeti.GlobalNumberFields.tsum_tmul_eq_tsum_fourierIntegral_inv_tmul`: the case of an idele
   acting by scalars.
@@ -183,8 +185,9 @@ automorphism `g` of `V_𝔸`,
 contragredient of `g` for `B_𝔸`: `B_𝔸 (g x) (g^* y) = B_𝔸 x y`, so `g^*` is the inverse of the
 adjoint of `g`. Both series converge absolutely (`summable_norm_comp_linearEquiv_one_tmul`,
 `summable_norm_fourierIntegral_pairingContragredient_one_tmul`). -/
-theorem tsum_comp_linearEquiv_one_tmul (hB : B.Nondegenerate) {f : 𝔸[K] ⊗[K] V → ℂ}
-    (hf : f ∈ adeleTensorSchwartzBruhat K V) (g : (𝔸[K] ⊗[K] V) ≃ₗ[𝔸[K]] (𝔸[K] ⊗[K] V)) :
+theorem tsum_comp_linearEquiv_one_tmul_eq_tsum_fourierIntegral (hB : B.Nondegenerate)
+    {f : 𝔸[K] ⊗[K] V → ℂ} (hf : f ∈ adeleTensorSchwartzBruhat K V)
+    (g : (𝔸[K] ⊗[K] V) ≃ₗ[𝔸[K]] (𝔸[K] ⊗[K] V)) :
     ∑' v : V, f (g (1 ⊗ₜ v)) =
       ((ideleNorm (LinearEquiv.det g) : ℝ≥0) : ℝ)⁻¹ •
         ∑' v : V, VectorFourier.fourierIntegral (adeleAddChar K) (adeleTensorSelfDualHaar K V)
@@ -196,17 +199,6 @@ theorem tsum_comp_linearEquiv_one_tmul (hB : B.Nondegenerate) {f : 𝔸[K] ⊗[K
   simp only [fourierIntegral_comp_linearEquiv_baseChange hB, comp_apply] at h
   rw [← h, tsum_const_smul'']
 
-/-- Multiplication by a unit `a` on a free module of rank `n` has determinant `aⁿ` (in infinite
-rank both sides are `1`). -/
-private theorem det_smulOfUnit {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
-    [Module.Free R M] (a : Rˣ) :
-    LinearEquiv.det (LinearEquiv.smulOfUnit a : M ≃ₗ[R] M) = a ^ finrank R M := by
-  ext
-  have h : (LinearEquiv.smulOfUnit a : M ≃ₗ[R] M).toLinearMap = (a : R) • LinearMap.id :=
-    LinearMap.ext fun _ ↦ rfl
-  rw [LinearEquiv.coe_det, h, LinearMap.det_smul, LinearMap.det_id, mul_one,
-    Units.val_pow_eq_pow_val]
-
 /-- **Dilated Poisson summation on `V_𝔸` for an idele acting by scalars.** For a nondegenerate
 bilinear form `B` on `V`, `f ∈ S(V_𝔸)` and an idele `a`,
 `∑_{v ∈ V} f (a ⊗ v) = |a|_𝔸^(-dim V) ∑_{v ∈ V} f̂ (a⁻¹ ⊗ v)`. -/
@@ -216,12 +208,11 @@ theorem tsum_tmul_eq_tsum_fourierIntegral_inv_tmul (hB : B.Nondegenerate)
       ((ideleNorm a : ℝ≥0) : ℝ)⁻¹ ^ finrank K V •
         ∑' v : V, VectorFourier.fourierIntegral (adeleAddChar K) (adeleTensorSelfDualHaar K V)
           (B.baseChange 𝔸[K]) f ((a⁻¹ : IdeleGroup (𝓞 K) K) ⊗ₜ v) := by
-  -- `𝔸` is nontrivial, hence has the strong rank condition, so `dim_𝔸 V_𝔸 = dim_K V`; the instance
-  -- `nontrivial_adeleRing` sits in the heavier `Adeles.PontryaginDual`.
-  have : Nontrivial 𝔸[K] := inferInstanceAs (Nontrivial (InfiniteAdeleRing K × _))
-  have h := tsum_comp_linearEquiv_one_tmul hB hf (LinearEquiv.smulOfUnit a)
-  rw [LinearMap.pairingContragredient_smulOfUnit _ (B.bijective_flip_baseChange hB), det_smulOfUnit,
-    map_pow, Units.val_pow_eq_pow_val, NNReal.coe_pow, ← inv_pow, finrank_baseChange] at h
+  have h :=
+    tsum_comp_linearEquiv_one_tmul_eq_tsum_fourierIntegral hB hf (LinearEquiv.smulOfUnit a)
+  rw [LinearMap.pairingContragredient_smulOfUnit _ (B.bijective_flip_baseChange hB),
+    LinearEquiv.det_eq_pow_of_forall_eq_smul _ a fun _ ↦ LinearEquiv.smulOfUnit_apply a _, map_pow,
+    Units.val_pow_eq_pow_val, NNReal.coe_pow, ← inv_pow, finrank_baseChange] at h
   simpa only [LinearEquiv.smulOfUnit_apply, TensorProduct.smul_tmul', smul_eq_mul, mul_one] using h
 
 end TauCeti.GlobalNumberFields

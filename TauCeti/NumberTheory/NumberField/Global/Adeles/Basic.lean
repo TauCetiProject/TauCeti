@@ -50,6 +50,9 @@ mixed space, the infinite component of the principal adele of `x ∈ K` is the m
 For any field `E`, `TauCeti.invSqrtTwo E` is the infinite adele with component `1/√2` at every
 infinite place (via `NumberField.InfinitePlace.Completion.ofReal`), satisfying
 `2 * (invSqrtTwo E * invSqrtTwo E) = 1` (`TauCeti.two_mul_invSqrtTwo_mul_self`).
+
+For the same reason the nontriviality of the adele ring of a number field, inherited from its
+infinite factor, is recorded as an instance (`TauCeti.GlobalNumberFields.nontrivial_adeleRing`).
 -/
 
 public section
@@ -458,3 +461,18 @@ theorem two_mul_invSqrtTwo_mul_self : 2 * (invSqrtTwo E * invSqrtTwo E) = 1 := b
 end InvSqrtTwo
 
 end TauCeti
+
+namespace TauCeti.GlobalNumberFields
+
+open NumberField
+open scoped NumberField.AdeleRing
+
+variable {K : Type*} [Field K] [NumberField K]
+
+/-- The adele ring of a number field is nontrivial. Mathlib defines `𝔸_K` as the product
+`K_∞ × 𝔸_K,f`, whose first factor is nontrivial; this instance records that, since instance search
+does not see through the definition. -/
+instance nontrivial_adeleRing : Nontrivial 𝔸[K] :=
+  inferInstanceAs (Nontrivial (InfiniteAdeleRing K × _))
+
+end TauCeti.GlobalNumberFields
