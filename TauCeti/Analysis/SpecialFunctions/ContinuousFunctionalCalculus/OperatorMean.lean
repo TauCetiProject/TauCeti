@@ -36,7 +36,7 @@ The definition is phrased through Mathlib's `CFC.conjSqrt`, like `TauCeti.geomet
   a constant, the identity and the zero function; `TauCeti.opMean_congr_nonneg`: only the values
   of `f` on `[0, ∞)` matter for nonnegative `b`; `TauCeti.opMean_le_opMean`,
   `TauCeti.opMean_add`, `TauCeti.opMean_const_mul`: monotonicity and linearity in `f`.
-* `TauCeti.opMean_self`, `TauCeti.opMean_zero`: `opMean f a a = f 1 • a` and
+* `TauCeti.opMean_self`, `TauCeti.opMean_zero_right`: `opMean f a a = f 1 • a` and
   `opMean f a 0 = f 0 • a`.
 * `TauCeti.opMean_sqrt`: the operator mean of the square root is the geometric mean.
 * `TauCeti.wgm`: the weighted geometric mean `a #ₜ b`.
@@ -195,7 +195,7 @@ theorem opMean_id (ha : IsStrictlyPositive a := by cfc_tac) (hb : IsSelfAdjoint 
     conjSqrt_conjSqrt_ringInverse a b ha]
 
 /-- The operator mean of a nonnegative element and `0` is `f 0 • a`. -/
-theorem opMean_zero (f : ℝ → ℝ) (ha : 0 ≤ a := by cfc_tac) : opMean f a 0 = f 0 • a := by
+theorem opMean_zero_right (f : ℝ → ℝ) (ha : 0 ≤ a := by cfc_tac) : opMean f a 0 = f 0 • a := by
   rw [opMean_def, map_zero, cfc_apply_zero, conjSqrt_algebraMap ha]
 
 /-- The operator mean of a strictly positive element with itself is `f 1 • a`. -/
@@ -227,7 +227,7 @@ theorem wgm_one (ha : IsStrictlyPositive a := by cfc_tac) (hb : IsSelfAdjoint b 
 @[simp]
 theorem wgm_zero_right {t : ℝ} (ht : t ≠ 0) (a : A) : wgm t a 0 = 0 := by
   by_cases ha : 0 ≤ a
-  · rw [wgm_def, opMean_zero _ ha, Real.zero_rpow ht, zero_smul]
+  · rw [wgm_def, opMean_zero_right _ ha, Real.zero_rpow ht, zero_smul]
   · exact wgm_of_not_nonneg t ha 0
 
 @[simp]
