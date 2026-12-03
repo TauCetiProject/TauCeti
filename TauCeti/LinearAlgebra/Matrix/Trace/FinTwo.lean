@@ -5,11 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.CharP.Defs
 public import Mathlib.Basic.Sign.Defs
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.FinTwo
 public import Mathlib.LinearAlgebra.Matrix.IsDiag
 public import Mathlib.LinearAlgebra.Matrix.SpecialLinearGroup
 public import Mathlib.LinearAlgebra.Matrix.Trace
+import Mathlib.Algebra.CharP.Two
 import TauCeti.LinearAlgebra.Matrix.Adjugate.FinTwo
 import TauCeti.LinearAlgebra.Matrix.Charpoly.FinTwo
 
@@ -34,6 +36,10 @@ which decides whether `1` is an eigenvalue of `A ^ n`, for all iterates at once:
 `det (1 - A)` for `n` odd and the product of the signs of `det (1 ∓ A)` for `n` even; and, when
 `det (1 + A ^ n) ≠ 0`, the sign of `det (1 + A ^ n)` is that of `det (1 + A)` for `n` odd and `+`
 for `n` even, since `det (1 + A ^ 2) = (trace A) ^ 2`.
+
+In characteristic two the identity reads `A ^ 2 = (trace A) • A + (det A) • 1`, and `A ^ 2` has
+trace `(trace A) ^ 2`. So if `trace A ≠ 0` and `A ^ 2` is scalar then `A` is scalar, and by
+induction `A` is scalar as soon as some power `A ^ 2 ^ n` is.
 
 The **Fricke trace identity** expresses the trace of a commutator in `SL(2, R)` through the traces
 of the two matrices and of their product:
@@ -78,6 +84,8 @@ trace is `2 cos θ`, is in `TauCeti.Analysis.SpecialFunctions.Trigonometric.Matr
   `Matrix.disjoint_setOf_trace_eq_zero_det_eq_zero_ne_zero`: over a linearly ordered commutative
   ring, the punctured nilpotent cone `{Y | tr Y = 0, det Y = 0, Y ≠ 0}` is the disjoint union of
   the half with `Y₀₁ ≥ 0 ≥ Y₁₀` and the half with `Y₀₁ ≤ 0 ≤ Y₁₀`.
+* `Matrix.mem_range_scalar_of_pow_two_pow_mem_range_scalar_fin_two`: in characteristic two, a
+  `2 × 2` matrix with nonzero trace and a scalar `2 ^ n`-th power is scalar.
 * `Matrix.trace_ne_zero_or_sub_ne_zero_of_det_eq_one_fin_two`: a determinant-one matrix is not
   both traceless and symmetric.
 * `Matrix.abs_trace_pow_le_two`: the powers of a determinant-one matrix of trace at most `2` in
@@ -258,6 +266,35 @@ theorem eq_zero_of_isDiag_of_trace_eq_zero_of_det_eq_zero_fin_two [NoZeroDivisor
   fin_cases i <;> fin_cases j <;> simp [h00, h01, h10, h11]
 
 end CommRing
+
+section CharTwo
+
+variable {K : Type*} [Field K] [CharP K 2]
+
+/-- In characteristic two, a `2 × 2` matrix with nonzero trace whose `2 ^ n`-th power is scalar
+is itself scalar. -/
+theorem mem_range_scalar_of_pow_two_pow_mem_range_scalar_fin_two
+    {A : Matrix (Fin 2) (Fin 2) K} (htr : A.trace ≠ 0) {n : ℕ}
+    (hA : A ^ 2 ^ n ∈ Set.range (scalar (Fin 2))) : A ∈ Set.range (scalar (Fin 2)) := by
+  induction n generalizing A with
+  | zero => simpa using hA
+  | succ n ih =>
+    have hsq := sq_eq_trace_smul_sub_det_smul_one_fin_two A
+    -- `A ^ 2` has trace `trace A ^ 2 - 2 det A = trace A ^ 2 ≠ 0`, and a scalar `2 ^ n`-th power.
+    have htr2 : (A ^ 2).trace ≠ 0 := by
+      rw [hsq, trace_sub, trace_smul, trace_smul, trace_one, Fintype.card_fin]
+      simpa [CharTwo.two_eq_zero] using htr
+    obtain ⟨c, hc⟩ := ih htr2 (by rwa [← pow_mul, ← pow_succ'])
+    -- So `trace A • A = A ^ 2 + det A • 1` is scalar, and `A` is scalar.
+    have hc' : A ^ 2 = c • (1 : Matrix (Fin 2) (Fin 2) K) := by
+      rw [← hc, scalar_apply, smul_one_eq_diagonal]
+    have hA' : A.trace • A = (c + A.det) • (1 : Matrix (Fin 2) (Fin 2) K) := by
+      rw [add_smul, ← hc', hsq, sub_add_cancel]
+    refine ⟨A.trace⁻¹ * (c + A.det), ?_⟩
+    rw [scalar_apply, ← smul_one_eq_diagonal, mul_smul, ← hA', smul_smul, inv_mul_cancel₀ htr,
+      one_smul]
+
+end CharTwo
 
 section Ordered
 

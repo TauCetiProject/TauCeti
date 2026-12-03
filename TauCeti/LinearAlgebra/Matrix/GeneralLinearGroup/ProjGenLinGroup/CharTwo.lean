@@ -12,6 +12,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InvariantLine
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ProjGenLinGroup.ProjectiveImage
 import Mathlib.Algebra.CharP.Reduced
 import Mathlib.LinearAlgebra.Matrix.CharP
+import TauCeti.LinearAlgebra.Matrix.Commute
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ProjGenLinGroup.KleinFour
 import TauCeti.LinearAlgebra.Matrix.Trace.FinTwo
 
@@ -37,21 +38,15 @@ representation without an invariant line has no nontrivial normal `2`-subgroup**
 it is not isomorphic to the alternating group `A₄`, whose Klein four subgroup is normal, nor to a
 dihedral group of order `2 n` with `n` even, whose rotation of order two is central.
 
-These are the characteristic-two exclusions in the proof of Khare and Wintenberger's Lemma 6.1:
-together with Dickson's classification of the finite subgroups of `PGL(2, k)`, for `k` an
-algebraic closure of `𝔽₂`, they show that the projective image of an irreducible representation
-over `k` with solvable image is dihedral of order `2 n` with `n` odd. Perfectness is needed for
-the second part: over `K = 𝔽₂(s)` the representation of `ℤ` sending `1` to `!![0, s; 1, 0]`,
-whose square is the scalar `s`, has projective image of order two but no invariant line, since
-`s` has no square root in `K`.
+These are the characteristic-two exclusions used in the proof of Khare and Wintenberger's
+Lemma 6.1, which combines them with Dickson's classification of the finite subgroups of
+`PGL(2, k)`, for `k` an algebraic closure of `𝔽₂`, and with the reducibility of representations
+with abelian projective image. Perfectness is needed for the second part: over `K = 𝔽₂(s)` the
+representation of `ℤ` sending `1` to `!![0, s; 1, 0]`, whose square is the scalar `s`, has
+projective image of order two but no invariant line, since `s` has no square root in `K`.
 
 ## Main results
 
-* `Matrix.mem_span_singleton_of_mulVec_eq_zero_fin_two`: a nonzero `2 × 2` matrix over a field
-  kills at most a line, and `Matrix.mulVec_eq_zero_of_commute_of_sq_eq_zero_fin_two`: a
-  square-zero matrix commuting with it kills that line.
-* `Matrix.mem_range_scalar_of_pow_two_pow_mem_range_scalar_fin_two`: in characteristic two, a
-  `2 × 2` matrix with nonzero trace and a scalar `2 ^ n`-th power is scalar.
 * `Matrix.ProjGenLinGroup.sq_eq_one_of_pow_two_pow_eq_one`: elements of `PGL(2, K)` of
   `2`-power order have order at most two, so `2`-subgroups have exponent two
   (`Matrix.ProjGenLinGroup.sq_eq_one_of_isPGroup`) and are commutative
@@ -59,7 +54,7 @@ whose square is the scalar `s`, has projective image of order two but no invaria
   `Matrix.ProjGenLinGroup.isEmpty_mulEquiv_perm_fin_four` exclude elements of order four and
   subgroups isomorphic to `S₄`.
 * `Matrix.ProjGenLinGroup.commute_of_commute_mk`: lifts of commuting elements of `PGL(2, R)`
-  commute, and `Matrix.ProjGenLinGroup.exists_sq_sub_scalar_eq_zero_of_mk_sq_eq_one`: over a
+  commute, and `Matrix.ProjGenLinGroup.exists_sub_scalar_sq_eq_zero_of_mk_sq_eq_one`: over a
   perfect ring, a lift of an element of order at most two is a scalar plus a square-zero matrix.
 * `MonoidHom.hasInvariantLine_of_le_normalizer`: over a perfect field of characteristic two, a
   representation whose projective image normalises a nontrivial `2`-subgroup of `PGL(2, K)` has
@@ -82,74 +77,6 @@ public section
 open Matrix
 
 open scoped MatrixGroups
-
-namespace Matrix
-
-section Field
-
-variable {K : Type*} [Field K]
-
-/-- A nonzero `2 × 2` matrix over a field kills at most a line: if `N ≠ 0` kills a nonzero
-vector `v`, every vector killed by `N` is a multiple of `v`. -/
-theorem mem_span_singleton_of_mulVec_eq_zero_fin_two {N : Matrix (Fin 2) (Fin 2) K} (hN : N ≠ 0)
-    {v u : Fin 2 → K} (hv : v ≠ 0) (hNv : N *ᵥ v = 0) (hNu : N *ᵥ u = 0) : u ∈ K ∙ v := by
-  have hker : LinearMap.ker (toLin' N) ≠ ⊤ := fun h ↦
-    hN (toLin'.injective (by rw [LinearMap.ker_eq_top.1 h, map_zero]))
-  have hlt := Submodule.finrank_lt hker
-  rw [Module.finrank_fin_fun] at hlt
-  have hle : K ∙ v ≤ LinearMap.ker (toLin' N) :=
-    (Submodule.span_singleton_le_iff_mem _ _).2 (by simpa using hNv)
-  have heq := Submodule.eq_of_le_of_finrank_le hle (by rw [finrank_span_singleton hv]; omega)
-  rw [heq]
-  simpa using hNu
-
-/-- Over a field, a square-zero `2 × 2` matrix commuting with a nonzero `2 × 2` matrix `N` kills
-every vector that `N` kills. -/
-theorem mulVec_eq_zero_of_commute_of_sq_eq_zero_fin_two {N M : Matrix (Fin 2) (Fin 2) K}
-    (hN : N ≠ 0) (hM : M ^ 2 = 0) (hNM : Commute N M) {v : Fin 2 → K} (hNv : N *ᵥ v = 0) :
-    M *ᵥ v = 0 := by
-  rcases eq_or_ne v 0 with rfl | hv
-  · exact mulVec_zero M
-  -- `M v` is killed by `N`, so it is a multiple `d • v`; then `d ^ 2 • v = M ^ 2 *ᵥ v = 0`.
-  obtain ⟨d, hd⟩ := Submodule.mem_span_singleton.1
-    (mem_span_singleton_of_mulVec_eq_zero_fin_two hN hv hNv
-      (u := M *ᵥ v) (by rw [mulVec_mulVec, hNM.eq, ← mulVec_mulVec, hNv, mulVec_zero]))
-  have h : (d * d) • v = 0 := by
-    rw [← smul_smul, hd, ← mulVec_smul, hd, mulVec_mulVec, ← sq, hM, zero_mulVec]
-  rw [← hd, (smul_eq_zero.1 h).resolve_right hv |> mul_self_eq_zero.1, zero_smul]
-
-end Field
-
-section CharTwo
-
-variable {K : Type*} [Field K] [CharP K 2]
-
-/-- In characteristic two, a `2 × 2` matrix with nonzero trace whose `2 ^ n`-th power is scalar
-is itself scalar. -/
-theorem mem_range_scalar_of_pow_two_pow_mem_range_scalar_fin_two
-    {A : Matrix (Fin 2) (Fin 2) K} (htr : A.trace ≠ 0) {n : ℕ}
-    (hA : A ^ 2 ^ n ∈ Set.range (scalar (Fin 2))) : A ∈ Set.range (scalar (Fin 2)) := by
-  induction n generalizing A with
-  | zero => simpa using hA
-  | succ n ih =>
-    have hsq := sq_eq_trace_smul_sub_det_smul_one_fin_two A
-    -- `A ^ 2` has trace `trace A ^ 2 - 2 det A = trace A ^ 2 ≠ 0`, and a scalar `2 ^ n`-th power.
-    have htr2 : (A ^ 2).trace ≠ 0 := by
-      rw [hsq, trace_sub, trace_smul, trace_smul, trace_one, Fintype.card_fin]
-      simpa [CharTwo.two_eq_zero] using htr
-    obtain ⟨c, hc⟩ := ih htr2 (by rwa [← pow_mul, ← pow_succ'])
-    -- So `trace A • A = A ^ 2 + det A • 1` is scalar, and `A` is scalar.
-    have hc' : A ^ 2 = c • (1 : Matrix (Fin 2) (Fin 2) K) := by
-      rw [← hc, scalar_apply, smul_one_eq_diagonal]
-    have hA' : A.trace • A = (c + A.det) • (1 : Matrix (Fin 2) (Fin 2) K) := by
-      rw [add_smul, ← hc', hsq, sub_add_cancel]
-    refine ⟨A.trace⁻¹ * (c + A.det), ?_⟩
-    rw [scalar_apply, ← smul_one_eq_diagonal, mul_smul, ← hA', smul_smul, inv_mul_cancel₀ htr,
-      one_smul]
-
-end CharTwo
-
-end Matrix
 
 namespace Matrix.ProjGenLinGroup
 
@@ -179,10 +106,9 @@ theorem sq_eq_one_of_isPGroup {Q : Subgroup PGL(2, K)} (hQ : IsPGroup 2 Q) {x : 
 their own inverses. -/
 theorem commute_of_isPGroup {Q : Subgroup PGL(2, K)} (hQ : IsPGroup 2 Q) {x y : PGL(2, K)}
     (hx : x ∈ Q) (hy : y ∈ Q) : Commute x y := by
-  have hinv {z : PGL(2, K)} (hz : z ∈ Q) : z⁻¹ = z :=
-    inv_eq_of_mul_eq_one_right (by rw [← sq, sq_eq_one_of_isPGroup hQ hz])
-  calc x * y = (x * y)⁻¹ := (hinv (Q.mul_mem hx hy)).symm
-    _ = y * x := by rw [_root_.mul_inv_rev, hinv hx, hinv hy]
+  have h2 (q : Q) : orderOf q ∣ 2 :=
+    orderOf_dvd_of_pow_eq_one (Subtype.ext (by simpa using sq_eq_one_of_isPGroup hQ q.property))
+  exact (Commute.of_orderOf_dvd_two h2 ⟨x, hx⟩ ⟨y, hy⟩).map Q.subtype
 
 /-- In characteristic two, `PGL(2, K)` has no element of order four. -/
 theorem orderOf_ne_four (x : PGL(2, K)) : orderOf x ≠ 4 := fun h ↦ by
@@ -219,7 +145,7 @@ theorem commute_of_commute_mk {R : Type*} [CommRing R] [IsReduced R] [CharP R 2]
 
 /-- Over a perfect ring of characteristic two, a lift `a` of an element of `PGL(2, R)` of order
 at most two is a scalar `μ • 1` plus a matrix of square zero. -/
-theorem exists_sq_sub_scalar_eq_zero_of_mk_sq_eq_one {R : Type*} [CommRing R] [CharP R 2]
+theorem exists_sub_scalar_sq_eq_zero_of_mk_sq_eq_one {R : Type*} [CommRing R] [CharP R 2]
     [PerfectRing R 2] {a : GL (Fin 2) R} (h : mk a ^ 2 = 1) :
     ∃ μ : R, ((a : Matrix (Fin 2) (Fin 2) R) - scalar (Fin 2) μ) ^ 2 = 0 := by
   -- `a ^ 2` is a scalar `c`, and `c = μ ^ 2` has a square root `μ`.
@@ -246,7 +172,7 @@ theorem hasInvariantLine_of_le_normalizer {Q : Subgroup PGL(2, K)} (hQ : IsPGrou
   induction x using ProjGenLinGroup.induction_on with | mk a =>
   replace hx₁ : ProjGenLinGroup.mk a ≠ 1 := fun h ↦ hx₁ (Subtype.ext h)
   -- The lift `a` is `μ • 1 + N` with `N ^ 2 = 0` and `N ≠ 0`; take `v ≠ 0` with `N v = 0`.
-  obtain ⟨μ, hN2⟩ := ProjGenLinGroup.exists_sq_sub_scalar_eq_zero_of_mk_sq_eq_one
+  obtain ⟨μ, hN2⟩ := ProjGenLinGroup.exists_sub_scalar_sq_eq_zero_of_mk_sq_eq_one
     (ProjGenLinGroup.sq_eq_one_of_isPGroup hQ hxQ)
   set N : Matrix (Fin 2) (Fin 2) K := (a : Matrix (Fin 2) (Fin 2) K) - scalar (Fin 2) μ with hN
   have hN0 : N ≠ 0 := fun h ↦ hx₁ (ProjGenLinGroup.mk_eq_one.2
@@ -273,15 +199,11 @@ theorem hasInvariantLine_of_le_normalizer {Q : Subgroup PGL(2, K)} (hQ : IsPGrou
   have hNM : Commute N M := by
     have hM' : M = ((P⁻¹ * a * P : GL (Fin 2) K) : Matrix (Fin 2) (Fin 2) K) -
         scalar (Fin 2) μ := by
-      rw [hM, hN, Units.val_mul, Units.val_mul, mul_sub, sub_mul, ← (hs _).eq,
-        mul_assoc (scalar (Fin 2) μ), Units.inv_mul, mul_one]
+      simp [hM, hN, mul_sub, sub_mul, scalar_apply, ← smul_one_eq_diagonal, mul_assoc]
     rw [hN, hM']
     exact (hcomm.units_val.sub_right (hs _).symm).sub_left ((hs _).sub_right (hs _))
   have hM2 : M ^ 2 = 0 := by
-    rw [hM, sq, show ((P⁻¹ : GL (Fin 2) K) : Matrix (Fin 2) (Fin 2) K) * N * P *
-        (((P⁻¹ : GL (Fin 2) K) : Matrix (Fin 2) (Fin 2) K) * N * P) =
-        ((P⁻¹ : GL (Fin 2) K) : Matrix (Fin 2) (Fin 2) K) * N ^ 2 * P by
-      simp only [sq, mul_assoc, Units.mul_inv_cancel_left], hN2, mul_zero, zero_mul]
+    rw [hM, Units.conj_pow', hN2, mul_zero, zero_mul]
   refine mem_span_singleton_of_mulVec_eq_zero_fin_two hN0 hv hNv ?_
   rw [mulVec_mulVec, ← hPM, ← mulVec_mulVec,
     mulVec_eq_zero_of_commute_of_sq_eq_zero_fin_two hN0 hM2 hNM hNv, mulVec_zero]
