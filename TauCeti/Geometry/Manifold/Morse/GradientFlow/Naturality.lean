@@ -85,21 +85,15 @@ namespace RiemannianIsometry
 
 variable [IsManifold I 1 M] (Φ : RiemannianIsometry I J M N) {f : N → ℝ}
 
-/-- A Riemannian isometry `Φ` carries the negative gradient field of `f ∘ Φ` to that of `f`. -/
-private theorem mfderiv_neg_mgradient_comp [IsManifold J 1 N] (hf : MDifferentiable J 𝓘(ℝ) f)
-    (x : M) : mfderiv I J Φ.toDiffeomorph x ((-mgradient I (f ∘ Φ)) x) =
-      (-mgradient J f) (Φ.toDiffeomorph x) := by
-  simp only [coe_toDiffeomorph, Pi.neg_apply, map_neg,
-    Φ.isLocalRiemannianIsometry.mfderiv_mgradient_comp (hf (Φ x))]
-
 /-- **A Riemannian isometry preserves maximal intervals of negative gradient trajectories.** The
 maximal trajectory of `-grad f` through `Φ x` is defined exactly when that of `-grad (f ∘ Φ)`
 through `x` is. -/
 theorem maximalIntegralCurveInterval_neg_mgradient_comp [IsManifold J 1 N]
     (hf : MDifferentiable J 𝓘(ℝ) f) (x : M) :
-    maximalIntegralCurveInterval (-mgradient J f) (Φ x) =
-      maximalIntegralCurveInterval (-mgradient I (f ∘ Φ)) x :=
-  Φ.toDiffeomorph.maximalIntegralCurveInterval_apply (by simp) (Φ.mfderiv_neg_mgradient_comp hf) x
+    maximalIntegralCurveInterval (-mgradient I (f ∘ Φ)) x =
+      maximalIntegralCurveInterval (-mgradient J f) (Φ x) :=
+  (Φ.toDiffeomorph.maximalIntegralCurveInterval_apply (by simp)
+    (fun y ↦ Φ.isLocalRiemannianIsometry.mfderiv_neg_mgradient_comp (hf (Φ y))) x).symm
 
 variable [T2Space N] [IsManifold J 2 N] [BoundarylessManifold J N]
   [IsContMDiffRiemannianBundle J 1 F (fun y : N ↦ TangentSpace J y)]
@@ -113,8 +107,10 @@ theorem apply_maximalIntegralCurve_neg_mgradient_comp (hf : ContMDiff J 𝓘(ℝ
     Φ (maximalIntegralCurve (-mgradient I (f ∘ Φ)) x t) =
       maximalIntegralCurve (-mgradient J f) (Φ x) t :=
   by simpa only [flowOf_apply, coe_toDiffeomorph] using
-    Φ.toDiffeomorph.apply_flowOf (by simp) (contMDiff_neg_mgradient_one hf)
-      (Φ.mfderiv_neg_mgradient_comp (hf.mdifferentiable two_ne_zero)) t x
+    Φ.toDiffeomorph.apply_flowOf (X := -mgradient I (f ∘ Φ)) (by simp)
+      (contMDiff_neg_mgradient_one hf)
+      (fun y ↦ Φ.isLocalRiemannianIsometry.mfderiv_neg_mgradient_comp
+        (hf.mdifferentiable two_ne_zero (Φ y))) t x
 
 /-- **Stable sets are natural under Riemannian isometries.** For a `C²` function `f` on `N` and a
 `C¹` metric, the stable set of `Φ⁻¹ C` for the negative gradient flow of `f ∘ Φ` is the preimage
@@ -127,7 +123,7 @@ theorem negGradientStableSet_comp (hf : ContMDiff J 𝓘(ℝ) 2 f) (C : Set N) :
     funext fun t ↦ (Φ.apply_maximalIntegralCurve_neg_mgradient_comp hf x t).symm
   have hind := Φ.toDiffeomorph.toHomeomorph.isInducing
   simp only [mem_preimage, mem_negGradientStableSet,
-    Φ.maximalIntegralCurveInterval_neg_mgradient_comp (hf.mdifferentiable two_ne_zero), hcurve]
+    ← Φ.maximalIntegralCurveInterval_neg_mgradient_comp (hf.mdifferentiable two_ne_zero), hcurve]
   refine and_congr_right fun _ ↦ ⟨fun ⟨p, hp, hxp⟩ ↦ ⟨Φ p, hp, hind.tendsto_nhds_iff.mp hxp⟩, ?_⟩
   rintro ⟨q, hq, hxq⟩
   obtain ⟨p, rfl⟩ := EquivLike.surjective Φ q
