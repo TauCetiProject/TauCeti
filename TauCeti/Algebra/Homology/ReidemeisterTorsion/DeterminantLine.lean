@@ -569,11 +569,9 @@ theorem parityFoldDetLineEquiv_tmul_eq_reidemeisterTorsion_smul_or_eq_neg_smul (
     (by rw [LinearEquiv.dualMap_apply, LinearEquiv.apply_symm_apply, hξ])
   have hval : parityFoldDetLineEquiv hS (ω₀ ⊗ₜ ξ₁) =
       (C.parityFold S).parityTorsion (parityFoldBasis S c e) • (η₀ ⊗ₜ ξ) := by
-    rw [parityFoldDetLineEquiv_apply, key, map_smul, TensorProduct.congr_tmul,
-      LinearEquiv.apply_symm_apply]
-    congr 2
-    refine LinearMap.ext fun x ↦ ?_
-    rw [LinearEquiv.dualMap_apply, LinearEquiv.dualMap_apply, LinearEquiv.apply_symm_apply]
+    rw [parityFoldDetLineEquiv_apply, key]
+    simp only [map_smul, TensorProduct.congr_tmul, ← LinearEquiv.dualMap_symm, e₁,
+      LinearEquiv.apply_symm_apply, LinearEquiv.symm_apply_apply]
   rcases homologicalComplex_parityTorsion_parityFold_eq_reidemeisterTorsion_or_eq_neg c e hn
     with hτ | hτ
   · exact Or.inl (by rw [hval, hτ])

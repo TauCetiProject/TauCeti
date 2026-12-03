@@ -405,15 +405,8 @@ components. -/
 theorem parityFoldHomologyEquiv_homologyπ (x : (C.parityFold S).cycles r) :
     parityFoldHomologyEquiv hS r ((C.parityFold S).homologyπ r x) =
       fun j : parityFoldDegrees S r ↦ C.homologyπ j (parityFoldCyclesEquiv hS r x j) := by
-  have hx : (((C.parityFold S).homologyπ r).hom.quotKerEquivOfSurjective
-      ((C.parityFold S).moduleCat_homologyπ_surjective r)).symm ((C.parityFold S).homologyπ r x) =
-        Submodule.Quotient.mk x :=
-    LinearMap.quotKerEquivOfSurjective_symm_apply _ _ x
-  rw [parityFoldHomologyEquiv, LinearEquiv.trans_apply, LinearEquiv.trans_apply, hx,
-    Submodule.Quotient.equiv_apply, Submodule.mapQ_apply,
-    LinearMap.quotKerEquivOfSurjective_apply_mk, LinearMap.coe_piMap]
   funext j
-  rw [Pi.map_apply, LinearEquiv.coe_coe]
+  simp [parityFoldHomologyEquiv, LinearMap.quotKerEquivOfSurjective_symm_apply]
 
 /-- The family of the classes of cycles `z j` of `C` corresponds to the class of the cycle of the
 parity fold made of them. -/
