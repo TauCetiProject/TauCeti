@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Homology.ReidemeisterTorsion.Periodic.Basic
 import TauCeti.Algebra.Homology.ModuleCat.Finrank
 import TauCeti.LinearAlgebra.Alternating.Append
 import TauCeti.LinearAlgebra.Basis.Basic
+import TauCeti.LinearAlgebra.Determinant.Basic
 
 /-!
 # The torsion after rescaling the sources of one differential
@@ -76,7 +77,7 @@ private theorem d_zero_one_comp_basisEquiv
   refine (c 0).ext fun k ↦ (e 1).ext_elem fun r ↦ ?_
   have h := congrFun (congrFun h₀₁ r) k
   rw [LinearMap.toMatrix_apply, LinearMap.toMatrix_apply] at h
-  simpa [Basis.equiv] using h
+  simpa [Basis.repr_equiv_apply] using h
 
 /-- The odd-to-even differential of `D` sends the odd basis vector `e₁ j` to `w j` times the image
 of `c₁ j` under that of `C`, read through the coordinate isomorphism. -/
@@ -89,7 +90,16 @@ private theorem d_one_zero_basis
   refine (e 0).ext_elem fun r ↦ ?_
   have h := congrFun (congrFun h₁₀ r) j
   rw [Matrix.mul_diagonal, LinearMap.toMatrix_apply, LinearMap.toMatrix_apply] at h
-  simp [Basis.equiv, h, mul_comm]
+  simp [Basis.repr_equiv_apply, h, mul_comm]
+
+/-- The odd boundaries of `D` are those of `C`, read through the coordinate isomorphism. -/
+private theorem range_d_zero_one
+    (h₀₁ : LinearMap.toMatrix (e 0) (e 1) (D.d 0 1).hom =
+      LinearMap.toMatrix (c 0) (c 1) (C.d 0 1).hom) :
+    LinearMap.range (D.d 0 1).hom =
+      (LinearMap.range (C.d 0 1).hom).map ((c 1).equiv (e 1) (Equiv.refl _)).toLinearMap := by
+  rw [← LinearMap.range_comp_of_range_eq_top _ ((c 0).equiv (e 0) (Equiv.refl _)).range,
+    d_zero_one_comp_basisEquiv h₀₁, LinearMap.range_comp]
 
 /-- The even boundaries of `D` are those of `C`, read through the coordinate isomorphism: the odd
 basis vectors `(w j)⁻¹ e₁ j` are sent to them. -/
@@ -121,8 +131,7 @@ theorem acyclic_iff_of_toMatrix_eq_mul_diagonal
     rw [range_d_one_zero h₁₀, LinearEquiv.finrank_map_eq]
   have hR₁ : finrank F (LinearMap.range (D.d 0 1).hom) =
       finrank F (LinearMap.range (C.d 0 1).hom) := by
-    rw [← LinearMap.range_comp_of_range_eq_top _ ((c 0).equiv (e 0) (Equiv.refl _)).range,
-      d_zero_one_comp_basisEquiv h₀₁, LinearMap.range_comp, LinearEquiv.finrank_map_eq]
+    rw [range_d_zero_one h₀₁, LinearEquiv.finrank_map_eq]
   have hr₁₀ : (ComplexShape.up (ZMod 2)).Rel 1 0 := CharTwo.add_self_eq_zero 1
   have hr₀₁ : (ComplexShape.up (ZMod 2)).Rel 0 1 := zero_add 1
   have : ∀ i, Module.Finite F (C.X i) := fun i ↦ .of_basis (c i)
@@ -142,18 +151,6 @@ theorem acyclic_iff_of_toMatrix_eq_mul_diagonal
   refine forall_congr' fun j ↦ ?_
   fin_cases j
   exacts [h₀, h₁]
-
-/-- The determinant, in the basis `e i`, of a family read through the coordinate isomorphism is
-its determinant in the basis `c i`. -/
-private theorem det_basisEquiv_comp (i : ZMod 2) (v : Fin (n i) → C.X i) :
-    (e i).det ((c i).equiv (e i) (Equiv.refl _) ∘ v) = (c i).det v := by
-  have h : (c i).map ((c i).equiv (e i) (Equiv.refl _)) = e i := by
-    rw [Basis.map_equiv, Equiv.refl_symm, Basis.reindex_refl]
-  nth_rewrite 1 [← h]
-  rw [Basis.det_map]
-  congr 1
-  ext l
-  simpa using ((c i).equiv (e i) (Equiv.refl _)).symm_apply_apply (v l)
 
 /-- The torsion of `D` read off a basis `b₀` of the even boundaries of an acyclic `C` made of the
 images `d(c₁ (j l))` of odd basis vectors: it is that of `C` divided by the product of the
@@ -177,16 +174,14 @@ private theorem parityTorsion_eq_inv_prod_mul_of_basis
   have hs₀ := chosenBoundaryLift_spec C c 0 1
   -- The same boundaries for `D`, read through the coordinate isomorphisms, with the lifts
   -- `(w (j l))⁻¹ e₁ (j l)` of the even ones.
-  have hR₁ : LinearMap.range (D.d 0 1).hom =
-      (LinearMap.range (C.d 0 1).hom).map ((c 1).equiv (e 1) (Equiv.refl _)).toLinearMap := by
-    rw [← LinearMap.range_comp_of_range_eq_top _ ((c 0).equiv (e 0) (Equiv.refl _)).range,
-      d_zero_one_comp_basisEquiv h₀₁, LinearMap.range_comp]
   let b₀' := b₀.map ((((c 0).equiv (e 0) (Equiv.refl _)).submoduleMap _).trans
     (LinearEquiv.ofEq _ _ (range_d_one_zero h₁₀).symm))
   let b₁' := b₁.map ((((c 1).equiv (e 1) (Equiv.refl _)).submoduleMap _).trans
-    (LinearEquiv.ofEq _ _ hR₁.symm))
-  have hb₀' (l) : (b₀' l : D.X 0) = (c 0).equiv (e 0) (Equiv.refl _) (b₀ l) := rfl
-  have hb₁' (l) : (b₁' l : D.X 1) = (c 1).equiv (e 1) (Equiv.refl _) (b₁ l) := rfl
+    (LinearEquiv.ofEq _ _ (range_d_zero_one h₀₁).symm))
+  have hb₀' (l) : (b₀' l : D.X 0) = (c 0).equiv (e 0) (Equiv.refl _) (b₀ l) := by
+    simp [b₀', Basis.map_apply, LinearEquiv.coe_ofEq_apply]
+  have hb₁' (l) : (b₁' l : D.X 1) = (c 1).equiv (e 1) (Equiv.refl _) (b₁ l) := by
+    simp [b₁', Basis.map_apply, LinearEquiv.coe_ofEq_apply]
   let s₀' := fun l ↦ (c 0).equiv (e 0) (Equiv.refl _) (s₀ l)
   have hs₀' (l) : (D.d 0 1).hom (s₀' l) = b₁' l := by
     rw [hb₁', ← hs₀ l]
@@ -218,9 +213,9 @@ private theorem parityTorsion_eq_inv_prod_mul_of_basis
   have hsmul := ((c 1).det.domDomCongr (finCongr hn₁)).map_append_smul_pi
     (fun l ↦ (b₁ l : C.X 1)) (fun l ↦ ((w (j l))⁻¹ : F)) fun l ↦ c 1 (j l)
   rw [AlternatingMap.domDomCongr_apply, AlternatingMap.domDomCongr_apply,
-    show ⇑(finCongr hn₁) = Fin.cast hn₁ from rfl] at hsmul
-  rw [hΦ₀, hΦ₁, Function.comp_assoc, Function.comp_assoc, det_basisEquiv_comp, det_basisEquiv_comp,
-    hsmul, smul_eq_mul, Finset.prod_inv_distrib]
+    show ⇑(finCongr hn₁) = Fin.cast hn₁ from funext (finCongr_apply hn₁)] at hsmul
+  rw [hΦ₀, hΦ₁, Function.comp_assoc, Function.comp_assoc, Basis.det_equiv_comp,
+    Basis.det_equiv_comp, hsmul, smul_eq_mul, Finset.prod_inv_distrib]
   ring
 
 /-- **The torsion after rescaling the sources of the odd-to-even differential.** If `D` has the

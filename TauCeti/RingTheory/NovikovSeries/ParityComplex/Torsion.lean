@@ -315,6 +315,25 @@ theorem parityComplexTorsionClass_neg_generator (hg' : ∀ h, ψ (-g) ∣ ψ h) 
   rw [parityComplexTorsionClass_def, parityComplexTorsionClass_def,
     parityComplexTorsion_neg_generator ψ hg hψ hD hDD Q hg']
 
+/-- In coordinates after a base change along `φ`, replacing `g` by `g + k₀`, with `k₀ ∈ ker ψ`,
+multiplies the entries of the differentials of the parity complex out of the generators of degree
+`ψ g - 1` by the image of `e^(-k₀)`, when the degrees lie in `[0, ψ g)`. -/
+private theorem toMatrix_matrixBaseChange_parityComplex_add_ker
+    (hdeg : ∀ i, deg i ∈ Set.Ico 0 (ψ g)) (k₀ : ψ.ker) (hg' : ∀ h, ψ (g + k₀) ∣ ψ h) {K : Type*}
+    [CommRing K] (φ : NovikovSeries R ψ.ker (N.comp ψ.ker.subtype) →+* K) {n : ZMod 2 → ℕ}
+    (σ : ∀ a, {i // ((deg i : ℤ) : ZMod 2) = a} ≃ Fin (n a)) (a b : ZMod 2) (r : Fin (n b))
+    (s : Fin (n a)) :
+    LinearMap.toMatrix (matrixBaseChangeBasis _ _ φ a) (matrixBaseChangeBasis _ _ φ b)
+        (((parityComplex ψ (g + k₀) deg D hg' hψ hD hDD).matrixBaseChange
+          (fun a ↦ (gradedMatrixComplexBasis _ _ _ _ a).reindex (σ a)) φ).d a b).hom r s =
+      φ (if deg ((σ a).symm s : ι) = ψ g - 1 then single (-k₀) 1 else 1) *
+        LinearMap.toMatrix (matrixBaseChangeBasis _ _ φ a) (matrixBaseChangeBasis _ _ φ b)
+          (((parityComplex ψ g deg D hg hψ hD hDD).matrixBaseChange
+            (fun a ↦ (gradedMatrixComplexBasis _ _ _ _ a).reindex (σ a)) φ).d a b).hom r s := by
+  rw [toMatrix_matrixBaseChange_d, toMatrix_matrixBaseChange_d]
+  simp only [Matrix.map_apply, toMatrix_gradedMatrixComplex_d_reindex_apply (κ := fun _ ↦ Fin _) σ,
+    parityMatrix_add_ker_of_mem_Ico hg hD hdeg, _root_.map_mul]
+
 /-- **Changing the generator `g` by an element of `ker ψ`.** Let the degrees of the generators lie
 in the fundamental interval `[0, ψ g)`. Replacing `g` by `g + k₀`, with `k₀ ∈ ker ψ`, multiplies the
 rows of the parity matrix at the generators of degree `ψ g - 1` by the deck monomial `e^(-k₀)`
@@ -351,22 +370,14 @@ theorem exists_mk_parityComplexTorsion_add_ker (hdeg : ∀ i, deg i ∈ Set.Ico 
     (c := HomologicalComplex.matrixBaseChangeBasis _ _ φ)
     (e := HomologicalComplex.matrixBaseChangeBasis _ _ φ) ?_ ?_).elim fun J hJ ↦ ?_
   · -- The even rows of the parity matrix do not change.
-    rw [HomologicalComplex.toMatrix_matrixBaseChange_d,
-      HomologicalComplex.toMatrix_matrixBaseChange_d]
     ext r s
-    simp only [Matrix.map_apply,
-      toMatrix_gradedMatrixComplex_d_reindex_apply (κ := fun _ ↦ Fin _) σ,
-      parityMatrix_add_ker_of_mem_Ico hg hD hdeg, heven, ↓reduceIte, one_mul]
+    rw [toMatrix_matrixBaseChange_parityComplex_add_ker ψ hg hψ hD hDD hdeg k₀ hg']
+    simp only [heven, ↓reduceIte, _root_.map_one, one_mul]
   · -- The odd rows of degree `ψ g - 1` are multiplied by `e^(-k₀)`.
-    rw [HomologicalComplex.toMatrix_matrixBaseChange_d,
-      HomologicalComplex.toMatrix_matrixBaseChange_d]
     ext r s
-    simp only [Matrix.map_apply, Matrix.mul_diagonal,
-      toMatrix_gradedMatrixComplex_d_reindex_apply (κ := fun _ ↦ Fin _) σ,
-      parityMatrix_add_ker_of_mem_Ico hg hD hdeg, w]
-    split_ifs
-    · rw [_root_.map_mul, mul_comm]
-    · rw [one_mul, Units.val_one, mul_one]
+    rw [toMatrix_matrixBaseChange_parityComplex_add_ker ψ hg hψ hD hDD hdeg k₀ hg',
+      Matrix.mul_diagonal, mul_comm]
+    simp only [w, u, apply_ite Units.val, apply_ite φ, Units.val_one, _root_.map_one]
   refine ⟨(J.filter fun j ↦ deg ((σ 1).symm j : ι) = ψ g - 1).card, ?_⟩
   rw [parityComplexTorsion_def, parityComplexTorsion_def,
     HomologicalComplex.mk_componentwiseParityTorsion,
@@ -376,8 +387,7 @@ theorem exists_mk_parityComplexTorsion_add_ker (hdeg : ∀ i, deg i ∈ Set.Ico 
   -- `ψ g - 1` in `J`, and the inverse of `u` is the image of `e^(k₀)`.
   simp only [w, apply_ite Units.val, Units.val_one, Finset.prod_ite, Finset.prod_const, one_pow,
     mul_one]
-  rw [← inv_pow, inv_eq_of_mul_eq_one_right hu]
-  rfl
+  rw [← inv_pow, inv_eq_of_mul_eq_one_right hu, RingHom.comp_apply]
 
 end Generator
 
