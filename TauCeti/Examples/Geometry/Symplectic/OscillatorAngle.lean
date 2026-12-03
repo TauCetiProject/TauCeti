@@ -106,7 +106,7 @@ theorem hasFDerivAt_counterclockwiseAngle {y : ℝ × ℝ} (hy : y.1 ≠ 0) :
     exact hasFDerivAt_snd.mul hinv
   refine (hdiv.arctan.congr_fderiv ?_).congr_of_eventuallyEq (.of_forall fun z ↦ ?_)
   · have h2 : y.1 ^ 2 + y.2 ^ 2 ≠ 0 := by positivity
-    ext <;> simp <;> field_simp
+    ext <;> simp [field]
   · simp [counterclockwiseAngle, div_eq_mul_inv]
 
 /-- The derivative of the clockwise angle off the `p`-axis: `dθ = (p dq - q dp) / r²`. -/
@@ -132,8 +132,7 @@ theorem counterclockwiseAngle_eq_polarCoord_snd {y : ℝ × ℝ} (hy : 0 < y.1) 
     Complex.arg_of_re_nonneg (by simpa using hy.le)]
   congr 1
   rw [Complex.norm_def, Complex.normSq_apply]
-  simp
-  field_simp
+  simp [field, ← sq]
 
 /-- On the right half-plane, the point with clockwise angle `θ` and action `I = (q² + p²) / 2` is
 `(√(2I) sin θ, √(2I) cos θ)`: the action–angle parametrization recovers the point. -/
@@ -145,7 +144,7 @@ theorem oscillatorActionAngle_clockwiseAngle {y : ℝ × ℝ} (hy : 0 < y.1) :
   have hr0 : √(y.1 ^ 2 + y.2 ^ 2) ≠ 0 := by positivity
   rw [oscillatorActionAngle_apply, clockwiseAngle_apply, sin_pi_div_two_sub, cos_pi_div_two_sub,
     cos_arctan, sin_arctan, sqrt_one_add_div_sq hy, hr]
-  ext <;> simp <;> field_simp
+  ext <;> simp [field]
 
 /-- At a point `(√(2I) sin θ, √(2I) cos θ)` with `θ ∈ (0, π)` and `I > 0`, the clockwise angle is
 `θ`. -/
@@ -187,10 +186,6 @@ private theorem oscillatorActionAngle_fst_pos {θ I : ℝ} (hθ : θ ∈ Ioo 0 �
   simp only [mul_one, sqrt_one, div_one]
   positivity
 
-/-- A function on `Fin 1` is the constant function of its value at `0`. -/
-private theorem fun_fin_one_eq (z : Fin 1 → ℝ) : (fun _ : Fin 1 ↦ z 0) = z :=
-  funext fun i ↦ by rw [Subsingleton.elim i 0]
-
 /-- The **clockwise angle–action chart** `(q, p) ↦ (θ, I)` of the oscillator, from the right
 half-plane `q > 0` onto `(0, π) × (0, ∞)`, where `θ` is the angle measured clockwise from the
 `p`-axis and `I = (q² + p²) / 2`. Its inverse is the action–angle parametrization
@@ -207,8 +202,8 @@ def clockwiseChart : PartialDiffeomorph 𝓘(ℝ, ℝ × ℝ) 𝓘(ℝ, (Fin 1 �
   left_inv' y hy := oscillatorActionAngle_clockwiseAngle hy
   right_inv' z hz := by
     rw [clockwiseAngle_oscillatorActionAngle hz.1 hz.2,
-      oscillatorHamiltonian_oscillatorActionAngle one_pos one_pos (le_of_lt hz.2), one_mul,
-      fun_fin_one_eq, fun_fin_one_eq]
+      oscillatorHamiltonian_oscillatorActionAngle one_pos one_pos (le_of_lt hz.2), one_mul]
+    exact Prod.ext (eq_const_of_unique z.1).symm (eq_const_of_unique z.2).symm
   open_source := isOpen_lt continuous_const continuous_fst
   open_target := (isOpen_Ioo.prod isOpen_Ioi).preimage (by fun_prop)
   contMDiffOn_toFun := contMDiffOn_iff_contDiffOn.2 <|
@@ -224,8 +219,9 @@ theorem clockwiseChart_apply (y : ℝ × ℝ) :
   (rfl)
 
 /-- The inverse of the clockwise chart is the action–angle parametrization. -/
+@[simp]
 theorem clockwiseChart_symm_apply (z : (Fin 1 → ℝ) × (Fin 1 → ℝ)) :
-    clockwiseChart.symm z = oscillatorActionAngle 1 1 (z.1 0, z.2 0) :=
+    clockwiseChart.toPartialEquiv.symm z = oscillatorActionAngle 1 1 (z.1 0, z.2 0) :=
   (rfl)
 
 @[simp]
@@ -252,24 +248,32 @@ private theorem hasFDerivAt_oscillatorHamiltonian_one (y : ℝ × ℝ) :
     HasFDerivAt (oscillatorHamiltonian 1 1) (y.1 • fst ℝ ℝ ℝ + y.2 • snd ℝ ℝ ℝ) y := by
   simpa using hasFDerivAt_oscillatorHamiltonian 1 1 y
 
+/-- The differential of an angle–action chart `(q, p) ↦ (α, I)` whose angle `α` has derivative
+`L` at `y`: `(dα, dI) = (L, q dq + p dp)`. -/
+private theorem mvfderiv_angleChart_apply {α : ℝ × ℝ → ℝ} {L : ℝ × ℝ →L[ℝ] ℝ} {y : ℝ × ℝ}
+    (hα : HasFDerivAt α L y) (v : TangentSpace 𝓘(ℝ, ℝ × ℝ) y) :
+    mvfderiv 𝓘(ℝ, ℝ × ℝ)
+        (fun y ↦ (fun _ : Fin 1 ↦ α y, fun _ : Fin 1 ↦ oscillatorHamiltonian 1 1 y)) y v =
+      (fun _ ↦ L v, fun _ ↦ y.1 * v.1 + y.2 * v.2) := by
+  have h := (hasFDerivAt_pi.2 fun _ : Fin 1 ↦ hα).prodMk
+    (hasFDerivAt_pi.2 fun _ : Fin 1 ↦ hasFDerivAt_oscillatorHamiltonian_one y)
+  rw [mvfderiv_eq_fderiv_apply, h.fderiv]
+  -- Read the tangent vector as a vector of the model space, where the evaluation lemmas apply.
+  obtain ⟨a, b⟩ : ℝ × ℝ := v
+  ext
+  all_goals simp only [ContinuousLinearMap.prod_apply, ContinuousLinearMap.pi_apply, add_apply,
+    smul_apply, coe_fst', coe_snd', smul_eq_mul]
+
 /-- The differential of the clockwise chart: `(dθ, dI) = ((p dq - q dp) / r², q dq + p dp)`. -/
 theorem mvfderiv_clockwiseChart_apply {y : ℝ × ℝ} (hy : 0 < y.1)
     (v : TangentSpace 𝓘(ℝ, ℝ × ℝ) y) :
     mvfderiv 𝓘(ℝ, ℝ × ℝ) clockwiseChart y v =
       (fun _ ↦ (y.2 * v.1 - y.1 * v.2) / (y.1 ^ 2 + y.2 ^ 2),
         fun _ ↦ y.1 * v.1 + y.2 * v.2) := by
-  have h : HasFDerivAt (fun y ↦ clockwiseChart y)
-      ((ContinuousLinearMap.pi fun _ : Fin 1 ↦
-          -((y.1 ^ 2 + y.2 ^ 2)⁻¹ • (y.1 • snd ℝ ℝ ℝ - y.2 • fst ℝ ℝ ℝ))).prod
-        (ContinuousLinearMap.pi fun _ : Fin 1 ↦ y.1 • fst ℝ ℝ ℝ + y.2 • snd ℝ ℝ ℝ)) y :=
-    (hasFDerivAt_pi.2 fun _ ↦ hasFDerivAt_clockwiseAngle (ne_of_gt hy)).prodMk
-      (hasFDerivAt_pi.2 fun _ ↦ hasFDerivAt_oscillatorHamiltonian_one y)
-  rw [mvfderiv_eq_fderiv_apply, h.fderiv]
-  -- Read the tangent vector as a vector of the model space, where the evaluation lemmas apply.
+  refine (mvfderiv_angleChart_apply (hasFDerivAt_clockwiseAngle (ne_of_gt hy)) v).trans
+    (Prod.ext (funext fun _ ↦ ?_) rfl)
   obtain ⟨a, b⟩ : ℝ × ℝ := v
-  ext
-  all_goals simp only [ContinuousLinearMap.prod_apply, ContinuousLinearMap.pi_apply, neg_apply,
-    smul_apply, sub_apply, add_apply, coe_fst', coe_snd', smul_eq_mul]
+  simp only [neg_apply, smul_apply, sub_apply, coe_fst', coe_snd', smul_eq_mul]
   ring
 
 /-- **The clockwise angle–action chart is a Darboux chart.** It pulls `dθ ∧ dI` back to
@@ -298,6 +302,12 @@ theorem mvfderiv_clockwiseChart_hamiltonianVectorField {y : ℝ × ℝ} (hy : 0 
 
 /-! ### The counterclockwise chart -/
 
+/-- The clockwise angle `π / 2 - φ` of a counterclockwise angle `φ ∈ (-π / 2, π / 2)` lies in
+`(0, π)`. -/
+private theorem pi_div_two_sub_mem_Ioo {φ : ℝ} (hφ : φ ∈ Ioo (-(π / 2)) (π / 2)) :
+    π / 2 - φ ∈ Ioo 0 π :=
+  ⟨by linarith [hφ.2], by linarith [hφ.1, pi_pos]⟩
+
 /-- The **counterclockwise angle–action chart** `(q, p) ↦ (φ, I)` of the oscillator, from the
 right half-plane `q > 0` onto `(-π / 2, π / 2) × (0, ∞)`, where `φ` is the angle measured
 counterclockwise from the `q`-axis and `I = (q² + p²) / 2`. Its inverse is
@@ -312,16 +322,14 @@ def counterclockwiseChart :
   target := (fun z : (Fin 1 → ℝ) × (Fin 1 → ℝ) ↦ (z.1 0, z.2 0)) ⁻¹'
     (Ioo (-(π / 2)) (π / 2) ×ˢ Ioi 0)
   map_source' y hy := ⟨counterclockwiseAngle_mem_Ioo y, oscillatorHamiltonian_pos (ne_of_gt hy)⟩
-  map_target' z hz := oscillatorActionAngle_fst_pos
-    ⟨by linarith [hz.1.2], by linarith [hz.1.1, pi_pos]⟩ hz.2
+  map_target' z hz := oscillatorActionAngle_fst_pos (pi_div_two_sub_mem_Ioo hz.1) hz.2
   left_inv' y hy := oscillatorActionAngle_clockwiseAngle hy
   right_inv' z hz := by
     simp only [mem_preimage, mem_prod, mem_Ioi] at hz
-    have hθ : π / 2 - z.1 0 ∈ Ioo 0 π := ⟨by linarith [hz.1.2], by linarith [hz.1.1, pi_pos]⟩
-    have h := clockwiseAngle_oscillatorActionAngle hθ hz.2
+    have h := clockwiseAngle_oscillatorActionAngle (pi_div_two_sub_mem_Ioo hz.1) hz.2
     rw [clockwiseAngle, sub_right_inj] at h
-    rw [h, oscillatorHamiltonian_oscillatorActionAngle one_pos one_pos (le_of_lt hz.2), one_mul,
-      fun_fin_one_eq, fun_fin_one_eq]
+    rw [h, oscillatorHamiltonian_oscillatorActionAngle one_pos one_pos (le_of_lt hz.2), one_mul]
+    exact Prod.ext (eq_const_of_unique z.1).symm (eq_const_of_unique z.2).symm
   open_source := isOpen_lt continuous_const continuous_fst
   open_target := (isOpen_Ioo.prod isOpen_Ioi).preimage (by fun_prop)
   contMDiffOn_toFun := contMDiffOn_iff_contDiffOn.2 <|
@@ -339,8 +347,10 @@ theorem counterclockwiseChart_apply (y : ℝ × ℝ) :
 
 /-- The inverse of the counterclockwise chart is the action–angle parametrization at the
 clockwise angle `π / 2 - φ`. -/
+@[simp]
 theorem counterclockwiseChart_symm_apply (z : (Fin 1 → ℝ) × (Fin 1 → ℝ)) :
-    counterclockwiseChart.symm z = oscillatorActionAngle 1 1 (π / 2 - z.1 0, z.2 0) :=
+    counterclockwiseChart.toPartialEquiv.symm z =
+      oscillatorActionAngle 1 1 (π / 2 - z.1 0, z.2 0) :=
   (rfl)
 
 @[simp]
@@ -366,18 +376,10 @@ theorem mvfderiv_counterclockwiseChart_apply {y : ℝ × ℝ} (hy : 0 < y.1)
     mvfderiv 𝓘(ℝ, ℝ × ℝ) counterclockwiseChart y v =
       (fun _ ↦ (y.1 * v.2 - y.2 * v.1) / (y.1 ^ 2 + y.2 ^ 2),
         fun _ ↦ y.1 * v.1 + y.2 * v.2) := by
-  have h : HasFDerivAt (fun y ↦ counterclockwiseChart y)
-      ((ContinuousLinearMap.pi fun _ : Fin 1 ↦
-          (y.1 ^ 2 + y.2 ^ 2)⁻¹ • (y.1 • snd ℝ ℝ ℝ - y.2 • fst ℝ ℝ ℝ)).prod
-        (ContinuousLinearMap.pi fun _ : Fin 1 ↦ y.1 • fst ℝ ℝ ℝ + y.2 • snd ℝ ℝ ℝ)) y :=
-    (hasFDerivAt_pi.2 fun _ ↦ hasFDerivAt_counterclockwiseAngle (ne_of_gt hy)).prodMk
-      (hasFDerivAt_pi.2 fun _ ↦ hasFDerivAt_oscillatorHamiltonian_one y)
-  rw [mvfderiv_eq_fderiv_apply, h.fderiv]
-  -- Read the tangent vector as a vector of the model space, where the evaluation lemmas apply.
+  refine (mvfderiv_angleChart_apply (hasFDerivAt_counterclockwiseAngle (ne_of_gt hy)) v).trans
+    (Prod.ext (funext fun _ ↦ ?_) rfl)
   obtain ⟨a, b⟩ : ℝ × ℝ := v
-  ext
-  all_goals simp only [ContinuousLinearMap.prod_apply, ContinuousLinearMap.pi_apply, smul_apply,
-    sub_apply, add_apply, coe_fst', coe_snd', smul_eq_mul]
+  simp only [smul_apply, sub_apply, coe_fst', coe_snd', smul_eq_mul]
   ring
 
 /-- **The counterclockwise chart is a Darboux chart of `-dq ∧ dp`.** It pulls `dφ ∧ dI` back to
