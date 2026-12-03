@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.CongruenceLevel
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Congruence.Level
 public import Mathlib.RingTheory.DiscreteValuationRing.Basic
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.CongruenceLevel.Index
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Congruence.Level.Index
 import TauCeti.RingTheory.DiscreteValuationRing.Basic
 import TauCeti.RingTheory.LocalRing.Basic
 import TauCeti.RingTheory.LocalRing.Card
