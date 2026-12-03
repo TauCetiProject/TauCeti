@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.PDE.DirichletProblem
 import Mathlib.LinearAlgebra.Matrix.BilinearForm
-import TauCeti.Analysis.Sobolev.W1p.ConnectedComponents
 
 /-!
 # Galerkin approximation of the Dirichlet problem
@@ -46,11 +45,6 @@ the gradient seminorm:
 * `TauCeti.existsUnique_isGalerkinSolution_of_separatingLeft`: unique solvability in a
   finite-dimensional `V_h` whenever the energy form separates `V_h` on the left, that is,
   `a(w, ·) = 0` on `V_h` forces `w = 0` for `w ∈ V_h`.
-* `TauCeti.PDE.UniformlyEllipticOn.memLp_energyIntegrand_of_drift_eq_zero_on`: with a drift
-  vanishing on `Ω` and a bounded mass coefficient, the energy density is essentially bounded.
-* `TauCeti.PDE.UniformlyEllipticOn.eq_zero_of_energyFormH1_self_eq_zero`: for a uniformly elliptic
-  operator with no drift and a bounded nonnegative mass coefficient, `a(w, w) = 0` forces `w = 0`
-  in `H¹₀(Ω)`.
 * `TauCeti.existsUnique_isGalerkinSolution`: unique solvability for a uniformly elliptic operator
   with no drift and a bounded nonnegative mass coefficient.
 * `TauCeti.IsGalerkinSolution.eq_of_mem`: the Galerkin method reproduces a weak solution lying in
@@ -174,44 +168,6 @@ section Elliptic
 
 variable [DecidableEq ι] {lam Lam gamma : ℝ}
 
-omit [mu.IsAddHaarMeasure] in
-/-- **Essential boundedness of the energy density with a drift vanishing on `Ω`.** Let `a` be
-measurable and uniformly elliptic on `Ω`, let the drift vanish on `Ω` and let the mass coefficient
-`c` be measurable and bounded on `Ω`. Then the field of pointwise energy forms is essentially
-bounded on `Ω`: it agrees almost everywhere on `Ω` with the drift-free field of
-`TauCeti.PDE.UniformlyEllipticOn.memLp_energyIntegrand_zero_drift`. -/
-theorem PDE.UniformlyEllipticOn.memLp_energyIntegrand_of_drift_eq_zero_on
-    (h : UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam)
-    (ha : AEStronglyMeasurable a (mu.restrict Omega))
-    (hc : AEStronglyMeasurable c (mu.restrict Omega))
-    (hb_zero : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), b x = 0)
-    (hc_bound : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ‖c x‖ ≤ gamma) :
-    MemLp (fun x => energyIntegrand (a x) (b x) (c x)) ⊤ (mu.restrict Omega) :=
-  (h.memLp_energyIntegrand_zero_drift ha hc hc_bound).ae_eq <| by
-    filter_upwards [ae_restrict_mem Omega.isOpen.measurableSet] with x hx
-    rw [hb_zero x hx, Pi.zero_apply]
-
-/-- **The drift-free energy form is definite on `H¹₀(Ω)`.** Let `a` be measurable and uniformly
-elliptic on `Ω`, let the drift vanish on `Ω` and let the mass coefficient `c` be measurable,
-bounded and nonnegative on `Ω`. If `w ∈ H¹₀(Ω)` has `a(w, w) = 0`, then `w = 0`: from
-`λ ‖∇w‖² ≤ a(w, w) = 0` the gradient of `w` vanishes, and so does `w`. The open set `Ω` is
-arbitrary, and the dimension is at least one. -/
-theorem PDE.UniformlyEllipticOn.eq_zero_of_energyFormH1_self_eq_zero [Nonempty ι]
-    (h : UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam)
-    (ha : AEStronglyMeasurable a (mu.restrict Omega))
-    (hc : AEStronglyMeasurable c (mu.restrict Omega))
-    (hb_zero : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), b x = 0)
-    (hc_bound : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ‖c x‖ ≤ gamma)
-    (hc_nonneg : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), 0 ≤ c x) {w : W1p0 mu Omega 2}
-    (hw : energyFormH1 a b c (w : W1p mu Omega 2) (w : W1p mu Omega 2) = 0) : w = 0 := by
-  refine W1p0.eq_zero_of_gradient_eq_zero (by simp) ?_
-  -- `λ ‖∇w‖² ≤ a(w, w) = 0` and `λ > 0`.
-  have hle := h.mul_norm_gradient_sq_le_energyFormH1_self_of_zero_drift ha hc hb_zero hc_bound
-    hc_nonneg (w : W1p mu Omega 2)
-  rw [hw] at hle
-  exact norm_eq_zero.1 (pow_eq_zero_iff two_ne_zero |>.1
-    (le_antisymm (nonpos_of_mul_nonpos_right hle h.pos) (sq_nonneg _)))
-
 /-- **Existence and uniqueness of the Galerkin solution.** Let `a` be measurable and uniformly
 elliptic on `Ω` with constants `λ` and `Λ`, let the drift vanish on `Ω` and let the mass
 coefficient `c` be measurable, bounded and nonnegative on `Ω`. Then for every finite-dimensional
@@ -256,10 +212,11 @@ the Galerkin solution in a subspace `V_h`. Then for every `v ∈ V_h`,
 
 `‖∇(u - u_h)‖ ≤ (Λ / λ) ‖∇(u - v)‖`.
 
-Neither symmetry of `a` nor finite dimension of `V_h` is assumed. The abstract form of the lemma,
-`LinearMap.norm_sub_le_div_mul_norm_sub`, measures the error in the norm of the space, here the
-`H¹` norm; this statement measures it in the gradient seminorm, in which the form is coercive
-with constant `λ` on any open `Ω`. Brenner–Scott (2.8.1); Ern–Guermond II, Theorem 32.2. -/
+Neither symmetry of `a` nor finite dimension of `V_h` is assumed. This is the abstract lemma
+`LinearMap.norm_map_sub_le_div_mul_norm_map_sub` with the error measured through the gradient:
+the form is coercive with constant `λ` in the gradient seminorm on any open `Ω`, bounded by `Λ`
+in it, and the error is `a`-orthogonal to `V_h`. Brenner–Scott (2.8.1); Ern–Guermond II,
+Theorem 32.2. -/
 theorem norm_gradient_sub_le_div_mul_norm_gradient_sub
     (h : UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam)
     (ha : AEStronglyMeasurable a (mu.restrict Omega))
@@ -270,31 +227,27 @@ theorem norm_gradient_sub_le_div_mul_norm_gradient_sub
   have hcoeff : MemLp (fun x => energyIntegrand (a x)
       ((0 : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι) x) ((0 : EuclideanSpace ℝ ι → ℝ) x)) ⊤
       (mu.restrict Omega) := h.memLp_energyIntegrand_zero_zero ha
-  set e : W1p mu Omega 2 := (u : W1p mu Omega 2) - (uh : W1p mu Omega 2)
-  -- Coercivity in the gradient seminorm: `λ ‖∇e‖² ≤ a(e, e)`.
-  have hlower : lam * ‖W1p.gradient e‖ ^ 2 ≤ energyFormH1 a 0 0 e e :=
-    h.mul_norm_gradient_sq_le_energyFormH1_self_of_zero_drift (gamma := 0) ha
-      aestronglyMeasurable_const (fun _ _ => rfl) (fun _ _ => by simp) (fun _ _ => le_rfl) e
-  -- Galerkin orthogonality against `v - u_h ∈ V_h` gives `a(e, e) = a(e, u - v)`.
-  have horth : energyFormH1 a 0 0 e e =
-      energyFormH1 a 0 0 e ((u : W1p mu Omega 2) - (v : W1p mu Omega 2)) := by
-    have h0 := huh.energyFormH1_sub_eq_zero hcoeff hu (Vh.sub_mem hv huh.mem)
-    rw [Submodule.coe_sub, energyFormH1_sub_right hcoeff] at h0
-    rw [energyFormH1_sub_right hcoeff, energyFormH1_sub_right hcoeff]
-    linarith
-  -- Boundedness in the gradient seminorm: `a(e, u - v) ≤ Λ ‖∇e‖ ‖∇(u - v)‖`.
-  have hupper := abs_energyFormH1_zero_zero_le_of_bounds h.upper_nonneg
-    ((ae_restrict_mem Omega.isOpen.measurableSet).mono fun _ hx => h.upper_bound hx) e
-    ((u : W1p mu Omega 2) - (v : W1p mu Omega 2))
-  have hkey : lam * ‖W1p.gradient e‖ ^ 2 ≤
-      Lam * (‖W1p.gradient e‖ *
-        ‖W1p.gradient ((u : W1p mu Omega 2) - (v : W1p mu Omega 2))‖) :=
-    hlower.trans (horth.trans_le ((le_abs_self _).trans hupper))
-  rcases (norm_nonneg (W1p.gradient e)).eq_or_lt with he | he
-  · rw [← he]
-    exact mul_nonneg (div_nonneg h.upper_nonneg h.pos.le) (norm_nonneg _)
-  · rw [div_mul_eq_mul_div, le_div_iff₀ h.pos]
-    nlinarith
+  have hB (x y : W1p0 mu Omega 2) : (energyFormH1L0 hcoeff).toLinearMap₁₂ x y =
+      energyFormH1 a 0 0 (x : W1p mu Omega 2) (y : W1p mu Omega 2) := by
+    rw [ContinuousLinearMap.toLinearMap₁₂_apply_apply_apply, energyFormH1L0_apply]
+  simpa only [Submodule.coe_sub] using
+    (energyFormH1L0 hcoeff).toLinearMap₁₂.norm_map_sub_le_div_mul_norm_map_sub
+      (fun x : W1p0 mu Omega 2 => W1p.gradient (x : W1p mu Omega 2)) h.pos
+      -- Coercivity in the gradient seminorm: `λ ‖∇x‖² ≤ a(x, x)`.
+      (fun x => by
+        rw [hB, mul_assoc, ← sq]
+        exact h.mul_norm_gradient_sq_le_energyFormH1_self_of_zero_drift (gamma := 0) ha
+          aestronglyMeasurable_const (fun _ _ => rfl) (fun _ _ => by simp) (fun _ _ => le_rfl) _)
+      -- Boundedness in the gradient seminorm: `a(x, y) ≤ Λ ‖∇x‖ ‖∇y‖`.
+      (fun x y => by
+        rw [hB, mul_assoc]
+        exact (le_abs_self _).trans (abs_energyFormH1_zero_zero_le_of_bounds h.upper_nonneg
+          ((ae_restrict_mem Omega.isOpen.measurableSet).mono fun _ hx => h.upper_bound hx) _ _))
+      huh.mem hv
+      -- Galerkin orthogonality: `a(u - u_h, y) = 0` for `y ∈ V_h`.
+      (fun y hy => by
+        rw [hB, Submodule.coe_sub]
+        exact huh.energyFormH1_sub_eq_zero hcoeff hu hy)
 
 end Elliptic
 
