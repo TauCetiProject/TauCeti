@@ -130,8 +130,9 @@ lemma Homotopy.ofTop_h {f g : RelativeMorphism A B φ}
       ((sSetTopAdj.homEquiv _ _).symm g.map).hom (Set.range (SSet.toTop.map A.ι))) :
     (Homotopy.ofTop H).h = (SSet.Homotopy.ofTop H.toHomotopy).h := (rfl)
 
-/-- Relative simplicial homotopies into a singular complex are exactly continuous
-homotopies of the adjoint maps fixed on the realization of the source subcomplex. -/
+/-- Two relative maps into a singular complex are simplicially homotopic relative to the source
+subcomplex if and only if their adjoints are continuously homotopic relative to the image of its
+realization. -/
 theorem nonempty_homotopy_iff_homotopicRel (f g : RelativeMorphism A B φ) :
     Nonempty (f.Homotopy g) ↔
       ((sSetTopAdj.homEquiv _ _).symm f.map).hom.HomotopicRel

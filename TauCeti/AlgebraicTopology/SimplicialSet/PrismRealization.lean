@@ -190,17 +190,18 @@ private lemma continuous_prismWeights (x : Fin (p + 1) × Fin 2) :
   unfold prismWeights clamp
   split_ifs <;> fun_prop
 
-private lemma sum_prismWeights (s : StdSimplex ℝ (Fin (p + 1))) (t : I) :
-    ∑ x, prismWeights s t x = 1 := by
-  have h := TauCeti.sum_sub_prefixSum id (p + 1) s.weights
-  simp only [id] at h
-  rw [Finset.filter_true_of_mem (fun j _ ↦ j.isLt), TauCeti.prefixSum_of_le le_rfl,
-    StdSimplex.total_of_fintype, sub_zero] at h
-  rw [Fintype.sum_prod_type, ← h]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
+/-- The first marginal of `prismWeights s t` is `s`. -/
+private lemma sum_prismWeights_right (s : StdSimplex ℝ (Fin (p + 1))) (t : I) (i : Fin (p + 1)) :
+    ∑ j, prismWeights s t (i, j) = s.weights i := by
+  have h := TauCeti.prefixSum_succ i.isLt (x := s.weights)
+  simp only [Fin.eta] at h
   simp only [Fin.sum_univ_two, prismWeights, clamp_zero, clamp_one]
   linarith [min_add_max (prefixSum (i.val + 1) s.weights) (1 - t),
     min_add_max (prefixSum i.val s.weights) (1 - t)]
+
+private lemma sum_prismWeights (s : StdSimplex ℝ (Fin (p + 1))) (t : I) :
+    ∑ x, prismWeights s t x = 1 := by
+  simp only [Fintype.sum_prod_type, sum_prismWeights_right, StdSimplex.total_of_fintype]
 
 /-- The barycentric coordinates `prismWeights s t` on the vertices of the prism. -/
 private noncomputable def prismMeasure (s : StdSimplex ℝ (Fin (p + 1))) (t : I) :
@@ -218,14 +219,9 @@ private lemma map_fst_prismMeasure (s : StdSimplex ℝ (Fin (p + 1))) (t : I) :
     (prismMeasure s t).map Prod.fst = s := by
   classical
   ext i
-  simp only [StdSimplex.weights_map_apply, Fintype.sum_prod_type,
-    Finset.sum_filter, prismMeasure_weights, Fin.sum_univ_two]
-  rw [Finset.sum_add_distrib]
-  simp only [Finset.sum_ite_eq', Finset.mem_univ, ite_true, prismWeights, clamp_zero, clamp_one]
-  have h := TauCeti.prefixSum_succ i.isLt (x := s.weights)
-  simp only [Fin.eta] at h
-  linarith [min_add_max (prefixSum (i.val + 1) s.weights) (1 - t),
-    min_add_max (prefixSum i.val s.weights) (1 - t)]
+  rw [StdSimplex.weights_map_apply, Finset.sum_filter, Fintype.sum_prod_type_right]
+  simp only [prismMeasure_weights, Finset.sum_ite_eq', Finset.mem_univ, ite_true,
+    sum_prismWeights_right]
 
 /-- The `k`th closed piece of the prism `Δᵖ × I`, the realization of the `k`th nondegenerate
 `(p + 1)`-simplex of `Δ[p] ⊗ Δ[1]`. -/
