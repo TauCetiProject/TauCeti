@@ -43,12 +43,19 @@ variable [IsLieAbelian K]
 
 /-- If `K` is abelian, the kernel of the projection `K ⋊⁅ψ⁆ L → L` is an abelian ideal. -/
 instance isLieAbelian_ker_projr : IsLieAbelian (projr ψ).ker :=
+  -- Mathlib's `IsLieAbelian E.proj.ker` instance for a bundled extension `E`, applied to the
+  -- extension built from the registered `IsExtension (inl ψ) (projr ψ)`. `IsExtension.extension`
+  -- is a `@[simps]` structure whose `proj` field is the given `projr ψ`, so its kernel is
+  -- definitionally `(projr ψ).ker`, which `inferInstanceAs` uses.
   inferInstanceAs (IsLieAbelian (IsExtension.extension (inferInstance :
     IsExtension (inl ψ) (projr ψ))).proj.ker)
 
 /-- If `K` is abelian, the kernel of the projection `K ⋊⁅ψ⁆ L → L` is a solvable ideal, so it lies
 in the radical. -/
 theorem ker_projr_le_radical : (projr ψ).ker ≤ radical R (K ⋊⁅ψ⁆ L) :=
+  -- `radical` is the `sSup` of `{I | IsSolvable I}`, so membership in that set is `IsSolvable`
+  -- by definition (Mathlib's `center_le_radical` argues the same way; the named lemma
+  -- `LieIdeal.solvable_iff_le_radical` needs `IsNoetherian`, which is not assumed here).
   le_sSup (show IsSolvable (projr ψ).ker from inferInstance)
 
 /-- **A semidirect sum by a nontrivial action on an abelian Lie algebra does not have central
