@@ -122,14 +122,13 @@ theorem exists_mem_mk_eq_evalₐ {K : Ideal R} {x : AdicCompletion I R}
     ∃ a ∈ K, Ideal.Quotient.mk (I ^ e) a = evalₐ I e x := by
   apply (Ideal.mem_map_iff_of_surjective (Ideal.Quotient.mk (I ^ e))
     Ideal.Quotient.mk_surjective).mp
-  have h := Ideal.mem_map_of_mem (evalₐ I e).toRingHom hx
-  have heq : (evalₐ I e).toRingHom.comp (algebraMap R (AdicCompletion I R)) =
+  have h := Ideal.mem_map_of_mem (evalₐ I e : AdicCompletion I R →+* R ⧸ I ^ e) hx
+  have heq : (evalₐ I e : AdicCompletion I R →+* R ⧸ I ^ e).comp
+      (algebraMap R (AdicCompletion I R)) =
       Ideal.Quotient.mk (I ^ e) := by
     ext a
-    rw [AlgHom.toRingHom_eq_coe, RingHom.comp_apply, AlgHom.coe_toRingHom,
-      (evalₐ I e).commutes, Ideal.Quotient.algebraMap_eq]
-  rw [Ideal.map_map, heq] at h
-  exact h
+    simp [Ideal.Quotient.algebraMap_eq]
+  simpa only [Ideal.map_map, heq, AlgHom.coe_toRingHom] using h
 
 /-- For a finitely generated ideal `I`, every element of the adic completion is congruent modulo
 the extension of `I ^ n` to the image of an element of `R`. -/
