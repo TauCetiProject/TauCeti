@@ -11,7 +11,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Bl
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.Basic
 
 import Mathlib.LinearAlgebra.Matrix.Block
-import Mathlib.RingTheory.LocalRing.RingHom.Basic
+import TauCeti.RingTheory.LocalRing.RingHom.Basic
 
 /-!
 # Parahoric determinant-product eigenvectors and Iwahori character descent
@@ -28,9 +28,6 @@ its diagonal blocks `TauCeti.BlockTriangularGroup.diagBlock b a`. This file esta
 consequent action of the Iwahori subgroup, the pro-`p` Iwahori subgroup, the diagonal torus, and
 level-preserving permutation matrices on `y`:
 
-* `Representation.mem_blockTriangularGroup_residue_of_mem_iwahori`: when `b` is monotone, the
-  residue reduction of any element of `TauCeti.iwahori m R` lies in
-  `TauCeti.blockTriangularGroup k b`.
 * `Representation.apply_iwahori_of_parahoric_detProd`: when `b` is monotone, every `g ∈ iwahori m R`
   acts on `y` by the product of `χ (b i)` evaluated on the residue diagonal entries of `g`.
 * `Representation.apply_iwahoriOne_of_parahoric_detProd`: when `b` is monotone, `y` is fixed by the
@@ -40,10 +37,9 @@ level-preserving permutation matrices on `y`:
 * `Representation.apply_permutationGL_of_parahoric_detProd`: without monotonicity on `b`, every
   permutation matrix `TauCeti.permutationGL σ` with `∀ i, b (σ i) = b i` acts on `y` by the product
   of `χ a` evaluated on the signs of the restricted permutations `σ` on the fibers `{i // b i = a}`.
-* `Representation.eq_of_forall_comp_residue_eq` and
-  `Representation.apply_permutationGL_of_forall_comp_residue_eq`: when `χ` is injective, agreement
-  of `χ a ∘ residue` and `χ a' ∘ residue` on `Rˣ` forces `a = a'`, so every permutation preserving
-  the residue-unit diagonal character preserves `b` and therefore acts on `y` by a scalar.
+* `Representation.apply_permutationGL_of_forall_comp_residue_eq`: when `χ` is injective, every
+  permutation preserving the residue-unit diagonal character preserves `b` and therefore acts on
+  `y` by a scalar (given explicitly by `apply_permutationGL_of_parahoric_detProd`).
 
 ## References
 
@@ -66,22 +62,15 @@ open Matrix IsLocalRing TauCeti
 
 namespace Representation
 
-section ResidueInclusion
-
-variable {m α R : Type*} [Fintype m] [LinearOrder m] [LinearOrder α]
-  [CommRing R] [IsLocalRing R]
-
-/-- If `b : m → α` is monotone, then the residue reduction of any element of `iwahori m R` is block
-upper triangular for `b`. -/
-theorem mem_blockTriangularGroup_residue_of_mem_iwahori {b : m → α} (hb : Monotone b) {g : GL m R}
-    (hg : g ∈ iwahori m R) :
-    GeneralLinearGroup.map (residue R) g ∈ blockTriangularGroup (ResidueField R) b := by
-  rw [← comap_generalLinearGroupMap_residue_upperTriangularGroup] at hg
-  rw [mem_blockTriangularGroup_iff]
-  intro i j hij
-  exact (UpperTriangularGroup.mem_iff.mp hg) (hb.reflect_lt hij)
-
-end ResidueInclusion
+/-- Regroup a product `∏ i, χ (b i) (f i)` by the fibers of `b`, pulling each `χ a` outside the
+fiber product. -/
+private theorem prod_apply_eq_prod_map_fiber {m α M A : Type*} [Fintype m] [Fintype α]
+    [DecidableEq α] [CommMonoid M] [CommMonoid A] (b : m → α) (χ : α → M →* A) (f : m → M) :
+    ∏ i : m, χ (b i) (f i) = ∏ a : α, χ a (∏ i : {i // b i = a}, f i.val) := by
+  rw [← Fintype.prod_fiberwise b]
+  refine Finset.prod_congr rfl fun a _ ↦ ?_
+  rw [map_prod]
+  exact Finset.prod_congr rfl fun i _ ↦ by rw [i.property]
 
 section MonotoneIwahori
 
@@ -100,29 +89,22 @@ theorem apply_iwahori_of_parahoric_detProd (ρ : Representation A (GL m R) V) {b
     (g : iwahori m R) :
     ρ g.val y = (∏ i : m, χ (b i) (iwahoriQuotientEquiv m R
       (g : iwahori m R ⧸ (iwahoriOne m R).subgroupOf (iwahori m R)) i)) • y := by
-  have hg_bt := mem_blockTriangularGroup_residue_of_mem_iwahori hb g.property
-  rw [hy g.val hg_bt, ← Fintype.prod_fiberwise b]
+  have hg_ut := generalLinearGroupMap_residue_mem_upperTriangularGroup_of_mem_iwahori g.property
+  have hg_bt := upperTriangularGroup_le_blockTriangularGroup hb hg_ut
+  rw [hy g.val hg_bt, prod_apply_eq_prod_map_fiber b χ]
   congr 1
   refine Finset.prod_congr rfl fun a _ ↦ ?_
-  have h_fiber : ∏ i : {i // b i = a}, χ (b i.val)
-      (iwahoriQuotientEquiv m R (g : iwahori m R ⧸ _) i.val) =
-      ∏ i : {i // b i = a}, χ a (iwahoriQuotientEquiv m R (g : iwahori m R ⧸ _) i.val) :=
-    Finset.prod_congr rfl fun i _ ↦ by rw [i.property]
-  rw [h_fiber, ← map_prod]
   congr 1
   apply Units.ext
   rw [GeneralLinearGroup.val_det_apply, BlockTriangularGroup.coe_diagBlock]
   have h_ut : (((GeneralLinearGroup.map (residue R) g.val : GL m (ResidueField R)) :
-      Matrix m m (ResidueField R)).toSquareBlock b a).BlockTriangular id := by
-    intro i j hij
-    have hg_ut : GeneralLinearGroup.map (residue R) g.val ∈
-        upperTriangularGroup m (ResidueField R) := by
-      simpa [← comap_generalLinearGroupMap_residue_upperTriangularGroup] using g.property
-    exact (UpperTriangularGroup.mem_iff.mp hg_ut) hij
+      Matrix m m (ResidueField R)).toSquareBlock b a).BlockTriangular id :=
+    fun _ _ hij ↦ (UpperTriangularGroup.mem_iff.mp hg_ut) hij
   rw [det_of_isUpperTriangular h_ut, Units.coe_prod]
   refine Finset.prod_congr rfl fun i _ ↦ ?_
   rw [iwahoriQuotientEquiv_mk_apply_val]
-  rfl
+  simp only [toBlock_apply, GeneralLinearGroup.map, Units.coe_map, RingHom.toMonoidHom_eq_coe,
+    MonoidHom.coe_ofClass, RingHom.mapMatrix_apply, Matrix.map_apply]
 
 /-- Under the hypotheses of `apply_iwahori_of_parahoric_detProd`, the vector `y` is fixed by the
 pro-`p` Iwahori subgroup `iwahoriOne m R`. -/
@@ -141,25 +123,6 @@ theorem apply_iwahoriOne_of_parahoric_detProd (ρ : Representation A (GL m R) V)
 
 end MonotoneIwahori
 
-section ResidueRigidity
-
-variable {α R A : Type*} [CommRing R] [IsLocalRing R] [CommSemiring A]
-
-/-- If `χ : α → (ResidueField R)ˣ →* A` is injective and `χ a ∘ residue` agrees with
-`χ a' ∘ residue` on `Rˣ`, then `a = a'`. -/
-theorem eq_of_forall_comp_residue_eq {χ : α → (ResidueField R)ˣ →* A} (hχ : Function.Injective χ)
-    {a a' : α}
-    (h_eq : ∀ u : Rˣ, χ a (Units.map (residue R).toMonoidHom u) =
-      χ a' (Units.map (residue R).toMonoidHom u)) :
-    a = a' := by
-  refine hχ (MonoidHom.ext fun w ↦ ?_)
-  obtain ⟨u, rfl⟩ :=
-    surjective_units_map_of_local_ringHom (residue R) (residue_surjective (R := R))
-      inferInstance w
-  exact h_eq u
-
-end ResidueRigidity
-
 section DiagonalAndPermutation
 
 variable {m α R A V : Type*} [Fintype m] [DecidableEq m] [Fintype α] [LinearOrder α]
@@ -176,29 +139,18 @@ theorem apply_diagGL_of_parahoric_detProd (ρ : Representation A (GL m R) V) (b 
     ρ (diagGL t) y = (∏ i : m, χ (b i) (Units.map (residue R).toMonoidHom (t i))) • y := by
   have ht_bt : GeneralLinearGroup.map (residue R) (diagGL t) ∈
       blockTriangularGroup (ResidueField R) b := by
-    rw [mem_blockTriangularGroup_iff]
-    intro i j hij
-    have hne : i ≠ j := fun h ↦ (h ▸ hij).false
-    simp [diagGL_apply, hne]
-  rw [hy (diagGL t) ht_bt, ← Fintype.prod_fiberwise b]
+    rw [map_diagGL, mem_blockTriangularGroup_iff, diagGL_coe]
+    exact blockTriangular_diagonal _
+  rw [hy (diagGL t) ht_bt, prod_apply_eq_prod_map_fiber b χ]
   congr 1
   refine Finset.prod_congr rfl fun a _ ↦ ?_
-  have h_fiber : ∏ i : {i // b i = a}, χ (b i.val) (Units.map (residue R).toMonoidHom (t i.val)) =
-      ∏ i : {i // b i = a}, χ a (Units.map (residue R).toMonoidHom (t i.val)) :=
-    Finset.prod_congr rfl fun i _ ↦ by rw [i.property]
-  rw [h_fiber, ← map_prod]
   congr 1
   apply Units.ext
-  rw [GeneralLinearGroup.val_det_apply, BlockTriangularGroup.coe_diagBlock, Units.coe_prod]
-  have h_diag : ((GeneralLinearGroup.map (residue R) (diagGL t) : GL m (ResidueField R)) :
-      Matrix m m (ResidueField R)).toSquareBlock b a =
-      Matrix.diagonal (fun i : {i // b i = a} ↦ residue R (t i.val : R)) := by
-    ext i j
-    by_cases hij : i = j
-    · subst hij; simp
-    · simp [Subtype.coe_ne_coe.mpr hij, hij]
-  rw [h_diag, Matrix.det_diagonal]
-  rfl
+  rw [GeneralLinearGroup.val_det_apply, BlockTriangularGroup.coe_diagBlock]
+  dsimp only
+  rw [map_diagGL, diagGL_coe, toSquareBlock_def, toBlock_diagonal_self, Matrix.det_diagonal,
+    Units.coe_prod]
+  simp only [Units.coe_map, RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass]
 
 /-- Every permutation matrix `permutationGL σ` whose permutation `σ` preserves the level function
 `b` (`∀ i, b (σ i) = b i`) acts on a parahoric determinant-product eigenvector `y` by the product
@@ -233,15 +185,15 @@ theorem apply_permutationGL_of_parahoric_detProd (ρ : Representation A (GL m R)
         Matrix {i // b i = a} {i // b i = a} (ResidueField R)) := by
     ext i j
     have hiff : σ.symm i.val = j.val ↔ σa.symm i = j := by
-      rw [Subtype.ext_iff]
-      rfl
+      rw [Equiv.symm_apply_eq, Equiv.symm_apply_eq, Subtype.ext_iff, Equiv.Perm.subtypePerm_apply]
     simp [map_permutationGL, permutationGL_coe, Equiv.Perm.permMatrix, PEquiv.toMatrix_apply, hiff]
   rw [h_block, ← GeneralLinearGroup.val_det_apply, det_permutationGL]
   simp
 
 /-- When `χ` is injective, any permutation `σ : Equiv.Perm m` preserving the residue-unit diagonal
 character `i ↦ χ (b i) ∘ residue` preserves the level function `b` and therefore acts on a
-parahoric determinant-product eigenvector `y` by an explicit scalar. -/
+parahoric determinant-product eigenvector `y` by a scalar (given explicitly by
+`apply_permutationGL_of_parahoric_detProd`). -/
 theorem apply_permutationGL_of_forall_comp_residue_eq (ρ : Representation A (GL m R) V)
     (b : m → α) {χ : α → (ResidueField R)ˣ →* A} (hχ : Function.Injective χ) {y : V}
     (hy : ∀ (g : GL m R)
@@ -252,7 +204,7 @@ theorem apply_permutationGL_of_forall_comp_residue_eq (ρ : Representation A (GL
       χ (b i) (Units.map (residue R).toMonoidHom u)) :
     ∃ c : A, ρ (permutationGL σ) y = c • y :=
   ⟨_, apply_permutationGL_of_parahoric_detProd ρ b χ hy fun i ↦
-    eq_of_forall_comp_residue_eq hχ (hσ i)⟩
+    hχ (TauCeti.IsLocalRing.monoidHom_comp_unitsMap_residue_eq_iff.mp (MonoidHom.ext (hσ i)))⟩
 
 end DiagonalAndPermutation
 
