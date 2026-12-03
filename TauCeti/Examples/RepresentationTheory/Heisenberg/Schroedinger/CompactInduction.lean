@@ -128,11 +128,8 @@ theorem ψ₂_one_div_two : ψ₂ (1 / 2) = -1 := by
   rw [pow_one, show 2 * (Real.pi : ℂ) * (1 / 2) = Real.pi by ring, Complex.exp_pi_mul_I]
 
 /-- **Check: `ψ₂` is locally constant**, being trivial on the open subgroup `ℤ₂`. -/
-theorem isLocallyConstant_ψ₂ : IsLocallyConstant ψ₂ := by
-  refine (IsLocallyConstant.iff_eventually_eq _).mpr fun x ↦ ?_
-  filter_upwards [Metric.closedBall_mem_nhds x one_pos] with y hy
-  rw [show y = x + (y - x) by abel, AddChar.map_add_eq_mul, ψ₂_apply (y - x),
-    padicAddChar_apply_of_norm_le_one (by rwa [← dist_eq_norm]), Circle.coe_one, mul_one]
+theorem isLocallyConstant_ψ₂ : IsLocallyConstant ψ₂ :=
+  isLocallyConstant_padicAddChar.comp ((↑) : Circle → ℂ)
 
 /-- **Check: the conductor of `ψ₂` is `ℤ₂`.** For `y ∈ ℚ₂`, `ψ₂ (x y) = 1` for every `x ∈ ℤ₂`
 exactly when `y ∈ ℤ₂`. -/
