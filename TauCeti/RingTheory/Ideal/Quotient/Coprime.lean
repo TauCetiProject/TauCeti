@@ -14,7 +14,8 @@ public import Mathlib.GroupTheory.Torsion
 Let `C` be an ideal of a commutative ring `R` such that every unit of `R ⧸ C` has finite order,
 for instance because `R ⧸ C` is finite. An element `x` with `(x) + C = R` is a unit modulo `C`,
 so it has finite order there: some positive power of `x` is congruent to `1` modulo `C`. Conversely,
-an element with a positive power congruent to `1` modulo `C` is coprime to `C`.
+an element with a positive power congruent to `1` modulo `C` is coprime to `C`; this direction holds
+for a left ideal of any ring, with no hypothesis on the quotient.
 
 Consequently coprimality to `C` descends along any ring homomorphism `f : S →+* R`: if `f x` is
 coprime to `C`, then `x` is coprime to the contraction `C.comap f`, since the inverse of `x` modulo
@@ -29,6 +30,8 @@ maximal order is already coprime to `𝔣` in `O`.
   `(x) + C = R`; no finiteness is needed here.
 * `Ideal.Quotient.isUnit_mk_span_singleton_iff`: the class of `b` is a unit modulo `a` exactly
   when `a` and `b` are coprime.
+* `Ideal.sup_eq_top_of_pow_sub_one_mem`: an element with a positive power congruent to `1` modulo
+  a left ideal `I` of any ring is coprime to `I`.
 * `Ideal.exists_pow_sub_one_mem_iff_sup_eq_top`: if the unit group of `R ⧸ C` is torsion, an
   element is coprime to `C` exactly when it has a positive power congruent to `1` modulo `C`.
 * `Ideal.span_singleton_sup_comap_eq_top`: coprimality to an ideal whose quotient has a torsion
@@ -59,15 +62,27 @@ theorem Quotient.isUnit_mk_span_singleton_iff {a b : R} :
   rw [Quotient.isUnit_mk_iff, ← isCoprime_iff_sup_eq, isCoprime_span_singleton_iff,
     isCoprime_comm]
 
+/-- An element with a positive power congruent to `1` modulo a left ideal `I` is coprime to `I`:
+`1 = x ^ (n - 1) * x - (x ^ n - 1)`. No commutativity or finiteness is needed. -/
+theorem sup_eq_top_of_pow_sub_one_mem {I : Ideal S} {x : S} {n : ℕ} (hn : 0 < n)
+    (h : x ^ n - 1 ∈ I) : span {x} ⊔ I = ⊤ := by
+  refine (eq_top_iff_one _).mpr (Submodule.mem_sup.mpr
+    ⟨x ^ (n - 1) * x, mul_mem_left _ _ (mem_span_singleton_self x), -(x ^ n - 1), neg_mem h,
+      ?_⟩)
+  rw [← pow_succ, Nat.sub_add_cancel hn]
+  abel
+
 /-- If every unit of the quotient ring `R ⧸ C` has finite order, an element is coprime to `C`
-exactly when it has a positive power congruent to `1` modulo `C`. -/
+exactly when it has a positive power congruent to `1` modulo `C`. The direction from a power
+congruent to `1` needs no hypothesis on `C`: see `Ideal.sup_eq_top_of_pow_sub_one_mem`. -/
 theorem exists_pow_sub_one_mem_iff_sup_eq_top (hC : IsMulTorsion (R ⧸ C)ˣ) {x : R} :
     (∃ n, 0 < n ∧ x ^ n - 1 ∈ C) ↔ span {x} ⊔ C = ⊤ := by
-  -- Both sides say that the class of `x` has finite order in `R ⧸ C`.
-  have hx : IsOfFinOrder (Quotient.mk C x) ↔ IsUnit (Quotient.mk C x) :=
-    ⟨IsOfFinOrder.isUnit, fun hu ↦ hu.unit_spec ▸ Units.isOfFinOrder_val.mpr (hC hu.unit)⟩
-  rw [← Quotient.isUnit_mk_iff, ← hx, isOfFinOrder_iff_pow_eq_one]
-  simp [← Quotient.eq_zero_iff_mem, sub_eq_zero]
+  refine ⟨fun ⟨n, hn, h⟩ ↦ sup_eq_top_of_pow_sub_one_mem hn h, fun hx ↦ ?_⟩
+  -- The class of `x` is a unit of `R ⧸ C`, hence has finite order.
+  have hu := Quotient.isUnit_mk_iff.mpr hx
+  obtain ⟨n, hn, h⟩ := isOfFinOrder_iff_pow_eq_one.mp
+    (hu.unit_spec ▸ Units.isOfFinOrder_val.mpr (hC hu.unit))
+  exact ⟨n, hn, Quotient.eq.mp (by simpa using h)⟩
 
 /-- **Coprimality descends along a ring homomorphism to an ideal whose quotient has a torsion
 unit group.** If `f x` is coprime to an ideal `C` of a commutative ring and every unit of `R ⧸ C`
@@ -76,11 +91,7 @@ theorem span_singleton_sup_comap_eq_top (hC : IsMulTorsion (R ⧸ C)ˣ) (f : S �
     (hx : span {f x} ⊔ C = ⊤) :
     span {x} ⊔ C.comap f = ⊤ := by
   obtain ⟨n, hn, hxn⟩ := (exists_pow_sub_one_mem_iff_sup_eq_top hC).mpr hx
-  -- `1 = x ^ (n - 1) * x - (x ^ n - 1)`, where `x ^ n - 1` lies in the contraction of `C`.
-  refine (eq_top_iff_one _).mpr (Submodule.mem_sup.mpr
-    ⟨x ^ (n - 1) * x, mul_mem_left _ _ (mem_span_singleton_self x), -(x ^ n - 1),
-      neg_mem (by simpa [mem_comap] using hxn), ?_⟩)
-  rw [← pow_succ, Nat.sub_add_cancel hn]
-  abel
+  -- `x ^ n - 1` lies in the contraction of `C`.
+  exact sup_eq_top_of_pow_sub_one_mem hn (by simpa [mem_comap] using hxn)
 
 end Ideal
