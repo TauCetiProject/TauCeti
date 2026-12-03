@@ -80,6 +80,9 @@ finite, from `∅` to `M`, so the spectral sequence converges to the singular ho
 coefficients in a finite-dimensional module `V` over a division ring, the dimension of `Hₙ(M; V)`
 is the sum of the dimensions of the objects of total degree `-n` on every late enough page
 (`TauCeti.finrank_singularHomology_eq_sum_finrank_filteredSpaceSpectralSequence_page_X_sublevel`).
+In the homological indexing this is the sum of the dimensions of the objects `E^r_{p, n - p}` over
+the bands `p` of the filtration, by
+`finrank_singularHomology_eq_sum_finrank_filteredSpaceHomologicalSpectralSequence_page_X_sublevel`.
 This needs no hypothesis on `f`, since the homology of a compact manifold is finite-dimensional
 (`TauCeti.finite_singularHomology_of_compactSpace`). For a Morse or Morse–Bott function cut into
 critical bands, the first page records the relative homology across the critical levels.
@@ -123,6 +126,8 @@ which records only the dimensions.
 * `TauCeti.finrank_singularHomology_eq_sum_finrank_filteredSpaceSpectralSequence_page_X_sublevel`:
   on a compact manifold, the dimension of the homology is the sum of the dimensions of a late
   page in that total degree.
+* The same in the homological indexing, summing `E^r_{p, n - p}` over the bands `p`:
+  `finrank_singularHomology_eq_sum_finrank_filteredSpaceHomologicalSpectralSequence_page_X_sublevel`
 * `TauCeti.IsMorse.filteredSpaceSpectralSequence_page_d_eq_zero_of_forall_ne_add_one`:
   degeneration when no two critical points have adjacent indices.
 * `TauCeti.IsMorse.nonempty_cokernel_abutmentFiltrationMap_iso_sigma_of_forall_ne_add_one`: the
@@ -590,6 +595,30 @@ theorem finrank_singularHomology_eq_sum_finrank_filteredSpaceSpectralSequence_pa
     hX.finrank_singularHomology_eq_sum_finrank_filteredSpaceSpectralSequence_page_X V le_rfl hX₀
       (eq_univ_of_forall fun x ↦ (hq₁ x).trans (ha (not_le.1 hq).le)) n hr (by lia),
     Finset.Ico_self, Finset.sum_empty]
+
+variable (I) in
+include I in
+/-- **The homological spectral sequence of the sublevels of a compact manifold converges to its
+homology.** Let `M` be a compact boundaryless manifold, `f : M → ℝ` a function and `a : ℤ → ℝ`
+monotone with `a q₀ < f ≤ a q₁`, so that the filtration `p ↦ {f ≤ a p}` is `∅` at `q₀` and `M` at
+`q₁`. On every page `r ≥ 1` with `q₁ - q₀ ≤ r` of the spectral sequence of this filtration in the
+homological indexing (`TauCeti.filteredSpaceHomologicalSpectralSequence`), the dimension of
+`Hₙ(M; V)` is the sum, over `q₀ < p ≤ q₁`, of the dimensions of the objects `E^r_{p, n - p}`. For a
+critical-band cut of a Morse or Morse–Bott function, `E¹_{p, n - p}` is the relative homology
+`Hₙ({f ≤ a p}, {f ≤ a (p - 1)}; V)` across the critical level of the `p`th band. -/
+theorem
+    finrank_singularHomology_eq_sum_finrank_filteredSpaceHomologicalSpectralSequence_page_X_sublevel
+    [CompactSpace M] {k : Type u} [DivisionRing k] (V : ModuleCat.{u} k) [Module.Finite k V]
+    (ha : Monotone a) {q₀ q₁ : ℤ} (hq₀ : ∀ x, a q₀ < f x) (hq₁ : ∀ x, f x ≤ a q₁) (n : ℕ)
+    {r : ℤ} (hr : 1 ≤ r) (hrq : q₁ - q₀ ≤ r) :
+    finrank k (((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} k) n).obj V).obj
+        (TopCat.of M)) =
+      ∑ p ∈ Finset.Ioc q₀ q₁, finrank k (((filteredSpaceHomologicalSpectralSequence
+        (Y := TopCat.of M) V ((sublevel_mono f).comp ha)).page r).X (p, n - p) : ModuleCat k) := by
+  have := finite_singularHomology_of_compactSpace M I V n
+  exact ((sublevel_mono f).comp ha)
+    |>.finrank_singularHomology_eq_sum_finrank_filteredSpaceHomologicalSpectralSequence_page_X V
+      (eq_empty_of_forall_notMem fun x hx ↦ (hq₀ x).not_ge hx) (eq_univ_of_forall hq₁) n hr hrq
 
 /-! ### Degeneration in the lacunary case -/
 
