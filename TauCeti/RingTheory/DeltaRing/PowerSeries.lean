@@ -37,7 +37,9 @@ built from the Frobenius of `A` is the Frobenius of a `δ`-structure on `A⟦X�
 (`TauCeti.DeltaRing.powerSeries`). For it the constants `A → A⟦X⟧` and the constant coefficient
 `A⟦X⟧ → A` are `δ`-maps and `δ X = 0`. Since a power series is a unit exactly when its constant
 coefficient is, a power series is distinguished exactly when its constant coefficient is
-(`TauCeti.DeltaRing.isDistinguished_powerSeries_iff`).
+(`TauCeti.DeltaRing.isDistinguished_powerSeries_iff`). In particular, if moreover `p` lies in the
+Jacobson radical of `A`, a power series whose constant coefficient is a unit multiple of `p` is
+distinguished (`TauCeti.DeltaRing.isDistinguished_of_constantCoeff_eq_mul`).
 
 ## Main definitions
 
@@ -52,7 +54,8 @@ coefficient is, a power series is distinguished exactly when its constant coeffi
 * `TauCeti.DeltaRing.isDeltaMap_C_powerSeries`,
   `TauCeti.DeltaRing.isDeltaMap_constantCoeff_powerSeries`: constants and the constant coefficient
   are `δ`-maps.
-* `TauCeti.DeltaRing.isDistinguished_powerSeries_iff`: distinguished power series.
+* `TauCeti.DeltaRing.isDistinguished_powerSeries_iff`,
+  `TauCeti.DeltaRing.isDistinguished_of_constantCoeff_eq_mul`: distinguished power series.
 
 ## References
 
@@ -159,9 +162,7 @@ theorem isDeltaMap_constantCoeff_powerSeries :
   let := powerSeries p A hA
   rw [isDeltaMap_iff_comp_frobenius hA, frobenius_powerSeries]
   ext f : 1
-  rw [RingHom.comp_apply, RingHom.comp_apply, ← PowerSeries.coeff_zero_eq_constantCoeff_apply,
-    PowerSeries.coeff_map, PowerSeries.coeff_zero_eq_constantCoeff_apply, AlgHom.coe_toRingHom,
-    PowerSeries.constantCoeff_expand, RingHom.comp_apply]
+  simpa using PowerSeries.coeff_map (frobenius p A) 0 (PowerSeries.expand p hp.out.ne_zero f)
 
 /-- For `TauCeti.DeltaRing.powerSeries`, the constant coefficient of `δ f` is `δ` of the constant
 coefficient of `f`. -/
@@ -180,5 +181,15 @@ theorem isDistinguished_powerSeries_iff (f : A⟦X⟧) :
   let := powerSeries p A hA
   rw [isDistinguished_iff, isDistinguished_iff, PowerSeries.isUnit_iff_constantCoeff,
     constantCoeff_delta_powerSeries]
+
+/-- Over a `δ`-ring `A` on which `p` is a nonzerodivisor and lies in the Jacobson radical, a power
+series whose constant coefficient is a unit multiple of `p` is distinguished for
+`TauCeti.DeltaRing.powerSeries`. -/
+theorem isDistinguished_of_constantCoeff_eq_mul (hpJ : (p : A) ∈ Ring.jacobson A) {f : A⟦X⟧}
+    {u : A} (hu : IsUnit u) (hf : PowerSeries.constantCoeff f = u * p) :
+    letI := powerSeries p A hA
+    IsDistinguished p f := by
+  rw [isDistinguished_powerSeries_iff, hf]
+  exact (isDistinguished_natCast_self hpJ).unit_mul hu hpJ
 
 end TauCeti.DeltaRing

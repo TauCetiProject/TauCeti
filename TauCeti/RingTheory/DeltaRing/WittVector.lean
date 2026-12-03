@@ -16,7 +16,7 @@ public import TauCeti.RingTheory.WittVector.Teichmuller.Coeff
 A Frobenius lift on a ring in which `p` is a nonzerodivisor determines the `δ`-structure
 (`TauCeti.DeltaRing.ofFrobeniusLift`). On `W(k)`, for a perfect ring `k` of characteristic `p`,
 the Witt vector Frobenius is a Frobenius lift (`WittVector.isFrobeniusLift_frobenius`) and `p` is
-a nonzerodivisor (`WittVector.p_mem_nonZeroDivisors`); the resulting `δ`-ring is perfect, since
+a nonzerodivisor (`WittVector.isRegular_natCast`); the resulting `δ`-ring is perfect, since
 the Witt vector Frobenius is bijective.
 
 ## Main declarations
@@ -44,7 +44,7 @@ variable {p : ℕ} [Fact p.Prime] {k : Type*} [CommRing k] [CharP k p] [PerfectR
 
 /-- The `δ`-structure on `W(k)` whose Frobenius lift is the Witt vector Frobenius. -/
 noncomputable instance instDeltaRingWittVector : DeltaRing p (WittVector p k) :=
-  ofFrobeniusLift (isRegular_iff_mem_nonZeroDivisors.mpr WittVector.p_mem_nonZeroDivisors) _
+  ofFrobeniusLift WittVector.isRegular_natCast _
     (WittVector.isFrobeniusLift_frobenius p k)
 
 /-- The Frobenius lift of `W(k)` is the Witt vector Frobenius. -/
