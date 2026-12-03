@@ -8,6 +8,7 @@ module
 public import TauCeti.LowDimTopology.Bordered.TypeDA.Basic
 public import Mathlib.Data.Matrix.ColumnRowPartitioned
 import TauCeti.Data.Matrix.Mul
+import TauCeti.LinearAlgebra.Multilinear.Comp.Split
 import TauCeti.LinearAlgebra.Multilinear.Family
 
 /-!
@@ -78,8 +79,8 @@ are the subject of `TauCeti.LowDimTopology.Bordered.TypeDA.Equivalence`.
   bimodules.
 * `TauCeti.TypeDAHom`: a homomorphism of type `DA` bimodules, and `TauCeti.TypeDAHom.id` the
   identity.
-* `TauCeti.TypeDAHom.Homotopy`: a homotopy between homomorphisms, with `refl`, `symm` and
-  `trans`.
+* `TauCeti.TypeDAHom.Homotopy`: a homotopy between homomorphisms, with `refl`, `symm`,
+  `trans` and `cast`.
 * `TauCeti.TypeDAHom.cone`: the mapping cone of a homomorphism.
 * `TauCeti.TypeDAHom.Homotopy.toConeHom`: a homotopy as a homomorphism into a mapping cone.
 * `TauCeti.TypeDAHom.boxMorphism` and `TauCeti.TypeDAHom.Homotopy.boxMorphism`: the morphisms
@@ -160,6 +161,24 @@ theorem morphismDifferential_def (n : ℕ) (a : Fin n → A) :
           P'.coeff (n - k) (fun l => a ⟨k + l, lt_tsub_iff_left.mp l.isLt⟩)) +
       (φ n a).map dB + ungradedStasheffDiff φ dA n a + ungradedStasheffMul φ n a :=
   (rfl)
+
+/-- The differential of morphisms (`TauCeti.TypeDAStructure.morphismDifferential`), as a
+multilinear map in the algebra inputs
+(`TauCeti.TypeDAStructure.morphismDifferentialMultilinear_apply`). -/
+noncomputable def morphismDifferentialMultilinear (n : ℕ) :
+    MultilinearMap (RingHom.id R) (fun _ : Fin n => A) (Matrix Y Y' B) :=
+  ∑ k : Fin (n + 1), ((P.coeff k).mulSplit (φ (n - k)) (by omega) +
+      (φ k).mulSplit (P'.coeff (n - k)) (by omega)) +
+    dB.mapMatrix.compMultilinearMap (φ n) + ungradedStasheffDiffMultilinear φ dA n +
+    ungradedStasheffMulMultilinear φ n
+
+@[simp]
+theorem morphismDifferentialMultilinear_apply (n : ℕ) (a : Fin n → A) :
+    morphismDifferentialMultilinear P P' φ n a = P.morphismDifferential P' φ n a := by
+  simp only [morphismDifferentialMultilinear, _root_.add_apply, _root_.sum_apply,
+    MultilinearMap.mulSplit_apply, LinearMap.compMultilinearMap_apply, LinearMap.mapMatrix_apply,
+    ungradedStasheffDiffMultilinear_apply, ungradedStasheffMulMultilinear_apply,
+    morphismDifferential_def]
 
 /-- The differential of morphisms is additive in the family. -/
 theorem morphismDifferential_add
@@ -675,6 +694,20 @@ theorem trans_coeff [CharP R 2] {f g k : TypeDAHom P P'} (H : f.Homotopy g) (H' 
     (n : ℕ) : (H.trans H').coeff n = H.coeff n + H'.coeff n :=
   (rfl)
 
+/-- A homotopy from `f` to `g` **moved along equalities** `f = f'` and `g = g'` of its endpoints,
+a homotopy from `f'` to `g'` with the same coefficients, as for `ContinuousMap.Homotopy.cast`. -/
+def cast {f g f' g' : TypeDAHom P P'} (H : f.Homotopy g) (hf : f = f') (hg : g = g') :
+    f'.Homotopy g' where
+  coeff := H.coeff
+  idem_mul_coeff := H.idem_mul_coeff
+  coeff_mul_idem := H.coeff_mul_idem
+  morphismDifferential_eq n a := by rw [H.morphismDifferential_eq, hf, hg]
+
+@[simp]
+theorem cast_coeff {f g f' g' : TypeDAHom P P'} (H : f.Homotopy g) (hf : f = f') (hg : g = g') :
+    (H.cast hf hg).coeff = H.coeff :=
+  (rfl)
+
 variable {f g : TypeDAHom P P'} (H : f.Homotopy g)
 
 section Box
@@ -698,6 +731,12 @@ theorem boxMorphism_apply (p : Y × X) (q : Y' × X) :
     H.boxMorphism N p q =
       ∑ᶠ k, PiTensorProduct.lift (H.coeff k) (N.iteratedCoeff k p.2 q.2) p.1 q.1 := by
   rw [boxMorphism_eq_boxMatrix, boxMatrix_apply]
+
+/-- Moving a homotopy along equalities of its endpoints does not change `H ⊠ N`. -/
+@[simp]
+theorem boxMorphism_cast {f' g' : TypeDAHom P P'} (hf : f = f') (hg : g = g') :
+    (H.cast hf hg).boxMorphism N = H.boxMorphism N :=
+  (rfl)
 
 /-- The coefficients of `H ⊠ N` lie in the summand of the idempotent of their source on the
 left. -/
@@ -950,6 +989,12 @@ theorem boxTensorMorphism_eq_submatrix :
 theorem boxTensorMorphism_apply (p : {p : Y × X // idemA p.1 = N.idem p.2})
     (q : {q : Y' × X // idemA' q.1 = N.idem q.2}) :
     H.boxTensorMorphism N idemA idemA' p q = H.boxMorphism N p q :=
+  (rfl)
+
+/-- Moving a homotopy along equalities of its endpoints does not change `H ⊠_I N`. -/
+@[simp]
+theorem boxTensorMorphism_cast {f' g' : TypeDAHom P P'} (hf : f = f') (hg : g = g') :
+    (H.cast hf hg).boxTensorMorphism N idemA idemA' = H.boxTensorMorphism N idemA idemA' :=
   (rfl)
 
 /-- **`H ⊠ N` does not lead to generators with mismatched idempotents**, when the coefficients of
