@@ -8,6 +8,8 @@ module
 public import TauCeti.Geometry.Toric.Delzant.Isotropy
 public import TauCeti.Geometry.Toric.Delzant.WeightedSimplex.Basic
 
+import TauCeti.Analysis.Normed.Module.Dual.Pi
+
 /-!
 # The weighted projective space `ℙ(1, w₁, …, wₙ)` from the weighted simplex
 
@@ -78,8 +80,8 @@ theorem linearCombination_weightedSimplexNormal (t : Option κ → ℝ) :
         (fun o ↦ (Int.castAddHom ℝ).compLeft κ (weightedSimplexNormal w o)) t =
       fun k ↦ t (some k) - w k * t none := by
   ext k
-  simp [Fintype.linearCombination_apply, Fintype.sum_option, Pi.single_apply]
-  ring
+  simp [Fintype.linearCombination_apply, Fintype.sum_option, Pi.single_apply, sub_eq_neg_add,
+    mul_comm]
 
 /-! ### The level and the kernel torus -/
 
@@ -92,6 +94,10 @@ theorem mem_delzantLevel_weightedSimplex_iff
         (simplexSupport a) ↔
       x.1 none ^ 2 + x.2 none ^ 2 + ∑ k, (w k : ℝ) * (x.1 (some k) ^ 2 + x.2 (some k) ^ 2) =
         2 * a := by
+  have hsum : ∑ k, (w k : ℝ) * ((x.1 (some k) ^ 2 + x.2 (some k) ^ 2) / 2) =
+      (∑ k, (w k : ℝ) * (x.1 (some k) ^ 2 + x.2 (some k) ^ 2)) / 2 := by
+    rw [Finset.sum_div]
+    exact Finset.sum_congr rfl fun k _ ↦ by ring
   constructor
   · -- The vector `(1, w)` spans the relation `-w + ∑ k, w k e k = 0` between the real normals.
     intro h
@@ -104,10 +110,6 @@ theorem mem_delzantLevel_weightedSimplex_iff
     have := mem_delzantLevel.1 h _ hrel
     simp only [delzantMomentMap_apply, Fintype.sum_option, Option.elim_none, Option.elim_some,
       simplexSupport_none, simplexSupport_some, one_mul, add_zero] at this
-    have hsum : ∑ k, (w k : ℝ) * ((x.1 (some k) ^ 2 + x.2 (some k) ^ 2) / 2) =
-        (∑ k, (w k : ℝ) * (x.1 (some k) ^ 2 + x.2 (some k) ^ 2)) / 2 := by
-      rw [Finset.sum_div]
-      exact Finset.sum_congr rfl fun k _ ↦ by ring
     linarith
   · -- The moment value is `y = ∑ k, (|z_k|² / 2) e k*`.
     intro h
@@ -115,17 +117,11 @@ theorem mem_delzantLevel_weightedSimplex_iff
       ContinuousLinearMap.proj k) fun o ↦ ?_
     cases o with
     | none =>
-      have hw : (Int.castAddHom ℝ).compLeft κ (fun k ↦ (w k : ℤ)) = fun k ↦ (w k : ℝ) := by
-        ext
-        simp
-      simp only [simplexSupport_none, weightedSimplexNormal_none, map_neg, hw]
-      simp only [FunLike.coe_sum, FunLike.coe_smul, Finset.sum_apply, Pi.smul_apply,
-        ContinuousLinearMap.proj_apply, smul_eq_mul]
-      have hsum : ∑ k, (x.1 (some k) ^ 2 + x.2 (some k) ^ 2) / 2 * (w k : ℝ) =
-          (∑ k, (w k : ℝ) * (x.1 (some k) ^ 2 + x.2 (some k) ^ 2)) / 2 := by
-        rw [Finset.sum_div]
-        exact Finset.sum_congr rfl fun k _ ↦ by ring
-      rw [hsum]
+      simp only [simplexSupport_none, weightedSimplexNormal_none, map_neg,
+        StrongDual.apply_intCast_compLeft_eq_sum, Int.cast_natCast, FunLike.coe_sum,
+        FunLike.coe_smul, Finset.sum_apply, Pi.smul_apply, ContinuousLinearMap.proj_apply,
+        smul_eq_mul, Pi.single_apply, mul_ite, mul_one, mul_zero, Finset.sum_ite_eq',
+        Finset.mem_univ, ite_true]
       linarith
     | some k =>
       simp [Pi.single_apply]

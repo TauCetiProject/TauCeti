@@ -6,10 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Toric.Delzant.Labeled
-public import TauCeti.Geometry.Toric.Delzant.Simplex
 
 import Mathlib.LinearAlgebra.StdBasis
 import TauCeti.Algebra.Group.Pi.Lemmas
+import TauCeti.Analysis.Normed.Module.Dual.Pi
 import TauCeti.LinearAlgebra.FreeModule.Int
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Basic
 
@@ -24,14 +24,14 @@ the inward normals
 * `e k` for each `k : κ`, with support constant `0`, and
 * `-w = -∑ k, w k e k`, with support constant `-a`,
 
-(`TauCeti.Toric.weightedSimplexNormal w`, with the support constants
-`TauCeti.Toric.simplexSupport a` of the standard simplex, indexed by `Option κ`) cut out the
-simplex
+(`TauCeti.Toric.weightedSimplexNormal w` and `TauCeti.Toric.simplexSupport a`, indexed by
+`Option κ`) cut out the simplex
 
 `{x ∈ (ℝ^κ)* | 0 ≤ x (e k) for every k, and ∑ k, w k x (e k) ≤ a}`
 
 (`TauCeti.Toric.mem_facetPolyhedron_weightedSimplex_iff`). For all weights one it is the standard
-simplex, the polytope of `ℂPⁿ` (`TauCeti.Toric.weightedSimplexNormal_one`). Its vertices are `0`
+simplex, the polytope of `ℂPⁿ`, whose facets, vertices and Delzant property
+`TauCeti.Geometry.Toric.Delzant.Simplex` derives from the results here. Its vertices are `0`
 and the points `(a / w p) e p*`
 (`TauCeti.Toric.mem_extremePoints_facetPolyhedron_weightedSimplex_iff`), and at each vertex
 exactly `#κ` of the `#κ + 1` constraints are active: all but the slanted one at `0`
@@ -65,11 +65,14 @@ Lerman–Tolman's smoothness criterion, unit labels do not suffice without unimo
 ## Main definitions
 
 * `TauCeti.Toric.weightedSimplexNormal w`: the normals `e k` and `-w` of the weighted simplex.
+* `TauCeti.Toric.simplexSupport a`: the support constants `0` and `-a`.
 
 ## Main results
 
 * `TauCeti.Toric.mem_facetPolyhedron_weightedSimplex_iff`: the polyhedron is the weighted simplex.
 * `TauCeti.Toric.isBounded_facetPolyhedron_weightedSimplex`: for positive weights it is bounded.
+* `TauCeti.Toric.exists_activeSet_weightedSimplex_eq_compl`: at a vertex all constraints but one
+  are active.
 * `TauCeti.Toric.mem_extremePoints_facetPolyhedron_weightedSimplex_iff`: for `a > 0` its vertices
   are `0` and the points `(a / w p) e p*`.
 * `TauCeti.Toric.exists_activeSet_weightedSimplex_eq_none`,
@@ -104,7 +107,23 @@ open Set
 
 namespace TauCeti.Toric
 
-variable {κ : Type*} [DecidableEq κ]
+variable {κ : Type*}
+
+/-- The support constants of the (weighted) simplex of size `a`: `-a` for the slanted facet,
+indexed by `none`, and `0` for the coordinate facets. -/
+def simplexSupport (a : ℝ) : Option κ → ℝ
+  | none => -a
+  | some _ => 0
+
+@[simp]
+theorem simplexSupport_none (a : ℝ) : simplexSupport (κ := κ) a none = -a :=
+  (rfl)
+
+@[simp]
+theorem simplexSupport_some (a : ℝ) (k : κ) : simplexSupport a (some k) = 0 :=
+  (rfl)
+
+variable [DecidableEq κ]
 
 /-- The inward facet normals of the weighted simplex in `ℝ^κ` with weights `w`: the coordinate
 vectors `e k` of `ℤ^κ`, indexed by `some k`, and `-w = -∑ k, w k e k`, indexed by `none`. -/
@@ -122,25 +141,15 @@ theorem weightedSimplexNormal_some (w : κ → ℕ) (k : κ) :
     weightedSimplexNormal w (some k) = Pi.single k 1 :=
   (rfl)
 
-/-- With all weights one, the normals of the weighted simplex are those of the standard simplex. -/
-@[simp]
-theorem weightedSimplexNormal_one : weightedSimplexNormal (1 : κ → ℕ) = simplexNormal κ := by
-  funext o
-  cases o with
-  | none => ext; simp
-  | some k => simp
-
 variable [Fintype κ] {w : κ → ℕ} {a : ℝ}
 
-/-- A functional on `ℝ^κ` sends the image of `(w k)_k ∈ ℤ^κ` to `∑ k, w k x (e k)`. -/
-private theorem apply_compLeft_natCast (x : StrongDual ℝ (κ → ℝ)) (w : κ → ℕ) :
-    x ((Int.castAddHom ℝ).compLeft κ fun k ↦ (w k : ℤ)) = ∑ k, (w k : ℝ) * x (Pi.single k 1) := by
-  have h : (Int.castAddHom ℝ).compLeft κ (fun k ↦ (w k : ℤ)) = fun k ↦ (w k : ℝ) := by
-    ext
-    simp
-  rw [h]
-  simpa [← Pi.single_apply, Pi.single_comm _ (1 : ℝ)] using
-    (x : (κ → ℝ) →ₗ[ℝ] ℝ).pi_apply_eq_sum_univ fun k ↦ (w k : ℝ)
+/-- The functional on `ℝ^κ` taking the value `y k` on the coordinate vector `e k`. -/
+private def coordFunctional (y : κ → ℝ) : StrongDual ℝ (κ → ℝ) :=
+  ∑ k, y k • ContinuousLinearMap.proj k
+
+private theorem coordFunctional_apply_single (y : κ → ℝ) (m : κ) :
+    coordFunctional y (Pi.single m 1) = y m := by
+  simp [coordFunctional, Pi.single_apply]
 
 -- The two characterisations below have `high` priority so that `simp` reaches the coordinate
 -- forms before the general `mem_facetPolyhedron` and `mem_activeSet` unfold their left-hand sides.
@@ -152,14 +161,14 @@ theorem mem_facetPolyhedron_weightedSimplex_iff {x : StrongDual ℝ (κ → ℝ)
     x ∈ facetPolyhedron ((Int.castAddHom ℝ).compLeft κ) (weightedSimplexNormal w)
         (simplexSupport a) ↔
       (∀ k, 0 ≤ x (Pi.single k 1)) ∧ ∑ k, (w k : ℝ) * x (Pi.single k 1) ≤ a := by
-  simp [Option.forall, apply_compLeft_natCast, and_comm]
+  simp [Option.forall, x.apply_intCast_compLeft_eq_sum fun k ↦ (w k : ℤ), and_comm]
 
 /-- The slanted facet `∑ k, w k x (e k) = a` of the weighted simplex. -/
 @[simp high]
 theorem none_mem_activeSet_weightedSimplex_iff {x : StrongDual ℝ (κ → ℝ)} :
     none ∈ activeSet (facetPairing ((Int.castAddHom ℝ).compLeft κ) (weightedSimplexNormal w))
       (simplexSupport a) x ↔ ∑ k, (w k : ℝ) * x (Pi.single k 1) = a := by
-  simp [apply_compLeft_natCast]
+  simp [x.apply_intCast_compLeft_eq_sum fun k ↦ (w k : ℤ)]
 
 /-- The coordinate facet `x (e k) = 0` of the weighted simplex. -/
 theorem some_mem_activeSet_weightedSimplex_iff {x : StrongDual ℝ (κ → ℝ)} {k : κ} :
@@ -167,23 +176,20 @@ theorem some_mem_activeSet_weightedSimplex_iff {x : StrongDual ℝ (κ → ℝ)}
       (simplexSupport a) x ↔ x (Pi.single k 1) = 0 := by
   simp
 
-/-- With positive weights, the weighted simplex of size `a` lies in the standard simplex of size
-`a`. -/
-theorem facetPolyhedron_weightedSimplex_subset (hw : ∀ k, w k ≠ 0) :
-    facetPolyhedron ((Int.castAddHom ℝ).compLeft κ) (weightedSimplexNormal w)
-        (simplexSupport a) ⊆
-      facetPolyhedron ((Int.castAddHom ℝ).compLeft κ) (simplexNormal κ) (simplexSupport a) := by
-  intro x hx
-  obtain ⟨hx₀, hxa⟩ := mem_facetPolyhedron_weightedSimplex_iff.1 hx
-  refine mem_facetPolyhedron_simplex_iff.2 ⟨hx₀, le_trans (Finset.sum_le_sum fun k _ ↦ ?_) hxa⟩
-  exact le_mul_of_one_le_left (hx₀ k) (by exact_mod_cast Nat.one_le_iff_ne_zero.2 (hw k))
-
-/-- **The weighted simplex is bounded** for positive weights, as it lies in the standard simplex
-of the same size. -/
+/-- **The weighted simplex is bounded** for positive weights: its points have norm at most `|a|`,
+since the norm of a functional `x` on `ℝ^κ` is `∑ k, |x (e k)|`. -/
 theorem isBounded_facetPolyhedron_weightedSimplex (hw : ∀ k, w k ≠ 0) (a : ℝ) :
     Bornology.IsBounded (facetPolyhedron ((Int.castAddHom ℝ).compLeft κ)
-      (weightedSimplexNormal w) (simplexSupport a)) :=
-  (isBounded_facetPolyhedron_simplex a).subset (facetPolyhedron_weightedSimplex_subset hw)
+      (weightedSimplexNormal w) (simplexSupport a)) := by
+  refine (Metric.isBounded_iff_subset_closedBall 0).2 ⟨|a|, fun x hx ↦ ?_⟩
+  obtain ⟨hx₀, hxa⟩ := mem_facetPolyhedron_weightedSimplex_iff.1 hx
+  rw [Metric.mem_closedBall, dist_zero_right]
+  calc ‖x‖ = ∑ k, x (Pi.single k 1) := by
+        rw [StrongDual.norm_eq_sum_norm_apply_single]
+        exact Finset.sum_congr rfl fun k _ ↦ Real.norm_of_nonneg (hx₀ k)
+    _ ≤ ∑ k, (w k : ℝ) * x (Pi.single k 1) := Finset.sum_le_sum fun k _ ↦
+        le_mul_of_one_le_left (hx₀ k) (by exact_mod_cast Nat.one_le_iff_ne_zero.2 (hw k))
+    _ ≤ |a| := hxa.trans (le_abs_self a)
 
 omit [Fintype κ] in
 /-- Any two of the normals can be omitted by a nonzero functional on `ℝ^κ` vanishing on all the
@@ -210,16 +216,14 @@ private theorem exists_ne_zero_forall_apply_weightedSimplexNormal_eq_zero (hw : 
     refine ⟨(w l : ℝ) • p k - (w k : ℝ) • p l, fun h ↦ hw l ?_, fun o h₁ h₂ ↦ ?_⟩
     · simpa [p, hkl] using congrArg (· (Pi.single k 1)) h
     cases o with
-    | none =>
-      simp [p]
-      ring
+    | none => simp [p, mul_comm]
     | some m =>
       have hmk : m ≠ k := fun hmk ↦ h₁ (congrArg some hmk)
       have hml : m ≠ l := fun hml ↦ h₂ (congrArg some hml)
       simp [p, hmk, hml]
 
 /-- At a vertex of the weighted simplex, all constraints but one are active. -/
-private theorem exists_activeSet_weightedSimplex_eq_compl (hw : ∀ k, w k ≠ 0) (ha : a ≠ 0)
+theorem exists_activeSet_weightedSimplex_eq_compl (hw : ∀ k, w k ≠ 0) (ha : a ≠ 0)
     {x : StrongDual ℝ (κ → ℝ)} (hx : x ∈ (facetPolyhedron ((Int.castAddHom ℝ).compLeft κ)
       (weightedSimplexNormal w) (simplexSupport a)).extremePoints ℝ) :
     ∃ o, activeSet (facetPairing ((Int.castAddHom ℝ).compLeft κ) (weightedSimplexNormal w))
@@ -256,10 +260,12 @@ theorem activeSet_weightedSimplex_smul_proj (ha : a ≠ 0) {p : κ} (hp : w p �
   ext o
   cases o with
   | none =>
+    -- Only the `p`-th coordinate is nonzero, and it is `a / w p`.
     simp only [none_mem_activeSet_weightedSimplex_iff, mem_compl_iff, mem_singleton_iff,
-      reduceCtorEq, not_false_eq_true, iff_true]
-    simp [Pi.single_apply]
-    field_simp
+      reduceCtorEq, not_false_eq_true, iff_true, smul_apply, ContinuousLinearMap.proj_apply,
+      smul_eq_mul]
+    rw [Fintype.sum_eq_single p fun k hk ↦ by rw [Pi.single_eq_of_ne hk.symm, mul_zero, mul_zero],
+      Pi.single_eq_same, mul_one, mul_div_cancel₀ a (Nat.cast_ne_zero.2 hp)]
   | some k => simp [Pi.single_apply, ha, hp, eq_comm]
 
 /-- At a vertex of the weighted simplex the inactive constraint determines the vertex: it is `0`
@@ -323,7 +329,8 @@ theorem mem_extremePoints_facetPolyhedron_weightedSimplex_iff (hw : ∀ k, w k �
       hsome k (by rw [hA]; simpa using hk)
     have hp : f (Pi.single p 1) = 0 := by
       have hsum := hf none (by rw [hA]; simp)
-      rw [weightedSimplexNormal_none, map_neg, map_neg, apply_compLeft_natCast, neg_eq_zero,
+      rw [weightedSimplexNormal_none, map_neg, map_neg, StrongDual.apply_intCast_compLeft_eq_sum,
+        neg_eq_zero,
         Fintype.sum_eq_single p fun k hkp ↦ by rw [hk k hkp, mul_zero]] at hsum
       exact (mul_eq_zero.1 hsum).resolve_left (Nat.cast_ne_zero.2 (hw p))
     refine ContinuousLinearMap.pi_ext_single_one fun k ↦ ?_
@@ -349,63 +356,52 @@ theorem exists_activeSet_weightedSimplex_eq_none [Nonempty κ] (ha : 0 < a) (hw 
         (simplexSupport a),
       activeSet (facetPairing ((Int.castAddHom ℝ).compLeft κ) (weightedSimplexNormal w))
         (simplexSupport a) x = {none} := by
-  -- The point with coordinates `y`.
-  let pt (y : κ → ℝ) : StrongDual ℝ (κ → ℝ) := ∑ k, y k • ContinuousLinearMap.proj k
-  have hpt (y : κ → ℝ) (m : κ) : pt y (Pi.single m 1) = y m := by
-    simp [pt, Pi.single_apply]
   have hw₀ (k : κ) : (0 : ℝ) < w k := Nat.cast_pos.2 (Nat.pos_of_ne_zero (hw k))
   have hn : (0 : ℝ) < Fintype.card κ := Nat.cast_pos.2 Fintype.card_pos
-  have hsum : ∑ k, (w k : ℝ) * pt (fun k ↦ a / (Fintype.card κ * w k)) (Pi.single k 1) = a := by
+  have hsum : ∑ k, (w k : ℝ) *
+      coordFunctional (fun k ↦ a / (Fintype.card κ * w k)) (Pi.single k 1) = a := by
     have h (k : κ) : (w k : ℝ) * (a / (Fintype.card κ * w k)) = a / Fintype.card κ := by
       field_simp [(hw₀ k).ne']
-    simp only [hpt, h, Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
+    simp only [coordFunctional_apply_single, h, Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
     field_simp
-  refine ⟨pt fun k ↦ a / (Fintype.card κ * w k),
+  refine ⟨coordFunctional fun k ↦ a / (Fintype.card κ * w k),
     mem_facetPolyhedron_weightedSimplex_iff.2 ⟨fun k ↦ ?_, hsum.le⟩, Set.ext fun o ↦ ?_⟩
-  · rw [hpt]
+  · rw [coordFunctional_apply_single]
     have := hw₀ k
     positivity
   · cases o with
     | none => simp only [none_mem_activeSet_weightedSimplex_iff, hsum, mem_singleton_iff]
-    | some k => simp [hpt, ha.ne', hn.ne', (hw₀ k).ne']
+    | some k => simp [coordFunctional_apply_single, ha.ne', hn.ne', (hw₀ k).ne']
 
-/-- **A point only on a coordinate facet.** For `a > 0`, the point of the weighted simplex with
-the coordinate `x (e k) = 0` and all other coordinates equal to `a / (∑ m, w m + 1)` lies on the
-facet `x (e k) = 0` and on no other facet. -/
-theorem exists_activeSet_weightedSimplex_eq_some (ha : 0 < a) (k : κ) :
+/-- **A point only on a coordinate facet.** For `b > 0` with `(∑ m, w m - w k) b < a`, the point
+of the weighted simplex of size `a` with the coordinate `x (e k) = 0` and all other coordinates
+equal to `b` lies on the facet `x (e k) = 0` and on no other facet. Its weighted coordinate sum is
+`(∑ m, w m - w k) b`. -/
+theorem exists_activeSet_weightedSimplex_eq_some {b : ℝ} (hb : 0 < b) (k : κ)
+    (hba : (∑ m, (w m : ℝ) - w k) * b < a) :
     ∃ x ∈ facetPolyhedron ((Int.castAddHom ℝ).compLeft κ) (weightedSimplexNormal w)
         (simplexSupport a),
       activeSet (facetPairing ((Int.castAddHom ℝ).compLeft κ) (weightedSimplexNormal w))
-        (simplexSupport a) x = {some k} := by
-  -- The point with coordinates `y`.
-  let pt (y : κ → ℝ) : StrongDual ℝ (κ → ℝ) := ∑ k, y k • ContinuousLinearMap.proj k
-  have hpt (y : κ → ℝ) (m : κ) : pt y (Pi.single m 1) = y m := by
-    simp [pt, Pi.single_apply]
-  set S : ℝ := ∑ m, (w m : ℝ)
-  have hS : 0 ≤ S := Finset.sum_nonneg fun m _ ↦ Nat.cast_nonneg (w m)
-  have hb : 0 < a / (S + 1) := by positivity
-  have hbS : S * (a / (S + 1)) < a := by
-    rw [mul_div_assoc', div_lt_iff₀ (by positivity)]
-    nlinarith
-  -- The weighted sum of the coordinates is at most `S * (a / (S + 1)) < a`.
-  have hle : ∑ m, (w m : ℝ) * pt (fun m ↦ if m = k then 0 else a / (S + 1)) (Pi.single m 1) ≤
-      S * (a / (S + 1)) := by
-    rw [Finset.sum_mul]
-    refine Finset.sum_le_sum fun m _ ↦ ?_
-    rw [hpt]
-    refine mul_le_mul_of_nonneg_left ?_ (Nat.cast_nonneg (w m))
-    split_ifs <;> simp [hb.le]
-  refine ⟨pt fun m ↦ if m = k then 0 else a / (S + 1),
-    mem_facetPolyhedron_weightedSimplex_iff.2 ⟨fun m ↦ ?_, hle.trans hbS.le⟩,
-    Set.ext fun o ↦ ?_⟩
-  · rw [hpt]
+          (simplexSupport a) x = {some k} ∧
+        ∑ m, (w m : ℝ) * x (Pi.single m 1) = (∑ m, (w m : ℝ) - w k) * b := by
+  have hsum : ∑ m, (w m : ℝ) * coordFunctional (fun m ↦ if m = k then 0 else b) (Pi.single m 1) =
+      (∑ m, (w m : ℝ) - w k) * b := by
+    have h (m : κ) :
+        (w m : ℝ) * (if m = k then 0 else b) = w m * b - if m = k then w k * b else 0 := by
+      split_ifs with hm <;> simp [hm]
+    simp only [coordFunctional_apply_single, h, Finset.sum_sub_distrib, Finset.sum_ite_eq',
+      Finset.mem_univ, ite_true, ← Finset.sum_mul, sub_mul]
+  refine ⟨coordFunctional fun m ↦ if m = k then 0 else b,
+    mem_facetPolyhedron_weightedSimplex_iff.2 ⟨fun m ↦ ?_, by rw [hsum]; exact hba.le⟩,
+    Set.ext fun o ↦ ?_, hsum⟩
+  · rw [coordFunctional_apply_single]
     split_ifs <;> simp [hb.le]
   · cases o with
     | none =>
-      simp only [none_mem_activeSet_weightedSimplex_iff, mem_singleton_iff, reduceCtorEq,
+      simp only [none_mem_activeSet_weightedSimplex_iff, hsum, mem_singleton_iff, reduceCtorEq,
         iff_false]
-      exact (hle.trans_lt hbS).ne
-    | some m => simp [hpt, hb.ne']
+      exact hba.ne
+    | some m => simp [coordFunctional_apply_single, hb.ne']
 
 /-- **The weighted simplex is rational simple.** For `a > 0`, nonempty `κ`, positive weights and
 a primitive weight vector `w`, the weighted simplex `{x | 0 ≤ x (e k), ∑ k, w k x (e k) ≤ a}` cut
@@ -420,7 +416,14 @@ theorem isRationalSimple_weightedSimplex [Nonempty κ] (ha : 0 < a) (hw : ∀ k,
   irredundant o := by
     cases o with
     | none => exact exists_activeSet_weightedSimplex_eq_none ha hw
-    | some k => exact exists_activeSet_weightedSimplex_eq_some ha k
+    | some k =>
+      -- A point with `x (e k) = 0` and all other coordinates equal to `a / (∑ m, w m + 1)`.
+      have hS : 0 ≤ ∑ m, (w m : ℝ) := Finset.sum_nonneg fun m _ ↦ Nat.cast_nonneg (w m)
+      have hba : (∑ m, (w m : ℝ) - w k) * (a / (∑ m, (w m : ℝ) + 1)) < a := by
+        rw [mul_div_assoc', div_lt_iff₀ (by positivity)]
+        nlinarith [(Nat.cast_nonneg (w k) : (0 : ℝ) ≤ w k)]
+      obtain ⟨x, hxP, hx, -⟩ := exists_activeSet_weightedSimplex_eq_some (by positivity) k hba
+      exact ⟨x, hxP, hx⟩
   isPrimitive o := by
     cases o with
     | none => exact hprim.neg
@@ -556,17 +559,16 @@ theorem forall_span_activeSet_weightedSimplex_eq_top_iff (hw : ∀ k, w k ≠ 0)
 /-! ### Delzant weighted simplices -/
 
 /-- **The weighted simplex is Delzant exactly when all weights are one**, for `a > 0`, nonempty
-`κ` and positive weights. Then it is the standard simplex, the moment polytope of `ℂPⁿ`
-(`TauCeti.Toric.isDelzant_simplex`); otherwise the vertex cone at `(a / w p) e p*` with
-`w p > 1` has index `w p` and is not unimodular. -/
+`κ` and positive weights. Then it is the standard simplex, the moment polytope of `ℂPⁿ`; otherwise
+the vertex cone at `(a / w p) e p*` with `w p > 1` has index `w p` and is not unimodular. -/
 theorem isDelzant_weightedSimplex_iff [Nonempty κ] (ha : 0 < a) (hw : ∀ k, w k ≠ 0) :
     IsDelzant ((Int.castAddHom ℝ).compLeft κ) (weightedSimplexNormal w) (simplexSupport a) ↔
       ∀ k, w k = 1 := by
-  refine ⟨fun hΔ ↦ (forall_span_activeSet_weightedSimplex_eq_top_iff hw ha).1 fun x hx ↦
-    (isSmoothVertex_iff_linearIndepOn.1 (hΔ.isSmoothVertex x hx)).2, fun h ↦ ?_⟩
-  obtain rfl : w = 1 := funext h
-  rw [weightedSimplexNormal_one]
-  exact isDelzant_simplex ha
+  rw [isDelzant_iff_isRationalSimple, forall_span_activeSet_weightedSimplex_eq_top_iff hw ha]
+  refine ⟨And.right, fun h ↦ ⟨isRationalSimple_weightedSimplex ha hw ?_, h⟩⟩
+  -- With all weights one, any coordinate functional sends `w` to `1`.
+  obtain ⟨k⟩ := ‹Nonempty κ›
+  exact isPrimitive_def.2 ⟨LinearMap.proj k, by simp [h]⟩
 
 /-- **Labeled weighted simplices.** For `a > 0`, nonempty `κ`, positive weights with a primitive
 weight vector and positive labels `m`, the labeled presentation `(m o • u o, m o * c o)` of the
