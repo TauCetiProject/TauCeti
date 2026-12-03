@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Calculus.Morse.MetricGradient
 public import TauCeti.Analysis.Fredholm.LevelSet.Basic
 public import TauCeti.Analysis.ODE.EnergyEstimate.Index
 public import TauCeti.Analysis.ODE.TrajectoryOperator.Section
+import TauCeti.Analysis.Calculus.Morse.GradientFlow
 import TauCeti.Geometry.Manifold.IntegralCurve.Basic
 import TauCeti.Geometry.Manifold.IntegralCurve.Energy
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
@@ -21,9 +22,9 @@ operators defines the metrics `g_y(u, v) = ⟪G y u, v⟫` and the metric gradie
 `V = TauCeti.metricGradient G f = G⁻¹ ∇f` of a function `f`, the chart expression of the
 Riemannian gradient `g⁻¹ df`. Let `γ` be a trajectory of `-V`, running from a nondegenerate
 critical point `p` at `-∞` to a nondegenerate critical point `q` at `+∞`. This file carries the
-Fredholm theory of Schwarz's construction of Morse homology, done for the Euclidean metric in
-`TauCeti.Analysis.Calculus.Morse.Fredholm`, over to a metric that varies from point to point;
-`G y` need not even be symmetric.
+Fredholm theory of Schwarz's construction of Morse homology to a metric that varies from point to
+point; `G y` need not even be symmetric. The Euclidean results of
+`TauCeti.Analysis.Calculus.Morse.Fredholm` are the case `G = id`.
 
 * **The section.** The trajectory section `ξ ↦ ξ' + V(γ + ξ) - V(γ)` of `-V` around `γ`
   (`TauCeti.WeakDerivStep.boundedTrajectorySection`), from `W^{1,r}(ℝ, E)` to `Lʳ(ℝ, E)`, is
@@ -98,7 +99,7 @@ theorem ContDiff.hasStrictFDerivAt_boundedTrajectorySection_neg_metricGradient
     HasStrictFDerivAt (boundedTrajectorySection (-TauCeti.metricGradient G f) γ
       (hf.locallyLipschitz_neg_metricGradient hG hGinv) hγ hb hr)
       (trajectoryOperator AL) ξ₀ := by
-  have hV := (hf.of_le one_add_one_eq_two.le).metricGradient hG hGinv
+  have hV := hf.contDiff_one_metricGradient hG hGinv
   refine hasStrictFDerivAt_boundedTrajectorySection _ hγ hb hr
     (V' := fun x ↦ -fderiv ℝ (TauCeti.metricGradient G f) x)
     (fun x ↦ ((hV.differentiable one_ne_zero) x).hasFDerivAt.neg)
@@ -149,7 +150,7 @@ private theorem trajectory_hypotheses_metricGradient
       Tendsto (fun s ↦ fderiv ℝ (metricGradient G f) (γ s)) atTop
         (𝓝 ((G q).inverse ∘L hessianOperator f q)) := by
   have hD : Continuous (fderiv ℝ (metricGradient G f)) :=
-    ((hf.of_le one_add_one_eq_two.le).metricGradient hG hGinv).continuous_fderiv one_ne_zero
+    (hf.contDiff_one_metricGradient hG hGinv).continuous_fderiv one_ne_zero
   -- At a critical point the derivative of the metric does not contribute.
   have hlim {x : E} (hx : IsNondegenerateCriticalPoint f x) :
       fderiv ℝ (metricGradient G f) x = (G x).inverse ∘L hessianOperator f x :=
@@ -223,7 +224,7 @@ theorem exists_trajectoryOperator_fderiv_metricGradient_eq_zero
       trajectoryOperator AL u = 0 ∧
         ⇑(prev (ContinuousLinearMap.id ℝ (Lp E 2 (volume.restrict ((⊤ : Opens ℝ) : Set ℝ)))) u)
           =ᵐ[volume.restrict ((⊤ : Opens ℝ) : Set ℝ)] fun s ↦ metricGradient G f (γ s) := by
-  have hV := (hf.of_le one_add_one_eq_two.le).metricGradient hG hGinv
+  have hV := hf.contDiff_one_metricGradient hG hGinv
   have hcont : Continuous fun s ↦ metricGradient G f (γ s) := hV.continuous.comp hγ.continuous
   -- The energy density `g(V, V) = df(V)` along `γ` is integrable, since `f ∘ γ` decreases between
   -- finite limits.
@@ -277,16 +278,8 @@ theorem exists_ne_zero_trajectoryOperator_fderiv_metricGradient_eq_zero
   obtain ⟨u, hu, hux⟩ :=
     exists_trajectoryOperator_fderiv_metricGradient_eq_zero hγ hf hG hGinv hc hGγ hbot htop hAL
   have hcont : Continuous fun s ↦ metricGradient G f (γ s) :=
-    ((hf.of_le one_add_one_eq_two.le).metricGradient hG hGinv).continuous.comp hγ.continuous
-  -- If the metric gradient vanished all along `γ`, the trajectory would be constant.
-  obtain ⟨t, ht⟩ : ∃ t, metricGradient G f (γ t) ≠ 0 := by
-    by_contra! h
-    have hconst : γ = fun _ ↦ γ 0 :=
-      funext fun t ↦ is_const_of_deriv_eq_zero (fun t ↦ (hγ t).differentiableAt)
-        (fun t ↦ by simp only [(hγ t).deriv, h t, neg_zero]) t 0
-    rw [hconst] at hbot htop
-    exact hpq ((tendsto_nhds_unique tendsto_const_nhds hbot).symm.trans
-      (tendsto_nhds_unique tendsto_const_nhds htop))
+    (hf.contDiff_one_metricGradient hG hGinv).continuous.comp hγ.continuous
+  obtain ⟨t, ht⟩ := hγ.exists_ne_zero hbot htop hpq
   refine ⟨u, fun hu0 ↦ ht ?_, hu, hux⟩
   -- The continuous representative `s ↦ V(γ s)` of `u = 0` vanishes everywhere.
   rw [hu0, prev_zero] at hux
@@ -310,8 +303,7 @@ theorem finrank_ker_trajectoryOperator_fderiv_metricGradient_pos
       fun s ↦ fderiv ℝ (metricGradient G f) (γ s)) :
     0 < Module.finrank ℝ (trajectoryOperator (p := 2) AL).ker := by
   have hA : Continuous fun s ↦ fderiv ℝ (metricGradient G f) (γ s) :=
-    (((hf.of_le one_add_one_eq_two.le).metricGradient hG hGinv).continuous_fderiv
-      one_ne_zero).comp hγ.continuous
+    ((hf.contDiff_one_metricGradient hG hGinv).continuous_fderiv one_ne_zero).comp hγ.continuous
   have := (kerTrajectoryOperatorEquiv hA AL hAL).symm.finiteDimensional
   obtain ⟨u, hu0, hu, -⟩ := exists_ne_zero_trajectoryOperator_fderiv_metricGradient_eq_zero hγ hf
     hG hGinv hc hGγ hbot htop hpq hAL

@@ -82,8 +82,9 @@ route to Morse homology.
 * `IsIntegralCurve.gradient_eq_zero_of_periodic` and
   `IsIntegralCurve.eq_of_periodic_neg_gradient`: a periodic negative gradient trajectory
   consists entirely of critical points and is constant.
-* `IsIntegralCurve.exists_gradient_ne_zero`: a trajectory between distinct limits is
-  not stationary.
+* `IsIntegralCurve.exists_ne_zero`: a trajectory of `-V` between distinct limits is not
+  stationary; in particular the gradient does not vanish identically along a negative gradient
+  trajectory between distinct limits.
 * `IsIntegralCurve.eq_const_of_tendsto`: a trajectory with the same limit at both ends is
   constant.
 * `Flow.IsNegativeGradient`: every orbit of a flow solves the negative gradient equation.
@@ -433,11 +434,13 @@ theorem eq_of_periodic_neg_gradient
   rw [(hγ v).deriv]
   exact neg_eq_zero.mpr (gradient_eq_zero_of_periodic hγ hf hT hper v)
 
-/-- A negative gradient trajectory between distinct limits is not stationary: the gradient does
-not vanish identically along it. -/
-theorem exists_gradient_ne_zero (hγ : IsIntegralCurve γ (fun _ x ↦ -∇ f x)) {p q : E}
+omit [CompleteSpace E] in
+/-- A trajectory of `-V` between distinct limits is not stationary: the field `V` does not vanish
+identically along it. For `V = ∇f` this says that a negative gradient trajectory between distinct
+limits passes through a regular point. -/
+theorem exists_ne_zero {V : E → E} (hγ : IsIntegralCurve γ (fun _ x ↦ -V x)) {p q : E}
     (hbot : Tendsto γ atBot (𝓝 p)) (htop : Tendsto γ atTop (𝓝 q)) (hpq : p ≠ q) :
-    ∃ t, ∇ f (γ t) ≠ 0 := by
+    ∃ t, V (γ t) ≠ 0 := by
   by_contra! h
   have hconst : γ = fun _ ↦ γ 0 :=
     funext fun t ↦ is_const_of_deriv_eq_zero (fun t ↦ (hγ t).differentiableAt)

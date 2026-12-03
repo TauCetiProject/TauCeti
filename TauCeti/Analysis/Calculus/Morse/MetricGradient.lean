@@ -69,8 +69,8 @@ not treated here.
 * `TauCeti.eq_metricGradient_iff` and `TauCeti.inner_apply_metricGradient`: its characterization
   `⟪G y (metricGradient G f y), v⟫ = df_y v`.
 * `TauCeti.metricGradient_eq_zero_iff`: its zeros are the critical points of `f`.
-* `ContDiffAt.metricGradient`, `ContDiff.metricGradient` and
-  `TauCeti.hasFDerivAt_metricGradient`: its regularity and its derivative;
+* `ContDiffAt.metricGradient`, `ContDiff.metricGradient`, `ContDiff.contDiff_one_metricGradient`
+  and `TauCeti.hasFDerivAt_metricGradient`: its regularity and its derivative;
   `TauCeti.hasFDerivAt_metricGradient_of_fderiv_eq_zero`: its derivative at a critical point.
 * `TauCeti.tendstoUniformlyOn_fderiv_metricGradient`: its derivative depends continuously on the
   metric in `C¹`, uniformly on compact sets.
@@ -135,6 +135,13 @@ theorem metricGradient_id (f : E → ℝ) :
   ext y
   rw [metricGradient_apply, ContinuousLinearMap.inverse_id, ContinuousLinearMap.id_apply]
 
+/-- For the Euclidean metric `G y = id` the derivative of the metric gradient is the Hessian
+operator. -/
+theorem fderiv_metricGradient_id (f : E → ℝ) :
+    fderiv ℝ (metricGradient (fun _ ↦ ContinuousLinearMap.id ℝ E) f) = hessianOperator f := by
+  rw [metricGradient_id]
+  exact funext (fderiv_gradient f)
+
 /-- Applying the metric to the metric gradient recovers the gradient. -/
 theorem apply_metricGradient (hG : (G y).IsInvertible) : G y (metricGradient G f y) = ∇ f y :=
   hG.self_apply_inverse _
@@ -175,12 +182,18 @@ theorem _root_.ContDiff.metricGradient {n : WithTop ℕ∞} (hf : ContDiff ℝ (
     ContDiff ℝ n (metricGradient G f) :=
   contDiff_iff_contDiffAt.2 fun y ↦ hf.contDiffAt.metricGradient hG.contDiffAt (hGinv y)
 
+/-- The metric gradient of a `C²` function for a `C¹` metric field, invertible at every point, is
+`C¹`: the case `n = 1` of `ContDiff.metricGradient`. -/
+theorem _root_.ContDiff.contDiff_one_metricGradient (hf : ContDiff ℝ 2 f) (hG : ContDiff ℝ 1 G)
+    (hGinv : ∀ y, (G y).IsInvertible) : ContDiff ℝ 1 (metricGradient G f) :=
+  (hf.of_le one_add_one_eq_two.le).metricGradient hG hGinv
+
 /-- The negative metric gradient of a `C²` function for a `C¹` metric field, invertible at every
 point, is `C¹`, hence locally Lipschitz. -/
 theorem _root_.ContDiff.locallyLipschitz_neg_metricGradient (hf : ContDiff ℝ 2 f)
     (hG : ContDiff ℝ 1 G) (hGinv : ∀ y, (G y).IsInvertible) :
     LocallyLipschitz (-metricGradient G f) :=
-  ((hf.of_le one_add_one_eq_two.le).metricGradient hG hGinv).neg.locallyLipschitz
+  (hf.contDiff_one_metricGradient hG hGinv).neg.locallyLipschitz
 
 /-- **The derivative of the metric gradient.** If `f` is `C²` at `y` and the metric field `G` is
 differentiable at `y`, with `G y` invertible, then the derivative of the metric gradient at `y` is
