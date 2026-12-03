@@ -10,6 +10,7 @@ public import Mathlib.RepresentationTheory.Basic
 public import Mathlib.RingTheory.RootsOfUnity.EnoughRootsOfUnity
 public import TauCeti.RepresentationTheory.BaseChange
 public import TauCeti.RepresentationTheory.Charpoly
+public import TauCeti.RepresentationTheory.CharacterTable.ClassFunction
 public import TauCeti.RepresentationTheory.LinearCharacter.Basic
 public import TauCeti.LinearAlgebra.Eigenspace.Split
 import Mathlib.LinearAlgebra.TensorProduct.Basis
@@ -53,7 +54,8 @@ follows from the tensor product of eigenbases.
   `Representation.brauerCharacter_trivial`: so is the value of the trivial representation at every
   `p`-regular element.
 * `Representation.Equiv.brauerCharacter_eq`, `Representation.brauerCharacter_conj`: invariance
-  under isomorphism and conjugation.
+  under isomorphism and conjugation; `Representation.brauerCharacter_mem_classFunction` restates
+  the latter as membership in `TauCeti.ClassFunction`.
 * `Representation.brauerCharacter_eq_subrepresentation_add_quotient`: additivity on an invariant
   subspace and its quotient; `Representation.brauerCharacter_prod` on direct sums.
 * `Representation.brauerCharacter_dual`: the Brauer character of the dual is `g ↦ φ(g⁻¹)`.
@@ -412,6 +414,10 @@ theorem brauerCharacter_conj (g h : G) :
     ρ.brauerCharacter p τ (g * h * g⁻¹) = ρ.brauerCharacter p τ h := by
   have ho : orderOf (g * h * g⁻¹) = orderOf h := ((SemiconjBy.conj_mk g h).orderOf_eq g).symm
   simp only [brauerCharacter, ho, charpoly_apply_conj]
+
+/-- The Brauer character is a class function. -/
+theorem brauerCharacter_mem_classFunction : ρ.brauerCharacter p τ ∈ ClassFunction L G :=
+  ClassFunction.mem_iff.mpr fun g h ↦ ρ.brauerCharacter_conj p τ h g
 
 /-- **Duals.** The Brauer character of the contragredient representation is `g ↦ φ(g⁻¹)`. -/
 @[simp]
