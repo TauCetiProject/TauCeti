@@ -7,14 +7,14 @@ module
 
 public import Mathlib.Algebra.Group.TypeTags.Basic
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
-public import Mathlib.LinearAlgebra.Matrix.ElementaryRowOperations
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.LinearAlgebra.Matrix.Trace
 public import Mathlib.RingTheory.Ideal.Quotient.Defs
 public import Mathlib.RingTheory.LocalRing.ResidueField.Defs
 public import Mathlib.RingTheory.Valuation.ValuationSubring
 -- Non-public: proof-only imports for finite-field extensions, block-triangular charpolys,
--- valuation-subring Smith normal form, and quotient ideal arithmetic.
+-- congruence kernel and transvection lemmas, valuation-subring Smith normal form, and
+-- quotient ideal arithmetic.
 import Mathlib.FieldTheory.Finite.Extension
 import Mathlib.FieldTheory.PrimitiveElement
 import Mathlib.LinearAlgebra.Matrix.Block
@@ -22,6 +22,8 @@ import Mathlib.LinearAlgebra.Matrix.Charpoly.Minpoly
 import Mathlib.RingTheory.Ideal.Quotient.Operations
 import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 import Mathlib.Tactic.NoncommRing
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transvection
 import TauCeti.LinearAlgebra.Matrix.SmithNormalForm.ValuationPair
 
 /-!
@@ -55,10 +57,6 @@ and nontrivial on every unipotent radical `1 + ε M_N(K) (1 - ε)` (a depth-zero
 * `Matrix.exists_irreducible_charpoly_residue`: over any local ring with finite residue field,
   there exists an `N × N` matrix whose reduction to the residue field has irreducible
   characteristic polynomial.
-* `Matrix.GeneralLinearGroup.mem_ker_map_quotient_iff`: entrywise characterization of the
-  `I`-congruence kernel of `GL n R`.
-* `Matrix.GeneralLinearGroup.transvection_mem_ker_map_quotient`: a transvection `1 + c Eᵢⱼ`
-  lies in the `I`-congruence kernel whenever `c ∈ I`.
 * `Matrix.GeneralLinearGroup.congruenceTraceHom_eq_one_of_mem_ker_sq`: `congruenceTraceHom`
   is trivial on the `I ^ 2`-congruence kernel.
 * `Matrix.exists_eq_one_add_mul_sub_of_eq_mul_diagonal_mul`: if `ε = k * diagonal d * k'` with
@@ -130,42 +128,7 @@ theorem exists_irreducible_charpoly_residue {R : Type*} [CommRing R] [IsLocalRin
 
 namespace GeneralLinearGroup
 
-variable {R n : Type*} [CommRing R] [Fintype n] [DecidableEq n]
-
-/-- An invertible matrix over `R` lies in the kernel of reduction modulo an ideal `I` if and only
-if every entry of `g - 1` lies in `I`. -/
-theorem mem_ker_map_quotient_iff (I : Ideal R) (g : GL n R) :
-    g ∈ (GeneralLinearGroup.map (n := n) (Ideal.Quotient.mk I)).ker ↔
-      ∀ i j, (g.val - 1) i j ∈ I := by
-  constructor
-  · intro hg i j
-    have h : Ideal.Quotient.mk I (g.val i j) = (1 : Matrix n n (R ⧸ I)) i j :=
-      congrArg (fun M : GL n (R ⧸ I) ↦ M.val i j) hg
-    rw [← Ideal.Quotient.eq_zero_iff_mem, Matrix.sub_apply, map_sub, h,
-      Matrix.one_apply, Matrix.one_apply]
-    split_ifs <;> simp
-  · intro hg
-    rw [MonoidHom.mem_ker]
-    apply Units.ext
-    ext i j
-    have h := Ideal.Quotient.eq_zero_iff_mem.mpr (hg i j)
-    rw [Matrix.sub_apply, map_sub, sub_eq_zero] at h
-    simpa [Matrix.one_apply, apply_ite] using h
-
-/-- A transvection `1 + c Eᵢⱼ` lies in the `I`-congruence kernel whenever `c ∈ I`. -/
-theorem transvection_mem_ker_map_quotient (I : Ideal R) {i j : n} (hne : i ≠ j) {c : R}
-    (hc : c ∈ I) :
-    GeneralLinearGroup.transvection i j hne c ∈
-      (GeneralLinearGroup.map (n := n) (Ideal.Quotient.mk I)).ker := by
-  rw [mem_ker_map_quotient_iff]
-  intro p q
-  simp only [GeneralLinearGroup.transvection, Matrix.transvection, add_sub_cancel_left,
-    Matrix.single_apply]
-  split_ifs <;> [exact hc; exact I.zero_mem]
-
-section TraceHom
-
-variable {M : Type*} [AddCommGroup M]
+variable {R n M : Type*} [CommRing R] [Fintype n] [DecidableEq n] [AddCommGroup M]
 
 /-- The group homomorphism on the `I`-congruence kernel of `GL n R` sending `g` to
 `u (Ideal.Quotient.mk (I ^ 2) (b * (g - 1)).trace)`. Because `(x - 1)(y - 1)` has all entries in
@@ -175,8 +138,8 @@ def congruenceTraceHom (I : Ideal R) (b : Matrix n n R) (u : R ⧸ I ^ 2 →+ M)
   MonoidHom.mk'
     (fun g ↦ Multiplicative.ofAdd (u (Ideal.Quotient.mk (I ^ 2) (b * (g.val.val - 1)).trace)))
     fun x y ↦ by
-      have hx := (mem_ker_map_quotient_iff I x.val).mp x.prop
-      have hy := (mem_ker_map_quotient_iff I y.val).mp y.prop
+      have hx := (mem_ker_map_quotientMk_iff I).mp x.prop
+      have hy := (mem_ker_map_quotientMk_iff I).mp y.prop
       have hxy : (x * y).val.val - 1 =
           (x.val.val - 1) + (y.val.val - 1) + (x.val.val - 1) * (y.val.val - 1) := by
         simp only [Subgroup.coe_mul, Units.val_mul]
@@ -205,10 +168,8 @@ theorem congruenceTraceHom_eq_one_of_mem_ker_sq (I : Ideal R) (b : Matrix n n R)
     congruenceTraceHom I b u g = 1 := by
   have hmem : (b * (g.val.val - 1)).trace ∈ I ^ 2 :=
     Ideal.sum_mem _ fun i _ ↦ Ideal.sum_mem _ fun j _ ↦
-      Ideal.mul_mem_left _ _ ((mem_ker_map_quotient_iff (I ^ 2) g.val).mp hg j i)
+      Ideal.mul_mem_left _ _ ((mem_ker_map_quotientMk_iff (I ^ 2)).mp hg j i)
   rw [congruenceTraceHom_apply, Ideal.Quotient.eq_zero_iff_mem.mpr hmem, map_zero, ofAdd_zero]
-
-end TraceHom
 
 end GeneralLinearGroup
 
@@ -278,13 +239,14 @@ theorem exists_congruence_unipotent_trace_eq {K n : Type*} [Field K] [Fintype n]
     (IsLocalRing.residue_ne_zero_iff_isUnit _).mp h_res_ne
   have hne : i ≠ j := fun h ↦ hi (h ▸ hj)
   let c : O := u⁻¹.val * a
-  let g : GL n O := k * GeneralLinearGroup.transvection i j hne c * k⁻¹
+  let g : GL n O := k * TauCeti.transvectionUnit hne c * k⁻¹
   have hg_sub : g.val - 1 = k.val * Matrix.single i j c * k⁻¹.val := by
-    simp [g, Matrix.transvection, mul_add, add_mul, mul_assoc]
+    simp [g, TauCeti.coe_transvectionUnit_eq_one_add_single, mul_add, add_mul, mul_assoc]
   obtain ⟨Y, hY⟩ := Matrix.exists_eq_one_add_mul_sub_of_eq_mul_diagonal_mul hε_eq hj hi (c : K)
   refine ⟨g, Y, ?_, ?_, ?_⟩
-  · exact (MonoidHom.normal_ker _).conj_mem _
-      (GeneralLinearGroup.transvection_mem_ker_map_quotient I hne (Ideal.mul_mem_left _ _ ha)) k
+  · refine (MonoidHom.normal_ker _).conj_mem _ ?_ k
+    rw [MonoidHom.mem_ker, TauCeti.map_transvectionUnit,
+      Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.mul_mem_left _ _ ha), TauCeti.transvectionUnit_zero]
   · have hsing : (Matrix.single i j c).map O.subtype = Matrix.single i j (c : K) := by
       ext p q; simp only [Matrix.map_apply, Matrix.single_apply]; split_ifs <;> simp
     have h := congrArg (RingHom.mapMatrix O.subtype) hg_sub
