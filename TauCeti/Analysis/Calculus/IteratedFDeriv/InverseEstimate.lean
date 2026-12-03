@@ -22,9 +22,9 @@ import TauCeti.Analysis.Normed.Module.FiniteDimension.EquivalentNorms
 # Inverse estimates on finite-dimensional spaces of analytic functions
 
 Let `V` be a finite-dimensional space of functions `E → F` analytic on the whole of a
-finite-dimensional real normed space `E`, such as the polynomials of degree at most `k`
-(`TauCeti.polynomialsDegLE`). On `V` a lower derivative controls a higher one: for `m ≤ l` and
-`1 ≤ p, q ≤ ∞` there is a constant `C` with
+finite-dimensional real normed space `E`, with values in a complete real normed space `F`, such
+as the polynomials of degree at most `k` (`TauCeti.polynomialsDegLE`). On `V` a lower derivative
+controls a higher one: for `m ≤ l` and `1 ≤ p, q ≤ ∞` there is a constant `C` with
 
 `‖D^l v‖_{L^q(ν, T)} ≤ C ‖D^m v‖_{L^p(μ, S)}` for every `v ∈ V`
 
