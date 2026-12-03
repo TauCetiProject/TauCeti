@@ -47,8 +47,9 @@ topological ring.
   the adic topology of `J (B ⊗̂_A C)`.
 * `TauCeti.AdicRing.CompletedTensorProduct.inl`, `TauCeti.AdicRing.CompletedTensorProduct.inr`:
   the `A`-algebra homomorphisms `b ↦ b ⊗ 1` and `c ↦ 1 ⊗ c`.
-* `TauCeti.AdicRing.CompletedTensorProduct.lift`: the continuous `A`-algebra homomorphism
-  `B ⊗̂_A C → D` induced by continuous `A`-algebra homomorphisms `B → D` and `C → D`.
+* `TauCeti.AdicRing.CompletedTensorProduct.lift`: the universal property of `B ⊗̂_A C`, the
+  equivalence between pairs of continuous `A`-algebra homomorphisms `B → D`, `C → D` and
+  continuous `A`-algebra homomorphisms `B ⊗̂_A C → D`.
 * `TauCeti.AdicRing.CompletedTensorProduct.mapRingHom`: the continuous ring homomorphism
   `B ⊗̂_A C → B' ⊗̂_{A'} C'` induced by continuous homomorphisms `B → B'`, `C → C'` over `A → A'`.
 * `TauCeti.AdicRing.CompletedTensorProduct.idealEquiv`: the comparison with the completion
@@ -69,8 +70,6 @@ topological ring.
 * `TauCeti.AdicRing.CompletedTensorProduct.ringHom_ext`,
   `TauCeti.AdicRing.CompletedTensorProduct.algHom_ext`: continuous ring (or `A`-algebra)
   homomorphisms out of `B ⊗̂_A C` into a Hausdorff ring agreeing on `B` and on `C` are equal.
-* `TauCeti.AdicRing.CompletedTensorProduct.existsUnique_lift`: the universal property of
-  `B ⊗̂_A C`.
 * `TauCeti.AdicRing.CompletedTensorProduct.mapRingHom_id`,
   `TauCeti.AdicRing.CompletedTensorProduct.mapRingHom_comp`: functoriality of `B ⊗̂_A C`.
 
@@ -287,10 +286,9 @@ private theorem uniformContinuous_productMap {β : B →ₐ[A] D} {γ : C →ₐ
     · exact fun c hc ↦ by simpa using hm hc
   exact hle hx
 
-/-- The **universal property of the completed tensor product**: continuous `A`-algebra
-homomorphisms `β : B → D` and `γ : C → D` into a complete Hausdorff linearly topologised
-`A`-algebra induce a continuous `A`-algebra homomorphism `B ⊗̂_A C → D`. -/
-noncomputable def lift (β : B →ₐ[A] D) (γ : C →ₐ[A] D) (hβ : Continuous β)
+/-- The `A`-algebra homomorphism `B ⊗̂_A C → D` extending `b ⊗ c ↦ β b * γ c` by continuity; see
+`CompletedTensorProduct.lift`. -/
+private noncomputable def liftAlgHom (β : B →ₐ[A] D) (γ : C →ₐ[A] D) (hβ : Continuous β)
     (hγ : Continuous γ) : CompletedTensorProduct A B C →ₐ[A] D :=
   letI := uniformSpaceTensor (A := A) (B := B) (C := C)
   { IsDenseInducing.extendRingHom isUniformInducing_algebraMap (denseRange_algebraMap A B C)
@@ -301,68 +299,64 @@ noncomputable def lift (β : B →ₐ[A] D) (γ : C →ₐ[A] D) (hβ : Continuo
         (uniformContinuous_productMap hβ hγ).continuous _).trans
           ((Algebra.TensorProduct.productMap β γ).commutes a) }
 
-/-- The induced homomorphism `CompletedTensorProduct.lift β γ` is continuous. -/
-theorem continuous_lift (β : B →ₐ[A] D) (γ : C →ₐ[A] D) (hβ : Continuous β)
-    (hγ : Continuous γ) : Continuous (lift β γ hβ hγ) :=
-  letI := uniformSpaceTensor (A := A) (B := B) (C := C)
-  (uniformContinuous_uniformly_extend isUniformInducing_algebraMap (denseRange_algebraMap A B C)
-    (uniformContinuous_productMap hβ hγ)).continuous
-
-/-- On the image of `B ⊗[A] C`, the induced homomorphism `CompletedTensorProduct.lift β γ` is
-`b ⊗ c ↦ β b * γ c`. -/
-@[simp]
-theorem lift_algebraMap (β : B →ₐ[A] D) (γ : C →ₐ[A] D) (hβ : Continuous β)
+private theorem liftAlgHom_algebraMap (β : B →ₐ[A] D) (γ : C →ₐ[A] D) (hβ : Continuous β)
     (hγ : Continuous γ) (x : B ⊗[A] C) :
-    lift β γ hβ hγ (algebraMap (B ⊗[A] C) (CompletedTensorProduct A B C) x) =
+    liftAlgHom β γ hβ hγ (algebraMap (B ⊗[A] C) (CompletedTensorProduct A B C) x) =
       Algebra.TensorProduct.productMap β γ x :=
   letI := uniformSpaceTensor (A := A) (B := B) (C := C)
   (isUniformInducing_algebraMap.isDenseInducing (denseRange_algebraMap A B C)).extend_eq
     (uniformContinuous_productMap hβ hγ).continuous x
 
-/-- The induced homomorphism `CompletedTensorProduct.lift β γ` restricts to `β` on `B`. -/
-@[simp]
-theorem lift_inl (β : B →ₐ[A] D) (γ : C →ₐ[A] D) (hβ : Continuous β) (hγ : Continuous γ)
-    (b : B) : lift β γ hβ hγ (inl A B C b) = β b := by
-  rw [inl_apply, lift_algebraMap, Algebra.TensorProduct.productMap_left_apply]
+/-- The continuous `A`-algebra homomorphism `B ⊗̂_A C → D` underlying
+`CompletedTensorProduct.lift`. -/
+private noncomputable def liftHom (p : (B →A[A] D) × (C →A[A] D)) :
+    CompletedTensorProduct A B C →A[A] D where
+  toAlgHom := liftAlgHom p.1.toAlgHom p.2.toAlgHom p.1.cont p.2.cont
+  cont :=
+    letI := uniformSpaceTensor (A := A) (B := B) (C := C)
+    (uniformContinuous_uniformly_extend isUniformInducing_algebraMap (denseRange_algebraMap A B C)
+      (uniformContinuous_productMap p.1.cont p.2.cont)).continuous
 
-/-- The induced homomorphism `CompletedTensorProduct.lift β γ` restricts to `γ` on `C`. -/
-@[simp]
-theorem lift_inr (β : B →ₐ[A] D) (γ : C →ₐ[A] D) (hβ : Continuous β) (hγ : Continuous γ)
-    (c : C) : lift β γ hβ hγ (inr A B C c) = γ c := by
-  rw [inr_apply, lift_algebraMap, Algebra.TensorProduct.productMap_right_apply]
+private theorem liftHom_algebraMap (p : (B →A[A] D) × (C →A[A] D)) (x : B ⊗[A] C) :
+    liftHom p (algebraMap (B ⊗[A] C) (CompletedTensorProduct A B C) x) =
+      Algebra.TensorProduct.productMap (p.1 : B →ₐ[A] D) p.2 x :=
+  liftAlgHom_algebraMap p.1.toAlgHom p.2.toAlgHom p.1.cont p.2.cont x
 
-/-- The induced homomorphism `CompletedTensorProduct.lift β γ` composed with the left inclusion
-is `β`. -/
-@[simp]
-theorem lift_comp_inl (β : B →ₐ[A] D) (γ : C →ₐ[A] D) (hβ : Continuous β)
-    (hγ : Continuous γ) : (lift β γ hβ hγ).comp (inl A B C) = β :=
-  AlgHom.ext (lift_inl β γ hβ hγ)
-
-/-- The induced homomorphism `CompletedTensorProduct.lift β γ` composed with the right
-inclusion is `γ`. -/
-@[simp]
-theorem lift_comp_inr (β : B →ₐ[A] D) (γ : C →ₐ[A] D) (hβ : Continuous β)
-    (hγ : Continuous γ) : (lift β γ hβ hγ).comp (inr A B C) = γ :=
-  AlgHom.ext (lift_inr β γ hβ hγ)
-
-/-- A continuous `A`-algebra homomorphism out of `B ⊗̂_A C` restricting to `β` on `B` and to `γ`
-on `C` is `CompletedTensorProduct.lift β γ`. -/
-theorem lift_unique {β : B →ₐ[A] D} {γ : C →ₐ[A] D} (hβ : Continuous β) (hγ : Continuous γ)
-    {ψ : CompletedTensorProduct A B C →ₐ[A] D} (hψ : Continuous ψ)
-    (hl : ψ.comp (inl A B C) = β) (hr : ψ.comp (inr A B C) = γ) :
-    ψ = lift β γ hβ hγ :=
-  algHom_ext hψ (continuous_lift β γ hβ hγ) (hl.trans (lift_comp_inl β γ hβ hγ).symm)
-    (hr.trans (lift_comp_inr β γ hβ hγ).symm)
-
-/-- The **universal property of the completed tensor product**: continuous `A`-algebra
+/-- The **universal property of the completed tensor product**: pairs of continuous `A`-algebra
 homomorphisms `β : B → D` and `γ : C → D` into a complete Hausdorff linearly topologised
-`A`-algebra factor uniquely through a continuous `A`-algebra homomorphism `B ⊗̂_A C → D`. -/
-theorem existsUnique_lift (β : B →ₐ[A] D) (γ : C →ₐ[A] D) (hβ : Continuous β)
-    (hγ : Continuous γ) :
-    ∃! ψ : CompletedTensorProduct A B C →ₐ[A] D,
-      Continuous ψ ∧ ψ.comp (inl A B C) = β ∧ ψ.comp (inr A B C) = γ :=
-  ⟨lift β γ hβ hγ, ⟨continuous_lift β γ hβ hγ, lift_comp_inl β γ hβ hγ, lift_comp_inr β γ hβ hγ⟩,
-    fun _ hψ ↦ lift_unique hβ hγ hψ.1 hψ.2.1 hψ.2.2⟩
+`A`-algebra correspond to continuous `A`-algebra homomorphisms `B ⊗̂_A C → D`. The forward map
+extends `b ⊗ c ↦ β b * γ c` by continuity; the inverse restricts along `inl` and `inr`. -/
+noncomputable def lift :
+    (B →A[A] D) × (C →A[A] D) ≃ (CompletedTensorProduct A B C →A[A] D) where
+  toFun p := liftHom p
+  invFun ψ := (ψ.comp ⟨inl A B C, continuous_inl A B C⟩, ψ.comp ⟨inr A B C, continuous_inr A B C⟩)
+  left_inv p := by
+    ext x
+    · simp [inl_apply, liftHom_algebraMap]
+    · simp [inr_apply, liftHom_algebraMap]
+  right_inv ψ := ContinuousAlgHom.coe_inj.mp <| algHom_ext (liftHom _).continuous ψ.continuous
+    (by ext x; simp [inl_apply, liftHom_algebraMap])
+    (by ext x; simp [inr_apply, liftHom_algebraMap])
+
+/-- On the image of `B ⊗[A] C`, the induced homomorphism `CompletedTensorProduct.lift (β, γ)` is
+`b ⊗ c ↦ β b * γ c`. -/
+@[simp]
+theorem lift_algebraMap (β : B →A[A] D) (γ : C →A[A] D) (x : B ⊗[A] C) :
+    lift (β, γ) (algebraMap (B ⊗[A] C) (CompletedTensorProduct A B C) x) =
+      Algebra.TensorProduct.productMap (β : B →ₐ[A] D) γ x :=
+  liftHom_algebraMap (β, γ) x
+
+/-- The induced homomorphism `CompletedTensorProduct.lift (β, γ)` restricts to `β` on `B`. -/
+@[simp]
+theorem lift_inl (β : B →A[A] D) (γ : C →A[A] D) (b : B) : lift (β, γ) (inl A B C b) = β b := by
+  rw [inl_apply, lift_algebraMap, Algebra.TensorProduct.productMap_left_apply,
+    ContinuousAlgHom.coe_coe]
+
+/-- The induced homomorphism `CompletedTensorProduct.lift (β, γ)` restricts to `γ` on `C`. -/
+@[simp]
+theorem lift_inr (β : B →A[A] D) (γ : C →A[A] D) (c : C) : lift (β, γ) (inr A B C c) = γ c := by
+  rw [inr_apply, lift_algebraMap, Algebra.TensorProduct.productMap_right_apply,
+    ContinuousAlgHom.coe_coe]
 
 end Lift
 
@@ -388,17 +382,18 @@ noncomputable def mapRingHom :
   letI : Algebra A (CompletedTensorProduct A' B' C') :=
     ((algebraMap A' (CompletedTensorProduct A' B' C')).comp fA).toAlgebra
   (lift (A := A)
-    { (inl A' B' C').toRingHom.comp fB with
-      commutes' a := (congrArg (inl A' B' C') congr($hB a)).trans ((inl A' B' C').commutes _) }
-    { (inr A' B' C').toRingHom.comp fC with
-      commutes' a := (congrArg (inr A' B' C') congr($hC a)).trans ((inr A' B' C').commutes _) }
-    ((continuous_inl A' B' C').comp hfB) ((continuous_inr A' B' C').comp hfC)).toRingHom
+    ({ (inl A' B' C').toRingHom.comp fB with
+        commutes' a := (congrArg (inl A' B' C') congr($hB a)).trans ((inl A' B' C').commutes _)
+        cont := (continuous_inl A' B' C').comp hfB },
+      { (inr A' B' C').toRingHom.comp fC with
+        commutes' a := (congrArg (inr A' B' C') congr($hC a)).trans ((inr A' B' C').commutes _)
+        cont := (continuous_inr A' B' C').comp hfC })).toRingHom
 
 /-- The homomorphism `CompletedTensorProduct.mapRingHom` is continuous. -/
 theorem continuous_mapRingHom : Continuous (mapRingHom fA fB fC hB hC hfB hfC) :=
   letI : Algebra A (CompletedTensorProduct A' B' C') :=
     ((algebraMap A' (CompletedTensorProduct A' B' C')).comp fA).toAlgebra
-  continuous_lift _ _ _ _
+  (lift _).cont
 
 /-- The homomorphism `CompletedTensorProduct.mapRingHom` restricts to `fB` on `B`. -/
 @[simp]
@@ -406,7 +401,7 @@ theorem mapRingHom_inl (b : B) :
     mapRingHom fA fB fC hB hC hfB hfC (inl A B C b) = inl A' B' C' (fB b) :=
   letI : Algebra A (CompletedTensorProduct A' B' C') :=
     ((algebraMap A' (CompletedTensorProduct A' B' C')).comp fA).toAlgebra
-  lift_inl _ _ _ _ b
+  lift_inl _ _ b
 
 /-- The homomorphism `CompletedTensorProduct.mapRingHom` restricts to `fC` on `C`. -/
 @[simp]
@@ -414,7 +409,7 @@ theorem mapRingHom_inr (c : C) :
     mapRingHom fA fB fC hB hC hfB hfC (inr A B C c) = inr A' B' C' (fC c) :=
   letI : Algebra A (CompletedTensorProduct A' B' C') :=
     ((algebraMap A' (CompletedTensorProduct A' B' C')).comp fA).toAlgebra
-  lift_inr _ _ _ _ c
+  lift_inr _ _ c
 
 /-- On the image of `B ⊗[A] C`, the homomorphism `CompletedTensorProduct.mapRingHom` is the map
 `b ⊗ c ↦ fB b ⊗ fC c` of uncompleted tensor products. -/
