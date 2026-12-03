@@ -111,10 +111,13 @@ theorem chainPath_eq_map_trajMeasure (T : ℕ) :
     chainPath μ P T =
       (Kernel.trajMeasure (X := fun _ ↦ E) μ (chainStep P)).map
         (Preorder.frestrictLe (π := fun _ ↦ E) T) := by
+  have hconst : ⇑(MeasurableEquiv.piUnique (fun _ : Iic 0 ↦ E)).symm =
+      fun x _ ↦ x := by
+    funext x
+    apply (MeasurableEquiv.piUnique _).injective
+    simp only [MeasurableEquiv.apply_symm_apply, MeasurableEquiv.piUnique_apply]
   rw [Kernel.trajMeasure, Measure.map_comp _ _ (Preorder.measurable_frestrictLe T),
-    Kernel.traj_map_frestrictLe, chainPath_def]
-  -- The inverse piUnique equivalence sends a state to its constant length-one path.
-  rfl
+    Kernel.traj_map_frestrictLe, hconst, chainPath_def]
 
 /-- Restricting a chain to a shorter horizon gives the path law at that horizon. -/
 @[simp]
@@ -145,6 +148,21 @@ theorem chainPath_map_pathEval {T t : ℕ} (ht : t ≤ T) :
   rw [chainPath_def, Measure.map_comp _ _ (by fun_prop), Kernel.partialTraj_map_pathEval,
     ← Measure.map_comp _ _ (measurable_pathEval t le_rfl), ← chainPath_def,
     chainPath_map_last]
+
+/-- Starting the trajectory kernel at a length-one path gives the marginal of the chain
+started at its only state. -/
+@[simp]
+theorem partialTraj_chainStep_map_pathEval {T t : ℕ} (ht : t ≤ T) (y : Iic 0 → E) :
+    ((Kernel.partialTraj (X := fun _ ↦ E) (chainStep P) 0 T) y).map (pathEval t ht) =
+      chainMarginal (Measure.dirac (pathEval 0 le_rfl y)) P t := by
+  have hy : (fun _ : Iic 0 ↦ pathEval 0 le_rfl y) = y := by
+    funext i
+    rw [pathEval_apply]
+    exact congrArg y (Subsingleton.elim _ _)
+  have h := chainPath_map_pathEval (Measure.dirac (pathEval 0 le_rfl y)) P ht
+  rw [chainPath_def, Measure.map_dirac' (by fun_prop), hy,
+    Measure.dirac_bind (by fun_prop)] at h
+  exact h
 
 /-- The prefix through time `t`, jointly with the next state, has the forward Markov law. -/
 theorem chainPath_map_prefix_succ [SFinite μ] (t : ℕ) :

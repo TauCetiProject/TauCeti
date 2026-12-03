@@ -243,14 +243,8 @@ theorem forwardPath_map_eval_zero_eval (μ₀ : Measure (EuclideanSpace ℝ ι))
     rw [h0, ae_dirac_eq]
     exact Filter.eventually_pure.2 rfl
   have ht' : P.map (pathEval t ht) = noiseKernel (alphaBar β t) (pathEval 0 le_rfl y) := by
-    have hy : (fun _ : Iic 0 ↦ pathEval 0 le_rfl y) = y := by
-      funext i
-      rw [pathEval_apply]
-      exact congrArg y (Subsingleton.elim _ _)
-    have h := forwardPath_map_eval (Measure.dirac (pathEval 0 le_rfl y)) hβ ht
-    rw [forwardPath_def, chainPath_def, Measure.map_dirac, hy,
-      Measure.dirac_bind (by fun_prop), forwardMarginal_def, Measure.dirac_bind (by fun_prop)] at h
-    exact h
+    rw [hP, partialTraj_chainStep_map_pathEval, chainMarginal_noiseKernel _ hβ,
+      forwardMarginal_def, Measure.dirac_bind (by fun_prop)]
   rw [Kernel.map_apply _ (by fun_prop), Kernel.comap_apply, Kernel.prod_apply, Kernel.id_apply,
     Measure.dirac_prod, ← ht', Measure.map_map (by fun_prop) (by fun_prop)]
   exact Measure.map_congr (hae.mono fun x hx ↦ by simp only [Function.comp_apply, hx])
