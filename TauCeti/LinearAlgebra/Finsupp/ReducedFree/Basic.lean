@@ -44,8 +44,8 @@ free modules.
   generators, `ReducedFreeModule.linearMap_ext`: semilinear maps out of a reduced free module are
   determined by their values on generators, and `ReducedFreeModule.linearMap_ext₂`: likewise for
   curried semilinear maps out of two reduced free modules.
-* `ReducedFreeModule.lift_mk`, `ReducedFreeModule.lift_symm_apply`: the universal property of the
-  reduced free module.
+* `ReducedFreeModule.lift_mk`, `ReducedFreeModule.lift_apply_mk`,
+  `ReducedFreeModule.lift_symm_apply`: the universal property of the reduced free module.
 * `ReducedFreeModule.span_range_mk`: the point generators span the whole module.
 * `ReducedFreeModule.range_map`: the range of a based map is spanned by the generators of its
   image. `ReducedFreeModule.map_injective` and `ReducedFreeModule.map_surjective` show that
@@ -138,24 +138,39 @@ variable (R)
 
 /-- The universal property of the reduced free module: functions vanishing at the basepoint
 correspond to linear maps out of the reduced free module, the function `f` corresponding to the
-linear map sending the generator of `x` to `f x`. -/
+linear map sending the generator of `x` to `f x`. This is the pointed analogue of `Finsupp.lift`,
+which identifies functions `α → M` with linear maps `(α →₀ R) →ₗ[R] M`. -/
 def lift {M : Type*} [AddCommGroup M] [Module R M] :
     LinearMap.ker (LinearMap.proj (R := R) (φ := fun _ : α ↦ M) a) ≃+
       (ReducedFreeModule R a →ₗ[R] M) where
-  toFun f := Submodule.liftQ _ (Finsupp.linearCombination R f) <|
-    (Submodule.span_singleton_le_iff_mem _ _).2 <| LinearMap.mem_ker.2 <| by
-      simp [show (f : α → M) a = 0 from f.property]
+  toFun f := Submodule.liftQSpanSingleton (Finsupp.single a 1)
+    (Finsupp.linearCombination R (f : α → M)) <| by
+      have hf : (f : α → M) a = 0 := by
+        simpa only [LinearMap.proj_apply] using LinearMap.mem_ker.mp f.property
+      simp [hf]
   invFun g := ⟨fun x ↦ g (mk R x), by simp⟩
   left_inv f := by ext x; simp [mk]
   right_inv g := linearMap_ext fun x ↦ by simp [mk]
   map_add' f g := linearMap_ext fun x ↦ by simp [mk]
 
+/-- The linear map lifting a function `f` that vanishes at the basepoint sends the class of a
+finitely supported function `v` to the linear combination of the values of `f` with
+coefficients `v`. -/
+@[simp]
+lemma lift_apply_mk {M : Type*} [AddCommGroup M] [Module R M]
+    (f : LinearMap.ker (LinearMap.proj (R := R) (φ := fun _ : α ↦ M) a)) (v : α →₀ R) :
+    lift R f (Submodule.Quotient.mk v) = Finsupp.linearCombination R (f : α → M) v :=
+  (rfl)
+
+/-- The linear map lifting a function `f` that vanishes at the basepoint sends the generator
+`mk R x` to `f x`. -/
 @[simp]
 lemma lift_mk {M : Type*} [AddCommGroup M] [Module R M]
     (f : LinearMap.ker (LinearMap.proj (R := R) (φ := fun _ : α ↦ M) a)) (x : α) :
     lift R f (mk R x) = (f : α → M) x := by
-  simp [lift, mk]
+  simp [mk]
 
+/-- The inverse of `lift R` sends a linear map `g` to the function `x ↦ g (mk R x)`. -/
 @[simp]
 lemma lift_symm_apply {M : Type*} [AddCommGroup M] [Module R M]
     (g : ReducedFreeModule R a →ₗ[R] M) (x : α) :
