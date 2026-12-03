@@ -94,8 +94,7 @@ theorem isTopCompl_map_ker_ofContMDiffSection_comp_ofLE
         (SobolevSection.integralInnerL A μ p k hν
           (v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯)).ker) := by
   have := A.compactSpace
-  have : FiniteDimensional ℝ ((LinearMap.ker P).restrictScalars ℝ) :=
-    .of_fg (Module.Finite.iff_fg.1 (hPe.finiteDimensional_ker hP)).restrictScalars
+  have := hPe.finiteDimensional_ker_restrictScalars hP
   exact SobolevSection.isTopCompl_map_ofContMDiffSection_comp_ofLE hν _ _
 
 /-- **The kernel projection on `W^{k,p}` is the orthogonal projection onto the smooth kernel.** On a
@@ -117,8 +116,7 @@ theorem exists_projectionL_ofContMDiffSection_ofLE_eq
           (SobolevSection.ofContMDiffSection A μ p k (ContMDiffSection.ofLE ENat.LEInfty.out u)) =
         SobolevSection.ofContMDiffSection A μ p k (ContMDiffSection.ofLE ENat.LEInfty.out w) := by
   have := A.compactSpace
-  have : FiniteDimensional ℝ ((LinearMap.ker P).restrictScalars ℝ) :=
-    .of_fg (Module.Finite.iff_fg.1 (hPe.finiteDimensional_ker hP)).restrictScalars
+  have := hPe.finiteDimensional_ker_restrictScalars hP
   have := hν.isLocallyFiniteMeasure
   obtain ⟨w, hw, horth, hproj⟩ := SobolevSection.exists_projectionL_ofContMDiffSection_ofLE_eq hν
     ENat.LEInfty.out ((LinearMap.ker P).restrictScalars ℝ) u (A := A) (μ := μ) (p := p) (k := k)

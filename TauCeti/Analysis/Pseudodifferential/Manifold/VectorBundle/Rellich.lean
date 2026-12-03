@@ -71,7 +71,8 @@ between bundles on a compact manifold. They are the bundle forms of the scalar s
 * `TauCeti.finiteDimensional_ker_of_comp_sub_id_mem_sectionClassicalPseudodifferentialOperators`:
   an operator with a left inverse modulo negative order has a finite-dimensional kernel.
 * `TauCeti.IsSectionClassicalElliptic.finiteDimensional_ker`: the smooth solutions of `P u = 0`
-  for an elliptic classical pseudodifferential operator `P` form a finite-dimensional space.
+  for an elliptic classical pseudodifferential operator `P` form a finite-dimensional space, over
+  `ℂ` and over `ℝ` (`TauCeti.IsSectionClassicalElliptic.finiteDimensional_ker_restrictScalars`).
 * `TauCeti.IsSectionClassicalElliptic.finiteDimensional_ker_of_forall_integral_inner_eq`: the
   formal adjoint, for Hermitian metrics, of an elliptic operator has a finite-dimensional kernel.
 
@@ -256,6 +257,17 @@ theorem IsSectionClassicalElliptic.finiteDimensional_ker [CompactSpace M] [Finit
   obtain ⟨Q, -, hN⟩ := hPe.exists_comp_sub_id_mem_sectionClassicalPseudodifferentialOperators hP
   exact finiteDimensional_ker_of_comp_sub_id_mem_sectionClassicalPseudodifferentialOperators
     (hN 1).2 (by norm_num)
+
+/-- On a compact manifold, the smooth kernel of an elliptic classical pseudodifferential operator
+`P : Γ(E) → Γ(F)` is finite-dimensional over `ℝ` as well as over `ℂ`: the real form of
+`TauCeti.IsSectionClassicalElliptic.finiteDimensional_ker`. -/
+theorem IsSectionClassicalElliptic.finiteDimensional_ker_restrictScalars [CompactSpace M]
+    [∀ x, IsScalarTower ℝ ℂ (E x)] [FiniteDimensional ℂ W]
+    {P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+    (hPe : IsSectionClassicalElliptic m P) :
+    FiniteDimensional ℝ ((LinearMap.ker P).restrictScalars ℝ) :=
+  .of_fg (Module.Finite.iff_fg.1 (hPe.finiteDimensional_ker hP)).restrictScalars
 
 section Hermitian
 
