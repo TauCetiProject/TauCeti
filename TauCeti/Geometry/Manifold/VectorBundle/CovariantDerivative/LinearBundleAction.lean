@@ -205,8 +205,8 @@ theorem mapCovariantDerivative_apply_smul (g : G) (cov : CovariantDerivative IB 
       (Φ g y : E (g⁻¹ • y) →L[𝕜] E y) ∘L cov σ (g⁻¹ • y) ∘L
         mfderiv IB IB (fun z : B ↦ g⁻¹ • z) y := by
   ext v
-  simp only [mapCovariantDerivative_apply, Φ.map_inv_map]
-  rfl
+  simp only [mapCovariantDerivative_apply, Φ.map_inv_map, ContinuousLinearMap.comp_apply,
+    ContinuousLinearEquiv.coe_coe]
 
 /-- The identity moves every connection to itself. -/
 @[simp]

@@ -30,11 +30,13 @@ smooth on `G × E`. Each `g` moves a connection `∇` on `E` to the connection `
 `∇^G = ∇ + ∫ (g • ∇ - ∇) dμ(g)`
 
 (`TauCeti.LinearBundleAction.averageCovariantDerivative`), where `g • ∇ - ∇` is the
-`Hom(E, E)`-valued one-form `CovariantDerivative.difference`. On sections differentiable at `y` it
-is the average of the moved connections, `∇^G σ y = ∫ (g • ∇) σ y dμ(g)`
+`Hom(E, E)`-valued one-form `CovariantDerivative.difference`. When `G` is a compact Lie group, `∇`
+is smooth and `μ` is a probability measure, on sections differentiable at `y` it is the average of
+the moved connections, `∇^G σ y = ∫ (g • ∇) σ y dμ(g)`
 (`TauCeti.LinearBundleAction.averageCovariantDerivative_apply`).
 
-* **Invariance.** When `μ` is left-invariant, `∇^G` commutes with the action:
+* **Invariance.** When `G` is a compact Lie group, `∇` is smooth and `μ` is a left-invariant
+  probability measure, `∇^G` commutes with the action:
   `∇^G (g • σ) y = Φ g y ∘ ∇^G σ (g⁻¹ • y) ∘ d(g⁻¹ •)_y`
   (`TauCeti.LinearBundleAction.averageCovariantDerivative_smul_section`), since
   `g • (h • ∇) = (g * h) • ∇` and the measure is invariant under `h ↦ g * h`.
@@ -152,9 +154,10 @@ private def averageOneForm [ContMDiffVectorBundle 1 F E IB]
 omit [FiniteDimensional ℝ EB] [IsManifold IB ∞ B] [T2Space B]
   [ContMDiffVectorBundle ∞ F E IB] in
 /-- **The Haar average of a connection.** For a smooth action `Φ` of a group `G`, a measure `μ` on
-`G` and a connection `∇` on `E`, the connection `∇ + ∫ (g • ∇ - ∇) dμ(g)`. When `μ` is a
-probability measure, on sections differentiable at `y` it is the average `∫ (g • ∇) dμ(g)` of the
-moved connections (`TauCeti.LinearBundleAction.averageCovariantDerivative_apply`). -/
+`G` and a connection `∇` on `E`, the connection `∇ + ∫ (g • ∇ - ∇) dμ(g)`. When `G` is a compact
+Lie group, `∇` is smooth and `μ` is a probability measure, on sections differentiable at `y` it is
+the average `∫ (g • ∇) dμ(g)` of the moved connections
+(`TauCeti.LinearBundleAction.averageCovariantDerivative_apply`). -/
 def averageCovariantDerivative [ContMDiffVectorBundle 1 F E IB]
     (cov : CovariantDerivative IB F E) [MeasurableSpace G] (μ : Measure G) :
     CovariantDerivative IB F E :=
@@ -185,11 +188,13 @@ private theorem contMDiffAt_apply_alongMap
       (x₀, g₀) ((hX.comp (x₀, g₀) contMDiffAt_fst).prodMk
         ((contMDiff_zeroSection ℝ (TangentSpace IG : G → Type _)).contMDiffAt.comp (x₀, g₀)
           contMDiffAt_snd))
-  have htop : ((∞ : ℕ∞ω) + 1) = ∞ := by simp
-  have : ContMDiffVectorBundle ((∞ : ℕ∞ω) + 1) F E IB := by rw [htop]; infer_instance
+  -- The covariant derivative along a map loses one derivative, so its smoothness lemma asks for
+  -- the bundle, the map and the section at order `n + 1`; for `n := ∞` that is `∞ + 1 = ∞`
+  -- (`ENat.coe_top_add_one`).
+  have : ContMDiffVectorBundle ((∞ : ℕ∞ω) + 1) F E IB := .of_le ENat.coe_top_add_one.le
   have hA := cov.contMDiffAt_alongMap_apply_of_contMDiffAt (n := ∞)
-    (by rw [htop]; exact (Φ.contMDiff_inv_smul_of_contMDiff hΦ).contMDiffAt)
-    (by rw [htop]; exact hW) hXp
+    ((Φ.contMDiff_inv_smul_of_contMDiff hΦ).contMDiffAt.of_le ENat.coe_top_add_one.le)
+    (hW.of_le ENat.coe_top_add_one.le) hXp
   -- Move the result forward by `g`, which is moving it back by `g⁻¹`.
   refine (hΦ.contMDiffAt.comp (x₀, g₀)
     (((contMDiff_inv IG ∞).contMDiffAt.comp (x₀, g₀) contMDiffAt_snd).prodMk
@@ -275,8 +280,9 @@ private theorem mapCovariantDerivative_apply_eq_add (g : G) {σ : ∀ x, E x} {y
   rw [CovariantDerivative.difference_apply _ _ hσ]
   simp
 
-/-- **The Haar average is the average of the moved connections.** On a section `σ` differentiable
-at `y`, `∇^G σ y = ∫ (g • ∇) σ y dμ(g)`. -/
+/-- **The Haar average is the average of the moved connections.** For a compact Lie group `G`, a
+smooth connection `∇` and a probability measure `μ`, on a section `σ` differentiable at `y`,
+`∇^G σ y = ∫ (g • ∇) σ y dμ(g)`. -/
 theorem averageCovariantDerivative_apply [IsProbabilityMeasure μ] {σ : ∀ x, E x} {y : B}
     (hσ : MDiffAt (T% σ) y) (v : TangentSpace IB y) :
     Φ.averageCovariantDerivative hΦ cov μ σ y v =
@@ -288,9 +294,9 @@ theorem averageCovariantDerivative_apply [IsProbabilityMeasure μ] {σ : ∀ x, 
     |>.integrable_of_hasCompactSupport (.of_compactSpace _)), integral_const, probReal_univ,
     one_smul]
 
-/-- **The Haar average is invariant.** For a left-invariant probability measure `μ`, the Haar
-average `∇^G` of a connection commutes with the action: on a section `σ` differentiable at
-`g⁻¹ • y`, `∇^G (g • σ) y = Φ g y ∘ ∇^G σ (g⁻¹ • y) ∘ d(g⁻¹ •)_y`. -/
+/-- **The Haar average is invariant.** For a compact Lie group `G`, a smooth connection `∇` and a
+left-invariant probability measure `μ`, the Haar average `∇^G` commutes with the action: on a
+section `σ` differentiable at `g⁻¹ • y`, `∇^G (g • σ) y = Φ g y ∘ ∇^G σ (g⁻¹ • y) ∘ d(g⁻¹ •)_y`. -/
 theorem averageCovariantDerivative_smul_section [IsProbabilityMeasure μ] [MeasurableMul G]
     [μ.IsMulLeftInvariant] (g : G)
     {σ : ∀ x, E x} {y : B} (hσ : MDiffAt (T% σ) (g⁻¹ • y)) :
@@ -308,8 +314,8 @@ theorem averageCovariantDerivative_smul_section [IsProbabilityMeasure μ] [Measu
       (mfderiv IB IB (fun z : B ↦ g⁻¹ • z) y v)) =
       Φ.mapCovariantDerivative hΦ' (g * k) cov (fun z ↦ Φ g z (σ (g⁻¹ • z))) y v := by
     rw [← Φ.mapCovariantDerivative_mapCovariantDerivative hΦ',
-      Φ.mapCovariantDerivative_apply_smul]
-    rfl
+      Φ.mapCovariantDerivative_apply_smul, ContinuousLinearMap.comp_apply,
+      ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe]
   simp_rw [h]
   exact (integral_mul_left_eq_self
     (fun k ↦ Φ.mapCovariantDerivative hΦ' k cov (fun z ↦ Φ g z (σ (g⁻¹ • z))) y v) g).symm
@@ -343,9 +349,10 @@ private theorem contMDiffAt_trivializationAt_difference (x₀ : B) (g₀ : G) (w
       (mem_baseSet_trivializationAt EB (TangentSpace IB) x₀))))).2
   -- So is the connection itself, which does not depend on `g`.
   have hcov : ContMDiffAt IB 𝓘(ℝ, F) ∞ (fun y ↦ (e ⟨y, cov σ y (X y)⟩).2) x₀ := by
-    have htop : ((∞ : ℕ∞ω) + 1) = ∞ := by simp
+    -- `contMDiffOn_apply` asks for the section at order `n + 1`; here `∞ + 1 = ∞`.
     have h := cov.contMDiffOn_apply (e.open_baseSet.inter eT.open_baseSet) (X := X) (σ := σ)
-      (hX.mono Set.inter_subset_right) (by rw [htop]; exact hσ.mono Set.inter_subset_left)
+      (hX.mono Set.inter_subset_right)
+      ((hσ.mono Set.inter_subset_left).of_le ENat.coe_top_add_one.le)
     exact (contMDiffAt_section_iff x₀).1 (h.contMDiffAt hU)
   refine (hA.sub (hcov.comp (x₀, g₀) contMDiffAt_fst)).congr_of_eventuallyEq ?_
   filter_upwards [prod_mem_nhds hU Filter.univ_mem] with p ⟨⟨hy, _⟩, _⟩
@@ -354,8 +361,7 @@ private theorem contMDiffAt_trivializationAt_difference (x₀ : B) (g₀ : G) (w
   have h1 := Φ.mapCovariantDerivative_apply_eq_alongMap hΦ cov p.2 hσp (X p.1)
   have h2 : (Φ.mapCovariantDerivative hΦ' p.2 cov).difference cov p.1 (σ p.1) (X p.1) =
       Φ.mapCovariantDerivative hΦ' p.2 cov σ p.1 (X p.1) - cov σ p.1 (X p.1) := by
-    rw [CovariantDerivative.difference_apply _ _ hσp]
-    rfl
+    rw [CovariantDerivative.difference_apply _ _ hσp, sub_apply]
   -- Restate the goal with `σ` and `X`, so that `h1` and `h2` can rewrite it.
   change (e ⟨p.1, _⟩).2 = (e ⟨p.1, _⟩).2 - (e ⟨p.1, _⟩).2
   rw [h2, ← h1]
