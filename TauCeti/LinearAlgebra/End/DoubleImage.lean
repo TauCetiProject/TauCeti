@@ -59,6 +59,15 @@ theorem map_range_onRange (f g : Module.End R V) (h : Commute f g) :
   rw [← LinearMap.range_comp, hcomp, LinearMap.range_comp, Submodule.range_subtype,
     ← LinearMap.range_comp, Module.End.mul_eq_comp]
 
+/-- Membership in the restricted image is membership of the ambient vector in the composite
+range. -/
+@[simp high]
+theorem mem_range_onRange_iff (f g : Module.End R V) (h : Commute f g)
+    (v : LinearMap.range g) :
+    v ∈ LinearMap.range (f.onRange g h) ↔ (v : V) ∈ LinearMap.range (f * g) := by
+  rw [← f.map_range_onRange g h]
+  simp only [Submodule.mem_map, Submodule.subtype_apply, Subtype.coe_inj, exists_eq_right]
+
 /-- The image of `f` restricted to `range g`, identified with the ambient range of `f * g`.
 The identification sends a nested image vector to its underlying vector in the ambient module.
 -/
