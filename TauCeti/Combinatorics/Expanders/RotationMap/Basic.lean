@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Convex.DoublyStochasticMatrix
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.LinearAlgebra.Matrix.Symmetric
 import Mathlib.Algebra.BigOperators.Group.Finset.Basic
@@ -15,7 +16,9 @@ import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 For a map `R : V × P → V × P` on vertices and ports, `TauCeti.adjCount` counts the
 ports leading from one vertex to another, and `TauCeti.normAdj` divides these counts
 by the number of ports. Involutivity gives symmetry via port reversal, and the row-sum
-formula partitions the port set into fibers of the destination map.
+formula partitions the port set into fibers of the destination map. With a nonempty
+port type, the rows of `TauCeti.normAdj` sum to one, and for an involution it belongs
+to Mathlib’s `doublyStochastic` submonoid.
 
 ## References
 
@@ -45,7 +48,7 @@ def adjCount (R : V × P → V × P) : Matrix V V ℕ :=
 
 /-- An involution `R` pairs ports from `v` to `w` with ports from `w` to `v`,
 so its adjacency-count matrix is symmetric. -/
-theorem adjCount_symm {R : V × P → V × P} (hR : Function.Involutive R) : (adjCount R).IsSymm := by
+theorem isSymm_adjCount {R : V × P → V × P} (hR : Function.Involutive R) : (adjCount R).IsSymm := by
   have reverse_port {v w : V} {i : P} (h : (R (v, i)).1 = w) :
       R (w, (R (v, i)).2) = (v, i) := by
     rw [← h, Prod.eta]
@@ -93,8 +96,33 @@ noncomputable def normAdj (R : V × P → V × P) : Matrix V V ℝ :=
   rw [normAdj_apply, hP, div_zero, Matrix.zero_apply]
 
 /-- The normalized adjacency matrix of an involution `R` is symmetric. -/
-theorem normAdj_symm {R : V × P → V × P} (hR : Function.Involutive R) : (normAdj R).IsSymm := by
+theorem isSymm_normAdj {R : V × P → V × P} (hR : Function.Involutive R) : (normAdj R).IsSymm := by
   rw [normAdj]
-  exact (adjCount_symm hR).map _
+  exact (isSymm_adjCount hR).map _
+
+/-- Every row of the normalized adjacency matrix sums to one when there is a port. -/
+theorem sum_normAdj [Fintype V] [Nonempty P] (R : V × P → V × P) (v : V) :
+    ∑ w, normAdj R v w = 1 := by
+  have hP : (Fintype.card P : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr Fintype.card_ne_zero
+  simp only [normAdj_apply]
+  rw [← Finset.sum_div, ← Nat.cast_sum, sum_adjCount]
+  exact div_self hP
+
+/-- The normalized adjacency matrix of an involution with a nonempty port type is
+doubly stochastic. -/
+theorem normAdj_mem_doublyStochastic [Fintype V] [Nonempty P]
+    {R : V × P → V × P} (hR : Function.Involutive R) :
+    normAdj R ∈ doublyStochastic ℝ V := by
+  simp only [mem_doublyStochastic_iff_sum]
+  refine ⟨?_, ?_, ?_⟩
+  · intro v w
+    simp only [normAdj_apply]
+    positivity
+  · exact sum_normAdj R
+  · intro w
+    calc
+      (∑ v, normAdj R v w) = ∑ v, normAdj R w v :=
+        Finset.sum_congr rfl fun v _ ↦ (isSymm_normAdj hR).apply w v
+      _ = 1 := sum_normAdj R w
 
 end TauCeti
