@@ -9,6 +9,7 @@ public import TauCeti.Analysis.InnerProductSpace.LinearPMap.HermitianDilation
 public import TauCeti.Analysis.InnerProductSpace.TensorProduct.GradedTensorSum.Basic
 import TauCeti.LinearAlgebra.LinearPMap.Basic
 import TauCeti.LinearAlgebra.Eigenspace.Trace
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Basic
 
 /-!
 # The graded index of the graded tensor sum
@@ -142,11 +143,6 @@ theorem mapLCompletion_mem_ker_gradedTensorSum
 
 /-! ### The graded dimension of the kernel -/
 
-/-- A continuous linear map `f` with `f * f = 1` is involutive. -/
-private theorem involutive_of_mul_self_eq_one {R G : Type*} [Semiring R] [TopologicalSpace G]
-    [AddCommMonoid G] [Module R G] {f : G →L[R] G} (h : f * f = 1) : Function.Involutive f :=
-  fun x ↦ by simpa using DFunLike.congr_fun h x
-
 variable [CompleteSpace E]
 
 /-- **The graded dimension of the kernel of the graded tensor sum is multiplicative.** Let
@@ -183,10 +179,9 @@ theorem finrank_ker_gradedTensorSum_inf_eigenspace_sub (hΓ : IsSelfAdjoint Γ) 
   have ht (j : κ) : j ∈ t ↔ (mu j : 𝕜) = 0 := by simp [t]
   have hst (p : ι × κ) :
       p ∈ s ×ˢ t ↔ ((lam p.1 ^ 2 : ℝ) : 𝕜) + ((mu p.2 ^ 2 : ℝ) : 𝕜) = 0 := by
-    rw [Finset.mem_product, hs, ht, ← RCLike.ofReal_add, RCLike.ofReal_eq_zero,
-      RCLike.ofReal_eq_zero, RCLike.ofReal_eq_zero,
-      add_eq_zero_iff_of_nonneg (sq_nonneg _) (sq_nonneg _), sq_eq_zero_iff,
-      sq_eq_zero_iff]
+    rw [Finset.mem_product, hs, ht]
+    norm_cast
+    simp [add_eq_zero_iff_of_nonneg (sq_nonneg (lam p.1)) (sq_nonneg (mu p.2))]
   have hker := ker_gradedTensorSum_eq_ker_diagonalPMap hΓ hΓ2 hΓb (c := c) (mu := mu)
   have hD (u) (hu : u ∈ (d.diagonalPMap fun p ↦
       ((lam p.1 ^ 2 : ℝ) : 𝕜) + ((mu p.2 ^ 2 : ℝ) : 𝕜)).ker) :
@@ -203,12 +198,12 @@ theorem finrank_ker_gradedTensorSum_inf_eigenspace_sub (hΓ : IsSelfAdjoint Γ) 
   push_cast
   rw [hker,
     ← End.trace_restrict_eq_finrank_inf_eigenspace_one_sub_finrank_inf_eigenspace_neg_one
-      two_ne_zero (involutive_of_mul_self_eq_one hGG) hD,
+      two_ne_zero (ContinuousLinearMap.involutive_of_mul_self_eq_one hGG) hD,
     ← End.trace_restrict_eq_finrank_inf_eigenspace_one_sub_finrank_inf_eigenspace_neg_one
-      two_ne_zero (involutive_of_mul_self_eq_one hΓ2) fun _ ↦
+      two_ne_zero (ContinuousLinearMap.involutive_of_mul_self_eq_one hΓ2) fun _ ↦
         apply_mem_ker_diagonalPMap_of_eq_neg Γ fun i k h ↦ by rw [hΓb k i h, RCLike.ofReal_neg],
     ← End.trace_restrict_eq_finrank_inf_eigenspace_one_sub_finrank_inf_eigenspace_neg_one
-      two_ne_zero (involutive_of_mul_self_eq_one hΓ'2) fun _ ↦
+      two_ne_zero (ContinuousLinearMap.involutive_of_mul_self_eq_one hΓ'2) fun _ ↦
         apply_mem_ker_diagonalPMap_of_eq_neg Γ' fun j l h ↦ by rw [hΓ'c l j h, RCLike.ofReal_neg],
     trace_restrict_ker_diagonalPMap hst, trace_restrict_ker_diagonalPMap hs,
     trace_restrict_ker_diagonalPMap ht, Finset.sum_mul_sum, Finset.sum_product]

@@ -495,23 +495,15 @@ it, is `∑ i ∈ s, ⟪b i, K (b i)⟫`: the `b i` with `i ∈ s` form an ortho
 theorem trace_restrict_ker_diagonalPMap {s : Finset ι} (hs : ∀ i, i ∈ s ↔ c i = 0)
     (K : E →ₗ[𝕜] E) (hK : ∀ x ∈ (b.diagonalPMap c).ker, K x ∈ (b.diagonalPMap c).ker) :
     LinearMap.trace 𝕜 (b.diagonalPMap c).ker (K.restrict hK) = ∑ i ∈ s, ⟪b i, K (b i)⟫_𝕜 := by
+  classical
   have hset : {i | c i = 0} = s := Set.ext fun i ↦ (hs i).symm
-  have hker := ker_diagonalPMap_eq_span b c (hset ▸ s.finite_toSet)
-  have hmem (i : s) : b i ∈ (b.diagonalPMap c).ker := by
-    rw [hker]
-    exact Submodule.subset_span ⟨i, (hs i).1 i.property, rfl⟩
-  let v : s → (b.diagonalPMap c).ker := fun i ↦ ⟨b i, hmem i⟩
-  have hv : Orthonormal 𝕜 v := (b.orthonormal.comp _ Subtype.val_injective).codRestrict _ _
-  have hspan : ⊤ ≤ Submodule.span 𝕜 (Set.range v) := by
-    refine le_of_eq (Submodule.map_injective_of_injective
-      (b.diagonalPMap c).ker.injective_subtype ?_)
-    have hrange : Set.range ((b.diagonalPMap c).ker.subtype ∘ v) = b '' s := by
-      ext
-      simp [v]
-    rw [Submodule.map_top, Submodule.range_subtype, Submodule.map_span, ← Set.range_comp, hrange,
-      ← hset, hker]
-  rw [LinearMap.trace_eq_sum_inner _ (OrthonormalBasis.mk hv hspan)]
-  simp only [OrthonormalBasis.coe_mk, Submodule.coe_inner, LinearMap.coe_restrict_apply, v]
+  -- The `b i` with `i ∈ s` form an orthonormal basis of the kernel.
+  have hspan : Submodule.span 𝕜 (s.image b : Set E) = (b.diagonalPMap c).ker := by
+    rw [Finset.coe_image, ← hset, ker_diagonalPMap_eq_span b c (hset ▸ s.finite_toSet)]
+  rw [LinearMap.trace_eq_sum_inner _
+    ((OrthonormalBasis.span b.orthonormal s).map (LinearIsometryEquiv.ofEq _ _ hspan))]
+  simp only [OrthonormalBasis.map_apply, Submodule.coe_inner, LinearMap.coe_restrict_apply,
+    LinearIsometryEquiv.coe_ofEq_apply, OrthonormalBasis.span_apply]
   exact Finset.sum_coe_sort s fun i ↦ ⟪b i, K (b i)⟫_𝕜
 
 variable [CompleteSpace E]
