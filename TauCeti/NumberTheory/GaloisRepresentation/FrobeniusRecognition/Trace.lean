@@ -77,6 +77,31 @@ theorem trace_map_eq_of_mem_frobeniusSet
 
 end Spread
 
+section Character
+
+variable [PerfectField F] {E₁ E₂ E V₁ V₂ : Type*} [Field E₁] [Field E₂] [Field E]
+  [Algebra E₁ E] [Algebra E₂ E]
+  [AddCommGroup V₁] [Module E₁ V₁] [TopologicalSpace V₁] [FiniteDimensional E₁ V₁]
+  [AddCommGroup V₂] [Module E₂ V₂] [TopologicalSpace V₂] [FiniteDimensional E₂ V₂]
+  {ρ₁ : ContinuousRep (Field.absoluteGaloisGroup F) E₁ V₁}
+  {ρ₂ : ContinuousRep (Field.absoluteGaloisGroup F) E₂ V₂}
+  {Pl : Set (HeightOneSpectrum (𝓞 F))}
+
+/-- The character form of `trace_map_eq_of_mem_frobeniusSet`: unramifiedness spreads agreement of
+the mapped characters at one Frobenius lift above each place to the whole Frobenius set. -/
+theorem character_map_eq_of_mem_frobeniusSet
+    (hρ₁ : ∀ v ∈ Pl, ρ₁.IsUnramifiedAt v) (hρ₂ : ∀ v ∈ Pl, ρ₂.IsUnramifiedAt v)
+    (h : ∀ v ∈ Pl, ∃ Q : Ideal (integralClosure (𝓞 F) (AlgebraicClosure F)), Q.IsMaximal ∧
+      Q.under (𝓞 F) = v.asIdeal ∧ ∃ Φ, GaloisRep.IsArithFrobAtIntegralPrime Φ Q ∧
+        algebraMap E₁ E (ρ₁.toRepresentation.character Φ) =
+          algebraMap E₂ E (ρ₂.toRepresentation.character Φ)) :
+    ∀ Φ ∈ GaloisRep.frobeniusSet Pl, algebraMap E₁ E (ρ₁.toRepresentation.character Φ) =
+      algebraMap E₂ E (ρ₂.toRepresentation.character Φ) := by
+  simp only [Representation.character, coe_toRepresentation] at h ⊢
+  exact fun _ ↦ trace_map_eq_of_mem_frobeniusSet hρ₁ hρ₂ h
+
+end Character
+
 section Recognition
 
 variable [NumberField F] {E₁ E₂ E V₁ V₂ : Type*}
@@ -141,10 +166,7 @@ theorem nonempty_equiv_semisimplification_baseChange_of_frobenius_character_eq
     Nonempty ((ρ₁.toRepresentation.baseChange E).semisimplification.Equiv
       (ρ₂.toRepresentation.baseChange E).semisimplification) :=
   nonempty_equiv_semisimplification_baseChange_of_character_map_eq_of_frobeniusSet h₁ h₂ hV hd
-    hPl fun _ hΦ ↦ by
-      simpa only [Representation.character, coe_toRepresentation] using
-        trace_map_eq_of_mem_frobeniusSet hρ₁ hρ₂
-          (by simpa only [Representation.character, coe_toRepresentation] using h) hΦ
+    hPl (character_map_eq_of_mem_frobeniusSet hρ₁ hρ₂ h)
 
 /-- **Recognition by Frobenius traces, semisimple case.** If moreover the scalar extensions of `ρ₁`
 and `ρ₂` to `E` are semisimple, they are equivalent. -/
@@ -162,10 +184,7 @@ theorem nonempty_equiv_baseChange_of_frobenius_character_eq
           algebraMap E₂ E (ρ₂.toRepresentation.character Φ)) :
     Nonempty ((ρ₁.toRepresentation.baseChange E).Equiv (ρ₂.toRepresentation.baseChange E)) :=
   nonempty_equiv_baseChange_of_character_map_eq_of_frobeniusSet h₁ h₂ hV hd hPl
-    fun _ hΦ ↦ by
-      simpa only [Representation.character, coe_toRepresentation] using
-        trace_map_eq_of_mem_frobeniusSet hρ₁ hρ₂
-          (by simpa only [Representation.character, coe_toRepresentation] using h) hΦ
+    (character_map_eq_of_mem_frobeniusSet hρ₁ hρ₂ h)
 
 end Recognition
 
