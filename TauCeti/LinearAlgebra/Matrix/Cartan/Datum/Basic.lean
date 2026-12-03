@@ -268,6 +268,16 @@ lemma natCast_serreLength {i j : ι} (hij : i ≠ j) :
     (D.serreLength i j : ℤ) = 1 - D.cartan i j := by
   have := D.cartan_nonpos hij; rw [serreLength_def]; omega
 
+/-- For `i ≠ j`, `n = (-aᵢⱼ).toNat` satisfies `(n : ℤ) = -aᵢⱼ`. -/
+lemma natCast_toNat_neg_cartan {i j : ι} (hij : i ≠ j) :
+    ((-D.cartan i j).toNat : ℤ) = -D.cartan i j :=
+  Int.toNat_of_nonneg (neg_nonneg.mpr (D.cartan_nonpos hij))
+
+/-- For `i ≠ j`, the Serre length is `-aᵢⱼ + 1`. -/
+lemma serreLength_eq_toNat_add_one {i j : ι} (hij : i ≠ j) :
+    D.serreLength i j = (-D.cartan i j).toNat + 1 := by
+  have := D.natCast_serreLength hij; have := D.natCast_toNat_neg_cartan hij; omega
+
 lemma serreLength_of_cartan_eq_zero {i j : ι} (h : D.cartan i j = 0) : D.serreLength i j = 1 := by
   simp [serreLength_def, h]
 
