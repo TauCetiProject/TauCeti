@@ -8,9 +8,9 @@ module
 public import Mathlib.Algebra.Order.BigOperators.Group.Finset
 public import Mathlib.Order.Grade
 public import Mathlib.Data.Finset.Basic
+public import TauCeti.Order.Pi
 
 import Mathlib.Data.Finset.Max
-import TauCeti.Order.Pi
 
 /-!
 # Natural-number gradings
@@ -108,6 +108,12 @@ instance gradeOrder [∀ i, GradeOrder ℕ (α i)] : GradeOrder ℕ (∀ i, α i
 /-- The natural grade in a finite product is the sum of the coordinate grades. -/
 @[simp] theorem grade_eq_sum [∀ i, GradeOrder ℕ (α i)] (x : ∀ i, α i) :
     grade ℕ x = ∑ i, grade ℕ (x i) := rfl
+
+/-- Reindexing a finite product preserves its coordinate-sum grade. -/
+@[simp 1100] theorem grade_piCongrLeft' {κ : Type*} [Fintype κ] [∀ i, GradeOrder ℕ (α i)]
+    (e : ι ≃ κ) (x : ∀ i, α i) : grade ℕ (OrderIso.piCongrLeft' α e x) = grade ℕ x := by
+  simp only [Pi.grade_eq_sum, OrderIso.piCongrLeft'_apply]
+  exact e.symm.sum_comp fun i ↦ grade ℕ (x i)
 
 /-- In a finite product, minimal elements have grade zero if they do in every factor. -/
 instance gradeMinOrder [∀ i, GradeMinOrder ℕ (α i)] : GradeMinOrder ℕ (∀ i, α i) where

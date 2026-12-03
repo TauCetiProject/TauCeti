@@ -81,7 +81,7 @@ def hookDecomposition : Finpartition (univ : Finset (α × Fin (k + 1))) :=
 
 /-- Two points lie in a common part of the hook decomposition exactly when their first
 coordinates lie in a common part of `P` and their hook indices agree. -/
-theorem mem_part_hookDecomposition {p q : α × Fin (k + 1)} :
+@[simp] theorem mem_part_hookDecomposition {p q : α × Fin (k + 1)} :
     q ∈ (P.hookDecomposition k).part p ↔
       P.part q.1 = P.part p.1 ∧ P.hookIndex q = P.hookIndex p := by
   rw [hookDecomposition, mem_part_comap (mem_univ _), part_bot (mem_image_of_mem _ (mem_univ _))]
@@ -93,10 +93,10 @@ variable {P} {R : ℕ} {x : α} {r : ℕ}
 `R - r`. -/
 private theorem sup_grade_part_eq (hr : (P.part x).image (grade ℕ) = Icc r (R - r)) :
     (P.part x).sup (grade ℕ) = R - r := by
-  refine le_antisymm (Finset.sup_le fun y hy ↦ (mem_Icc.1 (hr ▸ mem_image_of_mem _ hy)).2) ?_
-  have := mem_Icc.1 (hr ▸ mem_image_of_mem _ (P.mem_part_self.2 (mem_univ x)))
-  obtain ⟨y, hy, hyR⟩ := mem_image.1 (hr ▸ right_mem_Icc.2 (by omega) :
-    R - r ∈ (P.part x).image (grade ℕ))
+  obtain ⟨hsurj, hgrade⟩ := image_eq_iff_surjOn_mapsTo.1 hr
+  refine le_antisymm (Finset.sup_le fun y hy ↦ (mem_Icc.1 (hgrade hy)).2) ?_
+  have := mem_Icc.1 (hgrade (P.mem_part_self.2 (mem_univ x)))
+  obtain ⟨y, hy, hyR⟩ := hsurj (right_mem_Icc.2 (by omega))
   exact hyR ▸ le_sup hy
 
 /-- If the grades of the part of `x` fill the interval `[r, R - r]`, then the hook through
@@ -117,14 +117,15 @@ private theorem isChain_part_hookDecomposition (hch : IsChain (· ≤ ·) (P.par
     (hr : (P.part x).image (grade ℕ) = Icc r (R - r)) (a : Fin (k + 1)) :
     IsChain (· ≤ ·) ((P.hookDecomposition k).part (x, a) : Set (α × Fin (k + 1))) := by
   have hmem := mem_part_hookDecomposition_of_image_grade hr a
+  have hgrade := (image_eq_iff_surjOn_mapsTo.1 hr).2
   -- Two points of the hook are ordered as their grades are.
   have key (q₁) (h₁ : q₁ ∈ (P.hookDecomposition k).part (x, a)) (q₂)
       (h₂ : q₂ ∈ (P.hookDecomposition k).part (x, a)) (h : grade ℕ q₁ ≤ grade ℕ q₂) :
       q₁ ≤ q₂ := by
     obtain ⟨hq₁, hj₁⟩ := (hmem q₁).1 h₁
     obtain ⟨hq₂, hj₂⟩ := (hmem q₂).1 h₂
-    have := mem_Icc.1 (hr ▸ mem_image_of_mem _ hq₁)
-    have := mem_Icc.1 (hr ▸ mem_image_of_mem _ hq₂)
+    have := mem_Icc.1 (hgrade hq₁)
+    have := mem_Icc.1 (hgrade hq₂)
     rw [Prod.grade_eq_add, Prod.grade_eq_add, Fin.grade_eq_val, Fin.grade_eq_val] at h
     refine Prod.le_def.2 ⟨(hch.le_iff_le_of_strictMonoOn
       ((grade_strictMono (𝕆 := ℕ)).strictMonoOn _) hq₁ hq₂).2 (by omega),
@@ -141,11 +142,8 @@ private theorem image_grade_part_hookDecomposition
     ((P.hookDecomposition k).part (x, a)).image (grade ℕ) =
       Icc (r + P.hookIndex (x, a)) (R + k - (r + P.hookIndex (x, a))) := by
   have hmem := mem_part_hookDecomposition_of_image_grade hr a
-  have hgrade (y) (hy : y ∈ P.part x) : r ≤ grade ℕ y ∧ grade ℕ y ≤ R - r :=
-    mem_Icc.1 (hr ▸ mem_image_of_mem _ hy)
-  have hsurj (v) (hrv : r ≤ v) (hvR : v ≤ R - r) : ∃ y ∈ P.part x, grade ℕ y = v :=
-    mem_image.1 (hr ▸ mem_Icc.2 ⟨hrv, hvR⟩)
-  have hx := hgrade x (P.mem_part_self.2 (mem_univ x))
+  obtain ⟨hsurj, hgrade⟩ := image_eq_iff_surjOn_mapsTo.1 hr
+  have hx := mem_Icc.1 (hgrade (P.mem_part_self.2 (mem_univ x)))
   have hak : (a : ℕ) ≤ k := Fin.is_le a
   -- The hook index is `j = min a (R - r - grade ℕ x)`.
   have hj : P.hookIndex (x, a) = min (a : ℕ) (R - r - grade ℕ x) := by
@@ -156,7 +154,7 @@ private theorem image_grade_part_hookDecomposition
   constructor
   · rintro ⟨⟨y, b⟩, hq, rfl⟩
     obtain ⟨hy, hjy⟩ := (hmem (y, b)).1 hq
-    have := hgrade y hy
+    have : r ≤ grade ℕ y ∧ grade ℕ y ≤ R - r := mem_Icc.1 (hgrade hy)
     have hbk : (b : ℕ) ≤ k := Fin.is_le b
     simp only [Prod.grade_eq_add, Fin.grade_eq_val] at hjy ⊢
     omega
@@ -164,11 +162,11 @@ private theorem image_grade_part_hookDecomposition
     rintro ⟨hv₁, hv₂⟩
     set j := min (a : ℕ) (R - r - grade ℕ x)
     by_cases hvT : v ≤ R - r
-    · obtain ⟨y, hy, hyv⟩ := hsurj (v - j) (by omega) (by omega)
+    · obtain ⟨y, hy, hyv⟩ := hsurj (mem_Icc.2 (by omega) : v - j ∈ Icc r (R - r))
       refine ⟨(y, ⟨j, by omega⟩), (hmem _).2 ⟨hy, by simp only; omega⟩, ?_⟩
       simp only [Prod.grade_eq_add, Fin.grade_eq_val]
       omega
-    · obtain ⟨y, hy, hyv⟩ := hsurj (R - r - j) (by omega) (by omega)
+    · obtain ⟨y, hy, hyv⟩ := hsurj (mem_Icc.2 (by omega) : R - r - j ∈ Icc r (R - r))
       refine ⟨(y, ⟨v - (R - r) + j, by omega⟩), (hmem _).2 ⟨hy, by simp only; omega⟩, ?_⟩
       simp only [Prod.grade_eq_add, Fin.grade_eq_val]
       omega

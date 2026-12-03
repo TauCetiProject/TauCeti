@@ -195,12 +195,12 @@ theorem isSymmetricChainDecomposition_iff {P : Finpartition (univ : Finset α)} 
     -- is excluded, so `y ≤ z` and `y` has grade `grade ℕ x + 1`.
     intro c hc x hx y hy hxy hxy'
     obtain ⟨hch, r, hr⟩ := h c hc
-    have hgx : grade ℕ x ∈ Icc r (R - r) := hr ▸ mem_image_of_mem _ hx
-    have hgy : grade ℕ y ∈ Icc r (R - r) := hr ▸ mem_image_of_mem _ hy
+    obtain ⟨hsurj, hgrade⟩ := image_eq_iff_surjOn_mapsTo.1 hr
+    have hgx := mem_Icc.1 (hgrade hx)
+    have hgy := mem_Icc.1 (hgrade hy)
     have hlt := grade_strictMono (𝕆 := ℕ) hxy
-    rw [mem_Icc] at hgx hgy
-    obtain ⟨z, hz, hzx⟩ := mem_image.1 (hr ▸ mem_Icc.2 (by omega) :
-      grade ℕ x + 1 ∈ c.image (grade ℕ))
+    obtain ⟨z, hz, hzx⟩ := hsurj (mem_Icc.2 (by omega) :
+      grade ℕ x + 1 ∈ Icc r (R - r))
     have hxz : x < z := lt_of_le_of_ne ((hch.le_iff_le_of_strictMonoOn
       ((grade_strictMono (𝕆 := ℕ)).strictMonoOn _) hx hz).2 (by omega)) (by rintro rfl; omega)
     have hyz : y ≤ z := by
@@ -214,13 +214,11 @@ theorem isSymmetricChainDecomposition_iff {P : Finpartition (univ : Finset α)} 
   · -- Symmetry: the least and greatest elements have the extreme grades `r` and `R - r`.
     intro c hc x y hx hy
     obtain ⟨-, r, hr⟩ := h c hc
-    have hx' : grade ℕ x ∈ Icc r (R - r) := hr ▸ mem_image_of_mem _ hx.1
-    have hy' : grade ℕ y ∈ Icc r (R - r) := hr ▸ mem_image_of_mem _ hy.1
-    rw [mem_Icc] at hx' hy'
-    obtain ⟨z, hz, hzr⟩ := mem_image.1 (hr ▸ left_mem_Icc.2 (by omega) :
-      r ∈ c.image (grade ℕ))
-    obtain ⟨w, hw, hwr⟩ := mem_image.1 (hr ▸ right_mem_Icc.2 (by omega) :
-      R - r ∈ c.image (grade ℕ))
+    obtain ⟨hsurj, hgrade⟩ := image_eq_iff_surjOn_mapsTo.1 hr
+    have hx' := mem_Icc.1 (hgrade hx.1)
+    have hy' := mem_Icc.1 (hgrade hy.1)
+    obtain ⟨z, hz, hzr⟩ := hsurj (left_mem_Icc.2 (by omega))
+    obtain ⟨w, hw, hwr⟩ := hsurj (right_mem_Icc.2 (by omega))
     have := grade_mono (𝕆 := ℕ) (hx.2 hz)
     have := grade_mono (𝕆 := ℕ) (hy.2 hw)
     omega

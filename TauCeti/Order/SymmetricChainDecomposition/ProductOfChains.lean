@@ -88,6 +88,22 @@ def deBruijnTengbergenKruyswijk :
       (t (Fin.last n))).copy (image_univ_equiv (snocIso t).toEquiv).symm).comap
         (snocIso t).toEquiv
 
+/-- The decomposition of a product with no factors is the one-part partition. -/
+@[simp] theorem deBruijnTengbergenKruyswijk_zero (t : Fin 0 → ℕ) :
+    deBruijnTengbergenKruyswijk 0 t = Finpartition.indiscrete univ_nonempty.ne_empty :=
+  (rfl)
+
+/-- Two points of a product with `n + 1` factors share a part exactly when splitting off their
+last coordinates puts them in the same hook over the decomposition of the first `n` factors. -/
+@[simp] theorem mem_part_deBruijnTengbergenKruyswijk_succ {n : ℕ} {t : Fin (n + 1) → ℕ}
+    {x y : (i : Fin (n + 1)) → Fin (t i + 1)} :
+    y ∈ (deBruijnTengbergenKruyswijk (n + 1) t).part x ↔
+      (Fin.init y, y (Fin.last n)) ∈
+        ((deBruijnTengbergenKruyswijk n fun i ↦ t i.castSucc).hookDecomposition
+          (t (Fin.last n))).part (Fin.init x, x (Fin.last n)) := by
+  rw [deBruijnTengbergenKruyswijk, Finpartition.part_comap_copy_equiv, mem_map_equiv]
+  simp only [Equiv.symm_symm, OrderIso.coe_toEquiv, snocIso_apply]
+
 /-- **de Bruijn–Tengbergen–Kruyswijk.** The de Bruijn–Tengbergen–Kruyswijk decomposition of
 `(i : Fin n) → Fin (t i + 1)` is a symmetric chain decomposition of total rank `∑ i, t i`. -/
 theorem isSymmetricChainDecomposition_deBruijnTengbergenKruyswijk :
@@ -114,18 +130,9 @@ theorem exists_isSymmetricChainDecomposition_piFin {ι : Type*} [Fintype ι] [De
     (t : ι → ℕ) : ∃ P : Finpartition (univ : Finset ((i : ι) → Fin (t i + 1))),
       P.IsSymmetricChainDecomposition (∑ i, t i) := by
   let e := Fintype.equivFin ι
-  -- Reindexing the coordinates along `e` is a grade-preserving order isomorphism.
-  let f : ((i : ι) → Fin (t i + 1)) ≃o ((j : Fin (Fintype.card ι)) → Fin (t (e.symm j) + 1)) :=
-    { Equiv.piCongrLeft' (fun i ↦ Fin (t i + 1)) e with
-      map_rel_iff' := by
-        intro x y
-        simp only [Equiv.piCongrLeft'_apply, Pi.le_def]
-        exact (e.symm.surjective.forall (p := fun i ↦ x i ≤ y i)).symm }
-  have hf (x : (i : ι) → Fin (t i + 1)) : grade ℕ (f x) = grade ℕ x := by
-    simp only [Pi.grade_eq_sum, Fin.grade_eq_val]
-    exact e.symm.sum_comp fun i ↦ (x i : ℕ)
   rw [← e.symm.sum_comp t]
-  exact ⟨_, (isSymmetricChainDecomposition_deBruijnTengbergenKruyswijk _ _).comap_orderIso f hf⟩
+  exact ⟨_, (isSymmetricChainDecomposition_deBruijnTengbergenKruyswijk _ _).comap_orderIso
+    (OrderIso.piCongrLeft' (fun i ↦ Fin (t i + 1)) e) (Pi.grade_piCongrLeft' e)⟩
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι] {t : ι → ℕ}
 
