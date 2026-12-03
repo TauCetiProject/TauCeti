@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Sobolev.LipschitzDomain.Wkp.LinearIsometry
+import TauCeti.Analysis.Sobolev.LipschitzDomain.Ball.Basic
 import TauCeti.Analysis.Sobolev.Wkp.HolderRepresentative
+import TauCeti.Analysis.Sobolev.Wkp.Restriction
 
 /-!
 # Hölder derivatives up to the boundary
@@ -35,6 +37,9 @@ these embeddings, and is the domain-independent
   `W^{j+1,p}(Ω) ⊆ C^{j,1-n/p}` for `n < p`, on isometric copies of bounded Lipschitz domains.
 * `TauCeti.Wkp.contDiffOn_of_value_ae_eq_of_isLipschitzDomainWith_image`: hence every
   representative of `u ∈ W^{j+1,p}(Ω)` that is continuous on `Ω` is `Cʲ` there.
+* `TauCeti.Wkp.contDiffOn_of_forall_exists_value_ae_eq`: the interior form, on balls, for a
+  continuous function that lies in `W^{j+1,p}` near each point of a set, with no condition on the
+  set.
 
 ## References
 
@@ -92,6 +97,31 @@ theorem contDiffOn_of_value_ae_eq_of_isLipschitzDomainWith_image {L : ℝ≥0} {
   obtain ⟨g', hg', hug', -⟩ := hK u
   exact hg'.congr (Measure.eqOn_open_of_ae_eq (hug.symm.trans hug') Ω.isOpen hg
     hg'.continuousOn)
+
+/-- **Continuous representatives of local Sobolev functions are `Cʲ`.** Let `F` be a real inner
+product space of dimension `n`, linearly isometric to the model space `WithLp 2 (ℝ × E)`, and let
+`n < p < ∞`. Let `g` be continuous on a set `s`, and suppose that every point of `s` has an open
+neighbourhood `V ⊆ s` on which `g` agrees almost everywhere with the value of some
+`v ∈ W^{j+1,p}(V)`. Then `g` is `Cʲ` on `s`. -/
+theorem contDiffOn_of_forall_exists_value_ae_eq {p : ℝ≥0} [Fact (1 ≤ (p : ℝ≥0∞))]
+    (e : F ≃ₗᵢ[ℝ] WithLp 2 (ℝ × E)) (hp : (finrank ℝ F : ℝ≥0) < p) {j : ℕ} {s : Set F}
+    {g : F → ℝ} (hg : ContinuousOn g s)
+    (h : ∀ x ∈ s, ∃ V : Opens F, x ∈ V ∧ (V : Set F) ⊆ s ∧ ∃ v : Wkp volume V p (j + 1),
+      (value (j + 1) v : F → ℝ) =ᵐ[volume.restrict V] g) :
+    ContDiffOn ℝ j g s := by
+  refine contDiffOn_of_locally_contDiffOn fun x hx => ?_
+  obtain ⟨V, hxV, hVs, v, hv⟩ := h x hx
+  -- On a ball `B ⊆ V` about `x`, whose image under `e` is a ball and so a Lipschitz domain, `g`
+  -- agrees almost everywhere with the value of the restriction of `v`.
+  obtain ⟨r, hr, hrV⟩ := Metric.isOpen_iff.1 V.isOpen x hxV
+  let B : Opens F := ⟨Metric.ball x r, Metric.isOpen_ball⟩
+  have hBV : B ≤ V := hrV
+  have hB : (e '' (B : Set F)).IsLipschitzDomainWith 1 := by
+    simpa only [B, Opens.coe_mk, e.image_ball] using isLipschitzDomainWith_ball (e x) hr one_pos
+  refine ⟨B, Metric.isOpen_ball, Metric.mem_ball_self hr, ?_⟩
+  exact (contDiffOn_of_value_ae_eq_of_isLipschitzDomainWith_image e hB Metric.isBounded_ball hp
+    (restrictL hBV (j + 1) v) (hg.mono (hrV.trans hVs)) ((value_restrictL_ae hBV (j + 1) v).trans
+      (ae_restrict_of_ae_restrict_of_subset hrV hv))).mono Set.inter_subset_right
 
 end Wkp
 
