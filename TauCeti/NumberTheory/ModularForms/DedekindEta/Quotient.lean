@@ -599,12 +599,10 @@ theorem etaQuotient_slash_qExpansion_order (N : ℕ) (r : ℕ → ℤ) {k : ℤ}
   · have hwQ : (m : ℚ) * cuspWidthGamma0 N σ = 0 := by exact_mod_cast hw.symm
     have hn₀ : n = 0 := by simpa only [hwQ, zero_mul, eq_comm, Nat.cast_eq_zero] using hn
     rw [hn₀, ← hw, Nat.cast_zero, TauCeti.UpperHalfPlane.qExpansion_of_nonpos le_rfl]
-    rw [← not_ne_iff, PowerSeries.order_ne_zero_iff_constCoeff_eq_zero]
-    simpa only [← PowerSeries.coeff_zero_eq_constantCoeff, UpperHalfPlane.qExpansion_coeff,
-      Nat.factorial_zero, Nat.cast_one, inv_one, iteratedDeriv_zero, one_mul,
-      UpperHalfPlane.cuspFunction_const, etaQuotient_slash_eq N r hk σ] using
-      div_ne_zero (etaQuotient_ne_zero N r (σ • UpperHalfPlane.ofComplex 0).im_pos)
-        (zpow_ne_zero (∑ δ ∈ N.divisors, r δ) (sqrt_denom_ne_zero σ (UpperHalfPlane.ofComplex 0)))
+    apply UpperHalfPlane.qExpansion_order_eq_zero_of_cuspFunction_ne_zero
+    rw [UpperHalfPlane.cuspFunction_const, etaQuotient_slash_eq N r hk σ]
+    exact div_ne_zero (etaQuotient_ne_zero N r (σ • UpperHalfPlane.ofComplex 0).im_pos)
+      (zpow_ne_zero (∑ δ ∈ N.divisors, r δ) (sqrt_denom_ne_zero σ (UpperHalfPlane.ofComplex 0)))
   have hper : Function.Periodic
       (((fun τ : ℍ ↦ etaQuotient N r τ) ∣[k] σ) ∘ UpperHalfPlane.ofComplex)
       (↑((m : ℝ) * cuspWidthGamma0 N σ) : ℂ) := by

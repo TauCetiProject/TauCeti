@@ -252,6 +252,16 @@ theorem UpperHalfPlane.qExpansion_congr (hfg : cuspFunction h f =ᶠ[𝓝[≠] 0
   rw [_root_.UpperHalfPlane.qExpansion_coeff, _root_.UpperHalfPlane.qExpansion_coeff,
     (cuspFunction_eventuallyEq_nhds hfg).iteratedDeriv_eq]
 
+/-- A nonzero value of the cusp function at zero gives a nonzero constant coefficient, so the
+`q`-expansion has order zero. -/
+theorem UpperHalfPlane.qExpansion_order_eq_zero_of_cuspFunction_ne_zero
+    (h0 : cuspFunction h f 0 ≠ 0) : (qExpansion h f).order = 0 := by
+  rw [← not_ne_iff, PowerSeries.order_ne_zero_iff_constCoeff_eq_zero]
+  by_contra hcoeff
+  exact h0 (by
+    simpa [← PowerSeries.coeff_zero_eq_constantCoeff, qExpansion_coeff, iteratedDeriv_zero]
+      using hcoeff)
+
 /-- The cusp function of a constant function is constant. -/
 @[simp]
 theorem UpperHalfPlane.cuspFunction_const (h : ℝ) (c : ℂ) :

@@ -85,12 +85,9 @@ lemma qExpansionOrderAtCusp_eq_analyticOrderAt (hg : AnalyticAt ℂ (cuspFunctio
 hypothesis: the constant coefficient of the `q`-expansion is the value at `0`. -/
 lemma qExpansionOrderAtCusp_eq_zero_of_cuspFunction_ne_zero (h0 : cuspFunction h g 0 ≠ 0) :
     qExpansionOrderAtCusp h g = 0 := by
-  rw [qExpansionOrderAtCusp_def, Int.natCast_eq_zero, ENat.toNat_eq_zero]
-  left
-  by_contra hne
-  exact h0 (by
-    simpa [← PowerSeries.coeff_zero_eq_constantCoeff, qExpansion_coeff, iteratedDeriv_zero]
-      using PowerSeries.order_ne_zero_iff_constCoeff_eq_zero.mp hne)
+  simp only [qExpansionOrderAtCusp_def,
+    TauCeti.UpperHalfPlane.qExpansion_order_eq_zero_of_cuspFunction_ne_zero h0,
+    ENat.toNat_zero, Nat.cast_zero]
 
 /-- The cusp order is additive on products. The finiteness hypotheses exclude an
 identically vanishing factor, where the junk value `0` would break additivity. -/
