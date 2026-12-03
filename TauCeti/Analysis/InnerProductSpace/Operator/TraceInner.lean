@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.InnerProductSpace.HilbertSchmidt.Inner
 public import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Frobenius.Trace
 
 /-!
@@ -12,8 +13,9 @@ public import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Frob
 
 For finite-dimensional inner product spaces over an `RCLike` field, `LinearMap.traceInner A B`
 is the real part of the trace of `A.adjoint ∘ₗ B`. It is symmetric and real bilinear, and its
-diagonal is the square of `TauCeti.UnitarilyInvariantSeminorm.frobenius`. This is the real
-Frobenius (Hilbert–Schmidt) inner product on `E →ₗ[𝕜] F` viewed as a real vector space.
+diagonal is the square of `TauCeti.UnitarilyInvariantSeminorm.frobenius`.
+Over `ℝ`, `LinearMap.traceInner_eq_hilbertSchmidtInner` identifies this pairing with
+`ContinuousLinearMap.hilbertSchmidtInner`.
 -/
 
 public section
@@ -94,5 +96,16 @@ theorem traceInner_sub_right (A B C : E →ₗ[𝕜] F) :
 @[simp] theorem traceInner_self_eq_frobenius_sq (A : E →ₗ[𝕜] F) :
     traceInner A A = TauCeti.UnitarilyInvariantSeminorm.frobenius 𝕜 E F A ^ 2 := by
   rw [traceInner_def, ← TauCeti.UnitarilyInvariantSeminorm.sq_frobenius_eq_re_trace]
+
+/-- The real trace pairing agrees with the Hilbert–Schmidt inner product. -/
+theorem traceInner_eq_hilbertSchmidtInner {E F : Type*}
+    [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+    [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F]
+    (A B : E →ₗ[ℝ] F) :
+    traceInner A B = A.toContinuousLinearMap.hilbertSchmidtInner B.toContinuousLinearMap := by
+  let b := stdOrthonormalBasis ℝ E
+  rw [traceInner_def, trace_adjoint_comp_eq_sum_inner b A B, RCLike.re_to_real,
+    ContinuousLinearMap.hilbertSchmidtInner_eq_sum _ _ b]
+  simp only [LinearMap.coe_toContinuousLinearMap']
 
 end LinearMap
