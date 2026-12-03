@@ -32,7 +32,7 @@ namespace PowerSeries
 variable {R K : Type*} [CommRing R] [CommRing K] [Algebra R K]
 
 -- Keep the factor from the leading term separate from the extra scale on the tail.
-private theorem rescale_inertExponent_rhs {p : ℕ} {a l : R} {T : K⟦X⟧} {Y B : R⟦X⟧}
+private theorem rescale_subst_X_pow_mul_C_add {p : ℕ} {a l : R} {T : K⟦X⟧} {Y B : R⟦X⟧}
     (hY₀ : constantCoeff Y = 0)
     (hT : rescale (algebraMap R K a) T = algebraMap R K a • map (algebraMap R K) Y) :
     rescale (algebraMap R K a) ((X ^ (p + 1) * (C l + X ^ (p ^ 2 - 1) * B)).subst T) =
@@ -49,20 +49,20 @@ private theorem rescale_inertExponent_rhs {p : ℕ} {a l : R} {T : K⟦X⟧} {Y 
     rw [← constantCoeff_rescale A, hT, constantCoeff_smul, hMY₀, smul_zero]
   have hTY : HasSubst (algebraMap R K a • map (algebraMap R K) Y) :=
     .of_constantCoeff_zero' (by simp only [constantCoeff_smul, hMY₀, smul_zero])
+  have hSMY : HasSubst (M Y) := .of_constantCoeff_zero' hMY₀
   have hB : B.subst (algebraMap R K a • map (algebraMap R K) Y) = M ((rescale a B).subst Y) := by
     -- Use the univariate `map` in the substitution identity.
     have hmap : M ((rescale a B).subst Y) = (M (rescale a B)).subst (M Y) :=
       map_subst hSY (rescale a B)
-    rw [hmap]
-    dsimp only [M]
-    rw [← rescale_map, rescale_eq_subst,
-      subst_comp_subst_apply (.smul_X' A) (.of_constantCoeff_zero' hMY₀),
-      subst_smul (.of_constantCoeff_zero' hMY₀), subst_X (.of_constantCoeff_zero' hMY₀),
-      map_algebraMap_eq_subst_X B, subst_comp_subst_apply HasSubst.X' hTY, subst_X hTY]
+    rw [hmap, show M (rescale a B) = rescale A (M B) from (rescale_map _ _ _).symm]
+    simp only [rescale_eq_subst, subst_comp_subst_apply (.smul_X' A) hSMY,
+      subst_smul hSMY, subst_X hSMY]
+    change B.subst (A • M Y) = (map (algebraMap R K) B).subst (A • M Y)
+    rw [map_algebraMap_eq_subst_X B, subst_comp_subst_apply HasSubst.X' hTY, subst_X hTY]
   have hC : (C l).subst (algebraMap R K a • map (algebraMap R K) Y) =
       (C (algebraMap R K l) : K⟦X⟧) := by
-    simpa only [coe_substAlgHom, MvPowerSeries.algebraMap_apply, Algebra.algebraMap_self_apply,
-      PowerSeries.C] using (substAlgHom hTY).commutes l
+    simpa only [coe_substAlgHom, PowerSeries.algebraMap_apply, Algebra.algebraMap_self_apply]
+      using (substAlgHom hTY).commutes l
   rw [rescale_eq_subst, subst_comp_subst_apply (.of_constantCoeff_zero' hT₀) (.smul_X' A),
     ← rescale_eq_subst, hT]
   simp only [subst_mul hTY, subst_pow hTY, subst_add hTY, subst_X hTY, hC, hB, smul_pow,
@@ -75,7 +75,7 @@ private theorem rescale_inertExponent_rhs {p : ℕ} {a l : R} {T : K⟦X⟧} {Y 
 then `p g(aX) / a^(p+1)` is
 integral and reduces to `l (X + X^(p²) + X^(p⁴) + ⋯)^(p+1)`. The degree-two
 coefficient of `g` must vanish, since dilation does not determine it. -/
-theorem exists_map_eq_and_C_dvd_sub_inertExponent
+theorem exists_map_eq_and_C_dvd_sub_C_mul_sumXPowPow_pow
     {R K : Type*} [CommRing R] [IsLocalRing R] [Field K] [Algebra R K]
     {p : ℕ} (hp : (p : R) ∈ IsLocalRing.maximalIdeal R)
     {a l : R} (ha : algebraMap R K a ≠ 0) (hdiv : (p : R) ∣ a ^ (p ^ 2 - 1))
@@ -107,7 +107,7 @@ theorem exists_map_eq_and_C_dvd_sub_inertExponent
   have hE := congrArg (rescale A) hg
   simp only [map_sub, rescale_smul, rescale_rescale] at hE
   dsimp only [A] at hE
-  rw [mul_comm (p : K), rescale_inertExponent_rhs hY₀ hT] at hE
+  rw [mul_comm (p : K), rescale_subst_X_pow_mul_C_add hY₀ hT] at hE
   have hF : (p : K) ^ 2 • F - rescale (p : K) F = (p : K) ^ 2 • M G := by
     dsimp only [F]
     rw [rescale_smul, rescale_rescale, smul_comm ((p : K) ^ 2), ← smul_sub, hE,
@@ -120,8 +120,8 @@ theorem exists_map_eq_and_C_dvd_sub_inertExponent
     exact ((pow_dvd_pow _ (by omega : 2 + 1 ≤ p + 1)).trans
       (pow_dvd_pow_of_dvd hXY _)).trans (dvd_mul_right _ _)
   obtain ⟨U, hU, hUG⟩ := exists_map_eq_and_C_dvd_sub_of_smul_sub_rescale hp
-    (by simpa using hp₀) (k := 2) (F := F) (G := G) (by simp [F, hg₂]) hG
-    (by simpa [M] using hF)
+    (by simpa using (IsRegular.of_ne_zero hp₀).left) (k := 2) (F := F) (G := G)
+    (by simp [F, hg₂]) hG (by simpa [M] using hF)
   have htail : C (p : R) ∣ G - C l * Y ^ (p + 1) := by
     have hC := map_dvd C hdiv
     dsimp only [G]
