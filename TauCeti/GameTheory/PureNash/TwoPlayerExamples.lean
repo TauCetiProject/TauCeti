@@ -48,7 +48,7 @@ theorem cournot_iff (s : Fin 2 → ℝ) :
     have h₁ : s 1 = (1 - s 0) / 2 := hbest 1
     exact Fin.forall_fin_two.mpr ⟨by linarith only [h₀, h₁], by linarith only [h₀, h₁]⟩
   · intro h
-    refine IsPureNashEquilibrium_iff.mpr ⟨fun i ↦ ?_, fun i t _ ↦ ?_⟩
+    refine isPureNashEquilibrium_iff.mpr ⟨fun i ↦ ?_, fun i t _ ↦ ?_⟩
     · norm_num [h i, Set.mem_Icc]
     · have hbi : b i = s i := by norm_num [b, h]
       have hdiff := hpayoff i t

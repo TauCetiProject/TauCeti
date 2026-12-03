@@ -14,7 +14,7 @@ public import Mathlib.Data.Set.Operations
 (`Set.univ.pi`) with a payoff bound for each unilateral deviation (`Function.update`).
 The lemmas `TauCeti.IsPureNashEquilibrium.strategy_mem` and
 `TauCeti.IsPureNashEquilibrium.deviation_le` give the two conditions player by player.
-Use `TauCeti.IsPureNashEquilibrium_iff` to establish equilibrium from these conditions.
+Use `TauCeti.isPureNashEquilibrium_iff` to establish equilibrium from these conditions.
 -/
 
 public section
@@ -47,8 +47,11 @@ theorem deviation_le (hs : IsPureNashEquilibrium S u s) {i : ι} {t : E i} (ht :
 end IsPureNashEquilibrium
 
 /-- A profile is a pure Nash equilibrium exactly when each strategy is feasible and each
-feasible unilateral deviation gives the deviating player at most their current payoff. -/
-@[simp] theorem IsPureNashEquilibrium_iff {S : ∀ i, Set (E i)}
+feasible unilateral deviation gives the deviating player at most their current payoff.
+
+This lemma is not tagged `@[simp]`: keeping `IsPureNashEquilibrium` folded lets callers
+use `IsPureNashEquilibrium.strategy_mem` and `IsPureNashEquilibrium.deviation_le` directly. -/
+theorem isPureNashEquilibrium_iff {S : ∀ i, Set (E i)}
     {u : ι → (∀ i, E i) → R} {s : ∀ i, E i} :
     IsPureNashEquilibrium S u s ↔
       (∀ i, s i ∈ S i) ∧ ∀ i, ∀ t ∈ S i, u i (Function.update s i t) ≤ u i s :=
