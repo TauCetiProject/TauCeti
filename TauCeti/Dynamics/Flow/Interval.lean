@@ -28,7 +28,9 @@ continuous in time and `K`-Lipschitz in space, and `s ↦ u s (φ s x)` is conti
 at time `t` is at most `∫ s in a..t, exp (K (t - s)) ‖u s (φ s x) - w s (φ s x)‖`, the difference
 of the fields being measured along the trajectory of the flow `φ` of `u`
 (`TauCeti.IsFlowOn.dist_le_integral`). This is the pathwise sampling error of replacing an exact
-field by an approximate one.
+field by an approximate one. Without a Lipschitz condition on either field, the distance is still
+at most the integral of the difference of the two velocities, each taken along its own
+trajectory (`TauCeti.IsFlowOn.dist_le_integral_norm_sub`).
 
 On a Banach space, a field continuous in time and uniformly Lipschitz in space on `[a, b]`
 admits a jointly continuous flow with bijective time maps. The existence proof extends the
@@ -158,6 +160,24 @@ theorem dist_le_integral {u w : ℝ → E → E} (hφ : IsFlowOn u φ a b) (hψ 
     (fun s hs ↦ hLip s (Ico_subset_Icc_self hs)) (hu.sub hwφ).norm
     (fun s _ ↦ (dist_eq_norm _ _).le) ht
   simpa only [hφ.initial, hψ.initial, dist_self, zero_mul, zero_add, Pi.sub_apply] using h
+
+/-- The distance between the trajectories from `x` of a flow `φ` of `u` and a flow `ψ` of `w` on
+`[a, b]` is at most the integral of the difference of the two velocities, each taken along its own
+trajectory, provided that this difference is continuous in time. No regularity in space is
+placed on `u` or on `w`. -/
+theorem dist_le_integral_norm_sub {u w : ℝ → E → E} (hφ : IsFlowOn u φ a b)
+    (hψ : IsFlowOn w ψ a b) {x : E}
+    (hc : ContinuousOn (fun s ↦ u s (φ s x) - w s (ψ s x)) (Icc a b)) {t : ℝ} (ht : t ∈ Icc a b) :
+    dist (φ t x) (ψ t x) ≤ ∫ s in a..t, ‖u s (φ s x) - w s (ψ s x)‖ := by
+  -- Each trajectory is an integral curve of its velocity along it, a field constant in space.
+  have h₁ : IsIntegralCurveOn (φ · x) (fun s _ ↦ u s (φ s x)) (Icc a b) :=
+    fun s hs ↦ hφ.isIntegralCurveOn x s hs
+  have h₂ : IsIntegralCurveOn (ψ · x) (fun s _ ↦ w s (ψ s x)) (Icc a b) :=
+    fun s hs ↦ hψ.isIntegralCurveOn x s hs
+  have h := h₁.dist_le_mul_exp_add_integral h₂ (K := 0) (fun _ _ ↦ LipschitzWith.const _)
+    hc.norm (fun s _ ↦ (dist_eq_norm _ _).le) ht
+  simpa only [hφ.initial, hψ.initial, dist_self, zero_mul, NNReal.coe_zero, Real.exp_zero,
+    one_mul, zero_add] using h
 
 end IsFlowOn
 
