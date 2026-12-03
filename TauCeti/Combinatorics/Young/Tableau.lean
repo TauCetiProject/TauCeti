@@ -485,6 +485,15 @@ theorem relabelPerm_apply (t t' : YoungTableau μ) (k : Fin μ.card) :
 theorem relabel_relabelPerm (t t' : YoungTableau μ) : relabel (relabelPerm t t') t = t' := by
   rw [relabel, relabelPerm, ← Equiv.trans_assoc, Equiv.self_trans_symm, Equiv.refl_trans]
 
+/-- Reversing the direction of a tableau relabeling inverts the relabeling permutation. -/
+@[simp]
+theorem relabelPerm_inv (t t' : YoungTableau μ) : (relabelPerm t t')⁻¹ = relabelPerm t' t := by
+  symm
+  apply eq_inv_of_mul_eq_one_left
+  refine Equiv.ext fun k => ?_
+  simp only [Equiv.Perm.mul_apply, relabelPerm_apply, Equiv.symm_apply_apply,
+    Equiv.apply_symm_apply, Equiv.Perm.one_apply]
+
 /-- Any two tableaux of the same shape differ by a relabeling. -/
 theorem exists_relabel_eq (t t' : YoungTableau μ) : ∃ σ, relabel σ t = t' :=
   ⟨relabelPerm t t', relabel_relabelPerm t t'⟩

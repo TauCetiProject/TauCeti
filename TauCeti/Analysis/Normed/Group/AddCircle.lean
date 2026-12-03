@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Group.AddCircle
+import TauCeti.Analysis.Normed.Group.Basic
 
 /-!
 # Multiples of small points of the circle
@@ -14,12 +15,15 @@ On `AddCircle p` the norm is the distance to the nearest multiple of the period,
 `|p| / 2`. Multiplying a point `x` by `n` multiplies its norm by `n` as long as `n * ‖x‖` stays
 at most `|p| / 2`. Consequently, if `x ≠ 0` and `2 ^ n • x = 0`, the repeated doublings of `x`
 cannot all stay small: some `2 ^ k • x` with `k < n` has norm at least `|p| / 4`. This is the
-expansion estimate behind the topological entropy of the doubling map.
+expansion estimate behind the topological entropy of the doubling map. Conversely, every point `x`
+is `n` times a point of norm `‖x‖ / n`, so a step of length at most `n t` on the circle is `n`
+times a step of length at most `t`.
 
 ## Main results
 
 * `AddCircle.exists_coe_eq_and_abs_eq_norm`: every point has a real representative whose
   absolute value equals the circle norm, by Mathlib's `AddCircle.norm_eq`.
+* `AddCircle.exists_nsmul_eq_and_norm_eq_div`: every point `x` is `n • y` with `‖y‖ = ‖x‖ / n`.
 * `AddCircle.exists_abs_lt_and_eq_add_of_dist_lt`: a point within distance `ε` of `y` is `y + e`
   for a real `e` with `|e| < ε`.
 * `AddCircle.norm_nsmul_of_mul_norm_le`: `‖n • x‖ = n * ‖x‖` when `n * ‖x‖ ≤ |p| / 2`.
@@ -46,6 +50,17 @@ theorem exists_abs_lt_and_eq_add_of_dist_lt {x y : AddCircle p} {ε : ℝ} (h : 
     ∃ e : ℝ, |e| < ε ∧ x = y + e := by
   obtain ⟨e, he, hn⟩ := (x - y).exists_coe_eq_and_abs_eq_norm
   exact ⟨e, by rwa [hn, ← dist_eq_norm], by rw [he, add_sub_cancel]⟩
+
+/-- Every point `x` of the circle is `n` times a point of norm `‖x‖ / n`, for `n ≠ 0`: divide a
+representative of minimal absolute value by `n`. -/
+theorem exists_nsmul_eq_and_norm_eq_div (x : AddCircle p) {n : ℕ} (hn : n ≠ 0) :
+    ∃ y : AddCircle p, n • y = x ∧ ‖y‖ = ‖x‖ / n := by
+  obtain ⟨t, rfl, ht⟩ := x.exists_coe_eq_and_abs_eq_norm
+  have hmul : n • ((t / n : ℝ) : AddCircle p) = t := by
+    rw [← coe_nsmul, nsmul_eq_mul, mul_div_cancel₀ _ (Nat.cast_ne_zero.2 hn)]
+  refine ⟨_, hmul, le_antisymm ?_ (TauCeti.norm_div_le_of_nsmul_eq hmul)⟩
+  refine QuotientAddGroup.norm_mk_le_norm.trans_eq ?_
+  rw [Real.norm_eq_abs, abs_div, Nat.abs_cast, ht]
 
 /-- Multiplying a point `x` of the circle by `n` multiplies its norm by `n`, as long as
 `n * ‖x‖` is at most half the period. -/
