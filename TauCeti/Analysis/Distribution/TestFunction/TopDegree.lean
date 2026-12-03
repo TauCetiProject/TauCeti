@@ -79,8 +79,9 @@ theorem testTopFormEquiv_eq_det_smul (b b' : Module.Basis ι ℝ E)
 theorem testTopFormEquiv_monoCLM (b : Module.Basis ι ℝ E) {m : ℕ∞}
     (φ : 𝓓^{n}(Ω, E [⋀^ι]→L[ℝ] ℝ)) :
     b.testTopFormEquiv (TestFunction.monoCLM ℝ (Ω₂ := Ω') (n₂ := m) φ) =
-      TestFunction.monoCLM ℝ (Ω₂ := Ω') (n₂ := m) (b.testTopFormEquiv φ) :=
-  TestFunction.postcompCLE_monoCLM b.topFormEquiv φ
+      TestFunction.monoCLM ℝ (Ω₂ := Ω') (n₂ := m) (b.testTopFormEquiv φ) := by
+  simpa only [testTopFormEquiv, ← TestFunction.coe_postcompCLE, ContinuousLinearEquiv.coe_coe]
+    using TestFunction.postcompCLM_monoCLM (Ω' := Ω') (m := m) (b.topFormEquiv : _ →L[ℝ] ℝ) φ
 
 /-- Fibrewise pullback by a linear endomorphism multiplies the top-degree coefficient by its
 signed determinant. No change of the spatial argument of the test function is made here. -/

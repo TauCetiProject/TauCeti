@@ -69,21 +69,38 @@ theorem smulCommClass : SMulCommClass S Sᵐᵒᵖ (BimoduleRightDual S V) := �
 
 end Actions
 
+section ScalarTower
+
+variable (k S V : Type*) [CommSemiring k] [Semiring S] [Algebra k S]
+  [AddCommMonoid V] [Module Sᵐᵒᵖ V] [Module S V] [SMulCommClass S Sᵐᵒᵖ V]
+  [SMul k V] [IsScalarTower k S V] [IsScalarTower k Sᵐᵒᵖ V]
+
+attribute [local instance] rightModule
+
+/-- The right action induces the ground-semiring action on functionals. -/
+theorem rightIsScalarTower : IsScalarTower k Sᵐᵒᵖ (BimoduleRightDual S V) :=
+  IsScalarTower.of_algebraMap_smul fun r f ↦ LinearMap.ext fun v ↦ by
+    rw [MulOpposite.algebraMap_apply, op_smul_apply, LinearMap.smul_apply,
+      IsScalarTower.algebraMap_smul S, ← IsScalarTower.algebraMap_smul Sᵐᵒᵖ r v,
+      map_smul, IsScalarTower.algebraMap_smul Sᵐᵒᵖ]
+
+end ScalarTower
+
 variable (k S V : Type*) [CommRing k] [Ring S] [Algebra k S]
-  [AddCommGroup V] [Module Sᵐᵒᵖ V]
 
 local notation "D" => BimoduleRightDual S
 
 section TensorHom
 
-variable (N : Type*) [AddCommGroup N] [Module k N] [Module Sᵐᵒᵖ N] [IsScalarTower k Sᵐᵒᵖ N]
+variable [AddCommMonoid V] [Module Sᵐᵒᵖ V]
+  (N : Type*) [AddCommGroup N] [Module k N] [Module Sᵐᵒᵖ N] [IsScalarTower k Sᵐᵒᵖ N]
 
 private def codomainEquiv : D V ≃ₗ[k] Module.Dual Sᵐᵒᵖ V where
   __ := (opDualCodomainEquiv S V).toAddEquiv
-  map_smul' r f := by
-    ext v
-    change opDualCodomainEquiv S V (r • f) v = r • opDualCodomainEquiv S V f v
-    simp [LinearMap.smul_apply]
+  map_smul' r f := LinearMap.ext fun v ↦ by
+    simpa only [LinearMap.toFun_eq_coe, LinearEquiv.coe_toLinearMap, opDualCodomainEquiv_apply,
+      LinearMap.smul_apply, RingHom.id_apply]
+      using MulOpposite.op_smul r (f v)
 
 private def flipToOpposite :
     BalancedTensorProduct k S N (D V) →ₗ[k] BalancedTensorProduct k Sᵐᵒᵖ (Module.Dual Sᵐᵒᵖ V) N :=
@@ -115,6 +132,13 @@ private def flipEquiv :
     (BalancedTensorProduct.hom_ext fun n f ↦ by
       simp [flipToOpposite, flipFromOpposite])
 
+private def tensorHomMap : BalancedTensorProduct k S N (D V) →ₗ[k] (V →ₗ[Sᵐᵒᵖ] N) :=
+  (balancedDualTensorHom k Sᵐᵒᵖ V N).comp (flipToOpposite k S V N)
+
+private theorem tensorHomMap_tmul (n : N) (g : D V) (v : V) :
+    tensorHomMap k S V N (BalancedTensorProduct.tmul k S n g) v = op (g v) • n := by
+  simp [tensorHomMap, flipToOpposite, codomainEquiv]
+
 variable [Module.Finite Sᵐᵒᵖ V] [Module.Projective Sᵐᵒᵖ V]
 
 /-- Right-module tensor–Hom equivalence. It contracts a vector of `N` and a right-linear
@@ -122,13 +146,36 @@ functional on `V` using the right action on `N`. -/
 def tensorHomEquiv : BalancedTensorProduct k S N (D V) ≃ₗ[k] (V →ₗ[Sᵐᵒᵖ] N) :=
   (flipEquiv k S V N).trans (balancedDualTensorHomEquiv k Sᵐᵒᵖ V N)
 
+private theorem tensorHomEquiv_apply (z : BalancedTensorProduct k S N (D V)) :
+    tensorHomEquiv k S V N z = tensorHomMap k S V N z :=
+  balancedDualTensorHomEquiv_apply k Sᵐᵒᵖ V N (flipToOpposite k S V N z)
+
 /-- The tensor–Hom map applies the functional as a right scalar to the output vector. -/
 @[simp]
 theorem tensorHomEquiv_tmul (n : N) (g : D V) (v : V) :
     tensorHomEquiv k S V N (BalancedTensorProduct.tmul k S n g) v = op (g v) • n := by
-  simp [tensorHomEquiv, flipEquiv, flipToOpposite, codomainEquiv]
+  rw [tensorHomEquiv_apply, tensorHomMap_tmul]
 
 end TensorHom
+
+variable [AddCommGroup V] [Module Sᵐᵒᵖ V]
+
+section Contraction
+
+variable [Module k V] [IsScalarTower k Sᵐᵒᵖ V]
+
+/-- Contract a tensor with a right-linear functional by precomposing with its endomorphism. -/
+def dualContract (z : BalancedTensorProduct k S V (D V)) (f : D V) : D V :=
+  f.comp (tensorHomMap k S V V z)
+
+/-- Contracting a pure tensor with a functional multiplies its dual factor on the left. -/
+@[simp]
+theorem dualContract_tmul (v : V) (g f : D V) :
+    dualContract k S V (BalancedTensorProduct.tmul k S v g) f = f v • g := by
+  ext x
+  simp [dualContract, tensorHomMap_tmul, LinearMap.smul_apply, MulOpposite.smul_eq_mul_unop]
+
+end Contraction
 
 section Evaluation
 
@@ -136,13 +183,6 @@ variable [Module S V] [SMulCommClass S Sᵐᵒᵖ V]
 attribute [local instance] rightModule
 
 variable [Module k V] [IsScalarTower k S V] [IsScalarTower k Sᵐᵒᵖ V]
-
-/-- The right action induces the ground-ring action on functionals. -/
-theorem rightIsScalarTower : IsScalarTower k Sᵐᵒᵖ (D V) :=
-  IsScalarTower.of_algebraMap_smul fun r f ↦ LinearMap.ext fun v ↦ by
-    change f (algebraMap k S r • v) = r • f v
-    rw [IsScalarTower.algebraMap_smul]
-    exact (f.restrictScalars k).map_smul r v
 
 /-- Evaluation of a right-linear functional on its input, balanced over the base. -/
 def evaluation : BalancedTensorProduct k S (D V) V →ₗ[k] S :=
@@ -193,24 +233,13 @@ omit [Module S V] [SMulCommClass S Sᵐᵒᵖ V] [IsScalarTower k S V] in
 theorem tensorHomEquiv_coevaluationTensor (v : V) : C (coevaluationTensor k S V) v = v := by
   rw [coevaluationTensor, LinearEquiv.apply_symm_apply, LinearMap.id_apply]
 
-/-- Contract on the other side with a right-linear functional. -/
-def dualContract (z : T) (f : D V) : D V := f.comp (C z)
-
-omit [Module S V] [SMulCommClass S Sᵐᵒᵖ V] [IsScalarTower k S V] in
-/-- Contracting a pure tensor with a functional multiplies its dual factor on the left. -/
-@[simp]
-theorem dualContract_tmul (v : V) (g f : D V) :
-    dualContract k S V (BalancedTensorProduct.tmul k S v g) f = f v • g := by
-  ext x
-  simp [dualContract, LinearMap.smul_apply, MulOpposite.smul_eq_mul_unop]
-
 omit [Module S V] [SMulCommClass S Sᵐᵒᵖ V] [IsScalarTower k S V] in
 /-- The second triangle contracts a functional with the coevaluation tensor. -/
 @[simp]
 theorem dualContract_coevaluationTensor (f : D V) :
     dualContract k S V (coevaluationTensor k S V) f = f := by
-  ext v
-  simp [dualContract]
+  rw [dualContract, ← tensorHomEquiv_apply, coevaluationTensor, LinearEquiv.apply_symm_apply,
+    LinearMap.comp_id]
 
 private theorem contract_left (s : S) (z : T) (v : V) : C (s • z) v = s • C z v := by
   induction z using BalancedTensorProduct.induction_on with
@@ -324,11 +353,11 @@ private def curry (F : D T) : V →ₗ[Sᵐᵒᵖ] D W where
       map_smul' := fun s w ↦ by
         rw [← BalancedTensorProduct.smul_tmul_right, map_smul, RingHom.id_apply] }
   map_add' x y := LinearMap.ext fun w ↦ by
-    change F (tm (x + y) w) = F (tm x w) + F (tm y w)
-    rw [BalancedTensorProduct.add_tmul, map_add]
-  map_smul' s v := LinearMap.ext fun w ↦ by
-    change F (tm (s • v) w) = F (tm v (s.unop • w))
-    exact congrArg F (BalancedTensorProduct.balance k S s.unop v w)
+    simp only [LinearMap.add_apply, LinearMap.coe_mk, AddHom.coe_mk,
+      BalancedTensorProduct.add_tmul, map_add]
+  map_smul' := MulOpposite.rec' fun s v ↦ LinearMap.ext fun w ↦ by
+    simpa only [RingHom.id_apply, op_smul_apply, LinearMap.coe_mk, AddHom.coe_mk] using
+      congrArg F (BalancedTensorProduct.balance k S s v w)
 
 private def uncurryEquiv : (V →ₗ[Sᵐᵒᵖ] D W) ≃ₗ[k] D T where
   toFun := uncurry k S V W
@@ -340,16 +369,14 @@ private def uncurryEquiv : (V →ₗ[Sᵐᵒᵖ] D W) ≃ₗ[k] D T where
 
 /-- The ordered evaluation pairing on two dual factors, before imposing finite projectivity. -/
 def tensorMap : U →ₗ[k] D T :=
-  (uncurryEquiv k S V W).toLinearMap ∘ₗ balancedDualTensorHom k Sᵐᵒᵖ V (D W) ∘ₗ
-    flipToOpposite k S V (D W)
+  (uncurryEquiv k S V W).toLinearMap ∘ₗ tensorHomMap k S V (D W)
 
 /-- Ordered evaluation applies the dual factors in reverse order to the original factors. -/
 @[simp]
 theorem tensorMap_tmul_tmul (f : D W) (g : D V) (v : V) (w : W) :
     tensorMap k S V W (tm f g) (tm v w) = f (g v • w) := by
-  change uncurry k S V W _ (tm v w) = _
-  rw [uncurry_tmul]
-  simp [flipToOpposite, codomainEquiv, op_smul_apply]
+  exact (uncurry_tmul k S V W (tensorHomMap k S V (D W) (tm f g)) v w).trans
+    (by rw [tensorHomMap_tmul, op_smul_apply])
 
 /-- The comparison preserves the outer left action. -/
 theorem tensorMap_smul (s : S) (z : U) :
@@ -372,8 +399,7 @@ def tensorEquiv : U ≃ₗ[k] D T :=
 
 /-- The ordered pairing is the forward map of the finite projective comparison. -/
 theorem tensorEquiv_apply (z : U) : tensorEquiv k S V W z = tensorMap k S V W z :=
-  congrArg (uncurryEquiv k S V W)
-    (balancedDualTensorHomEquiv_apply k Sᵐᵒᵖ V (D W) (flipToOpposite k S V (D W) z))
+  congrArg (uncurryEquiv k S V W) (tensorHomEquiv_apply k S V (D W) z)
 
 /-- The finite-projective comparison computes by ordered evaluation on pure tensors. -/
 @[simp]
@@ -418,7 +444,8 @@ def tensorBimoduleMap : U →ₗ[E] D T :=
       simpa only [TensorProduct.Algebra.smul_def, one_smul, op_unop] using
         tensorMap_op_smul k S V W b.unop z)
 
-private theorem tensorBimoduleMap_apply (z : U) :
+/-- The enveloping-algebra map has the same values as the ordered pairing over the ground ring. -/
+theorem tensorBimoduleMap_apply (z : U) :
     tensorBimoduleMap k S V W z = tensorMap k S V W z :=
   Algebra.TensorProduct.linearMapOfFactors_apply ..
 
@@ -437,25 +464,25 @@ theorem tensorEquiv_op_smul (s : S) (z : U) :
 
 /-- The reversed comparison bundled as a linear equivalence over the enveloping algebra. -/
 def tensorBimoduleEquiv : U ≃ₗ[E] D T where
-  __ := (tensorEquiv k S V W).toAddEquiv
-  map_smul' a z := by
-    change tensorEquiv k S V W (a • z) = a • tensorEquiv k S V W z
-    simpa only [tensorEquiv_apply, tensorBimoduleMap_apply] using
-      (tensorBimoduleMap k S V W).map_smul a z
+  __ := tensorBimoduleMap k S V W
+  invFun := (tensorEquiv k S V W).symm
+  left_inv z := by
+    rw [LinearMap.toFun_eq_coe, tensorBimoduleMap_apply, ← tensorEquiv_apply,
+      LinearEquiv.symm_apply_apply]
+  right_inv f := by
+    rw [LinearMap.toFun_eq_coe, tensorBimoduleMap_apply, ← tensorEquiv_apply,
+      LinearEquiv.apply_symm_apply]
 
 /-- Forgetting the inverse gives the ordered pairing over the enveloping algebra. -/
 theorem tensorBimoduleEquiv_toLinearMap :
-    (tensorBimoduleEquiv k S V W).toLinearMap = tensorBimoduleMap k S V W := by
-  apply LinearMap.ext
-  intro z
-  change tensorEquiv k S V W z = tensorBimoduleMap k S V W z
-  rw [tensorEquiv_apply, tensorBimoduleMap_apply]
+    (tensorBimoduleEquiv k S V W).toLinearMap = tensorBimoduleMap k S V W :=
+  LinearMap.ext fun _ ↦ rfl
 
 /-- The enveloping-algebra equivalence computes by ordered evaluation on pure tensors. -/
 @[simp]
 theorem tensorBimoduleEquiv_tmul_tmul (f : D W) (g : D V) (v : V) (w : W) :
     tensorBimoduleEquiv k S V W (tm f g) (tm v w) = f (g v • w) :=
-  tensorEquiv_tmul_tmul k S V W f g v w
+  tensorBimoduleMap_tmul_tmul k S V W f g v w
 
 end Tensor
 
