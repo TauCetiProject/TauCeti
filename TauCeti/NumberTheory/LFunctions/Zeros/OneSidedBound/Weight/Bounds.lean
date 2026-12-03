@@ -94,12 +94,12 @@ theorem log_shiftedWeight_le {x κ δ : ℕ} (hκ : x ^ 43 ≤ κ)
   push_cast
   linarith
 
-/-- For a base weight at most `b`, the lift weights through index `2m` are at most `2b`
-when `b` dominates the shift scale. The lift at index `j` uses shift index `2j`. -/
-theorem liftWeight_le_two_mul {x m r j κ b : ℕ} (hx : 3 ^ 8 ≤ x)
-    (hm : m ^ 2 ≤ 4 * x) (hr : r ≤ 3 * x ^ 5) (hj : j ≤ 2 * m)
-    (hκ : κ ≤ b) (hb : x ^ 42 ≤ b) : κ + (2 * j + 1) * r ^ 8 ≤ 2 * b := by
-  have h := (shiftedWeight_mem_Icc (κ := κ) hx hm hr (i := 2 * j) (by omega)).2
+/-- For a base weight at most `b`, shifted weights through index `4m` are at most `2b`
+when `b` dominates the shift scale. -/
+theorem shiftedWeight_le_two_mul {x m r i κ b : ℕ} (hx : 3 ^ 8 ≤ x)
+    (hm : m ^ 2 ≤ 4 * x) (hr : r ≤ 3 * x ^ 5) (hi : i ≤ 4 * m)
+    (hκ : κ ≤ b) (hb : x ^ 42 ≤ b) : κ + (i + 1) * r ^ 8 ≤ 2 * b := by
+  have h := (shiftedWeight_mem_Icc (κ := κ) hx hm hr hi).2
   exact h.trans (by simpa [two_mul] using Nat.add_le_add hκ hb)
 
 /-- At the two cutoff weights, a shift of index at most `4m` increases the logarithm by at most

@@ -34,21 +34,16 @@ variable {P : Parameters} {vacuumBound : ℝ≥0} {x : ℕ}
 theorem shiftedWeight_mem_Icc (D : AdmissibleData P vacuumBound x) (κ : ℕ) {i : ℕ}
     (hi : i ≤ 4 * 2 ^ D.e) :
     κ + (i + 1) * ((3 : ℕ) ^ D.e') ^ 8 ∈ Icc κ (κ + x ^ 42) := by
-  have hs := pow_le_pow_left₀ (by positivity : 0 ≤ (2 : ℝ) ^ D.e) D.length_mem.2 2
-  rw [mul_pow, sq_sqrt (Nat.cast_nonneg x)] at hs
-  norm_num at hs
-  have hm : ((2 : ℕ) ^ D.e) ^ 2 ≤ 4 * x := by exact_mod_cast hs
-  exact OneSidedBound.shiftedWeight_mem_Icc D.three_pow_eight_le_cutoff hm D.rank_mem.2 hi
+  exact OneSidedBound.shiftedWeight_mem_Icc D.three_pow_eight_le_cutoff
+    D.chainLength_sq_le D.rank_mem.2 hi
 
 /-- At or above the smaller cutoff weight, shifts through `4m` add at most `1/x` to the
 logarithm of the weight. In particular this holds for either branch of the cutoff weight. -/
 theorem log_shiftedWeight_le (D : AdmissibleData P vacuumBound x) {κ i : ℕ}
     (hκ : x * D.b / D.x₁ ≤ κ) (hi : i ≤ 4 * 2 ^ D.e) :
     log ((κ + (i + 1) * ((3 : ℕ) ^ D.e') ^ 8 : ℕ) : ℝ) ≤ log (κ : ℝ) + 1 / x := by
-  have hx : x ^ 44 ≤ D.x₁ :=
-    (pow_le_pow_right₀ D.x_pos (by decide : 44 ≤ (10 : ℕ) ^ 6)).trans D.pow_x_le_x₁
-  have h₁ : D.x₁ ^ 44 ≤ D.b :=
-    (pow_le_pow_right₀ D.x₁_pos (by decide : 44 ≤ (10 : ℕ) ^ 6)).trans D.pow_x₁_le_b
+  have hx := D.pow_x_le_x₁_of_le (by decide : 44 ≤ 10 ^ 6)
+  have h₁ := D.pow_x₁_le_b_of_le (by decide : 44 ≤ 10 ^ 6)
   have hbase : x ^ 43 ≤ κ := ((cutoffWeight_mem_Icc (k := 43) D.x_pos hx h₁).1).trans hκ
   have hshift := (D.shiftedWeight_mem_Icc 0 hi).2
   exact OneSidedBound.log_shiftedWeight_le hbase (by simpa only [zero_add] using hshift)
@@ -58,9 +53,7 @@ weights, taking shift index `2j` gives this bound through lift index `2m`. -/
 theorem shiftedWeight_le_two_mul (D : AdmissibleData P vacuumBound x) {κ i : ℕ}
     (hκ : κ ≤ D.b) (hi : i ≤ 4 * 2 ^ D.e) :
     κ + (i + 1) * ((3 : ℕ) ^ D.e') ^ 8 ≤ 2 * D.b := by
-  have hx : x ^ 42 ≤ D.x₁ :=
-    (pow_le_pow_right₀ D.x_pos (by decide : 42 ≤ (10 : ℕ) ^ 6)).trans D.pow_x_le_x₁
-  have h₁ : D.x₁ ≤ D.b := (Nat.le_self_pow (by decide) _).trans D.pow_x₁_le_b
-  exact (D.shiftedWeight_mem_Icc κ hi).2.trans (two_mul D.b ▸ Nat.add_le_add hκ (hx.trans h₁))
+  exact OneSidedBound.shiftedWeight_le_two_mul D.three_pow_eight_le_cutoff
+    D.chainLength_sq_le D.rank_mem.2 hi hκ (D.pow_x_le_b (by decide))
 
 end TauCeti.OneSidedBound.AdmissibleData

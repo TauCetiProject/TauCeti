@@ -135,12 +135,22 @@ theorem AdmissibleData.norm_πM {P : Parameters} {vacuumBound : ℝ≥0} {x : �
 
 namespace AdmissibleData
 
+/-- Powers of the initial cutoff up to the separation exponent are bounded by the second cutoff. -/
+theorem pow_x_le_x₁_of_le {P : Parameters} {vacuumBound : ℝ≥0} {x : ℕ}
+    (D : AdmissibleData P vacuumBound x) {n : ℕ} (hn : n ≤ 10 ^ 6) : x ^ n ≤ D.x₁ :=
+  (pow_le_pow_right₀ D.x_pos hn).trans D.pow_x_le_x₁
+
+/-- Powers of the second cutoff up to the separation exponent are bounded by the large cutoff. -/
+theorem pow_x₁_le_b_of_le {P : Parameters} {vacuumBound : ℝ≥0} {x : ℕ}
+    (D : AdmissibleData P vacuumBound x) {n : ℕ} (hn : n ≤ 10 ^ 6) : D.x₁ ^ n ≤ D.b :=
+  (pow_le_pow_right₀ D.x₁_pos hn).trans D.pow_x₁_le_b
+
 /-- The separation of the two larger cutoffs gives `4 * Real.log x₁ ≤ Real.log b`. -/
 theorem four_mul_log_x₁_le_log_b {P : Parameters} {vacuumBound : ℝ≥0} {x : ℕ}
     (D : AdmissibleData P vacuumBound x) : 4 * Real.log D.x₁ ≤ Real.log D.b := by
   have hx₁ : (0 : ℝ) < D.x₁ := Nat.cast_pos.mpr D.x₁_pos
   have hpow : (D.x₁ : ℝ) ^ 4 ≤ D.b := by
-    exact_mod_cast (pow_le_pow_right₀ D.x₁_pos (by decide : 4 ≤ 10 ^ 6)).trans D.pow_x₁_le_b
+    exact_mod_cast D.pow_x₁_le_b_of_le (by decide : 4 ≤ 10 ^ 6)
   exact Real.le_log_of_pow_le hx₁ hpow
 
 end AdmissibleData
@@ -148,8 +158,8 @@ end AdmissibleData
 /-- Powers of the initial cutoff up to the separation exponent are bounded by the large cutoff. -/
 theorem AdmissibleData.pow_x_le_b {P : Parameters} {vacuumBound : ℝ≥0} {x : ℕ}
     (D : AdmissibleData P vacuumBound x) {n : ℕ} (hn : n ≤ 10 ^ 6) : x ^ n ≤ D.b := calc
-  _ ≤ D.x₁ := (pow_le_pow_right₀ D.x_pos hn).trans D.pow_x_le_x₁
-  _ ≤ D.b := (Nat.le_self_pow (by decide) D.x₁).trans D.pow_x₁_le_b
+  _ ≤ D.x₁ := D.pow_x_le_x₁_of_le hn
+  _ ≤ D.b := by simpa using D.pow_x₁_le_b_of_le (by decide : 1 ≤ 10 ^ 6)
 
 namespace Parameters
 
@@ -195,6 +205,14 @@ end Parameters
 namespace AdmissibleData
 
 variable {P : Parameters} {vacuumBound : ℝ≥0} {x : ℕ}
+
+/-- The square of the dyadic chain length is at most four times the short cutoff. -/
+theorem chainLength_sq_le (D : AdmissibleData P vacuumBound x) :
+    ((2 : ℕ) ^ D.e) ^ 2 ≤ 4 * x := by
+  have hs := pow_le_pow_left₀ (by positivity : 0 ≤ (2 : ℝ) ^ D.e) D.length_mem.2 2
+  rw [mul_pow, sq_sqrt (Nat.cast_nonneg x)] at hs
+  norm_num at hs
+  exact_mod_cast hs
 
 /-- The scale of admissible data has logarithm at least `64`. -/
 theorem sixty_four_le_log_b (D : AdmissibleData P vacuumBound x) : 64 ≤ log (D.b : ℝ) :=
