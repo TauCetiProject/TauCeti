@@ -138,10 +138,11 @@ Subgroup invariants restrict along subgroup inclusions via `Rep.invariantsInclus
 * `Representation.prod_comp`, `Representation.directSum_comp`: restricting a direct sum along a
   homomorphism gives the direct sum of the restrictions.
 * `Representation.map_subtype_invariants_subrepresentation`,
-  `Representation.map_subtype_invariants_toRepresentation`,
-  `Representation.map_subtype_invariants_toRepresentation_comp`: the invariants of the restriction
-  to a `G`-stable submodule `W` (or a `Subrepresentation`, optionally restricted along a group
-  homomorphism) are `ρ.invariants ⊓ W`.
+  `Representation.map_subtype_invariants_toRepresentation`: the invariants of the restriction to a
+  `G`-stable submodule `W` (or a `Subrepresentation` `S`) are `ρ.invariants ⊓ W` (or
+  `ρ.invariants ⊓ S.toSubmodule`); after restricting along `φ : H →* G`
+  (`Representation.map_subtype_invariants_toRepresentation_comp`), they are
+  `(ρ.comp φ).invariants ⊓ S.toSubmodule`.
 * `Representation.invariantsSubrepresentation`: the invariants `V^G` as a subrepresentation, on
   which `G` acts trivially (`instIsTrivialToRepresentationInvariantsSubrepresentation`); it is
   `⊤` exactly when the action is trivial (`invariantsSubrepresentation_eq_top_iff`).
