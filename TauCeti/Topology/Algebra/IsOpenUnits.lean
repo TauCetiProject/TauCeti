@@ -16,7 +16,10 @@ public import Mathlib.Topology.Connected.LocallyPathConnected
 
 A topological monoid `M` has open units (`IsOpenUnits M`) when `Units.val : Mˣ → M` is an open
 embedding: the units are open and inversion is continuous on them for the subspace topology.
-In a monoid with zero with open units, `Ring.inverse` is therefore continuous at every unit.
+In a monoid with zero with open units, `Ring.inverse` is therefore continuous at every unit, but
+it jumps to `0` at the boundary of the open set of units. When the nonunits also form an open set,
+as in a complete discretely valued ring such as `ℤ_p`, there is no such boundary and
+`Ring.inverse` is continuous everywhere.
 The property passes along embeddings: a monoid embedded in one with open units has open units as
 soon as its own units form an open subset.
 
@@ -30,6 +33,8 @@ governs the limit of a stationary iteration `x ↦ G x + c`.
 
 * `IsOpenUnits.continuousAt_ringInverse`: `Ring.inverse` is continuous at every unit of a ring
   with open units.
+* `IsOpenUnits.continuous_ringInverse_of_isOpen_nonunits`: `Ring.inverse` is continuous when
+  moreover the nonunits form an open set.
 * `IsOpenUnits.of_isEmbedding`: a monoid embedding into a monoid with open units whose units
   form an open subset has open units.
 * `Units.instLocallyPathConnectedSpace`: the units of a locally path-connected monoid with open
@@ -76,6 +81,18 @@ theorem IsOpenUnits.continuousAt_ringInverse (u : Rˣ) : ContinuousAt Ring.inver
     exact Ring.inverse_unit v
   rw [this]
   exact Units.continuous_coe_inv.continuousAt
+
+/-- If the nonunits of a monoid with zero with open units form an open set, then `Ring.inverse` is
+continuous: it is continuous at every unit, and locally zero at every nonunit. -/
+theorem IsOpenUnits.continuous_ringInverse_of_isOpen_nonunits (h : IsOpen {x : R | ¬IsUnit x}) :
+    Continuous (Ring.inverse : R → R) := by
+  refine continuous_iff_continuousAt.mpr fun x ↦ ?_
+  by_cases hx : IsUnit x
+  · obtain ⟨u, rfl⟩ := hx
+    exact continuousAt_ringInverse u
+  · have hx' : Ring.inverse =ᶠ[𝓝 x] fun _ ↦ (0 : R) :=
+      mem_of_superset (h.mem_nhds hx) fun y hy ↦ Ring.inverse_non_unit y hy
+    exact continuousAt_const.congr hx'.symm
 
 section Ring
 

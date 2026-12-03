@@ -65,6 +65,9 @@ valid for every `s`, is the form from which the growth of hypergeometric coeffic
 * `Real.Gamma_nat_add_half_eq_factorial`, `Complex.Gamma_natCast_add_half_eq_factorial` —
   `Γ(n + 1 / 2) = (2 n)! √π / (4 ^ n n!)`.
 * `Real.Gamma_three_halves` — `Γ(3 / 2) = √π / 2`.
+* `Complex.Gamma_one_half_eq_sqrt`, `Complex.Gamma_natCast_add_one_add_half` — the complex
+  values `Γ(1 / 2) = √π` and `Γ(k + 1 + 1 / 2) = (2 k + 1)‼ √π / 2 ^ (k + 1)`, with the real
+  square root.
 * `Real.isEquivalent_Gamma_natCast_add_one_add` — `Γ(n + 1 + s) ~ n ^ s * n!` as `n → ∞`.
 * `Real.tendsto_Gamma_natCast_add_div_Gamma_natCast_add_atTop` — `Γ(n + a) / Γ(n + b) → 0` for
   `a < b`.
@@ -72,6 +75,7 @@ valid for every `s`, is the form from which the growth of hypergeometric coeffic
 * `Complex.ne_neg_natCast_of_re_pos`, `Complex.Gamma_ne_zero_of_im_ne_zero` — parameters with
   positive real part or nonzero imaginary part avoid `−ℕ`, so `Complex.Gamma` does not vanish off
   the real axis.
+* `Complex.Gamma_natCast_div_two_ne_zero` — `Γ(n/2) ≠ 0` for `n ≠ 0`.
 * `Complex.inv_Gamma_eq_ascPochhammer_mul_inv_Gamma_add` and
   `Real.inv_Gamma_eq_ascPochhammer_mul_inv_Gamma_add` — the pole-free reciprocal identity
   `(Γ s)⁻¹ = s (s + 1) ⋯ (s + n - 1) (Γ(s + n))⁻¹`, valid at every `s`.
@@ -299,6 +303,25 @@ theorem Gamma_natCast_add_half_eq_factorial (n : ℕ) :
   push_cast at h
   exact h
 
+open scoped Real in
+/-- `Γ(1 / 2) = √π` with the real square root, the complex form of `Real.Gamma_one_half_eq`
+(Mathlib's `Complex.Gamma_one_half_eq` states it with the power `π ^ (1 / 2)`). -/
+theorem Gamma_one_half_eq_sqrt : Gamma (1 / 2) = √π := by
+  have h := congrArg ((↑) : ℝ → ℂ) Real.Gamma_one_half_eq
+  rw [← Gamma_ofReal] at h
+  push_cast at h
+  exact h
+
+open scoped Nat Real in
+/-- The complex half-integer value `Γ(k + 1 + 1 / 2) = (2 k + 1)‼ √π / 2 ^ (k + 1)`, the complex
+form of `Real.Gamma_nat_add_one_add_half`. -/
+theorem Gamma_natCast_add_one_add_half (k : ℕ) :
+    Gamma (k + 1 + 1 / 2) = (2 * k + 1 : ℕ)‼ * √π / 2 ^ (k + 1) := by
+  have h := congrArg ((↑) : ℝ → ℂ) (Real.Gamma_nat_add_one_add_half k)
+  rw [← Gamma_ofReal] at h
+  push_cast at h
+  exact h
+
 /-- `Γ(c + k) = (c)ₖ Γ(c)` for `c` off the poles of `Γ`. -/
 theorem Gamma_add_natCast_eq_ascPochhammer_eval_mul {c : ℂ} (hc : ∀ m : ℕ, c ≠ -m) (k : ℕ) :
     Gamma (c + k) = (ascPochhammer ℂ k).eval c * Gamma c := by
@@ -324,6 +347,12 @@ theorem eventually_ne_neg_natCast {s : ℂ} (hs : ∀ m : ℕ, s ≠ -(m : ℂ))
 /-- `Complex.Gamma` does not vanish off the real axis. -/
 theorem Gamma_ne_zero_of_im_ne_zero {z : ℂ} (hz : z.im ≠ 0) : Gamma z ≠ 0 :=
   Gamma_ne_zero fun n hn ↦ hz (by simp [hn])
+
+/-- `Γ(n/2) ≠ 0` for every positive integer `n`: the real part `n/2` is positive. -/
+theorem Gamma_natCast_div_two_ne_zero {n : ℕ} (hn : n ≠ 0) : Gamma ((n : ℂ) / 2) ≠ 0 :=
+  Gamma_ne_zero_of_re_pos (by
+    rw [div_ofNat_re, natCast_re]
+    exact div_pos (by exact_mod_cast Nat.pos_of_ne_zero hn) two_pos)
 
 /-- The reciprocal Gamma function satisfies `(Γ s)⁻¹ = s (s + 1) ⋯ (s + n - 1) (Γ(s + n))⁻¹`
 for every complex `s`, including at the nonpositive integer poles where `(Γ s)⁻¹ = 0`. -/

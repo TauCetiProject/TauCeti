@@ -252,14 +252,14 @@ noncomputable def BialgEquiv.mapDomainContinuousMulEquiv (e : H₁ ≃ₐc[k] H�
 
 /-- As a function, `mapDomainContinuousMulEquiv` is the pre-composition map `BialgHom.mapDomain`. -/
 theorem BialgEquiv.coe_mapDomainContinuousMulEquiv (e : H₁ ≃ₐc[k] H₂) :
-    ⇑(e.mapDomainContinuousMulEquiv (R := R)) = BialgHom.mapDomain (A := R) (e : H₁ →ₐc[k] H₂) :=
+    ⇑(e.mapDomainContinuousMulEquiv (R := R)) = BialgHom.mapDomain (A := R) e.toBialgHom :=
   funext e.mapDomainMulEquiv_apply
 
 /-- The forward map of `mapDomainContinuousMulEquiv` is pre-composition with `e`. -/
 @[simp]
 theorem BialgEquiv.mapDomainContinuousMulEquiv_apply (e : H₁ ≃ₐc[k] H₂)
     (x : WithConv (H₂ →ₐ[k] R)) :
-    e.mapDomainContinuousMulEquiv x = BialgHom.mapDomain (e : H₁ →ₐc[k] H₂) x :=
+    e.mapDomainContinuousMulEquiv x = BialgHom.mapDomain e.toBialgHom x :=
   e.mapDomainMulEquiv_apply x
 
 /-- The inverse map of `mapDomainContinuousMulEquiv` is pre-composition with `e.symm`. -/
@@ -267,7 +267,7 @@ theorem BialgEquiv.mapDomainContinuousMulEquiv_apply (e : H₁ ≃ₐc[k] H₂)
 theorem BialgEquiv.mapDomainContinuousMulEquiv_symm_apply (e : H₁ ≃ₐc[k] H₂)
     (x : WithConv (H₁ →ₐ[k] R)) :
     (e.mapDomainContinuousMulEquiv (R := R)).symm x =
-      BialgHom.mapDomain (e.symm : H₂ →ₐc[k] H₁) x :=
+      BialgHom.mapDomain e.symm.toBialgHom x :=
   e.mapDomainMulEquiv_symm_apply x
 
 /-- Forgetting continuity from `BialgEquiv.mapDomainContinuousMulEquiv` recovers

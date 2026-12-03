@@ -417,7 +417,7 @@ theorem cohomologyMap_subtypeVal_univ_apply_eq_zero_iff {n : ℕ} {c : cohomolog
     (cohomologyMap R M (ContinuousMap.subtypeVal (Set.univ : Set X)) n).hom c = 0 ↔ c = 0 :=
   -- The inclusion of `Set.univ` has the continuous inverse `(Homeomorph.Set.univ X).symm`.
   map_eq_zero_iff _ (injective_cohomologyMap_of_comp_eq_id
-    (g := (Homeomorph.Set.univ X).symm) (ContinuousMap.ext fun _ ↦ rfl) n)
+    (g := (Homeomorph.Set.univ X).symm.toContinuousMap) (ContinuousMap.ext fun _ ↦ rfl) n)
 
 variable {R M} in
 /-- If the cocycle `z` is represented by `φ`, then its pullback along `f` is represented by

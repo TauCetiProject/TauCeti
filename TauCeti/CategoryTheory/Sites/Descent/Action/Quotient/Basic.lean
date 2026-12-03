@@ -16,6 +16,8 @@ public import TauCeti.CategoryTheory.Sites.Descent.Yoneda
 `ModObj.actionQuotient` applies `TauCeti.Stack.stackification` to `ModObj.actionCategory`.
 The projection `ModObj.actionQuotient.π` is locally essentially surjective, and
 `ModObj.actionQuotient.homEquiv` identifies arrows between embedded points with action labels.
+The identifications `ModObj.actionQuotient.πAppIso` of the values of `π` with embedded points are
+compatible with restriction (`ModObj.actionQuotient.π_naturality_hom_app_comp_map_πAppIso_hom`).
 
 ## References
 
@@ -206,6 +208,108 @@ theorem πAppIso_hom (x : T ⟶ X) :
       (pointPullbackIso J (𝟙 X) x).hom ≫
         eqToHom (congrArg (point J (G := G)) (Category.comp_id x)) :=
   (rfl)
+
+omit [CartesianMonoidalCategory C] [HasPullbacks C] in
+private lemma objEquiv_symm' (x : T ⟶ X) :
+    Pseudofunctor.ofPresheaf.objEquiv.{max (v + 1) u} (P := yoneda.obj X) (op T)
+      ((Pseudofunctor.ofPresheaf.objEquiv.{max (v + 1) u} (P := yoneda.obj X) (op T)).symm x) =
+        x :=
+  rfl
+
+omit [CartesianMonoidalCategory C] [HasPullbacks C] in
+private lemma objEquiv_map_symm' (x : T ⟶ X) (f : V ⟶ T) :
+    Pseudofunctor.ofPresheaf.objEquiv.{max (v + 1) u} (P := yoneda.obj X) (op V)
+      (((Pseudofunctor.ofPresheaf.{max (v + 1) u} (yoneda.obj X)).map f.op.toLoc).toFunctor.obj
+        ((Pseudofunctor.ofPresheaf.objEquiv.{max (v + 1) u} (P := yoneda.obj X) (op T)).symm x)) =
+      f ≫ x :=
+  rfl
+
+omit [CartesianMonoidalCategory C] [HasPullbacks C] in
+private lemma op_toLoc_as_unop {A B : C} (f : A ⟶ B) : f.op.toLoc.as.unop = f :=
+  rfl
+
+-- The naturality of `N.inv` moves `Pf.map (E.map _)` and the `eqToHom` past `N.inv`, after which
+-- `hc` rewrites the first three factors. Stated for arbitrary functors, since the goal it is
+-- applied to is not type correct at implicit transparency, so `rw` cannot do this in place.
+omit [HasPullbacks C] [CartesianMonoidalCategory C] [MonObj G] [ModObj G X] in
+private lemma comp_map_eqToHom_naturality {A A' O O' : Type*} [Category A] [Category A']
+    [Category O] [Category O']
+    (E : A ⥤ O) (E' : A' ⥤ O') (Pf : O ⥤ O') (Ff : A ⥤ A') (N : Ff ⋙ E' ≅ E ⋙ Pf)
+    {S : O'} {B : O} {m0 m1 m2 : A} {n3 k : A'} (Cm : S ⟶ Pf.obj B) (n1 : B ⟶ E.obj m0)
+    (φ1 : m0 ⟶ m1) (h : m1 = m2) (φ3 : Ff.obj m2 ⟶ n3) (nfx : S ⟶ E'.obj k)
+    (mc : k ⟶ Ff.obj m0) (hc : Cm ≫ Pf.map n1 ≫ N.inv.app m0 = nfx ≫ E'.map mc) :
+    Cm ≫ ((Pf.map n1 ≫ Pf.map (E.map φ1)) ≫ Pf.map (eqToHom (congrArg E.obj h))) ≫
+        N.inv.app m2 ≫ E'.map φ3 =
+      nfx ≫ E'.map (mc ≫ Ff.map (φ1 ≫ eqToHom h) ≫ φ3) := by
+  subst h
+  have hn := N.inv.naturality φ1
+  simp only [Functor.comp_map] at hn
+  simp only [eqToHom_refl, Functor.map_id, Category.comp_id, Category.assoc, reassoc_of% hn,
+    reassoc_of% hc, Functor.map_comp]
+
+-- An `eqToHom` between images of `E'` is the image of an `eqToHom`; for the same reason as above.
+omit [HasPullbacks C] [CartesianMonoidalCategory C] [MonObj G] [ModObj G X] in
+private lemma comp_map_comp_eqToHom {A' O' : Type*} [Category A'] [Category O'] (E' : A' ⥤ O')
+    {S : O'}
+    {k n m : A'} (nfx : S ⟶ E'.obj k) (ψ : k ⟶ n) (h : n = m) :
+    (nfx ≫ E'.map ψ) ≫ eqToHom (congrArg E'.obj h) = nfx ≫ E'.map (ψ ≫ eqToHom h) := by
+  subst h
+  simp
+
+/-- The identifications `πAppIso x : π(x) ≅ point x` are compatible with restriction: the
+naturality isomorphism of `π` at `x` along `f`, followed by the restriction of `πAppIso x` and
+`pointPullbackIso x f`, is `πAppIso (f ≫ x)`. -/
+theorem π_naturality_hom_app_comp_map_πAppIso_hom (x : T ⟶ X) (f : V ⟶ T) :
+    ((π J (G := G) (X := X)).naturality f.op.toLoc).hom.toNatTrans.app
+        ((Pseudofunctor.ofPresheaf.objEquiv.{max (v + 1) u} (P := yoneda.obj X) (op T)).symm x) ≫
+      ((actionQuotient G X J).map f.op.toLoc).toFunctor.map (πAppIso J x).hom ≫
+        (pointPullbackIso J x f).hom = (πAppIso J (f ≫ x)).hom := by
+  simp only [π, Pseudofunctor.yonedaPullbackObj_naturality,
+    Pseudofunctor.yonedaPullbackNaturality_hom_toNatTrans_app,
+    stackification_mapComp'_hom_toNatTrans_app, πAppIso_hom, pointPullbackIso_hom]
+  dsimp only [objEquiv_symm', objEquiv_map_symm', op_toLoc_as_unop]
+  -- The objects of the descent categories appear both as fibres of `[X/G]` and as `Obj`, whose
+  -- categories agree only up to unfolding, so these rewrites are by `erw`.
+  erw [eqToHom_refl, eqToHom_refl, Category.id_comp, Category.id_comp, Functor.map_comp,
+    Functor.map_comp]
+  -- The left side is now the pullback along `f` of the naturality of `toStackification` at `x`,
+  -- composed with restricted `eqToHom`s, and `toStackificationNatIso f`. Moving the `eqToHom`s
+  -- past `toStackificationNatIso f` and applying the composition condition of the naturality
+  -- isomorphisms turns it into `(toStackificationNatIso (f ≫ x)).inv.app _ ≫ (toObjFunctor V).map
+  -- (mapComp' ≫ _ ≫ _)`. The side goal `?h` is the equation `x ≫ 𝟙 X = x` behind the `eqToHom`.
+  refine (comp_map_eqToHom_naturality (Obj.toObjFunctor.{v} J (actionCategory G X) T)
+    (Obj.toObjFunctor.{v} J (actionCategory G X) V) (Obj.pullFunctor J (actionCategory G X) f)
+    ((actionCategory G X).map f.op.toLoc).toFunctor
+    (toStackificationNatIso.{v} J (actionCategory G X) f) _ _ _ ?h _ _ _
+    (pullFunctorComp_hom_app_comp_toStackificationNatIso_inv_app.{v} J
+      (actionCategory G X) x f _)).trans ?_
+  · exact congrArg _ (Category.comp_id x)
+  -- Fold the final `eqToHom` of the right side into `(toObjFunctor V).map`; it remains to compare
+  -- the two morphisms of `(actionCategory G X).obj (.mk (op V))` inside `(toObjFunctor V).map`.
+  refine Eq.trans ?_ (comp_map_comp_eqToHom _ _ _ (congrArg _ (Category.comp_id (f ≫ x)))).symm
+  congr 2
+  -- `mapComp'` of the promoted presheaf `actionCategory` is an `eqToIso`; the two morphisms are
+  -- then compared through their labels.
+  have hcomp : (actionCategory G X).mapComp' x.op.toLoc f.op.toLoc (f ≫ x).op.toLoc =
+      eqToIso ((actionCategoryFunctor G X).map_comp x.op f.op) := by
+    rw [Pseudofunctor.mapComp', PrelaxFunctor.map₂Iso_eqToIso, Functor.toPseudofunctor'_mapComp]
+    exact eqToIso_trans _ _
+  apply Functor.Elements.hom_ext
+  rw [hcomp]
+  simp only [eqToIso.hom, Cat.eqToHom_app]
+  -- The points `ActionCategory.objEquiv _ _ x` are objects of `ActionCategory (V ⟶ G) (V ⟶ X)`,
+  -- which is the fibre `(actionCategory G X).obj (.mk (op V))` only after unfolding
+  -- `actionCategoryFunctor` and `Cat.of`. The goal is therefore not type correct at implicit
+  -- transparency, and the `ActionCategory` label lemmas are applied by `erw`.
+  erw [ActionCategory.comp_hom, ActionCategory.comp_hom, ActionCategory.comp_hom,
+    ActionCategory.map_map_hom, ActionCategory.comp_hom]
+  erw [ActionCategory.eqToHom_hom, ActionCategory.eqToHom_hom, ActionCategory.eqToHom_hom,
+    ActionCategory.eqToHom_hom, ActionCategory.eqToHom_hom, ActionCategory.eqToHom_hom]
+  -- The goal is now `1 * (f ≫ (1 * 1)) * 1 = 1 * 1` in the monoid `V ⟶ G`, but with its
+  -- monoid structure still that of the labels of the fibre, so it is closed by `exact`.
+  have h1 : (1 : V ⟶ G) * (f ≫ ((1 : T ⟶ G) * 1)) * 1 = (1 : V ⟶ G) * 1 := by
+    rw [mul_one, mul_one, one_mul, mul_one, MonObj.comp_one]
+  exact h1
 
 /-- Every quotient object is locally in the essential image of the projection
 (cf. the construction in Stacks, Lemmas 044R and 044S). -/
