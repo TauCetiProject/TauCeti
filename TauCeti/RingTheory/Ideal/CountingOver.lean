@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Data.Set.Card
 public import TauCeti.RingTheory.Ideal.LiesOver
+import TauCeti.RingTheory.Ideal.Contraction
 
 /-!
 # Bounds on the number of primes in towers
@@ -57,11 +58,8 @@ theorem ncard_primesOver_le_ncard_primesOver_of_tower {R S T : Type*} [CommRing 
     [Algebra.IsIntegral S T] [FaithfulSMul S T]
     (p : Ideal R) (hT : (p.primesOver T).Finite) :
     (p.primesOver S).ncard ≤ (p.primesOver T).ncard := by
-  have h_sub : p.primesOver S ⊆ Ideal.under S '' p.primesOver T := by
-    rintro P ⟨_, _⟩
-    obtain ⟨⟨Q, _, _⟩⟩ := nonempty_primesOver (S := T) P
-    have : Q.LiesOver p := .trans Q P p
-    exact ⟨Q, ⟨inferInstance, inferInstance⟩, (LiesOver.over (P := Q) (p := P)).symm⟩
-  exact (Set.ncard_le_ncard h_sub (hT.image _)).trans (Set.ncard_image_le hT)
+  rw [← image_comap_primesOver p (IsScalarTower.toAlgHom R S T)
+    (FaithfulSMul.algebraMap_injective S T) Algebra.IsIntegral.isIntegral]
+  exact Set.ncard_image_le hT
 
 end Ideal
