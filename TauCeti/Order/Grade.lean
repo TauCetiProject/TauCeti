@@ -10,6 +10,7 @@ public import Mathlib.Order.Grade
 public import Mathlib.Data.Finset.Basic
 
 import Mathlib.Data.Finset.Max
+import Mathlib.Logic.Embedding.Set
 import TauCeti.Order.Pi
 
 /-!
@@ -27,6 +28,9 @@ maxima as an upper bound for this rank.
 
 ## Main results
 
+* `TauCeti.exists_embedding_grade_add_one_of_injective_of_covBy`: an injective map sending each
+  element to a cover restricts to an embedding into the next grade.
+
 * `Finset.exists_mem_grade_eq_of_covBy`: along a saturated finite set in an `ℕ`-graded order, the
   grade takes every value between the grades of two comparable elements.
 * `Pi.gradeOrder`, `Pi.gradeMinOrder`: the coordinate-sum grading of a finite product.
@@ -40,6 +44,17 @@ public section
 theorem CovBy.grade_eq_add_one {α : Type*} [Preorder α] [GradeOrder ℕ α]
     {a b : α} (h : a ⋖ b) : grade ℕ b = grade ℕ a + 1 :=
   (Nat.covBy_iff_add_one_eq.mp (h.grade ℕ)).symm
+
+/-- An injective map sending each element of grade `i` to an element covering it restricts
+to an embedding into grade `i + 1` with the same underlying values. -/
+theorem TauCeti.exists_embedding_grade_add_one_of_injective_of_covBy {α : Type*}
+    [Preorder α] [GradeOrder ℕ α] {i : ℕ} {f : {x : α // grade ℕ x = i} → α}
+    (hf : Function.Injective f) (hcover : ∀ x, x.val ⋖ f x) :
+    ∃ e : {x : α // grade ℕ x = i} ↪ {y : α // grade ℕ y = i + 1},
+      ∀ x, (e x).val = f x := by
+  have hgrade (x : {x : α // grade ℕ x = i}) : grade ℕ (f x) = i + 1 :=
+    (hcover x).grade_eq_add_one.trans (congrArg (· + 1) x.property)
+  exact ⟨Function.Embedding.codRestrict {y | grade ℕ y = i + 1} ⟨f, hf⟩ hgrade, fun _ ↦ rfl⟩
 
 namespace Finset
 
