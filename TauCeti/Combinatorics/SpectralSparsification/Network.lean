@@ -12,7 +12,8 @@ public import Mathlib.Analysis.Matrix.Order
 # Spectral approximation of electrical networks
 
 We use `TauCeti.ElectricalNetwork` and its Laplacian from the electrical network library.
-`TauCeti.ElectricalNetwork.reweight` scales conductances by factors on unordered pairs.
+A constant reweighting gives an approximation when its factor differs from one by at most
+the tolerance (`isApprox_reweight_const`).
 `TauCeti.SpectralSparsification.IsApprox` compares the Laplacians in Mathlib's Loewner order.
 -/
 
@@ -20,39 +21,38 @@ public section
 
 open scoped MatrixOrder NNReal
 
-namespace TauCeti
+namespace TauCeti.SpectralSparsification
 
 variable {V : Type*}
 
-/-- Multiply each conductance of `N` by the nonnegative factor `w` on its unordered pair
-of endpoints, including loops. -/
-def ElectricalNetwork.reweight (N : ElectricalNetwork V) (w : Sym2 V → ℝ≥0) :
-    ElectricalNetwork V where
-  cond x y := (w s(x, y) : ℝ) * N.cond x y
-  symm x y := congrArg₂ (· * ·) (congrArg (fun p => (w p : ℝ)) Sym2.eq_swap) (N.symm x y)
-  nonneg x y := mul_nonneg (w s(x, y)).coe_nonneg (N.nonneg x y)
-
-/-- The conductance of `N.reweight w` is the original conductance scaled by the factor
-for its unordered pair. -/
-@[simp]
-theorem ElectricalNetwork.reweight_cond (N : ElectricalNetwork V) (w : Sym2 V → ℝ≥0) (x y : V) :
-    (N.reweight w).cond x y = (w s(x, y) : ℝ) * N.cond x y := (rfl)
-
-namespace SpectralSparsification
-
+open scoped Classical in
 /-- The network `H` is an `ε`-spectral approximation of `N` when its Laplacian lies between
 `(1 - ε) • N.laplacian` and `(1 + ε) • N.laplacian` in Loewner order. See Spielman,
 *Spectral and Algebraic Graph Theory*, §32.2. -/
-def IsApprox [Fintype V] [DecidableEq V] (ε : ℝ) (N H : ElectricalNetwork V) : Prop :=
+def IsApprox [Fintype V] (ε : ℝ) (N H : ElectricalNetwork V) : Prop :=
   (1 - ε) • N.laplacian ≤ H.laplacian ∧ H.laplacian ≤ (1 + ε) • N.laplacian
 
+-- Deliberately not `@[simp]`: simp should preserve `IsApprox` in goals and hypotheses.
 /-- Spectral approximation is equivalent to the two Loewner bounds on `H.laplacian`
 relative to `N.laplacian`. -/
-@[simp]
-theorem isApprox_iff [Fintype V] [DecidableEq V] (ε : ℝ) (N H : ElectricalNetwork V) :
+theorem isApprox_iff [Fintype V] [d : DecidableEq V] (ε : ℝ) (N H : ElectricalNetwork V) :
     IsApprox ε N H ↔
-      (1 - ε) • N.laplacian ≤ H.laplacian ∧ H.laplacian ≤ (1 + ε) • N.laplacian := Iff.rfl
+      (1 - ε) • N.laplacian ≤ H.laplacian ∧ H.laplacian ≤ (1 + ε) • N.laplacian := by
+  have hd : d = fun x y => Classical.propDecidable (x = y) := Subsingleton.elim _ _
+  rw [hd]
+  exact Iff.rfl
 
-end SpectralSparsification
+/-- Scaling all conductances by a constant `c` gives a spectral approximation of the original
+network if `c` differs from one by at most the tolerance. -/
+theorem isApprox_reweight_const [Fintype V] (N : ElectricalNetwork V) {ε : ℝ} {c : ℝ≥0}
+    (h : |(c : ℝ) - 1| ≤ ε) : IsApprox ε N (N.reweight fun _ => c) := by
+  classical
+  rw [isApprox_iff, N.laplacian_reweight_const]
+  obtain ⟨hl, hu⟩ := abs_le.mp h
+  constructor
+  · rw [Matrix.le_iff, ← sub_smul]
+    exact N.posSemidef_laplacian.smul (by linarith)
+  · rw [Matrix.le_iff, ← sub_smul]
+    exact N.posSemidef_laplacian.smul (by linarith)
 
-end TauCeti
+end TauCeti.SpectralSparsification
