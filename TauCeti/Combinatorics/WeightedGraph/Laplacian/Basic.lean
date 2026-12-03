@@ -33,6 +33,8 @@ on an arbitrary vertex type; the degree and the Laplacians require `[Fintype V]`
 
 ## Main results
 
+* `TauCeti.WeightedGraph.isHermitian_normalizedLaplacian`: the normalized Laplacian of a
+  symmetric weight matrix is symmetric.
 * `SimpleGraph.laplacian_adjMatrix`: for a simple graph `G`, the Laplacian of its adjacency
   matrix is Mathlib's `G.lapMatrix ℝ`.
 * `TauCeti.WeightedGraph.laplacian_mulVec_apply`: `(L f) i = ∑ j, W i j * (f i - f j)`, and hence
@@ -61,7 +63,10 @@ degree of a map of manifolds. The lemmas `isWeightedGraph_adjMatrix`, `degree_ad
 `laplacian_adjMatrix` and `positiveGraph_adjMatrix`, whose first explicit argument is a simple
 graph, live in the namespace `SimpleGraph`.
 
-The file was written from scratch, with AI assistance (Claude).
+The definitions and original lemmas were written from scratch, with AI assistance (Claude).
+The degree-zero Laplacian lemmas and normalized-Laplacian symmetry and scaling lemmas are
+adapted from `ASGT/StandIns/KernelsAndSpectralMethods.lean` of lean-ASGT
+(<https://github.com/bjbraams/lean-ASGT>), with AI assistance (Claude).
 
 ## References
 
@@ -162,6 +167,22 @@ constant vector. -/
 theorem isSymm_laplacian {W : Matrix V V ℝ} (hW : W.IsSymm) : (laplacian W).IsSymm :=
   (isSymm_diagonal _).sub hW
 
+/-- A vertex of degree `0` whose weights are nonnegative gives a zero row of the Laplacian. -/
+theorem laplacian_apply_of_degree_eq_zero_left {W : Matrix V V ℝ} {i : V} (hW : ∀ k, 0 ≤ W i k)
+    (h : degree W i = 0) (j : V) : laplacian W i j = 0 := by
+  rw [degree_def] at h
+  have hW0 : ∀ k, W i k = 0 := fun k ↦ (sum_eq_zero_iff_of_nonneg fun k _ ↦ hW k).1 h k (mem_univ k)
+  rcases eq_or_ne i j with rfl | hij
+  · simp [degree_def, hW0]
+  · simp [hij, hW0]
+
+/-- For a symmetric weight matrix, a vertex of degree `0` whose weights are nonnegative gives a
+zero column of the Laplacian. -/
+theorem laplacian_apply_of_degree_eq_zero_right {W : Matrix V V ℝ} (hW : W.IsSymm) {j : V}
+    (hW' : ∀ k, 0 ≤ W j k) (h : degree W j = 0) (i : V) : laplacian W i j = 0 := by
+  rw [(isSymm_laplacian hW).apply j i]
+  exact laplacian_apply_of_degree_eq_zero_left hW' h i
+
 /-- **Green's identity**: for a symmetric weight matrix, the Laplacian pairing of two functions is
 half the weighted sum of the products of their differences,
 `f ⬝ᵥ L g = ½ ∑ᵢ ∑ⱼ Wᵢⱼ (fᵢ - fⱼ)(gᵢ - gⱼ)`. In particular the quadratic form `f ⬝ᵥ L f` is half
@@ -221,6 +242,27 @@ theorem normalizedLaplacian_def (W : Matrix V V ℝ) :
 theorem normalizedLaplacian_apply (W : Matrix V V ℝ) (i j : V) :
     normalizedLaplacian W i j = (√(degree W i))⁻¹ * laplacian W i j * (√(degree W j))⁻¹ := by
   simp [normalizedLaplacian_def, diagonal_mul, mul_diagonal]
+
+/-- The normalized Laplacian of a symmetric weight matrix is symmetric. -/
+theorem isHermitian_normalizedLaplacian {W : Matrix V V ℝ} (hW : W.IsSymm) :
+    (normalizedLaplacian W).IsHermitian := by
+  simpa [normalizedLaplacian_def] using isHermitian_conjTranspose_mul_mul
+    (diagonal fun i ↦ (√(degree W i))⁻¹) (isHermitian_iff_isSymm.2 (isSymm_laplacian hW))
+
+/-- For a weighted graph, the normalized Laplacian is `diag(s) L diag(s)` for every scaling `s`
+with `s i = (√dᵢ)⁻¹` at the vertices of nonzero degree: the rows and columns of `L` at the
+vertices of degree `0` vanish, so the values of `s` there do not matter. -/
+theorem normalizedLaplacian_eq_diagonal_mul_laplacian_mul_diagonal {W : Matrix V V ℝ}
+    (hW : IsWeightedGraph W)
+    {s : V → ℝ} (hs : ∀ i, degree W i ≠ 0 → s i = (√(degree W i))⁻¹) :
+    normalizedLaplacian W = diagonal s * laplacian W * diagonal s := by
+  ext i j
+  rw [normalizedLaplacian_apply, mul_diagonal, diagonal_mul]
+  by_cases hi : degree W i = 0
+  · simp [laplacian_apply_of_degree_eq_zero_left (hW.nonneg i) hi]
+  by_cases hj : degree W j = 0
+  · simp [laplacian_apply_of_degree_eq_zero_right hW.symm (hW.nonneg j) hj]
+  rw [hs i hi, hs j hj]
 
 /-- The normalized Laplacian of the zero matrix is zero. -/
 @[simp] theorem normalizedLaplacian_zero : normalizedLaplacian (0 : Matrix V V ℝ) = 0 := by
