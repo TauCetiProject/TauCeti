@@ -31,6 +31,14 @@ def IsTwoGraph (Δ : Set (Finset V)) : Prop :=
   (∀ t ∈ Δ, t.card = 3) ∧
     ∀ s : Finset V, s.card = 4 → Even {t | t ⊆ s ∧ t ∈ Δ}.ncard
 
+/-- `IsTwoGraph Δ` holds exactly when every member of `Δ` is a triple and each four-element
+vertex set contains an even number of members of `Δ`. -/
+@[simp]
+theorem isTwoGraph_iff {Δ : Set (Finset V)} :
+    IsTwoGraph Δ ↔ (∀ t ∈ Δ, t.card = 3) ∧
+      ∀ s : Finset V, s.card = 4 → Even {t | t ⊆ s ∧ t ∈ Δ}.ncard :=
+  Iff.rfl
+
 end TauCeti
 
 namespace SimpleGraph
@@ -40,7 +48,7 @@ variable {V : Type*}
 /-- The odd triples of `G` form a two-graph. -/
 theorem isTwoGraph_oddTripleSet (G : SimpleGraph V) : TauCeti.IsTwoGraph G.oddTripleSet := by
   classical
-  refine ⟨fun _ ht => (mem_oddTripleSet.mp ht).1, ?_⟩
+  refine TauCeti.isTwoGraph_iff.mpr ⟨fun _ ht => (mem_oddTripleSet.mp ht).1, ?_⟩
   intro s hs
   let edgeCount (t : Finset V) := (G.edgeSet ∩ (t : Set V).sym2).ncard
   let triples := s.powersetCard 3
