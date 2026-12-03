@@ -71,9 +71,11 @@ private theorem exists_shift_of_isInvariant {k κ ι G B K L Ω : Type*} [CommRi
     ∃ τ : G, ∀ (σ : G) (i : ι), ψ (b σ i) = u * φ (b (τ * σ) i) := by
   let w : G × ι → integralClosure L Ω := fun p ↦ ⟨t⁻¹ * j (b p.fst p.snd), hw_int p.fst p.snd⟩
   have h_eq : t • algebraMap (integralClosure L Ω) Ω ∘ w = j ∘ Function.uncurry b :=
-    funext fun p ↦ mul_inv_cancel_left₀ ht.ne_zero _
-  have hwb : LiesOnCone k w (Function.uncurry b) := (h_eq ▸ ((liesOnCone_refl w).map
-    (IsScalarTower.toAlgHom k _ Ω)).smul_right t).of_ker (AlgHom.id k B) fun _ h ↦ hj (by simpa)
+    funext fun ⟨σ, i⟩ ↦ by simp [w, mul_inv_cancel_left₀ ht.ne_zero]
+  have hwb : LiesOnCone k w (Function.uncurry b) := by
+    have h1 := ((liesOnCone_refl w).map (IsScalarTower.toAlgHom k _ Ω)).smul_right t
+    rw [IsScalarTower.coe_toAlgHom', h_eq] at h1
+    exact h1.of_ker (AlgHom.id k B) fun _ h ↦ hj (by simpa)
   have hker : RingHom.ker (aeval (R := k) (Function.uncurry b)) ≤
       RingHom.ker (aeval (R := k) (u • φ ∘ Function.uncurry b)) := fun F hF ↦
     ((hwb.map φ).smul_right u).aeval_eq_zero_of_transcendental ht.integralClosure <| by

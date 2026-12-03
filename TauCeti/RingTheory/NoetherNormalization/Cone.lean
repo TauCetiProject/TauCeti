@@ -254,8 +254,8 @@ theorem IsNoetherNormalization.isIntegral_inv_mul_of_eval_forms {Ω : Type w} [F
   refine hΛ.isIntegral_of_mem_range (hv.smul_right t⁻¹) (fun j ↦ ⟨∑ i, Λ j i • g i, ?_⟩) i
   have hsum : ∑ i, Λ j i • (t⁻¹ • v) i = t⁻¹ * ∑ i, Λ j i • v i := by
     rw [Finset.mul_sum]; simp [Algebra.smul_def, mul_left_comm]
-  rw [AlgHom.toRingHom_eq_coe, RingHom.coe_coe, hsum, hlin j, inv_mul_cancel_left₀ ht]
-  rfl
+  rw [AlgHom.toRingHom_eq_coe, RingHom.coe_coe, IsScalarTower.coe_toAlgHom', hsum, hlin j,
+    inv_mul_cancel_left₀ ht]
 
 end NoetherNormalization
 
