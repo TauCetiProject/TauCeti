@@ -124,6 +124,40 @@ theorem rid_lTensor_counit_coact (m : M) :
       m := by
   rw [lTensor_counit_coact, TensorProduct.rid_tmul, one_smul]
 
+/-- Applying the counit to the middle factor after coacting on the first factor of `M ⊗ Q` is the
+identity of `M ⊗ Q`. -/
+theorem lTensor_counit_comp_assoc_comp_rTensor_coact (Q : Type*) [AddCommMonoid Q]
+    [Module R Q] :
+    (TensorProduct.lid R Q ∘ₗ (Coalgebra.counit (R := R) (A := C)).rTensor Q).lTensor M ∘ₗ
+        (TensorProduct.assoc R M C Q).toLinearMap ∘ₗ
+          (coact (R := R) (C := C) (M := M)).rTensor Q = LinearMap.id := by
+  ext m q
+  have key : ∀ t : M ⊗[R] C,
+      (TensorProduct.lid R Q ∘ₗ (Coalgebra.counit (R := R) (A := C)).rTensor Q).lTensor M
+          (TensorProduct.assoc R M C Q (t ⊗ₜ q)) =
+        TensorProduct.rid R M ((Coalgebra.counit (R := R) (A := C)).lTensor M t) ⊗ₜ q := by
+    intro t
+    induction t with
+    | tmul m h => simp [TensorProduct.smul_tmul]
+    | add x y hx hy => simp only [TensorProduct.add_tmul, map_add, hx, hy]
+  simpa [rid_lTensor_counit_coact] using key (coact (R := R) (C := C) (M := M) m)
+
+/-- Coassociativity of the coaction, with a linear map `g` applied to the right factor: coacting on
+the first factor of `(id ⊗ g)(ρ m)` gives `(id ⊗ (id ⊗ g) ∘ Δ)(ρ m)`. -/
+theorem assoc_rTensor_coact_lTensor_coact {Q : Type*} [AddCommMonoid Q] [Module R Q]
+    (g : C →ₗ[R] Q) (m : M) :
+    TensorProduct.assoc R M C Q ((coact (R := R) (C := C) (M := M)).rTensor Q
+        (g.lTensor M (coact (R := R) (C := C) m))) =
+      ((g.lTensor C ∘ₗ Coalgebra.comul).lTensor M) (coact (R := R) (C := C) m) := by
+  have e : (coact (R := R) (C := C) (M := M)).rTensor Q (g.lTensor M (coact (R := R) (C := C) m)) =
+      g.lTensor (M ⊗[R] C) ((coact (R := R) (C := C) (M := M)).rTensor C (coact m)) := by
+    simp only [← LinearMap.comp_apply]
+    rw [← LinearMap.comp_assoc, LinearMap.rTensor_comp_lTensor, ← LinearMap.lTensor_comp_rTensor,
+      LinearMap.comp_assoc]
+  rw [e, LinearMap.lTensor_tensor]
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.apply_symm_apply,
+    coassoc_apply, LinearMap.lTensor_comp]
+
 /-- The coaction is injective: contracting against the counit is a left inverse. -/
 theorem coact_injective : Function.Injective (coact (R := R) (C := C) (M := M)) :=
   Function.LeftInverse.injective

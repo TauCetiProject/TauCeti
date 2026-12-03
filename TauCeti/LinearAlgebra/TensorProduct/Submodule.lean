@@ -27,8 +27,11 @@ tensor and exterior algebras, defined as powers of their generators.
 
 For submodules `p` and `q`, every element of `(p ⊔ q) ⊗[R] M` is the sum of images of elements of
 `p ⊗[R] M` and `q ⊗[R] M` under the maps induced by the inclusions
-(`Submodule.exists_eq_rTensor_inclusion_add`). Equivalences of the factors that preserve the
-underlying vectors do not change the inclusion of `p ⊗[R] q` (`TensorProduct.mapIncl_congr`). For
+(`Submodule.exists_eq_rTensor_inclusion_add`). If a directed family of submodules exhausts `N`,
+every element of `M ⊗[R] N` comes from one of them
+(`Submodule.exists_mem_range_lTensor_subtype_of_directed`). Equivalences of the factors that
+preserve the underlying vectors do not change the inclusion of `p ⊗[R] q`
+(`TensorProduct.mapIncl_congr`). For
 an ideal `I` and a submodule `J`, the image of `M ⊗[R] (I • J)` in `M ⊗[R] J` is contained in
 `I • (M ⊗[R] J)` (`LinearMap.range_lTensor_inclusion_smul_le`), and likewise on the right
 (`LinearMap.range_rTensor_inclusion_smul_le`).
@@ -193,6 +196,25 @@ theorem exists_eq_rTensor_inclusion_add (p q : Submodule R N) (t : ↥(p ⊔ q) 
     obtain ⟨a₁, b₁, rfl⟩ := h₁
     obtain ⟨a₂, b₂, rfl⟩ := h₂
     exact ⟨a₁ + a₂, b₁ + b₂, by rw [map_add, map_add, add_add_add_comm]⟩
+
+/-- If a directed family of submodules `F i` exhausts `N`, then every element of `M ⊗[R] N` lies in
+the image of `M ⊗[R] F i` for some `i`. -/
+theorem exists_mem_range_lTensor_subtype_of_directed {ι : Type*} [Nonempty ι]
+    {F : ι → Submodule R N} (hF : Directed (· ≤ ·) F) (htop : ⨆ i, F i = ⊤) (t : M ⊗[R] N) :
+    ∃ i, t ∈ LinearMap.range ((F i).subtype.lTensor M) := by
+  induction t with
+  | tmul m a =>
+    obtain ⟨i, ha⟩ := (mem_iSup_of_directed F hF).mp (htop ▸ mem_top : a ∈ ⨆ i, F i)
+    exact ⟨i, m ⊗ₜ ⟨a, ha⟩, rfl⟩
+  | add x y hx hy =>
+    obtain ⟨i, hx⟩ := hx
+    obtain ⟨j, hy⟩ := hy
+    obtain ⟨l, hil, hjl⟩ := hF i j
+    have hle {i : ι} (hi : F i ≤ F l) : LinearMap.range ((F i).subtype.lTensor M) ≤
+        LinearMap.range ((F l).subtype.lTensor M) := by
+      rw [LinearMap.lTensor_def, LinearMap.lTensor_def]
+      exact TensorProduct.range_map_mono le_rfl (by simpa using hi)
+    exact ⟨l, add_mem (hle hil hx) (hle hjl hy)⟩
 
 /-- The image of `M ⊗[R] (I • J)` in `M ⊗[R] J` is contained in `I • (M ⊗[R] J)`. -/
 theorem _root_.LinearMap.range_lTensor_inclusion_smul_le (I : Ideal R) (J : Submodule R N) :
