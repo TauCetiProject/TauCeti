@@ -245,6 +245,20 @@ theorem deriv_mk (f : C(K, V)) (D : C(K, E →L[ℝ] V)) (h) :
     (mk f D h : C1Jet 𝕜 K V).deriv = D :=
   (rfl)
 
+variable (K) in
+/-- The identity jet, with value the inclusion of `K` and derivative the identity on `E`. -/
+def id [CompleteSpace E] : C1Jet ℝ K E :=
+  mk ⟨Subtype.val, continuous_subtypeVal⟩ (.const K (ContinuousLinearMap.id ℝ E))
+    fun x y _ => by simp [integral_const, probReal_univ]
+
+@[simp]
+theorem value_id_apply [CompleteSpace E] (x : K) : (id K).value x = (x : E) := by
+  simp [id]
+
+@[simp]
+theorem deriv_id_apply [CompleteSpace E] (x : K) : (id K).deriv x = ContinuousLinearMap.id ℝ E := by
+  simp [id]
+
 @[simp]
 theorem value_zero : (0 : C1Jet 𝕜 K V).value = 0 :=
   (rfl)
