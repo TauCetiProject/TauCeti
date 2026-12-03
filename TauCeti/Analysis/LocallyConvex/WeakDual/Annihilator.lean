@@ -30,12 +30,21 @@ annihilators and preannihilators are mutually inverse, inclusion-reversing bijec
 norm-closed subspaces of `E` and the weak-star closed subspaces of its dual
 (`ClosedSubmodule.annihilatorOrderIso`).
 
+For sums, `Submodule.orthogonalBilin_sup` gives the annihilator and preannihilator laws for
+`topDualPairing` and its flip.
+
 ## Main results
 
 * `Submodule.isClosed_map_orthogonalBilin_topDualPairing_flip`: annihilators are weak-star
   closed.
 * `Submodule.map_orthogonalBilin_flip_orthogonalBilin_eq_topologicalClosure`: the annihilator of
   the preannihilator of a subspace of the dual is its weak-star closure.
+* `Submodule.map_orthogonalBilin_inf_topDualPairing_flip_eq_topologicalClosure`: in a
+  polynormable space over `RCLike` scalars, the annihilator of the intersection of two subspace
+  closures is the weak-star closure of the sum of their annihilators.
+* `Submodule.orthogonalBilin_comap_inf_topDualPairing_eq_topologicalClosure`: in the same setting,
+  the preannihilator of the intersection of two weak-star subspace closures is the closure in
+  the original space of the sum of their preannihilators.
 * `ClosedSubmodule.annihilatorOrderIso`: closed subspaces of `E` and weak-star closed subspaces of
   its dual correspond, reversing inclusion.
 
@@ -115,6 +124,47 @@ theorem map_orthogonalBilin_flip_orthogonalBilin_eq_topologicalClosure
   · exact H.topologicalClosure_minimal
       (map_mono (G.le_orthogonalBilin_flip_orthogonalBilin (B := topDualPairing 𝕜 E)))
       (G.orthogonalBilin (topDualPairing 𝕜 E)).isClosed_map_orthogonalBilin_topDualPairing_flip
+
+section Lattice
+
+variable [ContinuousAdd E] [PolynormableSpace 𝕜 E]
+
+/-- The annihilator of the intersection of the closures of `S` and `T` is the
+weak-star closure of the sum of their annihilators. -/
+theorem map_orthogonalBilin_inf_topDualPairing_flip_eq_topologicalClosure
+    (S T : Submodule 𝕜 E) :
+    ((S.topologicalClosure ⊓ T.topologicalClosure).orthogonalBilin
+      (topDualPairing 𝕜 E).flip).map StrongDual.toWeakDual.toLinearMap =
+      ((S.orthogonalBilin (topDualPairing 𝕜 E).flip ⊔
+        T.orthogonalBilin (topDualPairing 𝕜 E).flip).map
+        StrongDual.toWeakDual.toLinearMap).topologicalClosure := by
+  have hsum : (S.orthogonalBilin (topDualPairing 𝕜 E).flip ⊔
+      T.orthogonalBilin (topDualPairing 𝕜 E).flip).orthogonalBilin (topDualPairing 𝕜 E) =
+      S.topologicalClosure ⊓ T.topologicalClosure := by
+    simp only [orthogonalBilin_sup,
+      orthogonalBilin_orthogonalBilin_topDualPairing_eq_topologicalClosure]
+  rw [← hsum, map_orthogonalBilin_flip_orthogonalBilin_eq_topologicalClosure]
+
+/-- The preannihilator of the intersection of the weak-star closures of `G` and `H` is the
+closure in `E` of the sum of their preannihilators. -/
+theorem orthogonalBilin_comap_inf_topDualPairing_eq_topologicalClosure
+    (G H : Submodule 𝕜 (StrongDual 𝕜 E)) :
+    (((G.map StrongDual.toWeakDual.toLinearMap).topologicalClosure ⊓
+        (H.map StrongDual.toWeakDual.toLinearMap).topologicalClosure).comap
+      StrongDual.toWeakDual.toLinearMap).orthogonalBilin (topDualPairing 𝕜 E) =
+      (G.orthogonalBilin (topDualPairing 𝕜 E) ⊔
+        H.orthogonalBilin (topDualPairing 𝕜 E)).topologicalClosure := by
+  have hcomap : (((G.map StrongDual.toWeakDual.toLinearMap).topologicalClosure ⊓
+      (H.map StrongDual.toWeakDual.toLinearMap).topologicalClosure).comap
+      StrongDual.toWeakDual.toLinearMap) =
+      (G.orthogonalBilin (topDualPairing 𝕜 E) ⊔
+        H.orthogonalBilin (topDualPairing 𝕜 E)).orthogonalBilin (topDualPairing 𝕜 E).flip := by
+    rw [comap_inf, ← map_orthogonalBilin_flip_orthogonalBilin_eq_topologicalClosure G,
+      ← map_orthogonalBilin_flip_orthogonalBilin_eq_topologicalClosure H]
+    simp only [comap_map_eq_of_injective StrongDual.toWeakDual.injective, orthogonalBilin_sup]
+  rw [hcomap, orthogonalBilin_orthogonalBilin_topDualPairing_eq_topologicalClosure]
+
+end Lattice
 
 end Submodule
 
