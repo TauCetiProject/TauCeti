@@ -156,12 +156,15 @@ end NonUnital
 
 section Unital
 
-variable [Ring A] [Algebra R A]
+variable [Ring A]
 
+variable [Module R A] in
 /-- The transported ring extends the nonunital signed opposite when `A` has a unit. -/
 noncomputable instance instRing (G : InternalGrading R A ℤ) : Ring (GradedOpposite G) :=
   { __ := instNonUnitalRing G
     __ := (transportEquiv G).ring }
+
+variable [Algebra R A]
 
 /-- The algebra structure is transported from the ordinary opposite by `transportEquiv`. -/
 noncomputable instance instAlgebra (G : InternalGrading R A ℤ) : Algebra R (GradedOpposite G) :=
@@ -307,7 +310,7 @@ end NonUnital
 
 section Unital
 
-variable [Ring A] [Algebra R A]
+variable [Ring A] [Module R A]
 
 section One
 
@@ -369,35 +372,25 @@ theorem op_mul {p q : ℤ} {a b : A} (ha : a ∈ G.piece p) (hb : b ∈ G.piece 
   congr 1
   ac_rfl
 
-variable [SMulCommClass R A A] in
 /-- Multiplying on the right by the image of a homogeneous element of even degree in the graded
 opposite reverses the factors without a Koszul sign. -/
 theorem op_mul_op_of_even_right {q : ℤ} {b : A} (hb : b ∈ G.piece q) (hq : Even q) (a : A) :
     op G a * op G b = op G (b * a) := by
-  have key : (LinearMap.mulRight R (op G b)).comp (opLinearEquiv G).toLinearMap =
-      (opLinearEquiv G).toLinearMap.comp (LinearMap.mulLeft R b) := by
-    refine G.linearMap_ext fun p a ha ↦ ?_
-    simp only [LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, Function.comp_apply,
-      LinearMap.mulRight_apply, LinearMap.mulLeft_apply, opLinearEquiv_apply]
-    rw [op_mul G ha hb, Int.negOnePow_even _ (hq.mul_left p), one_smul]
-  simpa only [LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, Function.comp_apply,
-    LinearMap.mulRight_apply, LinearMap.mulLeft_apply, opLinearEquiv_apply] using
-    LinearMap.congr_fun key a
+  induction a using DirectSum.Decomposition.inductionOn (ℳ := G.piece) with
+  | zero => simp
+  | add a₁ a₂ ha₁ ha₂ => simp only [op_add, add_mul, mul_add, ha₁, ha₂]
+  | homogeneous a =>
+    rw [op_mul G a.property hb, Int.negOnePow_even _ (hq.mul_left _), one_smul]
 
-variable [IsScalarTower R A A] in
 /-- Multiplying on the left by the image of a homogeneous element of even degree in the graded
 opposite reverses the factors without a Koszul sign. -/
 theorem op_mul_op_of_even_left {q : ℤ} {b : A} (hb : b ∈ G.piece q) (hq : Even q) (a : A) :
     op G b * op G a = op G (a * b) := by
-  have key : (LinearMap.mulLeft R (op G b)).comp (opLinearEquiv G).toLinearMap =
-      (opLinearEquiv G).toLinearMap.comp (LinearMap.mulRight R b) := by
-    refine G.linearMap_ext fun p a ha ↦ ?_
-    simp only [LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, Function.comp_apply,
-      LinearMap.mulRight_apply, LinearMap.mulLeft_apply, opLinearEquiv_apply]
-    rw [op_mul G hb ha, Int.negOnePow_even _ (hq.mul_right p), one_smul]
-  simpa only [LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, Function.comp_apply,
-    LinearMap.mulRight_apply, LinearMap.mulLeft_apply, opLinearEquiv_apply] using
-    LinearMap.congr_fun key a
+  induction a using DirectSum.Decomposition.inductionOn (ℳ := G.piece) with
+  | zero => simp
+  | add a₁ a₂ ha₁ ha₂ => simp only [op_add, add_mul, mul_add, ha₁, ha₂]
+  | homogeneous a =>
+    rw [op_mul G hb a.property, Int.negOnePow_even _ (hq.mul_right _), one_smul]
 
 /-- Returning a homogeneous product from the graded opposite reverses its factors and retains the
 Koszul sign. -/
@@ -428,7 +421,11 @@ end NonUnital
 
 section Unital
 
-variable [Ring A] [Algebra R A]
+variable [Ring A]
+
+section Ring
+
+variable [Module R A]
 
 @[simp]
 theorem op_zsmul (G : InternalGrading R A ℤ) (n : ℤ) (a : A) : op G ((n : A) * a) = n • op G a := by
@@ -450,11 +447,17 @@ instance instGradedMonoid : SetLike.GradedMonoid (grading G).piece where
   __ := instGradedOne G
   __ := instGradedMul G
 
-/-- The signed opposite is internally graded by the same degrees as the original algebra. -/
-noncomputable instance instGradedAlgebra : GradedAlgebra (grading G).piece :=
-  (grading G).isInternal.gradedAlgebra
-
 end Monoid
+
+end Ring
+
+variable [Algebra R A]
+
+/-- The signed opposite is internally graded by the same degrees as the original algebra. -/
+noncomputable instance instGradedAlgebra (G : InternalGrading R A ℤ)
+    [SetLike.GradedMonoid G.piece] :
+    GradedAlgebra (grading G).piece :=
+  (grading G).isInternal.gradedAlgebra
 
 section Maps
 
