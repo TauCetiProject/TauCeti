@@ -70,16 +70,20 @@ private theorem le_add_integral_mul {u f w : ℝ → ℝ} {k T : ℝ} (hu0 : ∀
   exact le_add_of_nonneg_right (intervalIntegral.integral_nonneg ht.1 fun s hs ↦
     mul_nonneg (hf0 s ⟨hs.1, hs.2.trans ht.2⟩) (hw0 _ (hu0 s ⟨hs.1, hs.2.trans ht.2⟩)))
 
+/-- If `w` is continuous on `[0, ∞)` and positive on `(0, ∞)`, then `1 / w` is continuous on
+`(0, ∞)`. -/
+private theorem continuousOn_inv_Ioi {w : ℝ → ℝ} (hw : ContinuousOn w (Ici 0))
+    (hwpos : ∀ s, 0 < s → 0 < w s) : ContinuousOn (fun s ↦ (w s)⁻¹) (Ioi 0) :=
+  (hw.mono Ioi_subset_Ici_self).inv₀ fun s hs ↦ (hwpos s hs).ne'
+
 /-- For `k > 0` and `w` continuous on `[0, ∞)` and positive on `(0, ∞)`, `G x = ∫_k^x 1/w` has
 derivative `1 / w s` at every `s > 0`. -/
 private theorem hasDerivAt_integral_inv {w : ℝ → ℝ} {k s : ℝ} (hk : 0 < k)
     (hw : ContinuousOn w (Ici 0)) (hwpos : ∀ s, 0 < s → 0 < w s) (hs : 0 < s) :
     HasDerivAt (fun x ↦ ∫ r in k..x, (w r)⁻¹) (w s)⁻¹ s := by
-  have hwinv : ContinuousOn (fun s ↦ (w s)⁻¹) (Ioi 0) :=
-    (hw.mono Ioi_subset_Ici_self).inv₀ fun s hs ↦ (hwpos s hs).ne'
-  have hsub : uIcc k s ⊆ Ioi 0 := fun r hr ↦ by
-    rcases mem_uIcc.1 hr with h | h <;> simp only [mem_Ioi] <;> linarith [h.1]
-  exact intervalIntegral.integral_hasDerivAt_right ((hwinv.mono hsub).intervalIntegrable)
+  have hwinv := continuousOn_inv_Ioi hw hwpos
+  exact intervalIntegral.integral_hasDerivAt_right
+    ((hwinv.mono (ordConnected_Ioi.uIcc_subset hk hs)).intervalIntegrable)
     (hwinv.stronglyMeasurableAtFilter isOpen_Ioi s hs) (hwinv.continuousAt (Ioi_mem_nhds hs))
 
 /-- The core of the Bihari–LaSalle inequality, for `k > 0`: with `z t = k + ∫₀ᵗ f w(u)` and
@@ -100,10 +104,8 @@ private theorem integral_inv_le_of_pos {u f w : ℝ → ℝ} {k T : ℝ} (hk : 0
   have hGc : ContinuousOn (fun x ↦ ∫ r in k..x, (w r)⁻¹) (Ioi 0) := fun s hs ↦
     (hG s hs).continuousAt.continuousWithinAt
   have hprim : ∀ {g : ℝ → ℝ}, ContinuousOn g (Icc 0 T) →
-      ContinuousOn (fun t ↦ ∫ s in 0..t, g s) (Icc 0 T) := fun {g} hg ↦ by
-    have h := intervalIntegral.continuousOn_primitive_interval (μ := volume) (a := 0) (b := T)
-      (hg.integrableOn_Icc.mono_set (by rw [uIcc_of_le hT]))
-    rwa [uIcc_of_le hT] at h
+      ContinuousOn (fun t ↦ ∫ s in 0..t, g s) (Icc 0 T) := fun {g} hg τ hτ ↦
+    (TauCeti.intervalIntegral.hasDerivWithinAt_integral hg ⟨le_rfl, hT⟩ hτ).continuousWithinAt
   -- `H t = G (z t) - ∫₀ᵗ f` is continuous on `[0, T]` with derivative `≤ 0` inside.
   have hHc : ContinuousOn (fun t ↦ (∫ r in k..(k + ∫ s in 0..t, f s * w (u s)), (w r)⁻¹) -
       ∫ s in 0..t, f s) (Icc 0 T) :=
@@ -138,17 +140,15 @@ private theorem bihari_of_pos {u f w : ℝ → ℝ} {k T : ℝ} (hk : 0 < k)
     (hwpos : ∀ s, 0 < s → 0 < w s) (h : ∀ t ∈ Icc 0 T, u t ≤ k + ∫ s in 0..t, f s * w (u s)) :
     ∀ t ∈ Icc 0 T, ∫ s in k..max (u t) k, (w s)⁻¹ ≤ ∫ s in 0..t, f s := by
   have hz := le_add_integral_mul (k := k) hu0 hf0 hw hwpos
-  have hwinv : ContinuousOn (fun s ↦ (w s)⁻¹) (Ioi 0) :=
-    (hw.mono Ioi_subset_Ici_self).inv₀ fun s hs ↦ (hwpos s hs).ne'
-  have hsub : ∀ s, 0 < s → uIcc k s ⊆ Ioi 0 := fun s hs r hr ↦ by
-    rcases mem_uIcc.1 hr with h | h <;> simp only [mem_Ioi] <;> linarith [h.1]
+  have hwinv := continuousOn_inv_Ioi hw hwpos
   intro t ht
   have hzt := hk.trans_le (hz t ht)
   -- `max (u t) k ≤ z t`, and `1 / w ≥ 0` on `[k, z t]`.
   refine le_trans ?_
     (integral_inv_le_of_pos hk hu hu0 hf hf0 hw hwm hwpos h t ht)
   refine intervalIntegral.integral_mono_interval le_rfl (le_max_right _ _)
-    (max_le (h t ht) (hz t ht)) ?_ ((hwinv.mono (hsub _ hzt)).intervalIntegrable)
+    (max_le (h t ht) (hz t ht)) ?_
+    ((hwinv.mono (ordConnected_Ioi.uIcc_subset hk hzt)).intervalIntegrable)
   exact (ae_restrict_mem measurableSet_Ioc).mono fun r hr ↦
     inv_nonneg.2 (hwpos r (hk.trans hr.1)).le
 
@@ -203,8 +203,7 @@ theorem eq_zero_of_le_integral_of_not_integrableOn_inv {u f w : ℝ → ℝ} {T 
   intro t ht
   by_contra hne
   have hut : 0 < u t := lt_of_le_of_ne (hu0 t ht) (Ne.symm hne)
-  have hwinv : ContinuousOn (fun s ↦ (w s)⁻¹) (Ioi 0) :=
-    (hw.mono Ioi_subset_Ici_self).inv₀ fun s hs ↦ (hwpos s hs).ne'
+  have hwinv := continuousOn_inv_Ioi hw hwpos
   have hint : ∀ {c d : ℝ}, 0 < c → IntegrableOn (fun s ↦ (w s)⁻¹) (Icc c d) := fun {c d} hc ↦
     (hwinv.mono fun r (hr : r ∈ Icc c d) ↦ hc.trans_le hr.1).integrableOn_compact isCompact_Icc
   -- `bihari` at `k = ε` bounds `∫_ε^{u t} 1/w` by `∫₀ᵗ f` for every `ε ∈ (0, u t)`.
