@@ -83,6 +83,9 @@ is proved from Hecke's completed partial zeta functions, in
   exactly when the finite part of `𝔪` is trivial.
 * `TauCeti.LFunctions.sum_LSeries_rayClassCoeff_eq_dedekindZeta_iff`: at a real `s > 1` the sum
   over the ray classes is `ζ_K(s)` exactly when the finite part of `𝔪` is trivial.
+* `TauCeti.LFunctions.sum_LSeries_rayClassCoeff_classMap_eq_tsum_idealTerm`: for `𝔪 ∣ 𝔫` and
+  `1 < s.re`, summing over a `classMap` fiber gives the lower ray class Dirichlet series restricted
+  to ideals prime to `𝔫`.
 * `TauCeti.LFunctions.sum_LSeries_rayClassCoeff_classMap`: for `𝔪 ∣ 𝔫` without new primes, the
   partial zeta function of a class of `𝔪` is the sum of those of the classes of `𝔫` over it.
 * `TauCeti.LFunctions.exists_differentiableOn_eq_LSeries_rayClassCoeff_sub`:
@@ -356,6 +359,26 @@ theorem sum_LSeries_rayClassCoeff_eq_dedekindZeta_iff (𝔪 : Modulus K)
   have hs' : 1 < (s : ℂ).re := by rwa [Complex.ofReal_re]
   rw [sum_LSeries_rayClassCoeff 𝔪 hs', mul_eq_left₀ (dedekindZeta_ne_zero_of_one_lt_re hs'),
     finiteEulerCorrection_eq_one_iff 𝔪 (zero_lt_one.trans hs)]
+
+/-- On `Re s > 1`, summing the partial zeta series over the fiber of `classMap h` above `c`
+gives the ideal-indexed series for `c` restricted to ideals prime to the larger modulus `𝔫`. -/
+theorem sum_LSeries_rayClassCoeff_classMap_eq_tsum_idealTerm {𝔪 𝔫 : Modulus K} (h : 𝔪 ∣ 𝔫)
+    [Fintype (RayClassGroup 𝔫)] [DecidableEq (RayClassGroup 𝔪)] (c : RayClassGroup 𝔪)
+    {s : ℂ} (hs : 1 < s.re) :
+    ∑ c' with classMap h c' = c, LSeries (normCoeff K (rayClassCoeff 𝔫 c')) s =
+      ∑' I : {I : (Ideal (𝓞 K))⁰ // 𝔫.IsCoprimeTo (I : Ideal (𝓞 K))},
+        idealTerm K (rayClassCoeff 𝔪 c) s I := by
+  classical
+  have hsum (c' : RayClassGroup 𝔫) : Summable (idealTerm K (rayClassCoeff 𝔫 c') s) :=
+    summable_idealTerm_of_bounded_of_one_lt_re (norm_rayClassCoeff_le_one 𝔫 c') hs
+  simp_rw [LSeries_normCoeff K (hsum _)]
+  rw [← Summable.tsum_finsetSum fun c' _ ↦ hsum c']
+  refine (tsum_congr fun I ↦ ?_).trans
+    (tsum_subtype {I : (Ideal (𝓞 K))⁰ | 𝔫.IsCoprimeTo (I : Ideal (𝓞 K))}
+      (idealTerm K (rayClassCoeff 𝔪 c) s)).symm
+  simp only [idealTerm_def, ← Finset.sum_div, sum_rayClassCoeff_classMap_apply h c I,
+    Set.indicator_apply, Set.mem_ofPred_eq]
+  split_ifs <;> simp only [zero_div]
 
 /-- **Change of modulus for the partial zeta functions, without new primes.** If `𝔪 ∣ 𝔫` and
 every prime dividing `𝔫₀` divides `𝔪₀`, then on `Re s > 1` the partial zeta function of a ray class

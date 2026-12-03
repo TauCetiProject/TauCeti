@@ -125,9 +125,9 @@ private theorem isProperMap_restrictPreimage_range_map (f : X ⟶ Y) (hf : f ≫
   have hfst : pullback.fst f i ≫ fX = pullback.snd f i ≫ Spec.algebraMap K A := by
     rw [← hf, ← hi, pullback.condition_assoc]
   refine (isProperMap_map_of_isProper_of_isNoetherianRing (K := K) (pullback.snd f i))
-    |>.restrictPreimage_range_of_isEmbedding
-      (isOpenEmbedding_of_isOpenImmersion (pullback.fst f i) hfst).isEmbedding
-      (isOpenEmbedding_of_isOpenImmersion i hi).isEmbedding ?_ ?_
+    |>.restrictPreimage_range_of_isInducing
+      (isOpenEmbedding_of_isOpenImmersion (pullback.fst f i) hfst).isInducing
+      (isOpenEmbedding_of_isOpenImmersion i hi).isInducing ?_ ?_
   · funext x
     exact Subtype.ext (by simp [pullback.condition])
   · -- Both sides say that `f` maps the closed point of `x` into the chart.
