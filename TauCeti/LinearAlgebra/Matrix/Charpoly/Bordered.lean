@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.Control.Hautus
 public import Mathlib.Data.Matrix.Block
+import TauCeti.Data.Matrix.Block
 import TauCeti.LinearAlgebra.Eigenspace.Matrix
 
 /-!
@@ -64,34 +65,7 @@ variable {R K ι : Type*} [Fintype ι]
 
 section CommRing
 
-variable [CommRing R]
-
-/-- For `v` vanishing on the last coordinate, `x *ᵥ v` restricted to `ι` is the leading block
-applied to the restriction of `v`. -/
-private theorem toBlocks₁₁_mulVec_comp_inl (x : Matrix (ι ⊕ Unit) (ι ⊕ Unit) R)
-    {v : ι ⊕ Unit → R} (hv : v (Sum.inr ()) = 0) :
-    x.toBlocks₁₁ *ᵥ (v ∘ Sum.inl) = (x *ᵥ v) ∘ Sum.inl := by
-  funext i
-  simp [mulVec, dotProduct, Fintype.sum_sum_type, hv, toBlocks₁₁]
-
-/-- For `w` vanishing on the last coordinate, `w ᵥ* x` restricted to `ι` is the restriction of `w`
-times the leading block. -/
-private theorem vecMul_toBlocks₁₁_comp_inl (x : Matrix (ι ⊕ Unit) (ι ⊕ Unit) R)
-    {w : ι ⊕ Unit → R} (hw : w (Sum.inr ()) = 0) :
-    (w ∘ Sum.inl) ᵥ* x.toBlocks₁₁ = (w ᵥ* x) ∘ Sum.inl := by
-  funext j
-  simp [vecMul, dotProduct, Fintype.sum_sum_type, hw, toBlocks₁₁]
-
-omit [Fintype ι] in
-/-- A vector vanishing on the last coordinate vanishes once its restriction to `ι` does. -/
-private theorem comp_inl_ne_zero {v : ι ⊕ Unit → R} (hv : v (Sum.inr ()) = 0) (hv₀ : v ≠ 0) :
-    v ∘ Sum.inl ≠ 0 := by
-  refine fun h => hv₀ (funext fun i => ?_)
-  rcases i with i | ⟨⟩
-  · exact congrFun h i
-  · exact hv
-
-variable [IsDomain R] [DecidableEq ι]
+variable [CommRing R] [IsDomain R] [DecidableEq ι]
 
 /-- **Common eigenvalues of a bordered matrix and its leading block** (Nelson–Venkatesh, Lemma 14.4,
 unitary case). Over a domain, `c` is an eigenvalue of both `x` and its leading block
@@ -112,7 +86,9 @@ theorem isRoot_charpoly_and_isRoot_charpoly_toBlocks₁₁_iff (x : Matrix (ι �
     have hw : w ᵥ* x = c • w + Pi.single (Sum.inr ()) β := by
       funext j
       rcases j with j | ⟨⟩
-      · simpa [w, vecMul, dotProduct, Fintype.sum_sum_type, toBlocks₁₁] using congrFun hu j
+      · have h := congrFun (vecMul_toBlocks₁₁_comp_inl x (w := w) rfl) j
+        rw [show w ∘ Sum.inl = u from rfl, hu] at h
+        simpa [w] using h.symm
       · simp [w, β]
     by_cases hβ : β = 0
     · refine Or.inr ⟨w, fun h => hu₀ (funext fun i => congrFun h (Sum.inl i)), rfl, ?_⟩
@@ -123,11 +99,17 @@ theorem isRoot_charpoly_and_isRoot_charpoly_toBlocks₁₁_iff (x : Matrix (ι �
       rw [hv, hw, add_dotProduct, smul_dotProduct, dotProduct_smul, single_dotProduct,
         left_eq_add] at h
       exact (mul_eq_zero.1 h).resolve_left hβ
-  · rintro (⟨v, hv₀, hvH, hv⟩ | ⟨w, hw₀, hwH, hw⟩)
-    · refine ⟨isRoot_charpoly_iff_exists_mulVec_eq_smul.2 ⟨v, hv₀, hv⟩,
+  · -- A vector vanishing on the last coordinate is determined by its restriction to `ι`.
+    have comp_inl_ne_zero {v : ι ⊕ Unit → R} (hv : v ∘ Sum.inr = 0) (hv₀ : v ≠ 0) :
+        v ∘ Sum.inl ≠ 0 := fun h => hv₀ <| by
+      rw [← Sum.elim_comp_inl_inr v, h, hv, Sum.elim_zero_zero]
+    rintro (⟨v, hv₀, hvH, hv⟩ | ⟨w, hw₀, hwH, hw⟩)
+    · replace hvH : v ∘ Sum.inr = 0 := funext fun _ => hvH
+      refine ⟨isRoot_charpoly_iff_exists_mulVec_eq_smul.2 ⟨v, hv₀, hv⟩,
         isRoot_charpoly_iff_exists_mulVec_eq_smul.2 ⟨v ∘ Sum.inl, comp_inl_ne_zero hvH hv₀, ?_⟩⟩
       rw [toBlocks₁₁_mulVec_comp_inl x hvH, hv, Pi.smul_comp]
-    · refine ⟨isRoot_charpoly_iff_exists_vecMul_eq_smul.2 ⟨w, hw₀, hw⟩,
+    · replace hwH : w ∘ Sum.inr = 0 := funext fun _ => hwH
+      refine ⟨isRoot_charpoly_iff_exists_vecMul_eq_smul.2 ⟨w, hw₀, hw⟩,
         isRoot_charpoly_iff_exists_vecMul_eq_smul.2 ⟨w ∘ Sum.inl, comp_inl_ne_zero hwH hw₀, ?_⟩⟩
       rw [vecMul_toBlocks₁₁_comp_inl x hwH, hw, Pi.smul_comp]
 

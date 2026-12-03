@@ -73,7 +73,7 @@ theorem IsObservable.eq_zero_of_mulVec_eq_smul {C : Matrix p n R} (h : IsObserva
 
 /-- A left eigenvector of `A` annihilating the columns of `B` annihilates the reachable
 subspace. -/
-theorem dotProduct_eq_zero_of_vecMul_eq_smul [Fintype m] {B : Matrix n m R} {c : R}
+theorem dotProduct_eq_zero_of_mem_reachableSubspace [Fintype m] {B : Matrix n m R} {c : R}
     {w : n → R} (hw : w ᵥ* A = c • w) (hB : w ᵥ* B = 0) {x : n → R}
     (hx : x ∈ reachableSubspace A B) : w ⬝ᵥ x = 0 := by
   refine (reachableSubspace_le (W := LinearMap.ker (dotProductEquiv R n w)) (fun u => ?_)
@@ -87,8 +87,10 @@ annihilating the columns of `B`. -/
 theorem IsControllable.eq_zero_of_vecMul_eq_smul [Fintype m] {B : Matrix n m R}
     (h : IsControllable A B) {c : R} {w : n → R} (hw : w ᵥ* A = c • w) (hB : w ᵥ* B = 0) :
     w = 0 := by
-  have hx (x : n → R) : w ⬝ᵥ x = 0 :=
-    dotProduct_eq_zero_of_vecMul_eq_smul hw hB ((isControllable_iff A B).1 h ▸ trivial)
+  have hx (x : n → R) : w ⬝ᵥ x = 0 := by
+    refine dotProduct_eq_zero_of_mem_reachableSubspace hw hB ?_
+    rw [(isControllable_iff A B).1 h]
+    exact Submodule.mem_top
   funext i
   simpa using hx (Pi.single i 1)
 
