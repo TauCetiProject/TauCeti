@@ -35,8 +35,9 @@ primitives (`TauCeti.toHomology_primitiveCocycle_eq`). It is the image of the cl
 and it only depends on the de Rham class of `s^* σ`
 (`TauCeti.toHomology_primitiveCocycle_eq_of_sub_mem_exactForms`); the class of `s^* σ` in
 `H¹(U; Z¹)` vanishes exactly when `s^* σ` is exact
-(`TauCeti.toHomology_primitiveCocycle_bot_eq_zero_iff`). The surjectivity of
-`H²_dR(B) → H¹(U; Z¹)` is not formalized here.
+(`TauCeti.toHomology_primitiveCocycle_bot_eq_zero_iff`). On a single cover the map
+`H²_dR(B) → H¹(U; Z¹)` need not be surjective; on the Čech cohomology of `B` it is the isomorphism
+`H²_dR(B) ≅ H¹(B; Z¹)` (`TauCeti.deRhamCohomologyTwoEquivCech`, for `B` σ-compact).
 
 **The class does not depend on the section `s`**
 (`IsLagrangianTorusFibration.exists_d₀₁_eq_primitiveCochain_sub_of_section`,
