@@ -14,6 +14,16 @@ import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SuccessiveMinima
 /-!
 # Short field bases of definite Hermitian lattices
 
+A full lattice `L` in a definite Hermitian space over a CM field `E` of Hermitian rank `k`
+contains a basis of the ambient space over `E` whose vectors have squared trace length at most
+`[E : ℚ] * k² * (|disc E|² * [Lᵛ : L ∩ Lᵛ]) ^ (1 / [E : ℚ])`. The bound depends only on the
+field, the rank, and the dual index, not on the lattice itself. This lets an argument replace
+`L` by finitely many lattice vectors of bounded length: for instance, counting classes of
+Hermitian lattices of fixed rank and dual index reduces to counting bounded Gram matrices of
+such bases.
+
+## Proof outline
+
 Euclidean transference bounds vectors spanning the trace-coordinate space. Their rational
 preimages contain a basis over the CM field, with no additional length loss. In degree two
 and Hermitian rank one, only a single nonzero vector is needed; Minkowski's first theorem
