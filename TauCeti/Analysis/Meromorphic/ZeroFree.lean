@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Analysis.Meromorphic.Order
+import TauCeti.Analysis.Complex.RealDeriv
 import TauCeti.Analysis.Meromorphic.Conj
 import TauCeti.Analysis.Meromorphic.Order
 
@@ -54,6 +55,13 @@ satisfying the generalized Riemann hypothesis is `1 / 2`.
   the real axis and translation.
 * `TauCeti.not_zeroFreeRightOf_zero`: the zero function is zero-free right of no `σ`.
 * `TauCeti.zeroFreeRightOf_id_sub_const`: `s ↦ s - c` is zero-free right of `re c`.
+* `TauCeti.zeroFreeRightOf_inv_sub_const`: the reciprocal of `s ↦ s - c` passes the test even at
+  its pole, by Mathlib's `meromorphicOrderAt_inv`.
+* `TauCeti.meromorphicOrderAt_conj`, `TauCeti.zeroFreeRightOf_conj`: conjugation passes the test
+  even at its zero, since `Complex.not_differentiableAt_conj` rules out meromorphy.
+* `TauCeti.meromorphicOrderAt_update_id_sub_const`,
+  `TauCeti.not_zeroFreeRightOf_update_id_sub_const_of_lt`: changing the value of `s ↦ s - c`
+  at `c` preserves its order by `meromorphicOrderAt_congr`, so the test still detects a zero.
 * `TauCeti.zeroAbscissa_le_iff`, `TauCeti.zeroFreeRightOf_zeroAbscissa`,
   `TauCeti.re_le_zeroAbscissa`, `TauCeti.one_half_le_zeroAbscissa`: for a family zero-free right
   of a common `σ`, the zero abscissa is the least `σ' ≥ 1 / 2` right of which every member is
@@ -126,6 +134,43 @@ theorem zeroFreeRightOf_id_sub_const (c : ℂ) : ZeroFreeRightOf c.re (· - c) :
   intro s hs h
   rw [sub_eq_zero.1 h] at hs
   exact lt_irrefl _ hs
+
+/-- The reciprocal of `s ↦ s - c` is zero-free right of every `σ`, including when the pole
+at `c` lies in the half-plane. -/
+theorem zeroFreeRightOf_inv_sub_const (c : ℂ) (σ : ℝ) : ZeroFreeRightOf σ (· - c)⁻¹ := by
+  intro s _
+  by_cases hs : s = c
+  · subst s
+    rw [meromorphicOrderAt_inv, meromorphicOrderAt_id_sub_const]
+    decide
+  · have hne : s - c ≠ 0 := sub_ne_zero.mpr hs
+    have ha : AnalyticAt ℂ (fun z ↦ (z - c)⁻¹) s := by fun_prop
+    exact ha.meromorphicOrderAt_nonpos_iff.mpr (inv_ne_zero hne)
+
+/-- Complex conjugation passes `ZeroFreeRightOf` for every `σ`, even though it vanishes at `0`. -/
+theorem zeroFreeRightOf_conj (σ : ℝ) : ZeroFreeRightOf σ (fun z : ℂ ↦ conj z) := by
+  intro s _
+  rw [meromorphicOrderAt_of_not_meromorphicAt (not_meromorphicAt_conj s)]
+
+open scoped Classical in
+/-- When `c` lies right of `σ`, replacing the value of `s ↦ s - c` at `c` by any `v` cannot
+make the function zero-free right of `σ`, even if `v ≠ 0`. -/
+theorem not_zeroFreeRightOf_update_id_sub_const_of_lt {c : ℂ} {σ : ℝ} (hσ : σ < c.re) (v : ℂ) :
+    ¬ZeroFreeRightOf σ (Function.update (· - c) c v) := by
+  intro h
+  have hc : meromorphicOrderAt (Function.update (· - c) c v) c ≤ 0 := h c hσ
+  rw [meromorphicOrderAt_update, meromorphicOrderAt_id_sub_const] at hc
+  exact not_le_of_gt zero_lt_one hc
+
+example : ZeroFreeRightOf (-1) (fun z : ℂ ↦ conj z) ∧ conj (0 : ℂ) = 0 :=
+  ⟨zeroFreeRightOf_conj _, map_zero _⟩
+
+open scoped Classical in
+example :
+    Function.update (· - (2 : ℂ)) 2 1 2 ≠ 0 ∧
+      ¬ZeroFreeRightOf (3 / 2) (Function.update (· - (2 : ℂ)) 2 1) := by
+  refine ⟨by simp, not_zeroFreeRightOf_update_id_sub_const_of_lt ?_ 1⟩
+  norm_num
 
 /-- The zero function is zero-free right of no `σ`: its order is `⊤` everywhere. -/
 @[simp]

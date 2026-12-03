@@ -70,6 +70,11 @@ meromorphic order to every point of `closedBall c R`.
 
 public section
 
+/-- Changing the value of a function at a point does not change its meromorphic order there. -/
+@[simp]
+theorem meromorphicOrderAt_update (f : ℂ → ℂ) (c v : ℂ) :
+    meromorphicOrderAt (Function.update f c v) c = meromorphicOrderAt f c := by
+  exact meromorphicOrderAt_congr (Function.update_eventuallyEq_nhdsNE f c c v)
 /-- An analytic function on a connected set has finite meromorphic order everywhere
 on that set if it is nonzero at some point of the set. -/
 theorem AnalyticOnNhd.meromorphicOrderAt_ne_top_of_exists_ne_zero

@@ -11,6 +11,7 @@ public import Mathlib.Analysis.Meromorphic.Divisor
 public import Mathlib.Analysis.Meromorphic.NormalForm
 public import Mathlib.Analysis.Meromorphic.TrailingCoefficient
 import TauCeti.Analysis.Complex.CauchyIntegralPolydisc
+import TauCeti.Analysis.Complex.RealDeriv
 import TauCeti.Analysis.Meromorphic.NormalForm
 import TauCeti.Topology.ContinuousOn.PuncturedNhds
 
@@ -45,6 +46,13 @@ one.
 public section
 
 open ComplexConjugate Filter Topology
+
+/-- Complex conjugation is nowhere meromorphic, since it is nowhere complex differentiable. -/
+theorem not_meromorphicAt_conj (s : ℂ) : ¬ MeromorphicAt (fun z : ℂ ↦ conj z) s := by
+  intro hm
+  obtain ⟨z, hz⟩ : ∃ z : ℂ, AnalyticAt ℂ (fun w : ℂ ↦ conj w) z :=
+    hm.eventually_analyticAt.exists
+  exact Complex.not_differentiableAt_conj z hz.differentiableAt
 
 variable {f : ℂ → ℂ} {x : ℂ}
 
