@@ -34,20 +34,28 @@ variable {α : Type*} [LinearOrder α] {w u v : List α}
 def IsLyndon (w : List α) : Prop :=
   w ≠ [] ∧ ∀ i, 0 < i → i < w.length → w < w.drop i
 
+/-- A word is Lyndon exactly when it is nonempty and smaller than every nonempty proper suffix. -/
+theorem isLyndon_iff : w.IsLyndon ↔
+    w ≠ [] ∧ ∀ i, 0 < i → i < w.length → w < w.drop i := Iff.rfl
+
+instance : DecidablePred (IsLyndon (α := α)) := fun w ↦
+  decidable_of_iff (w ≠ [] ∧ ∀ i < w.length, 0 < i → w < w.drop i)
+    (by rw [isLyndon_iff]; exact and_congr Iff.rfl (forall_congr' fun _ ↦ forall_comm))
+
 /-- A Lyndon word is nonempty. -/
-theorem IsLyndon.ne_nil (hw : w.IsLyndon) : w ≠ [] := hw.1
+theorem IsLyndon.ne_nil (hw : w.IsLyndon) : w ≠ [] := (isLyndon_iff.mp hw).1
 
 /-- A Lyndon word is strictly smaller than each nonempty proper suffix. -/
 theorem IsLyndon.lt_drop (hw : w.IsLyndon) {i : ℕ} (hi : 0 < i) (hiw : i < w.length) :
-    w < w.drop i := hw.2 i hi hiw
+    w < w.drop i := (isLyndon_iff.mp hw).2 i hi hiw
 
 /-- The empty word is not Lyndon. -/
 @[simp] theorem not_isLyndon_nil : ¬ ([] : List α).IsLyndon := by
-  simp [IsLyndon]
+  simp [isLyndon_iff]
 
 /-- Every one-letter word is Lyndon. -/
 @[simp] theorem isLyndon_singleton (a : α) : IsLyndon [a] := by
-  simp only [IsLyndon, ne_eq, cons_ne_self, not_false_eq_true, length_singleton, true_and]
+  simp only [isLyndon_iff, ne_eq, cons_ne_self, not_false_eq_true, length_singleton, true_and]
   intro i hi hilt
   omega
 
@@ -60,7 +68,7 @@ theorem isLyndon_iff_append : w.IsLyndon ↔
       (by rw [heq, length_append]; exact Nat.lt_add_of_pos_right (length_pos_iff.mpr hv))
     simpa [heq] using h
   · rintro ⟨hw, h⟩
-    refine ⟨hw, fun i hi hilt ↦ ?_⟩
+    refine isLyndon_iff.mpr ⟨hw, fun i hi hilt ↦ ?_⟩
     exact h (w.take i) (w.drop i)
       (length_pos_iff.mp (by simp only [length_take]; omega)) (by simpa using hilt)
       (take_append_drop i w).symm
@@ -80,14 +88,20 @@ theorem IsLyndon.lt_of_suffix (hw : w.IsLyndon) (hv : v <:+ w) (hv₀ : v ≠ []
 theorem IsLyndon.eq_nil_of_prefix_of_suffix (hw : w.IsLyndon) (hp : v <+: w)
     (hs : v <:+ w) (hne : v ≠ w) : v = [] := by
   by_contra hv
-  exact (List.not_lt.mpr hp.le) (hw.lt_of_suffix hs hv hne)
+  -- Core and Mathlib list orders have different definitions of ≤; use their lt-or-eq lemmas.
+  have hle : v ≤ w := by
+    simpa only [List.le_iff_lt_or_eq, le_iff_lt_or_eq] using hp.le
+  exact not_lt_of_ge hle (hw.lt_of_suffix hs hv hne)
 
 /-- Prepending a nonempty word to a Lyndon word gives a smaller word precisely when
 the prepended word is smaller. -/
 theorem IsLyndon.append_lt_iff (hv : v.IsLyndon) (hu : u ≠ []) :
     u ++ v < v ↔ u < v := by
   constructor
-  · exact fun h ↦ lt_of_le_of_lt (le_of_not_gt (List.not_lt.mpr le_append_left)) h
+  · have hle : u ≤ u ++ v := by
+      simpa only [List.le_iff_lt_or_eq, le_iff_lt_or_eq] using
+        (le_append_left (l₁ := u) (l₂ := v))
+    exact fun h ↦ lt_of_le_of_lt hle h
   · intro h
     by_cases hp : u <+: v
     · obtain ⟨t, rfl⟩ := hp
@@ -104,12 +118,11 @@ theorem exists_isLyndon_suffix_le (hw : w ≠ []) :
   have hmin : ∀ k, k < w.length → w.drop j ≤ w.drop k :=
     fun k hk ↦ hj ⟨k, hk⟩
   have hv : (w.drop j).IsLyndon := by
-    refine ⟨by simp, fun k hk hklen ↦ ?_⟩
+    refine isLyndon_iff.mpr ⟨by simp, fun k hk hklen ↦ ?_⟩
     rw [drop_drop]
     apply lt_of_le_of_ne (hmin (j + k) (by simp only [length_drop] at hklen; omega))
     intro heq
-    have := congrArg length heq
-    simp only [length_drop] at this
+    have : w.length - j = w.length - (j + k) := by simpa using congrArg length heq
     omega
   refine ⟨w.drop j, drop_suffix j w, hv, fun x hx hx₀ ↦ ?_⟩
   have hxlen := hx.length_le
@@ -123,14 +136,15 @@ theorem isLyndon_iff_take_lt_drop : w.IsLyndon ↔
     w ≠ [] ∧ ∀ i, 0 < i → i < w.length → w.take i < w.drop i := by
   constructor
   · refine fun hw ↦ ⟨hw.ne_nil, fun i hi hilt ↦ ?_⟩
-    exact lt_of_le_of_lt (le_of_not_gt (List.not_lt.mpr (take_prefix i w).le))
-      (hw.lt_drop hi hilt)
+    have hle : w.take i ≤ w := by
+      simpa only [List.le_iff_lt_or_eq, le_iff_lt_or_eq] using (take_prefix i w).le
+    exact lt_of_le_of_lt hle (hw.lt_drop hi hilt)
   · rintro ⟨hw, h⟩
     obtain ⟨v, ⟨u, rfl⟩, hv, hmin⟩ := exists_isLyndon_suffix_le hw
     rcases eq_or_ne u [] with rfl | hu
     · simpa using hv
     have hsplit := h u.length (length_pos_iff.mpr hu)
-      (by simp only [length_append]; have := length_pos_iff.mpr hv.ne_nil; omega)
+      (by simpa [length_pos_iff] using hv.ne_nil)
     simp only [take_left, drop_left] at hsplit
     exact ((not_lt_of_ge (hmin _ suffix_rfl (by simp [hv.ne_nil])))
       ((hv.append_lt_iff hu).mpr hsplit)).elim
@@ -145,10 +159,7 @@ private theorem min_suffix_swap_le (hv : v.IsLyndon)
     · simp
     by_cases hp : v <+: u
     · obtain ⟨t, rfl⟩ := hp
-      have htlen : t.length < (v ++ t).length := by
-        simp only [length_append]
-        have := length_pos_iff.mpr hv.ne_nil
-        omega
+      have htlen : t.length < (v ++ t).length := by simpa [length_pos_iff] using hv.ne_nil
       have ht := ih t.length htlen (u := t) (fun x hx hx₀ ↦
         hmin x (by simpa only [append_assoc] using hx.trans (suffix_append v (t ++ v))) hx₀) rfl
       apply le_of_not_gt
@@ -159,20 +170,10 @@ private theorem min_suffix_swap_le (hv : v.IsLyndon)
         have huv := (prefix_or_prefix_of_prefix (prefix_append u v) hp').resolve_right hp
         obtain ⟨t, rfl⟩ := huv
         have htpre : t <+: u ++ t := (prefix_append_right_inj u).mp hp'
-        have htne : t ≠ u ++ t := by
-          intro heq
-          have := congrArg length heq
-          have := length_pos_iff.mpr hu
-          simp only [length_append] at *
-          omega
+        have htne : t ≠ u ++ t := by simpa using hu
         have ht₀ := hv.eq_nil_of_prefix_of_suffix htpre (suffix_append u t) htne
         exact hp (by simp [ht₀])
-      have hne : v ≠ u ++ v := by
-        intro heq
-        have := congrArg length heq
-        have := length_pos_iff.mpr hu
-        simp only [length_append] at *
-        omega
+      have hne : v ≠ u ++ v := by simpa using hu
       exact (append_lt_of_lt_of_not_prefix
         (lt_of_le_of_ne (hmin _ suffix_rfl (by simp [hv.ne_nil])) hne) hnp).le
 
@@ -193,7 +194,7 @@ theorem isLyndon_iff_lt_rotate : w.IsLyndon ↔
     rcases eq_or_ne u [] with rfl | hu
     · simpa using hv
     have hlt := h u.length (length_pos_iff.mpr hu)
-      (by simp only [length_append]; have := length_pos_iff.mpr hv.ne_nil; omega)
+      (by simpa [length_pos_iff] using hv.ne_nil)
     rw [rotate_eq_drop_append_take (by simp), take_left, drop_left] at hlt
     exact (not_lt_of_ge (min_suffix_swap_le hv hmin) hlt).elim
 
