@@ -24,7 +24,9 @@ This file gives a real-valued Lipschitz estimate for the extended distance from 
 records non-expansiveness (`edist` contraction) of `ENNReal.toReal` and `ENNReal.ofReal`
 (`ENNReal.edist_toReal_le`, `ENNReal.edist_ofReal_le`; stated directly in terms of `edist` because
 `ℝ≥0∞` carries `WeakEMetricSpace` rather than `PseudoEMetricSpace`), shows that the inclusion of a
-subset into a larger subset is `1`-Lipschitz, records that a map Lipschitz on a set is locally
+subset into a larger subset is `1`-Lipschitz, shows that a binary operation whose extended
+distances are bounded by the sum of those of its arguments is `2`-Lipschitz on the product
+(`LipschitzWith.uncurry_of_edist_le_add`), records that a map Lipschitz on a set is locally
 Lipschitz on that set (`LipschitzOnWith.locallyLipschitzOn`), covers any separable set on which a
 map is locally Lipschitz by countably many open sets on whose intersections with the set the map is
 Lipschitz (`LocallyLipschitzOn.exists_open_cover_lipschitzOnWith`), and shows
@@ -66,6 +68,16 @@ theorem lipschitzWith_toReal_edist {X : Type*} [PseudoEMetricSpace X] (a : X) :
   simpa only [edist_comm y x] using key (x := y) (y := x) (by rwa [edist_comm])
 
 end TauCeti
+
+/-- A binary operation that moves by at most the sum of the moves of its two arguments,
+`edist (f a b) (f a' b') ≤ edist a a' + edist b b'`, is `2`-Lipschitz as a map on the product. -/
+theorem LipschitzWith.uncurry_of_edist_le_add {α β γ : Type*} [PseudoEMetricSpace α]
+    [PseudoEMetricSpace β] [PseudoEMetricSpace γ] {f : α → β → γ}
+    (h : ∀ a b a' b', edist (f a b) (f a' b') ≤ edist a a' + edist b b') :
+    LipschitzWith 2 (Function.uncurry f) := by
+  simpa only [one_add_one_eq_two] using
+    LipschitzWith.uncurry (fun b ↦ .of_edist_le fun a a' ↦ by simpa using h a b a' b)
+      (fun a ↦ .of_edist_le fun b b' ↦ by simpa using h a b a b')
 
 /-- A Lipschitz bound extends to the closure if the prescribed values at the added points are
 continuous limits from the original set. Continuity on the original set follows from the bound. -/
