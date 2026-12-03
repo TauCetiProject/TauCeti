@@ -55,9 +55,9 @@ passes from a subgroup to any subgroup relative to which it has finite index.
   natural cardinality.
 * `MulAction.orbitRel.Quotient.card_filter_quotient_mk`: the fiber of the orbit quotient
   map has the cardinality of the corresponding orbit.
-* `MulAction.inv_natCard_mul_sum_eq_sum_quotient`: for a function constant on orbits,
-  `|G|⁻¹ ∑ₓ f x` is the sum over the orbits of `|G_x|⁻¹ f x`, each point weighted by the inverse
-  order of its stabilizer.
+* `MulAction.inv_natCard_mul_sum_eq_sum_quotient`: for a function constant on orbits and `|G|`
+  invertible, `|G|⁻¹ ∑ₓ f x` is the sum over the orbits of `|G_x|⁻¹ f x`, each point weighted by
+  the inverse order of its stabilizer.
 
 * `Equiv.map_card_orbit_eq_of_image_orbit_eq`: a bijection carrying the orbits of one action onto
   the orbits of another preserves the multiset of orbit sizes.
@@ -84,13 +84,15 @@ theorem natCard_orbit_zpowers {G β : Type*} [Group G] [MulAction G β] (a : G) 
   (Nat.card_congr (orbitZPowersEquiv a b)).trans (Nat.card_zmod _)
 
 /-- **Weighting the points of a finite action by their stabilizers.** For a finite group `G`
-acting on a finite type `X` and a function `f` constant on the orbits,
-`|G|⁻¹ ∑ₓ f x = ∑_{orbits} |G_x|⁻¹ f x`, where the right side evaluates at one chosen point `x` of
-each orbit. By orbit–stabilizer, an orbit has `|G| / |G_x|` points: averaging over `G` counts a
-point with isotropy `G_x` with weight `|G_x|⁻¹`. -/
-theorem inv_natCard_mul_sum_eq_sum_quotient {G X K : Type*} [Group G] [Finite G] [MulAction G X]
-    [Fintype X] [Fintype (orbitRel.Quotient G X)] [DivisionRing K] [CharZero K] (f : X → K)
-    (hf : ∀ (g : G) (x : X), f (g • x) = f x) :
+whose order is invertible in `K`, acting on a finite type `X`, and a function `f` constant on the
+orbits, `|G|⁻¹ ∑ₓ f x = ∑_{orbits} |G_x|⁻¹ f x`, where the right side evaluates at one chosen point
+`x` of each orbit. By orbit–stabilizer, an orbit has `|G| / |G_x|` points: averaging over `G`
+counts a point with isotropy `G_x` with weight `|G_x|⁻¹`.
+
+The finiteness of `G` follows from `hG`, since `Nat.card G = 0` for an infinite group. -/
+theorem inv_natCard_mul_sum_eq_sum_quotient {G X K : Type*} [Group G] [MulAction G X]
+    [Fintype X] [Fintype (orbitRel.Quotient G X)] [DivisionRing K]
+    (hG : IsUnit (Nat.card G : K)) (f : X → K) (hf : ∀ (g : G) (x : X), f (g • x) = f x) :
     (Nat.card G : K)⁻¹ * ∑ x, f x =
       ∑ ω : orbitRel.Quotient G X, (Nat.card (stabilizer G ω.out) : K)⁻¹ * f ω.out := by
   classical
@@ -102,9 +104,10 @@ theorem inv_natCard_mul_sum_eq_sum_quotient {G X K : Type*} [Group G] [Finite G]
   simp only [hconst, Finset.sum_const, Finset.card_univ, nsmul_eq_mul, ← Nat.card_eq_fintype_card,
     Nat.card_coe_set_eq]
   -- By orbit–stabilizer, the orbit has `[G : G_x] = |G| / |G_x|` points.
+  rw [← (stabilizer G ω.out).index_mul_card, Nat.cast_mul] at hG
   rw [← index_stabilizer, ← (stabilizer G ω.out).index_mul_card, Nat.cast_mul]
   have hI : ((stabilizer G ω.out).index : K) ≠ 0 :=
-    Nat.cast_ne_zero.mpr Subgroup.index_ne_zero_of_finite
+    ((Nat.cast_commute _ _).isUnit_mul_iff.mp hG).1.ne_zero
   simp [mul_assoc, hI]
 
 section OrbitFiniteness
