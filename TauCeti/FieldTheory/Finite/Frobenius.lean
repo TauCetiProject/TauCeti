@@ -47,6 +47,8 @@ nonzero element `a` with `a ^ 2 ≠ σ a`.
 * `TauCeti.FiniteField.frobeniusAlgHom_pow_apply`: the `n`-th iterate is the `q ^ n`-power map.
 * `TauCeti.FiniteField.sub_pow_natCard`: the `q`-power map is additive,
   `(x - y) ^ q = x ^ q - y ^ q`.
+* `TauCeti.FiniteField.neg_pow_natCard`, `TauCeti.FiniteField.algebraMap_pow_natCard`: the
+  `q`-power map commutes with negation and fixes the image of `K`.
 * `TauCeti.FiniteField.add_mul_pow_natCard`: the `q`-power map fixes coefficients from `K`,
   `(m + n * e) ^ q = m + n * e ^ q` for `m n : K`.
 * `TauCeti.FiniteField.mem_frobeniusFixedSubalgebra`: membership in the fixed subalgebra is the
@@ -98,6 +100,24 @@ theorem sub_pow_natCard (K A : Type*) [Field K] [Finite K] [CommRing A] [Algebra
   let _ := Fintype.ofFinite K
   simpa only [_root_.FiniteField.coe_frobeniusAlgHom, Nat.card_eq_fintype_card] using
     map_sub (_root_.FiniteField.frobeniusAlgHom K A) x y
+
+/-- **Raising to the order of a finite base field commutes with negation**: in a `K`-algebra,
+`(-x) ^ q = -x ^ q` for `q` the number of elements of `K`. -/
+-- Not `@[simp]`, for the same reason as `sub_pow_natCard`.
+theorem neg_pow_natCard (K A : Type*) [Field K] [Finite K] [CommRing A] [Algebra K A] (x : A) :
+    (-x) ^ Nat.card K = -x ^ Nat.card K := by
+  let _ := Fintype.ofFinite K
+  simpa only [_root_.FiniteField.coe_frobeniusAlgHom, Nat.card_eq_fintype_card] using
+    map_neg (_root_.FiniteField.frobeniusAlgHom K A) x
+
+/-- **Raising to the order of a finite base field fixes scalars**: in a `K`-algebra `A`,
+`algebraMap K A c ^ q = algebraMap K A c` for `q` the number of elements of `K`. -/
+-- Not `@[simp]`, for the same reason as `sub_pow_natCard`.
+theorem algebraMap_pow_natCard (K A : Type*) [Field K] [Finite K] [CommRing A] [Algebra K A]
+    (c : K) : algebraMap K A c ^ Nat.card K = algebraMap K A c := by
+  let _ := Fintype.ofFinite K
+  simpa only [_root_.FiniteField.coe_frobeniusAlgHom, Nat.card_eq_fintype_card] using
+    (_root_.FiniteField.frobeniusAlgHom K A).commutes c
 
 /-- In a commutative algebra `L` over a finite field `K` of cardinality `q`, raising
 `algebraMap K L m + algebraMap K L n * e` to the `q`-th power fixes `m` and `n`. -/

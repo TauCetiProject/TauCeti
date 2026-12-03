@@ -34,6 +34,8 @@ conjugacy classes of `GL₂(𝔽_q)` are read off from.
 * `Ideal.exists_natCast_sub_mem_of_pow_sub_self_mem`: its case `K = 𝔽_p` read modulo a prime
   ideal `I` with `R ⧸ I` of characteristic `p`: if `x ^ p - x ∈ I`, then `x` is congruent modulo
   `I` to a natural number.
+* `TauCeti.FiniteField.exists_natCast_eq_of_pow_eq`: the same case in a domain of characteristic
+  `p ≠ 0`: a fixed point of the `p`-power map is the cast of a natural number `m < p`.
 * `RingHom.exists_map_eq_and_map_star_eq_pow_of_pow_eq`: the same case read along a ring
   homomorphism `φ : R →+* L` from a star ring: a fixed point `z` of the `p`-power map lifts to
   `a ∈ R` with `φ a = z` and `φ (star a) = z ^ p`.
@@ -345,6 +347,20 @@ theorem _root_.Ideal.exists_natCast_sub_mem_of_pow_sub_self_mem {R : Type*} [Com
   refine ⟨e.val, Ideal.Quotient.eq.mp ?_⟩
   rw [map_natCast, ← he, ← map_natCast (algebraMap (ZMod p) (R ⧸ I)), ZMod.natCast_zmod_val]
 
+/-- **The fixed points of the `p`-power map in a domain of characteristic `p ≠ 0` are the
+naturals below `p`**: every `z` with `z ^ p = z` is the cast of some `m < p`, by
+`TauCeti.FiniteField.pow_natCard_eq_self_iff_mem_range_algebraMap` over `ZMod p`. -/
+theorem FiniteField.exists_natCast_eq_of_pow_eq {L : Type*} [CommRing L] [IsDomain L] {p : ℕ}
+    [CharP L p] (hp : p ≠ 0) {z : L} (hz : z ^ p = z) : ∃ m : ℕ, m < p ∧ (m : L) = z := by
+  have : Fact p.Prime := ⟨(CharP.char_is_prime_or_zero L p).resolve_right hp⟩
+  let _ : Algebra (ZMod p) L := ZMod.algebra L p
+  have hcard : Nat.card (ZMod p) = p := by rw [Nat.card_eq_fintype_card, ZMod.card]
+  obtain ⟨m, hm⟩ :=
+    (FiniteField.pow_natCard_eq_self_iff_mem_range_algebraMap (K := ZMod p) z).mp
+      (by rwa [hcard])
+  refine ⟨m.val, m.val_lt, ?_⟩
+  rw [← map_natCast (algebraMap (ZMod p) L), ZMod.natCast_zmod_val, hm]
+
 /-- Lifting a `p`-Frobenius fixed point `z` along a ring homomorphism `φ : R →+* L` from a
 `StarRing` `R`: every `z ∈ L` with `z ^ p = z` lifts to `a ∈ R` with `φ a = z` and
 `φ (star a) = z ^ p`. -/
@@ -354,14 +370,7 @@ theorem _root_.RingHom.exists_map_eq_and_map_star_eq_pow_of_pow_eq {R L : Type*}
     ∃ a : R, φ a = z ∧ φ (star a) = z ^ p := by
   rcases eq_or_ne p 0 with rfl | hp
   · exact ⟨1, by simpa only [pow_zero, map_one] using hz, by simp⟩
-  have : Fact p.Prime := ⟨(CharP.char_is_prime_or_zero L p).resolve_right hp⟩
-  let _ : Algebra (ZMod p) L := ZMod.algebra L p
-  have hcard : Nat.card (ZMod p) = p := by rw [Nat.card_eq_fintype_card, ZMod.card]
-  obtain ⟨m, hm⟩ :=
-    (FiniteField.pow_natCard_eq_self_iff_mem_range_algebraMap (K := ZMod p) z).mp
-      (by rwa [hcard])
-  have hm' : (m.val : L) = z := by
-    rw [← map_natCast (algebraMap (ZMod p) L), ZMod.natCast_zmod_val, hm]
-  exact ⟨(m.val : R), by simp [hm'], by simp [star_natCast, hm', hz]⟩
+  obtain ⟨m, -, hm⟩ := FiniteField.exists_natCast_eq_of_pow_eq hp hz
+  exact ⟨(m : R), by simp [hm], by simp [star_natCast, hm, hz]⟩
 
 end TauCeti

@@ -65,10 +65,7 @@ theorem existsUnique_add_mul_of_pow_sq_eq [IsDomain L] {e z : L}
   set δ : L := e - e ^ q
   have hδ_ne : δ ≠ 0 := sub_ne_zero.mpr he.symm
   have hδ_pow : δ ^ q = -δ := by rw [sub_pow_natCard K L, hsq, he₂, neg_sub]
-  have hneg : (-δ) ^ q = -δ ^ q := by
-    simpa only [q, _root_.FiniteField.coe_frobeniusAlgHom, Nat.card_eq_fintype_card] using
-      map_neg (_root_.FiniteField.frobeniusAlgHom K L) δ
-  have hδ_sq : δ ^ q ^ 2 = δ := by rw [← hsq, hδ_pow, hneg, hδ_pow, neg_neg]
+  have hδ_sq : δ ^ q ^ 2 = δ := by rw [← hsq, hδ_pow, neg_pow_natCard K L, hδ_pow, neg_neg]
   have hq2 : 2 ≤ q ^ 2 := by have : 2 ≤ q := Finite.one_lt_card; nlinarith
   set u : L := δ ^ (q ^ 2 - 2)
   have hδu : δ * u = 1 := by
@@ -85,10 +82,7 @@ theorem existsUnique_add_mul_of_pow_sq_eq [IsDomain L] {e z : L}
   have hnδ : algebraMap K L n * δ = z - z ^ q := by
     rw [hn, mul_assoc, mul_comm u δ, hδu, mul_one]
   have hm_fix : (z - algebraMap K L n * e) ^ q = z - algebraMap K L n * e := by
-    have hn_pow : algebraMap K L n ^ q = algebraMap K L n := by
-      simpa only [q, _root_.FiniteField.coe_frobeniusAlgHom, Nat.card_eq_fintype_card] using
-        (_root_.FiniteField.frobeniusAlgHom K L).commutes n
-    rw [sub_pow_natCard K L, mul_pow, hn_pow]
+    rw [sub_pow_natCard K L, mul_pow, algebraMap_pow_natCard K L]
     linear_combination hnδ
   obtain ⟨m, hm⟩ := (pow_natCard_eq_self_iff_mem_range_algebraMap _).mp hm_fix
   refine ⟨(m, n), by linear_combination hm, fun ⟨m', n'⟩ hmn' ↦ ?_⟩
@@ -122,10 +116,11 @@ theorem exists_natCast_add_natCast_mul_eq_of_pow_sq_eq {e z : L}
   have h2 : algebraMap (ZMod p) L m + algebraMap (ZMod p) L n * e ^ p = z ^ p := by
     simpa only [hcard] using
       (add_mul_pow_natCard (K := ZMod p) m n e).symm.trans (congrArg (· ^ Nat.card (ZMod p)) h1)
-  have hcast (c : ZMod p) : (c.val : L) = algebraMap (ZMod p) L c := by
-    rw [← map_natCast (algebraMap (ZMod p) L), ZMod.natCast_zmod_val]
-  exact ⟨m.val, n.val, m.val_lt, n.val_lt, by simpa only [hcast] using h1,
-    by simpa only [hcast] using h2⟩
+  obtain ⟨m', hm', hm⟩ := exists_natCast_eq_of_pow_eq hp
+    (by simpa only [hcard] using algebraMap_pow_natCard (ZMod p) L m)
+  obtain ⟨n', hn', hn⟩ := exists_natCast_eq_of_pow_eq hp
+    (by simpa only [hcard] using algebraMap_pow_natCard (ZMod p) L n)
+  exact ⟨m', n', hm', hn', by rwa [hm, hn], by rwa [hm, hn]⟩
 
 end CharP
 
