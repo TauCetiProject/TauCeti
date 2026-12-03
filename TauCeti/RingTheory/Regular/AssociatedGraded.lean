@@ -5,8 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.SymmetricAlgebra.Basis
+public import TauCeti.LinearAlgebra.SymmetricAlgebra.Homogeneous
 public import TauCeti.RingTheory.Ideal.AssociatedGraded
 public import TauCeti.RingTheory.Regular.RegularSequence
+
+import TauCeti.LinearAlgebra.SymmetricAlgebra.BasisComparison
 
 /-!
 # The associated graded ring of a weakly regular sequence
@@ -28,6 +32,8 @@ ring of the maximal ideal with a polynomial ring over the residue field.
 
 * `RingTheory.Sequence.IsWeaklyRegular.associatedGradedEquiv`: for a weakly regular sequence
   generating `I`, this map is an isomorphism `(R ⧸ I)[X₁, …, Xₙ] ≃ₐ[R ⧸ I] gr_I R`.
+* `RingTheory.Sequence.IsWeaklyRegular.symmetricAlgebraEquivAssociatedGraded`: the same
+  isomorphism with the polynomial ring realized as the symmetric algebra on `(R ⧸ I)ⁿ`.
 
 ## Main results
 
@@ -308,5 +314,24 @@ theorem associatedGradedEquiv_symm_mk_eval {rs : List R} (h : IsWeaklyRegular R 
   apply (h.associatedGradedEquiv hI).symm_apply_eq.mpr
   rw [associatedGradedEquiv_apply, AssociatedGraded.mvPolynomialHom_map_of_isHomogeneous _ hF]
   simp
+
+/-- If a weakly regular sequence generates `I`, the symmetric algebra on the free `R ⧸ I`-module
+with basis indexed by the sequence is isomorphic to `gr_I R`. -/
+@[expose] noncomputable def symmetricAlgebraEquivAssociatedGraded {rs : List R}
+    (h : IsWeaklyRegular R rs) {I : Ideal R} (hI : Ideal.ofList rs = I) :
+    SymmetricAlgebra (R ⧸ I) (Fin rs.length → R ⧸ I) ≃ₐ[R ⧸ I] I.AssociatedGraded :=
+  (SymmetricAlgebra.equivMvPolynomial (Pi.basisFun (R ⧸ I) (Fin rs.length))).trans
+    (h.associatedGradedEquiv hI)
+
+/-- The symmetric algebra comparison preserves and reflects membership in each graded piece. -/
+theorem symmetricAlgebraEquivAssociatedGraded_mem_grade_iff {rs : List R}
+    (h : IsWeaklyRegular R rs) {I : Ideal R} (hI : Ideal.ofList rs = I)
+    (n : ℕ) (p : SymmetricAlgebra (R ⧸ I) (Fin rs.length → R ⧸ I)) :
+    h.symmetricAlgebraEquivAssociatedGraded hI p ∈ Ideal.AssociatedGraded.grade I n ↔
+      p ∈ TauCeti.SymmetricAlgebra.homogeneousSubmodule (R ⧸ I) (Fin rs.length → R ⧸ I) n := by
+  rw [symmetricAlgebraEquivAssociatedGraded, AlgEquiv.trans_apply,
+    Ideal.AssociatedGraded.mem_grade_iff,
+    ← h.isHomogeneous_iff_associatedGradedEquiv_mem_range hI,
+    SymmetricAlgebra.equivMvPolynomial_isHomogeneous_iff]
 
 end RingTheory.Sequence.IsWeaklyRegular

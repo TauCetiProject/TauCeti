@@ -64,6 +64,9 @@ homogeneous polynomial of degree `ν` to the degree-`ν` class of its value at `
 * M. F. Atiyah and I. G. Macdonald, *Introduction to Commutative Algebra*, Chapter 10.
 * H. Matsumura, *Commutative Ring Theory*, §14.
 * The Stacks project, Lemma 00NO.
+* The quotient grading is adapted from [QPainleve's associated graded ring](
+  https://github.com/q-painleve-lean/QPainleve/blob/4699729cb2fef744c02c7a4af1414badd4ad43cb/QPainleve/RingTheory/Ideal/AssociatedGraded.lean)
+  (Yuma Mizuno, Apache-2.0).
 
 ## Implementation notes
 
@@ -437,7 +440,7 @@ open DirectSum in
 variable (I) in
 /-- The degree-`n` summand of `gr_I R`, as an `R ⧸ I`-submodule. These submodules form the
 internal grading `Ideal.AssociatedGraded.instGradedAlgebraGrade` of `gr_I R` over `R ⧸ I`. -/
-noncomputable def grade (n : ℕ) : Submodule (R ⧸ I) I.AssociatedGraded where
+@[expose] noncomputable def grade (n : ℕ) : Submodule (R ⧸ I) I.AssociatedGraded where
   __ := (summand R I.GradedPiece n).toAddSubmonoid
   smul_mem' := by
     intro c x hx
@@ -467,12 +470,17 @@ theorem grade_toAddSubmonoid (n : ℕ) :
 /-- **The internal grading of the associated graded ring over `R ⧸ I`.** The degree-`n`
 summands `Ideal.AssociatedGraded.grade I n` grade `gr_I R` as an `R ⧸ I`-algebra, so that
 constructions taking an internal grading, such as the projective spectrum, apply to `gr_I R`. -/
-noncomputable instance instGradedAlgebraGrade : GradedAlgebra (grade I) := by
-  have d : GradedRing (fun n ↦ (grade I n).toAddSubmonoid) := by
-    simp only [grade_toAddSubmonoid]
-    let d₀ : GradedAlgebra (DirectSum.summand R I.GradedPiece) := inferInstance
-    exact { d₀ with }
-  exact { d with }
+noncomputable instance instGradedAlgebraGrade : GradedAlgebra (grade I) :=
+  -- The underlying additive submonoids are definitionally those of the direct-sum grading.
+  { (inferInstance : GradedAlgebra (DirectSum.summand R I.GradedPiece)) with }
+
+/-- The degree-`n` component in the quotient grading is the inclusion of the `n`-th
+coordinate of the external direct sum. -/
+@[simp]
+theorem coe_decompose_grade (x : I.AssociatedGraded) (n : ℕ) :
+    (DirectSum.decompose (grade I) x n : I.AssociatedGraded) =
+      DirectSum.of I.GradedPiece n (x n) :=
+  DirectSum.coe_decompose_summand (R := R) x n
 
 end AssociatedGraded
 

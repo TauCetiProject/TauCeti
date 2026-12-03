@@ -89,6 +89,9 @@ Mathlib's `Ideal.Quotient.algebraQuotientMapQuotient`.
 
 * The Stacks Project, Chapter 10 (Commutative Algebra), section *Associated graded ring*.
 * M. F. Atiyah and I. G. Macdonald, *Introduction to Commutative Algebra*, Chapter 10.
+* The graded symbol map and its base change are adapted from [QPainleve's graded base change](
+  https://github.com/q-painleve-lean/QPainleve/blob/4699729cb2fef744c02c7a4af1414badd4ad43cb/QPainleve/RingTheory/ReesAlgebra/AssociatedGraded.lean)
+  (Yuma Mizuno, Apache-2.0).
 -/
 
 public section
