@@ -348,7 +348,8 @@ theorem FormationClosed.inf {A B : Fragment L} (hA : A.FormationClosed) (hB : B.
 /-! ### The formation closure -/
 
 /-- The **formation closure** of a fragment: the least formation-closed fragment containing it.
-Leastness, monotonicity and idempotence come from the `ClosureOperator` API. -/
+It is built with Mathlib's `ClosureOperator.ofCompletePred` from `FormationClosed.sInf`, and
+leastness, monotonicity and idempotence come from the `ClosureOperator` API. -/
 def formationClosure : ClosureOperator (Fragment L) :=
   .ofCompletePred FormationClosed fun _ => FormationClosed.sInf
 

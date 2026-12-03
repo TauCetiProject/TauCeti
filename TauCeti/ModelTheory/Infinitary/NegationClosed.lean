@@ -118,7 +118,8 @@ theorem NegationClosed.inf {A B : Fragment L} (hA : A.NegationClosed) (hB : B.Ne
   exact NegationClosed.sInf (by simp [hA, hB])
 
 /-- The **negation closure** of a fragment: the least negation-closed fragment containing it.
-Leastness, monotonicity and idempotence come from the `ClosureOperator` API. -/
+It is built with Mathlib's `ClosureOperator.ofCompletePred` from `NegationClosed.sInf`, and
+leastness, monotonicity and idempotence come from the `ClosureOperator` API. -/
 def negationClosure : ClosureOperator (Fragment L) :=
   .ofCompletePred NegationClosed fun _ => NegationClosed.sInf
 
@@ -208,7 +209,7 @@ theorem negationClosed_ofSymbols (F : Set (Σ k, L.Functions k)) (R : Set (Σ k,
     exact mem_ofSymbols.1 h⟩
 
 /-- The negation closure of `A` lies in the fragment bounded by the symbols occurring in `A`. -/
-theorem negationClosure_le_ofSymbols (A : Fragment L) :
+private theorem negationClosure_le_ofSymbols (A : Fragment L) :
     negationClosure A ≤ ofSymbols A.functionsIn A.relationsIn :=
   negationClosure.closure_min (le_ofSymbols_iff.2 ⟨subset_rfl, subset_rfl⟩)
     (isClosed_negationClosure.2 (negationClosed_ofSymbols _ _))
