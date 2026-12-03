@@ -21,8 +21,8 @@ For a compact `p`-adic Lie group `G`, a closed normal subgroup `H` with `G ⧸ H
 `R = ℤ_p`, this is the canonical Ore set `S ⊆ Λ(G)` of Coates–Fukaya–Kato–Sujatha–Venjakob,
 relative to `Λ(H)`. Since `R[[K]]` is finite free over `R[[H']]` for an open subgroup `H'` of
 `K` (`TauCeti.completedGroupAlgebra.finite_of_isOpen`), the set `S` does not change when `H` is
-replaced by an open subgroup (`canonicalSubmonoid_comp_subtype_of_isOpen`); this is how the
-finiteness conditions defining `S` are tested on finite quotients `G ⧸ J` for `J` open in `H`.
+replaced by an open subgroup (`canonicalSubmonoid_comp_subtype_of_isOpen`): `S` may be computed
+relative to any open subgroup of finite index of `H`, for instance a pro-`p` one.
 
 ## Main definitions
 

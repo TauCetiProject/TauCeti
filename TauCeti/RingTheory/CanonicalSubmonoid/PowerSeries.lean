@@ -68,8 +68,7 @@ theorem map_ne_zero_of_mem_canonicalSubmonoid {I : Ideal R} (hI : I ≠ ⊤) {f 
   rw [mem_canonicalSubmonoid] at hf
   let φ := Ideal.Quotient.liftₐ (Ideal.span {f}) (mapAlgHom (Ideal.Quotient.mkₐ R I)) fun a ha ↦ by
     obtain ⟨b, rfl⟩ := Ideal.mem_span_singleton'.mp ha
-    rw [map_mul, mapAlgHom_apply, mapAlgHom_apply, ← AlgHom.toRingHom_eq_coe,
-      Ideal.Quotient.mkₐ_toRingHom, hf0, mul_zero]
+    simp [mapAlgHom_apply, Ideal.Quotient.mkₐ_toRingHom, ← AlgHom.toRingHom_eq_coe, hf0]
   have hφ : Function.Surjective φ := by
     refine (Ideal.Quotient.lift_surjective_of_surjective _ _ ?_)
     exact map_surjective _ Ideal.Quotient.mk_surjective

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.Finiteness.Basic
 import Mathlib.RingTheory.Finiteness.Finsupp
+import TauCeti.LinearAlgebra.Quotient.SpanSingleton
 
 /-!
 # The canonical submonoid of elements with finite cyclic quotient
@@ -52,45 +53,6 @@ namespace TauCeti
 
 variable (B A : Type*) [Ring B] [Ring A] [Module B A] [IsScalarTower B A A]
 
-/-- For a unit `u`, the left ideal `A u` is everything. -/
-private theorem span_singleton_eq_top_of_isUnit {u : A} (hu : IsUnit u) :
-    Submodule.span A {u} = ⊤ :=
-  (Submodule.span_singleton_eq_top_iff A u).mpr fun v ↦
-    ⟨v * ↑hu.unit⁻¹, by rw [smul_eq_mul, mul_assoc, hu.val_inv_mul, mul_one]⟩
-
-/-- For a unit `u`, the quotient `A ⧸ A u` is zero. -/
-private theorem subsingleton_quotient_of_isUnit {u : A} (hu : IsUnit u) :
-    Subsingleton (A ⧸ Submodule.span A {u}) :=
-  Submodule.Quotient.subsingleton_iff.mpr (span_singleton_eq_top_of_isUnit A hu)
-
-/-- The left ideal `A (f * g)` is contained in `A g`. -/
-private theorem span_singleton_mul_le (f g : A) :
-    Submodule.span A {f * g} ≤ Submodule.span A {g} :=
-  smul_eq_mul f g ▸ Submodule.span_singleton_smul_le A f g
-
-/-- Right multiplication by `g` induces an `A`-linear map `A ⧸ A f → A ⧸ A (f * g)`. -/
-private def mulRightQuotient (f g : A) :
-    (A ⧸ Submodule.span A {f}) →ₗ[A] A ⧸ Submodule.span A {f * g} :=
-  Submodule.mapQ _ _ (LinearMap.toSpanSingleton A A g) <|
-    (Submodule.span_singleton_le_iff_mem _ _).mpr (Submodule.mem_span_singleton_self (f * g))
-
-/-- The sequence `A ⧸ A f → A ⧸ A (f * g) → A ⧸ A g`, whose first map is right multiplication by
-`g` and whose second map is the projection, is exact. -/
-private theorem exact_mulRightQuotient_factor (f g : A) :
-    Function.Exact (mulRightQuotient A f g) (Submodule.factor (span_singleton_mul_le A f g)) := by
-  refine fun x ↦ ⟨fun hx ↦ ?_, ?_⟩
-  · obtain ⟨x, rfl⟩ := Submodule.mkQ_surjective _ x
-    rw [Submodule.factor_mk, Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero,
-      Submodule.mem_span_singleton] at hx
-    obtain ⟨a, rfl⟩ := hx
-    exact ⟨Submodule.Quotient.mk a, rfl⟩
-  · rintro ⟨x, rfl⟩
-    obtain ⟨a, rfl⟩ := Submodule.mkQ_surjective _ x
-    rw [Submodule.mkQ_apply, mulRightQuotient, Submodule.mapQ_apply,
-      LinearMap.toSpanSingleton_apply, ← Submodule.mkQ_apply, Submodule.factor_mk,
-      Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero]
-    exact Submodule.smul_mem _ a (Submodule.mem_span_singleton_self g)
-
 /-- The **canonical submonoid** of `A` relative to `B`: the elements `f : A` such that the cyclic
 left `A`-module `A ⧸ A f` is finitely generated as a `B`-module. For the Iwasawa algebra
 `A = Λ(G)` of a compact `p`-adic Lie group and `B = Λ(H)` for a closed normal subgroup `H` with
@@ -98,14 +60,15 @@ left `A`-module `A ⧸ A f` is finitely generated as a `B`-module. For the Iwasa
 def canonicalSubmonoid : Submonoid A where
   carrier := {f | Module.Finite B (A ⧸ Submodule.span A {f})}
   one_mem' :=
-    have := subsingleton_quotient_of_isUnit A isUnit_one
+    have : Subsingleton (A ⧸ Submodule.span A {(1 : A)}) := Submodule.Quotient.subsingleton_iff.mpr
+      (Ideal.eq_top_of_isUnit_mem _ (Submodule.mem_span_singleton_self 1) isUnit_one)
     Module.Finite.of_finite
   mul_mem' {f g} (hf : Module.Finite B _) (hg : Module.Finite B _) := by
-    have hsurj : Function.Surjective (Submodule.factor (span_singleton_mul_le A f g)) :=
+    have hsurj : Function.Surjective (Submodule.factor (Submodule.span_singleton_mul_le f g)) :=
       Submodule.factor_surjective _
-    exact Module.Finite.of_exact (f := (mulRightQuotient A f g).restrictScalars B)
-      (g := (Submodule.factor (span_singleton_mul_le A f g)).restrictScalars B)
-      (exact_mulRightQuotient_factor A f g) hsurj
+    exact Module.Finite.of_exact (f := (Submodule.quotSpanSingletonMulRight f g).restrictScalars B)
+      (g := (Submodule.factor (Submodule.span_singleton_mul_le f g)).restrictScalars B)
+      (Submodule.exact_quotSpanSingletonMulRight_factor f g) hsurj
 
 variable {B A}
 
@@ -117,7 +80,8 @@ theorem mem_canonicalSubmonoid {f : A} :
 /-- A unit `u` is canonical: `A ⧸ A u` is zero. -/
 theorem mem_canonicalSubmonoid_of_isUnit {u : A} (hu : IsUnit u) :
     u ∈ canonicalSubmonoid B A :=
-  have := subsingleton_quotient_of_isUnit A hu
+  have : Subsingleton (A ⧸ Submodule.span A {u}) := Submodule.Quotient.subsingleton_iff.mpr
+    (Ideal.eq_top_of_isUnit_mem _ (Submodule.mem_span_singleton_self u) hu)
   mem_canonicalSubmonoid.mpr Module.Finite.of_finite
 
 /-- Zero is canonical exactly when `A` itself is finite over `B`. -/
