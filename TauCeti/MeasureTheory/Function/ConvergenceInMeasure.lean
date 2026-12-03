@@ -259,6 +259,15 @@ def TendstoInProbability {ι : Type*} {Ω : ι → Type*} [∀ i, MeasurableSpac
     (c : E) : Prop :=
   ∀ ε > 0, Tendsto (fun i ↦ μ i {ω | ε ≤ dist (X i ω) c}) l (𝓝 0)
 
+/-- Convergence in probability on varying spaces is equivalent to vanishing deviation tails
+at every positive distance threshold. -/
+theorem TendstoInProbability.iff_dist {ι : Type*} {Ω : ι → Type*} [∀ i, MeasurableSpace (Ω i)]
+    {E : Type*} [Dist E] {μ : ∀ i, Measure (Ω i)} {X : ∀ i, Ω i → E} {l : Filter ι}
+    {c : E} :
+    TendstoInProbability μ X l c ↔
+      ∀ ε > 0, Tendsto (fun i ↦ μ i {ω | ε ≤ dist (X i ω) c}) l (𝓝 0) :=
+  Iff.rfl
+
 /-- For a fixed measure `μ` and a pseudometric codomain, `TendstoInProbability` is Mathlib's
 `TendstoInMeasure` to the constant function. Finiteness of `μ` is not required. -/
 @[simp]
@@ -293,8 +302,9 @@ theorem TendstoInProbability.of_tendsto_center {ι E : Type*} [PseudoMetricSpace
     {Ω : ι → Type*} [∀ i, MeasurableSpace (Ω i)] {P : ∀ i, Measure (Ω i)}
     {X : ∀ i, Ω i → E} {a : ι → E} {c : E} (ha : Tendsto a l (𝓝 c))
     (hfluc : ∀ ε > 0, Tendsto (fun i ↦ P i {ω | ε ≤ dist (X i ω) (a i)}) l (𝓝 0)) :
-    TendstoInProbability P X l c := fun ε hε ↦
-  tendsto_measure_dist_ge_of_tendsto ha hε (hfluc (ε / 2) (half_pos hε))
+    TendstoInProbability P X l c :=
+  TendstoInProbability.iff_dist.mpr fun ε hε ↦
+    tendsto_measure_dist_ge_of_tendsto ha hε (hfluc (ε / 2) (half_pos hε))
 
 end TauCeti
 
