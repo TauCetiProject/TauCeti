@@ -43,7 +43,10 @@ In the notation of `TauCeti.LogLipschitzWith`, `u` is log-Lipschitz with constan
 (`Orientation.logLipschitzWith_convolution_biotSavartKernel`). The bound on the velocity of a
 difference of vorticities (`Orientation.norm_convolution_biotSavartKernel_sub_le_sqrt`) shows that
 the velocity at each point depends continuously on a uniformly bounded vorticity in `L¹`
-(`Orientation.continuousOn_convolution_biotSavartKernel`).
+(`Orientation.continuousOn_convolution_biotSavartKernel`). A family of velocities that is
+continuous in time at each point and comes from vorticities bounded uniformly in `L¹ ∩ L^∞` is
+jointly continuous in time and space
+(`Orientation.continuousOn_uncurry_convolution_biotSavartKernel`).
 
 The bound follows by splitting the integral at the radius `R = √(A / (2π M))`: the singular part
 contributes at most `M R` and the tail at most `A / (2π R)`. The log-Lipschitz modulus follows by
@@ -515,6 +518,19 @@ theorem continuousOn_convolution_biotSavartKernel {T : Type*} [TopologicalSpace 
     (squeeze_zero' (.of_forall fun _ ↦ norm_nonneg _) ?_ hlim)
   filter_upwards [self_mem_nhdsWithin] with r hr
   exact o.norm_convolution_biotSavartKernel_sub_le_sqrt (hw r hr) (hw s hs) (hM r hr) (hM s hs) x
+
+/-- If a family of vorticities `w s`, `s ∈ S`, is bounded in `L¹` by `A` and in `L^∞` by `M`, and
+the velocity `w s ⋆ K` at each point is continuous in `s`, then the velocity is jointly continuous
+on `S × E`, since the bounds make the velocities log-Lipschitz with the common constant
+`7 (A + M)`. -/
+theorem continuousOn_uncurry_convolution_biotSavartKernel {T : Type*} [TopologicalSpace T]
+    {S : Set T} {w : T → E → ℝ} {A : ℝ} (hw : ∀ s ∈ S, Integrable (w s))
+    (hA : ∀ s ∈ S, ∫ y, ‖w s y‖ ≤ A) (hM : ∀ s ∈ S, ∀ᵐ y, ‖w s y‖ ≤ M)
+    (hcont : ∀ x, ContinuousOn (fun s ↦ (w s ⋆[lsmul ℝ ℝ] o.biotSavartKernel) x) S) :
+    ContinuousOn (Function.uncurry fun s ↦ w s ⋆[lsmul ℝ ℝ] o.biotSavartKernel) (S ×ˢ univ) :=
+  TauCeti.LogLipschitzWith.continuousOn_uncurry (C := (7 * (A + M)).toNNReal)
+    (fun s hs ↦ (o.logLipschitzWith_convolution_biotSavartKernel (hw s hs) (hM s hs)).weaken
+      (toNNReal_le_toNNReal (by gcongr; exact hA s hs))) hcont
 
 end Velocity
 
