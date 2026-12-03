@@ -21,8 +21,8 @@ point `x`.
 * `TauCeti.FunctorOfPoints.tangentSpace.baseChange φ v`: the image of a tangent vector at `x`
   in the tangent space at `F(φ) x`, with `baseChange_id_val`, `baseChange_comp_val` and the
   compatibility `tangentMap_baseChange_val` with differentials, stated on underlying points.
-* `TauCeti.FunctorOfPoints.tangentSpace.baseChangeₛₗ`: for infinitesimally linear `F`, the
-  `φ`-semilinear map `tangentSpace F x →ₛₗ[φ] tangentSpace F (F(φ) x)`.
+* `TauCeti.FunctorOfPoints.tangentSpace.baseChangeSemilinearMap`: for infinitesimally linear
+  `F`, the `φ`-semilinear map `tangentSpace F x →ₛₗ[φ] tangentSpace F (F(φ) x)`.
 -/
 
 public section
@@ -44,7 +44,7 @@ variable {F : (CommAlgCat.{u} R)ᵒᵖᵒᵖ ⥤ Type u} {A A' A'' : CommAlgCat.
 noncomputable def baseChange (φ : A ⟶ A') (v : tangentSpace F x) :
     tangentSpace F (F.map φ.op.op x) :=
   .mk (F.map (dualNumberBaseChange φ).op.op v.val) (by
-    rw [map_op_op_comp_apply, sqZeroExtBaseChange_fst, ← map_op_op_comp_apply, v.map_val])
+    rw [map_op_op_comp_apply, dualNumberBaseChange_fst, ← map_op_op_comp_apply, v.map_val])
 
 @[simp]
 lemma baseChange_val (φ : A ⟶ A') (v : tangentSpace F x) :
@@ -71,7 +71,7 @@ lemma tangentMap_baseChange_val {G : (CommAlgCat.{u} R)ᵒᵖᵒᵖ ⥤ Type u} 
 @[simp]
 lemma baseChange_zero (φ : A ⟶ A') : baseChange φ (0 : tangentSpace F x) = 0 := by
   ext
-  rw [baseChange_val, zero_val, zero_val, map_op_op_comp_apply, sqZeroExtInl_baseChange,
+  rw [baseChange_val, zero_val, zero_val, map_op_op_comp_apply, sqZeroExtInl_dualNumberBaseChange,
     ← map_op_op_comp_apply]
 
 /-- Base change intertwines the scalar actions along `φ`. -/
@@ -109,15 +109,16 @@ lemma baseChange_add [IsInfinitesimallyLinear F] (φ : A ⟶ A') (v w : tangentS
 
 /-- For infinitesimally linear `F`, base change of tangent vectors along `φ : A ⟶ A'` is
 `φ`-semilinear for the intrinsic module structures. -/
-noncomputable def baseChangeₛₗ [IsInfinitesimallyLinear F] (φ : A ⟶ A') :
+noncomputable def baseChangeSemilinearMap [IsInfinitesimallyLinear F] (φ : A ⟶ A') :
     tangentSpace F x →ₛₗ[φ.hom.toRingHom] tangentSpace F (F.map φ.op.op x) where
   toFun := baseChange φ
   map_add' := baseChange_add φ
   map_smul' := baseChange_smul φ
 
 @[simp]
-lemma baseChangeₛₗ_apply [IsInfinitesimallyLinear F] (φ : A ⟶ A') (v : tangentSpace F x) :
-    baseChangeₛₗ φ v = baseChange φ v :=
+lemma baseChangeSemilinearMap_apply [IsInfinitesimallyLinear F] (φ : A ⟶ A')
+    (v : tangentSpace F x) :
+    baseChangeSemilinearMap φ v = baseChange φ v :=
   (rfl)
 
 end tangentSpace
