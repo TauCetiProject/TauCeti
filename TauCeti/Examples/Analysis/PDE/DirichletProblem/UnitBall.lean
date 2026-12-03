@@ -29,8 +29,8 @@ energy form `∫ ∇u · ∇v` on `H¹₀(B)`. This file works out the instance 
   so `‖u‖²_{H¹} = 92π / 945` (`norm_sq_eq`), while `‖f‖²_{L²} = |B| = 4π / 3`
   (`norm_sq_eq_of_ae_eq_one`). Hence `‖u‖²_{H¹} = (23 / 315) ‖f‖²_{L²}`
   (`norm_sq_eq_mul_norm_sq`).
-* **The coercivity constant.** The Poincaré inequality on the ball of radius `1` gives the
-  coercivity constant `C = 1 / 10` on `H¹₀(Ω)` for every open `Ω ⊆ B`
+* **A coercivity constant.** The diameter Poincaré inequality on the ball of radius `1` gives
+  the explicit, non-sharp coercivity constant `C = 1 / 10` on `H¹₀(Ω)` for every open `Ω ⊆ B`
   (`mul_norm_sq_le_energyFormH1_self`), and so the a priori bound `‖u‖_{H¹} ≤ 10 ‖f‖_{L²}` for
   every weak solution of `-Δu = f` in `H¹₀(Ω)` (`norm_le_mul_norm`). For `Ω = B` and `f = 1` the
   exact value `‖u‖_{H¹} = √(23 / 315) ‖f‖_{L²}` lies well within this bound.
@@ -175,9 +175,10 @@ theorem norm_sq_eq_mul_norm_sq (hΩ : (Omega : Set (EuclideanSpace ℝ (Fin 3)))
   rw [norm_sq_eq hΩ hf hu, norm_sq_eq_of_ae_eq_one hΩ hf]
   ring
 
-/-- **The coercivity constant of the unit ball.** On every open subset `Ω` of the unit ball of
+/-- **A coercivity constant of the unit ball.** On every open subset `Ω` of the unit ball of
 `ℝ³`, the energy form of `-Δ` satisfies `(1 / 10) ‖w‖²_{H¹} ≤ ∫_Ω ‖∇w‖²` for every `w ∈ H¹₀(Ω)`:
-the Poincaré inequality on the ball of radius `1` gives the coercivity constant `1 / 10`. -/
+the diameter Poincaré inequality on the ball of radius `1` gives the explicit, non-sharp
+coercivity constant `1 / 10`. -/
 theorem mul_norm_sq_le_energyFormH1_self
     (hΩ : (Omega : Set (EuclideanSpace ℝ (Fin 3))) ⊆ ball 0 1) (w : W1p0 volume Omega 2) :
     1 / 10 * ‖w‖ ^ 2 ≤
@@ -193,7 +194,8 @@ theorem mul_norm_sq_le_energyFormH1_self
 
 /-- **The a priori bound on the unit ball.** On every open subset `Ω` of the unit ball of `ℝ³`,
 every weak solution `u ∈ H¹₀(Ω)` of `-Δu = f` satisfies `‖u‖_{H¹} ≤ ‖f‖_{L²} / C = 10 ‖f‖_{L²}`,
-with the coercivity constant `C = 1 / 10` of `mul_norm_sq_le_energyFormH1_self`. For `Ω` the
+with the explicit, non-sharp coercivity constant `C = 1 / 10` of
+`mul_norm_sq_le_energyFormH1_self`. For `Ω` the
 unit ball and `f = 1` the exact value is `‖u‖_{H¹} = √(23 / 315) ‖f‖_{L²}`
 (`norm_sq_eq_mul_norm_sq`). -/
 theorem norm_le_mul_norm (hΩ : (Omega : Set (EuclideanSpace ℝ (Fin 3))) ⊆ ball 0 1)
