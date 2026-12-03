@@ -274,11 +274,10 @@ theorem setAverage_ball_le_div_pow_mul_setAverage_ball
 theorem setAverage_ball_div_le_pow_mul_setAverage_ball
     {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
     [MeasurableSpace E] [BorelSpace E] (mu : Measure E) [mu.IsAddHaarMeasure]
-    {f : E → ℝ} (hf0 : ∀ z, 0 ≤ f z) {x : E} {R k : ℝ} (hR : 0 < R) (hk : 1 ≤ k)
-    (hf : IntegrableOn f (ball x R) mu) :
+    {f : E → ℝ} {x : E} {R k : ℝ} (hf0 : ∀ᵐ z ∂mu.restrict (ball x R), 0 ≤ f z) (hR : 0 < R)
+    (hk : 1 ≤ k) (hf : IntegrableOn f (ball x R) mu) :
     ⨍ z in ball x (R / k), f z ∂mu ≤ k ^ finrank ℝ E * ⨍ z in ball x R, f z ∂mu := by
-  have h := mu.setAverage_ball_le_div_pow_mul_setAverage_ball
-    (Filter.Eventually.of_forall hf0) (div_pos hR (by linarith)).le
+  have h := mu.setAverage_ball_le_div_pow_mul_setAverage_ball hf0 (div_pos hR (by linarith)).le
     (ball_subset_ball (div_le_self hR.le hk)) hf
   rwa [div_div_cancel₀ hR.ne'] at h
 

@@ -452,8 +452,9 @@ theorem exists_forall_energyFormH1_eq_zero_setAverage_norm_gradient_sub_sq_le (K
   calc _ ≤ 2 * (2 ^ (n + 1) * Gv + C₁ * (T * (2 * (U + Gv)))) := by
         refine hF1.trans ?_
         gcongr
-        · exact (volume.setAverage_ball_div_le_pow_mul_setAverage_ball (fun x => by positivity)
-            hR one_le_two huh).trans (by rw [finrank_euclideanSpace_fin]; gcongr)
+        · exact (volume.setAverage_ball_div_le_pow_mul_setAverage_ball
+            (.of_forall fun x => by positivity) hR one_le_two huh).trans
+            (by rw [finrank_euclideanSpace_fin]; gcongr)
         · exact hhw.trans (by gcongr)
     _ ≤ _ := le_mul_add_of_le_two_mul_add (by positivity) hC₁ hT0 hT
         (average_nonneg fun x => by positivity)
@@ -611,7 +612,8 @@ private theorem setAverage_norm_indicator_sub_indicator_sq_le
   have hg₂ := setAverage_norm_indicator_sq_le_two_mul_add hf₂ hf hf₁ hE₁
   -- `⨍_{B_{R/2}} ‖1_S f₁‖² ≤ 2^{n+1} G`.
   have hg₁ : ⨍ x in ball x₀ (R / 2), ‖S.indicator f₁ x‖ ^ 2 ≤ 2 ^ (n + 1) * Gv :=
-    (volume.setAverage_ball_div_le_pow_mul_setAverage_ball (fun x => by positivity) hR one_le_two
+    (volume.setAverage_ball_div_le_pow_mul_setAverage_ball
+      (.of_forall fun x => by positivity) hR one_le_two
       (hint hf₁ (ball x₀ R))).trans (by rw [finrank_euclideanSpace_fin]; gcongr)
   -- On `B_{R/2}`, `1_S f - 1_{S ∩ B_{R/2}} f_w = 1_S f₁ + 1_{S ∩ B_{R/2}} (f₂ - f_w)`.
   have hsplit := setAverage_le_mul_add_of_ae_le (k := 2) (hint hf₁ (ball x₀ (R / 2)))

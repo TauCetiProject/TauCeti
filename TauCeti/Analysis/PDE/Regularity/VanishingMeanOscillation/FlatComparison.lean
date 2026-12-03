@@ -790,7 +790,8 @@ private theorem setAverage_norm_indicator_gradient_sub_sq_le_of_sub
       (W1p.gradient ((u - u₁ : W1p0 volume Omega 2) : W1p volume Omega 2)) x - f x‖ ^ 2)
       (ball x₀ (R / 4)) :=
     (((W1p.memLp_indicator_gradient _).restrict _).sub hf).integrable_norm_pow two_ne_zero
-  have h1 := volume.setAverage_ball_div_le_pow_mul_setAverage_ball (fun x => by positivity) hR
+  have h1 := volume.setAverage_ball_div_le_pow_mul_setAverage_ball
+    (.of_forall fun x => by positivity) hR
     (by norm_num : (1 : ℝ) ≤ 4) (hI₁ (ball x₀ R))
   rw [finrank_euclideanSpace_fin] at h1
   constructor
@@ -822,7 +823,8 @@ private theorem setAverage_ball_div_four_norm_indicator_gradient_sq_le
       4 ^ (n + 1) * 16 ^ γ * ((T + δ ^ γ) * (⨍ x in ball x₀ R,
         ‖(Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))).indicator (W1p.gradient u) x‖ ^ 2) +
           G) := by
-  have h1 := volume.setAverage_ball_div_le_pow_mul_setAverage_ball (fun x => by positivity) hR
+  have h1 := volume.setAverage_ball_div_le_pow_mul_setAverage_ball
+    (.of_forall fun x => by positivity) hR
     (by norm_num : (1 : ℝ) ≤ 4) (W1p.integrable_norm_indicator_gradient_sq u).integrableOn
     (x := x₀)
   rw [finrank_euclideanSpace_fin] at h1
