@@ -293,7 +293,7 @@ theorem exists_isPushout_sublevel_handles [Finite ι] (hfs : ContMDiff I 𝓘(�
   -- `Fin (n - k i)`, carrying it to the standard discs `𝔻 (k i) × 𝔻 (n - k i)`.
   have hcard : ∀ i, Fintype.card {j : Fin n // ¬j.val < k i} = n - k i := fun i ↦ by
     rw [Fintype.card_subtype_compl, Fintype.card_fin, Fintype.card_fin_lt_of_le (hk i)]
-  set R := fun i ↦ LinearIsometryEquiv.piLpCongrLeft 2 ℝ ℝ (Fin.castLEquiv (hk i)).symm
+  set R := fun i ↦ (EuclideanSpace.finCastLEEquiv ℝ (hk i)).symm
   set R' := fun i ↦ LinearIsometryEquiv.piLpCongrLeft 2 ℝ ℝ (Fintype.equivFinOfCardEq (hcard i))
   obtain ⟨α, χ, j, hP, hemb, hdisj, hlev, htop, hbot, hα⟩ :=
     isPushout_of_handles hfs.continuous k Φ.toHomeomorph H
@@ -302,23 +302,43 @@ theorem exists_isPushout_sublevel_handles [Finite ι] (hfs : ContMDiff I 𝓘(�
       (fun i l hil ↦ (hψ hil).mono (hH i) (hH l)) hge (fun i x ↦ by simp [he]) hΦ
       fun x ↦ by simp [hΦtop x]
   refine ⟨α, χ, j, hP, hemb, hdisj, hlev, htop, hbot, fun i s ↦ Subtype.ext ?_⟩
-  -- The relabelling `R i` of the first coordinates is the inverse of `finCastLEEquiv`.
-  have hR (v : EuclideanSpace ℝ (Fin (k i))) :
-      (R i).symm v = EuclideanSpace.finCastLEEquiv ℝ (hk i) v := by
-    ext j
-    simp [R, Equiv.piCongrLeft'_apply]
   -- On the core sphere, undoing the relabelling gives the point `(s, 0)` of the core of the
   -- handle, which `e i⁻¹` sends to the point of the cell with coordinates `√ε • (s, 0)`.
   have hs : ((R i).closedBallHomeomorphDisk.{u}.prodCongr (R' i).closedBallHomeomorphDisk.{u}).symm
       (TopCat.diskBoundaryInclusion (k i) s, diskCenter _) =
         ((R i).closedBallHomeomorphDisk.symm (TopCat.diskBoundaryInclusion (k i) s),
           ⟨0, mem_closedBall_self zero_le_one⟩) :=
-    Prod.ext rfl (Subtype.ext (by simp))
+    Prod.ext (by simp [Homeomorph.prodCongr_symm]) (Subtype.ext (by simp))
   refine Eq.trans ?_ (OpenPartialHomeomorph.coe_morseAttachingMap_apply _ _ (hk i) hε.le s).symm
-  rw [hα, Homeomorph.symm_trans_apply, hs, hcore, OpenPartialHomeomorph.morseCellMap_def,
+  simp only [hα, Homeomorph.symm_trans_apply, hs, hcore, OpenPartialHomeomorph.morseCellMap_def,
     LinearIsometryEquiv.coe_closedBallHomeomorphDisk_symm_apply,
-    TauCeti.TopCat.coe_diskBoundaryInclusion_apply_down, hR,
+    TauCeti.TopCat.coe_diskBoundaryInclusion_apply_down, R, LinearIsometryEquiv.symm_symm,
     EuclideanSpace.sumComplEquivProd_symm_finCastLEEquiv]
+
+/-- For some width `0 < ε ≤ δ`, normalized Morse charts at the finitely many critical points on
+the level `f⁻¹(c)` of a Morse function satisfy the hypotheses of
+`TauCeti.exists_isPushout_sublevel_handles`. -/
+private theorem IsMorse.exists_morseCharts_of_isCompact (hf : IsMorse I f) {δ : ℝ} (hδ : 0 < δ)
+    (hcompact : IsCompact (f ⁻¹' Icc (c - δ) (c + δ))) :
+    Finite ↥(criticalPoints I f ∩ f ⁻¹' {c}) ∧ ∃ ε, 0 < ε ∧ ε ≤ δ ∧
+      ∃ ψ : ↥(criticalPoints I f ∩ f ⁻¹' {c}) →
+          PartialDiffeomorph I 𝓘(ℝ, EuclideanSpace ℝ (Fin (Module.finrank ℝ E))) M
+            (EuclideanSpace ℝ (Fin (Module.finrank ℝ E))) ∞,
+        Pairwise (Disjoint on fun p ↦ (ψ p).source) ∧ (∀ p, ↑p ∈ (ψ p).source ∧ ψ p p = 0) ∧
+        (∀ p, closedBall 0 √(2 * ε) ⊆ (ψ p).target) ∧
+        (∀ p, ∀ y ∈ (ψ p).source,
+          f y = c + ∑ i, (if i.val < manifoldMorseIndex I f p then -1 else 1) * ψ p y i ^ 2) ∧
+        IsCompact (f ⁻¹' Icc (c - ε) (c + ε)) ∧
+        criticalPoints I f ∩ f ⁻¹' Icc (c - ε) (c + ε) ⊆ ⋃ p, (ψ p).source := by
+  obtain ⟨ε, hε, hεδ, hband, ψ, hψ, hψp⟩ :=
+    hf.exists_admissible_morseCharts hδ hcompact (U := fun _ ↦ univ) fun _ _ ↦ Filter.univ_mem
+  simp only [forall_and] at hψp
+  obtain ⟨hmem, -, hzero, hball, hψf⟩ := hψp
+  exact ⟨(hf.finite_criticalPoints_inter_level hδ.le hcompact).to_subtype, ε, hε, hεδ, ψ, hψ,
+    fun p ↦ ⟨hmem p, hzero p⟩, hball, hψf,
+    hcompact.of_isClosed_subset (isClosed_Icc.preimage hf.contMDiff.continuous)
+      (preimage_mono (Icc_subset_Icc (by linarith) (by linarith))),
+    fun x hx ↦ mem_iUnion.2 ⟨⟨x, hx.1, hband hx⟩, hmem _⟩⟩
 
 /-- **Milnor's handle attachment theorem, as a pushout** (Milnor, Remark 3.3). Let `f` be a Morse
 function on a Hausdorff manifold of dimension `m` whose band `f⁻¹[c - δ, c + δ]` is compact, for
@@ -352,17 +372,11 @@ theorem IsMorse.exists_isPushout_sublevel_handles (hf : IsMorse I f) {δ : ℝ} 
         (∀ p w, f (χ p w : M) = c + ε ↔ w.2 ∈ range
           (TopCat.diskBoundaryInclusion (Module.finrank ℝ E - manifoldMorseIndex I f p))) ∧
         ∀ x, (∀ p, x ∉ range (α p)) → (f (j x : M) = c + ε ↔ f (x : M) = c - ε) := by
-  obtain ⟨ε, hε, hεδ, hband, ψ, hψ, hψp⟩ :=
-    hf.exists_admissible_morseCharts hδ hcompact (U := fun _ ↦ univ) fun _ _ ↦ Filter.univ_mem
-  have : Finite ↥(criticalPoints I f ∩ f ⁻¹' {c}) :=
-    (hf.finite_criticalPoints_inter_level hδ.le hcompact).to_subtype
+  obtain ⟨_, ε, hε, hεδ, ψ, hψ, -, hball, hψf, hband, hcrit⟩ :=
+    hf.exists_morseCharts_of_isCompact hδ hcompact
   obtain ⟨α, χ, j, hP, hemb, hdisj, hlev, htop, hbot, -⟩ :=
     TauCeti.exists_isPushout_sublevel_handles hf.contMDiff ψ hψ _
-      (fun _ ↦ manifoldMorseIndex_le_finrank) hε (fun p ↦ (hψp p).2.2.2.1)
-      (fun p ↦ (hψp p).2.2.2.2)
-      (hcompact.of_isClosed_subset (isClosed_Icc.preimage hf.contMDiff.continuous)
-        (preimage_mono (Icc_subset_Icc (by linarith) (by linarith))))
-      fun x hx ↦ mem_iUnion.2 ⟨⟨x, hx.1, hband hx⟩, (hψp _).1⟩
+      (fun _ ↦ manifoldMorseIndex_le_finrank) hε hball hψf hband hcrit
   exact ⟨ε, hε, hεδ, α, χ, j, hP, hemb, hdisj, hlev, htop, hbot⟩
 
 /-- **Milnor's handle attachment theorem, as a homeomorphism with a pushout** (Milnor, Theorem 3.2
@@ -550,18 +564,11 @@ theorem IsMorse.exists_coreAttachment_sublevel_deformation (hf : IsMorse I f) {�
                 χ p) ∧
             range Φ = range j ∪ ⋃ p, range (fun x ↦ χ p (x, diskCenter _)) ∧
             LeftInverse g Φ ∧ (ContinuousMap.id _).HomotopicRel (Φ.hom.comp g) (range Φ) := by
-  obtain ⟨ε, hε, hεδ, hband, ψ, hψ, hψp⟩ :=
-    hf.exists_admissible_morseCharts hδ hcompact (U := fun _ ↦ univ) fun _ _ ↦ Filter.univ_mem
-  simp only [forall_and] at hψp
-  obtain ⟨hmem, -, hzero, hball, hψf⟩ := hψp
-  have : Finite ↥(criticalPoints I f ∩ f ⁻¹' {c}) :=
-    (hf.finite_criticalPoints_inter_level hδ.le hcompact).to_subtype
+  obtain ⟨_, ε, hε, hεδ, ψ, hψ, hψ₀, hball, hψf, hband, hcrit⟩ :=
+    hf.exists_morseCharts_of_isCompact hδ hcompact
   obtain ⟨α, χ, j, hP, hemb, hdisj, hlev, htop, hbot, hcore⟩ :=
     TauCeti.exists_isPushout_sublevel_handles hf.contMDiff ψ hψ _
-      (fun _ ↦ manifoldMorseIndex_le_finrank) hε hball hψf
-      (hcompact.of_isClosed_subset (isClosed_Icc.preimage hf.contMDiff.continuous)
-        (preimage_mono (Icc_subset_Icc (by linarith) (by linarith))))
-      fun x hx ↦ mem_iUnion.2 ⟨⟨x, hx.1, hband hx⟩, hmem _⟩
+      (fun _ ↦ manifoldMorseIndex_le_finrank) hε hball hψf hband hcrit
   have hball' (p : ↥(criticalPoints I f ∩ f ⁻¹' {c})) : closedBall 0 √ε ⊆ (ψ p).target :=
     (hball p).trans' (closedBall_subset_closedBall (Real.sqrt_le_sqrt_two_mul ε))
   -- The handle cores are attached along the attaching maps of the charts, so the Morse cell
@@ -576,7 +583,7 @@ theorem IsMorse.exists_coreAttachment_sublevel_deformation (hf : IsMorse I f) {�
       rw [Sigma.ι_comp_desc, Sigma.ι_comp_desc]
       exact ConcreteCategory.hom_ext _ _ fun s ↦ hcore p s
   rw [← hdesc] at hQ
-  exact ⟨ε, hε, hεδ, ψ, hψ, fun p ↦ ⟨hmem p, hzero p⟩, hball', hψf, α, χ, j, hP, hemb, hdisj,
+  exact ⟨ε, hε, hεδ, ψ, hψ, hψ₀, hball', hψf, α, χ, j, hP, hemb, hdisj,
     hlev, htop, hbot, TopCat.isClosedEmbedding_of_isPushout_handles hP, hcore,
     hP.exists_coreAttachment_deformation hQ⟩
 

@@ -167,6 +167,16 @@ private def milnorHandle
   (ψ i).source ∩ ψ i ⁻¹'
     (EuclideanSpace.sumComplEquivProd ℝ (fun j : Fin n ↦ j.val < k i) ⁻¹' quadraticHandle ε μ)
 
+/-- A point lies in the handle of the chart `ψ i` when it lies in the source and its coordinates
+`(u, v)` lie in Milnor's handle `TauCeti.quadraticHandle ε μ`. -/
+private theorem mem_milnorHandle
+    {ψ : ι → PartialDiffeomorph I 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) M (EuclideanSpace ℝ (Fin n)) ∞}
+    {k : ι → ℕ} {ε : ℝ} {μ : ℝ → ℝ} {i : ι} {x : M} :
+    x ∈ milnorHandle ψ k ε μ i ↔ x ∈ (ψ i).source ∧
+      EuclideanSpace.sumComplEquivProd ℝ (fun j : Fin n ↦ j.val < k i) (ψ i x) ∈
+        quadraticHandle ε μ :=
+  Iff.rfl
+
 variable [Fintype ι]
 
 private theorem milnorFunction_of_mem (hψ : Pairwise (Disjoint on fun i ↦ (ψ i).source))
@@ -587,7 +597,7 @@ private theorem exists_milnorHandle_homeomorph
   have hz : z ∈ φ.target := htarget hzH
   have hψz : ψ i (φ.symm z) = z := φ.right_inv hz
   have hx : φ.symm z ∈ milnorHandle ψ k ε μ i :=
-    ⟨φ.map_target hz, show L (ψ i (φ.symm z)) ∈ quadraticHandle ε μ by rwa [hψz]⟩
+    mem_milnorHandle.2 ⟨φ.map_target hz, by rwa [hψz]⟩
   have hq : quadraticHandleMap ε μ (L (ψ i (φ.symm z))) =
       ((w : EuclideanSpace ℝ {j : Fin n // j.val < k i}), 0) := by
     rw [hψz, hLz, quadraticHandleMap_sqrt_smul_mk_zero hε]
