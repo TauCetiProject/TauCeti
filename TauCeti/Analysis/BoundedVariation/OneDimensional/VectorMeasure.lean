@@ -57,24 +57,9 @@ theorem map_derivativeMeasure (hf : BoundedVariationOn f univ) (Ω : Opens ℝ) 
     (derivativeMeasure volume Ω f).map ((↑) : Ω → ℝ) = hf.vectorMeasure.restrict Ω := by
   have hΩ : MeasurableSet (Ω : Set ℝ) := Ω.isOpen.measurableSet
   have hemb : MeasurableEmbedding ((↑) : Ω → ℝ) := MeasurableEmbedding.subtypeVal hΩ
-  rcases isEmpty_or_nonempty Ω with hempty | ⟨⟨x₀⟩⟩
-  · rw [VectorMeasure.eq_zero_of_isEmpty (derivativeMeasure volume Ω f), VectorMeasure.map_zero,
-      show (Ω : Set ℝ) = ∅ from Set.eq_empty_of_isEmpty _, VectorMeasure.restrict_empty]
-  -- Read the restriction of the classical measure on the subtype, through a measurable map
-  -- `g : ℝ → Ω` that is the identity on `Ω`.
-  classical
-  let g : ℝ → Ω := fun x => if h : x ∈ Ω then ⟨x, h⟩ else x₀
-  have hg : Measurable g := Measurable.dite (f := id) measurable_id measurable_const hΩ
-  set ν := (hf.vectorMeasure.restrict Ω).map g
-  have hν : ν.map ((↑) : Ω → ℝ) = hf.vectorMeasure.restrict Ω := by
-    ext t ht
-    rw [VectorMeasure.map_apply _ hemb.measurable ht,
-      VectorMeasure.map_apply _ hg (hemb.measurable ht),
-      VectorMeasure.restrict_apply _ hΩ (hg (hemb.measurable ht)),
-      VectorMeasure.restrict_apply _ hΩ ht]
-    congr 1
-    ext x
-    by_cases hx : x ∈ Ω <;> simp [g, hx]
+  -- The restriction of the classical measure to `Ω`, read on the subtype `Ω`.
+  obtain ⟨ν, hν⟩ : ∃ ν : VectorMeasure Ω ℝ, ν.map ((↑) : Ω → ℝ) = hf.vectorMeasure.restrict Ω :=
+    hf.vectorMeasure.exists_map_subtypeVal_eq_restrict hΩ
   have hloc : LocallyIntegrableOn f Ω volume :=
     (hf.memLp_top.locallyIntegrable le_top).locallyIntegrableOn _
   rw [← hν, ← eq_derivativeMeasure hloc fun ψ w => ?_]
