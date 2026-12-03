@@ -118,7 +118,7 @@ theorem mul_symplecticTransvection_mul_inv (g : SL(2, ℤ)) (v : Fin 2 → ℤ) 
     ((GLSymplecticFin.mulEquivSpecialLinearGroup ℤ).symm g) v (-1)
   rw [map_mul, map_mul, map_inv, toGL_symplecticTransvection, toGL_symplecticTransvection]
   simpa only [Subgroup.coe_mul, Subgroup.coe_inv,
-    Matrix.SpecialLinearGroup.coe_mulEquivSpecialLinearGroup_symm_apply,
+    Matrix.SpecialLinearGroup.coe_GLSymplecticFin_mulEquivSpecialLinearGroup_symm_apply,
     Matrix.SpecialLinearGroup.coe_GL_coe_matrix] using congrArg Subtype.val h
 
 /-- The transvection along the first basis vector is `T = [[1, 1], [0, 1]]`. -/

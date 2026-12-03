@@ -113,9 +113,17 @@ theorem mulEquivSpecialLinearGroup_apply_toGL (g : GLSymplecticFin 1 R) :
   rw [← SpecialLinearGroup.toGLKerEquiv_apply_coe, mulEquivSpecialLinearGroup,
     MulEquiv.trans_apply, MulEquiv.apply_symm_apply, MulEquiv.subgroupCongr_apply]
 
+/-- The comparison with `SL(2, R)` preserves the underlying matrix. -/
+@[simp]
+theorem coe_mulEquivSpecialLinearGroup_apply (g : GLSymplecticFin 1 R) :
+    (↑(mulEquivSpecialLinearGroup R g) : Matrix (Fin 2) (Fin 2) R) =
+      ((g : GL (Fin 2) R) : Matrix (Fin 2) (Fin 2) R) := by
+  simpa only [SpecialLinearGroup.coe_GL_coe_matrix] using
+    congrArg Units.val (mulEquivSpecialLinearGroup_apply_toGL g)
+
 /-- The inverse comparison with `SL(2, R)` recovers the underlying invertible matrix. -/
 @[simp]
-theorem _root_.Matrix.SpecialLinearGroup.coe_mulEquivSpecialLinearGroup_symm_apply
+theorem _root_.Matrix.SpecialLinearGroup.coe_GLSymplecticFin_mulEquivSpecialLinearGroup_symm_apply
     (g : SpecialLinearGroup (Fin 2) R) :
     ((mulEquivSpecialLinearGroup R).symm g : GL (Fin 2) R) = SpecialLinearGroup.toGL g := by
   rw [mulEquivSpecialLinearGroup, MulEquiv.symm_trans_apply,
