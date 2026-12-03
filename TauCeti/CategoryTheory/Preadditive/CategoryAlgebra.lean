@@ -147,9 +147,9 @@ theorem single_apply [DecidableEq C] {x y : C} (f : x ⟶ y) (x' y' : C) :
   · exact single_apply_of_ne (fun h' ↦ h (Prod.ext_iff.1 h')) f
 
 @[simp]
-theorem finset_sum_apply {ι : Type*} (s : Finset ι) (a : ι → CategoryAlgebra C) (x y : C) :
+theorem finsetSum_apply {ι : Type*} (s : Finset ι) (a : ι → CategoryAlgebra C) (x y : C) :
     (∑ i ∈ s, a i) (x, y) = ∑ i ∈ s, a i (x, y) :=
-  map_sum (DFinsupp.evalAddMonoidHom (β := fun p : C × C ↦ p.1 ⟶ p.2) (x, y)) a s
+  DFinsupp.finsetSum_apply (β := fun p : C × C ↦ p.1 ⟶ p.2) s a (x, y)
 
 /-- Two additive maps out of the category algebra agree once they agree on matrix units. -/
 @[ext]
@@ -171,7 +171,7 @@ theorem induction_on {p : CategoryAlgebra C → Prop} (a : CategoryAlgebra C) (h
 /-- A finite set of objects containing every `y` with some nonzero entry `a (x, y)`. -/
 private def targets (a : CategoryAlgebra C) : Finset C := by
   classical
-  exact (DFinsupp.support (show Π₀ p : C × C, (p.1 ⟶ p.2) from a)).image Prod.snd
+  exact (DFinsupp.support (β := fun p : C × C ↦ p.1 ⟶ p.2) a).image Prod.snd
 
 private theorem apply_eq_zero_of_notMem_targets {a : CategoryAlgebra C} {x y : C}
     (hy : y ∉ targets a) : a (x, y) = 0 := by
@@ -182,7 +182,7 @@ private theorem apply_eq_zero_of_notMem_targets {a : CategoryAlgebra C} {x y : C
 /-- A finite set of objects containing every `x` with some nonzero entry `a (x, y)`. -/
 private def sources (a : CategoryAlgebra C) : Finset C := by
   classical
-  exact (DFinsupp.support (show Π₀ p : C × C, (p.1 ⟶ p.2) from a)).image Prod.fst
+  exact (DFinsupp.support (β := fun p : C × C ↦ p.1 ⟶ p.2) a).image Prod.fst
 
 private theorem apply_eq_zero_of_notMem_sources {a : CategoryAlgebra C} {x y : C}
     (hx : x ∉ sources a) : a (x, y) = 0 := by
@@ -195,10 +195,13 @@ see `TauCeti.CategoryAlgebra.mul_apply`. -/
 instance : Mul (CategoryAlgebra C) where
   mul a b := by
     classical
+    -- The finsets below are the bodies of the private `sources a`, `targets b` and `targets a`,
+    -- written out because an instance body is exposed and cannot mention private declarations.
+    -- `mul_apply_eq_sum` unfolds them back to `sources a ×ˢ targets b` and `targets a`.
     exact DFinsupp.mk
-      ((DFinsupp.support (show Π₀ p : C × C, (p.1 ⟶ p.2) from a)).image Prod.fst ×ˢ
-        (DFinsupp.support (show Π₀ p : C × C, (p.1 ⟶ p.2) from b)).image Prod.snd)
-      fun p ↦ ∑ y ∈ (DFinsupp.support (show Π₀ p : C × C, (p.1 ⟶ p.2) from a)).image Prod.snd,
+      ((DFinsupp.support (β := fun p : C × C ↦ p.1 ⟶ p.2) a).image Prod.fst ×ˢ
+        (DFinsupp.support (β := fun p : C × C ↦ p.1 ⟶ p.2) b).image Prod.snd)
+      fun p ↦ ∑ y ∈ (DFinsupp.support (β := fun p : C × C ↦ p.1 ⟶ p.2) a).image Prod.snd,
         a (p.val.1, y) ≫ b (y, p.val.2)
 
 /-- The entry `(a * b)(x, z)` as the sum of `a(x, y) ≫ b(y, z)` over any finite set of objects
@@ -212,7 +215,8 @@ theorem mul_apply_eq_sum (a b : CategoryAlgebra C) (x z : C) (s : Finset C)
     (Finset.sum_subset Finset.subset_union_left fun y _ hy ↦ by
         rw [apply_eq_zero_of_notMem_targets hy, Limits.zero_comp]).trans
       (Finset.sum_subset Finset.subset_union_right fun y _ hy ↦ hs y hy).symm
-  -- Unfold the product: the instance is the `DFinsupp.mk` above.
+  -- Unfold the product: the instance is the `DFinsupp.mk` above, whose support and summation
+  -- finsets are by definition `sources a ×ˢ targets b` and `targets a`.
   have hmul : (a * b) (x, z) = if (x, z) ∈ sources a ×ˢ targets b then
       ∑ y ∈ targets a, a (x, y) ≫ b (y, z) else 0 := DFinsupp.mk_apply
   rw [hmul]
@@ -346,6 +350,12 @@ theorem single_id_mul_mul_single_id (a : CategoryAlgebra C) (x y : C) :
         single_apply_of_ne (by simp [hx])]
   · rw [mul_single_apply_of_ne _ hy, single_apply_of_ne (by simp [hy])]
 
+/-- The identity `single x x (𝟙 x)` is an idempotent of the category algebra of any preadditive
+category. These idempotents are pairwise orthogonal by
+`TauCeti.CategoryAlgebra.single_mul_single_of_ne`. -/
+theorem isIdempotentElem_single_id (x : C) : IsIdempotentElem (single x x (𝟙 x)) := by
+  simp [IsIdempotentElem]
+
 /-! ### The universal property -/
 
 section Lift
@@ -353,6 +363,15 @@ section Lift
 variable {S : Type*} [NonUnitalNonAssocSemiring S]
 
 open Classical in
+/-- The additive map underlying `TauCeti.CategoryAlgebra.lift`. -/
+private def liftAddHom (φ : ∀ x y : C, (x ⟶ y) →+ S) : CategoryAlgebra C →+ S :=
+  DFinsupp.sumAddHom (β := fun p : C × C ↦ p.1 ⟶ p.2) fun p ↦ φ p.1 p.2
+
+private theorem liftAddHom_single (φ : ∀ x y : C, (x ⟶ y) →+ S) {x y : C} (f : x ⟶ y) :
+    liftAddHom φ (single x y f) = φ x y f := by
+  classical
+  exact DFinsupp.sumAddHom_single (β := fun p : C × C ↦ p.1 ⟶ p.2) (fun p ↦ φ p.1 p.2) (x, y) f
+
 /-- **The universal property of the category algebra.** A family of additive maps
 `φ x y : (x ⟶ y) →+ S` into a non-unital semiring that sends composites to products and products
 of non-composable morphisms to `0` extends to a non-unital ring homomorphism out of the category
@@ -362,27 +381,23 @@ def lift (φ : ∀ x y : C, (x ⟶ y) →+ S)
     (hcomp : ∀ {x y z : C} (f : x ⟶ y) (g : y ⟶ z), φ x z (f ≫ g) = φ x y f * φ y z g)
     (hzero : ∀ {x y y' z : C} (f : x ⟶ y) (g : y' ⟶ z), y ≠ y' → φ x y f * φ y' z g = 0) :
     CategoryAlgebra C →ₙ+* S where
-  __ := DFinsupp.sumAddHom (β := fun p : C × C ↦ p.1 ⟶ p.2) fun p ↦ φ p.1 p.2
+  __ := liftAddHom φ
   map_mul' := by
-    let L : CategoryAlgebra C →+ S := DFinsupp.sumAddHom fun p : C × C ↦ φ p.1 p.2
-    have hL {x y : C} (f : x ⟶ y) : L (single x y f) = φ x y f :=
-      DFinsupp.sumAddHom_single _ _ _
-    refine (AddMonoidHom.map_mul_iff L).2 ?_
+    refine (AddMonoidHom.map_mul_iff (liftAddHom φ)).2 ?_
     ext x y f x' y' g
     simp only [AddMonoidHom.compr₂_apply, AddMonoidHom.compl₂_apply, AddMonoidHom.comp_apply,
-      AddMonoidHom.mul_apply, hL]
+      AddMonoidHom.mul_apply, liftAddHom_single]
     by_cases h : y = x'
     · subst h
-      rw [single_mul_single_same, hL, hcomp]
+      rw [single_mul_single_same, liftAddHom_single, hcomp]
     · rw [single_mul_single_of_ne h, map_zero, hzero f g h]
 
 @[simp]
 theorem lift_single (φ : ∀ x y : C, (x ⟶ y) →+ S)
     (hcomp : ∀ {x y z : C} (f : x ⟶ y) (g : y ⟶ z), φ x z (f ≫ g) = φ x y f * φ y z g)
     (hzero : ∀ {x y y' z : C} (f : x ⟶ y) (g : y' ⟶ z), y ≠ y' → φ x y f * φ y' z g = 0)
-    {x y : C} (f : x ⟶ y) : lift φ hcomp hzero (single x y f) = φ x y f := by
-  classical
-  exact DFinsupp.sumAddHom_single (β := fun p : C × C ↦ p.1 ⟶ p.2) (fun p ↦ φ p.1 p.2) (x, y) f
+    {x y : C} (f : x ⟶ y) : lift φ hcomp hzero (single x y f) = φ x y f :=
+  liftAddHom_single φ f
 
 /-- Two non-unital ring homomorphisms out of the category algebra agree once they agree on matrix
 units. -/
@@ -438,12 +453,12 @@ theorem one_eq_sum [Fintype C] : (1 : CategoryAlgebra C) = ∑ x, single x x (�
 @[simp]
 theorem one_apply_eq (x : C) : (1 : CategoryAlgebra C) (x, x) = 𝟙 x := by
   have := Fintype.ofFinite C
-  rw [one_eq_sum, finset_sum_apply, Finset.sum_eq_single_of_mem x (Finset.mem_univ x)
+  rw [one_eq_sum, finsetSum_apply, Finset.sum_eq_single_of_mem x (Finset.mem_univ x)
     fun y _ hy ↦ single_apply_of_ne (by simpa using hy) _, single_apply_same]
 
 theorem one_apply_ne {x y : C} (h : x ≠ y) : (1 : CategoryAlgebra C) (x, y) = 0 := by
   have := Fintype.ofFinite C
-  rw [one_eq_sum, finset_sum_apply]
+  rw [one_eq_sum, finsetSum_apply]
   exact Finset.sum_eq_zero fun z _ ↦ single_apply_of_ne (fun h' ↦ h (by
     obtain ⟨rfl, rfl⟩ := Prod.ext_iff.1 h'
     rfl)) _
@@ -486,10 +501,12 @@ theorem intCast_apply (n : ℤ) (x y : C) :
   (rfl)
 
 /-- The identities `single x x (𝟙 x)` form a family of orthogonal idempotents of the category
-algebra. -/
+algebra. Mathlib's `OrthogonalIdempotents` is stated in a unital semiring, hence `[Finite C]`
+here; for any `C`, see `TauCeti.CategoryAlgebra.isIdempotentElem_single_id` and
+`TauCeti.CategoryAlgebra.single_mul_single_of_ne`. -/
 theorem orthogonalIdempotents_single_id :
     OrthogonalIdempotents fun x : C ↦ single x x (𝟙 x) where
-  idem x := by simp [IsIdempotentElem]
+  idem := isIdempotentElem_single_id
   ortho _ _ h := single_mul_single_of_ne h _ _
 
 /-- The identities `single x x (𝟙 x)` form a complete family of orthogonal idempotents of the
