@@ -235,7 +235,7 @@ theorem globalDimension_eq_zero_iff [Small.{v} R] :
 
 /-- **A ring has global dimension at most one exactly when its left ideals are projective**, that
 is, when it is left hereditary: the cyclic module `R ⧸ I` has projective dimension at most one
-exactly when the kernel `I` of the projective cover `R → R ⧸ I` is projective. -/
+exactly when the kernel `I` of the quotient map `R → R ⧸ I` is projective. -/
 theorem globalDimension_le_one_iff_forall_projective [Small.{v} R] :
     globalDimension.{v} R ≤ 1 ↔ ∀ I : Ideal R, Module.Projective R I := by
   rw [globalDimension_eq_globalDimension.{v, u}]
@@ -259,11 +259,15 @@ variable {R} in
 a coherent ring of global dimension at most `d`, every finitely presented `R`-module has a
 resolution `0 → P_d → ⋯ → P₀ → M → 0` by finitely generated projective modules. -/
 theorem Module.IsFPD.of_globalDimension_le [IsCoherentRing R] [Small.{v} R] {d : ℕ}
-    (hR : globalDimension.{v} R ≤ d) (M : Type u) [AddCommGroup M] [Module R M]
+    (hR : globalDimension.{v} R ≤ d) (M : Type v') [AddCommGroup M] [Module R M]
     [Module.FinitePresentation R M] : Module.IsFPD R M d := by
   rw [globalDimension_eq_globalDimension.{v, u}] at hR
-  exact isFPD_iff_hasProjectiveDimensionLE_of_isCoherentRing.mpr
-    ((Abelian.globalDimension_le_iff_hasProjectiveDimensionLE _ d).mp hR (ModuleCat.of R M))
+  have : Small.{u} M := Module.Finite.small.{u} R M
+  let e := Shrink.linearEquiv.{u} R M
+  have : Module.FinitePresentation R (Shrink.{u} M) := .of_equiv e.symm
+  exact (isFPD_iff_hasProjectiveDimensionLE_of_isCoherentRing.mpr
+    ((Abelian.globalDimension_le_iff_hasProjectiveDimensionLE _ d).mp hR
+      (ModuleCat.of R (Shrink.{u} M)))).of_equiv e
 
 end Ring
 
