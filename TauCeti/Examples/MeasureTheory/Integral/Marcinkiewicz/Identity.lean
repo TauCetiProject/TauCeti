@@ -92,6 +92,25 @@ end Engine
 
 /-! ### The best constant of the engine -/
 
+/-- Peeling one factor off a real power: `x ^ p = x ^ (p - 1) · x` for `x ≠ 0`. -/
+private theorem rpow_eq_rpow_sub_one_mul {x : ℝ} (hx : x ≠ 0) : x ^ p = x ^ (p - 1) * x := by
+  rw [← Real.rpow_add_one hx, sub_add_cancel]
+
+/-- A negative exponent as an inverse: `x ^ (1 - p) = (x ^ (p - 1))⁻¹` for `0 ≤ x`. -/
+private theorem rpow_one_sub {x : ℝ} (hx : 0 ≤ x) : x ^ (1 - p) = (x ^ (p - 1))⁻¹ := by
+  rw [← Real.rpow_neg hx, neg_sub]
+
+/-- Young's inequality `1 · y ≤ 1 / p + y ^ q / q` for `y = x ^ (p - 1)` and the conjugate
+exponent `q = p / (p - 1)`, in the form `p x ^ (p - 1) ≤ (p - 1) x ^ p + 1`. -/
+private theorem mul_rpow_sub_one_le (hp : 1 < p) {x : ℝ} (hx : 0 ≤ x) :
+    p * x ^ (p - 1) ≤ (p - 1) * x ^ p + 1 := by
+  have h := Real.young_inequality_of_nonneg zero_le_one (Real.rpow_nonneg hx (p - 1))
+    (Real.HolderConjugate.conjExponent hp)
+  rw [Real.one_rpow, one_mul, ← Real.rpow_mul hx, Real.conjExponent,
+    mul_div_cancel₀ _ (sub_pos.2 hp).ne'] at h
+  calc p * x ^ (p - 1) ≤ p * (1 / p + x ^ p / (p / (p - 1))) := by gcongr
+    _ = (p - 1) * x ^ p + 1 := by field_simp; ring
+
 /-- **The best constant of the Marcinkiewicz theorem for the identity.** Over the splitting
 parameters `c, d > 0` with `c + d ≤ 1`, the constant `p c ^ (1 - p) / (p - 1) · d⁻¹` of
 `TauCeti.Examples.MarcinkiewiczIdentity.lintegral_eNorm_rpow_le_mul_lintegral_eNorm_rpow` has least
@@ -102,43 +121,28 @@ theorem isLeast_mul_rpow_one_sub_div_sub_one_mul_inv (hp : 1 < p) :
   have hp0 : 0 < p := one_pos.trans hp
   have hp1 : 0 < p - 1 := sub_pos.2 hp
   have hq : 0 < p / (p - 1) := div_pos hp0 hp1
-  have hpow : (p / (p - 1)) ^ p = (p / (p - 1)) ^ (p - 1) * (p / (p - 1)) := by
-    rw [Real.rpow_sub_one hq.ne', div_mul_cancel₀ _ hq.ne']
   refine ⟨⟨(p - 1) / p, 1 / p, div_pos hp1 hp0, one_div_pos.2 hp0, ?_, ?_⟩, ?_⟩
   · rw [← add_div, sub_add_cancel, div_self hp0.ne']
-  · rw [show (p - 1) / p = (p / (p - 1))⁻¹ from (inv_div _ _).symm, Real.inv_rpow hq.le,
-      show 1 - p = -(p - 1) by ring, Real.rpow_neg hq.le, inv_inv, hpow]
+  · rw [rpow_one_sub (div_pos hp1 hp0).le, ← Real.inv_rpow (div_pos hp1 hp0).le, inv_div,
+      rpow_eq_rpow_sub_one_mul (p := p) hq.ne']
     field_simp
   · rintro _ ⟨c, d, hc, hd, hcd, rfl⟩
-    have hcpow : c ^ p = c ^ (p - 1) * c := by
-      rw [Real.rpow_sub_one hc.ne', div_mul_cancel₀ _ hc.ne']
-    -- Young's inequality `1 · y ≤ 1 / p + y ^ q / q` for `y = x ^ (p - 1)` and the conjugate
-    -- exponent `q = p / (p - 1)` gives `p x ^ (p - 1) ≤ (p - 1) x ^ p + 1`. At `x = p c / (p - 1)`
-    -- this reads `(p - 1) (p / (p - 1)) ^ p c ^ (p - 1) (1 - c) ≤ 1`.
-    have young (x : ℝ) (hx : 0 ≤ x) : p * x ^ (p - 1) ≤ (p - 1) * x ^ p + 1 := by
-      have h := Real.young_inequality_of_nonneg zero_le_one (Real.rpow_nonneg hx (p - 1))
-        (Real.HolderConjugate.conjExponent hp)
-      rw [Real.one_rpow, one_mul, ← Real.rpow_mul hx, Real.conjExponent,
-        mul_div_cancel₀ _ hp1.ne'] at h
-      calc p * x ^ (p - 1) ≤ p * (1 / p + x ^ p / (p / (p - 1))) := by gcongr
-        _ = (p - 1) * x ^ p + 1 := by field_simp; ring
-    have hx := young _ (mul_pos hq hc).le
-    rw [Real.mul_rpow hq.le hc.le, Real.mul_rpow hq.le hc.le, hpow, hcpow] at hx
+    -- Young's inequality at `x = p c / (p - 1)` gives `p A (1 - c) ≤ 1` for
+    -- `A = (p / (p - 1)) ^ (p - 1) c ^ (p - 1)`, and `d ≤ 1 - c`.
+    have hx := mul_rpow_sub_one_le hp (mul_pos hq hc).le
+    rw [rpow_eq_rpow_sub_one_mul (p := p) (mul_pos hq hc).ne', Real.mul_rpow hq.le hc.le] at hx
     have hpq : (p - 1) * (p / (p - 1)) = p := mul_div_cancel₀ _ hp1.ne'
-    have hle : (p - 1) * ((p / (p - 1)) ^ (p - 1) * (p / (p - 1))) * c ^ (p - 1) * d ≤ 1 := by
-      calc _ ≤ (p - 1) * ((p / (p - 1)) ^ (p - 1) * (p / (p - 1))) * c ^ (p - 1) * (1 - c) := by
-            gcongr; linarith
+    have hle : p * ((p / (p - 1)) ^ (p - 1) * c ^ (p - 1)) * d ≤ 1 := by
+      calc _ ≤ p * ((p / (p - 1)) ^ (p - 1) * c ^ (p - 1)) * (1 - c) := by gcongr; linarith
         _ = p * ((p / (p - 1)) ^ (p - 1) * c ^ (p - 1)) -
-              (p - 1) * ((p / (p - 1)) ^ (p - 1) * (p / (p - 1)) * (c ^ (p - 1) * c)) := by
-            linear_combination ((p / (p - 1)) ^ (p - 1) * c ^ (p - 1)) * hpq
+              (p - 1) * ((p / (p - 1)) ^ (p - 1) * c ^ (p - 1) * (p / (p - 1) * c)) := by
+            linear_combination ((p / (p - 1)) ^ (p - 1) * c ^ (p - 1) * c) * hpq
         _ ≤ 1 := by linarith
-    rw [show 1 - p = -(p - 1) by ring, Real.rpow_neg hc.le, hpow,
-      show p * (c ^ (p - 1))⁻¹ / (p - 1) * d⁻¹ = p / ((p - 1) * c ^ (p - 1) * d) by
-        field_simp, le_div_iff₀ (by positivity)]
-    calc p * ((p / (p - 1)) ^ (p - 1) * (p / (p - 1))) * ((p - 1) * c ^ (p - 1) * d)
-        = p * ((p - 1) * ((p / (p - 1)) ^ (p - 1) * (p / (p - 1))) * c ^ (p - 1) * d) := by ring
-      _ ≤ p * 1 := by gcongr
-      _ = p := mul_one p
+    rw [rpow_one_sub hc.le, rpow_eq_rpow_sub_one_mul (p := p) hq.ne', ← sub_nonneg]
+    calc (0 : ℝ) ≤ p * (1 - p * ((p / (p - 1)) ^ (p - 1) * c ^ (p - 1)) * d) /
+          ((p - 1) * c ^ (p - 1) * d) :=
+          div_nonneg (mul_nonneg hp0.le (sub_nonneg.2 hle)) (by positivity)
+      _ = _ := by field_simp
 
 /-- The best constant `p (p / (p - 1)) ^ p` of the Marcinkiewicz theorem for the identity exceeds
 the true constant `1`. -/
