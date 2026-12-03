@@ -14,6 +14,7 @@ import Mathlib.Analysis.Normed.Module.Normalize
 import Mathlib.Analysis.SpecialFunctions.Log.NegMulLog
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Prod
 import TauCeti.Analysis.InnerProductSpace.Reflection
+import TauCeti.Geometry.Euclidean.MinimalGraph.Equation.Scaling
 import TauCeti.Topology.MetricSpace.Pseudo.Basic
 
 /-!
@@ -40,7 +41,7 @@ Adapted from Giada Franz's ColdingMinicozziTheory formalization at revision `1df
 public noncomputable section
 
 open Filter Set
-open scoped Topology ContDiff
+open scoped Topology ContDiff Gradient
 
 namespace TauCeti.MinimalGraph
 
@@ -104,6 +105,29 @@ theorem contDiffAt_scaledUpperCatenoidHeight {n : WithTop ℕ∞} {a : ℝ} (ha 
   exact contDiffAt_const.mul ((contDiffAt_upperCatenoidHeight hx').comp x
     (contDiffAt_id.const_smul a⁻¹))
 
+/-- The scaled upper half-catenoid solves the two-dimensional nondivergence equation. -/
+theorem nondivergenceOperator_scaledUpperCatenoidHeight_eq_zero [FiniteDimensional ℝ E]
+    (hE : Module.finrank ℝ E = 2) {a : ℝ} (ha : 0 < a) {x : E} (hx : a < ‖x‖) :
+    nondivergenceOperator (scaledUpperCatenoidHeight a) x = 0 := by
+  have hx' : 1 < ‖a⁻¹ • x‖ := by
+    rw [norm_smul, Real.norm_of_nonneg (inv_nonneg.mpr ha.le), ← div_eq_inv_mul]
+    exact (lt_div_iff₀ ha).2 (by simpa using hx)
+  have heq : scaledUpperCatenoidHeight (E := E) a = dilatedHeight upperCatenoidHeight a := by
+    ext y
+    rw [scaledUpperCatenoidHeight_eq_mul_upperCatenoidHeight ha.le, dilatedHeight_apply]
+  rw [heq, nondivergenceOperator_dilatedHeight,
+    nondivergenceOperator_upperCatenoidHeight_eq_zero hE hx', mul_zero]
+
+/-- The scaled upper half-catenoid solves the two-dimensional divergence equation. -/
+theorem fluxDivergence_scaledUpperCatenoidHeight_eq_zero [FiniteDimensional ℝ E]
+    (hE : Module.finrank ℝ E = 2) {a : ℝ} (ha : 0 < a) {x : E} (hx : a < ‖x‖) :
+    fluxDivergence (scaledUpperCatenoidHeight a) x = 0 := by
+  have hu : ContDiffAt ℝ 2 (scaledUpperCatenoidHeight a) x :=
+    contDiffAt_scaledUpperCatenoidHeight ha hx
+  have hgrad := (hu.gradient_right (m := 1) (by norm_num)).differentiableAt (by norm_num)
+  exact (fluxDivergence_eq_zero_iff hgrad).2
+    (nondivergenceOperator_scaledUpperCatenoidHeight_eq_zero hE ha hx)
+
 private theorem contDiffOn_catenoidLogProfile :
     ContDiffOn ℝ ∞ catenoidLogProfile {p : E × ℝ | p.2 ^ 2 < ‖p.1‖ ^ 2} := by
   intro p hp
@@ -163,7 +187,8 @@ private theorem norm_iteratedFDeriv_scaledUpperCatenoidHeight_le (k : ℕ) {a : 
 /-- **Shrinking catenoids converge smoothly to the punctured plane.** As the waist radius tends
 to `0`, every iterated derivative of the upper half-catenoid height `a arcosh (‖x‖ / a)`
 converges to `0` uniformly on every compact set avoiding the origin. -/
-private theorem tendstoUniformlyOn_compact (k : ℕ) {K : Set E}
+theorem tendstoUniformlyOn_iteratedFDeriv_scaledUpperCatenoidHeight_of_isCompact
+    (k : ℕ) {K : Set E}
     (hK : IsCompact K) (hK0 : (0 : E) ∉ K) :
     TendstoUniformlyOn (fun a x ↦ iteratedFDeriv ℝ k (scaledUpperCatenoidHeight a) x) 0
       (𝓝[>] 0) K := by
@@ -212,7 +237,7 @@ theorem tendstoUniformlyOn_iteratedFDeriv_scaledUpperCatenoidHeight (k : ℕ) {r
       have hn := congrArg norm he
       rw [norm_smul, hv, mul_one, norm_zero, Real.norm_of_nonneg (hr.trans_le ht.1).le] at hn
       exact (hr.trans_le ht.1).ne' hn
-    have ht := tendstoUniformlyOn_compact (E := E) k hL hL0
+    have ht := tendstoUniformlyOn_iteratedFDeriv_scaledUpperCatenoidHeight_of_isCompact k hL hL0
     rw [Metric.tendstoUniformlyOn_iff] at ht ⊢
     intro ε hε
     filter_upwards [ht ε hε] with a ha x hx
