@@ -97,8 +97,8 @@ variable (H) in
 /-- The inclusion of `CF̂` into `CF⁺ = CF^∞ / CF⁻` as the kernel of `U`: a generator `x` goes to the
 class of `U⁻¹ x`. -/
 noncomputable def hatToPlus :
-    (H.Generator →₀ ZMod 2) →ₗ[ZMod 2] (H.Generator →₀ (ZMod 2)[T;T⁻¹]) ⧸ H.minusLattice :=
-  H.minusLattice.mkQ.restrictScalars (ZMod 2) ∘ₗ
+    (H.Generator →₀ ZMod 2) →ₗ[ZMod 2] (H.Generator →₀ (ZMod 2)[T;T⁻¹]) ⧸ H.minusLattice (ZMod 2) :=
+  (H.minusLattice (ZMod 2)).mkQ.restrictScalars (ZMod 2) ∘ₗ
     Finsupp.mapRange.linearMap (LinearMap.toSpanSingleton (ZMod 2) _ (T (-1)))
 
 /-- `hatToPlus` sends a chain `∑ aₓ x` to the class of `∑ aₓ U⁻¹ x`. -/
@@ -142,7 +142,8 @@ theorem X_smul_hatToPlus (c : H.Generator →₀ ZMod 2) : (X : (ZMod 2)[X]) •
 in the image of `hatToPlus`. -/
 theorem exact_hatToPlus_X_smul :
     Function.Exact H.hatToPlus
-      fun y : (H.Generator →₀ (ZMod 2)[T;T⁻¹]) ⧸ H.minusLattice => (X : (ZMod 2)[X]) • y := by
+      fun y : (H.Generator →₀ (ZMod 2)[T;T⁻¹]) ⧸ H.minusLattice (ZMod 2) =>
+        (X : (ZMod 2)[X]) • y := by
   intro y
   refine ⟨fun hy => ?_, fun ⟨c, hc⟩ => hc ▸ X_smul_hatToPlus c⟩
   obtain ⟨c, rfl⟩ := Submodule.mkQ_surjective _ y
@@ -161,7 +162,8 @@ theorem exact_hatToPlus_X_smul :
 /-- On `CF⁺`, `U` is onto: the class of `c` is `U` times the class of `U⁻¹ c`. -/
 theorem X_smul_plus_surjective :
     Function.Surjective
-      fun y : (H.Generator →₀ (ZMod 2)[T;T⁻¹]) ⧸ H.minusLattice => (X : (ZMod 2)[X]) • y := by
+      fun y : (H.Generator →₀ (ZMod 2)[T;T⁻¹]) ⧸ H.minusLattice (ZMod 2) =>
+        (X : (ZMod 2)[X]) • y := by
   intro y
   obtain ⟨c, rfl⟩ := Submodule.mkQ_surjective _ y
   refine ⟨Submodule.Quotient.mk ((T (-1) : (ZMod 2)[T;T⁻¹]) • c), ?_⟩
@@ -265,7 +267,7 @@ theorem isShortExactDifferential_mapRange_toLaurent_mkQ
     (h : H.minusDifferential χ ∘ₗ H.minusDifferential χ = 0) :
     AddMonoidHom.IsShortExactDifferential
       (Finsupp.mapRange.addMonoidHom (toLaurent : (ZMod 2)[X] →+* (ZMod 2)[T;T⁻¹]).toAddMonoidHom)
-      H.minusLattice.mkQ.toAddMonoidHom (H.minusDifferential χ).toAddMonoidHom
+      (H.minusLattice (ZMod 2)).mkQ.toAddMonoidHom (H.minusDifferential χ).toAddMonoidHom
       (H.infinityDifferential χ).toAddMonoidHom (H.plusDifferential χ).toAddMonoidHom where
   square_zero c := LinearMap.congr_fun (infinityDifferential_comp_self_eq_zero_iff.mpr h) c
   injective := Finsupp.mapRange_injective _ (map_zero _) toLaurent_injective

@@ -139,8 +139,8 @@ variable (H χ) in
 /-- The quotient map `CF^∞ → CF⁺` is a chain map: it intertwines the infinity differential with
 the plus differential. -/
 theorem mkQ_comp_infinityDifferential :
-    H.minusLattice.mkQ ∘ₗ (H.infinityDifferential χ).restrictScalars (ZMod 2)[X] =
-      H.plusDifferential χ ∘ₗ H.minusLattice.mkQ :=
+    (H.minusLattice (ZMod 2)).mkQ ∘ₗ (H.infinityDifferential χ).restrictScalars (ZMod 2)[X] =
+      H.plusDifferential χ ∘ₗ (H.minusLattice (ZMod 2)).mkQ :=
   LinearMap.ext fun c => (plusDifferential_mk c).symm
 
 /-- When the minus differential squares to zero, so does the infinity differential viewed as a
