@@ -157,7 +157,8 @@ theorem IsDefinedOver.apply_mem_of_isInformationSet (h : W.IsDefinedOver F) {s :
     | add x y _ _ hx hy => exact F.add_mem hx hy
     | smul a x _ hx => exact F.mul_mem a.property hx
   obtain rfl : u = w := congrArg Subtype.val <|
-    hs.injective (a₁ := ⟨u, span_le_restrictScalars F K t hu⟩) (a₂ := ⟨w, hw⟩) hρu
+    hs.ext (x := ⟨u, span_le_restrictScalars F K t hu⟩) (y := ⟨w, hw⟩) fun j ↦ by
+      simpa [ρ, LinearMap.funLeft_apply] using congrFun hρu j
   exact huF
 
 /-- **The field of definition is read off a reduced basis.** Let `s` be a finite information set
