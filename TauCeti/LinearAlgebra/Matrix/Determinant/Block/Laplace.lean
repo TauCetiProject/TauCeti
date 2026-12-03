@@ -9,6 +9,7 @@ public import Mathlib.Data.Matrix.ColumnRowPartitioned
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import Mathlib.Order.Hom.PowersetCard
 import TauCeti.LinearAlgebra.Alternating.Curry
+import TauCeti.LinearAlgebra.Determinant.Basic
 import TauCeti.LinearAlgebra.ExteriorPower.Basis
 
 /-!
@@ -37,12 +38,12 @@ as `± (Z.submatrix t id).det` (`Matrix.det_fromCols_one_submatrix_eq_sign_smul_
 
 * The shorter formal proof of the Riemann hypothesis for Dirichlet `L`-functions,
   <https://github.com/lsernau/grh-lean/tree/72fead102f663d5c7a407964a13dc0cf9d977207/grh>
-  (Apache 2.0): `New.alternatingMap_eq_sum_minors`, `New.exists_alternatingMap_det_fromCols`,
-  `New.det_fromCols_eq_sum_minors`, and `New.norm_det_fromCols_one_submatrix` in
-  `src/Lib/General/LinearAlgebra/MinorProducts.lean` (used in
-  `src/New/OneLift/ComparisonOperator/LineCoordinates.lean`), generalized here to arbitrary
-  `R`-module codomains (`[AddCommMonoid M]`), arbitrary left factor `M : Matrix L N R`, arbitrary
-  finite index type `a` in place of `Fin k`, and arbitrary commutative rings `R`.
+  (Apache 2.0): `New.exists_alternatingMap_det_fromCols`, `New.det_fromCols_eq_sum_minors`, and
+  `New.norm_det_fromCols_one_submatrix` in `src/Lib/General/LinearAlgebra/MinorProducts.lean`
+  (used in `src/New/OneLift/ComparisonOperator/LineCoordinates.lean`), generalized here to an
+  arbitrary left factor `M : Matrix L N R`, an arbitrary finite index type `a` in place of `Fin k`,
+  and arbitrary commutative rings `R`. The companion `New.alternatingMap_eq_sum_minors` is ported
+  in `TauCeti.LinearAlgebra.ExteriorPower.Basis`.
 -/
 
 public section
@@ -73,11 +74,9 @@ theorem det_fromCols_mul_submatrix_eq_sum_det_submatrix {L N c R : Type*} [CommR
           Sum.elim (fun j ↦ Z.col j) (fun i ↦ Y.col i) ((e.trans (Equiv.sumComm _ _)) a) := by
       ext a b
       cases h : e a <;> simp [h]
-    rw [← det_transpose, hrows, det.eq_def]
+    rw [← det_transpose, hrows]
     simp only [f, AlternatingMap.currySum_apply, AlternatingMap.domDomCongr_apply,
-      Function.comp_def]
-    -- The two sides differ only by `Matrix.of`, which is the identity equivalence on functions.
-    exact congrArg detRowAlternating (Matrix.ext fun i j ↦ Matrix.of_apply _ i j)
+      Function.comp_def, detRowAlternating_apply]
   let F : (N → R) [⋀^Fin k]→ₗ[R] R := f.compLinearMap M.mulVecLin
   have hright (S : Set.powersetCard N k) :
       F (fun a ↦ Pi.single (Set.powersetCard.ofFinEmbEquiv.symm S a) 1) =
