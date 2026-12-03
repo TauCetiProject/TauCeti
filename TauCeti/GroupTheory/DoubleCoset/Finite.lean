@@ -46,6 +46,11 @@ for `Nat.card`.
 * `Subgroup.sum_card_quotToDoubleCoset`: the sizes of the double cosets add up to `|G|`.
 * `Subgroup.sum_card_quotToDoubleCoset_div_card_eq_index`: the numbers `|HgK| / |H|` add up
   to the index of `H`.
+* `Subgroup.card_filter_mul_eq_natCard_inf`: each fibre of `(h, k) ↦ h * k` on `H × K` over its
+  image has `|H ⊓ K|` elements.
+* `Subgroup.sum_sum_mul_eq_natCard_inf_nsmul_sum`: the weighted form of the size formula for the
+  product set `HK`: summing `f (h * k)` over `H × K` counts every element of `HK` exactly
+  `|H ⊓ K|` times.
 -/
 
 public section
@@ -213,5 +218,61 @@ theorem sum_card_quotToDoubleCoset_div_card_eq_index [Finite G] (H K : Subgroup 
   simp only [mul_inv_rev, inv_coe_set, ← mul_assoc]
   rw [Subgroup.card_mul_eq_card_subgroup_mul_card_quotient]
   exact dvd_mul_right _ _
+
+/-- **Fibres of multiplication on a product of two subgroups.** The pairs `(h, k) ∈ H × K` with
+`h * k = h₀ * k₀` are the `(h₀ * c, c⁻¹ * k₀)` with `c ∈ H ⊓ K`, so there are `|H ⊓ K|` of
+them. -/
+theorem card_filter_mul_eq_natCard_inf {H K : Subgroup G} [Fintype H] [Fintype K] [DecidableEq G]
+    (h₀ : H) (k₀ : K) :
+    (Finset.univ.filter fun p : H × K ↦ (p.1 : G) * p.2 = h₀ * k₀).card =
+      Nat.card (H ⊓ K : Subgroup G) := by
+  classical
+  have := Fintype.ofInjective _ (Subgroup.inclusion_injective (inf_le_left : H ⊓ K ≤ H))
+  rw [Nat.card_eq_fintype_card, ← Finset.card_univ]
+  symm
+  refine Finset.card_bij' (fun c _ ↦ (⟨h₀ * c, H.mul_mem h₀.property (mem_inf.mp c.property).1⟩,
+      ⟨c⁻¹ * k₀, K.mul_mem (K.inv_mem (mem_inf.mp c.property).2) k₀.property⟩))
+    (fun p hp ↦ ⟨(h₀ : G)⁻¹ * p.1,
+      mem_inf.mpr ⟨H.mul_mem (H.inv_mem h₀.property) p.1.property, ?_⟩⟩)
+    ?_ ?_ ?_ ?_
+  · -- `h₀⁻¹ * h = k₀ * k⁻¹` lies in `K`
+    have hp' : (h₀ : G)⁻¹ * p.1 = k₀ * (p.2 : G)⁻¹ := by
+      rw [inv_mul_eq_iff_eq_mul, ← mul_assoc, eq_mul_inv_iff_mul_eq]
+      exact (Finset.mem_filter.mp hp).2
+    rw [hp']
+    exact K.mul_mem k₀.property (K.inv_mem p.2.property)
+  · intro c _
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and, coe_inv, mul_assoc,
+      mul_inv_cancel_left]
+  · intro p _
+    exact Finset.mem_univ _
+  · intro c _
+    ext
+    simp
+  · rintro ⟨h, k⟩ hp
+    have hhk : (h : G) * k = h₀ * k₀ := (Finset.mem_filter.mp hp).2
+    refine Prod.ext (Subtype.ext ?_) (Subtype.ext ?_)
+    · simp
+    · simp only [coe_inv, mul_inv_rev, inv_inv]
+      rw [mul_assoc, ← hhk, inv_mul_cancel_left]
+
+/-- **Sums over a product of two subgroups.** Let `H` and `K` be subgroups of a finite group `G`
+and `f` a function on `G` that vanishes off the product set `H * K`. Then summing `f (h * k)`
+over the pairs `(h, k) ∈ H × K` counts every element of `G` exactly `|H ⊓ K|` times. -/
+theorem sum_sum_mul_eq_natCard_inf_nsmul_sum [Fintype G] (H K : Subgroup G) [Fintype H] [Fintype K]
+    {M : Type*}
+    [AddCommMonoid M] (f : G → M) (hf : ∀ g, f g ≠ 0 → g ∈ (H : Set G) * K) :
+    ∑ h : H, ∑ k : K, f (h * k) = Nat.card (H ⊓ K : Subgroup G) • ∑ g, f g := by
+  classical
+  set μ : H × K → G := fun p ↦ p.1 * p.2
+  rw [← Fintype.sum_prod_type', Finset.sum_comp f μ, ← Finset.sum_nsmul]
+  -- the elements of `G` off the image of `μ` do not contribute
+  refine (Finset.sum_congr rfl fun g hg ↦ ?_).trans
+    (Finset.sum_subset (Finset.subset_univ _) fun g _ hg ↦ ?_)
+  · obtain ⟨⟨h₀, k₀⟩, -, rfl⟩ := Finset.mem_image.mp hg
+    rw [card_filter_mul_eq_natCard_inf h₀ k₀]
+  · by_contra hne
+    obtain ⟨h, hh, k, hk, rfl⟩ := Set.mem_mul.mp (hf g fun h0 ↦ hne (by rw [h0, smul_zero]))
+    exact hg (Finset.mem_image.mpr ⟨(⟨h, hh⟩, ⟨k, hk⟩), Finset.mem_univ _, rfl⟩)
 
 end Subgroup

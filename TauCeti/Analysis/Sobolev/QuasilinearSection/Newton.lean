@@ -214,16 +214,12 @@ theorem exists_rightInverse_quasilinearLinearization_of_mul_norm_le [CompleteSpa
     ∃ Q' : Lp V p μ →L[ℝ] X,
       (quasilinearLinearization e A A' G' w b x).comp Q' = ContinuousLinearMap.id ℝ _ ∧
         ‖Q'‖ ≤ 2 * ‖Q‖ := by
-  refine (quasilinearLinearization e A A' G' w b x).exists_rightInverse_of_norm_comp_sub_id_le_half
-    Q ?_
-  -- `D_x Q - id = (D_x - D₀) Q`, and `‖D_x - D₀‖ ≤ ‖e‖ (K + K' + M B + N) ‖x‖`.
+  -- `‖D_x - D₀‖ ≤ ‖e‖ (K + K' + M B + N) ‖x‖`.
   have hd := norm_quasilinearLinearization_sub_le (e := e) hAc hA'c hG'c hw hb hbB hAC hAL hA'K
     hA'L hG'K hG'L x 0
   rw [norm_zero, mul_zero, add_zero, sub_zero] at hd
-  rw [← hQ, ← ContinuousLinearMap.sub_comp]
-  calc _ ≤ ‖quasilinearLinearization e A A' G' w b x - quasilinearLinearization e A A' G' w b 0‖ *
-        ‖Q‖ := ContinuousLinearMap.opNorm_comp_le _ _
-    _ ≤ ‖e‖ * (K + K' + M * B + N) * ‖x‖ * ‖Q‖ := by gcongr
+  refine ContinuousLinearMap.exists_rightInverse_of_norm_sub_mul_le_half hQ _ ?_
+  calc _ ≤ ‖e‖ * (K + K' + M * B + N) * ‖x‖ * ‖Q‖ := by gcongr
     _ = 2 * ‖Q‖ * (‖e‖ * (K + K' + M * B + N)) * ‖x‖ / 2 := by ring
     _ ≤ 1 / 2 := by gcongr
 

@@ -8,7 +8,7 @@ module
 public import TauCeti.Combinatorics.DenseGraphLimits.CutMetric.UnitIntervalModel
 public import TauCeti.Combinatorics.DenseGraphLimits.GraphonSpace.Basic
 public import TauCeti.MeasureTheory.Measure.AtomlessStandardBorel.Transport
-public import TauCeti.Topology.MetricSpace.Isometry.SeparationQuotient
+import TauCeti.Topology.EMetricSpace.SeparationQuotient
 
 /-!
 # Every graphon space embeds isometrically in the unit-interval graphon space
