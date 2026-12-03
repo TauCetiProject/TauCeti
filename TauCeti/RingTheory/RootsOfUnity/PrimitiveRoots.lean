@@ -110,14 +110,14 @@ namespace TauCeti
 universe u
 
 /-- The two signs give different powers of a primitive root of order greater than two. -/
-theorem _root_.IsPrimitiveRoot.zpow_intUnits_injective {R : Type*} [CommGroupWithZero R] {r : R}
+theorem _root_.IsPrimitiveRoot.zpow_intUnits_injective {R : Type*} [DivisionCommMonoid R] {r : R}
     {m : ℕ} (hr : IsPrimitiveRoot r m) (hm : 2 < m) :
     Function.Injective (fun s : ℤˣ ↦ r ^ (s : ℤ)) := by
   have hne : r ≠ r⁻¹ := by
     intro h
-    have hr₀ := hr.ne_zero (by omega)
-    have hsquare : r ^ 2 = 1 := by rwa [pow_two, mul_eq_one_iff_eq_inv₀ hr₀]
-    exact (not_le_of_gt hm) (Nat.le_of_dvd (by decide) ((hr.pow_eq_one_iff_dvd 2).1 hsquare))
+    apply hr.pow_ne_one_of_pos_of_lt (by decide : (2 : ℕ) ≠ 0) hm
+    have hunit := hr.isUnit (by omega)
+    rwa [pow_two, hunit.mul_eq_one_iff_eq_inv]
   intro u v huv
   rcases Int.units_eq_one_or u with rfl | rfl <;>
     rcases Int.units_eq_one_or v with rfl | rfl <;> simp_all [hne.symm]
