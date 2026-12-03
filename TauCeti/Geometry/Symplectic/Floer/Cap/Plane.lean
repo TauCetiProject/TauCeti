@@ -242,14 +242,18 @@ theorem rawCap_eq_of_continuous (p : PSSPlane) {u : unitInterval → ℝ × ℝ 
   have hγm (μ : unitInterval) (t : unitInterval) :
       Tendsto (p.endLoopMap (u μ)) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ t)) :=
     (hγu μ t).comp (tendsto_const_nhds.prodMk tendsto_id)
-  have hF := continuous_asymptoticLoopHomotopy_family (γ₀ := fun μ ↦ Path.refl (u μ 0))
-    (γ₁ := fun _ ↦ γ) (fun μ ↦ p.continuous_endLoopMap (hum μ))
-    (fun μ s ↦ by simpa using (p.periodic_endLoopMap (u μ) s 0).symm)
-    (fun μ t ↦ by simpa using p.tendsto_endLoopMap_atBot (hum μ).continuousAt _) hγm
-    (p.continuous_endLoopMap_family hu)
-    ((hu.comp (continuous_fst.prodMk (continuous_const : Continuous fun _ ↦ (0 : ℝ × ℝ)))).congr
-      fun q ↦ (Path.refl_apply _ q.2).symm) (γ.continuous.comp continuous_snd)
-    (fun μ t ↦ by simpa using p.tendsto_endLoopMap_atBot_of_continuous hu.continuousAt _) hγu
+  have hF : Continuous fun q : unitInterval × unitInterval × unitInterval ↦
+      p.endLoopHomotopy (hum q.1) (hγm q.1) q.2 := by
+    simp only [endLoopHomotopy]
+    exact continuous_asymptoticLoopHomotopy_family (γ₀ := fun μ ↦ Path.refl (u μ 0))
+      (γ₁ := fun _ ↦ γ) (fun μ ↦ p.continuous_endLoopMap (hum μ))
+      (fun μ s ↦ by simpa using (p.periodic_endLoopMap (u μ) s 0).symm)
+      (fun μ t ↦ by simpa using p.tendsto_endLoopMap_atBot (hum μ).continuousAt _) hγm
+      (p.continuous_endLoopMap_family hu)
+      ((hu.comp (continuous_fst.prodMk (continuous_const : Continuous fun _ ↦ (0 : ℝ × ℝ)))).congr
+        fun q ↦ (Path.refl_apply _ q.2).symm) (γ.continuous.comp continuous_snd)
+      (fun μ t ↦ by simpa using p.tendsto_endLoopMap_atBot_of_continuous hu.continuousAt _) hγu
+  rw [rawCap_def, rawCap_def]
   exact RawCap.transportAlong_id_eq_of_continuous (c := fun μ ↦ u μ 0)
     (fun μ ↦ p.endLoopHomotopy (hum μ) (hγm μ)) hF
 
