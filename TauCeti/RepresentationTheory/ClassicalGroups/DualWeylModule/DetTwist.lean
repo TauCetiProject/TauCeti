@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Star.Unitary
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.SchurMatrix
+import TauCeti.Algebra.Star.Unitary.Basic
 
 /-!
 # Evaluation vectors for determinant-twisted Weyl coefficients
@@ -69,9 +70,8 @@ theorem schurRep_mulVec_detTwistEvalVector [DecidableEq (BoundedSSYT N μ)]
     (Y : Matrix (Fin N) (Fin N) R) (Z : Matrix (Fin N) (Fin n) R) :
     (schurRep μ e g : Matrix _ _ R) *ᵥ detTwistEvalVector μ e hμ Y Z =
       detTwistEvalVector μ e hμ ((g : Matrix _ _ R) * Y) Z := by
-  have hstar : star (↑(GeneralLinearGroup.det g) : R) = ↑((GeneralLinearGroup.det g)⁻¹) := by
-    apply Units.eq_inv_of_mul_eq_one_left
-    exact Unitary.mul_star_self_of_mem hg
+  have hstar : star (↑(GeneralLinearGroup.det g) : R) = ↑((GeneralLinearGroup.det g)⁻¹) :=
+    Units.mem_unitary_iff_star_eq_inv.mp hg
   rw [coe_schurRep_apply, detTwistEvalVector_eq_smul, smul_mulVec, mulVec_smul,
     schurMatrix_mulVec_evalVector, detTwistEvalVector_eq_smul, Matrix.mul_assoc, smul_smul]
   congr 1
@@ -89,19 +89,18 @@ theorem schurRep_inv_mulVec_detTwistEvalVector_mem [DecidableEq (BoundedSSYT N �
     (hY : ∀ i j, ((↑g⁻¹ : Matrix (Fin N) (Fin N) R) * Y) i j ∈ O)
     (hZ : ∀ i j, Z i j ∈ O) (T : BoundedSSYT N μ) :
     ((schurRep μ e g⁻¹ : Matrix _ _ R) *ᵥ detTwistEvalVector μ e hμ Y Z) T ∈ O := by
-  have hunit : GeneralLinearGroup.det g ∈ unitary Rˣ := by
-    rwa [Units.unitary_eq, Submonoid.mem_comap, Units.coeHom_apply,
-      GeneralLinearGroup.val_det_apply]
   have hg' : (↑g⁻¹ : Matrix (Fin N) (Fin N) R).det ∈ unitary R := by
-    have hinv := (Unitary.inv_mem_iff (g := GeneralLinearGroup.det g)).2 hunit
-    rw [Units.unitary_eq, Submonoid.mem_comap, Units.coeHom_apply, ← map_inv,
-      GeneralLinearGroup.val_det_apply] at hinv
-    exact hinv
+    change (↑(GeneralLinearGroup.det g⁻¹) : R) ∈ unitary R
+    rw [map_inv, ← Units.mem_unitary_iff_star_eq_inv.mp
+      (show (↑(GeneralLinearGroup.det g) : R) ∈ unitary R from hg)]
+    exact Unitary.star_mem hg
   rw [schurRep_mulVec_detTwistEvalVector μ e hμ g⁻¹ hg', detTwistEvalVector_eq_smul,
     Pi.smul_apply, smul_eq_mul, evalVector_apply]
   let C : Matrix (Fin N) (Fin N) O := fun i j ↦ ⟨_, hY i j⟩
   let W : Matrix (Fin N) (Fin n) O := fun i j ↦ ⟨_, hZ i j⟩
   let f : O →+* R := SubringClass.subtype O
+  -- The subring inclusion `f` is definitionally `Subtype.val`, so mapping the lifted
+  -- matrices back to `R` recovers their original entries by reduction.
   have hC : C.map f = (↑g⁻¹ : Matrix (Fin N) (Fin N) R) * Y := rfl
   have hW : W.map f = Z := rfl
   have hd : ((↑g⁻¹ : Matrix (Fin N) (Fin N) R) * Y).det ∈ O := by
@@ -111,6 +110,7 @@ theorem schurRep_inv_mulVec_detTwistEvalVector_mem [DecidableEq (BoundedSSYT N �
   rw [← hC, ← hW, ← Matrix.map_mul (f := f)]
   let value := eval (fun p : Fin N × Fin n ↦ (C * W) p.1 p.2)
     (bideterminant O μ hμ (ssytFilling T))
+  -- For the same reason, the image of the evaluation over `O` has its membership proof.
   have hv : f value ∈ O := value.property
   simpa only [value, MvPolynomial.map_eval, map_bideterminant, Function.comp_def,
     Matrix.map_apply] using hv

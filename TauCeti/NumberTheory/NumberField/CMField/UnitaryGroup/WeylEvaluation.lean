@@ -46,9 +46,9 @@ theorem schurRep_inv_mulVec_detTwistEvalVector_mem_integralAdeles
     star_mem_integralAdeles_iff.mpr) e hμ _ hg ?_ ?_ T
   · intro i j
     have h := ((FramedHermitianSpace.standard E (Fin N)).mem_finiteLattice_iff g _).mp (hY j) i
-    simpa only [FramedHermitianSpace.frame_standard, Prod.snd_one, one_mul, mulVec,
-      dotProduct, Function.comp_apply, Matrix.col_apply, Matrix.mul_apply, Matrix.map_apply, f]
-      using h
+    simp only [FramedHermitianSpace.frame_standard, Prod.snd_one, one_mul] at h
+    rw [← Matrix.col_map, ← Matrix.col_mul_eq_mulVec_col, Matrix.col_apply] at h
+    exact h
   · intro i j
     exact (FiniteAdeleRing.algebraMap_mem_integralAdeles_iff _).2 ⟨Z i j, rfl⟩
 
