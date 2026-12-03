@@ -17,8 +17,9 @@ absolute integral budget. Squaring each row's budget and summing over the first 
 reductions bounds the normalized second moment of the error. No count of the terms within a
 block or of the second classes is needed.
 
-The comparison is the cut-error step of `New.Filling.secondMoment_sub_cut_le` in
-`grh/src/New/Spanning/RemainingTerms/Size.lean` of lsernau/grh-lean (revision `72fead1`).
+The row budget follows `New.Filling.sum_norm_amplitudeSum_sub_cut_le` and the second-moment
+bound follows `New.Filling.secondMoment_sub_cut_le` in
+[lsernau/grh-lean](https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/New/Spanning/RemainingTerms/Size.lean#L125-L214).
 -/
 
 public section
@@ -26,7 +27,7 @@ public section
 open MeasureTheory
 open scoped ENNReal
 
-namespace TauCeti
+namespace TauCeti.SecondMoment
 
 /-- A budget of `|ν| / (2 b^n)` for the sum of the integral errors over each row of
 Bessel blocks gives a normalized second-moment error at most `H / b^40`. It suffices
@@ -87,4 +88,4 @@ theorem secondMoment_sub_cut_le {X A B J V : Type*} [MeasurableSpace X]
       have hb₁ : 1 ≤ (b : ℝ) := by exact_mod_cast hb
       exact mul_le_mul_of_nonneg_left (inv_anti₀ (by positivity) (pow_le_pow_right₀ hb₁ hn)) hH
 
-end TauCeti
+end TauCeti.SecondMoment

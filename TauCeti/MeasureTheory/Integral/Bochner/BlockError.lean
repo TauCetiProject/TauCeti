@@ -14,6 +14,9 @@ import Mathlib.Analysis.Normed.Group.InfiniteSum
 For almost everywhere strongly measurable kernels, the sum of the nonnegative integrals of
 the termwise errors controls the change in a block of summed Bochner integrals. A finite
 error budget makes the two blocks converge or diverge together.
+
+This generalizes the per-block comparison in `New.Filling.sum_norm_amplitudeSum_sub_cut_le`
+from [lsernau/grh-lean](https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/New/Spanning/RemainingTerms/Size.lean#L125).
 -/
 
 public section
