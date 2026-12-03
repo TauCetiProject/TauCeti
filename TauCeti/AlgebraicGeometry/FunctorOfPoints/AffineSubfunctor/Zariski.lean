@@ -24,9 +24,10 @@ involve the algebraic Zariski topology on `(CommAlgCat R)ᵒᵖ`.
   opens `D(f)`, `f ∈ I`: for a point of `D(I)`, the sieve of arrows along which it lands in some
   `D(f)` is a Zariski covering sieve. Hence `D(I)` lies in the Zariski sheafification of the
   presheaf union of the `D(f)` (`openSubfunctor_le_sheafify_iSup`).
-* `eq_top_of_isRepresentable_openSubfunctor_pair`: if `A` glues along the cover of `D(f, g)` by
-  `D(f)` and `D(g)` (an element of `A[1/f]` and one of `A[1/g]` that agree in `A[1/(f g)]` come
-  from `A`), and `D(f, g)` is representable, then `(f, g)` is the unit ideal.
+* `eq_top_of_isRepresentable_openSubfunctor_pair`: if `A ⟶ A[1/f]` is injective, `A` glues along
+  the cover of `D(f, g)` by `D(f)` and `D(g)` (an element of `A[1/f]` and one of `A[1/g]` that
+  agree in `A[1/(f g)]` come from `A`), and `D(f, g)` is representable, then `(f, g)` is the unit
+  ideal.
 * `not_isRepresentable_openSubfunctor_two_X`: `D(2, x) ⊆ h_{ℤ[x]}` is not representable.
 * `not_exists_closedSubfunctor_eq_sheafify_sup`: on `k[x, y]` for a domain `k`, the Zariski
   sheafification of the presheaf union `V(x) ⊔ V(y)` is not a closed subfunctor: after localizing
@@ -44,11 +45,6 @@ universe u
 namespace TauCeti.FunctorOfPoints
 
 variable {R : Type u} [CommRing R]
-
-/-- The point `φ` of `h_A` restricted along `v : B ⟶ C` is `φ ≫ v`. -/
-private theorem yoneda_obj_map_op_op {A B C : CommAlgCat.{u} R} (φ : A ⟶ B) (v : B ⟶ C) :
-    (yoneda.obj (op A)).map v.op.op φ.op = (φ ≫ v).op :=
-  Quiver.Hom.unop_inj (unop_yoneda_obj_op_map _ _)
 
 /-! ### The cover of `D(I)` by principal opens -/
 
@@ -82,8 +78,7 @@ theorem sieveOfSection_iSup_openSubfunctor_mem_zariskiTopology {I : Ideal A}
     simp only [Set.mem_range, Set.mem_image, Finset.mem_coe]
     exact ⟨fun ⟨i, hi⟩ ↦ ⟨_, (s.equivFin.symm i).property, hi⟩,
       fun ⟨a, ha, hab⟩ ↦ ⟨s.equivFin ⟨a, ha⟩, by simpa using hab⟩⟩
-  · change (yoneda.obj (op A)).map _ φ.op ∈ _
-    rw [yoneda_obj_map_op_op, mem_iSup_openSubfunctor_span_singleton_iff]
+  · rw [mem_sieveOfSection_op_iff, mem_iSup_openSubfunctor_span_singleton_iff]
     refine ⟨_, hs (s.equivFin.symm i).property, ?_⟩
     rw [CommAlgCat.hom_comp, AlgHom.comp_apply]
     exact isUnit_principalLocalizationMap_comp_apply (φ.hom (s.equivFin.symm i)) (𝟙 _)
@@ -103,41 +98,18 @@ section Representable
 
 variable {A : CommAlgCat.{u} R}
 
-/-- A map `α : C ⟶ A[1/f]` whose values come from `A`, for `A ⟶ A[1/f]` injective, factors
-through `A ⟶ A[1/f]`. -/
-theorem exists_comp_principalLocalizationMap_eq {f : A}
-    (hinj : Function.Injective (algebraMap A (Localization.Away f))) {C : CommAlgCat.{u} R}
-    (α : C ⟶ of R (Localization.Away f))
-    (hα : ∀ c, ∃ a : A, algebraMap A (Localization.Away f) a = α c) :
-    ∃ γ : C ⟶ A, γ ≫ principalLocalizationMap A f = α := by
-  let ι := (principalLocalizationMap A f).hom
-  have hιapp (a : A) : ι a = algebraMap A (Localization.Away f) a :=
-    principalLocalizationMap_apply A f a
-  have hι : Function.Injective ι := fun a b hab ↦ hinj (by rwa [hιapp, hιapp] at hab)
-  have hrange (c : C) : α.hom c ∈ ι.range := by
-    obtain ⟨a, ha⟩ := hα c
-    exact ⟨a, show ι a = _ by rw [hιapp, ha]⟩
-  refine ⟨ofHom ((AlgEquiv.ofInjective ι hι).symm.toAlgHom.comp
-    (α.hom.codRestrict ι.range hrange)), ?_⟩
-  ext c
-  have := AlgEquiv.ofInjective_apply ι hι ((AlgEquiv.ofInjective ι hι).symm ⟨α.hom c, hrange c⟩)
-  rw [AlgEquiv.apply_symm_apply] at this
-  rw [CommAlgCat.hom_comp, AlgHom.comp_apply]
-  exact this.symm
-
 /-- If `A` glues along the cover of `D(f, g)` by `D(f)` and `D(g)`, so that elements of `A[1/f]`
 and of `A[1/g]` agreeing in `A[1/(f g)]` come from `A`, and `A ⟶ A[1/f]` is injective, then
-`D(f, g)` is representable only if `(f, g)` is the unit ideal.
-
-A representing algebra `C` with universal point `ψ : A ⟶ C` receives the points `A ⟶ A[1/f]` and
-`A ⟶ A[1/g]` as maps `C ⟶ A[1/f]` and `C ⟶ A[1/g]`; these agree in `A[1/(f g)]`, so they glue to
-`γ : C ⟶ A` with `ψ ≫ γ = 𝟙 A`. Then the identity point of `h_A` lies in `D(f, g)`. -/
+`D(f, g)` is representable only if `(f, g)` is the unit ideal. -/
 theorem eq_top_of_isRepresentable_openSubfunctor_pair {f g : A}
     (hinj : Function.Injective (algebraMap A (Localization.Away f)))
     (hglue : ∀ (a : Localization.Away f) (b : Localization.Away g),
       awayToAwayRight f g a = awayToAwayLeft g f b → ∃ c : A, algebraMap A _ c = a)
     (h : (openSubfunctor A (Ideal.span {f, g})).toFunctor.IsRepresentable) :
     Ideal.span {f, g} = ⊤ := by
+  -- A representing algebra `C` with universal point `ψ₀ : A ⟶ C` receives the points
+  -- `A ⟶ A[1/f]` and `A ⟶ A[1/g]` as maps `α`, `β`; these agree in `A[1/(f g)]`, so they glue to
+  -- `γ : C ⟶ A` with `ψ₀ ≫ γ = 𝟙 A`. Then the identity point of `h_A` lies in `D(f, g)`.
   obtain ⟨Y, ⟨e⟩⟩ := h.has_representation
   set ψ := e.homEquiv (𝟙 Y)
   set ψ₀ : A ⟶ Y.unop := ψ.val.unop
@@ -145,7 +117,7 @@ theorem eq_top_of_isRepresentable_openSubfunctor_pair {f g : A}
     have := e.homEquiv_comp_val v.op (𝟙 Y)
     rw [Category.comp_id] at this
     rw [this]
-    exact Quiver.Hom.unop_inj (unop_yoneda_obj_op_map _ _)
+    exact yoneda_obj_map_op_op ψ₀ v
   have uniq {B : CommAlgCat.{u} R} (v w : Y.unop ⟶ B) (hvw : ψ₀ ≫ v = ψ₀ ≫ w) : v = w :=
     Quiver.Hom.op_inj (e.homEquiv.injective (Subtype.ext (by rw [key, key, hvw])))
   have lift {B : CommAlgCat.{u} R} (φ : A ⟶ B)
@@ -176,32 +148,6 @@ theorem eq_top_of_isRepresentable_openSubfunctor_pair {f g : A}
   have hmem := (e.homEquiv γ.op).property
   rw [key, hid, mem_openSubfunctor_iff, CommAlgCat.hom_id] at hmem
   simpa using hmem
-
-/-- In a domain, if `f` is prime and does not divide `g ≠ 0`, then elements of `A[1/f]` and
-`A[1/g]` that agree in `A[1/(f g)]` come from `A`. -/
-theorem exists_algebraMap_eq_of_awayToAwayRight_eq [IsDomain A] {f g : A} (hf : Prime f)
-    (hfg : ¬ f ∣ g) (hg : g ≠ 0) (a : Localization.Away f) (b : Localization.Away g)
-    (hab : awayToAwayRight f g a = awayToAwayLeft g f b) :
-    ∃ c : A, algebraMap A (Localization.Away f) c = a := by
-  obtain ⟨⟨a₀, _, m, rfl⟩, ha⟩ := IsLocalization.surj (Submonoid.powers f) a
-  obtain ⟨⟨b₀, _, n, rfl⟩, hb⟩ := IsLocalization.surj (Submonoid.powers g) b
-  dsimp only at ha hb
-  have ha' := congrArg (awayToAwayRight f g) ha
-  have hb' := congrArg (awayToAwayLeft g f) hb
-  rw [map_mul, awayToAwayRight_algebraMap, awayToAwayRight_algebraMap] at ha'
-  rw [map_mul, awayToAwayLeft_algebraMap, awayToAwayLeft_algebraMap] at hb'
-  have hinj := IsLocalization.injective (Localization.Away (f * g))
-    (powers_le_nonZeroDivisors_of_noZeroDivisors (mul_ne_zero hf.ne_zero hg))
-  have heq : a₀ * g ^ n = b₀ * f ^ m := hinj (by
-    rw [map_mul, map_mul, ← ha', ← hb', hab]
-    ring)
-  obtain ⟨c, rfl⟩ := hf.pow_dvd_of_dvd_mul_right m (fun h ↦ hfg (hf.dvd_of_dvd_pow h))
-    ⟨b₀, by rw [heq, mul_comm]⟩
-  refine ⟨c, ?_⟩
-  have hu : IsUnit (algebraMap A (Localization.Away f) (f ^ m)) :=
-    IsLocalization.map_units _ (⟨f ^ m, m, rfl⟩ : Submonoid.powers f)
-  apply hu.mul_left_cancel
-  rw [← map_mul, ← ha, mul_comm]
 
 /-- The ideal `(2, x)` of `ℤ[x]` is proper: it is killed by `ℤ[x] → 𝔽₂`, `x ↦ 0`. -/
 private theorem span_two_X_ne_top : Ideal.span {(2 : Polynomial ℤ), Polynomial.X} ≠ ⊤ := by
@@ -252,14 +198,15 @@ private theorem eval_zero_eq_zero_of_mem_span {i j : Fin 2} (hij : i ≠ j)
   simp
 
 /-- On `k[x, y]` for a domain `k`, the Zariski sheafification of the presheaf union
-`V(x) ⊔ V(y)` is not a closed subfunctor. If it were `V(K)`, then `K ≤ (x) ⊓ (y)`, so the quotient
-point `k[x, y] ⟶ B = k[x, y] ⧸ ((x) ⊓ (y))` would lie in it, and `x` or `y` would vanish on
-`B[1/g]` for some `g` not vanishing at the origin, which is impossible. -/
+`V(x) ⊔ V(y)` is not a closed subfunctor. -/
 theorem not_exists_closedSubfunctor_eq_sheafify_sup :
     let A := of k (MvPolynomial (Fin 2) k)
     ¬ ∃ K : Ideal A, closedSubfunctor A K =
       (closedSubfunctor A (Ideal.span {MvPolynomial.X 0}) ⊔
         closedSubfunctor A (Ideal.span {MvPolynomial.X 1})).sheafify (zariskiTopology k) := by
+  -- If it were `V(K)`, then `K ≤ (x) ⊓ (y)`, so the quotient point
+  -- `k[x, y] ⟶ B = k[x, y] ⧸ ((x) ⊓ (y))` would lie in it, and `x` or `y` would vanish on `B[1/g]`
+  -- for some `g` not vanishing at the origin, which is impossible.
   intro A ⟨K, hK⟩
   set G := closedSubfunctor A (Ideal.span {MvPolynomial.X 0}) ⊔
     closedSubfunctor A (Ideal.span {MvPolynomial.X 1})
@@ -273,29 +220,32 @@ theorem not_exists_closedSubfunctor_eq_sheafify_sup :
   let ε : A ⧸ I →+* k := Ideal.Quotient.lift I (MvPolynomial.eval 0) fun a ha ↦ by
     obtain ⟨t, rfl⟩ := Ideal.mem_span_singleton.1 (Ideal.mem_inf.1 ha).1
     rw [map_mul, MvPolynomial.eval_X, Pi.zero_apply, zero_mul]
-  obtain ⟨i, hi⟩ : ∃ i, ε (g i) ≠ 0 := by
+  obtain ⟨i', hi⟩ : ∃ i, ε (g i) ≠ 0 := by
     by_contra! hall
     have h1 : (1 : A ⧸ I) ∈ RingHom.ker ε := (Ideal.span_le.2 (by
       rintro _ ⟨i, rfl⟩
       exact hall i)) (hspan ▸ Submodule.mem_top)
     simp at h1
-  obtain ⟨s, hs⟩ := Ideal.Quotient.mk_surjective (g i)
+  obtain ⟨s, hs⟩ := Ideal.Quotient.mk_surjective (g i')
   have hεs : MvPolynomial.eval 0 s ≠ 0 := by rwa [← hs] at hi
-  have hSi := hS i
-  change (yoneda.obj (op A)).map _ (quotientMk I).op ∈ G.obj _ at hSi
-  rw [yoneda_obj_map_op_op, Subfunctor.max_obj, Set.mem_union,
+  have hSi := hS i'
+  rw [mem_sieveOfSection_op_iff, Subfunctor.max_obj, Set.mem_union,
     mem_closedSubfunctor_span_singleton_iff, mem_closedSubfunctor_span_singleton_iff] at hSi
-  rcases hSi with h | h <;>
-  · rw [CommAlgCat.hom_comp, AlgHom.comp_apply, quotientMk_apply, principalLocalizationMap_apply,
-      IsLocalization.map_eq_zero_iff (Submonoid.powers (g i))] at h
+  -- In either case some power of `s` times `x` (resp. `y`) lies in `(x) ⊓ (y)`.
+  have key {i j : Fin 2} (hij : i ≠ j)
+      (h : (principalLocalizationMap _ (g i')).hom ((quotientMk I).hom (MvPolynomial.X i)) = 0)
+      (hj : ∀ {a : MvPolynomial (Fin 2) k}, a ∈ I → a ∈ Ideal.span {MvPolynomial.X j}) : False := by
+    rw [quotientMk_apply, principalLocalizationMap_apply,
+      IsLocalization.map_eq_zero_iff (Submonoid.powers (g i'))] at h
     obtain ⟨⟨_, m, rfl⟩, hm⟩ := h
     dsimp only at hm
     rw [← hs, ← map_pow, ← map_mul, Ideal.Quotient.eq_zero_iff_mem] at hm
-    first
-    | exact hεs (eval_zero_eq_zero_of_mem_span (i := 0) (j := 1) (by decide)
-        (Ideal.mem_inf.1 hm).2)
-    | exact hεs (eval_zero_eq_zero_of_mem_span (i := 1) (j := 0) (by decide)
-        (Ideal.mem_inf.1 hm).1)
+    exact hεs (eval_zero_eq_zero_of_mem_span hij (hj hm))
+  rcases hSi with h | h
+  · rw [CommAlgCat.hom_comp, AlgHom.comp_apply] at h
+    exact key (i := 0) (j := 1) (by decide) h fun ha ↦ (Ideal.mem_inf.1 ha).2
+  · rw [CommAlgCat.hom_comp, AlgHom.comp_apply] at h
+    exact key (i := 1) (j := 0) (by decide) h fun ha ↦ (Ideal.mem_inf.1 ha).1
 
 end Union
 

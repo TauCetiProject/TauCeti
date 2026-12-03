@@ -6,6 +6,7 @@ Authors: Axel Delaval, Jie Xu, Shitan Xu
 module
 
 public import Mathlib.CategoryTheory.Subfunctor.Image
+public import Mathlib.CategoryTheory.Subfunctor.Sieves
 public import Mathlib.CategoryTheory.Yoneda
 
 /-!
@@ -83,6 +84,20 @@ theorem unop_yoneda_obj_op_map {B C : Dᵒᵖᵒᵖ} (i : B ⟶ C)
     (φ : (yoneda.obj (Opposite.op A)).obj B) :
     ((yoneda.obj (Opposite.op A)).map i φ).unop = φ.unop ≫ i.unop.unop := by
   simp only [yoneda_obj_map, TypeCat.hom_ofHom, TypeCat.Fun.coe_mk, unop_comp]
+
+/-- Restricting the point `φ.op` of `yoneda.obj (op A)` along `v.op.op` gives `(φ ≫ v).op`. -/
+theorem yoneda_obj_map_op_op {B C : D} (φ : A ⟶ B) (v : B ⟶ C) :
+    (yoneda.obj (Opposite.op A)).map v.op.op φ.op = (φ ≫ v).op :=
+  Quiver.Hom.unop_inj (unop_yoneda_obj_op_map _ _)
+
+/-- An arrow `v.op` lies in the sieve of the point `φ.op` of `yoneda.obj (op A)` with respect to a
+subfunctor `G` exactly when `φ ≫ v` lies in `G`. -/
+theorem mem_sieveOfSection_op_iff (G : Subfunctor (yoneda.obj (Opposite.op A))) {B C : D}
+    (φ : A ⟶ B) (v : B ⟶ C) :
+    G.sieveOfSection (show (yoneda.obj (Opposite.op A)).obj (Opposite.op (Opposite.op B)) from
+        φ.op) v.op ↔ (φ ≫ v).op ∈ G.obj (Opposite.op (Opposite.op C)) := by
+  rw [← yoneda_obj_map_op_op]
+  exact Iff.rfl
 
 /-- A point `φ : A' ⟶ B` lies in the preimage of `G` along `yoneda.map ψ.op` exactly when
 `ψ ≫ φ` lies in `G`. -/
