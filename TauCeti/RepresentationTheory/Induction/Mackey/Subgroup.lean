@@ -131,6 +131,12 @@ theorem mem_mackeySubgroup_iff {x : G} :
     x ∈ mackeySubgroup s H K ↔ x ∈ K ∧ s⁻¹ * x * s ∈ H := by
   simp [mackeySubgroup_def]
 
+/-- Enlarging the first subgroup argument enlarges the Mackey subgroup. -/
+theorem mackeySubgroup_mono_left {J : Subgroup G} (h : H ≤ J) :
+    mackeySubgroup s H K ≤ mackeySubgroup s J K := by
+  intro x hx
+  exact mem_mackeySubgroup_iff.mpr ((mem_mackeySubgroup_iff.mp hx).imp_right (fun hy ↦ h hy))
+
 /-- The Mackey subgroup is contained in `K`, the second subgroup argument. -/
 theorem mackeySubgroup_le_right : mackeySubgroup s H K ≤ K :=
   inf_le_left

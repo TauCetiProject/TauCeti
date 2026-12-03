@@ -168,25 +168,14 @@ theorem
     haU ζ ((le_max_right _ _).trans_lt hζ)
   obtain ⟨hv, hvper, hvfl, hvE⟩ := positiveEndChart_halfCylinder_of_cylindrical q hKH hH
     (hHs.of_le (by norm_num)) hJe hU hu hfloer hE (le_max_left _ _) haU'
-  -- In the positive end chart the data are `H'_q(t) dt` and `J_q(±t)`, read in the charts of `M`.
-  have hJ' (α : M) : ContDiffOn ℝ 2
-      (Floer.almostComplexInChartAt I α fun z : ℝ × ℝ ↦ Jq (q.endSign * z.2))
-      (univ ×ˢ (extChartAt I α).target) :=
-    ((hJq α).comp (((contDiff_fst.comp contDiff_fst).prodMk
-      (contDiff_const.mul (contDiff_snd.comp contDiff_fst))).prodMk contDiff_snd).contDiffOn
-      (s := univ ×ˢ (extChartAt I α).target) fun p hp ↦ ⟨mem_univ _, hp.2⟩).congr fun p _ ↦
-        Floer.almostComplexInChartAt_comp (J := fun z : ℝ × ℝ ↦ Jq z.2)
-          (fun z : ℝ × ℝ ↦ (z.1, q.endSign * z.2)) p
-  have hX' (α : M) : ContDiffOn ℝ 2
-      (ω.hamiltonianVectorFieldInChartAt α fun z : ℝ × ℝ ↦ positiveEndHamiltonian H q z.2)
-      (univ ×ˢ (extChartAt I α).target) :=
-    hω.contDiffOn_hamiltonianVectorFieldInChartAt (n := 2) (fun _ _ _ ↦
-      ((contMDiff_uncurry_positiveEndHamiltonian hHs).comp
-        ((contDiff_snd.contMDiff.comp contMDiff_fst).prodMk contMDiff_snd)).contMDiffAt) α
-  -- So the end has bounded derivative, which is the missing hypothesis of the end theorem.
+  -- In the positive end chart the data are `H'_q(t) dt` and `J_q(±t)`, `C²` in the charts of `M`,
+  -- so the end has bounded derivative, which is the missing hypothesis of the end theorem.
   obtain ⟨C, hC⟩ := hω.exists_forall_norm_fderiv_comp_le_of_floer
     (contMDiff_uncurry_positiveEndHamiltonian (hHs.of_le (by norm_num)))
-    (periodic_positiveEndHamiltonian hH) hJ' hX' he he_inj hde hc
+    (periodic_positiveEndHamiltonian hH)
+    (fun α ↦ Floer.contDiffOn_almostComplexInChartAt_endSign_mul q (hJq α))
+    (hω.contDiffOn_hamiltonianVectorFieldInChartAt_positiveEndHamiltonian (n := 2) hHs univ)
+    he he_inj hde hc
     (fun t ↦ hJc (q.endSign * t)) hv hvper hvfl hvE (lt_add_one a')
   have : T2Space M := .of_injective_continuous he_inj he.continuous
   -- Beyond `T₀` the structures along the end are the end structures, which are uniformly tame.

@@ -19,9 +19,10 @@ For a locally compact source model, local compactness gives a compact chart neig
 each point, so a coordinate derivative of a map is continuous jointly in the map and the chart
 point: `ContMDiffMap.tendsto_iteratedFDerivWithin_extChartAt`. In order zero this is the
 continuity of evaluation jointly in the map and the source point, which is what the natural
-action of the diffeomorphism group on its manifold needs. In higher order it is the input for
-continuity of composition. On a compact subset of a chart target the convergence is uniform
-(`ContMDiffMap.tendstoUniformlyOn_iteratedFDerivWithin_extChartAt`, which needs no local
+action of the diffeomorphism group on its manifold needs. It also gives the continuous forgetful
+map `ContMDiffMap.forgetManifoldWeakWhitney` to the compact-open topology. In higher order it is
+the input for continuity of composition. On compact subsets of a chart target the convergence is
+uniform (`ContMDiffMap.tendstoUniformlyOn_iteratedFDerivWithin_extChartAt`, which needs no local
 compactness): every chartwise `C^m` neighbourhood of a map on a compact coordinate set, for
 `m ≤ n`, is a weak Whitney neighbourhood.
 
@@ -238,6 +239,23 @@ theorem continuous_eval_manifoldWeakWhitney :
     rw [extChartAt_to_inv] at h
     exact h.congr' (hsrc.mono fun _ h ↦ ψ.left_inv h)
   exact (hval.comp hφ).congr' (hsymm.mono fun _ h ↦ by simp only [Function.comp_apply, h])
+
+/-- The continuous forgetful map from the weak Whitney topology to the compact-open topology. -/
+def forgetManifoldWeakWhitney : C(C^n⟮I, M; J, N⟯, C(M, N)) :=
+  ⟨ContinuousMap.ofClass,
+    ContinuousMap.continuous_of_continuous_uncurry _ continuous_eval_manifoldWeakWhitney⟩
+
+/-- Forgetting the differentiability of a map preserves its values. -/
+@[simp]
+theorem forgetManifoldWeakWhitney_apply (f : C^n⟮I, M; J, N⟯) (x : M) :
+    forgetManifoldWeakWhitney f x = f x :=
+  (rfl)
+
+/-- The constant regular map has the constant underlying continuous map. -/
+@[simp]
+theorem forgetManifoldWeakWhitney_const (x : N) :
+    forgetManifoldWeakWhitney (const x : C^n⟮I, M; J, N⟯) = ContinuousMap.const M x :=
+  ContinuousMap.ext fun a ↦ forgetManifoldWeakWhitney_apply (const x) a
 
 /-- Uniform closeness of values on a compact set, up to a continuous tolerance which is positive
 there, is a neighbourhood condition for the manifold weak Whitney topology. -/
