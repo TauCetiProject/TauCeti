@@ -127,7 +127,6 @@ theorem toContinuousMap_im_eq_zero_of_mem_realAntiperiodicLaplacianEigenspace
   rw [h, map_add, toContinuousMap_single, toContinuousMap_single]
   simp only [smul_eq_mul, ContinuousMap.add_apply, ContinuousMap.mul_apply,
     ContinuousMap.const_apply]
-  rw [fourier_neg]
   simp [add_assoc]
 
 end TauCeti.CircleSobolev
