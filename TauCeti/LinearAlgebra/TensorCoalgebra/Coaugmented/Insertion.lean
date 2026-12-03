@@ -73,6 +73,8 @@ coderivation with zero Taylor map, hence zero by
   `TauCeti.TensorWords.gradedCoderiv_sum`: the graded coderivation is linear in its Taylor map.
 * `TauCeti.TensorWords.isHomogeneous_twistedInsert`: inserting a letter of degree `p` raises total
   degrees by `p`.
+* `TauCeti.TensorWords.isHomogeneous_gradedCoderiv`: the graded coderivation with a Taylor map of
+  degree `r` has degree `r`.
 
 ## References
 
@@ -566,6 +568,19 @@ theorem isHomogeneous_twistedInsert {c : M} {p : ℤ} (hc : c ∈ G.piece p) (q 
     LinearMap.IsHomogeneous (twistedInsert R (G.koszulTwist q) c) (gradedPiece G)
       (gradedPiece G) p :=
   LinearMap.isHomogeneous_def.2 fun _ _ hw ↦ twistedInsert_mem_gradedPiece hc q hw
+
+variable (G) in
+/-- If the Taylor map `F` raises total degrees by `r`, its constant coefficient included, so does
+the graded coderivation `gradedCoderiv G F q`, independently of the twist parameter `q`. -/
+theorem isHomogeneous_gradedCoderiv (F : TensorWords R M →ₗ[R] M) (q r : ℤ)
+    (hF : LinearMap.IsHomogeneous F (gradedPiece G) G.piece r) :
+    LinearMap.IsHomogeneous (gradedCoderiv G F q) (gradedPiece G) (gradedPiece G) r := by
+  have h₁ : F 1 ∈ G.piece r := by simpa using hF.map_mem (one_mem_gradedPiece G)
+  rw [gradedCoderiv_def]
+  exact (isHomogeneous_extendReduced (ReducedTensorWords.isHomogeneous_gradedCoderiv G _ q r
+    (LinearMap.isHomogeneous_def.2 fun _ _ hw ↦
+      hF.map_mem (mem_gradedPiece_of_reducedInclusion hw)))).add
+    (isHomogeneous_twistedInsert h₁ q)
 
 /-- Inserting `t` copies of a letter of degree `p` raises total degrees by `t * p`. -/
 theorem insertions_mem_gradedPiece {a : M} {p : ℤ} (ha : a ∈ G.piece p) (t : ℕ) {D : ℤ}

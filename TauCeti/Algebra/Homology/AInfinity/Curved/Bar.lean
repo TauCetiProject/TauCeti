@@ -159,25 +159,30 @@ theorem isHomogeneous_curvedBarDifferential
     (hm : ∀ n, MultilinearMap.IsHomogeneous (m n) (fun _ ↦ G.piece) G.piece (2 - n)) :
     LinearMap.IsHomogeneous (curvedBarDifferential G m) (gradedPiece (G.shift 1))
     (gradedPiece (G.shift 1)) 1 := by
-  rw [curvedBarDifferential_eq_add]
-  exact (isHomogeneous_extendReduced (ReducedTensorWords.isHomogeneous_gradedCoderiv _
-    (suspensionTaylor G m) 1 1
-    ((isSuspension_suspensionTaylor G m).isHomogeneous fun n _ ↦ hm n))).add
-    (isHomogeneous_twistedInsert (curvature_mem_shift_piece hm) 1)
+  have hsusp : LinearMap.IsHomogeneous (suspensionTaylor G m ∘ₗ reducedProjection R A)
+      (gradedPiece (G.shift 1)) (G.shift 1).piece 1 := by
+    simpa using ((isSuspension_suspensionTaylor G m).isHomogeneous fun n _ ↦ hm n).comp
+      (isHomogeneous_reducedProjection _)
+  -- The counit vanishes off degree zero, where the curvature has degree one.
+  have hcurv : LinearMap.IsHomogeneous ((counit R A).smulRight (m 0 ![]))
+      (gradedPiece (G.shift 1)) (G.shift 1).piece 1 := by
+    refine LinearMap.isHomogeneous_def.2 fun p w hw ↦ ?_
+    rcases eq_or_ne p 0 with rfl | hp
+    · simpa using Submodule.smul_mem _ (counit R A w) (curvature_mem_shift_piece hm)
+    · simp [counit_eq_zero_of_mem_gradedPiece _ hw hp]
+  exact isHomogeneous_gradedCoderiv _ _ 1 1 (hsusp.add hcurv)
 
 /-- **The curved bar coderivation is odd**: for operations of degree `2 - n`, it anticommutes with
 the letterwise Koszul twist of the suspended grading. -/
-theorem curvedBarDifferential_comp_map_koszulTwist_add
-    (hm : ∀ n, MultilinearMap.IsHomogeneous (m n) (fun _ ↦ G.piece) G.piece (2 - n)) :
-    curvedBarDifferential G m ∘ₗ map ((G.shift 1).koszulTwist 1) +
-      map ((G.shift 1).koszulTwist 1) ∘ₗ curvedBarDifferential G m = 0 := by
+theorem map_koszulTwist_curvedBarDifferential
+    (hm : ∀ n, MultilinearMap.IsHomogeneous (m n) (fun _ ↦ G.piece) G.piece (2 - n))
+    (w : TensorWords R A) :
+    map ((G.shift 1).koszulTwist 1) (curvedBarDifferential G m w) =
+      -curvedBarDifferential G m (map ((G.shift 1).koszulTwist 1) w) := by
   have hD := isHomogeneous_curvedBarDifferential hm
   rw [← grading_piece] at hD
-  refine LinearMap.ext fun w ↦ ?_
-  have hDw := hD.koszulTwist_apply 1 w
-  simp only [koszulTwist_grading] at hDw
-  rw [LinearMap.add_apply, LinearMap.comp_apply, LinearMap.comp_apply, hDw, LinearMap.zero_apply]
-  simp
+  rw [← koszulTwist_grading]
+  simpa using hD.koszulTwist_apply 1 w
 
 /-- The part of the letter component of the square coming from the operations of positive arity:
 on a word of homogeneous letters it is the suspended uncurved Stasheff sum. -/
@@ -280,7 +285,7 @@ theorem curvedBarDifferential_comp_self_eq_zero_iff
       ∀ (n : ℕ) (d : ℕ → ℤ) (x : ℕ → A), (∀ i < n, x i ∈ G.piece (d i)) →
         curvedStasheffSum m d x n = 0 := by
   rw [(isGradedCoderivation_curvedBarDifferential G m).comp_self_eq_zero_iff
-    (curvedBarDifferential_comp_map_koszulTwist_add hm)]
+    (LinearMap.ext fun w ↦ by simp [map_koszulTwist_curvedBarDifferential hm])]
   refine ⟨fun h n d x hx ↦ ?_, fun h w ↦ ?_⟩
   · rw [← curvedSuspendedStasheffSum_eq_zero_iff,
       ← letter_reducedProjection_curvedBarDifferential_comp_self_of_tprod hm n d x hx]
@@ -355,11 +360,8 @@ theorem letter_reducedProjection_barDifferential (w : TensorWords R A) :
 /-- The Koszul twist of the suspended words anticommutes with the bar coderivation. -/
 theorem map_koszulTwist_barDifferential (w : TensorWords R A) :
     map ((𝒜.grading.shift 1).koszulTwist 1) (𝒜.barDifferential w) =
-      -𝒜.barDifferential (map ((𝒜.grading.shift 1).koszulTwist 1) w) := by
-  have h := LinearMap.congr_fun (AInfinity.curvedBarDifferential_comp_map_koszulTwist_add
-    𝒜.m_degree) w
-  rw [LinearMap.add_apply, LinearMap.comp_apply, LinearMap.comp_apply, LinearMap.zero_apply] at h
-  exact eq_neg_of_add_eq_zero_right h
+      -𝒜.barDifferential (map ((𝒜.grading.shift 1).koszulTwist 1) w) :=
+  AInfinity.map_koszulTwist_curvedBarDifferential 𝒜.m_degree w
 
 /-- **The bar coderivation of a curved `A∞` algebra squares to zero.** -/
 @[simp]
