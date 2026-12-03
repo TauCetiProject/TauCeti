@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Measure.Portmanteau
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
 public import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Dirac
 public import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Convex
+import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Basic
 
 /-!
 # The weak topology on a closed set of configurations
@@ -30,8 +31,10 @@ events `{ω : ω i = true}` are clopen and measurable (`TauCeti.isClopen_setOf_a
 
 For countable `I` and `S`, weak convergence of probability measures on `X` is convergence of the
 masses of the traces of cylinder events,
-`TauCeti.tendsto_iff_forall_tendsto_cylinder`. It suffices to test the traces of the cylinder sets
-`SymbolicDynamics.FullShift.cylinder s η = {x : x = η on s}`, which form a π-system
+`TauCeti.tendsto_iff_forall_tendsto_cylinder`; in particular the mass of the trace of a cylinder
+event is a weakly continuous function of the measure
+(`TauCeti.continuous_measure_preimage_cylinder`). It suffices to test the traces of the
+cylinder sets `SymbolicDynamics.FullShift.cylinder s η = {x : x = η on s}`, which form a π-system
 (`SymbolicDynamics.FullShift.isPiSystem_cylinder`) containing arbitrarily small neighbourhoods of
 every point, `TauCeti.tendsto_of_forall_tendsto_fullShift_cylinder`.
 
@@ -90,6 +93,13 @@ theorem measurableSet_preimage_cylinder [Countable S] (s : Finset I) (t : Set (s
     (MeasurableSet.cylinder (α := fun _ : I => S) s (Set.to_countable t).measurableSet)
 
 variable [Countable I] [Countable S]
+
+/-- For countable `I` and `S`, the mass `μ(C)` of the trace of a cylinder event `C` is a weakly
+continuous function of the probability measure `μ` on `X`. -/
+theorem continuous_measure_preimage_cylinder (s : Finset I) (t : Set (s → S)) :
+    Continuous fun μ : ProbabilityMeasure X =>
+      (μ : Measure X) ((↑) ⁻¹' cylinder (α := fun _ : I => S) s t) :=
+  ProbabilityMeasure.continuous_measure_of_isClopen (isClopen_preimage_cylinder s t)
 
 /-- **Weak convergence from cylinder sets.** If the masses of the traces of all cylinder sets
 `{x : x = η on s}` converge, then the probability measures converge weakly. -/

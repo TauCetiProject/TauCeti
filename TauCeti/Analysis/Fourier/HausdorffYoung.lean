@@ -34,11 +34,12 @@ The inequality interpolates its two endpoints, `‖𝓕 f‖_∞ ≤ ‖f‖₁`
 Fourier integral is only additive on integrable functions; so it is applied to `g ↦ 𝓕 (1_s g)` for
 a set `s` of finite measure, which is linear on simple functions. Taking for `s` the support of an
 integrable simple function gives the inequality on integrable simple functions. A general
-integrable `f ∈ Lᵖ` is the limit of integrable simple functions `gₙ` both in `L¹` and in `Lᵖ`
-(`MeasureTheory.SimpleFunc.approxOn`); the `L¹` convergence makes `𝓕 gₙ → 𝓕 f` uniformly
+integrable `f` is the limit in `L¹` of integrable simple functions `gₙ` with `‖gₙ‖_p → ‖f‖_p`
+(`MeasureTheory.MemLp.exists_simpleFunc_tendsto_eLpNorm_sub_and_eLpNorm`); the `L¹` convergence
+makes `𝓕 gₙ → 𝓕 f` uniformly
 (`MeasureTheory.Integrable.tendstoUniformly_fourier`), and
 Fatou's lemma for `L^{p'}` norms passes the inequality to the limit
-(`MeasureTheory.Integrable.eLpNorm_le_of_forall_simpleFunc`).
+(`MeasureTheory.MemLp.eLpNorm_le_of_forall_simpleFunc`).
 
 The restriction `p ≤ 2` cannot be dropped: in every positive dimension and for every `p > 2`
 there is no constant `C` with `‖𝓕 f‖_{p'} ≤ C ‖f‖_p`, not even for Schwartz functions
@@ -144,16 +145,14 @@ complex function satisfies `‖𝓕 f‖_{p'} ≤ ‖f‖_p`, where `p' = p.conj
 exponent. -/
 theorem eLpNorm_fourier_le {f : E → ℂ} (hf : Integrable f) {p : ℝ≥0∞} (hp₁ : 1 ≤ p)
     (hp₂ : p ≤ 2) : eLpNorm (𝓕 f) p.conjExponent volume ≤ eLpNorm f p volume := by
-  rcases eq_or_ne (eLpNorm f p volume) ∞ with h | h
-  · rw [h]
-    exact le_top
   -- Approximate `f` by integrable simple functions; the `L¹` convergence makes the Fourier
   -- integrals converge uniformly.
-  simpa using hf.eLpNorm_le_of_forall_simpleFunc (memLp_iff.2 h.lt_top) hp₁
-    (hp₂.trans_lt ENNReal.ofNat_lt_top).ne (C := 1)
-    (fun g hg => hg.continuous_fourier.aestronglyMeasurable)
-    (fun g hg => by simpa using eLpNorm_fourier_simpleFunc_le g hg hp₁ hp₂)
-    fun g hg hg₁ => ae_of_all _ fun ξ => (hf.tendstoUniformly_fourier hg hg₁).tendsto_at ξ
+  simpa using (memLp_one_iff_integrable.2 hf).eLpNorm_le_of_forall_simpleFunc
+    ENNReal.one_ne_top (C := 1)
+    (fun g hg => by
+      simpa using eLpNorm_fourier_simpleFunc_le g (memLp_one_iff_integrable.1 hg) hp₁ hp₂)
+    fun g hg hg₁ => ae_of_all _ fun ξ => (hf.tendstoUniformly_fourier
+      (fun n => memLp_one_iff_integrable.1 (hg n)) hg₁).tendsto_at ξ
 
 /-- For `1 ≤ p ≤ 2` the Fourier integral of a function in `L¹ ∩ Lᵖ` lies in `L^{p'}`, where
 `p' = p.conjExponent` is the conjugate exponent. -/

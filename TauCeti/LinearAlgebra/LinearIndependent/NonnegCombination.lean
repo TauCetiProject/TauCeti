@@ -76,7 +76,7 @@ theorem eq_replicate_of_sum_map_eq_nsmul [Semiring R] [CharZero R] [AddCommMonoi
     {v : ι → M} (hv : LinearIndependent R v) {l : List ι} {i : ι} {m : ℕ}
     (hl : (l.map v).sum = m • v i) :
     l = List.replicate m i := by
-  refine List.eq_replicate_of_sum_map_single_one_eq (R := R)
+  refine (List.sum_map_single_one_eq_single_iff (R := R)).1
     (hv.finsuppLinearCombination_injective ?_)
   rw [← List.sum_map_eq_linearCombination, Finsupp.linearCombination_single,
     Nat.cast_smul_eq_nsmul]

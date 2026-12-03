@@ -18,10 +18,13 @@ Mathlib's `NumberField.InfiniteAdeleRing K` is the finite product of the complet
 infinite places, and `NumberField.AdeleRing R K` is the product of the infinite adele ring with the
 finite adele ring of `R`.  Both are defined as type synonyms, so the Hausdorff property of the
 underlying products is not found by instance search.  This file records it, so that closedness of
-discrete subgroups and separation of quotients apply to the adele ring.  For the same reason
-`Prod.fst_mul` does not apply to adeles, so the file also records that the components of sums,
-products, differences, and negatives of adeles are the corresponding sums, products, differences,
-and negatives of components (`NumberField.AdeleRing.fst_mul`, `NumberField.AdeleRing.snd_mul`,
+discrete subgroups and separation of quotients apply to the adele ring.  Likewise instance search
+does not find the nontriviality of the adele ring of a number field, inherited from its infinite
+factor, so it is recorded as an instance (`TauCeti.GlobalNumberFields.nontrivial_adeleRing`).
+For the same reason `Prod.fst_mul` does not apply to adeles, so the file also records that the
+components of sums, products, differences, and negatives of adeles are the corresponding sums,
+products, differences, and negatives of components (`NumberField.AdeleRing.fst_mul`,
+`NumberField.AdeleRing.snd_mul`,
 `NumberField.AdeleRing.fst_add`, `NumberField.AdeleRing.snd_add`, `NumberField.AdeleRing.fst_sub`,
 `NumberField.AdeleRing.snd_sub`, `NumberField.AdeleRing.fst_neg`, `NumberField.AdeleRing.snd_neg`),
 and that the embeddings of a completion at an infinite place into the infinite adele ring and into
@@ -458,3 +461,18 @@ theorem two_mul_invSqrtTwo_mul_self : 2 * (invSqrtTwo E * invSqrtTwo E) = 1 := b
 end InvSqrtTwo
 
 end TauCeti
+
+namespace TauCeti.GlobalNumberFields
+
+open NumberField
+open scoped NumberField.AdeleRing
+
+variable {K : Type*} [Field K] [NumberField K]
+
+/-- The adele ring of a number field is nontrivial. Mathlib defines `𝔸_K` as the product
+`K_∞ × 𝔸_K,f`, whose first factor is nontrivial; this instance records that, since instance search
+does not see through the definition. -/
+instance nontrivial_adeleRing : Nontrivial 𝔸[K] :=
+  inferInstanceAs (Nontrivial (InfiniteAdeleRing K × _))
+
+end TauCeti.GlobalNumberFields

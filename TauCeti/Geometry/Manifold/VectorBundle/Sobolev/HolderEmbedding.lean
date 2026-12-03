@@ -46,13 +46,21 @@ dimension and every order, under Morrey's condition `k p > n`:
   `0 < β < 1` in place of `α` if `(k - 1) p = n`
   (`TauCeti.SobolevSection.memHolderSection_toSection_of_mul_eq`). Sending an element to its
   continuous representative is a bounded operator `W^{k+j,p}(V) → C^{j,α}(V)`
-  (`TauCeti.SobolevSection.toHolderSectionL`), compact into `C^{0,β}(V)` for `j = 0` and `β < α`
-  (`TauCeti.SobolevSection.isCompactOperator_inclusionL_comp_toHolderSectionL`). In dimension `3`,
-  `W^{2,2}(V) → C^{0,1/2}(V)` and `W^{3,2}(V) → C^{1,1/2}(V)`.
+  (`TauCeti.SobolevSection.toHolderSectionL`). In dimension `3`, `W^{2,2}(V) → C^{0,1/2}(V)` and
+  `W^{3,2}(V) → C^{1,1/2}(V)`.
 * **Above the dimension.** For `n < p ≤ ∞`, `W^{j+1,p}(V)` embeds into `C^{j,1-n/p}(V)`
   (`TauCeti.SobolevSection.memHolderSection_toSection_of_finrank_lt`); at `p = ∞` the readings
   have Lipschitz `j`-th derivatives, `W^{j+1,∞}(V) → C^{j,1}(V)`
   (`TauCeti.SobolevSection.memHolderSection_toSection_of_top`).
+* **Compactness on strict exponent margins.** Below the Morrey exponent the embedding is compact,
+  in every order: `W^{k+j,p}(V) → C^{j,β}(V)` is a compact operator for `β < k - n/p` if
+  `(k - 1) p < n < k p`
+  (`TauCeti.SobolevSection.isCompactOperator_toHolderSectionL_of_mul_lt_of_lt_mul`), for every
+  `β < 1` at the integer margin `(k - 1) p = n`
+  (`TauCeti.SobolevSection.isCompactOperator_toHolderSectionL_of_mul_eq`), and
+  `W^{j+1,p}(V) → C^{j,β}(V)` is compact for `β < 1 - n/p` if `n < p ≤ ∞`
+  (`TauCeti.SobolevSection.isCompactOperator_toHolderSectionL_of_finrank_lt`), so for every `β < 1`
+  at `p = ∞`. In dimension `3`, `W^{3,2}(V) → C^{1,1/4}(V)` is compact.
 
 The proofs reduce to order one. If `p ≤ n`, the Sobolev embedding
 `W^{k+1,p₀}(V) → W^{k,q}(V)`, `1/q + 1/n = 1/p₀`, for an exponent `p₀ ≤ p` that is `p` itself
@@ -85,6 +93,9 @@ In dimension `0` every section is of class `C^{j,β}`
 (`TauCeti.FiniteBundleAtlas.memHolderSection_of_subsingleton`).
 The operator into `C^{j,α}(V)` is bounded by the closed graph theorem: the readings at a point of
 the continuous representative and of an element of `C^{j,α}(V)` depend continuously on the element.
+Compactness into `C^{j,β}(V)` for `β < α ≤ 1` follows from the compactness of the Hölder inclusion
+`C^{j,α}(V) → C^{j,β}(V)` (`TauCeti.HolderSection.isCompactOperator_inclusionL_of_le_one`), through
+which the operator into `C^{j,β}(V)` factors.
 
 ## Main results
 
@@ -98,6 +109,9 @@ the continuous representative and of an element of `C^{j,α}(V)` depend continuo
   every continuous representative lies in `C^{m,α}(V)`, and
   `TauCeti.SobolevSection.isCompactOperator_inclusionL_comp_toHolderSectionL`: it is compact into
   `C^{0,β}(V)` for `β < α`.
+* `TauCeti.SobolevSection.isCompactOperator_toHolderSectionL_of_lt`: the operator
+  `W^{k,p}(V) → C^{m,β}(V)` is compact when every continuous representative lies in `C^{m,α}(V)`
+  for some `β < α ≤ 1`.
 * `TauCeti.SobolevSection.memHolderSection_toSection_of_finrank_lt`: the continuous
   representatives of `W^{j+1,p}(V)` lie in `C^{j,α}(V)`, `α = 1 - n/p`, for `n < p ≤ ∞`, and
   `TauCeti.SobolevSection.memHolderSection_toSection_of_top`: those of `W^{j+1,∞}(V)` lie in
@@ -107,11 +121,17 @@ the continuous representative and of an element of `C^{j,α}(V)` depend continuo
   `(k - 1) p < n < k p`.
 * `TauCeti.SobolevSection.memHolderSection_toSection_of_mul_eq`: they lie in `C^{j,β}(V)` for
   every `β < 1` when `(k - 1) p = n`.
+* `TauCeti.SobolevSection.isCompactOperator_toHolderSectionL_of_mul_lt_of_lt_mul`,
+  `TauCeti.SobolevSection.isCompactOperator_toHolderSectionL_of_mul_eq`,
+  `TauCeti.SobolevSection.isCompactOperator_toHolderSectionL_of_finrank_lt` and
+  `TauCeti.SobolevSection.isCompactOperator_toHolderSectionL_of_top`: in each of these cases the
+  embedding into `C^{j,β}(V)` is compact for every `β` below the Morrey exponent.
 
 ## References
 
 * R. A. Adams and J. J. F. Fournier, *Sobolev Spaces*, 2nd ed., Academic Press (2003),
-  Theorem 4.12, Part II.
+  Theorem 4.12, Part II, and Theorem 6.3, Part IV (compactness of the embeddings into Hölder
+  spaces on strict exponent margins).
 * D. Gilbarg, N. S. Trudinger, *Elliptic Partial Differential Equations of Second Order*,
   Theorem 7.26.
 * T. Aubin, *Some Nonlinear Problems in Riemannian Geometry*, Springer (1998), Theorem 2.21
@@ -437,6 +457,74 @@ theorem memHolderSection_toSection_of_mul_eq (hp : 1 < p)
     (A.sectionChartData.ofExponentLEL μ (k + j) hp₀p w)
   rwa [hβ, ENNReal.toNNReal_coe, toSection_ofExponentLEL hp₀p hc] at h
 
+/-! ### Compactness on strict exponent margins -/
+
+/-- **Compactness on a strict exponent margin.** If the continuous representative of every
+element of `W^{k,p}(V)` is of class `C^{m,α}` in the charts of a finite bundle atlas `B`, for some
+`α ≤ 1`, then for every `β < α` the bounded operator `W^{k,p}(V) → C^{m,β}(V)` sending an element
+to its continuous representative is compact. -/
+theorem isCompactOperator_toHolderSectionL_of_lt (h : HasContinuousRepresentatives A μ p k)
+    {β : ℝ≥0} (hs : ∀ w : SobolevSection A μ p k, B.MemHolderSection m β (toSection w))
+    (hα : α ≤ 1) (hβα : β < α)
+    (hsα : ∀ w : SobolevSection A μ p k, B.MemHolderSection m α (toSection w)) :
+    IsCompactOperator (toHolderSectionL B h hs) := by
+  -- The operator into `C^{m,β}(V)` factors through the compact inclusion of `C^{m,α}(V)`.
+  have heq : toHolderSectionL B h hs =
+      HolderSection.inclusionL B hβα.le ∘L toHolderSectionL B h hsα :=
+    ContinuousLinearMap.ext fun w ↦ HolderSection.ext (by simp)
+  rw [heq, ContinuousLinearMap.coe_comp]
+  exact (HolderSection.isCompactOperator_inclusionL_of_le_one (n := ∞) hα (by simp) hβα).comp_clm _
+
+/-- **Compactness of Morrey's embedding of every order.** If `(k - 1) p < n < k p`, where `n` is
+the dimension, then for every `β` below the Morrey exponent `k - n / p` the bounded operator
+`W^{k+j,p}(V) → C^{j,β}(V)` sending an element to its continuous representative is compact, for
+every finite bundle atlas `B`. -/
+theorem isCompactOperator_toHolderSectionL_of_mul_lt_of_lt_mul {j : ℕ}
+    (h : HasContinuousRepresentatives A μ p (k + j))
+    (hk : ((k - 1 : ℕ) : ℝ≥0∞) * p < finrank ℝ E) (hkp : (finrank ℝ E : ℝ≥0∞) < k * p) {β : ℝ≥0}
+    (hs : ∀ w : SobolevSection A μ p (k + j), B.MemHolderSection j β (toSection w))
+    (hβ : β < ((k : ℝ≥0∞) - finrank ℝ E / p).toNNReal) :
+    IsCompactOperator (toHolderSectionL B h hs) :=
+  isCompactOperator_toHolderSectionL_of_lt B h hs
+    (toNNReal_natCast_sub_div_le_one (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne' hk.le) hβ
+    (memHolderSection_toSection_of_mul_lt_of_lt_mul B hk hkp j)
+
+/-- **Compactness of Morrey's embedding at an integer margin.** If `1 < p` and `(k - 1) p = n`,
+where `n` is the dimension, so that the Morrey exponent `k - n / p` is `1`, then for every `β < 1`
+the bounded operator `W^{k+j,p}(V) → C^{j,β}(V)` sending an element to its continuous
+representative is compact, for every finite bundle atlas `B`. -/
+theorem isCompactOperator_toHolderSectionL_of_mul_eq {j : ℕ}
+    (h : HasContinuousRepresentatives A μ p (k + j)) (hp : 1 < p)
+    (hkp : ((k - 1 : ℕ) : ℝ≥0∞) * p = finrank ℝ E) {β : ℝ≥0}
+    (hs : ∀ w : SobolevSection A μ p (k + j), B.MemHolderSection j β (toSection w))
+    (hβ : β < 1) : IsCompactOperator (toHolderSectionL B h hs) := by
+  obtain ⟨α, hβα, hα⟩ := exists_between hβ
+  exact isCompactOperator_toHolderSectionL_of_lt B h hs hα.le hβα
+    (memHolderSection_toSection_of_mul_eq B hp hkp (pos_of_gt hβα) hα j)
+
+/-- **Compactness of Morrey's embedding above the dimension.** For `n < p ≤ ∞`, where `n` is the
+dimension, and every `β` below the Morrey exponent `1 - n / p`, the bounded operator
+`W^{j+1,p}(V) → C^{j,β}(V)` sending an element to its continuous representative is compact, for
+every finite bundle atlas `B`. -/
+theorem isCompactOperator_toHolderSectionL_of_finrank_lt {j : ℕ}
+    (h : HasContinuousRepresentatives A μ p (j + 1)) (hp : (finrank ℝ E : ℝ≥0∞) < p) {β : ℝ≥0}
+    (hs : ∀ w : SobolevSection A μ p (j + 1), B.MemHolderSection j β (toSection w))
+    (hβ : β < ((1 : ℝ≥0∞) - finrank ℝ E / p).toNNReal) :
+    IsCompactOperator (toHolderSectionL B h hs) :=
+  isCompactOperator_toHolderSectionL_of_lt B h hs
+    ((ENNReal.toNNReal_mono ENNReal.one_ne_top tsub_le_self).trans_eq ENNReal.toNNReal_one) hβ
+    (memHolderSection_toSection_of_finrank_lt B hp j)
+
+/-- **Compactness of the embedding of `W^{j+1,∞}` sections.** For every `β < 1`, the bounded
+operator `W^{j+1,∞}(V) → C^{j,β}(V)` sending an element to its continuous representative is
+compact, for every finite bundle atlas `B`. This is the case `p = ∞` of
+`TauCeti.SobolevSection.isCompactOperator_toHolderSectionL_of_finrank_lt`. -/
+theorem isCompactOperator_toHolderSectionL_of_top {j : ℕ}
+    (h : HasContinuousRepresentatives A μ ∞ (j + 1)) {β : ℝ≥0}
+    (hs : ∀ w : SobolevSection A μ ∞ (j + 1), B.MemHolderSection j β (toSection w))
+    (hβ : β < 1) : IsCompactOperator (toHolderSectionL B h hs) :=
+  isCompactOperator_toHolderSectionL_of_lt B h hs le_rfl hβ (memHolderSection_toSection_of_top B j)
+
 /-- **Check.** In dimension `3`, `W^{2,2}(V)` embeds continuously into the Hölder space
 `C^{0,1/2}(V)` of sections, for every finite bundle atlas `B`. -/
 example [Fact (1 ≤ (2 : ℝ≥0∞))] (hE : finrank ℝ E = 3) :
@@ -481,6 +569,27 @@ example [Fact (1 ≤ (2 : ℝ≥0∞))] (hE : finrank ℝ E = 3) :
   rw [hα] at hs
   exact ⟨toHolderSectionL B (.of_finrank_lt_mul (by norm_num) (by rw [hE]; norm_num)) hs,
     toSection_toHolderSectionL B _ hs⟩
+
+/-- **Check.** In dimension `3`, the embedding `W^{3,2}(V) → C^{1,1/4}(V)` is compact, for every
+finite bundle atlas `B`: `1/4` is below the Morrey exponent `2 - 3/2 = 1/2` of `W^{2+1,2}`. -/
+example [Fact (1 ≤ (2 : ℝ≥0∞))] (hE : finrank ℝ E = 3) :
+    ∃ T : SobolevSection A μ 2 3 →L[ℝ] HolderSection B 1 (1 / 4),
+      IsCompactOperator T ∧ ∀ w, HolderSection.toSection (T w) = toSection w := by
+  have hk : (((2 - 1 : ℕ) : ℝ≥0∞)) * 2 < finrank ℝ E := by rw [hE]; norm_num
+  have hkp : (finrank ℝ E : ℝ≥0∞) < (2 : ℕ) * 2 := by rw [hE]; norm_num
+  have hβ : (1 / 4 : ℝ≥0) < (((2 : ℕ) : ℝ≥0∞) - finrank ℝ E / 2).toNNReal := by
+    rw [hE]
+    norm_num [← NNReal.coe_lt_coe, ENNReal.coe_toNNReal_eq_toReal, ENNReal.toReal_sub_of_le,
+      ENNReal.div_le_iff, ENNReal.toReal_div, ENNReal.toNNReal_ofNat]
+    rw [NNReal.coe_sub (by rw [div_le_iff₀ (by norm_num)]; norm_num)]
+    norm_num
+  have hc : HasContinuousRepresentatives A μ 2 (2 + 1) :=
+    .of_finrank_lt_mul (by norm_num) (by rw [hE]; norm_num)
+  have hs (w : SobolevSection A μ 2 (2 + 1)) : B.MemHolderSection 1 (1 / 4) (toSection w) :=
+    (memHolderSection_toSection_of_mul_lt_of_lt_mul B hk hkp 1 w).mono_exponent hβ.le
+  exact ⟨toHolderSectionL B hc hs,
+    isCompactOperator_toHolderSectionL_of_mul_lt_of_lt_mul B hc hk hkp hs hβ,
+    toSection_toHolderSectionL B hc hs⟩
 
 end HolderSection
 

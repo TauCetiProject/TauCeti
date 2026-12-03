@@ -271,10 +271,9 @@ private theorem sum_out_mem_invariants_and_d_eq [Fintype (G ⧸ U)] (n : ℕ)
     -- of representatives
     rw [map_sum]
     refine Fintype.sum_bijective (g • ·) (MulAction.bijective g) _ _ fun q ↦ ?_
-    obtain ⟨u, hu⟩ : ∃ u : U, g * q.out * u = (g • q).out :=
-      ⟨⟨(g * q.out)⁻¹ * (g • q).out, QuotientGroup.eq.mp (QuotientGroup.mk_out_smul g q).symm⟩,
-        by simp [mul_assoc]⟩
-    rw [← hu, map_mul, map_mul, mul_apply_eq_comp, mul_apply_eq_comp, hWinv u]
+    rw [QuotientGroup.apply_out_smul (f := fun y ↦ (resolutionX X (n + 1)).ρ y W)
+      (fun y u hu ↦ by rw [map_mul, mul_apply_eq_comp, hWinv ⟨u, hu⟩]) g q, map_mul,
+      mul_apply_eq_comp]
   · rw [map_sum, Finset.sum_congr rfl fun q _ ↦ by rw [TopRep.hom_comm_apply, hW, hFinv q.out],
       Finset.sum_const, Finset.card_univ, Subgroup.index, Nat.card_eq_fintype_card]
 

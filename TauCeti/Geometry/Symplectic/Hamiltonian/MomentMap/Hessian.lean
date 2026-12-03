@@ -78,6 +78,8 @@ All declarations are in the namespace `TauCeti.SmoothTwoForm.IsMomentMap`.
   `σ_p(A_ξ v, w)`.
 * `criticalHessian_apply_eq_eval₂_isotropyLinearization`: the same, for `ξ` in the isotropy algebra
   of `p` and the linearized isotropy action `TauCeti.isotropyLinearization`.
+* `criticalHessian_apply_apply_eq_of_invariant`: an almost complex structure preserving `σ` and
+  commuting with the action preserves the Hessian of `μ^ξ` at its critical points.
 * `criticalHessian_apply_eq_zero_iff`: its null space consists of the vectors fixed by the
   differential at `p` of every element of `T_ξ`.
 * `isManifoldNondegenerateCriticalPoint_iff`: `p` is a nondegenerate critical point of `μ^ξ`
@@ -195,6 +197,35 @@ theorem criticalHessian_apply_eq_eval₂_isotropyLinearization [CompleteSpace E]
     exact (InfinitesimalAction.mem_isotropy_iff _ p).1 ξ.property
   rw [h.criticalHessian_apply_eq_eval₂_deriv hσ hp,
     (hasDerivAt_mfderiv_mulInvariantExp_smul_smul_isotropyLinearization ξ).deriv]
+
+omit [IsTopologicalGroup G] in
+/-- **Equivariant almost complex structures preserve the Hessians of moment map components.**
+Let `K` be an almost complex structure preserving `σ` and commuting with the differentials of the
+action, `d(a •) ∘ K = K ∘ d(a •)`. Then at every critical point `p` of `μ^ξ`,
+`Hess μ^ξ (p) (K u, K v) = Hess μ^ξ (p) (u, v)`. -/
+theorem criticalHessian_apply_apply_eq_of_invariant
+    (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G I' M) μ) (hσ : σ.IsNondegenerate)
+    {K : SmoothAlmostComplexStructure I' M} (hKσ : σ.Invariant K)
+    (hKG : ∀ (a : G) (x : M) (v : TangentSpace I' x),
+      mfderiv I' I' (a • ·) x (K x v) = K (a • x) (mfderiv I' I' (a • ·) x v))
+    {p : M} (hp : p ∈ criticalPoints I' fun y ↦ μ y ξ) (u v : TangentSpace I' p) :
+    criticalHessian I' (fun y ↦ μ y ξ) p (K p u) (K p v) =
+      criticalHessian I' (fun y ↦ μ y ξ) p u v := by
+  have : CompleteSpace E := FiniteDimensional.completeSpace ℝ E
+  have : CompleteSpace E' := FiniteDimensional.completeSpace ℝ E'
+  -- At the critical point `p`, `ξ` lies in the isotropy algebra and acts on `T_p M` by `A_ξ`.
+  have hξ : ξ ∈ (InfinitesimalAction.fundamental I G I' M).isotropy p :=
+    (h.mem_criticalPoints_iff_mem_isotropy (hσ.nondegenerate_bilinFormAt p) ξ).1 hp
+  -- `A_ξ` commutes with `K_p`, since every element of the stabilizer of `p` does.
+  have hA : isotropyLinearization I' p ⟨ξ, hξ⟩ (K p u) =
+      K p (isotropyLinearization I' p ⟨ξ, hξ⟩ u) :=
+    isotropyLinearization_apply_apply_eq_of_forall_mem_stabilizer ⟨ξ, hξ⟩ (K.toEndomorphism p)
+      (fun g hg w ↦ by
+        have := hKG g p w
+        rwa [hg] at this) u
+  rw [h.criticalHessian_apply_eq_eval₂_isotropyLinearization hσ ⟨ξ, hξ⟩,
+    h.criticalHessian_apply_eq_eval₂_isotropyLinearization hσ ⟨ξ, hξ⟩, hA]
+  exact hKσ.apply p _ v
 
 /-- **The null space of the Hessian of a moment map component.** At a zero `p` of the fundamental
 vector field `ξ_M`, a tangent vector lies in the null space of the Hessian of `μ^ξ` exactly when it

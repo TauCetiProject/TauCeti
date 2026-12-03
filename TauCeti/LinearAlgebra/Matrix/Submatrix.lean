@@ -23,7 +23,8 @@ and packages them as the subgroup `TauCeti.matrixSymmetryGroup` of `Equiv.Perm`.
 off the entries of a reindexed matrix: `A.reindex eₘ eₙ = A'` gives `A' (eₘ a) (eₙ b) = A a b`
 (`Matrix.apply_apply_of_reindex_eq`), restricts triple products to chosen rows and columns
 (`Matrix.submatrix_mul_mul_submatrix`), and shows that the `n × m` matrix of an injection
-`f : m ↪ n` has a left inverse, its transpose (`Matrix.submatrix_one_mul_submatrix_one`). A left
+`f : m ↪ n` has a left inverse, its transpose (`Matrix.submatrix_one_mul_submatrix_one`), and
+therefore has injective `mulVec` (`Matrix.mulVec_submatrix_one_injective`). A left
 inverse of a matrix restricts to a left inverse of any injectively indexed family of its columns
 (`Matrix.submatrix_mul_submatrix_eq_one`). Restricting to fixed rows and columns is linear
 (`Matrix.submatrixLinearMap`).
@@ -40,6 +41,23 @@ indices `e (β)` of a splitting `e : β ⊕ α ≃ ν` only sees the columns `e 
 
 * `TauCeti.matrixSymmetryGroup`: the group of permutations preserving a given square matrix.
 * `Matrix.submatrixLinearMap`: `Matrix.submatrix` with fixed reindexings, as a linear map.
+
+## Main results
+
+* `Matrix.submatrix_one_mul_submatrix_one`:
+  `(1 : Matrix n n α).submatrix f id * (1 : Matrix n n α).submatrix id f = 1`.
+* `Matrix.mulVec_submatrix_one_injective`: left multiplication by
+  `(1 : Matrix n n α).submatrix id f` is injective over any non-associative semiring `α`.
+* `Matrix.submatrix_mul_submatrix_eq_one`: a left inverse restricts to any injectively indexed
+  family of columns.
+
+## Provenance
+
+* `Matrix.mulVec_submatrix_one_injective` generalizes `New.inclMatrix_mulVecLin_injective` from
+  [BlockEmbeddings.lean](https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/Lib/General/LinearAlgebra/BlockEmbeddings.lean)
+  of `grh-lean` (commit `72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026
+  Anthropic, PBC) from fields to any `[NonAssocSemiring α]` without `[Fintype n]` or
+  `[DecidableEq m]`.
 -/
 
 public section
@@ -146,6 +164,15 @@ theorem submatrix_one_mul_submatrix_one {m n α : Type*} [Fintype n] [DecidableE
     [DecidableEq n] [NonAssocSemiring α] (f : m ↪ n) :
     (1 : Matrix n n α).submatrix f id * (1 : Matrix n n α).submatrix id f = 1 := by
   rw [← submatrix_mul _ _ _ _ _ Function.bijective_id, Matrix.one_mul, submatrix_one_embedding]
+
+/-- Over any non-associative semiring `α`, left multiplication by
+`(1 : Matrix n n α).submatrix id f` is injective for every embedding `f : m ↪ n`. -/
+theorem mulVec_submatrix_one_injective {m n : Type*} [Fintype m] [DecidableEq n]
+    (α : Type*) [NonAssocSemiring α] (f : m ↪ n) :
+    Function.Injective ((1 : Matrix n n α).submatrix id f).mulVec := fun _ _ h ↦ by
+  classical
+  exact funext fun i ↦ by
+    simpa [Matrix.mulVec, dotProduct, Matrix.one_apply, f.injective.eq_iff] using congrFun h (f i)
 
 /-- A left inverse `T` of `v` restricts to a left inverse of the columns of `v` indexed by an
 injective `e`.

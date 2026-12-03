@@ -91,6 +91,8 @@ derivative bounds; it localizes operators to the frequencies of a single block.
   `2^N φ.rIn`, `∑_{j ≤ N} ψⱼ = 1` and `ψⱼ = 0` for `j > N`; outside the ball of radius
   `2^N φ.rOut`, `∑_{j ≤ N} ψⱼ = 0`
   (`ContDiffBump.sum_inhomogeneousLittlewoodPaley_range_eq_zero_of_le_norm`).
+* `ContDiffBump.inhomogeneousLittlewoodPaley_eq_ite_of_norm_eq_two_pow`: if `1 ≤ φ.rIn` and
+  `φ.rOut ≤ 2`, then at a point of norm `2^j` the piece `ψⱼ` is `1` and all others vanish.
 * `ContDiffBump.inhomogeneousLittlewoodPaley_neg`: the pieces `ψⱼ` are even.
 * `ContDiffBump.inhomogeneousLittlewoodPaley_dilate`: the partition of the dilation
   `ContDiffBump.dilate` of `φ` is the dilation of the partition of `φ`.
@@ -598,6 +600,35 @@ theorem inhomogeneousLittlewoodPaley_eq_ite_of_le_norm_of_norm_le {j : ℕ} {ξ 
       have hr : 0 < φ.rIn := φ.rIn_pos
       exact φ.inhomogeneousLittlewoodPaley_succ_eq_zero_of_norm_le
         (h₂.trans (by gcongr <;> first | omega | norm_num))
+
+/-- **The partition at the dyadic points.** If `1 ≤ φ.rIn` and `φ.rOut ≤ 2`, then at a point of
+norm `2^j` the piece `ψⱼ` equals `1` and every other piece vanishes: the inhomogeneous partition
+selects exactly the index `j` at the frequencies of norm `2^j`. -/
+theorem inhomogeneousLittlewoodPaley_eq_ite_of_norm_eq_two_pow (hIn : 1 ≤ φ.rIn)
+    (hOut : φ.rOut ≤ 2) {j : ℕ} {ξ : E} (hξ : ‖ξ‖ = 2 ^ j) (i : ℕ) :
+    φ.inhomogeneousLittlewoodPaley i ξ = if i = j then 1 else 0 := by
+  split_ifs with hij
+  · subst hij
+    rcases i with _ | i
+    · rw [inhomogeneousLittlewoodPaley_zero]
+      exact φ.one_of_mem_closedBall (mem_closedBall_zero_iff.2 (by simpa [hξ] using hIn))
+    · refine φ.inhomogeneousLittlewoodPaley_succ_eq_one_of_le_norm_of_norm_le ?_ ?_
+      · calc 2 ^ i * φ.rOut ≤ 2 ^ i * 2 := by gcongr
+          _ = ‖ξ‖ := by rw [hξ, pow_succ]
+      · calc ‖ξ‖ = 2 ^ (i + 1) * 1 := by rw [hξ, mul_one]
+          _ ≤ 2 ^ (i + 1) * φ.rIn := by gcongr
+  rcases lt_or_gt_of_ne hij with hij | hij
+  · refine φ.inhomogeneousLittlewoodPaley_eq_zero_of_le_norm ?_
+    calc 2 ^ i * φ.rOut ≤ 2 ^ i * 2 := by gcongr
+      _ = 2 ^ (i + 1) := (pow_succ 2 i).symm
+      _ ≤ ‖ξ‖ := hξ ▸ pow_le_pow_right₀ one_le_two hij
+  · obtain ⟨k, rfl⟩ : ∃ k, i = k + 1 := Nat.exists_eq_add_one.2 (j.zero_le.trans_lt hij)
+    refine φ.inhomogeneousLittlewoodPaley_succ_eq_zero_of_norm_le ?_
+    calc ‖ξ‖ = 2 ^ j * 1 := by rw [hξ, mul_one]
+      _ ≤ 2 ^ k * φ.rIn := by
+        gcongr
+        · exact one_le_two
+        · omega
 
 /-- On a nontrivial space no piece `ψⱼ` of the inhomogeneous partition is identically zero:
 `ψ₀ = φ` is positive at the origin, and `ψⱼ`, `j ≥ 1`, is a dyadic cutoff. -/

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.Pseudoreflection
 public import TauCeti.RepresentationTheory.SymmetricAlgebra.Molien
+import TauCeti.Algebra.Ring.GeomSum
 import TauCeti.LinearAlgebra.Charpoly.FixedSubmodule
 import TauCeti.LinearAlgebra.End.FiniteOrder
 import TauCeti.RepresentationTheory.Dual
@@ -250,17 +251,13 @@ private theorem molien_expansion {ι : Type*} [Fintype ι] {d : ι → ℕ}
     (Module.End.isSemisimple_of_pow_eq_one hG
       (by rw [← map_pow, pow_card_eq_one, map_one])).isFinitelySemisimple
   choose R hR hR1 using fun g ↦ (hss g).exists_reverse_charpoly_eq_one_sub_X_pow_mul
+  -- At `t = 1 - u` the identity reads `u ^ r * (A * S) = u ^ n * #G`.
+  have hE := sum_X_pow_mul_inv_mul_prod_eq ρ h R hR hR1
+  rw [TauCeti.prod_one_sub_pow, sub_sub_cancel, card_univ, mul_left_comm,
+    ← map_natCast PowerSeries.C, mul_comm (PowerSeries.C _)] at hE
   set A := ∑ g, PowerSeries.X ^ (finrank K M - finrank K (ρ g).fixedSubmodule) *
     (substOneSub (R g))⁻¹
   set S := ∏ i, ∑ j ∈ range (d i), (1 - PowerSeries.X : PowerSeries K) ^ j
-  -- At `t = 1 - u` the identity reads `u ^ r * (A * S) = u ^ n * #G`, since
-  -- `1 - (1 - u) ^ d = u (1 + (1 - u) + ⋯ + (1 - u) ^ (d - 1))`.
-  have hE := sum_X_pow_mul_inv_mul_prod_eq ρ h R hR hR1
-  have hfac : ∏ i, (1 - (1 - PowerSeries.X : PowerSeries K) ^ d i) =
-      PowerSeries.X ^ Fintype.card ι * S := by
-    simp_rw [← mul_neg_geom_sum, sub_sub_cancel]
-    rw [prod_mul_distrib, prod_const, card_univ]
-  rw [hfac, mul_left_comm, ← map_natCast PowerSeries.C, mul_comm (PowerSeries.C _)] at hE
   have hA0 : PowerSeries.constantCoeff A = Nat.card ρ.ker := by
     simp only [A, map_sum, constantCoeff_X_pow_mul_inv ρ (hR _), sum_boole,
       Nat.card_eq_fintype_card, Fintype.card_subtype]
@@ -272,14 +269,14 @@ private theorem molien_expansion {ι : Type*} [Fintype ι] {d : ι → ℕ}
   have hS0 : PowerSeries.constantCoeff S = ∏ i, (d i : K) := by simp [S]
   have hD : ∏ i, (d i : K) ≠ 0 := prod_ne_zero_iff.2 fun i _ ↦ Nat.cast_ne_zero.2 (hd i)
   have hker : (Nat.card ρ.ker : K) ≠ 0 := Nat.cast_ne_zero.2 Nat.card_pos.ne'
-  have hB : PowerSeries.constantCoeff (A * S) ≠ 0 := by
-    rw [map_mul, hA0, hS0]
+  have hB : (A * S).order = 0 := by
+    rw [PowerSeries.order_eq_zero_iff_constantCoeff_ne_zero, map_mul, hA0, hS0]
     exact mul_ne_zero hker hD
   -- Comparing the orders of vanishing at `u = 0` gives `r = n`.
   have hr : Fintype.card ι = finrank K M := by
-    have := congrArg PowerSeries.order hE
-    rwa [PowerSeries.order_X_pow_mul_of_constantCoeff_ne_zero hB,
-      PowerSeries.order_X_pow_mul_of_constantCoeff_ne_zero (by simp), Nat.cast_inj] at this
+    have hC : (Fintype.card G : PowerSeries K).order = 0 :=
+      PowerSeries.order_eq_zero_iff_constantCoeff_ne_zero.mpr (by simp)
+    simpa [hB, hC] using congrArg PowerSeries.order hE
   rw [hr] at hE
   have hAS : A * S = PowerSeries.C (Fintype.card G : K) :=
     mul_left_cancel₀ (pow_ne_zero _ PowerSeries.X_ne_zero) hE

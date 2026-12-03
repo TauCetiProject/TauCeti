@@ -25,8 +25,8 @@ any commutative semiring, and the Schur polynomials over a commutative ring.
 
 ## Main results
 
-* `TauCeti.prod_map_mem_symmetricHomogeneousSubmodule`: a multiset product of symmetric
-  homogeneous factors has degree the sum of their degrees.
+* `Multiset.prod_map_mem_symmetricHomogeneousSubmodule`: a multiset product of symmetric
+  homogeneous factors is symmetric and homogeneous of degree the sum of their degrees.
 
 * `MvPolynomial.isHomogeneous_esymm`: the elementary symmetric polynomial `eₖ` is homogeneous of
   degree `k`.
@@ -58,18 +58,20 @@ theorem mem_symmetricHomogeneousSubmodule {p : MvPolynomial σ R} :
     p ∈ symmetricHomogeneousSubmodule σ R n ↔ p.IsSymmetric ∧ p.IsHomogeneous n :=
   Iff.rfl
 
-/-- A multiset product of symmetric polynomials, with the factor indexed by `k` homogeneous
-of degree `k`, is symmetric and homogeneous of degree the sum of the indices. -/
-theorem prod_map_mem_symmetricHomogeneousSubmodule (f : ℕ → MvPolynomial σ R)
-    (hf : ∀ k, f k ∈ symmetricHomogeneousSubmodule σ R k) (s : Multiset ℕ) :
-    (s.map f).prod ∈ symmetricHomogeneousSubmodule σ R s.sum := by
-  apply mem_symmetricHomogeneousSubmodule.mpr
+/-- A multiset product of symmetric polynomials, the factor indexed by `i` homogeneous of degree
+`d i`, is symmetric and homogeneous of degree the sum of the degrees. -/
+theorem _root_.Multiset.prod_map_mem_symmetricHomogeneousSubmodule {ι : Type*} (s : Multiset ι)
+    (d : ι → ℕ) (f : ι → MvPolynomial σ R)
+    (hf : ∀ i ∈ s, f i ∈ symmetricHomogeneousSubmodule σ R (d i)) :
+    (s.map f).prod ∈ symmetricHomogeneousSubmodule σ R (s.map d).sum := by
   induction s using Multiset.induction_on with
-  | empty => exact ⟨IsSymmetric.one, isHomogeneous_one σ R⟩
-  | cons k s ih =>
-    rw [Multiset.map_cons, Multiset.prod_cons, Multiset.sum_cons]
-    have hk := mem_symmetricHomogeneousSubmodule.mp (hf k)
-    exact ⟨hk.1.mul ih.1, hk.2.mul ih.2⟩
+  | empty => exact mem_symmetricHomogeneousSubmodule.mpr ⟨IsSymmetric.one, isHomogeneous_one σ R⟩
+  | cons i s ih =>
+    rw [Multiset.map_cons, Multiset.map_cons, Multiset.prod_cons, Multiset.sum_cons]
+    have hi := mem_symmetricHomogeneousSubmodule.mp (hf i (Multiset.mem_cons_self i s))
+    have hs := mem_symmetricHomogeneousSubmodule.mp
+      (ih fun j hj => hf j (Multiset.mem_cons_of_mem hj))
+    exact mem_symmetricHomogeneousSubmodule.mpr ⟨hi.1.mul hs.1, hi.2.mul hs.2⟩
 
 end TauCeti
 

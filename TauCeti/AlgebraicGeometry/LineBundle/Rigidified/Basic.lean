@@ -329,6 +329,16 @@ lemma toLineBundleClass_mk (P : RigidifiedLineBundle s) :
     toLineBundleClass (mk P) = LineBundleClass.mk P.lineBundle :=
   (rfl)
 
+/-- The underlying line-bundle class of a rigidified class restricts to the trivial class
+along the rigidifying morphism. -/
+@[simp↓]
+lemma lineBundleClassPullback_toLineBundleClass_eq_one (a : RigidifiedLineBundleClass s) :
+    LineBundleClass.pullback s (toLineBundleClass a) = 1 := by
+  obtain ⟨P, rfl⟩ := mk_surjective a
+  rw [toLineBundleClass_mk, LineBundleClass.pullback_mk, LineBundleClass.mk_eq_one_iff,
+    InvertibleSheaf.pullback_obj_obj]
+  exact ⟨P.rigidification⟩
+
 /-- Forgetting the rigidification of the canonical class gives the identity of the Picard
 monoid. -/
 lemma toLineBundleClass_trivial :

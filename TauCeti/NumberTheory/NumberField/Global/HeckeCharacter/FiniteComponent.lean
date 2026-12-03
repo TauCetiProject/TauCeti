@@ -552,6 +552,53 @@ theorem finiteConductor_unitaryPart (χ : HeckeCharacter K) :
     χ.unitaryPart.finiteConductor = χ.finiteConductor := by
   simp [finiteConductor_def]
 
+/-! ### Components at units and uniformizers -/
+
+/-- **At an unramified place, the component of a Hecke character depends only on the valuation**:
+two elements of `K_vˣ` of equal valuation differ by a unit of `𝓞_v`, on which the component is
+trivial. -/
+theorem finiteComponent_eq_of_valued_eq (χ : HeckeCharacter K) {v : HeightOneSpectrum (𝓞 K)}
+    (hv : χ.conductorExponent v = 0) {u u' : (v.adicCompletion K)ˣ}
+    (h : Valued.v (u : v.adicCompletion K) = Valued.v (u' : v.adicCompletion K)) :
+    χ.finiteComponent v u = χ.finiteComponent v u' := by
+  have hunit : χ.finiteComponent v (u * u'⁻¹) = 1 := by
+    refine (χ.conductorExponent_eq_zero_iff v).mp hv _
+      ((HeightOneSpectrum.mem_unitFiltration_zero_adicCompletion_iff v).mpr ?_)
+    rw [Units.val_mul, map_mul, h, Units.val_inv_eq_inv_val, map_inv₀,
+      mul_inv_cancel₀ ((Valuation.ne_zero_iff _).mpr u'.ne_zero)]
+  rw [map_mul, map_inv, mul_inv_eq_one] at hunit
+  exact hunit
+
+/-- **The component of a Hecke character at a uniformizer.** If `ϖ` is a uniformizer of `K_v`,
+then `χ(ϖ) = χ_u(ϖ) N(v) ^ (-σ)`, where `χ_u` is the unitary part and `σ` the shift of `χ`: the
+idele concentrated at `v` with coordinate `ϖ` has norm `N(v)⁻¹`. -/
+theorem coe_finiteComponent_eq_unitaryPart_mul_cpow (χ : HeckeCharacter K)
+    (v : HeightOneSpectrum (𝓞 K)) {ϖ : (v.adicCompletion K)ˣ}
+    (hϖ : Valued.v (ϖ : v.adicCompletion K) = WithZero.exp (-1)) :
+    (χ.finiteComponent v ϖ : ℂ) =
+      χ.unitaryPart.finiteComponent v ϖ * (v.asIdeal.absNorm : ℂ) ^ (-(χ.shift : ℂ)) := by
+  conv_lhs => rw [← χ.unitaryPart_mul_normPow_shift]
+  rw [finiteComponent_mul, ContinuousMonoidHom.mul_apply, Units.val_mul]
+  congr 1
+  -- `N(v)` is a positive natural number, so `(N(v)⁻¹) ^ σ = N(v) ^ (-σ)`.
+  have harg : (v.asIdeal.absNorm : ℂ).arg ≠ Real.pi := by
+    rw [Complex.natCast_arg]
+    exact Real.pi_ne_zero.symm
+  simp [IdeleClassGroup.ofAdicCompletion_apply,
+    coe_ideleNorm_ofAdicCompletion_of_valued_eq_exp_neg_one v hϖ, Complex.inv_cpow _ _ harg,
+    Complex.cpow_neg]
+
+/-- **The size of a Hecke character at a uniformizer**: `|χ(ϖ)| = N(v) ^ (-σ)` for a uniformizer
+`ϖ` of `K_v`, where `σ` is the shift of `χ`. -/
+theorem norm_finiteComponent_of_valued_eq_exp_neg_one (χ : HeckeCharacter K)
+    (v : HeightOneSpectrum (𝓞 K)) {ϖ : (v.adicCompletion K)ˣ}
+    (hϖ : Valued.v (ϖ : v.adicCompletion K) = WithZero.exp (-1)) :
+    ‖(χ.finiteComponent v ϖ : ℂ)‖ = (v.asIdeal.absNorm : ℝ) ^ (-χ.shift) := by
+  rw [coe_finiteComponent_eq_unitaryPart_mul_cpow χ v hϖ, norm_mul, finiteComponent_apply,
+    norm_unitaryPart, one_mul, Complex.norm_natCast_cpow_of_pos
+      (NumberField.HeightOneSpectrum.one_lt_absNorm v).pos]
+  simp
+
 end HeckeCharacter
 
 end TauCeti.GlobalNumberFields
