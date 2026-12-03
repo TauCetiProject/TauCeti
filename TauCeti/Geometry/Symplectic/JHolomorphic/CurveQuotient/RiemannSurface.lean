@@ -59,7 +59,9 @@ finitely many points of `π(B)`, a Riemann surface for which `π` is holomorphic
   (`TauCeti.CoincidentBranchQuotient.branchValues_finiteHolomorphicMap_subset`), and its degree is
   the number of points of a fibre exactly off the branch values
   (`TauCeti.CoincidentBranchQuotient.degree_mk_eq_ncard_iff`), in particular off `π(B)`
-  (`TauCeti.CoincidentBranchQuotient.degree_mk`). The charts of the maximal atlas are exactly the
+  (`TauCeti.CoincidentBranchQuotient.degree_mk`), that is the number of coincident branches at a
+  point off `B` (`TauCeti.CoincidentBranchQuotient.degree_mk_eq_ncard_setOf_germFactorsThrough`).
+  The charts of the maximal atlas are exactly the
   holomorphic charts (`TauCeti.CoincidentBranchQuotient.mem_maximalAtlas_iff`), and a map on
   `S / Γ` is holomorphic exactly when its pullback along `π` is
   (`TauCeti.CoincidentBranchQuotient.mdifferentiable_comp_mk_iff`), by the descent criterion for
@@ -552,6 +554,18 @@ theorem degree_mk (hu : ContMDiff 𝓘(ℝ, ℂ) I 1 u)
     degree (mk I u) = (mk I u ⁻¹' {q}).ncard :=
   (degree_mk_eq_ncard_iff hu hJu hne q).2 fun h ↦
     hq (branchValues_finiteHolomorphicMap_subset hu hJu hne h)
+
+/-- **The degree of `π` is the number of coincident branches at a point off `B`**, for a
+nonconstant `C¹` pseudoholomorphic map `u` from a compact connected Hausdorff Riemann surface into a
+Hausdorff almost complex manifold and a point `z ∉ B = u⁻¹(u(Crit u))`: it is the number of points
+`ζ` such that the branch of `u` at `z` factors holomorphically through the branch of `u` at `ζ`. -/
+theorem degree_mk_eq_ncard_setOf_germFactorsThrough (hu : ContMDiff 𝓘(ℝ, ℂ) I 1 u)
+    (hJu : IsPseudoholomorphic (ofComplexManifold ℂ S) J u) (hne : ∃ x₁ x₂, u x₁ ≠ u x₂) {z : S}
+    (hz : z ∉ criticalValuePreimage I u) :
+    letI := chartedSpace hu hJu hne
+    degree (mk I u) = {ζ | GermFactorsThrough u z u ζ}.ncard := by
+  rw [degree_mk hu hJu hne ((mk_mem_image_criticalValuePreimage_iff hu.continuous).not.2 hz),
+    preimage_mk_singleton_mk_of_notMem (contMDiff_two hu hJu) hJu hne hz]
 
 /-- **`π` is a local biholomorphism at every point `z` with `e_z = 1`**, in particular at every
 point off `B` (`TauCeti.coincidentBranchMultiplicity_eq_one_of_notMem`). -/
