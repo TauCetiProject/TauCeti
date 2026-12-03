@@ -33,6 +33,8 @@ convergent is a best approximation of the second kind.
 * `Real.abs_den_convergent_mul_sub_num_convergent_le`: the best approximation property.
 * `Real.abs_den_convergent_mul_sub_num_convergent_le_norm`: the same, with the distance of
   `q ξ` to the nearest integer measured in `UnitAddCircle`.
+* `Real.abs_convErr_succ_le_neg_one_pow_mul_sub`: a one-sided version, for `0 < q < qₙ₊₂` and
+  a signed error of the sign of `qₙ₊₁ ξ - pₙ₊₁`, by the same expansion.
 
 ## References
 
@@ -119,5 +121,51 @@ theorem abs_den_convergent_mul_sub_num_convergent_le_norm (ξ : ℝ) (n : ℕ) {
   rw [UnitAddCircle.norm_eq]
   exact_mod_cast abs_den_convergent_mul_sub_num_convergent_le ξ n (q := q) (mod_cast hq)
     (by simpa using hq') (round ((q : ℝ) * ξ))
+
+/-- **One-sided best approximation.** For `0 < q < qₙ₊₂`, a signed error
+`(-1) ^ (n + 1) (q ξ - p)` of the sign of `qₙ₊₁ ξ - pₙ₊₁`, or zero, is at least
+`|qₙ₊₁ ξ - pₙ₊₁|`. -/
+theorem abs_convErr_succ_le_neg_one_pow_mul_sub {ξ : ℝ} {n q : ℕ} (hq : 0 < q)
+    (hq' : q < ξ.convDen (n + 2)) {p : ℤ} (hs : 0 ≤ (-1) ^ (n + 1) * (q * ξ - p)) :
+    |ξ.convErr (n + 1)| ≤ (-1) ^ (n + 1) * (q * ξ - p) := by
+  by_cases h : (of ξ).TerminatedAt (n + 1)
+  · rwa [convErr_eq_zero_of_terminatedAt h, abs_zero]
+  -- The coordinates of `(q, p)` in the basis `(qₙ, pₙ)`, `(qₙ₊₁, pₙ₊₁)`, and the next partial
+  -- denominator `c`, with `qₙ₊₂ = c qₙ₊₁ + qₙ` and `|εₙ| = c |εₙ₊₁| + |εₙ₊₂|`.
+  obtain ⟨c, hc⟩ := exists_nat_partDens_get?_eq h
+  have hq2 := convDen_add_two hc
+  have hE := abs_convErr_eq_mul_abs_convErr_succ_add hc
+  obtain ⟨a, b, hqab, hpab⟩ :=
+    exists_eq_mul_convDen_add_mul_convDen (mt (terminated_stable n.le_succ) h) q p
+  have hqR : (q : ℝ) = a * ξ.convDen n + b * ξ.convDen (n + 1) := by exact_mod_cast hqab
+  have hpR : (p : ℝ) = a * ξ.convNum n + b * ξ.convNum (n + 1) := by exact_mod_cast hpab
+  have herr : (-1) ^ (n + 1) * (q * ξ - p) = -a * |ξ.convErr n| + b * |ξ.convErr (n + 1)| := by
+    rw [abs_convErr, abs_convErr, convErr_def, convErr_def, hqR, hpR]
+    ring
+  have hF := abs_convErr_pos h
+  have hE0 := abs_nonneg (ξ.convErr n)
+  have hG := abs_nonneg (ξ.convErr (n + 2))
+  have hq0 : (0 : ℤ) < ξ.convDen n := mod_cast convDen_pos ξ n
+  have hq1 : (0 : ℤ) < ξ.convDen (n + 1) := mod_cast convDen_pos ξ (n + 1)
+  rw [herr] at hs ⊢
+  rcases le_or_gt a 0 with ha | ha
+  · -- Since `0 < q`, `b ≥ 1`, and both terms are at least `0`, the second at least `|εₙ₊₁|`.
+    have hb : 1 ≤ b := by
+      by_contra hb
+      have : (q : ℤ) ≤ 0 := by rw [hqab]; nlinarith
+      omega
+    have ha' : (a : ℝ) ≤ 0 := mod_cast ha
+    have hb' : (1 : ℝ) ≤ b := mod_cast hb
+    nlinarith
+  · -- For `a ≥ 1` the sign forces `b ≥ c`, and then `q ≥ qₙ₊₂`.
+    exfalso
+    have ha' : (1 : ℝ) ≤ a := mod_cast ha
+    have hbc : (c : ℝ) ≤ b := le_of_mul_le_mul_right (by nlinarith) hF
+    have hbc' : (c : ℤ) ≤ b := mod_cast hbc
+    have : (ξ.convDen (n + 2) : ℤ) ≤ q := by
+      rw [hqab, hq2]
+      push_cast
+      nlinarith
+    omega
 
 end Real

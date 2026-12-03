@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Dynamics.Rotation.ThreeGap.Basic
-public import TauCeti.NumberTheory.DiophantineApproximation.ContinuedFractions.Convergents
+public import TauCeti.NumberTheory.DiophantineApproximation.ContinuedFractions.BestApproximation
 
 /-!
 # The three gap lengths through the continued fraction
@@ -31,8 +31,9 @@ The proof is the lattice argument of the theory of best approximations. Since
 `pₖ qₖ₊₁ - pₖ₊₁ qₖ = ±1`, every pair of integers `(n, p)` is `a (qₖ, pₖ) + b (qₖ₊₁, pₖ₊₁)` for
 integers `a` and `b`, and then `(-1) ^ (k + 1) (n α - p) = -a |eₖ| + b |eₖ₊₁|`. Together with
 `|eₖ| = aₖ₊₂ |eₖ₊₁| + |eₖ₊₂|` and `qₖ₊₂ = aₖ₊₂ qₖ₊₁ + qₖ`, the constraint `0 ≤ n < N ≤ qₖ₊₂`
-bounds `a` and `b` so that a signed error of the sign of `eₖ₊₁` is at least `|eₖ₊₁|`, and one of
-the opposite sign is at least `|eₖ| - m |eₖ₊₁|` in absolute value.
+bounds `a` and `b` so that a signed error of the sign of `eₖ₊₁` is at least `|eₖ₊₁|`
+(`Real.abs_convErr_succ_le_neg_one_pow_mul_sub`), and one of the opposite sign is at least
+`|eₖ| - m |eₖ₊₁|` in absolute value.
 
 At `N = qₖ₊₂` the third length does not occur: the `qₖ₊₂` points cut the circle into
 `qₖ₊₂ - qₖ₊₁` gaps of length `|eₖ₊₁|` and `qₖ₊₁` gaps of length `|eₖ₊₁| + |eₖ₊₂|`.
@@ -114,39 +115,6 @@ private theorem exists_coords (h : ¬(of α).TerminatedAt (k + 1)) (n : ℕ) (p 
   have hpR : (p : ℝ) = a * α.convNum k + b * α.convNum (k + 1) := by exact_mod_cast hp
   rw [Real.abs_convErr, Real.abs_convErr, Real.convErr_def, Real.convErr_def, hnR, hpR]
   ring
-
-/-- For `0 < n < N ≤ qₖ₊₂`, a signed error `(-1) ^ (k + 1) (n α - p)` of the sign of `eₖ₊₁`, or
-zero, is at least `|eₖ₊₁|`. -/
-private theorem abs_convErr_succ_le (h : ¬(of α).TerminatedAt (k + 1))
-    (hN : N ≤ α.convDen (k + 2)) {n : ℕ} (hn : 0 < n) (hnN : n < N) {p : ℤ}
-    (hs : 0 ≤ (-1) ^ (k + 1) * (n * α - p)) :
-    |α.convErr (k + 1)| ≤ (-1) ^ (k + 1) * (n * α - p) := by
-  obtain ⟨c, hq, hE, a, b, hn', hs'⟩ := exists_coords h n p
-  have hF := Real.abs_convErr_pos h
-  have hE0 := abs_nonneg (α.convErr k)
-  have hG := abs_nonneg (α.convErr (k + 2))
-  have hq0 : (0 : ℤ) < α.convDen k := mod_cast Real.convDen_pos α k
-  have hq1 : (0 : ℤ) < α.convDen (k + 1) := mod_cast Real.convDen_pos α (k + 1)
-  rw [hs'] at hs ⊢
-  rcases le_or_gt a 0 with ha | ha
-  · -- Since `0 < n`, `b ≥ 1`, and both terms are at least `0`, the second at least `|eₖ₊₁|`.
-    have hb : 1 ≤ b := by
-      by_contra hb
-      have : (n : ℤ) ≤ 0 := by rw [hn']; nlinarith
-      omega
-    have ha' : (a : ℝ) ≤ 0 := mod_cast ha
-    have hb' : (1 : ℝ) ≤ b := mod_cast hb
-    nlinarith
-  · -- For `a ≥ 1` the sign forces `b ≥ c`, and then `n ≥ qₖ₊₂ ≥ N`.
-    exfalso
-    have ha' : (1 : ℝ) ≤ a := mod_cast ha
-    have hbc : (c : ℝ) ≤ b := le_of_mul_le_mul_right (by nlinarith) hF
-    have hbc' : (c : ℤ) ≤ b := mod_cast hbc
-    have : (α.convDen (k + 2) : ℤ) ≤ n := by
-      rw [hn', hq]
-      push_cast
-      nlinarith
-    omega
 
 /-- The integer `m = (N - 1 - qₖ) / qₖ₊₁` is the largest with `qₖ + m qₖ₊₁ < N`. -/
 private theorem convDen_add_mul_lt (hk : α.convDen (k + 1) < N) :
@@ -302,7 +270,7 @@ theorem etaPos_eq_abs_convErr_succ_of_odd (hodd : Odd k) :
   have hσ : ((-1 : ℝ) ^ (k + 1)) = 1 := hodd.add_one.neg_one_pow
   refine etaPos_eq_of_forall_le hk (fract_convDen_succ_mul_of_odd hk hN hodd)
     (Real.abs_convErr_pos h).ne' fun n hn hnN => ?_
-  have := abs_convErr_succ_le h hN hn hnN (p := ⌊n * α⌋)
+  have := Real.abs_convErr_succ_le_neg_one_pow_mul_sub hn (hnN.trans_le hN) (p := ⌊n * α⌋)
     (by rw [hσ, one_mul, Int.self_sub_floor]; exact Int.fract_nonneg _)
   rwa [hσ, one_mul, Int.self_sub_floor] at this
 
@@ -325,12 +293,11 @@ theorem etaNeg_eq_abs_convErr_sub_mul_of_odd (hodd : Odd k) :
 the point of index `qₖ₊₁`. -/
 theorem etaNeg_eq_abs_convErr_succ_of_even (heven : Even k) :
     etaNeg α N = |α.convErr (k + 1)| := by
-  have h := Real.not_terminatedAt_of_convDen_lt (hk.trans_le hN)
   have hσ : ((-1 : ℝ) ^ (k + 1)) = -1 := heven.add_one.neg_one_pow
   refine etaNeg_eq_of_forall_le hk (fract_convDen_succ_mul_of_even hk hN heven) fun n hnN => ?_
   rcases Nat.eq_zero_or_pos n with rfl | hn
   · simpa using (lengths_mem_Ioo hk hN).2.1.le
-  have := abs_convErr_succ_le h hN hn hnN (p := ⌊n * α⌋ + 1)
+  have := Real.abs_convErr_succ_le_neg_one_pow_mul_sub hn (hnN.trans_le hN) (p := ⌊n * α⌋ + 1)
     (by push_cast; rw [hσ]; linarith [Int.self_sub_floor (n * α), Int.fract_lt_one (n * α)])
   push_cast at this
   rw [hσ] at this
@@ -349,7 +316,7 @@ theorem etaPos_eq_abs_convErr_sub_mul_of_even (heven : Even k) :
   -- The point of index `n` is not `0`, since `0` is a signed error of the sign of `eₖ₊₁`.
   have hpos : 0 < Int.fract (n * α) := by
     refine (Int.fract_nonneg _).lt_of_ne fun h0 => ?_
-    have := abs_convErr_succ_le h hN hn hnN (p := ⌊n * α⌋)
+    have := Real.abs_convErr_succ_le_neg_one_pow_mul_sub hn (hnN.trans_le hN) (p := ⌊n * α⌋)
       (by rw [Int.self_sub_floor, ← h0, mul_zero])
     rw [Int.self_sub_floor, ← h0, mul_zero] at this
     linarith [Real.abs_convErr_pos h]
