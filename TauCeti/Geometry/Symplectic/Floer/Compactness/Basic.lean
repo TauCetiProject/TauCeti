@@ -663,8 +663,8 @@ private theorem exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_subseq_off_f
 finitely many bubbling points.** Let `J_p(z, x)` and `X_p(z, x)` depend on a parameter `p` in a
 real inner product space `P`, jointly `C²` on an open set `W ⊆ P × ((ℝ × ℝ) × V)` containing
 `C × D × K` for compact `C ⊆ P`, `D ⊆ ℝ × ℝ` and `K ⊆ V`, with `J_p(z, x)² = -1` on `C × D × K`,
-and let `A, B ≥ 0`. There is a threshold `δ > 0` with the following property. Let `uₖ` be `C³`
-solutions of the coordinate Floer equation
+and let `A, B` be real numbers. There is a threshold `δ > 0` with the following property. Let
+`uₖ` be `C³` solutions of the coordinate Floer equation
 `∂ₜu - X_{pₖ}(z, u)(0, 1) = J_{pₖ}(z, u)(∂ₛu - X_{pₖ}(z, u)(1, 0))` on an open set `Ω ⊆ D`, for
 parameters `pₖ ∈ C`, with image in `K`, and let `fₖ ≥ 0` be integrable energy densities on `Ω`
 with `‖∂ₛuₖ‖² ≤ A fₖ + B` and `∫_Ω fₖ ≤ E`. Then there are a subsequence `φ`, a limit parameter
@@ -681,8 +681,7 @@ theorem exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_subseq_off_finset_of
     {W : Set (P × ((ℝ × ℝ) × V))} {C : Set P} {D : Set (ℝ × ℝ)} {K : Set V}
     (hW : IsOpen W) (hJ : ContDiffOn ℝ 2 (uncurry J) W) (hX : ContDiffOn ℝ 2 (uncurry X) W)
     (hC : IsCompact C) (hD : IsCompact D) (hK : IsCompact K) (hCDKW : C ×ˢ (D ×ˢ K) ⊆ W)
-    (hJsq : ∀ p ∈ C, ∀ z ∈ D, ∀ x ∈ K, ∀ v, J p (z, x) (J p (z, x) v) = -v) {A B : ℝ}
-    (hA0 : 0 ≤ A) (hB0 : 0 ≤ B) :
+    (hJsq : ∀ p ∈ C, ∀ z ∈ D, ∀ x ∈ K, ∀ v, J p (z, x) (J p (z, x) v) = -v) {A B : ℝ} :
     ∃ δ > 0, ∀ ⦃Ω : Set (ℝ × ℝ)⦄ ⦃p : ℕ → P⦄ ⦃u : ℕ → ℝ × ℝ → V⦄ ⦃f : ℕ → ℝ × ℝ → ℝ⦄ ⦃E : ℝ⦄,
       IsOpen Ω → Ω ⊆ D → (∀ k, p k ∈ C) → (∀ k, ContDiffOn ℝ 3 (u k) Ω) →
       (∀ k, ∀ z ∈ Ω,
@@ -700,6 +699,13 @@ theorem exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_subseq_off_finset_of
           ∃ M, ∀ n, ∀ y ∈ C', ‖fderiv ℝ (u (φ n)) y‖ ≤ M) ∧
         ContinuousOn v (Ω \ ↑Z) ∧ MapsTo v (Ω \ ↑Z) K ∧
         TendstoLocallyUniformlyOn (fun n ↦ u (φ n)) v atTop (Ω \ ↑Z) := by
+  -- The bound only gets weaker when `A` and `B` are replaced by their positive parts.
+  wlog hAB : 0 ≤ A ∧ 0 ≤ B generalizing A B with H
+  · obtain ⟨δ, hδ, hH⟩ := H (A := max A 0) (B := max B 0) ⟨le_max_right _ _, le_max_right _ _⟩
+    refine ⟨δ, hδ, fun Ω p u f E hΩ hΩD hpC hu hfl huK hf0 hgle hint hE ↦
+      hH hΩ hΩD hpC hu hfl huK hf0 (fun k z hz ↦ (hgle k z hz).trans ?_) hint hE⟩
+    exact add_le_add (mul_le_mul_of_nonneg_right (le_max_left _ _) (hf0 k z hz)) (le_max_left _ _)
+  obtain ⟨hA0, hB0⟩ := hAB
   obtain ⟨δ₀, hδ₀, hconv⟩ :=
     exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_subseq_off_finset_of_norm hW hJ hX hC hD
       hK hCDKW hJsq
@@ -743,10 +749,10 @@ theorem exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_subseq_off_finset_of
 
 /-- **Solutions with energy-controlled derivatives converge off finitely many bubbling points.**
 Let `J(z, x)` and `X(z, x)` be `C²` on an open set `W ⊆ (ℝ × ℝ) × V` containing `D × K` for compact
-`D ⊆ ℝ × ℝ` and `K ⊆ V`, with `J(z, x)² = -1` on `D × K`, and let `A, B ≥ 0`. There is a threshold
-`δ > 0` with the following property. Let `uₖ` be `C³` solutions of the coordinate Floer equation
-`∂ₜu - X(z, u)(0, 1) = J(z, u)(∂ₛu - X(z, u)(1, 0))` on an open set `Ω ⊆ D`, with image in `K`,
-and let `fₖ ≥ 0` be integrable energy densities on `Ω` with `‖∂ₛuₖ‖² ≤ A fₖ + B` and
+`D ⊆ ℝ × ℝ` and `K ⊆ V`, with `J(z, x)² = -1` on `D × K`, and let `A, B` be real numbers. There
+is a threshold `δ > 0` with the following property. Let `uₖ` be `C³` solutions of the coordinate
+Floer equation `∂ₜu - X(z, u)(0, 1) = J(z, u)(∂ₛu - X(z, u)(1, 0))` on an open set `Ω ⊆ D`, with
+image in `K`, and let `fₖ ≥ 0` be integrable energy densities on `Ω` with `‖∂ₛuₖ‖² ≤ A fₖ + B` and
 `∫_Ω fₖ ≤ E`. Then there are a subsequence `φ`, a finite set `Z ⊆ Ω` with `#Z * δ ≤ E`, and a
 continuous `v : Ω \ Z → K` such that along `φ` every disc about a point of `Z` eventually carries
 energy `∫ f_{φ n}` at least `δ`, the differentials are uniformly bounded on every compact subset of
@@ -760,8 +766,7 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_subseq_off_finset_of_norm_sq
     {W : Set ((ℝ × ℝ) × V)} {D : Set (ℝ × ℝ)} {K : Set V}
     (hW : IsOpen W) (hJ : ContDiffOn ℝ 2 J W) (hX : ContDiffOn ℝ 2 X W)
     (hD : IsCompact D) (hK : IsCompact K) (hDKW : D ×ˢ K ⊆ W)
-    (hJsq : ∀ z ∈ D, ∀ x ∈ K, ∀ v, J (z, x) (J (z, x) v) = -v) {A B : ℝ} (hA0 : 0 ≤ A)
-    (hB0 : 0 ≤ B) :
+    (hJsq : ∀ z ∈ D, ∀ x ∈ K, ∀ v, J (z, x) (J (z, x) v) = -v) {A B : ℝ} :
     ∃ δ > 0, ∀ ⦃Ω : Set (ℝ × ℝ)⦄ ⦃u : ℕ → ℝ × ℝ → V⦄ ⦃f : ℕ → ℝ × ℝ → ℝ⦄ ⦃E : ℝ⦄,
       IsOpen Ω → Ω ⊆ D → (∀ k, ContDiffOn ℝ 3 (u k) Ω) →
       (∀ k, ∀ z ∈ Ω, fderiv ℝ (u k) z stdComplexLineImag - X (z, u k z) stdComplexLineImag =
@@ -783,7 +788,7 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_subseq_off_finset_of_norm_sq
       (J := fun _ : ℝ ↦ J) (X := fun _ ↦ X) (W := univ ×ˢ W) (C := {0})
       (isOpen_univ.prod hW) (hJ.comp contDiffOn_snd fun _ hq ↦ hq.2)
       (hX.comp contDiffOn_snd fun _ hq ↦ hq.2) isCompact_singleton hD hK
-      (prod_mono (subset_univ _) hDKW) (fun _ _ ↦ hJsq) hA0 hB0
+      (prod_mono (subset_univ _) hDKW) (fun _ _ ↦ hJsq) (A := A) (B := B)
   refine ⟨δ, hδ, fun Ω u f E hΩ hΩD hu hfl huK hf0 hgle hint hE ↦ ?_⟩
   obtain ⟨φ, -, Z, v, hφ, -, -, h⟩ :=
     hconv (p := fun _ ↦ 0) hΩ hΩD (fun _ ↦ rfl) hu hfl huK hf0 hgle hint hE
@@ -900,9 +905,9 @@ off finitely many bubbling points.** This is
 `TauCeti.Floer.exists_pos_forall_tendstoLocallyUniformlyOn_subseq_off_finset_of_norm_sq_le` for a
 target `F` without an inner product, by moving the solutions to a Euclidean space along
 `toEuclidean`. Let `J(z, x)` and `X(z, x)` be `C²` on an open set `W ⊆ (ℝ × ℝ) × F` containing
-`D × K` for compact `D ⊆ ℝ × ℝ` and `K ⊆ F`, with `J(z, x)² = -1` on `D × K`, and let `A, B ≥ 0`.
-There is a threshold `δ > 0` with the following property. Let `uₖ` be `C³` solutions of the
-coordinate Floer equation `∂ₜu - X(z, u)(0, 1) = J(z, u)(∂ₛu - X(z, u)(1, 0))` on an open set
+`D × K` for compact `D ⊆ ℝ × ℝ` and `K ⊆ F`, with `J(z, x)² = -1` on `D × K`, and let `A, B` be
+real numbers. There is a threshold `δ > 0` with the following property. Let `uₖ` be `C³` solutions
+of the coordinate Floer equation `∂ₜu - X(z, u)(0, 1) = J(z, u)(∂ₛu - X(z, u)(1, 0))` on an open set
 `Ω ⊆ D`, with image in `K`, and let `fₖ ≥ 0` be integrable energy densities on `Ω` with
 `‖∂ₛuₖ‖² ≤ A fₖ + B` and `∫_Ω fₖ ≤ E`. Then there are a subsequence `φ`, a finite set `Z ⊆ Ω` with
 `#Z * δ ≤ E`, and a continuous `v : Ω \ Z → K` such that along `φ` every disc about a point of `Z`
@@ -918,8 +923,7 @@ theorem
     {W : Set ((ℝ × ℝ) × F)} {D : Set (ℝ × ℝ)} {K : Set F}
     (hW : IsOpen W) (hJ : ContDiffOn ℝ 2 J W) (hX : ContDiffOn ℝ 2 X W)
     (hD : IsCompact D) (hK : IsCompact K) (hDKW : D ×ˢ K ⊆ W)
-    (hJsq : ∀ z ∈ D, ∀ x ∈ K, ∀ v, J (z, x) (J (z, x) v) = -v) {A B : ℝ} (hA0 : 0 ≤ A)
-    (hB0 : 0 ≤ B) :
+    (hJsq : ∀ z ∈ D, ∀ x ∈ K, ∀ v, J (z, x) (J (z, x) v) = -v) {A B : ℝ} :
     ∃ δ > 0, ∀ ⦃Ω : Set (ℝ × ℝ)⦄ ⦃u : ℕ → ℝ × ℝ → F⦄ ⦃f : ℕ → ℝ × ℝ → ℝ⦄ ⦃E : ℝ⦄,
       IsOpen Ω → Ω ⊆ D → (∀ k, ContDiffOn ℝ 3 (u k) Ω) →
       (∀ k, ∀ z ∈ Ω, fderiv ℝ (u k) z stdComplexLineImag - X (z, u k z) stdComplexLineImag =
@@ -940,8 +944,8 @@ theorem
   obtain ⟨hW', hJ', hX', hDKW', hJsq'⟩ := euclideanData hW hJ hX hDKW hJsq
   obtain ⟨δ, hδ, hconv⟩ :=
     exists_pos_forall_tendstoLocallyUniformlyOn_subseq_off_finset_of_norm_sq_le hW' hJ' hX' hD
-      (hK.image L.continuous) hDKW' hJsq' (mul_nonneg (sq_nonneg ‖L.toContinuousLinearMap‖) hA0)
-      (mul_nonneg (sq_nonneg ‖L.toContinuousLinearMap‖) hB0)
+      (hK.image L.continuous) hDKW' hJsq' (A := ‖L.toContinuousLinearMap‖ ^ 2 * A)
+      (B := ‖L.toContinuousLinearMap‖ ^ 2 * B)
   refine ⟨δ, hδ, fun Ω u f E hΩ hΩD hu hfl huK hf0 hgle hint hE ↦ ?_⟩
   have hderiv (k : ℕ) (z w : ℝ × ℝ) : fderiv ℝ (L ∘ u k) z w = L (fderiv ℝ (u k) z w) := by
     simp only [L.comp_fderiv, ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe]
@@ -1329,7 +1333,7 @@ theorem exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_subseq_off_finset
         ContinuousOn v (Ω \ ↑Z) ∧ MapsTo v (Ω \ ↑Z) K ∧
         TendstoLocallyUniformlyOn (fun n ↦ u (φ n)) v atTop (Ω \ ↑Z) := by
   have hX := ω.contDiffOn_hamiltonianOneForm (n := 2) hW hKs hKt
-  obtain ⟨A, hA0, B, hB0, hpt⟩ :=
+  obtain ⟨A, -, B, -, hpt⟩ :=
     ω.exists_forall_norm_fderiv_stdComplexLineReal_sq_le (Ks := Ks) (Kt := Kt) hC hD hK
       (hJ.continuousOn.mono hCDKW)
       ((hX.continuousOn.mono hCDKW).clm_apply (continuousOn_const (c := stdComplexLineReal))
@@ -1339,7 +1343,7 @@ theorem exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_subseq_off_finset
     Floer.exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_subseq_off_finset_of_norm_sq_le
       (J := fun p q ↦ (J p q.1 q.2).toLinearMap.toContinuousLinearMap)
       (X := fun p q ↦ ω.hamiltonianOneForm (Ks p) (Kt p) q.1 q.2) hW hJ hX hC hD hK hCDKW
-      (fun _ _ _ _ _ _ v ↦ by simp) hA0 hB0
+      (fun _ _ _ _ _ _ v ↦ by simp) (A := A) (B := B)
   refine ⟨δ, hδ, fun Ω p u E hΩ hΩD hpC hu hfl huK hint hE ↦ hconv hΩ hΩD hpC hu
     (fun k z hz ↦ ?_) huK
     (fun k z hz ↦ ω.floerEnergyDensity_nonneg (hJt _ (hpC k) z (hΩD hz) _ (huK k hz)) (hfl k z hz))
@@ -1392,20 +1396,20 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_subseq_off_finset (ω : Symp
   exact ⟨φ, Z, v, hφ, h⟩
 
 /-- **The Floer energy over a subdomain as a Bochner integral.** Let `u` be `C¹` and
-`K = K_s ds + K_t dt` be `C¹` on an open set `S ⊆ ℝ × ℝ`, and let `Ω ⊆ S` be measurable with Floer
-energy density nonnegative on `Ω`. If the energy of `u` over `S` is at most `E ≥ 0`, then the
+`K = K_s ds + K_t dt` be `C¹` on an open set `S ⊆ ℝ × ℝ`, and let `Ω ⊆ S` have Floer energy
+density nonnegative on `Ω`. If the energy of `u` over `S` is at most `E ≥ 0`, then the
 density is integrable on `Ω` and its integral over `Ω` is at most `E`. This is the form of an
 energy bound over `S` that the compactness theorems above take on a window `Ω` of `S`. -/
 theorem integrableOn_and_setIntegral_floerEnergyDensity_le (ω : SymplecticForm V)
-    {u : ℝ × ℝ → V} {S Ω : Set (ℝ × ℝ)} (hS : IsOpen S) (hΩ : MeasurableSet Ω) (hΩS : Ω ⊆ S)
+    {u : ℝ × ℝ → V} {S Ω : Set (ℝ × ℝ)} (hS : IsOpen S) (hΩS : Ω ⊆ S)
     (hu : ContDiffOn ℝ 1 u S) (hKs : ContDiffOn ℝ 1 (Function.uncurry Ks) (S ×ˢ univ))
     (hKt : ContDiffOn ℝ 1 (Function.uncurry Kt) (S ×ˢ univ))
     (hf0 : ∀ z ∈ Ω, 0 ≤ ω.floerEnergyDensity Ks Kt u z) {E : ℝ} (hE0 : 0 ≤ E)
     (hE : ∫⁻ z in S, ENNReal.ofReal (ω.floerEnergyDensity Ks Kt u z) ≤ ENNReal.ofReal E) :
     IntegrableOn (ω.floerEnergyDensity Ks Kt u) Ω ∧
-      ∫ z in Ω, ω.floerEnergyDensity Ks Kt u z ≤ E :=
-  integrableOn_and_setIntegral_le_of_setLIntegral_ofReal_le
-    (((ω.continuousOn_floerEnergyDensity hS hu hKs hKt).mono hΩS).aestronglyMeasurable hΩ)
-    (ae_restrict_of_forall_mem hΩ hf0) hΩS hE0 hE
+      ∫ z in Ω, ω.floerEnergyDensity Ks Kt u z ≤ E := by
+  exact integrableOn_and_setIntegral_le_of_nonneg_of_setLIntegral_ofReal_le
+    (((ω.continuousOn_floerEnergyDensity hS hu hKs hKt).aestronglyMeasurable
+      hS.measurableSet).mono_measure (Measure.restrict_mono_set _ hΩS)) hf0 hΩS hE0 hE
 
 end TauCeti.SymplecticForm

@@ -12,6 +12,7 @@ import Mathlib.Data.ZMod.Basic
 import Mathlib.LinearAlgebra.TensorProduct.Tower
 import Mathlib.RingTheory.Localization.FractionRing
 import Mathlib.Topology.Sheaves.Skyscraper
+import Mathlib.RingTheory.Flat.Localization
 
 /-!
 # Checks for scalar extension of module sheaves

@@ -146,7 +146,7 @@ theorem Continuous.exists_contMDiff_eventuallyEq_and_homotopyRel (n : ℕ∞)
     (hA : IsClosed A) (hO : O ∈ 𝓝ˢ A) (he : CMDiff[O] n e) (hfe : EqOn f e A)
     {U : Set F} (hU : IsOpen U) (hfU : ∀ x, f x ∈ U) :
     ∃ g : C^n⟮I, M; 𝓘(ℝ, F), F⟯, (g : M → F) =ᶠ[𝓝ˢ A] e ∧
-      ∃ G : ContinuousMap.HomotopyRel ⟨f, hf⟩ g A,
+      ∃ G : ContinuousMap.HomotopyRel ⟨f, hf⟩ g.toContinuousMap A,
         ∀ t x, dist (G (t, x)) (f x) < ε x ∧ G (t, x) ∈ U := by
   -- A smaller precision `δ` such that the `δ`-ball around each `f x` lies in `U`.
   obtain ⟨η, hη, -, hη_pos, hηU⟩ := hU.exists_continuous_forall_dist_lt hf
