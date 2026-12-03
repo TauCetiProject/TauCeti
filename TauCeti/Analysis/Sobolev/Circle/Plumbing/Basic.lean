@@ -140,8 +140,8 @@ valid when `a = 0`. -/
 theorem neckEvaluation_fst_boundary (hs : 1 / 2 < s) (ha : ‖a‖ ≤ 1)
     {p : CircleSobolev s ℂ × CircleSobolev s ℂ} (hp : p ∈ neckGraph s ℂ a)
     (x : AddCircle T) :
-    (neckEvaluation p (fourier 1 x, a / fourier 1 x)).1 =
-      fourier 1 x * exp (toContinuousMap T hs p.1 x) := by
+    (neckEvaluation p (AddCircle.fourier 1 x, a / AddCircle.fourier 1 x)).1 =
+      AddCircle.fourier 1 x * exp (toContinuousMap T hs p.1 x) := by
   rw [neckEvaluation_fst, toContinuousMap_eq_diskFunction_sub_of_mem_neckGraph hs ha hp]
 
 /-- On the second outer boundary circle, the ambient map agrees with `y exp(G)`, also for
@@ -149,8 +149,8 @@ permanent nodes. -/
 theorem neckEvaluation_snd_boundary (hs : 1 / 2 < s) (ha : ‖a‖ ≤ 1)
     {p : CircleSobolev s ℂ × CircleSobolev s ℂ} (hp : p ∈ neckGraph s ℂ a)
     (y : AddCircle T) :
-    (neckEvaluation p (a / fourier 1 y, fourier 1 y)).2 =
-      fourier 1 y * exp (toContinuousMap T hs p.2 y) := by
+    (neckEvaluation p (a / AddCircle.fourier 1 y, AddCircle.fourier 1 y)).2 =
+      AddCircle.fourier 1 y * exp (toContinuousMap T hs p.2 y) := by
   have hswap : p.swap ∈ neckGraph s ℂ a := mem_neckGraph.mpr fun n hn ↦
     ⟨(mem_neckGraph.mp hp n hn).2, (mem_neckGraph.mp hp n hn).1⟩
   simpa using neckEvaluation_fst_boundary hs ha hswap y

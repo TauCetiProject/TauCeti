@@ -108,16 +108,15 @@ theorem W1p.setIntegral_inner_gradient_mul_inner_gradient_comm [BorelSpace E] {q
   let Φ : E → E → W1p μ Ω q →L[ℝ] ℝ := fun a b ↦
     ((ContinuousLinearMap.mul ℝ ℝ).lpPairing (μ.restrict Ω) p q
       ((innerSL ℝ a).compLp (W1p.gradient f))).comp
-      ((ContinuousLinearMap.compLpL q (μ.restrict Ω) (innerSL ℝ b)).comp W1p.gradientL)
+      (W1p.directionalGradientL b)
   have hΦ (a b : E) (h : W1p μ Ω q) : Φ a b h =
       ∫ x in Ω, ⟪W1p.gradient f x, a⟫_ℝ * ⟪W1p.gradient h x, b⟫_ℝ ∂μ := by
-    simp only [Φ, ContinuousLinearMap.comp_apply, ContinuousLinearMap.lpPairing_eq_integral,
-      W1p.gradientL_apply]
+    simp only [Φ, ContinuousLinearMap.comp_apply, ContinuousLinearMap.lpPairing_eq_integral]
     refine integral_congr_ae ?_
     filter_upwards [(innerSL ℝ a).coeFn_compLp (W1p.gradient f),
-      (innerSL ℝ b).coeFn_compLpL (W1p.gradient h)] with x h₁ h₂
-    rw [ContinuousLinearMap.mul_apply', h₁, h₂, innerSL_apply_apply, innerSL_apply_apply,
-      real_inner_comm a, real_inner_comm b]
+      W1p.coeFn_directionalGradientL b h] with x h₁ h₂
+    rw [ContinuousLinearMap.mul_apply', h₁, h₂, innerSL_apply_apply, real_inner_comm a,
+      real_inner_comm b]
   -- Both functionals agree on test functions, hence on their closure `W^{1,q}_0(Ω)`.
   have key := w1p0Submodule_subset_of_isClosed
     (isClosed_eq (Φ v w).continuous (Φ w v).continuous) (fun φ ↦ ?_) hg

@@ -7,10 +7,12 @@ module
 
 public import Mathlib.LinearAlgebra.TensorProduct.Finiteness
 public import Mathlib.LinearAlgebra.TensorProduct.Tower
+public import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 
 import Mathlib.LinearAlgebra.TensorProduct.Pi
 import Mathlib.LinearAlgebra.TensorProduct.RightExactness
 import Mathlib.RingTheory.Finiteness.Cardinality
+import Mathlib.RingTheory.Finiteness.Descent
 
 /-!
 # Finiteness of tensor products
@@ -20,6 +22,9 @@ of some finitely generated submodule. This does not require faithful flatness: t
 not be the whole original module. Enlarging the submodule preserves this surjectivity.
 
 The tensor product of a finitely generated module with a finite module is a finite type.
+
+Along a faithfully flat extension of scalars, a Noetherian submodule of `L ⊗[K] M` has a finitely
+generated inverse image in `M` (`Submodule.finite_comap_mk_one`).
 -/
 
 public section
@@ -66,5 +71,19 @@ instance finite_tensorProduct {R M N : Type*} [CommSemiring R] [AddCommMonoid M]
     .of_equiv _ ((TensorProduct.comm R _ _).trans
       (TensorProduct.piScalarRight R R N (Fin n))).symm.toEquiv
   exact .of_surjective (f.rTensor N) (LinearMap.rTensor_surjective N hf)
+
+/-- The inverse image in `M` of a Noetherian submodule of a faithfully flat scalar extension
+`L ⊗[K] M` is a finite module. In particular, finite-dimensional subspaces pull back to
+finite-dimensional subspaces along a field extension. -/
+theorem _root_.Submodule.finite_comap_mk_one {K L M : Type*} [CommRing K] [CommRing L]
+    [Algebra K L] [Module.FaithfullyFlat K L] [AddCommGroup M] [Module K M]
+    (D : Submodule L (L ⊗[K] M)) [IsNoetherian L D] :
+    Module.Finite K ((D.restrictScalars K).comap (TensorProduct.mk K L M 1)) := by
+  let A := (D.restrictScalars K).comap (TensorProduct.mk K L M 1)
+  have hle : A.baseChange L ≤ D := Submodule.baseChange_le_iff_le_comap.mpr le_rfl
+  have : IsNoetherian L (A.baseChange L) := isNoetherian_of_le hle
+  have : Module.Finite L (L ⊗[K] A) :=
+    Module.Finite.equiv (Submodule.toBaseChange.toLinearEquiv L A).symm
+  exact Module.Finite.of_finite_tensorProduct_of_faithfullyFlat L
 
 end TauCeti
