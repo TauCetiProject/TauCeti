@@ -106,6 +106,11 @@ theorem lerayRadical_le_inf_sup_inf :
   · exact le_sup_of_le_right (le_inf inf_le_left h₁₂)
   · exact le_sup_of_le_left (le_inf inf_le_right h₂₀)
 
+variable (L₀ L₂) in
+/-- The Leray radical of a triple whose first two submodules agree is that submodule. -/
+theorem lerayRadical_self_left : lerayRadical L₀ L₀ L₂ = L₀ := by
+  rw [lerayRadical_def, inf_idem, sup_inf_self, inf_comm, sup_inf_self]
+
 /-- The Leray radical of a pairwise transverse triple is zero. -/
 theorem lerayRadical_eq_bot (h₀₁ : Disjoint L₀ L₁) (h₁₂ : Disjoint L₁ L₂) (h₂₀ : Disjoint L₂ L₀) :
     lerayRadical L₀ L₁ L₂ = ⊥ := by
