@@ -24,8 +24,8 @@ of induced matroids*, Bull. London Math. Soc. 5 (1973), 85–90; and I. M. Gesse
 
 For a trivial path at `x`, disjointness from another path is equivalent to that path avoiding
 `x` by `Quiver.Path.vertices_nil`, `List.singleton_disjoint`, and `List.disjoint_singleton`.
-The family criterion `isVertexDisjoint_iff_of_vertices_eq_singleton` separates this avoidance
-condition from disjointness of the remaining paths.
+`isVertexDisjoint_iff_disjoint_and_restrict` splits off one path from a family.
+`isVertexDisjoint_iff_of_vertices_eq_singleton` specializes this split to avoidance of one vertex.
 -/
 
 public section
@@ -76,34 +76,36 @@ theorem isVertexDisjoint_iff {a b : ι → V} (P : ∀ i, Path (a i) (b i)) :
     IsVertexDisjoint P ↔ Pairwise (fun i j ↦ (P i).vertices.Disjoint (P j).vertices) := by
   rw [IsVertexDisjoint]
 
+/-- A path family is vertex-disjoint exactly when `P i` is disjoint from each other path
+and the family restricted to indices other than `i` is vertex-disjoint. -/
+theorem isVertexDisjoint_iff_disjoint_and_restrict {a b : ι → V}
+    {P : ∀ i, Path (a i) (b i)} {i : ι} :
+    IsVertexDisjoint P ↔ (∀ j, j ≠ i → (P i).vertices.Disjoint (P j).vertices) ∧
+      IsVertexDisjoint (fun j : {j // j ≠ i} ↦ P j) := by
+  let s : Set ι := {j | j ≠ i}
+  have hs : insert i s = Set.univ := by
+    ext j
+    simp only [s, Set.mem_insert_iff, Set.mem_ofPred_eq, Set.mem_univ, iff_true]
+    exact em _
+  have hi : i ∉ s := fun h ↦ h rfl
+  have : Std.Symm (fun j k ↦ (P j).vertices.Disjoint (P k).vertices) :=
+    ⟨fun _ _ h ↦ h.symm⟩
+  rw [isVertexDisjoint_iff, ← Set.pairwise_univ, ← hs]
+  rw [Set.pairwise_insert_of_symm_of_notMem hi, and_comm, isVertexDisjoint_iff]
+  exact and_congr Iff.rfl
+    (pairwise_subtype_iff_pairwise_set s (fun j k ↦ (P j).vertices.Disjoint (P k).vertices)).symm
+
 /-- If `P i` visits only its source `a i`, the family is vertex-disjoint exactly when
 the other paths avoid `a i` and are vertex-disjoint among themselves. -/
 theorem isVertexDisjoint_iff_of_vertices_eq_singleton {a b : ι → V}
     {P : ∀ i, Path (a i) (b i)} {i : ι} (hi : (P i).vertices = [a i]) :
     IsVertexDisjoint P ↔ (∀ j, j ≠ i → a i ∉ (P j).vertices) ∧
       IsVertexDisjoint (fun j : {j // j ≠ i} ↦ P j) := by
-  rw [isVertexDisjoint_iff, isVertexDisjoint_iff]
-  constructor
-  · intro h
-    refine ⟨fun j hj ↦ List.singleton_disjoint.mp (hi ▸ h hj.symm), ?_⟩
-    exact fun j k hjk ↦ h (fun heq ↦ hjk (Subtype.ext heq))
-  · rintro ⟨havoid, hrest⟩ j k hjk
-    by_cases hj : j = i
-    · subst j
-      rw [hi, List.singleton_disjoint]
-      exact havoid k hjk.symm
-    by_cases hk : k = i
-    · subst k
-      rw [hi, List.disjoint_singleton]
-      exact havoid j hjk
-    exact hrest (i := ⟨j, hj⟩) (j := ⟨k, hk⟩) (fun heq ↦ hjk (congrArg Subtype.val heq))
+  simp only [isVertexDisjoint_iff_disjoint_and_restrict (i := i), hi, List.singleton_disjoint]
 
 /-- With at most one index, a path family `P` is vertex-disjoint. -/
 theorem IsVertexDisjoint.of_subsingleton [Subsingleton ι] {a b : ι → V}
-    (P : ∀ i, Path (a i) (b i)) : IsVertexDisjoint P := by
-  refine (isVertexDisjoint_iff P).2 ?_
-  intro i j hij
-  exact (hij (Subsingleton.elim i j)).elim
+    (P : ∀ i, Path (a i) (b i)) : IsVertexDisjoint P := Subsingleton.pairwise
 
 /-- In a vertex-disjoint family, a choice of a vertex from each path is injective. -/
 theorem IsVertexDisjoint.injective_of_mem_vertices {a b : ι → V} {P : ∀ i, Path (a i) (b i)}
@@ -141,12 +143,9 @@ theorem disjointWeight_def [AddCommMonoid R] [CommMonoid R] [Fintype ι]
     [IsEmpty ι] (w : ∀ {x y : V}, (x ⟶ y) → R) (a b : ι → V) :
     disjointWeight w a b = 1 := by
   let P : ∀ i, Path (a i) (b i) := fun i ↦ isEmptyElim i
-  have hP : IsVertexDisjoint P := IsVertexDisjoint.of_subsingleton P
-  let P₀ : {P : ∀ i, Path (a i) (b i) // IsVertexDisjoint P} := ⟨P, hP⟩
-  rw [disjointWeight_def, finsum_eq_single _ P₀]
-  · simp
-  · intro Q hQ
-    exact (hQ (Subsingleton.elim Q P₀)).elim
+  let : Unique {P : ∀ i, Path (a i) (b i) // IsVertexDisjoint P} :=
+    ⟨⟨⟨P, IsVertexDisjoint.of_subsingleton P⟩⟩, fun _ ↦ Subsingleton.elim _ _⟩
+  rw [disjointWeight_def, finsum_unique, Finset.prod_of_isEmpty]
 
 /-- A repeated source in `a` forces `disjointWeight` to vanish. -/
 theorem disjointWeight_eq_zero_of_not_injective_source [AddCommMonoid R] [CommMonoid R] [Fintype ι]
