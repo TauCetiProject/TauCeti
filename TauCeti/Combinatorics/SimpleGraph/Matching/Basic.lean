@@ -211,6 +211,18 @@ theorem IsMatching.ncard_verts (hM : M.IsMatching) :
   have hb : Nat.card Bool = 2 := by simp
   rw [hb, mul_comm]
 
+/-- A set of vertices of a matching `M` that contains the `M`-partner of each of its vertices has
+even `Set.ncard`: it is the vertex set of the matching `M.induce T`. When `T` is infinite its
+`Set.ncard` is zero. -/
+theorem IsMatching.even_ncard_of_forall_adj_mem (hM : M.IsMatching) {T : Set V}
+    (hT : T ⊆ M.verts) (hcl : ∀ ⦃a b⦄, a ∈ T → M.Adj a b → b ∈ T) : Even T.ncard := by
+  have hMT : (M.induce T).IsMatching := fun a ha ↦ by
+    obtain ⟨b, hab, huniq⟩ := hM (hT ha)
+    exact ⟨b, ⟨ha, hcl ha hab, hab⟩, fun c hc ↦ huniq c hc.2.2⟩
+  have h := hMT.ncard_verts
+  rw [induce_verts] at h
+  exact ⟨_, h.trans (two_mul _)⟩
+
 /-- Twice `Set.encard` of the edge set of a matching is at most `ENat.card V`. -/
 theorem IsMatching.two_mul_encard_edgeSet_le_card (hM : M.IsMatching) :
     2 * M.edgeSet.encard ≤ ENat.card V := by
