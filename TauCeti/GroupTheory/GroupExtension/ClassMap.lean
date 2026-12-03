@@ -5,19 +5,18 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.GroupTheory.GroupExtension.Commutator
 public import TauCeti.GroupTheory.GroupExtension.FactorSetOfSection
 public import TauCeti.RepresentationTheory.Homological.GroupHomology.HomologicalCommutator
-import TauCeti.GroupTheory.Commutator
+import TauCeti.GroupTheory.GroupExtension.Gauge
 
 /-!
 # Commutators of lifts and the class map of a central extension
 
-Let `S : 1 → A → E → G → 1` be a group extension with commutative kernel `A`. For commuting
-`x, y ∈ G` and lifts `X, Y ∈ E`, the commutator `⁅X, Y⁆ = X Y X⁻¹ Y⁻¹` lies over `⁅x, y⁆ = 1`, so
-it lies in `A`. When the extension is central it does not depend on the lifts: changing `X` or `Y`
-by an element of `A` changes nothing. This element is the *lift commutator* `κ_E(x, y) ∈ A`,
-`GroupExtension.liftCommutator`. It is antisymmetric, trivial for split central extensions, and
-natural for maps of central extensions.
+Let `S : 1 → A → E → G → 1` be a central extension with commutative kernel `A`. For commuting
+`x, y ∈ G` the commutator of lifts of `x` and `y` is the image of an element `κ_E(x, y) ∈ A` that
+does not depend on the lifts, the *lift commutator* `GroupExtension.liftCommutator`
+(`TauCeti.GroupTheory.GroupExtension.Commutator`).
 
 A central extension also has a *class map* `τ_E : H₂(G, ℤ) → A`, `GroupExtension.classMap`. A
 set-theoretic section `σ` of `E → G` has the factor set `f(g, h) = σ g σ h σ(gh)⁻¹ ∈ A`
@@ -30,12 +29,12 @@ central extension the factor set is a `2`-cocycle for the trivial action, so thi
 The two are related through the homological commutator `⟨x, y⟩ ∈ H₂(G, ℤ)`, the class of the cycle
 `[x | y] - [y | x]` (`TauCeti.groupHomology.homologicalCommutator`): `τ_E⟨x, y⟩ = κ_E(x, y)`.
 This is how a central extension detects the classes `⟨x, y⟩`, which Wood's reduced Schur
-multiplier `M(G, c)` divides out (`TauCeti.groupHomology.ReducedH2`): in a quotient of a Schur
-cover by the image of these classes under `τ`, lifts of commuting elements commute.
+multiplier `M(G, c)` divides out for commuting `x, y` with `x` in the marked set `c`
+(`TauCeti.groupHomology.ReducedH2`): in a quotient of a Schur cover by the image of these classes
+under `τ`, lifts of commuting `x` and `y` commute whenever `x` or `y` lies in `c`.
 
 ## Main definitions
 
-* `GroupExtension.liftCommutator S h`: the lift commutator `κ_E(x, y) ∈ A` of commuting `x, y`.
 * `GroupExtension.evalFactorSet S σ`: the factor set of a section, extended linearly to integral
   `2`-chains.
 * `GroupExtension.classMap S hS`: the class map `τ_E : H₂(G, ℤ) →ₗ[ℤ] Additive A` of a central
@@ -43,10 +42,6 @@ cover by the image of these classes under `τ`, lifts of commuting elements comm
 
 ## Main results
 
-* `GroupExtension.inl_liftCommutator`: in a central extension, the commutator of *any* lifts of
-  `x` and `y` is the image of `κ_E(x, y)`.
-* `GroupExtension.liftCommutator_symm`: `κ_E(y, x) = κ_E(x, y)⁻¹`.
-* `GroupExtension.map_liftCommutator`: naturality of `κ` for maps of central extensions.
 * `GroupExtension.classMap_H2π`: `τ_E` is computed by the factor set of an arbitrary section.
 * `GroupExtension.classMap_homologicalCommutator`: `τ_E⟨x, y⟩ = κ_E(x, y)`.
 * `GroupExtension.classMap_eq_zero_of_splitting`: a split central extension has zero class map.
@@ -63,99 +58,11 @@ noncomputable section
 
 open Finsupp groupHomology TauCeti.groupHomology TauCeti.GroupExtension
 
-open scoped commutatorElement
-
 namespace GroupExtension
 
 variable {A E G : Type*} [CommGroup A] [Group E] [Group G] (S : GroupExtension A E G)
 
-section LiftCommutator
-
-variable {x y : G}
-
-/-- The **lift commutator** `κ_E(x, y) ∈ A` of commuting elements `x, y` of the quotient: the
-preimage in `A` of the commutator `X Y X⁻¹ Y⁻¹` of lifts `X, Y` of `x, y`. Here the lifts are
-those of `GroupExtension.surjInvRightHom`; for a central extension every choice of lifts gives the
-same element (`GroupExtension.inl_liftCommutator`). -/
-def liftCommutator (h : Commute x y) : A :=
-  (MonoidHom.ofInjective S.inl_injective).symm
-    ⟨⁅S.surjInvRightHom x, S.surjInvRightHom y⁆, by
-      rw [S.range_inl_eq_ker_rightHom, MonoidHom.commutatorElement_mem_ker_iff]
-      simpa using h⟩
-
-/-- The defining property of the lift commutator, for the chosen lifts. -/
-theorem inl_liftCommutator_surjInvRightHom (h : Commute x y) :
-    S.inl (S.liftCommutator h) = ⁅S.surjInvRightHom x, S.surjInvRightHom y⁆ :=
-  MonoidHom.apply_ofInjective_symm S.inl_injective _
-
-/-- **The commutator of any lifts.** In a central extension, the commutator of arbitrary lifts
-`X, Y` of commuting `x, y` is the image of `κ_E(x, y)`; in particular it does not change when a
-lift is multiplied by an element of the kernel. -/
-theorem inl_liftCommutator (hS : S.inl.range ≤ Subgroup.center E) (h : Commute x y) {X Y : E}
-    (hX : S.rightHom X = x) (hY : S.rightHom Y = y) :
-    S.inl (S.liftCommutator h) = ⁅X, Y⁆ := by
-  rw [inl_liftCommutator_surjInvRightHom]
-  exact MonoidHom.commutatorElement_eq_of_ker_le_center (S.range_inl_eq_ker_rightHom ▸ hS)
-    (by simp [hX]) (by simp [hY])
-
-/-- In a central extension, `κ_E(x, y) = a` exactly when the commutator of some, equivalently
-every, pair of lifts of `x` and `y` is the image of `a`. -/
-theorem liftCommutator_eq_iff (hS : S.inl.range ≤ Subgroup.center E) (h : Commute x y) {X Y : E}
-    (hX : S.rightHom X = x) (hY : S.rightHom Y = y) {a : A} :
-    S.liftCommutator h = a ↔ ⁅X, Y⁆ = S.inl a := by
-  rw [← S.inl_liftCommutator hS h hX hY, S.inl_injective.eq_iff]
-
-/-- `κ_E(y, x) = κ_E(x, y)⁻¹`. -/
-theorem liftCommutator_symm (h : Commute x y) :
-    S.liftCommutator h.symm = (S.liftCommutator h)⁻¹ := by
-  apply S.inl_injective
-  rw [map_inv, inl_liftCommutator_surjInvRightHom, inl_liftCommutator_surjInvRightHom,
-    commutatorElement_inv]
-
-/-- `κ_E(x, x) = 1`. -/
-@[simp]
-theorem liftCommutator_self (x : G) : S.liftCommutator (Commute.refl x) = 1 := by
-  apply S.inl_injective
-  rw [inl_liftCommutator_surjInvRightHom, commutatorElement_self, map_one]
-
-/-- In a central extension, `κ_E(1, y) = 1`. Centrality is needed: the chosen lift of `1` is an
-element of the kernel, which in general need not commute with the lift of `y`. -/
-theorem liftCommutator_one_left (hS : S.inl.range ≤ Subgroup.center E) (y : G) :
-    S.liftCommutator (Commute.one_left y) = 1 := by
-  rw [S.liftCommutator_eq_iff hS _ (map_one S.rightHom) (S.surjInvRightHom.rightHom_section y),
-    commutatorElement_one_left, map_one]
-
-/-- In a central extension, `κ_E(x, 1) = 1`. -/
-theorem liftCommutator_one_right (hS : S.inl.range ≤ Subgroup.center E) (x : G) :
-    S.liftCommutator (Commute.one_right x) = 1 := by
-  rw [S.liftCommutator_eq_iff hS _ (S.surjInvRightHom.rightHom_section x) (map_one S.rightHom),
-    commutatorElement_one_right, map_one]
-
-/-- In a split central extension every lift commutator is trivial: the values of a splitting at
-commuting elements are commuting lifts. -/
-theorem liftCommutator_eq_one_of_splitting (hS : S.inl.range ≤ Subgroup.center E)
-    (s : S.Splitting) (h : Commute x y) : S.liftCommutator h = 1 := by
-  rw [S.liftCommutator_eq_iff hS h (s.rightHom_splitting x) (s.rightHom_splitting y),
-    ← map_commutatorElement, commutatorElement_eq_one_iff_commute.2 h, map_one, map_one]
-
-/-- **Naturality of the lift commutator.** Let `φ : E →* E'` be a map of extensions restricting to
-`α : A →* A'` on the kernels and inducing `β : G →* G'` on the quotients. If the target extension
-is central, then `κ_{E'}(β x, β y) = α (κ_E(x, y))`. -/
-theorem map_liftCommutator {A' E' G' : Type*} [CommGroup A'] [Group E'] [Group G']
-    {S' : GroupExtension A' E' G'} (hS' : S'.inl.range ≤ Subgroup.center E') (φ : E →* E')
-    (α : A →* A') (β : G →* G') (hinl : φ.comp S.inl = S'.inl.comp α)
-    (hright : S'.rightHom.comp φ = β.comp S.rightHom) (h : Commute x y) :
-    S'.liftCommutator (h.map β) = α (S.liftCommutator h) := by
-  have hφ (z : G) : S'.rightHom (φ (S.surjInvRightHom z)) = β z := by
-    rw [← MonoidHom.comp_apply, hright, MonoidHom.comp_apply, Section.rightHom_section]
-  rw [S'.liftCommutator_eq_iff hS' _ (hφ x) (hφ y), ← MonoidHom.comp_apply S'.inl, ← hinl,
-    MonoidHom.comp_apply, inl_liftCommutator_surjInvRightHom, map_commutatorElement]
-
-end LiftCommutator
-
 section ClassMap
-
-variable {G : Type} [Group G] (S : GroupExtension A E G)
 
 /-- The factor set `f(g, h) = σ g σ h σ(gh)⁻¹` of a section `σ`, extended linearly to integral
 `2`-chains: `∑ nᵢ [gᵢ | hᵢ] ↦ ∑ nᵢ f(gᵢ, hᵢ)`, with values written additively. -/
@@ -171,8 +78,11 @@ theorem evalFactorSet_single (σ : S.Section) (g h : G) (n : ℤ) :
     S.evalFactorSet σ (single (g, h) n) = n • Additive.ofMul (factorSetFun σ (g, h)) := by
   simp [evalFactorSet_eq_linearCombination]
 
+variable {G : Type} [Group G] (S : GroupExtension A E G)
+
 /-- For a central extension, the factor set of a section kills the `2`-boundaries: this is the
 cocycle identity `f(h, j) - f(gh, j) + f(g, hj) - f(g, h) = 0` for the trivial action. -/
+@[simp]
 theorem evalFactorSet_comp_d₃₂ (hS : S.inl.range ≤ Subgroup.center E) (σ : S.Section) :
     S.evalFactorSet σ ∘ₗ (d₃₂ (Rep.trivial ℤ G ℤ)).hom = 0 := by
   refine lhom_ext fun ⟨g₁, g₂, g₃⟩ n ↦ ?_
@@ -183,6 +93,7 @@ theorem evalFactorSet_comp_d₃₂ (hS : S.inl.range ≤ Subgroup.center E) (σ 
   simp only [map_sub, map_add, evalFactorSet_single, Representation.trivial_apply]
   linear_combination (norm := module) -key
 
+@[simp]
 theorem evalFactorSet_d₃₂ (hS : S.inl.range ≤ Subgroup.center E) (σ : S.Section)
     (c : G × G × G →₀ ℤ) : S.evalFactorSet σ (d₃₂ (Rep.trivial ℤ G ℤ) c) = 0 :=
   LinearMap.congr_fun (S.evalFactorSet_comp_d₃₂ hS σ) c
@@ -256,10 +167,8 @@ theorem classMap_eq_zero_of_splitting (hS : S.inl.range ≤ Subgroup.center E) (
     S.classMap hS = 0 := by
   refine LinearMap.ext fun z ↦ H2_induction_on z fun z ↦ ?_
   rw [S.classMap_H2π hS s.toSection, LinearMap.zero_apply]
-  have hf (p : G × G) : factorSetFun s.toSection p = 1 := by
-    apply S.inl_injective
-    rw [inl_factorSetFun, map_one]
-    simp
+  have hf (p : G × G) : factorSetFun s.toSection p = 1 :=
+    s.toSection.factorSetFun_eq_one_iff.2 (fun g h ↦ map_mul s g h) p.1 p.2
   simp [evalFactorSet_eq_linearCombination, hf, linearCombination_apply]
 
 end ClassMap
