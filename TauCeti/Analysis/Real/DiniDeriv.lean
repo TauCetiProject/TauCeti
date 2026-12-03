@@ -13,13 +13,14 @@ public import Mathlib.Topology.Instances.EReal.Lemmas
 
 The four one-sided Dini derivatives are the `limsup` and `liminf` of the
 `EReal`-valued difference quotient, formed using `slope`.
-`hasDerivAt_iff_dini` characterizes the ordinary derivative by agreement
-of these four values at a finite limit.
+The one-sided characterizations `hasDerivWithinAt_Ioi_iff_dini` and
+`hasDerivWithinAt_Iio_iff_dini` combine to give `hasDerivAt_iff_dini`:
+the ordinary derivative exists with value `d` exactly when all four Dini derivatives agree at `d`.
 -/
 
 public section
 
-open Filter
+open Filter Set
 open scoped Topology
 
 namespace TauCeti.Real
@@ -44,46 +45,36 @@ noncomputable def upperLeftDini (f : ℝ → ℝ) (x : ℝ) : EReal :=
 noncomputable def lowerLeftDini (f : ℝ → ℝ) (x : ℝ) : EReal :=
   liminf (fun y ↦ (slope f x y : EReal)) (𝓝[<] x)
 
-/-- The upper right Dini derivative is the `limsup` along the right neighborhood filter. -/
-@[simp] theorem upperRightDini_apply (f : ℝ → ℝ) (x : ℝ) :
-    upperRightDini f x = limsup (fun y ↦ (slope f x y : EReal)) (𝓝[>] x) := by
-  rw [upperRightDini]
+/-- A real function has derivative `d` from the right at `x` exactly when both right Dini
+derivatives equal `(d : EReal)`. -/
+theorem hasDerivWithinAt_Ioi_iff_dini {f : ℝ → ℝ} {d x : ℝ} :
+    HasDerivWithinAt f d (Ioi x) x ↔
+      upperRightDini f x = (d : EReal) ∧ lowerRightDini f x = (d : EReal) := by
+  rw [hasDerivWithinAt_iff_tendsto_slope' self_notMem_Ioi, ← EReal.tendsto_coe]
+  rw [upperRightDini.eq_1, lowerRightDini.eq_1]
+  exact ⟨fun h ↦ ⟨h.limsup_eq, h.liminf_eq⟩, fun h ↦ tendsto_of_liminf_eq_limsup h.2 h.1⟩
 
-/-- The lower right Dini derivative is the `liminf` along the right neighborhood filter. -/
-@[simp] theorem lowerRightDini_apply (f : ℝ → ℝ) (x : ℝ) :
-    lowerRightDini f x = liminf (fun y ↦ (slope f x y : EReal)) (𝓝[>] x) := by
-  rw [lowerRightDini]
-
-/-- The upper left Dini derivative is the `limsup` along the left neighborhood filter. -/
-@[simp] theorem upperLeftDini_apply (f : ℝ → ℝ) (x : ℝ) :
-    upperLeftDini f x = limsup (fun y ↦ (slope f x y : EReal)) (𝓝[<] x) := by
-  rw [upperLeftDini]
-
-/-- The lower left Dini derivative is the `liminf` along the left neighborhood filter. -/
-@[simp] theorem lowerLeftDini_apply (f : ℝ → ℝ) (x : ℝ) :
-    lowerLeftDini f x = liminf (fun y ↦ (slope f x y : EReal)) (𝓝[<] x) := by
-  rw [lowerLeftDini]
+/-- A real function has derivative `d` from the left at `x` exactly when both left Dini
+derivatives equal `(d : EReal)`. -/
+theorem hasDerivWithinAt_Iio_iff_dini {f : ℝ → ℝ} {d x : ℝ} :
+    HasDerivWithinAt f d (Iio x) x ↔
+      upperLeftDini f x = (d : EReal) ∧ lowerLeftDini f x = (d : EReal) := by
+  rw [hasDerivWithinAt_iff_tendsto_slope' self_notMem_Iio, ← EReal.tendsto_coe]
+  rw [upperLeftDini.eq_1, lowerLeftDini.eq_1]
+  exact ⟨fun h ↦ ⟨h.limsup_eq, h.liminf_eq⟩, fun h ↦ tendsto_of_liminf_eq_limsup h.2 h.1⟩
 
 /-- A real function has derivative `d` at `x` exactly when all four Dini derivatives equal
- the finite value `d` (Bruckner, Chapter IV, Theorem 1.1). -/
+the finite value `d` (Bruckner, Chapter IV, Theorem 1.1). -/
 theorem hasDerivAt_iff_dini {f : ℝ → ℝ} {d x : ℝ} :
     HasDerivAt f d x ↔
       upperRightDini f x = (d : EReal) ∧ lowerRightDini f x = (d : EReal) ∧
       upperLeftDini f x = (d : EReal) ∧ lowerLeftDini f x = (d : EReal) := by
-  simp only [hasDerivAt_iff_tendsto_slope_left_right, upperRightDini_apply, lowerRightDini_apply,
-    upperLeftDini_apply, lowerLeftDini_apply]
-  constructor
-  · rintro ⟨hleft, hright⟩
-    have hleftE : Tendsto (fun y ↦ (slope f x y : EReal)) (𝓝[<] x) (𝓝 (d : EReal)) :=
-      EReal.tendsto_coe.mpr hleft
-    have hrightE : Tendsto (fun y ↦ (slope f x y : EReal)) (𝓝[>] x) (𝓝 (d : EReal)) :=
-      EReal.tendsto_coe.mpr hright
-    exact ⟨hrightE.limsup_eq, hrightE.liminf_eq, hleftE.limsup_eq, hleftE.liminf_eq⟩
-  · rintro ⟨hrightSup, hrightInf, hleftSup, hleftInf⟩
-    have hleftE : Tendsto (fun y ↦ (slope f x y : EReal)) (𝓝[<] x) (𝓝 (d : EReal)) :=
-      tendsto_of_liminf_eq_limsup hleftInf hleftSup
-    have hrightE : Tendsto (fun y ↦ (slope f x y : EReal)) (𝓝[>] x) (𝓝 (d : EReal)) :=
-      tendsto_of_liminf_eq_limsup hrightInf hrightSup
-    exact ⟨EReal.tendsto_coe.mp hleftE, EReal.tendsto_coe.mp hrightE⟩
+  calc
+    HasDerivAt f d x ↔ HasDerivWithinAt f d (Ioi x) x ∧ HasDerivWithinAt f d (Iio x) x := by
+      rw [hasDerivAt_iff_tendsto_slope_left_right,
+        hasDerivWithinAt_iff_tendsto_slope' self_notMem_Ioi,
+        hasDerivWithinAt_iff_tendsto_slope' self_notMem_Iio, and_comm]
+    _ ↔ _ := by
+      simp only [hasDerivWithinAt_Ioi_iff_dini, hasDerivWithinAt_Iio_iff_dini, and_assoc]
 
 end TauCeti.Real
