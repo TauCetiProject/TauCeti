@@ -59,9 +59,8 @@ example :
 /-- The linearized cone of `{x : ℝ | x ^ 2 ≤ 0}` at `0` is all of `ℝ`, since the derivative of
 `x ^ 2` vanishes at `0`. -/
 example :
-    linearizedCone (fun _ : Unit ↦ fun x : ℝ ↦ x ^ 2) (Empty.elim : Empty → ℝ → ℝ) 0 = ⊤ := by
-  ext d
-  simp
+    linearizedCone (fun _ : Unit ↦ fun x : ℝ ↦ x ^ 2) (Empty.elim : Empty → ℝ → ℝ) 0 = ⊤ :=
+  linearizedCone_eq_top_iff.2 ⟨fun _ _ ↦ ContinuousLinearMap.ext fun _ ↦ by simp, isEmptyElim⟩
 
 /-! ### The cusp -/
 
