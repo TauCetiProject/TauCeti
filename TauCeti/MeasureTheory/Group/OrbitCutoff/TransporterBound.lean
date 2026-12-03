@@ -33,8 +33,7 @@ namespace MeasureTheory.Measure
 
 /-- Bound an orbit integral by a uniform slice bound times the volume of the coordinate set
 containing all transporters between nonzero points. The chart unfolds the orbit measure as
-`m × ν₀`, with the smaller group acting on the left; the representative of an orbit with
-nonzero integrand can be chosen in its support by right invariance of `ν`. -/
+`m × ν₀`, with the smaller group acting on the left. -/
 theorem lintegral_smul_le_of_transporter {H X H₀ Z : Type*} [Group H] [MulAction H X]
     [MeasurableSpace H] [MeasurableMul H] [MeasurableSpace X] [MeasurableSMul₂ H X]
     [MeasurableSpace H₀] [MeasurableSpace Z] (ν : Measure H) [ν.IsMulRightInvariant]
@@ -66,7 +65,7 @@ theorem lintegral_smul_le_of_transporter {H X H₀ Z : Type*} [Group H] [MulActi
 
 /-- Unfold a weighted integral over `G` along `H`. If the smaller-group slice is bounded by `K`
 and the support transporters have chart coordinates in `S`, the resulting bound is `K * m S`
-times the integral of the invariant weight over the left cosets of `H`. -/
+times the integral of the invariant weight over `j(H) \ G` (against `μ.cosetMeasure ν j`). -/
 theorem lintegral_mul_le_cosetMeasure_of_transporter
     {G H H₀ Z : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
     [LocallyCompactSpace G] [SecondCountableTopology G] [T2Space G]
@@ -83,6 +82,8 @@ theorem lintegral_mul_le_cosetMeasure_of_transporter
     (hslice : ∀ y, ∫⁻ a, φ (j (i a) * y) ∂ν₀ ≤ K)
     (hsupp : ∀ y, φ y ≠ 0 → ∀ z a, φ (j (i a * t z) * y) ≠ 0 → z ∈ S) :
     ∫⁻ y, φ y * w y ∂μ ≤ K * m S * ∫⁻ y, w y ∂μ.cosetMeasure ν j := by
+  -- For this action, `u • y` is definitionally `j u * y`, both for measurability
+  -- and for the application of the orbit bound below.
   let := MulAction.compHom G j
   have : MeasurableSMul₂ H G :=
     ⟨((hj.continuous.comp continuous_fst).mul continuous_snd).measurable⟩
