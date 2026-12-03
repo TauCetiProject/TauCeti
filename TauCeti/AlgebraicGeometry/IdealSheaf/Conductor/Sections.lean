@@ -212,6 +212,22 @@ theorem conductorSectionsIso_inv_subschemeι_app :
       CommRingCat.ofHom (RingHom.pullbackSnd _ _) :=
   IsPullback.isoIsPullback_inv_snd ..
 
+/-- The section map of `f` sends the preimage of a point `p` of the fibre product under
+`conductorSectionsIso` to the first coordinate of `p`. -/
+@[simp]
+theorem conductorSectionsIso_inv_app_apply (p) :
+    f.app U ((f.conductorSectionsIso U).inv p) =
+      (p : Γ(X, f ⁻¹ᵁ U) × Γ(f.conductor.subscheme, f.conductor.subschemeι ⁻¹ᵁ U)).1 :=
+  ConcreteCategory.congr_hom (f.conductorSectionsIso_inv_app U) p
+
+/-- Restriction to the target conductor subscheme sends the preimage of a point `p` of the fibre
+product under `conductorSectionsIso` to the second coordinate of `p`. -/
+@[simp]
+theorem conductorSectionsIso_inv_subschemeι_app_apply (p) :
+    f.conductor.subschemeι.app U ((f.conductorSectionsIso U).inv p) =
+      (p : Γ(X, f ⁻¹ᵁ U) × Γ(f.conductor.subscheme, f.conductor.subschemeι ⁻¹ᵁ U)).2 :=
+  ConcreteCategory.congr_hom (f.conductorSectionsIso_inv_subschemeι_app U) p
+
 /-- A section over `U` whose image under `f` is the first coordinate of a point `p` of the fibre
 product is the preimage of `p` under `conductorSectionsIso`. The second coordinate of `p` is then
 determined by the first. -/
@@ -219,7 +235,8 @@ theorem conductorSectionsIso_inv_apply_eq {p} {a : Γ(Y, U)}
     (ha : f.app U a = RingHom.pullbackFst _ _ p) :
     (f.conductorSectionsIso U).inv p = a := by
   apply f.app_injective U
-  rw [ha, ← CommRingCat.comp_apply, conductorSectionsIso_inv_app, CommRingCat.ofHom_apply]
+  rw [ha]
+  exact f.conductorSectionsIso_inv_app_apply U p
 
 end Iso
 
@@ -248,11 +265,19 @@ theorem conductorSectionDiff_apply (U : Y.Opens)
         (f.preimage_conductorSubschemeMap U).ge p.2 :=
   (rfl)
 
+/-- On a pair whose second coordinate is the restriction of a section `a` of `Y`, the signed
+conductor difference is the restriction to the source conductor subscheme of `b - f a`. -/
+theorem conductorSectionDiff_apply_subschemeι_app (U : Y.Opens) (b : Γ(X, f ⁻¹ᵁ U))
+    (a : Γ(Y, U)) :
+    f.conductorSectionDiff U (b, f.conductor.subschemeι.app U a) =
+      (f.conductor.comap f).subschemeι.app (f ⁻¹ᵁ U) (b - f.app U a) := by
+  rw [conductorSectionDiff_apply, ← CommRingCat.comp_apply,
+    subschemeι_app_conductorSubschemeMap_appLE, CommRingCat.comp_apply, map_sub]
+
 /-- The signed conductor difference vanishes on the two images of a section of `Y`. -/
 theorem conductorSectionDiff_app_subschemeι_app (U : Y.Opens) (a : Γ(Y, U)) :
     f.conductorSectionDiff U (f.app U a, f.conductor.subschemeι.app U a) = 0 := by
-  rw [conductorSectionDiff_apply, sub_eq_zero, ← CommRingCat.comp_apply,
-    ← CommRingCat.comp_apply, subschemeι_app_conductorSubschemeMap_appLE]
+  rw [conductorSectionDiff_apply_subschemeι_app, sub_self, map_zero]
 
 /-- Restricting the signed conductor difference over `V` to an open `U ≤ V` gives the signed
 conductor difference over `U` of the restricted sections. -/
@@ -285,9 +310,7 @@ theorem exact_conductorSectionDiff (U : Y.affineOpens) :
   rintro ⟨b, c⟩
   refine ⟨fun h ↦ ?_, ?_⟩
   · obtain ⟨a, rfl⟩ := f.conductor.subschemeι_app_surjective U c
-    rw [conductorSectionDiff_apply, sub_eq_zero, ← CommRingCat.comp_apply,
-      subschemeι_app_conductorSubschemeMap_appLE, CommRingCat.comp_apply, ← sub_eq_zero,
-      ← map_sub, ← RingHom.mem_ker] at h
+    rw [conductorSectionDiff_apply_subschemeι_app, ← RingHom.mem_ker] at h
     have hK : b - f.app U a ∈ ((f.app U).hom.range.conductor : Set Γ(X, f ⁻¹ᵁ U)) := by
       rwa [← ideal_comap_conductor, ← Scheme.IdealSheafData.ker_subschemeι_app]
     rw [← f.image_conductor_ideal U] at hK
