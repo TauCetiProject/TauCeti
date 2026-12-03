@@ -47,7 +47,7 @@ statement that norm-one ideles have module `1` is `New.ideleAbs_eq_one_of_mem_un
 
 public section
 
-open IsDedekindDomain NumberField NumberField.IsCMField
+open IsDedekindDomain NumberField NumberField.IsCMField FiniteAdeleRing
 open scoped AdeleGaloisAction
 
 namespace TauCeti.GlobalNumberFields
@@ -141,6 +141,29 @@ noncomputable def ideleDivConj :
 theorem coe_ideleDivConj_apply (y : IdeleGroup (𝓞 E) E) :
     (ideleDivConj y : IdeleGroup (𝓞 E) E) = y / (complexConj E • y) :=
   (complexConj E).coe_normOneIdeleDivSmul_apply y
+
+/-- Dividing a local idele by its conjugate gives the finite idele obtained by dividing the
+embedded local unit by its conjugate, with trivial infinite component. -/
+theorem coe_ideleDivConj_ofAdicCompletion (v : HeightOneSpectrum (𝓞 E))
+    (u : (v.adicCompletion E)ˣ) :
+    (ideleDivConj (IdeleGroup.ofAdicCompletion (𝓞 E) E v u)).val =
+      IdeleGroup.ofFiniteIdele (𝓞 E) E
+        (FiniteAdeleRing.unitsOfAdicCompletion E v u /
+          star (FiniteAdeleRing.unitsOfAdicCompletion E v u)) := by
+  let a := unitsOfAdicCompletion E v u
+  have hlocal : IdeleGroup.ofAdicCompletion (𝓞 E) E v u = IdeleGroup.ofFiniteIdele (𝓞 E) E a := by
+    apply Units.ext
+    rw [IdeleGroup.val_ofAdicCompletion_apply, IdeleGroup.coe_ofFiniteIdele,
+      coe_unitsOfAdicCompletion_apply]
+  have hconj : Units.map
+      (finiteAdeleGaloisAction (maximalRealSubfield E) E (complexConj E) : _ →* _) a =
+        star a := by
+    apply Units.ext
+    simpa only [Units.coe_map, MonoidHom.coe_ofClass, ← finiteAdeleConj_def,
+      finiteAdeleConj_apply, Units.coe_star] using finiteAdeleGaloisAction_apply
+        (maximalRealSubfield E) E (complexConj E) (a : FiniteAdeleRing (𝓞 E) E)
+  rw [hlocal, coe_ideleDivConj_apply, ← ofFiniteIdele_map_finiteAdeleGaloisAction, hconj,
+    ← map_div]
 
 /-- Every adelic point of the CM norm-one torus is a quotient by complex conjugation. -/
 theorem ideleDivConj_surjective : Function.Surjective (ideleDivConj (E := E)) := by

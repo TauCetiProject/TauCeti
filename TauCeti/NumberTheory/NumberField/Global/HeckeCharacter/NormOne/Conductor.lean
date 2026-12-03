@@ -33,10 +33,11 @@ variable {E : Type} [Field E] [NumberField E] [IsCMField E]
 /-- On local units, the finite component of a norm-one pullback is the quotient of the
 residue evaluations at the supported local idele and its conjugate. The residue formula
 for the character is only needed on ideles trivial at infinity. -/
-theorem finiteComponent_ofNormOne_apply_unit (χ : cmNormOneIdeles E →ₜ* ℂˣ) (hχ)
+theorem finiteComponent_ofNormOne_apply_unit
+    (χ : normOneIdeles (maximalRealSubfield E) E →ₜ* ℂˣ) (hχ)
     {Q : Finset (HeightOneSpectrum (𝓞 E))}
     (ψ : (w : Q) → (IsLocalRing.ResidueField (w.val.adicCompletionIntegers E))ˣ →* ℂˣ)
-    (hψ : ∀ (x : cmNormOneIdeles E) (z : integralUnits (𝓞 E) E),
+    (hψ : ∀ (x : normOneIdeles (maximalRealSubfield E) E) (z : integralUnits (𝓞 E) E),
       x.val = IdeleGroup.ofFiniteIdele (𝓞 E) E z →
       χ x = ∏ w : Q, ψ w (w.val.integralUnitsReduction z))
     (v : HeightOneSpectrum (𝓞 E)) (u : (v.adicCompletionIntegers E).unitGroup) :
@@ -48,31 +49,17 @@ theorem finiteComponent_ofNormOne_apply_unit (χ : cmNormOneIdeles E →ₜ* ℂ
       (∏ w : Q, ψ w (w.val.integralUnitsReduction a)) /
         (∏ w : Q, ψ w (w.val.integralUnitsReduction b)) := by
   intro a b
-  have hloc : IdeleGroup.ofAdicCompletion (𝓞 E) E v u.val =
-      IdeleGroup.ofFiniteIdele (𝓞 E) E a.val := by
-    apply Units.ext
-    rw [IdeleGroup.val_ofAdicCompletion_apply, IdeleGroup.coe_ofFiniteIdele,
-      coe_unitsOfAdicCompletion_apply]
-  have hstar : Units.map
-      (finiteAdeleGaloisAction (maximalRealSubfield E) E (complexConj E) : _ →* _) a.val =
-        b.val := by
-    apply Units.ext
-    dsimp only [b]
-    simpa only [Units.coe_map, MonoidHom.coe_ofClass, ← finiteAdeleConj_def,
-      finiteAdeleConj_apply, Units.coe_star] using finiteAdeleGaloisAction_apply
-        (maximalRealSubfield E) E (complexConj E) (a.val : FiniteAdeleRing (𝓞 E) E)
-  rw [finiteComponent_apply, IdeleClassGroup.ofAdicCompletion_apply, ofNormOne_apply_mk, hloc]
-  rw [hψ _ (a / b) (by
-    rw [coe_ideleDivConj_apply, ← ofFiniteIdele_map_finiteAdeleGaloisAction, hstar, ← map_div]
-    rfl)]
+  rw [finiteComponent_apply, IdeleClassGroup.ofAdicCompletion_apply, ofNormOne_apply_mk,
+    hψ _ (a / b) (coe_ideleDivConj_ofAdicCompletion v u.val)]
   simp only [map_div, Finset.prod_div_distrib]
 
 /-- A residue character presentation on the finite integral ideles makes a norm-one pullback
 trivial on all principal local units, even at a place fixed by conjugation. -/
-theorem conductorExponent_ofNormOne_le_one (χ : cmNormOneIdeles E →ₜ* ℂˣ) (hχ)
+theorem conductorExponent_ofNormOne_le_one
+    (χ : normOneIdeles (maximalRealSubfield E) E →ₜ* ℂˣ) (hχ)
     {Q : Finset (HeightOneSpectrum (𝓞 E))}
     (ψ : (w : Q) → (IsLocalRing.ResidueField (w.val.adicCompletionIntegers E))ˣ →* ℂˣ)
-    (hψ : ∀ (x : cmNormOneIdeles E) (z : integralUnits (𝓞 E) E),
+    (hψ : ∀ (x : normOneIdeles (maximalRealSubfield E) E) (z : integralUnits (𝓞 E) E),
       x.val = IdeleGroup.ofFiniteIdele (𝓞 E) E z →
       χ x = ∏ w : Q, ψ w (w.val.integralUnitsReduction z))
     (v : HeightOneSpectrum (𝓞 E)) : (ofNormOne χ hχ).conductorExponent v ≤ 1 := by
@@ -113,10 +100,11 @@ theorem conductorExponent_ofNormOne_le_one (χ : cmNormOneIdeles E →ₜ* ℂˣ
 
 /-- At a selected place whose conjugate is not selected, the local component of the
 pullback on units is precisely the specified residue character. -/
-theorem finiteComponent_ofNormOne_apply_of_mem (χ : cmNormOneIdeles E →ₜ* ℂˣ) (hχ)
+theorem finiteComponent_ofNormOne_apply_of_mem
+    (χ : normOneIdeles (maximalRealSubfield E) E →ₜ* ℂˣ) (hχ)
     {Q : Finset (HeightOneSpectrum (𝓞 E))}
     (ψ : (w : Q) → (IsLocalRing.ResidueField (w.val.adicCompletionIntegers E))ˣ →* ℂˣ)
-    (hψ : ∀ (x : cmNormOneIdeles E) (z : integralUnits (𝓞 E) E),
+    (hψ : ∀ (x : normOneIdeles (maximalRealSubfield E) E) (z : integralUnits (𝓞 E) E),
       x.val = IdeleGroup.ofFiniteIdele (𝓞 E) E z →
       χ x = ∏ w : Q, ψ w (w.val.integralUnitsReduction z))
     (v : Q) (hvc : v.val.conjPlace ∉ Q) (u : (v.val.adicCompletionIntegers E).unitGroup) :
@@ -146,10 +134,11 @@ theorem finiteComponent_ofNormOne_apply_of_mem (χ : cmNormOneIdeles E →ₜ* �
 
 /-- At a selected place whose conjugate is not selected, the norm-one pullback has conductor
 exponent one precisely when that residue character is nontrivial. -/
-theorem conductorExponent_ofNormOne_eq_one_iff (χ : cmNormOneIdeles E →ₜ* ℂˣ) (hχ)
+theorem conductorExponent_ofNormOne_eq_one_iff
+    (χ : normOneIdeles (maximalRealSubfield E) E →ₜ* ℂˣ) (hχ)
     {Q : Finset (HeightOneSpectrum (𝓞 E))}
     (ψ : (w : Q) → (IsLocalRing.ResidueField (w.val.adicCompletionIntegers E))ˣ →* ℂˣ)
-    (hψ : ∀ (x : cmNormOneIdeles E) (z : integralUnits (𝓞 E) E),
+    (hψ : ∀ (x : normOneIdeles (maximalRealSubfield E) E) (z : integralUnits (𝓞 E) E),
       x.val = IdeleGroup.ofFiniteIdele (𝓞 E) E z →
       χ x = ∏ w : Q, ψ w (w.val.integralUnitsReduction z))
     (v : Q) (hvc : v.val.conjPlace ∉ Q) :
