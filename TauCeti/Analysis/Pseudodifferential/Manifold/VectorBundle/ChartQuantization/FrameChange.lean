@@ -139,6 +139,17 @@ theorem cutoffCoordChange_apply_smul_continuousLinearMapAt {ψ ψ' : 𝓓(⟨e.t
     ← t₁.symmL_apply (R := ℂ) hb₁, t₁.symmL_continuousLinearMapAt hb₁,
     t₂.continuousLinearMapAt_apply_of_mem (R := ℂ) hb₂]
 
+omit [ChartedSpace (CoordinateSpace n) M] [T2Space M]
+  [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)] in
+/-- Over the base sets of both frames at `e⁻¹ y`, the inverse `t₂⁻¹` of the frame `t₂` after the
+cut-off transition is the inverse `t₁⁻¹` of the frame `t₁` after the cutoff:
+`t₂⁻¹ (ψ(y) t₂ t₁⁻¹ v) = t₁⁻¹ (ψ(y) v)`. -/
+theorem symmL_cutoffCoordChange_apply (ψ : 𝓓(⟨e.target, e.open_target⟩, ℝ)) {y : CoordinateSpace n}
+    (hy₁ : e.symm y ∈ t₁.baseSet) (hy₂ : e.symm y ∈ t₂.baseSet) (v : V) :
+    t₂.symmL ℂ (e.symm y) (e.cutoffCoordChange t₁ t₂ ψ y v) = t₁.symmL ℂ (e.symm y) (ψ y • v) := by
+  rw [cutoffCoordChange_apply, t₂.symmL_apply_smul hy₂, t₁.symmL_apply_smul hy₁,
+    t₂.symmL_coordChangeL ℂ t₁ ⟨hy₁, hy₂⟩]
+
 variable [FiniteDimensional ℂ V] (he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
 include he
 
@@ -204,13 +215,11 @@ theorem sectionChartQuantization_eq_sectionChartQuantization_frameChange
     e.sectionChartQuantization he t₁ t₁' φ ψ hφ₁ hψ₁ a =
       e.sectionChartQuantization he t₂ t₂' φ' ψ' hφ' hψ'
         (a.frameChange (e.cutoffCoordChange t₁' t₂' φ) (e.cutoffCoordChange t₂ t₁ ψ)
-          (e.contDiff_cutoffCoordChange he hφ₁
-            ((image_mono (tsupport_subset_tsupport_of_forall_eq_one hφφ')).trans hφ'))
-          (e.contDiff_cutoffCoordChange he
-            ((image_mono (tsupport_subset_tsupport_of_forall_eq_one hψψ')).trans hψ') hψ₁)
+          (e.contDiff_cutoffCoordChange he hφ₁ (image_tsupport_subset_of_forall_eq_one hφφ' hφ'))
+          (e.contDiff_cutoffCoordChange he (image_tsupport_subset_of_forall_eq_one hψψ' hψ') hψ₁)
           (e.hasCompactSupport_cutoffCoordChange ψ)) := by
-  have hφ₂ := (image_mono (tsupport_subset_tsupport_of_forall_eq_one hφφ')).trans hφ'
-  have hψ₂ := (image_mono (tsupport_subset_tsupport_of_forall_eq_one hψψ')).trans hψ'
+  have hφ₂ := image_tsupport_subset_of_forall_eq_one hφφ' hφ'
+  have hψ₂ := image_tsupport_subset_of_forall_eq_one hψψ' hψ'
   ext s x
   by_cases hx : x ∈ e.source
   swap
@@ -227,14 +236,10 @@ theorem sectionChartQuantization_eq_sectionChartQuantization_frameChange
   by_cases hφx : φ (e x) = 0
   · simp [hφx]
   have hxφ : e x ∈ tsupport φ := subset_tsupport _ hφx
-  have hmem (U : Set M) (hU : e.symm '' tsupport φ ⊆ U) : x ∈ U :=
-    hU ⟨e x, hxφ, e.left_inv hx⟩
-  have hx₁ := hmem _ hφ₁
-  have hx₂ := hmem _ hφ₂
-  rw [t₁'.symmL_real_smul hx₁, cutoffCoordChange_apply, hφφ' _ hxφ, one_smul, e.left_inv hx,
-    t₁'.coordChangeL_apply (R := ℂ) t₂' ⟨hx₁, hx₂⟩, ← t₁'.symmL_apply (R := ℂ) hx₁,
-    ← t₂'.continuousLinearMapAt_apply_of_mem (R := ℂ) hx₂, t₂'.symmL_real_smul hx₂,
-    t₂'.symmL_continuousLinearMapAt hx₂]
+  have hΦ := symmL_cutoffCoordChange_apply φ (hφ₁ (mem_image_of_mem _ hxφ))
+    (hφ₂ (mem_image_of_mem _ hxφ))
+  rw [e.left_inv hx] at hΦ
+  rw [hφφ' _ hxφ, one_smul, hΦ]
 
 end FrameChange
 

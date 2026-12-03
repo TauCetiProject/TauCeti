@@ -286,20 +286,12 @@ theorem ofReal_mul_cutoffFrameCoeff_of_eq_one (Ψ : C^n⟮I, M; ℝ⟯) (hΨ : t
   · simp [hx]
   · rw [hψΨ x (subset_tsupport _ hx), Complex.ofReal_one, one_mul]
 
-omit [ContMDiffVectorBundle n W F I] in
-/-- On the base set of `t`, the complex-linear inverse `t⁻¹ₓ` commutes with real scalars, for the
-real structure of the fibre given by the bundle. -/
-theorem symmL_real_smul {x : M} (hx : x ∈ t.baseSet) (c : ℝ) (v : W) :
-    t.symmL ℂ x (c • v) = c • t.symmL ℂ x v := by
-  rw [t.symmL_apply (R := ℂ) hx, ← t.symmL_apply (R := ℝ) hx, map_smul, t.symmL_apply (R := ℝ) hx,
-    t.symmL_apply (R := ℂ) hx]
-
 /-- On the base set of `t`, a real cut-off frame section `g t⁻¹ v` is the complex-linear inverse
 `t⁻¹ₓ` applied to `(g x : ℂ) • v`. -/
 theorem cutoffFrameSection_apply_eq_symmL (g : C^n⟮I, M; ℝ⟯) (hg : tsupport g ⊆ t.baseSet) (v : W)
     {x : M} (hx : x ∈ t.baseSet) :
     t.cutoffFrameSection g hg v x = t.symmL ℂ x ((g x : ℂ) • v) := by
-  rw [cutoffFrameSection_apply, Complex.coe_smul, t.symmL_real_smul hx, t.symmL_apply (R := ℂ) hx]
+  rw [cutoffFrameSection_apply, Complex.coe_smul, t.symmL_apply_smul hx, t.symmL_apply (R := ℂ) hx]
 
 /-- A complex-linear functional `φ` on a fibre takes the value `g(x) φ(tₓ⁻¹ v)` on the real cut-off
 frame section `g t⁻¹ v`, also off the base set of `t`, where both sides vanish. -/
