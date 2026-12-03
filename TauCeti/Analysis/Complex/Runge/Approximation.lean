@@ -154,8 +154,7 @@ theorem holomorphicHull_eq_fill {Ω K : Set ℂ}
   have hRunge₁ : IsRungeCompactPair Ω (insert z Ktilde) :=
     isRungeCompactPair_iff.mpr ⟨hΩ, hKt_cpt.insert z,
       insert_subset_iff.mpr ⟨holomorphicHull_subset_left _ _ hz, fillIn_subset hKΩ⟩,
-      (isClosed_fillIn_iff.mp ((fillIn Ω).isClosed_closure K)).insert
-        Complex.one_lt_rank_real_complex (hΩ.sdiff hKt_cpt.isClosed) z⟩
+      (isFilledIn_fillIn Ω K).insert Complex.one_lt_rank_real_complex (hΩ.sdiff hKt_cpt.isClosed) z⟩
   -- Step 2: Separate `z` from `Ktilde` by a `0`/`1` function on disjoint open sets.
   obtain ⟨r, hr, hr_ball⟩ := Metric.isOpen_iff.mp hKt_cpt.isClosed.isOpen_compl z hzKt
   set r' : ℝ := r / 2
@@ -198,8 +197,7 @@ theorem holomorphicHull_eq_fill {Ω K : Set ℂ}
 theorem holomorphicHull_eq_self_iff_isFilledIn {Ω K : Set ℂ}
     (hΩ : IsOpen Ω) (hK : IsCompact K) (hKΩ : K ⊆ Ω) :
     holomorphicHull Ω K = K ↔ IsFilledIn K Ω := by
-  rw [holomorphicHull_eq_fill hΩ hK hKΩ]
-  exact (fillIn Ω).isClosed_iff.symm.trans isClosed_fillIn_iff
+  rw [holomorphicHull_eq_fill hΩ hK hKΩ, fillIn_eq_self_iff_isFilledIn]
 
 /-- For an open set `Ω ⊆ ℂ` and a compact set `K ⊆ ℂ`, `IsRungeCompactPair Ω K` holds if and only
 if `holomorphicHull Ω K = K`. -/

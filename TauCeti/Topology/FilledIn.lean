@@ -43,10 +43,11 @@ Filled compact exhaustions of open sets in proper real normed spaces are constru
   its filled hull.
 * `TauCeti.fillIn`: the closure operator on `Set X` sending `K` to `K` together with all
   connected components of `Ω \ K` having compact closure contained in `Ω`. Its closed sets are the
-  sets filled in `Ω` (`TauCeti.isClosed_fillIn_iff`), so extensivity, monotonicity, idempotence,
-  `fillIn Ω K = K ↔ IsFilledIn K Ω` and minimality among filled-in supersets are the generic
-  `ClosureOperator` API (`le_closure`, `monotone`, `idempotent`, `isClosed_iff`, `closure_min`).
-  See also `TauCeti.fillIn_univ`, `TauCeti.fillIn_subset_filledHull`, and `IsClosed.fillIn`.
+  sets filled in `Ω` (`TauCeti.isClosed_fillIn_iff`), so extensivity, monotonicity, idempotence
+  and minimality among filled-in supersets are the generic `ClosureOperator` API (`le_closure`,
+  `monotone`, `idempotent`, `closure_min`). See also `TauCeti.isFilledIn_fillIn`,
+  `TauCeti.fillIn_eq_self_iff_isFilledIn`, `TauCeti.fillIn_univ`,
+  `TauCeti.fillIn_subset_filledHull`, and `IsClosed.fillIn`.
 * `TauCeti.frontier_connectedComponentIn_sdiff_subset` and
   `TauCeti.connectedComponentIn_sdiff_eq_of_closure_subset`: when `Ω \ K` is open, a connected
   component of `Ω \ K` whose closure lies in `Ω` has frontier in `K` and coincides with the
@@ -93,18 +94,24 @@ noncomputable def fillIn (Ω : Set X) : ClosureOperator (Set X) :=
       closure (connectedComponentIn (Ω \ K) z) ⊆ Ω})
     (IsFilledIn · Ω)
     (fun _ ↦ subset_union_left)
-    (fun K x hx ⟨hcpt, hsub⟩ ↦ by
+    (fun K ↦ by
+      set F : Set X := K ∪ {z | z ∈ Ω \ K ∧
+        IsCompact (closure (connectedComponentIn (Ω \ K) z)) ∧
+        closure (connectedComponentIn (Ω \ K) z) ⊆ Ω}
+      show IsFilledIn F Ω
+      rintro x hx ⟨hcpt, hsub⟩
       have hxΩK : x ∈ Ω \ K := ⟨hx.1, fun h => hx.2 (Or.inl h)⟩
-      refine (fun hC : connectedComponentIn (Ω \ K) x ⊆ connectedComponentIn (Ω \ _) x ↦
-        hx.2 (Or.inr ⟨hxΩK, hcpt.of_isClosed_subset isClosed_closure (closure_mono hC),
-          (closure_mono hC).trans hsub⟩)) ?_
-      refine isPreconnected_connectedComponentIn.subset_connectedComponentIn
-        (mem_connectedComponentIn hxΩK) fun y hy => ⟨(connectedComponentIn_subset _ _ hy).1, ?_⟩
-      rintro (hyK | ⟨-, hycpt, hysub⟩)
-      · exact (connectedComponentIn_subset _ _ hy).2 hyK
-      · have hxy : connectedComponentIn (Ω \ K) y = connectedComponentIn (Ω \ K) x :=
-          (connectedComponentIn_eq hy).symm
-        exact hx.2 (Or.inr ⟨hxΩK, hxy ▸ hycpt, hxy ▸ hysub⟩))
+      -- The component of `x` in `Ω \ K` avoids the filled part, so it lies in `Ω \ F`.
+      have hC : connectedComponentIn (Ω \ K) x ⊆ connectedComponentIn (Ω \ F) x := by
+        refine isPreconnected_connectedComponentIn.subset_connectedComponentIn
+          (mem_connectedComponentIn hxΩK) fun y hy => ⟨(connectedComponentIn_subset _ _ hy).1, ?_⟩
+        rintro (hyK | ⟨-, hycpt, hysub⟩)
+        · exact (connectedComponentIn_subset _ _ hy).2 hyK
+        · have hxy : connectedComponentIn (Ω \ K) y = connectedComponentIn (Ω \ K) x :=
+            (connectedComponentIn_eq hy).symm
+          exact hx.2 (Or.inr ⟨hxΩK, hxy ▸ hycpt, hxy ▸ hysub⟩)
+      exact hx.2 (Or.inr ⟨hxΩK, hcpt.of_isClosed_subset isClosed_closure (closure_mono hC),
+        (closure_mono hC).trans hsub⟩))
     (fun K L hKL hL ↦ by
       rintro z (hzK | ⟨hzΩK, hcpt, hsub⟩)
       · exact hKL hzK
@@ -134,8 +141,18 @@ theorem isClosed_fillIn_iff : (fillIn Ω).IsClosed K ↔ IsFilledIn K Ω :=
   (Iff.rfl)
 
 /-- When `K ⊆ Ω`, `TauCeti.fillIn Ω K` is contained in `Ω`. -/
-theorem fillIn_subset (hKΩ : K ⊆ Ω) : fillIn Ω K ⊆ Ω :=
-  union_subset hKΩ fun _ hz => hz.1.1
+theorem fillIn_subset (hKΩ : K ⊆ Ω) : fillIn Ω K ⊆ Ω := by
+  rw [fillIn_def]
+  exact union_subset hKΩ fun _ hz => hz.1.1
+
+/-- `TauCeti.fillIn Ω K` is always filled in `Ω`. -/
+@[simp]
+theorem isFilledIn_fillIn (Ω K : Set X) : IsFilledIn (fillIn Ω K) Ω :=
+  isClosed_fillIn_iff.mp ((fillIn Ω).isClosed_closure K)
+
+/-- `TauCeti.fillIn Ω K` equals `K` if and only if `K` is filled in `Ω`. -/
+theorem fillIn_eq_self_iff_isFilledIn : fillIn Ω K = K ↔ IsFilledIn K Ω :=
+  (fillIn Ω).isClosed_iff.symm.trans isClosed_fillIn_iff
 
 /-- Filling `K` in the empty ambient set leaves `K` unchanged. -/
 @[simp]
@@ -236,8 +253,8 @@ omit [ProperSpace X] in
 /-- When `Ω \ K` is open in a locally connected pseudometric space, `TauCeti.fillIn Ω K` lies
 inside `TauCeti.filledHull K`. -/
 theorem fillIn_subset_filledHull (hΩK : IsOpen (Ω \ K)) :
-    fillIn Ω K ⊆ filledHull K := by
-  rintro z (hzK | ⟨hz, hcpt, hsub⟩)
+    fillIn Ω K ⊆ filledHull K := fun z hz ↦ by
+  rcases mem_fillIn_iff.mp hz with hzK | ⟨hz, hcpt, hsub⟩
   · exact subset_filledHull hzK
   · exact subset_filledHull_of_frontier_subset (hcpt.isBounded.subset subset_closure)
       (frontier_connectedComponentIn_sdiff_subset hΩK hsub)
@@ -254,7 +271,7 @@ protected theorem _root_.IsClosed.fillIn (hK : IsClosed K) (hΩ : IsOpen Ω) :
   · have hzK : z ∉ K := fun h => hz ((fillIn Ω).le_closure K h)
     refine ⟨connectedComponentIn Kᶜ z, fun w hw hwK' => ?_,
       hK.isOpen_compl.connectedComponentIn, mem_connectedComponentIn hzK⟩
-    rcases hwK' with hwK | ⟨hwΩK, hwcpt, hwsub⟩
+    rcases mem_fillIn_iff.mp hwK' with hwK | ⟨hwΩK, hwcpt, hwsub⟩
     · exact connectedComponentIn_subset Kᶜ z hw hwK
     · have hD : connectedComponentIn (Ω \ K) w = connectedComponentIn Kᶜ z :=
         (connectedComponentIn_sdiff_eq_of_closure_subset (hΩ.sdiff hK) hwΩK hwsub).trans
