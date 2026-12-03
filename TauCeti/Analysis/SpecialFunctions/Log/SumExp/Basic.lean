@@ -17,6 +17,10 @@ preserves log-sum-exp on a nonempty finite set. Choosing the maximum makes every
 at most one and their sum lie between one and the cardinality. These exact real identities
 underlie max-shift stabilization of log-domain algorithms; they assert no floating-point
 error bounds.
+
+Consequently log-sum-exp is a smooth maximum: it lies between the maximum and the maximum plus
+the logarithm of the cardinality (`Finset.sup'_le_log_sum_exp`,
+`Finset.log_sum_exp_le_sup'_add_log_card`).
 -/
 
 public section
@@ -52,5 +56,18 @@ theorem one_le_sum_exp_sub_sup' (s : Finset ι) (hs : s.Nonempty) (f : ι → �
     1 ≤ ∑ i ∈ s, exp (f i - s.sup' hs f) := by
   obtain ⟨i, hi, hmax⟩ := s.exists_mem_eq_sup' hs f
   simpa [hmax] using single_le_sum (fun j _ ↦ exp_nonneg (f j - s.sup' hs f)) hi
+
+/-- Log-sum-exp is at least the maximum. -/
+theorem sup'_le_log_sum_exp (s : Finset ι) (hs : s.Nonempty) (f : ι → ℝ) :
+    s.sup' hs f ≤ log (∑ i ∈ s, exp (f i)) := by
+  rw [s.log_sum_exp_eq_add_log_sum_exp_sub hs f (s.sup' hs f)]
+  exact le_add_of_nonneg_right (log_nonneg (s.one_le_sum_exp_sub_sup' hs f))
+
+/-- Log-sum-exp exceeds the maximum by at most the logarithm of the cardinality. -/
+theorem log_sum_exp_le_sup'_add_log_card (s : Finset ι) (hs : s.Nonempty) (f : ι → ℝ) :
+    log (∑ i ∈ s, exp (f i)) ≤ s.sup' hs f + log s.card := by
+  rw [s.log_sum_exp_eq_add_log_sum_exp_sub hs f (s.sup' hs f)]
+  exact add_le_add_right (log_le_log (zero_lt_one.trans_le (s.one_le_sum_exp_sub_sup' hs f))
+    (s.sum_exp_sub_sup'_le_card hs f)) _
 
 end Finset
