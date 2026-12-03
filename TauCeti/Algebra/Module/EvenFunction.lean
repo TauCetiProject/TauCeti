@@ -32,11 +32,16 @@ noncomputable def evenPart (K X : Type*) [CommRing K] [Invertible (2 : K)] [Neg 
     Module.End K (X → K) :=
   halfOneAdd K (LinearMap.funLeft K K (fun x : X ↦ -x))
 
+/-- The even projector is the half-sum of the identity and pullback by negation. -/
+theorem evenPart_def (K X : Type*) [CommRing K] [Invertible (2 : K)] [Neg X] :
+    evenPart K X = halfOneAdd K (LinearMap.funLeft K K (fun x : X ↦ -x)) := by
+  rfl
+
 /-- The even part at `x` is the mean of the values at `x` and `-x`. -/
 @[simp]
 theorem evenPart_apply {K X : Type*} [CommRing K] [Invertible (2 : K)] [Neg X] (f : X → K) (x : X) :
     evenPart K X f x = ⅟(2 : K) * (f x + f (-x)) := by
-  rw [evenPart, halfOneAdd_def]
+  rw [evenPart_def, halfOneAdd_def]
   simp only [LinearMap.smul_apply, Pi.smul_apply, LinearMap.add_apply, Pi.add_apply,
     one_apply_eq_self, LinearMap.funLeft_apply, smul_eq_mul]
 
@@ -45,7 +50,7 @@ theorem evenPart_apply {K X : Type*} [CommRing K] [Invertible (2 : K)] [Neg X] (
 theorem evenPart_eq_self_iff {K X : Type*} [CommRing K] [Invertible (2 : K)] [Neg X]
     {f : X → K} : evenPart K X f = f ↔ f.Even := by
   have hfixed : evenPart K X f = f ↔ LinearMap.funLeft K K (fun x : X ↦ -x) f = f := by
-    rw [evenPart]
+    rw [evenPart_def]
     simpa only [Module.End.smul_def] using
       (halfOneAdd_smul_eq_self_iff K (ω := LinearMap.funLeft K K (fun x : X ↦ -x)) (m := f))
   simp only [hfixed, funext_iff, LinearMap.funLeft_apply, Function.Even]
@@ -55,7 +60,7 @@ theorem evenPart_eq_self_iff {K X : Type*} [CommRing K] [Invertible (2 : K)] [Ne
 theorem evenPart_eq_zero_iff {K X : Type*} [CommRing K] [Invertible (2 : K)] [Neg X]
     {f : X → K} : evenPart K X f = 0 ↔ f.Odd := by
   have hzero : evenPart K X f = 0 ↔ LinearMap.funLeft K K (fun x : X ↦ -x) f = -f := by
-    rw [evenPart]
+    rw [evenPart_def]
     simpa only [Module.End.smul_def] using
       (halfOneAdd_smul_eq_zero_iff K (ω := LinearMap.funLeft K K (fun x : X ↦ -x)) (m := f))
   simp only [hzero, funext_iff, LinearMap.funLeft_apply, Pi.neg_apply, Function.Odd]
@@ -68,6 +73,7 @@ theorem isIdempotentElem_evenPart {K X : Type*} [CommRing K] [Invertible (2 : K)
   have hsq : pullback * pullback = 1 := by
     ext g x
     simp only [pullback, mul_apply_eq_comp, LinearMap.funLeft_apply, neg_neg, one_apply_eq_self]
+  rw [evenPart_def]
   exact isIdempotentElem_halfOneAdd K hsq
 
 /-- Applying `evenPart` twice is the same as applying it once when negation is involutive. -/
