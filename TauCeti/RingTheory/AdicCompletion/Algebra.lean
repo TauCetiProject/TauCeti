@@ -115,6 +115,19 @@ theorem algebraMap_mem_map_pow_iff (n : ℕ) {x : R} :
     simp [algebraMap_apply, Ideal.Quotient.eq_zero_iff_mem, hy]
   simpa [algebraMap_apply, Ideal.Quotient.eq_zero_iff_mem] using hker h
 
+/-- Every projection of an element of an extended ideal has a representative in the
+original ideal. No finite generation of the completion ideal is needed. -/
+theorem exists_mem_mk_eq_evalₐ {K : Ideal R} {x : AdicCompletion I R}
+    (hx : x ∈ K.map (algebraMap R (AdicCompletion I R))) (e : ℕ) :
+    ∃ a ∈ K, Ideal.Quotient.mk (I ^ e) a = evalₐ I e x := by
+  apply (Ideal.mem_map_iff_of_surjective (Ideal.Quotient.mk (I ^ e))
+    Ideal.Quotient.mk_surjective).mp
+  have h := Ideal.mem_map_of_mem (evalₐ I e).toRingHom hx
+  have heq : (evalₐ I e).toRingHom.comp (algebraMap R (AdicCompletion I R)) =
+      Ideal.Quotient.mk (I ^ e) := RingHom.ext (evalₐ_of I e)
+  rw [Ideal.map_map, heq] at h
+  exact h
+
 /-- For a finitely generated ideal `I`, every element of the adic completion is congruent modulo
 the extension of `I ^ n` to the image of an element of `R`. -/
 theorem exists_sub_algebraMap_mem_map_pow (fg : I.FG) (n : ℕ) (x : AdicCompletion I R) :
