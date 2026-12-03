@@ -156,8 +156,8 @@ private theorem complexProjectionAux_I_smul (v : ι × Fin (Module.finrank ℝ F
     A.complexProjectionAux (Complex.I • v) = Complex.I • A.complexProjectionAux v := by
   ext1 k
   have h : -Complex.I • v = -(Complex.I • v) := neg_smul Complex.I v
-  simp only [complexProjectionAux_apply, Pi.smul_apply, smul_smul, h, map_neg, smul_add]
-  simp
+  simp only [complexProjectionAux_apply, Pi.smul_apply, smul_smul, h, map_neg, smul_add, neg_mul,
+    I_mul_I, neg_neg, one_smul, smul_neg, neg_smul]
   abel
 
 /-- The **projection onto the localizations of complex functionals**: a tuple `v` of tempered
@@ -220,6 +220,21 @@ theorem complexProjection_eq_self_iff {v : ι × Fin (Module.finrank ℝ F) → 
   rintro ⟨T₁, T₂, rfl⟩
   exact A.complexProjection_localization T₁ T₂
 
+/-- Let `v x` be a tuple of tempered distributions depending on a parameter `x` in a topological
+space, such that each value `v x k ψ` on a Schwartz function depends continuously on `x`. Then each
+value of the projection of `v x` on a Schwartz function depends continuously on `x`. -/
+theorem continuous_complexProjection_apply {X : Type*} [TopologicalSpace X]
+    (v : X → ι × Fin (Module.finrank ℝ F) → 𝓢'(E, ℂ))
+    (hv : ∀ k (ψ : 𝓢(E, ℂ)), Continuous fun x ↦ v x k ψ) (k : ι × Fin (Module.finrank ℝ F))
+    (ψ : 𝓢(E, ℂ)) : Continuous fun x ↦ A.complexProjection (v x) k ψ := by
+  simp only [complexProjection_apply, add_apply, smul_apply, smul_eq_mul]
+  exact (A.continuous_localization_reconstruction_apply v hv k ψ).add (continuous_const.mul
+    (A.continuous_localization_reconstruction_apply (fun x ↦ -Complex.I • v x)
+      (fun l ψ ↦ by
+        simp only [Pi.smul_apply, smul_apply, smul_eq_mul]
+        exact continuous_const.mul (hv l ψ))
+      k ψ))
+
 end Projection
 
 variable [MeasurableSpace E] [BorelSpace E]
@@ -268,13 +283,10 @@ variable (s p)
 theorem isClosed_complexBesselPotentialSpace :
     IsClosed (A.complexBesselPotentialSpace s p :
       Set (ι × Fin (Module.finrank ℝ F) → H^{s, p}(E, ℂ))) := by
-  have hv (c : ℂ) (k : ι × Fin (Module.finrank ℝ F)) (ψ : 𝓢(E, ℂ)) :
-      Continuous fun u : ι × Fin (Module.finrank ℝ F) → H^{s, p}(E, ℂ) ↦
-        (c • fun l ↦ (u l).toDistr) k ψ :=
+  have hv (k : ι × Fin (Module.finrank ℝ F)) (ψ : 𝓢(E, ℂ)) :
+      Continuous fun u : ι × Fin (Module.finrank ℝ F) → H^{s, p}(E, ℂ) ↦ (u k).toDistr ψ :=
     (ContinuousEvalConst.continuous_eval_const (F := 𝓢'(E, ℂ)) ψ).comp
-      ((BesselPotentialSpace.continuous_toDistr.comp
-        (continuous_apply (A := fun _ : ι × Fin (Module.finrank ℝ F) ↦ H^{s, p}(E, ℂ))
-          k)).const_smul c)
+      (BesselPotentialSpace.continuous_toDistr.comp (continuous_apply k))
   have h : (A.complexBesselPotentialSpace s p :
       Set (ι × Fin (Module.finrank ℝ F) → H^{s, p}(E, ℂ))) =
       ⋂ k, ⋂ ψ : 𝓢(E, ℂ), {u | A.complexProjection (fun l ↦ (u l).toDistr) k ψ =
@@ -284,24 +296,9 @@ theorem isClosed_complexBesselPotentialSpace :
       funext_iff]
     exact forall_congr' fun k ↦ DFunLike.ext_iff
   rw [h]
-  refine isClosed_iInter fun k ↦ isClosed_iInter fun ψ ↦ isClosed_eq ?_ ?_
-  · have h₁ := A.continuous_localization_reconstruction_apply
-      (fun u : ι × Fin (Module.finrank ℝ F) → H^{s, p}(E, ℂ) ↦ (1 : ℂ) • fun l ↦ (u l).toDistr)
-      (hv 1) k ψ
-    have h₂ := A.continuous_localization_reconstruction_apply
-      (fun u : ι × Fin (Module.finrank ℝ F) → H^{s, p}(E, ℂ) ↦ -Complex.I • fun l ↦ (u l).toDistr)
-      (hv (-Complex.I)) k ψ
-    have e : (fun u : ι × Fin (Module.finrank ℝ F) → H^{s, p}(E, ℂ) ↦
-        A.complexProjection (fun l ↦ (u l).toDistr) k ψ) = fun u ↦
-          A.localization k.1 k.2 (A.reconstruction ((1 : ℂ) • fun l ↦ (u l).toDistr)) ψ +
-            Complex.I * A.localization k.1 k.2
-              (A.reconstruction (-Complex.I • fun l ↦ (u l).toDistr)) ψ := by
-      funext u
-      rw [complexProjection_apply, one_smul]
-      simp only [add_apply, smul_apply, smul_eq_mul]
-    rw [e]
-    exact h₁.add (continuous_const.mul h₂)
-  · simpa using hv 1 k ψ
+  exact isClosed_iInter fun k ↦ isClosed_iInter fun ψ ↦ isClosed_eq
+    (A.continuous_complexProjection_apply
+      (fun (u : ι × Fin (Module.finrank ℝ F) → H^{s, p}(E, ℂ)) l ↦ (u l).toDistr) hv k ψ) (hv k ψ)
 
 instance : CompleteSpace (A.complexBesselPotentialSpace s p) :=
   (A.isClosed_complexBesselPotentialSpace s p).completeSpace_coe
@@ -499,10 +496,8 @@ private theorem sumSpaceEmbed_sumLift_component (k : ι × Fin (Module.finrank �
       ((𝓗).sndToSum ∘L A.component s₁ p₁ k) (A.component_compatible k) u) =
         (𝓒).sumSpaceEmbed u k := by
   obtain ⟨x₀, x₁, rfl⟩ := (𝓒).exists_fstToSum_add_sndToSum_eq u
-  rw [map_add, (𝓒).sumLift_fstToSum ((𝓗).fstToSum ∘L A.component s₀ p₀ k)
-    ((𝓗).sndToSum ∘L A.component s₁ p₁ k) (A.component_compatible k),
-    (𝓒).sumLift_sndToSum ((𝓗).fstToSum ∘L A.component s₀ p₀ k)
-    ((𝓗).sndToSum ∘L A.component s₁ p₁ k) (A.component_compatible k)]
+  rw [map_add, (𝓒).sumLift_fstToSum _ _ (A.component_compatible k),
+    (𝓒).sumLift_sndToSum _ _ (A.component_compatible k)]
   simp [component_apply]
 
 /-- The element of `H^{s,p}_ℂ` reconstructed from a single entry `x ∈ H^{s,p}(E, ℂ)` in the slot
@@ -544,16 +539,10 @@ private theorem sumSpaceEmbed_sumLift_single [DecidableEq ι] (k : ι × Fin (Mo
       (A.single_compatible hp₀ hp₀_top hp₁ hp₁_top k) z) =
         A.complexProjection (Pi.single k ((𝓗).sumSpaceEmbed z)) := by
   obtain ⟨a, b, rfl⟩ := (𝓗).exists_fstToSum_add_sndToSum_eq z
-  rw [map_add, (𝓗).sumLift_fstToSum ((𝓒).fstToSum ∘L A.single s₀ hp₀ hp₀_top k)
-    ((𝓒).sndToSum ∘L A.single s₁ hp₁ hp₁_top k) (A.single_compatible hp₀ hp₀_top hp₁ hp₁_top k),
-    (𝓗).sumLift_sndToSum ((𝓒).fstToSum ∘L A.single s₀ hp₀ hp₀_top k)
-    ((𝓒).sndToSum ∘L A.single s₁ hp₁ hp₁_top k) (A.single_compatible hp₀ hp₀_top hp₁ hp₁_top k)]
-  simp only [map_add, ContinuousLinearMap.comp_apply, CompatibleCouple.sumSpaceEmbed_fstToSum,
-    CompatibleCouple.sumSpaceEmbed_sndToSum, CompatibleCouple.besselPotentialSpace_embed₀_apply,
-    CompatibleCouple.besselPotentialSpace_embed₁_apply, Pi.single_add]
+  rw [map_add, (𝓗).sumLift_fstToSum _ _ (A.single_compatible hp₀ hp₀_top hp₁ hp₁_top k),
+    (𝓗).sumLift_sndToSum _ _ (A.single_compatible hp₀ hp₀_top hp₁ hp₁_top k)]
   ext1 l
-  rw [Pi.add_apply, Pi.add_apply, complexBesselPotentialCouple_embed₀_apply,
-    complexBesselPotentialCouple_embed₁_apply, toDistr_single_apply, toDistr_single_apply]
+  simp [toDistr_single_apply, Pi.single_add]
 
 end Morphisms
 
