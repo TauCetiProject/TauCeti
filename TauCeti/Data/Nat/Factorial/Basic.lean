@@ -52,12 +52,6 @@ end TauCeti
 
 namespace Nat
 
-/-- A multichoose coefficient weighted by the two factorials is a factorial. -/
-theorem multichoose_mul_factorial_mul_factorial (m k : ℕ) :
-    (m + 1).multichoose k * (m.factorial * k.factorial) = (m + k).factorial := by
-  have htop : m + 1 + k - 1 = m + k := by omega
-  rw [Nat.multichoose_eq, htop, ← mul_assoc, Nat.add_choose_mul_factorial_mul_factorial]
-
 /-- A square is the second falling factorial plus the number itself: `n ^ 2 = (n)₂ + n`. -/
 theorem sq_eq_descFactorial_two_add (n : ℕ) : n ^ 2 = n.descFactorial 2 + n := by
   cases n <;> simp [Nat.pow_two, succ_mul]
