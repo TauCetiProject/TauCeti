@@ -396,6 +396,21 @@ theorem weightSpace_comp_ker_map_subtype_one (ρ : Representation k G V) {H : Su
     ← weightSpace_comp_toSubmonoid_subtype_one]
   exact ρ.weightSpace_comp_map_subtype_one H.subtype red.ker.toSubmonoid
 
+private theorem conj_mem_bot_one {k Q : Type*} [CommSemiring k] [Group Q]
+    (q : Q) (x : (⊥ : Subgroup Q)) :
+    ∃ x' : (⊥ : Subgroup Q), q⁻¹ * x * q = x' ∧
+      (1 : (⊥ : Subgroup Q) →* k) x' = (1 : (⊥ : Subgroup Q) →* k) x :=
+  ⟨1, by simp [Subgroup.mem_bot.mp x.property], rfl⟩
+
+/-- Elements of `H` preserve the invariants of `red.ker.map H.subtype`. -/
+theorem apply_mem_weightSpace_comp_ker_map_subtype_one (ρ : Representation k G V) {H : Subgroup G}
+    (red : H →* Q) (h : H) {v : V}
+    (hv : v ∈ weightSpace (ρ.comp (red.ker.map H.subtype).subtype) 1) :
+    ρ h v ∈ weightSpace (ρ.comp (red.ker.map H.subtype).subtype) 1 := by
+  rw [ρ.weightSpace_comp_ker_map_subtype_one red] at hv ⊢
+  exact apply_mem_weightSpace_comp_subgroupComap (ρ.comp H.subtype) red (1 : (⊥ : Subgroup Q) →* k)
+    (g := h) (conj_mem_bot_one (red h)) hv
+
 /-- The quotient representation of `Q` on the invariants of `red.ker.map H.subtype`, induced by a
 surjective homomorphism `red : H →* Q` from a subgroup `H ≤ G`. -/
 noncomputable def weightSpaceQuotient (ρ : Representation k G V) {H : Subgroup G}
@@ -407,7 +422,7 @@ noncomputable def weightSpaceQuotient (ρ : Representation k G V) {H : Subgroup 
       weightSpace (ρ.comp (red.ker.map H.subtype).subtype) 1 :=
     LinearEquiv.ofEq _ _ (ρ.weightSpace_comp_ker_map_subtype_one red).symm
   let ρ' := Representation.weightSpaceLift (ρ.comp H.subtype) red (1 : (⊥ : Subgroup Q) →* k)
-    (MonoidHom.id Q) hred fun _ h ↦ ⟨1, by simp [Subgroup.mem_bot.mp h.property], rfl⟩
+    (MonoidHom.id Q) hred conj_mem_bot_one
   (e.conjAlgEquiv k : Module.End k _ →* Module.End k _).comp ρ'
 
 /-- Evaluating `ρ.weightSpaceQuotient red hred` at `q : Q` agrees with applying `ρ` to any lift
@@ -420,7 +435,7 @@ theorem weightSpaceQuotient_apply (ρ : Representation k G V) {H : Subgroup G}
     LinearEquiv.conjAlgEquiv_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     LinearEquiv.coe_ofEq_apply]
   rw [Representation.weightSpaceLift_apply (ρ.comp H.subtype) red (1 : (⊥ : Subgroup Q) →* k)
-    (MonoidHom.id Q) hred (fun _ k ↦ ⟨1, by simp [Subgroup.mem_bot.mp k.property], rfl⟩) q _ hh]
+    (MonoidHom.id Q) hred conj_mem_bot_one q _ hh]
   simp only [MonoidHom.comp_apply, Subgroup.coe_subtype, LinearEquiv.ofEq_symm,
     LinearEquiv.coe_ofEq_apply]
 

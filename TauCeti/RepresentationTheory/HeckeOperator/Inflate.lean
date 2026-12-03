@@ -83,8 +83,12 @@ theorem heckeOperator_extend_apply_eq_sum (ρ : Representation A G W) {H : Subgr
   have hinj : Set.InjOn (fun q ↦ ((r q : G) : G ⧸ N)) s := by
     intro q₁ hq₁ q₂ hq₂ hEq
     obtain ⟨k, hk, hmul⟩ := QuotientGroup.eq.mp hEq
-    have hker : red ((r q₁)⁻¹ * r q₂) = 1 :=
-      (Subtype.ext hmul.symm : (r q₁)⁻¹ * r q₂ = k) ▸ MonoidHom.mem_ker.mp hk
+    have hEqH : (r q₁)⁻¹ * r q₂ = k := by
+      ext
+      simpa using hmul.symm
+    have hker : red ((r q₁)⁻¹ * r q₂) = 1 := by
+      rw [hEqH]
+      exact MonoidHom.mem_ker.mp hk
     simpa [hr q₁ hq₁, hr q₂ hq₂, inv_mul_eq_one] using hker
   have hcov : ∀ g : G, Function.extend H.subtype (f ∘ red) 0 g ≠ 0 →
       ∃ q ∈ s, ((r q : G) : G ⧸ N) = g := by
@@ -135,8 +139,6 @@ theorem heckeOperator_extend_apply_mem_weightSpace (ρ : Representation A G W) {
   rw [ρ.heckeOperator_extend_apply_eq_sum red a.coeff hv hr
     (fun h hh ↦ Finset.mem_filter.mpr ⟨Finsupp.mem_support_iff.mpr hh, ⟨h, rfl⟩⟩)]
   refine Submodule.sum_mem _ fun q _ ↦ Submodule.smul_mem _ _ ?_
-  rw [ρ.weightSpace_comp_ker_map_subtype_one red] at hv ⊢
-  exact apply_mem_weightSpace_comp_subgroupComap (ρ.comp H.subtype) red (1 : (⊥ : Subgroup Q) →* A)
-    (g := r q) (fun h ↦ ⟨1, by simp [Subgroup.mem_bot.mp h.property], rfl⟩) hv
+  exact ρ.apply_mem_weightSpace_comp_ker_map_subtype_one red (r q) hv
 
 end Representation
