@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.DG.Twisted.Invertible
-public import TauCeti.RingTheory.GradedAlgebra.Basic
+public import TauCeti.RingTheory.GradedAlgebra.Homogeneous.Units
 
 /-!
 # Gauge transformations of twisting cocycles
@@ -19,7 +19,7 @@ zero which are cycles, `d (u x) = 0`. Conjugating `m` by the diagonal matrix of 
 
 gives again a twisting cocycle (`TauCeti.TwistingCocycle.gauge`). The degrees are unchanged, and
 the twisting equation is conjugated term by term: `u⁻¹` is again a cycle of degree zero
-(`TauCeti.IsDGAlgebra.map_val_inv_eq_zero`, `TauCeti.GradedAlgebra.val_inv_mem_zero`), so the
+(`TauCeti.IsDGAlgebra.map_val_inv_eq_zero`, `Units.val_inv_mem_graded`), so the
 Leibniz rule gives `d ((u x)⁻¹ * m x y * u y) = (u x)⁻¹ * d (m x y) * u y`, and the inner factors
 `u z * (u z)⁻¹` of the products cancel. The trivial gauge does nothing
 (`TauCeti.TwistingCocycle.gauge_one`) and gauges compose (`TauCeti.TwistingCocycle.gauge_gauge`).
@@ -30,13 +30,13 @@ matrix of the inverses. So the twisted complexes of `mP` and `mQ` are isomorphic
 differential graded right module, by `α ⊗ x ↦ (α · u x) ⊗ x`
 (`TauCeti.TwistingCocycle.twistedCochainComplexIsoOfUnits`).
 
-The main instance is a change of orientations. With integral coefficients, reversing the
-orientations attached to some of the generators, for instance of the unstable manifolds of some
-critical points, multiplies the orientation of the space of trajectories from `x` to `y` by
-`ε x * ε y` for signs `ε : P → ℤˣ`. The twisting cocycle changes by the gauge `ε`, since
-`ε⁻¹ = ε`, and the twisted complex only changes up to the isomorphism of signs
-`α ⊗ x ↦ ε x • α ⊗ x`. This is the statement that reversing the orientation of one generator
-changes the complex by an isomorphism. Units that are not scalars occur as well: read in the group
+The intended main instance is a change of orientations. With integral coefficients, reversing
+the orientations attached to some of the generators, for instance of the unstable manifolds of
+some critical points, is expected to multiply the orientation of the space of trajectories from
+`x` to `y` by `ε x * ε y` for signs `ε : P → ℤˣ`; this geometric input is not formalized here. If
+two twisting cocycles differ by such signs, they differ by the gauge `ε`, since `ε⁻¹ = ε`, and
+their twisted complexes are isomorphic by the isomorphism of signs `α ⊗ x ↦ ε x • α ⊗ x`. Units
+that are not scalars occur as well: read in the group
 ring `R[π₁]`, changing the tree through which the Barraud–Cornea cocycle of the circle is evaluated
 multiplies its entry from the maximum to the minimum on the right by `t⁻¹`, the gauge by `1` at the
 maximum and `t⁻¹` at the minimum
@@ -90,10 +90,10 @@ def gauge (h : IsDGAlgebra 𝒜 d) (m : TwistingCocycle 𝒜 d P ind) (u : P →
   m x y := ((u x)⁻¹ : Aˣ) * m.m x y * u y
   mem_graded x y := by
     simpa using SetLike.mul_mem_graded
-      (SetLike.mul_mem_graded (GradedAlgebra.val_inv_mem_zero 𝒜 (hu x)) (m.mem_graded x y)) (hu y)
+      (SetLike.mul_mem_graded ((u x).val_inv_mem_graded (hu x)) (m.mem_graded x y)) (hu y)
   twisting x y := by
     rw [h.toIsNonUnitalDGAlgebra.leibniz_of_map_eq_zero _ (hdu y),
-      h.toIsNonUnitalDGAlgebra.leibniz_of_mem_zero (GradedAlgebra.val_inv_mem_zero 𝒜 (hu x)),
+      h.toIsNonUnitalDGAlgebra.leibniz_of_mem_zero (by simpa using (u x).val_inv_mem_graded (hu x)),
       h.map_val_inv_eq_zero (hdu x), zero_mul, zero_add, m.twisting, Finset.mul_sum,
       Finset.sum_mul]
     refine Finset.sum_congr rfl fun z _ ↦ ?_
@@ -216,7 +216,7 @@ theorem twistedCochainComplexIsoOfUnits_inv (u : P → Aˣ) (hu : ∀ x, (u x : 
     (hdu : ∀ x, d (u x) = 0) (hm : ∀ x y, mQ.m x y = ((u x)⁻¹ : Aˣ) * mP.m x y * u y)
     (hM : IsDGRightModule h ℳ dM) :
     (twistedCochainComplexIsoOfUnits u hu hdu hm hM).inv =
-      (ofUnits u⁻¹ (fun x ↦ GradedAlgebra.val_inv_mem_zero 𝒜 (hu x))
+      (ofUnits u⁻¹ (fun x ↦ by simpa using (u x).val_inv_mem_graded (hu x))
         (fun x ↦ h.map_val_inv_eq_zero (hdu x))
         (fun x y ↦ by simp [hm, mul_assoc])).continuationHom hM :=
   (continuationIso_inv ..).trans <| congrArg (continuationHom · hM) <|

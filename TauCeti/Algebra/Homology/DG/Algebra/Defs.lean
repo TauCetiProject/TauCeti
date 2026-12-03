@@ -52,7 +52,8 @@ its degree alone.
 * `TauCeti.IsNonUnitalDGAlgebra.leibniz_of_mem_zero` specializes the Leibniz rule when the left
   factor has degree zero.
 * `TauCeti.IsDGAlgebra.map_one_eq_zero` and `TauCeti.IsDGAlgebra.map_algebraMap`: the differential
-  annihilates the unit and, more generally, the image of the ground ring.
+  annihilates the unit and, more generally, the image of the ground ring;
+  `TauCeti.IsDGAlgebra.map_val_unitsMap_algebraMap` is the case of a unit of the ground ring.
 * `TauCeti.IsDGAlgebra.map_val_inv_eq_zero`: the inverse of a unit which is a cycle is a cycle.
 * `TauCeti.IsDGAlgebra.neg`: the negative of a differential is a differential.
 * `TauCeti.IsDGAlgebra.map_list_prod_ofFn`: the differential of an ordered product of homogeneous
@@ -176,6 +177,12 @@ theorem map_one_eq_zero (h : IsDGAlgebra 𝒜 d) : d 1 = 0 :=
 /-- The differential of a differential graded algebra annihilates the image of the ground ring. -/
 theorem map_algebraMap (h : IsDGAlgebra 𝒜 d) (r : R) : d (algebraMap R A r) = 0 :=
   map_algebraMap_of_leibniz 𝒜 h.leibniz r
+
+/-- The differential annihilates the image of a unit of the ground ring. -/
+theorem map_val_unitsMap_algebraMap (h : IsDGAlgebra 𝒜 d) (r : Rˣ) :
+    d (Units.map (algebraMap R A).toMonoidHom r : A) = 0 := by
+  rw [Units.coe_map]
+  exact h.map_algebraMap r
 
 /-- The inverse of a unit which is a cycle is a cycle: `d (u⁻¹ u) = d (u⁻¹) u` vanishes. -/
 theorem map_val_inv_eq_zero (h : IsDGAlgebra 𝒜 d) {u : Aˣ} (hu : d u = 0) :

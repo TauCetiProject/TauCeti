@@ -18,14 +18,15 @@ Let `S` be a twisting chain system on spaces `M x y` with composition maps `ι`
 twisting sum of `(x, y)` the coefficients of the two factors through `z` multiply to
 `(u x)⁻¹ * u z * (u z)⁻¹ * u y = (u x)⁻¹ * u y`.
 
-For signs `ε : P → ℤˣ` this is the effect of a change of orientations: if the orientation of each
-space `M x y` is multiplied by `ε x * ε y`, as when the orientation of the unstable manifold of each
-critical point `x` of a Morse function is multiplied by `ε x`, the relative fundamental classes
-are multiplied by `ε x * ε y`, and a chain system representing the old classes is carried to one
-representing the new classes (`TauCeti.TwistingChainSystem.IsRepresenting.gauge`). The
-orientation relation (5.11) of Barraud, Damian, Humilière and Oancea, which compares the boundary
-orientation of a face `M x z × M z y` with its product orientation through the sign
-`(-1) ^ (ind x - ind z)`, is preserved by such a change, since the factor `ε z` appears twice.
+A chain system representing classes `μ x y` is carried to one representing the rescaled classes
+`((u x)⁻¹ * u y) • μ x y` (`TauCeti.TwistingChainSystem.IsRepresenting.gauge`). For signs
+`ε : P → ℤˣ` this is the intended effect of a change of orientations: if the orientation of each
+space `M x y` is multiplied by `ε x * ε y`, as is expected when the orientation of the unstable
+manifold of each critical point `x` of a Morse function is multiplied by `ε x`, then the relative
+fundamental classes are multiplied by `ε x * ε y`. That geometric input is not formalized here.
+The orientation relation (5.11) of Barraud, Damian, Humilière and Oancea, which compares the
+boundary orientation of a face `M x z × M z y` with its product orientation through the sign
+`(-1) ^ (ind x - ind z)`, is compatible with such a change, since the factor `ε z` appears twice.
 
 Pushed forward along multiplicative evaluation maps, the gauge transformation of a chain system is
 the gauge transformation of its twisting cocycle by the images of the units in the chain algebra
@@ -116,12 +117,8 @@ theorem twistingCocycle_gauge (S : TwistingChainSystem ind ι R) (u : P → Rˣ)
     (S.gauge u).twistingCocycle q hq =
       (S.twistingCocycle q hq).gauge (cubicalChain_isDGAlgebra G R)
         (fun x ↦ Units.map (algebraMap R (normalizedCubicalChainAlgebra G R)).toMonoidHom (u x))
-        (fun x ↦ by
-          rw [Units.coe_map]
-          exact SetLike.algebraMap_mem_graded (R := normalizedCubicalChainAlgebra G R) _ (u x : R))
-        (fun x ↦ by
-          rw [Units.coe_map]
-          exact (cubicalChain_isDGAlgebra G R).map_algebraMap (u x : R)) :=
+        (fun x ↦ (u x).val_map_algebraMap_mem_graded (A := normalizedCubicalChainAlgebra G R) _)
+        (fun x ↦ (cubicalChain_isDGAlgebra G R).map_val_unitsMap_algebraMap (u x)) :=
   TwistingCocycle.ext fun x y ↦ by
     rw [TwistingCocycle.gauge_m, twistingCocycle_m, twistingCocycle_m, gauge_chain, map_smul]
     -- The scalar action of `R` is multiplication by the central image of `R`. `Algebra.smul_def`
@@ -129,8 +126,8 @@ theorem twistingCocycle_gauge (S : TwistingChainSystem ind ι R) (u : P → Rˣ)
     -- with the scalar action of its algebra structure.
     have hs (c : R) (a : normalizedCubicalChainAlgebra G R) : c • a = algebraMap R _ c * a :=
       Algebra.smul_def c a
-    rw [hs, Units.coe_map, Units.coe_map_inv, RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass,
-      _root_.map_mul, _root_.mul_assoc, Algebra.commutes (u y : R), ← _root_.mul_assoc]
+    rw [hs]
+    simp [Algebra.right_comm]
 
 end TwistingChainSystem
 
@@ -145,8 +142,7 @@ variable {M : P → P → TopCat.{u}} {ι : ∀ x y z, C(M x y × M y z, M x z)}
 
 /-- **A gauge transformation of a representing chain system represents the rescaled classes**: if
 `S` represents the classes `μ x y`, then its gauge transformation by `u` represents the classes
-`((u x)⁻¹ * u y) • μ x y`. For signs `u x = ε x` these are the relative fundamental classes for the
-orientations multiplied by `ε x * ε y`. -/
+`((u x)⁻¹ * u y) • μ x y`. -/
 theorem TwistingChainSystem.IsRepresenting.gauge {S : TwistingChainSystem ind ι k}
     {μ : ∀ x y, ((TopPair.ofSubset (A x y)).cubicalChainComplex k).homology
       (ind x - ind y - 1).toNat} (hS : S.IsRepresenting A μ) (u : P → kˣ) :
