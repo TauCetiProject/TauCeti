@@ -120,10 +120,8 @@ private theorem alternatingMap_detForm
   obtain ⟨p⟩ := s.nonempty_P x
   refine AlternatingMap.ext fun v ↦ ?_
   -- Every vector of the fibre is a class `[p, ψ]` in the frame `p`.
-  obtain ⟨ψ, rfl⟩ : ∃ ψ : Fin 2 → o.HalfSpinModel hQ b ρ hρ ε,
-      (fun i ↦ AssociatedBundle.mk SpinC p (ψ i)) = v :=
-    ⟨fun i ↦ ((AssociatedBundle.mk_bijective (G := SpinC) p).2 (v i)).choose,
-      funext fun i ↦ ((AssociatedBundle.mk_bijective (G := SpinC) p).2 (v i)).choose_spec⟩
+  obtain ⟨ψ, rfl⟩ := (AssociatedBundle.mk_bijective (G := SpinC) p).2.comp_left v
+  dsimp only [Function.comp_def]
   rw [AssociatedBundle.alternatingMap_mk (detForm_smul h₂ ω), halfSpinorDetAlternatingMap_mk,
     detForm_apply]
 
@@ -178,13 +176,11 @@ theorem halfSpinorDetDiffeomorph_symm_apply
     (z : TotalSpace (DeterminantModel 4) s.determinantLine) :
     (halfSpinorDetDiffeomorph (IB := IB) k h₂ s hω).symm z =
       ⟨z.proj, (DetBundle.linearEquiv ℂ _ _ z.proj).symm
-        (LinearEquiv.ofEq _ _ (congrArg (⋀[ℂ]^· (s.halfSpinorBundle o hQ b ρ hρ ε z.proj))
-          (Orientation.HalfSpinModel.toEigenspace.finrank_eq.trans h₂)).symm
+        ((LinearEquiv.ofEq _ _ (congrArg (⋀[ℂ]^· (s.halfSpinorBundle o hQ b ρ hρ ε z.proj))
+          (Orientation.HalfSpinModel.toEigenspace.finrank_eq.trans h₂))).symm
           ((s.exteriorPowerHalfSpinorEquiv h₂ hω z.proj).symm z.snd))⟩ := by
   apply (halfSpinorDetDiffeomorph (IB := IB) k h₂ s hω).injective
-  rw [Diffeomorph.coe_toEquiv, Diffeomorph.apply_symm_apply, halfSpinorDetDiffeomorph_apply,
-    ← LinearEquiv.ofEq_symm (congrArg (⋀[ℂ]^· (s.halfSpinorBundle o hQ b ρ hρ ε z.proj))
-      (Orientation.HalfSpinModel.toEigenspace.finrank_eq.trans h₂))]
+  rw [Diffeomorph.coe_toEquiv, Diffeomorph.apply_symm_apply, halfSpinorDetDiffeomorph_apply]
   simp only [LinearEquiv.apply_symm_apply]
 
 /-- **The smooth isomorphism `det W^ε ≃ L` in a frame**: in every frame `p` of the principal bundle
