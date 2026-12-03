@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Sobolev.W1p.Interval.Trace
 import Mathlib.Analysis.Calculus.BumpFunction.InnerProduct
-import Mathlib.Analysis.Calculus.BumpFunction.Normed
 import Mathlib.Analysis.Calculus.Deriv.Abs
 import TauCeti.Analysis.Sobolev.W1p.Interval.AbsolutelyContinuous
 import TauCeti.Analysis.Sobolev.W1p.Interval.Density
@@ -21,12 +20,14 @@ has a continuous representative on `[a, b]` (`TauCeti.W1p.intervalRepresentative
 at `a` and `b` are its endpoint values (`TauCeti.W1p.intervalTraceL`). This file computes these
 objects for three elementary functions, and shows what each computation does and does not say.
 
-* **The coordinate `x` on `(0, 1)`.** Testing gives `∫ x φ' = -∫ φ`
-  (`TauCeti.Examples.IntervalWeakDerivative.integral_lineDeriv_mul_id_eq`), so the weak derivative
-  is `1` (`TauCeti.W1p.gradient_intervalCoord`). The representative of its class is `x` itself
-  (`TauCeti.W1p.intervalRepresentativeL_intervalCoord`) and the endpoint values are `0` and `1`
-  (`TauCeti.W1p.intervalTraceL_intervalCoord`), so the class is not in the kernel of the endpoint
-  map and hence not in `W^{1,p}_0(0, 1)`, for any `1 ≤ p ≤ ∞`
+* **The coordinate `x` on `(0, 1)`.** Its weak derivative is `1`
+  (`TauCeti.Examples.IntervalWeakDerivative.hasWeakLineDerivOn_id`), that is, testing gives
+  `∫ x φ' = -∫ φ`
+  (`TauCeti.Examples.IntervalWeakDerivative.integral_lineDeriv_mul_id_eq`), and the gradient of
+  its class is `1` (`TauCeti.W1p.gradient_intervalCoord`). The representative of its class is `x`
+  itself (`TauCeti.W1p.intervalRepresentativeL_intervalCoord`) and the endpoint values are `0`
+  and `1` (`TauCeti.W1p.intervalTraceL_intervalCoord`), so the class is not in the kernel of the
+  endpoint map and hence not in `W^{1,p}_0(0, 1)`, for any `1 ≤ p ≤ ∞`
   (`TauCeti.Examples.UnitIntervalLeftEndpoint.intervalCoord_notMem_w1p0Submodule`).
 * **The absolute value `|x|` on `(-1, 1)`.** It lies in `W^{1,p}(-1, 1)` for every `1 ≤ p ≤ ∞`
   (`TauCeti.W1p.exists_value_gradient_ae_eq_abs_sub`), and every class with value `|x|` has the sign
@@ -40,7 +41,9 @@ objects for three elementary functions, and shows what each computation does and
   (`TauCeti.Examples.IntervalWeakDerivative.not_exists_contDiff_value_ae_eq`): the identification
   of a Sobolev class with its absolutely continuous representative does not produce classical
   differentiability.
-* **The square `x²` on `(0, 1)`.** Testing gives `∫ x² φ' = -∫ 2x φ`
+* **The square `x²` on `(0, 1)`.** Its weak derivative is `2x`
+  (`TauCeti.Examples.IntervalWeakDerivative.hasWeakLineDerivOn_sq`), that is, testing gives
+  `∫ x² φ' = -∫ 2x φ`
   (`TauCeti.Examples.IntervalWeakDerivative.integral_lineDeriv_mul_sq_eq`), and every class with
   value `x²` has weak derivative `2x`
   (`TauCeti.Examples.IntervalWeakDerivative.gradient_ae_eq_two_mul`). The candidate `0` fails the
@@ -70,16 +73,18 @@ variable {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
 /-! ### The coordinate `x` on `(0, 1)` -/
 
+/-- `1` is a weak derivative of `x` on `(0, 1)`. -/
+theorem hasWeakLineDerivOn_id :
+    HasWeakLineDerivOn volume ⟨Ioo (0 : ℝ) 1, isOpen_Ioo⟩ (fun x : ℝ ↦ x) (fun _ ↦ (1 : ℝ)) 1 :=
+  hasWeakLineDerivOn_of_hasLineDerivAt (continuous_id.locallyIntegrable.locallyIntegrableOn _)
+    (locallyIntegrableOn_const 1) fun x _ ↦ by
+      simpa using (hasDerivAt_id' x).hasFDerivAt.hasLineDerivAt (1 : ℝ)
+
 /-- The weak derivative of `x` on `(0, 1)` is `1`: `∫ x φ' = -∫ φ` for every test function `φ`
 supported in `(0, 1)`. -/
 theorem integral_lineDeriv_mul_id_eq (φ : 𝓓((⟨Ioo (0 : ℝ) 1, isOpen_Ioo⟩ : Opens ℝ), ℝ)) :
     ∫ x, lineDeriv ℝ (φ : ℝ → ℝ) x 1 * x = -∫ x, (φ : ℝ → ℝ) x := by
-  have h : HasWeakLineDerivOn volume ⟨Ioo (0 : ℝ) 1, isOpen_Ioo⟩ (fun x : ℝ ↦ x)
-      (fun _ ↦ (1 : ℝ)) 1 :=
-    hasWeakLineDerivOn_of_hasLineDerivAt (continuous_id.locallyIntegrable.locallyIntegrableOn _)
-      (locallyIntegrableOn_const 1) fun x _ ↦ by
-        simpa using (hasDerivAt_id' x).hasFDerivAt.hasLineDerivAt (1 : ℝ)
-  simpa using h.integral_lineDeriv_smul_eq_neg_integral_smul φ
+  simpa using hasWeakLineDerivOn_id.integral_lineDeriv_smul_eq_neg_integral_smul φ
 
 /-! ### The absolute value `|x|` on `(-1, 1)` -/
 
@@ -99,8 +104,9 @@ theorem intervalRepresentativeL_eq_abs {u : W1p volume ⟨Ioo (-1 : ℝ) 1, isOp
   intervalRepresentativeL_apply_of_value_ae_eq _ continuous_abs.continuousOn hu t
 
 /-- No function differentiable at `0` and continuous on `(-1, 1)` represents a class of
-`W^{1,p}(-1, 1)` with value `|x|`. This applies to its continuous representative
-`TauCeti.W1p.intervalRepresentativeL`, which is `|x|`, and to every `C¹` function
+`W^{1,p}(-1, 1)` with value `|x|`. This applies to every extension to `ℝ` of its continuous
+representative `TauCeti.W1p.intervalRepresentativeL`, which is `|x|` on `[-1, 1]`, such as
+`fun t ↦ intervalRepresentativeL _ u (projIcc (-1) 1 _ t)`, and to every `C¹` function
 (`TauCeti.Examples.IntervalWeakDerivative.not_exists_contDiff_value_ae_eq`). -/
 theorem not_differentiableAt_zero_of_value_ae_eq
     {u : W1p volume ⟨Ioo (-1 : ℝ) 1, isOpen_Ioo⟩ p}
@@ -124,7 +130,7 @@ theorem not_exists_contDiff_value_ae_eq {u : W1p volume ⟨Ioo (-1 : ℝ) 1, isO
 /-! ### The square `x²` on `(0, 1)` -/
 
 /-- `2x` is a weak derivative of `x²` on `(0, 1)`. -/
-private theorem hasWeakLineDerivOn_sq :
+theorem hasWeakLineDerivOn_sq :
     HasWeakLineDerivOn volume ⟨Ioo (0 : ℝ) 1, isOpen_Ioo⟩ (fun x : ℝ ↦ x ^ 2) (fun x ↦ 2 * x) 1 :=
   hasWeakLineDerivOn_of_hasLineDerivAt ((continuous_pow 2).locallyIntegrable.locallyIntegrableOn _)
     ((continuous_const.mul continuous_id).locallyIntegrable.locallyIntegrableOn _) fun x _ ↦ by
@@ -178,9 +184,11 @@ theorem exists_testFunction_integral_lineDeriv_mul_sq_ne_zero :
   let φ : 𝓓((⟨Ioo (0 : ℝ) 1, isOpen_Ioo⟩ : Opens ℝ), ℝ) :=
     ⟨b, b.contDiff, b.hasCompactSupport,
       hsupp.trans (Ioo_subset_Ioo_left (by norm_num))⟩
-  refine ⟨φ, fun x ↦ b.nonneg, hsupp, ?_⟩
-  have h := integral_lineDeriv_mul_sq_neg φ (fun x ↦ b.nonneg) (x₀ := 3 / 4)
-    (by simp [φ, b.one_of_mem_closedBall (Metric.mem_closedBall_self b.rIn_pos.le)])
+  have hφ : (φ : ℝ → ℝ) = b := TestFunction.coe_mk
+  have hφnonneg : ∀ x, 0 ≤ (φ : ℝ → ℝ) x := fun x ↦ by simp [hφ, b.nonneg]
+  refine ⟨φ, hφnonneg, hφ ▸ hsupp, ?_⟩
+  have h := integral_lineDeriv_mul_sq_neg φ hφnonneg (x₀ := 3 / 4)
+    (by simp [hφ, b.one_of_mem_closedBall (Metric.mem_closedBall_self b.rIn_pos.le)])
   exact h.ne
 
 /-- `0` is not a weak derivative of `x²` on `(0, 1)`. -/
