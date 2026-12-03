@@ -39,7 +39,7 @@ estimate of Beale, Kato and Majda, it controls the growth of `‖u‖_{Hˢ}`.
 ## Main statements
 
 * `TauCeti.exists_toDistr_eq_and_abs_re_inner_le`: the estimate for transport of `v` by `u`.
-* `TauCeti.exists_toDistr_eq_and_abs_re_inner_self_le`: the case `v = u` for a real
+* `TauCeti.exists_toDistr_eq_and_abs_re_inner_le_of_contDiff`: the case `v = u` for a real
   divergence-free `C¹` field, `|Re ⟪(u · ∇) u, u⟫_{Hˢ}| ≤ C ‖∇u‖_∞ ‖u‖²_{Hˢ}`.
 
 ## The argument
@@ -123,45 +123,16 @@ private theorem exists_ae_eq_inner_and_besselPotential_eq {s : ℝ} {u : E → E
     ∃ f : Lp ℂ ∞ (volume : Measure E), f =ᵐ[volume] (fun x ↦ ((⟪e, u x⟫_ℝ : ℝ) : ℂ)) ∧
       ∃ fs : Lp ℂ 2 (volume : Measure E), besselPotential E ℂ s (f : 𝓢'(E, ℂ)) = fs ∧
         ‖fs‖ ≤ ‖U‖ := by
-  let κ : E →L[ℝ] WithLp 2 (Complexification E) :=
-    (WithLp.complexificationOfRealₗᵢ E).toContinuousLinearMap
-  let c : WithLp 2 (Complexification E) →L[ℂ] ℂ := innerSL ℂ (κ e)
-  have hc : ‖c‖ = 1 := by
-    simp [c, κ, he]
-  refine ⟨c.compLp (κ.compLp (hu.toLp u)), ?_, (postcomp E s 2 c U).toLp, ?_, ?_⟩
-  · filter_upwards [c.coeFn_compLp (κ.compLp (hu.toLp u)), κ.coeFn_compLp (hu.toLp u),
-      hu.coeFn_toLp] with x h₁ h₂ h₃
-    rw [h₁, h₂, h₃]
-    exact WithLp.inner_complexificationOfRealₗᵢ e (u x)
-  · rw [← bessel_toDistr_eq_toLp]
-    congr 1
-    ext φ
-    rw [toDistr_postcomp_apply, hU, Lp.toTemperedDistribution_compLp_apply]
+  refine ⟨(Complex.ofRealCLM ∘L innerSL ℝ e).compLp (hu.toLp u), ?_,
+    (postcomp E s 2 (innerSL ℂ (WithLp.complexificationOfRealₗᵢ E e)) U).toLp, ?_, ?_⟩
+  · filter_upwards [(Complex.ofRealCLM ∘L innerSL ℝ e).coeFn_compLp (hu.toLp u),
+      hu.coeFn_toLp] with x h₁ h₂
+    rw [h₁, h₂, ContinuousLinearMap.comp_apply, innerSL_apply_apply, Complex.ofRealCLM_apply]
+  · rw [← bessel_toDistr_eq_toLp, toDistr_postcomp_innerSL_complexificationOfRealₗᵢ hU]
   · rw [norm_toLp_eq]
-    refine ((postcomp E s 2 c).le_opNorm U).trans ?_
-    calc ‖postcomp E s 2 c‖ * ‖U‖ ≤ ‖c‖ * ‖U‖ := by gcongr; exact norm_postcomp_le c
-      _ = ‖U‖ := by rw [hc, one_mul]
-
-/-- The component `x ↦ V x e` of a bounded weak derivative `V` of `v ∈ L²`, along a unit vector
-`e`, is an `L^∞` function, the distributional derivative of `v` along `e`. -/
-private theorem exists_ae_eq_apply_and_lineDerivOp_eq {v : E → H} {V : E → E →L[ℝ] H} {L : ℝ≥0}
-    (hv : MemLp v 2 volume) (hV : HasWeakFDerivOn volume ⊤ v V) (hL : ∀ᵐ x, ‖V x‖ ≤ L) {e : E}
-    (he : ‖e‖ = 1) :
-    ∃ g : Lp H ∞ (volume : Measure E), g =ᵐ[volume] (fun x ↦ V x e) ∧ ‖g‖ ≤ L ∧
-      ∂_{e} ((hv.toLp v : Lp H 2 (volume : Measure E)) : 𝓢'(E, H)) = g := by
-  have hVm : AEStronglyMeasurable V volume := by
-    simpa using hV.locallyIntegrableOn_deriv.aestronglyMeasurable
-  have hbound : ∀ᵐ x, ‖V x e‖ ≤ L := hL.mono fun x hx ↦
-    ((V x).le_opNorm e).trans (by rw [he, mul_one]; exact hx)
-  have hVe : MemLp (fun x ↦ V x e) ∞ volume :=
-    memLp_top_of_bound ((ContinuousLinearMap.apply ℝ H e).continuous.comp_aestronglyMeasurable hVm)
-      L hbound
-  refine ⟨hVe.toLp _, hVe.coeFn_toLp, Lp.norm_le_of_ae_bound_top L.coe_nonneg ?_, ?_⟩
-  · filter_upwards [hVe.coeFn_toLp, hbound] with x h₁ h₂
-    rwa [h₁]
-  · exact HasWeakLineDerivOn.lineDerivOp_toTemperedDistribution_eq
-      (((hV.hasWeakLineDerivOn e).congr_ae (ae_restrict_of_ae hv.coeFn_toLp.symm)).congr_ae_deriv
-        (ae_restrict_of_ae hVe.coeFn_toLp.symm))
+    refine (ContinuousLinearMap.le_of_opNorm_le _
+      ((norm_postcomp_innerSL_complexificationOfRealₗᵢ_le e).trans_eq he) U).trans_eq ?_
+    rw [one_mul]
 
 /-- The bound for the transport terms. In the setting of `re_inner_sum_smul_eq_zero`, if each
 `wᵢ ∈ L²` is within `c` of `fᵢ Gᵢ`, then `|Re ⟪∑ᵢ wᵢ, Z⟫| ≤ n c ‖Z‖`, where `n` is the number of
@@ -206,7 +177,8 @@ private theorem exists_besselPotential_smul_eq_and_norm_sub_le {s : ℝ} (hs : 0
   -- `W'` is `W` regarded in `H^{(s-1)+1}`.
   let W' : H^{(s - 1) + 1}(E, H) := W.copy _ (by ring)
   obtain ⟨f, hf, fs, hfs, hfsn⟩ := exists_ae_eq_inner_and_besselPotential_eq hu hU he
-  obtain ⟨g, hg, hgn, hgd⟩ := exists_ae_eq_apply_and_lineDerivOp_eq hv hV hL he
+  obtain ⟨g, hg, hgn, hgd⟩ := hV.exists_ae_eq_apply_and_lineDerivOp_eq hv hL e
+  rw [he, mul_one] at hgn
   have hgs : besselPotential E H s (g : 𝓢'(E, H)) =
       (lineDerivCLM ENNReal.one_lt_two ENNReal.ofNat_ne_top e
         hmem.toBesselPotentialSpace).toLp := by
@@ -309,7 +281,7 @@ theorem exists_toDistr_eq_and_abs_re_inner_le {s : ℝ} (hs : 0 < s) :
 `|Re ⟪N, W⟫_{Hˢ}| ≤ C K ‖W‖²_{Hˢ}`.
 
 This is `TauCeti.exists_toDistr_eq_and_abs_re_inner_le` for `v = u`. -/
-theorem exists_toDistr_eq_and_abs_re_inner_self_le {s : ℝ} (hs : 0 < s) :
+theorem exists_toDistr_eq_and_abs_re_inner_le_of_contDiff {s : ℝ} (hs : 0 < s) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ {u : E → E} {K : ℝ≥0} (hu₂ : MemLp u 2 volume)
       {W : H^{s}(E, WithLp 2 (Complexification E))}
       {N : Lp (WithLp 2 (Complexification E)) ∞ (volume : Measure E)},
