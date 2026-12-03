@@ -18,6 +18,7 @@ import Mathlib.Data.Nat.Choose.Basic
 import Mathlib.Order.Fin.Basic
 import Mathlib.Order.Preorder.Finite
 import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Ring
 import TauCeti.Algebra.Polynomial.Derivative
 import TauCeti.Data.Nat.Choose.Basic
@@ -53,7 +54,11 @@ so `eulerianNumber 0 0 = 1` and `eulerianNumber 0 (q + 1) = 0`; for `1 ≤ n ≤
   `A(n + 1, q + 1) = (q + 2) * A(n, q + 1) + (n - q) * A(n, q)`.
 * `TauCeti.add_one_pow_eq_sum_eulerianNumber_mul_choose` — Worpitzky's identity
   `(q + 1) ^ n = ∑ j ∈ Finset.range (q + 1), A(n, j) * Nat.choose (n + q - j) n`.
-* `TauCeti.eulerianNumber_one_right` — `A(n, 1) = 2 ^ n - n - 1`.
+* `TauCeti.eulerianNumber_one_right`, `TauCeti.eulerianNumber_one_right_add_add_one` —
+  `A(n, 1) = 2 ^ n - n - 1`.
+* `TauCeti.cast_eulerianNumber_eq_sum` — the alternating-sum formula
+  `A(n, q) = ∑ j ∈ Finset.range (q + 1), (-1) ^ j * Nat.choose (n + 1) j * (q + 1 - j) ^ n`
+  in `ℤ`.
 * `TauCeti.eulerianNumber_le_succ_of_two_mul_le`, `TauCeti.eulerianNumber_le_of_le_of_two_mul_le`,
   `TauCeti.eulerianNumber_le_of_le_of_le_two_mul_add_two` — unimodality of each Eulerian row
   (rising and falling halves).
@@ -66,6 +71,8 @@ so `eulerianNumber 0 0 = 1` and `eulerianNumber 0 (q + 1) = 0`; for `1 ≤ n ≤
 
 * Richard P. Stanley, *Enumerative Combinatorics*, Volume 1, 2nd ed., §1.4, pp. 39–40,
   and Exercise 1.50(e).
+* Ronald L. Graham, Donald E. Knuth and Oren Patashnik, *Concrete Mathematics*, 2nd ed., §6.2,
+  equation (6.38), for the alternating-sum formula.
 * Brian Lawrence and Will Sawin, *The Shafarevich conjecture for hypersurfaces in abelian
   varieties*, Annals of Mathematics 202 (2025), Appendix C, Lemmas C.1–C.2.
 -/
@@ -638,6 +645,75 @@ theorem eulerianNumber_one_right (n : ℕ) : eulerianNumber n 1 = 2 ^ n - n - 1 
     Nat.choose_succ_self_right, Nat.choose_self, Nat.mul_one] at hw
   have h1 : eulerianNumber n 1 = 2 ^ n - (n + 1) := Nat.eq_sub_of_add_eq' hw.symm
   rw [h1, Nat.sub_sub]
+
+/-- The closed form of `A(n, 1)` without truncated subtraction: `A(n, 1) + n + 1 = 2 ^ n`. -/
+theorem eulerianNumber_one_right_add_add_one (n : ℕ) : eulerianNumber n 1 + n + 1 = 2 ^ n := by
+  have h : n + 1 ≤ 2 ^ n := Nat.lt_two_pow_self
+  rw [eulerianNumber_one_right]
+  omega
+
+/-- The alternating sums of the explicit formula satisfy the Eulerian recurrence; this is the
+inductive step of `TauCeti.cast_eulerianNumber_eq_sum`. -/
+private lemma sum_neg_one_pow_mul_choose_mul_pow_succ (n m : ℕ) :
+    ∑ j ∈ range (m + 1), (-1) ^ j * ((n + 1 + 1).choose j : ℤ) * ((m : ℤ) + 1 - j) ^ (n + 1) =
+      (m + 1) * ∑ j ∈ range (m + 1), (-1) ^ j * ((n + 1).choose j : ℤ) * ((m : ℤ) + 1 - j) ^ n +
+      ((n : ℤ) + 1 - m) * ∑ j ∈ range m, (-1) ^ j * ((n + 1).choose j : ℤ) * ((m : ℤ) - j) ^ n := by
+  rw [sum_range_succ', sum_range_succ', mul_add, mul_sum, mul_sum]
+  -- After splitting off `j = 0`, the identity holds term by term, by Pascal's rule and
+  -- `(i + 1) * C(n + 1, i + 1) = (n + 1 - i) * C(n + 1, i)`.
+  have key : ∀ i ∈ range m,
+      (-1) ^ (i + 1) * ((n + 1 + 1).choose (i + 1) : ℤ) * ((m : ℤ) + 1 - (i + 1 : ℕ)) ^ (n + 1) =
+        (m + 1) * ((-1) ^ (i + 1) * ((n + 1).choose (i + 1) : ℤ) *
+          ((m : ℤ) + 1 - (i + 1 : ℕ)) ^ n) +
+        ((n : ℤ) + 1 - m) * ((-1) ^ i * ((n + 1).choose i : ℤ) * ((m : ℤ) - i) ^ n) := by
+    intro i _
+    have hpascal : ((n + 1 + 1).choose (i + 1) : ℤ) =
+        (n + 1).choose i + (n + 1).choose (i + 1) := by
+      exact_mod_cast Nat.choose_succ_succ (n + 1) i
+    have hmul : ((n + 1).choose (i + 1) : ℤ) * (i + 1) = (n + 1).choose i * ((n : ℤ) + 1 - i) := by
+      rcases le_or_gt i (n + 1) with h | h
+      · have := congrArg (Nat.cast : ℕ → ℤ) (Nat.choose_succ_right_eq (n + 1) i)
+        push_cast [Nat.cast_sub h] at this
+        linear_combination this
+      · rw [Nat.choose_eq_zero_of_lt h, Nat.choose_eq_zero_of_lt (by omega)]
+        simp
+    rw [hpascal]
+    push_cast
+    linear_combination (-1) ^ i * ((m : ℤ) - i) ^ n * hmul
+  rw [sum_congr rfl key, sum_add_distrib]
+  push_cast [Nat.choose_zero_right]
+  ring
+
+/-- The alternating-sum formula for the Eulerian numbers:
+`A(n, q) = ∑ j ∈ Finset.range (q + 1), (-1) ^ j * Nat.choose (n + 1) j * (q + 1 - j) ^ n`,
+computed in `ℤ`. -/
+theorem cast_eulerianNumber_eq_sum (n q : ℕ) :
+    (eulerianNumber n q : ℤ) =
+      ∑ j ∈ range (q + 1), (-1) ^ j * ((n + 1).choose j : ℤ) * ((q : ℤ) + 1 - j) ^ n := by
+  induction n generalizing q with
+  | zero =>
+    cases q with
+    | zero => simp
+    | succ q =>
+      rw [eulerianNumber_eq_zero_of_sub_one_lt (by omega), sum_range_succ', sum_range_succ']
+      simp [Nat.choose_eq_zero_of_lt]
+  | succ n ih =>
+    cases q with
+    | zero => simp
+    | succ k =>
+      have hrec : (eulerianNumber (n + 1) (k + 1) : ℤ) =
+          (k + 2) * eulerianNumber n (k + 1) + ((n : ℤ) - k) * eulerianNumber n k := by
+        rw [eulerianNumber_succ_succ]
+        rcases le_or_gt k n with h | h
+        · push_cast [Nat.cast_sub h]
+          ring
+        · rw [eulerianNumber_eq_zero_of_sub_one_lt (q := k) (by omega)]
+          simp
+      have hsum := sum_neg_one_pow_mul_choose_mul_pow_succ n (k + 1)
+      push_cast at hsum
+      rw [hrec, ih, ih]
+      push_cast
+      linear_combination -hsum
 
 /-- An Eulerian number `A(n, q)` is positive if and only if `q ≤ n - 1`. -/
 @[simp]

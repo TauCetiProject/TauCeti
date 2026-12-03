@@ -60,6 +60,9 @@ maps on the plumbed sphere is computed.
   inclusion of the first piece.
 * `TauCeti.ThricePuncturedSphere.Puncture.plumbingMap_image_inter`: the two pieces overlap
   exactly in the image of the neck `-L < Re z < 0`.
+* `TauCeti.ThricePuncturedSphere.Puncture.disjoint_truncation_image_plumbingMap`: for
+  `R + R' < L` the truncation `S_R` of `S` and the image of the truncation `S_{R'}` of `S'` are
+  disjoint.
 * `TauCeti.ThricePuncturedSphere.Puncture.plumbedSphere_eq_union`: in real coordinates, the
   plumbed four-punctured sphere is the part `s_q ≤ L/2` of `S` together with the image under the
   plumbing map of the part `-s_∞ ≤ L/2` of `S'`;
@@ -539,6 +542,20 @@ theorem plumbingMap_image_inter {q : Puncture} (hq : q ≠ inf) (L : ℝ) :
     refine ⟨⟨w', ⟨hinf, hw'⟩, rfl⟩,
       q.ne_zero_and_ne_one_of_endSign_mul_re_endCoord_pos (by rw [endSign_eq_one hq]; linarith),
       by linarith⟩
+
+/-- **The two truncated pieces are disjoint.** For `R + R' < L`, the truncation `S_R` of the
+receiving thrice-punctured sphere and the image under the plumbing map of the truncation `S_{R'}`
+of the inserted one are disjoint: on the first the longitudinal coordinate of the end `q` is at
+most `R`, and on the second it is at least `L - R'` (`re_endCoord_plumbingMap`). -/
+theorem disjoint_truncation_image_plumbingMap {q : Puncture} (hq : q ≠ inf) {R R' L : ℝ}
+    (hRL : R + R' < L) : Disjoint (truncation R) (q.plumbingMap L '' truncation R') := by
+  refine Set.disjoint_left.2 fun w hw ⟨w', hw', hww'⟩ ↦ ?_
+  have h := (mem_truncation.1 hw).2.2 q
+  have h' := (mem_truncation.1 hw').2.2 inf
+  rw [endSign_eq_one hq, one_mul, ← hww', re_endCoord_plumbingMap q L (mem_truncation.1 hw').1]
+    at h
+  rw [endSign_inf, neg_one_mul] at h'
+  linarith
 
 /-- The point of the inserted pair of pants that the plumbing map sends to `w`. It lies in the
 thrice-punctured sphere because `w` avoids the center of the end `q` and the image of `1`. -/
