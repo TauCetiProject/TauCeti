@@ -9,7 +9,7 @@ public import TauCeti.NumberTheory.Height.RatioProducts
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.AdmissibleData
 
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.AuxiliaryDenominator
-import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.RowBudget
+import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Row.Budget
 
 /-!
 # The height of the inverse determinant ratio of a theta-lift chain
@@ -61,11 +61,7 @@ theorem heightLe_div_of_chain_factorization (D : AdmissibleData P vacuumBound x)
     (f := fun p l ι ↦ (R p l ι : ℂ)) (Nat.cast_nonneg D.x₁)
     (t := t) (by simp) (fun p hp l _ ↦ by
       simpa only [Complex.ofReal_inv] using hpair p (mem_filter.mp hp).2 l) hN e
-  have hm_sq : m ^ 2 ≤ 4 * x := by
-    have h : ((2 : ℝ) ^ D.e) ^ 2 ≤ 4 * x := calc
-      _ ≤ (2 * √(x : ℝ)) ^ 2 := by gcongr; exact D.length_mem.2
-      _ = _ := by rw [mul_pow, sq_sqrt (Nat.cast_nonneg x)]; norm_num
-    exact_mod_cast h
+  have hm_sq : m ^ 2 ≤ 4 * x := D.chainLength_sq_mem.2
   have hxx₁ : x ≤ D.x₁ := (Nat.le_self_pow (by decide) x).trans D.pow_x_le_x₁
   have hm₂ : 2 ≤ m := le_self_pow₀ (by norm_num) D.e_pos.ne'
   have hx₁ : 2 ≤ D.x₁ := (hm₂.trans D.chainLength_le_cutoff).trans hxx₁
@@ -90,8 +86,12 @@ theorem heightLe_div_of_chain_factorization (D : AdmissibleData P vacuumBound x)
           ∏ j, ((Z₀' j / Z' j ι : ℝ) : ℂ) := by
       have h : Z₀ / Z ι = ((N ι : ℝ) ^ (e : ℝ) * ∏ p ∈ pairs, ∏ l, R p l ι)⁻¹ ^ d *
           ∏ j, Z₀' j / Z' j ι := by
-        simpa only [inv_div, mul_inv_rev, ← inv_pow, ← Finset.prod_inv_distrib, pairs, mul_comm]
-          using congrArg Inv.inv (hfactor ι)
+        calc
+          _ = (∏ j, Z₀' j / Z' j ι) *
+              (↑(N ι) ^ (e : ℝ) * ∏ p ∈ pairs, ∏ l, R p l ι)⁻¹ ^ d := by
+            simpa only [inv_div, mul_inv_rev, ← inv_pow, ← Finset.prod_inv_distrib, pairs]
+              using congrArg Inv.inv (hfactor ι)
+          _ = _ := mul_comm _ _
       exact_mod_cast h
     simp only [Pi.mul_apply, Pi.pow_apply, Finset.prod_apply, hratio, le_refl]
 
