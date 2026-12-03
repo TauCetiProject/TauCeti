@@ -36,6 +36,8 @@ cast.
   concatenation exactly when it lies in the `j`-th part.
 * `Sym.filter_mem_sumSubtype` and `Sym.sumSubtype_injective`: for a pairwise disjoint family the
   concatenation determines all of its parts.
+* `Sym.nodup_sumSubtype_iff`: for a pairwise disjoint family the concatenation has a repeated
+  point exactly when one of its parts does.
 * `Sym.mem_range_sumSubtype`: its range consists of the tuples supported in the union of the
   family with exactly `m i` of their points in `U i`.
 * `Sym.sumSubtype_ofFn`: the concatenation read on ordered tuples, along a bijection
@@ -138,6 +140,24 @@ theorem sumSubtype_injective (h : Pairwise (Function.onFun Disjoint U)) (hn : �
   have hfilter := congrArg (fun w : Sym α n => Multiset.filter (· ∈ U i) (w : Multiset α)) hpq
   rw [filter_mem_sumSubtype h, filter_mem_sumSubtype h] at hfilter
   exact Sym.coe_injective (Multiset.map_injective Subtype.val_injective hfilter)
+
+/-- A concatenation along a pairwise disjoint family has no repeated point exactly when none of its
+parts has one. -/
+theorem nodup_sumSubtype_iff (h : Pairwise (Function.onFun Disjoint U)) (hn : ∑ i, m i = n)
+    (p : ∀ i, Sym (U i) (m i)) :
+    (sumSubtype U m hn p : Multiset α).Nodup ↔ ∀ i, (p i : Multiset (U i)).Nodup := by
+  classical
+  refine ⟨fun hs i => ?_, fun hp => Multiset.nodup_iff_count_le_one.2 fun a => ?_⟩
+  · have hfilter := hs.filter (· ∈ U i)
+    rw [filter_mem_sumSubtype h] at hfilter
+    exact hfilter.of_map _
+  · by_cases ha : a ∈ (sumSubtype U m hn p : Multiset α)
+    · -- the point lies in one member `U i`, and only the `i`-th part contributes to its count
+      obtain ⟨i, hi⟩ := exists_mem_of_mem_sumSubtype (Sym.mem_coe.1 ha)
+      rw [← Multiset.count_filter_of_pos (p := (· ∈ U i)) hi, filter_mem_sumSubtype h]
+      exact Multiset.nodup_iff_count_le_one.1 ((hp i).map Subtype.val_injective) a
+    · rw [Multiset.count_eq_zero.2 ha]
+      exact zero_le_one
 
 /-- A tuple supported in the union of a family, with exactly `m i` of its points
 in `U i`, is a concatenation. -/

@@ -211,13 +211,8 @@ theorem apply_eq_of_mpullback_apply_eq (hA : IsConnectionForm A) (hA' : IsConnec
     congr 1
     exact (mpullback_apply_one _ _ _ _).symm.trans ((heq _).trans (mpullback_apply_one _ _ _ _))
   -- The point `x` lies in the fibre over `b`, so it is `s b · g` for some `g`.
-  obtain ⟨g, rfl⟩ : ∃ g : G, op g • s b = x := by
-    obtain ⟨⟨b₁, p⟩, rfl⟩ := (ManifoldTotalSpace.homeomorph G P).surjective x
-    obtain ⟨⟨b₂, q⟩, hq⟩ := (ManifoldTotalSpace.homeomorph G P).surjective (s b)
-    have hb₂ : b₂ = b := by simpa [← hq] using hsec.self_of_nhds
-    rw [Homeomorph.symm_apply_apply] at hx
-    subst hx hb₂
-    exact ⟨division G q p, by rw [← hq, ManifoldTotalSpace.smul_homeomorph, smul_division]⟩
+  obtain ⟨g, rfl⟩ : ∃ g : G, op g • s b = x :=
+    exists_op_smul_eq_of_proj_eq (hsec.self_of_nhds.trans hx.symm)
   -- Equivariance carries the agreement at `s b` to `s b · g`: every tangent vector there is the
   -- right translate of a tangent vector at `s b`.
   refine ContinuousAlternatingMap.ext fun w ↦ ?_

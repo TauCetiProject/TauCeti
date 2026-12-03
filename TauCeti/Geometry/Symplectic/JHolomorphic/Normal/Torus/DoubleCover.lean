@@ -112,7 +112,7 @@ the pulled-back operator on `ℂ ⧸ Λ'` is injective exactly when the realizat
 operator and of its twist by `ι`, in the phase frame, are. -/
 theorem ker_torusCauchyRiemannSobolevL_eq_bot_iff_of_eq_map_ker (hΛ' : Λ' = ι.ker.map Λ.subtype)
     (hν''_eq : ∀ z : ℂ, ν'' z = ν z) (hμ''_eq : ∀ z : ℂ, μ'' z = μ z)
-    (hc : ∀ g, cexp (2 * π * I * c (Λ.subtype g)) = ((hilbertSign (ι g) : ℤ) : ℂ))
+    (hc : ∀ g, cexp (2 * π * I * c (Λ.subtype g)) = (((-1 : ℤˣ) ^ ι g : ℤˣ) : ℂ))
     (hνc_eq : ∀ z : ℂ, νc z = ν z + π * I * (c 1 + I * c I))
     (hμc_eq : ∀ z : ℂ, μc z = μ z * linearPhase (-2 • c) z) (hp : 1 < p) :
     (torusCauchyRiemannSobolevL A' hν'' hμ'' p).ker = ⊥ ↔
@@ -134,7 +134,7 @@ theorem ker_torusCauchyRiemannSobolevL_eq_bot_iff_of_eq_map_ker (hΛ' : Λ' = ι
 of the operator and of its twist by `ι`, in the phase frame. -/
 theorem finrank_ker_torusCauchyRiemannSobolevL_of_eq_map_ker (hΛ' : Λ' = ι.ker.map Λ.subtype)
     (hι : ι ≠ 0) (hν''_eq : ∀ z : ℂ, ν'' z = ν z) (hμ''_eq : ∀ z : ℂ, μ'' z = μ z)
-    (hc : ∀ g, cexp (2 * π * I * c (Λ.subtype g)) = ((hilbertSign (ι g) : ℤ) : ℂ))
+    (hc : ∀ g, cexp (2 * π * I * c (Λ.subtype g)) = (((-1 : ℤˣ) ^ ι g : ℤˣ) : ℂ))
     (hνc_eq : ∀ z : ℂ, νc z = ν z + π * I * (c 1 + I * c I))
     (hμc_eq : ∀ z : ℂ, μc z = μ z * linearPhase (-2 • c) z) (hp : 1 < p) (hp_top : p ≠ ⊤) :
     Module.finrank ℝ (torusCauchyRiemannSobolevL A' hν'' hμ'' p).ker =
@@ -174,7 +174,7 @@ theorem even_finrank_ker_torusCauchyRiemannSobolevL_of_eq_map_ker
     (hΛ' : Λ' = ι.ker.map Λ.subtype) {φ : ι.ker →+ ZMod 2}
     (hφ : ∀ χ : Λ →+ ZMod 2, χ.domRestrict ι.ker ≠ φ)
     (hc : ∀ g, cexp (2 * π * I * c (Λ.subtype.domRestrict ι.ker g)) =
-      ((hilbertSign (φ g) : ℤ) : ℂ))
+      (((-1 : ℤˣ) ^ φ g : ℤˣ) : ℂ))
     (hν''_eq : ∀ z : ℂ, ν'' z = ν z + π * I * (c 1 + I * c I))
     (hμ''_eq : ∀ z : ℂ, μ'' z = μ z * linearPhase (-2 • c) z) (hp : 1 < p) :
     Even (Module.finrank ℝ (torusCauchyRiemannSobolevL A' hν'' hμ'' p).ker) := by

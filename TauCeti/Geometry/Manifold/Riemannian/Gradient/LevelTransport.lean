@@ -8,11 +8,16 @@ module
 public import TauCeti.Geometry.Manifold.Riemannian.Gradient.Lift
 public import TauCeti.Geometry.Manifold.IntegralCurve.GlobalFlow
 public import TauCeti.Geometry.Manifold.Riemannian.Invariant
+public import Mathlib.Geometry.Manifold.Instances.Icc
+public import Mathlib.Geometry.Manifold.SmoothEmbedding
 import Mathlib.Analysis.ODE.ExistUnique
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
+import TauCeti.Dynamics.Flow.Diffeomorph
+import TauCeti.Geometry.Manifold.Diffeomorph.Subtype
 import TauCeti.Geometry.Manifold.Flow.Complete
 import TauCeti.Geometry.Manifold.IntegralCurve.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.Curve
+import TauCeti.Geometry.Manifold.SmoothEmbedding.Basic
 
 /-!
 # Transport of the levels of a proper map along a segment of regular values
@@ -32,11 +37,14 @@ equivariant, `ψ_t (g • x) = g • ψ_t x`
 (`TauCeti.Manifold.exists_equivariant_flow_apply_eq_add_smul`).
 On the level `μ⁻¹(c₀)`, the map `(x, t) ↦ ψ_t x` for `t ∈ [0, 1]` moves `μ` linearly from `c₀` to
 `c₁`, commutes with the action, and its differential carries each fundamental vector field of the
-action to itself (`TauCeti.mfderiv_fundamentalVectorField_of_map_smul`). This flow is the input
-from which the level homotopy of the Duistermaat–Heckman variation of reduced forms
-(`TauCeti.SmoothTwoForm.IsMomentMap.homotopyOperator_mpullback_apply_eq_neg`) is obtained, once it
-is restricted to a level submanifold `P` of a moment map of a torus action over a chamber of
-regular values; that restriction is not carried out here.
+action to itself (`TauCeti.mfderiv_fundamentalVectorField_of_map_smul`). Restricted to levels
+that carry manifold structures for which their inclusions are smooth embeddings, such as regular
+levels, the time-one map is a `G`-equivariant diffeomorphism `μ⁻¹(c₀) ≃ μ⁻¹(c₁)`, and
+`(z, t) ↦ ψ_t z` is a smooth equivariant homotopy from the inclusion of `μ⁻¹(c₀)` to that of
+`μ⁻¹(c₁)` composed with this diffeomorphism
+(`TauCeti.Manifold.exists_equivariant_diffeomorph_levels`). This homotopy is the input of the
+Duistermaat–Heckman variation of reduced forms
+(`TauCeti.SmoothTwoForm.IsMomentMap.homotopyOperator_mpullback_apply_eq_neg`).
 
 The flow is that of the vector field `V = ρ(μ) gradientLift I μ (c₁ - c₀)`: the gradient lift of
 the direction `c₁ - c₀` (`TauCeti.Manifold.gradientLift`), cut off by a smooth bump `ρ` on `F`
@@ -54,6 +62,9 @@ lines to flow lines.
   moving the levels over the segment along it and commuting with the isometries preserving `μ`.
 * `TauCeti.Manifold.exists_equivariant_flow_apply_eq_add_smul`: for a smooth action of a compact
   group preserving `μ`, a smooth equivariant flow moving the levels over the segment along it.
+* `TauCeti.Manifold.exists_equivariant_diffeomorph_levels`: the levels over the endpoints of the
+  segment are equivariantly diffeomorphic, through an equivariant homotopy along which `μ` moves
+  linearly.
 
 ## References
 
@@ -235,5 +246,70 @@ theorem exists_equivariant_flow_apply_eq_add_smul [IsManifold I ∞ M] [T2Space 
   refine ⟨ψ, hψ, hlevel, fun g t x ↦ (hcomm (g • ·)
     ((ContMDiffSMul.contMDiff_const_smul (I := J) (I' := I) (M := M) (n := ∞) g).mdifferentiable
       (by simp)) (hinner g) (funext fun y ↦ hμG g y) t x).symm⟩
+
+/-- **Equivariant identification of the levels over a segment of regular values.** Let a compact
+group `G` act smoothly on a σ-compact boundaryless manifold `M`, let `μ : M → F` be a smooth proper
+`G`-invariant map, and let the segment `[c₀, c₁]` lie in an open set `U` of values over which every
+point is a regular point of `μ`. Let the levels `L₀ = {x // p₀ x}` and `L₁ = {x // p₁ x}`, with
+`p_i x ↔ μ x = c_i`, carry manifold structures for which their inclusions into `M` are smooth
+embeddings, and actions of `G` for which the inclusions are equivariant.
+
+Then there are a `G`-equivariant diffeomorphism `e : L₀ ≃ L₁` and a smooth `G`-equivariant homotopy
+`Φ : L₀ × [0, 1] → M` from the inclusion of `L₀` to the inclusion of `L₁` composed with `e`, along
+which `μ` moves linearly from `c₀` to `c₁`: `μ (Φ (z, t)) = c₀ + t (c₁ - c₀)`. Both come from the
+flow `ψ` of `TauCeti.Manifold.exists_equivariant_flow_apply_eq_add_smul`, as `Φ (z, t) = ψ_t z` and
+`e z = ψ_1 z`. -/
+theorem exists_equivariant_diffeomorph_levels [IsManifold I ∞ M] [T2Space M]
+    [BoundarylessManifold I M] [SigmaCompactSpace M] [FiniteDimensional ℝ F]
+    {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
+    {H' : Type*} [TopologicalSpace H'] (J : ModelWithCorners ℝ E' H')
+    (G : Type*) [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [CompactSpace G] [T2Space G]
+    [ChartedSpace H' G] [IsManifold J ∞ G] [MulAction G M] [ContMDiffSMul J I ∞ G M]
+    {EL : Type*} [NormedAddCommGroup EL] [NormedSpace ℝ EL]
+    {HL : Type*} [TopologicalSpace HL] {IL : ModelWithCorners ℝ EL HL}
+    {p₀ p₁ : M → Prop} [ChartedSpace HL (Subtype p₀)] [ChartedSpace HL (Subtype p₁)]
+    [MulAction G (Subtype p₀)] [MulAction G (Subtype p₁)]
+    (hμ : ContMDiff I 𝓘(ℝ, F) ∞ μ) (hμp : IsProperMap μ) (hμG : ∀ (g : G) x, μ (g • x) = μ x)
+    (hU : IsOpen U) (hreg : ∀ x, μ x ∈ U → IsRegularPoint I 𝓘(ℝ, F) μ x)
+    (hseg : segment ℝ c₀ c₁ ⊆ U) (hp₀ : ∀ x, p₀ x ↔ μ x = c₀) (hp₁ : ∀ x, p₁ x ↔ μ x = c₁)
+    (h₀ : Manifold.IsSmoothEmbedding IL I ∞ (Subtype.val : Subtype p₀ → M))
+    (h₁ : Manifold.IsSmoothEmbedding IL I ∞ (Subtype.val : Subtype p₁ → M))
+    (hG₀ : ∀ (g : G) (z : Subtype p₀), ((g • z : Subtype p₀) : M) = g • (z : M))
+    (hG₁ : ∀ (g : G) (z : Subtype p₁), ((g • z : Subtype p₁) : M) = g • (z : M)) :
+    ∃ (e : Subtype p₀ ≃ₘ⟮IL, IL⟯ Subtype p₁) (Φ : Subtype p₀ × Icc (0 : ℝ) 1 → M),
+      ContMDiff (IL.prod (𝓡∂ 1)) I ∞ Φ ∧ (∀ z, Φ (z, 0) = z) ∧ (∀ z, Φ (z, 1) = e z) ∧
+      (∀ z t, μ (Φ (z, t)) = c₀ + (t : ℝ) • (c₁ - c₀)) ∧
+      (∀ (g : G) z t, Φ (g • z, t) = g • Φ (z, t)) ∧ ∀ (g : G) z, e (g • z) = g • e z := by
+  obtain ⟨ψ, hψ, hlevel, hcomm⟩ :=
+    exists_equivariant_flow_apply_eq_add_smul J G hμ hμp hμG hU hreg hseg
+  have hψt (t : ℝ) : ContMDiff I I ∞ (ψ t) := hψ.comp (contMDiff_const.prodMk contMDiff_id)
+  -- Along the levels, `ψ_t` moves `L₀` at time `t ∈ [0, 1]`; in particular `ψ_1` carries `L₀`
+  -- into `L₁`, and `ψ_(-1)` carries `L₁` back into `L₀`.
+  have hmove (z : Subtype p₀) {t : ℝ} (ht : t ∈ Icc (0 : ℝ) 1) :
+      μ (ψ t z) = c₀ + t • (c₁ - c₀) := by
+    simpa using hlevel z (a := 0) (b := t) (by simp) ht (by simpa using (hp₀ z).1 z.property)
+  have hfwd (z : Subtype p₀) : p₁ (ψ 1 z) :=
+    (hp₁ _).2 (by simpa using hmove z (t := 1) (by simp))
+  have hbwd (z : Subtype p₁) : p₀ (ψ (-1) z) := by
+    refine (hp₀ _).2 ?_
+    simpa using hlevel z (a := 1) (b := 0) (by simp) (by simp) (by simpa using (hp₁ z).1 z.property)
+  have hlev (x : M) : p₀ x ↔ p₁ (ψ.toDiffeomorph hψt 1 x) := by
+    rw [Flow.coe_toDiffeomorph]
+    refine ⟨fun hx ↦ hfwd ⟨x, hx⟩, fun hx ↦ ?_⟩
+    have := hbwd ⟨ψ 1 x, hx⟩
+    rwa [← ψ.map_add, neg_add_cancel, ψ.map_zero_apply] at this
+  -- `e` is the time-one flow diffeomorphism restricted to the embedded levels.
+  let e : Subtype p₀ ≃ₘ⟮IL, IL⟯ Subtype p₁ :=
+    (ψ.toDiffeomorph hψt 1).subtypeOfIsSmoothEmbedding (s := {x | p₀ x}) (t := {x | p₁ x})
+      h₀ h₁ hlev
+  have he (z : Subtype p₀) : (e z : M) = ψ 1 z :=
+    (Diffeomorph.subtypeOfIsSmoothEmbedding_apply_coe _ h₀ h₁ hlev z).trans
+      (congrFun (Flow.coe_toDiffeomorph hψt 1) z)
+  refine ⟨e, fun q ↦ ψ q.2 q.1, hψ.comp ((contMDiff_subtypeVal_Icc.comp contMDiff_snd).prodMk
+    (h₀.contMDiff.comp contMDiff_fst)), fun z ↦ by simp [Set.Icc.coe_zero, ψ.map_zero_apply],
+    fun z ↦ by simp [Set.Icc.coe_one, he], fun z t ↦ hmove z t.property,
+    fun g z t ↦ by simp only [hG₀, hcomm], fun g z ↦ Subtype.ext ?_⟩
+  -- Both `e (g • z)` and `g • e z` lie over `ψ_1 (g • z) = g • ψ_1 z`.
+  rw [hG₁, he, he, hG₀, hcomm]
 
 end TauCeti.Manifold

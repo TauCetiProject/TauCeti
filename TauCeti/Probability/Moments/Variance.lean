@@ -64,6 +64,10 @@ measure is a probability measure) tends to zero in measure when the variances te
   L² convergence on a finite measure space.
 * `TauCeti.variance_eq_integral_sq_add`: the variance of a square-integrable function under a
   finite measure of mass `m` is `∫ X² + (m - 2) (∫ X)²`.
+* `TauCeti.variance_fintype`: on a finite space with measurable singletons, the variance under a
+  finite measure is `∑ x, μ {x} (X x - ∫ X dμ)²`.
+* `TauCeti.variance_le_mul_variance_of_measureReal_le`: on a finite space, `μ {x} ≤ c ν {x}` for
+  every state bounds the variance under a probability measure `μ` by `c` times that under `ν`.
 * `TauCeti.integral_eq_zero_of_evariance_ne_top` and `TauCeti.lintegral_enorm_sq_le_evariance`:
   under a measure of infinite mass, a function of finite extended variance has integral `0`, and
   the lower integral of `‖X‖ₑ ^ 2` is at most the extended variance of `X`.
@@ -255,6 +259,34 @@ theorem variance_eq_integral_sq_add {Ω : Type*} [MeasurableSpace Ω] {ν : Meas
   have hi := hX.integrable one_le_two
   rw [← covariance_self hX.aestronglyMeasurable.aemeasurable,
     covariance_eq_integral_mul_add hi hi (hX.integrable_mul hX), sq, sq]
+
+/-- On a finite space with measurable singletons, the variance of a real function under a finite
+measure is the weighted sum of its squared deviations from the integral over the states. -/
+theorem variance_fintype {Ω : Type*} [Fintype Ω] [MeasurableSpace Ω] [MeasurableSingletonClass Ω]
+    {ν : Measure Ω} [IsFiniteMeasure ν] (X : Ω → ℝ) :
+    variance X ν = ∑ x, ν.real {x} * (X x - ∫ y, X y ∂ν) ^ 2 := by
+  rw [variance_eq_integral Measurable.of_discrete.aemeasurable,
+    integral_fintype Integrable.of_finite]
+  simp only [smul_eq_mul]
+
+/-- On a finite space with measurable singletons, if `μ {x} ≤ c ν {x}` for every state, then the
+variance under the probability measure `μ` is at most `c` times the variance under the finite
+measure `ν`: both are bounded by the mean square deviation from `∫ X dν`. -/
+theorem variance_le_mul_variance_of_measureReal_le {Ω : Type*} [Finite Ω] [MeasurableSpace Ω]
+    [MeasurableSingletonClass Ω] {μ ν : Measure Ω} [IsProbabilityMeasure μ] [IsFiniteMeasure ν]
+    {c : ℝ} (h : ∀ x, μ.real {x} ≤ c * ν.real {x}) (X : Ω → ℝ) :
+    variance X μ ≤ c * variance X ν := by
+  have := Fintype.ofFinite Ω
+  set m := ∫ y, X y ∂ν with hm
+  calc variance X μ = variance (fun x => X x - m) μ :=
+        (variance_sub_const Measurable.of_discrete.aestronglyMeasurable _).symm
+    _ ≤ ∫ x, (X x - m) ^ 2 ∂μ :=
+        variance_le_expectation_sq Measurable.of_discrete.aestronglyMeasurable
+    _ ≤ c * variance X ν := by
+        rw [variance_fintype, ← hm, integral_fintype Integrable.of_finite, Finset.mul_sum]
+        exact Finset.sum_le_sum fun x _ => by
+          simpa only [smul_eq_mul, mul_assoc] using
+            mul_le_mul_of_nonneg_right (h x) (sq_nonneg (X x - m))
 
 section EVarianceNeTop
 

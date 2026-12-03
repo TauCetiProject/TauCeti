@@ -42,6 +42,9 @@ The contraction of an extended ideal from a localization away from `r` is descri
 `IsLocalization.Away.algebraMap_mem_map_algebraMap_iff`: it consists of the elements which some
 power of `r` multiplies into the ideal, that is, the saturation of the ideal by `r`.
 
+The kernel of the localization map at a prime `Q` lies in every prime contained in `Q`
+(`IsLocalization.AtPrime.ker_algebraMap_le`).
+
 When `R` is localized at a submonoid containing every positive integer, for instance to a total
 ring of fractions of `R` when every positive integer is a non-zero-divisor of `R`, every quotient
 of the localization by a proper ideal has characteristic zero (`IsLocalization.charZero_quotient`).
@@ -159,6 +162,18 @@ theorem algebraMap_mem_map_algebraMap_iff (I : Ideal R) (x : R) :
     Submonoid.mem_powers_iff]
 
 end IsLocalization.Away
+
+namespace IsLocalization.AtPrime
+
+/-- For primes `𝔮 ≤ Q` of `R` and a localization `S` of `R` at `Q`, the kernel of `R → S` lies in
+`𝔮`: an element killed by some `t ∉ Q` lies in `𝔮`, as `t ∉ 𝔮`. -/
+theorem ker_algebraMap_le {R : Type*} [CommSemiring R] {Q 𝔮 : Ideal R} [Q.IsPrime] [𝔮.IsPrime]
+    (S : Type*) [CommSemiring S] [Algebra R S] [IsLocalization.AtPrime S Q] (h : 𝔮 ≤ Q) :
+    RingHom.ker (algebraMap R S) ≤ 𝔮 := fun r hr ↦ by
+  obtain ⟨t, ht⟩ := (IsLocalization.map_eq_zero_iff Q.primeCompl S r).mp hr
+  exact (‹𝔮.IsPrime›.mem_or_mem (ht ▸ 𝔮.zero_mem)).resolve_left fun h' ↦ t.property (h h')
+
+end IsLocalization.AtPrime
 
 namespace IsLocalization
 

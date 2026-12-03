@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Probability.Kernel.Composition.CompMap
 public import Mathlib.Probability.Kernel.Invariance
+import TauCeti.MeasureTheory.Measure.GiryMonad
 
 /-!
 # Powers of s-finite, finite and Markov kernels
@@ -15,7 +16,9 @@ Iterating an s-finite kernel remains s-finite; iterating a uniformly finite kern
 uniformly finite. The latter permits taking finite transition masses, and thus nonnegative real
 transition matrices, for every iterate.
 Iterating a Markov kernel also preserves the probability normalization of every row.
-Every power of a kernel preserves each of its invariant measures.
+Every power of a kernel preserves each of its invariant measures. Consequently, for an invariant
+measure `π` of a Markov kernel, the chain started from `π` restricted to a measurable set `A` has
+mass at most `t` times the one-step flow out of `A` outside `A` after `t` steps.
 
 The powers of a deterministic kernel are the deterministic kernels of the iterates, and a state
 that one step keeps fixed is kept fixed by every power. Restricting
@@ -100,6 +103,34 @@ theorem Invariant.pow_comp {κ : Kernel α α} {ν : Measure α} (hν : κ.Invar
   | succ n ih =>
     simpa only [Nat.add_comm n 1, pow_add, pow_one, ← Measure.comp_assoc, ih]
       using hν.def
+
+/-- For an invariant measure `π` of a Markov kernel `κ` and a measurable set `A`, the chain
+started from `π` restricted to `A` carries mass at most `t` times the one-step flow
+`∫⁻ x in A, κ x Aᶜ ∂π` outside `A` after `t` steps. -/
+theorem Invariant.pow_comp_restrict_apply_compl_le {κ : Kernel α α} [IsMarkovKernel κ]
+    {π : Measure α} (hπ : κ.Invariant π) {A : Set α} (hA : MeasurableSet A) (t : ℕ) :
+    ((κ ^ t) ∘ₘ π.restrict A) Aᶜ ≤ t * ∫⁻ x in A, κ x Aᶜ ∂π := by
+  induction t with
+  | zero => simp [one_def, hA.compl]
+  | succ t ih =>
+    set ν := (κ ^ t) ∘ₘ π.restrict A
+    -- The law at time `t` of the chain started from `π` restricted to `A` is at most `π`.
+    have hν : ν ≤ π :=
+      (Measure.bind_mono_left (κ ^ t).aemeasurable Measure.restrict_le_self).trans_eq
+        (hπ.pow_comp t)
+    -- Multiplication in the kernel monoid is composition, so `κ ^ (1 + t) = κ ∘ₖ κ ^ t`.
+    rw [Nat.add_comm, pow_add, pow_one, ← Measure.comp_assoc,
+      Measure.bind_apply hA.compl κ.aemeasurable, ← lintegral_add_compl _ hA]
+    calc ∫⁻ x in A, κ x Aᶜ ∂ν + ∫⁻ x in Aᶜ, κ x Aᶜ ∂ν
+        ≤ ∫⁻ x in A, κ x Aᶜ ∂π + ∫⁻ _ in Aᶜ, 1 ∂ν :=
+          add_le_add (lintegral_mono' (Measure.restrict_mono le_rfl hν) le_rfl)
+            (lintegral_mono fun _ ↦ prob_le_one)
+      _ ≤ ∫⁻ x in A, κ x Aᶜ ∂π + t * ∫⁻ x in A, κ x Aᶜ ∂π := by
+          rw [setLIntegral_one]
+          exact add_le_add le_rfl ih
+      _ = ((1 + t : ℕ) : ENNReal) * ∫⁻ x in A, κ x Aᶜ ∂π := by
+          push_cast
+          ring
 
 /-- A kernel intertwining two one-step kernels also intertwines all their powers. -/
 theorem comp_pow_eq_pow_comp_of_comp_eq {β : Type*} [MeasurableSpace β]

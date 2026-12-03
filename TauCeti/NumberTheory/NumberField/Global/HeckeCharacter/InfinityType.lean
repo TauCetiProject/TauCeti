@@ -328,6 +328,12 @@ theorem infinityType_pow (χ : HeckeCharacter K) (n : ℕ) :
 theorem infinityType_inv (χ : HeckeCharacter K) : χ⁻¹.infinityType = -χ.infinityType :=
   eq_neg_of_add_eq_zero_left <| by rw [← infinityType_mul, inv_mul_cancel, infinityType_one]
 
+/-- The infinity type of an integer power of a Hecke character is the corresponding multiple. -/
+@[simp]
+theorem infinityType_zpow (χ : HeckeCharacter K) (n : ℤ) :
+    (χ ^ n).infinityType = n • χ.infinityType := by
+  cases n <;> simp [zpow_negSucc]
+
 /-! ### Characters of finite order -/
 
 /-- **The infinity type of a finite-order Hecke character.**  Its modulus exponents and complex

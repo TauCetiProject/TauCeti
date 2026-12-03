@@ -11,7 +11,7 @@ public import Mathlib.RingTheory.PowerSeries.Basic
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Homogeneous
 import Mathlib.Data.Finset.Sym
 import TauCeti.Data.Sym.Basic
-import TauCeti.RingTheory.MvPolynomial.Homogeneous
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
 
 /-!
 # Evaluating the complete homogeneous symmetric polynomial
