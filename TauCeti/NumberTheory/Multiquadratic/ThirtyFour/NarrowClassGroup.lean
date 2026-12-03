@@ -8,7 +8,7 @@ module
 public import TauCeti.NumberTheory.Multiquadratic.Quadratic.GenusCharacter.OrdinaryTwoRank
 import TauCeti.NumberTheory.Multiquadratic.Prime.Discriminants
 import TauCeti.NumberTheory.Multiquadratic.Quadratic.Ramification
-import TauCeti.NumberTheory.NumberField.Quadratic.NegativePell
+import TauCeti.NumberTheory.NumberField.Quadratic.RingOfIntegers
 import TauCeti.NumberTheory.Pell.Negative
 
 /-!
@@ -99,8 +99,8 @@ theorem norm_ne_neg_one_of_minpoly_eq_X_sq_sub_thirty_four
   refine not_exists_sq_sub_thirty_four_mul_sq_eq_neg_one ⟨A, B, hAB.trans ?_⟩
   exact_mod_cast (Algebra.coe_norm_int z).trans hz
 
-/-- **The narrow class of `(√34)` is not trivial.** No unit of `ℚ(√34)` has norm `-1`, so the
-narrow class `[θ]⁺` of the principal ideal `(θ)`, `θ² = 34`, is not `1`. -/
+/-- **The narrow class of `(√34)` is not trivial.** No unit of `𝓞 K = ℤ[√34]` has norm `-1`, so
+the narrow class `[θ]⁺` of the principal ideal `(θ)`, `θ² = 34`, is not `1`. -/
 theorem mkPrincipal_gen_ne_one_of_minpoly_eq_X_sq_sub_thirty_four
     (hmin : minpoly ℤ θ = X ^ 2 - C (34 : ℤ)) (hgen : Algebra.adjoin ℚ {(θ : K)} = ⊤) :
     NarrowClassGroup.mkPrincipal (Units.mk0 (θ : K) (coe_gen_ne_zero hmin)) ≠ 1 := fun h => by
@@ -119,8 +119,8 @@ theorem isSquare_mkPrincipal_gen_of_minpoly_eq_X_sq_sub_thirty_four
   (isSquare_mkPrincipal_gen_iff isPrimeDiscriminant_of_mem_eight_seventeen prod_eight_seventeen
     hmin hgen squarefree_thirty_four (by norm_num)).mpr (by simp)
 
-/-- **The narrow class number of `ℚ(√34)` is twice its class number.** No unit has norm `-1`, so
-the kernel of `Cl⁺(K) → Cl(K)` has order `2`. -/
+/-- **The narrow class number of `ℚ(√34)` is twice its class number.** No unit of `𝓞 K = ℤ[√34]`
+has norm `-1`, so the kernel of `Cl⁺(K) → Cl(K)` has order `2`. -/
 theorem card_narrowClassGroup_eq_two_mul_card_classGroup_of_minpoly_eq_X_sq_sub_thirty_four
     (hmin : minpoly ℤ θ = X ^ 2 - C (34 : ℤ)) (hgen : Algebra.adjoin ℚ {(θ : K)} = ⊤) :
     Nat.card (NarrowClassGroup K) = 2 * Nat.card (ClassGroup (𝓞 K)) :=
@@ -140,7 +140,7 @@ theorem existsUnique_comp_toClassGroup_eq_of_minpoly_eq_X_sq_sub_thirty_four
 /-- **`ℚ(√34)` has class-group `2`-rank `1`.** Its discriminant `136 = 8 · 17` has only positive
 prime-discriminant factors, so the `2`-rank is `t - 1 = 1`, with `t = 2` ramified primes. This
 does not follow from `twoRank_eq_ncard_ramifiedPrimes_sub_one_of_exists_norm_eq_neg_one`, since no
-unit of `ℚ(√34)` has norm `-1`
+unit of `𝓞 K = ℤ[√34]` has norm `-1`, although `-1` is a norm from the field
 (`TauCeti.Multiquadratic.norm_ne_neg_one_of_minpoly_eq_X_sq_sub_thirty_four`). -/
 theorem twoRank_eq_one_of_minpoly_eq_X_sq_sub_thirty_four
     (hmin : minpoly ℤ θ = X ^ 2 - C (34 : ℤ)) (hgen : Algebra.adjoin ℚ {(θ : K)} = ⊤) :
