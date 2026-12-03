@@ -75,6 +75,16 @@ open Multiset
 
 namespace Nat
 
+/-- A prime dividing a nonzero product of factors bounded by `n` is at most `n`. -/
+theorem le_of_prime_dvd_prod_of_forall_mem_le {n p : ℕ} {A : Multiset ℕ}
+    (hp : p.Prime) (hprod : A.prod ≠ 0) (hbound : ∀ a ∈ A, a ≤ n)
+    (hdvd : p ∣ A.prod) : p ≤ n := by
+  obtain ⟨a, ha, hpa⟩ := hp.prime.exists_mem_multiset_dvd hdvd
+  have ha0 : a ≠ 0 := by
+    rintro rfl
+    exact hprod (Multiset.prod_eq_zero ha)
+  exact (le_of_dvd (pos_of_ne_zero ha0) hpa).trans (hbound a ha)
+
 /-- The least number `t` of factors in a factorization `n! = a₁ ⋯ a_t` into natural numbers
 `a_i ≤ B`, the factors being counted with multiplicity. The factors are automatically positive,
 since `n! ≠ 0`. A factorization exists exactly when every prime `p ≤ n` satisfies `p ≤ B`
@@ -92,12 +102,8 @@ theorem exists_multiset_prod_eq_factorial_iff :
     (∃ s : Multiset ℕ, (∀ a ∈ s, a ≤ B) ∧ s.prod = n !) ↔ ∀ p, p.Prime → p ≤ n → p ≤ B := by
   constructor
   · rintro ⟨s, hs, hprod⟩ p hp hpn
-    obtain ⟨a, ha, hpa⟩ := hp.prime.exists_mem_multiset_dvd
-      (hprod ▸ (hp.dvd_factorial).2 hpn)
-    have ha0 : a ≠ 0 := by
-      rintro rfl
-      exact factorial_ne_zero n (hprod ▸ prod_eq_zero ha)
-    exact (le_of_dvd (pos_of_ne_zero ha0) hpa).trans (hs a ha)
+    exact le_of_prime_dvd_prod_of_forall_mem_le hp (hprod ▸ factorial_ne_zero n) hs
+      (hprod ▸ hp.dvd_factorial.mpr hpn)
   · intro h
     refine ⟨(n !).primeFactorsList, fun p hp ↦ ?_, by
       rw [prod_coe, prod_primeFactorsList (factorial_ne_zero n)]⟩
