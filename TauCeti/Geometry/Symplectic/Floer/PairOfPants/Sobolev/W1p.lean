@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Sobolev.Conformal.W1p
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev
+import TauCeti.Analysis.Complex.EquivRealProd
 import TauCeti.Analysis.Normed.Group.NearbyNorm
 
 /-!
@@ -60,10 +61,7 @@ theorem hasBoundedGeometry_cylindricalWeight :
     -- The complex distance is at most twice the distance in the sup norm of `ℝ × ℝ`.
     have hd : ‖w' - w‖ ≤ 2 * ‖y - z‖ := by
       rw [← map_sub]
-      refine (Complex.norm_le_abs_re_add_abs_im _).trans ?_
-      simp only [Complex.equivRealProdCLM_symm_apply_re, Complex.equivRealProdCLM_symm_apply_im]
-      linarith [norm_fst_le (y - z), norm_snd_le (y - z), Real.norm_eq_abs (y - z).1,
-        Real.norm_eq_abs (y - z).2]
+      exact norm_equivRealProdCLM_symm_le_two_mul _
     have hyz : 2 * ‖y - z‖ ≤ (√(cylindricalWeight z))⁻¹ / 2 := by
       have h := mem_ball_iff_norm.1 hy
       have h4 : (1 : ℝ) / 4 / √(cylindricalWeight z) = (√(cylindricalWeight z))⁻¹ / 4 := by ring
