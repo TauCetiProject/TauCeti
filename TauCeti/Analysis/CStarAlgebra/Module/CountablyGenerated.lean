@@ -20,25 +20,36 @@ linear span and norm closure: the complex span of the vectors `a • x`, `a : A`
 in `E`. For a right Hilbert `B`-module, written `CStarModule Bᵐᵒᵖ E`, the vectors `a • x` are the
 products `x b`.
 
-The module-compact operators `K_A(E)` of a complete countably generated module form a σ-unital
-C⋆-algebra: they have a strictly positive element
-(`CStarModule.IsCountablyGenerated.exists_isStrictlyPositive`). By the factorization theorem each
-generator is `x = ⟪y, y⟫_A • y`, and the operators `θ_{y,y} θ_{y,y}` are positive. A positive
-functional `φ` on `K_A(E)` vanishing on all of them kills `θ_{y,y} T` for every `T` by the
-Cauchy–Schwarz inequality, and `θ_{y,y} θ_{b • y, v} = θ_{b • x, v}`. So `φ` vanishes on the
-rank-one operators `θ_{w,v}` for `w` in the closed span of the `b • x`, which is `E`, and hence on
-their closed span `K_A(E)`. The strictly positive element is then a weighted sum of the
-`θ_{y,y} θ_{y,y}`
-(`TauCeti.CStarAlgebra.exists_isStrictlyPositive_of_forall_apply_eq_zero_imp_eq_zero`).
+For complete `E`, countable generation is equivalent to σ-unitality of the C⋆-algebra `K_A(E)` of
+module-compact operators, that is, to the existence of a strictly positive element
+(`CStarModule.isCountablyGenerated_iff_exists_isStrictlyPositive`).
 
-This is the first half of the equivalence between countable generation of `E` and σ-unitality of
-`K_A(E)` in HilbertModules H4.1, the input to Kasparov stabilization (H4.2).
+* From generators to a strictly positive element
+  (`CStarModule.IsCountablyGenerated.exists_isStrictlyPositive`): by the factorization theorem
+  each generator is `x = ⟪y, y⟫_A • y`, and the operators `θ_{y,y} θ_{y,y}` are positive. A
+  positive functional `φ` on `K_A(E)` vanishing on all of them kills `θ_{y,y} T` for every `T` by
+  the Cauchy–Schwarz inequality, and `θ_{y,y} θ_{b • y, v} = θ_{b • x, v}`. So `φ` vanishes on the
+  rank-one operators `θ_{w,v}` for `w` in the closed span of the `b • x`, which is `E`, and hence
+  on their closed span `K_A(E)`. The strictly positive element is then a weighted sum of the
+  `θ_{y,y} θ_{y,y}`
+  (`TauCeti.CStarAlgebra.exists_isStrictlyPositive_of_forall_apply_eq_zero_imp_eq_zero`).
+* From a strictly positive element to generators
+  (`CStarModule.isCountablyGenerated_of_exists_isStrictlyPositive`): `K_A(E)` then has a
+  sequence `u n` with `u n * k → k` for every `k`, and `u n z → z` for every vector, since
+  `z = θ_{w,w} w`. Approximating `u n` within `1 / (n + 1)` by a finite sum
+  `Σ θ_{x_i, y_i}`, whose value at `z` is `Σ ⟪y_i, z⟫_A • x_i`, the countably many vectors `x_i`
+  generate `E`.
+
+This is the equivalence between countable generation of `E` and σ-unitality of `K_A(E)` in
+HilbertModules H4.1, the input to Kasparov stabilization (H4.2).
 
 ## Main declarations
 
 * `CStarModule.IsCountablyGenerated`: countable generation of a Hilbert C⋆-module.
-* `CStarModule.IsCountablyGenerated.exists_isStrictlyPositive`: `K_A(E)` has a strictly positive
-  element when `E` is complete and countably generated.
+* `CStarModule.isCountablyGenerated_iff_exists_isStrictlyPositive`: for complete `E`, countable
+  generation is equivalent to `K_A(E)` having a strictly positive element, with the two
+  directions `CStarModule.IsCountablyGenerated.exists_isStrictlyPositive` and
+  `CStarModule.isCountablyGenerated_of_exists_isStrictlyPositive`.
 
 ## References
 
@@ -168,5 +179,73 @@ theorem IsCountablyGenerated.exists_isStrictlyPositive [CompleteSpace E]
         simpa [rankOneIdealLeft_apply] using hgen ⟨x, hx⟩ b v
     simpa [rankOneIdealLeft_apply] using DFunLike.congr_fun hext w
   exact eq_zero_of_forall_rankOneIdeal φ hrank
+
+/-- A sequence `u n` in `K_A(E)` with `u n * k → k` for every `k` converges strongly to the
+identity: `u n z → z` for every `z`, writing `z = θ_{w,w} w` by the factorization theorem. -/
+private theorem tendsto_apply_of_tendsto_mul [CompleteSpace E] {u : ℕ → compactOperatorIdeal A E}
+    (hu : ∀ k, Filter.Tendsto (fun n ↦ u n * k) Filter.atTop (nhds k)) (z : E) :
+    Filter.Tendsto (fun n ↦ (u n : AdjointableMap A E E) z) Filter.atTop (nhds z) := by
+  obtain ⟨w, hw⟩ := (existsUnique_inner_self_smul_eq (A := A) z).exists
+  have h₁ := (continuous_subtypeVal.tendsto _).comp (hu (rankOneIdeal w w))
+  have hc : Continuous fun T : AdjointableMap A E E ↦ T w :=
+    ((toContinuousLinearMapₗᵢ (A := A) (E := E) (F := E)).continuous.clm_apply
+      (continuous_const (y := w))).congr fun T ↦ by
+        simp [toContinuousLinearMapₗᵢ_apply]
+  have h₂ : Filter.Tendsto (fun T : AdjointableMap A E E ↦ T w) (nhds (rankOne A w w))
+      (nhds (rankOne A w w w)) :=
+    hc.tendsto _
+  have h₃ := h₂.comp h₁
+  rw [rankOne_apply, hw] at h₃
+  refine h₃.congr fun n ↦ ?_
+  change ((u n : AdjointableMap A E E) * rankOne A w w) w = _
+  rw [mul_def, comp_apply, rankOne_apply, hw]
+
+/-- **Countable generation from σ-unitality.** If the C⋆-algebra `K_A(E)` of module-compact
+operators on a complete Hilbert C⋆-module `E` has a strictly positive element, then `E` is
+countably generated. -/
+theorem isCountablyGenerated_of_exists_isStrictlyPositive [CompleteSpace E]
+    (h : ∃ k : compactOperatorIdeal A E, CStarAlgebra.IsStrictlyPositive k) :
+    IsCountablyGenerated A E := by
+  obtain ⟨u, hu⟩ := CStarAlgebra.exists_isStrictlyPositive_iff_exists_seq_tendsto_mul_right.1 h
+  -- approximate each `u n` by a finite sum of rank-one operators
+  have happrox (n : ℕ) := mem_compactOperator_iff_forall_exists_sum.1
+    (mem_compactOperatorIdeal.1 (u n).property) (1 / ((n : ℝ) + 1)) (by positivity)
+  choose m x y hxy using happrox
+  refine ⟨⋃ n, Set.range (x n), Set.countable_iUnion fun n ↦ Set.countable_range _,
+    dense_iff_closure_eq.2 (Set.eq_univ_of_forall fun z ↦ ?_)⟩
+  set F : ℕ → AdjointableMap A E E := fun n ↦ ∑ i, rankOne A (x n i) (y n i)
+  have hF (n : ℕ) : F n z ∈ Submodule.span ℂ
+      {z | ∃ a : A, ∃ x' ∈ ⋃ n, Set.range (x n), a • x' = z} := by
+    rw [← toContinuousLinearMap_apply, toContinuousLinearMap_sum, FunLike.coe_sum,
+      Finset.sum_apply]
+    simp only [toContinuousLinearMap_apply, rankOne_apply]
+    exact Submodule.sum_mem _ fun i _ ↦ Submodule.subset_span
+      ⟨_, x n i, Set.mem_iUnion.2 ⟨n, i, rfl⟩, rfl⟩
+  have hu' := tendsto_apply_of_tendsto_mul hu z
+  -- and `‖F n z - u n z‖ ≤ ‖z‖ / (n + 1)`
+  have hFu : Filter.Tendsto (fun n ↦ F n z - (u n : AdjointableMap A E E) z) Filter.atTop
+      (nhds 0) := by
+    refine squeeze_zero_norm (fun n ↦ ?_)
+      (by simpa using tendsto_one_div_add_atTop_nhds_zero_nat.mul_const ‖z‖)
+    calc ‖F n z - (u n : AdjointableMap A E E) z‖
+        = ‖(F n - (u n : AdjointableMap A E E)) z‖ := by
+          congr 1
+      _ ≤ ‖F n - (u n : AdjointableMap A E E)‖ * ‖z‖ := le_opNorm _ _
+      _ ≤ ((n : ℝ) + 1)⁻¹ * ‖z‖ := by
+          gcongr
+          rw [norm_sub_rev, ← one_div]
+          exact (hxy n).le
+  have hFz := (hFu.add hu').congr fun n ↦ sub_add_cancel _ _
+  rw [zero_add] at hFz
+  exact mem_closure_of_tendsto hFz (Filter.Eventually.of_forall hF)
+
+/-- **Countable generation and σ-unitality.** A complete Hilbert C⋆-module `E` is countably
+generated if and only if the C⋆-algebra `K_A(E)` of module-compact operators is σ-unital, that is,
+has a strictly positive element. -/
+theorem isCountablyGenerated_iff_exists_isStrictlyPositive [CompleteSpace E] :
+    IsCountablyGenerated A E ↔
+      ∃ k : compactOperatorIdeal A E, CStarAlgebra.IsStrictlyPositive k :=
+  ⟨IsCountablyGenerated.exists_isStrictlyPositive,
+    isCountablyGenerated_of_exists_isStrictlyPositive⟩
 
 end CStarModule
