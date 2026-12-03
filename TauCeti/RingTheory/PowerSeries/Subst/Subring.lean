@@ -78,6 +78,13 @@ theorem constantCoeff_mem_of_mem_substSubring {hy₀ : constantCoeff y = 0} {f :
   rw [constantCoeff_subst_of_constantCoeff_zero' hy₀, ← coeff_zero_eq_constantCoeff, coeff_map]
   exact (coeff 0 g).property
 
+/-- A constant series `C a` lies in `PowerSeries.substSubring 𝒪 y hy₀` iff `a ∈ 𝒪`. -/
+@[simp]
+theorem C_mem_substSubring_iff {hy₀ : constantCoeff y = 0} {a : K} :
+    C a ∈ substSubring 𝒪 y hy₀ ↔ a ∈ 𝒪 := by
+  refine ⟨fun h => by simpa using constantCoeff_mem_of_mem_substSubring h, fun ha => ?_⟩
+  exact mem_substSubring_iff.2 ⟨C ⟨a, ha⟩, by rw [map_C, subst_C]; rfl⟩
+
 /-- If `coeff 1 y ∈ 𝒪`, then every element of `𝒪⟦y⟧` has linear coefficient in `𝒪`. -/
 theorem coeff_one_mem_of_mem_substSubring {hy₀ : constantCoeff y = 0} (hy₁ : coeff 1 y ∈ 𝒪)
     {f : K⟦X⟧} (hf : f ∈ substSubring 𝒪 y hy₀) : coeff 1 f ∈ 𝒪 := by
