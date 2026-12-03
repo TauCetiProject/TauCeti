@@ -11,7 +11,6 @@ public import TauCeti.LinearAlgebra.Matrix.SpecialOrthogonalGroup.Pole
 public import TauCeti.RepresentationTheory.SU2.Adjoint
 public import TauCeti.RepresentationTheory.SU2.BinaryDihedral
 public import TauCeti.RepresentationTheory.SU2.Cyclic
-import TauCeti.LinearAlgebra.QuadraticForm.SpecialOrthogonal.WeightedSumSquares
 
 /-!
 # Finite subgroups of `SU(2)` with an invariant axis
@@ -43,8 +42,6 @@ to a cyclic model.
 
 * `TauCeti.SU2.mem_normalizer_torus_iff_toSO3_mulVec_single_two`: `g` normalizes the maximal torus
   exactly when its rotation sends `e₃` to `±e₃`.
-* `TauCeti.SU2.exists_toSO3_mulVec_eq_smul_single_two`: every nonzero vector is carried to a
-  positive multiple of `e₃` by the rotation of some element of `SU(2)`.
 * `Subgroup.eq_SU2_binaryDihedralSubgroup_of_le_normalizer_torus`: a subgroup of `N(T)` containing
   `w` whose diagonal part is the cyclic model of order `2n` is the binary dihedral model.
 * `Subgroup.exists_conj_smul_eq_SU2_binaryDihedralSubgroup_of_le_normalizer_torus`: a finite
@@ -118,22 +115,6 @@ theorem mem_normalizer_torus_iff_toSO3_mulVec_single_two {g : SU2} :
 
 /-! ### Moving an axis to `e₃` -/
 
-/-- **`SU(2)` moves every axis to the axis `e₃`**: for a nonzero vector `v` of `ℝ³` there is
-`u ∈ SU(2)` whose rotation sends `v` to a positive multiple of `e₃`. -/
-theorem exists_toSO3_mulVec_eq_smul_single_two {v : Fin 3 → ℝ} (hv : v ≠ 0) :
-    ∃ u : SU2, ∃ c : ℝ, 0 < c ∧
-      (toSO3 u : Matrix (Fin 3) (Fin 3) ℝ) *ᵥ v = c • Pi.single 2 1 := by
-  have hpos : 0 < v ⬝ᵥ v :=
-    lt_of_le_of_ne (Finset.sum_nonneg fun k _ ↦ mul_self_nonneg (v k))
-      (Ne.symm (mt dotProduct_self_eq_zero.mp hv))
-  set c := Real.sqrt (v ⬝ᵥ v)
-  -- A rotation of `ℝ³` carries `v` to the vector `c e₃` of the same length; lift it to `SU(2)`.
-  obtain ⟨B, hB, hBv⟩ := Matrix.exists_mem_specialOrthogonalGroup_mulVec_eq
-    (by simp : 2 ≤ Fintype.card (Fin 3)) (x := v) (y := c • Pi.single 2 1)
-    (by simp [c, Real.mul_self_sqrt hpos.le])
-  obtain ⟨u, hu⟩ := toSO3_surjective ⟨B, hB⟩
-  exact ⟨u, c, Real.sqrt_pos.mpr hpos, by rw [hu]; exact hBv⟩
-
 /-- If the rotation of `u` sends `v` to a nonzero multiple of `e₃`, then the rotation of
 `u g u⁻¹` multiplies `e₃` by `a` exactly when the rotation of `g` multiplies `v` by `a`. -/
 private theorem toSO3_conj_mulVec_single_two_eq_smul_iff {u : SU2} {v : Fin 3 → ℝ} {c : ℝ}
@@ -187,14 +168,6 @@ theorem eq_SU2_binaryDihedralSubgroup_of_le_normalizer_torus {H : Subgroup SU2} 
       hT ▸ (mem_cyclicSubgroup_iff _).mpr ⟨1, (binaryDihedralRotation_def n).symm⟩
     exact ⟨(mem_inf.mp hr).1, inv_mem hw⟩
 
-/-- The square `w⁻¹ ^ 2 = -1` of the inverse quarter turn has order two. -/
-private theorem orderOf_weylElement_inv_sq : orderOf (weylElement⁻¹ ^ 2 : SU2) = 2 := by
-  refine orderOf_eq_prime (sq_eq_one_iff_mem_center.mpr
-    (SU2.mem_center_iff.mpr (Or.inr coe_weylElement_inv_sq))) fun h ↦ ?_
-  have h00 := congrFun (congrFun coe_weylElement_inv_sq 0) 0
-  rw [h] at h00
-  norm_num at h00
-
 /-- **Finite subgroups of the normalizer of the torus.** A finite subgroup `H` of `SU(2)` that
 normalizes the diagonal torus `T` without lying in it is conjugate, by an element of `T`, to a
 binary dihedral model. -/
@@ -223,7 +196,6 @@ theorem exists_conj_smul_eq_SU2_binaryDihedralSubgroup_of_le_normalizer_torus (H
     rw [MulAut.smul_def, MulAut.conj_apply]
     have hu : u ∈ normalizer (torus : Set SU2) := le_normalizer (torusHom_mem_torus _)
     exact mul_mem (mul_mem hu (hN hh)) (inv_mem hu)
-  have : Finite H' := Finite.of_equiv _ (equivSMul (MulAut.conj u) H).toEquiv
   -- The diagonal part `H' ∩ T` is a cyclic model containing `w⁻¹ ^ 2 = -1`, so of even order.
   have : Finite (H' ⊓ torus : Subgroup SU2) :=
     Finite.of_injective _ (inclusion_injective (inf_le_left : H' ⊓ torus ≤ H'))
@@ -232,10 +204,10 @@ theorem exists_conj_smul_eq_SU2_binaryDihedralSubgroup_of_le_normalizer_torus (H
     weylElement_inv_sq_eq_torusHom_neg_one ▸ torusHom_mem_torus _⟩
   obtain ⟨n, hn⟩ : 2 ∣ Nat.card (H' ⊓ torus : Subgroup SU2) := by
     have h2 := Subgroup.orderOf_dvd_natCard (H' ⊓ torus) hmem
-    rwa [orderOf_weylElement_inv_sq] at h2
+    rwa [weylElement_inv_sq_eq_torusHom_neg_one, orderOf_torusHom_neg_one] at h2
   have : NeZero n := ⟨by rintro rfl; exact Nat.card_pos.ne' hn⟩
   exact ⟨n, inferInstance, u, torusHom_mem_torus _,
-    eq_SU2_binaryDihedralSubgroup_of_le_normalizer_torus n hN' hwH' (by rw [hA]; congr)⟩
+    eq_SU2_binaryDihedralSubgroup_of_le_normalizer_torus n hN' hwH' (by rw [hA]; simp only [hn])⟩
 
 /-! ### Subgroups whose rotations preserve an axis -/
 
@@ -263,8 +235,6 @@ theorem exists_conj_smul_eq_SU2_cyclicSubgroup_of_forall_toSO3_mulVec_eq_self (H
     ∃ u : SU2, MulAut.conj u • H = cyclicSubgroup (Nat.card H) := by
   obtain ⟨u, hu⟩ := exists_conj_smul_le_of_forall_toSO3_mulVec_eq_smul H hv {1}
     fun h hh ↦ ⟨1, rfl, by rw [one_smul, hH h hh]⟩
-  have : Finite (MulAut.conj u • H : Subgroup SU2) :=
-    Finite.of_equiv _ (equivSMul (MulAut.conj u) H).toEquiv
   have hT : MulAut.conj u • H ≤ torus := fun y hy ↦ by
     obtain ⟨a, rfl, ha⟩ := hu y hy
     rwa [one_smul, toSO3_mulVec_single_two_eq_self_iff] at ha
@@ -287,7 +257,6 @@ theorem exists_conj_smul_eq_SU2_cyclicSubgroup_or_binaryDihedralSubgroup (H : Su
     fun h hh ↦ (hH h hh).elim (fun h1 ↦ ⟨1, by simp, by rw [one_smul, h1]⟩)
       fun h1 ↦ ⟨-1, by simp, by rw [neg_one_smul, h1]⟩
   set H' := MulAut.conj u • H
-  have : Finite H' := Finite.of_equiv _ (equivSMul (MulAut.conj u) H).toEquiv
   have hN : H' ≤ normalizer (torus : Set SU2) := fun y hy ↦ by
     obtain ⟨a, ha, hya⟩ := hu y hy
     rcases ha with rfl | rfl
@@ -318,10 +287,8 @@ theorem exists_conj_smul_eq_SU2_cyclicSubgroup_or_binaryDihedralSubgroup_of_natC
   refine exists_conj_smul_eq_SU2_cyclicSubgroup_or_binaryDihedralSubgroup H
     (poles.coe_ne_zero p) fun h hh ↦ ?_
   rcases smul_eq_or_eq_neg_of_natCard_orbit_le_two hp ⟨toSO3 h, mem_map_of_mem _ hh⟩ with h1 | h1
-  · left
-    simpa [Subgroup.smul_def, Submonoid.smul_def, smul_eq_mulVec] using congrArg Subtype.val h1
-  · right
-    simpa [Subgroup.smul_def, Submonoid.smul_def, smul_eq_mulVec] using congrArg Subtype.val h1
+  · exact Or.inl ((poles.coe_smul_eq_mulVec _ p).symm.trans (congrArg Subtype.val h1))
+  · exact Or.inr ((poles.coe_smul_eq_mulVec _ p).symm.trans (congrArg Subtype.val h1))
 
 /-- **Finite subgroups of `SU(2)` over a cyclic group of rotations.** If the rotation group `p(H)`
 of a finite subgroup `H` of `SU(2)` has exactly two orbits of poles, then `H` is conjugate in
@@ -342,7 +309,6 @@ theorem exists_conj_smul_eq_SU2_cyclicSubgroup_of_card_orbitRel_quotient_poles_e
   have hk : (⟨toSO3 g, mem_map_of_mem _ hg⟩ : H.map toSO3) ∈ stabilizer _ p := by
     rw [stabilizer_eq_top_of_card_orbitRel_quotient_poles_eq_two h p]
     exact mem_top _
-  simpa [Subgroup.smul_def, Submonoid.smul_def, smul_eq_mulVec] using
-    congrArg Subtype.val (mem_stabilizer_iff.mp hk)
+  exact (poles.coe_smul_eq_mulVec _ p).symm.trans (congrArg Subtype.val (mem_stabilizer_iff.mp hk))
 
 end Subgroup

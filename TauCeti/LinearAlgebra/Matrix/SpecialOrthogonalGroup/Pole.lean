@@ -149,6 +149,12 @@ instance : InvolutiveNeg (poles K) where
 theorem coe_neg (p : poles K) : ((-p : poles K) : Fin 3 → ℝ) = -p :=
   rfl
 
+/-- An element of `K` acts on a pole by multiplying it by its matrix. -/
+theorem coe_smul_eq_mulVec (k : K) (p : poles K) :
+    ((k • p : poles K) : Fin 3 → ℝ) =
+      ((k : specialOrthogonalGroup (Fin 3) ℝ) : Matrix (Fin 3) (Fin 3) ℝ) *ᵥ p :=
+  rfl
+
 /-- A pole is distinct from its antipode. -/
 theorem neg_ne_self (p : poles K) : -p ≠ p :=
   mt (congrArg Subtype.val) (_root_.neg_ne_self.mpr (coe_ne_zero p))

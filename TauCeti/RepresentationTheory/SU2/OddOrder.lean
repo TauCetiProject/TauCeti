@@ -85,16 +85,8 @@ theorem even_natCard_iff_SU2_center_le (H : Subgroup SU2) [Finite H] :
     have hcoe : (torusHom (-1) : Matrix (Fin 2) (Fin 2) ℂ) = -1 := by
       rw [coe_torusHom, torusMatrix_neg, torusMatrix_one]
     have hneg : torusHom (-1) ∈ center SU2 := SU2.mem_center_iff.mpr (Or.inr hcoe)
-    have hne : torusHom (-1) ≠ 1 := fun h1 ↦ by
-      have h00 := congrFun (congrFun hcoe 0) 0
-      rw [h1] at h00
-      norm_num at h00
-    have hord : orderOf (⟨torusHom (-1), h hneg⟩ : H) = 2 := by
-      refine orderOf_eq_prime (Subtype.ext ?_) fun h1 ↦ hne (congrArg Subtype.val h1)
-      rw [coe_pow, coe_one, sq_eq_one_iff_mem_center]
-      exact hneg
-    have hdvd := _root_.orderOf_dvd_natCard (⟨torusHom (-1), h hneg⟩ : H)
-    rwa [hord] at hdvd
+    have hdvd := H.orderOf_dvd_natCard (h hneg)
+    rwa [orderOf_torusHom_neg_one] at hdvd
 
 /-- **Finite subgroups of `SU(2)` of odd order.** A finite subgroup `H` of `SU(2)` of odd order,
 equivalently one not containing `-1` (`Subgroup.even_natCard_iff_SU2_center_le`), is conjugate in
@@ -119,8 +111,8 @@ theorem exists_conj_smul_eq_SU2_cyclicSubgroup_of_odd_natCard (H : Subgroup SU2)
     have hk : (⟨toSO3 h, H.mem_map_of_mem _ hh⟩ : K) ∈ stabilizer K p := by
       rw [stabilizer_eq_top_of_odd_card hKodd p]
       exact mem_top _
-    simpa [SubMulAction.val_smul, Subgroup.smul_def, Submonoid.smul_def, smul_eq_mulVec] using
-      congrArg Subtype.val (mem_stabilizer_iff.mp hk)
+    exact (poles.coe_smul_eq_mulVec _ p).symm.trans
+      (congrArg Subtype.val (mem_stabilizer_iff.mp hk))
   exact exists_conj_smul_eq_SU2_cyclicSubgroup_of_forall_toSO3_mulVec_eq_self H hv hfix
 
 /-- **Subgroups of `SU(2)` of odd order are cyclic.** -/
