@@ -210,6 +210,16 @@ theorem ratio_self {X : ℝ} (hT : 0 < F.count T X) : F.ratio T T X = 1 := by
   rw [ratio_apply, Set.inter_self]
   exact div_self (by positivity)
 
+/-- The members of `T` lying in `S` are counted by the proportion times the count of `T`. -/
+theorem ratio_mul_count (S T : Set ι) (X : ℝ) :
+    F.ratio S T X * F.count T X = F.count (S ∩ T) X := by
+  rw [ratio_apply]
+  rcases (Nat.zero_le (F.count T X)).eq_or_lt with h | h
+  · have : F.count (S ∩ T) X = 0 :=
+      Nat.eq_zero_of_le_zero (h ▸ F.count_mono_set Set.inter_subset_right X)
+    simp [← h, this]
+  · exact div_mul_cancel₀ _ (by positivity)
+
 /-- The empty subfamily has density zero in every reference family. -/
 theorem hasDensity_empty (T : Set ι) : F.HasDensity ∅ T 0 := by
   rw [hasDensity_iff_tendsto_ratio, funext (ratio_empty_left (F := F) T)]
@@ -370,12 +380,8 @@ theorem hasDensity_rescale_iff (c : ℝ) (hc : 0 < c) :
 proportion of `T` lying in `S` and the proportion of `U` lying in `T`. -/
 theorem ratio_mul_ratio (hTU : T ⊆ U) (S : Set ι) (X : ℝ) :
     F.ratio S T X * F.ratio T U X = F.ratio (S ∩ T) U X := by
-  simp only [ratio_apply, Set.inter_eq_left.mpr hTU, Set.inter_assoc]
-  rcases (Nat.zero_le (F.count T X)).eq_or_lt with h | h
-  · have : F.count (S ∩ T) X = 0 :=
-      Nat.eq_zero_of_le_zero (h ▸ F.count_mono_set Set.inter_subset_right X)
-    simp [← h, this]
-  · exact div_mul_div_cancel₀ (by positivity)
+  rw [ratio_apply T, Set.inter_eq_left.mpr hTU, ← mul_div_assoc, ratio_mul_count, ratio_apply,
+    Set.inter_eq_left.mpr (Set.inter_subset_right.trans hTU)]
 
 /-- Relative densities multiply in towers: if `S` has density `α` in `T` and `T ⊆ U` has
 density `β` in `U`, then `S ∩ T` has density `α * β` in `U`. -/

@@ -176,6 +176,32 @@ theorem count_union_of_disjoint {S T : Set ι} (h : Disjoint S T) (X : ℝ) :
   exact Finset.disjoint_left.mpr fun i hi hj ↦
     Set.disjoint_left.mp h (Finset.mem_filter.mp hi).2 (Finset.mem_filter.mp hj).2
 
+open Function in
+/-- Counts add over a finite family of pairwise disjoint subfamilies. -/
+theorem count_iUnion {J : Type*} [Fintype J] {S : J → Set ι} (h : Pairwise (Disjoint on S))
+    (X : ℝ) : F.count (⋃ j, S j) X = ∑ j, F.count (S j) X := by
+  classical
+  simp only [count]
+  rw [← Finset.card_biUnion]
+  · congr 1
+    ext i
+    simp
+  · intro j _ k _ hjk
+    exact Finset.disjoint_left.mpr fun i hi hk ↦
+      Set.disjoint_left.mp (h hjk) (Finset.mem_filter.mp hi).2 (Finset.mem_filter.mp hk).2
+
+/-- The count over a subfamily on which a second height is a positive multiple `c` of the first
+is the count for the first height at the cutoff divided by `c`. -/
+theorem count_eq_count_div_of_eqOn (G : ArithmeticFamily ι) {c : ℝ} (hc : 0 < c) {S : Set ι}
+    (h : Set.EqOn G.height (fun i ↦ c * F.height i) S) (X : ℝ) :
+    G.count S X = F.count S (X / c) := by
+  rw [count_eq_ncard, count_eq_ncard]
+  congr 1
+  ext i
+  simp only [Set.mem_ofPred_eq, and_congr_right_iff]
+  intro hi
+  rw [h hi, ← le_div_iff₀' hc]
+
 /-- Counts are subadditive. -/
 theorem count_union_le (S T : Set ι) (X : ℝ) :
     F.count (S ∪ T) X ≤ F.count S X + F.count T X := by
@@ -376,8 +402,8 @@ theorem heightLT_rescale (c : ℝ) (hc : 0 < c) (X : ℝ) :
 
 /-- The count for a rescaled height is the original count at the divided cutoff. -/
 theorem count_rescale (c : ℝ) (hc : 0 < c) (S : Set ι) (X : ℝ) :
-    (F.rescale c hc).count S X = F.count S (X / c) := by
-  simp [count, heightLE_rescale]
+    (F.rescale c hc).count S X = F.count S (X / c) :=
+  F.count_eq_count_div_of_eqOn _ hc (fun _ _ ↦ rfl) X
 
 /-- A natural-valued Northcott height, viewed as a real-valued family height. -/
 def ofNat (N : ι → ℕ) [Northcott N] : ArithmeticFamily ι where
