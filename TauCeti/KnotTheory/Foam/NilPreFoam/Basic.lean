@@ -86,11 +86,15 @@ universe u
 
 /-- The topological type of a compact connected surface, ignoring its boundary circles: an
 orientable surface of a given genus, or a nonorientable surface with a given number of
-crosscaps. -/
+crosscaps. The crosscap number is intended to be positive: the formal value
+`nonorientable 0` does not represent a nonorientable surface and is excluded by
+`SurfaceType.IsAdmissible`. -/
 inductive SurfaceType
   /-- An orientable surface of genus `genus`. -/
   | orientable (genus : ℕ)
-  /-- A nonorientable surface with `crosscaps` crosscaps. -/
+  /-- A nonorientable surface with a positive number `crosscaps` of crosscaps. The formal
+  value `nonorientable 0` does not represent a nonorientable surface and is excluded by
+  `SurfaceType.IsAdmissible`. -/
   | nonorientable (crosscaps : ℕ)
   deriving DecidableEq
 
@@ -389,11 +393,10 @@ abbrev sum {D : Type u} [Finite D] (G : NilPreFoam D) : NilPreFoam (C ⊕ D) whe
 @[simp] theorem twist_sum {D : Type u} [Finite D] (G : NilPreFoam D) :
     (F.sum G).twist = sumTwist F.twist G.twist := (rfl)
 
-/-- The Euler characteristic of a component of the first summand of a disjoint union. -/
-@[simp] theorem eulerChar_sum_inl {D : Type u} [Finite D] (G : NilPreFoam D) (K : F.Component) :
-    (F.sum G).eulerChar (.inl K) = F.eulerChar K := by
-  rw [eulerChar_def, eulerChar_def]
-  congr 2
+/-- Disjoint union preserves the number of boundary circles on a component of the first
+summand. -/
+theorem card_boundary_sum_inl {D : Type u} [Finite D] (G : NilPreFoam D) (K : F.Component) :
+    Nat.card {c // (F.sum G).component c = .inl K} = Nat.card {c // F.component c = K} := by
   refine (Nat.card_congr (Equiv.ofBijective
     (fun c : {c // F.component c = K} ↦
       (⟨.inl c.val, congrArg Sum.inl c.property⟩ : {c // (F.sum G).component c = .inl K}))
@@ -402,11 +405,10 @@ abbrev sum {D : Type u} [Finite D] (G : NilPreFoam D) : NilPreFoam (C ⊕ D) whe
   · exact ⟨⟨a, Sum.inl_injective h⟩, rfl⟩
   · exact (Sum.inr_ne_inl h).elim
 
-/-- The Euler characteristic of a component of the second summand of a disjoint union. -/
-@[simp] theorem eulerChar_sum_inr {D : Type u} [Finite D] (G : NilPreFoam D) (K : G.Component) :
-    (F.sum G).eulerChar (.inr K) = G.eulerChar K := by
-  rw [eulerChar_def, eulerChar_def]
-  congr 2
+/-- Disjoint union preserves the number of boundary circles on a component of the second
+summand. -/
+theorem card_boundary_sum_inr {D : Type u} [Finite D] (G : NilPreFoam D) (K : G.Component) :
+    Nat.card {c // (F.sum G).component c = .inr K} = Nat.card {c // G.component c = K} := by
   refine (Nat.card_congr (Equiv.ofBijective
     (fun c : {c // G.component c = K} ↦
       (⟨.inr c.val, congrArg Sum.inr c.property⟩ : {c // (F.sum G).component c = .inr K}))
@@ -414,6 +416,18 @@ abbrev sum {D : Type u} [Finite D] (G : NilPreFoam D) : NilPreFoam (C ⊕ D) whe
   rintro ⟨a | b, h⟩
   · exact (Sum.inl_ne_inr h).elim
   · exact ⟨⟨b, Sum.inr_injective h⟩, rfl⟩
+
+/-- The Euler characteristic of a component of the first summand of a disjoint union. -/
+@[simp] theorem eulerChar_sum_inl {D : Type u} [Finite D] (G : NilPreFoam D) (K : F.Component) :
+    (F.sum G).eulerChar (.inl K) = F.eulerChar K := by
+  rw [eulerChar_def, eulerChar_def, card_boundary_sum_inl]
+  rfl
+
+/-- The Euler characteristic of a component of the second summand of a disjoint union. -/
+@[simp] theorem eulerChar_sum_inr {D : Type u} [Finite D] (G : NilPreFoam D) (K : G.Component) :
+    (F.sum G).eulerChar (.inr K) = G.eulerChar K := by
+  rw [eulerChar_def, eulerChar_def, card_boundary_sum_inr]
+  rfl
 
 /-- Disjoint union of isomorphisms. -/
 def Iso.sum {D : Type u} [Finite D] {F₁ F₂ : NilPreFoam C} {G₁ G₂ : NilPreFoam D}
