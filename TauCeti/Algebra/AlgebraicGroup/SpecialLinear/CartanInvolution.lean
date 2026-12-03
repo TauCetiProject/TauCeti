@@ -123,6 +123,22 @@ theorem inverseTransposeCoordinateIso_hom_mk (x : GeneralLinear.coordinateHopfAl
         ((GeneralLinear.inverseTransposeCoordinateIso R n).hom.hom x) := by
   rw [inverseTransposeCoordinateIso_def, GeneralLinear.inverseTransposeQuotientIso_hom_mk]
 
+/-- The inverse of inverse transpose on `SLₙ` is inverse transpose. -/
+@[simp]
+theorem inverseTransposeCoordinateIso_inv :
+    (inverseTransposeCoordinateIso R n).inv = (inverseTransposeCoordinateIso R n).hom :=
+  congrArg Iso.hom (inverseTransposeCoordinateIso_symm (R := R) (n := n))
+
+/-- The inverse of inverse transpose on `SLₙ` sends the class of a coordinate function of `GLₙ` to
+the class of its inverse transpose. -/
+@[simp↓]
+theorem inverseTransposeCoordinateIso_inv_mk (y : GeneralLinear.coordinateHopfAlgebra R n) :
+    (inverseTransposeCoordinateIso R n).inv.hom
+        (Ideal.Quotient.mk (definingHopfIdeal R n).toIdeal y) =
+      Ideal.Quotient.mk (definingHopfIdeal R n).toIdeal
+        ((GeneralLinear.inverseTransposeCoordinateIso R n).hom.hom y) := by
+  rw [inverseTransposeCoordinateIso_inv, inverseTransposeCoordinateIso_hom_mk]
+
 variable {A : Type w} [CommRing A] [Algebra R A]
 
 /-- **Inverse transpose on `SLₙ`, on points.** Precomposing an algebra-valued point of `SLₙ` with
