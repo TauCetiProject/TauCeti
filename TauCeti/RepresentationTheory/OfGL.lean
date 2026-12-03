@@ -21,6 +21,13 @@ linear representation `Representation.ofGL ρ` of `Γ` on `n → A`, in which `g
   `ρ : Γ →* GL_n(A)`.
 * `Representation.ofGL_mapEquiv_toMatrix_asGroupHom`: converting an action on `n → A` to
   invertible matrices and back recovers the action.
+* `Representation.coeHom_comp_toLin_eq_ofGL`: viewing `r : Γ →* GL_n(R)` as a representation via
+  `Matrix.GeneralLinearGroup.toLin` agrees with `Representation.ofGL r`.
+* `Representation.coeHom_comp_toLin_comp_toLin_symm_asGroupHom`: passing a representation on `n → R`
+  through `Matrix.GeneralLinearGroup.toLin.symm` and back via `Matrix.GeneralLinearGroup.toLin`
+  recovers it.
+* `Representation.ofGL_toLin_symm_comp_asGroupHom`: taking `Representation.ofGL` after
+  `Matrix.GeneralLinearGroup.toLin.symm` recovers the original representation.
 -/
 
 public section
@@ -55,5 +62,30 @@ theorem ofGL_mapEquiv_toMatrix_asGroupHom {G : Type*} [Group G]
   exact congrArg Units.val
     ((Units.mapEquiv (Matrix.toLinAlgEquiv' (R := A) (n := n)).toMulEquiv).apply_symm_apply
       (ρ.asGroupHom g))
+
+/-- Viewing a homomorphism `r : Γ →* GL_n(R)` as a linear representation via
+`Matrix.GeneralLinearGroup.toLin` agrees with `Representation.ofGL r`. -/
+theorem coeHom_comp_toLin_eq_ofGL {R : Type*} [CommRing R] (r : Γ →* GL n R) :
+    ((Units.coeHom _).comp (Matrix.GeneralLinearGroup.toLin.toMonoidHom.comp r) :
+      Representation R Γ (n → R)) = ofGL r := by
+  ext g v i
+  simp [Matrix.toLin'_apply']
+
+/-- Converting a representation on `n → R` to `GL_n(R)` via `Matrix.GeneralLinearGroup.toLin.symm`
+and back via `Matrix.GeneralLinearGroup.toLin` recovers the original representation. -/
+theorem coeHom_comp_toLin_comp_toLin_symm_asGroupHom {G R : Type*} [Group G] [CommRing R]
+    (ρ : Representation R G (n → R)) :
+    ((Units.coeHom _).comp (Matrix.GeneralLinearGroup.toLin.toMonoidHom.comp
+      (Matrix.GeneralLinearGroup.toLin.symm.toMonoidHom.comp ρ.asGroupHom)) :
+      Representation R G (n → R)) = ρ :=
+  MonoidHom.ext fun g ↦ congrArg Units.val
+    (Matrix.GeneralLinearGroup.toLin.apply_symm_apply (ρ.asGroupHom g))
+
+/-- Passing a representation on `n → R` to `GL_n(R)` via `Matrix.GeneralLinearGroup.toLin.symm`
+and taking `Representation.ofGL` recovers the original representation. -/
+theorem ofGL_toLin_symm_comp_asGroupHom {G R : Type*} [Group G] [CommRing R]
+    (ρ : Representation R G (n → R)) :
+    ofGL (Matrix.GeneralLinearGroup.toLin.symm.toMonoidHom.comp ρ.asGroupHom) = ρ :=
+  (coeHom_comp_toLin_eq_ofGL _).symm.trans (coeHom_comp_toLin_comp_toLin_symm_asGroupHom ρ)
 
 end Representation

@@ -122,18 +122,15 @@ theorem exists_continuous_gl_of_tendsto_trace
     (fun g x ↦ by simpa only [Representation.character_ofGL_apply] using h_tendsto g x)
   let R : G →* Matrix.GeneralLinearGroup n K :=
     Matrix.GeneralLinearGroup.toLin.symm.toMonoidHom.comp ρ.asGroupHom
-  have hR_eq : ((Units.coeHom _).comp (Matrix.GeneralLinearGroup.toLin.toMonoidHom.comp R) :
-      Representation K G (n → K)) = ρ :=
-    MonoidHom.ext fun g ↦ congrArg Units.val
-      (Matrix.GeneralLinearGroup.toLin.apply_symm_apply (ρ.asGroupHom g))
   -- Instance needed by `MonoidHom.continuous_of_continuous_trace`.
   have : Representation.IsSemisimpleRepresentation
       ((Units.coeHom _).comp (Matrix.GeneralLinearGroup.toLin.toMonoidHom.comp R) :
-        Representation K G (n → K)) := hR_eq ▸ hρ_ss
+        Representation K G (n → K)) :=
+    ρ.coeHom_comp_toLin_comp_toLin_symm_asGroupHom ▸ hρ_ss
   have hR_mem (g : G) : ((R g).val.trace, fun x ↦ (r x g).val.trace) ∈ N := by
     simpa only [R, Representation.trace_toLin_symm_asGroupHom,
       Representation.character_ofGL_apply] using hmem g
   exact ⟨R, R.continuous_of_continuous_trace (hN.continuous_fst_comp hR_mem hr_cont),
-    ρ.ofGL_mapEquiv_toMatrix_asGroupHom ▸ hρ_ss, hR_mem⟩
+    ρ.ofGL_toLin_symm_comp_asGroupHom ▸ hρ_ss, hR_mem⟩
 
 end TauCeti
