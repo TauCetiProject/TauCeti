@@ -17,8 +17,8 @@ the lattice results generalize the essential submodule API, and are order-dual t
 
 ## Main results
 
-* `TauCeti.isEssential_iff` and `TauCeti.isEssential_def`: essentiality, in the form
-  `a ⊓ b = ⊥ → b = ⊥` and in the nonzero-meet form `b ≠ ⊥ → a ⊓ b ≠ ⊥`.
+* `TauCeti.isEssential_iff` and `TauCeti.isEssential_iff_forall_inf_ne_bot`: essentiality, in the
+  form `a ⊓ b = ⊥ → b = ⊥` and in the nonzero-meet form `b ≠ ⊥ → a ⊓ b ≠ ⊥`.
 * `TauCeti.isEssential_top`, `TauCeti.IsEssential.mono`, `TauCeti.isEssential_inf_iff`: the
   essential elements are closed upwards and under binary meets, and contain `⊤`.
 * `TauCeti.isEssential_bot_iff`: `⊥` is essential exactly in a subsingleton order.
@@ -45,13 +45,19 @@ theorem isEssential_iff {a : α} : IsEssential a ↔ ∀ b : α, a ⊓ b = ⊥ �
 
 /-- Essentiality as a nonzero-meet condition: an element is essential exactly when its meet with
 every nonzero element is nonzero. -/
-theorem isEssential_def {a : α} : IsEssential a ↔ ∀ b : α, b ≠ ⊥ → a ⊓ b ≠ ⊥ :=
+theorem isEssential_iff_forall_inf_ne_bot {a : α} : IsEssential a ↔ ∀ b : α, b ≠ ⊥ → a ⊓ b ≠ ⊥ :=
   isEssential_iff.trans <| forall_congr' fun _ => not_imp_not.symm
+
+/-- If the meet of an essential element with a second element is the bottom, the second is the
+bottom. -/
+theorem IsEssential.eq_bot_of_inf_eq_bot {a b : α} (ha : IsEssential a) (h : a ⊓ b = ⊥) :
+    b = ⊥ :=
+  ha b h
 
 /-- An element disjoint from an essential element is the bottom. -/
 theorem IsEssential.eq_bot_of_disjoint {a b : α} (ha : IsEssential a) (h : Disjoint a b) :
     b = ⊥ :=
-  ha b (disjoint_iff.mp h)
+  ha.eq_bot_of_inf_eq_bot (disjoint_iff.mp h)
 
 /-- The top element is essential. -/
 @[simp]
@@ -62,13 +68,13 @@ theorem isEssential_top [OrderTop α] : IsEssential (⊤ : α) := by
 /-- An element above an essential element is essential. -/
 theorem IsEssential.mono {a b : α} (ha : IsEssential a) (hab : a ≤ b) : IsEssential b := by
   intro c hc
-  exact ha c (eq_bot_mono (inf_le_inf_right c hab) hc)
+  exact ha.eq_bot_of_inf_eq_bot (eq_bot_mono (inf_le_inf_right c hab) hc)
 
 /-- The meet of two essential elements is essential. -/
 theorem IsEssential.inf {a b : α} (ha : IsEssential a) (hb : IsEssential b) :
     IsEssential (a ⊓ b) := by
   intro c hc
-  exact hb c (ha _ (by rwa [← inf_assoc]))
+  exact hb.eq_bot_of_inf_eq_bot (ha.eq_bot_of_inf_eq_bot (by rwa [← inf_assoc]))
 
 /-- A binary meet is essential exactly when both elements are. -/
 @[simp]
@@ -79,7 +85,7 @@ theorem isEssential_inf_iff {a b : α} : IsEssential (a ⊓ b) ↔ IsEssential a
 @[simp]
 theorem isEssential_bot_iff : IsEssential (⊥ : α) ↔ Subsingleton α := by
   refine ⟨fun h => ?_, fun _ b _ => Subsingleton.elim b ⊥⟩
-  have hbot (a : α) : a = ⊥ := h a (bot_inf_eq a)
+  have hbot (a : α) : a = ⊥ := h.eq_bot_of_inf_eq_bot (bot_inf_eq a)
   exact ⟨fun a b => (hbot a).trans (hbot b).symm⟩
 
 /-- The bottom element of a nontrivial order is not essential. -/
@@ -94,7 +100,7 @@ theorem IsEssential.ne_bot [Nontrivial α] {a : α} (ha : IsEssential a) : a ≠
 theorem IsEssential.atom_le {a m : α} (ha : IsEssential a) (hm : IsAtom m) : m ≤ a := by
   by_contra h
   -- Otherwise `a ⊓ m` is strictly below the atom `m`, hence `⊥`, contradicting essentiality.
-  exact hm.1 (ha m (hm.2 _ (inf_lt_right.mpr h)))
+  exact hm.1 (ha.eq_bot_of_inf_eq_bot (hm.2 _ (inf_lt_right.mpr h)))
 
 /-- Conversely, in an atomic order an element above every atom is essential. -/
 theorem isEssential_of_forall_atom_le [IsAtomic α] {a : α} (h : ∀ m : α, IsAtom m → m ≤ a) :

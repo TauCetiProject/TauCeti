@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Ideal.Maps
+public import Mathlib.RingTheory.TwoSidedIdeal.Operations
 public import TauCeti.Algebra.Star.Basic
-public import TauCeti.RingTheory.TwoSidedIdeal.Essential
+public import TauCeti.Order.Essential
 
 /-!
 # Annihilators of two-sided ideals

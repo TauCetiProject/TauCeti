@@ -78,7 +78,7 @@ theorem isEssential_iff_forall_exists_smul {N : Submodule R M} :
   refine ⟨fun hN x hx => ?_, fun H => isEssential_iff.mpr fun K hK => ?_⟩
   · by_contra! h
     refine hx (Submodule.span_singleton_eq_bot.mp
-      (isEssential_iff.mp hN _ ((Submodule.eq_bot_iff _).mpr ?_)))
+      (hN.eq_bot_of_inf_eq_bot ((Submodule.eq_bot_iff _).mpr ?_)))
     rintro _ ⟨hyN, hy⟩
     obtain ⟨r, rfl⟩ := Submodule.mem_span_singleton.mp hy
     exact h r hyN
@@ -110,7 +110,8 @@ theorem isEssential_comap_subtype_sSup {N : Submodule R M} {c : Set (Submodule R
   obtain ⟨P, hPc, hxP⟩ := (Submodule.mem_sSup_of_directed hne hc).mp hx
   exact isEssential_comap_subtype_iff.mp (h P hPc) x hxP hx0
 
-/-- The preimage of an essential submodule under any semilinear map is essential. -/
+/-- The preimage of an essential submodule under any semilinear map along a surjective ring
+homomorphism is essential. -/
 theorem IsEssential.comap [RingHomSurjective σ] {N : Submodule R₂ M₂} (hN : IsEssential N)
     (f : M →ₛₗ[σ] M₂) :
     IsEssential (N.comap f) := by
@@ -118,7 +119,7 @@ theorem IsEssential.comap [RingHomSurjective σ] {N : Submodule R₂ M₂} (hN :
   rw [Submodule.eq_bot_iff] at hK
   -- The image of `K` meets `N` only in `0`, hence vanishes, ...
   have hmap : K.map f = ⊥ := by
-    refine isEssential_iff.mp hN _ ((Submodule.eq_bot_iff _).mpr fun y hy => ?_)
+    refine hN.eq_bot_of_inf_eq_bot ((Submodule.eq_bot_iff _).mpr fun y hy => ?_)
     obtain ⟨x, hxK, rfl⟩ := hy.2
     rw [hK x ⟨hy.1, hxK⟩, map_zero]
   -- ... so `K` lies in the kernel, which is contained in the preimage of `N`.
@@ -137,10 +138,10 @@ theorem IsEssential.map [RingHomSurjective σ] {N : Submodule R M} (hN : IsEssen
   rw [Submodule.eq_bot_iff] at hK
   -- Upstairs, `N` meets the preimage of `K` only in `0`, so that preimage vanishes, ...
   have hcomap : K.comap f = ⊥ := by
-    refine isEssential_iff.mp hN _ ((Submodule.eq_bot_iff _).mpr fun x hx => ?_)
+    refine hN.eq_bot_of_inf_eq_bot ((Submodule.eq_bot_iff _).mpr fun x hx => ?_)
     exact hf (by simpa using hK (f x) ⟨Submodule.mem_map_of_mem hx.1, hx.2⟩)
   -- ... hence `K` meets the range of `f` only in `0`, and the range is essential.
-  refine isEssential_iff.mp hrange _ ((Submodule.eq_bot_iff _).mpr fun y hy => ?_)
+  refine hrange.eq_bot_of_inf_eq_bot ((Submodule.eq_bot_iff _).mpr fun y hy => ?_)
   obtain ⟨x, hx⟩ := hy.1
   have hx0 : x = 0 :=
     (Submodule.eq_bot_iff _).mp hcomap x (Submodule.mem_comap.mpr (by rw [hx]; exact hy.2))
@@ -168,7 +169,7 @@ theorem IsEssential.injective_of_injective_comp {M₃ : Type*} [AddCommMonoid M�
     (hhf : Function.Injective (h ∘ₗ f)) : Function.Injective h := by
   rw [injective_iff_map_eq_zero, ← LinearMap.ker_eq_bot']
   -- A nonzero element of the kernel would come from a nonzero element killed by `h ∘ₗ f`.
-  refine isEssential_iff.mp hf _ ((Submodule.eq_bot_iff _).mpr fun y hy => ?_)
+  refine hf.eq_bot_of_inf_eq_bot ((Submodule.eq_bot_iff _).mpr fun y hy => ?_)
   obtain ⟨x, hx⟩ := hy.1
   have hy2 : h y = 0 := hy.2
   have hx0 : x = 0 := hhf (by simp [LinearMap.comp_apply, hx, hy2])

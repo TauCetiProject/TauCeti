@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Order.Hom.Basic
+public import TauCeti.RingTheory.TwoSidedIdeal.Basic
+public import TauCeti.RingTheory.TwoSidedIdeal.Essential
 public import TauCeti.Topology.Algebra.Ring.TwoSidedIdeal.Annihilator
 
 /-!
@@ -52,7 +54,7 @@ theorem isClosedEssential_iff {I : TwoSidedIdeal A} :
 /-- An essential two-sided ideal is essential among closed two-sided ideals. -/
 theorem _root_.TauCeti.IsEssential.isClosedEssential {I : TwoSidedIdeal A}
     (hI : IsEssential I) : I.IsClosedEssential :=
-  isClosedEssential_def.mpr fun J _ => isEssential_def.mp hI J
+  isClosedEssential_def.mpr fun J _ => isEssential_iff_forall_inf_ne_bot.mp hI J
 
 @[simp]
 theorem isClosedEssential_top : (⊤ : TwoSidedIdeal A).IsClosedEssential :=

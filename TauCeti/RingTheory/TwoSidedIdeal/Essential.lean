@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.TwoSidedIdeal.Operations
-public import TauCeti.Algebra.Module.Submodule.Essential
-public import TauCeti.RingTheory.TwoSidedIdeal.Basic
+public import TauCeti.Order.Essential
 
 /-!
 # Essential two-sided ideals
@@ -57,7 +56,7 @@ theorem isEssential_of_isEssential_asIdeal {I : TwoSidedIdeal R}
     (hI : IsEssential I.asIdeal) : IsEssential I :=
   isEssential_iff.mpr fun J hIJ =>
     orderIsoIsTwoSided.injective <| Subtype.ext <|
-      isEssential_iff.mp hI J.asIdeal (by rw [← gc.u_inf, hIJ, bot_asIdeal])
+      hI.eq_bot_of_inf_eq_bot (b := J.asIdeal) (by rw [← gc.u_inf, hIJ, bot_asIdeal])
 
 /-- If `I.asIdealOpposite` is essential as a right ideal, then `I` is essential as a two-sided
 ideal. -/
@@ -69,7 +68,7 @@ theorem isEssential_of_isEssential_asIdealOpposite {I : TwoSidedIdeal R}
     rw [Submodule.mem_inf, mem_asIdealOpposite, mem_asIdealOpposite, Submodule.mem_bot]
     refine ⟨fun hx => MulOpposite.unop_injective ?_, fun hx => by simp [hx]⟩
     exact (mem_bot _).mp (hIJ ▸ (⟨hx.left, hx.right⟩ : x.unop ∈ I ⊓ J))
-  have hJ : J.asIdealOpposite = ⊥ := isEssential_iff.mp hI J.asIdealOpposite hinf
+  have hJ : J.asIdealOpposite = ⊥ := hI.eq_bot_of_inf_eq_bot hinf
   ext x
   have hx : MulOpposite.op x ∈ J.asIdealOpposite ↔ MulOpposite.op x ∈ (⊥ : Ideal Rᵐᵒᵖ) :=
     SetLike.ext_iff.mp hJ (MulOpposite.op x)
@@ -81,11 +80,6 @@ end Ring
 essential as an `R`-submodule. -/
 theorem isEssential_iff_isEssential_asIdeal {R : Type*} [CommRing R] {I : TwoSidedIdeal R} :
     IsEssential I ↔ IsEssential I.asIdeal :=
-  ⟨fun hI => isEssential_iff.mpr fun K hIK => by
-      have hK : Ideal.toTwoSided K = ⊥ := isEssential_iff.mp hI (Ideal.toTwoSided K) <|
-        orderIsoIsTwoSided.injective <| Subtype.ext <| by
-          simp [gc.u_inf, hIK]
-      simpa using congrArg asIdeal hK,
-   isEssential_of_isEssential_asIdeal⟩
+  (orderIsoIdeal.isEssential_iff I).symm
 
 end TwoSidedIdeal
