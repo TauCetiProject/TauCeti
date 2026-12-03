@@ -213,6 +213,6 @@ theorem intGram_sum_smul (d : ℤ) {κ ι μ : Type*} [Fintype κ] [Fintype ι] 
     simp only [map_sum, map_zsmul, Matrix.map_apply, eq_intCast, Int.cast_smul_eq_zsmul]
   rw [map_intGram_eq_gram, hvec, Matrix.gram_sum_smul, Matrix.map_mul, Matrix.map_mul,
     map_intGram_eq_gram, Matrix.transpose_map, Matrix.map_map]
-  rfl
+  simp only [Function.comp_def, conj_trivial]
 
 end QuadraticAlgebra

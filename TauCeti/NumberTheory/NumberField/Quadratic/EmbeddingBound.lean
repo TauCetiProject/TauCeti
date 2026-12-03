@@ -10,6 +10,7 @@ public import Mathlib.Algebra.QuadraticAlgebra.NormDeterminant
 public import Mathlib.RingTheory.Norm.Defs
 public import TauCeti.NumberTheory.NumberField.Quadratic.ComplexEmbedding
 
+import TauCeti.Algebra.QuadraticAlgebra.Basic
 import TauCeti.Algebra.QuadraticAlgebra.Star
 
 /-!
@@ -39,8 +40,6 @@ quadratic involution `star`, which is then not complex conjugation.
 * `QuadraticAlgebra.sqrtRadicand r`: the complex square root of `r` used for `σ₊`.
 * `QuadraticAlgebra.sqrtEmbedding r`, `QuadraticAlgebra.negSqrtEmbedding r`: the algebra maps
   `σ₊ : ω ↦ s` and `σ₋ : ω ↦ -s`, which coincide at `r = 0`.
-* `QuadraticAlgebra.algHom_apply`: `σ z = algebraMap R A z.re + z.im • σ ω` for every `R`-algebra
-  map `σ : QuadraticAlgebra R a b →ₐ[R] A`.
 * `QuadraticAlgebra.norm_embedding_le`: `‖σ z‖ ≤ |u| + |v| √|r|` for every `ℚ`-algebra map `σ`.
 * `QuadraticAlgebra.algHom_algebraMap_eq`, `QuadraticAlgebra.sqrtEmbedding_algebraMap_eq`,
   `QuadraticAlgebra.negSqrtEmbedding_algebraMap_eq`: coordinate formulas for `σ`, `σ₊`, and
@@ -229,14 +228,6 @@ theorem algHom_eq_sqrtEmbedding_or_eq_negSqrtEmbedding (σ : QuadraticAlgebra �
 /-- A `ℚ`-algebra map `QuadraticAlgebra ℚ r 0 → ℂ` sends `ω` to a complex number of norm `√|r|`. -/
 theorem norm_apply_omega (σ : QuadraticAlgebra ℚ r 0 →ₐ[ℚ] ℂ) : ‖σ ω‖ = √|(r : ℝ)| := by
   rcases algHom_eq_sqrtEmbedding_or_eq_negSqrtEmbedding σ with rfl | rfl <;> simp
-
-/-- Coordinate evaluation of any `R`-algebra map `σ : QuadraticAlgebra R a b →ₐ[R] A`:
-`σ z = algebraMap R A z.re + z.im • σ ω`. -/
-theorem algHom_apply {R A : Type*} [CommRing R] [Ring A] [Algebra R A] {a b : R}
-    (σ : QuadraticAlgebra R a b →ₐ[R] A) (z : QuadraticAlgebra R a b) :
-    σ z = algebraMap R A z.re + z.im • σ ω := by
-  conv_lhs => rw [← z.mk_eta, mk_eq_add_smul_omega]
-  rw [map_add, map_smul, AlgHom.commutes]
 
 /-- **The coordinate bound for a complex algebra map.** For every `ℚ`-algebra map
 `σ : QuadraticAlgebra ℚ r 0 → ℂ` and every `z = u + vω`, `‖σ z‖ ≤ |u| + |v| √|r|`. No nonsquare
