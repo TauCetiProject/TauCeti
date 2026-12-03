@@ -8,10 +8,11 @@ module
 public import Mathlib.Combinatorics.SimpleGraph.VertexCover
 public import Mathlib.Order.Filter.Extr
 
+import TauCeti.Combinatorics.SimpleGraph.Clique.Basic
 import TauCeti.Data.Set.Card
 
 /-!
-# Minimum vertex covers of simple graphs
+# Minimum vertex covers and Gallai’s identity
 
 A *minimum vertex cover* of a simple graph `G` is a vertex cover whose extended cardinality
 `Set.encard` in `ℕ∞` is at most that of every vertex cover of `G`. Formulating cardinality
@@ -22,7 +23,7 @@ cover without any finiteness hypothesis. Note that in `ℕ∞` all infinite cove
 (infinite cardinalities are not distinguished, so when `G.vertexCoverNum = ⊤`, every infinite
 vertex cover is minimum). A finite vertex cover is minimum if and only if its `Set.ncard` is at
 most that of every finite vertex cover (and, on a finite vertex type, at most that of every vertex
-cover).
+cover). This file also relates vertex covers to independent sets via Gallai’s identity.
 
 ## Main definitions
 
@@ -40,14 +41,15 @@ cover).
 * `SimpleGraph.isMinimumVertexCover_iff_ncard_le`: a finite vertex cover is minimum if and only
   if its `Set.ncard` is at most that of every finite vertex cover (and at most that of every vertex
   cover on a finite vertex type via `SimpleGraph.isMinimumVertexCover_iff_ncard_le_of_finite`).
-
-* `SimpleGraph.indepNum_add_vertexCoverNum_eq_card`: Gallai’s identity for finite vertex types,
-  from the complement correspondence between independent sets and vertex covers.
+* `SimpleGraph.indepNum_add_vertexCoverNum_eq_enatCard`: for finite `V`,
+  `(G.indepNum : ℕ∞) + G.vertexCoverNum = ENat.card V`.
 
 ## References
 
 * [Mathlib PR #33032](https://github.com/leanprover-community/mathlib4/pull/33032) for the design
   precedent of `SimpleGraph.IsMinimumVertexCover` and its characteristic API.
+* A. Schrijver, *Combinatorial Optimization: Polyhedra and Efficiency*, §3.1, (1) and
+  Theorem 3.1, p. 39 (Gallai’s identities).
 -/
 
 public section
@@ -194,17 +196,9 @@ theorem IsMinimumVertexCover.isLeast_ncard_of_finite [Finite V] (hc : G.IsMinimu
   let ⟨_, hmin⟩ := hc.isLeast_ncard c.toFinite
   ⟨⟨c, hc.1, rfl⟩, fun _ ⟨s, hs, hsn⟩ ↦ hmin ⟨s, hs, s.toFinite, hsn⟩⟩
 
-/-- The extended cardinality of an independent set on a finite vertex type is at most
-`G.indepNum`. -/
-theorem IsIndepSet.encard_le_indepNum [Finite V] {s : Set V} (hs : G.IsIndepSet s) :
-    s.encard ≤ (G.indepNum : ℕ∞) := by
-  have hfin : s.Finite := Set.toFinite _
-  have hi : G.IsIndepSet (hfin.toFinset : Set V) := by
-    simpa only [hfin.coe_toFinset] using hs
-  rw [hfin.encard_eq_coe_toFinset_card, ENat.natCast_le_natCast]
-  exact hi.card_le_indepNum
-
-theorem indepNum_add_vertexCoverNum_eq_card [Finite V] (G : SimpleGraph V) :
+/-- **Gallai's identity**: for a finite vertex type, the independence number plus the vertex cover
+number equals the number of vertices in `ℕ∞`. See Schrijver, §3.1, (1) and Theorem 3.1, p. 39. -/
+theorem indepNum_add_vertexCoverNum_eq_enatCard [Finite V] (G : SimpleGraph V) :
     (G.indepNum : ℕ∞) + G.vertexCoverNum = ENat.card V := by
   obtain ⟨s, hs⟩ := G.exists_isNIndepSet_indepNum
   obtain ⟨c, hc, hcover⟩ := G.vertexCoverNum_exists
