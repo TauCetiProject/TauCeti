@@ -73,18 +73,13 @@ namespace TauCeti
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
   {n : ℕ} [Fact (finrank ℝ V = n)] (o : _root_.Orientation ℝ V (Fin n)) {k l : ℕ}
 
-omit [FiniteDimensional ℝ V] in
-/-- A smooth function on the model space `V` is `C^∞` in the sense of `ContDiff`. -/
-private theorem contDiff_of_contMDiffMap (f : C^∞⟮𝓘(ℝ, V), V; ℝ⟯) : ContDiff ℝ ∞ (f : V → ℝ) :=
-  contMDiff_iff_contDiff.1 f.contMDiff
-
 /-- The Witten differential of a form on `V` is the Witten differential `TauCeti.wittenExtDeriv`
 of the inner product space `V`. -/
 theorem wittenExtDerivₗ_modelSpace_apply (f : C^∞⟮𝓘(ℝ, V), V; ℝ⟯) (t : ℝ)
     (φ : SmoothForm 𝓘(ℝ, V) V ℝ k) (x : V) :
     (wittenExtDerivₗ f t k φ).val x = wittenExtDeriv f t φ.val x := by
   refine Eq.trans ?_ (wittenExtDeriv_apply_eq_exp_smul
-    ((contDiff_of_contMDiffMap f).differentiable (by simp) x)
+    (f.contMDiff.contDiff.differentiable (by simp) x)
     ((isSmoothForm_modelSpace_iff.1 φ.isSmoothForm).differentiable (by simp) x) t).symm
   simp only [wittenExtDerivₗ_def, coe_expSMulEquiv, mextDerivₗ_apply, neg_mul]
   exact congrArg (Real.exp (-(t * f x)) • ·) (mextDeriv_eq_extDeriv _ x)
@@ -106,7 +101,7 @@ theorem wittenCodifferential_model_apply (f : C^∞⟮𝓘(ℝ, V), V; ℝ⟯) (
         ((Fintype.card_fin n).trans (Fact.out : finrank ℝ V = n).symm)) f t hkl β).val x =
       o.wittenCodifferential (hkl.trans (Fact.out : finrank ℝ V = n).symm) f t β.val x := by
   refine Eq.trans ?_ (o.wittenCodifferential_apply_eq_exp_smul _
-    ((contDiff_of_contMDiffMap f).differentiable (by simp) x)
+    (f.contMDiff.contDiff.differentiable (by simp) x)
     ((isSmoothForm_modelSpace_iff.1 β.isSmoothForm).differentiable (by simp) x) t).symm
   simp only [wittenCodifferential_def, coe_expSMulEquiv]
   rw [SmoothForm.codifferential_model_apply]
@@ -215,7 +210,7 @@ theorem wittenHessianEnd_model_apply (b : OrthonormalBasis ι ℝ V) (f : C^∞�
   have hw (t : ℝ) : L t = X + (t ^ 2 * ‖gradient (f : V → ℝ) x‖ ^ 2) • a + t • S := by
     have := (wittenLaplacian_model_add_one_add_one_apply o f t hkl α x).trans
       (o.wittenCodifferential_wittenExtDeriv_add_wittenExtDeriv_wittenCodifferential b
-        (hkl.trans hV.symm) (by omega) ((contDiff_of_contMDiffMap f).contDiffAt.of_le (by simp))
+        (hkl.trans hV.symm) (by omega) (f.contMDiff.contDiff.contDiffAt.of_le (by simp))
         ((isSmoothForm_modelSpace_iff.1 α.isSmoothForm).contDiffAt.of_le (by simp)) t)
     rw [hαx] at this
     exact this
