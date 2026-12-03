@@ -334,7 +334,8 @@ theorem map_col_eq_sum_det_submatrix {I : Type*} [CommRing R] [AddCommMonoid M] 
       B.repr v S = (X.submatrix (Set.powersetCard.ofFinEmbEquiv.symm S) id).det := by
     rw [exteriorPower.basis_repr_apply, exteriorPower.ιMultiDual_apply_ιMulti,
       ← Matrix.det_transpose (X.submatrix _ _)]
-    congr 1
+    refine congrArg Matrix.det (Matrix.ext fun i j ↦ ?_)
+    simp
   have hval (S : Set.powersetCard I k) :
       φ (B S) = f (fun a ↦ Pi.single (Set.powersetCard.ofFinEmbEquiv.symm S a) 1) := by
     simp [φ, B, exteriorPower.ιMulti_family, Function.comp_def]

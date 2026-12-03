@@ -381,7 +381,8 @@ private theorem exists_det_sumElim_single_eq (hm : p + q = Fintype.card ι)
   rw [h, Matrix.det_transpose, Matrix.det_submatrix_equiv_self,
     Matrix.det_fromCols_one_submatrix_eq_sign_smul_det_submatrix _ hσ, Units.smul_def,
     zsmul_eq_mul, plucker_apply, ← Matrix.det_transpose]
-  rfl
+  refine congrArg (_ * ·) (congrArg Matrix.det (Matrix.ext fun i j ↦ ?_))
+  simp [f]
 
 /-- **Complementary minors.** Let `x` and `y` be linearly independent families of `p` and `q`
 vectors in `K^ι`, with `p + q = #ι`, such that every `x i` has dot product zero with every `y j`;

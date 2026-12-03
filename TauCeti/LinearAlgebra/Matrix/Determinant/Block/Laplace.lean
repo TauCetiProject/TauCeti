@@ -76,7 +76,8 @@ theorem det_fromCols_mul_submatrix_eq_sum_det_submatrix {L N c R : Type*} [CommR
     rw [← det_transpose, hrows, det.eq_def]
     simp only [f, AlternatingMap.currySum_apply, AlternatingMap.domDomCongr_apply,
       Function.comp_def]
-    congr 1
+    -- The two sides differ only by `Matrix.of`, which is the identity equivalence on functions.
+    exact congrArg detRowAlternating (Matrix.ext fun i j ↦ Matrix.of_apply _ i j)
   let F : (N → R) [⋀^Fin k]→ₗ[R] R := f.compLinearMap M.mulVecLin
   have hright (S : Set.powersetCard N k) :
       F (fun a ↦ Pi.single (Set.powersetCard.ofFinEmbEquiv.symm S a) 1) =
