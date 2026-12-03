@@ -13,8 +13,8 @@ public import TauCeti.Probability.Distributions.Rademacher.Basic
 # Coordinate products of Rademacher variables
 
 `HasLaw.integrable_mul_of_hasLaw_rademacherMeasure` gives integrability without independence.
-`integral_mul_of_hasLaw_rademacherMeasure` computes the coordinate-product moments
-of a pairwise independent family using the moments of `rademacherMeasure`.
+`HasLaw.integral_mul_self_eq_one_of_hasLaw_rademacherMeasure` computes the second moment,
+and `HasLaw.integral_mul_eq_zero_of_hasLaw_rademacherMeasure` computes the independent mixed moment.
 -/
 
 public section
@@ -36,27 +36,24 @@ theorem integrable_mul_of_hasLaw_rademacherMeasure {Ω : Type*} [MeasurableSpace
     ae_eq_one_or_eq_neg_one_of_map_eq_rademacherMeasure hY.map_eq] with ω hx hy
   rcases hx with hx | hx <;> rcases hy with hy | hy <;> simp [hx, hy]
 
+/-- The second moment of a variable with law `rademacherMeasure` is one. -/
+theorem integral_mul_self_eq_one_of_hasLaw_rademacherMeasure {Ω : Type*} [MeasurableSpace Ω]
+    {μ : Measure Ω} {X : Ω → ℝ} (hX : HasLaw X rademacherMeasure μ) :
+    (∫ ω, X ω * X ω ∂μ) = 1 := by
+  have hsq : Integrable (fun x : ℝ ↦ x ^ 2) rademacherMeasure :=
+    integrable_pow_rademacherMeasure 2
+  have hone : (∫ x : ℝ, x ^ 2 ∂rademacherMeasure) = 1 := by
+    rw [integral_pow_rademacherMeasure, ite_eq_left (by decide : Even (2 : ℕ))]
+  simpa only [Function.comp_def, pow_two] using
+    (hX.integral_comp hsq.aestronglyMeasurable).trans hone
+
+/-- Independent variables with law `rademacherMeasure` have zero mixed moment. -/
+theorem integral_mul_eq_zero_of_hasLaw_rademacherMeasure {Ω : Type*} [MeasurableSpace Ω]
+    {μ : Measure Ω} {X Y : Ω → ℝ} (hX : HasLaw X rademacherMeasure μ)
+    (hY : HasLaw Y rademacherMeasure μ) (hXY : X ⟂ᵢ[μ] Y) :
+    (∫ ω, X ω * Y ω ∂μ) = 0 := by
+  rw [hXY.integral_fun_mul_eq_mul_integral hX.aemeasurable.aestronglyMeasurable
+    hY.aemeasurable.aestronglyMeasurable, hX.integral_eq, integral_id_rademacherMeasure,
+    zero_mul]
+
 end ProbabilityTheory.HasLaw
-
-namespace TauCeti.Probability
-
-/-- Products of pairwise independent coordinates with law `rademacherMeasure` have
-integral one on the diagonal and zero off the diagonal. -/
-theorem integral_mul_of_hasLaw_rademacherMeasure {Ω ι : Type*} [MeasurableSpace Ω]
-    [DecidableEq ι] {μ : Measure Ω} {z : Ω → ι → ℝ}
-    (hz : ∀ i, HasLaw (fun ω ↦ z ω i) rademacherMeasure μ)
-    (hindep : Pairwise fun i j ↦ (fun ω ↦ z ω i) ⟂ᵢ[μ] (fun ω ↦ z ω j))
-    (i j : ι) : (∫ ω, z ω i * z ω j ∂μ) = if i = j then 1 else 0 := by
-  by_cases hij : i = j
-  · subst j
-    have hsq : Integrable (fun x : ℝ ↦ x ^ 2) rademacherMeasure :=
-      integrable_pow_rademacherMeasure 2
-    have hone : (∫ x : ℝ, x ^ 2 ∂rademacherMeasure) = 1 := by
-      rw [integral_pow_rademacherMeasure, ite_eq_left (by decide : Even (2 : ℕ))]
-    simpa only [Function.comp_def, pow_two, eq_self, ite_true] using
-      ((hz i).integral_comp hsq.aestronglyMeasurable).trans hone
-  · rw [(hindep hij).integral_fun_mul_eq_mul_integral
-      (hz i).aemeasurable.aestronglyMeasurable (hz j).aemeasurable.aestronglyMeasurable,
-      (hz i).integral_eq, integral_id_rademacherMeasure, zero_mul, ite_eq_right hij]
-
-end TauCeti.Probability

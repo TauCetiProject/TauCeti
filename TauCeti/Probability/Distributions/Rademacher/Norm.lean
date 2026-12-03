@@ -66,12 +66,13 @@ private theorem norm_le_integral_norm_sum_smul_rademacher_of_normed (s : Finset 
     exact (hε j hj).integrable_mul_of_hasLaw_rademacherMeasure (hε i hi)
   have hmoment (i : ι) (hi : i ∈ s) :
       (∫ ω, ε j ω * ε i ω ∂P) = if i = j then 1 else 0 := by
-    have hlaw (k : s) : HasLaw (fun ω ↦ ε k ω) rademacherMeasure P :=
-      hε k k.property
-    have hindPairs : Pairwise fun k l : s ↦ (fun ω ↦ ε k ω) ⟂ᵢ[P] (fun ω ↦ ε l ω) :=
-      fun k l hkl ↦ hind k.property l.property (fun h ↦ hkl (Subtype.ext h))
-    simpa only [Subtype.mk.injEq, eq_comm] using
-      integral_mul_of_hasLaw_rademacherMeasure hlaw hindPairs ⟨j, hj⟩ ⟨i, hi⟩
+    by_cases hij : i = j
+    · rw [ite_eq_left hij]
+      subst i
+      exact (hε j hj).integral_mul_self_eq_one_of_hasLaw_rademacherMeasure
+    · rw [ite_eq_right hij]
+      exact (hε j hj).integral_mul_eq_zero_of_hasLaw_rademacherMeasure (hε i hi)
+        (hind hj hi (Ne.symm hij))
   obtain ⟨f, hf, hfv⟩ := exists_dual_vector'' ℝ (v j)
   have heval : (∫ ω, ε j ω * f (∑ i ∈ s, ε i ω • v i) ∂P) = ‖v j‖ := by
     simp_rw [map_sum, map_smul, smul_eq_mul, Finset.mul_sum, ← mul_assoc]
