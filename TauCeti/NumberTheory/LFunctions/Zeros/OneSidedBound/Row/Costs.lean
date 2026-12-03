@@ -11,6 +11,7 @@ public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.JetSize
 public import TauCeti.NumberTheory.ThetaLift.LiftDiagram
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.JetScale.Host
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.RamificationBudget
+import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Ranks
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Row.Budget
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Row.Sizes
 
@@ -77,16 +78,10 @@ theorem sum_liftRowCost_le (D : AdmissibleData P vacuumBound x) :
   have hlog := D.sixty_four_le_log_b
   -- The dyadic tower bounds the host scale, and the two prime windows bound its numerator.
   have hc : c ∈ Set.Icc (20 * log (D.b : ℝ)) (23 * log (D.b : ℝ)) := by
-    have hm : x ≤ m ^ 2 := by
-      have h := pow_le_pow_left₀ (sqrt_nonneg (x : ℝ)) D.length_mem.1 2
-      rw [sq_sqrt (Nat.cast_nonneg x)] at h
-      exact_mod_cast h
+    have hm : x ≤ m ^ 2 := D.chainLength_sq_mem.1
     have hs : m ^ 22 = 2 ^ s := by dsimp only [s, m]; rw [← pow_mul, Nat.mul_comm D.e]
-    have hdyadic : (2 : ℝ) ^ s ≤ 2 ^ 22 * (x : ℝ) ^ 11 := calc
-      _ = ((2 : ℝ) ^ D.e) ^ 22 := by exact_mod_cast hs.symm
-      _ ≤ (2 * √(x : ℝ)) ^ 22 := pow_le_pow_left₀ (by positivity) D.length_mem.2 _
-      _ = _ := by
-        rw [mul_pow, pow_mul (√(x : ℝ)) 2 11, sq_sqrt (Nat.cast_nonneg x)]
+    have hdyadic : (2 : ℝ) ^ s ≤ 2 ^ 22 * (x : ℝ) ^ 11 := by
+      exact_mod_cast (dyadicTower_bounds D.length_mem.1 D.length_mem.2).2
     have hxb : x ^ 13 ≤ D.b := D.pow_x_le_b (by decide)
     have hlo := Nat.mul_le_mul D.p₀_mem.1 D.p₁_mem.1
     have hhi := Nat.mul_le_mul D.p₀_mem.2 D.p₁_mem.2
