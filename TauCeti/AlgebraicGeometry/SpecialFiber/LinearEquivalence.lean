@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.TensorProduct
 public import TauCeti.AlgebraicGeometry.SpecialFiber.Decomposition
 public import TauCeti.AlgebraicGeometry.SpecialFiber.EffectiveCartier
 public import TauCeti.AlgebraicGeometry.SpecialFiber.Vertical
+import TauCeti.RingTheory.LocalRing.Spectrum
 
 /-!
 # The special fibre is linearly equivalent to zero
