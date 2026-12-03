@@ -29,6 +29,9 @@ transformation `CommAlgCat.extendScalarsTwist` between the underlying ring funct
 * `CommAlgCat.extendScalarsTwist_app_tmul`: action of `extendScalarsTwist` on pure tensors.
 * `CommAlgCat.extendScalarsTwist_id`, `CommAlgCat.extendScalarsTwist_comp`: identity and
   composition laws.
+* `CommAlgCat.extendScalarsTwistIso_hom`, `CommAlgCat.extendScalarsTwistIso_inv`:
+  identification of the forward and inverse directions of `extendScalarsTwistIso` with
+  `extendScalarsTwist`.
 * `CommAlgCat.extendScalarsTwistIso_hom_app_tmul`, `CommAlgCat.extendScalarsTwistIso_inv_app_tmul`:
   action of the forward and inverse directions of `extendScalarsTwistIso` on pure tensors.
 
@@ -167,6 +170,41 @@ noncomputable def extendScalarsTwistIso {τ : R ≃+* R'} (σ : S ≃+* S')
     convert extendScalarsTwist_id (S := S') Θ' using 1
     ext r
     simp
+
+/-- The forward direction of `extendScalarsTwistIso` is `extendScalarsTwist`. -/
+theorem extendScalarsTwistIso_hom {τ : R ≃+* R'} (σ : S ≃+* S')
+    (hσ : σ.toRingHom.comp (algebraMap R S) = (algebraMap R' S').comp τ.toRingHom)
+    (e : Θ ⋙ forget₂ (CommAlgCat.{w} R) CommRingCat.{w} ≅
+      Θ' ⋙ forget₂ (CommAlgCat.{w} R') CommRingCat.{w})
+    (he : ∀ c, ((e.hom.app c).hom : Θ.obj c →+* Θ'.obj c).comp (algebraMap R (Θ.obj c)) =
+      (algebraMap R' (Θ'.obj c)).comp τ.toRingHom) :
+    (extendScalarsTwistIso σ hσ e he).hom = extendScalarsTwist σ.toRingHom hσ e.hom he :=
+  (rfl)
+
+/-- The inverse direction of `extendScalarsTwistIso` is `extendScalarsTwist` for the inverse
+maps. -/
+theorem extendScalarsTwistIso_inv {τ : R ≃+* R'} (σ : S ≃+* S')
+    (hσ : σ.toRingHom.comp (algebraMap R S) = (algebraMap R' S').comp τ.toRingHom)
+    (e : Θ ⋙ forget₂ (CommAlgCat.{w} R) CommRingCat.{w} ≅
+      Θ' ⋙ forget₂ (CommAlgCat.{w} R') CommRingCat.{w})
+    (he : ∀ c, ((e.hom.app c).hom : Θ.obj c →+* Θ'.obj c).comp (algebraMap R (Θ.obj c)) =
+      (algebraMap R' (Θ'.obj c)).comp τ.toRingHom) :
+    (extendScalarsTwistIso σ hσ e he).inv =
+      extendScalarsTwist (τ := τ.symm.toRingHom) σ.symm.toRingHom
+        (by
+          ext r
+          apply σ.injective
+          simpa using (RingHom.congr_fun hσ (τ.symm r)).symm)
+        e.inv
+        (fun c ↦ by
+          ext r
+          have hinv := ConcreteCategory.congr_hom (e.hom_inv_id_app c)
+            (algebraMap R (Θ.obj c) (τ.symm r))
+          simp only [Functor.comp_obj, CommRingCat.hom_comp, CommRingCat.hom_id,
+            RingHom.comp_apply, RingHom.id_apply] at hinv
+          simpa [RingHom.comp_apply, hinv] using
+            congrArg (e.inv.app c) (RingHom.congr_fun (he c) (τ.symm r)).symm) :=
+  (rfl)
 
 /-- The forward direction of `extendScalarsTwistIso` sends `a ⊗ₜ x` to `σ a ⊗ₜ e.hom.app c x`. -/
 @[simp]
