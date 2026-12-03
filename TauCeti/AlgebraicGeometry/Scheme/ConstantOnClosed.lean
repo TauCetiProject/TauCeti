@@ -9,6 +9,7 @@ public import Mathlib.AlgebraicGeometry.AlgClosed.Basic
 public import Mathlib.AlgebraicGeometry.IdealSheaf.Functorial
 public import Mathlib.AlgebraicGeometry.PullbackCarrier
 public import TauCeti.Topology.KrullDimension.Irreducible
+import TauCeti.AlgebraicGeometry.Pullback.Carrier
 
 /-!
 # Morphisms of schemes that are constant on a closed subset
@@ -201,3 +202,33 @@ theorem subsingleton_image_preimage_of_subsingleton_image {K : Type u} [Field K]
   rw [pointOfClosedPoint_apply, ← hx'y, ← Scheme.Hom.comp_apply p f, ← w, Scheme.Hom.comp_apply]
 
 end AlgebraicGeometry.Scheme.Hom
+
+namespace AlgebraicGeometry.Scheme
+
+/-- A closed point of a locally finite type scheme over an algebraically closed field has exactly
+one preimage under field extension. -/
+theorem _root_.CategoryTheory.IsPullback.existsUnique_preimage_of_isClosed_singleton
+    {K L : Type u} [Field K] [Field L]
+    [Algebra K L] [IsAlgClosed K] {X Y : Scheme.{u}}
+    [X.Over (Spec (.of K))] [Y.Over (Spec (.of L))]
+    [LocallyOfFiniteType (X ↘ Spec (.of K))] {g : Y ⟶ X}
+    (H : IsPullback g (Y ↘ Spec (.of L)) (X ↘ Spec (.of K))
+      (Spec.map (CommRingCat.ofHom (algebraMap K L)))) {x : X} (hx : IsClosed ({x} : Set X)) :
+    ∃! y, g y = x := by
+  let p := pointOfClosedPoint (X ↘ Spec (.of K)) x hx
+  let a := Spec.map (CommRingCat.ofHom (algebraMap K L))
+  have hp : p ≫ (X ↘ Spec (.of K)) = 𝟙 _ := pointOfClosedPoint_comp ..
+  let q := H.lift (a ≫ p) (𝟙 _) (by rw [Category.assoc, hp, Category.comp_id, Category.id_comp])
+  have hq : q ≫ g = a ≫ p := H.lift_fst ..
+  have h : IsPullback q a g p := by
+    apply IsPullback.flip
+    apply IsPullback.of_bot _ hq.symm H
+    simpa only [q, H.lift_snd, hp] using IsPullback.id_vert a
+  have hr : Set.range q = g ⁻¹' {x} := by
+    rw [Pullback.range_fst_of_isPullback h, Set.range_unique, pointOfClosedPoint_apply]
+  refine ⟨q default, ?_, fun y hy ↦ ?_⟩
+  · exact Set.mem_preimage.mp (hr ▸ Set.mem_range_self default)
+  · obtain ⟨t, rfl⟩ := hr.ge (Set.mem_preimage.mpr hy)
+    exact congrArg (fun t ↦ q t) (Subsingleton.elim t default)
+
+end AlgebraicGeometry.Scheme

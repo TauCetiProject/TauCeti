@@ -43,4 +43,19 @@ theorem two_nsmul_sum_max_eq_sum_abs (s : Finset ι) (b : ι → K) (hb : ∑ v 
   · rw [max_eq_right (neg_nonpos.2 hv), max_eq_left hv, zero_add, abs_of_nonneg hv]
   · rw [max_eq_left (neg_nonneg.2 hv), max_eq_right hv, add_zero, abs_of_nonpos hv]
 
+/-- For a balanced finite family that is nonnegative on `p` and nonpositive off `p`, twice the sum
+over `p` equals the sum of the absolute values. -/
+theorem two_nsmul_sum_filter_eq_sum_abs (s : Finset ι) {p : ι → Prop} [DecidablePred p]
+    (f : ι → K) (hsum : ∑ k ∈ s, f k = 0)
+    (hpos : ∀ k ∈ s, p k → 0 ≤ f k) (hneg : ∀ k ∈ s, ¬p k → f k ≤ 0) :
+    2 • ∑ k ∈ s with p k, f k = ∑ k ∈ s, |f k| := by
+  have hbal := two_nsmul_sum_max_eq_sum_abs s f hsum
+  have hmax : ∑ k ∈ s, max (f k) 0 = ∑ k ∈ s with p k, f k := by
+    rw [sum_filter]
+    refine sum_congr rfl fun k hk ↦ ?_
+    split_ifs with hp
+    · exact max_eq_left (hpos k hk hp)
+    · exact max_eq_right (hneg k hk hp)
+  rwa [hmax] at hbal
+
 end Finset

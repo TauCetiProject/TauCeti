@@ -108,7 +108,7 @@ private def chartCover (z : CotangentBundle I B) :
 private theorem chartCover_add_sum (x : B) (q : TangentSpace I x →L[ℝ] ℝ) (k : ι → ℤ) :
     chartCover hα p a ⟨x, q + ∑ i, (k i : ℝ) • SmoothForm.degreeOneEquiv (α i) x⟩ =
       chartCover hα p a ⟨x, q⟩ := by
-  simp only [chartCover, coord_add_sum hα x q k]
+  simp only [chartCover, coord_add_sum hα (mem_univ x) q k]
   rw [← actionAngleCover_add_intCast_mul p (-(p • coord hα ⟨x, q⟩)) (a x) (-k)]
   congr 2
   ext i
@@ -326,7 +326,7 @@ private theorem mpullback_frameCover_liouvilleForm (ha : ContMDiff I 𝓘(ℝ, �
         mextDerivₗ (𝓘(ℝ, ι → ℝ).prod I) 0 (SmoothForm.ofFunction (pairing p ha)) := by
   refine SmoothBundleForm.ext fun x v ↦ ?_
   obtain ⟨w, rfl⟩ : ∃ w, v = ![w] := ⟨v 0, by ext i; fin_cases i; rfl⟩
-  rw [Submodule.coe_add, Pi.add_apply, ContinuousAlternatingMap.add_apply,
+  rw [Submodule.coe_add, Pi.add_apply, _root_.add_apply,
     mpullback_frameCover_liouvilleForm_apply p hαa,
     mpullback_actionAngleCover_comp_liouvilleForm_apply p ha,
     mextDerivₗ_pairing_apply p ha, ← Finset.sum_neg_distrib, ← Finset.sum_add_distrib]

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Normed.Module.FiniteDimension
 public import TauCeti.Geometry.Manifold.DeRham.Basic
-public import TauCeti.Geometry.Manifold.DifferentialForm.Closed
+public import TauCeti.Geometry.Manifold.DifferentialForm.Closed.Basic
 public import TauCeti.Geometry.Manifold.DifferentialForm.Naturality
 public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.Liouville
 public import TauCeti.Geometry.Symplectic.Lagrangian.Exact
@@ -36,6 +36,12 @@ In particular the zero section of `T*M` is a Lagrangian map
 (`TauCeti.CotangentBundle.isLagrangianMap_zeroSection`), and so is the graph of the differential
 `df` of a smooth function (`TauCeti.CotangentBundle.isLagrangianMap_section_mextDerivₗ`).
 
+The same holds after pushing graphs along a smooth map `q : T*M → N` which pulls a two-form `σ`
+back to `ω` and lifts the bundle projection, such as the quotient of `T*M` by a lattice family:
+`q ∘ s_α` pulls `σ` back to `-dα`
+(`TauCeti.CotangentBundle.mpullback_comp_section_eq_neg_mextDerivₗ`), and it is a Lagrangian map
+exactly when `α` is closed (`TauCeti.CotangentBundle.isLagrangianMap_comp_section_iff`).
+
 Since `s_α^*λ = α`, the graph of `α` is an exact Lagrangian map for the primitive `λ` of `ω`, with
 primitive `h`, exactly when `α = dh` (`TauCeti.CotangentBundle.isExactLagrangianMap_section_iff`).
 So the graph is exact Lagrangian for some primitive exactly when `α` is an exact form
@@ -51,6 +57,8 @@ Lagrangian with primitive `0` (`TauCeti.CotangentBundle.isExactLagrangianMap_zer
   two-form on `T*M`, the graph of `α` is Lagrangian iff it is isotropic.
 * `TauCeti.CotangentBundle.isLagrangianMap_section_iff`: the graph of `α` is Lagrangian iff
   `dα = 0`.
+* `TauCeti.CotangentBundle.isLagrangianMap_comp_section_iff`: the graph of `α` pushed along a
+  symplectic map lifting the bundle projection is Lagrangian iff `dα = 0`.
 * `TauCeti.CotangentBundle.isLagrangianMap_zeroSection`: the zero section is Lagrangian.
 * `TauCeti.CotangentBundle.isLagrangianMap_section_mextDerivₗ`: the graph of `df` is Lagrangian.
 * `TauCeti.CotangentBundle.isExactLagrangianMap_section_iff`: the graph of `α` is exact Lagrangian
@@ -102,6 +110,55 @@ theorem isIsotropicMap_section_iff (α : SmoothForm I M ℝ 1) :
   rw [SmoothTwoForm.IsNondegenerate.isIsotropicMap_iff_mpullback_eq_zero
       (SmoothForm.degreeOneEquiv α).contMDiff, mpullback_symplecticForm, neg_eq_zero,
     SmoothForm.isClosed_iff_mextDerivₗ_eq_zero]
+
+section Quotient
+
+variable {N : Type*} [TopologicalSpace N] [ChartedSpace (ModelProd H (E →L[ℝ] ℝ)) N]
+  [IsManifold (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) ∞ N] {q : CotangentBundle I M → N}
+  (hq : ContMDiff (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) ∞ q)
+  {σ : SmoothTwoForm (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) N}
+
+/-- **Graphs of one-forms pushed along a symplectic map.** If a smooth map `q` out of the cotangent
+bundle pulls a two-form `σ` back to the canonical symplectic form, then `q` composed with the
+section defined by a one-form `α` pulls `σ` back to `-dα`. -/
+theorem mpullback_comp_section_eq_neg_mextDerivₗ
+    (hqσ : SmoothForm.mpullback q hq σ = symplecticForm I M) (α : SmoothForm I M ℝ 1) :
+    SmoothForm.mpullback (fun x ↦ q (TotalSpace.mk' (E →L[ℝ] ℝ) x (SmoothForm.degreeOneEquiv α x)))
+        (hq.comp (SmoothForm.degreeOneEquiv α).contMDiff) σ =
+      -mextDerivₗ I 1 α := by
+  rw [← mpullback_symplecticForm α, ← hqσ, SmoothForm.mpullback_mpullback]
+  rfl
+
+variable [FiniteDimensional ℝ E]
+
+/-- **Graphs of one-forms in a symplectic quotient of `T*M`.** Let `q` be a smooth map out of the
+cotangent bundle, into a manifold with the same model, which pulls a nondegenerate two-form `σ`
+back to the canonical symplectic form and lifts the bundle projection through a smooth map `p`.
+Then `q` composed with the section defined by a one-form `α` is a Lagrangian map for `σ` exactly
+when `α` is closed. -/
+theorem isLagrangianMap_comp_section_iff (hσ : σ.IsNondegenerate)
+    (hqσ : SmoothForm.mpullback q hq σ = symplecticForm I M) {p : N → M}
+    (hp : ContMDiff (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) I ∞ p) (hpq : p ∘ q = TotalSpace.proj)
+    (α : SmoothForm I M ℝ 1) :
+    hσ.IsLagrangianMap I
+        (fun x ↦ q (TotalSpace.mk' (E →L[ℝ] ℝ) x (SmoothForm.degreeOneEquiv α x))) ↔
+      α.IsClosed := by
+  have hs : ContMDiff I (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) ∞
+      (fun x ↦ q (TotalSpace.mk' (E →L[ℝ] ℝ) x (SmoothForm.degreeOneEquiv α x))) :=
+    hq.comp (SmoothForm.degreeOneEquiv α).contMDiff
+  have hiso : hσ.IsIsotropicMap I
+      (fun x ↦ q (TotalSpace.mk' (E →L[ℝ] ℝ) x (SmoothForm.degreeOneEquiv α x))) ↔ α.IsClosed := by
+    rw [SmoothTwoForm.IsNondegenerate.isIsotropicMap_iff_mpullback_eq_zero hs,
+      mpullback_comp_section_eq_neg_mextDerivₗ hq hqσ, neg_eq_zero,
+      SmoothForm.isClosed_iff_mextDerivₗ_eq_zero]
+  refine ⟨fun h ↦ hiso.1 h.isIsotropicMap, fun h ↦
+    (hiso.2 h).isLagrangianMap_of_finrank (fun x ↦ ?_) ?_⟩
+  · -- `p` is a left inverse of the composite of `q` with the section.
+    exact mfderiv_injective_of_leftInverse ((hp _).mdifferentiableAt (by simp))
+      ((hs x).mdifferentiableAt (by simp)) fun y ↦ congrFun hpq _
+  · rw [finrank_prod, ContinuousLinearMap.dual_finrank_eq, two_mul]
+
+end Quotient
 
 variable [FiniteDimensional ℝ E]
 

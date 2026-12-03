@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LowDimTopology.Bordered.Torus.TypeD
 import TauCeti.Algebra.CharP.Two
+import TauCeti.Data.Fin.Basic
 
 /-!
 # The surgery exact triangle of the solid-torus type `D` structures
@@ -55,10 +56,27 @@ morphisms
 with `F G = 1`, and the homotopy `H : γ ↦ ι₁ ⊗ y` with `∂H = G F + 1`, the inverse of the cancelled
 arrow.
 
+**The triangles `∞, -(n + 2), -(n + 1)`.** For every `n` the cone `torusSurgeryCone (n + 1)`, with
+generators `y, x, γ₀, …, γₙ₊₁`, is homotopy equivalent to the chain `torusChainTypeD n` of framing
+`-(n + 1)`, with generators `a, c₀, …, cₙ`
+(`TauCeti.StrandsAlgebra.exists_homotopyEquiv_torusChainTypeD_torusSurgeryCone_succ`). Cancelling
+the arrow `y → γₙ₊₁`, labelled `ι₁`, leaves the generators `x, γ₀, …, γₙ` with the arrows
+`x → γ₀` labelled `ρ₁`, `x → γⱼ` labelled `ρ₃` for every `j ≤ n` (from `x → γₙ₊₁` labelled `ρ₃`
+followed by the arrows `y → γⱼ`) and `γⱼ₊₁ → γⱼ` labelled `ρ₂₃`; the new arrow `x → x` is labelled
+`ρ₃ ρ₂ = 0`. In the basis `cₗ = γ₀ + ⋯ + γₗ` this is the chain: `x → c₀` labelled `ρ₁`, `x → cₙ`
+labelled `ρ₃` and `cₗ₊₁ → cₗ` labelled `ρ₂₃`. Accordingly the morphisms are
+
+* `F : chain → cone`, `a ↦ ρ₃ ⊗ y + ι₀ ⊗ x`, `cₗ ↦ ∑_{j ≤ l} ι₁ ⊗ γⱼ`,
+* `G : cone → chain`, `y ↦ 0`, `x ↦ ι₀ ⊗ a`, `γⱼ ↦ ι₁ ⊗ cⱼ + ι₁ ⊗ cⱼ₋₁` for `j ≤ n` (with
+  `c₋₁ = 0`) and `γₙ₊₁ ↦ ρ₂ ⊗ a + ι₁ ⊗ cₙ`,
+
+with `F G = 1`, and the homotopy `H : γₙ₊₁ ↦ ι₁ ⊗ y` with `∂H = G F + 1`. Together with the case
+`n = 0` this gives the triangle of type `D` structures for each pair of consecutive framings
+`-(n + 1)`, `-n` with `∞`, where `N_0 = torusRho₁₂TypeD` stands for framing `0`.
+
 These are algebraic structures. Identifying them with the type `D` structures of the framed solid
-tori defined by holomorphic curves, the homotopy equivalences for the other framings
-`∞, -(n + 2), -(n + 1)`, between `torusSurgeryCone (n + 1)` and `torusChainTypeD n`, and the long
-exact sequence obtained by pairing are not part of this file.
+tori defined by holomorphic curves and the long exact sequence obtained by pairing are not part of
+this file.
 
 ## Main definitions
 
@@ -71,6 +89,8 @@ exact sequence obtained by pairing are not part of this file.
 * `TauCeti.StrandsAlgebra.morphismDifferential_torusSurgeryMap`: the surgery map is a cycle.
 * `TauCeti.StrandsAlgebra.exists_homotopyEquiv_torusRho₁₂TypeD_torusSurgeryCone_zero`: for `n = 0`
   its mapping cone is homotopy equivalent to `N_0`.
+* `TauCeti.StrandsAlgebra.exists_homotopyEquiv_torusChainTypeD_torusSurgeryCone_succ`: for `n + 1`
+  its mapping cone is homotopy equivalent to the chain `torusChainTypeD n`.
 
 ## References
 
@@ -132,20 +152,14 @@ theorem morphismDifferential_torusSurgeryMap [CharP R 2] (n : ℕ) :
   rcases x with _ | l
   · simp [oneStrandChord_mul_oneStrandChord_of_ne _ _ _ (by decide : (3 : Fin 4) ≠ 1)]
   · -- Only `γₗ₊₁` contributes to the sum over the generators of the chain.
-    have hsum (a : ℕ) : ∑ m : Fin (n + 1), (if (m : ℕ) = a then
-        oneStrandChord R genusOne.pair (by decide : (1 : Fin 4) < 3) else 0) =
-        if a < n + 1 then oneStrandChord R genusOne.pair (by decide : (1 : Fin 4) < 3) else 0 := by
-      rw [Fin.sum_univ_eq_sum_range (fun i ↦ if i = a then
-        oneStrandChord R genusOne.pair (by decide : (1 : Fin 4) < 3) else 0), Finset.sum_ite_eq']
-      simp only [Finset.mem_range]
     by_cases hl : l = Fin.last n
-    · simp [hl, mul_add, hsum, genusOne_pair_one, genusOne_pair_three,
+    · simp [hl, mul_add, sum_ite_val_eq, genusOne_pair_one, genusOne_pair_three,
         add_self_eq_zero_of_charTwo R,
         oneStrandChord_mul_oneStrandChord_of_ne _ _ _ (by decide : (2 : Fin 4) ≠ 0)]
     · have : (l : ℕ) + 1 < n + 1 := by
         have := Fin.val_lt_last hl
         omega
-      simp [hl, this, hsum, genusOne_pair_one, genusOne_pair_three,
+      simp [hl, this, sum_ite_val_eq, genusOne_pair_one, genusOne_pair_three,
         add_self_eq_zero_of_charTwo R,
         oneStrandChord_mul_oneStrandChord_of_ne _ _ _ (by decide : (2 : Fin 4) ≠ 0)]
 
@@ -211,6 +225,136 @@ theorem exists_homotopyEquiv_torusRho₁₂TypeD_torusSurgeryCone_zero [CharP R 
         genusOne_pair_three, add_self_eq_zero_of_charTwo R, mul_add, add_mul,
         oneStrandChord_mul_oneStrandChord_of_ne _ _ _ (by decide : (3 : Fin 4) ≠ 1),
         oneStrandChord_mul_oneStrandChord_of_ne _ _ _ (by decide : (2 : Fin 4) ≠ 0)]
+
+/-! ### The triangles `∞, -(n + 2), -(n + 1)` -/
+
+/-- The morphism `F` from the chain `torusChainTypeD n` to the cone `torusSurgeryCone (n + 1)`:
+`a ↦ ρ₃ ⊗ y + ι₀ ⊗ x` and `cₗ ↦ ∑_{j ≤ l} ι₁ ⊗ γⱼ`. -/
+private def chainToSurgeryConeSucc (n : ℕ) :
+    Matrix (Option (Fin (n + 1))) (Unit ⊕ Option (Fin (n + 2)))
+      (matchedSummand R genusOne.pair 1) :=
+  Matrix.of fun u v ↦ match u, v with
+    | none, .inl _ => oneStrandChord R genusOne.pair (by decide : (2 : Fin 4) < 3)
+    | none, .inr none => oneStrandIdem R genusOne.pair (Set.rangeFactorization genusOne.pair 0)
+    | some l, .inr (some j) =>
+      if (j : ℕ) ≤ l then oneStrandIdem R genusOne.pair (Set.rangeFactorization genusOne.pair 1)
+      else 0
+    | _, _ => 0
+
+/-- The morphism `G` from the cone `torusSurgeryCone (n + 1)` to the chain `torusChainTypeD n`:
+`y ↦ 0`, `x ↦ ι₀ ⊗ a`, `γⱼ ↦ ι₁ ⊗ cⱼ + ι₁ ⊗ cⱼ₋₁` and `γₙ₊₁ ↦ ρ₂ ⊗ a + ι₁ ⊗ cₙ`. -/
+private def surgeryConeSuccToChain (n : ℕ) :
+    Matrix (Unit ⊕ Option (Fin (n + 2))) (Option (Fin (n + 1)))
+      (matchedSummand R genusOne.pair 1) :=
+  Matrix.of fun u v ↦ match u, v with
+    | .inr none, none => oneStrandIdem R genusOne.pair (Set.rangeFactorization genusOne.pair 0)
+    | .inr (some j), none =>
+      if (j : ℕ) = n + 1 then oneStrandChord R genusOne.pair (by decide : (1 : Fin 4) < 2) else 0
+    | .inr (some j), some l =>
+      (if (j : ℕ) = l then oneStrandIdem R genusOne.pair (Set.rangeFactorization genusOne.pair 1)
+        else 0) +
+      if (j : ℕ) = l + 1 then oneStrandIdem R genusOne.pair (Set.rangeFactorization genusOne.pair 1)
+      else 0
+    | _, _ => 0
+
+/-- The homotopy `H` on the cone `torusSurgeryCone (n + 1)`, with the single coefficient `ι₁` from
+`γₙ₊₁` to `y`: the inverse of the cancelled arrow `y → γₙ₊₁`. -/
+private def surgeryConeSuccHomotopy (n : ℕ) :
+    Matrix (Unit ⊕ Option (Fin (n + 2))) (Unit ⊕ Option (Fin (n + 2)))
+      (matchedSummand R genusOne.pair 1) :=
+  Matrix.of fun u v ↦ match u, v with
+    | .inr (some j), .inl _ =>
+      if (j : ℕ) = n + 1 then oneStrandIdem R genusOne.pair (Set.rangeFactorization genusOne.pair 1)
+      else 0
+    | _, _ => 0
+
+/-- `F`, `G` and `H` respect the idempotents, checked entrywise. -/
+private theorem mem_morphisms_surgeryConeSucc [CharP R 2] (n : ℕ) :
+    chainToSurgeryConeSucc R n ∈ (torusChainTypeD R n).morphisms (torusSurgeryCone R (n + 1)) ∧
+      surgeryConeSuccToChain R n ∈
+        (torusSurgeryCone R (n + 1)).morphisms (torusChainTypeD R n) ∧
+      surgeryConeSuccHomotopy R n ∈
+        (torusSurgeryCone R (n + 1)).morphisms (torusSurgeryCone R (n + 1)) := by
+  simp only [TypeDStructure.mem_morphisms_iff, Sum.forall, Option.forall]
+  repeat' first | intro _ | apply And.intro
+  all_goals simp [chainToSurgeryConeSucc, surgeryConeSuccToChain, surgeryConeSuccHomotopy,
+    mul_add, add_mul, mul_ite, ite_mul, genusOne_pair_zero, genusOne_pair_one, genusOne_pair_two,
+    genusOne_pair_three]
+
+/-- The cycle conditions, `F G = 1` and `∂H = G F + 1` for the morphisms `F`, `G` and `H`. These
+are identities between explicit matrices over the torus algebra, checked entrywise. The sums over
+the generators `γⱼ` and `cₗ` are evaluated by `TauCeti.sum_ite_val_add`, leaving a case analysis
+on the indices in which every surviving term appears twice and cancels in characteristic two. -/
+private theorem surgeryConeSucc_identities [CharP R 2] (n : ℕ) :
+    (torusChainTypeD R n).morphismDifferential (torusSurgeryCone R (n + 1))
+        (chainToSurgeryConeSucc R n) = 0 ∧
+      (torusSurgeryCone R (n + 1)).morphismDifferential (torusChainTypeD R n)
+        (surgeryConeSuccToChain R n) = 0 ∧
+      chainToSurgeryConeSucc R n * surgeryConeSuccToChain R n =
+        (torusChainTypeD R n).idMorphism ∧
+      (torusSurgeryCone R (n + 1)).morphismDifferential (torusSurgeryCone R (n + 1))
+          (surgeryConeSuccHomotopy R n) =
+        surgeryConeSuccToChain R n * chainToSurgeryConeSucc R n +
+          (torusSurgeryCone R (n + 1)).idMorphism := by
+  simp only [← Matrix.ext_iff, Sum.forall, Option.forall]
+  repeat' first | intro _ | apply And.intro
+  -- Evaluate every entry. This is `simp only` since `split_ifs` follows it, which the flexible
+  -- linter forbids after a plain `simp`. `ite_ite_distrib_right` moves the guards `j ≤ l` of `F`
+  -- inside the indicators of `G`, so that `sum_ite_val_add` and its `j = 0` cases evaluate the
+  -- sums; it is pinned to these guards because, unpinned, it loops on the nested indicators.
+  all_goals simp only [TypeDStructure.morphismDifferential_apply, Matrix.add_apply,
+    Matrix.mul_apply, Matrix.map_apply, matchedSummandDifferential_apply_of_le_one le_rfl,
+    Fintype.sum_sum_type, Fintype.sum_option, Fintype.sum_unique, Matrix.zero_apply,
+    TypeDStructure.idMorphism_apply, chainToSurgeryConeSucc, surgeryConeSuccToChain,
+    surgeryConeSuccHomotopy, Matrix.of_apply, Matrix.fromBlocks_apply₁₁,
+    Matrix.fromBlocks_apply₁₂, Matrix.fromBlocks_apply₂₁, Matrix.fromBlocks_apply₂₂,
+    TypeDStructure.cone_coeff, TypeDStructure.cone_idem, Sum.elim_inl, Sum.elim_inr,
+    torusChainTypeD_coeff_none_right, torusChainTypeD_coeff_none_some,
+    torusChainTypeD_coeff_some_some, torusChainTypeD_idem_none, torusChainTypeD_idem_some,
+    torusRho₂₃TypeD_coeff, torusRho₂₃TypeD_idem, torusSurgeryMap_none, torusSurgeryMap_some,
+    Set.subtypeVal_rangeFactorization, genusOne_pair_zero, genusOne_pair_one, genusOne_pair_two,
+    genusOne_pair_three, oneStrandIdem_mul_oneStrandIdem, oneStrandIdem_mul_oneStrandChord,
+    oneStrandChord_mul_oneStrandIdem, oneStrandChord_mul_oneStrandChord,
+    oneStrandChord_mul_oneStrandChord_of_ne _ _ _ (by decide : (3 : Fin 4) ≠ 1),
+    oneStrandChord_mul_oneStrandChord_of_ne _ _ _ (by decide : (2 : Fin 4) ≠ 0),
+    add_self_eq_zero_of_charTwo R, mul_add, add_mul, mul_ite, ite_mul, mul_zero, zero_mul,
+    add_zero, zero_add, add_eq_left, ite_self, Finset.sum_add_distrib, Finset.sum_const_zero,
+    Fin.isValue, Option.some.injEq, Sum.inr.injEq, reduceCtorEq, ↓reduceIte, ite_add_zero,
+    Fin.ext_iff, Fin.val_zero, Fin.val_last, ite_ite_distrib_right (p := (_ : ℕ) ≤ _),
+    sum_ite_val_add, sum_ite_val_eq, sum_ite_eq_val]
+  -- Split on the remaining index conditions: the branches with inconsistent conditions on the
+  -- indices close by `omega`, and in the others the two sides agree up to the order of the
+  -- summands and terms occurring twice, which cancel in characteristic two.
+  all_goals split_ifs
+  all_goals first
+    | omega
+    | simp [add_self_eq_zero_of_charTwo R, add_comm]
+
+/-- **The surgery exact triangle `∞, -(n + 2), -(n + 1)` of the solid-torus type `D`
+structures.** Over a ring of characteristic two, the chain `torusChainTypeD n` of framing
+`-(n + 1)`, with generators `a` and `c₀, …, cₙ`, is homotopy equivalent to the mapping cone
+`torusSurgeryCone (n + 1)` of the surgery map from `N_∞ = torusRho₂₃TypeD` to the chain
+`torusChainTypeD (n + 1)` of framing `-(n + 2)`, with generators `y`, `x` and `γ₀, …, γₙ₊₁`. The
+morphisms are
+
+* `F a = ρ₃ ⊗ y + ι₀ ⊗ x` and `F cₗ = ∑_{j ≤ l} ι₁ ⊗ γⱼ` to the cone,
+* `G y = 0`, `G x = ι₀ ⊗ a`, `G γⱼ = ι₁ ⊗ cⱼ + ι₁ ⊗ cⱼ₋₁` for `j ≤ n` (with `c₋₁ = 0`) and
+  `G γₙ₊₁ = ρ₂ ⊗ a + ι₁ ⊗ cₙ` back;
+
+both are cycles, `F G` is the identity, and the morphism `H` with the single coefficient `ι₁` from
+`γₙ₊₁` to `y` satisfies `∂H = G F + 1`. -/
+theorem exists_homotopyEquiv_torusChainTypeD_torusSurgeryCone_succ [CharP R 2] (n : ℕ) :
+    ∃ F ∈ (torusChainTypeD R n).morphisms (torusSurgeryCone R (n + 1)),
+    ∃ G ∈ (torusSurgeryCone R (n + 1)).morphisms (torusChainTypeD R n),
+      (torusChainTypeD R n).morphismDifferential (torusSurgeryCone R (n + 1)) F = 0 ∧
+      (torusSurgeryCone R (n + 1)).morphismDifferential (torusChainTypeD R n) G = 0 ∧
+      F * G = (torusChainTypeD R n).idMorphism ∧
+      ∃ H ∈ (torusSurgeryCone R (n + 1)).morphisms (torusSurgeryCone R (n + 1)),
+        (torusSurgeryCone R (n + 1)).morphismDifferential (torusSurgeryCone R (n + 1)) H =
+          G * F + (torusSurgeryCone R (n + 1)).idMorphism :=
+  have ⟨hF, hG, hH⟩ := mem_morphisms_surgeryConeSucc R n
+  have ⟨hFc, hGc, hFG, hH'⟩ := surgeryConeSucc_identities R n
+  ⟨_, hF, _, hG, hFc, hGc, hFG, _, hH, hH'⟩
 
 end StrandsAlgebra
 
