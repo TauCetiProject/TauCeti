@@ -8,8 +8,7 @@ module
 public import Mathlib.Algebra.BigOperators.Field
 public import Mathlib.Data.Fin.Tuple.NatAntidiagonal
 public import Mathlib.LinearAlgebra.AffineSpace.Simplex.Basic
-import Mathlib.Data.Finsupp.Multiset
-import Mathlib.Data.Sym.Card
+import Mathlib.Algebra.Order.Antidiag.FinsuppEquiv
 
 /-!
 # Lagrange nodes on simplices
@@ -52,10 +51,11 @@ variable {d k : ℕ}
 /-- The number of degree-`k` multi-indices for a `d`-simplex. -/
 theorem card (d k : ℕ) : Fintype.card (LatticeIndex d k) = (k + d).choose d := by
   classical
-  let e : Sym (Fin (d + 1)) k ≃ LatticeIndex d k :=
-    (Sym.equivNatSumOfFintype _ _).trans
-      (Equiv.subtypeEquivRight fun _ ↦ Finset.Nat.mem_antidiagonalTuple.symm)
-  rw [← Fintype.card_congr e, Sym.card_sym_eq_choose, Fintype.card_fin]
+  let e : LatticeIndex d k ≃ ↥((univ : Finset (Fin (d + 1))).finsuppAntidiag k) :=
+    Finsupp.equivFunOnFinite.symm.subtypeEquiv fun α ↦ by
+      simp [Finset.Nat.mem_antidiagonalTuple]
+  rw [Fintype.card_congr e, Fintype.card_coe, card_finsuppAntidiag_nat_eq_choose,
+    card_univ, Fintype.card_fin]
   have h : d + 1 + k - 1 = k + d := by omega
   rw [h, Nat.choose_symm_add]
 
@@ -246,7 +246,8 @@ theorem node_face (K : Affine.Simplex R V d) {fs : Finset (Fin (d + 1))} {m : �
     rw [α.extend_apply_of_notMem_range _ hi]
     simp
   · intro i
-    simp [← RelEmbedding.coe_toEmbedding]
+    congr 3
+    exact (α.extend_apply (fs.orderEmbOfFin h).toEmbedding i).symm
 
 /-- Reindexing the vertices transports the node by the same permutation of its index. -/
 theorem node_reindex (K : Affine.Simplex R V d) {m : ℕ} (e : Fin (d + 1) ≃ Fin (m + 1))
@@ -256,7 +257,8 @@ theorem node_reindex (K : Affine.Simplex R V d) {m : ℕ} (e : Fin (d + 1) ≃ F
   simp only [Function.comp_apply, Equiv.symm_apply_apply]
   apply sum_congr rfl
   intro i _
-  rw [← Equiv.coe_toEmbedding, LatticeIndex.extend_apply]
+  congr 3
+  exact α.extend_apply e.toEmbedding i
 
 /-- The set of nodes is independent of vertex ordering, including at degree zero. -/
 @[simp]
