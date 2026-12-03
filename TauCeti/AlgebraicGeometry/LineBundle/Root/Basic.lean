@@ -96,6 +96,56 @@ lemma homMk_left_iso {R S : Root L n} (e : R.lineBundle ≅ S.lineBundle)
     (h : TauCeti.tensorPowMapIso e n ≪≫ S.powerIso = R.powerIso) :
     (homMk e h).left.iso = e := (rfl)
 
+/-- Arrows of roots are determined by their isomorphisms of line bundles. -/
+lemma hom_ext {R S : Root L n} {f g : R ⟶ S} (h : f.left.iso = g.left.iso) : f = g :=
+  CostructuredArrow.hom_ext _ _ (CoreHom.ext h)
+
+/-- Construct an isomorphism of roots from an isomorphism satisfying the defining triangle. -/
+def isoMk {R S : Root L n} (e : R.lineBundle ≅ S.lineBundle)
+    (h : TauCeti.tensorPowMapIso e n ≪≫ S.powerIso = R.powerIso) : R ≅ S where
+  hom := homMk e h
+  inv := homMk e.symm (by
+    rw [← h]
+    ext
+    simp [← TauCeti.tensorPowMap_comp_assoc])
+  hom_inv_id := hom_ext (by simp)
+  inv_hom_id := hom_ext (by simp)
+
+@[simp]
+lemma isoMk_hom_left_iso {R S : Root L n} (e : R.lineBundle ≅ S.lineBundle)
+    (h : TauCeti.tensorPowMapIso e n ≪≫ S.powerIso = R.powerIso) :
+    (isoMk e h).hom.left.iso = e := (rfl)
+
+@[simp]
+lemma isoMk_inv_left_iso {R S : Root L n} (e : R.lineBundle ≅ S.lineBundle)
+    (h : TauCeti.tensorPowMapIso e n ≪≫ S.powerIso = R.powerIso) :
+    (isoMk e h).inv.left.iso = e.symm := (rfl)
+
+/-- Construct a natural isomorphism of functors to the groupoid of roots from a natural family of
+isomorphisms of line bundles satisfying the defining triangles. -/
+def natIsoMk {C : Type*} [Category C] {F G : C ⥤ Root L n}
+    (e : ∀ c, (F.obj c).lineBundle ≅ (G.obj c).lineBundle)
+    (h : ∀ c, TauCeti.tensorPowMapIso (e c) n ≪≫ (G.obj c).powerIso = (F.obj c).powerIso)
+    (naturality : ∀ (c d : C) (a : c ⟶ d),
+      (F.map a).left.iso ≪≫ e d = e c ≪≫ (G.map a).left.iso) : F ≅ G :=
+  NatIso.ofComponents (fun c ↦ isoMk (e c) (h c)) fun a ↦ hom_ext (by simpa using naturality _ _ a)
+
+@[simp]
+lemma natIsoMk_hom_app_left_iso {C : Type*} [Category C] {F G : C ⥤ Root L n}
+    (e : ∀ c, (F.obj c).lineBundle ≅ (G.obj c).lineBundle)
+    (h : ∀ c, TauCeti.tensorPowMapIso (e c) n ≪≫ (G.obj c).powerIso = (F.obj c).powerIso)
+    (naturality : ∀ (c d : C) (a : c ⟶ d),
+      (F.map a).left.iso ≪≫ e d = e c ≪≫ (G.map a).left.iso) (c : C) :
+    ((natIsoMk e h naturality).hom.app c).left.iso = e c := (rfl)
+
+@[simp]
+lemma natIsoMk_inv_app_left_iso {C : Type*} [Category C] {F G : C ⥤ Root L n}
+    (e : ∀ c, (F.obj c).lineBundle ≅ (G.obj c).lineBundle)
+    (h : ∀ c, TauCeti.tensorPowMapIso (e c) n ≪≫ (G.obj c).powerIso = (F.obj c).powerIso)
+    (naturality : ∀ (c d : C) (a : c ⟶ d),
+      (F.map a).left.iso ≪≫ e d = e c ≪≫ (G.map a).left.iso) (c : C) :
+    ((natIsoMk e h naturality).inv.app c).left.iso = (e c).symm := (rfl)
+
 /-- Arrows of roots are precisely the isomorphisms of their line bundles whose tensor
 powers commute with the specified power isomorphisms. -/
 def homEquiv (R S : Root L n) :
