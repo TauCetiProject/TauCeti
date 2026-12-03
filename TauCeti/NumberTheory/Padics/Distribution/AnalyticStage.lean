@@ -476,6 +476,12 @@ theorem reexpand_zero_left (t : ℤ_[p]) (c : ℕ → E) (j : ℕ) : reexpand 0 
     · simp [reexpandScalar, Nat.sub_ne_zero_of_lt hnj]
 
 omit [IsBoundedSMul ℤ_[p] E] [IsUltrametricDist E] [CompleteSpace E] in
+/-- Re-expanding the zero coefficient sequence gives zero. -/
+@[simp]
+theorem reexpand_zero (s t : ℤ_[p]) (j : ℕ) : reexpand s t (fun _ ↦ (0 : E)) j = 0 := by
+  simp [reexpand_def]
+
+omit [IsBoundedSMul ℤ_[p] E] [IsUltrametricDist E] [CompleteSpace E] in
 /-- Re-expanding the coefficients of a polynomial is substituting `s + t X` into it. -/
 theorem reexpand_coeff_smul (P : ℤ_[p][X]) (s t : ℤ_[p]) (e : E) (j : ℕ) :
     reexpand s t (fun k ↦ P.coeff k • e) j = (P.comp (C s + C t * X)).coeff j • e := by
