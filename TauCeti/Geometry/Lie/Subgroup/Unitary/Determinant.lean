@@ -16,6 +16,7 @@ public import TauCeti.Geometry.Manifold.Instances.Unitary
 public import TauCeti.Topology.Algebra.ContinuousMonoidHom.QuotientKerEquiv
 import TauCeti.Analysis.Calculus.ContDiff.Matrix
 import TauCeti.Analysis.Calculus.FDeriv.Det.Basic
+import TauCeti.Geometry.Manifold.Submersion.Split
 
 /-!
 # The quotient `U(n) ⧸ SU(n)` is the circle group
@@ -71,6 +72,7 @@ All declarations are in the namespace `Matrix.UnitaryGroup`.
   groups `ContinuousMulEquiv.quotientKerEquivOfSurjective detCircle`, so it is a group isomorphism.
 * `quotientKerDetCircleDiffeomorph_mk`, `quotientKerDetCircleDiffeomorph_symm_detCircle`: it sends
   the class of `U` to `det U`.
+* `isSubmersion_detCircle`: for nonempty `n` the determinant `U(n) → U(1)` is a submersion.
 * `mfderiv_coe_detCircle_one`: the differential of the determinant at the identity is the trace.
 
 ## References
@@ -221,6 +223,23 @@ theorem quotientKerDetCircleDiffeomorph_symm_detCircle (U : unitaryGroup n ℂ) 
     (isClosed_ker_detCircle (n := n))
   (congrArg _ (quotientKerDetCircleDiffeomorph_mk U).symm).trans
     (Diffeomorph.symm_apply_apply _ _)
+
+/-- **The determinant `U(n) → U(1)` is a submersion.** It is the projection onto `U(n) ⧸ SU(n)`,
+a submersion, followed by the diffeomorphism `U(n) ⧸ SU(n) ≅ U(1)`. -/
+theorem isSubmersion_detCircle :
+    IsSubmersion (Unitary.model (Matrix n n ℂ)) (𝓡 1) ∞
+      (detCircle : unitaryGroup n ℂ → Circle) := by
+  let _ := Subgroup.quotientChartedSpaceOfIsClosed (Unitary.model (Matrix n n ℂ))
+    (isClosed_ker_detCircle (n := n))
+  have := Subgroup.isManifold_quotientOfIsClosed (I := Unitary.model (Matrix n n ℂ))
+    (isClosed_ker_detCircle (n := n))
+  set Φ := quotientKerDetCircleDiffeomorph (n := n)
+  have hmk : (detCircle : unitaryGroup n ℂ → Circle) = Φ ∘ QuotientGroup.mk :=
+    funext fun U ↦ (quotientKerDetCircleDiffeomorph_mk U).symm
+  rw [hmk]
+  -- `id ∘ Φ` is `Φ`, a submersion as a diffeomorphism.
+  exact ((IsSubmersion.id (I := 𝓡 1) (M := Circle)).comp_diffeomorph Φ (by simp)).comp
+    (Subgroup.isSubmersion_quotientMk isClosed_ker_detCircle) (by simp)
 
 end Quotient
 

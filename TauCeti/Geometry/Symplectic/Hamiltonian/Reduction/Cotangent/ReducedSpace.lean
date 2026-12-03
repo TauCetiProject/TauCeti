@@ -387,24 +387,14 @@ theorem orbitSubmersionReducedSpaceDiffeomorph_mk_snd_apply_mfderiv (z : h.level
   have := properSMul (IG := IG) (G := G) (I := I) (M := Q)
   let := h.orbitRelQuotientChartedSpace 0 hreg hn d
   let := ProperSMul.orbitRelQuotientChartedSpace IG G I Q
-  -- The vertical tangent vectors of `ρ` are those of the orbit projection: the orbit directions.
-  have hker : ∀ q, (mfderiv I IB ρ q).ker =
-      (InfinitesimalAction.fundamental IG G I Q).orbitTangent q := fun q ↦ by
-    have hπd := ((ProperSMul.isSubmersion_quotientMk (I := IG) (G := G) (I' := I)
-      (M := Q)).contMDiff q).mdifferentiableAt (by simp)
-    set e := ProperSMul.diffeomorphOfOrbitSubmersion IG le_rfl ρ hρ hρsurj hfib
-    rw [← ProperSMul.diffeomorphOfOrbitSubmersion_comp_mk IG le_rfl ρ hρ hρsurj hfib,
-      mfderiv_comp q (e.mdifferentiable (by simp) _) hπd, ← ProperSMul.ker_mfderiv_quotientMk q]
-    ext v
-    simp only [LinearMap.mem_ker, ContinuousLinearMap.coe_coe, ContinuousLinearMap.coe_comp,
-      comp_apply]
-    -- The differential of the diffeomorphism `e` is injective.
-    refine ⟨fun hv ↦ ?_, fun hv ↦ by rw [hv, map_zero]⟩
-    rw [← e.mfderiv_symm_apply_mfderiv_apply (by simp) _ (mfderiv _ _ _ q v), hv]
-    exact map_zero _
+  -- The vertical tangent vectors of `ρ` are the orbit directions, since its fibres are the orbits.
+  have hker := ProperSMul.ker_mfderiv_eq_orbitTangent_fundamental_of_isSubmersionAt (I := IG)
+    (IsCancelSMul.stabilizer_eq_bot (z : CotangentBundle I Q).proj)
+    (hρ.isSubmersionAt (z : CotangentBundle I Q).proj) (by simp)
+    (.of_forall fun g ↦ (hfib _ _).2 ⟨g, rfl⟩) (.of_forall fun _ ↦ (hfib _ _).1)
   rw [orbitSubmersionReducedSpaceDiffeomorph_mk]
   exact reductionMap_snd_apply_mfderiv (hρ.hasRightInverse_mfderiv (by simp) _)
-    ((momentMap_eq_zero_iff_of_ker_eq (hker _)).1 (h.mem_levelSubMulAction.1 z.property)) v
+    ((momentMap_eq_zero_iff_of_ker_eq hker).1 (h.mem_levelSubMulAction.1 z.property)) v
 
 /-- **Cotangent reduction along an orbit submersion: the symplectic forms.** The diffeomorphism
 `T*Q //₀ G ≅ T*B` pulls the canonical symplectic form of `T*B` back to the reduced symplectic form

@@ -11,7 +11,6 @@ public import TauCeti.Geometry.Manifold.Instances.Unitary.Special
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.Cotangent.LieGroup
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.Cotangent.ReducedSpace
 public import TauCeti.Topology.Algebra.ProperAction.Basic
-import TauCeti.Geometry.Manifold.Submersion.Split
 
 /-!
 # Examples: reducing `T*U(n)` by `SU(n)` and then by `U(1)`
@@ -24,10 +23,9 @@ in stages at zero on this example, for the normal subgroup `SU(n)`, the kernel o
 has dimension `8`, and `SU(2)` has dimension `3`.
 
 * **First stage, by `SU(n)` at zero.** The special unitary group acts on `U(n)` by left
-  multiplication through its inclusion (`TauCeti.Examples.UnitaryStages.smul_def`), freely and
-  properly. The determinant is a surjective submersion
-  (`TauCeti.Examples.UnitaryStages.isSubmersion_detCircle`) whose fibres are the `SU(n)`-orbits
-  (`TauCeti.Examples.UnitaryStages.detCircle_eq_detCircle_iff`), so it identifies the orbit space
+  multiplication through its inclusion, freely and properly. The determinant is a surjective
+  submersion (`Matrix.UnitaryGroup.isSubmersion_detCircle`) whose fibres are the `SU(n)`-orbits
+  (`Matrix.UnitaryGroup.detCircle_eq_detCircle_iff`), so it identifies the orbit space
   `SU(n) \ U(n)` with the circle. By cotangent reduction at zero along this orbit submersion
   (`TauCeti.CotangentBundle.orbitSubmersionReducedSpaceDiffeomorph`), the reduced space
   `T*U(n) //₀ SU(n)` is symplectomorphic to `T*U(1)`
@@ -42,19 +40,18 @@ has dimension `8`, and `SU(2)` has dimension `3`.
   `TauCeti.Examples.UnitaryStages`). For `n = 2` the reduced space has dimension `2`, which is
   `8 - 2 · 3`.
 * **Second stage, by `U(1)` at zero.** The residual group `U(1)` acts on `T*U(1)` by the cotangent
-  lift of left multiplication, and its reduced space `T*U(1) //₀ U(1)` is a single point, as is
-  every reduced space `T*G //₀ G` of the cotangent lift of left multiplication of a Lie group on
-  itself (`TauCeti.CotangentBundle.subsingleton_orbitRel_quotient_levelSubMulAction_iff`, with
-  the coadjoint stabilizer of `0` the whole group).
-* **Direct reduction, by `U(n)` at zero.** By the same instance, `T*U(n) //₀ U(n)` is a single
-  point. So reducing first by `SU(n)` and then by `U(1)` gives the same space as reducing directly
-  by `U(n)`.
+  lift of left multiplication, and its reduced space `T*U(1) //₀ U(1)` is a single point. It has
+  at most one point, as has every reduced space `T*G //₀ G` of the cotangent lift of left
+  multiplication of a Lie group on itself
+  (`TauCeti.CotangentBundle.subsingleton_orbitRel_quotient_levelSubMulAction_iff`, with the
+  coadjoint stabilizer of `0` the whole group), and it contains the orbit of the zero covector at
+  the identity.
+* **Direct reduction, by `U(n)` at zero.** In the same way, `T*U(n) //₀ U(n)` is a single point.
+  So reducing first by `SU(n)` and then by `U(1)` gives a point, as does reducing directly by
+  `U(n)`.
 
 ## Main results
 
-* `TauCeti.Examples.UnitaryStages.isSubmersion_detCircle`,
-  `TauCeti.Examples.UnitaryStages.detCircle_eq_detCircle_iff`: the determinant is a submersion
-  whose fibres are the orbits of `SU(n)`.
 * `TauCeti.Examples.UnitaryStages.firstStageDiffeomorph`,
   `TauCeti.Examples.UnitaryStages.mpullback_firstStageDiffeomorph_symplecticForm`:
   `T*U(n) //₀ SU(n) ≅ T*U(1)` as symplectic manifolds.
@@ -90,18 +87,10 @@ variable {n : Type*} [Fintype n] [DecidableEq n]
 
 /-! ### The action of `SU(n)` on `U(n)` -/
 
-/-- The inclusion `SU(n) → U(n)` of the special unitary group into the unitary group. -/
-abbrev inclusion : specialUnitaryGroup n ℂ →* unitaryGroup n ℂ :=
-  Submonoid.inclusion specialUnitaryGroup_le_unitaryGroup
-
 /-- The special unitary group acts on the unitary group by left multiplication. -/
 local instance instMulActionUnitaryGroup :
     MulAction (specialUnitaryGroup n ℂ) (unitaryGroup n ℂ) :=
-  MulAction.compHom _ inclusion
-
-/-- An element `k` of `SU(n)` acts on `U(n)` by `U ↦ k U`. -/
-theorem smul_def (k : specialUnitaryGroup n ℂ) (U : unitaryGroup n ℂ) : k • U = inclusion k * U :=
-  (rfl)
+  MulAction.compHom _ (Submonoid.inclusion specialUnitaryGroup_le_unitaryGroup)
 
 /-- The action of `SU(n)` on `U(n)` is smooth. -/
 local instance instContMDiffSMulUnitaryGroup :
@@ -140,45 +129,7 @@ local instance instIsCancelSMulCotangentBundle : IsCancelSMul (specialUnitaryGro
     (CotangentBundle (Unitary.model (Matrix n n ℂ)) (unitaryGroup n ℂ)) :=
   CotangentBundle.instIsCancelSMul
 
-/-! ### The determinant as an orbit submersion -/
-
-/-- **The fibres of the determinant are the `SU(n)`-orbits.** Two unitary matrices have the same
-determinant exactly when they differ by left multiplication by a special unitary matrix. -/
-theorem detCircle_eq_detCircle_iff (U U' : unitaryGroup n ℂ) :
-    detCircle U = detCircle U' ↔ ∃ k : specialUnitaryGroup n ℂ, k • U' = U := by
-  refine ⟨fun h ↦ ?_, fun ⟨k, hk⟩ ↦ ?_⟩
-  · -- `U U'⁻¹` has determinant one.
-    have hk : U * U'⁻¹ ∈ (detCircle : unitaryGroup n ℂ →* Circle).ker := by
-      rw [MonoidHom.mem_ker, map_mul, map_inv, h, mul_inv_cancel]
-    refine ⟨⟨_, mem_ker_detCircle_iff_mem_specialUnitaryGroup.1 hk⟩, ?_⟩
-    rw [smul_def]
-    exact (congrArg (· * U') (Subtype.ext rfl : inclusion _ = U * U'⁻¹)).trans
-      (inv_mul_cancel_right _ _)
-  · have h1 : inclusion k ∈ (detCircle : unitaryGroup n ℂ →* Circle).ker :=
-      mem_ker_detCircle_iff_mem_specialUnitaryGroup.2 k.property
-    rw [← hk, smul_def, map_mul, MonoidHom.mem_ker.1 h1, one_mul]
-
 variable [Nonempty n]
-
-/-- **The determinant `U(n) → U(1)` is a submersion.** It is the projection onto `U(n) ⧸ SU(n)`,
-a submersion, followed by the diffeomorphism `U(n) ⧸ SU(n) ≅ U(1)`. -/
-theorem isSubmersion_detCircle :
-    IsSubmersion (Unitary.model (Matrix n n ℂ)) (𝓡 1) ∞
-      (detCircle : unitaryGroup n ℂ → Circle) := by
-  let _ := Subgroup.quotientChartedSpaceOfIsClosed (Unitary.model (Matrix n n ℂ))
-    (isClosed_ker_detCircle (n := n))
-  have := Subgroup.isManifold_quotientOfIsClosed (I := Unitary.model (Matrix n n ℂ))
-    (isClosed_ker_detCircle (n := n))
-  set Φ := quotientKerDetCircleDiffeomorph (n := n)
-  -- The diffeomorphism `Φ` is a submersion, since `Φ ∘ Φ⁻¹` is the identity.
-  have hΦ : IsSubmersion _ (𝓡 1) ∞ Φ :=
-    IsSubmersion.of_comp (π := Φ.symm)
-      (by rw [show ⇑Φ ∘ ⇑Φ.symm = id from funext Φ.apply_symm_apply]; exact IsSubmersion.id)
-      Φ.symm.contMDiff Φ.symm.surjective Φ.contMDiff (by simp)
-  have hmk : (detCircle : unitaryGroup n ℂ → Circle) = Φ ∘ QuotientGroup.mk :=
-    funext fun U ↦ (quotientKerDetCircleDiffeomorph_mk U).symm
-  rw [hmk]
-  exact hΦ.comp (Subgroup.isSubmersion_quotientMk isClosed_ker_detCircle) (by simp)
 
 /-! ### The first stage: `T*U(n) //₀ SU(n) ≅ T*U(1)` -/
 
@@ -211,6 +162,8 @@ def firstStageDiffeomorph :
         (specialUnitaryGroup n ℂ)).stabilizer 0) (h.levelSubMulAction 0) ≃ₘ⟮
         𝓘(ℝ, ProperSMul.QuotientModelSpace F (Fin m → ℝ)),
         (𝓡 1).prod 𝓘(ℝ, EuclideanSpace ℝ (Fin 1) →L[ℝ] ℝ)⟯ CotangentBundle (𝓡 1) Circle :=
+  -- The fibres of `detCircle` are the orbits: `k • U'` is `Submonoid.inclusion _ k * U'` by
+  -- definition of the action `MulAction.compHom`.
   orbitSubmersionReducedSpaceDiffeomorph h hreg hm d isSubmersion_detCircle detCircle_surjective
     detCircle_eq_detCircle_iff
 
@@ -299,20 +252,29 @@ theorem mpullback_quotientMk_mpullback_firstStageDiffeomorph_liouvilleForm :
 /-! ### The second stage and the direct reduction are points -/
 
 /-- **The second stage `T*U(1) //₀ U(1)` is a point**: the reduced space at zero of the cotangent
-lift of left multiplication of the residual circle on itself. -/
+lift of left multiplication of the residual circle on itself is nonempty, containing the orbit of
+the zero covector at the identity, and has at most one point. -/
 example {h₁ : (symplecticForm (𝓡 1) Circle).IsEquivariantMomentMap (momentMap (𝓡 1) Circle)} :
+    Nonempty (MulAction.orbitRel.Quotient
+      ((Lie.coadjointRepresentation ℝ (𝓡 1) Circle).stabilizer 0) (h₁.levelSubMulAction 0)) ∧
     Subsingleton (MulAction.orbitRel.Quotient
       ((Lie.coadjointRepresentation ℝ (𝓡 1) Circle).stabilizer 0) (h₁.levelSubMulAction 0)) :=
-  inferInstance
+  ⟨⟨Quotient.mk _ ⟨⟨1, 0⟩, h₁.mem_levelSubMulAction.2
+    (LinearMap.ext fun _ ↦ by simp [momentMap_apply])⟩⟩, inferInstance⟩
 
 /-- **The direct reduction `T*U(n) //₀ U(n)` is a point**: the reduced space at zero of the
-cotangent lift of left multiplication of `U(n)` on itself. -/
+cotangent lift of left multiplication of `U(n)` on itself is nonempty, containing the orbit of the
+zero covector at the identity, and has at most one point. -/
 example {h₀ : (symplecticForm (Unitary.model (Matrix n n ℂ))
       (unitaryGroup n ℂ)).IsEquivariantMomentMap
         (momentMap (Unitary.model (Matrix n n ℂ)) (unitaryGroup n ℂ))} :
+    Nonempty (MulAction.orbitRel.Quotient
+      ((Lie.coadjointRepresentation ℝ (Unitary.model (Matrix n n ℂ))
+        (unitaryGroup n ℂ)).stabilizer 0) (h₀.levelSubMulAction 0)) ∧
     Subsingleton (MulAction.orbitRel.Quotient
       ((Lie.coadjointRepresentation ℝ (Unitary.model (Matrix n n ℂ))
         (unitaryGroup n ℂ)).stabilizer 0) (h₀.levelSubMulAction 0)) :=
-  inferInstance
+  ⟨⟨Quotient.mk _ ⟨⟨1, 0⟩, h₀.mem_levelSubMulAction.2
+    (LinearMap.ext fun _ ↦ by simp [momentMap_apply])⟩⟩, inferInstance⟩
 
 end TauCeti.Examples.UnitaryStages
