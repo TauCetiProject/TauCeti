@@ -194,26 +194,26 @@ variable (hA) in
 map along the map from `A` to its colimit perfection, and the inverse restricts to `A`. The ring `M`
 may be the zero ring. -/
 def lift : (A →+* M) ≃ (ColimitPerfection A p hA →+* M) :=
-  (Equiv.ofBijective _ (IsPRadical.bijective_comp (of A p hA) p hA)).symm
+  IsPRadical.liftEquiv (of A p hA) p hA
 
 @[simp]
 theorem lift_symm_apply (g : ColimitPerfection A p hA →+* M) :
     (lift hA).symm g = g.comp (of A p hA) :=
-  (rfl)
+  IsPRadical.liftEquiv_symm_apply _ p hA g
 
 /-- Ring maps from the colimit perfection to a perfect ring agree once they agree on `A`. -/
 @[ext]
 theorem hom_ext {g₁ g₂ : ColimitPerfection A p hA →+* M}
     (h : g₁.comp (of A p hA) = g₂.comp (of A p hA)) : g₁ = g₂ :=
-  (lift hA).symm.injective h
+  (lift hA).symm.injective (by simpa only [lift_symm_apply] using h)
 
 @[simp]
 theorem lift_comp_of_self (g : ColimitPerfection A p hA →+* M) : lift hA (g.comp (of A p hA)) = g :=
-  (lift hA).apply_symm_apply g
+  by simpa only [lift_symm_apply] using (lift hA).apply_symm_apply g
 
 @[simp]
 theorem lift_comp_of (g : A →+* M) : (lift hA g).comp (of A p hA) = g :=
-  (lift hA).symm_apply_apply g
+  IsPRadical.liftEquiv_comp _ p hA g
 
 @[simp]
 theorem lift_of (g : A →+* M) (x : A) : lift hA g (of A p hA x) = g x :=
@@ -270,7 +270,7 @@ theorem map_surjective (hA : (p : A) = 0) (hB : (p : B) = 0) {g : A →+* B}
 /-- The map induced by `g` is the extension of `of ∘ g`. -/
 theorem map_eq_lift (hB : (p : B) = 0) (g : A →+* B) :
     map hA hB g = lift hA ((of B p hB).comp g) :=
-  (lift hA).symm_apply_eq.1 (map_comp_of hB g)
+  (lift hA).symm_apply_eq.1 (by rw [lift_symm_apply, map_comp_of])
 
 @[simp]
 theorem map_id : map hA hA (RingHom.id A) = RingHom.id (ColimitPerfection A p hA) :=
@@ -354,15 +354,13 @@ variable [CharP A p]
 /-- For a ring `A` of characteristic `p`, the colimit perfection of `A` is Mathlib's
 `PerfectClosure A p`, compatibly with the maps from `A`. -/
 def ringEquivPerfectClosure : ColimitPerfection A p hA ≃+* PerfectClosure A p :=
-  let e := Equiv.ofBijective _ (IsPRadical.bijective_comp (PerfectClosure.of A p) p hA
-    (M := ColimitPerfection A p hA))
-  have he : (e.symm (of A p hA)).comp (PerfectClosure.of A p) = of A p hA :=
-    e.apply_symm_apply (of A p hA)
-  RingEquiv.ofRingHom (lift hA (PerfectClosure.of A p)) (e.symm (of A p hA))
-    ((IsPRadical.bijective_comp (PerfectClosure.of A p) p hA).1 <| by
-      dsimp only
-      rw [RingHom.comp_assoc, he, lift_comp_of, RingHom.id_comp])
-    (hom_ext <| by rw [RingHom.comp_assoc, lift_comp_of, he, RingHom.id_comp])
+  let e := IsPRadical.liftEquiv (PerfectClosure.of A p) p hA (M := ColimitPerfection A p hA)
+  RingEquiv.ofRingHom (lift hA (PerfectClosure.of A p)) (e (of A p hA))
+    ((IsPRadical.liftEquiv (PerfectClosure.of A p) p hA).symm.injective <| by
+      rw [IsPRadical.liftEquiv_symm_apply, IsPRadical.liftEquiv_symm_apply, RingHom.comp_assoc,
+        IsPRadical.liftEquiv_comp, lift_comp_of, RingHom.id_comp])
+    (hom_ext <| by
+      rw [RingHom.comp_assoc, lift_comp_of, IsPRadical.liftEquiv_comp, RingHom.id_comp])
 
 @[simp]
 theorem ringEquivPerfectClosure_of (x : A) :
