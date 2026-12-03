@@ -9,7 +9,8 @@ public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import Mathlib.Analysis.Calculus.ContDiff.Deriv
-import Mathlib.Analysis.Calculus.Deriv.MeanValue
+import TauCeti.Analysis.Calculus.IteratedDeriv.Within
+import TauCeti.Analysis.Calculus.MeanValue
 import TauCeti.Analysis.Fourier.NonstationaryPhase.FirstDerivative
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts
 import TauCeti.Topology.Order.IntermediateValue
@@ -72,35 +73,6 @@ private theorem continuousOn_cexp_mul_mul_I {s : Set ℝ} (hφ : ContinuousOn φ
     ContinuousOn (fun x ↦ cexp (t * φ x * I)) s := by
   fun_prop
 
-/-- A continuous function on a preconnected set whose absolute value is at least `μ > 0` stays
-below `-μ` or above `μ`. -/
-private theorem forall_le_neg_or_forall_le {v : ℝ → ℝ} {s : Set ℝ} (hs : IsPreconnected s)
-    (hv : ContinuousOn v s) (hμ : 0 < μ) (h : ∀ x ∈ s, μ ≤ |v x|) :
-    (∀ x ∈ s, v x ≤ -μ) ∨ ∀ x ∈ s, μ ≤ v x :=
-  hs.forall_le_or_forall_ge hv (by linarith) fun x hx hx' ↦ (h x hx).not_gt (abs_lt.2 hx')
-
-/-- A continuous function on `[a, b]` with slope at least `μ ≥ 0` has a point `c` with
-`μ |x - c| ≤ |u x|` throughout `[a, b]`: its zero if it has one, else an endpoint. -/
-private theorem exists_mul_abs_sub_le_abs {u : ℝ → ℝ} (hab : a ≤ b) (hu : ContinuousOn u (Icc a b))
-    (hinc : ∀ x ∈ Icc a b, ∀ y ∈ Icc a b, x ≤ y → μ * (y - x) ≤ u y - u x) :
-    ∃ c ∈ Icc a b, ∀ x ∈ Icc a b, μ * |x - c| ≤ |u x| := by
-  by_cases ha : 0 ≤ u a
-  · refine ⟨a, left_mem_Icc.2 hab, fun x hx ↦ ?_⟩
-    rw [abs_of_nonneg (sub_nonneg.2 hx.1)]
-    linarith [hinc a (left_mem_Icc.2 hab) x hx hx.1, le_abs_self (u x)]
-  by_cases hb : u b ≤ 0
-  · refine ⟨b, right_mem_Icc.2 hab, fun x hx ↦ ?_⟩
-    rw [abs_of_nonpos (sub_nonpos.2 hx.2)]
-    linarith [hinc x hx b (right_mem_Icc.2 hab) hx.2, neg_abs_le (u x)]
-  rw [not_le] at ha hb
-  obtain ⟨c, hc, hc0⟩ := intermediate_value_Icc hab hu ⟨ha.le, hb.le⟩
-  refine ⟨c, hc, fun x hx ↦ ?_⟩
-  rcases le_total c x with hcx | hxc
-  · rw [abs_of_nonneg (sub_nonneg.2 hcx)]
-    linarith [hinc c hc x hx hcx, le_abs_self (u x)]
-  · rw [abs_of_nonpos (sub_nonpos.2 hxc)]
-    linarith [hinc x hx c hc hxc, neg_abs_le (u x)]
-
 /-- The splitting step of van der Corput's lemma. Let `u` be continuous on `[a, b]` with slope at
 least `μ ≥ 0` in absolute value, and let `f` be bounded by `1`. If the integral of `f` over every
 subinterval on which `μ δ ≤ |u|` is at most `B`, then the integral over `[a, b]` is at most
@@ -116,8 +88,8 @@ private theorem norm_integral_le_of_split {f : ℝ → ℂ} {u : ℝ → ℝ} {B
     ‖∫ x in a..b, f x‖ ≤ 2 * B + 2 * δ := by
   obtain ⟨c, hc, hcu⟩ : ∃ c ∈ Icc a b, ∀ x ∈ Icc a b, μ * |x - c| ≤ |u x| := by
     rcases hinc with hinc | hinc
-    · exact exists_mul_abs_sub_le_abs hab hu hinc
-    · simpa using exists_mul_abs_sub_le_abs (u := fun x ↦ -u x) hab hu.neg
+    · exact hu.exists_mul_abs_sub_le_abs hab hinc
+    · simpa using hu.neg.exists_mul_abs_sub_le_abs (u := fun x ↦ -u x) hab
         fun x hx y hy hxy ↦ by linarith [hinc x hx y hy hxy]
   have hsub : ∀ c d, a ≤ c → c ≤ d → d ≤ b → IntervalIntegrable f volume c d :=
     fun c d hac hcd hdb ↦ hf.mono_set (by
@@ -161,39 +133,6 @@ private theorem norm_integral_le_of_split {f : ℝ → ℂ} {u : ℝ → ℝ} {B
     _ ≤ B + 2 * δ + B := by gcongr
     _ = 2 * B + 2 * δ := by ring
 
-/-- If `φ` is of class `C^{j+1}` on `[a, b]` and `μ ≤ |φ^{(j+1)}|` on `[c, d] ⊆ [a, b]`, then
-`φ^{(j)}` (derivatives taken within `[a, b]`) has slope at least `μ`, increasing or decreasing,
-on `[c, d]`. -/
-private theorem iteratedDerivWithin_increment {j : ℕ} {c d : ℝ} (hab : a < b) (hμ : 0 < μ)
-    (hφ : ContDiffOn ℝ (j + 1) φ (Icc a b)) (hac : a ≤ c) (hdb : d ≤ b)
-    (hlow : ∀ x ∈ Icc c d, μ ≤ |iteratedDerivWithin (j + 1) φ (Icc a b) x|) :
-    (∀ x ∈ Icc c d, ∀ y ∈ Icc c d, x ≤ y →
-      μ * (y - x) ≤ iteratedDerivWithin j φ (Icc a b) y - iteratedDerivWithin j φ (Icc a b) x) ∨
-    ∀ x ∈ Icc c d, ∀ y ∈ Icc c d, x ≤ y →
-      μ * (y - x) ≤ iteratedDerivWithin j φ (Icc a b) x - iteratedDerivWithin j φ (Icc a b) y := by
-  have hs : UniqueDiffOn ℝ (Icc a b) := uniqueDiffOn_Icc hab
-  have hsub : Icc c d ⊆ Icc a b := Icc_subset_Icc hac hdb
-  have hu : DifferentiableOn ℝ (iteratedDerivWithin j φ (Icc a b)) (Icc a b) :=
-    hφ.differentiableOn_iteratedDerivWithin (by exact_mod_cast j.lt_succ_self) hs
-  have hv : ContinuousOn (iteratedDerivWithin (j + 1) φ (Icc a b)) (Icc a b) :=
-    hφ.continuousOn_iteratedDerivWithin (by exact_mod_cast le_rfl) hs
-  have hnhds : ∀ x ∈ interior (Icc c d), Icc a b ∈ nhds x := fun x hx ↦ by
-    rw [interior_Icc] at hx
-    exact Icc_mem_nhds (hac.trans_lt hx.1) (hx.2.trans_le hdb)
-  have hderiv : ∀ x ∈ interior (Icc c d),
-      deriv (iteratedDerivWithin j φ (Icc a b)) x = iteratedDerivWithin (j + 1) φ (Icc a b) x :=
-    fun x hx ↦ by rw [iteratedDerivWithin_succ, derivWithin_of_mem_nhds (hnhds x hx)]
-  have hdi : DifferentiableOn ℝ (iteratedDerivWithin j φ (Icc a b)) (interior (Icc c d)) :=
-    fun x hx ↦ ((hu x (hsub (interior_subset hx))).differentiableAt
-      (hnhds x hx)).differentiableWithinAt
-  rcases forall_le_neg_or_forall_le isPreconnected_Icc (hv.mono hsub) hμ hlow with hneg | hpos
-  · refine .inr fun x hx y hy hxy ↦ ?_
-    have := (convex_Icc c d).image_sub_le_mul_sub_of_deriv_le (hu.continuousOn.mono hsub) hdi
-      (fun z hz ↦ (hderiv z hz).trans_le (hneg z (interior_subset hz))) x hx y hy hxy
-    linarith
-  · exact .inl ((convex_Icc c d).mul_sub_le_image_sub_of_le_deriv (hu.continuousOn.mono hsub) hdi
-      fun z hz ↦ (hpos z (interior_subset hz)).trans_eq (hderiv z hz).symm)
-
 /-! ### Van der Corput's lemma -/
 
 /-- **Van der Corput's lemma** for the first derivative. If `φ` has a continuous derivative `φ'`
@@ -212,7 +151,7 @@ theorem norm_integral_cexp_le_of_le_abs_deriv {φ' : ℝ → ℝ} (hab : a ≤ b
     fun x ↦ by rw [one_div_div, abs_div, abs_of_pos hpi, abs_mul]
   -- `|φ'|` is monotone or antitone, since `φ'` has constant sign.
   have habs : MonotoneOn (fun x ↦ |φ' x|) (Icc a b) ∨ AntitoneOn (fun x ↦ |φ' x|) (Icc a b) := by
-    rcases forall_le_neg_or_forall_le isPreconnected_Icc hφ' hμ hlow with hneg | hpos'
+    rcases isPreconnected_Icc.forall_le_neg_or_forall_le_of_le_abs hφ' hμ hlow with hneg | hpos'
     · have heq : EqOn (fun x ↦ -φ' x) (fun x ↦ |φ' x|) (Icc a b) := fun x hx ↦
         (abs_of_neg (by linarith [hneg x hx])).symm
       exact hmono.symm.imp (fun h ↦ h.neg.congr heq) fun h ↦ h.neg.congr heq
@@ -269,7 +208,22 @@ private theorem norm_integral_cexp_le_succ {j : ℕ} {C : ℝ} (hj : 1 ≤ j) (h
   obtain ⟨δ, hδdef⟩ : ∃ δ, δ = (|t| * μ) ^ (-(1 / ((j + 1 : ℕ) : ℝ))) := ⟨_, rfl⟩
   have hδ : 0 < δ := hδdef ▸ Real.rpow_pos_of_pos hx _
   have hsub : Icc c d ⊆ Icc a b := Icc_subset_Icc hac hdb
-  have hinc := iteratedDerivWithin_increment hab hμ hφ hac hdb hlow
+  -- `φ^{(j)}` has slope at least `μ`, increasing or decreasing, on `[c, d]`.
+  have hu : ContinuousOn (iteratedDerivWithin j φ (Icc a b)) (Icc c d) :=
+    (hφ.continuousOn_iteratedDerivWithin (by exact_mod_cast j.le_succ)
+      (uniqueDiffOn_Icc hab)).mono hsub
+  have hder : ∀ x ∈ interior (Icc c d), HasDerivAt (iteratedDerivWithin j φ (Icc a b))
+      (iteratedDerivWithin (j + 1) φ (Icc a b) x) x := fun x hx ↦ by
+    rw [interior_Icc] at hx
+    exact hφ.hasDerivAt_iteratedDerivWithin (by exact_mod_cast j.lt_succ_self)
+      (Icc_mem_nhds (hac.trans_lt hx.1) (hx.2.trans_le hdb))
+  have hinc := (convex_Icc c d).mul_sub_le_image_sub_or_of_le_abs_deriv hu
+    (fun x hx ↦ (hder x hx).differentiableAt.differentiableWithinAt) hμ
+    fun x hx ↦ (hder x hx).deriv ▸ hlow x (interior_subset hx)
+  have hmono : MonotoneOn (iteratedDerivWithin j φ (Icc a b)) (Icc c d) ∨
+      AntitoneOn (iteratedDerivWithin j φ (Icc a b)) (Icc c d) := by
+    refine hinc.imp (fun h x hx y hy hxy ↦ ?_) fun h x hx y hy hxy ↦ ?_ <;>
+      linarith [h x hx y hy hxy, mul_nonneg hμ.le (sub_nonneg.2 hxy)]
   -- With `δ = (|t| μ)^{-1/(j+1)}`, the bound of order `j` at the level `μ δ` is `C δ`.
   have hkey : (|t| * (μ * δ)) ^ (-(1 / j : ℝ)) = δ := by
     have hj0 : (j : ℝ) ≠ 0 := by exact_mod_cast (zero_lt_one.trans_le hj).ne'
@@ -285,16 +239,10 @@ private theorem norm_integral_cexp_le_succ {j : ℕ} {C : ℝ} (hj : 1 ≤ j) (h
     (B := C * (|t| * (μ * δ)) ^ (-(1 / j : ℝ))) (δ := δ) hcd hμ.le
     ((continuousOn_cexp_mul_mul_I (hφ.continuousOn.mono hsub)).intervalIntegrable_of_Icc hcd)
     (fun x _ ↦ (norm_cexp_mul_mul_I t (φ x)).le)
-    ((hφ.continuousOn_iteratedDerivWithin (by exact_mod_cast j.le_succ)
-      (uniqueDiffOn_Icc hab)).mono hsub) hinc (by positivity) hδ.le
-    fun c' d' hcc' hc'd' hd'd hlow' ↦ hpiece (μ * δ) (mul_pos hμ hδ) c' d' (hac.trans hcc') hc'd'
-      (hd'd.trans hdb) (hinc.imp
-        (fun h x hx y hy hxy ↦ by
-          linarith [h x ⟨hcc'.trans hx.1, hx.2.trans hd'd⟩ y ⟨hcc'.trans hy.1, hy.2.trans hd'd⟩
-            hxy, mul_nonneg hμ.le (sub_nonneg.2 hxy)])
-        fun h x hx y hy hxy ↦ by
-          linarith [h x ⟨hcc'.trans hx.1, hx.2.trans hd'd⟩ y ⟨hcc'.trans hy.1, hy.2.trans hd'd⟩
-            hxy, mul_nonneg hμ.le (sub_nonneg.2 hxy)]) hlow'
+    hu hinc (by positivity) hδ.le fun c' d' hcc' hc'd' hd'd hlow' ↦
+      have hsub' : Icc c' d' ⊆ Icc c d := Icc_subset_Icc hcc' hd'd
+      hpiece (μ * δ) (mul_pos hμ hδ) c' d' (hac.trans hcc') hc'd' (hd'd.trans hdb)
+        (hmono.imp (·.mono hsub') (·.mono hsub')) hlow'
   rw [hkey] at hsplit
   rw [← hδdef]
   linarith
