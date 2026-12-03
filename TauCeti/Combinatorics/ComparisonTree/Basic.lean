@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Fin.Tuple.Sort
+public import Mathlib.Data.Sym.Sym2
 public import Mathlib.Order.Fin.Basic
 import Mathlib.Order.Lattice.Nat
 import TauCeti.Data.Fin.Tuple.Sort
@@ -47,6 +48,7 @@ particular reversing a ranking, amounts to swapping the two items at every node
   and cost are invariant under strictly monotone maps of the values.
 * `TauCeti.CompTree.eval_sort_symm`, `TauCeti.CompTree.cost_sort_symm`: on an injective input,
   output and cost are those on its ranking.
+* `TauCeti.CompTree.exists_branch_edges`: agreement on the tested pairs preserves the output.
 * `TauCeti.CompTree.exists_prune`: for a nonempty set `A` of inputs, some tree has the same output
   and the same cost as `t` on every input in `A`, and its depth is the largest cost of `t` on `A`.
 * `TauCeti.CompTree.eval_reverse`, `TauCeti.CompTree.cost_reverse`: the reversed tree on a ranking
@@ -232,6 +234,28 @@ theorem cost_reverse (t : CompTree n α) (σ : Equiv.Perm (Fin n)) :
     ext i
     simp
   rw [hrev, t.cost_comp_of_strictAnti Fin.rev_strictAnti]
+
+/-- On input `x` a tree tests at most `cost x` distinct unordered pairs. If `y` agrees with
+`x` on all comparisons of these pairs, both inputs reach the same output. -/
+theorem exists_branch_edges (t : CompTree n α) (x : Fin n → β) :
+    ∃ E : Finset (Sym2 (Fin n)), E.card ≤ t.cost x ∧
+      ∀ y : Fin n → γ, (∀ i j, s(i, j) ∈ E → (y i < y j ↔ x i < x j)) → t.eval y = t.eval x := by
+  classical
+  induction t with
+  | leaf a => exact ⟨∅, by simp, fun _ _ => by simp⟩
+  | node i j l r ihl ihr =>
+    simp only [cost_node, eval_node]
+    split_ifs with h
+    · obtain ⟨E, hE, hEval⟩ := ihl
+      refine ⟨insert s(i, j) E, (Finset.card_insert_le _ _).trans (Nat.succ_le_succ hE), ?_⟩
+      intro y hy
+      rw [ite_eq_left ((hy i j (Finset.mem_insert_self _ _)).2 h)]
+      exact hEval y (fun u v huv => hy u v (Finset.mem_insert_of_mem huv))
+    · obtain ⟨E, hE, hEval⟩ := ihr
+      refine ⟨insert s(i, j) E, (Finset.card_insert_le _ _).trans (Nat.succ_le_succ hE), ?_⟩
+      intro y hy
+      rw [ite_eq_right (fun hlt => h ((hy i j (Finset.mem_insert_self _ _)).1 hlt))]
+      exact hEval y (fun u v huv => hy u v (Finset.mem_insert_of_mem huv))
 
 /-! ### Pruning -/
 
