@@ -94,7 +94,7 @@ theorem isStarOrtho_transpose_transpose_iff {n R : Type*} [Fintype n]
     [NonUnitalCommSemiring R] [StarRing R] (p q : Matrix n n R) :
     IsStarOrtho pᵀ qᵀ ↔ IsStarOrtho p q := by
   simpa only [transposeStarMulEquiv_apply, IsStarOrtho.op_iff] using
-    (transposeStarMulEquiv n R).isStarOrtho_map_iff p q
+    TauCeti.isStarOrtho_map_iff (transposeStarMulEquiv n R) p q
 
 variable {l m α : Type*} [CommSemiring α] [StarRing α]
 

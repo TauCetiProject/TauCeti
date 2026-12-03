@@ -19,7 +19,8 @@ public section
 
 /-- A star multiplicative equivalence preserves and reflects star orthogonality. -/
 @[simp]
-theorem StarMulEquiv.isStarOrtho_map_iff {A B : Type*}
+theorem TauCeti.isStarOrtho_map_iff {F A B : Type*}
     [NonUnitalSemiring A] [StarRing A] [NonUnitalSemiring B] [StarRing B]
-    (e : A ≃⋆* B) (p q : A) : IsStarOrtho (e p) (e q) ↔ IsStarOrtho p q := by
-  simp only [isStarOrtho_iff, ← map_star, ← map_mul, map_eq_zero_iff e e.injective]
+    [EquivLike F A B] [MulEquivClass F A B] [StarHomClass F A B]
+    (e : F) (p q : A) : IsStarOrtho (e p) (e q) ↔ IsStarOrtho p q := by
+  simp only [isStarOrtho_iff, ← map_star, ← map_mul, map_eq_zero_iff e (EquivLike.injective e)]

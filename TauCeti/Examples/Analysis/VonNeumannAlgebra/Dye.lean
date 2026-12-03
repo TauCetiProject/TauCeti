@@ -51,9 +51,7 @@ example :
         (∀ p, (e p).val = φ p.val) ∧
           ∀ p q, IsStarOrtho (e p).val (e q).val ↔ IsStarOrtho p.val q.val := by
   let φ : ℂ × ℂ ≃⋆ₐ[ℂ] ℂ × ℂ := starAlgEquivProdComm ℂ
-  let f : ℂ × ℂ ≃⋆* ℂ × ℂ := StarMulEquiv.ofClass φ
-  refine ⟨f.starProjectionCongr, φ, ?_, ?_, fun p q ↦ by simp⟩
+  refine ⟨starProjectionCongr φ, φ, ?_, starProjectionCongr_apply φ,
+    isStarOrtho_starProjectionCongr_iff φ⟩
   · intro x
     simp only [φ, starAlgEquivProdComm_apply, RingEquiv.coe_prodComm]
-  · intro p
-    simp only [StarMulEquiv.starProjectionCongr_apply, f, StarMulEquiv.ofClass_apply]
