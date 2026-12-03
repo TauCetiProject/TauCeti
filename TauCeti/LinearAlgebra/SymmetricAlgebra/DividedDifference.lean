@@ -42,7 +42,10 @@ elements fixed by `σ`, it satisfies the twisted Leibniz rule
   `SymmetricAlgebra.mulLeft_comp_dividedDifference`: the operator identity `1 - σ = m_ℓ ∘ δ`.
 * `SymmetricAlgebra.dividedDifference_eq_zero_iff`: `δ p = 0` exactly when `σ p = p`.
 * `SymmetricAlgebra.dividedDifference_mul`: the twisted Leibniz rule.
-* `SymmetricAlgebra.dividedDifference_sq`: if `σ` is involutive, then `δ² = 0`.
+* `SymmetricAlgebra.map_dividedDifference_eq`: if `σ` is involutive, then `σ (δ p) = δ p`.
+* `SymmetricAlgebra.dividedDifference_dividedDifference` and
+  `SymmetricAlgebra.dividedDifference_sq_zero`: if `σ` is involutive, then `δ (δ p) = 0`
+  and `δ² = 0`.
 * `SymmetricAlgebra.dividedDifference_mul_of_map_eq`: `δ` is linear over `σ`-fixed elements.
 * `SymmetricAlgebra.dividedDifference_mem_homogeneousSubmodule`: `δ` lowers degrees by one.
 
@@ -173,13 +176,19 @@ theorem map_dividedDifference_eq (h : Function.Involutive σ) (p : SymmetricAlge
       _ = dividedDifference σ ℓ hσ hℓ (p * q) := by rw [mul_comm q p]
   | add p q hp hq => simp only [map_add, hp, hq]
 
-/-- The divided-difference operator for an involutive endomorphism σ squares to zero. -/
-theorem dividedDifference_sq (h : Function.Involutive σ) :
+/-- Applying the divided difference for an involutive endomorphism `σ` twice gives zero. -/
+@[simp]
+theorem dividedDifference_dividedDifference (h : Function.Involutive σ) (p : SymmetricAlgebra R M) :
+    dividedDifference σ ℓ hσ hℓ (dividedDifference σ ℓ hσ hℓ p) = 0 :=
+  dividedDifference_eq_zero_iff.2 (map_dividedDifference_eq h p)
+
+/-- The divided-difference operator for an involutive endomorphism `σ` squares to zero. -/
+theorem dividedDifference_sq_zero (h : Function.Involutive σ) :
     (dividedDifference σ ℓ hσ hℓ : Module.End R (SymmetricAlgebra R M)) ^ 2 = 0 := by
   apply LinearMap.ext
   intro p
-  rw [pow_two, mul_apply_eq_comp, LinearMap.zero_apply, dividedDifference_eq_zero_iff]
-  exact map_dividedDifference_eq (R := R) (M := M) (σ := σ) (ℓ := ℓ) h p
+  rw [pow_two, mul_apply_eq_comp, LinearMap.zero_apply]
+  exact dividedDifference_dividedDifference h p
 
 /-- The divided-difference operator is linear over the elements fixed by `σ`. -/
 theorem dividedDifference_mul_of_map_eq {a : SymmetricAlgebra R M} (ha : map R σ a = a)
