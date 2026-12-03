@@ -12,6 +12,8 @@ public import Mathlib.GroupTheory.QuotientGroup.Defs
 public import Mathlib.RingTheory.Ideal.Maps
 public import TauCeti.CategoryTheory.Subfunctor.Basic
 
+import Mathlib.CategoryTheory.ConcreteCategory.EpiMono
+
 /-!
 # Families of ideals and closed-locus quotients for functors to rings
 
@@ -176,27 +178,23 @@ def zerosCoeff (G : C ⥤ AddCommGrpCat.{w}) : C ⥤ AddCommGrpCat.{w} where
     ext x
     simp
 
-private lemma zerosCoeff_map_mk (G : C ⥤ AddCommGrpCat.{w}) {a b : C} (f : a ⟶ b)
-    (x : G.obj a) :
-    (I.zerosCoeff G).map f (QuotientAddGroup.mk x) = QuotientAddGroup.mk (G.map f x) :=
-  rfl
-
 /-- The canonical quotient morphism `G ⟶ I.zerosCoeff G`. -/
 def toZerosCoeff (G : C ⥤ AddCommGrpCat.{w}) : G ⟶ I.zerosCoeff G where
   app c := AddCommGrpCat.ofHom (QuotientAddGroup.mk' (I.zerosKer G c))
   naturality {_ _} f := by
+    unfold zerosCoeff
     ext x
-    exact (I.zerosCoeff_map_mk G f x).symm
-
-private lemma toZerosCoeff_app_apply (G : C ⥤ AddCommGrpCat.{w}) {c : C} (x : G.obj c) :
-    (I.toZerosCoeff G).app c x = (QuotientAddGroup.mk x : G.obj c ⧸ I.zerosKer G c) :=
-  rfl
+    rw [AddCommGrpCat.hom_comp, AddCommGrpCat.hom_comp, AddCommGrpCat.hom_ofHom,
+      AddCommGrpCat.hom_ofHom, AddCommGrpCat.hom_ofHom, AddMonoidHom.comp_apply,
+      AddMonoidHom.comp_apply, QuotientAddGroup.mk'_apply, QuotientAddGroup.mk'_apply,
+      QuotientAddGroup.map_mk]
 
 /-- `(I.toZerosCoeff G).app c x = 0` iff `x` dies along every `f : c ⟶ d` with `I.ideal d = ⊥`. -/
 lemma toZerosCoeff_app_eq_zero_iff (G : C ⥤ AddCommGrpCat.{w}) {c : C} (x : G.obj c) :
     (I.toZerosCoeff G).app c x = 0 ↔ ∀ (d : C) (f : c ⟶ d), I.ideal d = ⊥ → G.map f x = 0 := by
-  rw [toZerosCoeff_app_apply, ← I.mem_zerosKer_iff G x]
-  exact QuotientAddGroup.eq_zero_iff x
+  unfold toZerosCoeff zerosCoeff
+  rw [AddCommGrpCat.ofHom_apply, QuotientAddGroup.mk'_apply, QuotientAddGroup.eq_zero_iff,
+    I.mem_zerosKer_iff]
 
 /-- Two sections of `G.obj c` have the same image under `(I.toZerosCoeff G).app c` iff their
 difference lies in `I.zerosKer G c`. -/
@@ -207,16 +205,14 @@ lemma toZerosCoeff_app_eq_iff (G : C ⥤ AddCommGrpCat.{w}) {c : C} (x y : G.obj
 /-- Each component of `I.toZerosCoeff G` is surjective. -/
 lemma toZerosCoeff_app_surjective (G : C ⥤ AddCommGrpCat.{w}) (c : C) :
     Function.Surjective ((I.toZerosCoeff G).app c) := by
-  intro y
-  obtain ⟨x, rfl⟩ := QuotientAddGroup.mk_surjective y
-  exact ⟨x, I.toZerosCoeff_app_apply G x⟩
+  unfold toZerosCoeff
+  exact QuotientAddGroup.mk'_surjective (I.zerosKer G c)
 
 /-- The canonical quotient natural transformation `I.toZerosCoeff G` is an epimorphism. -/
-instance epi_toZerosCoeff (G : C ⥤ AddCommGrpCat.{w}) : Epi (I.toZerosCoeff G) where
-  left_cancellation {H} f g hfg := by
-    ext c y
-    obtain ⟨x, rfl⟩ := I.toZerosCoeff_app_surjective G c y
-    exact ConcreteCategory.congr_hom (NatTrans.congr_app hfg c) x
+instance epi_toZerosCoeff (G : C ⥤ AddCommGrpCat.{w}) : Epi (I.toZerosCoeff G) :=
+  have (c : C) : Epi ((I.toZerosCoeff G).app c) :=
+    ConcreteCategory.epi_of_surjective _ (I.toZerosCoeff_app_surjective G c)
+  NatTrans.epi_of_epi_app (I.toZerosCoeff G)
 
 /-- Universal property of `I.zerosCoeff G`: a natural transformation `α : G ⟶ H` vanishing on
 `I.zerosKer G` descends to a natural transformation `I.zerosCoeff G ⟶ H`. -/
@@ -230,17 +226,14 @@ def zerosCoeffDesc {G H : C ⥤ AddCommGrpCat.{w}} (α : G ⟶ H)
     obtain ⟨x, rfl⟩ := QuotientAddGroup.mk_surjective y
     exact ConcreteCategory.congr_hom (α.naturality f) x
 
-private lemma zerosCoeffDesc_app_mk {G H : C ⥤ AddCommGrpCat.{w}} (α : G ⟶ H)
-    (h : ∀ c x, x ∈ I.zerosKer G c → α.app c x = 0) (c : C) (x : G.obj c) :
-    (I.zerosCoeffDesc α h).app c (QuotientAddGroup.mk x) = α.app c x :=
-  rfl
-
 /-- Evaluating `I.zerosCoeffDesc α h` on the image of `I.toZerosCoeff G` recovers `α`. -/
 @[simp]
 lemma zerosCoeffDesc_app_toZerosCoeff_app {G H : C ⥤ AddCommGrpCat.{w}} (α : G ⟶ H)
     (h : ∀ c x, x ∈ I.zerosKer G c → α.app c x = 0) (c : C) (x : G.obj c) :
     (I.zerosCoeffDesc α h).app c ((I.toZerosCoeff G).app c x) = α.app c x := by
-  rw [toZerosCoeff_app_apply, zerosCoeffDesc_app_mk]
+  unfold toZerosCoeff zerosCoeffDesc zerosCoeff
+  rw [AddCommGrpCat.ofHom_apply, AddCommGrpCat.ofHom_apply, QuotientAddGroup.mk'_apply,
+    QuotientAddGroup.lift_mk']
 
 /-- Composing `I.toZerosCoeff G` with `I.zerosCoeffDesc α h` recovers `α`. -/
 @[reassoc (attr := simp)]
