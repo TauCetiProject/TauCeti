@@ -31,6 +31,8 @@ preserving divisibility, polynomial roots, idempotent splitting, and principal a
 
 ## Main results
 
+* `TauCeti.TestRing.isSolution_zero_iff`, `isSolution_one_iff`, and `isSolution_add_two_iff`:
+  `@[simp]` characterizations of the three equation families of `IsSolution`.
 * `TauCeti.TestRing.exists_isSolutionClosed`: every ring homomorphism `φ : B →+* V` extends to
   `g : MvPolynomial (SolutionName B) B →+* V` with `g.comp MvPolynomial.C = φ` and
   `IsSolutionClosed g.kerLift`.
@@ -65,6 +67,24 @@ def IsSolution {V : Type w} [CommRing V] (a : ℕ → V) (x : V) : ℕ → Prop
   | 0 => IsIdempotentElem x ∧ a 0 ∣ x * a 1 ∧ a 1 ∣ (1 - x) * a 0
   | 1 => ∀ n : ℕ, a 0 ^ n ∣ a (n + 1) - x
   | n + 2 => ∑ k ∈ Finset.range n, a k * x ^ k = 0
+
+/-- Characterization of `IsSolution` at index `0` (idempotent splitting). -/
+@[simp]
+theorem isSolution_zero_iff {V : Type w} [CommRing V] (a : ℕ → V) (x : V) :
+    IsSolution a x 0 ↔ IsIdempotentElem x ∧ a 0 ∣ x * a 1 ∧ a 1 ∣ (1 - x) * a 0 :=
+  Iff.rfl
+
+/-- Characterization of `IsSolution` at index `1` (principal `a 0`-adic Cauchy limit). -/
+@[simp]
+theorem isSolution_one_iff {V : Type w} [CommRing V] (a : ℕ → V) (x : V) :
+    IsSolution a x 1 ↔ ∀ n : ℕ, a 0 ^ n ∣ a (n + 1) - x :=
+  Iff.rfl
+
+/-- Characterization of `IsSolution` at index `n + 2` (polynomial root equation). -/
+@[simp]
+theorem isSolution_add_two_iff {V : Type w} [CommRing V] (a : ℕ → V) (x : V) (n : ℕ) :
+    IsSolution a x (n + 2) ↔ ∑ k ∈ Finset.range n, a k * x ^ k = 0 :=
+  Iff.rfl
 
 /-- Formal Skolem names for solutions over `B`: each term records an equation index `o` and a
 sequence of coefficient polynomials over `B` in finitely many previously named variables. Crucially
@@ -180,7 +200,7 @@ theorem isAdicComplete (h : IsSolutionClosed g) {a : W} [hV : IsAdicComplete (Id
       simpa [↓sModEq_span_singleton_pow_iff] using hf hle
     let seq : ℕ → W := fun n ↦ n.casesOn a f
     have h_lim : ∃ x : V, IsSolution (g ∘ seq) x 1 := by
-      simpa [seq, IsSolution, ↓sModEq_span_singleton_pow_iff] using hV.prec' (g ∘ f) h_cauchy
+      simpa [seq, ↓sModEq_span_singleton_pow_iff] using hV.prec' (g ∘ f) h_cauchy
     obtain ⟨x, hx⟩ := h.exists_solution 1 seq h_lim
     refine ⟨x, fun n ↦ ?_⟩
     rw [sModEq_span_singleton_pow_iff, ← h.map_dvd_iff, map_pow, map_sub]
