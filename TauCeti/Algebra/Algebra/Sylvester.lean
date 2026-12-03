@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Algebra.Bilinear
 public import Mathlib.Algebra.Polynomial.AlgebraMap
 import Mathlib.Algebra.Ring.GeomSum
+import TauCeti.Algebra.Polynomial.AlgebraMap
 import TauCeti.Algebra.Polynomial.LinearFactor
 import TauCeti.Algebra.Polynomial.Semiconj
 
@@ -35,8 +36,6 @@ inverse `s - x`. Exchanging the factors once more, with `-Λ` in place of `Λ`, 
 
 ## Main results
 
-* `LinearMap.aeval_mulLeft`, `LinearMap.aeval_mulRight`: polynomial evaluation commutes with left
-  and right multiplication.
 * `LinearMap.mulLeft_sub_mulRight_injective`,
   `LinearMap.mulLeft_sub_mulRight_surjective`, `LinearMap.isUnit_mulLeft_sub_mulRight`: if
   `p(x) = 0` and `p(y)` is left regular, respectively a unit, the Sylvester operator is injective,
@@ -65,25 +64,6 @@ public section
 open Polynomial
 
 namespace LinearMap
-
-section Semiring
-
-variable {R A : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
-
-/-- Evaluating a polynomial at left multiplication by `y` is left multiplication by its value
-at `y`. -/
-@[simp]
-theorem aeval_mulLeft (y : A) (p : R[X]) : aeval (mulLeft R y) p = mulLeft R (aeval y p) :=
-  aeval_algHom_apply (Algebra.lmul R A) y p
-
-/-- Evaluating a polynomial at right multiplication by `x` is right multiplication by its value
-at `x`. -/
-@[simp]
-theorem aeval_mulRight (x : A) (p : R[X]) : aeval (mulRight R x) p = mulRight R (aeval x p) := by
-  ext a
-  simp [aeval_eq_sum_range, pow_mulRight, Finset.mul_sum]
-
-end Semiring
 
 section Ring
 

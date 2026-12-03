@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Algebra.Bilinear
 public import Mathlib.Algebra.Polynomial.AlgebraMap
 public import Mathlib.Algebra.Group.Irreducible.Lemmas
 public import Mathlib.Algebra.Ring.Commute
@@ -50,6 +51,9 @@ projection onto the kernel of `A(x)` along the kernel of `B(x)`.
 Evaluation at `a : R` yields scalar towers `R → R[X] → C`
 (`Polynomial.isScalarTower_evalRingHom_left`) and `R[X] → R → C`
 (`Polynomial.isScalarTower_evalRingHom_right`).
+
+Evaluating a polynomial at left or right multiplication by `y` is left or right multiplication by
+its value at `y` (`LinearMap.aeval_mulLeft`, `LinearMap.aeval_mulRight`).
 -/
 
 public section
@@ -204,3 +208,24 @@ theorem isIdempotentElem_aeval_mul_of_add_eq_one {A B u v : R[X]} (huv : u * A +
 end Bezout
 
 end Polynomial
+
+namespace LinearMap
+
+open Polynomial
+
+variable {R A : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
+
+/-- Evaluating a polynomial at left multiplication by `y` is left multiplication by its value
+at `y`. -/
+@[simp]
+theorem aeval_mulLeft (y : A) (p : R[X]) : aeval (mulLeft R y) p = mulLeft R (aeval y p) :=
+  aeval_algHom_apply (Algebra.lmul R A) y p
+
+/-- Evaluating a polynomial at right multiplication by `x` is right multiplication by its value
+at `x`. -/
+@[simp]
+theorem aeval_mulRight (x : A) (p : R[X]) : aeval (mulRight R x) p = mulRight R (aeval x p) := by
+  ext a
+  simp [aeval_eq_sum_range, pow_mulRight, Finset.mul_sum]
+
+end LinearMap
