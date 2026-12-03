@@ -60,6 +60,8 @@ bound. These inverse-segment arguments are adapted from the
   (`TauCeti.isCompact_setOf_le_dotProduct_inter_closedBall`);
 * `Matrix.isOpen_setOfPred_posDef_selfAdjoint` — the positive-definite cone is open in the
   Hermitian subspace over `ℝ` or `ℂ`;
+* `Matrix.PosDef.mem_strictlyAccretiveEntries` — the entries of a positive-definite real matrix
+  form a strictly accretive array;
 * `TauCeti.continuousAt_inv_segment` and `TauCeti.continuous_inv_segment_pairs` — continuity
   of inverse segments with positive-definite endpoints;
 * `TauCeti.exists_uniform_inv_segment_apply_bound` — a common entry bound on compact fields;
@@ -214,6 +216,12 @@ theorem isOpen_setOfPred_posDef_selfAdjoint {n 𝕜 : Type*} [Finite n]
     have hAH := isHermitian_iff_isSelfAdjoint.mpr A.prop
     exact PosDef.of_dotProduct_mulVec_pos hAH fun x hx ↦
       RCLike.pos_iff.mpr ⟨hA x hx, hAH.im_star_dotProduct_mulVec_self x⟩
+
+/-- The entries of a positive definite real matrix form a strictly accretive array. -/
+theorem PosDef.mem_strictlyAccretiveEntries {n : Type*} [Fintype n] {M : Matrix n n ℝ}
+    (hM : M.PosDef) : of.symm M ∈ TauCeti.strictlyAccretiveEntries n :=
+  TauCeti.mem_strictlyAccretiveEntries.2 fun ξ hξ ↦ by
+    simpa only [Equiv.apply_symm_apply, star_trivial] using hM.dotProduct_mulVec_pos hξ
 
 end Matrix
 

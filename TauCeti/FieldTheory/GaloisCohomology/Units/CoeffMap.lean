@@ -15,7 +15,7 @@ For a `K`-embedding `σ : L →ₐ[K] Kˢ`, the chosen identification of separab
 `separableClosureRingEquiv K L σ : Lˢ ≃+* Kˢ` carries the units of `Lˢ` to the units of `Kˢ` and
 back. These are the coefficient legs, with unit coefficients, of corestriction and restriction
 along `L/K`; they involve no exponent, Kummer map or Hilbert 90, so they live here rather than in
-`TauCeti.FieldTheory.GaloisCohomology.Kummer`, which uses them for the Kummer sequence.
+`TauCeti.FieldTheory.GaloisCohomology.Kummer.Basic`, which uses them for the Kummer sequence.
 
 ## Main definitions
 

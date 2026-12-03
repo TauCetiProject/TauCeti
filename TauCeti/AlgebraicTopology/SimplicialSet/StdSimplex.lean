@@ -8,11 +8,13 @@ module
 public import Mathlib.AlgebraicTopology.Quasicategory.Nerve
 public import Mathlib.AlgebraicTopology.SimplicialSet.Boundary
 public import Mathlib.AlgebraicTopology.SimplicialSet.Homotopy
+public import Mathlib.AlgebraicTopology.SimplicialSet.Nonempty
 public import Mathlib.AlgebraicTopology.SimplicialSet.PiZero
 public import Mathlib.AlgebraicTopology.SimplicialSet.StdSimplexOne
 public import Mathlib.Data.Finset.Sort
 public import TauCeti.AlgebraicTopology.SimplexCategory.JoinVertex
 import Mathlib.CategoryTheory.Functor.KanExtension.DenseAtYoneda
+import TauCeti.Order.Fin.Basic
 
 /-!
 # Complements on standard simplices
@@ -51,6 +53,11 @@ faces of the increasing enumeration of a set `J` enumerate the sets `J` with one
   on vertices.
 * `SSet.stdSimplex.hom_ext_cylinder`: maps from a cylinder `Δ[1] ⊗ K` to `Δ[m]` are determined by
   their restrictions to the two ends.
+* `SSet.stdSimplex.σ_app_apply`, `SSet.stdSimplex.const_comp_σ`: the degeneracy
+  `σ i : Δ[n + 1] ⟶ Δ[n]` on the vertices of a simplex and on constant maps.
+* `SSet.stdSimplex.const_comp_δ`: the face `δ k : Δ[n] ⟶ Δ[n + 1]` on constant maps.
+* `SSet.stdSimplex.hom_ext_σ`: maps to `Δ[n + 1]` are determined by their composites with any two
+  different degeneracies.
 * `SSet.stdSimplex.edge_edge_apply_zero`, `SSet.stdSimplex.edge_edge_apply_one`: the endpoints of an
   edge of `Δ[n]` are its vertices `0` and `1`.
 * `SSet.stdSimplex.nonempty_edge_iff`: `Δ[n]` has an edge from `a` to `b` exactly when `a ≤ b`,
@@ -78,6 +85,14 @@ public section
 open CategoryTheory Finset Opposite Simplicial MonoidalCategory CartesianMonoidalCategory
 
 universe u
+
+namespace SSet
+
+/-- The boundary `∂Δ[0]` of the standard `0`-simplex is empty. -/
+lemma not_nonempty_boundary_zero : ¬ (∂Δ[0] : SSet.{u}).Nonempty :=
+  (notNonempty_iff_hasDimensionLT_zero _).2 inferInstance
+
+end SSet
 
 namespace SSet.stdSimplex
 
@@ -284,6 +299,44 @@ lemma hom_ext_cylinder {K : SSet.{u}} {m : ℕ} {f g : Δ[1] ⊗ K ⟶ Δ[m]}
   fin_cases a
   · exact key 1 k h₁
   · exact key 0 k h₀
+
+/-- The degeneracy `σ i : Δ[n + 1] ⟶ Δ[n]` acts on the vertices of a simplex by
+`Fin.predAbove i`. -/
+@[simp]
+lemma σ_app_apply {n d : ℕ} (i : Fin (n + 1)) (x : (Δ[n + 1] : SSet.{u}) _⦋d⦌) (j : Fin (d + 1)) :
+    (stdSimplex.{u}.σ i : Δ[n + 1] ⟶ Δ[n]).app _ x j = i.predAbove (x j) :=
+  (rfl)
+
+/-- The degeneracy `σ i : Δ[n + 1] ⟶ Δ[n]` sends the constant map at the vertex `e` to the constant
+map at `i.predAbove e`. -/
+@[reassoc (attr := simp high)]
+lemma const_comp_σ {X : SSet.{u}} {n : ℕ} (i : Fin (n + 1)) (e : Fin (n + 2)) :
+    (SSet.const (stdSimplex.const (n + 1) e _) : X ⟶ Δ[n + 1]) ≫ stdSimplex.σ i =
+      SSet.const (stdSimplex.const n (i.predAbove e) _) := by
+  rw [SSet.const_comp]
+  exact congrArg SSet.const (stdSimplex.ext _ _ fun _ ↦ rfl)
+
+/-- The face `δ k : Δ[n] ⟶ Δ[n + 1]` sends the constant map at the vertex `e` to the constant map at
+`k.succAbove e`. -/
+@[reassoc (attr := simp high)]
+lemma const_comp_δ {X : SSet.{u}} {n : ℕ} (k : Fin (n + 2)) (e : Fin (n + 1)) :
+    (SSet.const (stdSimplex.const n e _) : X ⟶ Δ[n]) ≫ stdSimplex.δ k =
+      SSet.const (stdSimplex.const (n + 1) (k.succAbove e) _) := by
+  rw [SSet.const_comp]
+  exact congrArg SSet.const (stdSimplex.ext _ _ fun _ ↦ rfl)
+
+/-- Maps to `Δ[n + 1]` are equal when their composites with two different degeneracies
+`Δ[n + 1] ⟶ Δ[n]` are: no two vertices are identified by both. -/
+lemma hom_ext_σ {X : SSet.{u}} {n : ℕ} {f g : X ⟶ Δ[n + 1]} {i j : Fin (n + 1)} (hij : i ≠ j)
+    (hi : f ≫ stdSimplex.σ i = g ≫ stdSimplex.σ i)
+    (hj : f ≫ stdSimplex.σ j = g ≫ stdSimplex.σ j) : f = g := by
+  refine hom_ext fun y ↦ stdSimplex.ext _ _ fun k ↦ ?_
+  have hi' := congrArg (fun s : (Δ[n] : SSet.{u}) _⦋0⦌ ↦ s k)
+    (ConcreteCategory.congr_hom (NatTrans.congr_app hi _) y)
+  have hj' := congrArg (fun s : (Δ[n] : SSet.{u}) _⦋0⦌ ↦ s k)
+    (ConcreteCategory.congr_hom (NatTrans.congr_app hj _) y)
+  simp only [NatTrans.comp_app, ConcreteCategory.comp_apply, σ_app_apply] at hi' hj'
+  exact Fin.eq_of_predAbove_eq hij hi' hj'
 
 /-- The vertex `0` of an edge of `Δ[n]` from `y` to `x` is the vertex `y`, the face `δ 1` of the
 edge. -/
