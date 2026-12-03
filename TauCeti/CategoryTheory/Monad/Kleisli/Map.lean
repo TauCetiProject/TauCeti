@@ -16,11 +16,11 @@ monad units and multiplications induces a functor `Kleisli T ⥤ Kleisli S`.
 It sends a Kleisli arrow `a ⟶ T b` to its image under `F`, followed by the
 comparison at `b`. The induced functor commutes with the free Kleisli functors.
 
-When the comparison is invertible, full faithfulness passes from `F` to the
-induced functor. If `F` is moreover an isomorphism of categories, the induced
-functor is also an isomorphism, with strict two-sided inverse laws. This allows
-a comparison of monads on different categories to identify their Kleisli
-presentations.
+Faithfulness passes from `F` when the comparison components are monomorphisms;
+fullness passes when they are split epimorphisms. With invertible comparison,
+an isomorphism of categories `F` induces an isomorphism, with strict two-sided
+inverse laws. This allows a comparison of monads on different categories to
+identify their Kleisli presentations.
 
 Reuse the Kleisli construction of Wojciech Nawrocki and Bhavik Mehta, and the
 strict category isomorphism API of Fernando Chu, in Mathlib.
@@ -50,12 +50,7 @@ def mapKleisli : Kleisli T ⥤ Kleisli S where
   map_comp {X Y Z} f g := by
     apply Kleisli.hom_ext
     dsimp only [Kleisli.category_comp_of]
-    simp only [F.map_comp, S.map_comp, Category.assoc]
-    rw [hμ Z.of]
-    have hτ := τ.naturality g.of
-    simp only [comp_map] at hτ
-    rw [← Category.assoc (F.map (T.map g.of)), hτ]
-    simp only [Category.assoc]
+    simp [hμ, reassoc_of% (τ.naturality g.of)]
 
 /-- The lifted functor applies the original object map to the underlying object. -/
 @[simp]
@@ -88,14 +83,18 @@ instance [F.Faithful] [∀ X, Mono (τ.app X)] : (F.mapKleisli T S τ hη hμ).F
     apply (cancel_mono (τ.app Y.of)).mp
     exact congrArg Kleisli.Hom.of h
 
-/-- With invertible comparison, a full functor induces a full Kleisli functor. -/
-instance [F.Full] [IsIso τ] : (F.mapKleisli T S τ hη hμ).Full where
+/-- A full functor induces a full Kleisli functor when the comparison components
+are split epimorphisms. -/
+instance [F.Full] [∀ X, IsSplitEpi (τ.app X)] : (F.mapKleisli T S τ hη hμ).Full where
   map_surjective {X Y} f := by
-    dsimp only [mapKleisli] at f ⊢
+    let s := section_ (τ.app Y.of)
+    have hs := IsSplitEpi.id (τ.app Y.of)
     obtain ⟨g, hg⟩ := F.map_surjective
-      (f.of ≫ (asIso τ).inv.app Y.of : F.obj X.of ⟶ F.obj (T.obj Y.of))
+      (f.of ≫ s : F.obj X.of ⟶ F.obj (T.obj Y.of))
     refine ⟨⟨g⟩, Kleisli.hom_ext ?_⟩
-    simp [hg]
+    simp only [mapKleisli_map_of, hg]
+    exact (Category.assoc _ _ _).trans
+      ((congrArg (f.of ≫ ·) hs).trans (Category.comp_id _))
 
 /-- An invertible monad comparison over a category isomorphism gives a category
 isomorphism on Kleisli categories, rather than merely an equivalence. -/
