@@ -15,11 +15,12 @@ import TauCeti.Analysis.Matrix.UnitaryGroup.Connected
 
 A Sato–Tate group `G`, a closed subgroup of `U(d)`, is in general disconnected: its identity
 component `G⁰` is a compact connected Lie group, and the finite component group `G / G⁰` records
-the arithmetic of the field of definition of the endomorphisms (for an abelian variety, the
-Galois group of its endomorphism field). The moment statistics of `G` are averages over its
-components, each weighted by `1 / c` for `c = [G : G⁰]` the number of components, and Serre's
-component-counting theorem reads the event probabilities of `G` as such averages. This file sets
-up `G⁰`, the component group and `c`.
+arithmetic over the base field `k` (for an abelian variety it is `Gal(k_conn / k)`, where `k_conn`
+is the smallest extension over which the Zariski closure of the `ℓ`-adic Galois image becomes
+connected; in dimension at most `3`, `k_conn` is the field of definition of the endomorphisms).
+The moment statistics of `G` are averages over its components, each weighted by `1 / c` for
+`c = [G : G⁰]` the number of components, and Serre's component-counting theorem reads the event
+probabilities of `G` as such averages. This file sets up `G⁰`, the component group and `c`.
 
 The identity component `TauCeti.SatoTate.identityComponent G` is the connected component of `1`
 in `G`. It is a closed, connected, normal subgroup, and even a characteristic one
@@ -88,13 +89,13 @@ theorem numComponents_def : numComponents G = Nat.card (componentGroup G) := by
 
 /-- The coset `g G⁰` is the connected component of `g` in `G`. -/
 theorem smul_identityComponent (g : G.toSubgroup) :
-    g • (identityComponent G : Set G.toSubgroup) = connectedComponent g := by
-  rw [Subgroup.coe_connectedComponentOfOne, smul_connectedComponent, mul_one]
+    g • (identityComponent G : Set G.toSubgroup) = connectedComponent g :=
+  Subgroup.smul_connectedComponentOfOne g
 
 /-- A closed subgroup of `U(d)` is connected exactly when its component group is trivial. -/
 theorem connectedSpace_iff_subsingleton_componentGroup :
-    ConnectedSpace G.toSubgroup ↔ Subsingleton (componentGroup G) := by
-  rw [QuotientGroup.subsingleton_iff, Subgroup.connectedComponentOfOne_eq_top_iff]
+    ConnectedSpace G.toSubgroup ↔ Subsingleton (componentGroup G) :=
+  Subgroup.connectedSpace_iff_subsingleton_quotient_connectedComponentOfOne
 
 /-- The number of components is the index of the identity component. -/
 theorem numComponents_eq_index : numComponents G = (identityComponent G).index := by
@@ -111,8 +112,7 @@ theorem numComponents_eq_one_iff : numComponents G = 1 ↔ ConnectedSpace G.toSu
 
 /-- A finite closed subgroup of `U(d)` has trivial identity component. -/
 theorem identityComponent_eq_bot [Finite G.toSubgroup] : identityComponent G = ⊥ :=
-  SetLike.coe_injective (by
-    rw [Subgroup.coe_connectedComponentOfOne, connectedComponent_eq_singleton, Subgroup.coe_bot])
+  Subgroup.connectedComponentOfOne_eq_bot
 
 /-- A finite closed subgroup of `U(d)` has as many components as elements. -/
 theorem numComponents_eq_natCard [Finite G.toSubgroup] :

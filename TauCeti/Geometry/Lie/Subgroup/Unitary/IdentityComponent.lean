@@ -9,6 +9,8 @@ public import TauCeti.Geometry.Lie.Exponential.Generation
 public import TauCeti.Geometry.Lie.Subgroup.Unitary.Matrix
 public import TauCeti.Topology.Algebra.Group.ClosedSubgroup
 
+import TauCeti.Geometry.Manifold.Topology
+
 /-!
 # The identity component of a closed subgroup of the unitary group
 
@@ -66,11 +68,10 @@ private theorem locallyPathConnectedSpace_coe (G : ClosedSubgroup (Matrix.unitar
     LocallyPathConnectedSpace G :=
   let E := (lieSubalgebraOfSubgroup (I := 𝓘(ℝ, Matrix n n 𝕜)) (toGL G)).toSubmodule
   -- Instance search for the model space times out through the operator-norm instances, so the
-  -- normed structure and local path connectedness are supplied directly.
+  -- normed structure is supplied directly.
   let _ : NormedAddCommGroup E := inferInstance
   let _ : NormedSpace ℝ E := inferInstance
-  have : LocallyPathConnectedSpace E := LocallyConvexSpace.toLocallyPathConnectedSpace E
-  ChartedSpace.locallyPathConnectedSpace E G
+  𝓘(ℝ, E).locallyPathConnectedSpace_of_chartedSpace G
 
 /-- The identity component of a closed subgroup of `U(n)` with finitely many components is
 characteristic, by the corresponding statement for Lie groups applied to the smooth structure
