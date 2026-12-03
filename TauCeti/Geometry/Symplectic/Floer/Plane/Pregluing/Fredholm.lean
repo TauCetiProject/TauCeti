@@ -108,8 +108,9 @@ theorem isComplexLinearMap_perturbedFDeriv_preglueEnd (hH : Periodic H 1)
     ((contDiff_preglueEnd hx hxper hu hv hvper hR).differentiable one_ne_zero _)
     (fun c ↦ (((contDiff_uncurry_perturbation (p := positive) hH hHs c).comp
       (contDiff_const.prodMk contDiff_id)).differentiable one_ne_zero) _) ?_
-  rw [ω.perturbedFDeriv_congr_of_eventuallyEq _ _
-    (preglueEnd_comp_realChart_eventuallyEq hxper hvper (by linarith) hζ), heq, hw]
+  have hloc := preglueEnd_comp_realChart_eventuallyEq (u := u) hxper hvper (by linarith) hζ
+  simp only [sub_eq_add_neg, Prod.neg_mk, neg_zero] at hloc
+  rw [ω.perturbedFDeriv_congr_of_eventuallyEq _ _ hloc, heq, hw]
   rw [show ζ + (-(2 * R), 0) = (ζ.1 - 2 * R, ζ.2) by ext <;> simp [sub_eq_add_neg]]
   exact hvF _ ⟨mem_univ _, Ico_subset_Icc_self hζt⟩
 
@@ -148,8 +149,10 @@ theorem setLIntegral_floerEnergyDensity_preglueEnd_le (hH : Periodic H 1)
   have hfS : ∀ ζ ∈ S, ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2)
       (preglueEnd x u v R ∘ realChart positive.cylindricalEndLift) ζ) =
       ((univ : Set ℝ) ×ˢ Icc 0 1).indicator f (ζ + (-(2 * R), 0)) := fun ζ hζ ↦ by
-    rw [ω.floerEnergyDensity_congr_of_eventuallyEq _ _
-      (preglueEnd_comp_realChart_eventuallyEq hxper hvper (by linarith) (hS₁ ζ hζ)),
+    have hloc := preglueEnd_comp_realChart_eventuallyEq (u := u) hxper hvper (by linarith)
+      (hS₁ ζ hζ)
+    simp only [sub_eq_add_neg, Prod.neg_mk, neg_zero] at hloc
+    rw [ω.floerEnergyDensity_congr_of_eventuallyEq _ _ hloc,
       floerEnergyDensity_cylindrical_comp_add_right, indicator_of_mem]
     exact ⟨mem_univ _, by simpa using Ico_subset_Icc_self hζ.2⟩
   rw [setLIntegral_congr_fun hS hfS, ← lintegral_indicator

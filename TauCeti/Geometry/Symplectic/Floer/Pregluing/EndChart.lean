@@ -161,11 +161,10 @@ and the map `v` have period one in `t` and `R ≥ 0`, then near a point `ζ = (s
 `s > R + 1`, the pre-glued map read in the end chart is `y ↦ v(y - (2R, 0))`. -/
 theorem preglueEndChart_comp_chart_eventuallyEq (hφ : IsEndChart φ e) (hx : Periodic x 1)
     (hv : ∀ s, Periodic (fun t ↦ v (s, t)) 1) (hR : 0 ≤ R) {ζ : ℝ × ℝ} (hζ : R + 1 < ζ.1) :
-    preglueEndChart φ e x u v R ∘ φ =ᶠ[𝓝 ζ] fun y ↦ v (y + (-(2 * R), 0)) := by
+    preglueEndChart φ e x u v R ∘ φ =ᶠ[𝓝 ζ] fun y ↦ v (y - (2 * R, 0)) := by
   filter_upwards [continuousAt_const.eventually_lt continuous_fst.continuousAt hζ] with y hy
   obtain ⟨s, t⟩ := y
-  rw [comp_apply, preglueEndChart_chart_of_add_one_le hφ hx hv hR hy.le, Prod.mk_add_mk, add_zero,
-    sub_eq_add_neg]
+  rw [comp_apply, preglueEndChart_chart_of_add_one_le hφ hx hv hR hy.le, Prod.mk_sub_mk, sub_zero]
 
 /-- **The pre-glued map stays near the orbit.** If the loop `x` and the map `v` have period one
 in `t`, then at the image under the end chart of a point `(s, t)` with `s > 0` the pre-glued map

@@ -202,7 +202,7 @@ and the map `v` have period one in `t` and `R ≥ 0`, then near a point `ζ = (s
 theorem preglueEnd_comp_realChart_eventuallyEq (hx : Periodic x 1)
     (hv : ∀ s, Periodic (fun t ↦ v (s, t)) 1) (hR : 0 ≤ R) {ζ : ℝ × ℝ} (hζ : R + 1 < ζ.1) :
     preglueEnd x u v R ∘ realChart positive.cylindricalEndLift =ᶠ[𝓝 ζ]
-      fun y ↦ v (y + (-(2 * R), 0)) := by
+      fun y ↦ v (y - (2 * R, 0)) := by
   rw [preglueEnd_eq_preglueEndChart]
   exact preglueEndChart_comp_chart_eventuallyEq isEndChart_realChart_positive hx hv hR hζ
 
