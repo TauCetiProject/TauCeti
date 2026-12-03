@@ -39,8 +39,8 @@ Gromov–Lawson surgery construction consumes.
 
 * `TauCeti.Manifold.IsNormalDomain.hasDerivAt_inner_mfderiv_riemannianExp`: the derivative of
   `⟪J_w(t), J_w'(t)⟫` is `2 Hess d (J_w(t), J_w'(t))` for `w, w' ⊥ v`.
-* `TauCeti.Manifold.IsNormalDomain.inner_mgradient_dist_mfderiv_riemannianExp`: the Gauss lemma in
-  gradient form, `⟪grad d, J_w(t)⟫ = 0` for `w ⊥ v`.
+* `TauCeti.Manifold.IsNormalDomain.inner_mgradient_dist_mfderiv_riemannianExp_eq_zero`: the Gauss
+  lemma in gradient form, `⟪grad d, J_w(t)⟫ = 0` for `w ⊥ v`.
 * `TauCeti.Manifold.IsNormalDomain.exists_basis_orthogonal_mgradient_dist`: the Jacobi fields
   `d(exp_p)_(t v) (t b_i)` of a basis `b` of `v^⊥` form a basis of the tangent space of the
   geodesic sphere through `exp_p (t v)`.
@@ -75,20 +75,42 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   [IsRiemannianManifold I M]
   {p : M} {U : Set (TangentSpace I p)} {R t : ℝ}
 
+/-- A vector `t • v` with `‖v‖ = 1` and `0 ≤ t < R` lies in the ball of radius `R`. -/
+private theorem smul_mem_ball_zero_of_norm_eq_one {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] {v : F} (hv : ‖v‖ = 1) (ht : 0 ≤ t) (htR : t < R) :
+    t • v ∈ Metric.ball 0 R := by
+  simpa [mem_ball_zero_iff, norm_smul_of_nonneg ht, hv] using htR
+
+omit [I.Boundaryless] [IsManifold I ∞ M]
+  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] [IsRiemannianManifold I M] in
+/-- The orthogonal complement of a nonzero tangent vector has codimension one. -/
+private theorem finrank_orthogonal_span_singleton_add_one {q : M} {x : TangentSpace I q}
+    (hx : x ≠ 0) : finrank ℝ (ℝ ∙ x)ᗮ + 1 = finrank ℝ E := by
+  have h₁ := Submodule.finrank_add_finrank_orthogonal (ℝ ∙ x)
+  rw [finrank_span_singleton hx] at h₁
+  -- The tangent space at `q` is the model space `E`.
+  exact (add_comm _ _).trans h₁
+
 namespace IsNormalDomain
+
+/-- On a metric normal ball, the gradient of the distance from `p` vanishes nowhere off `p`. -/
+private theorem mgradient_dist_ne_zero (h : IsNormalDomain I M p U) (hU : Metric.ball 0 R ⊆ U)
+    {q : M} (hq : q ∈ Metric.ball p R) (hne : q ≠ p) :
+    mgradient I (fun x ↦ dist p x) q ≠ 0 := by
+  rw [← norm_ne_zero_iff, h.norm_mgradient_dist hU hq hne]
+  exact one_ne_zero
 
 /-- **The Gauss lemma in gradient form.** On a metric normal ball, the exponential Jacobi field
 `d(exp_p)_(t v) (t w)` of a direction `w ⊥ v` is orthogonal to the gradient of the distance from
 `p`: it is tangent to the geodesic sphere through `exp_p (t v)`. -/
-theorem inner_mgradient_dist_mfderiv_riemannianExp (h : IsNormalDomain I M p U)
+theorem inner_mgradient_dist_mfderiv_riemannianExp_eq_zero (h : IsNormalDomain I M p U)
     (hU : Metric.ball 0 R ⊆ U) {v w : TangentSpace I p} (hv : ‖v‖ = 1)
     (hw : ⟪v, w⟫_ℝ = 0) (ht : 0 < t) (htR : t < R) :
     ⟪mgradient I (fun x ↦ dist p x) (riemannianExp I M p (t • v)),
       mfderiv 𝓘(ℝ, TangentSpace I p) I (riemannianExp I M p) (t • v) (t • w)⟫_ℝ =
       0 := by
   rw [← h.curveVelocity_riemannianExp_smul_eq_mgradient_dist hU hv ht htR]
-  have hball : t • v ∈ Metric.ball 0 R := by
-    simpa [mem_ball_zero_iff, norm_smul_of_nonneg ht.le, hv] using htR
+  have hball := smul_mem_ball_zero_of_norm_eq_one hv ht.le htR
   rw [curveVelocity_riemannianExp_smul (h.subset_expDomain (hU hball))]
   exact inner_mfderiv_riemannianExp_radial_angular (h.subset_expDomain (hU hball)) hw
 
@@ -105,16 +127,13 @@ theorem hasDerivAt_inner_mfderiv_riemannianExp (h : IsNormalDomain I M p U)
       (2 * hessian I (fun x ↦ dist p x) (riemannianExp I M p (t • v))
         (mfderiv 𝓘(ℝ, TangentSpace I p) I (riemannianExp I M p) (t • v) (t • w))
         (mfderiv 𝓘(ℝ, TangentSpace I p) I (riemannianExp I M p) (t • v) (t • w'))) t := by
-  have hball : t • v ∈ Metric.ball 0 R := by
-    simpa [mem_ball_zero_iff, norm_smul_of_nonneg ht.le, hv] using htR
+  have hball := smul_mem_ball_zero_of_norm_eq_one hv ht.le htR
   have hmem : t ∈ geodesicInterval I M p v :=
     mem_geodesicInterval_iff_smul_mem_expDomain.2 (h.subset_expDomain (hU hball))
   have hnhds : geodesicInterval I M p v ∈ 𝓝 t := isOpen_geodesicInterval.mem_nhds hmem
   have hq : riemannianExp I M p (t • v) ∈ Metric.ball p R :=
     h.image_riemannianExp_ball_eq_ball hU ▸ mem_image_of_mem _ hball
-  have hne : riemannianExp I M p (t • v) ≠ p := by
-    simpa only [riemannianExp_zero] using (h.injOn.ne_iff (hU hball) h.zero_mem).2
-      (smul_ne_zero ht.ne' (norm_ne_zero_iff.mp (by rw [hv]; exact one_ne_zero)))
+  have hne := h.riemannianExp_smul_ne hU hv ht htR
   have hJ := isJacobiFieldOn_mfderiv_riemannianExp (I := I) p v w
   have hJ' := isJacobiFieldOn_mfderiv_riemannianExp (I := I) p v w'
   have hm := isMetricCompatible_leviCivitaConnection (I := I) (M := M)
@@ -143,12 +162,11 @@ theorem exists_basis_orthogonal_mgradient_dist (h : IsNormalDomain I M p U)
   set q := riemannianExp I M p (t • v)
   set K := (ℝ ∙ mgradient I (fun x ↦ dist p x) q)ᗮ
   set L := mfderiv 𝓘(ℝ, TangentSpace I p) I (riemannianExp I M p) (t • v)
-  have hball : t • v ∈ Metric.ball 0 R := by
-    simpa [mem_ball_zero_iff, norm_smul_of_nonneg ht.le, hv] using htR
+  have hball := smul_mem_ball_zero_of_norm_eq_one hv ht.le htR
   -- The Jacobi fields lie in `K` by the Gauss lemma.
   let c' : ι → K := fun i ↦ ⟨L (t • (b i : TangentSpace I p)),
     Submodule.mem_orthogonal_singleton_iff_inner_right.2
-      (h.inner_mgradient_dist_mfderiv_riemannianExp hU hv
+      (h.inner_mgradient_dist_mfderiv_riemannianExp_eq_zero hU hv
         (Submodule.mem_orthogonal_singleton_iff_inner_right.1 (b i).property) ht htR)⟩
   -- They are linearly independent, since `L` is injective, and `K` has the dimension of `v^⊥`.
   have hli : LinearIndependent ℝ c' := by
@@ -163,23 +181,14 @@ theorem exists_basis_orthogonal_mgradient_dist (h : IsNormalDomain I M p U)
       rfl
     rw [hfun]
     exact (b.linearIndependent.map' _ (Submodule.ker_subtype _)).map' L' hL'
-  have hdim {q' : M} {x : TangentSpace I q'} (hx : x ≠ 0) :
-      finrank ℝ (ℝ ∙ x)ᗮ + 1 = finrank ℝ E := by
-    have h₁ := Submodule.finrank_add_finrank_orthogonal (ℝ ∙ x)
-    rw [finrank_span_singleton hx] at h₁
-    -- The tangent space at `q'` is the model space `E`.
-    exact (add_comm _ _).trans h₁
-  have hne : q ≠ p := by
-    simpa only [riemannianExp_zero] using (h.injOn.ne_iff (hU hball) h.zero_mem).2
-      (smul_ne_zero ht.ne' (norm_ne_zero_iff.mp (by rw [hv]; exact one_ne_zero)))
-  have hg : mgradient I (fun x ↦ dist p x) q ≠ 0 := by
-    rw [← norm_ne_zero_iff, h.norm_mgradient_dist hU
-      (h.image_riemannianExp_ball_eq_ball hU ▸ mem_image_of_mem _ hball) hne]
-    exact one_ne_zero
+  have hg : mgradient I (fun x ↦ dist p x) q ≠ 0 := h.mgradient_dist_ne_zero hU
+    (h.image_riemannianExp_ball_eq_ball hU ▸ mem_image_of_mem _ hball)
+    (h.riemannianExp_smul_ne hU hv ht htR)
   have : Fintype ι := @Fintype.ofFinite ι (Module.Finite.finite_basis b)
   have hcard : Fintype.card ι = finrank ℝ K := by
-    have := hdim (norm_ne_zero_iff.mp (by rw [hv]; exact one_ne_zero) : v ≠ 0)
-    have hK : finrank ℝ K + 1 = finrank ℝ E := hdim hg
+    have := finrank_orthogonal_span_singleton_add_one (I := I) (M := M) (q := p)
+      (ne_zero_of_norm_ne_zero (by rw [hv]; exact one_ne_zero) : v ≠ 0)
+    have hK : finrank ℝ K + 1 = finrank ℝ E := finrank_orthogonal_span_singleton_add_one hg
     rw [← finrank_eq_card_basis b]
     omega
   exact ⟨Basis.mk hli (hli.span_eq_top_of_card_eq_finrank' hcard).ge, fun i ↦ by simp [c']⟩
@@ -250,15 +259,8 @@ theorem exists_abs_metricTrace_hessian_dist_sub_le (p : M) :
     rw [mem_ball, dist_comm]
     exact hq.trans_le (min_le_left _ _)
   -- The gradient is a unit vector, so `K` has dimension `n - 1`.
-  have hg : mgradient I (fun x ↦ dist p x) q ≠ 0 := by
-    rw [← norm_ne_zero_iff, hn.norm_mgradient_dist subset_rfl hq₀ hne]
-    exact one_ne_zero
-  have hK : finrank ℝ K + 1 = finrank ℝ E := by
-    have h₁ := Submodule.finrank_add_finrank_orthogonal
-      (ℝ ∙ mgradient I (fun x ↦ dist p x) q)
-    rw [finrank_span_singleton hg] at h₁
-    -- The tangent space at `q` is the model space `E`.
-    exact (add_comm _ _).trans h₁
+  have hK : finrank ℝ K + 1 = finrank ℝ E :=
+    finrank_orthogonal_span_singleton_add_one (hn.mgradient_dist_ne_zero subset_rfl hq₀ hne)
   let b := stdOrthonormalBasis ℝ K
   rw [LinearMap.BilinMap.metricTrace_eq_sum _ b]
   have hsum :
@@ -302,15 +304,10 @@ theorem exists_abs_trace_inv_gram_mul_deriv_inner_mfderiv_riemannianExp_sub_le (
   obtain ⟨r₁, hr₁, C, hC0, hC⟩ := exists_abs_metricTrace_hessian_dist_sub_le (I := I) p
   refine ⟨min r₀ r₁, lt_min hr₀ hr₁, 2 * C, by positivity, fun v hv b t ht htr ↦ ?_⟩
   have htr₀ : t < r₀ := htr.trans_le (min_le_left _ _)
-  have hball : t • v ∈ Metric.ball 0 r₀ := by
-    simpa [mem_ball_zero_iff, norm_smul_of_nonneg ht.le, hv] using htr₀
   have hdist : dist p (riemannianExp I M p (t • v)) = t := by
-    rw [hn.dist_riemannianExp_eq_of_mem_ball subset_rfl hball, norm_smul_of_nonneg ht.le, hv,
-      mul_one]
-  have hne : riemannianExp I M p (t • v) ≠ p := by
-    intro heq
-    rw [heq, dist_self] at hdist
-    exact ht.ne hdist
+    rw [hn.dist_riemannianExp_eq_of_mem_ball subset_rfl
+      (smul_mem_ball_zero_of_norm_eq_one hv ht.le htr₀), norm_smul_of_nonneg ht.le, hv, mul_one]
+  have hne := hn.riemannianExp_smul_ne subset_rfl hv ht htr₀
   rw [hn.trace_inv_gram_mul_deriv_inner_mfderiv_riemannianExp subset_rfl hv b ht htr₀,
     mul_div_assoc, ← mul_sub, abs_mul, abs_two]
   have := hC _ hne (hdist.trans_lt (htr.trans_le (min_le_right _ _)))

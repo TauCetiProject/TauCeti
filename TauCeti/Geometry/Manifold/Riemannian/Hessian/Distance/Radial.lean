@@ -79,6 +79,17 @@ theorem isSymmetric_radialHessian (h : IsNormalDomain I M p U) (hU : Metric.ball
     ((h.hessian_dist_symm hU hq hne v w).trans
       ((h.inner_radialHessian hU hq hne w v).symm.trans (real_inner_comm _ _)))
 
+omit [IsRiemannianManifold I M] in
+/-- On a metric normal ball, the exponential image of a nonzero vector `t • v` with `‖v‖ = 1` and
+`0 < t < R` is not the centre `p`. -/
+theorem riemannianExp_smul_ne (h : IsNormalDomain I M p U) (hU : Metric.ball 0 R ⊆ U)
+    {v : TangentSpace I p} (hv : ‖v‖ = 1) (ht : 0 < t) (htR : t < R) :
+    riemannianExp I M p (t • v) ≠ p := by
+  have hball : t • v ∈ Metric.ball 0 R := by
+    simpa [mem_ball_zero_iff, norm_smul_of_nonneg ht.le, hv] using htR
+  simpa only [riemannianExp_zero] using (h.injOn.ne_iff (hU hball) h.zero_mem).2
+    (smul_ne_zero ht.ne' (norm_ne_zero_iff.mp (by rw [hv]; exact one_ne_zero)))
+
 /-- The variational equation of the distance gradient along a family of unit radial geodesics,
 using the native along-curve derivative and the native Levi–Civita connection. -/
 theorem alongCurve_curveVelocity_riemannianExp_eq_leviCivitaConnection_mgradient
@@ -96,10 +107,7 @@ theorem alongCurve_curveVelocity_riemannianExp_eq_leviCivitaConnection_mgradient
     simpa [mem_ball_zero_iff, norm_smul_of_nonneg ht.le, henorm] using htR
   have hq : F u t ∈ Metric.ball p R :=
     h.image_riemannianExp_ball_eq_ball hU ▸ mem_image_of_mem _ hball
-  have hne : F u t ≠ p := by
-    simpa only [F, riemannianExp_zero] using
-      (h.injOn.ne_iff (hU hball) h.zero_mem).2
-        (smul_ne_zero ht.ne' (norm_ne_zero_iff.mp (by rw [henorm]; exact one_ne_zero)))
+  have hne : F u t ≠ p := h.riemannianExp_smul_ne hU (henorm u) ht htR
   have hvec : ContDiff ℝ 2 (fun z : ℝ × ℝ ↦ z.2 • e z.1) :=
     contDiff_snd.smul (he.comp contDiff_fst)
   have hF : ContMDiffAt 𝓘(ℝ, ℝ × ℝ) I 2 (fun z : ℝ × ℝ ↦ F z.1 z.2) (u, t) :=
