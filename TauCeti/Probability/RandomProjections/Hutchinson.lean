@@ -50,23 +50,23 @@ theorem variance_dotProduct_mulVec_rademacherMeasure [Fintype ι]
   let _ := LinearOrder.lift' (Fintype.equivFin ι) (Fintype.equivFin ι).injective
   let s : Finset (ι × ι) := Finset.univ.filter fun p ↦ p.1 < p.2
   have hm (i : ι) := (hz i).aemeasurable
-  have hsquare (i : ι) : ∫ ω, ‖z ω i‖ ^ 2 ∂μ = 1 := by
-    calc
-      _ = ∫ x : ℝ, ‖x‖ ^ 2 ∂rademacherMeasure := (hz i).integral_comp (by fun_prop)
-      _ = 1 := by simp [Real.norm_eq_abs, integral_pow_rademacherMeasure]
-  have hmean (i : ι) : ∫ ω, z ω i ∂μ = 0 :=
-    (hz i).integral_eq.trans integral_id_rademacherMeasure
+  have hnorm (i : ι) := (hz i).ae_norm_eq_one_of_rademacherMeasure
+  have hsq (i : ι) : (fun ω ↦ ‖z ω i‖ ^ 2) =ᵐ[μ] fun _ ↦ 1 :=
+    (hnorm i).mono fun ω hω ↦ by simp only [hω, one_pow]
+  have hsquare (i : ι) : (∫ ω, ‖z ω i‖ ^ 2 ∂μ) = 1 := integral_congr_ae (hsq i) |>.trans (by simp)
   have hint (i : ι) : Integrable (fun ω ↦ ‖z ω i‖ ^ 2) μ :=
-    (hz i).integrable_comp (f := fun x ↦ ‖x‖ ^ 2) (integrable_rademacherMeasure _)
+    (integrable_congr (hsq i)).2 (integrable_const 1)
+  have hmean (i : ι) := (hz i).integral_eq.trans integral_id_rademacherMeasure
   have htrace : ∫ ω, z ω ⬝ᵥ (A *ᵥ z ω) ∂μ = A.trace := by
-    simpa only [star_trivial, RCLike.ofReal_real_eq_id, id_eq, Matrix.trace, Matrix.diag_apply,
-      hsquare, mul_one] using
-      (TauCeti.integral_star_dotProduct_mulVec_eq_sum_diag_of_pairwise_indepFun
-        (fun _ _ hij ↦ hind.indepFun hij)
-        (fun i ↦ (hz i).integrable (integrable_rademacherMeasure _)) hint hmean A).2
+    have h := (TauCeti.integral_star_dotProduct_mulVec_eq_sum_diag_of_pairwise_indepFun
+      (fun _ _ hij ↦ hind.indepFun hij)
+      (fun i ↦ (hz i).integrable (integrable_rademacherMeasure _)) hint hmean A).2
+    -- Replace the norm moments before simplifying the real specialization.
+    simp only [hsquare] at h
+    simpa [Matrix.trace] using h
   have hc : ∀ᵐ ω ∂μ, z ω ⬝ᵥ (A *ᵥ z ω) - A.trace =
       ∑ p ∈ s, (2 • A) p.1 p.2 * (z ω p.1 * z ω p.2) := by
-    filter_upwards [ae_all_iff.2 (fun i ↦ (hz i).ae_norm_eq_one_of_rademacherMeasure)] with ω hw
+    filter_upwards [ae_all_iff.2 hnorm] with ω hw
     exact hA.dotProduct_mulVec_sub_trace_eq_sum_lt hw
   have hlt (p : ι × ι) (hp : p ∈ s) : p.1 < p.2 := (Finset.mem_filter.mp hp).2
   have hsecond := (hind.precomp Subtype.val_injective)
@@ -78,8 +78,7 @@ theorem variance_dotProduct_mulVec_rademacherMeasure [Fintype ι]
   have hsplit := TauCeti.sum_symmetric_pairs (fun i j ↦ A i j ^ 2)
     (fun i j ↦ congrArg (· ^ 2) (hA.apply j i))
   have hupper : (∑ p ∈ s, A p.1 p.2 ^ 2) =
-      ∑ p : {p : ι × ι // p.1 < p.2}, A p.val.1 p.val.2 ^ 2 :=
-    Finset.sum_subtype s (by simp [s]) _
+      ∑ p : {p : ι × ι // p.1 < p.2}, A p.val.1 p.val.2 ^ 2 := Finset.sum_subtype s (by simp [s]) _
   calc
     _ = ∫ ω, (z ω ⬝ᵥ (A *ᵥ z ω) - A.trace) ^ 2 ∂μ := by
       rw [variance_eq_integral (by fun_prop), htrace]
