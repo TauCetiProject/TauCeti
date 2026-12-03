@@ -137,9 +137,10 @@ instance epi_stableTransition (n : ℕ) : Epi (hF.stableTransition n) := by
     Subobject.exists_obj_imageSubobject, stableTransition_arrow,
     ← Subobject.exists_eq_imageSubobject, exists_obj_stableImage_succ]
 
-/-- The *stable-image subtower* `n ↦ F′ n` of a Mittag–Leffler tower. It is exposed so that its
-object at `op n` unfolds to `F′ n` outside this file, which the statements of
-`stableSubtower_map_succ` and `stableSubtowerι_app` rely on. -/
+-- Exposed so that the object at `op n` unfolds to `F′ n` outside this file, which the
+-- statements of `stableSubtower_map_succ` and `stableSubtowerι_app` rely on.
+/-- The *stable-image subtower* `n ↦ F′ n` of a Mittag–Leffler tower, with transitions
+`stableTransition`. -/
 @[expose]
 def stableSubtower : ℕᵒᵖ ⥤ C :=
   Functor.ofOpSequence (X := fun n ↦ (hF.stableImage n : C)) hF.stableTransition
