@@ -8,7 +8,6 @@ module
 public import Mathlib.Topology.Algebra.Module.Basic
 public import Mathlib.Topology.Homotopy.Contractible
 public import Mathlib.Topology.Homotopy.HomotopyGroup
-public import TauCeti.Topology.Homotopy.GenLoop.Homeomorph
 
 /-!
 # Contractible spaces of generalized loops
