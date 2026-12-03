@@ -54,7 +54,6 @@ semilinear `B_dR⁺`-representations of a `p`-adic Galois group are defined.
 
 * J.-M. Fontaine, *Le corps des périodes p-adiques*, Astérisque 223 (1994), §§1.5.1–1.5.7,
   pp. 71–74.
-* O. Brinon and B. Conrad, *CMI summer school notes on p-adic Hodge theory* (2009), §4.4.
 -/
 
 public section
