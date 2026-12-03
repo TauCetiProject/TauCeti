@@ -180,43 +180,28 @@ theorem mem_range_fromBlocksHom_iff {g : unitaryGroupOf (fromBlocks A 0 0 D)} :
     g ∈ (fromBlocksHom A D).range ↔
       ((g : GL (m ⊕ n) R) : Matrix (m ⊕ n) (m ⊕ n) R).toBlocks₁₂ = 0 ∧
         ((g : GL (m ⊕ n) R) : Matrix (m ⊕ n) (m ⊕ n) R).toBlocks₂₁ = 0 := by
-  refine ⟨?_, fun ⟨h₁₂, h₂₁⟩ ↦ ?_⟩
-  · rintro ⟨⟨a, d⟩, rfl⟩
-    simp
-  set M : Matrix (m ⊕ n) (m ⊕ n) R := ((g : GL (m ⊕ n) R) : Matrix (m ⊕ n) (m ⊕ n) R)
-  set N : Matrix (m ⊕ n) (m ⊕ n) R := ↑(g : GL (m ⊕ n) R)⁻¹
-  have hM : M = fromBlocks M.toBlocks₁₁ 0 0 M.toBlocks₂₂ := by
-    rw [← h₁₂, ← h₂₁, fromBlocks_toBlocks]
-  have hMN : M * N = 1 := (g : GL (m ⊕ n) R).mul_inv
-  have hNM : N * M = 1 := (g : GL (m ⊕ n) R).inv_mul
-  rw [hM, ← fromBlocks_toBlocks N, fromBlocks_multiply, ← fromBlocks_one, fromBlocks_inj] at hMN hNM
-  simp only [Matrix.zero_mul, Matrix.mul_zero, add_zero, zero_add] at hMN hNM
-  let u : GL m R := ⟨M.toBlocks₁₁, N.toBlocks₁₁, hMN.1, hNM.1⟩
-  let v : GL n R := ⟨M.toBlocks₂₂, N.toBlocks₂₂, hMN.2.2.2, hNM.2.2.2⟩
-  have huv : fromBlocksGL (u, v) = (g : GL (m ⊕ n) R) :=
-    Units.ext (by rw [coe_fromBlocksGL]; exact hM.symm)
+  refine ⟨by rintro ⟨⟨a, d⟩, rfl⟩; simp, fun h ↦ ?_⟩
+  obtain ⟨⟨u, v⟩, huv⟩ := mem_range_fromBlocksGL_iff.2 h
   have hmem := fromBlocksGL_mem_unitaryGroupOf_iff.1 (huv.symm ▸ g.property)
   exact ⟨(⟨u, hmem.1⟩, ⟨v, hmem.2⟩), Subtype.ext huv⟩
 
 /-- If `g ∈ U(fromBlocks A 0 0 D)` has second column block equal to that of `1`, then `D` kills
 its lower-left block `toBlocks₂₁`. -/
-theorem mul_toBlocks₂₁_eq_zero_of_toCols₂_eq {g : unitaryGroupOf (fromBlocks A 0 0 D)}
+private theorem mul_toBlocks₂₁_eq_zero_of_toCols₂_eq {g : unitaryGroupOf (fromBlocks A 0 0 D)}
     (hcols : ((g : GL (m ⊕ n) R) : Matrix (m ⊕ n) (m ⊕ n) R).toCols₂ = fromRows 0 1) :
     D * ((g : GL (m ⊕ n) R) : Matrix (m ⊕ n) (m ⊕ n) R).toBlocks₂₁ = 0 := by
   obtain ⟨h₁₂, h₂₂⟩ := toCols₂_eq_fromRows_iff.1 hcols
   have h := (mem_unitaryGroupOf_fromBlocks_iff.1 g.property).2.2.1
-  rwa [h₁₂, h₂₂, conjTranspose_zero, conjTranspose_one, Matrix.zero_mul, Matrix.zero_mul, zero_add,
-    Matrix.one_mul] at h
+  simpa [h₁₂, h₂₂] using h
 
 /-- If `g ∈ U(fromBlocks A 0 0 D)` has first column block equal to that of `1`, then `A` kills
 its upper-right block `toBlocks₁₂`. -/
-theorem mul_toBlocks₁₂_eq_zero_of_toCols₁_eq {g : unitaryGroupOf (fromBlocks A 0 0 D)}
+private theorem mul_toBlocks₁₂_eq_zero_of_toCols₁_eq {g : unitaryGroupOf (fromBlocks A 0 0 D)}
     (hcols : ((g : GL (m ⊕ n) R) : Matrix (m ⊕ n) (m ⊕ n) R).toCols₁ = fromRows 1 0) :
     A * ((g : GL (m ⊕ n) R) : Matrix (m ⊕ n) (m ⊕ n) R).toBlocks₁₂ = 0 := by
   obtain ⟨h₁₁, h₂₁⟩ := toCols₁_eq_fromRows_iff.1 hcols
   have h := (mem_unitaryGroupOf_fromBlocks_iff.1 g.property).2.1
-  rwa [h₁₁, h₂₁, conjTranspose_zero, conjTranspose_one, Matrix.zero_mul, Matrix.zero_mul, add_zero,
-    Matrix.one_mul] at h
+  simpa [h₁₁, h₂₁] using h
 
 /-- If `D` is left-regular, an element of `U(fromBlocks A 0 0 D)` lies in the image of
 `fromBlocksInl A D` (`g ↦ diag(g, 1)`) if and only if its second block of columns is that of
