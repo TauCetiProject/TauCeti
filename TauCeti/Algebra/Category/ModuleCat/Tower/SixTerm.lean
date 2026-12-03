@@ -56,27 +56,19 @@ theorem towerLimδ_comp_towerLimOneIso_hom (hS : S.ShortExact)
     exact LinearMap.mem_ker.1 (S.X₃.lim_eq_ker ▸ (S.X₃.towerLimIso.hom c).property))
   have h₂ : (Limits.Pi.map fun n ↦ S.g.app (op n)) ((ModuleCat.piIsoPi _).inv b) =
       kernel.ι S.X₃.towerDifference c := by
+    rw [ModuleCat.piIsoPi_inv_naturality_apply]
     apply (ConcreteCategory.bijective_of_isIso (ModuleCat.piIsoPi _).hom).1
-    rw [← ConcreteCategory.comp_apply, ModuleCat.piIsoPi_hom_naturality,
-      ConcreteCategory.comp_apply, Iso.inv_hom_id_apply]
     funext k
-    rw [ModuleCat.piIsoPi_hom_apply, ← towerLimIso_hom_apply_coe, ← hb, ModuleCat.ofHom_apply,
-      LinearMap.coe_piMap, coe_productMap]
+    rw [Iso.inv_hom_id_apply, ModuleCat.piIsoPi_hom_apply, ← towerLimIso_hom_apply_coe, ← hb,
+      productMap_apply]
   have h₁ : (Limits.Pi.map fun n ↦ S.f.app (op n)) ((ModuleCat.piIsoPi _).inv a) =
       S.X₂.towerDifference ((ModuleCat.piIsoPi _).inv b) := by
-    apply (ConcreteCategory.bijective_of_isIso (ModuleCat.piIsoPi _).hom).1
-    rw [← ConcreteCategory.comp_apply, ModuleCat.piIsoPi_hom_naturality,
-      ← ConcreteCategory.comp_apply S.X₂.towerDifference, towerDifference_comp_piIsoPi_hom,
-      ConcreteCategory.comp_apply, ConcreteCategory.comp_apply, Iso.inv_hom_id_apply,
-      Iso.inv_hom_id_apply, ModuleCat.ofHom_apply, ModuleCat.ofHom_apply, ← ha,
-      LinearMap.coe_piMap, coe_productMap]
+    rw [ModuleCat.piIsoPi_inv_naturality_apply, piIsoPi_inv_comp_towerDifference_apply, ← ha]
+    exact congrArg _ (funext fun k ↦ (productMap_apply S.f a k).symm)
   have key : hS.towerLimδ c = cokernel.π S.X₁.towerDifference ((ModuleCat.piIsoPi _).inv a) :=
     hS.towerLimδ_apply c _ _ h₂ h₁
-  rw [ConcreteCategory.comp_apply, ConcreteCategory.comp_apply, key, ← ConcreteCategory.comp_apply,
-    π_towerLimOneIso_hom]
-  simp only [ModuleCat.hom_comp, ConcreteCategory.hom_ofHom, LinearMap.coe_comp,
-    Function.comp_apply, Iso.inv_hom_id_apply, Submodule.mkQ_apply]
-  exact (connecting_apply S.f S.g hf hfg hg _ b hb a ha).symm
+  rw [ConcreteCategory.comp_apply, key, ← ConcreteCategory.comp_apply, π_towerLimOneIso_hom]
+  simpa using (connecting_apply S.f S.g hf hfg hg _ b hb a ha).symm
 
 end ModuleTower
 
