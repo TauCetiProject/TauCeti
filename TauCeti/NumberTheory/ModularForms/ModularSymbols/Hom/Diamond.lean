@@ -57,7 +57,9 @@ needed.
   of `d`.
 * `TauCeti.ModularSymbol.coe_mem_symb_iff_forall_diamondSymb_eq`: the symbols fixed by every
   diamond operator are the `Γ₀(N)`-symbols.
-* `TauCeti.ModularSymbol.coe_diamondSymb_neg_one`: `⟨-1⟩ φ = ρ(-1) ∘ φ`.
+* `TauCeti.ModularSymbol.coe_diamondSymb_neg_one`,
+  `TauCeti.ModularSymbol.coe_diamondBSymb_neg_one`: `⟨-1⟩ φ = ρ(-1) ∘ φ`, for symbols and for
+  boundary symbols.
 * `TauCeti.ModularSymbol.bsymbRes_comp_diamondBSymb`,
   `TauCeti.ModularSymbol.coe_diamondSymb_mem_eis`: the restriction map commutes with the diamond
   operators, which preserve `Eis_{Γ₁(N)}(V)`.
@@ -325,10 +327,7 @@ theorem coe_mem_symb_iff_forall_diamondSymb_eq
     (φ : symb (ρ.comp (Subgroup.inclusion (Gamma1_le_Gamma0 N)))) :
     (φ : degreeZero ℤ →+ V) ∈ symb ρ ↔ ∀ d : (ZMod N)ˣ, diamondSymb ρ d φ = φ := by
   rw [coe_mem_symb_iff_forall_symbNormalizerRep_eq _ _ (Gamma0_le_normalizer_Gamma1 N)]
-  refine ⟨fun h d ↦ ?_, fun h g ↦ ?_⟩
-  · obtain ⟨g, hg⟩ := Gamma0Map_toHomUnits_surjective d
-    rw [diamondSymb_eq_symbNormalizerRep ρ g hg, h]
-  · rw [← inv_inv g, ← diamondSymb_eq_symbNormalizerRep ρ g⁻¹ rfl, h]
+  exact (forall_gamma0Diamond_apply_eq_self_iff _ _ φ).symm
 
 /-- **`⟨-1⟩` acts through `ρ(-1)`.** The central element `-1 ∈ Γ₀(N)` fixes every cusp, so the
 diamond operator `⟨-1⟩` is `φ ↦ ρ(-1) ∘ φ`. -/
@@ -376,10 +375,20 @@ theorem coe_mem_bsymb_iff_forall_diamondBSymb_eq
     (ψ : bsymb (ρ.comp (Subgroup.inclusion (Gamma1_le_Gamma0 N)))) :
     (ψ : OnePoint ℚ → V) ∈ bsymb ρ ↔ ∀ d : (ZMod N)ˣ, diamondBSymb ρ d ψ = ψ := by
   rw [coe_mem_bsymb_iff_forall_bsymbNormalizerRep_eq _ _ (Gamma0_le_normalizer_Gamma1 N)]
-  refine ⟨fun h d ↦ ?_, fun h g ↦ ?_⟩
-  · obtain ⟨g, hg⟩ := Gamma0Map_toHomUnits_surjective d
-    rw [diamondBSymb_eq_bsymbNormalizerRep ρ g hg, h]
-  · rw [← inv_inv g, ← diamondBSymb_eq_bsymbNormalizerRep ρ g⁻¹ rfl, h]
+  exact (forall_gamma0Diamond_apply_eq_self_iff _ _ ψ).symm
+
+/-- **`⟨-1⟩` acts through `ρ(-1)` on boundary symbols.** The central element `-1 ∈ Γ₀(N)` fixes
+every cusp, so the diamond operator `⟨-1⟩` is `ψ ↦ ρ(-1) ∘ ψ`. -/
+theorem coe_diamondBSymb_neg_one
+    (ψ : bsymb (ρ.comp (Subgroup.inclusion (Gamma1_le_Gamma0 N)))) :
+    (diamondBSymb ρ (-1) ψ : OnePoint ℚ → V) = ρ (Gamma0.negOne N) ∘ (ψ : OnePoint ℚ → V) := by
+  have hinv : (Gamma0.negOne N)⁻¹ = Gamma0.negOne N := Subtype.ext <| by simp
+  ext c
+  have hc : mapGL ℚ (Gamma0.negOne N : SL(2, ℤ)) • c = c := by
+    simp [Gamma0.coe_negOne]
+  rw [coe_diamondBSymb_apply ρ (Gamma0.negOne N)
+    (Units.ext ((MonoidHom.coe_toHomUnits _ _).trans Gamma0Map_negOne)), hinv, hc]
+  rfl
 
 end Diamond
 
