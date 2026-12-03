@@ -27,7 +27,9 @@ Bhatt–Mathew, *The arc-topology*, Definition 4.6, for the spectrum of a valuat
 * `PrimeSpectrum.isDomain_intervalRing` gives a domain for ordered endpoints. For a valuation
   domain, this lets the existing quotient and localization instances infer a valuation ring.
 * `PrimeSpectrum.nontrivial_intervalRing_iff`: the ring of `[p,q]` is nonzero exactly when
-  `p ≤ q`. `PrimeSpectrum.isLocalRing_intervalRing` shows it is then local, and
+  `p ≤ q`. It is then the localization of `R ⧸ p` at the image of `q`
+  (`PrimeSpectrum.isLocalization_atPrime_intervalRing`), hence local
+  (`PrimeSpectrum.isLocalRing_intervalRing`), and
   `PrimeSpectrum.maximalIdeal_intervalRing` identifies its maximal ideal as the extension of `q`.
 * `PrimeSpectrum.isFractionRing_intervalRing`: for `p ≤ q`, the fraction field of the ring of
   `[p,q]` is the ring of the singleton interval `[p,p]`, which is a fraction field of `R ⧸ p`
@@ -35,7 +37,8 @@ Bhatt–Mathew, *The arc-topology*, Definition 4.6, for the spectrum of a valuat
 * At the ends of the spectrum: in a domain the ring of `[⊥,q]` is the localization at `q`
   (`PrimeSpectrum.isLocalization_atPrime_intervalRing_bot`), and in a local ring the ring of
   `[p,m]` for the closed point `m` is `R ⧸ p`
-  (`PrimeSpectrum.quotientAlgEquivIntervalRingClosedPoint`).
+  (`PrimeSpectrum.quotientAlgEquivIntervalRingClosedPoint`), through the canonical map
+  (`PrimeSpectrum.quotientAlgEquivIntervalRingClosedPoint_apply`).
 -/
 
 public section
@@ -229,6 +232,16 @@ theorem intervalRing_algebraMap_mk (p q : PrimeSpectrum R) (x : R) :
       algebraMap R (IntervalRing p q) x := by
   rw [IsScalarTower.algebraMap_apply R (R ⧸ p.asIdeal), Ideal.Quotient.algebraMap_eq]
 
+/-- Every element of an interval ring is a fraction of images of the ambient ring, with
+denominator outside the upper endpoint. -/
+theorem intervalRing_surj (p q : PrimeSpectrum R) (x : IntervalRing p q) :
+    ∃ a s : R, s ∉ q.asIdeal ∧
+      x * algebraMap R (IntervalRing p q) s = algebraMap R (IntervalRing p q) a := by
+  obtain ⟨⟨a, ⟨_, hs⟩⟩, hx⟩ := IsLocalization.surj (intervalDenominators p q) x
+  obtain ⟨s, hsq, rfl⟩ := Submonoid.mem_map.mp hs
+  obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective a
+  exact ⟨a, s, hsq, by simpa only [intervalRing_algebraMap_mk] using hx⟩
+
 /-- Every ideal of an interval ring is extended from its contraction to the ambient ring. -/
 @[simp]
 theorem map_under_intervalRing (p q : PrimeSpectrum R) (J : Ideal (IntervalRing p q)) :
@@ -238,19 +251,26 @@ theorem map_under_intervalRing (p q : PrimeSpectrum R) (J : Ideal (IntervalRing 
     Ideal.map_comap_of_surjective _ Ideal.Quotient.mk_surjective]
   exact IsLocalization.map_under (intervalDenominators p q) _ J
 
-/-- The ring of a nonempty closed interval is local: its primes all lie below the prime
-corresponding to the upper endpoint. -/
+/-- For ordered endpoints, the ring of `[p,q]` is the localization of `R ⧸ p` at the image of
+the prime `q`. -/
+theorem isLocalization_atPrime_intervalRing {p q : PrimeSpectrum R} (h : p ≤ q) :
+    haveI := Ideal.isPrime_map_quotientMk_of_isPrime (h : p.asIdeal ≤ q.asIdeal)
+    IsLocalization.AtPrime (IntervalRing p q) (q.asIdeal.map (Ideal.Quotient.mk p.asIdeal)) := by
+  have := Ideal.isPrime_map_quotientMk_of_isPrime (h : p.asIdeal ≤ q.asIdeal)
+  have hM :
+      intervalDenominators p q = (q.asIdeal.map (Ideal.Quotient.mk p.asIdeal)).primeCompl := by
+    rw [← Ideal.map_primeCompl_comap_of_surjective _ Ideal.Quotient.mk_surjective]
+    simp only [Ideal.comap_map_mk (h : p.asIdeal ≤ q.asIdeal)]
+  unfold IsLocalization.AtPrime
+  rw [← hM]
+  infer_instance
+
+/-- The ring of a nonempty closed interval is local, being a localization at a prime. -/
 theorem isLocalRing_intervalRing {p q : PrimeSpectrum R} (h : p ≤ q) :
-    IsLocalRing (IntervalRing p q) := by
-  have := p.isDomain_intervalRing q h
-  let e := p.intervalRingOrderIso q
-  have hle (r : PrimeSpectrum (IntervalRing p q)) : r ≤ e.symm ⟨q, h, le_rfl⟩ :=
-    e.le_symm_apply.mpr (e r).property.2
-  have hmax {M : Ideal (IntervalRing p q)} (hM : M.IsMaximal) :
-      M = (e.symm ⟨q, h, le_rfl⟩).asIdeal :=
-    hM.eq_of_le (e.symm ⟨q, h, le_rfl⟩).isPrime.ne_top (hle ⟨M, hM.isPrime⟩)
-  obtain ⟨M, hM⟩ := Ideal.exists_maximal (IntervalRing p q)
-  exact IsLocalRing.of_unique_max_ideal ⟨M, hM, fun N hN ↦ (hmax hN).trans (hmax hM).symm⟩
+    IsLocalRing (IntervalRing p q) :=
+  have := Ideal.isPrime_map_quotientMk_of_isPrime (h : p.asIdeal ≤ q.asIdeal)
+  have := isLocalization_atPrime_intervalRing h
+  IsLocalization.AtPrime.isLocalRing _ (q.asIdeal.map (Ideal.Quotient.mk p.asIdeal))
 
 /-- The maximal ideal of a local interval ring contracts to the upper endpoint. -/
 @[simp]
@@ -258,11 +278,11 @@ theorem under_maximalIdeal_intervalRing (p q : PrimeSpectrum R)
     [IsLocalRing (IntervalRing p q)] :
     (IsLocalRing.maximalIdeal (IntervalRing p q)).under R = q.asIdeal := by
   have h := nontrivial_intervalRing_iff.mp (inferInstance : Nontrivial (IntervalRing p q))
-  let e := p.intervalRingOrderIso q
-  have he : e (IsLocalRing.closedPoint _) = ⟨q, h, le_rfl⟩ :=
-    le_antisymm (e _).property.2 (e.symm_apply_le.mp le_top)
-  simpa [e, Ideal.under, IsLocalRing.closedPoint] using
-    congrArg (fun r : Set.Icc p q ↦ (r : PrimeSpectrum R).asIdeal) he
+  have := Ideal.isPrime_map_quotientMk_of_isPrime (h : p.asIdeal ≤ q.asIdeal)
+  have := isLocalization_atPrime_intervalRing h
+  rw [← Ideal.under_under (B := R ⧸ p.asIdeal),
+    IsLocalization.AtPrime.under_maximalIdeal _ (q.asIdeal.map (Ideal.Quotient.mk p.asIdeal)),
+    Ideal.under_def, Ideal.Quotient.algebraMap_eq, Ideal.comap_map_mk (h : p.asIdeal ≤ q.asIdeal)]
 
 /-- The maximal ideal of a local interval ring is generated by the upper endpoint. -/
 theorem maximalIdeal_intervalRing (p q : PrimeSpectrum R) [IsLocalRing (IntervalRing p q)] :
@@ -276,11 +296,9 @@ the residue field `κ(p)`, by `IsFractionRing.algEquiv`. -/
 instance isFractionRing_intervalRing_self (p : PrimeSpectrum R) :
     IsFractionRing (R ⧸ p.asIdeal) (IntervalRing p p) := by
   have hM : intervalDenominators p p = nonZeroDivisors (R ⧸ p.asIdeal) := by
-    ext y
-    obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective y
-    rw [mem_nonZeroDivisors_iff_ne_zero, Ne, Ideal.Quotient.eq_zero_iff_mem, Submonoid.mem_map]
-    refine ⟨fun ⟨z, hz, hzx⟩ hx ↦ hz ?_, fun hx ↦ ⟨x, hx, rfl⟩⟩
-    exact Ideal.Quotient.eq_zero_iff_mem.mp (hzx.trans (Ideal.Quotient.eq_zero_iff_mem.mpr hx))
+    rw [← Ideal.primeCompl_bot,
+      ← Ideal.map_primeCompl_comap_of_surjective _ Ideal.Quotient.mk_surjective]
+    simp only [← RingHom.ker_eq_comap_bot, Ideal.mk_ker]
   unfold IsFractionRing
   rw [← hM]
   infer_instance
@@ -304,10 +322,8 @@ instance isLocalization_atPrime_intervalRing_bot [IsDomain R] (q : PrimeSpectrum
     IsLocalization.AtPrime (IntervalRing ⊥ q) q.asIdeal := by
   refine (isLocalization_iff _ _).mpr ⟨fun s ↦ isUnit_intervalRing_algebraMap ⊥ q s.property,
     fun z ↦ ?_, fun {x y} hxy ↦ ⟨1, ?_⟩⟩
-  · obtain ⟨⟨y, s⟩, hz⟩ := IsLocalization.surj (intervalDenominators ⊥ q) z
-    obtain ⟨t, ht, hts⟩ := Submonoid.mem_map.mp s.property
-    obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective y
-    exact ⟨⟨x, ⟨t, ht⟩⟩, by simpa only [← hts, intervalRing_algebraMap_mk] using hz⟩
+  · obtain ⟨x, t, ht, hz⟩ := intervalRing_surj ⊥ q z
+    exact ⟨⟨x, ⟨t, ht⟩⟩, hz⟩
   · have := (intervalRing_algebraMap_eq_zero_iff (bot_le : ⊥ ≤ q) (x := x - y)).mp
       (by rw [map_sub, hxy, sub_self])
     simpa [sub_eq_zero] using this
@@ -321,5 +337,13 @@ noncomputable def quotientAlgEquivIntervalRingClosedPoint [IsLocalRing R] (p : P
     obtain ⟨x, hx, rfl⟩ := Submonoid.mem_map.mp hy
     exact IsUnit.mem_submonoid_iff (Ideal.Quotient.mk p.asIdeal x) |>.mpr
       ((IsLocalRing.notMem_maximalIdeal.mp hx).map (Ideal.Quotient.mk p.asIdeal))
+
+/-- The identification of `R ⧸ p` with the ring of `[p,m]` is the canonical map. -/
+@[simp]
+theorem quotientAlgEquivIntervalRingClosedPoint_apply [IsLocalRing R] (p : PrimeSpectrum R)
+    (x : R ⧸ p.asIdeal) :
+    p.quotientAlgEquivIntervalRingClosedPoint x =
+      algebraMap (R ⧸ p.asIdeal) (IntervalRing p (IsLocalRing.closedPoint R)) x :=
+  p.quotientAlgEquivIntervalRingClosedPoint.commutes x
 
 end PrimeSpectrum

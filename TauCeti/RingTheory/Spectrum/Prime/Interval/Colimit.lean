@@ -77,24 +77,27 @@ noncomputable def intervalRingCocone (hP : Monotone P) (hQ : Antitone Q) {p q : 
         exact intervalRingMap_intervalRingMap (P i) (Q i) (hP f.le) (hQ f.le) (hp j) (hq j) x }
 
 omit [Preorder ι] in
+/-- An element outside an upper endpoint `q` that contains the intersection of the `Q i` lies
+outside some `Q i`. -/
+private theorem exists_notMem_of_iInf_le {q : PrimeSpectrum R}
+    (hq' : ⨅ i, (Q i).asIdeal ≤ q.asIdeal) {s : R} (hs : s ∉ q.asIdeal) :
+    ∃ i, s ∉ (Q i).asIdeal :=
+  not_forall.mp fun h ↦ hs (hq' (Ideal.mem_iInf.mpr h))
+
+omit [Preorder ι] in
 /-- Every element of the ring of `[p,q]` comes from the ring of some `[P i, Q i]`, when `q`
 contains the intersection of the upper endpoints. -/
 theorem exists_intervalRingMap_eq {p q : PrimeSpectrum R} (hp : ∀ i, P i ≤ p)
     (hq : ∀ i, q ≤ Q i) (hq' : ⨅ i, (Q i).asIdeal ≤ q.asIdeal) (x : IntervalRing p q) :
     ∃ i, ∃ y : IntervalRing (P i) (Q i), (P i).intervalRingMap (Q i) (hp i) (hq i) y = x := by
-  obtain ⟨⟨a, ⟨_, hs⟩⟩, hx⟩ := IsLocalization.surj (intervalDenominators p q) x
-  obtain ⟨s, hsq, rfl⟩ := Submonoid.mem_map.mp hs
-  obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective a
-  obtain ⟨i, hsi⟩ : ∃ i, s ∉ (Q i).asIdeal := by
-    by_contra! h
-    exact hsq (hq' (Ideal.mem_iInf.mpr h))
+  obtain ⟨a, s, hsq, hx⟩ := intervalRing_surj p q x
+  obtain ⟨i, hsi⟩ := exists_notMem_of_iInf_le hq' hsq
   let t : intervalDenominators (P i) (Q i) :=
     ⟨_, Submonoid.mem_map_of_mem _ (hsi : s ∈ (Q i).asIdeal.primeCompl)⟩
   obtain ⟨y, hy⟩ : ∃ y : IntervalRing (P i) (Q i), y * algebraMap R _ s = algebraMap R _ a :=
     ⟨IsLocalization.mk' _ (Ideal.Quotient.mk (P i).asIdeal a) t, by
       simpa only [t, intervalRing_algebraMap_mk] using
         IsLocalization.mk'_spec (IntervalRing (P i) (Q i)) (Ideal.Quotient.mk (P i).asIdeal a) t⟩
-  simp only [intervalRing_algebraMap_mk] at hx
   refine ⟨i, y, (p.isUnit_intervalRing_algebraMap q hsq).mul_left_injective ?_⟩
   dsimp only
   rw [hx, ← intervalRingMap_algebraMap (P i) (Q i) (hp i) (hq i), ← map_mul, hy,
@@ -108,10 +111,7 @@ theorem exists_intervalRingMap_eq_zero [IsDirectedOrder ι] (hP : Monotone P) (h
     (hp' : p.asIdeal ≤ ⨆ i, (P i).asIdeal) (hq' : ⨅ i, (Q i).asIdeal ≤ q.asIdeal) {i : ι}
     {y : IntervalRing (P i) (Q i)} (hy : (P i).intervalRingMap (Q i) (hp i) (hq i) y = 0) :
     ∃ j, ∃ hij : i ≤ j, (P i).intervalRingMap (Q i) (hP hij) (hQ hij) y = 0 := by
-  obtain ⟨⟨a, ⟨_, hs⟩⟩, hya⟩ := IsLocalization.surj (intervalDenominators (P i) (Q i)) y
-  obtain ⟨s, hsi, rfl⟩ := Submonoid.mem_map.mp hs
-  obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective a
-  simp only [intervalRing_algebraMap_mk] at hya
+  obtain ⟨a, s, hsi, hya⟩ := intervalRing_surj (P i) (Q i) y
   -- The image of `a` vanishes in the ring of `[p,q]`, so `t * a ∈ p` for some `t ∉ q`.
   have ha : algebraMap (R ⧸ p.asIdeal) (IntervalRing p q) (Ideal.Quotient.mk _ a) = 0 := by
     rw [intervalRing_algebraMap_mk, ← intervalRingMap_algebraMap (P i) (Q i) (hp i) (hq i), ← hya,
@@ -123,9 +123,7 @@ theorem exists_intervalRingMap_eq_zero [IsDirectedOrder ι] (hP : Monotone P) (h
   have : Nonempty ι := ⟨i⟩
   obtain ⟨k, hk⟩ := (Submodule.mem_iSup_of_directed _
     (Monotone.directed_le fun _ _ h ↦ hP h)).mp (hp' hta)
-  obtain ⟨l, hl⟩ : ∃ l, t ∉ (Q l).asIdeal := by
-    by_contra! h
-    exact htq (hq' (Ideal.mem_iInf.mpr h))
+  obtain ⟨l, hl⟩ := exists_notMem_of_iInf_le hq' htq
   obtain ⟨j₀, hij₀, hkj₀⟩ := exists_ge_ge i k
   obtain ⟨j, hj₀j, hlj⟩ := exists_ge_ge j₀ l
   have hij := hij₀.trans hj₀j
