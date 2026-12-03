@@ -18,8 +18,9 @@ import TauCeti.Analysis.InnerProductSpace.ProjValMeasure.DominatedConvergence
 A **spectral family** on a complex Hilbert space `H` (`TauCeti.SpectralFamily H`) is a family
 `E(t)`, `t ∈ ℝ`, of orthogonal projections, increasing in the operator order, strongly
 right-continuous, with strong limits `0` at `-∞` and the identity at `+∞`. Increasing projections
-satisfy `E(s) E(t) = E(t) E(s) = E(s)` for `s ≤ t` (`TauCeti.SpectralFamily.mul_of_le`,
-`TauCeti.SpectralFamily.mul_of_le'`).
+satisfy `E(s) E(t) = E(t) E(s) = E(s)` for `s ≤ t` (`TauCeti.SpectralFamily.mul_eq_left_of_le`,
+`TauCeti.SpectralFamily.mul_eq_right_of_le`), hence `E(s) E(t) = E(min s t)`
+(`TauCeti.SpectralFamily.apply_mul_apply`).
 
 Let `P` be a projection-valued measure on `ℝ` with values in the bounded operators of `H`
 (`TauCeti.ProjValMeasure ℝ H`), for instance the spectral measure `P_A` of a self-adjoint operator
@@ -33,7 +34,7 @@ convention:
 
 * `‖E(t) ξ‖² = ⟪ξ, E(t) ξ⟫ = μ_ξ((-∞, t])` for the diagonal measure `μ_ξ` of `P`;
 * the interval differences are the projections of half-open intervals,
-  `E(b) - E(a) = P((a, b])` for `a ≤ b`, and `E(s) E(t) = E(min s t)`;
+  `E(b) - E(a) = P((a, b])` for `a ≤ b`;
 * the strong left limit of `E` at `t` is `P((-∞, t))`, so its jump at `t` is `P({t})`;
 * `P` is determined by its spectral family (`TauCeti.ProjValMeasure.ext_of_spectralFamily`).
 
@@ -115,12 +116,24 @@ theorem tendsto_atTop (ξ : H) : Tendsto (fun t ↦ E t ξ) atTop (𝓝 ξ) :=
   E.tendsto_atTop' ξ
 
 /-- `E(s) E(t) = E(s)` for `s ≤ t`. -/
-theorem mul_of_le {s t : ℝ} (hst : s ≤ t) : E s * E t = E s :=
+theorem mul_eq_left_of_le {s t : ℝ} (hst : s ≤ t) : E s * E t = E s :=
   ((E.isStarProjection s).le_iff_mul_eq_left (E.isStarProjection t)).1 (E.monotone hst)
 
 /-- `E(t) E(s) = E(s)` for `s ≤ t`. -/
-theorem mul_of_le' {s t : ℝ} (hst : s ≤ t) : E t * E s = E s :=
+theorem mul_eq_right_of_le {s t : ℝ} (hst : s ≤ t) : E t * E s = E s :=
   ((E.isStarProjection s).le_iff_mul_eq_right (E.isStarProjection t)).1 (E.monotone hst)
+
+/-- `E(s) E(t) = E(min s t)`. -/
+@[simp]
+theorem apply_mul_apply (s t : ℝ) : E s * E t = E (min s t) := by
+  rcases le_total s t with hst | hts
+  · rw [min_eq_left hst, E.mul_eq_left_of_le hst]
+  · rw [min_eq_right hts, E.mul_eq_right_of_le hts]
+
+/-- `E(s) (E(t) ξ) = E(min s t) ξ`. -/
+@[simp]
+theorem apply_apply (s t : ℝ) (ξ : H) : E s (E t ξ) = E (min s t) ξ := by
+  rw [← mul_apply_eq_comp, apply_mul_apply]
 
 /-- `‖E(t) ξ‖ ≤ ‖ξ‖`. -/
 theorem norm_apply_le (t : ℝ) (ξ : H) : ‖E t ξ‖ ≤ ‖ξ‖ :=
@@ -131,7 +144,7 @@ theorem monotone_norm_sq_apply (ξ : H) : Monotone fun t ↦ ‖E t ξ‖ ^ 2 :=
   dsimp only
   -- `E(s) ξ = E(s) (E(t) ξ)` and `E(s)` is a contraction.
   have h : E s ξ = E s (E t ξ) := by
-    rw [← mul_apply_eq_comp, E.mul_of_le hst]
+    rw [← mul_apply_eq_comp, E.mul_eq_left_of_le hst]
   rw [h]
   gcongr
   exact E.norm_apply_le s _
@@ -180,19 +193,6 @@ theorem inner_spectralFamily_apply_self (t : ℝ) (ξ : H) :
 theorem norm_sq_spectralFamily_apply (t : ℝ) (ξ : H) :
     ‖P.spectralFamily t ξ‖ ^ 2 = (P.diag ξ (Iic t)).toReal :=
   P.norm_sq_proj_apply _ _ ξ
-
-/-- `E(s) E(t) = E(min s t)`. -/
-@[simp]
-theorem spectralFamily_mul_spectralFamily (s t : ℝ) :
-    P.spectralFamily s * P.spectralFamily t = P.spectralFamily (min s t) := by
-  rw [spectralFamily_apply, spectralFamily_apply, P.proj_inter, spectralFamily_apply]
-  exact P.proj_congr Iic_inter_Iic _ _
-
-/-- `E(s) (E(t) ξ) = E(min s t) ξ`. -/
-@[simp]
-theorem spectralFamily_apply_spectralFamily (s t : ℝ) (ξ : H) :
-    P.spectralFamily s (P.spectralFamily t ξ) = P.spectralFamily (min s t) ξ := by
-  rw [← mul_apply_eq_comp, spectralFamily_mul_spectralFamily]
 
 /-- **Interval differences**: `E(b) - E(a) = P((a, b])` for `a ≤ b`. -/
 theorem spectralFamily_sub_spectralFamily {a b : ℝ} (hab : a ≤ b) :

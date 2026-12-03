@@ -13,7 +13,7 @@ public import Mathlib.MeasureTheory.Measure.Stieltjes
 
 This file starts the inverse construction, from a spectral family `E` (`TauCeti.SpectralFamily`)
 to a projection-valued measure, with its scalar part. Increasing projections satisfy
-`E(s) E(t) = E(s)` for `s ≤ t` (`TauCeti.SpectralFamily.mul_of_le`), so `t ↦ ‖E(t) ξ‖²` is
+`E(s) E(t) = E(s)` for `s ≤ t` (`TauCeti.SpectralFamily.mul_eq_left_of_le`), so `t ↦ ‖E(t) ξ‖²` is
 increasing; it is right-continuous, hence a Stieltjes function (`TauCeti.SpectralFamily.stieltjes`).
 Its Lebesgue–Stieltjes measure is the **diagonal measure** `μ_ξ` of `E`
 (`TauCeti.SpectralFamily.diag`), with
@@ -75,6 +75,10 @@ theorem tendsto_stieltjes_atTop (ξ : H) : Tendsto (E.stieltjes ξ) atTop (𝓝 
 noncomputable def diag (ξ : H) : Measure ℝ :=
   (E.stieltjes ξ).measure
 
+/-- The diagonal measure `μ_ξ` is the Lebesgue–Stieltjes measure of `t ↦ ‖E(t) ξ‖²`. -/
+theorem diag_def (ξ : H) : E.diag ξ = (E.stieltjes ξ).measure :=
+  (rfl)
+
 /-- `μ_ξ((a, b]) = ‖E(b) ξ‖² - ‖E(a) ξ‖²`. -/
 @[simp]
 theorem diag_Ioc (ξ : H) (a b : ℝ) :
@@ -84,12 +88,13 @@ theorem diag_Ioc (ξ : H) (a b : ℝ) :
 /-- `μ_ξ((-∞, t]) = ‖E(t) ξ‖²`. -/
 @[simp]
 theorem diag_Iic (ξ : H) (t : ℝ) : E.diag ξ (Iic t) = ENNReal.ofReal (‖E t ξ‖ ^ 2) := by
-  rw [diag, (E.stieltjes ξ).measure_Iic (E.tendsto_stieltjes_atBot ξ), stieltjes_apply, sub_zero]
+  rw [diag_def, (E.stieltjes ξ).measure_Iic (E.tendsto_stieltjes_atBot ξ), stieltjes_apply,
+    sub_zero]
 
 /-- The diagonal measure `μ_ξ` has total mass `‖ξ‖²`. -/
 @[simp]
 theorem diag_univ (ξ : H) : E.diag ξ univ = ENNReal.ofReal (‖ξ‖ ^ 2) := by
-  rw [diag, (E.stieltjes ξ).measure_univ (E.tendsto_stieltjes_atBot ξ)
+  rw [diag_def, (E.stieltjes ξ).measure_univ (E.tendsto_stieltjes_atBot ξ)
     (E.tendsto_stieltjes_atTop ξ), sub_zero]
 
 instance instIsFiniteMeasureDiag (ξ : H) : IsFiniteMeasure (E.diag ξ) :=
