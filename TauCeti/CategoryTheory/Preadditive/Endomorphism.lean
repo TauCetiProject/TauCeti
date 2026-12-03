@@ -20,8 +20,8 @@ import TauCeti.CategoryTheory.IrreducibleMorphism
 In a preadditive category, isomorphic objects have isomorphic endomorphism rings: conjugation
 `Iso.conj` is additive. The corner of `End X` at a split idempotent is the endomorphism ring of its
 image. An additive functor `F` induces a ring homomorphism
-`End X →+* End (F.obj X)`, refining the monoid homomorphism `Functor.mapEnd`, and it is surjective
-when `F` is full.
+`End X →+* End (F.obj X)`, refining the monoid homomorphism `Functor.mapEnd`; it is surjective
+exactly when `F` is surjective on `X ⟶ X` (in particular, when `F` is full).
 
 ## Main definitions
 
@@ -39,8 +39,9 @@ when `F` is full.
   `CategoryTheory.Functor.mapEndRingHom_apply_asHom`: the underlying morphisms.
 * `CategoryTheory.Functor.coe_mapEndRingHom`: the ring homomorphism has the underlying function
   of `Functor.mapEnd`.
-* `CategoryTheory.Functor.mapEndRingHom_surjective`: a full additive functor is surjective on
-  endomorphism rings.
+* `CategoryTheory.Functor.mapEndRingHom_surjective_iff` and
+  `CategoryTheory.Functor.mapEndRingHom_surjective`: the ring homomorphism is surjective exactly
+  when the functor is surjective on endomorphisms of `X`, in particular when it is full.
 * `TauCeti.isSplitEpi_or_isSplitEpi_of_add_eq_id` and
   `TauCeti.isSplitMono_or_isSplitMono_of_add_eq_id`: when an object has a local endomorphism ring,
   a decomposition of its identity into two composites singles out a split factor.
@@ -114,11 +115,19 @@ homomorphism `Functor.mapEnd`. -/
 theorem coe_mapEndRingHom (F : C ⥤ D) [F.Additive] (X : C) : ⇑(F.mapEndRingHom X) = F.mapEnd X :=
   (rfl)
 
+/-- The ring homomorphism of an additive functor on `End X` is surjective exactly when the functor
+is surjective on the endomorphisms of `X`, as it is for a full functor. -/
+@[simp]
+theorem mapEndRingHom_surjective_iff (F : C ⥤ D) [F.Additive] (X : C) :
+    Function.Surjective (F.mapEndRingHom X) ↔
+      Function.Surjective (F.map : (X ⟶ X) → (F.obj X ⟶ F.obj X)) := by
+  rw [coe_mapEndRingHom]
+  exact F.mapEnd_surjective_iff X
+
 /-- A full additive functor induces a surjection on endomorphism rings. -/
 theorem mapEndRingHom_surjective (F : C ⥤ D) [F.Additive] [F.Full] (X : C) :
-    Function.Surjective (F.mapEndRingHom X) := by
-  rw [coe_mapEndRingHom, mapEnd_surjective_iff]
-  exact F.map_surjective
+    Function.Surjective (F.mapEndRingHom X) :=
+  (F.mapEndRingHom_surjective_iff X).2 F.map_surjective
 
 end CategoryTheory.Functor
 

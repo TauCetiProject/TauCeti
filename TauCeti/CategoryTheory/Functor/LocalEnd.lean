@@ -60,26 +60,29 @@ theorem isIso_of_map_eq_id_of_isLocalRing_end [IsLocalRing (End X)]
 
 /-- A nonzero image under an additive functor has a local endomorphism ring if the original
 object's endomorphism ring is local and the functor is surjective on its endomorphisms. -/
-theorem isLocalRing_end_obj_of_mapEndRingHom_surjective [IsLocalRing (End X)]
-    (hX : ¬ IsZero (F.obj X)) (hF : Function.Surjective (F.mapEndRingHom X)) :
+theorem isLocalRing_end_obj_of_map_surjective [IsLocalRing (End X)]
+    (hX : ¬ IsZero (F.obj X))
+    (hF : Function.Surjective (F.map : (X ⟶ X) → (F.obj X ⟶ F.obj X))) :
     IsLocalRing (End (F.obj X)) := by
   have : Nontrivial (End (F.obj X)) :=
     nontrivial_of_ne 1 0 (fun h ↦ hX ((IsZero.iff_id_eq_zero _).mpr
       (congrArg End.asHom h)))
-  exact IsLocalRing.of_surjective' (F.mapEndRingHom X) hF
+  exact IsLocalRing.of_surjective' (F.mapEndRingHom X)
+    ((F.mapEndRingHom_surjective_iff X).2 hF)
 
 /-- **A full additive functor preserves local endomorphism rings**, unless it sends the object
 to zero. -/
 theorem isLocalRing_end_obj [F.Full] [IsLocalRing (End X)] (hX : ¬ IsZero (F.obj X)) :
     IsLocalRing (End (F.obj X)) :=
-  F.isLocalRing_end_obj_of_mapEndRingHom_surjective hX (F.mapEndRingHom_surjective X)
+  F.isLocalRing_end_obj_of_map_surjective hX F.map_surjective
 
 /-- A nonzero image under an additive functor is indecomposable if the original object's
 endomorphism ring is local and the functor is surjective on its endomorphisms. -/
 theorem indecomposable_obj_of_map_surjective_of_isLocalRing_end [HasBinaryBiproducts D]
     [IsLocalRing (End X)] (hX : ¬ IsZero (F.obj X))
-    (hF : Function.Surjective (F.mapEnd X)) : Indecomposable (F.obj X) :=
-  have := F.isLocalRing_end_obj_of_mapEndRingHom_surjective hX (by rwa [coe_mapEndRingHom])
+    (hF : Function.Surjective (F.map : (X ⟶ X) → (F.obj X ⟶ F.obj X))) :
+    Indecomposable (F.obj X) :=
+  have := F.isLocalRing_end_obj_of_map_surjective hX hF
   TauCeti.indecomposable_of_isLocalRing_end
 
 /-- An additive functor surjective on morphisms from `Y` to `X` reflects invertibility
