@@ -410,6 +410,12 @@ theorem coord_reindex (e : ι ≃ κ) (s : NondegenerateNahmSolution A ε R) (i 
     (reindex e s).coord i = s.coord (e.symm i) :=
   (rfl)
 
+@[simp]
+theorem coord_reindex_symm (e : ι ≃ κ)
+    (s : NondegenerateNahmSolution (A.submatrix e.symm e.symm) (ε ∘ e.symm) R) (i : ι) :
+    ((reindex e).symm s).coord i = s.coord (e i) :=
+  (rfl)
+
 end NondegenerateNahmSolution
 
 /-- A solution of the unsigned Nahm equations of a positive definite integral matrix `A` is a
