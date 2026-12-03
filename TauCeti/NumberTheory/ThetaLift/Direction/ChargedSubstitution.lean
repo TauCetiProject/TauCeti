@@ -8,9 +8,8 @@ module
 public import Mathlib.Analysis.Normed.Algebra.Ultra
 public import Mathlib.Topology.Algebra.Valued.NormedValued
 public import TauCeti.NumberTheory.Padics.Coupling.NormalForm
+import TauCeti.NumberTheory.Padics.Coupling.DirectionSubstitution
 public import TauCeti.NumberTheory.ThetaLift.Direction.NormBudget
-import Mathlib.Algebra.CharP.Algebra
-import TauCeti.RingTheory.MvPowerSeries.Dvd
 import TauCeti.Topology.Algebra.Valued.NormedValued
 
 /-!
@@ -76,48 +75,17 @@ theorem C_dvd_subst_coupling_chargedDirectionSeries [CommRing R]
       π ∣ ∑ a, β t i a ^ p ^ e * β (pr e t) j a) :
     C π ∣ (coupling p pr e : MvPowerSeries (Φ × (ρ × n)) R).subst
       (chargedDirectionSeries p β w) := by
-  refine C_dvd_of_map_mk_eq_zero_of_prime hp hπ ?_
-  intro hchar
-  let I : Ideal R := Ideal.span {π}
-  set q : R →+* R ⧸ I := Ideal.Quotient.mk (Ideal.span {π})
-  let : ExpChar (R ⧸ I) p := .prime hp
-  have hp₀ : (p : R ⧸ I) = 0 := CharP.cast_eq_zero _ _
-  let : ExpChar (MvPowerSeries (Φ × ρ × κ) (R ⧸ I)) p := expChar_of_injective_ringHom C_injective p
-  let a (t : Φ) (r : ρ) (i : κ) (k : n) := (p : R ⧸ I) ^ w t r i * q (β t i k)
-  have hpair₀ (t : Φ) (r : ρ) (i j : κ) :
-      ∑ k, a t r i k ^ p ^ e * a (pr e t) r j k = 0 := by
-    by_cases h₁ : w t r i = 0
-    · by_cases h₂ : w (pr e t) r j = 0
-      · simpa only [a, h₁, h₂, pow_zero, one_mul, map_sum, map_mul, map_pow] using
-          Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.mem_span_singleton.mpr (hpair t r i j h₁ h₂))
-      · simp [a, zero_pow h₂]
-    · simp only [a, hp₀, zero_pow h₁, zero_mul, zero_pow (pow_ne_zero _ hp.ne_zero),
-        sum_const_zero]
-  -- Group together all entries in the same row before applying the pairing congruence.
-  have hrow (t : Φ) (r : ρ) :
-      (∑ k : n, ∑ j : κ, ∑ i : κ, (C (a t r i k ^ p ^ e) * X (t, r, i) ^ p ^ e) *
-        (C (a (pr e t) r j k) * X (pr e t, r, j)) :
-        MvPowerSeries (Φ × ρ × κ) (R ⧸ I)) = 0 := by
-    rw [Finset.sum_comm]
-    refine Finset.sum_eq_zero fun j _ ↦ ?_
-    rw [Finset.sum_comm]
-    refine Finset.sum_eq_zero fun i _ ↦ ?_
-    calc
-      _ = C (∑ k, a t r i k ^ p ^ e * a (pr e t) r j k) *
-          (X (t, r, i) ^ p ^ e * X (pr e t, r, j)) := by
-        rw [map_sum, Finset.sum_mul]
-        refine Finset.sum_congr rfl fun k _ ↦ ?_
-        rw [C.map_mul (a t r i k ^ p ^ e) (a (pr e t) r j k)]
-        ac_rfl
-      _ = 0 := by simp [hpair₀]
-  rw [map_subst (hasSubst_of_constantCoeff_zero (by simp)), map_coupling]
-  simp only [map_chargedDirectionSeries]
-  rw [subst_coupling (hasSubst_of_constantCoeff_zero (by simp))]
-  have hform (t : Φ) (r : ρ) (k : n) :
-      chargedDirectionSeries p (fun t i k ↦ q (β t i k)) w (t, r, k) =
-        ∑ i, C (a t r i k) * X (t, r, i) := chargedDirectionSeries_def ..
-  simp only [Fintype.sum_prod_type, hform, sum_pow_char_pow p e, mul_pow,
-    ← C.map_pow, Finset.sum_mul, Finset.mul_sum, hrow, sum_const_zero]
+  classical
+  have hforms : chargedDirectionSeries p β w = fun x ↦
+      ((chargedDirectionMatrix p w β).toMvPolynomial x : MvPowerSeries (Φ × ρ × κ) R) := by
+    funext x
+    rcases x with ⟨t, r, k⟩
+    rw [chargedDirectionSeries_def, chargedDirectionMatrix_toMvPolynomial]
+    change _ = MvPolynomial.coeToMvPowerSeries.ringHom _
+    simp only [MvPolynomial.smul_eq_C_mul, map_sum, map_mul,
+      MvPolynomial.coeToMvPowerSeries.ringHom_apply, MvPolynomial.coe_C, MvPolynomial.coe_X]
+  rw [hforms]
+  exact C_dvd_subst_coupling_chargedDirectionMatrix_of_dvd_pairings hp hπ pr e w β hpair
 
 open Matrix
 
@@ -185,12 +153,10 @@ theorem exists_direction_matrices_with_integral_charged_subst
       have hne (hex : DirectionPairExempt (mark t) (mark (pr e t)) i.1 j.1) : False :=
         (hw e he heB t r i.1 j.1 hex).elim (fun h ↦ h hi) (fun h ↦ h hj)
       simpa only [β, dotProduct] using hg e (by simp [E, he, heB]) t i.1 j.1 hne i.2 j.2
-    have hdiv := (C_dvd_iff_dvd_coeff _ _).mp
-      (C_dvd_subst_coupling_chargedDirectionSeries Fact.out hπ pr e β _ hpair) d'
-    obtain ⟨u, hu⟩ := hdiv
+    have hdiv := C_dvd_subst_coupling_chargedDirectionSeries Fact.out hπ pr e β _ hpair
     rw [← map_coupling v.valuationSubring.subtype p pr e,
-      ← map_subst (hasSubst_of_constantCoeff_zero hZ₀), coeff_map, hu, map_mul, norm_mul]
-    exact mul_le_of_le_one_right (norm_nonneg _) (hnorm u)
+      ← map_subst (hasSubst_of_constantCoeff_zero hZ₀)]
+    exact norm_coeff_map_le_of_C_dvd v.valuationSubring.subtype hnorm hdiv d'
   · simpa only [v, E, NormedField.valuation_apply, coe_nnNorm] using hdet
 
 end TauCeti
