@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.Action.Pretransitive
 public import Mathlib.Algebra.Order.Group.Action.End
 public import TauCeti.Combinatorics.SimpleGraph.Clique.Basic
 import Mathlib.Data.Fintype.Perm
@@ -13,11 +14,11 @@ import Mathlib.GroupTheory.Index
 /-!
 # The clique–coclique bound
 
-`SimpleGraph.IsVertexTransitive` expresses transitivity of the graph automorphisms on vertices.
-Using `Subgroup.index_mul_card` and `MulAction.index_stabilizer_of_transitive`,
-`SimpleGraph.IsVertexTransitive.card_mul_card_le` bounds the product of the sizes of a clique
-and an independent set. Applying this to maximum sets gives
-`SimpleGraph.IsVertexTransitive.indepNum_mul_cliqueNum_le`.
+For a finite vertex-transitive graph, the product of its independence number and clique
+number is at most the number of vertices
+(`SimpleGraph.indepNum_mul_cliqueNum_le_of_isPretransitive`).
+The per-set bound `SimpleGraph.card_mul_card_le_of_isPretransitive` gives the same
+estimate for any independent set and clique, without requiring either to be maximum.
 -/
 
 public section
@@ -26,20 +27,16 @@ namespace SimpleGraph
 
 variable {V : Type*} {G : SimpleGraph V}
 
-/-- A graph `G` is vertex-transitive if its automorphism action on vertices is pretransitive. -/
-abbrev IsVertexTransitive (G : SimpleGraph V) : Prop :=
-  MulAction.IsPretransitive (G ≃g G) V
-
 /-- In a finite vertex-transitive graph, the product of the sizes of an independent set `s`
 and a clique `t` is at most the number of vertices. -/
-theorem IsVertexTransitive.card_mul_card_le [Finite V] (hG : G.IsVertexTransitive)
+theorem card_mul_card_le_of_isPretransitive [Finite V]
+    (hG : MulAction.IsPretransitive (G ≃g G) V)
     {s t : Finset V} (hs : G.IsIndepSet (s : Set V)) (ht : G.IsClique (t : Set V)) :
     s.card * t.card ≤ Nat.card V := by
   classical
   obtain h | ⟨⟨o⟩⟩ := isEmpty_or_nonempty V
   · simp only [Finset.eq_empty_of_isEmpty s, Finset.card_empty, Nat.zero_mul, Nat.zero_le]
-  have htrans (x : V) : ∃ f : G ≃g G, f o = x := MulAction.exists_smul_eq _ o x
-  choose a ha using htrans
+  choose a ha using hG.exists_smul_eq o
   let Fix := MulAction.stabilizer (G ≃g G) o
   let : Finite (G ≃g G) := Finite.of_injective _ RelIso.toEquiv_injective
   -- Send the clique vertex into the independent set, with one choice per stabilizer element.
@@ -73,11 +70,12 @@ theorem IsVertexTransitive.card_mul_card_le [Finite V] (hG : G.IsVertexTransitiv
 
 /-- In a finite vertex-transitive graph, the product of the independence number and clique
 number is at most `Fintype.card V` (the clique–coclique bound; see Godsil–Royle, §7.2). -/
-theorem IsVertexTransitive.indepNum_mul_cliqueNum_le [Fintype V] (hG : G.IsVertexTransitive) :
+theorem indepNum_mul_cliqueNum_le_of_isPretransitive [Fintype V]
+    (hG : MulAction.IsPretransitive (G ≃g G) V) :
     G.indepNum * G.cliqueNum ≤ Fintype.card V := by
   obtain ⟨s, hs⟩ := G.exists_isNIndepSet_indepNum
   obtain ⟨t, ht⟩ := G.exists_isNClique_cliqueNum
   rw [← hs.card_eq, ← ht.card_eq, ← Nat.card_eq_fintype_card]
-  exact hG.card_mul_card_le hs.isIndepSet ht.isClique
+  exact card_mul_card_le_of_isPretransitive hG hs.isIndepSet ht.isClique
 
 end SimpleGraph
