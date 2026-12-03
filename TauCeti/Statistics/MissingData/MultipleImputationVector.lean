@@ -34,9 +34,9 @@ and polarization gives the full covariance forms.
   unbiased for the posterior mean, and both Rubin's total covariance matrix and the matrix
   `(θ - θ_MI)(θ - θ_MI)ᵀ` have mean `Cov(θ | Y_obs) + D⁻¹ B_∞`.
 
-The roadmap suggests running the mixture step coordinatewise through
-`ProbabilityTheory.Kernel.covariance_comp`; the directional reduction reuses the scalar theorem
-instead, so the mixture step is `ProbabilityTheory.Kernel.variance_comp` applied to `⟪w, θ⟫`.
+Instead of running the mixture step coordinatewise through
+`ProbabilityTheory.Kernel.covariance_comp`, the directional reduction reuses the scalar theorem,
+so the mixture step is `ProbabilityTheory.Kernel.variance_comp` applied to `⟪w, θ⟫`.
 There is no counterpart in lean-CKSD.
 
 ## References
