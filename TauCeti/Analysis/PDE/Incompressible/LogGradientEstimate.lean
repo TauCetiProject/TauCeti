@@ -267,16 +267,6 @@ private theorem entryL_apply (e v : E) (A : E →L[ℝ] E) :
     entryL e v A = ((⟪e, A v⟫_ℝ : ℝ) : ℂ) := by
   simp [entryL, componentL_apply]
 
-/-- If `U ∈ Lʳ`, the distributional derivatives of the components of `u` are the entries of
-`U`. This is `TauCeti.HasWeakFDerivOn.lineDerivOp_toTemperedDistribution_compLp_eq` for the
-coordinate functional `componentL e`, after unfolding the definition of `entryL e v`. -/
-private theorem lineDerivOp_compLp_componentL (hU : HasWeakFDerivOn volume ⊤ u U)
-    (hUr : MemLp U r volume) (e v : E) :
-    ∂_{v} ((componentL e).compLp u : 𝓢'(E, ℂ)) =
-      ((entryL e v).compLp (hUr.toLp U) : Lp ℂ r (volume : Measure E)) := by
-  unfold entryL
-  exact hU.lineDerivOp_toTemperedDistribution_compLp_eq hUr (componentL e) v
-
 /-- For unit vectors `e` and `v`, the entry `⟪e, U v⟫` has `Lʳ` norm at most that of `U`. -/
 private theorem norm_compLp_entryL_le (hUr : MemLp U r volume) {e v : E} (he : ‖e‖ = 1)
     (hv : ‖v‖ = 1) :
@@ -293,7 +283,8 @@ private theorem norm_compLp_entryL_le (hUr : MemLp U r volume) {e v : E} (he : �
 private theorem sum_lineDerivOp_compLp_componentL (hdiv : IsSolenoidalOn volume ⊤ u)
     (hU : HasWeakFDerivOn volume ⊤ u U) (hUr : MemLp U r volume) (b : OrthonormalBasis ι ℝ E) :
     ∑ i, ∂_{b i} ((componentL (b i)).compLp u : 𝓢'(E, ℂ)) = 0 := by
-  simp_rw [lineDerivOp_compLp_componentL hU hUr, ← Lp.toTemperedDistribution_sum]
+  simp_rw [hU.lineDerivOp_toTemperedDistribution_compLp_eq hUr, ← entryL.eq_1,
+    ← Lp.toTemperedDistribution_sum]
   suffices h : ∑ i, (entryL (b i) (b i)).compLp (hUr.toLp U) = 0 by
     rw [h, Lp.toTemperedDistribution_zero]
   have htr : (fun x ↦ LinearMap.trace ℝ E (U x).toLinearMap) =ᵐ[volume] 0 := by
@@ -316,7 +307,8 @@ private theorem exists_lineDerivOp_sub_eq_and_norm_le (hU : HasWeakFDerivOn volu
       ‖a‖ ≤ lpNorm (fun x ↦ U x - adjoint (U x)) r volume := by
   refine ⟨(entryL (b j) (b k)).compLp (hUr.toLp U) - (entryL (b k) (b j)).compLp (hUr.toLp U),
     ?_, ?_⟩
-  · simp_rw [lineDerivOp_compLp_componentL hU hUr, Lp.toTemperedDistribution_sub]
+  · simp_rw [hU.lineDerivOp_toTemperedDistribution_compLp_eq hUr, ← entryL.eq_1,
+      Lp.toTemperedDistribution_sub]
   rw [Lp.norm_def, ← toReal_eLpNorm]
   unfold entryL componentL
   exact ENNReal.toReal_mono
@@ -412,7 +404,8 @@ private theorem exists_lineDerivOp_compLp_componentL_eq_and_norm_le {s : ℝ}
   choose a ha haW using fun k ↦ exists_lineDerivOp_sub_eq_and_norm_le hU hUtop b j k
   set W₂ : ℝ := lpNorm (fun x ↦ U x - adjoint (U x)) 2 volume
   set W : ℝ := lpNorm (fun x ↦ U x - adjoint (U x)) ∞ volume
-  have hg := lineDerivOp_compLp_componentL hU hU₂ (b j) (b l)
+  have hg := hU.lineDerivOp_toTemperedDistribution_compLp_eq hU₂ (componentL (b j)) (b l)
+  rw [← entryL.eq_1] at hg
   obtain ⟨h, hh, hhn⟩ := hC T
     (by simpa only [hT] using sum_lineDerivOp_compLp_componentL hdiv hU hU₂ b) j a
     (fun k ↦ by simpa only [hT] using ha k) _ ((congrArg _ (hT j)).trans hg)
