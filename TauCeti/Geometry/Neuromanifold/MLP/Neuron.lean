@@ -23,14 +23,11 @@ namespace TauCeti.Neuromanifold.MLPSpec
 
 variable {K : Type*} {n : ℕ}
 
-/-- The depth-one `MLPSpec` with `n` inputs, one output, and no hidden layers. -/
-abbrev neuron (n : ℕ) : MLPSpec K 1 where
-  width := ![n, 1]
-  activation := Fin.elim0
-
-/-- The neuron is the linear specification with widths `![n, 1]`. -/
-theorem neuron_eq_linear (n : ℕ) : (neuron n : MLPSpec K 1) = linear ![n, 1] := by
-  exact MLPSpec.ext (linear_width ![n, 1]).symm (funext fun j ↦ j.elim0)
+/-- The depth-one `MLPSpec` with `n` inputs, one output, and no hidden layers.
+The width field is explicit so that dependent parameter and input types reduce. -/
+abbrev neuron (n : ℕ) : MLPSpec K 1 :=
+  let widths := ![n, 1]
+  { linear widths with width := widths }
 
 /-- The sole coordinate of the realization of `neuron n` with parameters `θ` at input `x`. -/
 def neuronOutput [NonUnitalNonAssocSemiring K]
