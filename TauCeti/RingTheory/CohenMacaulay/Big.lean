@@ -136,22 +136,16 @@ theorem IsBigCohenMacaulay.of_isRegular {xs : List R} (hxs : IsSystemOfParameter
     (h : IsRegular M xs) : IsBigCohenMacaulay R M :=
   ⟨xs, hxs, h⟩
 
-/-- If the tail is regular on `M ⧸ xM`, then the quotient is big Cohen–Macaulay over `R ⧸ (x)`. -/
-theorem IsBigCohenMacaulay.quotient_of_isRegular_quotient [IsNoetherianRing R] {x : R} {xs : List R}
-    (hxs : IsSystemOfParameters R (x :: xs))
-    (hreg : IsRegular (QuotSMulTop x M) (xs.map (Ideal.Quotient.mk (span {x})))) :
-    ∃ _ : IsLocalRing (R ⧸ span {x}), IsBigCohenMacaulay (R ⧸ span {x}) (QuotSMulTop x M) := by
-  obtain ⟨hlocal, htail⟩ := hxs.quotient
-  exact ⟨hlocal, IsBigCohenMacaulay.of_isRegular htail hreg⟩
-
 /-- If `x :: xs` is a system of parameters of a Noetherian local ring `R` and is regular on `M`,
-then `M ⧸ xM` is big Cohen–Macaulay over `R ⧸ (x)`, witnessed by the images of `xs`.
+then the images of `xs` form a system of parameters of `R ⧸ (x)` regular on `M ⧸ xM`.
 The conclusion supplies the local-ring instance on `R ⧸ (x)`. -/
 theorem IsBigCohenMacaulay.quotient [IsNoetherianRing R] {x : R} {xs : List R}
     (hxs : IsSystemOfParameters R (x :: xs)) (h : IsRegular M (x :: xs)) :
-    ∃ _ : IsLocalRing (R ⧸ span {x}), IsBigCohenMacaulay (R ⧸ span {x}) (QuotSMulTop x M) := by
-  exact IsBigCohenMacaulay.quotient_of_isRegular_quotient hxs
-    (((isRegular_cons_iff' M x xs).mp h).2)
+    ∃ _ : IsLocalRing (R ⧸ span {x}),
+      IsSystemOfParameters (R ⧸ span {x}) (xs.map (Ideal.Quotient.mk (span {x}))) ∧
+        IsRegular (QuotSMulTop x M) (xs.map (Ideal.Quotient.mk (span {x}))) := by
+  obtain ⟨hlocal, htail⟩ := hxs.quotient
+  exact ⟨hlocal, htail, ((isRegular_cons_iff' M x xs).mp h).2⟩
 
 /-- Unfolds `Module.IsBalancedBigCohenMacaulay`. -/
 theorem isBalancedBigCohenMacaulay_iff : IsBalancedBigCohenMacaulay R M ↔
