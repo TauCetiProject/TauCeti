@@ -11,6 +11,7 @@ import TauCeti.Algebra.Module.ZLattice.Basic
 import TauCeti.Algebra.Module.Lattice
 import TauCeti.LinearAlgebra.Complex.Determinant
 import TauCeti.LinearAlgebra.FreeModule.Int
+import Mathlib.LinearAlgebra.Countable
 
 /-!
 # The index of a lattice in its preimage under a linear map

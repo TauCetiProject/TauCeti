@@ -73,11 +73,7 @@ theorem sub_one_norm_eq_one_of_not_isPrimePow {K E : Type*} [Field K] [Field E] 
     exact hpow (he ▸ Nat.prime_two.isPrimePow)
   have : NeZero n := NeZero.of_gt hn
   have hΦ : (cyclotomic n ℤ).eval 1 = 1 := by
-    apply eval_one_cyclotomic_not_prime_pow
-    intro p hp k he
-    cases k with
-    | zero => simp at he; omega
-    | succ k => exact hpow ((isPrimePow_nat_iff n).2 ⟨p, k + 1, hp, Nat.succ_pos _, he⟩)
+    exact Polynomial.eval_one_cyclotomic_of_not_isPrimePow (by omega) hpow
   let L := IntermediateField.adjoin K {ζ}
   let z : L := IntermediateField.AdjoinSimple.gen K ζ
   have hzMap : algebraMap L E z = ζ := IntermediateField.AdjoinSimple.coe_gen K ζ

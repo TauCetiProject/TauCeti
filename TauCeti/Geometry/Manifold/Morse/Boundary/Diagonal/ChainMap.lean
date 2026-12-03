@@ -333,46 +333,35 @@ private theorem rootBrokenRecords_eq_image (hc₀ : c₀ < f₀ p)
       (fun x : criticalPoints 𝓘(ℝ, E) f₀ × M × M ↦ (hX₀.levelPoint c₀ x.2.1, x.2.2,
         hX₁.lowerLevelPoint c₁ x.2.2, hX₂.lowerLevelPoint c₂ x.2.2)) ''
         morseRootBrokenDiagonalSet f₁ f₂ (hX₀.morseYSlice hX₁ hX₂) hX₀ p q r := by
+  have h := hX₀.bijOn_levelPoint_morseTrajectorySlice_source
+    (fun a ↦ manifoldMorseIndex 𝓘(ℝ, E) f₀ a =
+      manifoldMorseIndex 𝓘(ℝ, E) f₁ q + manifoldMorseIndex 𝓘(ℝ, E) f₂ r)
+    (fun a y ↦ y ∈ hX₀.morseYSlice hX₁ hX₂ a q r) hc₀ hgap₀
   ext w
   constructor
-  · rintro ⟨a, hpa, haqr, hw₁, hw₁c, hy, hw₃, hw₄⟩
-    have ha := mem_criticalPoints_iff_mfderiv_eq_zero.2
-      (hX₀.mfderiv_eq_zero_of_mem_stableSet hw₁.2)
-    obtain ⟨hpa', hac⟩ := hX₀.ne_and_apply_lt_of_manifoldMorseIndex_eq_add_one hgap₀ hpa hw₁
-    -- `w.1` is the level point of a point of the middle-level slice.
-    obtain ⟨z, hz, hzw⟩ := (hX₀.bijOn_levelPoint_midpoint hpa' hac hc₀).surjOn ⟨hw₁, hw₁c⟩
-    exact ⟨(⟨a, ha⟩, z, w.2.1), (mem_morseRootBrokenDiagonalSet hX₀).2
-      ⟨hpa, haqr, (hX₀.mem_morseTrajectorySlice).2 ⟨hz.1.1, hz.1.2, hz.2⟩, hy⟩,
-      Prod.ext hzw (Prod.ext rfl (Prod.ext hw₃.symm hw₄.symm))⟩
-  · rintro ⟨⟨a, z, y⟩, hx, rfl⟩
-    obtain ⟨hpa, haqr, hz, hy⟩ := (mem_morseRootBrokenDiagonalSet hX₀).1 hx
-    dsimp only at hpa haqr hz hy
-    rw [mem_morseTrajectorySlice] at hz
-    obtain ⟨hpa', hac⟩ := hX₀.ne_and_apply_lt_of_manifoldMorseIndex_eq_add_one hgap₀
-      hpa ⟨hz.1, hz.2.1⟩
-    obtain ⟨hmem, hc⟩ := hX₀.mapsTo_levelPoint hpa' hac hc₀ ⟨hz.1, hz.2.1⟩
-    exact ⟨a, hpa, haqr, hmem, hc, hy, rfl, rfl⟩
+  · rintro ⟨a, hpa, hQ, hu, huc, hy, hw₃, hw₄⟩
+    obtain ⟨x, hx, hxw⟩ : (w.1, w.2.1) ∈ _ '' _ := h.surjOn ⟨a, hpa, hQ, hu, huc, hy⟩
+    obtain ⟨h₁, h₂⟩ := Prod.mk.inj hxw
+    refine ⟨x, (mem_morseRootBrokenDiagonalSet hX₀).2 hx,
+      Prod.ext h₁ (Prod.ext h₂ (Prod.ext ?_ ?_))⟩
+    exacts [(congrArg (hX₁.lowerLevelPoint c₁) h₂).trans hw₃.symm,
+      (congrArg (hX₂.lowerLevelPoint c₂) h₂).trans hw₄.symm]
+  · rintro ⟨x, hx, rfl⟩
+    obtain ⟨a, hpa, hQ, hu, huc, hy⟩ := h.mapsTo ((mem_morseRootBrokenDiagonalSet hX₀).1 hx)
+    exact ⟨a, hpa, hQ, hu, huc, hy, rfl, rfl⟩
 
 /-- Distinct Y-flow lines broken at the root have distinct records. -/
 private theorem injOn_rootBrokenRecords (hc₀ : c₀ < f₀ p)
     (hgap₀ : ∀ x ∈ criticalPoints 𝓘(ℝ, E) f₀, f₀ x < f₀ p → f₀ x < c₀) :
     InjOn (fun x : criticalPoints 𝓘(ℝ, E) f₀ × M × M ↦ (hX₀.levelPoint c₀ x.2.1, x.2.2,
         hX₁.lowerLevelPoint c₁ x.2.2, hX₂.lowerLevelPoint c₂ x.2.2))
-      (morseRootBrokenDiagonalSet f₁ f₂ (hX₀.morseYSlice hX₁ hX₂) hX₀ p q r) := by
-  rintro ⟨a, z, y⟩ hx ⟨a', z', y'⟩ hx' heq
-  obtain ⟨hpa, -, hz, -⟩ := (mem_morseRootBrokenDiagonalSet hX₀).1 hx
-  obtain ⟨hpa₂, -, hz', -⟩ := (mem_morseRootBrokenDiagonalSet hX₀).1 hx'
-  dsimp only at hpa hz hpa₂ hz'
-  simp only [Prod.mk.injEq] at heq
-  obtain ⟨heq, rfl, -⟩ := heq
-  rw [mem_morseTrajectorySlice] at hz hz'
-  obtain ⟨hpa', hac⟩ := hX₀.ne_and_apply_lt_of_manifoldMorseIndex_eq_add_one hgap₀
-    hpa ⟨hz.1, hz.2.1⟩
-  obtain ⟨hpa₂', hac'⟩ := hX₀.ne_and_apply_lt_of_manifoldMorseIndex_eq_add_one hgap₀
-    hpa₂ ⟨hz'.1, hz'.2.1⟩
-  obtain ⟨-, ha, rfl⟩ := hX₀.eq_of_levelPoint_eq_of_mem_midpoint hpa' hac hc₀ hpa₂' hac' hc₀
-    ⟨⟨hz.1, hz.2.1⟩, hz.2.2⟩ ⟨⟨hz'.1, hz'.2.1⟩, hz'.2.2⟩ heq
-  rw [Subtype.ext ha]
+      (morseRootBrokenDiagonalSet f₁ f₂ (hX₀.morseYSlice hX₁ hX₂) hX₀ p q r) :=
+  fun _ hx _ hx' heq ↦ (hX₀.bijOn_levelPoint_morseTrajectorySlice_source
+    (fun a ↦ manifoldMorseIndex 𝓘(ℝ, E) f₀ a =
+      manifoldMorseIndex 𝓘(ℝ, E) f₁ q + manifoldMorseIndex 𝓘(ℝ, E) f₂ r)
+    (fun a y ↦ y ∈ hX₀.morseYSlice hX₁ hX₂ a q r) hc₀ hgap₀).injOn
+      ((mem_morseRootBrokenDiagonalSet hX₀).1 hx) ((mem_morseRootBrokenDiagonalSet hX₀).1 hx')
+      (congrArg (fun w : M × M × M × M ↦ (w.1, w.2.1)) heq)
 
 /-- The records of the Y-flow lines broken at the first leaf are the images of these Y-flow lines,
 moving the point of the trajectory to `q` to the level `c₁`. -/
@@ -382,46 +371,37 @@ private theorem firstLeafBrokenRecords_eq_image (hc₁ : f₁ q < c₁)
       (fun x : criticalPoints 𝓘(ℝ, E) f₁ × M × M ↦ (hX₀.upperLevelPoint c₀ x.2.1, x.2.1,
         hX₁.levelPoint c₁ x.2.2, hX₂.lowerLevelPoint c₂ x.2.1)) ''
         morseFirstLeafBrokenDiagonalSet f₀ f₂ (hX₀.morseYSlice hX₁ hX₂) hX₁ p q r := by
+  have h := hX₁.bijOn_levelPoint_morseTrajectorySlice_target
+    (fun b ↦ manifoldMorseIndex 𝓘(ℝ, E) f₀ p =
+      manifoldMorseIndex 𝓘(ℝ, E) f₁ b + manifoldMorseIndex 𝓘(ℝ, E) f₂ r)
+    (fun b y ↦ y ∈ hX₀.morseYSlice hX₁ hX₂ p b r) hc₁ hgap₁
   ext w
   constructor
-  · rintro ⟨b, hpbr, hbq, hy, hw₁, hw₃, hw₃c, hw₄⟩
-    have hb := mem_criticalPoints_iff_mfderiv_eq_zero.2
-      (hX₁.mfderiv_eq_zero_of_mem_unstableSet hw₃.1)
-    obtain ⟨hbq', hcb⟩ := hX₁.ne_and_lt_apply_of_manifoldMorseIndex_eq_add_one hgap₁ hbq hw₃
-    -- `w.2.2.1` is the level point of a point of the middle-level slice.
-    obtain ⟨z, hz, hzw⟩ := (hX₁.bijOn_levelPoint_midpoint hbq' hc₁ hcb).surjOn ⟨hw₃, hw₃c⟩
-    exact ⟨(⟨b, hb⟩, w.2.1, z), (mem_morseFirstLeafBrokenDiagonalSet hX₁).2
-      ⟨hpbr, hbq, hy, (hX₁.mem_morseTrajectorySlice).2 ⟨hz.1.1, hz.1.2, hz.2⟩⟩,
-      Prod.ext hw₁.symm (Prod.ext rfl (Prod.ext hzw hw₄.symm))⟩
-  · rintro ⟨⟨b, y, z⟩, hx, rfl⟩
-    obtain ⟨hpbr, hbq, hy, hz⟩ := (mem_morseFirstLeafBrokenDiagonalSet hX₁).1 hx
-    dsimp only at hpbr hbq hy hz
-    rw [mem_morseTrajectorySlice] at hz
-    obtain ⟨hbq', hcb⟩ := hX₁.ne_and_lt_apply_of_manifoldMorseIndex_eq_add_one hgap₁
-      hbq ⟨hz.1, hz.2.1⟩
-    obtain ⟨hmem, hc⟩ := hX₁.mapsTo_levelPoint hbq' hc₁ hcb ⟨hz.1, hz.2.1⟩
-    exact ⟨b, hpbr, hbq, hy, rfl, hmem, hc, rfl⟩
+  · rintro ⟨b, hQ, hbq, hy, hw₁, hu, huc, hw₄⟩
+    obtain ⟨x, hx, hxw⟩ : (w.2.1, w.2.2.1) ∈ _ '' _ := h.surjOn ⟨b, hQ, hbq, hy, hu, huc⟩
+    obtain ⟨h₁, h₂⟩ := Prod.mk.inj hxw
+    refine ⟨x, (mem_morseFirstLeafBrokenDiagonalSet hX₁).2 hx,
+      Prod.ext ?_ (Prod.ext h₁ (Prod.ext h₂ ?_))⟩
+    exacts [(congrArg (hX₀.upperLevelPoint c₀) h₁).trans hw₁.symm,
+      (congrArg (hX₂.lowerLevelPoint c₂) h₁).trans hw₄.symm]
+  · rintro ⟨x, hx, rfl⟩
+    obtain ⟨b, hQ, hbq, hy, hu, huc⟩ :=
+      h.mapsTo ((mem_morseFirstLeafBrokenDiagonalSet hX₁).1 hx)
+    exact ⟨b, hQ, hbq, hy, rfl, hu, huc, rfl⟩
 
 /-- Distinct Y-flow lines broken at the first leaf have distinct records. -/
 private theorem injOn_firstLeafBrokenRecords (hc₁ : f₁ q < c₁)
     (hgap₁ : ∀ x ∈ criticalPoints 𝓘(ℝ, E) f₁, f₁ q < f₁ x → c₁ < f₁ x) :
     InjOn (fun x : criticalPoints 𝓘(ℝ, E) f₁ × M × M ↦ (hX₀.upperLevelPoint c₀ x.2.1, x.2.1,
         hX₁.levelPoint c₁ x.2.2, hX₂.lowerLevelPoint c₂ x.2.1))
-      (morseFirstLeafBrokenDiagonalSet f₀ f₂ (hX₀.morseYSlice hX₁ hX₂) hX₁ p q r) := by
-  rintro ⟨b, y, z⟩ hx ⟨b', y', z'⟩ hx' heq
-  obtain ⟨-, hbq, -, hz⟩ := (mem_morseFirstLeafBrokenDiagonalSet hX₁).1 hx
-  obtain ⟨-, hbq₂, -, hz'⟩ := (mem_morseFirstLeafBrokenDiagonalSet hX₁).1 hx'
-  dsimp only at hbq hz hbq₂ hz'
-  simp only [Prod.mk.injEq] at heq
-  obtain ⟨-, rfl, heq, -⟩ := heq
-  rw [mem_morseTrajectorySlice] at hz hz'
-  obtain ⟨hbq', hcb⟩ := hX₁.ne_and_lt_apply_of_manifoldMorseIndex_eq_add_one hgap₁
-    hbq ⟨hz.1, hz.2.1⟩
-  obtain ⟨hbq₂', hcb'⟩ := hX₁.ne_and_lt_apply_of_manifoldMorseIndex_eq_add_one hgap₁
-    hbq₂ ⟨hz'.1, hz'.2.1⟩
-  obtain ⟨hb, -, rfl⟩ := hX₁.eq_of_levelPoint_eq_of_mem_midpoint hbq' hc₁ hcb hbq₂' hc₁ hcb'
-    ⟨⟨hz.1, hz.2.1⟩, hz.2.2⟩ ⟨⟨hz'.1, hz'.2.1⟩, hz'.2.2⟩ heq
-  rw [Subtype.ext hb]
+      (morseFirstLeafBrokenDiagonalSet f₀ f₂ (hX₀.morseYSlice hX₁ hX₂) hX₁ p q r) :=
+  fun _ hx _ hx' heq ↦ (hX₁.bijOn_levelPoint_morseTrajectorySlice_target
+    (fun b ↦ manifoldMorseIndex 𝓘(ℝ, E) f₀ p =
+      manifoldMorseIndex 𝓘(ℝ, E) f₁ b + manifoldMorseIndex 𝓘(ℝ, E) f₂ r)
+    (fun b y ↦ y ∈ hX₀.morseYSlice hX₁ hX₂ p b r) hc₁ hgap₁).injOn
+      ((mem_morseFirstLeafBrokenDiagonalSet hX₁).1 hx)
+      ((mem_morseFirstLeafBrokenDiagonalSet hX₁).1 hx')
+      (congrArg (fun w : M × M × M × M ↦ (w.2.1, w.2.2.1)) heq)
 
 end Records
 
@@ -569,7 +549,7 @@ private theorem exists_nhds_homeomorph_of_mem_yRecords {w : M × M × M × M}
       (continuousOn_id.prodMk
         (((hX₁.continuousOn_lowerLevelPoint hf₁ hc₁).mono fun x hx ↦ (hS x hx).2.1).prodMk
           ((hX₂.continuousOn_lowerLevelPoint hf₂ hc₂).mono fun x hx ↦ (hS x hx).2.2))))
-    (continuous_fst.comp continuous_snd).continuousOn (fun _ _ ↦ rfl)
+    (continuous_fst.comp continuous_snd).continuousOn (fun _ _ ↦ rfl) subset_closure
     (isLocallyClosed_iff_isOpen_coborder.2 (h.finite_closure_diff_yRecords h₀ h₁ h₂ hf₀ hf₁ hf₂
       hind hc₀ hgap₀ hc₁ hgap₁ hc₂ hgap₂).isClosed.isOpen_compl).isOpen_preimage_val_closure
     hw (mem_image_of_mem _ hx₀)

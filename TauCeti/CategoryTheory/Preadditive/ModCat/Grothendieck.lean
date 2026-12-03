@@ -11,7 +11,6 @@ public import TauCeti.CategoryTheory.Preadditive.ModCat.Basic
 
 import Mathlib.Algebra.Category.Grp.AB
 import Mathlib.CategoryTheory.ObjectProperty.Equivalence
-import Mathlib.CategoryTheory.Preadditive.Transfer
 import TauCeti.CategoryTheory.Preadditive.ModCat.Restriction
 
 /-!
@@ -43,6 +42,8 @@ open CategoryTheory Limits Opposite
 
 namespace TauCeti.ModCat
 
+open scoped SmallModel
+
 variable {C : Type u} [Category.{v} C] [Preadditive C]
 
 /-- If `C` is essentially small in the universe `w`, then the category `ModCat.{w} C` of modules
@@ -50,11 +51,7 @@ with values in `AddCommGrpCat.{w}` has a projective separator, obtained from the
 representables of a `w`-small model of `C`. -/
 theorem exists_projective_separator [EssentiallySmall.{w} C] :
     ∃ G : ModCat.{w} C, Projective G ∧ IsSeparator G := by
-  let e := equivSmallModel.{w} C
-  let : Preadditive (SmallModel.{w} C) := Preadditive.ofFullyFaithful e.fullyFaithfulInverse
-  have : e.inverse.Additive := e.fullyFaithfulInverse.additive_ofFullyFaithful
-  have : e.functor.Additive := e.symm.additive_inverse_of_FullyFaithful
-  let M : ModCat.{w} (SmallModel.{w} C) ≌ ModCat.{w} C := e.restrictModCat
+  let M := (restrictSmallModel.{w, v, u, w} C).symm
   let G := ∐ (yoneda (SmallModel.{w} C)).obj
   have hsep : IsSeparator G := isSeparating_yoneda.isSeparator_coproduct
   exact ⟨M.functor.obj G, (M.map_projective_iff G).2 inferInstance, hsep.of_equivalence M⟩

@@ -106,9 +106,9 @@ theorem exists_toContinuousMap_eq_of_differentiableOn_strip (hs : 1 / 2 < s)
   have hdecay := norm_fourierCoeff_le_of_differentiableOn_strip hδ.le hfg hper hg hM
   have ha : 0 < 4 * π * δ / T := by have := hT.out; positivity
   have hM0 : 0 ≤ M := (norm_nonneg _).trans (hM 0 (by simp [hδ.le]))
-  have hsq (n : ℤ) : (weight s n * ‖fourierCoeff f n‖) ^ 2 ≤
+  have hsq (n : ℤ) : (weight s n * ‖AddCircle.fourierCoeff f n‖) ^ 2 ≤
       M ^ 2 * (weight (2 * s) n * Real.exp (-(4 * π * δ / T * |(n : ℝ)|))) := by
-    calc (weight s n * ‖fourierCoeff f n‖) ^ 2
+    calc (weight s n * ‖AddCircle.fourierCoeff f n‖) ^ 2
         ≤ (weight s n * (M * Real.exp (-(2 * π * |(n : ℝ)| * δ / T)))) ^ 2 :=
           pow_le_pow_left₀ (mul_nonneg (weight_nonneg s n) (norm_nonneg _))
             (mul_le_mul_of_nonneg_left (hdecay n) (weight_nonneg s n)) 2
@@ -121,13 +121,13 @@ theorem exists_toContinuousMap_eq_of_differentiableOn_strip (hs : 1 / 2 < s)
           mul_pow, ← Real.exp_natCast_mul, hexp]
         ring
   have hsum := summable_weight_mul_exp_neg (2 * s) ha
-  obtain ⟨w, hw⟩ := (exists_coeff_eq_iff (fourierCoeff f)).2 ((memℓp_weight_smul_iff _).2
+  obtain ⟨w, hw⟩ := (exists_coeff_eq_iff (AddCircle.fourierCoeff f)).2 ((memℓp_weight_smul_iff _).2
     (Summable.of_nonneg_of_le (fun n ↦ sq_nonneg _) hsq (hsum.mul_left _)))
   refine ⟨w, ?_, ?_⟩
-  · have hsumm : Summable (fourierCoeff f) := by
+  · have hsumm : Summable (AddCircle.fourierCoeff f) := by
       simpa only [hw] using (summable_norm_coeff hs w).of_norm
     refine (hasSum_toContinuousMap T hs w).unique ?_
-    convert hasSum_fourier_series_of_summable hsumm using 1
+    convert AddCircle.hasSum_fourier_series_of_summable hsumm using 1
     funext n
     ext x
     simp [hw, mul_comm]

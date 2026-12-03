@@ -469,7 +469,7 @@ theorem kostantToralBaseChangePresentationIsoOfEq_hom_comp_rootSubgroupBaseChang
           CommHopfAlgCat.baseChangeMap
             (kostantRootSubgroupToralCoordinateMapOfEq e h ρ M hM hnil b wt hJ i) ≫
         (_root_.CommHopfAlgCat.ofHom
-          (AdditiveGroup.gaScalarTensorBialgEquiv (k := ℤ) (K := A))) =
+          (AdditiveGroup.gaScalarTensorBialgEquiv (k := ℤ) (K := A)).toBialgHom) =
       kostantRootSubgroupToralBaseChangePresentationCoordinateMap e h ρ M hM hnil b wt A i := by
   apply (cancel_epi (CommHopfAlgCat.mkQuotient (GeneralLinear.coordinateHopfAlgebra A n)
     (kostantToralBaseChangePresentationIdeal e h ρ M hM hnil b wt A))).1
@@ -519,9 +519,8 @@ theorem kostantToralBaseChangePresentationIsoOfEq_hom_comp_weightTorusBaseChange
           CommHopfAlgCat.baseChangeMap
             (kostantWeightTorusToralCoordinateMapOfEq e h ρ M hM hnil b wt hJ) ≫
         (_root_.CommHopfAlgCat.ofHom
-          (BialgHomClass.toBialgHom
-            (MonoidAlgebra.scalarTensorBialgEquiv ℤ A
-              (G := SplitTorus.characterGroup κ)))) =
+          (MonoidAlgebra.scalarTensorBialgEquiv ℤ A
+            (G := SplitTorus.characterGroup κ)).toBialgHom) =
       kostantWeightTorusToralBaseChangePresentationCoordinateMap e h ρ M hM hnil b wt A := by
   apply (cancel_epi (CommHopfAlgCat.mkQuotient (GeneralLinear.coordinateHopfAlgebra A n)
     (kostantToralBaseChangePresentationIdeal e h ρ M hM hnil b wt A))).1

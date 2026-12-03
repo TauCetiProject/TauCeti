@@ -9,6 +9,7 @@ public import TauCeti.RingTheory.Polynomial.PrescribedPowerSums
 public import Mathlib.Analysis.Calculus.ContDiff.Operations
 public import Mathlib.Analysis.RCLike.Basic
 import Mathlib.Algebra.Ring.GeomSum
+import TauCeti.Analysis.Polynomial.L1Norm
 import TauCeti.Analysis.Polynomial.Monic.RootBound
 
 /-!
@@ -42,7 +43,10 @@ shape: if `‖M k‖ ≤ V Rᵏ` and `‖M' k - M k‖ ≤ δ Rᵏ` with `δ ≤
 `‖b_j(M') - b_j(M)‖ ≤ δ ((2V + 3) R)ʲ` (`TauCeti.norm_newtonCoeff_sub_le`), so the coefficients
 of `Xⁱ` in the Newton polynomials of degree `m` differ by at most `δ ((2V + 3) R)^(m - i)`
 (`TauCeti.norm_coeff_newtonPolynomial_sub_coeff_newtonPolynomial_le`). This controls how far the
-Newton polynomial moves when the moments move a little.
+Newton polynomial moves when the moments move a little. On the closed disc of radius `R` the
+Newton polynomial itself is at most `(m + 1) ((V + 1) R)ᵐ`
+(`TauCeti.norm_eval_newtonPolynomial_le`), and the two Newton polynomials differ by at most
+`(m + 1) δ ((2V + 3) R)ᵐ` (`TauCeti.norm_eval_newtonPolynomial_sub_eval_newtonPolynomial_le`).
 
 ## References
 
@@ -193,6 +197,56 @@ theorem norm_coeff_newtonPolynomial_sub_coeff_newtonPolynomial_le {M M' : ℕ �
       coeff_eq_zero_of_natDegree_lt ((natDegree_newtonPolynomial M m).trans_lt hi), sub_self,
       norm_zero]
     positivity
+
+/-- **Values of the Newton polynomial on a disc.** If `‖M k‖ ≤ V Rᵏ` for every `1 ≤ k ≤ m`, with
+`V ≥ 0`, then the Newton polynomial of degree `m` of `M` is bounded by `(m + 1) ((V + 1) R)ᵐ`
+on the closed disc of radius `R`. -/
+theorem norm_eval_newtonPolynomial_le {M : ℕ → K} {V R : ℝ} (hV : 0 ≤ V) {m : ℕ}
+    (hM : ∀ k ≠ 0, k ≤ m → ‖M k‖ ≤ V * R ^ k) {w : K} (hw : ‖w‖ ≤ R) :
+    ‖(newtonPolynomial M m).eval w‖ ≤ (m + 1) * ((V + 1) * R) ^ m := by
+  have hR : 0 ≤ R := (norm_nonneg w).trans hw
+  -- The coefficient of `Xⁱ` is `± b_{m-i}`, of norm at most `((V + 1) R)^(m-i)`.
+  have hc (i : ℕ) (hi : i ≤ m) :
+      ‖(newtonPolynomial M m).coeff i‖ ≤ (V + 1) ^ m * R ^ (m - i) := by
+    have h := coeff_newtonPolynomial_sub M (Nat.sub_le m i)
+    rw [Nat.sub_sub_self hi] at h
+    rw [h, norm_mul, norm_pow, norm_neg, norm_one, one_pow, one_mul]
+    refine (norm_newtonCoeff_le hV hR fun k hk hki ↦ hM k hk (hki.trans (Nat.sub_le m i))).trans ?_
+    rw [mul_pow]
+    gcongr
+    · linarith
+    · exact Nat.sub_le m i
+  refine (Polynomial.norm_eval_le_add_one_mul_mul_pow (natDegree_newtonPolynomial M m).le hc
+    hw).trans_eq ?_
+  rw [mul_pow, mul_assoc]
+
+/-- **Values of the Newton polynomial are Lipschitz on bounded sequences, uniformly on a disc.**
+If `‖M k‖ ≤ V Rᵏ` and `‖M' k - M k‖ ≤ δ Rᵏ` for every `1 ≤ k ≤ m`, with `V ≥ 0` and `0 ≤ δ ≤ 1`,
+then at every point `w` of the closed disc of radius `R` the values of the Newton polynomials of
+degree `m` of `M` and `M'` differ by at most `(m + 1) δ ((2V + 3) R)ᵐ`. -/
+theorem norm_eval_newtonPolynomial_sub_eval_newtonPolynomial_le {M M' : ℕ → K} {V R δ : ℝ}
+    (hV : 0 ≤ V) (hδ₀ : 0 ≤ δ) (hδ : δ ≤ 1) {m : ℕ}
+    (hM : ∀ k ≠ 0, k ≤ m → ‖M k‖ ≤ V * R ^ k) (hM' : ∀ k ≠ 0, k ≤ m → ‖M' k - M k‖ ≤ δ * R ^ k)
+    {w : K} (hw : ‖w‖ ≤ R) :
+    ‖(newtonPolynomial M' m).eval w - (newtonPolynomial M m).eval w‖ ≤
+      (m + 1) * δ * ((2 * V + 3) * R) ^ m := by
+  have hR : 0 ≤ R := (norm_nonneg w).trans hw
+  have hdeg : (newtonPolynomial M' m - newtonPolynomial M m).natDegree ≤ m :=
+    (natDegree_sub_le _ _).trans (by simp)
+  have hc (i : ℕ) (_ : i ≤ m) :
+      ‖(newtonPolynomial M' m - newtonPolynomial M m).coeff i‖ ≤
+        δ * (2 * V + 3) ^ m * R ^ (m - i) := by
+    rw [coeff_sub]
+    refine (norm_coeff_newtonPolynomial_sub_coeff_newtonPolynomial_le hV hR hδ₀ hδ hM hM' i).trans
+      ?_
+    rw [mul_pow, ← mul_assoc]
+    gcongr
+    · linarith
+    · exact Nat.sub_le m i
+  rw [← eval_sub]
+  refine (Polynomial.norm_eval_le_add_one_mul_mul_pow hdeg hc hw).trans_eq ?_
+  rw [mul_pow]
+  ring
 
 section Smooth
 

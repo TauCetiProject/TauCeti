@@ -6,15 +6,16 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.AdicSpace.Morphisms.Adic
+public import TauCeti.AlgebraicGeometry.AdicSpace.Morphisms.FiniteType.Basic
 public import TauCeti.AlgebraicGeometry.AdicSpace.Morphisms.QuasiCompact
 public import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.LocallyHuberStandard
-public import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.LocallyOfFiniteType.OpenImmersion
 public import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.LocallyStablySheafy
 public import TauCeti.RingTheory.Huber.TopologicallyFiniteType.Adic
 
 import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.Affinoid.Comap
+import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.Affinoid.Complete.Chart
+import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.Affinoid.Complete.Open
 import TauCeti.AlgebraicGeometry.AdicSpace.Spa.StructurePresheaf.StablySheafy
-import TauCeti.RingTheory.Huber.LocalizationTopology.FiniteType
 import TauCeti.RingTheory.Huber.NoetherianType.TopologicallyFiniteType
 import TauCeti.RingTheory.Huber.TopologicallyFiniteType.Cancel
 import TauCeti.RingTheory.Huber.TopologicallyFiniteType.Comp
@@ -67,8 +68,9 @@ finite type) to its source.
 
 * `TauCeti.AdicSpace.LocallyOfWeaklyFiniteType.isAdic`: a morphism locally of weakly finite type
   is adic.
-* `TauCeti.PreAdicSpace.LocallyOfFiniteType.locallyOfWeaklyFiniteType`: a morphism of adic spaces
-  locally of finite type is locally of weakly finite type.
+* `TauCeti.AdicSpace.LocallyOfFiniteType.locallyOfWeaklyFiniteType`: a morphism locally of
+  finite type is locally of weakly finite type.
+* `TauCeti.AdicSpace.LocallyOfFiniteType.isAdic`: a morphism locally of finite type is adic.
 * `TauCeti.AdicSpace.LocallyOfWeaklyFiniteType.of_isOpenImmersion`: open immersions are locally of
   weakly finite type.
 * `TauCeti.AdicSpace.LocallyOfWeaklyFiniteType.containsIdentities`,
@@ -145,33 +147,28 @@ theorem LocallyOfWeaklyFiniteType.isAdic {f : X ⟶ Y} (hf : LocallyOfWeaklyFini
   (isAdic_iff_chartLocally f).mpr <| chartLocally_mono (fun _ hφ ↦ hφ.isAdicHom)
     ((locallyOfWeaklyFiniteType_iff_chartLocally f).mp hf)
 
-end AdicSpace
+/-- **A morphism of adic spaces locally of finite type is locally of weakly finite type**
+(Huber 1996, §1.2; Wedhorn, Definition 8.48): the ring homomorphism of a morphism of Huber pairs
+topologically of finite type is topologically of finite type. -/
+theorem LocallyOfFiniteType.locallyOfWeaklyFiniteType {f : X ⟶ Y} (hf : LocallyOfFiniteType f) :
+    LocallyOfWeaklyFiniteType f :=
+  (locallyOfWeaklyFiniteType_iff_chartLocally f).mpr <|
+    chartLocally_mono (fun _ hφ ↦ hφ.isTopologicallyFiniteType_toRingHom)
+      ((locallyOfFiniteType_iff_chartLocally f).mp hf)
 
-/-- **A morphism of adic spaces locally of finite type is locally of weakly finite type**: the ring
-homomorphism of a morphism of Huber pairs topologically of finite type is topologically of finite
-type. -/
-theorem PreAdicSpace.LocallyOfFiniteType.locallyOfWeaklyFiniteType {X Y : AdicSpace.{u}}
-    {f : X ⟶ Y} (hf : PreAdicSpace.LocallyOfFiniteType f.hom) :
-    AdicSpace.LocallyOfWeaklyFiniteType f :=
-  (AdicSpace.locallyOfWeaklyFiniteType_iff_chartLocally f).mpr <|
-    PreAdicSpace.chartLocally_mono (fun _ hφ ↦ hφ.isTopologicallyFiniteType_toRingHom)
-      ((locallyOfFiniteType_iff f.hom).mp hf)
-
-namespace AdicSpace
-
-open PreAdicSpace ValuationSpectrum
-
-variable {X Y : AdicSpace.{u}}
+/-- **A morphism of adic spaces locally of finite type is adic** (Huber 1996, §1.2). -/
+theorem LocallyOfFiniteType.isAdic {f : X ⟶ Y} (hf : LocallyOfFiniteType f) : IsAdic f :=
+  hf.locallyOfWeaklyFiniteType.isAdic
 
 /-- **Open immersions are locally of weakly finite type**: they are locally of finite type. -/
 theorem LocallyOfWeaklyFiniteType.of_isOpenImmersion (f : X ⟶ Y)
     [PreAdicSpace.IsOpenImmersion f.hom] : LocallyOfWeaklyFiniteType f :=
-  (locallyOfFiniteType_of_isOpenImmersion f.hom X.property).locallyOfWeaklyFiniteType
+  (LocallyOfFiniteType.of_isOpenImmersion f).locallyOfWeaklyFiniteType
 
 /-- **Identities are locally of weakly finite type.** -/
 instance LocallyOfWeaklyFiniteType.containsIdentities :
     LocallyOfWeaklyFiniteType.{u}.ContainsIdentities where
-  id_mem X := (locallyOfFiniteType_id X.property).locallyOfWeaklyFiniteType
+  id_mem X := of_isOpenImmersion (𝟙 X)
 
 /-- **Being locally of weakly finite type is invariant under isomorphisms** of the source and of
 the target: it is the inverse image of a chart-local property along the inclusion of adic spaces
@@ -310,123 +307,8 @@ theorem LocallyOfWeaklyFiniteType.exists_complete_chart {f : X ⟶ Y}
           T.isRingOfIntegralElements.isPowerBounded_of_mem hP hP' hsheaf ≫
           eV.inv ≫ Y.obj.ofRestrict _ :=
   exists_complete_chart_of_chartLocally (fun φ ↦ IsTopologicallyFiniteType φ.toRingHom)
-    (fun h ↦ Pair.Hom.isTopologicallyFiniteType_toRingHom_of_comp h)
+    (fun _ h ↦ Pair.Hom.isTopologicallyFiniteType_toRingHom_of_comp h)
     ((locallyOfWeaklyFiniteType_iff_chartLocally f).mp hf) x
-
--- When a morphism `f : Spa(D, D⁺) ⟶ Spa(A, A⁺)` of complete Hausdorff affinoid pre-adic spaces
--- has global-sections homomorphism topologically of finite type and lands inside an open immersion
--- `k : Spa(C, C⁺) ⟶ Spa(A, A⁺)`, lifting `f` across `k` and cancelling on the right produces a
--- ring homomorphism `C →+* D` topologically of finite type.
-private theorem exists_isTopologicallyFiniteType_of_range_subset_openImmersion
-    {A : Type u} [CommRing A] [UniformSpace A] [IsUniformAddGroup A] [IsTopologicalRing A]
-    [CompleteSpace A] [T2Space A] [IsHuberRing A] (P : PairOfDefinition A) (Aplus : Subring A)
-    (hApb : ∀ ⦃a⦄, a ∈ Aplus → IsPowerBounded a) (hP : P.ringOfDefinition ≤ Aplus)
-    {C : Type u} [CommRing C] [UniformSpace C] [IsUniformAddGroup C] [IsTopologicalRing C]
-    [CompleteSpace C] [T2Space C] [IsHuberRing C] (PC : PairOfDefinition C) (Cplus : Subring C)
-    (hCpb : ∀ ⦃c⦄, c ∈ Cplus → IsPowerBounded c) (hPC : PC.ringOfDefinition ≤ Cplus)
-    {D : Type u} [CommRing D] [UniformSpace D] [IsUniformAddGroup D] [IsTopologicalRing D]
-    [CompleteSpace D] [T2Space D] [IsHuberRing D] (PD : PairOfDefinition D) (Dplus : Subring D)
-    (hDpb : ∀ ⦃d⦄, d ∈ Dplus → IsPowerBounded d) (hPD : PD.ringOfDefinition ≤ Dplus)
-    {k : presentationLimitPreAdicSpace PC Cplus hCpb hPC ⟶
-      presentationLimitPreAdicSpace P Aplus hApb hP} [IsOpenImmersion k]
-    {f : presentationLimitPreAdicSpace PD Dplus hDpb hPD ⟶
-      presentationLimitPreAdicSpace P Aplus hApb hP}
-    (hrange : Set.range f.base ⊆ Set.range k.base)
-    (hf : IsTopologicallyFiniteType
-      (presentationLimitHomRingHom P Aplus hApb hP PD Dplus hDpb hPD f)) :
-    ∃ β : C →+* D, IsTopologicallyFiniteType β := by
-  let g := IsOpenImmersion.lift k f hrange
-  have hgk := congrArg (presentationLimitHomRingHom P Aplus hApb hP PD Dplus hDpb hPD)
-    (IsOpenImmersion.lift_fac k f hrange)
-  rw [presentationLimitHomRingHom_comp P Aplus hApb hP PC Cplus hCpb hPC PD Dplus hDpb hPD] at hgk
-  exact ⟨_, IsTopologicallyFiniteType.of_comp (hgk.symm ▸ hf)
-    (continuous_presentationLimitHomRingHom P Aplus hApb hP PC Cplus hCpb hPC k)
-    (continuous_presentationLimitHomRingHom PC Cplus hCpb hPC PD Dplus hDpb hPD g)⟩
-
--- Given a morphism `Spa(B, B⁺) ⟶ Spa(A, A⁺)` of complete Hausdorff affinoid spectra induced by a
--- ring homomorphism topologically of finite type, and an open `W` of `Spa(A, A⁺)` isomorphic to a
--- complete Hausdorff `Spa(C, C⁺)`, every point `x` sent into `W` lies in a rational subset
--- `R(T_B / s_B)` whose coordinate ring `B⟨T_B / s_B⟩` receives a homomorphism topologically of
--- finite type from `C`.
-private theorem exists_spaBasicOpen_tft_over_complete_open
-    {A : Type u} [CommRing A] [UniformSpace A] [IsUniformAddGroup A] [IsTopologicalRing A]
-    [CompleteSpace A] [T2Space A] [IsHuberRing A] {S : Pair A} (P : PairOfDefinition A)
-    (hP : P.ringOfDefinition ≤ S.plus)
-    {B : Type u} [CommRing B] [UniformSpace B] [IsUniformAddGroup B] [IsTopologicalRing B]
-    [CompleteSpace B] [T2Space B] [IsHuberRing B] {T : Pair B} (P' : PairOfDefinition B)
-    (hP' : P'.ringOfDefinition ≤ T.plus) (φ : Pair.Hom S T)
-    (hφ : IsTopologicallyFiniteType φ.toRingHom)
-    (hsheaf : Presheaf.IsSheaf (Opens.grothendieckTopology ↥(spa T.plus))
-      (presentationLimitPresheaf P' T.plus))
-    {C : Type u} [CommRing C] [UniformSpace C] [IsUniformAddGroup C] [IsTopologicalRing C]
-    [CompleteSpace C] [T2Space C] [IsHuberRing C] {SC : Pair C}
-    (PC : PairOfDefinition C) (hPC : PC.ringOfDefinition ≤ SC.plus)
-    {W : Opens (presentationLimitPreAdicSpace P S.plus
-      S.isRingOfIntegralElements.isPowerBounded_of_mem hP)}
-    (eW : (presentationLimitPreAdicSpace P S.plus
-      S.isRingOfIntegralElements.isPowerBounded_of_mem hP).restrict W.isOpenEmbedding ≅
-      presentationLimitPreAdicSpace PC SC.plus
-        SC.isRingOfIntegralElements.isPowerBounded_of_mem hPC)
-    {x : presentationLimitPreAdicSpace P' T.plus
-      T.isRingOfIntegralElements.isPowerBounded_of_mem hP'}
-    (hxW : (presentationLimitPreAdicSpaceComap φ.toRingHom φ.continuous_toRingHom φ.map_mem_plus
-      S.isRingOfIntegralElements.isPowerBounded_of_mem
-      T.isRingOfIntegralElements.isPowerBounded_of_mem hP hP' hsheaf).base x ∈ W) :
-    ∃ (TB : Finset B) (sB : B) (hTB : IsOpen (Ideal.span (TB : Set B) : Set B)),
-      x ∈ spaBasicOpen T.plus TB sB ∧
-      letI hden := P'.hasDenominatorPower_of_isOpen_span TB sB (Localization.Away sB) hTB
-      letI := P'.locUniformSpace TB sB (Localization.Away sB) hden
-      letI := P'.isUniformAddGroup_locUniformSpace TB sB (Localization.Away sB) hden
-      letI := P'.isTopologicalRing_locUniformSpace TB sB (Localization.Away sB) hden
-      ∃ β : C →+* UniformSpace.Completion (Localization.Away sB),
-        IsTopologicallyFiniteType β := by
-  let q := presentationLimitPreAdicSpaceComap φ.toRingHom φ.continuous_toRingHom φ.map_mem_plus
-    S.isRingOfIntegralElements.isPowerBounded_of_mem
-    T.isRingOfIntegralElements.isPowerBounded_of_mem hP hP' hsheaf
-  -- Choose a rational neighbourhood `R(TB / sB) ⊆ q⁻¹(W)` of `x`.
-  obtain ⟨R, hR, hxR, hRW⟩ := Opens.isBasis_iff_nbhd.mp (isBasis_spaRationalOpens T.plus)
-    ((Opens.mem_map (f := q.base) (U := W)).mpr hxW)
-  obtain ⟨TB, sB, hTB, rfl⟩ := mem_spaRationalOpens_iff_exists_spaBasicOpen.mp hR
-  refine ⟨TB, sB, hTB, hxR, ?_⟩
-  let LD := Localization.Away sB
-  have hdenD := P'.hasDenominatorPower_of_isOpen_span TB sB LD hTB
-  let _ := P'.locUniformSpace TB sB LD hdenD
-  have _ := P'.isUniformAddGroup_locUniformSpace TB sB LD hdenD
-  have _ := P'.isTopologicalRing_locUniformSpace TB sB LD hdenD
-  have _ := P'.isHuberRing_completion_locTopology TB sB LD hdenD
-  have hTpb := T.isRingOfIntegralElements.isPowerBounded_of_mem
-  have hsheafD := isSheaf_presentationLimitPresheaf_completionLocalization P' T.plus hTpb hP'
-    TB sB LD hdenD hTB hsheaf
-  let PD := P'.completionLocalization TB sB LD hdenD
-  let Dplus := P'.completedPlusSubring T.plus TB sB LD hdenD
-  have hDpb := P'.isPowerBounded_of_mem_completedPlusSubring T.plus hTpb TB sB LD hdenD
-  have hPD := P'.completionLocalization_ringOfDefinition_le_completedPlusSubring T.plus hP' TB sB
-    LD hdenD
-  let ιD := presentationLimitPreAdicSpaceComap (P'.toCompletionLoc TB sB LD hdenD)
-    (P'.continuous_toCompletionLoc TB sB LD hdenD)
-    (fun _ hb ↦ P'.toCompletionLoc_mem_completedPlusSubring T.plus TB sB LD hdenD hb)
-    hTpb hDpb hP' hPD hsheafD
-  -- Lift `ιD ≫ q : Spa(B⟨TB/sB⟩) ⟶ Spa(A)` across the open immersion `Spa(C) ≅ W ↪ Spa(A)`.
-  let MA := presentationLimitPreAdicSpace P S.plus
-    S.isRingOfIntegralElements.isPowerBounded_of_mem hP
-  let k := eW.inv ≫ MA.ofRestrict W.isOpenEmbedding
-  have : IsOpenImmersion k := IsOpenImmersion.comp _ _
-  refine exists_isTopologicallyFiniteType_of_range_subset_openImmersion P S.plus _ hP PC SC.plus _
-    hPC PD Dplus hDpb hPD (k := k) (f := ιD ≫ q) ?_ ?_
-  · rintro _ ⟨z, rfl⟩
-    have hzR : ιD.base z ∈ (spaBasicOpen T.plus TB sB : Set (spa T.plus)) := by
-      rw [← range_presentationLimitPreAdicSpaceComap_toCompletionLoc_base P' T.plus TB sB LD hdenD
-        hTpb hP' hsheafD]
-      exact ⟨z, rfl⟩
-    let w : MA.restrict W.isOpenEmbedding := ⟨q.base (ιD.base z), hRW hzR⟩
-    refine ⟨eW.hom.base w, ?_⟩
-    have hw : (eW.hom ≫ eW.inv).base w = w := by simp
-    exact congrArg (MA.ofRestrict W.isOpenEmbedding).base hw
-  · rw [presentationLimitHomRingHom_comp P S.plus _ hP P' T.plus _ hP' PD Dplus hDpb hPD,
-      presentationLimitHomRingHom_presentationLimitPreAdicSpaceComap,
-      presentationLimitHomRingHom_presentationLimitPreAdicSpaceComap]
-    exact (P'.isTopologicallyFiniteType_toCompletionLoc TB sB LD hdenD
-      (Submodule.isOpen_mono (Ideal.span_mono (Set.subset_insert _ _)) hTB)).comp hφ
 
 -- Common chart-refinement step ascending an isomorphism-invariant affinoid property `Q` along a
 -- morphism locally of weakly finite type whenever `Q` ascends along homomorphisms topologically of
@@ -450,14 +332,52 @@ private theorem LocallyOfWeaklyFiniteType.forall_exists_mem_propOpens {f : X ⟶
   intro x
   obtain ⟨U, hxU, V, -, A, _, _, _, _, _, _, _, S, P, hP, B, _, _, _, _, _, _, _, T, P', hP',
     φ, hφ, hsheaf, eU, eV, -⟩ := hf.exists_complete_chart x
-  let q := presentationLimitPreAdicSpaceComap φ.toRingHom φ.continuous_toRingHom φ.map_mem_plus
-    S.isRingOfIntegralElements.isPowerBounded_of_mem
-    T.isRingOfIntegralElements.isPowerBounded_of_mem hP hP' hsheaf
+  have hsheafA := AdicSpace.isSheaf_of_restrict_iso P hP eV
+  let q : presentationLimitPreAdicSpace P' T.plus
+        T.isRingOfIntegralElements.isPowerBounded_of_mem hP' ⟶
+      presentationLimitPreAdicSpace P S.plus
+        S.isRingOfIntegralElements.isPowerBounded_of_mem hP :=
+    presentationLimitPreAdicSpacePairComap P P' hP hP' hsheaf φ
   obtain ⟨W, hW, hxW⟩ := exists_mem_propOpens_of_iso Q eV.symm
     (exists_mem_propOpens_restrict V.isOpenEmbedding Q hbasis) (q.base (eU.hom.base ⟨x, hxU⟩))
   obtain ⟨C, _, _, _, _, _, _, _, SC, PC, hPC, ⟨eW⟩, htft⟩ := hQ ((mem_propOpens_iff _).mp hW)
-  obtain ⟨TB, sB, hTB, hxR, hβ⟩ := exists_spaBasicOpen_tft_over_complete_open P hP P' hP' φ hφ
-    hsheaf PC hPC eW hxW
+  have hsheafC := PreAdicSpace.isSheaf_of_restrict_iso
+    ((isSheafy_presentationLimitPreAdicSpace_iff P S.plus _ hP).mpr hsheafA) PC hPC eW
+  let D := CompleteAffinoidOpen.ofRestrictIso SC PC hPC hsheafC eW
+  obtain ⟨TB, sB, hTB, hxR, _, α, _, hsq⟩ := CompleteAffinoidOpen.exists_ofRationalLocalization_lift
+    P' hP' hsheaf (𝟙 _) D q (a₀ := eU.hom.base ⟨x, hxU⟩)
+    (d₀ := eW.hom.base ⟨q.base (eU.hom.base ⟨x, hxU⟩), hxW⟩)
+    (by
+      rw [Category.id_comp]
+      exact (CompleteAffinoidOpen.ofRestrictIso_hom_base SC PC hPC hsheafC eW hxW).symm)
+  let CY₁ := CompleteAffinoidOpen.ofRationalLocalization P' hP' hsheaf (𝟙 _) TB sB hTB
+  let ι := CompleteAffinoidOpen.toRationalLocalizationHom P' hP' hsheaf (𝟙 _) TB sB hTB
+  let γ : Pair.Hom S D.pair := presentationLimitHomPairHom P D.pairOfDefinition
+    S D.pair hP D.le_plus D.hom
+  have hγ : presentationLimitPreAdicSpacePairComap P D.pairOfDefinition hP D.le_plus D.isSheaf γ =
+      D.hom :=
+    presentationLimitPreAdicSpacePairComap_presentationLimitHomPairHom ..
+  have hcomap : presentationLimitPreAdicSpacePairComap P CY₁.pairOfDefinition hP CY₁.le_plus
+        CY₁.isSheaf (α.comp γ) =
+      presentationLimitPreAdicSpacePairComap P CY₁.pairOfDefinition hP CY₁.le_plus
+        CY₁.isSheaf (ι.comp φ) := by
+    rw [presentationLimitPreAdicSpacePairComap_comp (P' := D.pairOfDefinition) (hT := D.le_plus)
+      (hsheafT := D.isSheaf), hγ, hsq]
+    dsimp only [CY₁, ι, q]
+    rw [CompleteAffinoidOpen.ofRationalLocalization_hom, Category.comp_id,
+      CompleteAffinoidOpen.toRationalLocalizationComap_def,
+      ← presentationLimitPreAdicSpacePairComap_comp (P' := P') (hT := hP') (hsheafT := hsheaf)]
+  have hpair : α.comp γ = ι.comp φ := by
+    have h := congrArg (presentationLimitHomPairHom P CY₁.pairOfDefinition
+      S CY₁.pair hP CY₁.le_plus) hcomap
+    simpa only [presentationLimitHomPairHom_presentationLimitPreAdicSpacePairComap] using h
+  have hring : α.toRingHom.comp γ.toRingHom = ι.toRingHom.comp φ.toRingHom := by
+    simpa only [Pair.Hom.toRingHom_comp] using congrArg Pair.Hom.toRingHom hpair
+  have hαtft : IsTopologicallyFiniteType α.toRingHom :=
+    IsTopologicallyFiniteType.of_comp
+      (hring ▸ (CompleteAffinoidOpen.isTopologicallyFiniteType_toRationalLocalizationHom
+        P' hP' hsheaf (𝟙 _) TB sB hTB).isTopologicallyFiniteType_toRingHom.comp hφ)
+      γ.continuous_toRingHom α.continuous_toRingHom
   have hRmem : spaBasicOpen T.plus TB sB ∈
       (presentationLimitPreAdicSpace P' T.plus
         T.isRingOfIntegralElements.isPowerBounded_of_mem hP').propOpens Q := by
@@ -465,8 +385,7 @@ private theorem LocallyOfWeaklyFiniteType.forall_exists_mem_propOpens {f : X ⟶
       T.isRingOfIntegralElements.isPowerBounded_of_mem hP' Q hTB ?_
     intro _ _ _
     let hden := P'.hasDenominatorPower_of_isOpen_span TB sB (Localization.Away sB) hTB
-    obtain ⟨β, hβtft⟩ := hβ
-    exact htft hβtft _ _
+    exact htft hαtft _ _
       (P'.completionLocalization_ringOfDefinition_le_completedPlusPair T.plus
         T.isRingOfIntegralElements.isPowerBounded_of_mem hP' TB sB _ hden)
   have hUmem := (map_hom_base_mem_propOpens_iff Q eU).mpr hRmem
@@ -489,7 +408,7 @@ theorem IsLocallyNoetherian.of_locallyOfWeaklyFiniteType {f : X ⟶ Y}
 
 /-- **Locally noetherian structure ascends along morphisms locally of finite type.** -/
 theorem IsLocallyNoetherian.of_locallyOfFiniteType {f : X ⟶ Y}
-    (hf : PreAdicSpace.LocallyOfFiniteType f.hom) (hY : Y.IsLocallyNoetherian) :
+    (hf : LocallyOfFiniteType f) (hY : Y.IsLocallyNoetherian) :
     X.IsLocallyNoetherian :=
   hY.of_locallyOfWeaklyFiniteType hf.locallyOfWeaklyFiniteType
 
@@ -510,7 +429,7 @@ theorem IsLocallyHuberStandard.of_locallyOfWeaklyFiniteType {f : X ⟶ Y}
 
 /-- **Being locally of Huber's standing class ascends along morphisms locally of finite type.** -/
 theorem IsLocallyHuberStandard.of_locallyOfFiniteType {f : X ⟶ Y}
-    (hf : PreAdicSpace.LocallyOfFiniteType f.hom) (hY : Y.IsLocallyHuberStandard) :
+    (hf : LocallyOfFiniteType f) (hY : Y.IsLocallyHuberStandard) :
     X.IsLocallyHuberStandard :=
   hY.of_locallyOfWeaklyFiniteType hf.locallyOfWeaklyFiniteType
 
@@ -531,7 +450,7 @@ theorem IsLocallyStablySheafy.of_locallyOfWeaklyFiniteType {f : X ⟶ Y}
 
 /-- **Local stable sheafiness ascends along morphisms locally of finite type.** -/
 theorem IsLocallyStablySheafy.of_locallyOfFiniteType {f : X ⟶ Y}
-    (hf : PreAdicSpace.LocallyOfFiniteType f.hom) (hY : Y.IsLocallyStablySheafy) :
+    (hf : LocallyOfFiniteType f) (hY : Y.IsLocallyStablySheafy) :
     X.IsLocallyStablySheafy :=
   hY.of_locallyOfWeaklyFiniteType hf.locallyOfWeaklyFiniteType
 

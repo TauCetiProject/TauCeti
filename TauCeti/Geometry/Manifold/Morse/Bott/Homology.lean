@@ -12,6 +12,7 @@ public import TauCeti.Geometry.Manifold.Morse.Bott.GaugeDiscBundle
 public import TauCeti.Geometry.Manifold.Morse.Deformation.Homology
 public import TauCeti.Topology.VectorBundle.Attachment
 public import TauCeti.Topology.VectorBundle.Thom.LineBundle
+import TauCeti.Topology.VectorBundle.Thom.Attachment.Basic
 
 /-!
 # Relative homology across the level of compact Morse–Bott submanifolds

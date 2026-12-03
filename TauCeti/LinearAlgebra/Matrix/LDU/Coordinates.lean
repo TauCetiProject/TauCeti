@@ -51,11 +51,12 @@ variable {m α R S : Type*} [Fintype m] [DecidableEq m] [LinearOrder α]
 /-- The product of the leading block minors for the ranking `b`. Repeated blocks may occur;
 inverting this product still inverts precisely all the leading block minors. -/
 noncomputable def leadingBlockMinorProduct (b : m → α) (M : Matrix m m R) : R :=
-  ∏ i, (M.toSquareBlockProp fun j => b j ≤ b i).det
+  ∏ i, (M.toBlock (fun j => b j ≤ b i) (fun j => b j ≤ b i)).det
 
 /-- The defining product formula for the leading block minors. -/
 theorem leadingBlockMinorProduct_def (b : m → α) (M : Matrix m m R) :
-    leadingBlockMinorProduct b M = ∏ i, (M.toSquareBlockProp fun j => b j ≤ b i).det := (rfl)
+    leadingBlockMinorProduct b M =
+      ∏ i, (M.toBlock (fun j => b j ≤ b i) (fun j => b j ≤ b i)).det := (rfl)
 
 /-- The product of the leading block minors commutes with a change of coefficients. -/
 @[simp]
@@ -81,7 +82,7 @@ theorem leadingBlockMinorProduct_mvPolynomialX_eval₂ (b : m → α) (M : Matri
 @[simp]
 theorem isUnit_leadingBlockMinorProduct_iff (b : m → α) (M : Matrix m m R) :
     IsUnit (leadingBlockMinorProduct b M) ↔
-      ∀ i, IsUnit (M.toSquareBlockProp fun j => b j ≤ b i).det := by
+      ∀ i, IsUnit (M.toBlock (fun j => b j ≤ b i) (fun j => b j ≤ b i)).det := by
   classical
   exact IsUnit.prod_univ_iff
 
@@ -120,14 +121,15 @@ instance : Subsingleton (BlockLDU b M) where
 
 /-- Construct the unique block LDU factorization on the leading-minor unit locus. -/
 noncomputable def ofIsUnitLeadingBlockMinors
-    (hM : ∀ i, IsUnit (M.toSquareBlockProp fun j => b j ≤ b i).det) : BlockLDU b M := by
+    (hM : ∀ i, IsUnit (M.toBlock (fun j => b j ≤ b i) (fun j => b j ≤ b i)).det) :
+    BlockLDU b M := by
   apply Classical.choice
   obtain ⟨L, D, U, hL, hD, hD', hU, hdet, h⟩ := (exists_blockLDU_iff M).mp hM
   exact ⟨⟨L, D, U, hL, hD, hD', hU, hdet, h.symm⟩⟩
 
 /-- Each leading block minor of a matrix admitting a block LDU factorization is a unit. -/
 theorem isUnit_det_leadingBlockMinor (F : BlockLDU b M) (i : m) :
-    IsUnit (M.toSquareBlockProp fun j => b j ≤ b i).det :=
+    IsUnit (M.toBlock (fun j => b j ≤ b i) (fun j => b j ≤ b i)).det :=
   (exists_blockLDU_iff M).mpr ⟨F.lower, F.middle, F.upper, F.lower_unitriangular,
     F.middle_triangular, F.middle_triangular_toDual, F.upper_unitriangular,
     F.isUnit_det_middle, F.mul_eq.symm⟩ i
@@ -176,7 +178,7 @@ theorem universalMatrix_apply (i j : m) :
 
 /-- The universal matrix has unit leading block minors. -/
 theorem isUnit_det_leadingBlockMinor_universalMatrix (i : m) :
-    IsUnit ((universalMatrix b).toSquareBlockProp fun j => b j ≤ b i).det := by
+    IsUnit ((universalMatrix b).toBlock (fun j => b j ≤ b i) (fun j => b j ≤ b i)).det := by
   apply (isUnit_leadingBlockMinorProduct_iff b _).mp _ i
   rw [universalMatrix, leadingBlockMinorProduct_map]
   exact IsLocalization.Away.algebraMap_isUnit _

@@ -215,7 +215,7 @@ theorem ContDiffOn.exists_ckHolderSpaceOn_clm_inverse
         ∀ x, g x = (H x).inverse := by
   obtain ⟨r, hr, hrs, hInv, hC, K, hK⟩ :=
     hH.exists_holderOnWith_iteratedFDeriv_clm_inverse hs hα hD hinv
-  obtain ⟨t, ht, htr, g, hg⟩ := hC.exists_ckHolderSpaceOn_ball (ball_mem_nhds _ hr) hα hK
+  obtain ⟨t, ht, htr, g, hg⟩ := hC.exists_ckHolderSpaceOn_ball (ball_mem_nhds _ hr) hK
   exact ⟨t, ht, htr.trans hrs, fun x hx ↦ hInv x (htr hx), g, hg⟩
 
 /-- The actual inverse of a finite-order Hölder local diffeomorphism is locally Hölder of
@@ -308,5 +308,5 @@ theorem OpenPartialHomeomorph.exists_ckHolderSpaceOn_symm
         ∀ x, g x = e.symm x := by
   obtain ⟨r, hr, hrt, hC, K, hK⟩ :=
     e.exists_holderOnWith_iteratedFDeriv_symm ha he hα hs hH hinv
-  obtain ⟨t, ht, htr, g, hg⟩ := hC.exists_ckHolderSpaceOn_ball (ball_mem_nhds _ hr) hα hK
+  obtain ⟨t, ht, htr, g, hg⟩ := hC.exists_ckHolderSpaceOn_ball (ball_mem_nhds _ hr) hK
   exact ⟨t, ht, htr.trans hrt, g, hg⟩

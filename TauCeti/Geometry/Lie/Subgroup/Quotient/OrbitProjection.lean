@@ -48,7 +48,8 @@ over `Q ⧸ G` by copies of the coadjoint orbit of `c`.
 
 * `Subgroup.isSubmersion_orbitRelQuotientMap`, `Subgroup.ker_mfderiv_orbitRelQuotientMap`: the
   projection `M ⧸ K → M ⧸ G` is a submersion whose vertical vectors are the images of the orbit
-  directions of `G`.
+  directions of `G`; `Subgroup.isSubmersion_orbitRelQuotientContinuousMap` is the same statement
+  for its bundled continuous form `Subgroup.orbitRelQuotientContinuousMap`.
 * `Subgroup.existsUnique_mpullback_orbitRelQuotientMk_eq_mextDerivₗ`: descent of `dα` to `M ⧸ K`.
 * `Subgroup.eval₂_mfderiv_orbitRelQuotientMk_fundamentalVectorField`: along the fibres of
   `M ⧸ K → M ⧸ G`, the descended form is `a ⁅ξ, η⁆` on the images of `ξ_M` and `η_M`.
@@ -106,6 +107,19 @@ theorem isSubmersion_orbitRelQuotientMap :
     exact ProperSMul.isSubmersion_quotientMk
   exact IsSubmersion.of_comp hρ hρK.contMDiff Quotient.mk_surjective
     ((hρK.contMDiff_comp_iff Quotient.mk_surjective le_rfl).1 hρ.contMDiff) (by simp)
+
+/-- **The continuous projection `M ⧸ K → M ⧸ G` is a submersion**: as a function it is
+`MulActionHom.orbitRelQuotientMap` (`Subgroup.coe_orbitRelQuotientContinuousMap`), which is a
+submersion by `Subgroup.isSubmersion_orbitRelQuotientMap`. -/
+theorem isSubmersion_orbitRelQuotientContinuousMap :
+    letI : T2Space G := I.t2Space_of_lieGroup ∞
+    letI := ProperSMul.orbitRelQuotientChartedSpace I G I' M
+    letI := orbitRelQuotientChartedSpaceOfIsClosed I I' M hK
+    IsSubmersion
+      𝓘(ℝ, ProperSMul.QuotientModelSpace (Lie.lieSubalgebraOfSubgroup (I := I) K).toSubmodule E')
+      𝓘(ℝ, ProperSMul.QuotientModelSpace E E') ∞ (K.orbitRelQuotientContinuousMap M) := by
+  rw [coe_orbitRelQuotientContinuousMap]
+  exact isSubmersion_orbitRelQuotientMap
 
 /-- **The vertical vectors of `M ⧸ K → M ⧸ G` are the images of the orbit directions.** At
 `ρ_K x`, the kernel of the differential of the projection is the image under `dρ_K` of the orbit

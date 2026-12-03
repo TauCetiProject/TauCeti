@@ -7,7 +7,8 @@ module
 
 public import Mathlib.Algebra.Ring.Periodic
 public import Mathlib.Topology.Order.IntermediateValue
-import Mathlib.Order.Interval.Set.ProjIcc
+import Mathlib.Topology.Order.Compact
+import TauCeti.Topology.Order.ProjIcc
 
 /-!
 # Order consequences of the intermediate value theorem
@@ -38,6 +39,9 @@ A continuous function on `Ioo a b` which lies above `c` just to the right of `a`
 over a densely ordered domain it takes the value `c` there,
 `ContinuousOn.exists_mem_Ioo_eq_and_forall_gt`.
 
+A continuous function on `[a, b]` which starts at or below a level and finishes above it has
+a last crossing, `ContinuousOn.exists_last_eq_of_le_of_lt`.
+
 If `[a, b]` is covered by `P ∪ N`, `a` is adherent to `P` and `b` is not, then some point of
 `[a, b)` adherent to both `P` and `N` is followed by a segment contained in `N`,
 `TauCeti.exists_mem_closure_inter_closure_Ioc_subset`; the mirror image is
@@ -59,6 +63,27 @@ public section
 
 open Filter Set
 open scoped Topology
+
+/-- If a continuous function starts at or below `c` and ends above it, there is a point
+where it equals `c` and stays at or above `c` for the rest of the interval. -/
+theorem ContinuousOn.exists_last_eq_of_le_of_lt {α β : Type*}
+    [ConditionallyCompleteLinearOrder α] [TopologicalSpace α] [OrderTopology α] [DenselyOrdered α]
+    [LinearOrder β] [TopologicalSpace β] [OrderClosedTopology β] {f : α → β} {a b : α} {c : β}
+    (hf : ContinuousOn f (Icc a b)) (hab : a ≤ b) (ha : f a ≤ c) (hb : c < f b) :
+    ∃ t ∈ Icc a b, f t = c ∧ ∀ s ∈ Icc t b, c ≤ f s := by
+  let S := Icc a b ∩ f ⁻¹' Iic c
+  have hS : IsCompact S := isCompact_Icc.of_isClosed_subset
+    (hf.preimage_isClosed_of_isClosed isClosed_Icc isClosed_Iic) inter_subset_left
+  obtain ⟨t, ht, hmax⟩ := hS.exists_isGreatest ⟨a, left_mem_Icc.2 hab, ha⟩
+  have hsub : Icc t b ⊆ Icc a b := Icc_subset_Icc_left ht.1.1
+  obtain ⟨u, hu, huc⟩ := intermediate_value_Icc ht.1.2 (hf.mono hsub) ⟨ht.2, hb.le⟩
+  have hut : u ≤ t := hmax ⟨hsub hu, huc.le⟩
+  have htc : f t = c := le_antisymm hut hu.1 ▸ huc
+  refine ⟨t, ht.1, htc, fun s hs ↦ ?_⟩
+  by_contra! hsc
+  have hst : s = t := le_antisymm (hmax ⟨hsub hs, hsc.le⟩) hs.1
+  rw [hst, htc] at hsc
+  exact lt_irrefl _ hsc
 
 variable {X α : Type*} [TopologicalSpace X] [LinearOrder α] [TopologicalSpace α]
   [OrderClosedTopology α] {s : Set X}
@@ -131,14 +156,7 @@ theorem ContinuousOn.nonneg_or_nonpos_of_monotoneOn_abs
     obtain ⟨x, hx, hnx⟩ := hn
     intro y hy
     by_contra! hpy
-    let p : X → X := fun z ↦ projIcc (min x y) (max x y) min_le_max z
-    have hp (z : X) : p z ∈ uIcc x y :=
-      (projIcc (min x y) (max x y) min_le_max z).property
-    have hfix {z : X} (hz : z ∈ uIcc x y) : p z = z :=
-      congrArg Subtype.val (projIcc_of_mem min_le_max hz)
-    have hpc : Continuous p := by
-      simp only [p, coe_projIcc]
-      exact continuous_const.max (continuous_const.min continuous_id)
+    obtain ⟨p, hpc, hp, hfix⟩ := TauCeti.exists_continuous_retraction_uIcc x y
     have hsub : uIcc x y ⊆ s := hs.ordConnected.uIcc_subset hx hy
     have himage : p '' s = uIcc x y := by
       apply Subset.antisymm

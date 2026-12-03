@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Category.Grp.Colimits
 import Mathlib.Algebra.Category.Grp.FilteredColimits
 import Mathlib.CategoryTheory.Sites.EpiMono
+import Mathlib.Topology.Sheaves.AddCommGrpCat
 public import Mathlib.Algebra.Homology.ShortComplex.Ab
 public import Mathlib.Topology.Sheaves.Abelian
 
@@ -18,8 +19,10 @@ A sequence `F₁ ⟶ F₂ ⟶ F₃` of sheaves of abelian groups on a topologica
 the sequences of sections `F₁(V) ⟶ F₂(V) ⟶ F₃(V)` are exact for the members `V` of a basis of the
 topology (`TopCat.Sheaf.exact_of_isBasis`). Exactness of sheaves is exactness on stalks
 (`TopCat.Sheaf.exact_iff_stalkFunctor_map_exact`), and every stalk is a filtered colimit of
-sections over basic open neighbourhoods. The converse fails: exactness of sheaves only says that
-a section of `F₂` killed by `F₂ ⟶ F₃` comes from `F₁` locally.
+sections over basic open neighbourhoods. The converse fails in general: exactness of sheaves only
+says that a section of `F₂` killed by `F₂ ⟶ F₃` comes from `F₁` locally. It does hold when
+`F₁ ⟶ F₂` is a monomorphism: then the sections of `F₁` over every open are exactly the sections of
+`F₂` killed by `F₂ ⟶ F₃` (`TopCat.Sheaf.range_app_eq_ker_app`).
 
 This is how a sheaf defined as the homology of a complex of sheaves is shown to vanish, for
 instance a higher direct image computed from an injective resolution: it suffices that the
@@ -30,6 +33,8 @@ of the target over an open `Y` lifts near every point, on a member of any set of
 contains a basis of the topology of `Y` (`TopCat.Sheaf.exists_mem_lift_of_epi`). This holds for
 sheaves valued in any concrete category satisfying the hypotheses of Mathlib's
 `CategoryTheory.Sheaf.isLocallySurjective_iff_epi'`, such as sets, abelian groups or modules.
+Conversely, a map of such sheaves which is surjective on the sections over the members of a basis
+is an epimorphism (`TopCat.Sheaf.epi_of_isBasis`).
 
 ## References
 
@@ -78,6 +83,19 @@ theorem exact_of_isBasis (hB : Opens.IsBasis B)
   refine ⟨Presheaf.germ S.X₁.obj W x hxW t, ?_⟩
   rw [Presheaf.stalkFunctor_map_germ_apply, ht, Presheaf.germ_res_apply]
 
+/-- In an exact sequence `F₁ ⟶ F₂ ⟶ F₃` of sheaves of abelian groups whose first map is a
+monomorphism, the sections of `F₁` are the sections of `F₂` killed by `F₂ ⟶ F₃`: over every open
+`U`, the image of `F₁(U) → F₂(U)` is the kernel of `F₂(U) → F₃(U)`. -/
+theorem range_app_eq_ker_app (hS : S.Exact) [Mono S.f] (U : Opens X) :
+    (S.f.hom.app (op U)).hom.range = (S.g.hom.app (op U)).hom.ker := by
+  ext s
+  refine ⟨?_, fun hs ↦ Sheaf.sections_exact_of_left_exact hS inferInstance s hs⟩
+  rintro ⟨t, rfl⟩
+  rw [AddMonoidHom.mem_ker, ← ConcreteCategory.comp_apply, ← NatTrans.comp_app,
+    ← ObjectProperty.FullSubcategory.comp_hom, S.zero]
+  -- the zero morphism of sheaves has the zero map of abelian groups as its components
+  rfl
+
 end Abelian
 
 section ConcreteCategory
@@ -110,6 +128,18 @@ theorem exists_mem_lift_of_epi {Y : Opens X}
   rw [← ConcreteCategory.comp_apply, π.hom.naturality, ConcreteCategory.comp_apply, ht,
     ← ConcreteCategory.comp_apply, ← G.obj.map_comp]
   rfl
+
+/-- Conversely to `TopCat.Sheaf.exists_mem_lift_of_epi`, a map `π : F ⟶ G` of sheaves valued in a
+concrete category `A` as above (for instance sets, abelian groups or modules) is an epimorphism as
+soon as it is surjective on the sections over the members of a basis `B` of the topology. -/
+theorem epi_of_isBasis (hB : Opens.IsBasis B)
+    {F G : CategoryTheory.Sheaf (Opens.grothendieckTopology X) A} (π : F ⟶ G)
+    (h : ∀ V ∈ B, Function.Surjective (π.hom.app (op V))) : Epi π := by
+  have : CategoryTheory.Sheaf.IsLocallySurjective π := ⟨fun {U} s x hx ↦ by
+    obtain ⟨V, hV, hxV, hVU⟩ := (Opens.isBasis_iff_nbhd.1 hB) hx
+    obtain ⟨t, ht⟩ := h V hV (G.obj.map (homOfLE hVU).op s)
+    exact ⟨V, homOfLE hVU, ⟨t, ht⟩, hxV⟩⟩
+  exact (CategoryTheory.Sheaf.isLocallySurjective_iff_epi' _ π).1 this
 
 end ConcreteCategory
 

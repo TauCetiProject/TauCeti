@@ -411,7 +411,7 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_off_finset_pairOfPantsPertur
             (hδt.of_le (by norm_num)) he hA hD' hD'S)
       (T₀ := max T₀ 2)
       (fun p hp q w x hw ↦ pairOfPantsPerturbation_add_eq_smul_endAngularForm
-        (fun z hz ↦ hcore z (hDU hz)) (hs p hp) (ht p hp) ((le_max_right _ _).trans hw) x) hH hHs
+        (fun z hz ↦ hcore z (hDU hz) q) (hs p hp) (ht p hp) ((le_max_right _ _).trans hw) x) hH hHs
       (fun p hp q s t x hs ↦ hJe p hp q s t x ((le_max_left _ _).trans hs)) he he_inj
   simp only [coreOneForm_apply_one, coreOneForm_apply_I] at hconv
   refine ⟨c, hc, δ, hδ, fun p u x E hpA hu hfl hx harea htop ↦ ?_⟩

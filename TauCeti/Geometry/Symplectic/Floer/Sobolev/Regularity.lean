@@ -6,13 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Sobolev.Cylinder.CauchyRiemann
+public import TauCeti.Analysis.Sobolev.Strip.CauchyRiemann
 public import TauCeti.Geometry.Symplectic.Floer.Linearization.Basic
 import TauCeti.Analysis.Sobolev.Cylinder.Periodization
+import TauCeti.Analysis.Sobolev.Cylinder.Regularity
 import TauCeti.Analysis.Sobolev.Cylinder.WeakDeriv
 import TauCeti.Geometry.Symplectic.Hamiltonian.Variation
 
 /-!
-# Floer cylinders in `W^{1,p}` are smooth
+# Regularity of Floer cylinders, and of Floer strips in the interior, in `W^{1,p}`
 
 Let `(V, ω)` be a finite-dimensional symplectic vector space, `J_z` a family of almost complex
 structures on `V` and `K = Ks ds + Kt dt` a Hamiltonian perturbation, all of period one in `t`.
@@ -37,6 +39,26 @@ equation is the quasilinear equation `∂s u + A(z, u) ∂t u + G(z, u) = 0` wit
 `G = -X_Ks - J X_Kt`, so this is
 `TauCeti.CylinderSobolev.contDiff_add_continuousValue_of_ae_eq_zero`.
 
+Conversely, a classical solution `u'` of period one in `t` is a weak solution of this form around
+any differentiable reference map `w` of period one in `t`, as soon as `u' - w` defines an element
+of `W^{1,p}`: if `x ∈ W^{1,p}` has the jet of `u' - w` almost everywhere on the strip, its
+continuous representative is `u' - w` and `w + x` solves the Floer equation weakly
+(`TauCeti.SymplecticForm.ae_floer_add_of_floerOperator_eq_zero`). If `u' - w` is `C²` with
+`‖jet (u' - w) (s, t)‖ ≤ g s` and `g ∈ Lᵖ(ℝ)`, such an `x` exists, of norm at most `‖g‖_{Lᵖ}`
+(`TauCeti.SymplecticForm.exists_norm_le_ae_floer_add_of_floerOperator_eq_zero`). This is how
+classical Floer cylinders that are pointwise close to a reference map, such as a pre-glued map,
+enter the Newton iteration and the gluing theorems.
+
+**Floer strips.** On the strip `ℝ × [0, 1]`, increments are sought in the Sobolev space
+`W^{1,p}_F(ℝ × [0, 1], V)` with boundary values in subspaces `F₀` and `F₁`
+(`TauCeti.StripSobolev.W1p`), whose value has the continuous representative
+`TauCeti.StripSobolev.continuousValueIccExtend F₀ F₁ p x`. No periodicity in `t` is assumed here.
+A weak solution `u = w + ξ` of the Floer equation, with `J(z, u z)² = -1`, is of class `C^ℓ` on the
+open strip `ℝ × (0, 1)` when `w` and `J` are of class `C^ℓ` and `Ks`, `Kt` of class `C^(ℓ+1)` there
+(`TauCeti.SymplecticForm.contDiffOn_add_continuousValueIccExtend_of_ae_floer`). This is interior
+regularity, which does not use the boundary conditions; regularity up to the boundary is not
+claimed.
+
 ## References
 
 * A. Floer, H. Hofer and D. Salamon, *Transversality in elliptic Morse theory for the symplectic
@@ -47,13 +69,13 @@ equation is the quasilinear equation `∂s u + A(z, u) ∂t u + G(z, u) = 0` wit
 
 public section
 
-open MeasureTheory Filter
+open MeasureTheory Filter Set
 open scoped ENNReal NNReal
 
 namespace TauCeti.SymplecticForm
 
 open CylinderSobolev
-open StripSobolev (stripMeasure)
+open StripSobolev (stripMeasure jet jet_apply)
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
   {p : ℝ≥0∞} [Fact (1 ≤ p)]
@@ -158,5 +180,108 @@ theorem floerOperator_add_continuousValue_eq_zero_of_ae_floer (ω : SymplecticFo
   -- Almost everywhere on the strip, hence on the plane by periodicity, hence everywhere.
   have hvol := ae_of_ae_stripMeasure_of_periodic (fun s t ↦ by rw [hFper]) hstrip
   exact congrFun ((hFc.ae_eq_iff_eq volume continuous_const).1 hvol) z
+
+/-- **Classical Floer cylinders are weak solutions.** Let `2 < p < ∞`, let `w` and `u'` be
+differentiable maps of period one in `t`, and let `ξ ∈ W^{1,p}(ℝ × S¹, V)` have the jet of `u' - w`
+almost everywhere on the strip. If `u'` solves the Floer equation
+`∂s u' - X_{K_s}(u') + J(u') (∂t u' - X_{K_t}(u')) = 0` on the strip `ℝ × [0, 1]`, then `w + ξ`
+solves it weakly, with the continuous representative of `ξ` and its weak derivatives. -/
+theorem ae_floer_add_of_floerOperator_eq_zero (ω : SymplecticForm V) (hp : 2 < p) (hpt : p ≠ ∞)
+    {J : ℝ × ℝ → V → V →L[ℝ] V} {Ks Kt : ℝ × ℝ → V → ℝ} {w u' : ℝ × ℝ → V}
+    (hw : Differentiable ℝ w) (hu' : Differentiable ℝ u') (hwp : ∀ s t, w (s, t + 1) = w (s, t))
+    (hup : ∀ s t, u' (s, t + 1) = u' (s, t))
+    (hF : ∀ z ∈ univ ×ˢ Icc (0 : ℝ) 1, ω.floerOperator J Ks Kt u' z = 0)
+    {ξ : CylinderSobolev.W1p V p}
+    (hξ : (ξ : Lp (V × V × V) p stripMeasure) =ᵐ[stripMeasure] jet (u' - w)) :
+    ∀ᵐ z ∂stripMeasure,
+      fderiv ℝ w z (1, 0) + ((ξ : Lp (V × V × V) p stripMeasure) z).2.1 -
+          ω.hamiltonianVectorField (Ks z) (w z + continuousValue p ξ z) +
+        J z (w z + continuousValue p ξ z)
+          (fderiv ℝ w z (0, 1) + ((ξ : Lp (V × V × V) p stripMeasure) z).2.2 -
+            ω.hamiltonianVectorField (Kt z) (w z + continuousValue p ξ z)) = 0 := by
+  -- The continuous representative of `ξ` is `u' - w`.
+  have hcv : ⇑(continuousValue p ξ) = u' - w :=
+    coe_continuousValue_eq_of_ae_eq_jet hp hpt (hu'.continuous.sub hw.continuous)
+      (fun s t ↦ by simp only [Pi.sub_apply, hup, hwp]) ξ hξ
+  filter_upwards [hξ, ae_restrict_mem (MeasurableSet.univ.prod measurableSet_Icc)] with z hz hzS
+  have h := hF z hzS
+  rw [floerOperator_def, stdComplexLineReal_eq, stdComplexLineImag_eq] at h
+  rw [hcv, hz, jet_apply, fderiv_sub (hu' z) (hw z)]
+  simpa only [Pi.sub_apply, sub_apply, add_sub_cancel] using h
+
+/-- **Classical Floer cylinders within a pointwise bound are weak solutions in a `W^{1,p}` ball.**
+Let `2 < p < ∞`, let `w` and `u'` be maps of period one in `t`, with `w` differentiable and
+`u' - w` of class `C²`, and let `u'` solve the Floer equation on the strip. If the jet of `u' - w`
+is bounded by `‖jet (u' - w) (s, t)‖ ≤ g s` for `t ∈ [0, 1]`, with `g ∈ Lᵖ(ℝ)`, then `u' = w + ξ`
+for some `ξ ∈ W^{1,p}(ℝ × S¹, V)` of norm at most `‖g‖_{Lᵖ}`, whose continuous representative is
+`u' - w`, and `w + ξ` solves the Floer equation weakly. -/
+theorem exists_norm_le_ae_floer_add_of_floerOperator_eq_zero (ω : SymplecticForm V) (hp : 2 < p)
+    (hpt : p ≠ ∞) {J : ℝ × ℝ → V → V →L[ℝ] V} {Ks Kt : ℝ × ℝ → V → ℝ} {w u' : ℝ × ℝ → V}
+    (hw : Differentiable ℝ w) (hd : ContDiff ℝ 2 (u' - w))
+    (hwp : ∀ s t, w (s, t + 1) = w (s, t)) (hup : ∀ s t, u' (s, t + 1) = u' (s, t))
+    (hF : ∀ z ∈ univ ×ˢ Icc (0 : ℝ) 1, ω.floerOperator J Ks Kt u' z = 0) {g : ℝ → ℝ}
+    (hg : MemLp g p volume) (hug : ∀ s, ∀ t ∈ Icc (0 : ℝ) 1, ‖jet (u' - w) (s, t)‖ ≤ g s) :
+    ∃ ξ : CylinderSobolev.W1p V p, ‖ξ‖ ≤ (eLpNorm g p volume).toReal ∧
+      ⇑(continuousValue p ξ) = u' - w ∧
+      ∀ᵐ z ∂stripMeasure,
+        fderiv ℝ w z (1, 0) + ((ξ : Lp (V × V × V) p stripMeasure) z).2.1 -
+            ω.hamiltonianVectorField (Ks z) (w z + continuousValue p ξ z) +
+          J z (w z + continuousValue p ξ z)
+            (fderiv ℝ w z (0, 1) + ((ξ : Lp (V × V × V) p stripMeasure) z).2.2 -
+              ω.hamiltonianVectorField (Kt z) (w z + continuousValue p ξ z)) = 0 := by
+  have hper (s t : ℝ) : (u' - w) (s, t + 1) = (u' - w) (s, t) := by
+    simp only [Pi.sub_apply, hup, hwp]
+  obtain ⟨hj, hmem, hnorm⟩ := exists_mem_W1p_norm_le hpt hd hper hg hug
+  have hξ : ((⟨_, hmem⟩ : CylinderSobolev.W1p V p) : Lp (V × V × V) p stripMeasure) =ᵐ[stripMeasure]
+      jet (u' - w) := hj.coeFn_toLp
+  have hu' : Differentiable ℝ u' := by
+    simpa only [sub_add_cancel] using (hd.differentiable two_ne_zero).add hw
+  exact ⟨⟨_, hmem⟩, hnorm, coe_continuousValue_eq_of_ae_eq_jet hp hpt hd.continuous hper _ hξ,
+    ae_floer_add_of_floerOperator_eq_zero ω hp hpt hw hu' hwp hup hF hξ⟩
+
+/-! ### Floer strips -/
+
+/-- **Floer strips in `W^{1,p}` are regular in the interior.** Let `2 < p < ∞` and `ℓ ≤ ∞`, let
+`w` be of class `C^ℓ` on the open strip `ℝ × (0, 1)`, and let the family of complex structures `J`
+be of class `C^ℓ` and the Hamiltonians `Ks`, `Kt` of class `C^(ℓ+1)`, jointly in `(z, x)` for `z`
+in the open strip. If
+`x = (ξ, ξ_s, ξ_t) ∈ W^{1,p}_F(ℝ × [0, 1], V)` and `u = w + ξ`, with `ξ` its continuous
+representative, satisfies `J(z, u z)² = -1` and the Floer equation
+`∂s w + ξ_s - X_Ks(u) + J(z, u) (∂t w + ξ_t - X_Kt(u)) = 0` almost everywhere on the strip, then
+`u` is of class `C^ℓ` on the open strip. -/
+theorem contDiffOn_add_continuousValueIccExtend_of_ae_floer (ω : SymplecticForm V) (hp : 2 < p)
+    (hpt : p ≠ ∞) {ℓ : ℕ∞} {J : ℝ × ℝ → V → V →L[ℝ] V} {Ks Kt : ℝ × ℝ → V → ℝ}
+    (hJ : ContDiffOn ℝ ℓ (fun y : (ℝ × ℝ) × V ↦ J y.1 y.2) ((univ ×ˢ Ioo 0 1) ×ˢ univ))
+    (hKs : ContDiffOn ℝ (ℓ + 1) (Function.uncurry Ks) ((univ ×ˢ Ioo 0 1) ×ˢ univ))
+    (hKt : ContDiffOn ℝ (ℓ + 1) (Function.uncurry Kt) ((univ ×ˢ Ioo 0 1) ×ˢ univ))
+    {w : ℝ × ℝ → V} (hw : ContDiffOn ℝ ℓ w (univ ×ˢ Ioo 0 1)) {F₀ F₁ : Submodule ℝ V}
+    (x : StripSobolev.W1p F₀ F₁ p)
+    (hJ2 : ∀ᵐ z ∂stripMeasure, J z (w z + StripSobolev.continuousValueIccExtend F₀ F₁ p x z) *
+      J z (w z + StripSobolev.continuousValueIccExtend F₀ F₁ p x z) = -1)
+    (h : ∀ᵐ z ∂stripMeasure,
+      fderiv ℝ w z (1, 0) + ((x : Lp (V × V × V) p stripMeasure) z).2.1 -
+          ω.hamiltonianVectorField (Ks z)
+            (w z + StripSobolev.continuousValueIccExtend F₀ F₁ p x z) +
+        J z (w z + StripSobolev.continuousValueIccExtend F₀ F₁ p x z)
+          (fderiv ℝ w z (0, 1) + ((x : Lp (V × V × V) p stripMeasure) z).2.2 -
+            ω.hamiltonianVectorField (Kt z)
+              (w z + StripSobolev.continuousValueIccExtend F₀ F₁ p x z)) = 0) :
+    ContDiffOn ℝ ℓ (fun z ↦ w z + StripSobolev.continuousValueIccExtend F₀ F₁ p x z)
+      (univ ×ˢ Ioo 0 1) := by
+  -- The Hamiltonian vector fields are of class `C^ℓ` where `Ks` and `Kt` are of class `C^(ℓ+1)`.
+  have hS : IsOpen (((univ : Set ℝ) ×ˢ Ioo (0 : ℝ) 1) ×ˢ (univ : Set V)) :=
+    (isOpen_univ.prod isOpen_Ioo).prod isOpen_univ
+  have hX {K : ℝ × ℝ → V → ℝ}
+      (hK : ContDiffOn ℝ (ℓ + 1) (Function.uncurry K) ((univ ×ˢ Ioo 0 1) ×ˢ univ)) :
+      ContDiffOn ℝ ℓ (fun y : (ℝ × ℝ) × V ↦ ω.hamiltonianVectorField (K y.1) y.2)
+        ((univ ×ˢ Ioo 0 1) ×ˢ univ) := fun y hy ↦
+    (ω.contDiffAt_hamiltonianVectorField_uncurry
+      ((hK y hy).contDiffAt (hS.mem_nhds hy))).contDiffWithinAt
+  refine StripSobolev.contDiffOn_add_continuousValueIccExtend_of_ae_eq_zero hp hpt hw hJ
+    (G := fun z v ↦ -ω.hamiltonianVectorField (Ks z) v - J z v (ω.hamiltonianVectorField (Kt z) v))
+    ((hX hKs).neg.sub (hJ.clm_apply (hX hKt))) x hJ2 ?_
+  filter_upwards [h] with z hz
+  rw [← hz, map_sub]
+  abel
 
 end TauCeti.SymplecticForm

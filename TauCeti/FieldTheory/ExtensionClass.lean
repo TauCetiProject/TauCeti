@@ -9,6 +9,7 @@ public import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 public import TauCeti.FieldTheory.Galois.Restriction
 import Mathlib.GroupTheory.Index
 import TauCeti.Algebra.Algebra.Equiv
+import TauCeti.FieldTheory.IntermediateField.Isomorphic
 import TauCeti.RingTheory.Finiteness.Basic
 
 /-!
@@ -73,16 +74,11 @@ universe u v w
 
 namespace TauCeti
 
-/-- Setoid of `K`-algebra isomorphism on finite intermediate fields of `AlgebraicClosure K`. -/
-private def finiteIntermediateFieldSetoid (K : Type u) [Field K] :
-    Setoid {M : IntermediateField K (AlgebraicClosure K) // Module.Finite K M} where
-  r M₁ M₂ := Nonempty (M₁.val ≃ₐ[K] M₂.val)
-  iseqv := ⟨fun _ ↦ ⟨.refl⟩, fun ⟨e⟩ ↦ ⟨e.symm⟩, fun ⟨e₁⟩ ⟨e₂⟩ ↦ ⟨e₁.trans e₂⟩⟩
-
 /-- The type of `K`-isomorphism classes of finite field extensions of `K`, realized as the quotient
 of the finite intermediate fields of `AlgebraicClosure K` by `K`-algebra equivalence. -/
 def FiniteExtensionClass (K : Type u) [Field K] : Type u :=
-  Quotient (finiteIntermediateFieldSetoid K)
+  Quotient ((IntermediateField.algEquivSetoid K (AlgebraicClosure K)).comap
+    (Subtype.val (p := fun M : IntermediateField K (AlgebraicClosure K) ↦ Module.Finite K M)))
 
 namespace FiniteExtensionClass
 
@@ -94,7 +90,7 @@ variable (K) in
 /-- The `K`-isomorphism class of a finite field extension `L/K` in any universe. -/
 def mk (L : Type v) [Field L] [Algebra K L] [Module.Finite K L] : FiniteExtensionClass K :=
   let ι : L →ₐ[K] AlgebraicClosure K := IsAlgClosed.lift
-  Quotient.mk (finiteIntermediateFieldSetoid K)
+  Quotient.mk ((IntermediateField.algEquivSetoid K (AlgebraicClosure K)).comap Subtype.val)
     ⟨ι.fieldRange, Module.Finite.equiv ι.equivFieldRange.toLinearEquiv⟩
 
 variable (K) in
@@ -116,8 +112,9 @@ theorem mk_eq_mk_iff (L₁ : Type v) (L₂ : Type w)
     mk K L₁ = mk K L₂ ↔ Nonempty (L₁ ≃ₐ[K] L₂) := by
   let ι₁ : L₁ →ₐ[K] AlgebraicClosure K := IsAlgClosed.lift
   let ι₂ : L₂ →ₐ[K] AlgebraicClosure K := IsAlgClosed.lift
-  refine Quotient.eq.trans ⟨fun ⟨e⟩ ↦ ⟨ι₁.equivFieldRange.trans (e.trans ι₂.equivFieldRange.symm)⟩,
-    fun ⟨e⟩ ↦ ⟨ι₁.equivFieldRange.symm.trans (e.trans ι₂.equivFieldRange)⟩⟩
+  refine Quotient.eq.trans <| IntermediateField.algEquivSetoid_apply.trans
+    ⟨fun ⟨e⟩ ↦ ⟨ι₁.equivFieldRange.trans (e.trans ι₂.equivFieldRange.symm)⟩,
+      fun ⟨e⟩ ↦ ⟨ι₁.equivFieldRange.symm.trans (e.trans ι₂.equivFieldRange)⟩⟩
 
 /-- Induction principle for `FiniteExtensionClass K` in terms of finite intermediate fields of
 `AlgebraicClosure K`. -/
@@ -128,8 +125,8 @@ theorem induction_on_intermediateField {motive : FiniteExtensionClass K → Prop
     motive c := by
   refine Quotient.inductionOn c fun ⟨M, hM⟩ ↦ ?_
   let ι : M →ₐ[K] AlgebraicClosure K := IsAlgClosed.lift
-  have hmk : Quotient.mk (finiteIntermediateFieldSetoid K) ⟨M, hM⟩ = mk K M :=
-    Quotient.sound ⟨ι.equivFieldRange⟩
+  have hmk : Quotient.mk _ ⟨M, hM⟩ = mk K M :=
+    Quotient.sound <| IntermediateField.algEquivSetoid_apply.2 ⟨ι.equivFieldRange⟩
   exact hmk ▸ @h M hM
 
 /-- Induction principle for `FiniteExtensionClass K` in terms of finite field extensions in
@@ -153,8 +150,9 @@ def lift {α : Sort*}
     (hf : ∀ (L₁ L₂ : Type u) [Field L₁] [Algebra K L₁] [Module.Finite K L₁]
       [Field L₂] [Algebra K L₂] [Module.Finite K L₂], (L₁ ≃ₐ[K] L₂) → f L₁ = f L₂)
     (c : FiniteExtensionClass K) : α :=
-  Quotient.liftOn c (fun M ↦ @f M.val _ _ M.property) fun M₁ M₂
-      ⟨e⟩ ↦ @hf M₁.val M₂.val _ _ M₁.property _ _ M₂.property e
+  Quotient.liftOn c (fun M ↦ @f M.val _ _ M.property) fun M₁ M₂ h ↦
+    let ⟨e⟩ := IntermediateField.algEquivSetoid_apply.1 h
+    @hf M₁.val M₂.val _ _ M₁.property _ _ M₂.property e
 
 /-- Evaluating `FiniteExtensionClass.lift` on `mk K L` recovers the value on `L`. -/
 @[simp]
@@ -351,7 +349,7 @@ private def mapAux (e : F₁ ≃+* F₂) (c : FiniteExtensionClass F₁) : Finit
       have : Module.Finite F₂ L₁ := .compHom_of_surjective e.symm.toRingHom e.symm.surjective
       have : Module.Finite F₂ L₂ := .compHom_of_surjective e.symm.toRingHom e.symm.surjective
       exact (mk_eq_mk_iff L₁ L₂).2
-        ⟨AlgEquiv.ofRingEquiv (f := eL.toRingEquiv) fun b ↦ by
+        ⟨AlgEquiv.ofCommutes (e := eL.toRingEquiv) fun b ↦ by
           simp [Algebra.compHom_algebraMap_apply, eL.commutes]⟩
 
 private theorem mapAux_mk_eq_mk_iff (e : F₁ ≃+* F₂)
@@ -373,7 +371,7 @@ private theorem mapAux_mk_eq_mk_iff (e : F₁ ≃+* F₂)
         = β (algebraMap F₂ M₁ (e a)) := by simp [Algebra.compHom_algebraMap_apply, α.commutes]
       _ = algebraMap F₂ L₂ (e a) := β.commutes (e a)
   · rintro ⟨φ, hφ⟩
-    refine ⟨AlgEquiv.ofRingEquiv (f := α.symm.toRingEquiv.trans φ) fun b ↦ ?_⟩
+    refine ⟨AlgEquiv.ofCommutes (e := α.symm.toRingEquiv.trans φ) fun b ↦ ?_⟩
     simp [Algebra.compHom_algebraMap_apply, hφ]
 
 private theorem mapAux_refl {F : Type u} [Field F] (c : FiniteExtensionClass F) :
@@ -508,7 +506,7 @@ theorem smul_mk_eq_mk_iff (τ : F ≃ₐ[R] F) {L₁ L₂ : Type*}
     τ • mk F L₁ = mk F L₂ ↔
       ∃ e : L₁ ≃ₐ[R] L₂, ∀ a : F, e (algebraMap F L₁ a) = algebraMap F L₂ (τ a) := by
   rw [smul_def, mapEquiv_mk_eq_mk_iff]
-  refine ⟨fun ⟨φ, hφ⟩ ↦ ⟨AlgEquiv.ofRingEquiv (f := φ) fun r ↦ ?_, hφ⟩,
+  refine ⟨fun ⟨φ, hφ⟩ ↦ ⟨AlgEquiv.ofCommutes (e := φ) fun r ↦ ?_, hφ⟩,
     fun ⟨e, he⟩ ↦ ⟨e.toRingEquiv, he⟩⟩
   rw [IsScalarTower.algebraMap_apply R F L₁, hφ, AlgEquiv.coe_toRingEquiv, τ.commutes,
     ← IsScalarTower.algebraMap_apply R F L₂]

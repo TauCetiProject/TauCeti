@@ -9,6 +9,7 @@ public import TauCeti.Combinatorics.Quiver.TotalPath
 public import TauCeti.RepresentationTheory.Quiver.Acyclic.Basic
 public import TauCeti.RepresentationTheory.Quiver.Reflection.Basic
 public import Mathlib.Data.Fintype.BigOperators
+import Mathlib.Basic.Finite.Sum
 
 /-!
 # The generalized Kronecker quiver
@@ -381,6 +382,10 @@ theorem totalPath_eq_or (x : Quiver.TotalPath (Kronecker A)) :
       cases b
       · exact Or.inl (totalPathEquivArrowSumBool.injective (by simpa using h))
       · exact Or.inr (Or.inr (totalPathEquivArrowSumBool.injective (by simpa using h)))
+
+/-- A generalized Kronecker quiver with finitely many arrows has finitely many paths. -/
+instance instFiniteTotalPath [Finite A] : Finite (Quiver.TotalPath (Kronecker A)) :=
+  Finite.of_equiv (A ⊕ Bool) totalPathEquivArrowSumBool.symm
 
 noncomputable instance instFintypePath [Fintype A] : ∀ a b : Kronecker A, Fintype (Path a b)
   | .src, .src => Unique.fintype

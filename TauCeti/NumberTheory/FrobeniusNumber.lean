@@ -23,7 +23,9 @@ the submonoid it generates at most by the element `0`.
 For its use in the theory of aperiodic chains, see J. R. Norris, *Markov Chains* (1997), §1.8.
 
 For two coprime generators, `Nat.Coprime.exists_le_and_eq_add_mul` shifts the conductor bound
-in `Nat.exists_add_mul_eq_of_gcd_dvd_of_mul_pred_le` to impose lower bounds on both coefficients.
+in `Nat.exists_add_mul_eq_of_gcd_dvd_of_mul_pred_le` to impose lower bounds on both coefficients,
+and `Nat.Coprime.dvd_sub_of_mul_add_mul_eq` says that two representations `q * i + h * j` of the
+same number have second coefficients differing by a multiple of `q`.
 -/
 
 public section
@@ -41,6 +43,15 @@ theorem Coprime.exists_le_and_eq_add_mul {q h m r s : ℕ} (hqh : q.Coprime h)
     (by simp [hqh.gcd_eq_one]) (by simp only [Nat.pred_eq_sub_one]; omega)
   refine ⟨a + r, b + s, Nat.le_add_left _ _, Nat.le_add_left _ _, ?_⟩
   rw [Nat.add_mul, Nat.add_mul]
+  omega
+
+/-- For coprime `q` and `h`, two representations `q * i + h * j = q * i' + h * j'` with `j ≤ j'`
+have `q ∣ j' - j`. -/
+theorem Coprime.dvd_sub_of_mul_add_mul_eq {q h i j i' j' : ℕ} (hqh : q.Coprime h)
+    (heq : q * i + h * j = q * i' + h * j') (hj : j ≤ j') : q ∣ j' - j := by
+  refine hqh.dvd_of_dvd_mul_left ⟨i - i', ?_⟩
+  rw [Nat.mul_sub, Nat.mul_sub]
+  have : h * j ≤ h * j' := Nat.mul_le_mul_left h hj
   omega
 
 variable {s : Set ℕ}

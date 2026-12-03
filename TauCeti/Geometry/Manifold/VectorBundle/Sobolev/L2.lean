@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.Measure.SmoothDensity
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Completion
 public import TauCeti.MeasureTheory.Function.LpSection.Dense
 import TauCeti.Geometry.Manifold.Sobolev.L2
+import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Smooth
 
 /-!
 # The Sobolev space `H⁰(M; E)` of a compact manifold is `L²(M; E)`
@@ -39,9 +40,11 @@ sections are taken, so this isomorphism lets pseudodifferential operators betwee
 act on the spaces `H^s(M; E)` (`TauCeti.sectionChartSobolevExtension`), be read as operators in
 `L²(E, μ)`. For `s ≥ 0` the space `H^s(M; E)` is a subspace of `L²(E, μ)`
 (`TauCeti.sectionChartSobolevToLpSection`, injective by
-`TauCeti.sectionChartSobolevToLpSection_injective`), and if `Q` is a formal adjoint of `P` for `μ`
-and the fibre metrics, then any extensions of `P` and `Q` to the Sobolev scale are adjoint for
-the `L²` inner product
+`TauCeti.sectionChartSobolevToLpSection_injective`), and the smooth sections are exactly the
+elements of `L²(E, μ)` lying in all of them
+(`TauCeti.exists_toLp_eq_iff_forall_mem_range_sectionChartSobolevToLpSection`). If `Q` is a
+formal adjoint of `P` for `μ` and the fibre metrics, then any extensions of `P` and `Q` to the
+Sobolev scale are adjoint for the `L²` inner product
 (`TauCeti.inner_sectionChartSobolevToLpSection_eq_of_forall_integral_inner_eq`).
 
 ## The argument
@@ -67,6 +70,8 @@ reading `ψᵢ · (fᵢₖ ∘ eᵢ⁻¹)` (`TauCeti.exists_eLpNorm_cutoffPushfo
   extending the identity of smooth sections
   (`TauCeti.sectionChartSobolevSpaceZeroEquivLpSection_toSectionChartSobolevSpace`).
 * `TauCeti.sectionChartSobolevToLpSection`: the injection `H^s(M; E) → L²(E, μ)` for `s ≥ 0`.
+* `TauCeti.exists_toLp_eq_iff_forall_mem_range_sectionChartSobolevToLpSection`: the sections of
+  `L²` lying in every `H^s(M; E)` are the smooth ones.
 * `TauCeti.isCompactOperator_sectionChartSobolevToLpSection`: for `s > 0` it is compact.
 * `TauCeti.inner_sectionChartSobolevToLpSection_eq_of_forall_integral_inner_eq`: extensions of
   formally adjoint operators between bundles are adjoint in `L²`.
@@ -360,6 +365,26 @@ theorem range_sectionChartSobolevToLpSection_congr {s s' : ℝ} (h : s = s') (hs
       range (sectionChartSobolevToLpSection μ he ψ t ρ hρ b hμ hψ hρψ hs') := by
   subst h
   rfl
+
+/-- **Smooth sections are the elements of every Sobolev space.** An element of `L²(E, μ)` is the
+class of a smooth section of `E` exactly when it lies in the image of `H^s(M; E)` for every
+`s ≥ 0`. This is the bundle form of `TauCeti.exists_toLp_eq_iff_forall_mem_range_chartSobolevToLp`.
+-/
+theorem exists_toLp_eq_iff_forall_mem_range_sectionChartSobolevToLpSection
+    (f : LpSection ℂ V E 2 μ) :
+    (∃ u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯, ContMDiffSection.toLp 2 μ u = f) ↔
+      ∀ s (hs : 0 ≤ s),
+        f ∈ range (sectionChartSobolevToLpSection μ he ψ t ρ hρ b hμ hψ hρψ hs) := by
+  refine ⟨fun ⟨u, hu⟩ s hs ↦ ⟨toSectionChartSobolevSpace he ψ t ρ hρ b s u, by
+    rw [sectionChartSobolevToLpSection_toSectionChartSobolevSpace, hu]⟩, fun hf ↦ ?_⟩
+  set J := sectionChartSobolevSpaceZeroEquivLpSection μ he ψ t ρ hρ b hμ hψ hρψ
+  -- The element `J⁻¹ f` of `H⁰(M; E)` lifts to every higher order, so it is smooth.
+  obtain ⟨u, hu⟩ := (mem_range_toSectionChartSobolevSpace_iff hψ hρψ (J.symm f)).2 fun a ha ↦ by
+    obtain ⟨y, rfl⟩ := hf a ha
+    exact ⟨y, by rw [sectionChartSobolevToLpSection_apply, ContinuousLinearEquiv.symm_apply_apply]⟩
+  refine ⟨u, ?_⟩
+  rw [← sectionChartSobolevSpaceZeroEquivLpSection_toSectionChartSobolevSpace he ψ t ρ hρ b hμ hψ
+    hρψ u, hu, ContinuousLinearEquiv.apply_symm_apply]
 
 /-- **The Rellich theorem in `L²`.** For `s > 0`, the inclusion `H^s(M; E) ⊆ L²(E, μ)` is a compact
 operator. -/

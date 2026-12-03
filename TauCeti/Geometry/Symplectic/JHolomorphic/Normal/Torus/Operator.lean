@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Algebra.Quotient
 public import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.Trivial.Basic
+public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.Exponent
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.Fredholm
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.Regularity
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.PhaseFrame
@@ -51,8 +52,16 @@ compact (`TauCeti.FiniteBundleAtlas.nonempty`), for instance when `Λ` is a full
 `TauCeti.torusCauchyRiemannSobolevL` is the realization
 `W^{1,p}(C, ℂ) → Lᵖ(C, Λ^{0,1})` of `D`. For `1 < p < ∞`:
 
+* with zero coefficients it is the realization of `∂bar` on functions
+  (`TauCeti.torusCauchyRiemannSobolevL_zero_eq_sobolevL_dbarFunction`);
 * it is Fredholm (`TauCeti.isFredholm_torusCauchyRiemannSobolevL`), and its index does not depend
   on the coefficients (`TauCeti.index_torusCauchyRiemannSobolevL_eq`);
+* for real `t` the realization with coefficient `t μ` is the point at `t` of the segment from the
+  realization with `μ = 0` to that with `μ` (`TauCeti.torusCauchyRiemannSobolevL_ofReal_mul`);
+* for `p ≤ p'` it commutes with lowering the exponent
+  (`TauCeti.torusCauchyRiemannSobolevL_ofExponentLEL`), and a `W^{1,p}` section with image in
+  `L^{p'}` is a `W^{1,p'}` section
+  (`TauCeti.exists_ofExponentLEL_eq_of_torusCauchyRiemannSobolevL_eq`);
 * its kernel embeds into the `Λ`-periodic solutions of `∂bar v + ν v + μ conj v = 0` on `ℂ` by
   lifting (`TauCeti.kerTorusCauchyRiemannSobolevLLift`,
   `TauCeti.kerTorusCauchyRiemannSobolevLLift_injective`), with image exactly the `C¹` periodic
@@ -276,6 +285,22 @@ theorem torusCauchyRiemannSobolevL_def :
         (contMDiffCovariantDerivativeOn_torusCauchyRiemannOperator le_rfl hν hμ) volume p :=
   (rfl)
 
+/-- With both coefficients zero, the realization on any finite atlas is the realization of the
+canonical Dolbeault operator `∂bar` on functions
+(`TauCeti.SmoothAlmostComplexStructure.dbarFunction`), at every exponent. -/
+theorem torusCauchyRiemannSobolevL_zero_eq_sobolevL_dbarFunction :
+    torusCauchyRiemannSobolevL A (ν := fun _ ↦ 0) (μ := fun _ ↦ 0)
+      contMDiff_const contMDiff_const p =
+    ((ofComplexManifold ℂ (ℂ ⧸ Λ)).isRealCauchyRiemannOperator_dbarFunction (F := ℂ)).sobolevL A
+      ((ofComplexManifold ℂ (ℂ ⧸ Λ)).contMDiffCovariantDerivativeOn_dbarFunction (F := ℂ) le_rfl)
+      volume p := by
+  rw [torusCauchyRiemannSobolevL_def]
+  refine IsRealCauchyRiemannOperator.sobolevL_congr_of_eq A _ _ volume p _ _ ?_
+  funext σ x
+  refine ContinuousLinearMap.ext fun v ↦
+    (torusCauchyRiemannOperator_apply (ν := fun _ ↦ 0) (μ := fun _ ↦ 0) σ x (v : ℂ)).trans ?_
+  simp only [zero_mul, add_zero]
+
 /-- **The normal operator of a torus is Fredholm** on `W^{1,p}`, `1 < p < ∞`
 (`TauCeti.IsRealCauchyRiemannOperator.isFredholm_sobolevL`). -/
 theorem isFredholm_torusCauchyRiemannSobolevL (hp : 1 < p) (hp_top : p ≠ ⊤) :
@@ -292,6 +317,45 @@ theorem index_torusCauchyRiemannSobolevL_eq {ν' μ' : ℂ ⧸ Λ → ℂ}
       (torusCauchyRiemannSobolevL A hν hμ p).index := by
   rw [torusCauchyRiemannSobolevL_def, torusCauchyRiemannSobolevL_def]
   exact IsRealCauchyRiemannOperator.index_sobolevL_eq A _ _ _ _ hp hp_top
+
+/-- **The realizations commute with lowering the exponent**: for `p ≤ p'`, the realization at
+`p` of the `W^{1,p}` copy of a `W^{1,p'}` section is the `Lᵖ` copy of its realization at `p'`
+(`TauCeti.IsRealCauchyRiemannOperator.sobolevL_ofExponentLEL`). -/
+theorem torusCauchyRiemannSobolevL_ofExponentLEL {p' : ℝ≥0∞} [Fact (1 ≤ p')] (hpp' : p ≤ p')
+    (w : SobolevSection A volume p' 1) :
+    torusCauchyRiemannSobolevL A hν hμ p (A.sectionChartData.ofExponentLEL volume 1 hpp' w) =
+      zeroOneOfExponentLEL A volume 0 hpp' (torusCauchyRiemannSobolevL A hν hμ p' w) := by
+  rw [torusCauchyRiemannSobolevL_def, torusCauchyRiemannSobolevL_def]
+  exact IsRealCauchyRiemannOperator.sobolevL_ofExponentLEL A _ _ volume hpp' w
+
+/-- **Regularity for the exponent.** For `1 < p ≤ p' < ∞`, a `W^{1,p}` section `ξ` whose image
+under the normal operator lies in `L^{p'}` is a `W^{1,p'}` section
+(`TauCeti.IsRealCauchyRiemannOperator.exists_ofExponentLEL_eq_of_sobolevL_eq`). -/
+theorem exists_ofExponentLEL_eq_of_torusCauchyRiemannSobolevL_eq {p' : ℝ≥0∞} [Fact (1 ≤ p')]
+    (hp : 1 < p) (hp'_top : p' ≠ ⊤) (hpp' : p ≤ p') {ξ : SobolevSection A volume p 1}
+    {y : zeroOneSobolevSections A volume p' 0}
+    (hξ : torusCauchyRiemannSobolevL A hν hμ p ξ = zeroOneOfExponentLEL A volume 0 hpp' y) :
+    ∃ ξ' : SobolevSection A volume p' 1, A.sectionChartData.ofExponentLEL volume 1 hpp' ξ' = ξ := by
+  rw [torusCauchyRiemannSobolevL_def] at hξ
+  exact IsRealCauchyRiemannOperator.exists_ofExponentLEL_eq_of_sobolevL_eq A _ _ hp hp'_top hpp' hξ
+
+/-- **Segments of normal operators.** For real `t`, the realization of `∂bar + ν + t μ conj` is
+the point at `t` of the segment from the realization of `∂bar + ν` to that of
+`∂bar + ν + μ conj` (`TauCeti.IsRealCauchyRiemannOperator.sobolevL_eq_add_smul_sub`). -/
+theorem torusCauchyRiemannSobolevL_ofReal_mul (t : ℝ) :
+    torusCauchyRiemannSobolevL A hν (μ := fun x ↦ (t : ℂ) * μ x)
+        ((contDiff_const.mul contDiff_id).contMDiff.comp hμ) p =
+      torusCauchyRiemannSobolevL A hν (μ := fun _ ↦ 0) contMDiff_const p +
+        t • (torusCauchyRiemannSobolevL A hν hμ p -
+          torusCauchyRiemannSobolevL A hν (μ := fun _ ↦ 0) contMDiff_const p) := by
+  simp only [torusCauchyRiemannSobolevL_def]
+  refine IsRealCauchyRiemannOperator.sobolevL_eq_add_smul_sub A _ _ volume p _ _ _ _ t
+    fun σ ↦ funext fun x ↦ ContinuousLinearMap.ext fun v ↦ ?_
+  simp only [Pi.add_apply, Pi.smul_apply, Pi.sub_apply, add_apply, smul_apply, sub_apply,
+    Complex.real_smul]
+  rw [torusCauchyRiemannOperator_apply σ x v, torusCauchyRiemannOperator_apply σ x v,
+    torusCauchyRiemannOperator_apply σ x v]
+  ring
 
 variable {p}
 
@@ -431,7 +495,7 @@ coefficients on `ℂ ⧸ Λ` be those of `∂bar + ν₀ + μ₀ conj` in the ph
 on `ℂ ⧸ Λ` is linearly equivalent, by lifting and multiplying by `e_c`, to the `C¹` solutions of
 `∂bar v + ν₀ v + μ₀ conj v = 0` twisted by `χ`. -/
 def kerTorusCauchyRiemannSobolevLEquivSignTwisted (c : ℂ →L[ℝ] ℝ) {χ : Λ →+ ZMod 2}
-    (hc : ∀ g, cexp (2 * π * I * c (Λ.subtype g)) = ((hilbertSign (χ g) : ℤ) : ℂ))
+    (hc : ∀ g, cexp (2 * π * I * c (Λ.subtype g)) = (((-1 : ℤˣ) ^ χ g : ℤˣ) : ℂ))
     {ν₀ μ₀ : ℂ → ℂ} (hν₀ : ∀ z : ℂ, ν z = ν₀ z + π * I * (c 1 + I * c I))
     (hμ₀ : ∀ z : ℂ, μ z = μ₀ z * linearPhase (-2 • c) z) (hp : 1 < p) :
     (torusCauchyRiemannSobolevL A hν hμ p).ker ≃ₗ[ℝ]
@@ -445,7 +509,7 @@ open scoped Real in
 @[simp]
 theorem coe_kerTorusCauchyRiemannSobolevLEquivSignTwisted_apply (c : ℂ →L[ℝ] ℝ)
     {χ : Λ →+ ZMod 2}
-    (hc : ∀ g, cexp (2 * π * I * c (Λ.subtype g)) = ((hilbertSign (χ g) : ℤ) : ℂ))
+    (hc : ∀ g, cexp (2 * π * I * c (Λ.subtype g)) = (((-1 : ℤˣ) ^ χ g : ℤˣ) : ℂ))
     {ν₀ μ₀ : ℂ → ℂ} (hν₀ : ∀ z : ℂ, ν z = ν₀ z + π * I * (c 1 + I * c I))
     (hμ₀ : ∀ z : ℂ, μ z = μ₀ z * linearPhase (-2 • c) z) (hp : 1 < p)
     (w : (torusCauchyRiemannSobolevL A hν hμ p).ker) :
@@ -477,7 +541,7 @@ nonzero solution twisted by `χ`, then the realization on `ℂ ⧸ Λ` of the pe
 coefficients `ν` and `μ` is injective. -/
 theorem ker_torusCauchyRiemannSobolevL_eq_bot_of_signTwisted (c : ℂ →L[ℝ] ℝ)
     {χ : Λ →+ ZMod 2}
-    (hc : ∀ g, cexp (2 * π * I * c (Λ.subtype g)) = ((hilbertSign (χ g) : ℤ) : ℂ))
+    (hc : ∀ g, cexp (2 * π * I * c (Λ.subtype g)) = (((-1 : ℤˣ) ^ χ g : ℤˣ) : ℂ))
     {ν₀ μ₀ : ℂ → ℂ} (hν₀ : ∀ z : ℂ, ν z = ν₀ z + π * I * (c 1 + I * c I))
     (hμ₀ : ∀ z : ℂ, μ z = μ₀ z * linearPhase (-2 • c) z) (hp : 1 < p)
     (h : signTwisted ℝ Λ.subtype χ ⊓ cauchyRiemannKernel ν₀ μ₀ = ⊥) :

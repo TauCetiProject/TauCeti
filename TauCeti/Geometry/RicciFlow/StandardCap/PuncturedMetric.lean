@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.RicciFlow.StandardCap.Profile
+public import TauCeti.Geometry.Manifold.Cone
 public import TauCeti.Geometry.Manifold.Riemannian.Sphere.WarpedProd
 
 /-!
@@ -32,11 +33,9 @@ cap metric in polar coordinates.
 public noncomputable section
 
 open Bundle Set Real TopologicalSpace
+open TauCeti.Manifold.Cone (radiusDomain coe_radiusDomain_pos mem_radiusDomain)
 open TauCeti.Manifold
 open scoped ContDiff Manifold InnerProductSpace Topology
-
-/-- The open radial half-line used for punctured standard caps. -/
-abbrev TauCeti.standardCapRadialDomain : Opens ℝ := ⟨Ioi 0, isOpen_Ioi⟩
 
 namespace TauCeti.IsStandardCapProfile
 
@@ -48,12 +47,12 @@ variable {f : ℝ → ℝ} (hf : TauCeti.IsStandardCapProfile f)
 radial coordinate first. The sphere is the unit sphere in `V`. -/
 def puncturedMetric :
     ContMDiffRiemannianMetric (𝓘(ℝ).prod (𝓡 n)) ∞ (ℝ × EuclideanSpace ℝ (Fin n))
-      (fun p : standardCapRadialDomain × Metric.sphere (0 : V) 1 ↦
+      (fun p : radiusDomain × Metric.sphere (0 : V) 1 ↦
         TangentSpace (𝓘(ℝ).prod (𝓡 n)) p) :=
   (((riemannianMetricVectorSpace ℝ).ofLE (m := ∞) le_top).restrictOpenTangentSpace
-    standardCapRadialDomain).warpedProdTangentSpace (fun r ↦ f r)
+    radiusDomain).warpedProdTangentSpace (fun r ↦ f r)
       (hf.contDiff.contMDiff.comp contMDiff_subtypeVal)
-      (fun r ↦ (hf.apply_pos r.property).ne')
+      (fun r ↦ (hf.apply_pos (coe_radiusDomain_pos r)).ne')
       ((sphereRoundMetric (E := V)).ofLE (m := ∞) le_top)
 
 variable {V}
@@ -63,9 +62,9 @@ with warping function `f`. -/
 theorem puncturedMetric_def :
     hf.puncturedMetric (n := n) V =
       (((riemannianMetricVectorSpace ℝ).ofLE (m := ∞) le_top).restrictOpenTangentSpace
-        standardCapRadialDomain).warpedProdTangentSpace (fun r ↦ f r)
+        radiusDomain).warpedProdTangentSpace (fun r ↦ f r)
         (hf.contDiff.contMDiff.comp contMDiff_subtypeVal)
-        (fun r ↦ (hf.apply_pos r.property).ne')
+        (fun r ↦ (hf.apply_pos (coe_radiusDomain_pos r)).ne')
         ((sphereRoundMetric (E := V)).ofLE (m := ∞) le_top) :=
   (rfl)
 
@@ -73,11 +72,11 @@ theorem puncturedMetric_def :
 round sphere metric multiplied by `f(r)²`. -/
 @[simp]
 theorem puncturedMetric_inner
-    (p : standardCapRadialDomain × Metric.sphere (0 : V) 1)
+    (p : radiusDomain × Metric.sphere (0 : V) 1)
     (v w : TangentSpace (𝓘(ℝ).prod (𝓡 n)) p) :
     (hf.puncturedMetric (n := n) V).inner p v w =
       (((riemannianMetricVectorSpace ℝ).ofLE (m := ∞) le_top).restrictOpenTangentSpace
-        standardCapRadialDomain).inner p.1 (tangentSpaceProdEquiv p v).1
+        radiusDomain).inner p.1 (tangentSpaceProdEquiv p v).1
           (tangentSpaceProdEquiv p w).1 +
       f p.1 ^ 2 * ((sphereRoundMetric (E := V)).ofLE (m := ∞) le_top).inner p.2
         (tangentSpaceProdEquiv p v).2 (tangentSpaceProdEquiv p w).2 := by
@@ -87,25 +86,25 @@ theorem puncturedMetric_inner
 For a two-dimensional sphere fibre the two terms are
 `2(1-f'²)/f² - 4f''/f`. -/
 theorem scalarCurvature_puncturedMetric
-    (p : standardCapRadialDomain × Metric.sphere (0 : V) 1) :
+    (p : radiusDomain × Metric.sphere (0 : V) 1) :
     (hf.puncturedMetric (n := n) V).scalarCurvature p =
       (n : ℝ) * (n - 1) * (1 - deriv f p.1 ^ 2) / f p.1 ^ 2 -
         2 * n * deriv (deriv f) p.1 / f p.1 := by
   rw [puncturedMetric]
-  exact scalarCurvature_warpedProdTangentSpace_real_sphere standardCapRadialDomain
+  exact scalarCurvature_warpedProdTangentSpace_real_sphere radiusDomain
     (hf.contDiff.contMDiff.comp contMDiff_subtypeVal)
-    (fun r ↦ (hf.apply_pos r.property).ne') p
+    (fun r ↦ (hf.apply_pos (coe_radiusDomain_pos r)).ne') p
 
 /-- The punctured standard cap has nonnegative scalar curvature in every
 sphere dimension. -/
 theorem scalarCurvature_puncturedMetric_nonneg
-    (p : standardCapRadialDomain × Metric.sphere (0 : V) 1) :
+    (p : radiusDomain × Metric.sphere (0 : V) 1) :
     0 ≤ (hf.puncturedMetric (n := n) V).scalarCurvature p := by
   rw [hf.scalarCurvature_puncturedMetric (n := n)]
-  have h₀ := hf.deriv_nonneg p.1.property.le
-  have h₁ := hf.deriv_le_one p.1.property.le
-  have h₂ := hf.deriv_deriv_nonpos p.1.property.le
-  have hpos := hf.apply_pos p.1.property
+  have h₀ := hf.deriv_nonneg (coe_radiusDomain_pos p.1).le
+  have h₁ := hf.deriv_le_one (coe_radiusDomain_pos p.1).le
+  have h₂ := hf.deriv_deriv_nonpos (coe_radiusDomain_pos p.1).le
+  have hpos := hf.apply_pos (coe_radiusDomain_pos p.1)
   cases n with
   | zero => simp
   | succ n =>
@@ -120,7 +119,7 @@ theorem scalarCurvature_puncturedMetric_nonneg
 /-- On a sufficiently far cylindrical end, scalar curvature is `n(n-1)/2`.
 In particular it is one for the punctured three-dimensional cap. -/
 theorem exists_scalarCurvature_puncturedMetric_eq_cylinder :
-    ∃ R > 0, ∀ p : standardCapRadialDomain × Metric.sphere (0 : V) 1,
+    ∃ R > 0, ∀ p : radiusDomain × Metric.sphere (0 : V) 1,
       R ≤ (p.1 : ℝ) →
       (hf.puncturedMetric (n := n) V).scalarCurvature p = (n : ℝ) * (n - 1) / 2 := by
   obtain ⟨R, hR⟩ := hf.exists_eq_sqrt_two
@@ -138,15 +137,15 @@ theorem exists_scalarCurvature_puncturedMetric_eq_cylinder :
 /-- Near its missing tip, the punctured metric has scalar curvature `n(n+1)/4`,
 the scalar curvature of a round sphere of sectional curvature `1/4`. -/
 theorem exists_scalarCurvature_puncturedMetric_eq_round :
-    ∃ r₀ > 0, ∀ p : standardCapRadialDomain × Metric.sphere (0 : V) 1,
+    ∃ r₀ > 0, ∀ p : radiusDomain × Metric.sphere (0 : V) 1,
       (p.1 : ℝ) < r₀ →
       (hf.puncturedMetric (n := n) V).scalarCurvature p = (n : ℝ) * (n + 1) / 4 := by
   obtain ⟨r₀, hr₀, h⟩ :=
     hf.exists_eq_two_mul_sin_and_deriv_eq_cos_and_deriv_deriv_eq_neg_sin_div_two
   refine ⟨r₀, hr₀, fun p hp ↦ ?_⟩
-  obtain ⟨h₀, h₁, h₂⟩ := h p.1 ⟨p.1.property.le, hp⟩
+  obtain ⟨h₀, h₁, h₂⟩ := h p.1 ⟨(coe_radiusDomain_pos p.1).le, hp⟩
   have hsin : sin ((p.1 : ℝ) / 2) ≠ 0 := by
-    have := hf.apply_pos p.1.property
+    have := hf.apply_pos (coe_radiusDomain_pos p.1)
     rw [h₀] at this
     exact ne_of_gt (by linarith)
   have htrig : 1 - cos ((p.1 : ℝ) / 2) ^ 2 = sin ((p.1 : ℝ) / 2) ^ 2 := by

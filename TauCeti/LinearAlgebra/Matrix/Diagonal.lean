@@ -24,7 +24,8 @@ Neither statement needs a unit or an associative multiplication in the entries: 
 over a `NonUnitalNonAssocSemiring`, and the second adds commutativity and cancellation by nonzero
 elements, which is what forces the off-diagonal entries to vanish. Its converse, that a matrix
 vanishing wherever the diagonal matrix separates two coordinates commutes with it, needs only
-commutativity.
+commutativity. Over any ring in which two is a non-zero-divisor, the matrices commuting with
+`diag(1, -1, …, -1)` are described explicitly as well.
 
 For linear maps between based modules, the coordinate matrix is diagonal exactly when each source
 basis vector maps to the corresponding scalar multiple of the target basis vector.
@@ -53,6 +54,8 @@ basis vector maps to the corresponding scalar multiple of the target basis vecto
   `TauCeti.commute_diagonal_iff` combines the two directions.
 * `TauCeti.isDiag_of_commute_diagonal`: a matrix commuting with a diagonal matrix of pairwise
   distinct entries is itself diagonal.
+* `TauCeti.commute_diagonal_cons_one_neg_one_iff`: when two is a non-zero-divisor, the matrices
+  commuting with `diag(1, -1, …, -1)` are those whose row and column `0` vanish off the corner.
 * `Module.Basis.toMatrix_eq_diagonal_iff`: a linear map has a specified diagonal matrix in two
   bases exactly when it scales the corresponding basis vectors by the diagonal entries.
 * `Matrix.prod_pow_mul_apply_mul`: scaling rows and columns of `M` by `s` multiplies an entry
@@ -176,6 +179,33 @@ theorem commute_diagonal_iff {t : ι → k} {g : Matrix ι ι k} :
   ⟨fun hg _ _ ↦ apply_eq_zero_of_commute_diagonal hg, commute_diagonal_of_apply_eq_zero⟩
 
 end Commute
+
+section CommuteSigns
+
+variable {R : Type*} [Ring R] {m : ℕ}
+
+/-- **The matrices commuting with `diag(1, -1, …, -1)`.** When two is a non-zero-divisor, a square
+matrix `A` of size `m + 1` commutes with the diagonal matrix `D` with entries `1, -1, …, -1`
+exactly when the entries of its column `0` and of its row `0` vanish off the corner:
+`(A D) i j = A i j D j j` and `(D A) i j = D i i A i j`, and `D i i - D j j` is `±2` when exactly
+one of `i` and `j` is `0`, and `0` otherwise. -/
+theorem commute_diagonal_cons_one_neg_one_iff (h2 : IsRegular (2 : R))
+    {A : Matrix (Fin (m + 1)) (Fin (m + 1)) R} :
+    Commute A (diagonal (Fin.cons 1 fun _ ↦ -1)) ↔
+      (∀ i : Fin m, A i.succ 0 = 0) ∧ ∀ j : Fin m, A 0 j.succ = 0 := by
+  -- `x = -x` forces `x = 0`, since `2 x = 2 · 0`.
+  have hneg (x : R) : x = -x ↔ x = 0 := by
+    refine ⟨fun h ↦ h2.left (show 2 * x = 2 * 0 by
+      rw [mul_zero, two_mul]
+      nth_rewrite 2 [h]
+      exact add_neg_cancel x), fun h ↦ by simp [h]⟩
+  have hneg' (x : R) : -x = x ↔ x = 0 := eq_comm.trans (hneg x)
+  simp only [Commute, SemiconjBy, ← Matrix.ext_iff, mul_diagonal, diagonal_mul,
+    Fin.forall_fin_succ, Fin.cons_zero, Fin.cons_succ, mul_one, one_mul, mul_neg, neg_mul,
+    true_and, hneg, hneg', implies_true, and_true]
+  exact and_comm
+
+end CommuteSigns
 
 end TauCeti
 

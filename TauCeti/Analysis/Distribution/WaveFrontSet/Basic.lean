@@ -420,6 +420,12 @@ theorem IsMicrolocallySmoothAt.smul {T : 𝓓'(Ω, ℂ)} {x ξ : E} (h : T.IsMic
   rw [localFourier_smul, norm_mul, mul_left_comm]
   exact mul_le_mul_of_nonneg_left (hC η hη) (norm_nonneg c)
 
+/-- A real multiple of `T` is microlocally smooth wherever `T` is: `IsMicrolocallySmoothAt.smul`
+for the real scalar action on complex distributions. -/
+theorem IsMicrolocallySmoothAt.real_smul {T : 𝓓'(Ω, ℂ)} {x ξ : E}
+    (h : T.IsMicrolocallySmoothAt x ξ) (r : ℝ) : (r • T).IsMicrolocallySmoothAt x ξ :=
+  Complex.coe_smul r T ▸ h.smul (r : ℂ)
+
 /-- A nonzero scalar multiple of `T` is microlocally smooth exactly where `T` is. -/
 theorem isMicrolocallySmoothAt_smul_iff_of_ne_zero {T : 𝓓'(Ω, ℂ)} {x ξ : E} {c : ℂ}
     (hc : c ≠ 0) : (c • T).IsMicrolocallySmoothAt x ξ ↔ T.IsMicrolocallySmoothAt x ξ := by

@@ -284,7 +284,7 @@ def globalSectionsEquivRiemannRochSpace (D : SchemeWeilDivisor X) :
       ← SetLike.mem_coe, ← range_sheafι_app D ⊤, Set.mem_range]
     refine exists_congr fun s ↦ ?_
     simp only [ι, LinearMap.comp_apply, LinearMap.coe_mk, AddHom.coe_mk,
-      LinearEquiv.coe_coe, Scheme.globalRationalFunctionsEquivFunctionField_apply,
+      LinearEquiv.coe_toLinearMap, Scheme.globalRationalFunctionsEquivFunctionField_apply,
       LinearEquiv.eq_symm_apply]
   (LinearEquiv.ofInjective ι hι).trans (LinearEquiv.ofEq _ _ hrange)
 

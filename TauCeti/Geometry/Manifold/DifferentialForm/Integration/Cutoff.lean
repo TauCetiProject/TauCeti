@@ -65,8 +65,8 @@ theorem integralTopForm_mextDeriv_ofFunction_wedge_eq_neg
     by_cases hx : x ∈ tsupport φ
     · have hd := mextDeriv_fun_smul (hφ.mdifferentiableAt one_ne_zero)
         ((hα x hx).mdifferentiableAt one_ne_zero) v
-      simp only [Pi.sub_apply, ContinuousAlternatingMap.sub_apply,
-        ContinuousAlternatingMap.smul_apply, smul_eq_mul]
+      simp only [Pi.sub_apply, _root_.sub_apply,
+        _root_.smul_apply, smul_eq_mul]
       exact (eq_sub_iff_add_eq.mpr hd.symm)
     · have hφx : ∀ᶠ y in 𝓝 x, φ y = 0 := notMem_tsupport_iff_eventuallyEq.mp hx
       have hdφ : mextDeriv (RoughForm.ofFunction I φ) x = 0 := by

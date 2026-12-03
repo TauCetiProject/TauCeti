@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Analysis.Normed.Operator.Splitting.Family
 
+import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
+
 /-!
 # Kernels and ranges in continuous families of constant rank
 

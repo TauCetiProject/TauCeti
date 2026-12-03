@@ -26,11 +26,13 @@ open Complex
 
 namespace TauCeti.LFunctions
 
--- The loss of a factor of two covers the change from `+ 3` in the zero-free region
--- to `+ 2` in the height estimates for the explicit formula.
-private theorem mem_classical_region_of_height {q c T : ℝ} {ρ : ℂ} (hq : 1 ≤ q) (hc : 0 ≤ c)
-    (hT : |ρ.im| ≤ T) (hre : 1 - c / Real.log (q * (T + 2)) ≤ ρ.re) :
-    1 - (2 * c) / Real.log (q * (|ρ.im| + 3)) ≤ ρ.re := by
+/-- A point within `c / log (q * (T + 2))` of the line `re = 1`, at height `|ρ.im| ≤ T`, lies in
+the classical region `1 - d / log (q * (|ρ.im| + 3)) ≤ re` for every width `d ≥ 2 * c`. The
+factor of two covers the change from `+ 3` in the zero-free region to `+ 2` in the height
+estimates for the explicit formula, via `q * (|ρ.im| + 3) ≤ (q * (T + 2)) ^ 2`. -/
+theorem mem_classical_region_of_height {q c d T : ℝ} {ρ : ℂ} (hq : 1 ≤ q) (hc : 0 ≤ c)
+    (hcd : 2 * c ≤ d) (hT : |ρ.im| ≤ T) (hre : 1 - c / Real.log (q * (T + 2)) ≤ ρ.re) :
+    1 - d / Real.log (q * (|ρ.im| + 3)) ≤ ρ.re := by
   have hT₀ : 0 ≤ T := (abs_nonneg _).trans hT
   have h : q * (|ρ.im| + 3) ≤ (q * (T + 2)) * (q * (T + 2)) := by
     calc
@@ -43,9 +45,10 @@ private theorem mem_classical_region_of_height {q c T : ℝ} {ρ : ℂ} (hq : 1 
   have hb₀ : q * (T + 2) ≠ 0 := ne_of_gt (zero_lt_one.trans hb)
   have hlog : Real.log (q * (|ρ.im| + 3)) ≤ 2 * Real.log (q * (T + 2)) := by
     simpa only [Real.log_mul hb₀ hb₀, two_mul] using Real.log_le_log (zero_lt_one.trans hp) h
-  have hdiv : c / Real.log (q * (T + 2)) ≤ (2 * c) / Real.log (q * (|ρ.im| + 3)) := by
+  have hdiv : c / Real.log (q * (T + 2)) ≤ d / Real.log (q * (|ρ.im| + 3)) := by
     rw [div_le_div_iff₀ (Real.log_pos hb) (Real.log_pos hp)]
-    nlinarith [mul_le_mul_of_nonneg_left hlog hc]
+    nlinarith [mul_le_mul_of_nonneg_left hlog hc,
+      mul_le_mul_of_nonneg_right hcd (Real.log_pos hb).le]
   linarith
 
 private theorem mem_classical_region_of_exceptional_window {q c β : ℝ} (hq : 3 ≤ q)
@@ -103,7 +106,7 @@ theorem exists_exceptionalZero_split :
   refine ⟨e, he, ?_, ?_⟩
   · intro β hb
     have hβ := (he β).mp hb
-    obtain ⟨-, hsq, hm⟩ := (hreg q χ).1 _ (hmem hβ) (hord hβ.2)
+    obtain ⟨-, hsq, -, hm⟩ := (hreg q χ).1 _ (hmem hβ) (hord hβ.2)
     have hlog := Real.log_le_log (by norm_num : (0 : ℝ) < 3) hq
     have hhalf : c / Real.log q ≤ 1 / 2 := by rw [div_le_iff₀ hqlog]; linarith
     refine ⟨hsq, by linarith [hβ.1], lt_of_not_ge fun hre ↦ ?_, ?_⟩
@@ -112,8 +115,8 @@ theorem exists_exceptionalZero_split :
         one_ne_zero).mp (by simpa using hm)
   · intro T ρ hT hz hexcl
     by_contra! hr
-    have hregion := mem_classical_region_of_height (le_trans (by norm_num) hq) hc.le hT hr.le
-    rw [hca] at hregion
+    have hregion :=
+      mem_classical_region_of_height (le_trans (by norm_num) hq) hc.le hca.le hT hr.le
     have him := ((hreg q χ).1 ρ hregion (hord hz)).1
     have hT₀ : 0 ≤ T := (abs_nonneg _).trans hT
     have hρ : (ρ.re : ℂ) = ρ := Complex.ext (by simp) (by simp [him])

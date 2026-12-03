@@ -241,7 +241,7 @@ theorem PreservesCoorientation.isContactomorphism (h : e.PreservesCoorientation 
   funext x
   obtain ⟨c, hc, hx⟩ := h x
   ext v
-  simp only [SmoothForm.mem_kerDistribution, hx, ContinuousAlternatingMap.smul_apply, smul_eq_mul,
+  simp only [SmoothForm.mem_kerDistribution, hx, _root_.smul_apply, smul_eq_mul,
     mul_eq_zero, hc.ne', false_or]
 
 /-- The composite of two coorientation-preserving diffeomorphisms preserves the coorientation. -/

@@ -134,6 +134,14 @@ theorem blowupMapOfEq_blowupToBase {J : X'.IdealSheafData} (h : J = I.comap g) :
   subst J
   simp only [blowupMapOfEq_rfl, blowupMap_blowupToBase]
 
+variable {g} in
+/-- Pointwise form of `blowupMapOfEq_blowupToBase`: a point of `Bl_J X'` maps to the same point of
+`X` through either side of the square. -/
+@[simp]
+theorem blowupMapOfEq_blowupToBase_apply {J : X'.IdealSheafData} (h : J = I.comap g)
+    (x : J.blowup) : I.blowupToBase (I.blowupMapOfEq h x) = g (J.blowupToBase x) := by
+  rw [← Scheme.Hom.comp_apply, blowupMapOfEq_blowupToBase, Scheme.Hom.comp_apply]
+
 /-- Every morphism `Bl_{I.comap g} X' ⟶ Bl_I X` over `g` is the morphism of blowups. -/
 theorem eq_blowupMap {h : (I.comap g).blowup ⟶ I.blowup}
     (hh : h ≫ I.blowupToBase = (I.comap g).blowupToBase ≫ g) : h = I.blowupMap g :=

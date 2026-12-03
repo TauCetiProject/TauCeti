@@ -12,6 +12,7 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Separated
 public import Mathlib.FieldTheory.IsSepClosed
 public import TauCeti.AlgebraicGeometry.Morphisms.Dominant
 import Mathlib.AlgebraicGeometry.Morphisms.IsIso
+import Mathlib.RingTheory.RingHom.EssFiniteType
 import Mathlib.RingTheory.Unramified.Field
 import TauCeti.AlgebraicGeometry.Morphisms.Epi
 import TauCeti.CategoryTheory.MorphismProperty.Limits
@@ -153,8 +154,8 @@ theorem Scheme.Hom.formallyUnramified_of_formallyUnramified_baseChange_field
     CommRingCat.hom_ofHom, ← Algebra.TensorProduct.algebraMap_eq_includeRight,
     RingHom.formallyUnramified_algebraMap] at hmap
   let e : S ⊗[R] p.ResidueField ≃ₐ[p.ResidueField] p.Fiber S :=
-    { __ := Algebra.TensorProduct.comm R S p.ResidueField, commutes' _ := by
-        simp [Algebra.TensorProduct.algebraMap_eq_includeRight] }
+    .ofCommutes (Algebra.TensorProduct.comm R S p.ResidueField).toRingEquiv fun _ ↦ by
+      simp [Algebra.TensorProduct.algebraMap_eq_includeRight]
   exact Algebra.FormallyUnramified.of_equiv e
 
 /-- A morphism locally of finite type is formally unramified if all its residue-field fibres

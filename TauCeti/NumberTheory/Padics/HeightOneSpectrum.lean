@@ -27,6 +27,8 @@ corresponding to a rational prime `p` with the ideal `(p)`.
   a unit at `v` exactly when its `p`-adic valuation vanishes.
 * `Rat.HeightOneSpectrum.valuation_eq_one_of_not_dvd`: a rational number whose numerator
   and denominator are prime to `p` is a unit at `v`.
+* `Rat.HeightOneSpectrum.valuation_intCast_div_pow_le_one`: the rational number `a / p ^ k` is
+  integral at every height-one prime other than the one corresponding to `p`.
 * `Rat.HeightOneSpectrum.asIdeal_primesEquiv_symm`: the height-one prime of `R` corresponding to
   the prime `p` is `(p)`.
 * `Rat.HeightOneSpectrum.liesOver_asIdeal_primesEquiv_symm_iff`: a proper ideal lies over it exactly
@@ -88,6 +90,20 @@ theorem valuation_eq_one_of_not_dvd (v : HeightOneSpectrum R) {x : ℚ}
   have hx : x ≠ 0 := by rintro rfl; exact hnum (by simp)
   rw [valuation_eq_one_iff_padicValRat_eq_zero v hx, coe_primesEquiv]
   exact (padicValRat.eq_zero_iff hx).2 ⟨hnum, hden⟩
+
+/-- The rational number `a / p ^ k` is integral at every height-one prime `w` of `R` other than
+the one corresponding to the prime `p`. -/
+theorem valuation_intCast_div_pow_le_one {p : Nat.Primes} (a : ℤ) (k : ℕ)
+    {w : HeightOneSpectrum R} (hw : w ≠ primesEquiv.symm p) :
+    w.valuation ℚ (a / (p : ℕ) ^ k) ≤ 1 := by
+  have : Fact (primesEquiv w : ℕ).Prime := ⟨(primesEquiv w).property⟩
+  -- the prime `ℓ` of `w` is not `p`, so `p` is an `ℓ`-adic unit
+  have hp : ¬((primesEquiv w : ℕ) : ℤ) ∣ (p : ℕ) := fun h ↦ hw <|
+    (Equiv.eq_symm_apply _).mpr <| Subtype.ext <|
+      (Nat.prime_dvd_prime_iff_eq (primesEquiv w).property p.property).mp
+        (Int.natCast_dvd_natCast.mp h)
+  rw [(valuation_equiv_padicValuation w).le_one_iff_le_one, ← Int.cast_natCast (R := ℚ) (p : ℕ)]
+  simp [Rat.padicValuation_cast, Int.padicValuation_eq_one_iff.mpr hp, Int.padicValuation_le_one]
 
 omit [IsFractionRing R ℚ] in
 /-- The height-one prime of `R` corresponding to the prime `p` under `primesEquiv` is the ideal

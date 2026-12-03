@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.KnotTheory.Grid.Homology.Bigraded.Relation
 public import TauCeti.KnotTheory.Grid.Homology.NonTorsion
 import TauCeti.KnotTheory.Grid.Homology.Transpose
 
@@ -60,9 +61,10 @@ hypotheses; their values of `τ` are in `TorusLink/Tau.lean`.
 * `TauCeti.GridDiagram.IsKnot.tau_eq_of_eq`: equal knot grids have the same `τ`.
 * `TauCeti.GridDiagram.IsKnot.tau_swapColumns_swapColumns`: exchanging the same two columns twice
   does not change `τ`.
-* `TauCeti.GridDiagram.IsKnot.UnblockedHomologyIsomorphic.tau_eq` and
-  `TauCeti.GridDiagram.IsKnot.tau_transpose`: isomorphic Alexander-graded unblocked homologies have
-  the same invariant; in particular diagonal reflection preserves `τ`.
+* `TauCeti.GridDiagram.IsKnot.UnblockedHomologyIsomorphic.tau_eq`,
+  `TauCeti.GridDiagram.IsKnot.BigradedUnblockedHomologyIsomorphic.tau_eq`, and
+  `TauCeti.GridDiagram.IsKnot.tau_transpose`: isomorphic Alexander-graded or bigraded unblocked
+  homologies have the same invariant; in particular diagonal reflection preserves `τ`.
 * `TauCeti.GridDiagram.IsKnot.tau_le_tau_sub_of_comp_eq_X_pow_smul`: a
   homogeneous map of degree `δ` out of a non-torsion `GH⁻(G)` with a left inverse up to a power
   of `U` gives `τ(G') ≤ τ(G) - δ`.
@@ -142,6 +144,13 @@ theorem UnblockedHomologyIsomorphic.tau_eq (h : hG.UnblockedHomologyIsomorphic h
   let _ := hG'.unblockedHomologyModule K
   obtain ⟨e, he⟩ := unblockedHomologyIsomorphic_def.mp h
   rw [tau_def, tau_def, InternalGrading.supNonTorsionDegree_eq_of_linearEquiv e he]
+
+variable {hG hG' K} in
+/-- Knot grids with isomorphic bigraded `GH⁻` have the same invariant `τ`. -/
+theorem BigradedUnblockedHomologyIsomorphic.tau_eq
+    (h : hG.BigradedUnblockedHomologyIsomorphic hG' K) :
+    hG.tau K = hG'.tau K :=
+  h.unblockedHomologyIsomorphic.tau_eq
 
 /-- **Comparison of `τ` along a map with a left inverse up to a power of `U`.** Let `f` be a
 `K[U]`-linear map from `GH⁻(G)` to `GH⁻(G')`, homogeneous of Alexander degree `δ`, and let `g`

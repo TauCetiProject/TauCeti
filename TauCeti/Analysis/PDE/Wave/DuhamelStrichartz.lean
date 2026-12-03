@@ -39,8 +39,7 @@ homogeneous Besov spaces and forcing in the dyadic `ℓ¹` class along the secon
 for every forcing `G` integrable on `[0, T]`, with `C` independent of `T`, `f`, `g` and `G`
 (`ContDiffBump.exists_eLpNorm_eLpNorm_waveDuhamelSolution_le_tsum`). The same estimate holds at
 the pairs `(∞, r)`, `2 ≤ r ≤ ∞`, with `γ = n / 2 - n / r`, when the forcing pair also has
-`r₁ ≥ 2`, which is automatic in dimension `n ≥ 2`, and `q₁ = 2` only at the endpoint
-`1 + (n - 1) / r₁ = (n - 1) / 2`
+`r₁ ≥ 2`, which is automatic in dimension `n ≥ 2`, and `q₁ = 2` only in dimension `n ≥ 4`
 (`ContDiffBump.exists_eLpNorm_top_eLpNorm_waveDuhamelSolution_le_tsum`); at `(∞, ∞)` it bounds the
 solution uniformly on `[0, T] × E`. Since a strong solution of the forced equation on `[0, T]` is
 given by Duhamel's formula (`TauCeti.IsWaveSolutionOn.eq_waveDuhamelSolution`), both estimates
@@ -417,9 +416,9 @@ variable {r : ℝ≥0∞}
 Let `E` be nontrivial of dimension `n`, let `Pⱼ` be the `L²` Fourier multiplier with the
 Littlewood–Paley cutoff `ψⱼ` built from `φ` as symbol, let `2 ≤ r ≤ ∞` and let `γ = n / 2 - n / r`.
 Let `(q₁, r₁)` be wave-admissible with `2 ≤ q₁ ≤ ∞` and `2 ≤ r₁`, with Hölder conjugates `p₁` and
-`r₁'`, where `q₁ = 2` only if `1 + (n - 1) / r₁ = (n - 1) / 2` in dimension `n ≥ 4`, and put
-`γ₁ = n / 2 - n / r₁ - 1 / q₁`. There is `C` such that for every `T`, all data `f, g ∈ L²(E)` and
-every forcing `G : ℝ → L²(E)` integrable on `[0, T]`, the solution
+`r₁'`, where `q₁ = 2` only in dimension `n ≥ 4`, and put `γ₁ = n / 2 - n / r₁ - 1 / q₁`. There is
+`C` such that for every `T`, all data `f, g ∈ L²(E)` and every forcing `G : ℝ → L²(E)` integrable
+on `[0, T]`, the solution
 `u(t) = cos(tD) f + D⁻¹ sin(tD) g + ∫₀ᵗ D⁻¹ sin((t - s)D) G(s) ds` of `∂ₜ²u - Δu = G` with
 `u(0) = f` and `∂ₜu(0) = g` satisfies
 
@@ -433,8 +432,7 @@ theorem exists_eLpNorm_top_eLpNorm_waveDuhamelSolution_le_tsum (hr : 2 ≤ r)
     (hr₁ : 2 ≤ r₁)
     (hqr₁ : 2 * (q₁⁻¹).toReal + ((Module.finrank ℝ E : ℝ) - 1) * (r₁⁻¹).toReal ≤
       ((Module.finrank ℝ E : ℝ) - 1) / 2)
-    (hq₁2 : q₁ = 2 → 3 < Module.finrank ℝ E ∧
-      1 + ((Module.finrank ℝ E : ℝ) - 1) * (r₁⁻¹).toReal = ((Module.finrank ℝ E : ℝ) - 1) / 2) :
+    (hq₁2 : q₁ = 2 → 3 < Module.finrank ℝ E) :
     ∃ C : ℝ≥0, ∀ m : ℤ → Lp ℂ ∞ (volume : Measure E),
       (∀ j, m j =ᵐ[volume] fun ξ ↦ (φ.littlewoodPaley j ξ : ℂ)) →
       ∀ (f g : Lp ℂ 2 (volume : Measure E)) (G : ℝ → Lp ℂ 2 (volume : Measure E)) (T : ℝ),
@@ -471,8 +469,7 @@ theorem exists_eLpNorm_top_eLpNorm_le_tsum_of_isWaveSolutionOn_Icc (hr : 2 ≤ r
     (hr₁ : 2 ≤ r₁)
     (hqr₁ : 2 * (q₁⁻¹).toReal + ((Module.finrank ℝ E : ℝ) - 1) * (r₁⁻¹).toReal ≤
       ((Module.finrank ℝ E : ℝ) - 1) / 2)
-    (hq₁2 : q₁ = 2 → 3 < Module.finrank ℝ E ∧
-      1 + ((Module.finrank ℝ E : ℝ) - 1) * (r₁⁻¹).toReal = ((Module.finrank ℝ E : ℝ) - 1) / 2) :
+    (hq₁2 : q₁ = 2 → 3 < Module.finrank ℝ E) :
     ∃ C : ℝ≥0, ∀ m : ℤ → Lp ℂ ∞ (volume : Measure E),
       (∀ j, m j =ᵐ[volume] fun ξ ↦ (φ.littlewoodPaley j ξ : ℂ)) →
       ∀ (T : ℝ) (u u' u'' G : ℝ → Lp ℂ 2 (volume : Measure E)),
@@ -498,8 +495,8 @@ theorem exists_eLpNorm_top_eLpNorm_le_tsum_of_isWaveSolutionOn_Icc (hr : 2 ≤ r
 square-sum form.** Let `E` be nontrivial of dimension `n`, let `Pⱼ` be the `L²` Fourier multiplier
 with the Littlewood–Paley cutoff `ψⱼ` built from `φ` as symbol, let `2 ≤ r < ∞` and let
 `γ = n / 2 - n / r`. Let `(q₁, r₁)` be wave-admissible with `2 ≤ q₁ ≤ ∞` and `2 ≤ r₁`, with Hölder
-conjugates `p₁` and `r₁'`, where `q₁ = 2` only if `1 + (n - 1) / r₁ = (n - 1) / 2` in dimension
-`n ≥ 4`, and put `γ₁ = n / 2 - n / r₁ - 1 / q₁`. There is `C` such that for every `T`, all data
+conjugates `p₁` and `r₁'`, where `q₁ = 2` only in dimension `n ≥ 4`, and put
+`γ₁ = n / 2 - n / r₁ - 1 / q₁`. There is `C` such that for every `T`, all data
 `f, g ∈ L²(E)` and every forcing `G : ℝ → L²(E)` integrable on `[0, T]`, the solution
 `u(t) = cos(tD) f + D⁻¹ sin(tD) g + ∫₀ᵗ D⁻¹ sin((t - s)D) G(s) ds` of `∂ₜ²u - Δu = G` with
 `u(0) = f` and `∂ₜu(0) = g` satisfies
@@ -511,8 +508,7 @@ theorem exists_eLpNorm_top_eLpNorm_waveDuhamelSolution_le_tsum_sq_rpow (hr : 2 �
     (hq₁ : 2 ≤ q₁) (hr₁ : 2 ≤ r₁)
     (hqr₁ : 2 * (q₁⁻¹).toReal + ((Module.finrank ℝ E : ℝ) - 1) * (r₁⁻¹).toReal ≤
       ((Module.finrank ℝ E : ℝ) - 1) / 2)
-    (hq₁2 : q₁ = 2 → 3 < Module.finrank ℝ E ∧
-      1 + ((Module.finrank ℝ E : ℝ) - 1) * (r₁⁻¹).toReal = ((Module.finrank ℝ E : ℝ) - 1) / 2) :
+    (hq₁2 : q₁ = 2 → 3 < Module.finrank ℝ E) :
     ∃ C : ℝ≥0, ∀ m : ℤ → Lp ℂ ∞ (volume : Measure E),
       (∀ j, m j =ᵐ[volume] fun ξ ↦ (φ.littlewoodPaley j ξ : ℂ)) →
       ∀ (f g : Lp ℂ 2 (volume : Measure E)) (G : ℝ → Lp ℂ 2 (volume : Measure E)) (T : ℝ),
@@ -554,8 +550,7 @@ theorem exists_eLpNorm_top_eLpNorm_le_tsum_sq_rpow_of_isWaveSolutionOn_Icc (hr :
     (hq₁ : 2 ≤ q₁) (hr₁ : 2 ≤ r₁)
     (hqr₁ : 2 * (q₁⁻¹).toReal + ((Module.finrank ℝ E : ℝ) - 1) * (r₁⁻¹).toReal ≤
       ((Module.finrank ℝ E : ℝ) - 1) / 2)
-    (hq₁2 : q₁ = 2 → 3 < Module.finrank ℝ E ∧
-      1 + ((Module.finrank ℝ E : ℝ) - 1) * (r₁⁻¹).toReal = ((Module.finrank ℝ E : ℝ) - 1) / 2) :
+    (hq₁2 : q₁ = 2 → 3 < Module.finrank ℝ E) :
     ∃ C : ℝ≥0, ∀ m : ℤ → Lp ℂ ∞ (volume : Measure E),
       (∀ j, m j =ᵐ[volume] fun ξ ↦ (φ.littlewoodPaley j ξ : ℂ)) →
       ∀ (T : ℝ) (u u' u'' G : ℝ → Lp ℂ 2 (volume : Measure E)),

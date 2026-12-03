@@ -133,7 +133,7 @@ theorem coderivSummand_tprod (F : ReducedTensorWords R M →ₗ[R] M) {n p d : �
       splice_eq_zero_of_not_fits R x _ h]
   obtain ⟨hd, hpd⟩ := h
   rw [coderivSummand, dite_eq_left ⟨hd, hpd⟩]
-  simp only [LinearMap.coe_comp, Function.comp_apply, LinearEquiv.coe_coe,
+  simp only [LinearMap.coe_comp, Function.comp_apply, LinearEquiv.coe_toLinearMap,
     TensorPower.splitAt_tprod, LinearMap.lTensor_tmul, LinearMap.rTensor_tmul,
     TauCeti.TensorPower.oneEquiv_symm_apply, ← TensorPower.gMul_def,
     TensorPower.tprod_mul_tprod, TensorPower.cast_tprod, Fin.val_castLE]

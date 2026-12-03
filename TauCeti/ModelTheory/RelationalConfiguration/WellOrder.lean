@@ -127,6 +127,12 @@ theorem measurableSet_setOf_codeRel (lt : L.Relations 2) (x y : V) :
     MeasurableSet {c : RelationalConfiguration L V | codeRel lt c x y} := by
   simpa only [codeRel_iff] using measurableSet_setOf_eval (atom lt ![x, y]) true
 
+/-- Each instance `codeRel lt c x y` of the relation of a binary symbol is a clopen condition on
+the configuration `c`. -/
+theorem isClopen_setOf_codeRel (lt : L.Relations 2) (x y : V) :
+    IsClopen {c : RelationalConfiguration L V | codeRel lt c x y} := by
+  simpa only [codeRel_iff] using isClopen_setOf_eval (atom lt ![x, y]) true
+
 /-! ### The class of coded well-orders -/
 
 /-- The **coded well-orders**: the configurations `c` for which `codeRel lt c` is a strict

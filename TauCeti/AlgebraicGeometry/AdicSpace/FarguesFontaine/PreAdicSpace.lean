@@ -71,6 +71,8 @@ projection `q` and its universal property among presheafed spaces do not need it
 * `TauCeti.FarguesFontaine.isSheafy_spaXPreAdicSpace`: the pre-adic space `𝒳` is sheafy.
 * `TauCeti.FarguesFontaine.isOpenImmersion_ofRestrict_comp_quotientPreAdicHom`: the window charts
   `V → 𝒳` are open immersions of pre-adic spaces.
+* `TauCeti.FarguesFontaine.exists_isOpenImmersion_ofRestrict_comp_quotientPreAdicHom`:
+  these open charts cover `𝒳`.
 * `TauCeti.FarguesFontaine.spaYFrobenius_comp_ofRestrict`: Frobenius on `𝒴` is the restriction of
   Frobenius on `Spa(𝕎 R, 𝕎 R)`.
 * `TauCeti.FarguesFontaine.isColimitQuotientPresheafedCofork` and
@@ -220,6 +222,12 @@ def quotientPresheafedHom :
   c := spaXPresheafι P hI
 
 end SpaXDef
+
+/-- On points, the presheafed-space projection to `𝒳` sends a point to its Frobenius orbit. -/
+@[simp]
+theorem quotientPresheafedHom_base_apply (y : spaY p ϖ) :
+    (quotientPresheafedHom P hI).base y = quotientMap hI y :=
+  rfl
 
 /-- **The projection to `𝒳` is Frobenius-invariant**, as a morphism of presheafed spaces: on
 points because `q ∘ φ = q`, on sections because the sections of `𝒪_𝒳` are Frobenius-invariant. -/
@@ -563,6 +571,14 @@ theorem quotientPreAdicHom_toHom (h : (spaYPresheaf P ϖ).IsSheaf) :
   PreAdicSpace.toDescend_toHom (X := fun _ : Unit ↦ spaYPreAdicSpace P hI)
     (π := fun _ ↦ quotientPresheafedHom P hI) ..
 
+/-- On points, the pre-adic projection to `𝒳` sends a point to its Frobenius orbit.
+For simplification the underlying morphism is already rewritten by `quotientPreAdicHom_toHom`;
+this lemma gives the pointwise equality directly. -/
+theorem quotientPreAdicHom_base_eq_quotientMap (h : (spaYPresheaf P ϖ).IsSheaf) (y : spaY p ϖ) :
+    (quotientPreAdicHom P hI h).base y = quotientMap hI y :=
+  (congrArg (fun g ↦ PresheafedSpace.Hom.base g y) (quotientPreAdicHom_toHom h)).trans
+    (quotientPresheafedHom_base_apply P hI y)
+
 /-- **The pre-adic space `𝒳` is sheafy** when `𝒪_𝒴` is a sheaf. -/
 theorem isSheafy_spaXPreAdicSpace (h : (spaYPresheaf P ϖ).IsSheaf) :
     PreAdicSpace.isSheafy (spaXPreAdicSpace P hI h) :=
@@ -588,6 +604,24 @@ theorem isOpenImmersion_ofRestrict_comp_quotientPreAdicHom (h : (spaYPresheaf P 
       ((spaYPreAdicSpace P hI).ofRestrict V.isOpenEmbedding ≫ quotientPreAdicHom P hI h) := by
   rw [PreAdicSpace.IsOpenImmersion, PreAdicSpace.comp_toHom, quotientPreAdicHom_toHom]
   exact isOpenImmersion_ofRestrict_comp_quotientPresheafedHom h hV
+
+/-- When `𝒪_𝒴` is a sheaf, every point of `𝒳` lies in an open chart coming from an open
+subspace of `𝒴`. -/
+theorem exists_isOpenImmersion_ofRestrict_comp_quotientPreAdicHom
+    (h : (spaYPresheaf P ϖ).IsSheaf) (x : spaXPreAdicSpace P hI h) :
+    ∃ (V : Opens (spaY p ϖ)) (y : V),
+      PreAdicSpace.IsOpenImmersion
+        ((spaYPreAdicSpace P hI).ofRestrict V.isOpenEmbedding ≫ quotientPreAdicHom P hI h) ∧
+      ((spaYPreAdicSpace P hI).ofRestrict V.isOpenEmbedding ≫ quotientPreAdicHom P hI h).base y =
+        x := by
+  obtain ⟨y, rfl⟩ := (isOpenQuotientMap_quotientMap hI).surjective x
+  obtain ⟨V, hV, hy⟩ := exists_wandering_open_mem hI y
+  let i := (spaYPreAdicSpace P hI).ofRestrict V.isOpenEmbedding
+  let f := i ≫ quotientPreAdicHom P hI h
+  have hbase : f.base ⟨y, hy⟩ = quotientMap hI y :=
+    (PreAdicSpace.comp_base_apply i (quotientPreAdicHom P hI h) ⟨y, hy⟩).trans
+      (quotientPreAdicHom_base_eq_quotientMap h y)
+  exact ⟨V, ⟨y, hy⟩, isOpenImmersion_ofRestrict_comp_quotientPreAdicHom h hV, hbase⟩
 
 /-! ### The universal property of `𝒳` in `𝒱^pre` -/
 

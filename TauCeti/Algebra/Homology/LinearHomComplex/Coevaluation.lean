@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.Monoidal.Rigid.OfEquivalence
 public import TauCeti.Algebra.Homology.LinearHomComplex.Evaluation
 public import TauCeti.Algebra.Homology.Monoidal.Preadditive
+import TauCeti.CategoryTheory.Monoidal.Rigid.Basic
 
 /-!
 # The coevaluation of a chain complex of modules and its regrading
@@ -46,11 +47,19 @@ of generators with their duals are composed along an intermediate end, and this 
 between the raw grading, in which the counts of moduli spaces are oriented, and the cochain grading,
 in which the product has degree zero.
 
+**The regraded exact pairing.** Since the two signs `(-1)^n` cancel in the zigzag identities, the
+regradings of the evaluation and coevaluation of `K` make the regradings of `K` by `n` and of `K∨`
+by `-n` an exact pairing of cochain complexes (`ChainComplex.regradeExactPairing`): the exact
+pairing of `C` with its own dual, transported along `ChainComplex.regradeLinearDualIso` twisted by
+`(-1)^n`. It is the duality of the raw grading read in the cochain grading.
+
 ## Main definitions
 
 * `ChainComplex.linearDualCoevaluation`: the coevaluation `R[0] ⟶ K ⊗ K∨` of a chain complex.
 * `ChainComplex.exactPairingLinearDual`: the exact pairing of `K` and `K∨`, with evaluation
   `ChainComplex.linearDualEvaluation` and coevaluation `ChainComplex.linearDualCoevaluation`.
+* `ChainComplex.regradeExactPairing`: the exact pairing of the regradings of `K` by `n` and of
+  `K∨` by `-n`, with the regraded evaluation and coevaluation of `K`.
 
 ## Main results
 
@@ -60,6 +69,9 @@ in which the product has degree zero.
 * `ChainComplex.restrictionMap_linearDualCoevaluation`: the regrading by `n + -n` of the
   coevaluation of `K` is `(-1)^n` times the coevaluation of the regrading `C^k = K_(n-k)`, through
   `regradeTensorHom` and `regradeLinearDualIso`.
+* `ChainComplex.regradeExactPairing_evaluation` and
+  `ChainComplex.regradeExactPairing_coevaluation`: the evaluation and coevaluation of the regraded
+  exact pairing are the regradings of those of `K`.
 
 ## References
 
@@ -258,6 +270,60 @@ theorem restrictionMap_linearDualCoevaluation
   rw [← hη]
   simp only [smul_smul, Int.units_mul_self, one_smul, Category.assoc, whiskerLeft_inv_hom_assoc,
     ← regradeTensorIso_hom, Iso.inv_hom_id, Category.comp_id]
+
+variable [IsIso (TauCeti.linearHomComplexDualTensor R (K.restriction (embeddingUpIntDownIntSub n))
+  (K.restriction (embeddingUpIntDownIntSub n)))]
+
+omit [IsIso (TauCeti.linearHomComplexDualTensor R (K.restriction (embeddingUpIntDownIntSub 0))
+    (K.restriction (embeddingUpIntDownIntSub 0)))] in
+/-- **The regraded exact pairing.** The regradings of `K` by `n` and of its dual `K∨` by `-n` form
+an exact pairing in the monoidal category of cochain complexes, whose evaluation and coevaluation
+are the regradings of those of `K`, read through `ChainComplex.regradeTensorHom` and the
+identification of the regraded unit (`ChainComplex.regradeExactPairing_evaluation`,
+`ChainComplex.regradeExactPairing_coevaluation`). It is the exact pairing of the regrading `C` of
+`K` with its own dual, transported along the comparison `ChainComplex.regradeLinearDualIso` twisted
+by `(-1)^n`: the evaluations and the coevaluations of the two gradings differ by that sign. -/
+instance regradeExactPairing :
+    ExactPairing (K.restriction (embeddingUpIntDownIntSub n))
+      ((linearDual K).restriction (embeddingUpIntDownIntSub (-n))) :=
+  -- The instance `TauCeti.exactPairingLinearHomComplex` is passed explicitly, since its dual
+  -- complex is spelled with a different but equal unit.
+  @exactPairingCongrRight _ _ _ _ _ _
+    (TauCeti.exactPairingLinearHomComplex (K.restriction (embeddingUpIntDownIntSub n)))
+    (n.negOnePow • (K.regradeLinearDualIso n).symm)
+
+omit [IsIso (TauCeti.linearHomComplexDualTensor R (K.restriction (embeddingUpIntDownIntSub 0))
+    (K.restriction (embeddingUpIntDownIntSub 0)))] in
+/-- The evaluation of the regraded exact pairing is the regrading of the evaluation of `K`. -/
+@[simp]
+theorem regradeExactPairing_evaluation :
+    ε_ (K.restriction (embeddingUpIntDownIntSub n))
+        ((linearDual K).restriction (embeddingUpIntDownIntSub (-n))) =
+      regradeTensorHom (-n) n (linearDual K) K ≫
+        restrictionMap (linearDualEvaluation K) (embeddingUpIntDownIntSub (-n + n)) ≫
+          (restrictionSingleIso (embeddingUpIntDownIntSub (-n + n)) (𝟙_ (ModuleCat.{u} R)) 0 0
+            (by simp)).hom := by
+  rw [regradeExactPairing, TauCeti.exactPairingCongrRight_evaluation,
+    TauCeti.exactPairing_evaluation_eq_linearHomComplexEvaluation]
+  simp only [Preadditive.smul_iso_hom, Iso.symm_hom, Units.smul_def, zsmul_whiskerRight,
+    Preadditive.zsmul_comp, regradeLinearDualIso_inv_whiskerRight_comp_linearHomComplexEvaluation,
+    smul_smul, ← Units.val_mul, Int.units_mul_self, Units.val_one, one_smul]
+
+/-- The coevaluation of the regraded exact pairing is the regrading of the coevaluation of `K`. -/
+@[simp]
+theorem regradeExactPairing_coevaluation :
+    η_ (K.restriction (embeddingUpIntDownIntSub n))
+        ((linearDual K).restriction (embeddingUpIntDownIntSub (-n))) =
+      (restrictionSingleIso (embeddingUpIntDownIntSub (n + -n)) (𝟙_ (ModuleCat.{u} R)) 0 0
+          (by simp)).inv ≫
+        restrictionMap (linearDualCoevaluation K) (embeddingUpIntDownIntSub (n + -n)) ≫
+          (regradeTensorIso n (-n) K (linearDual K)).inv := by
+  rw [regradeExactPairing, TauCeti.exactPairingCongrRight_coevaluation,
+    TauCeti.exactPairing_coevaluation_eq_linearHomComplexCoevaluation,
+    reassoc_of% restrictionMap_linearDualCoevaluation K n]
+  simp only [Preadditive.smul_iso_inv, Iso.symm_inv, Int.units_inv_eq_self, Units.smul_def,
+    whiskerLeft_zsmul, Preadditive.comp_zsmul, Preadditive.zsmul_comp, ← regradeTensorIso_hom,
+    Iso.hom_inv_id, Category.comp_id]
 
 end Regrade
 

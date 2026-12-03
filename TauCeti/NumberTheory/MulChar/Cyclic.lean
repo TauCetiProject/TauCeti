@@ -159,14 +159,8 @@ theorem existsUnique_lt_and_pow_eq [Finite Mˣ] (ω : MulChar M R) (hω : orderO
 theorem injective_toUnitHom_of_orderOf_eq_card [Finite Mˣ] {ω : MulChar M R}
     (hω : orderOf ω = Nat.card Mˣ) : Function.Injective ω.toUnitHom := by
   have : Finite ω.toUnitHom.range := .of_surjective _ ω.toUnitHom.rangeRestrict_surjective
-  have hdvd : orderOf ω ∣ Nat.card ω.toUnitHom.range := by
-    rw [← IsCyclic.exponent_eq_card]
-    refine orderOf_dvd_of_pow_eq_one (MulChar.ext fun v ↦ ?_)
-    have h := congrArg (fun w : ω.toUnitHom.range ↦ ((w : Rˣ) : R))
-      (Monoid.pow_exponent_eq_one (⟨ω.toUnitHom v, v, rfl⟩ : ω.toUnitHom.range))
-    simp only [SubgroupClass.coe_pow, Units.val_pow_eq_pow_val, coe_toUnitHom,
-      OneMemClass.coe_one, Units.val_one] at h
-    rw [pow_apply_coe, h, one_apply_coe]
+  have hdvd : orderOf ω ∣ Nat.card ω.toUnitHom.range :=
+    ((orderOf_eq_exponent_range_toUnitHom ω).trans IsCyclic.exponent_eq_card).dvd
   exact MonoidHom.rangeRestrict_injective_iff.mp
     (ω.toUnitHom.rangeRestrict_surjective.bijective_of_nat_card_le <| by
       rw [← hω]

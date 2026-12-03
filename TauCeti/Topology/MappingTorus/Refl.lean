@@ -143,7 +143,7 @@ theorem reflCircleHomeomorph_incl (x : F) :
 /-- The fibre inclusion of the mapping torus of the identity is, through `reflCircleHomeomorph`,
 the inclusion `y ↦ (1, y)` of `F` in `S¹ × F`. -/
 theorem reflCircleHomeomorph_comp_incl :
-    (reflCircleHomeomorph (F := F) : C(MappingTorus (Homeomorph.refl F), Circle × F)).comp
+    (reflCircleHomeomorph (F := F)).toContinuousMap.comp
         (incl (Homeomorph.refl F)) =
       (ContinuousMap.const F (1 : Circle)).prodMk (ContinuousMap.id F) :=
   ContinuousMap.ext reflCircleHomeomorph_incl

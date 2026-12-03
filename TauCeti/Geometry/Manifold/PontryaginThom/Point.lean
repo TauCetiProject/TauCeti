@@ -27,6 +27,19 @@ point `x` is the only preimage of the image of the origin, so when `M` is a comp
 every nonempty closed oriented manifold of positive dimension `k` has a map of degree `±1` onto `Sᵏ`
 (`TauCeti.exists_degree_eq_one_or_eq_neg_one_sphere`).
 
+The sign is that of the framing relative to the chart of the sphere. Fix an orientation of `ℝᵏ`.
+Along the framing `v ↦ τ ((), v)` (`TauCeti.IsFramedTube.framing`) the collapse is the chart
+`ℝᵏ → Sᵏ` of the complement of the basepoint
+(`TauCeti.IsFramedTube.pontryaginThomSphereMap_comp_framing`), so by the chain rule for local
+indices the local index of the collapse at `x` is the sign of this chart times the sign of the
+framing, both read against the chosen orientation of `ℝᵏ`
+(`TauCeti.IsFramedTube.localIndex_pontryaginThomSphereMap_eq_localIndex_mul_localIndex`, proved for
+an isolated point of any framed core). Hence the degree is that product
+(`TauCeti.IsFramedTube.degree_pontryaginThomSphereMap_point_eq_localIndex_mul_localIndex`), and it
+is `1` exactly when the two signs agree: when `Sᵏ` is oriented by the chart, exactly when the
+framing agrees with the orientation of `M`
+(`TauCeti.IsFramedTube.degree_pontryaginThomSphereMap_point_eq_one_iff`).
+
 ## Main results
 
 * `TauCeti.exists_isFramedTube_point`: a framed tube with fibre `ℝᵏ` around a point.
@@ -34,6 +47,12 @@ every nonempty closed oriented manifold of positive dimension `k` has a map of d
   tube around a point is a local homeomorphism on the tube.
 * `TauCeti.IsFramedTube.degree_pontryaginThomSphereMap_point_eq_one_or_eq_neg_one`: the collapse
   of a point of a compact oriented manifold onto the sphere has degree `±1`.
+* `TauCeti.IsFramedTube.degree_pontryaginThomSphereMap_point_eq_localIndex`: this degree is the
+  local index of the collapse at the point.
+* `TauCeti.IsFramedTube.degree_pontryaginThomSphereMap_point_eq_localIndex_mul_localIndex`,
+  `TauCeti.IsFramedTube.degree_pontryaginThomSphereMap_point_eq_one_iff`: the degree of the collapse
+  of a framed point is the sign of the chart of the sphere times the sign of the framing, and is
+  `1` exactly when the two signs agree.
 * `TauCeti.exists_degree_eq_one_or_eq_neg_one_sphere`: a nonempty compact oriented `k`-manifold,
   `k ≥ 1`, has a map of degree `±1` onto `Sᵏ`.
 
@@ -112,6 +131,54 @@ theorem degree_pontryaginThomSphereMap_point_eq_one_or_eq_neg_one {x : M}
         (singleton_subset_iff.2 hx)
   simpa using h.degree_pontryaginThomSphereMap_comp_eq_one_or_eq_neg_one o o' hE s₀ hk
     (ContinuousMap.id M) (x := x) (by simp) (by simpa using hloc)
+
+/-- **The degree of the collapse of a framed point is its local index.** For a framed tube around
+a single point `x` of a compact oriented `k`-manifold, `k ≥ 1`, the degree of the collapse
+`M → Sᵏ` is its local index at `x`. -/
+theorem degree_pontryaginThomSphereMap_point_eq_localIndex {x : M} {τ : Unit × (Fin k → ℝ) → M}
+    (h : IsFramedTube (fun _ : Unit ↦ x) τ) (s₀ : sphere (0 : EuclideanSpace ℝ (Fin (k + 1))) 1)
+    (hk : 1 ≤ k) :
+    o.degree o' hE (pontryaginThomSphereMap h.isOpenEmbedding s₀) =
+      o.localIndex o' (pontryaginThomSphereMap h.isOpenEmbedding s₀) x := by
+  have hfin : (ContinuousMap.id M ⁻¹' range fun _ : Unit ↦ x).Finite := by simp
+  have hset : hfin.toFinset = {x} := by simp
+  simpa [hset] using h.degree_pontryaginThomSphereMap_comp_eq_sum_localIndex o o' hE s₀ hk
+    (ContinuousMap.id M) hfin
+
+variable (oV : HomologicalOrientation (Fin k → ℝ) (Fin k → ℝ) k)
+
+/-- **The degree of the collapse of a framed point is the sign of the chart times the sign of its
+framing.** For a framed tube `τ : Unit × ℝᵏ → M` around a point of a compact oriented
+`k`-manifold, `k ≥ 1`, and an orientation `oV` of `ℝᵏ`, the degree of the collapse `M → Sᵏ` is the
+sign of the chart `ℝᵏ → Sᵏ` of the complement of the basepoint times the sign of the framing
+`v ↦ τ ((), v)`, both read against `oV`. -/
+theorem degree_pontryaginThomSphereMap_point_eq_localIndex_mul_localIndex {x : M}
+    {τ : Unit × (Fin k → ℝ) → M} (h : IsFramedTube (fun _ : Unit ↦ x) τ)
+    (s₀ : sphere (0 : EuclideanSpace ℝ (Fin (k + 1))) 1) (hk : 1 ≤ k) :
+    o.degree o' hE (pontryaginThomSphereMap h.isOpenEmbedding s₀) =
+      oV.localIndex o' (onePointSphereChart k s₀) 0 * oV.localIndex o (h.framing ()) 0 := by
+  rw [h.degree_pontryaginThomSphereMap_point_eq_localIndex o o' hE s₀ hk]
+  exact h.localIndex_pontryaginThomSphereMap_eq_localIndex_mul_localIndex oV o o' hE s₀
+    (isOpen_discrete _)
+
+/-- **The collapse of a framed point has degree `1` exactly when the framing and the chart of the
+sphere have the same sign.** For a framed tube `τ : Unit × ℝᵏ → M` around a point of a compact
+oriented `k`-manifold, `k ≥ 1`, the collapse `M → Sᵏ` has degree `1` exactly when the framing
+`v ↦ τ ((), v)` and the chart `ℝᵏ → Sᵏ` of the complement of the basepoint carry one orientation
+`oV` of `ℝᵏ` to orientations of the same sign: the framing agrees with the orientation of `M`
+exactly when the chart agrees with that of `Sᵏ`. -/
+theorem degree_pontryaginThomSphereMap_point_eq_one_iff {x : M} {τ : Unit × (Fin k → ℝ) → M}
+    (h : IsFramedTube (fun _ : Unit ↦ x) τ) (s₀ : sphere (0 : EuclideanSpace ℝ (Fin (k + 1))) 1)
+    (hk : 1 ≤ k) :
+    o.degree o' hE (pontryaginThomSphereMap h.isOpenEmbedding s₀) = 1 ↔
+      oV.localIndex o (h.framing ()) 0 = oV.localIndex o' (onePointSphereChart k s₀) 0 := by
+  rw [h.degree_pontryaginThomSphereMap_point_eq_localIndex_mul_localIndex o o' hE oV s₀ hk]
+  -- Both the framing and the chart of the sphere have local index `±1`.
+  rcases h.localIndex_framing_eq_one_or_eq_neg_one oV o hE (isOpen_discrete {()}) with h₁ | h₁ <;>
+    rcases oV.localIndex_eq_one_or_eq_neg_one_of_isLocalHomeomorphOn o' finrank_euclideanSpace_fin
+      (isOpenEmbedding_onePointSphereChart k s₀).isLocalHomeomorph.isLocalHomeomorphOn
+      (mem_univ 0) with h₂ | h₂ <;>
+    simp [h₁, h₂]
 
 end Degree
 

@@ -1,0 +1,273 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.CompactCore.Regularity
+public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.OffFinset
+
+/-!
+# The limit of pairs of pants with core perturbations breaks off an orbit at each end
+
+Transversality for the pair-of-pants product perturbs the canonical datum
+`K = TauCeti.Floer.pairOfPantsPerturbation H` on `S = ℂ ∖ {0, 1}` by Hamiltonian one-forms
+`δ_p = δ_{s,p} ds + δ_{t,p} dt`, depending on a parameter `p` of a finite-dimensional space `P`,
+supported in a compact set `D` of the core, where every signed longitudinal end coordinate is at
+most `1`. In a closed manifold `M`, a sequence of smooth solutions of
+`(du - X_{K + δ_{pₖ}})^{0,1} = 0` for parameters in a compact window `A`, of bounded topological
+energy, has a subsequence whose parameters converge to some `p₀ ∈ A` and which converges in `C¹` off
+a finite set `Z` of bubbling points to a solution `v` for `K + δ_{p₀}` of finite energy on `S \ Z`
+(`exists_pos_forall_tendsto_setIntegral_and_setIntegral_add_sum_le_pairOfPantsPerturbation_add`,
+in the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`).
+
+This file proves that such solutions break off a `1`-periodic orbit of `H_q` at each end `q`.
+
+* **One solution.** A core perturbation vanishes beyond the height `2` of an end `q` whose
+  longitudinal coordinate is at most `1` on its support, so there `K + δ` is still `H_q(t) dt`
+  (`TauCeti.Floer.pairOfPantsPerturbation_add_eq_smul_endAngularForm`).
+  A finite-energy solution for `K + δ` on `S` minus a finite set, for structures cylindrical on the
+  end `q` and uniformly tame there, therefore breaks off an orbit of `H_q` along a sequence of
+  heights, by the theorem for a datum equal to `H_q(t) dt` on the end
+  (`exists_mem_periodicSolutions_tendstoUniformly_endChart_of_floer_of_finset`). In the namespace
+  `TauCeti.SmoothTwoForm.IsNondegenerate` this is
+  `exists_mem_periodicSolutions_tendstoUniformly_endChart_of_floer_pairOfPantsPerturbation_add`.
+* **The limit of a sequence.** The limit `v` has finite energy on `S \ Z`, and the structures
+  `J_{p₀}`, uniformly tame on compact subsets of `S` and cylindrical on each end, have uniformly
+  tame end structures (`exists_pos_forall_mul_norm_mvfderiv_sq_le_of_endChart`). So `v` breaks off
+  an orbit at each of the three ends; in the same namespace this is
+  `exists_pos_forall_tendsto_exists_mem_periodicSolutions_endChart_pairOfPantsPerturbation_add`,
+  whose conclusion is that of the energy theorem together with the orbits at the three ends.
+
+The orbits are reached along a sequence of heights `s_n → ∞`: they are candidate asymptotic orbits
+of the limit configuration, and their uniqueness needs the convergence along the whole end, which
+is not treated here. The Floer cylinders breaking off between the solutions and their limit along
+the ends, and the bubbles at the points of `Z`, are not treated here either.
+
+## Main results
+
+In the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`:
+
+* `exists_mem_periodicSolutions_tendstoUniformly_endChart_of_floer_pairOfPantsPerturbation_add`:
+  a finite-energy solution for a core-perturbed pair-of-pants datum on `S` minus a finite set
+  breaks off an orbit at an end `q` on which the structures are cylindrical and uniformly tame.
+* `exists_pos_forall_tendsto_exists_mem_periodicSolutions_endChart_pairOfPantsPerturbation_add`:
+  the limit of pairs of pants with core perturbations in a closed manifold breaks off an orbit at
+  each end.
+
+## References
+
+* D. Salamon, *Lectures on Floer homology*, in *Symplectic geometry and topology*, IAS/Park City
+  Math. Ser. 7 (1999), Lecture 1, on finite-energy Floer trajectories and their limits at
+  periodic orbits.
+* D. McDuff and D. Salamon, *J-holomorphic Curves and Symplectic Topology*, 2nd ed., Section 8.1
+  (Hamiltonian perturbations of the inhomogeneous equation).
+* M. Schwarz, *Cohomology operations from S¹-cobordisms in Floer homology*, PhD thesis,
+  ETH Zürich (1995), on the compactness of the moduli spaces of the pair-of-pants product.
+-/
+
+public section
+
+open Complex Filter Function MeasureTheory Metric Set Topology TauCeti.ThricePuncturedSphere
+  TauCeti.ThricePuncturedSphere.Puncture
+open scoped Manifold
+
+namespace TauCeti.SmoothTwoForm.IsNondegenerate
+
+open Floer
+
+variable {E G M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [TopologicalSpace G] {I : ModelWithCorners ℝ E G} [TopologicalSpace M] [ChartedSpace G M]
+  [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F] {H : Puncture → ℝ → M → ℝ}
+  {e : M → F}
+
+section Solution
+
+variable [IsManifold I (⊤ : ℕ∞) M] {ω : SmoothTwoForm I M}
+
+/-- **A finite-energy pair of pants with a core perturbation breaks off an orbit at the end `q`.**
+Let `ω` be a nondegenerate two-form on a manifold `M`, let `K` be the pair-of-pants perturbation of
+Hamiltonians `H_r`, and let `δ = δ_s ds + δ_t dt` vanish off a set `D` on which the signed
+longitudinal coordinate of the end `q` is at most `1`. Let `Z` be a finite set and let `u` be `C¹`
+on `S \ Z`, with image in a compact set `B`, solving `(du - X_{K + δ})^{0,1} = 0` on `S \ Z` for
+structures `J(z, u)`, with finite energy over `S \ Z`. Let `e : M → F` be a `C¹` map into a
+finite-dimensional normed space, injective on `B` and with injective differential at the points of
+`B`. If `H_q` is `1`-periodic and `C¹`, and beyond `T₀` on the end `q` the structures are end
+structures `J_q(t, x)`, uniformly tame with respect to `e` on `B`, then there are a `1`-periodic
+orbit `y` of the Hamiltonian vector field of `H_q` in `B` and `s_n → ∞` such that the loops
+`t ↦ u(φ_q(±s_n, t))`, with the sign of the end, converge to `y`, pointwise in `M` and uniformly
+after applying `e`. -/
+theorem exists_mem_periodicSolutions_tendstoUniformly_endChart_of_floer_pairOfPantsPerturbation_add
+    (hω : ω.IsNondegenerate) (q : Puncture) (hH : Periodic (H q) 1)
+    (hHs : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) 1 (uncurry (H q))) {δs δt : ℝ × ℝ → M → ℝ}
+    {D : Set (ℝ × ℝ)} (hcore : ∀ z ∈ D, (positiveEndCoord q z).1 ≤ 1)
+    (hs : ∀ z ∉ D, δs z = 0) (ht : ∀ z ∉ D, δt z = 0)
+    (he : ContMDiff I 𝓘(ℝ, F) 1 e) {B : Set M} (hB : IsCompact B) (he_inj : InjOn e B)
+    (hde : ∀ x ∈ B, Injective (mvfderiv I e x)) {Z : Finset (ℝ × ℝ)} {u : ℝ × ℝ → M}
+    (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u (thricePuncturedSphereReal \ ↑Z))
+    (huB : ∀ z ∈ thricePuncturedSphereReal \ ↑Z, u z ∈ B)
+    {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
+    {Jq : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)} {T₀ : ℝ}
+    (hJe : ∀ s t x, T₀ ≤ s → J (endChart q (q.endSign * s, t)) x = Jq t x) {c : ℝ} (hc : 0 < c)
+    (hJc : ∀ t, ∀ x ∈ B, ∀ v, c * ‖mvfderiv I e x v‖ ^ 2 ≤ hω.symplecticFormAt x v (Jq t x v))
+    (hfloer : ∀ z ∈ thricePuncturedSphereReal \ ↑Z,
+      IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z (u z))
+        (ω.perturbedMFDeriv
+          (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x 1 + δs z x)
+          (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x Complex.I + δt z x)
+          u z).toLinearMap)
+    (hE : ∫⁻ z in thricePuncturedSphereReal \ ↑Z, ENNReal.ofReal (ω.floerEnergyDensity
+      (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x 1 + δs z x)
+      (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x Complex.I + δt z x)
+      u z) ≠ ⊤) :
+    ∃ y ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H q t)) 1, (∀ t, y t ∈ B) ∧
+      ∃ σ : ℕ → ℝ, Tendsto σ atTop atTop ∧
+        TendstoUniformly (fun n t ↦ e (u (endChart q (q.endSign * σ n, t)))) (e ∘ y) atTop ∧
+        ∀ t, Tendsto (fun n ↦ u (endChart q (q.endSign * σ n, t))) atTop (𝓝 (y t)) := by
+  -- The perturbed datum as a one-form, whose `ds` and `dt` components are those of `K + δ`.
+  set K : ℂ → M → ℂ →L[ℝ] ℝ := fun w x ↦ pairOfPantsPerturbation H w x +
+    (δs (equivRealProdCLM w) x • reCLM + δt (equivRealProdCLM w) x • imCLM)
+  have hK1 : (fun z x ↦ K (equivRealProdCLM.symm z) x 1) =
+      fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x 1 + δs z x := by
+    funext z x
+    simp [K]
+  have hKI : (fun z x ↦ K (equivRealProdCLM.symm z) x Complex.I) =
+      fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x Complex.I + δt z x := by
+    funext z x
+    simp [K]
+  rw [← hK1, ← hKI] at hfloer hE
+  -- Beyond the height `max T₀ 2` the datum is `H_q(t) dt` and the structures are `J_q`.
+  exact hω.exists_mem_periodicSolutions_tendstoUniformly_endChart_of_floer_of_finset q
+    (T₀ := max T₀ 2) (fun w x hw ↦ pairOfPantsPerturbation_add_eq_smul_endAngularForm hcore hs ht
+      ((le_max_right T₀ 2).trans hw) x) hH hHs he hB he_inj hde hu huB
+    (fun s t x hs' ↦ hJe s t x ((le_max_left T₀ 2).trans hs')) hc hJc hfloer hE
+
+end Solution
+
+variable [IsManifold I ⊤ M] [I.Boundaryless] [CompactSpace M] {ω : SmoothTwoForm I M}
+  {P : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P] [FiniteDimensional ℝ P] {B : Puncture → ℝ}
+
+/-- **The limit of pairs of pants with core perturbations breaks off an orbit at each end.** Under
+the hypotheses of
+`exists_pos_forall_tendsto_setIntegral_and_setIntegral_add_sum_le_pairOfPantsPerturbation_add`,
+for a closed manifold `M`, the pair-of-pants perturbation `K` of period-one `C³` Hamiltonians `H_q`
+with `|H_q| ≤ B_q`, core perturbations `δ_p` supported for `p` in a compact window `A` in a common
+compact set `D` of the core, structures `J_p` cylindrical beyond `T₀` on each end, and an injective
+immersion `e : M → F` into a finite-dimensional normed space, such as the Whitney embedding, there
+are a constant `c ≥ 0` and a threshold `δ > 0` with the following property. Let `uₖ` be smooth
+solutions of `(du - X_{K + δ_{pₖ}})^{0,1} = 0` on `S = ℂ ∖ {0, 1}` for `J_{pₖ}(z, u)`, with
+`pₖ ∈ A`, whose end loops converge pointwise to loops `xₖ q`, with integrable symplectic area
+density and topological energy at most `E`. Then there are a subsequence `φ`, a limit `p₀ ∈ A` of
+the parameters `p_{φ n}`, a finite set `Z ⊆ S`, a map `v` and masses `m` with the properties of that
+theorem: concentration of energy at least `δ` at the points of `Z`, `C¹` convergence on `S \ Z` to a
+solution `v` for `K + δ_{p₀}`, `J_{p₀}` of integrable energy, masses `m z ≥ δ` at the points of `Z`,
+and the energy of `v` plus the masses at most `E + B₀ + B₁ + B_∞ + c`. Moreover `v` breaks off a
+periodic orbit at each end: for every end `q` there are a `1`-periodic orbit `y` of the Hamiltonian
+vector field of `H_q` and `s_n → ∞` such that the loops `t ↦ v(φ_q(±s_n, t))` converge to `y`,
+pointwise in `M` and uniformly after applying `e`. -/
+theorem
+    exists_pos_forall_tendsto_exists_mem_periodicSolutions_endChart_pairOfPantsPerturbation_add
+    (hω : ω.IsNondegenerate) (hH : ∀ q, Periodic (H q) 1)
+    (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry (H q)))
+    (hB : ∀ q t x, |H q t x| ≤ B q) {δs δt : P → ℝ × ℝ → M → ℝ}
+    (hδs : ContMDiff ((𝓘(ℝ, P).prod 𝓘(ℝ, ℝ × ℝ)).prod I) 𝓘(ℝ) 3
+      (fun q : (P × (ℝ × ℝ)) × M ↦ δs q.1.1 q.1.2 q.2))
+    (hδt : ContMDiff ((𝓘(ℝ, P).prod 𝓘(ℝ, ℝ × ℝ)).prod I) 𝓘(ℝ) 3
+      (fun q : (P × (ℝ × ℝ)) × M ↦ δt q.1.1 q.1.2 q.2))
+    {A : Set P} {D U : Set (ℝ × ℝ)} (hA : IsCompact A) (hD : IsCompact D) (hU : IsOpen U)
+    (hDU : D ⊆ U) (hcore : ∀ z ∈ U, ∀ q : Puncture, (positiveEndCoord q z).1 ≤ 1)
+    (hs : ∀ p ∈ A, ∀ z ∉ D, δs p z = 0) (ht : ∀ p ∈ A, ∀ z ∉ D, δt p z = 0)
+    {J : P → ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
+    {W : Set (P × (ℝ × ℝ))} (hW : IsOpen W) (hAW : A ×ˢ thricePuncturedSphereReal ⊆ W)
+    (hJ : ∀ α, ContDiffOn ℝ 2 (almostComplexInChartAt I α (uncurry J))
+      (W ×ˢ (extChartAt I α).target))
+    (hJt : ∀ p ∈ A, ∀ z ∈ thricePuncturedSphereReal, ∀ x,
+      (hω.symplecticFormAt x).Tames (J p z x))
+    (hJc : ∀ D', IsCompact D' → D' ⊆ thricePuncturedSphereReal → ∃ κ > 0, ∀ p ∈ A, ∀ z ∈ D',
+      ∀ x v, κ * ‖mvfderiv I e x v‖ ^ 2 ≤ hω.symplecticFormAt x v (J p z x v))
+    {T₀ : ℝ} {Jq : Puncture → ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
+    (hJe : ∀ p ∈ A, ∀ q s t x, T₀ ≤ s → J p (endChart q (q.endSign * s, t)) x = Jq q t x)
+    (he : ContMDiff I 𝓘(ℝ, F) 1 e) (he_inj : Injective e)
+    (hde : ∀ x, Injective (mvfderiv I e x)) :
+    ∃ c : ℝ, 0 ≤ c ∧ ∃ δ > 0, ∀ ⦃p : ℕ → P⦄ ⦃u : ℕ → ℝ × ℝ → M⦄
+      ⦃x : ℕ → Puncture → ℝ → M⦄ ⦃E : ℝ⦄, (∀ k, p k ∈ A) →
+      (∀ k, ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) (u k) thricePuncturedSphereReal) →
+      (∀ k, ∀ z ∈ thricePuncturedSphereReal,
+        IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J (p k) z (u k z))
+          (ω.perturbedMFDeriv
+            (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x 1 + δs (p k) z x)
+            (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x Complex.I +
+              δt (p k) z x) (u k) z).toLinearMap) →
+      (∀ k q t, Tendsto (fun R : ℝ ↦ u k (equivRealProdCLM
+        (q.cylindricalEndLift (↑(q.endSign * R) + ↑t * Complex.I)))) atTop (𝓝 (x k q t))) →
+      (∀ k, IntegrableOn (fun z ↦ (SmoothBundleForm.eval₂ ω (u k z)
+        (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineReal)
+        (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) thricePuncturedSphereReal) →
+      (∀ k, (∫ z in thricePuncturedSphereReal, (SmoothBundleForm.eval₂ ω (u k z)
+          (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineReal)
+          (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) +
+        ∑ q, q.endSign * ∫ t in (0 : ℝ)..1, H q t (x k q t) ≤ E) →
+      ∃ φ : ℕ → ℕ, StrictMono φ ∧ ∃ p₀ ∈ A, Tendsto (fun n ↦ p (φ n)) atTop (𝓝 p₀) ∧
+        ∃ (Z : Finset (ℝ × ℝ)) (v : ℝ × ℝ → M) (m : ℝ × ℝ → ℝ),
+        ↑Z ⊆ thricePuncturedSphereReal ∧
+        (∀ z ∈ Z, ∀ ε > 0, ∀ᶠ n in atTop, δ ≤ ∫ y in ball z ε ∩ thricePuncturedSphereReal,
+          ω.floerEnergyDensity
+            (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x 1 + δs (p (φ n)) z x)
+            (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x Complex.I +
+              δt (p (φ n)) z x) (u (φ n)) y) ∧
+        ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 v (thricePuncturedSphereReal \ ↑Z) ∧
+        TendstoLocallyUniformlyOn (fun n ↦ e ∘ u (φ n)) (e ∘ v) atTop
+          (thricePuncturedSphereReal \ ↑Z) ∧
+        (∀ z ∈ thricePuncturedSphereReal \ ↑Z, Tendsto (fun n ↦ u (φ n) z) atTop (𝓝 (v z))) ∧
+        (∀ α, TendstoLocallyUniformlyOn (fun n ↦ fderiv ℝ (extChartAt I α ∘ u (φ n)))
+          (fderiv ℝ (extChartAt I α ∘ v)) atTop
+          ((thricePuncturedSphereReal \ ↑Z) ∩ v ⁻¹' (extChartAt I α).source)) ∧
+        (∀ y ∈ thricePuncturedSphereReal \ ↑Z,
+          IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J p₀ y (v y))
+            (ω.perturbedMFDeriv
+              (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x 1 + δs p₀ z x)
+              (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x Complex.I +
+                δt p₀ z x) v y).toLinearMap) ∧
+        IntegrableOn (ω.floerEnergyDensity
+          (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x 1 + δs p₀ z x)
+          (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x Complex.I + δt p₀ z x)
+          v) (thricePuncturedSphereReal \ ↑Z) ∧
+        (∀ z ∈ Z, δ ≤ m z) ∧
+        (∀ z ∈ Z, ∀ᶠ ε in 𝓝[>] 0, Tendsto (fun n ↦ ∫ y in ball z ε, ω.floerEnergyDensity
+            (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x 1 + δs (p (φ n)) z x)
+            (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x Complex.I +
+              δt (p (φ n)) z x) (u (φ n)) y) atTop
+          (𝓝 (m z + ∫ y in ball z ε \ {z}, ω.floerEnergyDensity
+            (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x 1 + δs p₀ z x)
+            (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x Complex.I +
+              δt p₀ z x) v y))) ∧
+        (∫ y in thricePuncturedSphereReal \ ↑Z, ω.floerEnergyDensity
+            (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x 1 + δs p₀ z x)
+            (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x Complex.I +
+              δt p₀ z x) v y) + ∑ z ∈ Z, m z ≤ E + ((∑ q, B q) + c) ∧
+        ∀ q, ∃ y ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H q t)) 1,
+          ∃ σ : ℕ → ℝ, Tendsto σ atTop atTop ∧
+            TendstoUniformly (fun n t ↦ e (v (endChart q (q.endSign * σ n, t)))) (e ∘ y) atTop ∧
+            ∀ t, Tendsto (fun n ↦ v (endChart q (q.endSign * σ n, t))) atTop (𝓝 (y t)) := by
+  obtain ⟨c, hc, δ, hδ, h0⟩ :=
+    exists_pos_forall_tendsto_setIntegral_and_setIntegral_add_sum_le_pairOfPantsPerturbation_add
+      hω hH hHs hB hδs hδt hA hD hU hDU hcore hs ht hW hAW hJ hJt hJc hJe he he_inj
+  refine ⟨c, hc, δ, hδ, fun p u x E hpA hu hfl hx harea htop ↦ ?_⟩
+  obtain ⟨φ, hφ, p₀, hp₀, hpφ, Z, v, m, hZ, hconc, hv, hconv, hpt, hdconv, hvfl, hint_v, hδm, hm,
+    hmE⟩ := h0 hpA hu hfl hx harea htop
+  refine ⟨φ, hφ, p₀, hp₀, hpφ, Z, v, m, hZ, hconc, hv, hconv, hpt, hdconv, hvfl, hint_v, hδm, hm,
+    hmE, fun q ↦ ?_⟩
+  -- The end structures of `J_{p₀}` are uniformly tame, and the limit has finite energy on `S \ Z`.
+  obtain ⟨κ, hκ, hJq⟩ := hω.exists_pos_forall_mul_norm_mvfderiv_sq_le_of_endChart (J := J p₀)
+    (fun D' hD' hD'S ↦ by
+      obtain ⟨κ, hκ, h⟩ := hJc D' hD' hD'S
+      exact ⟨κ, hκ, h p₀ hp₀⟩) (hJe p₀ hp₀ q)
+  obtain ⟨y, hy, -, h⟩ :=
+    hω.exists_mem_periodicSolutions_tendstoUniformly_endChart_of_floer_pairOfPantsPerturbation_add
+      q (hH q) ((hHs q).of_le (by norm_num)) (fun z hz ↦ hcore z (hDU hz) q) (hs p₀ hp₀)
+      (ht p₀ hp₀) he isCompact_univ he_inj.injOn (fun x _ ↦ hde x) hv (fun _ _ ↦ mem_univ _)
+      (hJe p₀ hp₀ q) hκ (fun t x _ v ↦ hJq t x v) hvfl hint_v.lintegral_lt_top.ne
+  exact ⟨y, hy, h⟩
+
+end TauCeti.SmoothTwoForm.IsNondegenerate

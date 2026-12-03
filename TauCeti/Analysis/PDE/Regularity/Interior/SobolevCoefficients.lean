@@ -30,11 +30,13 @@ weak solution of
 with no boundary condition on `u` and nothing assumed about `∂Ω`. Then `u ∈ H^{k+2}_loc(Ω)`
 (`TauCeti.PDE.UniformlyEllipticOn.exists_value_eq_value_restrictL_of_wkp_top`). This is the
 regularity part of Gilbarg–Trudinger's Theorem 8.10, whose coefficients are of class `C^{k,1}`,
-which is `W^{k+1,∞}` locally; the accompanying estimate
-`‖u‖_{W^{k+2,2}(Ω')} ≤ C (‖u‖_{L²(Ω)} + ‖F‖_{W^{k,2}(Ω)})` and the divergence-form lower-order term
-`∂ᵢ(bⁱu)` of that theorem are not treated here. A coefficient of class `C^{k+1}` on `Ω` lies in
-`W^{k+1,∞}` on every open set with compact closure in `Ω`, so interior `Hᵏ` regularity for
-coefficients of class `C^{k+1}`
+which is `W^{k+1,∞}` locally. The accompanying estimate
+`‖u‖_{W^{k+2,2}(Ω')} ≤ C (‖u‖_{L²(Ω)} + ‖F‖_{W^{k,2}(Ω)})` is deduced from it by the closed graph
+theorem in `TauCeti.Analysis.PDE.Regularity.HigherOrder`
+(`TauCeti.PDE.UniformlyEllipticOn.exists_norm_le_of_value_eq_value_restrictL_of_wkp_top`); the
+divergence-form lower-order term `∂ᵢ(bⁱu)` of that theorem is not treated. A coefficient of class
+`C^{k+1}` on `Ω` lies in `W^{k+1,∞}` on every open set with compact closure in `Ω`, so interior
+`Hᵏ` regularity for coefficients of class `C^{k+1}`
 (`TauCeti.PDE.UniformlyEllipticOn.exists_value_eq_value_restrictL_of_contDiffOn`, Evans, §6.3.1,
 Theorem 2) is a case of this result. At `k = 0` the principal coefficients are in `W^{1,∞}`, so
 locally Lipschitz, and the drift and mass only bounded, which is interior `H²` regularity.

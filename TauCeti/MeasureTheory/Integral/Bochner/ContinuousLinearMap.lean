@@ -7,6 +7,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Module.Alternating.Basic
+public import Mathlib.MeasureTheory.Integral.Average
 public import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 public import TauCeti.Analysis.Normed.Operator.Basic
 
@@ -19,6 +20,10 @@ without a completeness assumption on the codomain
 the Bochner integral of continuous alternating maps with values in a complete space
 (`ContinuousAlternatingMap.integral_apply`), as Mathlib's `ContinuousMultilinearMap.integral_apply`
 does for multilinear maps.
+
+A continuous linear map commutes with the average of an integrable function
+(`ContinuousLinearMap.average_comp_comm`), as Mathlib's `ContinuousLinearMap.integral_comp_comm`
+does with the integral.
 
 Applying a continuous linear map `L` to a function multiplies the integral of its squared norm by
 at most `‖L‖²` (`ContinuousLinearMap.integral_norm_apply_sq_le`), as for the energy of a map
@@ -46,6 +51,19 @@ theorem integral_apply_apply {φ : X → H₁ →L[𝕜] H₂ →L[𝕜] E}
     (hφ : Integrable φ μ) (v : H₁) (w : H₂) :
     (∫ x, φ x ∂μ) v w = ∫ x, φ x v w ∂μ := by
   rw [integral_apply hφ v, integral_apply (hφ.apply_continuousLinearMap v) w]
+
+end ContinuousLinearMap
+
+namespace ContinuousLinearMap
+
+variable {X E F 𝕜 : Type*} [MeasurableSpace X] {μ : Measure X} [RCLike 𝕜]
+  [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedSpace 𝕜 E] [CompleteSpace E]
+  [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedSpace 𝕜 F] [CompleteSpace F]
+
+/-- A continuous linear map commutes with the average of an integrable function. -/
+theorem average_comp_comm (L : E →L[𝕜] F) {f : X → E} (hf : Integrable f μ) :
+    ⨍ x, L (f x) ∂μ = L (⨍ x, f x ∂μ) :=
+  L.integral_comp_comm hf.to_average
 
 end ContinuousLinearMap
 

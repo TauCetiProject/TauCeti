@@ -1,0 +1,258 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Distribution
+public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Smoothing
+public import TauCeti.Geometry.Manifold.VectorBundle.Section.SchwartzKernel.Operator
+
+/-!
+# The Schwartz kernel of a pseudodifferential operator between vector bundles
+
+Let `M` be a σ-compact manifold modelled on `ℝⁿ`, let `E`, `F` be smooth complex vector bundles
+over `M` with finite-dimensional model fibres `V` and `W`, and let `P : Γ(E) → Γ(F)` be a
+classical pseudodifferential operator of order `m`
+(`TauCeti.sectionClassicalPseudodifferentialOperators`). It acts continuously on the bundle tests
+(`TauCeti.BundleTest.sectionPseudodifferentialCLM`), and each output `P s` is a distributional
+section of `F` (`TauCeti.BundleDistribution.ofSection`), a functional on the tests `φ` of the
+`F`-dual densities `Hom(F, |Λ|)`. By the Schwartz kernel theorem with coefficients in vector
+bundles, `P` has a distribution kernel that needs no choice of measure: the Schwartz kernel
+(`ContinuousLinearMap.sectionSchwartzKernel`) of its action on bundle tests, the continuous linear
+map `K_P` on the bundle tests of the external tensor product `Hom(F, |Λ|) ⊠ E` over `M × M`
+(`TauCeti.BundleTest.sectionPseudodifferentialKernel`), such that
+
+`K_P (φ ⊠ s) = ∫ φ (P s)`
+
+for every dual-density test `φ` of `F` and every bundle test `s` of `E`
+(`TauCeti.BundleTest.sectionPseudodifferentialKernel_externalTensor`). These values determine `K_P`
+(`TauCeti.BundleTest.eq_sectionPseudodifferentialKernel_iff`), `K_P` does not depend on the order
+at which `P` is taken (`TauCeti.BundleTest.sectionPseudodifferentialKernel_congr`), and `K_P` is
+real-linear in `P`. Formally `P s (x) = ∫ K_P(x, y) s(y)`. Through `|Λ_{M×M}| ≅ |Λ_M| ⊠ |Λ_M|`
+this corresponds to the kernel with coefficients in `F ⊠ (E* ⊗ |Λ|)` of Hörmander, §6.3; that
+correspondence is not formalized here.
+
+The kernel is singular only along the diagonal, in the following sense.
+
+* **Off the diagonal.** Each pair `(x, y)` with `x ≠ y` has a neighbourhood `U` on which `K_P`
+  is the kernel of an operator of order `-∞`: there is `Q` of order `-∞` with `K_P Φ = K_Q Φ` for
+  every test `Φ` supported in `U`
+  (`TauCeti.BundleTest.exists_sectionPseudodifferentialKernel_eq_of_ne`). Near `(x, y)` the kernel
+  of any continuous operator is the kernel of `f₁ P g₁`, for smooth cutoffs `f₁` and `g₁` with
+  disjoint supports (`ContinuousLinearMap.exists_sectionSchwartzKernel_eq_of_ne`), and
+  `Q = f₁ P g₁` has order `-∞` by pseudolocality
+  (`TauCeti.smul_comp_smul_mem_sectionSmoothingPseudodifferentialOperators`). On a compact
+  manifold of positive dimension, with a measure of smooth nonvanishing chart densities, the
+  operators of order `-∞` are the integral operators with smooth kernels
+  (`TauCeti.mem_sectionSmoothingPseudodifferentialOperators_iff_exists_forall_apply_eq_integral`).
+* **Local operators.** For a local operator `P`, such as a differential operator or the
+  identity, the operator `f₁ P g₁` is zero, so `K_P` is supported on the diagonal
+  (`TauCeti.BundleTest.dsupport_sectionPseudodifferentialKernel_subset_diagonal`). The kernel of
+  the identity is the delta section along the diagonal, `K (φ ⊠ s) = ∫ φ (s)`
+  (`TauCeti.BundleTest.sectionPseudodifferentialKernel_id_externalTensor`,
+  `TauCeti.BundleTest.dsupport_sectionPseudodifferentialKernel_id_subset_diagonal`).
+
+This is the bundle form of `TauCeti.BundleTest.pseudodifferentialKernel` for operators on scalar
+functions, which is taken relative to a measure.
+
+## Main declarations
+
+* `TauCeti.BundleTest.sectionPseudodifferentialKernel`: the Schwartz kernel of `P`.
+* `TauCeti.BundleTest.sectionPseudodifferentialKernel_externalTensor`,
+  `TauCeti.BundleTest.eq_sectionPseudodifferentialKernel_iff`: its values on external tensor
+  products, which determine it; it is independent of the order
+  (`TauCeti.BundleTest.sectionPseudodifferentialKernel_congr`) and additive and real-homogeneous
+  in the operator (`TauCeti.BundleTest.sectionPseudodifferentialKernel_add`,
+  `TauCeti.BundleTest.sectionPseudodifferentialKernel_zero`,
+  `TauCeti.BundleTest.sectionPseudodifferentialKernel_ofReal_smul`).
+* `TauCeti.BundleTest.exists_sectionPseudodifferentialKernel_eq_of_ne`: off the diagonal, the
+  kernel is the kernel of an operator of order `-∞`.
+* `TauCeti.BundleTest.dsupport_sectionPseudodifferentialKernel_subset_diagonal`: the kernel of a
+  local operator is supported on the diagonal.
+* `TauCeti.BundleTest.sectionPseudodifferentialKernel_id_externalTensor`: the kernel of the
+  identity.
+
+## References
+
+* L. Hörmander, *The Analysis of Linear Partial Differential Operators I*, second edition,
+  Springer, 1990, §5.2 and §6.3 (the Schwartz kernel theorem, with coefficients in vector bundles
+  and densities).
+* L. Hörmander, *The Analysis of Linear Partial Differential Operators III*, Springer, 1985,
+  §18.1 (pseudolocality, and the kernel of a pseudodifferential operator is smooth off the
+  diagonal).
+-/
+
+public section
+
+noncomputable section
+
+open Bundle Set Filter Topology ContMDiffSection
+open scoped ContDiff Manifold
+
+namespace TauCeti.BundleTest
+
+variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M]
+  [T2Space M] [SigmaCompactSpace M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M]
+  {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] [FiniteDimensional ℂ V]
+  {E : M → Type*} [TopologicalSpace (TotalSpace V E)] [∀ x, AddCommGroup (E x)]
+  [∀ x, Module ℝ (E x)] [∀ x, Module ℂ (E x)] [∀ x, IsScalarTower ℝ ℂ (E x)]
+  [∀ x, TopologicalSpace (E x)] [∀ x, IsTopologicalAddGroup (E x)]
+  [∀ x, ContinuousSMul ℝ (E x)] [FiberBundle V E] [VectorBundle ℝ V E] [VectorBundle ℂ V E]
+  [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)]
+  {W : Type*} [NormedAddCommGroup W] [NormedSpace ℂ W] [FiniteDimensional ℂ W]
+  {F : M → Type*} [TopologicalSpace (TotalSpace W F)] [∀ x, AddCommGroup (F x)]
+  [∀ x, Module ℝ (F x)] [∀ x, Module ℂ (F x)] [∀ x, IsScalarTower ℝ ℂ (F x)]
+  [∀ x, TopologicalSpace (F x)] [FiberBundle W F] [VectorBundle ℝ W F] [VectorBundle ℂ W F]
+  [ContMDiffVectorBundle ∞ W F 𝓘(ℝ, CoordinateSpace n)]
+  {P Q : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
+  {m : ℝ}
+
+/-- The **Schwartz kernel** of a classical pseudodifferential operator `P : Γ(E) → Γ(F)` between
+vector bundles: the Schwartz kernel (`ContinuousLinearMap.sectionSchwartzKernel`) of its action on
+bundle tests, the continuous linear map on the bundle tests of `Hom(F, |Λ|) ⊠ E` over `M × M`
+taking the value `∫ φ (P s)` on `φ ⊠ s`
+(`TauCeti.BundleTest.sectionPseudodifferentialKernel_externalTensor`). Formally
+`P s (x) = ∫ K_P(x, y) s(y)`. -/
+def sectionPseudodifferentialKernel (hP : P ∈ sectionClassicalPseudodifferentialOperators m) :
+    BundleTest (𝓘(ℝ, CoordinateSpace n).prod 𝓘(ℝ, CoordinateSpace n))
+      (ProjectiveTensor ℝ (W →L[ℝ] ℝ) V)
+      (ExternalTensor ℝ (fun x ↦ F x →L[ℝ] DensityBundle 𝓘(ℝ, CoordinateSpace n) M x) E) →L[ℝ]
+        ℝ :=
+  (sectionPseudodifferentialCLM P hP).sectionSchwartzKernel
+
+/-- The Schwartz kernel of `P` is the Schwartz kernel of its action on bundle tests, so the API of
+`ContinuousLinearMap.sectionSchwartzKernel` applies to it. -/
+theorem sectionPseudodifferentialKernel_eq_sectionSchwartzKernel
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m) :
+    sectionPseudodifferentialKernel hP =
+      (sectionPseudodifferentialCLM P hP).sectionSchwartzKernel :=
+  (rfl)
+
+/-- The defining property of the Schwartz kernel of `P`: on `φ ⊠ s` it is the distributional
+section `P s` evaluated on `φ`. -/
+@[simp]
+theorem sectionPseudodifferentialKernel_externalTensor
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+    (φ : DualDensityTest 𝓘(ℝ, CoordinateSpace n) M W F)
+    (s : BundleTest 𝓘(ℝ, CoordinateSpace n) V E) :
+    sectionPseudodifferentialKernel hP (φ.externalTensor s) =
+      BundleDistribution.ofSection _ W (⇑(sectionPseudodifferentialCLM P hP s)) φ :=
+  (sectionPseudodifferentialCLM P hP).sectionSchwartzKernel_externalTensor φ s
+
+/-- A continuous linear map on the tests of `Hom(F, |Λ|) ⊠ E` is the Schwartz kernel of `P`
+exactly when it takes the value `∫ φ (P s)` on every `φ ⊠ s`. -/
+theorem eq_sectionPseudodifferentialKernel_iff
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+    {K : BundleTest (𝓘(ℝ, CoordinateSpace n).prod 𝓘(ℝ, CoordinateSpace n))
+      (ProjectiveTensor ℝ (W →L[ℝ] ℝ) V)
+      (ExternalTensor ℝ (fun x ↦ F x →L[ℝ] DensityBundle 𝓘(ℝ, CoordinateSpace n) M x) E) →L[ℝ]
+        ℝ} :
+    K = sectionPseudodifferentialKernel hP ↔ ∀ φ s, K (φ.externalTensor s) =
+      BundleDistribution.ofSection _ W (⇑(sectionPseudodifferentialCLM P hP s)) φ :=
+  ContinuousLinearMap.eq_sectionSchwartzKernel_iff
+
+/-- The Schwartz kernel of `P` does not depend on the order `m` at which `P` is taken: kernels of
+equal operators taken at different orders are equal. -/
+theorem sectionPseudodifferentialKernel_congr {m' : ℝ}
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+    (hQ : Q ∈ sectionClassicalPseudodifferentialOperators m') (h : P = Q) :
+    sectionPseudodifferentialKernel hP = sectionPseudodifferentialKernel hQ := by
+  subst h
+  rw [sectionPseudodifferentialKernel_eq_sectionSchwartzKernel,
+    sectionPseudodifferentialKernel_eq_sectionSchwartzKernel]
+  congr 1
+  ext
+  simp
+
+/-- The Schwartz kernel is additive in the operator, at any orders. -/
+theorem sectionPseudodifferentialKernel_add {m' m'' : ℝ}
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+    (hQ : Q ∈ sectionClassicalPseudodifferentialOperators m')
+    (hPQ : P + Q ∈ sectionClassicalPseudodifferentialOperators m'') :
+    sectionPseudodifferentialKernel hPQ =
+      sectionPseudodifferentialKernel hP + sectionPseudodifferentialKernel hQ := by
+  simp only [sectionPseudodifferentialKernel_eq_sectionSchwartzKernel,
+    sectionPseudodifferentialCLM_add hP hQ hPQ, ContinuousLinearMap.sectionSchwartzKernel_add]
+
+/-- The Schwartz kernel of the zero operator is zero. -/
+@[simp]
+theorem sectionPseudodifferentialKernel_zero
+    (h : (0 : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯) ∈
+      sectionClassicalPseudodifferentialOperators m := zero_mem _) :
+    sectionPseudodifferentialKernel h = 0 := by
+  rw [sectionPseudodifferentialKernel_eq_sectionSchwartzKernel, sectionPseudodifferentialCLM_zero,
+    ContinuousLinearMap.sectionSchwartzKernel_zero]
+
+/-- The Schwartz kernel is homogeneous in the operator, for real scalars, at any orders. -/
+theorem sectionPseudodifferentialKernel_ofReal_smul (c : ℝ) {m' : ℝ}
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+    (hcP : (c : ℂ) • P ∈ sectionClassicalPseudodifferentialOperators m') :
+    sectionPseudodifferentialKernel hcP = c • sectionPseudodifferentialKernel hP := by
+  simp only [sectionPseudodifferentialKernel_eq_sectionSchwartzKernel,
+    sectionPseudodifferentialCLM_ofReal_smul c hP hcP,
+    ContinuousLinearMap.sectionSchwartzKernel_smul]
+
+/-! ### The diagonal -/
+
+/-- **The kernel off the diagonal.** Every pair `(x, y)` with `x ≠ y` has a neighbourhood `U` on
+which the Schwartz kernel of `P` is the kernel of an operator `Q` of order `-∞`: `K_P Φ = K_Q Φ`
+for every test `Φ` supported in `U`. -/
+theorem exists_sectionPseudodifferentialKernel_eq_of_ne
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m) {x y : M} (hxy : x ≠ y) :
+    ∃ U ∈ 𝓝 (x, y), ∃ (Q : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ]
+        Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯) (hQ : Q ∈ sectionSmoothingPseudodifferentialOperators),
+      ∀ Φ : BundleTest (𝓘(ℝ, CoordinateSpace n).prod 𝓘(ℝ, CoordinateSpace n))
+          (ProjectiveTensor ℝ (W →L[ℝ] ℝ) V)
+          (ExternalTensor ℝ (fun x ↦ F x →L[ℝ] DensityBundle 𝓘(ℝ, CoordinateSpace n) M x) E),
+        closure {p | Φ p ≠ 0} ⊆ U → sectionPseudodifferentialKernel hP Φ =
+          sectionPseudodifferentialKernel
+            (mem_sectionSmoothingPseudodifferentialOperators_iff.1 hQ m) Φ := by
+  obtain ⟨f₁, g₁, hfg, U, hU, hK⟩ :=
+    (sectionPseudodifferentialCLM P hP).exists_sectionSchwartzKernel_eq_of_ne hxy
+  -- By pseudolocality `Q = f₁ P g₁` has order `-∞`.
+  have hQ : ContMDiffMap.ofReal f₁ • (P ∘ₗ (ContMDiffMap.ofReal g₁ • LinearMap.id)) ∈
+      sectionSmoothingPseudodifferentialOperators :=
+    smul_comp_smul_mem_sectionSmoothingPseudodifferentialOperators hP (by
+      rwa [ContMDiffMap.tsupport_ofReal, ContMDiffMap.tsupport_ofReal])
+  refine ⟨U, hU, _, hQ, fun Φ hΦ ↦ ?_⟩
+  rw [sectionPseudodifferentialKernel_eq_sectionSchwartzKernel, hK Φ hΦ,
+    sectionPseudodifferentialKernel_eq_sectionSchwartzKernel,
+    sectionPseudodifferentialCLM_smul_comp_smul hP]
+
+/-- **The kernel of a local operator is supported on the diagonal.** If `P` is local, as
+differential operators are, so that `P s` vanishes near every point near which `s` vanishes, then
+the Schwartz kernel of `P` vanishes on the tests supported off the diagonal of `M × M`. -/
+theorem dsupport_sectionPseudodifferentialKernel_subset_diagonal
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+    (hloc : ∀ (s : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) (x : M), (∀ᶠ y in 𝓝 x, s y = 0) →
+      P s x = 0) :
+    dsupport (sectionPseudodifferentialKernel hP) ⊆ diagonal M :=
+  (sectionPseudodifferentialCLM P hP).dsupport_sectionSchwartzKernel_subset_diagonal
+    fun s x hs ↦ by
+      rw [sectionPseudodifferentialCLM_apply]
+      exact hloc _ x (hs.mono fun y hy ↦ by simpa using hy)
+
+/-- **The kernel of the identity** is the delta section along the diagonal: on `φ ⊠ s` it is the
+pairing `∫ φ (s)` of `φ` with the values of `s` on the diagonal. -/
+theorem sectionPseudodifferentialKernel_id_externalTensor
+    (h : (LinearMap.id : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ]
+      Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) ∈ sectionClassicalPseudodifferentialOperators 0 :=
+      id_mem_sectionClassicalPseudodifferentialOperators)
+    (φ : DualDensityTest 𝓘(ℝ, CoordinateSpace n) M V E)
+    (s : BundleTest 𝓘(ℝ, CoordinateSpace n) V E) :
+    sectionPseudodifferentialKernel h (φ.externalTensor s) =
+      BundleDistribution.ofSection _ V (⇑s) φ := by
+  rw [sectionPseudodifferentialKernel_externalTensor, sectionPseudodifferentialCLM_id,
+    ContinuousLinearMap.id_apply]
+
+/-- The kernel of the identity is supported on the diagonal. -/
+theorem dsupport_sectionPseudodifferentialKernel_id_subset_diagonal
+    (h : (LinearMap.id : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ]
+      Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) ∈ sectionClassicalPseudodifferentialOperators 0 :=
+      id_mem_sectionClassicalPseudodifferentialOperators) :
+    dsupport (sectionPseudodifferentialKernel h) ⊆ diagonal M :=
+  dsupport_sectionPseudodifferentialKernel_subset_diagonal h fun _ _ hs ↦ hs.self_of_nhds
+
+end TauCeti.BundleTest

@@ -36,7 +36,8 @@ spectral invariants (`TauCeti.spectralInvariant`) are the levels at which classe
   of the Bott complex (`TauCeti.BottChainData.filtrationAbutmentIso`) onto `F_(a q) H_n`
   (`TauCeti.BottChainData.range_abutmentFiltrationι_comp_filtrationAbutmentIso_hom`). So the
   convergence of the spectral sequence (`TauCeti.BottChainData.spectralSequencePageXIsoGraded`)
-  identifies its late pages with the graded pieces of this filtration.
+  identifies its late pages with the graded pieces of this filtration, which therefore vanish
+  wherever the first page does (`TauCeti.BottChainData.isZero_graded_of_isZero_page_two`).
 * **Representatives.** The class of a cycle vanishing on the components of value above `b` lies
   in `F_b H_n` (`TauCeti.BottChainData.moduleCatKerHomologyClass_mem_homologyFiltration`).
 * **Extremes.** `F_b H_n` is everything when `b` lies above all values
@@ -56,6 +57,8 @@ spectral invariants (`TauCeti.spectralInvariant`) are the levels at which classe
 * `TauCeti.BottChainData.range_abutmentFiltrationι_comp_filtrationAbutmentIso_hom`: the
   filtration of the abutment of the critical-value spectral sequence is the sublevel filtration of
   the homology.
+* `TauCeti.BottChainData.isZero_graded_of_isZero_page_two`: the graded pieces of the filtration
+  vanish where the first page of the spectral sequence does.
 * `TauCeti.BottChainData.moduleCatKerHomologyClass_mem_homologyFiltration`: cycles on a sublevel
   represent classes of its filtration piece.
 
@@ -168,6 +171,22 @@ theorem range_abutmentFiltrationι_comp_filtrationAbutmentIso_hom {a : ℤ → �
   -- `(Functor.const _).obj (B.chainComplex …)` on the right, which unfold to the sublevel complex
   -- and the Bott complex
   rfl
+
+/-- **A graded piece of the homology vanishes where the first page does.** If `a q₀` lies below
+and `a q₁` above all values, a zero object at `(p, q)` on the first page of the critical-value
+spectral sequence stays zero on the late pages, which are the graded pieces of the filtration of
+the abutment by `TauCeti.BottChainData.spectralSequencePageXIsoGraded`. -/
+theorem isZero_graded_of_isZero_page_two {a : ℤ → ℝ} (ha : Monotone a) {q₀ q₁ : ℤ}
+    (h₀ : ∀ C, a q₀ < v C) (h₁ : ∀ C, v C ≤ a q₁) (pq : ℤ × ℤ)
+    (h : IsZero (((B.spectralSequence v hv hboundary hpushforward ha).page 2).X pq)) :
+    IsZero (cokernel ((CochainComplex.spectralObject (CochainComplex.filtrationFunctor _
+      (B.monotone_filtration v hv hboundary hpushforward ha))).abutmentFiltrationMap pq.2
+        (pq.1 + pq.2))) := by
+  obtain ⟨r, hr, hr₀, hr₁⟩ : ∃ r : ℤ, 2 ≤ r ∧ pq.2 - r + 2 ≤ q₀ ∧ q₁ ≤ pq.2 + r - 1 :=
+    ⟨max 2 (max (pq.2 - q₀ + 2) (q₁ - pq.2 + 1)), by omega, by omega, by omega⟩
+  exact ((B.spectralSequence v hv hboundary hpushforward ha).isZero_page_X_of_le le_rfl h r
+    hr).of_iso (B.spectralSequencePageXIsoGraded v hv hboundary hpushforward ha h₀ h₁ r hr pq hr₀
+      hr₁).symm
 
 /-- **Cycles on a sublevel represent classes of its filtration piece.** The class of a cycle of
 total degree `n` vanishing on every component of value above `b` lies in `F_b H_n`. -/

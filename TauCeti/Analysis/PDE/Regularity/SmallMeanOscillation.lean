@@ -17,7 +17,7 @@ import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.PDE.DirichletProblem.HomogeneousSobolev
 import TauCeti.Analysis.PDE.EnergyForm.Measurability
-import TauCeti.Analysis.PDE.FundamentalSolution.Divergence
+import TauCeti.Analysis.PDE.FundamentalSolution.Divergence.Basic
 import TauCeti.Analysis.Sobolev.W1p.CompactSupport
 import TauCeti.Analysis.Sobolev.D1p0.Restriction
 import TauCeti.Analysis.Sobolev.D1p0.W1p

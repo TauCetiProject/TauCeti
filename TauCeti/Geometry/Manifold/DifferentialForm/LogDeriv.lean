@@ -108,7 +108,7 @@ theorem mlogDeriv_def (u : M → ℂ) (x : M) :
 @[simp]
 theorem mlogDeriv_apply (u : M → ℂ) (x : M) (v : Fin 1 → TangentSpace I x) :
     mlogDeriv I u x v = (u x)⁻¹ * mvfderiv I u x (v 0) := by
-  simp only [mlogDeriv, ContinuousAlternatingMap.smul_apply, mextDeriv_ofFunction,
+  simp only [mlogDeriv, _root_.smul_apply, mextDeriv_ofFunction,
     ContinuousAlternatingMap.ofSubsingleton_apply_apply, smul_eq_mul]
 
 /-- Near `x`, if `u = c exp g` with `c ≠ 0` and `g` differentiable at `x`, then `dlog u = dg`
@@ -177,7 +177,7 @@ theorem mlogDeriv_mul {u v : M → ℂ} {x : M} (hu : MDifferentiableAt I 𝓘(�
     -- The sum of scalar multiples of linear maps is evaluated pointwise; the evaluation lemmas do
     -- not fire because the maps are typed into the tangent space of `ℂ`, which is `ℂ` itself.
     rfl
-  rw [ContinuousAlternatingMap.add_apply, mlogDeriv_apply, mlogDeriv_apply, mlogDeriv_apply, hd,
+  rw [_root_.add_apply, mlogDeriv_apply, mlogDeriv_apply, mlogDeriv_apply, hd,
     Pi.mul_apply]
   field_simp
   ring
@@ -460,7 +460,7 @@ theorem _root_.ContMDiffMap.circleLogDeriv_mul (u v : C^∞⟮I, M; 𝓡 1, Circ
     (u * v).circleLogDeriv = u.circleLogDeriv + v.circleLogDeriv := by
   apply Subtype.ext
   ext x w
-  simp only [Submodule.coe_add, Pi.add_apply, ContinuousAlternatingMap.add_apply,
+  simp only [Submodule.coe_add, Pi.add_apply, _root_.add_apply,
     ContMDiffMap.circleLogDeriv_apply, u.mlogDeriv_coe_mul v, Complex.add_im]
 
 @[simp]
@@ -492,10 +492,10 @@ theorem _root_.ContMDiffMap.circleLogDeriv_eq_zero_iff [PreconnectedSpace M]
   refine ⟨fun h ↦ funext fun x ↦ ContinuousAlternatingMap.ext fun v ↦ ?_,
     fun h ↦ Subtype.ext <| funext fun x ↦ ContinuousAlternatingMap.ext fun v ↦ ?_⟩
   · rw [u.mlogDeriv_coe_apply_eq_circleLogDeriv_mul_I, h]
-    simp only [ZeroMemClass.coe_zero, Pi.zero_apply, ContinuousAlternatingMap.coe_zero,
+    simp only [ZeroMemClass.coe_zero, Pi.zero_apply, FunLike.coe_zero,
       Complex.ofReal_zero, zero_mul]
   · rw [u.circleLogDeriv_apply, h]
-    simp only [ZeroMemClass.coe_zero, Pi.zero_apply, ContinuousAlternatingMap.coe_zero,
+    simp only [ZeroMemClass.coe_zero, Pi.zero_apply, FunLike.coe_zero,
       Complex.zero_im]
 
 /-- **The real logarithmic derivative of `exp (i f)` is `df`.** -/

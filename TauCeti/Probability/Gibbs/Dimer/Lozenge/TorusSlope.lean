@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.Gibbs.Dimer.Lozenge.Slope
+public import TauCeti.Probability.Gibbs.Dimer.Lozenge.Slope.Basic
 public import TauCeti.Combinatorics.Tiling.Lozenge.Torus.Measure
 import Mathlib.Analysis.SpecificLimits.Basic
 

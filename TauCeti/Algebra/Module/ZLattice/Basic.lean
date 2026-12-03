@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Module.ZLattice.Basic
+import Mathlib.LinearAlgebra.FreeModule.Finite.Quotient
 import Mathlib.RingTheory.TensorProduct.IsBaseChangeHom
 import TauCeti.Algebra.Module.ZLattice.BaseChange
+import TauCeti.MeasureTheory.Group.FundamentalDomain.Op
 import TauCeti.LinearAlgebra.Basis.RestrictScalars
 
 /-!
@@ -31,9 +33,10 @@ the image. The pull-back `L ∩ V` of a discrete subgroup to a subspace `V` is a
 so is the pull-back of a discrete subgroup or of a full lattice along a linear isometry
 equivalence; precomposing a linear map with a linear equivalence likewise preserves discreteness
 and fullness of its range. A discrete subgroup containing a full lattice is a full lattice, and so
-is a discrete subgroup of finite index in one (`IsZLattice.of_relIndex_ne_zero`). At most `dim E`
-vectors whose integer span contains a full lattice are linearly independent
-(`IsZLattice.linearIndependent_of_le_span`).
+is a discrete subgroup of finite index in one (`IsZLattice.of_relIndex_ne_zero`); conversely, a
+full lattice has finite index in every discrete subgroup containing it
+(`IsZLattice.relIndex_ne_zero_of_le`). At most `dim E` vectors whose integer span contains a full
+lattice are linearly independent (`IsZLattice.linearIndependent_of_le_span`).
 
 For a finite index type `d`, the integer vectors `d → ℤ` are the standard lattice
 `ℤ^d ⊆ ℝ^d`, so sums over them can be read as sums over that lattice
@@ -79,6 +82,8 @@ For a finite index type `d`, the integer vectors `d → ℤ` are the standard la
 * `ZLattice.discreteTopology_of_norm_sq_mem_int_mul`: a lattice whose squared norms are all
   multiples of a positive constant `c` by integers is discrete.
 * `IsZLattice.of_le`: a discrete subgroup containing a full lattice is a full lattice.
+* `IsZLattice.relIndex_ne_zero_of_le`: a full lattice has finite index in every discrete subgroup
+  containing it.
 * `IsZLattice.linearIndependent_of_le_span`: at most `dim E` vectors whose integer span contains a
   full lattice are linearly independent.
 * `ZLattice.instDiscreteTopologySpanSingleton`: the `ℤ`-span of a single vector in a real normed
@@ -391,6 +396,23 @@ theorem _root_.IsZLattice.of_relIndex_ne_zero {K : Type*} [NormedField K] [CharZ
   rw [hx']
   exact Submodule.smul_mem _ _ (Submodule.subset_span hmem.1)
 
+/-- **A full lattice has finite index in every discrete subgroup containing it.** Both are free of
+rank `dim E`, so the quotient is finite. -/
+theorem _root_.IsZLattice.relIndex_ne_zero_of_le {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [FiniteDimensional ℝ E] {L₁ L₂ : Submodule ℤ E} [DiscreteTopology L₁]
+    [IsZLattice ℝ L₁] [DiscreteTopology L₂] (h : L₁ ≤ L₂) :
+    L₁.toAddSubgroup.relIndex L₂.toAddSubgroup ≠ 0 := by
+  have : IsZLattice ℝ L₂ := IsZLattice.of_le h
+  have hfin : Finite (L₂ ⧸ L₁.comap L₂.subtype) :=
+    Submodule.finiteQuotientOfFreeOfRankEq _ <| by
+      rw [(Submodule.comapSubtypeEquivOfLe h).finrank_eq, ZLattice.rank ℝ, ZLattice.rank ℝ]
+  -- By definitional unfolding, `L₁.comap L₂.subtype` has underlying additive subgroup
+  -- `L₁.toAddSubgroup.addSubgroupOf L₂.toAddSubgroup`, and a `Submodule` quotient is the quotient
+  -- by the underlying additive subgroup; Mathlib's `Submodule.finite_quotient_smul` uses the same
+  -- identification. So `hfin` is finiteness of the quotient defining the relative index.
+  have : Finite (L₂.toAddSubgroup ⧸ L₁.toAddSubgroup.addSubgroupOf L₂.toAddSubgroup) := hfin
+  exact AddSubgroup.index_ne_zero_of_finite
+
 /-- **At most `dim E` vectors whose integer span contains a full lattice are independent.** If the
 integer span of a family of at most `dim E` vectors contains a full lattice `L`, the family spans
 `E` over `K`, as `L` does, so it is linearly independent over `K`. -/
@@ -456,10 +478,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 theorem ZLattice.isAddFundamentalDomain_op {ι : Type*} [Finite ι] [MeasurableSpace E]
     [OpensMeasurableSpace E] (b : Module.Basis ι ℤ L) (μ : Measure E) :
     IsAddFundamentalDomain L.toAddSubgroup.op
-      (ZSpan.fundamentalDomain (b.ofZLatticeBasis ℝ)) μ := by
-  have hF : IsAddFundamentalDomain L.toAddSubgroup
-      (ZSpan.fundamentalDomain (b.ofZLatticeBasis ℝ)) μ := ZLattice.isAddFundamentalDomain b μ
-  exact hF.preimage_of_equiv (MeasurePreserving.id μ).quasiMeasurePreserving
-    L.toAddSubgroup.equivOp.bijective fun g x ↦ add_comm x (g : E)
+      (ZSpan.fundamentalDomain (b.ofZLatticeBasis ℝ)) μ :=
+  isAddFundamentalDomain_op_iff.2 (ZLattice.isAddFundamentalDomain b μ)
 
 end

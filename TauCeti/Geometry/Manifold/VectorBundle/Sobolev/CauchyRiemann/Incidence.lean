@@ -9,7 +9,9 @@ public import TauCeti.Analysis.Fredholm.Constraint
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.Evaluation
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Morrey
 public import TauCeti.LinearAlgebra.Determinant.Augmentation
+public import TauCeti.LinearAlgebra.Determinant.Complex.Orientation
 import TauCeti.LinearAlgebra.Complex.Finrank
+import TauCeti.LinearAlgebra.Pi
 import TauCeti.Topology.VectorBundle.FiniteDimensional
 
 /-!
@@ -56,7 +58,11 @@ theory of operators extended by finitely many constraints
   of kernel elements to the exterior product of their values at the points
   (`TauCeti.IsRealCauchyRiemannOperator.coe_sobolevLDetLineEquivPi_tmul`). Comparing an
   orientation of `det D_p` with the complex orientation of the fibres through it is the sign with
-  which a curve through the points is counted.
+  which a curve through the points is counted. Relabelling the points by a bijection transports
+  the map along the reindexing of the fibres
+  (`TauCeti.IsRealCauchyRiemannOperator.sobolevLDetLineEquivPi_comp_equiv`), which is complex
+  linear, so this sign does not depend on the labelling of the points
+  (`TauCeti.IsRealCauchyRiemannOperator.isComplexPositive_sobolevLDetLineEquivPi_comp_equiv_iff`).
 
 ## Main definitions
 
@@ -73,6 +79,8 @@ theory of operators extended by finitely many constraints
 * `TauCeti.IsRealCauchyRiemannOperator.sobolevLIncidence_bijective_of_le_index`: on a line bundle
   of degree `d` with `2 (d + 1) ≤ ind D_p`, the incidence operator at `d + 1` distinct points is
   bijective.
+* `TauCeti.IsRealCauchyRiemannOperator.isComplexPositive_sobolevLDetLineEquivPi_comp_equiv_iff`:
+  the incidence sign does not depend on the labelling of the points.
 
 ## References
 
@@ -392,6 +400,45 @@ theorem coe_sobolevLDetLineEquivPi_tmul (hp : 1 < p)
   have := VectorBundle.finiteDimensional_pi ℝ F V x
   rw [sobolevLDetLineEquivPi, kerSobolevLEval_eq_domRestrict A hD hDs hp hc]
   exact LinearMap.coe_detLineEquivOfBijectiveProd_tmul _ _ _ u φ e
+
+/-- **Relabelling the points.** For a bijection `σ : ι' ≃ ι`, the incidence orientation map at the
+relabelled points `x ∘ σ` is the incidence orientation map at `x` followed by the isomorphism of
+determinant lines induced by the reindexing `Π i, V (x i) ≃ Π i', V (x (σ i'))`. -/
+theorem sobolevLDetLineEquivPi_comp_equiv
+    (hc : SobolevSection.HasContinuousRepresentatives A volume p 1) {ι ι' : Type*} [Finite ι]
+    [Finite ι'] (x : ι → M) (σ : ι' ≃ ι) (h : Bijective (sobolevLIncidence A hD hDs hc x))
+    (h' : Bijective (sobolevLIncidence A hD hDs hc (x ∘ σ))) :
+    sobolevLDetLineEquivPi A hD hDs hc (x ∘ σ) h' =
+      sobolevLDetLineEquivPi A hD hDs hc x h ≪≫ₗ
+        (LinearEquiv.piCongrLeft ℝ (fun i ↦ V (x i)) σ).symm.detLineCongr := by
+  have := VectorBundle.finiteDimensional_pi ℝ F V x
+  have := VectorBundle.finiteDimensional_pi ℝ F V (x ∘ σ)
+  -- Unfold both sides to `detLineEquivOfBijectiveProd`; the `FiniteDimensional` instances built
+  -- inside the definition are the two introduced above.
+  rw [sobolevLDetLineEquivPi, sobolevLDetLineEquivPi]
+  exact LinearMap.detLineEquivOfBijectiveProd_eq_trans_detLineCongr _ _ _
+    (fun w ↦ by ext i'; simp [LinearEquiv.piCongrLeft_symm_apply]) _ _
+
+/-- **The incidence sign does not depend on the order of the points.** For a bijection
+`σ : ι' ≃ ι`, the incidence orientation map at the relabelled points `x ∘ σ` sends an element of
+`det D_p` to a complex positive element of `det (Π i', V (x (σ i')))` exactly when the incidence
+orientation map at `x` sends it to a complex positive element of `det (Π i, V (x i))`. So the sign
+with which a curve through the points is counted, read against the complex orientation of the
+fibres at the points, does not depend on how the points are labelled. -/
+theorem isComplexPositive_sobolevLDetLineEquivPi_comp_equiv_iff
+    (hc : SobolevSection.HasContinuousRepresentatives A volume p 1) {ι ι' : Type*} [Finite ι]
+    [Finite ι'] (x : ι → M) (σ : ι' ≃ ι) (h : Bijective (sobolevLIncidence A hD hDs hc x))
+    (h' : Bijective (sobolevLIncidence A hD hDs hc (x ∘ σ)))
+    (z : (hD.sobolevL A hDs volume p :
+        SobolevSection A volume p 1 →ₗ[ℝ] zeroOneSobolevSections A volume p 0).detLine) :
+    IsComplexPositive (sobolevLDetLineEquivPi A hD hDs hc (x ∘ σ) h' z) ↔
+      IsComplexPositive (sobolevLDetLineEquivPi A hD hDs hc x h z) := by
+  -- The reindexing is complex linear: it is the realification of the complex reindexing.
+  have he : (LinearEquiv.piCongrLeft ℂ (fun i ↦ V (x i)) σ).symm.restrictScalars ℝ =
+      (LinearEquiv.piCongrLeft ℝ (fun i ↦ V (x i)) σ).symm :=
+    LinearEquiv.ext fun _ ↦ funext fun _ ↦ by simp [LinearEquiv.piCongrLeft_symm_apply]
+  rw [sobolevLDetLineEquivPi_comp_equiv A hD hDs hc x σ h h', LinearEquiv.trans_apply, ← he]
+  exact isComplexPositive_detLineCongr_iff _
 
 end DetLine
 

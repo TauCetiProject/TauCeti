@@ -326,6 +326,11 @@ def immersionMeanCurvatureVector : TangentSpace J (f x) :=
   (finrank ℝ E : ℝ)⁻¹ • LinearMap.BilinMap.metricTrace (W := TangentSpace I x)
     (immersionSecondFundamentalFormAt (I := I) cov f x).toLinearMap₁₂
 
+/-- The averaged mean curvature vector vanishes when the source has dimension zero. -/
+theorem immersionMeanCurvatureVector_eq_zero_of_finrank_eq_zero (h : finrank ℝ E = 0) :
+    immersionMeanCurvatureVector (I := I) cov f x = 0 := by
+  simp [immersionMeanCurvatureVector, h]
+
 /-- **The mean curvature vector in an orthonormal basis**: `H = (1 / m) ∑ᵢ B_x(eᵢ, eᵢ)` for every
 orthonormal basis `(eᵢ)` of `T_xM`, so `H` does not depend on the choice of frame. -/
 theorem immersionMeanCurvatureVector_eq_sum {ι : Type*} [Fintype ι]

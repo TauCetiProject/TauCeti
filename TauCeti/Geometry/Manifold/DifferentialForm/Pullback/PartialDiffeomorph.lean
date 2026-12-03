@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Geometry.Manifold.LocalDiffeomorph
-public import TauCeti.Geometry.Manifold.DifferentialForm.Closed
+public import TauCeti.Geometry.Manifold.DifferentialForm.Closed.Basic
 public import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Basic
 public import TauCeti.Geometry.Manifold.LocalDiffeomorph.Constructions
 import TauCeti.Analysis.Calculus.DifferentialForm.Basic
@@ -114,8 +114,8 @@ theorem mpullback_symm_trans_trans_apply (φ : PartialDiffeomorph K I X M ∞)
     mpullback_comp_at (φ.symm.mdifferentiableAt (by simp) hxt)
       ((φ'.mdifferentiableAt (by simp) hDy).comp _ (D.mdifferentiable (by simp) _))]
   ext v
-  rw [mpullback_apply, hG, ContinuousAlternatingMap.smul_apply, ← hα,
-    ContinuousAlternatingMap.smul_apply]
+  rw [mpullback_apply, hG, _root_.smul_apply, ← hα,
+    _root_.smul_apply]
   simp only [mpullback_apply]
 
 end Conjugation

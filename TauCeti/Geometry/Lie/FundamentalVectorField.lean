@@ -64,7 +64,8 @@ constructions, such as the defining equation `d⟨μ, ξ⟩ = ι_{ξ_M} ω` of a
 * `TauCeti.fundamentalVectorField_eq_mfderiv_apply`: for an action on a normed space `V` through
   `ρ : G → (V →L[𝕜] V)`, `ξ_V(v) = dρ₁(ξ) v`.
 * `TauCeti.mfderiv_fundamentalVectorField_of_map_smul`: an equivariant map `f : M → N` sends
-  `ξ_M` to `ξ_N`.
+  `ξ_M` to `ξ_N`, and `TauCeti.mfderiv_fundamentalVectorField_zero_of_map_smul`: a map
+  `f : M × N → N'` equivariant in its first argument sends `(ξ_M, 0)` to `ξ_N'`.
 * `TangentBundle.mfderiv_proj_fundamentalVectorField`: the fundamental vector field `ξ_{TM}` of the
   tangent-lifted action covers `ξ_M`.
 * `TauCeti.isMIntegralCurve_mulInvariantExp_smul_smul`: the curve `t ↦ exp(t ξ) • x` is an
@@ -220,6 +221,28 @@ theorem mfderiv_fundamentalVectorField_of_map_smul {E'' : Type*} [NormedAddCommG
   have hcomp : (f ∘ fun g : G => g • x) = fun g : G => g • f x := funext hfx
   rw [fundamentalVectorField_apply, fundamentalVectorField_apply, ← hcomp]
   exact (mfderiv_comp_apply_of_eq (1 : G) hf horbit (one_smul G x) ξ).symm
+
+/-- **Maps of a product equivariant in the first factor relate fundamental vector fields.** If
+`f : M × N → N'` satisfies `f (g • x, y) = g • f (x, y)` for every `g`, and `f` and the orbit map
+of `x` are differentiable, then the derivative of `f` at `(x, y)` sends `(ξ_M(x), 0)` to
+`ξ_N'(f (x, y))`. -/
+theorem mfderiv_fundamentalVectorField_zero_of_map_smul {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace 𝕜 F] {K : Type*} [TopologicalSpace K] {J : ModelWithCorners 𝕜 F K}
+    {N : Type*} [TopologicalSpace N] [ChartedSpace K N] {E'' : Type*} [NormedAddCommGroup E'']
+    [NormedSpace 𝕜 E''] {H'' : Type*} [TopologicalSpace H''] {I'' : ModelWithCorners 𝕜 E'' H''}
+    {N' : Type*} [TopologicalSpace N'] [ChartedSpace H'' N'] [MulAction G N'] {f : M × N → N'}
+    {x : M} {y : N} (hf : MDifferentiableAt (I'.prod J) I'' f (x, y))
+    (horbit : MDifferentiableAt I I' (fun g : G => g • x) 1)
+    (hfx : ∀ g : G, f (g • x, y) = g • f (x, y)) (ξ : GroupLieAlgebra I G) :
+    mfderiv (I'.prod J) I'' f (x, y) (fundamentalVectorField I' ξ x, 0) =
+      fundamentalVectorField I'' ξ (f (x, y)) := by
+  -- The slice `f (·, y)` is `f` composed with `z ↦ (z, y)`, whose differential is `v ↦ (v, 0)`.
+  have hslice := mfderiv_comp x hf (mdifferentiableAt_id.prodMk mdifferentiableAt_const)
+  simp only [id_eq] at hslice
+  rw [mfderiv_prod_left] at hslice
+  rw [← mfderiv_fundamentalVectorField_of_map_smul (f := fun z ↦ f (z, y))
+    (hf.comp x (mdifferentiableAt_id.prodMk mdifferentiableAt_const)) horbit hfx ξ]
+  exact (DFunLike.congr_fun hslice _).symm
 
 /-- The fundamental vector field of the tangent-lifted action covers the fundamental vector field
 of the action on the base: `dπ(ξ_{TM}(v)) = ξ_M(π v)`. -/
@@ -781,6 +804,98 @@ theorem finrank_isotropy_fundamental_smul (g : G) (x : M) :
   rw [isotropy_fundamental_smul]
   exact (LieSubalgebra.equivMapOfInjective _ _
     (Lie.tangentAd (I := I) g).injective).toLinearEquiv.finrank_eq.symm
+
+section Equivariant
+
+variable {F HN : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F]
+  [TopologicalSpace HN] {J : ModelWithCorners ℝ F HN} {N : Type*} [TopologicalSpace N]
+  [ChartedSpace HN N] [IsManifold J ∞ N] [MulAction G N] [ContMDiffSMul I J ∞ G N]
+  {φ : M → N} {x : M}
+
+/-- **Isotropy algebras under equivariant maps.** If `φ : M → N` is differentiable at `x` and
+`φ (g • x) = g • φ x` for every `g`, then `𝔤_x ⊆ 𝔤_{φ x}`: the differential of `φ` carries
+`ξ_M(x)` to `ξ_N(φ x)`. -/
+theorem isotropy_fundamental_le_of_map_smul (hφ : MDifferentiableAt I' J φ x)
+    (hφx : ∀ g : G, φ (g • x) = g • φ x) :
+    (InfinitesimalAction.fundamental I G I' M).isotropy x ≤
+      (InfinitesimalAction.fundamental I G J N).isotropy (φ x) := fun ξ hξ ↦ by
+  rw [InfinitesimalAction.mem_isotropy_iff, InfinitesimalAction.fundamental_apply] at hξ ⊢
+  rw [← mfderiv_fundamentalVectorField_of_map_smul hφ
+    ((ContMDiffSMul.contMDiff_smul_const (I := I) (I' := I') (n := ∞) x).mdifferentiableAt
+      (by simp)) hφx, hξ, map_zero]
+
+/-- **Isotropy algebras under equivariant immersions.** If `φ : M → N` is differentiable at `x`
+with injective differential there, and `φ (g • x) = g • φ x` for every `g`, then
+`𝔤_x = 𝔤_{φ x}`. -/
+theorem isotropy_fundamental_eq_of_map_smul (hφ : MDifferentiableAt I' J φ x)
+    (hφx : ∀ g : G, φ (g • x) = g • φ x) (hinj : Function.Injective (mfderiv I' J φ x)) :
+    (InfinitesimalAction.fundamental I G I' M).isotropy x =
+      (InfinitesimalAction.fundamental I G J N).isotropy (φ x) := by
+  refine (isotropy_fundamental_le_of_map_smul hφ hφx).antisymm fun ξ hξ ↦ ?_
+  rw [InfinitesimalAction.mem_isotropy_iff, InfinitesimalAction.fundamental_apply] at hξ ⊢
+  refine hinj ?_
+  rw [mfderiv_fundamentalVectorField_of_map_smul hφ
+    ((ContMDiffSMul.contMDiff_smul_const (I := I) (I' := I') (n := ∞) x).mdifferentiableAt
+      (by simp)) hφx, hξ, map_zero]
+
+end Equivariant
+
+section Homomorphism
+
+variable {F HK : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F]
+  [TopologicalSpace HK] {J : ModelWithCorners ℝ F HK} {K : Type*} [TopologicalSpace K]
+  [ChartedSpace HK K] [Group K] [LieGroup J (minSmoothness ℝ 3) K] [MulAction K M]
+  [ContMDiffSMul J I' ∞ K M]
+
+/-- **Isotropy algebras of an action through a homomorphism.** If `K` acts through a homomorphism
+`φ : K →* G` that is differentiable at the identity, `k • x = φ k • x`, then `η ∈ Lie(K)` lies in
+the isotropy algebra `𝔨_x` exactly when `dφ η` lies in `𝔤_x`: the two have the same fundamental
+vector field. -/
+theorem _root_.MonoidHom.groupLieAlgebraMap_mem_isotropy_fundamental_iff (φ : K →* G)
+    (hφ : MDifferentiableAt J I φ 1) (hsmul : ∀ (k : K) (y : M), k • y = φ k • y) {x : M}
+    {η : GroupLieAlgebra J K} :
+    φ.groupLieAlgebraMap J I η ∈ (InfinitesimalAction.fundamental I G I' M).isotropy x ↔
+      η ∈ (InfinitesimalAction.fundamental J K I' M).isotropy x := by
+  simp only [InfinitesimalAction.mem_isotropy_iff, InfinitesimalAction.fundamental_apply,
+    φ.fundamentalVectorField_groupLieAlgebraMap hφ hsmul]
+
+end Homomorphism
+
+section Prod
+
+variable {E₂ H₂ : Type*} [NormedAddCommGroup E₂] [NormedSpace ℝ E₂] [CompleteSpace E₂]
+  [TopologicalSpace H₂] {I₂ : ModelWithCorners ℝ E₂ H₂} {G' : Type*} [TopologicalSpace G']
+  [ChartedSpace H₂ G'] [Group G'] [LieGroup I₂ (minSmoothness ℝ 3) G']
+  {F HN : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F]
+  [TopologicalSpace HN] {J : ModelWithCorners ℝ F HN} {N : Type*} [TopologicalSpace N]
+  [ChartedSpace HN N] [IsManifold J ∞ N] [MulAction G' N] [ContMDiffSMul I₂ J ∞ G' N]
+  {EK HK : Type*} [NormedAddCommGroup EK] [NormedSpace ℝ EK] [CompleteSpace EK]
+  [TopologicalSpace HK] {IK : ModelWithCorners ℝ EK HK} {K : Type*} [TopologicalSpace K]
+  [ChartedSpace HK K] [Group K] [LieGroup IK (minSmoothness ℝ 3) K] [MulAction K (M × N)]
+  [ContMDiffSMul IK (I'.prod J) ∞ K (M × N)]
+
+/-- **Isotropy algebras of a factorwise action.** Let `K` act on `M × N` through homomorphisms
+`φ : K →* G` and `ψ : K →* G'` that are differentiable at the identity,
+`k • (x, y) = (φ k • x, ψ k • y)`. Then `ξ ∈ Lie(K)` lies in the isotropy algebra of `p` exactly
+when `dφ ξ` lies in the isotropy algebra of `p.1` and `dψ ξ` in that of `p.2`. For the factorwise
+action of `G × G'`, with `φ` and `ψ` the two projections, the isotropy algebra of `(x, y)` is
+`𝔤_x × 𝔤'_y`. -/
+theorem mem_isotropy_fundamental_prod_iff (φ : K →* G) (ψ : K →* G')
+    (hφ : MDifferentiableAt IK I φ 1) (hψ : MDifferentiableAt IK I₂ ψ 1)
+    (hsmul : ∀ (k : K) (p : M × N), k • p = (φ k • p.1, ψ k • p.2)) {p : M × N}
+    {ξ : GroupLieAlgebra IK K} :
+    ξ ∈ (InfinitesimalAction.fundamental IK K (I'.prod J) (M × N)).isotropy p ↔
+      φ.groupLieAlgebraMap IK I ξ ∈ (InfinitesimalAction.fundamental I G I' M).isotropy p.1 ∧
+        ψ.groupLieAlgebraMap IK I₂ ξ ∈
+          (InfinitesimalAction.fundamental I₂ G' J N).isotropy p.2 := by
+  simp only [InfinitesimalAction.mem_isotropy_iff, InfinitesimalAction.fundamental_apply,
+    fundamentalVectorField_prod_of_smul_eq φ ψ hφ hψ hsmul]
+  -- The tangent space of `M × N` at `p` is the product of the two model spaces.
+  refine (Prod.ext_iff (x := Manifold.prodVectorField _ _ p) (y := (0 : E' × F))).trans ?_
+  rw [Manifold.prodVectorField_fst, Manifold.prodVectorField_snd]
+  rfl
+
+end Prod
 
 /-- The orbit maps and translations only need a `C¹` action. -/
 local instance contMDiffSMulOneOfInfty : ContMDiffSMul I I' 1 G M :=

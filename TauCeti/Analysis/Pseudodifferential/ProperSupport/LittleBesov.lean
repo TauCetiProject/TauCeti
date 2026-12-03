@@ -24,9 +24,13 @@ operators to these closed subspaces.
 
 * **Local mapping on distributions.** If `Op(a)` has kernel supported within distance `R` of the
   diagonal, so that it acts on all distributions (`TauCeti.Symbol.quantizeDistribution`), and `T`
-  is `b^{s + m}_{p,∞}` near every point of the closed `R`-neighbourhood of a neighbourhood of `x`,
-  then `Op(a) T` is `b^s_{p,∞}` near `x`
-  (`Distribution.isLocallyMemLittleBesovAt_quantizeDistribution`).
+  is `b^s_{p,∞}` near `x`, then `Op(a) T` is `b^{s - m}_{p,∞}` near `x`
+  (`TauCeti.Symbol.isLocallyMemLittleBesovAt_quantizeDistribution`). No regularity of `T` away
+  from `x` is needed, since `Op(a)` is pseudolocal. The same holds for the transpose
+  `φ ↦ T (Re (Op(a) φ))`, which is how pseudodifferential operators between vector bundles act on
+  distributional sections read in charts:
+  `Symbol.exists_forall_apply_eq_re_quantizeTestFunctionCLM_and_isLocallyMemLittleBesovAt`, in the
+  namespace `TauCeti`.
 * **Local elliptic regularity on distributions.** If moreover `a` has a formal left parametrix and
   `1 < p ≤ ∞`, then `Op(a) T ∈ b^s_{p,∞}` near `x` implies `T ∈ b^{s + m}_{p,∞}` near `x`, with no
   a priori regularity of `T` (`Distribution.IsLocallyMemLittleBesovAt.of_quantizeDistribution`).
@@ -48,9 +52,12 @@ give `ψ u ∈ b^{s + m}_{p,∞}`
 `TauCeti.Analysis.Pseudodifferential.InteriorRegularity`). The a priori regularity of `u` is asked
 there in a little space; for distributions this costs nothing, since a cut-off distribution `χ T`
 lies in some `b^r_{p,∞}` when `1 < p` (`Distribution.exists_memLittleBesov_cutoffTempered`).
-The local statements then follow from the nested cutoffs of
+Local elliptic regularity then follows from the nested cutoffs of
 `TauCeti.Symbol.HasNearDiagonalKernel.exists_cutoffs_of_mem_nhds`, exactly as on the Besov scale
-(`TauCeti.Analysis.Pseudodifferential.ProperSupport.Besov`).
+(`TauCeti.Analysis.Pseudodifferential.ProperSupport.Besov`). For the local mapping theorem, write
+`T = χ T + (T - χ T)` with `χ` equal to one near `x` and supported where `T` is `b^s_{p,∞}`:
+`Op(a)` maps `χ T ∈ b^s_{p,∞}` locally into `b^{s - m}_{p,∞}`, and `Op(a) (T - χ T)` is smooth near
+`x` since `T - χ T` vanishes there and `Op(a)` is pseudolocal.
 
 ## References
 
@@ -94,23 +101,6 @@ theorem memLittleBesov_cutoffTempered_quantizeDistribution (ha : a.HasNearDiagon
   simpa using (memLittleBesov_cutoffTempered_of_forall_isLocallyMemLittleBesovAt
     fun y hy ↦ hχU hy).quantizeTempered hc.isUniform
 
-/-- **Properly supported operators map `b^{s + m}_{p,∞}` locally to `b^s_{p,∞}`, near a point.**
-If `Op(a)` has order `m` and kernel supported within distance `R` of the diagonal, and `T` is
-`b^{s + m}_{p,∞}` near every point of the closed `R`-neighbourhood of a neighbourhood `V` of `x`,
-then `Op(a) T` is `b^s_{p,∞}` near `x`. -/
-theorem isLocallyMemLittleBesovAt_quantizeDistribution (ha : a.HasNearDiagonalKernel R)
-    {V : Set (CoordinateSpace n)} (hV : V ∈ 𝓝 x)
-    (h : ∀ y ∈ Metric.cthickening R V, T.IsLocallyMemLittleBesovAt φ (s + m) p y) :
-    (quantizeDistribution ha T).IsLocallyMemLittleBesovAt φ s p x := by
-  -- A cutoff `ψ` equal to one near `x` and supported in `V` has `ψ Op(a) T ∈ b^s_{p,∞}`.
-  obtain ⟨ψ, hψ1, hψV⟩ := TestFunction.exists_complex_cutoff_tsupport_subset (n := ⊤) (Ω := ⊤)
-    isCompact_singleton isOpen_interior
-    (singleton_subset_iff.2 (mem_interior_iff_mem_nhds.2 hV)) (by simp)
-  rw [nhdsSet_singleton] at hψ1
-  exact isLocallyMemLittleBesovAt_iff_exists_memLittleBesov_cutoffTempered.2
-    ⟨ψ, hψ1, memLittleBesov_cutoffTempered_quantizeDistribution ha fun y hy ↦
-      h y (Metric.cthickening_subset_of_subset R (hψV.trans interior_subset) hy)⟩
-
 /-- **Local elliptic regularity of properly supported operators on little Besov spaces.** Let
 `Op(a)` have order `m` and kernel supported within distance `R` of the diagonal, let `a` have a
 formal left parametrix `b`, `1 ∼ ∑ₖ sharpTerm b a k`, and let `1 < p ≤ ∞`. If `Op(a) T` is
@@ -138,6 +128,47 @@ namespace TauCeti
 
 variable {n : ℕ} {m R : ℝ} {T : 𝓓'((⊤ : Opens (CoordinateSpace n)), ℂ)} {x : CoordinateSpace n}
   {s : ℝ} {φ : ContDiffBump (0 : CoordinateSpace n)} {p : ℝ≥0∞} [Fact (1 ≤ p)]
+
+/-- **Properly supported operators shift local little Besov regularity at each point.** If
+`Op(a)` has order `m` and kernel supported within distance `R` of the diagonal, and the
+distribution `T` is `b^s_{p,∞}` near `x`, then `Op(a) T` is `b^{s - m}_{p,∞}` near `x`. No
+regularity of `T` away from `x` is assumed: `Op(a)` is pseudolocal
+(`TauCeti.Symbol.singularSupport_quantizeDistribution_subset`). -/
+theorem Symbol.isLocallyMemLittleBesovAt_quantizeDistribution {a : Symbol n ℂ ℂ m}
+    (ha : a.HasNearDiagonalKernel R) (h : T.IsLocallyMemLittleBesovAt φ s p x) :
+    (quantizeDistribution ha T).IsLocallyMemLittleBesovAt φ (s - m) p x :=
+  quantizeDistribution_of_forall_cutoffTempered ha (fun _ _ ↦ .add)
+    (fun _ ↦ Distribution.isLocallyMemLittleBesovAt_of_notMem_singularSupport trivial)
+    (Distribution.isOpen_setOf_isLocallyMemLittleBesovAt φ s p T) h fun χ hχ ↦
+      -- The cut-off `χ T` lies in `b^s_{p,∞}`, so `Op(a) (χ T)` is `b^{s - m}_{p,∞}` everywhere.
+      Distribution.isLocallyMemLittleBesovAt_iff.2 ⟨univ, Filter.univ_mem, fun _ _ ↦ trivial,
+        fun _ _ ↦ Distribution.memLittleBesov_cutoffTempered_quantizeDistribution ha fun _ _ ↦ by
+          rw [sub_add_cancel]
+          exact (Distribution.memLittleBesov_cutoffTempered_of_forall_isLocallyMemLittleBesovAt
+            fun _ hz ↦ hχ hz).isLocallyMemLittleBesovAt_toDistribution trivial⟩
+
+/-- **The transpose of a properly supported operator shifts local little Besov regularity.** Let
+`T` be a distribution on `ℝⁿ` and `a` a scalar symbol of order `m` whose quantization has kernel
+supported within distance `R` of the diagonal. The transpose `φ ↦ T (Re (Op(a) φ))` of the real
+part of `Op(a)` is a distribution `D`, which is `b^{s - m}_{p,∞}` near every point near which `T`
+is `b^s_{p,∞}`. Indeed `D` is the average of the quantization on distributions of the adjoint
+symbol, of order `m`, applied to `T` and of the conjugate of the same quantization applied to the
+conjugate of `T` (`TauCeti.Symbol.smul_add_apply_eq_re_quantizeTestFunctionCLM`). -/
+theorem Symbol.exists_forall_apply_eq_re_quantizeTestFunctionCLM_and_isLocallyMemLittleBesovAt
+    {a : Symbol n ℂ ℂ m} (ha : a.HasNearDiagonalKernel R)
+    (T : 𝓓'((⊤ : Opens (CoordinateSpace n)), ℂ)) :
+    ∃ D : 𝓓'((⊤ : Opens (CoordinateSpace n)), ℂ),
+      (∀ φ', D φ' = T (TestFunction.postcompCLM (𝕜 := ℝ) Complex.reCLM
+        (quantizeTestFunctionCLM ha (TestFunction.postcompCLM (𝕜 := ℝ) Complex.ofRealCLM φ')))) ∧
+      ∀ (φ : ContDiffBump (0 : CoordinateSpace n)) (s : ℝ) (p : ℝ≥0∞) [Fact (1 ≤ p)]
+        (x : CoordinateSpace n), T.IsLocallyMemLittleBesovAt φ s p x →
+          D.IsLocallyMemLittleBesovAt φ (s - m) p x :=
+  let ⟨D, hD, h⟩ := exists_forall_apply_eq_re_quantizeTestFunctionCLM_and_imp ha T
+  ⟨D, hD, fun φ s p _ x hT ↦ h (P := (·.IsLocallyMemLittleBesovAt φ s p x))
+    (Q := (·.IsLocallyMemLittleBesovAt φ (s - m) p x))
+    (isLocallyMemLittleBesovAt_quantizeDistribution ·)
+    Distribution.isLocallyMemLittleBesovAt_conj_iff.2
+    Distribution.isLocallyMemLittleBesovAt_conj_iff.2 .add (fun c _ h ↦ h.smul c) hT⟩
 
 /-- **Local little Besov regularity for symbols elliptic above a radius.** If `a` is elliptic
 above some radius, `Op(a)` has kernel supported within distance `R` of the diagonal and

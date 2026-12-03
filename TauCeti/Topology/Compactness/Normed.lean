@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Group.Bounded
+public import Mathlib.Analysis.Normed.Module.Basic
 import Mathlib.Analysis.Normed.Group.Real
+import Mathlib.Topology.MetricSpace.Thickening
 import TauCeti.Topology.Compactness.Compact
 import TauCeti.Topology.UniformSpace.HeineCantor
 
@@ -32,6 +34,8 @@ It also gives a norm-ball version of the tube lemma for properties near a compac
   positive on a compact set `K` satisfies `w ≤ Λ` and `1 ≤ Λ w` on `K`, for some `Λ ≥ 0`.
 * `TauCeti.exists_nonneg_forall_notMem_norm_lt`: in a compact space covered by open sets `U` and
   `V`, the coordinates of the points of `U` outside `V` are bounded.
+* `TauCeti.exists_isCompact_subset_mapsTo_affine`: small affine variations of a compact interval
+  path fit in one compact subset of its open spatial domain.
 * `TauCeti.eventually_principal_closedBall_prod_cocompact_iff`: a statement holds eventually
   along `𝓟 (closedBall 0 s) ×ˢ cocompact E` exactly when it holds on a region `‖p‖ ≤ s`,
   `‖z‖ ≥ R`.
@@ -115,6 +119,42 @@ theorem IsCompact.exists_forall_le_and_one_le_mul_of_continuousOn {K : Set X} (h
   exact mul_le_mul_of_nonneg_right (by linarith) hw.le
 
 namespace TauCeti
+
+/-- An affine variation of a continuous path, for sufficiently small parameters, takes
+values in a compact subset of the open set containing the original path. -/
+theorem exists_isCompact_subset_mapsTo_affine {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {a b : ℝ} {U : Set E}
+    (hU : IsOpen U) (u η : ℝ → E) (hu : ContinuousOn u (Icc a b))
+    (hη : ContinuousOn η (Icc a b)) (huU : MapsTo u (Icc a b) U) :
+    ∃ K : Set E, IsCompact K ∧ K ⊆ U ∧ ∃ δ : ℝ, 0 < δ ∧ δ ≤ 1 ∧
+      ∀ ε : ℝ, |ε| < δ → MapsTo (fun s ↦ u s + ε • η s) (Icc a b) K := by
+  have hcompact := isCompact_Icc.image_of_continuousOn hu
+  obtain ⟨r, hr, hmargin⟩ := hcompact.exists_cthickening_subset_open hU
+    (image_subset_iff.mpr huU)
+  obtain ⟨D, hD⟩ := isCompact_Icc.exists_bound_of_continuousOn hη
+  let C := max D 0
+  have hC : 0 ≤ C := le_max_right _ _
+  have hCp : 0 < C + 1 := by linarith only [hC]
+  let δ := min 1 (r / (C + 1))
+  have hδ : 0 < δ := lt_min zero_lt_one (div_pos hr hCp)
+  have hδr : δ * (C + 1) ≤ r := (le_div_iff₀ hCp).mp (min_le_right _ _)
+  let f : ℝ × ℝ → E := fun z ↦ u z.1 + z.2 • η z.1
+  let S := Icc a b ×ˢ Icc (-δ) δ
+  have hfst : MapsTo Prod.fst S (Icc a b) := fun _ hz ↦ hz.1
+  have hf : ContinuousOn f S :=
+    (hu.comp continuousOn_fst hfst).add
+      (continuousOn_snd.smul (hη.comp continuousOn_fst hfst))
+  refine ⟨f '' S, (isCompact_Icc.prod isCompact_Icc).image_of_continuousOn hf, ?_,
+    δ, hδ, min_le_left _ _, ?_⟩
+  · rintro _ ⟨⟨s, ε⟩, ⟨hs, hε⟩, rfl⟩
+    have hηbound : ‖η s‖ ≤ C := (hD s hs).trans (le_max_left _ _)
+    have hnorm : ‖ε • η s‖ ≤ r := by
+      rw [norm_smul, Real.norm_eq_abs]
+      have hmul := mul_le_mul (abs_le.mpr hε) hηbound (norm_nonneg _) hδ.le
+      nlinarith
+    apply hmargin (Metric.mem_cthickening_of_dist_le _ (u s) _ _ (mem_image_of_mem u hs) ?_)
+    simpa only [dist_eq_norm, add_sub_cancel_left, f] using hnorm
+  · exact fun ε hε s hs ↦ ⟨(s, ε), ⟨hs, abs_le.mp hε.le⟩, rfl⟩
 
 /-- In a compact space covered by open sets `U` and `V`, the points of `U` outside `V` have
 bounded coordinates in any homeomorphism `eU : U ≃ₜ H` with a seminormed group. -/

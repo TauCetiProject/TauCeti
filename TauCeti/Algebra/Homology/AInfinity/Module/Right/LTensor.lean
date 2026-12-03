@@ -224,8 +224,9 @@ private theorem lTensorAct_stasheff [CharP R 2] (hB : IsUngradedDGAlgebra dB) (n
     ← ungradedStasheffMulMultilinear_apply, ← LinearMap.add_apply, ← LinearMap.add_apply,
     ← _root_.add_apply, ← _root_.add_apply]
   suffices h : ungradedStasheffCompMultilinear (Mm.lTensorAct dB) n +
-      ungradedStasheffDiffMultilinear (Mm.lTensorAct dB) (ungradedTensorDifferential d dB) n +
-      ungradedStasheffMulMultilinear (Mm.lTensorAct dB) n = 0 by
+      ungradedStasheffDiffMultilinear (V := B ⊗[R] M →ₗ[R] B ⊗[R] M) (Mm.lTensorAct dB)
+        (ungradedTensorDifferential d dB) n +
+      ungradedStasheffMulMultilinear (V := B ⊗[R] M →ₗ[R] B ⊗[R] M) (Mm.lTensorAct dB) n = 0 by
     simp [h]
   refine MultilinearMap.ext_tmul (R := R) (ι := Fin n) (A := A) (B := B)
     (N := B ⊗[R] M →ₗ[R] B ⊗[R] M) fun a b => ?_

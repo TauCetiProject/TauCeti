@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.DeRham.MappingTorus.FiberPeriod
 public import TauCeti.Geometry.Manifold.DeRham.MappingTorus.FluxTransgression
+public import TauCeti.Geometry.Manifold.DifferentialForm.ParametricIntegral
 
 /-!
 # The period character of loops of seamed paths
@@ -39,9 +40,13 @@ loop, `∫₀¹ Y_X(γ_s)(∂_s γ_s) ds`, is
 
 and the first term is the integral `∫_u σ` of `σ` over `u` in the orientation `ds ∧ dt` of
 `TauCeti.rectangleIntegral`. If the periods of `θ` on `H₁(M; ℤ)` are the time averages of the
-periods of the `θ_(X,t)`, as they are for the time average `θ_X` of a family regular enough to
-integrate under the periods, this swept integral is `P(A)`
-(`TauCeti.SmoothMappingTorus.periodCharacter_torusClassHom_of_timeAverage`). For an autonomous
+periods of the `θ_(X,t)`, this swept integral is `P(A)`
+(`TauCeti.SmoothMappingTorus.periodCharacter_torusClassHom_of_timeAverage`). On a boundaryless
+manifold, the time average `θ_X = ∫₀¹ θ_(X,t) dt` (`TauCeti.RoughForm.parametricIntegral` for the
+Lebesgue measure on `[0, 1]`) of a family of closed one-forms that is jointly `C¹` in the time and
+the point is a closed `C¹` form whose line integrals are the time averages of those of the
+`θ_(X,t)`, and its period character is this swept integral
+(`TauCeti.SmoothMappingTorus.periodCharacter_parametricIntegral_torusClassHom`). For an autonomous
 one-form the second term is the line integral of `θ` along any of the loops `s ↦ u (s, t)`, which
 are freely homotopic to each other (`TauCeti.SmoothMappingTorus.periodCharacter_torusClassHom`).
 In particular a loop of constant seamed paths `γ_s ≡ x_s` has period character the flux `∮ θ` of
@@ -61,6 +66,9 @@ In particular a loop of constant seamed paths `γ_s ≡ x_s` has period characte
   its loops.
 * `TauCeti.SmoothMappingTorus.periodCharacter_torusClassHom_of_timeAverage`:
   with time-dependent forms `θ_t` whose periods average to those of `θ`, it is the swept integral
+  of the action one-form.
+* `TauCeti.SmoothMappingTorus.periodCharacter_parametricIntegral_torusClassHom`: the period
+  character of the time average of a jointly `C¹` family of closed one-forms is the swept integral
   of the action one-form.
 * `TauCeti.SmoothMappingTorus.periodCharacter_torusClassHom_of_const`: a loop of constant seamed
   paths has period character the flux of `θ` around the circle it traces.
@@ -217,6 +225,62 @@ theorem periodCharacter_torusClassHom_of_timeAverage {u : ℝ × ℝ → M}
       (fun t ↦ contMDiff_apply_mk_const hu t)
       fun s t ↦ (congrArg (fun γ : SeamedPath _ ↦ γ.val t) (hℓ s)).trans (hp s t)]
   simp only [MappingTorus.fluxTransgression_apply, hθ]
+
+/-- **The period character of the time average is the swept integral of the action one-form.**
+On a boundaryless manifold, let `θ_t` be a family of closed one-forms, `t ∈ [0, 1]`, jointly `C¹` in
+the time and the point, for instance the forms `θ_(X,t) = ι_(X_t) σ` of a smooth time-dependent
+symplectic vector field. Their time average `θ_X = ∫₀¹ θ_t dt`
+(`TauCeti.RoughForm.parametricIntegral` for the Lebesgue measure on `[0, 1]`) is a closed `C¹`
+one-form, and its period character on the torus class of a loop `p` of `φ⁻¹`-seamed paths traced by
+a smooth map `u : ℝ × ℝ → M`, periodic in `s` with `u (s, t + 1) = φ⁻¹ (u (s, t))`, is
+
+`∫_u σ + ∫₀¹ ∫₀¹ θ_t(∂_s u(s, t)) ds dt`,
+
+the integral along `p` of the closed action one-form `γ ↦ -∫₀¹ σ(∂_t γ, ·) dt + ∫₀¹ θ_t(·) dt`. -/
+theorem periodCharacter_parametricIntegral_torusClassHom [I.Boundaryless] {u : ℝ × ℝ → M}
+    (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I ∞ u) (hseam : ∀ s t, u (s, t + 1) = φ.symm (u (s, t)))
+    (hper : ∀ s t, u (s + 1, t) = u (s, t))
+    {γ : SeamedPath φ.toHomeomorph.symm} (p : Ω^ (Fin 1) (SeamedPath φ.toHomeomorph.symm) γ)
+    (hp : ∀ s t : unitInterval, (p fun _ ↦ s).val t = u (s, t))
+    {θt : ℝ → RoughForm I M ℝ 1}
+    (hθt : ∀ x, ∀ t ∈ Icc (0 : ℝ) 1,
+      ContMDiffAt (𝓘(ℝ, ℝ).prod I) (I.prod 𝓘(ℝ, E [⋀^Fin 1]→L[ℝ] ℝ)) 1
+        (fun q : ℝ × M ↦ Bundle.TotalSpace.mk' (E [⋀^Fin 1]→L[ℝ] ℝ)
+          (E := fun y : M ↦ TangentSpace I y [⋀^Fin 1]→L[ℝ] Bundle.Trivial M ℝ y) q.2
+          (θt q.1 q.2)) (t, x))
+    (hθtc : ∀ t ∈ Icc (0 : ℝ) 1, mextDeriv (θt t) = 0) :
+    periodCharacter hσ hσc
+        (RoughForm.parametricIntegral (MeasureTheory.volume.restrict (Icc 0 1)) θt)
+        (SeamedPath.torusClassHom _ γ (Additive.ofMul ⟦p⟧)) =
+      rectangleIntegral σ.val u (0, 0) (1, 1) +
+        ∫ t in (0 : ℝ)..1, ∫ s in (0 : ℝ)..1,
+          θt t (u (s, t)) fun _ ↦ Manifold.curveVelocity I (fun s ↦ u (s, t)) s := by
+  have hK : IsCompact (Icc (0 : ℝ) 1) := isCompact_Icc
+  have hμK : MeasureTheory.volume (Icc (0 : ℝ) 1) ≠ ⊤ := by simp
+  -- Each `θ_t` is a closed `C¹` form, and so is their time average.
+  have hθt' (t : ℝ) (ht : t ∈ Icc (0 : ℝ) 1) : IsSmoothForm I 1 (θt t) :=
+    (isSmoothForm_def _ _).mpr fun x ↦
+      (hθt x t ht).comp x (contMDiffAt_const.prodMk contMDiffAt_id)
+  have hθ : IsSmoothForm I 1 (RoughForm.parametricIntegral
+      (MeasureTheory.volume.restrict (Icc 0 1)) θt) :=
+    RoughForm.isSmoothForm_parametricIntegral (n := 1) hK hμK hθt
+  have hθc := RoughForm.mextDeriv_parametricIntegral_eq_zero hK hμK hθt hθtc
+  -- The loop at time `t` of `u`, along which the flux is computed.
+  have hloop (t : ℝ) : ContMDiff 𝓘(ℝ, ℝ) I 1 fun s ↦ u (s, t) :=
+    (hu.comp (contDiff_id.prodMk contDiff_const).contMDiff).of_le (by simp)
+  -- For a closed `θ_t`, the line integral along the loop at time `0` is the one at time `t`.
+  have hshift (t : ℝ) (ht : t ∈ Icc (0 : ℝ) 1) :
+      pathIntegral (θt t) (fun s ↦ u (s, 0)) 0 1 = pathIntegral (θt t) (fun s ↦ u (s, t)) 0 1 := by
+    have h₀ := periodCharacter_torusClassHom hσ hσc hu hseam hper p hp (hθt' t ht) (hθtc t ht) 0
+    have h₁ := periodCharacter_torusClassHom hσ hσc hu hseam hper p hp (hθt' t ht) (hθtc t ht)
+      ⟨t, ht⟩
+    exact add_left_cancel (h₀.symm.trans h₁)
+  rw [periodCharacter_torusClassHom hσ hσc hu hseam hper p hp hθ hθc 0, Set.Icc.coe_zero,
+    RoughForm.pathIntegral_parametricIntegral hK hμK
+      (fun x t ht ↦ (hθt x t ht).of_le (by norm_num)) (hloop 0),
+    MeasureTheory.setIntegral_congr_fun measurableSet_Icc hshift,
+    MeasureTheory.integral_Icc_eq_integral_Ioc, ← intervalIntegral.integral_of_le zero_le_one]
+  simp only [pathIntegral_def]
 
 /-- **A loop of constant seamed paths has period character the flux around the circle it
 traces.** If each path of a loop `p` of `φ⁻¹`-seamed paths is constant, at a smooth `1`-periodic

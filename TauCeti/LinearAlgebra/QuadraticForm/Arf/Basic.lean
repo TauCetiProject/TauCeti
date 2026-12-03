@@ -661,8 +661,8 @@ theorem gaussSum_eq_zero_of_not_ker_polarBilin_le_radical {Q : QuadraticForm (ZM
       rw [gaussSum_def, ← Fintype.sum_equiv (Equiv.addRight u)
         (fun v ↦ (-1 : ℤ) ^ (Q (v + u)).val) (fun v ↦ (-1 : ℤ) ^ (Q v).val) (fun _ ↦ rfl)]
     have hterm (v : V) : (-1 : ℤ) ^ (Q (v + u)).val = -((-1 : ℤ) ^ (Q v).val) := by
-      rw [QuadraticMap.map_add Q, hpol v, add_zero, hQu1, ← coe_hilbertSign, hilbertSign_add,
-        Units.val_mul, coe_hilbertSign, coe_hilbertSign, ZMod.val_one, pow_one, mul_neg_one]
+      rw [QuadraticMap.map_add Q, hpol v, add_zero, hQu1, ← coe_neg_one_uzpow, uzpow_add,
+        Units.val_mul, coe_neg_one_uzpow, coe_neg_one_uzpow, ZMod.val_one, pow_one, mul_neg_one]
     simp_rw [hterm, Finset.sum_neg_distrib, ← gaussSum_def]
   omega
 

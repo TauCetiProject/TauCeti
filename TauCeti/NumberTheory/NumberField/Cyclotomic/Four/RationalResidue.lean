@@ -9,7 +9,7 @@ public import TauCeti.NumberTheory.NumberField.Cyclotomic.Four.Basic
 public import TauCeti.NumberTheory.NumberField.PowerResidueSymbol.Cyclotomic
 import TauCeti.Data.Nat.ModEq
 import TauCeti.RingTheory.Ideal.Quotient.Coprime
-import TauCeti.RingTheory.Ideal.Span
+import TauCeti.RingTheory.Ideal.Span.Basic
 
 /-!
 # Quartic residue symbols of rational integers

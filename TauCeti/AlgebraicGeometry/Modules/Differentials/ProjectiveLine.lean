@@ -41,9 +41,8 @@ private abbrev chartOpen (i : Fin 2) : (projectiveLine R).Opens :=
 private instance chartAlgebra (i : Fin 2) : Algebra R Γ(projectiveLine R, chartOpen R i) :=
   (((projectiveLine R).baseRingToStructurePresheaf R).app (op (chartOpen R i))).hom.toAlgebra
 
-private def chartAlgEquiv (i : Fin 2) : Γ(projectiveLine R, chartOpen R i) ≃ₐ[R] R[X] where
-  __ := chartSectionsEquiv R i
-  commutes' r := by
+private def chartAlgEquiv (i : Fin 2) : Γ(projectiveLine R, chartOpen R i) ≃ₐ[R] R[X] :=
+  .ofCommutes (chartSectionsEquiv R i) fun r ↦ by
     -- The chart algebra was defined from this structure-ring map, so its algebra map is
     -- evaluated by the canonical `RingHom.algebraMap_toAlgebra` equation.
     simp only [RingHom.algebraMap_toAlgebra]
@@ -69,7 +68,7 @@ private def chartDifferentialEquiv (i : Fin 2) :
   let e := (chartAlgEquiv R i).symm
   letI : Algebra R[X] S := e.toAlgHom.toAlgebra
   haveI : IsScalarTower R R[X] S := IsScalarTower.of_algHom e.toAlgHom
-  let e' : R[X] ≃ₐ[R[X]] S := { __ := e.toRingEquiv, commutes' _ := rfl }
+  let e' : R[X] ≃ₐ[R[X]] S := .ofCommutes e.toRingEquiv fun _ ↦ rfl
   haveI : Algebra.FormallyEtale R[X] S :=
     Algebra.FormallyEtale.of_equiv e'
   exact (TensorProduct.AlgebraTensorModule.rid R[X] S S).symm ≪≫ₗ

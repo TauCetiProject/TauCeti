@@ -72,7 +72,7 @@ Its character basis is the standard basis of fundamental weights. -/
   apply LinearMap.ext
   intro v
   exact (weightTable.pinnedRepresentation_ι_lieBasis_h_apply (t := .D 4) (by decide) _ i v).trans
-    (Matrix.toLin'_apply _ _).symm
+    (Matrix.mulVecLin_apply _ _).symm
 
 /-- A numbered raising generator acts by the tripled raising matrix. -/
 @[simp↓] theorem chevalleyDatum_representation_e (i : Fin (DynkinType.D 4).rank) :
@@ -83,7 +83,7 @@ Its character basis is the standard basis of fundamental weights. -/
   apply LinearMap.ext
   intro v
   exact (weightTable.pinnedRepresentation_ι_lieBasis_e_apply (t := .D 4) (by decide) _ i v).trans
-    (Matrix.toLin'_apply _ _).symm
+    (Matrix.mulVecLin_apply _ _).symm
 
 /-- A numbered lowering generator acts by the tripled lowering matrix. -/
 @[simp↓] theorem chevalleyDatum_representation_f (i : Fin (DynkinType.D 4).rank) :
@@ -94,7 +94,7 @@ Its character basis is the standard basis of fundamental weights. -/
   apply LinearMap.ext
   intro v
   exact (weightTable.pinnedRepresentation_ι_lieBasis_f_apply (t := .D 4) (by decide) _ i v).trans
-    (Matrix.toLin'_apply _ _).symm
+    (Matrix.mulVecLin_apply _ _).symm
 
 /-- The tripled datum uses the existing coordinate lattice. -/
 @[simp] theorem chevalleyDatum_lattice : chevalleyDatum.lattice = lattice.toAddSubgroup :=

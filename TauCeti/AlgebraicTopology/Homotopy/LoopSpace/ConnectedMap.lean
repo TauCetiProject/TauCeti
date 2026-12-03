@@ -21,7 +21,9 @@ interval (`TauCeti.MooreLoopSpace.homotopyEquivPath`) is a homotopy equivalence 
 connectivity. Hence, as for fixed-interval loops, Moore loop maps lower connectivity by one
 (`TauCeti.MooreLoopSpace.isNConnected_map`, `ContinuousMap.IsNConnected.mooreLoopSpaceMap`), and
 the double Moore loop map of an `(n + 2)`-connected map is `n`-connected
-(`ContinuousMap.IsNConnected.mooreLoopSpaceMap_map`).
+(`ContinuousMap.IsNConnected.mooreLoopSpaceMap_map`). In particular the Moore loop map of a weak
+homotopy equivalence is a weak homotopy equivalence
+(`ContinuousMap.IsWeakHomotopyEquivalence.mooreLoopSpaceMap`).
 
 Through the comparison of `n`-connected maps with singular homology, the double Moore loop map
 `ΩᴹΩᴹf` of an `(n + 2)`-connected map induces isomorphisms `H_m(ΩᴹΩᴹX; R) ≅ H_m(ΩᴹΩᴹY; R)` for
@@ -40,6 +42,8 @@ double loop spaces of the fibre and of the total space have the same homology be
   `ContinuousMap.IsNConnected.mooreLoopSpaceMap_map`: the Moore loop map of an
   `(n + 1)`-connected map, and the double Moore loop map of an `(n + 2)`-connected map, are
   `n`-connected.
+* `ContinuousMap.IsWeakHomotopyEquivalence.mooreLoopSpaceMap`: the Moore loop map of a weak
+  homotopy equivalence is a weak homotopy equivalence.
 * `ContinuousMap.IsNConnected.isIso_singularHomologyMap_mooreLoopSpaceMap_map`,
   `ContinuousMap.IsNConnected.epi_singularHomologyMap_mooreLoopSpaceMap_map`: the homology of
   the double Moore loop spaces in the corresponding range.
@@ -124,3 +128,17 @@ theorem epi_singularHomologyMap_mooreLoopSpaceMap_map (hf : f.IsNConnected (n + 
   (hf.mooreLoopSpaceMap_map hx).epi_singularHomologyMap R hm
 
 end ContinuousMap.IsNConnected
+
+namespace ContinuousMap.IsWeakHomotopyEquivalence
+
+open TauCeti
+
+variable {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y] {x : X} {y : Y} {f : C(X, Y)}
+
+/-- **The Moore loop map of a weak homotopy equivalence is a weak homotopy equivalence.** -/
+theorem mooreLoopSpaceMap (hf : f.IsWeakHomotopyEquivalence) (hx : f x = y) :
+    (MooreLoopSpace.map f hx).toContinuousMap.IsWeakHomotopyEquivalence :=
+  isWeakHomotopyEquivalence_iff_forall_isNConnected.2 fun n ↦
+    (hf.isNConnected (n + 1)).mooreLoopSpaceMap hx
+
+end ContinuousMap.IsWeakHomotopyEquivalence

@@ -8,13 +8,16 @@ module
 public import Mathlib.Analysis.Analytic.ConvergenceRadius
 public import Mathlib.Analysis.Normed.Algebra.GelfandFormula
 public import Mathlib.Analysis.Normed.Algebra.UnitizationL1
+public import Mathlib.Topology.Algebra.TopologicallyNilpotent
 
 /-!
-# The Gelfand radius: idempotents, nonunital elements, and power series
+# The Gelfand radius: topological nilpotence, idempotents, nonunital elements, power series
 
 The Gelfand radius `gelfandRadius a` of an element of a normed ring is the limit of
 `‖a ^ k‖ ^ (1 / k)`. A nonzero idempotent has Gelfand radius one, whatever its norm, since all
-of its positive powers coincide with it.
+of its positive powers coincide with it. The powers of `a` tend to zero exactly when
+`gelfandRadius a < 1`, and so, by Gelfand's formula, in a complex Banach algebra exactly when the
+spectral radius of `a` is less than one.
 
 In a unital complex Banach algebra, Gelfand's spectral radius formula implies that if
 `spectrum ℂ a` lies inside an open extended ball `Metric.eball z₀ r` of radius at most the
@@ -44,6 +47,10 @@ of `∑ p.coeff k • (a - z₀ 1) ^ k` whenever `spectrum ℂ a ⊆ Metric.ebal
   and quasinilpotent on the range of `g`.
 * `TauCeti.spectralRadius_eq_zero_iff_gelfandRadius_eq_zero`: in a complex Banach algebra, the
   spectral radius vanishes exactly when the Gelfand radius does.
+* `TauCeti.isTopologicallyNilpotent_iff_gelfandRadius_lt_one`: the powers of `a` tend to zero
+  exactly when its Gelfand radius is less than one.
+* `TauCeti.isTopologicallyNilpotent_iff_spectralRadius_lt_one`: in a complex Banach algebra, the
+  powers of `a` tend to zero exactly when its spectral radius is less than one.
 * `TauCeti.summable_norm_smul_sub_pow_of_le_radius`: absolute convergence of a formal power series
   evaluated at `a - z₀` whenever `spectrum ℂ a` lies in `Metric.eball z₀ r` with `r ≤ p.radius`.
 * `TauCeti.spectralRadius_eq_gelfandRadius_toLp_inr`: Gelfand's formula for a nonunital complex
@@ -187,7 +194,7 @@ theorem summable_norm_smul_sub_pow_of_le_radius {A : Type*} [NormedRing A] [Norm
       (add_comm z₀ w).symm ▸ spectrum.add_mem_iff.mpr (by simpa [b, neg_add_eq_sub] using hw)
     have hw_lt : (‖w‖₊ : ℝ≥0∞) < r := by
       have hmem := ha hzw
-      rwa [Metric.mem_eball, edist_nndist, nnDist_eq_nnNorm, add_sub_cancel_left] at hmem
+      rwa [Metric.mem_eball, eDist_nnDist, nnDist_eq_nnNorm, add_sub_cancel_left] at hmem
     have hspec : spectralRadius ℂ b < r := hw_eq ▸ hw_lt
     obtain ⟨ρ, hρ_gt, hρ_lt⟩ := ENNReal.lt_iff_exists_nnreal_btwn.mp hspec
     rw [spectrum.spectralRadius_eq_gelfandRadius,
@@ -209,6 +216,29 @@ theorem spectralRadius_eq_zero_iff_gelfandRadius_eq_zero {A : Type*} [NormedRing
     spectralRadius ℂ a = 0 ↔ gelfandRadius a = 0 := by
   rw [spectrum.spectralRadius_eq_gelfandRadius, ENNReal.ofReal_eq_zero,
     (gelfandRadius_nonneg a).ge_iff_eq']
+
+/-- In a seminormed ring, the powers of `a` tend to zero exactly when the Gelfand radius of `a`,
+the limit of `‖a ^ k‖ ^ (1 / k)`, is less than one. No norm of `a` itself need be below one. -/
+theorem isTopologicallyNilpotent_iff_gelfandRadius_lt_one {A : Type*} [SeminormedRing A]
+    {a : A} : IsTopologicallyNilpotent a ↔ gelfandRadius a < 1 := by
+  rw [IsTopologicallyNilpotent, tendsto_zero_iff_norm_tendsto_zero]
+  refine ⟨fun ha ↦ ?_, fun ha ↦ ?_⟩
+  · obtain ⟨n, hn, hn0⟩ :=
+      ((ha.eventually (gt_mem_nhds one_pos)).and (eventually_ne_atTop 0)).exists
+    exact (gelfandRadius_le_norm_pow a hn0).trans_lt
+      (Real.rpow_lt_one (norm_nonneg _) hn (by positivity))
+  · obtain ⟨C, -, hC⟩ :=
+      norm_pow_le_mul_pow_of_gelfandRadius_lt a (r := (gelfandRadius a + 1) / 2) (by linarith)
+    refine squeeze_zero (fun _ ↦ norm_nonneg _) hC ?_
+    simpa using (tendsto_pow_atTop_nhds_zero_of_lt_one (by positivity) (by linarith)).const_mul C
+
+/-- In a complex Banach algebra, the powers of `a` tend to zero exactly when its spectral radius
+is less than one. -/
+theorem isTopologicallyNilpotent_iff_spectralRadius_lt_one {A : Type*} [NormedRing A]
+    [NormedAlgebra ℂ A] [CompleteSpace A] {a : A} :
+    IsTopologicallyNilpotent a ↔ spectralRadius ℂ a < 1 := by
+  rw [isTopologicallyNilpotent_iff_gelfandRadius_lt_one, spectrum.spectralRadius_eq_gelfandRadius,
+    ENNReal.ofReal_lt_one]
 
 variable {A : Type*} [NonUnitalNormedRing A] [NormedSpace ℂ A] [IsScalarTower ℂ A A]
   [SMulCommClass ℂ A A] [CompleteSpace A]

@@ -63,6 +63,8 @@ isometry of `Lᵖ` spaces, so the extension operator is an isometry of Sobolev s
   `0`, of the gradient of that restriction over `V` is integrating it over `V ∩ Ω`.
 * `TauCeti.W1p0.value_extendByZeroL_ae`, `TauCeti.W1p0.gradient_extendByZeroL_ae`: the two
   components of the extension are almost everywhere the indicators of those of `u`.
+* `TauCeti.W1p0.ae_nonneg_value_extendByZeroL`: the extension of a nonnegative function is
+  nonnegative.
 * `TauCeti.W1p0.value_extendByZeroL_top_ae`, `TauCeti.W1p0.gradient_extendByZeroL_top_ae`: the
   same identities for the whole-space extension, almost everywhere for `mu` itself.
 * `TauCeti.W1p0.dense_iUnion_range_extendByZeroL`: for a directed family of open sets covering
@@ -386,6 +388,16 @@ theorem W1p0.value_extendByZeroL_ae (hsub : Omega ≤ Omega') (u : W1p0 mu Omega
       (Omega : Set E).indicator (W1p.value (u : W1p mu Omega p) : E → ℝ) := by
   rw [W1p0.value_extendByZeroL]
   exact coeFn_extendByZeroLpₗᵢ _ _ _ _
+
+/-- **Extension by zero preserves nonnegativity.** If `u ∈ W^{1,p}_0(Ω)` is nonnegative almost
+everywhere on `Ω`, its zero extension is nonnegative almost everywhere on `Ω'`. -/
+theorem W1p0.ae_nonneg_value_extendByZeroL (hsub : Omega ≤ Omega') {u : W1p0 mu Omega p}
+    (hu : ∀ᵐ x ∂mu.restrict Omega, 0 ≤ W1p.value (u : W1p mu Omega p) x) :
+    ∀ᵐ x ∂mu.restrict Omega', 0 ≤ W1p.value (W1p0.extendByZeroL hsub u : W1p mu Omega' p) x := by
+  filter_upwards [W1p0.value_extendByZeroL_ae hsub u,
+    ae_restrict_of_ae ((ae_restrict_iff' Omega.isOpen.measurableSet).1 hu)] with x hx hxu
+  rw [hx]
+  exact indicator_apply_nonneg hxu
 
 /-- The gradient component of the extension agrees almost everywhere on `Ω'` with the indicator
 of `Ω` applied to the weak gradient of `u`. -/

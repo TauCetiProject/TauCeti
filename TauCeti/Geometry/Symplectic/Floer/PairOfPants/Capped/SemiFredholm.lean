@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.AlmostComplex.Capped
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Capped
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Sphere
+import TauCeti.Analysis.Complex.EquivRealProd
 
 /-!
 # The semi-Fredholm property along the capped comparison family
@@ -19,6 +20,10 @@ the coordinate `w` of `ℂ`, with the Hamiltonian data `K_R`
 (`TauCeti.Floer.cappedComparisonPerturbation`) and the almost complex structures `J_R`
 (`TauCeti.Floer.cappedComparisonAlmostComplex`). Both are unperturbed near the poles: `K_R`
 vanishes and `J_R` is the base structure `J₀` outside a compact truncation of the pair of pants.
+Near the pole `∞` this holds outside one disc uniformly over a compact set of members, because
+the neck lengths of these members are bounded (in the namespace `TauCeti.SymplecticForm`,
+`exists_pos_forall_cappedComparison_eq_of_lt_norm`, and in the plane chart
+`exists_forall_cappedComparison_eq_base`).
 
 This file records, for every member `R` of the family and every `C¹` map `u` of the plane chart
 `ℝ × ℝ ≅ ℂ` into a symplectic vector space, the a priori estimate behind the Fredholm property of
@@ -65,6 +70,39 @@ variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimension
   {H : Puncture → ℝ → V → ℝ} {J₀ : AlmostComplexStructure V}
   {J : Puncture → ℝ → V → AlmostComplexStructure V}
 
+/-- Over a compact window `C` of parameters, the data of the capped comparison family are standard
+outside a disc: beyond some radius `T`, for every `R ∈ C`, the perturbation `K_R` vanishes and the
+structures `J_R` are `J₀`. -/
+theorem exists_pos_forall_cappedComparison_eq_of_lt_norm (ω : SymplecticForm V)
+    (h₀ : ω.Compatible J₀) (hJ : ∀ q t x, ω.Tames (J q t x)) {C : Set ℝ} (hC : IsCompact C) :
+    ∃ T > 0, ∀ R ∈ C, ∀ w : ℂ, T < ‖w‖ →
+      (∀ x, cappedComparisonPerturbation H R w x = 0) ∧
+        ∀ x, cappedComparisonAlmostComplex h₀ J hJ R w x = J₀ := by
+  obtain ⟨L₀, hL₀⟩ := hC.exists_bound_of_continuousOn
+    (contDiff_comparisonNeckLength (n := 0)).continuous.continuousOn
+  refine ⟨2 * Real.exp (2 * Real.pi * (L₀ + 3)), by positivity, fun R hR w hw ↦ ?_⟩
+  have hL : comparisonNeckLength R ≤ L₀ := (le_abs_self _).trans (by simpa using hL₀ R hR)
+  rw [cappedComparisonPerturbation_def, cappedComparisonAlmostComplex_def]
+  exact ⟨cappedPerturbation_eq_zero_of_lt_norm hL hw,
+    cappedAlmostComplex_eq_base_of_lt_norm h₀ _ hL hw⟩
+
+/-- **Near the pole `∞` the data of the capped comparison family are unperturbed, uniformly over a
+compact set of members**, in the plane chart: for a compact set `s` of family parameters there is
+`T` such that, for every `R ∈ s`, on `‖z‖ ≥ T` the data of the member `R` are the base structure
+`J₀` and the zero perturbation. This is `exists_pos_forall_cappedComparison_eq_of_lt_norm` read
+in the chart `ℝ × ℝ ≅ ℂ`. -/
+theorem exists_forall_cappedComparison_eq_base {ω : SymplecticForm V} (h₀ : ω.Compatible J₀)
+    (hJ : ∀ q t x, ω.Tames (J q t x)) {s : Set ℝ} (hs : IsCompact s) :
+    ∃ T, (∀ R ∈ s, ∀ z : ℝ × ℝ, T ≤ ‖z‖ → ∀ y,
+        cappedComparisonAlmostComplex h₀ J hJ R (equivRealProdCLM.symm z) y = J₀) ∧
+      ∀ R ∈ s, ∀ z : ℝ × ℝ, T ≤ ‖z‖ → ∀ y v,
+        cappedComparisonPerturbation H R (equivRealProdCLM.symm z) y v = 0 := by
+  obtain ⟨T, -, h⟩ := ω.exists_pos_forall_cappedComparison_eq_of_lt_norm (H := H) h₀ hJ hs
+  have hw (z : ℝ × ℝ) (hz : T + 1 ≤ ‖z‖) : T < ‖equivRealProdCLM.symm z‖ := by
+    linarith [norm_le_norm_equivRealProdCLM_symm z]
+  refine ⟨T + 1, fun R hR z hz y ↦ (h R hR _ (hw z hz)).2 y, fun R hR z hz y v ↦ ?_⟩
+  rw [(h R hR _ (hw z hz)).1 y, zero_apply]
+
 /-- Near the pole `∞`, on `‖w‖ ≥ T` in the plane chart, the data of the capped comparison family
 are the base structure `J₀` and the zero perturbation. -/
 theorem exists_cappedComparison_eq_base {ω : SymplecticForm V} (h₀ : ω.Compatible J₀)
@@ -73,18 +111,9 @@ theorem exists_cappedComparison_eq_base {ω : SymplecticForm V} (h₀ : ω.Compa
         cappedComparisonAlmostComplex h₀ J hJ R (equivRealProdCLM.symm z) y = J₀) ∧
       ∀ z : ℝ × ℝ, T ≤ ‖z‖ → ∀ y v,
         cappedComparisonPerturbation H R (equivRealProdCLM.symm z) y v = 0 := by
-  have hT := equivRealProdCLM.symm.toHomeomorph.isClosedEmbedding.tendsto_cocompact.eventually
-    ((eventually_cocompact_cappedAlmostComplex_eq_base (M := V) (J := J) (hJ := hJ)
-      (L := comparisonNeckLength R) h₀ (3 * R - 1)).and
-      (eventually_cocompact_cappedPerturbation_eq_zero (M := V) (a := comparisonCutoff R)
-        (L := comparisonNeckLength R) (H := H)))
-  rw [← cobounded_eq_cocompact, hasBasis_cobounded_norm.eventually_iff] at hT
-  simp only [ContinuousLinearEquiv.coe_toHomeomorph] at hT
-  obtain ⟨T, -, hT⟩ := hT
-  refine ⟨T, fun z hz y ↦ ?_, fun z hz y v ↦ ?_⟩
-  · rw [cappedComparisonAlmostComplex_def]
-    exact (hT hz).1 y
-  · rw [cappedComparisonPerturbation_def, (hT hz).2 y, zero_apply]
+  obtain ⟨T, hJ₀, hK₀⟩ :=
+    exists_forall_cappedComparison_eq_base (H := H) h₀ hJ (isCompact_singleton (x := R))
+  exact ⟨T, hJ₀ R rfl, hK₀ R rfl⟩
 
 /-- **The semi-Fredholm estimate along the capped comparison family.** Let `J₀` be
 `ω`-compatible, let `J_q(t, x)` be period-one `C¹` families of `ω`-compatible structures on the

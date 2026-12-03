@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Sobolev.Trace.HalfSpace
 public import TauCeti.Analysis.InnerProductSpace.HyperplaneReflection
+public import TauCeti.Analysis.InnerProductSpace.LinearIsometry
 public import Mathlib.Analysis.InnerProductSpace.Projection.Reflection
 public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 public import TauCeti.Analysis.SpecialFunctions.LinearCutoff
@@ -50,7 +51,13 @@ Dominated convergence then passes to the limit.
 * `TauCeti.normalReflection`: the affine reflection `(t, y) ↦ (2a - t, y)` in `{a} × E`, with
   its measure preservation and derivative. It is the special case of
   `TauCeti.hyperplaneReflection` with normal `(1, 0)`
-  (`TauCeti.normalReflection_eq_hyperplaneReflection`).
+  (`TauCeti.normalReflection_eq_hyperplaneReflection`). Conversely, the adapted coordinates
+  `TauCeti.lineOrthogonalIsometry` of a unit vector `ν` conjugate the reflection in any hyperplane
+  normal to `ν`, and its linear part, to the normal reflection and the linear normal reflection
+  (`TauCeti.lineOrthogonalIsometry_symm_hyperplaneReflection`,
+  `TauCeti.lineOrthogonalIsometry_symm_reflection`).
+* `TauCeti.normalReflectionTestFunction` and `TauCeti.normalReflectionProjectionTestFunction`:
+  reflection and parity averaging of compactly supported smooth tests.
 * `TauCeti.gradient_normalReflection_of_forall_eq_neg`: the gradient of a function odd under the
   normal reflection `ρ` satisfies `∇h (ρ x) = -R (∇h x)`, where `R` is the linear part of `ρ`.
 * `TauCeti.integrableOn_of_integrableOn_inter_normalHalfSpace` and
@@ -254,6 +261,46 @@ theorem normalLinearReflection_eq_reflection :
   simp [WithLp.prod_inner_apply, ← WithLp.toLp_smul, ← WithLp.toLp_sub]
   ring
 
+/-- **Hyperplane reflections in adapted coordinates.** The coordinates
+`TauCeti.lineOrthogonalIsometry` adapted to a unit vector `ν` conjugate the reflection in the
+hyperplane `{x | ⟪x, k ν⟫ = c}`, `k ≠ 0`, to the normal reflection in `{c / k} × (ℝ ∙ ν)ᗮ`. -/
+theorem lineOrthogonalIsometry_symm_hyperplaneReflection {F : Type*} [NormedAddCommGroup F]
+    [InnerProductSpace ℝ F] [FiniteDimensional ℝ F] {ν : F} (hν : ‖ν‖ = 1) {k : ℝ} (hk : k ≠ 0)
+    (c : ℝ) (x : F) :
+    (lineOrthogonalIsometry ν hν).symm (hyperplaneReflection (k • ν) c x) =
+      normalReflection (ℝ ∙ ν)ᗮ (c / k) ((lineOrthogonalIsometry ν hν).symm x) := by
+  set e := (lineOrthogonalIsometry ν hν).symm
+  have he (z : WithLp 2 (ℝ × (ℝ ∙ ν)ᗮ)) : e.symm z = z.fst • ν + (z.snd : F) := by
+    obtain ⟨⟨t, y⟩⟩ := z
+    simp [e]
+  rw [eq_comm, ← e.symm_apply_eq, he, normalReflection_apply]
+  simp only [WithLp.toLp_fst, WithLp.toLp_snd]
+  have hx : x = (e x).fst • ν + ((e x).snd : F) := by rw [← he, e.symm_apply_apply]
+  have hf : ⟪x, k • ν⟫_ℝ = k * (e x).fst := by
+    rw [lineOrthogonalIsometry_symm_fst, real_inner_smul_right, real_inner_comm]
+  have hn : ‖k • ν‖ ^ 2 = k ^ 2 := by rw [norm_smul, hν, mul_one, Real.norm_eq_abs, sq_abs]
+  rw [hyperplaneReflection_apply, hf, hn]
+  generalize (e x).fst = f at hx ⊢
+  generalize ((e x).snd : F) = y at hx ⊢
+  have hc : 2 * (c / k) - f = f - 2 * ((k * f - c) / k ^ 2) * k := by
+    field_simp
+    ring
+  rw [hc, hx]
+  module
+
+/-- **Linear reflections in adapted coordinates.** The coordinates
+`TauCeti.lineOrthogonalIsometry` adapted to a unit vector `ν` conjugate the reflection in
+`(ℝ ∙ k ν)ᗮ`, `k ≠ 0`, to the linear normal reflection. -/
+theorem lineOrthogonalIsometry_symm_reflection {F : Type*} [NormedAddCommGroup F]
+    [InnerProductSpace ℝ F] [FiniteDimensional ℝ F] {ν : F} (hν : ‖ν‖ = 1) {k : ℝ} (hk : k ≠ 0)
+    (x : F) :
+    (lineOrthogonalIsometry ν hν).symm ((ℝ ∙ (k • ν))ᗮ.reflection x) =
+      normalLinearReflection (ℝ ∙ ν)ᗮ ((lineOrthogonalIsometry ν hν).symm x) := by
+  have h := lineOrthogonalIsometry_symm_hyperplaneReflection hν hk 0 x
+  rw [hyperplaneReflection_eq_reflection_add, zero_div, mul_zero, zero_smul, add_zero] at h
+  rw [h, normalReflection_eq_add, zero_div, mul_zero]
+  simp
+
 /-- The derivative of the normal reflection is its linear part. -/
 theorem hasFDerivAt_normalReflection (a : ℝ) (x : WithLp 2 (ℝ × E)) :
     HasFDerivAt (normalReflection E a)
@@ -267,6 +314,50 @@ theorem contDiff_normalReflection (a : ℝ) {n : WithTop ℕ∞} :
     ContDiff ℝ n (normalReflection E a) := by
   rw [normalReflection_eq_add]
   exact (normalLinearReflection E).toContinuousLinearEquiv.contDiff.add contDiff_const
+
+/-- The reflection `φ ∘ ρ` of a test function `φ` on `U`, for `U` mapped into itself by `ρ`. -/
+def normalReflectionTestFunction {a : ℝ} {U : Opens (WithLp 2 (ℝ × E))}
+    (hU : MapsTo (normalReflection E a) U U)
+    (φ : 𝓓(U, ℝ)) : 𝓓(U, ℝ) :=
+  φ.compOfIsProperMap (contDiff_normalReflection a).contDiffOn
+    (normalReflection E a).toHomeomorph.isHomeomorph.isProperMap (fun x hx ↦ by
+      have hρx : normalReflection E a x ∈ U := hx
+      simpa only [normalReflection_normalReflection] using hU hρx)
+
+@[simp]
+theorem normalReflectionTestFunction_apply {a : ℝ} {U : Opens (WithLp 2 (ℝ × E))}
+    (hU : MapsTo (normalReflection E a) U U)
+    (φ : 𝓓(U, ℝ)) (x : WithLp 2 (ℝ × E)) :
+    normalReflectionTestFunction hU φ x = φ (normalReflection E a x) :=
+  congrFun (TestFunction.compOfIsProperMap_apply φ _ _ _) x
+
+/-- Average a test function with its normal reflection, with weights `1 / 2` and `ε / 2`.
+When `ε * ε = 1`, the result transforms by the sign `ε` under reflection. -/
+def normalReflectionProjectionTestFunction (a ε : ℝ)
+    (φ : 𝓓((⊤ : Opens (WithLp 2 (ℝ × E))), ℝ)) : 𝓓((⊤ : Opens (WithLp 2 (ℝ × E))), ℝ) :=
+  (2⁻¹ : ℝ) • (φ + ε • normalReflectionTestFunction (a := a) (mapsTo_univ _ _) φ)
+
+theorem normalReflectionProjectionTestFunction_def (a ε : ℝ)
+    (φ : 𝓓((⊤ : Opens (WithLp 2 (ℝ × E))), ℝ)) :
+    normalReflectionProjectionTestFunction a ε φ =
+      (2⁻¹ : ℝ) • (φ + ε • normalReflectionTestFunction (a := a) (mapsTo_univ _ _) φ) :=
+  (rfl)
+
+@[simp]
+theorem normalReflectionProjectionTestFunction_apply (a ε : ℝ)
+    (φ : 𝓓((⊤ : Opens (WithLp 2 (ℝ × E))), ℝ)) (x : WithLp 2 (ℝ × E)) :
+    normalReflectionProjectionTestFunction a ε φ x =
+      (2⁻¹ : ℝ) * (φ x + ε * φ (normalReflection E a x)) := by
+  simp only [normalReflectionProjectionTestFunction_def, FunLike.coe_smul, FunLike.coe_add,
+    Pi.smul_apply, Pi.add_apply, smul_eq_mul, normalReflectionTestFunction_apply]
+
+/-- The smooth parity projection transforms by `ε` under normal reflection if `ε * ε = 1`. -/
+theorem normalReflectionProjectionTestFunction_apply_normalReflection (a ε : ℝ) (hε : ε * ε = 1)
+    (φ : 𝓓((⊤ : Opens (WithLp 2 (ℝ × E))), ℝ)) (x : WithLp 2 (ℝ × E)) :
+    normalReflectionProjectionTestFunction a ε φ (normalReflection E a x) =
+      ε * normalReflectionProjectionTestFunction a ε φ x := by
+  simp only [normalReflectionProjectionTestFunction_apply, normalReflection_normalReflection]
+  linear_combination (-(2⁻¹ : ℝ) * φ (normalReflection E a x)) * hε
 
 /-- **Gradients of odd functions.** Let `h` be odd under the reflection `ρ` in `{a} × E` on an
 open set `U`, that is `h (ρ x) = -h x` for `x ∈ U`. Then its gradient transforms by minus the

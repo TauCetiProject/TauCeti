@@ -35,8 +35,12 @@ over a general nontrivially normed field, it is analyticity.
   curve.
 * `hasFDerivAt_timeSlice`: the spatial Jacobian differentiates the corresponding fixed-parameter
   slice.
+* `hasFDerivAt_timeSlice_of_differentiableWithinAt`: on a product with open spatial factor, the
+  spatial part of the within derivative differentiates the fixed-parameter slice.
 * `fderiv_timeSlice`: the derivative of a fixed-parameter slice is its spatial Jacobian.
 * `ContDiffOn.spatialFDeriv_of_isOpen`: the spatial derivative of a jointly `C^(n+1)` map is `C^n`.
+* `ContDiffOn.fderiv_timeSlice_of_uniqueDiffOn_prod_isOpen`: the derivative of the fixed-parameter
+  slice is `C^m` when the joint map is `C^n` with `m + 1 ≤ n`, including parameter boundaries.
 * `TauCeti.norm_iteratedFDeriv_spatialFDeriv`: spatial derivative jets have the norms of
   the next jets of the fixed-parameter slice.
 * `TauCeti.norm_iteratedFDeriv_prodMk_spatialFDeriv`: pairing a slice with its spatial derivative
@@ -168,6 +172,18 @@ theorem hasFDerivAt_timeSlice {P : Type*} [NormedAddCommGroup P] [NormedSpace �
   rw [spatialFDeriv_def]
   exact hF.hasFDerivAt.comp x (hasFDerivAt_prodMk_right t x)
 
+/-- On an open spatial factor, differentiation of a fixed-parameter slice is the spatial
+part of the derivative within the product set. -/
+theorem hasFDerivAt_timeSlice_of_differentiableWithinAt
+    {P : Type*} [NormedAddCommGroup P] [NormedSpace 𝕜 P]
+    {F : P × E → F'} {S : Set P} {U : Set E} {t : P} {x : E}
+    (ht : t ∈ S) (hx : x ∈ U) (hU : IsOpen U)
+    (hF : DifferentiableWithinAt 𝕜 F (S ×ˢ U) (t, x)) :
+    HasFDerivAt (fun y ↦ F (t, y))
+      ((fderivWithin 𝕜 F (S ×ˢ U) (t, x)).comp (ContinuousLinearMap.inr 𝕜 P E)) x :=
+  (hF.hasFDerivWithinAt.comp x (hasFDerivAt_prodMk_right t x).hasFDerivWithinAt
+    (fun _ hy ↦ ⟨ht, hy⟩)).hasFDerivAt (hU.mem_nhds hx)
+
 /-- The derivative of the fixed-parameter slice `fun y ↦ F (t, y)` is its spatial Jacobian. -/
 theorem fderiv_timeSlice {P : Type*} [NormedAddCommGroup P] [NormedSpace 𝕜 P]
     {F : P × E → F'} {t : P} {x : E}
@@ -201,6 +217,20 @@ theorem _root_.ContDiffOn.spatialFDeriv_of_isOpen {m n : ℕ∞ω} {f : P × E �
     ContDiffOn 𝕜 m (fun z ↦ spatialFDeriv (𝕜 := 𝕜) f z.2 z.1) W := by
   simp only [spatialFDeriv_def]
   exact (hf.fderiv_of_isOpen hW hmn).clm_comp contDiffOn_const
+
+/-- The fixed-parameter slice derivative is `C^m` on a product of a parameter set with unique
+derivatives and an open spatial set, when the joint map is `C^n` and `m + 1 ≤ n`. -/
+theorem _root_.ContDiffOn.fderiv_timeSlice_of_uniqueDiffOn_prod_isOpen
+    {m n : ℕ∞ω} {f : P × E → F'} {S : Set P} {U : Set E}
+    (hf : ContDiffOn 𝕜 n f (S ×ˢ U)) (hS : UniqueDiffOn 𝕜 S) (hU : IsOpen U)
+    (hmn : m + 1 ≤ n) :
+    ContDiffOn 𝕜 m (fun z ↦ fderiv 𝕜 (fun y ↦ f (z.1, y)) z.2) (S ×ˢ U) := by
+  have h₁ : 1 ≤ n := le_trans (by simp) hmn
+  refine ((hf.fderivWithin (hS.prod hU.uniqueDiffOn) hmn).clm_comp
+    (contDiffOn_const (c := ContinuousLinearMap.inr 𝕜 P E))).congr ?_
+  intro z hz
+  exact (hasFDerivAt_timeSlice_of_differentiableWithinAt hz.1 hz.2 hU
+    (hf.differentiableOn (zero_lt_one.trans_le h₁).ne' z hz)).fderiv
 
 /-- The spatial derivative's `k`-th jet norm is the fixed-parameter slice's next jet norm. -/
 theorem norm_iteratedFDeriv_spatialFDeriv {k : ℕ} {f : P × E → F'}

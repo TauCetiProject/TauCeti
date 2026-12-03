@@ -30,6 +30,14 @@ recovered from the contraction `∑ᵢⱼ Aᵢⱼ ⟪S eᵢ, eⱼ⟫` with `A`:
 For `S` a Hessian at a flat boundary with unit normal `w`, the `S τⱼ` are the tangential columns and
 the contraction is the non-divergence-form operator with coefficients `A`, so the equation recovers
 the normal-normal second derivative.
+
+Two identities describe the contraction `∑ᵢⱼ Aᵢⱼ ⟪N eᵢ, eⱼ⟫` over any index type:
+
+* `TauCeti.PDE.sum_coefficientSymmetricPart_mul_inner_apply_single`: for a self-adjoint `N`, such as
+  a weak Hessian, only the symmetric part `(A + Aᵀ) / 2` of `A` enters;
+* `TauCeti.PDE.sum_mul_inner_adjoint_comp_comp_apply_single`: contracting a conjugate `T† N T` with
+  `A` is contracting `N` with the matrix of the form `(ξ, η) ↦ ⟪T† ξ, A T† η⟫`, which is how the
+  operator `∑ᵢⱼ Aᵢⱼ ∂ᵢ∂ⱼ` transforms under a linear change of variables.
 -/
 
 public section
@@ -148,6 +156,75 @@ theorem norm_sq_le_sum_norm_apply_sq_add_contraction_sq
     _ ≤ 2 * (2 + 2 * m * Lam / lam) ^ 2 * (m * ∑ j, ‖S (τ j)‖ ^ 2) +
           2 / lam ^ 2 * Matrix.contraction A S ^ 2 := by gcongr
     _ = _ := by ring
+
+/-! ### Contractions over a general index type -/
+
+section General
+
+variable {ι : Type*} [Fintype ι] [DecidableEq ι]
+
+/-- **Only the symmetric part of the matrix enters a contraction with a self-adjoint
+endomorphism.** For `N = N†`, `∑ᵢⱼ Sᵢⱼ ⟪N eᵢ, eⱼ⟫ = ∑ᵢⱼ Aᵢⱼ ⟪N eᵢ, eⱼ⟫` with `S = (A + Aᵀ) / 2`. -/
+theorem sum_coefficientSymmetricPart_mul_inner_apply_single (A : Matrix ι ι ℝ)
+    {N : EuclideanSpace ℝ ι →L[ℝ] EuclideanSpace ℝ ι} (hN : N.adjoint = N) :
+    ∑ i, ∑ j, coefficientSymmetricPart A i j *
+        ⟪N (EuclideanSpace.single i 1), EuclideanSpace.single j 1⟫_ℝ =
+      ∑ i, ∑ j, A i j * ⟪N (EuclideanSpace.single i 1), EuclideanSpace.single j 1⟫_ℝ := by
+  have hsymm (x y : EuclideanSpace ℝ ι) : ⟪N x, y⟫_ℝ = ⟪N y, x⟫_ℝ := by
+    rw [← ContinuousLinearMap.adjoint_inner_right, hN, real_inner_comm]
+  have hswap : ∑ i, ∑ j, A j i * ⟪N (EuclideanSpace.single i 1), EuclideanSpace.single j 1⟫_ℝ =
+      ∑ i, ∑ j, A i j * ⟪N (EuclideanSpace.single i 1), EuclideanSpace.single j 1⟫_ℝ := by
+    rw [Finset.sum_comm]
+    exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ by rw [hsymm]
+  simp only [coefficientSymmetricPart_apply, add_div, add_mul, Finset.sum_add_distrib,
+    div_mul_eq_mul_div, ← Finset.sum_div]
+  rw [hswap, add_halves]
+
+/-- **A contraction under conjugation.** For endomorphisms `T` and `N` of `ℝⁿ`, contracting the
+conjugate `T† N T` with `A` is contracting `N` with the matrix of the form
+`(ξ, η) ↦ ⟪T† ξ, A T† η⟫`:
+`∑ᵢⱼ Aᵢⱼ ⟪T† N T eᵢ, eⱼ⟫ = ∑ₖₗ ⟪T† eₖ, A T† eₗ⟫ ⟪N eₖ, eₗ⟫`. This is how the non-divergence-form
+operator `∑ᵢⱼ Aᵢⱼ ∂ᵢ∂ⱼ` transforms under a linear change of variables. -/
+theorem sum_mul_inner_adjoint_comp_comp_apply_single (A : Matrix ι ι ℝ)
+    (T N : EuclideanSpace ℝ ι →L[ℝ] EuclideanSpace ℝ ι) :
+    ∑ i, ∑ j, A i j *
+        ⟪(T.adjoint ∘L N ∘L T) (EuclideanSpace.single i 1), EuclideanSpace.single j 1⟫_ℝ =
+      ∑ k, ∑ l, matrixBilinearForm A (T.adjoint (EuclideanSpace.single k 1))
+          (T.adjoint (EuclideanSpace.single l 1)) *
+        ⟪N (EuclideanSpace.single k 1), EuclideanSpace.single l 1⟫_ℝ := by
+  set c : ι → ι → ℝ := fun i k =>
+    ⟪EuclideanSpace.single k 1, T (EuclideanSpace.single i 1)⟫_ℝ
+  have hexp (i : ι) : T (EuclideanSpace.single i 1) = ∑ k, c i k • EuclideanSpace.single k 1 := by
+    simpa [c, EuclideanSpace.basisFun_apply] using
+      ((EuclideanSpace.basisFun ι ℝ).sum_repr' (T (EuclideanSpace.single i 1))).symm
+  have hcoord (k i : ι) : (T.adjoint (EuclideanSpace.single k 1)).ofLp i = c i k := by
+    have h := EuclideanSpace.inner_single_left (𝕜 := ℝ) i 1 (T.adjoint (EuclideanSpace.single k 1))
+    rw [map_one, one_mul] at h
+    rw [← h, ContinuousLinearMap.adjoint_inner_right, real_inner_comm]
+  have hL (i j : ι) : ⟪(T.adjoint ∘L N ∘L T) (EuclideanSpace.single i 1),
+      EuclideanSpace.single j 1⟫_ℝ = ∑ k, ∑ l, c i k * c j l *
+        ⟪N (EuclideanSpace.single k 1), EuclideanSpace.single l 1⟫_ℝ := by
+    rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.adjoint_inner_left,
+      ContinuousLinearMap.comp_apply, hexp, hexp]
+    simp only [map_sum, map_smul, sum_inner, inner_sum, inner_smul_left, inner_smul_right,
+      RCLike.conj_to_real, Finset.mul_sum]
+    rw [Finset.sum_comm]
+    exact Finset.sum_congr rfl fun k _ => Finset.sum_congr rfl fun l _ => by ring
+  have hR (k l : ι) : matrixBilinearForm A (T.adjoint (EuclideanSpace.single k 1))
+      (T.adjoint (EuclideanSpace.single l 1)) = ∑ i, ∑ j, A i j * (c i k * c j l) := by
+    simp only [matrixBilinearForm_apply, dotProduct, Matrix.mulVec, Finset.mul_sum]
+    refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => ?_
+    rw [hcoord, hcoord]
+    ring
+  simp only [hL, hR, Finset.sum_mul, Finset.mul_sum, mul_assoc]
+  -- Swap the pair of sums over `(i, j)` with the pair over `(k, l)`.
+  set n : ι → ι → ℝ := fun k l =>
+    ⟪N (EuclideanSpace.single k 1), EuclideanSpace.single l 1⟫_ℝ
+  have hswap (g : ι × ι → ι × ι → ℝ) : ∑ p, ∑ q, g p q = ∑ q, ∑ p, g p q := Finset.sum_comm
+  simpa only [Fintype.sum_prod_type] using
+    hswap fun p q => A p.1 p.2 * (c p.1 q.1 * (c p.2 q.2 * n q.1 q.2))
+
+end General
 
 end PDE
 

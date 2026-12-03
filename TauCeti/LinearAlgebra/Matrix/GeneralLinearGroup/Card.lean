@@ -7,11 +7,15 @@ module
 
 -- `GL` occurs in the statements below.
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
+-- `FiniteDimensional` and `finrank` occur in the count of isomorphisms.
+public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 -- `qPochhammer` occurs in the statement of the density identity.
 public import TauCeti.Algebra.Ring.QPochhammer.Basic
 -- Non-public: `Matrix.card_GL_field` is what the two factorizations below are read off, in the
 -- proofs only.
 import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Card
+-- Non-public: `LinearEquiv.ofFinrankEq` identifies an `n`-dimensional space with `Fⁿ`.
+import Mathlib.LinearAlgebra.Dimension.Free
 -- Non-public: the determinant surjection transfers vanishing cardinality for infinite fields.
 import Mathlib.SetTheory.Cardinal.NatCard
 -- Non-public: the density identity reverses its product and clears denominators.
@@ -62,6 +66,9 @@ homomorphism whose kernel is the matrices with entries in `ker f`.
 * `Matrix.natCard_GL_eq_natCard_ker_pow_mul`: `|GL n R| = |ker f| ^ (n²) · |GL n S|` for a
   surjective local homomorphism `f : R →+* S`.
 * `TauCeti.natCard_GL_fin`: `|GLₙ(𝔽_q)| = q ^ (n.choose 2) · ∏_{i = 1}^{n} (q ^ i - 1)`.
+* `TauCeti.natCard_GL_fin_succ`: `|GLₙ₊₁(𝔽_q)| = |GLₙ(𝔽_q)| · q ^ n · (q ^ (n + 1) - 1)`.
+* `TauCeti.natCard_linearEquiv_eq_natCard_GL`: two `n`-dimensional spaces have `|GLₙ|` linear
+  isomorphisms between them.
 * `TauCeti.natCard_GL_fin_two`: `|GL₂(𝔽_q)| = (q - 1)² · q(q + 1)`.
 * `TauCeti.natCard_GL_fin_two_eq_sq_sub_one_mul`: `|GL₂(𝔽_q)| = (q² - 1) · q(q - 1)`.
 * `TauCeti.natCard_GL_fin_two_of_card_eq_two`: `|GL₂(𝔽₂)| = 6`.
@@ -106,6 +113,32 @@ theorem natCard_GL_fin (n : ℕ) :
           (by simp [Nat.card_units])
       rw [hcard, Nat.card_eq_zero_of_infinite (α := F)]
       simp
+
+/-- **The recursion for the order of `GLₙ` over a field**: for a field `𝔽` with `q` elements,
+`|GLₙ₊₁(𝔽)| = |GLₙ(𝔽)| · q ^ n · (q ^ (n + 1) - 1)`. -/
+theorem natCard_GL_fin_succ (n : ℕ) :
+    Nat.card (GL (Fin (n + 1)) F) =
+      Nat.card (GL (Fin n) F) * Nat.card F ^ n * (Nat.card F ^ (n + 1) - 1) := by
+  rw [natCard_GL_fin, natCard_GL_fin, Finset.prod_range_succ, Nat.choose_succ_succ',
+    Nat.choose_one_right, pow_add]
+  ring
+
+/-- **Isomorphisms between `n`-dimensional spaces.** Two `n`-dimensional vector spaces over `F`
+have exactly `|GLₙ(F)|` linear isomorphisms between them. -/
+theorem natCard_linearEquiv_eq_natCard_GL {M N : Type*} [AddCommGroup M] [Module F M]
+    [FiniteDimensional F M] [AddCommGroup N] [Module F N] [FiniteDimensional F N] {n : ℕ}
+    (hM : Module.finrank F M = n) (hN : Module.finrank F N = n) :
+    Nat.card (M ≃ₗ[F] N) = Nat.card (GL (Fin n) F) := by
+  let eM : M ≃ₗ[F] (Fin n → F) := LinearEquiv.ofFinrankEq _ _ (by simp [hM])
+  let eN : N ≃ₗ[F] (Fin n → F) := LinearEquiv.ofFinrankEq _ _ (by simp [hN])
+  let e : (M ≃ₗ[F] N) ≃ ((Fin n → F) ≃ₗ[F] (Fin n → F)) :=
+    { toFun g := eM.symm.trans (g.trans eN)
+      invFun h := eM.trans (h.trans eN.symm)
+      left_inv g := by ext; simp
+      right_inv h := by ext; simp }
+  exact Nat.card_congr <| e.trans <|
+    (LinearMap.GeneralLinearGroup.generalLinearEquiv F _).toEquiv.symm.trans
+      Matrix.GeneralLinearGroup.toLin.toEquiv.symm
 
 /-- **The order of `GL₂` over a field**, in the factored form `(q - 1)² · q(q + 1)`: the
 first factor is the order of the split torus and the second its index. -/

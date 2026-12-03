@@ -34,8 +34,14 @@ A sequence of maps continuous on a compact set `K` and converging uniformly on `
 bounded on `K` (`TendstoUniformlyOn.exists_forall_norm_le_of_isCompact`): far out, every term is
 within `2` of one fixed term, and the finitely many remaining terms are bounded.
 
-On the cylinder, a continuous map `f` of period one in `t` that, far out on each end, does not
-depend on `s` is bounded (`TauCeti.exists_forall_norm_le_of_periodic_of_eventually_eq`).
+On the cylinder, a continuous map `f` of period one in `t` whose loops converge uniformly at each
+end is bounded (`TauCeti.exists_forall_norm_le_of_periodic_of_tendstoUniformlyOn`); in particular
+so is one that, far out on each end, does not depend on `s`
+(`TauCeti.exists_forall_norm_le_of_periodic_of_eventually_eq`), and one that, far out on each end,
+is a continuous function `g± (t, v (s, t))` of a map `v` whose loops converge uniformly on `[0, 1]`
+to continuous loops (`TauCeti.exists_forall_norm_le_of_periodic_of_eventually_eq_comp`). With
+`v = (u, du)` this bounds frames along maps `u` of the cylinder whose loops and derivatives
+converge uniformly at both ends, such as Floer trajectories.
 -/
 
 public section
@@ -71,6 +77,22 @@ theorem exists_forall_norm_le_of_tendstoUniformlyOn {β E : Type*} [TopologicalS
       (hRp R (le_max_right _ _) t ht)
   · linarith [hC (s, t) ⟨⟨hs.le, hs'.le⟩, ht⟩]
 
+/-- A continuous function on the cylinder, of period one in `t`, whose loops converge uniformly on
+`[0, 1]` as `s → -∞` and as `s → +∞`, is bounded. -/
+theorem exists_forall_norm_le_of_periodic_of_tendstoUniformlyOn {E : Type*}
+    [SeminormedAddCommGroup E] {f : ℝ × ℝ → E} (hf : Continuous f)
+    (hper : ∀ s t, f (s, t + 1) = f (s, t)) {gm gp : ℝ → E}
+    (hm : TendstoUniformlyOn (fun s t ↦ f (s, t)) gm atBot (Icc 0 1))
+    (hp : TendstoUniformlyOn (fun s t ↦ f (s, t)) gp atTop (Icc 0 1)) :
+    ∃ C, ∀ z, ‖f z‖ ≤ C := by
+  obtain ⟨C, hC⟩ := exists_forall_norm_le_of_tendstoUniformlyOn isCompact_Icc hf.continuousOn hm hp
+  refine ⟨C, fun ⟨s, t⟩ ↦ ?_⟩
+  -- Reduce `t` modulo `1` to `[0, 1)`.
+  obtain ⟨t', ht', heq⟩ :=
+    (show Periodic (fun t ↦ f (s, t)) 1 from hper s).exists_mem_Ico₀ one_pos t
+  rw [show f (s, t) = f (s, t') from heq]
+  exact hC s t' (Ico_subset_Icc_self ht')
+
 /-- A continuous function on the cylinder, of period one in `t`, which far out on each end does not
 depend on `s`, is bounded. -/
 theorem exists_forall_norm_le_of_periodic_of_eventually_eq {E : Type*}
@@ -81,14 +103,27 @@ theorem exists_forall_norm_le_of_periodic_of_eventually_eq {E : Type*}
   have hlim {l : Filter ℝ} {g : ℝ → E} (h : ∀ᶠ s in l, ∀ t, f (s, t) = g t) :
       TendstoUniformlyOn (fun s t ↦ f (s, t)) g l (Icc 0 1) :=
     (tendstoUniformlyOn_const g l _).congr (h.mono fun s hs t _ ↦ (hs t).symm)
-  obtain ⟨C, hC⟩ := exists_forall_norm_le_of_tendstoUniformlyOn isCompact_Icc hf.continuousOn
-    (hlim hm) (hlim hp)
-  refine ⟨C, fun ⟨s, t⟩ ↦ ?_⟩
-  -- Reduce `t` modulo `1` to `[0, 1)`.
-  obtain ⟨t', ht', heq⟩ :=
-    (show Periodic (fun t ↦ f (s, t)) 1 from hper s).exists_mem_Ico₀ one_pos t
-  rw [show f (s, t) = f (s, t') from heq]
-  exact hC s t' (Ico_subset_Icc_self ht')
+  exact exists_forall_norm_le_of_periodic_of_tendstoUniformlyOn hf hper (hlim hm) (hlim hp)
+
+/-- A continuous function on the cylinder, of period one in `t`, which far out on each end is a
+continuous function `g± (t, v (s, t))` of a map `v` whose loops converge uniformly on `[0, 1]` to
+loops continuous on `[0, 1]`, is bounded. -/
+theorem exists_forall_norm_le_of_periodic_of_eventually_eq_comp {B E : Type*} [UniformSpace B]
+    [SeminormedAddCommGroup E] {f : ℝ × ℝ → E} (hf : Continuous f)
+    (hper : ∀ s t, f (s, t + 1) = f (s, t)) {v : ℝ × ℝ → B} {ym yp : ℝ → B}
+    (hym : ContinuousOn ym (Icc 0 1))
+    (hvm : TendstoUniformlyOn (fun s t ↦ v (s, t)) ym atBot (Icc 0 1))
+    (hyp : ContinuousOn yp (Icc 0 1))
+    (hvp : TendstoUniformlyOn (fun s t ↦ v (s, t)) yp atTop (Icc 0 1)) {gm gp : ℝ × B → E}
+    (hgm : Continuous gm) (hgp : Continuous gp)
+    (hm : ∀ᶠ s in atBot, ∀ t, f (s, t) = gm (t, v (s, t)))
+    (hp : ∀ᶠ s in atTop, ∀ t, f (s, t) = gp (t, v (s, t))) :
+    ∃ C, ∀ z, ‖f z‖ ≤ C :=
+  exists_forall_norm_le_of_periodic_of_tendstoUniformlyOn hf hper
+    ((isCompact_Icc.tendstoUniformlyOn_comp_prodMk_of_continuous hgm hym hvm).congr
+      (hm.mono fun _ hs t _ ↦ (hs t).symm))
+    ((isCompact_Icc.tendstoUniformlyOn_comp_prodMk_of_continuous hgp hyp hvp).congr
+      (hp.mono fun _ hs t _ ↦ (hs t).symm))
 
 end TauCeti
 

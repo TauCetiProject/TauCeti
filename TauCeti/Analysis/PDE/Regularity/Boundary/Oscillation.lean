@@ -524,12 +524,7 @@ private theorem energyFormH1_restrictL_sub_nonpos [Nonempty ι] {U : Opens (Eucl
   -- `g v₀` is integrable.
   have hext := coeFn_extendByZeroLpₗᵢ ℝ hUm.nullMeasurableSet (SetLike.coe_subset_coe.mpr hU)
     (W1p.value (v : W1p mu U 2))
-  have hvt : ∀ᵐ x ∂mu.restrict ((⊤ : Opens (EuclideanSpace ℝ ι)) : Set (EuclideanSpace ℝ ι)),
-      0 ≤ W1p.value (W1p0.extendByZeroL hU v : W1p mu ⊤ 2) x := by
-    rw [W1p0.value_extendByZeroL]
-    filter_upwards [hext, ae_restrict_of_ae ((ae_restrict_iff' hUm).1 hv)] with x hx hxv
-    rw [hx]
-    exact indicator_apply_nonneg hxv
+  have hvt := W1p0.ae_nonneg_value_extendByZeroL hU hv
   have hint : Integrable (fun x => g x * W1p.value (W1p0.extendByZeroL hU v : W1p mu ⊤ 2) x)
       (mu.restrict ((⊤ : Opens (EuclideanSpace ℝ ι)) : Set (EuclideanSpace ℝ ι))) := by
     have hind : Integrable ((U : Set (EuclideanSpace ℝ ι)).indicator

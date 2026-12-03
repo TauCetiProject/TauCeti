@@ -5,11 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.InnerProductSpace.LinearPMap.KatoRellich
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.ProjValMeasure.Basic
 public import TauCeti.Analysis.InnerProductSpace.QuadraticForm.OpNorm
 
 /-!
-# Spectral bounds under bounded self-adjoint perturbations
+# Spectral bounds under self-adjoint perturbations
 
 Let `A` be a self-adjoint partial linear map on a complex Hilbert space and `V` a bounded
 self-adjoint operator, so that `A + V` (written `V +ᵥ A`) is self-adjoint on `dom A`
@@ -28,6 +29,13 @@ Form bounds add under the perturbation, which moves the ends of the spectral sup
 With `m = -‖V‖` and `M = ‖V‖`, the lower and upper ends of the spectral support move by at most
 `‖V‖`.
 
+For an unbounded symmetric perturbation `W` with `‖W x‖ ≤ a ‖x‖ + b ‖A x‖`, `0 ≤ a` and
+`0 ≤ b < 1`, the self-adjoint `A + W` of the Kato–Rellich theorem is bounded below by
+`γ - max (a / (1 - b)) (a + b |γ|)` when `A` is bounded below by `γ`: every real number below this
+bound is a resolvent point of `A + W`
+(`IsSelfAdjoint.ofReal_mem_resolventSet_add_of_isRelativelyBounded`), so the spectral measure of
+`A + W` vanishes there.
+
 ## Main results
 
 * `IsSelfAdjoint.spectralPVM_proj_Iio_perturb_bounded_eq_zero`: lower bound on the bottom of the
@@ -42,6 +50,12 @@ With `m = -‖V‖` and `M = ‖V‖`, the lower and upper ends of the spectral 
   `IsSelfAdjoint.spectralPVM_proj_Iio_sub_norm_eq_zero_of_perturb_bounded`,
   `IsSelfAdjoint.spectralPVM_proj_Ioi_add_norm_perturb_bounded_eq_zero`,
   `IsSelfAdjoint.spectralPVM_proj_Ioi_add_norm_eq_zero_of_perturb_bounded`: the bounds with `±‖V‖`.
+* `IsSelfAdjoint.mul_norm_sq_le_re_inner_add_of_isRelativelyBounded`: the Kato–Rellich lower bound.
+
+## References
+
+* T. Kato, *Perturbation Theory for Linear Operators*, 2nd ed., Springer (1976), §V.4.1.
+* G. Teschl, *Mathematical Methods in Quantum Mechanics*, 2nd ed., AMS (2014), Theorem 6.4.
 -/
 
 public section
@@ -174,5 +188,25 @@ theorem _root_.IsSelfAdjoint.spectralPVM_proj_Ioi_add_norm_eq_zero_of_perturb_bo
     (m := -‖V‖) fun x ↦ by
       rw [neg_mul]
       exact neg_le_of_abs_le (V.abs_re_inner_map_self_le_opNorm x)
+
+section KatoRellich
+
+variable {W : H →ₗ.[ℂ] H}
+
+/-- **The Kato–Rellich lower bound.** Let `A` be self-adjoint with `γ ‖x‖² ≤ re ⟪A x, x⟫` on
+`dom A`, and let `W` be symmetric with `dom A ⊆ dom W` and `‖W x‖ ≤ a * ‖x‖ + b * ‖A x‖` on
+`dom A`, where `0 ≤ a` and `0 ≤ b < 1`. Then the self-adjoint operator `A + W` is bounded below by
+`γ - max (a / (1 - b)) (a + b * |γ|)`. -/
+theorem _root_.IsSelfAdjoint.mul_norm_sq_le_re_inner_add_of_isRelativelyBounded
+    (hA : IsSelfAdjoint A) (hW : W.IsFormalAdjoint W) {a b γ : ℝ}
+    (hAW : W.IsRelativelyBounded A a b) (ha : 0 ≤ a) (hb₀ : 0 ≤ b) (hb : b < 1)
+    (hγ : ∀ x : A.domain, γ * ‖(x : H)‖ ^ 2 ≤ re ⟪A x, (x : H)⟫_ℂ) (x : (A + W).domain) :
+    (γ - max (a / (1 - b)) (a + b * |γ|)) * ‖(x : H)‖ ^ 2 ≤ re ⟪(A + W) x, (x : H)⟫_ℂ := by
+  have hAW' := hA.add_of_isRelativelyBounded hW hAW hb
+  refine ((hAW'.spectralPVM_proj_Iio_eq_zero_iff _).1 ?_) x
+  exact hAW'.spectralPVM_proj_eq_zero_of_forall_mem_resolventSet measurableSet_Iio fun t ht ↦
+    hA.ofReal_mem_resolventSet_add_of_isRelativelyBounded hW hAW ha hb₀ hb hγ ht
+
+end KatoRellich
 
 end LinearPMap

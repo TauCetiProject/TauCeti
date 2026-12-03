@@ -245,7 +245,7 @@ theorem projectionTrace_comp_rootTransition_zero (m : ℕ) :
   rw [← LinearMap.comp_assoc, projectionTrace_comp_rootTransition]
   apply LinearMap.ext
   intro a
-  rw [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearMap.id_apply,
+  rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearMap.id_apply,
     toRootZero_apply, projectionTrace_zero_toRoot]
 
 /-- The transitions between finite root stages are injective. -/
@@ -283,7 +283,7 @@ private noncomputable def rootMul (m : ℕ) :
 private theorem rootMul_toRoot (m : ℕ) (a b : A) :
     rootMul m (toRoot m a) (toRoot m b) = toRoot m (a * b) := by
   simp only [rootMul, LinearMap.compr₂ₛₗ_apply, LinearMap.compl₁₂_apply,
-    LinearEquiv.coe_coe, AddEquiv.linearEquiv_apply, AddEquiv.linearEquiv_symm_apply,
+    LinearEquiv.coe_toLinearMap, AddEquiv.linearEquiv_apply, AddEquiv.linearEquiv_symm_apply,
     AddEquiv.symm_apply_apply, LinearMap.mul_apply', AddEquiv.symm_symm]
 
 /-- Multiplication followed by the root-stage projection trace, as a bilinear pairing. -/

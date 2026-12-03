@@ -17,6 +17,7 @@ import TauCeti.AlgebraicGeometry.Scheme.Opens
 import TauCeti.RingTheory.Flat.IsBaseChange
 import TauCeti.RingTheory.TensorProduct.IsBaseChange
 import TauCeti.Algebra.Category.ModuleCat.ChangeOfRings
+import Mathlib.RingTheory.TensorProduct.IsBaseChangePi
 /-!
 # Base change of quasicoherent sections
 
@@ -780,7 +781,7 @@ private lemma isBaseChange_pullbackSectionsLEBaseLinear_aux (g' : X' ⟶ X) (M :
   obtain ⟨eN, heN⟩ := exists_linearEquiv_pullbackSectionsLE_pullback (f' := f') g' M hW' eY eY'
   have hc : UY.ι ≫ g' = g₀ ≫ UX.ι := (g'.resLE_comp_ι eY).symm
   refine (IsBaseChange.iff_of_equiv_comm eM eN (LinearMap.ext fun s ↦ ?_)).mpr key
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.restrictScalars_apply]
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.restrictScalars_apply]
   rw [pullbackSectionsBaseLinear_apply, pullbackSectionsLEBaseLinear_apply, heM, heN,
     Scheme.Hom.pullbackSectionsLE_comp_hom g' M UX UY.ι UY eY,
     Scheme.Hom.pullbackSectionsLE_congr _ M UX T _ hc,

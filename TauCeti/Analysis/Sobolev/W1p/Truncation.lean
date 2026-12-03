@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Sobolev.W1p.CompactSupport
 public import TauCeti.Analysis.Sobolev.W1p.LevelSet
 
+public import TauCeti.MeasureTheory.Function.Lp.Order
 public import TauCeti.MeasureTheory.Function.UnifTight
 import Mathlib.Analysis.Calculus.Deriv.Inv
 
@@ -41,6 +42,10 @@ Dirichlet boundary data, as needed in weak comparison arguments.
 * `TauCeti.W1p.exists_mem_w1p0Submodule_value_eq_sq_div`: the truncated squares
   `v² / (1 + t v²)` of a nonnegative `v ∈ W^{1,p}_0(Ω)` lie in `W^{1,p}_0(Ω)`.
 * `TauCeti.W1p.norm_posPartAbove_le`: truncation does not increase the Sobolev norm.
+* `TauCeti.W1p0.posPartAbove`: truncation above `k ≥ 0` as a map of `W^{1,p}_0(Ω)` to itself, with
+  its value `TauCeti.W1p0.valueL_posPartAbove`, continuity `TauCeti.W1p0.continuous_posPartAbove`
+  and norm bound `TauCeti.W1p0.norm_posPartAbove_le`; at the level `0` it is `TauCeti.W1p0.posPart`
+  (`TauCeti.W1p0.posPartAbove_zero`).
 * `TauCeti.W1p0.posPart`: the positive part as a map of `W^{1,p}_0(Ω)` to itself, with its value
   `TauCeti.W1p0.valueL_posPart`, continuity `TauCeti.W1p0.continuous_posPart` and norm bound
   `TauCeti.W1p0.norm_posPart_le`.
@@ -471,7 +476,36 @@ theorem W1p.exists_mem_w1p0Submodule_value_eq_sq_div (hp : p ≠ ∞) {t : ℝ} 
   · filter_upwards [W1p.gradient_contDiffComp_ae hp hFc hM hF0 v] with x hx
     rw [hx, hderiv]
 
-/-! ### The positive part on `W^{1,p}_0(Ω)` -/
+/-! ### Truncations on `W^{1,p}_0(Ω)` -/
+
+/-- **Truncation above a level `k ≥ 0` on `W^{1,p}_0(Ω)`**: for `1 ≤ p < ∞`, the truncation
+`(u - k)⁺` of a zero-boundary Sobolev function again has zero boundary values
+(`TauCeti.W1p.posPartAbove_mem_w1p0Submodule`). -/
+def W1p0.posPartAbove (hp : p ≠ ∞) {k : ℝ} (hk : 0 ≤ k) (u : W1p0 mu Omega p) :
+    W1p0 mu Omega p :=
+  ⟨W1p.posPartAbove hp hk u, W1p.posPartAbove_mem_w1p0Submodule hp hk u.property⟩
+
+/-- As an element of `W^{1,p}(Ω)`, the truncation on `W^{1,p}_0(Ω)` is
+`TauCeti.W1p.posPartAbove`. -/
+@[simp]
+theorem W1p0.coe_posPartAbove (hp : p ≠ ∞) {k : ℝ} (hk : 0 ≤ k) (u : W1p0 mu Omega p) :
+    (W1p0.posPartAbove hp hk u : W1p mu Omega p) = W1p.posPartAbove hp hk u :=
+  (rfl)
+
+/-- The value of `(u - k)⁺` is the `Lᵖ` truncation of the value of `u` above `k`. -/
+theorem W1p0.valueL_posPartAbove (hp : p ≠ ∞) {k : ℝ} (hk : 0 ≤ k) (u : W1p0 mu Omega p) :
+    W1p0.valueL (W1p0.posPartAbove hp hk u) = Lp.posPartAbove hk (W1p0.valueL u) := by
+  simp only [W1p0.valueL_apply, W1p0.coe_posPartAbove, W1p.value_posPartAbove]
+
+/-- Truncation above a nonnegative level is continuous on `W^{1,p}_0(Ω)` for finite exponents. -/
+theorem W1p0.continuous_posPartAbove (hp : p ≠ ∞) {k : ℝ} (hk : 0 ≤ k) :
+    Continuous (W1p0.posPartAbove (mu := mu) (Omega := Omega) hp hk) :=
+  ((W1p.continuous_posPartAbove hp hk).comp continuous_subtypeVal).subtype_mk _
+
+/-- Truncation above a nonnegative level does not increase the norm of `W^{1,p}_0(Ω)`. -/
+theorem W1p0.norm_posPartAbove_le (hp : p ≠ ∞) {k : ℝ} (hk : 0 ≤ k) (u : W1p0 mu Omega p) :
+    ‖W1p0.posPartAbove hp hk u‖ ≤ ‖u‖ :=
+  W1p.norm_posPartAbove_le hp hk (u : W1p mu Omega p)
 
 /-- **The positive part on `W^{1,p}_0(Ω)`**: for `1 ≤ p < ∞`, the positive part `u⁺` of a
 zero-boundary Sobolev function again has zero boundary values
@@ -498,5 +532,11 @@ theorem W1p0.continuous_posPart (hp : p ≠ ∞) :
 theorem W1p0.norm_posPart_le (hp : p ≠ ∞) (u : W1p0 mu Omega p) :
     ‖W1p0.posPart hp u‖ ≤ ‖u‖ :=
   W1p.norm_posPart_le hp (u : W1p mu Omega p)
+
+/-- At the level `0`, truncation on `W^{1,p}_0(Ω)` is the positive part. -/
+@[simp]
+theorem W1p0.posPartAbove_zero (hp : p ≠ ∞) (u : W1p0 mu Omega p) :
+    W1p0.posPartAbove hp le_rfl u = W1p0.posPart hp u :=
+  Subtype.ext (W1p.posPartAbove_zero hp (u : W1p mu Omega p))
 
 end TauCeti

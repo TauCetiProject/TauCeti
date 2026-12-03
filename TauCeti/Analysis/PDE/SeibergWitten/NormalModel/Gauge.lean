@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import TauCeti.Analysis.Calculus.DifferentialForm.Exact
 public import TauCeti.Analysis.PDE.SeibergWitten.FlatWeitzenbock
 public import TauCeti.Analysis.PDE.SeibergWitten.NormalModel.Basic
+import TauCeti.Analysis.Calculus.FDeriv.Comp
 import TauCeti.Analysis.Calculus.LineDeriv.IntegrationByParts
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 
@@ -41,6 +42,17 @@ that `d₀` and the rows of the linearization form a complex, with the gauge-fix
 * **The adjoint.** For a compactly supported `C¹` phase `f` and a `C¹` connection variation `b'`,
   `∫ f d₀*(b', ζ) = ∫ ⟪d₀ f, (b', ζ)⟫` for the coefficient metric `|b'|² + |ζ|² / 4`, against any
   additive Haar measure (`integral_mul_flatDeformationGauge`).
+* **The row at coupling `c`.** In Taubes's normalization the spinor carries the weight `λ² = 2 r`
+  of the rescaled Hilbert norms. For a coupling `c` the row
+  `d₀,c*(b', ζ) = div b' + c Re⟪i ψ, ζ⟫ / 4` (`flatCoupledDeformationGauge`) is the row above with
+  the spinor variation multiplied by `c`
+  (`flatCoupledDeformationGauge_eq_flatDeformationGauge_smul`), so it is that row at `c = 1`. It is
+  the formal adjoint of `d₀` for the metric `|b'|² + c |ζ|² / 4`
+  (`integral_mul_flatCoupledDeformationGauge`), its gauge Laplacian is
+  `d₀,c* d₀ f = -Δ f + c |ψ|² f / 4`
+  (`flatCoupledDeformationGauge_neg_differentialOneForm_flatGaugeSpinor`), and under the dilation
+  `z ↦ x₀ + t • z` the row at coupling `t² c` of the pulled-back fields is `t²` times the row at
+  coupling `c` (`flatCoupledDeformationGauge_comp_add_smul`).
 * **Comparison with the plane.** At the pullback `(b_x, α_x u₀)` of a plane field `x`, the gauge
   action of a phase `φ` pulled back along the normal coordinate `z` is the normal model of the
   plane gauge direction `TauCeti.Vortex.gaugeDirection x φ`, the infinitesimal gauge action of
@@ -63,6 +75,7 @@ dimensions those of the plane versions `TauCeti.Vortex.linearizedEquation_gaugeD
 
 * `TauCeti.SeibergWitten.flatGaugeSpinor`: the spinor part `i f ψ` of the infinitesimal gauge
   action.
+* `TauCeti.SeibergWitten.flatCoupledDeformationGauge`: the gauge-fixing row at coupling `c`.
 
 ## Main results
 
@@ -73,6 +86,10 @@ dimensions those of the plane versions `TauCeti.Vortex.linearizedEquation_gaugeD
   Laplacian `d₀* d₀ f = -Δ f + |ψ|² f / 4`.
 * `TauCeti.SeibergWitten.integral_mul_flatDeformationGauge`: the gauge-fixing row is the formal
   adjoint of `d₀`.
+* `TauCeti.SeibergWitten.integral_mul_flatCoupledDeformationGauge`: the row at coupling `c` is the
+  formal adjoint of `d₀` for the coupled coefficient metric.
+* `TauCeti.SeibergWitten.flatCoupledDeformationGauge_comp_add_smul`: the dilation law of the row at
+  coupling `c`.
 * `TauCeti.SeibergWitten.flatDeformationGauge_neg_differentialOneForm_comp_normalCoord`: at a
   pulled-back plane field, the gauge-fixing row of `d₀ (φ ∘ z)` is the plane gauge Laplacian.
 
@@ -127,6 +144,13 @@ theorem coe_flatGaugeSpinor (f : V → ℝ) (ψ : V → positiveHalfSpinors o ρ
 
 /-! ### The gauge-fixing row and the gauge Laplacian -/
 
+/-- Pairing `i ψ` with the spinor part `i f ψ` of the gauge action gives `|ψ|² f`. -/
+private theorem re_inner_I_smul_coe_flatGaugeSpinor (f : V → ℝ) (ψ : V → positiveHalfSpinors o ρ)
+    (y : V) : (⟪I • (ψ y : W), (flatGaugeSpinor f ψ y : W)⟫_ℂ).re = ‖(ψ y : W)‖ ^ 2 * f y := by
+  rw [coe_flatGaugeSpinor, inner_smul_left, inner_smul_right, inner_self_eq_norm_sq_to_K, conj_I]
+  simp [mul_re, mul_im, sq]
+  ring
+
 variable (e) in
 /-- **The gauge Laplacian**: the gauge-fixing row of the infinitesimal gauge action `d₀ f` at the
 spinor `ψ` is `d₀* d₀ f = -Δ f + |ψ|² f / 4`, wherever `df` is differentiable. -/
@@ -138,13 +162,108 @@ theorem flatDeformationGauge_neg_differentialOneForm_flatGaugeSpinor
       fun y' ↦ -fderiv ℝ f y' (e k) := by
     funext y'
     simp
-  have hinner : (⟪I • (ψ y : W), ((f y : ℂ) * I) • (ψ y : W)⟫_ℂ).re = ‖(ψ y : W)‖ ^ 2 * f y := by
-    rw [inner_smul_left, inner_smul_right, inner_self_eq_norm_sq_to_K, conj_I]
-    simp [mul_re, mul_im, sq]
-    ring
-  rw [flatDeformationGauge_def, coe_flatGaugeSpinor, hinner,
+  rw [flatDeformationGauge_def, re_inner_I_smul_coe_flatGaugeSpinor,
     laplacian_eq_sum_fderiv_fderiv_apply e hf]
   simp only [hk, fderiv_fun_neg, neg_apply, Finset.sum_neg_distrib]
+
+/-! ### The gauge-fixing row at coupling `c` -/
+
+variable (e) in
+/-- The **gauge-fixing row at coupling `c`** of the linearized large-parameter equations at a
+spinor `ψ`, applied to a variation `(b', ζ)`: the formal `L²` adjoint
+`d₀,c*(b', ζ) = div b' + c Re⟪i ψ, ζ⟫ / 4` of the charge-one infinitesimal gauge action
+`d₀ f = (-df, i f ψ)` for the coefficient metric `|b'|² + c |ζ|² / 4`
+(`integral_mul_flatCoupledDeformationGauge`). At `c = λ² = 2 r` it is Taubes's gauge-fixing row
+`d₀,r*`; at `c = 1` it is the gauge row `flatDeformationGauge` of the flat normal model. -/
+def flatCoupledDeformationGauge (c : ℝ) (b' : V → V [⋀^Fin 1]→L[ℝ] ℝ)
+    (ψ ζ : V → positiveHalfSpinors o ρ) (y : V) : ℝ :=
+  ∑ k, fderiv ℝ (fun y' ↦ b' y' (fun _ ↦ e k)) y (e k) +
+    c * (⟪I • (ψ y : W), (ζ y : W)⟫_ℂ).re / 4
+
+theorem flatCoupledDeformationGauge_def (c : ℝ) (b' : V → V [⋀^Fin 1]→L[ℝ] ℝ)
+    (ψ ζ : V → positiveHalfSpinors o ρ) (y : V) :
+    flatCoupledDeformationGauge e c b' ψ ζ y =
+      ∑ k, fderiv ℝ (fun y' ↦ b' y' (fun _ ↦ e k)) y (e k) +
+        c * (⟪I • (ψ y : W), (ζ y : W)⟫_ℂ).re / 4 :=
+  (rfl)
+
+/-- Pairing with a real multiple `c • ζ` of a spinor field multiplies the real part of the
+inner product by `c`. -/
+private theorem re_inner_coe_smul (x : W) (c : ℝ) (ζ : V → positiveHalfSpinors o ρ) (y : V) :
+    (⟪x, ((c • ζ) y : W)⟫_ℂ).re = c * (⟪x, (ζ y : W)⟫_ℂ).re := by
+  rw [← re_ofReal_mul, ← inner_smul_right, Complex.coe_smul, Pi.smul_apply,
+    Submodule.coe_smul_of_tower]
+
+/-- The gauge-fixing row at coupling `c` is the row of the flat normal model with the spinor
+variation multiplied by `c`. -/
+theorem flatCoupledDeformationGauge_eq_flatDeformationGauge_smul (c : ℝ)
+    (b' : V → V [⋀^Fin 1]→L[ℝ] ℝ) (ψ ζ : V → positiveHalfSpinors o ρ) (y : V) :
+    flatCoupledDeformationGauge e c b' ψ ζ y = flatDeformationGauge e b' ψ (c • ζ) y := by
+  rw [flatCoupledDeformationGauge_def, flatDeformationGauge_def, re_inner_coe_smul, mul_div_assoc]
+
+/-- At coupling one, the gauge-fixing row is the gauge row of the flat normal model. -/
+@[simp]
+theorem flatCoupledDeformationGauge_one :
+    flatCoupledDeformationGauge e 1 = flatDeformationGauge (o := o) (ρ := ρ) e := by
+  ext b' ψ ζ y
+  rw [flatCoupledDeformationGauge_def, flatDeformationGauge_def, one_mul]
+
+/-- The gauge-fixing row at coupling `c` is linear in the variation `(b', ζ)`: scaling both by `t`
+scales the row by `t`. No differentiability is needed. -/
+theorem flatCoupledDeformationGauge_smul (c t : ℝ) (b' : V → V [⋀^Fin 1]→L[ℝ] ℝ)
+    (ψ ζ : V → positiveHalfSpinors o ρ) (y : V) :
+    flatCoupledDeformationGauge e c (t • b') ψ (t • ζ) y =
+      t * flatCoupledDeformationGauge e c b' ψ ζ y := by
+  have hk (k : Fin 4) : fderiv ℝ (fun y' ↦ (t • b') y' (fun _ ↦ e k)) y (e k) =
+      t * fderiv ℝ (fun y' ↦ b' y' (fun _ ↦ e k)) y (e k) := by
+    have hfun : (fun y' ↦ (t • b') y' (fun _ ↦ e k)) = t • fun y' ↦ b' y' (fun _ ↦ e k) := by
+      ext y'
+      simp
+    rw [hfun, fderiv_const_smul_field, Pi.smul_apply, smul_apply, smul_eq_mul]
+  simp only [flatCoupledDeformationGauge_def, hk, ← Finset.mul_sum, re_inner_coe_smul]
+  ring
+
+/-- The gauge-fixing row at coupling `c` vanishes on the zero variation. -/
+@[simp]
+theorem flatCoupledDeformationGauge_zero (c : ℝ) (ψ : V → positiveHalfSpinors o ρ) (y : V) :
+    flatCoupledDeformationGauge e c 0 ψ 0 y = 0 := by
+  simpa using flatCoupledDeformationGauge_smul (e := e) c 0 0 ψ 0 y
+
+variable (e) in
+/-- **The gauge Laplacian at coupling `c`**: the gauge-fixing row at coupling `c` of the
+infinitesimal gauge action `d₀ f` at the spinor `ψ` is `d₀,c* d₀ f = -Δ f + c |ψ|² f / 4`,
+wherever `df` is differentiable. -/
+theorem flatCoupledDeformationGauge_neg_differentialOneForm_flatGaugeSpinor (c : ℝ)
+    (ψ : V → positiveHalfSpinors o ρ) (hf : DifferentiableAt ℝ (fderiv ℝ f) y) :
+    flatCoupledDeformationGauge e c (-differentialOneForm ℝ f) ψ (flatGaugeSpinor f ψ) y =
+      -Δ f y + c * ‖(ψ y : W)‖ ^ 2 * f y / 4 := by
+  have h₁ := flatDeformationGauge_neg_differentialOneForm_flatGaugeSpinor e ψ hf
+  rw [flatDeformationGauge_def, re_inner_I_smul_coe_flatGaugeSpinor] at h₁
+  rw [flatCoupledDeformationGauge_def, re_inner_I_smul_coe_flatGaugeSpinor]
+  linear_combination h₁
+
+/-- **The dilation of the gauge-fixing row.** Pulling a variation `(b', ζ)` and a spinor `ψ` back
+along `z ↦ x₀ + t • z`, which turns the connection form into `z ↦ t • b' (x₀ + t • z)`,
+multiplies the divergence by `t²`: the row at coupling `t² c` of the pulled-back fields at `y` is
+`t²` times the row at coupling `c` at `x₀ + t • y`. No differentiability is needed. -/
+theorem flatCoupledDeformationGauge_comp_add_smul (x₀ : V) (t c : ℝ)
+    (b' : V → V [⋀^Fin 1]→L[ℝ] ℝ) (ψ ζ : V → positiveHalfSpinors o ρ) (y : V) :
+    flatCoupledDeformationGauge e (t ^ 2 * c) (fun z ↦ t • b' (x₀ + t • z))
+        (fun z ↦ ψ (x₀ + t • z)) (fun z ↦ ζ (x₀ + t • z)) y =
+      t ^ 2 * flatCoupledDeformationGauge e c b' ψ ζ (x₀ + t • y) := by
+  have hk (k : Fin 4) :
+      fderiv ℝ (fun y' ↦ (t • b' (x₀ + t • y')) (fun _ ↦ e k)) y (e k) =
+        t ^ 2 * fderiv ℝ (fun w ↦ b' w (fun _ ↦ e k)) (x₀ + t • y) (e k) := by
+    have hfun : (fun y' ↦ (t • b' (x₀ + t • y')) (fun _ ↦ e k)) =
+        t • fun y' ↦ (fun w ↦ b' w (fun _ ↦ e k)) (x₀ + t • y') := by
+      ext y'
+      simp
+    rw [hfun, fderiv_const_smul_field, Pi.smul_apply,
+      fderiv_comp_add_smul (fun w ↦ b' w (fun _ ↦ e k)) x₀ t y]
+    simp only [smul_apply, smul_eq_mul]
+    ring
+  simp only [flatCoupledDeformationGauge_def, hk, ← Finset.mul_sum]
+  ring
 
 /-! ### The curvature and Dirac rows on the gauge directions -/
 
@@ -196,7 +315,7 @@ theorem flatDeformationDirac_neg_differentialOneForm_flatGaugeSpinor
   rw [fderiv_coe_flatGaugeSpinor_apply hf hψ, coe_flatGaugeSpinor, covariantDeriv_apply,
     ← LinearMap.map_smul (ρ (ι Q (e k)))]
   congr 1
-  simp only [Pi.neg_apply, ContinuousAlternatingMap.neg_apply, differentialOneForm_apply,
+  simp only [Pi.neg_apply, neg_apply, differentialOneForm_apply,
     ofReal_neg, smul_add, smul_smul, ← Complex.coe_smul]
   module
 
@@ -228,7 +347,7 @@ private theorem mul_flatDeformationGauge_eq {b' : V → V [⋀^Fin 1]→L[ℝ] �
   have hinner : (⟪(flatGaugeSpinor f ψ y : W), (ζ y : W)⟫_ℂ).re =
       f y * (⟪I • (ψ y : W), (ζ y : W)⟫_ℂ).re := by
     rw [coe_flatGaugeSpinor, mul_smul, inner_smul_left, conj_ofReal, re_ofReal_mul]
-  simp only [flatDeformationGauge_def, hinner, Pi.neg_apply, ContinuousAlternatingMap.neg_apply,
+  simp only [flatDeformationGauge_def, hinner, Pi.neg_apply, neg_apply,
     differentialOneForm_apply, fderiv_fun_mul hf (hbk _), add_apply,
     smul_apply, smul_eq_mul, Finset.sum_add_distrib,
     neg_mul, Finset.sum_neg_distrib]
@@ -276,6 +395,21 @@ theorem integral_mul_flatDeformationGauge {b' : V → V [⋀^Fin 1]→L[ℝ] ℝ
     intro hn
     exact hmain ((hn.sub hdiv).congr (ae_of_all _ fun y ↦ by simp))
 
+/-- **The gauge-fixing row at coupling `c` is the formal adjoint of the infinitesimal gauge
+action** for the coefficient metric `|b'|² + c |ζ|² / 4`: for a compactly supported `C¹` phase
+`f` and a `C¹` connection variation `b'`,
+`∫ f d₀,c*(b', ζ) = ∫ (∑ₖ (-df)(eₖ) b'(eₖ) + c Re⟪i f ψ, ζ⟫ / 4)`, where `d₀ f = (-df, i f ψ)`.
+When `f d₀,c*(b', ζ)` is not integrable, both integrals vanish. -/
+theorem integral_mul_flatCoupledDeformationGauge (c : ℝ) {b' : V → V [⋀^Fin 1]→L[ℝ] ℝ}
+    (ψ ζ : V → positiveHalfSpinors o ρ) (hf : ContDiff ℝ 1 f) (hfc : HasCompactSupport f)
+    (hb' : ContDiff ℝ 1 b') :
+    ∫ y, f y * flatCoupledDeformationGauge e c b' ψ ζ y ∂μ =
+      ∫ y, (∑ k, (-differentialOneForm ℝ f) y (fun _ ↦ e k) * b' y (fun _ ↦ e k) +
+        c * (⟪(flatGaugeSpinor f ψ y : W), (ζ y : W)⟫_ℂ).re / 4) ∂μ := by
+  simp_rw [flatCoupledDeformationGauge_eq_flatDeformationGauge_smul]
+  rw [integral_mul_flatDeformationGauge ψ (c • ζ) hf hfc hb']
+  simp_rw [re_inner_coe_smul]
+
 end Adjoint
 
 /-! ### Comparison with the infinitesimal gauge action on the plane -/
@@ -297,7 +431,7 @@ theorem neg_differentialOneForm_comp_normalCoord (x : ℂ → EuclideanSpace ℝ
     apply Complex.ext <;> simp
   rw [hv, normalConnection_apply, normalCoord_re, normalCoord_im,
     Vortex.gaugeDirection_apply_zero, Vortex.gaugeDirection_apply_one,
-    ContinuousAlternatingMap.neg_apply, differentialOneForm_apply, Function.comp_def,
+    neg_apply, differentialOneForm_apply, Function.comp_def,
     fderiv_comp_normalCoord_apply hφ, hz, map_add, map_smul, map_smul, smul_eq_mul, smul_eq_mul]
   ring
 

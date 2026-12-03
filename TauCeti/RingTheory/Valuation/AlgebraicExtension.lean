@@ -204,7 +204,7 @@ are valuation subrings of `L` with the same restriction to `K`, then `A = B`. -/
 theorem eq_of_le_of_comap_eq {A B : ValuationSubring L} (hAB : A ≤ B)
     (h : A.comap (algebraMap K L) = B.comap (algebraMap K L)) : A = B := by
   by_contra hne
-  obtain ⟨x, hxB, hxA⟩ := IsConcreteLE.exists_of_lt (lt_of_le_of_ne hAB hne)
+  obtain ⟨x, hxB, hxA⟩ := exists_mem_notMem_of_lt (lt_of_le_of_ne hAB hne)
   obtain ⟨u, hu, hu1, -⟩ := exists_of_mem_of_notMem (O := B.comap (algebraMap K L)) le_rfl
     h.ge (Algebra.IsAlgebraic.isAlgebraic x) hxB hxA
   exact ((A.mem_nonunits_iff).mp (nonunits_le_nonunits.mpr hAB hu)).ne hu1
@@ -218,7 +218,7 @@ theorem exists_mem_nonunits_valuation_eq_one {A B : ValuationSubring L} (hAB : A
     ∃ u : L, u ∈ A.nonunits ∧ B.valuation u = 1 ∧
       ∀ W : ValuationSubring L, A.comap (algebraMap K L) ≤ W.comap (algebraMap K L) → u ∈ W := by
   obtain ⟨x, hxA, hxB⟩ :=
-    IsConcreteLE.not_le_iff_exists.mp fun hle ↦ hAB (eq_of_le_of_comap_eq hle h)
+    not_le_iff_exists_mem_notMem.mp fun hle ↦ hAB (eq_of_le_of_comap_eq hle h)
   exact exists_of_mem_of_notMem le_rfl h.le (Algebra.IsAlgebraic.isAlgebraic x) hxA hxB
 
 /-- **Separating finitely many extensions of a valuation subring.** For a finite set `S` of

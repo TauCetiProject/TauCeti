@@ -26,6 +26,9 @@ endomorphism may be defined by prescribing a scalar on each of them.
 
 * `Module.End.maxGenEigenspace_zero_eq_bot_of_injective`: an injective endomorphism has no
   generalized eigenvectors with eigenvalue `0`.
+* `Module.End.HasEigenvalue.of_restrict_biSup_maxGenEigenspace`: an eigenvalue of the
+  restriction of an endomorphism to the sum of its generalized eigenspaces for the scalars in a
+  set `s` is an eigenvalue of the endomorphism lying in `s`.
 * `Module.End.isInternal_maxGenEigenspace`: the generalized eigenspaces form an internal direct
   sum.
 * `Module.End.scalarOn`: the endomorphism acting on the generalized `μ`-eigenspace of `F` by a
@@ -51,6 +54,19 @@ theorem maxGenEigenspace_zero_eq_bot_of_injective {R M : Type*} [CommRing R] [Ad
     rw [FunLike.coe_pow_eq_iterate]
     exact hF.iterate k
   exact (Submodule.mem_bot R).mpr ((injective_iff_map_eq_zero _).mp hinj v hk)
+
+/-- An eigenvalue `ν` of the restriction of `f` to the sum of its generalized eigenspaces for the
+scalars in a set `s` is an eigenvalue of `f` lying in `s`. -/
+theorem HasEigenvalue.of_restrict_biSup_maxGenEigenspace {R M : Type*} [CommRing R]
+    [AddCommGroup M] [Module R M] [IsDomain R] [IsTorsionFree R M] {f : End R M} {s : Set R}
+    {ν : R} {hf : ∀ x ∈ ⨆ μ ∈ s, f.maxGenEigenspace μ, f x ∈ ⨆ μ ∈ s, f.maxGenEigenspace μ}
+    (h : HasEigenvalue (f.restrict hf) ν) : f.HasEigenvalue ν ∧ ν ∈ s := by
+  obtain ⟨x, hx⟩ := h.exists_hasEigenvector
+  have hxf : (x : M) ∈ f.eigenspace ν := f.eigenspace_restrict_le_eigenspace hf ν ⟨x, hx.1, rfl⟩
+  have hx0 : (x : M) ≠ 0 := by simpa using hx.2
+  refine ⟨hasEigenvalue_of_hasEigenvector ⟨hxf, hx0⟩, by_contra fun hν ↦ ?_⟩
+  exact hasEigenvalue_iff.1 h <| eigenspace_restrict_eq_bot hf <|
+    (f.independent_maxGenEigenspace.disjoint_biSup hν).mono_left eigenspace_le_maxGenEigenspace
 
 variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V] [IsAlgClosed K]
   [FiniteDimensional K V]
@@ -79,7 +95,7 @@ theorem scalarOn_apply (F : End K V) (s : K → K) {μ : K} {v : V}
       DirectSum.lof K K (fun μ ↦ F.maxGenEigenspace μ) μ ⟨v, hv⟩ := by
     rw [LinearEquiv.symm_apply_eq]
     exact (DirectSum.coeLinearMap_lof _ μ ⟨v, hv⟩).symm
-  simp only [scalarOn, LinearMap.coe_comp, LinearEquiv.coe_coe, Function.comp_apply]
+  simp only [scalarOn, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, Function.comp_apply]
   rw [h, DirectSum.toModule_lof, LinearMap.smul_apply, Submodule.subtype_apply]
 
 /-- Acting by `1` on every generalized eigenspace gives the identity. -/

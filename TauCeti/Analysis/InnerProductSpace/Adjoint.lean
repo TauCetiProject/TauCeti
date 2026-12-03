@@ -11,6 +11,7 @@ public import Mathlib.Algebra.Lie.SkewAdjoint
 public import Mathlib.Analysis.Calculus.ContDiff.Basic
 public import Mathlib.Analysis.InnerProductSpace.ProdL2
 public import TauCeti.Analysis.Normed.Operator.Basic
+public import TauCeti.Algebra.Lie.SkewAdjoint.Star
 import Mathlib.Analysis.Normed.Affine.MazurUlam
 import TauCeti.Analysis.Normed.Operator.ClosedRange
 import TauCeti.LinearAlgebra.LinearMap.Range
@@ -33,14 +34,14 @@ invertible (`ContinuousLinearMap.isInvertible_adjoint_iff`) or of finite rank
 (`ContinuousLinearMap.hasFiniteRange_adjoint_iff`) exactly when its adjoint is.
 An operator on a Hilbert space that is bounded below by `M⁻¹` and has injective adjoint is
 invertible with `‖T⁻¹‖ ≤ M`
-(`ContinuousLinearMap.isUnit_and_norm_ringInverse_le_of_forall_norm_le`); in particular a real
-number at which a self-adjoint operator is bounded below is not in its spectrum
-(`IsSelfAdjoint.notMem_spectrum_of_forall_mul_norm_le`). Consequently a self-adjoint operator with
+(`ContinuousLinearMap.isUnit_and_norm_ringInverse_le_of_forall_norm_le`); in particular a scalar
+at which a normal operator is bounded below is not in its spectrum
+(`IsStarNormal.notMem_spectrum_of_forall_mul_norm_le`). Consequently a normal operator with
 closed range, such as a self-adjoint Fredholm operator, has a gap in its spectrum around `0`: it is
-bounded below on the orthogonal complement of its kernel, so some interval `(-c, c)` meets its real
+bounded below on the orthogonal complement of its kernel, so some ball around `0` meets its
 spectrum at most in `0`
-(`IsSelfAdjoint.exists_pos_spectrum_inter_Ioo_subset_of_isClosed_range`). If an invertible
-operator satisfies `‖x‖ ≤ M ‖T x‖`, every vector is `T† z` with `‖z‖ ≤ M ‖y‖`
+(`IsStarNormal.exists_pos_spectrum_inter_ball_subset_of_isClosed_range`). If an operator between
+Hilbert spaces satisfies `‖x‖ ≤ M ‖T x‖`, every vector `y` is `T† z` with `‖z‖ ≤ M ‖y‖`
 (`ContinuousLinearMap.exists_adjoint_apply_eq_and_norm_le`).
 On real Hilbert spaces the Riesz isomorphisms carry the adjoint to the transpose
 `ContinuousLinearMap.precomp` on continuous duals (`ContinuousLinearMap.precomp_comp_toDual`).
@@ -83,7 +84,9 @@ The adjoint commutes with real scalars whenever these act on operators through `
 (`ContinuousLinearMap.starModule_real`).
 A continuous endomorphism of a real Hilbert space lies in the Lie algebra
 `so(V) = skewAdjointLieSubalgebra (innerₗ V)` exactly when it is skew-adjoint, `A† = -A`
-(`ContinuousLinearMap.coe_mem_skewAdjointLieSubalgebra_innerₗ_iff`).
+(`ContinuousLinearMap.coe_mem_skewAdjointLieSubalgebra_innerₗ_iff`); in finite dimension this
+coercion is a Lie algebra isomorphism from the skew-adjoint elements of `V →L[ℝ] V` onto `so(V)`
+(`ContinuousLinearMap.skewAdjointLieSubalgebraInnerₗEquiv`).
 
 ## Further results
 
@@ -98,14 +101,17 @@ Two families of adjoints of linear maps between finite-dimensional inner product
 
 Finally, a pointwise bound `‖C x‖ ≤ c * ‖x‖` passes to the adjoint
 (`LinearMap.norm_adjoint_apply_le`). This is the operator-norm bound `‖C†‖ ≤ ‖C‖` in pointwise
-form for algebraic linear maps, deduced from Mathlib's isometry `ContinuousLinearMap.adjoint`.
+form for algebraic linear maps, deduced from Mathlib's isometry `ContinuousLinearMap.adjoint`;
+for bounded operators, an extended operator-norm bound `‖T‖ₑ ≤ M` gives `‖T† v‖ ≤ M * ‖v‖`
+(`ContinuousLinearMap.norm_adjoint_apply_le_of_enorm_le`).
 Similarly, if `‖e⁻¹ x‖ ≤ ‖x‖ / √λ`, then `‖M‖ ≤ λ⁻¹ ‖e† ∘ M ∘ e‖`
 (`ContinuousLinearEquiv.norm_le_inv_mul_norm_adjoint_comp_comp`).
 If a linear map vanishes on `Tᗮ`, its adjoint takes values in `T`
 (`LinearMap.adjoint_apply_mem_of_forall_mem_orthogonal`). The determinant of the adjoint of an
 endomorphism is the conjugate of its determinant (`LinearMap.det_adjoint`), and likewise for
-the adjoint equivalence (`ContinuousLinearEquiv.det_adjointEquiv`), so the determinants
-of an invertible real operator and of the adjoint of its inverse multiply to `1`
+continuous endomorphisms (`ContinuousLinearMap.det_adjoint`) and for the adjoint equivalence
+(`ContinuousLinearEquiv.det_adjointEquiv`), so the determinants of an invertible real operator
+and of the adjoint of its inverse multiply to `1`
 (`ContinuousLinearMap.det_mul_det_adjoint_ringInverse`). For a surjective
 linear map, the orthogonal complement of its kernel has the dimension of the codomain
 (`LinearMap.finrank_orthogonal_ker_of_surjective`).
@@ -216,20 +222,20 @@ theorem isUnit_and_norm_ringInverse_le_of_forall_norm_le {T : E →L[𝕜] E} {M
     ((bijective_iff_dense_range_and_antilipschitz T).mpr ⟨hdense, _, hanti⟩)
   exact ⟨hunit, norm_ringInverse_le_of_forall_norm_le hM hT⟩
 
-/-- A real number at which a self-adjoint operator on a Hilbert space is bounded below is not in
-its spectrum: the shifted operator is self-adjoint, so its adjoint is injective as well. -/
-theorem _root_.IsSelfAdjoint.notMem_spectrum_of_forall_mul_norm_le {T : E →L[𝕜] E}
-    (hT : IsSelfAdjoint T) {r c : ℝ} (hc : 0 < c) (h : ∀ x, c * ‖x‖ ≤ ‖T x - (r : 𝕜) • x‖) :
-    (r : 𝕜) ∉ spectrum 𝕜 T := by
+/-- A scalar at which a normal operator on a Hilbert space is bounded below is not in its
+spectrum: the shifted operator is normal, so its adjoint is injective as well. -/
+theorem _root_.IsStarNormal.notMem_spectrum_of_forall_mul_norm_le {T : E →L[𝕜] E}
+    (hT : IsStarNormal T) {r : 𝕜} {c : ℝ} (hc : 0 < c) (h : ∀ x, c * ‖x‖ ≤ ‖T x - r • x‖) :
+    r ∉ spectrum 𝕜 T := by
   set S := algebraMap 𝕜 (E →L[𝕜] E) r - T
-  have hS : IsSelfAdjoint S := (IsSelfAdjoint.algebraMap _ (RCLike.conj_ofReal r)).sub hT
+  have hS : IsStarNormal S := by
+    simp only [S, Algebra.algebraMap_eq_smul_one]
+    exact Commute.isStarNormal_sub ((Commute.one_left _).smul_left r)
   have hb : ∀ x, ‖x‖ ≤ c⁻¹ * ‖S x‖ := fun x ↦ by
     rw [le_inv_mul_iff₀ hc]
     simpa [S, norm_sub_rev] using h x
-  have hinj : Function.Injective (adjoint S) := by
-    rw [← star_eq_adjoint, hS.star_eq, injective_iff_map_eq_zero]
-    intro x hx
-    simpa [hx] using hb x
+  have hinj : Function.Injective (adjoint S) := (injective_iff_map_eq_zero _).2 fun x hx ↦ by
+    simpa [(IsStarNormal.adjoint_apply_eq_zero_iff hS x).1 hx] using hb x
   exact spectrum.notMem_iff.2 (isUnit_and_norm_ringInverse_le_of_forall_norm_le
     (inv_nonneg.2 hc.le) hb hinj).1
 
@@ -243,17 +249,36 @@ theorem ringInverse_adjoint (A : E →L[𝕜] E) :
     Ring.inverse (adjoint A) = adjoint (Ring.inverse A) := by
   simpa only [star_eq_adjoint] using Ring.inverse_star A
 
-/-- If an invertible operator `T` on a Hilbert space is bounded below, `‖x‖ ≤ M * ‖T x‖`, then
-every vector `y` is `T† z` for some `z` with `‖z‖ ≤ M * ‖y‖`, namely `z = (T⁻¹)† y`. -/
-theorem exists_adjoint_apply_eq_and_norm_le {T : E →L[𝕜] E} (hT : IsUnit T) {M : ℝ}
-    (hM : 0 ≤ M) (h : ∀ x, ‖x‖ ≤ M * ‖T x‖) (y : E) :
-    ∃ z, adjoint T z = y ∧ ‖z‖ ≤ M * ‖y‖ := by
-  refine ⟨adjoint (Ring.inverse T) y, ?_, le_of_opNorm_le _ ?_ y⟩
-  · rw [← ringInverse_adjoint, apply_ringInverse_apply (isUnit_adjoint_iff.2 hT)]
-  · rw [LinearIsometryEquiv.norm_map]
-    exact norm_ringInverse_le_of_forall_norm_le hM h
-
 end Inverse
+
+/-- If an operator `T` between Hilbert spaces is bounded below, `‖x‖ ≤ M * ‖T x‖`, then its adjoint
+is surjective with controlled preimages: every vector `y` is `T† z` for some `z` with
+`‖z‖ ≤ M * ‖y‖`. Here `T` is an isomorphism `e` onto its closed range, and `z = (e⁻¹)† y`. -/
+theorem exists_adjoint_apply_eq_and_norm_le [CompleteSpace E] [CompleteSpace F] {T : E →L[𝕜] F}
+    {M : ℝ} (h : ∀ x, ‖x‖ ≤ M * ‖T x‖) (y : E) :
+    ∃ z, adjoint T z = y ∧ ‖z‖ ≤ M * ‖y‖ := by
+  obtain hM | hM := lt_or_ge M 0
+  · -- A negative bound forces every vector, in particular `y`, to vanish.
+    have hy : y = 0 := norm_le_zero_iff.1 <|
+      (h y).trans (mul_nonpos_of_nonpos_of_nonneg hM.le (norm_nonneg _))
+    exact ⟨0, by simp [hy], by simp [hy]⟩
+  have hanti : AntilipschitzWith (Real.toNNReal M) T :=
+    AddMonoidHomClass.antilipschitz_of_bound T fun x ↦ by
+      simpa [Real.coe_toNNReal _ hM] using h x
+  have hclo := hanti.isClosed_range T.uniformContinuous
+  have : CompleteSpace T.range := hclo.completeSpace_coe
+  set e := T.equivRange hanti.injective hclo
+  -- `T x` is `e x`, viewed in `F`.
+  have he (x : E) : T x = (e x : F) := by simp [e]
+  refine ⟨(adjoint (e.symm : T.range →L[𝕜] E) y : F), ext_inner_right 𝕜 fun x ↦ ?_, ?_⟩
+  · rw [adjoint_inner_left, he, ← Submodule.coe_inner, adjoint_inner_left,
+      ContinuousLinearEquiv.coe_coe, e.symm_apply_apply]
+  · rw [Submodule.norm_coe]
+    refine le_of_opNorm_le _ ?_ y
+    rw [LinearIsometryEquiv.norm_map]
+    refine opNorm_le_bound _ hM fun w ↦ ?_
+    simpa only [he, ContinuousLinearEquiv.coe_coe, e.apply_symm_apply, Submodule.norm_coe] using
+      h (e.symm w)
 
 section RealDual
 
@@ -342,38 +367,31 @@ theorem _root_.fderiv_clm_adjoint {G : Type*} [NormedAddCommGroup G] [NormedSpac
     fderiv ℝ (fun x ↦ adjoint (f x)) x₀ = adjointRealCLM.comp (fderiv ℝ f x₀) :=
   hf.hasFDerivAt.clm_adjoint.fderiv
 
-end RealAdjoint
-
-section RealAdjointBilinear
-
-variable {V W : Type*} [NormedAddCommGroup V] [InnerProductSpace ℂ V] [CompleteSpace V]
-  [NormedAddCommGroup W] [InnerProductSpace ℂ W] [CompleteSpace W]
-
-/-- The real-bilinear map `(S, T) ↦ S† ∘ T` on operators between complex Hilbert spaces. -/
-noncomputable def adjointCompL : (V →L[ℂ] W) →L[ℝ] (V →L[ℂ] W) →L[ℝ] (V →L[ℂ] V) :=
-  (bilinearRestrictScalars ℝ (compL ℂ V W V)).comp adjointRealCLM
+/-- The real-bilinear map `(S, T) ↦ S† ∘ T` on operators between Hilbert spaces. -/
+noncomputable def adjointCompL : (V →L[𝕜] W) →L[ℝ] (V →L[𝕜] W) →L[ℝ] (V →L[𝕜] V) :=
+  (bilinearRestrictScalars ℝ (compL 𝕜 V W V)).comp adjointRealCLM
 
 @[simp]
-theorem adjointCompL_apply (S T : V →L[ℂ] W) : adjointCompL S T = adjoint S ∘L T := by
+theorem adjointCompL_apply (S T : V →L[𝕜] W) : adjointCompL S T = adjoint S ∘L T := by
   simp [adjointCompL]
 
-theorem norm_adjointCompL_apply_le (S T : V →L[ℂ] W) : ‖adjointCompL S T‖ ≤ ‖S‖ * ‖T‖ := by
+theorem norm_adjointCompL_apply_le (S T : V →L[𝕜] W) : ‖adjointCompL S T‖ ≤ ‖S‖ * ‖T‖ := by
   rw [adjointCompL_apply, ← LinearIsometryEquiv.norm_map adjoint S]
   exact opNorm_comp_le _ _
 
-/-- The real-bilinear map `(T, S) ↦ S ∘ T†` on operators between complex Hilbert spaces. -/
-noncomputable def compAdjointL : (V →L[ℂ] W) →L[ℝ] (V →L[ℂ] W) →L[ℝ] (W →L[ℂ] W) :=
-  (bilinearRestrictScalars ℝ (compL ℂ W V W)).flip.comp adjointRealCLM
+/-- The real-bilinear map `(T, S) ↦ S ∘ T†` on operators between Hilbert spaces. -/
+noncomputable def compAdjointL : (V →L[𝕜] W) →L[ℝ] (V →L[𝕜] W) →L[ℝ] (W →L[𝕜] W) :=
+  (bilinearRestrictScalars ℝ (compL 𝕜 W V W)).flip.comp adjointRealCLM
 
 @[simp]
-theorem compAdjointL_apply (T S : V →L[ℂ] W) : compAdjointL T S = S ∘L adjoint T := by
+theorem compAdjointL_apply (T S : V →L[𝕜] W) : compAdjointL T S = S ∘L adjoint T := by
   simp [compAdjointL]
 
-theorem norm_compAdjointL_apply_le (T S : V →L[ℂ] W) : ‖compAdjointL T S‖ ≤ ‖T‖ * ‖S‖ := by
+theorem norm_compAdjointL_apply_le (T S : V →L[𝕜] W) : ‖compAdjointL T S‖ ≤ ‖T‖ * ‖S‖ := by
   rw [compAdjointL_apply, mul_comm, ← LinearIsometryEquiv.norm_map adjoint T]
   exact opNorm_comp_le _ _
 
-end RealAdjointBilinear
+end RealAdjoint
 
 /-- Operator-norm bound `‖P† ∘ T ∘ Q‖ ≤ ‖P‖ * ‖T‖ * ‖Q‖`. -/
 theorem norm_adjoint_comp_comp_le {G H : Type*} [SeminormedAddCommGroup G] [NormedSpace 𝕜 G]
@@ -382,6 +400,13 @@ theorem norm_adjoint_comp_comp_le {G H : Type*} [SeminormedAddCommGroup G] [Norm
   calc ‖P† ∘L T ∘L Q‖ ≤ ‖P†‖ * (‖T‖ * ‖Q‖) := (opNorm_comp_le _ _).trans <|
         mul_le_mul_of_nonneg_left (opNorm_comp_le _ _) (norm_nonneg _)
     _ = ‖P‖ * ‖T‖ * ‖Q‖ := by rw [adjoint.norm_map]; ring
+
+/-- An extended operator-norm bound `‖T‖ₑ ≤ M` bounds the adjoint pointwise:
+`‖T† v‖ ≤ M * ‖v‖`. -/
+theorem norm_adjoint_apply_le_of_enorm_le [CompleteSpace E] [CompleteSpace F] {T : E →L[𝕜] F}
+    {M : NNReal} (hT : ‖T‖ₑ ≤ M) (v : F) : ‖(T†) v‖ ≤ M * ‖v‖ := by
+  rw [← adjoint.eNorm_map, eNorm_le_coe] at hT
+  exact (T†).le_of_opNorm_le (by exact_mod_cast hT) v
 
 section SkewAdjointLieSubalgebra
 
@@ -402,6 +427,40 @@ theorem coe_mem_skewAdjointLieSubalgebra_innerₗ_iff {V : Type*}
     linarith
   · simp [← h x y]
 
+attribute [local instance 100] LieRing.ofAssociativeRing
+
+variable (V : Type*) [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
+
+/-- **The skew-adjoint operators are `so(V)`.** For a finite-dimensional real inner product space
+`V`, the coercion of the skew-adjoint elements `A† = -A` of the star algebra `V →L[ℝ] V` to
+`Module.End ℝ V` is a Lie algebra isomorphism onto `so(V) = skewAdjointLieSubalgebra (innerₗ V)`,
+both with the commutator bracket. -/
+noncomputable def skewAdjointLieSubalgebraInnerₗEquiv :
+    TauCeti.skewAdjoint.lieSubalgebra ℝ (V →L[ℝ] V) ≃ₗ⁅ℝ⁆ skewAdjointLieSubalgebra (innerₗ V) where
+  toFun A := ⟨((A : V →L[ℝ] V) : Module.End ℝ V),
+    coe_mem_skewAdjointLieSubalgebra_innerₗ_iff.2
+      (TauCeti.skewAdjoint.mem_lieSubalgebra.1 A.property)⟩
+  map_add' A B := Subtype.ext (by simp)
+  map_smul' c A := Subtype.ext (by simp)
+  map_lie' {A B} := Subtype.ext (by simp [Ring.lie_def])
+  -- In finite dimension every endomorphism is continuous.
+  invFun A := ⟨LinearMap.toContinuousLinearMap (A : Module.End ℝ V),
+    TauCeti.skewAdjoint.mem_lieSubalgebra.2 <|
+      coe_mem_skewAdjointLieSubalgebra_innerₗ_iff.1 (by simp)⟩
+  left_inv A := Subtype.ext (by ext; simp)
+  right_inv A := Subtype.ext (by simp)
+
+variable {V}
+
+/-- The element of `so(V)` attached to a skew-adjoint operator `A` is `A` itself, as an
+endomorphism. -/
+@[simp]
+theorem coe_skewAdjointLieSubalgebraInnerₗEquiv_apply
+    (A : TauCeti.skewAdjoint.lieSubalgebra ℝ (V →L[ℝ] V)) :
+    (skewAdjointLieSubalgebraInnerₗEquiv V A : Module.End ℝ V) =
+      ((A : V →L[ℝ] V) : Module.End ℝ V) :=
+  (rfl)
+
 end SkewAdjointLieSubalgebra
 
 end ContinuousLinearMap
@@ -414,45 +473,48 @@ open Set
 
 variable [CompleteSpace E] {T : E →L[𝕜] E}
 
-namespace IsSelfAdjoint
+namespace IsStarNormal
 
-/-- A self-adjoint operator bounded below by `c` on the orthogonal complement of its kernel is
-bounded below at every real `r` with `|r| ≤ c`, with constant `min (c - |r|) |r|`: write a vector as
-the sum of its components in the kernel and in its orthogonal complement. -/
-private theorem min_mul_norm_le_norm_sub (hT : IsSelfAdjoint T) {c : ℝ}
-    (hc : ∀ x ∈ T.kerᗮ, c * ‖x‖ ≤ ‖T x‖) {r : ℝ} (hrc : |r| ≤ c) (x : E) :
-    min (c - |r|) |r| * ‖x‖ ≤ ‖T x - (r : 𝕜) • x‖ := by
+/-- A normal operator bounded below by `c` on the orthogonal complement of its kernel is bounded
+below at every scalar `r`, with constant `min (c - ‖r‖) ‖r‖`: write a vector as the sum of its
+components in the kernel and in its orthogonal complement. The constant is positive exactly when
+`0 < ‖r‖ < c`. -/
+private theorem min_mul_norm_le_norm_sub (hT : IsStarNormal T) {c : ℝ}
+    (hc : ∀ x ∈ T.kerᗮ, c * ‖x‖ ≤ ‖T x‖) (r : 𝕜) (x : E) :
+    min (c - ‖r‖) ‖r‖ * ‖x‖ ≤ ‖T x - r • x‖ := by
+  set m := min (c - ‖r‖) ‖r‖
+  obtain hm | hm := lt_or_ge m 0
+  · exact (mul_nonpos_of_nonpos_of_nonneg hm.le (norm_nonneg x)).trans (norm_nonneg _)
   set K := T.ker
   set x₀ := K.starProjection x
   set x₁ := Kᗮ.starProjection x
   have hx₁ : x₁ ∈ Kᗮ := Kᗮ.starProjection_apply_mem x
   have hTx₀ : T x₀ = 0 := LinearMap.mem_ker.1 (K.starProjection_apply_mem x)
-  set u := T x₁ - (r : 𝕜) • x₁
-  set w := -((r : 𝕜) • x₀)
-  have hdecomp : T x - (r : 𝕜) • x = u + w := by
+  set u := T x₁ - r • x₁
+  set w := -(r • x₀)
+  have hdecomp : T x - r • x = u + w := by
     rw [← K.starProjection_add_starProjection_orthogonal x, map_add, hTx₀, smul_add]
     simp only [u, w]
     abel
-  -- The range of a self-adjoint operator is orthogonal to its kernel.
+  -- The range of a normal operator is orthogonal to its kernel.
   have hTx₁ : T x₁ ∈ Kᗮ := by
-    simp only [K, ← ContinuousLinearMap.IsStarNormal.orthogonal_range hT.isStarNormal]
+    simp only [K, ← ContinuousLinearMap.IsStarNormal.orthogonal_range hT]
     exact Submodule.le_orthogonal_orthogonal _ (LinearMap.mem_range_self _ x₁)
   have hu : u ∈ Kᗮ := Kᗮ.sub_mem hTx₁ (Kᗮ.smul_mem _ hx₁)
   have hw : w ∈ K := K.neg_mem (K.smul_mem _ (K.starProjection_apply_mem x))
   -- Each component is bounded below.
-  set m := min (c - |r|) |r|
   have hu' : m * ‖x₁‖ ≤ ‖u‖ := by
     have h₁ := hc x₁ hx₁
-    have h₂ : ‖T x₁‖ ≤ ‖u‖ + |r| * ‖x₁‖ := by
-      calc ‖T x₁‖ = ‖u + (r : 𝕜) • x₁‖ := by rw [sub_add_cancel]
-        _ ≤ ‖u‖ + ‖(r : 𝕜) • x₁‖ := norm_add_le _ _
-        _ = ‖u‖ + |r| * ‖x₁‖ := by rw [norm_smul, RCLike.norm_ofReal]
-    nlinarith [min_le_left (c - |r|) |r|, norm_nonneg x₁]
+    have h₂ : ‖T x₁‖ ≤ ‖u‖ + ‖r‖ * ‖x₁‖ := by
+      calc ‖T x₁‖ = ‖u + r • x₁‖ := by rw [sub_add_cancel]
+        _ ≤ ‖u‖ + ‖r • x₁‖ := norm_add_le _ _
+        _ = ‖u‖ + ‖r‖ * ‖x₁‖ := by rw [norm_smul]
+    nlinarith [min_le_left (c - ‖r‖) ‖r‖, norm_nonneg x₁]
   have hw' : m * ‖x₀‖ ≤ ‖w‖ := by
-    rw [norm_neg, norm_smul, RCLike.norm_ofReal]
+    rw [norm_neg, norm_smul]
     exact mul_le_mul_of_nonneg_right (min_le_right _ _) (norm_nonneg _)
   -- Conclude by Pythagoras for the two components of `T x - r x` and of `x`.
-  have hpyth : ‖T x - (r : 𝕜) • x‖ ^ 2 = ‖u‖ ^ 2 + ‖w‖ ^ 2 := by
+  have hpyth : ‖T x - r • x‖ ^ 2 = ‖u‖ ^ 2 + ‖w‖ ^ 2 := by
     simp only [sq, hdecomp]
     exact norm_add_sq_eq_norm_sq_add_norm_sq_of_inner_eq_zero u w
       (Submodule.inner_left_of_mem_orthogonal hw hu)
@@ -460,13 +522,13 @@ private theorem min_mul_norm_le_norm_sub (hT : IsSelfAdjoint T) {c : ℝ}
   rw [mul_pow, K.norm_sq_eq_add_norm_sq_starProjection x, hpyth]
   nlinarith [pow_le_pow_left₀ (by positivity) hu' 2, pow_le_pow_left₀ (by positivity) hw' 2]
 
-/-- **The spectral gap at `0`.** Some interval `(-c, c)` meets the real part of the spectrum of a
-self-adjoint operator with closed range, such as a self-adjoint Fredholm operator, at most in `0`.
-Over `ℂ`, the set `algebraMap ℝ ℂ ⁻¹' spectrum ℂ T` is `spectrum ℝ T`
-(`spectrum.preimage_algebraMap`). -/
-theorem exists_pos_spectrum_inter_Ioo_subset_of_isClosed_range (hT : IsSelfAdjoint T)
+/-- **The spectral gap at `0`.** Some ball around `0` meets the spectrum of a normal operator with
+closed range, such as a self-adjoint Fredholm operator, at most in `0`. For a self-adjoint
+operator, the real points of the spectrum form `spectrum ℝ T`, the preimage of `spectrum 𝕜 T`
+under `algebraMap ℝ 𝕜` (`spectrum.preimage_algebraMap`). -/
+theorem exists_pos_spectrum_inter_ball_subset_of_isClosed_range (hT : IsStarNormal T)
     (hR : IsClosed (T.range : Set E)) :
-    ∃ c > 0, algebraMap ℝ 𝕜 ⁻¹' spectrum 𝕜 T ∩ Ioo (-c) c ⊆ {0} := by
+    ∃ c > 0, spectrum 𝕜 T ∩ Metric.ball 0 c ⊆ {0} := by
   -- The operator is bounded below on the orthogonal complement of its kernel.
   obtain ⟨C, hC, hb⟩ := T.exists_norm_le_mul_norm_of_mem hR T.ker.isTopCompl_orthogonal
   set c := C⁻¹
@@ -476,11 +538,11 @@ theorem exists_pos_spectrum_inter_Ioo_subset_of_isClosed_range (hT : IsSelfAdjoi
   refine ⟨c, hc, fun r ⟨hr, hrc⟩ ↦ ?_⟩
   rw [mem_singleton_iff]
   by_contra hr0
-  have hrc' : |r| < c := abs_lt.2 hrc
-  exact hT.notMem_spectrum_of_forall_mul_norm_le (lt_min (sub_pos.2 hrc') (abs_pos.2 hr0))
-    (min_mul_norm_le_norm_sub hT hbound hrc'.le) (by rwa [← RCLike.algebraMap_eq_ofReal])
+  rw [mem_ball_zero_iff] at hrc
+  exact hT.notMem_spectrum_of_forall_mul_norm_le (lt_min (sub_pos.2 hrc) (norm_pos_iff.2 hr0))
+    (min_mul_norm_le_norm_sub hT hbound r) hr
 
-end IsSelfAdjoint
+end IsStarNormal
 
 end SpectralGap
 
@@ -883,6 +945,18 @@ theorem det_adjoint (f : E →ₗ[𝕜] E) : (adjoint f).det = star f.det := by
   rw [← det_toMatrix b.toBasis, ← det_toMatrix b.toBasis, toMatrix_adjoint b b,
     Matrix.det_conjTranspose]
 
+omit [FiniteDimensional 𝕜 E] in
+/-- The determinant of the adjoint of a continuous endomorphism is the conjugate of its
+determinant. If `E` is infinite-dimensional, both determinants are `1` by convention. -/
+@[simp]
+theorem _root_.ContinuousLinearMap.det_adjoint [CompleteSpace E] (A : E →L[𝕜] E) :
+    (ContinuousLinearMap.adjoint A).det = star A.det := by
+  -- In infinite dimensions both determinants are `1`.
+  by_cases hE : FiniteDimensional 𝕜 E
+  · rw [ContinuousLinearMap.det, ContinuousLinearMap.det,
+      ← ContinuousLinearMap.adjoint_toLinearMap, LinearMap.det_adjoint]
+  · simp [ContinuousLinearMap.det, det_eq_one_of_not_module_finite hE]
+
 /-- If `‖C x‖ ≤ c * ‖x‖` for every `x` and `0 ≤ c`, then also `‖C† y‖ ≤ c * ‖y‖` for every `y`. -/
 theorem norm_adjoint_apply_le {C : E →ₗ[𝕜] F} {c : ℝ} (hc : 0 ≤ c)
     (hC : ∀ x, ‖C x‖ ≤ c * ‖x‖) (y : F) : ‖adjoint C y‖ ≤ c * ‖y‖ := by
@@ -1063,17 +1137,8 @@ omit [FiniteDimensional 𝕜 E] in
 @[simp]
 theorem det_adjointEquiv [CompleteSpace E] (A : E ≃L[𝕜] E) :
     LinearMap.det (A.adjointEquiv : E →ₗ[𝕜] E) = star (LinearMap.det (A : E →ₗ[𝕜] E)) := by
-  -- In infinite dimensions both determinants are `1`.
-  by_cases hE : FiniteDimensional 𝕜 E
-  swap
-  · simp [LinearMap.det_eq_one_of_not_module_finite hE]
-  have h : (A.adjointEquiv : E →ₗ[𝕜] E) = LinearMap.adjoint (A : E →ₗ[𝕜] E) := by
-    have hA : LinearMap.toContinuousLinearMap (A : E →ₗ[𝕜] E) = (A : E →L[𝕜] E) := by
-      ext; simp
-    ext x
-    rw [LinearMap.adjoint_eq_toCLM_adjoint, hA]
-    simp [adjointEquiv_apply]
-  rw [h, LinearMap.det_adjoint]
+  have h := (A : E →L[𝕜] E).det_adjoint
+  rwa [← coe_adjointEquiv, ContinuousLinearMap.det, ContinuousLinearMap.det] at h
 
 end ContinuousLinearEquiv
 
@@ -1084,7 +1149,7 @@ of the adjoint of its inverse multiply to `1`. -/
 theorem det_mul_det_adjoint_ringInverse {E : Type*} [NormedAddCommGroup E]
     [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] {A : E →L[ℝ] E} (hA : IsUnit A) :
     A.det * (adjoint (Ring.inverse A)).det = 1 := by
-  rw [det, det, ← adjoint_toLinearMap, LinearMap.det_adjoint, star_trivial, ← LinearMap.det_comp,
-    ← toLinearMap_comp, ← mul_def, Ring.mul_inverse_cancel A hA, toLinearMap_one, map_one]
+  rw [det_adjoint, star_trivial, det, det, ← LinearMap.det_comp, ← toLinearMap_comp, ← mul_def,
+    Ring.mul_inverse_cancel A hA, toLinearMap_one, map_one]
 
 end ContinuousLinearMap

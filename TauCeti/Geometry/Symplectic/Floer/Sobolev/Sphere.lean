@@ -85,7 +85,10 @@ sections are dense in `W^{1,2}` of the sphere.
   (`index_floerConformalSobolevOperator_sphereWeight_eq_of_eq_base`). In particular the index is
   that of the Cauchy–Riemann operator `∂s + J₀ ∂t` of the constant data
   (`index_floerConformalSobolevOperator_sphereWeight_eq_const`), both in the namespace
-  `TauCeti.SymplecticForm`.
+  `TauCeti.SymplecticForm`. The operators along a family of maps `u + d(p, ·)`, with every
+  `d(p, ·)` vanishing near infinity, are those along `u` of the data moved by `d`
+  (`TauCeti.SymplecticForm.movedAlmostComplex`), so they too depend continuously on `p`
+  (`TauCeti.SymplecticForm.continuousOn_floerConformalSobolevOperator_sphereWeight_fun_add_family`).
 
 * **Constant data.** If the data are an `ω`-compatible structure `J₀` and the zero perturbation on
   the whole sphere, `D_u` is the Cauchy–Riemann operator `∂s + J₀ ∂t` along every map `u`
@@ -745,6 +748,59 @@ theorem continuousOn_floerConformalSobolevOperator_sphereWeight_family (ω : Sym
   · rw [hJ₀ p hp z hT y, hJ₀ p' hp' z hT y]
   · rw [hKs₀ p hp z hT y, hKs₀ p' hp' z hT y]
   · rw [hKt₀ p hp z hT y, hKt₀ p' hp' z hT y]
+
+/-- **Continuity of the sphere operators along a family of data and maps.** Let
+`(J_p, K_{s,p}, K_{t,p})`, for `p` in a subset `s` of a normed space `P`, be a family of Floer
+data on the plane, all equal to the fixed structure `J₀` and the zero perturbation on `‖w‖ ≥ T`,
+and let `d` be a family of maps, `C³` jointly in `(p, z)` at every parameter of `s`, with every
+`d(p, ·)` vanishing on `‖w‖ ≥ R₀`. Suppose that the data are `C¹` (with `C²` Hamiltonians)
+jointly in the parameter, the domain point and the target point along the graphs of the maps
+`u + d(p, ·)`, for a `C¹` map `u`. Then the realizations of the linearized Floer operators of the
+members along `u + d(p, ·)` from `W^{1,2}` of the sphere to `L²` depend continuously on `p ∈ s` in
+the operator norm. -/
+theorem continuousOn_floerConformalSobolevOperator_sphereWeight_fun_add_family
+    (ω : SymplecticForm V) {P : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P] {s : Set P}
+    {J : P × (ℝ × ℝ) → V → AlmostComplexStructure V} {Ks Kt : P × (ℝ × ℝ) → V → ℝ} {T : ℝ}
+    {d : P × (ℝ × ℝ) → V} {R₀ : ℝ}
+    (hJ₀ : ∀ p ∈ s, ∀ z : ℝ × ℝ, T ≤ ‖z‖ → ∀ y, J (p, z) y = J₀)
+    (hKs₀ : ∀ p ∈ s, ∀ z : ℝ × ℝ, T ≤ ‖z‖ → ∀ y, Ks (p, z) y = 0)
+    (hKt₀ : ∀ p ∈ s, ∀ z : ℝ × ℝ, T ≤ ‖z‖ → ∀ y, Kt (p, z) y = 0)
+    (hd : ∀ p ∈ s, ∀ z, ContDiffAt ℝ 3 d (p, z))
+    (hd₀ : ∀ p ∈ s, ∀ z : ℝ × ℝ, R₀ ≤ ‖z‖ → d (p, z) = 0)
+    (hJ : ∀ p ∈ s, ∀ z, ContDiffAt ℝ 1
+      (fun q : (P × (ℝ × ℝ)) × V ↦ (J q.1 q.2).toLinearMap.toContinuousLinearMap)
+        ((p, z), u z + d (p, z)))
+    (hKs : ∀ p ∈ s, ∀ z, ContDiffAt ℝ 2 (uncurry Ks) ((p, z), u z + d (p, z)))
+    (hKt : ∀ p ∈ s, ∀ z, ContDiffAt ℝ 2 (uncurry Kt) ((p, z), u z + d (p, z)))
+    (hu : ContDiff ℝ 1 u) :
+    ContinuousOn (fun p ↦ ω.floerConformalSobolevOperator univ sphereWeight
+      (fun z y ↦ (J (p, z) y).toLinearMap.toContinuousLinearMap) (fun z ↦ Ks (p, z))
+      (fun z ↦ Kt (p, z)) fun w ↦ u w + d (p, w)) s := by
+  -- On `‖z‖ ≥ max T (R₀ + 1)` the map `d(p, ·)` vanishes near `z`.
+  have hfar (p : P) (hp : p ∈ s) (z : ℝ × ℝ) (hz : max T (R₀ + 1) ≤ ‖z‖) :
+      (fun w ↦ d (p, w)) =ᶠ[𝓝 z] 0 := by
+    filter_upwards [(isOpen_lt continuous_const continuous_norm).mem_nhds
+      (show R₀ < ‖z‖ by linarith [le_max_right T (R₀ + 1)])] with w hw using hd₀ p hp w hw.le
+  have hT (z : ℝ × ℝ) (hz : max T (R₀ + 1) ≤ ‖z‖) : T ≤ ‖z‖ := (le_max_left _ _).trans hz
+  -- The moved data form a family of data along `u` to which the continuity of families applies,
+  -- and along `u + d(p, ·)` the operator is that of the moved data along `u`.
+  refine (ω.continuousOn_floerConformalSobolevOperator_sphereWeight_family
+    (J₀ := J₀) (T := max T (R₀ + 1)) (J := movedAlmostComplex J d) (Ks := movedHamiltonian Ks d)
+    (Kt := ω.movedTimeHamiltonian Kt d) (fun p hp z hz y ↦ ?_) (fun p hp z hz y ↦ ?_)
+    (fun p hp z hz y ↦ ?_)
+    (fun p hp z ↦ contDiffAt_movedAlmostComplex (hJ p hp z) ((hd p hp z).of_le (by norm_num)))
+    (fun p hp z ↦ contDiffAt_movedHamiltonian (hKs p hp z) ((hd p hp z).of_le (by norm_num)))
+    (fun p hp z ↦ ω.contDiffAt_movedTimeHamiltonian (hKt p hp z) (hd p hp z)) hu).congr
+    fun p hp ↦ ω.floerConformalSobolevOperator_fun_add_eq_moved MeasurableSet.univ J Ks Kt p
+      (fun z _ ↦ (hu.differentiable (by norm_num)).differentiableAt)
+      (fun z _ ↦ ((hd p hp z).comp z (contDiffAt_const.prodMk contDiffAt_id)).differentiableAt
+        (by norm_num))
+      fun z _ ↦ (((hKt p hp z).comp (u z + d (p, z))
+        (contDiffAt_const.prodMk contDiffAt_id)).eventually (by simp)).mono
+          fun y hy ↦ hy.differentiableAt (by norm_num)
+  · rw [movedAlmostComplex_eq_of_eq_zero J (hfar p hp z hz).eq_of_nhds, hJ₀ p hp z (hT z hz)]
+  · rw [movedHamiltonian_eq_of_eq_zero Ks (hfar p hp z hz).eq_of_nhds, hKs₀ p hp z (hT z hz)]
+  · rw [ω.movedTimeHamiltonian_eq_of_eventuallyEq_zero Kt (hfar p hp z hz), hKt₀ p hp z (hT z hz)]
 
 /-- **The index of the linearized operator on the sphere does not depend on the data.** Let
 `(J, K_s, K_t)` and `(J', K'_s, K'_t)` be two sets of Floer data on the plane `ℝ × ℝ ≅ ℂ`, equal to

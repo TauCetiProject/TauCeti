@@ -19,9 +19,9 @@ linearized equation is `ξ' + Hess f(γ) ξ = 0`. When `p` and `q` lie on critic
 and the linearized operator is studied on exponentially weighted spaces with free endpoint
 variables `v ∈ ker Hess f(p) = T_p C` at `-∞` and `v ∈ ker Hess f(q) = T_q D` at `+∞`, extended
 into the line by cutoffs `χ`. Such a variable contributes the end tail
-`TauCeti.endTail w χ (Hess f ∘ γ) v = exp w • (χ' • v + χ • Hess f(γ) v)`, the weighted image of
-`χ • v` under the linearized operator, and the extended operator is defined only when these end
-tails lie in `Lᵖ`: this is the *weighted-tail condition* (`TauCeti.memLp_endTail`).
+`TauCeti.endTail w χ (.id ℝ E) (Hess f ∘ γ) v = exp w • (χ' • v + χ • Hess f(γ) v)`, the weighted
+image of `χ • v` under the linearized operator, and the extended operator is defined only when these
+end tails lie in `Lᵖ`: this is the *weighted-tail condition* (`TauCeti.memLp_endTail`).
 
 This file proves the weighted-tail condition for the actual linearizations, as soon as `f` is
 `C³` at the ends and satisfies there the Łojasiewicz gradient inequality with exponent `1 / 2`,
@@ -84,12 +84,12 @@ private theorem memLp_endTail_hessianOperator_of_forall_le
     (hC : ∀ s ∈ Function.support χ,
       ‖hessianOperator f (γ s) - hessianOperator f p‖ ≤ C * Real.exp (-(κ * |s|)))
     {v : E} (hv : hessianOperator f p v = 0) (r : ℝ≥0∞) :
-    MemLp (endTail w χ (fun s ↦ hessianOperator f (γ s)) v) r := by
+    MemLp (endTail w χ (.id ℝ E) (fun s ↦ hessianOperator f (γ s)) v) r := by
   have hA : Continuous fun s ↦ hessianOperator f (γ s) :=
     (hf.contDiff_hessianOperator (m := 0) (by norm_num)).continuous.comp hγ.continuous
   -- The bound at a point of the support shows `C ≥ 0`; off the support the end tail vanishes.
   rcases (Function.support χ).eq_empty_or_nonempty with hsupp | ⟨s₀, hs₀⟩
-  · have hzero : endTail w χ (fun s ↦ hessianOperator f (γ s)) v = 0 := by
+  · have hzero : endTail w χ (.id ℝ E) (fun s ↦ hessianOperator f (γ s)) v = 0 := by
       ext s
       simp [endTail_apply, Function.support_eq_empty_iff.1 hsupp]
     rw [hzero]
@@ -114,7 +114,7 @@ theorem exists_forall_memLp_endTail_hessianOperator_atBot
       HasCompactSupport (deriv χ) → (∀ s, |χ s| ≤ 1) → Function.support χ ⊆ Iic b →
       (∀ s ∈ Function.support χ, w s ≤ δ * |s| + c) → δ < κ →
       ∀ {v : E}, hessianOperator f p v = 0 → ∀ r : ℝ≥0∞,
-        MemLp (endTail w χ (fun s ↦ hessianOperator f (γ s)) v) r := by
+        MemLp (endTail w χ (.id ℝ E) (fun s ↦ hessianOperator f (γ s)) v) r := by
   obtain ⟨κ, hκ, C, -, hdecay⟩ :=
     (hγ.isIntegralCurveOn (Iic 0)).exists_norm_hessianOperator_sub_le_mul_exp_atBot hp hloj hbot
   have hA : Continuous fun s ↦ ‖hessianOperator f (γ s) - hessianOperator f p‖ :=
@@ -141,7 +141,7 @@ theorem exists_forall_memLp_endTail_hessianOperator_atTop
       HasCompactSupport (deriv χ) → (∀ s, |χ s| ≤ 1) → Function.support χ ⊆ Ici b →
       (∀ s ∈ Function.support χ, w s ≤ δ * |s| + c) → δ < κ →
       ∀ {v : E}, hessianOperator f q v = 0 → ∀ r : ℝ≥0∞,
-        MemLp (endTail w χ (fun s ↦ hessianOperator f (γ s)) v) r := by
+        MemLp (endTail w χ (.id ℝ E) (fun s ↦ hessianOperator f (γ s)) v) r := by
   obtain ⟨κ, hκ, C, -, hdecay⟩ :=
     (hγ.isIntegralCurveOn (Ici 0)).exists_norm_hessianOperator_sub_le_mul_exp_atTop hq hloj htop
   have hA : Continuous fun s ↦ ‖hessianOperator f (γ s) - hessianOperator f q‖ :=

@@ -61,6 +61,7 @@ quotients, needs a discrete valuation ring and a separable residue extension; it
   `TauCeti.IsLocalRing.inverseHerbrandFun_eq_self_of_mem_Icc`: `φ` and `ψ` are the identity on
   `[-1, 0]`.
 * `TauCeti.IsLocalRing.herbrandFun_of_mem_Icc`, `TauCeti.IsLocalRing.herbrandFun_natCast`,
+  `TauCeti.IsLocalRing.herbrandFun_natCast_sub_one`,
   `TauCeti.IsLocalRing.herbrandFun_sub_one_of_card_mul_eq_sum`: the finite-sum formula and
   Serre's arithmetic relation.
 * `TauCeti.IsLocalRing.herbrandFun_inverseHerbrandFun`,
@@ -335,28 +336,38 @@ theorem herbrandFun_natCast (m : ℕ) :
         Nat.card (ramificationGroup G S 0) := by
   rw [herbrandFun_of_mem_Icc G S m le_rfl (by linarith), sub_self, zero_mul, add_zero]
 
+/-- The value `φ(j - 1) + 1` is the sum of the orders of the lower ramification groups at
+indices `0` to `j - 1` divided by the order of the inertia group. -/
+theorem herbrandFun_natCast_sub_one (j : ℕ) :
+    herbrandFun G S ((j : ℝ) - 1) =
+      (∑ k ∈ Finset.range j, (Nat.card (ramificationGroup G S k) : ℝ)) /
+        Nat.card (ramificationGroup G S 0) - 1 := by
+  cases j with
+  | zero =>
+    simp [herbrandFun_neg_one]
+  | succ m =>
+    have hsum : (∑ k ∈ Finset.range (m + 1), (Nat.card (ramificationGroup G S k) : ℝ)) =
+        Nat.card (ramificationGroup G S 0) +
+          ∑ i ∈ Finset.Icc 1 m, (Nat.card (ramificationGroup G S i) : ℝ) := by
+      rw [Finset.sum_range_eq_add_Ico _ (Nat.succ_pos m), Nat.succ_eq_add_one m,
+        Finset.Ico_add_one_right_eq_Icc]
+      simp only [Nat.cast_zero]
+    rw [Nat.cast_succ, add_sub_cancel_right, herbrandFun_natCast, hsum, add_div,
+      div_self (Nat.cast_ne_zero.2 Nat.card_pos.ne')]
+    ring
+
 /-- Arithmetic core of Serre's lemma: if `#G_0 · n = ∑ k ∈ range j, #G_k` in `ℕ∞` with `n ≠ ⊤`,
-then `φ_G(j - 1) = n.toNat - 1`. Adapts
-`TauCeti.LocalFieldsRamification.coe_herbrand_lowerIndex_sub_one` from
-`NumberTheory/LocalField/Herbrand/Quotient.lean`. -/
+then `φ_G(j - 1) = n.toNat - 1`. -/
 theorem herbrandFun_sub_one_of_card_mul_eq_sum {j : ℕ} {n : ℕ∞} (hn : n ≠ ⊤)
     (hsum : (Nat.card (ramificationGroup G S 0) : ℕ∞) * n =
       ∑ k ∈ Finset.range j, (Nat.card (ramificationGroup G S k) : ℕ∞)) :
     herbrandFun G S ((j : ℝ) - 1) = (n.toNat : ℝ) - 1 := by
   obtain ⟨n, rfl⟩ := ENat.ne_top_iff_exists.1 hn
-  rw [← Nat.cast_mul, ← Nat.cast_sum, Nat.cast_inj] at hsum
-  rw [ENat.toNat_natCast]
-  rcases j with _ | m
-  · rw [herbrandFun_eq_self_of_mem_Icc G S ⟨by norm_num, by norm_num⟩]
-    simp only [Finset.range_zero, Finset.sum_empty, mul_eq_zero, Nat.card_pos.ne', false_or] at hsum
-    simp [hsum]
-  · rw [(by push_cast; ring : ((m + 1 : ℕ) : ℝ) - 1 = m), herbrandFun_natCast,
-      div_eq_iff (Nat.cast_ne_zero.2 Nat.card_pos.ne')]
-    rw [Finset.range_eq_Ico, Finset.sum_eq_sum_Ico_succ_bot (Nat.add_one_pos m), Nat.cast_zero,
-      zero_add, Finset.Ico_add_one_right_eq_Icc] at hsum
-    linear_combination -(by exact_mod_cast hsum : (Nat.card (ramificationGroup G S 0) : ℝ) * n =
-      Nat.card (ramificationGroup G S 0) +
-        ∑ i ∈ Finset.Icc 1 m, (Nat.card (ramificationGroup G S i) : ℝ))
+  have hsumReal : (Nat.card (ramificationGroup G S 0) : ℝ) * n =
+      ∑ k ∈ Finset.range j, (Nat.card (ramificationGroup G S k) : ℝ) := by
+    exact_mod_cast hsum
+  rw [herbrandFun_natCast_sub_one, ENat.toNat_natCast, ← hsumReal,
+    mul_div_cancel_left₀ _ (Nat.cast_ne_zero.2 Nat.card_pos.ne')]
 
 /-- The Herbrand function of a finite group is a bijection of `ℝ`: its slope is at least
 `1 / #G_0` everywhere. -/

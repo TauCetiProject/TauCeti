@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Complex.Exponential
+public import TauCeti.Analysis.ODE.Gronwall.Forcing
 public import TauCeti.Dynamics.Flow.TimeDependent
-import Mathlib.Topology.Order.ProjIcc
 import TauCeti.Analysis.ODE.Gronwall.IntegralCurve
+import TauCeti.Analysis.ODE.VariationalEquation
+import TauCeti.Topology.Order.ProjIcc
 
 /-!
 # Flows of time-dependent vector fields on a closed interval
@@ -20,10 +22,23 @@ the interval and control the distortion of each time map and its inverse. When t
 also continuous in time, the speed of each trajectory grows at most affinely in its starting
 point.
 
+The flows of two fields drift apart at a rate controlled by their difference: if `w` is
+continuous in time and `K`-Lipschitz in space, and `s ↦ u s (φ s x)` is continuous on `[a, b]`
+(for instance when `u` is jointly continuous), the distance between the flows of `u` and `w`
+at time `t` is at most `∫ s in a..t, exp (K (t - s)) ‖u s (φ s x) - w s (φ s x)‖`, the difference
+of the fields being measured along the trajectory of the flow `φ` of `u`
+(`TauCeti.IsFlowOn.dist_le_integral`). This is the pathwise sampling error of replacing an exact
+field by an approximate one.
+
 On a Banach space, a field continuous in time and uniformly Lipschitz in space on `[a, b]`
 admits a jointly continuous flow with bijective time maps. The existence proof extends the
 field constantly in time at each endpoint and applies `ODE.nonautonomousSolution`. The flow
 itself can then be extended constantly past the endpoints.
+
+If the field is also differentiable in space, with a derivative jointly continuous on
+`[a, b] × E`, then each time map is differentiable (`IsFlowOn.differentiable`), its derivative is
+jointly continuous (`IsFlowOn.continuousOn_fderiv`) and solves the variational equation
+(`IsFlowOn.hasDerivWithinAt_fderiv`).
 -/
 
 public section
@@ -123,6 +138,27 @@ theorem continuousOn (hφ : IsFlowOn v φ a b) (hLip : ∀ s ∈ Icc a b, Lipsch
     fun x _ ↦ (hφ.isIntegralCurveOn x).continuousOn
   exact (hφ.lipschitzWith_uniform hLip ht).lipschitzOnWith
 
+/-- **Comparison of two flows.** Let `φ` be a flow of `u` and `ψ` a flow of `w` on `[a, b]`,
+with `w` continuous in time and `K`-Lipschitz in space. If `s ↦ u s (φ s x)` is continuous on
+`[a, b]`, for instance when `u` is jointly continuous on `[a, b] × E`, then for `t ∈ [a, b]` the
+distance `dist (φ t x) (ψ t x)` is at most the difference `u - w` along the trajectory `φ · x`,
+integrated against the weight `exp (K (t - s))`. No Lipschitz condition is placed on `u`. -/
+theorem dist_le_integral {u w : ℝ → E → E} (hφ : IsFlowOn u φ a b) (hψ : IsFlowOn w ψ a b)
+    (hwc : ∀ y, ContinuousOn (w · y) (Icc a b)) (hLip : ∀ s ∈ Icc a b, LipschitzWith K (w s))
+    {x : E} (hu : ContinuousOn (fun s ↦ u s (φ s x)) (Icc a b)) {t : ℝ} (ht : t ∈ Icc a b) :
+    dist (φ t x) (ψ t x) ≤
+      ∫ s in a..t, Real.exp (K * (t - s)) * ‖u s (φ s x) - w s (φ s x)‖ := by
+  have hw : ContinuousOn (uncurry w) (Icc a b ×ˢ univ) :=
+    continuousOn_prod_of_continuousOn_lipschitzOnWith' (uncurry w) K
+      (fun s hs ↦ (hLip s hs).lipschitzOnWith) fun y _ ↦ hwc y
+  have hwφ : ContinuousOn (fun s ↦ w s (φ s x)) (Icc a b) :=
+    hw.comp (continuousOn_id.prodMk (hφ.isIntegralCurveOn x).continuousOn)
+      fun s hs ↦ ⟨hs, mem_univ _⟩
+  have h := (hφ.isIntegralCurveOn x).dist_le_mul_exp_add_integral (hψ.isIntegralCurveOn x)
+    (fun s hs ↦ hLip s (Ico_subset_Icc_self hs)) (hu.sub hwφ).norm
+    (fun s _ ↦ (dist_eq_norm _ _).le) ht
+  simpa only [hφ.initial, hψ.initial, dist_self, zero_mul, zero_add, Pi.sub_apply] using h
+
 end IsFlowOn
 
 section Complete
@@ -135,11 +171,7 @@ private theorem exists_isFlowOn_continuous_bijective
     ∃ φ : ℝ → E → E, IsFlowOn v φ a b ∧ Continuous (uncurry φ) ∧
       ∀ t ∈ Icc a b, Bijective (φ t) := by
   by_cases hab : a ≤ b
-  · let clamp (t : ℝ) : ℝ := projIcc a b hab t
-    have hc : Continuous clamp := continuous_subtypeVal.comp continuous_projIcc
-    have hmem (t : ℝ) : clamp t ∈ Icc a b := (projIcc a b hab t).property
-    have hfix {t : ℝ} (ht : t ∈ Icc a b) : clamp t = t := by
-      simp only [clamp, projIcc_of_mem hab ht]
+  · obtain ⟨clamp, hc, hmem, hfix⟩ := exists_continuous_retraction_Icc hab
     have ha := hfix (left_mem_Icc.mpr hab)
     have hv (x : E) : Continuous (fun t ↦ v (clamp t) x) :=
       (hcont x).comp_continuous hc hmem
@@ -202,6 +234,63 @@ theorem isFlowOn_timeDependentFlow (hv : LipschitzWith K (timeDependentSuspensio
     IsFlowOn v (timeDependentFlow v hv a) a b :=
   ⟨timeDependentFlow_self v hv a,
     fun x t _ ↦ (hasDerivAt_timeDependentFlow v hv a t x).hasDerivWithinAt⟩
+
+section Differentiable
+
+variable (hφ : IsFlowOn v φ a b) (hcont : ∀ x, ContinuousOn (v · x) (Icc a b))
+  (hLip : ∀ s ∈ Icc a b, LipschitzWith K (v s)) (hd : ∀ s ∈ Icc a b, Differentiable ℝ (v s))
+  (hdc : ContinuousOn (fun p : ℝ × E ↦ fderiv ℝ (v p.1) p.2) (Icc a b ×ˢ univ))
+
+include hφ hcont hLip hd hdc
+
+/-- On `[a, b]`, a flow of a field which is `C¹` in space agrees with the solutions of a field with
+the same regularity on the whole time axis, obtained by freezing the field outside `[a, b]`. -/
+theorem IsFlowOn.exists_eq_nonautonomousSolution (hab : a ≤ b) :
+    ∃ (w : ℝ → E → E) (hwc : ∀ x, Continuous (w · x)) (hw : ∀ t, LipschitzWith K (w t)),
+      (∀ t, Differentiable ℝ (w t)) ∧ (Continuous fun p : ℝ × E ↦ fderiv ℝ (w p.1) p.2) ∧
+      EqOn w v (Icc a b) ∧
+      ∀ t ∈ Icc a b, φ t = fun x ↦ ODE.nonautonomousSolution w hwc hw a x t := by
+  obtain ⟨clamp, hc, hmem, hfix⟩ := exists_continuous_retraction_Icc hab
+  have hwc (x : E) : Continuous fun t ↦ v (clamp t) x := (hcont x).comp_continuous hc hmem
+  refine ⟨fun t ↦ v (clamp t), hwc, fun t ↦ hLip _ (hmem t), fun t ↦ hd _ (hmem t),
+    hdc.comp_continuous ((hc.comp continuous_fst).prodMk continuous_snd)
+      fun p ↦ ⟨hmem p.1, mem_univ _⟩, fun t ht ↦ congrArg v (hfix ht), fun t ht ↦ ?_⟩
+  funext x
+  have h := ODE.eqOn_nonautonomousSolution_of_hasDerivWithinAt (fun t ↦ v (clamp t)) hwc
+    (fun t ↦ hLip _ (hmem t)) ordConnected_Icc (left_mem_Icc.2 hab) (γ := (φ · x))
+    (fun s hs ↦ by simpa only [hfix hs] using hφ.isIntegralCurveOn x s hs) ht
+  simpa only [hφ.initial] using h
+
+/-- Each time map of a flow of a field which is `C¹` in space is differentiable. -/
+theorem IsFlowOn.differentiable {t : ℝ} (ht : t ∈ Icc a b) : Differentiable ℝ (φ t) := by
+  obtain ⟨w, hwc, hw, hwd, hwdc, -, hφw⟩ :=
+    hφ.exists_eq_nonautonomousSolution hcont hLip hd hdc (ht.1.trans ht.2)
+  rw [hφw t ht]
+  exact ODE.differentiable_nonautonomousSolution hwc hw hwd hwdc a t
+
+/-- **The variational equation of a flow on an interval.** The derivative `Dφ_t(x)` of a flow of a
+field `v` which is `C¹` in space satisfies `d/dt Dφ_t(x) = Dv_t(φ_t x) ∘ Dφ_t(x)` on `[a, b]`. -/
+theorem IsFlowOn.hasDerivWithinAt_fderiv {t : ℝ} (ht : t ∈ Icc a b) (x : E) :
+    HasDerivWithinAt (fun s ↦ fderiv ℝ (φ s) x)
+      (fderiv ℝ (v t) (φ t x) ∘L fderiv ℝ (φ t) x) (Icc a b) t := by
+  obtain ⟨w, hwc, hw, hwd, hwdc, hwv, hφw⟩ :=
+    hφ.exists_eq_nonautonomousSolution hcont hLip hd hdc (ht.1.trans ht.2)
+  rw [← hwv ht, hφw t ht]
+  exact (ODE.hasDerivAt_fderiv_nonautonomousSolution hwc hw hwd hwdc a x t).hasDerivWithinAt
+    |>.congr (fun s hs ↦ by rw [hφw s hs]) (by rw [hφw t ht])
+
+/-- The derivative of a flow of a field which is `C¹` in space is jointly continuous. -/
+theorem IsFlowOn.continuousOn_fderiv :
+    ContinuousOn (fun p : ℝ × E ↦ fderiv ℝ (φ p.1) p.2) (Icc a b ×ˢ univ) := by
+  by_cases hab : a ≤ b
+  · obtain ⟨w, hwc, hw, hwd, hwdc, -, hφw⟩ :=
+      hφ.exists_eq_nonautonomousSolution hcont hLip hd hdc hab
+    refine ((ODE.continuous_fderiv_nonautonomousSolution hwc hw hwd hwdc).comp
+      (f := fun p : ℝ × E ↦ (a, p.2, p.1)) (by fun_prop)).continuousOn.congr fun p hp ↦ ?_
+    simp only [hφw p.1 hp.1, Function.comp_apply]
+  · simp [Icc_eq_empty hab]
+
+end Differentiable
 
 end Complete
 

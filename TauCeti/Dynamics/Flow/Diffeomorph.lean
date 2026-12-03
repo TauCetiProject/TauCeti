@@ -96,4 +96,24 @@ theorem toMul_toDiffeomorphHom (hg : ∀ t, ContMDiff I I n (g t)) (t : τ) :
     (g.toDiffeomorphHom hg t).toMul = g.toDiffeomorph hg t :=
   (rfl)
 
+section Semiconj
+
+variable {F G N : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F] [TopologicalSpace G]
+  [TopologicalSpace N] [ChartedSpace G N] {J : ModelWithCorners 𝕜 F G}
+
+/-- A flow `C^n` conjugate to a jointly `C^n` flow is jointly `C^n`: `ψ^t y = h (g^t (h⁻¹ y))`. -/
+theorem contMDiff_uncurry_of_semiconj {g : Flow 𝕜 M} {ψ : Flow 𝕜 N} (h : M ≃ₘ^n⟮I, J⟯ N)
+    (hc : ∀ t, Function.Semiconj h (g t) (ψ t))
+    (hg : ContMDiff (𝓘(𝕜).prod I) I n (Function.uncurry g.toFun)) :
+    ContMDiff (𝓘(𝕜).prod J) J n (Function.uncurry ψ.toFun) := by
+  have heq : Function.uncurry ψ.toFun =
+      fun p : 𝕜 × N ↦ h (Function.uncurry g.toFun (p.1, h.symm p.2)) := by
+    funext ⟨t, y⟩
+    simp only [Function.uncurry_apply_pair]
+    rw [hc t (h.symm y), h.apply_symm_apply]
+  rw [heq]
+  exact h.contMDiff.comp (hg.comp (contMDiff_fst.prodMk (h.symm.contMDiff.comp contMDiff_snd)))
+
+end Semiconj
+
 end Flow

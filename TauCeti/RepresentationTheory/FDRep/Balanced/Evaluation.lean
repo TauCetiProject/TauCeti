@@ -97,7 +97,7 @@ theorem balancedEvaluation_bijective (S W : FDRep k G)
   simp only [Functor.map_sum, Functor.map_comp, ModuleCat.hom_sum, ModuleCat.hom_comp,
     hi, hp, hid]
   ext x
-  simp only [LinearMap.sum_apply, LinearMap.comp_apply, LinearEquiv.coe_coe,
+  simp only [LinearMap.sum_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     LinearMap.proj_apply, LinearMap.single_apply, LinearMap.id_apply]
   rw [← map_sum, Finset.univ_sum_single, e'.symm_apply_apply]
 

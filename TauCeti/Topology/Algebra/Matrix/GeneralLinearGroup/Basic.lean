@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 public import Mathlib.Topology.Instances.Matrix
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Equivalence
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Prod
 public import TauCeti.Topology.Algebra.Group.Units
 import Mathlib.Topology.Algebra.Group.Matrix
@@ -29,7 +30,8 @@ invertible matrices whose entries and inverse entries lie in the open range of `
 Reindexing rows and columns along an equivalence `e : m ≃ n` is an isomorphism of topological
 groups `GL m A ≃ₜ* GL n A` (`Matrix.GeneralLinearGroup.reindexContinuousMulEquiv`), the continuous
 version of `Matrix.GeneralLinearGroup.reindex`: it is `Units.map` of the reindexing of matrices,
-which is continuous, and so is its inverse.
+which is continuous, and so is its inverse. Hence reindexing along `Equiv.reindexGL` carries
+closed subgroups to closed subgroups.
 
 ## Main definitions
 
@@ -38,6 +40,8 @@ which is continuous, and so is its inverse.
 
 ## Main results
 
+* `Equiv.continuous_reindexGL`: reindexing along `Equiv.reindexGL` is continuous.
+* `Equiv.isClosed_map_reindexGL`: the reindexed image of a closed subgroup is closed.
 * `MonoidHom.continuous_iff_continuous_matrix_elem`: continuity of a homomorphism into `GL n A`
   through its matrix entries.
 * `Topology.IsOpenEmbedding.generalLinearGroup_map`: `GL n R → GL n S` is an open embedding when
@@ -133,4 +137,30 @@ theorem symm_reindexContinuousMulEquiv (e : m ≃ n) :
     (reindexContinuousMulEquiv A e).symm = reindexContinuousMulEquiv A e.symm :=
   ContinuousMulEquiv.ext fun _ ↦ by rfl
 
+/-- As a map, `reindexContinuousMulEquiv A e` is `Equiv.reindexGL e A`. -/
+theorem coe_reindexContinuousMulEquiv (e : m ≃ n) :
+    ⇑(reindexContinuousMulEquiv A e) = e.reindexGL A :=
+  funext fun g ↦ Units.ext <| by simp
+
 end Matrix.GeneralLinearGroup
+
+namespace Equiv
+
+open Matrix.GeneralLinearGroup
+
+variable {n p : Type*} [Fintype n] [DecidableEq n] [Fintype p] [DecidableEq p]
+  {e : n ≃ p} {R : Type*} [CommRing R] [TopologicalSpace R]
+
+/-- Reindexing along `e` is continuous: it is the underlying map of
+`Matrix.GeneralLinearGroup.reindexContinuousMulEquiv`. -/
+theorem continuous_reindexGL : Continuous (e.reindexGL R : GL n R →* GL p R) := by
+  rw [MonoidHom.coe_ofClass, ← coe_reindexContinuousMulEquiv]
+  exact (reindexContinuousMulEquiv R e).continuous
+
+/-- The reindexed image of a closed subgroup is closed. -/
+theorem isClosed_map_reindexGL {H : Subgroup (GL n R)} (hH : IsClosed (H : Set (GL n R))) :
+    IsClosed ((H.map (e.reindexGL R : GL n R →* GL p R) : Subgroup (GL p R)) : Set (GL p R)) := by
+  rw [Subgroup.coe_map, MonoidHom.coe_ofClass, ← coe_reindexContinuousMulEquiv]
+  exact (reindexContinuousMulEquiv R e).toHomeomorph.isClosedMap _ hH
+
+end Equiv

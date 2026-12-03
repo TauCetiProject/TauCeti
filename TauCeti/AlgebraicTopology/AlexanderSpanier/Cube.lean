@@ -7,6 +7,9 @@ module
 
 public import TauCeti.AlgebraicTopology.AlexanderSpanier.Suspension.Relative
 public import TauCeti.Topology.Homotopy.Cube.Basic
+public import TauCeti.Topology.Homotopy.FiberHomotopyEquiv.Basic
+import TauCeti.Topology.Homotopy.FiberHomotopyEquiv.Pair
+import TauCeti.Topology.Homotopy.HomotopyEquiv.Basic
 import Mathlib.Data.Fintype.Option
 
 /-!
@@ -32,10 +35,20 @@ structure. For `Y` a circle, the cube pair is the model of the closing block of 
 maps and its exit set in the cup-length argument of Conley and Zehnder, where the class `u` shifts
 the cohomology of the circle of diagonal roots into the relative cohomology of the block.
 
+The class transports to every compact space `E` with a map `p : E → Y × [0, 1]^N` fibre homotopy
+equivalent to the identity, relative to `L = p⁻¹(Y × ∂[0, 1]^N)`
+(`TauCeti.AlexanderSpanier.exists_bijective_relativeCohomologyCup_preimage_cubeBoundary`): cup
+product with the pulled-back class is bijective from `Hʲ(Y; Λ)` and from `Hʲ(E; Λ)` onto
+`H^{j+K}(E, L; Λ)`. A fibre homotopy equivalence over `Y × [0, 1]^N` is a homotopy equivalence
+of pairs relative to the preimages of `Y × ∂[0, 1]^N`, since its homotopies stay over the base.
+
 ## Main results
 
 * `TauCeti.AlexanderSpanier.exists_bijective_relativeCohomologyCup_cubeBoundary`: the shifted cup
   module of the cube pair `(Y × [0, 1]^N, Y × ∂[0, 1]^N)`.
+* `TauCeti.AlexanderSpanier.exists_bijective_relativeCohomologyCup_preimage_cubeBoundary`: the
+  shifted cup module of a space fibre homotopy equivalent to `Y × [0, 1]^N`, relative to the
+  preimage of `Y × ∂[0, 1]^N`.
 
 ## References
 
@@ -110,8 +123,9 @@ private lemma bijective_relativeCohomologyCup_homologyMap_homeomorph {X X' : Typ
     (hu : Function.Bijective fun v : cohomology R Y Λ j ↦
       relativeCohomologyCup R Λ A j K (j + K) rfl ((cohomologyMap R Λ π j).hom v) u) :
     Function.Bijective fun v : cohomology R Y Λ j ↦
-      relativeCohomologyCup R Λ A' j K (j + K) rfl ((cohomologyMap R Λ (π.comp h) j).hom v)
-        ((homologyMap (relativeCochainComplexMap R Λ A A' h hf) K).hom u) :=
+      relativeCohomologyCup R Λ A' j K (j + K) rfl
+        ((cohomologyMap R Λ (π.comp h.toContinuousMap) j).hom v)
+        ((homologyMap (relativeCochainComplexMap R Λ A A' h.toContinuousMap hf) K).hom u) :=
   bijective_relativeCohomologyCup_homologyMap_of_homotopicWith hA hA' hf hg
     (by rw [h.symm_comp_toContinuousMap]; exact .refl _ (Set.mapsTo_id _))
     (by rw [h.toContinuousMap_comp_symm]; exact .refl _ (Set.mapsTo_id _)) π u hu
@@ -192,6 +206,64 @@ theorem exists_bijective_relativeCohomologyCup_cubeBoundary (N : Type) [Fintype 
     rw [Fintype.card_option] at hK
     subst hK
     exact (ih _ rfl).option
+
+/-! ### Fibre homotopy equivalences with a cube pair -/
+
+variable {E : Type u} [TopologicalSpace E] [CompactSpace E] {N : Type} [Fintype N]
+  {p : C(E, Y × (N → I))}
+
+/-- **The shifted cup module of a space fibre homotopy equivalent to a cube pair.** Let `Y` be a
+compact uniform space, `N` a finite type with `K` elements, and `p : E → Y × [0, 1]^N` a map from
+a compact space which is fibre homotopy equivalent over `Y × [0, 1]^N` to the identity. Put
+`L = p⁻¹(Y × ∂[0, 1]^N)`. There is a class `u ∈ H^K(E, L; Λ)` such that in every degree `j`, cup
+product with `u` is bijective both on pullbacks along `pr₁ ∘ p : E → Y` and on all of `Hʲ(E; Λ)`:
+
+`Hʲ(Y; Λ) → H^{j+K}(E, L; Λ)`, `v ↦ (pr₁ ∘ p)^* v ⌣ u`, and
+`Hʲ(E; Λ) → H^{j+K}(E, L; Λ)`, `w ↦ w ⌣ u`.
+
+The class `u` is the pullback along `p` of the class of the cube pair
+(`TauCeti.AlexanderSpanier.exists_bijective_relativeCohomologyCup_cubeBoundary`). -/
+theorem exists_bijective_relativeCohomologyCup_preimage_cubeBoundary
+    (Φ : FiberHomotopyEquiv p (ContinuousMap.id (Y × (N → I)))) :
+    ∃ u : relativeCohomology R Λ (p ⁻¹' (Set.univ ×ˢ Cube.boundary N)) (Fintype.card N),
+      ∀ j, Function.Bijective (fun v : cohomology R Y Λ j ↦
+          relativeCohomologyCup R Λ _ j (Fintype.card N) (j + Fintype.card N) rfl
+            ((cohomologyMap R Λ (ContinuousMap.fst.comp p) j).hom v) u) ∧
+        Function.Bijective fun w : cohomology R E Λ j ↦
+          relativeCohomologyCup R Λ _ j (Fintype.card N) (j + Fintype.card N) rfl w u := by
+  set A : Set (Y × (N → I)) := Set.univ ×ˢ Cube.boundary N
+  have hA : IsClosed A := isClosed_univ.prod Cube.isClosed_boundary
+  have hp : Φ.toFun = p := (ContinuousMap.id_comp _).symm.trans Φ.comp_toFun
+  have hpinv : p.comp Φ.invFun = ContinuousMap.id _ := Φ.comp_invFun
+  have hf : Set.MapsTo p (p ⁻¹' A) A := fun _ he ↦ he
+  have hg : Set.MapsTo Φ.invFun A (p ⁻¹' A) := fun x hx ↦ by
+    rwa [Set.mem_preimage, ← ContinuousMap.comp_apply, hpinv, ContinuousMap.id_apply]
+  -- The homotopies of the fibre homotopy equivalence preserve the preimage of every base subset.
+  have hgf : (Φ.invFun.comp p).HomotopicWith (.id E)
+      fun k ↦ Set.MapsTo k (p ⁻¹' A) (p ⁻¹' A) := by
+    simpa only [hp] using Φ.invFun_comp_toFun_homotopicWith_mapsTo_preimage A
+  have hfg : (p.comp Φ.invFun).HomotopicWith (.id _) fun k ↦ Set.MapsTo k A A := by
+    rw [hpinv]
+    exact .refl _ (Set.mapsTo_id _)
+  obtain ⟨u₀, hu₀⟩ := exists_bijective_relativeCohomologyCup_cubeBoundary (R := R) (Λ := Λ)
+    (Y := Y) N
+  refine ⟨(homologyMap (relativeCochainComplexMap R Λ A (p ⁻¹' A) p hf) _).hom u₀, fun j ↦ ?_⟩
+  have h₁ := bijective_relativeCohomologyCup_homologyMap_of_homotopicWith hA
+    (hA.preimage p.continuous) hf hg hgf hfg ContinuousMap.fst u₀ (hu₀ j)
+  refine ⟨h₁, ?_⟩
+  -- Pullback along `pr₁ ∘ p` is bijective, as `p` and `pr₁` are homotopy equivalences.
+  have hΦ : Φ.toHomotopyEquiv.toFun = p :=
+    ContinuousMap.ext fun e ↦ (Φ.toHomotopyEquiv_apply e).trans (by rw [hp])
+  have hp' := ConcreteCategory.bijective_of_isIso (cohomologyIsoOfHomotopyEquiv R Λ
+    Φ.toHomotopyEquiv j).hom
+  have hfst := ConcreteCategory.bijective_of_isIso (cohomologyIsoOfHomotopyEquiv R Λ
+    (ContinuousMap.HomotopyEquiv.prodContractible Y (N → I)) j).hom
+  rw [cohomologyIsoOfHomotopyEquiv_hom, hΦ] at hp'
+  rw [cohomologyIsoOfHomotopyEquiv_hom, ContinuousMap.HomotopyEquiv.prodContractible_toFun] at hfst
+  have h₂ : Function.Bijective (cohomologyMap R Λ (ContinuousMap.fst.comp p) j).hom := by
+    convert hp'.comp hfst using 1
+    exact funext (cohomologyMap_comp_apply (R := R) (M := Λ) ContinuousMap.fst p j)
+  exact (Function.Bijective.of_comp_iff _ h₂).1 h₁
 
 end Cube
 

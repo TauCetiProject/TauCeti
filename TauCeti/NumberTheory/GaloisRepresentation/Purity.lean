@@ -119,7 +119,7 @@ theorem IsUnramifiedOutside.mono (h : ρ.IsUnramifiedOutside I T) (hT : T ⊆ T'
 /-- A representation is unramified outside `T` exactly when every inertia subgroup outside `T`
 lies in its kernel. -/
 theorem isUnramifiedOutside_iff_le_ker : ρ.IsUnramifiedOutside I T ↔ ∀ v ∉ T, I v ≤ ρ.ker := by
-  simp only [isUnramifiedOutside_iff, IsConcreteLE.le_iff, MonoidHom.mem_ker]
+  simp only [isUnramifiedOutside_iff, IsMemLE.le_iff_mem_imp_mem, MonoidHom.mem_ker]
 
 /-- A representation whose kernel contains that of a representation unramified outside `T` is
 unramified outside `T`. -/

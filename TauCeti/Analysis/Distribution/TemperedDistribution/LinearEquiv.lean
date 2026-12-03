@@ -61,12 +61,19 @@ space side.
   `compCLMOfContinuousLinearEquiv_smulLeftCLM` with multiplication by a function, and the chain
   rule `lineDerivOp_compCLMOfContinuousLinearEquiv`: `∂_v (e^* T) = e^* (∂_{e v} T)`.
 * `exists_compCLMOfContinuousLinearEquiv_toTemperedDistribution_eq_and_norm_eq`:
-  on `Lᵖ`, the pullback is the precomposition `u ↦ u ∘ e`, of norm `|det e|^{-1/p} ‖u‖_p`.
+  on `Lᵖ`, the pullback is the precomposition `u ↦ u ∘ e`, of norm `|det e|^{-1/p} ‖u‖_p`, which
+  is `|c|^{-n/p} ‖u‖_p` for a dilation `e = c • id` in dimension `n`
+  (`exists_compCLMOfContinuousLinearEquiv_toTemperedDistribution_eq_and_norm_eq_of_eq_smul`);
+  for a dyadic dilation `e = 2^m • id` the weighted norms satisfy
+  `2^{js} ‖u ∘ e‖_p = 2^{m(s - n/p)} (2^{ks} ‖u‖_p)` when `j = k + m`
+  (`exists_compCLMOfContinuousLinearEquiv_toTemperedDistribution_eq_and_two_rpow_mul_norm_eq`).
 * `TemperedDistribution.fourier_compCLMOfContinuousLinearEquiv_eq_smul` and
   `TemperedDistribution.fourierInv_compCLMOfContinuousLinearEquiv_eq_smul`: the Fourier transform
   and its inverse of `e^* T` are `|det e|⁻¹ ((e⁻¹)†)^*` applied to those of `T`.
 * `TemperedDistribution.fourierMultiplierCLM_compCLMOfContinuousLinearEquiv_eq`:
-  `T_g (e^* T) = e^* (T_{g ∘ e†} T)`.
+  `T_g (e^* T) = e^* (T_{g ∘ e†} T)`, and for a dilation `e = c • id`,
+  `TemperedDistribution.fourierMultiplierCLM_compCLMOfContinuousLinearEquiv_eq_of_eq_smul`:
+  `T_g (e^* T) = e^* (T_{g (c ·)} T)`.
 * `TemperedDistribution.compCLMOfContinuousLinearEquiv_linearIsometryEquiv_apply_apply`: for a
   linear isometry, `(A^* T) f = T (f ∘ A⁻¹)`.
 * `TemperedDistribution.fourier_compCLMOfContinuousLinearEquiv` and
@@ -236,6 +243,49 @@ theorem exists_compCLMOfContinuousLinearEquiv_toTemperedDistribution_eq_and_norm
     ENNReal.toReal_mul, ← Lp.norm_def]
   simp [← ENNReal.toReal_rpow]
 
+open scoped ENNReal in
+/-- **The pullback on `Lᵖ` along a dilation.** If `e` is the dilation `x ↦ c x`, the pullback of
+the distribution of `u ∈ Lᵖ(μ)` is the distribution of `u ∘ e ∈ Lᵖ(μ)`, of norm
+`‖u ∘ e‖_p = |c|^{-n/p} ‖u‖_p`, where `n` is the dimension of `E`. -/
+theorem exists_compCLMOfContinuousLinearEquiv_toTemperedDistribution_eq_and_norm_eq_of_eq_smul
+    [CompleteSpace F] {p : ℝ≥0∞} [Fact (1 ≤ p)] (μ : Measure E) [μ.IsAddHaarMeasure]
+    {e : E ≃L[ℝ] E} {c : ℝ} (he : ∀ x, e x = c • x) (u : Lp F p μ) :
+    ∃ v : Lp F p μ, compCLMOfContinuousLinearEquiv F e (u : 𝓢'(E, F)) = v ∧ v =ᵐ[μ] u ∘ e ∧
+      ‖v‖ = |c| ^ (-(Module.finrank ℝ E / p.toReal)) * ‖u‖ := by
+  obtain ⟨v, hv, hae, hnorm⟩ :=
+    exists_compCLMOfContinuousLinearEquiv_toTemperedDistribution_eq_and_norm_eq μ e u
+  refine ⟨v, hv, hae, ?_⟩
+  have he' : (e : E →ₗ[ℝ] E) = c • LinearMap.id := LinearMap.ext fun x ↦ by simp [he]
+  have hdet : |LinearMap.det (e : E →ₗ[ℝ] E)| = |c| ^ (Module.finrank ℝ E : ℝ) := by
+    simp [he', LinearMap.det_smul]
+  -- `(|c|^n)⁻¹ ^ p⁻¹ = |c| ^ (n * (-1) * p⁻¹)`; the exponents agree.
+  rw [hnorm, hdet, ← Real.rpow_neg_one, ← Real.rpow_mul (abs_nonneg c),
+    ← Real.rpow_mul (abs_nonneg c)]
+  congr 2
+  ring
+
+open scoped ENNReal in
+/-- **Weighted `Lᵖ` norms under a dyadic dilation.** If `e` is the dilation `x ↦ 2^m x`, the
+pullback of the distribution of `u ∈ Lᵖ(μ)` is the distribution of some `v ∈ Lᵖ(μ)` with
+`2^{js} ‖v‖_p = 2^{m(s - n/p)} (2^{ks} ‖u‖_p)` whenever `j = k + m`, where `n` is the dimension of
+`E`: the factor `2^{-mn/p}` of the change of variables combines with the shift of the weight. -/
+theorem exists_compCLMOfContinuousLinearEquiv_toTemperedDistribution_eq_and_two_rpow_mul_norm_eq
+    [CompleteSpace F] {p : ℝ≥0∞} [Fact (1 ≤ p)] (μ : Measure E) [μ.IsAddHaarMeasure]
+    {e : E ≃L[ℝ] E} {m : ℤ} (he : ∀ x, e x = (2 : ℝ) ^ m • x) {s j k : ℝ} (hjk : j = k + m)
+    (u : Lp F p μ) :
+    ∃ v : Lp F p μ, compCLMOfContinuousLinearEquiv F e (u : 𝓢'(E, F)) = v ∧
+      2 ^ (s * j) * ‖v‖ =
+        2 ^ (m * (s - Module.finrank ℝ E / p.toReal)) * (2 ^ (s * k) * ‖u‖) := by
+  obtain ⟨v, hv, -, hnorm⟩ :=
+    exists_compCLMOfContinuousLinearEquiv_toTemperedDistribution_eq_and_norm_eq_of_eq_smul μ he u
+  refine ⟨v, hv, ?_⟩
+  -- The `Lᵖ` norm is multiplied by `(2^m)^{-n/p} = 2^{-mn/p}`; both sides are one power of `2`.
+  rw [hnorm, abs_of_pos (zpow_pos two_pos m), ← Real.rpow_intCast_mul zero_le_two, ← mul_assoc,
+    ← mul_assoc, ← Real.rpow_add two_pos, ← Real.rpow_add two_pos]
+  congr 2
+  rw [hjk]
+  ring
+
 end Embedding
 
 /-! ### The Fourier transform under linear changes of variables -/
@@ -337,6 +387,19 @@ theorem fourierMultiplierCLM_compCLMOfContinuousLinearEquiv_eq (e : E ≃L[ℝ] 
     fourierInv_compCLMOfContinuousLinearEquiv_eq_smul, hsymm, smul_smul, ← Complex.ofReal_mul,
     hdet]
   simp
+
+/-- **Fourier multipliers under a dilation.** If `e` is the dilation `x ↦ c x`, then
+`T_g (e^* T) = e^* (T_{g (c ·)} T)`: dilating the variable by `c` dilates the symbol by `c`, since
+`e† = e`. -/
+theorem fourierMultiplierCLM_compCLMOfContinuousLinearEquiv_eq_of_eq_smul {e : E ≃L[ℝ] E}
+    {c : ℝ} (he : ∀ x, e x = c • x) (g : E → ℂ) (T : 𝓢'(E, F)) :
+    fourierMultiplierCLM F g (compCLMOfContinuousLinearEquiv F e T) =
+      compCLMOfContinuousLinearEquiv F e (fourierMultiplierCLM F (fun ξ ↦ g (c • ξ)) T) := by
+  have hadj : g ∘ e.adjointEquiv = fun ξ ↦ g (c • ξ) := funext fun ξ ↦ by
+    refine congrArg g (ext_inner_right ℝ fun x ↦ ?_)
+    rw [ContinuousLinearEquiv.adjointEquiv_apply, ContinuousLinearMap.adjoint_inner_left,
+      ContinuousLinearEquiv.coe_coe, he, inner_smul_right, real_inner_smul_left]
+  rw [fourierMultiplierCLM_compCLMOfContinuousLinearEquiv_eq, hadj]
 
 end Fourier
 

@@ -8,6 +8,7 @@ module
 public import Mathlib.NumberTheory.Padics.RingHoms
 public import Mathlib.SetTheory.Cardinal.Finite
 public import TauCeti.RingTheory.Prismatic.Crystalline
+public import TauCeti.RingTheory.Prismatic.Orientation
 
 /-!
 # Checks for the crystalline prisms `(ℤ_p, (p))` and `(W(k), (p))`
@@ -15,6 +16,7 @@ public import TauCeti.RingTheory.Prismatic.Crystalline
 The Frobenius lift of the prism `(ℤ_[p], (p))` is the identity, and the prism is perfect and
 bounded. The Frobenius lift of `(W(k), (p))` is the Witt vector Frobenius. The reduction
 `ℤ_[p] ⧸ (p)` of `(ℤ_[p], (p))` is `ZMod p`: in it `p = 0`, and it has exactly `p` elements.
+The prism `(ℤ_[p], (p))` is crystalline, and it is oriented by `p`, with `δ p = 1 - p ^ (p - 1)`.
 -/
 
 public section
@@ -57,5 +59,15 @@ example : Nat.card (ℤ_[p] ⧸ (Prism.padicInt (p := p)).ideal) = p := by
   rw [Prism.padicInt_ideal, ← PadicInt.maximalIdeal_eq_span_p, ← IsLocalRing.ker_residue]
   exact (Nat.card_congr ((RingHom.quotientKerEquivOfSurjective
     IsLocalRing.residue_surjective).trans PadicInt.residueField).toEquiv).trans (Nat.card_zmod p)
+
+/-- The prism `(ℤ_[p], (p))` is crystalline. -/
+example : (Prism.padicInt (p := p)).IsCrystalline :=
+  Prism.isCrystalline_padicInt
+
+/-- The prism `(ℤ_[p], (p))` is oriented by `p`, and `δ p = 1 - p ^ (p - 1)`. -/
+example : ∃ d : Prism.Orientation (Prism.padicInt (p := p)),
+    d.gen = p ∧ delta p d.gen = 1 - (p : ℤ_[p]) ^ (p - 1) :=
+  ⟨.crystalline Prism.isCrystalline_padicInt, Prism.Orientation.crystalline_gen _,
+    Prism.Orientation.delta_crystalline_gen _⟩
 
 end TauCeti.CrystallinePrismChecks

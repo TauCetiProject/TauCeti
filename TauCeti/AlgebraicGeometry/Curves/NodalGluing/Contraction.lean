@@ -516,7 +516,7 @@ include htail in
 /-- **A tail has valence one** in the dual graph. -/
 theorem valence_dualGraph_of_tail : (dualGraph g m).valence v = 1 := by
   rw [valence_dualGraph, flagPointSet_eq_range,
-    ncard_preimage_sigmaMk_range (flagPoint_injective d)]
+    ncard_preimage_sigmaMk_range (flagPoint_injective d).injOn]
   simp [htail]
 
 /-- The tail is the endpoint of its node selected by its branch, and the attaching point lies on

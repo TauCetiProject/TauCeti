@@ -7,10 +7,11 @@ module
 
 public import TauCeti.Dynamics.HyperbolicSet.Flow.Basic
 import TauCeti.Dynamics.Flow.Diffeomorph
+import TauCeti.Dynamics.HyperbolicSet.Flow.TimeChange
 import TauCeti.Geometry.Manifold.Diffeomorph.Basic
 
 /-!
-# Characterisation and uniqueness of the stable subspaces of a hyperbolic flow
+# Characterisation and uniqueness of the stable and unstable subspaces of a hyperbolic flow
 
 Let `Λ` be a hyperbolic set of a `C¹` flow `g` with generator `X`, and let
 `T_xM = E^s_x ⊕ ℝX(x) ⊕ E^u_x` be a hyperbolic splitting over `Λ`, with constants `C` and `κ`. For
@@ -30,6 +31,17 @@ with `s ∈ E^s_x`, the length `|c||X(g^t x)|` is at least `|c|` times the posit
 
 Hence the stable subspaces of a hyperbolic flow do not depend on the splitting
 (`TauCeti.FlowHyperbolicSplitting.stable_eq_at`, `TauCeti.FlowHyperbolicSplitting.stable_eq`).
+
+Applied to the reversed flow `t ↦ g^(−t)` (`TauCeti.FlowHyperbolicSplitting.reverse`), which
+exchanges `E^s` and `E^u`, these give the symmetric statements for the unstable subspaces:
+`E^u_x ⊕ ℝX(x)` is the set of `v` whose backward derivative orbit `t ↦ |Dg^(−t) v|`, `t ≥ 0`, is
+bounded (`TauCeti.FlowHyperbolicSplitting.mem_unstable_sup_span_iff_exists_bound`), `E^u_x` the set
+of `v` with `|Dg^(−t) v| → 0`
+(`TauCeti.FlowHyperbolicSplitting.mem_unstable_iff_tendsto_norm_mfderiv`), and the unstable
+subspaces do not depend on the splitting either
+(`TauCeti.FlowHyperbolicSplitting.unstable_eq_at`, `TauCeti.FlowHyperbolicSplitting.unstable_eq`).
+Hence two splittings over the same hyperbolic set with the same constants are equal
+(`TauCeti.FlowHyperbolicSplitting.eq_of_C_rate_eq`).
 
 ## References
 
@@ -176,5 +188,43 @@ theorem stable_eq (T : FlowHyperbolicSplitting I g Λ) (h : IsFlowHyperbolicSet 
   by_cases hx : x ∈ Λ
   · exact S.stable_eq_at T h h hx hx
   · rw [S.stable_eq_bot x hx, T.stable_eq_bot x hx]
+
+/-- **Characterisation of `E^u ⊕ ℝX`.** A tangent vector at `x ∈ Λ` lies in `E^u_x ⊕ ℝX(x)`
+exactly when its backward derivative orbit `t ↦ |Dg^(−t) v|`, `t ≥ 0`, is bounded. -/
+theorem mem_unstable_sup_span_iff_exists_bound (h : IsFlowHyperbolicSet I g Λ) {x : M}
+    (hx : x ∈ Λ) (v : TangentSpace I x) :
+    v ∈ S.unstable x ⊔ Submodule.span ℝ {g.generator I x} ↔
+      ∃ B : ℝ, ∀ t : ℝ, 0 ≤ t → ‖mfderiv I I (g (-t)) x v‖ ≤ B := by
+  have := S.reverse.mem_stable_sup_span_iff_exists_bound h.reverse hx v
+  rwa [reverse_stable, Flow.generator_reverse, ← Set.neg_singleton, Submodule.span_neg,
+    Flow.coe_reverse] at this
+
+/-- **Characterisation of `E^u`.** A tangent vector at `x ∈ Λ` is unstable exactly when
+`|Dg^(−t) v| → 0` as `t → ∞`. -/
+theorem mem_unstable_iff_tendsto_norm_mfderiv (h : IsFlowHyperbolicSet I g Λ) {x : M}
+    (hx : x ∈ Λ) (v : TangentSpace I x) :
+    v ∈ S.unstable x ↔ Tendsto (fun t : ℝ ↦ ‖mfderiv I I (g (-t)) x v‖) atTop (𝓝 0) := by
+  rw [← reverse_stable, S.reverse.mem_stable_iff_tendsto_norm_mfderiv h.reverse hx v,
+    Flow.coe_reverse]
+
+/-- **Uniqueness of the unstable subspaces.** Two hyperbolic splittings of a flow have the same
+unstable subspace at a point of both hyperbolic sets. -/
+theorem unstable_eq_at {Λ' : Set M} (T : FlowHyperbolicSplitting I g Λ')
+    (h : IsFlowHyperbolicSet I g Λ) (h' : IsFlowHyperbolicSet I g Λ') {x : M} (hx : x ∈ Λ)
+    (hx' : x ∈ Λ') : S.unstable x = T.unstable x := by
+  simpa only [reverse_stable] using S.reverse.stable_eq_at T.reverse h.reverse h'.reverse hx hx'
+
+/-- Two hyperbolic splittings of a flow over the same hyperbolic set have the same unstable
+subspaces. -/
+theorem unstable_eq (T : FlowHyperbolicSplitting I g Λ) (h : IsFlowHyperbolicSet I g Λ) :
+    S.unstable = T.unstable := by
+  funext x
+  simpa only [reverse_stable] using congrFun (S.reverse.stable_eq T.reverse h.reverse) x
+
+/-- Two hyperbolic splittings of a flow over the same hyperbolic set with the same constants are
+equal: the subspaces themselves are determined by the flow. -/
+theorem eq_of_C_rate_eq (T : FlowHyperbolicSplitting I g Λ) (h : IsFlowHyperbolicSet I g Λ)
+    (hC : S.C = T.C) (hrate : S.rate = T.rate) : S = T :=
+  ext hC hrate (fun _ hx ↦ S.stable_eq_at T h h hx hx) fun _ hx ↦ S.unstable_eq_at T h h hx hx
 
 end TauCeti.FlowHyperbolicSplitting

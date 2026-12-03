@@ -109,6 +109,18 @@ theorem dual_map_app_apply {F G : ModCat.{w} C} (α : F ⟶ G) (X : Cᵒᵖᵒ�
     ConcreteCategory.comp_apply] using! ConcreteCategory.congr_hom
       (NatTrans.congr_app ((dualCompInclusionIso R E).hom.naturality α.op) X) g
 
+/-- Two additive maps into a value of the dual agree when the linear maps they produce agree on
+every element of the corresponding lifted value. -/
+theorem dual_obj_obj_hom_ext {F : ModCat.{w} C} {X : Cᵒᵖᵒᵖ} {A : AddCommGrpCat.{w}}
+    {f g : A ⟶ ((dual R E).obj (op F)).obj.obj X}
+    (h : ∀ (x : A) (y : F.moduleObj R X.unop),
+      (dualValueIso R E F X).hom (f x) y = (dualValueIso R E F X).hom (g x) y) : f = g := by
+  apply AddCommGrpCat.ext
+  intro x
+  apply (AddCommGrpCat.mono_iff_injective _).mp
+    (inferInstance : Mono (dualValueIso R E F X).hom)
+  exact ModuleCat.hom_ext (LinearMap.ext (h x))
+
 instance : (dual (C := C) R E).Additive := by
   have h : (Functor.opHom Cᵒᵖ (ModuleCat.{w} R)).Additive :=
     ⟨fun {F G} α β ↦ by

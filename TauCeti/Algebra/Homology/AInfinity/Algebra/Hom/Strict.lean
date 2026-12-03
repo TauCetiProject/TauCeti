@@ -133,7 +133,7 @@ theorem map_mem_iff_of_bijective (f : AInfinityStrictHom AA BB) (hf : Function.B
   have he : LinearMap.IsHomogeneous e.toLinearMap AA.grading.piece BB.grading.piece 0 :=
     f.isHomogeneous
   have hea := he.linearEquiv_symm.map_mem (x := e a) ha
-  rwa [add_zero, LinearEquiv.coe_coe, LinearEquiv.symm_apply_apply] at hea
+  rwa [add_zero, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply] at hea
 
 /-- The underlying linear map of a strict morphism is homogeneous of degree zero for the gradings
 shifted by `c`; the case `c = 1` is the suspended grading of the bar construction. -/

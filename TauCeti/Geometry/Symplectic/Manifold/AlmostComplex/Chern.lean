@@ -515,14 +515,9 @@ theorem Tames.torusClutchingNumber_eq (hJ : σ.Tames J) (hK : σ.Tames K) (n m :
     (u : C(Fin 2 → unitInterval, M)) (hR : ∀ t, u ![1, t] = u ![0, t])
     (hT : ∀ s, u ![s, 1] = u ![s, 0]) :
     torusClutchingNumber G' (K.toContMDiff m).toContinuousComplexStructure.Fiber u =
-      torusClutchingNumber G (J.toContMDiff n).toContinuousComplexStructure.Fiber u := by
-  -- The complex-linear part of the identity is an isomorphism `(TM, J) ≃ (TM, K)`.
-  have hKJ : ∀ y (v : TangentSpace I y), (K.toContMDiff m).toContinuousComplexStructure y
-      ((J.toContMDiff n).toContinuousComplexStructure y v) = v → v = 0 :=
-    fun _ _ ↦ hJ.eq_zero_of_apply_apply_eq hK n m
-  simpa using torusClutchingNumber_map_of_continuousLinearEquiv (ContinuousMap.id M)
-    (Bundle.ContinuousComplexStructure.complexLinearPartEquiv hKJ)
-    (Bundle.ContinuousComplexStructure.continuous_complexLinearPartEquiv hKJ G G') u hR hT
+      torusClutchingNumber G (J.toContMDiff n).toContinuousComplexStructure.Fiber u :=
+  Bundle.ContinuousComplexStructure.torusClutchingNumber_fiber_eq
+    (fun _ _ ↦ hJ.eq_zero_of_apply_apply_eq hK n m) G G' u hR hT
 
 /-- **An anti-symplectic diffeomorphism homotopic to the identity kills the first Chern number on
 tori.** If a diffeomorphism `h` of `M` pulls `σ` back to `-σ` and is homotopic to the identity,

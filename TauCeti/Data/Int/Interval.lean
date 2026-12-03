@@ -12,6 +12,7 @@ public import Mathlib.Data.Int.Interval
 public import Mathlib.Data.Set.Card
 import Mathlib.Algebra.Order.Group.Defs
 import Mathlib.Algebra.Order.Group.Int
+import Mathlib.Data.Finset.Max
 
 /-!
 # Integer intervals: translation boundaries and absolute-value balls
@@ -20,6 +21,14 @@ The symmetric interval `[-n, n]` has `2 n + 1` elements (`Int.card_Icc_neg_natCa
 Translating a finite integer interval by `k` changes at most `2 * k.natAbs` of its elements.
 This bound is independent of the endpoints, including when the interval is empty. It gives
 vanishing relative boundary for intervals whose lengths tend to infinity.
+
+A function invariant under adjacent integer steps on an interval is constant there
+(`TauCeti.eq_of_forall_eq_add_one`). With zero extension from the intersection of two intervals,
+`TauCeti.eq_ite_of_forall_eq_add_one` also describes when this constant must vanish.
+
+`Finset.cast_card_le_of_forall_sub_le` bounds the cardinality of a finite integer set by one
+plus an upper bound on its diameter, including when that bound is measured in an ordered
+additive group with an integer cast.
 
 For a cutoff `Y` in an ordered ring with a floor, the integers `c` with `|c| < Y` form the
 interval `(-⌈Y⌉, ⌈Y⌉)` (`TauCeti.setOf_abs_intCast_lt_eq_Ioo`, with the membership form
@@ -75,7 +84,64 @@ theorem card_Icc_neg_natCast_natCast (n : ℕ) : #(Icc (-(n : ℤ)) n) = 2 * n +
 
 end Int
 
+/-- A finite set of integers whose pairwise differences are at most `d` has at most `d + 1`
+elements. -/
+theorem Finset.cast_card_le_of_forall_sub_le {R : Type*} [AddCommGroupWithOne R] [PartialOrder R]
+    [AddLeftMono R] [ZeroLEOneClass R] (s : Finset ℤ) {d : R} (hd : -1 ≤ d)
+    (h : ∀ m ∈ s, ∀ n ∈ s, m ≤ n → (n : R) - m ≤ d) : (#s : R) ≤ d + 1 := by
+  obtain rfl | hs := s.eq_empty_or_nonempty
+  · simpa using add_le_add_left hd 1
+  have hlo := s.isLeast_min' hs
+  have hhi := s.isGreatest_max' hs
+  have hcard := card_le_card (t := Icc (s.min' hs) (s.max' hs))
+    (fun n hn ↦ mem_Icc.mpr ⟨hlo.2 hn, hhi.2 hn⟩)
+  have hendpoints : s.min' hs ≤ s.max' hs + 1 := by
+    have := hlo.2 hhi.1
+    omega
+  have hcast : (#s : ℤ) ≤ (#(Icc (s.min' hs) (s.max' hs)) : ℤ) := by exact_mod_cast hcard
+  rw [Int.card_Icc_of_le _ _ hendpoints] at hcast
+  have hspan := h _ hlo.1 _ hhi.1 (hlo.2 hhi.1)
+  calc
+    (#s : R) ≤ (s.max' hs : R) + 1 - s.min' hs := by
+      simpa only [Int.cast_natCast, Int.cast_add, Int.cast_one, Int.cast_sub] using
+        (Int.cast_mono (R := R) hcast)
+    _ = (s.max' hs : R) - s.min' hs + 1 := add_sub_right_comm ..
+    _ ≤ d + 1 := add_le_add_left hspan 1
+
 namespace TauCeti
+
+/-- A function on the integers which is invariant under the step `a ↦ a + 1` throughout the
+window `[lo, hi]` is constant on that window. -/
+theorem eq_of_forall_eq_add_one {α : Sort*} {φ : ℤ → α} {lo hi : ℤ}
+    (h : ∀ a, lo ≤ a → a < hi → φ a = φ (a + 1)) {a : ℤ} (hlo : lo ≤ a) (hhi : a ≤ hi) :
+    φ a = φ lo := by
+  induction a, hlo using Int.leInduction with
+  | base => rfl
+  | succ a ha ih => rw [← h a ha (by omega), ih (by omega)]
+
+/-- A function on the integers which vanishes outside `[t, u] ∩ [s + 1, v + 1]` and is invariant
+under the step `b ↦ b + 1` at every `b ∈ [t, u] ∩ [s, v]` is constant on `[t, v + 1]` when
+`s < t ≤ v + 1 ≤ u`, and vanishes identically otherwise. -/
+theorem eq_ite_of_forall_eq_add_one {α : Type*} [Zero α] {φ : ℤ → α} {s v t u : ℤ}
+    (hsupp : ∀ b, φ b ≠ 0 → (t ≤ b ∧ b ≤ u) ∧ s ≤ b - 1 ∧ b - 1 ≤ v)
+    (hstep : ∀ b, t ≤ b → b ≤ u → s ≤ b → b ≤ v → φ b = φ (b + 1)) (a : ℤ) :
+    φ a = if (s < t ∧ t ≤ v + 1 ∧ v < u) ∧ (t ≤ a ∧ a ≤ u) ∧ s ≤ a - 1 ∧ a - 1 ≤ v then φ t
+      else 0 := by
+  -- `φ` is constant on the window `[max s t, min u v + 1]`.
+  have hconst : ∀ b, max s t ≤ b → b ≤ min u v + 1 → φ b = φ (max s t) := fun b ↦
+    eq_of_forall_eq_add_one fun c hc hc' ↦ hstep c (by omega) (by omega) (by omega) (by omega)
+  split_ifs with h
+  · rw [hconst a (by omega) (by omega), max_eq_right (by omega)]
+  · -- If `φ a ≠ 0` then `a` lies in the window, at one of whose ends `φ` vanishes: at `s` when
+    -- `t ≤ s`, and at `u + 1` when `u ≤ v`.
+    by_contra ha
+    have := hsupp a ha
+    have hz : ∃ z, max s t ≤ z ∧ z ≤ min u v + 1 ∧ φ z = 0 := by
+      by_cases hst : t ≤ s
+      · exact ⟨s, by omega, by omega, by_contra fun hz ↦ by have := hsupp s hz; omega⟩
+      · exact ⟨u + 1, by omega, by omega, by_contra fun hz ↦ by have := hsupp (u + 1) hz; omega⟩
+    obtain ⟨z, hz₁, hz₂, hz₃⟩ := hz
+    exact ha (by rw [hconst a (by omega) (by omega), ← hconst z hz₁ hz₂, hz₃])
 
 /-- **The only integer in `(q - 1, q]` is `q`**, in any strictly ordered ring. -/
 theorem intCast_mem_Ioc_sub_one_iff {K : Type*} [Ring K] [LinearOrder K] [IsStrictOrderedRing K]

@@ -137,6 +137,19 @@ theorem map_surjective (n : ℕ) (f : A →+* B) (hf : Function.Surjective f) :
   obtain ⟨x, rfl⟩ := WittVector.map_surjective f hf x
   exact ⟨WittVector.truncate n x, map_wittVector_truncate n f x⟩
 
+/-- Coefficient change commutes with truncation between finite lengths. -/
+@[simp]
+theorem map_truncate {m n : ℕ} (h : n ≤ m) (f : A →+* B) (x : TruncatedWittVector p m A) :
+    map n f (truncate h x) = truncate h (map m f x) := by
+  obtain ⟨x, rfl⟩ := WittVector.truncate_surjective (p := p) m A x
+  simp only [map_wittVector_truncate, truncate_wittVector_truncate]
+
+/-- Truncation from length `n` to length `n` is the identity. -/
+@[simp]
+theorem truncate_refl (n : ℕ) : truncate (le_refl n) = RingHom.id (TruncatedWittVector p n A) := by
+  ext x i
+  simp only [coeff_truncate, Fin.castLE_refl, RingHom.id_apply]
+
 /-- The Witt vector Frobenius of `W(A)` descends to `TruncatedWittVector.map n (frobenius A p)` on
 `W_n(A)` for `A` of characteristic `p`. -/
 theorem map_frobenius_wittVector_truncate [CharP A p] (n : ℕ) (x : WittVector p A) :
@@ -215,6 +228,25 @@ theorem constantCoeff_surjective :
     Function.Surjective (constantCoeff : TruncatedWittVector p n A → A) := fun r ↦ by
   obtain ⟨x, rfl⟩ := WittVector.constantCoeff_surjective p r
   exact ⟨WittVector.truncate n x, constantCoeff_wittVector_truncate x⟩
+
+variable (p A) in
+/-- Witt vectors of length one are the coefficient ring: the zeroth coordinate is a ring
+isomorphism `W₁(A) ≃+* A`. -/
+def oneEquiv : TruncatedWittVector p 1 A ≃+* A :=
+  RingEquiv.ofBijective constantCoeff
+    ⟨fun x y h ↦ ext fun i ↦ by
+      rwa [Subsingleton.elim i 0, ← constantCoeff_apply, ← constantCoeff_apply],
+      constantCoeff_surjective⟩
+
+@[simp]
+theorem oneEquiv_apply (x : TruncatedWittVector p 1 A) : oneEquiv p A x = x.coeff 0 :=
+  constantCoeff_apply x
+
+/-- The inverse of `oneEquiv` sends `a` to the Witt vector of length one with zeroth coordinate
+`a`. -/
+@[simp]
+theorem oneEquiv_symm_apply_coeff (a : A) : ((oneEquiv p A).symm a).coeff 0 = a := by
+  rw [← oneEquiv_apply, RingEquiv.apply_symm_apply]
 
 variable [CharP A p]
 
