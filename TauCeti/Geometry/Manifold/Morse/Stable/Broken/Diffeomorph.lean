@@ -202,7 +202,8 @@ image under `σ` of the Moore path of `w`. -/
 theorem morseLevelPath_comp (w : hX.morseBrokenTrajectoryRecords p r c)
     {w' : hX'.morseBrokenTrajectoryRecords (σ p) (σ r) c} (hw' : (w' : ι → M') = σ ∘ w) :
     hX'.morseLevelPath hf hdense w' =
-      (hX.morseLevelPath ((isMorse_comp_diffeomorph_iff σ).2 hf) hdense w).map σ :=
+      (hX.morseLevelPath ((isMorse_comp_diffeomorph_iff σ).2 hf) hdense w).map
+        σ.toHomeomorph.toContinuousMap :=
   MoorePath.ext (by rw [length_morseLevelPath, MoorePath.length_map, length_morseLevelPath]; rfl)
     fun t ↦ by
       rw [morseLevelPath_apply, MoorePath.map_apply, morseLevelPath_apply, hw',

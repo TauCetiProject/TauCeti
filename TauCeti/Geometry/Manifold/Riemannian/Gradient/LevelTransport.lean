@@ -44,7 +44,13 @@ levels, the time-one map is a `G`-equivariant diffeomorphism `μ⁻¹(c₀) ≃ 
 `μ⁻¹(c₁)` composed with this diffeomorphism
 (`TauCeti.Manifold.exists_equivariant_diffeomorph_levels`). This homotopy is the input of the
 Duistermaat–Heckman variation of reduced forms
-(`TauCeti.SmoothTwoForm.IsMomentMap.homotopyOperator_mpullback_apply_eq_neg`).
+(`TauCeti.SmoothTwoForm.IsMomentMap.homotopyOperator_mpullback_apply_eq_neg`). For a moment map
+read in a basis of its Lie algebra, with the levels presented as images of equivariant smooth
+embeddings, the same restriction is
+`TauCeti.SmoothTwoForm.IsMomentMap.exists_equivariant_diffeomorph_and_homotopy`, and for the
+regular levels themselves `exists_equivariant_diffeomorph_levelSubMulAction_and_homotopy` in the
+namespace `TauCeti.SmoothTwoForm.IsEquivariantMomentMap`, both in
+`TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.LevelFlow`.
 
 The flow is that of the vector field `V = ρ(μ) gradientLift I μ (c₁ - c₀)`: the gradient lift of
 the direction `c₁ - c₀` (`TauCeti.Manifold.gradientLift`), cut off by a smooth bump `ρ` on `F`

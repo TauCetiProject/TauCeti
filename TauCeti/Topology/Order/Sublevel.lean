@@ -353,7 +353,7 @@ theorem sublevelHomeomorphUniv_symm_apply {X β : Type*} [TopologicalSpace X] [L
 @[simp]
 theorem coe_sublevelHomeomorphUniv_comp_sublevelInclusion {X β : Type*} [TopologicalSpace X]
     [Preorder β] {f : X → β} {a b : β} (hab : a ≤ b) (hfb : ∀ x, f x ≤ b) :
-    ContinuousMap.comp (sublevelHomeomorphUniv hfb : C({x | f x ≤ b}, X))
+    ContinuousMap.comp (sublevelHomeomorphUniv hfb).toContinuousMap
         (sublevelInclusion f a b hab) =
       ContinuousMap.subtypeVal {x | f x ≤ a} :=
   (rfl)
@@ -516,14 +516,17 @@ induced by a homeomorphism `σ : X ≃ₜ X'`, with inverse induced by `σ.symm`
 @[expose, simps]
 def sublevelPairIsoOfHomeomorph (σ : X ≃ₜ X') (f' : X' → β) {a b : β} (hab : a ≤ b) :
     sublevelPair (f' ∘ σ) hab ≅ sublevelPair f' hab where
-  hom := sublevelPairMap (σ : C(X, X')) (fun _ ↦ le_rfl) hab
-  inv := sublevelPairMap (σ.symm : C(X', X)) (fun _ ↦ by simp) hab
+  hom := sublevelPairMap σ.toContinuousMap (fun _ ↦ le_rfl) hab
+  inv := sublevelPairMap σ.symm.toContinuousMap (fun _ ↦ by simp) hab
   hom_inv_id := by
-    rw [← sublevelPairMap_comp, ← sublevelPairMap_id]
+    refine (sublevelPairMap_comp (f'' := f' ∘ σ) _ _ _ (fun _ ↦ by simp) hab).symm.trans ?_
+    rw [← sublevelPairMap_id]
     congr 1
     exact σ.symm_comp_toContinuousMap
   inv_hom_id := by
-    rw [← sublevelPairMap_comp, ← sublevelPairMap_id]
+    refine (sublevelPairMap_comp (f' := f' ∘ σ) _ (fun _ ↦ by simp) _ (fun _ ↦ le_rfl)
+      hab).symm.trans ?_
+    rw [← sublevelPairMap_id]
     congr 1
     exact σ.toContinuousMap_comp_symm
 

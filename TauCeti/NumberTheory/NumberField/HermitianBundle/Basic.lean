@@ -526,7 +526,7 @@ theorem form_toLinearMap_baseChange (e : IsometryEquiv h h') (σ : K →+* ℂ)
     | add v₁ v₂ h₁ h₂ => simp only [map_add, h₁, h₂]
     | tmul d y =>
       rw [LinearMap.baseChange_tmul, LinearMap.baseChange_tmul, h'.form_tmul_tmul,
-        h.form_tmul_tmul, LinearEquiv.coe_coe, e.form_tmul]
+        h.form_tmul_tmul, LinearEquiv.coe_toLinearMap, e.form_tmul]
 
 theorem norm_toLinearMap_baseChange (e : IsometryEquiv h h') (σ : K →+* ℂ)
     (u : Codomain σ ⊗[𝓞 K] E) :

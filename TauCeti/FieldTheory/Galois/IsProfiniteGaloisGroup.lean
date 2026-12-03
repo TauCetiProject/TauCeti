@@ -194,7 +194,8 @@ theorem exists_apply_smul_eq_of_comp_algebraMap_eq {Ω' : Type*} [Field Ω'] (j 
     ∃ g : Γ, ∀ x : Ω, j (g • x) = j' x := by
   algebraize [j, j.comp (algebraMap K Ω)]
   obtain ⟨σ, hσ⟩ :=
-    (Normal.algHomEquivAut K Ω' Ω).symm.surjective ⟨j', RingHom.ext_iff.mp h_agree.symm⟩
+    (Normal.algHomEquivAut K Ω' Ω).symm.surjective
+      { toRingHom := j', commutes' := RingHom.ext_iff.mp h_agree.symm }
   obtain ⟨g, rfl⟩ := toAlgAut_surjective Γ K Ω σ
   exact ⟨g, fun x ↦ DFunLike.congr_fun hσ x⟩
 
