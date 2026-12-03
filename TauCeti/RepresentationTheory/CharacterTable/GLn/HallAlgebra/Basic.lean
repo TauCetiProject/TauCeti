@@ -9,7 +9,7 @@ public import Mathlib.Algebra.BigOperators.Finprod
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.Basic.Complex.Basic
 public import TauCeti.LinearAlgebra.Matrix.SimilarityClass
-public import TauCeti.RepresentationTheory.CharacterTable.ClassFunction
+public import TauCeti.RepresentationTheory.CharacterTable.ClassFunction.Basic
 import Mathlib.Algebra.Ring.GeomSum
 import Mathlib.FieldTheory.Finite.Basic
 import Mathlib.LinearAlgebra.Dual.Lemmas
