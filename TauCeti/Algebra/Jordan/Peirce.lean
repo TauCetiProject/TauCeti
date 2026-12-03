@@ -198,6 +198,18 @@ spaces of eigenvalue `1`, `⅟2` and `0`. -/
 def peirceSpaces (c : J) : Fin 3 → Submodule R J :=
   ![peirceSpace R c 1, peirceSpace R c ⅟(2 : R), peirceSpace R c 0]
 
+/-- The Peirce piece of index `0` is the `1`-space. -/
+@[simp]
+theorem peirceSpaces_zero (c : J) : peirceSpaces R c 0 = peirceSpace R c 1 := (rfl)
+
+/-- The Peirce piece of index `1` is the half-space. -/
+@[simp]
+theorem peirceSpaces_one (c : J) : peirceSpaces R c 1 = peirceSpace R c ⅟(2 : R) := (rfl)
+
+/-- The Peirce piece of index `2` is the `0`-space. -/
+@[simp]
+theorem peirceSpaces_two (c : J) : peirceSpaces R c 2 = peirceSpace R c 0 := (rfl)
+
 /-- The three Peirce spaces form an independent family of submodules, even without idempotence. -/
 theorem peirceSpaces_iSupIndep (c : J) : iSupIndep (peirceSpaces R c) := by
   simp only [peirceSpaces, iSupIndep_fin_three, Matrix.cons_val_zero, Matrix.cons_val_one,
@@ -298,9 +310,15 @@ theorem isInternal_peirceSpaces {c : J} (hc : c * c = c) :
   refine top_unique fun y _ ↦ ?_
   rw [← peirceOne_add_peirceHalf_add_peirceZero (R := R) c y]
   refine add_mem (add_mem ?_ ?_) ?_
-  · exact Submodule.mem_iSup_of_mem 0 (peirceOne_mem_peirceSpace hc y)
-  · exact Submodule.mem_iSup_of_mem 1 (peirceHalf_mem_peirceSpace hc y)
-  · exact Submodule.mem_iSup_of_mem 2 (peirceZero_mem_peirceSpace hc y)
+  · refine Submodule.mem_iSup_of_mem 0 ?_
+    rw [peirceSpaces_zero]
+    exact peirceOne_mem_peirceSpace hc y
+  · refine Submodule.mem_iSup_of_mem 1 ?_
+    rw [peirceSpaces_one]
+    exact peirceHalf_mem_peirceSpace hc y
+  · refine Submodule.mem_iSup_of_mem 2 ?_
+    rw [peirceSpaces_two]
+    exact peirceZero_mem_peirceSpace hc y
 
 /-- The Peirce decomposition at an idempotent `c`, as an internal grading by `Fin 3`. -/
 noncomputable def peirceGrading {c : J} (hc : c * c = c) : InternalGrading R J (Fin 3) :=
@@ -312,15 +330,16 @@ theorem peirceGrading_piece {c : J} (hc : c * c = c) :
     (peirceGrading (R := R) hc).piece = peirceSpaces R c := (rfl)
 
 /-- The homogeneous components of the Peirce grading are the three projection polynomials. -/
+@[simp]
 theorem coe_decompose_peirceGrading {c : J} (hc : c * c = c) (y : J) (i : Fin 3) :
     (DirectSum.decompose (peirceGrading (R := R) hc).piece y i : J) =
       ![peirceOne R c y, peirceHalf R c y, peirceZero R c y] i := by
-  have h0 : peirceOne R c y ∈ (peirceGrading (R := R) hc).piece 0 :=
-    peirceOne_mem_peirceSpace hc y
-  have h1 : peirceHalf R c y ∈ (peirceGrading (R := R) hc).piece 1 :=
-    peirceHalf_mem_peirceSpace hc y
-  have h2 : peirceZero R c y ∈ (peirceGrading (R := R) hc).piece 2 :=
-    peirceZero_mem_peirceSpace hc y
+  have h0 : peirceOne R c y ∈ (peirceGrading (R := R) hc).piece 0 := by
+    rw [peirceGrading_piece, peirceSpaces_zero]; exact peirceOne_mem_peirceSpace hc y
+  have h1 : peirceHalf R c y ∈ (peirceGrading (R := R) hc).piece 1 := by
+    rw [peirceGrading_piece, peirceSpaces_one]; exact peirceHalf_mem_peirceSpace hc y
+  have h2 : peirceZero R c y ∈ (peirceGrading (R := R) hc).piece 2 := by
+    rw [peirceGrading_piece, peirceSpaces_two]; exact peirceZero_mem_peirceSpace hc y
   conv_lhs => rw [← peirceOne_add_peirceHalf_add_peirceZero (R := R) c y]
   simp only [DirectSum.decompose_add, DirectSum.add_apply, Submodule.coe_add]
   fin_cases i <;>
@@ -332,19 +351,19 @@ theorem coe_decompose_peirceGrading {c : J} (hc : c * c = c) (y : J) (i : Fin 3)
 theorem homogeneousComponent_peirceGrading_zero {c : J} (hc : c * c = c) :
     homogeneousComponent (peirceGrading (R := R) hc).piece 0 = peirceOne R c := by
   ext y
-  simpa using coe_decompose_peirceGrading hc y 0
+  simp
 
 /-- The half-space component of the Peirce grading is the `half` projection. -/
 theorem homogeneousComponent_peirceGrading_one {c : J} (hc : c * c = c) :
     homogeneousComponent (peirceGrading (R := R) hc).piece 1 = peirceHalf R c := by
   ext y
-  simpa using coe_decompose_peirceGrading hc y 1
+  simp
 
 /-- The `0`-space component of the Peirce grading is the `zero` projection. -/
 theorem homogeneousComponent_peirceGrading_two {c : J} (hc : c * c = c) :
     homogeneousComponent (peirceGrading (R := R) hc).piece 2 = peirceZero R c := by
   ext y
-  simpa using coe_decompose_peirceGrading hc y 2
+  simp
 
 /-- Multiplication by an element of either extreme Peirce space commutes with `L_c`. -/
 theorem mul_left_comm_of_mem_peirceSpace_one_or_zero {c x : J} (hc : c * c = c)
