@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.ODE.DiracSystem.WeylFunction
-import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
+import TauCeti.Analysis.SpecialFunctions.Hyperbolic
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Bounds
 import TauCeti.Examples.Analysis.ODE.DiracSystem.HermiteBiehler
 
@@ -147,10 +147,7 @@ theorem tendsto_inv_two_mul_im_mul_integral_norm_sq_diracFundamentalMatrix_zero_
       (‖diracFundamentalMatrix 0 s z 0 0‖ ^ 2 + ‖diracFundamentalMatrix 0 s z 1 0‖ ^ 2))⁻¹)
       atTop (𝓝 0) := by
   simp_rw [inv_two_mul_im_mul_integral_norm_sq_diracFundamentalMatrix_zero_potential z hz.ne']
-  have hsinh : Tendsto Real.sinh atTop atTop :=
-    tendsto_atTop_mono' atTop ((eventually_ge_atTop 0).mono fun x hx ↦ Real.self_le_sinh_iff.2 hx)
-      tendsto_id
-  refine tendsto_inv_atTop_zero.comp (hsinh.comp ?_)
+  refine tendsto_inv_atTop_zero.comp (Real.tendsto_sinh_atTop.comp ?_)
   exact (tendsto_id.const_mul_atTop' two_pos).atTop_mul_const hz
 
 end TauCeti.Examples.DiracWeylFunction
