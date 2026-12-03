@@ -130,33 +130,12 @@ abbrev LaxMonoidalFunctor.underlying (F : LaxMonoidalFunctor p q) :
 
 /-- **Lax monoidal functors are the maps over `N(Assoc^⊗)` preserving the coCartesian edges over
 inert maps.** -/
-def LaxMonoidalFunctor.equivInert [InnerFibration p] [InnerFibration q] :
+abbrev LaxMonoidalFunctor.equivInert [InnerFibration p] [InnerFibration q] :
     LaxMonoidalFunctor p q ≃ {f : {f : X ⟶ Y // f ≫ q = p} //
       ∀ ⦃x y : X _⦋0⦌⦄ (e : Edge x y), e.IsCoCartesian p →
         FinPointed.inert (e.map (p ≫ nerveMap Assoc.toFinPointed.{u})).edge.hom →
-          (e.map f.val).IsCoCartesian q} where
-  toFun F := ⟨⟨F.hom, F.hom_comp⟩, fun _ _ e he hinert ↦
-    F.isCoCartesian_map_of_inert (fun _ _ ↦ Assoc.isCoCartesian_of_inert) e he hinert⟩
-  invFun f := .ofInert (fun _ _ ↦ Assoc.isCoCartesian_of_inert) f.val.val f.val.property f.property
-  left_inv _ := InfinityOperad.HomOver.ext (InfinityOperad.HomOver.ofInert_hom _ _ _ _)
-  right_inv _ := Subtype.ext (Subtype.ext (InfinityOperad.HomOver.ofInert_hom _ _ _ _))
-
-/-- The preserving map of a lax monoidal functor is its underlying map. -/
-@[simp]
-lemma LaxMonoidalFunctor.equivInert_apply_val_val [InnerFibration p] [InnerFibration q]
-    (F : LaxMonoidalFunctor p q) : dsimp% (equivInert F).val.val = F.hom :=
-  (rfl)
-
-/-- The lax monoidal functor given by a map preserving the coCartesian edges over inert maps has
-that underlying map. -/
-@[simp]
-lemma LaxMonoidalFunctor.equivInert_symm_apply_hom [InnerFibration p] [InnerFibration q]
-    (f : {f : {f : X ⟶ Y // f ≫ q = p} //
-      ∀ ⦃x y : X _⦋0⦌⦄ (e : Edge x y), e.IsCoCartesian p →
-        FinPointed.inert (e.map (p ≫ nerveMap Assoc.toFinPointed.{u})).edge.hom →
-          (e.map f.val).IsCoCartesian q}) :
-    dsimp% (equivInert.symm f).hom = f.val.val :=
-  InfinityOperad.HomOver.ofInert_hom _ _ _ _
+          (e.map f.val).IsCoCartesian q} :=
+  InfinityOperad.HomOver.equivInert fun _ _ ↦ Assoc.isCoCartesian_of_inert
 
 end MonoidalQuasicategory
 

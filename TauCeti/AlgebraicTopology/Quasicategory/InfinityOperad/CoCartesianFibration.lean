@@ -34,7 +34,7 @@ An `O`-monoidal functor is a map over `O^⊗` preserving coCartesian edges, that
 `SSet.CoCartesianFunctor`. A lax `O`-monoidal functor is a map of `∞`-operads over `O^⊗`
 (`SSet.InfinityOperad.HomOver`). When every edge of `O^⊗` over an inert map is coCartesian, as for
 the associative operad, the lax `O`-monoidal functors are the maps over `O^⊗` preserving the
-`p`-coCartesian edges over inert maps (`SSet.InfinityOperad.HomOver.ofInert`), so that
+`p`-coCartesian edges over inert maps (`SSet.InfinityOperad.HomOver.equivInert`), so that
 `O`-monoidal functors are lax `O`-monoidal (`SSet.CoCartesianFunctor.toHomOver`).
 
 ## Main definitions
@@ -43,6 +43,8 @@ the associative operad, the lax `O`-monoidal functors are the maps over `O^⊗` 
   `∞`-operads over `q : O^⊗ ⟶ N(Fin_*)`.
 * `SSet.InfinityOperad.HomOver q p p'`: maps of `∞`-operads over `O^⊗`, with their identities,
   composites and induced maps of fibres.
+* `SSet.InfinityOperad.HomOver.equivInert`: if every edge of `O^⊗` over an inert map is coCartesian,
+  these are the maps over `O^⊗` preserving the coCartesian edges over inert maps.
 * `SSet.CoCartesianFunctor.toHomOver`: the lax `O`-monoidal functor underlying an `O`-monoidal one.
 
 ## Main results
@@ -255,6 +257,34 @@ lemma ofInert_hom [InnerFibration p] (f : X ⟶ Y) (hf : f ≫ p' = p)
     (ofInert hq f hf H).hom = f :=
   (rfl)
 
+/-- **Lax `O`-monoidal functors are the maps over `O^⊗` preserving the coCartesian edges over inert
+maps**, if every edge of `O^⊗` over an inert map is coCartesian. -/
+def equivInert [InnerFibration p] [InnerFibration p'] :
+    HomOver q p p' ≃ {f : {f : X ⟶ Y // f ≫ p' = p} //
+      ∀ ⦃x y : X _⦋0⦌⦄ (e : Edge x y), e.IsCoCartesian p →
+        FinPointed.inert (e.map (p ≫ q)).edge.hom → (e.map f.val).IsCoCartesian p'} where
+  toFun F := ⟨⟨F.hom, F.hom_comp⟩, fun _ _ e he hinert ↦
+    F.isCoCartesian_map_of_inert hq e he hinert⟩
+  invFun f := ofInert hq f.val.val f.val.property f.property
+  left_inv _ := HomOver.ext (ofInert_hom hq _ _ _)
+  right_inv f := Subtype.ext (Subtype.ext (ofInert_hom hq f.val.val f.val.property f.property))
+
+/-- The preserving map of a map of `∞`-operads over `O^⊗` is its underlying map. -/
+@[simp]
+lemma equivInert_apply_val_val [InnerFibration p] [InnerFibration p'] (F : HomOver q p p') :
+    dsimp% (equivInert hq F).val.val = F.hom :=
+  (rfl)
+
+/-- The map of `∞`-operads over `O^⊗` given by a map preserving the coCartesian edges over inert
+maps has that underlying map. -/
+@[simp]
+lemma equivInert_symm_apply_hom [InnerFibration p] [InnerFibration p']
+    (f : {f : {f : X ⟶ Y // f ≫ p' = p} //
+      ∀ ⦃x y : X _⦋0⦌⦄ (e : Edge x y), e.IsCoCartesian p →
+        FinPointed.inert (e.map (p ≫ q)).edge.hom → (e.map f.val).IsCoCartesian p'}) :
+    dsimp% ((equivInert hq).symm f).hom = f.val.val :=
+  ofInert_hom hq f.val.val f.val.property f.property
+
 end
 
 end HomOver
@@ -277,11 +307,11 @@ lemma toHomOver_hom (F : CoCartesianFunctor p p') : (F.toHomOver hq).hom = F.hom
   (rfl)
 
 @[simp]
-lemma id_toHomOver : (CoCartesianFunctor.id p).toHomOver hq = .id q p :=
+lemma toHomOver_id : (CoCartesianFunctor.id p).toHomOver hq = .id q p :=
   InfinityOperad.HomOver.ext (by simp)
 
 @[simp]
-lemma comp_toHomOver [InnerFibration p'] (F : CoCartesianFunctor p p')
+lemma toHomOver_comp [InnerFibration p'] (F : CoCartesianFunctor p p')
     (G : CoCartesianFunctor p' p'') :
     (F.comp G).toHomOver hq = (F.toHomOver hq).comp (G.toHomOver hq) :=
   InfinityOperad.HomOver.ext (by simp)

@@ -14,8 +14,9 @@ import TauCeti.AlgebraicTopology.SimplicialSet.AnodyneExtensions.LeftRight.Slice
 
 Let `p : X ⟶ S` be an inner fibration, `r : S ⟶ Z` a map and `f` an edge of `X` whose image `p f`
 is `r`-Cartesian. If `f` is `(p ≫ r)`-Cartesian, then it is `p`-Cartesian. With
-`SSet.Edge.IsCartesian.comp`, this says that the `p`-Cartesian edges over `r`-Cartesian edges are
-exactly the `(p ≫ r)`-Cartesian ones. The coCartesian statement follows by passing to opposites.
+`SSet.Edge.IsCartesian.comp`, this says that an edge `f` whose image `p f` is `r`-Cartesian is
+`p`-Cartesian exactly when it is `(p ≫ r)`-Cartesian. The coCartesian statement follows by passing
+to opposites.
 
 For a coCartesian fibration `p : C^⊗ ⟶ O^⊗` over an `∞`-operad, this compares the `p`-coCartesian
 edges with the edges that are coCartesian over `N(Fin_*)`.
