@@ -274,7 +274,7 @@ theorem exists_bounded_lipschitzWith_extension_of_cutoff [DecidableEq ι] {X : T
     rw [Real.coe_toNNReal B hB] at hnorm
     exact (hnorm x).trans (add_le_add hC le_rfl)
   · intro x hx
-    have hχ1 : χ x = 1 := hx.2
+    have hχ1 : χ x = 1 := Set.mem_singleton_iff.mp (Set.mem_preimage.mp hx.2)
     simp [a', hχ1, hab hx.1]
 
 /-- **A uniformly elliptic field, Lipschitz up to part of the boundary, agrees near a compact set

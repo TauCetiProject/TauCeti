@@ -146,7 +146,7 @@ theorem disjoint_mulTSupport_iff_eventuallyEq {Y M : Type*} [TopologicalSpace Y]
 /-- The set where a function equals one lies in its topological support. -/
 theorem preimage_one_subset_tsupport {Y M : Type*} [TopologicalSpace Y] [Zero M] [One M]
     [NeZero (1 : M)] (χ : Y → M) : χ ⁻¹' {1} ⊆ tsupport χ :=
-  fun x hx => subset_tsupport χ <| by simp [show χ x = 1 from hx]
+  fun x hx => subset_tsupport χ <| by simp [Set.mem_singleton_iff.mp (Set.mem_preimage.mp hx)]
 
 open scoped Topology in
 /-- A function whose topological support lies in `Set.Ioi a` vanishes near every point `r ≤ a`. -/

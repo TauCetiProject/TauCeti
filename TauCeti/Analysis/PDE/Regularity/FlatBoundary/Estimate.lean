@@ -63,13 +63,13 @@ private theorem norm_le_localizedForcing_of_ae_eq_indicator {M N : ℝ} {L : ℝ
     simpa only [dist_eq_norm] using hL.dist_le_mul x y
   have hN₀ := (abs_nonneg _).trans (hψN 0)
   have hM₀ := (norm_nonneg (matrixBilinearForm (a 0))).trans (hM 0)
-  have hD₀ := (norm_nonneg _).trans (hD 0)
   refine (norm_le_of_ae_eq_indicator_localizedForcing hΩH hM hK.continuous hψ hψN hgradN hD
     hg).trans ?_
+  -- Split the coefficient of `‖u‖` so that the two sides have the same shape for `gcongr`.
   rw [add_mul, ← add_assoc]
-  exact add_le_add
-    (add_le_add_right (mul_le_mul_of_nonneg_left (W1p.norm_gradient_le u) (by positivity)) _)
-    (mul_le_mul_of_nonneg_left (W1p.norm_value_le u) hD₀)
+  gcongr
+  · exact W1p.norm_gradient_le u
+  · exact W1p.norm_value_le u
 
 private theorem exists_norm_le_cutoff_restrictL_of_mapsTo (hν : ν ≠ 0)
     (hH : ∀ τ, ⟪τ, ν⟫_ℝ = 0 → ∀ t : ℝ, MapsTo (· + t • τ) H H) (hΩH : Omega ≤ H) (hVΩ : V ≤ Omega)

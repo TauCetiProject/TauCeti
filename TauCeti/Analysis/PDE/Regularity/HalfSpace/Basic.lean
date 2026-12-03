@@ -625,10 +625,8 @@ theorem UniformlyEllipticOn.exists_lowerOrder_eq_and_norm_le_of_mapsTo (hν : ν
     refine (hGnorm i j).trans ?_
     have hb (k : ι) : ‖b k‖ = 1 := by simp [b]
     rw [hb, hb, one_mul, one_mul]
-    have hfactor : 0 ≤ (Fintype.card ι + 2 : ℝ) ^ 2 * (1 + Lam / lam) := by positivity
-    exact mul_le_mul_of_nonneg_left
-      (div_le_div_of_nonneg_right (add_le_add_right (mul_le_mul_of_nonneg_left
-        (W1p.norm_gradient_le (u : W1p mu Omega 2)) K.coe_nonneg) _) ha.pos.le) hfactor
+    gcongr
+    exact W1p.norm_gradient_le _
   refine ⟨U, hU, ?_⟩
   calc
     ‖U‖ ≤ ‖Wkp.lowerOrder 1 U‖ + ‖Wkp.iteratedGradient 1 U‖ :=
