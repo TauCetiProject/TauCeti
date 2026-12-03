@@ -33,7 +33,7 @@ universe u v w
 
 namespace TauCeti.Symplectic.Product
 
-open FiniteTypeCommHopfAlgCat (smooth_iteratedTensorProduct)
+open FiniteTypeCommHopfAlgCat (smooth_piTensorProduct)
 
 /-- Centrality of the projected matrix subgroup is centrality of the coordinate morphism's image. -/
 private theorem map_eval_matrixSubgroup_le_center_iff
@@ -49,6 +49,14 @@ private theorem map_eval_matrixSubgroup_le_center_iff
   rw [← Subgroup.map_center_eq e]
   exact Subgroup.map_le_map_iff_of_injective e.injective
 
+/-- A normal closed subgroup gives a normal subgroup of matrix tuples over each value algebra. -/
+theorem matrixSubgroup_normal (k : Type u) [CommRing k] {ι : Type*} [Finite ι] (m : ι → ℕ)
+    (I : HopfIdeal k (coordinateHopfAlgebra k m)) (hn : I.IsNormal)
+    (A : Type v) [CommRing A] [Algebra k A] : (matrixSubgroup k m I A).Normal := by
+  rw [matrixSubgroup_def]
+  exact (CommHopfAlgCat.quotientPointsSubgroup_normal _ _ hn (CommAlgCat.of k A)).map _
+    (pointsMulEquiv k m A).surjective
+
 /-- A closed normal subgroup of a product of symplectic groups with noncentral projections at
 every positive-rank factor equals the whole group scheme. The projection hypothesis can be
 tested on points over any single algebraically closed extension of the base field. -/
@@ -62,15 +70,15 @@ private theorem eq_bot_of_geometric_projections
   let H := coordinateHopfAlgebra k m
   let S := CommHopfAlgCat.quotientPointsSubgroup H I (CommAlgCat.of k K)
   let e := pointsMulEquiv k m K
-  have hnormal := CommHopfAlgCat.quotientPointsSubgroup_normal H I hn (CommAlgCat.of k K)
-  let _ : (matrixSubgroup k m I K).Normal := hnormal.map e.toMonoidHom e.surjective
+  have := matrixSubgroup_normal k m I hn K
   have hperfect (i) : commutator (GLSymplecticFin (m i) K) = ⊤ :=
     GLSymplecticFin.commutator_eq_top_of_infinite
   have hmatrix := GLSymplecticFin.eq_top_of_forall_not_map_eval_le_center
     hperfect (matrixSubgroup k m I K) hp
+  rw [matrixSubgroup_def] at hmatrix
   have hS : S = ⊤ := Subgroup.map_injective e.injective
     (hmatrix.trans (Subgroup.map_equiv_top e).symm)
-  let _ : Algebra.Smooth k H := smooth_iteratedTensorProduct k
+  let _ : Algebra.Smooth k H := smooth_piTensorProduct k
     (fun j => FiniteTypeCommHopfAlgCat.of k (Symplectic.coordinateHopfAlgebra k (m j))) fun i =>
     (inferInstance : Algebra.Smooth k (Symplectic.coordinateHopfAlgebra k (m i)))
   let _ : IsReduced H := isReduced_of_smooth k H
@@ -129,7 +137,9 @@ theorem eq_bot_of_forall_not_map_eval_le_center
       first
       | exact Or.inr inferInstance
       | exact Or.inl inferInstance
-      | exact Or.inl (TauCeti.CommHopfAlgCat.isReduced_of_charZero _)) :
+      | apply Or.inl
+        exact (fun {F : Type _} [Field F] [CharZero F] (Q : _root_.CommHopfAlgCat F)
+          [Algebra.FiniteType F Q] => TauCeti.HopfAlgebra.isReduced_of_charZero F Q) _) :
     I = ⊥ := by
   exact eq_bot_of_forall_exists_noncentral_projection k m I hn
     (fun i hi => ⟨CommAlgCat.of k A, hred, hp i hi⟩)
@@ -143,7 +153,11 @@ theorem eq_bot_of_forall_centerDefiningIdeal_not_le_comap
     (hp : ∀ i, m i ≠ 0 → ¬ CommHopfAlgCat.centerDefiningIdeal
       (Symplectic.coordinateHopfAlgebra k (m i)) ≤ I.comap (coordinateInclusion k m i).hom)
     (hred : IsReduced (CommHopfAlgCat.quotient (coordinateHopfAlgebra k m) I) := by
-      first | infer_instance | exact TauCeti.CommHopfAlgCat.isReduced_of_charZero _) : I = ⊥ := by
+      first
+      | infer_instance
+      | exact (fun {F : Type _} [Field F] [CharZero F] (Q : _root_.CommHopfAlgCat F)
+          [Algebra.FiniteType F Q] => TauCeti.HopfAlgebra.isReduced_of_charZero F Q) _) :
+    I = ⊥ := by
   let H := coordinateHopfAlgebra k m
   let Q := CommHopfAlgCat.quotient H I
   let q := CommHopfAlgCat.mkQuotient H I

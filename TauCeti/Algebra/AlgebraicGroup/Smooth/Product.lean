@@ -25,6 +25,8 @@ a finite-type ambient affine group.
   smooth.
 * `TauCeti.FiniteTypeCommHopfAlgCat.smooth_tensorProduct`: the same statement for finite-type
   coordinate Hopf algebras, phrased with `Algebra.Smooth`.
+* `TauCeti.FiniteTypeCommHopfAlgCat.smooth_piTensorProduct` extends this to any finite family,
+  including the empty family.
 * `TauCeti.smoothCommHopfAlgProperty.semidirectProduct`: a semidirect product of smooth affine
   groups is smooth.
 * `TauCeti.smoothCommHopfAlgProperty.normalSemidirectProduct`: the conjugation semidirect-product
@@ -117,23 +119,24 @@ theorem smooth_tensorProduct {H K : FiniteTypeCommHopfAlgCat.{u, v} R}
 
 private theorem smooth_finTensor (R : Type u) [CommRing R] {n : ℕ}
     (H : Fin n → FiniteTypeCommHopfAlgCat.{u, u} R) (h : ∀ i, Algebra.Smooth R (H i)) :
-    Algebra.Smooth R (FinTensor.finiteProduct R H) := by
+    Algebra.Smooth R (FinTensor.tensorProduct R H) := by
   induction n with
   | zero =>
-    rw [FinTensor.finiteProduct_zero]
+    rw [FinTensor.tensorProduct_zero]
+    -- The empty tensor product is the base ring as an algebra over itself.
     change Algebra.Smooth R R
     exact ⟨inferInstance, inferInstance⟩
   | succ n ih =>
     let T := fun i : Fin n => H i.succ
-    rw [FinTensor.finiteProduct_succ]
+    rw [FinTensor.tensorProduct_succ]
     exact smooth_tensorProduct (h 0) (ih T (fun i => h i.succ))
 
 variable (R : Type u) [CommRing R] {ι : Type*} [Finite ι]
 
 /-- A product over any finite index type is smooth when all its factors are smooth. -/
-theorem smooth_iteratedTensorProduct (H : ι → FiniteTypeCommHopfAlgCat.{u, u} R)
-    (h : ∀ i, Algebra.Smooth R (H i)) : Algebra.Smooth R (iteratedTensorProduct R H) := by
-  rw [iteratedTensorProduct_def]
+theorem smooth_piTensorProduct (H : ι → FiniteTypeCommHopfAlgCat.{u, u} R)
+    (h : ∀ i, Algebra.Smooth R (H i)) : Algebra.Smooth R (piTensorProduct R H) := by
+  rw [piTensorProduct_def]
   exact smooth_finTensor R _ (fun j => h ((Finite.equivFin ι).symm j))
 
 end FiniteTypeCommHopfAlgCat

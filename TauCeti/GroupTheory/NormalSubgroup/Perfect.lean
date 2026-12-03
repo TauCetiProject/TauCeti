@@ -14,9 +14,9 @@ public import Mathlib.GroupTheory.Subgroup.Simple
 # Normal subgroups of perfect groups and their finite products
 
 A perfect group with simple central quotient has only central proper normal subgroups.
-Commuting an element of a normal subgroup with a tuple supported in one coordinate produces
-an element of the same subgroup supported in that coordinate. Consequently a normal subgroup
-of a finite product of perfect groups that surjects onto each factor is the full product.
+A normal subgroup of a finite product of perfect groups that surjects onto each factor is the
+full product. The proof uses `Subgroup.Normal.commutator_map_eval_le_comap_mulSingle` to lift
+commutators in each factor to elements supported at that coordinate.
 -/
 
 public section

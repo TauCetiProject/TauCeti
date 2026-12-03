@@ -11,7 +11,7 @@ public import Mathlib.Algebra.Group.Pi.Lemmas
 public import Mathlib.SetTheory.Cardinal.Finite
 
 /-!
-# Product equivalences and orders for `Subgroup.pi`
+# Subgroups of a product of groups
 
 For a family of subgroups `H : ∀ i, Subgroup (G i)`, Mathlib defines `Subgroup.pi Set.univ H` as
 the subgroup of `∀ i, G i` whose `i`-th coordinate lies in `H i`, and `Equiv.Set.univPi` identifies
@@ -21,7 +21,13 @@ analogue of `Subgroup.prodEquiv`, and deduces over a finite index type that `Sub
 has order `∏ i, #(H i)` (`Subgroup.card_pi`; compare Mathlib's `Subgroup.index_pi` for the index of
 a family of subgroups of a single group).
 
+Commuting an element of a normal subgroup with a tuple supported at one coordinate produces
+an element of the subgroup supported at that coordinate.
+
 ## Main definitions and results
+
+* `Subgroup.Normal.commutator_map_eval_le_comap_mulSingle` lifts commutators of a projection
+  to elements of the normal subgroup supported at that coordinate.
 
 * `Subgroup.piEquiv`, `AddSubgroup.piEquiv`: `Subgroup.pi Set.univ H ≃* ∀ i, H i` and
   `AddSubgroup.pi Set.univ H ≃+ ∀ i, H i`.
