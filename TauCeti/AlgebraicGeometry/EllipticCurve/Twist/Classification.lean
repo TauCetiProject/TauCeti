@@ -59,17 +59,12 @@ private structure PointedTwistPresentation (W : WeierstrassCurve K) (L : Type*) 
   trivialisation : VariableChange L
   isTrivialisation : trivialisation • curve.baseChange L = W.baseChange L
 
-/-- Two presentations represent the same pointed twist when their curves differ by a change of
-variables over the base field. -/
+/-- Two presentations represent the same pointed twist when their curves lie in the same orbit
+of the action of changes of variables over the base field. -/
 private def pointedTwistSetoid (W : WeierstrassCurve K) (L : Type*) [Field L] [Algebra K L] :
-    Setoid (PointedTwistPresentation W L) where
-  r P Q := ∃ C : VariableChange K, C • P.curve = Q.curve
-  iseqv := by
-    refine ⟨fun P ↦ ⟨1, one_smul _ _⟩, ?_, ?_⟩
-    · rintro P Q ⟨C, hC⟩
-      exact ⟨C⁻¹, by rw [← hC, inv_smul_smul]⟩
-    · rintro P Q T ⟨C, hC⟩ ⟨D, hD⟩
-      exact ⟨D * C, by rw [mul_smul, hC, hD]⟩
+    Setoid (PointedTwistPresentation W L) :=
+  (MulAction.orbitRel (VariableChange K) (WeierstrassCurve K)).comap
+    PointedTwistPresentation.curve
 
 /-- The pointed twists of `W` over `K` which split over `L`, up to pointed isomorphism over `K`.
 
@@ -96,7 +91,7 @@ theorem mk_eq_mk_iff {V U : WeierstrassCurve K} {C D : VariableChange L}
     {hC : C • V.baseChange L = W.baseChange L}
     {hD : D • U.baseChange L = W.baseChange L} :
     mk W L V C hC = mk W L U D hD ↔ ∃ B : VariableChange K, B • V = U :=
-  Quotient.eq
+  Quotient.eq.trans (MulAction.mem_orbit_symm.trans MulAction.mem_orbit_iff)
 
 /-- Every pointed twist may be proved about using a representing curve and trivialisation. -/
 @[elab_as_elim]
@@ -121,7 +116,7 @@ def lift (f : ∀ (V : WeierstrassCurve K) (C : VariableChange L),
         f V C hC = f U D hD) :
     PointedTwist W L → β :=
   Quotient.lift (fun P ↦ f P.curve P.trivialisation P.isTrivialisation)
-    fun _ _ h ↦ hf _ _ _ _ _ _ h
+    fun _ _ h ↦ hf _ _ _ _ _ _ (MulAction.mem_orbit_iff.1 (MulAction.mem_orbit_symm.1 h))
 
 /-- A lifted function computes on a represented twist by evaluating on the representative. -/
 @[simp]
