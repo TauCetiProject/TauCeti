@@ -14,6 +14,7 @@ public import TauCeti.RingTheory.DividedPowers.FactorialDvdPowIdeal
 import Mathlib.Algebra.Polynomial.Derivative
 import Mathlib.Algebra.Polynomial.Identities
 import Mathlib.Tactic.LinearCombination
+import TauCeti.RingTheory.AdicCompletion.Basic
 import TauCeti.RingTheory.AdicCompletion.Bijective
 
 /-!
@@ -73,12 +74,6 @@ open scoped Nat Polynomial TensorProduct
 
 namespace TauCeti
 
-private theorem isAdicComplete_span_natCast {B E : Type*} [CommRing B] [CommRing E]
-    [Algebra B E] {p : ℕ} [IsAdicComplete (Ideal.span {(p : E)}) E] :
-    IsAdicComplete (Ideal.span {(p : B)}) E :=
-  (IsAdicComplete.map_algebraMap_iff (Ideal.span {(p : B)}) (S := E) E).mp
-    (by simpa [Ideal.map_span] using ‹IsAdicComplete (Ideal.span {(p : E)}) E›)
-
 /-- **First-order Taylor expansion for divided powers.** Let `y : ℕ → E` satisfy
 `(t - v) ^ n = n ! * y n`, where `p` is regular on `E` and lies in `factorialDvdPowIdeal E`. If a
 ring endomorphism `γ` of `E` fixes `t` and satisfies `γ v = (q + 1) * v` with `p ^ 3 ∣ q`, then
@@ -100,7 +95,8 @@ theorem exists_dividedPower_taylor {E : Type*} [CommRing E] {p : ℕ}
   obtain ⟨P, hP⟩ := mem_factorialDvdPowIdeal.mp h_mem_pd (n + 1)
   have hreg : IsSMulRegular E ((n + 1)! : E) := by
     simpa [IsSMulRegular, ← nsmul_eq_mul] using
-      isSMulRegular_factorial_of_mem_factorialDvdPowIdeal hp_reg hp_dp (n + 1)
+      isSMulRegular_factorial_of_mem_factorialDvdPowIdeal
+        (by simpa [IsSMulRegular, ← nsmul_eq_mul] using hp_reg) hp_dp (n + 1)
   have h_eval_zero : P.eval 0 = y (n + 1) :=
     hreg (by simpa [x, hy] using (congrArg (Polynomial.eval 0) hP).symm)
   have h_deriv_zero : P.derivative.eval 0 = (p : E) * y n := by
@@ -176,7 +172,7 @@ private theorem homotopy_apply_basis {A B E T I : Type*} [DecidableEq I]
     {b : Module.Basis (I × ℕ) B T} {j : T →ₗ[B] E} {i₀ : I} {u : I → E} {y : ℕ → E}
     {v : E} {t : B} {q : A} {η c : I → A} {κ : E →ₗ[B] B} {S G : Module.End B E}
     (hb : ∀ a n, j (b (a, n)) = u a * y n)
-    (hy : ∀ n, (algebraMap B E t - v) ^ n = (n ! : E) * y n) (hu₀ : u i₀ = 1) (hy₀ : y 0 = 1)
+    (hy : ∀ n, (algebraMap B E t - v) ^ n = (n ! : E) * y n) (hu₀ : u i₀ = 1)
     (hη : ∀ a, a ≠ i₀ → q = (p : A) * η a * c a)
     (hκ : ∀ x, κ (j x) = b.repr x (i₀, 0))
     (hS : ∀ a n, S (j (b (a, n))) =
@@ -186,7 +182,8 @@ private theorem homotopy_apply_basis {A B E T I : Type*} [DecidableEq I]
       else -η a • j (b (a, n))) (a : I) (n : ℕ) :
     (Algebra.linearMap B E ∘ₗ (q • t • κ) - q • v • (1 : Module.End B E)) (j (b (a, n))) =
       (S ∘ₗ G) (j (b (a, n))) := by
-  refine isSMulRegular_factorial_of_mem_factorialDvdPowIdeal hp_reg hp_dp n ?_
+  refine isSMulRegular_factorial_of_mem_factorialDvdPowIdeal
+    (by simpa [IsSMulRegular, ← nsmul_eq_mul] using hp_reg) hp_dp n ?_
   simp only [LinearMap.comp_apply, LinearMap.sub_apply, LinearMap.smul_apply,
     one_apply_eq_self, hκ, b.repr_self, Algebra.linearMap_apply, hG]
   by_cases ha : a = i₀
@@ -194,9 +191,9 @@ private theorem homotopy_apply_basis {A B E T I : Type*} [DecidableEq I]
     · -- On `(i₀, 0)`: `q t - q v = (-y_1) * (-q) = q (t - v)`.
       simp only [↓reduceIte, Finsupp.single_eq_same, sub_zero, LinearMap.map_smul_of_tower,
         map_smul, hS]
-      simp only [hb, hu₀, hy₀, mul_one, Algebra.smul_def, map_mul,
-        ← IsScalarTower.algebraMap_apply, map_one, Nat.cast_zero, Nat.factorial_zero, zero_add,
-        map_neg]
+      simp only [hb, hu₀, (by simpa using (hy 0).symm : y 0 = 1), mul_one, Algebra.smul_def,
+        map_mul, ← IsScalarTower.algebraMap_apply, map_one, Nat.cast_zero, Nat.factorial_zero,
+        zero_add, map_neg]
       linear_combination algebraMap A E q * (by simpa using hy 1 : algebraMap B E t - v = y 1)
     · -- On `(i₀, n + 1)`: `-(n+1)! q v y_{n+1} = (n+1)! q ((n+2) y_{n+2} - t y_{n+1})`.
       have hyn := hy (n + 1); have hys := hy (n + 2)
@@ -238,7 +235,9 @@ theorem exists_dividedPowerLine_operators {A B E T I : Type*}
       Algebra.linearMap B E ∘ₗ (q • t • κ) - q • v • (1 : Module.End B E) = S ∘ₗ G := by
   classical
   -- Consumed by instance search in `AdicCompletion.bijective_comp_of_map_bijective`.
-  have : IsAdicComplete (Ideal.span {(p : B)}) E := isAdicComplete_span_natCast
+  have : IsAdicComplete (Ideal.span {(p : B)}) E :=
+    (IsAdicComplete.span_algebraMap_iff (S := E) (p : B)).mp
+      (by simpa [map_natCast] using ‹IsAdicComplete (Ideal.span {(p : E)}) E›)
   have hp_dp := span_natCast_le_factorialDvdPowIdeal E p (Ideal.mem_span_singleton_self _)
   have hy₀ : y 0 = 1 := by simpa using (hy 0).symm
   choose! η hγu c hη using hγu
@@ -264,7 +263,7 @@ theorem exists_dividedPowerLine_operators {A B E T I : Type*}
     h_ext_E.injective (b.ext fun (a, n) ↦
       shift_apply_basis hb hu₀ hy₀ hγv hγu hη hw hS hW a n),
     h_ext_E.injective (b.ext fun (a, n) ↦
-      homotopy_apply_basis hp_reg hp_dp hb hy hu₀ hy₀ hη hκ hS hG a n)⟩
+      homotopy_apply_basis hp_reg hp_dp hb hy hu₀ hη hκ hS hG a n)⟩
 
 /-- **Koszul exactness from shift and homotopy operators.** Given a `B`-linear retraction
 `κ : E →ₗ[B] B` and endomorphisms `S, W, G : Module.End B E` on a derived `r`-complete
@@ -339,7 +338,9 @@ theorem exact_baseChange_dividedPowerLine {A B E K T I : Type*}
     let gK : K ⊗[A] E →ₗ[K] K ⊗[A] E := ((γ.toLinearMap.restrictScalars A).baseChange K) - .id
     Function.Injective mK ∧ Function.Exact mK gK ∧ Function.Surjective gK := by
   -- Consumed by instance search in `IsDerivedComplete.of_isAdicComplete`.
-  have : IsAdicComplete (Ideal.span {(p : B)}) E := isAdicComplete_span_natCast
+  have : IsAdicComplete (Ideal.span {(p : B)}) E :=
+    (IsAdicComplete.span_algebraMap_iff (S := E) (p : B)).mp
+      (by simpa [map_natCast] using ‹IsAdicComplete (Ideal.span {(p : E)}) E›)
   obtain ⟨κ, S, W, G, hκ, hS, hG⟩ := exists_dividedPowerLine_operators hp_reg hj hb hy hu₀
     hq_dvd γ hγv hγu
   exact exact_baseChange_of_dividedPowerLine_operators IsDerivedComplete.of_isAdicComplete
