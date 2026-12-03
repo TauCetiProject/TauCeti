@@ -53,10 +53,12 @@ the two changes of basepoint followed by the concatenation of path chains in the
 
 * `TauCeti.BimoduleContinuationCocycle.continuationHom_map`: the continuation map of `ν.map g` is
   that of `ν` followed by `ℳ ⊗ g`.
-* `TauCeti.BimoduleContinuationCocycle.continuationHom_map_comp`,
-  `TauCeti.BimoduleContinuationCocycle.continuationHom_comp`: the continuation map of a composite,
-  pushed along a pairing or not, is the composite of the two continuation maps followed by the
-  reassociation of the coefficients.
+* `TauCeti.BimoduleContinuationCocycle.continuationHom_map_comp`: the continuation map of a
+  composite pushed along a pairing `μ : N₁ ⊗ N₂ ⟶ N₃` is the composite of the two continuation
+  maps followed by `(m ⊗ n₁) ⊗ n₂ ↦ m ⊗ μ (n₁ ⊗ n₂)` on the coefficients.
+* `TauCeti.BimoduleContinuationCocycle.continuationHom_comp`: the continuation map of a composite
+  is the composite of the two continuation maps followed by the reassociation
+  `(ℳ ⊗ N₁) ⊗ N₂ ≅ ℳ ⊗ (N₁ ⊗ N₂)` of the coefficients.
 * `TauCeti.BimoduleContinuationCocycle.map_comp_map`: the composition is natural in the bimodules.
 * `TauCeti.BimoduleContinuationCocycle.comp_assoc`: the composition is associative up to the
   reassociation of the bimodules.
