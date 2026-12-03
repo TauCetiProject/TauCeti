@@ -392,7 +392,7 @@ derivatives of order at most `i` are bounded by `B` along `[x₀, x]`, the `i`-t
 theorem exists_norm_iteratedFDeriv_intervalIntegral_pow_smul_clm_apply_lineMap_le
     {G E' H : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
     [NormedAddCommGroup E'] [NormedSpace ℝ E']
-    [NormedAddCommGroup H] [NormedSpace ℝ H] [CompleteSpace H]
+    [NormedAddCommGroup H] [NormedSpace ℝ H]
     (x₀ : E) (k : ℕ) (L : G →L[ℝ] E' →L[ℝ] H)
     {V : E → E'} {i : ℕ} (hV : ContDiff ℝ i V) (hVc : HasCompactSupport V) :
     ∃ A : ℝ, 0 ≤ A ∧
@@ -449,7 +449,7 @@ theorem exists_norm_iteratedFDeriv_intervalIntegral_pow_smul_clm_apply_lineMap_l
 for every `C^i` differential `(k + 1)`-form `ω` whose derivatives of order at most `i` are bounded
 by `B` along the segment `[x₀, x]`, the `i`-th derivative of `y ↦ χ y • poincareHomotopy x₀ ω y`
 at `x` has norm at most `A * B`. -/
-theorem exists_norm_iteratedFDeriv_smul_poincareHomotopy_le [CompleteSpace F]
+theorem exists_norm_iteratedFDeriv_smul_poincareHomotopy_le
     (x₀ : E) (k : ℕ) {χ : E → ℝ} {i : ℕ} (hχ : ContDiff ℝ i χ)
     (hχc : HasCompactSupport χ) :
     ∃ A : ℝ, 0 ≤ A ∧

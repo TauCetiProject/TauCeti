@@ -10,7 +10,7 @@ public import TauCeti.Data.ENNReal.Inv
 import Mathlib.Analysis.InnerProductSpace.NormPow
 import TauCeti.Analysis.Sobolev.GagliardoNirenberg.Parabolic
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
-import TauCeti.Analysis.Sobolev.Ladyzhenskaya
+import TauCeti.Analysis.Sobolev.Ladyzhenskaya.Basic
 import TauCeti.Data.ENNReal.InterpolatedExponent
 import TauCeti.MeasureTheory.Function.Holder
 import TauCeti.MeasureTheory.Function.Lp.Curry

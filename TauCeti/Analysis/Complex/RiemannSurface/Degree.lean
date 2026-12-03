@@ -81,7 +81,8 @@ identity theorem (`TauCeti.RiemannSurface.not_eventuallyConst_of_ne` in
   `TauCeti.RiemannSurface.localMultiplicity_comp`, `TauCeti.RiemannSurface.degree_comp` and
   `TauCeti.RiemannSurface.biholomorphOfDegreeEqOne`, the biholomorphism constructed from a
   degree-one map, and `TauCeti.RiemannSurface.degree_eq_one_of_injOn`: a map injective near a
-  point which is alone in its fibre has degree one.
+  point which is alone in its fibre has degree one. Together they give
+  `TauCeti.RiemannSurface.degree_eq_one_iff_injective`.
 
 ## References
 
@@ -641,6 +642,14 @@ noncomputable def biholomorphOfDegreeEqOne (f : FiniteHolomorphicMap X Y) (hf : 
 theorem biholomorphOfDegreeEqOne_toFun (f : FiniteHolomorphicMap X Y) (hf : degree f = 1) :
     ⇑(biholomorphOfDegreeEqOne f hf) = f :=
   (rfl)
+
+/-- **A finite holomorphic map has degree one exactly when it is injective.** For a finite
+holomorphic map `f` from a compact Hausdorff Riemann surface to a connected Hausdorff Riemann
+surface, `degree f = 1` if and only if `f` is injective. -/
+theorem degree_eq_one_iff_injective : degree f = 1 ↔ Injective f := by
+  refine ⟨fun hf ↦ by simpa using (biholomorphOfDegreeEqOne f hf).injective, fun hf ↦ ?_⟩
+  obtain ⟨x, -, -⟩ := f.nonconstant
+  exact degree_eq_one_of_injOn f (x := x) univ_mem hf.injOn fun _ h ↦ hf h
 
 end Compact
 

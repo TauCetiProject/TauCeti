@@ -18,7 +18,8 @@ import Mathlib.GroupTheory.Perm.Sign
 For real tuples `x y : Fin n → ℝ`, the prefix sum `prefixSum k x` is the sum of the first `k`
 coordinates of `x`. For antitone nonnegative tuples, `x` is *weakly majorized* by `y`
 (often written `x ≺w y`) when every prefix sum of `x` is at most the corresponding prefix sum
-of `y`.
+of `y`. The bound `prefixSum_le_of_sum_max_sub_le` compares prefixes using sums above
+nonnegative thresholds.
 
 A set of real tuples is *symmetric convex* when it is convex, invariant under permutations of
 the coordinates, and invariant under changing the sign of one coordinate. Such a set is solid
@@ -96,6 +97,31 @@ open Finset Function
 namespace TauCeti
 
 variable {n : ℕ}
+
+/-- Bounds on the sums above every nonnegative threshold bound the prefix sums of a tuple by
+those of an antitone nonnegative tuple. -/
+theorem prefixSum_le_of_sum_max_sub_le {A : Type*} [AddCommGroup A] [LinearOrder A]
+    [IsOrderedAddMonoid A] {x y : Fin n → A} (hy : Antitone y) (hy₀ : 0 ≤ y)
+    (h : ∀ t : A, 0 ≤ t → ∑ i, max (x i - t) 0 ≤ ∑ i, max (y i - t) 0) (k : ℕ) :
+    prefixSum k x ≤ prefixSum k y := by
+  obtain ⟨t, ht, hhead, htail⟩ :
+      ∃ t : A, 0 ≤ t ∧ (∀ i : Fin n, i.val < k → t ≤ y i) ∧
+        (∀ i : Fin n, k ≤ i.val → y i ≤ t) := by
+    by_cases hk : k < n
+    · let j : Fin n := ⟨k, hk⟩
+      exact ⟨y j, hy₀ j, fun _ hi ↦ hy (Fin.le_def.mpr hi.le),
+        fun _ hi ↦ hy (Fin.le_def.mpr hi)⟩
+    · exact ⟨0, le_rfl, fun i _ ↦ hy₀ i, fun i hi ↦ (hk (hi.trans_lt i.isLt)).elim⟩
+  have hprefix : prefixSum k (fun i ↦ max (x i - t) 0) ≤
+      prefixSum k (fun i ↦ max (y i - t) 0) :=
+    prefixSum_le_of_sum_le (h t ht) fun i hi ↦ by
+      rw [max_eq_right (sub_nonpos.mpr (htail i hi))]
+      exact le_max_right _ _
+  have hx : prefixSum k (x - (fun _ ↦ t)) ≤ prefixSum k (fun i ↦ max (x i - t) 0) :=
+    prefixSum_mono k fun i ↦ le_max_left (x i - t) 0
+  have heq : prefixSum k (fun i ↦ max (y i - t) 0) = prefixSum k (y - (fun _ ↦ t)) :=
+    prefixSum_congr fun i hi ↦ max_eq_left (sub_nonneg.mpr (hhead i hi))
+  simpa only [prefixSum_sub, sub_le_sub_iff_right] using hx.trans (hprefix.trans_eq heq)
 
 /-! ### Weak majorization -/
 
