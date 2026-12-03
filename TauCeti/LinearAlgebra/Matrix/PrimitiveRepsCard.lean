@@ -44,7 +44,12 @@ theorem card_primitiveReps (n : ℤ) :
   simp_rw [isPrimitive_iff_coprime_entries, coe_repsEquiv_symm_apply]
   simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one,
     Matrix.of_apply, Int.natAbs_natCast, Int.natAbs_mul, Int.natAbs_sign_of_ne_zero hn, one_mul]
-  simp_rw [Nat.sum_coprime_residues]
+  have hres (a d : ℕ) : (∑ b : Fin d, if (a.gcd d).Coprime b.val then 1 else 0) =
+      d / a.gcd d * (a.gcd d).totient := by
+    rw [Fin.sum_univ_eq_sum_range (fun b ↦ if (a.gcd d).Coprime b then 1 else 0) d,
+      ← Finset.sum_filter, ← Finset.card_eq_sum_ones]
+    exact Nat.card_filter_range_coprime_of_dvd (Nat.gcd_dvd_right a d)
+  simp_rw [hres]
   rw [Finset.sum_coe_sort n.natAbs.divisorsAntidiagonal
     (fun p ↦ p.2 / p.1.gcd p.2 * (p.1.gcd p.2).totient),
     Nat.sum_divisorsAntidiagonal' (fun a d ↦ d / a.gcd d * (a.gcd d).totient)]

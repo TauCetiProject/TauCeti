@@ -162,13 +162,9 @@ theorem card_filter_range_coprime_mul (g k : ℕ) :
     simp only [Nat.coprime_add_self_right]
     rw [ih, Nat.count_eq_card_filter_range, ← Nat.totient_eq_card_coprime, Nat.succ_mul]
 
-/-- The number of residues modulo `d` coprime to `gcd a d`, expressed using the totient. -/
-theorem sum_coprime_residues (a d : ℕ) :
-    (∑ b : Fin d, if (a.gcd d).Coprime b.val then 1 else 0) =
-      d / a.gcd d * (a.gcd d).totient := by
-  rw [Fin.sum_univ_eq_sum_range (fun b ↦ if (a.gcd d).Coprime b then 1 else 0) d,
-    ← Finset.sum_filter, ← Finset.card_eq_sum_ones]
-  have h := card_filter_range_coprime_mul (a.gcd d) (d / a.gcd d)
-  rwa [Nat.div_mul_cancel (Nat.gcd_dvd_right a d)] at h
+/-- If `g ∣ d`, there are `d / g * g.totient` numbers below `d` coprime to `g`. -/
+theorem card_filter_range_coprime_of_dvd {g d : ℕ} (h : g ∣ d) :
+    ((Finset.range d).filter (g.Coprime ·)).card = d / g * g.totient := by
+  simpa only [Nat.div_mul_cancel h] using card_filter_range_coprime_mul g (d / g)
 
 end Nat
