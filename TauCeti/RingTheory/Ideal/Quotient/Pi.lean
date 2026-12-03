@@ -90,28 +90,43 @@ variable {ι : Type*} {R : ι → Type*} [∀ i, Ring (R i)] (I : ∀ i, Ideal (
   [∀ i, (I i).IsTwoSided]
 
 /-- The quotient of a product of rings by a product ideal `Ideal.pi I` is canonically isomorphic
-to the product of the factorwise quotients. The index type need not be finite. -/
+to the product of the factorwise quotients. The index type need not be finite.
+
+This is Mathlib's first isomorphism theorem `RingHom.quotientKerEquivOfSurjective` for the
+componentwise quotient map `∏ i, R i → ∏ i, R i ⧸ I i`, precomposed with `Ideal.quotEquivOfEq`,
+which identifies the quotient by `Ideal.pi I` with the quotient by the kernel of that map. -/
 noncomputable def piQuotRingEquiv : ((∀ i, R i) ⧸ Ideal.pi I) ≃+* ∀ i, R i ⧸ I i :=
   (Ideal.quotEquivOfEq <| by
-      ext; simp [RingHom.mem_ker, funext_iff, Quotient.eq_zero_iff_mem, mem_pi]).trans
+      rw [Pi.ker_ringHom]
+      simp_rw [← RingHom.comap_ker, Ideal.mk_ker]
+      ext x
+      simp only [Ideal.mem_pi, Ideal.mem_iInf, Ideal.mem_comap, Pi.evalRingHom_apply]).trans
     (RingHom.quotientKerEquivOfSurjective
-      (f := RingHom.pi fun i ↦ (Ideal.Quotient.mk (I i)).comp (Pi.evalRingHom R i))
-      (Function.Surjective.piMap fun _ ↦ Ideal.Quotient.mk_surjective))
+      (f := RingHom.pi fun i ↦ (Ideal.Quotient.mk (I i)).comp (Pi.evalRingHom R i)) <| by
+        have hf : ⇑(RingHom.pi fun i ↦ (Ideal.Quotient.mk (I i)).comp (Pi.evalRingHom R i)) =
+            Pi.map fun i ↦ Ideal.Quotient.mk (I i) := by
+          ext x i
+          simp only [RingHom.pi_apply, RingHom.comp_apply, Pi.evalRingHom_apply, Pi.map_apply]
+        rw [hf]
+        exact Function.Surjective.piMap fun _ ↦ Ideal.Quotient.mk_surjective)
 
 /-- `piQuotRingEquiv` sends the class of `x` to the family of factorwise classes `mk (I i) (x i)`.
 -/
 @[simp]
 theorem piQuotRingEquiv_mk (x : ∀ i, R i) :
     piQuotRingEquiv I (Ideal.Quotient.mk (Ideal.pi I) x) =
-      fun i ↦ Ideal.Quotient.mk (I i) (x i) :=
-  (rfl)
+      fun i ↦ Ideal.Quotient.mk (I i) (x i) := by
+  ext i
+  simp only [piQuotRingEquiv, RingEquiv.trans_apply, Ideal.quotEquivOfEq_mk,
+    RingHom.quotientKerEquivOfSurjective_apply_mk, RingHom.pi_apply, RingHom.comp_apply,
+    Pi.evalRingHom_apply]
 
 /-- `(piQuotRingEquiv I).symm` sends a family of classes `mk (I i) (x i)` to the class of `x`. -/
 @[simp]
 theorem piQuotRingEquiv_symm_mk (x : ∀ i, R i) :
     (piQuotRingEquiv I).symm (fun i ↦ Ideal.Quotient.mk (I i) (x i)) =
       Ideal.Quotient.mk (Ideal.pi I) x :=
-  (piQuotRingEquiv I).symm_apply_eq.mpr (rfl)
+  (piQuotRingEquiv I).symm_apply_eq.mpr (piQuotRingEquiv_mk I x).symm
 
 end Ring
 
@@ -129,8 +144,9 @@ noncomputable def quotientSpanSingletonPiEquiv (d : ∀ i, R i) :
 @[simp]
 theorem quotientSpanSingletonPiEquiv_mk (d x : ∀ i, R i) :
     quotientSpanSingletonPiEquiv d (Ideal.Quotient.mk (Ideal.span {d}) x) =
-      fun i ↦ Ideal.Quotient.mk (Ideal.span {d i}) (x i) :=
-  (rfl)
+      fun i ↦ Ideal.Quotient.mk (Ideal.span {d i}) (x i) := by
+  simp only [quotientSpanSingletonPiEquiv, RingEquiv.trans_apply, Ideal.quotEquivOfEq_mk,
+    piQuotRingEquiv_mk]
 
 /-- `(quotientSpanSingletonPiEquiv d).symm` sends `fun i ↦ mk (span {d i}) (x i)` to `mk (d) x`. -/
 @[simp]
@@ -138,7 +154,7 @@ theorem quotientSpanSingletonPiEquiv_symm_mk (d x : ∀ i, R i) :
     (quotientSpanSingletonPiEquiv d).symm
         (fun i ↦ Ideal.Quotient.mk (Ideal.span {d i}) (x i)) =
       Ideal.Quotient.mk (Ideal.span {d}) x :=
-  (quotientSpanSingletonPiEquiv d).symm_apply_eq.mpr (rfl)
+  (quotientSpanSingletonPiEquiv d).symm_apply_eq.mpr (quotientSpanSingletonPiEquiv_mk d x).symm
 
 end CommRing
 
