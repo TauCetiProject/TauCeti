@@ -12,6 +12,7 @@ import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import Mathlib.NumberTheory.LSeries.Dirichlet
 import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.Analysis.Asymptotics.Lemmas
+import TauCeti.Topology.Algebra.InfiniteSum.NatInt
 
 /-!
 # Ordinary convergence of a Dirichlet series, and its abscissa
@@ -38,6 +39,9 @@ two abscissae is named.
 
 ## Main results
 
+* `TauCeti.LSeriesConverges_iff_summable`, `TauCeti.LSeriesConverges_iff_tendsto`: ordinary
+  convergence is summability for `SummationFilter.conditional ℕ`, that is, convergence of the
+  partial sums.
 * `TauCeti.LSeriesConverges_of_sum_isBigO`: partial sums of the coefficients that are `O(n ^ r)`
   give ordinary convergence on `Re s > r`.
 * `TauCeti.LSeriesConverges.of_re_lt_re`: ordinary convergence at `s` gives ordinary convergence
@@ -102,12 +106,16 @@ convergent series converges by `Summable.mono_filter` and `SummationFilter.le_at
 def LSeriesConverges (f : ℕ → ℂ) (s : ℂ) : Prop :=
   Summable (LSeries.term f s) (SummationFilter.conditional ℕ)
 
+/-- Ordinary convergence of a Dirichlet series is conditional summability of its terms. -/
+theorem LSeriesConverges_iff_summable :
+    LSeriesConverges f s ↔ Summable (LSeries.term f s) (SummationFilter.conditional ℕ) :=
+  Iff.rfl
+
 /-- Ordinary convergence of a Dirichlet series is convergence of its partial sums
 `∑_{n < N} f n / n ^ s`. -/
 theorem LSeriesConverges_iff_tendsto : LSeriesConverges f s ↔
-    ∃ L : ℂ, Tendsto (fun N ↦ ∑ n ∈ range N, LSeries.term f s n) atTop (𝓝 L) := by
-  simp only [LSeriesConverges, Summable, HasSum, SummationFilter.conditional_filter_eq_map_range,
-    tendsto_map'_iff, Function.comp_def]
+    ∃ L : ℂ, Tendsto (fun N ↦ ∑ n ∈ range N, LSeries.term f s n) atTop (𝓝 L) :=
+  summable_conditional_nat_iff
 
 /-- Ordinary convergence depends only on the coefficients away from the ignored index zero. -/
 theorem LSeriesConverges_congr {g : ℕ → ℂ} (s : ℂ) (h : ∀ {n}, n ≠ 0 → f n = g n) :
