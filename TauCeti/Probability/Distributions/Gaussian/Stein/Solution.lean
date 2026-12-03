@@ -8,6 +8,7 @@ module
 public import Mathlib.Probability.Distributions.Gaussian.Real
 import TauCeti.Analysis.SpecialFunctions.Gaussian.Basic
 import TauCeti.Probability.Distributions.Gaussian.Basic
+import Mathlib.Analysis.SpecialFunctions.Gaussian.PoissonSummation
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
@@ -358,11 +359,10 @@ theorem forall_hasDerivAt_iff_eq_steinSolution_add {h : ℝ → ℝ}
       memLp_one_iff_integrable.mp (memLp_id_gaussianReal 1)
     simpa only [id_eq, integral_id_gaussianReal, sub_zero] using
       integrable_steinSolution_integrand hi
-  have hn : Tendsto (fun t : ℝ => -t) atBot atTop := tendsto_neg_atBot_atTop
-  have hsq : Tendsto (fun t : ℝ => t ^ 2) atBot atTop := by
-    simpa only [Function.comp_def, neg_sq] using (tendsto_pow_atTop two_ne_zero).comp hn
-  have hlim : Tendsto (fun t : ℝ => -exp (-(t ^ 2 / 2))) atBot (𝓝 (-0)) :=
-    (tendsto_exp_atBot.comp (tendsto_neg_atTop_atBot.comp (hsq.atTop_div_const two_pos))).neg
+  have hlim : Tendsto (fun t : ℝ => -exp (-(t ^ 2 / 2))) atBot (𝓝 (-0)) := by
+    simpa only [Real.rpow_zero, one_mul, neg_mul, ← div_eq_inv_mul] using
+      ((tendsto_rpow_abs_mul_exp_neg_mul_sq_cocompact (inv_pos.mpr two_pos) 0).mono_left
+        atBot_le_cocompact).neg
   have hI : ∫ t in Iic w, t * exp (-(t ^ 2 / 2)) = -exp (-(w ^ 2 / 2)) - -0 :=
     integral_Iic_of_hasDerivAt_of_tendsto' (fun t _ => hderiv t) hint.integrableOn hlim
   rw [steinSolution_def]

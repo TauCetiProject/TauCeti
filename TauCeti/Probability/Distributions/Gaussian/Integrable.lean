@@ -45,8 +45,7 @@ theorem integrable_of_lipschitzWith {K : ℝ≥0} {g : E → F} (hg : LipschitzW
   have hbound : ∀ x, ‖g x‖ ≤ ‖g 0‖ + (K : ℝ) * ‖x‖ := by
     intro x
     calc
-      ‖g x‖ ≤ ‖g x - g 0‖ + ‖g 0‖ := by
-        simpa only [sub_add_cancel] using norm_add_le (g x - g 0) (g 0)
+      ‖g x‖ ≤ ‖g x - g 0‖ + ‖g 0‖ := norm_le_norm_sub_add _ _
       _ ≤ (K : ℝ) * ‖x - 0‖ + ‖g 0‖ := by gcongr; exact hg.norm_sub_le x 0
       _ = ‖g 0‖ + (K : ℝ) * ‖x‖ := by simp [add_comm]
   exact IsGaussian.integrable_of_norm_le_quadratic hg.continuous.aestronglyMeasurable _ _ 0
