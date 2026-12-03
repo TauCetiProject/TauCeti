@@ -188,6 +188,15 @@ theorem tateFunctorAdditiveUnitsEquiv_zsmul_val (ι : C ⥤ CommRingCat.{w}) (c 
       (ι.tateFunctorAdditiveUnitsEquiv c χ).toMul.val ^ k := by
   rw [_root_.map_zsmul, toMul_zsmul, Subgroup.coe_zpow]
 
+/-- Two elements of `(ι ⋙ CommRingCat.additiveUnits).tateFunctor.obj c` are equal if their
+images under `tateFunctorAdditiveUnitsEquiv` have the same underlying unit homomorphism. -/
+theorem tateFunctorAdditiveUnitsEquiv_ext (ι : C ⥤ CommRingCat.{w}) {c : C}
+    {χ₁ χ₂ : (ι ⋙ CommRingCat.additiveUnits).tateFunctor.obj c}
+    (h : (ι.tateFunctorAdditiveUnitsEquiv c χ₁).toMul.val =
+      (ι.tateFunctorAdditiveUnitsEquiv c χ₂).toMul.val) :
+    χ₁ = χ₂ :=
+  (ι.tateFunctorAdditiveUnitsEquiv c).injective <| _root_.Additive.toMul.injective <| Subtype.ext h
+
 /-- Naturality of `tateFunctorAdditiveUnitsEquiv` along morphisms `f : c ⟶ d`. -/
 theorem tateFunctorAdditiveUnitsEquiv_map_val (ι : C ⥤ CommRingCat.{w}) {c d : C} (f : c ⟶ d)
     (χ : (ι ⋙ CommRingCat.additiveUnits).tateFunctor.obj c) :
@@ -198,6 +207,8 @@ theorem tateFunctorAdditiveUnitsEquiv_map_val (ι : C ⥤ CommRingCat.{w}) {c d 
   refine MonoidHom.ext fun q ↦ ?_
   rw [tateFunctorAdditiveUnitsEquiv_apply_val, MonoidHom.comp_apply,
     tateFunctorAdditiveUnitsEquiv_apply_val, Functor.tateFunctor_map_apply_val]
+  -- Both sides evaluate definitionally to
+  -- `Units.map (ι.map f).hom.toMonoidHom (Additive.toMul (χ.val (Multiplicative.toAdd q)))`.
   rfl
 
 /-- The Tate short complex `0 → G.tateFunctor → G.homRatFunctor → G → 0`, with the second map
