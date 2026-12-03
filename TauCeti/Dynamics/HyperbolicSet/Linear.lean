@@ -23,14 +23,18 @@ a uniform exponential rate
 (`ContinuousLinearEquiv.isHyperbolicSet_singleton_zero_toContDiffDiffeomorph`).
 No nonempty set is hyperbolic when `A` has a real eigenvalue `±1`
 (`ContinuousLinearEquiv.not_isHyperbolicSet_toContDiffDiffeomorph_of_apply_eq_smul`): the orbit
-of an eigenvector under `A` and `A⁻¹` has constant norm.
+of an eigenvector under `A` and `A⁻¹` has constant norm. For every hyperbolic splitting of a set
+for `A`, a vector is stable exactly when its forward orbit under `A` is bounded; if the set is also
+mapped into itself by `A⁻¹`, a vector is unstable exactly when its backward orbit is bounded
+(`ContinuousLinearEquiv.mem_stable_iff_exists_bound_norm_iterate`,
+`ContinuousLinearEquiv.mem_unstable_iff_exists_bound_norm_iterate`).
 
 These are partial linear instances of the criterion that a fixed point `p` of a diffeomorphism `f`
 is hyperbolic exactly when `Df_p` has no eigenvalue of modulus `1`: the first produces a
 hyperbolic set from an invariant splitting with exponential bounds, the second rules out
 hyperbolicity for a real eigenvalue `±1`. Non-real eigenvalues of modulus `1` and the spectral form
 of the criterion are not covered here. The diagonal maps `diag(2, 1/2)` and `diag(2, 1)` of `ℝ²`
-are worked out in `TauCeti/Examples/Dynamics/HyperbolicSet/Linear.lean`.
+are worked out in `TauCeti/Examples/Dynamics/HyperbolicSet/Linear/`.
 
 ## References
 
@@ -49,13 +53,41 @@ namespace ContinuousLinearEquiv
 
 variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F]
 
-/-- The norm of the derivative of an iterate of `A`, applied to a tangent vector, is the norm of
-the iterate in `F`. -/
-private theorem norm_mfderiv_iterate_apply (A : F ≃L[ℝ] F) (n : ℕ) (x : F)
-    (v : TangentSpace 𝓘(ℝ, F) x) :
-    ‖mfderiv 𝓘(ℝ, F) 𝓘(ℝ, F) (⇑A)^[n] x v‖ = ‖(⇑A)^[n] v‖ := by
-  rw [← coe_coe, norm_tangentSpace_vectorSpace, NormedSpace.fromTangentSpace_apply,
-    ContinuousLinearMap.mfderiv_iterate_apply]
+/-- The norm of the derivative of an iterate of the diffeomorphism of `A`, applied to a tangent
+vector, is the norm of the iterate of `A` applied to that vector. -/
+theorem norm_mfderiv_iterate_toContDiffDiffeomorph_apply (A : F ≃L[ℝ] F) (n : ℕ∞ω) (k : ℕ)
+    (x : F) (v : TangentSpace 𝓘(ℝ, F) x) :
+    ‖mfderiv 𝓘(ℝ, F) 𝓘(ℝ, F) (⇑(A.toContDiffDiffeomorph n))^[k] x v‖ = ‖(⇑A)^[k] v‖ := by
+  rw [coe_toContDiffDiffeomorph, ← coe_coe, ContinuousLinearMap.norm_mfderiv_iterate_apply,
+    coe_coe]
+
+/-- The norm of the derivative of an iterate of the inverse of the diffeomorphism of `A`, applied
+to a tangent vector, is the norm of the iterate of `A⁻¹` applied to that vector. -/
+theorem norm_mfderiv_iterate_toContDiffDiffeomorph_symm_apply (A : F ≃L[ℝ] F) (n : ℕ∞ω) (k : ℕ)
+    (x : F) (v : TangentSpace 𝓘(ℝ, F) x) :
+    ‖mfderiv 𝓘(ℝ, F) 𝓘(ℝ, F) (⇑(A.toContDiffDiffeomorph n).symm)^[k] x v‖ =
+      ‖(⇑A.symm)^[k] v‖ := by
+  rw [coe_toContDiffDiffeomorph_symm, ← coe_coe, ContinuousLinearMap.norm_mfderiv_iterate_apply,
+    coe_coe]
+
+/-- **The stable subspace of a linear map.** For every hyperbolic splitting of a set for `A`, a
+vector is stable exactly when its forward orbit under `A` is bounded. -/
+theorem mem_stable_iff_exists_bound_norm_iterate (A : F ≃L[ℝ] F) {Λ : Set F}
+    (S : HyperbolicSplitting 𝓘(ℝ, F) (A.toContDiffDiffeomorph 1) Λ) (x : Λ)
+    (v : TangentSpace 𝓘(ℝ, F) (x : F)) :
+    v ∈ S.stable x ↔ ∃ B : ℝ, ∀ n : ℕ, ‖(⇑A)^[n] v‖ ≤ B := by
+  simp only [S.mem_stable_iff_exists_bound_norm_mfderiv_iterate,
+    norm_mfderiv_iterate_toContDiffDiffeomorph_apply]
+
+/-- **The unstable subspace of a linear map.** For every hyperbolic splitting of a set mapped into
+itself by `A⁻¹`, a vector is unstable exactly when its backward orbit under `A` is bounded. -/
+theorem mem_unstable_iff_exists_bound_norm_iterate (A : F ≃L[ℝ] F) {Λ : Set F}
+    (S : HyperbolicSplitting 𝓘(ℝ, F) (A.toContDiffDiffeomorph 1) Λ) (hΛ : MapsTo A.symm Λ Λ)
+    (x : Λ) (v : TangentSpace 𝓘(ℝ, F) (x : F)) :
+    v ∈ S.unstable x ↔ ∃ B : ℝ, ∀ n : ℕ, ‖(⇑A.symm)^[n] v‖ ≤ B := by
+  simp only [S.mem_unstable_iff_exists_bound_norm_mfderiv_iterate
+    (by rwa [coe_toContDiffDiffeomorph_symm]),
+    norm_mfderiv_iterate_toContDiffDiffeomorph_symm_apply]
 
 /-- **Hyperbolic linear fixed points.** If `F` splits into complementary `A`-invariant subspaces
 `E^s` and `E^u` with `‖Aⁿ v‖ ≤ C λⁿ ‖v‖` on `E^s` and `‖A⁻ⁿ v‖ ≤ C λⁿ ‖v‖` on `E^u`, for some
@@ -84,12 +116,12 @@ theorem isHyperbolicSet_singleton_zero_toContDiffDiffeomorph (A : F ≃L[ℝ] F)
       map_stable x := by rw [mfderiv_toContDiffDiffeomorph]; exact hS
       map_unstable x := by rw [mfderiv_toContDiffDiffeomorph]; exact hU
       norm_stable_le x n v hv := by
-        rw [coe_toContDiffDiffeomorph, norm_mfderiv_iterate_apply,
-          norm_tangentSpace_vectorSpace, NormedSpace.fromTangentSpace_apply]
+        rw [norm_mfderiv_iterate_toContDiffDiffeomorph_apply, norm_tangentSpace_vectorSpace,
+          NormedSpace.fromTangentSpace_apply]
         exact hs n v hv
       norm_unstable_le x n v hv := by
-        rw [coe_toContDiffDiffeomorph_symm, norm_mfderiv_iterate_apply,
-          norm_tangentSpace_vectorSpace, NormedSpace.fromTangentSpace_apply]
+        rw [norm_mfderiv_iterate_toContDiffDiffeomorph_symm_apply, norm_tangentSpace_vectorSpace,
+          NormedSpace.fromTangentSpace_apply]
         exact hu n v hv }
 
 /-- **A real eigenvalue `±1` prevents hyperbolicity.** If `A v = c v` for some `v ≠ 0` and
@@ -112,9 +144,9 @@ theorem not_isHyperbolicSet_toContDiffDiffeomorph_of_apply_eq_smul (A : F ≃L[�
     simpa [FunLike.coe_pow_eq_iterate] using hA'.pow_apply n
   refine hv (h.eq_zero_of_forall_norm_mfderiv_iterate_le hx (v := v) (B := ‖v‖)
     (fun n ↦ ?_) (fun n ↦ ?_))
-  · rw [coe_toContDiffDiffeomorph, norm_mfderiv_iterate_apply A n x v, hfwd]
+  · rw [norm_mfderiv_iterate_toContDiffDiffeomorph_apply _ _ n x v, hfwd]
     simp [norm_smul, hc]
-  · rw [coe_toContDiffDiffeomorph_symm, norm_mfderiv_iterate_apply A.symm n x v, hbwd]
+  · rw [norm_mfderiv_iterate_toContDiffDiffeomorph_symm_apply _ _ n x v, hbwd]
     simp [norm_smul, hc]
 
 end ContinuousLinearEquiv
