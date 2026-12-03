@@ -47,6 +47,8 @@ every star homomorphism of C*-algebras, and dense.
 
 * `TauCeti.minCStarTensorNorm A B`: the minimal norm as a C*-norm.
 * `TauCeti.MinTensorProduct A B`: the completion of `A ⊗[ℂ] B` in it, a C*-algebra.
+* `TauCeti.MinTensorProduct.tmulCLM A B`: the continuous bilinear map `(a, b) ↦ a ⊗ b`, of norm
+  at most `1`.
 * `TauCeti.MinTensorProduct.spatialTensorHom`: the spatial realization, isometric for faithful
   representations.
 * `NonUnitalStarSubalgebra.minTensorProductEquiv`: `A ⊗min B ≃ A ⊗_min B` for closed concrete
@@ -61,6 +63,9 @@ every star homomorphism of C*-algebras, and dense.
 * `TauCeti.MinTensorProduct.map_surjective`: `map φ ψ` is surjective for surjective `φ`, `ψ`.
 * `TauCeti.MinTensorProduct.range_map`: the range of `map φ ψ` is the closure of the image of
   the algebraic tensor product.
+* `TauCeti.MinTensorProduct.dense_iUnion_range_map_of_directed`: maps `φ i : C i → A` whose
+  ranges have dense union induce maps `C i ⊗min B → A ⊗min B` whose directed ranges have dense
+  union.
 
 ## References
 
@@ -96,6 +101,12 @@ def minCStarTensorNorm : CStarTensorNorm A B where
 theorem minCStarTensorNorm_apply (x : A ⊗[ℂ] B) : minCStarTensorNorm A B x = minTensorNorm A B x :=
   (rfl)
 
+variable {A B} in
+/-- The minimal C*-norm satisfies the cross-norm bound `‖a ⊗ b‖ ≤ ‖a‖ ‖b‖`. -/
+theorem minCStarTensorNorm_tmul_le (a : A) (b : B) :
+    minCStarTensorNorm A B (a ⊗ₜ b) ≤ ‖a‖ * ‖b‖ :=
+  minTensorNorm_tmul_le a b
+
 /-- The **minimal tensor product** of C*-algebras `A` and `B`: the completion of the
 algebraic tensor product `A ⊗[ℂ] B` in the minimal C*-norm. It is a C*-algebra, and the
 canonical map `TauCeti.CStarTensorProduct.of (TauCeti.minCStarTensorNorm A B)` from `A ⊗[ℂ] B` is
@@ -113,6 +124,24 @@ variable {A B}
 theorem norm_of_tmul (a : A) (b : B) :
     ‖of (minCStarTensorNorm A B) (a ⊗ₜ b)‖ = ‖a‖ * ‖b‖ := by
   rw [norm_of, minCStarTensorNorm_apply, minTensorNorm_tmul]
+
+variable (A B) in
+/-- The continuous bilinear map `(a, b) ↦ a ⊗ b` into `MinTensorProduct A B`, of norm at most
+`1`. -/
+def tmulCLM : A →L[ℂ] B →L[ℂ] MinTensorProduct A B :=
+  LinearMap.mkContinuous₂
+    ((TensorProduct.mk ℂ A B).compr₂ (of (minCStarTensorNorm A B) : A ⊗[ℂ] B →ₗ[ℂ] _)) 1
+    fun a b ↦ by simp
+
+@[simp]
+theorem tmulCLM_apply (a : A) (b : B) :
+    tmulCLM A B a b = of (minCStarTensorNorm A B) (a ⊗ₜ b) := by
+  simp [tmulCLM]
+
+/-- `(a, b) ↦ a ⊗ b` is continuous into `MinTensorProduct A B`. -/
+theorem continuous_of_tmul :
+    Continuous fun p : A × B ↦ of (minCStarTensorNorm A B) (p.1 ⊗ₜ p.2) :=
+  (tmulCLM A B).continuous₂.congr fun p ↦ tmulCLM_apply p.1 p.2
 
 /-! ### The spatial realization -/
 
@@ -194,6 +223,16 @@ theorem map_injective {φ : A →⋆ₙₐ[ℂ] A'} {ψ : B →⋆ₙₐ[ℂ] B'
     (hψ : Function.Injective ψ) : Function.Injective (map φ ψ) :=
   extend_injective _ fun x ↦ by simpa using norm_map hφ hψ (of _ x)
 
+/-- For injective `φ`, `map φ id` is injective. -/
+theorem map_injective_left {φ : A →⋆ₙₐ[ℂ] A'} (hφ : Function.Injective φ) :
+    Function.Injective (map φ (NonUnitalStarAlgHom.id ℂ B)) :=
+  map_injective hφ (by simpa using Function.injective_id)
+
+/-- For injective `ψ`, `map id ψ` is injective. -/
+theorem map_injective_right {ψ : B →⋆ₙₐ[ℂ] B'} (hψ : Function.Injective ψ) :
+    Function.Injective (map (NonUnitalStarAlgHom.id ℂ A) ψ) :=
+  map_injective (by simpa using Function.injective_id) hψ
+
 @[simp]
 theorem map_id :
     map (NonUnitalStarAlgHom.id ℂ A) (NonUnitalStarAlgHom.id ℂ B) =
@@ -209,6 +248,21 @@ theorem map_map (φ' : A' →⋆ₙₐ[ℂ] A'') (ψ' : B' →⋆ₙₐ[ℂ] B''
     (ψ : B →⋆ₙₐ[ℂ] B') (u : MinTensorProduct A B) :
     map φ' ψ' (map φ ψ u) = map (φ'.comp φ) (ψ'.comp ψ) u := by
   rw [map_comp, NonUnitalStarAlgHom.comp_apply]
+
+/-- If `φ` factors through `φ'` and `ψ` factors through `ψ'`, the range of `map φ ψ` lies in the
+range of `map φ' ψ'`. -/
+theorem range_map_le_of_comp_eq {φ : A →⋆ₙₐ[ℂ] A''} {φ' : A' →⋆ₙₐ[ℂ] A''} {ψ : B →⋆ₙₐ[ℂ] B''}
+    {ψ' : B' →⋆ₙₐ[ℂ] B''} {g : A →⋆ₙₐ[ℂ] A'} {k : B →⋆ₙₐ[ℂ] B'} (hφ : φ'.comp g = φ)
+    (hψ : ψ'.comp k = ψ) : (map φ ψ).range ≤ (map φ' ψ').range := by
+  subst hφ hψ
+  rw [map_comp]
+  exact NonUnitalStarAlgHom.range_comp_le_range _ _
+
+/-- `map φ id` and `map id ψ` commute. -/
+theorem map_id_map_comm (φ : A →⋆ₙₐ[ℂ] A') (ψ : B →⋆ₙₐ[ℂ] B') (u : MinTensorProduct A B) :
+    map φ (NonUnitalStarAlgHom.id ℂ B') (map (NonUnitalStarAlgHom.id ℂ A) ψ u) =
+      map (NonUnitalStarAlgHom.id ℂ A') ψ (map φ (NonUnitalStarAlgHom.id ℂ B) u) := by
+  simp only [map_map, NonUnitalStarAlgHom.id_comp, NonUnitalStarAlgHom.comp_id]
 
 /-- Star isomorphisms `e : A ≃ A'` and `f : B ≃ B'` induce a star isomorphism
 `A ⊗min B ≃ A' ⊗min B'`, sending `a ⊗ b` to `e a ⊗ f b`. -/
@@ -275,6 +329,40 @@ theorem map_surjective {φ : A →⋆ₙₐ[ℂ] A'} {ψ : B →⋆ₙₐ[ℂ] B
   exact extend_surjective _ _ <| by
     rw [DenseRange, NonUnitalStarAlgHom.coe_comp, h.range_comp]
     exact denseRange_of
+
+/-- If the ranges of `φ i : C i → A` have dense union and the ranges of the induced maps
+`map (φ i) id : C i ⊗min B → A ⊗min B` are directed, then the ranges of the induced maps have
+dense union in `A ⊗min B`. -/
+theorem dense_iUnion_range_map_of_directed {ι : Type*} [Nonempty ι] {C : ι → Type*}
+    [∀ i, NonUnitalCStarAlgebra (C i)] (φ : ∀ i, C i →⋆ₙₐ[ℂ] A)
+    (hdir : Directed (· ≤ ·) fun i ↦ (map (φ i) (NonUnitalStarAlgHom.id ℂ B)).range)
+    (hd : Dense (⋃ i, Set.range (φ i))) :
+    Dense (⋃ i, Set.range (map (φ i) (NonUnitalStarAlgHom.id ℂ B))) := by
+  set S := fun i ↦ (map (φ i) (NonUnitalStarAlgHom.id ℂ B)).range
+  have hU : (⋃ i, Set.range (map (φ i) (NonUnitalStarAlgHom.id ℂ B))) =
+      ((⨆ i, S i : NonUnitalStarSubalgebra ℂ _) : Set _) := by
+    rw [NonUnitalStarSubalgebra.coe_iSup_of_directed hdir]
+    simp [S, NonUnitalStarAlgHom.coe_range]
+  rw [hU]
+  set U := (⨆ i, S i : NonUnitalStarSubalgebra ℂ _)
+  have htmul (a : A) (b : B) :
+      of (minCStarTensorNorm A B) (a ⊗ₜ[ℂ] b) ∈ closure (U : Set _) := by
+    let g : A →+ MinTensorProduct A B :=
+      (of (minCStarTensorNorm A B) : A ⊗[ℂ] B →+ MinTensorProduct A B).comp
+        ((TensorProduct.mk ℂ A B).flip b).toAddMonoidHom
+    have hg : Continuous g := AddMonoidHomClass.continuous_of_bound g ‖b‖ fun a ↦ by
+      simp [g, mul_comm]
+    refine map_mem_closure (f := ⇑g) hg (hd a) ?_
+    rintro _ ⟨_, ⟨i, rfl⟩, a, rfl⟩
+    exact le_iSup S i ⟨of _ (a ⊗ₜ b), map_of_tmul _ _ a b⟩
+  have hrange : Set.range (of (minCStarTensorNorm A B)) ⊆ closure (U : Set _) := by
+    rintro _ ⟨x, rfl⟩
+    induction x using TensorProduct.inductionOn with
+    | tmul a b => exact htmul a b
+    | add x y hx hy =>
+      rw [map_add]
+      exact U.topologicalClosure.add_mem hx hy
+  exact fun u ↦ closure_minimal hrange isClosed_closure (denseRange_of u)
 
 end Map
 

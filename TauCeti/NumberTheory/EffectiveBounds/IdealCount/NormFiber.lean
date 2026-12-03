@@ -22,8 +22,8 @@ import TauCeti.RingTheory.Ideal.Norm.AbsNorm
 In a number field `K` of degree `d = [K : ℚ]`, the number `dedekindZetaCoeff K n` of integral
 ideals of `𝓞 K` of absolute norm `n` is at most `d ^ Ω n`, where `Ω n` counts the prime factors of
 `n` with multiplicity; for `n ≠ 0` this is at most `n ^ log₂ d`. The same bound holds for the
-finset `normFiber K n` of nonzero ideals of norm `n`, which for `n ≠ 0` has
-`dedekindZetaCoeff K n` members (`TauCeti.card_normFiber_eq_dedekindZetaCoeff`).
+finset `Ideal.absNormFiber (𝓞 K) n` of nonzero ideals of norm `n`, which for `n ≠ 0` has
+`dedekindZetaCoeff K n` members (`TauCeti.card_absNormFiber_eq_dedekindZetaCoeff`).
 
 The proof is an induction on `n`. For `n ≥ 2` let `p` be a prime factor of `n`. An ideal of norm
 `n` has a prime factor `P` above `p` (Mathlib's `Ideal.exists_isMaximal_dvd_of_dvd_absNorm'`), so
@@ -48,13 +48,13 @@ at most `X` by `O(X ^ (1 + ε))`.
 
 * `TauCeti.dedekindZetaCoeff_le_finrank_pow_cardFactors`: `dedekindZetaCoeff K n ≤ d ^ Ω n`
   for every `n : ℕ`.
-* `TauCeti.card_normFiber_le_finrank_pow_cardFactors`: `(normFiber K n).card ≤ d ^ Ω n` for every
-  `n : ℕ`.
+* `TauCeti.card_absNormFiber_le_finrank_pow_cardFactors`:
+  `(Ideal.absNormFiber (𝓞 K) n).card ≤ d ^ Ω n` for every `n : ℕ`.
 * `TauCeti.dedekindZetaCoeff_le_rpow_logb_finrank`: for `n ≠ 0`,
   `dedekindZetaCoeff K n ≤ n ^ log₂ d`, with the real exponent `Real.logb 2 d`.
 
 * `TauCeti.dedekindZetaCoeff_le_card_divisors_pow`,
-  `TauCeti.card_normFiber_le_card_divisors_pow`: `dedekindZetaCoeff K n ≤ τ(n) ^ d` for `n ≠ 0`,
+  `TauCeti.card_absNormFiber_le_card_divisors_pow`: `dedekindZetaCoeff K n ≤ τ(n) ^ d` for `n ≠ 0`,
   and the same for the norm fibre.
 * `TauCeti.exists_dedekindZetaCoeff_le_mul_rpow`: for each `d` and `ε > 0` there is `C` with
   `dedekindZetaCoeff K n ≤ C n ^ ε` for every number field `K` of degree at most `d` and every
@@ -64,7 +64,8 @@ at most `X` by `O(X ^ (1 + ε))`.
 
 These bounds on a single norm fibre complement `NumberField.card_ideal_absNorm_le` (in
 `TauCeti/NumberTheory/EffectiveBounds/IdealCount/Basic.lean`), which bounds the number of ideals
-of norm at most `X`, and `TauCeti.card_normFiber_isBigO`, the non-explicit linear bound on a fibre.
+of norm at most `X`, and `TauCeti.card_absNormFiber_isBigO`, the non-explicit linear bound on a
+fibre.
 
 ## References
 
@@ -159,8 +160,9 @@ private theorem ncard_setOf_absNorm_eq_le (n : ℕ) :
 /-- **The number of ideals of a given norm.** In a number field `K` of degree `d = [K : ℚ]`, the
 number `dedekindZetaCoeff K n` of integral ideals of `𝓞 K` of absolute norm `n` is at most
 `d ^ Ω n`, where `Ω n` is the number of prime factors of `n` counted with multiplicity. At `n = 0`
-both sides are `1`. For `n ≠ 0` the count is `(normFiber K n).card`
-(`card_normFiber_eq_dedekindZetaCoeff`); that form is `card_normFiber_le_finrank_pow_cardFactors`.
+both sides are `1`. For `n ≠ 0` the count is `(Ideal.absNormFiber (𝓞 K) n).card`
+(`card_absNormFiber_eq_dedekindZetaCoeff`); that form is
+`card_absNormFiber_le_finrank_pow_cardFactors`.
 -/
 theorem dedekindZetaCoeff_le_finrank_pow_cardFactors (n : ℕ) :
     dedekindZetaCoeff K n ≤ finrank ℚ K ^ Ω n := by
@@ -168,14 +170,14 @@ theorem dedekindZetaCoeff_le_finrank_pow_cardFactors (n : ℕ) :
   exact ncard_setOf_absNorm_eq_le n
 
 /-- **The number of nonzero ideals of a given norm.** In a number field `K` of degree
-`d = [K : ℚ]`, the norm fibre `normFiber K n` of nonzero integral ideals of absolute norm `n` has
+`d = [K : ℚ]`, the fibre `Ideal.absNormFiber (𝓞 K) n` of nonzero ideals of absolute norm `n` has
 at most `d ^ Ω n` members. For `n ≠ 0` this is `dedekindZetaCoeff_le_finrank_pow_cardFactors`
-through `card_normFiber_eq_dedekindZetaCoeff`; the fibre at `0` is empty. -/
-theorem card_normFiber_le_finrank_pow_cardFactors (n : ℕ) :
-    (normFiber K n).card ≤ finrank ℚ K ^ Ω n := by
+through `card_absNormFiber_eq_dedekindZetaCoeff`; the fibre at `0` is empty. -/
+theorem card_absNormFiber_le_finrank_pow_cardFactors (n : ℕ) :
+    (Ideal.absNormFiber (𝓞 K) n).card ≤ finrank ℚ K ^ Ω n := by
   rcases eq_or_ne n 0 with rfl | hn
-  · simp [normFiber_zero]
-  rw [card_normFiber_eq_dedekindZetaCoeff K hn]
+  · simp [Ideal.absNormFiber_zero]
+  rw [card_absNormFiber_eq_dedekindZetaCoeff K hn]
   exact dedekindZetaCoeff_le_finrank_pow_cardFactors n
 
 /-- **The number of ideals of a given norm, power form.** In a number field `K` of degree
@@ -242,12 +244,12 @@ theorem dedekindZetaCoeff_le_card_divisors_pow {n : ℕ} (hn : n ≠ 0) :
     _ = n.divisors.card ^ finrank ℚ K := by rw [Nat.card_divisors hn, prod_pow]
 
 /-- **The number of nonzero ideals of a given norm, by the divisor function.** The norm fibre
-`normFiber K n` has at most `τ(n) ^ [K : ℚ]` members. The fibre at `0` is empty. -/
-theorem card_normFiber_le_card_divisors_pow (n : ℕ) :
-    (normFiber K n).card ≤ n.divisors.card ^ finrank ℚ K := by
+`Ideal.absNormFiber (𝓞 K) n` has at most `τ(n) ^ [K : ℚ]` members. The fibre at `0` is empty. -/
+theorem card_absNormFiber_le_card_divisors_pow (n : ℕ) :
+    (Ideal.absNormFiber (𝓞 K) n).card ≤ n.divisors.card ^ finrank ℚ K := by
   rcases eq_or_ne n 0 with rfl | hn
-  · simp [normFiber_zero]
-  rw [card_normFiber_eq_dedekindZetaCoeff K hn]
+  · simp [Ideal.absNormFiber_zero]
+  rw [card_absNormFiber_eq_dedekindZetaCoeff K hn]
   exact dedekindZetaCoeff_le_card_divisors_pow hn
 
 universe u

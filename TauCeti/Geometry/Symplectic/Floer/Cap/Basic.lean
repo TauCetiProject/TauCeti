@@ -133,7 +133,7 @@ theorem lift_mk (p : P) : lift φ f hf (Quotient.mk'' p) = f p :=
 theorem lift_vadd (γ : PeriodGroup ω c) (D : CapClass ω c P) :
     lift φ f hf (γ +ᵥ D) = φ γ + lift φ f hf D := by
   induction γ using QuotientAddGroup.induction_on with | H g =>
-  induction D using Quotient.inductionOn' with
+  induction D using Quotient.inductionOn with
   | h p => rw [AddAction.orbitRel.Quotient.mk_vadd_mk, lift_mk, lift_mk, hf]
 
 end CapClass

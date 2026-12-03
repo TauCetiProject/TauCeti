@@ -49,13 +49,8 @@ private theorem exists_conj_map_mem_unitaryGroup (V : FramedHermitianSpace E (1 
     (InfinitePlace.Completion.extensionEmbedding w).comp (Pi.evalRingHom _ w)
   have hf (x : InfiniteAdeleRing E) : f (star x) = star (f x) :=
     InfiniteAdeleRing.extensionEmbedding_star_apply x w
-  have hf' : f.comp (algebraMap E (InfiniteAdeleRing E)) = w.embedding := by
-    ext x
-    -- Expose the coordinate of the product ring behind `InfiniteAdeleRing` for the rewrite.
-    change InfinitePlace.Completion.extensionEmbedding w
-      ((algebraMap E (InfiniteAdeleRing E) x) w) = w.embedding x
-    rw [InfiniteAdeleRing.algebraMap_apply, InfinitePlace.Completion.extensionEmbedding_coe]
-    rfl
+  have hf' : f.comp (algebraMap E (InfiniteAdeleRing E)) = w.embedding :=
+    InfiniteAdeleRing.extensionEmbedding_comp_evalRingHom_comp_algebraMap w
   have h (g : InfiniteAdeleRing E →+* ℂ) (hg : ∀ x, g (star x) = star (g x)) :
       ∃ u : GL ι ℂ, ((↑u⁻¹ : Matrix ι ι ℂ) *
         ((γ : GL ι E) : Matrix ι ι E).map (g.comp (algebraMap E (InfiniteAdeleRing E))) *

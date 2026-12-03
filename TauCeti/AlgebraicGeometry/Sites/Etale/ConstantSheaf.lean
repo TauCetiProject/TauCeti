@@ -12,6 +12,8 @@ public import TauCeti.AlgebraicGeometry.Sites.Etale.Subcanonical
 public import TauCeti.AlgebraicGeometry.Sites.Small
 public import TauCeti.Topology.LocallyConstant.Basic
 
+import TauCeti.CategoryTheory.Sites.Sieves.Basic
+
 /-!
 # The constant étale sheaf is the sheaf of locally constant functions
 
@@ -151,7 +153,7 @@ instance (M : Type u) : Presheaf.IsLocallySurjective (smallEtaleTopology S)
     let f (m : M) : Etale.mk ((V m).ι ≫ U.hom) ⟶ U := MorphismProperty.Over.homMk (V m).ι
     refine (smallEtaleTopology S).superset_covering ?_
       ((ofArrows_mem_smallEtaleTopology_iff f).2 ?_)
-    · rw [Sieve.ofArrows, Sieve.generate_le_iff, Presieve.ofArrows_le_iff]
+    · rw [Sieve.ofArrows_le_iff]
       -- Restriction along `f m` is `LocallyConstant.comap` of the inclusion of the fibre `V m`, on
       -- which `s` is the constant `m`.
       exact fun m ↦ ⟨m, LocallyConstant.ext fun x ↦ x.property.symm⟩

@@ -52,6 +52,8 @@ every point, so:
 * `TauCeti.catMap`, `TauCeti.catMap_def`: the matrix `!![2, 1; 1, 1]`.
 * `TauCeti.reindex_catMap_mem_symplecticGroup`: `P` is symplectic.
 * `TauCeti.charpolyRev_catMap`, `TauCeti.det_one_sub_catMap`: `det (1 - t P)` and `det (1 - P)`.
+* `TauCeti.norm_ne_one_of_mem_aroots_catMap`: `P` is hyperbolic, with no complex eigenvalue of
+  modulus `1`.
 * `TauCeti.det_one_sub_catMap_pow_neg`: `det (1 - P ^ n) < 0` for `n ≠ 0`.
 * `TauCeti.coe_charpolyRev_catMap_mul_mk_one_sq`: the expansion of `det (1 - t P) / (1 - t) ^ 2`.
 * `TauCeti.subst_exp_two_sub_trace_catMap_pow`: the homological zeta function of the cat map is
@@ -98,6 +100,27 @@ theorem charpolyRev_catMap : catMap.charpolyRev = 1 - 3 * X + X ^ 2 := by
   rw [charpolyRev, det_fin_two]
   simp [catMap_def]
   ring
+
+/-- **The cat map is hyperbolic.** No complex root of its characteristic polynomial `X² - 3X + 1`
+has modulus `1`: such a root would satisfy `z + z⁻¹ = z + conj z = 3`, so `re z = 3/2 > ‖z‖`. -/
+theorem norm_ne_one_of_mem_aroots_catMap {z : ℂ}
+    (hz : z ∈ (catMap.map ((↑) : ℤ → ℝ)).charpoly.aroots ℂ) : ‖z‖ ≠ 1 := by
+  rw [mem_aroots, Matrix.charpoly_fin_two] at hz
+  have h : z ^ 2 - 3 * z + 1 = 0 := by
+    have := hz.2
+    simp [catMap_def, trace_fin_two, det_fin_two] at this
+    linear_combination this
+  intro h1
+  have hc : z * (starRingEnd ℂ) z = 1 := by
+    rw [Complex.mul_conj', h1]
+    norm_num
+  have hsum : z + (starRingEnd ℂ) z = 3 := by
+    linear_combination (starRingEnd ℂ) z * h - (z - 3) * hc
+  have hre := congrArg Complex.re hsum
+  simp only [Complex.add_re, Complex.conj_re] at hre
+  have := Complex.re_le_norm z
+  norm_num at hre
+  linarith
 
 /-- `det (1 - P) = -1` for the cat map `P`. -/
 @[simp]
@@ -246,8 +269,7 @@ from the traces of the actions of its iterates on singular homology, is
 `(1 - 3 t + t ^ 2) / (1 - t) ^ 2 = 1 - t - 2 t ^ 2 - 3 t ^ 3 - ⋯`, the dynamical zeta function
 `TauCeti.subst_exp_finsum_sign_det_id_sub_fixedPointDerivative_iterate_catMapUnit_smul`. -/
 theorem lefschetzZeta_smulVecHom_catMap :
-    (catMap.smulVecHom (AddCircle p) :
-        C(Fin 2 → AddCircle p, Fin 2 → AddCircle p)).lefschetzZeta ℚ =
+    (catMap.smulVecHom (AddCircle p)).toContinuousMap.lefschetzZeta ℚ =
       PowerSeries.mk fun n ↦ if n = 0 then 1 else -(n : ℚ) := by
   rw [← subst_exp_two_sub_trace_catMap_pow,
     catMap.lefschetzZeta_smulVecHom ℚ (Fact.out : 0 < p).ne']

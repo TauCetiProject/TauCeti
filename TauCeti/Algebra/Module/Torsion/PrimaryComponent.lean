@@ -56,6 +56,8 @@ For finitely generated `𝔞`, the quotient `N ⧸ Γ_𝔞(N)` has no `𝔞`-pow
   in an exact sequence `Z → M → N → P` whose outer terms have no `p`-power torsion and whose terms
   `Z` and `M` are torsion, `M → N` is a bijection of `p`-power torsion (surjectivity needs neither
   `Z` nor primality);
+* `TauCeti.primaryComponent_toIntSubmodule_eq`: the additive `p`-primary component agrees with
+  the primary component of the ideal `(p)` over the integers.
 * `Ideal.primaryComponent_directSum_eq_top`: direct sums of ideal-power torsion modules are torsion;
 * `Ideal.primaryComponent_quotient_pow_eq_top`: `R / Iⁿ` is `I`-power torsion;
 * `Ideal.primaryComponent_primaryComponent_eq_top`: `Γ_𝔞(N)` is `𝔞`-power torsion;
@@ -197,10 +199,10 @@ theorem restrictScalars_torsionBySet_map (I : Ideal R) :
   ext x
   have h1 : x ∈ (torsionBySet S M ↑(I.map (algebraMap R S))).restrictScalars R ↔
       I.map (algebraMap R S) ≤ Ideal.torsionOf S M x := by
-    simp [Submodule.restrictScalars_mem, mem_torsionBySet_iff, IsConcreteLE.le_iff,
+    simp [Submodule.restrictScalars_mem, mem_torsionBySet_iff, IsMemLE.le_iff_mem_imp_mem,
       Ideal.mem_torsionOf_iff]
   rw [h1, Ideal.map_le_iff_le_comap, mem_torsionBySet_iff]
-  simp [IsConcreteLE.le_iff, Ideal.mem_torsionOf_iff, algebraMap_smul]
+  simp [IsMemLE.le_iff_mem_imp_mem, Ideal.mem_torsionOf_iff, algebraMap_smul]
 
 /-- An element is killed by the extended ideal `I.map (algebraMap R S)` iff it is killed by `I`. -/
 theorem mem_torsionBySet_map_iff (I : Ideal R) {x : M} :
@@ -458,3 +460,16 @@ theorem mem_primaryComponent_linearMap_of_finite {S M N : Type*} [CommRing S] [A
     (mem_torsionBySet_iff _ _).mp hxn ⟨r, hr⟩
 
 end Ideal
+
+namespace TauCeti
+
+/-- The additive `p`-primary component is the `(p)`-primary submodule over the integers. -/
+theorem primaryComponent_toIntSubmodule_eq (A : Type*) [AddCommGroup A] (p : ℕ) :
+    (AddCommGroup.primaryComponent A p).toIntSubmodule =
+      (Ideal.span {(p : ℤ)}).primaryComponent A := by
+  ext x
+  rw [← SetLike.mem_coe, AddSubgroup.coe_toIntSubmodule, SetLike.mem_coe]
+  simp only [AddCommGroup.mem_primaryComponent,
+    Ideal.mem_primaryComponent_span_singleton_iff, ← Int.natCast_pow, natCast_zsmul]
+
+end TauCeti

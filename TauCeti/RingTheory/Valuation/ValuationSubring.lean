@@ -37,12 +37,17 @@ Membership in the subring of an additive valuation is equivalent to nonnegativit
 * `AddValuation.mem_toValuation_valuationSubring_iff`: additive valuation subring membership.
 
 * `ValuationSubring.mem_nonunits_comap`: nonunits of a pulled-back valuation subring.
+* `ValuationSubring.pow_mem_iff`, `ValuationSubring.pow_mem_nonunits_iff`: membership in a
+  valuation subring and in its nonunits is detected by any nonzero power.
 * `ValuationSubring.valuation_map_eq_one`: units of `O` map to units of every valuation subring
   whose pullback contains `O`.
 * `ValuationSubring.exists_ne_zero_and_div_mem`: among finitely many elements, not all zero, one
   is nonzero and divides all the others in `O`.
 * `ValuationSubring.eq_of_le_of_nonunits_le`: a valuation subring equals any valuation subring
   dominating it.
+* `ValuationSubring.isCoatom_toSubring`: a proper valuation subring of Krull dimension at most one
+  is maximal among proper subrings, by Mathlib’s `ValuationSubring.ofLE` and
+  `ValuationSubring.eq_of_lt`; `ValuationSubring.toSubring_ofLE` identifies the underlying overring.
 * `ValuationSubring.isLocalHom_restrict`: a valuation subring dominates its pullback.
 * `ValuationSubring.comap_eq_of_map_maximalIdeal_le`: a valuation subring `W` of `L` pulls back to
   a valuation subring `V` of `K` when `V` maps through a ring `S` into `W`, with its maximal ideal
@@ -100,6 +105,16 @@ theorem mem_nonunits_comap {A : ValuationSubring L} {f : K →+* L} {x : K} :
     x ∈ (A.comap f).nonunits ↔ f x ∈ A.nonunits := by
   simp [mem_nonunits_iff_or, map_inv₀]
 
+/-- A valuation subring contains an element as soon as it contains a nonzero power of it. -/
+theorem pow_mem_iff (A : ValuationSubring K) {x : K} {n : ℕ} (hn : n ≠ 0) :
+    x ^ n ∈ A ↔ x ∈ A := by
+  rw [← A.valuation_le_one_iff, ← A.valuation_le_one_iff, map_pow, pow_le_one_iff hn]
+
+/-- An element is a nonunit of a valuation subring exactly when a nonzero power of it is. -/
+theorem pow_mem_nonunits_iff (A : ValuationSubring K) {x : K} {n : ℕ} (hn : n ≠ 0) :
+    x ^ n ∈ A.nonunits ↔ x ∈ A.nonunits := by
+  rw [mem_nonunits_iff, mem_nonunits_iff, map_pow, pow_lt_one_iff hn]
+
 /-- Units of `O` are sent to units of every valuation subring `W` of `L` whose pullback along
 `f : K →+* L` contains `O`. -/
 theorem valuation_map_eq_one {O : ValuationSubring K} {W : ValuationSubring L} {f : K →+* L}
@@ -136,6 +151,21 @@ every nonunit of `A` is a nonunit of `B`, then `A = B`. -/
 theorem eq_of_le_of_nonunits_le {A B : ValuationSubring K} (h : A ≤ B)
     (h' : A.nonunits ≤ B.nonunits) : A = B :=
   nonunits_injective (le_antisymm h' (nonunits_le_nonunits.mpr h))
+
+/-- The subring underlying the valuation subring obtained by extending `R` to `S`. -/
+@[simp] theorem toSubring_ofLE (R : ValuationSubring K) (S : Subring K) (h : R.toSubring ≤ S) :
+    (R.ofLE S h).toSubring = S := rfl
+
+/-- A proper valuation subring of Krull dimension at most one is maximal among proper subrings
+of the ambient field. -/
+theorem isCoatom_toSubring (A : ValuationSubring K) [Ring.KrullDimLE 1 A] (hA : A ≠ ⊤) :
+    IsCoatom A.toSubring := by
+  refine ⟨fun h ↦ hA (toSubring_injective (h.trans toSubring_top.symm)), fun S hS ↦ ?_⟩
+  have hsub : A.toSubring < (A.ofLE S hS.le).toSubring := by
+    rwa [toSubring_ofLE]
+  have hlt : A < A.ofLE S hS.le :=
+    SetLike.coe_ssubset_coe.mp (SetLike.coe_ssubset_coe.mpr hsub)
+  rw [← toSubring_ofLE A S hS.le, A.eq_of_lt hlt, toSubring_top]
 
 /-- The inclusion of a pulled-back valuation subring `A.comap f` into `A` is a local
 homomorphism: a valuation subring dominates its pullback. -/
@@ -281,7 +311,7 @@ theorem integralClosure_toSubring_le_iff [Algebra K L] (B : ValuationSubring L)
   have : IsIntegrallyClosedIn B.toSubring L := inferInstanceAs (IsIntegrallyClosedIn B L)
   rw [Subring.integralClosure_le_iff]
   simp only [mem_toSubring, IsScalarTower.algebraMap_apply A K L, algebraMap_apply, ← mem_comap,
-    Subtype.forall, IsConcreteLE.le_iff]
+    Subtype.forall, IsMemLE.le_iff_mem_imp_mem]
 
 /-- An element is integral over the base valuation subring exactly when it belongs to every
 valuation subring whose restriction contains the base. -/

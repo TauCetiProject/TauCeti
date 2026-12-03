@@ -27,6 +27,9 @@ form, which Mathlib's ring-of-integers instance then lifts to `𝓞 (M ^ H) ⊆ 
 * `IsGaloisGroup.fixedField`: `H` is a Galois group of `M` over `IntermediateField.fixedField H`.
 * `IsGaloisGroup.range_restrictScalarsHom`: the image of `Gal(M/L)` in `Gal(M/K)` under
   restriction of scalars is a Galois group of `M / L`.
+* `TauCeti.comap_toAlgAut_fixingSubgroup_fieldRange`: for a tower `K ⊆ L ⊆ Ω` and a group `Γ`
+  acting on `Ω` by `K`-algebra automorphisms, the preimage of the fixing subgroup of `L` under
+  `MulSemiringAction.toAlgAut` is the subgroup of `Γ` fixing `L` pointwise.
 
 ## Provenance
 
@@ -78,3 +81,19 @@ theorem range_restrictScalarsHom (K L M : Type*) [Field K] [Field L] [Field M]
       AlgEquiv.restrictScalarsHom_apply, AlgEquiv.restrictScalars_apply]
 
 end IsGaloisGroup
+
+namespace TauCeti
+
+/-- The preimage under `toAlgAut Γ K Ω` of the Galois fixing subgroup of the image of `L` in `Ω`
+is the subgroup of `Γ` fixing `Set.range (algebraMap L Ω)` pointwise. -/
+theorem comap_toAlgAut_fixingSubgroup_fieldRange {Γ K L Ω : Type*} [Group Γ] [Field K] [Field L]
+    [Field Ω] [Algebra K Ω] [Algebra L Ω] [Algebra K L] [IsScalarTower K L Ω]
+    [MulSemiringAction Γ Ω] [SMulCommClass Γ K Ω] :
+    (IntermediateField.fixingSubgroup (IsScalarTower.toAlgHom K L Ω).fieldRange).comap
+        (MulSemiringAction.toAlgAut Γ K Ω) =
+      fixingSubgroup Γ (Set.range (algebraMap L Ω)) := by
+  ext g
+  simp [mem_fixingSubgroup_iff, IntermediateField.mem_fixingSubgroup_iff,
+    AlgHom.mem_fieldRange, MulSemiringAction.toAlgAut_apply, MulSemiringAction.toAlgEquiv_apply]
+
+end TauCeti

@@ -11,7 +11,7 @@ public import TauCeti.MeasureTheory.Function.Holder
 import TauCeti.MeasureTheory.Function.Lp.Duality
 public import TauCeti.MeasureTheory.Function.Lp.Linfty.Sigma
 import TauCeti.MeasureTheory.Function.Lp.Operator.LpMultiplication
-import TauCeti.MeasureTheory.Function.LpSeminorm.OperatorField
+import TauCeti.MeasureTheory.Function.LpSeminorm.OperatorField.Basic
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.FiniteSupport
 
 /-!
@@ -28,6 +28,9 @@ This file computes norms through this pairing, for `𝕜 = ℝ` or `ℂ`.
 * `TauCeti.norm_bochnerDualMap_of_ne_top` and `TauCeti.norm_bochnerDualMap`: the map is an
   isometry when `q < ∞`, on an arbitrary measure space, and for all conjugate exponents on a
   σ-finite measure space. In particular its range is closed.
+* `TauCeti.norm_bochnerDualMap_of_ne_one_or_sigmaFinite` and
+  `TauCeti.isometry_bochnerDualMap_of_ne_one_or_sigmaFinite`: both cases at once, under the
+  hypothesis `p ≠ 1 ∨ SigmaFinite μ`.
 * `TauCeti.norm_bochnerDualMap_one`, `TauCeti.isometry_bochnerDualMap_one` and
   `TauCeti.isClosed_range_bochnerDualMap_one`: at `p = 1`, `q = ∞`, the map is isometric, with
   closed range, on the whole native space `L∞(μ; X⋆)` when `μ` is semifinite: every measurable
@@ -162,6 +165,15 @@ theorem norm_bochnerDualMap [SigmaFinite μ] (g : Lp (StrongDual 𝕜 X) q μ) :
   norm_bochnerDualMap_of_scalarNorming g fun _ hh _ _ htest ↦
     hh.eLpNorm_le_of_forall_enorm_integral_mul_le htest
 
+/-- **The Bochner integral pairing is an isometry if `p ≠ 1` or `μ` is σ-finite.** This combines
+`TauCeti.norm_bochnerDualMap_of_ne_top` (for `p ≠ 1`, that is, `q < ∞`) and
+`TauCeti.norm_bochnerDualMap`. -/
+theorem norm_bochnerDualMap_of_ne_one_or_sigmaFinite (hμ : p ≠ 1 ∨ SigmaFinite μ)
+    (g : Lp (StrongDual 𝕜 X) q μ) : ‖bochnerDualMap 𝕜 X μ p q g‖ = ‖g‖ := by
+  rcases hμ with hp1 | _
+  · exact norm_bochnerDualMap_of_ne_top ((ENNReal.HolderConjugate.ne_top_iff_ne_one q p).2 hp1) g
+  · exact norm_bochnerDualMap g
+
 /-- **The integral pairing on the support-restricted infinity space.** On an arbitrary measure
 space, the functional `f ↦ ∫ g s (f s) dμ` on `L¹(μ; X)` has norm `‖g‖_∞` for every `g` in the
 support-restricted space `L∞_σ(μ; X⋆) = TauCeti.linftySigma 𝕜 X⋆ μ`. For the whole native space
@@ -204,6 +216,11 @@ theorem isometry_bochnerDualMap_of_ne_top (hq : q ≠ ∞) :
 /-- On a σ-finite measure space, the integral pairing is an isometry. -/
 theorem isometry_bochnerDualMap [SigmaFinite μ] : Isometry (bochnerDualMap 𝕜 X μ p q) :=
   AddMonoidHomClass.isometry_of_norm _ norm_bochnerDualMap
+
+/-- If `p ≠ 1` or `μ` is σ-finite, the integral pairing is an isometry. -/
+theorem isometry_bochnerDualMap_of_ne_one_or_sigmaFinite (hμ : p ≠ 1 ∨ SigmaFinite μ) :
+    Isometry (bochnerDualMap 𝕜 X μ p q) :=
+  AddMonoidHomClass.isometry_of_norm _ (norm_bochnerDualMap_of_ne_one_or_sigmaFinite hμ)
 
 /-- On a semifinite measure space, the integral pairing `L∞(μ; X⋆) → (L¹(μ; X))⋆` is an
 isometry. -/

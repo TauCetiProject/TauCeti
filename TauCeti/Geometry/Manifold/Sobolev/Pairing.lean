@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.ContMDiffMap.L2
 public import TauCeti.Geometry.Manifold.Measure.SmoothDensity
 public import TauCeti.Geometry.Manifold.Sobolev.Completion
 public import TauCeti.Geometry.Manifold.Sobolev.L2
+import TauCeti.Geometry.Manifold.ContMDiffMap.Integrable
 import TauCeti.Geometry.Manifold.Measure.CutoffPullback
 import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
 import TauCeti.Analysis.Distribution.TestFunction.SmulLeft
@@ -63,6 +64,10 @@ and these `L²` pairings with Schwartz functions separate the points of `H^s(ℝ
 
 ## Main results
 
+* `TauCeti.exists_norm_integral_inner_mul_cutoffPullback_le`: in one chart,
+  `|∫ ⟪v, (ψ ∘ e) u⟫ dμ| ≤ C ‖ψ · (u ∘ e⁻¹)‖_{H^s}`.
+* `TauCeti.exists_integral_inner_eq_integral_inner_cutoffPushforwardSchwartz`: pairing a Schwartz
+  function with the reading `ψ · (u ∘ e⁻¹)` of `u` is pairing `u` with a smooth function on `M`.
 * `TauCeti.exists_norm_integral_inner_le_norm_chartReading`: `|∫ ⟪v, u⟫ dμ| ≤ C ‖u‖_{H^s(M)}`.
 * `TauCeti.chartSobolevPairing_toChartSobolevSpace`: on smooth functions the pairing is
   `∫ ⟪v, u⟫ dμ`.
@@ -163,6 +168,61 @@ private theorem integral_inner_complexCutoffPullback_eq (ψ θ : 𝓓(⟨e.targe
 
 end Chart
 
+/-! ### Pairing in one chart -/
+
+section OneChart
+
+variable {e : OpenPartialHomeomorph M (CoordinateSpace n)}
+  (he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+  (hμ : HasSmoothPositiveDensity (CoordinateSpace n) μ) (ψ : 𝓓(⟨e.target, e.open_target⟩, ℝ))
+
+include he hμ
+
+/-- **The `L²` pairing in a chart is bounded in every Sobolev norm.** Let `μ` have a smooth
+positive density, `ψ` be a cutoff in a chart `e` and `v` a smooth function on `M`. For every real
+`s`, negative orders included, there is a constant `C` such that
+`|∫ ⟪v, (ψ ∘ e) u⟫ dμ| ≤ C ‖ψ · (u ∘ e⁻¹)‖_{H^s}` for all smooth functions `u`. No compactness of
+`M` is needed, since `ψ ∘ e` has compact support. -/
+theorem exists_norm_integral_inner_mul_cutoffPullback_le (s : ℝ)
+    (v : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) :
+    ∃ C, ∀ u : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯,
+      ‖∫ x, ⟪v x, (e.cutoffPullback he ψ 1 x : ℂ) * u x⟫_ℂ ∂μ‖ ≤
+        C * ‖SchwartzMap.toBesselPotentialSpaceCLM s 2 (e.cutoffPushforwardSchwartz he ψ u)‖ := by
+  -- In the chart `e`, `μ = ρ dy`; the cutoff `θ = ρ χ` equals `ρ` on the support of `ψ`.
+  obtain ⟨ρ, hρ, -, hint⟩ := hasSmoothPositiveDensity_iff.1 hμ e he
+  obtain ⟨χ, hχ, -⟩ := TestFunction.exists_eventually_eq_one (n := ⊤)
+    ψ.hasCompactSupport.isCompact ψ.tsupport_subset
+  have hχ' (y : CoordinateSpace n) (hy : y ∈ tsupport ψ) : χ y = 1 :=
+    (hχ.filter_mono (nhds_le_nhdsSet hy)).self_of_nhds
+  set θ := TestFunction.smulLeftCLMOfContDiffOn hρ χ
+  have hθ (y : CoordinateSpace n) (hy : y ∈ tsupport ψ) : θ y = ρ y := by
+    simp [θ, TestFunction.smulLeftCLMOfContDiffOn_apply, hχ' y hy]
+  -- The pairing is that of the readings `θ · (v ∘ e⁻¹)` and `ψ · (u ∘ e⁻¹)` on `ℝⁿ`.
+  refine ⟨‖SchwartzMap.toBesselPotentialSpaceCLM (-s) 2 (e.cutoffPushforwardSchwartz he θ v)‖,
+    fun u ↦ ?_⟩
+  rw [integral_inner_mul_cutoffPullback_eq he hint ψ χ θ hχ' hθ]
+  exact SchwartzMap.norm_integral_inner_le_norm_toBesselPotentialSpaceCLM_mul_norm s _ _
+
+/-- **Schwartz functions in a chart as smooth functions on `M`.** Let `μ` have a smooth positive
+density and `ψ` be a cutoff in a chart `e`. For every Schwartz function `b` on `ℝⁿ` there is a
+smooth function `w` on `M` such that pairing `w` with a smooth function `u` on `M` is pairing `b`
+with the reading `ψ · (u ∘ e⁻¹)` of `u`: `∫ ⟪w, u⟫ dμ = ∫ ⟪b, ψ · (u ∘ e⁻¹)⟫ dy`. Here
+`w = (θ b) ∘ e`, extended by `0`, where `ρ θ = ψ` for the density `ρ` of `μ` in the chart. -/
+theorem exists_integral_inner_eq_integral_inner_cutoffPushforwardSchwartz
+    (b : 𝓢(CoordinateSpace n, ℂ)) :
+    ∃ w : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯,
+      ∀ u : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯,
+        ∫ x, ⟪w x, u x⟫_ℂ ∂μ = ∫ y, ⟪b y, e.cutoffPushforwardSchwartz he ψ u y⟫_ℂ := by
+  obtain ⟨ρ, hρ, hρpos, hint⟩ := hasSmoothPositiveDensity_iff.1 hμ e he
+  set θ := TestFunction.smulLeftCLMOfContDiffOn (hρ.inv fun y hy ↦ (hρpos y hy).ne') ψ
+  have hθ (y : CoordinateSpace n) (hy : y ∈ e.target) : ρ y * θ y = ψ y := by
+    simp [θ, TestFunction.smulLeftCLMOfContDiffOn_apply, ← mul_assoc,
+      mul_inv_cancel₀ (hρpos y hy).ne']
+  refine ⟨e.complexCutoffPullback he θ (ContMDiffMap.ofContDiff b (b.smooth ⊤)), fun u ↦ ?_⟩
+  rw [integral_inner_complexCutoffPullback_eq he hint ψ θ hθ, ContMDiffMap.coe_ofContDiff]
+
+end OneChart
+
 /-! ### The pairing -/
 
 variable {ι : Type*} [Fintype ι] {e : ι → OpenPartialHomeomorph M (CoordinateSpace n)}
@@ -172,15 +232,6 @@ variable {ι : Type*} [Fintype ι] {e : ι → OpenPartialHomeomorph M (Coordina
 section Bound
 
 variable [BorelSpace M] [IsFiniteMeasure μ]
-
-omit [T2Space M] [Fintype ι] in
-/-- Smooth functions on a compact manifold are square integrable against a finite measure, so
-their pairing is integrable. -/
-private theorem integrable_inner [CompactSpace M]
-    (u v : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) :
-    Integrable (fun x ↦ ⟪v x, u x⟫_ℂ) μ :=
-  (v.contMDiff.continuous.inner u.contMDiff.continuous).integrable_of_hasCompactSupport
-    (HasCompactSupport.of_compactSpace _)
 
 /-- **The `L²` pairing is bounded in every Sobolev norm.** On a compact manifold read through
 cutoffs `ψᵢ` in charts `eᵢ` whose readings on `M` add up to `1`, let `μ` be a finite measure with a
@@ -193,18 +244,9 @@ theorem exists_norm_integral_inner_le_norm_chartReading
     (v : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) :
     ∃ C, ∀ u, ‖∫ x, ⟪v x, u x⟫_ℂ ∂μ‖ ≤ C * ‖chartReading he ψ s u‖ := by
   have := compactSpace_of_forall_sum_cutoffPullback_eq_one he ψ hψ
-  -- In the chart `eᵢ`, `μ = ρᵢ dy`; the cutoff `θᵢ = ρᵢ χᵢ` equals `ρᵢ` on the support of `ψᵢ`.
-  choose ρ hρ _ hint using fun i ↦ hasSmoothPositiveDensity_iff.1 hμ (e i) (he i)
-  choose χ hχ _ using fun i ↦ TestFunction.exists_eventually_eq_one (n := ⊤)
-    (ψ i).hasCompactSupport.isCompact (ψ i).tsupport_subset
-  have hχ' (i : ι) (y : CoordinateSpace n) (hy : y ∈ tsupport (ψ i)) : χ i y = 1 :=
-    ((hχ i).filter_mono (nhds_le_nhdsSet hy)).self_of_nhds
-  set θ := fun i ↦ TestFunction.smulLeftCLMOfContDiffOn (hρ i) (χ i)
-  have hθ (i : ι) (y : CoordinateSpace n) (hy : y ∈ tsupport (ψ i)) : θ i y = ρ i y := by
-    simp [θ, TestFunction.smulLeftCLMOfContDiffOn_apply, hχ' i y hy]
-  -- The readings `θᵢ · (v ∘ eᵢ⁻¹)` of `v`, measured in `H^{-s}(ℝⁿ)`.
-  set g := fun i ↦ (e i).cutoffPushforwardSchwartz (he i) (θ i) v
-  refine ⟨∑ i, ‖SchwartzMap.toBesselPotentialSpaceCLM (-s) 2 (g i)‖, fun u ↦ ?_⟩
+  -- The pairing with `v` in each chart `eᵢ`.
+  choose C hC using fun i ↦ exists_norm_integral_inner_mul_cutoffPullback_le (he i) hμ (ψ i) s v
+  refine ⟨∑ i, |C i|, fun u ↦ ?_⟩
   -- `u = ∑ᵢ (ψᵢ ∘ eᵢ) u`, and each term is a pairing of chart readings.
   have hu : (fun x ↦ ⟪v x, u x⟫_ℂ) =
       fun x ↦ ∑ i, ⟪v x, ((e i).cutoffPullback (he i) (ψ i) 1 x : ℂ) * u x⟫_ℂ := by
@@ -216,12 +258,9 @@ theorem exists_norm_integral_inner_le_norm_chartReading
       ((e i).cutoffPullback (he i) (ψ i) 1).contMDiff.continuous).mul
       u.contMDiff.continuous)).integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
   rw [hu, integral_finsetSum _ hint', Finset.sum_mul]
-  refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun i _ ↦ ?_)
-  rw [integral_inner_mul_cutoffPullback_eq (he i) (hint i) (ψ i) (χ i) (θ i) (hχ' i) (hθ i)]
-  refine (SchwartzMap.norm_integral_inner_le_norm_toBesselPotentialSpaceCLM_mul_norm s _ _).trans
-    (mul_le_mul_of_nonneg_left ?_ (norm_nonneg _))
+  refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun i _ ↦ (hC i u).trans ?_)
   rw [← chartReading_apply]
-  exact PiLp.norm_apply_le _ i
+  exact mul_le_mul (le_abs_self _) (PiLp.norm_apply_le _ i) (norm_nonneg _) (abs_nonneg _)
 
 end Bound
 
@@ -235,7 +274,8 @@ private def integralInner (v : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ
   toFun u := ∫ x, ⟪v x, u x⟫_ℂ ∂μ
   map_add' u w := by
     simp only [ContMDiffMap.coe_add, Pi.add_apply, inner_add_right]
-    exact integral_add (integrable_inner u v) (integrable_inner w v)
+    exact integral_add (ContMDiffMap.integrable_inner (.inl (.of_compactSpace v)))
+      (ContMDiffMap.integrable_inner (.inl (.of_compactSpace v)))
   map_smul' c u := by
     simp [mul_assoc, integral_const_mul]
 
@@ -299,7 +339,8 @@ theorem chartSobolevPairing_add (v w : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 
   chartSobolevPairing_eq hμ hψ _ fun u ↦ by
     simp only [FunLike.coe_add, Pi.add_apply, chartSobolevPairing_toChartSobolevSpace hμ hψ,
       ContMDiffMap.coe_add, inner_add_left]
-    exact (integral_add (integrable_inner (μ := μ) u v) (integrable_inner (μ := μ) u w)).symm
+    exact (integral_add (ContMDiffMap.integrable_inner (μ := μ) (.inr (.of_compactSpace u)))
+      (ContMDiffMap.integrable_inner (μ := μ) (.inr (.of_compactSpace u)))).symm
 
 /-- The pairing is conjugate-linear in the smooth function. -/
 theorem chartSobolevPairing_smul (c : ℂ) (v : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯)
@@ -356,28 +397,22 @@ private theorem exists_chartSobolevPairing_eq_inner (s : ℝ) (i : ι) (b : 𝓢
     ∃ w, ∀ x : chartSobolevSpace he ψ s, chartSobolevPairing μ he ψ w s x =
       ⟪(SchwartzMap.toBesselPotentialSpaceCLM (-s) 2 b).toLp,
         ((x : PiLp 2 fun _ : ι ↦ H^{s}(CoordinateSpace n)) i).toLp⟫_ℂ := by
-  obtain ⟨ρ, hρ, hρpos, hint⟩ := hasSmoothPositiveDensity_iff.1 hμ (e i) (he i)
-  set θ := TestFunction.smulLeftCLMOfContDiffOn (hρ.inv fun y hy ↦ (hρpos y hy).ne') (ψ i)
-  have hθ (y : CoordinateSpace n) (hy : y ∈ (e i).target) : ρ y * θ y = ψ i y := by
-    simp [θ, TestFunction.smulLeftCLMOfContDiffOn_apply, ← mul_assoc,
-      mul_inv_cancel₀ (hρpos y hy).ne']
+  obtain ⟨w, hw⟩ := exists_integral_inner_eq_integral_inner_cutoffPushforwardSchwartz (he i) hμ
+    (ψ i) b
   -- The right side is continuous in `x`; on smooth functions both sides are `∫ ⟪b, ψᵢ (u ∘ eᵢ⁻¹)⟫`.
   let L : chartSobolevSpace he ψ s →L[ℂ] ℂ :=
     innerSL ℂ (SchwartzMap.toBesselPotentialSpaceCLM (-s) 2 b).toLp ∘L
       (BesselPotentialSpace.toLpₗᵢ (CoordinateSpace n) ℂ s 2).toLinearIsometry.toContinuousLinearMap
       ∘L PiLp.proj 2 _ i ∘L (chartSobolevSpace he ψ s).subtypeL
-  have hL : chartSobolevPairing μ he ψ ((e i).complexCutoffPullback (he i) θ
-      (ContMDiffMap.ofContDiff b (b.smooth ⊤))) s = L :=
+  have hL : chartSobolevPairing μ he ψ w s = L :=
     chartSobolevPairing_eq hμ hψ L fun u ↦ by
       simp only [L, ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply,
         LinearMap.coe_toRangeClosure, PiLp.proj_apply, chartReading_apply,
         LinearIsometry.coe_toContinuousLinearMap, LinearIsometryEquiv.coe_toLinearIsometry,
         BesselPotentialSpace.toLpₗᵢ_apply, innerSL_apply_apply]
-      rw [integral_inner_complexCutoffPullback_eq (he i) hint (ψ i) θ hθ,
-        ContMDiffMap.coe_ofContDiff]
+      rw [hw]
       exact SchwartzMap.inner_toLp_toBesselPotentialSpaceCLM_neg s b _
-  refine ⟨(e i).complexCutoffPullback (he i) θ (ContMDiffMap.ofContDiff b (b.smooth ⊤)),
-    fun x ↦ ?_⟩
+  refine ⟨w, fun x ↦ ?_⟩
   rw [hL]
   simp [L]
 

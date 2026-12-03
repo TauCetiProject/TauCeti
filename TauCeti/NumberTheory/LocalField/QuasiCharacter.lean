@@ -12,6 +12,7 @@ public import TauCeti.NumberTheory.ClassFieldTheory.Local.Conductor.Basic
 public import TauCeti.NumberTheory.LocalField.Unramified.Character
 
 import TauCeti.Analysis.Normed.Ring.CompactMonoid
+import TauCeti.RingTheory.Valuation.ValuativeRel.ResidueCard
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 
 /-!
@@ -145,6 +146,13 @@ theorem normalizedAbsCpowCharacter_add (s t : ℂ) :
     normalizedAbsCpowCharacter K (s + t) =
       normalizedAbsCpowCharacter K s * normalizedAbsCpowCharacter K t :=
   MonoidHom.cpowCharacter_add _ _ s t
+
+variable (K) in
+/-- `ω_{-s} = ω_s⁻¹`. -/
+theorem normalizedAbsCpowCharacter_neg (s : ℂ) :
+    normalizedAbsCpowCharacter K (-s) = (normalizedAbsCpowCharacter K s)⁻¹ :=
+  eq_inv_of_mul_eq_one_left <| by
+    rw [← normalizedAbsCpowCharacter_add, neg_add_cancel, normalizedAbsCpowCharacter_zero]
 
 variable (K) in
 /-- `ω_s` is the unramified character `x ↦ (q ^ (-s)) ^ v_K(x)`. -/
