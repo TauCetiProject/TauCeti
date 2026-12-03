@@ -46,6 +46,8 @@ a comodule over its coordinate ring.
 * `TauCeti.Comodule.dualOfNaturality`: the comodule structure on the dual module of `M` defined by a
   natural family of linear actions on the linear maps `M →ₗ[R] A`, with points acting by the given
   family (`TauCeti.Comodule.baseChangeLinearMapEquiv_endOfPoint_dualOfNaturality`).
+* `TauCeti.Comodule.eq_dualOfNaturality`: it is the only comodule structure on the dual module whose
+  points act by the given family.
 
 ## References
 
@@ -227,7 +229,7 @@ variable {R : Type u} [CommRing R] {H : Type v} [CommSemiring H] [Bialgebra R H]
 /-- The action on the linear maps `M →ₗ[R] A`, read on `A ⊗[R] Module.Dual R M`. -/
 private noncomputable def dualAction (A : Type v) [CommSemiring A] [Algebra R A] :
     WithConv (H →ₐ[R] A) →* Module.End A (A ⊗[R] Module.Dual R M) :=
-  letI : CommRing A := (algebraMap R A).commSemiringToCommRing
+  let : CommRing A := (algebraMap R A).commSemiringToCommRing
   { toFun g := Module.Dual.baseChangeLinearMapEquiv.symm.toLinearMap ∘ₗ ρ A g ∘ₗ
       Module.Dual.baseChangeLinearMapEquiv.toLinearMap
     map_one' := LinearMap.ext fun x ↦ by simp
@@ -279,6 +281,21 @@ theorem baseChangeLinearMapEquiv_endOfPoint_dualOfNaturality (A : Type v) [CommR
     Module.Dual.baseChangeLinearMapEquiv (endOfPoint (Module.Dual R M) g.ofConv x) =
       ρ A g (Module.Dual.baseChangeLinearMapEquiv x) := by
   rw [dualOfNaturality, endOfPoint_ofNaturality, baseChangeLinearMapEquiv_dualAction]
+
+/-- **Uniqueness of the comodule structure on the dual module with given point actions.** A
+comodule structure on the dual module of `M` whose points act by a natural family `ρ`, under the
+identification of `A ⊗[R] Module.Dual R M` with `M →ₗ[R] A`, is
+`TauCeti.Comodule.dualOfNaturality`. -/
+theorem eq_dualOfNaturality [c : Comodule R H (Module.Dual R M)]
+    (hc : ∀ (A : Type v) [CommRing A] [Algebra R A] (g : WithConv (H →ₐ[R] A))
+      (x : A ⊗[R] Module.Dual R M),
+      Module.Dual.baseChangeLinearMapEquiv (endOfPoint (Module.Dual R M) g.ofConv x) =
+        ρ A g (Module.Dual.baseChangeLinearMapEquiv x)) :
+    c = dualOfNaturality hρ := by
+  refine eq_ofNaturality _ fun A _ _ g ↦ LinearMap.ext fun x ↦ ?_
+  let : CommRing A := (algebraMap R A).commSemiringToCommRing
+  exact Module.Dual.baseChangeLinearMapEquiv.injective
+    ((hc A g x).trans (baseChangeLinearMapEquiv_dualAction ρ A g x).symm)
 
 end Dual
 

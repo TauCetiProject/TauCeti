@@ -284,7 +284,7 @@ private theorem eq_augmentation_of_moduleFinite_reducedQuotient
     obtain ⟨n, hn⟩ := hz
     rw [← map_pow, ← map_pow, CommHopfAlgCat.mkQuotient_eq_zero_iff] at hn
     -- Faithful flatness: `J` is the contraction of its extension `P`.
-    have hyn : y ^ n ∈ J := (CommHopfAlgCat.mem_map_iff_of_faithfullyFlat f hf).mp hn
+    have hyn : y ^ n ∈ J := (HopfIdeal.mem_map_iff_of_faithfullyFlat f.hom hf).mp hn
     apply IsNilpotent.eq_zero
     exact ⟨n, by rw [← map_pow, CommHopfAlgCat.mkQuotient_eq_zero_iff]; exact hyn⟩
   let _ : Module.Finite k (quotient Q J) := Module.Finite.of_injective j.hom.toLinearMap hj

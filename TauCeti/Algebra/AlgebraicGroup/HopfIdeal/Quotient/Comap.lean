@@ -28,6 +28,8 @@ trivial".
   inverse image along the quotient morphism lies inside `I` is zero.
 * `TauCeti.CommHopfAlgCat.kerOfSurjective_comp_mkQuotient`: the Hopf ideal of the image of a closed
   subgroup on which a homomorphism is a closed immersion.
+* `TauCeti.CommHopfAlgCat.quotientMap_comap_injective`: the restriction of a homomorphism to a
+  closed subgroup is schematically dominant onto its image, in coordinates injective.
 
 ## References
 
@@ -72,6 +74,19 @@ theorem kerOfSurjective_comp_mkQuotient {k : Type u} [Field k] {H K : _root_.Com
   ext x
   exact (HopfIdeal.mem_kerOfSurjective _ hJ).trans
     ((mkQuotient_eq_zero_iff K J _).trans HopfIdeal.mem_comap.symm)
+
+/-- Over a field, the coordinate morphism of the restriction of a homomorphism to the closed
+subgroup cut out by `J`, into the closed subgroup cut out by `J.comap f.hom`, is injective: the
+restriction is schematically dominant, as `J.comap f.hom` cuts out the scheme-theoretic image. -/
+theorem quotientMap_comap_injective {k : Type u} [Field k] {H K : _root_.CommHopfAlgCat.{v} k}
+    (f : H ⟶ K) (J : HopfIdeal k K) :
+    Function.Injective (quotientMap (J.comap f.hom) J f
+      (HopfIdeal.map_le_iff.mpr fun _ ↦ HopfIdeal.mem_comap.mp)).hom := by
+  refine (injective_iff_map_eq_zero _).mpr fun z hz ↦ ?_
+  obtain ⟨x, rfl⟩ := mkQuotient_surjective H (J.comap f.hom) z
+  rw [← _root_.CommHopfAlgCat.comp_apply, mkQuotient_comp_quotientMap,
+    _root_.CommHopfAlgCat.comp_apply, mkQuotient_eq_zero_iff] at hz
+  exact (mkQuotient_eq_zero_iff H _ x).mpr (HopfIdeal.mem_comap.mpr hz)
 
 end CommHopfAlgCat
 

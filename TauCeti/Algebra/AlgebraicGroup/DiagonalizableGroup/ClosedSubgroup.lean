@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.EssentialImage
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Basic
 public import TauCeti.Algebra.Bialgebra.GroupLike.Map
 public import TauCeti.Algebra.HopfAlgebra.HopfIdeal.Comap
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Comap
 public import TauCeti.Algebra.HopfAlgebra.HopfIdeal.Kernel
 import TauCeti.Algebra.Bialgebra.GroupLike.Evaluation
 import TauCeti.Algebra.Coalgebra.Comodule.Weight.Regular
@@ -86,15 +87,9 @@ theorem quotient_comap {Q G : FiniteTypeCommHopfAlgCat.{u, u} k} (π : Q.obj ⟶
     DiagonalizableGroup.groupLikeSpannedProperty k
       (FiniteTypeCommHopfAlgCat.quotient Q (J.comap π.hom)) := by
   rw [DiagonalizableGroup.groupLikeSpannedProperty_iff] at hJ ⊢
-  let f := CommHopfAlgCat.quotientMap (J.comap π.hom) J π
-    (HopfIdeal.map_le_iff.mpr fun _ ↦ HopfIdeal.mem_comap.mp)
-  refine CoalgHom.groupLikeSetSpan_eq_top_of_injective f.hom.toCoalgHom
-    ((injective_iff_map_eq_zero f.hom).mpr fun z hz ↦ ?_) hJ
-  obtain ⟨x, rfl⟩ := CommHopfAlgCat.mkQuotient_surjective Q.obj (J.comap π.hom) z
-  rw [← BialgHom.comp_apply, ← _root_.CommHopfAlgCat.hom_comp,
-    CommHopfAlgCat.mkQuotient_comp_quotientMap, _root_.CommHopfAlgCat.hom_comp, BialgHom.comp_apply,
-    CommHopfAlgCat.mkQuotient_eq_zero_iff] at hz
-  exact (CommHopfAlgCat.mkQuotient_eq_zero_iff Q.obj _ x).mpr (HopfIdeal.mem_comap.mpr hz)
+  exact CoalgHom.groupLikeSetSpan_eq_top_of_injective (CommHopfAlgCat.quotientMap (J.comap π.hom) J
+    π (HopfIdeal.map_le_iff.mpr fun _ ↦ HopfIdeal.mem_comap.mp)).hom.toCoalgHom
+    (CommHopfAlgCat.quotientMap_comap_injective π J) hJ
 
 /-- **A diagonalizable closed subgroup is the diagonalizable group of a commutative group.** If
 the Hopf ideal `J` cuts out a closed subgroup whose coordinate algebra is spanned by its

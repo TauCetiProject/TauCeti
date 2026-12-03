@@ -83,19 +83,6 @@ namespace FiniteTypeCommHopfAlgCat
 
 variable {k : Type u} [Field k] [IsAlgClosed k] [CharZero k]
 
-/-- A diagonalizable subgroup maps by a closed immersion to a quotient by a smooth unipotent
-subgroup. -/
-private theorem comp_mkQuotient_surjective_of_groupLikeSpanned
-    {Q G : FiniteTypeCommHopfAlgCat.{u, u} k} (π : Q.obj ⟶ G.obj)
-    (hπ : smoothUnipotentCommHopfAlgProperty k (quotient G (CommHopfAlgCat.kernelHopfIdeal π)))
-    {J : HopfIdeal k G} (hJ : DiagonalizableGroup.groupLikeSpannedProperty k (quotient G J)) :
-    Function.Surjective (π ≫ CommHopfAlgCat.mkQuotient G.obj J).hom :=
-  have : Algebra.Smooth k (CommHopfAlgCat.quotient G.obj J) :=
-    (smoothCommHopfAlgProperty_iff _).mp (smoothCommHopfAlgProperty_of_charZero k _)
-  CommHopfAlgCat.surjective_of_kernelHopfIdeal_eq_augmentation _
-    ((CommHopfAlgCat.kernelHopfIdeal_comp_mkQuotient_eq_augmentation_iff π J).mpr
-      (sup_eq_augmentation_of_groupLikeSpanned_of_smoothUnipotent G hJ hπ))
-
 /-- The conjugacy theorem for the group `G`, as the motive of the induction along the centre of the
 unipotent radical: two diagonalizable subgroups with the same image modulo the unipotent radical are
 conjugate by a rational point of the unipotent radical. -/
@@ -129,6 +116,8 @@ private theorem ConjugateModuloUnipotentRadical.of_quotient
       CommHopfAlgCat.quotientPointsSubgroup_map_eq_comap π (unipotentRadicalDefiningIdeal Q) A
   have hsurj {I : HopfIdeal k G}
       (hI : DiagonalizableGroup.groupLikeSpannedProperty k (quotient G I)) :=
+    have : Algebra.Smooth k (CommHopfAlgCat.quotient G.obj I) :=
+      (smoothCommHopfAlgProperty_iff _).mp (smoothCommHopfAlgProperty_of_charZero k _)
     comp_mkQuotient_surjective_of_groupLikeSpanned π hcand.smoothUnipotent hI
   -- The images of the two subgroups in `Q` are conjugate by a rational point of `R_u(Q)`.
   obtain ⟨y₁, hy₁, hJ₁⟩ := hQ (J.comap π.hom) (J'.comap π.hom)

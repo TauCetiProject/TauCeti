@@ -17,7 +17,8 @@ a Hopf ideal `J`. The inverse image `p⁻¹(M)` is cut out by the extended ideal
 an extension of `M` by `ker p`: the homomorphism `p⁻¹(M) → M` is the base change of `p` to `M`, so
 it is faithfully flat.
 
-Closed subgroups of `Q` are compared by their inverse images, as `O(Q) → O(G)` is faithfully flat.
+Closed subgroups of `Q` are compared by their inverse images, as `O(Q) → O(G)` is faithfully flat
+(`TauCeti.HopfIdeal.map_le_map_iff_of_faithfullyFlat`).
 In particular a closed subgroup of `Q` whose inverse image lies in `ker p` is trivial. The extension
 shows that any property of affine groups that is invariant under isomorphism and closed under
 faithfully flat extensions holds for `p⁻¹(M)` as soon as it holds for `M` and for `ker p`.
@@ -26,8 +27,6 @@ faithfully flat extensions holds for `p⁻¹(M)` as soon as it holds for `M` and
 
 In the `TauCeti.CommHopfAlgCat` namespace:
 
-* `mem_map_iff_of_faithfullyFlat`, `map_le_map_iff_of_faithfullyFlat`,
-  `map_injective_of_faithfullyFlat`: a closed subgroup of `Q` is determined by its inverse image.
 * `eq_augmentation_of_kernelHopfIdeal_le_map`: a closed subgroup whose inverse image lies in the
   kernel of a faithfully flat homomorphism is trivial.
 * `isShortExact_quotientMap`: the inverse image of `M` is an extension of `M` by `ker p`.
@@ -50,38 +49,6 @@ universe u v
 
 variable {R : Type u} [CommRing R] {H K : _root_.CommHopfAlgCat.{v} R}
 
-/-- Along a faithfully flat coordinate morphism `p : H ⟶ K`, an element of `H` belongs to a Hopf
-ideal `J` exactly when its image belongs to the extension of `J`. Geometrically, a function on the
-quotient group `Spec H` vanishes on a closed subgroup exactly when its pullback vanishes on the
-inverse image of that subgroup. -/
-theorem mem_map_iff_of_faithfullyFlat (p : H ⟶ K)
-    (hp : p.hom.toAlgHom.toRingHom.FaithfullyFlat) {J : HopfIdeal R H} {x : H} :
-    p.hom x ∈ J.map p.hom ↔ x ∈ J := by
-  refine ⟨fun hx ↦ ?_, HopfIdeal.mem_map_of_mem p.hom⟩
-  let := p.hom.toAlgHom.toAlgebra
-  let _ : Module.FaithfullyFlat H K := hp
-  rw [← HopfIdeal.mem_toIdeal, HopfIdeal.map_toIdeal] at hx
-  have hx' : x ∈ (J.toIdeal.map (algebraMap H K)).comap (algebraMap H K) := by
-    rwa [Ideal.mem_comap, RingHom.algebraMap_toAlgebra]
-  rwa [Ideal.comap_map_eq_self_of_faithfullyFlat J.toIdeal] at hx'
-
-/-- Extension of Hopf ideals along a faithfully flat coordinate morphism `p : H ⟶ K` preserves and
-reflects containment. Geometrically, closed subgroups of a quotient group are compared by their
-inverse images. -/
-theorem map_le_map_iff_of_faithfullyFlat (p : H ⟶ K)
-    (hp : p.hom.toAlgHom.toRingHom.FaithfullyFlat) {I J : HopfIdeal R H} :
-    I.map p.hom ≤ J.map p.hom ↔ I ≤ J :=
-  ⟨fun hIJ _ hx ↦ (mem_map_iff_of_faithfullyFlat p hp).mp
-    (hIJ (HopfIdeal.mem_map_of_mem p.hom hx)), HopfIdeal.map_mono p.hom⟩
-
-/-- Extension of Hopf ideals along a faithfully flat coordinate morphism is injective: a closed
-subgroup of a quotient group is determined by its inverse image. -/
-theorem map_injective_of_faithfullyFlat (p : H ⟶ K)
-    (hp : p.hom.toAlgHom.toRingHom.FaithfullyFlat) :
-    Function.Injective fun J : HopfIdeal R H ↦ J.map p.hom :=
-  fun _ _ h ↦ le_antisymm ((map_le_map_iff_of_faithfullyFlat p hp).mp h.le)
-    ((map_le_map_iff_of_faithfullyFlat p hp).mp h.ge)
-
 /-- Along a faithfully flat coordinate morphism `p : H ⟶ K`, a Hopf ideal `J` of `H` whose
 extension contains the kernel Hopf ideal is the augmentation ideal. Geometrically, a closed
 subgroup of the quotient group `Spec H` whose inverse image in `Spec K` lies in the kernel of the
@@ -90,7 +57,7 @@ theorem eq_augmentation_of_kernelHopfIdeal_le_map (p : H ⟶ K)
     (hp : p.hom.toAlgHom.toRingHom.FaithfullyFlat) {J : HopfIdeal R H}
     (hJ : kernelHopfIdeal p ≤ J.map p.hom) :
     J = HopfIdeal.augmentation R H := by
-  rw [kernelHopfIdeal_def, map_le_map_iff_of_faithfullyFlat p hp] at hJ
+  rw [kernelHopfIdeal_def, HopfIdeal.map_le_map_iff_of_faithfullyFlat p.hom hp] at hJ
   exact le_antisymm (HopfIdeal.le_augmentation R H J) hJ
 
 /-- **The inverse image of a closed subgroup is an extension by the kernel.** Let `Spec G → Spec Q`

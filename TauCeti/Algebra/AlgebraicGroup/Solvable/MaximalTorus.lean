@@ -28,8 +28,8 @@ Let `G` be a connected solvable affine group of finite type over an algebraicall
 of characteristic zero, with unipotent radical `U = R_u(G)`. The quotient `G ⧸ U` is a torus. This
 file proves the decomposition theorem of Milne, Theorem 16.33(d):
 
-* the maximal tori of `G` are the closed subgroups that map isomorphically onto `G ⧸ U`, and such
-  subgroups exist;
+* the maximal tori of `G` are the closed subgroups that map isomorphically onto `G ⧸ U`, so such
+  subgroups exist, as maximal tori do (`TauCeti.HopfIdeal.exists_isMaximalTorus`);
 * `G = U ⋊ T` for every maximal torus `T`;
 * every diagonalizable closed subgroup, which over `k` is the same as a closed subgroup of
   multiplicative type, is conjugate into `T` by a rational point of `U`;

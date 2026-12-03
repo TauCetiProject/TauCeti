@@ -123,7 +123,7 @@ theorem unipotentRadicalDefiningIdeal_eq_augmentation_of_kernel_eq_unipotentRadi
     (p : Q.obj ⟶ G.obj) (hp : p.hom.toAlgHom.toRingHom.FaithfullyFlat)
     (hker : CommHopfAlgCat.kernelHopfIdeal p = unipotentRadicalDefiningIdeal G) :
     unipotentRadicalDefiningIdeal Q = HopfIdeal.augmentation k Q := by
-  refine CommHopfAlgCat.map_injective_of_faithfullyFlat p hp
+  refine HopfIdeal.map_injective_of_faithfullyFlat p.hom hp
     ((map_unipotentRadicalDefiningIdeal_of_faithfullyFlat p hp (hker ▸ ?_)).trans
       (hker.symm.trans (CommHopfAlgCat.kernelHopfIdeal_def p)))
   exact isUnipotentRadicalCandidate_unipotentRadicalDefiningIdeal G

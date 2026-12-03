@@ -81,7 +81,7 @@ theorem IsIsogeny.centerDefiningIdeal_eq_augmentation_of_kernel_eq_center
     (hK : geometricallyConnectedCommHopfAlgProperty k K)
     (hker : kernelHopfIdeal f = centerDefiningIdeal K) :
     centerDefiningIdeal H = HopfIdeal.augmentation k H :=
-  map_injective_of_faithfullyFlat f hf.faithfullyFlat <| by
+  HopfIdeal.map_injective_of_faithfullyFlat f.hom hf.faithfullyFlat <| by
     beta_reduce
     rw [hf.map_centerDefiningIdeal_eq hK, ← kernelHopfIdeal_def, hker]
 

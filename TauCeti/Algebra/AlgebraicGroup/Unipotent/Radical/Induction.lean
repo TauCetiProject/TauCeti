@@ -23,9 +23,6 @@ about the unipotent radical to questions about vector groups.
 
 ## Main declarations
 
-* `TauCeti.FiniteTypeCommHopfAlgCat.
-    isUnipotentRadicalCandidate_reducedConnectedCenter_unipotentRadicalDefiningIdeal`: the reduced
-  connected centre of the unipotent radical is a connected normal smooth unipotent subgroup.
 * `TauCeti.FiniteTypeCommHopfAlgCat.unipotentRadicalCenter_induction`: the induction principle.
 
 ## References
@@ -45,16 +42,6 @@ universe u
 variable {k : Type u} [Field k] [IsAlgClosed k]
 
 namespace FiniteTypeCommHopfAlgCat
-
-/-- The reduced connected centre of the unipotent radical of a reduced affine group `G` is a
-connected normal smooth unipotent subgroup of `G`. -/
-theorem isUnipotentRadicalCandidate_reducedConnectedCenter_unipotentRadicalDefiningIdeal
-    (G : FiniteTypeCommHopfAlgCat.{u, u} k) [IsReduced G] :
-    HopfIdeal.IsUnipotentRadicalCandidate G
-      (unipotentRadicalDefiningIdeal G).reducedConnectedCenter :=
-  .mk (isNormal_reducedConnectedCenter_unipotentRadicalDefiningIdeal G)
-    (HopfIdeal.geometricallyConnected_reducedConnectedCenter _)
-    (HopfIdeal.smoothUnipotent_reducedConnectedCenter (geometricallyUnipotent_unipotentRadical G))
 
 /-- **Induction along the centre of the unipotent radical.** Over an algebraically closed field, a
 property of reduced affine groups of finite type holds for all of them if it holds for those with
