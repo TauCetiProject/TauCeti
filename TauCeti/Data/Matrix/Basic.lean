@@ -5,17 +5,20 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Algebra.Subalgebra.Matrix
 public import Mathlib.Data.Matrix.Basic
 
 /-!
 # Change of coefficients of scalar matrices, matrices over a product, and matrix subrings
 
 This file complements the `RingHom.mapMatrix`, `Matrix.prodEquiv` and `Subring.matrix` API of
-`Mathlib.Data.Matrix.Basic`.
+`Mathlib.Data.Matrix.Basic`, and the `Subalgebra.matrix` API of
+`Mathlib.Algebra.Algebra.Subalgebra.Matrix`.
 
 ## Main results
 
 * `Subring.mem_matrix`: membership in the matrix subring `S.matrix` is entrywise membership.
+* `Subalgebra.mem_matrix`: membership in the matrix subalgebra `S.matrix` is entrywise membership.
 * `RingHom.mapMatrix_smul_one`: `f.mapMatrix` sends the scalar matrix `a • 1` to `f a • 1`.
 * `Matrix.map_sub_smul_one`: the entrywise image of `A - c • 1` under a ring homomorphism `φ` is
   `A.map φ - φ c • 1`.
@@ -49,6 +52,16 @@ theorem mem_matrix {n R : Type*} [Fintype n] [DecidableEq n] [NonAssocRing R] {S
   .rfl
 
 end Subring
+
+namespace Subalgebra
+
+/-- A matrix lies in the matrix subalgebra `S.matrix` exactly when all its entries lie in `S`. -/
+@[simp]
+theorem mem_matrix {n R A : Type*} [Fintype n] [DecidableEq n] [CommSemiring R] [Semiring A]
+    [Algebra R A] {S : Subalgebra R A} {M : Matrix n n A} : M ∈ S.matrix ↔ ∀ i j, M i j ∈ S :=
+  .rfl
+
+end Subalgebra
 
 namespace Matrix
 

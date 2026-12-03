@@ -29,8 +29,10 @@ classical description `ℤ + f 𝒪` of its orders, with `𝔣 = (f)`.
 
 ## Main results
 
-* `QuadraticAlgebra.star_mem_of_isIntegral`: an integral element of a subalgebra of a quadratic
-  algebra has its conjugate in the subalgebra.
+* `TauCeti.QuadraticAlgebra.star_mem_of_isIntegral`: an integral element of a subalgebra of a
+  quadratic algebra has its conjugate in the subalgebra.
+* `Submodule.eq_repr_smul_one_add`: an element of `𝒪` is `c₀ + c₁ θ` in coordinates for a basis
+  `1, θ` of `𝒪`.
 * `Submodule.eq_one_sup_colon_smul`: an `R`-submodule between `R · 1` and `𝒪` is
   `R · 1 + (M : 𝒪) 𝒪`.
 * `Submodule.colon_eq_of_eq_one_sup_smul`: the ideal in such a description is the conductor.
@@ -43,7 +45,7 @@ classical description `ℤ + f 𝒪` of its orders, with `𝔣 = (f)`.
 
 public section
 
-namespace QuadraticAlgebra
+namespace TauCeti.QuadraticAlgebra
 
 variable {R K : Type*} [CommRing R] [CommRing K] [Algebra R K] [IsIntegrallyClosedIn R K]
   {a b : K}
@@ -53,18 +55,18 @@ lies in an `R`-subalgebra `Λ` of `QuadraticAlgebra K a b` and is integral over 
 its conjugate `star x = trace x - x`, as the trace of `x` lies in `R`. -/
 theorem star_mem_of_isIntegral {Λ : Subalgebra R (QuadraticAlgebra K a b)}
     {x : QuadraticAlgebra K a b} (hint : IsIntegral R x) (hx : x ∈ Λ) : star x ∈ Λ := by
-  obtain ⟨t, ht⟩ := trace_mem_range_of_isIntegral hint
-  rw [star_eq, ← ht, ← IsScalarTower.algebraMap_apply]
+  obtain ⟨t, ht⟩ := _root_.QuadraticAlgebra.trace_mem_range_of_isIntegral hint
+  rw [_root_.QuadraticAlgebra.star_eq, ← ht, ← IsScalarTower.algebraMap_apply]
   exact Λ.sub_mem (Λ.algebraMap_mem t) hx
 
-end QuadraticAlgebra
+end TauCeti.QuadraticAlgebra
 
 namespace Submodule
 
 variable {R A : Type*} [CommRing R] [Ring A] [Algebra R A] {M 𝒪 : Submodule R A}
 
 /-- An element of `𝒪` is `c₀ + c₁ θ` in coordinates for a basis `1, θ` of `𝒪`. -/
-private theorem eq_repr_smul_one_add (b : Module.Basis (Fin 2) R 𝒪) (hb : (b 0 : A) = 1) {n : A}
+theorem eq_repr_smul_one_add (b : Module.Basis (Fin 2) R 𝒪) (hb : (b 0 : A) = 1) {n : A}
     (hn : n ∈ 𝒪) : n = b.repr ⟨n, hn⟩ 0 • (1 : A) + b.repr ⟨n, hn⟩ 1 • (b 1 : A) := by
   have h := congrArg Subtype.val (b.sum_repr ⟨n, hn⟩)
   rw [Fin.sum_univ_two] at h

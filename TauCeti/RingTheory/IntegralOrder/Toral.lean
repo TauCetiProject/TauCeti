@@ -38,6 +38,7 @@ algebras over `K`, `ι` injective, and `O` an `R`-order in `B`.
 ## Main definitions
 
 * `Subalgebra.toralOrder O ι g`: the toral order `ι⁻¹(g O g⁻¹)`.
+* `Subalgebra.toralConductor O ι g`: its conductor `{r ∈ R | r 𝒪_E ⊆ ι⁻¹(g O g⁻¹)}`.
 
 ## Main results
 
@@ -48,9 +49,9 @@ algebras over `K`, `ι` injective, and `O` an `R`-order in `B`.
 * `TauCeti.IntegralOrder.IsOrder.toralOrder`: the toral order of an order is an order.
 * `Subalgebra.star_mem_toralOrder`: in a quadratic algebra the toral order is stable under
   conjugation.
-* `Subalgebra.toSubmodule_toralOrder`, `Subalgebra.existsUnique_toSubmodule_toralOrder_eq` and
-  `Subalgebra.colon_toralOrder_ne_bot`: the toral order is `R + 𝔣 𝒪_E` for a unique ideal `𝔣`, and
-  `𝔣` is nonzero.
+* `Subalgebra.toSubmodule_toralOrder`, `Subalgebra.toralConductor_eq_of_toSubmodule_eq`,
+  `Subalgebra.existsUnique_toSubmodule_toralOrder_eq` and `Subalgebra.toralConductor_ne_bot`: the
+  toral order is `R + 𝔣 𝒪_E` for a unique ideal `𝔣`, its conductor, and `𝔣` is nonzero.
 
 ## References
 
@@ -139,15 +140,36 @@ theorem toralOrder_le_integralClosure (hO : ∀ y ∈ O, IsIntegral R y)
     (hι : Function.Injective ι) : O.toralOrder ι g ≤ integralClosure R E :=
   fun _ hx => isIntegral_of_mem_toralOrder hO hι hx
 
+variable (O ι g) in
+/-- The **conductor** `𝔣 = {r ∈ R | r 𝒪_E ⊆ ι⁻¹(g O g⁻¹)}` of the toral order: the colon ideal of
+the toral order in the integral closure `𝒪_E` of `R` in `E`. -/
+def toralConductor : Ideal R :=
+  (toSubmodule (O.toralOrder ι g)).colon (integralClosure R E : Set E)
+
+/-- An element `r` lies in the conductor of the toral order exactly when `r 𝒪_E` lies in the toral
+order. -/
+@[simp]
+theorem mem_toralConductor {r : R} :
+    r ∈ O.toralConductor ι g ↔ ∀ x ∈ integralClosure R E, r • x ∈ O.toralOrder ι g :=
+  mem_colon
+
 /-- **The toral order is `R + 𝔣 𝒪_E`.** If `O` consists of integral elements, `ι` is injective
 and the integral closure `𝒪_E` of `R` in `E` has an `R`-basis `1, θ`, then the toral order is
 `R + 𝔣 𝒪_E` for its conductor `𝔣 = {r ∈ R | r 𝒪_E ⊆ ι⁻¹(g O g⁻¹)}`. -/
 theorem toSubmodule_toralOrder (hO : ∀ y ∈ O, IsIntegral R y) (hι : Function.Injective ι)
     (b : Module.Basis (Fin 2) R (integralClosure R E)) (hb : (b 0 : E) = 1) :
-    toSubmodule (O.toralOrder ι g) = 1 ⊔ (toSubmodule (O.toralOrder ι g)).colon
-      (integralClosure R E : Set E) • toSubmodule (integralClosure R E) :=
+    toSubmodule (O.toralOrder ι g) =
+      1 ⊔ O.toralConductor ι g • toSubmodule (integralClosure R E) :=
   eq_one_sup_colon_smul (𝒪 := toSubmodule (integralClosure R E)) b hb (by simp)
     (toSubmodule.monotone (toralOrder_le_integralClosure hO hι))
+
+/-- **The conductor of a toral order is determined by it.** If the integral closure `𝒪_E` of `R`
+in `E` has an `R`-basis `1, θ` and the toral order is `R + 𝔣 𝒪_E`, then `𝔣` is its conductor. -/
+theorem toralConductor_eq_of_toSubmodule_eq (b : Module.Basis (Fin 2) R (integralClosure R E))
+    (hb : (b 0 : E) = 1) {𝔣 : Ideal R}
+    (h : toSubmodule (O.toralOrder ι g) = 1 ⊔ 𝔣 • toSubmodule (integralClosure R E)) :
+    O.toralConductor ι g = 𝔣 :=
+  colon_eq_of_eq_one_sup_smul (𝒪 := toSubmodule (integralClosure R E)) b hb h
 
 /-- **The conductor of a toral order is unique.** If `O` consists of integral elements, `ι` is
 injective and the integral closure `𝒪_E` of `R` in `E` has an `R`-basis `1, θ`, then the toral order
@@ -211,7 +233,7 @@ consists of integral elements and `ι` is injective, then the toral order of `ι
 algebra `QuadraticAlgebra K a b` contains the conjugate of each of its elements. -/
 theorem star_mem_toralOrder (hO : ∀ y ∈ O, IsIntegral R y) (hι : Function.Injective ι)
     {x : QuadraticAlgebra K a b} (hx : x ∈ O.toralOrder ι g) : star x ∈ O.toralOrder ι g :=
-  QuadraticAlgebra.star_mem_of_isIntegral (isIntegral_of_mem_toralOrder hO hι hx) hx
+  TauCeti.QuadraticAlgebra.star_mem_of_isIntegral (isIntegral_of_mem_toralOrder hO hι hx) hx
 
 end Quadratic
 
@@ -226,17 +248,10 @@ variable {R K E B : Type*} [CommRing R] [IsNoetherianRing R] [Field K]
 field `K`, if `O` is an `R`-order in `B`, `ι` is injective and the integral closure `𝒪_E` of `R` in
 `E` is a finitely generated `R`-module, then some nonzero `r ∈ R` satisfies
 `r 𝒪_E ⊆ ι⁻¹(g O g⁻¹)`. -/
-theorem colon_toralOrder_ne_bot (hO : TauCeti.IntegralOrder.IsOrder K O)
+theorem toralConductor_ne_bot (hO : TauCeti.IntegralOrder.IsOrder K O)
     (hι : Function.Injective ι) (g : Bˣ) [Module.Finite R (integralClosure R E)] :
-    (toSubmodule (O.toralOrder ι g)).colon (integralClosure R E : Set E) ≠ ⊥ := by
-  have : IsDomain R := (IsFractionRing.isDomain_iff_isField (K := K)).2 (Field.toIsField K)
-  have hfg := Module.Finite.iff_fg (N := toSubmodule (integralClosure R E)) |>.1 inferInstance
-  have hspan := (hO.toralOrder hι g).span_eq_top
-  obtain ⟨r, hr, hrx⟩ := hfg.exists_smul_mem_of_le_span (F := K) R⁰
-    (M := toSubmodule (O.toralOrder ι g)) fun v _ => by simp [hspan]
-  refine fun h => nonZeroDivisors.ne_zero hr ?_
-  rw [← Submodule.mem_bot R, ← h]
-  exact mem_colon.2 hrx
+    O.toralConductor ι g ≠ ⊥ :=
+  (hO.toralOrder hι g).colon_integralClosure_ne_bot
 
 end ConductorNeBot
 
