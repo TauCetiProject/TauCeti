@@ -45,6 +45,8 @@ theorem and Campanato's characterization of Hölder continuity turn into Hölder
   additive datum term `(R / bʲ)^γ` by `b^(-γ)` at each step, so that the bound decays like `qʲ` for
   every `q > max (1 - δ) b^(-γ)`, and the passage from the radii `R / bʲ` to a power `(ρ / R)^α` of
   an arbitrary radius.
+* `TauCeti.max_one_sub_inv_rpow_lt_inv_rpow`: every exponent `α` below `log_b (1 / (1 - δ))` and
+  `γ` gives a ratio `q = b^(-α) > max (1 - δ) b^(-γ)`.
 
 ## References
 
@@ -305,5 +307,15 @@ theorem pow_le_div_rpow_logb {b q ρ R : ℝ} {k : ℕ} (hb : 1 < b) (hq0 : 0 < 
   calc q ^ k = ((b ^ k) ^ α)⁻¹ := by rw [hbα, inv_pow, inv_inv]
     _ = ((b ^ k)⁻¹) ^ α := (Real.inv_rpow (by positivity) _).symm
     _ ≤ (ρ / R) ^ α := Real.rpow_le_rpow (by positivity) hle hα
+
+/-- The ratio of a geometric decay with exponent `α`: if `b > 1`, `1 - δ > 0`, `α` lies below
+`log_b (1 / (1 - δ))` and `α < γ`, then `b^(-α)` lies strictly above both the factor `1 - δ` and
+`b^(-γ)`. -/
+theorem max_one_sub_inv_rpow_lt_inv_rpow {b δ α γ : ℝ} (hb : 1 < b) (hδ : 0 < 1 - δ)
+    (hαδ : α < Real.logb b (1 - δ)⁻¹) (hαγ : α < γ) :
+    max (1 - δ) (b ^ γ)⁻¹ < (b ^ α)⁻¹ :=
+  max_lt ((lt_inv_comm₀ hδ (by positivity)).2
+      ((Real.lt_logb_iff_rpow_lt hb (inv_pos.2 hδ)).1 hαδ))
+    ((inv_lt_inv₀ (by positivity) (by positivity)).2 (Real.rpow_lt_rpow_of_exponent_lt hb hαγ))
 
 end TauCeti

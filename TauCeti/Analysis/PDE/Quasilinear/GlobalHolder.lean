@@ -123,19 +123,11 @@ theorem exists_ae_eq_and_holderOnWith_quasilinear {ι : Type*} [Fintype ι] [Dec
   obtain ⟨α₀, hα₀, hlin⟩ :=
     hΩ.exists_ae_eq_and_holderOnWith_add_divergence (mu := mu) hb (lam := lam) (Lam := Lam)
   -- Any exponent below `α₀` and the two Morrey gains will do.
-  obtain ⟨α, hα, hαm⟩ := exists_between
-    (lt_min hα₀ (min_sub_div_pos (Nat.cast_nonneg (Fintype.card ι)) hrn hqn))
-  have hαq : α < 1 - (Fintype.card ι : ℝ) / q := hαm.trans_le ((min_le_right _ _).trans
-    (min_le_right _ _))
-  obtain ⟨C, hC, hlin⟩ := hlin hr hrn hq hqn (α := α.toNNReal) (Real.toNNReal_pos.2 hα)
-    (by rw [Real.coe_toNNReal _ hα.le]; exact hαm.trans_le (min_le_left _ _))
-    (by rw [Real.coe_toNNReal _ hα.le]; exact hαm.trans_le ((min_le_right _ _).trans
-      (min_le_left _ _)))
-    (by rwa [Real.coe_toNNReal _ hα.le])
-  refine ⟨α.toNNReal, C, Real.toNNReal_pos.2 hα, ?_, hC,
+  obtain ⟨α, hα, hαα₀, hαr, hαq⟩ := exists_pos_lt_and_lt_two_sub_div_and_lt_one_sub_div hα₀
+    (Nat.cast_nonneg (Fintype.card ι)) hrn hqn
+  obtain ⟨C, hC, hlin⟩ := hlin hr hrn hq hqn hα hαα₀ hαr hαq
+  refine ⟨α, C, hα, hαq.le.trans (sub_le_self _ (by positivity)), hC,
     fun hA hAm hAc hf hF hug hu hgG hG hG0 => ?_⟩
-  · rw [Real.coe_toNNReal _ hα.le]
-    exact hαq.le.trans (sub_le_self _ (by positivity))
   -- The coefficient frozen at `u` is measurable and uniformly elliptic with the constants `λ, Λ`.
   exact hlin (UniformlyEllipticOn.apply_of_forall hA _)
     ((Lp.aestronglyMeasurable _).apply_of_forall_of_continuousAt hAm

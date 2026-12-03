@@ -685,13 +685,8 @@ theorem exists_ae_value_le_mul_rpow_mul_add_of_mul_measureReal_le_measureReal_ba
     fun {q} hq hqn {α} hα hαδ hαγ => ?_⟩
   -- The ratio `τ = 4^(-α)` lies above `1 - δ` and `4^(-(1 - n/q))`.
   set τ : ℝ := ((4 : ℝ) ^ α)⁻¹ with hτα
-  have hτδ : 1 - δ < τ := (lt_inv_comm₀ h1δ (by positivity)).2
-    ((Real.lt_logb_iff_rpow_lt (by norm_num) (inv_pos.2 h1δ)).1 hαδ)
-  have hτγ : (4 : ℝ) ^ (-(1 - (Fintype.card ι : ℝ) / q)) < τ := by
-    rw [Real.rpow_neg (by norm_num)]
-    exact (inv_lt_inv₀ (by positivity) (by positivity)).2
-      (Real.rpow_lt_rpow_of_exponent_lt (by norm_num) hαγ)
-  obtain ⟨c, hc, hdisc⟩ := hdisc hq hqn hτδ hτγ
+  obtain ⟨hτδ, hτγ⟩ := max_lt_iff.1 (max_one_sub_inv_rpow_lt_inv_rpow (by norm_num) h1δ hαδ hαγ)
+  obtain ⟨c, hc, hdisc⟩ := hdisc hq hqn hτδ (by rwa [Real.rpow_neg (by norm_num)])
   refine ⟨4 ^ α * max 1 c, by positivity, ?_⟩
   intro Omega a F u x₀ R M ρ h ha hF hb hu hR hM hle hext hρ hρR
   have hlam : 0 < lam := h.pos

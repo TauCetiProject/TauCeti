@@ -302,17 +302,10 @@ private theorem exists_forall_exists_ae_eq_and_holderOnWith
   obtain ⟨α₀, hα₀, hreg⟩ := hΩ.exists_ae_eq_and_holderOnWith_add_divergence
     (mu := volume) hb (lam := lam) (Lam := Lam)
   -- Any exponent below `α₀` and the two Morrey gains will do.
-  obtain ⟨α, hα, hαm⟩ := exists_between (lt_min hα₀
-    (min_sub_div_pos (Nat.cast_nonneg (Fintype.card (Fin (n + 1)))) (by rwa [hcard])
-      (by rwa [hcard])))
-  obtain ⟨C, -, hreg⟩ := hreg hr (by rwa [hcard]) hq (by rwa [hcard]) (α := α.toNNReal)
-    (Real.toNNReal_pos.2 hα)
-    (by rw [Real.coe_toNNReal _ hα.le]; exact hαm.trans_le (min_le_left _ _))
-    (by rw [Real.coe_toNNReal _ hα.le]; exact hαm.trans_le ((min_le_right _ _).trans
-      (min_le_left _ _)))
-    (by rw [Real.coe_toNNReal _ hα.le]; exact hαm.trans_le ((min_le_right _ _).trans
-      (min_le_right _ _)))
-  refine ⟨α.toNNReal, _, Real.toNNReal_pos.2 hα, fun w hw =>
+  obtain ⟨α, hα, hαα₀, hαr, hαq⟩ := exists_pos_lt_and_lt_two_sub_div_and_lt_one_sub_div hα₀
+    (Nat.cast_nonneg (Fintype.card (Fin (n + 1)))) (by rwa [hcard]) (by rwa [hcard])
+  obtain ⟨C, -, hreg⟩ := hreg hr (by rwa [hcard]) hq (by rwa [hcard]) hα hαα₀ hαr hαq
+  refine ⟨α, _, hα, fun w hw =>
     hreg (UniformlyEllipticOn.apply_of_forall hA w)
     (hw.apply_of_forall_of_continuousAt hAm (hAc.mono fun _ hx => hx.continuousAt)) hf hF
     (frozenSolution_sub_mem_w1p0Submodule hA hAm hAc hb g ℓ hw)

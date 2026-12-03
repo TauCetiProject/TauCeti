@@ -134,8 +134,9 @@ private theorem measure_ne_top_and_measureReal_le_of_subset_ball
 a constant uniform over the open sets inside a ball of radius `ρ` whose complement has density
 `θ` at the radii `s ≤ R`. -/
 private theorem exists_holderWith_preciseRepresentative_indicator_of_subset_ball
-    {lam Lam : ℝ} {θ : ℝ} (hθ : 0 < θ) {R ρ : ℝ} (hR : 0 < R) :
-    ∃ α₀ : ℝ, 0 < α₀ ∧ ∀ {r : ℝ≥0}, 1 < r → (n : ℝ) + 1 < 2 * r → ∀ {α : ℝ≥0}, 0 < α →
+    {lam Lam : ℝ} {θ : ℝ} (hθ : 0 < θ) :
+    ∃ α₀ : ℝ, 0 < α₀ ∧ ∀ {R ρ : ℝ}, 0 < R → ∀ {r : ℝ≥0}, 1 < r → (n : ℝ) + 1 < 2 * r →
+    ∀ {α : ℝ≥0}, 0 < α →
     (α : ℝ) < α₀ → (α : ℝ) < 2 - ((n : ℝ) + 1) / r →
     ∃ C : ℝ, 0 < C ∧
       ∀ {Omega : Opens (EuclideanSpace ℝ (Fin (n + 1)))} {z : EuclideanSpace ℝ (Fin (n + 1))}
@@ -158,7 +159,7 @@ private theorem exists_holderWith_preciseRepresentative_indicator_of_subset_ball
   obtain ⟨α₀, hα₀, hmain⟩ :=
     exists_holderWith_preciseRepresentative_indicator_of_measureReal_ball_diff
       (mu := (volume : Measure (EuclideanSpace ℝ (Fin (n + 1))))) (lam := lam) (Lam := Lam) hθ
-  refine ⟨α₀, hα₀, fun {r} hr hrn {α} hα hαα₀ hαγ => ?_⟩
+  refine ⟨α₀, hα₀, fun {R ρ} hR {r} hr hrn {α} hα hαα₀ hαγ => ?_⟩
   obtain ⟨C, hC, hmain⟩ := hmain hr (by rwa [hcard]) hα hαα₀ (by rwa [hcard])
   -- `|Ω|` is at most the volume `V` of a ball of radius `ρ`, and its exponent is nonnegative.
   set V := volume.real (ball (0 : EuclideanSpace ℝ (Fin (n + 1))) ρ)
@@ -200,8 +201,9 @@ private theorem mul_add_mul_div_add_add_le {P P' S S' Y K₀ K₁ R lam Lam : �
 constant uniform over the open sets inside a ball of radius `ρ` whose complement has density `θ`
 at the radii `s ≤ R`. -/
 private theorem exists_ae_eq_and_holderOnWith_of_subset_ball_divergence
-    {lam Lam : ℝ} {θ : ℝ} (hθ : 0 < θ) {R ρ : ℝ} (hR : 0 < R) :
-    ∃ α₀ : ℝ, 0 < α₀ ∧ ∀ {q : ℝ≥0}, 2 < (q : ℝ) → (n : ℝ) + 1 < q → ∀ {α : ℝ≥0}, 0 < α →
+    {lam Lam : ℝ} {θ : ℝ} (hθ : 0 < θ) :
+    ∃ α₀ : ℝ, 0 < α₀ ∧ ∀ {R ρ : ℝ}, 0 < R → ∀ {q : ℝ≥0}, 2 < (q : ℝ) → (n : ℝ) + 1 < q →
+    ∀ {α : ℝ≥0}, 0 < α →
     (α : ℝ) < α₀ → (α : ℝ) < 1 - ((n : ℝ) + 1) / q →
     ∃ C : ℝ, 0 < C ∧
       ∀ {Omega : Opens (EuclideanSpace ℝ (Fin (n + 1)))} {z : EuclideanSpace ℝ (Fin (n + 1))}
@@ -228,7 +230,7 @@ private theorem exists_ae_eq_and_holderOnWith_of_subset_ball_divergence
   obtain ⟨α₀, hα₀, hmain⟩ :=
     exists_ae_eq_and_holderOnWith_of_measureReal_ball_diff_divergence
       (mu := (volume : Measure (EuclideanSpace ℝ (Fin (n + 1))))) (lam := lam) (Lam := Lam) hθ
-  refine ⟨α₀, hα₀, fun {q} hq hqn {α} hα hαα₀ hαγ => ?_⟩
+  refine ⟨α₀, hα₀, fun {R ρ} hR {q} hq hqn {α} hα hαα₀ hαγ => ?_⟩
   obtain ⟨C, hC, hmain⟩ := hmain hq (by rwa [hcard]) hα hαα₀ (by rwa [hcard])
   -- `|Ω|` is at most the volume `V` of a ball of radius `ρ`, and its exponents are nonnegative.
   set V := volume.real (ball (0 : EuclideanSpace ℝ (Fin (n + 1))) ρ)
@@ -253,10 +255,10 @@ private theorem exists_ae_eq_and_holderOnWith_of_subset_ball_divergence
 
 /-- **The global Hölder estimate for the Dirichlet problem with a scalar datum, a divergence
 datum and Lipschitz boundary values, under an exterior density condition.** Fix a proportion
-`θ > 0` and radii `R, ρ > 0`. There is an exponent `α₀ > 0`, depending only on `λ`, `Λ`, `θ` and
-`n`, with the following property. Let `r > 1` with `2 r > n + 1`, let `q > 2` with `q > n + 1`, and
-let `0 < α < α₀` with `α < 2 - (n + 1)/r` and `α < 1 - (n + 1)/q`. There is `C > 0`, depending only
-on these quantities and on `R` and `ρ`, such that the following holds on `ℝⁿ⁺¹`. Let
+`θ > 0`. There is an exponent `α₀ > 0`, depending only on `λ`, `Λ`, `θ` and `n`, with the
+following property. Let `R > 0` and `ρ` be radii, let `r > 1` with `2 r > n + 1`, let `q > 2` with
+`q > n + 1`, and let `0 < α < α₀` with `α < 2 - (n + 1)/r` and `α < 1 - (n + 1)/q`. There is
+`C > 0`, depending only on these quantities, such that the following holds on `ℝⁿ⁺¹`. Let
 `Ω ⊆ B(z, ρ)` be open, and suppose that the complement of `Ω` fills the proportion `θ` of every
 ball `B(y, s)` with `y ∉ Ω` and `0 < s ≤ R`. Let `a` be measurable and uniformly elliptic on `Ω`
 with constants `λ, Λ`, let `f ∈ L² ∩ Lʳ(Ω)` and `F ∈ L^q(Ω; ℝⁿ⁺¹)`, and let `G` be bounded by
@@ -272,10 +274,10 @@ coefficients beyond measurability, is assumed. The datum `f` is assumed square i
 that the scalar part of the problem can be solved by Lax–Milgram; its `L²` norm does not enter the
 estimate. -/
 theorem exists_ae_eq_and_holderOnWith_of_measureReal_ball_diff_add_divergence
-    {lam Lam : ℝ} {θ : ℝ} (hθ : 0 < θ) {R ρ : ℝ} (hR : 0 < R) :
-    ∃ α₀ : ℝ, 0 < α₀ ∧ ∀ {r q : ℝ≥0}, 1 < r → (n : ℝ) + 1 < 2 * r → 2 < (q : ℝ) →
-    (n : ℝ) + 1 < q → ∀ {α : ℝ≥0}, 0 < α → (α : ℝ) < α₀ → (α : ℝ) < 2 - ((n : ℝ) + 1) / r →
-    (α : ℝ) < 1 - ((n : ℝ) + 1) / q →
+    {lam Lam : ℝ} {θ : ℝ} (hθ : 0 < θ) :
+    ∃ α₀ : ℝ, 0 < α₀ ∧ ∀ {R ρ : ℝ}, 0 < R → ∀ {r q : ℝ≥0}, 1 < r → (n : ℝ) + 1 < 2 * r →
+    2 < (q : ℝ) → (n : ℝ) + 1 < q → ∀ {α : ℝ≥0}, 0 < α → (α : ℝ) < α₀ →
+    (α : ℝ) < 2 - ((n : ℝ) + 1) / r → (α : ℝ) < 1 - ((n : ℝ) + 1) / q →
     ∃ C : ℝ, 0 < C ∧
       ∀ {Omega : Opens (EuclideanSpace ℝ (Fin (n + 1)))} {z : EuclideanSpace ℝ (Fin (n + 1))}
         {a : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
@@ -303,12 +305,13 @@ theorem exists_ae_eq_and_holderOnWith_of_measureReal_ball_diff_add_divergence
             (eLpNorm F q (volume.restrict Omega)).toReal / lam + K₀ + K₁)).toNNReal α v
             Omega := by
   obtain ⟨α₁, hα₁, h₁⟩ := exists_holderWith_preciseRepresentative_indicator_of_subset_ball
-    (lam := lam) (Lam := Lam) (ρ := ρ) hθ hR
+    (lam := lam) (Lam := Lam) hθ
   obtain ⟨α₂, hα₂, h₂⟩ := exists_ae_eq_and_holderOnWith_of_subset_ball_divergence
-    (lam := lam) (Lam := Lam) (ρ := ρ) hθ hR
-  refine ⟨min α₁ α₂, lt_min hα₁ hα₂, fun {r q} hr hrn hq hqn {α} hα hαα₀ hαr hαq => ?_⟩
-  obtain ⟨C₁, hC₁, h₁⟩ := h₁ hr hrn hα (hαα₀.trans_le (min_le_left _ _)) hαr
-  obtain ⟨C₂, hC₂, h₂⟩ := h₂ hq hqn hα (hαα₀.trans_le (min_le_right _ _)) hαq
+    (lam := lam) (Lam := Lam) hθ
+  refine ⟨min α₁ α₂, lt_min hα₁ hα₂,
+    fun {R ρ} hR {r q} hr hrn hq hqn {α} hα hαα₀ hαr hαq => ?_⟩
+  obtain ⟨C₁, hC₁, h₁⟩ := h₁ (ρ := ρ) hR hr hrn hα (hαα₀.trans_le (min_le_left _ _)) hαr
+  obtain ⟨C₂, hC₂, h₂⟩ := h₂ (ρ := ρ) hR hq hqn hα (hαα₀.trans_le (min_le_right _ _)) hαq
   refine ⟨C₁ + C₂, by positivity,
     fun {Omega z a f F u g G K₀ K₁} hball hext h ha hf2 hf hF hug hu hgG hG hG0 => ?_⟩
   obtain ⟨w, hw, hug₂, hu₂⟩ := exists_w1p0_forall_energyFormH1_eq_and_sub hball h ha hf2 hug hu

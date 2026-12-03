@@ -77,6 +77,8 @@ All in the namespace `TauCeti.PDE`.
   solution, as supplied by a splitting lemma for a datum with norm `N`.
 * `min_sub_div_pos`: the Morrey gains `2 - n/r` and `1 - n/q` are positive for `0 ≤ n < 2 r`
   and `n < q`.
+* `exists_pos_lt_and_lt_two_sub_div_and_lt_one_sub_div`: a positive exponent below a given one
+  and both Morrey gains.
 * `exists_forall_energyFormH1_eq_ae_abs_le_divergence`: the Dirichlet problem with datum `∂ᵢFⁱ`
   on an open set of finite measure has a weak solution in `H¹₀` bounded by Stampacchia's estimate.
 * `exists_forall_energyFormH1_eq_zero_ae_abs_sub_le` and
@@ -589,6 +591,16 @@ theorem min_sub_div_pos {n : ℝ} {r q : ℝ≥0} (hn : 0 ≤ n) (hrn : n < 2 * 
   have hq0 : (0 : ℝ) < q := hn.trans_lt hqn
   exact lt_min (sub_pos.2 ((div_lt_iff₀ hr0).2 (by linarith only [hrn])))
     (sub_pos.2 ((div_lt_one hq0).2 hqn))
+
+/-- Below a positive exponent `α₀` and the Morrey gains `2 - n/r` and `1 - n/q`, for
+`0 ≤ n < 2r` and `n < q`, there is a positive exponent `α : ℝ≥0`. -/
+theorem exists_pos_lt_and_lt_two_sub_div_and_lt_one_sub_div {n α₀ : ℝ} {r q : ℝ≥0}
+    (hα₀ : 0 < α₀) (hn : 0 ≤ n) (hrn : n < 2 * r) (hqn : n < q) :
+    ∃ α : ℝ≥0, 0 < α ∧ (α : ℝ) < α₀ ∧ (α : ℝ) < 2 - n / r ∧ (α : ℝ) < 1 - n / q := by
+  obtain ⟨α, hα, hαm⟩ := exists_between (lt_min hα₀ (min_sub_div_pos hn hrn hqn))
+  refine ⟨α.toNNReal, Real.toNNReal_pos.2 hα, ?_⟩
+  rw [Real.coe_toNNReal _ hα.le]
+  simpa only [lt_min_iff] using hαm
 
 /-- **Splitting off a scalar datum.** Let `n ≥ 1` be the dimension and let `r > 1` with
 `n (2 - r) < 2 r`, that is `r > 2n/(n+2)`, the range in which `v ↦ ∫_Ω f v` is continuous on

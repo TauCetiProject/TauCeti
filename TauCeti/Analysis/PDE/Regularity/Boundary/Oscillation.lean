@@ -1055,13 +1055,8 @@ theorem exists_ae_value_le_mul_rpow_mul_add_of_mul_measureReal_le_measureReal_ba
   set q : ℝ := ((4 : ℝ) ^ α)⁻¹
   have hq0 : 0 < q := by positivity
   have hq1 : q < 1 := inv_lt_one_of_one_lt₀ (Real.one_lt_rpow (by norm_num) hα)
-  have hqδ : 1 - δ < q := (lt_inv_comm₀ h1δ (by positivity)).2
-    ((Real.lt_logb_iff_rpow_lt (by norm_num) (inv_pos.2 h1δ)).1 hαδ)
-  have hqγ : ((4 : ℝ) ^ γ)⁻¹ < q :=
-    (inv_lt_inv₀ (by positivity) (by positivity)).2
-      (Real.rpow_lt_rpow_of_exponent_lt (by norm_num) hαγ)
   set q₁ : ℝ := max (1 - δ) ((4 : ℝ) ^ γ)⁻¹
-  have hq₁q : q₁ < q := max_lt hqδ hqγ
+  have hq₁q : q₁ < q := max_one_sub_inv_rpow_lt_inv_rpow (by norm_num) h1δ hαδ hαγ
   have hγ : 0 < γ := hα.trans hαγ
   have hqα : Real.logb 4 q⁻¹ = α := by
     rw [inv_inv, Real.logb_rpow (by norm_num) (by norm_num)]
