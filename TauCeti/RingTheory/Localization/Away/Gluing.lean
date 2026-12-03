@@ -42,8 +42,9 @@ subsets of an adic spectrum arise for a discrete Huber ring.
 
 The same localness holds for ideals and elements, for any localizations `B[1/gᵢ]` of a commutative
 semiring: an ideal whose images in all the `B[1/gᵢ]` are the unit ideal is the unit ideal
-(`Ideal.eq_top_of_map_algebraMap_away_eq_top`), and an element whose images all vanish is zero
-(`IsLocalization.Away.eq_zero_of_span_eq_top`).
+(`Ideal.eq_top_of_map_algebraMap_away_eq_top`), and two elements whose images all agree are equal
+(`IsLocalization.Away.eq_of_span_eq_top`, with the zero form
+`IsLocalization.Away.eq_zero_of_span_eq_top`).
 
 ## References
 
@@ -243,16 +244,21 @@ theorem Ideal.eq_top_of_map_algebraMap_away_eq_top (hf : Ideal.span (Set.range f
   obtain ⟨_, ⟨n, rfl⟩, hn⟩ := Set.not_disjoint_iff.1 this
   exact ⟨n, by simpa using hn⟩
 
+/-- Two elements whose images in the localizations `A[1/fₖ]` at a family generating the unit ideal
+all agree are equal. -/
+theorem IsLocalization.Away.eq_of_span_eq_top (hf : Ideal.span (Set.range f) = ⊤) {a b : A}
+    (h : ∀ k, algebraMap A (S k) a = algebraMap A (S k) b) : a = b := by
+  have := Submodule.mem_of_span_eq_top_of_smul_pow_mem (Module.eqIdeal A a b) (Set.range f) hf 1 ?_
+  · simpa [Module.eqIdeal] using this
+  rintro ⟨_, k, rfl⟩
+  -- A power of `f k` equalizes `a` and `b`, as they agree in `A[1/f k]`.
+  obtain ⟨⟨_, n, rfl⟩, hn⟩ := (IsLocalization.eq_iff_exists (Submonoid.powers (f k)) (S k)).1 (h k)
+  exact ⟨n, by simpa [Module.eqIdeal] using hn⟩
+
 /-- An element whose images in the localizations `A[1/fₖ]` at a family generating the unit ideal
 all vanish is zero. -/
 theorem IsLocalization.Away.eq_zero_of_span_eq_top (hf : Ideal.span (Set.range f) = ⊤) {a : A}
-    (ha : ∀ k, algebraMap A (S k) a = 0) : a = 0 := by
-  refine (Submodule.mem_bot A).1 <|
-    Submodule.mem_of_span_eq_top_of_smul_pow_mem ⊥ (Set.range f) hf a ?_
-  rintro ⟨_, k, rfl⟩
-  -- A power of `f k` kills `a`, as `a` vanishes in `A[1/f k]`.
-  obtain ⟨⟨_, n, rfl⟩, hn⟩ :=
-    (IsLocalization.map_eq_zero_iff (Submonoid.powers (f k)) (S k) a).1 (ha k)
-  exact ⟨n, (Submodule.mem_bot A).2 hn⟩
+    (ha : ∀ k, algebraMap A (S k) a = 0) : a = 0 :=
+  eq_of_span_eq_top hf fun k ↦ by rw [ha k, map_zero]
 
 end Localness
