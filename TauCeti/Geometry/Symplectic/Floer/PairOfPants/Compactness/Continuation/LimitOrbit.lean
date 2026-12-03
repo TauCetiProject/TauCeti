@@ -290,12 +290,7 @@ injective `C¹` map into a finite-dimensional normed space with injective differ
 finite set, and `v` a `C¹` map on `S \ Z` solving the Floer equation for
 `K_L = pairOfPantsContinuationPerturbation G H L` and `J(z, v)` there, with integrable energy
 density. Then the loops `t ↦ v(φ_q(±s, t))` converge, as `s → ∞`, to a single `1`-periodic orbit
-`y` of the Hamiltonian vector field of `H_q`, pointwise in `M` and uniformly after applying `e`.
-
-By elliptic regularity the `C¹` solution is `C³` off `Z`, since the structures and the Hamiltonian
-vector fields of the components of `K_L` are `C³` in the charts; beyond the height
-`2 + ∑ q, |L_q|`, past every neck, the datum is `H_q(t) dt`, and the convergence along the whole
-end is `exists_mem_periodicSolutions_tendstoUniformly_endChart_atTop_of_floer_of_finset`. -/
+`y` of the Hamiltonian vector field of `H_q`, pointwise in `M` and uniformly after applying `e`. -/
 theorem exists_mem_periodicSolutions_tendstoUniformly_endChart_atTop_of_floer_pantsContinuation
     [I.Boundaryless] (hω : ω.IsNondegenerate) (q : Puncture) (hG : ∀ q, Periodic (G q) 1)
     (hH : ∀ q, Periodic (H q) 1)
@@ -364,9 +359,7 @@ the loops `t ↦ v(φ_q(±s, t))` converge to `y` as `s → ∞`, pointwise in `
 applying `e`.
 
 So the limit configuration has well-defined asymptotic orbits at its three ends, independent of
-any sequence of heights, as the broken configurations of Gromov–Floer compactness require. The
-convergence along the whole end of the limit is
-`exists_mem_periodicSolutions_tendstoUniformly_endChart_atTop_of_floer_pantsContinuation`. -/
+any sequence of heights, as the broken configurations of Gromov–Floer compactness require. -/
 theorem exists_pos_forall_tendsto_tendstoUniformly_endChart_atTop_off_finset_pantsContinuation
     [I.Boundaryless] {P : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P] [FiniteDimensional ℝ P]
     (hω : ω.IsNondegenerate) (hG : ∀ q, Periodic (G q) 1) (hH : ∀ q, Periodic (H q) 1)
