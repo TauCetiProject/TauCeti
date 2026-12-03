@@ -6,13 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Functor.OfSequence
-public import TauCeti.AlgebraicTopology.Homotopy.CWApproximation.Step
+public import TauCeti.AlgebraicTopology.Homotopy.CWApproximation.Relative
 public import TauCeti.Topology.CWComplex.Abstract.Classical
 public import TauCeti.Topology.CWComplex.Abstract.OpenCell
 public import TauCeti.Topology.Homotopy.HomotopyGroup.WeakHomotopyEquivalence
 
 /-!
-# CW approximation of path-connected spaces
+# CW approximation of path-connected spaces and of pairs
 
 Every path-connected space `X` is the target of a weak homotopy equivalence from a CW complex
 (Hatcher, Proposition 4.13). This file builds one, `TauCeti.cwApproximationMap X x`, out of the
@@ -26,6 +26,8 @@ a point `x` of `X`. The tower of stages starts with the empty space, and:
   `n + 1`: it attaches `(n + 1)`-cells killing the kernel of the map on `πₙ`, and
   `(n + 1)`-spheres sent onto representatives of every class of `πₙ₊₁(X, x)`.
 
+From stage `2` on, the stages are those of the relative CW approximation of the vertex
+(`TauCeti.relCWApproximationStage`), which carry the homotopy-group computations.
 So step `m` of the tower attaches `m`-cells, and the tower is a CW complex in Mathlib's categorical
 sense (`TauCeti.cwApproximationCWComplex`). The space `TauCeti.cwApproximation X x` is its colimit.
 It is Hausdorff, has CW type (`TauCeti.cwType_cwApproximation`), and is path-connected, for every
@@ -40,8 +42,17 @@ is a weak homotopy equivalence when `X` is path-connected
 the CW approximation sees only the path component of `x`; assembling one approximation for each
 path component gives `TauCeti.sigmaCWApproximation`.
 
+For a map `i : A ⟶ X` of path-connected spaces, attaching cells to the CW approximation `C` of `A`
+along the relative CW approximation (`TauCeti.relCWApproximation`) of `C → A → X` gives CW
+approximation of the pair `(X, A)` (Hatcher, Example 4.14;
+`TauCeti.exists_relativeCWComplex_cwApproximation_pair`): a relative CW complex `j : C ⟶ W` and
+weak homotopy equivalences `C → A` and `W → X` forming a commutative square with `j` and `i`. The
+relative cells of `W` are attached along arbitrary maps, not cellular ones, so `W` is a relative CW
+complex over the CW complex `C`, rather than a CW complex with `C` as a subcomplex.
+
 ## Main definitions
 
+* `TauCeti.cwApproximationVertex X x`: the first stage, a single `0`-cell.
 * `TauCeti.cwApproximationStage X x m`: stage `m + 1` of the tower, with its base point and its
   map to `X`.
 * `TauCeti.cwApproximationTower X x`: the tower, as a functor `ℕ ⥤ TopCat`, starting with the empty
@@ -59,11 +70,14 @@ path component gives `TauCeti.sigmaCWApproximation`.
   bijective on `πₖ` for `k ≥ 1`, at every point.
 * `TauCeti.isWeakHomotopyEquivalence_cwApproximationMap`: for path-connected `X`, the map to `X`
   is a weak homotopy equivalence.
+* `TauCeti.exists_relativeCWComplex_cwApproximation_pair`: CW approximation of a pair of
+  path-connected spaces.
 
 ## References
 
 * A. Hatcher, [*Algebraic Topology*](https://pi.math.cornell.edu/~hatcher/AT/AT.pdf),
-  Section 4.1, Proposition 4.13 (CW approximation) and Corollary 4.12.
+  Section 4.1, Proposition 4.13 (CW approximation), Example 4.14 (CW approximation of pairs) and
+  Corollary 4.12.
 -/
 
 public section
@@ -85,38 +99,31 @@ empty boundary of the `0`-disk into the empty space. -/
     PUnit.{u + 1} → (TopCat.diskBoundary.{u} 0 ⟶ ⊥_ TopCat.{u}) :=
   fun _ ↦ TopCat.ofHom ⟨isEmptyElim, continuous_of_discreteTopology⟩
 
-/-- The attaching maps of the circles of the CW approximation: the constant map at the vertex `y`,
-once for every loop of `X` at the image of `y` under `g`. -/
-@[expose] def cwApproximationCircleAttachingMap {Y : TopCat.{u}} (g : Y ⟶ X) (y : Y) :
-    Ω^ (Fin 1) X (g y) → (TopCat.diskBoundary.{u} 1 ⟶ Y) :=
-  fun _ ↦ TopCat.ofHom (ContinuousMap.const _ y)
+/-- The vertex of the CW approximation of `X` built from `x`: a single `0`-cell, with its base point
+and its map to `X`, sending it to `x`. The body is exposed so that it is a cell attachment to the
+empty space by definition. -/
+@[expose] def cwApproximationVertex : Σ Y : TopCat.{u}, Y × (Y ⟶ X) :=
+  ⟨cellAttachment cwApproximationVertexAttachingMap,
+    cellAttachmentCell cwApproximationVertexAttachingMap PUnit.unit
+      (ULift.up ⟨0, Metric.mem_closedBall_self zero_le_one⟩),
+    cellAttachmentLift _ (initial.to X) (fun _ ↦ TopCat.ofHom (ContinuousMap.const _ x))
+      fun _ ↦ by ext s; exact isEmptyElim s⟩
 
 /-- The stages of the tower of the CW approximation of `X` built from `x`, each with a base point
 and a map to `X`. `cwApproximationStage X x m` is stage `m + 1` of the tower, which starts with the
 empty space:
 
-* stage `1` is a single `0`-cell, sent to `x`;
-* stage `2` attaches a circle at the vertex for every loop of `X` at the image of the vertex, sent
-  onto that loop;
-* stage `n + 2` is `TauCeti.cwApproximationStep` applied to stage `n + 1`, for `n ≥ 1`.
+* stage `1` is a single `0`-cell, sent to `x` (`TauCeti.cwApproximationVertex`);
+* the later stages are those of the relative CW approximation of the vertex
+  (`TauCeti.relCWApproximationStage`): stage `2` attaches a circle at the vertex for every loop of
+  `X` at `x`, sent onto that loop, and stage `n + 2` is `TauCeti.cwApproximationStep` applied to
+  stage `n + 1`, for `n ≥ 1`.
 
 The body is exposed so that each stage is a cell attachment to the previous one by definition. -/
 @[expose] def cwApproximationStage : ℕ → Σ Y : TopCat.{u}, Y × (Y ⟶ X)
-  | 0 => ⟨cellAttachment cwApproximationVertexAttachingMap,
-      cellAttachmentCell cwApproximationVertexAttachingMap PUnit.unit
-        (ULift.up ⟨0, Metric.mem_closedBall_self zero_le_one⟩),
-      cellAttachmentLift _ (initial.to X) (fun _ ↦ TopCat.ofHom (ContinuousMap.const _ x))
-        fun _ ↦ by ext s; exact isEmptyElim s⟩
-  | 1 =>
-    let s := cwApproximationStage 0
-    ⟨cellAttachment (cwApproximationCircleAttachingMap X s.2.2 s.2.1),
-      cellAttachmentIncl _ s.2.1,
-      cellAttachmentLift _ s.2.2 GenLoop.diskMap
-        fun γ ↦ (GenLoop.diskBoundaryInclusion_comp_diskMap γ).symm⟩
-  | k + 2 =>
-    let s := cwApproximationStage (k + 1)
-    ⟨cwApproximationStep s.2.2 s.2.1 (k + 1), cwApproximationStepIncl _ _ _ s.2.1,
-      cwApproximationStepMap _ _ _⟩
+  | 0 => cwApproximationVertex X x
+  | m + 1 =>
+    relCWApproximationStage (cwApproximationVertex X x).2.2 (cwApproximationVertex X x).2.1 m
 
 /-- The inclusion of each stage of the tower into the next. The body is exposed so that the tower
 is a sequence of cell attachments by definition. -/
@@ -295,47 +302,6 @@ instance instPathConnectedSpaceCWApproximation : PathConnectedSpace (cwApproxima
     ⟨⟨⟦cwApproximationBasepoint X x⟧⟩,
       (HomotopyGroup.pi0EquivZerothHomotopy (x := cwApproximationBasepoint X x)).symm.subsingleton⟩
 
-/-- Stage `k + 2` of the tower maps onto `πₖ₊₁(X)`: stage `2` by its circles, and stage `k + 3` by
-its spheres. -/
-private lemma surjective_homotopyGroupMap_cwApproximationStage (k : ℕ) {b : X}
-    (h : (cwApproximationStage X x (k + 1)).2.2 (cwApproximationStage X x (k + 1)).2.1 = b) :
-    Function.Surjective
-      (HomotopyGroup.map (N := Fin (k + 1)) (cwApproximationStage X x (k + 1)).2.2.hom h) := by
-  cases k with
-  | zero =>
-    obtain rfl := h.symm.trans (ConcreteCategory.congr_hom (cellAttachmentIncl_lift _ _ _ _) _)
-    exact Quotient.ind fun γ ↦ mk_mem_range_homotopyGroupMap_of_cellAttachmentCell_comp _ rfl _ _ γ
-      (cellAttachmentCell_lift _ _ _ _ γ)
-  | succ k =>
-    obtain rfl := h.symm.trans (cwApproximationStepMap_cwApproximationStepIncl_apply _ _ _ _)
-    exact surjective_homotopyGroupMap_cwApproximationStepMap_succ _ _ _
-
-/-- Stage `k + 3` of the tower still maps onto `πₖ₊₁(X)`, since its map extends that of stage
-`k + 2`. -/
-private lemma surjective_homotopyGroupMap_cwApproximationStage_succ (k : ℕ) {b : X}
-    (h : (cwApproximationStage X x (k + 2)).2.2 (cwApproximationStage X x (k + 2)).2.1 = b) :
-    Function.Surjective
-      (HomotopyGroup.map (N := Fin (k + 1)) (cwApproximationStage X x (k + 2)).2.2.hom h) := by
-  have h' : (cwApproximationStage X x (k + 1)).2.2 (cwApproximationStage X x (k + 1)).2.1 = b :=
-    (ConcreteCategory.congr_hom (cwApproximationStageIncl_comp X x (k + 1)) _).symm.trans h
-  have hcomp : HomotopyGroup.map (N := Fin (k + 1)) (cwApproximationStage X x (k + 2)).2.2.hom h ∘
-      HomotopyGroup.map (cwApproximationStageIncl X x (k + 1)).hom
-        (cwApproximationStageIncl_basepoint X x (k + 1)) =
-      HomotopyGroup.map (cwApproximationStage X x (k + 1)).2.2.hom h' :=
-    HomotopyGroup.map_comp_map_of_comp_eq
-      (congrArg TopCat.Hom.hom (cwApproximationStageIncl_comp X x (k + 1))) _ _ _
-  exact Function.Surjective.of_comp
-    (hcomp ▸ surjective_homotopyGroupMap_cwApproximationStage X x k h')
-
-/-- The map of stage `k + 3` of the tower to `X` is injective on `πₖ₊₁`: its `(k + 2)`-cells kill
-the kernel. -/
-private lemma injective_homotopyGroupMap_cwApproximationStage (k : ℕ) {b : X}
-    (h : (cwApproximationStage X x (k + 2)).2.2 (cwApproximationStage X x (k + 2)).2.1 = b) :
-    Function.Injective
-      (HomotopyGroup.map (N := Fin (k + 1)) (cwApproximationStage X x (k + 2)).2.2.hom h) := by
-  obtain rfl := h.symm.trans (cwApproximationStepMap_cwApproximationStepIncl_apply _ _ _ _)
-  exact injective_homotopyGroupMap_cwApproximationStepMap _ _ _
-
 /-- The map `TauCeti.cwApproximationMap X x` induces a bijection on `πₖ₊₁` at every point, whether
 or not `X` is path-connected: the CW approximation only sees the path component of `x`. -/
 theorem bijective_homotopyGroupMap_cwApproximationMap (k : ℕ) (p : cwApproximation X x) :
@@ -356,10 +322,12 @@ theorem bijective_homotopyGroupMap_cwApproximationMap (k : ℕ) (p : cwApproxima
         (ConcreteCategory.congr_hom (colimit_ι_cwApproximationMap X x (k + 2)) _).symm :=
     HomotopyGroup.map_comp_map_of_comp_eq
       (congrArg TopCat.Hom.hom (colimit_ι_cwApproximationMap X x (k + 2))) _ _ _
+  -- From stage `2` on, the tower is that of the relative CW approximation of the vertex.
+  have : T2Space (cwApproximationVertex X x).1 := instT2SpaceCWApproximationStage X x 0
   exact ⟨Function.Injective.of_comp_right
-      (hcomp ▸ injective_homotopyGroupMap_cwApproximationStage X x k _) hsurj,
+      (hcomp ▸ injective_homotopyGroupMap_relCWApproximationStage _ _ k _) hsurj,
     Function.Surjective.of_comp
-      (hcomp ▸ surjective_homotopyGroupMap_cwApproximationStage_succ X x k _)⟩
+      (hcomp ▸ surjective_homotopyGroupMap_relCWApproximationStage_succ _ _ k _)⟩
 
 /-- For `j ≥ 1`, the map `TauCeti.cwApproximationMap X x` identifies `πⱼ` of the CW approximation
 at its base point with `πⱼ(X, x)`, whether or not `X` is path-connected. -/
@@ -395,5 +363,30 @@ theorem isWeakHomotopyEquivalence_cwApproximationMap [PathConnectedSpace X] :
       HomotopyGroup.pi0EquivZerothHomotopy.subsingleton
     exact ⟨fun _ _ _ ↦ Subsingleton.elim _ _, fun _ ↦ ⟨⟦GenLoop.const⟧, Subsingleton.elim _ _⟩⟩
   | succ k => exact bijective_homotopyGroupMap_cwApproximationMap X x k _
+
+section Pair
+
+variable {X}
+
+/-- **CW approximation of a pair** (Hatcher, Example 4.14). Let `i : A ⟶ X` be a map of
+path-connected spaces, for instance the inclusion of a path-connected subspace. There are a CW
+complex `C`, a relative CW complex `j : C ⟶ W` and weak homotopy equivalences `g : C ⟶ A` and
+`h : W ⟶ X` with `j ≫ h = g ≫ i`. Here `g` is the CW approximation `TauCeti.cwApproximationMap`
+of `A`, and `j` and `h` are the relative CW approximation of `g ≫ i`. -/
+theorem exists_relativeCWComplex_cwApproximation_pair {A : TopCat.{u}} (i : A ⟶ X)
+    [PathConnectedSpace A] [PathConnectedSpace X] :
+    ∃ (C W : TopCat.{u}) (_ : TopCat.CWComplex C) (j : C ⟶ W) (_ : TopCat.RelativeCWComplex j)
+      (g : C ⟶ A) (h : W ⟶ X), j ≫ h = g ≫ i ∧ g.hom.IsWeakHomotopyEquivalence ∧
+        h.hom.IsWeakHomotopyEquivalence := by
+  obtain ⟨a⟩ := PathConnectedSpace.nonempty (X := A)
+  let g := cwApproximationMap A a
+  let c := cwApproximationBasepoint A a
+  exact ⟨cwApproximation A a, relCWApproximation (g ≫ i) c, cwApproximationCWComplex A a,
+    relCWApproximationIncl (g ≫ i) c, relCWApproximationRelativeCWComplex (g ≫ i) c, g,
+    relCWApproximationMap (g ≫ i) c, relCWApproximationIncl_comp_relCWApproximationMap _ _,
+    isWeakHomotopyEquivalence_cwApproximationMap A a,
+    isWeakHomotopyEquivalence_relCWApproximationMap _ _⟩
+
+end Pair
 
 end TauCeti
