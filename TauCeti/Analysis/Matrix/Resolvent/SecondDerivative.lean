@@ -14,7 +14,7 @@ import TauCeti.Analysis.Calculus.IteratedFDeriv.CompLinear
 import TauCeti.Analysis.Calculus.IteratedFDeriv.RingInverse
 
 /-!
-# Second derivatives of resolvent traces along conjugate entry pairs
+# Second derivatives of resolvent traces
 
 Let `A` be a complex square matrix and `z` a scalar with `A - z • 1` invertible, for instance a
 Hermitian `A` and a nonreal `z`, and let `R = (A - z • 1)⁻¹`. A complex entry `w` placed at
