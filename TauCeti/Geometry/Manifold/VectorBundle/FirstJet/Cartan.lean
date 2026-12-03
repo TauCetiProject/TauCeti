@@ -326,6 +326,13 @@ def cartanDistribution (j : TotalSpace (F × (E →L[𝕜] F)) (FirstJetBundle I
   LinearMap.ker
     (cartanForm I F V j : TangentSpace (I.prod 𝓘(𝕜, F × (E →L[𝕜] F))) j →ₗ[𝕜] V j.proj)
 
+/-- The Cartan distribution at `j` is the kernel of the Cartan form at `j`. -/
+theorem cartanDistribution_def (j : TotalSpace (F × (E →L[𝕜] F)) (FirstJetBundle I F V)) :
+    cartanDistribution I F V j =
+      LinearMap.ker
+        (cartanForm I F V j : TangentSpace (I.prod 𝓘(𝕜, F × (E →L[𝕜] F))) j →ₗ[𝕜] V j.proj) :=
+  (rfl)
+
 /-- A tangent vector `(u, w, B)` at a first jet with derivative coordinate `A`, read in the chart
 at that jet, lies in the Cartan distribution exactly when `w = A u`. -/
 @[simp]
