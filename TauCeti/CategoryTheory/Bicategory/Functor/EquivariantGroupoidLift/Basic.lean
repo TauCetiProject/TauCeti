@@ -245,6 +245,25 @@ lemma jointActCommIso_inv_app {p q : Γ} (g : p ⟶ q) (a : SingleObj.star H ⟶
     (by simp [← Quiver.Hom.comp_toLoc])]
   rfl
 
+/-- The commuting isomorphism `jointActCommIso g a` of the joint functors, stated through the
+composition comparisons `mapComp'` of the joint pseudofunctor at arrows `x` and `x'` equal to
+identities, such as `ψ.map (𝟙 l)` for a functor `ψ`. -/
+lemma mapComp'_inv_comp_mapComp'_hom_app {p q : Γ} (g : p ⟶ q) (x : p ⟶ p)
+    (x' : q ⟶ q) (hx : x = 𝟙 p) (hx' : x' = 𝟙 q) (a : SingleObj.star H ⟶ SingleObj.star H)
+    (Y : L.jointFiber p) :
+    (L.joint.mapComp' (x ×ₘ a).toLoc (g ×ₘ 𝟙 (SingleObj.star H)).toLoc (g ×ₘ a).toLoc
+          (by subst hx; simp [← Quiver.Hom.comp_toLoc])).inv.toNatTrans.app Y ≫
+        (L.joint.mapComp' (g ×ₘ 𝟙 (SingleObj.star H)).toLoc (x' ×ₘ a).toLoc (g ×ₘ a).toLoc
+          (by subst hx'; simp [← Quiver.Hom.comp_toLoc])).hom.toNatTrans.app Y =
+      (L.jointMap g).map (eqToHom (by subst hx; rfl :
+          (L.joint.map (x ×ₘ a).toLoc).toFunctor.obj Y = (L.jointAct p a).obj Y)) ≫
+        (L.jointActCommIso g a).hom.app Y ≫ eqToHom (by subst hx'; rfl :
+          (L.jointAct q a).obj ((L.jointMap g).obj Y) =
+            (L.joint.map (x' ×ₘ a).toLoc).toFunctor.obj ((L.jointMap g).obj Y)) := by
+  subst hx hx'
+  simp only [eqToHom_refl, CategoryTheory.Functor.map_id, Category.id_comp, Category.comp_id]
+  exact (L.jointActCommIso_hom_app g a Y).symm
+
 /-- The transport functor `E_g = e_p⁻¹ ⋙ F (g, 1) ⋙ e_q : C p ⥤ C q` of an arrow `g : p ⟶ q`,
 expressed on the prescribed fibers. -/
 @[expose] noncomputable def transport {p q : Γ} (g : p ⟶ q) : fiber actions p ⥤ fiber actions q :=
