@@ -133,7 +133,7 @@ theorem TauCeti.formallyEtale_aeval_iff :
   obtain ⟨s, ⟨hs, hsx⟩, huniq⟩ := h_lift (Ideal.Quotient.mkₐ k I) Ideal.Quotient.mk_surjective
     hsq (ζ.restrictScalars k) (fun i ↦ algebraMap (MvPolynomial ι k) B (X i)) hvar
   let s' : R →ₐ[MvPolynomial ι k] B := liftToMvPolynomial s hsx
-  have hs'_rest : s'.restrictScalars k = s := AlgHom.ext fun _ ↦ rfl
+  have hs'_rest : s'.restrictScalars k = s := AlgHom.ext (liftToMvPolynomial_apply s hsx)
   refine ⟨s', AlgHom.ext fun r ↦ by
       simpa [s', liftToMvPolynomial_apply] using AlgHom.congr_fun hs r,
     fun t ht ↦ ?_⟩
@@ -166,7 +166,10 @@ theorem RingHom.FormallyEtale.aeval_add_algebraMap
     (aeval (R := k) fun i ↦ x i + algebraMap k R (c i)).toRingHom.FormallyEtale := by
   rw [aeval_add_algebraMap_eq_comp]
   have hbij : Function.Bijective (taylor c).toRingHom :=
-    ⟨taylor_injective c, fun p ↦ ⟨taylor (-c) p, by simp [taylor_taylor]⟩⟩
+    coe_taylorEquiv c ▸ (taylorEquiv c).bijective
+  -- `RingHom.FormallyEtale f` is by definition `Algebra.FormallyEtale` for `f.toAlgebra`, so we
+  -- pass that instance explicitly. Here `algebraize` cannot be used: `MvPolynomial ι k` is already
+  -- an algebra over itself via `Algebra.id`, which `algebraMap` would pick up instead.
   have he : (taylor c).toRingHom.FormallyEtale :=
     (@Algebra.FormallyEtale.iff_formallyUnramified_and_formallySmooth _ _ _ _
       (taylor c).toRingHom.toAlgebra).2
@@ -181,7 +184,7 @@ theorem RingHom.Etale.aeval_add_algebraMap
   rw [aeval_add_algebraMap_eq_comp, etale_iff_formallyUnramified_and_smooth]
   rw [etale_iff_formallyUnramified_and_smooth] at hx
   have hbij : Function.Bijective (taylor c).toRingHom :=
-    ⟨taylor_injective c, fun p ↦ ⟨taylor (-c) p, by simp [taylor_taylor]⟩⟩
+    coe_taylorEquiv c ▸ (taylorEquiv c).bijective
   exact ⟨(RingHom.Etale.of_bijective hbij).formallyUnramified.comp hx.1,
     (RingHom.Smooth.of_bijective hbij).comp hx.2⟩
 
