@@ -58,6 +58,8 @@ theorem isReflexive_quotient_maximalIdeal_pow_iff (k : ℕ) (M : Type*) [AddComm
     have : Subsingleton A := Ideal.Quotient.subsingleton_iff.mpr (by simp)
     have : Subsingleton M := Module.subsingleton A M
     exact ⟨fun _ ↦ inferInstance, fun _ ↦ inferInstance⟩
-  | succ k => exact isReflexive_iff_finite (R ⧸ maximalIdeal R ^ (k + 1)) M
+  | succ k =>
+    exact Module.isReflexive_iff_finite_of_artinian_local_of_injective
+      (R ⧸ maximalIdeal R ^ (k + 1)) M
 
 end TauCeti

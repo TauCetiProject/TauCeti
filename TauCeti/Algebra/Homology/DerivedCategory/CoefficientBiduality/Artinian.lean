@@ -41,6 +41,6 @@ theorem isIso_derivedCoefficientBidual_app_iff_finite (R : Type u) [CommRing R]
     IsIso ((derivedCoefficientBidual R).app X) ↔
       ∀ n : ℤ, Module.Finite R ((DerivedCategory.homologyFunctor (ModuleCat.{u} R) n).obj X) := by
   rw [isIso_derivedCoefficientBidual_app_iff]
-  exact forall_congr' fun n ↦ isReflexive_iff_finite R _
+  exact forall_congr' fun n ↦ Module.isReflexive_iff_finite_of_artinian_local_of_injective R _
 
 end TauCeti

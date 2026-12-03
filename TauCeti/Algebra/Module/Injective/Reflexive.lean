@@ -52,8 +52,8 @@ nonzero power of it supplies `s`, and Nakayama's lemma for a nilpotent ideal lif
   over `R ⧸ I`.
 * `Module.Finite.of_isReflexive_of_isNilpotent`: over a self-injective local ring with nilpotent
   maximal ideal, every reflexive module is finitely generated.
-* `TauCeti.isReflexive_iff_finite`: over a self-injective Artinian local ring, reflexivity is
-  equivalent to finite generation.
+* `Module.isReflexive_iff_finite_of_artinian_local_of_injective`: over a self-injective Artinian
+  local ring, reflexivity is equivalent to finite generation.
 
 ## References
 
@@ -123,13 +123,10 @@ theorem Finite.of_isReflexive_of_isNilpotent [IsLocalRing R] [Module.Injective R
   have : Module.Finite R (M ⧸ 𝔪 • (⊤ : Submodule R M)) := .trans (R ⧸ 𝔪) _
   exact (TauCeti.isSuperfluous_smul_top_of_isNilpotent h).finite_of_finite_quotient
 
-end Module
-
-namespace TauCeti
-
 /-- Over a self-injective commutative Artinian local ring, a module is reflexive exactly
 when it is finitely generated. -/
-theorem isReflexive_iff_finite (R M : Type*) [CommRing R] [IsArtinianRing R] [IsLocalRing R]
+theorem isReflexive_iff_finite_of_artinian_local_of_injective
+    (R M : Type*) [CommRing R] [IsArtinianRing R] [IsLocalRing R]
     [Module.Injective R R] [AddCommGroup M] [Module R M] :
     Module.IsReflexive R M ↔ Module.Finite R M := by
   constructor
@@ -139,4 +136,4 @@ theorem isReflexive_iff_finite (R M : Type*) [CommRing R] [IsArtinianRing R] [Is
   · intro h
     exact Module.IsReflexive.of_injective_of_finite R M
 
-end TauCeti
+end Module
