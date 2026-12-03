@@ -9,7 +9,6 @@ public import TauCeti.LowDimTopology.Bordered.Grading.TypeA
 public import TauCeti.LowDimTopology.Bordered.Grading.TypeDA
 public import TauCeti.LowDimTopology.Bordered.TypeDA.Box.TypeDA
 import TauCeti.Algebra.Group.Action.Pow
-import TauCeti.LinearAlgebra.Multilinear.Span
 
 /-!
 # Gradings of box tensor products with type `DA` bimodules
@@ -127,61 +126,14 @@ theorem IsGraded.apply_blockMatrix_mem (hP : P.IsGraded Ag Bg gr lB) {n k : ℕ}
         x t.castSucc) ↦ g ⟨x t.castSucc + l, by have := (x t.succ).isLt; have := l.isLt; omega⟩
           ).prod • gr (y t.castSucc)) → (∀ t, b t ∈ Bg (h t)) → f b ∈ p) :
     f (fun t ↦ P.blockMatrix a (x t.castSucc) (x t.succ) (y t.castSucc) (y t.succ)) ∈ p := by
-  let D (t : Fin k) : Set B := ⋃ h : {h : GB // h • gr (y t.succ) =
-    lB ^ (1 - ((x t.succ : ℤ) - x t.castSucc)) • op (List.ofFn fun l : Fin ((x t.succ : ℕ) -
-      x t.castSucc) ↦ g ⟨x t.castSucc + l, by have := (x t.succ).isLt; have := l.isLt; omega⟩
-        ).prod • gr (y t.castSucc)}, (Bg h : Set B)
-  have hspan (t : Fin k) : P.blockMatrix a (x t.castSucc) (x t.succ) (y t.castSucc) (y t.succ) ∈
-      Submodule.span R (D t) := by
-    rw [← Submodule.iSup_eq_span, ← Nat.cast_sub (hx t)]
-    exact mem_homogeneousMatrices_iff.mp (hP.blockMatrix_mem_homogeneousMatrices ha (hx t)) _ _
-  refine Submodule.span_le.mpr ?_ (f.map_mem_span_image_pi D hspan)
-  rintro _ ⟨b, hb, rfl⟩
-  simp only [Set.mem_pi, Set.mem_univ, true_implies, D, Set.mem_iUnion, SetLike.mem_coe] at hb
-  choose h hh using hb
-  exact hf (fun t ↦ h t) b (fun t ↦ (h t).property) hh
+  refine f.map_mem_of_mem_homogeneousMatrices
+    (fun t ↦ hP.blockMatrix_mem_homogeneousMatrices ha (hx t)) y fun h b hh ↦ hf h b fun t ↦ ?_
+  rw [hh t, Nat.cast_sub (hx t)]
 
 section Along
 
 variable {S V : Type*} [MulAction GB S] [MulAction GA V] {lA : Subgroup.center GA}
   {π : S → U → V}
-
-/-- **Degrees along a path of generators.** Let `π` be balanced, equivariant for the right actions
-of `G_A`, and identify `l_B` with `l_A⁻¹`. Along a path `u 0, …, u k` whose step `t` is carried back
-by `h t` to `l_B^{1-(e (t+1) - e t)} • u t · G t`, moving the label `s` by the product
-`h 0 ⋯ h (k-1)` on the right multiplies the value of `π` at the endpoint by
-`(G 0 ⋯ G (k-1))⁻¹ l_A^{e k - e 0 - k}`. -/
-private theorem apply_inv_prod_ofFn_smul
-    (hπB : ∀ (h : GB) s u, π (h • s) u = π s (h⁻¹ • u))
-    (hπA : ∀ (g : GA) s u, π s (op g • u) = g⁻¹ • π s u)
-    (hπl : ∀ s u, π s (lB • u) = (lA : GA)⁻¹ • π s u) :
-    ∀ {k : ℕ} (h : Fin k → GB) (G : Fin k → GA) (e : Fin (k + 1) → ℤ) (u : Fin (k + 1) → U),
-      (∀ t, h t • u t.succ = lB ^ (1 - (e t.succ - e t.castSucc)) • op (G t) • u t.castSucc) →
-      ∀ s, π ((List.ofFn h).prod⁻¹ • s) (u (Fin.last k)) =
-        ((List.ofFn G).prod⁻¹ * (lA : GA) ^ (e (Fin.last k) - e 0 - k)) • π s (u 0)
-  | 0, h, G, e, u, _, s => by simp
-  | k + 1, h, G, e, u, hu, s => by
-    have ih := apply_inv_prod_ofFn_smul hπB hπA hπl (fun t ↦ h t.succ) (fun t ↦ G t.succ)
-      (fun t ↦ e t.succ) (fun t ↦ u t.succ)
-      (fun t ↦ by simpa only [Fin.succ_castSucc] using hu t.succ) ((h 0)⁻¹ • s)
-    simp only [Fin.succ_last, Fin.succ_zero_eq_one, Nat.succ_eq_add_one] at ih
-    -- The first step: `h 0` carries `u 1` back to `l_B^{1-(e 1 - e 0)} • u 0 · G 0`.
-    have h0 : π ((h 0)⁻¹ • s) (u 1) =
-        ((lA : GA) ^ (-(1 - (e 1 - e 0))) * (G 0)⁻¹) • π s (u 0) := by
-      have hu0 := hu 0
-      simp only [Fin.succ_zero_eq_one, Fin.castSucc_zero] at hu0
-      rw [hπB, inv_inv, hu0, apply_zpow_smul (hπl s), inv_zpow', hπA, smul_smul]
-    rw [List.ofFn_succ (f := h), List.prod_cons, mul_inv_rev, mul_smul, ih, h0, smul_smul,
-      List.ofFn_succ (f := G), List.prod_cons, mul_inv_rev]
-    -- The central powers of `l_A` collect past `(G 0)⁻¹`.
-    have hc (z : ℤ) (x : GA) : (lA : GA) ^ z * x = x * (lA : GA) ^ z :=
-      (Subgroup.mem_center_iff.mp (Subgroup.zpow_mem _ lA.property z) x).symm
-    rw [hc (-(1 - (e 1 - e 0))), ← mul_assoc, mul_assoc _ ((lA : GA) ^ _), hc]
-    congr 1
-    rw [mul_assoc, mul_assoc, mul_assoc, ← zpow_add]
-    congr 3
-    push_cast
-    ring
 
 variable [DecidableEq Y] {M : Type*} [AddCommGroup M] [Module R M]
   {Mm : UngradedAInfinityRightModule dB M} {Mg : S → Submodule R M}
@@ -229,16 +181,19 @@ theorem IsGraded.typeABoxModule [CharP R 2] (hP : P.IsGraded Ag Bg gr lB)
   -- blocks.
   refine hP.apply_blockMatrix_mem ha ((LinearMap.applyₗ m).compMultilinearMap (Mm.act k)) hstep y
     fun h b hh hb ↦ Submodule.mem_iSup_of_mem ⟨_, ?_⟩ (hMm.act_mem hb hm)
-  -- Along the cut the blocks contribute `l_B^{k-n}` and the operation `m_{k+1}` contributes
-  -- `l_B^{1-k}`; `π` turns these into `l_A^{n-1}`.
-  have hpath := apply_inv_prod_ofFn_smul hπB hπA hπl h _ (fun t ↦ (x t : ℤ)) (fun t ↦ gr (y t)) hh
-    (lB ^ ((k : ℤ) - 1) • s)
-  rw [← hz, hpath, hπB, ← zpow_neg, apply_zpow_smul (hπl s), inv_zpow', hs, smul_smul, neg_neg,
-    List.prod_ofFn_prod_ofFn_blocks g x hstep hx.1 hx.2, hx.1, hx.2, Fin.val_last, Fin.val_zero,
-    mul_assoc, ← zpow_add, smul_smul]
-  congr 3
-  push_cast
-  ring
+  -- Along the cut the blocks contribute `l_B^{k-n}`, which `π` turns into `l_A^{n-k}`, and the
+  -- product of their degrees is that of the `gᵢ`.
+  have hpath : π ((List.ofFn h).prod⁻¹ • lB ^ ((k : ℤ) - 1) • s) (gr z) =
+      ((List.ofFn g).prod⁻¹ * (lA : GA) ^ ((n : ℤ) - k)) •
+        π (lB ^ ((k : ℤ) - 1) • s) (gr (y 0)) := by
+    have := apply_inv_prod_ofFn_smul (fun g ↦ (Subgroup.mem_center_iff.mp lA.property g).symm)
+      hπB hπA hπl h _ (fun t ↦ (x t : ℤ)) (fun t ↦ gr (y t)) hh (lB ^ ((k : ℤ) - 1) • s)
+    rwa [List.prod_ofFn_prod_ofFn_blocks g x hstep hx.1 hx.2, hx.1, hx.2, hz, Fin.val_last,
+      Fin.val_zero, Nat.cast_zero, sub_zero] at this
+  -- The operation `m_{k+1}` contributes `l_B^{1-k}`, which `π` turns into `l_A^{k-1}`.
+  have hop : π (lB ^ ((k : ℤ) - 1) • s) (gr (y 0)) = (lA : GA) ^ ((k : ℤ) - 1) • v := by
+    rw [hπB, ← zpow_neg, apply_zpow_smul (hπl s), inv_zpow', neg_neg, hs]
+  rw [hpath, hop, smul_smul, mul_assoc, ← zpow_add, sub_add_sub_cancel, smul_smul]
 
 end Along
 
@@ -250,40 +205,6 @@ variable {C : Type*} [Ring C] [Algebra R C] {GC : Type*} [Group GC] {Cg : GC →
   {dC : C →ₗ[R] C} {KA : Type*} {ιA : KA → A} {Z : Type*} [Fintype Z] [DecidableEq Z]
   {Q : TypeDAStructure dC dA ιA Z} {W : Type*} [MulAction GA W] [MulAction GCᵐᵒᵖ W] {grQ : Z → W}
   {V : Type*} [MulAction GB V] [MulAction GCᵐᵒᵖ V] {lA : GA} {π : U → W → V}
-
-omit [MulAction GB U] in
-/-- **Degrees along a path of generators of the second factor.** Let `π` be balanced, equivariant
-for the right actions of `G_C`, and identify `l_A` with `l_B`, whose action commutes with the right
-action of `G_C`. Along a path `w 0, …, w k` whose step `t` is carried back by `h t` to
-`l_A^{1-(e (t+1) - e t)} • w t · G t`, moving the endpoint by the product `h 0 ⋯ h (k-1)` multiplies
-the value of `π` by `l_B^{k-(e k - e 0)}` on the left and by `G 0 ⋯ G (k-1)` on the right. -/
-private theorem apply_prod_ofFn_smul
-    (hπA : ∀ (g : GA) u w, π (op g • u) w = π u (g • w))
-    (hπC : ∀ (c : GC) u w, π u (op c • w) = op c • π u w)
-    (hπl : ∀ u w, π u (lA • w) = lB • π u w)
-    (hlC : ∀ (c : GC) (v : V), lB • op c • v = op c • lB • v) :
-    ∀ {k : ℕ} (h : Fin k → GA) (G : Fin k → GC) (e : Fin (k + 1) → ℤ) (w : Fin (k + 1) → W),
-      (∀ t, h t • w t.succ = lA ^ (1 - (e t.succ - e t.castSucc)) • op (G t) • w t.castSucc) →
-      ∀ u, π u ((List.ofFn h).prod • w (Fin.last k)) =
-        lB ^ ((k : ℤ) - (e (Fin.last k) - e 0)) • op (List.ofFn G).prod • π u (w 0)
-  | 0, h, G, e, w, _, u => by simp
-  | k + 1, h, G, e, w, hw, u => by
-    have ih := apply_prod_ofFn_smul hπA hπC hπl hlC (fun t ↦ h t.succ) (fun t ↦ G t.succ)
-      (fun t ↦ e t.succ) (fun t ↦ w t.succ)
-      (fun t ↦ by simpa only [Fin.succ_castSucc] using hw t.succ) (op (h 0) • u)
-    simp only [Fin.succ_last, Fin.succ_zero_eq_one, Nat.succ_eq_add_one] at ih
-    -- The first step: `h 0` carries `w 1` back to `l_A^{1-(e 1 - e 0)} • w 0 · G 0`.
-    have h0 : π (op (h 0) • u) (w 1) = lB ^ (1 - (e 1 - e 0)) • op (G 0) • π u (w 0) := by
-      have hw0 := hw 0
-      simp only [Fin.succ_zero_eq_one, Fin.castSucc_zero] at hw0
-      rw [hπA, hw0, apply_zpow_smul (hπl u), hπC]
-    have hcomm (z : ℤ) (c : GC) (v : V) : op c • lB ^ z • v = lB ^ z • op c • v :=
-      apply_zpow_smul (f := (op c • ·)) (fun v ↦ (hlC c v).symm) z v
-    rw [List.ofFn_succ (f := h), List.prod_cons, mul_smul, ← hπA, ih, h0, hcomm, smul_smul,
-      smul_smul, ← zpow_add, List.ofFn_succ (f := G), List.prod_cons, op_mul]
-    congr 2
-    push_cast
-    ring
 
 variable [DecidableEq Y] [CharP R 2]
 
@@ -333,16 +254,16 @@ theorem IsGraded.boxTypeDA (hP : P.IsGraded Ag Bg gr lB)
     (mem_homogeneousMatrices_iff.mp (hP.coeff_mem hb) p.1 q.1) ?_ (zero_mem _) fun _ _ ↦ add_mem
   rintro ⟨β, hβ⟩ b' hb'
   refine Submodule.mem_iSup_of_mem ⟨β, ?_⟩ hb'
-  -- The operation `δ¹_{k+1}` of `P` contributes `l_B^{1-k}` and the blocks of `Q` contribute
-  -- `l_A^{k-n}`, which `π` turns into `l_B^{k-n}`.
-  have hpath := apply_prod_ofFn_smul hπA hπC hπl hlC h _ (fun t ↦ (x t : ℤ)) (fun t ↦ grQ (w t)) hh
-    (gr p.1)
-  rw [← hπB, hβ, ← hx.2.2.2, hπB, hπA, hpath, smul_smul, ← zpow_add,
-    List.prod_ofFn_prod_ofFn_blocks g x hstep hx.1 hx.2.1, hx.1, hx.2.1, hx.2.2.1, Fin.val_last,
-    Fin.val_zero]
-  congr 2
-  push_cast
-  ring
+  -- Along the cut the blocks of `Q` contribute `l_A^{k-n}`, which `π` turns into `l_B^{k-n}`, and
+  -- the product of their degrees is that of the `gᵢ`.
+  have hpath : π (gr p.1) ((List.ofFn h).prod • grQ q.2) =
+      lB ^ ((k : ℤ) - n) • op (List.ofFn g).prod • π (gr p.1) (grQ p.2) := by
+    have := apply_prod_ofFn_smul hπA hπC hπl hlC h _ (fun t ↦ (x t : ℤ)) (fun t ↦ grQ (w t)) hh
+      (gr p.1)
+    rwa [List.prod_ofFn_prod_ofFn_blocks g x hstep hx.1 hx.2.1, hx.1, hx.2.1, hx.2.2.1, hx.2.2.2,
+      Fin.val_last, Fin.val_zero, Nat.cast_zero, sub_zero] at this
+  -- The operation `δ¹_{k+1}` of `P` contributes `l_B^{1-k}`.
+  rw [← hπB, hβ, hπB, hπA, hpath, smul_smul, ← zpow_add, sub_add_sub_cancel]
 
 end BoxTypeDA
 
