@@ -97,10 +97,8 @@ private theorem isIso_homotopyDual_map_unit (K : H) :
     IsIso (Qh.map ((F).map ((a).unit.app K).op)) := by
   obtain ⟨f, hf⟩ := (q).map_surjective ((a).unit.app K)
   have := quasiIso_of_quotient_map_eq_kInjectiveReplacementAdjunction_unit_app f hf
-  have h := (DerivedCategory.isIso_Qh_map_iff ((q).map
-    (linearHomComplexPrecomp R f S))).2
-      ((HomotopyCategory.quotient_map_mem_quasiIso_iff _).2
-        ((HomologicalComplex.mem_quasiIso_iff _).2 (quasiIso_linearHomComplexPrecomp R f S)))
+  have h := (isIso_Qh_map_quotient_map_iff_quasiIso _).2
+    (quasiIso_linearHomComplexPrecomp R f S)
   rw [← hf]
   -- The homotopy dual on a chain map is precomposition into the coefficient complex.
   change IsIso (Qh.map
@@ -154,13 +152,18 @@ private theorem homotopyBidualComparison_hom_app (K : CochainComplex (ModuleCat.
     (homotopyBidualComparison R).hom.app ((q).obj K) =
       (G).map (derivedCoefficientDualQhObjIso R K).inv.op ≫
         (derivedCoefficientDualQhObjIso R (CochainComplex.linearDual R K)).hom := by
-  simp only [homotopyBidualComparison, Iso.trans_hom, NatTrans.comp_app, Iso.symm_hom,
-    Functor.associator_inv_app, Functor.associator_hom_app, Functor.isoWhiskerRight_hom,
-    Functor.isoWhiskerLeft_hom, Functor.whiskerRight_app, Functor.whiskerLeft_app, NatIso.op_hom,
-    NatTrans.op_app, opOp_obj, unop_op, Functor.rightOp_obj, derivedCoefficientDualQhObjIso,
-    Iso.app_inv, Iso.app_hom, Category.id_comp]
-  -- The remaining component is evaluated at the quotient of the linear dual complex.
-  rfl
+  have hDual : (F).obj (op ((q).obj K)) = (q).obj (CochainComplex.linearDual R K) :=
+    linearHomComplexHomotopyFunctor_obj_obj R K S
+  have hApp : HEq ((homotopyDualComparison R).hom.app (op ((F).obj (op ((q).obj K)))))
+      (derivedCoefficientDualQhObjIso R (CochainComplex.linearDual R K)).hom := by
+    rw [hDual, derivedCoefficientDualQhObjIso, Iso.app_hom]
+    exact HEq.rfl
+  -- The associators have identity components. Whiskering evaluates the second comparison
+  -- at the homotopy dual of the quotient object.
+  change 𝟙 _ ≫ (G).map (derivedCoefficientDualQhObjIso R K).inv.op ≫ 𝟙 _ ≫
+    (homotopyDualComparison R).hom.app (op ((F).obj (op ((q).obj K)))) = _
+  simp only [eq_of_heq hApp, Category.id_comp]
+  exact congrArg (_ ≫ ·) (Category.id_comp _)
 
 private def homotopyBidual : Qh ⟶ (F).rightOp ⋙ (F ⋙ Qh) where
   app K := Qh.map ((q).map (CochainComplex.bidualHom K.as))
@@ -215,9 +218,7 @@ theorem isIso_derivedCoefficientBidual_app_Qh_iff (K : CochainComplex (ModuleCat
       QuasiIso (CochainComplex.bidualHom K) := by
   rw [← isIso_comp_right_iff _ ((homotopyBidualComparison R).hom.app ((q).obj K)),
     derivedCoefficientBidual_app_Qh_comp]
-  exact (DerivedCategory.isIso_Qh_map_iff _).trans
-    ((HomotopyCategory.quotient_map_mem_quasiIso_iff _).trans
-      (HomologicalComplex.mem_quasiIso_iff (CochainComplex.bidualHom K)))
+  exact isIso_Qh_map_quotient_map_iff_quasiIso _
 
 /-- Over self-injective coefficients, the derived biduality map is invertible exactly when
 every cohomology module is reflexive. -/
