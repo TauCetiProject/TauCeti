@@ -286,6 +286,21 @@ theorem relIndex_toConjAct_diagGL_smul_map_iwahoriOne {t : m → Kˣ}
     have := Infinite.of_injective f hf_inj
     rw [Nat.card_eq_zero_of_infinite, Nat.card_eq_zero_of_infinite]
 
+/-- For a downward-closed predicate `P` on a finite linear order `m`, the strictly ordered pairs
+`(i, j)` with `P i` and `¬P j` are in bijection with `{i // P i} × {j // ¬P j}`. -/
+private theorem card_subtype_lt_and_not (P : m → Prop) [DecidablePred P]
+    (hP : ∀ ⦃a b : m⦄, a ≤ b → P b → P a) :
+    Fintype.card {p : {p : m × m // p.fst < p.snd} // P p.val.fst ∧ ¬P p.val.snd} =
+      Fintype.card {i : m // P i} * Fintype.card {i : m // ¬P i} := by
+  rw [← Fintype.card_prod]
+  refine Fintype.card_congr
+    { toFun := fun p ↦ (⟨p.val.val.fst, p.property.left⟩, ⟨p.val.val.snd, p.property.right⟩)
+      invFun := fun q ↦ ⟨⟨(q.fst.val, q.snd.val),
+        lt_of_not_ge fun h ↦ q.snd.property (hP h q.fst.property)⟩,
+        q.fst.property, q.snd.property⟩
+      left_inv := fun _ ↦ rfl
+      right_inv := fun _ ↦ rfl }
+
 section Uniformizer
 
 variable {ϖ : Kˣ} (hϖ_lt : A.valuation (ϖ : K) < 1)
@@ -322,16 +337,8 @@ theorem relIndex_toConjAct_diagGL_ite_smul_map_iwahoriOne (P : m → Prop) [Deci
     · simp [h1, h2]
   simp_rw [hfac, Finset.prod_ite, Finset.prod_const_one, mul_one, Finset.prod_const]
   congr 1
-  rw [← Fintype.card_prod, ← Finset.card_univ]
-  exact Finset.card_bij
-    (fun p hp ↦ (⟨p.val.fst, (Finset.mem_filter.mp hp).right.left⟩,
-      ⟨p.val.snd, (Finset.mem_filter.mp hp).right.right⟩))
-    (fun _ _ ↦ Finset.mem_univ _)
-    (fun _ _ _ _ h ↦ Subtype.ext (Prod.ext (congrArg (Subtype.val ∘ Prod.fst) h)
-      (congrArg (Subtype.val ∘ Prod.snd) h)))
-    (fun q _ ↦ ⟨⟨(q.fst.val, q.snd.val),
-        lt_of_not_ge fun h ↦ q.snd.property (hP h q.fst.property)⟩,
-      Finset.mem_filter.mpr ⟨Finset.mem_univ _, q.fst.property, q.snd.property⟩, rfl⟩)
+  rw [← Fintype.card_subtype]
+  exact card_subtype_lt_and_not P hP
 
 /-- For a uniformizer `ϖ : Kˣ` of `A` and `[OrderBot m]`, the pro-`p` Iwahori double-coset index
 of `diagGL (Pi.mulSingle ⊥ ϖ)` is `q ^ (Fintype.card m - 1)`. -/
