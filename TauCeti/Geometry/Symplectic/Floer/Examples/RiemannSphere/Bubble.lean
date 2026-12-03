@@ -9,10 +9,9 @@ public import TauCeti.Geometry.Manifold.Complex.AlmostComplexStructure
 public import TauCeti.Geometry.Manifold.Instances.OnePoint.FubiniStudy
 public import TauCeti.Geometry.Manifold.Instances.OnePoint.Tangent.Basic
 public import TauCeti.Geometry.Symplectic.Floer.ExactBubble
-import TauCeti.Geometry.Manifold.MFDeriv.RestrictScalars
 
 /-!
-# The Riemann sphere bubbles: weak exactness is needed
+# The Riemann sphere: weak exactness is needed to exclude holomorphic spheres
 
 In a weakly exact symplectic manifold no sphere bubbles off a sequence of Floer cylinders, because
 a pseudoholomorphic sphere, presented by its two hemispheres in the charts `z` and `1 / z`, is
@@ -30,12 +29,12 @@ They are not constant, so the conclusion of the disc-pair theorem fails
 (`OnePoint.not_forall_exists_forall_eq_of_disc_pair`), and therefore `ω_FS` is not weakly exact
 (`OnePoint.not_isWeaklyExact_fubiniStudyForm`).
 
-The affine hemisphere, extended to the whole plane, is the bubble itself: the holomorphic plane
-`w(s, t) = s + it` in the Riemann sphere. Its derivative is the identification of `ℝ × ℝ` with `ℂ`
-(`OnePoint.mfderiv_coe_comp_equivRealProdCLM_symm`), so its area density
-`ω_FS(∂ₛw, ∂ₜw)` is the Fubini–Study density `1 / (π (1 + |z|²)²)`, which is integrable with total
-integral `1` (`OnePoint.integral_eval₂_fubiniStudyForm_coe_comp_equivRealProdCLM_symm`): a
-nonconstant finite-energy holomorphic plane of area `1`, the total area of the sphere.
+The affine hemisphere, extended to the whole plane, is the plane `w(s, t) = s + it` in the
+Riemann sphere. Its derivative is the identification of `ℝ × ℝ` with `ℂ`
+(`OnePoint.mfderiv_coe_comp_equivRealProdCLM_symm`), so its area density `ω_FS(∂ₛw, ∂ₜw)` is the
+Fubini–Study density `1 / (π (1 + |z|²)²)`, which is integrable with total integral `1`
+(`OnePoint.integral_eval₂_fubiniStudyForm_coe_comp_equivRealProdCLM_symm`), the total area of the
+sphere.
 
 ## Main results
 
@@ -67,33 +66,6 @@ open scoped Real
 open scoped Manifold TauCeti.ComplexManifold
 
 namespace OnePoint
-
-/-- The inverse of a holomorphic chart of the Riemann sphere, read on the plane `ℝ × ℝ ≅ ℂ`,
-solves the Cauchy–Riemann equation `∂ₜu = J ∂ₛu` for the complex structure `J` of the sphere. -/
-private theorem mfderiv_symm_comp_apply_stdComplexLineImag
-    {φ : OpenPartialHomeomorph (OnePoint ℂ) ℂ} (hφ : φ ∈ IsManifold.maximalAtlas 𝓘(ℂ) 1 _)
-    {z : ℝ × ℝ} (hz : equivRealProdCLM.symm z ∈ φ.target) :
-    mfderiv 𝓘(ℝ, ℝ × ℝ) 𝓘(ℝ, ℂ) (fun y ↦ φ.symm (equivRealProdCLM.symm y)) z
-        stdComplexLineImag =
-      SmoothAlmostComplexStructure.ofComplexManifold ℂ (OnePoint ℂ)
-        (φ.symm (equivRealProdCLM.symm z))
-        (mfderiv 𝓘(ℝ, ℝ × ℝ) 𝓘(ℝ, ℂ) (fun y ↦ φ.symm (equivRealProdCLM.symm y)) z
-          stdComplexLineReal) := by
-  have hd : MDifferentiableAt 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) φ.symm (equivRealProdCLM.symm z) :=
-    by simpa using (mdifferentiableAt_symm_of_mem_maximalAtlas hφ hz).restrictScalars ℝ
-  have h := hd.hasMFDerivAt.comp z
-    (equivRealProdCLM.symm : (ℝ × ℝ) →L[ℝ] ℂ).hasMFDerivAt
-  -- The derivative of the composite applies the derivative of the chart inverse to the complex
-  -- number `v.1 + i v.2`, which is `1` on `∂ₛ` and `i` on `∂ₜ`.
-  have h₁ (v : ℝ × ℝ) : mfderiv 𝓘(ℝ, ℝ × ℝ) 𝓘(ℝ, ℂ) (φ.symm ∘ equivRealProdCLM.symm) z v =
-      mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) φ.symm (equivRealProdCLM.symm z) (equivRealProdCLM.symm v) := by
-    -- `ContinuousLinearMap.comp_apply` does not rewrite here, because the composite is typed
-    -- between tangent spaces; the application of a composite unfolds by definition.
-    rw [h.mfderiv]
-    rfl
-  rw [show (fun y ↦ φ.symm (equivRealProdCLM.symm y)) = φ.symm ∘ equivRealProdCLM.symm from rfl,
-    h₁, h₁, equivRealProdCLM_symm_stdComplexLineImag, equivRealProdCLM_symm_stdComplexLineReal]
-  exact mfderiv_symm_apply_I_of_mem_maximalAtlas hφ hz
 
 /-! ### The plane `s + it` -/
 
@@ -128,12 +100,13 @@ its integral over `ℂ`, the total area `1` of the Riemann sphere. -/
 private theorem integral_fubiniStudyDensity_equivRealProdCLM_symm :
     ∫ z : ℝ × ℝ, fubiniStudyDensity (equivRealProdCLM.symm z) = 1 := by
   have h : ⇑(equivRealProdCLM.symm : (ℝ × ℝ) ≃L[ℝ] ℂ) = ⇑measurableEquivRealProd.symm :=
-    funext fun _ ↦ rfl
+    funext fun p ↦ by
+      rw [equivRealProdCLM_symm_apply, measurableEquivRealProd_symm_apply, mk_eq_add_mul_I]
   rw [h, volume_preserving_equiv_real_prod.symm.integral_comp' fubiniStudyDensity,
     integral_fubiniStudyDensity]
 
-/-- **The bubble has finite area.** The area density `ω_FS(∂ₛw, ∂ₜw)` of the holomorphic plane
-`w(s, t) = s + it` in the Riemann sphere is integrable over the plane. -/
+/-- **The plane `s + it` has finite Fubini–Study area.** The area density `ω_FS(∂ₛw, ∂ₜw)` of the
+plane `w(s, t) = s + it` in the Riemann sphere is integrable over the plane. -/
 theorem integrable_eval₂_fubiniStudyForm_coe_comp_equivRealProdCLM_symm :
     Integrable fun z : ℝ × ℝ ↦ SmoothBundleForm.eval₂ fubiniStudyForm
       ((equivRealProdCLM.symm z : ℂ) : OnePoint ℂ)
@@ -145,7 +118,7 @@ theorem integrable_eval₂_fubiniStudyForm_coe_comp_equivRealProdCLM_symm :
   exact Integrable.of_integral_ne_zero
     (integral_fubiniStudyDensity_equivRealProdCLM_symm.symm ▸ one_ne_zero)
 
-/-- **The bubble has area `1`.** The area `∫ ω_FS(∂ₛw, ∂ₜw)` of the holomorphic plane
+/-- **The plane `s + it` has Fubini–Study area `1`.** The area `∫ ω_FS(∂ₛw, ∂ₜw)` of the plane
 `w(s, t) = s + it` in the Riemann sphere is `1`, the total area of the sphere. -/
 theorem integral_eval₂_fubiniStudyForm_coe_comp_equivRealProdCLM_symm :
     ∫ z : ℝ × ℝ, SmoothBundleForm.eval₂ fubiniStudyForm
@@ -197,8 +170,10 @@ theorem not_forall_exists_forall_eq_of_disc_pair :
     simp_rw [affineChart_symm_apply]
     exact contMDiff_coe_real.comp he
   obtain ⟨x, hx⟩ := h _ _ hu₁ (contMDiff_invChart_symm_real.comp he)
-    (fun _ _ ↦ mfderiv_symm_comp_apply_stdComplexLineImag affineChart_mem_maximalAtlas (by simp))
-    (fun _ _ ↦ mfderiv_symm_comp_apply_stdComplexLineImag invChart_mem_maximalAtlas (by simp))
+    (fun _ _ ↦ mfderiv_symm_comp_apply_stdComplexLineImag_of_mem_maximalAtlas
+      affineChart_mem_maximalAtlas (by simp))
+    (fun _ _ ↦ mfderiv_symm_comp_apply_stdComplexLineImag_of_mem_maximalAtlas
+      invChart_mem_maximalAtlas (by simp))
     invChart_symm_circle
   -- The affine hemisphere takes the distinct values `0` and `1 / 2` on the unit disc.
   have h₀ := (hx (0, 0) (by norm_num)).1
