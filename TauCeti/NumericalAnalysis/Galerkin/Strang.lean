@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.LinearMap
-public import Mathlib.Topology.MetricSpace.HausdorffDistance
+public import TauCeti.Analysis.Normed.Group.Basic
+public import TauCeti.Analysis.Normed.Operator.Restrict
 
 /-!
 # The Strang lemmas
@@ -40,6 +41,10 @@ None of these results needs completeness or finite dimension.
 
 ## References
 
+* Prior formalization: [lean-NASC](https://github.com/bjbraams/lean-NASC), commit `8efdbf7`,
+  `NASC/Galerkin.lean`, `NASC.norm_galerkinError_le_strang` (first Strang lemma). The proofs here
+  were written independently from the textbook arguments below.
+
 * A. Ern and J.-L. Guermond, *Finite Elements II: Galerkin Approximation, Elliptic and Mixed
   PDEs*, Springer, 2021: Lemma 27.12 (the first Strang lemma) and Lemma 27.15 (the second
   Strang lemma).
@@ -58,21 +63,7 @@ open scoped InnerProductSpace
 namespace ContinuousLinearMap
 
 variable {𝕜 V W : Type*} [NontriviallyNormedField 𝕜]
-  [NormedAddCommGroup V] [NormedSpace 𝕜 V] [NormedAddCommGroup W] [NormedSpace 𝕜 W]
-
-/-- The common last step of the Strang lemmas: a bound `α ‖u_h - v‖ ≤ c + K ‖u - v‖` on the
-discrete error of a comparison function `v` gives
-`‖u - u_h‖ ≤ (1 + K / α) ‖u - v‖ + c / α` by the triangle inequality. -/
-private theorem norm_sub_le_of_mul_norm_sub_le {α c K : ℝ} (hα : 0 < α) {u uh v : V}
-    (h : α * ‖uh - v‖ ≤ c + K * ‖u - v‖) :
-    ‖u - uh‖ ≤ (1 + K / α) * ‖u - v‖ + c / α := by
-  have h' : ‖uh - v‖ ≤ K / α * ‖u - v‖ + c / α := by
-    rw [div_mul_eq_mul_div, ← add_div, le_div_iff₀' hα]
-    linarith
-  calc ‖u - uh‖ ≤ ‖u - v‖ + ‖uh - v‖ := by
-        rw [norm_sub_rev uh]; exact norm_sub_le_norm_sub_add_norm_sub _ _ _
-    _ ≤ ‖u - v‖ + (K / α * ‖u - v‖ + c / α) := by gcongr
-    _ = (1 + K / α) * ‖u - v‖ + c / α := by ring
+  [SeminormedAddCommGroup V] [NormedSpace 𝕜 V] [SeminormedAddCommGroup W] [NormedSpace 𝕜 W]
 
 /-- **The first Strang lemma.** Let `A u = ℓ`, and let `u_h` in the trial space `X` solve the
 perturbed discrete problem `A_h u_h = ℓ_h`, posed with a form `A_h : X →L[𝕜] Y⋆` on a test space
@@ -90,20 +81,23 @@ theorem norm_sub_le_strang_first (A : V →L[𝕜] StrongDual 𝕜 W) (X : Submo
   have hsplit : Ah (uh - v) = c + (A (u - (v : V))).comp Y.subtypeL := by
     rw [map_sub, huh, map_sub, hu, sub_comp, hc]
     abel
-  have hres : ‖(A (u - (v : V))).comp Y.subtypeL‖ ≤ ‖A‖ * ‖u - v‖ :=
-    (opNorm_comp_le _ _).trans <| (mul_le_of_le_one_right (norm_nonneg _)
-      (Submodule.norm_subtypeL_le Y)).trans (le_opNorm A _)
-  refine norm_sub_le_of_mul_norm_sub_le hα ?_
+  have hres : ‖(A (u - (v : V))).comp Y.subtypeL‖ ≤ ‖A‖ * ‖u - v‖ := by
+    rw [map_sub, sub_comp]
+    exact (norm_comp_subtypeL_sub_comp_subtypeL_le (A u) (A v) Y).trans
+      (by simpa only [map_sub] using A.le_opNorm (u - (v : V)))
+  refine TauCeti.norm_sub_le_of_mul_norm_sub_le hα ?_
   calc α * ‖(uh : V) - v‖ = α * ‖uh - v‖ := by rw [← Submodule.coe_sub, Submodule.norm_coe]
     _ ≤ ‖Ah (uh - v)‖ := hstab _
-    _ ≤ ‖c‖ + ‖A‖ * ‖u - v‖ := by rw [hsplit]; exact (norm_add_le _ _).trans (by gcongr)
+    _ ≤ ‖c‖ + ‖A‖ * ‖u - v‖ := by
+      rw [hsplit]
+      exact (norm_add_le _ _).trans (add_le_add_right hres _)
 
 /-- **The second Strang lemma.** Let the trial space `X_h` be a subspace of a normed space `Z`
 containing the exact solution `u`, and let `A_h : Z →L[𝕜] W⋆` be stable on `X_h` with constant
 `α > 0`: `α ‖v‖ ≤ ‖A_h v‖` for `v ∈ X_h`. If `u_h ∈ X_h` solves `A_h u_h = ℓ_h`, then
 `‖u - u_h‖ ≤ (1 + ‖A_h‖ / α) * infDist u X_h + ‖ℓ_h - A_h u‖ / α`. The last term is the
 consistency error: it vanishes when `u` solves the discrete equations. -/
-theorem norm_sub_le_strang_second {Z : Type*} [NormedAddCommGroup Z] [NormedSpace 𝕜 Z]
+theorem norm_sub_le_strang_second {Z : Type*} [SeminormedAddCommGroup Z] [NormedSpace 𝕜 Z]
     (Ah : Z →L[𝕜] StrongDual 𝕜 W) (Xh : Submodule 𝕜 Z) {α : ℝ} (hα : 0 < α)
     (hstab : ∀ v : Xh, α * ‖v‖ ≤ ‖Ah v‖) (u : Z) {uh : Xh} {ℓh : StrongDual 𝕜 W}
     (huh : Ah uh = ℓh) :
@@ -113,24 +107,28 @@ theorem norm_sub_le_strang_second {Z : Type*} [NormedAddCommGroup Z] [NormedSpac
   -- The bound with a single comparison function `v ∈ X_h` in place of the best approximation.
   have hv (v : Z) (hv : v ∈ Xh) : ‖u - uh‖ ≤ C * dist u v + ‖ℓh - Ah u‖ / α := by
     rw [dist_eq_norm]
-    refine norm_sub_le_of_mul_norm_sub_le hα ?_
-    calc α * ‖(uh : Z) - v‖ ≤ ‖Ah ((uh : Z) - v)‖ := by simpa using hstab (uh - ⟨v, hv⟩)
-      _ = ‖(ℓh - Ah u) + Ah (u - v)‖ := by rw [map_sub, map_sub, huh]; abel_nf
+    refine TauCeti.norm_sub_le_of_mul_norm_sub_le hα ?_
+    calc α * ‖(uh : Z) - v‖ ≤ ‖Ah ((uh : Z) - v)‖ := by
+          have h := hstab (uh - ⟨v, hv⟩)
+          rwa [← Submodule.norm_coe, Submodule.coe_sub] at h
+      _ = ‖(ℓh - Ah u) + Ah (u - v)‖ := by
+        congr 1
+        rw [map_sub, map_sub, huh]
+        abel
       _ ≤ ‖ℓh - Ah u‖ + ‖Ah‖ * ‖u - v‖ :=
         (norm_add_le _ _).trans (by gcongr; exact le_opNorm _ _)
   -- Pass to the infimum over `v ∈ X_h`.
-  have hinf : (‖u - uh‖ - ‖ℓh - Ah u‖ / α) / C ≤ infDist u (Xh : Set Z) := by
-    refine (le_infDist ⟨0, Xh.zero_mem⟩).2 fun v hv' ↦ ?_
-    rw [div_le_iff₀' hC]
-    linarith [hv v hv']
-  rw [div_le_iff₀' hC] at hinf
-  linarith
+  have hinf : ‖u - uh‖ - ‖ℓh - Ah u‖ / α ≤ C * infDist u (Xh : Set Z) := by
+    apply ((isGLB_infDist ⟨0, Xh.zero_mem⟩).mul_left hC.le).2
+    rintro _ ⟨_, ⟨v, hv', rfl⟩, rfl⟩
+    exact sub_le_iff_le_add.2 (hv v hv')
+  exact sub_le_iff_le_add.1 hinf
 
 end ContinuousLinearMap
 
 namespace Submodule
 
-variable {𝕜 Z : Type*} [RCLike 𝕜] [NormedAddCommGroup Z] [InnerProductSpace 𝕜 Z]
+variable {𝕜 Z : Type*} [RCLike 𝕜] [SeminormedAddCommGroup Z] [InnerProductSpace 𝕜 Z]
 
 /-- **Strang's lemma in the energy inner product**, squared form. In an inner product space, for
 every `u` and every `u_h` in a subspace `X_h`, the error is bounded by the best approximation
@@ -164,8 +162,9 @@ theorem norm_sub_sq_le_strang_energy (Xh : Submodule 𝕜 Z) (u : Z) (uh : Xh) :
 /-- **Strang's lemma in the energy inner product.** In an inner product space, for every `u` and
 every `u_h` in a subspace `X_h`,
 `‖u - u_h‖ ≤ infDist u X_h + ‖⟪u - u_h, ·⟫|_{X_h}‖`. When the norm is the energy norm of a
-discrete symmetric coercive form, the last term is the consistency error of a nonconforming
-method. See `Submodule.norm_sub_sq_le_strang_energy` for the sharper squared form. -/
+discrete symmetric coercive form `a_h`, and `u_h` solves the discrete equations with load
+`ℓ_h`, the restricted functional is the consistency residual `v ↦ a_h(u, v) - ℓ_h(v)`.
+See `Submodule.norm_sub_sq_le_strang_energy` for the sharper squared form. -/
 theorem norm_sub_le_strang_energy (Xh : Submodule 𝕜 Z) (u : Z) (uh : Xh) :
     ‖u - uh‖ ≤ infDist u (Xh : Set Z) + ‖(innerSL 𝕜 (u - uh)).comp Xh.subtypeL‖ := by
   have h := Xh.norm_sub_sq_le_strang_energy u uh
