@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.PDE.Vortex.Divisor.Normalized
 public import TauCeti.Analysis.PDE.Vortex.FramedGauge.RealChart
 public import TauCeti.Analysis.PDE.Vortex.Gauge.Laplacian
+import TauCeti.Analysis.Calculus.ContinuousLinearMapInverse
 import TauCeti.Analysis.Sobolev.BesselPotential.Embedding
 import TauCeti.Analysis.Sobolev.WeakDeriv.Laplacian
 
@@ -159,11 +160,11 @@ private theorem integral_mul_gaugeAdjoint_gaugeDirection_eq {x : ℂ → Euclide
     have h := hg.contDiffOn.integral_laplacian_smul_eq_integral_smul_laplacian (μ := volume) ψ
     simp only [smul_eq_mul] at h
     exact h
-  calc ∫ z, g z * gaugeAdjoint x (gaugeDirection x φ) z
+  rw [integral_mul_gaugeAdjoint_gaugeDirection hφ2]
+  calc ∫ z, g z * (-Δ φ z + (x z 2 ^ 2 + x z 3 ^ 2) * φ z)
       = ∫ z, ((x z 2 ^ 2 + x z 3 ^ 2) * g z * φ z - Δ φ z * g z) :=
         integral_congr_ae (Filter.Eventually.of_forall fun z ↦ by
           dsimp only
-          rw [gaugeAdjoint_gaugeDirection _ hφ2.contDiffAt]
           ring)
     _ = (∫ z, (x z 2 ^ 2 + x z 3 ^ 2) * g z * φ z) - ∫ z, Δ φ z * g z := integral_sub hint₃ hint₁
     _ = (∫ z, (x z 2 ^ 2 + x z 3 ^ 2) * g z * φ z) - ∫ z, φ z * Δ g z := by rw [hgreen]
@@ -250,11 +251,8 @@ theorem contDiff_realGaugeLaplacian_symm (hk : 2 ≤ k)
       (by omega) (by rw [Nat.cast_succ]; exact (x p).mem_framedFieldSpace) (x p).continuous).symm :
         realSubmodule ℂ (k.cast_nonneg : (0 : ℝ) ≤ k) →L[ℝ]
           realSubmodule ℂ (Nat.cast_nonneg (k + 2) : (0 : ℝ) ≤ ((k + 2 : ℕ) : ℝ))) := by
-  refine contDiff_iff_contDiffAt.2 fun p ↦ ?_
-  have h := (contDiffAt_map_inverse (realGaugeLaplacian (f := f) (m := m) (k := k + 1) (j := k)
-    (by omega) (by omega) (by rw [Nat.cast_succ]; exact (x p).mem_framedFieldSpace)
-      (x p).continuous)).comp p (contDiff_realGaugeLaplacian hk hx).contDiffAt
-  simpa only [Function.comp_def, ContinuousLinearMap.inverse_equiv] using h
+  simpa only [ContinuousLinearMap.inverse_equiv] using
+    (contDiff_realGaugeLaplacian hk hx).clm_inverse fun _ ↦ ContinuousLinearMap.isInvertible_equiv
 
 /-- **The inverse of the gauge Laplacian over the divisor space.** For `m ≥ 1` and `k ≥ 2`, the
 inverse of the gauge Laplacian `d₀* d₀` at the normalized plane vortex `y_c` of `A_m^(k+1)` with
