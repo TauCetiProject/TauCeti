@@ -413,13 +413,17 @@ private theorem ae_mul_log_eq_setIntegral_of_hasStandardKernel [Nontrivial F] {v
     ae_rieszTransform_indicatorConstLp_eq_log_smul v (by linarith : 2 * N ≤ 3 * N) e,
     Lp.multiplicationOperator_ae a (rieszTransform F v f)] with x hK hR hM hx
   refine smul_left_injective ℂ he ?_
-  dsimp only
-  rw [← integral_smul_const, ← integral_indicator measurableSet_Icc, mul_smul,
-    Complex.coe_smul, ← hR hx, ← hM, ← ContinuousLinearMap.comp_apply, hK hx]
-  refine integral_congr_ae ?_
-  filter_upwards [hf] with y hy
-  rw [hy]
-  by_cases hmem : y ∈ Icc (2 * N) (3 * N) <;> simp [hmem]
+  -- Both sides are applied to `e`: the Hilbert transform of the interval against the kernel.
+  calc (a x * ((v / π * Real.log ((x - 2 * N) / (x - 3 * N)) : ℝ) : ℂ)) • e
+      = a x • rieszTransform F v f x := by rw [hR hx, mul_smul, Complex.coe_smul]
+    _ = ((Lp.multiplicationOperator a).comp (rieszTransform F v)) f x := hM.symm
+    _ = ∫ y, K x y • f y := hK hx
+    _ = ∫ y, (Icc (2 * N) (3 * N)).indicator (K x) y • e := by
+      refine integral_congr_ae ?_
+      filter_upwards [hf] with y hy
+      by_cases hmem : y ∈ Icc (2 * N) (3 * N) <;> simp [hy, hmem]
+    _ = (∫ y in Icc (2 * N) (3 * N), K x y) • e := by
+      rw [integral_smul_const, integral_indicator measurableSet_Icc]
 
 /-- **Multiples of the Hilbert transform by bounded functions.** On the real line, for `v ≠ 0` and
 `a ∈ L^∞(ℝ)`, the operator `M_a R_v`, `f ↦ a · R_v f`, has a standard kernel if and only if `a` is
