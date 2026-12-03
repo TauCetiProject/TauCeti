@@ -71,7 +71,7 @@ theorem lattice_map_signedEquiv (C : AdditiveCode (ZMod m) ι) (u : ι → ℤˣ
       (signedEquiv (R := ZMod m) u e).injective (hv.trans hwz.symm)
     refine ⟨fun i ↦ (v i : ℚ), (intCast_mem_lattice m v).mpr (by simpa [hcv] using hw), ?_⟩
     ext j
-    simp only [LinearMap.coe_restrictScalars, LinearEquiv.coe_coe, signedEquiv_apply]
+    simp only [LinearMap.coe_restrictScalars, LinearEquiv.coe_toLinearMap, signedEquiv_apply]
     have h := congrFun ((signedEquiv (R := ℤ) u e).apply_symm_apply z) j
     rw [signedEquiv_apply] at h
     exact_mod_cast h

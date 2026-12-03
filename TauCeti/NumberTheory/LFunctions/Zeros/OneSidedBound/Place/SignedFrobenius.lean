@@ -37,7 +37,9 @@ open NumberField NumberField.IsCMField Ideal IsCyclotomicExtension
 
 namespace TauCeti.OneSidedBound.Parameters
 
-private theorem isArithFrobAt_apply_baseRoot (P : Parameters) (s : ℕ) {p : ℕ} [Fact p.Prime]
+/-- Arithmetic Frobenius away from the base discriminant acts on the quadratic generator
+by the quadratic character. -/
+theorem isArithFrobAt_apply_baseRoot (P : Parameters) (s : ℕ) {p : ℕ} [Fact p.Prime]
     (hp : p ≠ P.d) (Q : Ideal (𝓞 (P.hostField s)))
     [Q.LiesOver (Ideal.span {(p : ℤ)})] {σ : P.hostField s ≃ₐ[ℚ] P.hostField s}
     (hσ : IsArithFrobAt ℤ σ Q) :
