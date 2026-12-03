@@ -32,6 +32,20 @@ holds for the area of the class of a pseudoholomorphic sphere
 pseudoholomorphic sphere has positive area. In particular, if `form` integrates to zero over every
 sphere, every pseudoholomorphic sphere is constant.
 
+Precomposing a smooth sphere `v` with a smooth map `f` of the Riemann sphere to itself multiplies
+its area by the mapping degree of `f` (`TauCeti.SmoothTwoForm.sphereIntegral_comp_eq_degree_mul`),
+by the degree formula `∫ f^* β = deg(f) ∫ β` applied to `β = v^* form`. For a holomorphic `f` the
+degree is the number of preimages of a point counted with multiplicities
+(`MDifferentiable.degree_reindex_complexManifoldOrientation_of_ne`).
+
+Let `a` bound from below the areas of the nonconstant pseudoholomorphic spheres, for instance
+`a = σ(A)` for a class `A` of minimal area among the classes of nonconstant `J`-spheres. Two
+nonconstant spheres of a finite family have total area at least `2 a`, so if the areas of finitely
+many pseudoholomorphic spheres add up to less than `2 a`, at most one of them is not constant, and
+then its area is the total area (`TauCeti.sphereIntegral_eq_sum_of_sum_sphereIntegral_lt`); if
+moreover the total area is positive, exactly one is not constant
+(`TauCeti.existsUnique_not_forall_eq_of_sum_sphereIntegral_lt`).
+
 ## Main results
 
 * `TauCeti.SmoothTwoForm.energy_eq_sphereIntegral`: the energy of a pseudoholomorphic sphere is
@@ -39,6 +53,12 @@ sphere, every pseudoholomorphic sphere is constant.
 * `TauCeti.SmoothTwoForm.Tames.sphereIntegral_nonneg`,
   `TauCeti.SmoothTwoForm.Tames.sphereIntegral_eq_zero_iff`: for a taming form the class of a
   pseudoholomorphic sphere has nonnegative area, zero exactly when the sphere is constant.
+* `TauCeti.SmoothTwoForm.sphereIntegral_comp_eq_degree_mul`: the area of `v ∘ f` is the degree of
+  `f` times the area of `v`.
+* `TauCeti.sphereIntegral_eq_sum_of_sum_sphereIntegral_lt`,
+  `TauCeti.existsUnique_not_forall_eq_of_sum_sphereIntegral_lt`: in a family of pseudoholomorphic
+  spheres of total area in `(0, 2 a)`, exactly one sphere is not constant, and it carries all the
+  area.
 
 ## References
 
@@ -113,6 +133,104 @@ theorem Tames.sphereIntegral_eq_zero_iff (htame : form.Tames J) (hform : form.Is
   rw [show u = fun _ ↦ u OnePoint.infty from funext fun z' ↦ h z' OnePoint.infty]
   exact mfderiv_const
 
+/-- **The area of a sphere precomposed with a map of degree `d` is `d` times its area.** For a
+closed two-form `form` on a compact boundaryless manifold, a smooth map `v : OnePoint ℂ → X` and a
+smooth map `f` of the Riemann sphere to itself, the integral of `form` over the class of `v ∘ f`
+is the mapping degree of `f`, for the orientation of the complex structure, times its integral
+over the class of `v`. -/
+theorem sphereIntegral_comp_eq_degree_mul (hform : form.IsClosed) {v : OnePoint ℂ → X}
+    (hv : ContMDiff 𝓘(ℝ, ℂ) I ∞ v) {f : OnePoint ℂ → OnePoint ℂ}
+    (hf : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ f) :
+    sphereIntegral form.val ((v ∘ f) OnePoint.infty)
+        (HomotopyGroup.map ⟨v ∘ f, (hv.comp hf).continuous⟩ rfl ⟦riemannSphereSquare⟧) =
+      degree ((complexManifoldOrientation ℂ (OnePoint ℂ)).reindex
+          (finCongr ((finrank_real_of_complex ℂ).symm.trans Complex.finrank_real_complex)))
+        ((complexManifoldOrientation ℂ (OnePoint ℂ)).reindex
+          (finCongr ((finrank_real_of_complex ℂ).symm.trans Complex.finrank_real_complex))) f *
+      sphereIntegral form.val (v OnePoint.infty)
+        (HomotopyGroup.map ⟨v, hv.continuous⟩ rfl ⟦riemannSphereSquare⟧) := by
+  rw [← integralTopForm_mpullback_eq_sphereIntegral hform (hv.comp hf),
+    ← integralTopForm_mpullback_eq_sphereIntegral hform hv, ← SmoothForm.coe_mpullback,
+    ← SmoothForm.coe_mpullback]
+  exact integralTopForm_mpullback_comp_eq_degree_mul _ _ hf hf.continuous.isProperMap hv form
+
 end SmoothTwoForm
+
+/-! ### Families of spheres of total area less than twice a minimal area -/
+
+section Family
+
+attribute [local instance] Complex.finrank_real_complex_fact
+
+variable {E H X : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless] [TopologicalSpace X]
+  [ChartedSpace H X] [IsManifold I ∞ X] [CompactSpace X] [T2Space X]
+  {σ : SmoothTwoForm I X} {J : SmoothAlmostComplexStructure I X} {a : ℝ}
+  {ι : Type*} [Fintype ι] {u : ι → OnePoint ℂ → X} (hu : ∀ i, ContMDiff 𝓘(ℝ, ℂ) I ∞ (u i))
+  (hhol : ∀ i, IsPseudoholomorphic (SmoothAlmostComplexStructure.ofComplexManifold ℂ (OnePoint ℂ))
+    J (u i))
+  (htame : σ.Tames J) (hσ : σ.IsClosed)
+  (ha : ∀ (w : OnePoint ℂ → X) (hw : ContMDiff 𝓘(ℝ, ℂ) I ∞ w),
+    IsPseudoholomorphic (SmoothAlmostComplexStructure.ofComplexManifold ℂ (OnePoint ℂ)) J w →
+      (¬ ∀ z z', w z = w z') →
+        a ≤ sphereIntegral σ.val (w OnePoint.infty)
+          (HomotopyGroup.map ⟨w, hw.continuous⟩ rfl ⟦riemannSphereSquare⟧))
+  (hlt : ∑ i, sphereIntegral σ.val (u i OnePoint.infty)
+    (HomotopyGroup.map ⟨u i, (hu i).continuous⟩ rfl ⟦riemannSphereSquare⟧) < 2 * a)
+include hhol htame hσ ha hlt
+
+/-- In a family of pseudoholomorphic spheres of total area less than `2 a`, if `u i` is not
+constant, every other sphere has area zero. -/
+private theorem sphereIntegral_eq_zero_of_sum_sphereIntegral_lt {i : ι}
+    (hi : ¬ ∀ z z', u i z = u i z') {j : ι} (hji : j ≠ i) :
+    sphereIntegral σ.val (u j OnePoint.infty)
+      (HomotopyGroup.map ⟨u j, (hu j).continuous⟩ rfl ⟦riemannSphereSquare⟧) = 0 := by
+  classical
+  have h0 (k : ι) := htame.sphereIntegral_nonneg hσ (hu k) (hhol k)
+  refine (htame.sphereIntegral_eq_zero_iff hσ (hu j) (hhol j)).2 (not_not.1 fun hj ↦ ?_)
+  -- Two nonconstant spheres `u i` and `u j` already have total area at least `2 a`.
+  have hpair : sphereIntegral σ.val (u i OnePoint.infty)
+      (HomotopyGroup.map ⟨u i, (hu i).continuous⟩ rfl ⟦riemannSphereSquare⟧) +
+      sphereIntegral σ.val (u j OnePoint.infty)
+        (HomotopyGroup.map ⟨u j, (hu j).continuous⟩ rfl ⟦riemannSphereSquare⟧) ≤
+      ∑ k, sphereIntegral σ.val (u k OnePoint.infty)
+        (HomotopyGroup.map ⟨u k, (hu k).continuous⟩ rfl ⟦riemannSphereSquare⟧) := by
+    have h := Finset.sum_le_sum_of_subset_of_nonneg (s := {i, j}) (Finset.subset_univ _)
+      fun k _ _ ↦ h0 k
+    rwa [Finset.sum_pair hji.symm] at h
+  linarith [ha _ (hu i) (hhol i) hi, ha _ (hu j) (hhol j) hj]
+
+/-- **A nonconstant sphere of a family of total area less than `2 a` carries all the area.** Let
+`a` bound from below the areas of the nonconstant pseudoholomorphic spheres for an almost complex
+structure `J` tamed by a closed two-form `σ`. If the areas of finitely many smooth pseudoholomorphic
+spheres `u i` add up to less than `2 a`, then a nonconstant `u i` has area the total area: the
+other spheres are constant. -/
+theorem sphereIntegral_eq_sum_of_sum_sphereIntegral_lt {i : ι}
+    (hi : ¬ ∀ z z', u i z = u i z') :
+    sphereIntegral σ.val (u i OnePoint.infty)
+        (HomotopyGroup.map ⟨u i, (hu i).continuous⟩ rfl ⟦riemannSphereSquare⟧) =
+      ∑ j, sphereIntegral σ.val (u j OnePoint.infty)
+        (HomotopyGroup.map ⟨u j, (hu j).continuous⟩ rfl ⟦riemannSphereSquare⟧) :=
+  (Finset.sum_eq_single_of_mem i (Finset.mem_univ i) fun _ _ hji ↦
+    sphereIntegral_eq_zero_of_sum_sphereIntegral_lt hu hhol htame hσ ha hlt hi hji).symm
+
+/-- **Exactly one sphere of a family of total area in `(0, 2 a)` is not constant.** Let `a` bound
+from below the areas of the nonconstant pseudoholomorphic spheres for an almost complex structure
+`J` tamed by a closed two-form `σ`. If the areas of finitely many smooth pseudoholomorphic spheres
+`u i` add up to a positive number less than `2 a`, as for the components of a genus-zero stable map
+in a class of minimal area `a`, then exactly one `u i` is not constant. -/
+theorem existsUnique_not_forall_eq_of_sum_sphereIntegral_lt
+    (hpos : 0 < ∑ i, sphereIntegral σ.val (u i OnePoint.infty)
+      (HomotopyGroup.map ⟨u i, (hu i).continuous⟩ rfl ⟦riemannSphereSquare⟧)) :
+    ∃! i, ¬ ∀ z z', u i z = u i z' := by
+  -- Some sphere has nonzero area, so it is not constant.
+  obtain ⟨i, -, hi⟩ := Finset.exists_ne_zero_of_sum_ne_zero hpos.ne'
+  have hnc : ¬ ∀ z z', u i z = u i z' :=
+    fun h ↦ hi ((htame.sphereIntegral_eq_zero_iff hσ (hu i) (hhol i)).2 h)
+  refine ⟨i, hnc, fun j hj ↦ not_not.1 fun hji ↦ hj <|
+    (htame.sphereIntegral_eq_zero_iff hσ (hu j) (hhol j)).1
+      (sphereIntegral_eq_zero_of_sum_sphereIntegral_lt hu hhol htame hσ ha hlt hnc hji)⟩
+
+end Family
 
 end TauCeti

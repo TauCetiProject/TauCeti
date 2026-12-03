@@ -13,6 +13,7 @@ public import TauCeti.CategoryTheory.Preadditive.ModCat.Basic
 
 import Mathlib.CategoryTheory.Preadditive.Biproducts
 import Mathlib.Order.Bounds.OrderIso
+import TauCeti.CategoryTheory.Abelian.Subobject
 import TauCeti.CategoryTheory.Subobject.Limits
 
 /-!
@@ -63,6 +64,8 @@ module has a maximal proper subobject.
   for abelian categories (`CategoryTheory.Subobject.isModularLattice`).
 * `TauCeti.ModCat.Submodule.isCompactElement_top`: if `M` is a quotient of a finite sum of
   representable functors, then `⊤` is compact in the submodule lattice of `M`.
+* `TauCeti.ModCat.Submodule.isCoatomic_of_isFinitelyGeneratedFunctor`: the submodule lattice of a
+  finitely generated module is coatomic.
 * `TauCeti.ModCat.exists_isCoatom_of_isFinitelyGeneratedFunctor`: a nonzero finitely generated
   module has a maximal proper subobject.
 
@@ -192,6 +195,15 @@ theorem carrier_top (X : Cᵒᵖ) : (⊤ : Submodule F).carrier X = ⊤ :=
 @[simp]
 theorem carrier_bot (X : Cᵒᵖ) : (⊥ : Submodule F).carrier X = ⊥ :=
   rfl
+
+/-- Every element lies in the largest submodule. -/
+theorem mem_top {X : Cᵒᵖ} (x : F.obj.obj X) : x ∈ (⊤ : Submodule F).carrier X :=
+  AddSubgroup.mem_top x
+
+/-- An element of the join of two submodules is a sum of an element of each. -/
+theorem mem_sup {S T : Submodule F} {X : Cᵒᵖ} {x : F.obj.obj X} :
+    x ∈ (S ⊔ T).carrier X ↔ ∃ y ∈ S.carrier X, ∃ z ∈ T.carrier X, y + z = x :=
+  AddSubgroup.mem_sup
 
 /-- The submodules of `F` form a complete lattice, with infima and suprema computed pointwise. -/
 instance : CompleteLattice (Submodule F) :=
@@ -462,6 +474,17 @@ theorem orderIsoSubobject_range {A : ModCat.{w} C} (p : A ⟶ F) :
     orderIsoSubobject F (range p) = imageSubobject p :=
   mk_range_ι_eq_imageSubobject p
 
+/-- If `S ⊔ N = ⊤` and an epimorphism `p` kills `N`, then `p` maps `S` onto its target. -/
+theorem range_ι_comp_eq_top_of_sup_eq_top {S N : Submodule F} (h : S ⊔ N = ⊤)
+    {G : ModCat.{w} C} (p : F ⟶ G) [Epi p] (hp : N.ι ≫ p = 0) : range (S.ι ≫ p) = ⊤ := by
+  rw [range_eq_top_iff, epi_comp_iff_kernelSubobject_sup_imageSubobject_eq_top,
+    imageSubobject_mono, ← orderIsoSubobject_apply, eq_top_iff]
+  have hN : orderIsoSubobject F N ≤ kernelSubobject p := le_kernelSubobject _ _ (by
+    rw [orderIsoSubobject_apply, ← Subobject.underlyingIso_hom_comp_eq_mk, Category.assoc, hp,
+      comp_zero])
+  calc ⊤ = orderIsoSubobject F (S ⊔ N) := by rw [h, map_top]
+    _ ≤ _ := by rw [map_sup, sup_comm]; exact sup_le_sup_right hN _
+
 /-- The range of a module map is zero exactly when the map is zero. -/
 @[simp]
 theorem range_eq_bot_iff {A : ModCat.{w} C} (p : A ⟶ F) : range p = ⊥ ↔ p = 0 := by
@@ -728,16 +751,23 @@ theorem isCompactElement_top [Finite J] (p : (∐ fun j ↦ preadditiveYoneda.ob
   rw [← (range_eq_top_iff q).2 this]
   exact isCompactElement_range_sigma_preadditiveYoneda q
 
+/-- **The submodule lattice of a finitely generated module is coatomic**: `⊤` is compact
+(`Submodule.isCompactElement_top`), so Zorn's lemma applies through
+`CompleteLattice.coatomic_of_top_compact`. -/
+theorem isCoatomic_of_isFinitelyGeneratedFunctor (hM : IsFinitelyGeneratedFunctor M.obj) :
+    IsCoatomic (Submodule M) := by
+  obtain ⟨n, Y, p, hp⟩ := isFinitelyGeneratedFunctor_def.1 hM
+  exact CompleteLattice.coatomic_of_top_compact (isCompactElement_top p)
+
 end Submodule
 
 /-- **A nonzero finitely generated module has a maximal proper subobject.** Its submodule lattice
-is coatomic since `⊤` is compact (`Submodule.isCompactElement_top`, then Zorn's lemma through
-`CompleteLattice.coatomic_of_top_compact`), and `⊥ ≠ ⊤` as the module is nonzero. -/
+is coatomic (`Submodule.isCoatomic_of_isFinitelyGeneratedFunctor`), and `⊥ ≠ ⊤` as the module is
+nonzero. -/
 theorem exists_isCoatom_of_isFinitelyGeneratedFunctor (M : ModCat.{v} C)
     (hM : IsFinitelyGeneratedFunctor M.obj) (h0 : ¬ IsZero M) :
     ∃ N : Subobject M, IsCoatom N := by
-  obtain ⟨n, Y, p, hp⟩ := isFinitelyGeneratedFunctor_def.1 hM
-  have := CompleteLattice.coatomic_of_top_compact (Submodule.isCompactElement_top p)
+  have := Submodule.isCoatomic_of_isFinitelyGeneratedFunctor hM
   obtain h | ⟨N, hN, -⟩ := eq_top_or_exists_le_coatom (⊥ : Submodule M)
   · have : Nontrivial (Subobject M) := Subobject.nontrivial_of_not_isZero h0
     have : Nontrivial (Submodule M) := (Submodule.orderIsoSubobject M).toEquiv.nontrivial

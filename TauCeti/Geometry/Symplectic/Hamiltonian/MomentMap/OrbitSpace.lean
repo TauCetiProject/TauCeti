@@ -15,7 +15,7 @@ import TauCeti.Topology.ConnectedComponents
 # The orbit space of a symplectic toric manifold and the preimages of its faces
 
 Let a compact commutative Lie group `G` with Lie algebra `𝔤`, such as a torus, act smoothly and
-effectively on a compact connected symplectic manifold `(M, σ)` without boundary, preserving `σ`,
+effectively on a compact preconnected symplectic manifold `(M, σ)` without boundary, preserving `σ`,
 with invariant moment map `μ : M → 𝔤*`, and suppose that `dim M = 2 dim G`. So `(M, σ, μ)` is a
 symplectic toric manifold, and its moment polytope is `Δ = conv μ(M)`. This file identifies the
 orbit space `M / G` with `Δ`, and describes the preimage of each face of `Δ` through the
@@ -46,8 +46,8 @@ over `F_s` is fixed by `T_s`. Conversely, near a point `y` over `F_s` the facets
 are among those through `μ(y)`, whose normals are linearly independent for a Delzant polytope; so a
 point `z` near `y` fixed by `T_s` has every facet of `s` through `μ(z)`, and lies over `F_s`. Thus
 `μ⁻¹(F_s)` is closed and relatively open in `M^{T_s}`, and it is connected, as is the preimage of
-every closed connected subset of the moment image
-(`TauCeti.SmoothTwoForm.IsMomentMap.isConnected_preimage_of_isClosed`). A component, rather than
+every connected subset of the moment image
+(`TauCeti.SmoothTwoForm.IsMomentMap.isConnected_preimage`). A component, rather than
 all of `M^{T_s}`, is the right statement: for the product `S² × S²` of two rotated spheres, with
 moment polytope a square, the two opposite facets `{y₁ = 0}` and `{y₁ = 1}` have the same normal
 line, so the same circle fixes the preimages of both.
@@ -99,7 +99,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 
 namespace HamiltonianTorusData
 
-variable [ConnectedSpace M]
+variable [PreconnectedSpace M]
 
 variable (μ) in
 /-- The moment map, read in the continuous dual `𝔤*` and corestricted to the moment polytope
@@ -131,7 +131,7 @@ private theorem toMomentPolytope_eq_iff (h : σ.HamiltonianTorusData μ) (hσ : 
     ((h.apply_eq_apply_iff_exists_smul_eq hσ hdim y x).trans MulAction.mem_orbit_iff.symm)
 
 /-- **The orbit space of a symplectic toric manifold is its moment polytope.** Let a compact
-commutative Lie group `G` act smoothly and effectively on a compact connected symplectic manifold
+commutative Lie group `G` act smoothly and effectively on a compact preconnected symplectic manifold
 `(M, σ)` without boundary, preserving `σ`, with invariant moment map `μ`, and with
 `dim M = 2 dim G`. Then `[x] ↦ μ(x)` is a homeomorphism from the orbit space `M / G` onto the
 moment polytope `conv μ(M)`, with `μ(x)` read in the continuous dual `𝔤*`. -/
@@ -171,7 +171,7 @@ variable [T2Space G] [IsTopologicalGroup G] [PreconnectedSpace M]
 
 omit [I.Boundaryless] in
 /-- **Points over a face are fixed by its subtorus.** Let a compact commutative Lie group `G` act
-smoothly and effectively on a compact connected symplectic manifold `(M, σ)` without boundary,
+smoothly and effectively on a compact preconnected symplectic manifold `(M, σ)` without boundary,
 preserving `σ`, with moment map `μ`, and with `dim M ≤ 2 dim G`. Suppose that the moment polytope
 `conv μ(M)` is cut out by finitely many inequalities `c j ≤ ⟨y, i (u j)⟩`. If `μ(y)` lies on the
 face `F_s` cut out by a set `s` of facets, then `y` is fixed by the subtorus
@@ -252,11 +252,11 @@ private theorem eventually_mem_facetFace
   rwa [mem_activeSet, Toric.facetPairing_apply] at hjB
 
 /-- **Preimages of faces are components of fixed sets.** Let a compact commutative Lie group `G`
-act smoothly and effectively on a compact connected symplectic manifold `(M, σ)` without boundary,
-preserving `σ`, with moment map `μ`, and with `dim M ≤ 2 dim G`. Suppose that the moment polytope
-`conv μ(M)` is the Delzant polytope of a facet presentation `c j ≤ ⟨y, i (u j)⟩` in an integral
-lattice. If `μ(x)` lies on the face `F_s` cut out by a set `s` of facets, then the preimage of `F_s`
-is the connected component through `x` of the set of points fixed by the subtorus
+act smoothly and effectively on a compact preconnected symplectic manifold `(M, σ)` without
+boundary, preserving `σ`, with moment map `μ`, and with `dim M ≤ 2 dim G`. Suppose that the moment
+polytope `conv μ(M)` is the Delzant polytope of a facet presentation `c j ≤ ⟨y, i (u j)⟩` in an
+integral lattice. If `μ(x)` lies on the face `F_s` cut out by a set `s` of facets, then the
+preimage of `F_s` is the connected component through `x` of the set of points fixed by the subtorus
 `exp (span {i (u j) | j ∈ s})`. -/
 theorem preimage_facetFace_eq_connectedComponentIn
     (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G 𝓘(ℝ, E') M) μ)
@@ -273,10 +273,9 @@ theorem preimage_facetFace_eq_connectedComponentIn
         Toric.facetFace i u c s =
       connectedComponentIn {y : M | ∀ ξ ∈ Submodule.span ℝ ((fun j ↦ i (u j)) '' s),
         mulInvariantExp (I := I) (G := G) ξ • y = y} x := by
-  have : ConnectedSpace M := { toNonempty := ⟨x⟩ }
   -- The preimage of `F_s` is connected, closed, and relatively open in the fixed set.
-  have hconn := h.isConnected_preimage_of_isClosed hσ hG
-    ⟨⟨_, hx⟩, (Toric.convex_facetFace s).isPreconnected⟩ (Toric.isClosed_facetFace s) (by
+  have hconn := h.isConnected_preimage hσ hG
+    ⟨⟨_, hx⟩, (Toric.convex_facetFace s).isPreconnected⟩ (by
       rw [← (h.convex_range_toContinuousLinearMap hσ hG).convexHull_eq, ← hΔ]
       exact Toric.facetFace_subset_facetPolyhedron s)
   set Z : Set M := {y : M | ∀ ξ ∈ Submodule.span ℝ ((fun j ↦ i (u j)) '' s),

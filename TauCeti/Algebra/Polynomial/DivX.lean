@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Polynomial.Inductions
 public import Mathlib.Algebra.Polynomial.Reverse
+public import Mathlib.Algebra.Polynomial.Derivative
 
 /-!
 # Iterated division by `X`
@@ -17,6 +18,7 @@ degrees by `m`, so that `(divX^[m] p).coeff n = p.coeff (n + m)`. This file reco
 iterate interacts with sums, scalars, multiplication by powers of `X` and reflection, and the
 Horner recursion `divX^[m] p = divX^[m + 1] p * X + C (p.coeff m)`, whose values at a point are
 the partial Horner sums of `p`. It also records that the iterates commute with coefficient maps,
+that the derivative is the sum of the Horner tails weighted by powers of `X`,
 and that `y * (divX p)(y) = p(y) - p(0)`, in particular for powers `p ^ a`, for which also
 `X * divX (p ^ a) = p ^ a - p(0) ^ a`.
 
@@ -116,6 +118,30 @@ theorem iterate_divX_map {S : Type*} [Semiring S] (m : ℕ) (p : R[X]) (f : R �
 theorem divX_map {S : Type*} [Semiring S] (p : R[X]) (f : R →+* S) :
     divX (p.map f) = (divX p).map f :=
   iterate_divX_map 1 p f
+
+/-- The formal derivative is the sum of all Horner tails, weighted by the
+corresponding powers of `X`. The bound may exceed the degree, since later tails vanish. -/
+theorem derivative_eq_sum_X_pow_mul_iterate_divX (p : R[X]) (n : ℕ)
+    (hn : p.natDegree ≤ n) :
+    derivative p = ∑ i ∈ Finset.range n, X ^ i * divX^[i + 1] p := by
+  induction n generalizing p with
+  | zero =>
+    rw [eq_C_of_natDegree_eq_zero (by omega : p.natDegree = 0)]
+    simp
+  | succ n ih =>
+    have hd : p.divX.natDegree ≤ n := by
+      rw [natDegree_divX_eq_natDegree_tsub_one]
+      omega
+    have hp : derivative p = p.divX + X * derivative p.divX := by
+      conv_lhs => rw [← X_mul_divX_add p]
+      rw [derivative_add, derivative_mul, derivative_X, derivative_C, one_mul, add_zero]
+    rw [hp, ih p.divX hd, Finset.mul_sum, Finset.sum_range_succ']
+    simp only [pow_zero, one_mul]
+    rw [add_comm]
+    congr 1
+    apply Finset.sum_congr rfl
+    intro i _
+    simp only [← mul_assoc, ← pow_succ', Function.iterate_succ_apply]
 
 end Semiring
 

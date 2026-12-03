@@ -8,9 +8,12 @@ module
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 public import Mathlib.MeasureTheory.Group.Measure
 public import Mathlib.MeasureTheory.Measure.Haar.Basic
+public import TauCeti.Analysis.Calculus.GraphFlattening.Basic
 public import TauCeti.Analysis.Calculus.GraphFlattening.Direction
+import Mathlib.Analysis.Calculus.Rademacher
 import Mathlib.MeasureTheory.Function.LpSeminorm.Monotonicity
 import Mathlib.MeasureTheory.Measure.Haar.Unique
+import TauCeti.Analysis.Calculus.PeriodicDeriv
 import TauCeti.Analysis.Normed.Module.FiniteDimension
 import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
 import TauCeti.MeasureTheory.Group.Prod
@@ -35,16 +38,19 @@ preimages (`TauCeti.eLpNorm_restrict_le_of_ae_norm_comp_shearAlong_le`,
 `TauCeti.memLp_and_eLpNorm_restrict_le_of_ae_norm_le_comp_shearAlong`). For a Lipschitz `γ` the
 shear and its inverse are Lipschitz (`TauCeti.lipschitzWith_shearAlong`), so precomposition with
 the shear is also bounded on the Sobolev space `W^{1,p}`, with the chain rule for the weak gradient
-(`TauCeti.W1p.compMeasurePreservingL`, on an inner product space). With
+(`TauCeti.W1p.compShearAlongEquivL`, on an inner product space). With
 `E = EuclideanSpace ℝ (Fin n)`, `ν` a standard basis vector and `γ` a Lipschitz function of the
 other coordinates, this covers the shear that moves one coordinate by a Lipschitz function of the
-others.
+others. Graph flattening `(t, y) ↦ (t - γ y, y)` of `ℝ × E` is itself such a shear, along the normal
+direction `(1, 0)` (`TauCeti.coe_graphFlattening_eq_shearAlong`). For a Lipschitz `γ` the volume
+preservation matches the change-of-variables formula: by Rademacher's theorem the Jacobian
+determinant of the shear is `1` almost everywhere (`TauCeti.ae_det_fderiv_shearAlong_eq_one`).
 -/
 
 public section
 
 open MeasureTheory Measure Module Set
-open scoped ENNReal InnerProductSpace
+open scoped ENNReal InnerProductSpace NNReal
 
 namespace TauCeti
 
@@ -92,6 +98,16 @@ theorem measurePreserving_shearAlong (μ : Measure E) [μ.IsAddHaarMeasure]
   rw [show shearAlong γ ν = L.symm ∘ (fun p : E' × ℝ => (p.1, p.2 + g p.1)) ∘ L from
     funext hshear]
   exact hLs.comp (hS.comp hL')
+
+/-- **Lipschitz shears have Jacobian determinant one.** If `γ` is Lipschitz and invariant along
+`ν`, the derivative of the shear `shearAlong γ ν` has determinant `1` almost everywhere: at every
+point where `γ` is differentiable, which is almost every point by Rademacher's theorem. -/
+theorem ae_det_fderiv_shearAlong_eq_one (μ : Measure E) [μ.IsAddHaarMeasure] {K : ℝ≥0}
+    (hγ : LipschitzWith K γ) (hγν : ∀ x (t : ℝ), γ (x + t • ν) = γ x) :
+    ∀ᵐ x ∂μ, (fderiv ℝ (shearAlong γ ν) x).det = 1 := by
+  filter_upwards [hγ.ae_differentiableAt (μ := μ)] with x hx
+  exact det_fderiv_shearAlong hx
+    (fderiv_apply_eq_zero_of_forall_periodic_smul (fun t y => hγν y t) x)
 
 section Lp
 
@@ -145,5 +161,15 @@ theorem measurePreserving_shearAlong_restrict {E : Type*} [NormedAddCommGroup E]
   rw [← preimage_shearAlong_setOf_lt_inner hν hγν]
   exact (measurePreserving_shearAlong μ hγ hγν).restrict_preimage
     (measurableSet_lt hγ (continuous_id.inner continuous_const).measurable)
+
+/-- **Graph flattening is a shear.** The map `(t, y) ↦ (t - γ y, y)` of `ℝ × E` is the shear along
+the normal direction `(1, 0)` by the height `x ↦ -γ x.snd`, which is invariant along `(1, 0)`. -/
+theorem coe_graphFlattening_eq_shearAlong {E : Type*} [TopologicalSpace E] [AddCommGroup E]
+    [Module ℝ E] (γ : E → ℝ) (hγ : Continuous γ) :
+    ⇑(graphFlattening γ hγ) =
+      shearAlong (fun x : WithLp 2 (ℝ × E) => -γ x.snd) (WithLp.toLp 2 ((1 : ℝ), (0 : E))) := by
+  funext x
+  apply (WithLp.ext_iff 2).2
+  apply Prod.ext <;> simp [shearAlong_def, sub_eq_add_neg]
 
 end TauCeti

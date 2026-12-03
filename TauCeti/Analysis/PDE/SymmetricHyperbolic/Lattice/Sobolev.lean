@@ -60,6 +60,14 @@ def indicatorIdx (s : Finset (Fin n)) : Fin n → ℕ := fun i ↦ if i ∈ s th
   ext i
   simp
 
+/-- The indicator multi-index of a single direction `i` is the unit multi-index `e_i`. -/
+@[simp] theorem indicatorIdx_singleton (i : Fin n) : indicatorIdx {i} = Pi.single i 1 := by
+  ext l
+  by_cases hli : l = i
+  · subst hli
+    simp
+  · simp [hli]
+
 /-- Adding a new direction `i ∉ s` to `s` adds the unit multi-index `e_i` to `1_s`. -/
 theorem indicatorIdx_insert {s : Finset (Fin n)} {i : Fin n} (hi : i ∉ s) :
     indicatorIdx (insert i s) = indicatorIdx s + Pi.single i 1 := by

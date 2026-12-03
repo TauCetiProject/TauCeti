@@ -20,6 +20,7 @@ import TauCeti.Analysis.Calculus.DifferentialForm.Integral
 import TauCeti.Analysis.Calculus.DifferentialForm.Regularity
 import TauCeti.Analysis.Calculus.DifferentialForm.Wedge
 import TauCeti.MeasureTheory.Measure.Haar.OfBasis
+import TauCeti.MeasureTheory.Measure.Haar.DistribChar
 import TauCeti.Topology.Algebra.Module.Alternating.Wedge.TwoForm
 import Mathlib.Analysis.Calculus.FDeriv.ContinuousAlternatingMap
 import Mathlib.Analysis.Calculus.LineDeriv.IntegrationByParts
@@ -27,6 +28,8 @@ import Mathlib.Analysis.Calculus.ParametricIntegral
 import TauCeti.Analysis.Calculus.DifferentialForm.Basic
 import Mathlib.Analysis.Complex.Liouville
 import TauCeti.Analysis.Complex.Wirtinger.Holomorphic
+import TauCeti.Analysis.Calculus.FDeriv.Prod
+import TauCeti.Analysis.InnerProductSpace.TwoDim
 import TauCeti.Data.Fin.VecNotation
 
 /-!
@@ -63,6 +66,16 @@ For any two-form `T`, any weight `g` and `a ≠ 0`, pulling `T` back by the fibr
 `Φ_a (z, w) = (z, a w)` rescales the weight: `∫ g dμ_z(Φ_a^* T) = ∫ g(a⁻¹ w) dμ_z(T)`
 (`TauCeti.sliceMoment_compContinuousLinearMap_prodMap_smul`). So the flux `∫ dμ_z` is unchanged
 and the moments `M_k` scale by `a⁻ᵏ`.
+
+More generally, a change of normal frame `Φ (z, w) = (z, f z * w)` by a function `f : E → ℂ`
+pulls `T` back to `TauCeti.normalFramePullback f T`. Over a point `z` where `f` is real
+differentiable and `f z ≠ 0`, only multiplication by `f z` on the normal fibre enters, and it
+scales planar measure by `‖f z‖ ^ 2`, so `∫ g dμ_z(Φ^* T) = ∫ g((f z)⁻¹ w) dμ_z(T)`
+(`TauCeti.sliceMoment_normalFramePullback`). In the normal frame `W' = g W`, that is for
+`f = g⁻¹`, the moments become `gᵏ M_k` and the mixed moments `g^ℓ \bar g Q_ℓ`
+(`TauCeti.sliceMoment_normalFramePullback_inv_pow`,
+`TauCeti.sliceMoment_normalFramePullback_inv_pow_mul_conj`). These are the frame laws of the
+moments that the frame laws of their Newton coefficients and moment defects consume.
 
 Further results concern the flux `M₀(z) = ∫ dμ_z` and the pairing of `T` with forms pulled back
 from the base, when `E` is two-dimensional with basis `b`:
@@ -146,6 +159,13 @@ def sliceMoment (T : E × ℂ → (E × ℂ) [⋀^Fin 2]→L[ℝ] ℝ) (g : ℂ 
 theorem sliceMoment_def (T : E × ℂ → (E × ℂ) [⋀^Fin 2]→L[ℝ] ℝ) (g : ℂ → F) (z : E) :
     sliceMoment T g z = ∫ w, T (z, w) ![(0, 1), (0, I)] • g w := (rfl)
 
+/-- A slice moment is linear in the weight: scaling the weight by a constant `c` scales the
+moment by `c`. -/
+theorem sliceMoment_smul {𝕜 : Type*} [NontriviallyNormedField 𝕜] [NormedSpace 𝕜 F]
+    [SMulCommClass ℝ 𝕜 F] (T : E × ℂ → (E × ℂ) [⋀^Fin 2]→L[ℝ] ℝ) (g : ℂ → F) (c : 𝕜) (z : E) :
+    sliceMoment T (fun w ↦ c • g w) z = c • sliceMoment T g z := by
+  simp only [sliceMoment_def, smul_comm _ c, integral_smul]
+
 /-- The slice moment of a form supported over `K` integrates over `K` only. -/
 private theorem sliceMoment_eq_setIntegral (hT : ∀ z, ∀ w ∉ K, T (z, w) = 0) (g : ℂ → F) :
     sliceMoment T g = fun z ↦ ∫ w in K, T (z, w) ![(0, 1), (0, I)] • g w :=
@@ -192,7 +212,7 @@ private theorem fderiv_apply_base_eq {x : E × ℂ} (hdT : extDeriv T x = 0) (v 
     fderiv ℝ T x (v, 0) ![(0, 1), (0, I)] =
       fderiv ℝ T x (0, 1) ![(v, 0), (0, I)] - fderiv ℝ T x (0, I) ![(v, 0), (0, 1)] := by
   have h := extDeriv_apply_triple x ((v, 0) : E × ℂ) (0, 1) (0, I) (ω := T)
-  rw [hdT, ContinuousAlternatingMap.coe_zero, Pi.zero_apply] at h
+  rw [hdT, FunLike.coe_zero, Pi.zero_apply] at h
   linear_combination -h
 
 /-- A coefficient of a continuous `T` is continuous along the fibre. -/
@@ -371,6 +391,79 @@ theorem sliceMoment_compContinuousLinearMap_prodMap_smul (T : E × ℂ → (E ×
     Complex.finrank_real_complex, smul_smul]
   rw [abs_inv, abs_of_nonneg (sq_nonneg a), mul_inv_cancel₀ (pow_ne_zero 2 ha), one_smul]
 
+/-! ### A change of normal frame -/
+
+/-- The pullback of a two-form `T` on `E × ℂ` by the change of normal frame
+`Φ (y, w) = (y, f y * w)`, for `f : E → ℂ`. For a nowhere vanishing `f`, this is `T` read in the
+normal coordinate `w` with `f y * w` the old one; so `T` written in the normal frame `W' = g W` is
+`normalFramePullback (fun y ↦ (g y)⁻¹) T`. -/
+def normalFramePullback (f : E → ℂ) (T : E × ℂ → (E × ℂ) [⋀^Fin 2]→L[ℝ] ℝ) :
+    E × ℂ → (E × ℂ) [⋀^Fin 2]→L[ℝ] ℝ :=
+  fun x ↦ (T (x.1, f x.1 * x.2)).compContinuousLinearMap
+    (fderiv ℝ (fun y : E × ℂ ↦ (y.1, f y.1 * y.2)) x)
+
+/-- The value of `TauCeti.normalFramePullback f T` at `x` is the value of `T` at `Φ x` composed
+with the derivative of `Φ (y, w) = (y, f y * w)` at `x`. -/
+theorem normalFramePullback_apply (f : E → ℂ) (T : E × ℂ → (E × ℂ) [⋀^Fin 2]→L[ℝ] ℝ)
+    (x : E × ℂ) :
+    normalFramePullback f T x = (T (x.1, f x.1 * x.2)).compContinuousLinearMap
+      (fderiv ℝ (fun y : E × ℂ ↦ (y.1, f y.1 * y.2)) x) :=
+  (rfl)
+
+/-- **Slice moments in a new normal frame.** Let `f` be real differentiable at `z` with
+`f z ≠ 0`, and pull a two-form `T` on `E × ℂ` back by the change of normal frame
+`Φ (y, w) = (y, f y * w)`. Over `z` the slice of `Φ^* T` is the image of the slice of `T` under
+`w ↦ (f z)⁻¹ w`: `∫ g dμ_z(Φ^* T) = ∫ g((f z)⁻¹ w) dμ_z(T)`. Only the fibre derivative
+`n ↦ f z * n` of `Φ` enters, so the derivative of `f` does not appear. A constant real `f` gives
+the fibre dilation of `TauCeti.sliceMoment_compContinuousLinearMap_prodMap_smul`. -/
+theorem sliceMoment_normalFramePullback (T : E × ℂ → (E × ℂ) [⋀^Fin 2]→L[ℝ] ℝ) (g : ℂ → F)
+    {f : E → ℂ} {z : E} (hf : DifferentiableAt ℝ f z) (hfz : f z ≠ 0) :
+    sliceMoment (normalFramePullback f T) g z = sliceMoment T (fun w ↦ g ((f z)⁻¹ * w)) z := by
+  have hframe (w : ℂ) : ⇑(fderiv ℝ (fun y : E × ℂ ↦ (y.1, f y.1 * y.2)) (z, w)) ∘
+      ![((0 : E), (1 : ℂ)), (0, I)] = ![(0, f z), (0, f z * I)] := by
+    ext i : 1
+    fin_cases i <;> simp [fderiv_prodMk_fst_mul_snd hf]
+  have hpt (w : ℂ) : normalFramePullback f T (z, w) ![(0, 1), (0, I)] • g w =
+      ‖f z‖ ^ 2 • (T (z, f z * w) ![(0, 1), (0, I)] • g ((f z)⁻¹ * (f z * w))) := by
+    have hdet := ((T (z, f z * w)).compContinuousLinearMap
+      (ContinuousLinearMap.inr ℝ E ℂ)).apply_mul_mul (f z) 1 I
+    simp only [ContinuousAlternatingMap.compContinuousLinearMap_apply, mul_one,
+      Matrix.comp_vec2, ContinuousLinearMap.inr_apply] at hdet
+    rw [normalFramePullback_apply, ContinuousAlternatingMap.compContinuousLinearMap_apply, hframe,
+      hdet, inv_mul_cancel_left₀ hfz, mul_smul]
+  have hcov := integral_comp_smul_eq_inv_distribHaarChar_smul volume
+    (fun w ↦ T (z, w) ![(0, 1), (0, I)] • g ((f z)⁻¹ * w)) (Units.mk0 (f z) hfz)
+  simp only [Units.smul_mk0, smul_eq_mul, distribHaarChar_complex_eq,
+    Complex.finrank_real_complex, Units.val_mk0, NNReal.coe_pow, coe_nnNorm] at hcov
+  simp only [sliceMoment_def, hpt]
+  rw [integral_smul, hcov, smul_smul, mul_inv_cancel₀ (pow_ne_zero 2 (norm_ne_zero_iff.2 hfz)),
+    one_smul]
+
+/-- **Moments in a new normal frame.** In the normal frame `W' = g W`, with `g` real
+differentiable at `z` and `g z ≠ 0`, the moment `M_k = ∫ Wᵏ dμ_z` of a two-form over `z` becomes
+`(g z)ᵏ M_k`. -/
+theorem sliceMoment_normalFramePullback_inv_pow (T : E × ℂ → (E × ℂ) [⋀^Fin 2]→L[ℝ] ℝ)
+    {g : E → ℂ} {z : E} (hg : DifferentiableAt ℝ g z) (hgz : g z ≠ 0) (k : ℕ) :
+    sliceMoment (normalFramePullback (fun y ↦ (g y)⁻¹) T) (· ^ k) z =
+      g z ^ k * sliceMoment T (· ^ k) z := by
+  rw [sliceMoment_normalFramePullback (f := fun y ↦ (g y)⁻¹) T _ (hg.inv hgz) (inv_ne_zero hgz),
+    inv_inv, ← smul_eq_mul, ← sliceMoment_smul]
+  simp only [smul_eq_mul, mul_pow]
+
+open scoped ComplexConjugate in
+/-- **Mixed moments in a new normal frame.** In the normal frame `W' = g W`, with `g` real
+differentiable at `z` and `g z ≠ 0`, the mixed moment `Q_ℓ = ∫ W^ℓ \bar W dμ_z` of a two-form
+over `z` becomes `(g z)^ℓ \bar{g z} Q_ℓ`. -/
+theorem sliceMoment_normalFramePullback_inv_pow_mul_conj (T : E × ℂ → (E × ℂ) [⋀^Fin 2]→L[ℝ] ℝ)
+    {g : E → ℂ} {z : E} (hg : DifferentiableAt ℝ g z) (hgz : g z ≠ 0) (ℓ : ℕ) :
+    sliceMoment (normalFramePullback (fun y ↦ (g y)⁻¹) T) (fun w ↦ w ^ ℓ * conj w) z =
+      g z ^ ℓ * conj (g z) * sliceMoment T (fun w ↦ w ^ ℓ * conj w) z := by
+  rw [sliceMoment_normalFramePullback (f := fun y ↦ (g y)⁻¹) T _ (hg.inv hgz) (inv_ne_zero hgz),
+    inv_inv, ← smul_eq_mul, ← sliceMoment_smul]
+  congr! 2 with w
+  simp only [smul_eq_mul, mul_pow, map_mul]
+  ring
+
 /-! ### The flux of a closed form and its pairing with base forms -/
 
 /-- **The fibre flux of a closed form is constant.** If `T` is a closed `C¹` two-form on `E × ℂ`
@@ -475,7 +568,7 @@ theorem integral_wedge_smul_compContinuousLinearMap_fst_add_extDeriv [Measurable
     (by norm_num) hTc hη hηc
   -- The index cast `2 + (1 + 1) = 2 + 2` is the identity.
   have e₁ : ⇑e ∘ Fin.cast (show 2 + (1 + 1) = 2 + 2 by omega) = ⇑e := rfl
-  simp only [hdT, e₁, wedge_zero_left, ContinuousAlternatingMap.coe_zero, Pi.zero_apply,
+  simp only [hdT, e₁, wedge_zero_left, FunLike.coe_zero, Pi.zero_apply,
     integral_zero, neg_one_sq, neg_mul, one_mul, zero_eq_neg] at hparts
   have hexact : ∫ x, (T x).wedge (extDeriv η x) e ∂e.addHaar = 0 := hparts
   have hint₁ : Integrable (fun x ↦ (T x).wedge
@@ -489,8 +582,8 @@ theorem integral_wedge_smul_compContinuousLinearMap_fst_add_extDeriv [Measurable
         (contDiff_extDeriv (r := 0) hη (by norm_num))).continuous).eval_const _
     · exact (hηc.extDeriv.wedge_left (φ := T)).comp_left
         (g := fun ω : (E × ℂ) [⋀^Fin (2 + (1 + 1))]→L[ℝ] ℝ ↦ ω e) rfl
-  simp only [wedge_add_right, wedge_smul_right, ContinuousAlternatingMap.add_apply,
-    ContinuousAlternatingMap.smul_apply, smul_eq_mul]
+  simp only [wedge_add_right, wedge_smul_right, add_apply,
+    smul_apply, smul_eq_mul]
   rw [integral_add (hint₁.const_mul c) hint₂, hexact, add_zero, integral_const_mul,
     integral_wedge_compContinuousLinearMap_fst b hK hTc.continuous hT hβ hβc]
   simp only [sliceMoment_const_eq_sliceMoment_const hK hTc hT hdT (1 : ℝ) _ z₀,
@@ -739,9 +832,6 @@ theorem conjWirtingerDeriv_sliceMoment_pow_add_add_apply (hK : IsCompact K)
       ∫ w, (k : ℂ) * w ^ (k - 1) *
         (I * ((T (z, w) ![(v, 0), (0, 1)] - T (z, w) ![L w (v, 0), L w (0, 1)]) / 2 : ℝ) -
           ((T (z, w) ![(v, 0), (0, I)] - T (z, w) ![L w (v, 0), L w (0, I)]) / 2 : ℝ)) := by
-  have hmul (f : ℂ → ℂ) : (k : ℂ) * sliceMoment T f z = sliceMoment T (fun w ↦ k * f w) z := by
-    simp only [sliceMoment_def, ← integral_const_mul, real_smul]
-    exact integral_congr_ae (ae_of_all _ fun w ↦ by ring)
   have hpow (w : ℂ) : w * ((k : ℂ) * w ^ (k - 1)) = k * w ^ k := by
     rcases k with _ | k
     · simp
@@ -751,8 +841,7 @@ theorem conjWirtingerDeriv_sliceMoment_pow_add_add_apply (hK : IsCompact K)
   have h := conjWirtingerDeriv_sliceMoment_add_add_apply hK hTc (differentiable_pow k) hT hdT ν
     μ hL₁ hL₂ v
   simp only [deriv_pow_field, hpow, hconj] at h
-  rw [hmul, hmul]
-  exact h
+  simpa only [← smul_eq_mul, sliceMoment_smul] using h
 
 /-- **A bound for the moment defects of a normal Cauchy–Riemann operator.** Under the hypotheses
 of `TauCeti.conjWirtingerDeriv_sliceMoment_add_add_apply`, the defect of the slice moment

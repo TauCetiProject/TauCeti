@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Group.NormalizerQuotient.Basic
 public import TauCeti.Algebra.Group.Subgroup.Map
 public import TauCeti.Algebra.GroupAction.PermutationRepresentation
 public import TauCeti.GroupTheory.Coset.Basic
+public import TauCeti.GroupTheory.GroupAction.Transitive
 public import TauCeti.GroupTheory.Index.Map
 public import TauCeti.GroupTheory.QuotientGroup.Basic
 import TauCeti.Algebra.Group.Subgroup.Conjugates
@@ -47,6 +48,10 @@ representations, without assuming `H` normal or of finite index:
   number of conjugates of `H` times that centralizer order equals `H.index`
   (`Equiv.natCard_orbit_conjAct_mul_natCard_centralizer_permutationRepresentation`,
   `Equiv.natCard_orbit_conjAct_eq_index_div_natCard_centralizer`).
+
+* **Transitive actions.** Every transitive action is a coset representation: the representation
+  on the cosets of a point stabilizer, read through `TauCeti.quotientStabilizerEquiv`, is the
+  action (`TauCeti.permutationRepresentation_quotientStabilizerEquiv`).
 
 ## References
 
@@ -136,13 +141,13 @@ def rightCosetPerm (H : Subgroup G) (g : G) : Equiv.Perm (Quotient (QuotientGrou
 
 /-- Right multiplication by `1` induces the identity permutation on right cosets. -/
 @[simp] theorem rightCosetPerm_one (H : Subgroup G) : H.rightCosetPerm 1 = 1 :=
-  Equiv.ext fun q ↦ Quotient.inductionOn' q fun _ ↦ by simp
+  Equiv.ext fun q ↦ Quotient.inductionOn q fun _ ↦ by simp
 
 /-- Right multiplication on right cosets reverses multiplication order: applying `g₂` on the right
 and then `g₁` on the right is right multiplication by `g₂ * g₁`. -/
 theorem rightCosetPerm_mul (H : Subgroup G) (g₁ g₂ : G) :
     H.rightCosetPerm (g₂ * g₁) = H.rightCosetPerm g₁ * H.rightCosetPerm g₂ :=
-  Equiv.ext fun q ↦ Quotient.inductionOn' q fun _ ↦ by simp [mul_assoc]
+  Equiv.ext fun q ↦ Quotient.inductionOn q fun _ ↦ by simp [mul_assoc]
 
 /-- Right multiplication by `g⁻¹` induces the inverse permutation on right cosets. -/
 @[simp] theorem rightCosetPerm_inv (H : Subgroup G) (g : G) :
@@ -155,7 +160,7 @@ theorem quotientRightRelEquivQuotientLeftRel_rightCosetPerm (H : Subgroup G) (g 
     (q : Quotient (QuotientGroup.rightRel H)) :
     QuotientGroup.quotientRightRelEquivQuotientLeftRel H (H.rightCosetPerm g q) =
       g⁻¹ • QuotientGroup.quotientRightRelEquivQuotientLeftRel H q :=
-  Quotient.inductionOn' q fun x ↦ by
+  Quotient.inductionOn q fun x ↦ by
     rw [rightCosetPerm_mk, QuotientGroup.quotientRightRelEquivQuotientLeftRel_mk,
       QuotientGroup.quotientRightRelEquivQuotientLeftRel_mk, mul_inv_rev,
       MulAction.Quotient.smul_mk, smul_eq_mul]
@@ -504,3 +509,18 @@ theorem natCard_orbit_conjAct_eq_index_div_natCard_centralizer [Finite β] {H : 
     Nat.mul_div_cancel _ Nat.card_pos]
 
 end Equiv
+
+namespace TauCeti
+
+/-- For a transitive action of `G` on `Ω` and a point `a`, the permutation representation on the
+cosets of the stabilizer of `a`, read on `Ω` through `TauCeti.quotientStabilizerEquiv`, is the
+action itself. So the results of this file on coset representations apply to every transitive
+action. -/
+@[simp]
+theorem permutationRepresentation_quotientStabilizerEquiv (G : Type*) {Ω : Type*} [Group G]
+    [MulAction G Ω] [MulAction.IsPretransitive G Ω] (a : Ω) :
+    (quotientStabilizerEquiv G a).permutationRepresentation = MulAction.toPermHom G Ω :=
+  (quotientStabilizerEquiv G a).permutationRepresentation_eq_of_map_smul
+    fun g q ↦ quotientStabilizerEquiv_smul G a g q
+
+end TauCeti
