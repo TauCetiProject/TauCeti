@@ -48,6 +48,8 @@ character map `ℤ → 0` is not injective, and the regular fan with the two sep
 * `TauCeti.Toric.Fan.divisorClass`: the class of an invariant divisor, with
   `TauCeti.Toric.Fan.divisorClass_eq_zero_iff`, `TauCeti.Toric.Fan.divisorClass_eq_divisorClass_iff`
   and the exactness `TauCeti.Toric.Fan.exact_characterDivisor_divisorClass`.
+* `TauCeti.Toric.Fan.ClassGroup.lift` and `TauCeti.Toric.Fan.ClassGroup.hom_ext`: the universal
+  property of the class group as the cokernel of the character map.
 * `TauCeti.Toric.Fan.IsComplete.characterDivisor_injective` and
   `TauCeti.Toric.Fan.IsComplete.finrank_classGroup_add_finrank`: for a complete fan the character
   map is injective, and the class group has rank `#Σ(1) - rank N`.
@@ -125,6 +127,38 @@ theorem exact_characterDivisor_divisorClass :
     Function.Exact Phi.characterDivisor Phi.divisorClass := fun _ ↦
   divisorClass_eq_zero_iff
 
+/-- The class of an invariant divisor is its image in the quotient by the divisors of
+characters. -/
+theorem divisorClass_apply (a : Phi.Ray → ℤ) : Phi.divisorClass a = Submodule.Quotient.mk a :=
+  (rfl)
+
+/-! ### The universal property -/
+
+variable {A : Type*} [AddCommGroup A]
+
+/-- A linear map on the integer ray coefficients that vanishes on the divisors of characters
+descends to the class group. -/
+def ClassGroup.lift (f : (Phi.Ray → ℤ) →ₗ[ℤ] A) (hf : ∀ u, f (Phi.characterDivisor u) = 0) :
+    Phi.ClassGroup →ₗ[ℤ] A :=
+  Submodule.liftQ _ f <| by
+    rintro _ ⟨u, rfl⟩
+    exact hf u
+
+/-- The map induced on the class group sends the class of a divisor to the value on the
+divisor. -/
+@[simp]
+theorem ClassGroup.lift_divisorClass (f : (Phi.Ray → ℤ) →ₗ[ℤ] A)
+    (hf : ∀ u, f (Phi.characterDivisor u) = 0) (a : Phi.Ray → ℤ) :
+    ClassGroup.lift f hf (Phi.divisorClass a) = f a :=
+  (rfl)
+
+/-- Two linear maps out of the class group agree when they agree on the class of every invariant
+divisor. -/
+@[ext]
+theorem ClassGroup.hom_ext {f g : Phi.ClassGroup →ₗ[ℤ] A}
+    (h : f ∘ₗ Phi.divisorClass = g ∘ₗ Phi.divisorClass) : f = g :=
+  Submodule.linearMap_qext _ h
+
 /-! ### Complete fans -/
 
 /-- On a complete fan the divisor of a character determines the character. -/
@@ -158,10 +192,6 @@ theorem isTorsionFree_classGroup_of_isRegularCone {σ : PointedCone ℝ V} (hσ 
   obtain ⟨n, b, r, hb⟩ := hreg.exists_basis
   have hr := hb.surjective_of_span_eq_top Phi.lattice hreg.toIsToricCone hspan
   let e := Equiv.ofBijective r ⟨r.injective, hr⟩
-  -- The primitive generator of the fan ray of a ray `ρ` of `σ` is the basis vector at `r ρ`.
-  have hgen (ρ : ToricRay σ) : (Ray.ofToricRay Phi ⟨σ, hσ⟩ ρ).primitiveGenerator = b (r ρ) := by
-    rw [Ray.primitiveGenerator_ofToricRay]
-    exact ((hb.isPrimitiveGenerator_apply ρ).eq_primitiveGenerator Phi.lattice _).symm
   rw [Module.isTorsionFree_iff_smul_eq_zero]
   intro k x hkx
   obtain ⟨a, rfl⟩ := divisorClass_surjective x
@@ -175,7 +205,8 @@ theorem isTorsionFree_classGroup_of_isRegularCone {σ : PointedCone ℝ V} (hσ 
     refine AddMonoidHom.toIntLinearMap_injective (b.ext fun l ↦ ?_)
     obtain ⟨ρ, rfl⟩ := hr l
     have h := congrFun hu (Ray.ofToricRay Phi ⟨σ, hσ⟩ ρ)
-    rw [characterDivisor_apply, hgen] at h
+    rw [characterDivisor_apply,
+      hb.primitiveGenerator_ofToricRay (Phi := Phi) (sigma := ⟨σ, hσ⟩) ρ] at h
     have he : e.symm (r ρ) = ρ := e.symm_apply_eq.2 rfl
     simp [u', h, he]
   refine ⟨u', sub_eq_zero.1 ((smul_eq_zero.1 ?_).resolve_left hk)⟩
