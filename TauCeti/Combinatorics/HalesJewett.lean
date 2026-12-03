@@ -15,7 +15,10 @@ import Mathlib.Logic.Equiv.Fin.Basic
 
 Using Mathlib's `Combinatorics.Line.exists_mono_in_high_dimension`, we show that
 `IsHJBound` holds exactly in dimensions at least `hjNumber` for a nonempty alphabet
-and finitely many colours.
+and finitely many colours. The coordinate reindexing operations specialize
+`Combinatorics.Subspace.reindex` and `Combinatorics.Subspace.reindex_isMono` to lines;
+`exists_isHJBound` is the line analogue of
+`Combinatorics.Subspace.exists_mono_in_high_dimension_fin`.
 -/
 
 public section
