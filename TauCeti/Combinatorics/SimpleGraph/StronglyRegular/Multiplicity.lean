@@ -19,8 +19,9 @@ dimension and trace identities give explicit formulas for the multiplicities of 
 Their integrality restricts the possible strongly regular parameters. The second spectral
 moment gives the Frame quotient.
 
-The dimension and trace identities are `IsSRGWith.adjEigenMultiplicity_add` and
-`IsSRGWith.adjEigenMultiplicity_mul_add`.
+The dimension and trace identities are
+`IsSRGWith.adjEigenMultiplicity_srgEigenvalueR_add_adjEigenMultiplicity_srgEigenvalueS` and
+`IsSRGWith.adjEigenMultiplicity_srgEigenvalueR_mul_add_adjEigenMultiplicity_srgEigenvalueS_mul`.
 
 ## References
 
@@ -74,7 +75,8 @@ private theorem sum_adjEigenvalues_apply [DecidableEq V] (F : ℝ → ℝ) :
 
 include h hμ htop in
 /-- The two restricted adjacency multiplicities sum to the number of vertices minus one. -/
-theorem adjEigenMultiplicity_add : f + g = (n : ℝ) - 1 := by
+theorem adjEigenMultiplicity_srgEigenvalueR_add_adjEigenMultiplicity_srgEigenvalueS :
+    f + g = (n : ℝ) - 1 := by
   classical
   have hdim : (n : ℝ) = 1 + f + g := by
     simpa [h.card] using h.sum_adjEigenvalues_apply hμ htop (fun _ ↦ 1)
@@ -82,7 +84,8 @@ theorem adjEigenMultiplicity_add : f + g = (n : ℝ) - 1 := by
 
 include h hμ htop in
 /-- The restricted eigenvalues weighted by their multiplicities sum to the negative degree. -/
-theorem adjEigenMultiplicity_mul_add : f * r + g * s = -(k : ℝ) := by
+theorem adjEigenMultiplicity_srgEigenvalueR_mul_add_adjEigenMultiplicity_srgEigenvalueS_mul :
+    f * r + g * s = -(k : ℝ) := by
   classical
   have htrace : 0 = (k : ℝ) + f * r + g * s := by
     simpa using h.sum_adjEigenvalues_apply hμ htop id
@@ -100,8 +103,9 @@ theorem adjEigenMultiplicity :
       2 * g * Real.sqrt (srgDiscriminant k ℓ μ) =
         ((n : ℝ) - 1) * Real.sqrt (srgDiscriminant k ℓ μ) +
           (2 * k + ((n : ℝ) - 1) * ((ℓ : ℝ) - μ)) := by
-  have hdim := h.adjEigenMultiplicity_add hμ htop
-  have htrace := h.adjEigenMultiplicity_mul_add hμ htop
+  have hdim := h.adjEigenMultiplicity_srgEigenvalueR_add_adjEigenMultiplicity_srgEigenvalueS hμ htop
+  have htrace :=
+    h.adjEigenMultiplicity_srgEigenvalueR_mul_add_adjEigenMultiplicity_srgEigenvalueS_mul hμ htop
   have hsum : r + s = (ℓ : ℝ) - μ := srgEigenvalueR_add_srgEigenvalueS
   have hdiff : r - s = Real.sqrt (srgDiscriminant k ℓ μ) := srgEigenvalueR_sub_srgEigenvalueS
   refine ⟨h.adjEigenMultiplicity_degree hμ htop, ?_, ?_⟩
@@ -116,8 +120,9 @@ the restricted multiplicities times the squared eigenvalue gap is `n k (n - 1 - 
 theorem frame_quotient :
     f * g * (r - s) ^ 2 = (n : ℝ) * k * ((n : ℝ) - 1 - k) := by
   classical
-  have hdim := h.adjEigenMultiplicity_add hμ htop
-  have htrace := h.adjEigenMultiplicity_mul_add hμ htop
+  have hdim := h.adjEigenMultiplicity_srgEigenvalueR_add_adjEigenMultiplicity_srgEigenvalueS hμ htop
+  have htrace :=
+    h.adjEigenMultiplicity_srgEigenvalueR_mul_add_adjEigenMultiplicity_srgEigenvalueS_mul hμ htop
   have hedge : 2 * (#G.edgeFinset : ℝ) = (n : ℝ) * k := by
     have hcount := h.regular.two_mul_card_edgeFinset
     rw [h.card] at hcount
