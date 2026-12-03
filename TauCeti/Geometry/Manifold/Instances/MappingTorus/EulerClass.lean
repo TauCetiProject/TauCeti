@@ -26,7 +26,7 @@ This file orients it and computes its Euler number on a fibre.
 declaring a basis `v₁, …, vₘ` of `V_y` positive exactly when `T y, v₁, …, vₘ` is a positive basis
 of `T_y Y_φ` (`TauCeti.SmoothMappingTorus.verticalOrientation`). The differential of each fibre
 inclusion `ι_t : x ↦ [t, x]` carries `o` to this orientation
-(`TauCeti.SmoothMappingTorus.map_mfderivMkEquiv_orientationAt`), because the quotient map
+(`TauCeti.SmoothMappingTorus.verticalOrientation_mk`), because the quotient map
 `(t, x) ↦ [t, x]` carries the product orientation of `ℝ × M` to that of `Y_φ`, and sends `∂_t` to
 `T` and the tangent spaces of `{t} × M` onto `V`.
 
@@ -57,7 +57,7 @@ made here.
 
 * `TauCeti.SmoothMappingTorus.verticalOrientation_apply`: on each vertical tangent space it is the
   orientation induced by the orientation of `Y_φ` and the transverse vector `T`.
-* `TauCeti.SmoothMappingTorus.map_mfderivMkEquiv_orientationAt`: the differential of every fibre
+* `TauCeti.SmoothMappingTorus.verticalOrientation_mk`: the differential of every fibre
   inclusion carries `o` to the vertical orientation.
 * `TauCeti.SmoothMappingTorus.singularCohomologyMap_mk_eulerClass_verticalOrientation`: the Euler
   class of the vertical bundle restricts to the Euler class of `TM` on every fibre.
@@ -110,7 +110,7 @@ preserving an orientation `o` of `M`, the vertical bundle `V = ker dp` of the ma
 oriented by declaring a basis `v₁, …, vₘ` of `V_y` positive exactly when `T y, v₁, …, vₘ` is a
 positive basis of `T_y Y_φ`, for the orientation of `Y_φ` by `dt` followed by `o` and the
 suspension vector field `T`. On each fibre it is the orientation `o`
-(`TauCeti.SmoothMappingTorus.map_mfderivMkEquiv_orientationAt`). -/
+(`TauCeti.SmoothMappingTorus.verticalOrientation_mk`). -/
 def verticalOrientation :
     letI := (isContMDiffDistribution_ker_mfderiv_proj φ (m := ∞) (by simp)).fiberBundle
     haveI := (isContMDiffDistribution_ker_mfderiv_proj φ (m := ∞) (by simp)).vectorBundle
@@ -145,11 +145,11 @@ theorem verticalOrientation_apply (y : SmoothMappingTorus φ)
 inclusion `x ↦ [t, x]` of `M` as a fibre of the mapping torus, a linear isomorphism of `T_x M`
 onto the vertical tangent space at `[t, x]`, carries the orientation `o` of `M` to the vertical
 orientation. -/
-theorem map_mfderivMkEquiv_orientationAt (t : ℝ) (x : M) :
+theorem verticalOrientation_mk (t : ℝ) (x : M) :
     letI := (isContMDiffDistribution_ker_mfderiv_proj φ (m := ∞) (by simp)).fiberBundle
     haveI := (isContMDiffDistribution_ker_mfderiv_proj φ (m := ∞) (by simp)).vectorBundle
-    Orientation.map (Fin m) (mfderivMkEquiv φ t x) (o.orientationAt x) =
-      verticalOrientation hφ (mk φ t x) := by
+    verticalOrientation hφ (mk φ t x) =
+      Orientation.map (Fin m) (mfderivMkEquiv φ t x) (o.orientationAt x) := by
   let := (isContMDiffDistribution_ker_mfderiv_proj φ (m := ∞) (by simp)).fiberBundle
   have := (isContMDiffDistribution_ker_mfderiv_proj φ (m := ∞) (by simp)).vectorBundle
   have hm : finrank ℝ (TangentSpace I x) = m := o.card_eq.symm.trans (Fintype.card_fin m)
@@ -180,7 +180,7 @@ theorem map_mfderivMkEquiv_orientationAt (t : ℝ) (x : M) :
     hT ▸ timeVectorField_notMem_ker_mfderiv_proj φ _
   rw [verticalOrientation_apply hφ _ hy hV, orientationAt_reindex, ← hLo,
     Orientation.transverse_congr _ hy hV hv _ (by rw [hT, sub_self]; exact zero_mem _)]
-  refine (Orientation.transverse_reindex_map_prod_singleton L _ (fun u ↦ ?_) _ hm hy hV hv).symm
+  refine Orientation.transverse_reindex_map_prod_singleton L _ (fun u ↦ ?_) _ hm hy hV hv
   rw [coe_mfderivMkEquiv_apply, mfderiv_mk_apply φ (by simp),
     Manifold.tangentSpaceProdEquiv_symm_apply, hL]
   -- The two sides differ only in reading `(0, u)` in `T_t ℝ × T_x M` or in `ℝ × T_x M`.
@@ -217,7 +217,7 @@ theorem singularCohomologyMap_mk_eulerClass_verticalOrientation (t : ℝ) :
     o.toVectorBundleOrientation hX (φ := fun x ↦ (mfderivMkEquiv φ t x).toContinuousLinearEquiv)
     hcont fun x ↦ ?_).symm
   rw [LinearEquiv.toLinearEquiv_toContinuousLinearEquiv, toVectorBundleOrientation_apply]
-  exact map_mfderivMkEquiv_orientationAt hφ t x
+  exact (verticalOrientation_mk hφ t x).symm
 
 /-- **The Euler number of the vertical bundle on a fibre.** For a diffeomorphism `φ` preserving an
 orientation `o` of a compact boundaryless manifold `M` of dimension `n + 1`, the Euler class of the
