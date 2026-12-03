@@ -27,6 +27,8 @@ lower block-unipotent matrices, clearing the bottom row to `(0, 1)`, extracting 
 ## Main results
 
 * `TauCeti.injective_stability`: Vaserstein's injective stability theorem for `GL n R`.
+* `TauCeti.HasStableRangeLE.exists_elementarySubgroup_inv_mulVec_eq_single`: transitive action of
+  `E m R` on unimodular columns for `s + 1 ≤ Fintype.card m`.
 
 ## References
 
@@ -165,9 +167,11 @@ end BlockVec
 
 /-! ## Left rank-one unipotent lemma -/
 
-/-- If `a ⬝ᵥ b = 1` and `s + 1 ≤ Fintype.card m`, some `e ∈ elementarySubgroup m R` sends `b`
-under `e⁻¹ *ᵥ ·` to `Pi.single i₀ 1`. -/
-private theorem exists_elementarySubgroup_inv_mulVec_eq_single {R m : Type*} [Ring R]
+/-- Over a ring of Bass stable range at most `s`, the elementary subgroup `elementarySubgroup m R`
+acts transitively on unimodular columns whenever `s + 1 ≤ Fintype.card m`: if `a ⬝ᵥ b = 1`, some
+`e ∈ elementarySubgroup m R` sends `b` under `e⁻¹ *ᵥ ·` to `Pi.single i₀ 1`. This is the column
+form of `TauCeti.HasStableRangeLE.exists_vecMul_elementarySubgroup_eq_single`. -/
+theorem HasStableRangeLE.exists_elementarySubgroup_inv_mulVec_eq_single {R m : Type*} [Ring R]
     [Fintype m] [DecidableEq m] {s : ℕ} (hR : HasStableRangeLE R s)
     (hm : s + 1 ≤ Fintype.card m) {a b : m → R} (hab : a ⬝ᵥ b = 1) (i₀ : m) :
     ∃ e ∈ elementarySubgroup m R, (↑e⁻¹ : Matrix m m R) *ᵥ b = Pi.single i₀ 1 := by
@@ -202,7 +206,7 @@ private theorem oneSubVecMulVecGL_mem_elementarySubgroup_of_dotProduct_eq_one {R
     (r : R) (hr : (x ⬝ᵥ fun i ↦ b i * r) = (-1 : Rˣ) + 1) :
     oneSubVecMulVecGL (-1) (fun i ↦ b i * r) x hr ∈ elementarySubgroup m R := by
   obtain ⟨i₀⟩ := Fintype.card_pos_iff.mp (by omega : 0 < Fintype.card m)
-  obtain ⟨e, he, heb⟩ := exists_elementarySubgroup_inv_mulVec_eq_single hR hm hab i₀
+  obtain ⟨e, he, heb⟩ := hR.exists_elementarySubgroup_inv_mulVec_eq_single hm hab i₀
   set g := oneSubVecMulVecGL (-1) (fun i ↦ b i * r) x hr
   set x' : m → R := x ᵥ* (e : Matrix m m R) with hx'_def
   have hx'0 : x' i₀ = 0 := by
