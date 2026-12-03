@@ -32,7 +32,7 @@ coordinate has second moment equal to the one-dimensional Gaussian tail second m
 * `ContinuousLinearMap.memLp_comp_coordIndicator`, `ContinuousLinearMap.memLp_comp_truncVec`,
   `ContinuousLinearMap.memLp_comp_tailVec`: finite `Lᵖ` membership of bounded linear images of
   coordinate masks under `stdGaussian`.
-* `TauCeti.Probability.truncVec_signFlip`, `TauCeti.Probability.tailVec_signFlip`: coordinatewise
+* `TauCeti.Probability.truncVec_sign`, `TauCeti.Probability.tailVec_sign`: coordinatewise
   truncation and tail masking commute with `PiLp.sign`.
 * `TauCeti.Probability.integrable_tailVec_mul`: integrability of pairwise products of tail
   coordinates.
@@ -113,13 +113,13 @@ namespace TauCeti.Probability
 variable {ι : Type*} [Fintype ι]
 
 /-- Coordinatewise truncation commutes with `PiLp.sign`. -/
-theorem truncVec_signFlip (t : ℝ) (ε : ι → ℤˣ) (g : EuclideanSpace ℝ ι) (i : ι) :
+theorem truncVec_sign (t : ℝ) (ε : ι → ℤˣ) (g : EuclideanSpace ℝ ι) (i : ι) :
     EuclideanSpace.truncVec t (PiLp.sign (𝕜 := ℝ) ε g) i = ε i • EuclideanSpace.truncVec t g i := by
   simp only [EuclideanSpace.truncVec_apply, PiLp.sign_apply, ← Real.norm_eq_abs, norm_units_zsmul]
   split_ifs <;> simp
 
 /-- Coordinatewise tail masking commutes with `PiLp.sign`. -/
-theorem tailVec_signFlip (t : ℝ) (ε : ι → ℤˣ) (g : EuclideanSpace ℝ ι) (i : ι) :
+theorem tailVec_sign (t : ℝ) (ε : ι → ℤˣ) (g : EuclideanSpace ℝ ι) (i : ι) :
     EuclideanSpace.tailVec t (PiLp.sign (𝕜 := ℝ) ε g) i = ε i • EuclideanSpace.tailVec t g i := by
   simp only [EuclideanSpace.tailVec_apply, PiLp.sign_apply, ← Real.norm_eq_abs, norm_units_zsmul]
   split_ifs <;> simp
@@ -151,7 +151,7 @@ theorem integral_tailVec_mul_of_ne (t : ℝ) {i j : ι} (hij : i ≠ j) :
       rw [← (PiLp.sign (𝕜 := ℝ) ε).integral_comp_stdGaussian]
     refine integral_congr_ae (Filter.Eventually.of_forall fun g ↦ ?_)
     dsimp only
-    rw [tailVec_signFlip, tailVec_signFlip]
+    rw [tailVec_sign, tailVec_sign]
     simp only [ε, Pi.mulSingle_eq_same, Pi.mulSingle_eq_of_ne hij.symm, Units.smul_def,
       Units.val_neg, Units.val_one, neg_smul, one_smul, neg_mul]
   linarith

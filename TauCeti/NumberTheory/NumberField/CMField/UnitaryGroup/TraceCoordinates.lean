@@ -236,18 +236,14 @@ theorem nondegenerate_traceForm : V.traceForm.Nondegenerate := by
     simp only [inner_signedTraceCoords_traceCoords, ← traceForm_apply, h, Rat.cast_zero]
   constructor
   · intro x hx
-    have hz := V.denseRange_traceCoords.equalizer (continuous_const.inner continuous_id)
-      continuous_const (funext fun y ↦ hpair x y (hx y))
     have hzero : V.signedTraceCoords x = 0 :=
-      ext_inner_right ℝ fun z ↦ by simpa only [id_eq, inner_zero_left] using congrFun hz z
+      V.denseRange_traceCoords.eq_zero_of_inner_left ℝ (fun y ↦ hpair x y (hx y))
     apply V.traceCoords_injective
     apply e.injective
     simpa only [signedTraceCoords_eq_sign, map_zero] using hzero
   · intro y hy
-    have hz := hd.equalizer (continuous_id.inner continuous_const) continuous_const
-      (funext fun x ↦ hpair x y (hy x))
     have hzero : V.traceCoords y = 0 :=
-      ext_inner_left ℝ fun z ↦ by simpa only [id_eq, inner_zero_right] using congrFun hz z
+      hd.eq_zero_of_inner_right ℝ (fun x ↦ hpair x y (hy x))
     exact V.traceCoords_injective (hzero.trans V.traceCoords.map_zero.symm)
 
 /-- A signed trace coordinate belongs to the Euclidean dual exactly when the original vector
@@ -297,9 +293,7 @@ theorem dual_map_traceCoords (L : Submodule ℤ (ι → E))
     have hu' : V.signedTraceCoords x = u := by
       have heval (y : ι → E) : ⟪V.signedTraceCoords x, V.traceCoords y⟫ = ⟪u, V.traceCoords y⟫ :=
         LinearMap.congr_fun heq y
-      have h := V.denseRange_traceCoords.equalizer (continuous_const.inner continuous_id)
-        (continuous_const.inner continuous_id) (funext heval)
-      exact ext_inner_right ℝ fun z ↦ congrFun h z
+      exact V.denseRange_traceCoords.eq_of_inner_left ℝ heval
     exact Submodule.mem_map.mpr ⟨x, (V.signedTraceCoords_mem_dual_iff L x).mp (hu' ▸ hu), hu'⟩
   · intro hu
     obtain ⟨x, hx, rfl⟩ := Submodule.mem_map.mp hu

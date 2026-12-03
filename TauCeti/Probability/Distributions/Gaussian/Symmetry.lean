@@ -30,7 +30,7 @@ linear isometry equivalences (`LinearIsometryEquiv.stdGaussian_image`,
 `LinearIsometryEquiv.integral_comp_stdGaussian`), such as the
 coordinate sign changes `PiLp.sign` of `EuclideanSpace ℝ ι`, so a standard
 Gaussian integral may be replaced by the integral of the average of the integrand over all sign
-changes (`TauCeti.Probability.integral_eq_integral_expect_signFlip`).
+changes (`TauCeti.Probability.integral_eq_integral_expect_sign`).
 -/
 
 public section
@@ -183,7 +183,7 @@ namespace TauCeti.Probability
 
 open ProbabilityTheory
 
-section SignFlip
+section Sign
 
 open scoped BigOperators
 
@@ -191,7 +191,7 @@ variable {ι : Type*} [Fintype ι]
 
 /-- A standard Gaussian integral equals the standard Gaussian integral of the average of the
 integrand over all coordinate sign changes. -/
-theorem integral_eq_integral_expect_signFlip [DecidableEq ι] {φ : EuclideanSpace ℝ ι → ℝ}
+theorem integral_eq_integral_expect_sign [DecidableEq ι] {φ : EuclideanSpace ℝ ι → ℝ}
     (hφ : Integrable φ (stdGaussian (EuclideanSpace ℝ ι))) :
     ∫ g, φ g ∂stdGaussian (EuclideanSpace ℝ ι) =
       ∫ g, 𝔼 ε : ι → ℤˣ, φ (PiLp.sign (𝕜 := ℝ) ε g) ∂stdGaussian (EuclideanSpace ℝ ι) := by
@@ -203,7 +203,7 @@ theorem integral_eq_integral_expect_signFlip [DecidableEq ι] {φ : EuclideanSpa
   rw [integral_div, integral_finsetSum _ fun ε _ ↦ hint ε]
   simp [LinearIsometryEquiv.integral_comp_stdGaussian]
 
-end SignFlip
+end Sign
 
 end TauCeti.Probability
 
