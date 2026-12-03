@@ -398,12 +398,10 @@ determinant sign, `1 < p < ∞`. -/
 theorem detLineSign_torusCanonicalDetLineOrientation_eq_of_atlas (hp : 1 < p) (hp_top : p ≠ ⊤) :
     (torusCanonicalDetLineOrientation A' hν hμ hp hp_top).detLineSign =
       (torusCanonicalDetLineOrientation A hν hμ hp hp_top).detLineSign := by
-  rw [← map_detLineCongr_torusCanonicalDetLineOrientation_atlasEquiv
-    SobolevSection.transfersTo_of_contMDiffVectorBundle
-    SobolevSection.transfersTo_of_contMDiffVectorBundle
-    SobolevSection.transfersTo_of_contMDiffVectorBundle
-    SobolevSection.transfersTo_of_contMDiffVectorBundle hp hp_top,
-    Module.Ray.detLineSign_map_detLineCongr]
+  rw [detLineSign_torusCanonicalDetLineOrientation_eq_detLineSign_canonicalDetLineOrientation,
+    detLineSign_torusCanonicalDetLineOrientation_eq_detLineSign_canonicalDetLineOrientation]
+  exact IsRealCauchyRiemannOperator.detLineSign_canonicalDetLineOrientation_eq_of_atlas A _ _ A' hp
+    hp_top
 
 end Atlas
 
@@ -424,12 +422,9 @@ theorem detLineSign_torusCanonicalDetLineOrientation_ne_neg_one (h : ∀ x, μ x
     (hp_top : p ≠ ⊤) : (torusCanonicalDetLineOrientation A hν hμ hp hp_top).detLineSign ≠ -1 := by
   rw [detLineSign_torusCanonicalDetLineOrientation_congr hν contMDiff_const rfl (funext h) hp
     hp_top]
-  by_cases hb : Function.Bijective
-    ⇑(torusCauchyRiemannSobolevL A hν (μ := fun _ ↦ 0) contMDiff_const p)
-  · rw [detLineSign_torusCanonicalDetLineOrientation_zero hp hp_top hb]
-    decide
-  · rw [Module.Ray.detLineSign_of_not_bijective hb]
-    decide
+  rw [detLineSign_torusCanonicalDetLineOrientation_eq_detLineSign_canonicalDetLineOrientation]
+  exact IsRealCauchyRiemannOperator.detLineSign_canonicalDetLineOrientation_ne_neg_one A _ _
+    (isComplexLinearOperator_torusCauchyRiemannOperator ν) hp hp_top
 
 /-! ### Independence of the exponent -/
 
@@ -476,13 +471,10 @@ theorem detLineSign_torusCanonicalDetLineOrientation_eq_of_exponent {p' : ℝ≥
     (hp : 1 < p) (hp_top : p ≠ ⊤) (hp' : 1 < p') (hp'_top : p' ≠ ⊤) :
     (torusCanonicalDetLineOrientation A hν hμ hp hp_top).detLineSign =
       (torusCanonicalDetLineOrientation A hν hμ hp' hp'_top).detLineSign := by
-  rcases le_total p p' with hpp' | hp'p
-  · rw [← map_detLineEquivOfRegularity_torusCanonicalDetLineOrientation hp hp'_top hpp',
-      ContinuousLinearMap.IsFredholm.detLineEquivOfRegularity_def,
-      Module.Ray.detLineSign_map_detLineCongrKerCoker]
-  · rw [← map_detLineEquivOfRegularity_torusCanonicalDetLineOrientation hp' hp_top hp'p,
-      ContinuousLinearMap.IsFredholm.detLineEquivOfRegularity_def,
-      Module.Ray.detLineSign_map_detLineCongrKerCoker]
+  rw [detLineSign_torusCanonicalDetLineOrientation_eq_detLineSign_canonicalDetLineOrientation,
+    detLineSign_torusCanonicalDetLineOrientation_eq_detLineSign_canonicalDetLineOrientation]
+  exact IsRealCauchyRiemannOperator.detLineSign_canonicalDetLineOrientation_eq_of_exponent A _ _ hp
+    hp_top hp' hp'_top
 
 end Exponent
 
