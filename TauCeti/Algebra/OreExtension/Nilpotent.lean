@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.Adjoin.Basic
 public import TauCeti.Algebra.OreExtension.Basic
 
 import TauCeti.Algebra.Module.LinearMap.Iterate

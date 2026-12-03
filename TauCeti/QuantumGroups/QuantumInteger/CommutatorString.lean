@@ -139,6 +139,7 @@ theorem commutator_twistedComm_right (c : K) (x F y : A) :
   simp [qCommString_def]
 
 /-- Scaling `z` by `c` and `w` by `d` scales the string of length `r` by `c^r d`. -/
+@[simp]
 theorem qCommString_smul (q : K) (a : ℤ) (c d : K) (z w : A) (r : ℕ) :
     qCommString q a (c • z) (d • w) r = (c ^ r * d) • qCommString q a z w r := by
   rw [qCommString_def, qCommString_def, smul_sum]

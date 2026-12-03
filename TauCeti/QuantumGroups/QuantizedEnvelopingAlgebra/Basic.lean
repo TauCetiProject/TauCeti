@@ -10,7 +10,6 @@ public import Mathlib.Algebra.RingQuot
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Hom
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.WithoutSerre
 public import TauCeti.QuantumGroups.QuantumInteger.CommutatorString
-public import TauCeti.QuantumGroups.QuantumInteger.Factorial
 
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Module
