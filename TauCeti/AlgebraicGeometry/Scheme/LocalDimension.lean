@@ -464,6 +464,7 @@ private theorem topologicalKrullDim_preimage_closure_singleton_le (k : Type u) [
   by_cases hx : x ∈ Set.range g
   · obtain ⟨y, rfl⟩ := hx
     rw [g.isOpenEmbedding.isInducing.preimage_closure_singleton]
+    -- The underlying space of the affine scheme `Spec R` is the prime spectrum of `R`.
     refine (PrimeSpectrum.topologicalKrullDim_closure_singleton y).le.trans ?_
     obtain ⟨φ, hφ⟩ := Spec.map_surjective (g ≫ X ↘ Spec (.of k))
     let := φ.hom.toAlgebra

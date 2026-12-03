@@ -249,10 +249,10 @@ theorem topologicalKrullDim_preimage_pullback_fst_eq_of_field {k : Type u} [Fiel
     rw [Scheme.IdealSheafData.range_subschemeι, Scheme.IdealSheafData.support_comap]
     exact congrArg (Set.preimage π) (Scheme.IdealSheafData.coe_support_vanishingIdeal Z)
   calc
-    _ = topologicalKrullDim (I.comap π).subscheme := by
-      change topologicalKrullDim (π ⁻¹' (Z : Set G.left)) = _
-      rw [← hl]
-      exact topologicalKrullDim_range_of_isPreimmersion _
+    _ = topologicalKrullDim (Set.range (I.comap π).subschemeι) :=
+      congrArg (fun W : Set _ ↦ topologicalKrullDim W) hl.symm
+    _ = topologicalKrullDim (I.comap π).subscheme :=
+      topologicalKrullDim_range_of_isPreimmersion _
     _ = _ := (I.comapPullbackFstIso G.hom φ).hom.homeomorph.isHomeomorph.topologicalKrullDim_eq
     _ = _ := topologicalKrullDim_pullback_Spec_map_of_field (L := K) (I.subschemeι ≫ G.hom)
     _ = _ := (topologicalKrullDim_range_of_isPreimmersion I.subschemeι).symm.trans
