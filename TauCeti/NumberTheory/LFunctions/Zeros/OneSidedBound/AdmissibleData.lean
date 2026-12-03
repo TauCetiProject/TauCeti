@@ -208,6 +208,21 @@ theorem host_place_count_le (D : AdmissibleData P vacuumBound x) :
       le_mul_of_one_le_left (Nat.cast_nonneg _) (by exact_mod_cast P.prime_d.one_lt.le)
     _ ≤ _ := D.d_mul_q₁_le_pow_twelve
 
+/-- The first auxiliary prime is congruent to one modulo the host splitting modulus. -/
+theorem p₀_modEq_one_q₂ (D : AdmissibleData P vacuumBound x) :
+    D.p₀ ≡ 1 [MOD P.q₂ (22 * D.e)] :=
+  D.p₀_modEq.of_dvd (dvd_pow_self _ two_ne_zero)
+
+/-- The second auxiliary prime is congruent to one modulo the host splitting modulus. -/
+theorem p₁_modEq_one_q₂ (D : AdmissibleData P vacuumBound x) :
+    D.p₁ ≡ 1 [MOD P.q₂ (22 * D.e)] :=
+  D.p₁_modEq.of_dvd (dvd_pow_self _ two_ne_zero)
+
+/-- The level prime is congruent to one modulo the host splitting modulus. -/
+theorem N_modEq_one_q₂ (D : AdmissibleData P vacuumBound x) :
+    D.N ≡ 1 [MOD P.q₂ (22 * D.e)] :=
+  D.N_modEq.of_dvd (dvd_pow_self _ two_ne_zero)
+
 end AdmissibleData
 
 namespace Parameters
