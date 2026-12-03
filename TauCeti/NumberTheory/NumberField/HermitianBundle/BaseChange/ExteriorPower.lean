@@ -14,7 +14,7 @@ import TauCeti.LinearAlgebra.ExteriorPower.BaseChange
 # Base change of hermitian exterior powers and determinants
 
 `TauCeti.HermitianMetric.isometryEquivBaseChangeExteriorPower` lifts the algebraic
-exterior-power comparison `TauCeti.exteriorPower.equivBaseChange` to an isometry, using
+exterior-power comparison `exteriorPower.baseChangeEquiv` to an isometry, using
 the Gram-determinant formula on decomposable vectors. It is natural in isometries.
 `TauCeti.HermitianBundle.isometryEquivBaseChangeDet` specializes the comparison to
 determinants, using preservation of rank by base change.
@@ -35,8 +35,6 @@ open NumberField
 
 namespace HermitianMetric
 
-open TauCeti.exteriorPower (equivBaseChange_symm_tmul_ιMulti)
-
 variable {K L : Type*} [Field K] [Field L] [Algebra K L]
 variable {E F : Type*} [AddCommGroup E] [Module (𝓞 K) E] [AddCommGroup F] [Module (𝓞 K) F]
 variable (h : HermitianMetric K E)
@@ -45,17 +43,17 @@ variable (h : HermitianMetric K E)
 private theorem baseChange_exteriorPower_form_tmul (n : ℕ) (τ : L →+* ℂ)
     (x y : 𝓞 L ⊗[𝓞 K] (⋀[𝓞 K]^n E)) :
     (h.baseChange.exteriorPower n).form τ
-        (1 ⊗ₜ (TauCeti.exteriorPower.equivBaseChange (𝓞 L) n).symm x)
-        (1 ⊗ₜ (TauCeti.exteriorPower.equivBaseChange (𝓞 L) n).symm y) =
+        (1 ⊗ₜ exteriorPower.baseChangeEquiv (𝓞 K) E (𝓞 L) n x)
+        (1 ⊗ₜ exteriorPower.baseChangeEquiv (𝓞 K) E (𝓞 L) n y) =
       ((h.exteriorPower n).baseChange (L := L)).form τ (1 ⊗ₜ x) (1 ⊗ₜ y) := by
   let f : 𝓞 L ⊗[𝓞 K] (⋀[𝓞 K]^n E) →ₗ[𝓞 L] ⋀[𝓞 L]^n (𝓞 L ⊗[𝓞 K] E) :=
-    (TauCeti.exteriorPower.equivBaseChange (𝓞 L) n).symm.toLinearMap
+    (exteriorPower.baseChangeEquiv (𝓞 K) E (𝓞 L) n).toLinearMap
   refine (form_tmul_map_tmul_map_eq_mul_of_span_eq_top
     (g := (h.exteriorPower n).baseChange) (g' := h.baseChange.exteriorPower n) f f τ 1
     (span_one_tmul_eq_top (A := 𝓞 L) (exteriorPower.ιMulti_span (𝓞 K) n E)) ?_ x y).trans
       (one_mul _)
   intro a b
-  simp only [f, LinearEquiv.coe_toLinearMap, equivBaseChange_symm_tmul_ιMulti, one_smul,
+  simp only [f, LinearEquiv.coe_toLinearMap, exteriorPower.baseChangeEquiv_tmul_ιMulti, one_smul,
     exteriorPower_form_tmul_ιMulti, baseChange_form_tmul_tmul, map_one, one_mul]
 
 /-- The canonical scalar-extension comparison is an isometry from the base change of the
@@ -63,15 +61,15 @@ private theorem baseChange_exteriorPower_form_tmul (n : ℕ) (τ : L →+* ℂ)
 (Bost, Appendice A.2). -/
 def isometryEquivBaseChangeExteriorPower (n : ℕ) :
     IsometryEquiv ((h.exteriorPower n).baseChange (L := L)) (h.baseChange.exteriorPower n) where
-  toLinearEquiv := (TauCeti.exteriorPower.equivBaseChange (𝓞 L) n).symm
+  toLinearEquiv := exteriorPower.baseChangeEquiv (𝓞 K) E (𝓞 L) n
   form_tmul := h.baseChange_exteriorPower_form_tmul n
 
-/-- The underlying map is `(TauCeti.exteriorPower.equivBaseChange …).symm`, from the
+/-- The underlying map is `exteriorPower.baseChangeEquiv`, from the
 base change of the exterior power to the exterior power of the base change. -/
 @[simp]
 theorem toLinearEquiv_isometryEquivBaseChangeExteriorPower (n : ℕ) :
     (h.isometryEquivBaseChangeExteriorPower (L := L) n).toLinearEquiv =
-      (TauCeti.exteriorPower.equivBaseChange (𝓞 L) n).symm :=
+      exteriorPower.baseChangeEquiv (𝓞 K) E (𝓞 L) n :=
   (rfl)
 
 /-- On a scalar tensored with a decomposable vector, the isometry applies base change to each
@@ -81,7 +79,7 @@ theorem isometryEquivBaseChangeExteriorPower_tmul_ιMulti {n : ℕ} (a : 𝓞 L)
     h.isometryEquivBaseChangeExteriorPower n (a ⊗ₜ exteriorPower.ιMulti (𝓞 K) n x) =
       a • exteriorPower.ιMulti (𝓞 L) n (fun i ↦ (1 : 𝓞 L) ⊗ₜ x i) := by
   rw [← IsometryEquiv.coe_toLinearEquiv, toLinearEquiv_isometryEquivBaseChangeExteriorPower,
-    equivBaseChange_symm_tmul_ιMulti]
+    exteriorPower.baseChangeEquiv_tmul_ιMulti]
 
 /-- The inverse comparison sends a wedge of pure tensors to the product of their scalars
 tensored with the original wedge. -/
@@ -92,8 +90,8 @@ theorem isometryEquivBaseChangeExteriorPower_symm_ιMulti_tmul {n : ℕ}
         (exteriorPower.ιMulti (𝓞 L) n (fun i ↦ a i ⊗ₜ x i)) =
       (∏ i, a i) ⊗ₜ exteriorPower.ιMulti (𝓞 K) n x := by
   rw [← IsometryEquiv.coe_toLinearEquiv, IsometryEquiv.toLinearEquiv_symm,
-    toLinearEquiv_isometryEquivBaseChangeExteriorPower, LinearEquiv.symm_symm,
-    TauCeti.exteriorPower.equivBaseChange_ιMulti_tmul]
+    toLinearEquiv_isometryEquivBaseChangeExteriorPower,
+    exteriorPower.baseChangeEquiv_symm_ιMulti_tmul]
 
 namespace IsometryEquiv
 
@@ -112,13 +110,13 @@ theorem baseChange_exteriorPower_trans_isometryEquivBaseChangeExteriorPower
     toLinearEquiv_isometryEquivBaseChangeExteriorPower]
   apply LinearEquiv.ext
   intro x
-  apply (TauCeti.exteriorPower.equivBaseChange (𝓞 L) n).injective
-  simp only [LinearEquiv.trans_apply, LinearEquiv.apply_symm_apply]
+  apply (exteriorPower.baseChangeEquiv (𝓞 K) F (𝓞 L) n).symm.injective
+  simp only [LinearEquiv.trans_apply, LinearEquiv.symm_apply_apply]
   -- The algebraic naturality lemma uses linear maps rather than equivalences.
   rw [← LinearEquiv.coe_toLinearMap ((e.toLinearEquiv.exteriorPower n).baseChange _ _ _ _),
     ← LinearEquiv.coe_toLinearMap ((e.toLinearEquiv.baseChange (𝓞 K) (𝓞 L) E F).exteriorPower n)]
   simp only [LinearEquiv.coe_baseChange, LinearEquiv.exteriorPower_toLinearMap,
-    TauCeti.exteriorPower.equivBaseChange_map, LinearEquiv.apply_symm_apply]
+    TauCeti.exteriorPower.baseChangeEquiv_symm_map, LinearEquiv.symm_apply_apply]
 
 end IsometryEquiv
 
@@ -145,7 +143,7 @@ by the linear cast from `Ē.rank` to the rank of the base-changed bundle. -/
 theorem toLinearEquiv_isometryEquivBaseChangeDet {L : Type*} [Field L] [Algebra K L]
     (Ē : HermitianBundle.{u, v} K) :
     (Ē.isometryEquivBaseChangeDet (L := L)).toLinearEquiv =
-      (TauCeti.exteriorPower.equivBaseChange (𝓞 L) Ē.rank).symm.trans
+      (exteriorPower.baseChangeEquiv (𝓞 K) Ē (𝓞 L) Ē.rank).trans
         (LinearEquiv.ofEq _ _ (congrArg (⋀[𝓞 L]^· (𝓞 L ⊗[𝓞 K] Ē))
           (rank_baseChange (L := L) Ē).symm)) := by
   -- Read the determinant metrics as exterior powers before projecting the composition.
@@ -169,7 +167,7 @@ theorem isometryEquivBaseChangeDet_tmul_ιMulti {L : Type*} [Field L] [Algebra K
     ⋀[𝓞 L]^(Ē.baseChange (L := L)).rank (𝓞 L ⊗[𝓞 K] Ē) ↦
       e (a ⊗ₜ exteriorPower.ιMulti (𝓞 K) Ē.rank x))
     (toLinearEquiv_isometryEquivBaseChangeDet (L := L) Ē)).trans ?_
-  simp only [LinearEquiv.trans_apply, TauCeti.exteriorPower.equivBaseChange_symm_tmul_ιMulti,
+  simp only [LinearEquiv.trans_apply, exteriorPower.baseChangeEquiv_tmul_ιMulti,
     map_smul]
   exact congrArg (a • ·) (exteriorPower.ofEq_ιMulti (rank_baseChange (L := L) Ē).symm
     (fun i ↦ (1 : 𝓞 L) ⊗ₜ x i))
@@ -192,10 +190,10 @@ theorem isometryEquivBaseChangeDet_symm_ιMulti_tmul {L : Type*} [Field L] [Alge
     ⋀[𝓞 L]^(Ē.baseChange (L := L)).rank (𝓞 L ⊗[𝓞 K] Ē) ↦
       e.symm (exteriorPower.ιMulti (𝓞 L) (Ē.baseChange (L := L)).rank (fun i ↦ a i ⊗ₜ x i)))
     (toLinearEquiv_isometryEquivBaseChangeDet (L := L) Ē)).trans ?_
-  rw [LinearEquiv.trans_symm, LinearEquiv.trans_apply, LinearEquiv.symm_symm]
+  rw [LinearEquiv.trans_symm, LinearEquiv.trans_apply]
   rw [LinearEquiv.ofEq_symm, exteriorPower.ofEq_ιMulti (rank_baseChange (L := L) Ē)]
   simp only [Function.comp_def]
-  rw [TauCeti.exteriorPower.equivBaseChange_ιMulti_tmul]
+  rw [exteriorPower.baseChangeEquiv_symm_ιMulti_tmul]
   have hprod : (∏ i, a (Fin.cast (rank_baseChange (L := L) Ē).symm i)) = ∏ i, a i :=
     (finCongr (rank_baseChange (L := L) Ē).symm).prod_comp a
   rw [hprod]

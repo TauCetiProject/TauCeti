@@ -128,7 +128,8 @@ private theorem exists_adaptedChart_family_model [IsManifold I' k N]
   rw [hγx₀] at hγT₀
   -- One open set `O` cuts the chart sources down near `ι x₀`.
   obtain ⟨O, hO, hx₀O, hOe⟩ :=
-    h.isSmoothEmbedding.isEmbedding.isInducing.exists_isOpen_extChartAt_zero_mem e₀.open_source hp₀
+    h.isSmoothEmbedding.isEmbedding.isInducing.exists_isOpen_extChartAt_prodMk_mem
+      (e₀.open_source.mem_nhds hp₀)
   have hV : IsOpen (χ.target ∩ χ.symm ⁻¹' O) :=
     (continuousOn_extChartAt_symm (ι x₀)).isOpen_inter_preimage hΩ hO
   obtain ⟨W, hW, hp₀W, hWV⟩ := (hext (φ x₀, 0) hx₀U).exists_isOpen_eventually_mapsTo

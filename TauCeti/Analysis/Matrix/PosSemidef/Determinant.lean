@@ -13,6 +13,8 @@ public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Analysis.InnerProductSpace.Positive
 
 import TauCeti.Algebra.Order.BigOperators.Ring.Finset
+import TauCeti.Analysis.InnerProductSpace.Gram.Hadamard
+import TauCeti.Analysis.Matrix.GramFactorization
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.Vec
@@ -62,6 +64,12 @@ basis of `ℝⁿ`, it bounds `det T det A` by `(∑ᵢⱼ Aᵢⱼ (T eⱼ)ᵢ / 
 * Gram-determinant Cauchy--Schwarz theorems adapted from `New.norm_det_pairing_sq_le` in
   `src/Lib/General/LinearAlgebra/GramDeterminant.lean` of `grh-lean`
   (<https://github.com/lsernau/grh-lean>, Apache 2.0, Copyright 2026 Anthropic, PBC).
+* Block, principal-submatrix, and diagonal Hadamard inequalities (`det_le_det_toBlocks`,
+  `det_toBlock_le_mul`, `det_le_prod_diag`, and their norm forms) adapted from
+  `New.fischer_det_inequality`, `New.fischer_inequality`, and `New.hadamard_det_inequality` in
+  `grh/src/Lib/General/LinearAlgebra/MinorProducts.lean` of `grh-lean`
+  (<https://github.com/lsernau/grh-lean>, commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
+  Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/
 
 public section
@@ -150,6 +158,79 @@ theorem PosSemidef.det_fromBlocks_le {A : Matrix m m 𝕜} {B : Matrix m n 𝕜}
       hS.det_le_det_add (hA.inv.conjTranspose_mul_mul_same B)
   rw [det_fromBlocks₁₁, invOf_eq_nonsing_inv]
   exact mul_le_mul_of_nonneg_left hbound hA.det_nonneg
+
+/-- **Fischer's inequality** for a `2 × 2` block positive-semidefinite matrix over `ℝ` or `ℂ`:
+`z.det ≤ z.toBlocks₁₁.det * z.toBlocks₂₂.det`. -/
+theorem PosSemidef.det_le_det_toBlocks {z : Matrix (m ⊕ n) (m ⊕ n) 𝕜} (hz : z.PosSemidef) :
+    z.det ≤ z.toBlocks₁₁.det * z.toBlocks₂₂.det := by
+  have hblk : fromBlocks z.toBlocks₁₁ z.toBlocks₁₂ z.toBlocks₁₂ᴴ z.toBlocks₂₂ = z := by
+    ext (i | i) (j | j) <;>
+      simp [hz.isHermitian.apply, Matrix.toBlocks₁₁, Matrix.toBlocks₁₂, Matrix.toBlocks₂₂]
+  rw [← hblk] at hz ⊢
+  exact hz.det_fromBlocks_le
+
+omit [Fintype m] [DecidableEq m] in
+/-- **Fischer's inequality** for principal submatrices: if `r` is the disjoint union of `p` and `q`,
+then `(z.toBlock r r).det ≤ (z.toBlock p p).det * (z.toBlock q q).det`
+for any positive-semidefinite matrix `z` over `ℝ` or `ℂ`. -/
+theorem PosSemidef.det_toBlock_le_mul {z : Matrix n n 𝕜} (hz : z.PosSemidef)
+    {p q r : n → Prop} [DecidablePred p] [DecidablePred q] [DecidablePred r]
+    (hdisj : ∀ i : n, p i → ¬q i) (hunion : ∀ i : n, r i ↔ p i ∨ q i) :
+    (z.toBlock r r).det ≤
+      (z.toBlock p p).det * (z.toBlock q q).det := by
+  let σ : {i // r i} ≃ {i // p i} ⊕ {i // q i} :=
+    (Equiv.subtypeEquivRight hunion).trans
+      (subtypeOrEquiv p q (Pi.disjoint_iff.mpr fun i ↦ by simpa using hdisj i))
+  have hre : (reindex σ σ (z.toBlock r r)).PosSemidef := hz.submatrix _
+  have h1 : (reindex σ σ (z.toBlock r r)).toBlocks₁₁ = z.toBlock p p := by
+    ext i j; simp [σ, Matrix.toBlocks₁₁, subtypeOrEquiv_symm_inl]
+  have h2 : (reindex σ σ (z.toBlock r r)).toBlocks₂₂ = z.toBlock q q := by
+    ext i j; simp [σ, Matrix.toBlocks₂₂, subtypeOrEquiv_symm_inr]
+  rw [← det_reindex_self σ (z.toBlock r r), ← h1, ← h2]
+  exact hre.det_le_det_toBlocks
+
+omit [Fintype m] [DecidableEq m] in
+/-- **Hadamard's determinant inequality** for positive-semidefinite matrices over `ℝ` or `ℂ`:
+`z.det ≤ ∏ i, z i i`. -/
+theorem PosSemidef.det_le_prod_diag {z : Matrix n n 𝕜} (hz : z.PosSemidef) :
+    z.det ≤ ∏ i : n, z i i := by
+  obtain ⟨v, rfl⟩ := Matrix.posSemidef_iff_exists_eq_gram.mp hz
+  simpa only [Matrix.gram_apply, inner_self_eq_norm_sq_to_K] using
+    Matrix.det_gram_le_prod_norm_sq v
+
+/-- Norm form of `Matrix.PosSemidef.det_le_det_toBlocks`:
+`‖z.det‖ ≤ ‖z.toBlocks₁₁.det‖ * ‖z.toBlocks₂₂.det‖`. -/
+theorem PosSemidef.norm_det_le_norm_det_toBlocks {z : Matrix (m ⊕ n) (m ⊕ n) 𝕜}
+    (hz : z.PosSemidef) : ‖z.det‖ ≤ ‖z.toBlocks₁₁.det‖ * ‖z.toBlocks₂₂.det‖ := by
+  rw [← RCLike.ofReal_le_ofReal (K := 𝕜), RCLike.ofReal_mul,
+    RCLike.norm_of_nonneg' hz.det_nonneg,
+    RCLike.norm_of_nonneg' hz.toBlocks₁₁.det_nonneg,
+    RCLike.norm_of_nonneg' hz.toBlocks₂₂.det_nonneg]
+  exact hz.det_le_det_toBlocks
+
+omit [Fintype m] [DecidableEq m] in
+/-- Norm form of `Matrix.PosSemidef.det_toBlock_le_mul`:
+`‖(z.toBlock r r).det‖ ≤ ‖(z.toBlock p p).det‖ * ‖(z.toBlock q q).det‖`. -/
+theorem PosSemidef.norm_det_toBlock_le_mul {z : Matrix n n 𝕜} (hz : z.PosSemidef)
+    {p q r : n → Prop} [DecidablePred p] [DecidablePred q] [DecidablePred r]
+    (hdisj : ∀ i : n, p i → ¬q i) (hunion : ∀ i : n, r i ↔ p i ∨ q i) :
+    ‖(z.toBlock r r).det‖ ≤
+      ‖(z.toBlock p p).det‖ * ‖(z.toBlock q q).det‖ := by
+  have hsub (s : n → Prop) : (z.toBlock s s).PosSemidef := hz.submatrix Subtype.val
+  rw [← RCLike.ofReal_le_ofReal (K := 𝕜), RCLike.ofReal_mul,
+    RCLike.norm_of_nonneg' (hsub r).det_nonneg,
+    RCLike.norm_of_nonneg' (hsub p).det_nonneg,
+    RCLike.norm_of_nonneg' (hsub q).det_nonneg]
+  exact hz.det_toBlock_le_mul hdisj hunion
+
+omit [Fintype m] [DecidableEq m] in
+/-- Norm form of `Matrix.PosSemidef.det_le_prod_diag`:
+`‖z.det‖ ≤ ∏ i, ‖z i i‖`. -/
+theorem PosSemidef.norm_det_le_prod_norm_diag {z : Matrix n n 𝕜} (hz : z.PosSemidef) :
+    ‖z.det‖ ≤ ∏ i : n, ‖z i i‖ := by
+  rw [← RCLike.ofReal_le_ofReal (K := 𝕜), RCLike.ofReal_prod,
+    RCLike.norm_of_nonneg' hz.det_nonneg]
+  simpa only [RCLike.norm_of_nonneg' hz.diag_nonneg] using hz.det_le_prod_diag
 
 omit [Fintype m] [DecidableEq m] in
 /-- **Off-diagonal determinant Cauchy--Schwarz inequality.** For a positive-semidefinite `2 × 2`

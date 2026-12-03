@@ -658,10 +658,10 @@ public theorem nonempty_equiv_of_character_eq_of_odd_involution (ρ : Representa
     Nonempty (ρ.Equiv σ) := by
   have he := isIdempotentElem_halfOnePlus (K := K) h2 hc
   set e : K[G] := halfOnePlus c
-  obtain ⟨b₁, hb₁⟩ := LinearMap.exists_basis_toMatrix_eq_of_isIdempotentElem_of_trace_eq_one hV
-    (he.map ρ.asAlgebraHom) (trace_asAlgebraHom_halfOnePlus h2 hV h_odd)
-  obtain ⟨b₂, hb₂⟩ := LinearMap.exists_basis_toMatrix_eq_of_isIdempotentElem_of_trace_eq_one hW
-    (he.map σ.asAlgebraHom) (trace_asAlgebraHom_halfOnePlus h2 hW (h ▸ h_odd))
+  obtain ⟨b₁, hb₁⟩ := (LinearMap.isIdempotentElem_and_trace_eq_one_iff_exists_basis_toMatrix_eq
+    hV).mp ⟨he.map ρ.asAlgebraHom, trace_asAlgebraHom_halfOnePlus h2 hV h_odd⟩
+  obtain ⟨b₂, hb₂⟩ := (LinearMap.isIdempotentElem_and_trace_eq_one_iff_exists_basis_toMatrix_eq
+    hW).mp ⟨he.map σ.asAlgebraHom, trace_asAlgebraHom_halfOnePlus h2 hW (h ▸ h_odd)⟩
   obtain ⟨N₁, hN₁⟩ : ∃ N : K[G] → Matrix (Fin 2) (Fin 2) K,
       ∀ u, LinearMap.toMatrix b₁ b₁ (ρ.asAlgebraHom u) = N u := ⟨_, fun _ => rfl⟩
   obtain ⟨N₂, hN₂⟩ : ∃ N : K[G] → Matrix (Fin 2) (Fin 2) K,

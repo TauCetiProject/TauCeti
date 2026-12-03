@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Order.Filter.Extr
 public import Mathlib.Order.SupClosed
+import Mathlib.Algebra.Order.BigOperators.Group.Finset
 
 /-!
 # Submodular functions on lattices
@@ -32,6 +33,10 @@ or network representation.
 * `TauCeti.IsSubmodular.isSublattice_minimizers`: minimizers over a sublattice form a sublattice.
 * `TauCeti.IsSubmodular.sub_le_sum_insert_sub`: for a submodular set function, the increase from
   `S` to `S ∪ T` is at most the sum of the increases from `S` to `insert x S` over `x ∈ T \ S`.
+* `TauCeti.IsSubmodular.union_le_of_insert_le`: adjoining elements with nonpositive individual
+  gains to a submodular function cannot increase its value.
+* `TauCeti.IsSubmodular.eq_card_of_subset`: a cardinality-bounded submodular function that agrees
+  with cardinality on a finite set also agrees with it on every subset.
 * `TauCeti.IsSymmSubmodular.sdiff_add_sdiff_le`: the posimodular inequality.
 -/
 
@@ -154,6 +159,39 @@ theorem sub_le_sum_insert_sub [AddCommGroup K] [Preorder K] [AddLeftMono K]
       _ = (f (insert a S) - f S) + (f (S ∪ T) - f S) := by
           rw [sub_add_sub_comm, add_comm (f (S ∪ T))]
       _ ≤ _ := add_le_add_right ih _
+
+/-- For a submodular function `f` valued in an ordered cancellative additive monoid,
+if no element of `T \ S` increases `f` when inserted into `S`, then adjoining `T` to `S`
+does not increase `f`. -/
+theorem union_le_of_insert_le [AddCommMonoid K] [Preorder K] [IsOrderedCancelAddMonoid K]
+    {α : Type*} [DecidableEq α] {f : Finset α → K} (hf : IsSubmodular f)
+    {S T : Finset α} (h : ∀ e ∈ T \ S, f (insert e S) ≤ f S) : f (S ∪ T) ≤ f S := by
+  induction T using Finset.induction_on with
+  | empty => simp
+  | insert a T ha ih =>
+    have hT : f (S ∪ T) ≤ f S :=
+      ih fun e he ↦ h e
+        (Finset.sdiff_subset_sdiff (Finset.subset_insert a T) (Finset.Subset.refl S) he)
+    by_cases haS : a ∈ S
+    · rwa [Finset.union_insert, Finset.insert_eq_of_mem (Finset.mem_union_left T haS)]
+    have hstep := hf.apply (S ∪ T) (insert a S)
+    have hUnion : S ∪ T ∪ insert a S = S ∪ insert a T := by grind
+    have hInter : (S ∪ T) ∩ insert a S = S := by grind
+    rw [hUnion, hInter] at hstep
+    have ha_le : f (insert a S) ≤ f S :=
+      h a (Finset.mem_sdiff.mpr ⟨Finset.mem_insert_self _ _, haS⟩)
+    exact le_of_add_le_add_right (hstep.trans (add_le_add hT ha_le))
+
+/-- If a cardinality-bounded submodular function agrees with cardinality on a finite set,
+then it agrees with cardinality on every subset. -/
+theorem eq_card_of_subset {α : Type*} [DecidableEq α] {r : Finset α → ℕ}
+    (hsub : IsSubmodular r) (hcard : ∀ S, r S ≤ S.card) {I J : Finset α}
+    (hJ : r J = J.card) (hIJ : I ⊆ J) : r I = I.card := by
+  have h := hsub.apply (J \ I) I
+  rw [Finset.sdiff_union_of_subset hIJ, Finset.sdiff_inter_self, hJ] at h
+  have hc := Finset.card_sdiff_add_card_eq_card hIJ
+  have hd := hcard (J \ I)
+  exact (hcard I).antisymm (by omega)
 
 end IsSubmodular
 

@@ -15,7 +15,8 @@ An inverse system indexed by a preorder `ι` is a functor `F : ιᵒᵖ ⥤ C`; 
 is `F.map (homOfLE h).op : F.obj (op j) ⟶ F.obj (op i)`. Towers are the case `ι = ℕ`. This file
 records two facts used to manipulate transitions without unfolding the index category: composite
 transitions compose, and the transitions out of two equal terms of a product agree, which absorbs
-index arithmetic such as `n + 1 + k = n + (k + 1)`.
+index arithmetic such as `n + 1 + k = n + (k + 1)`. For towers, it also records that composite
+transitions of a tower with epimorphic transitions are epimorphisms.
 
 ## Main declarations
 
@@ -23,6 +24,8 @@ index arithmetic such as `n + 1 + k = n + (k + 1)`.
 * `CategoryTheory.Functor.π_comp_map_homOfLE_op_congr`: a projection from the product of the
   terms followed by a transition depends only on the index of the projection, not on how it is
   written.
+* `CategoryTheory.Functor.epi_map_homOfLE_op`: the composite transitions of a tower with
+  epimorphic transitions are epimorphisms.
 -/
 
 public section
@@ -51,6 +54,16 @@ lemma π_comp_map_homOfLE_op_congr [HasProduct fun i : ι ↦ F.obj (op i)] {n i
       Pi.π (fun i : ι ↦ F.obj (op i)) j ≫ F.map (homOfLE hj).op := by
   subst h
   rfl
+
+/-- The composite transitions of a tower with epimorphic transitions are epimorphisms. -/
+lemma epi_map_homOfLE_op {F : ℕᵒᵖ ⥤ C} (hF : ∀ n, Epi (F.map (homOfLE (Nat.le_succ n)).op))
+    {n k : ℕ} (h : n ≤ k) : Epi (F.map (homOfLE h).op) := by
+  induction k, h using Nat.le_induction with
+  | base => simpa using (inferInstance : Epi (𝟙 (F.obj (op n))))
+  | succ k hnk ih =>
+    rw [← F.map_homOfLE_op_comp_map_homOfLE_op hnk (Nat.le_succ k)]
+    have := hF k
+    exact epi_comp _ _
 
 end Functor
 

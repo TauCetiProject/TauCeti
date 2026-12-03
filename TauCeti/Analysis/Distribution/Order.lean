@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Distribution.Distribution
 import Mathlib.Analysis.LocallyConvex.Barrelled
+import TauCeti.Analysis.Distribution.TestFunction.Basic
 import TauCeti.Analysis.Distribution.TestFunction.Frechet
 
 /-!
@@ -79,9 +80,8 @@ theorem exists_forall_norm_apply_le_of_bddAbove {B : Set 𝓓'^{n}(Ω, F)}
       (fun a ha b hb ↦ by rw [Nat.mono_cast.map_max]; exact max_le ha hb)
       fun i hi ↦ (Finset.mem_filter.1 hi).2
   let ψ : 𝓓^{n}_{K}(E, ℝ) := .of_support_subset φ.contDiff ((subset_tsupport _).trans hφ)
-  have hψ : ofSupportedInCLM ℝ hK ψ = φ := by
-    ext y
-    simp [ψ]
+  have hψ : ofSupportedInCLM ℝ hK ψ = φ :=
+    ofSupportedInCLM_of_support_subset ℝ hK φ _
   -- `T' T ψ` is `T (ofSupportedInCLM ℝ hK ψ)` by the definitions of `T'` and of composition; the
   -- distribution `T` is used as a continuous linear map through the type synonym `→L_c[ℝ]`, so
   -- `ContinuousLinearMap.comp_apply` does not fire syntactically and the step is closed by `rfl`.
