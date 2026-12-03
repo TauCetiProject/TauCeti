@@ -49,16 +49,16 @@ def minusSimplex : AugmentedSimplexCategoryᵒᵖ ⥤ (minus ⟶ minus) :=
     (fun X ↦ swapPath (plusSimplex.obj X.unop))
     (fun X ↦ eqToIso (by simp [Functor.comp_obj]))
 
+/-- The object-copy comparison between the reversed positive realization and `minusSimplex`. -/
+def minusSimplexIso : plusSimplex.op ⋙ (dualHom plus plus).leftOp ≅ minusSimplex :=
+  Functor.isoCopyObj _ _ _
+
 /-- Every cell between negative endopaths is realized by an opposite augmented simplex map. -/
 instance : minusSimplex.Full := by
   have : (dualHom plus plus).Full := by
     rw [← homDuality_functor plus plus]
     exact (homDuality plus plus).toEquivalence.full_functor
-  apply Functor.Full.of_iso (F := plusSimplex.op ⋙ (dualHom plus plus).leftOp)
-  -- Use the defining object-copy comparison, keeping the chosen path boundaries.
-  exact (plusSimplex.op ⋙ (dualHom plus plus).leftOp).isoCopyObj
-    (fun X ↦ swapPath (plusSimplex.obj X.unop))
-    (fun X ↦ eqToIso (by simp [Functor.comp_obj]))
+  exact Functor.Full.of_iso (F := plusSimplex.op ⋙ (dualHom plus plus).leftOp) minusSimplexIso
 
 /-- The negative realization exchanges the arrows of the positive realization. -/
 theorem minusSimplex_obj (X : AugmentedSimplexCategoryᵒᵖ) :
