@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.GaugeModuli.RelationModel.GenusOne
 import TauCeti.GroupTheory.GroupAction.ConjAct
+import TauCeti.Topology.Algebra.GroupAction.Quotient
 
 /-!
 # The one-handle model of the twisted `SU(r)` representation model
@@ -40,9 +41,10 @@ each fibre of the incoming map is a copy of `SU(r)`. At genus one, where `relati
 a point, the whole handle model is homeomorphic to `SU(r)`; for `r = 2` this is `SU(2)`, a
 three-sphere, embedded by the outgoing map in the genus-two moduli.
 
-Over the handle model, the framings of the two ends agree: the pullbacks along the two end maps of
-the orbit maps `relationSet r ζ (g + 1) → relationModuli r ζ (g + 1)` and
-`relationSet r ζ g → relationModuli r ζ g` are both homeomorphic to `relationSet r ζ g × SU(r)`,
+Over the handle model, the framings of the two ends agree. The pullback along the outgoing end map
+of the orbit map `relationSet r ζ (g + 1) → relationModuli r ζ (g + 1)` is homeomorphic to
+`relationSet r ζ g × SU(r)` for every `ζ`. When `ζ` is a primitive `r`-th root of unity, so is the
+pullback along the incoming end map of the orbit map `relationSet r ζ g → relationModuli r ζ g`,
 and the resulting comparison restricts a framing of the outgoing surface to its first `g` pairs of
 holonomies.
 
@@ -209,14 +211,11 @@ theorem handleModuliOutgoing_mk
 
 /-- The incoming end map is continuous. -/
 theorem continuous_handleModuliIncoming : Continuous (handleModuliIncoming r ζ g) :=
-  isQuotientMap_quotient_mk'.continuous_iff.2 <|
-    (continuous_quot_mk.comp continuous_fst).congr fun p => (handleModuliIncoming_mk p).symm
+  MulActionHom.continuous_orbitRelQuotientMap _ continuous_fst
 
 /-- The outgoing end map is continuous. -/
 theorem continuous_handleModuliOutgoing : Continuous (handleModuliOutgoing r ζ g) :=
-  isQuotientMap_quotient_mk'.continuous_iff.2 <|
-    (continuous_quot_mk.comp continuous_handleExtend).congr fun p =>
-      (handleModuliOutgoing_mk p).symm
+  MulActionHom.continuous_orbitRelQuotientMap _ continuous_handleExtend
 
 /-- Every class of the incoming surface extends across the handle, for instance with handle
 holonomy `C = 1`. -/
