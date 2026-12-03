@@ -6,12 +6,13 @@ Authors: Tau Ceti contributors
 module
 
 public import TauCeti.Probability.LovaszLocalLemma.DependencyDigraph
+public import TauCeti.Probability.Independence.DisjointBlocks
 
 /-!
 # Dependency digraph of the variable model
 
 `dependencyNbhd` joins distinct events that share a variable.
-`isDependencyDigraph_dependencyNbhd` uses `indep_iSup_of_disjoint` to show these neighborhoods
+`isDependencyDigraph_dependencyNbhd` uses `indep_blockSigma_of_disjoint` to show these neighborhoods
 give an `IsDependencyDigraph` when the variables are jointly independent.
 
 ## References
@@ -34,7 +35,8 @@ noncomputable def dependencyNbhd {ι V : Type*} [Finite ι] (vbl : ι → Finset
   ({j | j ≠ i ∧ ¬ Disjoint (vbl i) (vbl j)} : Set ι).toFinite.toFinset
 
 /-- An index `j` is a neighbor of `i` exactly when they are distinct and share a variable. -/
-@[simp] theorem mem_dependencyNbhd {ι V : Type*} [Finite ι] {vbl : ι → Finset V} {i j : ι} :
+@[simp] theorem dependencyNbhd_mem_iff {ι V : Type*} [Finite ι]
+    {vbl : ι → Finset V} {i j : ι} :
     j ∈ dependencyNbhd vbl i ↔ j ≠ i ∧ ¬ Disjoint (vbl i) (vbl j) := by
   rw [dependencyNbhd, Set.Finite.mem_toFinset, Set.mem_ofPred_eq]
 
@@ -44,28 +46,25 @@ variable gives a dependency digraph (Moser–Tardos, §1, p. 2; Zhao, Setup 6.1.
 theorem isDependencyDigraph_dependencyNbhd {Ω ι V : Type*} [MeasurableSpace Ω] [Finite ι]
     {μ : Measure Ω} {β : V → Type*} [∀ v, MeasurableSpace (β v)] {X : ∀ v, Ω → β v}
     {vbl : ι → Finset V} {A : ι → Set Ω} (hX : ∀ v, Measurable (X v)) (hind : iIndepFun X μ)
-    (hA : ∀ i, MeasurableSet[⨆ v ∈ vbl i, MeasurableSpace.comap (X v) inferInstance] (A i)) :
+    (hA : ∀ i, MeasurableSet[blockSigma X ↑(vbl i)] (A i)) :
     IsDependencyDigraph μ A (dependencyNbhd vbl) := by
   refine isDependencyDigraph_iff.mpr fun i ↦ ?_
-  let m : V → MeasurableSpace Ω := fun v ↦ MeasurableSpace.comap (X v) inferInstance
   let T : Set V := {v | ∃ j, (j ≠ i ∧ j ∉ dependencyNbhd vbl i) ∧ v ∈ vbl j}
   have hdisj : Disjoint (↑(vbl i) : Set V) T := by
     refine Set.disjoint_left.mpr ?_
     rintro v hv ⟨j, ⟨hji, hj⟩, hvj⟩
     have hd : Disjoint (vbl i) (vbl j) := by
       by_contra hn
-      exact hj (mem_dependencyNbhd.mpr ⟨hji, hn⟩)
+      exact hj (dependencyNbhd_mem_iff.mpr ⟨hji, hn⟩)
     exact Finset.disjoint_left.mp hd hv hvj
-  have hm : iIndep m μ := (iIndepFun_iff_iIndep _ X μ).mp hind
-  have hsup : Indep (⨆ v ∈ vbl i, m v) (⨆ v ∈ T, m v) μ := by
-    simpa only [Finset.mem_coe] using
-      indep_iSup_of_disjoint (fun v ↦ (hX v).comap_le) hm hdisj
+  have hsup : Indep (blockSigma X ↑(vbl i)) (blockSigma X T) μ :=
+    indep_blockSigma_of_disjoint hind hX hdisj
   refine indep_of_indep_of_le hsup (generateFrom_le ?_) (generateFrom_le ?_)
   · rintro s rfl
     exact hA i
   · rintro s ⟨j, hj, rfl⟩
-    have hle : (⨆ v ∈ vbl j, m v) ≤ ⨆ v ∈ T, m v :=
-      biSup_mono fun v hv ↦ ⟨j, hj, hv⟩
+    have hle : blockSigma X ↑(vbl j) ≤ blockSigma X T :=
+      blockSigma_mono (fun v hv ↦ ⟨j, hj, hv⟩)
     exact hle (A j) (hA j)
 
 end TauCeti.Probability
