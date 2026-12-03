@@ -184,30 +184,17 @@ private lemma neg_mul_add_mul_add_nonneg {p q r : ℝ} (hr : r ≤ 0) (hp : r �
         (mul_nonneg (neg_nonneg.2 hp0) (neg_nonneg.2 hq0))]
 
 /-- The pinching quantity `(p + q + r) / (-r) - log (-r ρ)` is nondecreasing along the reaction
-ODE where `-r ρ ≥ 1` and `ρ' = 2`: its derivative, written in terms of the derivatives
-`p' = 2 (p² + q r)`, `q' = 2 (q² + p r)` and `r' = 2 (r² + p q)`, is nonnegative. -/
+ODE where `-r ρ ≥ 1` and `ρ' = 2`: with `p' = 2 (p² + q r)`, `q' = 2 (q² + p r)` and
+`r' = 2 (r² + p q)`, its derivative simplifies to
+`2 (-r) + 2 ((-r) (p² + p q + q²) + p q (p + q)) / (-r)² - 2 / ρ`, which is nonnegative. -/
 private lemma pinching_deriv_nonneg {p q r ρ : ℝ} (hr : r < 0) (hp : r ≤ p) (hq : r ≤ q)
     (hρ : 0 < ρ) (h1 : 1 ≤ -r * ρ) :
-    0 ≤ ((2 * (p ^ 2 + q * r) + 2 * (q ^ 2 + p * r) + 2 * (r ^ 2 + p * q)) * -r -
-        (p + q + r) * -(2 * (r ^ 2 + p * q))) / (-r) ^ 2 -
-      (-(2 * (r ^ 2 + p * q)) * ρ + -r * 2) / (-r * ρ) := by
-  have hx : 0 < -r := neg_pos.2 hr
-  have hr0 : r ≠ 0 := hr.ne
-  have hρ0 : ρ ≠ 0 := hρ.ne'
-  set E := -r * (p ^ 2 + p * q + q ^ 2) + p * q * (p + q)
-  have hE : 0 ≤ E := neg_mul_add_mul_add_nonneg hr.le hp hq
-  have hexp : ((2 * (p ^ 2 + q * r) + 2 * (q ^ 2 + p * r) + 2 * (r ^ 2 + p * q)) * -r -
-        (p + q + r) * -(2 * (r ^ 2 + p * q))) / (-r) ^ 2 -
-      (-(2 * (r ^ 2 + p * q)) * ρ + -r * 2) / (-r * ρ) =
-      2 * (-r) + 2 * (E / (-r) ^ 2) - 2 / ρ := by
-    simp only [E]
-    field_simp
-    ring
+    0 ≤ 2 * (-r) + 2 * ((-r * (p ^ 2 + p * q + q ^ 2) + p * q * (p + q)) / (-r) ^ 2) - 2 / ρ := by
+  have hE : 0 ≤ (-r * (p ^ 2 + p * q + q ^ 2) + p * q * (p + q)) / (-r) ^ 2 :=
+    div_nonneg (neg_mul_add_mul_add_nonneg hr.le hp hq) (sq_nonneg _)
   have hρ' : 2 / ρ ≤ 2 * -r := by
     rw [div_le_iff₀ hρ]
     linarith
-  rw [hexp]
-  have : 0 ≤ E / (-r) ^ 2 := by positivity
   linarith
 
 /-- The time scale `K⁻¹ + 2 (s - a)` of the Hamilton–Ivey estimate is positive from time `a`
@@ -266,9 +253,14 @@ private lemma monotoneOn_pinching (h : IsReactionEigenvalueSolution κ₁ κ₂ 
     have hρ : HasDerivAt (fun s ↦ K⁻¹ + 2 * (s - a)) 2 s :=
       ((((hasDerivAt_id' s).sub_const a).const_mul 2).const_add K⁻¹).congr_deriv (mul_one 2)
     have hle := h.three_le_of_mem_Icc h₁ h₂ hsI
-    exact ⟨_, (((h1.add h2).add h3).div h3.neg (hxpos s hsJ).ne').sub
-      ((h3.neg.mul hρ).log (hfpos s hsJ).ne'), pinching_deriv_nonneg (neg_pos.1 (hxpos s hsJ))
-        hle.1 hle.2 (hρpos s hsJ) (hf s hsJ)⟩
+    have hr0 : κ₃ s ≠ 0 := neg_ne_zero.1 (hxpos s hsJ).ne'
+    have hρ0 : K⁻¹ + 2 * (s - a) ≠ 0 := (hρpos s hsJ).ne'
+    exact ⟨_, ((((h1.add h2).add h3).div h3.neg (hxpos s hsJ).ne').sub
+      ((h3.neg.mul hρ).log (hfpos s hsJ).ne')).congr_deriv (by
+        simp only [Pi.neg_apply, Pi.add_apply, Pi.mul_apply]
+        generalize K⁻¹ + 2 * (s - a) = ρ at hρ0 ⊢
+        field_simp; ring),
+      pinching_deriv_nonneg (neg_pos.1 (hxpos s hsJ)) hle.1 hle.2 (hρpos s hsJ) (hf s hsJ)⟩
   choose! g' hg' hg'0 using hderiv
   refine monotoneOn_of_hasDerivWithinAt_nonneg (f' := g') (convex_Icc t₀ t) hcont
     (fun s hs ↦ ?_) (fun s hs ↦ ?_) <;> rw [interior_Icc] at hs
