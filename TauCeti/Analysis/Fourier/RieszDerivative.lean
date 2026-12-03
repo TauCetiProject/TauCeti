@@ -36,8 +36,9 @@ noncomputable def rieszDeriv (f : 𝓢(E, ℂ)) (s : ℝ) : E → ℂ :=
   𝓕⁻ (fun ξ ↦ (2 * Real.pi * ‖ξ‖) ^ s • 𝓕 f ξ)
 
 /-- Evaluating the Riesz derivative at `x` evaluates the inverse Fourier transform of the
-weighted transform at `x`. -/
-@[simp] theorem rieszDeriv_apply (f : 𝓢(E, ℂ)) (s : ℝ) (x : E) :
+weighted transform at `x`. This theorem must stay out of the simp set so simplification preserves
+the operator instead of expanding every application into the Fourier integral. -/
+theorem rieszDeriv_apply (f : 𝓢(E, ℂ)) (s : ℝ) (x : E) :
     f.rieszDeriv s x = 𝓕⁻ (fun ξ ↦ (2 * Real.pi * ‖ξ‖) ^ s • 𝓕 f ξ) x := by
   rw [rieszDeriv]
 
