@@ -30,6 +30,7 @@ transforms by the same congruence. For a symmetric complex matrix `Ω`, the imag
   `O Oᵀ = 1` as a complex matrix.
 * `Matrix.map_ofReal_mem_unitaryGroup`: an orthogonal real matrix is unitary.
 * `Matrix.IsHermitian.map_ofReal`: a real symmetric matrix is Hermitian.
+* `Matrix.IsHermitian.map_re_map_ofReal`: a Hermitian symmetric complex matrix is real.
 * `Matrix.map_im_map_ofReal_of_transpose_eq`: for a symmetric complex matrix `Ω`, the complex
   matrix of `Im Ω` is `(Ω - Ωᴴ) / 2i`.
 * `Matrix.map_ofReal_mul`, `Matrix.map_ofReal_mulVec`, `Matrix.map_ofReal_one`,
@@ -82,6 +83,13 @@ theorem map_ofReal_mem_unitaryGroup [Fintype n] [DecidableEq n] {O : Matrix n n 
 theorem IsHermitian.map_ofReal {A : Matrix n n ℝ} (hA : A.IsHermitian) :
     (A.map ((↑) : ℝ → ℂ)).IsHermitian :=
   hA.map _ fun _ ↦ by simp
+
+/-- A Hermitian complex matrix that is also symmetric has real entries: it is the complex matrix
+of its real part. -/
+theorem IsHermitian.map_re_map_ofReal {A : Matrix n n ℂ} (hA : A.IsHermitian) (hT : Aᵀ = A) :
+    (A.map Complex.re).map ((↑) : ℝ → ℂ) = A := by
+  ext i j
+  exact Complex.conj_eq_iff_re.1 ((hA.apply j i).trans (congrFun (congrFun hT i) j))
 
 /-- For a symmetric complex matrix `Ω`, the complex matrix of `Im Ω` is `(Ω - Ωᴴ) / 2i`. -/
 theorem map_im_map_ofReal_of_transpose_eq {Ω : Matrix n n ℂ} (h : Ωᵀ = Ω) :

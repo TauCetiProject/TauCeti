@@ -43,16 +43,15 @@ compact subsets of the plane minus the punctures and cylindrical on the ends.
 `Hout` are nondegenerate, the end loops of `v` converge to a single orbit along the whole end, not
 only along a sequence of heights: the loops `t ↦ v(c τ₀ i + a τ₀ i φ₀(s + i t))` converge as
 `s → ∞` to an orbit of `H i`, and the loops `t ↦ v(φ_∞(-s + i t))` to an orbit of `Hout`. For
-this the data are taken one degree smoother: the Hamiltonians `C⁴`, so that for `L > 4` the
-Hamiltonian vector fields of the family are `C³` in the charts of `M`
-(`TauCeti.Floer.contMDiffAt_uncurry_associativityPerturbation_apply`), and the structures `C³` in
-the charts. Then the `C¹` limit is `C³` off `Z` and the punctures by elliptic regularity, and the
-whole-end theorem for spheres with moving input ends
+this the data are taken one degree smoother: the Hamiltonians `C⁴` and the structures `C³` in the
+charts of `M`. Then the whole-end theorem for spheres with moving input ends
 (`exists_mem_periodicSolutions_tendstoUniformly_atTop_of_floer_of_movingEnds`, in
 `TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.MovingEnds.Closed`) applies.
 
-The bubbles at the points of `Z`, the convergence of the ends of the sequence to the Floer
-cylinders breaking off there, and the long-neck ends `L → ∞` are not treated here.
+The bubbles at the points of `Z` are in
+`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Associativity.Bubble`. The convergence
+of the ends of the sequence to the Floer cylinders breaking off there, and the long-neck ends
+`L → ∞`, are not treated here.
 
 ## Main results
 
@@ -174,8 +173,8 @@ theorem exists_mem_periodicSolutions_tendstoUniformly_of_floer_associativityPert
       Real.smoothTransition.one_of_one_le (by linarith), one_mul]
 
 /-- **A Floer solution of the associativity family converges along each whole end to a
-nondegenerate orbit.** Let `ω` be a nondegenerate two-form on a closed manifold `M`, let `L > 4`
-and `τ ∈ ℝ`, and let the Hamiltonians `H i`, `Hout`, `G` and `G'` be period-one and `C⁴`, with all
+nondegenerate orbit.** Let `ω` be a nondegenerate two-form on a closed manifold `M`, let `L > 2`
+and `τ ∈ ℝ`, and let the Hamiltonians `H i` and `Hout` be period-one and `C⁴`, with all
 `1`-periodic orbits of `H i` and of `Hout` nondegenerate. Let `Z` be a finite set, and let `J(z, x)`
 be structures `C³` in the charts of `M` over the plane minus `Z` and the punctures
 `c i = associativityCenter f τ i`, `f = e^{-2πL} / 4`, uniformly tame with respect to `e` over every
@@ -192,16 +191,14 @@ pointwise in `M` and uniformly after applying `e`. -/
 theorem exists_mem_periodicSolutions_tendstoUniformly_atTop_of_floer_associativityPerturbation
     (hω : ω.IsNondegenerate) (hH : ∀ i, Periodic (H i) 1)
     (hHs : ∀ i, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 4 (uncurry (H i))) (hHout : Periodic Hout 1)
-    (hHouts : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 4 (uncurry Hout)) (hG : Periodic G 1)
-    (hGs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 4 (uncurry G)) (hG' : Periodic G' 1)
-    (hG's : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 4 (uncurry G'))
+    (hHouts : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 4 (uncurry Hout))
     (hnd : ∀ i, ∀ y ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H i t)) 1,
       IsNondegenerateFixedPt I
         (timeDependentFlowOf (fun t ↦ ω.hamiltonianVectorField (H i t)) 0 1) (y 0))
     (hndout : ∀ y ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (Hout t)) 1,
       IsNondegenerateFixedPt I
         (timeDependentFlowOf (fun t ↦ ω.hamiltonianVectorField (Hout t)) 0 1) (y 0))
-    (hL : 4 < L) (τ : ℝ) {Z : Finset (ℝ × ℝ)}
+    (hL : 2 < L) (τ : ℝ) {Z : Finset (ℝ × ℝ)}
     {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
     (hJ : ∀ α, ContDiffOn ℝ 3 (almostComplexInChartAt I α J)
       (({z : ℝ × ℝ | ∀ i, equivRealProdCLM.symm z ≠
@@ -245,32 +242,18 @@ theorem exists_mem_periodicSolutions_tendstoUniformly_atTop_of_floer_associativi
     ∃ y ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (Hout t)) 1,
       TendstoUniformly (fun s t ↦ e (v (endChart .inf (-s, t)))) (e ∘ y) atTop ∧
       ∀ t, Tendsto (fun s ↦ v (endChart .inf (-s, t))) atTop (𝓝 (y t)) := by
-  set f := Real.exp (-(2 * π * L)) / 4
-  -- Off the punctures the family is `C⁴` jointly in the parameter, the domain point and the target
-  -- point, so the Hamiltonian vector fields of its member at `τ` are `C³` in every chart.
-  have hX (w : ℂ) (α : M) : ContDiffOn ℝ 3 (ω.hamiltonianVectorFieldInChartAt α
-      fun z x ↦ associativityPerturbation H Hout G G' L τ (equivRealProdCLM.symm z) x w)
-      (({z : ℝ × ℝ | ∀ i, equivRealProdCLM.symm z ≠ associativityCenter f τ i} \ ↑Z) ×ˢ
-        (extChartAt I α).target) :=
-    contDiffOn_hamiltonianVectorFieldInChartAt_of_uncurry
-      (K := fun τ z x ↦ associativityPerturbation H Hout G G' L τ (equivRealProdCLM.symm z) x w)
-      (hω.contDiffOn_hamiltonianVectorFieldInChartAt (n := 3)
-        (U := {q : ℝ × (ℝ × ℝ) | ∀ i, equivRealProdCLM.symm q.2 ≠ associativityCenter f q.1 i})
-        (fun q hq x ↦ contMDiffAt_uncurry_associativityPerturbation_apply hH hHs hHout hHouts hG
-          hGs hG' hG's hL w hq x) α) fun q hq ↦ ⟨hq.1.1, hq.2⟩
   -- Beyond the height `max T₀ 2`, the family is `H_i(t) dt` on the input end `i` and `Hout(t) dt`
   -- on the output end, and the structures are the end structures.
   have h2 : (2 : ℝ) ≤ max T₀ 2 := le_max_right _ _
   refine hω.exists_mem_periodicSolutions_tendstoUniformly_atTop_of_floer_of_movingEnds
     (associativityScale_ne_zero_and_pairwise_add_le_norm_sub_and_norm_add_le (L := L)
       (by linarith) τ).1 (T₀ := max T₀ 2) (fun i z x w hz ↦ ?_) (fun z x w hz ↦ ?_) hH
-    (fun i ↦ (hHs i).of_le (by norm_num)) hHout (hHouts.of_le (by norm_num)) hnd hndout hJ (hX 1)
-    (hX Complex.I) (fun i s t x hs ↦ hJe i s t x ((le_max_left _ _).trans hs))
+    hHs hHout hHouts hnd hndout hJ (fun i s t x hs ↦ hJe i s t x ((le_max_left _ _).trans hs))
     (fun s t x hs ↦ hJe' s t x ((le_max_left _ _).trans hs)) hJc he he_inj hde hv hfloer hE
-  · rw [associativityPerturbation_cylindricalEndLift_of_pos (by linarith) τ (hH i) (by linarith) x
-      w, Real.smoothTransition.one_of_one_le (by linarith), one_mul]
-  · rw [associativityPerturbation_cylindricalEndLift_inf_of_le (by linarith) τ hHout (by linarith)
-      x w, Real.smoothTransition.one_of_one_le (by linarith), one_mul]
+  · rw [associativityPerturbation_cylindricalEndLift_of_pos hL τ (hH i) (by linarith) x w,
+      Real.smoothTransition.one_of_one_le (by linarith), one_mul]
+  · rw [associativityPerturbation_cylindricalEndLift_inf_of_le hL τ hHout (by linarith) x w,
+      Real.smoothTransition.one_of_one_le (by linarith), one_mul]
 
 /-- **The limit of the associativity family breaks off a periodic orbit at each end.** Under the
 hypotheses of the energy theorem for the associativity family in a closed manifold
@@ -444,7 +427,7 @@ theorem exists_pos_forall_mem_periodicSolutions_tendstoUniformly_subseq_associat
 /-- **The limit of the associativity family converges along each whole end to a nondegenerate
 orbit.** Under the hypotheses of
 `exists_pos_forall_mem_periodicSolutions_tendstoUniformly_subseq_associativityPerturbation`, with
-the Hamiltonians `H i`, `Hout`, `G` and `G'` of class `C⁴`, the structures `C³` in the charts of `M`
+the Hamiltonians `H i` and `Hout` of class `C⁴`, the structures `C³` in the charts of `M`
 jointly in the parameter and the domain point, and every `1`-periodic orbit of every `H i` and of
 `Hout` nondegenerate, there is a threshold `δ > 0` such that every sequence of solutions as there
 has a subsequence with all the conclusions of the energy theorem for the family
@@ -460,8 +443,8 @@ theorem
     (hω : ω.IsNondegenerate) (hH : ∀ i, Periodic (H i) 1)
     (hHs : ∀ i, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 4 (uncurry (H i))) (hHout : Periodic Hout 1)
     (hHouts : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 4 (uncurry Hout)) (hG : Periodic G 1)
-    (hGs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 4 (uncurry G)) (hG' : Periodic G' 1)
-    (hG's : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 4 (uncurry G')) {B : Fin 3 → ℝ}
+    (hGs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry G)) (hG' : Periodic G' 1)
+    (hG's : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry G')) {B : Fin 3 → ℝ}
     {Bout BG BG' : ℝ} (hB : ∀ i t x, |H i t x| ≤ B i) (hBout : ∀ t x, |Hout t x| ≤ Bout)
     (hBG : ∀ t x, |G t x| ≤ BG) (hBG' : ∀ t x, |G' t x| ≤ BG') (hL : 4 < L) {C : Set ℝ}
     (hC : IsCompact C) {J : ℝ → ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
@@ -596,8 +579,8 @@ theorem
           ∀ t, Tendsto (fun s ↦ v (endChart .inf (-s, t))) atTop (𝓝 (y t)) := by
   obtain ⟨δ, hδ, h⟩ :=
     hω.exists_pos_forall_tendsto_setIntegral_and_setIntegral_add_sum_le_associativityPerturbation
-      hH (fun i ↦ (hHs i).of_le (by norm_num)) hHout (hHouts.of_le (by norm_num)) hG
-      (hGs.of_le (by norm_num)) hG' (hG's.of_le (by norm_num)) hB hBout hBG hBG' hL hC hW hCW
+      hH (fun i ↦ (hHs i).of_le (by norm_num)) hHout (hHouts.of_le (by norm_num)) hG hGs hG' hG's
+      hB hBout hBG hBG' hL hC hW hCW
       (fun α ↦ (hJ α).of_le (by norm_num)) hJt hJc hJe hJe' he he_inj
   refine ⟨δ, hδ, fun τ u x xout A hτC hu hfl hx hxout hint hint' hA ↦ ?_⟩
   obtain ⟨φ, hφ, τ₀, hτ₀, hτφ, Z, v, m, hZ, hconc, hv, hconv, hpt, hder, hvfl, hvint, hm, hmass,
@@ -623,7 +606,7 @@ theorem
       exact ⟨hτ₀, (hQS hz).1⟩)
     exact ⟨κ, hκ, fun z hz ↦ hκQ (τ₀, z) ⟨rfl, hz⟩⟩
   exact exists_mem_periodicSolutions_tendstoUniformly_atTop_of_floer_associativityPerturbation hω hH
-    hHs hHout hHouts hG hGs hG' hG's hnd hndout hL τ₀ hJ₀ (hJe τ₀ hτ₀) (hJe' τ₀ hτ₀) hJc₀ he he_inj
+    hHs hHout hHouts hnd hndout (by linarith) τ₀ hJ₀ (hJe τ₀ hτ₀) (hJe' τ₀ hτ₀) hJc₀ he he_inj
     hde hv hvfl hvint
 
 end TauCeti.SmoothTwoForm.IsNondegenerate
