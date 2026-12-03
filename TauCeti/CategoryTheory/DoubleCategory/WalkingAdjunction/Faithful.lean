@@ -44,30 +44,25 @@ private theorem plusSimplex_map_δ_zero_heq :
       (SimplexCategory.δ (0 : Fin 2)) ≍ (f ≫ g) ◁ unit := by
   rw [plusSimplex_map_δ]
   refine (resolutionFace_heq_unit 1 0).trans ?_
-  -- Express path powers using the bicategory identities before rewriting whiskering.
+  -- Basic.lean defines the identity 1-cell as Path.nil and composition as Path.comp.
+  -- State the zero power with that identity to preserve the bicategory instance in rewrites.
   have h0 : (f ≫ g).loopPow 0 = 𝟙 plus := Quiver.Path.loopPow_zero _
-  have h1 : (f ≫ g).loopPow 1 = f ≫ g := by
-    rw [Quiver.Path.loopPow_succ, h0]
-    exact Quiver.Path.nil_comp _
-  rw [h0, h1]
+  rw [h0, Quiver.Path.loopPow_one]
   simp only [whiskerRight_id, Strict.rightUnitor_eqToIso, eqToIso.hom, eqToIso.inv,
     eqToHom_comp_heq_iff, comp_eqToHom_heq_iff]
-  rfl
+  exact HEq.rfl
 
 private theorem plusSimplex_map_δ_one_heq :
     plusSimplex.map (X := .of ⦋0⦌) (Y := .of ⦋1⦌)
       (SimplexCategory.δ (1 : Fin 2)) ≍ unit ▷ (f ≫ g) := by
   rw [plusSimplex_map_δ]
   refine (resolutionFace_heq_unit 0 1).trans ?_
-  -- Express path powers using the bicategory identities before rewriting whiskering.
+  -- As above, Path.nil is the identity 1-cell by the CategoryStruct definition.
   have h0 : (f ≫ g).loopPow 0 = 𝟙 plus := Quiver.Path.loopPow_zero _
-  have h1 : (f ≫ g).loopPow 1 = f ≫ g := by
-    rw [Quiver.Path.loopPow_succ, h0]
-    exact Quiver.Path.nil_comp _
-  rw [h0, h1, id_whiskerLeft]
+  rw [h0, Quiver.Path.loopPow_one, id_whiskerLeft]
   simp only [comp_whiskerRight, Strict.leftUnitor_eqToIso, eqToIso.hom, eqToIso.inv,
     eqToHom_whiskerRight, eqToHom_comp_heq_iff, comp_eqToHom_heq_iff]
-  rfl
+  exact HEq.rfl
 
 /-- Distinct augmented simplex maps give distinct presented cells of the walking
 adjunction, including maps with empty source. -/
