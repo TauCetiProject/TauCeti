@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Probability.Distributions.Gaussian.Real
 import TauCeti.Probability.Distributions.Gaussian.Basic
+import TauCeti.Probability.Distributions.Gaussian.PDF
 import TauCeti.Probability.Distributions.Gaussian.PolynomialMemLp
 
 /-!
@@ -21,7 +22,7 @@ For a real Gaussian law the function `x (x - k)⁺` is integrable, and for the s
 * `TauCeti.Probability.integral_mul_max_sub_gaussianReal`: `∫ x (x - k)⁺ dΦ(x) = P(X > k)` for
   the standard Gaussian law `Φ`.
 
-Adapted from the user's project `lean-CKSD` (`https://github.com/bjbraams/lean-CKSD`), file
+Adapted from the project `lean-CKSD` (`https://github.com/bjbraams/lean-CKSD`), file
 `CKSD/Asymptotics/Robustness.lean`.
 -/
 
@@ -85,10 +86,7 @@ theorem integral_mul_max_sub_gaussianReal (k : ℝ) :
       (tendsto_zero_of_hasDerivAt_of_integrableOn_Ioi (a := k) (fun x _ ↦ hderiv x)
         hF'int.integrableOn hFint.integrableOn)]
     simp [hF]
-  have hP : (gaussianReal 0 1).real (Ioi k) = ∫ x in Ioi k, p x := by
-    rw [measureReal_def, gaussianReal_apply_eq_integral 0 one_ne_zero,
-      ENNReal.toReal_ofReal (setIntegral_nonneg measurableSet_Ioi
-        fun x _ ↦ gaussianPDFReal_nonneg _ _ x)]
+  have hP := measureReal_gaussianReal_eq_setIntegral 0 one_ne_zero (Ioi k)
   rw [hP, integral_gaussianReal_eq_integral_smul one_ne_zero,
     ← setIntegral_eq_integral_of_forall_compl_eq_zero (s := Ioi k)]
   · calc ∫ x in Ioi k, p x • (x * max (x - k) 0) = ∫ x in Ioi k, (F' x + p x) := by

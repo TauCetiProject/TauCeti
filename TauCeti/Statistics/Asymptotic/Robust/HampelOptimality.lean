@@ -8,6 +8,8 @@ module
 public import Mathlib.Probability.CDF
 public import Mathlib.Probability.Distributions.Gaussian.Real
 public import TauCeti.Statistics.Estimation.HuberScore
+import TauCeti.MeasureTheory.Function.AEStronglyMeasurable
+import TauCeti.Probability.Cdf
 import TauCeti.Probability.Distributions.Gaussian.Cdf
 import TauCeti.Probability.Distributions.Gaussian.Moments
 import TauCeti.Probability.Distributions.Gaussian.PositivePart
@@ -35,7 +37,7 @@ the excess over the minimum is at least `(φ - ψₖ / a)²`.
 * `TauCeti.integral_sq_huberScore_le_of_abs_le`: Hampel's optimality of the Huber score, with
   almost-everywhere uniqueness of the minimizer.
 
-The computation of `∫ x ψₖ dΦ` and the inequality are adapted from the user's project `lean-CKSD`
+The computation of `∫ x ψₖ dΦ` and the inequality are adapted from the project `lean-CKSD`
 (`https://github.com/bjbraams/lean-CKSD`), file `CKSD/Asymptotics/Robustness.lean`
 (`integral_mul_huberScore_gaussianReal`, `integral_huberScore_sq_le`).
 -/
@@ -82,13 +84,13 @@ theorem integral_mul_huberScore_gaussianReal {k : ℝ} (hk : 0 ≤ k) :
   rw [integral_sub (f := fun x ↦ x ^ 2 - x * max (x - k) 0)
     (g := fun x ↦ -x * max (-x - k) 0) (h2.sub hA) hB, integral_sub h2 hA, hBint,
     Probability.integral_mul_max_sub_gaussianReal, Probability.integral_sq_gaussianReal,
-    cdf_eq_real, ← compl_Iic, measureReal_compl measurableSet_Iic]
-  simp only [NNReal.coe_one, sq, zero_mul, add_zero, probReal_univ]
+    Measure.measureReal_Ioi_eq_one_sub_cdf]
+  simp only [NNReal.coe_one, sq, zero_mul, add_zero]
   ring
 
 /-- The pointwise Lagrangian inequality behind Hampel's optimality: for `a ≥ 0` and `|y| ≤ k / a`,
 with `ψ = ψₖ(x) / a`, `y² ≥ ψ² + 2 (x y - x ψ) / a + (y - ψ)²`. -/
-theorem sq_huberScore_div_add_le {k a y : ℝ} (ha : 0 ≤ a) (hy : |y| ≤ k / a) (x : ℝ) :
+private theorem sq_huberScore_div_add_le {k a y : ℝ} (ha : 0 ≤ a) (hy : |y| ≤ k / a) (x : ℝ) :
     (huberScore k x / a) ^ 2 + 2 / a * (x * y - x * (huberScore k x / a)) +
       (y - huberScore k x / a) ^ 2 ≤ y ^ 2 := by
   rcases ha.eq_or_lt with rfl | ha
@@ -96,7 +98,7 @@ theorem sq_huberScore_div_add_le {k a y : ℝ} (ha : 0 ≤ a) (hy : |y| ≤ k / 
   have hay : |a * y| ≤ k := by
     rw [abs_mul, abs_of_pos ha]
     exact (le_div_iff₀' ha).1 hy
-  have key := huberScore_sub_mul_sub_self_nonneg hay x
+  have key := sub_huberScore_mul_huberScore_sub_nonneg hay x
   have hid : y ^ 2 - ((huberScore k x / a) ^ 2 + 2 / a * (x * y - x * (huberScore k x / a)) +
       (y - huberScore k x / a) ^ 2) =
       2 * ((a * y - huberScore k x) * (huberScore k x - x)) / a ^ 2 := by
@@ -115,20 +117,12 @@ theorem integral_sq_huberScore_div_le_of_abs_le {μ : Measure ℝ} [IsFiniteMeas
     ∫ x, (huberScore k x / a) ^ 2 ∂μ ≤ ∫ x, φ x ^ 2 ∂μ ∧
       (∫ x, φ x ^ 2 ∂μ = ∫ x, (huberScore k x / a) ^ 2 ∂μ →
         φ =ᵐ[μ] fun x ↦ huberScore k x / a) := by
-  have hint {f : ℝ → ℝ} {c : ℝ} (hc : c ≠ 0) (h : ∫ x, f x ∂μ = c) : Integrable f μ := by
-    by_contra hf
-    exact hc (h ▸ integral_undef hf)
-  have hxφ := hint one_ne_zero h1
+  have hxφ := Integrable.of_integral_ne_zero (h1.trans_ne one_ne_zero)
   rcases ha.eq_or_lt with rfl | ha
   · refine absurd h1 ?_
     rw [integral_congr_ae (hb.mono fun x hx ↦ by simp_all : ∀ᵐ x ∂μ, x * φ x = 0), integral_zero]
     exact zero_ne_one
-  have hφm : AEStronglyMeasurable φ μ := by
-    refine ((aestronglyMeasurable_const (b := φ 0)).piecewise
-      (measurableSet_singleton (0 : ℝ)).nullMeasurableSet
-      (measurable_inv.aestronglyMeasurable.mul hxφ.aestronglyMeasurable).restrict).congr
-      (ae_of_all _ fun x ↦ ?_)
-    by_cases hx : x = 0 <;> simp [Set.piecewise, hx]
+  have hφm := hxφ.aestronglyMeasurable.of_id_mul
   have hk : 0 ≤ k := by
     have : (ae μ).NeBot := ae_neBot.2 (by rintro rfl; simp at h1)
     obtain ⟨x, hx⟩ := hb.exists
@@ -144,7 +138,7 @@ theorem integral_sq_huberScore_div_le_of_abs_le {μ : Measure ℝ} [IsFiniteMeas
   have hxψ1 : ∫ x, x * ψ x ∂μ = 1 := by
     simp only [ψ, mul_div_assoc']
     rw [integral_div, hψ, div_self ha.ne']
-  have hxψ := hint one_ne_zero hxψ1
+  have hxψ := Integrable.of_integral_ne_zero (hxψ1.trans_ne one_ne_zero)
   set L : ℝ → ℝ := fun x ↦ ψ x ^ 2 + 2 / a * (x * φ x - x * ψ x)
   have hL : Integrable L μ := hψ2.add ((hxφ.sub hxψ).const_mul _)
   have hLint : ∫ x, L x ∂μ = ∫ x, ψ x ^ 2 ∂μ := by
