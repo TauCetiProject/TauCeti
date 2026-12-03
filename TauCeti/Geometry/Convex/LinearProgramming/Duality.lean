@@ -40,7 +40,9 @@ namespace Matrix
 variable {K I J : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K]
   [Fintype I] [Fintype J]
 
-private theorem exists_dual_of_primal_lower_bound
+/-- If the primal is feasible and every primal cost is at least `L`, there is a dual-feasible
+point with objective value at least `L`. -/
+theorem exists_dual_of_primal_lower_bound
     (A : Matrix I J K) (b : I → K) (c : J → K) (L : K)
     (hfeas : ∃ x, 0 ≤ x ∧ A *ᵥ x = b)
     (hbound : ∀ x, 0 ≤ x → A *ᵥ x = b → L ≤ c ⬝ᵥ x) :
@@ -62,7 +64,9 @@ private theorem exists_dual_of_primal_lower_bound
     rw [dotProduct_neg, dotProduct_comm b z]
     linarith
 
-private theorem exists_primal_of_dual_upper_bound
+/-- If the dual is feasible and every dual objective value is at most `U`, there is a
+primal-feasible point with cost at most `U`. -/
+theorem exists_primal_of_dual_upper_bound
     (A : Matrix I J K) (b : I → K) (c : J → K) (U : K)
     (hfeas : ∃ y, Aᵀ *ᵥ y ≤ c)
     (hbound : ∀ y, Aᵀ *ᵥ y ≤ c → b ⬝ᵥ y ≤ U) :
