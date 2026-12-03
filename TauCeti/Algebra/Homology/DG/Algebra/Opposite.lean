@@ -26,8 +26,6 @@ this file adds the square-zero law.
 ## Main results
 
 * `IsNonUnitalDGAlgebra.gradedOpposite`: the same construction for nonunital DG algebras.
-* `IsDGAlgebra.gradedOpposite_toIsNonUnitalDGAlgebra`: forgetting the unit of the graded
-  opposite agrees with the nonunital graded opposite.
 * `IsDGAlgebra.gradedOpposite`: the Koszul-signed opposite of a differential graded algebra is a
   differential graded algebra.
 
@@ -75,19 +73,6 @@ theorem gradedOpposite (h : IsDGAlgebra G.piece d) :
       (GradedOpposite.differential G d) :=
     h.toIsNonUnitalDGAlgebra.gradedOpposite (decomp := ‹GradedAlgebra G.piece›.toDecomposition)
   exact ⟨ho.map_mem, ho.sq_zero, ho.leibniz⟩
-
-end IsDGAlgebra
-
-namespace IsDGAlgebra
-
-variable {R : Type uR} {A : Type uA} [CommRing R] [Ring A] [Algebra R A]
-  {G : InternalGrading R A ℤ} [GradedAlgebra G.piece] {d : A →ₗ[R] A}
-
-/-- Forgetting the unit of the graded opposite agrees with the nonunital graded opposite. -/
-theorem gradedOpposite_toIsNonUnitalDGAlgebra (h : IsDGAlgebra G.piece d) :
-    h.gradedOpposite.toIsNonUnitalDGAlgebra =
-      h.toIsNonUnitalDGAlgebra.gradedOpposite (decomp := ‹GradedAlgebra G.piece›.toDecomposition) :=
-  Subsingleton.elim _ _
 
 end IsDGAlgebra
 

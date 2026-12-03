@@ -91,9 +91,10 @@ theorem op_unop (G : InternalGrading R A ℤ) (a : GradedOpposite G) : op G (uno
   cases a
   rfl
 
-/-- The equivalence used to transport the ordinary opposite algebra structure.  It applies the
-quadratic sign twist after forgetting that the source has graded-opposite multiplication. -/
-noncomputable abbrev transportEquiv (G : InternalGrading R A ℤ) : GradedOpposite G ≃ Aᵐᵒᵖ :=
+/-- The equivalence used to transport the ordinary opposite algebra structure. It applies the
+quadratic sign twist after forgetting that the source has graded-opposite multiplication.
+Use `transportRingEquiv` for computations in the transported structure. -/
+noncomputable def transportEquiv (G : InternalGrading R A ℤ) : GradedOpposite G ≃ Aᵐᵒᵖ :=
   ({
     toFun := fun x => MulOpposite.op (unop G x)
     invFun := fun x => op G x.unop
@@ -169,20 +170,14 @@ noncomputable instance instAlgebra (G : InternalGrading R A ℤ) : Algebra R (Gr
 /-- The transferred algebra map is inverse transport of the target algebra map. -/
 private theorem algebraMap_eq_transport (G : InternalGrading R A ℤ) (r : R) :
     algebraMap R (GradedOpposite G) r =
-      (transportEquiv G).symm (algebraMap R Aᵐᵒᵖ r) := rfl
+      (transportRingEquiv G).symm (algebraMap R Aᵐᵒᵖ r) := rfl
 
 /-- The transport equivalence is an algebra equivalence to the ordinary opposite. -/
 private noncomputable def transportAlgEquiv (G : InternalGrading R A ℤ) :
     GradedOpposite G ≃ₐ[R] Aᵐᵒᵖ :=
   .ofCommutes (transportRingEquiv G) fun r ↦ by
     rw [algebraMap_eq_transport]
-    exact (transportEquiv G).apply_symm_apply _
-
-/-- The transport algebra equivalence sends a raw opposite element to its quadratic twist. -/
-@[simp]
-private theorem transportAlgEquiv_op (G : InternalGrading R A ℤ) (a : A) :
-    transportAlgEquiv G (op G a) = G.opposite.quadraticTwist (MulOpposite.op a) :=
-  transportRingEquiv_op G a
+    exact (transportRingEquiv G).apply_symm_apply _
 
 /-- The ordinary opposite of the Koszul-signed opposite is canonically equivalent to the
 original algebra.  This is the scalar equivalence which identifies left modules over `A` with
@@ -196,20 +191,22 @@ the graded opposite applies the quadratic twist. -/
 @[simp]
 theorem opAlgEquiv_op_op (G : InternalGrading R A ℤ) (a : A) :
     opAlgEquiv G (MulOpposite.op (op G a)) = G.quadraticTwist a := by
-  -- Unfolding `opComm` exposes the underlying value of the transport equivalence.
-  change MulOpposite.unop (transportAlgEquiv G (op G a)) = _
-  rw [transportAlgEquiv_op, G.unop_quadraticTwist]
-  simp
+  calc
+    opAlgEquiv G (MulOpposite.op (op G a)) =
+        MulOpposite.unop (transportRingEquiv G (op G a)) := by
+      rw [opAlgEquiv, AlgEquiv.opComm_apply_apply, transportAlgEquiv, AlgEquiv.ofCommutes_apply]
+      rw [MulOpposite.unop_op]
+    _ = G.quadraticTwist a := by
+      rw [transportRingEquiv_op, G.unop_quadraticTwist, MulOpposite.unop_op]
 
 /-- The inverse of the scalar equivalence represents `a` by the quadratic twist of `a`, since the
 quadratic twist is an involution. -/
 @[simp]
 theorem opAlgEquiv_symm_apply (G : InternalGrading R A ℤ) (a : A) :
     (opAlgEquiv G).symm a = MulOpposite.op (op G (G.quadraticTwist a)) := by
-  -- The inverse of `opComm` applies inverse transport between ordinary opposites.
-  change MulOpposite.op ((transportRingEquiv G).symm (MulOpposite.op a)) = _
-  rw [transportRingEquiv_symm_apply, G.unop_quadraticTwist]
-  simp
+  apply (opAlgEquiv G).injective
+  rw [AlgEquiv.apply_symm_apply, opAlgEquiv_op_op]
+  exact (G.quadraticTwist_involutive a).symm
 
 end Unital
 
@@ -319,8 +316,8 @@ variable (G : InternalGrading R A ℤ) [SetLike.GradedOne G.piece]
 /-- The unit of the graded opposite is the image of the original unit. -/
 @[simp]
 theorem op_one : op G (1 : A) = 1 := by
-  apply (transportAlgEquiv G).injective
-  rw [map_one, transportAlgEquiv_op,
+  apply (transportRingEquiv G).injective
+  rw [map_one, transportRingEquiv_op,
     G.opposite.quadraticTwist_apply_of_mem (G.op_mem_opposite_piece_iff 0 1 |>.2
       (SetLike.one_mem_graded G.piece))]
   simp
