@@ -12,9 +12,9 @@ public import Mathlib.RingTheory.Localization.BaseChange
 /-!
 # Localization of a product ring at tuples eventually equal to one
 
-Given a filter `l` on an index type `ι` and a family of monoids `B : ι → Type*`, the submonoid
-`Submonoid.eventuallyOne l B` of `∀ i, B i` consists of the tuples `x` such that `∀ᶠ i in l,
-x i = 1`. When each `B i` is a commutative semiring, localizing `∀ i, B i` at
+Given a filter `l` on an index type `ι` and a family `B : ι → Type*` of `MulOneClass`es, the
+submonoid `Submonoid.eventuallyOne l B` of `∀ i, B i` consists of the tuples `x` such that
+`∀ᶠ i in l, x i = 1`. When each `B i` is a commutative semiring, localizing `∀ i, B i` at
 `Submonoid.eventuallyOne l B` produces the filtered reduced product of `B` along `l`: equality,
 vanishing, and divisibility of images of tuples hold in the localization if and only if they hold
 eventually along `l`, and perfectness of each factor `B i` passes directly to the localization
@@ -53,7 +53,7 @@ open Filter TensorProduct
 
 namespace Submonoid
 
-variable {ι : Type*} (l : Filter ι) (B : ι → Type*) [∀ i, Monoid (B i)]
+variable {ι : Type*} (l : Filter ι) (B : ι → Type*) [∀ i, MulOneClass (B i)]
 
 /-- The submonoid of `∀ i, B i` consisting of tuples that are eventually `1` along `l`. -/
 def eventuallyOne : Submonoid (∀ i, B i) where
