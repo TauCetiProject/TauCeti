@@ -158,8 +158,8 @@ theorem toralBinomial_neg_zero (u : K) (y : Y) (m : ℕ) :
     toralBinomial D q u (-y) 0 m = (-1) ^ m * toralBinomial D q u y (m - 1) m := by
   have hx : kUnitsHom D q (.ofAdd (-y)) = (kUnitsHom D q (.ofAdd y))⁻¹ := by
     rw [ofAdd_neg, map_inv]
-  rw [toralBinomial_def, hx, ← laurentEval_invert, invert_toralBinomialPolynomial_zero, map_mul,
-    ← toralBinomial_def]
+  rw [toralBinomial_def, hx, ← laurentEval_invert, invert_toralBinomialPolynomial, map_mul,
+    sub_zero, ← toralBinomial_def]
   simp
 
 /-- The Chevalley involution sends `[K_y; c choose m]_u` to `[K_(-y); c choose m]_u`. -/

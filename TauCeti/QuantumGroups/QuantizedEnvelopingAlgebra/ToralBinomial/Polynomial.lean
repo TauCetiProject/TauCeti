@@ -30,7 +30,7 @@ identities among these polynomials, evaluated at units of `K`-algebras.
 
 * `toralBinomialPolynomial_add_one`: the shift `[T; c+1 choose t+1] = u^(t+1) [T; c choose t+1] +
   u^(t-c) T⁻¹ [T; c choose t]`.
-* `invert_toralBinomialPolynomial_zero`: `[T⁻¹; 0 choose m] = (-1)^m [T; m-1 choose m]`.
+* `invert_toralBinomialPolynomial`: `[T⁻¹; c choose m] = (-1)^m [T; m-1-c choose m]`.
 * `laurentEval_toralBinomialPolynomial_succ`: the value at a unit `x`, one factor at a time, and
   `smul_laurentEval_toralBinomialPolynomial_succ`, the same with the denominator cleared.
 * `laurentEval_mul_toralBinomialPolynomial`: the `q`-Vandermonde identity
@@ -84,20 +84,22 @@ theorem toralBinomialPolynomial_eq_zero_of_lt {u : K} {s m : ℕ} (hs : s < m)
     toralBinomialPolynomial u c m = 0 :=
   prod_eq_zero (mem_range.mpr hs) (by rw [h, inv_zero, map_zero, zero_mul])
 
-/-- The reflection `T ↦ T⁻¹` sends `[T; 0 choose m]` to `(-1)^m [T; m-1 choose m]`. -/
-theorem invert_toralBinomialPolynomial_zero (u : K) (m : ℕ) :
-    invert (toralBinomialPolynomial u 0 m) = (-1) ^ m * toralBinomialPolynomial u (m - 1) m := by
+/-- The reflection `T ↦ T⁻¹` sends `[T; c choose m]` to `(-1)^m [T; m-1-c choose m]`. -/
+theorem invert_toralBinomialPolynomial (u : K) (c : ℤ) (m : ℕ) :
+    invert (toralBinomialPolynomial u c m) =
+      (-1) ^ m * toralBinomialPolynomial u (m - 1 - c) m := by
   rw [toralBinomialPolynomial_eq_C_mul_prod, toralBinomialPolynomial_eq_C_mul_prod, map_mul,
     invert_C, map_prod (invert (R := K)), mul_left_comm]
   congr 1
   have hm : (-1 : K[T;T⁻¹]) ^ m = (-1) ^ #(range m) := by rw [card_range]
   rw [← prod_range_reflect (fun s : ℕ =>
-      C (u ^ ((m : ℤ) - 1 - s)) * T 1 - C (u ^ ((s : ℤ) - (m - 1))) * T (-1)) m, hm, ← prod_neg]
+      C (u ^ ((m : ℤ) - 1 - c - s)) * T 1 - C (u ^ ((s : ℤ) - (m - 1 - c))) * T (-1)) m, hm,
+    ← prod_neg]
   refine prod_congr rfl fun s hs => ?_
   have hs := mem_range.mp hs
-  have h₁ : (m : ℤ) - 1 - ((m - 1 - s : ℕ) : ℤ) = s := by omega
-  have h₂ : ((m - 1 - s : ℕ) : ℤ) - (m - 1) = -s := by omega
-  simp only [h₁, h₂, zero_sub, sub_zero, map_sub, map_mul, invert_C, invert_T, neg_neg]
+  have h₁ : (m : ℤ) - 1 - c - ((m - 1 - s : ℕ) : ℤ) = s - c := by omega
+  have h₂ : ((m - 1 - s : ℕ) : ℤ) - (m - 1 - c) = c - s := by omega
+  simp only [h₁, h₂, map_sub, map_mul, invert_C, invert_T, neg_neg]
   ring
 
 /-- The shift of the toral binomial polynomial in its integer argument:
