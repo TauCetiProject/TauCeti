@@ -10,17 +10,18 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AlgebraicMod
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AlgebraicModularForm.Centralizer
 public import TauCeti.GroupTheory.DoubleCoset.Mass
 public import TauCeti.RepresentationTheory.Induction.Mackey.Subgroup
+public import TauCeti.RepresentationTheory.Coinduced.FreeLevel
 import TauCeti.Algebra.Group.Subgroup.ZPowers
 import TauCeti.GroupTheory.Index.Basic
 import TauCeti.GroupTheory.SpecificGroups.Cyclic.Index
-import TauCeti.RepresentationTheory.Coinduced.FreeLevel
 
 /-!
 # Dimension of algebraic modular forms at a free unitary level
 
-At an open level with trivial character and trivial rational stabilizers, evaluation gives one
-independent copy of the free coefficient module per double coset. The class count equals the
-weighted mass, so the change-of-level formula computes the natural-valued rank using any
+At a level with open character kernel and trivial rational stabilizers, evaluation gives one
+independent copy of the coefficient module per double coset. For free coefficient modules, the
+natural-valued rank scales by the relative index on restricting the character. The class count
+equals the weighted mass, so the change-of-level formula computes the natural-valued rank using any
 containing level of finite relative index, whose stabilizers need not be trivial. If there are
 infinitely many classes, the natural-valued rank and class count are both zero by convention.
 
@@ -45,45 +46,83 @@ namespace TauCeti.FramedHermitianSpace
 variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {ι : Type*} [Fintype ι]
   [DecidableEq ι] {s : ι → ℤˣ} (V : FramedHermitianSpace E s)
 
+section Evaluation
+
+variable {A M : Type*} [CommSemiring A] [AddCommMonoid M] [Module A M]
+  (ρ : Representation A (infiniteAdelicUnitaryGroup E s) M)
+  {K : Subgroup (finiteAdelicUnitaryGroup E ι)} (χ : K →* A)
+
+variable (c : DoubleCoset.Quotient (V.finiteRationalEmbedding.range :
+  Set (finiteAdelicUnitaryGroup E ι)) (K : Set (finiteAdelicUnitaryGroup E ι)) →
+    finiteAdelicUnitaryGroup E ι)
+
+variable (hc : ∀ q, DoubleCoset.mk V.finiteRationalEmbedding.range K (c q) = q)
+  (hfree : ∀ q, mackeySubgroup (c q) K V.finiteRationalEmbedding.range = ⊥)
+  (hχ : IsOpen (χ.ker.map K.subtype : Set (finiteAdelicUnitaryGroup E ι)))
+
+include hc hfree hχ in
+/-- At a free character level with open kernel, every tuple of coefficients at the chosen
+class representatives is realized by a unique algebraic modular form. -/
+noncomputable def algebraicModularFormsOfLevelEvalEquiv :
+    V.algebraicModularFormsOfLevel ρ K χ ≃ₗ[A]
+      (DoubleCoset.Quotient (V.finiteRationalEmbedding.range :
+        Set (finiteAdelicUnitaryGroup E ι)) K → M) :=
+  (LinearEquiv.ofEq _ _
+    (V.algebraicModularFormsOfLevel_eq_weightSpace_of_isOpen_ker ρ χ hχ)).trans
+    (weightSpaceCoindEvalEquiv (V.coefficientRep ρ) V.finiteRationalEmbedding χ c
+      V.finiteRationalEmbedding_injective hc hfree)
+
+/-- The free-level equivalence reads off values at the chosen representatives. -/
+@[simp↓] theorem algebraicModularFormsOfLevelEvalEquiv_apply
+    (f : V.algebraicModularFormsOfLevel ρ K χ)
+    (q : DoubleCoset.Quotient (V.finiteRationalEmbedding.range :
+      Set (finiteAdelicUnitaryGroup E ι)) K) :
+    V.algebraicModularFormsOfLevelEvalEquiv ρ χ c hc hfree hχ f q = f.val.val (c q) := by
+  simp only [algebraicModularFormsOfLevelEvalEquiv, LinearEquiv.trans_apply,
+    weightSpaceCoindEvalEquiv_apply, LinearEquiv.coe_ofEq_apply]
+
+end Evaluation
+
 variable {k W : Type*} [CommSemiring k] [StrongRankCondition k] [AddCommMonoid W] [Module k W]
   [Module.Free k W]
   (ρ : Representation k (infiniteAdelicUnitaryGroup E s) W)
   {K : Subgroup (finiteAdelicUnitaryGroup E ι)}
 
-/-- At an open level with trivial class stabilizers and trivial character, the natural-valued rank
-is the rational double coset count times the natural-valued rank of the free coefficient module.
-No finiteness of the class set is assumed; for infinitely many classes both sides are zero. -/
-theorem finrank_algebraicModularFormsOfLevel_eq_natCard_mul
-    (hK : IsOpen (K : Set (finiteAdelicUnitaryGroup E ι)))
+/-- At a free character level with open kernel, the natural-valued rank is the class count times
+the natural-valued rank of the free coefficient module. -/
+theorem finrank_algebraicModularFormsOfLevel_eq_natCard_mul (χ : K →* k)
+    (hχ : IsOpen (χ.ker.map K.subtype : Set (finiteAdelicUnitaryGroup E ι)))
     (hfree : ∀ g, mackeySubgroup g K V.finiteRationalPoints = ⊥) :
-    Module.finrank k (V.algebraicModularFormsOfLevel ρ K 1) =
+    Module.finrank k (V.algebraicModularFormsOfLevel ρ K χ) =
       Nat.card (DoubleCoset.Quotient
         (V.finiteRationalPoints : Set (finiteAdelicUnitaryGroup E ι)) K) * Module.finrank k W := by
-  classical
-  rw [V.algebraicModularFormsOfLevel_one_of_isOpen ρ hK]
+  rw [V.algebraicModularFormsOfLevel_eq_weightSpace_of_isOpen_ker ρ χ hχ]
   rw [V.finiteRationalPoints_def] at hfree ⊢
-  let Q := DoubleCoset.Quotient
-    (V.finiteRationalEmbedding.range : Set (finiteAdelicUnitaryGroup E ι)) K
-  let e := weightSpaceCoindEvalEquiv (V.coefficientRep ρ) V.finiteRationalEmbedding (1 : K →* k)
-    (fun q : Q ↦ q.out) V.finiteRationalEmbedding_injective DoubleCoset.out_eq'
-    (fun q ↦ hfree q.out)
-  rw [e.finrank_eq]
-  cases finite_or_infinite Q with
-  | inl hfin =>
-    let : Fintype Q := Fintype.ofFinite Q
-    rw [Module.finrank, rank_fun_eq_lift_mul]
-    simp only [Cardinal.toNat_mul, Cardinal.toNat_natCast, Cardinal.toNat_lift, Module.finrank,
-      Nat.card_eq_fintype_card]
-  | inr hinf =>
-    rw [Nat.card_eq_zero_of_infinite, zero_mul]
-    rcases subsingleton_or_nontrivial W with hW | hW
-    · exact Module.finrank_zero_of_subsingleton
-    let b := Module.Free.chooseBasis k W
-    obtain ⟨i⟩ := b.index_nonempty
-    have hi := Pi.linearIndependent_single (fun _ : Q ↦ b) (fun _ ↦ b.linearIndependent)
-    -- Use the same basis vector in each coordinate to witness infinite rank.
-    have hrank := (hi.comp (fun q : Q ↦ ⟨q, i⟩) (fun _ _ he ↦ congrArg Sigma.fst he)).aleph0_le_rank
-    exact Cardinal.toNat_apply_of_aleph0_le hrank
+  exact finrank_weightSpace_coind_of_free (V.coefficientRep ρ) V.finiteRationalEmbedding χ
+    V.finiteRationalEmbedding_injective hfree
+
+/-- Restricting an open-kernel character to a smaller open level multiplies the natural-valued
+rank by the relative index when the larger level is free. -/
+theorem relIndex_mul_finrank_algebraicModularFormsOfLevel (χ : K →* k)
+    {J : Subgroup (finiteAdelicUnitaryGroup E ι)} (hle : J ≤ K) [J.IsFiniteRelIndex K]
+    (hχ : IsOpen (χ.ker.map K.subtype : Set (finiteAdelicUnitaryGroup E ι)))
+    (hJ : IsOpen (J : Set (finiteAdelicUnitaryGroup E ι)))
+    (hfree : ∀ g, mackeySubgroup g K V.finiteRationalPoints = ⊥) :
+    J.relIndex K * Module.finrank k (V.algebraicModularFormsOfLevel ρ K χ) =
+      Module.finrank k (V.algebraicModularFormsOfLevel ρ J (χ.comp (Subgroup.inclusion hle))) := by
+  have hker : (χ.comp (Subgroup.inclusion hle)).ker = (χ.ker.map K.subtype).subgroupOf J := by
+    rw [← MonoidHom.comap_ker]
+    change χ.ker.comap (Subgroup.inclusion hle) =
+      (χ.ker.map K.subtype).comap (K.subtype.comp (Subgroup.inclusion hle))
+    rw [← Subgroup.comap_comap, Subgroup.comap_map_eq_self_of_injective K.subtype_injective]
+  have hopen : IsOpen ((χ.comp (Subgroup.inclusion hle)).ker.map J.subtype :
+      Set (finiteAdelicUnitaryGroup E ι)) := by
+    rw [hker, Subgroup.subgroupOf_map_subtype]
+    exact hχ.inter hJ
+  rw [V.algebraicModularFormsOfLevel_eq_weightSpace_of_isOpen_ker ρ χ hχ,
+    V.algebraicModularFormsOfLevel_eq_weightSpace_of_isOpen_ker ρ _ hopen]
+  exact relIndex_mul_finrank_weightSpace_coind (V.coefficientRep ρ) V.finiteRationalEmbedding χ
+    hle V.finiteRationalEmbedding_injective (by rwa [← V.finiteRationalPoints_def])
 
 /-- At a free open level `K` with trivial character, compute the natural-valued rank of the
 forms using the mass of a containing level `J` of finite relative index, not necessarily free.
@@ -95,7 +134,9 @@ theorem finrank_algebraicModularFormsOfLevel_eq_relIndex_mul_orbitMass_mul
     (Module.finrank k (V.algebraicModularFormsOfLevel ρ K 1) : ℚ) =
       K.relIndex J * orbitMass J (finiteAdelicUnitaryGroup E ι ⧸ V.finiteRationalPoints) *
         Module.finrank k W := by
-  rw [V.finrank_algebraicModularFormsOfLevel_eq_natCard_mul ρ hK hfree, Nat.cast_mul,
+  rw [V.finrank_algebraicModularFormsOfLevel_eq_natCard_mul ρ 1
+    (by simpa only [MonoidHom.ker_one, Subgroup.map_top, Subgroup.range_subtype] using hK) hfree,
+    Nat.cast_mul,
     ← orbitMass_eq_natCard_of_mackeySubgroup_eq_bot hfree, orbitMass_eq_relIndex_mul_of_le hKJ]
 
 omit [StrongRankCondition k] [Module.Free k W] in
@@ -145,19 +186,14 @@ theorem relIndex_mul_finrank_fixedSubmodule_algebraicModularFormsOfLevelCentrali
         finrank k (V.algebraicModularFormsOfLevel ρ K 1) := by
   have hKJ : K ≤ J := hJ ▸ le_sup_left
   have hJo := Subgroup.isOpen_mono hKJ hK
-  have hfreeK (g : finiteAdelicUnitaryGroup E ι) :
-      mackeySubgroup g K V.finiteRationalPoints = ⊥ :=
-    eq_bot_mono (mackeySubgroup_mono_left hKJ) (hfree g)
   have hdim := (Submodule.equivMapOfInjective _ (Submodule.injective_subtype _)
     (V.algebraicModularFormsOfLevelCentralizerAction ρ (1 : K →* k) z).fixedSubmodule).finrank_eq
   rw [V.map_fixedSubmodule_algebraicModularFormsOfLevelCentralizerAction ρ z, ← hJ] at hdim
-  rw [hdim, V.finrank_algebraicModularFormsOfLevel_eq_natCard_mul ρ hJo hfree,
-    V.finrank_algebraicModularFormsOfLevel_eq_natCard_mul ρ hK hfreeK, ← mul_assoc]
-  congr 1
-  have hmass := orbitMass_eq_relIndex_mul_of_le (α := _ ⧸ V.finiteRationalPoints) hKJ
-  rw [orbitMass_eq_natCard_of_mackeySubgroup_eq_bot hfreeK,
-    orbitMass_eq_natCard_of_mackeySubgroup_eq_bot hfree] at hmass
-  exact_mod_cast hmass.symm
+  rw [hdim]
+  simpa only [MonoidHom.one_comp] using
+    V.relIndex_mul_finrank_algebraicModularFormsOfLevel ρ 1 hKJ
+      (by simpa only [MonoidHom.ker_one, Subgroup.map_top, Subgroup.range_subtype] using hJo)
+      hK hfree
 
 /-- If the powers of a centralizing element that return to `K` are exactly the multiples of a
 positive period `n`, its fixed-space dimension at a free cyclic enlargement is `1/n` of the
