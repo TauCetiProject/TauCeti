@@ -15,8 +15,10 @@ public import Mathlib.Probability.Kernel.Composition.MeasureCompProd
 
 This file defines `MeasureTheory.Measure.mconvolutionPower` and its additive counterpart
 `MeasureTheory.Measure.convolutionPower`, using the corresponding convolution operations from
-Mathlib. Both powers preserve s-finiteness, finiteness, and probability. The file also records
-algebraic, measure-theoretic, measurability, and integration properties of additive powers, the
+Mathlib. Both powers preserve s-finiteness, finiteness, and probability. The algebraic laws include
+`mconvolutionPower_one`, `mconvolutionPower_add`, `mconvolutionPower_succ'`, and
+`mconvolutionPower_dirac` and their additive counterparts. The file also records measure-theoretic,
+measurability, and integration properties of additive powers, the
 distributivity of convolution over countable sums (`conv_sum`), the bound of the mass of `Iic t`
 under a convolution in a canonically ordered monoid (`conv_Iic_le`), the compatibility of
 mixtures of a convolution-additive family with convolution (`bind_conv_bind`) and of
@@ -90,11 +92,47 @@ instance isProbabilityMeasure_mconvolutionPower (μ : Measure α) [IsProbability
 
 end
 
-variable {α : Type*} [MeasurableSpace α] [AddMonoid α] [MeasurableAdd₂ α]
+section
 
-/-- The first convolution power is the original measure. -/
-theorem convolutionPower_one (μ : Measure α) [SFinite μ] : μ.convolutionPower 1 = μ := by
-  rw [convolutionPower_succ, convolutionPower_zero, dirac_zero_conv]
+variable {α : Type*} [MeasurableSpace α] [Monoid α] [MeasurableMul₂ α]
+
+/-- The first multiplicative convolution power is the original measure. -/
+@[to_additive convolutionPower_one /-- The first convolution power is the original measure. -/]
+theorem mconvolutionPower_one (μ : Measure α) [SFinite μ] : μ.mconvolutionPower 1 = μ := by
+  rw [mconvolutionPower_succ, mconvolutionPower_zero, dirac_one_mconv]
+
+/-- Multiplicative convolution powers turn addition of exponents into convolution. -/
+@[to_additive convolutionPower_add
+  /-- Convolution powers turn addition of exponents into convolution. -/]
+theorem mconvolutionPower_add (μ : Measure α) (m n : ℕ) :
+    μ.mconvolutionPower (m + n) = μ.mconvolutionPower m ∗ₘ μ.mconvolutionPower n := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+      by_cases hμ : SFinite μ
+      · rw [Nat.add_succ, mconvolutionPower_succ, mconvolutionPower_succ, ih, mconv_assoc]
+      · have hzero (k : ℕ) : μ.mconvolutionPower (k + 1) = 0 := by
+          rw [mconvolutionPower_succ, mconv, prod_eq_zero_of_not_sfinite hμ, Measure.map_zero]
+        rw [Nat.add_succ, hzero, hzero, mconv_zero]
+
+/-- Multiplicative convolution powers also satisfy left recursion. -/
+@[to_additive convolutionPower_succ' /-- Convolution powers also satisfy left recursion. -/]
+theorem mconvolutionPower_succ' (μ : Measure α) [SFinite μ] (n : ℕ) :
+    μ.mconvolutionPower (n + 1) = μ ∗ₘ μ.mconvolutionPower n := by
+  rw [Nat.add_comm, mconvolutionPower_add, mconvolutionPower_one]
+
+/-- Multiplicative convolution powers of a point mass multiply its atom repeatedly. -/
+@[to_additive convolutionPower_dirac
+  /-- Convolution powers of a point mass add its atom repeatedly. -/]
+theorem mconvolutionPower_dirac (x : α) (n : ℕ) :
+    (Measure.dirac x).mconvolutionPower n = Measure.dirac (x ^ n) := by
+  induction n with
+  | zero => simp
+  | succ n ih => rw [mconvolutionPower_succ, ih, dirac_mconv_dirac, pow_succ]
+
+end
+
+variable {α : Type*} [MeasurableSpace α] [AddMonoid α] [MeasurableAdd₂ α]
 
 /-- Every positive convolution power of an absolutely continuous measure is absolutely
 continuous with respect to the same left-translation-invariant measure. -/
@@ -103,19 +141,6 @@ theorem convolutionPower_succ_absolutelyContinuous {μ ν : Measure α} [SFinite
     μ.convolutionPower (n + 1) ≪ ν := by
   rw [convolutionPower_succ]
   exact conv_absolutelyContinuous h
-
-/-- Convolution powers turn addition of exponents into convolution. -/
-theorem convolutionPower_add (μ : Measure α) [SFinite μ] (m n : ℕ) :
-    μ.convolutionPower (m + n) = μ.convolutionPower m ∗ μ.convolutionPower n := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-      rw [Nat.add_succ, convolutionPower_succ, convolutionPower_succ, ih, conv_assoc]
-
-/-- Convolution powers also satisfy the recursion `μ^{∗(n + 1)} = μ ∗ μ^{∗n}`. -/
-theorem convolutionPower_succ' (μ : Measure α) [SFinite μ] (n : ℕ) :
-    μ.convolutionPower (n + 1) = μ ∗ μ.convolutionPower n := by
-  rw [Nat.add_comm, convolutionPower_add, convolutionPower_one]
 
 /-- On probability measures, each fixed convolution power depends measurably on the measure. -/
 @[fun_prop]
@@ -134,13 +159,6 @@ theorem measurable_convolutionPower (n : ℕ) :
       simp only [convolutionPower_succ, Measure.conv]
       convert (Measure.measurable_map _ measurable_add).comp hprod using 1
       rfl
-
-/-- Convolution powers of a point mass add its atom repeatedly. -/
-theorem convolutionPower_dirac (x : α) (n : ℕ) :
-    (Measure.dirac x).convolutionPower n = Measure.dirac (n • x) := by
-  induction n with
-  | zero => simp
-  | succ n ih => simp [ih, succ_nsmul]
 
 /-- Every convolution power of the point mass at zero is again concentrated at zero. -/
 @[simp]
