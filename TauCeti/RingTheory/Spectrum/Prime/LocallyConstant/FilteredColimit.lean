@@ -82,16 +82,14 @@ theorem locallyConstantFunctor_isColimit_exists_of_rep_eq {α : Type v} {L : J �
     ⟨fun p ↦ decide (f p ≠ g p),
       f.isLocallyConstant.comp₂ g.isLocallyConstant fun a b ↦ decide (a ≠ b)⟩
   let e : L.obj j := fiberIdempotent d.isLocallyConstant true
-  have he0 : c.ι.app j e = c.ι.app j 0 := by
-    rw [map_zero]
-    change (c.ι.app j).hom e = 0
+  have he0 : (c.ι.app j).hom e = 0 := by
     rw [map_fiberIdempotent_comap, fiberIdempotent_eq_zero_iff]
     rintro ⟨p, hp⟩
     have heq : f (comap (c.ι.app j).hom p) = g (comap (c.ι.app j).hom p) :=
       congrArg (fun h : LocallyConstant (PrimeSpectrum c.pt) α ↦ h p) hfg
     simp [d, heq] at hp
   obtain ⟨i, u, hu⟩ := Concrete.isColimit_exists_of_rep_eq_fin L hc
-    (x := fun _ : Unit ↦ e) (y := fun _ ↦ 0) fun _ ↦ he0
+    (x := fun _ : Unit ↦ e) (y := fun _ ↦ 0) fun _ ↦ by simpa using he0
   have hu0 : (L.map u).hom e = 0 := by simpa using hu ()
   refine ⟨i, u, LocallyConstant.ext fun p ↦ by_contra fun hne ↦ ?_⟩
   have hnot : e ∉ (comap (L.map u).hom p).asIdeal :=
@@ -115,10 +113,9 @@ theorem locallyConstantFunctor_isColimit_exists_rep {α : Type v} {L : J ⥤ Com
       rw [map_mul, map_zero, hf p.val.1, hf p.val.2]
       exact fiberIdempotent_mul_fiberIdempotent_of_ne y.isLocallyConstant
         (Subtype.coe_ne_coe.2 p.property)
-  have hsum_zero : c.ι.app j₂ (∑ a : S, (L.map u₁).hom (f a)) = c.ι.app j₂ 1 := by
+  have hsum_zero : (c.ι.app j₂).hom (∑ a : S, (L.map u₁).hom (f a)) = (c.ι.app j₂).hom 1 := by
     have hsum (a : S) : (c.ι.app j₂).hom ((L.map u₁).hom (f a)) = e a.val :=
       (ConcreteCategory.congr_hom (c.w u₁) (f a)).trans (hf a)
-    change (c.ι.app j₂).hom (∑ a : S, (L.map u₁).hom (f a)) = (c.ι.app j₂).hom 1
     rw [map_sum, map_one, Finset.sum_congr rfl fun a _ ↦ hsum a]
     exact (completeOrthogonalIdempotents_fiberIdempotent y.isLocallyConstant
       fun a ha ↦ y.isLocallyConstant.range_finite.mem_toFinset.2 ha).complete
@@ -129,12 +126,7 @@ theorem locallyConstantFunctor_isColimit_exists_rep {α : Type v} {L : J ⥤ Com
   have hg_orth : ∀ {a b : S}, a ≠ b → g a * g b = 0 := fun hab ↦ by
     simpa [g, Functor.map_comp, map_mul] using congrArg (L.map u₂).hom (hu₁ ⟨(_, _), hab⟩)
   have hg_coi : CompleteOrthogonalIdempotents g :=
-    { idem := fun a ↦ by
-        have := congrArg (g a * ·) hg_sum
-        simpa [IsIdempotentElem, Finset.mul_sum,
-          Finset.sum_eq_single a (fun b _ hba ↦ hg_orth hba.symm)] using this
-      ortho := fun _ _ hab ↦ hg_orth hab
-      complete := hg_sum }
+    CompleteOrthogonalIdempotents.iff_ortho_complete.2 ⟨fun _ _ hab ↦ hg_orth hab, hg_sum⟩
   refine ⟨k, (ofCompleteOrthogonalIdempotents hg_coi).map Subtype.val,
     LocallyConstant.ext fun q ↦ ?_⟩
   let a : S := ⟨y q, y.isLocallyConstant.range_finite.mem_toFinset.2 ⟨q, rfl⟩⟩
