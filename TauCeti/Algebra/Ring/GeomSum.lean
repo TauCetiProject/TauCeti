@@ -95,7 +95,7 @@ theorem sum_range_pow_mul_sub_mul_pow {R : Type*} [Ring R] (x y : R) (n : ℕ) :
       have := mem_range.mp hi
       omega
     rw [hi, pow_succ' y, pow_succ x, show n - 1 - i = n - (i + 1) by omega]
-    rw [mul_sub, sub_mul, mul_assoc, mul_assoc]
+    simp only [mul_sub, sub_mul, mul_assoc]
   rw [sum_congr rfl hterm, sum_range_sub (fun i ↦ x ^ i * y ^ (n - i))]
   simp
 

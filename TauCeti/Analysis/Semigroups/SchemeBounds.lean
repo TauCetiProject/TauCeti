@@ -21,11 +21,11 @@ exact evolution is a strongly continuous semigroup `S`, it is the stability of t
 horizon `T`, a bound `‖C τ ^ n‖ ≤ K` for `0 < τ ≤ τ₀` and `n τ ≤ T`, that controls how the
 one-step errors accumulate. This file proves two quantitative consequences of such a bound.
 
-* `TauCeti.norm_pow_apply_sub_le`, the global error bound: if the one-step error along the orbit
-  of `x` is at most `c τ ^ (p + 1)`, that is `‖C τ (S t x) - S τ (S t x)‖ ≤ c τ ^ (p + 1)` for
-  `0 < τ ≤ τ₀` and `t ≤ T`, then `‖C τ ^ n x - S (n τ) x‖ ≤ K c T τ ^ p` for `0 < τ ≤ τ₀` and
+* `TauCeti.Semigroups.norm_pow_apply_sub_le`, the global error bound: if the one-step error along
+  the orbit of `x` is at most `c τ ^ (p + 1)`, that is `‖C τ (S t x) - S τ (S t x)‖ ≤ c τ ^ (p + 1)`
+  for `0 < τ ≤ τ₀` and `t ≤ T`, then `‖C τ ^ n x - S (n τ) x‖ ≤ K c T τ ^ p` for `0 < τ ≤ τ₀` and
   `n τ ≤ T`. A scheme whose local error has order `p + 1` has global error of order `p`.
-* `TauCeti.norm_add_pow_le`, perturbation: if `‖B τ‖ ≤ L τ` for `0 < τ ≤ τ₀`, then
+* `TauCeti.Semigroups.norm_add_pow_le`, perturbation: if `‖B τ‖ ≤ L τ` for `0 < τ ≤ τ₀`, then
   `‖(C τ + B τ) ^ n‖ ≤ K e^(K L T)` for `0 < τ ≤ τ₀` and `n τ ≤ T`, so a perturbation of size
   `O(τ)` keeps the powers bounded on the same range.
 
@@ -43,9 +43,7 @@ public section
 
 open scoped NNReal
 
-namespace TauCeti
-
-open Semigroups
+namespace TauCeti.Semigroups
 
 /-- **The global error bound for a stable scheme.** Suppose the powers of the scheme `C` are bounded
 by `K` for step sizes `0 < τ ≤ τ₀` and step counts with `n τ ≤ T`, and that along the orbit of `x`
@@ -104,4 +102,4 @@ theorem norm_add_pow_le {X : Type*} [SeminormedAddCommGroup X] [NormedSpace ℝ 
         ring
     _ ≤ K * Real.exp (K * L * T) := by gcongr
 
-end TauCeti
+end TauCeti.Semigroups
