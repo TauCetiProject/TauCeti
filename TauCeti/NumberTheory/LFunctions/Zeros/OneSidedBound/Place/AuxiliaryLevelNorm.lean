@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.AdmissibleData
+import Mathlib.RingTheory.Ideal.Norm.RelNorm
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.RowBudget
 import TauCeti.NumberTheory.NumberField.CMField.Basic
 import TauCeti.NumberTheory.NumberField.CMField.QuadraticNorm
@@ -45,17 +46,12 @@ theorem pow_lt_absNorm_auxiliaryLevel_iff {P : Parameters} {C : NNReal} {x : ℕ
     apply Int.cast_injective (α := 𝓞 P.baseField)
     simpa [z, RingOfIntegers.intCast_norm_eq_mul_complexConj,
       ringOfIntegersComplexConj_apply_apply, mul_comm] using D.πM_mul_conj
-  have hnormE : Algebra.norm ℤ (algebraMap (𝓞 P.baseField) (𝓞 E) z) =
-      (Algebra.norm ℤ z) ^ finrank P.baseField E := by
-    rw [← map_pow]
-    apply Int.cast_injective (α := ℚ)
-    rw [Algebra.coe_norm_int, Algebra.coe_norm_int, ← Algebra.norm_norm (S := P.baseField)]
-    have hinner := NumberField.RingOfIntegers.norm_algebraMap (L := E) P.baseField z
-    rw [← NumberField.RingOfIntegers.coe_norm, hinner]
   have hdegree : finrank ℚ E = 2 * finrank P.baseField E := by
     rw [← finrank_mul_finrank ℚ P.baseField E, P.finrank_baseField]
-  rw [Ideal.absNorm_span_singleton, hnormE, hnorm]
-  simp only [Int.natAbs_pow, Int.natAbs_mul, Int.natAbs_natCast, hdegree, pow_mul]
+  rw [← Set.image_singleton, ← Ideal.map_span, Ideal.absNorm_algebraMap,
+    ← IsFractionRing.finrank_eq (𝓞 P.baseField) P.baseField (𝓞 E) E,
+    Ideal.absNorm_span_singleton, hnorm]
+  simp only [Int.natAbs_mul, Int.natAbs_natCast, hdegree, pow_mul]
   exact Nat.pow_lt_pow_iff_left (finrank_pos (R := P.baseField) (M := E)).ne'
 
 /-- The trace threshold for a trivial auxiliary-level stabilizer holds in the rank of
