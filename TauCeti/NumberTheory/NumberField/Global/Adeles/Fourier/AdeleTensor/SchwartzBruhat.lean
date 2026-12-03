@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.BilinearForm.Dual.BaseChange
+public import TauCeti.LinearAlgebra.TensorProduct.Tower
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.AdeleTensor.Haar
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Fourier.SchwartzBruhat.Pi
 
@@ -134,27 +135,6 @@ theorem prod_baseChange_mem_adeleTensorSchwartzBruhat (c : Basis ι K V) {g : ι
   funext x
   simp
 
-/-- **`S(V_𝔸)` is stable under `𝔸`-linear isomorphisms**: for `g : V_𝔸 ≃ W_𝔸`, `f ∘ g ∈ S(V_𝔸)`
-exactly when `f ∈ S(W_𝔸)`. In the coordinates of bases of `V` and `W`, `g` is an `𝔸`-linear
-isomorphism `𝔸^n ≃ 𝔸^m` (`comp_linearEquiv_mem_adelePiSchwartzBruhat`). In particular `S(V_𝔸)` is
-stable under every `𝔸`-linear automorphism of `V_𝔸`. -/
-theorem comp_linearEquiv_mem_adeleTensorSchwartzBruhat_iff {W : Type*} [AddCommGroup W]
-    [Module K W] [FiniteDimensional K W] (g : (𝔸[K] ⊗[K] V) ≃ₗ[𝔸[K]] (𝔸[K] ⊗[K] W))
-    {f : 𝔸[K] ⊗[K] W → ℂ} :
-    f ∘ g ∈ adeleTensorSchwartzBruhat K V ↔ f ∈ adeleTensorSchwartzBruhat K W := by
-  rw [mem_adeleTensorSchwartzBruhat_iff (Module.finBasis K V),
-    mem_adeleTensorSchwartzBruhat_iff (Module.finBasis K W)]
-  set e := ((Module.finBasis K V).baseChange 𝔸[K]).equivFun
-  set e' := ((Module.finBasis K W).baseChange 𝔸[K]).equivFun
-  set T := e.symm.trans (g.trans e')
-  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-  · convert comp_linearEquiv_mem_adelePiSchwartzBruhat T.symm h using 1
-    funext x
-    simp only [comp_apply, T, LinearEquiv.symm_trans_apply, LinearEquiv.apply_symm_apply]
-  · convert comp_linearEquiv_mem_adelePiSchwartzBruhat T h using 1
-    funext x
-    simp only [comp_apply, T, LinearEquiv.trans_apply, LinearEquiv.symm_apply_apply]
-
 section Pullback
 
 variable {W : Type*} [AddCommGroup W] [Module K W] [FiniteDimensional K W]
@@ -175,6 +155,21 @@ theorem comp_linearMap_mem_adeleTensorSchwartzBruhat
   funext x
   simp
 
+/-- **`S(V_𝔸)` is stable under `𝔸`-linear isomorphisms**: for `g : V_𝔸 ≃ W_𝔸`, `f ∘ g ∈ S(V_𝔸)`
+exactly when `f ∈ S(W_𝔸)`. Both directions are pullbacks along split injections
+(`comp_linearMap_mem_adeleTensorSchwartzBruhat`), along `g` with left inverse `g⁻¹` and along `g⁻¹`
+with left inverse `g`. In particular `S(V_𝔸)` is stable under every `𝔸`-linear automorphism of
+`V_𝔸`. -/
+theorem comp_linearEquiv_mem_adeleTensorSchwartzBruhat_iff
+    (g : (𝔸[K] ⊗[K] V) ≃ₗ[𝔸[K]] (𝔸[K] ⊗[K] W)) {f : 𝔸[K] ⊗[K] W → ℂ} :
+    f ∘ g ∈ adeleTensorSchwartzBruhat K V ↔ f ∈ adeleTensorSchwartzBruhat K W := by
+  refine ⟨fun h ↦ ?_, comp_linearMap_mem_adeleTensorSchwartzBruhat g.toLinearMap
+    g.symm.toLinearMap g.symm_apply_apply⟩
+  convert comp_linearMap_mem_adeleTensorSchwartzBruhat g.symm.toLinearMap g.toLinearMap
+    g.apply_symm_apply h using 1
+  funext x
+  simp
+
 /-- **Pullback of `S(V_𝔸)` along an injective `K`-linear map**: for `u : W → V` injective and
 `f ∈ S(V_𝔸)`, `f ∘ u_𝔸 ∈ S(W_𝔸)`, where `u_𝔸 = u.baseChange 𝔸`. The map `u` has a `K`-linear left
 inverse `r`, and `r_𝔸` is a left inverse of `u_𝔸`. -/
@@ -182,9 +177,7 @@ theorem comp_baseChange_mem_adeleTensorSchwartzBruhat {u : W →ₗ[K] V} (hu : 
     {f : 𝔸[K] ⊗[K] V → ℂ} (hf : f ∈ adeleTensorSchwartzBruhat K V) :
     f ∘ u.baseChange 𝔸[K] ∈ adeleTensorSchwartzBruhat K W := by
   obtain ⟨r, hr⟩ := u.exists_leftInverse_of_injective (LinearMap.ker_eq_bot.2 hu)
-  refine comp_linearMap_mem_adeleTensorSchwartzBruhat _ (r.baseChange 𝔸[K]) (fun x ↦ ?_) hf
-  rw [← LinearMap.comp_apply, ← LinearMap.baseChange_comp, hr, LinearMap.baseChange_id,
-    LinearMap.id_apply]
+  exact comp_linearMap_mem_adeleTensorSchwartzBruhat _ _ (LinearMap.baseChange_leftInverse hr) hf
 
 end Pullback
 
