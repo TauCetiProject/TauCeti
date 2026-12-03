@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.TensorCoalgebra.CoalgHom
 public import TauCeti.LinearAlgebra.TensorCoalgebra.Conilpotence
+public import TauCeti.LinearAlgebra.TensorCoalgebra.Grading
 
 /-!
 # The reduced tensor coalgebra is cofree among conilpotent coalgebras
@@ -30,10 +31,14 @@ needs neither coassociativity nor conilpotence. For `C = Tᶜ(M)` itself the cof
 Taylor expansion `TauCeti.ReducedTensorWords.coalgHom`
 (`LinearMap.IsConilpotent.cofreeLift_eq_coalgHom`).
 
-Applied to the reduced bar construction `Tᶜ(sA)` of an algebra `A`, this identifies maps of
-coalgebras from a conilpotent coalgebra `C` into the bar construction with linear maps `C ⟶ sA`;
-the compatibility with differentials then singles out the twisting cochains, which is the bar side
-of the bar–cobar adjunction.
+For graded `C` and `N`, a coalgebra map into `Tᶜ(N)` has degree zero, and intertwines a
+coderivation of `C` with a graded coderivation of `Tᶜ(N)`, as soon as it does so after projection
+onto single letters. Both statements are proved one length component at a time, so they need
+neither conilpotence nor any flatness. Applied to the reduced bar construction `Tᶜ(sA)` of an
+algebra `A`, this identifies maps of coalgebras from a conilpotent coalgebra `C` into the bar
+construction with linear maps `C ⟶ sA`; the compatibility with differentials then singles out the
+twisting cochains (`TauCeti.IsNonCounitalDGCoalgebra.barTwistingCochainEquiv`), which is the bar
+side of the bar–cobar adjunction.
 
 ## Main definitions
 
@@ -54,6 +59,14 @@ of the bar–cobar adjunction.
   its projection to letters.
 * `LinearMap.IsConilpotent.cofreeLift_comp`, `LinearMap.IsConilpotent.map_comp_cofreeLift`:
   naturality in the coalgebra and in the cogenerators.
+* `TauCeti.ReducedTensorWords.isHomogeneous_iff_isHomogeneous_letter_comp`: for gradings
+  preserved by `Δ`, a coalgebra map into `Tᶜ(N)` has degree zero exactly when its projection to
+  letters has.
+* `TauCeti.ReducedTensorWords.eq_zero_of_letter_comp_eq_zero`: a map into `Tᶜ(N)` satisfying a
+  co-Leibniz rule along two other maps vanishes when its projection to letters does.
+* `TauCeti.ReducedTensorWords.comp_eq_comp_iff_letter_comp_eq`: a degree-zero coalgebra map into
+  `Tᶜ(N)` intertwines a coderivation of `C` with a graded coderivation of `Tᶜ(N)` exactly when it
+  does so after projecting onto letters.
 
 ## References
 
@@ -282,3 +295,159 @@ theorem cofreeLift_eq_coalgHom {M : Type*} [AddCommMonoid M] [Module R M]
     letter_comp_coalgHom]
 
 end LinearMap.IsConilpotent
+
+/-! ### Graded coalgebra maps into `Tᶜ(N)` and coderivations along them -/
+
+namespace TauCeti.ReducedTensorWords
+
+open LinearMap
+
+variable {R : Type uR} {C : Type uC} {N : Type uN} [CommRing R] [AddCommGroup C] [Module R C]
+  [AddCommGroup N] [Module R N] {Δ : C →ₗ[R] C ⊗[R] C}
+
+/-- **A coalgebra map into `Tᶜ(N)` is homogeneous of degree zero exactly when its projection to
+letters is.** Here `C` carries a grading for which its coproduct `Δ` has degree zero, and `Tᶜ(N)`
+carries the total degree of the letters. Neither coassociativity nor conilpotence is needed. -/
+theorem isHomogeneous_iff_isHomogeneous_letter_comp {G : InternalGrading R C ℤ}
+    {H : InternalGrading R N ℤ} (hΔ : IsHomogeneous Δ G.piece (G.tensorProduct G).piece 0)
+    {F : C →ₗ[R] ReducedTensorWords R N}
+    (hF : deconcatenation R N ∘ₗ F = TensorProduct.map F F ∘ₗ Δ) :
+    IsHomogeneous F G.piece (gradedPiece H) 0 ↔
+      IsHomogeneous (letter R N ∘ₗ F) G.piece H.piece 0 := by
+  refine ⟨fun h ↦ by simpa only [add_zero] using (isHomogeneous_letter H).comp h, fun hf ↦ ?_⟩
+  -- Each length component of `F c` has the degree of `c`, by induction on the length: cutting a
+  -- word after its first letter is the coproduct of `C` followed by `F` on both halves.
+  have key (n : ℕ) : ∀ (p : ℤ) (c : C), c ∈ G.piece p →
+      of R N ⟨n + 1, n.succ_pos⟩ (component R N ⟨n + 1, n.succ_pos⟩ (F c)) ∈ gradedPiece H p := by
+    induction n with
+    | zero =>
+      intro p c hc
+      have h := ofLetter_mem_gradedPiece H (by simpa only [add_zero] using hf.map_mem hc)
+      rw [LinearMap.comp_apply, letter_apply, ← of_one_eq_ofLetter] at h
+      exact h
+    | succ n ih =>
+      intro p c hc
+      -- The length `1 + (n + 1)` is the length `n + 1 + 1` of the statement.
+      have hlen : (⟨n + 1 + 1, (n + 1).succ_pos⟩ : {n : ℕ // 0 < n}) =
+          ⟨(1 : {n : ℕ // 0 < n}).val + (n + 1), by omega⟩ :=
+        Subtype.ext (Nat.add_comm _ _)
+      rw [hlen]
+      have hsplit := LinearMap.congr_fun
+        (map_component_comp_deconcatenation R N 1 ⟨n + 1, n.succ_pos⟩) (F c)
+      rw [LinearMap.comp_apply, LinearMap.comp_apply, ← LinearMap.comp_apply _ F, hF,
+        LinearMap.comp_apply, TensorProduct.map_map, LinearEquiv.coe_toLinearMap,
+        LinearEquiv.eq_symm_apply] at hsplit
+      rw [← hsplit]
+      have hΔc : Δ c ∈ (G.tensorProduct G).piece p := by
+        simpa only [add_zero] using hΔ.map_mem hc
+      refine InternalGrading.tensorProduct_piece_le_of_add_eq G G
+        (C := (gradedPiece H p).comap (of R N ⟨1 + (n + 1), by omega⟩ ∘ₗ
+          TensorPower.mulEquiv.toLinearMap ∘ₗ
+            TensorProduct.map (component R N 1 ∘ₗ F) (component R N ⟨n + 1, n.succ_pos⟩ ∘ₗ F)))
+        (fun a b hab x hx y hy ↦ ?_) hΔc
+      rw [Submodule.mem_comap, LinearMap.comp_apply, LinearMap.comp_apply,
+        TensorProduct.map_tmul, LinearEquiv.coe_toLinearMap, ← hab]
+      have hx' : letter R N (F x) ∈ H.piece a := by
+        simpa only [add_zero, LinearMap.comp_apply] using hf.map_mem hx
+      have h := prepend_mem_gradedPiece hx' (ih b y hy)
+      rw [prepend_of, letter_apply, LinearEquiv.symm_apply_apply] at h
+      exact h
+  exact isHomogeneous_def.2 fun p c hc ↦
+    mem_of_forall_of_component_mem R N fun n ↦ by simpa only [add_zero] using key n p c hc
+
+/-- **A map into `Tᶜ(N)` satisfying a co-Leibniz rule vanishes when its projection to letters
+does.** If `Δ_{Tᶜ(N)} ∘ X = (X ⊗ P) ∘ Δ₁ + (Q ⊗ X) ∘ Δ₂` for some linear maps `P`, `Q`, `Δ₁`
+and `Δ₂`, then the length-`(n + 1)` component of `X` vanishes by induction on `n`. This is the
+uniqueness behind coderivations along coalgebra maps out of an arbitrary coalgebra, and needs no
+conilpotence, flatness or grading. -/
+theorem eq_zero_of_letter_comp_eq_zero {X P Q : C →ₗ[R] ReducedTensorWords R N}
+    {Δ₁ Δ₂ : C →ₗ[R] C ⊗[R] C}
+    (hX : deconcatenation R N ∘ₗ X = TensorProduct.map X P ∘ₗ Δ₁ + TensorProduct.map Q X ∘ₗ Δ₂)
+    (hl : letter R N ∘ₗ X = 0) : X = 0 := by
+  have h1 : component R N 1 ∘ₗ X = 0 := by
+    refine LinearMap.ext fun c ↦ ?_
+    have h := LinearMap.congr_fun hl c
+    rw [LinearMap.comp_apply, letter_apply, LinearMap.zero_apply,
+      LinearEquiv.map_eq_zero_iff] at h
+    exact h
+  refine linearMap_ext_component R N fun n ↦ ?_
+  rw [LinearMap.comp_zero]
+  induction n with
+  | zero => exact h1
+  | succ n ih =>
+    -- Cut the component of length `n + 2` after its first `n + 1` letters.
+    have hsplit : component R N ⟨n + 1 + 1, (n + 1).succ_pos⟩ =
+        TensorPower.mulEquiv.toLinearMap ∘ₗ
+          TensorProduct.map (component R N ⟨n + 1, n.succ_pos⟩) (component R N 1) ∘ₗ
+            deconcatenation R N := by
+      rw [map_component_comp_deconcatenation, ← LinearMap.comp_assoc,
+        LinearEquiv.comp_symm, LinearMap.id_comp]
+      -- The remaining indices `n + 1 + 1` and `(n + 1) + (1 : {n : ℕ // 0 < n}).val` agree by
+      -- definition, since `(1 : {n : ℕ // 0 < n}).val` is `1` (`Positive.val_one`).
+      rfl
+    have e₁ : TensorProduct.map (component R N ⟨n + 1, n.succ_pos⟩) (component R N 1) ∘ₗ
+        TensorProduct.map X P = 0 := by
+      rw [← TensorProduct.map_comp, ih, TensorProduct.map_zero_left]
+    have e₂ : TensorProduct.map (component R N ⟨n + 1, n.succ_pos⟩) (component R N 1) ∘ₗ
+        TensorProduct.map Q X = 0 := by
+      rw [← TensorProduct.map_comp, h1, TensorProduct.map_zero_right]
+    rw [hsplit, LinearMap.comp_assoc, LinearMap.comp_assoc, hX, LinearMap.comp_add,
+      ← LinearMap.comp_assoc Δ₁ (TensorProduct.map X P), e₁,
+      ← LinearMap.comp_assoc Δ₂ (TensorProduct.map Q X), e₂]
+    simp only [LinearMap.zero_comp, add_zero, LinearMap.comp_zero]
+
+/-- **A degree-zero coalgebra map into `Tᶜ(N)` intertwines differentials as soon as it does so on
+letters.** Let `d` be a `q`-twisted coderivation of a coalgebra `(C, Δ)`, so that
+`Δ ∘ d = (d ⊗ 1 + τ ⊗ d) ∘ Δ` for the Koszul twist `τ` of `C`, and let `b` be a `q`-twisted
+graded coderivation of `Tᶜ(N)`. A coalgebra map `F : C ⟶ Tᶜ(N)` of degree zero then satisfies
+`b ∘ F = F ∘ d` if and only if `π ∘ b ∘ F = π ∘ F ∘ d` for the letter projection `π`: the difference
+of the two sides is a coderivation along `F`. For `C = Tᶜ(M)` this is
+`TauCeti.ReducedTensorWords.IsCoalgHom.comp_eq_comp_iff_letter_comp_eq`. -/
+theorem comp_eq_comp_iff_letter_comp_eq {G : InternalGrading R C ℤ} {H : InternalGrading R N ℤ}
+    {F : C →ₗ[R] ReducedTensorWords R N}
+    (hF : deconcatenation R N ∘ₗ F = TensorProduct.map F F ∘ₗ Δ)
+    (hF₀ : IsHomogeneous F G.piece (gradedPiece H) 0) {q : ℤ} {d : C →ₗ[R] C}
+    (hd : Δ ∘ₗ d = (d.rTensor C + TensorProduct.map (G.koszulTwist q) d) ∘ₗ Δ)
+    {b : ReducedTensorWords R N →ₗ[R] ReducedTensorWords R N} (hb : IsGradedCoderivation H q b) :
+    b ∘ₗ F = F ∘ₗ d ↔ letter R N ∘ₗ b ∘ₗ F = letter R N ∘ₗ F ∘ₗ d := by
+  refine ⟨fun h ↦ by rw [h], fun hl ↦ ?_⟩
+  -- A map of degree zero commutes with the Koszul twists.
+  have htw : ReducedTensorWords.map (R := R) (H.koszulTwist q) ∘ₗ F = F ∘ₗ G.koszulTwist q :=
+    LinearMap.ext fun c ↦ by
+      rw [← grading_piece] at hF₀
+      have h := hF₀.koszulTwist_apply q c
+      rwa [mul_zero, Int.negOnePow_zero, Units.val_one, Int.cast_one, one_smul,
+        koszulTwist_grading] at h
+  have hX : deconcatenation R N ∘ₗ (b ∘ₗ F - F ∘ₗ d) =
+      TensorProduct.map (b ∘ₗ F - F ∘ₗ d) F ∘ₗ Δ +
+        TensorProduct.map (F ∘ₗ G.koszulTwist q) (b ∘ₗ F - F ∘ₗ d) ∘ₗ Δ := by
+    have key : b.rTensor (ReducedTensorWords R N) ∘ₗ TensorProduct.map F F +
+          b.lTensor (ReducedTensorWords R N) ∘ₗ
+            (ReducedTensorWords.map (R := R) (H.koszulTwist q)).rTensor (ReducedTensorWords R N) ∘ₗ
+              TensorProduct.map F F =
+        TensorProduct.map (b ∘ₗ F - F ∘ₗ d) F +
+          TensorProduct.map (F ∘ₗ G.koszulTwist q) (b ∘ₗ F - F ∘ₗ d) +
+            (TensorProduct.map F F ∘ₗ d.rTensor C +
+              TensorProduct.map F F ∘ₗ TensorProduct.map (G.koszulTwist q) d) :=
+      TensorProduct.ext' fun x y ↦ by
+        have hσ : ReducedTensorWords.map (R := R) (H.koszulTwist q) (F x) =
+            F (G.koszulTwist q x) := LinearMap.congr_fun htw x
+        simp only [LinearMap.add_apply, LinearMap.sub_apply, LinearMap.comp_apply,
+          TensorProduct.map_tmul, LinearMap.rTensor_tmul, LinearMap.lTensor_tmul, hσ,
+          TensorProduct.sub_tmul, TensorProduct.tmul_sub]
+        abel
+    refine LinearMap.ext fun c ↦ ?_
+    have hFc (z : C) : deconcatenation R N (F z) = TensorProduct.map F F (Δ z) :=
+      LinearMap.congr_fun hF z
+    have hdc : Δ (d c) = d.rTensor C (Δ c) + TensorProduct.map (G.koszulTwist q) d (Δ c) :=
+      LinearMap.congr_fun hd c
+    have h := LinearMap.congr_fun key (Δ c)
+    simp only [LinearMap.comp_apply, LinearMap.sub_apply, LinearMap.add_apply] at h ⊢
+    rw [map_sub, hb.deconcatenation_apply, hFc, hFc, hdc, map_add]
+    exact sub_eq_of_eq_add h
+  have h0 := eq_zero_of_letter_comp_eq_zero hX <| LinearMap.ext fun c ↦ by
+    simpa only [LinearMap.comp_apply, LinearMap.sub_apply, map_sub, LinearMap.zero_apply,
+      sub_eq_zero] using LinearMap.congr_fun hl c
+  exact sub_eq_zero.1 h0
+
+end TauCeti.ReducedTensorWords
