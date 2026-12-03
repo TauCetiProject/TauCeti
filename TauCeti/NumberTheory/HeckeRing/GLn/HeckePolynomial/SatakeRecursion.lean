@@ -19,19 +19,18 @@ spherical vector `x` yields a family `a r j = ℓ (T_{r, j} x)` satisfying `a r 
 `q ^ j • (a r (j + 1) - a (r + 1) (j + 1)) = y r • a (r + 1) j`.
 
 Multiplying by `q ^ j.choose 2` avoids division and gives the integral staged Satake formula
-`q ^ j.choose 2 • a r j = e_j(y_r, …, y_{N-1}) • w₀` over any commutative ring `R` and `R`-module
-`W`. At `r = 0`, when `a 0 j = t j • w₀` on a faithful vector `w₀`, this factors
-`TauCeti.glnHeckePolynomial N q t` as `∏ i, (X - C (y i))` without choosing a square root of `q`.
+`q ^ j.choose 2 • a r j = e_j(y_r, …, y_{N-1}) • w₀` over any commutative semiring `R` and
+`R`-module `W`. At `r = 0`, when `a 0 j = t j • w₀` on a faithful vector `w₀` over a commutative
+ring `R`, this factors `TauCeti.glnHeckePolynomial N q t` as `∏ i, (X - C (y i))` without choosing
+a square root of `q`.
 
 ## Main results
 
 * `TauCeti.pow_choose_two_smul_eq_esymm_smul`: integral staged Satake formula over any commutative
-  ring and module.
+  semiring and module.
 * `TauCeti.pow_choose_two_smul_zero_eq_esymm_smul`: `r = 0` specialization via `Finset.univ`.
-* `TauCeti.eq_esymm_div_pow_choose_two_smul`: field-level staged Satake formula from the
+* `TauCeti.eq_esymm_div_pow_choose_two_smul`: semifield-level staged Satake formula from the
   hyperplane-count and shifted-eigenvalue equations.
-* `TauCeti.glnHeckePolynomial_eq_prod_X_sub_C_of_pow_choose_two_mul`: unnormalized Satake
-  factorization of `TauCeti.glnHeckePolynomial`.
 * `TauCeti.glnHeckePolynomial_eq_prod_X_sub_C_of_satake_recursion`: factorization of
   `TauCeti.glnHeckePolynomial` directly from the staged recursion on a faithful vector.
 
@@ -55,7 +54,7 @@ namespace TauCeti
 
 section Integral
 
-variable {R W : Type*} [CommRing R] [AddCommGroup W] [Module R W] {N : ℕ}
+variable {R W : Type*} [CommSemiring R] [AddCommGroup W] [Module R W] {N : ℕ}
 
 /-- **Integral staged Satake formula.** Let `a : ℕ → ℕ → W` satisfy `a r 0 = w₀` for `r ≤ N`,
 `a N (j + 1) = 0`, and the staged hyperplane-eigenvalue recursion
@@ -92,18 +91,15 @@ theorem pow_choose_two_smul_zero_eq_esymm_smul {q : R} {y : Fin N → R} {w₀ :
     (j : ℕ) :
     q ^ j.choose 2 • a 0 j = (Finset.univ.val.map y).esymm j • w₀ := by
   have h := pow_choose_two_smul_eq_esymm_smul h0 hN hrec (Nat.zero_le N) j
-  have hmap : ((List.ofFn y).drop 0 : Multiset R) = Finset.univ.val.map y := by
-    rw [List.drop_zero, List.ofFn_eq_map]
-    rfl
-  rwa [hmap] at h
+  simpa only [List.drop_zero, Fin.univ_val_map] using h
 
 end Integral
 
-section Field
+section Semifield
 
-variable {K W : Type*} [Field K] [AddCommGroup W] [Module K W] {N : ℕ}
+variable {K W : Type*} [Semifield K] [AddCommGroup W] [Module K W] {N : ℕ}
 
-/-- **Field-level staged Satake formula.** From the residue-field hyperplane count
+/-- **Semifield-level staged Satake formula.** From the residue-field hyperplane count
 `q ^ r.rev.val • b r j = q ^ j • (a r (j + 1) - a (r + 1) (j + 1))` and the shifted exponent
 eigenvalue equation `b r j = (y r / q ^ r.rev.val) • a (r + 1) j` for nonzero `q`, one recovers
 `a r j = (e_j(y_r, …, y_{N-1}) / q ^ j.choose 2) • w₀` for all `r ≤ N` and `j : ℕ`. -/
@@ -126,32 +122,7 @@ theorem eq_esymm_div_pow_choose_two_smul {q : K} (hq : q ≠ 0) {y : Fin N → K
     _ = (Multiset.esymm ((List.ofFn y).drop r : Multiset K) j / q ^ j.choose 2) • w₀ := by
       rw [hint, smul_smul, div_eq_inv_mul]
 
-end Field
-
-section HeckePolynomial
-
-variable {R : Type*} [CommRing R] {N : ℕ}
-
-/-- **Unnormalized Satake factorization of `TauCeti.glnHeckePolynomial`.** If `t : Fin (N + 1) → R`
-satisfies `q ^ j.choose 2 * t j = e_j(y)` for every `j : Fin (N + 1)`, then
-`glnHeckePolynomial N q t = ∏ i, (X - C (y i))`. Unlike `glnHeckePolynomial_pow_mul_esymm`, no
-square root of `q` is required. -/
-theorem glnHeckePolynomial_eq_prod_X_sub_C_of_pow_choose_two_mul {q : R} {y : Fin N → R}
-    {t : Fin (N + 1) → R}
-    (ht : ∀ j : Fin (N + 1), q ^ (j : ℕ).choose 2 * t j = (Finset.univ.val.map y).esymm j) :
-    glnHeckePolynomial N q t = ∏ i : Fin N, (X - C (y i)) := by
-  have hprod : ∏ i : Fin N, (X - C (y i)) =
-      ((Finset.univ.val.map y).map fun s ↦ X - C s).prod := by
-    simp only [Multiset.map_map, Function.comp_def, Finset.prod_map_val]
-  rw [hprod, Multiset.prod_X_sub_X_eq_sum_esymm]
-  simp only [Multiset.card_map, Finset.card_val, Finset.card_univ, Fintype.card_fin]
-  rw [Finset.sum_range, glnHeckePolynomial_def]
-  refine Fintype.sum_congr _ _ fun j ↦ ?_
-  rw [← ht j]
-  simp only [C_mul, C_pow, C_neg, C_1]
-  ring
-
-end HeckePolynomial
+end Semifield
 
 section HeckePolynomialModule
 
