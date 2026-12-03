@@ -9,6 +9,7 @@ public import Mathlib.Data.Finsupp.Weight
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import TauCeti.QuantumGroups.HalfAlgebra.Presentation
+public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Grading
 public import TauCeti.RingTheory.GradedAlgebra.Generators
 
 import Mathlib.Data.Set.Finite.List
@@ -24,9 +25,9 @@ by the words in the `θᵢ` of multidegree `ν` (`TauCeti.halfSerreGradedPiece`)
 
 Each piece is finite-dimensional, since only finitely many words have a given multidegree, and the
 piece of degree `0` is the line `K · 1`; it is nonzero, because the augmentation sends `1` to `1`.
-The pieces span `T / I_S` and multiply according to the grading. That the sum is direct is proved
-in `TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Triangular.Grading`, from the triangular
-decomposition of the quantized enveloping algebra.
+The pieces multiply according to the grading, and they form an internal direct sum for every `q`:
+each quantum Serre relation is homogeneous, of multidegree `(1 - aᵢⱼ) αᵢ + αⱼ`, so the algebra map
+sending `θᵢ` to its own summand of `⨁ ν, halfSerreGradedPiece D q ν` is well defined.
 
 ## Main definitions
 
@@ -35,6 +36,7 @@ decomposition of the quantized enveloping algebra.
 ## Main results
 
 * `TauCeti.iSup_halfSerreGradedPiece`: the pieces span `T / I_S`.
+* `TauCeti.isInternal_halfSerreGradedPiece`: they form an internal direct sum, for every `q`.
 * `TauCeti.instFiniteDimensionalHalfSerreGradedPiece`: each piece is finite-dimensional.
 * `TauCeti.halfSerreGradedPiece_zero`, `TauCeti.finrank_halfSerreGradedPiece_zero`: the piece of
   degree `0` is `K · 1`, of dimension one.
@@ -46,6 +48,8 @@ decomposition of the quantized enveloping algebra.
 -/
 
 public section
+
+open scoped DirectSum
 
 noncomputable section
 
@@ -135,5 +139,48 @@ theorem halfSerre_one_ne_zero : (1 : HalfSerre D q) ≠ 0 := fun h => by
 /-- The piece of degree `0` of `T / I_S` is one-dimensional. -/
 theorem finrank_halfSerreGradedPiece_zero : Module.finrank K (halfSerreGradedPiece D q 0) = 1 := by
   rw [halfSerreGradedPiece_zero, finrank_span_singleton (halfSerre_one_ne_zero D q)]
+
+/-! ### The pieces form a direct sum -/
+
+section DirectSum
+
+open _root_.DirectSum
+
+variable [DecidableEq I]
+
+/-- The decomposition of `T / I_S` into its graded pieces: the algebra map to
+`⨁ ν, halfSerreGradedPiece D q ν` sending `θᵢ` to its own summand. The quantum Serre relations
+hold there because each Serre element is homogeneous. -/
+private def halfSerreDecompose : HalfSerre D q →ₐ[K] ⨁ ν, halfSerreGradedPiece D q ν :=
+  halfSerreLift D q
+    (fun i => of (fun ν => halfSerreGradedPiece D q ν) (Finsupp.single i 1)
+      ⟨halfSerreGenerator D q i, halfSerreGenerator_mem_halfSerreGradedPiece D q i⟩)
+    fun i j hij => by
+      rw [QuantizedEnvelopingAlgebra.serreSum_of, show (⟨QuantizedEnvelopingAlgebra.serreSum D q
+          (fun l => halfSerreGenerator D q l) i j, _⟩ : halfSerreGradedPiece D q
+          (D.serreLength i j • Finsupp.single i 1 + Finsupp.single j 1)) = 0 from
+        Subtype.ext (serreSum_halfSerreGenerator D q hij), map_zero]
+
+/-- **The grading of `T / I_S`.** For every `q`, the pieces `halfSerreGradedPiece D q ν`,
+`ν ∈ Q⁺`, form an internal direct sum decomposition of `T / I_S`: the quantum Serre relations are
+homogeneous, so the multidegree grading of the free algebra descends. -/
+theorem isInternal_halfSerreGradedPiece : IsInternal (halfSerreGradedPiece D q) := by
+  have hcoe : (coeAlgHom (halfSerreGradedPiece D q)).comp (halfSerreDecompose D q) =
+      AlgHom.id K _ := by
+    ext i; simp [halfSerreDecompose, coeAlgHom_of]
+  have hf (i : I) : halfSerreDecompose D q (halfSerreGenerator D q i) ∈
+      summand K (fun ν => ↥(halfSerreGradedPiece D q ν)) (Finsupp.single i 1) := by
+    simp only [halfSerreDecompose, halfSerreLift_generator]
+    exact of_mem_summand (R := K) _ _
+  let := GradedAlgebra.ofAlgHom (halfSerreGradedPiece D q) (halfSerreDecompose D q) hcoe
+    fun _ x => TauCeti.GradedAlgebra.algHom_apply_of_mem_wordSpan (halfSerreDecompose D q)
+      (AlgHom.congr_fun hcoe) hf ((halfSerreGradedPiece_def D q _) ▸ x.property)
+  exact Decomposition.isInternal (halfSerreGradedPiece D q)
+
+/-- `T / I_S` is graded by `Q⁺ = I →₀ ℕ`. -/
+instance : GradedAlgebra (halfSerreGradedPiece D q) :=
+  (isInternal_halfSerreGradedPiece D q).gradedAlgebra
+
+end DirectSum
 
 end TauCeti
