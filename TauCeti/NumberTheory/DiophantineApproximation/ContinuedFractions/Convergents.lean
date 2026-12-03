@@ -98,6 +98,10 @@ theorem convDen_pos (ξ : ℝ) (n : ℕ) : 0 < ξ.convDen n :=
 theorem cast_convDen_pos (ξ : ℝ) (n : ℕ) : (0 : ℝ) < ξ.convDen n :=
   Nat.cast_pos.2 (convDen_pos ξ n)
 
+/-- The denominators `qₙ` of the convergents of a real number are monotone. -/
+theorem monotone_convDen (ξ : ℝ) : Monotone ξ.convDen :=
+  fun _ _ h ↦ by simpa only [convDen_def] using monotone_den_convergent ξ h
+
 theorem isCoprime_convNum_convDen (ξ : ℝ) (n : ℕ) : IsCoprime (ξ.convNum n) (ξ.convDen n : ℤ) :=
   Rat.isCoprime_num_den _
 
