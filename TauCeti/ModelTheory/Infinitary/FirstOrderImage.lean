@@ -186,6 +186,7 @@ theorem FormationClosed.firstOrder_le {A : Fragment L} (hA : A.FormationClosed) 
 
 /-- **The first-order image is the least formation-closed fragment**: it is the formation closure
 of the empty fragment. -/
+@[simp]
 theorem formationClosure_bot : formationClosure (⊥ : Fragment L) = firstOrder L :=
   le_antisymm
     (formationClosure.closure_min bot_le (isClosed_formationClosure.2 formationClosed_firstOrder))

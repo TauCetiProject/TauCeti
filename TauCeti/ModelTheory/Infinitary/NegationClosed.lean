@@ -130,7 +130,14 @@ theorem isClosed_negationClosure {A : Fragment L} :
 
 /-- The negation closure is negation-closed. -/
 theorem negationClosed_negationClosure (A : Fragment L) : (negationClosure A).NegationClosed :=
-  negationClosure.isClosed_closure A
+  isClosed_negationClosure.1 (negationClosure.isClosed_closure A)
+
+/-- A formula belongs to the negation closure of `A` exactly when it belongs to every
+negation-closed fragment containing `A`. -/
+theorem mem_negationClosure {A : Fragment L} {p : Σ n, L.BoundedFormulaω Empty n} :
+    p ∈ negationClosure A ↔ ∀ B : Fragment L, B.NegationClosed → A ≤ B → p ∈ B :=
+  ⟨fun hp _ hB hAB => negationClosure.closure_min hAB (isClosed_negationClosure.2 hB) hp,
+    fun h => h _ (negationClosed_negationClosure A) (negationClosure.le_closure A)⟩
 
 /-- The negation closure of the empty fragment is empty: no `⊥` is added at an arity without a
 member. -/
@@ -188,7 +195,8 @@ theorem negationClosure_countable {A : Fragment L}
   ((Set.countable_iUnion (negationStage_countable hA)).mono
     fun _ hp => Set.mem_iUnion.2 (mem_negationLimit.1 hp)).mono
     (SetLike.coe_subset_coe.2 (negationClosure.closure_min
-      (fun _ hp => mem_negationLimit.2 ⟨0, hp⟩) (negationClosed_negationLimit _)))
+      (fun _ hp => mem_negationLimit.2 ⟨0, hp⟩)
+      (isClosed_negationClosure.2 (negationClosed_negationLimit _))))
 
 /-! ### Occurring symbols and transport along language maps -/
 
@@ -199,20 +207,24 @@ theorem negationClosed_ofSymbols (F : Set (Σ k, L.Functions k)) (R : Set (Σ k,
     rw [mem_ofSymbols, BoundedFormulaInf.functionsIn_not, BoundedFormulaInf.relationsIn_not]
     exact mem_ofSymbols.1 h⟩
 
+/-- The negation closure of `A` lies in the fragment bounded by the symbols occurring in `A`. -/
+theorem negationClosure_le_ofSymbols (A : Fragment L) :
+    negationClosure A ≤ ofSymbols A.functionsIn A.relationsIn :=
+  negationClosure.closure_min (le_ofSymbols_iff.2 ⟨subset_rfl, subset_rfl⟩)
+    (isClosed_negationClosure.2 (negationClosed_ofSymbols _ _))
+
 /-- Negation closure adds no function symbols. -/
 @[simp]
 theorem functionsIn_negationClosure (A : Fragment L) :
     (negationClosure A).functionsIn = A.functionsIn :=
-  Set.Subset.antisymm (le_ofSymbols_iff.1 (negationClosure.closure_min
-    (le_ofSymbols_iff.2 ⟨subset_rfl, subset_rfl⟩) (negationClosed_ofSymbols _ _))).1
+  Set.Subset.antisymm (le_ofSymbols_iff.1 (negationClosure_le_ofSymbols A)).1
     (functionsIn_mono (negationClosure.le_closure A))
 
 /-- Negation closure adds no relation symbols. -/
 @[simp]
 theorem relationsIn_negationClosure (A : Fragment L) :
     (negationClosure A).relationsIn = A.relationsIn :=
-  Set.Subset.antisymm (le_ofSymbols_iff.1 (negationClosure.closure_min
-    (le_ofSymbols_iff.2 ⟨subset_rfl, subset_rfl⟩) (negationClosed_ofSymbols _ _))).2
+  Set.Subset.antisymm (le_ofSymbols_iff.1 (negationClosure_le_ofSymbols A)).2
     (relationsIn_mono (negationClosure.le_closure A))
 
 section LanguageMap
@@ -248,10 +260,9 @@ theorem map_negationClosure (g : L →ᴸ L') (A : Fragment L) :
   le_antisymm
     (map_le_iff_le_comap.2 (negationClosure.closure_min
       (map_le_iff_le_comap.1 (negationClosure.le_closure _))
-      ((negationClosed_negationClosure _).comap g)))
-    (negationClosure.closure_min (map_le_iff_le_comap.2
-      ((negationClosure.le_closure A).trans (map_le_iff_le_comap.1 le_rfl)))
-      ((negationClosed_negationClosure A).map g))
+      (isClosed_negationClosure.2 ((negationClosed_negationClosure _).comap g))))
+    (negationClosure.closure_min (monotone_map g (negationClosure.le_closure A))
+      (isClosed_negationClosure.2 ((negationClosed_negationClosure A).map g)))
 
 end LanguageMap
 

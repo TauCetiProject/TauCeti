@@ -361,7 +361,14 @@ theorem isClosed_formationClosure {A : Fragment L} :
 /-- The formation closure is formation-closed. -/
 theorem formationClosed_formationClosure (A : Fragment L) :
     (formationClosure A).FormationClosed :=
-  formationClosure.isClosed_closure A
+  isClosed_formationClosure.1 (formationClosure.isClosed_closure A)
+
+/-- A formula belongs to the formation closure of `A` exactly when it belongs to every
+formation-closed fragment containing `A`. -/
+theorem mem_formationClosure {A : Fragment L} {p : Σ n, L.BoundedFormulaω Empty n} :
+    p ∈ formationClosure A ↔ ∀ B : Fragment L, B.FormationClosed → A ≤ B → p ∈ B :=
+  ⟨fun hp _ hB hAB => formationClosure.closure_min hAB (isClosed_formationClosure.2 hB) hp,
+    fun h => h _ (formationClosed_formationClosure A) (formationClosure.le_closure A)⟩
 
 /-- The negation closure of a fragment lies below its formation closure. -/
 theorem negationClosure_le_formationClosure (A : Fragment L) :
@@ -462,7 +469,7 @@ theorem formationClosure_countable [Countable (Σ l, L.Functions l)]
     fun _ hp => Set.mem_iUnion.2 (mem_formationLimit.1 hp)).mono
     (SetLike.coe_subset_coe.2 (formationClosure.closure_min
       (fun _ hp => mem_formationLimit.2 ⟨0, Or.inl (Or.inl hp)⟩)
-      (formationClosed_formationLimit _)))
+      (isClosed_formationClosure.2 (formationClosed_formationLimit _))))
 
 /-! ### Transport along language maps -/
 
@@ -498,7 +505,7 @@ theorem map_formationClosure_le (g : L →ᴸ L') (A : Fragment L) :
     (formationClosure A).map g ≤ formationClosure (A.map g) :=
   map_le_iff_le_comap.2 (formationClosure.closure_min
     (map_le_iff_le_comap.1 (formationClosure.le_closure _))
-    ((formationClosed_formationClosure _).comap g))
+    (isClosed_formationClosure.2 ((formationClosed_formationClosure _).comap g)))
 
 end LanguageMap
 
@@ -523,9 +530,10 @@ theorem formationClosed_map_iff (e : L ≃ᴸ L') {A : Fragment L} :
 theorem map_formationClosure (e : L ≃ᴸ L') (A : Fragment L) :
     (Fragment.formationClosure A).map e.toLHom = Fragment.formationClosure (A.map e.toLHom) :=
   le_antisymm (Fragment.map_formationClosure_le e.toLHom A)
-    (Fragment.formationClosure.closure_min (Fragment.map_le_iff_le_comap.2
-      ((Fragment.formationClosure.le_closure A).trans (Fragment.map_le_iff_le_comap.1 le_rfl)))
-      (e.formationClosed_map_iff.2 (Fragment.formationClosed_formationClosure A)))
+    (Fragment.formationClosure.closure_min
+      (Fragment.monotone_map e.toLHom (Fragment.formationClosure.le_closure A))
+      (Fragment.isClosed_formationClosure.2
+        (e.formationClosed_map_iff.2 (Fragment.formationClosed_formationClosure A))))
 
 end LEquiv
 
