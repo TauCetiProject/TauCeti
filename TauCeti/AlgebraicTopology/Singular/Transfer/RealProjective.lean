@@ -419,8 +419,7 @@ theorem singularHomologyπ_comp_localHomologyMap_antipode
     (TopPair.ofSubset ({x}ᶜ :
           Set (TopCat.of (sphere (0 : EuclideanSpace ℝ (Fin (n + 1 + 1))) 1)))).singularHomologyπ
           R (n + 1) ≫
-        localHomologyMap R ((antipode (n + 1)).val : C(sphere (0 : EuclideanSpace ℝ
-          (Fin (n + 1 + 1))) 1, sphere (0 : EuclideanSpace ℝ (Fin (n + 1 + 1))) 1))
+        localHomologyMap R (antipode (n + 1)).val.toContinuousMap
           (by intro _ hy; exact (antipode (n + 1)).val.injective hy) (n + 1) =
       (-1 : ℤ) ^ (n + 2) •
         (TopPair.ofSubset ({(antipode (n + 1)).val x}ᶜ :
@@ -430,8 +429,7 @@ theorem singularHomologyπ_comp_localHomologyMap_antipode
   let f := TopPair.ofSubsetMap
     (X := TopCat.of (sphere (0 : EuclideanSpace ℝ (Fin (n + 1 + 1))) 1))
     (B := ({x}ᶜ : Set _)) (B' := ({(antipode (n + 1)).val x}ᶜ : Set _))
-    (TopCat.ofHom ((antipode (n + 1)).val : C(sphere (0 : EuclideanSpace ℝ (Fin (n + 1 + 1))) 1,
-      sphere (0 : EuclideanSpace ℝ (Fin (n + 1 + 1))) 1)))
+    (TopCat.ofHom (antipode (n + 1)).val.toContinuousMap)
     (fun y hy h ↦ hy ((antipode (n + 1)).val.injective h))
   have hmap : TopPair.Hom.fst f = TopCat.ofHom ⟨Neg.neg, continuous_neg⟩ :=
     (TopPair.ofSubsetMap_fst _ _).trans (TopCat.ext fun y ↦ antipode_apply (n + 1) y)
