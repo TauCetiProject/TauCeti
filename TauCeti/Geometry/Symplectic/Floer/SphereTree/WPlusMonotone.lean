@@ -17,7 +17,7 @@ in the limit has nonnegative first Chern number. On a positively monotone or a s
 `c₁`-zero target this holds for every nonconstant pseudoholomorphic sphere. On a w⁺-monotone
 target (`TauCeti.Floer.IsWPlusMonotone`), the range of Lee's Floer–Novikov torsion for a
 symplectomorphism, it holds only for the simple spheres that can occur for generic data. This file
-proves that, and computes the incidence of a simple sphere with an orbit.
+proves that.
 
 **Chern numbers of simple spheres.** Let the target have real dimension `2n`. The simple
 pseudoholomorphic spheres of Chern number `c`, unmarked and unparametrized, form for a fixed
@@ -56,23 +56,9 @@ dimension carry no sphere bubble
 * for continuation cylinders, the windows `(r, p) = (0, 0), (1, 0), (-1, 1), (0, 1)` of the
   continuation map, its boundary, the chain homotopy and its boundary.
 
-**Sphere–orbit incidence.** The simple spheres of Chern number `c` with one marked point, in the
-fibre over a time `t` and over a face of dimension `p`, form a family of expected dimension
-`2n + 2c - 3 + p`. The incidence of the marked point with the graph of an orbit has codimension
-`2n`, so it has expected dimension `2c - 3 + p`
-(`TauCeti.Floer.sphereOrbitIncidenceDimension`, `TauCeti.Floer.sphereOrbitIncidenceDimension_eq`).
-This is the reduced stratum of a stationary cylinder over the orbit with one simple sphere attached
-(`TauCeti.Floer.sphereTreeDimension_add_sub_one_eq_sphereOrbitIncidenceDimension`). For Chern
-number at most one and `p ≤ 1` it is nonpositive
-(`TauCeti.Floer.sphereOrbitIncidenceDimension_nonpos`), and it vanishes only for `c = 1` and
-`p = 1` (`TauCeti.Floer.sphereOrbitIncidenceDimension_eq_zero_iff`): for fixed data the spheres of
-Chern number `0` or `1` meet no end orbit, while in a one-parameter family the spheres of Chern
-number one can meet an end orbit at isolated parameters.
-
 These are statements about expected dimensions. That the simple spheres of a family of negative
 expected dimension do not exist for generic data, and that strata of negative expected dimension
-are empty, is the transversality of simple spheres and of their evaluation maps, which is not proved
-here.
+are empty, is the transversality of simple spheres, which is not proved here.
 
 ## References
 
@@ -116,72 +102,17 @@ theorem not_forall_chern_nonneg_of_unmarkedVirtualDimension_add_four_nonneg (hn 
     ¬ ∀ (ω : ℤ →+ ℝ) (c : ℤ →+ ℤ), IsWPlusMonotone ω c n → ∀ s, 0 < ω s →
       0 ≤ unmarkedVirtualDimension n 0 (c s) + 4 → 0 ≤ c s := by
   intro h
-  have hw : IsWPlusMonotone (Int.castAddHom ℝ) ((1 - n : ℤ) • AddMonoidHom.id ℤ) n := by
-    rw [isWPlusMonotone_iff]
-    intro s hs hsn
-    simp only [AddMonoidHom.coe_smul, AddMonoidHom.coe_id, Pi.smul_apply, id_eq,
-      smul_eq_mul] at hs hsn
-    rcases le_or_gt 0 s with h0 | h0 <;> nlinarith
+  have hw : IsWPlusMonotone (Int.castAddHom ℝ) ((1 - n : ℤ) • AddMonoidHom.id ℤ) n :=
+    isWPlusMonotone_of_forall_sub_one_le_chern fun s hs => by
+      simp only [AddMonoidHom.coe_smul, AddMonoidHom.coe_id, Pi.smul_apply, id_eq,
+        smul_eq_mul] at hs ⊢
+      rcases le_or_gt 0 s with h0 | h0 <;> nlinarith
   have := h _ _ hw 1 (by simp) (by simp [unmarkedVirtualDimension_def]; omega)
   simp only [AddMonoidHom.coe_smul, AddMonoidHom.coe_id, Pi.smul_apply, id_eq, smul_eq_mul,
     mul_one] at this
   omega
 
 end ChernNumber
-
-section Incidence
-
-/-- The expected dimension of the incidence of a simple pseudoholomorphic sphere of Chern number `c`
-with the graph of an orbit, in a target of real dimension `2n`, over a face of dimension `p` of the
-parameter space. The simple spheres with one marked point, in the fibre over a time `t` and a
-parameter, form a family of expected dimension `2(n - 3) + 2c + 2 + 1 + p`, and the incidence of
-the marked point with the graph of the orbit has codimension `2n`. -/
-def sphereOrbitIncidenceDimension (n c p : ℤ) : ℤ :=
-  unmarkedVirtualDimension n 0 c + 2 + 1 + p - 2 * n
-
-theorem sphereOrbitIncidenceDimension_def (n c p : ℤ) :
-    sphereOrbitIncidenceDimension n c p = unmarkedVirtualDimension n 0 c + 2 + 1 + p - 2 * n := by
-  rw [sphereOrbitIncidenceDimension]
-
-/-- The incidence of a simple sphere of Chern number `c` with an orbit has expected dimension
-`2c - 3 + p`, independent of the dimension of the target. -/
-theorem sphereOrbitIncidenceDimension_eq (n c p : ℤ) :
-    sphereOrbitIncidenceDimension n c p = 2 * c - 3 + p := by
-  rw [sphereOrbitIncidenceDimension, unmarkedVirtualDimension_def]
-  push_cast
-  ring
-
-variable {κ P : Type*} [Fintype κ] [DecidableEq κ] [DecidableEq P]
-
-/-- **The sphere–orbit incidence as a stratum of a stationary cylinder.** A single simple sphere of
-Chern number `c` attached at one point of the stationary cylinder `(s, t) ↦ x(t)` over an orbit `x`,
-whose core has expected dimension `0`, gives over a face of dimension `p`, modulo the translation
-of the cylinder, a stratum of the expected dimension of the incidence of the sphere with `x`. -/
-theorem sphereTreeDimension_add_sub_one_eq_sphereOrbitIncidenceDimension [Unique κ] (n c p : ℤ)
-    {parent : κ → Option κ} (hparent : ∀ w, parent w = none) (node root : κ → P) :
-    sphereTreeDimension n 0 (fun _ => c) parent node root + p - 1 =
-      sphereOrbitIncidenceDimension n c p := by
-  rw [sphereTreeDimension_eq (fun v w _ _ => Subsingleton.elim v w)
-    (fun v w hw => by simp [hparent] at hw), sphereOrbitIncidenceDimension_eq]
-  simp only [sum_const, card_univ, Fintype.card_unique, one_smul, Nat.cast_one]
-  ring
-
-/-- For Chern number at most one and over a face of dimension at most one, the incidence of a
-simple sphere with an orbit has nonpositive expected dimension. -/
-theorem sphereOrbitIncidenceDimension_nonpos (n : ℤ) {c p : ℤ} (hc : c ≤ 1) (hp : p ≤ 1) :
-    sphereOrbitIncidenceDimension n c p ≤ 0 := by
-  rw [sphereOrbitIncidenceDimension_eq]
-  omega
-
-/-- **Sphere–orbit incidences in the count windows.** For Chern number at most one and over a face
-of dimension at most one, the incidence of a simple sphere with an orbit has expected dimension
-zero exactly for Chern number one in a one-parameter family; for fixed data it is negative. -/
-theorem sphereOrbitIncidenceDimension_eq_zero_iff (n : ℤ) {c p : ℤ} (hc : c ≤ 1) (hp : p ≤ 1) :
-    sphereOrbitIncidenceDimension n c p = 0 ↔ c = 1 ∧ p = 1 := by
-  rw [sphereOrbitIncidenceDimension_eq]
-  omega
-
-end Incidence
 
 section Reduction
 
