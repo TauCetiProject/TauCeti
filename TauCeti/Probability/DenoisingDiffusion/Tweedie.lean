@@ -124,13 +124,8 @@ theorem integral_gaussianPosterior [SFinite μ₀] {F : Type*} [NormedAddCommGro
     [NormedSpace ℝ F] (y : EuclideanSpace ℝ ι) (g : EuclideanSpace ℝ ι → F) :
     ∫ x, g x ∂gaussianPosterior μ₀ c s y = (smoothedDensity μ₀ c s y)⁻¹ •
       ∫ x, multivariateGaussianPDFReal 0 (s ^ 2 • 1) (y - c • x) • g x ∂μ₀ := by
-  rw [gaussianPosterior_apply, integral_withDensity_eq_integral_toReal_smul
-    (measurable_posteriorWeight.of_uncurry_left (x := y))
-    (.of_forall fun _ ↦ ENNReal.ofReal_lt_top), ← integral_smul]
-  refine integral_congr_ae (.of_forall fun x ↦ ?_)
-  dsimp only
-  rw [ENNReal.toReal_ofReal (div_nonneg (multivariateGaussianPDFReal_nonneg _ _ _)
-    (smoothedDensity_nonneg _ _ _ _)), div_eq_inv_mul, mul_smul]
+  simpa only [gaussianPosterior_apply, Measure.gaussianPosteriorMeasure_def] using
+    μ₀.integral_gaussianPosteriorMeasure (y := y) (c := c) (s := s) g
 
 /-- **The mean of the Gaussian posterior is the denoiser.** -/
 @[simp]
@@ -141,13 +136,9 @@ theorem integral_id_gaussianPosterior [SFinite μ₀] (y : EuclideanSpace ℝ ι
 /-- The Gaussian posterior of a finite nonzero measure is a Markov kernel. -/
 theorem isMarkovKernel_gaussianPosterior [IsFiniteMeasure μ₀] [NeZero μ₀] (hs : s ≠ 0) :
     IsMarkovKernel (gaussianPosterior μ₀ c s) := by
-  refine ⟨fun y ↦ ⟨?_⟩⟩
-  have hp := smoothedDensity_pos (μ₀ := μ₀) (c := c) hs y
-  rw [gaussianPosterior_apply, withDensity_apply _ MeasurableSet.univ, Measure.restrict_univ,
-    ← ofReal_integral_eq_lintegral_ofReal
-      ((integrable_multivariateGaussianPDFReal_sub_smul hs y).div_const _)
-      (.of_forall fun _ ↦ div_nonneg (multivariateGaussianPDFReal_nonneg _ _ _) hp.le),
-    integral_div, ← smoothedDensity_apply, div_self hp.ne', ENNReal.ofReal_one]
+  refine ⟨fun y ↦ ?_⟩
+  simpa only [gaussianPosterior_apply, Measure.gaussianPosteriorMeasure_def] using
+    isProbabilityMeasure_gaussianPosteriorMeasure (smoothedDensity_pos (μ₀ := μ₀) (c := c) hs y)
 
 /-- The Gaussian posterior of a finite measure is a finite kernel. -/
 private theorem isFiniteKernel_gaussianPosterior [IsFiniteMeasure μ₀] (hs : s ≠ 0) :
