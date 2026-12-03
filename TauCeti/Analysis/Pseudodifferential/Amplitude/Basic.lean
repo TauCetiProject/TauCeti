@@ -670,7 +670,7 @@ private theorem fderiv_slice_snd_apply (a : Amplitude n V W m) (x y ξ v : Coord
 
 /-- The coordinate derivatives of the input-position slice `y ↦ a(x, y, ξ)` are the mixed
 derivatives `∂_y^γ a`. -/
-private theorem coordinateDeriv_slice_snd (a : Amplitude n V W m) (γ : List (Fin n))
+theorem coordinateDeriv_slice_snd (a : Amplitude n V W m) (γ : List (Fin n))
     (x y ξ : CoordinateSpace n) :
     coordinateDeriv γ (fun y ↦ a.coefficient (x, y, ξ)) y =
       iteratedFDerivAlong ℝ (amplitudeDirections [] γ []) a.coefficient (x, y, ξ) := by
@@ -681,6 +681,17 @@ private theorem coordinateDeriv_slice_snd (a : Amplitude n V W m) (γ : List (Fi
   rw [coordinateDeriv_eq_iteratedFDerivAlong,
     iteratedFDerivAlong_comp_of_hasFDerivAt hφ a.contDiff_coefficient _ (by simp)]
   simp [amplitudeDirections_def, Function.comp_def]
+
+/-- The input-position slices `y ↦ a(x, y, ξ) (u y)` of an amplitude, applied to a Schwartz
+function, are smooth. -/
+theorem contDiff_coefficient_slice_apply (a : Amplitude n V W m) (x ξ : CoordinateSpace n)
+    (u : 𝓢(CoordinateSpace n, V)) : ContDiff ℝ ∞ fun y ↦ a.coefficient (x, y, ξ) (u y) := by
+  have h := ((ContinuousLinearMap.id ℂ (V →L[ℂ] W)).bilinearRestrictScalars
+    ℝ).isBoundedBilinearMap.contDiff.comp
+      ((a.contDiff_coefficient.comp (by fun_prop : ContDiff ℝ ∞
+        fun y : CoordinateSpace n ↦ (x, y, ξ))).prodMk (u.smooth ⊤))
+  simpa only [Function.comp_def, ContinuousLinearMap.bilinearRestrictScalars_apply_apply,
+    ContinuousLinearMap.id_apply] using h
 
 /-! ### Proper input support -/
 

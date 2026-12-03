@@ -245,19 +245,6 @@ section Limit
 variable {m : ℝ}
 
 omit [CompleteSpace V] [CompleteSpace W] in
-/-- The input-position slices `y ↦ c(x, y, ξ) (u y)` of an amplitude, applied to a Schwartz
-function, are smooth. -/
-private theorem contDiff_coefficient_slice_apply (c : Amplitude n V W m)
-    (x ξ : CoordinateSpace n) (u : 𝓢(CoordinateSpace n, V)) :
-    ContDiff ℝ ∞ fun y ↦ c.coefficient (x, y, ξ) (u y) := by
-  have h := ((ContinuousLinearMap.id ℂ (V →L[ℂ] W)).bilinearRestrictScalars
-    ℝ).isBoundedBilinearMap.contDiff.comp
-      ((c.contDiff_coefficient.comp (by fun_prop : ContDiff ℝ ∞
-        fun y : CoordinateSpace n ↦ (x, y, ξ))).prodMk (u.smooth ⊤))
-  simpa only [Function.comp_def, ContinuousLinearMap.bilinearRestrictScalars_apply_apply,
-    ContinuousLinearMap.id_apply] using h
-
-omit [CompleteSpace V] [CompleteSpace W] in
 /-- The derivatives of `y ↦ r(y) • c(x, y, ξ) (u y)` are bounded by `B ⟨ξ⟩ ^ m` on the input
 support of `c`, if the derivatives of `r` are bounded there. -/
 private theorem exists_norm_iteratedFDeriv_smul_apply_le {c : Amplitude n V W m}
@@ -282,7 +269,7 @@ private theorem exists_norm_iteratedFDeriv_smul_apply_le {c : Amplitude n V W m}
       fun y ↦ P (c.coefficient (x, y, ξ)) (u y) := funext fun y ↦ by
     simp only [P, ContinuousLinearMap.bilinearRestrictScalars_apply_apply,
       ContinuousLinearMap.id_apply]
-  have hg := contDiff_coefficient_slice_apply c x ξ u
+  have hg := c.contDiff_coefficient_slice_apply x ξ u
   -- The derivatives of `y ↦ c(x, y, ξ) (u y)`.
   have hgj : ∀ j, ‖iteratedFDeriv ℝ j (fun y ↦ c.coefficient (x, y, ξ) (u y)) y‖ ≤
       G j * (1 + ‖ξ‖ ^ 2) ^ (m / 2) := by
@@ -361,7 +348,7 @@ private theorem tendsto_quantizeAmplitudeValue_smul {c : Amplitude n V W m}
     closure_minimal (Function.support_subset_iff'.2 (hgL t ζ)) hL.isClosed
   have hgs : ∀ t ζ, ContDiff ℝ ∞ (g t ζ) := fun t ζ ↦ by
     rw [hg]
-    exact (hr t _).smul (contDiff_coefficient_slice_apply c x _ u)
+    exact (hr t _).smul (c.contDiff_coefficient_slice_apply x _ u)
   -- The derivatives of the slices up to order `N` are bounded by `B' ⟨2π ζ⟩ ^ m`.
   have hgB : ∀ t, 1 ≤ t → ∀ ζ, ∀ p ≤ N, ∀ y, ‖iteratedFDeriv ℝ p (g t ζ) y‖ ≤
       B' * (1 + ‖(2 * π) • ζ‖ ^ 2) ^ (m / 2) := by
