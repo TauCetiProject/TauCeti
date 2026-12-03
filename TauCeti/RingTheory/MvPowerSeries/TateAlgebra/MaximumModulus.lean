@@ -118,7 +118,7 @@ private theorem norm_coeff_mul_prod_lt (hφ : ∀ r, ‖φ r‖ = ‖r‖) {m : 
   have hzero : (∏ i, if m ∣ (m - 1) * t₀ i + t i then (m : S) else 0) = 0 := by
     refine Finset.prod_eq_zero (Finset.mem_univ i) ?_
     rw [ite_eq_right_iff]
-    exact fun h ↦ absurd (Nat.eq_of_dvd_sub_one_mul_add (hfm t₀ ht₀ i) (hfm t heq i) h) hi
+    exact fun h ↦ absurd ((Nat.dvd_sub_one_mul_add_iff_eq (hfm t₀ ht₀ i) (hfm t heq i)).1 h) hi
   simpa [hzero] using hf
 
 /-- **Maximum modulus at roots of unity.** Let `φ : R → S` be an isometric ring homomorphism into

@@ -85,7 +85,10 @@ the Poincaré–Birkhoff theorem. With the convention `y = -∂₁ S'`, `Y = ∂
 `(x, y) ↦ (x + c y, y)`, `c > 0`, has the generator `(X - x)² / (2c)`, with `∂₁ ∂₂ S' = -1 / c`.
 More generally, the band generating function of the affine shear
 `(x, y) ↦ (x + a + c y, y)` over the whole plane is `(X - x - a)² / (2c)`
-(`TauCeti.stripBandGeneratingFunction_affineShear`).
+(`TauCeti.stripBandGeneratingFunction_affineShear`). For `c ≠ 0` its source and target points
+over `(x, X)` both have momentum `(X - x - a) / c`
+(`TauCeti.stripGeneratingSource_affineShear_generatingFunction`,
+`TauCeti.stripGeneratingTarget_affineShear_generatingFunction`).
 
 ## References
 
@@ -572,5 +575,25 @@ theorem stripBandGeneratingFunction_affineShear (a c : ℝ) (z : ℝ × ℝ) :
         rw [stripBandGeneratingFunction_stripTwistCoord hinj (mem_preimage.2 (mem_univ _)),
           stripGeneratingFunction_affineShear]
         field_simp
+
+/-- **The source point of an affine shear.** For `c ≠ 0`, the generator `(X - x - a)² / (2c)` of
+the affine shear `(x, y) ↦ (x + a + c y, y)` has, over the positions `(x, X)`, the source point
+`(x, (X - x - a) / c)`. -/
+theorem stripGeneratingSource_affineShear_generatingFunction {a c : ℝ} (hc : c ≠ 0) (x X : ℝ) :
+    stripGeneratingSource (fun z : ℝ × ℝ ↦ (z.2 - z.1 - a) ^ 2 / (2 * c)) (x, X) =
+      (x, (X - x - a) / c) := by
+  have h := hasFDerivAt_affineShear_generatingFunction (a := a) hc x ((X - x - a) / c)
+  rw [show x + a + c * ((X - x - a) / c) = X by field_simp; ring] at h
+  exact stripGeneratingSource_eq_of_hasFDerivAt h
+
+/-- **The target point of an affine shear.** For `c ≠ 0`, the generator `(X - x - a)² / (2c)` of
+the affine shear `(x, y) ↦ (x + a + c y, y)` has, over the positions `(x, X)`, the target point
+`(X, (X - x - a) / c)`: the shear preserves the momentum. -/
+theorem stripGeneratingTarget_affineShear_generatingFunction {a c : ℝ} (hc : c ≠ 0) (x X : ℝ) :
+    stripGeneratingTarget (fun z : ℝ × ℝ ↦ (z.2 - z.1 - a) ^ 2 / (2 * c)) (x, X) =
+      (X, (X - x - a) / c) := by
+  have h := hasFDerivAt_affineShear_generatingFunction (a := a) hc x ((X - x - a) / c)
+  rw [show x + a + c * ((X - x - a) / c) = X by field_simp; ring] at h
+  exact stripGeneratingTarget_eq_of_hasFDerivAt h
 
 end TauCeti
