@@ -59,8 +59,8 @@ section Character
 
 variable {K : Type*} [Field K] [Algebra ℤ[T;T⁻¹] K] {Y : Type*} [AddCommGroup Y] {κ : Type*}
 
-theorem addMonoidAlgebraLift_integralToralFamily (b : Module.Basis κ ℤ Y) (t : κ → Kˣ)
-    (p : Finset κ × (κ →₀ ℕ)) :
+theorem _root_.Module.Basis.addMonoidAlgebraLift_integralToralFamily (b : Module.Basis κ ℤ Y)
+    (t : κ → Kˣ) (p : Finset κ × (κ →₀ ℕ)) :
     b.addMonoidAlgebraLift t (integralToralFamily b p) = (∏ j ∈ p.1, (t j : K)) *
       p.2.prod fun j m => laurentEval (t j) (toralBinomialPolynomial (laurentParameter K) 0 m) := by
   have hS : AddMonoidAlgebra.single (∑ j ∈ p.1, b j) (1 : K) =
@@ -115,7 +115,7 @@ private theorem addMonoidAlgebraLift_signedPowerUnit_eq_zero
     (Q : Finset κ) (k : κ →₀ ℕ) {p : Finset κ × (κ →₀ ℕ)} (h : ¬ p.2 ≤ k) :
     b.addMonoidAlgebraLift (signedPowerUnit K Q k) (integralToralFamily b p) = 0 := by
   obtain ⟨j, hj⟩ : ∃ j, k j < p.2 j := by simpa [Finsupp.le_def] using h
-  rw [addMonoidAlgebraLift_integralToralFamily]
+  rw [Module.Basis.addMonoidAlgebraLift_integralToralFamily]
   refine mul_eq_zero_of_right _ (prod_eq_zero (i := j) (Finsupp.mem_support_iff.mpr (by omega)) ?_)
   dsimp only
   rw [laurentEval_signedPowerUnit hv, laurentQuantumBinomial_eq_zero_of_lt hj, map_zero, mul_zero]
@@ -127,7 +127,7 @@ private theorem addMonoidAlgebraLift_signedPowerUnit_self
     b.addMonoidAlgebraLift (signedPowerUnit K Q k) (integralToralFamily b (S, k)) =
       (-1) ^ #(S ∩ Q) * (∏ j ∈ S, laurentParameter K ^ k j) *
         k.prod fun j m => if j ∈ Q then (-1 : K) ^ m else 1 := by
-  rw [addMonoidAlgebraLift_integralToralFamily]
+  rw [Module.Basis.addMonoidAlgebraLift_integralToralFamily]
   congr 1
   · simp only [signedPowerUnit, Units.val_mul, Units.val_pow_eq_pow_val, Units.val_mk0,
       prod_mul_distrib]
