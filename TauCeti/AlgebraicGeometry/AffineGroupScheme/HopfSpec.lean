@@ -200,6 +200,7 @@ lemma hopfSpec_map_hom_hom_left {S : CommRingCat.{u}} {A B : _root_.CommHopfAlgC
 
 /-- The scheme map of `hopfSpec.map f.op` is schematically dominant exactly when the
 Hopf-algebra morphism `f` is injective. -/
+@[simp↓]
 theorem _root_.CommHopfAlgCat.isSchemeTheoreticallyDominant_hopfSpec_map_iff {S : CommRingCat.{u}}
     {A B : _root_.CommHopfAlgCat.{u} S} {f : A ⟶ B} :
     IsSchemeTheoreticallyDominant ((hopfSpec S).map f.op).hom.hom.left ↔
