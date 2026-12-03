@@ -7,7 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Determinant
 public import TauCeti.RepresentationTheory.Irreducible
-import Mathlib.Algebra.Polynomial.Roots
+import TauCeti.Algebra.Polynomial.Roots
 
 /-!
 # Finite image from a finite irreducible restriction to a normal subgroup
@@ -48,12 +48,6 @@ namespace Representation
 
 variable {k G V : Type*} [Field k] [Group G] [AddCommGroup V] [Module k V]
 
-/-- Finitely many scalars have their `d`-th power in a finite set, for `0 < d`. -/
-private theorem finite_setOf_pow_mem {D : Set k} (hD : D.Finite) {d : ℕ} (hd : 0 < d) :
-    {c : k | c ^ d ∈ D}.Finite :=
-  hD.preimage' fun a _ ↦ (Polynomial.nthRootsFinset d a).finite_toSet.subset fun _ hc ↦
-    (Polynomial.mem_nthRootsFinset hd a).2 hc
-
 /-- If `g` and `g'` induce the same conjugation on the image of `N`, then `ρ (g'⁻¹ * g)` commutes
 with the image of `N`. -/
 private theorem apply_comm_of_conj_eq {ρ : Representation k G V} {N : Subgroup G}
@@ -78,11 +72,7 @@ theorem finite_range_iff_finite_range_det [IsAlgClosed k] {ρ : Representation k
   refine ⟨fun h ↦ (h.image LinearMap.det).subset
     (Set.range_subset_iff.2 fun g ↦ Set.mem_image_of_mem _ ⟨g, rfl⟩), fun hdet ↦ ?_⟩
   have := hN.nontrivial
-  obtain ⟨v, hv⟩ := exists_ne (0 : V)
-  have : FiniteDimensional k V := hN.finiteDimensional_of_isGFinite
-    ((isGFinite_iff _ _).2 <| FiniteDimensional.span_of_finite k <|
-      (hNfin.image fun f ↦ f v).subset <| Set.range_subset_iff.2 fun n ↦
-        Set.mem_image_of_mem (fun f : V →ₗ[k] V ↦ f v) (Set.mem_range_self n)) hv
+  have : FiniteDimensional k V := hN.finiteDimensional_of_finite_range hNfin
   -- Conjugation by `ρ g` permutes the finite image `S` of `N`.
   set S := Set.range (ρ.comp N.subtype)
   have hconj (g : G) (s : S) : ρ g * s * ρ g⁻¹ ∈ S := by
@@ -95,7 +85,7 @@ theorem finite_range_iff_finite_range_det [IsAlgClosed k] {ρ : Representation k
   -- The scalars whose determinant is a value of `det ∘ ρ`.
   set Λ := {μ : k | μ ^ finrank k V ∈ Set.range fun g ↦ LinearMap.det (ρ g)}
   have : Finite S := hNfin.to_subtype
-  have : Finite Λ := (finite_setOf_pow_mem hdet Module.finrank_pos).to_subtype
+  have : Finite Λ := (hdet.preimage_pow Module.finrank_pos).to_subtype
   -- Each `ρ g` is a scalar in `Λ` times `ρ g'` for the chosen `g'` inducing the same permutation.
   refine (Set.finite_range fun p : Λ × Set.range c ↦ (p.1 : k) • ρ (rep p.2)).subset ?_
   rintro _ ⟨g, rfl⟩

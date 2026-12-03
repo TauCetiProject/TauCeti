@@ -36,6 +36,8 @@ unitarity of the monodromy of a family of curves restricted to a fibre to the wh
 
 ## Main results
 
+* `ContRepresentation.IsUnitary.exists_adjoint_comp_eq_smul`: for an invariant form `⟪B x, B y⟫`
+  on an irreducible unitary representation, `B† B` is a nonnegative scalar.
 * `ContRepresentation.IsUnitary.exists_inner_map_map_eq_mul_inner`: an invariant form
   `⟪B x, B y⟫` on an irreducible unitary representation is a nonnegative multiple of the inner
   product.
@@ -58,14 +60,13 @@ namespace ContRepresentation
 variable {𝕜 G V : Type*} [RCLike 𝕜] [Group G] [NormedAddCommGroup V] [InnerProductSpace 𝕜 V]
   [FiniteDimensional 𝕜 V]
 
-/-- **The invariant inner product of an irreducible unitary representation is unique up to a
-scalar.** If `π` is unitary and irreducible on a finite-dimensional inner product space and the form
-`(x, y) ↦ ⟪B x, B y⟫` is `π`-invariant, then it is `c` times the inner product for some real
-`c ≥ 0`. -/
-theorem IsUnitary.exists_inner_map_map_eq_mul_inner {π : ContRepresentation 𝕜 G V}
+/-- **An invariant form on an irreducible unitary representation has scalar Gram operator.** If `π`
+is unitary and irreducible on a finite-dimensional inner product space and the form
+`(x, y) ↦ ⟪B x, B y⟫` is `π`-invariant, then `B† B = c • id` for some real `c ≥ 0`. -/
+theorem IsUnitary.exists_adjoint_comp_eq_smul {π : ContRepresentation 𝕜 G V}
     (hπ : IsUnitary π) (hirr : π.toRepresentation.IsIrreducible) (B : V →ₗ[𝕜] V)
     (hB : ∀ g x y, ⟪B (π g x), B (π g y)⟫_𝕜 = ⟪B x, B y⟫_𝕜) :
-    ∃ c : ℝ, 0 ≤ c ∧ ∀ x y, ⟪B x, B y⟫_𝕜 = (c : 𝕜) * ⟪x, y⟫_𝕜 := by
+    ∃ c : ℝ, 0 ≤ c ∧ LinearMap.adjoint B ∘ₗ B = (c : 𝕜) • LinearMap.id := by
   set T := LinearMap.adjoint B ∘ₗ B
   have hT (x y : V) : ⟪T x, y⟫_𝕜 = ⟪B x, B y⟫_𝕜 := LinearMap.adjoint_inner_left B y (B x)
   -- `T = B† B` commutes with `π`, because `π` preserves both forms.
@@ -76,10 +77,22 @@ theorem IsUnitary.exists_inner_map_map_eq_mul_inner {π : ContRepresentation �
   have := hirr.nontrivial
   have hTpos := B.isPositive_adjoint_comp_self
   let i : Fin (finrank 𝕜 V) := ⟨0, finrank_pos⟩
-  have hTc := hirr.forall_apply_eq_smul_of_hasEigenvalue T hcomm
-    (hTpos.isSymmetric.hasEigenvalue_eigenvalues rfl i)
-  refine ⟨_, hTpos.nonneg_eigenvalues rfl i, fun x y ↦ ?_⟩
-  rw [← hT, hTc, inner_smul_left, RCLike.conj_ofReal]
+  exact ⟨_, hTpos.nonneg_eigenvalues rfl i, LinearMap.ext
+    (hirr.forall_apply_eq_smul_of_hasEigenvalue T hcomm
+      (hTpos.isSymmetric.hasEigenvalue_eigenvalues rfl i))⟩
+
+/-- **The invariant inner product of an irreducible unitary representation is unique up to a
+scalar.** If `π` is unitary and irreducible on a finite-dimensional inner product space and the form
+`(x, y) ↦ ⟪B x, B y⟫` is `π`-invariant, then it is `c` times the inner product for some real
+`c ≥ 0`. -/
+theorem IsUnitary.exists_inner_map_map_eq_mul_inner {π : ContRepresentation 𝕜 G V}
+    (hπ : IsUnitary π) (hirr : π.toRepresentation.IsIrreducible) (B : V →ₗ[𝕜] V)
+    (hB : ∀ g x y, ⟪B (π g x), B (π g y)⟫_𝕜 = ⟪B x, B y⟫_𝕜) :
+    ∃ c : ℝ, 0 ≤ c ∧ ∀ x y, ⟪B x, B y⟫_𝕜 = (c : 𝕜) * ⟪x, y⟫_𝕜 := by
+  obtain ⟨c, hc0, hc⟩ := hπ.exists_adjoint_comp_eq_smul hirr B hB
+  refine ⟨c, hc0, fun x y ↦ ?_⟩
+  rw [← LinearMap.adjoint_inner_left, ← LinearMap.comp_apply, hc]
+  simp [inner_smul_left]
 
 /-- **Unitarity from a unitary irreducible restriction to a normal subgroup.** On a
 finite-dimensional inner product space, let `π` restrict irreducibly and unitarily to a normal
@@ -98,8 +111,9 @@ theorem isUnitary_iff_forall_norm_det_eq_one {π : ContRepresentation 𝕜 G V} 
       (LinearMap.norm_map_iff_inner_map_map (π g)).2 fun x y ↦ by simpa using h g⁻¹ x y
   intro g
   set B : V →ₗ[𝕜] V := (π g⁻¹).toLinearMap
-  -- The form `⟪B x, B y⟫` is `N`-invariant, since `B ∘ π n = π (g⁻¹ * n * g) ∘ B`.
-  obtain ⟨c, hc0, hc⟩ := hN.exists_inner_map_map_eq_mul_inner hirr B fun n x y ↦ by
+  -- The form `⟪B x, B y⟫` is `N`-invariant, since `B ∘ π n = π (g⁻¹ * n * g) ∘ B`, so
+  -- `B† B = c • 1`.
+  obtain ⟨c, hc0, hT⟩ := hN.exists_adjoint_comp_eq_smul hirr B fun n x y ↦ by
     have hmem : g⁻¹ * n * g ∈ N := by simpa using ‹N.Normal›.conj_mem n n.property g⁻¹
     have hBn (v : V) : B (π.restrict N.subtype n v) = π (g⁻¹ * n * g) (B v) := by
       simp only [B, ContinuousLinearMap.coe_coe, restrict_apply_apply, Subgroup.coe_subtype,
@@ -108,20 +122,17 @@ theorem isUnitary_iff_forall_norm_det_eq_one {π : ContRepresentation 𝕜 G V} 
       group
     rw [hBn, hBn]
     exact hN.inner_map_map ⟨_, hmem⟩ (B x) (B y)
-  -- So `B† B = c • 1`, and comparing determinants gives `c ^ dim V = ‖det B‖ ^ 2 = 1`.
-  have hT : LinearMap.adjoint B ∘ₗ B = (c : 𝕜) • LinearMap.id := LinearMap.ext fun x ↦
-    ext_inner_right 𝕜 fun y ↦ by
-      rw [LinearMap.comp_apply, LinearMap.adjoint_inner_left, hc, LinearMap.smul_apply,
-        LinearMap.id_apply, inner_smul_left, RCLike.conj_ofReal]
+  -- Comparing determinants gives `c ^ dim V = ‖det B‖ ^ 2 = 1`.
   have hd : (c : 𝕜) ^ finrank 𝕜 V = 1 := by
-    have h := B.normDet_sq
-    rw [hT, LinearMap.det_smul, LinearMap.det_id, mul_one, LinearMap.normDet_eq_norm_det] at h
     have hB1 : ‖LinearMap.det B‖ = 1 := hdet g⁻¹
-    rw [← h, hB1]
-    simp
+    have h : 1 = (c : 𝕜) ^ finrank 𝕜 V := by
+      simpa [hT, LinearMap.det_smul, LinearMap.normDet_eq_norm_det, hB1] using B.normDet_sq
+    exact h.symm
   have := hirr.nontrivial
   have hc1 : c = 1 := (pow_eq_one_iff_of_nonneg hc0 finrank_pos.ne').1 (by exact_mod_cast hd)
   intro x y
-  simpa [hc1, B] using hc x y
+  change ⟪B x, B y⟫_𝕜 = _
+  rw [← LinearMap.adjoint_inner_left, ← LinearMap.comp_apply, hT, hc1]
+  simp
 
 end ContRepresentation

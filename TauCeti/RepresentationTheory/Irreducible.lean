@@ -106,7 +106,9 @@ an algebra are those of the whole algebra.
 * `Representation.IsIrreducible.forall_apply_eq_smul_of_hasEigenvalue`: over any field, an
   equivariant endomorphism with an eigenvalue `c` is multiplication by `c`.
 * `Representation.IsIrreducible.finiteDimensional_of_isGFinite`: an irreducible representation
-  with a nonzero `G`-finite vector is finite-dimensional.
+  with a nonzero `G`-finite vector is finite-dimensional;
+  `Representation.IsIrreducible.finiteDimensional_of_finite_range` specialises it to an
+  irreducible representation with finite image.
 * `Representation.map_mul_of_forall_apply_eq_smul` and
   `Representation.map_one_of_forall_apply_eq_smul`: the scalars by which a representation acts on
   a nonzero space are multiplicative.
@@ -535,8 +537,7 @@ theorem IsIrreducible.forall_apply_eq_smul_of_hasEigenvalue {ρ : Representation
   exact Module.End.mem_eigenspace_iff.1 hv
 
 /-- **An irreducible representation with a nonzero `G`-finite vector is finite-dimensional**: the
-span of the orbit of that vector is a nonzero subrepresentation, hence everything. In particular
-an irreducible representation with finite image is finite-dimensional. -/
+span of the orbit of that vector is a nonzero subrepresentation, hence everything. -/
 theorem IsIrreducible.finiteDimensional_of_isGFinite {ρ : Representation k G V}
     (hρ : ρ.IsIrreducible) {v : V} (hv : ρ.IsGFinite v) (hv0 : v ≠ 0) :
     FiniteDimensional k V := by
@@ -545,6 +546,17 @@ theorem IsIrreducible.finiteDimensional_of_isGFinite {ρ : Representation k G V}
   rw [isGFinite_iff, ← toSubmodule_cyclicSubrepresentation, hW,
     Subrepresentation.toSubmodule_top] at hv
   exact Module.Finite.equiv (Submodule.topEquiv (R := k) (M := V))
+
+/-- **An irreducible representation with finite image is finite-dimensional**, since every vector
+is then `G`-finite. -/
+theorem IsIrreducible.finiteDimensional_of_finite_range {ρ : Representation k G V}
+    (hρ : ρ.IsIrreducible) (h : (Set.range ρ).Finite) : FiniteDimensional k V := by
+  have := hρ.nontrivial
+  obtain ⟨v, hv⟩ := exists_ne (0 : V)
+  refine hρ.finiteDimensional_of_isGFinite ((isGFinite_iff _ _).2 <|
+    FiniteDimensional.span_of_finite k <| (h.image fun f ↦ f v).subset ?_) hv
+  rintro _ ⟨g, rfl⟩
+  exact ⟨ρ g, ⟨g, rfl⟩, rfl⟩
 
 /-- **Scalar operators multiply like the group.** If each `ρ g` acts on a nonzero space as
 multiplication by `c g`, then `c (g * h) = c g * c h`: both act on a nonzero vector as `ρ (g * h)`.
