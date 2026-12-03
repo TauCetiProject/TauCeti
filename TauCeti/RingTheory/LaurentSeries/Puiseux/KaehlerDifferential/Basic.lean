@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.RingTheory.Derivation.Topology
 public import TauCeti.RingTheory.LaurentSeries.KaehlerDifferential.Basic
 public import TauCeti.RingTheory.LaurentSeries.Puiseux.ContinuousDerivation
 
@@ -21,7 +22,9 @@ derivations of `P`:
 
 * `Ω¹_cont(P/K)` is free of rank one on `dt`, through a homeomorphic `P`-linear equivalence with
   `P` sending `dt` to `1`, and its universal derivation `d` is the universal continuous
-  derivation of `P`.
+  derivation of `P`: for `M` Hausdorff with continuous addition and scalar multiplication,
+  `ℓ ↦ ℓ ∘ d` is a `P`-linear equivalence from `P`-linear maps `Ω¹_cont(P/K) → M` onto the
+  continuous derivations.
 * Each level `K⸨u⸩` has its own continuous one-forms `Ω¹_cont(K⸨u⸩/K)`, the module
   `TauCeti.ContinuousKaehlerDifferential K` in the variable `u`. They map to `Ω¹_cont(P/K)` by
   `f du ↦ f (t ^ (1 / n)) d(t ^ (1 / n))`, semilinearly over the level embedding, compatibly with
@@ -36,15 +39,14 @@ derivations of `P`:
 * `TauCeti.puiseuxField.ContinuousKaehlerDifferential.D K`: the universal continuous derivation.
 * `TauCeti.puiseuxField.ContinuousKaehlerDifferential.equivPuiseuxField K`: the continuous
   `P`-linear equivalence `Ω¹_cont(P/K) ≃ P` sending `dt` to `1`.
-* `TauCeti.puiseuxField.ContinuousKaehlerDifferential.lift`: the factorization of a continuous
-  derivation through `d`.
+* `TauCeti.puiseuxField.ContinuousKaehlerDifferential.linearMapEquivContinuousDerivation`:
+  composition with `d`, as a linear equivalence from linear maps out of `Ω¹_cont(P/K)` to
+  continuous derivations.
 * `TauCeti.puiseuxField.ContinuousKaehlerDifferential.levelMap K n`: the map from the continuous
   one-forms of level `n` to those of `P`.
 
 ## Main results
 
-* `TauCeti.puiseuxField.ContinuousKaehlerDifferential.existsUnique_compDer_eq`: every continuous
-  derivation factors uniquely through `d`.
 * `TauCeti.puiseuxField.ContinuousKaehlerDifferential.levelMap_D`: the level maps commute with
   `d`.
 * `TauCeti.puiseuxField.ContinuousKaehlerDifferential.levelMap_subst_X_pow`: the level maps are
@@ -206,61 +208,61 @@ theorem continuous_of_linearMap {M : Type*} [AddCommMonoid M] [Module (puiseuxFi
 variable {M : Type*} [AddCommGroup M] [Module (puiseuxField K) M] [Module K M]
   [IsScalarTower K (puiseuxField K) M] [TopologicalSpace M] [ContinuousSMul (puiseuxField K) M]
 
-section Hausdorff
-
-variable [T2Space M]
-
-/-- **The factorization of a continuous derivation through `d`.** A continuous `K`-derivation
-`δ : P → M` factors through `Ω¹_cont(P/K)`, by the `P`-linear map induced by its Kähler lift. -/
-noncomputable def lift (δ : Derivation K (puiseuxField K) M) (hδ : Continuous δ) :
-    ContinuousKaehlerDifferential K →ₗ[puiseuxField K] M :=
-  Submodule.liftQ _ δ.liftKaehlerDifferential fun ω hω ↦ by
-    have h : δ.liftKaehlerDifferential =
-        LinearMap.toSpanSingleton (puiseuxField K) M (δ (single K 1 1)) ∘ₗ
-          (derivation K).liftKaehlerDifferential := by
-      ext x
-      simp [δ.apply_eq_puiseuxFieldDerivation_smul hδ x]
-    rw [LinearMap.mem_ker, h, LinearMap.comp_apply, LinearMap.mem_ker.mp hω, map_zero]
-
-@[simp]
-theorem lift_mk (δ : Derivation K (puiseuxField K) M) (hδ : Continuous δ)
-    (ω : Ω[puiseuxField K⁄K]) : lift δ hδ (mk K ω) = δ.liftKaehlerDifferential ω :=
-  (rfl)
-
-@[simp]
-theorem lift_D (δ : Derivation K (puiseuxField K) M) (hδ : Continuous δ) (x : puiseuxField K) :
-    lift δ hδ (D K x) = δ x := by
-  simp [D_apply]
-
-theorem compDer_lift (δ : Derivation K (puiseuxField K) M) (hδ : Continuous δ) :
-    (lift δ hδ).compDer (D K) = δ :=
-  Derivation.ext (lift_D δ hδ)
-
-/-- The factorization of a continuous derivation is continuous. -/
-theorem continuous_lift (δ : Derivation K (puiseuxField K) M) (hδ : Continuous δ) :
-    Continuous (lift δ hδ) :=
-  continuous_of_linearMap _
-
-/-- The factorization of `δ` through `d` is unique. -/
-theorem lift_unique (δ : Derivation K (puiseuxField K) M) (hδ : Continuous δ)
-    (ℓ : ContinuousKaehlerDifferential K →ₗ[puiseuxField K] M) (h : ℓ.compDer (D K) = δ) :
-    ℓ = lift δ hδ :=
-  hom_ext <| by rw [lift_D, ← h]; simp
-
-/-- **Universal property of continuous differentials.** Every continuous `K`-derivation of the
-Puiseux field into a Hausdorff module with continuous scalar multiplication factors uniquely
-through `d` by a `P`-linear map. -/
-theorem existsUnique_compDer_eq (δ : Derivation K (puiseuxField K) M) (hδ : Continuous δ) :
-    ∃! ℓ : ContinuousKaehlerDifferential K →ₗ[puiseuxField K] M, ℓ.compDer (D K) = δ :=
-  ⟨lift δ hδ, compDer_lift δ hδ, fun ℓ h ↦ lift_unique δ hδ ℓ h⟩
-
-end Hausdorff
-
 /-- Every derivation factoring through `d` is continuous when scalar multiplication on its
 target is continuous. -/
 theorem continuous_compDer (ℓ : ContinuousKaehlerDifferential K →ₗ[puiseuxField K] M) :
     Continuous (ℓ.compDer (D K)) :=
   (continuous_of_linearMap ℓ).comp (continuous_D K)
+
+section Hausdorff
+
+variable [T2Space M] [ContinuousAdd M] (K M)
+
+/-- **Universal property of continuous differentials.** Composition with `d` is a
+`P`-linear equivalence between `P`-linear maps `Ω¹_cont(P/K) → M` and continuous
+`K`-derivations `P → M`, for `M` Hausdorff with continuous addition and scalar
+multiplication. The inverse sends `δ` to the map induced by its Kähler lift. -/
+noncomputable def linearMapEquivContinuousDerivation :
+    (ContinuousKaehlerDifferential K →ₗ[puiseuxField K] M) ≃ₗ[puiseuxField K]
+      continuousDerivationSubmodule K (puiseuxField K) M where
+  toFun ℓ := ⟨ℓ.compDer (D K), mem_continuousDerivationSubmodule.mpr (continuous_compDer ℓ)⟩
+  map_add' _ _ := Subtype.ext <| Derivation.ext fun _ ↦ rfl
+  map_smul' _ _ := Subtype.ext <| Derivation.ext fun _ ↦ rfl
+  invFun δ := Submodule.liftQ _ δ.val.liftKaehlerDifferential fun ω hω ↦ by
+    have h : δ.val.liftKaehlerDifferential =
+        LinearMap.toSpanSingleton (puiseuxField K) M (δ.val (single K 1 1)) ∘ₗ
+          (derivation K).liftKaehlerDifferential := by
+      ext x
+      simp [δ.val.apply_eq_puiseuxFieldDerivation_smul
+        (mem_continuousDerivationSubmodule.mp δ.property) x]
+    rw [LinearMap.mem_ker, h, LinearMap.comp_apply, LinearMap.mem_ker.mp hω, map_zero]
+  left_inv ℓ := hom_ext <| (ℓ.compDer (D K)).liftKaehlerDifferential_comp_D (single K 1 1)
+  right_inv δ := Subtype.ext <| Derivation.ext δ.val.liftKaehlerDifferential_comp_D
+
+variable {K M}
+
+@[simp]
+theorem linearMapEquivContinuousDerivation_apply_coe
+    (ℓ : ContinuousKaehlerDifferential K →ₗ[puiseuxField K] M) :
+    (linearMapEquivContinuousDerivation K M ℓ : Derivation K (puiseuxField K) M) =
+      ℓ.compDer (D K) :=
+  (rfl)
+
+@[simp]
+theorem linearMapEquivContinuousDerivation_symm_apply_mk
+    (δ : continuousDerivationSubmodule K (puiseuxField K) M) (ω : Ω[puiseuxField K⁄K]) :
+    (linearMapEquivContinuousDerivation K M).symm δ (mk K ω) =
+      (δ : Derivation K (puiseuxField K) M).liftKaehlerDifferential ω :=
+  (rfl)
+
+@[simp]
+theorem linearMapEquivContinuousDerivation_symm_apply_D
+    (δ : continuousDerivationSubmodule K (puiseuxField K) M) (x : puiseuxField K) :
+    (linearMapEquivContinuousDerivation K M).symm δ (D K x) =
+      (δ : Derivation K (puiseuxField K) M) x :=
+  δ.val.liftKaehlerDifferential_comp_D x
+
+end Hausdorff
 
 /-! ### One-forms of the ramified levels -/
 
