@@ -116,16 +116,16 @@ theorem piTensor_mulSingle [DecidableEq ι] (i : ι) (a : MonoidAlgebra R (G i))
     piTensor (Pi.mulSingle i a) = mapDomain (Pi.mulSingle i) a := by
   classical
   ext g
-  rw [coeff_piTensor_mulSingle]
+  rw [coeff_piTensor_mulSingle, coeff_mapDomain]
   by_cases h : ∀ j, j ≠ i → g j = 1
   · rw [ite_eq_left h]
     have hg : Pi.mulSingle i (g i) = g := funext fun j ↦ by
       by_cases hji : j = i
       · subst hji; simp
       · simp [hji, h j hji]
-    exact (hg ▸ Finsupp.mapDomain_apply_of_injective (Pi.mulSingle_injective i) a.coeff (g i)).symm
-  · rw [ite_eq_right h]
-    refine (Finsupp.mapDomain_of_notMem_range a.coeff g ?_).symm
+    rw [← hg, Finsupp.mapDomain_apply_of_injective (Pi.mulSingle_injective i),
+      Pi.mulSingle_eq_same]
+  · rw [ite_eq_right h, Finsupp.mapDomain_of_notMem_range]
     rintro ⟨s, rfl⟩
     exact h fun j hji ↦ Pi.mulSingle_eq_of_ne hji s
 
