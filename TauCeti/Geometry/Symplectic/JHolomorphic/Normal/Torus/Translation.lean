@@ -101,6 +101,11 @@ translation diffeomorphism `Diffeomorph.constVAdd` of the additive self-action. 
 def torusTranslate (a : ℂ ⧸ Λ) : (ℂ ⧸ Λ) ≃ₘ⟮𝓘(ℝ, ℂ), 𝓘(ℝ, ℂ)⟯ (ℂ ⧸ Λ) :=
   Diffeomorph.constVAdd 𝓘(ℝ, ℂ) ∞ a
 
+/-- `torusTranslate a` is the translation diffeomorphism `Diffeomorph.constVAdd`, whose API applies
+to it through this lemma. -/
+theorem torusTranslate_def (a : ℂ ⧸ Λ) : torusTranslate a = Diffeomorph.constVAdd 𝓘(ℝ, ℂ) ∞ a :=
+  (rfl)
+
 @[simp]
 theorem torusTranslate_apply (a x : ℂ ⧸ Λ) : torusTranslate a x = a + x :=
   Diffeomorph.constVAdd_apply a x
@@ -265,21 +270,6 @@ theorem torusOneFormTranslateL_add (a b : ℂ ⧸ Λ) :
 
 /-! ### Translations of `(0,1)`-forms -/
 
-omit [FiniteDimensional ℂ F] in
-/-- On `ℂ ⧸ Λ` the complex structure is multiplication by `i` at every point, so being a
-`(0,1)`-form does not depend on the point at which a value in `ℂ →L[ℝ] F` is read. -/
-private theorem isZeroOneForm_iff_forall {x : ℂ ⧸ Λ}
-    (η : TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] Trivial (ℂ ⧸ Λ) F x) :
-    (ofComplexManifold ℂ (ℂ ⧸ Λ)).IsZeroOneForm η ↔
-      ∀ v : ℂ, η (Complex.I • v) = -(Complex.I • η v) :=
-  isZeroOneForm_iff.trans (forall_congr' fun v ↦ by
-    -- The tangent space at `x` is `ℂ`; restate `v` as a complex number.
-    obtain ⟨w, rfl⟩ : ∃ w : ℂ, w = v := ⟨v, rfl⟩
-    have hJ : (ofComplexManifold ℂ (ℂ ⧸ Λ)).toEndomorphism x w = Complex.I • w :=
-      ofComplexManifold_apply x w
-    beta_reduce
-    rw [hJ])
-
 /-- **Translations preserve `(0,1)`-forms.** -/
 theorem torusOneFormTranslateL_mem_zeroOneSobolevSections (a : ℂ ⧸ Λ)
     {w : SobolevSection A.tangentHom volume p k} (hw : w ∈ zeroOneSobolevSections A volume p k) :
@@ -294,7 +284,8 @@ theorem torusOneFormTranslateL_mem_zeroOneSobolevSections (a : ℂ ⧸ Λ)
     rwa [zeroOnePartSobolevL_coe (⟨w, hw⟩ : zeroOneSobolevSections A volume p k)] at h
   refine mem_zeroOneSobolevSections_of_isZeroOneForm
     (SobolevSection.Represents.torusOneFormTranslateL a hθ₀) fun x ↦ ?_
-  exact (isZeroOneForm_iff_forall _).2 ((isZeroOneForm_iff_forall _).1
+  -- The complex structure of `ℂ ⧸ Λ` is multiplication by `i` at `x` and at `a + x` alike.
+  exact isZeroOneForm_ofComplexManifold_iff.2 (isZeroOneForm_ofComplexManifold_iff.1
     (isZeroOneForm_zeroOnePart (x := a + x) (V := Trivial (ℂ ⧸ Λ) F) (θ (a + x))))
 
 variable (A p k) in
@@ -375,6 +366,12 @@ private def translateSection (a : ℂ ⧸ Λ)
     (Trivial.contMDiff_mk_iff.1 σ.contMDiff).2.comp
       ((contMDiff_add_left (I := 𝓘(ℝ, ℂ)) (n := ∞) (a := a)).of_le (by exact_mod_cast le_top))⟩⟩
 
+@[simp]
+private theorem translateSection_apply (a : ℂ ⧸ Λ)
+    (σ : Cₛ^((1 : ℕ) : WithTop ℕ∞)⟮𝓘(ℝ, ℂ); ℂ, Trivial (ℂ ⧸ Λ) ℂ⟯) (x : ℂ ⧸ Λ) :
+    translateSection a σ x = σ (a + x) :=
+  (rfl)
+
 include hν hμ in
 /-- **Translations commute with the realization of the normal operator.** If the coefficients `ν`
 and `μ` are invariant under translation by `a`, then for `1 ≤ p < ∞` the realization
@@ -399,13 +396,14 @@ theorem torusCauchyRiemannSobolevL_comp_compDiffeomorphL {a : ℂ ⧸ Λ}
         SobolevSection.ofContMDiffSection A volume p 1 (translateSection a σ) :=
     (SobolevSection.compDiffeomorphL_apply_eq_iff hσ).2 <| by
       rw [show ⇑σ ∘ ⇑(torusTranslate a) = ⇑(translateSection a σ) from
-        funext fun x ↦ congrArg σ (torusTranslate_apply a x)]
+        funext fun x ↦ by rw [Function.comp_apply, torusTranslate_apply, translateSection_apply]]
       exact SobolevSection.chartValueL_ofContMDiffSection_ae A volume p 1 (translateSection a σ)
   have hDσ' := represents_torusCauchyRiemannSobolevL_ofContMDiffSection A hν hμ p
     (translateSection a σ)
   have hτ : torusCauchyRiemannOperator Λ ν μ (translateSection a σ) =
-      fun x ↦ torusCauchyRiemannOperator Λ ν μ σ (a + x) :=
-    funext (torusCauchyRiemannOperator_comp_add_left hνa hμa σ)
+      fun x ↦ torusCauchyRiemannOperator Λ ν μ σ (a + x) := by
+    rw [show ⇑(translateSection a σ) = fun y ↦ σ (a + y) from funext (translateSection_apply a σ)]
+    exact funext (torusCauchyRiemannOperator_comp_add_left hνa hμa σ)
   rw [hτ] at hDσ'
   simp only [Function.comp_apply, ContinuousLinearMap.coe_comp]
   rw [hC]
