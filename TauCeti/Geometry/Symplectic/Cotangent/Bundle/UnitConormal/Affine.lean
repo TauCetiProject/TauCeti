@@ -8,8 +8,9 @@ module
 public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.UnitConormal.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Cotangent.ModelSpace
 public import Mathlib.Geometry.Manifold.Riemannian.Basic
-import Mathlib.Analysis.InnerProductSpace.Projection.FiniteDimensional
 import TauCeti.Analysis.InnerProductSpace.Dual
+import TauCeti.Analysis.InnerProductSpace.OrthogonalSpanSingleton.TwoDim
+import TauCeti.Geometry.Symplectic.Cotangent.Bundle.Cosphere.ModelSpace
 import TauCeti.Geometry.Manifold.VectorBundle.Cotangent.Conormal.Affine
 
 /-!
@@ -59,36 +60,6 @@ namespace TauCeti.CotangentBundle
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
   {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {k : ℕ}
 
-/-- **Covector norms of the Euclidean metric.** For the Euclidean metric of an inner product
-space `E`, the norm of a covector `p` at `q` is the operator norm of `p` in `E →L[ℝ] ℝ`, its
-second coordinate in the global coordinates `T*E ≃ E × (E →L[ℝ] ℝ)`. -/
-theorem norm_snd_eq_norm_modelSpaceDiffeomorph_snd (z : CotangentBundle 𝓘(ℝ, E) E) :
-    ‖z.snd‖ = ‖(modelSpaceDiffeomorph E z).2‖ := by
-  -- The two sides are operator norms of the same functional, for the norm of the tangent space
-  -- `T_q E` and for the norm of `E`; these agree through `NormedSpace.fromTangentSpace`.
-  have hξ (v : E) : (modelSpaceDiffeomorph E z).2 v = z.snd v := by
-    rw [modelSpaceDiffeomorph_apply]
-    -- Both sides evaluate the covector `z.snd` at `v`, read once as a vector of `E` and once as a
-    -- vector of `T_q E`, which is `E` by definition.
-    rfl
-  refine le_antisymm (ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun v ↦ ?_)
-    (ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun v ↦ ?_)
-  · have h := (modelSpaceDiffeomorph E z).2.le_opNorm (NormedSpace.fromTangentSpace z.proj v)
-    rwa [hξ, ← norm_tangentSpace_vectorSpace] at h
-  · have h := z.snd.le_opNorm ((NormedSpace.fromTangentSpace z.proj).symm v)
-    rwa [norm_tangentSpace_vectorSpace, ContinuousLinearEquiv.apply_symm_apply,
-      NormedSpace.fromTangentSpace_symm_apply, ← hξ] at h
-
-/-- **The unit cosphere bundle of a Euclidean space.** In the global coordinates
-`T*E ≃ E × (E →L[ℝ] ℝ)`, the unit cosphere bundle of the Euclidean metric of `E` is the product of
-`E` with the unit sphere of `E →L[ℝ] ℝ` for the operator norm. -/
-theorem image_modelSpaceDiffeomorph_cosphereBundle :
-    modelSpaceDiffeomorph E '' cosphereBundle 𝓘(ℝ, E) E = univ ×ˢ sphere 0 1 := by
-  ext w
-  rw [(modelSpaceDiffeomorph E).image_eq_preimage_symm, mem_preimage, mem_cosphereBundle,
-    norm_snd_eq_norm_modelSpaceDiffeomorph_snd, Diffeomorph.apply_symm_apply, mem_prod,
-    mem_sphere_zero_iff_norm, and_iff_right (mem_univ _)]
-
 /-- **The unit conormal bundle of an affine subspace.** Let `E` be a real Hilbert space with its
 Euclidean metric. In the global coordinates `T*E ≃ E × (E →L[ℝ] ℝ)`, the unit conormal bundle of
 the affine subspace `q ↦ x + L q` is the product of the subspace with the covectors `⟪u, ·⟫`, `u`
@@ -99,12 +70,7 @@ theorem range_modelSpaceDiffeomorph_unitConormalInclusion_const_add [CompleteSpa
         (unitConormalInclusion 𝓘(ℝ, F) 𝓘(ℝ, E) k (fun q ↦ x + L q) z)) =
       range (fun q ↦ x + L q) ×ˢ
         (innerSL ℝ '' ((LinearMap.range (L : F →ₗ[ℝ] E))ᗮ ∩ sphere (0 : E) 1)) := by
-  have hrange : range (fun z ↦ (unitConormalInclusion 𝓘(ℝ, F) 𝓘(ℝ, E) k
-      (fun q ↦ x + L q) z : CotangentBundle 𝓘(ℝ, E) E)) =
-      cosphereBundle 𝓘(ℝ, E) E ∩ conormal 𝓘(ℝ, F) 𝓘(ℝ, E) (fun q ↦ x + L q) := by
-    rw [range_comp' Subtype.val, range_unitConormalInclusion]
-    exact Subtype.image_preimage_coe _ _
-  rw [range_comp' (modelSpaceDiffeomorph E), hrange,
+  rw [range_comp' (modelSpaceDiffeomorph E), range_coe_unitConormalInclusion,
     image_inter (f := modelSpaceDiffeomorph E) (modelSpaceDiffeomorph E).injective,
     image_modelSpaceDiffeomorph_cosphereBundle,
     image_modelSpaceDiffeomorph_conormal_const_add, prod_inter_prod, univ_inter]
@@ -142,24 +108,7 @@ theorem range_modelSpaceDiffeomorph_unitConormalInclusion_const_add_smul
     (ContinuousLinearMap.toSpanSingleton ℝ v)
   simp only [ContinuousLinearMap.toSpanSingleton_apply,
     ContinuousLinearMap.toLinearMap_toSpanSingleton, LinearMap.range_toSpanSingleton] at h
-  -- In the plane, the unit vectors orthogonal to `v` are `w` and `-w`.
-  have hsphere : ((ℝ ∙ v)ᗮ ∩ sphere (0 : E) 1 : Set E) = {w, -w} := by
-    have hw0 : w ≠ 0 := norm_ne_zero_iff.1 (hw ▸ one_ne_zero)
-    ext u
-    rw [mem_inter_iff, SetLike.mem_coe, Submodule.mem_orthogonal_singleton_iff_inner_right,
-      mem_sphere_zero_iff_norm, mem_insert_iff, mem_singleton_iff]
-    constructor
-    · rintro ⟨hvu, hu⟩
-      obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.1
-        (Submodule.mem_span_singleton_of_inner_eq_zero_of_inner_eq_zero hv hw0 hvu hvw)
-      rw [norm_smul, hw, mul_one, Real.norm_eq_abs] at hu
-      rcases (abs_eq zero_le_one).1 hu with rfl | rfl
-      · exact .inl (one_smul ℝ w)
-      · exact .inr (neg_one_smul ℝ w)
-    · rintro (rfl | rfl)
-      · exact ⟨hvw, hw⟩
-      · exact ⟨by rw [inner_neg_right, hvw, neg_zero], by rw [norm_neg, hw]⟩
   refine h.trans ?_
-  rw [hsphere, image_pair, map_neg]
+  rw [orthogonal_span_singleton_inter_sphere_eq_pair hv hw hvw, image_pair, map_neg]
 
 end TauCeti.CotangentBundle
