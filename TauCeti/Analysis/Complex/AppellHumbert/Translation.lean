@@ -217,6 +217,12 @@ theorem riemannChar_neg (a : V) : D.riemannChar (-a) = (D.riemannChar a)⁻¹ :=
   ext l
   simp [mul_neg, Circle.exp_neg]
 
+/-- The Riemann character of `n • D` at `a` is the Riemann character of `D` at `n • a`. -/
+@[simp]
+theorem riemannChar_nsmul (n : ℕ) (a : V) : (n • D).riemannChar a = D.riemannChar (n • a) := by
+  ext l
+  simp [riemannForm_nsmul]
+
 /-- The character `exp (2πi E (a, ·))` is trivial exactly when `a` lies in the dual of `L` for the
 Riemann form `E`. -/
 theorem riemannChar_eq_one_iff {a : V} :
@@ -247,6 +253,13 @@ noncomputable def twistedTranslate (a : V) : (V → ℂ) →ₗ[ℂ] V → ℂ w
 @[simp]
 theorem twistedTranslate_apply (a : V) (f : V → ℂ) (z : V) :
     D.twistedTranslate a f z = exp (-(D.form a z + D.form a a / 2)) * f (z + a) := (rfl)
+
+/-- The twisted translations only depend on the form: data on two lattices with the same form have
+the same twisted translations. -/
+theorem twistedTranslate_eq_of_form_eq {L' : Submodule ℤ V} {D' : AppellHumbertData L'}
+    (h : D.form = D'.form) (a : V) : D.twistedTranslate a = D'.twistedTranslate a := by
+  ext f z
+  simp [h]
 
 /-- The twisted translation by `0` is the identity. -/
 @[simp]
