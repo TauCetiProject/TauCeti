@@ -9,8 +9,6 @@ public import Mathlib.CategoryTheory.Simple
 public import TauCeti.CategoryTheory.Preadditive.MorphismIdeal.TNilpotent.Basic
 public import TauCeti.CategoryTheory.Preadditive.Radical.Basic
 
-import Mathlib.Algebra.Category.Grp.Zero
-import Mathlib.Algebra.Homology.ShortComplex.Ab
 import TauCeti.CategoryTheory.Preadditive.ModCat.IdealAction.Nakayama
 import TauCeti.CategoryTheory.Preadditive.ModCat.Submodule
 
@@ -164,26 +162,15 @@ theorem isTNilpotent_iff_forall_exists_ne_zero_forall_map_eq_zero :
     obtain ⟨R₁, hR₁, hn⟩ :=
       (ModCat.Submodule.mem_sSup_of_directedOn ⟨R₀, hR₀⟩ hT.directedOn).1 hn
     exact hTS hR₁ n hn, fun _ ↦ le_sSup⟩) ⊥ hbot
-  -- The quotient `Q = P ⧸ R`, with the exact sequence `R ⟶ P ⟶ Q ⟶ 0` evaluated at each object.
-  let E : ShortComplex (ModCat.{v} Cᵒᵖ) := ShortComplex.mk R.ι (cokernel.π R.ι) (by simp)
-  have hE : E.ShortExact :=
-    { exact := ShortComplex.exact_of_g_is_cokernel _ (cokernelIsCokernel _) }
-  let ev (Y : C) := (additiveFunctor Cᵒᵖᵒᵖ AddCommGrpCat.{v}).ι ⋙
-    (evaluation Cᵒᵖᵒᵖ AddCommGrpCat.{v}).obj (op (op Y))
-  have hex (Y : C) :
-      Function.Exact (R.ι.hom.app (op (op Y))) ((cokernel.π R.ι).hom.app (op (op Y))) :=
-    (ShortComplex.ab_exact_iff_function_exact _).1 (hE.map_of_exact (ev Y)).exact
-  -- An element of `P` maps to zero in `Q` exactly when it lies in `R`.
-  have hker {Y : C} (x : P.obj.obj (op (op Y))) :
-      (cokernel.π R.ι).hom.app _ x = 0 ↔ x ∈ R.carrier (op (op Y)) := by
-    rw [hex Y x, Set.mem_range, ← ModCat.Submodule.mem_range, ModCat.Submodule.range_ι]
-  -- `Q` is nonzero since `q 0 = 𝟙 (c 0)` is not in `R`, so it has a nonzero element killed by `I`.
-  have hQ : ¬ IsZero (cokernel R.ι) := fun hz ↦ hR.prop 0 <| (hker (q 0).op).1 <|
-    (AddCommGrpCat.subsingleton_of_isZero ((ev (c 0)).map_isZero hz)).elim _ _
+  -- `Q = P ⧸ R` is nonzero since `q 0 = 𝟙 (c 0)` is not in `R`, so it has a nonzero element
+  -- killed by `I`.
+  have hQ : ¬ IsZero (cokernel R.ι) := fun hz ↦ hR.prop 0 <|
+    (R.cokernel_π_app_eq_zero_iff (q 0).op).1 <| by rw [hz.eq_of_tgt (cokernel.π R.ι) 0]; rfl
   obtain ⟨X, x, hx0, hx⟩ := h _ hQ
-  obtain ⟨p, rfl⟩ := (AddCommGrpCat.epi_iff_surjective _).1 (hE.map_of_exact (ev X)).epi_g x
-  refine not_forall_map_mem_of_maximal hf hR (fun hp ↦ hx0 ((hker p).2 hp)) fun Y k hk ↦ ?_
-  rw [← hker, NatTrans.naturality_apply]
+  obtain ⟨p, rfl⟩ := R.surjective_cokernel_π_app _ x
+  refine not_forall_map_mem_of_maximal hf hR
+    (fun hp ↦ hx0 ((R.cokernel_π_app_eq_zero_iff p).2 hp)) fun Y k hk ↦ ?_
+  rw [← R.cokernel_π_app_eq_zero_iff, NatTrans.naturality_apply]
   exact hx Y k hk
 
 end LeftMorphismIdeal
