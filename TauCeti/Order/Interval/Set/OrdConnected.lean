@@ -5,10 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Order.CompleteLattice.Defs
 public import Mathlib.Order.Interval.Set.OrdConnected
 
 /-!
-# Gluing order-connected sets at a point
+# Gluing, images and endpoints of order-connected sets
 
 In a linear order, the part of an order-connected set `s` at or below a point `p` and the part of
 an order-connected set `t` above `p` glue to an order-connected set, provided `p` lies in both sets
@@ -16,9 +17,16 @@ whenever both parts are nonempty. This complements Mathlib's `Set.OrdConnected.i
 intersects order-connected sets; the union of two order-connected sets is order connected only
 when nothing between them is missing, and the condition at `p` closes the possible gap at the join.
 
+An order embedding whose range is order-connected, such as the inclusion of `ℝ` in `EReal`, maps
+order-connected sets to order-connected sets. In a complete linear order, an order-connected set
+contains every point strictly between its infimum and its supremum; Mathlib's
+`IsConnected.Ioo_csInf_csSup_subset` is the topological, conditionally complete form of this.
+
 ## Main results
 
 * `Set.OrdConnected.inter_Iic_union_inter_Ioi`: gluing `s ∩ Iic p` to `t ∩ Ioi p`.
+* `OrderEmbedding.ordConnected_image`: images under an order embedding with order-connected range.
+* `Set.OrdConnected.Ioo_sInf_sSup_subset`: `Ioo (sInf s) (sSup s) ⊆ s`.
 -/
 
 public section
@@ -46,4 +54,26 @@ theorem OrdConnected.inter_Iic_union_inter_Ioi (hs : s.OrdConnected) (ht : t.Ord
   · exact absurd (hij.trans hjk) (hkp.trans_lt hpi).not_ge
   · exact Or.inr ⟨ht.out hit hkt ⟨hij, hjk⟩, hpi.trans_le hij⟩
 
+/-- In a complete linear order, an order-connected set contains every point strictly between its
+infimum and its supremum. -/
+theorem OrdConnected.Ioo_sInf_sSup_subset {α : Type*} [CompleteLinearOrder α] {s : Set α}
+    (hs : s.OrdConnected) : Ioo (sInf s) (sSup s) ⊆ s := fun _ hx ↦
+  let ⟨_, hy, hyx⟩ := sInf_lt_iff.1 hx.1
+  let ⟨_, hz, hxz⟩ := lt_sSup_iff.1 hx.2
+  hs.out hy hz ⟨hyx.le, hxz.le⟩
+
 end Set
+
+namespace OrderEmbedding
+
+/-- An order embedding whose range is order-connected maps order-connected sets to
+order-connected sets. -/
+theorem ordConnected_image {α β : Type*} [Preorder α] [Preorder β] (e : α ↪o β)
+    (he : (Set.range e).OrdConnected) {s : Set α} (hs : s.OrdConnected) :
+    (e '' s).OrdConnected := by
+  refine ⟨?_⟩
+  rintro _ ⟨x, hx, rfl⟩ _ ⟨y, hy, rfl⟩ z hz
+  obtain ⟨w, rfl⟩ := he.out ⟨x, rfl⟩ ⟨y, rfl⟩ hz
+  exact ⟨w, hs.out hx hy ⟨e.le_iff_le.1 hz.1, e.le_iff_le.1 hz.2⟩, rfl⟩
+
+end OrderEmbedding
