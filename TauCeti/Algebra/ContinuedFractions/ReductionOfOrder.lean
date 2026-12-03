@@ -167,6 +167,12 @@ theorem contFrac_dens_eq (a b : ℕ → K) (n : ℕ) :
     (contFrac a b).dens n = ((contFrac a b).contsAux (n + 1)).b := by
   rw [GenContFract.den_eq_conts_b, GenContFract.nth_cont_eq_succ_nth_contAux]
 
+/-- The `n`-th convergent of `contFrac a b` is the ratio of the continuants at `n + 1`. -/
+theorem contFrac_convs_eq (a b : ℕ → K) (n : ℕ) :
+    (contFrac a b).convs n =
+      ((contFrac a b).contsAux (n + 1)).a / ((contFrac a b).contsAux (n + 1)).b := by
+  rw [GenContFract.conv_eq_num_div_den, contFrac_nums_eq, contFrac_dens_eq]
+
 /-- Every solution `f` of `f(n + 1) = bₙ f(n) + aₙ f(n - 1)` (`n ≥ 1`) is the linear combination
 `Aₙ₋₁ f(0) + Bₙ₋₁ f(1)` of the continuants of `contFrac a b`. -/
 theorem eq_contsAux_of_recurrence {a b f : ℕ → K} (hf : IsRecurrenceSolution a b f) (n : ℕ) :
@@ -237,13 +243,12 @@ theorem contFrac_convs_stable_of_partNum_eq_zero {a b : ℕ → K} {N : ℕ} (hN
         ring
       · rw [← add_assoc, hBr.eq (by omega), Nat.add_sub_cancel, hB₁, hB₀]
         ring
-  have hconv (k : ℕ) : (contFrac a b).convs k = A (k + 1) / B (k + 1) := by
-    rw [GenContFract.conv_eq_num_div_den, contFrac_nums_eq, contFrac_dens_eq]
   have hN1 : N - 1 + 1 = N := by omega
   rw [contFrac_dens_eq] at hBn
   obtain ⟨m, hm⟩ : ∃ m, n + 1 = N + m := ⟨n + 1 - N, by omega⟩
   obtain ⟨c, hAc, hBc⟩ := (key m).1
-  rw [hconv, hconv, hN1, hm, hAc, hBc]
+  dsimp only [A, B] at hAc hBc
+  rw [contFrac_convs_eq, contFrac_convs_eq, hN1, hm, hAc, hBc]
   rw [hm] at hBn
   have hc : c ≠ 0 := by
     rintro rfl
@@ -309,8 +314,8 @@ theorem tendsto_convs_contFrac_of_tendsto_div_dens {a b f : ℕ → K}
   filter_upwards [hdens] with n hdn
   -- `f(n + 1) = Aₙ f(0) + Bₙ f(1)`
   have hcomb := eq_contsAux_of_recurrence hf (n + 1)
-  rw [← contFrac_nums_eq, ← contFrac_dens_eq] at hcomb
-  rw [GenContFract.conv_eq_num_div_den]
+  rw [contFrac_dens_eq] at hdn
+  rw [contFrac_convs_eq, contFrac_dens_eq]
   field_simp [hdn, hf0]
   linear_combination hcomb
 

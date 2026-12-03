@@ -210,6 +210,37 @@ section TopologicalField
 
 variable {K : Type*} [Field K] [TopologicalSpace K] [IsTopologicalRing K] {a b f : ℕ → K}
 
+/-- Every nonzero scalar multiple of a minimal solution is minimal. -/
+theorem IsMinimalSolution.smul (hf : IsMinimalSolution a b f) {c : K} (hc : c ≠ 0) :
+    IsMinimalSolution a b (c • f) := by
+  refine .intro (hf.isRecurrenceSolution.smul c) (smul_ne_zero hc hf.ne_zero) fun u hu hnot => ?_
+  have hnot' : ¬ ∃ d : K, u = d • f := by
+    rintro ⟨d, rfl⟩
+    exact hnot ⟨d / c, by rw [smul_smul, div_mul_cancel₀ _ hc]⟩
+  refine ⟨hf.eventually_ne hu hnot', ?_⟩
+  simpa only [Pi.smul_apply, smul_eq_mul, mul_div_assoc, mul_zero] using
+    (hf.tendsto_div hu hnot').const_mul c
+
+/-- Two minimal solutions are proportional. -/
+theorem IsMinimalSolution.exists_eq_smul [T1Space K] {g : ℕ → K}
+    (hf : IsMinimalSolution a b f) (hg : IsMinimalSolution a b g) : ∃ c : K, g = c • f := by
+  by_contra hnot
+  have hnot' : ¬ ∃ c : K, f = c • g := by
+    rintro ⟨c, hcf⟩
+    have hc : c ≠ 0 := by
+      rintro rfl
+      exact hf.ne_zero (by simpa using hcf)
+    exact hnot ⟨c⁻¹, by rw [hcf, smul_smul, inv_mul_cancel₀ hc, one_smul]⟩
+  have hlim := (hf.tendsto_div hg.isRecurrenceSolution hnot).mul
+    (hg.tendsto_div hf.isRecurrenceSolution hnot')
+  have hlim' : Tendsto (fun _ : ℕ => (1 : K)) atTop (𝓝 0) := by
+    simp only [mul_zero] at hlim
+    refine hlim.congr' ?_
+    filter_upwards [hf.eventually_ne hg.isRecurrenceSolution hnot,
+      hg.eventually_ne hf.isRecurrenceSolution hnot'] with n hgn hfn
+    exact (div_mul_div_cancel₀ hgn).trans (div_self hfn)
+  exact zero_ne_one (tendsto_nhds_unique hlim' tendsto_const_nhds)
+
 /-- **The value of the continued fraction given by a minimal solution.** If `f` is a minimal
 solution with `f(0) ≠ 0`, the denominators of `contFrac a b` are eventually nonzero and its
 convergents tend to `-f(1)/f(0)`. -/
@@ -254,14 +285,16 @@ theorem pincherle :
   have hAB : Tendsto (fun n => A n / B n) atTop (𝓝 v) := by
     rw [← tendsto_add_atTop_iff_nat 1]
     refine hc.congr fun n => ?_
-    rw [GenContFract.conv_eq_num_div_den, contFrac_nums_eq, contFrac_dens_eq]
+    rw [contFrac_convs_eq]
   -- The minimal solution `f = A - v • B`, with `f / B → 0`.
   set f : ℕ → K := A - v • B with hfdef
   have hf : IsRecurrenceSolution a b f :=
     (contFrac_contsAux_a_recurrence a b).sub ((contFrac_contsAux_b_recurrence a b).smul v)
   have hf0 : f 0 = 1 := by simp [hfdef, hA0, hB0]
   have hfB : Tendsto (fun n => f n / B n) atTop (𝓝 0) := by
-    refine (sub_self v ▸ hAB.sub_const v).congr' ?_
+    have hlim : Tendsto (fun n => A n / B n - v) atTop (𝓝 0) := by
+      simpa using hAB.sub_const v
+    refine hlim.congr' ?_
     filter_upwards [hBne] with n hn
     simp only [hfdef, Pi.sub_apply, Pi.smul_apply, smul_eq_mul]
     field_simp
@@ -275,13 +308,17 @@ theorem pincherle :
   have hd0 : u 0 * v + u 1 ≠ 0 := fun h0 => hnot ⟨u 0, funext fun n => by
     rw [hue n, h0, zero_mul, add_zero, Pi.smul_apply, smul_eq_mul]⟩
   have huB : Tendsto (fun n => u n / B n) atTop (𝓝 (u 0 * v + u 1)) := by
-    refine ((zero_add (u 0 * v + u 1)) ▸ (mul_zero (u 0)) ▸
-      (hfB.const_mul (u 0)).add_const (u 0 * v + u 1)).congr' ?_
+    have hlim : Tendsto (fun n => u 0 * (f n / B n) + (u 0 * v + u 1))
+        atTop (𝓝 (u 0 * v + u 1)) := by
+      simpa using (hfB.const_mul (u 0)).add_const (u 0 * v + u 1)
+    refine hlim.congr' ?_
     filter_upwards [hBne] with n hn
     rw [hue n]
     field_simp
   refine ⟨(huB.eventually_ne hd0).mono fun n hn h => hn (by rw [h, zero_div]), ?_⟩
-  refine (zero_div (u 0 * v + u 1) ▸ hfB.div huB hd0).congr' ?_
+  have hlim := hfB.div huB hd0
+  simp only [zero_div] at hlim
+  refine hlim.congr' ?_
   filter_upwards [hBne] with n hn
   exact div_div_div_cancel_right₀ hn _ _
 
