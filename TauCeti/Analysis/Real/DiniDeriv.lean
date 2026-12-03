@@ -20,7 +20,8 @@ the ordinary derivative exists with value `d` exactly when all four Dini derivat
 Young’s theorems `countable_setOf_upperRightDini_lt_lowerLeftDini` and
 `countable_setOf_upperLeftDini_lt_lowerRightDini` bound the exceptional sets where the upper
 derivative from one side is strictly below the lower derivative from the other, including when one
-or both derivatives are infinite.
+or both derivatives are infinite. The companion theorem uses the negation identities
+`upperRightDini_neg` and `lowerLeftDini_neg` to interchange upper and lower derivatives.
 
 The four definitions adapt the Dini derivatives in `CKMA/Analysis/Real/Dini/Basic.lean` from
 [lean-CKMA](https://github.com/bjbraams/lean-CKMA) (commit `f4bd822`, Apache 2.0).
@@ -40,7 +41,7 @@ these definitions use `slope` with the second point approaching `x` from that si
 public section
 
 open Filter Set
-open scoped Topology
+open scoped Function Topology
 
 namespace TauCeti.Real
 
@@ -128,14 +129,25 @@ theorem hasDerivAt_iff_dini {f : ℝ → ℝ} {d x : ℝ} :
     _ ↔ _ := by
       simp only [hasDerivWithinAt_Ioi_iff_dini, hasDerivWithinAt_Iio_iff_dini, and_assoc]
 
+/-- The upper right Dini derivative of `-f` is the negative of the lower right derivative of `f`. -/
+@[simp] theorem upperRightDini_neg (f : ℝ → ℝ) (x : ℝ) :
+    upperRightDini (-f) x = -lowerRightDini f x := by
+  simp only [upperRightDini_def, lowerRightDini_def, slope_neg_fun, Pi.neg_apply, EReal.coe_neg,
+    ← Pi.neg_def, EReal.limsup_neg]
+
+/-- The lower left Dini derivative of `-f` is the negative of the upper left derivative of `f`. -/
+@[simp] theorem lowerLeftDini_neg (f : ℝ → ℝ) (x : ℝ) :
+    lowerLeftDini (-f) x = -upperLeftDini f x := by
+  simp only [lowerLeftDini_def, upperLeftDini_def, slope_neg_fun, Pi.neg_apply, EReal.coe_neg,
+    ← Pi.neg_def, EReal.liminf_neg]
+
 /-- Young’s countability theorem: the upper right Dini derivative is strictly below the
 lower left Dini derivative at only countably many points (Thomson, §59). -/
 theorem countable_setOf_upperRightDini_lt_lowerLeftDini (f : ℝ → ℝ) :
     {x | upperRightDini f x < lowerLeftDini f x}.Countable := by
   let tilt (q : ℚ) (x : ℝ) := f x - (q : ℝ) * x
-  have hcount (q : ℚ) : {x | ∀ᶠ y in 𝓝[≠] x, tilt q y < tilt q x}.Countable := by
-    have hAsymm : Std.Asymm (fun y x ↦ tilt q y < tilt q x) := ⟨fun _ _ h ↦ lt_asymm h⟩
-    exact hAsymm.countable_setOf_eventually_nhdsNE
+  have hcount (q : ℚ) : {x | ∀ᶠ y in 𝓝[≠] x, tilt q y < tilt q x}.Countable :=
+    countable_setOf_eventually_nhdsNE_of_asymm ((· < ·) on tilt q)
   refine (countable_iUnion hcount).mono ?_
   intro x hx
   obtain ⟨q, hqR, hqL⟩ := EReal.exists_rat_btwn_of_lt hx
@@ -163,8 +175,7 @@ theorem countable_setOf_upperRightDini_lt_lowerLeftDini (f : ℝ → ℝ) :
 below the lower right Dini derivative at only countably many points (Thomson, §59). -/
 theorem countable_setOf_upperLeftDini_lt_lowerRightDini (f : ℝ → ℝ) :
     {x | upperLeftDini f x < lowerRightDini f x}.Countable := by
-  simpa only [upperRightDini_def, lowerLeftDini_def, upperLeftDini_def, lowerRightDini_def,
-    slope_neg_fun, Pi.neg_apply, EReal.coe_neg, ← Pi.neg_def, EReal.limsup_neg, EReal.liminf_neg,
-    EReal.neg_lt_neg_iff] using countable_setOf_upperRightDini_lt_lowerLeftDini (-f)
+  simpa only [upperRightDini_neg, lowerLeftDini_neg, EReal.neg_lt_neg_iff] using
+    countable_setOf_upperRightDini_lt_lowerLeftDini (-f)
 
 end TauCeti.Real

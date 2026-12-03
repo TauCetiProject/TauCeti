@@ -32,7 +32,7 @@ of a preconnected space from second-countable pieces with countably many neighbo
   `𝔠` points; in particular so does every Polish space.
 * `Pairwise.lift_mk_le_of_isOpen_disjoint_of_denseRange`: a pairwise disjoint family of nonempty
   open sets has cardinality at most that of any dense-range index type.
-* `Std.Asymm.countable_setOf_eventually_nhdsNE`: a countable basis bounds the number of
+* `countable_setOf_eventually_nhdsNE_of_asymm`: a countable basis bounds the number of
   points where an asymmetric relation holds against all sufficiently close distinct points.
 
 ## References
@@ -51,8 +51,8 @@ open scoped Topology
 
 /-- For an asymmetric relation `r` on a second-countable space, there are only countably many
 points `x` such that `r y x` holds for all sufficiently close `y ≠ x`. -/
-theorem Std.Asymm.countable_setOf_eventually_nhdsNE {α : Type*} [TopologicalSpace α]
-    [SecondCountableTopology α] {r : α → α → Prop} (hr : Std.Asymm r) :
+theorem countable_setOf_eventually_nhdsNE_of_asymm {α : Type*} [TopologicalSpace α]
+    [SecondCountableTopology α] (r : α → α → Prop) [Std.Asymm r] :
     {x | ∀ᶠ y in 𝓝[≠] x, r y x}.Countable := by
   let points (U : countableBasis α) : Set α :=
     {x ∈ (U : Set α) | ∀ y ∈ (U : Set α), y ≠ x → r y x}
@@ -60,7 +60,7 @@ theorem Std.Asymm.countable_setOf_eventually_nhdsNE {α : Type*} [TopologicalSpa
     intro x hx y hy
     by_contra hxy
     have hyx : y ≠ x := fun h ↦ hxy h.symm
-    exact hr.asymm _ _ (hy.2 x hx.1 hxy) (hx.2 y hy.1 hyx)
+    exact Std.Asymm.asymm _ _ (hy.2 x hx.1 hxy) (hx.2 y hy.1 hyx)
   refine (countable_iUnion fun U ↦ (hpoints U).countable).mono ?_
   intro x hx
   have hn : {y | y ≠ x → r y x} ∈ 𝓝 x :=
