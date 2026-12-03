@@ -613,14 +613,17 @@ private theorem localFixedPointIndex_eq_of_openPartialHomeomorph_of_eventually {
   -- On `W`, the only fixed point of `f` is `x`.
   have hfixW : {z : W | fW z = z} = {⟨x, hxt⟩} := by
     ext z
-    refine ⟨fun hz ↦ Subtype.ext ((ht z z.property).2.2.2.choose_spec.2 hz), ?_⟩
+    refine ⟨fun hz ↦ ?_, ?_⟩
+    · obtain ⟨_, _, _, _, _, hiso⟩ := ht z z.property
+      exact Subtype.ext (hiso hz)
     rintro rfl
     exact hx
   -- The conjugate of `f` lives on `V₂ = e(W)`, which lies in `V`.
   set V₂ : Opens E₂ := ⟨e.target ∩ e.symm ⁻¹' t, e.isOpen_inter_preimage_symm hto⟩
   have hsymm (w : V₂) : e.symm w ∈ W := w.property.2
   have hV₂V : V₂ ≤ V := fun w hw ↦ by
-    simpa [e.right_inv hw.1] using (ht _ hw.2).2.2.2.choose
+    obtain ⟨_, _, _, hyV, _⟩ := ht _ hw.2
+    simpa [e.right_inv hw.1] using hyV
   set g₂ : C(V₂, E₂) := g.comp (inclusion hV₂V)
   have hg₂ (w : V₂) : g₂ w = e (F (e.symm w)) := by
     obtain ⟨hyU, -, -, hyV, hyconj, -⟩ := ht _ (hsymm w)
