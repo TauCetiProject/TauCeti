@@ -8,8 +8,6 @@ module
 public import TauCeti.Geometry.Toric.Delzant.Isotropy
 public import TauCeti.Geometry.Toric.Delzant.WeightedSimplex.Basic
 
-import TauCeti.Analysis.Normed.Module.Dual.Pi
-
 /-!
 # The weighted projective space `ℙ(1, w₁, …, wₙ)` from the weighted simplex
 
@@ -71,18 +69,6 @@ namespace TauCeti.Toric
 
 variable {κ : Type*} [Fintype κ] [DecidableEq κ] {w : κ → ℕ} {a : ℝ}
 
-/-! ### The real normals -/
-
-/-- The combination `∑ o, t_o u_o` of the real normals of the weighted simplex is the vector
-`(t_(some k) - w k t_none)_k`. -/
-theorem linearCombination_weightedSimplexNormal (t : Option κ → ℝ) :
-    Fintype.linearCombination ℝ
-        (fun o ↦ (Int.castAddHom ℝ).compLeft κ (weightedSimplexNormal w o)) t =
-      fun k ↦ t (some k) - w k * t none := by
-  ext k
-  simp [Fintype.linearCombination_apply, Fintype.sum_option, Pi.single_apply, sub_eq_neg_add,
-    mul_comm]
-
 /-! ### The level and the kernel torus -/
 
 /-- **The level of the weighted simplex is a weighted sphere.** A point `z = q + i p` of
@@ -117,12 +103,12 @@ theorem mem_delzantLevel_weightedSimplex_iff
       ContinuousLinearMap.proj k) fun o ↦ ?_
     cases o with
     | none =>
-      simp only [simplexSupport_none, weightedSimplexNormal_none, map_neg,
-        StrongDual.apply_intCast_compLeft_eq_sum, Int.cast_natCast, FunLike.coe_sum,
+      simp only [simplexSupport_none, weightedSimplexNormal_none, map_neg, FunLike.coe_sum,
         FunLike.coe_smul, Finset.sum_apply, Pi.smul_apply, ContinuousLinearMap.proj_apply,
-        smul_eq_mul, Pi.single_apply, mul_ite, mul_one, mul_zero, Finset.sum_ite_eq',
-        Finset.mem_univ, ite_true]
-      linarith
+        smul_eq_mul, AddMonoidHom.compLeft_apply, Function.comp_apply, Int.coe_castAddHom,
+        Int.cast_natCast]
+      linarith [Fintype.sum_congr _ _ fun k ↦
+        mul_comm ((x.1 (some k) ^ 2 + x.2 (some k) ^ 2) / 2) (w k : ℝ)]
     | some k =>
       simp [Pi.single_apply]
 

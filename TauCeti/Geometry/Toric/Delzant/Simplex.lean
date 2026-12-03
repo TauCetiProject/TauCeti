@@ -295,8 +295,8 @@ theorem edgeBasis_simplex_smul_proj_some {a : ℝ} (ha : a ≠ 0) {p : κ}
 theorem linearCombination_simplexNormal (t : Option κ → ℝ) :
     Fintype.linearCombination ℝ (fun o ↦ (Int.castAddHom ℝ).compLeft κ (simplexNormal κ o)) t =
       fun k ↦ t (some k) - t none := by
-  ext k
-  simp [Fintype.linearCombination_apply, Fintype.sum_option, Pi.single_apply, sub_eq_neg_add]
+  rw [← weightedSimplexNormal_one, linearCombination_weightedSimplexNormal]
+  simp only [Pi.one_apply, Nat.cast_one, one_mul]
 
 /-- The combination `∑ o, t_o u_o` of the real normals of the standard simplex has coordinates
 `t_(some k) - t_none`. -/

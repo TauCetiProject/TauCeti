@@ -69,6 +69,7 @@ Lerman–Tolman's smoothness criterion, unit labels do not suffice without unimo
 
 ## Main results
 
+* `TauCeti.Toric.linearCombination_weightedSimplexNormal`: the combinations of the real normals.
 * `TauCeti.Toric.mem_facetPolyhedron_weightedSimplex_iff`: the polyhedron is the weighted simplex.
 * `TauCeti.Toric.isBounded_facetPolyhedron_weightedSimplex`: for positive weights it is bounded.
 * `TauCeti.Toric.exists_activeSet_weightedSimplex_eq_compl`: at a vertex all constraints but one
@@ -143,6 +144,16 @@ theorem weightedSimplexNormal_some (w : κ → ℕ) (k : κ) :
 
 variable [Fintype κ] {w : κ → ℕ} {a : ℝ}
 
+/-- The combination `∑ o, t_o u_o` of the real normals of the weighted simplex is the vector
+`(t_(some k) - w k t_none)_k`. -/
+theorem linearCombination_weightedSimplexNormal (t : Option κ → ℝ) :
+    Fintype.linearCombination ℝ
+        (fun o ↦ (Int.castAddHom ℝ).compLeft κ (weightedSimplexNormal w o)) t =
+      fun k ↦ t (some k) - w k * t none := by
+  ext k
+  simp [Fintype.linearCombination_apply, Fintype.sum_option, Pi.single_apply, sub_eq_neg_add,
+    mul_comm]
+
 /-- The functional on `ℝ^κ` taking the value `y k` on the coordinate vector `e k`. -/
 private def coordFunctional (y : κ → ℝ) : StrongDual ℝ (κ → ℝ) :=
   ∑ k, y k • ContinuousLinearMap.proj k
@@ -161,14 +172,15 @@ theorem mem_facetPolyhedron_weightedSimplex_iff {x : StrongDual ℝ (κ → ℝ)
     x ∈ facetPolyhedron ((Int.castAddHom ℝ).compLeft κ) (weightedSimplexNormal w)
         (simplexSupport a) ↔
       (∀ k, 0 ≤ x (Pi.single k 1)) ∧ ∑ k, (w k : ℝ) * x (Pi.single k 1) ≤ a := by
-  simp [Option.forall, x.apply_intCast_compLeft_eq_sum fun k ↦ (w k : ℤ), and_comm]
+  simp [Option.forall, x.apply_eq_sum_smul_single ((Int.castAddHom ℝ).compLeft κ fun k ↦ (w k : ℤ)),
+    and_comm]
 
 /-- The slanted facet `∑ k, w k x (e k) = a` of the weighted simplex. -/
 @[simp high]
 theorem none_mem_activeSet_weightedSimplex_iff {x : StrongDual ℝ (κ → ℝ)} :
     none ∈ activeSet (facetPairing ((Int.castAddHom ℝ).compLeft κ) (weightedSimplexNormal w))
       (simplexSupport a) x ↔ ∑ k, (w k : ℝ) * x (Pi.single k 1) = a := by
-  simp [x.apply_intCast_compLeft_eq_sum fun k ↦ (w k : ℤ)]
+  simp [x.apply_eq_sum_smul_single ((Int.castAddHom ℝ).compLeft κ fun k ↦ (w k : ℤ))]
 
 /-- The coordinate facet `x (e k) = 0` of the weighted simplex. -/
 theorem some_mem_activeSet_weightedSimplex_iff {x : StrongDual ℝ (κ → ℝ)} {k : κ} :
@@ -329,10 +341,9 @@ theorem mem_extremePoints_facetPolyhedron_weightedSimplex_iff (hw : ∀ k, w k �
       hsome k (by rw [hA]; simpa using hk)
     have hp : f (Pi.single p 1) = 0 := by
       have hsum := hf none (by rw [hA]; simp)
-      rw [weightedSimplexNormal_none, map_neg, map_neg, StrongDual.apply_intCast_compLeft_eq_sum,
-        neg_eq_zero,
-        Fintype.sum_eq_single p fun k hkp ↦ by rw [hk k hkp, mul_zero]] at hsum
-      exact (mul_eq_zero.1 hsum).resolve_left (Nat.cast_ne_zero.2 (hw p))
+      rw [weightedSimplexNormal_none, map_neg, map_neg, f.apply_eq_sum_smul_single, neg_eq_zero,
+        Fintype.sum_eq_single p fun k hkp ↦ by rw [hk k hkp, smul_zero], smul_eq_zero] at hsum
+      exact hsum.resolve_left (by simpa using hw p)
     refine ContinuousLinearMap.pi_ext_single_one fun k ↦ ?_
     by_cases hkp : k = p
     · simpa [hkp] using hp
