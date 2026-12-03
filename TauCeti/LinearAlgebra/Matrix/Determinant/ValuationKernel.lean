@@ -26,7 +26,7 @@ endomorphism `g : R →+* R` whose entrywise action preserves `M *ᵥ (g ∘ a) 
 argument. Together with transport of kernel vectors along ring homomorphisms
 (`TauCeti.Matrix.mulVec_comp_eq_zero_of_eq_mul_map`) and determinant vanishing under a ring
 homomorphism killing `M *ᵥ s` for a vector with a non-zero-divisor image entry
-(`TauCeti.RingHom.map_det_eq_zero_of_map_mulVec_eq_zero`), this supplies the core linear-algebraic
+(`RingHom.map_det_eq_zero_of_map_mulVec_eq_zero`), this supplies the core linear-algebraic
 ingredients for ruling out divisibility of determinants by uniformizers under semilinear
 endomorphisms.
 
@@ -34,7 +34,7 @@ endomorphisms.
 
 * `TauCeti.Matrix.mulVec_comp_eq_zero_of_eq_mul_map`: if `C = ρ * M.map g` and `M *ᵥ a = 0`, then
   `C *ᵥ (g ∘ a) = 0`.
-* `TauCeti.RingHom.map_det_eq_zero_of_map_mulVec_eq_zero`: if `ψ : S →+* T` kills `M *ᵥ s` and
+* `RingHom.map_det_eq_zero_of_map_mulVec_eq_zero`: if `ψ : S →+* T` kills `M *ᵥ s` and
   sends some coordinate `s ν` into `nonZeroDivisors T`, then `ψ M.det = 0`.
 * `TauCeti.Matrix.exists_mulVec_eq_zero_and_apply_eq_one`: a matrix over a pre-valuation domain
   with a nonzero kernel vector admits a kernel vector `a` with `a ν = 1` such that every kernel
@@ -73,7 +73,7 @@ theorem mulVec_comp_eq_zero_of_eq_mul_map {l m d R S : Type*} [Fintype m] [Finty
 
 end TauCeti.Matrix
 
-namespace TauCeti.RingHom
+namespace RingHom
 
 /-- If a ring homomorphism `ψ : S →+* T` kills every entry of `M *ᵥ s` and maps some coordinate
 `s ν` into `nonZeroDivisors T`, then `ψ M.det = 0`. -/
@@ -85,7 +85,7 @@ theorem map_det_eq_zero_of_map_mulVec_eq_zero {d S T : Type*} [CommRing S] [Comm
     funext fun k ↦ (ψ.map_mulVec M s k).symm.trans (hMs k)
   exact (ψ.map_det M).trans (det_eq_zero_of_mulVec_eq_zero_of_mem_nonZeroDivisors hmul hν)
 
-end TauCeti.RingHom
+end RingHom
 
 namespace TauCeti.Matrix
 
