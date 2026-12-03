@@ -44,7 +44,7 @@ total degree bound by `d` (`TauCeti.comp_mem_polynomialsDegLE`). In particular, 
 an affine map `EuclideanSpace ℝ ι →ᵃ[ℝ] EuclideanSpace ℝ κ` does not raise the total degree
 (`TauCeti.comp_affineMap_mem_polynomialsDegLE`), and neither does a translation
 (`TauCeti.comp_add_mem_polynomialsDegLE`). For an affine equivalence, precomposition is a linear
-equivalence `TauCeti.polynomialsDegLECongrAffine` between the spaces of polynomial functions of
+equivalence `AffineEquiv.polynomialsDegLECongr` between the spaces of polynomial functions of
 total degree at most `m`. This is how polynomial spaces are transported between a reference
 simplex and an arbitrary one, or restricted to a face, in finite element interpolation.
 
@@ -324,7 +324,7 @@ theorem comp_mem_polynomialsDegLE {m d : ℕ} {q : EuclideanSpace ℝ κ → ℝ
 
 /-- Each coordinate of an affine map between Euclidean spaces is a polynomial function of total
 degree at most `1`. -/
-theorem affineMap_apply_mem_polynomialsDegLE_one [Finite ι]
+theorem _root_.AffineMap.apply_mem_polynomialsDegLE_one [Finite ι]
     (F : EuclideanSpace ℝ ι →ᵃ[ℝ] EuclideanSpace ℝ κ) (j : κ) :
     (fun x ↦ F x j) ∈ polynomialsDegLE ι 1 := by
   have := Fintype.ofFinite ι
@@ -342,7 +342,7 @@ affine map between Euclidean spaces gives a polynomial function of total degree 
 theorem comp_affineMap_mem_polynomialsDegLE [Finite ι] {m : ℕ} {q : EuclideanSpace ℝ κ → ℝ}
     (hq : q ∈ polynomialsDegLE κ m) (F : EuclideanSpace ℝ ι →ᵃ[ℝ] EuclideanSpace ℝ κ) :
     q ∘ F ∈ polynomialsDegLE ι m := by
-  simpa using comp_mem_polynomialsDegLE hq (affineMap_apply_mem_polynomialsDegLE_one F)
+  simpa using comp_mem_polynomialsDegLE hq F.apply_mem_polynomialsDegLE_one
 
 /-- **Translation invariance.** Translating a polynomial function of total degree at most `m` on
 `EuclideanSpace ℝ ι` gives a polynomial function of total degree at most `m`. -/
@@ -356,7 +356,7 @@ theorem comp_add_mem_polynomialsDegLE {m : ℕ}
 /-- Precomposition with an affine equivalence of Euclidean spaces preserves and reflects
 membership in the polynomial functions of total degree at most `m`. -/
 @[simp]
-theorem comp_affineEquiv_mem_polynomialsDegLE_iff [Finite ι] {m : ℕ}
+theorem _root_.AffineEquiv.comp_mem_polynomialsDegLE_iff [Finite ι] {m : ℕ}
     {q : EuclideanSpace ℝ κ → ℝ} (e : EuclideanSpace ℝ ι ≃ᵃ[ℝ] EuclideanSpace ℝ κ) :
     q ∘ e ∈ polynomialsDegLE ι m ↔ q ∈ polynomialsDegLE κ m := by
   classical
@@ -377,19 +377,20 @@ theorem comp_affineMap_mem_polynomialsDegLE_iff_of_injective [Finite ι] {m : �
   have hbij : Function.Bijective F := by
     rw [← F.linear_bijective_iff, ← F.linear_injective_iff] at *
     exact ⟨hF, LinearMap.injective_iff_surjective.1 hF⟩
-  exact comp_affineEquiv_mem_polynomialsDegLE_iff (AffineEquiv.ofBijective hbij)
+  exact (AffineEquiv.ofBijective hbij).comp_mem_polynomialsDegLE_iff
 
 variable [Finite ι]
 
 /-- Precomposition with an affine equivalence of Euclidean spaces maps the polynomial functions of
 total degree at most `m` on the target onto those on the source. -/
-theorem map_funLeft_polynomialsDegLE (e : EuclideanSpace ℝ ι ≃ᵃ[ℝ] EuclideanSpace ℝ κ) (m : ℕ) :
+theorem _root_.AffineEquiv.map_funLeft_polynomialsDegLE
+    (e : EuclideanSpace ℝ ι ≃ᵃ[ℝ] EuclideanSpace ℝ κ) (m : ℕ) :
     (polynomialsDegLE κ m).map (LinearMap.funLeft ℝ ℝ e) = polynomialsDegLE ι m := by
   ext f
   refine ⟨?_, fun hf ↦ ⟨f ∘ e.symm, ?_, ?_⟩⟩
   · rintro ⟨q, hq, rfl⟩
-    exact (comp_affineEquiv_mem_polynomialsDegLE_iff e).2 hq
-  · rw [SetLike.mem_coe, ← comp_affineEquiv_mem_polynomialsDegLE_iff e]
+    exact e.comp_mem_polynomialsDegLE_iff.2 hq
+  · rw [SetLike.mem_coe, ← e.comp_mem_polynomialsDegLE_iff]
     convert hf using 1
     ext x
     simp
@@ -398,22 +399,23 @@ theorem map_funLeft_polynomialsDegLE (e : EuclideanSpace ℝ ι ≃ᵃ[ℝ] Eucl
 
 /-- The linear equivalence between polynomial functions of total degree at most `m` given by
 precomposition with an affine equivalence of Euclidean spaces. -/
-def polynomialsDegLECongrAffine (e : EuclideanSpace ℝ ι ≃ᵃ[ℝ] EuclideanSpace ℝ κ) (m : ℕ) :
+def _root_.AffineEquiv.polynomialsDegLECongr (e : EuclideanSpace ℝ ι ≃ᵃ[ℝ] EuclideanSpace ℝ κ)
+    (m : ℕ) :
     polynomialsDegLE κ m ≃ₗ[ℝ] polynomialsDegLE ι m :=
   ((LinearEquiv.funCongrLeft ℝ ℝ e.toEquiv).submoduleMap (polynomialsDegLE κ m)).trans
-    (LinearEquiv.ofEq _ _ (map_funLeft_polynomialsDegLE e m))
+    (LinearEquiv.ofEq _ _ (e.map_funLeft_polynomialsDegLE m))
 
 @[simp]
-theorem coe_polynomialsDegLECongrAffine_apply (e : EuclideanSpace ℝ ι ≃ᵃ[ℝ] EuclideanSpace ℝ κ)
-    (m : ℕ) (q : polynomialsDegLE κ m) :
-    (polynomialsDegLECongrAffine e m q : EuclideanSpace ℝ ι → ℝ) = q ∘ e :=
+theorem _root_.AffineEquiv.coe_polynomialsDegLECongr_apply
+    (e : EuclideanSpace ℝ ι ≃ᵃ[ℝ] EuclideanSpace ℝ κ) (m : ℕ) (q : polynomialsDegLE κ m) :
+    (e.polynomialsDegLECongr m q : EuclideanSpace ℝ ι → ℝ) = q ∘ e :=
   (rfl)
 
 @[simp]
-theorem coe_polynomialsDegLECongrAffine_symm_apply
+theorem _root_.AffineEquiv.coe_polynomialsDegLECongr_symm_apply
     (e : EuclideanSpace ℝ ι ≃ᵃ[ℝ] EuclideanSpace ℝ κ) (m : ℕ) (q : polynomialsDegLE ι m) :
-    ((polynomialsDegLECongrAffine e m).symm q : EuclideanSpace ℝ κ → ℝ) = q ∘ e.symm := by
-  obtain ⟨r, rfl⟩ := (polynomialsDegLECongrAffine e m).surjective q
+    ((e.polynomialsDegLECongr m).symm q : EuclideanSpace ℝ κ → ℝ) = q ∘ e.symm := by
+  obtain ⟨r, rfl⟩ := (e.polynomialsDegLECongr m).surjective q
   ext x
   simp
 
