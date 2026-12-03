@@ -67,6 +67,8 @@ function transported along a homeomorphism, next to Mathlib's `mulTSupport_comp_
   `HasCompactMulSupport.mono_of_eq_one`.
 * `HasCompactSupport.of_forall_mem_support_eq_one`: a function is compactly supported when a
   compactly supported function is equal to `1` on its support.
+* `TauCeti.tsupport_subset_tsupport_of_forall_eq_one`: the topological support of `f` lies in that
+  of `g` when `g` is equal to `1` on the topological support of `f`.
 * `IsCompact.hasCompactSupport_indicator_sub`: a translate `x ↦ s.indicator f (x - a)` of the
   indicator of a compact set in a topological additive group is compactly supported.
 * `TauCeti.hasCompactSupport_pi_iff`: a function with values in a finite product is compactly
@@ -295,6 +297,15 @@ theorem HasCompactSupport.of_forall_mem_support_eq_one {X β γ : Type*} [Topolo
     [Zero β] [One β] [NeZero (1 : β)] [Zero γ] {f : X → β} {g : X → γ} (hf : HasCompactSupport f)
     (hfg : ∀ x ∈ Function.support g, f x = 1) : HasCompactSupport g :=
   hf.mono fun x hx ↦ by
+    rw [Function.mem_support, hfg x hx]
+    exact one_ne_zero
+
+/-- The topological support of `f` lies in that of `g` when `g` is equal to `1` on the topological
+support of `f`. -/
+theorem TauCeti.tsupport_subset_tsupport_of_forall_eq_one {X β γ : Type*} [TopologicalSpace X]
+    [Zero β] [Zero γ] [One γ] [NeZero (1 : γ)] {f : X → β} {g : X → γ}
+    (hfg : ∀ x ∈ tsupport f, g x = 1) : tsupport f ⊆ tsupport g :=
+  fun x hx ↦ subset_tsupport g <| by
     rw [Function.mem_support, hfg x hx]
     exact one_ne_zero
 

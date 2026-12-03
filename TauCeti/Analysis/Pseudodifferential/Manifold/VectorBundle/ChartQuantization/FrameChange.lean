@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Pseudodifferential.Composition.FrameChange
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.ChartQuantization
+public import TauCeti.Topology.Algebra.Support
 
 /-!
 # Changing the frames of a chart quantization between vector bundles
@@ -180,16 +181,6 @@ end CoordChange
 
 section FrameChange
 
-omit [ChartedSpace (CoordinateSpace n) M] [T2Space M] in
-/-- If a cutoff `φ'` in the chart target is equal to `1` on the support of `φ`, then `e⁻¹(supp φ)`
-lies in every set containing `e⁻¹(supp φ')`, for instance in the base set of a frame in which
-`φ'` localizes. -/
-theorem symm_image_tsupport_subset_of_forall_eq_one
-    {e : OpenPartialHomeomorph M (CoordinateSpace n)} {φ φ' : 𝓓(⟨e.target, e.open_target⟩, ℝ)}
-    {U : Set M} (hφ' : e.symm '' tsupport φ' ⊆ U)
-    (hφφ' : ∀ y ∈ tsupport φ, φ' y = 1) : e.symm '' tsupport φ ⊆ U :=
-  (image_mono fun y hy ↦ subset_tsupport _ (by simp [hφφ' y hy])).trans hφ'
-
 variable [FiniteDimensional ℂ V] [FiniteDimensional ℂ W] {e}
   (he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
   {t₁ t₂ : Trivialization V (π V E)} [MemTrivializationAtlas t₁] [MemTrivializationAtlas t₂]
@@ -214,12 +205,12 @@ theorem sectionChartQuantization_eq_sectionChartQuantization_frameChange
       e.sectionChartQuantization he t₂ t₂' φ' ψ' hφ' hψ'
         (a.frameChange (e.cutoffCoordChange t₁' t₂' φ) (e.cutoffCoordChange t₂ t₁ ψ)
           (e.contDiff_cutoffCoordChange he hφ₁
-            (symm_image_tsupport_subset_of_forall_eq_one hφ' hφφ'))
+            ((image_mono (tsupport_subset_tsupport_of_forall_eq_one hφφ')).trans hφ'))
           (e.contDiff_cutoffCoordChange he
-            (symm_image_tsupport_subset_of_forall_eq_one hψ' hψψ') hψ₁)
+            ((image_mono (tsupport_subset_tsupport_of_forall_eq_one hψψ')).trans hψ') hψ₁)
           (e.hasCompactSupport_cutoffCoordChange ψ)) := by
-  have hφ₂ := symm_image_tsupport_subset_of_forall_eq_one hφ' hφφ'
-  have hψ₂ := symm_image_tsupport_subset_of_forall_eq_one hψ' hψψ'
+  have hφ₂ := (image_mono (tsupport_subset_tsupport_of_forall_eq_one hφφ')).trans hφ'
+  have hψ₂ := (image_mono (tsupport_subset_tsupport_of_forall_eq_one hψψ')).trans hψ'
   ext s x
   by_cases hx : x ∈ e.source
   swap
@@ -233,24 +224,16 @@ theorem sectionChartQuantization_eq_sectionChartQuantization_frameChange
         rw [sectionCutoffPushforwardSchwartz_apply, sectionCutoffPushforwardSchwartz_apply,
           cutoffCoordChange_apply_smul_continuousLinearMapAt hψ₂ hψ₁ hψψ']]
   -- The transition `Φ` takes the output from the frame `t₁'` to the frame `t₂'`.
-  set A := quantizeSchwartzValue a.toSymbol.coefficient
-    (e.sectionCutoffPushforwardSchwartz he t₁ ψ hψ₁ s) (e x)
   by_cases hφx : φ (e x) = 0
   · simp [hφx]
   have hxφ : e x ∈ tsupport φ := subset_tsupport _ hφx
   have hmem (U : Set M) (hU : e.symm '' tsupport φ ⊆ U) : x ∈ U :=
     hU ⟨e x, hxφ, e.left_inv hx⟩
-  -- The real scalar `φ(e x)` passes through `t₁'` and `t₂'`, read as real-linear
-  -- trivializations.
   have hx₁ := hmem _ hφ₁
   have hx₂ := hmem _ hφ₂
-  rw [t₁'.symmL_apply (R := ℂ) hx₁, ← t₁'.symmL_apply (R := ℝ) hx₁,
-    ContinuousLinearMap.map_smul (t₁'.symmL ℝ x) (φ (e x)) A, t₁'.symmL_apply (R := ℝ) hx₁,
-    ← t₁'.symmL_apply (R := ℂ) hx₁]
-  rw [cutoffCoordChange_apply, hφφ' _ hxφ, one_smul, e.left_inv hx,
+  rw [t₁'.symmL_real_smul hx₁, cutoffCoordChange_apply, hφφ' _ hxφ, one_smul, e.left_inv hx,
     t₁'.coordChangeL_apply (R := ℂ) t₂' ⟨hx₁, hx₂⟩, ← t₁'.symmL_apply (R := ℂ) hx₁,
-    ← t₂'.continuousLinearMapAt_apply_of_mem (R := ℝ) hx₂, t₂'.symmL_apply (R := ℂ) hx₂,
-    ← t₂'.symmL_apply (R := ℝ) hx₂, ContinuousLinearMap.map_smul (t₂'.symmL ℝ x),
+    ← t₂'.continuousLinearMapAt_apply_of_mem (R := ℂ) hx₂, t₂'.symmL_real_smul hx₂,
     t₂'.symmL_continuousLinearMapAt hx₂]
 
 end FrameChange
