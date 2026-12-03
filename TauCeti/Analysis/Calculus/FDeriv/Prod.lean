@@ -346,16 +346,14 @@ first coordinate of the derivative of `f` within `s`. -/
 theorem fderivWithin_fst_apply {f : E → F × G} {s : Set E} (hs : UniqueDiffWithinAt 𝕜 s a)
     (hf : DifferentiableWithinAt 𝕜 f s a) (v : E) :
     fderivWithin 𝕜 (fun x ↦ (f x).1) s a v = (fderivWithin 𝕜 f s a v).1 := by
-  rw [fderivWithin.fst hs hf]
-  rfl
+  simp [fderivWithin.fst hs hf]
 
 /-- The derivative within `s` of the second coordinate `x ↦ (f x).2` of a map `f : E → F × G` is
 the second coordinate of the derivative of `f` within `s`. -/
 theorem fderivWithin_snd_apply {f : E → F × G} {s : Set E} (hs : UniqueDiffWithinAt 𝕜 s a)
     (hf : DifferentiableWithinAt 𝕜 f s a) (v : E) :
     fderivWithin 𝕜 (fun x ↦ (f x).2) s a v = (fderivWithin 𝕜 f s a v).2 := by
-  rw [fderivWithin.snd hs hf]
-  rfl
+  simp [fderivWithin.snd hs hf]
 
 /-- A function `p ↦ x p.2` of a scalar second variable alone, where `x` has derivative `x'` at
 `z.2`, has derivative `(σ, τ) ↦ τ • x'` at `z`. -/

@@ -255,12 +255,16 @@ private theorem fderivWithin_expandingFlow_apply {D : Set (ℝ × EuclideanSpace
   · cases n with
     | zero => simp
     | succ m =>
-      simp only [ContinuousLinearMap.prod_apply, ContinuousLinearMap.comp_apply]
-      simp
+      simp only [ContinuousLinearMap.prod_apply, ContinuousLinearMap.comp_apply,
+        ContinuousLinearMap.coe_fst', ContinuousLinearMap.toSpanSingleton_apply, smul_eq_mul,
+        Function.comp_apply, Pi.pow_apply, Pi.inv_apply, id_eq, mul_one, Nat.cast_add,
+        Nat.cast_one, add_tsub_cancel_right]
       field_simp
       ring
-  · simp only [ContinuousLinearMap.prod_apply]
-    simp
+  · simp only [ContinuousLinearMap.prod_apply, ContinuousLinearMap.comp_apply,
+      ContinuousLinearMap.coe_fst', ContinuousLinearMap.coe_snd', add_apply, smul_apply,
+      ContinuousLinearMap.smulRight_apply, ContinuousLinearMap.toSpanSingleton_apply,
+      smul_eq_mul, Function.comp_apply, Pi.inv_apply, id_eq, mul_one]
     module
 
 /-- **The expanding flow.** For every equation of state, the field `ρ = ρ₀ (1 + t)⁻ⁿ`,
@@ -278,8 +282,9 @@ theorem isSolution_expandingFlow (hD : UniqueDiffOn ℝ D) (ht : ∀ q ∈ D, 1 
         (ρ₀ / (1 + q.1) ^ n, (1 + q.1)⁻¹ • q.2, s₀)) q := by
       fun_prop (disch := simp [h1])
     exact this.contDiffWithinAt
-  · simp only [hU q hq]
-    simp
+  · simp only [hU q hq, mul_one, mul_zero, zero_div, zero_smul, sub_zero, PiLp.smul_apply,
+      PiLp.single_eq_same, smul_eq_mul, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
+      nsmul_eq_mul]
     field_simp
     ring
   · have h1 := ht q hq
