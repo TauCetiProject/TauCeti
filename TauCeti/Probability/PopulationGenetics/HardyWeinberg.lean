@@ -12,13 +12,15 @@ import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
+import TauCeti.Geometry.Convex.ConvexSpace.Defs
 
 /-!
 # The Hardy–Weinberg law
 
 We use `Convexity.StdSimplex` to represent genotype frequencies at a single diploid locus.
-The `GenotypeDistribution.randomMating` map combines two independent allele transmissions.
-Its weights are the Hardy–Weinberg proportions, and it preserves the frequency of allele A.
+The `GenotypeDistribution.randomMating` map averages Mendelian crosses over two independently
+sampled parental genotypes. The theorem `GenotypeDistribution.randomMating_apply` identifies the
+resulting weights as the Hardy–Weinberg proportions. Random mating preserves the frequency of A.
 Consequently, a second mating generation leaves the resulting distribution unchanged.
 -/
 
@@ -36,37 +38,68 @@ public noncomputable def alleleFrequency (g : GenotypeDistribution) : ℝ :=
   g.weights 2 + g.weights 1 / 2
 
 /-- The A allele frequency is the AA frequency plus half the Aa frequency. -/
-@[simp] public theorem alleleFrequency_def (g : GenotypeDistribution) :
+public theorem alleleFrequency_eq_weights (g : GenotypeDistribution) :
     g.alleleFrequency = g.weights 2 + g.weights 1 / 2 := by rfl
 /-- The allele frequency of a genotype distribution is nonnegative. -/
 public theorem alleleFrequency_nonneg (g : GenotypeDistribution) : 0 ≤ g.alleleFrequency := by
-  rw [alleleFrequency_def]
+  rw [alleleFrequency_eq_weights]
   positivity
 
 /-- The allele frequency of a genotype distribution is at most one. -/
 public theorem alleleFrequency_le_one (g : GenotypeDistribution) : g.alleleFrequency ≤ 1 := by
-  rw [alleleFrequency_def]
-  have hsum : g.weights 0 + g.weights 1 + g.weights 2 = 1 := by
-    simpa only [Fin.sum_univ_three] using g.total_of_fintype
-  linarith [g.weights_nonneg 0, g.weights_nonneg 1]
+  rw [alleleFrequency_eq_weights]
+  linarith [g.total_fin_three, g.weights_nonneg 0, g.weights_nonneg 1]
+
+/-- Average the conditional offspring weights over two independently sampled genotypes.
+Each parent transmits A with probability equal to its number of copies divided by two. -/
+private noncomputable def randomMatingWeights (g : GenotypeDistribution) (k : Fin 3) : ℝ :=
+  let cross (i j : Fin 3) : Fin 3 → ℝ :=
+    let p : ℝ := (i.val : ℝ) / 2
+    let r : ℝ := (j.val : ℝ) / 2
+    ![(1 - p) * (1 - r), p * (1 - r) + (1 - p) * r, p * r]
+  ∑ i, ∑ j, (g.weights i * g.weights j) * cross i j k
+
+/-- Factoring the parental average gives the Hardy–Weinberg proportions. -/
+private theorem randomMatingWeights_eq (g : GenotypeDistribution) (k : Fin 3) :
+    randomMatingWeights g k =
+      ![(1 - g.alleleFrequency) ^ 2, 2 * g.alleleFrequency * (1 - g.alleleFrequency),
+        g.alleleFrequency ^ 2] k := by
+  let p : Fin 3 → ℝ := fun i ↦ (i.val : ℝ) / 2
+  let q : Fin 3 → ℝ := fun i ↦ 1 - p i
+  have hp : ∑ i, g.weights i * p i = g.alleleFrequency := by
+    rw [alleleFrequency_eq_weights]
+    norm_num [Fin.sum_univ_three, p, div_eq_mul_inv, add_comm]
+  have hq : ∑ i, g.weights i * q i = 1 - g.alleleFrequency := by
+    simp only [q, mul_sub, mul_one, Finset.sum_sub_distrib, g.total_of_fintype, hp]
+  have hprod (f h : Fin 3 → ℝ) :
+      ∑ i, ∑ j, (g.weights i * g.weights j) * (f i * h j) =
+        (∑ i, g.weights i * f i) * (∑ j, g.weights j * h j) := by
+    rw [Finset.sum_mul_sum]
+    exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦
+      mul_mul_mul_comm (g.weights i) (g.weights j) (f i) (h j)
+  dsimp only [p] at hp
+  dsimp only [q, p] at hq
+  rw [randomMatingWeights]
+  fin_cases k <;>
+    simp [mul_add, Finset.sum_add_distrib, hprod, hp, hq, pow_two]
+  ring
+
 /-- The offspring distribution from two independent parents, each transmitting one of their
 two alleles uniformly. The heterozygote weight adds the two possible transmission orders. -/
 public noncomputable def randomMating (g : GenotypeDistribution) : GenotypeDistribution :=
-  let p := g.alleleFrequency
-  let q := 1 - p
-  { weights := Finsupp.equivFunOnFinite.symm ![q * q, p * q + q * p, p * p]
+  { weights := Finsupp.equivFunOnFinite.symm (randomMatingWeights g)
     nonneg i := by
-      have hp : 0 ≤ p := g.alleleFrequency_nonneg
-      have hq : 0 ≤ q := sub_nonneg.mpr g.alleleFrequency_le_one
-      fin_cases i <;>
-        simp only [Finsupp.coe_equivFunOnFinite_symm, Matrix.cons_val_zero',
-          Matrix.cons_val_succ'] <;> positivity
+      have hp := g.alleleFrequency_nonneg
+      have hq := sub_nonneg.mpr g.alleleFrequency_le_one
+      simp only [Finsupp.coe_equivFunOnFinite_symm, randomMatingWeights_eq]
+      fin_cases i
+      · simpa using sq_nonneg (1 - g.alleleFrequency)
+      · simpa using mul_nonneg (mul_nonneg zero_le_two hp) hq
+      · simpa using sq_nonneg g.alleleFrequency
     total := by
       rw [Finsupp.sum_fintype _ _ (by simp)]
-      simp only [Finsupp.coe_equivFunOnFinite_symm, Fin.sum_univ_three, Matrix.cons_val_zero,
-        Matrix.cons_val_one, Matrix.cons_val_two, Matrix.tail_cons, Matrix.head_cons]
-      dsimp only [q]
-      ring }
+      have h (p : ℝ) : (1 - p) ^ 2 + 2 * p * (1 - p) + p ^ 2 = 1 := by ring
+      simpa [Fin.sum_univ_three, randomMatingWeights_eq] using h g.alleleFrequency }
 
 /-- The offspring weights are the Hardy–Weinberg proportions, indexed by the number of copies
 of A. -/
@@ -74,18 +107,15 @@ of A. -/
     g.randomMating.weights i =
       ![(1 - g.alleleFrequency) ^ 2, 2 * g.alleleFrequency * (1 - g.alleleFrequency),
         g.alleleFrequency ^ 2] i := by
-  rw [randomMating]
-  fin_cases i <;>
-    simp only [Finsupp.coe_equivFunOnFinite_symm, Matrix.cons_val_zero',
-      Matrix.cons_val_succ'] <;> ring
+  rw [randomMating, Finsupp.coe_equivFunOnFinite_symm]
+  exact randomMatingWeights_eq g i
 
 /-- Random mating preserves the frequency of A. -/
-public theorem alleleFrequency_randomMating (g : GenotypeDistribution) :
+@[simp] public theorem alleleFrequency_randomMating (g : GenotypeDistribution) :
     g.randomMating.alleleFrequency = g.alleleFrequency := by
-  rw [alleleFrequency_def g.randomMating]
-  simp only [randomMating_apply, Matrix.cons_val_two, Matrix.cons_val_one,
-    Matrix.cons_val_zero, Matrix.tail_cons, Matrix.head_cons]
-  ring
+  rw [alleleFrequency_eq_weights g.randomMating]
+  have h (p : ℝ) : p ^ 2 + 2 * p * (1 - p) / 2 = p := by ring
+  simpa using h g.alleleFrequency
 
 /-- Once a generation has mated at random, further random mating does not change genotype
 frequencies. -/
