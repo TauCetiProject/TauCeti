@@ -388,7 +388,7 @@ theorem _root_.RingHom.specializeCircleAlgebra_differenceSchur_eq_det
 
 /-- Coefficient change preserves the explicit complementary-Chern determinant of a
 difference-alphabet Schur decoration, without any flatness or characteristic assumption. -/
-theorem _root_.RingHom.specializeCircleAlgebra_differenceSchur
+theorem _root_.RingHom.specializeCircleAlgebra_differenceSchur_eq_det_b
     (f : MvPolynomial (Fin N) R →+* S) (ha : a ≤ N) (μ : Set.Iic (YoungDiagram.rect a (N - a))) :
     f.specializeCircleAlgebra (differenceSchur R N a μ) =
       Matrix.det (Matrix.of fun i j : Fin a ↦
