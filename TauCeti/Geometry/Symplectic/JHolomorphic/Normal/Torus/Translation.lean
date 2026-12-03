@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Geometry.Manifold.Algebra.SMul
+public import TauCeti.Geometry.Manifold.Algebra.SMul
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Diffeomorph
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.ZeroOneForm.Complex
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Torus.Operator
@@ -96,14 +96,29 @@ variable {Λ : AddSubgroup ℂ} [DiscreteTopology Λ]
 
 /-! ### Translations of the torus -/
 
-/-- **Translation** `x ↦ a + x` of `ℂ ⧸ Λ` by an element `a`, as a smooth diffeomorphism. -/
+/-- **Translation** `x ↦ a + x` of `ℂ ⧸ Λ` by an element `a`, as a smooth diffeomorphism: the
+translation diffeomorphism `Diffeomorph.constVAdd` of the additive self-action. -/
 def torusTranslate (a : ℂ ⧸ Λ) : (ℂ ⧸ Λ) ≃ₘ⟮𝓘(ℝ, ℂ), 𝓘(ℝ, ℂ)⟯ (ℂ ⧸ Λ) :=
-  letI : ContMDiffVAdd 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ (ℂ ⧸ Λ) (ℂ ⧸ Λ) := ⟨contMDiff_add 𝓘(ℝ, ℂ) ∞⟩
-  Diffeomorph.vadd 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ a
+  Diffeomorph.constVAdd 𝓘(ℝ, ℂ) ∞ a
 
 @[simp]
 theorem torusTranslate_apply (a x : ℂ ⧸ Λ) : torusTranslate a x = a + x :=
-  (rfl)
+  Diffeomorph.constVAdd_apply a x
+
+/-- Translation by `0` is the identity. -/
+@[simp]
+theorem torusTranslate_zero : torusTranslate (0 : ℂ ⧸ Λ) = Diffeomorph.refl 𝓘(ℝ, ℂ) (ℂ ⧸ Λ) ∞ :=
+  Diffeomorph.constVAdd_zero
+
+/-- **Translations compose**: translating by `a + b` is translating by `b`, then by `a`. -/
+theorem torusTranslate_add (a b : ℂ ⧸ Λ) :
+    torusTranslate (a + b) = (torusTranslate b).trans (torusTranslate a) :=
+  Diffeomorph.constVAdd_add a b
+
+/-- The inverse of translation by `a` is translation by `-a`. -/
+@[simp]
+theorem torusTranslate_symm (a : ℂ ⧸ Λ) : (torusTranslate a).symm = torusTranslate (-a) :=
+  Diffeomorph.constVAdd_symm a
 
 /-- **The deck involution on sections.** Pulling Sobolev sections back along the translation by
 an element `a` with `a + a = 0`, such as the deck transformation of a double cover of a torus, is
@@ -142,30 +157,14 @@ section OneForm
 
 variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F] [FiniteDimensional ℂ F]
 
-variable (F) in
-/-- The model fibre `ℂ →L[ℝ] F` of `F`-valued one-forms on `ℂ ⧸ Λ`, identified with `Fin 2 → F` by
-the values at `1` and `i`. Only its invertibility is used. -/
-private def oneFormEquiv : (ℂ →L[ℝ] F) ≃L[ℝ] (Fin 2 → F) :=
-  .ofContinuousLinearMap
-    (.pi ![ContinuousLinearMap.apply ℝ F (1 : ℂ), ContinuousLinearMap.apply ℝ F Complex.I])
-    ((ContinuousLinearMap.smulRightL ℝ ℝ ℝ ℂ F Complex.reCLM).comp (.proj 0) +
-      (ContinuousLinearMap.smulRightL ℝ ℝ ℝ ℂ F Complex.imCLM).comp (.proj 1))
-    (by ext u i; fin_cases i <;> simp)
-    (by
-      ext θ z
-      have h : θ z = θ ((z.re : ℝ) • (1 : ℂ) + (z.im : ℝ) • Complex.I) := by
-        simp [Complex.re_add_im]
-      simp only [ContinuousLinearMap.comp_apply, add_apply,
-        ContinuousLinearMap.id_apply]
-      rw [h, map_add, map_smul, map_smul]
-      simp)
-
 variable (Λ F) in
 /-- The fibre at `x` of `F`-valued one-forms on `ℂ ⧸ Λ`, identified with the fibre `Fin 2 → F` of
-a trivial bundle through `oneFormEquiv`: the tangent space at `x` is `ℂ`. -/
+a trivial bundle by the values at the basis `1`, `i` of `ℂ` (`Complex.basisOneI`): the tangent
+space at `x` is `ℂ`. Only its invertibility is used. -/
 private def torusOneFormEquiv (x : ℂ ⧸ Λ) :
     (TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] Trivial (ℂ ⧸ Λ) F x) ≃L[ℝ] Trivial (ℂ ⧸ Λ) (Fin 2 → F) x :=
-  oneFormEquiv F
+  (Complex.basisOneI.equivFunL.arrowCongr (ContinuousLinearEquiv.refl ℝ F)).trans
+    (ContinuousLinearEquiv.piRing (Fin 2))
 
 /-- `torusOneFormEquiv` is a smooth bundle isomorphism: a one-form on `ℂ ⧸ Λ` is smooth exactly when
 it is smooth as a function to `ℂ →L[ℝ] F` (`AddSubgroup.contMDiffAt_oneForm_quotient_iff`). -/
@@ -177,8 +176,10 @@ private theorem contMDiff_torusOneFormEquiv :
           Trivial (ℂ ⧸ Λ) (Fin 2 → F) x) := by
   refine (Manifold.contMDiff_hom_iff _).2 fun s hs ↦ Trivial.contMDiff_mk_iff.2 ⟨contMDiff_id, ?_⟩
   intro x
-  exact (oneFormEquiv F : (ℂ →L[ℝ] F) →L[ℝ] (Fin 2 → F)).contDiff.contMDiff.contMDiffAt.comp x
-    (AddSubgroup.contMDiffAt_oneForm_quotient_iff.1 (hs x))
+  have hL := (ContinuousLinearMap.contDiff (n := ∞)
+    ((Complex.basisOneI.equivFunL.arrowCongr (ContinuousLinearEquiv.refl ℝ F)).trans
+      (ContinuousLinearEquiv.piRing (Fin 2)) : (ℂ →L[ℝ] F) →L[ℝ] (Fin 2 → F))).contMDiff
+  exact hL.contMDiffAt.comp x (AddSubgroup.contMDiffAt_oneForm_quotient_iff.1 (hs x))
 
 variable (A : FiniteBundleAtlas ℂ (ℂ ⧸ Λ) F (Trivial (ℂ ⧸ Λ) F)) (p : ℝ≥0∞) [Fact (1 ≤ p)] (k : ℕ)
 
@@ -218,18 +219,14 @@ theorem SobolevSection.Represents.torusOneFormTranslateL (a : ℂ ⧸ Λ)
   intro i
   have h₃ := chartValueL_bundleEquivL_symm_ae_coord (Φ := torusOneFormEquiv Λ F)
     (hΦ := contMDiff_torusOneFormEquiv) h₂ i
-  -- `torusOneFormEquiv Λ F x` is `oneFormEquiv F` at every point.
+  -- `torusOneFormEquiv Λ F x` is the same equivalence at every point.
   have hθ' : (fun x ↦ (torusOneFormEquiv Λ F x).symm
       (((fun x ↦ torusOneFormEquiv Λ F x (θ x)) ∘ torusTranslate a) x)) = fun x ↦ θ (a + x) :=
-    funext fun x ↦ (oneFormEquiv F).symm_apply_apply _
+    funext fun x ↦ by
+      rw [Function.comp_apply, torusTranslate_apply]
+      exact (torusOneFormEquiv Λ F x).symm_apply_apply (θ (a + x))
   rw [hθ'] at h₃
   exact h₃
-
-/-- Every Sobolev one-form on `ℂ ⧸ Λ` is represented by a function to `ℂ →L[ℝ] F`: the tangent
-space at every point is `ℂ`. -/
-private theorem exists_represents_oneForm (w : SobolevSection A.tangentHom volume p k) :
-    ∃ θ : ℂ ⧸ Λ → ℂ →L[ℝ] F, w.Represents θ :=
-  SobolevSection.exists_ae_eq_coord w
 
 /-- The translate of `w` by `a` is the Sobolev one-form represented by `x ↦ θ (a + x)`, for any
 one-form `θ` representing `w`. -/
@@ -247,7 +244,8 @@ variable (A p k) in
 theorem torusOneFormTranslateL_zero :
     torusOneFormTranslateL A p k (0 : ℂ ⧸ Λ) = ContinuousLinearMap.id ℝ _ := by
   ext1 w
-  obtain ⟨θ, hθ⟩ := exists_represents_oneForm w
+  obtain ⟨θ, hθ⟩ : ∃ θ : ℂ ⧸ Λ → ℂ →L[ℝ] F, w.Represents θ :=
+    SobolevSection.exists_ae_eq_coord w
   refine (torusOneFormTranslateL_apply_eq_iff 0 hθ).2 ?_
   simpa only [ContinuousLinearMap.id_apply, zero_add] using hθ
 
@@ -257,7 +255,8 @@ theorem torusOneFormTranslateL_add (a b : ℂ ⧸ Λ) :
     torusOneFormTranslateL A p k (a + b) =
       (torusOneFormTranslateL A p k a).comp (torusOneFormTranslateL A p k b) := by
   ext1 w
-  obtain ⟨θ, hθ⟩ := exists_represents_oneForm w
+  obtain ⟨θ, hθ⟩ : ∃ θ : ℂ ⧸ Λ → ℂ →L[ℝ] F, w.Represents θ :=
+    SobolevSection.exists_ae_eq_coord w
   refine (torusOneFormTranslateL_apply_eq_iff (a + b) hθ).2 ?_
   have h := SobolevSection.Represents.torusOneFormTranslateL a
     (SobolevSection.Represents.torusOneFormTranslateL b hθ)
@@ -285,7 +284,8 @@ private theorem isZeroOneForm_iff_forall {x : ℂ ⧸ Λ}
 theorem torusOneFormTranslateL_mem_zeroOneSobolevSections (a : ℂ ⧸ Λ)
     {w : SobolevSection A.tangentHom volume p k} (hw : w ∈ zeroOneSobolevSections A volume p k) :
     torusOneFormTranslateL A p k a w ∈ zeroOneSobolevSections A volume p k := by
-  obtain ⟨θ, hθ⟩ := exists_represents_oneForm w
+  obtain ⟨θ, hθ⟩ : ∃ θ : ℂ ⧸ Λ → ℂ →L[ℝ] F, w.Represents θ :=
+    SobolevSection.exists_ae_eq_coord w
   -- `w` is its own `(0,1)`-projection, so it is represented by the `(0,1)`-part of `θ`.
   have hθ₀ : w.Represents fun x ↦
       (ofComplexManifold ℂ (ℂ ⧸ Λ)).zeroOnePart (x := x) (V := Trivial (ℂ ⧸ Λ) F) (θ x) := by
@@ -345,7 +345,7 @@ theorem torusZeroOneTranslateL_almostComplexStructure (a : ℂ ⧸ Λ)
     torusZeroOneTranslateL A p k a (zeroOneSobolevSections.almostComplexStructure A volume p k w) =
       zeroOneSobolevSections.almostComplexStructure A volume p k
         (torusZeroOneTranslateL A p k a w) := by
-  obtain ⟨θ, hθ⟩ := exists_represents_oneForm (w : SobolevSection A.tangentHom volume p k)
+  obtain ⟨θ, hθ⟩ := SobolevSection.exists_ae_eq_coord (w : SobolevSection A.tangentHom volume p k)
   rw [zeroOneSobolevSections.almostComplexStructure_apply,
     zeroOneSobolevSections.almostComplexStructure_apply]
   have h₁ := SobolevSection.Represents.torusOneFormTranslateL a
@@ -373,7 +373,7 @@ private def translateSection (a : ℂ ⧸ Λ)
     Cₛ^((1 : ℕ) : WithTop ℕ∞)⟮𝓘(ℝ, ℂ); ℂ, Trivial (ℂ ⧸ Λ) ℂ⟯ :=
   ⟨fun x ↦ σ (a + x), Trivial.contMDiff_mk_iff.2 ⟨contMDiff_id,
     (Trivial.contMDiff_mk_iff.1 σ.contMDiff).2.comp
-      ((torusTranslate a).contMDiff.of_le (by exact_mod_cast le_top))⟩⟩
+      ((contMDiff_add_left (I := 𝓘(ℝ, ℂ)) (n := ∞) (a := a)).of_le (by exact_mod_cast le_top))⟩⟩
 
 include hν hμ in
 /-- **Translations commute with the realization of the normal operator.** If the coefficients `ν`
@@ -397,17 +397,12 @@ theorem torusCauchyRiemannSobolevL_comp_compDiffeomorphL {a : ℂ ⧸ Λ}
   have hC : SobolevSection.compDiffeomorphL A A (torusTranslate a) volume p 1
       (SobolevSection.ofContMDiffSection A volume p 1 σ) =
         SobolevSection.ofContMDiffSection A volume p 1 (translateSection a σ) :=
-    (SobolevSection.compDiffeomorphL_apply_eq_iff hσ).2
-      (SobolevSection.chartValueL_ofContMDiffSection_ae A volume p 1 (translateSection a σ))
-  -- On smooth sections the realization is the operator itself.
-  have hD (τ : Cₛ^((1 : ℕ) : WithTop ℕ∞)⟮𝓘(ℝ, ℂ); ℂ, Trivial (ℂ ⧸ Λ) ℂ⟯) :
-      ((torusCauchyRiemannSobolevL A hν hμ p (SobolevSection.ofContMDiffSection A volume p 1 τ) :
-        SobolevSection A.tangentHom volume p 0)).Represents
-          (torusCauchyRiemannOperator Λ ν μ τ) := fun i ↦ by
-    rw [torusCauchyRiemannSobolevL_def]
-    exact (FiniteBundleAtlas.ae_image_tangentHom_iff A volume i).2
-      (IsRealCauchyRiemannOperator.chartValueL_sobolevL_ofContMDiffSection_ae A _ _ volume p τ i)
-  have hDσ' := hD (translateSection a σ)
+    (SobolevSection.compDiffeomorphL_apply_eq_iff hσ).2 <| by
+      rw [show ⇑σ ∘ ⇑(torusTranslate a) = ⇑(translateSection a σ) from
+        funext fun x ↦ congrArg σ (torusTranslate_apply a x)]
+      exact SobolevSection.chartValueL_ofContMDiffSection_ae A volume p 1 (translateSection a σ)
+  have hDσ' := represents_torusCauchyRiemannSobolevL_ofContMDiffSection A hν hμ p
+    (translateSection a σ)
   have hτ : torusCauchyRiemannOperator Λ ν μ (translateSection a σ) =
       fun x ↦ torusCauchyRiemannOperator Λ ν μ σ (a + x) :=
     funext (torusCauchyRiemannOperator_comp_add_left hνa hμa σ)
@@ -415,7 +410,8 @@ theorem torusCauchyRiemannSobolevL_comp_compDiffeomorphL {a : ℂ ⧸ Λ}
   simp only [Function.comp_apply, ContinuousLinearMap.coe_comp]
   rw [hC]
   exact Subtype.ext (SobolevSection.eq_of_ae_eq_coord hDσ'
-    (SobolevSection.Represents.torusOneFormTranslateL a (hD σ)))
+    (SobolevSection.Represents.torusOneFormTranslateL a
+      (represents_torusCauchyRiemannSobolevL_ofContMDiffSection A hν hμ p σ)))
 
 end Operator
 

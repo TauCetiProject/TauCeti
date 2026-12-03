@@ -29,8 +29,8 @@ hence an isomorphism of Banach spaces with inverse the pullback along `φ⁻¹`
 (`TauCeti.SobolevSection.compDiffeomorphEquiv`). An involutive diffeomorphism, such as the deck
 translation of a double cover of a torus `ℂ ⧸ Λ'`, gives a continuous involution of the Sobolev
 space (`TauCeti.SobolevSection.compDiffeomorphL_comp_self`). In this way the deck group of a
-covering surface acts on its Sobolev spaces of functions. When `M` and `N` are complex curves and
-`F` is a complex vector space, the pullback is complex linear
+covering surface acts on its Sobolev spaces of functions. For the trivial bundles with a complex
+fibre `F` over manifolds modelled on `ℂ`, the pullback along any diffeomorphism is complex linear
 (`TauCeti.SobolevSection.compDiffeomorphL_almostComplexStructure`).
 
 ## Construction
@@ -376,9 +376,10 @@ variable {M N : Type*} [TopologicalSpace M] [ChartedSpace ℂ M] [IsManifold �
   {φ : M ≃ₘ⟮𝓘(ℝ, ℂ), 𝓘(ℝ, ℂ)⟯ N} {μ : Measure ℂ} [μ.IsAddHaarMeasure] {p : ℝ≥0∞} [Fact (1 ≤ p)]
   {k : ℕ}
 
-/-- **The pullback is complex linear.** For complex curves `M`, `N` and a complex vector space
-`F`, precomposition with a diffeomorphism `φ : M → N` commutes with multiplication by `i` on the
-Sobolev sections of the trivial bundles (`TauCeti.SobolevSection.almostComplexStructure`). -/
+/-- **The pullback is complex linear.** For manifolds `M`, `N` modelled on `ℂ`, any diffeomorphism
+`φ : M → N` (not necessarily holomorphic) and a complex vector space `F`, precomposition with `φ`
+commutes with fibrewise multiplication by `i` on the Sobolev sections of the trivial bundles with
+fibre `F` (`TauCeti.SobolevSection.almostComplexStructure`). -/
 theorem compDiffeomorphL_almostComplexStructure (w : SobolevSection B μ p k) :
     compDiffeomorphL A B φ μ p k (almostComplexStructure B μ p k w) =
       almostComplexStructure A μ p k (compDiffeomorphL A B φ μ p k w) := by

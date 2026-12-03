@@ -285,6 +285,17 @@ theorem torusCauchyRiemannSobolevL_def :
         (contMDiffCovariantDerivativeOn_torusCauchyRiemannOperator le_rfl hν hμ) volume p :=
   (rfl)
 
+/-- **The realization on `C¹` sections.** The realization sends the Sobolev section of a `C¹`
+section `σ` to the `(0,1)`-form represented by the normal operator applied to `σ`. -/
+theorem represents_torusCauchyRiemannSobolevL_ofContMDiffSection
+    (σ : Cₛ^((1 : ℕ) : WithTop ℕ∞)⟮𝓘(ℝ, ℂ); ℂ, Trivial (ℂ ⧸ Λ) ℂ⟯) :
+    ((torusCauchyRiemannSobolevL A hν hμ p (SobolevSection.ofContMDiffSection A volume p 1 σ) :
+      SobolevSection A.tangentHom volume p 0)).Represents (torusCauchyRiemannOperator Λ ν μ σ) :=
+  fun i ↦ by
+    rw [torusCauchyRiemannSobolevL_def]
+    exact (FiniteBundleAtlas.ae_image_tangentHom_iff A volume i).2
+      (IsRealCauchyRiemannOperator.chartValueL_sobolevL_ofContMDiffSection_ae A _ _ volume p σ i)
+
 /-- With both coefficients zero, the realization on any finite atlas is the realization of the
 canonical Dolbeault operator `∂bar` on functions
 (`TauCeti.SmoothAlmostComplexStructure.dbarFunction`), at every exponent. -/
