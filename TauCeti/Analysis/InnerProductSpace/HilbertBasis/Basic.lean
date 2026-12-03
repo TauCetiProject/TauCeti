@@ -18,11 +18,15 @@ orthogonal eigenspaces be assembled into a spectral basis of the ambient space. 
 space, only `0` is orthogonal to every vector of a Hilbert basis
 (`HilbertBasis.eq_zero_of_forall_inner_eq_zero`).
 
-A space with a Hilbert basis is complete (`HilbertBasis.completeSpace`), and every nonzero vector
-has a nonzero inner product with at least one basis element (`HilbertBasis.exists_inner_ne_zero`).
+A space with a Hilbert basis is complete (`HilbertBasis.completeSpace`), the finite linear
+combinations of the basis vectors are dense (`HilbertBasis.denseRange_linearCombination`), and
+every nonzero vector has a nonzero inner product with at least one basis element
+(`HilbertBasis.exists_inner_ne_zero`).
 
 It also expands the value of a continuous semilinear map in a Hilbert basis: the series
-`∑ᵢ σ ⟪bᵢ, x⟫ • T bᵢ` converges to `T x` (`HilbertBasis.hasSum_inner_smul_apply`). A continuous
+`∑ᵢ σ ⟪bᵢ, x⟫ • T bᵢ` converges to `T x` (`HilbertBasis.hasSum_inner_smul_apply`); in particular
+the matrix coefficient `⟪y, K x⟫` of a bounded operator `K` is `∑ᵢ ⟪bᵢ, x⟫ * ⟪y, K bᵢ⟫`
+(`HilbertBasis.hasSum_inner_mul_inner_apply`). A continuous
 semilinear map, with a surjective scalar homomorphism `σ`, into a module with a T1 topology that
 vanishes on all but finitely many vectors of a Hilbert basis has its range spanned, over the target
 scalars, by the images of the remaining ones (`HilbertBasis.range_eq_span_image_of_apply_eq_zero`),
@@ -57,6 +61,13 @@ variable {𝕜 E ι : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductS
 /-- A space with a Hilbert basis is complete, being isometric to `ℓ²`. -/
 theorem completeSpace (b : HilbertBasis ι 𝕜 E) : CompleteSpace E :=
   b.repr.toIsometryEquiv.completeSpace
+
+/-- The finite linear combinations of the vectors of a Hilbert basis are dense. -/
+theorem denseRange_linearCombination (b : HilbertBasis ι 𝕜 E) :
+    DenseRange (Finsupp.linearCombination 𝕜 b) := by
+  have hd : Dense (Submodule.span 𝕜 (Set.range b) : Set E) :=
+    Submodule.dense_iff_topologicalClosure_eq_top.2 b.dense_span
+  rwa [← Finsupp.range_linearCombination, LinearMap.coe_range] at hd
 
 /-- A nonzero vector has a nonzero inner product with at least one member of any Hilbert basis. -/
 theorem exists_inner_ne_zero (b : HilbertBasis ι 𝕜 E) {x : E} (hx : x ≠ 0) :
@@ -137,6 +148,13 @@ theorem hasSum_inner_smul_apply {𝕜' F : Type*} [Semiring 𝕜'] {σ : 𝕜 �
     [Module 𝕜' F] [TopologicalSpace F] (b : HilbertBasis ι 𝕜 E) (T : E →SL[σ] F) (x : E) :
     HasSum (fun i ↦ σ ⟪b i, x⟫_𝕜 • T (b i)) (T x) := by
   simpa only [map_smulₛₗ, b.repr_apply_apply] using T.hasSum (b.hasSum_repr x)
+
+/-- **Matrix coefficients in a Hilbert basis.** For a bounded operator `K`, the coefficient
+`⟪y, K x⟫` is the sum `∑ⱼ ⟪bⱼ, x⟫ * ⟪y, K bⱼ⟫` over the coordinates of `x`. -/
+theorem hasSum_inner_mul_inner_apply {F : Type*} [NormedAddCommGroup F] [InnerProductSpace 𝕜 F]
+    (b : HilbertBasis ι 𝕜 E) (K : E →L[𝕜] F) (y : F) (x : E) :
+    HasSum (fun j ↦ ⟪b j, x⟫_𝕜 * ⟪y, K (b j)⟫_𝕜) ⟪y, K x⟫_𝕜 := by
+  simpa using b.hasSum_inner_smul_apply ((innerSL 𝕜 y).comp K) x
 
 /-- The range of a continuous semilinear map, with a surjective scalar homomorphism `σ : 𝕜 →+* 𝕜'`,
 into a module with a T1 topology that vanishes on every vector of a Hilbert basis outside a finite

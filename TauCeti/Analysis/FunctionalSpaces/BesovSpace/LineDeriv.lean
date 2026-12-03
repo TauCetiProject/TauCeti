@@ -7,13 +7,21 @@ module
 
 public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Basic
 import TauCeti.Analysis.Distribution.TemperedDistribution.Bernstein
+import TauCeti.Analysis.FunctionalSpaces.BesovSpace.FourierMultiplier
+import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Deriv
 
 /-!
-# Besov regularity from the first derivatives
+# Directional derivatives on Besov spaces
 
-Let `b` be an orthonormal basis of `E`, let `s ∈ ℝ` and `1 ≤ p, q ≤ ∞`. If `f ∈ Lᵖ` and each
-directional derivative `∂_{bᵢ} f` lies in the inhomogeneous Besov space `B^s_{p,q}`, then `f` lies
-in `B^{s+1}_{p,q}`, with
+A directional derivative `∂_v` is the Fourier multiplier with symbol `2πi ⟪ξ, v⟫`, which has
+order `1`. So it maps `B^s_{p,q}` to `B^{s-1}_{p,q}` for all `s ∈ ℝ` and `1 ≤ p, q ≤ ∞`
+(`TauCeti.BesovSpace.lineDerivCLM`). In dimension `d`, for `p ≤ r` and `s > d (1/p - 1/r) + 1`, it
+maps `B^s_{p,q}` to `Lʳ` (`TauCeti.BesovSpace.exists_lineDerivOp_toDistr_eq_and_norm_le`).
+
+Conversely, regularity of the first derivatives gives regularity of the function. Let `b` be an
+orthonormal basis of `E`, let `s ∈ ℝ` and `1 ≤ p, q ≤ ∞`. If `f ∈ Lᵖ` and each directional
+derivative `∂_{bᵢ} f` lies in the inhomogeneous Besov space `B^s_{p,q}`, then `f` lies in
+`B^{s+1}_{p,q}`, with
 
 `‖f‖_{B^{s+1}_{p,q}} ≤ C (‖f‖_p + ∑ᵢ ‖∂_{bᵢ} f‖_{B^s_{p,q}})`,
 
@@ -22,7 +30,7 @@ where `C` depends only on the bump function and on `b`, not on `s`, `p` or `q`
 every direction is one order more on the Besov scale. Applied repeatedly, this recognises the
 Besov regularity of a function of class `C^k` from that of its derivatives of order `k`.
 
-## The argument
+## The argument for the converse
 
 The low-frequency block `Δ₀ f` is bounded on `Lᵖ` by `‖f‖_p`. For `j ≥ 0` the block `Δ_{j+1} f`
 has Fourier transform carried by the annulus `2^j φ.rIn ≤ ‖ξ‖ ≤ 2^{j+1} φ.rOut`, where the reverse
@@ -53,6 +61,50 @@ variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteD
   [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup F] [NormedSpace ℂ F] [CompleteSpace F]
 
 namespace TauCeti.BesovSpace
+
+omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
+/-- The symbol `ξ ↦ ⟪ξ, v⟫` of a directional derivative, as a continuous linear map. -/
+private theorem ofReal_inner_eq_comp_innerSL (v : E) :
+    (fun ξ : E ↦ ((inner ℝ ξ v : ℝ) : ℂ)) = ⇑(Complex.ofRealCLM ∘L innerSL ℝ v) := by
+  ext ξ
+  simp [real_inner_comm]
+
+variable (F) in
+/-- **Directional derivatives on Besov spaces.** The derivative `∂_v`, as a bounded operator
+`B^s_{p,q} → B^{s'}_{p,q}` for `s' = s - 1`. -/
+def lineDerivCLM (φ : ContDiffBump (0 : E)) (p q : ℝ≥0∞) [Fact (1 ≤ p)] [Fact (1 ≤ q)] {s s' : ℝ}
+    (hs : s' = s - 1) (v : E) : BesovSpace F φ s p q →L[ℂ] BesovSpace F φ s' p q :=
+  (2 * Real.pi * Complex.I : ℂ) •
+    fourierMultiplierCLM F φ p q (g := fun ξ ↦ ((inner ℝ ξ v : ℝ) : ℂ))
+      (by rw [ofReal_inner_eq_comp_innerSL]; exact ContinuousLinearMap.contDiff _)
+      (fun i ↦ ⟨‖Complex.ofRealCLM ∘L innerSL ℝ v‖, fun ξ ↦ by
+        rw [ofReal_inner_eq_comp_innerSL]
+        exact (Complex.ofRealCLM ∘L innerSL ℝ v).norm_iteratedFDeriv_le_one_add_norm_sq_rpow i ξ⟩)
+      hs
+
+/-- `lineDerivCLM F φ p q hs v` acts on the underlying tempered distributions by `∂_v`. -/
+@[simp]
+theorem toDistr_lineDerivCLM {φ : ContDiffBump (0 : E)} {p q : ℝ≥0∞} [Fact (1 ≤ p)]
+    [Fact (1 ≤ q)] {s s' : ℝ} (hs : s' = s - 1) (v : E) (u : BesovSpace F φ s p q) :
+    (lineDerivCLM F φ p q hs v u).toDistr = ∂_{v} u.toDistr := by
+  rw [lineDerivCLM, _root_.smul_apply, toDistr_smul, toDistr_fourierMultiplierCLM,
+    lineDeriv_eq_fourierMultiplierCLM]
+
+variable (F) in
+/-- **Derivatives of Besov functions in `Lʳ`.** For `p ≤ r` and `s > d (1/p - 1/r) + 1`, where `d`
+is the dimension of `E` and `1/∞ = 0`, there is `C` such that for every `u ∈ B^s_{p,q}` the
+derivative `∂_v u` is an `Lʳ` function `h` with `‖h‖_r ≤ C ‖u‖`. -/
+theorem exists_lineDerivOp_toDistr_eq_and_norm_le (φ : ContDiffBump (0 : E)) {p r : ℝ≥0∞}
+    (q : ℝ≥0∞) [Fact (1 ≤ p)] [Fact (1 ≤ r)] [Fact (1 ≤ q)] (hpr : p ≤ r) {s : ℝ}
+    (hs : Module.finrank ℝ E * (p.toReal⁻¹ - r.toReal⁻¹) + 1 < s) (v : E) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ u : BesovSpace F φ s p q, ∃ h : Lp F r (volume : Measure E),
+      ∂_{v} u.toDistr = h ∧ ‖h‖ ≤ C * ‖u‖ := by
+  let S : BesovSpace F φ s p q →L[ℂ] Lp F r (volume : Measure E) :=
+    toLpCLM F φ r q (by linarith) ∘L inclusionOfExponentLE F φ q hpr ∘L
+      lineDerivCLM F φ p q rfl v
+  refine ⟨‖S‖, norm_nonneg _, fun u ↦ ⟨S u, ?_, S.le_opNorm u⟩⟩
+  simp only [S, ContinuousLinearMap.comp_apply, coe_toLpCLM, toDistr_inclusionOfExponentLE,
+    toDistr_lineDerivCLM]
 
 /-- **One block from the first derivatives.** There is `c`, depending only on `φ` and the
 orthonormal basis `b`, with the following property. If the block `Δ_{j+1} f` of `f ∈ Lᵖ` is the

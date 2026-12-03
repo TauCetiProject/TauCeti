@@ -78,6 +78,9 @@ elliptic of order `2` (`TauCeti.IsLaplaceType.isClassicalElliptic_complexifyLine
 * `TauCeti.isClassicalEllipticAt_complexifyLinearMap_iff`: complexified differential operators.
 * `TauCeti.IsLaplaceType.classicalPrincipalSymbol_complexifyLinearMap`,
   `TauCeti.IsLaplaceType.isClassicalElliptic_complexifyLinearMap`: operators of Laplace type.
+* `TauCeti.complexifyLinearMap_neg_smoothLaplaceBeltrami_mem_classicalPseudodifferentialOperators`,
+  `TauCeti.isClassicalElliptic_complexifyLinearMap_neg_smoothLaplaceBeltrami`: the complexification
+  of `-Δ` is an elliptic classical pseudodifferential operator of order `2`.
 
 ## References
 
@@ -398,5 +401,23 @@ theorem IsLaplaceType.isClassicalElliptic_complexifyLinearMap (hD : IsLaplaceTyp
   rw [hD.classicalPrincipalSymbol_complexifyLinearMap]
   exact mul_ne_zero (Complex.ofReal_ne_zero.2 hD.pos.ne') (pow_ne_zero _
     (Complex.ofReal_ne_zero.2 fun h ↦ hξ ((ContinuousLinearMap.opNorm_zero_iff ξ).1 h)))
+
+variable [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ (CoordinateSpace n)
+  (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)]
+
+/-- The complexification of `-Δ` is a classical pseudodifferential operator of order `2`. -/
+theorem complexifyLinearMap_neg_smoothLaplaceBeltrami_mem_classicalPseudodifferentialOperators :
+    ContMDiffMap.complexifyLinearMap (-smoothLaplaceBeltrami 𝓘(ℝ, CoordinateSpace n) M) ∈
+      classicalPseudodifferentialOperators (n := n) (M := M) 2 := by
+  simpa using complexifyLinearMap_mem_classicalPseudodifferentialOperators
+    (neg_mem (smoothLaplaceBeltrami_mem_differentialOperators_two
+      (I := 𝓘(ℝ, CoordinateSpace n)) (M := M)))
+
+/-- The complexification of `-Δ` is elliptic of order `2`. -/
+theorem isClassicalElliptic_complexifyLinearMap_neg_smoothLaplaceBeltrami :
+    IsClassicalElliptic 2
+      (ContMDiffMap.complexifyLinearMap (-smoothLaplaceBeltrami 𝓘(ℝ, CoordinateSpace n) M)) := by
+  simpa using (isLaplaceType_neg_smoothLaplaceBeltrami (I := 𝓘(ℝ, CoordinateSpace n))
+    (M := M)).isClassicalElliptic_complexifyLinearMap
 
 end TauCeti

@@ -54,12 +54,16 @@ the group algebra to the vanishing of the norm map.
   is equivalent to commuting with every element of the monoid action.
 * `Representation.commute_asAlgebraHom_of_forall_commute`: commuting with the monoid action
   propagates to the action of the monoid algebra.
-* `Representation.asAlgebraHom_domCongr` and `Representation.asAlgebraHom_eq_sum`: the action of
-  a transported element is the action through the pulled-back representation, and over a finite
-  monoid the action of `x` is `∑ g, x g • ρ g`.
+* `Representation.asAlgebraHom_domCongr`, `Representation.asAlgebraHom_mapDomain`, and
+  `Representation.asAlgebraHom_eq_sum`: the action of a pushed-forward or transported element is
+  the action through the pulled-back representation, and over a finite monoid the action of `x` is
+  `∑ g, x g • ρ g`.
 * `Representation.asAlgebraHom_apply` and `Representation.apply_asAlgebraHom_apply`: over any
   monoid, `a` sends `x` to the finite sum `Σ_g a_g ρ(g) x`, and the translate by `g` of this
   vector is `Σ_{g'} a_{g'} ρ(g g') x`.
+* `Representation.asAlgebraHom_mem_of_coeff_mem`: this action preserves membership in a
+  submodule over a smaller scalar semiring when the coefficients and translates on the support
+  belong to that semiring and submodule, respectively.
 * `Representation.asAlgebraHom_directSum`: the monoid algebra acts on a direct sum summand by
   summand.
 * `Representation.asAlgebraHom_trivial`: an element of the monoid algebra acts on the trivial
@@ -158,6 +162,16 @@ theorem asAlgebraHom_domCongr {H : Type*} [Monoid H] (ρ : Representation k H V)
       Representation.asAlgebraHom (ρ.comp e.toMonoidHom) x :=
   MonoidAlgebra.lift_mapDomain ρ e.toMonoidHom x
 
+/-- **The monoid-algebra action is natural along a monoid homomorphism.** Pushing `x` forward along
+`f : G →* H` and acting by `ρ` is acting by `x` through the pulled-back representation
+`ρ.comp f`. -/
+@[simp]
+theorem asAlgebraHom_mapDomain {H : Type*} [Monoid H] (ρ : Representation k H V) (f : G →* H)
+    (x : MonoidAlgebra k G) :
+    ρ.asAlgebraHom (MonoidAlgebra.mapDomain f x) =
+      Representation.asAlgebraHom (ρ.comp f) x :=
+  MonoidAlgebra.lift_mapDomain ρ f x
+
 /-- **The action of an element of the monoid algebra of a finite monoid** is the combination
 `∑ g, x g • ρ g` of the operators of the representation, weighted by the coefficients of `x`. -/
 theorem asAlgebraHom_eq_sum [Fintype G] (ρ : Representation k G V) (x : MonoidAlgebra k G) :
@@ -176,6 +190,16 @@ theorem asAlgebraHom_apply (ρ : Representation k G V) (a : MonoidAlgebra k G) (
 theorem apply_asAlgebraHom_apply (ρ : Representation k G V) (a : MonoidAlgebra k G) (g : G)
     (x : V) : ρ g (ρ.asAlgebraHom a x) = a.coeff.sum fun g' c ↦ c • ρ (g * g') x := by
   simp [asAlgebraHom_apply, Finsupp.sum, map_mul]
+
+/-- The action of an element of the monoid algebra lands in `L` if each translate on its
+support belongs to `L` and the corresponding coefficient lies in the scalar subsemiring `S`. -/
+theorem asAlgebraHom_mem_of_coeff_mem {A G V : Type*} [CommSemiring A] [Monoid G]
+    [AddCommMonoid V] [Module A V] (ρ : Representation A G V) {S : Subsemiring A}
+    (L : Submodule S V) {a : MonoidAlgebra A G} {v : V}
+    (ha : ∀ g ∈ a.coeff.support, a.coeff g ∈ S)
+    (hv : ∀ g ∈ a.coeff.support, ρ g v ∈ L) : ρ.asAlgebraHom a v ∈ L := by
+  rw [ρ.asAlgebraHom_apply]
+  exact L.sum_mem fun g hg ↦ L.smul_mem (⟨a.coeff g, ha g hg⟩ : S) (hv g hg)
 
 /-- **The monoid algebra acts on a direct sum summand by summand.** The linear extension of the
 direct-sum representation to `k[G]` is the direct sum of the linear extensions of the
@@ -196,7 +220,7 @@ theorem Equiv.conjAlgEquiv_asAlgebraHom {W : Type*} [AddCommMonoid W] [Module k 
     e.toLinearEquiv.conjAlgEquiv k (ρ.asAlgebraHom x) = σ.asAlgebraHom x := by
   refine LinearMap.ext fun w => ?_
   obtain ⟨v, rfl⟩ := e.toLinearEquiv.surjective w
-  simp only [LinearEquiv.conjAlgEquiv_apply, LinearMap.comp_apply, LinearEquiv.coe_coe,
+  simp only [LinearEquiv.conjAlgEquiv_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     LinearEquiv.symm_apply_apply]
   rw [Representation.Equiv.toLinearEquiv_apply]
   exact e.toIntertwiningMap.apply_asAlgebraHom x v

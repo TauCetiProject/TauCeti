@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Instances.AddCircle.Cover
-public import TauCeti.Geometry.Manifold.DifferentialForm.Closed
+public import TauCeti.Geometry.Manifold.DifferentialForm.Closed.Basic
 public import TauCeti.Geometry.Manifold.DifferentialForm.DegreeOne
 public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Path
 
@@ -204,7 +204,7 @@ theorem mpullback_zsmul_timeForm (k : ℤ) :
   funext x
   refine ContinuousAlternatingMap.ext fun v ↦ ?_
   simp only [mpullback_apply, mfderiv_zsmul, timeForm_apply, Pi.smul_apply,
-    ContinuousAlternatingMap.coe_smul]
+    FunLike.coe_smul]
   -- Tangent vectors of `AddCircle p` are real numbers, on which the identity of `ℝ` acts.
   rfl
 
@@ -217,7 +217,7 @@ theorem mpullback_diffeomorphAddCircle_timeForm (q : ℝ) [Fact (0 < q)] (n : �
   funext x
   refine ContinuousAlternatingMap.ext fun v ↦ ?_
   simp only [mpullback_apply, mfderiv_diffeomorphAddCircle, timeForm_apply, Pi.smul_apply,
-    ContinuousAlternatingMap.coe_smul]
+    FunLike.coe_smul]
   -- Tangent vectors of `AddCircle p` are real numbers, on which the identity of `ℝ` acts.
   rfl
 

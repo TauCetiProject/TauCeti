@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Homology.SpectralSequence.Convergence
+public import TauCeti.Algebra.Homology.SpectralSequence.Convergence.Basic
 public import TauCeti.CategoryTheory.Filtration.Finite
 
 /-!
