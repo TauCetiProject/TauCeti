@@ -31,6 +31,8 @@ So the estimate `⟪g, Û_{Y|x}⟫ = ∑ᵢ βᵢ(x) g(yᵢ)` is the kernel ridg
 
 ## Main results
 
+* `Matrix.PosSemidef.eq_cmeWeights_iff`: for `λ > 0`, the weights are the unique solution of
+  the regularized Gram system.
 * `Matrix.PosSemidef.inner_sum_smul_kolmogorovFeature_eq_cmeWeights_dotProduct`: the evaluation
   formula, for every `λ`.
 * `Matrix.PosSemidef.inner_eq_cmeWeights_dotProduct_and_isMinOn`: for `λ > 0`, the evaluation
@@ -74,6 +76,24 @@ namespace Matrix.PosSemidef
 open TauCeti
 
 variable {X : Type*} {k : X → X → ℝ}
+
+/-- For positive regularization, the conditional mean embedding weights are the unique solution
+of the regularized Gram system `(K + n λ I) β = (k(x, xᵢ))ᵢ`. This includes the empty sample. -/
+theorem eq_cmeWeights_iff (hk : Matrix.PosSemidef k) {n : ℕ} (xs : Fin n → X)
+    {lam : ℝ} (hlam : 0 < lam) (x : X) (β : Fin n → ℝ) :
+    β = cmeWeights k xs lam x ↔
+      (Matrix.of (fun i j ↦ k (xs i) (xs j)) +
+        ((n : ℝ) * lam) • (1 : Matrix (Fin n) (Fin n) ℝ)) *ᵥ β = fun i ↦ k x (xs i) := by
+  rcases Nat.eq_zero_or_pos n with rfl | hn
+  · exact iff_of_true (Subsingleton.elim _ _) (Subsingleton.elim _ _)
+  set A : Matrix (Fin n) (Fin n) ℝ :=
+    Matrix.of (fun i j ↦ k (xs i) (xs j)) + ((n : ℝ) * lam) • 1 with hA
+  have hpd : A.PosDef :=
+    PosDef.posSemidef_add (hk.submatrix xs) (PosDef.one.smul (by positivity))
+  have hweights : A *ᵥ cmeWeights k xs lam x = fun i ↦ k x (xs i) := by
+    rw [cmeWeights_def, ← hA, mulVec_mulVec,
+      mul_nonsing_inv _ ((isUnit_iff_isUnit_det _).1 hpd.isUnit), one_mulVec]
+  exact ⟨fun hβ ↦ hβ ▸ hweights, fun hβ ↦ hpd.mulVec_injective (hβ.trans hweights.symm)⟩
 
 /-- **Evaluation of the regularized estimate.** For a real positive-semidefinite kernel and any
 `λ`, the element `∑ᵢ ((K + n λ I)⁻¹ v)ᵢ Φ(xᵢ)` of the Kolmogorov space evaluates at `x` to the

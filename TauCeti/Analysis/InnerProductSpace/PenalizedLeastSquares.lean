@@ -189,9 +189,11 @@ theorem isMinOn_mul_sum_sub_inner_sq_add_mul_norm_sq (s : Finset ι) (φ : ι �
     (hf : lam • f = c • ∑ i ∈ s, (v i - ⟪f, φ i⟫_ℝ) • φ i) :
     IsMinOn (fun f' : H ↦ c * ∑ i ∈ s, (v i - ⟪f', φ i⟫_ℝ) ^ 2 + lam * ‖f'‖ ^ 2) Set.univ f := by
   let A : H →ₗ[ℝ] EuclideanSpace ℝ s :=
-    { toFun := fun z ↦ WithLp.toLp 2 (fun i ↦ ⟪z, φ i⟫_ℝ)
-      map_add' := by intros; ext; simp [inner_add_left]
-      map_smul' := by intros; ext; simp [real_inner_smul_left] }
+    (WithLp.linearEquiv 2 ℝ (s → ℝ)).symm.toLinearMap.comp
+      (LinearMap.pi fun i : s ↦ innerₗ H (φ i))
+  have hA (z : H) (i : s) : A z i = ⟪z, φ i⟫_ℝ := by
+    simp only [A, LinearMap.comp_apply, LinearEquiv.coe_coe, WithLp.coe_symm_linearEquiv,
+      PiLp.toLp_apply, LinearMap.pi_apply, innerₗ_apply_apply, real_inner_comm (φ i) z]
   let y : EuclideanSpace ℝ s := WithLp.toLp 2 (fun i ↦ v i)
   have hmin : IsMinOn (fun z ↦ (2 * c) * ‖y - A z‖ ^ 2 / 2 + lam * ‖z‖ ^ 2)
       Set.univ f := by
@@ -205,7 +207,8 @@ theorem isMinOn_mul_sum_sub_inner_sq_add_mul_norm_sq (s : Finset ι) (φ : ι �
       rw [this]
       exact congrArg _ (sum_congr rfl fun i _ ↦ by rw [real_inner_comm (φ i) (b - f)])
     have hpair : (2 * c) * ⟪y - A f, A (b - f)⟫_ℝ = 2 * lam * ⟪f, b - f⟫_ℝ := by
-      simp [PiLp.inner_apply, A, y, mul_comm,
+      simp only [PiLp.inner_apply, PiLp.sub_apply, hA, y, Real.inner_apply,
+        Finset.univ_eq_attach,
         sum_attach s (fun i ↦ (v i - ⟪f, φ i⟫_ℝ) * ⟪b - f, φ i⟫_ℝ)]
       linear_combination 2 * hcross
     rw [hpair, inner_sub_right, real_inner_self_eq_norm_sq]
@@ -214,7 +217,7 @@ theorem isMinOn_mul_sum_sub_inner_sq_add_mul_norm_sq (s : Finset ι) (φ : ι �
     nlinarith [mul_nonneg hlam (sq_nonneg ‖b - f‖)]
   have hobj (z : H) : (2 * c) * ‖y - A z‖ ^ 2 / 2 =
       c * ∑ i ∈ s, (v i - ⟪z, φ i⟫_ℝ) ^ 2 := by
-    simp [EuclideanSpace.real_norm_sq_eq, A, y,
+    simp only [EuclideanSpace.real_norm_sq_eq, PiLp.sub_apply, hA, y, Finset.univ_eq_attach,
       sum_attach s (fun i ↦ (v i - ⟪z, φ i⟫_ℝ) ^ 2)]
     ring
   simpa only [hobj] using hmin
