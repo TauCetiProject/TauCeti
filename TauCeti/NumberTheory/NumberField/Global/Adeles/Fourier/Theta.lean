@@ -12,7 +12,7 @@ public import TauCeti.NumberTheory.NumberField.Global.Ideles.LocallyCompact
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.One
 public import TauCeti.Topology.Algebra.InfiniteSum.Group
 import TauCeti.Algebra.Module.Equiv.Basic
-import TauCeti.NumberTheory.NumberField.Global.Adeles.Fourier.AdeleTensor.UniformConvergence
+import TauCeti.NumberTheory.NumberField.Global.Adeles.Fourier.SchwartzBruhat.LatticeSum
 import TauCeti.Topology.Algebra.Module.Equiv.SMul
 
 /-!
