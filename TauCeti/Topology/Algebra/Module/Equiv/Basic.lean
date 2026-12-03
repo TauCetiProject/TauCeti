@@ -24,6 +24,9 @@ It also evaluates Mathlib's `ContinuousLinearEquiv.ulift : ULift M ≃L[R] M` an
 Finally, it records that continuous linear equivalences `e` and `e'` intertwine continuous linear
 maps `f` and `g`, `g ∘ e = e' ∘ f`, exactly when their inverses intertwine them the other way
 round, `f ∘ e⁻¹ = e'⁻¹ ∘ g` (`ContinuousLinearEquiv.comp_symm_eq_symm_comp_iff`).
+
+The image of a submodule under a composite `e' ∘ e` of continuous linear equivalences is its image
+under `e`, then under `e'` (`ContinuousLinearEquiv.map_coe_trans`).
 -/
 
 public section
@@ -81,5 +84,20 @@ theorem comp_symm_eq_symm_comp_iff (e : N₁ ≃L[R] N₂) (e' : P₁ ≃L[R] P�
     simpa using congr($h (e.symm y)).symm
 
 end Intertwine
+
+section Submodule
+
+variable {R A B C : Type*} [Semiring R] [TopologicalSpace A] [AddCommMonoid A] [Module R A]
+  [TopologicalSpace B] [AddCommMonoid B] [Module R B] [TopologicalSpace C] [AddCommMonoid C]
+  [Module R C]
+
+/-- The image of a submodule under a composite `e' ∘ e` of continuous linear equivalences is its
+image under `e`, then under `e'`. -/
+theorem map_coe_trans (e : A ≃L[R] B) (e' : B ≃L[R] C) (L : Submodule R A) :
+    L.map ((e.trans e' : A ≃L[R] C) : A →ₗ[R] C) =
+      (L.map (e : A →ₗ[R] B)).map (e' : B →ₗ[R] C) := by
+  rw [trans_toLinearEquiv, LinearEquiv.coe_trans, Submodule.map_comp]
+
+end Submodule
 
 end ContinuousLinearEquiv
