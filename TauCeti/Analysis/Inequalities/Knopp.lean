@@ -95,7 +95,7 @@ private theorem exp_average_log_lt {f : ℝ → ℝ} (hf : ∀ x, 0 < x → 0 < 
     have hinv : IntegrableOn (fun t : ℝ ↦ t⁻¹) (Ioc 0 x) := by
       refine (hfx.const_mul (exp (-c))).congr ?_
       filter_upwards [hc, hexpg, ae_restrict_mem measurableSet_Ioc] with t hct het ht
-      have h1 : t * f t = exp c := by rw [← het, hct]; rfl
+      have h1 : t * f t = exp c := by rw [← het, hct, Function.const_apply]
       have h2 : exp (-c) * exp c = 1 := by rw [← exp_add]; simp
       rw [show f t = exp c / t by rw [eq_div_iff ht.1.ne', mul_comm, h1], ← mul_div_assoc, h2,
         one_div]
@@ -113,11 +113,11 @@ private theorem exp_average_log_lt {f : ℝ → ℝ} (hf : ∀ x, 0 < x → 0 < 
       field_simp
       ring
     rw [hexp] at hlt
-    have h1 : exp 1 * exp (-1) = 1 := by rw [← exp_add]; simp
-    calc exp (x⁻¹ * ∫ t in Ioc 0 x, Real.log (f t))
-        = exp 1 * x⁻¹ * (x * exp (-1) * exp (x⁻¹ * ∫ t in Ioc 0 x, Real.log (f t))) := by
-          field_simp
-          rw [h1]
+    have h1 : exp 1 * exp (-1) = 1 := by rw [← exp_add, add_neg_cancel, exp_zero]
+    set E := exp (x⁻¹ * ∫ t in Ioc 0 x, Real.log (f t))
+    calc E = exp 1 * exp (-1) * (x⁻¹ * x) * E := by
+          rw [h1, inv_mul_cancel₀ hx.ne', one_mul, one_mul]
+      _ = exp 1 * x⁻¹ * (x * exp (-1) * E) := by ring
       _ < exp 1 * x⁻¹ * (x⁻¹ * ∫ t in Ioc 0 x, t * f t) := by gcongr
       _ = _ := by ring
 
@@ -125,7 +125,7 @@ private theorem exp_average_log_lt {f : ℝ → ℝ} (hf : ∀ x, 0 < x → 0 < 
 private theorem lintegral_Ici_inv_sq {t : ℝ} (ht : 0 < t) :
     ∫⁻ x in Ici t, ENNReal.ofReal ((x ^ 2)⁻¹) = ENNReal.ofReal t⁻¹ := by
   have hrpow : ∀ x ∈ Ioi t, ENNReal.ofReal ((x ^ 2)⁻¹) = ENNReal.ofReal (x ^ (-2 : ℝ)) :=
-    fun x hx ↦ by rw [Real.rpow_neg (ht.trans hx).le, Real.rpow_two]
+    fun x hx ↦ by rw [Real.rpow_neg (ht.trans (mem_Ioi.1 hx)).le, Real.rpow_two]
   rw [← setLIntegral_congr Ioi_ae_eq_Ici, setLIntegral_congr_fun measurableSet_Ioi hrpow,
     TauCeti.lintegral_ofReal_rpow_Ioi_of_lt (by norm_num) ht]
   norm_num [Real.rpow_neg_one]
@@ -154,12 +154,13 @@ private theorem lintegral_inv_sq_mul_lintegral_Ioc {f : ℝ → ℝ}
       Iic_inter_Ioi, lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
   have hout : ∀ t ∈ Ioi (0 : ℝ), ∫⁻ x in Ioi 0, K x t = ENNReal.ofReal (f t) := by
     intro t ht
+    have ht : 0 < t := mem_Ioi.1 ht
     have hK' : (fun x ↦ K x t) = (Ici t).indicator fun x ↦ ENNReal.ofReal ((x ^ 2)⁻¹) * F t := by
       ext x; simp [K, indicator, mem_Ici]
     rw [hK', lintegral_indicator measurableSet_Ici, Measure.restrict_restrict measurableSet_Ici,
       inter_eq_left.2 (Ici_subset_Ioi.2 ht), lintegral_mul_const' _ _ ENNReal.ofReal_ne_top,
       lintegral_Ici_inv_sq ht, ← ENNReal.ofReal_mul (inv_nonneg.2 ht.le)]
-    congr 1; exact inv_mul_cancel_left₀ (mem_Ioi.1 ht).ne' _
+    congr 1; exact inv_mul_cancel_left₀ ht.ne' _
   calc _ = ∫⁻ x in Ioi 0, ∫⁻ t in Ioi 0, K x t := by simp only [hin]
     _ = ∫⁻ t in Ioi 0, ∫⁻ x in Ioi 0, K x t := lintegral_lintegral_swap hK
     _ = _ := setLIntegral_congr_fun measurableSet_Ioi hout
@@ -176,7 +177,7 @@ theorem knopp_lt {f : ℝ → ℝ} (hf : ∀ x, 0 < x → 0 < f x) (hfi : Integr
   have hlt : ∀ x ∈ Ioi (0 : ℝ), ENNReal.ofReal (Real.exp (x⁻¹ * ∫ t in Ioc 0 x, Real.log (f t))) <
       ENNReal.ofReal (Real.exp 1) * G x := by
     intro x hx
-    have hx : 0 < x := hx
+    have hx : 0 < x := mem_Ioi.1 hx
     have hJ : ENNReal.ofReal (∫ t in Ioc 0 x, t * f t) =
         ∫⁻ t in Ioc 0 x, ENNReal.ofReal (t * f t) :=
       ofReal_integral_eq_lintegral_ofReal (integrableOn_mul_Ioc hfi x)
@@ -208,17 +209,18 @@ theorem knopp_lt {f : ℝ → ℝ} (hf : ∀ x, 0 < x → 0 < f x) (hfi : Integr
 /-- The extremal family `f t = max t 1 ^ (-1 - ε)` has `∫₀^∞ f = 1 + ε⁻¹` for `ε > 0`. -/
 private theorem lintegral_max_rpow {ε : ℝ} (hε : 0 < ε) :
     ∫⁻ t in Ioi 0, ENNReal.ofReal (max t 1 ^ (-1 - ε)) = ENNReal.ofReal (1 + ε⁻¹) := by
-  rw [← Ioc_union_Ioi_eq_Ioi zero_le_one, lintegral_union measurableSet_Ioi
-    (Ioc_disjoint_Ioi le_rfl), setLIntegral_congr_fun measurableSet_Ioc
-    (g := fun _ ↦ ENNReal.ofReal 1) (fun t ht ↦ by simp [max_eq_right ht.2]),
-    setLIntegral_congr_fun measurableSet_Ioi (g := fun t ↦ ENNReal.ofReal (t ^ (-1 - ε)))
-    (fun t ht ↦ by simp [max_eq_left (mem_Ioi.1 ht).le]),
-    TauCeti.lintegral_ofReal_rpow_Ioi_of_lt (by linarith) one_pos, setLIntegral_const,
-    Real.volume_Ioc, sub_zero, ← ENNReal.ofReal_mul zero_le_one, Real.one_rpow,
-    ← ENNReal.ofReal_add (by norm_num) (div_nonneg_of_nonpos (by norm_num) (by linarith))]
-  congr 1
-  rw [show -1 - ε + 1 = -ε by ring]
-  field_simp
+  have hIoc : ∫⁻ t in Ioc 0 1, ENNReal.ofReal (max t 1 ^ (-1 - ε)) = 1 := by
+    rw [setLIntegral_congr_fun measurableSet_Ioc (g := fun _ ↦ 1)
+      fun t ht ↦ by simp [max_eq_right ht.2]]
+    simp
+  have hIoi : ∫⁻ t in Ioi 1, ENNReal.ofReal (max t 1 ^ (-1 - ε)) = ENNReal.ofReal ε⁻¹ := by
+    rw [setLIntegral_congr_fun measurableSet_Ioi (g := fun t ↦ ENNReal.ofReal (t ^ (-1 - ε)))
+      fun t ht ↦ by simp [max_eq_left (mem_Ioi.1 ht).le],
+      TauCeti.lintegral_ofReal_rpow_Ioi_of_lt (by linarith) one_pos]
+    rw [Real.one_rpow, show -1 - ε + 1 = -ε by ring, neg_div_neg_eq, one_div]
+  rw [← Ioc_union_Ioi_eq_Ioi zero_le_one,
+    lintegral_union measurableSet_Ioi (Ioc_disjoint_Ioi le_rfl), hIoc, hIoi,
+    ENNReal.ofReal_add zero_le_one (inv_nonneg.2 hε.le), ENNReal.ofReal_one]
 
 /-- `∫₀ˣ log (max t 1) dt = x log x - x + 1` for `x ≥ 1`. -/
 private theorem integral_log_max {x : ℝ} (hx : 1 ≤ x) :
@@ -308,7 +310,7 @@ theorem knopp_sharp {c : ℝ≥0∞} (hc : c < ENNReal.ofReal (Real.exp 1)) :
         ← ENNReal.ofReal_mul (exp_pos _).le, show -1 - ε + 1 = -ε by ring, neg_div_neg_eq]
     _ ≤ ∫⁻ x in Ioi M, ENNReal.ofReal (exp (x⁻¹ * ∫ t in Ioc 0 x, Real.log (f t))) :=
       lintegral_mono_ae (ae_restrict_of_forall_mem measurableSet_Ioi fun x hx ↦
-        ENNReal.ofReal_le_ofReal (le_exp_integral_log_max hε hM hx))
+        ENNReal.ofReal_le_ofReal (le_exp_integral_log_max hε hM (mem_Ioi.1 hx)))
     _ ≤ _ := lintegral_mono_set (Ioi_subset_Ioi hM0.le)
 
 end TauCeti
