@@ -33,9 +33,10 @@ unitCircle}` covers `Sp K⟨X⟩` set-theoretically without being strong-admissi
 
 ## Main results
 
-* `TauCeti.MvPowerSeries.unitDisc_rationalCover`: the rational subdisc and annulus cover the
-  closed unit disc and meet along the circle at their common radius. The annulus uses
-  `TauCeti.AffinoidSubdomain.rational` with numerator `ϖ` and denominator `X`.
+* `TauCeti.MvPowerSeries.closedSubdisc_union_closedUnitDiscAnnulus` and
+  `TauCeti.MvPowerSeries.closedSubdisc_inter_closedUnitDiscAnnulus`: the rational subdisc and
+  annulus cover the closed unit disc and meet on the circle at their common radius. The annulus uses
+  `TauCeti.AffinoidSubdomain.closedSuperlevel` for the coordinate `X`.
 * `TauCeti.StrongAdmissibleOpen.covers_ltOne_closedSublevelPow` and
   `TauCeti.MvPowerSeries.covers_openUnitDisc_closedSubdisc`: strong exhaustion by `{|f|ⁿ ≤ ‖ϖ‖}`.
 * `TauCeti.MvPowerSeries.exists_pointNorm_X_pow_eq_norm`,
@@ -193,41 +194,33 @@ theorem pointNorm_unitDiscCoord_le_one (x : MaximalSpectrum T₁) :
 /-- The closed annulus with inner radius `‖ϖ‖` in the unit disc, represented by the rational
 domain `R(ϖ / X)` for `ϖ ≠ 0`. -/
 noncomputable def closedUnitDiscAnnulus {ϖ : K} (hϖ : ϖ ≠ 0) : AffinoidSubdomain K T₁ :=
-  AffinoidSubdomain.rational isAffinoidAlgebra_tate
-    (g := unitDiscCoord) (f := fun _ : Fin 1 ↦ algebraMap K T₁ ϖ)
-    (Ideal.eq_top_of_isUnit_mem _ (Ideal.subset_span (Set.mem_insert_of_mem _ ⟨0, rfl⟩))
-      ((Ne.isUnit hϖ).map (algebraMap K T₁)))
+  AffinoidSubdomain.closedSuperlevel isAffinoidAlgebra_tate unitDiscCoord hϖ
 
 /-- The classical points of `closedUnitDiscAnnulus hϖ` satisfy `‖ϖ‖ ≤ |X| ≤ 1`. -/
 @[simp]
 theorem coe_closedUnitDiscAnnulus {ϖ : K} (hϖ : ϖ ≠ 0) :
     (closedUnitDiscAnnulus hϖ : Set (MaximalSpectrum T₁)) =
       {x | ‖ϖ‖ ≤ pointNorm K x unitDiscCoord ∧ pointNorm K x unitDiscCoord ≤ 1} := by
-  rw [closedUnitDiscAnnulus, AffinoidSubdomain.coe_rational]
+  rw [closedUnitDiscAnnulus, AffinoidSubdomain.coe_closedSuperlevel]
   ext x
-  simp only [mem_rationalDomain, pointNorm_algebraMap, forall_const, Set.mem_ofPred_eq]
-  have hpos : 0 < ‖ϖ‖ := norm_pos_iff.mpr hϖ
-  exact ⟨fun h ↦ ⟨h.2, pointNorm_unitDiscCoord_le_one x⟩,
-    fun h ↦ ⟨ne_of_gt (hpos.trans_le h.1), h.1⟩⟩
+  exact ⟨fun hx ↦ ⟨hx, pointNorm_unitDiscCoord_le_one x⟩, And.left⟩
 
-/-- The closed subdisc `|X| ≤ ‖ϖ‖` and the rational annulus `‖ϖ‖ ≤ |X| ≤ 1` cover
-`Sp K⟨X⟩`, and their overlap is the circle `|X| = ‖ϖ‖` [BGR, Ch. 7].
-Only `ϖ ≠ 0` is needed, so this applies in particular to nonzero topologically nilpotent radii. -/
-theorem unitDisc_rationalCover {ϖ : K} (hϖ : ϖ ≠ 0) :
-    ((closedSubdisc hϖ 1 : Set (MaximalSpectrum T₁)) ∪
-      (closedUnitDiscAnnulus hϖ : Set (MaximalSpectrum T₁)) = Set.univ) ∧
-    ((closedSubdisc hϖ 1 : Set (MaximalSpectrum T₁)) ∩
+/-- The rational subdisc `|X| ≤ ‖ϖ‖` and annulus `‖ϖ‖ ≤ |X| ≤ 1` cover the closed unit disc
+for any nonzero radius parameter `ϖ` [BGR, Ch. 7]. -/
+theorem closedSubdisc_union_closedUnitDiscAnnulus {ϖ : K} (hϖ : ϖ ≠ 0) :
+    (closedSubdisc hϖ 1 : Set (MaximalSpectrum T₁)) ∪
+      (closedUnitDiscAnnulus hϖ : Set (MaximalSpectrum T₁)) = Set.univ :=
+  AffinoidSubdomain.closedSublevelPow_one_union_closedSuperlevel
+    isAffinoidAlgebra_tate unitDiscCoord hϖ
+
+/-- The rational subdisc and annulus at a common nonzero radius meet on the circle
+`|X| = ‖ϖ‖` [BGR, Ch. 7]. -/
+theorem closedSubdisc_inter_closedUnitDiscAnnulus {ϖ : K} (hϖ : ϖ ≠ 0) :
+    (closedSubdisc hϖ 1 : Set (MaximalSpectrum T₁)) ∩
       (closedUnitDiscAnnulus hϖ : Set (MaximalSpectrum T₁)) =
-      {x | pointNorm K x unitDiscCoord = ‖ϖ‖}) := by
-  rw [coe_closedSubdisc, coe_closedUnitDiscAnnulus]
-  constructor
-  · ext x
-    simp only [Set.mem_union, Set.mem_ofPred_eq, pow_one, Set.mem_univ, iff_true,
-      pointNorm_unitDiscCoord_le_one, and_true]
-    exact le_total _ _
-  · ext x
-    simp only [Set.mem_inter_iff, Set.mem_ofPred_eq, pow_one, pointNorm_unitDiscCoord_le_one,
-      and_true, le_antisymm_iff]
+      {x | pointNorm K x unitDiscCoord = ‖ϖ‖} :=
+  AffinoidSubdomain.closedSublevelPow_one_inter_closedSuperlevel
+    isAffinoidAlgebra_tate unitDiscCoord hϖ
 
 /-- The open unit disc and the unit circle are disjoint in `Sp K⟨X⟩`. -/
 theorem disjoint_openUnitDisc_unitCircle :
