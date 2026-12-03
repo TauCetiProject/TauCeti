@@ -114,17 +114,12 @@ theorem hasDensity_iUnion_of_eqOn [Fintype J] {T : J → Set ι}
   rw [Pi.div_apply, ratio_apply, div_div_div_cancel_right₀ (Real.rpow_pos_of_pos hX κ).ne']
 
 /-- Density one in every piece gives density one in the union of the pieces for the
-piecewise rescaled height. -/
-theorem hasDensity_iUnion_one_of_eqOn [Finite J] {T : J → Set ι}
-    (hT : Pairwise (Disjoint on T)) {c a : J → ℝ} {κ : ℝ} (hc : ∀ j, 0 < c j)
-    (hGF : ∀ j, Set.EqOn G.height (fun i ↦ c j * F.height i) (T j))
-    (hF : ∀ j, Tendsto (fun X ↦ (F.count (T j) X : ℝ) / X ^ κ) atTop (𝓝 (a j)))
-    (ha : ∃ j, 0 < a j) {A : Set ι} (hA : ∀ j, F.HasDensity A (T j) 1) :
-    G.HasDensity A (⋃ j, T j) 1 := by
-  have := Fintype.ofFinite J
-  have h := F.hasDensity_iUnion_of_eqOn G hT hc hGF hF ha hA
-  simp only [mul_one] at h
-  rwa [div_self (F.sum_rpow_neg_mul_pos hc hF ha).ne'] at h
+piecewise rescaled height. No hypothesis on the growth of the counts is needed, and the pieces
+need not be disjoint. -/
+theorem hasDensity_iUnion_one_of_eqOn [Finite J] [Nonempty J] {T : J → Set ι} {c : J → ℝ}
+    (hc : ∀ j, 0 < c j) (hGF : ∀ j, Set.EqOn G.height (fun i ↦ c j * F.height i) (T j))
+    {A : Set ι} (hA : ∀ j, F.HasDensity A (T j) 1) : G.HasDensity A (⋃ j, T j) 1 :=
+  hasDensity_iUnion_one fun j ↦ (hA j).of_eqOn (hc j) (hGF j)
 
 end ArithmeticFamily
 

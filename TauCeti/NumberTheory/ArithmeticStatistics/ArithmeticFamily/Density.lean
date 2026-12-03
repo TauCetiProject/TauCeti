@@ -25,12 +25,16 @@ densities in this sense, with the reference family `T` named explicitly.
   `exists_hasDensity_iff_lowerDensity_eq_upperDensity`: a relative density is the common value
   of the lower and upper relative densities, and exists exactly when they agree.
 * `HasDensity.sdiff`, `HasDensity.union`: complements and disjoint unions.
+* `hasDensity_iUnion_one`: density one in each of finitely many reference families gives
+  density one in their union.
 * `hasDensity_zero_of_finite`, `HasDensity.congr_finite`: finite sets are negligible in an
   infinite reference family.
 * `hasDensity_iff_tendsto_ratioLT`: the inclusive and the strict cutoffs give the same
   densities.
 * `hasDensity_rescale_iff`: rescaling the height by a positive constant does not change
   densities.
+* `HasDensity.of_eqOn`: a density in `T` is unchanged by a second height that is a positive
+  multiple of the first on `T`.
 * `HasDensity.mul`: relative densities multiply in towers.
 * `hasDensity_inter_one_of_lowerDensity_pos`: a density-one subfamily has density one in every
   subfamily of positive lower density.
@@ -335,6 +339,40 @@ theorem HasDensity.congr_finite (hSS' : (symmDiff S S').Finite) (hT : T.Infinite
     · exact .inl hx'
     · exact .inr (.inr ⟨hx, hx'⟩)
 
+/-- A subfamily of density one in each of finitely many reference families has density one in
+their union. -/
+theorem hasDensity_iUnion_one {J : Type*} [Finite J] [Nonempty J] {T : J → Set ι} {A : Set ι}
+    (hA : ∀ j, F.HasDensity A (T j) 1) : F.HasDensity A (⋃ j, T j) 1 := by
+  have := Fintype.ofFinite J
+  -- every piece is nonempty, since the empty reference family has density zero
+  have hT (j : J) : (T j).Nonempty := by
+    refine Set.ne_empty_iff_nonempty.mp fun h ↦ one_ne_zero ((hA j).unique ?_)
+    rw [h, hasDensity_iff_tendsto_ratio, funext (ratio_empty_right (F := F) A)]
+    exact tendsto_const_nhds
+  set U := ⋃ j, T j
+  have hU : U.Nonempty := (hT (Classical.arbitrary J)).mono (Set.subset_iUnion T _)
+  -- the proportion of `U` outside `A` is at most the sum of those of the pieces
+  have hzero : F.HasDensity (U \ A) U 0 := by
+    have hlim : Tendsto (fun X ↦ ∑ j, F.ratio (T j \ A) (T j) X) atTop (𝓝 0) := by
+      simpa using tendsto_finsetSum Finset.univ fun j _ ↦ ((hA j).sdiff (hT j)).tendsto
+    refine squeeze_zero' (.of_forall (F.ratio_nonneg _ U)) ?_ hlim
+    filter_upwards [F.eventually_count_pos hU] with X hX
+    rw [ratio_apply, Set.inter_eq_left.mpr Set.sdiff_subset, div_le_iff₀ (by positivity),
+      Finset.sum_mul]
+    calc (F.count (U \ A) X : ℝ) ≤ ∑ j, (F.count (T j \ A) X : ℝ) := by
+          rw [Set.iUnion_sdiff]
+          exact_mod_cast F.count_iUnion_le _ X
+      _ ≤ ∑ j, F.ratio (T j \ A) (T j) X * F.count U X := by
+          refine Finset.sum_le_sum fun j _ ↦ ?_
+          rw [← Set.inter_eq_left.mpr (Set.sdiff_subset (s := T j) (t := A)), ← ratio_mul_count,
+            ratio_inter_self_right]
+          have hle : (F.count (T j) X : ℝ) ≤ F.count U X := by
+            exact_mod_cast F.count_mono_set (Set.subset_iUnion T j) X
+          exact mul_le_mul_of_nonneg_left hle (F.ratio_nonneg _ _ X)
+  have h := hzero.sdiff hU
+  rwa [Set.sdiff_sdiff_right_self, Set.inter_comm U A, sub_zero,
+    hasDensity_inter_self_right_iff] at h
+
 /-! ### Strict and inclusive cutoffs -/
 
 /-- The inclusive and strict cutoffs give the same relative densities. -/
@@ -356,11 +394,26 @@ theorem hasDensity_iff_tendsto_ratioLT :
 
 /-! ### Rescaling the height -/
 
+/-- If a second height is `c > 0` times the first on `T`, then the proportion in `T` for the
+second height is the proportion for the first at the divided cutoff. -/
+theorem ratio_eq_ratio_div_of_eqOn {G : ArithmeticFamily ι} {c : ℝ} (hc : 0 < c)
+    (h : Set.EqOn G.height (fun i ↦ c * F.height i) T) (S : Set ι) (X : ℝ) :
+    G.ratio S T X = F.ratio S T (X / c) := by
+  rw [ratio_apply, ratio_apply, F.count_eq_count_div_of_eqOn G hc h,
+    F.count_eq_count_div_of_eqOn G hc (h.mono Set.inter_subset_right)]
+
+/-- A relative density in `T` is unchanged by passing to a second height that is `c > 0` times
+the first on `T`. -/
+theorem HasDensity.of_eqOn {G : ArithmeticFamily ι} {c : ℝ} (h : F.HasDensity S T d)
+    (hc : 0 < c) (hGF : Set.EqOn G.height (fun i ↦ c * F.height i) T) : G.HasDensity S T d :=
+  (h.tendsto.comp (tendsto_id.atTop_div_const hc)).congr fun X ↦
+    (ratio_eq_ratio_div_of_eqOn hc hGF S X).symm
+
 /-- The proportion for a rescaled height is the original proportion at the divided cutoff. -/
 @[simp]
 theorem ratio_rescale (c : ℝ) (hc : 0 < c) (S T : Set ι) (X : ℝ) :
-    (F.rescale c hc).ratio S T X = F.ratio S T (X / c) := by
-  simp [ratio_apply, count_rescale]
+    (F.rescale c hc).ratio S T X = F.ratio S T (X / c) :=
+  ratio_eq_ratio_div_of_eqOn hc (fun i _ ↦ F.height_rescale c hc i) S X
 
 /-- Rescaling the height by a positive constant does not change relative densities. -/
 @[simp]
@@ -370,9 +423,7 @@ theorem hasDensity_rescale_iff (c : ℝ) (hc : 0 < c) :
   · intro h
     refine (h.tendsto.comp (tendsto_id.atTop_mul_const hc)).congr fun X ↦ ?_
     simp [ratio_rescale, hc.ne']
-  · intro h
-    refine (h.tendsto.comp (tendsto_id.atTop_div_const hc)).congr fun X ↦ ?_
-    simp [ratio_rescale]
+  · exact fun h ↦ h.of_eqOn hc fun i _ ↦ F.height_rescale c hc i
 
 /-! ### Towers and restriction -/
 

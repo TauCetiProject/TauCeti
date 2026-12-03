@@ -181,6 +181,16 @@ theorem count_iUnion {J : Type*} [Fintype J] {S : J → Set ι} (h : Pairwise (D
     exact Finset.disjoint_left.mpr fun i hi hk ↦
       Set.disjoint_left.mp (h hjk) (Finset.mem_filter.mp hi).2 (Finset.mem_filter.mp hk).2
 
+/-- Counts are subadditive over a finite family of subfamilies. -/
+theorem count_iUnion_le {J : Type*} [Fintype J] (S : J → Set ι) (X : ℝ) :
+    F.count (⋃ j, S j) X ≤ ∑ j, F.count (S j) X := by
+  classical
+  simp only [count]
+  refine le_of_eq_of_le ?_ Finset.card_biUnion_le
+  congr 1
+  ext i
+  simp
+
 /-- Counts add on disjoint subfamilies. -/
 theorem count_union_of_disjoint {S T : Set ι} (h : Disjoint S T) (X : ℝ) :
     F.count (S ∪ T) X = F.count S X + F.count T X := by
@@ -202,9 +212,9 @@ theorem count_eq_count_div_of_eqOn (G : ArithmeticFamily ι) {c : ℝ} (hc : 0 <
 /-- Counts are subadditive. -/
 theorem count_union_le (S T : Set ι) (X : ℝ) :
     F.count (S ∪ T) X ≤ F.count S X + F.count T X := by
-  classical
-  simp only [count, Set.mem_union, Finset.filter_or]
-  exact Finset.card_union_le _ _
+  rw [Set.union_eq_iUnion]
+  refine (F.count_iUnion_le _ X).trans_eq ?_
+  rw [Fintype.sum_bool, Bool.cond_true, Bool.cond_false]
 
 /-- A count splits into the parts inside and outside a second subfamily. -/
 theorem count_inter_add_count_sdiff (S T : Set ι) (X : ℝ) :
