@@ -138,7 +138,7 @@ theorem continuous_powerSeriesCoordinateProd_symm :
   (prodCoordinate hG hH ha hb).property.2.1
 
 /-- A variable maps to its embedded generator minus one. -/
-theorem powerSeriesCoordinateProd_X (i : Fin 2) :
+@[simp] theorem powerSeriesCoordinateProd_X (i : Fin 2) :
     powerSeriesCoordinateProd hG hH ha hb (MvPowerSeries.X i) =
       of ℤ_[p] _ (prodGenerator a b i) - 1 :=
   (prodCoordinate hG hH ha hb).property.2.2 i
@@ -150,16 +150,10 @@ theorem powerSeriesCoordinateProd_X (i : Fin 2) :
   rw [map_add, map_one, powerSeriesCoordinateProd_X, add_comm, sub_add_cancel]
 
 /-- An embedded generator maps back to one plus its corresponding variable. -/
-theorem powerSeriesCoordinateProd_symm_of (i : Fin 2) :
+@[simp] theorem powerSeriesCoordinateProd_symm_of (i : Fin 2) :
     (powerSeriesCoordinateProd hG hH ha hb).symm (of ℤ_[p] _ (prodGenerator a b i)) =
       1 + MvPowerSeries.X i :=
   (AlgEquiv.symm_apply_eq _).mpr (powerSeriesCoordinateProd_one_add_X hG hH ha hb i).symm
-
-/-- The variable for the left factor maps to its generator minus one. -/
-@[simp] theorem powerSeriesCoordinateProd_X_0 :
-    powerSeriesCoordinateProd hG hH ha hb (MvPowerSeries.X 0) =
-      of ℤ_[p] _ (a, 1) - 1 := by
-  simpa only [prodGenerator_zero] using powerSeriesCoordinateProd_X hG hH ha hb 0
 
 /-- The left generator maps back to one plus its variable. -/
 @[simp] theorem powerSeriesCoordinateProd_symm_of_left :
@@ -167,12 +161,6 @@ theorem powerSeriesCoordinateProd_symm_of (i : Fin 2) :
       1 + MvPowerSeries.X 0 := by
   simpa only [prodGenerator_zero] using
     powerSeriesCoordinateProd_symm_of hG hH ha hb 0
-
-/-- The variable for the right factor maps to its generator minus one. -/
-@[simp] theorem powerSeriesCoordinateProd_X_1 :
-    powerSeriesCoordinateProd hG hH ha hb (MvPowerSeries.X 1) =
-      of ℤ_[p] _ (1, b) - 1 := by
-  simpa only [prodGenerator_one] using powerSeriesCoordinateProd_X hG hH ha hb 1
 
 /-- The right generator maps back to one plus its variable. -/
 @[simp] theorem powerSeriesCoordinateProd_symm_of_right :
