@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.Order.Archimedean.Real.Basic
 public import TauCeti.Algebra.BigOperators.Fin
-import Mathlib.Tactic.Linarith
+import Mathlib.Data.Finset.Density
 
 /-!
 # Star discrepancy of finite samples
@@ -48,13 +48,12 @@ theorem starDiscrepancy_of_ne_zero {n : ℕ} (x : Fin n → ℝ) (hn : n ≠ 0) 
 theorem abs_card_filter_div_sub_le_one {n : ℕ} (x : Fin n → ℝ)
     {t : ℝ} (ht : t ∈ Set.Icc 0 1) :
     |((Finset.univ.filter fun i ↦ x i < t).card : ℝ) / n - t| ≤ 1 := by
-  have hcard : ((Finset.univ.filter fun i ↦ x i < t).card : ℝ) ≤ n := by
-    exact_mod_cast (Finset.card_filter_le Finset.univ _).trans_eq (by simp)
-  have hfreq : ((Finset.univ.filter fun i ↦ x i < t).card : ℝ) / n ≤ 1 :=
-    div_le_one_of_le₀ hcard (Nat.cast_nonneg n)
-  have hnonneg : 0 ≤ ((Finset.univ.filter fun i ↦ x i < t).card : ℝ) / n :=
-    div_nonneg (Nat.cast_nonneg _) (Nat.cast_nonneg n)
-  exact abs_le.2 ⟨by linarith [ht.2], by linarith [ht.1]⟩
+  let s := Finset.univ.filter fun i ↦ x i < t
+  have hfreq : ((s.card : ℝ) / n) = (s.dens : ℝ) := by
+    simp only [Finset.nnratCast_dens, Fintype.card_fin]
+  have hnonneg : 0 ≤ (s.dens : ℝ) := NNRat.cast_nonneg _
+  have hle : (s.dens : ℝ) ≤ 1 := NNRat.cast_le_one.mpr s.dens_le_one
+  simpa only [← hfreq] using abs_sub_le_of_nonneg_of_le hnonneg hle ht.1 ht.2
 
 /-- For a nonempty sample, `starDiscrepancy` bounds the absolute error at each
 cut in `Set.Icc 0 1`. -/
