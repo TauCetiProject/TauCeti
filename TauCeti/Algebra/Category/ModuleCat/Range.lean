@@ -16,9 +16,10 @@ the range of `f` (`ModuleCat.mem_range_comp_iso_hom`).
 
 Following it by an injective morphism `g : M ⟶ N` identifies `M` with the range `S` of `g` and the
 range of `f` with the range `T` of `f ≫ g`, so the cokernel of `f` is the quotient of `S` by `T`,
-seen inside `S` (`ModuleCat.cokernelIsoQuotientOfInjective`). This computes a graded piece
-`F_{p+1} / F_p` of a filtration given by subobjects of a module `N` as a quotient of submodules of
-`N`.
+seen inside `S` (`ModuleCat.cokernelIsoQuotientOfInjective`); it sends the class of `x : M` to the
+class of `g x` (`ModuleCat.cokernel_π_cokernelIsoQuotientOfInjective_hom`). This computes a graded
+piece `F_{p+1} / F_p` of a filtration given by subobjects of a module `N` as a quotient of
+submodules of `N`.
 -/
 
 public section
@@ -54,5 +55,31 @@ noncomputable def cokernelIsoQuotientOfInjective (f : L ⟶ M) (g : M ⟶ N)
         LinearMap.mem_range, hom_comp, LinearMap.coe_comp, Function.comp_apply]
       refine exists_congr fun x ↦ ?_
       rw [LinearEquiv.eq_symm_apply, ← Subtype.coe_inj, LinearEquiv.ofInjective_apply])).toModuleIso
+
+/-- The isomorphism `cokernelIsoQuotientOfInjective` sends the class of `x : M` in the cokernel of
+`f` to the class of `g x`, seen in the range `S` of `g`. -/
+@[reassoc (attr := simp)]
+theorem cokernel_π_cokernelIsoQuotientOfInjective_hom (f : L ⟶ M) (g : M ⟶ N)
+    (hg : Function.Injective g.hom) {S T : Submodule R N} (hS : LinearMap.range g.hom = S)
+    (hT : LinearMap.range (f ≫ g).hom = T) :
+    cokernel.π f ≫ (cokernelIsoQuotientOfInjective f g hg hS hT).hom =
+      ofHom (LinearMap.codRestrict S g.hom fun x ↦ hS ▸ LinearMap.mem_range_self g.hom x) ≫
+        ofHom (T.comap S.subtype).mkQ := by
+  subst hS hT
+  rw [cokernelIsoQuotientOfInjective, Iso.trans_hom, ← Category.assoc,
+    cokernel_π_cokernelIsoRangeQuotient_hom]
+  rfl
+
+/-- The inverse of `cokernelIsoQuotientOfInjective` sends the class of `g x`, seen in the range `S`
+of `g`, to the class of `x : M` in the cokernel of `f`. -/
+@[reassoc (attr := simp)]
+theorem cokernelIsoQuotientOfInjective_inv (f : L ⟶ M) (g : M ⟶ N)
+    (hg : Function.Injective g.hom) {S T : Submodule R N} (hS : LinearMap.range g.hom = S)
+    (hT : LinearMap.range (f ≫ g).hom = T) :
+    ofHom (LinearMap.codRestrict S g.hom fun x ↦ hS ▸ LinearMap.mem_range_self g.hom x) ≫
+        ofHom (T.comap S.subtype).mkQ ≫ (cokernelIsoQuotientOfInjective f g hg hS hT).inv =
+      cokernel.π f := by
+  rw [← Category.assoc, ← cokernel_π_cokernelIsoQuotientOfInjective_hom f g hg hS hT,
+    Category.assoc, Iso.hom_inv_id, Category.comp_id]
 
 end ModuleCat

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Homology.SpectralSequence.Filtered.Indexing
 public import TauCeti.AlgebraicTopology.Singular.FilteredSpace.Basic
-import TauCeti.Algebra.Category.ModuleCat.Range
+public import TauCeti.Algebra.Category.ModuleCat.Range
 import TauCeti.Algebra.Homology.SpectralSequence.Degeneration
 
 /-!
@@ -38,11 +38,13 @@ Its differentials are `d_r : E^r_{p,q} ⟶ E^r_{p-r,q+r-1}`, and
   identified with the homology of `Y` by `TauCeti.chainFiltrationAbutmentIso`, and the pieces of
   its filtration with these images by
   `TauCeti.range_filteredSpaceAbutmentFiltrationι_comp_chainFiltrationAbutmentIso_hom`.
-* **Convergence to the homology of the space.** With coefficients in a module `M` over a ring, the
-  late page `E^r_{p,q}` is the quotient `F_p H_{p+q}(Y; M) / F_{p-1} H_{p+q}(Y; M)` of the images in
+* **Convergence to the homology of the space.** With coefficients in a module `M` over a ring, if
+  `X a = ∅` and `X b = Y`, then on every page `r ≥ 1` with `p - r ≤ a` and `b ≤ p + r - 1`, the
+  object `E^r_{p,q}` is the quotient `F_p H_{p+q}(Y; M) / F_{p-1} H_{p+q}(Y; M)` of the images in
   `H_{p+q}(Y; M)` of the homologies of `X p` and `X (p - 1)`
-  (`TauCeti.filteredSpaceHomologicalSpectralSequencePageXIsoQuotientOfFinite`). If `X a = ∅` and
-  `X b = Y`, this holds at every position `(p, q)` on every page `r ≥ 1` with `b - a ≤ r`
+  (`TauCeti.filteredSpaceHomologicalSpectralSequencePageXIsoQuotientOfFinite`, described by
+  `TauCeti.filteredSpaceHomologicalSpectralSequencePageXIsoQuotientOfFinite_hom`). This extends to
+  every position `(p, q)` on every page `r ≥ 1` with `b - a ≤ r`
   (`TauCeti.nonempty_filteredSpaceHomologicalSpectralSequence_page_X_iso_quotient`): outside
   `a < p ≤ b` both sides vanish.
 
@@ -211,6 +213,33 @@ def filteredSpaceHomologicalSpectralSequencePageXIsoQuotientOfFinite (M : Module
         sub_add_cancel])
       (by rw [CategoryTheory.Abelian.SpectralObject.abutmentFiltrationMap_ι_assoc,
         range_filteredSpaceAbutmentFiltrationι_comp_chainFiltrationAbutmentIso_hom])
+
+/-- The isomorphism `TauCeti.filteredSpaceHomologicalSpectralSequencePageXIsoQuotientOfFinite` is
+the composite of `TauCeti.filteredSpaceHomologicalSpectralSequencePageXIsoGradedOfFinite`, the
+identification of the total degree `p + q` with `n`, and `ModuleCat.cokernelIsoQuotientOfInjective`,
+which sends the class of an element of the abutment to the class of its image in `Hₙ(Y; M)`
+(`ModuleCat.cokernel_π_cokernelIsoQuotientOfInjective_hom`). Its body is not exposed, so other
+modules need this lemma. -/
+lemma filteredSpaceHomologicalSpectralSequencePageXIsoQuotientOfFinite_hom (M : ModuleCat.{w} k)
+    (hX : Monotone X) {a b : ℤ} (ha : X a = ∅) (hb : X b = Set.univ) (r : ℤ) (hr : 1 ≤ r)
+    (p q : ℤ) (hra : p - r ≤ a) (hrb : b ≤ p + r - 1) (n : ℕ) (hn : p + q = n) :
+    (filteredSpaceHomologicalSpectralSequencePageXIsoQuotientOfFinite M hX ha hb r hr p q hra hrb n
+        hn).hom =
+      (filteredSpaceHomologicalSpectralSequencePageXIsoGradedOfFinite M hX ha hb r hr p q hra
+          hrb).hom ≫ eqToHom (by rw [hn]) ≫
+        (ModuleCat.cokernelIsoQuotientOfInjective
+          ((filteredSpaceSpectralObject M hX).abutmentFiltrationMap (p - 1) (-n))
+          ((filteredSpaceSpectralObject M hX).abutmentFiltrationι (p - 1 + 1) (-n) ≫
+            (chainFiltrationAbutmentIso ((singularChainComplexFunctor _).obj M) hX n).hom)
+          ((ModuleCat.mono_iff_injective _).1 inferInstance)
+          (by rw [range_filteredSpaceAbutmentFiltrationι_comp_chainFiltrationAbutmentIso_hom,
+            sub_add_cancel])
+          (by rw [CategoryTheory.Abelian.SpectralObject.abutmentFiltrationMap_ι_assoc,
+            range_filteredSpaceAbutmentFiltrationι_comp_chainFiltrationAbutmentIso_hom])).hom := by
+  simp only [filteredSpaceHomologicalSpectralSequencePageXIsoQuotientOfFinite, Iso.trans_hom]
+  -- `simp` leaves the inner composite of `eqToIso` with the quotient isomorphism folded; its `hom`
+  -- is the composite of the `hom`s by definition.
+  rfl
 
 /-- **Finite convergence of the homological spectral sequence of a filtered space, on one page for
 all positions.** If `X a = ∅` and `X b` is all of `Y`, then on every page `r ≥ 1` with
