@@ -15,7 +15,8 @@ public import TauCeti.Algebra.Coalgebra.Comodule.Trivial
 structure on its domain and the tensor-product algebra structure on its codomain.
 `isRightComoduleAlgebra_iff` characterizes these laws in terms of algebra homomorphisms.
 `Comodule.trivial_coact_eq_includeLeft` identifies the trivial coaction with the left inclusion,
-giving `Comodule.isRightComoduleAlgebra_trivial`.
+giving `Comodule.isRightComoduleAlgebra_trivial` and
+`IsRightComoduleAlgebra.coactAlgHom_trivial`.
 -/
 
 public section
@@ -85,5 +86,14 @@ and multiplicative. -/
 theorem Comodule.isRightComoduleAlgebra_trivial [Bialgebra R C] :
     IsRightComoduleAlgebra (Comodule.trivial (R := R) (C := C) (M := A)) :=
   IsRightComoduleAlgebra.of_toLinearMap_eq_coact Comodule.trivial_coact_eq_includeLeft.symm
+
+/-- The algebra homomorphism associated to the trivial right coaction is the left inclusion. -/
+@[simp]
+theorem IsRightComoduleAlgebra.coactAlgHom_trivial [Bialgebra R C]
+    (h : IsRightComoduleAlgebra (Comodule.trivial (R := R) (C := C) (M := A))) :
+    h.coactAlgHom = Algebra.TensorProduct.includeLeft := by
+  apply AlgHom.toLinearMap_injective
+  rw [IsRightComoduleAlgebra.toLinearMap_coactAlgHom]
+  exact Comodule.trivial_coact_eq_includeLeft
 
 end TauCeti

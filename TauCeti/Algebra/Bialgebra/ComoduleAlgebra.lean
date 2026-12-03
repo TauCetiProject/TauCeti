@@ -138,7 +138,8 @@ theorem ComoduleAlgebra.isRightComoduleAlgebra [ComoduleAlgebra R H A] :
 def ComoduleAlgebra.trivial : ComoduleAlgebra R H A :=
   Comodule.isRightComoduleAlgebra_trivial.toComoduleAlgebra
 
-/-- The underlying comodule of `ComoduleAlgebra.trivial` is `Comodule.trivial`. -/
+/-- The underlying comodule of `ComoduleAlgebra.trivial` is `Comodule.trivial`.
+The simp rule `IsRightComoduleAlgebra.toComoduleAlgebra_toComodule` already handles this case. -/
 theorem ComoduleAlgebra.trivial_toComodule :
     (trivial (R := R) (H := H) (A := A)).toComodule = Comodule.trivial := by
   rw [trivial, IsRightComoduleAlgebra.toComoduleAlgebra_toComodule]
@@ -169,14 +170,15 @@ theorem toLinearMap_coactAlgHom :
     (coactAlgHom R H A).toLinearMap = Comodule.coact (R := R) (C := H) (M := A) :=
   (rfl)
 
+variable {R H A} in
 omit [ComoduleAlgebra R H A] in
-/-- The coaction algebra homomorphism for `ComoduleAlgebra.trivial` is the left inclusion. -/
+/-- Bundling a fixed right coaction does not change its coaction algebra homomorphism. -/
 @[simp]
-theorem coactAlgHom_trivial :
-    @coactAlgHom R H A _ _ _ _ _ trivial = Algebra.TensorProduct.includeLeft := by
+theorem _root_.TauCeti.IsRightComoduleAlgebra.coactAlgHom_toComoduleAlgebra
+    {ρ : Comodule R H A} (h : IsRightComoduleAlgebra ρ) :
+    @coactAlgHom R H A _ _ _ _ _ h.toComoduleAlgebra = h.coactAlgHom := by
   apply AlgHom.toLinearMap_injective
-  simpa only [toLinearMap_coactAlgHom, trivial_toComodule] using
-    (Comodule.trivial_coact_eq_includeLeft (R := R) (C := H) (A := A))
+  simp only [toLinearMap_coactAlgHom, IsRightComoduleAlgebra.toLinearMap_coactAlgHom]
 
 /-- The coaction sends a scalar `r` to `r ⊗ 1`. -/
 @[simp]
