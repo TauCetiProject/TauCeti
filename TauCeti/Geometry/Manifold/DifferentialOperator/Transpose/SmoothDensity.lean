@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.DifferentialOperator.Transpose.Existence
+public import TauCeti.Geometry.Manifold.DifferentialOperator.Transpose.Restrict
 public import TauCeti.Geometry.Manifold.Measure.SmoothDensity
 import TauCeti.Geometry.Manifold.ContMDiff.Log
 import TauCeti.Geometry.Manifold.DifferentialOperator.Transpose.Riemannian
@@ -40,6 +41,11 @@ vector fields have transposes of order at most one
 then specializes the lemmas proved under the same hypothesis, such as
 `LinearMap.formalTranspose_comp_of_forall_vectorFieldDerivation`.
 
+Transposition with respect to `μ` commutes with restriction to an open subset `U`: the transpose of
+`D|_U` for the restricted measure `μ.comap Subtype.val`, which again has a smooth positive density
+(`TauCeti.HasSmoothPositiveDensity.comap_subtypeVal`), is the restriction of the transpose of `D`
+(`LinearMap.formalTranspose_restrictDifferentialOperators_of_hasSmoothPositiveDensity`).
+
 ## Main results
 
 * `LinearMap.exists_isFormalTranspose_of_hasSmoothPositiveDensity`: a differential operator of order
@@ -51,6 +57,9 @@ then specializes the lemmas proved under the same hypothesis, such as
   `LinearMap.formalTranspose_add_of_hasSmoothPositiveDensity`,
   `LinearMap.formalTranspose_sub_of_hasSmoothPositiveDensity`,
   `LinearMap.formalTranspose_comp_of_hasSmoothPositiveDensity`: the algebra of transposes.
+* `LinearMap.formalTranspose_restrictDifferentialOperators_of_hasSmoothPositiveDensity`: the
+  transpose of the restriction to an open subset, for the restricted measure, is the restriction of
+  the transpose.
 
 ## References
 
@@ -65,7 +74,7 @@ public section
 
 noncomputable section
 
-open Bundle MeasureTheory TauCeti
+open Bundle MeasureTheory TauCeti TopologicalSpace
 open scoped ContDiff Manifold
 
 namespace LinearMap
@@ -194,5 +203,28 @@ theorem formalTranspose_comp_of_hasSmoothPositiveDensity (hμ : HasSmoothPositiv
   have := hμ.isPositiveDensityMeasure.isOpenPosMeasure
   exact formalTranspose_comp_of_forall_vectorFieldDerivation
     (exists_isFormalTranspose_vectorFieldDerivation_of_hasSmoothPositiveDensity hμ) hD₁ hD₂
+
+/-! ### Restriction to open subsets -/
+
+/-- **Transposes for a smooth positive density agree with restriction.** With respect to a measure
+`μ` with a smooth positive density, the formal transpose of the restriction `D|_U` of a
+differential operator to an open subset `U`, taken for the restricted measure
+`μ.comap Subtype.val`, is the restriction of the formal transpose of `D`. The restricted measure
+again has a smooth positive density (`TauCeti.HasSmoothPositiveDensity.comap_subtypeVal`). -/
+theorem formalTranspose_restrictDifferentialOperators_of_hasSmoothPositiveDensity
+    (hμ : HasSmoothPositiveDensity E μ)
+    (D : differentialOperators ℝ C^∞⟮𝓘(ℝ, E), M; ℝ⟯ C^∞⟮𝓘(ℝ, E), M; ℝ⟯ C^∞⟮𝓘(ℝ, E), M; ℝ⟯ m)
+    (U : Opens M) :
+    (U.restrictDifferentialOperators m D :
+        C^∞⟮𝓘(ℝ, E), U; ℝ⟯ →ₗ[ℝ] C^∞⟮𝓘(ℝ, E), U; ℝ⟯).formalTranspose (μ.comap Subtype.val) =
+      U.restrictDifferentialOperators m
+        ⟨_, formalTranspose_mem_differentialOperators_of_hasSmoothPositiveDensity hμ
+          D.property⟩ := by
+  have := hμ.isPositiveDensityMeasure.isLocallyFiniteMeasure
+  have := hμ.isPositiveDensityMeasure.isOpenPosMeasure
+  exact IsFormalTranspose.formalTranspose_restrictDifferentialOperators
+    (D' := ⟨_, formalTranspose_mem_differentialOperators_of_hasSmoothPositiveDensity hμ
+      D.property⟩)
+    (isFormalTranspose_formalTranspose_of_hasSmoothPositiveDensity hμ D.property) U
 
 end LinearMap
