@@ -45,8 +45,12 @@ element `1 ⊗ X + i ⊗ Y` acts by `δ (u + i v) = X u - Y v + i (Y u + X v)`.
   real-valued functions.
 * `Derivation.complexifyEquiv_lie`: the complexification equivalence intertwines the
   base-changed Lie bracket of real derivations with the commutator of complex derivations.
+* `Derivation.re_smul`, `Derivation.im_smul`: the real and imaginary parts of the product of a
+  complex derivation by a complex function, `(u + i v) (X + i Y) = u X - v Y + i (u Y + v X)`.
 * `Derivation.re_lie`, `Derivation.im_lie`: the real and imaginary parts of the commutator of
   complex derivations, `⁅X₁ + i Y₁, X₂ + i Y₂⁆ = ⁅X₁, X₂⁆ - ⁅Y₁, Y₂⁆ + i (⁅X₁, Y₂⁆ + ⁅Y₁, X₂⁆)`.
+* `Derivation.mvfderiv_vectorField_eq_complexify`: the complexification of a real derivation
+  differentiates complex-valued functions along its vector field.
 * `TauCeti.complexDerivationEquivComplexifiedVectorField_eq_iff`: a complex derivation `δ`
   corresponds to `1 ⊗ X + i ⊗ Y` exactly when `δ u = X u + i Y u` for every real smooth `u`.
 * `TauCeti.exists_complexDerivationEquivComplexifiedVectorField`: the complexified derivation
@@ -289,22 +293,23 @@ theorem complexify_smul (g : C^n⟮I, M; ℝ⟯) (D : Derivation ℝ C^n⟮I, M;
   ext f x
   apply Complex.ext <;> simp
 
-/-- Multiplying a complex derivation by a real function `g` multiplies its real part by `g`. -/
+/-- Multiplying a complex derivation by a complex function `u + i v` gives the real part
+`u • δ.re - v • δ.im`. -/
 @[simp]
-theorem re_ofReal_smul (g : C^n⟮I, M; ℝ⟯)
+theorem re_smul (f : C^n⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯)
     (δ : Derivation ℂ C^n⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯ C^n⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯) :
-    (ContMDiffMap.ofReal g • δ).re = g • δ.re := by
+    (f • δ).re = f.re • δ.re - f.im • δ.im := by
   ext u x
   simp [ContMDiffMap.mul_re]
 
-/-- Multiplying a complex derivation by a real function `g` multiplies its imaginary part
-by `g`. -/
+/-- Multiplying a complex derivation by a complex function `u + i v` gives the imaginary part
+`u • δ.im + v • δ.re`. -/
 @[simp]
-theorem im_ofReal_smul (g : C^n⟮I, M; ℝ⟯)
+theorem im_smul (f : C^n⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯)
     (δ : Derivation ℂ C^n⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯ C^n⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯) :
-    (ContMDiffMap.ofReal g • δ).im = g • δ.im := by
+    (f • δ).im = f.re • δ.im + f.im • δ.re := by
   ext u x
-  simp [ContMDiffMap.mul_im]
+  simp [ContMDiffMap.mul_im, add_comm]
 
 /-- The real part of a commutator of complex derivations is `⁅X₁, X₂⁆ - ⁅Y₁, Y₂⁆`, where
 `Xᵢ = δᵢ.re` and `Yᵢ = δᵢ.im`. -/
@@ -335,6 +340,24 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M] [T2Space M]
   [BoundarylessManifold I M]
+
+/-- The complexification of a real derivation `D` differentiates a complex-valued function `f`
+along the vector field of `D`: `D_ℂ f x = df_x (X x)`, where `X` is the vector field of `D`. -/
+theorem _root_.Derivation.mvfderiv_vectorField_eq_complexify
+    (D : Derivation ℝ C^∞⟮I, M; ℝ⟯ C^∞⟮I, M; ℝ⟯) (f : C^∞⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯) (x : M) :
+    mvfderiv I f x (D.vectorField x) = Derivation.complexify D f x := by
+  have hre : (mvfderiv I f x (D.vectorField x)).re = D f.re x := by
+    rw [← D.mvfderiv_vectorField f.re x, ContMDiffMap.mvfderiv_re f (by simp) x,
+      ContinuousLinearMap.comp_apply, Complex.reCLM_apply]
+  have him : (mvfderiv I f x (D.vectorField x)).im = D f.im x := by
+    rw [← D.mvfderiv_vectorField f.im x, ContMDiffMap.mvfderiv_im f (by simp) x,
+      ContinuousLinearMap.comp_apply, Complex.imCLM_apply]
+  rw [Derivation.complexify_apply]
+  apply Complex.ext
+  · rw [hre]
+    simp
+  · rw [him]
+    simp
 
 /-- **Complex derivations are complexified vector fields.** On a finite-dimensional, Hausdorff,
 boundaryless real manifold, the complex derivations of `C^∞(M, ℂ)` correspond complex-linearly
