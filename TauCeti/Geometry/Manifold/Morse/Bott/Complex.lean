@@ -102,7 +102,10 @@ isomorphism of Bott chain complexes (`TauCeti.BottChainData.chainComplexReorient
   degree `0` and edges in degree `1`.
 * `TauCeti.BottChainData.ofBoundary`: components without trajectories between them, as for a
   constant function, whose Bott differential is the internal boundary
-  (`TauCeti.BottChainData.differential_ofBoundary_apply`).
+  (`TauCeti.BottChainData.differential_ofBoundary_apply`). More generally the Bott differential is
+  the internal boundary whenever every pushforward vanishes, and the boundary itself when moreover
+  every negative-normal rank is even
+  (`TauCeti.BottChainData.differential_apply_of_forall_pushforward_eq_zero_of_even`).
 * `TauCeti.BottChainData.ofDifferential`: the Bott data of a square-zero endomorphism of
   `∏_C M C` of the shape of a Bott differential, whose Bott differential it is
   (`TauCeti.BottChainData.differential_ofDifferential`).
@@ -1036,6 +1039,21 @@ theorem differential_ofBoundary_apply (rank dim : ι → ℕ) (boundary : ∀ C,
     (ofBoundary rank dim boundary hboundary).differential x D =
       (rank D : ℤ).negOnePow • boundary D (x D) := by
   simp
+
+/-- If every pushforward vanishes, the Bott differential is the internal boundary `(-1)^λ_C ∂` of
+each component. -/
+theorem differential_apply_of_forall_pushforward_eq_zero (h : ∀ C D, B.pushforward C D = 0)
+    (x : ∀ C, M C) (D : ι) :
+    B.differential x D = (B.rank D : ℤ).negOnePow • B.boundary D (x D) := by
+  simp [correspondence_apply, h]
+
+/-- If every pushforward vanishes and every negative-normal rank is even, the Bott differential is
+the boundary `∂` of each component: the internal sign `(-1)^λ_C` is `1`. -/
+theorem differential_apply_of_forall_pushforward_eq_zero_of_even
+    (h : ∀ C D, B.pushforward C D = 0) (heven : ∀ C, Even (B.rank C)) (x : ∀ C, M C) (D : ι) :
+    B.differential x D = B.boundary D (x D) := by
+  rw [B.differential_apply_of_forall_pushforward_eq_zero h,
+    Int.negOnePow_even _ (by exact_mod_cast heven D), one_smul]
 
 end BottChainData
 
