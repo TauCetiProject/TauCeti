@@ -454,9 +454,8 @@ theorem tendsto_inclusion_of_eventually_bound (h : m < m') {ι : Type*} {l : Fil
   obtain ⟨ρ, hρ⟩ := eventually_atTop.1 (ht.eventually (ge_mem_nhds (half_pos hε)))
   filter_upwards [hC, hnear K α β ρ _ (half_pos hε)] with i hiC hin
   refine (seminorm_le_bound K α β _ (half_pos hε).le fun x hx ξ ↦ ?_).trans_lt (half_lt_self hε)
-  have hneg : ContDiff ℝ ∞ (-(inclusion h.le a).coefficient) := (contDiff_coefficient _).neg
-  rw [coefficient_sub, sub_eq_add_neg, mixedDeriv_add (contDiff_coefficient _) hneg,
-    mixedDeriv_neg, ← sub_eq_add_neg, coefficient_inclusion, coefficient_inclusion]
+  rw [coefficient_sub, mixedDeriv_sub (contDiff_coefficient _) (contDiff_coefficient _),
+    coefficient_inclusion, coefficient_inclusion]
   rcases le_or_gt ρ ‖ξ‖ with hξ | hξ
   · have hB : 0 < 1 + ‖ξ‖ ^ 2 := by positivity
     calc _ ≤ ‖mixedDeriv α β (f i).coefficient x ξ‖ + ‖mixedDeriv α β a.coefficient x ξ‖ :=
