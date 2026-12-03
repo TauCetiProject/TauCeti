@@ -131,6 +131,21 @@ theorem edgeMengerNetwork_upper [Fintype V] [∀ x y, Fintype (Q x y)]
     (edgeMengerNetwork (Q := Q) A B).upper e = edgeMengerCapacity A B e :=
   rfl
 
+/-- The number of unit-capacity arrows from any vertex set to any other is smaller than the
+large terminal capacity. -/
+theorem arrowSum_one_lt_edgeMengerTerminalCapacity
+    [Fintype V] [∀ x y, Fintype (Q x y)] (S T : Finset V) :
+    arrowSum (1 : Assignment Q ℤ) S T < edgeMengerTerminalCapacity (Q := Q) := by
+  classical
+  calc
+    arrowSum (1 : Assignment Q ℤ) S T ≤ arrowSum 1 univ T :=
+      arrowSum_mono_left (fun _ _ _ ↦ by simp) (subset_univ _) _
+    _ ≤ arrowSum 1 univ univ :=
+      arrowSum_mono_right (fun _ _ _ ↦ by simp) _ (subset_univ _)
+    _ < edgeMengerTerminalCapacity (Q := Q) := by
+      rw [arrowSum_one, edgeMengerTerminalCapacity_def]
+      simp
+
 /-- The canonical auxiliary capacities for a unit-capacity set flow fit below the uniform large
 terminal capacities of the edge-Menger network. -/
 theorem setFlowCapacity_one_le_edgeMengerCapacity
@@ -143,25 +158,11 @@ theorem setFlowCapacity_one_le_edgeMengerCapacity
     AuxTerminalHom.forall_iff.2 <| by
       refine ⟨fun _ _ e ↦ by simp, fun a ha ↦ ?_, fun b hb ↦ ?_⟩
       · rw [setFlowCapacity_source, edgeMengerCapacity_source]
-        apply LT.lt.le
-        calc
-          ∑ w, ∑ _e : Q a w, (1 : ℤ) = arrowSum (1 : Assignment Q ℤ) {a} univ := by
-            simp [arrowSum_def]
-          _ ≤ arrowSum (1 : Assignment Q ℤ) univ univ :=
-            arrowSum_mono_left (fun _ _ _ ↦ by simp) (subset_univ _) _
-          _ < edgeMengerTerminalCapacity (Q := Q) := by
-            rw [arrowSum_one, edgeMengerTerminalCapacity_def]
-            simp
+        simpa [arrowSum_def] using
+          (arrowSum_one_lt_edgeMengerTerminalCapacity (Q := Q) {a} univ).le
       · rw [setFlowCapacity_sink, edgeMengerCapacity_sink]
-        apply LT.lt.le
-        calc
-          ∑ v, ∑ _e : Q v b, (1 : ℤ) = arrowSum (1 : Assignment Q ℤ) univ {b} := by
-            simp [arrowSum_def]
-          _ ≤ arrowSum (1 : Assignment Q ℤ) univ univ :=
-            arrowSum_mono_right (fun _ _ _ ↦ by simp) _ (subset_univ _)
-          _ < edgeMengerTerminalCapacity (Q := Q) := by
-            rw [arrowSum_one, edgeMengerTerminalCapacity_def]
-            simp
+        simpa [arrowSum_def] using
+          (arrowSum_one_lt_edgeMengerTerminalCapacity (Q := Q) univ {b}).le
   exact fun _ _ e ↦ h e
 
 /-- Send a unit-capacity flow between two vertex sets to the edge-Menger auxiliary network. -/
@@ -196,6 +197,22 @@ noncomputable def edgeMengerFlowEquiv
   SetFlow.auxFlowEquiv hAB (setFlowCapacity_one_le_edgeMengerCapacity A B)
     fun _ _ e ↦ (edgeMengerCapacity_original e).le
 
+@[simp]
+theorem edgeMengerFlowEquiv_apply
+    [Fintype V] [DecidableEq V] [∀ x y, Fintype (Q x y)] {A B : Finset V}
+    (hAB : Disjoint A B) (f : SetFlow (1 : Assignment Q ℤ) A B) :
+    edgeMengerFlowEquiv hAB f = f.toEdgeMengerFlow := by
+  rw [edgeMengerFlowEquiv, SetFlow.auxFlowEquiv_apply, SetFlow.toEdgeMengerFlow]
+
+@[simp]
+theorem edgeMengerFlowEquiv_symm_apply
+    [Fintype V] [DecidableEq V] [∀ x y, Fintype (Q x y)] {A B : Finset V}
+    (hAB : Disjoint A B)
+    (g : Flow (edgeMengerCapacity (Q := Q) A B) (inr false) (inr true)) :
+    (edgeMengerFlowEquiv hAB).symm g =
+      g.toSetFlow (fun _ _ e ↦ (edgeMengerCapacity_original e).le) hAB := by
+  rw [edgeMengerFlowEquiv, SetFlow.auxFlowEquiv_symm_apply]
+
 /-- The unit set flow carried by a finite family of pairwise arrow-disjoint paths between
 disjoint terminal sets. -/
 noncomputable def edgeMengerSetFlowOfPaths
@@ -225,7 +242,7 @@ noncomputable def edgeMengerSetFlowOfPaths
         simp_rw [walkAssignment_eq_zero_of_notMem (P _) (1 : ℤ) (he _)]
         simp⟩
   conserve v hA hB := by
-    rw [excessAt_fintype_sum]
+    rw [excessAt_sum]
     apply sum_eq_zero
     intro i
     rw [excessAt_walkAssignment]
@@ -233,7 +250,7 @@ noncomputable def edgeMengerSetFlowOfPaths
     have hvb : v ≠ b i := fun h ↦ hB (h ▸ hb i)
     simp [hva, hvb]
   excessAt_nonpos v hv := by
-    rw [excessAt_fintype_sum]
+    rw [excessAt_sum]
     apply sum_nonpos
     intro i _
     rw [excessAt_walkAssignment]
@@ -242,7 +259,7 @@ noncomputable def edgeMengerSetFlowOfPaths
     simp only [hvb, ite_false, zero_sub, neg_nonpos]
     split_ifs <;> omega
   excessAt_nonneg v hv := by
-    rw [excessAt_fintype_sum]
+    rw [excessAt_sum]
     apply sum_nonneg
     intro i _
     rw [excessAt_walkAssignment]
@@ -277,7 +294,7 @@ theorem val_edgeMengerSetFlowOfPaths
       rw [sum_comm]
       apply sum_congr rfl
       intro v _
-      rw [excessAt_fintype_sum]
+      rw [excessAt_sum]
     _ = ∑ _i : Fin k, (1 : ℤ) := by
       apply sum_congr rfl
       intro i _
@@ -319,8 +336,8 @@ theorem Flow.exists_paths_card_eq_val_edgeMenger
   obtain ⟨k, a, b, P, hk, ha, hb, hP, hint, -, hdisj⟩ :=
     f.exists_paths_card_eq_val fun _ _ e ↦ f.le_cap e
   have hval : f.val = g.val := by
-    simpa [f, edgeMengerFlowEquiv] using
-      g.val_toSetFlow_of_le hAB (setFlowCapacity_one_le_edgeMengerCapacity A B)
+    simpa only [f, edgeMengerFlowEquiv_symm_apply] using
+      g.val_toSetFlow hAB (setFlowCapacity_one_le_edgeMengerCapacity A B)
         (fun _ _ e ↦ (edgeMengerCapacity_original e).le)
   exact ⟨k, a, b, P, hk.trans hval, ha, hb, hP, hint, hdisj⟩
 

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.BigOperators.Pi
 public import Mathlib.Algebra.BigOperators.Ring.Finset
 public import Mathlib.Algebra.Group.Action.Pointwise.Set.Basic
 public import Mathlib.Algebra.Group.Subgroup.Ker
@@ -381,14 +382,8 @@ theorem excessHom_apply (f : Assignment Q K) (v : V) : excessHom Q K f v = exces
 theorem excessAt_sum {ι : Type*} (s : Finset ι) (f : ι → Assignment Q K) (v : V) :
     excessAt (∑ i ∈ s, f i) v = ∑ i ∈ s, excessAt (f i) v := by
   classical
-  induction s using Finset.induction_on with
-  | empty => simp
-  | @insert a s ha ih => simp [ha, ih, excessAt_add_apply]
-
-/-- Excess commutes with a sum indexed by a finite type. -/
-theorem excessAt_fintype_sum {ι : Type*} [Fintype ι] (f : ι → Assignment Q K) (v : V) :
-    excessAt (∑ i, f i) v = ∑ i, excessAt (f i) v :=
-  excessAt_sum Finset.univ f v
+  simpa only [excessHom_apply, Finset.sum_apply] using
+    congrFun (map_sum (excessHom Q K) f s) v
 
 /-- The excess function of the zero assignment is zero. -/
 @[simp]

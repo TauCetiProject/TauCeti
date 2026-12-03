@@ -473,11 +473,9 @@ theorem auxFlowEquiv_symm_apply {auxCap : Assignment (AuxTerminalHom Q A B) K}
 
 @[simp]
 theorem toAuxFlow_toSetFlow (hAB : Disjoint A B) (f : SetFlow cap A B) :
-    f.toAuxFlow.toSetFlow (fun _ _ e ↦ (setFlowCapacity_original cap e).le) hAB = f :=
-  by
-    simpa only [auxFlowEquiv_apply, auxFlowEquiv_symm_apply, Flow.mono_refl] using
-      (auxFlowEquiv hAB le_rfl
-        fun _ _ e ↦ (setFlowCapacity_original cap e).le).symm_apply_apply f
+    f.toAuxFlow.toSetFlow (setFlowCapacity_original_le cap) hAB = f := by
+  simpa only [auxFlowEquiv_apply, auxFlowEquiv_symm_apply, Flow.mono_refl] using
+    (auxFlowEquiv hAB le_rfl (setFlowCapacity_original_le cap)).symm_apply_apply f
 
 /-- The ordinary flow of the auxiliary network corresponding to an `A`–`B` flow has the same
 value. -/
@@ -491,16 +489,14 @@ end SetFlow
 @[simp]
 theorem Flow.toSetFlow_toAuxFlow (hAB : Disjoint A B)
     (g : Flow (setFlowCapacity cap A B) (inr false) (inr true)) :
-    (g.toSetFlow (fun _ _ e ↦ (setFlowCapacity_original cap e).le) hAB).toAuxFlow = g :=
-  by
-    simpa only [SetFlow.auxFlowEquiv_apply, SetFlow.auxFlowEquiv_symm_apply,
-      Flow.mono_refl] using
-      (SetFlow.auxFlowEquiv hAB le_rfl
-        fun _ _ e ↦ (setFlowCapacity_original cap e).le).apply_symm_apply g
+    (g.toSetFlow (setFlowCapacity_original_le cap) hAB).toAuxFlow = g := by
+  simpa only [SetFlow.auxFlowEquiv_apply, SetFlow.auxFlowEquiv_symm_apply,
+    Flow.mono_refl] using
+    (SetFlow.auxFlowEquiv hAB le_rfl (setFlowCapacity_original_le cap)).apply_symm_apply g
 
 /-- Restricting a flow for larger auxiliary capacities preserves its value. -/
 @[simp]
-theorem Flow.val_toSetFlow_of_le {auxCap : Assignment (AuxTerminalHom Q A B) K}
+theorem Flow.val_toSetFlow {auxCap : Assignment (AuxTerminalHom Q A B) K}
     (hAB : Disjoint A B) (hle : setFlowCapacity cap A B ≤ auxCap)
     (hcap : ∀ (x y : V) (e : Q x y), auxCap (AuxTerminalHom.original e) ≤ cap e)
     (g : Flow auxCap (inr false) (inr true)) :
@@ -509,20 +505,12 @@ theorem Flow.val_toSetFlow_of_le {auxCap : Assignment (AuxTerminalHom Q A B) K}
     ((SetFlow.auxFlowEquiv hAB hle hcap).apply_symm_apply g)
   simpa using h
 
-/-- The `A`–`B` flow corresponding to an ordinary flow of the auxiliary network has the same
-value. -/
-theorem Flow.val_toSetFlow (hAB : Disjoint A B)
-    (g : Flow (setFlowCapacity cap A B) (inr false) (inr true)) :
-    (g.toSetFlow (fun _ _ e ↦ (setFlowCapacity_original cap e).le) hAB).val = g.val :=
-  g.val_toSetFlow_of_le hAB le_rfl fun _ _ e ↦ (setFlowCapacity_original cap e).le
-
 /-- An `A`–`B` flow is maximum exactly when the corresponding flow of the auxiliary network is. -/
 @[simp]
 theorem SetFlow.isMaximum_toAuxFlow (hAB : Disjoint A B) {f : SetFlow cap A B} :
     f.toAuxFlow.IsMaximum ↔ f.IsMaximum := by
   rw [Flow.isMaximum_iff, isMaximum_iff,
-    (auxFlowEquiv hAB le_rfl
-      fun _ _ e ↦ (setFlowCapacity_original cap e).le).forall_congr_left]
+    (auxFlowEquiv hAB le_rfl (setFlowCapacity_original_le cap)).forall_congr_left]
   simp
 
 end AuxFlow
@@ -637,7 +625,7 @@ theorem exists_isMaximum_mem (hcap : 0 ≤ cap) (H : AddSubgroup K)
   have hAB : Disjoint (A \ B) (B \ A) := disjoint_sdiff_sdiff
   obtain ⟨g, hg, hgH⟩ := Flow.exists_isMaximum_mem (s := inr false) (t := inr true)
     (setFlowCapacity_nonneg (A := A \ B) (B := B \ A) hcap) H (setFlowCapacity_mem hcapH)
-  refine ⟨(g.toSetFlow (fun _ _ e ↦ (setFlowCapacity_original cap e).le) hAB).ofSdiff, ?_,
+  refine ⟨(g.toSetFlow (setFlowCapacity_original_le cap) hAB).ofSdiff, ?_,
     fun _ _ e ↦ by simpa using hgH (AuxTerminalHom.original e)⟩
   rwa [isMaximum_ofSdiff, ← isMaximum_toAuxFlow hAB, Flow.toSetFlow_toAuxFlow]
 
