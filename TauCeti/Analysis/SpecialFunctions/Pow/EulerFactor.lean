@@ -15,7 +15,8 @@ import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
 
 For a base `q > 1` and `‖a‖ = 1`, every zero of the factor `1 - a q^(-s)` has real part zero.
 For `q ≥ 2` and `Re s ≥ 1` its logarithmic derivative has norm at most `log q`, and for a natural
-base `N ≠ 1` the reciprocal `(1 - N ^ (-s))⁻¹` differs from `1` by at most `2 * N ^ (-Re s)`.
+base `N ≠ 1` the reciprocal `(1 - N ^ (-s))⁻¹` differs from `1` by at most `2 * N ^ (-Re s)`;
+this is the general normed-field bound `‖(1 - z)⁻¹ - 1‖ ≤ 2 * ‖z‖` for `‖z‖ ≤ 1 / 2`.
 These estimates control finite Euler corrections uniformly in the character. The unweighted
 factor also has the exact logarithmic derivative `log q / (q ^ s - 1)`; at a real argument
 and a nonnegative real base, its real part is `Real.log q / (q ^ σ - 1)`.
@@ -24,6 +25,28 @@ and a nonnegative real base, its real part is `Real.log q / (q ^ σ - 1)`.
 public section
 
 open Complex Real
+
+namespace TauCeti
+
+/-- In a normed field, if `‖z‖ ≤ 1 / 2` then `(1 - z)⁻¹` differs from `1` by at most `2 * ‖z‖`:
+`(1 - z)⁻¹ - 1 = z * (1 - z)⁻¹` and `‖1 - z‖ ≥ 1 / 2`. -/
+theorem norm_inv_one_sub_sub_one_le {𝕜 : Type*} [NormedField 𝕜] {z : 𝕜} (hz : ‖z‖ ≤ 1 / 2) :
+    ‖(1 - z)⁻¹ - 1‖ ≤ 2 * ‖z‖ := by
+  have hden : (1 / 2 : ℝ) ≤ ‖1 - z‖ := by
+    have ht := norm_sub_norm_le (1 : 𝕜) z
+    rw [norm_one] at ht
+    linarith
+  have hne : 1 - z ≠ 0 := norm_pos_iff.mp (by linarith)
+  have hfactor : (1 - z)⁻¹ - 1 = z * (1 - z)⁻¹ := by
+    field_simp
+    ring
+  rw [hfactor, norm_mul, norm_inv, mul_comm 2]
+  gcongr
+  rw [inv_le_comm₀ (by linarith) two_pos]
+  linarith
+
+end TauCeti
+
 namespace Complex
 
 /-- A weighted exponential Euler factor `z ↦ 1 - a * q ^ (-z)` with `q ≠ 0` is entire. -/
@@ -115,23 +138,12 @@ theorem norm_inv_one_sub_natCast_cpow_neg_sub_one_le {N : ℕ} (hN : N ≠ 1) {s
     (hs : 1 ≤ s.re) : ‖(1 - (N : ℂ) ^ (-s))⁻¹ - 1‖ ≤ 2 * (N : ℝ) ^ (-s.re) := by
   have hnorm : ‖(N : ℂ) ^ (-s)‖ = (N : ℝ) ^ (-s.re) :=
     norm_natCast_cpow_of_re_ne_zero N (by rw [neg_re]; linarith)
-  have hhalf : ‖(N : ℂ) ^ (-s)‖ ≤ 1 / 2 := by
-    rw [hnorm]
-    rcases eq_or_ne N 0 with rfl | hN0
-    · rw [Nat.cast_zero, Real.zero_rpow (by linarith)]
-      norm_num
-    exact Real.rpow_neg_le_half (by norm_cast; omega) hs
-  have hden : (1 / 2 : ℝ) ≤ ‖1 - (N : ℂ) ^ (-s)‖ := by
-    have ht := norm_sub_norm_le (1 : ℂ) ((N : ℂ) ^ (-s))
-    rw [norm_one] at ht
-    linarith
-  have hne : 1 - (N : ℂ) ^ (-s) ≠ 0 := norm_pos_iff.mp (by linarith)
-  have hfactor : (1 - (N : ℂ) ^ (-s))⁻¹ - 1 = (N : ℂ) ^ (-s) * (1 - (N : ℂ) ^ (-s))⁻¹ := by
-    field_simp
-    ring
-  rw [hfactor, norm_mul, norm_inv, ← hnorm, mul_comm 2]
-  gcongr
-  rw [inv_le_comm₀ (by linarith) two_pos]
-  linarith
+  rw [← hnorm]
+  refine TauCeti.norm_inv_one_sub_sub_one_le ?_
+  rw [hnorm]
+  rcases eq_or_ne N 0 with rfl | hN0
+  · rw [Nat.cast_zero, Real.zero_rpow (by linarith)]
+    norm_num
+  exact Real.rpow_neg_le_half (by norm_cast; omega) hs
 
 end Complex
