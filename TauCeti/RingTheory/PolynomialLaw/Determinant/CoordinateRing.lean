@@ -149,6 +149,7 @@ theorem algHomEquiv_symm_apply_ground_gamma
 
 /-- Algebra maps out of `Z_A(R, d)` to a commutative algebra agree if their compositions with the
 universal law agree. -/
+@[ext 1200]
 theorem algHom_ext {φ ψ : CoordinateRing A R d →ₐ[A] B}
     (h : φ.toLinearMap.toPolynomialLaw.comp (gamma A R d) =
       ψ.toLinearMap.toPolynomialLaw.comp (gamma A R d)) : φ = ψ :=
@@ -201,6 +202,24 @@ theorem algHomEquivDeterminant_symm_apply_ground_gamma (D : Determinant A R d) (
   rw [← D.ground_toLaw]
   exact algHomEquiv_symm_apply_ground_gamma _ x
 
+/-- In degree one, the algebra map `Z_A(R, 1) → B` classifying an algebra map `f : R → B`,
+composed with the universal law, is the law of `f`. -/
+theorem algHomEquiv_symm_algHomEquiv_comp_gamma (f : R →ₐ[A] B) :
+    ((algHomEquiv A R 1 B).symm
+        (PolynomialLaw.algHomEquiv A R B f)).toLinearMap.toPolynomialLaw.comp (gamma A R 1) =
+      f.toLinearMap.toPolynomialLaw := by
+  rw [algHomEquiv_symm_comp_gamma, PolynomialLaw.coe_algHomEquiv_apply]
+
+/-- The algebra map `R^ab → Z_A(R, 1)` induced by `x ↦ γ_1(x)`, composed with the quotient map
+`R → R^ab`, is the universal law of `Z_A(R, 1)`. -/
+theorem commRelAlgHomEquiv_symm_toAlgHom_comp_mkAlgHom :
+    ((commRelAlgHomEquiv R A _).symm (isHomogeneousOfDegree_gamma.toAlgHom
+        isMultiplicative_gamma)).toLinearMap.toPolynomialLaw.comp
+      (RingQuot.mkAlgHom A (commRel R)).toLinearMap.toPolynomialLaw = gamma A R 1 := by
+  rw [← LinearMap.toPolynomialLaw_comp, ← AlgHom.comp_toLinearMap,
+    commRelAlgHomEquiv_symm_comp_mkAlgHom,
+    PolynomialLaw.IsHomogeneousOfDegree.toPolynomialLaw_toAlgHom]
+
 variable (A R) in
 /-- In degree one the determinant coordinate ring is the abelianization of `R`:
 `Z_A(R, 1) ≅ R^ab`, sending the class of `γ_1(x)` to the class of `x`. -/
@@ -212,14 +231,9 @@ def dimOneAlgEquiv : CoordinateRing A R 1 ≃ₐ[A] RingQuot (commRel R) :=
       (isHomogeneousOfDegree_gamma.toAlgHom isMultiplicative_gamma))
     (RingQuot.ringQuot_ext' A _ _ <| AlgHom.ext fun x ↦ by simp)
     (algHom_ext <| by
-      -- The first map composed with `γ_1` is the law of the quotient map `R → R^ab`, and the
-      -- second map composed with the quotient map is the algebra map `x ↦ γ_1(x)`.
       rw [AlgHom.comp_toLinearMap, LinearMap.toPolynomialLaw_comp, ← PolynomialLaw.comp_assoc,
-        algHomEquiv_symm_comp_gamma, PolynomialLaw.coe_algHomEquiv_apply,
-        ← LinearMap.toPolynomialLaw_comp, ← AlgHom.comp_toLinearMap,
-        commRelAlgHomEquiv_symm_comp_mkAlgHom,
-        PolynomialLaw.IsHomogeneousOfDegree.toPolynomialLaw_toAlgHom, AlgHom.toLinearMap_id,
-        LinearMap.toPolynomialLaw_id, PolynomialLaw.id_comp])
+        algHomEquiv_symm_algHomEquiv_comp_gamma, commRelAlgHomEquiv_symm_toAlgHom_comp_mkAlgHom,
+        AlgHom.toLinearMap_id, LinearMap.toPolynomialLaw_id, PolynomialLaw.id_comp])
 
 /-- The isomorphism `Z_A(R, 1) ≅ R^ab` sends the class of `γ_1(x)` to the class of `x`. -/
 @[simp]
