@@ -9,7 +9,9 @@ public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Pregluing
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.End.Model
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Gluing
 public import TauCeti.Geometry.Symplectic.Floer.Pregluing.Linearization
+import TauCeti.Analysis.Calculus.PeriodicDeriv
 import TauCeti.MeasureTheory.Function.Holder
+import TauCeti.Topology.UniformSpace.UniformConvergence.Periodic
 
 /-!
 # Uniformly bounded right inverses along the pre-glued pair of pants
@@ -95,12 +97,11 @@ private theorem tendstoUniformly_of_forall_mem_Icc {E : Type*} [SeminormedAddCom
     {l : Filter ℝ} {c : ℝ → ℝ} (hc : Tendsto c l (𝓝 0))
     (h : ∀ᶠ s in l, ∀ t ∈ Icc (0 : ℝ) 1, ‖f s t - g t‖ ≤ c s) :
     TendstoUniformly f g l := by
-  refine Metric.tendstoUniformly_iff.2 fun ε hε ↦ ?_
-  filter_upwards [h, (tendsto_order.1 hc).2 ε hε] with s hs hcs t
-  have hfract (φ : ℝ → E) (hφ : Periodic φ 1) : φ t = φ (Int.fract t) := by
-    rw [Int.fract, ← mul_one (⌊t⌋ : ℝ), hφ.sub_int_mul_eq]
-  rw [dist_comm, dist_eq_norm, hfract _ (hf s), hfract _ hg]
-  exact (hs _ ⟨Int.fract_nonneg t, (Int.fract_lt_one t).le⟩).trans_lt hcs
+  refine Periodic.tendstoUniformly_of_tendstoUniformlyOn_Icc hf hg one_pos
+    (Metric.tendstoUniformlyOn_iff.2 fun ε hε ↦ ?_)
+  filter_upwards [h, (tendsto_order.1 hc).2 ε hε] with s hs hcs t ht
+  rw [dist_comm, dist_eq_norm]
+  exact (hs t ht).trans_lt hcs
 
 omit [FiniteDimensional ℝ V] in
 /-- The leading coefficients of two first-order coefficient fields differ by at most the
@@ -321,17 +322,6 @@ private theorem tendstoUniformlyOn_endModelRotation_comp_floerJetCoeff (ω : Sym
           (mul_le_mul hδ.le hg (norm_nonneg _) hη.le)
     _ < ε := by linarith
 
-/-- For the datum `K = H_t dt`, the Floer operator along the translate `g(· - a, ·)` at `ζ` is that
-along `g` at `ζ - (a, 0)`. -/
-private theorem floerOperator_comp_sub_eq (ω : SymplecticForm V) (J : ℝ → V → V →L[ℝ] V)
-    (H : ℝ → V → ℝ) (g : ℝ × ℝ → V) (a : ℝ) (ζ : ℝ × ℝ) :
-    ω.floerOperator (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) (fun y ↦ g (y - (a, 0))) ζ =
-      ω.floerOperator (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) g (ζ - (a, 0)) := by
-  have hg : (fun y ↦ g (y - (a, 0))) = fun y ↦ g (y + (-a, 0)) :=
-    funext fun y ↦ by rw [sub_eq_add_neg, Prod.neg_mk, neg_zero]
-  rw [hg, floerOperator_def, floerOperator_def, fderiv_comp_add_right]
-  simp [sub_eq_add_neg]
-
 /-- At a point `φ'_q(ζ)` of the end `q` with `ζ.1 ≥ 2`, where the structures are `J_q(t)` and the
 perturbation is the pair-of-pants perturbation, a solution `u` of the Floer equation gives a
 solution `u ∘ φ'_q` of the Floer equation of the end datum at `ζ`. -/
@@ -472,7 +462,7 @@ private theorem eventually_forall_mul_norm_floerOperator_preglueEnd_le (ω : Sym
     have h0 : ω.floerOperator (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap)
         (fun _ _ ↦ 0) (fun p ↦ positiveEndHamiltonian H q p.2)
         (preglueEnd q x u v R ∘ positiveEndChart q) (s, t) = 0 := by
-      rw [hW, floerOperator_comp_sub_eq ω (fun t y ↦ (Jq t y).toLinearMap.toContinuousLinearMap)
+      rw [hW, floerOperator_comp_sub ω (fun t y ↦ (Jq t y).toLinearMap.toContinuousLinearMap)
         (positiveEndHamiltonian H q), ω.floerOperator_preglue_of_one_lt
         (fun t y ↦ (Jq t y).toLinearMap.toContinuousLinearMap) (positiveEndHamiltonian H q) x
         (u ∘ positiveEndChart q) v R (by simp only [Prod.fst_sub]; linarith)]
@@ -807,12 +797,8 @@ private theorem tendstoUniformly_of_exp_bounds (ω : SymplecticForm V)
       (ω.hamiltonianVectorField (positiveEndHamiltonian H q t) (x t))) 1 := fun t ↦ by
     simp only [hH'p t, hxp t]
   have hdper {f : ℝ × ℝ → V} (hf : ∀ s, Periodic (fun t ↦ f (s, t)) 1) (s : ℝ) :
-      Periodic (fun t ↦ fderiv ℝ f (s, t)) 1 := fun t ↦ by
-    have hfun : (fun y ↦ f (y + (0, 1))) = f := funext fun y ↦ by
-      rw [show y + (0, 1) = (y.1, y.2 + 1) by simp [Prod.ext_iff]]
-      exact hf y.1 y.2
-    beta_reduce
-    rw [show ((s, t + 1) : ℝ × ℝ) = (s, t) + (0, 1) by simp, ← fderiv_comp_add_right, hfun]
+      Periodic (fun t ↦ fderiv ℝ f (s, t)) 1 :=
+    fun t ↦ fderiv_add_snd_of_periodic_snd (fun s t ↦ hf s t) s t
   have hUp : ∀ s, Periodic (fun t ↦ (u ∘ positiveEndChart q) (s, t)) 1 := fun s t ↦ by
     simp only [Function.comp_apply, positiveEndChart_add_one]
   have hUx := tendstoUniformly_of_forall_mem_Icc hUp hxp hctop hux'
