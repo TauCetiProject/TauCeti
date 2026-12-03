@@ -59,6 +59,14 @@ For the differential symbol of order `m`:
   nonvanishing of the geometric top-order symbol `∑ bᵢ ∏ⱼ ⟪ξ, vᵢⱼ⟫`;
 * `TauCeti.ClassicalSymbol.hasCompactSpatialSupport_toSymbol_ofDifferentialSymbol`: compactly
   supported coefficients give a symbol with compact spatial support;
+* `TauCeti.ClassicalSymbol.isUniform_toSymbol_ofDifferentialSymbol`: coefficients whose derivatives
+  of every order are bounded give a symbol whose estimates hold uniformly in the position, so the
+  operator belongs to the uniform calculus on all of `ℝⁿ`; its action on `H^{r,p}` is identified in
+  `TauCeti.Analysis.Pseudodifferential.Lp.Differential`;
+* `TauCeti.ClassicalSymbol.exists_isUniformlyEllipticAbove_toSymbol_ofDifferentialSymbol`: if the
+  top-order part is invertible at unit frequencies with an inverse bounded uniformly in the
+  position, and the lower-order coefficients are bounded, the symbol is uniformly elliptic above
+  some radius;
 * `TauCeti.ClassicalSymbol.toDistr_quantizeSobolev_ofDifferentialSymbol`: for scalar coefficients
   of temperate growth whose symbol has compact spatial support, the extension of the quantization
   to the Bessel-potential space `H^r` is the differential operator acting on tempered
@@ -313,6 +321,164 @@ theorem hasCompactSpatialSupport_toSymbol_ofDifferentialSymbol
   rw [coefficient_toSymbol_ofDifferentialSymbol, differentialSymbol_def]
   refine Finset.sum_eq_zero fun i hi ↦ ?_
   rw [image_eq_zero_of_notMem_tsupport fun h ↦ hx (Set.mem_biUnion hi h), smul_zero]
+
+/-- The frequency polynomial `∏ⱼ i ⟪ξ, vⱼ⟫`, acting by scalars on `V`, is the coefficient of a
+symbol of order `k` with estimates uniform in the position: the product, under composition, of
+`k` multiples of the frequency coordinates `TauCeti.Symbol.ofInner`. -/
+private theorem exists_isUniform_coefficient_eq_prod_smul_id {k : ℕ}
+    (w : Fin k → CoordinateSpace n) :
+    ∃ Q : Symbol n V V k, Q.IsUniform ∧ ∀ p,
+      Q.coefficient p = (∏ j, (Complex.I * (⟪p.2, w j⟫ : ℂ))) • ContinuousLinearMap.id ℂ V := by
+  induction k with
+  | zero =>
+    exact ⟨Symbol.inclusion (by simp) (Symbol.const (ContinuousLinearMap.id ℂ V)),
+      (Symbol.isUniform_const _).inclusion _, fun p ↦ by simp⟩
+  | succ k ih =>
+    obtain ⟨Q, hQ, hQc⟩ := ih fun j ↦ w j.succ
+    refine ⟨Symbol.inclusion (by push_cast; linarith)
+      ((Complex.I • Symbol.ofInner (w 0)).comp Q),
+      (((Symbol.isUniform_ofInner (w 0)).smul Complex.I).comp hQ).inclusion _, fun p ↦ ?_⟩
+    simp only [Symbol.coefficient_inclusion, Symbol.coefficient_comp, Symbol.coefficient_smul,
+      Pi.smul_apply, Symbol.coefficient_ofInner, hQc, ContinuousLinearMap.smul_comp,
+      ContinuousLinearMap.comp_smul, ContinuousLinearMap.id_comp, Fin.prod_univ_succ]
+    rw [smul_smul, smul_smul]
+    ring_nf
+
+/-- **Coefficients with bounded derivatives give uniform symbols.** If every coordinate
+derivative of each coefficient `bᵢ` is bounded on `ℝⁿ`, the classical symbol of
+`u ↦ ∑ i ∈ s, bᵢ(x) (∂^{vᵢ} u)(x)` satisfies its estimates uniformly in the position, so its
+quantization belongs to the uniform calculus on all of `ℝⁿ`. Compactly supported coefficients are
+the special case `TauCeti.ClassicalSymbol.hasCompactSpatialSupport_toSymbol_ofDifferentialSymbol`
+together with `TauCeti.Symbol.HasCompactSpatialSupport.isUniform`. -/
+theorem isUniform_toSymbol_ofDifferentialSymbol
+    (hbd : ∀ i ∈ s, ∀ α : List (Fin n), ∃ C, ∀ x, ‖coordinateDeriv α (b i) x‖ ≤ C) :
+    (ofDifferentialSymbol m s v b hb hk).toSymbol.IsUniform := by
+  -- The summand `i` is multiplication by `bᵢ`, of order `0`, composed with the frequency
+  -- polynomial `∏ⱼ i ⟪ξ, vᵢⱼ⟫` of order `k i ≤ m`; both are uniform.
+  have hsummand (i : ι) (hi : i ∈ s) : ∃ S : Symbol n V W m, S.IsUniform ∧ ∀ p,
+      S.coefficient p = (∏ j, (Complex.I * (⟪p.2, v i j⟫ : ℂ))) • b i p.1 := by
+    obtain ⟨Q, hQ, hQc⟩ := exists_isUniform_coefficient_eq_prod_smul_id (V := V) (v i)
+    have hki : (k i : ℝ) ≤ m := mod_cast hk i hi
+    refine ⟨Symbol.inclusion (by linarith) ((Symbol.ofSpatial (b i) (hb i hi)).comp Q),
+      (((Symbol.isUniform_ofSpatial_iff (hb i hi)).2 (hbd i hi)).comp hQ).inclusion _,
+      fun p ↦ ?_⟩
+    simp [hQc]
+  choose! S hS hSc using hsummand
+  have hsum : (ofDifferentialSymbol m s v b hb hk).toSymbol = ∑ i ∈ s, S i :=
+    Symbol.ext <| funext fun p ↦ by
+      rw [coefficient_toSymbol_ofDifferentialSymbol, Symbol.coefficient_sum, Finset.sum_apply,
+        differentialSymbol_def]
+      exact Finset.sum_congr rfl fun i hi ↦ (hSc i hi p).symm
+  rw [hsum]
+  exact Symbol.IsUniform.sum hS
+
+/-- On frequencies of norm at least `1`, the weight `|ξ|^(-m)` is at most `2^(m/2) ⟨ξ⟩^(-m)`. -/
+private theorem inv_norm_pow_le_rpow_weight {ξ : CoordinateSpace n} (hξ : 1 ≤ ‖ξ‖) :
+    (‖ξ‖ ^ m)⁻¹ ≤ 2 ^ ((m : ℝ) / 2) * (1 + ‖ξ‖ ^ 2) ^ (-(m : ℝ) / 2) := by
+  have h : (1 + ‖ξ‖ ^ 2) ^ ((m : ℝ) / 2) ≤ 2 ^ ((m : ℝ) / 2) * ‖ξ‖ ^ m :=
+    calc (1 + ‖ξ‖ ^ 2) ^ ((m : ℝ) / 2) ≤ (2 * ‖ξ‖ ^ 2) ^ ((m : ℝ) / 2) :=
+          Real.rpow_le_rpow (by positivity) (by nlinarith) (by positivity)
+      _ = 2 ^ ((m : ℝ) / 2) * ‖ξ‖ ^ m := by
+          rw [Real.mul_rpow (by norm_num) (by positivity), ← Real.rpow_natCast ‖ξ‖ 2,
+            ← Real.rpow_mul (norm_nonneg _), ← Real.rpow_natCast ‖ξ‖ m]
+          congr 2
+          push_cast
+          ring
+  rw [neg_div, Real.rpow_neg (by positivity), ← div_eq_mul_inv,
+    le_div_iff₀ (Real.rpow_pos_of_pos (by positivity) _)]
+  calc (‖ξ‖ ^ m)⁻¹ * (1 + ‖ξ‖ ^ 2) ^ ((m : ℝ) / 2)
+      ≤ (‖ξ‖ ^ m)⁻¹ * (2 ^ ((m : ℝ) / 2) * ‖ξ‖ ^ m) := by gcongr
+    _ = 2 ^ ((m : ℝ) / 2) := by field_simp
+
+/-- A power `‖ξ‖ ^ j` with `j < m` is at most the weight `⟨ξ⟩^(m - 1)`. -/
+private theorem norm_pow_le_rpow_weight_sub_one {j : ℕ} (hj : j < m) (ξ : CoordinateSpace n) :
+    ‖ξ‖ ^ j ≤ (1 + ‖ξ‖ ^ 2) ^ (((m : ℝ) - 1) / 2) := by
+  calc ‖ξ‖ ^ j = (‖ξ‖ ^ 2) ^ ((j : ℝ) / 2) := by
+        rw [← Real.rpow_natCast ‖ξ‖ 2, ← Real.rpow_mul (norm_nonneg _), ← Real.rpow_natCast]
+        congr 1
+        push_cast
+        ring
+    _ ≤ (1 + ‖ξ‖ ^ 2) ^ ((j : ℝ) / 2) :=
+        Real.rpow_le_rpow (by positivity) (by linarith) (by positivity)
+    _ ≤ (1 + ‖ξ‖ ^ 2) ^ (((m : ℝ) - 1) / 2) :=
+        rpow_weight_le_rpow_weight ξ (by
+          have : (j : ℝ) + 1 ≤ m := mod_cast hj
+          linarith)
+
+/-- **The inverse of a homogeneous top-order part.** If the top-order part
+`σ(x, ξ) = ∑_{k i = m} (∏ⱼ i ⟪ξ, vᵢⱼ⟫) bᵢ(x)` of a differential operator of order `m` is
+invertible at the unit frequencies with `‖σ(x, ξ)⁻¹‖ ≤ C₀`, then by homogeneity it is invertible at
+every frequency of norm at least `1`, with `‖σ(x, ξ)⁻¹‖ ≤ 2^(m/2) C₀ ⟨ξ⟩^(-m)`. -/
+private theorem isInvertible_and_norm_inverse_differentialSymbol_le (x : CoordinateSpace n)
+    {C₀ : ℝ}
+    (hC₀ : ∀ x ξ, ‖ξ‖ = 1 → (differentialSymbol {i ∈ s | k i = m} v b (x, ξ)).IsInvertible ∧
+      ‖(differentialSymbol {i ∈ s | k i = m} v b (x, ξ)).inverse‖ ≤ C₀)
+    {ξ : CoordinateSpace n} (hξ : 1 ≤ ‖ξ‖) :
+    (differentialSymbol {i ∈ s | k i = m} v b (x, ξ)).IsInvertible ∧
+      ‖(differentialSymbol {i ∈ s | k i = m} v b (x, ξ)).inverse‖ ≤
+        2 ^ ((m : ℝ) / 2) * C₀ * (1 + ‖ξ‖ ^ 2) ^ (-(m : ℝ) / 2) := by
+  set σ := differentialSymbol {i ∈ s | k i = m} v b
+  have hξ0 : ‖ξ‖ ≠ 0 := by positivity
+  have hη : ‖‖ξ‖⁻¹ • ξ‖ = 1 := by
+    rw [norm_smul, norm_inv, norm_norm, inv_mul_cancel₀ hξ0]
+  have hscale : σ (x, ξ) = ‖ξ‖ ^ m • σ (x, ‖ξ‖⁻¹ • ξ) := by
+    rw [← differentialSymbol_smul_snd _ v b fun i hi ↦ (Finset.mem_filter.1 hi).2,
+      smul_smul, mul_inv_cancel₀ hξ0, one_smul]
+  obtain ⟨hinv, hle⟩ := hC₀ x _ hη
+  refine ⟨hscale ▸ (ContinuousLinearMap.isInvertible_smul_iff_of_isScalarTower
+    (pow_ne_zero m hξ0)).2 hinv, ?_⟩
+  rw [hscale, ContinuousLinearMap.inverse_smul_of_isScalarTower, norm_smul, norm_inv,
+    norm_pow, norm_norm]
+  have hC₀0 : 0 ≤ C₀ := (norm_nonneg _).trans hle
+  calc (‖ξ‖ ^ m)⁻¹ * ‖(σ (x, ‖ξ‖⁻¹ • ξ)).inverse‖ ≤ (‖ξ‖ ^ m)⁻¹ * C₀ := by gcongr
+    _ ≤ 2 ^ ((m : ℝ) / 2) * (1 + ‖ξ‖ ^ 2) ^ (-(m : ℝ) / 2) * C₀ :=
+        mul_le_mul_of_nonneg_right (inv_norm_pow_le_rpow_weight m hξ) hC₀0
+    _ = 2 ^ ((m : ℝ) / 2) * C₀ * (1 + ‖ξ‖ ^ 2) ^ (-(m : ℝ) / 2) := by ring
+
+/-- **Uniformly elliptic differential operators.** Suppose that the top-order part
+`σ(x, ξ) = ∑_{k i = m} (∏ⱼ i ⟪ξ, vᵢⱼ⟫) bᵢ(x)` of a differential operator of order `m` is
+invertible at every position and every unit frequency, with `‖σ(x, ξ)⁻¹‖ ≤ C₀` uniformly, and that
+the coefficients of its summands of lower order are bounded. Then its classical symbol is uniformly
+elliptic above some radius: the full symbol `a(x, ξ)` is invertible with
+`‖a(x, ξ)⁻¹‖ ≤ C ⟨ξ⟩^(-m)` for all positions and all frequencies of norm at least that radius. -/
+theorem exists_isUniformlyEllipticAbove_toSymbol_ofDifferentialSymbol [CompleteSpace V]
+    (hbd : ∀ i ∈ s, k i < m → ∃ C, ∀ x, ‖b i x‖ ≤ C)
+    (hσ : ∃ C₀, ∀ x ξ, ‖ξ‖ = 1 →
+      (differentialSymbol {i ∈ s | k i = m} v b (x, ξ)).IsInvertible ∧
+        ‖(differentialSymbol {i ∈ s | k i = m} v b (x, ξ)).inverse‖ ≤ C₀) :
+    ∃ R, (ofDifferentialSymbol m s v b hb hk).toSymbol.IsUniformlyEllipticAbove R := by
+  obtain ⟨C₀, hC₀⟩ := hσ
+  choose! B hB using hbd
+  set σ := differentialSymbol {i ∈ s | k i = m} v b
+  have hprin (x ξ : CoordinateSpace n) (hξ : 1 ≤ ‖ξ‖) :=
+    isInvertible_and_norm_inverse_differentialSymbol_le m s v b x hC₀ hξ
+  -- The summands of lower order are bounded by `C₁ ⟨ξ⟩^(m - 1)`, uniformly in the position.
+  set C₁ := ∑ i ∈ s with ¬k i = m, (∏ j, ‖v i j‖) * B i
+  have hrem (x ξ : CoordinateSpace n) :
+      ‖differentialSymbol s v b (x, ξ) - σ (x, ξ)‖ ≤ C₁ * (1 + ‖ξ‖ ^ 2) ^ (((m : ℝ) - 1) / 2) := by
+    have hsplit : differentialSymbol s v b (x, ξ) =
+        σ (x, ξ) + differentialSymbol {i ∈ s | ¬k i = m} v b (x, ξ) := by
+      simp only [σ, differentialSymbol_def]
+      exact (Finset.sum_filter_add_sum_filter_not s _ _).symm
+    rw [hsplit, add_sub_cancel_left]
+    refine (norm_differentialSymbol_le _ v b x ξ).trans ?_
+    rw [Finset.sum_mul]
+    refine Finset.sum_le_sum fun i hi ↦ ?_
+    obtain ⟨his, hki⟩ := Finset.mem_filter.1 hi
+    have hlt : k i < m := lt_of_le_of_ne (hk i his) hki
+    calc ‖ξ‖ ^ k i * (∏ j, ‖v i j‖) * ‖b i x‖
+        ≤ (1 + ‖ξ‖ ^ 2) ^ (((m : ℝ) - 1) / 2) * (∏ j, ‖v i j‖) * B i := by
+          gcongr
+          · exact norm_pow_le_rpow_weight_sub_one m hlt ξ
+          · exact hB i his hlt x
+      _ = (∏ j, ‖v i j‖) * B i * (1 + ‖ξ‖ ^ 2) ^ (((m : ℝ) - 1) / 2) := by ring
+  -- Far enough out, the lower-order summands are a small perturbation of the top-order part.
+  refine ⟨max 1 (2 * (2 ^ ((m : ℝ) / 2) * C₀) * C₁), Symbol.isUniformlyEllipticAbove_iff.2
+    ⟨2 * (2 ^ ((m : ℝ) / 2) * C₀), fun x ξ hξ ↦ ?_⟩⟩
+  have h1 : 1 ≤ ‖ξ‖ := (le_max_left _ _).trans hξ
+  rw [coefficient_toSymbol_ofDifferentialSymbol]
+  exact Symbol.isInvertible_and_norm_inverse_le_of_norm_sub_le (hprin x ξ h1).1
+    (lt_max_of_lt_left one_pos) (le_max_right _ _) hξ (hprin x ξ h1).2 (hrem x ξ)
 
 section Sobolev
 
