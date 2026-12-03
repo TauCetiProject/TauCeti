@@ -25,6 +25,7 @@ of the graph of `(i, g)`. Localizing `M` and `C` at `Submonoid.powers r` gives t
 
 ## Main results
 
+* `TauCeti.map_pow_smul_of_map_smul`: a map commuting with `r • ·` commutes with `r ^ d • ·`.
 * `TauCeti.eq_zero_of_comp_eq_zero_of_saturated_dense`: additive density vanishing on `M →+ C`.
 * `TauCeti.ext_of_comp_eq_of_saturated_dense`: uniqueness of `S`-linear extensions `M →ₗ[S] C`.
 * `TauCeti.existsUnique_linearMap_comp_eq_of_saturated_dense`: unique extension `M →ₗ[S] C`.
@@ -48,6 +49,14 @@ open scoped Pointwise
 
 namespace TauCeti
 
+/-- A map commuting with scalar multiplication by `r` commutes with scalar multiplication by
+`r ^ d` for every `d : ℕ`. -/
+theorem map_pow_smul_of_map_smul {S M N : Type*} [Monoid S] [MulAction S M] [MulAction S N]
+    {r : S} {f : M → N} (hf : ∀ x : M, f (r • x) = r • f x) (d : ℕ) (x : M) :
+    f (r ^ d • x) = r ^ d • f x := by
+  simpa only [smul_iterate_apply] using
+    Function.Semiconj.iterate_right (f := f) (ga := (r • ·)) (gb := (r • ·)) hf d x
+
 variable {S A M C : Type*} [CommRing S] [AddCommGroup A] [Module S A]
   [AddCommGroup M] [Module S M] [AddCommGroup C] [Module S C]
 
@@ -62,12 +71,8 @@ theorem eq_zero_of_comp_eq_zero_of_saturated_dense {r : S} [IsHausdorff (Ideal.s
   have hmem : ∀ (n : ℕ) (y : M), G y ∈ (Ideal.span {r} ^ n • ⊤ : Submodule S C) :=
     Nat.rec (fun _ ↦ by simp) fun n ih y ↦ by
       obtain ⟨d, a, w, haw⟩ := hdense y
-      have hG_pow : G (r ^ d • (y - r • w)) = r ^ d • G (y - r • w) := by
-        simpa only [smul_iterate_apply] using
-          Function.Semiconj.iterate_right (f := G) (ga := (r • ·)) (gb := (r • ·)) hG_smul d
-            (y - r • w)
       have h0 : r ^ d • (G y - r • G w) = 0 := by
-        rw [← hG_smul, ← map_sub, ← hG_pow, ← haw, hGi]
+        rw [← hG_smul, ← map_sub, ← map_pow_smul_of_map_smul hG_smul, ← haw, hGi]
       rw [sub_eq_zero.mp ((hr.pow d) (h0.trans (smul_zero _).symm)), pow_succ', mul_smul]
       exact smul_mem_smul (Ideal.subset_span rfl) (ih w)
   exact AddMonoidHom.ext fun y ↦
@@ -150,21 +155,18 @@ theorem eq_zero_of_mapsTo_range_of_comp_eq_zero_of_saturated_dense {r : S} (lM :
     H = 0 := by
   have hlC_inj : Function.Injective lC := injective_of_isSMulRegular lC hr
   choose f hf using fun y : M ↦ hmaps ⟨y, rfl⟩
-  let H₀ : M →+ C := ⟨⟨f, hlC_inj (by rw [hf, map_zero, map_zero, map_zero])⟩,
-    fun x y ↦ hlC_inj (by rw [hf, map_add, map_add, map_add, hf, hf])⟩
+  let H₀ : M →+ C := AddMonoidHom.mk' f fun x y ↦
+    hlC_inj (by rw [hf, map_add, map_add, map_add, hf, hf])
   have hH₀ : H₀ = 0 := TauCeti.eq_zero_of_comp_eq_zero_of_saturated_dense hr hdense (G := H₀)
     (fun x ↦ hlC_inj (by simpa [H₀, hf] using hH_smul (lM x)))
     (fun a ↦ hlC_inj (by simpa [H₀, hf] using hHi a))
   ext x; obtain ⟨⟨y, s⟩, hx⟩ := surj (.powers r) lM x
   obtain ⟨d, hd⟩ := (Submonoid.mem_powers_iff (s : S) r).mp s.property
   simp only [Submonoid.smul_def, ← hd] at hx
-  have hH_pow : H (r ^ d • x) = r ^ d • H x := by
-    simpa only [smul_iterate_apply] using
-      Function.Semiconj.iterate_right (f := H) (ga := (r • ·)) (gb := (r • ·)) hH_smul d x
   have h0 : s • H x = 0 := by
     rw [Submonoid.smul_def, ← hd]
     have hfx : f y = 0 := DFunLike.congr_fun hH₀ y
-    rw [← hH_pow, hx, ← hf, hfx, map_zero]
+    rw [← TauCeti.map_pow_smul_of_map_smul hH_smul, hx, ← hf, hfx, map_zero]
   exact smul_injective (S := .powers r) lC s (h0.trans (smul_zero _).symm)
 
 /-- Under the hypotheses of `TauCeti.existsUnique_linearMap_comp_eq_of_saturated_dense`, `g` extends
