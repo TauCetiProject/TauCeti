@@ -9,11 +9,11 @@ public import TauCeti.NumberTheory.AddCharacter.LiftTrace
 public import TauCeti.NumberTheory.KloostermanSum.Basic
 public import TauCeti.NumberTheory.LSeries.MonicPolynomial
 public import TauCeti.NumberTheory.MulChar.LiftNorm
-import Mathlib.RingTheory.Norm.Transitivity
 import Mathlib.RingTheory.Trace.Basic
 import TauCeti.FieldTheory.IntermediateField.Adjoin.Inv
 import TauCeti.FieldTheory.Minpoly.Inv
 import TauCeti.NumberTheory.MulChar.Basic
+import TauCeti.RingTheory.Norm.Minpoly
 
 /-!
 # The `L`-polynomial of a Kloosterman sum and the lifting relation
@@ -78,8 +78,6 @@ Combined with a uniform point-count bound, this is the route to Weil's bound
 public section
 
 open Finset Polynomial
-
-open scoped IntermediateField
 
 namespace MulChar
 
@@ -308,30 +306,20 @@ theorem extensionSum_kloostermanWeight {F : Type*} [Field F] (E : Type*) [Field 
   rw [← (χ.liftNorm E).sum_mul_eq_sum_units fun x ↦
       ψ.liftTrace E (algebraMap F E a * x + algebraMap F E b * x⁻¹)]
   refine Finset.sum_congr rfl fun α _ ↦ ?_
-  have hα : IsIntegral F α := .of_finite F α
   let P := minpoly F α
-  let pb := IntermediateField.adjoin.powerBasis hα
-  have hdegpos : 0 < P.natDegree := minpoly.natDegree_pos hα
-  have hdiv : Module.finrank F E / P.natDegree = Module.finrank F⟮α⟯ E := by
-    rw [← Module.finrank_mul_finrank F F⟮α⟯ E, IntermediateField.adjoin.finrank hα,
-      Nat.mul_div_cancel_left _ hdegpos]
-  have hnorm : Algebra.norm F α =
-      ((-1) ^ P.natDegree * P.coeff 0) ^ (Module.finrank F E / P.natDegree) := by
-    rw [Algebra.norm_eq_norm_adjoin F α, ← IntermediateField.adjoin.powerBasis_gen hα,
-      Algebra.PowerBasis.norm_gen_eq_coeff_zero_minpoly pb,
-      IntermediateField.adjoin.powerBasis_dim hα,
-      IntermediateField.adjoin.powerBasis_gen hα, IntermediateField.minpoly_gen F α, hdiv]
   -- `Tr(α⁻¹)` is read off from `minpoly F α⁻¹`, whose second coefficient is `P'(0) / P(0)`.
   have htrace : Algebra.trace F E (algebraMap F E a * α + algebraMap F E b * α⁻¹) =
       (Module.finrank F E / P.natDegree) •
         (-(a * P.nextCoeff) - b * (P.coeff 1 / P.coeff 0)) := by
     rw [map_add, ← Algebra.smul_def, ← Algebra.smul_def, map_smul, map_smul,
       trace_eq_finrank_mul_minpoly_nextCoeff F α, trace_eq_finrank_mul_minpoly_nextCoeff F α⁻¹,
-      TauCeti.IntermediateField.adjoin_simple_inv, TauCeti.minpoly.nextCoeff_inv, ← hdiv,
+      TauCeti.IntermediateField.adjoin_simple_inv, TauCeti.minpoly.nextCoeff_inv,
+      ← IntermediateField.finrank_div_natDegree_minpoly,
       smul_eq_mul, smul_eq_mul, nsmul_eq_mul]
     ring
   rw [MulChar.kloostermanWeight_apply, mul_pow, ← map_pow, ← AddChar.map_nsmul_eq_pow,
-    ← hnorm, ← htrace, MulChar.liftNorm_apply, AddChar.liftTrace_apply]
+    ← Algebra.norm_eq_coeff_zero_minpoly_pow, ← htrace, MulChar.liftNorm_apply,
+    AddChar.liftTrace_apply]
 
 /-- **The lifting relation for Kloosterman sums.** Let `ψ` be a nontrivial additive character
 with values in an integral domain, `(a, b) ≠ (0, 0)`, and let `ω₁, ω₂` be the reciprocal roots of
