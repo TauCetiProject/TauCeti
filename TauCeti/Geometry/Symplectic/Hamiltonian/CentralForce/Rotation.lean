@@ -287,10 +287,9 @@ nonzero position is the identity. -/
 theorem stabilizer_circle_puncturedPhaseSpace_eq_bot (x : puncturedPhaseSpace ℂ) :
     MulAction.stabilizer Circle x = ⊥ := by
   refine (Subgroup.eq_bot_iff_forall _).2 fun z hz ↦ ?_
-  have h : (z : ℂ) * (x : ℂ × ℂ).1 = (x : ℂ × ℂ).1 :=
-    congrArg (fun y : puncturedPhaseSpace ℂ ↦ (y : ℂ × ℂ).1) (MulAction.mem_stabilizer_iff.1 hz)
-  exact Circle.coe_inj.1 (mul_right_cancel₀ (mem_puncturedPhaseSpace.1 x.property)
-    (h.trans (one_mul _).symm))
+  have hx : (x : ℂ × ℂ) ≠ 0 := fun h ↦ mem_puncturedPhaseSpace.1 x.property (congrArg Prod.fst h)
+  rw [← Subgroup.mem_bot, ← stabilizer_circle_eq_bot_of_ne_zero hx, MulAction.mem_stabilizer_iff]
+  exact congrArg Subtype.val (MulAction.mem_stabilizer_iff.1 hz)
 
 /-- **The rotation orbits are the common levels of `(r, p_r, L)`.** Two states of the punctured
 planar phase space differ by a rotation exactly when they have the same radius, radial momentum

@@ -80,7 +80,11 @@ theorem imCircleLieAlgebra_apply (ξ : GroupLieAlgebra (𝓡 1) Circle) :
 image under `ι_*` is `i`. -/
 theorem imCircleLieAlgebra_mfderiv_circleExp :
     imCircleLieAlgebra (mfderiv 𝓘(ℝ) (𝓡 1) Circle.exp 0 (1 : ℝ)) = 1 :=
-  (congrArg Complex.im mvfderiv_coe_mfderiv_circleExp).trans Complex.I_im
+  -- `rw [imCircleLieAlgebra_apply]` fails here: the generator is typed as a tangent vector of
+  -- `ℝ` rather than as an element of `ℝ`, so the goal is not syntactically an application of the
+  -- lemma. Chaining the equations as terms applies them up to that definitional identification.
+  (imCircleLieAlgebra_apply _).trans <|
+    (congrArg Complex.im mvfderiv_coe_mfderiv_circleExp).trans Complex.I_im
 
 /-- The functional `ξ ↦ Im (ι_* ξ)` on the Lie algebra of the circle is nonzero. -/
 theorem imCircleLieAlgebra_ne_zero : imCircleLieAlgebra ≠ 0 := fun h ↦ by

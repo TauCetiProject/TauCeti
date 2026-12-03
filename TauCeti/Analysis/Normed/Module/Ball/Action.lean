@@ -111,8 +111,8 @@ end Sphere
 
 /-- **The circle acts freely away from the origin.** In a complex vector space, a unit scalar
 fixing a nonzero vector is `1`. -/
-theorem stabilizer_circle_eq_bot_of_ne_zero {V : Type*} [AddCommGroup V] [Module ℂ V]
-    [NoZeroSMulDivisors ℂ V] {v : V} (hv : v ≠ 0) : MulAction.stabilizer Circle v = ⊥ := by
+theorem stabilizer_circle_eq_bot_of_ne_zero {V : Type*} [AddCommGroup V] [Module ℂ V] {v : V}
+    (hv : v ≠ 0) : MulAction.stabilizer Circle v = ⊥ := by
   refine (Subgroup.eq_bot_iff_forall _).2 fun g hg ↦ ?_
   have h : (g : ℂ) • v = (1 : ℂ) • v := by
     rw [one_smul, ← Circle.smul_def]
