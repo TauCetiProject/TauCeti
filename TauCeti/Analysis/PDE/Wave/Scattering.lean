@@ -6,8 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.Wave.HalfWave
-import TauCeti.Analysis.Sobolev.Homogeneous
-import TauCeti.Analysis.Sobolev.WeakDeriv.TemperedDistribution
 
 /-!
 # Fourier profiles for the wave equation
@@ -28,7 +26,7 @@ public section
 
 noncomputable section
 
-open scoped FourierTransform SchwartzMap LineDeriv TemperedDistribution
+open scoped FourierTransform SchwartzMap LineDeriv
 open MeasureTheory FourierTransform
 
 namespace TauCeti
@@ -91,34 +89,6 @@ theorem norm_waveProfile_one_sq_add_norm_waveProfile_neg_one_sq
   simp only [norm_waveProfile, Complex.ofReal_one, Complex.ofReal_neg, one_mul, neg_mul,
     neg_smul, ← sub_eq_add_neg, parallelogram_law_with_norm ℂ, hI]
 
-/-- For Schwartz displacement, the squared `L²` norm of `D f̂` is the sum of the squared
-`L²` norms of the directional derivatives along any orthonormal basis. -/
-theorem _root_.SchwartzMap.norm_sqrtNegLaplacianFourierToLp_sq
-    {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [CompleteSpace F]
-    {ι : Type*} [Fintype ι] (f : 𝓢(E, F))
-    (e : OrthonormalBasis ι ℝ E) :
-    ‖f.sqrtNegLaplacianFourierToLp‖ ^ 2 =
-      ∑ i, ‖(∂_{e i} f).toLp 2‖ ^ 2 := by
-  have hnorm : ‖f.sqrtNegLaplacianFourierToLp‖ₑ =
-      Lp.eHomogeneousSobolevNorm (f.toLp 2) 1 := by
-    rw [Lp.eNorm_def, Lp.eHomogeneousSobolevNorm_def, f.toLp_fourier_eq]
-    refine eLpNorm_congr_ae ?_
-    filter_upwards [f.coeFn_sqrtNegLaplacianFourierToLp, (𝓕 f).coeFn_toLp 2] with ξ hξ hF
-    rw [hξ, hF, Real.rpow_one, sqrtNegLaplacianSymbol_apply]
-  let d (i : ι) : Lp F 2 (volume : Measure E) := (∂_{e i} f).toLp 2
-  have hd (i : ι) : ∂_{e i} ((f.toLp 2 : Lp F 2 (volume : Measure E)) :
-      𝓢'(E, F)) = d i :=
-    lineDerivOp_toTemperedDistribution_eq_of_contDiff (f.smooth 1)
-      (f.coeFn_toLp 2) ((∂_{e i} f).coeFn_toLp 2)
-  have hs : Lp.eHomogeneousSobolevNorm (f.toLp 2) 1 ^ 2 = ∑ i, ‖d i‖ₑ ^ 2 := by
-    apply Lp.eHomogeneousSobolevNorm_one_sq e
-    exact hd
-  rw [← hnorm] at hs
-  have hreal := congrArg ENNReal.toReal hs
-  rw [ENNReal.toReal_pow, toReal_eNorm,
-    ENNReal.toReal_sum (fun i _ ↦ ENNReal.pow_ne_top (eNorm_ne_top (x := d i)))] at hreal
-  simpa only [ENNReal.toReal_pow, toReal_eNorm] using hreal
-
 /-- For Schwartz displacement and velocity, the combined squared profile norm is twice the sum
 of the squared gradient norm (summed over an orthonormal basis) and squared velocity norm. -/
 theorem norm_waveProfile_one_sq_add_norm_waveProfile_neg_one_sq_schwartz
@@ -127,6 +97,7 @@ theorem norm_waveProfile_one_sq_add_norm_waveProfile_neg_one_sq_schwartz
     ‖waveProfile (-1) t f.sqrtNegLaplacianFourierToLp ((𝓕 g).toLp 2)‖ ^ 2 =
       2 * ((∑ i, ‖(∂_{e i} f).toLp 2‖ ^ 2) + ‖g.toLp 2‖ ^ 2) := by
   rw [norm_waveProfile_one_sq_add_norm_waveProfile_neg_one_sq, SchwartzMap.norm_fourier_toL2_eq,
-    f.norm_sqrtNegLaplacianFourierToLp_sq e]
+    f.norm_sqrtNegLaplacianFourierToLp_sq e.toHilbertBasis]
+  simp only [OrthonormalBasis.coe_toHilbertBasis, tsum_fintype]
 
 end TauCeti
