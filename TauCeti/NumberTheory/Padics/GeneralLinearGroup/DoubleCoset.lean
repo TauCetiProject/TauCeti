@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GroupTheory.DoubleCoset.Reduction
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.CongruenceKernel
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Congruence.Kernel
 
 /-!
 # Double-coset stabilizers at a split prime
