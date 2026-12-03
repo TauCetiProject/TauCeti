@@ -73,6 +73,18 @@ def IsDiffSubmersionAt (I : ModelWithCorners 𝕜 E H) (J : ModelWithCorners �
 theorem isDiffSubmersionAt_iff :
     IsDiffSubmersionAt I J f x ↔ (mfderiv I J f x).HasRightInverse := Iff.rfl
 
+/-- Between normed spaces, a differential submersion is exactly a map whose Fréchet derivative
+admits a continuous right inverse. -/
+theorem isDiffSubmersionAt_iff_hasRightInverse_fderiv {f : E → F} {a : E} :
+    IsDiffSubmersionAt 𝓘(𝕜, E) 𝓘(𝕜, F) f a ↔ (fderiv 𝕜 f a).HasRightInverse := by
+  rw [isDiffSubmersionAt_iff, mfderiv_eq_fderiv, ← ContinuousLinearMap.comp_assoc]
+  let e := NormedSpace.fromTangentSpace (𝕜 := 𝕜) (f a)
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · have hs := e.hasRightInverse.comp h.of_comp
+    simpa only [e, ← ContinuousLinearMap.comp_assoc, ContinuousLinearEquiv.coe_comp_coe_symm,
+      ContinuousLinearMap.id_comp] using hs
+  · exact (e.symm.hasRightInverse.comp h).comp_continuousLinearEquivalence
+
 /-- Differential submersions depend only on the germ of the map. -/
 theorem IsDiffSubmersionAt.congr_of_eventuallyEq (hf : IsDiffSubmersionAt I J f x)
     (hfg : f =ᶠ[𝓝 x] g) : IsDiffSubmersionAt I J g x := by
