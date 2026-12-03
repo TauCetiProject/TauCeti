@@ -54,10 +54,31 @@ namespace SplitK0
 
 section Product
 
-variable {C : Type u} [Category.{v} C] [Preadditive C] [HasZeroObject C]
-  [HasBinaryBiproducts C] [EssentiallySmall.{w} C]
-  {D : Type u'} [Category.{v'} D] [Preadditive D] [HasZeroObject D]
-  [HasBinaryBiproducts D] [EssentiallySmall.{w'} D]
+variable {C : Type u} [Category.{v} C] [EssentiallySmall.{w} C]
+  [HasZeroMorphisms C] [HasZeroObject C] [HasBinaryBiproducts C]
+  {D : Type u'} [Category.{v'} D] [EssentiallySmall.{w'} D]
+  [HasZeroMorphisms D] [HasZeroObject D] [HasBinaryBiproducts D]
+
+/-- Split `K₀` takes products of categories with binary biproducts to products of groups. -/
+noncomputable def prodEquiv : SplitK0 (C × D) ≃+ SplitK0 C × SplitK0 D :=
+  (ofLEEquiv PresentedK0.splitRelations_subset_closure_prodRelations
+    PresentedK0.prodRelations_splitRelations_subset_closure).trans
+    ((PresentedK0.prodEquiv AddSubgroup.subset_closure AddSubgroup.subset_closure).trans
+      (AddEquiv.prodCongr (ofLEEquiv AddSubgroup.subset_closure AddSubgroup.subset_closure).symm
+        (ofLEEquiv AddSubgroup.subset_closure AddSubgroup.subset_closure).symm))
+
+/-- The product equivalence sends an object class to the pair of its component classes. -/
+lemma prodEquiv_of (X : C × D) : prodEquiv (of X) = (of X.1, of X.2) := by
+  rw [prodEquiv, AddEquiv.trans_apply, ofLEEquiv_of, AddEquiv.trans_apply,
+    PresentedK0.prodEquiv_apply]
+  simp only [PresentedK0.map_of, CategoryTheory.Prod.fst_obj, CategoryTheory.Prod.snd_obj,
+    AddEquiv.prodCongr_apply, ofLEEquiv_symm_of]
+
+/-- The inverse product equivalence sends a pair of object classes to the class of the pair. -/
+@[simp]
+lemma prodEquiv_symm_of (X : C) (Y : D) :
+    (prodEquiv (C := C) (D := D)).symm (of X, of Y) = of (X, Y) := by
+  rw [← prodEquiv_of (X, Y), AddEquiv.symm_apply_apply]
 
 /-- The forward product equivalence is induced by the two projection functors. -/
 @[simp]
@@ -68,6 +89,15 @@ lemma prodEquiv_apply (x : SplitK0 (C × D)) :
       (map (CategoryTheory.Prod.fst C D)).prod (map (CategoryTheory.Prod.snd C D)) :=
     hom_ext fun X => by simp [prodEquiv_of]
   exact DFunLike.congr_fun h x
+
+end Product
+
+section ProductInverse
+
+variable {C : Type u} [Category.{v} C] [EssentiallySmall.{w} C]
+  [Preadditive C] [HasZeroObject C] [HasBinaryBiproducts C]
+  {D : Type u'} [Category.{v'} D] [EssentiallySmall.{w'} D]
+  [Preadditive D] [HasZeroObject D] [HasBinaryBiproducts D]
 
 /-- The inverse product equivalence is the sum of the maps induced by inserting a zero object in
 each coordinate. -/
@@ -81,7 +111,7 @@ lemma prodEquiv_symm_apply (x : SplitK0 C × SplitK0 D) :
   apply (prodEquiv (C := C) (D := D)).injective
   simp [map_sub]
 
-end Product
+end ProductInverse
 
 section Naturality
 
@@ -123,25 +153,24 @@ noncomputable def prodEquiv : ExactK0 (E.prod E') ≃+ ExactK0 E × ExactK0 E' :
   AddEquiv.ofProdCoprodOfGenerators closure_range_of closure_range_of closure_range_of
     (fun X => by simpa only [fromSplit_of] using
       SplitK0.map_of_eq_add_of_components (fromSplit (E.prod E')) X)
-    (of_zero (E := E)) (of_zero (E := E'))
     (map (CategoryTheory.Prod.fst C D) (ExactStructure.isConflationExact_fst_prod E E'))
     (map (CategoryTheory.Prod.snd C D) (ExactStructure.isConflationExact_snd_prod E E'))
     (map (CategoryTheory.Prod.sectL C (0 : D))
       (ExactStructure.isConflationExact_sectL_prod E E'))
     (map (CategoryTheory.Prod.sectR (0 : C) D)
       (ExactStructure.isConflationExact_sectR_prod E E'))
-    (fun X => by simp only [map_of, CategoryTheory.Prod.fst_obj])
-    (fun X => by simp only [map_of, CategoryTheory.Prod.snd_obj])
-    (fun X => by simp only [map_of, CategoryTheory.Prod.sectL_obj])
-    (fun X => by simp only [map_of, CategoryTheory.Prod.sectR_obj])
+    (fun _ => map_of ..)
+    (fun _ => map_of ..)
+    (fun _ => map_of ..)
+    (fun _ => map_of ..)
 
 /-- The forward exact-`K₀` product equivalence is induced by the two projection functors. -/
 @[simp]
 lemma prodEquiv_apply (x : ExactK0 (E.prod E')) :
     prodEquiv E E' x =
       (map (CategoryTheory.Prod.fst C D) (ExactStructure.isConflationExact_fst_prod E E') x,
-        map (CategoryTheory.Prod.snd C D) (ExactStructure.isConflationExact_snd_prod E E') x) := by
-  simp only [prodEquiv, AddEquiv.ofProdCoprodOfGenerators_apply]
+        map (CategoryTheory.Prod.snd C D) (ExactStructure.isConflationExact_snd_prod E E') x) :=
+  AddEquiv.ofProdCoprodOfGenerators_apply ..
 
 /-- The inverse exact-`K₀` product equivalence is the sum of the maps induced by the two zero
 sections. -/
@@ -150,8 +179,8 @@ lemma prodEquiv_symm_apply (x : ExactK0 E × ExactK0 E') :
       map (CategoryTheory.Prod.sectL C (0 : D))
           (ExactStructure.isConflationExact_sectL_prod E E') x.1 +
         map (CategoryTheory.Prod.sectR (0 : C) D)
-          (ExactStructure.isConflationExact_sectR_prod E E') x.2 := by
-  simp only [prodEquiv, AddEquiv.ofProdCoprodOfGenerators_symm_apply]
+          (ExactStructure.isConflationExact_sectR_prod E E') x.2 :=
+  AddEquiv.ofProdCoprodOfGenerators_symm_apply ..
 
 /-- The exact-`K₀` product equivalence sends an object class to the pair of its component
 classes. -/
@@ -214,29 +243,28 @@ noncomputable def prodEquiv : TriangulatedK0 (C × D) ≃+ TriangulatedK0 C × T
   AddEquiv.ofProdCoprodOfGenerators closure_range_of closure_range_of closure_range_of
     (fun X => by simpa only [fromSplit_of] using
       SplitK0.map_of_eq_add_of_components (fromSplit (C × D)) X)
-    (of_zero (C := C)) (of_zero (C := D))
     (map (CategoryTheory.Prod.fst C D)) (map (CategoryTheory.Prod.snd C D))
     (map (CategoryTheory.Prod.sectL C (0 : D))) (map (CategoryTheory.Prod.sectR (0 : C) D))
-    (fun X => by simp only [map_of, CategoryTheory.Prod.fst_obj])
-    (fun X => by simp only [map_of, CategoryTheory.Prod.snd_obj])
-    (fun X => by simp only [map_of, CategoryTheory.Prod.sectL_obj])
-    (fun X => by simp only [map_of, CategoryTheory.Prod.sectR_obj])
+    (fun _ => map_of ..)
+    (fun _ => map_of ..)
+    (fun _ => map_of ..)
+    (fun _ => map_of ..)
 
 /-- The forward triangulated-`K₀` product equivalence is induced by the two projection
 functors. -/
 @[simp]
 lemma prodEquiv_apply (x : TriangulatedK0 (C × D)) :
     prodEquiv x =
-      (map (CategoryTheory.Prod.fst C D) x, map (CategoryTheory.Prod.snd C D) x) := by
-  simp only [prodEquiv, AddEquiv.ofProdCoprodOfGenerators_apply]
+      (map (CategoryTheory.Prod.fst C D) x, map (CategoryTheory.Prod.snd C D) x) :=
+  AddEquiv.ofProdCoprodOfGenerators_apply ..
 
 /-- The inverse triangulated-`K₀` product equivalence is the sum of the maps induced by the two
 zero sections. -/
 lemma prodEquiv_symm_apply (x : TriangulatedK0 C × TriangulatedK0 D) :
     (prodEquiv (C := C) (D := D)).symm x =
       map (CategoryTheory.Prod.sectL C (0 : D)) x.1 +
-        map (CategoryTheory.Prod.sectR (0 : C) D) x.2 := by
-  simp only [prodEquiv, AddEquiv.ofProdCoprodOfGenerators_symm_apply]
+        map (CategoryTheory.Prod.sectR (0 : C) D) x.2 :=
+  AddEquiv.ofProdCoprodOfGenerators_symm_apply ..
 
 /-- The triangulated-`K₀` product equivalence sends an object class to the pair of its component
 classes. -/

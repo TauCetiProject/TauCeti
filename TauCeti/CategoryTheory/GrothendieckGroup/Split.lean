@@ -155,21 +155,34 @@ lemma ofLE_of {rels : Set (FreeAddCommGroup (ObjectCode C))}
     ofLE h (of X) = (PresentedK0.of X : PresentedK0 rels) :=
   PresentedK0.ofLE_of h X
 
-/-- The split Grothendieck group is the presentation by the biproduct relations. -/
-noncomputable def equivPresented : SplitK0 C ≃+ PresentedK0 (splitRelations C) :=
-  AddEquiv.refl _
+section
 
-/-- The comparison to the split presentation preserves object classes. -/
-@[simp]
-lemma equivPresented_of (X : C) :
-    equivPresented (of X) = (PresentedK0.of X : PresentedK0 (splitRelations C)) := by
-  rfl
+variable {rels : Set (FreeAddCommGroup (ObjectCode C))}
 
-/-- The comparison from the split presentation preserves object classes. -/
+/-- The comparison to a presentation whose relations generate the subgroup of split relations. -/
+noncomputable def ofLEEquiv
+    (h : splitRelations C ⊆ AddSubgroup.closure rels)
+    (h' : rels ⊆ AddSubgroup.closure (splitRelations C)) : SplitK0 C ≃+ PresentedK0 rels :=
+  PresentedK0.ofLEEquiv h h'
+
+/-- The comparison `ofLEEquiv` sends split object classes to the corresponding presented classes. -/
 @[simp]
-lemma equivPresented_symm_of (X : C) :
-    (equivPresented (C := C)).symm (PresentedK0.of X) = of X := by
-  rfl
+lemma ofLEEquiv_of
+    (h : splitRelations C ⊆ AddSubgroup.closure rels)
+    (h' : rels ⊆ AddSubgroup.closure (splitRelations C)) (X : C) :
+    ofLEEquiv h h' (of X) = PresentedK0.of X :=
+  PresentedK0.ofLEEquiv_of h h' X
+
+/-- The inverse of `ofLEEquiv` sends presented object classes to the corresponding split classes. -/
+@[simp]
+lemma ofLEEquiv_symm_of
+    (h : splitRelations C ⊆ AddSubgroup.closure rels)
+    (h' : rels ⊆ AddSubgroup.closure (splitRelations C)) (X : C) :
+    (ofLEEquiv h h').symm (PresentedK0.of X) = of X :=
+  (ofLEEquiv h h').symm_apply_eq.2 (ofLEEquiv_of h h' X).symm
+
+end
+
 /-- The defining relation of split `K₀`: the class of a biproduct is the sum of the classes. -/
 @[simp]
 theorem of_biprod (X Y : C) : (of (X ⊞ Y) : SplitK0 C) = of X + of Y := by
@@ -323,7 +336,7 @@ variable {C}
 lemma of_zero_of_splitRelations_subset_closure {R : Set (FreeAddCommGroup (ObjectCode.{w} C))}
     [HasZeroObject C] (hR : splitRelations C ⊆ AddSubgroup.closure R) :
     (of (0 : C) : PresentedK0 R) = 0 := by
-  simpa only [SplitK0.ofLE_of, map_zero] using congrArg (SplitK0.ofLE hR) SplitK0.of_zero
+  rw [← SplitK0.ofLE_of hR, SplitK0.of_zero, map_zero]
 
 end PresentedK0
 

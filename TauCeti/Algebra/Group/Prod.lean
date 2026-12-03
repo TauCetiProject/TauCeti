@@ -258,51 +258,54 @@ theorem ofProdCoprod_symm_apply (x : A × B) :
 
 end ofProdCoprod
 
-end MulEquiv
-
-namespace AddEquiv
-
 section
 
-variable {X Y P A B : Type*} [Zero X] [Zero Y] [AddCommGroup P] [AddCommGroup A] [AddCommGroup B]
+variable {X Y P A B : Type*} [One X] [One Y] [CommGroup P] [Group A] [Group B]
   {p : X × Y → P} {a : X → A} {b : Y → B}
-  (hp : AddSubgroup.closure (Set.range p) = ⊤)
-  (ha : AddSubgroup.closure (Set.range a) = ⊤) (hb : AddSubgroup.closure (Set.range b) = ⊤)
-  (h : ∀ z, p z = p (z.1, 0) + p (0, z.2)) (hza : a 0 = 0) (hzb : b 0 = 0)
-  (fst : P →+ A) (snd : P →+ B) (inl : A →+ P) (inr : B →+ P)
+  (hp : Subgroup.closure (Set.range p) = ⊤)
+  (ha : Subgroup.closure (Set.range a) = ⊤) (hb : Subgroup.closure (Set.range b) = ⊤)
+  (h : ∀ z, p z = p (z.1, 1) * p (1, z.2))
+  (fst : P →* A) (snd : P →* B) (inl : A →* P) (inr : B →* P)
   (hfst : ∀ z, fst (p z) = a z.1) (hsnd : ∀ z, snd (p z) = b z.2)
-  (hinl : ∀ x, inl (a x) = p (x, 0)) (hinr : ∀ y, inr (b y) = p (0, y))
+  (hinl : ∀ x, inl (a x) = p (x, 1)) (hinr : ∀ y, inr (b y) = p (1, y))
 
-/-- The biproduct identities of `AddEquiv.ofProdCoprod` can be checked on generating families
-indexed by `X`, `Y`, and `X × Y`, using the decomposition into zero-padded components. -/
-def ofProdCoprodOfGenerators : P ≃+ A × B :=
+/-- The identities of `MulEquiv.ofProdCoprod` can be checked on generating families
+indexed by `X`, `Y`, and `X × Y`, using the decomposition into components padded by `1`. -/
+@[to_additive ofProdCoprodOfGenerators
+/-- The identities of `AddEquiv.ofProdCoprod` can be checked on generating families
+indexed by `X`, `Y`, and `X × Y`, using the decomposition into components padded by `0`. -/]
+def ofProdCoprodOfGenerators : P ≃* A × B :=
+  have hpone : p (1, 1) = 1 :=
+    left_eq_mul.mp (h (1, 1))
+  have hza : a 1 = 1 := by rw [← hfst (1, 1), hpone, map_one]
+  have hzb : b 1 = 1 := by rw [← hsnd (1, 1), hpone, map_one]
   ofProdCoprod fst snd inl inr
-    (AddMonoidHom.eq_of_eqOn_dense hp (by
+    (MonoidHom.eq_of_eqOn_dense hp (by
       rintro _ ⟨z, rfl⟩
-      simpa only [AddMonoidHom.comp_apply, AddMonoidHom.coprod_apply, AddMonoidHom.prod_apply,
-        AddMonoidHom.id_apply, hfst, hsnd, hinl, hinr] using (h z).symm))
-    (AddMonoidHom.eq_of_eqOn_dense ha (by rintro _ ⟨x, rfl⟩; simp [hinl, hfst]))
-    (AddMonoidHom.eq_of_eqOn_dense hb (by rintro _ ⟨y, rfl⟩; simp [hinr, hfst, hza]))
-    (AddMonoidHom.eq_of_eqOn_dense ha (by rintro _ ⟨x, rfl⟩; simp [hinl, hsnd, hzb]))
-    (AddMonoidHom.eq_of_eqOn_dense hb (by rintro _ ⟨y, rfl⟩; simp [hinr, hsnd]))
+      simpa only [MonoidHom.comp_apply, MonoidHom.coprod_apply, MonoidHom.prod_apply,
+        MonoidHom.id_apply, hfst, hsnd, hinl, hinr] using (h z).symm))
+    (MonoidHom.eq_of_eqOn_dense ha (by rintro _ ⟨x, rfl⟩; simp [hinl, hfst]))
+    (MonoidHom.eq_of_eqOn_dense hb (by rintro _ ⟨y, rfl⟩; simp [hinr, hfst, hza]))
+    (MonoidHom.eq_of_eqOn_dense ha (by rintro _ ⟨x, rfl⟩; simp [hinl, hsnd, hzb]))
+    (MonoidHom.eq_of_eqOn_dense hb (by rintro _ ⟨y, rfl⟩; simp [hinr, hsnd]))
 
 /-- The forward equivalence `ofProdCoprodOfGenerators` is given by the two projections. -/
-@[simp]
+@[to_additive (attr := simp) ofProdCoprodOfGenerators_apply]
 theorem ofProdCoprodOfGenerators_apply (z : P) :
-    ofProdCoprodOfGenerators hp ha hb h hza hzb fst snd inl inr hfst hsnd hinl hinr z =
-      (fst z, snd z) := by
-  rfl
+    ofProdCoprodOfGenerators hp ha hb h fst snd inl inr hfst hsnd hinl hinr z =
+      (fst z, snd z) := (rfl)
 
-/-- The inverse equivalence `ofProdCoprodOfGenerators` adds the two inclusions. -/
-@[simp]
+/-- The inverse equivalence `ofProdCoprodOfGenerators` multiplies the two inclusions. -/
+@[to_additive (attr := simp) ofProdCoprodOfGenerators_symm_apply
+/-- The inverse equivalence `ofProdCoprodOfGenerators` adds the two inclusions. -/]
 theorem ofProdCoprodOfGenerators_symm_apply (z : A × B) :
-    (ofProdCoprodOfGenerators hp ha hb h hza hzb fst snd inl inr hfst hsnd hinl hinr).symm z =
-      inl z.1 + inr z.2 := by
-  rfl
+    (ofProdCoprodOfGenerators hp ha hb h fst snd inl inr hfst hsnd hinl hinr).symm z =
+      inl z.1 * inr z.2 := (rfl)
 
 end
 
-end AddEquiv
+end MulEquiv
+
 /-- The `n`-th power map on a product of commutative monoids is the product of the `n`-th power
 maps on the factors. -/
 @[to_additive nsmulAddMonoidHom_prod

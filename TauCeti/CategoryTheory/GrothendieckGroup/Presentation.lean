@@ -455,9 +455,13 @@ lemma ofLE_refl :
       AddMonoidHom.id (PresentedK0 relsC) :=
   hom_ext fun X => by rw [ofLE_of, AddMonoidHom.id_apply]
 
+section
+
+variable {rels rels' : Set (FreeAddCommGroup (ObjectCode C))}
+
 /-- Presentations whose relations generate the same subgroup have canonically equivalent
 Grothendieck groups. -/
-noncomputable def ofLEEquiv {rels rels' : Set (FreeAddCommGroup (ObjectCode C))}
+noncomputable def ofLEEquiv
     (h : rels ⊆ AddSubgroup.closure rels') (h' : rels' ⊆ AddSubgroup.closure rels) :
     PresentedK0 rels ≃+ PresentedK0 rels' :=
   QuotientAddGroup.quotientAddEquivOfEq
@@ -465,17 +469,33 @@ noncomputable def ofLEEquiv {rels rels' : Set (FreeAddCommGroup (ObjectCode C))}
 
 /-- The comparison of presentations with the same relation subgroup preserves object classes. -/
 @[simp]
-lemma ofLEEquiv_of {rels rels' : Set (FreeAddCommGroup (ObjectCode C))}
+lemma ofLEEquiv_of
     (h : rels ⊆ AddSubgroup.closure rels') (h' : rels' ⊆ AddSubgroup.closure rels) (X : C) :
     ofLEEquiv h h' (of X) = of X :=
   QuotientAddGroup.quotientAddEquivOfEq_mk _ _
 
 /-- The inverse comparison also preserves object classes. -/
 @[simp]
-lemma ofLEEquiv_symm_of {rels rels' : Set (FreeAddCommGroup (ObjectCode C))}
+lemma ofLEEquiv_symm_of
     (h : rels ⊆ AddSubgroup.closure rels') (h' : rels' ⊆ AddSubgroup.closure rels) (X : C) :
     (ofLEEquiv h h').symm (of X) = of X :=
   (ofLEEquiv h h').symm_apply_eq.2 (ofLEEquiv_of h h' X).symm
+
+/-- The forward homomorphism of `ofLEEquiv` is the comparison `ofLE`. -/
+@[simp]
+lemma coe_ofLEEquiv
+    (h : rels ⊆ AddSubgroup.closure rels') (h' : rels' ⊆ AddSubgroup.closure rels) :
+    (ofLEEquiv h h' : PresentedK0 rels →+ PresentedK0 rels') = ofLE h :=
+  hom_ext fun X => (ofLEEquiv_of h h' X).trans (ofLE_of h X).symm
+
+/-- The inverse homomorphism of `ofLEEquiv` is the reverse comparison `ofLE`. -/
+@[simp]
+lemma coe_ofLEEquiv_symm
+    (h : rels ⊆ AddSubgroup.closure rels') (h' : rels' ⊆ AddSubgroup.closure rels) :
+    ((ofLEEquiv h h').symm : PresentedK0 rels' →+ PresentedK0 rels) = ofLE h' :=
+  hom_ext fun X => (ofLEEquiv_symm_of h h' X).trans (ofLE_of h' X).symm
+
+end
 
 /-- Comparison maps for successive enlargements of relation families compose. -/
 lemma ofLE_comp {rels rels' rels'' : Set (FreeAddCommGroup (ObjectCode C))}
