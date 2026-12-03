@@ -388,15 +388,61 @@ composition isomorphisms are the images under `toChangeBandFiber` of those of `F
     (fun U ↦ Cat.of (b.ChangeBandFiber φ U.unop))
     (fun U ↦ b.toChangeBandFiber φ (U := U.unop))
     (fun _ ↦ b.essSurj_toChangeBandFiber φ)
-    (fun f ↦ pullback b φ f.unop)
+    (fun _ _ f ↦ pullback b φ f.unop)
     (fun U ↦ pullbackId b φ U.unop)
-    (fun f g fg h ↦ pullbackComp b φ f.unop g.unop fg.unop (by rw [← h]; rfl))
-    (fun _ _ ↦ rfl)
+    (fun _ _ _ f g fg h ↦ pullbackComp b φ f.unop g.unop fg.unop (by rw [← h]; rfl))
+    (fun _ _ _ _ ↦ rfl)
     -- The fibre objects agree by definition, so the heterogeneous equalities are homogeneous.
-    (fun f _ _ p ↦ heq_of_eq (pullbackHom_toChangeBandFiber_map (b := b) (φ := φ) f.unop p).symm)
+    (fun _ _ f _ _ p ↦ heq_of_eq
+      (pullbackHom_toChangeBandFiber_map (b := b) (φ := φ) f.unop p).symm)
     (fun _ x ↦ heq_of_eq (pullbackId_hom_app b φ (.mk x)))
-    (fun f g fg h x ↦ heq_of_eq
+    (fun _ _ _ f g fg h x ↦ heq_of_eq
       (pullbackComp_hom_app b φ f.unop g.unop fg.unop (by rw [← h]; rfl) (.mk x)))
+
+/-- The values of `changeBandEssSurjExtension` are the fibres `ChangeBandFiber`. -/
+@[simp]
+lemma changeBandEssSurjExtension_obj (U : Cᵒᵖ) :
+    (b.changeBandEssSurjExtension φ).obj U = Cat.of (b.ChangeBandFiber φ U.unop) :=
+  EssSurjExtension.ofStrict_obj ..
+
+/-- The functors from the fibres of `F` are the comparison functors. -/
+@[simp]
+lemma changeBandEssSurjExtension_toObj (U : Cᵒᵖ) :
+    (b.changeBandEssSurjExtension φ).toObj U = b.toChangeBandFiber φ :=
+  EssSurjExtension.ofStrict_toObj ..
+
+/-- The functors of `changeBandEssSurjExtension` are the pullback functors. -/
+@[simp]
+lemma changeBandEssSurjExtension_map {U V : Cᵒᵖ} (f : U ⟶ V) :
+    (b.changeBandEssSurjExtension φ).map f = pullback b φ f.unop :=
+  EssSurjExtension.ofStrict_map ..
+
+/-- The unit isomorphisms of `changeBandEssSurjExtension` are those of the pullback functors. -/
+@[simp]
+lemma changeBandEssSurjExtension_mapId (U : Cᵒᵖ) :
+    (b.changeBandEssSurjExtension φ).mapId U = pullbackId b φ U.unop :=
+  EssSurjExtension.ofStrict_mapId ..
+
+/-- The composition isomorphisms of `changeBandEssSurjExtension` are those of the pullback
+functors. -/
+@[simp]
+lemma changeBandEssSurjExtension_mapComp {U V W : Cᵒᵖ} (f : U ⟶ V) (g : V ⟶ W) (fg : U ⟶ W)
+    (h : f ≫ g = fg) :
+    (b.changeBandEssSurjExtension φ).mapComp f g fg h =
+      pullbackComp b φ f.unop g.unop fg.unop (by rw [← h]; rfl) :=
+  EssSurjExtension.ofStrict_mapComp ..
+
+/-- The comparison isomorphisms of `changeBandEssSurjExtension` are identities. -/
+@[simp]
+lemma changeBandEssSurjExtension_toObjIso_hom_app {U V : Cᵒᵖ} (f : U ⟶ V) (x : F.obj (.mk U)) :
+    ((b.changeBandEssSurjExtension φ).toObjIso f).hom.app x = 𝟙 _ :=
+  (EssSurjExtension.ofStrict_toObjIso_hom_app ..).trans (eqToHom_refl _ _)
+
+/-- The inverse comparison isomorphisms of `changeBandEssSurjExtension` are identities. -/
+@[simp]
+lemma changeBandEssSurjExtension_toObjIso_inv_app {U V : Cᵒᵖ} (f : U ⟶ V) (x : F.obj (.mk U)) :
+    ((b.changeBandEssSurjExtension φ).toObjIso f).inv.app x = 𝟙 _ :=
+  (EssSurjExtension.ofStrict_toObjIso_inv_app ..).trans (eqToHom_refl _ _)
 
 /-- The change of band, before stackification, of an `A`-banded gerbe `F` along `φ : A ⟶ B`. Its
 objects and its pullbacks of objects are those of `F`. Its arrows over `U` are the sections over
@@ -410,19 +456,25 @@ objects and its pullbacks of objects are those of `F`. Its arrows over `U` are t
 /-- The fibre of the change-of-band prestack over `U` is the changed-band groupoid. -/
 @[simp]
 lemma changeBandPrestack_obj (U : LocallyDiscrete Cᵒᵖ) :
-    (b.changeBandPrestack φ).obj U = Cat.of (b.ChangeBandFiber φ U.as.unop) := (rfl)
+    (b.changeBandPrestack φ).obj U = Cat.of (b.ChangeBandFiber φ U.as.unop) :=
+  ((b.changeBandEssSurjExtension φ).pseudofunctor_obj U).trans (b.changeBandEssSurjExtension_obj ..)
 
 /-- The pullback functors of the change-of-band prestack are `ChangeBandFiber.pullback`. -/
 @[simp]
 lemma changeBandPrestack_map_toFunctor {U V : LocallyDiscrete Cᵒᵖ} (f : U ⟶ V) :
-    ((b.changeBandPrestack φ).map f).toFunctor = pullback b φ f.as.unop := (rfl)
+    ((b.changeBandPrestack φ).map f).toFunctor = pullback b φ f.as.unop :=
+  ((b.changeBandEssSurjExtension φ).pseudofunctor_map_toFunctor f).trans
+    (b.changeBandEssSurjExtension_map ..)
 
 /-- The unit isomorphisms of the change-of-band prestack are the images of those of `F`. -/
 @[simp]
 lemma changeBandPrestack_mapId_hom_toNatTrans_app (U : LocallyDiscrete Cᵒᵖ)
     (x : b.ChangeBandFiber φ U.as.unop) :
     ((b.changeBandPrestack φ).mapId U).hom.toNatTrans.app x = (b.toChangeBandFiber φ).map
-      ((F.mapId' (𝟙 U.as.unop).op.toLoc (by simp)).hom.toNatTrans.app x.obj) := (rfl)
+      ((F.mapId' (𝟙 U.as.unop).op.toLoc (by simp)).hom.toNatTrans.app x.obj) :=
+  ((b.changeBandEssSurjExtension φ).pseudofunctor_mapId_hom_toNatTrans_app U x).trans
+    ((congrArg (fun e : pullback b φ (𝟙 U.as.unop) ≅ 𝟭 _ ↦ e.hom.app x)
+      (b.changeBandEssSurjExtension_mapId φ U.as)).trans (pullbackId_hom_app b φ x))
 
 /-- The inverse unit isomorphisms of the change-of-band prestack are the images of those of
 `F`. -/
@@ -430,7 +482,10 @@ lemma changeBandPrestack_mapId_hom_toNatTrans_app (U : LocallyDiscrete Cᵒᵖ)
 lemma changeBandPrestack_mapId_inv_toNatTrans_app (U : LocallyDiscrete Cᵒᵖ)
     (x : b.ChangeBandFiber φ U.as.unop) :
     ((b.changeBandPrestack φ).mapId U).inv.toNatTrans.app x = (b.toChangeBandFiber φ).map
-      ((F.mapId' (𝟙 U.as.unop).op.toLoc (by simp)).inv.toNatTrans.app x.obj) := (rfl)
+      ((F.mapId' (𝟙 U.as.unop).op.toLoc (by simp)).inv.toNatTrans.app x.obj) :=
+  ((b.changeBandEssSurjExtension φ).pseudofunctor_mapId_inv_toNatTrans_app U x).trans
+    ((congrArg (fun e : pullback b φ (𝟙 U.as.unop) ≅ 𝟭 _ ↦ e.inv.app x)
+      (b.changeBandEssSurjExtension_mapId φ U.as)).trans (pullbackId_inv_app b φ x))
 
 /-- The comparison isomorphisms `mapComp'` of the change-of-band prestack are the images of those
 of `F`. -/
@@ -497,17 +552,23 @@ comparison functors `toChangeBandFiber` and identity naturality isomorphisms. -/
 `toChangeBandFiber`. -/
 @[simp]
 lemma toChangeBandPrestack_app_toFunctor (a : LocallyDiscrete Cᵒᵖ) :
-    ((b.toChangeBandPrestack φ).app a).toFunctor = b.toChangeBandFiber φ := (rfl)
+    ((b.toChangeBandPrestack φ).app a).toFunctor = b.toChangeBandFiber φ :=
+  ((b.changeBandEssSurjExtension φ).strongTrans_app_toFunctor a).trans
+    (b.changeBandEssSurjExtension_toObj ..)
 
 /-- The naturality isomorphisms of `toChangeBandPrestack` are identities. -/
 @[simp]
 lemma toChangeBandPrestack_naturality_hom_toNatTrans_app {a c : LocallyDiscrete Cᵒᵖ} (f : a ⟶ c)
-    (x : F.obj a) : ((b.toChangeBandPrestack φ).naturality f).hom.toNatTrans.app x = 𝟙 _ := (rfl)
+    (x : F.obj a) : ((b.toChangeBandPrestack φ).naturality f).hom.toNatTrans.app x = 𝟙 _ :=
+  ((b.changeBandEssSurjExtension φ).strongTrans_naturality_hom_toNatTrans_app f x).trans
+    (b.changeBandEssSurjExtension_toObjIso_hom_app ..)
 
 /-- The inverse naturality isomorphisms of `toChangeBandPrestack` are identities. -/
 @[simp]
 lemma toChangeBandPrestack_naturality_inv_toNatTrans_app {a c : LocallyDiscrete Cᵒᵖ} (f : a ⟶ c)
-    (x : F.obj a) : ((b.toChangeBandPrestack φ).naturality f).inv.toNatTrans.app x = 𝟙 _ := (rfl)
+    (x : F.obj a) : ((b.toChangeBandPrestack φ).naturality f).inv.toNatTrans.app x = 𝟙 _ :=
+  ((b.changeBandEssSurjExtension φ).strongTrans_naturality_inv_toNatTrans_app f x).trans
+    (b.changeBandEssSurjExtension_toObjIso_inv_app ..)
 
 end pseudofunctor
 

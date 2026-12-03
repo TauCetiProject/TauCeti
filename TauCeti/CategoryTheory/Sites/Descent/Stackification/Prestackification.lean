@@ -431,15 +431,59 @@ composition isomorphisms are the images under `toFiber` of those of `F`. -/
     (fun U ↦ Cat.of (Fiber J F U.unop))
     (fun U ↦ toFiber J F U.unop)
     (fun U ↦ inferInstanceAs (toFiber J F U.unop).EssSurj)
-    (fun f ↦ Fiber.pullback J F f.unop)
+    (fun _ _ f ↦ Fiber.pullback J F f.unop)
     (fun U ↦ Fiber.pullbackId J F U.unop)
-    (fun f g fg h ↦ Fiber.pullbackComp J F f.unop g.unop fg.unop (by rw [← h]; rfl))
-    (fun _ _ ↦ rfl)
+    (fun _ _ _ f g fg h ↦ Fiber.pullbackComp J F f.unop g.unop fg.unop (by rw [← h]; rfl))
+    (fun _ _ _ _ ↦ rfl)
     -- The fibre objects agree by definition, so the heterogeneous equalities are homogeneous.
-    (fun f _ _ p ↦ heq_of_eq (Fiber.pullbackHom_toFiber_map (J := J) (F := F) f.unop p).symm)
+    (fun _ _ f _ _ p ↦ heq_of_eq (Fiber.pullbackHom_toFiber_map (J := J) (F := F) f.unop p).symm)
     (fun _ x ↦ heq_of_eq (Fiber.pullbackId_hom_app _ (Fiber.mk x)))
-    (fun f g fg h x ↦ heq_of_eq
+    (fun _ _ _ f g fg h x ↦ heq_of_eq
       (Fiber.pullbackComp_hom_app f.unop g.unop fg.unop (by rw [← h]; rfl) (Fiber.mk x)))
+
+/-- The values of `essSurjExtension` are the fibres `Fiber`. -/
+@[simp]
+lemma essSurjExtension_obj (U : Cᵒᵖ) :
+    (essSurjExtension J F).obj U = Cat.of (Fiber J F U.unop) :=
+  Pseudofunctor.EssSurjExtension.ofStrict_obj ..
+
+/-- The functors from the fibres of `F` are the comparison functors. -/
+@[simp]
+lemma essSurjExtension_toObj (U : Cᵒᵖ) :
+    (essSurjExtension J F).toObj U = toFiber J F U.unop :=
+  Pseudofunctor.EssSurjExtension.ofStrict_toObj ..
+
+/-- The functors of `essSurjExtension` are the pullback functors. -/
+@[simp]
+lemma essSurjExtension_map {U V : Cᵒᵖ} (f : U ⟶ V) :
+    (essSurjExtension J F).map f = Fiber.pullback J F f.unop :=
+  Pseudofunctor.EssSurjExtension.ofStrict_map ..
+
+/-- The unit isomorphisms of `essSurjExtension` are those of the pullback functors. -/
+@[simp]
+lemma essSurjExtension_mapId (U : Cᵒᵖ) :
+    (essSurjExtension J F).mapId U = Fiber.pullbackId J F U.unop :=
+  Pseudofunctor.EssSurjExtension.ofStrict_mapId ..
+
+/-- The composition isomorphisms of `essSurjExtension` are those of the pullback functors. -/
+@[simp]
+lemma essSurjExtension_mapComp {U V W : Cᵒᵖ} (f : U ⟶ V) (g : V ⟶ W) (fg : U ⟶ W)
+    (h : f ≫ g = fg) :
+    (essSurjExtension J F).mapComp f g fg h =
+      Fiber.pullbackComp J F f.unop g.unop fg.unop (by rw [← h]; rfl) :=
+  Pseudofunctor.EssSurjExtension.ofStrict_mapComp ..
+
+/-- The comparison isomorphisms of `essSurjExtension` are identities. -/
+@[simp]
+lemma essSurjExtension_toObjIso_hom_app {U V : Cᵒᵖ} (f : U ⟶ V) (x : F.obj (.mk U)) :
+    ((essSurjExtension J F).toObjIso f).hom.app x = 𝟙 _ :=
+  (Pseudofunctor.EssSurjExtension.ofStrict_toObjIso_hom_app ..).trans (eqToHom_refl _ _)
+
+/-- The inverse comparison isomorphisms of `essSurjExtension` are identities. -/
+@[simp]
+lemma essSurjExtension_toObjIso_inv_app {U V : Cᵒᵖ} (f : U ⟶ V) (x : F.obj (.mk U)) :
+    ((essSurjExtension J F).toObjIso f).inv.app x = 𝟙 _ :=
+  (Pseudofunctor.EssSurjExtension.ofStrict_toObjIso_inv_app ..).trans (eqToHom_refl _ _)
 
 /-- The Hom-sheafification of a pseudofunctor `F` for a Grothendieck topology `J`: its fibre over
 `U` is `Fiber J F U`, whose morphisms are the sections over the terminal object of the
@@ -454,12 +498,14 @@ morphisms are the sheafifications of those of `F` (`prestackificationPresheafHom
 /-- The fibre of the Hom-sheafification over `U` is `Fiber J F U.as.unop`. -/
 @[simp]
 lemma prestackification_obj (U : LocallyDiscrete Cᵒᵖ) :
-    (prestackification J F).obj U = Cat.of (Fiber J F U.as.unop) := (rfl)
+    (prestackification J F).obj U = Cat.of (Fiber J F U.as.unop) :=
+  ((essSurjExtension J F).pseudofunctor_obj U).trans (essSurjExtension_obj ..)
 
 /-- The pullback functors of the Hom-sheafification are the functors `Fiber.pullback`. -/
 @[simp]
 lemma prestackification_map_toFunctor {U V : LocallyDiscrete Cᵒᵖ} (f : U ⟶ V) :
-    ((prestackification J F).map f).toFunctor = Fiber.pullback J F f.as.unop := (rfl)
+    ((prestackification J F).map f).toFunctor = Fiber.pullback J F f.as.unop :=
+  ((essSurjExtension J F).pseudofunctor_map_toFunctor f).trans (essSurjExtension_map ..)
 
 /-- The unit isomorphisms of the Hom-sheafification are the images of those of `F`. -/
 @[simp]
@@ -467,7 +513,10 @@ lemma prestackification_mapId_hom_toNatTrans_app (U : LocallyDiscrete Cᵒᵖ)
     (M : Fiber J F U.as.unop) :
     ((prestackification J F).mapId U).hom.toNatTrans.app M =
       (toFiber J F U.as.unop).map
-        ((F.mapId' (𝟙 U.as.unop).op.toLoc (by simp)).hom.toNatTrans.app M.obj) := (rfl)
+        ((F.mapId' (𝟙 U.as.unop).op.toLoc (by simp)).hom.toNatTrans.app M.obj) :=
+  ((essSurjExtension J F).pseudofunctor_mapId_hom_toNatTrans_app U M).trans
+    ((congrArg (fun e : Fiber.pullback J F (𝟙 U.as.unop) ≅ 𝟭 _ ↦ e.hom.app M)
+      (essSurjExtension_mapId J F U.as)).trans (Fiber.pullbackId_hom_app U.as.unop M))
 
 /-- The inverse unit isomorphisms of the Hom-sheafification are the images of those of `F`. -/
 @[simp]
@@ -475,7 +524,10 @@ lemma prestackification_mapId_inv_toNatTrans_app (U : LocallyDiscrete Cᵒᵖ)
     (M : Fiber J F U.as.unop) :
     ((prestackification J F).mapId U).inv.toNatTrans.app M =
       (toFiber J F U.as.unop).map
-        ((F.mapId' (𝟙 U.as.unop).op.toLoc (by simp)).inv.toNatTrans.app M.obj) := (rfl)
+        ((F.mapId' (𝟙 U.as.unop).op.toLoc (by simp)).inv.toNatTrans.app M.obj) :=
+  ((essSurjExtension J F).pseudofunctor_mapId_inv_toNatTrans_app U M).trans
+    ((congrArg (fun e : Fiber.pullback J F (𝟙 U.as.unop) ≅ 𝟭 _ ↦ e.inv.app M)
+      (essSurjExtension_mapId J F U.as)).trans (Fiber.pullbackId_inv_app U.as.unop M))
 
 /-- The comparison isomorphisms `mapComp'` of the Hom-sheafification are the images of those of
 `F`. -/
@@ -503,17 +555,22 @@ functors `toFiber` and identity naturality isomorphisms. -/
 /-- The component of `toPrestackification` at `U` is the comparison functor `toFiber`. -/
 @[simp]
 lemma toPrestackification_app_toFunctor (a : LocallyDiscrete Cᵒᵖ) :
-    ((toPrestackification J F).app a).toFunctor = toFiber J F a.as.unop := (rfl)
+    ((toPrestackification J F).app a).toFunctor = toFiber J F a.as.unop :=
+  ((essSurjExtension J F).strongTrans_app_toFunctor a).trans (essSurjExtension_toObj ..)
 
 /-- The naturality isomorphisms of `toPrestackification` are identities. -/
 @[simp]
 lemma toPrestackification_naturality_hom_toNatTrans_app {a b : LocallyDiscrete Cᵒᵖ} (f : a ⟶ b)
-    (M : F.obj a) : ((toPrestackification J F).naturality f).hom.toNatTrans.app M = 𝟙 _ := (rfl)
+    (M : F.obj a) : ((toPrestackification J F).naturality f).hom.toNatTrans.app M = 𝟙 _ :=
+  ((essSurjExtension J F).strongTrans_naturality_hom_toNatTrans_app f M).trans
+    (essSurjExtension_toObjIso_hom_app ..)
 
 /-- The inverse naturality isomorphisms of `toPrestackification` are identities. -/
 @[simp]
 lemma toPrestackification_naturality_inv_toNatTrans_app {a b : LocallyDiscrete Cᵒᵖ} (f : a ⟶ b)
-    (M : F.obj a) : ((toPrestackification J F).naturality f).inv.toNatTrans.app M = 𝟙 _ := (rfl)
+    (M : F.obj a) : ((toPrestackification J F).naturality f).inv.toNatTrans.app M = 𝟙 _ :=
+  ((essSurjExtension J F).strongTrans_naturality_inv_toNatTrans_app f M).trans
+    (essSurjExtension_toObjIso_inv_app ..)
 
 /-- The presheaves of morphisms of the Hom-sheafification of `F` are the sheafifications of the
 presheaves of morphisms of `F`. -/

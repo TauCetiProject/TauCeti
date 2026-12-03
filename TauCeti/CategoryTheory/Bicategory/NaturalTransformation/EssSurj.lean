@@ -82,37 +82,44 @@ attribute [instance] essSurj_toObj
 
 attribute [reassoc] toObjIso_hom_app_comp_mapId_hom_app toObjIso_hom_app_comp_mapComp_hom_app
 
+section ofStrict
+
+-- The binders are strict-implicit so that the arguments are not eta-expanded in the statements of
+-- the projection lemmas: unification could not solve for eta-expanded proofs.
+variable
+  (obj : B → Cat.{v', u'}) (toObj : ∀ b, F.obj (.mk b) ⥤ obj b)
+  (essSurj_toObj : ∀ b, (toObj b).EssSurj)
+  (map : ∀ ⦃b c : B⦄, (b ⟶ c) → (obj b ⥤ obj c))
+  (mapId : ∀ b, map (𝟙 b) ≅ 𝟭 (obj b))
+  (mapComp : ∀ ⦃b c d : B⦄ (f : b ⟶ c) (g : c ⟶ d) (fg : b ⟶ d)
+    (_ : f ≫ g = fg), map fg ≅ map f ⋙ map g)
+  (hobj : ∀ ⦃b c : B⦄ (f : b ⟶ c) (x : F.obj (.mk b)),
+    (map f).obj ((toObj b).obj x) = (toObj c).obj ((F.map f.toLoc).toFunctor.obj x))
+  (hmap : ∀ ⦃b c : B⦄ (f : b ⟶ c) ⦃x y : F.obj (.mk b)⦄ (p : x ⟶ y),
+    (toObj c).map ((F.map f.toLoc).toFunctor.map p) ≍ (map f).map ((toObj b).map p))
+  (hId : ∀ b (x : F.obj (.mk b)), (mapId b).hom.app ((toObj b).obj x) ≍
+    (toObj b).map ((F.mapId' (𝟙 b).toLoc rfl).hom.toNatTrans.app x))
+  (hComp : ∀ ⦃b c d : B⦄ (f : b ⟶ c) (g : c ⟶ d) (fg : b ⟶ d)
+    (h : f ≫ g = fg) (x : F.obj (.mk b)), (mapComp f g fg h).hom.app ((toObj b).obj x) ≍
+      (toObj d).map ((F.mapComp' f.toLoc g.toLoc fg.toLoc
+        (congrArg Quiver.Hom.toLoc h)).hom.toNatTrans.app x))
+
 /-- Construct an extension whose comparison isomorphisms come from equality on objects.
 The arrow square makes these comparisons natural; the components of the unit and composition
 isomorphisms on the image of `F` are required to be the images of those of `F`. These conditions
 compare arrows whose endpoints agree by `hobj`, so they are heterogeneous equalities; when the
 object equalities are reflexive, they are ordinary equalities and all comparison components are
 identities. -/
--- The body is exposed so that reflexive object equalities give identity comparison components
--- by definition in both the Hom-sheafification and change-of-band constructions.
-@[expose] def ofStrict
-    (obj : B → Cat.{v', u'}) (toObj : ∀ b, F.obj (.mk b) ⥤ obj b)
-    (essSurj_toObj : ∀ b, (toObj b).EssSurj)
-    (map : ∀ {b c : B}, (b ⟶ c) → (obj b ⥤ obj c))
-    (mapId : ∀ b, map (𝟙 b) ≅ 𝟭 (obj b))
-    (mapComp : ∀ {b c d : B} (f : b ⟶ c) (g : c ⟶ d) (fg : b ⟶ d)
-      (_ : f ≫ g = fg), map fg ≅ map f ⋙ map g)
-    (hobj : ∀ {b c : B} (f : b ⟶ c) (x : F.obj (.mk b)),
-      (map f).obj ((toObj b).obj x) = (toObj c).obj ((F.map f.toLoc).toFunctor.obj x))
-    (hmap : ∀ {b c : B} (f : b ⟶ c) {x y : F.obj (.mk b)} (p : x ⟶ y),
-      (toObj c).map ((F.map f.toLoc).toFunctor.map p) ≍ (map f).map ((toObj b).map p))
-    (hId : ∀ b (x : F.obj (.mk b)), (mapId b).hom.app ((toObj b).obj x) ≍
-      (toObj b).map ((F.mapId' (𝟙 b).toLoc rfl).hom.toNatTrans.app x))
-    (hComp : ∀ {b c d : B} (f : b ⟶ c) (g : c ⟶ d) (fg : b ⟶ d)
-      (h : f ≫ g = fg) (x : F.obj (.mk b)), (mapComp f g fg h).hom.app ((toObj b).obj x) ≍
-        (toObj d).map ((F.mapComp' f.toLoc g.toLoc fg.toLoc
-          (congrArg Quiver.Hom.toLoc h)).hom.toNatTrans.app x)) : F.EssSurjExtension where
+-- The body is exposed so that the lemmas below are well typed: those on `toObj`, `map`, `mapId`,
+-- `mapComp` and `toObjIso` equate terms whose types mention `(ofStrict ..).obj` and
+-- `(ofStrict ..).map` on one side, and `obj` and `map` on the other.
+@[expose] def ofStrict : F.EssSurjExtension where
   obj := obj
   toObj := toObj
   essSurj_toObj := essSurj_toObj
-  map := map
+  map f := map f
   mapId := mapId
-  mapComp := mapComp
+  mapComp f g fg h := mapComp f g fg h
   toObjIso f := NatIso.ofComponents (fun x ↦ eqToIso (hobj f x).symm) fun {x y} p ↦ by
     simp [(conj_eqToHom_iff_heq _ _ (hobj f x).symm (hobj f y).symm).2 (hmap f p)]
   toObjIso_hom_app_comp_mapId_hom_app b x := by
@@ -122,6 +129,49 @@ identities. -/
   toObjIso_hom_app_comp_mapComp_hom_app f g fg h x := by
     simp [(conj_eqToHom_iff_heq _ _ (hobj fg x)
       ((congrArg (map g).obj (hobj f x)).trans (hobj g _))).2 (hComp f g fg h x), eqToHom_map]
+
+/-- The values of `ofStrict` are the given ones. -/
+@[simp]
+lemma ofStrict_obj (b : B) :
+    (ofStrict obj toObj essSurj_toObj map mapId mapComp hobj hmap hId hComp).obj b = obj b := (rfl)
+
+/-- The comparison functors of `ofStrict` are the given ones. -/
+@[simp]
+lemma ofStrict_toObj (b : B) :
+    (ofStrict obj toObj essSurj_toObj map mapId mapComp hobj hmap hId hComp).toObj b =
+      toObj b := (rfl)
+
+/-- The functors between the values of `ofStrict` are the given ones. -/
+@[simp]
+lemma ofStrict_map {b c : B} (f : b ⟶ c) :
+    (ofStrict obj toObj essSurj_toObj map mapId mapComp hobj hmap hId hComp).map f =
+      map f := (rfl)
+
+/-- The unit isomorphisms of `ofStrict` are the given ones. -/
+@[simp]
+lemma ofStrict_mapId (b : B) :
+    (ofStrict obj toObj essSurj_toObj map mapId mapComp hobj hmap hId hComp).mapId b =
+      mapId b := (rfl)
+
+/-- The composition isomorphisms of `ofStrict` are the given ones. -/
+@[simp]
+lemma ofStrict_mapComp {b c d : B} (f : b ⟶ c) (g : c ⟶ d) (fg : b ⟶ d) (h : f ≫ g = fg) :
+    (ofStrict obj toObj essSurj_toObj map mapId mapComp hobj hmap hId hComp).mapComp f g fg h =
+      mapComp f g fg h := (rfl)
+
+/-- The comparison isomorphisms of `ofStrict` come from `hobj`. -/
+@[simp]
+lemma ofStrict_toObjIso_hom_app {b c : B} (f : b ⟶ c) (x : F.obj (.mk b)) :
+    ((ofStrict obj toObj essSurj_toObj map mapId mapComp hobj hmap hId hComp).toObjIso
+      f).hom.app x = eqToHom (hobj f x).symm := (rfl)
+
+/-- The inverse comparison isomorphisms of `ofStrict` come from `hobj`. -/
+@[simp]
+lemma ofStrict_toObjIso_inv_app {b c : B} (f : b ⟶ c) (x : F.obj (.mk b)) :
+    ((ofStrict obj toObj essSurj_toObj map mapId mapComp hobj hmap hId hComp).toObjIso
+      f).inv.app x = eqToHom (hobj f x) := (rfl)
+
+end ofStrict
 
 private lemma associativity {b₀ b₁ b₂ b₃ : B} (f : b₀ ⟶ b₁) (g : b₁ ⟶ b₂) (h : b₂ ⟶ b₃)
     (fg : b₀ ⟶ b₂) (gh : b₁ ⟶ b₃) (fgh : b₀ ⟶ b₃) (hfg : f ≫ g = fg) (hgh : g ≫ h = gh)
