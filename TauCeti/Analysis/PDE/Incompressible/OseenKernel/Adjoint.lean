@@ -120,28 +120,19 @@ theorem inner_oseenConvolutionL_eq_neg_integral_hilbertSchmidtInner {t : ℝ≥0
     simp only [hx, hilbertSchmidtInnerSL_apply, hilbertSchmidtInnerL_apply]
   -- Both sides are continuous in `G`; it suffices to check smooth compactly supported fields.
   set S : Set (Lp (E →L[ℝ] E) 2 (volume : Measure E)) :=
-    {G | ∃ (g : E → E →L[ℝ] E) (hg : ContDiff ℝ 1 g) (hgc : HasCompactSupport g),
-      G = (hg.continuous.memLp_of_hasCompactSupport hgc (p := 2)
-        (μ := (volume : Measure E))).toLp g}
+    {G | ∃ g : E → E →L[ℝ] E, G =ᵐ[volume] g ∧ HasCompactSupport g ∧ ContDiff ℝ (⊤ : ℕ∞) g}
   have hS : S ⊆ {G | ⟪oseenConvolutionL le_rfl (t : ℝ) G, φ⟫_ℝ = -P G (hD.toLp D)} := by
-    rintro _ ⟨g, hg, hgc, rfl⟩
-    rw [Set.mem_ofPred_eq, ← hP, inner_oseenConvolutionL_toLp_eq ht hg hgc hφ hφD]
+    rintro G' ⟨g, hG'g, hgc, hg⟩
+    have hg1 : ContDiff ℝ 1 g := hg.of_le (by simp)
+    have hm := hg1.continuous.memLp_of_hasCompactSupport hgc (p := 2) (μ := (volume : Measure E))
+    obtain rfl : G' = hm.toLp g := Lp.ext (hG'g.trans hm.coeFn_toLp.symm)
+    rw [Set.mem_ofPred_eq, ← hP, inner_oseenConvolutionL_toLp_eq ht hg1 hgc hφ hφD]
     congr 1
-    exact integral_congr_ae ((MemLp.coeFn_toLp (hg.continuous.memLp_of_hasCompactSupport hgc)).mono
+    exact integral_congr_ae (hm.coeFn_toLp.mono
       fun x hx ↦ (congrArg (fun A ↦ A.hilbertSchmidtInner (D x)) hx).symm)
   have hclosed : IsClosed {G | ⟪oseenConvolutionL le_rfl (t : ℝ) G, φ⟫_ℝ = -P G (hD.toLp D)} :=
     isClosed_eq (by fun_prop) (by fun_prop)
-  have hdense : G ∈ closure S := by
-    refine Metric.mem_closure_iff.2 fun ε hε ↦ ?_
-    obtain ⟨g, hgc, hg, hgε⟩ := (Lp.memLp G).exist_eLpNorm_sub_le ENNReal.ofNat_ne_top one_le_two
-      (half_pos hε)
-    have hg1 : ContDiff ℝ 1 g := hg.of_le (by simp)
-    refine ⟨_, ⟨g, hg1, hgc, rfl⟩, ?_⟩
-    rw [Lp.dist_def, eLpNorm_congr_ae ((MemLp.coeFn_toLp
-      (hg1.continuous.memLp_of_hasCompactSupport hgc)).mono fun x hx ↦ by
-        exact congrArg (G x - ·) hx)]
-    exact (ENNReal.toReal_le_of_le_ofReal (half_pos hε).le hgε).trans_lt (half_lt_self hε)
   rw [hP]
-  exact closure_minimal hS hclosed hdense
+  exact closure_minimal hS hclosed (Lp.dense_hasCompactSupport_contDiff ENNReal.ofNat_ne_top G)
 
 end TauCeti
