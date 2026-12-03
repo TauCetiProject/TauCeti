@@ -227,7 +227,7 @@ theorem riemannChar_neg (a : V) : D.riemannChar (-a) = (D.riemannChar a)⁻¹ :=
 @[simp]
 theorem riemannChar_nsmul (n : ℕ) (a : V) : (n • D).riemannChar a = D.riemannChar (n • a) := by
   ext l
-  simp [riemannForm_nsmul]
+  simp
 
 /-- The character `exp (2πi E (a, ·))` is trivial exactly when `a` lies in the dual of `L` for the
 Riemann form `E`. -/
