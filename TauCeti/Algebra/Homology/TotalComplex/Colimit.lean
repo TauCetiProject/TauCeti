@@ -10,9 +10,11 @@ public import Mathlib.CategoryTheory.Limits.HasExactLimitsOfShape
 public import TauCeti.Algebra.Homology.TotalComplex.Functor
 import TauCeti.Algebra.Homology.Embedding.StupidTrunc
 import TauCeti.Algebra.Homology.ShortComplex.Colimit
+import TauCeti.Algebra.Homology.TotalComplex.Basic
+import TauCeti.Algebra.Homology.TotalComplex.MappingCone
 
 /-!
-# Colimits of double complexes and the half-plane acyclic assembly lemma
+# Colimits of double complexes and the half-plane acyclic assembly and comparison lemmas
 
 A cocone `s` over a diagram `G` of double complexes, all of which have total complexes, induces a
 cocone of total complexes (`CategoryTheory.Limits.Cocone.totalComplex`). In degree `n` the total
@@ -37,6 +39,15 @@ identities `(K.X p).X (-p) ⟶ (K.X p).X (1 - p)` and `(K.X p).X (-p) ⟶ (K.X (
 exact columns and vanishes in all large negative columns, and the cohomology of its direct-sum
 total complex in degree `1` is `ℤ`.
 
+The same colimit argument compares total complexes
+(`HomologicalComplex₂.quasiIso_total_map_of_bounded`). A morphism `φ` of double complexes which
+is a quasi-isomorphism on every column, between double complexes vanishing on each antidiagonal
+in all large columns, is the colimit of its truncations `σ^{≥ -m} φ`
+(`CochainComplex.stupidTruncGESequenceMap`). These have finite antidiagonals and are again
+quasi-isomorphisms on every column, so they induce quasi-isomorphisms of total complexes
+(`HomologicalComplex₂.quasiIso_total_map_of_finite_antidiagonals`), and so does their colimit
+(`TauCeti.quasiIso_of_isColimit`). The flip gives the form for rows.
+
 ## Main definitions and results
 
 * `CategoryTheory.Limits.Cocone.totalComplex`: the cocone of total complexes induced by a cocone
@@ -45,6 +56,8 @@ total complex in degree `1` is `ℤ`.
   `CategoryTheory.Limits.IsColimit.totalComplex`: totalization preserves colimits.
 * `HomologicalComplex₂.acyclic_total_of_bounded`: the acyclic assembly lemma for the direct-sum
   total complex of a half-plane double complex.
+* `HomologicalComplex₂.quasiIso_total_map_of_bounded`: the comparison of direct-sum total
+  complexes of half-plane double complexes.
 
 ## References
 
@@ -129,8 +142,63 @@ end CategoryTheory.Limits
 
 namespace HomologicalComplex₂
 
-variable {C : Type*} [Category* C] [Abelian C] [HasColimitsOfShape ℕ C]
-  [HasExactColimitsOfShape ℕ C]
+variable {C : Type*} [Category* C] [Abelian C]
+
+/-- If a double complex `K` vanishes, for every `n`, on the antidiagonal `n` in all large columns,
+then each of its brutal truncations `σ^{≥ -m} K` to the columns `≥ -m` has finitely many nonzero
+terms on each antidiagonal. -/
+private lemma finite_antidiagonals_stupidTruncGESequence_obj
+    (K : HomologicalComplex₂ C (ComplexShape.up ℤ) (ComplexShape.up ℤ))
+    (hb : ∀ n : ℤ, ∃ b : ℤ, ∀ p, b < p → IsZero ((K.X p).X (n - p))) (m : ℕ) (n : ℤ) :
+    {p : ℤ | ¬ IsZero
+      ((((CochainComplex.stupidTruncGESequence K).obj m).X p).X (n - p))}.Finite := by
+  -- the antidiagonal `n` of `σ^{≥ -m} K` is supported in the columns `[-m, b]`
+  obtain ⟨b, hb⟩ := hb n
+  refine (Set.finite_Icc (-(m : ℤ)) b).subset fun p hp ↦ ?_
+  simp only [Set.mem_ofPred_eq] at hp
+  have hmp : -(m : ℤ) ≤ p := not_lt.1 fun hpm ↦ hp ((HomologicalComplex.eval C _ _).map_isZero
+    (CochainComplex.isZero_kernel_πStupidTruncLE_X K (-(m : ℤ) - 1) (i := p) (by omega)))
+  have := CochainComplex.isIso_kernel_ι_πStupidTruncLE_f K (-(m : ℤ) - 1) (i := p) (by omega)
+  exact ⟨hmp, not_lt.1 fun hbp ↦ hp ((hb p hbp).of_iso
+    ((HomologicalComplex.eval C _ (n - p)).mapIso
+      (asIso ((kernel.ι (K.πStupidTrunc (ComplexShape.embeddingUpIntLE (-(m : ℤ) - 1)))).f p))))⟩
+
+/-- The truncations `σ^{≥ -m} K` of a double complex `K` vanishing on each antidiagonal in all
+large columns have direct-sum total complexes, and so has the point of their colimit cocone. -/
+private lemma hasTotal_stupidTruncGESequence
+    (K : HomologicalComplex₂ C (ComplexShape.up ℤ) (ComplexShape.up ℤ))
+    [K.HasTotal (ComplexShape.up ℤ)]
+    (hb : ∀ n : ℤ, ∃ b : ℤ, ∀ p, b < p → IsZero ((K.X p).X (n - p))) :
+    (∀ m, HomologicalComplex₂.HasTotal ((CochainComplex.stupidTruncGESequence K).obj m)
+      (ComplexShape.up ℤ)) ∧
+    HomologicalComplex₂.HasTotal (CochainComplex.stupidTruncGESequenceCocone K).pt
+      (ComplexShape.up ℤ) :=
+  ⟨fun m ↦ hasTotal_of_finite_antidiagonals _
+      (finite_antidiagonals_stupidTruncGESequence_obj K hb m),
+    inferInstanceAs (K.HasTotal _)⟩
+
+/-- The brutal truncation `σ^{≥ -m} φ` of a morphism `φ` of double complexes to the columns
+`≥ -m` is a quasi-isomorphism on every column when `φ` is: in the columns `≥ -m` it is `φ`, and
+in the others its source and target vanish. -/
+private lemma quasiIso_stupidTruncGESequenceMap_app_f
+    {K L : HomologicalComplex₂ C (ComplexShape.up ℤ) (ComplexShape.up ℤ)} (φ : K ⟶ L)
+    (hφ : ∀ p, QuasiIso (φ.f p)) (m : ℕ) (p : ℤ) :
+    QuasiIso (((CochainComplex.stupidTruncGESequenceMap φ).app m).f p) := by
+  by_cases hp : p < -(m : ℤ)
+  · have hK := CochainComplex.isZero_kernel_πStupidTruncLE_X K (-(m : ℤ) - 1) (i := p) (by omega)
+    have hL := CochainComplex.isZero_kernel_πStupidTruncLE_X L (-(m : ℤ) - 1) (i := p) (by omega)
+    have : IsIso (((CochainComplex.stupidTruncGESequenceMap φ).app m).f p) :=
+      ⟨0, hK.eq_of_src _ _, hL.eq_of_src _ _⟩
+    infer_instance
+  · have := CochainComplex.isIso_kernel_ι_πStupidTruncLE_f K (-(m : ℤ) - 1) (i := p) (by omega)
+    have := CochainComplex.isIso_kernel_ι_πStupidTruncLE_f L (-(m : ℤ) - 1) (i := p) (by omega)
+    have := hφ p
+    rw [← quasiIso_iff_comp_right _ ((kernel.ι (L.πStupidTrunc
+      (ComplexShape.embeddingUpIntLE (-(m : ℤ) - 1)))).f p), ← HomologicalComplex.comp_f,
+      CochainComplex.stupidTruncGESequenceMap_app_comp_ι, HomologicalComplex.comp_f]
+    infer_instance
+
+variable [HasColimitsOfShape ℕ C] [HasExactColimitsOfShape ℕ C]
 
 /-- The acyclic assembly lemma for the direct-sum total complex of a double complex with exact
 columns which, for every `n`, vanishes on the antidiagonal `n` in all large columns. -/
@@ -147,20 +215,8 @@ private lemma acyclic_total_of_bounded_of_columns
     CochainComplex.isZero_kernel_πStupidTruncLE_X K _ (by omega)
   have hiso (m : ℕ) (p : ℤ) (hp : -(m : ℤ) ≤ p) : IsIso ((ι m).f p) :=
     CochainComplex.isIso_kernel_ι_πStupidTruncLE_f K _ (by omega)
-  -- so the antidiagonal `n` of `σ^{≥ -m} K` is supported in the columns `[-m, b]`
-  have hfin (m : ℕ) (n : ℤ) : {p : ℤ | ¬ IsZero (((G.obj m).X p).X (n - p))}.Finite := by
-    obtain ⟨b, hb⟩ := hb n
-    refine (Set.finite_Icc (-(m : ℤ)) b).subset fun p hp ↦ ?_
-    simp only [Set.mem_ofPred_eq] at hp
-    have hmp : -(m : ℤ) ≤ p :=
-      not_lt.1 fun hpm ↦ hp ((HomologicalComplex.eval C _ _).map_isZero (hzero m p hpm))
-    have := hiso m p hmp
-    exact ⟨hmp, not_lt.1 fun hbp ↦ hp ((hb p hbp).of_iso
-      ((HomologicalComplex.eval C _ (n - p)).mapIso (asIso ((ι m).f p))))⟩
-  have : ∀ m, HomologicalComplex₂.HasTotal (G.obj m) (ComplexShape.up ℤ) := fun m ↦
-    hasTotal_of_finite_antidiagonals _ (hfin m)
-  have : HomologicalComplex₂.HasTotal (CochainComplex.stupidTruncGESequenceCocone K).pt
-      (ComplexShape.up ℤ) := inferInstanceAs (K.HasTotal _)
+  have hfin := finite_antidiagonals_stupidTruncGESequence_obj K hb
+  obtain ⟨hG, hpt⟩ := hasTotal_stupidTruncGESequence K hb
   have hc := (CochainComplex.isColimitStupidTruncGESequenceCocone K).totalComplex
     (ComplexShape.up ℤ)
   -- the total complexes of the truncations are acyclic, and cohomology commutes with their
@@ -175,6 +231,36 @@ private lemma acyclic_total_of_bounded_of_columns
   · exact HomologicalComplex.acyclic_of_isZero _ (hzero m p hmp)
   · have := hiso m p (not_lt.1 hmp)
     exact fun q ↦ (hK p q).of_iso (asIso ((ι m).f p)).symm
+
+/-- The comparison of direct-sum totals for a morphism of double complexes which is a
+quasi-isomorphism on every column, the source and target vanishing, for every `n`, on the
+antidiagonal `n` in all large columns. -/
+private lemma quasiIso_total_map_of_bounded_of_columns
+    {K L : HomologicalComplex₂ C (ComplexShape.up ℤ) (ComplexShape.up ℤ)} (φ : K ⟶ L)
+    [K.HasTotal (ComplexShape.up ℤ)] [L.HasTotal (ComplexShape.up ℤ)]
+    (hφ : ∀ p, QuasiIso (φ.f p))
+    (hK : ∀ n : ℤ, ∃ b : ℤ, ∀ p, b < p → IsZero ((K.X p).X (n - p)))
+    (hL : ∀ n : ℤ, ∃ b : ℤ, ∀ p, b < p → IsZero ((L.X p).X (n - p))) :
+    QuasiIso (total.map φ (ComplexShape.up ℤ)) := by
+  -- `φ` is the colimit of its truncations `σ^{≥ -m} φ`, whose sources and targets have finite
+  -- antidiagonals, so that they are quasi-isomorphisms on totals by the finite case
+  have hfinK := finite_antidiagonals_stupidTruncGESequence_obj K hK
+  have hfinL := finite_antidiagonals_stupidTruncGESequence_obj L hL
+  obtain ⟨hKm, hKpt⟩ := hasTotal_stupidTruncGESequence K hK
+  obtain ⟨hLm, hLpt⟩ := hasTotal_stupidTruncGESequence L hL
+  have (m : ℕ) : QuasiIso ((NatTrans.totalComplex (ComplexShape.up ℤ)
+      (CochainComplex.stupidTruncGESequenceMap φ)).app m) :=
+    quasiIso_total_map_of_finite_antidiagonals _ (hfinK m) (hfinL m)
+      (.inl (quasiIso_stupidTruncGESequenceMap_app_f φ hφ m))
+  refine TauCeti.quasiIso_of_isColimit
+    ((CochainComplex.isColimitStupidTruncGESequenceCocone K).totalComplex (ComplexShape.up ℤ))
+    ((CochainComplex.isColimitStupidTruncGESequenceCocone L).totalComplex (ComplexShape.up ℤ))
+    (NatTrans.totalComplex (ComplexShape.up ℤ) (CochainComplex.stupidTruncGESequenceMap φ)) _
+    fun m ↦ ?_
+  have := congrArg (total.map · (ComplexShape.up ℤ))
+    (CochainComplex.stupidTruncGESequenceMap_app_comp_ι φ m)
+  simp only [total.map_comp] at this
+  exact this.symm
 
 /-- **The acyclic assembly lemma for the direct-sum total complex of a half-plane double
 complex.** In an abelian category with exact sequential colimits, let `K` be a double complex
@@ -195,5 +281,31 @@ theorem acyclic_total_of_bounded
   · -- The rows of `K` are the columns of `K.flip`, whose antidiagonals are those of `K`.
     have hflip := acyclic_total_of_bounded_of_columns K.flip hK hb
     exact fun n ↦ (hflip n).of_iso (K.totalFlipIso (ComplexShape.up ℤ))
+
+/-- **Comparison of direct-sum totals in the half-plane cases.** In an abelian category with
+exact sequential colimits, let `φ : K ⟶ L` be a morphism of double complexes indexed by `ℤ × ℤ`
+which have direct-sum total complexes. Then `φ` induces a quasi-isomorphism of total complexes if
+it is a quasi-isomorphism on every column `K.X p ⟶ L.X p` and, for every `n`, the terms of `K`
+and `L` on the antidiagonal `n` vanish in all large columns, or if it is a quasi-isomorphism on
+every row `K.flip.X q ⟶ L.flip.X q` and, for every `n`, these terms vanish in all large rows. -/
+theorem quasiIso_total_map_of_bounded
+    {K L : HomologicalComplex₂ C (ComplexShape.up ℤ) (ComplexShape.up ℤ)} (φ : K ⟶ L)
+    [K.HasTotal (ComplexShape.up ℤ)] [L.HasTotal (ComplexShape.up ℤ)]
+    (h : ((∀ p, QuasiIso (φ.f p)) ∧
+          ∀ n : ℤ, ∃ b : ℤ, ∀ p, b < p →
+            IsZero ((K.X p).X (n - p)) ∧ IsZero ((L.X p).X (n - p))) ∨
+        ((∀ q, QuasiIso (((flipFunctor C _ _).map φ).f q)) ∧
+          ∀ n : ℤ, ∃ b : ℤ, ∀ q, b < q →
+            IsZero ((K.X (n - q)).X q) ∧ IsZero ((L.X (n - q)).X q))) :
+    QuasiIso (total.map φ (ComplexShape.up ℤ)) := by
+  rcases h with ⟨hφ, hb⟩ | ⟨hφ, hb⟩
+  · exact quasiIso_total_map_of_bounded_of_columns φ hφ
+      (fun n ↦ (hb n).imp fun _ h p hp ↦ (h p hp).1)
+      (fun n ↦ (hb n).imp fun _ h p hp ↦ (h p hp).2)
+  · -- The rows of `K` are the columns of `K.flip`, whose antidiagonals are those of `K`.
+    have := quasiIso_total_map_of_bounded_of_columns ((flipFunctor C _ _).map φ) hφ
+      (fun n ↦ (hb n).imp fun _ h q hq ↦ (h q hq).1)
+      (fun n ↦ (hb n).imp fun _ h q hq ↦ (h q hq).2)
+    exact (quasiIso_total_map_flip_iff φ _).1 this
 
 end HomologicalComplex₂

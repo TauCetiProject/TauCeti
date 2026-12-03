@@ -12,7 +12,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Subbundle
 public import Mathlib.Geometry.Manifold.VectorBundle.Riemannian
 import TauCeti.Geometry.Manifold.Morse.Bott.Index.Basic
 import TauCeti.Geometry.Manifold.Morse.Bott.NegativeNormal
-import TauCeti.Geometry.Manifold.VectorBundle.ComplementarySubbundle
+import TauCeti.Geometry.Manifold.VectorBundle.Complementary.Subbundle
 import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Regularity
@@ -815,5 +815,51 @@ theorem manifoldMorseIndex_eq_of_hasLocalSubbundleFrames
     {r : ℕ} (hV : HasLocalSubbundleFrames P (Fin r) (h.negativeNormalSpace hn g)) (s : S) :
     manifoldMorseIndex I f (i s) = r :=
   (h.manifoldMorseIndex_eq_card_of_hasLocalSubbundleFrames hn g hV s).trans (Fintype.card_fin r)
+
+end TauCeti.SmoothEmbedding.IsNondegenerateCriticalSubmanifold
+
+/-! ### The metric change between smooth negative normal bundles -/
+
+namespace TauCeti.SmoothEmbedding.IsNondegenerateCriticalSubmanifold
+
+variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
+  {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
+  {E' H' S : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H']
+  {J : ModelWithCorners ℝ E' H'} [TopologicalSpace S] [ChartedSpace H' S] [IsManifold J ∞ S]
+  {f : M → ℝ} {i : SmoothEmbedding J I ∞ S M} (hn : (∞ : ℕ∞ω) ≠ 0)
+  [I.Boundaryless] [FiniteDimensional ℝ E] [FiniteDimensional ℝ E']
+  {P : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P] [FiniteDimensional ℝ P]
+
+/-- For a smooth function `f` and two smooth fibre metrics `g` and `g'`, where the negative normal
+spaces of `g'` have continuous local frames indexed by a finite type `κ`, the projection
+`B : ν⁻_g ≃ ν⁻_{g'}` along the positive normal bundle of `g'` (`negativeNormalSpaceEquiv`) is
+continuous on the total spaces, whatever model fibre `F''` labels them. This is
+`continuous_negativeNormalSpaceEquiv`, with the Morse index read off the frames
+(`manifoldMorseIndex_eq_card_of_hasLocalSubbundleFrames`). -/
+theorem continuous_negativeNormalSpaceEquiv_of_hasLocalSubbundleFrames
+    (h : i.IsNondegenerateCriticalSubmanifold f) (hfs : ContMDiff I 𝓘(ℝ) ∞ f)
+    (hdim : Module.finrank ℝ P = Module.finrank ℝ E - Module.finrank ℝ E')
+    (g g' : letI := i.normalSpaceFiberBundle hn hdim
+      letI := i.normalSpaceVectorBundle hn hdim
+      ContMDiffRiemannianMetric J ∞ P fun s ↦ i.isImmersion.NormalSpace s hn)
+    {κ : Type*} [Finite κ]
+    (hV' : letI := i.normalSpaceFiberBundle hn hdim
+      letI := i.normalSpaceVectorBundle hn hdim
+      HasLocalSubbundleFrames P κ (h.negativeNormalSpace hn g'.toRiemannianMetric))
+    (F'' : Type*) :
+    letI := i.normalSpaceFiberBundle hn hdim
+    letI := i.normalSpaceVectorBundle hn hdim
+    letI := subbundleTopology P (F' := F'') (h.negativeNormalSpace hn g.toRiemannianMetric)
+    letI := subbundleTopology P (F' := F'') (h.negativeNormalSpace hn g'.toRiemannianMetric)
+    Continuous fun v : TotalSpace F'' (fun s ↦ h.negativeNormalSpace hn g.toRiemannianMetric s) ↦
+      TotalSpace.mk' F'' (E := fun s ↦ h.negativeNormalSpace hn g'.toRiemannianMetric s)
+        v.proj ((h.negativeNormalSpaceEquiv hn g.toRiemannianMetric g'.toRiemannianMetric
+          v.proj).toContinuousLinearEquiv v.snd) := by
+  have := Fintype.ofFinite κ
+  have : IsManifold I (∞ + 2) M := .of_le (n := ∞) (by simp)
+  have : IsManifold J (∞ + 1) S := .of_le (n := ∞) (by simp)
+  exact h.continuous_negativeNormalSpaceEquiv hn (k := ∞) (by simp)
+    (fun s ↦ (hfs (i s)).of_le (by simp)) hdim g' g
+    (h.manifoldMorseIndex_eq_card_of_hasLocalSubbundleFrames hn _ hV')
 
 end TauCeti.SmoothEmbedding.IsNondegenerateCriticalSubmanifold

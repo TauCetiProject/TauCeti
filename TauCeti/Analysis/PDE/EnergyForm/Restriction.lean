@@ -36,6 +36,8 @@ integrability hypotheses on `Ω`.
 * `TauCeti.PDE.energyFormH1_restrictL_nonpos`: weak subsolutions restrict to weak subsolutions.
 * `TauCeti.PDE.energyFormH1_restrictL_nonneg`: weak supersolutions restrict to weak
   supersolutions.
+* `TauCeti.PDE.energyFormH1_restrictL_add_setIntegral_flux_nonneg`: the same for weak
+  supersolutions of an equation with a flux term `-∂ᵢ(eⁱ u)` inside the divergence.
 * `TauCeti.PDE.energyFormH1_restrictL_max_nonneg`: a weak supersolution that is nonnegative on
   `U` restricts to a weak supersolution with the mass coefficient `c` replaced by `max c 0`.
 * `TauCeti.PDE.energyFormH1_restrictL_add_const_nonpos`,
@@ -51,6 +53,8 @@ integrability hypotheses on `Ω`.
 * `TauCeti.PDE.exists_energyFormH1_restrictL_add_const_nonneg`: the same shift with the mass
   coefficient packaged existentially, as a measurable coefficient bounded by `|c|`.
 * `TauCeti.PDE.energyFormH1_restrictL_eq_setIntegral`: weak solutions restrict to weak solutions.
+* `TauCeti.PDE.energyFormH1_restrictL_eq_setIntegral_restrictL`: the same for data in `W^{k,2}(Ω)`,
+  restricted with it.
 * `TauCeti.PDE.energyFormH1_restrictL_eq_setIntegral_of_eqOn`: the same after replacing the
   principal coefficient by one that agrees with it on the subdomain.
 * `TauCeti.PDE.exists_energyFormH1_restrictL_eq_setIntegral`: a weak solution with data in
@@ -64,6 +68,8 @@ integrability hypotheses on `Ω`.
   restrict to weak solutions of the same equation.
 * `TauCeti.PDE.energyFormH1_restrictL_eq_setIntegral_sub_setIntegral_inner`: weak solutions of
   `L u = f + div F` restrict to weak solutions of the same equation.
+* `TauCeti.PDE.setIntegral_sub_setIntegral_inner_le_energyFormH1_restrictL`: weak supersolutions
+  of `L u ≥ f + div F` restrict to weak supersolutions of the same inequality.
 * `TauCeti.PDE.energyFormH1_restrictL_eq_of_forall_testFunction`: if a continuous functional
   `ℓ` on `H¹(B)` agrees with `a(u, ·)` on test functions on `B ⊆ Ω`, then `a(u|_B, v) = ℓ(v)`
   for every `v ∈ H¹₀(B)`.
@@ -231,19 +237,8 @@ theorem energyFormH1_restrictL_nonpos {a : EuclideanSpace ℝ ι → Matrix ι �
         energyFormH1 a b c u (v : W1p mu Omega 2) ≤ 0)
     (v : W1p0 mu U 2) (hv : ∀ᵐ x ∂mu.restrict U, 0 ≤ W1p.value (v : W1p mu U 2) x) :
     energyFormH1 a b c (W1p.restrictL hU u) (v : W1p mu U 2) ≤ 0 := by
-  have hUm := U.isOpen.measurableSet
-  have hUn := hUm.nullMeasurableSet (μ := mu)
   rw [energyFormH1_restrictL]
-  refine hu _ ?_
-  rw [W1p0.value_extendByZeroL]
-  filter_upwards [coeFn_extendByZeroLpₗᵢ ℝ hUn (SetLike.coe_subset_coe.mpr hU)
-      (W1p.value (v : W1p mu U 2)),
-    ae_restrict_of_ae ((ae_restrict_iff' hUm).1 hv)] with x hx hxv
-  rw [hx]
-  by_cases hxU : x ∈ (U : Set (EuclideanSpace ℝ ι))
-  · rw [indicator_of_mem hxU]
-    exact hxv hxU
-  · rw [indicator_of_notMem hxU]
+  exact hu _ (W1p0.ae_nonneg_value_extendByZeroL hU hv)
 
 /-- **Weak supersolutions restrict to weak supersolutions.** If `u ∈ H¹(Ω)` satisfies
 `a(u, v) ≥ 0` for every nonnegative `v ∈ H¹₀(Ω)`, then for every open `U ⊆ Ω` its restriction
@@ -260,6 +255,46 @@ theorem energyFormH1_restrictL_nonneg {a : EuclideanSpace ℝ ι → Matrix ι �
     (fun v hv => by rw [energyFormH1_smul_left]; linarith [hu v hv]) v hv
   rw [map_smul, energyFormH1_smul_left] at hneg
   linarith
+
+open scoped InnerProductSpace in
+/-- **Weak supersolutions with a flux term restrict.** If `u ∈ H¹(Ω)` is a weak supersolution of
+`-∂ᵢ(aⁱʲ ∂ⱼu + eⁱ u) + bⁱ ∂ᵢu + c u ≥ 0` on `Ω`, that is,
+`a(u, v) + ∫_Ω u ⟪e, ∇v⟫ ≥ 0` for every nonnegative `v ∈ H¹₀(Ω)`, then for every open `U ⊆ Ω` its
+restriction `u|_U` is one on `U`: a nonnegative `v ∈ H¹₀(U)` is tested through its zero extension
+to `Ω`. -/
+theorem energyFormH1_restrictL_add_setIntegral_flux_nonneg
+    {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {b e : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι}
+    {c : EuclideanSpace ℝ ι → ℝ} (hU : U ≤ Omega) {u : W1p mu Omega 2}
+    (hu : ∀ v : W1p0 mu Omega 2,
+      (∀ᵐ x ∂mu.restrict Omega, 0 ≤ W1p.value (v : W1p mu Omega 2) x) →
+        0 ≤ energyFormH1 a b c u (v : W1p mu Omega 2) +
+          ∫ x in Omega, W1p.value u x * ⟪e x, W1p.gradient (v : W1p mu Omega 2) x⟫_ℝ ∂mu)
+    (v : W1p0 mu U 2) (hv : ∀ᵐ x ∂mu.restrict U, 0 ≤ W1p.value (v : W1p mu U 2) x) :
+    0 ≤ energyFormH1 a b c (W1p.restrictL hU u) (v : W1p mu U 2) +
+      ∫ x in U, W1p.value (W1p.restrictL hU u) x *
+        ⟪e x, W1p.gradient (v : W1p mu U 2) x⟫_ℝ ∂mu := by
+  have hUm : MeasurableSet (U : Set (EuclideanSpace ℝ ι)) := U.isOpen.measurableSet
+  have hv₀ : ∀ᵐ x ∂mu.restrict Omega,
+      0 ≤ W1p.value (W1p0.extendByZeroL hU v : W1p mu Omega 2) x := by
+    filter_upwards [W1p0.value_extendByZeroL_ae hU v,
+      ae_restrict_of_ae ((ae_restrict_iff' hUm).1 hv)] with x h1 h2
+    rw [h1]
+    by_cases hxU : x ∈ (U : Set (EuclideanSpace ℝ ι))
+    · rw [indicator_of_mem hxU]
+      exact h2 hxU
+    · rw [indicator_of_notMem hxU]
+  have hflux : ∫ x in Omega, W1p.value u x *
+      ⟪e x, W1p.gradient (W1p0.extendByZeroL hU v : W1p mu Omega 2) x⟫_ℝ ∂mu =
+        ∫ x in U, W1p.value (W1p.restrictL hU u) x *
+          ⟪e x, W1p.gradient (v : W1p mu U 2) x⟫_ℝ ∂mu := by
+    have h := W1p0.setIntegral_gradient_restrictL_extendByZeroL hU le_rfl v
+      (fun x g => W1p.value u x * ⟪e x, g⟫_ℝ) fun x => by rw [inner_zero_right, mul_zero]
+    rw [W1p.restrictL_self, inter_eq_right.2 (SetLike.coe_subset_coe.2 hU)] at h
+    refine h.trans (integral_congr_ae ?_)
+    filter_upwards [W1p.value_restrictL_ae hU u] with x hx
+    rw [hx]
+  rw [energyFormH1_restrictL a b c hU u v, ← hflux]
+  exact hu _ hv₀
 
 /-- **Dropping the negative part of the mass coefficient.** Let `u ∈ H¹(Ω)` be a weak
 supersolution, `a(u, v) ≥ 0` for every nonnegative `v ∈ H¹₀(Ω)`, with an essentially bounded
@@ -445,6 +480,23 @@ theorem energyFormH1_restrictL_eq_setIntegral_of_eqOn {a a' : EuclideanSpace ℝ
   rw [energyFormH1_congr_ae (ae_restrict_of_forall_mem U.isOpen.measurableSet haa') .rfl .rfl]
   exact energyFormH1_restrictL_eq_setIntegral hU hu v
 
+/-- **Weak solutions with Sobolev data restrict to weak solutions.** If `u ∈ H¹(Ω)` satisfies
+`a(u, v) = ∫_Ω F v` for every `v ∈ H¹₀(Ω)`, with `F ∈ W^{k,2}(Ω)`, then for every open `U ⊆ Ω`
+its restriction `u|_U` satisfies `a(u|_U, v) = ∫_U F|_U v` for every `v ∈ H¹₀(U)`, with the
+restricted datum `F|_U ∈ W^{k,2}(U)`. -/
+theorem energyFormH1_restrictL_eq_setIntegral_restrictL {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ}
+    {b : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι} {c : EuclideanSpace ℝ ι → ℝ} (hU : U ≤ Omega)
+    {k : ℕ} {F : Wkp mu Omega 2 k} {u : W1p mu Omega 2}
+    (hu : ∀ v : W1p0 mu Omega 2, energyFormH1 a b c u (v : W1p mu Omega 2) =
+      ∫ x in Omega, Wkp.value k F x * W1p.value (v : W1p mu Omega 2) x ∂mu)
+    (v : W1p0 mu U 2) :
+    energyFormH1 a b c (W1p.restrictL hU u) (v : W1p mu U 2) =
+      ∫ x in U, Wkp.value k (Wkp.restrictL hU k F) x * W1p.value (v : W1p mu U 2) x ∂mu := by
+  rw [energyFormH1_restrictL_eq_setIntegral hU hu v]
+  refine integral_congr_ae ?_
+  filter_upwards [Wkp.value_restrictL_ae hU k F] with x hx
+  rw [hx]
+
 /-- A weak solution restricts to an intermediate open set: for `V` with compact closure inside
 `Ω` there is an open `W` with `closure V ⊆ W`, `closure W` compact and contained in `Ω`, on which
 the restriction of `u` solves the same equation with the restricted data. -/
@@ -465,11 +517,7 @@ theorem exists_energyFormH1_restrictL_eq_setIntegral
     exists_open_between_and_isCompact_closure hV Omega.isOpen hVΩ
   have hWΩ : (⟨W₀, hW₀⟩ : Opens (EuclideanSpace ℝ ι)) ≤ Omega :=
     SetLike.coe_subset_coe.mp (subset_closure.trans hWΩ₀)
-  refine ⟨⟨W₀, hW₀⟩, hWΩ, hVW₀, hWΩ₀, hWc, fun v => ?_⟩
-  rw [energyFormH1_restrictL_eq_setIntegral hWΩ hu v]
-  refine integral_congr_ae ?_
-  filter_upwards [Wkp.value_restrictL_ae hWΩ k F] with x hx
-  rw [hx]
+  exact ⟨⟨W₀, hW₀⟩, hWΩ, hVW₀, hWΩ₀, hWc, energyFormH1_restrictL_eq_setIntegral_restrictL hWΩ hu⟩
 
 /-- If `a'` agrees with `a` on an open `U ≤ Ω`, is essentially bounded on `U`, `b, c ∈ L∞(Ω)`, and
 `u ∈ H¹(Ω)` solves the equation with coefficients `a, b, c` and right-hand side `f`, then the
@@ -545,6 +593,30 @@ theorem energyFormH1_restrictL_eq_setIntegral_sub_setIntegral_inner
   rw [energyFormH1_restrictL, hu, W1p0.value_extendByZeroL, W1p0.gradient_extendByZeroL,
     setIntegral_extendByZeroLpₗᵢ ℝ _ _ (fun x y => f x * y) (fun _ => mul_zero _),
     setIntegral_extendByZeroLpₗᵢ ℝ _ _ (fun x y => ⟪F x, y⟫_ℝ) (fun _ => inner_zero_right _)]
+
+open scoped InnerProductSpace in
+/-- **Weak supersolutions with a datum `f + div F` restrict to weak supersolutions.** If
+`u ∈ H¹(Ω)` satisfies `∫_Ω f v - ∫_Ω ⟪F, ∇v⟫ ≤ a(u, v)` for every nonnegative `v ∈ H¹₀(Ω)`, that
+is, `L u ≥ f + div F` weakly, then for every open `U ⊆ Ω` its restriction `u|_U` satisfies
+`∫_U f v - ∫_U ⟪F, ∇v⟫ ≤ a(u|_U, v)` for every nonnegative `v ∈ H¹₀(U)`. -/
+theorem setIntegral_sub_setIntegral_inner_le_energyFormH1_restrictL
+    {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {b : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι}
+    {c : EuclideanSpace ℝ ι → ℝ} (hU : U ≤ Omega) {u : W1p mu Omega 2}
+    {f : EuclideanSpace ℝ ι → ℝ} {F : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι}
+    (hu : ∀ v : W1p0 mu Omega 2,
+      (∀ᵐ x ∂mu.restrict Omega, 0 ≤ W1p.value (v : W1p mu Omega 2) x) →
+        ∫ x in Omega, f x * W1p.value (v : W1p mu Omega 2) x ∂mu -
+          ∫ x in Omega, ⟪F x, W1p.gradient (v : W1p mu Omega 2) x⟫_ℝ ∂mu ≤
+            energyFormH1 a b c u (v : W1p mu Omega 2))
+    (v : W1p0 mu U 2) (hv : ∀ᵐ x ∂mu.restrict U, 0 ≤ W1p.value (v : W1p mu U 2) x) :
+    ∫ x in U, f x * W1p.value (v : W1p mu U 2) x ∂mu -
+        ∫ x in U, ⟪F x, W1p.gradient (v : W1p mu U 2) x⟫_ℝ ∂mu ≤
+      energyFormH1 a b c (W1p.restrictL hU u) (v : W1p mu U 2) := by
+  have h := hu _ (W1p0.ae_nonneg_value_extendByZeroL hU hv)
+  rwa [W1p0.value_extendByZeroL, W1p0.gradient_extendByZeroL,
+    setIntegral_extendByZeroLpₗᵢ ℝ _ _ (fun x y => f x * y) (fun _ => mul_zero _),
+    setIntegral_extendByZeroLpₗᵢ ℝ _ _ (fun x y => ⟪F x, y⟫_ℝ) (fun _ => inner_zero_right _),
+    ← energyFormH1_restrictL] at h
 
 /-- **The Dirichlet form of restrictions only sees the gradients.** If `f ∈ H¹(Ω)` and
 `g ∈ H¹(Ω')` have weak gradients agreeing almost everywhere on an open set `U` contained in both,

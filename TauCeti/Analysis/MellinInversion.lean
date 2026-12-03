@@ -17,6 +17,7 @@ import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import Mathlib.Topology.Algebra.Polynomial
 import TauCeti.Analysis.Complex.NormSq
 import TauCeti.Analysis.Contour.Residue.VerticalLineShift
+import TauCeti.Analysis.Fourier.Continuous
 import TauCeti.Analysis.MellinTransform
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
@@ -27,7 +28,7 @@ import TauCeti.MeasureTheory.Integral.Exp.Decay
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 
 /-!
-# Norm bounds, contour shifts, slit-plane holomorphy, and the first-order Perron cutoff
+# Norm bounds, contour shifts, slit-plane holomorphy, the Perron cutoff, and Mellin inversion
 
 Mathlib's `mellinInv σ f y` is `(1 / 2π) ∫ y^{-(σ + i t)} • f(σ + i t) dt`. For `y > 0`, the factor
 `t ↦ y^{-(σ + i t)}` is continuous of constant norm `y^{-σ}`. Hence the integrand is integrable
@@ -53,6 +54,12 @@ The vertical-line bound generalizes the first-order estimates
 `Perron.vertIntBound` and `Perron.vertIntBoundLeft` in the same PNT+ development. Its two endpoint
 margins preserve unequal coefficients and give Cauchy-integral control of outward real lines.
 
+Mathlib's `mellinInv_mellin_eq` recovers a function on `(0, ∞)` from its Mellin transform. The
+opposite order also holds: if `G` is integrable and continuous on the line `Re s = σ` and the
+Mellin transform of `mellinInv σ G` converges absolutely at `σ`, that transform is `G` on the line.
+Both reduce to Fourier inversion through Mathlib's `mellin_eq_fourier` and
+`mellinInv_eq_fourierInv`.
+
 The all-order height profile generalizes the first-order uniform estimates in the same PNT+
 file, which credits Lawrence Wu for its uniform little-o arguments. Here the denominator uses
 Mathlib's Pochhammer polynomial and its leading-monomial asymptotics. The profile supplies the
@@ -71,6 +78,8 @@ the integral sign.
 
 * `Complex.VerticalIntegrable.integrable_cpow_smul`: the integrand of `mellinInv σ f y` is
   integrable for `y > 0` when `VerticalIntegrable f σ`.
+* `Complex.VerticalIntegrable.integrable_two_pi_mul`: a vertical-line integrable function stays
+  integrable after the reparametrization `y ↦ 2πy` of the line.
 * `TauCeti.mellinInv_zero`: `mellinInv σ f 0 = 0`.
 * `TauCeti.norm_mellinInv_le`: `‖mellinInv σ f x‖ ≤ (x^{-σ} / 2π) ∫ ‖f(σ + i t)‖ dt` for `x ≥ 0`.
 * `TauCeti.mellinInv_sub_mellinInv_eq_sum_residue`: shifting `mellinInv` from `σ₁` to `σ₀` for
@@ -88,6 +97,9 @@ the integral sign.
   evaluated at `log x`, and the Riemann–Lebesgue lemma applies to it.
 * `TauCeti.integrable_and_integral_norm_cpow_div_ascPochhammer_le`: absolute convergence and a
   full-line L¹ bound for all-order Perron kernels, with separate first/last-factor margins.
+* `TauCeti.integrable_cpow_div_ascPochhammer` and `TauCeti.integral_cpow_div_ascPochhammer`:
+  absolute convergence and evaluation of the Perron kernel for every order `j ≥ 1` on
+  a positive vertical line.
 * `TauCeti.isTheta_cpow_div_ascPochhammer`: the all-order Perron kernel decays as
   `|t|⁻(j+1)` uniformly on every bounded set of real parts.
 * `TauCeti.integrable_cpow_smul_of_norm_le_exp_neg_mul_abs`,
@@ -100,6 +112,16 @@ the integral sign.
   `TauCeti.differentiableOn_integral_cpow_neg_smul`,
   `TauCeti.analyticOnNhd_integral_cpow_neg_smul`: complex differentiability and holomorphy on
   `{w : ℂ | w ∈ Complex.slitPlane ∧ |arg w| < α}`.
+* `TauCeti.continuous_add_mul_I`, `TauCeti.verticalIntegrable_of_norm_le`: continuity along, and
+  integrability on, a vertical line from pointwise continuity and an integrable majorant.
+* `TauCeti.continuousOn_mellinInv`: the Mellin inverse on an integrable line is continuous on
+  `(0, ∞)`.
+* `TauCeti.mellin_mellinInv_eq`: Mellin inversion in the order opposite to Mathlib's
+  `mellinInv_mellin_eq`, recovering `G` on the line `Re s = σ` from its Mellin inverse.
+* `TauCeti.integral_cpow_add_mul_eq_mellinInv`,
+  `TauCeti.mellinInv_isBigO_of_integral_cpow_add_mul_isBigO`: the Mellin–Barnes integral
+  `(2πi)⁻¹ ∫_{(σ)} Z^{s + c} G(s) ds` is `Z^c` times `mellinInv σ G` at `Z⁻¹`, so its growth as
+  `Z → ∞` bounds `mellinInv σ G` at `0+`.
 
 ## References
 
@@ -131,6 +153,14 @@ theorem VerticalIntegrable.integrable_cpow_smul {E : Type*} [NormedAddCommGroup 
       (Or.inl (ofReal_ne_zero.mpr hy.ne'))).aestronglyMeasurable
   · rw [norm_cpow_eq_rpow_re_of_pos hy]
     simp
+
+/-- A function integrable on the vertical line `Re s = σ` stays integrable after the linear
+reparametrization `y ↦ 2πy` of the line used by Mathlib's Mellin–Fourier dictionary. -/
+theorem VerticalIntegrable.integrable_two_pi_mul {E : Type*} [NormedAddCommGroup E]
+    {G : ℂ → E} {σ : ℝ} (hG : VerticalIntegrable G σ) :
+    Integrable fun y : ℝ ↦ G (σ + 2 * π * y * I) :=
+  (hG.comp_mul_left' (by positivity : (2 * π : ℝ) ≠ 0)).congr
+    (Eventually.of_forall fun y ↦ by simp [mul_assoc])
 
 end Complex
 
@@ -314,6 +344,18 @@ theorem integrable_and_integral_norm_cpow_div_ascPochhammer_le
   simpa only [integral_const_mul] using
     integral_mono hint.norm hmajor hpoint
 
+/-- The order-`j` Perron kernel is absolutely integrable on each positive vertical line
+for a nonnegative real base and `j ≥ 1`. -/
+theorem integrable_cpow_div_ascPochhammer (j : ℕ) (hj : 1 ≤ j) {c x : ℝ}
+    (hc : 0 < c) (hx : 0 ≤ x) :
+    Integrable (fun t : ℝ ↦ (x : ℂ) ^ ((c : ℂ) + t * I) /
+      (ascPochhammer ℂ (j + 1)).eval ((c : ℂ) + t * I)) := by
+  refine (integrable_and_integral_norm_cpow_div_ascPochhammer_le j hj hx hc
+    (by positivity : 0 < c + (j : ℝ)) (le_abs_self c) (le_abs_self _) ?_).1
+  intro k hk _
+  have hk₁ : (1 : ℝ) ≤ k := by exact_mod_cast hk
+  exact (by linarith : 1 ≤ c + (k : ℝ)).trans (le_abs_self _)
+
 /-- The inverse Mellin transform of `1 / (s(s+1))` is the continuous first-order cutoff. -/
 theorem mellinInv_inv_mul_add_one {c x : ℝ} (hc : 0 < c) (hx : 0 < x) :
     mellinInv c (fun s : ℂ ↦ (s * (s + 1))⁻¹) x = (max (1 - x) 0 : ℝ) := by
@@ -348,6 +390,96 @@ theorem integral_cpow_div_mul_add_one {c x : ℝ} (hc : 0 < c) (hx : 0 < x) :
   have hπ : ((2 * π : ℝ) : ℂ) ≠ 0 := by exact_mod_cast mul_ne_zero two_ne_zero pi_ne_zero
   apply (inv_mul_eq_iff_eq_mul₀ hπ).mp
   simpa only [Complex.real_smul, one_div, Complex.ofReal_inv] using h
+
+/-- Splitting off the two endpoints of the Pochhammer denominator expresses the kernel
+as a difference of two lower-order kernels, one shifted by `1`. -/
+theorem cpow_div_ascPochhammer_succ (n : ℕ) (hn : 0 < n) (x : ℂ) {s : ℂ}
+    (hs : 0 < s.re) :
+    x ^ s / (ascPochhammer ℂ (n + 1)).eval s = (n : ℂ)⁻¹ *
+      (x ^ s / (ascPochhammer ℂ n).eval s -
+        x⁻¹ * (x ^ (s + 1) / (ascPochhammer ℂ n).eval (s + 1))) := by
+  by_cases hx : x = 0
+  · subst x
+    have hs₁ : 0 < (s + 1).re := by
+      rw [add_re, one_re]
+      positivity
+    simp [zero_cpow (ne_zero_of_re_pos hs), zero_cpow (ne_zero_of_re_pos hs₁)]
+  have hnC : (n : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hn.ne'
+  have hD : (ascPochhammer ℂ (n + 1)).eval s ≠ 0 := by
+    intro h
+    obtain ⟨k, _, hk⟩ := (ascPochhammer_eval_eq_zero_iff _ _).mp h
+    have hkRe : (k : ℝ) = -s.re := by simpa using congrArg Complex.re hk
+    have hk₀ : (0 : ℝ) ≤ k := Nat.cast_nonneg _
+    linarith only [hkRe, hk₀, hs]
+  have hright : x ^ s / (ascPochhammer ℂ n).eval s =
+      x ^ s * (s + n) / (ascPochhammer ℂ (n + 1)).eval s := by
+    apply (eq_div_iff hD).mpr
+    have hA := left_ne_zero_of_mul (ascPochhammer_succ_eval n s ▸ hD)
+    rw [ascPochhammer_succ_eval, ← mul_assoc, div_mul_cancel₀ _ hA]
+  have hleftEval : (ascPochhammer ℂ (n + 1)).eval s =
+      s * (ascPochhammer ℂ n).eval (s + 1) := by
+    simp only [ascPochhammer_succ_left, Polynomial.eval_mul, Polynomial.eval_X,
+      Polynomial.eval_comp, Polynomial.eval_add, Polynomial.eval_one]
+  have hleft : x ^ s / (ascPochhammer ℂ n).eval (s + 1) =
+      x ^ s * s / (ascPochhammer ℂ (n + 1)).eval s := by
+    apply (eq_div_iff hD).mpr
+    have hB := right_ne_zero_of_mul (hleftEval ▸ hD)
+    rw [hleftEval, mul_comm s, ← mul_assoc, div_mul_cancel₀ _ hB]
+  have hShift : x⁻¹ * (x ^ (s + 1) / (ascPochhammer ℂ n).eval (s + 1)) =
+      x ^ s / (ascPochhammer ℂ n).eval (s + 1) := by
+    rw [cpow_add_one_of_ne_zero hx, mul_comm (x ^ s) x, ← mul_div_assoc,
+      inv_mul_cancel_left₀ hx]
+  have hnum : x ^ s * (s + n) - x ^ s * s = (n : ℂ) * x ^ s := by ring
+  rw [hShift, hright, hleft, ← sub_div, hnum]
+  rw [← mul_div_assoc, inv_mul_cancel_left₀ hnC]
+
+/-- On a positive vertical line the integral of the order-`j` Perron kernel is
+`2π` times the cutoff `max (1 - x⁻¹) 0 ^ j / j!` for `j ≥ 1` and `x ≥ 0`,
+where the cutoff at `x = 0` is taken to be zero.
+See Kedlaya, *Notes on analytic number theory*, Exercise 1.6.6. -/
+theorem integral_cpow_div_ascPochhammer (j : ℕ) (hj : 1 ≤ j) {c x : ℝ}
+    (hc : 0 < c) (hx : 0 ≤ x) :
+    (∫ t : ℝ, (x : ℂ) ^ ((c : ℂ) + t * I) /
+      (ascPochhammer ℂ (j + 1)).eval ((c : ℂ) + t * I)) =
+      ((2 * π : ℝ) : ℂ) *
+        (if x = 0 then 0 else ((max (1 - x⁻¹) 0 ^ j / j.factorial : ℝ) : ℂ)) := by
+  rcases hx.eq_or_lt with rfl | hx
+  · have hs (t : ℝ) : (c : ℂ) + t * I ≠ 0 :=
+      ne_zero_of_re_pos (by simpa using hc)
+    rw [ite_eq_left (rfl : (0 : ℝ) = 0)]
+    simp only [ofReal_zero, zero_cpow (hs _), zero_div, integral_zero, mul_zero]
+  rw [ite_eq_right hx.ne']
+  induction j, hj using Nat.le_induction generalizing c with
+  | base =>
+    have hEval (s : ℂ) : (ascPochhammer ℂ (1 + 1)).eval s = s * (s + 1) := by
+      rw [ascPochhammer_succ_eval, ascPochhammer_one, Polynomial.eval_X, Nat.cast_one]
+    rw [Nat.factorial_one, Nat.cast_one, pow_one, div_one]
+    simpa only [hEval] using integral_cpow_div_mul_add_one hc hx
+  | succ j hj ih =>
+    let f (d t : ℝ) : ℂ := (x : ℂ) ^ ((d : ℂ) + t * I) /
+      (ascPochhammer ℂ (j + 1)).eval ((d : ℂ) + t * I)
+    have hc₁ : 0 < c + 1 := by positivity
+    have hSplit (t : ℝ) :
+        (x : ℂ) ^ ((c : ℂ) + t * I) /
+          (ascPochhammer ℂ (j + 1 + 1)).eval ((c : ℂ) + t * I) =
+          ((j + 1 : ℕ) : ℂ)⁻¹ * (f c t - (x : ℂ)⁻¹ * f (c + 1) t) := by
+      have hShift : ((c : ℂ) + t * I) + 1 = ((c + 1 : ℝ) : ℂ) + t * I := by
+        push_cast; ring
+      rw [cpow_div_ascPochhammer_succ (j + 1) (Nat.succ_pos j) (x : ℂ)
+        (by simpa using hc),
+        hShift]
+    have hInt {d : ℝ} (hd : 0 < d) : Integrable (f d) :=
+      integrable_cpow_div_ascPochhammer j hj hd hx.le
+    rw [integral_congr_ae (Eventually.of_forall hSplit), integral_const_mul,
+      integral_sub (hInt hc) ((hInt hc₁).const_mul _), integral_const_mul]
+    simp only [f, ih hc, ih hc₁, Nat.factorial_succ]
+    have hw : (1 - x⁻¹) * max (1 - x⁻¹) 0 ^ j = max (1 - x⁻¹) 0 ^ (j + 1) := by
+      rcases le_total (1 - x⁻¹) 0 with h | h
+      · simp [max_eq_right h, Nat.ne_of_gt hj]
+      · rw [max_eq_left h, pow_succ']
+    rw [← hw]
+    push_cast
+    simp only [div_eq_mul_inv, mul_inv_rev]; ring
 
 /-- The order-`j` Perron kernel has size `|t|⁻ᵈ`, where `d = j + 1`, uniformly when its real
 part ranges over a bounded set. The Pochhammer denominator is `s(s + 1)⋯(s + j)`.
@@ -601,5 +733,111 @@ theorem mellinInv_isLittleO_atTop (G : ℂ → E) (σ : ℝ) :
     (Real.tendsto_log_atTop.mono_right atTop_le_cocompact)
 
 end RiemannLebesgue
+
+section MellinOfMellinInv
+
+open scoped FourierTransform
+
+/-- A function continuous at every point of the vertical line `re s = σ` is continuous along
+it. -/
+theorem continuous_add_mul_I {E : Type*} [TopologicalSpace E] {G : ℂ → E} {σ : ℝ}
+    (hG : ∀ s : ℂ, s.re = σ → ContinuousAt G s) : Continuous fun t : ℝ ↦ G (σ + t * I) :=
+  continuous_iff_continuousAt.2 fun t ↦ (hG _ (by simp)).comp (by fun_prop)
+
+/-- A function continuous at every point of the vertical line `re s = σ` and dominated there by an
+integrable function of `im s` is integrable on that line. -/
+theorem verticalIntegrable_of_norm_le {E : Type*} [NormedAddCommGroup E] {G : ℂ → E}
+    {φ : ℝ → ℝ} {σ : ℝ} (hG : ∀ s : ℂ, s.re = σ → ContinuousAt G s) (hφ : Integrable φ)
+    (hGφ : ∀ s : ℂ, s.re = σ → ‖G s‖ ≤ φ s.im) : VerticalIntegrable G σ :=
+  hφ.mono' (continuous_add_mul_I hG).aestronglyMeasurable
+    (Eventually.of_forall fun t ↦ by simpa using hGφ (σ + t * I) (by simp))
+
+/-- The Mellin inverse of a function integrable on a vertical line is continuous on `(0, ∞)`. -/
+theorem continuousOn_mellinInv {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+    {G : ℂ → E} {σ : ℝ} (hG : VerticalIntegrable G σ) :
+    ContinuousOn (mellinInv σ G) (Ioi 0) := by
+  intro x hx
+  refine ContinuousAt.continuousWithinAt ?_
+  have hfi := (hG.integrable_two_pi_mul).continuous_fourierInv
+  refine ContinuousAt.congr ?_ (eventually_of_mem (Ioi_mem_nhds hx) fun y hy ↦
+    (mellinInv_eq_fourierInv σ G hy).symm)
+  refine ContinuousAt.smul ?_ (hfi.continuousAt.comp (Real.continuousAt_log hx.ne').neg)
+  exact continuous_ofReal.continuousAt.cpow continuousAt_const (ofReal_mem_slitPlane.2 hx)
+
+/-- **Mellin inversion, the other way round.** If `G` is integrable on the vertical line
+`re s = σ`, continuous along it at `s`, and the Mellin transform of its Mellin inverse converges
+absolutely at `σ`, then that Mellin transform recovers `G` at `s`. Mathlib's
+`mellinInv_mellin_eq` is the inversion in the opposite order. -/
+theorem mellin_mellinInv_eq {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+    [CompleteSpace E] {σ : ℝ} {G : ℂ → E} {s : ℂ} (hs : s.re = σ)
+    (hG : VerticalIntegrable G σ) (hGs : ContinuousAt (fun t : ℝ ↦ G (σ + t * I)) s.im)
+    (hconv : MellinConvergent (mellinInv σ G) σ) :
+    mellin (mellinInv σ G) s = G s := by
+  set g : ℝ → E := fun y ↦ G (σ + 2 * π * y * I)
+  have hg : Integrable g := hG.integrable_two_pi_mul
+  -- On a logarithmic scale, the Mellin inverse is the Fourier transform of `g`.
+  have hkey (x : ℝ) : 𝓕 g x = Real.exp (σ * x) • mellinInv σ G (Real.exp x) := by
+    rw [mellinInv_eq_fourierInv σ G (Real.exp_pos x)]
+    simp [g, Real.fourierInv_eq_fourier_neg, -ofReal_exp, ← ofReal_neg, ofReal_exp_cpow_smul,
+      smul_smul, ← Real.exp_add]
+  have hFg : Integrable (𝓕 g) := by
+    refine ((integrable_comp_exp _).2 hconv).congr (Eventually.of_forall fun x ↦ ?_)
+    simp only [hkey, ← ofReal_one, ← ofReal_sub, ofReal_exp_cpow_smul, smul_smul, ← Real.exp_add]
+    ring_nf
+  have hgc : ContinuousAt g (s.im / (2 * π)) := by
+    have : g = (fun t : ℝ ↦ G (σ + t * I)) ∘ fun y ↦ 2 * π * y := by
+      funext y; simp [g, mul_assoc]
+    rw [this]
+    exact hGs.comp_of_eq (by fun_prop) (by field_simp)
+  calc mellin (mellinInv σ G) s = 𝓕 (𝓕⁻ g) (s.im / (2 * π)) := by
+        rw [mellin_eq_fourier]
+        refine congrArg (fun f : ℝ → E ↦ 𝓕 f (s.im / (2 * π))) (funext fun u ↦ ?_)
+        rw [Real.fourierInv_eq_fourier_neg, hkey, hs]
+        ring_nf
+    _ = g (s.im / (2 * π)) := hg.fourier_fourierInv_eq hFg hgc
+    _ = G s := by
+        have h2π : (2 * π : ℂ) * ((s.im / (2 * π) : ℝ) : ℂ) = s.im := by
+          push_cast
+          field_simp
+        simp only [g, h2π, ← hs, re_add_im]
+
+/-- The Mellin–Barnes integral `(2πi)⁻¹ ∫_{re s = σ} Z^{s + c} G(s) ds`, written as an integral
+over `im s`, is `Z^c` times the Mellin inverse of `G` on the line `re s = σ` at `Z⁻¹`, for
+`Z > 0`. -/
+theorem integral_cpow_add_mul_eq_mellinInv {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+    (G : ℂ → E) (σ c : ℝ) {Z : ℝ} (hZ : 0 < Z) :
+    (2 * π)⁻¹ • ∫ t : ℝ, (Z : ℂ) ^ ((σ : ℂ) + t * I + c) • G (σ + t * I) =
+      (Z : ℂ) ^ (c : ℂ) • mellinInv σ G Z⁻¹ := by
+  have harg : (Z : ℂ).arg ≠ π := by simp [arg_ofReal_of_nonneg hZ.le, Real.pi_ne_zero.symm]
+  have hpt (t : ℝ) : (Z : ℂ) ^ ((σ : ℂ) + t * I + c) • G (σ + t * I) =
+      (Z : ℂ) ^ (c : ℂ) • ((((Z⁻¹ : ℝ) : ℂ) ^ (-((σ : ℂ) + t * I))) • G (σ + t * I)) := by
+    simp [smul_smul, cpow_add _ _ (ofReal_ne_zero.2 hZ.ne'), inv_cpow _ _ harg, cpow_neg,
+      mul_comm]
+  simp_rw [hpt, integral_smul, mellinInv, one_div]
+  rw [smul_comm]
+
+/-- Growth of a Mellin–Barnes integral at infinity bounds its Mellin inverse at `0`: if
+`(2πi)⁻¹ ∫_{re s = σ} Z^{s + c} G(s) ds = O(Z^{θ + c})` as `Z → ∞`, then the Mellin inverse of `G`
+on the line `re s = σ` is `O(x^{-θ})` as `x → 0+`. -/
+theorem mellinInv_isBigO_of_integral_cpow_add_mul_isBigO {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℂ E] {G : ℂ → E} {σ c θ : ℝ}
+    (h : (fun Z : ℝ ↦ (2 * π)⁻¹ • ∫ t : ℝ, (Z : ℂ) ^ ((σ : ℂ) + t * I + c) • G (σ + t * I))
+      =O[atTop] fun Z ↦ Z ^ (θ + c)) :
+    mellinInv σ G =O[𝓝[>] 0] fun x ↦ x ^ (-θ) := by
+  have hc : (fun x : ℝ ↦ (x : ℂ) ^ (c : ℂ)) =O[𝓝[>] 0] fun x ↦ x ^ c :=
+    IsBigO.of_bound 1 (eventually_mem_nhdsWithin.mono fun x (hx : 0 < x) ↦ by
+      rw [norm_cpow_eq_rpow_re_of_pos hx, Real.norm_of_nonneg (Real.rpow_nonneg hx.le _)]
+      simp)
+  refine ((hc.smul (h.comp_tendsto tendsto_inv_nhdsGT_zero)).congr' ?_ ?_)
+  · filter_upwards [eventually_mem_nhdsWithin] with x (hx : 0 < x)
+    simp only [Function.comp_apply]
+    rw [integral_cpow_add_mul_eq_mellinInv G σ c (inv_pos.2 hx), inv_inv, smul_smul,
+      ofReal_cpow_mul_ofReal_inv_cpow hx, one_smul]
+  · filter_upwards [eventually_mem_nhdsWithin] with x (hx : 0 < x)
+    simp only [Function.comp_apply, smul_eq_mul]
+    rw [Real.inv_rpow hx.le, ← Real.rpow_neg hx.le, ← Real.rpow_add hx]
+    ring_nf
+
+end MellinOfMellinInv
 
 end TauCeti

@@ -7,7 +7,11 @@ module
 
 public import TauCeti.Geometry.Manifold.Complex.Analytic
 public import TauCeti.Geometry.Manifold.SmoothEmbedding.Basic
+import Mathlib.LinearAlgebra.Complex.FiniteDimensional
+import TauCeti.Geometry.Manifold.ContMDiff.RestrictScalars
 import TauCeti.Geometry.Manifold.Immersion.Differential
+import TauCeti.Geometry.Manifold.MFDeriv.Basic
+import TauCeti.Geometry.Manifold.MFDeriv.RestrictScalars
 
 /-!
 # Holomorphic immersion normal forms and regularity promotion of complex embeddings
@@ -18,8 +22,12 @@ open holomorphy domain between `C¹` complex manifolds a map has a `C^n` (`1 ≤
 and `n = ω`) immersion normal form if and only if its complex differential `mfderiv I J f x` is
 injective (`TauCeti.isImmersionAt_iff_injective_mfderiv_of_mdifferentiableOn`), and globally an
 `MDifferentiable` map with everywhere injective differential is a `C^n` immersion for every `n`
-(`MDifferentiable.isImmersion_of_injective_mfderiv`). If it is also a topological embedding, it
-promotes to a `C^n` smooth embedding
+(`MDifferentiable.isImmersion_of_injective_mfderiv`). At nonzero regularity
+`TauCeti.isImmersion_iff_isImmersion_restrictScalars_and_mdifferentiable` characterizes complex
+immersions by the underlying real immersion and complex manifold differentiability.
+`TauCeti.isSmoothEmbedding_iff_isSmoothEmbedding_restrictScalars_and_mdifferentiable` gives the
+corresponding criterion for embeddings by adding topological embedding to both sides. If a
+holomorphic immersion is also a topological embedding, it promotes to a `C^n` smooth embedding
 (`MDifferentiable.isSmoothEmbedding_of_isEmbedding_of_injective_mfderiv`,
 `TauCeti.SmoothEmbedding.ofMDifferentiable`), and any complex `SmoothEmbedding` of nonzero
 regularity `m₀ ≠ 0` promotes to arbitrary regularity `n : ℕ∞ω` via
@@ -76,6 +84,55 @@ theorem _root_.MDifferentiable.isImmersion_of_injective_mfderiv {f : M → N}
   have : IsManifold J (max n 1) N := IsManifold.of_ne_zero (max n 1) one_ne_zero inferInstance
   exact ((hf.contMDiff (n := max n 1)).isImmersion_of_injective_mfderiv (le_max_right n 1)
     hdf).of_le (le_max_left n 1)
+
+omit [FiniteDimensional ℂ E] in
+/-- Between complex manifolds with boundaryless models and finite-dimensional target model,
+a map is a `C^n` complex immersion for `n ≠ 0` exactly when it is a `C^n` immersion of the
+underlying real manifolds and is complex `MDifferentiable`. -/
+theorem isImmersion_iff_isImmersion_restrictScalars_and_mdifferentiable
+    {f : M → N} {n : ℕ∞ω} (hn : n ≠ 0) :
+    IsImmersion I J n f ↔
+      IsImmersion (I.restrictScalars ℝ) (J.restrictScalars ℝ) n f ∧ MDifferentiable I J f := by
+  rcases isEmpty_or_nonempty M with hM | ⟨⟨x₀⟩⟩
+  · have hc : IsImmersion I J n f :=
+      isImmersion_iff_forall_isImmersionAt.2 fun x => isEmptyElim x
+    have hr : IsImmersion (I.restrictScalars ℝ) (J.restrictScalars ℝ) n f :=
+      isImmersion_iff_forall_isImmersionAt.2 fun x => isEmptyElim x
+    exact ⟨fun _ => ⟨hr, fun x => isEmptyElim x⟩, fun _ => hc⟩
+  constructor
+  · intro hf
+    have hc x := hf.mfderiv_injective hn x
+    have : FiniteDimensional ℂ E := finiteDimensional_of_injective_mfderiv (hc x₀)
+    have hI : IsManifold I n M := IsManifold.of_ne_zero n one_ne_zero inferInstance
+    have hJ : IsManifold J n N := IsManifold.of_ne_zero n one_ne_zero inferInstance
+    have : IsManifold (I.restrictScalars ℝ) n M := I.isManifold_restrictScalars ℝ hI
+    have : IsManifold (J.restrictScalars ℝ) n N := J.isManifold_restrictScalars ℝ hJ
+    have hd : MDifferentiable I J f := hf.contMDiff.mdifferentiable hn
+    have hr x := injective_mfderiv_restrictScalars ℝ (hc x)
+    exact ⟨(hf.contMDiff.restrictScalars ℝ).isImmersion_of_injective_mfderiv
+      (ENat.one_le_iff_ne_zero_withTop.2 hn) hr, hd⟩
+  · rintro ⟨hf, hd⟩
+    have hc x := ((hd x).injective_mfderiv_restrictScalars_iff ℝ).1 (hf.mfderiv_injective hn x)
+    have : FiniteDimensional ℂ E := finiteDimensional_of_injective_mfderiv (hc x₀)
+    exact hd.isImmersion_of_injective_mfderiv hc n
+
+omit [FiniteDimensional ℂ E] in
+/-- Between complex manifolds with boundaryless models and finite-dimensional target model,
+a map is a `C^n` complex embedding for `n ≠ 0` exactly when it is a `C^n` embedding of the
+underlying real manifolds and is complex `MDifferentiable`. -/
+theorem isSmoothEmbedding_iff_isSmoothEmbedding_restrictScalars_and_mdifferentiable
+    {f : M → N} {n : ℕ∞ω} (hn : n ≠ 0) :
+    IsSmoothEmbedding I J n f ↔
+      IsSmoothEmbedding (I.restrictScalars ℝ) (J.restrictScalars ℝ) n f ∧
+        MDifferentiable I J f := by
+  have h := isImmersion_iff_isImmersion_restrictScalars_and_mdifferentiable (I := I) (J := J)
+    (f := f) hn
+  constructor
+  · intro hf
+    obtain ⟨hi, hd⟩ := h.mp hf.isImmersion
+    exact ⟨⟨hi, hf.isEmbedding⟩, hd⟩
+  · rintro ⟨hf, hd⟩
+    exact ⟨h.mpr ⟨hf.isImmersion, hd⟩, hf.isEmbedding⟩
 
 /-- A holomorphic topological embedding between `C¹` complex manifolds with injective complex
 differential everywhere is a `C^n` smooth embedding for every `n : ℕ∞ω` (`∞` and `ω` included). -/

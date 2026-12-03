@@ -7,7 +7,7 @@ module
 
 -- `Algebra.leftMulMatrix`, `Matrix.charpoly` and `charpoly_leftMulMatrix`.
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Minpoly
--- `Module.End.hasEigenvalue_iff_isRoot_charpoly` and `Matrix.charpoly_toLin'`.
+-- `Module.End.hasEigenvalue_iff_isRoot_charpoly` and `Matrix.charpoly_mulVecLin`.
 public import Mathlib.LinearAlgebra.Eigenspace.Charpoly
 -- `spectrum` of a matrix and `Matrix.mem_spectrum_iff_not_isUnit_eval_charpoly`.
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
@@ -165,7 +165,7 @@ theorem mem_spectrum_companion_iff (hp : p.Monic) {μ : R} :
 of `p` in the coefficient ring: no extension of scalars is needed. -/
 theorem hasEigenvalue_toLin'_companion_iff [IsDomain R] (hp : p.Monic) {μ : R} :
     Module.End.HasEigenvalue (toLin' p.companion) μ ↔ p.IsRoot μ := by
-  rw [Module.End.hasEigenvalue_iff_isRoot_charpoly, Matrix.charpoly_toLin',
+  rw [Module.End.hasEigenvalue_iff_isRoot_charpoly, Matrix.toLin'_apply', Matrix.charpoly_mulVecLin,
     charpoly_companion hp]
 
 end CommRing

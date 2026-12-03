@@ -19,6 +19,7 @@ import Mathlib.MeasureTheory.Measure.Decomposition.RadonNikodym
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 import Mathlib.Tactic.Linarith
 import Mathlib.Topology.Separation.Regular
+import TauCeti.Analysis.Normed.Operator.Basic
 import TauCeti.MeasureTheory.Function.Holder
 import TauCeti.Topology.Algebra.Support
 
@@ -116,6 +117,8 @@ globally strongly measurable representative to `[0, 1]`. The set `s` needs no me
   group, local integrability for one additive Haar measure gives it for every other.
 * `MeasureTheory.LocallyIntegrable.comp_of_map_le`: precomposition with a continuous map whose
   push-forward of `μ` is at most a finite multiple of `ν` preserves local integrability.
+* `MeasureTheory.LocallyIntegrable.apply_inv_norm_smul`: the values `G x (‖x‖⁻¹ • x)` of a
+  locally integrable operator-valued map on the normalized vectors are locally integrable.
 * `MeasureTheory.LocallyIntegrableOn.exists_integrable_eqOn_add_of_isCompact`: localization to
   a compact set and its small translates by a globally integrable function.
 * `MeasureTheory.LocallyIntegrableOn.integrableOn_Icc_of_Ici`: local integrability on `[a, ∞)`
@@ -341,6 +344,16 @@ theorem LocallyIntegrable.comp_of_map_le {X Y F : Type*} [TopologicalSpace X] [M
       (by rw [← Measure.restrict_smul]; exact Measure.restrict_mono subset_rfl hmap)
   rw [Measure.restrict_map hΦm ht.measurableSet] at hft
   exact (integrable_map_measure hft.aestronglyMeasurable hΦm.aemeasurable).1 hft
+
+/-- The values `x ↦ G x (‖x‖⁻¹ • x)` of a locally integrable operator-valued map `G` on the
+normalized vectors are locally integrable. -/
+theorem LocallyIntegrable.apply_inv_norm_smul {E F : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [SecondCountableTopology E] [MeasurableSpace E] [BorelSpace E]
+    [NormedAddCommGroup F] [NormedSpace ℝ F] {μ : Measure E} {G : E → E →L[ℝ] F}
+    (hG : LocallyIntegrable G μ) : LocallyIntegrable (fun x ↦ G x (‖x‖⁻¹ • x)) μ :=
+  hG.mono ((ContinuousLinearMap.id ℝ (E →L[ℝ] F)).aestronglyMeasurable_comp₂
+    hG.aestronglyMeasurable (measurable_id.norm.inv.smul measurable_id).aestronglyMeasurable)
+    (ae_of_all _ fun x ↦ (G x).norm_apply_inv_norm_smul_le x)
 
 end MeasureTheory
 

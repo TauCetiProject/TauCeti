@@ -195,7 +195,7 @@ theorem toLinearMap_fiberwiseMul_equiv (e : σ ≃ τ) :
       (reindex R (fun _ ↦ B) e).toLinearMap := by
   refine ext <| MultilinearMap.ext fun x ↦ ?_
   simp only [LinearMap.compMultilinearMap_apply, AlgHom.toLinearMap_apply,
-    LinearEquiv.coe_coe, reindex_tprod, fiberwiseMul_tprod_eq_tprod_prod]
+    LinearEquiv.coe_toLinearMap, reindex_tprod, fiberwiseMul_tprod_eq_tprod_prod]
   congr 1
   funext j
   rw [Finset.prod_eq_single (e.symm j) (fun i hij hi ↦ ?_) (by simp)]

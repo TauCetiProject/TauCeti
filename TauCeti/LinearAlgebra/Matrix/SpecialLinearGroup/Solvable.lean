@@ -9,6 +9,7 @@ public import Mathlib.GroupTheory.Nilpotent
 public import Mathlib.LinearAlgebra.Matrix.ProjectiveSpecialLinearGroup
 import Mathlib.GroupTheory.IsPerfect
 import TauCeti.LinearAlgebra.Matrix.ProjectiveSpecialLinearGroup.Solvable
+import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Perfect
 
 /-!
 # Solvability and nonnilpotence of `SL₂` and `PSL₂`
@@ -50,24 +51,26 @@ open scoped MatrixGroups
 
 namespace TauCeti.Matrix.SpecialLinearGroup
 
+/-- A perfect `SL₂(F)` is not solvable, since it is nontrivial. -/
+private theorem not_isSolvable_fin_two_of_isPerfect (F : Type*) [Field F]
+    [Group.IsPerfect SL(2, F)] : ¬ Group.IsSolvable SL(2, F) := by
+  -- The transvection with off-diagonal entry `1` witnesses that `SL₂(F)` is nontrivial.
+  have : Nontrivial SL(2, F) := ⟨Matrix.SpecialLinearGroup.transvection zero_ne_one 1, 1,
+    fun h ↦ by simpa [Matrix.SpecialLinearGroup.transvection_coe] using congr(($h).val 0 1)⟩
+  exact Group.IsPerfect.not_isSolvable _
+
 /-- The special linear group `SL₂(F)` is not solvable if `F` contains a nonzero element whose
 square is not one. -/
 theorem not_isSolvable_fin_two (F : Type*) [Field F]
     (hF : ∃ a : F, a ≠ 0 ∧ a ^ 2 ≠ 1) : ¬ Group.IsSolvable SL(2, F) := by
   obtain ⟨a, ha0, ha1⟩ := hF
   have : Group.IsPerfect SL(2, F) := ⟨Matrix.SL2.commutator_eq_top ha0 ha1⟩
-  -- The transvection with off-diagonal entry `1` witnesses that `SL₂(F)` is nontrivial.
-  have : Nontrivial SL(2, F) := ⟨Matrix.SpecialLinearGroup.transvection zero_ne_one 1, 1,
-    fun h ↦ by simpa [Matrix.SpecialLinearGroup.transvection_coe] using congr(($h).val 0 1)⟩
-  exact Group.IsPerfect.not_isSolvable _
+  exact not_isSolvable_fin_two_of_isPerfect F
 
 /-- The special linear group `SL₂` over an infinite field is not solvable. -/
 theorem not_isSolvable_fin_two_of_infinite (F : Type*) [Field F] [Infinite F] :
-    ¬ Group.IsSolvable SL(2, F) := by
-  classical
-  obtain ⟨a, ha⟩ := Infinite.exists_notMem_finset ({0, 1, -1} : Finset F)
-  simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at ha
-  exact not_isSolvable_fin_two F ⟨a, ha.1, sq_ne_one_iff.mpr ha.2⟩
+    ¬ Group.IsSolvable SL(2, F) :=
+  not_isSolvable_fin_two_of_isPerfect F
 
 /-- The special linear group `SL₂(F)` is not nilpotent if `F` contains a nonzero element whose
 square is not one. -/

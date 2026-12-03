@@ -36,9 +36,6 @@ namespace MvPowerSeries
 
 open Finsupp
 
-private theorem ne_zero_of_one_le_norm {A : Type*} [SeminormedAddGroup A] {c : A}
-    (hc : 1 ≤ ‖c‖) : c ≠ 0 := fun h ↦ zero_lt_one.not_ge (by simpa [h] using hc)
-
 variable {σ K : Type*} [NormedField K] [IsUltrametricDist K] [CharZero K]
 
 omit [IsUltrametricDist K] in
@@ -85,7 +82,7 @@ private theorem exists_normalized_exp_factor [DecidableEq σ] {U H : MvPowerSeri
           (α.prod fun _ n ↦ (n.factorial : K)) * c ^ b.card * coeff α (V * E)) ∧
       (∀ t, ‖coeff t V‖ ≤ 1) ∧
       (∀ t, ‖coeff t (V - U * (b.map fun i ↦ pderiv i H).prod)‖ ≤ ‖c‖⁻¹) := by
-  have hc₀ := ne_zero_of_one_le_norm hc
+  have hc₀ := norm_pos_iff.mp (zero_lt_one.trans_le hc)
   dsimp only
   induction b using Multiset.induction_on with
   | empty => exact ⟨U, by simp, hU, by simp⟩
@@ -153,7 +150,7 @@ theorem norm_normalized_coeff_mul_subst_exp_sub_le (U H : MvPowerSeries σ K)
     card_toMultiset_eq_degree] at heq
   have hnormalized : (β.prod fun _ n ↦ (n.factorial : K)) * coeff (α + β) (U * E) /
       c ^ β.degree = coeff α V := by
-    apply (div_eq_iff (pow_ne_zero _ (ne_zero_of_one_le_norm hc))).2
+    apply (div_eq_iff (pow_ne_zero _ (norm_pos_iff.mp (zero_lt_one.trans_le hc)))).2
     apply mul_left_cancel₀ (α.prod_factorial_ne_zero (R := K))
     linear_combination heq
   rw [hnormalized]

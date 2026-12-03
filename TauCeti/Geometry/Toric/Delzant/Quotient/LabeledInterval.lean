@@ -504,7 +504,7 @@ theorem natCard_stabilizer_ker_facetTorusHom_labeledInterval (j : Fin 2)
     · nlinarith [sq_pos_of_ne_zero hk, sq_nonneg (x.val.1 k)]
   have hm (l : Fin 2) : m l ≠ 0 := by
     obtain rfl | rfl := hl l <;> assumption
-  -- The point `x` lies over the facet `j` alone, whose normal `±1` is a basis of `ℤ`.
+  -- The point `x` lies over the facet `j` alone, whose normal `±1` is primitive.
   have hA : activeSet (facetPairing (Int.castAddHom ℝ) ![1, -1]) ![0, -a] y = {j} := by
     rw [← activeSet_nsmul hm, activeSet_eq_of_forall_eq hy]
     ext l
@@ -512,13 +512,11 @@ theorem natCard_stabilizer_ker_facetTorusHom_labeledInterval (j : Fin 2)
     · simpa using hj
     · simp only [Set.mem_ofPred_eq, Set.mem_singleton_iff, hjk.symm, iff_false, not_and_or]
       exact hk
-  have hu (l : Fin 2) : IsUnit (![(1 : ℤ), -1] l) := by
-    fin_cases l <;> simp
-  have hs : ∃ b : Module.Basis ({j} : Set (Fin 2)) ℤ ℤ, ∀ l, b l = ![(1 : ℤ), -1] l :=
-    ⟨(Module.Basis.singleton _ ℤ).isUnitSMul (w := fun l ↦ ![(1 : ℤ), -1] l) fun l ↦ hu l,
-      fun l ↦ by simp [Module.Basis.isUnitSMul_apply]⟩
+  have hprim : IsPrimitive (![(1 : ℤ), -1] j) := by
+    fin_cases j
+    exacts [isPrimitive_def.2 ⟨LinearMap.id, rfl⟩, isPrimitive_def.2 ⟨-LinearMap.id, by simp⟩]
   rw [← natCard_ker_facetTorusHom_nsmul_inf_stabilizer_of_activeSet_eq_singleton
-    isIntegralLattice_castAddHom hm hy hA.subset hs hA]
+    isIntegralLattice_castAddHom hm hy hA hprim]
   -- The stabilizer of `x` in the kernel torus is its isotropy group, the intersection of the
   -- kernel torus with the stabilizer of `x` in the whole torus.
   exact Nat.card_congr

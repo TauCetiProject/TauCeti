@@ -46,6 +46,11 @@ bounded area.
 
 * `TauCeti.exists_smoothHomologyPeriodHom_eq`: every homomorphism `H_p^∞(M; ℤ) → ℝ` is the period
   map of a closed form on integral smooth singular homology.
+* `TauCeti.exists_closedForm_integrationCochain_iCycles_eq`: a real cochain on integral smooth
+  singular chains vanishing on boundaries agrees on cycles with the integration cochain of a closed
+  form.
+* `TauCeti.mem_exactForms_of_integrationCochain_eq_d_comp`: a closed form whose integration
+  cochain on integral smooth singular chains is a real coboundary is exact.
 * `TauCeti.exists_closedFormHomologyPeriod_eq`: every homomorphism `H_p(M; ℤ) → ℝ` is the period
   map of a closed form.
 * `TauCeti.span_range_closedFormHomologyPeriod`: the period maps of closed forms span the real
@@ -142,6 +147,67 @@ theorem exists_smoothHomologyPeriodHom_eq
     (φ.val.isSmoothForm.of_le (by simp)) ((mem_closedForms I _).mp φ.property),
     eq_add_of_sub_eq hz]
   simpa [HomologicalComplex.iCycles_d_apply] using ConcreteCategory.congr_hom hbf z
+
+/-- **Closed forms with prescribed periods, on cochains.** A real cochain `g` on the integral smooth
+singular `p`-chains of `M` that vanishes on boundaries agrees on cycles with the integration cochain
+of a closed `p`-form. -/
+theorem exists_closedForm_integrationCochain_iCycles_eq
+    (g : ((smoothSingularSubcomplex I M : SSet).chainComplex (ModuleCat.of ℤ ℤ)).X p ⟶
+      ModuleCat.of ℤ ℝ)
+    (hg : ∀ c, g.hom (((smoothSingularSubcomplex I M : SSet).chainComplex (ModuleCat.of ℤ ℤ)).d
+      (p + 1) p c) = 0) :
+    ∃ φ : closedForms I M p, ∀ z,
+      (integrationCochain (R := ℤ) (φ.val : RoughForm I M ℝ p)).hom
+          (((smoothSingularSubcomplex I M : SSet).chainComplex (ModuleCat.of ℤ ℤ)).iCycles p z) =
+        g.hom (((smoothSingularSubcomplex I M : SSet).chainComplex
+          (ModuleCat.of ℤ ℤ)).iCycles p z) := by
+  -- The values of `g` on cycles descend to smooth singular homology.
+  let π := (((smoothSingularSubcomplex I M : SSet).chainComplex (ModuleCat.of ℤ ℤ)).homologyπ
+    p).hom.toAddMonoidHom
+  have hπ : Function.Surjective π := HomologicalComplex.moduleCat_homologyπ_surjective _ p
+  let g₀ := g.hom.toAddMonoidHom.comp (((smoothSingularSubcomplex I M : SSet).chainComplex
+    (ModuleCat.of ℤ ℤ)).iCycles p).hom.toAddMonoidHom
+  have hker : π.ker ≤ g₀.ker := fun z hz ↦ by
+    obtain ⟨c, rfl⟩ := (HomologicalComplex.moduleCat_homologyπ_eq_zero_iff _
+      (ChainComplex.prev ℕ p) z).1 hz
+    rw [AddMonoidHom.mem_ker]
+    simpa [g₀, HomologicalComplex.moduleCat_iCycles_toCycles_apply] using hg c
+  obtain ⟨φ, hφ⟩ := exists_smoothHomologyPeriodHom_eq (π.liftOfSurjective hπ ⟨g₀, hker⟩)
+  refine ⟨φ, fun z ↦ ?_⟩
+  have h := DFunLike.congr_fun hφ (π z)
+  rw [AddMonoidHom.liftOfRightInverse_comp_apply π _ (Function.rightInverse_surjInv hπ)] at h
+  simp only [LinearMap.toAddMonoidHom_coe, π] at h
+  rwa [smoothHomologyPeriodHom_homologyπ (φ.val.isSmoothForm.of_le (by simp))
+    ((mem_closedForms I _).mp φ.property)] at h
+
+/-- **Exactness from integral chains.** A closed `(p + 1)`-form whose integration cochain on the
+integral smooth singular chains of `M` is the coboundary `T ∘ ∂` of a real cochain `T` is exact. -/
+theorem mem_exactForms_of_integrationCochain_eq_d_comp (φ : closedForms I M (p + 1))
+    (T : ((smoothSingularSubcomplex I M : SSet).chainComplex (ModuleCat.of ℤ ℤ)).X p ⟶
+      ModuleCat.of ℤ ℝ)
+    (h : integrationCochain (R := ℤ) (φ.val : RoughForm I M ℝ (p + 1)) =
+      ((smoothSingularSubcomplex I M : SSet).chainComplex (ModuleCat.of ℤ ℤ)).d (p + 1) p ≫ T) :
+    φ.val ∈ exactForms I M (p + 1) := by
+  let K := (smoothSingularSubcomplex I M : SSet)
+  -- The real cochain on real chains with the simplex values of `T`.
+  let Tℝ : ((K.chainComplex (ModuleCat.of ℝ ℝ)).linearYonedaObj ℝ (ModuleCat.of ℝ ℝ)).X p :=
+    (cochainValuesEquiv ℝ (ModuleCat.of ℝ ℝ) K p).symm
+      (cochainValuesEquiv ℤ (ModuleCat.of ℤ ℝ) K p T)
+  have hℝ : integrationCochain (R := ℝ) (φ.val : RoughForm I M ℝ (p + 1)) =
+      (K.chainComplex (ModuleCat.of ℝ ℝ)).d (p + 1) p ≫ Tℝ := by
+    apply ((cochainValuesEquiv ℤ (ModuleCat.of ℤ ℝ) K (p + 1)).symm.injective.comp
+      (cochainValuesEquiv ℝ (ModuleCat.of ℝ ℝ) K (p + 1)).injective)
+    simp only [Function.comp_apply]
+    rw [cochainValuesEquiv_symm_cochainValuesEquiv_integrationCochain, h]
+    refine Eq.trans ?_ (cochainValuesEquiv_symm_cochainValuesEquiv_d_comp ℝ (ModuleCat.of ℝ ℝ) K
+      (p + 1) p Tℝ).symm
+    simp only [Tℝ, K, LinearEquiv.apply_symm_apply, LinearEquiv.symm_apply_apply]
+  rw [← deRhamCohomology.mk_eq_zero_iff]
+  apply (deRhamCohomology.bijective_integration I M (p + 1)).1
+  rw [map_zero, deRhamCohomology.integration_mk,
+    HomologicalComplex.moduleCat_homologyπ_eq_zero_iff _ (CochainComplex.prev_nat_succ p)]
+  refine ⟨Tℝ, HomologicalComplex.moduleCat_iCycles_injective _ _ ?_⟩
+  rw [ChainComplex.linearYonedaObj_iCycles_toCycles_apply, iCycles_integrationCocycle, hℝ]
 
 /-- **De Rham's theorem on periods.** On a Hausdorff `σ`-compact smooth manifold `M` modelled on a
 finite-dimensional real model with corners, every homomorphism `g : H_p(M; ℤ) → ℝ` is the period

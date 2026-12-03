@@ -23,7 +23,8 @@ equal to `Re ⟪·, ·⟫_ℂ`. For `𝕜 = ℂ` the imaginary part is then `Im 
 (`TauCeti.im_inner_eq_real_inner_I_smul`). Multiplying both vectors by `ζ : 𝕜` scales their
 `𝕜`-inner product by `‖ζ‖ ^ 2` (`TauCeti.inner_smul_smul`), so it preserves it when `‖ζ‖ = 1`
 (`TauCeti.inner_smul_smul_of_norm_eq_one`), and on a space with a compatible real inner product it
-scales the real inner product by `‖ζ‖ ^ 2` too (`TauCeti.real_inner_smul_smul`).
+scales the real inner product by `‖ζ‖ ^ 2` too (`TauCeti.real_inner_smul_smul`), preserving it
+when `‖ζ‖ = 1` (`TauCeti.real_inner_smul_smul_of_norm_eq_one`).
 
 On any complex inner product space, Hermitian symmetry gives `Im ⟪x, x⟫_ℂ = 0`, so pairwise
 vanishing of `Im ⟪·, ·⟫_ℂ` on a generating set `s` extends by `ℝ`-bilinearity to all pairs in
@@ -51,6 +52,7 @@ a finite Parseval frame `(vᵢ)` for the real inner product, such as a real orth
 * `TauCeti.inner_smul_smul_of_norm_eq_one`: `⟪ζ • x, ζ • y⟫_𝕜 = ⟪x, y⟫_𝕜` when `‖ζ‖ = 1`.
 * `TauCeti.real_inner_smul_smul`: `⟪ζ • x, ζ • y⟫_ℝ = ‖ζ‖ ^ 2 * ⟪x, y⟫_ℝ` for `ζ : 𝕜` on such a
   space.
+* `TauCeti.real_inner_smul_smul_of_norm_eq_one`: `⟪ζ • x, ζ • y⟫_ℝ = ⟪x, y⟫_ℝ` when `‖ζ‖ = 1`.
 * `Set.Pairwise.im_inner_eq_zero_of_mem_span`: if `Im ⟪x, y⟫_ℂ` vanishes for distinct elements of
   `s`, then `Im ⟪x, y⟫_ℂ = 0` for all `x, y ∈ Submodule.span ℝ s`.
 * `TauCeti.extendRCLike_innerₗ_smul_left`, `TauCeti.conj_extendRCLike_innerₗ`: for an `i`-invariant
@@ -105,6 +107,14 @@ theorem real_inner_smul_smul {𝕜 E : Type*} [RCLike 𝕜] [SeminormedAddCommGr
     ⟪ζ • x, ζ • y⟫_ℝ = ‖ζ‖ ^ 2 * ⟪x, y⟫_ℝ := by
   rw [inner_real_eq_re_inner 𝕜, inner_real_eq_re_inner 𝕜, inner_smul_smul, ← RCLike.ofReal_pow,
     RCLike.re_ofReal_mul]
+
+/-- On any seminormed space carrying both a `𝕜`-inner product (for an `RCLike` field `𝕜`) and a
+real inner product for the same norm, multiplying both vectors by a scalar `ζ : 𝕜` of norm one,
+such as `Complex.I`, does not change their real inner product. -/
+theorem real_inner_smul_smul_of_norm_eq_one {𝕜 E : Type*} [RCLike 𝕜] [SeminormedAddCommGroup E]
+    [InnerProductSpace 𝕜 E] [InnerProductSpace ℝ E] {ζ : 𝕜} (hζ : ‖ζ‖ = 1) (x y : E) :
+    ⟪ζ • x, ζ • y⟫_ℝ = ⟪x, y⟫_ℝ := by
+  rw [real_inner_smul_smul, hζ, one_pow, one_mul]
 
 end TauCeti
 

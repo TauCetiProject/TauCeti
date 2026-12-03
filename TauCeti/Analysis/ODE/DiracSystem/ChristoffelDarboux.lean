@@ -31,7 +31,9 @@ and of the Dirichlet solution `Φ = (B, D)`:
 (`TauCeti.diracFundamentalMatrix_mul_conj_sub_mul_conj`). At `w = z` this reads
 `Im (conj X₀(t, z) X₁(t, z)) = Im z ∫₀ᵗ |X(s, z)|² ds`
 (`TauCeti.im_conj_mul_diracFundamentalMatrix`), the identity behind the Hermite–Biehler property
-of `A - iC` and `B - iD`.
+of `A - iC` and `B - iD`. More generally, every solution `Y(s) = M(s, z) y` satisfies
+`Im (conj Y₀(t) Y₁(t)) - Im (conj y₀ y₁) = Im z ∫₀ᵗ |Y(s)|² ds`
+(`TauCeti.im_conj_mul_diracFundamentalMatrix_mulVec`), the identity behind the Weyl discs.
 
 The proof differentiates `G(s) = M(s, λ)* Ω M(s, z)`. Writing `P_w(s) = -Ω(w - Q_q(s))` for the
 coefficient, at almost every `s` the derivative is `M(s, λ)* (P_λ(s)* Ω + Ω P_z(s)) M(s, z)`, and
@@ -172,6 +174,74 @@ theorem diracFundamentalMatrix_mul_conj_sub_mul_conj (hq : IntegrableOn q (uIcc 
   simp only [Matrix.mul_apply, Fin.sum_univ_two, conjTranspose_apply] at h
   fin_cases j <;> simp at h ⊢ <;> linear_combination -h
 
+/-- `∫₀ᵗ |M(s, z) y|² ds` is the Hermitian form at `y` of `∫₀ᵗ M(s, z)ᴴ M(s, z) ds`. -/
+private theorem ofReal_integral_norm_sq_diracFundamentalMatrix_mulVec
+    (hq : IntegrableOn q (uIcc 0 t)) (z : ℂ) (y : Fin 2 → ℂ) :
+    ((∫ s in (0 : ℝ)..t, (‖(diracFundamentalMatrix q s z *ᵥ y) 0‖ ^ 2 +
+        ‖(diracFundamentalMatrix q s z *ᵥ y) 1‖ ^ 2) : ℝ) : ℂ) =
+      ∑ i, ∑ j, conj (y i) * y j * ∫ s in (0 : ℝ)..t,
+        (conj (diracFundamentalMatrix q s z 0 i) * diracFundamentalMatrix q s z 0 j +
+          conj (diracFundamentalMatrix q s z 1 i) * diracFundamentalMatrix q s z 1 j) := by
+  have hc (i j : Fin 2) : ContinuousOn (fun s ↦ diracFundamentalMatrix q s z i j) (uIcc 0 t) :=
+    continuousOn_diracFundamentalMatrix_apply hq left_mem_uIcc z i j
+  set M := diracFundamentalMatrix q
+  -- The entries `F i j` of `M(s)ᴴ M(s)` are continuous, hence interval integrable.
+  set F : Fin 2 → Fin 2 → ℝ → ℂ :=
+    fun i j s ↦ conj (M s z 0 i) * M s z 0 j + conj (M s z 1 i) * M s z 1 j with hF
+  have hi (i j : Fin 2) : IntervalIntegrable (fun s ↦ conj (y i) * y j * F i j s) volume 0 t :=
+    ((((Complex.continuous_conj.comp_continuousOn (hc 0 i)).mul (hc 0 j)).add
+      ((Complex.continuous_conj.comp_continuousOn (hc 1 i)).mul (hc 1 j)))).intervalIntegrable
+      |>.const_mul _
+  -- Combine the four integrals into one integral of a sum over `Fin 2 × Fin 2`.
+  simp only [← intervalIntegral.integral_const_mul]
+  rw [← Fintype.sum_prod_type' (f := fun i j ↦ ∫ s in (0 : ℝ)..t, conj (y i) * y j * F i j s),
+    ← intervalIntegral.integral_finsetSum fun p _ ↦ hi p.1 p.2, ← intervalIntegral.integral_ofReal]
+  refine intervalIntegral.integral_congr fun s _ ↦ ?_
+  simp only [hF, Fintype.sum_prod_type, Complex.ofReal_add, Complex.ofReal_pow,
+    ← Complex.conj_mul', mulVec, dotProduct, Fin.sum_univ_two, map_add, map_mul]
+  ring
+
+/-- **The kernel identity of a solution.** If `q` is integrable on `[0, t]` (or `[t, 0]`), then
+for every initial value `y ∈ ℂ²` the solution `Y(s) = M(s, z) y` of the Dirac system satisfies
+`Im (conj Y₀(t) Y₁(t)) - Im (conj y₀ y₁) = Im z ∫₀ᵗ (|Y₀(s)|² + |Y₁(s)|²) ds`. For the columns
+`y = (1, 0)` and `y = (0, 1)` this is `TauCeti.im_conj_mul_diracFundamentalMatrix`. -/
+theorem im_conj_mul_diracFundamentalMatrix_mulVec (hq : IntegrableOn q (uIcc 0 t)) (z : ℂ)
+    (y : Fin 2 → ℂ) :
+    (conj ((diracFundamentalMatrix q t z *ᵥ y) 0) * (diracFundamentalMatrix q t z *ᵥ y) 1).im -
+        (conj (y 0) * y 1).im =
+      z.im * ∫ s in (0 : ℝ)..t,
+        (‖(diracFundamentalMatrix q s z *ᵥ y) 0‖ ^ 2 +
+          ‖(diracFundamentalMatrix q s z *ᵥ y) 1‖ ^ 2) := by
+  have h (i j : Fin 2) := diracFundamentalMatrix_christoffelDarboux_apply hq z z i j
+  have hint := ofReal_integral_norm_sq_diracFundamentalMatrix_mulVec hq z y
+  set M := diracFundamentalMatrix q
+  simp only [Matrix.mul_apply, Fin.sum_univ_two, conjTranspose_apply, RCLike.star_def] at h hint
+  -- The Hermitian form of the Christoffel–Darboux identity at `y`: both sides are `2i` times
+  -- the claimed identity.
+  have key := congrArg Complex.im (show
+      conj ((M t z *ᵥ y) 0) * (M t z *ᵥ y) 1 - conj ((M t z *ᵥ y) 1) * (M t z *ᵥ y) 0 -
+        (conj (y 0) * y 1 - conj (y 1) * y 0) =
+      (z - conj z) *
+        ((∫ s in (0 : ℝ)..t, (‖(M s z *ᵥ y) 0‖ ^ 2 + ‖(M s z *ᵥ y) 1‖ ^ 2) : ℝ) : ℂ) by
+    rw [hint]
+    simp only [mulVec, dotProduct, Fin.sum_univ_two, map_add, map_mul]
+    have h00 := h 0 0
+    have h01 := h 0 1
+    have h10 := h 1 0
+    have h11 := h 1 1
+    simp only [of_apply, cons_val', cons_val_zero, cons_val_one, cons_val_fin_one, mul_zero,
+      mul_one, mul_neg, neg_mul, zero_add, add_zero, sub_zero, sub_neg_eq_add] at h00 h01 h10 h11
+    linear_combination conj (y 0) * y 0 * h00 + conj (y 0) * y 1 * h01 +
+      conj (y 1) * y 0 * h10 + conj (y 1) * y 1 * h11)
+  have hc' (a b : ℂ) : conj b * a = conj (conj a * b) := by
+    rw [map_mul, Complex.conj_conj, mul_comm]
+  rw [hc' ((M t z *ᵥ y) 0), hc' (y 0)] at key
+  generalize conj ((M t z *ᵥ y) 0) * (M t z *ᵥ y) 1 = P at key ⊢
+  generalize conj (y 0) * y 1 = Q at key ⊢
+  simp only [Complex.sub_im, Complex.conj_im, Complex.mul_im, Complex.sub_re, Complex.conj_re,
+    Complex.ofReal_re, Complex.ofReal_im] at key
+  linarith
+
 /-- **The kernel identity on the diagonal.** If `q` is integrable on `[0, t]` (or `[t, 0]`), the
 `j`-th column `X = (X₀, X₁)` of the fundamental matrix satisfies
 `Im (conj X₀(t, z) X₁(t, z)) = Im z ∫₀ᵗ (|X₀(s, z)|² + |X₁(s, z)|²) ds`. -/
@@ -180,13 +250,7 @@ theorem im_conj_mul_diracFundamentalMatrix (hq : IntegrableOn q (uIcc 0 t)) (z :
     (conj (diracFundamentalMatrix q t z 0 j) * diracFundamentalMatrix q t z 1 j).im =
       z.im * ∫ s in (0 : ℝ)..t,
         (‖diracFundamentalMatrix q s z 0 j‖ ^ 2 + ‖diracFundamentalMatrix q s z 1 j‖ ^ 2) := by
-  have h := diracFundamentalMatrix_mul_conj_sub_mul_conj hq z z j
-  simp only [Complex.conj_mul', ← Complex.ofReal_pow, ← Complex.ofReal_add,
-    intervalIntegral.integral_ofReal] at h
-  have := congrArg Complex.im h
-  simp only [Complex.sub_im, Complex.mul_im, Complex.conj_re, Complex.conj_im, Complex.sub_re,
-    Complex.ofReal_re, Complex.ofReal_im] at this
-  rw [Complex.mul_im, Complex.conj_re, Complex.conj_im]
-  linarith
+  have h := im_conj_mul_diracFundamentalMatrix_mulVec hq z (Pi.single j 1)
+  fin_cases j <;> simpa [mulVec_single_one] using h
 
 end TauCeti

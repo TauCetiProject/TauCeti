@@ -78,8 +78,8 @@ theorem IsLocallyOrientable.restrictThickening (h : 𝒜.IsLocallyOrientable)
   have hι := (hO' I).isOpenEmbedding_subtypeVal
   let φ := localHomologyIsoOfIsOpenEmbedding (ModuleCat.of ℤ (ULift.{w} ℤ)) hι x n
   have hcomm : (⟨Subtype.val, continuous_subtypeVal⟩ : C(O I, T I)).comp
-      (restrictAct act O hO.act_mem I g : C(O I, O I)) =
-      (act I g : C(T I, T I)).comp ⟨Subtype.val, continuous_subtypeVal⟩ :=
+      (restrictAct act O hO.act_mem I g).toContinuousMap =
+      (act I g).toContinuousMap.comp ⟨Subtype.val, continuous_subtypeVal⟩ :=
     ContinuousMap.ext fun _ ↦ coe_restrictAct_apply _ _
   refine (cancel_mono φ.hom).1 ?_
   rw [localHomologyIsoOfIsOpenEmbedding_hom, localHomologyMap_comp,

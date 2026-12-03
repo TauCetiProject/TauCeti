@@ -80,6 +80,17 @@ def empty : E.WeakConvergence A ∅ H where
   comparison _ h := h.elim
   isZero_gr _ h := h.elim
 
+/-- The zero spectral sequence converges weakly, in degrees `I`, to any family of filtered objects
+whose graded pieces vanish in the degrees of `I`. -/
+noncomputable def zero (hH : ∀ n ∈ I, ∀ s, IsZero ((FilteredObject.gr s).obj (H n))) :
+    (SpectralSequence.zero C c r₀).WeakConvergence A I H where
+  hasLimitPageAt pq _ := hasLimitPageAt_zero pq
+  comparison pq h :=
+    letI := hasLimitPageAt_zero (C := C) (c := c) (r₀ := r₀) pq
+    IsZero.iso (isZero_limitPage_of_isZero_page_X _ pq r₀ le_rfl
+      (isZero_zero_page_X r₀ le_rfl pq)) (hH _ h _)
+  isZero_gr n hn s _ := hH n hn s
+
 /-- Weak convergence transports along an isomorphism of spectral sequences. -/
 noncomputable def ofIso (V : E.WeakConvergence A I H) (e : E ≅ E') :
     E'.WeakConvergence A I H where

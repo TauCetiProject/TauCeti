@@ -195,7 +195,7 @@ theorem map_dualMap_gradingAut_apply {p : _root_.SymmetricAlgebra K (Dual K L)}
       simpa using LinearMap.congr_fun (Module.End.mem_eigenspace_iff.1 hφ) y
     rw [Module.End.mem_eigenspace_iff, ad_apply] at hy
     rw [hy, map_smul, smul_eq_mul, ← neg_mul, ← sub_eq_zero, ← sub_mul] at hφy
-    rw [LinearMap.dualMap_apply, LinearEquiv.coe_coe, LieEquiv.coe_toLinearEquiv,
+    rw [LinearMap.dualMap_apply, LinearEquiv.coe_toLinearMap, LieEquiv.coe_toLinearEquiv,
       gradingAut_apply_of_mem hh s (Module.End.mem_eigenspace_iff.2 (by rwa [ad_apply])),
       map_smul, LinearMap.smul_apply, smul_eq_mul, smul_eq_mul]
     rcases mul_eq_zero.1 hφy with hjk | hy0

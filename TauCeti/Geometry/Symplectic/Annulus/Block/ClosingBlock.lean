@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Homotopy.HomotopyGroup
+public import TauCeti.AlgebraicTopology.AlexanderSpanier.Circle
+public import TauCeti.AlgebraicTopology.AlexanderSpanier.Cube
 public import TauCeti.Geometry.Symplectic.Annulus.Block
 public import TauCeti.Geometry.Symplectic.Annulus.Block.Face
 public import TauCeti.Geometry.Symplectic.Annulus.PairDeformation
@@ -89,6 +91,9 @@ negative gradient flow and `L` its exit set.
 * `TauCeti.annulusQuotientCyclicBlockProj_fst`, `TauCeti.annulusQuotientCyclicBlockProj_mem_iff`:
   the projection commutes with the projections to the circle, and the exit set is the preimage of
   the faces.
+* `TauCeti.exists_bijective_relativeCohomologyCup_quotientCyclicBlock`,
+  `TauCeti.angleClass_fst_comp_annulusQuotientCyclicBlockProj_ne_zero`: the shifted cup module of
+  the block relative to its exit set, and the nonzero angle class of its circle coordinate.
 
 ## References
 
@@ -453,7 +458,7 @@ noncomputable def annulusQuotientCyclicBlockProj :
     C(quotientCyclicBlock fun k : ZMod n ↦ stripTwistCoord (F k.val) '' (Prod.snd ⁻¹' Icc 0 1),
       AddCircle (1 : ℝ) × ({i : Fin n // (i : ℕ) ∉ P} → I)) :=
   (cubeLevelSetProj (annulusClosingDefect F n P)).comp
-    ((annulusClosingBlockHomeomorph P hc hF hinj).symm : C(_, _))
+    (annulusClosingBlockHomeomorph P hc hF hinj).symm.toContinuousMap
 
 /-- The projection reads the starting point and the negative momenta off the inverse
 homeomorphism. -/
@@ -462,7 +467,7 @@ theorem annulusQuotientCyclicBlockProj_apply
     annulusQuotientCyclicBlockProj P hc hF hinj c =
       ((annulusClosingBlockHomeomorph P hc hF hinj).symm c).val.1 := by
   rw [annulusQuotientCyclicBlockProj, ContinuousMap.comp_apply, cubeLevelSetProj_apply,
-    ContinuousMap.coe_ofClass]
+    Homeomorph.coe_toContinuousMap]
 
 /-- The projection of the class of a block configuration with momenta `y` is its starting point
 `q_0 mod 1` together with the momenta of the negative factors. -/
@@ -507,6 +512,33 @@ theorem injOn_fst_of_strictMonoOn_of_strictAntiOn {J : Set ℝ}
     ∀ k < n, ∀ x, InjOn (fun t ↦ (F k (x, t)).1) J := fun k hk x ↦
   (em (k ∈ P)).elim (fun h ↦ (hP k hk h x).injOn) fun h ↦ (hN k hk h x).injOn
 
+include hF in
+/-- The deck translation of the first components, for the factors indexed by `ZMod n` and read on
+points of the strip. -/
+private theorem fst_apply_add_one_zero (k : ZMod n) :
+    ∀ q ∈ Prod.snd ⁻¹' Icc (0 : ℝ) 1, (F k.val (q + (1, 0))).1 = (F k.val q).1 + 1 :=
+  fun ⟨x, t⟩ ht ↦ by simpa only [Prod.mk_add_mk, add_zero] using hF k.val k.val_lt x t ht
+
+include hF in
+/-- **The bands are invariant under the diagonal translation.** Since the first components of the
+factors commute with the deck translation, the band `{(x, X_k(x, y)) | y ∈ [0, 1]}` of each factor
+is invariant under `(x, X) ↦ (x + 1, X + 1)`. -/
+theorem add_mem_image_stripTwistCoord_Icc_iff (k : ZMod n) (z : ℝ × ℝ) :
+    z + (1, 1) ∈ stripTwistCoord (F k.val) '' (Prod.snd ⁻¹' Icc 0 1) ↔
+      z ∈ stripTwistCoord (F k.val) '' (Prod.snd ⁻¹' Icc 0 1) :=
+  add_mem_image_stripTwistCoord_iff (fst_apply_add_one_zero hF k) z
+
+include hc hF in
+/-- **The block of configurations is compact.** This is
+`TauCeti.isCompact_quotientCyclicBlock_image_stripTwistCoord` for `J = [0, 1]`, whose hypotheses
+the first components of the factors satisfy. -/
+theorem isCompact_quotientCyclicBlock_image_stripTwistCoord_Icc :
+    IsCompact (quotientCyclicBlock fun k : ZMod n ↦
+      stripTwistCoord (F k.val) '' (Prod.snd ⁻¹' Icc 0 1)) :=
+  isCompact_quotientCyclicBlock_image_stripTwistCoord (F := fun k : ZMod n ↦ F k.val)
+    isCompact_Icc (fun k ↦ by simpa only [univ_prod] using hc k.val k.val_lt)
+    (fst_apply_add_one_zero hF)
+
 variable (hx : ∀ k < n, ∀ t ∈ Icc (0 : ℝ) 1, StrictMono fun x ↦ (F k (x, t)).1)
   (hP : ∀ k < n, k ∈ P → ∀ x, StrictMonoOn (fun t ↦ (F k (x, t)).1) (Icc 0 1))
   (hN : ∀ k < n, k ∉ P → ∀ x, StrictAntiOn (fun t ↦ (F k (x, t)).1) (Icc 0 1))
@@ -548,8 +580,52 @@ theorem annulusQuotientCyclicBlockFiberHomotopyEquiv_invFun_apply
         (injOn_fst_of_strictMonoOn_of_strictAntiOn hP hN)
         ((annulusClosingBlockFiberHomotopyEquiv hc hF hx hP hN h₀ h₁).invFun b) := by
   rw [annulusQuotientCyclicBlockFiberHomotopyEquiv, FiberHomotopyEquiv.trans_invFun,
-    FiberHomotopyEquiv.ofHomeomorph_invFun, ContinuousMap.comp_apply, ContinuousMap.coe_ofClass,
-    Homeomorph.symm_symm]
+    FiberHomotopyEquiv.ofHomeomorph_invFun, ContinuousMap.comp_apply,
+    Homeomorph.coe_toContinuousMap, Homeomorph.symm_symm]
+
+open AlexanderSpanier in
+include hc hF hx hP hN h₀ h₁ in
+/-- **The shifted cup module of the block of configurations.** Under the hypotheses of
+`TauCeti.annulusQuotientCyclicBlockFiberHomotopyEquiv`, with `K = |n ∖ P|` negative factors, the
+block of configurations `B` carries a class `u ∈ H^K(B, L; Λ)` relative to the exit set
+`L = π⁻¹((ℝ / ℤ) × ∂[0, 1]^(n ∖ P))` such that, in every degree `j`, cup product with `u` is
+bijective both from the pullbacks along the circle coordinate `q_0 mod 1` and from all of
+`Hʲ(B; Λ)`. This is `TauCeti.exists_bijective_relativeCohomologyCup_annulusClosingBlock` for the
+block of configurations. -/
+theorem exists_bijective_relativeCohomologyCup_quotientCyclicBlock {R : Type*} [CommRing R]
+    {Λ : Type*} [Ring Λ] [Algebra R Λ] :
+    ∃ u : relativeCohomology R Λ (annulusQuotientCyclicBlockProj P hc hF
+        (injOn_fst_of_strictMonoOn_of_strictAntiOn hP hN) ⁻¹' (univ ×ˢ Cube.boundary _))
+        (Fintype.card {i : Fin n // (i : ℕ) ∉ P}),
+      ∀ j, Function.Bijective (fun v : cohomology R (AddCircle (1 : ℝ)) Λ j ↦
+          relativeCohomologyCup R Λ _ j (Fintype.card {i : Fin n // (i : ℕ) ∉ P})
+            (j + Fintype.card {i : Fin n // (i : ℕ) ∉ P}) rfl ((cohomologyMap R Λ
+              (ContinuousMap.fst.comp (annulusQuotientCyclicBlockProj P hc hF
+                (injOn_fst_of_strictMonoOn_of_strictAntiOn hP hN))) j).hom v) u) ∧
+        Function.Bijective fun w : cohomology R (quotientCyclicBlock fun k : ZMod n ↦
+            stripTwistCoord (F k.val) '' (Prod.snd ⁻¹' Icc 0 1)) Λ j ↦
+          relativeCohomologyCup R Λ _ j (Fintype.card {i : Fin n // (i : ℕ) ∉ P})
+            (j + Fintype.card {i : Fin n // (i : ℕ) ∉ P}) rfl w u := by
+  have := isCompact_iff_compactSpace.1
+    (isCompact_quotientCyclicBlock_image_stripTwistCoord_Icc hc hF)
+  exact exists_bijective_relativeCohomologyCup_preimage_cubeBoundary
+    (annulusQuotientCyclicBlockFiberHomotopyEquiv hc hF hx hP hN h₀ h₁)
+
+open AlexanderSpanier in
+include hc hF hx hP hN h₀ h₁ in
+variable (R : Type*) [Ring R] [Module R ℝ] in
+/-- **The circle coordinate of the block of configurations has nonzero angle class.** Under the
+hypotheses of `TauCeti.annulusQuotientCyclicBlockFiberHomotopyEquiv`, the starting point
+`q_0 mod 1` maps the block to the circle with a continuous section, through the diagonal roots at
+the negative momenta `v = 0`, so its class in `H¹(B; ℝ)` is nonzero. This is
+`TauCeti.angleClass_fst_comp_cubeLevelSetProj_annulusClosingDefect_ne_zero` for the block of
+configurations. -/
+theorem angleClass_fst_comp_annulusQuotientCyclicBlockProj_ne_zero :
+    angleClass R (ContinuousMap.fst.comp (annulusQuotientCyclicBlockProj P hc hF
+      (injOn_fst_of_strictMonoOn_of_strictAntiOn hP hN))) ≠ 0 := by
+  set Φ := annulusQuotientCyclicBlockFiberHomotopyEquiv hc hF hx hP hN h₀ h₁
+  exact angleClass_ne_zero_of_comp_eq_id R (s := Φ.invFun.comp ⟨fun x ↦ (x, 0), by fun_prop⟩)
+    (ContinuousMap.ext fun x ↦ congrArg Prod.fst (DFunLike.congr_fun Φ.comp_invFun (x, 0)))
 
 end Deformation
 

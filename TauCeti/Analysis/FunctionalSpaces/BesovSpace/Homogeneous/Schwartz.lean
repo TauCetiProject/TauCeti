@@ -34,7 +34,10 @@ stays bounded as `j → -∞`, that is for `s ≥ -n/2`
 (`SchwartzMap.exists_two_rpow_mul_norm_fourierMultiplierCLM_littlewoodPaley_le`): every Schwartz
 function lies in `\dot B^s_{2,∞}` for `s ≥ -n/2` (`SchwartzMap.memHomogeneousBesov_two_top`).
 The bound `s ≥ -n/2` cannot be lowered in general, since `‖Pⱼ f‖₂` is comparable to
-`2^{jn/2} |𝓕 f (0)|` as `j → -∞`.
+`2^{jn/2} |𝓕 f (0)|` as `j → -∞`. For `s > -n/2` the weighted blocks decay geometrically in both
+directions, so every Schwartz function lies in `\dot B^s_{2,q}` for every `q ≠ 0`
+(`SchwartzMap.memHomogeneousBesov_two`), in particular in the spaces `\dot B^s_{2,1}` of the data of
+the Strichartz estimates.
 
 With `σ = -s ≤ n/2` the bound reads `‖Pⱼ f‖₂ ≤ C 2^{jσ}`. Since the blocks are self-adjoint, it
 bounds the pairing of `f` with every `v ∈ L²` whose spectrum lies at the scale `2^j`, in the sense
@@ -142,6 +145,16 @@ theorem memHomogeneousBesov_two_top (f : 𝓢(E, F)) (φ : ContDiffBump (0 : E))
     dsimp only
     rw [Real.norm_of_nonneg (by positivity)]
     exact hC j (m j) (hm j)
+
+/-- **Schwartz functions lie in `\dot B^s_{2,q}` for `s > -n/2`**, where `n` is the dimension of
+`E`, for every `q ≠ 0`; in particular in `\dot B^s_{2,1}`, the data space of the Strichartz
+estimates. Their weighted blocks are bounded at the orders `-n/2` and `s + 1`, so at the order `s`
+they decay geometrically in both directions. -/
+theorem memHomogeneousBesov_two (f : 𝓢(E, F)) (φ : ContDiffBump (0 : E)) {s : ℝ} {q : ℝ≥0∞}
+    (hs : -((Module.finrank ℝ E : ℝ) / 2) < s) (hq : q ≠ 0) :
+    (f : 𝓢'(E, F)).MemHomogeneousBesov φ s 2 q :=
+  (f.memHomogeneousBesov_two_top φ le_rfl).of_lt_of_lt
+    (f.memHomogeneousBesov_two_top φ (by linarith)) hs (lt_add_one s) hq
 
 /-- **Pairing a Schwartz function with a function at frequency scale `2^j`.** Let `n` be the
 dimension of `E`, `σ ≤ n/2` and `L : ℕ`. For every Schwartz function `f` there is `K` such that

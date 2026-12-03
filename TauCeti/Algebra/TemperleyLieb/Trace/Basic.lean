@@ -26,8 +26,8 @@ and the normalization determines it on at most one strand, where the algebra is 
 So up to any number `N` of strands (`TauCeti.TemperleyLieb.IsMarkovTraceUpTo.unique`), and hence
 on the full tower (`TauCeti.TemperleyLieb.IsMarkovTrace.unique`), there is at most one Markov
 trace at each loop parameter over every commutative semiring. Bounded uniqueness lets a path model
-defined only up to depth `N` identify and control the global Markov trace up to `N` strands. This
-file does not assert the existence of a Markov trace at every loop parameter.
+defined only up to depth `N` identify and control the global Markov trace up to `N` strands.
+Existence over commutative rings is proved in `TauCeti.Algebra.TemperleyLieb.MarkovTrace`.
 
 ## Main definitions
 

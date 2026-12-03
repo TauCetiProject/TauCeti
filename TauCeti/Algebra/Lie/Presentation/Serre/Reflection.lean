@@ -208,9 +208,11 @@ variable {i : B}
 the weight space `L_χ` into the weight space of the reflected weight `χ - χᵢ • CM.col i`. -/
 theorem weylAut_mem_iInf_eigenspace (hii : CM i i = 2) {χ : B → ℤ} {x : L}
     (hx : x ∈ ⨅ k, (ad R L (H k)).eigenspace (χ k : R)) :
-    h.weylAut hspan i x ∈ ⨅ k, (ad R L (H k)).eigenspace ((χ - χ i • CM.col i) k : R) :=
-  (h.weylAut hspan i).apply_mem_iInf_eigenspace_of_symm_apply
-    (h.weylAut_symm_apply_H hspan i hii) hx
+    h.weylAut hspan i x ∈ ⨅ k, (ad R L (H k)).eigenspace ((χ - χ i • CM.col i) k : R) := by
+  have := (h.weylAut hspan i).apply_mem_iInf_eigenspace_of_symm_apply (CM := CM.map (↑))
+    (fun k => by rw [h.weylAut_symm_apply_H hspan i hii, Matrix.map_apply, Int.cast_smul_eq_zsmul])
+    hx
+  simpa [Matrix.col_apply, mul_comm] using this
 
 /-- **The Weyl automorphism permutes the weight spaces**: when `CMᵢᵢ = 2`, it carries the weight
 space `L_χ` onto the weight space of the reflected weight `χ - χᵢ • CM.col i`. -/
@@ -222,12 +224,17 @@ theorem map_weylAut_iInf_eigenspace (hii : CM i i = 2) (χ : B → ℤ) :
   · rintro _ ⟨x, hx, rfl⟩
     exact h.weylAut_mem_iInf_eigenspace hspan hii hx
   · -- the reflection of weights is an involution, and the inverse automorphism reflects back
-    have hs : (χ - χ i • CM.col i) - (χ - χ i • CM.col i) i • CM.col i = χ := by
+    have hs : (fun k ↦ ((χ - χ i • CM.col i) k : R)) -
+        ((χ - χ i • CM.col i) i : R) • (CM.map (↑)).col i = fun k ↦ (χ k : R) := by
       funext k
-      simp only [Pi.sub_apply, Pi.smul_apply, Matrix.col_apply, smul_eq_mul, hii]
+      simp only [Pi.sub_apply, Pi.smul_apply, Matrix.col_apply, Matrix.map_apply, smul_eq_mul,
+        hii]
+      push_cast
       ring
     have hy' := (h.weylAut hspan i).symm.apply_mem_iInf_eigenspace_of_symm_apply
-      (fun k => by rw [LieEquiv.symm_symm, h.weylAut_apply_H hspan i hii]) hy
+      (CM := CM.map (↑)) (fun k => by
+        rw [LieEquiv.symm_symm, h.weylAut_apply_H hspan i hii, Matrix.map_apply,
+          Int.cast_smul_eq_zsmul]) hy
     rw [hs] at hy'
     exact ⟨_, hy', by simp⟩
 
