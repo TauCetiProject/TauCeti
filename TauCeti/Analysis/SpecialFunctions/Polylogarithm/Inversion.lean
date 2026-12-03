@@ -42,8 +42,9 @@ recursion `z * Li_{n+1}'(z) = Li_n(z)` and `B_{n+1}' = (n + 1) B_n` show that bo
 same derivative in each positive weight, and the constant is fixed at `z = -1`, where the identity
 reduces to the midpoint value `B_n(1/2) = (2^{1-n} - 1) B_n` and Euler's evaluation of `ζ(2k)`.
 On the cut `(1, ∞)` every term is the limit from the lower half-plane, so the identity extends
-there. On `(0, 1)` it fails, since `Li_n(1/z)` takes its lower boundary value on the cut while the
-right side corresponds to the upper one.
+there. On `(0, 1)` it fails in every positive weight `n ≥ 1`, since `Li_n(1/z)` takes its lower
+boundary value on the cut while the right side corresponds to the upper one; in weight zero `Li_0`
+is rational, with no cut, and the identity holds for all `z ∉ {0, 1}`.
 
 ## Main declarations
 
@@ -236,9 +237,7 @@ private theorem hasDerivAt_bernoulli_log_neg (n : ℕ) {z : ℂ} (hz : -z ∈ sl
         Polynomial.aeval (1 / 2 + log (-w) / (2 * π * I)) (Polynomial.bernoulli (n + 1)))
       (-(2 * π * I) ^ n / (n ! : ℂ) *
         Polynomial.aeval (1 / 2 + log (-z) / (2 * π * I)) (Polynomial.bernoulli n) / z) z := by
-  have hz0 : z ≠ 0 := by
-    rintro rfl
-    simp at hz
+  have hz0 : z ≠ 0 := neg_ne_zero.mp (slitPlane_ne_zero hz)
   have hlog : HasDerivAt (fun w ↦ 1 / 2 + log (-w) / (2 * π * I)) (z⁻¹ / (2 * π * I)) z := by
     have h := (((hasDerivAt_log hz).comp z (hasDerivAt_neg z)).div_const (2 * π * I)).const_add
       (1 / 2 : ℂ)
@@ -262,9 +261,7 @@ private theorem hasDerivAt_polylog_add_neg_one_pow_mul_polylog_inv (n : ℕ) {z 
     (hz : -z ∈ slitPlane) :
     HasDerivAt (fun w ↦ polylog (n + 1 : ℕ) w + (-1 : ℂ) ^ (n + 1) * polylog (n + 1 : ℕ) w⁻¹)
       ((polylog n z + (-1 : ℂ) ^ n * polylog n z⁻¹) / z) z := by
-  have hz0 : z ≠ 0 := by
-    rintro rfl
-    simp at hz
+  have hz0 : z ≠ 0 := neg_ne_zero.mp (slitPlane_ne_zero hz)
   have h1 : 1 - z ∈ slitPlane := by
     simpa [sub_eq_add_neg] using ofReal_add_mem_slitPlane hz zero_le_one
   have h2 : 1 - z⁻¹ ∈ slitPlane := by
@@ -291,9 +288,7 @@ theorem polylog_inversion_of_neg_mem_slitPlane (n : ℕ) {z : ℂ} (hz : -z ∈ 
         Polynomial.aeval (1 / 2 + log (-z) / (2 * π * I)) (Polynomial.bernoulli n) := by
   induction n generalizing z with
   | zero =>
-    have hz0 : z ≠ 0 := by
-      rintro rfl
-      simp at hz
+    have hz0 : z ≠ 0 := neg_ne_zero.mp (slitPlane_ne_zero hz)
     have hz1 : z ≠ 1 := by
       rintro rfl
       simp [mem_slitPlane_iff] at hz
@@ -352,9 +347,10 @@ private theorem polylog_inversion_ofReal_of_one_lt (n : ℕ) {x : ℝ} (hx : 1 <
 `z ∉ [0, 1]`,
 `Liₙ(z) + (-1)ⁿ Liₙ(1/z) = -(2πi)ⁿ / n! · Bₙ(1/2 + Log(-z) / (2πi))`,
 with Mathlib's principal logarithm and Bernoulli polynomials (`B₁(x) = x - 1/2`). On `(1, ∞)` both
-sides are lower boundary values. The interval `[0, 1]` must be excluded: on `(0, 1)` the left side
-uses the lower value of `Liₙ(1/z)` on the cut while the right side corresponds to the upper one, and
-the identity fails there (in weight one at `z = 1/2`, for instance). -/
+sides are lower boundary values. In positive weight `n ≥ 1` the interval `[0, 1]` must be
+excluded: on `(0, 1)` the left side uses the lower value of `Liₙ(1/z)` on the cut while the right
+side corresponds to the upper one, and the identity fails there (in weight one at `z = 1/2`, for
+instance). In weight zero it holds for all `z ∉ {0, 1}` (`polylog_zero_weight_add_inv`). -/
 theorem polylog_inversion (n : ℕ) {z : ℂ} (hz : ¬(z.im = 0 ∧ 0 ≤ z.re ∧ z.re ≤ 1)) :
     polylog n z + (-1 : ℂ) ^ n * polylog n z⁻¹ =
       -(2 * π * I) ^ n / (n ! : ℂ) *
@@ -374,17 +370,18 @@ theorem polylog_inversion (n : ℕ) {z : ℂ} (hz : ¬(z.im = 0 ∧ 0 ≤ z.re �
 `Li₂(z) + Li₂(1/z) = -π²/6 - Log(-z)² / 2`. -/
 theorem polylog_two_add_polylog_two_inv {z : ℂ} (hz : ¬(z.im = 0 ∧ 0 ≤ z.re ∧ z.re ≤ 1)) :
     polylog 2 z + polylog 2 z⁻¹ = -((π : ℂ) ^ 2 / 6) - log (-z) ^ 2 / 2 := by
+  -- The second Bernoulli polynomial is `B₂ = X² - X + 1/6`.
+  have hB2 : Polynomial.bernoulli 2 = .X ^ 2 - .X + .C 6⁻¹ := by
+    norm_num [Polynomial.bernoulli, Finset.sum_range_succ, Polynomial.monomial_one_right_eq_X_pow,
+      Polynomial.monomial_one_one_eq_X]
+    ring
   have h := polylog_inversion 2 hz
-  simp only [Polynomial.bernoulli, Finset.sum_range_succ, Finset.sum_range_zero, bernoulli_zero,
-    bernoulli_one, bernoulli_two, map_zero, map_add, Polynomial.aeval_monomial,
-    Nat.choose_zero_right, Nat.choose_one_right, Nat.choose_self] at h
+  simp only [hB2, map_add, map_sub, map_pow, Polynomial.aeval_X, Polynomial.aeval_C,
+    eq_ratCast] at h
   have hπ : (π : ℂ) ≠ 0 := ofReal_ne_zero.mpr Real.pi_ne_zero
-  norm_num at h
   linear_combination (norm := skip) h
   field_simp
-  ring_nf
-  rw [I_sq]
-  ring
+  linear_combination 4 * (π : ℂ) ^ 2 * I_sq
 
 -- The interval `[0, 1]` cannot be dropped from `polylog_inversion`: in weight one at `z = 1/2`
 -- the left side is `log 2 + πi` while the right side is `log 2 - πi`.
