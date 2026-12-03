@@ -12,19 +12,19 @@ import TauCeti.AlgebraicGeometry.Sites.Etale.Covering
 # Automorphisms of a cover of the empty scheme
 
 A check for the action `a^♮` of an endomorphism of a cover on étale cohomology
-(`AlgebraicGeometry.Scheme.Hom.smallEtaleCoverAction`, GaloisActionOnEtaleCohomology §1.1): for
-the empty scheme `Y`, every étale cohomology group of every abelian sheaf on `Y` is zero, so the
-action `a^♮` of an endomorphism `a` of a cover `p : Y ⟶ X` is the unique map, both zero and the
-identity.
+(`AlgebraicGeometry.Scheme.Hom.smallEtaleCoverAction`): for the empty scheme `Y`, every étale
+cohomology group of every abelian sheaf on `Y` is zero, so the action `a^♮` of an endomorphism `a`
+of a cover `p : Y ⟶ X` is the unique map, both zero and the identity.
 
 Every object of the small étale site of the empty scheme is covered by the empty sieve, so every
 sheaf on it is terminal (`Sheaf.isTerminalOfEqTop`), hence a zero object of the preadditive
-category of abelian sheaves, and `Ext` into a zero object vanishes.
+category of abelian sheaves, and the cohomology of a zero sheaf vanishes
+(`Sheaf.subsingleton_H_of_isZero`).
 -/
 
 public section
 
-open CategoryTheory Limits Abelian AlgebraicGeometry
+open CategoryTheory Limits AlgebraicGeometry
 
 universe w u
 
@@ -41,11 +41,8 @@ theorem isZero_sheaf (F : Sheaf (Scheme.smallEtaleTopology Y) AddCommGrpCat.{u})
 
 /-- Every étale cohomology group of the empty scheme is zero. -/
 theorem subsingleton_H (F : Sheaf (Scheme.smallEtaleTopology Y) AddCommGrpCat.{u}) (n : ℕ) :
-    Subsingleton (Sheaf.H F n) := by
-  refine ⟨fun x y ↦ ?_⟩
-  have h (z : Sheaf.H F n) : z = 0 := by
-    rw [← Ext.comp_mk₀_id z, (isZero_sheaf F).eq_of_src (𝟙 F) 0, Ext.mk₀_zero, Ext.comp_zero]
-  rw [h x, h y]
+    Subsingleton (Sheaf.H F n) :=
+  Sheaf.subsingleton_H_of_isZero (isZero_sheaf F) n
 
 variable {X : Scheme.{u}} (p : Y ⟶ X) (a : Y ⟶ Y) (ha : a ≫ p = p)
   (F : Sheaf (Scheme.smallEtaleTopology X) AddCommGrpCat.{u}) (n : ℕ)
