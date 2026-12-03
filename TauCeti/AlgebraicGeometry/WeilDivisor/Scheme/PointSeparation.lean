@@ -88,8 +88,8 @@ theorem injective_toLineBundleClass_pointDifference
   have hlin := (toLineBundleClass_eq_iff hX.out).mp h
   apply Subtype.ext
   apply eq_of_linearlyEquivalent_ofPoint_of_genus_pos k hk hg x.property
-  simpa [WeilDivisor.pointDifference] using
-    hlin.add_right (WeilDivisor.OrderSystem.ofScheme X) (WeilDivisor.ofPoint x₀)
+  rw [WeilDivisor.OrderSystem.linearlyEquivalent_iff] at hlin ⊢
+  simpa [WeilDivisor.pointDifference] using hlin
 
 variable {p : CodimensionOnePoint X} (hp : (X ↘ Spec (.of k)).residueDegree p = 1)
 

@@ -105,12 +105,8 @@ lemma toLineBundleClass_principalDivisor (g : Additive X.functionFieldˣ) :
 the class of `D` to the class of `𝓞_X(D)`. -/
 def classGroupToLineBundleClass :
     (WeilDivisor.OrderSystem.ofScheme X).ClassGroup → LineBundleClass X :=
-  Quotient.lift (toLineBundleClass hX) fun D E hDE ↦ by
-    apply toLineBundleClass_eq_of_linearlyEquivalent hX
-    apply WeilDivisor.OrderSystem.LinearlyEquivalent.symm
-    rw [WeilDivisor.OrderSystem.linearlyEquivalent_iff]
-    simpa [sub_eq_add_neg, add_comm] using
-      (QuotientAddGroup.leftRel_apply.mp hDE)
+  Quotient.lift (toLineBundleClass hX) fun _ _ hDE ↦
+    toLineBundleClass_eq_of_linearlyEquivalent hX (Quotient.sound hDE)
 
 /-- The map from divisor classes to line-bundle classes sends the class of `D` to the class of
 `𝓞_X(D)`. -/

@@ -75,7 +75,7 @@ lemma linearlyEquivalent_of_mem_completeLinearSystem {D E : WeilDivisor X}
 /-- An effective divisor lies in its own complete linear system. -/
 lemma self_mem_completeLinearSystem {D : WeilDivisor X} (hD : 0 ≤ D) :
     D ∈ S.completeLinearSystem D :=
-  ⟨hD, LinearlyEquivalent.refl S D⟩
+  ⟨hD, rfl⟩
 
 /-- Membership in the complete linear system in terms of the divisor class: `|D|` consists of
 the effective divisors whose class equals that of `D`. -/
