@@ -35,6 +35,8 @@ square. So linear independence of the classes is the **Finset form** of square-c
 * `TauCeti.SquareClassGroup.two_nsmul_eq_zero`: the square-class group is killed by two.
 * `TauCeti.linearIndependent_squareClass_iff`: the classes of `d : ι → Kˣ` are `ZMod 2`-linearly
   independent iff no nonempty subset product is a square.
+* `TauCeti.squareClass_mem_span_image_iff`: the class of `u` lies in the span of the classes of the
+  `d j` with `j ∈ s` iff `u` times a finite subset product of those `d j` is a square.
 -/
 
 public section
@@ -156,5 +158,23 @@ theorem linearIndependent_squareClass_iff {ι : Type*} (d : ι → Kˣ) :
         simp [g]
       rwa [sum_smul_squareClass, hS, squareClass_eq_zero_iff]
     · grind only
+
+/-- **Membership in a span of square classes.** The class of `u` lies in the `ZMod 2`-span of the
+classes of the `d j` with `j ∈ s` exactly when `u` times a finite subset product of those `d j` is a
+square. -/
+theorem squareClass_mem_span_image_iff {ι : Type*} {d : ι → Kˣ} {s : Set ι} {u : Kˣ} :
+    squareClass u ∈ Submodule.span (ZMod 2) ((fun j ↦ squareClass (d j)) '' s) ↔
+      ∃ T : Finset ι, ↑T ⊆ s ∧ IsSquare (u * ∏ j ∈ T, d j) := by
+  classical
+  constructor
+  · intro h
+    obtain ⟨c, hc, hsum⟩ := (Finsupp.mem_span_image_iff_linearCombination (ZMod 2)).1 h
+    refine ⟨c.support.filter (c · = 1), fun j hj ↦ (Finsupp.mem_supported _ c).1 hc
+      (Finset.mem_filter.1 hj).1, ?_⟩
+    rw [← squareClass_eq_iff_isSquare_mul, ← sum_smul_squareClass, ← hsum,
+      Finsupp.linearCombination_apply, Finsupp.sum]
+  · rintro ⟨T, hT, hsq⟩
+    rw [(squareClass_eq_iff_isSquare_mul _ _).2 hsq, squareClass_prod]
+    exact Submodule.sum_mem _ fun j hj ↦ Submodule.subset_span ⟨j, hT hj, rfl⟩
 
 end TauCeti

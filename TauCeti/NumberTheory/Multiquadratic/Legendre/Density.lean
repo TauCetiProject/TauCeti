@@ -13,7 +13,7 @@ import TauCeti.NumberTheory.ArithmeticDirichletSeries.DirichletDensity.Negligibl
 import TauCeti.NumberTheory.Chebotarev.Density.Chebotarev
 import TauCeti.NumberTheory.Multiquadratic.ResidueDegree
 import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
-import TauCeti.RingTheory.DedekindDomain.Ideal.FiniteSetOfMem
+import TauCeti.RingTheory.DedekindDomain.Ideal.Basic
 
 /-!
 # Primes with prescribed quadratic residue symbols

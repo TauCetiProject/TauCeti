@@ -7,11 +7,13 @@ module
 
 public import TauCeti.FieldTheory.SquareClassGroup.Basic
 public import TauCeti.NumberTheory.Multiquadratic.Legendre.Density
+import Mathlib.Algebra.Field.ZMod
 import Mathlib.LinearAlgebra.Dimension.Constructions
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.DirichletDensity.Negligible
+import TauCeti.NumberTheory.LegendreSymbol.JacobiSymbol
 import TauCeti.NumberTheory.LegendreSymbol.JacobiSymbol.Prod
 import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
-import TauCeti.RingTheory.DedekindDomain.Ideal.FiniteSetOfMem
+import TauCeti.RingTheory.DedekindDomain.Ideal.Basic
 
 /-!
 # Prescribed quadratic residue symbols for dependent integers
@@ -85,9 +87,7 @@ private theorem prod_jacobiSym_eq_one {d : ι → ℤ} {S : Finset ι}
     ∏ i ∈ S, jacobiSym (d i) n = 1 := by
   rw [← jacobiSym_prod_left] at h0 ⊢
   push_cast [← Int.cast_prod] at hS
-  obtain ⟨m, hm⟩ := Rat.isSquare_intCast_iff.1 hS
-  rw [hm, jacobiSym.mul_left] at h0 ⊢
-  rcases jacobiSym.trichotomy m n with h | h | h <;> simp_all
+  exact jacobiSym_eq_one_of_isSquare (Rat.isSquare_intCast_iff.1 hS) h0
 
 /-- **Realised signs satisfy the sign condition.** If `(dᵢ/n) = εᵢ` for all `i` and some `n`, then
 the product of the `εᵢ` over every set of indices on which the product of the `dᵢ` is a square
@@ -118,71 +118,54 @@ private theorem jacobiSym_absNorm_ne_zero (𝔭 : HeightOneSpectrum (𝓞 ℚ)) 
     ((Rat.HeightOneSpectrum.prime_absNorm_asIdeal 𝔭).coprime_iff_not_dvd.2 fun hdvd ↦ ha ?_)
   exact (Rat.HeightOneSpectrum.intCast_mem_iff_absNorm_asIdeal_dvd 𝔭).2 (Int.natCast_dvd.2 hdvd)
 
-/-- A maximal square-class independent subfamily of the `d i`, indexed by `s`: its size is the
-rank of the span of all the square classes, no nonempty subproduct over it is a square, and every
-`d i` times a subproduct over it is a square. -/
+/-- A square-class independent subfamily of the `d i`, indexed by `s`, whose classes span those of
+all the `d i`: its size is the rank of that span, no nonempty subproduct over it is a square, and
+every `d i` times a subproduct over it is a square. -/
 private theorem exists_maximal_independent [Finite ι] (d : ι → ℤ) (hd : ∀ i, d i ≠ 0) :
     ∃ s : Set ι, finrank (ZMod 2)
         (Submodule.span (ZMod 2) (Set.range fun i ↦ squareClass (ratUnits d hd i))) = Nat.card s ∧
       (∀ S : Finset s, S.Nonempty → ¬ IsSquare (∏ i ∈ S, (d i : ℚ))) ∧
-      ∀ i, ∃ T : Finset s, IsSquare ((d i : ℚ) * ∏ j ∈ T, (d j : ℚ)) := by
+      ∀ i, ∃ T : Finset ι, ↑T ⊆ s ∧ IsSquare ((d i : ℚ) * ∏ j ∈ T, (d j : ℚ)) := by
   classical
-  obtain ⟨s, hs, hmax⟩ :=
-    exists_maximal_linearIndepOn (ZMod 2) fun i ↦ squareClass (ratUnits d hd i)
+  -- Extend the empty family to an independent set `s` of indices whose classes span every class.
+  have h0 := linearIndepOn_empty (ZMod 2) fun i ↦ squareClass (ratUnits d hd i)
+  set s := h0.extend (Set.subset_univ _)
+  have hs := h0.linearIndepOn_extend (Set.subset_univ _)
   let := Fintype.ofFinite s
-  have h2 : ∀ a : ZMod 2, a ≠ 0 → a = 1 := by decide
-  -- The classes indexed by `s` span every square class.
-  have hmem (i : ι) : squareClass (ratUnits d hd i) ∈
-      Submodule.span (ZMod 2) (Set.range fun j : s ↦ squareClass (ratUnits d hd j)) := by
-    by_cases hi : i ∈ s
-    · exact Submodule.subset_span ⟨⟨i, hi⟩, rfl⟩
-    · obtain ⟨a, ha, hmem⟩ := hmax i hi
-      rwa [h2 a ha, one_smul, Set.image_eq_range] at hmem
   refine ⟨s, ?_, fun S hS hsq ↦ ?_, fun i ↦ ?_⟩
-  · rw [le_antisymm (Submodule.span_le.2 (Set.range_subset_iff.2 hmem))
-      (Submodule.span_mono (Set.range_subset_iff.2 fun j ↦ ⟨j, rfl⟩)), finrank_span_eq_card hs,
-      Nat.card_eq_fintype_card]
+  · rw [← Set.image_univ, ← h0.span_image_extend_eq_span_image (Set.subset_univ _),
+      Set.image_eq_range, finrank_span_eq_card hs, Nat.card_eq_fintype_card]
   · exact (linearIndependent_squareClass_iff fun i : s ↦ ratUnits d hd i).1 hs S hS
       (by simpa [← Units.isSquare_coe_iff] using hsq)
-  · obtain ⟨c, hc⟩ := Finsupp.mem_span_range_iff_exists_finsupp.1 (hmem i)
-    refine ⟨c.support, ?_⟩
-    have hclass : squareClass (ratUnits d hd i) =
-        squareClass (∏ j ∈ c.support, ratUnits d hd j) := by
-      rw [squareClass_prod, ← hc, Finsupp.sum]
-      refine Finset.sum_congr rfl fun j hj ↦ ?_
-      rw [h2 _ (Finsupp.mem_support_iff.1 hj), one_smul]
-    simpa [← Units.isSquare_coe_iff] using (squareClass_eq_iff_isSquare_mul _ _).1 hclass
+  · obtain ⟨T, hT, hsq⟩ := squareClass_mem_span_image_iff.1
+      (h0.image_subset_span_image_extend (Set.subset_univ _) ⟨i, trivial, rfl⟩)
+    exact ⟨T, hT, by simpa [← Units.isSquare_coe_iff] using hsq⟩
 
 /-- Under the sign condition, if the symbols `(d k/n)` are the signs `ε k` on a subfamily `s`, then
 so is a nonzero symbol `(d i/n)` for which `d i` times a subproduct over `s` is a square. -/
 private theorem jacobiSym_eq_of_isSquare_mul_prod {d : ι → ℤ} {ε : ι → ℤˣ}
     (h : SignCondition d ε) {s : Set ι} {n : ℕ} (hs : ∀ k : s, jacobiSym (d k) n = ε k) {i : ι}
-    (hn : jacobiSym (d i) n ≠ 0) {T : Finset s} (hT : IsSquare ((d i : ℚ) * ∏ j ∈ T, (d j : ℚ))) :
+    (hn : jacobiSym (d i) n ≠ 0) {T : Finset ι} (hTs : ↑T ⊆ s)
+    (hT : IsSquare ((d i : ℚ) * ∏ j ∈ T, (d j : ℚ))) :
     jacobiSym (d i) n = ε i := by
   classical
   by_cases hi : i ∈ s
   · exact hs ⟨i, hi⟩
-  -- `dᵢ ∏_{U} d_j` is a square, so the symbols and the signs both multiply to `1` there.
-  set U := T.map (Function.Embedding.subtype _)
-  have hiU : i ∉ U := fun h ↦ by
-    obtain ⟨k, -, rfl⟩ := Finset.mem_map.1 h
-    exact hi k.property
-  have hUε : ∏ j ∈ U, jacobiSym (d j) n = ∏ j ∈ U, (ε j : ℤ) :=
-    Finset.prod_congr rfl fun j hj ↦ by
-      obtain ⟨k, -, rfl⟩ := Finset.mem_map.1 hj
-      exact hs k
-  have hu : IsUnit (∏ j ∈ U, (ε j : ℤ)) := by
+  -- `dᵢ ∏_{T} d_j` is a square, so the symbols and the signs both multiply to `1` there.
+  have hiT : i ∉ T := fun h ↦ hi (hTs h)
+  have hTε : ∏ j ∈ T, jacobiSym (d j) n = ∏ j ∈ T, (ε j : ℤ) :=
+    Finset.prod_congr rfl fun j hj ↦ hs ⟨j, hTs hj⟩
+  have hu : IsUnit (∏ j ∈ T, (ε j : ℤ)) := by
     rw [← Units.coe_prod]
     exact Units.isUnit _
-  have hsq : IsSquare (∏ j ∈ insert i U, (d j : ℚ)) := by
-    rw [Finset.prod_insert hiU]
-    simpa [U] using hT
+  have hsq : IsSquare (∏ j ∈ insert i T, (d j : ℚ)) := by
+    rwa [Finset.prod_insert hiT]
   have h1 := prod_jacobiSym_eq_one hsq (by
-    rw [Finset.prod_insert hiU, hUε]
+    rw [Finset.prod_insert hiT, hTε]
     exact mul_ne_zero hn hu.ne_zero)
   have hε := congrArg (fun u : ℤˣ ↦ (u : ℤ)) (h.prod_eq_one hsq)
-  simp only [Finset.prod_insert hiU, Units.val_mul, Units.coe_prod, Units.val_one] at h1 hε
-  rw [hUε] at h1
+  simp only [Finset.prod_insert hiT, Units.val_mul, Units.coe_prod, Units.val_one] at h1 hε
+  rw [hTε] at h1
   exact hu.mul_left_injective (h1.trans hε.symm)
 
 /-- **Prescribed quadratic residue symbols for dependent integers.** Let `d₁, …, dᵣ` be nonzero
@@ -213,8 +196,8 @@ theorem hasDirichletDensity_setOf_jacobiSym_eq_of_signCondition [Finite ι] (d :
   rcases h𝔭 with ⟨hX, hY⟩ | ⟨hY, hX⟩
   · exact hY fun i ↦ hX i
   refine hX fun i ↦ ?_
-  obtain ⟨T, hT⟩ := hdep i
-  exact jacobiSym_eq_of_isSquare_mul_prod h hY (jacobiSym_absNorm_ne_zero 𝔭 (hgood i)) hT
+  obtain ⟨T, hTs, hT⟩ := hdep i
+  exact jacobiSym_eq_of_isSquare_mul_prod h hY (jacobiSym_absNorm_ne_zero 𝔭 (hgood i)) hTs hT
 
 /-- **Infinitely many primes with prescribed quadratic residue symbols.** For nonzero integers
 `d₁, …, dᵣ` and signs `ε₁, …, εᵣ`, infinitely many primes `p` have `(dᵢ/p) = εᵢ` for all `i`
