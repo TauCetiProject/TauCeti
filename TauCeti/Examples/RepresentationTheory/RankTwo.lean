@@ -22,8 +22,9 @@ For a rank-two representation with trace `T` and determinant `δ`, the identity
 * For `g = diag(2, 3)` and `h = 1` over `ℚ`, the identity reads
   `6 * (1/2 + 1/3) - 5 * 2 + 5 = 0`, while with `T (g h⁻¹)` in its place the expression is
   `6 * 5 - 5 * 2 + 5 = 25`.
-* For the trivial representation on `A²`, `T = 2` and `δ = 1`, and the identity reads
-  `2 - 4 + 2 = 0`.
+* For the trivial representation on `A²`, `T = 2` and `δ = 1`.
+
+The counterexample at `diag(2, 3)` is the one of G. Chenevier, arXiv:0809.0415v2, Lemma 1.9, p. 11.
 -/
 
 public section
@@ -55,8 +56,7 @@ example : diagTwoThree.det * (diagTwoThree * 1⁻¹).trace -
 
 variable {A Γ : Type*} [CommRing A] [Nontrivial A] [Group Γ]
 
-/-- The trivial representation on `A²` has trace `2` and determinant `1`, and the rank-two trace
-identity reads `2 - 4 + 2 = 0`. -/
+/-- The trivial representation on `A²` has trace `2` and determinant `1`. -/
 example (g : Γ) :
     LinearMap.trace A (Fin 2 → A) (Representation.trivial A Γ (Fin 2 → A) g) = 2 ∧
       LinearMap.det (Representation.trivial A Γ (Fin 2 → A) g) = 1 := by

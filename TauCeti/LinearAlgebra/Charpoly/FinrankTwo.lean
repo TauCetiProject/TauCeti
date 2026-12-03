@@ -54,10 +54,9 @@ theorem trace_mul_self_of_finrank_eq_two (h : finrank R M = 2) (f : M →ₗ[R] 
   push_cast at hCH
   linear_combination hCH
 
-/-- **The rank-two trace identity.** For endomorphisms `f`, `g` of a free module of rank two with
-`f' * f = 1`, `det f * tr (f' g) - tr f * tr g + tr (f g) = 0`: multiply the Cayley–Hamilton
-identity `f ^ 2 - tr(f) f + det(f) = 0` by `f'` on the left and by `g` on the right, and take
-traces. -/
+/-- **The rank-two trace identity** (Chenevier, arXiv:0809.0415v2, Lemma 1.9). For endomorphisms
+`f`, `g` of a free module of rank two with `f' * f = 1`,
+`det f * tr (f' g) - tr f * tr g + tr (f g) = 0`. -/
 theorem det_mul_trace_mul_sub_trace_mul_trace_add_trace_mul_of_finrank_eq_two
     (h : finrank R M = 2) {f f' : M →ₗ[R] M} (hf : f' * f = 1) (g : M →ₗ[R] M) :
     LinearMap.det f * trace R M (f' * g) - trace R M f * trace R M g + trace R M (f * g) = 0 := by
