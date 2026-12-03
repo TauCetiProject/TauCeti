@@ -105,20 +105,8 @@ theorem awayι_projToSpec {f : SymmetricAlgebra R M} {n : ℕ}
 spectrum of the symmetric algebra. -/
 theorem iSup_basicOpen_ι_eq_top {κ : Type*} (v : κ → M)
     (hv : Submodule.span R (Set.range v) = ⊤) :
-    ⨆ j, Proj.basicOpen (homogeneousSubmodule R M) (_root_.SymmetricAlgebra.ι R M (v j)) = ⊤ := by
-  refine Proj.iSup_basicOpen_eq_top' _ _ (fun j ↦ ⟨1, ι_mem_homogeneousSubmodule R M _⟩)
-    (top_unique ?_)
-  rintro a -
-  -- The images of `v` generate over `R` because they span the generators `range ι`.
-  have ha : a ∈ Algebra.adjoin R (Set.range fun j ↦ _root_.SymmetricAlgebra.ι R M (v j)) := by
-    rw [← Algebra.adjoin_span, Set.range_comp', ← Submodule.map_span, hv, Submodule.map_top,
-      LinearMap.coe_range, SymmetricAlgebra.adjoin_range_ι]
-    exact Algebra.mem_top
-  induction ha using Algebra.adjoin_induction with
-  | mem x hx => exact Algebra.subset_adjoin hx
-  | algebraMap r => exact Subalgebra.algebraMap_mem _ (algebraMap R (homogeneousSubmodule R M 0) r)
-  | add x y _ _ hx hy => exact add_mem hx hy
-  | mul x y _ _ hx hy => exact mul_mem hx hy
+    ⨆ j, Proj.basicOpen (homogeneousSubmodule R M) (_root_.SymmetricAlgebra.ι R M (v j)) = ⊤ :=
+  Proj.iSup_basicOpen_eq_top _ _ (irrelevant_eq_span_ι v hv).le
 
 /-- If a single element `x` spans `M` (for instance the coordinate of projective space of
 dimension zero), the standard open `D₊(x)` is the whole of `Proj (Sym M)`. -/
