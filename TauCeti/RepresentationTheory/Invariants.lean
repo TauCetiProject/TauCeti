@@ -86,7 +86,12 @@ this splitting shows that the invariants of `F(M)` are exactly `F(M^G)`, embedde
 inclusion. The main example is `F = Tor'ₙ(N, -)`, the derived functor of the tensor product in its
 first variable: its invariants are `Tor'ₙ(N, M^G)`.
 
+Subgroup invariants restrict along subgroup inclusions via `Rep.invariantsInclusion`.
+
 ## Main results
+
+* `Rep.invariantsInclusion`: the inclusion `A^U ↪ A^V` for `V ≤ U`, which is the identity
+  on vectors and respects identities and composition.
 
 * `Representation.averageMap_eq_invOf_card_smul_norm`: the averaging projection is the group sum
   `Representation.norm` scaled by the inverse of the group order.
@@ -989,20 +994,12 @@ instance [IsMulFG G] : PreservesFilteredColimits (invariantsFunctor.{u} k G) whe
 
 end Filtered
 
-end Rep
-
-namespace TauCeti
-
-open CategoryTheory CategoryTheory.Limits
-
-universe w u v
-
-section InvariantsInclusion
+section SubgroupInvariants
 
 open _root_.Representation
 
-variable {k : Type u} {G : Type v} [CommRing k] [Group G] (A : Rep.{w} k G)
-  {U V W : Subgroup G}
+variable {k : Type u} {G : Type v} [CommRing k] [Group G]
+  (A : Rep.{w} k G) {U V W : Subgroup G}
 
 /-- Restriction of invariants along `V ≤ U`, as the inclusion `A^U ↪ A^V`. -/
 noncomputable def invariantsInclusion (hVU : V ≤ U) :
@@ -1030,7 +1027,13 @@ theorem invariantsInclusion_comp (hWV : W ≤ V) (hVU : V ≤ U) :
   apply Subtype.ext
   simp only [LinearMap.comp_apply, invariantsInclusion_apply_coe]
 
-end InvariantsInclusion
+end SubgroupInvariants
+
+end Rep
+
+namespace TauCeti
+
+open CategoryTheory CategoryTheory.Limits
 
 variable {k : Type u} {G : Type v} [Field k] [Group G] [NeZero (Nat.card G : k)]
 
