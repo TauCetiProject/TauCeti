@@ -60,14 +60,9 @@ theorem exists_eqOn_const_of_periodic {E : Type*} [NormedAddCommGroup E] [Normed
     · filter_upwards [hfa, L.eventually_notMem_lattice 0] with z hza hz
       exact hza.symm.trans (hga hz).symm
     · simp [g]
-  have hg : Differentiable ℂ g := by
-    intro z
-    by_cases hz : z ∈ L.lattice
-    · have hshift : (fun w : ℂ ↦ g (w - z)) = g :=
-        funext fun w ↦ by simpa using (hgp ⟨z, hz⟩ (w - z)).symm
-      rw [← hshift]
-      exact differentiableAt_comp_sub_const.mpr (by simpa only [sub_self] using hg₀)
-    · exact (ha z hz).differentiableAt.congr_of_eventuallyEq
+  have hg : Differentiable ℂ g := L.differentiable_of_periodic
+    (fun l hl ↦ hgp ⟨l, hl⟩) hg₀ fun z hz ↦
+      (ha z hz).differentiableAt.congr_of_eventuallyEq
         (Filter.Eventually.mono (L.isClosed_lattice.isOpen_compl.mem_nhds hz) hga)
   obtain ⟨a, h⟩ := hg.exists_eq_const_of_bounded
     (IsZLattice.isCompact_range_of_periodic L.lattice g hg.continuous
@@ -90,15 +85,15 @@ private theorem exists_meromorphicOrderAt_sub_weierstrassP_pow_ge {f : ℂ → �
   have hW : MeromorphicAt W 0 := (L.meromorphic_weierstrassP 0).fun_pow (n + 1)
   have hord : meromorphicOrderAt W 0 = (↑(-2 * (n + 1 : ℤ)) : WithTop ℤ) := by
     dsimp only [W]
-    rw [← Pi.pow_def, meromorphicOrderAt_pow (L.meromorphic_weierstrassP 0),
-      L.order_weierstrassP 0 (zero_mem L.lattice)]
-    change (↑((n + 1 : ℕ) : ℤ) : WithTop ℤ) * ↑(-2 : ℤ) = _
-    norm_cast
-    simp [Nat.cast_succ, mul_comm]
+    rw [fun_meromorphicOrderAt_pow (L.meromorphic_weierstrassP 0),
+      L.order_weierstrassP 0 (zero_mem L.lattice), ← WithTop.coe_natCast,
+      show (-2 : WithTop ℤ) = ↑(-2 : ℤ) by rfl, ← WithTop.coe_mul, WithTop.coe_inj]
+    push_cast
+    ring
   have hW' : meromorphicOrderAt W 0 ≠ ⊤ := hord.trans_ne WithTop.coe_ne_top
   have hdiv := hf.fun_div hW
   have hn' : 0 ≤ meromorphicOrderAt (fun z ↦ f z / W z) 0 := by
-    rw [← Pi.div_def, meromorphicOrderAt_div hf hW,
+    rw [fun_meromorphicOrderAt_div hf hW,
       ← LinearOrderedAddCommGroupWithTop.sub_self_eq_zero_of_ne_top hW']
     apply (LinearOrderedAddCommGroupWithTop.sub_le_sub_iff_left_of_ne_top hW').mpr
     rwa [hord]
@@ -113,7 +108,7 @@ private theorem exists_meromorphicOrderAt_sub_weierstrassP_pow_ge {f : ℂ → �
   have hgt : (↑(-2 * (n + 1 : ℤ)) : WithTop ℤ) <
       meromorphicOrderAt (fun z ↦ f z - c * W z) 0 := by
     rw [meromorphicOrderAt_congr hEq,
-      ← Pi.mul_def, meromorphicOrderAt_mul (hdiv.fun_sub analyticAt_const.meromorphicAt) hW, hord]
+      fun_meromorphicOrderAt_mul (hdiv.fun_sub analyticAt_const.meromorphicAt) hW, hord]
     simpa only [zero_add] using WithTop.add_lt_add_right WithTop.coe_ne_top hd
   have he' : ∀ᶠ z in 𝓝[≠] (0 : ℂ), f (-z) - c * W (-z) = f z - c * W z :=
     he.mono fun z hz ↦ by simp [W, hz, L.weierstrassP_neg]
