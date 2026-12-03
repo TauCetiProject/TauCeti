@@ -162,7 +162,10 @@ theorem comap_jacobson_of_ker_le {S : Type*} [Ring S] {f : R →+* S}
     (hf : Function.Surjective f) (h : RingHom.ker f ≤ Ring.jacobson R) :
     (Ring.jacobson S).comap f = Ring.jacobson R := by
   have : RingHomSurjective f := ⟨hf⟩
-  exact Module.comap_jacobson_of_ker_le (f := f.toSemilinearMap) hf h
+  -- Transfer Mathlib's module-level statement along `f.toSemilinearMap` membership-wise.
+  ext x
+  rw [Ideal.mem_comap, ← RingHom.coe_toSemilinearMap, ← Submodule.mem_comap,
+    Module.comap_jacobson_of_ker_le hf h]
 
 end Ring
 
