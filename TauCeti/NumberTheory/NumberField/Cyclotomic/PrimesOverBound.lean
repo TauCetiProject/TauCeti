@@ -9,6 +9,7 @@ public import Mathlib.Data.Set.Card
 public import Mathlib.NumberTheory.ArithmeticFunction.Carmichael
 public import Mathlib.NumberTheory.NumberField.Basic
 public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
+import TauCeti.NumberTheory.ArithmeticFunction.Carmichael
 import TauCeti.NumberTheory.NumberField.Cyclotomic.Splitting
 import TauCeti.RingTheory.Ideal.CountingOver
 
@@ -131,16 +132,13 @@ theorem exists_mem_primesOver_notMem_of_coprime_carmichael_lt_totient {m₁ m₂
 theorem four_lt_ncard_primesOver_of_5040 {p : ℕ} [Fact p.Prime] {ζ : E}
     (hζ : IsPrimitiveRoot ζ 5040) :
     4 < (primesOver (span {(p : ℤ)}) (𝓞 E)).ncard := by
-  have hcarm {n d : ℕ} [NeZero n] (hx : ∀ a : ZMod n, a.val.Coprime n → a ^ d = 1) (hd : 0 < d) :
-      ArithmeticFunction.carmichael n ≤ d := by
-    rw [ArithmeticFunction.carmichael_eq_exponent']
-    refine Nat.le_of_dvd hd (Monoid.exponent_dvd_of_forall_pow_eq_one fun x ↦ Units.ext ?_)
-    simpa using hx x (ZMod.val_coe_unit_coprime x)
   have h80 : 4 * ArithmeticFunction.carmichael 80 < Nat.totient 80 :=
-    lt_of_le_of_lt (Nat.mul_le_mul_left 4 (hcarm (n := 80) (d := 4) (by decide) (by decide)))
+    lt_of_le_of_lt (Nat.mul_le_mul_left 4 <| Nat.le_of_dvd (by decide) <|
+      (ArithmeticFunction.carmichael_dvd_iff_forall_coprime_pow_eq_one (d := 4)).mpr (by decide))
       (by decide)
   have h63 : 4 * ArithmeticFunction.carmichael 63 < Nat.totient 63 :=
-    lt_of_le_of_lt (Nat.mul_le_mul_left 4 (hcarm (n := 63) (d := 6) (by decide) (by decide)))
+    lt_of_le_of_lt (Nat.mul_le_mul_left 4 <| Nat.le_of_dvd (by decide) <|
+      (ArithmeticFunction.carmichael_dvd_iff_forall_coprime_pow_eq_one (d := 6)).mpr (by decide))
       (by decide)
   exact (hζ.pow (by decide) (by decide : 5040 = 63 * 80))
     |>.lt_ncard_primesOver_of_coprime_carmichael_lt_totient
