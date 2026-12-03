@@ -21,11 +21,9 @@ language of exact maps of an open strip (`TauCeti.IsExactForPrimitive`) this say
 
 * `TauCeti.ConvexTable.isExactForPrimitive_billiardLift`: in the coordinates `(s, δ)` the lift is
   exact for the primitive `λ = −cos δ ds` of the area form `sin δ ds ∧ dδ`, that is
-  `F*λ − λ = dS` for some `ℓ`-periodic `C¹` function `S`; the proof takes
-  `S(s, δ) = −L(s, F₁(s, δ))`;
+  `F*λ − λ = dS` for some `ℓ`-periodic `C¹` function `S`;
 * `TauCeti.ConvexTable.isExactForPrimitive_billiardLift_negCos`: in the coordinates `(s, y)`,
-  `y = −cos δ`, the lift is exact for `λ = y ds`, the convention of exact symplectic twist maps;
-  the primitive the proof produces is `−L(s, F₁(s, arccos(−y)))`.
+  `y = −cos δ`, the lift is exact for `λ = y ds`, the convention of exact symplectic twist maps.
 
 Together with the monotone twist condition, exactness is the input for treating the billiard lift
 as an exact area-preserving twist map of the strip.
@@ -52,8 +50,7 @@ variable {k : ℕ∞} {ℓ : ℝ} [Fact (0 < ℓ)] (T : ConvexTable k ℓ)
 
 /-- **The billiard lift is exact in the coordinates `(s, δ)`.** If the table is `C²`, the lift
 is exact on the strip `ℝ × (0, π)` for the primitive `λ = −cos δ ds`: `F*λ − λ = dS` for some
-`ℓ`-periodic `C¹` function `S`. The proof uses `S(s, δ) = −L(s, F₁(s, δ))`, by
-`dL = cos δ₁ ds₁ − cos δ ds` along the graph of the lift. -/
+`ℓ`-periodic `C¹` function `S`. -/
 theorem isExactForPrimitive_billiardLift (hk : 2 ≤ k) :
     IsExactForPrimitive ℓ (Ioo 0 Real.pi) T.billiardLift fun p => -Real.cos p.2 := by
   set Q : ℝ × ℝ → ℝ × ℝ := fun p => (p.1, (T.billiardLift p).1)
@@ -64,6 +61,8 @@ theorem isExactForPrimitive_billiardLift (hk : 2 ≤ k) :
   have hL : ContDiffOn ℝ 1 (fun q : ℝ × ℝ => T.chordLength q.1 q.2)
       {q : ℝ × ℝ | q.2 ∈ Ioo q.1 (q.1 + ℓ)} :=
     T.contDiffOn_chordLength.of_le (by exact_mod_cast T.one_le)
+  -- The witness is `S(s, δ) = −L(s, F₁(s, δ))`, by `dL = cos δ₁ ds₁ − cos δ ds` along the graph
+  -- of the lift.
   refine isExactForPrimitive_iff.2 ⟨fun p => -T.chordLength p.1 (T.billiardLift p).1,
     (hL.comp (contDiffOn_fst.prodMk (contDiff_fst.comp_contDiffOn hF)) hQ).neg,
     fun x δ hδ => ?_, fun p hp => ?_⟩
@@ -87,9 +86,7 @@ theorem isExactForPrimitive_billiardLift (hk : 2 ≤ k) :
 /-- **The billiard lift is exact in the coordinates `(s, y)`, `y = −cos δ`.** If the table is
 `C²`, the lift read through `(s, δ) ↦ (s, −cos δ)`, that is
 `(s, y) ↦ (s₁, −cos δ₁)` with `(s₁, δ₁) = F(s, arccos(−y))`, is exact on the strip `ℝ × (−1, 1)`
-for the primitive `λ = y ds`: `F*(y ds) − y ds = dS` for some `ℓ`-periodic `C¹` function `S`.
-The proof transports the `(s, δ)` statement, so the witness is
-`S(s, y) = −L(s, F₁(s, arccos(−y)))`. -/
+for the primitive `λ = y ds`: `F*(y ds) − y ds = dS` for some `ℓ`-periodic `C¹` function `S`. -/
 theorem isExactForPrimitive_billiardLift_negCos (hk : 2 ≤ k) :
     IsExactForPrimitive ℓ (Ioo (-1) 1)
       ((fun p : ℝ × ℝ => (p.1, -Real.cos p.2)) ∘ T.billiardLift ∘
@@ -98,6 +95,7 @@ theorem isExactForPrimitive_billiardLift_negCos (hk : 2 ≤ k) :
       ContDiffAt ℝ 1 (fun q : ℝ × ℝ => Real.arccos (-q.2)) q := fun q hq =>
     (Real.contDiffAt_arccos (by linarith [hq.2.2]) (by linarith [hq.2.1])).comp q
       contDiff_snd.neg.contDiffAt
+  -- Transport the `(s, δ)` statement; the witness is `S(s, y) = −L(s, F₁(s, arccos(−y)))`.
   refine (T.isExactForPrimitive_billiardLift hk).comp_fiber T.mapsTo_billiardLift
     (fun p hp => T.differentiableAt_billiardLift hk hp)
     (fun p _ => (Real.differentiable_cos.comp differentiable_snd).neg p)
