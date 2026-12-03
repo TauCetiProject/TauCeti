@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Ring.Subgroup
 public import Mathlib.Algebra.Algebra.Subalgebra.Basic
+public import Mathlib.Data.Nat.Factorial.Basic
 public import Mathlib.LinearAlgebra.Basis.Defs
 public import Mathlib.RingTheory.Ideal.Operations
 
@@ -263,6 +264,14 @@ end CommSemiring
 section CommRing
 
 variable {R : Type*} [CommRing R]
+
+/-- If `I` contains a nonzero natural number `q`, then it contains `n!` to depth `k` as soon as
+`q^k ≤ n`. No primality assumption on `q` is needed. -/
+theorem natCast_factorial_mem_pow (I : Ideal R) {q : ℕ} (hq : q ≠ 0) (hI : (q : R) ∈ I)
+    {k n : ℕ} (hn : q ^ k ≤ n) : (n.factorial : R) ∈ I ^ k := by
+  obtain ⟨c, hc⟩ := Nat.dvd_factorial (pow_pos (Nat.pos_of_ne_zero hq) k) hn
+  rw [hc, Nat.cast_mul, Nat.cast_pow]
+  exact (I ^ k).mul_mem_right _ (Ideal.pow_mem_pow hI k)
 
 /-- **A square root of `1` congruent to `1` modulo a square-zero ideal is `1`** when `2` is a
 unit: `2 (x - 1) = (x ^ 2 - 1) - (x - 1) ^ 2` vanishes. -/

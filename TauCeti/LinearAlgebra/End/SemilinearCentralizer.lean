@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Dimension.Finite
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.LinearAlgebra.FreeModule.Finite.Matrix
 public import TauCeti.LinearAlgebra.LinearIndependent.Semilinear
+import TauCeti.Algebra.Module.LinearMap.CompHom
 
 /-!
 # The centralizer of a semilinear map
@@ -80,7 +81,7 @@ def semilinearCentralizer (σ : E →+* E) (hσ : ∀ a : F, σ (algebraMap F E 
     simp [hf, hg]
   algebraMap_mem' a v := by
     simp only [Module.algebraMap_end_apply]
-    rw [← algebraMap_smul E a v, φ.map_smulₛₗ, hσ, algebraMap_smul]
+    exact (φ.map_smul_of_tower_of_map_algebraMap hσ a v).symm
 
 variable {F}
 variable {σ : E →+* E} {hσ : ∀ a : F, σ (algebraMap F E a) = algebraMap F E a}
@@ -144,24 +145,19 @@ independent over `E` in `Module.End E V`. -/
 theorem linearIndependent_of_semilinearCentralizer
     (hfix : ∀ x : E, σ x = x → x ∈ (algebraMap F E).range) (hφ : Function.Surjective φ)
     {ι : Type*} {f : ι → semilinearCentralizer F σ hσ φ} (hf : LinearIndependent F f) :
-    LinearIndependent E fun i ↦ (f i : Module.End E V) := by
-  -- `g ↦ φ ∘ g` is `σ`-semilinear, `g ↦ g ∘ φ` is linear and injective, and they agree on `Z(φ)`.
-  let P : Module.End E V →ₛₗ[σ] V → V :=
-    { toFun g := φ ∘ g
-      map_add' g h := by ext; simp
-      map_smul' a g := by ext; simp }
-  let Q : Module.End E V →ₗ[E] V → V :=
-    { toFun g := g ∘ φ
-      map_add' g h := by ext; simp
-      map_smul' a g := by ext; simp }
-  have hQ : Function.Injective Q := fun g h hgh ↦
-    LinearMap.ext fun v ↦ by
-      obtain ⟨w, rfl⟩ := hφ v
-      exact congr_fun hgh w
-  refine LinearIndependent.extend_scalars_of_semilinear_eq hfix P Q hQ
-    (fun i ↦ funext fun v ↦ (mem_semilinearCentralizer_iff.1 (f i).property v).symm) ?_
-  exact hf.map' (semilinearCentralizer F σ hσ φ).toSubmodule.subtype
-    (Submodule.ker_subtype _)
+    LinearIndependent E fun i ↦ (f i : Module.End E V) :=
+  linearIndependent_of_intertwining hfix hφ
+    (fun i ↦ mem_semilinearCentralizer_iff.1 (f i).property) <| hf.map'
+      (semilinearCentralizer F σ hσ φ).toSubmodule.subtype (Submodule.ker_subtype _)
+
+/-- **Dimension of the semilinear centralizer** (Lawrence–Venkatesh, Lemma 2.1): if every element
+of `E` fixed by `σ` comes from `F` and `φ` is surjective, then `dim_F Z(φ) ≤ (dim_E V)²`, as a
+bound on the rank. -/
+theorem rank_semilinearCentralizer_le [FiniteDimensional E V]
+    (hfix : ∀ x : E, σ x = x → x ∈ (algebraMap F E).range) (hφ : Function.Surjective φ) :
+    Module.rank F (semilinearCentralizer F σ hσ φ) ≤ (Module.finrank E V ^ 2 : ℕ) := by
+  rw [sq, ← Subalgebra.rank_toSubmodule]
+  exact rank_le_of_intertwining hfix hφ fun _ ↦ (mem_semilinearCentralizer_iff (hσ := hσ)).1
 
 end Descent
 
@@ -170,16 +166,6 @@ section Dimension
 variable {F E V : Type*} [Field F] [Field E] [Algebra F E]
   [AddCommGroup V] [Module E V] [Module F V] [IsScalarTower F E V]
   {σ : E →+* E} {hσ : ∀ a : F, σ (algebraMap F E a) = algebraMap F E a} {φ : V →ₛₗ[σ] V}
-
-/-- **Dimension of the semilinear centralizer** (Lawrence–Venkatesh, Lemma 2.1): if every element
-of `E` fixed by `σ` comes from `F` and `φ` is surjective, then `dim_F Z(φ) ≤ (dim_E V)²`, as a
-bound on the rank. -/
-theorem rank_semilinearCentralizer_le [FiniteDimensional E V]
-    (hfix : ∀ x : E, σ x = x → x ∈ (algebraMap F E).range) (hφ : Function.Surjective φ) :
-    Module.rank F (semilinearCentralizer F σ hσ φ) ≤ (Module.finrank E V ^ 2 : ℕ) := by
-  refine rank_le fun s hs ↦ ?_
-  have h := (linearIndependent_of_semilinearCentralizer hfix hφ hs).fintype_card_le_finrank
-  rwa [Fintype.card_coe, Module.finrank_linearMap, ← sq] at h
 
 /-- The semilinear centralizer is finite-dimensional over `F` when `V` is finite-dimensional over
 `E`, every element of `E` fixed by `σ` comes from `F` and `φ` is surjective. -/

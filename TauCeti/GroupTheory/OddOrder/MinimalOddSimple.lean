@@ -33,7 +33,8 @@ The elementary properties of a minimal odd simple group `G` used later are state
 its centre is trivial, it is perfect, the centralizer of a nontrivial element is proper, its maximal
 subgroups are self-normalizing, and every proper subgroup lies in a maximal subgroup. The first
 four are those of a nonabelian simple group, and the last holds because `G` is finite. Every proper
-subgroup is solvable by the field `IsMinimalOddSimple.proper_solvable`.
+subgroup is solvable by `IsMinimalOddSimple.instIsSolvableSubgroup`, which uses the field
+`IsMinimalOddSimple.proper_solvable`.
 
 ## Main definitions
 
@@ -101,16 +102,25 @@ theorem not_isSolvable (h : IsMinimalOddSimple G) : ¬ Group.IsSolvable G :=
   have := IsSimpleGroup.isPerfect_of_not_isMulCommutative h.nonabelian
   Group.IsPerfect.not_isSolvable G
 
+/-- Proper subgroups of a minimal odd simple group are solvable. Both the ambient hypothesis
+and the properness of `H` are supplied via `Fact` for typeclass inference. See
+Bender–Glauberman, §7, following Hypothesis 7.1. -/
+instance instIsSolvableSubgroup (H : Subgroup G) [Fact (IsMinimalOddSimple G)]
+    [Fact (H ≠ ⊤)] : Group.IsSolvable H :=
+  (Fact.out : IsMinimalOddSimple G).proper_solvable H Fact.out
+
 /-- Being a minimal odd simple group is invariant under isomorphism. -/
 theorem of_mulEquiv {H : Type*} [Group H] (h : IsMinimalOddSimple H) (e : G ≃* H) :
     IsMinimalOddSimple G where
   odd := Nat.card_congr e.toEquiv ▸ h.odd
   simple := have := h.simple; e.isSimpleGroup
   nonabelian hG := h.nonabelian (e.isMulCommutative.mp hG)
-  proper_solvable K hK :=
-    have := h.proper_solvable (K.map e.toMonoidHom) fun hK' ↦ hK <| by
-      rw [← comap_map_eq_self_of_injective (f := e.toMonoidHom) e.injective K, hK', comap_top]
-    Group.isSolvable_of_isSolvable_injective
+  proper_solvable K hK := by
+    have hmap : K.map e.toMonoidHom ≠ ⊤ := fun he ↦ hK <| by
+      rw [← comap_map_eq_self_of_injective (f := e.toMonoidHom) e.injective K, he, comap_top]
+    have : Fact (IsMinimalOddSimple H) := ⟨h⟩
+    have : Fact (K.map e.toMonoidHom ≠ ⊤) := ⟨hmap⟩
+    exact Group.isSolvable_of_isSolvable_injective
       (f := (K.equivMapOfInjective e.toMonoidHom e.injective).toMonoidHom) (MulEquiv.injective _)
 
 /-- A minimal odd simple group has trivial centre. -/
