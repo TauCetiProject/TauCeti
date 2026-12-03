@@ -12,6 +12,7 @@ import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 import TauCeti.Analysis.Matrix.GramFactorization
 import TauCeti.Analysis.Matrix.PosSemidef.Basic
 import TauCeti.LinearAlgebra.Matrix.PosSemidef
+import TauCeti.Topology.Instances.Matrix.LocallyConvex
 
 /-!
 # The three forms of the Lovász theta function
@@ -101,7 +102,8 @@ theorem sum_sum_le_mul_trace_of_orthonormalRepresentation (G : SimpleGraph V) {u
   classical
   set γ : V → ℝ := fun i => ⟪c, u i⟫_ℝ
   have hγ0 : ∀ i, γ i ≠ 0 := fun i h => by
-    linarith [ht i, show t * ⟪c, u i⟫_ℝ ^ 2 = 0 by simp [show ⟪c, u i⟫_ℝ = 0 from h]]
+    have := ht i
+    norm_num [γ, h] at this
   -- The Gram matrix of the vectors `γ i⁻¹ • u i - c` pairs nonnegatively with `B`.
   set w : V → E := fun i => (γ i)⁻¹ • u i - c
   have hw : ∀ i j, ⟪w i, w j⟫_ℝ = (γ i)⁻¹ * (γ j)⁻¹ * ⟪u i, u j⟫_ℝ - (2 - ‖c‖ ^ 2) := by
@@ -163,7 +165,8 @@ theorem sum_sum_le_mul_trace_of_posSemidef_smul_one_sub [DecidableEq V] (G : Sim
       · simp
   have hkey := hA.sum_sum_mul_nonneg hB
   simp_rw [hterm, Finset.sum_sub_distrib, Finset.sum_ite_eq, Finset.mem_univ, ite_true] at hkey
-  rw [trace, ← Finset.mul_sum] at *
+  rw [← Finset.mul_sum] at hkey
+  rw [trace]
   simpa using hkey
 
 /-- **The largest eigenvalue bounds the semidefinite form.** If `A` is a real symmetric matrix with
@@ -271,6 +274,8 @@ private theorem isClosed_psdAddEdge [Finite V] (G : SimpleGraph V) :
     (hX k).norm_le_of_norm_apply_self_le fun i => by
       rw [hdiag]
       exact (norm_le_pi_norm (M k).diag i).trans (hC _ ⟨k, rfl⟩)
+  -- As `Matrix V V ℝ` carries the product topology of `V → V → ℝ`, a box of matrices with
+  -- entries in `[-C, C]` is compact; its points are the matrices, as functions `V → V → ℝ`.
   have hK : IsCompact (X := Matrix V V ℝ) (Set.pi univ fun _ ↦ Set.pi univ fun _ ↦ Icc (-C) C) :=
     isCompact_univ_pi fun _ ↦ isCompact_univ_pi fun _ ↦ isCompact_Icc
   obtain ⟨X₀, -, φ, hφ, hX₀⟩ :=
@@ -291,8 +296,6 @@ private theorem exists_sum_sum_mul_neg_of_notMem_psdAddEdge {G : SimpleGraph V}
     ∃ B : Matrix V V ℝ, (∀ M ∈ psdAddEdge G, 0 ≤ ∑ i, ∑ j, M i j * B i j) ∧
       ∑ i, ∑ j, M₀ i j * B i j < 0 := by
   classical
-  have : LocallyConvexSpace ℝ (Matrix V V ℝ) :=
-    inferInstanceAs (LocallyConvexSpace ℝ (V → V → ℝ))
   have hconvex : Convex ℝ (psdAddEdge G) := fun M hM M' hM' a b ha hb _ =>
     add_mem_psdAddEdge (smul_mem_psdAddEdge hM ha) (smul_mem_psdAddEdge hM' hb)
   obtain ⟨f, u, hfu, hfK⟩ := geometric_hahn_banach_point_closed hconvex (isClosed_psdAddEdge G) hM₀
@@ -326,9 +329,7 @@ private theorem posSemidef_add_transpose_of_forall_mem_psdAddEdge
     have hq : v ⬝ᵥ B *ᵥ v = ∑ i, ∑ j, vecMulVec v v i j * B i j := by
       simp only [dotProduct, mulVec, vecMulVec_apply, Finset.mul_sum]
       exact Finset.sum_congr rfl fun _ _ => Finset.sum_congr rfl fun _ _ => by ring
-    have hqt : v ⬝ᵥ Bᵀ *ᵥ v = v ⬝ᵥ B *ᵥ v := by
-      rw [dotProduct_mulVec, vecMul_transpose, dotProduct_comm]
-    rw [star_trivial, add_mulVec, dotProduct_add, hqt, hq]
+    rw [star_trivial, add_mulVec, dotProduct_add, dotProduct_transpose_mulVec, hq]
     linarith
 
 /-- A matrix `B` pairing nonnegatively with the cone `psdAddEdge G` vanishes on the edges of `G`:
