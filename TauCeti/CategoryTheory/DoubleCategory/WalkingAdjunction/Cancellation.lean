@@ -69,6 +69,8 @@ instance : (postcomp plus g).Faithful :=
 `minus` to `plus`, since each such path starts with `g`. -/
 instance (p : minus ⟶ plus) :
     IsSplitEpi ((adjunction.precomp plus).counit.app p) := by
+  -- Here g is the singleton path Path.nil.cons Arrow.g, and 1-cell composition
+  -- is Path.comp, so the factorization replaces p by g ≫ q in the triangle identity.
   obtain ⟨q, rfl⟩ := WalkingAdjunctionQuiver.Arrow.exists_comp_eq .g p
   exact IsSplitEpi.mk' {
     section_ := (precomp plus g).map ((adjunction.precomp plus).unit.app q)
@@ -83,6 +85,8 @@ instance : (precomp plus f).Faithful :=
 `plus` to `minus`, since each such path starts with `f`. -/
 instance (p : plus ⟶ minus) :
     IsSplitMono ((adjunction.precomp minus).unit.app p) := by
+  -- Here f is the singleton path Path.nil.cons Arrow.f, and 1-cell composition
+  -- is Path.comp, so the factorization replaces p by f ≫ q in the triangle identity.
   obtain ⟨q, rfl⟩ := WalkingAdjunctionQuiver.Arrow.exists_comp_eq .f p
   exact IsSplitMono.mk' {
     retraction := (precomp minus f).map ((adjunction.precomp minus).counit.app q)
