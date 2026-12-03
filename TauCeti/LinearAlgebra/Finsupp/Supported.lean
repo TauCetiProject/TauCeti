@@ -42,6 +42,8 @@ A finitely generated submodule of `ℕ →₀ M` consists of functions supported
   function supported on a prescribed set.
 * `Finsupp.map_mem_supported_of_forall_single_mem`: a linear map that sends the basis vectors
   over `s` into `supported N R t` maps `supported M R s` into it.
+* `Finsupp.exists_mem_support_of_mem_support_map`: every point of the support of `f v` lies in
+  the support of `f (single j 1)` for some `j` in the support of `v`.
 * `Finsupp.map_mem_supported_of_map_single_eq_smul_single`: an operator
   `single j 1 ↦ c j • single (σ j) 1` maps `supported R R s` into `supported R R t` when `c j`
   vanishes whenever `σ` moves `j ∈ s` out of `t`.
@@ -177,6 +179,18 @@ theorem map_mem_supported_of_forall_single_mem [AddCommMonoid M] [Module R M] [A
     (hv : v ∈ supported M R s) : f v ∈ supported N R t := by
   rw [← sum_single v, map_finsuppSum]
   exact Submodule.sum_mem _ fun j hj ↦ hf j ((mem_supported R v).1 hv hj) _
+
+/-- Every point in the support of the image of `v` under a linear map lies in the support of the
+image of a basis vector `single j 1` for some `j` in the support of `v`. -/
+theorem exists_mem_support_of_mem_support_map [AddCommMonoid N] [Module R N]
+    (f : (α →₀ R) →ₗ[R] (β →₀ N)) {v : α →₀ R} {b : β} (hb : b ∈ (f v).support) :
+    ∃ j ∈ v.support, b ∈ (f (single j 1)).support := by
+  refine (mem_supported R _).1 (map_mem_supported_of_forall_single_mem R f
+    (t := {b | ∃ j ∈ v.support, b ∈ (f (single j 1)).support})
+    (fun j hj x ↦ (mem_supported R _).2 fun b hb ↦ ⟨j, hj, ?_⟩)
+    ((mem_supported R v).2 subset_rfl)) hb
+  rw [← smul_single_one, map_smul] at hb
+  exact support_smul hb
 
 /-- A linear map fixing every basis vector `single j x` with `j ∈ s` fixes every function
 supported on `s`. -/

@@ -29,8 +29,10 @@ The Lefschetz number depends only on the action of `f` on homology, so it is a h
 (`ContinuousMap.lefschetzNumber_eq_of_homotopic`). The trace identity `tr (g f) = tr (f g)` gives
 `L(g ∘ f) = L(f ∘ g)` for maps `f : X → Y` and `g : Y → X` between spaces whose homology is
 finite-dimensional in every degree, such as spaces of finite CW type
-(`ContinuousMap.lefschetzNumber_comp_comm`). The identity map has Lefschetz number the
-Euler characteristic (`ContinuousMap.lefschetzNumber_id`), and every self-map of a contractible
+(`ContinuousMap.lefschetzNumber_comp_comm`). Conjugating by a homeomorphism does not change the
+Lefschetz number, with no finiteness assumption
+(`ContinuousMap.lefschetzNumber_homeomorph_symm_comp_comp`). The identity map has Lefschetz number
+the Euler characteristic (`ContinuousMap.lefschetzNumber_id`), and every self-map of a contractible
 space has Lefschetz number one (`ContinuousMap.lefschetzNumber_of_contractibleSpace`), so its
 Lefschetz zeta function below is `(1 - t)⁻¹`.
 
@@ -64,6 +66,8 @@ dynamical zeta function of `f`; that theorem is not proved here.
 * `ContinuousMap.lefschetzNumber_eq_sum`: the Lefschetz number as a finite alternating sum.
 * `ContinuousMap.lefschetzNumber_eq_of_homotopic`: homotopy invariance.
 * `ContinuousMap.lefschetzNumber_comp_comm`: `L(g ∘ f) = L(f ∘ g)`.
+* `ContinuousMap.lefschetzNumber_homeomorph_symm_comp_comp`: invariance under conjugation by a
+  homeomorphism.
 * `ContinuousMap.lefschetzNumber_id`: the Lefschetz number of the identity is the Euler
   characteristic.
 * `ContinuousMap.lefschetzNumber_of_contractibleSpace`: a self-map of a contractible space has
@@ -137,6 +141,25 @@ theorem lefschetzNumber_comp_comm
     (g.comp f).lefschetzNumber k = (f.comp g).lefschetzNumber k := by
   simp_rw [lefschetzNumber_def, singularHomologyMap_comp']
   exact finsum_congr fun n ↦ by rw [LinearMap.trace_comp_comm']
+
+/-- **Invariance under conjugation.** Conjugating a self-map `f` of `X` by a homeomorphism
+`e : Y ≃ₜ X` does not change its Lefschetz number: `L(e⁻¹ ∘ f ∘ e) = L(f)`. No finiteness of the
+homology is needed, since `e` induces isomorphisms on homology. -/
+theorem lefschetzNumber_homeomorph_symm_comp_comp (e : Y ≃ₜ X) (f : C(X, X)) :
+    (e.symm.toContinuousMap.comp (f.comp e.toContinuousMap)).lefschetzNumber k =
+      f.lefschetzNumber k := by
+  simp_rw [lefschetzNumber_def, singularHomologyMap_comp']
+  refine finsum_congr fun n ↦ ?_
+  have hinv {A B : Type u} [TopologicalSpace A] [TopologicalSpace B] (e : A ≃ₜ B) :
+      singularHomologyMap k n e.symm.toContinuousMap ∘ₗ
+      singularHomologyMap k n e.toContinuousMap = LinearMap.id := by
+    rw [← singularHomologyMap_comp', ← singularHomologyMap_id']
+    congr 1
+    ext x
+    simp
+  congr 1
+  exact LinearMap.trace_conj' (singularHomologyMap k n f)
+    (LinearEquiv.ofLinearMap _ _ (hinv e) (hinv e.symm))
 
 /-- The Lefschetz number of the identity map of a space of finite CW type is its Euler
 characteristic. -/
