@@ -405,8 +405,9 @@ variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [FiniteDim
 /-- On `H^s`, `s > 1/2`, multiplication of continuous representatives by `S` is the
 multiplication by `S` on all of `H⁰` (`CircleSobolev.mulLoopL2`) after the inclusion
 `H^s → H⁰`. -/
-theorem mulLoopL2_inclusion (hs : 1 / 2 < s) (h : 0 ≤ s) (S : C(AddCircle T, F →L[ℝ] F))
-    (a : CircleSobolev s F) : mulLoopL2 T S (inclusion h a) = mulLoop T hs S a := by
+theorem mulLoopL2_inclusion (hs : 1 / 2 < s) (S : C(AddCircle T, F →L[ℝ] F))
+    (a : CircleSobolev s F) :
+    mulLoopL2 T S (inclusion (show (0 : ℝ) ≤ s by linarith) a) = mulLoop T hs S a := by
   rw [mulLoop_apply, ← mulLoopL2_ofContinuousMap, ofContinuousMap_toContinuousMap]
 
 /-- **The multiplication operator is bounded on `H⁰`.** If `‖S t‖ ≤ M` for every `t`,
@@ -415,7 +416,7 @@ Parseval's identity. -/
 theorem norm_mulLoop_le (hs : 1 / 2 < s) {S : C(AddCircle T, F →L[ℝ] F)} {M : ℝ}
     (hM : ∀ t, ‖S t‖ ≤ M) (a : CircleSobolev s F) :
     ‖mulLoop T hs S a‖ ≤ M * ‖inclusion (show (0 : ℝ) ≤ s by linarith) a‖ := by
-  rw [← mulLoopL2_inclusion T hs (show (0 : ℝ) ≤ s by linarith)]
+  rw [← mulLoopL2_inclusion T hs]
   exact norm_mulLoopL2_apply_le T hM _
 
 /-- **The `H¹` estimate for `ζ ↦ ζ' - S ζ`.** If `‖S t‖ ≤ M` for every `t`, the `H¹` norm of `a`
