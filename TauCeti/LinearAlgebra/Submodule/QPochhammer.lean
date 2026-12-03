@@ -81,9 +81,8 @@ theorem sum_submodule_pow_choose_mul_pow {R : Type*} [CommSemiring R]
       ∑ U ∈ univ.filter (fun U : Submodule K V ↦ finrank K U = k),
           ((Nat.card K : R) ^ (finrank K U).choose 2 * z ^ finrank K U) =
         #(univ.filter (fun U : Submodule K V ↦ finrank K U = k)) •
-          ((Nat.card K : R) ^ k.choose 2 * z ^ k) := by
-    rw [← sum_const]
-    exact sum_congr rfl fun U hU ↦ by rw [(mem_filter.1 hU).2]
+          ((Nat.card K : R) ^ k.choose 2 * z ^ k) :=
+    sum_eq_card_nsmul fun U hU ↦ by rw [(mem_filter.1 hU).2]
   have hcard :
       (#(univ.filter (fun U : Submodule K V ↦ finrank K U = k)) : R) =
         gaussianBinomial (Nat.card K : R) (finrank K V) k := by
