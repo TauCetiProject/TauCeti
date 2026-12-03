@@ -8,9 +8,9 @@ module
 public import Mathlib.GroupTheory.GroupAction.MultipleTransitivity
 public import TauCeti.GroupTheory.NormalSubgroup.Lattice
 public import TauCeti.GroupTheory.TrivialIntersection
+import TauCeti.GroupTheory.GroupAction.FixedPoints
 import TauCeti.GroupTheory.GroupAction.MultipleTransitivity
 import TauCeti.GroupTheory.GroupAction.Primitive.Basic
-import TauCeti.GroupTheory.GroupAction.Primitive.Socle
 import TauCeti.GroupTheory.NormalSubgroup.MinimalNormal
 import TauCeti.RepresentationTheory.FrobeniusGroup.Basic
 
@@ -32,12 +32,13 @@ a line through `y` and `z`; these lines are distinct and both contain `z` and `n
 If `Ω` is finite and `N` does not act primitively, such a block exists as soon as `N` moves a
 point, since `N` is then transitive.
 
-Now let the action be faithful. If `Ω` is finite and `N` is not primitive, the stabilizer in `N`
-of a point `a` is therefore a trivial-intersection subgroup of `N`. Let `N` be moreover a finite
-minimal normal subgroup. By Frobenius's theorem the Frobenius kernel of that stabilizer, the
-identity together with the elements of `N` with no fixed point, is a subgroup of `N`. It is
-invariant under conjugation by `G` and is not trivial, so it is all of `N` by minimality, and the
-stabilizer of `a` in `N` is trivial. Hence `N` acts freely, and so regularly, or primitively.
+Now let `N` act faithfully. If `Ω` is finite and `N` is not primitive, the stabilizer in `N` of a
+point `a` is therefore a trivial-intersection subgroup of `N`. Let `N` be moreover a finite
+minimal normal subgroup; it moves a point, so it is transitive. By Frobenius's theorem the
+Frobenius kernel of that stabilizer, the identity together with the elements of `N` with no fixed
+point, is a subgroup of `N`. It is invariant under conjugation by `G` and is not trivial, so it is
+all of `N` by minimality, and the stabilizer of `a` in `N` is trivial. Hence `N` acts freely, and
+so regularly, or primitively.
 
 ## Main results
 
@@ -46,11 +47,10 @@ stabilizer of `a` in `N` is trivial. Hence `N` acts freely, and so regularly, or
   with at least two points; then an element of it fixing two distinct points fixes every point.
 * `Subgroup.smul_eq_self_of_normal_of_not_isPreprimitive`: in a doubly transitive action on a
   finite type, the same holds for a normal subgroup that does not act primitively.
-* `Subgroup.isTISubgroup_stabilizer_of_normal_of_not_isPreprimitive`: if moreover the action is
-  faithful, the point stabilizers of such a normal subgroup are trivial-intersection subgroups of
-  it.
+* `Subgroup.isTISubgroup_stabilizer_of_normal_of_not_isPreprimitive`: if moreover the normal
+  subgroup acts faithfully, its point stabilizers are trivial-intersection subgroups of it.
 * `Subgroup.IsMinimalNormal.isCancelSMul_or_isPreprimitive`: a finite minimal normal subgroup of a
-  group acting faithfully and doubly transitively acts freely or primitively.
+  group acting doubly transitively acts freely or primitively, if it acts faithfully.
 
 ## References
 
@@ -116,31 +116,34 @@ theorem smul_eq_self_of_normal_of_not_isPreprimitive [Finite Ω] [N.Normal]
   obtain ⟨B, hB, hBuniv⟩ := exists_minimal_isBlock_nontrivial_ne_univ hN
   exact smul_eq_self_of_normal_of_minimal_isBlock_nontrivial hB hBuniv hxy hx hy w
 
-/-- Let `G` act faithfully and doubly transitively on a finite type `Ω`, and let `N` be a normal
-subgroup of `G` that does not act primitively on `Ω`. The stabilizer in `N` of a point is a
+/-- Let `G` act doubly transitively on a finite type `Ω`, and let `N` be a normal subgroup of `G`
+that acts faithfully and not primitively on `Ω`. The stabilizer in `N` of a point is a
 trivial-intersection subgroup of `N`. -/
 theorem isTISubgroup_stabilizer_of_normal_of_not_isPreprimitive [Finite Ω] [N.Normal]
-    [FaithfulSMul G Ω] [IsMultiplyPretransitive G Ω 2] (hN : ¬ IsPreprimitive N Ω) (a : Ω) :
+    [FaithfulSMul N Ω] [IsMultiplyPretransitive G Ω 2] (hN : ¬ IsPreprimitive N Ω) (a : Ω) :
     TauCeti.IsTISubgroup (stabilizer N a) :=
   TauCeti.isTISubgroup_stabilizer_iff.mpr fun _ _ _ hxa hn hx ↦ eq_of_smul_eq_smul fun w : Ω ↦
     (smul_eq_self_of_normal_of_not_isPreprimitive hN hxa.symm hn hx w).trans (one_smul N w).symm
 
-/-- Let `G` act faithfully and doubly transitively on `Ω`. A finite minimal normal subgroup of `G`
-acts freely, and so regularly, or primitively on `Ω`. -/
-theorem IsMinimalNormal.isCancelSMul_or_isPreprimitive [Finite N] [FaithfulSMul G Ω]
+/-- Let `G` act doubly transitively on `Ω`. A finite minimal normal subgroup of `G` that acts
+faithfully on `Ω` acts freely, and so regularly, or primitively on `Ω`. -/
+theorem IsMinimalNormal.isCancelSMul_or_isPreprimitive [Finite N] [FaithfulSMul N Ω]
     [IsMultiplyPretransitive G Ω 2] (hN : N.IsMinimalNormal) :
     IsCancelSMul N Ω ∨ IsPreprimitive N Ω := by
   have := hN.normal
   have := isPreprimitive_of_is_two_pretransitive (G := G) (α := Ω) inferInstance
-  have := hN.isPretransitive (Ω := Ω)
+  -- `N` is not trivial and acts faithfully, so it moves a point, and is therefore transitive.
+  have := (nontrivial_iff_ne_bot N).mpr hN.ne_bot
+  have hfix : fixedPoints N Ω ≠ Set.univ := TauCeti.fixedPoints_top N Ω ▸
+    TauCeti.MulAction.fixedPoints_ne_univ_of_ne_bot (G := N) (α := Ω) (N := ⊤) top_ne_bot
+  have : IsPretransitive N Ω := IsQuasiPreprimitive.isPretransitive_of_normal hfix
   refine or_iff_not_imp_right.mpr fun hprim ↦ isCancelSMul_iff_stabilizer_eq_bot.mpr fun a ↦ ?_
   have : Finite Ω := Finite.of_surjective (fun n : N ↦ n • a) (exists_smul_eq N a)
   -- By Frobenius's theorem the Frobenius kernel `K` of the stabilizer of `a` in `N` is a
   -- subgroup of `N`. It is not trivial, since `N` moves a point.
   have hTI := isTISubgroup_stabilizer_of_normal_of_not_isPreprimitive (G := G) hprim a
   have hK : TauCeti.frobeniusKernelSubgroup hTI ≠ ⊥ := by
-    refine TauCeti.frobeniusKernelSubgroup_ne_bot hTI fun htop ↦
-      TauCeti.MulAction.fixedPoints_ne_univ_of_ne_bot (α := Ω) hN.ne_bot ?_
+    refine TauCeti.frobeniusKernelSubgroup_ne_bot hTI fun htop ↦ hfix ?_
     have ha (n : N) : n • a = a := mem_stabilizer_iff.mp (htop.ge (mem_top n))
     refine Set.eq_univ_of_forall fun b ↦ mem_fixedPoints.mpr fun n ↦ ?_
     obtain ⟨m, rfl⟩ := exists_smul_eq N a b
