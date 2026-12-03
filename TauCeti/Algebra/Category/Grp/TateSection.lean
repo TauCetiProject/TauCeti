@@ -165,11 +165,11 @@ theorem exists_mem_submonoid_tateFunctor_map_eq_zsmul_add_nsmul {c : C}
     toMul_ofMul] at hq hεq ⊢
   rwa [hεq, mul_inv_eq_iff_eq_mul, mul_comm] at hq
 
-/-- Local surjectivity of `S ⟶ S ⊗ 𝕋` along `ε`: if `S` is killed by `n` and `M` is a submonoid
-of `ι.obj c` whose localization is a domain with `n ≠ 0`, then every element `x` of `(S ⊗ 𝕋).obj c`
-lands in the image of `S ⟶ S ⊗ 𝕋` along every morphism inverting some `a ∈ M`. -/
+/-- Local surjectivity of `S ⟶ S ⊗ 𝕋` along `ε`: if `S.obj c` is killed by `n` and `M` is a
+submonoid of `ι.obj c` whose localization is a domain with `n ≠ 0`, then every element `x` of
+`(S ⊗ 𝕋).obj c` lands in the image of `S ⟶ S ⊗ 𝕋` along every morphism inverting some `a ∈ M`. -/
 theorem exists_mem_submonoid_mem_range_tensorSectionNatTrans_tateSectionOfCyclotomic_app_app
-    {S : C ⥤ AddCommGrpCat.{w}} (hS : ∀ (d : C) (s : S.obj d), n • s = 0) {c : C}
+    {S : C ⥤ AddCommGrpCat.{w}} {c : C} (hS : ∀ s : S.obj c, n • s = 0)
     (x : (((objectwiseTensor C).obj S).obj (ι ⋙ CommRingCat.additiveUnits).tateFunctor).obj c)
     (M : Submonoid (ι.obj c)) [IsDomain (Localization M)] [NeZero (n : Localization M)] :
     ∃ a ∈ M, ∀ (d : C) (f : c ⟶ d), IsUnit (ι.map f a) →
@@ -184,7 +184,8 @@ theorem exists_mem_submonoid_mem_range_tensorSectionNatTrans_tateSectionOfCyclot
     obtain ⟨τ, hτ⟩ := hdiff d f hfa
     refine ⟨i • S.map f s, ?_⟩
     have hnt : S.map f s ⊗ₜ[ℤ] (n • τ) = 0 := by
-      rw [← natCast_zsmul, ← smul_tmul, natCast_zsmul, hS d, zero_tmul]
+      rw [← natCast_zsmul, ← smul_tmul, natCast_zsmul, ← _root_.map_nsmul, hS s, _root_.map_zero,
+        zero_tmul]
     rw [tensorSectionNatTrans_app_app_apply, objectwiseTensor.obj_obj_map_tmul, hτ, tmul_add,
       hnt, add_zero, smul_tmul]
   | add x y ihx ihy =>
@@ -198,11 +199,11 @@ theorem exists_mem_submonoid_mem_range_tensorSectionNatTrans_tateSectionOfCyclot
       (_root_.map_add _ sx sy).trans
         ((congrArg₂ (· + ·) hsx hsy).trans (_root_.map_add _ x y).symm)⟩
 
-/-- Zariski-local surjectivity of `S ⟶ S ⊗ 𝕋` along `ε`: if `S` is killed by `n` and `m` is a
-prime ideal of `ι.obj c` whose localization is a domain with `n ≠ 0`, then every element `x` of
+/-- Zariski-local surjectivity of `S ⟶ S ⊗ 𝕋` along `ε`: if `S.obj c` is killed by `n` and `m` is
+a prime ideal of `ι.obj c` whose localization is a domain with `n ≠ 0`, then every element `x` of
 `(S ⊗ 𝕋).obj c` lands in the image of `S ⟶ S ⊗ 𝕋` along every morphism inverting some `a ∉ m`. -/
 theorem exists_notMem_mem_range_tensorSectionNatTrans_tateSectionOfCyclotomic_app_app
-    {S : C ⥤ AddCommGrpCat.{w}} (hS : ∀ (d : C) (s : S.obj d), n • s = 0) {c : C}
+    {S : C ⥤ AddCommGrpCat.{w}} {c : C} (hS : ∀ s : S.obj c, n • s = 0)
     (x : (((objectwiseTensor C).obj S).obj (ι ⋙ CommRingCat.additiveUnits).tateFunctor).obj c)
     (m : Ideal (ι.obj c)) [m.IsPrime]
     [IsDomain (Localization.AtPrime m)] [NeZero (n : Localization.AtPrime m)] :
