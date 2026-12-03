@@ -23,15 +23,15 @@ contains every simple module up to isomorphism.
 
 ## Main results
 
-* `TauCeti.exists_simpleSubmodule_of_algEquiv_pi_matrix`: over a splitting field, simple
-  `k[G]`-modules indexed by the matrix factors, pairwise non-isomorphic, such that every simple
-  `k[G]`-module is isomorphic to one of them; the index type has as many elements as there are
-  `p`-regular classes.
-* `TauCeti.exists_simpleSubmodule_card_eq_card_pRegularConjClasses`: over an algebraically closed
+* `TauCeti.card_eq_card_pRegularConjClasses_and_exists_simpleSubmodule_of_algEquiv_pi_matrix`:
+  over a splitting field, the index type of the matrix factors has as many elements as there are
+  `p`-regular classes, and there are simple `k[G]`-modules indexed by the matrix factors, pairwise
+  non-isomorphic, such that every simple `k[G]`-module is isomorphic to one of them.
+* `TauCeti.exists_simpleSubmodule_fin_card_pRegularConjClasses`: over an algebraically closed
   field of characteristic `p`, such a family indexed by `Fin` of the number of `p`-regular classes.
-* `TauCeti.natCard_le_card_pRegularConjClasses_of_isSimpleModule`: over an algebraically closed
-  field of characteristic `p`, a family of pairwise non-isomorphic simple `k[G]`-modules has at
-  most as many members as `G` has `p`-regular classes.
+* `TauCeti.finite_and_card_le_card_pRegularConjClasses_of_isSimpleModule`: over an algebraically
+  closed field of characteristic `p`, a family of pairwise non-isomorphic simple `k[G]`-modules is
+  finite and has at most as many members as `G` has `p`-regular classes.
 
 ## References
 
@@ -54,8 +54,8 @@ include hp in
 `k[G]`-modules `S i`, left ideals of `k[G] / rad k[G]`, pairwise non-isomorphic, such that every
 simple `k[G]`-module is isomorphic to one of them, and `ι` has as many elements as `G` has
 `p`-regular conjugacy classes (Webb, Theorem 9.3.6). -/
-theorem exists_simpleSubmodule_of_algEquiv_pi_matrix {ι : Type*} [Fintype ι]
-    {n : ι → Type*} [∀ i, Fintype (n i)] [∀ i, Nonempty (n i)]
+theorem card_eq_card_pRegularConjClasses_and_exists_simpleSubmodule_of_algEquiv_pi_matrix
+    {ι : Type*} [Fintype ι] {n : ι → Type*} [∀ i, Fintype (n i)] [∀ i, Nonempty (n i)]
     (e : (MonoidAlgebra k G ⧸ Ring.jacobson (MonoidAlgebra k G)) ≃ₐ[k]
       Π i, Matrix (n i) (n i) k) :
     Fintype.card ι = Nat.card (pRegularConjClasses p G) ∧
@@ -75,7 +75,7 @@ include hp in
 Theorem 9.3.6): over an algebraically closed field `k` of characteristic `p` there are as many
 pairwise non-isomorphic simple `k[G]`-modules `S i`, left ideals of `k[G] / rad k[G]`, as `G` has
 `p`-regular conjugacy classes, and every simple `k[G]`-module is isomorphic to one of them. -/
-theorem exists_simpleSubmodule_card_eq_card_pRegularConjClasses [IsAlgClosed k] :
+theorem exists_simpleSubmodule_fin_card_pRegularConjClasses [IsAlgClosed k] :
     ∃ S : Fin (Nat.card (pRegularConjClasses p G)) →
         Submodule (MonoidAlgebra k G ⧸ Ring.jacobson (MonoidAlgebra k G))
           (MonoidAlgebra k G ⧸ Ring.jacobson (MonoidAlgebra k G)),
@@ -86,20 +86,21 @@ theorem exists_simpleSubmodule_card_eq_card_pRegularConjClasses [IsAlgClosed k] 
   obtain ⟨d, hd, ⟨e⟩⟩ := exists_algEquiv_pi_matrix_card_eq_card_pRegularConjClasses p k (G := G)
   have (i : Fin (Nat.card (pRegularConjClasses p G))) : Nonempty (Fin (d i)) :=
     Fin.pos_iff_nonempty.mp (Nat.pos_of_ne_zero (hd i).out)
-  exact (exists_simpleSubmodule_of_algEquiv_pi_matrix p k e).2
+  exact (card_eq_card_pRegularConjClasses_and_exists_simpleSubmodule_of_algEquiv_pi_matrix
+    p k e).2
 
 include hp in
 /-- **At most as many simple modules as `p`-regular classes**: over an algebraically closed field
-`k` of characteristic `p`, a family of pairwise non-isomorphic simple `k[G]`-modules has at most
-as many members as `G` has `p`-regular conjugacy classes. With
-`TauCeti.exists_simpleSubmodule_card_eq_card_pRegularConjClasses` the bound is attained by a family
+`k` of characteristic `p`, a family of pairwise non-isomorphic simple `k[G]`-modules is finite and
+has at most as many members as `G` has `p`-regular conjugacy classes. With
+`TauCeti.exists_simpleSubmodule_fin_card_pRegularConjClasses` the bound is attained by a family
 containing every simple module up to isomorphism. -/
-theorem natCard_le_card_pRegularConjClasses_of_isSimpleModule [IsAlgClosed k] {ι : Type*}
+theorem finite_and_card_le_card_pRegularConjClasses_of_isSimpleModule [IsAlgClosed k] {ι : Type*}
     (T : ι → Type*) [∀ i, AddCommGroup (T i)] [∀ i, Module (MonoidAlgebra k G) (T i)]
     [∀ i, IsSimpleModule (MonoidAlgebra k G) (T i)]
     (hT : ∀ i j, Nonempty (T i ≃ₗ[MonoidAlgebra k G] T j) → i = j) :
     Finite ι ∧ Nat.card ι ≤ Nat.card (pRegularConjClasses p G) := by
-  obtain ⟨S, -, -, hcomp⟩ := exists_simpleSubmodule_card_eq_card_pRegularConjClasses p k (G := G)
+  obtain ⟨S, -, -, hcomp⟩ := exists_simpleSubmodule_fin_card_pRegularConjClasses p k (G := G)
   choose f hf using fun i ↦ hcomp (T i)
   have hinj : Function.Injective f := fun i j hij ↦ by
     obtain ⟨ei⟩ := hf i

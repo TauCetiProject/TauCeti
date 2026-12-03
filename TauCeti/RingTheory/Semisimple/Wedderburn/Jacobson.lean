@@ -8,6 +8,8 @@ module
 public import TauCeti.RingTheory.Semisimple.Wedderburn.Blocks
 public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.RingTheory.Jacobson.Semiprimary
+import TauCeti.Algebra.Module.Torsion.QuotientLinearMap
+import TauCeti.RingTheory.SimpleModule.Basic
 
 /-!
 # Simple modules of a ring with semisimple radical quotient
@@ -19,11 +21,12 @@ presented as a product `∏_{i ∈ ι} B_i` of simple rings, the simple `R`-modu
 isomorphism, exactly one simple left ideal of `R ⧸ J` for each factor
 (`RingEquiv.exists_simpleSubmodule_of_pi` applied to `R ⧸ J`).
 
+The comparison of simplicity and isomorphism over `R` and over `R ⧸ J` is
+`TauCeti.isSimpleModule_iff_of_isScalarTower_quotient` and
+`TauCeti.nonempty_linearEquiv_iff_of_isScalarTower_quotient`.
+
 ## Main results
 
-* `TauCeti.isSimpleModule_iff_of_isScalarTower_quotient`,
-  `TauCeti.nonempty_linearEquiv_iff_of_isScalarTower_quotient`: for `R ⧸ I`-modules, simplicity
-  and isomorphism over `R` and over `R ⧸ I` agree.
 * `RingEquiv.exists_simpleSubmodule_quotient_jacobson_of_pi`: a presentation
   `R ⧸ J ≃+* ∏_{i ∈ ι} B_i` by simple rings gives simple `R`-modules `S i`, one for each `i`,
   pairwise non-isomorphic, such that every simple `R`-module is isomorphic to one of them.
@@ -33,49 +36,7 @@ public section
 
 namespace TauCeti
 
-variable {R : Type*} [Ring R] {I : Ideal R} [I.IsTwoSided]
-
-section ScalarTower
-
-variable {M N : Type*} [AddCommGroup M] [Module R M] [Module (R ⧸ I) M] [IsScalarTower R (R ⧸ I) M]
-  [AddCommGroup N] [Module R N] [Module (R ⧸ I) N] [IsScalarTower R (R ⧸ I) N]
-
-/-- On an `R ⧸ I`-module, `Ideal.Quotient.mk I a` acts as `a`. -/
-theorem quotient_mk_smul_of_isScalarTower (a : R) (x : M) :
-    Ideal.Quotient.mk I a • x = a • x := by
-  rw [← smul_one_smul (R ⧸ I) a x, ← map_one (Ideal.Quotient.mk I), ← Ideal.Quotient.mk_eq_mk,
-    ← Ideal.Quotient.mk_eq_mk, ← Submodule.Quotient.mk_smul, smul_eq_mul, mul_one]
-
-/-- The identity of an `R ⧸ I`-module, as an `R`-semilinear map along `R → R ⧸ I`. -/
-private def idSemilinear : M →ₛₗ[Ideal.Quotient.mk I] M where
-  toFun := id
-  map_add' _ _ := rfl
-  map_smul' a x := (quotient_mk_smul_of_isScalarTower a x).symm
-
-/-- An `R`-linear map between `R ⧸ I`-modules is `R ⧸ I`-linear. -/
-private def quotientLinearMap (f : M →ₗ[R] N) : M →ₗ[R ⧸ I] N where
-  toFun := f
-  map_add' := f.map_add
-  map_smul' q x := by
-    obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective q
-    rw [RingHom.id_apply, quotient_mk_smul_of_isScalarTower, quotient_mk_smul_of_isScalarTower,
-      f.map_smul]
-
-/-- **Simplicity over `R` and over `R ⧸ I` agree** for an `R ⧸ I`-module. -/
-theorem isSimpleModule_iff_of_isScalarTower_quotient :
-    IsSimpleModule R M ↔ IsSimpleModule (R ⧸ I) M :=
-  (idSemilinear (I := I)).isSimpleModule_iff_of_bijective Function.bijective_id
-
-/-- **Isomorphism over `R` and over `R ⧸ I` agree** for `R ⧸ I`-modules. -/
-theorem nonempty_linearEquiv_iff_of_isScalarTower_quotient :
-    Nonempty (M ≃ₗ[R] N) ↔ Nonempty (M ≃ₗ[R ⧸ I] N) := by
-  refine ⟨fun ⟨e⟩ ↦ ⟨?_⟩, fun ⟨e⟩ ↦ ⟨e.restrictScalars R⟩⟩
-  exact { quotientLinearMap (I := I) e.toLinearMap with
-    invFun := e.symm
-    left_inv := e.left_inv
-    right_inv := e.right_inv }
-
-end ScalarTower
+variable {R : Type*} [Ring R]
 
 /-- **The simple modules of a ring with semisimple radical quotient.** A presentation
 `R ⧸ J ≃+* ∏_{i ∈ ι} B_i` by simple rings, `J` the Jacobson radical, gives simple left ideals
