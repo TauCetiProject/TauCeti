@@ -43,6 +43,8 @@ transform turns the normalized dilation `D_r` into `D_{r⁻¹}`.
 
 * `MeasureTheory.Integrable.coeFn_fourier_toLp`: on `L¹ ∩ L²` the `L²` Fourier transform is the
   Fourier integral.
+* `MeasureTheory.Integrable.coeFn_fourier_compLp`: the same for `L ∘ w`, with `L` continuous
+  linear and `w ∈ L¹ ∩ L²`.
 * `MeasureTheory.Integrable.eLpNorm_fourier_two_eq`: Plancherel's theorem on `L¹ ∩ L²`.
 * `MeasureTheory.Integrable.memLp_fourier_two`: the Fourier integral of a function in `L¹ ∩ L²`
   lies in `L²`.
@@ -80,6 +82,19 @@ theorem coeFn_fourier_toLp (hf : Integrable f) (hf₂ : MemLp f 2) :
     fun φ => ?_
   rw [← Lp.fourier_toTemperedDistribution_eq]
   exact Lp.fourier_toTemperedDistribution_apply _ hf hf₂.coeFn_toLp φ
+
+/-- For a continuous linear map `L` and an integrable `w ∈ L²`, the `L²` Fourier transform of
+`L ∘ w` is almost everywhere the Fourier integral of `x ↦ L (w x)`. -/
+theorem coeFn_fourier_compLp {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
+    {w : Lp G 2 (volume : Measure E)} (hw : Integrable w) (L : G →L[ℝ] F) :
+    ⇑(𝓕 (L.compLp w) : Lp F 2 (volume : Measure E)) =ᵐ[volume] 𝓕 fun x ↦ L (w x) := by
+  have hf₂ : MemLp (fun x ↦ L (w x)) 2 := L.comp_memLp' (Lp.memLp w)
+  have hL : L.compLp w = hf₂.toLp _ := by
+    refine Lp.ext ?_
+    filter_upwards [L.coeFn_compLp w, hf₂.coeFn_toLp] with x h₁ h₂
+    rw [h₁, h₂]
+  rw [hL]
+  exact (L.integrable_comp hw).coeFn_fourier_toLp hf₂
 
 /-- On `L¹ ∩ L²`, the inverse Fourier transform on `L²` agrees almost everywhere with the
 inverse Fourier integral. -/
