@@ -9,6 +9,7 @@ public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Basic
 public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Map
 public import TauCeti.FieldTheory.Galois.Restriction
 public import TauCeti.FieldTheory.IsSepClosed
+public import TauCeti.FieldTheory.Separable.Closure
 public import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 public import TauCeti.Topology.Algebra.Group.ClosedSubgroup
 
@@ -40,7 +41,6 @@ cohomological operations along `L/K` are indexed by.
 * `TauCeti.separableClosureRingEquiv K L σ`: a chosen ring isomorphism `Lˢ ≃+* Kˢ` extending `σ`.
 * `TauCeti.absoluteGaloisGroupEquivFixingSubgroup K L σ`: the isomorphism of topological groups
   `G_L ≃ₜ* σ.fieldRange.fixingSubgroup` obtained by transport along that identification.
-* `IntermediateField.toSeparableClosure`: the inclusion of a separable intermediate field.
 * `IntermediateField.absoluteGaloisGroupEquivFixingSubgroup M`: the comparison
   `Field.absoluteGaloisGroup M ≃ₜ* M.fixingSubgroup` for a separable intermediate field `M` of
   `AlgebraicClosure K / K`, using restriction to the separable closures at both ends.
@@ -253,20 +253,6 @@ open TauCeti
 
 variable {K : Type*} [Field K]
 
-/-- A separable intermediate field of `AlgebraicClosure K / K` includes into
-`SeparableClosure K`. -/
-def toSeparableClosure (M : IntermediateField K (AlgebraicClosure K))
-    [Algebra.IsSeparable K M] : M →ₐ[K] SeparableClosure K :=
-  inclusion (le_separableClosure K (AlgebraicClosure K) M)
-
-/-- The inclusion into `SeparableClosure K` preserves the underlying element of
-`AlgebraicClosure K`. -/
-@[simp]
-theorem toSeparableClosure_apply (M : IntermediateField K (AlgebraicClosure K))
-    [Algebra.IsSeparable K M] (x : M) :
-    (M.toSeparableClosure x : AlgebraicClosure K) = x :=
-  (rfl)
-
 /-- Extending the automorphisms of `SeparableClosure K` that fix the image of `M` gives
 the automorphisms of `AlgebraicClosure K` that fix `M`. -/
 theorem map_fixingSubgroup_toSeparableClosure (M : IntermediateField K (AlgebraicClosure K))
@@ -279,7 +265,8 @@ theorem map_fixingSubgroup_toSeparableClosure (M : IntermediateField K (Algebrai
   have he : e.toMulEquiv.toMonoidHom = AlgEquiv.restrictNormalHom (SeparableClosure K) :=
     MonoidHom.ext (absoluteGaloisGroupRestrictEquiv_apply K)
   have hlift : IntermediateField.lift M.toSeparableClosure.fieldRange = M :=
-    IntermediateField.lift_restrict (le_separableClosure K (AlgebraicClosure K) M)
+    (congrArg IntermediateField.lift M.toSeparableClosure_fieldRange).trans
+      (IntermediateField.lift_restrict _)
   have hcomap : M.toSeparableClosure.fieldRange.fixingSubgroup.comap e.toMulEquiv.toMonoidHom =
       M.fixingSubgroup :=
     (congrArg (M.toSeparableClosure.fieldRange.fixingSubgroup.comap) he).trans

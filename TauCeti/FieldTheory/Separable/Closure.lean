@@ -8,7 +8,12 @@ module
 public import Mathlib.FieldTheory.SeparableClosure
 
 /-!
-# Roots of `X ^ N - t X - b` lie in the separable closure
+# Separable closure
+
+`IntermediateField.toSeparableClosure` includes a separable intermediate field of
+`E / K` into `separableClosure K E`.
+
+## Roots of `X ^ N - t X - b`
 
 Let `L / K` be a field extension and `N` a natural number that is zero in `K`, as `N = p ^ n` is
 in characteristic `p`. For `t ∈ K` nonzero and `b ∈ L` separable over `K`, the polynomial
@@ -44,3 +49,27 @@ theorem mem_separableClosure_of_pow_sub_mul_sub_eq_zero {K L : Type*} [Field K] 
   exact mem_separableClosure_iff.2 (IsSeparable.of_algebra_isSeparable_of_isSeparable K hsep)
 
 end TauCeti
+
+namespace IntermediateField
+
+variable {K E : Type*} [Field K] [Field E] [Algebra K E]
+
+/-- A separable intermediate field of `E / K` includes into `separableClosure K E`. -/
+noncomputable def toSeparableClosure (M : IntermediateField K E)
+    [Algebra.IsSeparable K M] : M →ₐ[K] separableClosure K E :=
+  inclusion (le_separableClosure K E M)
+
+/-- The inclusion into `separableClosure K E` preserves the underlying element of `E`. -/
+@[simp]
+theorem toSeparableClosure_apply (M : IntermediateField K E)
+    [Algebra.IsSeparable K M] (x : M) :
+    (M.toSeparableClosure x : E) = x := (rfl)
+
+/-- The range of the inclusion into the separable closure is the restriction of `M`
+to that closure. -/
+theorem toSeparableClosure_fieldRange (M : IntermediateField K E)
+    [Algebra.IsSeparable K M] :
+    M.toSeparableClosure.fieldRange = restrict (le_separableClosure K E M) :=
+  (rfl)
+
+end IntermediateField
