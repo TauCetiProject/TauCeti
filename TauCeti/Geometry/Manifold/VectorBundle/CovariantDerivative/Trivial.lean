@@ -86,6 +86,18 @@ instance : ContMDiffCovariantDerivative (trivial (I := I) (M := M) F) n where
         Trivial.trivialization_apply] using hσ x
     exact hf.contMDiff_totalSpaceMk_mvfderiv
 
+/-- The canonical connection on a real trivial bundle is `C^n` on every open set: it sends
+sections which are `C^(n + 1)` there to derivatives which are `C^n` there. Unlike
+`CovariantDerivative.contMDiffCovariantDerivativeOn_of_isOpen`, this needs no Hausdorff
+hypothesis, since the derivative of a section at a point only depends on the section near it. -/
+theorem contMDiffCovariantDerivativeOn_trivial {u : Set M} (hu : IsOpen u) :
+    ContMDiffCovariantDerivativeOn F n (trivial (I := I) (M := M) F).toFun u where
+  contMDiff {σ} hσ x hx := by
+    have hf : ContMDiffAt I 𝓘(ℝ, F) (n + 1) σ x := by
+      simpa only [contMDiffAt_section_iff, Trivial.fiberBundle_trivializationAt',
+        Trivial.trivialization_apply] using hσ.contMDiffAt (hu.mem_nhds hx)
+    exact hf.contMDiffAt_totalSpaceMk_mvfderiv.contMDiffWithinAt
+
 end CovariantDerivative
 
 namespace CovariantDerivative

@@ -149,6 +149,18 @@ theorem cartanForm_surjective (j : TotalSpace (F × (E →L[𝕜] F)) (FirstJetB
   simpa using (trivializationAt F V j.proj).symmL_continuousLinearMapAt (R := 𝕜)
     (mem_baseSet_trivializationAt F V j.proj) y
 
+/-- On a trivial bundle `M × F`, the Cartan form at a first jet `j` sends a tangent vector
+`(u, w, B)`, read in the chart at `j`, to `w - A u` for the derivative coordinate `A` of `j`, with
+no trivialization to read it back through. -/
+theorem cartanForm_trivial_apply
+    (j : TotalSpace (F × (E →L[𝕜] F)) (FirstJetBundle I F (Trivial M F)))
+    (v : TangentSpace (I.prod 𝓘(𝕜, F × (E →L[𝕜] F))) j) :
+    cartanForm I F (Trivial M F) j v = v.2.1 - j.snd.2 v.1 := by
+  rw [cartanForm_apply]
+  simp only [Trivial.fiberBundle_trivializationAt']
+  exact (Trivialization.symmL_apply (R := 𝕜) _ (mem_univ _) _).trans
+    (Trivial.trivialization_symm_apply M F _ _)
+
 variable {V}
 
 /-- The value coordinate change of `V` from the trivialization at `b` to the one at `b₀`, as a
