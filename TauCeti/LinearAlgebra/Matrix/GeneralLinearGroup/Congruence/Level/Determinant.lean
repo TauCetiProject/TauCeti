@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 -- `TauCeti.GL2K0` and `TauCeti.GL2K1` occur in the statements below.
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.CongruenceLevel
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Congruence.Level
 -- `TauCeti.diagGL` occurs in the statements below.
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 

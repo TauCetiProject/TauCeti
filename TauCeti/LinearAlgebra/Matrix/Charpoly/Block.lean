@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 
+import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 import TauCeti.LinearAlgebra.Matrix.Block
 
 /-!
@@ -21,7 +22,17 @@ If a square matrix `M` is block triangular for the splitting of the indices alon
 characteristic polynomial is the product of those of the two diagonal blocks
 (`Matrix.twoBlockTriangular_charpoly`). In particular, if the column `i` of `M` vanishes off the
 diagonal, its characteristic polynomial is `(X - M i i)` times that of the square block on the
-other indices (`Matrix.charpoly_eq_X_sub_C_mul_charpoly_toBlock`).
+other indices (`Matrix.charpoly_eq_X_sub_C_mul_charpoly_toBlock`), and a matrix over a commutative
+ring with irreducible characteristic polynomial has a nonzero entry across every nontrivial
+bipartition of its index set (`Matrix.exists_ne_zero_of_irreducible_charpoly`).
+
+## Provenance
+
+`Matrix.exists_ne_zero_of_irreducible_charpoly` adapts
+`New.Variety.exists_ne_zero_of_irreducible_charpoly` from
+`src/Lib/GaloisRep/Main/CuspidalTypes.lean` in `grh-lean`
+(<https://github.com/lsernau/grh-lean>, commit `72fead1`, Apache 2.0,
+Copyright 2026 Anthropic, PBC), generalized from fields to arbitrary commutative rings.
 -/
 
 public section
@@ -73,6 +84,35 @@ theorem charpoly_eq_X_sub_C_mul_charpoly_toBlock {M : Matrix n n R} {i : n}
   -- The block on `i` alone is the square block of `id` at `i`.
   change (M.toSquareBlock id i).charpoly = _
   rw [charpoly, charmatrix_toSquareBlock, det_toSquareBlock_id, charmatrix_apply_eq]
+
+/-- A matrix over a commutative ring with irreducible characteristic polynomial is not block
+triangular: for every nontrivial bipartition `p` of its index set, some entry in a row satisfying
+`p` and a column not satisfying `p` is nonzero. -/
+theorem exists_ne_zero_of_irreducible_charpoly {A : Matrix n n R} (hA : Irreducible A.charpoly)
+    {p : n → Prop} (h₁ : ∃ j : n, p j) (h₂ : ∃ i : n, ¬ p i) :
+    ∃ j i : n, p j ∧ ¬ p i ∧ A j i ≠ 0 := by
+  classical
+  have : Nontrivial R := by
+    by_contra h
+    rw [not_nontrivial_iff_subsingleton] at h
+    exact hA.not_isUnit (isUnit_of_subsingleton _)
+  by_contra! h_zero
+  have h_factor := twoBlockTriangular_charpoly A (¬ p ·) fun j hj i hi ↦
+    h_zero j i (not_not.mp hj) hi
+  have h_not_unit (q : n → Prop) [DecidablePred q] (hq : ∃ x : n, q x) :
+      ¬ IsUnit (A.toBlock q q).charpoly := by
+    rintro ⟨u, hu⟩
+    have hmul : (A.toBlock q q).charpoly * (↑u⁻¹ : R[X]) = 1 := by
+      rw [← hu, Units.mul_inv]
+    have hne : (↑u⁻¹ : R[X]) ≠ 0 := right_ne_zero_of_mul_eq_one hmul
+    have hdeg := (Matrix.charpoly_monic (A.toBlock q q)).natDegree_mul' hne
+    rw [hmul, natDegree_one, Matrix.charpoly_natDegree_eq_dim] at hdeg
+    have hpos : 0 < Fintype.card {x : n // q x} :=
+      Fintype.card_pos_iff.mpr ⟨⟨hq.choose, hq.choose_spec⟩⟩
+    omega
+  rcases hA.isUnit_or_isUnit h_factor with h_unit | h_unit
+  · exact h_not_unit (¬ p ·) h₂ h_unit
+  · exact h_not_unit (¬ ¬ p ·) (let ⟨j, hj⟩ := h₁; ⟨j, not_not.mpr hj⟩) h_unit
 
 end ColumnBlock
 

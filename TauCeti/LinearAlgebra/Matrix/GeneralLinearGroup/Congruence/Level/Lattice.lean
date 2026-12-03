@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 -- The congruence subgroup `TauCeti.GL2K0` and its bottom-row criterion.
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.CongruenceLevel
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Congruence.Level
 -- `GL₂(A)` acts on `A²` through `Matrix.mulVec`, and so on its submodules.
 public import Mathlib.LinearAlgebra.Matrix.Action
 public import Mathlib.Algebra.Module.Submodule.Pointwise
@@ -16,7 +16,7 @@ public import Mathlib.Algebra.Group.Submonoid.Units
 public import Mathlib.LinearAlgebra.Quotient.Basic
 public import Mathlib.RingTheory.DiscreteValuationRing.Basic
 -- Non-public: the prime-power count and the lifting of unimodular rows.
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.CongruenceLevel.Index.Local
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Congruence.Level.Index.Local
 import TauCeti.Algebra.Module.Submodule.Pointwise
 import TauCeti.RingTheory.DiscreteValuationRing.Basic
 

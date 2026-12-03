@@ -6,12 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 -- `TauCeti.GL2K0`, `TauCeti.GL2K1` and `TauCeti.bottomRowMod` occur in the statements below.
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.CongruenceLevel
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Congruence.Level
 -- `IsDedekindDomain.HeightOneSpectrum` and `Ideal.absNorm` occur in the statements below.
 public import Mathlib.RingTheory.DedekindDomain.Factorization
 public import Mathlib.RingTheory.Ideal.Norm.AbsNorm
 import Mathlib.Algebra.BigOperators.Group.Finset.Preimage
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.CongruenceLevel.Index
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Congruence.Level.Index
 import TauCeti.RingTheory.DedekindDomain.Totient
 import TauCeti.RingTheory.Ideal.Norm.AbsNorm
 -- Non-public: coprime pairs lift modulo `I` in the proof of the bottom-row lift.
@@ -24,7 +24,7 @@ Let `A` be a Dedekind domain and `I` an ideal of `A`. Over a Dedekind domain eve
 of `(A ⧸ I)²` is the bottom row modulo `I` of an element of `SL₂(A)`
 (`TauCeti.exists_bottomRowMod_eq_of_isDedekindDomain`): coprime residues lift to coprime elements
 of `A` (`IsCoprime.exists_quotientMk_lifts`), and a coprime pair is the bottom row of a matrix of
-determinant one. The coset counts in `CongruenceLevel/Index.lean` apply over any commutative ring.
+determinant one. The coset counts in `Congruence/Level/Index.lean` apply over any commutative ring.
 For finite quotients they use stable range at most one to count the right cosets of `K₁(I)` by
 unimodular rows and those of `K₀(I)` by points of the projective line `ℙ¹(A ⧸ I)`
 (`TauCeti.GL2K1.index_eq_card`, `TauCeti.GL2K0.index_eq_card`).

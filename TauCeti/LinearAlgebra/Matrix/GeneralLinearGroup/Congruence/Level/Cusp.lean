@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.CongruenceLevel
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Congruence.Level
 public import TauCeti.RingTheory.ClassGroup.ProjectiveLine
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.CongruenceLevel.Index
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Congruence.Level.Index
 
 /-!
 # Finitely many cusps for the congruence level `K₀(I)`
