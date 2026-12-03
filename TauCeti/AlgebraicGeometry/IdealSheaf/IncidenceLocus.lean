@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.IdealSheaf.BaseChange
 public import TauCeti.AlgebraicGeometry.IdealSheaf.WeilRestriction
+public import TauCeti.AlgebraicGeometry.Morphisms.Finite.Basic
 import TauCeti.AlgebraicGeometry.IdealSheaf.Locality
 
 /-!
@@ -72,11 +73,10 @@ variable {S X : Scheme.{u}} (f : X ⟶ S)
 
 section Incidence
 
-variable (I J : X.IdealSheafData) [IsFinite (J.subschemeι ≫ f)] [Flat (J.subschemeι ≫ f)]
-  [LocallyOfFinitePresentation (J.subschemeι ≫ f)]
+variable (I J : X.IdealSheafData)
 
 /-- The ideal sheaf on `S` of the **incidence locus** of the closed subschemes `V(J) ⊆ X` and
-`V(I) ⊆ X`, where `V(J)` is finite locally free over `S` along `f : X ⟶ S`. A morphism `S' ⟶ S`
+`V(I) ⊆ X`. When `V(J)` is finite locally free over `S`, a morphism `S' ⟶ S`
 factors through its closed subscheme exactly when the inverse image of `V(J)` in the base change
 `X ×_S S'` is contained in that of `V(I)`
 (`AlgebraicGeometry.Scheme.IdealSheafData.incidenceLocus_le_ker_iff_of_isPullback`). It is the
@@ -87,8 +87,30 @@ noncomputable def incidenceLocus : S.IdealSheafData :=
 /-- The incidence locus is the Weil restriction along `V(J) ⟶ S` of the inverse image of `V(I)` in
 `V(J)`. -/
 theorem incidenceLocus_eq_weilRestriction :
-    incidenceLocus f I J = (I.comap J.subschemeι).weilRestriction (J.subschemeι ≫ f) :=
+    incidenceLocus f I J =
+      (I.comap J.subschemeι).weilRestriction (J.subschemeι ≫ f) :=
   (rfl)
+
+/-- If the closed subscheme defined by `J` already lies in the one defined by `I`, their
+incidence locus is the whole base for any morphism. -/
+theorem incidenceLocus_eq_bot_of_le (h : I ≤ J) : incidenceLocus f I J = ⊥ := by
+  have hJ : I.comap J.subschemeι = ⊥ := by
+    apply le_bot_iff.mp
+    rwa [← le_map_iff_comap_le, map_bot, ker_subschemeι]
+  rw [incidenceLocus_eq_weilRestriction, hJ, weilRestriction_bot]
+
+/-- The incidence locus of `V(J)` in itself is all of `S`. -/
+@[simp]
+theorem incidenceLocus_self : incidenceLocus f J J = ⊥ :=
+  incidenceLocus_eq_bot_of_le f J J le_rfl
+
+/-- The incidence locus of `V(J)` in `X` is all of `S`. -/
+@[simp]
+theorem incidenceLocus_bot : incidenceLocus f ⊥ J = ⊥ :=
+  incidenceLocus_eq_bot_of_le f ⊥ J bot_le
+
+variable [IsFinite (J.subschemeι ≫ f)] [Flat (J.subschemeι ≫ f)]
+  [LocallyOfFinitePresentation (J.subschemeι ≫ f)]
 
 variable {f} in
 /-- **The universal property of the incidence locus.** For a pullback square with `g : X' ⟶ X`
@@ -98,7 +120,8 @@ over `t : S' ⟶ S`, the morphism `t` factors through the closed subscheme of
 theorem incidenceLocus_le_ker_iff_of_isPullback {X' S' : Scheme.{u}} {g : X' ⟶ X} {f' : X' ⟶ S'}
     {t : S' ⟶ S} (H : IsPullback g f' f t) :
     incidenceLocus f I J ≤ t.ker ↔ I.comap g ≤ J.comap g := by
-  rw [incidenceLocus_eq_weilRestriction, weilRestriction_comap_le_ker_iff I J.subschemeι
+  rw [incidenceLocus_eq_weilRestriction,
+    weilRestriction_comap_le_ker_iff (J.subschemeι ≫ f).projective_app I J.subschemeι
     (J.isPullback_subschemeMap_comap f H).flip (subschemeMap_subschemeι _ _ _ _).symm,
     ker_subschemeι]
 
@@ -114,16 +137,6 @@ theorem incidenceLocus_le_ker_iff {T : Scheme.{u}} (t : T ⟶ S) :
 theorem incidenceLocus_eq_bot_iff : incidenceLocus f I J = ⊥ ↔ I ≤ J := by
   rw [← le_bot_iff, ← Scheme.Hom.ker_eq_bot_of_isIso (𝟙 S),
     incidenceLocus_le_ker_iff_of_isPullback I J (.id_horiz f), comap_id, comap_id]
-
-/-- The incidence locus of `V(J)` in itself is all of `S`. -/
-@[simp]
-theorem incidenceLocus_self : incidenceLocus f J J = ⊥ :=
-  (incidenceLocus_eq_bot_iff f J J).2 le_rfl
-
-/-- The incidence locus of `V(J)` in `X` is all of `S`. -/
-@[simp]
-theorem incidenceLocus_bot : incidenceLocus f ⊥ J = ⊥ :=
-  (incidenceLocus_eq_bot_iff f ⊥ J).2 bot_le
 
 /-- **The universal family of the incidence locus.** Over the closed subscheme `Z` of
 `incidenceLocus f I J`, the inverse image of `V(J)` in `Z ×_S X` is contained in that of
@@ -166,12 +179,10 @@ end Incidence
 
 section Equality
 
-variable (I J : X.IdealSheafData) [IsFinite (I.subschemeι ≫ f)] [Flat (I.subschemeι ≫ f)]
-  [LocallyOfFinitePresentation (I.subschemeι ≫ f)] [IsFinite (J.subschemeι ≫ f)]
-  [Flat (J.subschemeι ≫ f)] [LocallyOfFinitePresentation (J.subschemeι ≫ f)]
+variable (I J : X.IdealSheafData)
 
 /-- The ideal sheaf on `S` of the **equality locus** of the closed subschemes `V(I)` and `V(J)` of
-`X`, both finite locally free over `S` along `f : X ⟶ S`. A morphism `S' ⟶ S` factors through
+`X`. When both subschemes are finite locally free over `S`, a morphism `S' ⟶ S` factors through
 its closed subscheme exactly when the inverse images of `V(I)` and `V(J)` in the base change
 `X ×_S S'` agree
 (`AlgebraicGeometry.Scheme.IdealSheafData.equalityLocus_le_ker_iff_of_isPullback`). It is the
@@ -186,6 +197,15 @@ theorem equalityLocus_eq_sup : equalityLocus f I J = incidenceLocus f I J ⊔ in
 /-- The equality locus is symmetric. -/
 theorem equalityLocus_comm : equalityLocus f I J = equalityLocus f J I := by
   rw [equalityLocus_eq_sup, equalityLocus_eq_sup, sup_comm]
+
+/-- The equality locus of `V(I)` with itself is all of `S`. -/
+@[simp]
+theorem equalityLocus_self : equalityLocus f I I = ⊥ := by
+  simp [equalityLocus_eq_sup]
+
+variable [IsFinite (I.subschemeι ≫ f)] [Flat (I.subschemeι ≫ f)]
+  [LocallyOfFinitePresentation (I.subschemeι ≫ f)] [IsFinite (J.subschemeι ≫ f)]
+  [Flat (J.subschemeι ≫ f)] [LocallyOfFinitePresentation (J.subschemeι ≫ f)]
 
 variable {f} in
 /-- **The universal property of the equality locus.** For a pullback square with `g : X' ⟶ X`
@@ -209,11 +229,6 @@ theorem equalityLocus_le_ker_iff {T : Scheme.{u}} (t : T ⟶ S) :
 theorem equalityLocus_eq_bot_iff : equalityLocus f I J = ⊥ ↔ I = J := by
   rw [equalityLocus_eq_sup, sup_eq_bot_iff, incidenceLocus_eq_bot_iff, incidenceLocus_eq_bot_iff,
     le_antisymm_iff]
-
-/-- The equality locus of `V(I)` with itself is all of `S`. -/
-@[simp]
-theorem equalityLocus_self : equalityLocus f I I = ⊥ :=
-  (equalityLocus_eq_bot_iff f I I).2 rfl
 
 /-- **The universal family of the equality locus.** Over the closed subscheme `Z` of
 `equalityLocus f I J`, the inverse images of `V(I)` and `V(J)` in `Z ×_S X` agree. -/
