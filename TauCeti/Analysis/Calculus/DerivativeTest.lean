@@ -16,6 +16,7 @@ public import Mathlib.LinearAlgebra.BilinearForm.Properties
 import Mathlib.Analysis.Calculus.Deriv.Shift
 import Mathlib.Analysis.Calculus.Deriv.Slope
 import Mathlib.Topology.Instances.Sign
+import TauCeti.Analysis.Calculus.Deriv.Slope
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Topology.Algebra.Module.BilinearForm
 
@@ -59,6 +60,8 @@ ForTauCeti formalization, with topology compatibility repairs by Riccardo Brasca
 * `TauCeti.eventually_lt_of_sign_deriv`: the strict first-derivative test.
 * `TauCeti.eventually_nhdsGT_lt_of_deriv_pos`: its right-hand half, for a function with positive
   derivative just to the right of `x₀`.
+* `TauCeti.eventually_nhdsGT_gt_of_derivWithin_derivWithin_neg`: one-sided strict second-derivative
+  test on a right-neighbourhood `s ∈ 𝓝[≥] t₀`.
 * `TauCeti.eventually_lt_of_deriv_deriv_pos`, `TauCeti.eventually_gt_of_deriv_deriv_neg`: the
   strict second-derivative tests.
 * `TauCeti.sign_deriv_eq_sign_sub`, `TauCeti.strictAntiOn_Iic_of_deriv_ne_zero`,
@@ -169,6 +172,46 @@ theorem eventually_nhdsGT_lt_of_deriv_pos {f : ℝ → ℝ} {x₀ : ℝ} (hc : C
       exact hsub hx
   filter_upwards [Ioo_mem_nhdsGT hb] with x hx
   exact hmono ⟨le_rfl, hb⟩ ⟨hx.1.le, hx.2⟩ hx.1
+
+/-- **One-sided strict second-derivative test on the right.** If `g : ℝ → ℝ` is differentiable
+within a right-neighbourhood `s ∈ 𝓝[≥] t₀` near `t₀` on `[t₀, ∞)`, has within-derivative `0` at
+`t₀`, and its within-derivative has negative within-derivative at `t₀`, then `g t < g t₀` just to
+the right of `t₀`. -/
+theorem eventually_nhdsGT_gt_of_derivWithin_derivWithin_neg {g : ℝ → ℝ} {s : Set ℝ} {t₀ d'' : ℝ}
+    (hs : s ∈ 𝓝[≥] t₀) (hgdiff : ∀ᶠ t in 𝓝[≥] t₀, DifferentiableWithinAt ℝ g s t)
+    (hg'0 : derivWithin g s t₀ = 0)
+    (hg'' : HasDerivWithinAt (derivWithin g s) d'' s t₀)
+    (hd'' : d'' < 0) :
+    ∀ᶠ t in 𝓝[>] t₀, g t < g t₀ := by
+  obtain ⟨b₀, hb₀, hb₀s⟩ := mem_nhdsGE_iff_exists_Ico_subset.1 hs
+  have hneg : ∀ᶠ t in 𝓝[>] t₀, derivWithin g s t < 0 := by
+    simpa [hg'0] using
+      (hg''.mono_of_mem_nhdsWithin
+        (nhdsWithin_mono t₀ Set.Ioi_subset_Ici_self hs)).eventually_lt_of_neg hd''
+  obtain ⟨b, hb, hsub⟩ := mem_nhdsGT_iff_exists_Ioo_subset.1
+    ((hneg.and ((nhdsWithin_mono t₀ Set.Ioi_subset_Ici_self) hgdiff)).and (Ioo_mem_nhdsGT hb₀))
+  let b' : ℝ := (t₀ + b) / 2
+  have hb'1 : t₀ < b' := by dsimp [b']; linarith [Set.mem_Ioi.mp hb]
+  have hb'2 : b' < b := by dsimp [b']; linarith [Set.mem_Ioi.mp hb]
+  have hIco_s : Set.Icc t₀ b' ⊆ s := fun t ht ↦ by
+    rcases ht.1.eq_or_lt with rfl | hlt
+    · exact hb₀s ⟨le_rfl, hb₀⟩
+    · exact hb₀s ⟨hlt.le, (hsub ⟨hlt, ht.2.trans_lt hb'2⟩).2.2⟩
+  have hcont : ContinuousOn g (Set.Icc t₀ b') := fun t ht ↦ by
+    rcases ht.1.eq_or_lt with rfl | hlt
+    · exact (hgdiff.self_of_nhdsWithin le_rfl).continuousWithinAt.mono hIco_s
+    · exact (hsub ⟨hlt, ht.2.trans_lt hb'2⟩).1.2.continuousWithinAt.mono hIco_s
+  have hderiv : ∀ t ∈ interior (Set.Icc t₀ b'),
+      HasDerivWithinAt g (derivWithin g s t) (interior (Set.Icc t₀ b')) t := fun t ht ↦ by
+    rw [interior_Icc] at ht ⊢
+    exact (hsub ⟨ht.1, ht.2.trans hb'2⟩).1.2.hasDerivWithinAt.mono
+      (Set.Ioo_subset_Icc_self.trans hIco_s)
+  have hneg' : ∀ t ∈ interior (Set.Icc t₀ b'), derivWithin g s t < 0 := fun t ht ↦ by
+    rw [interior_Icc] at ht
+    exact (hsub ⟨ht.1, ht.2.trans hb'2⟩).1.1
+  have hanti := strictAntiOn_of_hasDerivWithinAt_neg (convex_Icc t₀ b') hcont hderiv hneg'
+  filter_upwards [Ioo_mem_nhdsGT hb'1] with t ht
+  exact hanti ⟨le_rfl, hb'1.le⟩ ⟨ht.1.le, ht.2.le⟩ ht.1
 
 /-- **Strict first-derivative test.** If `f : ℝ → ℝ` is continuous at `x₀` and, near `x₀`, the
 derivative of `f` has the sign of `x - x₀`, then `x₀` is a strict local minimum of `f`:

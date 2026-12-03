@@ -43,7 +43,9 @@ interval up to its endpoints, so no extension of the geodesic beyond its interva
 * `TauCeti.Manifold.IsGeodesicCurveOn.contMDiffOn_of_le`: a geodesic of a `C^(n + 1)` metric on a
   `C^(n + 2)` manifold is `C^(n + 2)` on its parameter set, with
   `TauCeti.Manifold.IsGeodesicCurveOn.contMDiffOn_curveVelocityLiftWithin_of_le` the
-  `C^(n + 1)` regularity of its velocity lift.
+  `C^(n + 1)` regularity of its velocity lift and
+  `TauCeti.Manifold.IsGeodesicCurveOnFrom.contDiffAt_comp_zero` the induced `C^(n + 2)`
+  regularity of compositions `ρ ∘ γ` at `0`.
 * `TauCeti.Manifold.IsGeodesicCurveOn.contMDiffOn_infty`: **geodesics of a smooth metric are
   smooth**, with the pointwise form `TauCeti.Manifold.IsGeodesicCurveOn.contMDiffAt_infty` at
   interior parameters, the all-time form `TauCeti.Manifold.IsGeodesicCurve.contMDiff_infty` and
@@ -289,6 +291,21 @@ theorem IsGeodesicCurveOn.contMDiffOn_of_le
   have := contMDiffOn_succ_of_contMDiffOn_curveVelocityLiftWithin h.uniqueDiffOn
     h.mdifferentiableOn (by exact_mod_cast h.contMDiffOn_curveVelocityLiftWithin_of_le n hm hk)
   exact_mod_cast this
+
+/-- Along a geodesic starting at `p` on a neighbourhood of `0`, the composition `ρ ∘ γ` with a
+`C^(n + 2)` map at `p` is `C^(n + 2)` at `0`, for a `C^k` metric on a `C^m` manifold with
+`n + 2 ≤ m` and `n + 1 ≤ k`. -/
+theorem IsGeodesicCurveOnFrom.contDiffAt_comp_zero
+    [IsManifold I 2 M] [IsManifold I m M]
+    [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)]
+    [IsContMDiffRiemannianBundle I k E (fun x : M ↦ TangentSpace I x)]
+    {F' : Type*} [NormedAddCommGroup F'] [NormedSpace ℝ F'] {γ : ℝ → M} {s : Set ℝ} {p : M}
+    {v : TangentSpace I p} {ρ : M → F'} (n : ℕ) (hm : n + 2 ≤ m) (hk : n + 1 ≤ k)
+    (hρ : ContMDiffAt I 𝓘(ℝ, F') (n + 2) ρ p) (hγ : IsGeodesicCurveOnFrom I γ s p v)
+    (hs : s ∈ 𝓝 (0 : ℝ)) :
+    ContDiffAt ℝ (n + 2) (ρ ∘ γ) 0 := by
+  rw [← contMDiffAt_iff_contDiffAt]
+  exact (hγ.base_eq ▸ hρ).comp 0 ((hγ.isGeodesicCurveOn.contMDiffOn_of_le n hm hk).contMDiffAt hs)
 
 /-- **The velocity lift of a geodesic of a smooth metric is smooth** on its parameter set. -/
 theorem IsGeodesicCurveOn.contMDiffOn_curveVelocityLiftWithin_infty

@@ -156,6 +156,15 @@ theorem IsGeodesicCurveOnFrom.velocity_eq (h : IsGeodesicCurveOnFrom I γ s p v)
     cast (congrArg (TangentSpace I) h.base_eq) (curveVelocityWithin I γ s 0) = v :=
   eq_of_heq ((cast_heq _ _).trans h.velocity_heq)
 
+/-- A geodesic with initial data leaves with the prescribed velocity, transported to
+`TangentSpace I (γ 0)` along `TauCeti.Manifold.IsGeodesicCurveOnFrom.base_eq`. -/
+theorem IsGeodesicCurveOnFrom.curveVelocityWithin_eq (h : IsGeodesicCurveOnFrom I γ s p v) :
+    curveVelocityWithin I γ s 0 = h.base_eq ▸ v := by
+  have hb := h.base_eq
+  have hv := h.velocity_heq
+  subst hb
+  exact eq_of_heq hv
+
 /-- A geodesic with initial data `(p, v)` on a neighbourhood of `0` has `v` as its unrestricted
 velocity at `0`. -/
 theorem IsGeodesicCurveOnFrom.hasMFDerivAt_zero (h : IsGeodesicCurveOnFrom I γ s p v)
