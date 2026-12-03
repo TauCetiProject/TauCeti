@@ -35,15 +35,17 @@ through every point do have a ball, centred at the image of the point, as target
 
 * `TauCeti.Foliation.IsFoliationChart F φ`: the partial diffeomorphism `φ : M → P × Q` is a
   foliation chart of `F`.
+* `TauCeti.Foliation.plaque φ v`: the plaque of `φ` at the transverse coordinate `v`, the points
+  of the source of `φ` whose second coordinate is `v`.
 
 ## Main results
 
 * `TauCeti.Foliation.IsFoliationChart.sameLeaf_of_snd_eq`: two points of the domain of a
   foliation chart with the same transverse coordinate lie on the same leaf, so that every plaque
-  lies in one leaf.
+  lies in one leaf (`TauCeti.Foliation.IsFoliationChart.sameLeaf_of_mem_plaque`).
 * `TauCeti.Foliation.IsFoliationChart.snd_eq_of_mdifferentiableOn_of_tangent`: a curve tangent to
   `F` which stays in the domain of a foliation chart keeps a constant transverse coordinate, so it
-  stays in one plaque.
+  stays in one plaque (`TauCeti.Foliation.IsFoliationChart.mapsTo_plaque_of_tangent`).
 * `TauCeti.Foliation.exists_isFoliationChart_restrOpen`: a chart flattening `F` onto the horizontal
   subspace restricts to a foliation chart about any point of its domain.
 * `TauCeti.Foliation.exists_isFoliationChart`: on a finite-dimensional manifold with
@@ -80,7 +82,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 /-- The partial diffeomorphism `φ : M → P × Q` is a foliation chart of the foliation `F`: its target
 is a product `A ×ˢ B` with `A` convex, and at every point of its source its differential carries
 the tangent space of `F` onto the horizontal subspace `P × {0}`. The plaques of `φ` are the sets of
-points of its source with a given second coordinate. -/
+points of its source with a given second coordinate, see `plaque`. -/
 structure IsFoliationChart (F : Foliation I n M k)
     (φ : PartialDiffeomorph I 𝓘(ℝ, P × Q) M (P × Q) m) : Prop where
   /-- The target of the chart is a product of a convex horizontal factor with a transverse
@@ -91,6 +93,18 @@ structure IsFoliationChart (F : Foliation I n M k)
   map_mfderiv_distribution : ∀ y ∈ φ.source,
     (F.distribution y).map (mfderiv I 𝓘(ℝ, P × Q) φ y).toLinearMap =
       LinearMap.ker (LinearMap.snd ℝ P Q)
+
+/-- The plaque of `φ : M → P × Q` at the transverse coordinate `v`: the points of the source of
+`φ` whose second coordinate is `v`. For a foliation chart these are the slices `φ⁻¹(A × {v})`. -/
+def plaque (φ : PartialDiffeomorph I 𝓘(ℝ, P × Q) M (P × Q) m) (v : Q) : Set M :=
+  {y | y ∈ φ.source ∧ (φ y).2 = v}
+
+/-- A point lies in the plaque of `φ` at `v` when it lies in the source of `φ` and its second
+coordinate is `v`. -/
+@[simp]
+theorem mem_plaque {φ : PartialDiffeomorph I 𝓘(ℝ, P × Q) M (P × Q) m} {v : Q} {y : M} :
+    y ∈ plaque φ v ↔ y ∈ φ.source ∧ (φ y).2 = v :=
+  Iff.rfl
 
 namespace IsFoliationChart
 
@@ -104,20 +118,20 @@ theorem mfderiv_symm_apply_mem (hφ : F.IsFoliationChart φ) (hm : m ≠ 0) {w :
   obtain ⟨y, hy, rfl⟩ : ∃ y ∈ φ.source, φ y = w := ⟨φ.symm w, φ.map_target hw, φ.right_inv hw⟩
   have h := φ.map_mfderiv_eq_comap_mfderivWithin_symm hm F.distribution hy
   rw [hφ.map_mfderiv_distribution y hy, φ.symm.mfderivWithin_source (φ.map_source hy)] at h
-  have hv' : v ∈ LinearMap.ker (LinearMap.snd ℝ P Q) := hv
+  have hv' : v ∈ LinearMap.ker (LinearMap.snd ℝ P Q) := LinearMap.mem_ker.2 hv
   rw [h] at hv'
-  exact hv'
+  exact Submodule.mem_comap.1 hv'
 
 /-- **Plaques lie in leaves.** Two points of the domain of a foliation chart with the same
-transverse coordinate lie on the same leaf: they are joined by the preimage of the horizontal
-segment between their images, a curve tangent to the foliation. -/
+transverse coordinate lie on the same leaf. -/
 theorem sameLeaf_of_snd_eq (hφ : F.IsFoliationChart φ) (hm : 1 ≤ m) {y z : M}
     (hy : y ∈ φ.source) (hz : z ∈ φ.source) (h : (φ y).2 = (φ z).2) : F.SameLeaf y z := by
   have hm0 : m ≠ 0 := (zero_lt_one.trans_le hm).ne'
   obtain ⟨A, B, hA, htarget⟩ := hφ.exists_target_eq_prod
   have hyt : φ y ∈ A ×ˢ B := htarget ▸ φ.map_source hy
   have hzt : φ z ∈ A ×ˢ B := htarget ▸ φ.map_source hz
-  -- The horizontal segment from `φ y` to the point of the plaque of `φ y` above `(φ z).1`.
+  -- The points are joined by the preimage of a curve tangent to `F`: the horizontal segment from
+  -- `φ y` to the point of the plaque of `φ y` above `(φ z).1`.
   set c : ℝ → P × Q := fun t ↦ ((φ y).1 + t • ((φ z).1 - (φ y).1), (φ y).2) with hc_def
   have hc : ContDiff ℝ 1 c :=
     (contDiff_const.add (contDiff_id.smul contDiff_const)).prodMk contDiff_const
@@ -138,6 +152,12 @@ theorem sameLeaf_of_snd_eq (hφ : F.IsFoliationChart φ) (hm : 1 ≤ m) {y z : M
     exact hφ.mfderiv_symm_apply_mem hm0 (hcmaps ht) rfl
   · simp [hc_def, φ.left_inv hy]
   · simp [hc_def, h, φ.left_inv hz]
+
+/-- **Plaques lie in leaves.** Two points of the same plaque of a foliation chart lie on the same
+leaf. -/
+theorem sameLeaf_of_mem_plaque (hφ : F.IsFoliationChart φ) (hm : 1 ≤ m) {v : Q} {y z : M}
+    (hy : y ∈ plaque φ v) (hz : z ∈ plaque φ v) : F.SameLeaf y z :=
+  hφ.sameLeaf_of_snd_eq hm hy.1 hz.1 (hy.2.trans hz.2.symm)
 
 /-- **A leafwise path in a chart stays in one plaque.** A curve which is differentiable on a
 compact interval, tangent to the foliation there, and stays in the domain of a foliation chart has
@@ -162,10 +182,23 @@ theorem snd_eq_of_mdifferentiableOn_of_tangent (hφ : F.IsFoliationChart φ) (hm
     have hmem := Submodule.mem_map_of_mem (f := (mfderiv I 𝓘(ℝ, P × Q) φ (γ u)).toLinearMap)
       (htan u hu')
     rw [hφ.map_mfderiv_distribution _ (hsrc hu')] at hmem
-    exact hmem
+    -- The tangent space of `P × Q` is `P × Q`, on which `ContinuousLinearMap.snd` and
+    -- `LinearMap.snd` are both `Prod.snd`.
+    exact LinearMap.mem_ker.1 hmem
   · have hs' : s = a := le_antisymm (hab ▸ hs.2) hs.1
     have ht' : t = a := le_antisymm (hab ▸ ht.2) ht.1
     rw [hs', ht']
+
+/-- **A leafwise path in a chart stays in one plaque.** A curve which is differentiable on a
+compact interval `[a, b]`, tangent to the foliation there, and stays in the domain of a foliation
+chart maps `[a, b]` into the plaque of its starting point. -/
+theorem mapsTo_plaque_of_tangent (hφ : F.IsFoliationChart φ) (hm : m ≠ 0)
+    {γ : ℝ → M} {a b : ℝ} (hγ : MDifferentiableOn 𝓘(ℝ, ℝ) I γ (Icc a b))
+    (htan : ∀ u ∈ Icc a b, curveVelocityWithin I γ (Icc a b) u ∈ F.distribution (γ u))
+    (hsrc : MapsTo γ (Icc a b) φ.source) :
+    MapsTo γ (Icc a b) (plaque φ (φ (γ a)).2) := fun _ hs ↦
+  ⟨hsrc hs, hφ.snd_eq_of_mdifferentiableOn_of_tangent hm hγ htan hsrc hs
+    (left_mem_Icc.2 (hs.1.trans hs.2))⟩
 
 end IsFoliationChart
 
@@ -203,8 +236,9 @@ theorem exists_isFoliationChart_restrOpen (F : Foliation I n M k)
 
 /-- **Foliation charts exist.** On a manifold modelled on a finite-dimensional real space without
 boundary, every point `x` lies in the domain of a `C^m` foliation chart of a `C^n` foliation `F`
-of rank `k`, for `1 ≤ m ≤ n`, with values in any product `P × Q` of the leaf dimension `k` and of
-the dimension of the model; its target is a ball centred at the image of `x`. -/
+of rank `k`, for `1 ≤ m ≤ n`, with values in any product `P × Q` where `P` has the leaf dimension
+`k` and `P × Q` has the dimension of the model (so `Q` has the codimension); its target is a ball
+centred at the image of `x`. -/
 theorem exists_isFoliationChart [FiniteDimensional ℝ E] [I.Boundaryless] [FiniteDimensional ℝ P]
     [FiniteDimensional ℝ Q] (F : Foliation I n M k) {m : ℕ∞} (hm : 1 ≤ m) (hmn : (m : ℕ∞ω) ≤ n)
     (hP : finrank ℝ P = k) (hPQ : finrank ℝ P + finrank ℝ Q = finrank ℝ E) (x : M) :
@@ -221,10 +255,12 @@ theorem exists_isFoliationChart [FiniteDimensional ℝ E] [I.Boundaryless] [Fini
   -- A linear equivalence `L` carrying `W` onto the horizontal subspace of `P × Q`.
   obtain ⟨L₀, hL₀⟩ := W.exists_linearEquiv_map_eq_ker_snd (hW.trans hP.symm) hPQ
   let L : E ≃L[ℝ] P × Q := L₀.toContinuousLinearEquiv
+  have hLW : W.map (L : E →L[ℝ] P × Q).toLinearMap = LinearMap.ker (LinearMap.snd ℝ P Q) := by
+    rwa [← LinearEquiv.coe_toContinuousLinearEquiv L₀] at hL₀
   -- The flat chart followed by `L`, as a partial diffeomorphism to `P × Q`.
   let Φ₁ := e.toPartialDiffeomorphOfMemMaximalAtlas he
-  have hΦ₁ : (Φ₁.toPartialEquiv : M → E) = I ∘ e :=
-    OpenPartialHomeomorph.coe_toPartialDiffeomorphOfMemMaximalAtlas (I := I) e he
+  have hΦ₁ : (Φ₁ : M → E) = I ∘ e :=
+    funext (OpenPartialHomeomorph.toPartialDiffeomorphOfMemMaximalAtlas_apply (I := I) e he)
   let Φ := Φ₁.trans (L.toPartialDiffeomorph (n := m))
   have hΦsrc : Φ.source = e.source := by
     simp [Φ, Φ₁]
@@ -236,9 +272,10 @@ theorem exists_isFoliationChart [FiniteDimensional ℝ E] [I.Boundaryless] [Fini
   have hΦ (y : M) (hy : y ∈ Φ.source) :
       (F.distribution y).map (mfderiv I 𝓘(ℝ, P × Q) Φ y).toLinearMap =
         LinearMap.ker (LinearMap.snd ℝ P Q) := by
-    rw [PartialDiffeomorph.mfderiv_trans _ _ hm0 hy, hL, show ⇑Φ₁ = I ∘ e from hΦ₁]
+    rw [PartialDiffeomorph.mfderiv_trans _ _ hm0 hy, hL, hΦ₁]
+    -- The linear map underlying a composite of continuous linear maps is the composite.
     exact (Submodule.map_comp _ _ (F.distribution y)).trans
-      ((congrArg _ (hflat y (hΦsrc ▸ hy))).trans hL₀)
+      ((congrArg _ (hflat y (hΦsrc ▸ hy))).trans hLW)
   obtain ⟨φ, r, hφ, hxφ, hr, htarget, -⟩ :=
     exists_isFoliationChart_restrOpen F Φ hΦ (hΦsrc ▸ hxe)
   exact ⟨φ, r, hφ, hxφ, hr, htarget⟩
@@ -254,6 +291,7 @@ theorem isFoliationChart_ofSubmodule (S : Submodule ℝ E) [FiniteDimensional �
   map_mfderiv_distribution y _ := by
     rw [ofSubmodule_distribution, ContinuousLinearEquiv.coe_toPartialDiffeomorph,
       mfderiv_eq_fderiv, L.fderiv]
+    -- The tangent spaces of `E` and `P × Q` are `E` and `P × Q`, so this is `hL`.
     exact hL
 
 end Foliation

@@ -41,9 +41,9 @@ theorem map_ker_snd_prodEquivOfIsCompl (p q : Submodule R E) (h : IsCompl p q) :
   ext v
   simp
 
-/-- A subspace `p` of a finite-dimensional space `E` is carried onto the horizontal subspace
-`P × {0}`, the kernel of the second projection, by some linear equivalence `E ≃ P × Q`, as soon as
-`P` has the dimension of `p` and `P × Q` that of `E`. -/
+/-- A subspace `p` of a finite-dimensional space `V` is carried onto the horizontal subspace
+`P × {0}`, the kernel of the second projection, by some linear equivalence `V ≃ P × Q`, as soon as
+`P` has the dimension of `p` and `P × Q` that of `V`. -/
 theorem exists_linearEquiv_map_eq_ker_snd {K V P Q : Type*} [DivisionRing K] [AddCommGroup V]
     [Module K V] [FiniteDimensional K V] [AddCommGroup P] [Module K P] [FiniteDimensional K P]
     [AddCommGroup Q] [Module K Q] [FiniteDimensional K Q] (p : Submodule K V)
