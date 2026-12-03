@@ -42,6 +42,11 @@ points of `f`, on which `f` is a bijection with inverse `f^[m ! - 1]`
 used. Applied to a linear endomorphism of a finite module, this gives Hida's ordinary projector
 `lim U^{n!}`.
 
+The same argument applies to a single point `x` whose forward orbit is finite: if the orbit has at
+most `m` points and at most `k` points, then `f^[k] x` is fixed by `f^[m !]`
+(`Function.isPeriodicPt_factorial_iterate_of_card_le`). This is the form used for endomorphisms
+whose orbits are finite modulo each power of an ideal, although the quotients themselves are not.
+
 ## References
 
 * H. Hida, *Iwasawa modules attached to congruences of cusp forms*, Ann. Sci. École Norm. Sup.
@@ -176,5 +181,29 @@ theorem invOn_iterate_factorial_pred (hm : Nat.card α ≤ m) :
     exact isPeriodicPt_factorial_of_card_le hm hx
 
 end Finite
+
+section FiniteOrbit
+
+open Nat
+
+variable {α : Type*} {f : α → α} {x : α} {m k : ℕ}
+
+/-- If the forward orbit of `x` under `f` is finite, with at most `m` and at most `k` points, then
+`f^[k] x` is a periodic point of `f` fixed by `f^[m !]`. This is the factorial-iterate statement
+for a single orbit, without finiteness of the whole type. -/
+theorem isPeriodicPt_factorial_iterate_of_card_le (hfin : (Set.range fun j ↦ f^[j] x).Finite)
+    (hm : Nat.card (Set.range fun j ↦ f^[j] x) ≤ m)
+    (hk : Nat.card (Set.range fun j ↦ f^[j] x) ≤ k) : IsPeriodicPt f (m !) (f^[k] x) := by
+  have hO : Set.MapsTo f (Set.range fun j ↦ f^[j] x) (Set.range fun j ↦ f^[j] x) := by
+    rintro _ ⟨j, rfl⟩
+    exact ⟨j + 1, iterate_succ_apply' f j x⟩
+  have : Finite (Set.range fun j ↦ f^[j] x) := hfin.to_subtype
+  -- restrict `f` to the finite orbit and apply the finite-type statements there
+  have h := (isPeriodicPt_factorial_of_card_le hm
+    (iterate_mem_periodicPts_of_card_le (f := hO.restrict) hk ⟨x, 0, rfl⟩)).eq
+  rw [Subtype.ext_iff, hO.coe_iterate_restrict, hO.coe_iterate_restrict] at h
+  exact h
+
+end FiniteOrbit
 
 end Function
