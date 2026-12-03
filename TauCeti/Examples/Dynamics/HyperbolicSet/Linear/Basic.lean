@@ -23,7 +23,7 @@ public section
 
 noncomputable section
 
-open Function Set
+open Filter Function Set
 open scoped Manifold
 
 namespace TauCeti.Examples
@@ -61,6 +61,37 @@ theorem iterate_diagCLE_symm_apply (d : Fin 2 → ℝ) (hd : ∀ i, d i ≠ 0) (
   induction n with
   | zero => simp
   | succ n ih => simp [iterate_succ_apply', ih, pow_succ]; ring
+
+/-- The inverse of a diagonal automorphism of `ℝ²` is diagonal, with the inverse entries. -/
+theorem diagCLE_symm (d : Fin 2 → ℝ) (hd : ∀ i, d i ≠ 0) :
+    (diagCLE d hd).symm = diagCLE (fun i ↦ (d i)⁻¹) fun i ↦ inv_ne_zero (hd i) := by
+  ext x i
+  simp
+
+/-- On the axis where coordinate `i` vanishes, the iterates of a diagonal automorphism of `ℝ²`
+multiply by powers of the other diagonal entry `d j`. -/
+theorem iterate_diagCLE_eq_smul (d : Fin 2 → ℝ) (hd : ∀ i, d i ≠ 0) {i j : Fin 2} (hij : i ≠ j)
+    {w : EuclideanSpace ℝ (Fin 2)} (hw : w i = 0) (n : ℕ) :
+    (⇑(diagCLE d hd))^[n] w = d j ^ n • w := by
+  ext k
+  obtain rfl | rfl : k = i ∨ k = j := by omega
+  · simp [hw]
+  · simp
+
+/-- If `1 < |d i|` and `|d j| ≤ 1` for the other index `j`, the forward orbit of `w` under the
+diagonal automorphism `diagCLE d hd` is bounded exactly when the coordinate `w i` vanishes. -/
+theorem exists_bound_norm_iterate_diagCLE_iff (d : Fin 2 → ℝ) (hd : ∀ i, d i ≠ 0) {i j : Fin 2}
+    (hij : i ≠ j) (hi : 1 < |d i|) (hj : |d j| ≤ 1) (w : EuclideanSpace ℝ (Fin 2)) :
+    (∃ B : ℝ, ∀ n : ℕ, ‖(⇑(diagCLE d hd))^[n] w‖ ≤ B) ↔ w i = 0 := by
+  refine ⟨fun ⟨B, hB⟩ ↦ ?_, fun hw ↦ ⟨‖w‖, fun n ↦ ?_⟩⟩
+  · by_contra hw
+    obtain ⟨n, hn⟩ := ((tendsto_pow_atTop_atTop_of_one_lt hi).atTop_mul_const
+      (abs_pos.2 hw)).eventually (eventually_gt_atTop B) |>.exists
+    have h := (PiLp.norm_apply_le ((⇑(diagCLE d hd))^[n] w) i).trans (hB n)
+    rw [iterate_diagCLE_apply, Real.norm_eq_abs, abs_mul, abs_pow] at h
+    linarith
+  · rw [iterate_diagCLE_eq_smul d hd hij hw, norm_smul, norm_pow, Real.norm_eq_abs]
+    exact mul_le_of_le_one_left (norm_nonneg _) (pow_le_one₀ (abs_nonneg _) hj)
 
 theorem two_half_ne_zero : ∀ i, (![2, 1 / 2] : Fin 2 → ℝ) i ≠ 0 := by
   intro i; fin_cases i <;> norm_num
@@ -103,17 +134,9 @@ theorem isHyperbolicSet_diag_two_half :
   refine (diagCLE _ _).isHyperbolicSet_singleton_zero_toContDiffDiffeomorph isCompl_axisKer
     (map_diagCLE_axisKer _ _ 0) (map_diagCLE_axisKer _ _ 1) one_pos (r := 1 / 2) (by norm_num)
     (by norm_num) (fun n v hv ↦ le_of_eq ?_) (fun n v hv ↦ le_of_eq ?_)
-  · rw [mem_axisKer] at hv
-    have : (⇑(diagCLE ![2, 1 / 2] two_half_ne_zero))^[n] v = (1 / 2 : ℝ) ^ n • v := by
-      ext i
-      fin_cases i <;> simp [hv]
-    rw [this]
+  · rw [iterate_diagCLE_eq_smul _ _ zero_ne_one (mem_axisKer.1 hv)]
     simp [norm_smul]
-  · rw [mem_axisKer] at hv
-    have : (⇑(diagCLE ![2, 1 / 2] two_half_ne_zero).symm)^[n] v = (1 / 2 : ℝ) ^ n • v := by
-      ext i
-      fin_cases i <;> simp [hv]
-    rw [this]
+  · rw [diagCLE_symm, iterate_diagCLE_eq_smul _ _ one_ne_zero (mem_axisKer.1 hv)]
     simp [norm_smul]
 
 /-- For `diag(2, 1)` on `ℝ²` the fixed point `0` is not a hyperbolic set: the second
