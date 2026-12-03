@@ -13,6 +13,7 @@ import Mathlib.MeasureTheory.Constructions.BorelSpace.Metric
 import Mathlib.MeasureTheory.Measure.Prod
 import TauCeti.Analysis.ODE.Gronwall.IntegralCurve
 import TauCeti.Analysis.ODE.VariationalEquation
+import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.Topology.Order.ProjIcc
 
 /-!
@@ -198,7 +199,7 @@ theorem norm_sub_le_mul {V : ℝ} (hφ : IsFlowOn v φ a b) (hV : ∀ s ∈ Icc 
 
 section Measure
 
-open MeasureTheory
+open _root_.MeasureTheory
 
 variable {f : E → ℝ} {u w : ℝ → E → E} {V : ℝ}
 
@@ -271,9 +272,9 @@ theorem ofReal_integral_norm_mul_dist_le [SFinite μ] (hφ : IsFlowOn u φ a b)
     rw [← Measure.restrict_univ (μ := μ), Measure.prod_restrict]
     exact hc.aemeasurable (MeasurableSet.univ.prod measurableSet_Ioc)
   calc ENNReal.ofReal (∫ x, ‖f x‖ * dist (φ t x) (ψ t x) ∂μ)
-      = ∫⁻ x, ‖f x‖ₑ * ENNReal.ofReal (dist (φ t x) (ψ t x)) ∂μ := by
-        rw [ofReal_integral_eq_lintegral_ofReal hint (.of_forall fun _ ↦ by positivity)]
-        exact lintegral_congr fun x ↦ by rw [ENNReal.ofReal_mul (norm_nonneg _), ofReal_norm]
+      = ∫⁻ x, ‖f x‖ₑ * ENNReal.ofReal (dist (φ t x) (ψ t x)) ∂μ :=
+        MeasureTheory.ofReal_integral_norm_mul_eq_lintegral_eNorm_mul hint
+          (.of_forall fun _ ↦ dist_nonneg)
     _ ≤ ∫⁻ x, ‖f x‖ₑ * (∫⁻ s in Ioc a t, ‖g s x‖ₑ) ∂μ :=
         lintegral_mono fun x ↦ mul_le_mul_right (hpt x) _
     _ = ∫⁻ s in Ioc a t, ∫⁻ x, ‖f x‖ₑ * ‖g s x‖ₑ ∂μ := by

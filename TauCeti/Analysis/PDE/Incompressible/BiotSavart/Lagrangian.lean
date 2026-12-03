@@ -15,6 +15,7 @@ import TauCeti.Analysis.PDE.Incompressible.VolumePreservation
 import TauCeti.Analysis.SpecialFunctions.Log.PosLog
 import TauCeti.Dynamics.Flow.LogLipschitz
 import TauCeti.MeasureTheory.Function.EssSup
+import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.MeasureTheory.Integral.PosLog
 
 /-!
@@ -126,10 +127,11 @@ private lemma lintegral_enorm_mul_enorm_biotSavartKernel_sub_le {ω : E → ℝ}
   calc ∫⁻ z, ‖ω z‖ₑ * ‖o.biotSavartKernel (z - x) - o.biotSavartKernel (z - y)‖ₑ
       = ENNReal.ofReal
           (∫ z, ‖ω z‖ * ‖o.biotSavartKernel (x - z) - o.biotSavartKernel (y - z)‖) := by
-        rw [ofReal_integral_eq_lintegral_ofReal hint (.of_forall fun _ ↦ by positivity)]
+        rw [MeasureTheory.ofReal_integral_norm_mul_eq_lintegral_eNorm_mul hint
+          (.of_forall fun _ ↦ norm_nonneg _)]
         refine lintegral_congr fun z ↦ ?_
-        rw [ENNReal.ofReal_mul (norm_nonneg _), ofReal_norm, ofReal_norm, ← neg_sub x z,
-          ← neg_sub y z, biotSavartKernel_neg, biotSavartKernel_neg, neg_sub_neg, eNorm_sub_rev]
+        rw [← neg_sub z x, ← neg_sub z y]
+        simp only [ofReal_norm, biotSavartKernel_neg, neg_sub_neg, eNorm_sub_rev]
     _ ≤ ENNReal.ofReal (7 * (A + M) * (dist x y * (1 + log⁺ (dist x y)⁻¹))) :=
         ENNReal.ofReal_le_ofReal ((o.integral_norm_mul_norm_biotSavartKernel_sub_le hω hM x y).trans
           (mul_le_mul_of_nonneg_right (by linarith) hℓ))
@@ -192,15 +194,14 @@ private lemma lintegral_enorm_mul_edist_convolution_comp_le (hφ₁ : MeasurePre
         have hg : AEMeasurable (fun z ↦ ‖ω₂ z‖ₑ *
             ‖o.biotSavartKernel (z - φ₁ x) - o.biotSavartKernel (z - φ₂ x)‖ₑ) :=
           hω₂.aestronglyMeasurable.eNorm.mul (by fun_prop)
-        have hmap := lintegral_map' (μ := volume) (by rw [hφ₂.map_eq]; exact hg)
-          hφ₂.aemeasurable
-        rw [hφ₂.map_eq] at hmap
         calc ∫⁻ y, ‖ω₀ y‖ₑ *
               ‖o.biotSavartKernel (φ₂ y - φ₁ x) - o.biotSavartKernel (φ₂ y - φ₂ x)‖ₑ
             = ∫⁻ z, ‖ω₂ z‖ₑ *
                 ‖o.biotSavartKernel (z - φ₁ x) - o.biotSavartKernel (z - φ₂ x)‖ₑ := by
-              rw [hmap]
-              exact lintegral_congr_ae (h₂.mono fun y hy ↦ by dsimp only; rw [← hy]; rfl)
+              rw [← hφ₂.lintegral_comp' hg]
+              refine lintegral_congr_ae (h₂.mono fun y hy ↦ ?_)
+              simp only [Function.comp_apply] at hy
+              simp only [hy]
           _ ≤ _ := o.lintegral_enorm_mul_enorm_biotSavartKernel_sub_le hω₂ hA₂ hM₂ _ _
 
 /-- **The stability estimate at one time.** For two vorticities carried from `ω₀` by
@@ -271,9 +272,9 @@ theorem lintegral_enorm_mul_edist_convolution_biotSavartKernel_le (hφ₁ : Meas
   have hA0 : 0 ≤ A := (integral_nonneg fun _ ↦ norm_nonneg _).trans hA₀
   have hM0 : 0 ≤ M := nonneg_of_ae_abs_le hM₁
   have hC : 0 ≤ 7 * (A + M) := by positivity
-  have hDl : ∫⁻ x, ‖ω₀ x‖ₑ * ENNReal.ofReal (dist (φ₁ x) (φ₂ x)) = ENNReal.ofReal D := by
-    rw [ofReal_integral_eq_lintegral_ofReal hint (.of_forall fun _ ↦ by positivity)]
-    exact lintegral_congr fun x ↦ by rw [ENNReal.ofReal_mul (norm_nonneg _), ofReal_norm]
+  have hDl : ∫⁻ x, ‖ω₀ x‖ₑ * ENNReal.ofReal (dist (φ₁ x) (φ₂ x)) = ENNReal.ofReal D :=
+    (MeasureTheory.ofReal_integral_norm_mul_eq_lintegral_eNorm_mul hint
+      (.of_forall fun _ ↦ dist_nonneg)).symm
   have hJ := hω₀.lintegral_enorm_mul_ofReal_mul_one_add_posLog_inv_le
     (δ := fun x ↦ dist (φ₁ x) (φ₂ x)) hA₀ (by fun_prop) (fun _ ↦ dist_nonneg) hD₀ hDl
   calc _ ≤ 2 * ∫⁻ x, ‖ω₀ x‖ₑ * ENNReal.ofReal
@@ -462,10 +463,10 @@ theorem ae_eq_of_isFlowOn_convolution_biotSavartKernel
   -- Pull back along the area-preserving map `φ₁ t`.
   have hf : AEMeasurable fun z ↦ ‖ω₁ t z - ω₂ t z‖ₑ :=
     ((hω₁ t ht).sub (hω₂ t ht)).aestronglyMeasurable.eNorm
-  have hmap := lintegral_map' (μ := volume) (by rw [hmp.map_eq]; exact hf) hmp.aemeasurable
-  rw [hmp.map_eq, lintegral_congr_ae (f := fun x ↦ ‖ω₁ t (φ₁ t x) - ω₂ t (φ₁ t x)‖ₑ)
+  have hmap := hmp.lintegral_comp' hf
+  rw [lintegral_congr_ae (f := fun x ↦ ‖ω₁ t (φ₁ t x) - ω₂ t (φ₁ t x)‖ₑ)
     (g := fun _ ↦ 0) ?_, lintegral_zero] at hmap
-  · filter_upwards [(lintegral_eq_zero_iff' hf).1 hmap] with z hz
+  · filter_upwards [(lintegral_eq_zero_iff' hf).1 hmap.symm] with z hz
     exact sub_eq_zero.1 (eNorm_eq_zero.1 hz)
   filter_upwards [h₁ t ht, h₂'] with x hx₁ hx₂
   simp only [Function.comp_apply] at hx₁ hx₂

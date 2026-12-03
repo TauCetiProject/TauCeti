@@ -323,7 +323,9 @@ theorem MeasurePreserving.convolution_eq_integral_comp {f f₀ : G → E} {g : G
     (by rw [hφ.map_eq]; exact hf.convolution_integrand_snd L hg p)
   rw [hφ.map_eq] at hmap
   rw [convolution_def, hmap]
-  exact integral_congr_ae (h.mono fun x hx ↦ by dsimp only; rw [← hx]; rfl)
+  refine integral_congr_ae (h.mono fun x hx ↦ ?_)
+  simp only [Function.comp_apply] at hx
+  simp only [hx]
 
 end MeasurePreserving
 
