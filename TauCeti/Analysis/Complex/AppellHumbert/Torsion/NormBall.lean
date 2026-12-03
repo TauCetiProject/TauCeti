@@ -16,13 +16,16 @@ For an Appell–Humbert datum `D` on `L ⊆ V` and a valuation `v : Valuation �
 ball** `D.normBall v f` is the `v.valuationSubring`-module of theta functions `g ∈ D.thetaSpace`
 with `thetaNorm L v D.form g ≤ thetaNorm L v D.form f`.
 
-* `normBall`, `mem_normBall`, `twistedTranslate_mem_normBall`, `normBall_pow_le`: the theta norm
-  ball, dual-lattice translate stability, and submultiplicativity.
-* `thetaNorm_eq_of_le_of_nsmul_mem`: commensurable lattices (`L ≤ L₀`, `N • L₀ ≤ L`) induce the
-  same theta norm.
+* `normBall`, `mem_normBall`, `mem_normBall_self`, `twistedTranslate_mem_normBall`,
+  `normBall_pow_le`: the theta norm ball, dual-lattice translate stability, and
+  submultiplicativity.
 * `exists_smul_thetaNorm_eq`, `mem_of_mem_normBall`, `exists_eq_smul_normBall`: via Schur
   orthogonality, any `v.valuationSubring`-module containing all dual-lattice translates of `f`
   contains `D.normBall v f` (when `thetaNorm L v D.form f ≠ ⊤`).
+
+Dual-translate containment says that `D.normBall v f` is generated over `v.valuationSubring` by
+the dual-lattice translates of the single theta function `f`; this is the input for integral
+normal generation of theta functions under good reduction.
 
 ## Provenance
 
@@ -41,7 +44,8 @@ open scoped ENNReal NNReal Real
 namespace TauCeti.AppellHumbertData
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] {L : Submodule ℤ V}
 
-/-- The **theta norm ball** of `f` for `D` at `v`: theta functions of `D` with norm `≤ ‖f‖`. -/
+/-- The **theta norm ball** of `f` for `D` at `v`: theta functions `g` of `D` with
+`thetaNorm L v D.form g ≤ thetaNorm L v D.form f`. -/
 def normBall (D : AppellHumbertData L) (v : Valuation ℂ ℝ≥0) (f : V → ℂ) :
     Submodule v.valuationSubring (V → ℂ) where
   carrier := {g | g ∈ D.thetaSpace ∧ thetaNorm L v D.form g ≤ thetaNorm L v D.form f}
@@ -55,11 +59,17 @@ def normBall (D : AppellHumbertData L) (v : Valuation ℂ ℝ≥0) (f : V → �
 
 variable {D : AppellHumbertData L} {v : Valuation ℂ ℝ≥0} {f g : V → ℂ}
 
-/-- Membership in `D.normBall v f`: `g ∈ D.thetaSpace` with `thetaNorm L v D.form g ≤ ‖f‖`. -/
+/-- Membership in `D.normBall v f`: `g ∈ D.thetaSpace` with
+`thetaNorm L v D.form g ≤ thetaNorm L v D.form f`. -/
 @[simp]
 theorem mem_normBall :
     g ∈ D.normBall v f ↔ g ∈ D.thetaSpace ∧ thetaNorm L v D.form g ≤ thetaNorm L v D.form f :=
   Iff.rfl
+
+/-- A function lies in its own theta norm ball if and only if it is a theta function of `D`.
+Not `@[simp]`: `simp` already proves it from `mem_normBall`. -/
+theorem mem_normBall_self : f ∈ D.normBall v f ↔ f ∈ D.thetaSpace :=
+  ⟨And.left, fun hf ↦ ⟨hf, le_rfl⟩⟩
 
 /-- Twisted translation by a dual-lattice torsion point preserves `D.normBall v f`. -/
 theorem twistedTranslate_mem_normBall {w : L.torsionPoints}
@@ -78,27 +88,17 @@ theorem normBall_pow_le (n : ℕ) : (D.normBall v f) ^ n ≤ (n • D).normBall 
     rw [pow_succ, succ_nsmul, pow_succ]
     refine (mul_le_mul_left ih _).trans (Submodule.mul_le.mpr fun x hx y hy ↦
       ⟨mul_mem_thetaSpace_add hx.1 hy.1, ?_⟩)
-    rw [form_add, thetaNorm_le_iff]
-    refine fun t ↦ (le_of_eq (by simp [thetaSize_add_mul])).trans <|
-      (mul_le_mul' ((thetaSize_le_thetaNorm x t).trans hx.2)
-        ((thetaSize_le_thetaNorm y t).trans hy.2)).trans_eq (by
-          rw [← form_add, ← succ_nsmul D n, ← pow_succ]
-          simp only [form_nsmul, thetaNorm_nsmul_pow]; rw [pow_succ])
-
-/-- Commensurable lattices (`L ≤ L₀` with `N • L₀ ≤ L` for some `N ≠ 0`) have the same torsion
-points and hence induce the same theta norm. -/
-theorem thetaNorm_eq_of_le_of_nsmul_mem {L₀ : Submodule ℤ V} (h_le : L ≤ L₀) {N : ℕ} (hN : N ≠ 0)
-    (hN_le : ∀ x ∈ L₀, N • x ∈ L) (B : V →L[ℝ] V →L[ℂ] ℂ) (h : V → ℂ) :
-    thetaNorm L v B h = thetaNorm L₀ v B h := by
-  have hE : L.torsionPoints = L₀.torsionPoints := le_antisymm
-    (fun _ hx ↦ let ⟨m, hm, hmx⟩ := Submodule.mem_torsionPoints_iff.mp hx
-      Submodule.mem_torsionPoints_iff.mpr ⟨m, hm, h_le hmx⟩)
-    (fun _ hx ↦ let ⟨m, hm, hmx⟩ := Submodule.mem_torsionPoints_iff.mp hx
-      Submodule.mem_torsionPoints_iff.mpr ⟨N * m, mul_ne_zero hN hm, by
-        rw [mul_smul]; exact hN_le _ hmx⟩)
-  refine le_antisymm (thetaNorm_le_iff.mpr fun ⟨x, hx⟩ ↦ ?_) (thetaNorm_le_iff.mpr fun ⟨x, hx⟩ ↦ ?_)
-  · simpa only [thetaSize_apply] using thetaSize_le_thetaNorm (L := L₀) (B := B) h ⟨x, hE ▸ hx⟩
-  · simpa only [thetaSize_apply] using thetaSize_le_thetaNorm (L := L) (B := B) h ⟨x, hE.symm ▸ hx⟩
+    -- The norm of `f ^ (n + 1)` in degree `(n + 1) • D` is the product of the norms of the
+    -- factors `f ^ n` and `f`, while sizes of products are products of sizes.
+    have h_norm : thetaNorm L v (n • D + D).form (f ^ n * f) =
+        thetaNorm L v (n • D).form (f ^ n) * thetaNorm L v D.form f := by
+      rw [← succ_nsmul, ← pow_succ, form_nsmul, form_nsmul, thetaNorm_nsmul_pow,
+        thetaNorm_nsmul_pow, pow_succ]
+    rw [h_norm, form_add, thetaNorm_le_iff]
+    intro t
+    rw [thetaSize_add_mul, Pi.mul_apply, ENNReal.coe_mul]
+    exact mul_le_mul' ((thetaSize_le_thetaNorm x t).trans hx.2)
+      ((thetaSize_le_thetaNorm y t).trans hy.2)
 
 section FullLattice
 variable [FiniteDimensional ℂ V] [DiscreteTopology L] [IsZLattice ℝ L]
@@ -114,7 +114,7 @@ theorem exists_smul_thetaNorm_eq (hD : D.IsPositive) {N : ℕ} (hN : v N = 1)
     ∃ c : ℂ, ∃ x ∈ M, g = c • x ∧ thetaNorm L v D.form g = v c * thetaNorm L v D.form f := by
   rcases eq_or_ne g 0 with rfl | hg₀
   · exact ⟨0, 0, M.zero_mem, by simp, by simp⟩
-  have hN0 : N ≠ 0 := by rintro rfl; simp at hN
+  have hN0 : N ≠ 0 := Nat.cast_ne_zero.mp (v.ne_zero_iff.mp (hN ▸ one_ne_zero))
   have hN_unit : IsUnit (N : v.valuationSubring) := isUnit_iff_exists_inv.mpr
     ⟨⟨(N : ℂ)⁻¹, by simp [hN]⟩, Subtype.ext (mul_inv_cancel₀ (Nat.cast_ne_zero.mpr hN0))⟩
   obtain ⟨γ, hγ₀, h_scale⟩ := hD.exists_ne_zero_forall_mem_iff_forall_smul_mem
@@ -124,22 +124,22 @@ theorem exists_smul_thetaNorm_eq (hD : D.IsPositive) {N : ℕ} (hN : v N = 1)
   replace h_scale (K : Submodule v.valuationSubring (V → ℂ))
       (hK : ∀ a ∈ D.riemannForm.dualSubmodule L, ∀ x ∈ K, D.twistedTranslate a x ∈ K) :
       f ∈ K ↔ γ • g ∈ K := by simpa using h_scale K (by simpa using hK)
+  have h_tors := Submodule.le_torsionPoints_of_nsmul_mem hN0 hN_kills
   have h_ball (y : V → ℂ) : f ∈ D.normBall v y ↔ γ • g ∈ D.normBall v y :=
-    h_scale (D.normBall v y) fun a ha _ hx ↦ twistedTranslate_mem_normBall
-      (w := ⟨a, Submodule.mem_torsionPoints_iff.mpr ⟨N, hN0, hN_kills a ha⟩⟩) ha hx
+    h_scale (D.normBall v y) fun a ha _ hx ↦
+      twistedTranslate_mem_normBall (w := ⟨a, h_tors ha⟩) ha hx
   have h_norm : thetaNorm L v D.form f = v γ * thetaNorm L v D.form g := by
-    obtain ⟨hγg_th, hγg_le⟩ := (h_ball f).mp ⟨hf, le_rfl⟩
+    obtain ⟨hγg_th, hγg_le⟩ := (h_ball f).mp (mem_normBall_self.mpr hf)
     rw [← thetaNorm_smul]
-    exact le_antisymm ((h_ball (γ • g)).mpr ⟨hγg_th, le_rfl⟩).2 hγg_le
+    exact le_antisymm ((h_ball (γ • g)).mpr (mem_normBall_self.mpr hγg_th)).2 hγg_le
   set K : Submodule v.valuationSubring (V → ℂ) := ⨅ b ∈ D.riemannForm.dualSubmodule L,
     M.comap ((D.twistedTranslate b).restrictScalars v.valuationSubring)
   have hK_stable : ∀ a ∈ D.riemannForm.dualSubmodule L, ∀ x ∈ K, D.twistedTranslate a x ∈ K := by
     intro a ha x hx
     simp only [K, mem_iInf, mem_comap, LinearMap.coe_restrictScalars] at hx ⊢
     refine fun b hb ↦ D.twistedTranslate_twistedTranslate b a x ▸ M.smul_mem ⟨_,
-      (valuation_exp_neg_pi_mul_I_riemannForm_eq_one (v := v) D
-        ⟨b, Submodule.mem_torsionPoints_iff.mpr ⟨N, hN0, hN_kills b hb⟩⟩
-        ⟨a, Submodule.mem_torsionPoints_iff.mpr ⟨N, hN0, hN_kills a ha⟩⟩).le⟩
+      (valuation_exp_neg_pi_mul_I_riemannForm_eq_one (v := v) D ⟨b, h_tors hb⟩
+        ⟨a, h_tors ha⟩).le⟩
       (hx (b + a) (add_mem hb ha))
   have h_in_M : γ • g ∈ M := by
     have hK := (h_scale K hK_stable).mp (by simpa [K] using h_shift)
@@ -166,15 +166,19 @@ theorem mem_of_mem_normBall (hD : D.IsPositive) {N : ℕ} (hN : v N = 1)
   exact M.smul_mem ⟨c, ENNReal.coe_le_one_iff.mp <|
     (ENNReal.mul_le_mul_iff_left hf_pos hf_top).mp (by simpa [h_norm] using hg.2)⟩ hx
 
-/-- Every `g ∈ D.thetaSpace` is `c • y` for `y ∈ D.normBall v f` with matching theta norm. -/
+/-- Under the hypotheses of `exists_smul_thetaNorm_eq` (`D` positive on a full lattice, `v N = 1`,
+`N` mapping `L^⊥` into `L`, and `f ≠ 0` in `D.thetaSpace`), every `g ∈ D.thetaSpace` is `c • y`
+for some `y ∈ D.normBall v f` and `c : ℂ` with
+`thetaNorm L v D.form g = v c * thetaNorm L v D.form f`. -/
 theorem exists_eq_smul_normBall (hD : D.IsPositive) {N : ℕ} (hN : v N = 1)
     (hN_kills : ∀ a ∈ D.riemannForm.dualSubmodule L, N • a ∈ L) (hf : f ∈ D.thetaSpace)
     (hf₀ : f ≠ 0) (hg : g ∈ D.thetaSpace) :
     ∃ c : ℂ, ∃ y ∈ D.normBall v f, g = c • y ∧
       thetaNorm L v D.form g = v c * thetaNorm L v D.form f :=
+  have hN0 : N ≠ 0 := Nat.cast_ne_zero.mp (v.ne_zero_iff.mp (hN ▸ one_ne_zero))
   exists_smul_thetaNorm_eq hD hN hN_kills hf hf₀ hg fun u hu ↦ twistedTranslate_mem_normBall
-    (w := ⟨u, Submodule.mem_torsionPoints_iff.mpr ⟨N, by rintro rfl; simp at hN, hN_kills u hu⟩⟩)
-    hu ⟨hf, le_rfl⟩
+    (w := ⟨u, Submodule.le_torsionPoints_of_nsmul_mem hN0 hN_kills hu⟩) hu
+    (mem_normBall_self.mpr hf)
 
 end FullLattice
 end TauCeti.AppellHumbertData
