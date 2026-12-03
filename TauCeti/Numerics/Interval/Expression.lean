@@ -9,6 +9,7 @@ public import Mathlib.Data.List.Nodup
 public import Mathlib.Order.Interval.Basic
 public import Mathlib.Topology.Algebra.Ring.Real
 public import Mathlib.Topology.Order.Compact
+public import TauCeti.Topology.ContinuousOn.Image2
 
 /-!
 # Natural interval extensions of real expressions
@@ -202,13 +203,7 @@ theorem enclosure_eq_image_of_nodup (e : IntervalExpr ι) (X : ι → NonemptyIn
   classical
   apply Set.Subset.antisymm _ (Set.image_subset_iff.mpr fun _ hx ↦ e.eval_mem_enclosure hx)
   induction e with
-  | var i =>
-    intro z hz
-    refine ⟨Function.update (fun j ↦ (X j).fst) i z, mem_box.mpr ?_, by simp⟩
-    intro j
-    by_cases hj : j = i
-    · subst j; simpa using hz
-    · simpa only [Function.update_of_ne hj] using mem_box.mp (fst_mem_box X) j
+  | var i => exact Set.subset_eval_image_pi ⟨_, fst_mem_box X⟩ i
   | const c =>
     rintro z (rfl : z = c)
     exact ⟨fun i ↦ (X i).fst, fst_mem_box X, rfl⟩
@@ -221,50 +216,40 @@ theorem enclosure_eq_image_of_nodup (e : IntervalExpr ι) (X : ι → NonemptyIn
 /-- An admissible natural extension is compact. -/
 theorem Admissible.isCompact_enclosure {e : IntervalExpr ι} {X : ι → NonemptyInterval ℝ}
     (h : e.Admissible X) : IsCompact (e.enclosure X) := by
-  have image2_compact {s t : Set ℝ} (op : ℝ → ℝ → ℝ)
-      (hs : IsCompact s) (ht : IsCompact t)
-      (hop : ContinuousOn (Function.uncurry op) (s ×ˢ t)) :
-      IsCompact (Set.image2 op s t) := by
-    rw [← Set.image_prod]
-    exact (hs.prod ht).image_of_continuousOn hop
   induction e with
   | var i => simpa only [enclosure, NonemptyInterval.coe_def] using
       (isCompact_Icc : IsCompact (Set.Icc (X i).fst (X i).snd))
   | const c => exact isCompact_singleton
   | add a b ha hb => exact (ha h.1).add (hb h.2)
   | sub a b ha hb =>
-    exact image2_compact _ (ha h.1) (hb h.2) (continuous_fst.sub continuous_snd).continuousOn
+    exact (ha h.1).image2_of_continuousOn (hb h.2)
+      (continuous_fst.sub continuous_snd).continuousOn
   | mul a b ha hb => exact (ha h.1).mul (hb h.2)
   | div a b ha hb =>
-    exact image2_compact _ (ha h.1) (hb h.2.1)
-      (continuous_fst.continuousOn.div continuous_snd.continuousOn
-        fun p hp hz ↦ h.2.2 (hz ▸ hp.2))
+    exact (ha h.1).image2_of_continuousOn (hb h.2.1)
+      (continuousOn_div.mono fun p hp hz ↦ h.2.2 (hz ▸ hp.2))
   | unary f dom a ha =>
     exact (ha h.1).image_of_continuousOn (h.2.2.mono h.2.1)
 
 /-- An admissible natural extension is nonempty and connected. -/
 theorem Admissible.isConnected_enclosure {e : IntervalExpr ι} {X : ι → NonemptyInterval ℝ}
     (h : e.Admissible X) : IsConnected (e.enclosure X) := by
-  have image2_connected {s t : Set ℝ} (op : ℝ → ℝ → ℝ)
-      (hs : IsConnected s) (ht : IsConnected t)
-      (hop : ContinuousOn (Function.uncurry op) (s ×ˢ t)) :
-      IsConnected (Set.image2 op s t) := by
-    rw [← Set.image_prod]
-    exact (hs.prod ht).image _ hop
   induction e with
   | var i => simpa only [enclosure, NonemptyInterval.coe_def] using
       isConnected_Icc (X i).fst_le_snd
   | const c => exact isConnected_singleton
   | add a b ha hb =>
-    exact image2_connected _ (ha h.1) (hb h.2) (continuous_fst.add continuous_snd).continuousOn
+    exact (ha h.1).image2_of_continuousOn (hb h.2)
+      (continuous_fst.add continuous_snd).continuousOn
   | sub a b ha hb =>
-    exact image2_connected _ (ha h.1) (hb h.2) (continuous_fst.sub continuous_snd).continuousOn
+    exact (ha h.1).image2_of_continuousOn (hb h.2)
+      (continuous_fst.sub continuous_snd).continuousOn
   | mul a b ha hb =>
-    exact image2_connected _ (ha h.1) (hb h.2) (continuous_fst.mul continuous_snd).continuousOn
+    exact (ha h.1).image2_of_continuousOn (hb h.2)
+      (continuous_fst.mul continuous_snd).continuousOn
   | div a b ha hb =>
-    exact image2_connected _ (ha h.1) (hb h.2.1)
-      (continuous_fst.continuousOn.div continuous_snd.continuousOn
-        fun p hp hz ↦ h.2.2 (hz ▸ hp.2))
+    exact (ha h.1).image2_of_continuousOn (hb h.2.1)
+      (continuousOn_div.mono fun p hp hz ↦ h.2.2 (hz ▸ hp.2))
   | unary f dom a ha => exact (ha h.1).image f (h.2.2.mono h.2.1)
 
 /-- Under admissibility, the natural extension is a nonempty compact real interval. -/
