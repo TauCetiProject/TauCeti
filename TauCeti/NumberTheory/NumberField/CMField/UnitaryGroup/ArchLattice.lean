@@ -59,12 +59,8 @@ theorem firstMinimum_le_norm_of_mem_archLattice {z : EuclideanSpace ℂ (ι × I
 
 /-- The image of the rational lattice in archimedean coordinates is discrete. -/
 instance discreteTopology_archLattice : DiscreteTopology V.archLattice := by
-  refine discreteTopology_iff_isOpen_singleton_zero.mpr
-    ((Metric.isOpen_singleton_iff).2 ⟨V.firstMinimum, V.firstMinimum_pos, fun z hz ↦ ?_⟩)
-  by_contra h
-  have hz₀ : (z : EuclideanSpace ℂ (ι × InfinitePlace E)) ≠ 0 := fun he ↦ h (Subtype.ext he)
-  exact (V.firstMinimum_le_norm_of_mem_archLattice z.property hz₀).not_gt
-    (by simpa [dist_zero_right] using hz)
+  refine DiscreteTopology.of_forall_le_norm V.firstMinimum_pos fun z hz ↦ ?_
+  exact V.firstMinimum_le_norm_of_mem_archLattice z.property fun h ↦ hz (Subtype.ext h)
 
 /-- Archimedean coordinates identify the rational and Euclidean lattices as integer modules. -/
 def archLatticeEquiv : V.lattice ≃ₗ[ℤ] V.archLattice :=
