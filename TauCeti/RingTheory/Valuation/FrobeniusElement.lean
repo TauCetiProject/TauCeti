@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Valuation.ValuationSubring
+import TauCeti.RingTheory.Valuation.Basic
 
 /-!
 # Maps raising residues to the `q`-th power
@@ -22,6 +23,9 @@ of a Galois group at a place with finite residue field is the standard example.
 * `Valuation.exists_le_one_and_residue_eq_pow`: such a map preserves the valuation ring and raises
   residues to the `q`-th power.
 * `Valuation.one_lt_map_of_one_lt`: such a ring endomorphism keeps a pole a pole.
+* `TauCeti.eq_pow_of_valuation_sub_pow_lt_one`: a ring automorphism satisfying the Frobenius
+  congruence on a valuation subring `A` acts as `ζ ↦ ζ ^ q` on `m`-th roots of unity when
+  `A.valuation m = 1`.
 
 ## References
 
@@ -74,3 +78,18 @@ theorem one_lt_map_of_one_lt {R : Type*} [FunLike R L L] [RingHomClass R L L] (h
   rwa [map_inv₀, map_inv₀, inv_lt_one₀ (v.pos_iff.mpr hx0)] at h'
 
 end Valuation
+
+namespace TauCeti
+
+/-- If `σ : Ω ≃+* Ω` satisfies the Frobenius congruence `A.valuation (σ x - x ^ q) < 1` on a
+valuation subring `A` and `A.valuation m = 1`, then `σ ζ = ζ ^ q` for every `m`-th root of unity
+`ζ`. -/
+theorem eq_pow_of_valuation_sub_pow_lt_one {Ω : Type*} [Field Ω] {A : ValuationSubring Ω}
+    {σ : Ω ≃+* Ω} {m q : ℕ} {ζ : Ω} (hm : A.valuation m = 1) (hζ : ζ ^ m = 1)
+    (hfrob : ∀ x ∈ A, A.valuation (σ x - x ^ q) < 1) : σ ζ = ζ ^ q := by
+  have hm0 : m ≠ 0 := by rintro rfl; simp at hm
+  exact A.valuation.eq_of_pow_eq_one_of_sub_lt_one (by rw [← map_pow, hζ, map_one])
+    (by rw [pow_right_comm, hζ, one_pow]) hm
+    (hfrob ζ ((A.valuation_le_one_iff _).1 (A.valuation.map_eq_one_of_pow_eq_one hm0 hζ).le))
+
+end TauCeti

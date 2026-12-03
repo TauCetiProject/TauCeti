@@ -131,6 +131,29 @@ theorem eq_one_of_pow_eq_one_of_sub_one_lt_one [NoZeroDivisors R] {z : R} {m : �
     map_neg, hm] at hlt
   exact hlt.false
 
+/-- **Two roots of unity congruent modulo the maximal ideal are equal when their order is a unit
+for `v`.** In a commutative ring without zero divisors, if `x ^ m = 1`, `y ^ m = 1`, `v m = 1`,
+and `v (x - y) < 1`, then `x = y`. -/
+theorem eq_of_pow_eq_one_of_sub_lt_one {R : Type*} [CommRing R] [NoZeroDivisors R]
+    (v : Valuation R Γ₀) {x y : R} {m : ℕ} (hx : x ^ m = 1) (hy : y ^ m = 1) (hm : v m = 1)
+    (h : v (x - y) < 1) : x = y := by
+  have hm0 : m ≠ 0 := by
+    rintro rfl
+    simp only [Nat.cast_zero, map_zero] at hm
+    exact (zero_le.trans_lt h).ne hm
+  have hyy' : y * y ^ (m - 1) = 1 := by
+    rw [← pow_succ', Nat.sub_add_cancel (Nat.pos_of_ne_zero hm0), hy]
+  have hxy' : (x * y ^ (m - 1)) ^ m = 1 := by
+    rw [mul_pow, hx, one_mul, ← pow_mul, mul_comm, pow_mul, hy, one_pow]
+  have hlt : v (x * y ^ (m - 1) - 1) < 1 := by
+    rw [← hyy', ← sub_mul, map_mul, map_pow, v.map_eq_one_of_pow_eq_one hm0 hy, one_pow, mul_one]
+    exact h
+  have h1 : x * y ^ (m - 1) = 1 := v.eq_one_of_pow_eq_one_of_sub_one_lt_one hxy' hm hlt
+  calc
+    x = x * (y ^ (m - 1) * y) := by rw [mul_comm (y ^ (m - 1)), hyy', mul_one]
+    _ = (x * y ^ (m - 1)) * y := (mul_assoc _ _ _).symm
+    _ = y := by rw [h1, one_mul]
+
 end Valuation
 
 namespace Valuation
@@ -150,18 +173,6 @@ theorem map_div_sub_one_lt_one {x y : K} (hx : v (x - 1) < 1) (hy : v (y - 1) < 
     v (x / y - 1) < 1 := by
   rw [div_eq_mul_inv]
   exact v.map_mul_sub_one_lt_one hx (v.map_inv_sub_one_lt_one hy)
-
-/-- **Two roots of unity congruent modulo the maximal ideal are equal when their order is a unit
-for `v`.** If `x ^ m = 1`, `y ^ m = 1`, `v m = 1`, and `v (x - y) < 1`, then `x = y`. -/
-theorem eq_of_pow_eq_one_of_sub_lt_one {F : Type*} [Field F] (v : Valuation F Γ₀) {x y : F}
-    {m : ℕ} (hx : x ^ m = 1) (hy : y ^ m = 1) (hm : v m = 1) (h : v (x - y) < 1) : x = y := by
-  have hm0 : m ≠ 0 := by rintro rfl; simp at hm
-  have hy0 : y ≠ 0 := by rintro rfl; simp [zero_pow hm0] at hy
-  have hdiv : v (x / y - 1) < 1 := by
-    rw [div_sub_one hy0, map_div₀, v.map_eq_one_of_pow_eq_one hm0 hy, div_one]
-    exact h
-  exact (div_eq_one_iff_eq hy0).1 <| v.eq_one_of_pow_eq_one_of_sub_one_lt_one
-    (by rw [div_pow, hx, hy, div_one]) hm hdiv
 
 end Valuation
 

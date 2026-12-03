@@ -8,7 +8,7 @@ module
 public import Mathlib.NumberTheory.Cyclotomic.CyclotomicCharacter
 public import Mathlib.RingTheory.Valuation.ValuationSubring
 import TauCeti.NumberTheory.Cyclotomic.CyclotomicCharacter
-import TauCeti.RingTheory.Valuation.Basic
+import TauCeti.RingTheory.Valuation.FrobeniusElement
 
 /-!
 # Cyclotomic characters at Frobenius lifts and inertia of a valuation subring
@@ -19,15 +19,16 @@ subring `A` of a field `Ω`, as well as the inertia specialization `q = 1`.
 
 ## Main results
 
-* `TauCeti.eq_pow_of_valuation_sub_pow_lt_one`: a Frobenius lift acts as `ζ ↦ ζ ^ q` on `m`-th
-  roots of unity when `A.valuation m = 1`.
 * `TauCeti.coe_modularCyclotomicCharacter_eq_of_valuation_sub_pow_lt_one`,
   `TauCeti.modularCyclotomicCharacter_eq_one_of_valuation_sub_lt_one`,
   `TauCeti.mem_ker_modularCyclotomicCharacter_iff_of_valuation_sub_pow_lt_one`: values and kernel
   of `modularCyclotomicCharacter` at Frobenius lifts and inertia elements when `A.valuation n = 1`.
-* `TauCeti.coe_cyclotomicCharacter_eq_of_valuation_sub_pow_lt_one`,
-  `TauCeti.cyclotomicCharacter_eq_one_of_valuation_sub_lt_one`: values of the `l`-adic
-  `cyclotomicCharacter` at Frobenius lifts and inertia elements when `A.valuation l = 1`.
+* `TauCeti.coe_cyclotomicCharacter_eq_of_valuation_sub_pow_lt_one`: value of the `l`-adic
+  `cyclotomicCharacter` at a Frobenius lift when `A.valuation l = 1` and `Ω` contains primitive
+  `l ^ i`-th roots of unity for every `i`.
+* `TauCeti.cyclotomicCharacter_eq_one_of_valuation_sub_lt_one`: triviality of the `l`-adic
+  `cyclotomicCharacter` on inertia elements when `A.valuation l = 1` (requiring no roots-of-unity
+  assumption on `Ω`).
 
 ## Attribution
 
@@ -46,16 +47,6 @@ public section
 namespace TauCeti
 
 variable {Ω : Type*} [Field Ω] {A : ValuationSubring Ω} {σ : Ω ≃+* Ω}
-
-/-- If `σ : Ω ≃+* Ω` satisfies the Frobenius congruence `A.valuation (σ x - x ^ q) < 1` on a
-valuation subring `A` and `A.valuation m = 1`, then `σ ζ = ζ ^ q` for every `m`-th root of unity
-`ζ`. -/
-theorem eq_pow_of_valuation_sub_pow_lt_one {m q : ℕ} {ζ : Ω} (hm : A.valuation m = 1)
-    (hζ : ζ ^ m = 1) (hfrob : ∀ x ∈ A, A.valuation (σ x - x ^ q) < 1) : σ ζ = ζ ^ q := by
-  have hm0 : m ≠ 0 := by rintro rfl; simp at hm
-  exact A.valuation.eq_of_pow_eq_one_of_sub_lt_one (by rw [← map_pow, hζ, map_one])
-    (by rw [pow_right_comm, hζ, one_pow]) hm
-    (hfrob ζ ((A.valuation_le_one_iff _).1 (A.valuation.map_eq_one_of_pow_eq_one hm0 hζ).le))
 
 /-- If `σ : Ω ≃+* Ω` satisfies the Frobenius congruence `A.valuation (σ x - x ^ q) < 1` on a
 valuation subring `A` and `A.valuation n = 1`, then `modularCyclotomicCharacter Ω hn σ = q`. -/
@@ -89,8 +80,9 @@ theorem mem_ker_modularCyclotomicCharacter_iff_of_valuation_sub_pow_lt_one {n q 
     coe_modularCyclotomicCharacter_eq_of_valuation_sub_pow_lt_one hn hAn hfrob,
     ← Nat.cast_one, ZMod.natCast_eq_natCast_iff]
 
-/-- If `σ : Ω ≃+* Ω` satisfies `A.valuation (σ x - x ^ q) < 1` on `A` and `A.valuation l = 1` for
-a prime `l`, then the `l`-adic cyclotomic character takes the value `q` at `σ`. -/
+/-- If `σ : Ω ≃+* Ω` satisfies `A.valuation (σ x - x ^ q) < 1` on `A`, `A.valuation l = 1` for a
+prime `l`, and `Ω` contains primitive `l ^ i`-th roots of unity for every `i`, then the `l`-adic
+cyclotomic character takes the value `q` at `σ`. -/
 theorem coe_cyclotomicCharacter_eq_of_valuation_sub_pow_lt_one {l q : ℕ} [Fact l.Prime]
     [∀ i, HasEnoughRootsOfUnity Ω (l ^ i)] (hAl : A.valuation l = 1)
     (hfrob : ∀ x ∈ A, A.valuation (σ x - x ^ q) < 1) :
@@ -99,7 +91,8 @@ theorem coe_cyclotomicCharacter_eq_of_valuation_sub_pow_lt_one {l q : ℕ} [Fact
     eq_pow_of_valuation_sub_pow_lt_one (by rw [Nat.cast_pow, map_pow, hAl, one_pow]) hζ hfrob
 
 /-- An automorphism acting trivially modulo the maximal ideal of `A` lies in the kernel of the
-`l`-adic cyclotomic character whenever `A.valuation l = 1`. -/
+`l`-adic cyclotomic character whenever `A.valuation l = 1` (requiring no roots-of-unity assumption
+on `Ω`). -/
 theorem cyclotomicCharacter_eq_one_of_valuation_sub_lt_one {l : ℕ} [Fact l.Prime]
     (hAl : A.valuation l = 1) (hinertia : ∀ x ∈ A, A.valuation (σ x - x) < 1) :
     cyclotomicCharacter Ω l σ = 1 := by
