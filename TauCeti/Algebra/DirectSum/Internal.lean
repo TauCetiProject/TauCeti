@@ -9,6 +9,7 @@ public import Mathlib.Algebra.DirectSum.Decomposition
 public import Mathlib.Algebra.GradedMulAction
 public import Mathlib.LinearAlgebra.Basis.Basic
 public import Mathlib.LinearAlgebra.Pi
+public import Mathlib.Order.SupIndep
 import TauCeti.LinearAlgebra.Submodule.Independent
 
 /-!
@@ -88,6 +89,15 @@ one fiber form a basis of their span (`Module.Basis.spanImageFiber`).
 -/
 
 public section
+
+/-- A finite family of submodules is an internal direct sum exactly when it is
+supremum-independent and its supremum is the whole module. -/
+theorem _root_.Finset.isInternal_iff_supIndep_and_sup_eq_top {A M : Type*} [Ring A]
+    [AddCommGroup M] [Module A M] {ι : Type*} (s : Finset ι) [DecidableEq ↥s]
+    (f : ι → Submodule A M) :
+    DirectSum.IsInternal (f ∘ (Subtype.val : s → ι)) ↔ s.SupIndep f ∧ s.sup f = ⊤ := by
+  simp only [DirectSum.isInternal_submodule_iff_iSupIndep_and_iSup_eq_top,
+    iSupIndep_comp_coe_iff_supIndep, Finset.sup_eq_iSup, iSup_subtype, Function.comp_apply]
 
 open scoped DirectSum
 
