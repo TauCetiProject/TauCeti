@@ -59,17 +59,19 @@ instance : Fact (Irreducible (X ^ 3 - C (3 : ℚ))) := by
 /-- The cubic field obtained by adjoining a cube root of three to ℚ. -/
 abbrev K := AdjoinRoot (X ^ 3 - C (3 : ℚ))
 
-private abbrev root : K := AdjoinRoot.root (X ^ 3 - C (3 : ℚ))
-
 /-- The cube root of three as an algebraic integer. -/
 def theta : 𝓞 K :=
-  ⟨root, X ^ 3 - C (3 : ℤ), monic_X_pow_sub_C _ (by decide), by
-    simp [root, root_X_pow_sub_C_pow]⟩
+  ⟨AdjoinRoot.root (X ^ 3 - C (3 : ℚ)), X ^ 3 - C (3 : ℤ), monic_X_pow_sub_C _ (by decide),
+    by simp [root_X_pow_sub_C_pow]⟩
+
+/-- In the cubic field, the algebraic integer θ is the distinguished root of the defining cubic. -/
+@[simp] theorem coe_theta : (theta : K) = AdjoinRoot.root (X ^ 3 - C (3 : ℚ)) := (rfl)
 
 /-- The distinguished algebraic integer satisfies its defining equation. -/
 @[simp] theorem theta_cube : theta ^ 3 = 3 := by
-  apply Subtype.ext
-  exact (show root ^ 3 = 3 by simp [root, root_X_pow_sub_C_pow])
+  apply RingOfIntegers.ext
+  simp only [map_pow, coe_theta, root_X_pow_sub_C_pow,
+    RingOfIntegers.coe_eq_algebraMap (3 : 𝓞 K), map_ofNat]
 
 private abbrev basis := AdjoinRoot.powerBasis
   (Fact.out : Irreducible (X ^ 3 - C (3 : ℚ))).ne_zero
@@ -86,13 +88,13 @@ private theorem generator_val : generator.val = theta := rfl
 /-- The minimal polynomial of the distinguished algebraic integer over ℤ. -/
 @[simp] theorem minpoly_theta : minpoly ℤ theta = X ^ 3 - C 3 := by
   apply Polynomial.map_injective _ (algebraMap ℤ ℚ).injective_int
-  rw [← RingOfIntegers.minpoly_rat_coe]
+  rw [← RingOfIntegers.minpoly_rat_coe, coe_theta]
   exact (AdjoinRoot.minpoly_root (Fact.out : Irreducible (X ^ 3 - C (3 : ℚ))).ne_zero).trans
     (by rw [(monic_X_pow_sub_C (3 : ℚ) (by decide : 3 ≠ 0)).leadingCoeff]; simp [C_ofNat])
 
 private theorem discr_minpoly : (minpoly ℤ theta).discr = -243 := by
   rw [minpoly_theta, Polynomial.discr_X_pow_sub_C]
-  decide
+  norm_num
 
 private theorem three_not_dvd_index : ¬ 3 ∣ generator.index := by
   apply generator.not_dvd_index_of_forall_eq_one_or_not_dvd_map
@@ -106,11 +108,10 @@ private theorem three_not_dvd_index : ¬ 3 ∣ generator.index := by
 
 private theorem index_eq_one : generator.index = 1 := by
   have h := generator.discr_minpoly_eq_index_sq_mul_discr
-  rw [generator_val, discr_minpoly] at h
-  have hd : (generator.index : ℤ) ∣ -(243 : ℤ) :=
-    ⟨generator.index * discr K, by rw [h]; ring⟩
-  have hd' : generator.index ∣ 3 ^ 5 :=
-    Int.natCast_dvd_natCast.mp ((dvd_neg.mp hd) : (generator.index : ℤ) ∣ (243 : ℤ))
+  rw [generator_val, discr_minpoly, sq, mul_assoc] at h
+  have hd : (generator.index : ℤ) ∣ (243 : ℤ) := dvd_neg.mp ⟨_, h⟩
+  have hd' : generator.index ∣ 243 := by exact_mod_cast hd
+  rw [show (243 : ℕ) = 3 ^ 5 by norm_num] at hd'
   exact Nat.eq_one_of_dvd_coprimes
     ((Nat.prime_three.coprime_iff_not_dvd.mpr three_not_dvd_index).symm.pow_right 5) dvd_rfl hd'
 
