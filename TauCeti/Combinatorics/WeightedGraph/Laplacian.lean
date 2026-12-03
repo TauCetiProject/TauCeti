@@ -42,8 +42,10 @@ on an arbitrary vertex type; the degree and the Laplacians require `[Fintype V]`
   `f ⬝ᵥ L g = ½ ∑ᵢ ∑ⱼ Wᵢⱼ (fᵢ - fⱼ)(gᵢ - gⱼ)` for a symmetric weight matrix.
 * `TauCeti.WeightedGraph.dotProduct_laplacian_mulVec_self`: the quadratic form is half the
   weighted sum of squared differences.
-* `TauCeti.WeightedGraph.posSemidef_laplacian`: symmetric weights with nonnegative off-diagonal
-  entries give a positive semidefinite Laplacian.
+* `TauCeti.WeightedGraph.posSemidef_laplacian_of_nonneg_offDiag`: symmetric weights with
+  nonnegative off-diagonal entries give a positive semidefinite Laplacian.
+* `TauCeti.WeightedGraph.posSemidef_laplacian`: the Laplacian of a weighted graph is positive
+  semidefinite.
 * `TauCeti.WeightedGraph.randomWalkLaplacian_eq_one_sub`: `L_rw = I - D⁻¹ W` when every degree
   is nonzero.
 * `SimpleGraph.isWeightedGraph_adjMatrix`, `SimpleGraph.degree_adjMatrix`: the adjacency matrix
@@ -161,7 +163,7 @@ theorem isSymm_laplacian {W : Matrix V V ℝ} (hW : W.IsSymm) : (laplacian W).Is
   (isSymm_diagonal _).sub hW
 
 /-- **Green's identity**: for a symmetric weight matrix, the Laplacian pairing of two functions is
-half the weighted sum of the products of their differences for symmetric weights,
+half the weighted sum of the products of their differences,
 `f ⬝ᵥ L g = ½ ∑ᵢ ∑ⱼ Wᵢⱼ (fᵢ - fⱼ)(gᵢ - gⱼ)`. In particular the quadratic form `f ⬝ᵥ L f` is half
 the weighted sum of the squared differences. -/
 theorem dotProduct_laplacian_mulVec {W : Matrix V V ℝ} (hW : W.IsSymm) (f g : V → ℝ) :
