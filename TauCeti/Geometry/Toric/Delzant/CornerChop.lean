@@ -336,6 +336,15 @@ private theorem lt_apply_of_sum_le
 
 end Coordinates
 
+/-- A point on every facet through a smooth vertex `v` of a presentation in an integral lattice is
+`v`: the normals of these facets form a basis. -/
+theorem IsSmoothVertex.eq_of_forall_apply_eq (hi : IsIntegralLattice i) {v : StrongDual ℝ V}
+    (hv : IsSmoothVertex i u c v) (hs : (s : Set ι) = activeSet (facetPairing i u) c v)
+    (h : ∀ j ∈ s, x (i (u j)) = c j) : x = v := by
+  classical
+  obtain ⟨_, -, hx⟩ := hv.exists_coord hi hs
+  exact TauCeti.Toric.eq_of_forall_apply_eq hx h
+
 /-- **The small simplex at a smooth vertex.** Let `v` be a smooth vertex of the polyhedron
 `Δ = {x | c j ≤ ⟨x, u j⟩}` in an integral lattice, at which the facets indexed by `s` meet. Then for
 every sufficiently small `ε`, the simplex `{y j ≥ 0, ∑ j, y j ≤ ε}` in the coordinates
@@ -373,7 +382,7 @@ theorem IsSmoothVertex.eventually_forall_lt_apply [Finite ι] (hi : IsIntegralLa
 section Vertices
 
 /-- Off the new facet, the constraints active on the chopped polytope are the old ones. -/
-private theorem activeSet_cornerChop_of_none_notMem
+theorem activeSet_cornerChop_of_none_notMem
     (hnone : none ∉
       activeSet (facetPairing i (cornerChopNormal u s)) (cornerChopSupport c s ε) x) :
     activeSet (facetPairing i (cornerChopNormal u s)) (cornerChopSupport c s ε) x =
@@ -784,7 +793,7 @@ section Simplex
 variable {n : ℕ} {a : ℝ}
 
 /-- The corner `0` of the standard simplex is where its coordinate facets meet. -/
-private theorem coe_map_some_eq_activeSet_simplex_zero (ha : a ≠ 0) :
+theorem coe_map_some_eq_activeSet_simplex_zero (ha : a ≠ 0) :
     ((Finset.univ.map .some : Finset (Option (Fin n))) : Set (Option (Fin n))) =
       activeSet (facetPairing ((Int.castAddHom ℝ).compLeft (Fin n)) (simplexNormal (Fin n)))
         (simplexSupport a) 0 := by
@@ -795,7 +804,7 @@ private theorem coe_map_some_eq_activeSet_simplex_zero (ha : a ≠ 0) :
 
 /-- Up to the depth `a`, the slanted facet of the simplex of size `a` stays inactive on the
 simplex `{0 ≤ x(eₖ), ∑ k, x(eₖ) ≤ ε}` at the corner `0`. -/
-private theorem lt_apply_simplex_of_sum_le {ε : ℝ} (hεa : ε < a) (x : StrongDual ℝ (Fin n → ℝ))
+theorem lt_apply_simplex_of_sum_le {ε : ℝ} (hεa : ε < a) (x : StrongDual ℝ (Fin n → ℝ))
     (hxs : ∀ j ∈ (Finset.univ.map .some : Finset (Option (Fin n))),
       simplexSupport a j ≤ x ((Int.castAddHom ℝ).compLeft (Fin n) (simplexNormal (Fin n) j)))
     (hxε : ∑ j ∈ (Finset.univ.map .some : Finset (Option (Fin n))),
