@@ -44,6 +44,8 @@ velocity field: the time derivative of `φ_t⁻¹ x` is carried by `dφ_t` to `-
 * `TauCeti.Diffeotopy.velocity_eq_eulerianField`: comparison with the Eulerian field of an
   extension of the diffeotopy to all times.
 * `TauCeti.Diffeotopy.velocity_refl`: the constant diffeotopy has zero velocity.
+* `TauCeti.Diffeotopy.velocity_eq_zero_of_forall_apply_eq`: the velocity field vanishes at the
+  points the motion fixes.
 * `TauCeti.Diffeotopy.mfderiv_timeSlice_mfderiv_cylinderMap_symm`: the velocity of the inverse
   diffeotopy, `dφ_t (∂ₜ (φ_t⁻¹ x)) = -X_t x`.
 * `TauCeti.Diffeotopy.velocity_trans`: the product velocity identity `X_(ψ φ) = X_ψ + (ψ_t)_* X_φ`.
@@ -130,6 +132,19 @@ theorem velocity_refl (t : I) : (refl J n M).velocity t = 0 := by
   -- The spatial component of `(0, ∂ₜ)` is `0`. The tangent space of the product is `E × ℝ¹` only
   -- up to unfolding `TangentSpace`, so `ContinuousLinearMap.coe_fst'` does not rewrite here and
   -- the projection is computed by `rfl`.
+  rfl
+
+/-- **The velocity field vanishes where nothing moves.** If the motion fixes a point `x` at every
+time, then the velocity field vanishes at `x` at every time. -/
+theorem velocity_eq_zero_of_forall_apply_eq (hn : 1 ≤ n) {x : M} (h : ∀ s, Φ (s, x) = x)
+    (t : I) : Φ.velocity t x = 0 := by
+  have htraj : (fun s : I ↦ Φ.cylinderMap (x, s)) = fun _ ↦ x :=
+    funext fun s ↦ by rw [cylinderMap_apply, h]
+  rw [velocity_def, Φ.symm_apply_eq_self_iff.2 (h t)]
+  refine (mfderiv_prod_eq_add_apply (Φ.contMDiff_cylinderMap.mdifferentiableAt
+    (zero_lt_one.trans_le (by exact_mod_cast hn)).ne')).trans ?_
+  refine ((congrArg (· + _) (map_zero _)).trans (zero_add _)).trans ?_
+  rw [htraj, mfderiv_const]
   rfl
 
 /-- **The velocity of the inverse diffeotopy.** Differentiating `φ_t (φ_t⁻¹ x) = x` in time, the
