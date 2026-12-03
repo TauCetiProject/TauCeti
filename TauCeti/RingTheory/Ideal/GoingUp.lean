@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors, Taylor Dupuy, Thomas Tucker, Zhuoran Wang
 module
 
 public import Mathlib.RingTheory.Ideal.GoingUp
+import Mathlib.RingTheory.AdjoinRoot
+import TauCeti.RingTheory.Jacobson.Basic
 
 /-!
 # Lying over along an integral ring homomorphism
@@ -25,6 +27,9 @@ a field whenever that closure is local.
 
 Incomparability over the zero ideal: an ideal of a `P`-algebra `B` lying over the zero ideal of `P`
 is minimal as soon as it contains a minimal prime `p` with `B ⧸ p` algebraic over `P`.
+Separately, along an integral algebra a prime lying over a prime minimal over an ideal `I` is
+minimal over the extension of `I`. Lying over the zero ideal of a domain gives a domain quotient
+of an injective integral algebra that is still injective, the usual reduction to domains.
 
 ## Main results
 
@@ -40,8 +45,15 @@ is minimal as soon as it contains a minimal prime `p` with `B ⧸ p` algebraic o
   rings, the radical of the extended maximal ideal is the maximal ideal of the target.
 * `Ideal.map_le_jacobson_of_isIntegral`: along an integral algebra, the extension of an ideal in
   the Jacobson radical of an ideal `K` lies in the Jacobson radical of any ideal `J` above `K`.
+* `Ideal.map_le_ringJacobson_of_isIntegral`: along an integral algebra, not necessarily
+  commutative, the extension of an ideal in the Jacobson radical of the source lies in the Jacobson
+  radical of the target.
 * `Ideal.mem_minimalPrimes_of_under_eq_bot_of_isAlgebraic_quotient`: an ideal over the zero ideal
   is minimal when it contains a minimal prime with algebraic quotient.
+* `Ideal.mem_minimalPrimes_map_of_liesOver`: along an integral algebra, a prime over a prime
+  minimal over `I` is minimal over `I S`.
+* `Ideal.exists_isPrime_algebraMap_quotient_injective`: an injective integral algebra over a
+  domain has a prime lying over the zero ideal.
 
 ## References
 
@@ -93,6 +105,28 @@ theorem map_le_jacobson_of_isIntegral [Algebra S T] [Algebra.IsIntegral S T] {I 
   le_sInf fun M ⟨hJM, _⟩ ↦ map_le_iff_le_comap.mpr <| hI.trans <|
     sInf_le ⟨hKJ.trans (comap_mono hJM), IsMaximal.under S M⟩
 
+/-- Along an integral algebra `S → B`, not necessarily commutative, the extension of an ideal in
+the Jacobson radical of `S` lies in the Jacobson radical of `B`. For `x` in the ideal and `y ∈ B`,
+the element `1 + y x` is the image of a unit of the commutative integral `S`-algebra
+`S[X] ⧸ (p)`, where `p` is a monic polynomial killing `y`; there `x` lies in the Jacobson radical by
+`map_le_jacobson_of_isIntegral`. -/
+theorem map_le_ringJacobson_of_isIntegral {B : Type*} [Ring B] [Algebra S B]
+    [Algebra.IsIntegral S B] {I : Ideal S} (hI : I ≤ Ring.jacobson S) :
+    I.map (algebraMap S B) ≤ Ring.jacobson B := by
+  refine map_le_iff_le_comap.mpr fun x hx ↦
+    TauCeti.Ring.mem_jacobson_iff_isUnit_one_add_mul_left.mpr fun y ↦ ?_
+  obtain ⟨p, hp, hpy⟩ := Algebra.IsIntegral.isIntegral (R := S) y
+  have := hp.finite_adjoinRoot
+  let f : AdjoinRoot p →ₐ[S] B := Quotient.liftₐ _ (Polynomial.aeval y) fun q hq ↦ by
+    obtain ⟨r, rfl⟩ := mem_span_singleton'.mp hq
+    rw [map_mul, Polynomial.aeval_def (R := S) y p, hpy, mul_zero]
+  have hxJ : algebraMap S (AdjoinRoot p) x ∈ Ring.jacobson (AdjoinRoot p) :=
+    jacobson_bot (R := AdjoinRoot p) ▸ map_le_jacobson_of_isIntegral bot_le
+      (hI.trans_eq jacobson_bot.symm) (mem_map_of_mem _ hx)
+  have hfy : f (AdjoinRoot.root p) = y := Polynomial.aeval_X y
+  have := (TauCeti.Ring.mem_jacobson_iff_isUnit_one_add_mul_left.mp hxJ (AdjoinRoot.root p)).map f
+  rwa [map_add, map_one, map_mul, AlgHom.commutes, hfy] at this
+
 /-- Along an integral algebra over a local ring, every maximal ideal contracts to the maximal
 ideal. -/
 theorem comap_eq_maximalIdeal_of_isIntegral {R : Type*} [CommRing R] [IsLocalRing R]
@@ -129,6 +163,32 @@ theorem mem_minimalPrimes_of_under_eq_bot_of_isAlgebraic_quotient {P B : Type*} 
   have hd0 : Quotient.mk p d ≠ 0 := by rwa [ne_eq, Quotient.eq_zero_iff_mem]
   exact under_ne_bot_of_algebraic_mem hd0 (mem_map_of_mem _ hd)
     (Algebra.IsAlgebraic.isAlgebraic _) hq'
+
+/-- **Primes over a minimal prime are minimal.** Along an integral algebra `R → S`, a prime `Q` of
+`S` lying over a prime `P` minimal over an ideal `I` of `R` is minimal over `I S`. -/
+theorem mem_minimalPrimes_map_of_liesOver {R S : Type*} [CommRing R] [CommRing S] [Algebra R S]
+    [Algebra.IsIntegral R S] {I P : Ideal R} (hP : P ∈ I.minimalPrimes) (Q : Ideal S) [Q.IsPrime]
+    [Q.LiesOver P] : Q ∈ (I.map (algebraMap R S)).minimalPrimes := by
+  -- A prime between `I S` and `Q` contracts to a prime between `I` and `P`, hence to `P`, and `Q`
+  -- is minimal over `P S` by incomparability.
+  obtain rfl := Q.over_def P
+  refine ⟨⟨‹_›, map_le_of_le_comap hP.1.2⟩, fun Q' hQ' hQ'Q ↦ ?_⟩
+  have : Q'.IsPrime := hQ'.1
+  have hle : Q.under R ≤ Q'.under R :=
+    hP.2 ⟨comap_isPrime _ Q', le_comap_of_map_le hQ'.2⟩ (comap_mono hQ'Q)
+  exact (IsIntegral.mem_minimalPrimes_map_under Q).2 ⟨this, map_le_of_le_comap hle⟩ hQ'Q
+
+/-- An integral algebra `S` over a domain `R` with injective structure map has a prime `q` lying
+over the zero ideal: the domain `S ⧸ q` is still an `R`-algebra with injective structure map. -/
+theorem exists_isPrime_algebraMap_quotient_injective {R S : Type*} [CommRing R] [IsDomain R]
+    [CommRing S] [Algebra R S] [Algebra.IsIntegral R S] (h : Function.Injective (algebraMap R S)) :
+    ∃ q : Ideal S, q.IsPrime ∧ Function.Injective (algebraMap R (S ⧸ q)) := by
+  have : FaithfulSMul R S := (faithfulSMul_iff_algebraMap_injective R S).2 h
+  obtain ⟨q, -, hq, hqR⟩ := exists_ideal_over_prime_of_isIntegral (⊥ : Ideal R) (⊥ : Ideal S)
+    (under_bot R S).le
+  refine ⟨q, hq, (injective_iff_map_eq_zero _).2 fun a ha ↦ ?_⟩
+  rw [← Quotient.mk_algebraMap, Quotient.eq_zero_iff_mem, ← mem_under, hqR] at ha
+  exact mem_bot.1 ha
 
 end Ideal
 

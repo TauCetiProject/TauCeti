@@ -5,12 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.Pointwise.Set.Scalar
 public import Mathlib.Data.Matrix.Basic
 public import Mathlib.LinearAlgebra.Matrix.DotProduct
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import Mathlib.LinearAlgebra.Pi
 public import Mathlib.LinearAlgebra.Span.Basic
 import Mathlib.Algebra.BigOperators.Fin
+import Mathlib.Algebra.Ring.GeomSum
 import TauCeti.Algebra.Algebra.Basic
 import TauCeti.Algebra.Group.Hom.Defs
 import TauCeti.LinearAlgebra.Span.Basic
@@ -42,6 +44,9 @@ For a matrix `Q` and a multiplicative map `σ`, the pairing `(σ ∘ x) ⬝ᵥ (
 `σ c * c` along a line. When `σ` is also additive, such as a ring endomorphism, this pairing is
 the `σ`-sesquilinear form of `Q`.
 
+Since `1 - Aᵏ = (1 - A) (1 + A + ⋯ + Aᵏ⁻¹)`, the image of `1 - Aᵏ` lies in the image of `1 - A`, so
+every power of `A` acts trivially on the quotient `Rⁿ / (1 - A) Rⁿ`.
+
 Casting the entries of an integer matrix and of an integer vector into a ring commutes with both
 matrix-vector and vector-matrix multiplication.
 
@@ -64,6 +69,8 @@ A `2 × 2` matrix acts linearly on pairs `K × K` by `Matrix.toLinProd` via
   vector in two multiplications.
 * `Matrix.mulVec_apply_eq_mul_of_forall_ne_eq_zero`: if row `i` of `A` vanishes off the diagonal,
   then `(A *ᵥ v) i = A i i * v i`.
+* `Matrix.image_diagonal_mulVec_univ_pi`: a diagonal matrix scales each factor of a product set
+  by the corresponding diagonal entry.
 * `Matrix.mulVec_comp_of_submatrix_eq`: multiplying an `e₂`-invariant vector by an
   `(e₁, e₂)`-invariant matrix yields an `e₁`-invariant vector.
 * `Matrix.diagonal_const_sub_mulVec_eq_zero_iff`: `(a - A) v = 0` for a constant diagonal `a`
@@ -84,6 +91,9 @@ A `2 × 2` matrix acts linearly on pairs `K × K` by `Matrix.toLinProd` via
 * `Matrix.comp_smul_dotProduct_mulVec_smul`: `h(c v, c v) = σ c * c * h(v, v)`.
 * `Matrix.forall_mem_sup_span_singleton_mulVec_eq_self`: if `A` fixes `S` and `x`, then `A` fixes
   `S ⊔ (R ∙ x)`.
+* `Matrix.range_mulVecLin_one_sub_pow_le`: `(1 - Aᵏ) Rⁿ ⊆ (1 - A) Rⁿ`.
+* `Matrix.mk_pow_mulVec_quotient_range_one_sub` and `Matrix.mk_mulVec_quotient_range_one_sub`:
+  the powers of `A` act trivially on `Rⁿ / (1 - A) Rⁿ`.
 * `Matrix.map_intCast_mulVec` and `Matrix.map_intCast_vecMul`: casting integer entries commutes
   with matrix-vector and vector-matrix multiplication.
 * `Matrix.toLinProd_apply`: explicit coordinate formula for `Matrix.toLinProd M q`.
@@ -93,7 +103,7 @@ A `2 × 2` matrix acts linearly on pairs `K × K` by `Matrix.toLinProd` via
 
 public section
 
-open scoped Matrix
+open scoped Matrix Pointwise
 
 namespace Matrix
 
@@ -122,6 +132,14 @@ theorem mulVec_comp_of_submatrix_eq {M : Matrix m n R} {e₁ : m → m} {e₂ : 
     (M *ᵥ v) ∘ e₁ = M *ᵥ v := by
   conv_rhs => rw [← hM, ← hv]
   rw [submatrix_mulVec_equiv, Function.comp_assoc, Equiv.self_comp_symm, Function.comp_id]
+
+/-- The image of a Cartesian product under a diagonal matrix is the product of the scaled sets. -/
+theorem image_diagonal_mulVec_univ_pi [DecidableEq n] (d : n → R) (s : n → Set R) :
+    (diagonal d).mulVec '' Set.univ.pi s = Set.univ.pi fun i ↦ d i • s i := by
+  have hdiag : (diagonal d).mulVec = Pi.map fun i (y : R) ↦ d i • y :=
+    funext fun _ ↦ funext fun _ ↦ mulVec_diagonal ..
+  rw [hdiag, Set.piMap_image_univ_pi]
+  simp only [Set.image_smul]
 
 end NonUnitalNonAssocSemiring
 
@@ -185,6 +203,36 @@ theorem forall_mem_sup_span_singleton_mulVec_eq_self {R : Type*} [CommSemiring R
     (hx : A *ᵥ x = x) : ∀ s ∈ S ⊔ (R ∙ x), A *ᵥ s = s :=
   S.forall_mem_sup_span_singleton hS hx fun _ _ _ h₁ h₂ ↦ by simp [mulVec_add, mulVec_smul, h₁, h₂]
 
+section QuotientRangeOneSub
+
+variable [DecidableEq n] {R : Type*} [CommRing R]
+
+/-- Since `1 - Aᵏ = (1 - A) (1 + A + ⋯ + Aᵏ⁻¹)`, the submodule `(1 - Aᵏ) Rⁿ` lies in
+`(1 - A) Rⁿ`. -/
+theorem range_mulVecLin_one_sub_pow_le (A : Matrix n n R) (k : ℕ) :
+    LinearMap.range (1 - A ^ k).mulVecLin ≤ LinearMap.range (1 - A).mulVecLin := by
+  rw [← mul_neg_geom_sum, mulVecLin_mul]
+  exact LinearMap.range_comp_le_range _ _
+
+/-- The powers of `A` act trivially on `Rⁿ / (1 - A) Rⁿ`: `Aʲ v - v ∈ (1 - A) Rⁿ`. -/
+@[simp]
+theorem mk_pow_mulVec_quotient_range_one_sub (A : Matrix n n R) (j : ℕ) (v : n → R) :
+    (QuotientAddGroup.mk (A ^ j *ᵥ v) :
+        (n → R) ⧸ (LinearMap.range (1 - A).mulVecLin).toAddSubgroup) = QuotientAddGroup.mk v := by
+  rw [QuotientAddGroup.eq, neg_add_eq_sub, Submodule.mem_toAddSubgroup]
+  -- `v - Aʲ v = (1 - Aʲ) v` lies in `(1 - Aʲ) Rⁿ ⊆ (1 - A) Rⁿ`.
+  refine range_mulVecLin_one_sub_pow_le A j ⟨v, ?_⟩
+  rw [mulVecLin_apply, sub_mulVec, one_mulVec]
+
+/-- `A` acts trivially on `Rⁿ / (1 - A) Rⁿ`: `A v - v ∈ (1 - A) Rⁿ`. -/
+@[simp]
+theorem mk_mulVec_quotient_range_one_sub (A : Matrix n n R) (v : n → R) :
+    (QuotientAddGroup.mk (A *ᵥ v) :
+        (n → R) ⧸ (LinearMap.range (1 - A).mulVecLin).toAddSubgroup) = QuotientAddGroup.mk v := by
+  simpa using mk_pow_mulVec_quotient_range_one_sub A 1 v
+
+end QuotientRangeOneSub
+
 section IntCast
 
 variable {R : Type*} [NonAssocRing R]
@@ -195,6 +243,13 @@ theorem map_intCast_mulVec (A : Matrix m n ℤ) (v : n → ℤ) :
     A.map (Int.cast : ℤ → R) *ᵥ (fun j => (v j : R)) = fun i => ((A *ᵥ v) i : R) :=
   -- `RingHom.map_mulVec` for `Int.castRingHom R`, whose coercion is `Int.cast`.
   funext fun i => ((Int.castRingHom R).map_mulVec A v i).symm
+
+/-- Casting an integer matrix entrywise commutes with matrix-vector multiplication on vectors
+`fun j ↦ v j * p` with integer `v`: the result is `fun i ↦ (A v) i * p`. -/
+theorem map_intCast_mulVec_mul_const {R : Type*} [Ring R] (A : Matrix m n ℤ) (v : n → ℤ) (p : R) :
+    A.map (Int.cast : ℤ → R) *ᵥ (fun j => (v j : R) * p) = fun i => ((A *ᵥ v) i : R) * p := by
+  funext i
+  simp only [mulVec, dotProduct, map_apply, Int.cast_sum, Int.cast_mul, Finset.sum_mul, mul_assoc]
 
 omit [Fintype n] in
 /-- Casting an integer vector and an integer matrix entrywise commutes with vector-matrix
@@ -285,8 +340,7 @@ coordinatewise. -/
 theorem toLinProd_apply {K : Type*} [CommSemiring K] (M : Matrix (Fin 2) (Fin 2) K)
     (q : K × K) :
     toLinProd M q = (M 0 0 * q.1 + M 0 1 * q.2, M 1 0 * q.1 + M 1 1 * q.2) := by
-  simp [toLinProd, LinearEquiv.conj_apply_apply, Matrix.toLin'_apply, Matrix.mulVec,
-    dotProduct, Fin.sum_univ_two]
+  simp [toLinProd, LinearEquiv.conj_apply_apply, Matrix.mulVec, dotProduct, Fin.sum_univ_two]
 
 /-- Applying `toLinProd M` commutes with `finTwoArrowEquiv K` and `M.mulVec`. -/
 theorem toLinProd_finTwoArrowEquiv {K : Type*} [CommSemiring K]

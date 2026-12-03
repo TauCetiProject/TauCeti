@@ -9,6 +9,7 @@ public import Mathlib.AlgebraicGeometry.AffineScheme
 public import Mathlib.AlgebraicGeometry.Morphisms.Affine
 public import TauCeti.CategoryTheory.Limits.Lattice
 public import TauCeti.Topology.Sheaves.DisjointGluing
+import TauCeti.CategoryTheory.Thin
 
 /-!
 # Open subsets of schemes
@@ -51,6 +52,8 @@ This file records general-purpose facts about open subsets of schemes.
 * `AlgebraicGeometry.Scheme.eq_of_forall_affineOpens_map_eq`: global sections are determined by
   their restrictions to the affine opens, and
   `AlgebraicGeometry.Scheme.presheaf_map_homOfLE_comp` composes restriction homomorphisms.
+* `AlgebraicGeometry.Scheme.isUnit_res_of_le_basicOpen`: a section restricts to a unit on any
+  open contained in its basic open.
 * `AlgebraicGeometry.Scheme.restrictionAlgebra`: for opens `V ≤ U`, `Γ(X, V)` as a
   `Γ(X, U)`-algebra through restriction of functions.
 * `AlgebraicGeometry.Scheme.exists_finite_affineOpens_cover`: a quasi-compact open is covered by
@@ -103,11 +106,20 @@ universe u
 
 public section
 
-open CategoryTheory Opposite
+open _root_.CategoryTheory Opposite
 
 noncomputable section
 
 variable {X : Scheme.{u}} {U : X.Opens}
+
+/-- Pullback along an inclusion of open subschemes restricts the corresponding ambient
+structure-sheaf section. -/
+theorem _root_.AlgebraicGeometry.Scheme.homOfLE_appTop_topIso_inv
+    {U V : X.Opens} (h : U ≤ V) (a : Γ(X, V)) :
+    (X.homOfLE h).appTop (V.topIso.inv a) =
+      U.topIso.inv (X.presheaf.map (homOfLE h).op a) := by
+  simp only [Scheme.homOfLE_appTop, Scheme.Opens.topIso_inv]
+  exact X.presheaf.map_map_apply_eq_map_map_apply _ _ _ _ a
 
 /-- The preimages of two opens covering the target cover the source. -/
 lemma _root_.AlgebraicGeometry.Scheme.Hom.preimage_sup_eq_top {Y : Scheme.{u}}
@@ -189,6 +201,27 @@ theorem _root_.AlgebraicGeometry.Scheme.Hom.appLE_eq_id_of_eq_id {f : X ⟶ X}
   subst hf
   rw [Scheme.Hom.appLE, Scheme.Hom.id_app]
   exact (Category.id_comp _).trans (X.presheaf.map_id _)
+
+/-- Pulling a section to a nested open and identifying its top sections is restriction to
+that open. -/
+lemma _root_.AlgebraicGeometry.Scheme.Opens.topIso_hom_appLE {X : Scheme.{u}}
+    (U V : X.Opens) (s : Γ(X, V))
+    (he : (⊤ : (U.ι ⁻¹ᵁ V).toScheme.Opens) ≤
+      ((U.ι ⁻¹ᵁ V).ι ≫ U.ι) ⁻¹ᵁ V) :
+    (U.ι ⁻¹ᵁ V).topIso.hom
+      (((U.ι ⁻¹ᵁ V).ι ≫ U.ι).appLE V ⊤ he s) = U.ι.app V s := by
+  let W := U.ι ⁻¹ᵁ V
+  have hcomp : (W.ι ≫ U.ι).appLE V ⊤ he =
+      U.ι.app V ≫ W.ι.appLE W ⊤ W.ι_preimage_self.ge :=
+    Scheme.Hom.comp_appLE W.ι U.ι V ⊤ he
+  have heq : W.ι.appLE W ⊤ W.ι_preimage_self.ge ≫ W.topIso.hom =
+      𝟙 Γ(U.toScheme, W) := by
+    -- The appLE/topIso components are the presheaf restrictions on definitionally equal
+    -- opens; their composite is the restriction along the unique identity inclusion.
+    erw [Scheme.Opens.ι_appLE, Scheme.Opens.topIso_hom, ← Functor.map_comp]
+    convert U.toScheme.presheaf.map_id (Opposite.op W) using 1
+  rw [hcomp, CommRingCat.comp_apply]
+  exact ConcreteCategory.congr_hom heq (U.ι.app V s)
 
 /-- In a commutative square `g' ≫ f = f' ≫ g`, for an open `W' ⊆ g⁻¹ W` of the base `S'`, the
 preimage `f'⁻¹ W'` lies inside `g'⁻¹ (f⁻¹ W)`, so it equals its intersection with it. -/
@@ -274,6 +307,15 @@ theorem _root_.AlgebraicGeometry.Scheme.presheaf_map_homOfLE_comp {V U W : X.Ope
       (X.presheaf.map (homOfLE (hVU.trans hUW)).op).hom := by
   rw [← CommRingCat.hom_comp, ← Functor.map_comp]
   rfl
+
+/-- A section restricts to a unit on any open contained in its basic open. -/
+lemma _root_.AlgebraicGeometry.Scheme.isUnit_res_of_le_basicOpen (X : Scheme.{u})
+    {U V : X.Opens} (r : Γ(X, U)) (h : V ≤ X.basicOpen r) :
+    IsUnit (X.presheaf.map (homOfLE (h.trans (X.basicOpen_le r))).op r) := by
+  have hu : IsUnit (X.presheaf.map (homOfLE h).op
+      (X.presheaf.map (homOfLE (X.basicOpen_le r)).op r)) :=
+    (X.toRingedSpace.isUnit_res_basicOpen r).map (X.presheaf.map (homOfLE h).op).hom
+  simpa only [← CommRingCat.comp_apply, ← Functor.map_comp, ← op_comp, homOfLE_comp] using hu
 
 /-- `Γ(X, V)` as a `Γ(X, U)`-algebra through restriction of functions, for opens `V ≤ U`. -/
 abbrev _root_.AlgebraicGeometry.Scheme.restrictionAlgebra {V : X.Opens} (hVU : V ≤ U) :

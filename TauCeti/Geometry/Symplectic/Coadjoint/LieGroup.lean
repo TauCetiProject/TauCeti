@@ -9,7 +9,7 @@ public import Mathlib.RepresentationTheory.Stabilizer
 public import TauCeti.Algebra.Lie.Coadjoint
 public import TauCeti.Geometry.Lie.InvariantVectorField.Distribution
 public import TauCeti.Geometry.Lie.LeftInvariantForm
-public import TauCeti.Geometry.Manifold.DifferentialForm.Closed
+public import TauCeti.Geometry.Manifold.DifferentialForm.Closed.Basic
 public import TauCeti.Geometry.Manifold.DifferentialForm.Naturality
 public import TauCeti.Geometry.Manifold.DifferentialForm.VectorField
 public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.LeftTrivialization
@@ -215,7 +215,7 @@ theorem leftInvariantForm_add (ν' : Module.Dual ℝ (GroupLieAlgebra I G)) :
   apply Subtype.ext
   funext g
   ext v
-  rw [SmoothForm.add_toRoughForm, Pi.add_apply, ContinuousAlternatingMap.add_apply,
+  rw [SmoothForm.add_toRoughForm, Pi.add_apply, _root_.add_apply,
     leftInvariantForm_apply, leftInvariantForm_apply, leftInvariantForm_apply]
   -- `LinearMap.add_apply`, up to reading the translate in `TangentSpace I (g⁻¹ * g)` as an element
   -- of `GroupLieAlgebra I G`; both are the model space, but `rw` cannot see this.

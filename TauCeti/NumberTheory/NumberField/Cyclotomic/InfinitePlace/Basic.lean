@@ -7,6 +7,7 @@ module
 
 public import Mathlib.NumberTheory.Cyclotomic.Gal
 public import TauCeti.NumberTheory.NumberField.InfinitePlace.Galois
+import TauCeti.RingTheory.Polynomial.Cyclotomic.Basic
 
 /-!
 # Cyclotomic labels for infinite places
@@ -34,7 +35,7 @@ variable {K L : Type*} [Field K] [Field L] [Algebra K L]
 roots of unity, relative to an unramified basepoint `w`. -/
 noncomputable def equivUnitsZMod (w : InfinitePlace L) (hw : w.IsUnramified K)
     (h : Irreducible (cyclotomic n K)) : InfinitePlace L ≃ (ZMod n)ˣ := by
-  letI : NeZero n := ⟨fun hn ↦ h.not_isUnit (hn ▸ cyclotomic_zero K ▸ isUnit_one)⟩
+  haveI : NeZero n := ⟨ne_zero_of_irreducible_cyclotomic h⟩
   letI := IsCyclotomicExtension.isGalois {n} K L
   exact (w.galEquivOfSubsingleton hw).symm.trans (autEquivPow L h).toEquiv
 

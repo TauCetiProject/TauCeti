@@ -133,9 +133,10 @@ private theorem exists_mul_eq_coeff_one_smul (hcen : e ∈ Set.center _) {n : Ty
 `G` a finite group, whose corner `e k[G]` is isomorphic to a matrix algebra `M_n(k)`, then
 `e = Tr_1^G(a) = ∑_g g a g⁻¹` for some `a ∈ k[G]`. -/
 theorem _root_.IsIdempotentElem.exists_sum_conjRepresentation_eq_of_algEquiv_matrix
-    (hcen : e ∈ Set.center _) {n : Type w} [Fintype n] [DecidableEq n]
+    (hcen : e ∈ Set.center _) {n : Type w} [Fintype n]
     (ψ : he.Corner ≃ₐ[k] Matrix n n k) :
     ∃ a : MonoidAlgebra k G, ∑ g : G, conjRepresentation k G g a = e := by
+  classical
   have hcomm (x : MonoidAlgebra k G) : e * x = x * e := (Set.mem_center_iff.mp hcen).comm x
   rcases isEmpty_or_nonempty n with hn | ⟨⟨i₀⟩⟩
   · -- `M_0(k) = 0`, so `e = 0`.
@@ -184,7 +185,7 @@ variable {k : Type u} {G : Type v} [CommRing k] [IsArtinianRing k] [Group G] [Fi
 of `k[G]`, `k` an Artinian ring of characteristic `p`, is isomorphic to a matrix algebra `M_n(k)`,
 then `1` is a defect group of `e` (Webb, Corollary 12.4.8, p. 242). -/
 theorem isDefectGroup_bot_of_algEquiv_matrix (hb : IsBlockIdempotent b) {n : Type w}
-    [Fintype n] [DecidableEq n] (ψ : hb.BlockAlgebra ≃ₐ[k] Matrix n n k) :
+    [Fintype n] (ψ : hb.BlockAlgebra ≃ₐ[k] Matrix n n k) :
     IsDefectGroup k p (b : MonoidAlgebra k G) ⊥ := by
   have := Fintype.ofFinite G
   exact hb.isDefectGroup_bot_iff.2 <|

@@ -35,11 +35,14 @@ invertible, so is this map (`ContinuousLinearMap.isInvertible_iff_of_fst_comp_eq
 `(u, w) ↦ (u, B⁻¹ (w - A u))`; this needs no finite-dimensionality. So `F` is a local
 diffeomorphism as soon as the differential of every slice `x ↦ φ (p, x)` is invertible
 (`TauCeti.isLocalDiffeomorph_fst_prodMk`), and a bijective local diffeomorphism is a
-diffeomorphism (`IsLocalDiffeomorph.diffeomorphOfBijective`). The inverse function theorem is
-applied at every point of `P × M`, so `P` and `M` are boundaryless.
+diffeomorphism (`IsLocalDiffeomorph.diffeomorphOfBijective`). The global results use boundaryless
+source manifolds to apply the inverse function theorem at every point of `P × M`.
 
 ## Main results
 
+* `TauCeti.isLocalDiffeomorphAt_fst_prodMk`: if `φ` is `C^n` on an open set, the map
+  `(p, x) ↦ (p, φ (p, x))` is a `C^n` local diffeomorphism at an interior point in that set
+  where the fibre differential is invertible.
 * `TauCeti.isLocalDiffeomorph_fst_prodMk`: if `φ` is `C^n` and every slice `x ↦ φ (p, x)` has
   invertible differentials, then `(p, x) ↦ (p, φ (p, x))` is a `C^n` local diffeomorphism.
 * `Diffeomorph.contMDiff_symm_family`: the inverses of a jointly `C^n` family of diffeomorphisms
@@ -76,16 +79,18 @@ variable {𝕂 : Type*} [RCLike 𝕂]
 
 namespace TauCeti
 
-/-- **A map with invertible fibre differentials, paired with the parameter, is a local
-diffeomorphism.** If `φ : P × M → N` is `C^n`, `1 ≤ n`, and every slice `x ↦ φ (p, x)` has
-invertible differentials, then `(p, x) ↦ (p, φ (p, x))` is a `C^n` local diffeomorphism. -/
-theorem isLocalDiffeomorph_fst_prodMk {φ : P × M → N} (hφ : ContMDiff (I'.prod I) J n φ)
-    (hn : 1 ≤ n) (hφ' : ∀ z : P × M, (mfderiv I J (fun x ↦ φ (z.1, x)) z.2).IsInvertible) :
-    IsLocalDiffeomorph (I'.prod I) (I'.prod J) n fun z : P × M ↦ (z.1, φ z) := by
-  refine isLocalDiffeomorph_of_mfderiv_eq (contMDiff_fst.prodMk hφ) hn fun z ↦ ?_
-  have hdiff : MDifferentiableAt (I'.prod I) J φ z := hφ.mdifferentiableAt (by
-    rintro rfl
-    exact absurd hn (by simp))
+omit [BoundarylessManifold I' P] [BoundarylessManifold I M] in
+/-- Invertibility of the fibre differential at an interior point makes the map retaining the
+parameter a local diffeomorphism there if the family is smooth near that point. -/
+theorem isLocalDiffeomorphAt_fst_prodMk {φ : P × M → N} {s : Set (P × M)} {z : P × M}
+    (hφ : ContMDiffOn (I'.prod I) J n φ s) (hs : IsOpen s) (hz : z ∈ s)
+    (hIz : (I'.prod I).IsInteriorPoint z)
+    (hn : 1 ≤ n) (hφ' : (mfderiv I J (fun x ↦ φ (z.1, x)) z.2).IsInvertible) :
+    IsLocalDiffeomorphAt (I'.prod I) (I'.prod J) n (fun z : P × M ↦ (z.1, φ z)) z := by
+  have hdiff : MDifferentiableAt (I'.prod I) J φ z :=
+    (hφ.contMDiffAt (hs.mem_nhds hz)).mdifferentiableAt (by
+      rintro rfl
+      exact absurd hn (by simp))
   -- Read the differential as a map between the model spaces of the charts.
   obtain ⟨T, hT⟩ : ∃ T : E' × E →L[𝕂] E' × F,
       mfderiv (I'.prod I) (I'.prod J) (fun z : P × M ↦ (z.1, φ z)) z = T := ⟨_, rfl⟩
@@ -97,18 +102,32 @@ theorem isLocalDiffeomorph_fst_prodMk {φ : P × M → N} (hφ : ContMDiff (I'.p
   -- differential, so it is invertible exactly when the slice differential is.
   have hfst : ContinuousLinearMap.fst 𝕂 E' F ∘L T = ContinuousLinearMap.fst 𝕂 E' E :=
     ContinuousLinearMap.ext fun v ↦ by simp [hd]
+  have hslice : mfderiv I J (fun x ↦ φ (z.1, x)) z.2 =
+      mfderiv (I'.prod I) J φ z ∘L ContinuousLinearMap.inr 𝕂 E' E := by
+    have hincl : MDifferentiableAt I (I'.prod I) (fun x : M ↦ (z.1, x)) z.2 :=
+      mdifferentiableAt_const.prodMk mdifferentiableAt_id
+    calc
+      _ = mfderiv (I'.prod I) J φ z ∘L mfderiv I (I'.prod I) (fun x ↦ (z.1, x)) z.2 :=
+        mfderiv_comp z.2 hdiff hincl
+      _ = _ := congrArg (mfderiv (I'.prod I) J φ z).comp mfderiv_prod_right
   have hblock : ContinuousLinearMap.snd 𝕂 E' F ∘L T ∘L ContinuousLinearMap.inr 𝕂 E' E =
       mfderiv I J (fun x ↦ φ (z.1, x)) z.2 :=
     ContinuousLinearMap.ext fun v ↦ by
       simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.inr_apply, hd,
         ContinuousLinearMap.coe_snd']
-      -- Only the fibre term of `mfderiv_prod_eq_add_apply` survives on `inr v = (0, v)`.
-      calc mfderiv (I'.prod I) J φ z (0, v)
-          = mfderiv I' J (fun p ↦ φ (p, z.2)) z.1 0 + mfderiv I J (fun x ↦ φ (z.1, x)) z.2 v :=
-            mfderiv_prod_eq_add_apply hdiff
-        _ = mfderiv I J (fun x ↦ φ (z.1, x)) z.2 v := by rw [map_zero, zero_add]
-  rw [hT]
-  exact (ContinuousLinearMap.isInvertible_iff_of_fst_comp_eq hfst).2 (hblock ▸ hφ' z)
+      exact (congrArg (fun L ↦ L v) hslice).symm
+  obtain ⟨e, he⟩ := (ContinuousLinearMap.isInvertible_iff_of_fst_comp_eq hfst).2 (hblock ▸ hφ')
+  exact isLocalDiffeomorphAt_of_mfderiv_eq (contMDiff_fst.contMDiffOn.prodMk hφ)
+    hs hz hIz hn (he.trans hT.symm)
+
+/-- **A map with invertible fibre differentials, paired with the parameter, is a local
+diffeomorphism.** If `φ : P × M → N` is `C^n`, `1 ≤ n`, and every slice `x ↦ φ (p, x)` has
+invertible differentials, then `(p, x) ↦ (p, φ (p, x))` is a `C^n` local diffeomorphism. -/
+theorem isLocalDiffeomorph_fst_prodMk {φ : P × M → N} (hφ : ContMDiff (I'.prod I) J n φ)
+    (hn : 1 ≤ n) (hφ' : ∀ z : P × M, (mfderiv I J (fun x ↦ φ (z.1, x)) z.2).IsInvertible) :
+    IsLocalDiffeomorph (I'.prod I) (I'.prod J) n fun z : P × M ↦ (z.1, φ z) :=
+  fun z ↦ isLocalDiffeomorphAt_fst_prodMk hφ.contMDiffOn isOpen_univ (Set.mem_univ z)
+    BoundarylessManifold.isInteriorPoint hn (hφ' z)
 
 end TauCeti
 

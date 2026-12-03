@@ -58,10 +58,11 @@ as its degree is shown to be étale. Over any commutative ring `A`, evaluation a
 determinant (`TauCeti.AlgHom.pi_bijective_of_isUnit_det`); for a finite étale algebra or the
 splitting of `R ⊗ 𝓞 L`, that determinant squares to a discriminant.
 
-When a family of characters `χ` of `C` and a finite family `ψ` of characters of `D` identify `C`
-and `D` with function algebras, `Algebra.TensorProduct.eq_of_pi_bijective` says that the products
+When a family of characters `χ` separates the elements of `C` and a finite family `ψ` of
+characters of `D` identifies `D` with a function algebra,
+`Algebra.TensorProduct.eq_of_pi_injective_of_pi_bijective` says that the products
 `Algebra.TensorProduct.lift (χ i) (ψ j)` separate the elements of `C ⊗[R] D`: they are the
-coordinates of `C ⊗[R] D ≅ (ι → R) ⊗[R] (κ → R) ≅ (κ → ι → R)`.
+characters `χ i` applied to the coordinates of `C ⊗[R] D ≅ C ⊗[R] (κ → R) ≅ (κ → C)`.
 
 A standard basis vector of `ι → A` has its coordinates in the base ring: it is the image of the
 standard basis vector of `ι → R` under `algebraMap R A` (`Pi.single_one_eq_algebraMap_comp`).
@@ -84,10 +85,11 @@ algebra map `R → (ι → A)` of the product algebra.
 * `Pi.evalAlgHom_injective`: distinct coordinates give distinct evaluation homomorphisms.
 * `Pi.evalAlgHomEquiv`: the coordinates of `ι → R` are exactly the `R`-algebra homomorphisms
   `(ι → R) →ₐ[R] R`.
-* `Algebra.TensorProduct.eq_of_pi_bijective`: characters identifying `C` and `D` with function
-  algebras give separating characters of `C ⊗[R] D`.
+* `Algebra.TensorProduct.eq_of_pi_injective_of_pi_bijective`: separating characters of `C` and
+  characters identifying `D` with a function algebra give separating characters of `C ⊗[R] D`.
 * `TauCeti.AlgHom.pi_id_bijective_of_finrank_le_card`: a finite-dimensional algebra over a field
   with at least as many characters as its dimension is the algebra of functions on its characters.
+* `TauCeti.AlgHom.funLeft`: precomposition of a dependent product algebra with an index map.
 * `TauCeti.AlgHom.pi_bijective_of_isUnit_det`: over any commutative ring, evaluation at sections
   whose matrix on some basis has unit determinant is bijective.
 * `Pi.single_one_eq_algebraMap_comp`: a standard basis vector of `ι → A` is the image of a
@@ -114,9 +116,9 @@ end AlgebraMap
 variable (R ι : Type*) [CommSemiring R]
 
 /-- Distinct coordinates give distinct evaluation homomorphisms out of a power of a nontrivial
-commutative semiring. -/
-theorem evalAlgHom_injective [Nontrivial R] :
-    Function.Injective (Pi.evalAlgHom R fun _ : ι => R) := by
+`R`-algebra. -/
+theorem evalAlgHom_injective (A : Type*) [Semiring A] [Algebra R A] [Nontrivial A] :
+    Function.Injective (Pi.evalAlgHom R fun _ : ι => A) := by
   classical
   intro s t hst
   by_contra hne
@@ -132,7 +134,7 @@ once.** Surjectivity is Mathlib's `AlgHom.eq_piEvalAlgHom`; injectivity holds be
 evaluations at two distinct coordinates take the values `1` and `0` on `Pi.single`. -/
 noncomputable def evalAlgHomEquiv : ι ≃ ((ι → R) →ₐ[R] R) :=
   Equiv.ofBijective (Pi.evalAlgHom R fun _ => R)
-    ⟨evalAlgHom_injective R ι,
+    ⟨evalAlgHom_injective R ι R,
       fun φ => φ.eq_piEvalAlgHom.imp fun _ hs => hs.symm⟩
 
 @[simp]
@@ -292,29 +294,31 @@ namespace Algebra.TensorProduct
 variable {R C D ι κ : Type*} [CommSemiring R] [Semiring C] [Algebra R C] [Semiring D]
   [Algebra R D] [_root_.Finite κ]
 
-/-- If a family of characters `χ` of `C` and a finite family `ψ` of characters of `D`
-identify `C` and `D` with the function algebras `ι → R` and `κ → R`, then the characters
+/-- If a family of characters `χ` separates the elements of `C` and a finite family `ψ` of
+characters of `D` identifies `D` with the function algebra `κ → R`, then the characters
 `lift (χ i) (ψ j)` separate the elements of `C ⊗[R] D`: through
-`C ⊗[R] D ≅ (ι → R) ⊗[R] (κ → R) ≅ (κ → ι → R)` they are the coordinates. -/
-theorem eq_of_pi_bijective {χ : ι → C →ₐ[R] R} {ψ : κ → D →ₐ[R] R}
-    (hχ : Function.Bijective (AlgHom.pi χ)) (hψ : Function.Bijective (AlgHom.pi ψ))
+`C ⊗[R] D ≅ C ⊗[R] (κ → R) ≅ (κ → C)` they are the characters `χ i` applied to the
+coordinates. -/
+theorem eq_of_pi_injective_of_pi_bijective {χ : ι → C →ₐ[R] R} {ψ : κ → D →ₐ[R] R}
+    (hχ : Function.Injective (AlgHom.pi χ)) (hψ : Function.Bijective (AlgHom.pi ψ))
     {x y : C ⊗[R] D}
     (h : ∀ i j,
       lift (χ i) (ψ j) (fun _ _ ↦ .all _ _) x = lift (χ i) (ψ j) (fun _ _ ↦ .all _ _) y) :
     x = y := by
   classical
   have := Fintype.ofFinite κ
-  let F := (_root_.TensorProduct.congr (AlgEquiv.ofBijective _ hχ).toLinearEquiv
+  let F := (_root_.TensorProduct.congr (LinearEquiv.refl R C)
     (AlgEquiv.ofBijective _ hψ).toLinearEquiv).trans
-      (_root_.TensorProduct.piScalarRight R R (ι → R) κ)
+      (_root_.TensorProduct.piScalarRight R R C κ)
   have hF (z : C ⊗[R] D) (i : ι) (j : κ) :
-      F z j i = lift (χ i) (ψ j) (fun _ _ ↦ .all _ _) z := by
+      χ i (F z j) = lift (χ i) (ψ j) (fun _ _ ↦ .all _ _) z := by
     induction z using _root_.TensorProduct.inductionOn with
     | tmul c d => simp [F, _root_.TensorProduct.piScalarRightHom_tmul, mul_comm]
     | add z z' hz hz' =>
         simp only [map_add, Pi.add_apply] at hz hz' ⊢
         rw [hz, hz']
-  exact F.injective <| funext fun j ↦ funext fun i ↦ by rw [hF, hF, h]
+  exact F.injective <| funext fun j ↦ hχ <| funext fun i ↦ by
+    rw [_root_.AlgHom.pi_apply, _root_.AlgHom.pi_apply, hF, hF, h]
 
 end Algebra.TensorProduct
 
@@ -345,8 +349,9 @@ theorem AlgHom.pi_bijective_of_isUnit_det {s : ι → B →ₐ[A] A} (b : Module
   have he (x : B) : e x = AlgHom.pi s x := by
     ext i
     simp only [e, LinearEquiv.trans_apply, Matrix.toLinearEquiv_apply,
-      Matrix.toLin_eq_toLin', Matrix.toLin'_apply, Module.Basis.equivFun_apply,
-      Matrix.mulVec, dotProduct, Matrix.of_apply, _root_.AlgHom.pi_apply]
+      Matrix.toLin_eq_toLin', Matrix.toLin'_apply', Matrix.mulVecLin_apply,
+      Module.Basis.equivFun_apply, Matrix.mulVec, dotProduct, Matrix.of_apply,
+      _root_.AlgHom.pi_apply]
     simpa [map_smul, Algebra.smul_def, mul_comm] using congrArg (s i) (b.sum_repr x)
   exact (funext he : (e : B → ι → A) = AlgHom.pi s) ▸ e.bijective
 
@@ -360,20 +365,8 @@ algebra with the algebra of functions on the character index set. -/
 theorem AlgHom.pi_bijective_of_injective (χ : ι → A →ₐ[K] K)
     (hχ : Function.Injective χ) (hinj : Function.Injective (AlgHom.pi χ)) :
     Function.Bijective (AlgHom.pi χ) := by
-  classical
-  let := Finite.algHom K A K
-  let := Finite.of_injective χ hχ
-  let := Fintype.ofFinite ι
-  have hle : Module.finrank K (ι → K) ≤ Module.finrank K A := by
-    have h := (Nat.card_le_card_of_injective χ hχ).trans
-      (card_algHom_le_finrank K A K)
-    simpa [Module.finrank_pi] using h
-  have hdim : Module.finrank K A = Module.finrank K (ι → K) :=
-    le_antisymm (LinearMap.finrank_le_finrank_of_injective
-      (f := (AlgHom.pi χ).toLinearMap) hinj) hle
-  exact ⟨hinj,
-    (LinearMap.injective_iff_surjective_of_finrank_eq_finrank
-      (f := (AlgHom.pi χ).toLinearMap) hdim).mp hinj⟩
+  have := Finite.of_injective χ hχ
+  exact ⟨hinj, _root_.AlgHom.surjective_pi_of_injective χ hχ⟩
 
 /-- **A finite-dimensional algebra with as many characters as its dimension is split.** If a
 finite-dimensional algebra `A` over a field `K` has at least `finrank K A` characters
@@ -383,7 +376,6 @@ theorem AlgHom.pi_id_bijective_of_finrank_le_card
     (h : Module.finrank K A ≤ Nat.card (A →ₐ[K] K)) :
     Function.Bijective (AlgHom.pi fun χ : A →ₐ[K] K ↦ χ) := by
   classical
-  let := Finite.algHom K A K
   let := Fintype.ofFinite (A →ₐ[K] K)
   have hsurj := _root_.AlgHom.surjective_pi_of_injective (fun χ : A →ₐ[K] K ↦ χ)
     Function.injective_id
@@ -393,5 +385,39 @@ theorem AlgHom.pi_id_bijective_of_finrank_le_card
         (f := (AlgHom.pi fun χ : A →ₐ[K] K ↦ χ).toLinearMap) hsurj)
   exact ⟨(LinearMap.injective_iff_surjective_of_finrank_eq_finrank
     (f := (AlgHom.pi fun χ : A →ₐ[K] K ↦ χ).toLinearMap) hdim).mpr hsurj, hsurj⟩
+
+section FunLeft
+
+variable (R : Type*) {ι : Type*} (A : ι → Type*) [CommSemiring R]
+  [∀ i, Semiring (A i)] [∀ i, Algebra R (A i)] {ι' : Type*}
+
+/-- Precomposition with an index map `f : ι' → ι` as an `R`-algebra homomorphism
+`(Π i, A i) →ₐ[R] (Π j, A (f j))`. -/
+def AlgHom.funLeft (f : ι' → ι) : (Π i, A i) →ₐ[R] (Π j, A (f j)) :=
+  AlgHom.pi (fun j ↦ Pi.evalAlgHom R A (f j))
+
+variable {R A}
+
+/-- Precomposition with `f` evaluates at `j` as evaluation at `f j`. -/
+@[simp]
+theorem AlgHom.funLeft_apply (f : ι' → ι) (g : Π i, A i) (j : ι') :
+    AlgHom.funLeft R A f g j = g (f j) := by
+  rfl
+
+/-- Precomposition with the identity map is the identity algebra homomorphism. -/
+@[simp]
+theorem AlgHom.funLeft_id :
+    AlgHom.funLeft R A (_root_.id : ι → ι) = _root_.AlgHom.id R (Π i, A i) := by
+  ext
+  simp
+
+/-- Precomposition reverses composition of index maps. -/
+theorem AlgHom.funLeft_comp {ι'' : Type*} (f₁ : ι' → ι) (f₂ : ι'' → ι') :
+    AlgHom.funLeft R A (f₁ ∘ f₂) =
+      (AlgHom.funLeft R (fun j ↦ A (f₁ j)) f₂).comp (AlgHom.funLeft R A f₁) := by
+  ext
+  simp
+
+end FunLeft
 
 end TauCeti

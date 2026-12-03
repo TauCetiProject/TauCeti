@@ -315,7 +315,7 @@ variable [CStarAlgebra A] [PartialOrder A] [StarOrderedRing A]
 /-- Composing with the inclusion `B → B⁺¹` into the unitization preserves `n`-positivity. -/
 private theorem IsNPositive.inr {n : ℕ} (hφ : IsNPositive n φ) :
     IsNPositive n ((Unitization.inrNonUnitalStarAlgHom ℂ B : B →ₗ[ℂ] B⁺¹) ∘ₗ φ) :=
-  (CompletelyPositiveMapClass.toCompletelyPositiveLinearMap
+  (CompletelyPositiveMap.ofClass
     (Unitization.inrNonUnitalStarAlgHom ℂ B) |>.isNPositive n).comp hφ
 
 /-- **Kadison–Schwarz inequality** for a `2`-positive map with unital domain:
@@ -499,7 +499,7 @@ def mapCStarMatrix (φ : A →CP B) (n : Type*) [Fintype n] :
     let eA := CStarMatrix.compStarAlgEquiv ℂ (Fin k) n A
     let eB := CStarMatrix.compStarAlgEquiv ℂ (Fin k) n B
     have hM' : 0 ≤ eA M := by simpa using (map_le_map_iff eA).mpr hM
-    have h : eB (M.map (CStarMatrix.mapₗ φ.toLinearMap)) = (eA M).map φ :=
+    have h : eB (M.map (CStarMatrix.mapₗ φ.toLinearMap).toFun) = (eA M).map φ :=
       CStarMatrix.compStarAlgEquiv_map M φ
     rw [← map_le_map_iff eB, map_zero, h]
     exact φ.map_cstarMatrix_nonneg _ hM'

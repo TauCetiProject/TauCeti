@@ -7,6 +7,7 @@ module
 
 public import Mathlib.NumberTheory.NumberField.Cyclotomic.Basic
 public import Mathlib.RingTheory.DedekindDomain.AdicValuation.Valuation
+public import Mathlib.RingTheory.Unramified.Locus
 import Mathlib.NumberTheory.NumberField.Cyclotomic.Ideal
 import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
 import TauCeti.RingTheory.DedekindDomain.Different.Derivative
@@ -26,6 +27,12 @@ Neither statement constrains `m` against `K`. In that they differ from the degre
 `[M : K] = φ m` of `TauCeti.NumberTheory.NumberField.Cyclotomic.Finrank`, which needs `m` coprime
 to `discr K` and fails outright when `K` already contains a primitive `m`-th root of unity.
 
+By transitivity of the different, the level times the extended base different is contained in the
+absolute different. Thus `m * |discr K|` gives an integer in the absolute different, positive when
+`m` is positive. For a cyclotomic extension of an imaginary quadratic field this is the integer
+`q₁ * d` used for short-basis estimates in `New.Data.span_isShort_eq_top` in
+`grh/src/New/UpperBound/Size/ShortColumns.lean` of lsernau/grh-lean (revision `72fead1`).
+
 Over `ℚ` the ramification at the level is explicit: in `ℚ(ζ_{p k})` with `p ∤ k` the prime `p`
 has ramification index `p - 1`, so `ζ_p - 1` is a uniformizer at every prime above `p`.
 
@@ -33,8 +40,14 @@ has ramification index `p - 1`, so `ζ_p - 1` is a uniformizer at every prime ab
 
 * `IsCyclotomicExtension.natCast_mem_differentIdeal`: the level `m` lies in the different ideal
   of `𝓞 M` over `𝓞 K`.
+* `IsCyclotomicExtension.span_natCast_mul_map_differentIdeal_le`: the level times the extended
+  base different is contained in the absolute different.
+* `IsCyclotomicExtension.natCast_mul_natAbs_discr_mem_differentIdeal`: the level times the absolute
+  base discriminant lies in the absolute different.
 * `IsCyclotomicExtension.isUnramifiedAt_of_natCast_notMem`: primes above an ideal not
   containing the level are unramified.
+* `Ideal.isUnramifiedAt_int_of_isCyclotomicExtension`: a prime away from the cyclotomic level
+  is unramified over `ℤ` if its contraction to the base number field is.
 * `IsCyclotomicExtension.prime_dvd_natAbs_discr_or_dvd_of_dvd_natAbs_discr`: a prime dividing
   `discr M` divides `discr K` or divides `m` — the extension ramifies only below or at the level.
 * `IsCyclotomicExtension.Rat.intValuation_sub_one_eq_exp_neg_one`: in `ℚ(ζ_{p k})` with `p ∤ k`,
@@ -79,6 +92,31 @@ theorem natCast_mem_differentIdeal (K M : Type*) [Field K] [NumberField K] [Fiel
     (by rw [map_one]; exact hζ.toInteger_isPrimitiveRoot.pow_eq_one)
 
 open NumberField in
+/-- In a cyclotomic extension of level `n`, multiplying the extended base different
+by `n` gives an ideal contained in the absolute different of the extension. -/
+theorem span_natCast_mul_map_differentIdeal_le (K E : Type*) [Field K] [NumberField K]
+    [Field E] [NumberField E] [Algebra K E] (n : ℕ) [IsCyclotomicExtension {n} K E] :
+    Ideal.span {(n : 𝓞 E)} * Ideal.map (algebraMap (𝓞 K) (𝓞 E)) (differentIdeal ℤ (𝓞 K)) ≤
+      differentIdeal ℤ (𝓞 E) := by
+  rw [differentIdeal_eq_differentIdeal_mul_differentIdeal ℤ (𝓞 K) (𝓞 E)]
+  apply Ideal.mul_mono_left
+  rw [Ideal.span_singleton_le_iff_mem]
+  exact natCast_mem_differentIdeal K E n
+
+open NumberField in
+/-- The product of the level and the absolute value of the base discriminant belongs
+to the absolute different of a cyclotomic extension. No coprimality is required. -/
+theorem natCast_mul_natAbs_discr_mem_differentIdeal (K E : Type*) [Field K] [NumberField K]
+    [Field E] [NumberField E] [Algebra K E] (n : ℕ) [IsCyclotomicExtension {n} K E] :
+    ((n * (discr K).natAbs : ℕ) : 𝓞 E) ∈ differentIdeal ℤ (𝓞 E) := by
+  have hbase := (differentIdeal ℤ (𝓞 K)).absNorm_mem
+  rw [absNorm_differentIdeal K (𝓞 K)] at hbase
+  have h := Ideal.mul_mem_mul (Ideal.subset_span (Set.mem_singleton (n : 𝓞 E)))
+    (Ideal.mem_map_of_mem (algebraMap (𝓞 K) (𝓞 E)) hbase)
+  exact span_natCast_mul_map_differentIdeal_le K E n
+    (by simpa only [Nat.cast_mul, map_natCast] using h)
+
+open NumberField in
 /-- In a cyclotomic extension of level `m`, every prime above an ideal not containing `m`
 is unramified. -/
 theorem isUnramifiedAt_of_natCast_notMem {K : Type*} [Field K] [NumberField K]
@@ -110,6 +148,23 @@ theorem prime_dvd_natAbs_discr_or_dvd_of_dvd_natAbs_discr (K M : Type*) [Field K
   · exact Or.inl (hp.dvd_of_dvd_pow h)
 
 end IsCyclotomicExtension
+
+namespace Ideal
+
+open NumberField
+
+/-- In a cyclotomic extension of level `m`, a prime not containing `m` is unramified over `ℤ`
+if its contraction to the base number field is unramified over `ℤ`. -/
+theorem isUnramifiedAt_int_of_isCyclotomicExtension {K E : Type*} [Field K] [NumberField K]
+    [Field E] [Algebra K E] {m : ℕ} [IsCyclotomicExtension {m} K E]
+    (Q : Ideal (𝓞 E)) [Q.IsPrime] [Algebra.IsUnramifiedAt ℤ (Q.under (𝓞 K))]
+    (hm : (m : 𝓞 E) ∉ Q) : Algebra.IsUnramifiedAt ℤ Q := by
+  have hmK : (m : 𝓞 K) ∉ Q.under (𝓞 K) := by
+    simpa only [mem_under, map_natCast] using hm
+  have := IsCyclotomicExtension.isUnramifiedAt_of_natCast_notMem E m hmK Q
+  exact Algebra.IsUnramifiedAt.comp (Q.under (𝓞 K)) Q
+
+end Ideal
 
 namespace IsCyclotomicExtension.Rat
 

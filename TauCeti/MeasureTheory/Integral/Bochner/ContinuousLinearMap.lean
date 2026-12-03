@@ -7,6 +7,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Module.Alternating.Basic
+public import Mathlib.MeasureTheory.Integral.Average
 public import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 public import TauCeti.Analysis.Normed.Operator.Basic
 
@@ -20,9 +21,17 @@ the Bochner integral of continuous alternating maps with values in a complete sp
 (`ContinuousAlternatingMap.integral_apply`), as Mathlib's `ContinuousMultilinearMap.integral_apply`
 does for multilinear maps.
 
+A continuous linear map commutes with the average of an integrable function
+(`ContinuousLinearMap.average_comp_comm`), as Mathlib's `ContinuousLinearMap.integral_comp_comm`
+does with the integral.
+
 Applying a continuous linear map `L` to a function multiplies the integral of its squared norm by
 at most `‖L‖²` (`ContinuousLinearMap.integral_norm_apply_sq_le`), as for the energy of a map
 composed with a linear change of coordinates.
+
+The Bochner integral of an integrable function taking values almost everywhere in a closed
+submodule `K` belongs to `K` (`MeasureTheory.integral_mem_of_isClosed`), proved by passing the
+quotient projection `K.mkQL` under the integral.
 -/
 
 public section
@@ -42,6 +51,19 @@ theorem integral_apply_apply {φ : X → H₁ →L[𝕜] H₂ →L[𝕜] E}
     (hφ : Integrable φ μ) (v : H₁) (w : H₂) :
     (∫ x, φ x ∂μ) v w = ∫ x, φ x v w ∂μ := by
   rw [integral_apply hφ v, integral_apply (hφ.apply_continuousLinearMap v) w]
+
+end ContinuousLinearMap
+
+namespace ContinuousLinearMap
+
+variable {X E F 𝕜 : Type*} [MeasurableSpace X] {μ : Measure X} [RCLike 𝕜]
+  [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedSpace 𝕜 E] [CompleteSpace E]
+  [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedSpace 𝕜 F] [CompleteSpace F]
+
+/-- A continuous linear map commutes with the average of an integrable function. -/
+theorem average_comp_comm (L : E →L[𝕜] F) {f : X → E} (hf : Integrable f μ) :
+    ⨍ x, L (f x) ∂μ = L (⨍ x, f x ∂μ) :=
+  L.integral_comp_comm hf.to_average
 
 end ContinuousLinearMap
 
@@ -76,3 +98,23 @@ theorem integral_apply {φ : X → E [⋀^ι]→L[𝕜] F} (hφ : Integrable φ 
     (toContinuousMultilinearMapCLM 𝕜)).integral_comp_comm hφ).symm
 
 end ContinuousAlternatingMap
+
+namespace MeasureTheory
+
+/-- The Bochner integral of an integrable function taking values almost everywhere in a closed
+submodule `K` lies in `K`. -/
+theorem integral_mem_of_isClosed {E 𝕜 : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [NormedSpace 𝕜 E] [CompleteSpace E] {α : Type*} [MeasurableSpace α] {μ : Measure α}
+    {K : Submodule 𝕜 E} (hK : _root_.IsClosed (K : Set E)) {f : α → E}
+    (hf : Integrable f μ) (hmem : ∀ᵐ a ∂μ, f a ∈ K) :
+    ∫ a, f a ∂μ ∈ K := by
+  -- Bring `hK` into typeclass scope for `Submodule.Quotient.normedAddCommGroup` used by `K.mkQL`.
+  have : _root_.IsClosed (K : Set E) := hK
+  have hmk_eq_zero (x : E) : K.mkQL x = 0 ↔ x ∈ K := by
+    rw [Submodule.mkQL_apply, Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero]
+  rw [← hmk_eq_zero, ← K.mkQL.integral_comp_comm hf]
+  refine integral_eq_zero_of_ae ?_
+  filter_upwards [hmem] with a ha
+  exact (hmk_eq_zero (f a)).2 ha
+
+end MeasureTheory

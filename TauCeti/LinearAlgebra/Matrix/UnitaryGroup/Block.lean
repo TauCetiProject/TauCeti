@@ -58,6 +58,8 @@ spanned by `e₀`.
   subgroup fixing the first `r` standard basis vectors.
 * `Matrix.UnitaryGroup.mem_range_prodBlockSucc_iff`: the image of `U(1) × U(m)` is the subgroup of
   unitary matrices whose column `0` vanishes below the corner.
+* `Matrix.UnitaryGroup.mem_range_sum_iff`: the image of the block-diagonal sum
+  `U(n) × U(m) → U(n + m)` is the subgroup of unitary matrices whose off-diagonal blocks vanish.
 -/
 
 public section
@@ -232,6 +234,13 @@ theorem coe_prodBlockSucc (cB : unitary α × unitaryGroup (Fin m) α) :
         (fromBlocks (diagonal fun _ ↦ (cB.1 : α)) 0 0 (cB.2 : Matrix _ _ α)) :=
   (rfl)
 
+/-- The determinant of `diag(c, B)` is `c * det B`. -/
+@[simp]
+theorem det_prodBlockSucc (cB : unitary α × unitaryGroup (Fin m) α) :
+    (prodBlockSucc α m cB : Matrix (Fin (m + 1)) (Fin (m + 1)) α).det =
+      cB.1 * (cB.2 : Matrix (Fin m) (Fin m) α).det := by
+  rw [coe_prodBlockSucc, det_reindex_self, det_fromBlocks_zero₂₁, det_diagonal, Fin.prod_univ_one]
+
 @[simp]
 theorem prodBlockSucc_apply_zero_zero (cB : unitary α × unitaryGroup (Fin m) α) :
     (prodBlockSucc α m cB : Matrix (Fin (m + 1)) (Fin (m + 1)) α) 0 0 = cB.1 := by
@@ -333,6 +342,20 @@ theorem sum_injective : Function.Injective (sum : unitaryGroup n α × unitaryGr
   fun p q h ↦ by
     obtain ⟨h₁, -, -, h₂⟩ := fromBlocks_inj.1 (congrArg Subtype.val h)
     exact Prod.ext (Subtype.ext h₁) (Subtype.ext h₂)
+
+/-- The image of the block-diagonal sum `U(n) × U(m) → U(n + m)` consists of the unitary matrices
+whose two off-diagonal blocks vanish: the diagonal blocks of such a matrix are then unitary. -/
+theorem mem_range_sum_iff {U : unitaryGroup (n ⊕ m) α} :
+    U ∈ (sum : unitaryGroup n α × unitaryGroup m α →* _).range ↔
+      (U : Matrix (n ⊕ m) (n ⊕ m) α).toBlocks₁₂ = 0 ∧
+        (U : Matrix (n ⊕ m) (n ⊕ m) α).toBlocks₂₁ = 0 := by
+  refine ⟨fun ⟨p, hp⟩ ↦ by simp [← hp], fun ⟨h₁₂, h₂₁⟩ ↦ ?_⟩
+  have hU : (U : Matrix (n ⊕ m) (n ⊕ m) α) =
+      fromBlocks (U : Matrix (n ⊕ m) (n ⊕ m) α).toBlocks₁₁ 0 0
+        (U : Matrix (n ⊕ m) (n ⊕ m) α).toBlocks₂₂ := by
+    rw [← h₁₂, ← h₂₁, fromBlocks_toBlocks]
+  obtain ⟨h₁, h₂⟩ := fromBlocks_zero_zero_mem_unitary_iff.1 (hU ▸ U.property)
+  exact ⟨(⟨_, h₁⟩, ⟨_, h₂⟩), Subtype.ext hU.symm⟩
 
 end UnitaryGroup
 

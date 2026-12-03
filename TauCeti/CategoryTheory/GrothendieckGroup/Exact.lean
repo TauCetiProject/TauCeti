@@ -30,8 +30,10 @@ Exact `K₀` is monotone in the exact structure: an exact structure with more co
 more relations, and `TauCeti.ExactK0.ofLE` is the resulting surjective comparison. The split
 exact structure is the smallest one (`TauCeti.ExactStructure.conflation_of_splitting`), so
 `TauCeti.ExactK0.fromSplit` compares `TauCeti.SplitK0 C` with the exact `K₀` of an arbitrary exact
-structure on the same category. Both maps are characterized by their values on object classes,
-and both are natural in conflation-exact functors.
+structure on the same category. The theorem
+`TauCeti.ExactK0.fromSplit_eq_ofLE_comp_fromSplitEquiv` identifies this comparison with
+`ofLE` after identifying split `K₀` with the exact `K₀` of the split structure. Both maps
+are characterized by their values on object classes and are natural in conflation-exact functors.
 
 For an exact-additive invariant, this file also provides finite Euler sums of explicitly supported
 `ℤ`-graded object families, together with support independence, reindexing, pointwise isomorphism,
@@ -763,6 +765,27 @@ noncomputable def fromSplit : SplitK0 C →+ ExactK0 E :=
 lemma fromSplit_of (X : C) : fromSplit E (SplitK0.of X) = (of X : ExactK0 E) :=
   SplitK0.lift_of _ X
 
+/-- The class of a finite biproduct in exact `K₀` is the sum of the classes of its summands. -/
+@[simp]
+theorem of_biproduct {J : Type*} [Fintype J] (f : J → C) [HasBiproduct f] :
+    (of (⨁ f) : ExactK0 E) = ∑ j, of (f j) := by
+  rw [← fromSplit_of (E := E), SplitK0.of_biproduct, map_sum]
+  simp_rw [fromSplit_of]
+
+omit [EssentiallySmall.{w} C] in
+/-- The class of an explicitly presented ambient finite biproduct in the exact `K₀` of an induced
+full subcategory is the sum of the classes of its summands. -/
+theorem of_biproduct_fullSubcategory {P : ObjectProperty C}
+    [EssentiallySmall.{w} P.FullSubcategory] [P.ContainsZero] [P.IsClosedUnderBinaryProducts]
+    (hP : E.IsExtensionClosed P) {J : Type*} [Fintype J] (f : J → C) [HasBiproduct f]
+    (hf : ∀ j, P (f j)) (hPf : P (⨁ f)) :
+    (of ⟨⨁ f, hPf⟩ : ExactK0 (E.fullSubcategory P hP)) = ∑ j, of ⟨f j, hf j⟩ := by
+  have := hasFiniteBiproducts_of_hasBinaryBiproducts (C := P.FullSubcategory)
+  let g : J → P.FullSubcategory := fun j => ⟨f j, hf j⟩
+  have e : (⟨⨁ f, hPf⟩ : P.FullSubcategory) ≅ ⨁ g :=
+    P.fullyFaithfulι.preimageIso (P.ι.mapBiproduct g).symm
+  rw [of_congr e, of_biproduct]
+
 /-- The canonical comparison out of split `K₀` is the unique homomorphism preserving the classes
 of objects. -/
 theorem fromSplit_unique (f : SplitK0 C →+ ExactK0 E)
@@ -805,6 +828,20 @@ lemma fromSplitEquiv_symm_of
     (fromSplitEquiv h).symm (of X) = SplitK0.of X := by
   apply (fromSplitEquiv h).injective
   simp
+
+variable (E) in
+/-- After identifying split `K₀` with the exact `K₀` of `ExactStructure.split C`, the canonical
+comparison `fromSplit E` is the map `ofLE` induced by the identity functor. -/
+theorem fromSplit_eq_ofLE_comp_fromSplitEquiv :
+    fromSplit E =
+      (ofLE fun _ hS => E.conflation_of_split_conflation hS).comp
+        (fromSplitEquiv (E := ExactStructure.split C)
+          (fun {S} hS => (ExactStructure.split_conflation S).mp hS)).toAddMonoidHom := by
+  symm
+  apply fromSplit_unique
+  intro X
+  simp only [AddMonoidHom.comp_apply, AddEquiv.coe_toAddMonoidHom, fromSplitEquiv_apply,
+    fromSplit_of, ofLE_of]
 
 /-- The canonical comparison out of split `K₀` is natural in a conflation-exact functor: every
 additive functor is conflation-exact for the split exact structures. -/

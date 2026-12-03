@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.CartanInvolution.RestrictedRoot.Basic
-public import TauCeti.Algebra.Lie.Symplectic.Cartan
+public import TauCeti.Algebra.Lie.Symplectic.Cartan.Basic
 public import TauCeti.Algebra.Lie.Symplectic.Diagonal
 
 /-!
@@ -69,10 +69,11 @@ theorem restrictedRootSpace_zero_diagonalSubalgebra (h2 : IsRegular (2 : R)) :
 multiplication by `2` is injective. -/
 theorem isMaximalAbelianInP_diagonalSubalgebra (h2 : IsRegular (2 : R)) :
     (cartanInvolution l R).IsMaximalAbelianInP (diagonalSubalgebra l R).toSubmodule := by
-  refine LieEquiv.isMaximalAbelianInP_iff.mpr ⟨⟨diagonalSubalgebra_le_cartanP,
-    fun _ hX _ hY ↦ lie_eq_zero_of_mem_diagonalSubalgebra hX hY⟩, fun 𝔟 h𝔟 hle Y hY ↦ ?_⟩
+  refine LieEquiv.isMaximalAbelianInP_iff_isMaximalAbelianIn.mpr <|
+    .mk diagonalSubalgebra_le_cartanP (fun _ hX _ hY ↦ lie_eq_zero_of_mem_diagonalSubalgebra hX hY)
+      fun 𝔟 _ h𝔟ab hle Y hY ↦ ?_
   rw [← restrictedRootSpace_zero_diagonalSubalgebra h2, mem_restrictedRootSpace_zero]
-  exact fun H ↦ h𝔟.2 _ (hle H.property) Y hY
+  exact fun H ↦ h𝔟ab _ (hle H.property) Y hY
 
 /-- **`𝔪 = 0`** for `𝔰𝔭(2n, R)` once multiplication by `2` is injective: no nonzero element of
 the fixed subalgebra `𝔨` (the skew-symmetric matrices) centralizes `𝔞`. By
