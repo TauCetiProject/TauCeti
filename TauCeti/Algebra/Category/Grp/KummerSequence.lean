@@ -207,9 +207,7 @@ theorem tateFunctorAdditiveUnitsEquiv_map_val (ι : C ⥤ CommRingCat.{w}) {c d 
   refine MonoidHom.ext fun q ↦ ?_
   rw [tateFunctorAdditiveUnitsEquiv_apply_val, MonoidHom.comp_apply,
     tateFunctorAdditiveUnitsEquiv_apply_val, Functor.tateFunctor_map_apply_val]
-  -- Both sides evaluate definitionally to
-  -- `Units.map (ι.map f).hom.toMonoidHom (Additive.toMul (χ.val (Multiplicative.toAdd q)))`.
-  rfl
+  exact CommRingCat.additiveUnits_map_apply (ι.map f) (χ.val (Multiplicative.toAdd q))
 
 /-- The Tate short complex `0 → G.tateFunctor → G.homRatFunctor → G → 0`, with the second map
 given by evaluation at `1 : ℚ`. -/
