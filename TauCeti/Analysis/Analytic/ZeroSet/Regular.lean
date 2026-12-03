@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Analysis.Calculus.FDeriv.Analytic
 public import TauCeti.Geometry.Manifold.Submersion.Split
-import all Mathlib.Analysis.Calculus.Implicit -- for the complemented data projections
 import TauCeti.Analysis.Analytic.Inverse
 import TauCeti.Analysis.Calculus.ImplicitFunction.Basic
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.LeftInverse
@@ -15,8 +14,9 @@ import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.LeftInverse
 /-!
 # Regular analytic zero sets
 
-`IsRegularAnalyticZeroSet.exists_local_graph` uses the complemented-kernel implicit function
-to write a regular analytic zero set as a graph over its derivative kernel.
+`IsRegularAnalyticZeroSet.exists_local_graph` uses the analytic inverse of the
+complemented-kernel coordinate map to write a regular analytic zero set as a graph
+over its derivative kernel.
 Over `ℂ` this gives the local graph of a regular holomorphic zero set.
 -/
 
@@ -69,52 +69,53 @@ theorem IsRegularAnalyticZeroSet.exists_local_graph [CompleteSpace E] {f : E →
       ∀ᶠ x in 𝓝 a, f x = 0 ↔ (e (x - a)).1 = g (e (x - a)).2 := by
   let A := fderiv 𝕜 f a
   let K := A.ker
-  have hs : A.HasRightInverse := h.hasRightInverse_fderiv
-  have : CompleteSpace F :=
-    ContinuousLinearMap.HasLeftInverse.completeSpace ⟨A, hs.rightInverse_rightInverse⟩
+  obtain ⟨R, hR⟩ := h.hasRightInverse_fderiv
+  have hs : A.HasRightInverse := ⟨R, hR⟩
+  have : CompleteSpace F := ContinuousLinearMap.HasLeftInverse.completeSpace ⟨A, hR⟩
   have hr : A.range = ⊤ := LinearMap.range_eq_top.2 hs.surjective
-  have hc : K.ClosedComplemented :=
-    A.closedComplemented_ker_of_rightInverse hs.rightInverse hs.rightInverse_rightInverse
+  have hc : K.ClosedComplemented := A.closedComplemented_ker_of_rightInverse R hR
   let e := A.implicitCoordEquiv hr hc
   have he (x : E) : e x = (A x, Classical.choose hc x) := A.implicitCoordEquiv_apply hr hc x
-  have hd : HasStrictFDerivAt f A a := h.analyticAt.hasStrictFDerivAt
-  let D := hd.implicitFunctionDataOfComplemented f A hr hc
-  let φ := D.implicitFunction (f a)
-  have hright : ∀ x, D.rightFun x = (e (x - a)).2 :=
-    fun x ↦ (congrArg Prod.snd (he (x - a))).symm
-  have hbase : D.prodFun D.pt = (f a, (0 : K)) := by
-    rw [D.prodFun_apply, hright]
-    simp only [D, HasStrictFDerivAt.implicitFunctionDataOfComplemented, sub_self, map_zero,
-      Prod.snd_zero]
-  have hDan : AnalyticAt 𝕜 D.implicitFunction.uncurry (D.prodFun D.pt) :=
-    D.analyticAt_implicitFunction h.analyticAt
-      (((Classical.choose hc).analyticAt _).comp (analyticAt_id.sub analyticAt_const))
-  rw [hbase] at hDan
+  let B (x : E) : F × K := (f x, Classical.choose hc (x - a))
+  have hBx (x : E) : B x = (f x, (e (x - a)).2) := by simp only [B, he]
+  have hd : HasStrictFDerivAt B (e : E →L[𝕜] F × K) a :=
+    h.analyticAt.hasStrictFDerivAt.hasStrictFDerivAt_implicitCoord hr hc
+  have hB : AnalyticAt 𝕜 B a := h.analyticAt.prod
+    (((Classical.choose hc).analyticAt _).comp (analyticAt_id.sub analyticAt_const))
+  have hbase : B a = (f a, (0 : K)) := by simp only [B, sub_self, map_zero]
+  let s (k : K) : F × K := (f a, k)
+  let φ (k : K) := hd.localInverse B e a (s k)
   have hφan : AnalyticAt 𝕜 φ 0 :=
-    hDan.comp (analyticAt_const.prod (analyticAt_id (z := (0 : K))))
+    (hbase ▸ hd.analyticAt_localInverse hB).comp (analyticAt_const.prod analyticAt_id)
+  have hslice : Tendsto s (𝓝 0) (𝓝 (B a)) :=
+    hbase.symm ▸ (continuous_const.prodMk continuous_id).tendsto 0
   let g (k : K) := (e (φ k - a)).1
-  have hslice : Tendsto (fun k : K ↦ (f a, k)) (𝓝 0) (𝓝 (D.prodFun D.pt)) := by
-    rw [hbase]
-    exact (continuous_const.prodMk continuous_id).tendsto 0
+  have hright : ∀ᶠ k in 𝓝 (0 : K), B (φ k) = s k := hslice.eventually hd.eventually_right_inverse
+  have hcoords : ∀ᶠ k in 𝓝 (0 : K), e (φ k - a) = (g k, k) :=
+    hright.mono fun k hk ↦
+      have hsecond := congrArg Prod.snd ((hBx (φ k)).symm.trans hk)
+      Prod.ext rfl hsecond
   refine ⟨e, g, fun x ↦ congrArg Prod.fst (he x),
     analyticAt_fst.comp ((e.analyticAt _).comp (hφan.sub analyticAt_const)), ?_, ?_, ?_⟩
-  · have hφ0 : φ 0 = a := hd.implicitFunctionOfComplemented_apply_image hr hc
-    simp only [g, hφ0, sub_self, map_zero, Prod.fst_zero]
-  · have hφ : HasFDerivAt φ K.subtypeL 0 :=
-      (hd.to_implicitFunctionOfComplemented hr hc).hasFDerivAt
+  · have hφ0 : hd.localInverse B e a (f a, 0) = a := hbase ▸ hd.localInverse_apply_image
+    simp only [g, φ, s, hφ0, sub_self, map_zero, Prod.fst_zero]
+  · have hds := (hasFDerivAt_const (𝕜 := 𝕜) (f a) (0 : K)).prodMk (hasFDerivAt_id (0 : K))
+    have hdi : HasFDerivAt (hd.localInverse B e a) (e.symm : F × K →L[𝕜] E) (f a, 0) :=
+      hbase ▸ hd.to_localInverse.hasFDerivAt
+    have hφ : HasFDerivAt φ K.subtypeL 0 := (hdi.comp 0 hds).congr_fderiv
+      (DFunLike.ext _ _ fun k ↦ A.implicitCoordEquiv_symm_apply_zero_mk hr hc k)
     apply hφ.congr_of_eventuallyEq
-    filter_upwards [hslice.eventually D.rightFun_implicitFunction] with k hk
-    have hcoords : e (φ k - a) = (g k, k) :=
-      Prod.ext rfl ((hright (φ k)).symm.trans hk)
-    rw [← hcoords, e.symm_apply_apply, add_sub_cancel]
-  · filter_upwards [D.leftFun_eq_iff_implicitFunction, D.rightFun_implicitFunction_eq_rightFun]
-      with x hx hk
-    have hx' : f x = f a ↔ φ ((e (x - a)).2) = x := by rwa [hright] at hx
-    have hk' : (e (φ ((e (x - a)).2) - a)).2 = (e (x - a)).2 := by
-      rw [hright, hright] at hk
-      exact hk
-    rw [← h.eq_zero, hx']
-    exact ⟨fun hφx ↦ (congrArg (fun y ↦ (e (y - a)).1) hφx).symm,
-      fun hg ↦ sub_left_inj.mp (e.injective (Prod.ext hg.symm hk'))⟩
+    filter_upwards [hcoords] with k hk
+    rw [← hk, e.symm_apply_apply, add_sub_cancel]
+  · have hcont : Continuous fun x ↦ (e (x - a)).2 := by fun_prop
+    have ht := hcont.tendsto' a (0 : K) (by simp only [sub_self, map_zero, Prod.snd_zero])
+    filter_upwards [hd.eventually_left_inverse, ht.eventually hright, ht.eventually hcoords]
+      with x hl hf hcoord
+    refine h.eq_zero ▸ Iff.intro (fun hz ↦ ?_) (fun hg ↦ ?_)
+    · have hφx : φ (e (x - a)).2 = x := by rwa [hBx x, hz] at hl
+      exact (congrArg (fun y ↦ (e (y - a)).1) hφx).symm
+    · have hφx : φ (e (x - a)).2 = x :=
+        sub_left_inj.mp (e.injective (hcoord.trans (Prod.ext hg.symm rfl)))
+      exact congrArg Prod.fst ((congrArg B hφx).symm.trans hf)
 
 end TauCeti
