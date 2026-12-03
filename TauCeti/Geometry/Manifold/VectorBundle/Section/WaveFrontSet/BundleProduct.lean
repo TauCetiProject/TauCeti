@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Section.WaveFrontSet.Bundle
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.WaveFrontSet.BundlePullback
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.WaveFrontSet.Product
 public import TauCeti.Geometry.Manifold.VectorBundle.TensorProduct
+import TauCeti.Geometry.Manifold.VectorBundle.Section.WaveFrontSet.Gluing
 import TauCeti.Geometry.Manifold.VectorBundle.Section.WaveFrontSet.OfSection
 import TauCeti.Geometry.Manifold.VectorBundle.Trivial
 
@@ -504,20 +505,6 @@ theorem bundleProduct_sum_right {ι : Type*} (s : Finset ι) (T : ι → BundleD
 
 /-! ### The wave front set of the product -/
 
-include h in
-/-- Near a point of the set of a pair of cut-off frames, the product is the local product of that
-pair. -/
-private theorem smulLeftDualCLM_bundleProduct (d : FrameCutoff I F V × FrameCutoff I F' W)
-    (χ : C^∞⟮I, M; ℝ⟯) (hχ : tsupport χ ⊆ frameSet d) :
-    BundleTest.smulLeftDualCLM χ (S.bundleProduct T h) =
-      BundleTest.smulLeftDualCLM χ (localProduct h d) := by
-  refine DFunLike.ext _ _ fun τ ↦ ?_
-  rw [BundleTest.smulLeftDualCLM_apply, BundleTest.smulLeftDualCLM_apply, bundleProduct,
-    BundleTest.glue_apply_of_tsupport_subset _ _ d]
-  refine (closure_mono fun x hx ↦ ?_).trans hχ
-  rw [mem_ofPred_eq, BundleTest.smulLeftCLM_apply] at hx
-  exact left_ne_zero_of_smul hx
-
 /-- **The wave front set of a product** (Hörmander I, Theorem 8.2.10, for distributional sections
 of vector bundles). If no covector `(x, ξ)` of the wave front set of `S` has its opposite
 `(x, -ξ)` in the wave front set of `T`, then every covector `(x, ζ)` of the wave front set of
@@ -533,17 +520,8 @@ theorem waveFrontSet_bundleProduct_subset :
   refine hns ?_
   obtain ⟨d, hd⟩ := Opens.mem_iSup.1
     ((iSup_frameSet I F V F' W).symm ▸ Opens.mem_top x : x ∈ ⨆ d, frameSet d)
-  -- A cutoff at `x` supported in the set of the pair of cut-off frames `d`.
-  obtain ⟨ρ, -, hρ⟩ := (SmoothBumpFunction.nhds_basis_tsupport (I := I) x).mem_iff.1
-    ((frameSet d).isOpen.mem_nhds hd)
-  let χ : C^∞⟮I, M; ℝ⟯ := ⟨ρ, ρ.contMDiff⟩
-  have hχ : ⇑χ = ρ := ContMDiffMap.coeFn_mk _ _
-  have hχx : χ x ≠ 0 := by
-    rw [hχ, ρ.eventuallyEq_one.self_of_nhds]
-    exact one_ne_zero
-  rw [← BundleTest.isMicrolocallySmoothAt_smulLeftDualCLM_iff hχx,
-    smulLeftDualCLM_bundleProduct h d χ (hχ ▸ hρ),
-    BundleTest.isMicrolocallySmoothAt_smulLeftDualCLM_iff hχx]
+  -- Near `x`, the product is the local product of the pair of cut-off frames `d`.
+  rw [bundleProduct, BundleTest.isMicrolocallySmoothAt_glue_iff _ _ hd]
   refine BundleTest.IsMicrolocallySmoothAt.sum _ fun i _ ↦
     BundleTest.IsMicrolocallySmoothAt.sum _ fun j _ ↦ ?_
   rw [mapCLM_eq_localOperatorDualCLM]

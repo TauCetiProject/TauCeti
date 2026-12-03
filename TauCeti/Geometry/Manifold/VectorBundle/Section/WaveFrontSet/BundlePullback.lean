@@ -12,6 +12,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Section.WaveFrontSet.Bundle
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.WaveFrontSet.Pullback
 public import TauCeti.Topology.VectorBundle.Pullback
 import TauCeti.Geometry.Manifold.ContMDiffMap.Extension
+import TauCeti.Geometry.Manifold.VectorBundle.Section.WaveFrontSet.Gluing
 import TauCeti.Geometry.Manifold.VectorBundle.Trivial
 
 /-!
@@ -503,19 +504,6 @@ theorem bundlePullback_sum {ι : Type*} (s : Finset ι) (S : ι → BundleDistri
 /-! ### Wave front sets -/
 
 include h in
-/-- Near a point of the set of a cut-off frame, the pullback is the local pullback of that frame. -/
-private theorem smulLeftDualCLM_bundlePullback (d : FrameCutoff J F V) (χ : C^∞⟮I, X; ℝ⟯)
-    (hχ : tsupport χ ⊆ frameSet f d) :
-    BundleTest.smulLeftDualCLM χ (T.bundlePullback f h) =
-      BundleTest.smulLeftDualCLM χ (localPullback f h d) := by
-  refine DFunLike.ext _ _ fun τ ↦ ?_
-  rw [BundleTest.smulLeftDualCLM_apply, BundleTest.smulLeftDualCLM_apply, bundlePullback,
-    BundleTest.glue_apply_of_tsupport_subset _ _ d]
-  refine (closure_mono fun x hx ↦ ?_).trans hχ
-  rw [mem_ofPred_eq, BundleTest.smulLeftCLM_apply] at hx
-  exact left_ne_zero_of_smul hx
-
-include h in
 /-- **The wave front set of the pullback, pointwise.** Let `ξ ≠ 0` be a covector at `x ∈ X`. If
 `T` is microlocally smooth at every covector `η` at `f x` with `η ∘ D f(x) = ξ`, then `f^* T` is
 microlocally smooth at `ξ`. -/
@@ -525,17 +513,8 @@ theorem isMicrolocallySmoothAt_bundlePullback {x : X} {ξ : TangentSpace I x →
     BundleTest.IsMicrolocallySmoothAt (T.bundlePullback f h) x ξ := by
   obtain ⟨d, hd⟩ := Opens.mem_iSup.1
     ((iSup_frameSet (F := F) (V := V) f).symm ▸ Opens.mem_top x : x ∈ ⨆ d, frameSet f d)
-  -- A cutoff at `x` supported in the set of the cut-off frame `d`.
-  obtain ⟨ρ, -, hρ⟩ := (SmoothBumpFunction.nhds_basis_tsupport (I := I) x).mem_iff.1
-    ((frameSet f d).isOpen.mem_nhds hd)
-  let χ : C^∞⟮I, X; ℝ⟯ := ⟨ρ, ρ.contMDiff⟩
-  have hχ : ⇑χ = ρ := ContMDiffMap.coeFn_mk _ _
-  have hχx : χ x ≠ 0 := by
-    rw [hχ, ρ.eventuallyEq_one.self_of_nhds]
-    exact one_ne_zero
-  rw [← BundleTest.isMicrolocallySmoothAt_smulLeftDualCLM_iff hχx,
-    smulLeftDualCLM_bundlePullback f h d χ (hχ ▸ hρ),
-    BundleTest.isMicrolocallySmoothAt_smulLeftDualCLM_iff hχx]
+  -- Near `x`, the pullback is the local pullback of the cut-off frame `d`.
+  rw [bundlePullback, BundleTest.isMicrolocallySmoothAt_glue_iff _ _ hd]
   refine BundleTest.IsMicrolocallySmoothAt.sum _ fun j _ ↦ ?_
   rw [mapCLM_eq_localOperatorDualCLM]
   refine BundleTest.IsMicrolocallySmoothAt.localOperatorDualCLM_mapLinearMap _ ?_
