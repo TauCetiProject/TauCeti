@@ -62,7 +62,7 @@ example (r : ℝ) (hr : r ∉ Set.range ((↑) : ℕ → ℝ)) :
       (∀ p ∈ Fragment.ofSentence φ, (⟨1, r⟩ : Σ k, L.Relations k) ∉ p.2.relationsIn) ∧
       (⟨1, Rr⟩ : Σ n, L.BoundedFormulaω Empty n) ∉ Fragment.ofSentence φ ∧
       (⟨1, Rr⟩ : Σ n, L.BoundedFormulaω Empty n) ∉
-        Fragment.negationClosure {(⟨0, φ⟩ : Σ n, L.BoundedFormulaω Empty n)} := by
+        Fragment.negationClosure (Fragment.ofSentence φ) := by
   intro L φ Rr
   have hrel : (Fragment.ofSentence φ).relationsIn =
       Set.range (fun n : ℕ => (⟨1, (n : ℝ)⟩ : Σ k, L.Relations k)) := by
@@ -75,7 +75,7 @@ example (r : ℝ) (hr : r ∉ Set.range ((↑) : ℕ → ℝ)) :
   refine ⟨hrel, fun p hp hs => hnotMem (Fragment.relationsIn_subset_of_mem hp hs),
     fun hRr => hnotMem (Fragment.relationsIn_subset_of_mem hRr (by simp [Rr])), ?_⟩
   intro hRr
-  have hneg : (Fragment.negationClosure {(⟨0, φ⟩ : Σ n, L.BoundedFormulaω Empty n)}).relationsIn =
+  have hneg : (Fragment.negationClosure (Fragment.ofSentence φ)).relationsIn =
       (Fragment.ofSentence φ).relationsIn := by
     simp
   exact hnotMem (hneg ▸ Fragment.relationsIn_subset_of_mem hRr (by simp [Rr]))
@@ -98,11 +98,10 @@ example {L : Language} (φ : L.Sentenceω) (A : Fragment L)
 
 -- A language equivalence induces an order isomorphism on fragments that preserves the first-order
 -- image and commutes with formation closure.
-example {L L' : Language} (e : L ≃ᴸ L') (S : Set (Σ n, L.BoundedFormulaω Empty n)) :
+example {L L' : Language} (e : L ≃ᴸ L') (A : Fragment L) :
     e.fragmentOrderIso (Fragment.firstOrder L) = Fragment.firstOrder L' ∧
-      e.fragmentOrderIso (Fragment.formationClosure S) =
-        Fragment.formationClosure ((fun p : Σ n, L.BoundedFormulaω Empty n =>
-          (⟨p.1, e.toLHom.onBoundedFormulaInf p.2⟩ : Σ n, L'.BoundedFormulaω Empty n)) '' S) := by
+      e.fragmentOrderIso (Fragment.formationClosure A) =
+        Fragment.formationClosure (e.fragmentOrderIso A) := by
   simp [e.map_formationClosure]
 
 -- Along any expansion by a language homomorphism (with no injectivity hypothesis), fragment
