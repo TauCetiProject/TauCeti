@@ -61,9 +61,10 @@ neither the sums of the double series nor their analytic continuations.
 ## Implementation notes
 
 The recurrences in `m` are those of the regularized Gauss coefficients,
-`Complex.coeff_regularizedGaussHGFunSeries_succ` (the Gauss case of
-`Complex.regularizedHGFunCoeff_succ_mul`), through the fixed-`n` expansions; they hold at
-the poles too, because `Γ(s)⁻¹ = s Γ(s + 1)⁻¹` for every `s`. The recurrences in `m` follow the
+`Complex.add_one_mul_mul_coeff_regularizedGaussHGFunSeries_add_one` (the Gauss case of
+`Complex.add_one_mul_prod_mul_regularizedHGFunCoeff_add_one`), through the fixed-`n` expansions;
+they hold at the poles too, because `Γ(s)⁻¹ = s Γ(s + 1)⁻¹` for every `s`. The recurrences in `m`
+follow the
 first-index recurrences `appellF1Coeff_recurrence_left` … `appellF4Coeff_recurrence_left` of
 `DLMF/GeneralizedHypergeometric/Appell/SeriesAndDifferentialEquations.lean` in B. Braams'
 lean-DLMF (Apache-2.0), which are stated for the classical coefficients; the recurrences in `n`
@@ -343,7 +344,7 @@ theorem appellF1Coeff_recurrence_left (a b b' c : ℂ) (m n : ℕ) :
   rw [appellF1Coeff_eq_mul_coeff_regularizedGaussHGFunSeries,
     appellF1Coeff_eq_mul_coeff_regularizedGaussHGFunSeries]
   linear_combination (ascPochhammer ℂ n).eval a * (ascPochhammer ℂ n).eval b' / (n ! : ℂ) *
-    coeff_regularizedGaussHGFunSeries_succ (a + n) b (c + n) m
+    add_one_mul_mul_coeff_regularizedGaussHGFunSeries_add_one (a + n) b (c + n) m
 
 /-- The recurrence of the coefficients of `𝐅₁` in `n`, for all parameters:
 `(n + 1)(γ + m + n) c_{m,n+1} = (α + m + n)(β′ + n) c_{m,n}`. -/
@@ -362,7 +363,8 @@ theorem appellF2Coeff_recurrence_left (a b b' c c' : ℂ) (m n : ℕ) :
   rw [appellF2Coeff_eq_mul_coeff_regularizedGaussHGFunSeries,
     appellF2Coeff_eq_mul_coeff_regularizedGaussHGFunSeries]
   linear_combination (ascPochhammer ℂ n).eval a * (ascPochhammer ℂ n).eval b' *
-    (Gamma (c' + n))⁻¹ / (n ! : ℂ) * coeff_regularizedGaussHGFunSeries_succ (a + n) b c m
+    (Gamma (c' + n))⁻¹ / (n ! : ℂ) *
+      add_one_mul_mul_coeff_regularizedGaussHGFunSeries_add_one (a + n) b c m
 
 /-- The recurrence of the coefficients of `𝐅₂` in `n`, for all parameters:
 `(n + 1)(γ′ + n) c_{m,n+1} = (α + m + n)(β′ + n) c_{m,n}`. -/
@@ -381,7 +383,7 @@ theorem appellF3Coeff_recurrence_left (a a' b b' c : ℂ) (m n : ℕ) :
   rw [appellF3Coeff_eq_mul_coeff_regularizedGaussHGFunSeries,
     appellF3Coeff_eq_mul_coeff_regularizedGaussHGFunSeries]
   linear_combination (ascPochhammer ℂ n).eval a' * (ascPochhammer ℂ n).eval b' / (n ! : ℂ) *
-    coeff_regularizedGaussHGFunSeries_succ a b (c + n) m
+    add_one_mul_mul_coeff_regularizedGaussHGFunSeries_add_one a b (c + n) m
 
 /-- The recurrence of the coefficients of `𝐅₃` in `n`, for all parameters:
 `(n + 1)(γ + m + n) c_{m,n+1} = (α′ + n)(β′ + n) c_{m,n}`. -/
@@ -400,7 +402,8 @@ theorem appellF4Coeff_recurrence_left (a b c c' : ℂ) (m n : ℕ) :
   rw [appellF4Coeff_eq_mul_coeff_regularizedGaussHGFunSeries,
     appellF4Coeff_eq_mul_coeff_regularizedGaussHGFunSeries]
   linear_combination (ascPochhammer ℂ n).eval a * (ascPochhammer ℂ n).eval b *
-    (Gamma (c' + n))⁻¹ / (n ! : ℂ) * coeff_regularizedGaussHGFunSeries_succ (a + n) (b + n) c m
+    (Gamma (c' + n))⁻¹ / (n ! : ℂ) *
+      add_one_mul_mul_coeff_regularizedGaussHGFunSeries_add_one (a + n) (b + n) c m
 
 /-- The recurrence of the coefficients of `𝐅₄` in `n`, for all parameters:
 `(n + 1)(γ′ + n) c_{m,n+1} = (α + m + n)(β + m + n) c_{m,n}`. -/
