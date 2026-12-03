@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.Path
 import Mathlib.Topology.Subpath
 import TauCeti.Data.Set.Function
+import TauCeti.Topology.UnitInterval.Basic
 
 /-!
 # Basic facts about paths
@@ -26,24 +27,16 @@ import TauCeti.Data.Set.Function
   `Path.firstHalf_trans_secondHalf`: their concatenation is the path itself.
 * `Path.exists_last_mem_of_isClosed`: if a path meets a closed set, there is a last parameter in
   that set and every later parameter avoids it.
-* `Path.exists_first_mem_of_isClosed`: reversing the path gives a first parameter in the set.
-* `Path.exists_injective_subpath_inter_eq_singleton`: using Mathlib’s `Path.subpath`, an injective
-  path starting outside a closed set has an injective initial segment to its first hit of the set.
+* `Path.exists_first_mem_of_isClosed`: if a path meets a closed set, there is a first parameter in
+  that set and every earlier parameter avoids it.
+* `Path.exists_injective_path_range_subset_inter_eq_singleton`: an injective path that starts
+  outside a closed set and meets it admits an injective path from the same source with range
+  contained in the original range and meeting the closed set only at its endpoint.
 -/
 
 public section
 
 open Function Set
-
-/-- The affine map from zero to a nonzero unit interval parameter is injective. -/
-theorem UnitInterval.injective_convexComb_zero (t : unitInterval) (ht : t ≠ 0) :
-    Injective (Icc.convexComb (0 : unitInterval) t) := by
-  intro u v huv
-  have hm : u * t = v * t := by
-    apply Subtype.ext
-    simpa only [Icc.coe_convexComb, Icc.coe_zero, mul_zero, zero_add, Icc.coe_mul] using
-      congrArg (fun z : unitInterval => (z : ℝ)) huv
-  exact mul_right_cancel₀ ht hm
 
 namespace Path
 
@@ -204,9 +197,9 @@ theorem exists_first_mem_of_isClosed (γ : Path x y) {s : Set X} (hs : IsClosed 
       simpa only [unitInterval.symm_symm] using unitInterval.symm_lt_symm.mpr hr
     simpa only [symm_apply, comp_apply, unitInterval.symm_symm] using hlast _ hr_rev
 
-/-- An injective path `γ` starting outside a closed set `s` and meeting it has an injective initial
-subpath whose range is contained in the range of `γ` and meets `s` only at its endpoint. -/
-theorem exists_injective_subpath_inter_eq_singleton {γ : Path x y} (hγ : Injective γ)
+/-- If an injective path `γ` starts outside a closed set `s` and meets it, there is an injective
+path from `x` to some `z ∈ s` whose range lies in the range of `γ` and meets `s` only at `z`. -/
+theorem exists_injective_path_range_subset_inter_eq_singleton {γ : Path x y} (hγ : Injective γ)
     {s : Set X} (hs : IsClosed s) (hx : x ∉ s) (hne : (range γ ∩ s).Nonempty) :
     ∃ z ∈ s, ∃ δ : Path x z, Injective δ ∧ range δ ⊆ range γ ∧ range δ ∩ s = {z} := by
   obtain ⟨t, ht, hfirst⟩ := γ.exists_first_mem_of_isClosed hs hne
@@ -214,16 +207,9 @@ theorem exists_injective_subpath_inter_eq_singleton {γ : Path x y} (hγ : Injec
   let δ : Path x (γ t) := (γ.subpath 0 t).cast γ.source.symm rfl
   have hδ : (δ : unitInterval → X) = γ.subpath 0 t :=
     (γ.subpath 0 t).cast_coe γ.source.symm rfl
-  have hparam : Injective (Icc.convexComb (0 : unitInterval) t) := by
-    intro u v huv
-    have hm : u * t = v * t := by
-      apply Subtype.ext
-      simpa only [Icc.coe_convexComb, Icc.coe_zero, mul_zero, zero_add, Icc.coe_mul] using
-        congrArg (fun z : unitInterval => (z : ℝ)) huv
-    exact mul_right_cancel₀ ht_ne hm
   have hinj : Injective δ := by
     rw [hδ]
-    exact hγ.comp hparam
+    exact hγ.comp (Icc.convexComb_injective ht_ne.symm)
   have hrange : range δ = γ '' Icc 0 t := by
     rw [hδ, γ.range_subpath_of_le _ _ Icc.nonneg]
   refine ⟨γ t, ht, δ, hinj, ?_, ?_⟩
