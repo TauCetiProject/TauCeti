@@ -19,9 +19,9 @@ inf-sup condition on `V × H` to the discrete pair `X × Y`, with the constant m
 
 This file proves the converse: if `X` is finite-dimensional, `Y` is complete and the discrete
 inf-sup condition `α ‖v‖ ≤ ‖(A v).comp Y.subtypeL‖` holds on `X` with `α > 0`, there is a
-continuous linear idempotent Fortin operator with `γ = α / ‖A‖`. So the discrete inf-sup
-condition is equivalent to the existence of a uniformly bounded Fortin operator, which is how
-it is verified for concrete pairs of finite element spaces.
+continuous linear idempotent Fortin operator with `γ = α / ‖A‖`. Together with Fortin's
+criterion, and given an inf-sup condition on `V × H`, the discrete inf-sup condition is therefore
+equivalent to the existence of a Fortin operator, with the constants controlling each other.
 
 The operator is built from the map `T : Y → X^*`, `T y = a(·, y)`. The discrete inf-sup
 condition makes its transpose injective, so `T` is onto because `X` is finite-dimensional, and
@@ -65,16 +65,6 @@ private noncomputable def testMap (A : V →L[𝕜] StrongDual 𝕜 H) (X : Subm
 private theorem testMap_apply (A : V →L[𝕜] StrongDual 𝕜 H) (X : Submodule 𝕜 V) (w : H)
     (v : X) : testMap A X w v = A v w := by
   simp [testMap]
-
-/-- The test functions `y ∈ Y` with `a(·, y) = 0` on `X` form a closed subspace of `Y`. -/
-private theorem isClosed_ker_testMap_comp (A : V →L[𝕜] StrongDual 𝕜 H) (X : Submodule 𝕜 V)
-    (Y : Submodule 𝕜 H) : IsClosed (LinearMap.ker (testMap A X ∘ₗ Y.subtype) : Set Y) := by
-  have : (LinearMap.ker (testMap A X ∘ₗ Y.subtype) : Set Y) =
-      ⋂ v : X, (fun y : Y ↦ A v y) ⁻¹' {0} := by
-    ext y
-    simp [LinearMap.ext_iff, testMap_apply]
-  rw [this]
-  exact isClosed_iInter fun v ↦ isClosed_singleton.preimage (by fun_prop)
 
 /-- Under the discrete inf-sup condition on a finite-dimensional `X`, every linear functional on
 `X` is `a(·, y)` for some `y ∈ Y`: the transpose `v ↦ a(v, ·)|_Y` is injective. -/
@@ -143,18 +133,19 @@ theorem exists_fortin_of_infSup (A : V →L[𝕜] StrongDual 𝕜 H) (X : Submod
   -- `T y = a(·, y)` on `X` is onto, and its kernel `K` is a closed subspace of `Y`.
   set T := testMap A X ∘ₗ Y.subtype
   set K := LinearMap.ker T
-  have : CompleteSpace K := (isClosed_ker_testMap_comp A X Y).completeSpace_coe
+  have : CompleteSpace K := by
+    let F : Y →L[𝕜] StrongDual 𝕜 X := (A.comp X.subtypeL).flip.comp Y.subtypeL
+    have hK : K = LinearMap.ker (F : Y →ₗ[𝕜] StrongDual 𝕜 X) :=
+      LinearMap.ker_comp_of_ker_eq_bot (g := coeLM 𝕜) (F : Y →ₗ[𝕜] StrongDual 𝕜 X)
+        (LinearMap.ker_eq_bot.2 coe_injective)
+    rw [hK]
+    exact F.isClosed_ker.completeSpace_coe
   have hsurj : Function.Surjective T := surjective_testMap_comp A X Y hα hstab
   -- `T` restricts to an isomorphism `e : Kᗮ ≃ Xᵛ`.
-  have he : Function.Bijective (T ∘ₗ Kᗮ.subtype) := by
-    refine ⟨LinearMap.ker_eq_bot.1 <| (Submodule.eq_bot_iff _).2 fun y hy ↦ ?_, fun f ↦ ?_⟩
-    · exact Subtype.ext <| (Submodule.mem_bot 𝕜).1 <|
-        K.inf_orthogonal_eq_bot ▸ Submodule.mem_inf.2 ⟨hy, y.property⟩
-    · obtain ⟨y, rfl⟩ := hsurj f
-      refine ⟨⟨y - K.starProjection y, K.sub_starProjection_mem_orthogonal y⟩, ?_⟩
-      simp [LinearMap.mem_ker.1 (K.starProjection_apply_mem y)]
-  set e := LinearEquiv.ofBijective _ he
-  have hTe (f : Dual 𝕜 X) : T (e.symm f) = f := e.apply_symm_apply f
+  set e := (T.kerComplementEquivRange K.isCompl_orthogonal.symm).trans
+    (LinearEquiv.ofTop _ (LinearMap.range_eq_top.2 hsurj))
+  have hTe (f : Dual 𝕜 X) : T (e.symm f) = f := by
+    simpa [e] using e.apply_symm_apply f
   -- `P w = e⁻¹ a(·, w)`.
   let P₀ : H →ₗ[𝕜] Y := Kᗮ.subtype ∘ₗ e.symm.toLinearMap ∘ₗ testMap A X
   have hP₀ (w : H) : P₀ w = Kᗮ.subtype (e.symm (testMap A X w)) := rfl
