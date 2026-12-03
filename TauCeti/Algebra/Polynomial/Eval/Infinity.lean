@@ -5,22 +5,30 @@ Authors: Kim Morrison
 -/
 module
 
+public import Mathlib.Algebra.Order.Archimedean.Defs
 public import Mathlib.Algebra.Polynomial.Eval.Degree
 public import Mathlib.Basic.Sign.Defs
+public import Mathlib.Order.Filter.AtTopBot.Basic
 import Mathlib.Algebra.Order.Ring.Abs
 import Mathlib.Algebra.Polynomial.Degree.Lemmas
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
-import Mathlib.Order.Filter.AtTopBot.Basic
+import Mathlib.Order.Filter.AtTopBot.Archimedean
 import Mathlib.Order.Filter.Finite
 import Mathlib.Tactic.Linarith
 
-/-! # Polynomial signs at infinity over an ordered field
+/-! # Polynomial signs and degree comparisons at infinity over an ordered field
 
 Over a linearly ordered field, a polynomial eventually has the sign of its leading coefficient
 to the right, and the sign of `leadingCoeff * (-1) ^ natDegree` to the left. The bounds are
 elements of the field itself, so no Archimedean or topological assumption is needed. The `List`
 versions give a single bound working for every polynomial in a list, as needed for sign
 variations of Sturm chains at infinity.
+
+From `exists_sign_atTop`, nonnegativity at infinity implies nonnegativity of the leading
+coefficient (and of any coefficient at index `≥ natDegree`), and pointwise dominance at infinity
+between eventually nonnegative polynomials implies a degree inequality `A.degree ≤ B.degree`; over
+Archimedean fields, the same conclusions hold from eventual inequalities along natural-number
+casts.
 -/
 
 public section
@@ -70,6 +78,95 @@ theorem exists_sign_atBot (p : R[X]) : ∃ B : R, ∀ x, x < B →
   obtain ⟨B, hB⟩ := exists_sign_atTop (p.comp (-X))
   refine ⟨-B, fun x hx => ?_⟩
   simpa [leadingCoeff_comp (by simp : (-X : R[X]).natDegree ≠ 0)] using hB (-x) (by linarith)
+
+/-- Eventually along `Filter.atTop`, a polynomial has the sign of its leading coefficient. -/
+theorem eventually_sign_eval_atTop (p : R[X]) :
+    ∀ᶠ x : R in Filter.atTop, SignType.sign (p.eval x) = SignType.sign p.leadingCoeff := by
+  obtain ⟨B, hB⟩ := exists_sign_atTop p
+  exact Filter.eventually_atTop.mpr ⟨B + 1, fun x hx => hB x (lt_of_lt_of_le (lt_add_one B) hx)⟩
+
+/-- If a polynomial is eventually nonnegative at infinity, its leading coefficient is
+nonnegative. -/
+theorem leadingCoeff_nonneg_of_eventually_nonneg {p : R[X]}
+    (hp : ∀ᶠ x : R in Filter.atTop, 0 ≤ p.eval x) : 0 ≤ p.leadingCoeff := by
+  obtain ⟨x, hsign, hx⟩ := ((eventually_sign_eval_atTop p).and hp).exists
+  by_contra! hlt
+  rw [sign_neg hlt] at hsign
+  exact absurd (sign_eq_neg_one_iff.mp hsign) (not_lt.mpr hx)
+
+/-- If a polynomial is eventually nonnegative at infinity and `p.natDegree ≤ d`, then `p.coeff d`
+is nonnegative. -/
+theorem coeff_nonneg_of_eventually_nonneg_of_natDegree_le {p : R[X]} {d : ℕ} (hd : p.natDegree ≤ d)
+    (hp : ∀ᶠ x : R in Filter.atTop, 0 ≤ p.eval x) : 0 ≤ p.coeff d := by
+  rcases eq_or_lt_of_le hd with rfl | hlt
+  · rw [coeff_natDegree]
+    exact leadingCoeff_nonneg_of_eventually_nonneg hp
+  · rw [coeff_eq_zero_of_natDegree_lt hlt]
+
+/-- If `A` is eventually nonnegative and eventually bounded above by `B` at infinity, then
+`A.degree ≤ B.degree`. -/
+theorem degree_le_of_eventually_le {A B : R[X]} (hA : ∀ᶠ x : R in Filter.atTop, 0 ≤ A.eval x)
+    (hAB : ∀ᶠ x : R in Filter.atTop, A.eval x ≤ B.eval x) : A.degree ≤ B.degree := by
+  by_contra! hlt
+  have hAne : A ≠ 0 := fun h0 => by simp [h0] at hlt
+  have hAlc : 0 < A.leadingCoeff :=
+    lt_of_le_of_ne (leadingCoeff_nonneg_of_eventually_nonneg hA)
+      (Ne.symm (leadingCoeff_ne_zero.mpr hAne))
+  have hBlc : (B - A).leadingCoeff = -A.leadingCoeff := by
+    rw [sub_eq_add_neg, leadingCoeff_add_of_degree_lt (by simpa using hlt), leadingCoeff_neg]
+  have hBnonneg : 0 ≤ (B - A).leadingCoeff :=
+    leadingCoeff_nonneg_of_eventually_nonneg (hAB.mono fun x hx => by simp [hx])
+  linarith
+
+/-- If `P₂` is eventually nonnegative and eventually bounded above by `P₁ + P₃` at infinity, then
+`P₂.degree ≤ max P₁.degree P₃.degree`. -/
+theorem degree_le_max_of_eventually_le {P₁ P₂ P₃ : R[X]}
+    (h13 : ∀ᶠ x : R in Filter.atTop, P₂.eval x ≤ P₁.eval x + P₃.eval x)
+    (h2pos : ∀ᶠ x : R in Filter.atTop, 0 ≤ P₂.eval x) : P₂.degree ≤ max P₁.degree P₃.degree :=
+  (degree_le_of_eventually_le h2pos (by simpa using h13)).trans (degree_add_le P₁ P₃)
+
+/-- Over an Archimedean ordered field, if `p` is eventually nonnegative at natural numbers, its
+leading coefficient is nonnegative. -/
+theorem leadingCoeff_nonneg_of_eventually_natCast_nonneg [Archimedean R] {p : R[X]}
+    (hp : ∀ᶠ n : ℕ in Filter.atTop, 0 ≤ p.eval (n : R)) : 0 ≤ p.leadingCoeff := by
+  obtain ⟨n, hsign, hn⟩ := ((eventually_sign_eval_atTop p).natCast_atTop.and hp).exists
+  by_contra! hlt
+  rw [sign_neg hlt] at hsign
+  exact absurd (sign_eq_neg_one_iff.mp hsign) (not_lt.mpr hn)
+
+/-- Over an Archimedean ordered field, if `p` is eventually nonnegative at natural numbers and
+`p.natDegree ≤ d`, then `p.coeff d` is nonnegative. -/
+theorem coeff_nonneg_of_eventually_natCast_nonneg_of_natDegree_le [Archimedean R] {p : R[X]} {d : ℕ}
+    (hd : p.natDegree ≤ d) (hp : ∀ᶠ n : ℕ in Filter.atTop, 0 ≤ p.eval (n : R)) :
+    0 ≤ p.coeff d := by
+  rcases eq_or_lt_of_le hd with rfl | hlt
+  · rw [coeff_natDegree]
+    exact leadingCoeff_nonneg_of_eventually_natCast_nonneg hp
+  · rw [coeff_eq_zero_of_natDegree_lt hlt]
+
+/-- Over an Archimedean ordered field, if `A` is eventually nonnegative and eventually bounded above
+by `B` at natural numbers, then `A.degree ≤ B.degree`. -/
+theorem degree_le_of_eventually_natCast_le [Archimedean R] {A B : R[X]}
+    (hA : ∀ᶠ n : ℕ in Filter.atTop, 0 ≤ A.eval (n : R))
+    (hAB : ∀ᶠ n : ℕ in Filter.atTop, A.eval (n : R) ≤ B.eval (n : R)) : A.degree ≤ B.degree := by
+  by_contra! hlt
+  have hAne : A ≠ 0 := fun h0 => by simp [h0] at hlt
+  have hAlc : 0 < A.leadingCoeff :=
+    lt_of_le_of_ne (leadingCoeff_nonneg_of_eventually_natCast_nonneg hA)
+      (Ne.symm (leadingCoeff_ne_zero.mpr hAne))
+  have hBlc : (B - A).leadingCoeff = -A.leadingCoeff := by
+    rw [sub_eq_add_neg, leadingCoeff_add_of_degree_lt (by simpa using hlt), leadingCoeff_neg]
+  have hBnonneg : 0 ≤ (B - A).leadingCoeff :=
+    leadingCoeff_nonneg_of_eventually_natCast_nonneg (hAB.mono fun n hn => by simp [hn])
+  linarith
+
+/-- Over an Archimedean ordered field, if `P₂` is eventually nonnegative and eventually bounded
+above by `P₁ + P₃` at natural numbers, then `P₂.degree ≤ max P₁.degree P₃.degree`. -/
+theorem degree_le_max_of_eventually_natCast_le [Archimedean R] {P₁ P₂ P₃ : R[X]}
+    (h13 : ∀ᶠ n : ℕ in Filter.atTop, P₂.eval (n : R) ≤ P₁.eval (n : R) + P₃.eval (n : R))
+    (h2pos : ∀ᶠ n : ℕ in Filter.atTop, 0 ≤ P₂.eval (n : R)) :
+    P₂.degree ≤ max P₁.degree P₃.degree :=
+  (degree_le_of_eventually_natCast_le h2pos (by simpa using h13)).trans (degree_add_le P₁ P₃)
 
 end Polynomial
 

@@ -40,6 +40,8 @@ homogeneous polynomial of degree `ν` to the degree-`ν` class of its value at `
 * `Ideal.AssociatedGraded.map f h`: the ring homomorphism `gr_I R →+* gr_J S` they assemble to.
 * `Ideal.AssociatedGraded.mvPolynomialHom`: the map `(R ⧸ I)[Xᵢ] → gr_I R` sending `Xᵢ` to
   the degree-one class of `aᵢ ∈ I`.
+* `Ideal.AssociatedGraded.aevalGradedGenerators`: the `R`-algebra map `R[Xᵢ] → gr_I R` sending `Xᵢ`
+  to the degree-one class of `aᵢ ∈ I`.
 
 ## Main results
 
@@ -54,7 +56,9 @@ homogeneous polynomial of degree `ν` to the degree-`ν` class of its value at `
 * `Ideal.AssociatedGraded.map_surjective`: it is surjective when `f` is and `J ≤ I.map f`.
 * `Ideal.AssociatedGraded.mvPolynomialHom_map_of_isHomogeneous`: the image of a homogeneous
   polynomial of degree `ν` is the degree-`ν` class of its value.
-* `Ideal.AssociatedGraded.mvPolynomialHom_surjective`: the map is onto when the `aᵢ` generate `I`.
+* `Ideal.AssociatedGraded.mvPolynomialHom_surjective` and
+  `Ideal.AssociatedGraded.aevalGradedGenerators_surjective`: both polynomial presentations are
+  surjective when the `aᵢ` generate `I`.
 
 ## References
 
@@ -749,6 +753,32 @@ theorem mvPolynomialHom_surjective (ha : ∀ i, a i ∈ I) (hI : I ≤ span (Set
     obtain ⟨F, rfl⟩ := hg
     obtain ⟨F', rfl⟩ := hg'
     exact ⟨F + F', map_add _ _ _⟩
+
+variable (I) in
+/-- The `R`-algebra map `R[Xᵢ] → gr_I R` sending `Xᵢ` to the degree-one class of `aᵢ ∈ I`. -/
+noncomputable def aevalGradedGenerators (ha : ∀ i, a i ∈ I) :
+    MvPolynomial σ R →ₐ[R] I.AssociatedGraded :=
+  aeval fun i ↦ mk I 1 ⟨a i, by rw [pow_one]; exact ha i⟩
+
+/-- `aevalGradedGenerators` sends `Xᵢ` to the degree-one class of `aᵢ`. -/
+@[simp]
+theorem aevalGradedGenerators_X (ha : ∀ i, a i ∈ I) (i : σ) :
+    aevalGradedGenerators I ha (X i) = mk I 1 ⟨a i, by rw [pow_one]; exact ha i⟩ :=
+  aeval_X _ _
+
+/-- Composing `MvPolynomial.map (Ideal.Quotient.mk I)` with `mvPolynomialHom` yields
+`aevalGradedGenerators`. -/
+theorem mvPolynomialHom_map_quotientMk (ha : ∀ i, a i ∈ I) (p : MvPolynomial σ R) :
+    mvPolynomialHom I ha (p.map (Ideal.Quotient.mk I)) = aevalGradedGenerators I ha p := by
+  rw [mvPolynomialHom, ← Ideal.Quotient.algebraMap_eq, aeval_map_algebraMap, aevalGradedGenerators]
+
+/-- If the `aᵢ` generate `I`, then `aevalGradedGenerators` is surjective. -/
+theorem aevalGradedGenerators_surjective (ha : ∀ i, a i ∈ I) (hI : I ≤ span (Set.range a)) :
+    Function.Surjective (aevalGradedGenerators I ha) := by
+  intro y
+  obtain ⟨q, rfl⟩ := mvPolynomialHom_surjective ha hI y
+  obtain ⟨p, rfl⟩ := MvPolynomial.map_surjective _ Ideal.Quotient.mk_surjective q
+  exact ⟨p, (mvPolynomialHom_map_quotientMk ha p).symm⟩
 
 end AssociatedGraded
 

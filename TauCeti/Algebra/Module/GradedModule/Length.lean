@@ -43,6 +43,7 @@ polynomials that eventually agree with the `ENat.toNat` lengths of graded pieces
   polynomials in degree-zero short exact sequences.
 * `TauCeti.GradedModule.eq_comp_X_add_C_of_eventually_eval_length`: behavior of eventual length
   polynomials under degree shifts.
+* `DirectSum.length_summand`: the `R`-length of `DirectSum.summand R M i` equals that of `M i`.
 -/
 
 public section
@@ -242,3 +243,18 @@ theorem eq_comp_X_add_C_of_eventually_eval_length {A M M' R : Type*} [Ring A]
 end EventualLength
 
 end TauCeti.GradedModule
+
+namespace DirectSum
+
+/-- The `R`-length of the `i`-th summand `DirectSum.summand R M i` equals the `R`-length of
+`M i`. -/
+theorem length_summand {ι : Type*} (R : Type*) (M : ι → Type*) [DecidableEq ι] [Ring R]
+    [∀ i, AddCommGroup (M i)] [∀ i, Module R (M i)] (i : ι) :
+    Module.length R (summand R M i) = Module.length R (M i) := by
+  have hinj : Function.Injective (lof R ι M i) := fun _ _ h ↦
+    of_injective i (by simpa [lof_eq_of] using h)
+  exact ((LinearEquiv.ofInjective _ hinj).trans
+    (LinearEquiv.ofEq _ _ (summand_def (R := R) M i).symm)).length_eq.symm
+
+end DirectSum
+
