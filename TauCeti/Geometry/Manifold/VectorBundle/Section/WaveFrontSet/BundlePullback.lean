@@ -675,14 +675,9 @@ theorem bundlePullback_id
   refine ((eq_bundlePullback_iff ContMDiffMap.id hT).2 fun ε hε ↦ ?_).symm
   rw [pullback_id]
   -- Contracting with `id^* ε` after the identity of the fibres is contracting with `ε`.
-  refine DFunLike.ext _ _ fun τ ↦ ?_
-  rw [mapCLM_dual_comp_apply ContMDiffMap.id hε, mapCLM_apply, mapCLM_apply]
-  congr 1
-  refine BundleTest.ext fun y ↦ ContinuousLinearMap.ext fun v ↦ ?_
-  refine (DFunLike.congr_fun (BundleTest.precompCLM_apply _ _ y) v).trans ?_
-  rw [ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe, Pullback.idEquiv_apply]
-  exact (precompCLM_dual_comp_apply ContMDiffMap.id hε τ y v).trans
-    (DFunLike.congr_fun (BundleTest.precompCLM_apply hε τ y) v).symm
+  refine (mapCLM_comp _ _ T).trans (mapCLM_congr _ hε (fun y ↦ ?_) T)
+  ext v
+  exact congrArg (ε y) (Pullback.idEquiv_apply (J := J) y v :)
 
 variable {E'' H'' Z : Type*} [NormedAddCommGroup E''] [InnerProductSpace ℝ E'']
   [FiniteDimensional ℝ E''] [MeasurableSpace E''] [BorelSpace E''] [TopologicalSpace H'']
@@ -729,17 +724,9 @@ theorem bundlePullback_comp (g : C^∞⟮J, Y; K, Z⟯) {T : BundleDistribution 
     ← mapCLM_bundlePullback f hf (Pullback.contMDiff_dual_comp g hε)]
   -- Contracting with `(g ∘ f)^* ε` after the identity of the fibres is contracting with
   -- `f^* (g^* ε)`.
-  refine DFunLike.ext _ _ fun τ ↦ ?_
-  rw [mapCLM_dual_comp_apply (g.comp f) hε, mapCLM_apply,
-    mapCLM_dual_comp_apply (V := (ContinuousMap.ofClass g) *ᵖ W) f
-      (Pullback.contMDiff_dual_comp g hε)]
-  congr 1
-  refine BundleTest.ext fun x ↦ ContinuousLinearMap.ext fun v ↦ ?_
-  refine (DFunLike.congr_fun (BundleTest.precompCLM_apply _ _ x) v).trans ?_
-  rw [ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe, Pullback.compEquiv_apply]
-  exact (precompCLM_dual_comp_apply (g.comp f) hε τ x v).trans
-    (precompCLM_dual_comp_apply (V := (ContinuousMap.ofClass g) *ᵖ W) f
-      (Pullback.contMDiff_dual_comp g hε) τ x v).symm
+  refine (mapCLM_comp _ _ _).trans (mapCLM_congr _ _ (fun x ↦ ?_) _)
+  ext v
+  exact congrArg (ε (g (f x))) (Pullback.compEquiv_apply g f x v :)
 
 end Functoriality
 
