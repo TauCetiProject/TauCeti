@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Lagrange
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 public import TauCeti.LinearAlgebra.Matrix.Reflection
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Separable
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InnerAut
 import TauCeti.LinearAlgebra.Matrix.Polynomial
 
 /-!
@@ -93,18 +94,6 @@ theorem isNegReflection_eigenlineReflection {A : Matrix n n K} {ρ : n → K}
   obtain ⟨P, -, hP⟩ := exists_conj_diagonal_and_eigenlineReflection hρ hA
   rw [hP i]; exact (isNegReflection_diagonal_single_sub_one i).conj P
 
-/-- Conjugation by `P : GL n K` as a `K`-algebra automorphism of `Matrix n n K`. -/
-private def conjAlgEquiv (P : GL n K) : Matrix n n K ≃ₐ[K] Matrix n n K where
-  toFun M := P.val * M * (P⁻¹).val
-  invFun M := (P⁻¹).val * M * P.val
-  left_inv M := by
-    simp only [Matrix.mul_assoc, Units.inv_mul_cancel_left, Units.inv_mul, Matrix.mul_one]
-  right_inv M := by
-    simp only [Matrix.mul_assoc, Units.mul_inv_cancel_left, Units.mul_inv, Matrix.mul_one]
-  map_mul' X Y := by simp only [Matrix.mul_assoc, Units.inv_mul_cancel_left]
-  map_add' X Y := by rw [mul_add, add_mul]
-  map_smul' c M := by simp only [mul_smul_comm, smul_mul_assoc]
-
 /-- Over a field with `(2 : K) ≠ 0`, when `ρ` enumerates distinct eigenvalues of `A`, every
 negative reflection `J` commuting with `A` equals `eigenlineReflection A ρ i` for a unique `i`,
 with `A * (J + 1) = ρ i • (J + 1)`. -/
@@ -114,12 +103,12 @@ theorem exists_eq_eigenlineReflection_of_commute {A : Matrix n n K} {ρ : n → 
     ∃ i : n, A * (J + 1) = ρ i • (J + 1) ∧
       ∀ j : n, J = eigenlineReflection A ρ j ↔ i = j := by
   obtain ⟨P, hdiag, heig⟩ := exists_conj_diagonal_and_eigenlineReflection hρ hA
-  let e := conjAlgEquiv P
-  have hdiag' : A = e (diagonal ρ) := hdiag
-  have heig' (j : n) : eigenlineReflection A ρ j = e (diagonal (Pi.single j (2 : K)) - 1) := heig j
+  let e := GeneralLinearGroup.innerAut P
+  have hdiag' : A = e (diagonal ρ) := by rw [GeneralLinearGroup.innerAut_apply]; exact hdiag
+  have heig' (j : n) : eigenlineReflection A ρ j = e (diagonal (Pi.single j (2 : K)) - 1) := by
+    rw [GeneralLinearGroup.innerAut_apply]; exact heig j
   have hJ' : IsNegReflection (e.symm J) := by
-    have he_symm : e.symm J = (P⁻¹).val * J * P.val := rfl
-    rw [he_symm]
+    rw [← AlgEquiv.aut_inv, ← map_inv, GeneralLinearGroup.innerAut_apply]
     simpa only [inv_inv] using hJ.conj P⁻¹
   have hcomm' : Commute (diagonal ρ) (e.symm J) := by
     simpa only [hdiag', e.symm_apply_apply] using hcomm.map e.symm
