@@ -65,26 +65,17 @@ theorem card_mul_pow_four_le_of_mollifier_windows {q : ℕ} [NeZero q]
     have hlen : height i + R - (height i - R) = (↑(2 * R) : ℝ) := by push_cast; ring
     rw [Measure.restrict_apply measurableSet_Ioc, inter_eq_left.mpr (hW i hi), Real.volume_Ioc,
       hlen, ENNReal.ofReal_coe_nnreal]
-  have hsum := sum_pow_setIntegral_norm_le_of_card_filter_le (n := 3) hf s W
+  have hcount := card_mul_pow_le_of_setIntegral_norm_mul_ge (n := 3)
+    (g := fun t : ℝ ↦ M (1 / 2 + t * I)) hf s W
     (fun _ _ ↦ measurableSet_Ioc) (2 * R) hw K (.of_forall fun t ↦ by
       simpa only [← Set.ncard_coe_finset, Finset.coe_filter, Finset.mem_coe, W] using hK t)
-  have hm (i : ι) (hi : i ∈ s) : (c : ℝ) ≤ A * ∫ t in W i, ‖f t‖ := by
-    refine (hc i hi).trans ?_
-    rw [← integral_const_mul]
-    refine integral_mono_of_nonneg (.of_forall fun _ ↦ norm_nonneg _)
-      ((hcont.norm.integrableOn_Ioc).const_mul _) ?_
-    exact (ae_restrict_iff' measurableSet_Ioc).mpr (.of_forall fun t ht ↦ by
-      simpa only [f, norm_mul, mul_comm (A : ℝ)] using
-        mul_le_mul_of_nonneg_left (hM i hi t ht) (norm_nonneg (f t)))
-  calc
-    _ = ∑ _ ∈ s, (c : ℝ) ^ 4 := by simp
-    _ ≤ (A : ℝ) ^ 4 * ∑ i ∈ s, (∫ t in W i, ‖f t‖ ∂volume.restrict U) ^ 4 := by
-      rw [Finset.mul_sum]
-      refine Finset.sum_le_sum fun i hi ↦ ?_
-      rw [Measure.restrict_restrict_of_subset (hW i hi), ← mul_pow]
-      exact pow_le_pow_left₀ c.coe_nonneg (hm i hi) 4
-    _ ≤ _ := by
-      push_cast at hsum
-      simpa only [mul_assoc] using mul_le_mul_of_nonneg_left hsum (by positivity : 0 ≤ (A : ℝ) ^ 4)
+    A c (fun i hi ↦ by
+      rw [Measure.restrict_restrict_of_subset (hW i hi)]
+      exact (ae_restrict_iff' measurableSet_Ioc).mpr (.of_forall fun t ht ↦ hM i hi t ht))
+    (fun i hi ↦ by
+      rw [Measure.restrict_restrict_of_subset (hW i hi)]
+      exact hc i hi)
+  push_cast at hcount
+  exact hcount
 
 end DirichletCharacter
