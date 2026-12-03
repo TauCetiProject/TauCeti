@@ -216,7 +216,7 @@ private theorem coeFn_inclusionLp_neg_sum_ae_eq_exp_mul_smul_neg_sum {s c : ℝ}
 the derivatives `(Q†)ₙ` of the adjoints of the orthogonal right inverses along every curve of
 coefficients through a vortex, with derivatives `aⱼ`, `1 ≤ j ≤ n`, the classes of smooth fields
 whose coordinates have derivatives bounded by `Mʲ` through order `k`, whenever `Q†` at the vortex,
-the projection onto the values of the kernel and the derivatives `πⱼ`, `j ≤ n`, of the kernel
+the projection onto the values of the kernel and the derivatives `πⱼ`, `1 ≤ j ≤ n`, of the kernel
 projections satisfy their weighted Sobolev estimates at that weight with constants `KA`, `K₀` and
 `Kπⱼ`. -/
 private def IsAdjointIteratedDerivSobolevBound (k : ℕ) (KA K₀ : ℝ) (Kπ : ℕ → ℝ) (n : ℕ)
@@ -249,7 +249,7 @@ private def IsAdjointIteratedDerivSobolevBound (k : ℕ) (KA K₀ : ℝ) (Kπ : 
           (∀ i, ⇑(inclusionLp (by positivity) (u₀ i)) =ᵐ[volume]
             fun z ↦ ((Real.exp (c * φ z) • sobolevFieldValues y₀ z) i : ℂ)) ∧
           ‖u₀‖ ≤ K₀ * ‖w‖) →
-    (∀ j ≤ n, ∀ e : Fin 4 → W1p (volume : Measure ℂ) ⊤ 2,
+    (∀ j ∈ Finset.Icc 1 n, ∀ e : Fin 4 → W1p (volume : Measure ℂ) ⊤ 2,
       MemLp (fun z ↦ Real.exp (c * φ z) • sobolevFieldValues e z) 2 volume →
       ∃ u : Fin 4 → H^{(k : ℝ) + 1}(ℂ),
         (∀ i, ⇑(inclusionLp (by positivity) (u i)) =ᵐ[volume]
@@ -313,7 +313,7 @@ private theorem exists_forall_exists_inclusionLp_ae_eq_iteratedDeriv_adjoint_add
             (∀ i, ⇑(inclusionLp (by positivity) (u₀ i)) =ᵐ[volume]
               fun z ↦ ((Real.exp (c * φ z) • sobolevFieldValues y₀ z) i : ℂ)) ∧
             ‖u₀‖ ≤ K₀ * ‖w‖) →
-      (∀ j ≤ n, ∀ e : Fin 4 → W1p (volume : Measure ℂ) ⊤ 2,
+      (∀ j ∈ Finset.Icc 1 n, ∀ e : Fin 4 → W1p (volume : Measure ℂ) ⊤ 2,
         MemLp (fun z ↦ Real.exp (c * φ z) • sobolevFieldValues e z) 2 volume →
         ∃ u : Fin 4 → H^{(k : ℝ) + 1}(ℂ),
           (∀ i, ⇑(inclusionLp (by positivity) (u i)) =ᵐ[volume]
@@ -347,15 +347,14 @@ private theorem exists_forall_exists_inclusionLp_ae_eq_iteratedDeriv_adjoint_add
   have hsub : Finset.Icc 1 i ⊆ Finset.Icc 1 n := Finset.Icc_subset_Icc_right hi.le
   -- `Z(a_(n-i), ·)† h` in weighted `H^k`, and `π_(n-i) y₀` in weighted `H^(k+1)`.
   obtain ⟨W, hW, hWn⟩ := hCtb _ (β (n - i)) (M ^ (n - i)) c (hb _ hni) (hβ _ hni) (hβb _ hni) h u hu
-  obtain ⟨V, hV, hVn⟩ := hπ (n - i) (Nat.sub_le n i) y₀
-    (memLp_of_forall_inclusionLp_ae_eq (by positivity) hu₀)
+  obtain ⟨V, hV, hVn⟩ := hπ (n - i) hni y₀ (memLp_of_forall_inclusionLp_ae_eq (by positivity) hu₀)
   have hy₀ := ENNReal.toReal_le_of_le_ofReal (by positivity)
     (eLpNorm_le_of_forall_inclusionLp_ae_eq (by positivity) hu₀)
   obtain ⟨hVn', hV'⟩ := norm_inclusion_le_and_ae_eq hk1 (Nat.cast_nonneg k) hV
   -- The estimate of order `i` applies to their sum.
   obtain ⟨U, hU, hUn⟩ := hK hx hsol hframe hax (ha.of_le (by exact_mod_cast hi.le))
     (fun j hj ↦ hb j (hsub hj)) (fun j hj ↦ hβ j (hsub hj)) (fun j hj ↦ hβb j (hsub hj)) hA hy
-    (fun j hj ↦ hπ j (hj.trans hi.le))
+    (fun j hj ↦ hπ j (hsub hj))
     (ContinuousLinearMap.adjoint (gaugeFixedZerothOrder.holderL μ⊤ ∞ 2 2
         (iteratedDeriv (n - i) a t₀)) h +
       sobolevFieldValues (iteratedDeriv (n - i) (fun t ↦ orthogonalKerProjection
@@ -450,7 +449,7 @@ fields. Let `φ` be a real function such that, at the weight `exp(c φ)`,
 * `‖exp(c φ) Q† g‖_(H^(k+1)) ≤ KA ‖exp(c φ) g‖_(H^k)` at `t₀`;
 * the kernel element `y₀` whose values are the `L²`-orthogonal projection of `g` onto the values
   of the kernel at `t₀` has `‖exp(c φ) y₀‖_(H^(k+1)) ≤ K₀ ‖exp(c φ) g‖_(H^k)`;
-* `‖exp(c φ) πⱼ e‖_(H^(k+1)) ≤ Kπⱼ Mʲ ‖exp(c φ) e‖₂` for the `j`-th derivatives `πⱼ`, `j ≤ n`,
+* `‖exp(c φ) πⱼ e‖_(H^(k+1)) ≤ Kπⱼ Mʲ ‖exp(c φ) e‖₂` for the `j`-th derivatives `πⱼ`, `1 ≤ j ≤ n`,
   of the kernel projections at `t₀`,
 
 each in the sense that the coordinates of the left side are given by elements of `H^(k+1)(ℂ)` with
@@ -458,7 +457,7 @@ these norms. Then the `n`-th derivative `(Q†)ₙ` of the adjoints at `t₀` sa
 
 `‖exp(c φ) (Q†)ₙ g‖_(H^(k+1)) ≤ K Mⁿ ‖exp(c φ) g‖_(H^k)`,
 
-in the same sense. The constant depends only on `k`, `n`, `KA`, `K₀` and the `Kπⱼ` for `j ≤ n`,
+in the same sense. The constant depends only on `k`, `n`, `KA`, `K₀` and the `Kπⱼ` for `1 ≤ j ≤ n`,
 not on the weight, the vortex or the curve. -/
 theorem exists_norm_exp_mul_smul_iteratedDeriv_adjoint_orthogonalRightInverse_le (k n : ℕ)
     {KA K₀ : ℝ} (hKA : 0 ≤ KA) (hK₀ : 0 ≤ K₀) {Kπ : ℕ → ℝ} (hKπ : ∀ j, 0 ≤ Kπ j) :
@@ -490,7 +489,7 @@ theorem exists_norm_exp_mul_smul_iteratedDeriv_adjoint_orthogonalRightInverse_le
             (∀ i, ⇑(inclusionLp (by positivity) (u₀ i)) =ᵐ[volume]
               fun z ↦ ((Real.exp (c * φ z) • sobolevFieldValues y₀ z) i : ℂ)) ∧
             ‖u₀‖ ≤ K₀ * ‖w‖) →
-      (∀ j ≤ n, ∀ e : Fin 4 → W1p (volume : Measure ℂ) ⊤ 2,
+      (∀ j ∈ Finset.Icc 1 n, ∀ e : Fin 4 → W1p (volume : Measure ℂ) ⊤ 2,
         MemLp (fun z ↦ Real.exp (c * φ z) • sobolevFieldValues e z) 2 volume →
         ∃ u : Fin 4 → H^{(k : ℝ) + 1}(ℂ),
           (∀ i, ⇑(inclusionLp (by positivity) (u i)) =ᵐ[volume]
@@ -566,9 +565,10 @@ theorem exists_forall_norm_exp_mul_smul_iteratedDeriv_adjoint_orthogonalRightInv
     hKb (φ := fun z ↦ √(1 + ‖z‖ ^ 2)) hx hsol hframe hax ha hb hβ hβb
       (hKAb x D hx hbound hxb hsol hframe hD hD₀ (a t₀) hax)
       (hK₀b x D hx hbound hxb hsol hframe hD hD₀ (a t₀) hax) fun j hj ↦
-        hKπb j x D hx hbound hxb hsol hframe hD hD₀ a t₀ hax (ha.of_le (by exact_mod_cast hj)) β M
-          (fun i hi ↦ hb i (Finset.Icc_subset_Icc_right hj hi))
-          (fun i hi ↦ hβ i (Finset.Icc_subset_Icc_right hj hi))
-          (fun i hi ↦ hβb i (Finset.Icc_subset_Icc_right hj hi))⟩
+        have hjn := (Finset.mem_Icc.1 hj).2
+        hKπb j x D hx hbound hxb hsol hframe hD hD₀ a t₀ hax (ha.of_le (by exact_mod_cast hjn)) β M
+          (fun i hi ↦ hb i (Finset.Icc_subset_Icc_right hjn hi))
+          (fun i hi ↦ hβ i (Finset.Icc_subset_Icc_right hjn hi))
+          (fun i hi ↦ hβb i (Finset.Icc_subset_Icc_right hjn hi))⟩
 
 end TauCeti.Vortex

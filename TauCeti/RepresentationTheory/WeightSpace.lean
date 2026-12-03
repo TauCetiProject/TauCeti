@@ -68,6 +68,8 @@ provided each element of its image lifts through `red`. The resulting representa
   the same weight space as restricting to `K`.
 * `Representation.mem_weightSpace_comp_subgroup_subtype_one_iff`: a vector is fixed by a subgroup
   `K` if and only if every element of `K` fixes it.
+* `Representation.weightSpace_eq_inf_of_retraction`: for a retraction `r ∘ a = id` with
+  `L₀ ≤ L.comap a` and `L ≤ L₀.comap r`, `V^L = V^{L₀} ⊓ V^{r.ker ⊓ L}`.
 * `Representation.trace_eq_finrank_weightSpace_mul_add`: the splitting of the trace.
 * `Representation.mem_weightSpace_comp_subgroupComap_iff`: membership in the
   pulled-back weight space in terms of arbitrary lifts.
@@ -77,6 +79,11 @@ provided each element of its image lifts through `red`. The resulting representa
 The lift action and its two supporting lemmas generalize `New.levelRep`,
 `New.apply_liftResidue_eq`, and `New.map_liftResidue_mem_levelSpace` in the `rh-new`
 development (`src/Lib/Adelic/Unitary/CongruenceLevels.lean`).
+`Representation.weightSpace_eq_inf_of_retraction` is adapted and generalized from the retraction
+splitting in `New.isCommutingHeckeFamily_of_isLocalRetraction` in
+`src/Lib/GaloisRep/BaseChange/CommutingHeckeFamilies.lean` of `grh-lean`
+(https://github.com/lsernau/grh-lean at commit `647eeedb4f0aad9f7b0068b7d46818b5e505f4fe`,
+Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/
 
 public section
@@ -238,6 +245,31 @@ theorem mem_weightSpace_comp_subgroup_subtype_one_iff {ρ : Representation k G V
     v ∈ weightSpace (ρ.comp K.subtype) 1 ↔ ∀ g ∈ K, ρ g v = v := by
   rw [← weightSpace_comp_toSubmonoid_subtype_one, mem_weightSpace_comp_subtype_one_iff]
   simp only [Subgroup.mem_toSubmonoid]
+
+/-- For a group retraction `r ∘ a = id` and subgroups `L₀ ≤ L.comap a` and `L ≤ L₀.comap r`, the
+`L`-fixed vectors split as the intersection of the `L₀`-fixed vectors (via `a`) and the
+`(r.ker ⊓ L)`-fixed vectors. -/
+theorem weightSpace_eq_inf_of_retraction {H : Type*} [Group H] (ρ : Representation k G V)
+    {a : H →* G} {r : G →* H} (hr : ∀ h, r (a h) = h) {L : Subgroup G} {L₀ : Subgroup H}
+    (hL₀ : L₀ ≤ L.comap a) (hL : L ≤ L₀.comap r) :
+    weightSpace (ρ.comp L.subtype) 1 =
+      weightSpace ((ρ.comp a).comp L₀.subtype) 1 ⊓ weightSpace (ρ.comp (r.ker ⊓ L).subtype) 1 := by
+  apply le_antisymm
+  · intro v hv
+    refine ⟨mem_weightSpace.mpr fun h ↦ by simpa using mem_weightSpace.mp hv ⟨a h, hL₀ h.property⟩,
+      mem_weightSpace.mpr fun g ↦ by simpa using mem_weightSpace.mp hv ⟨g, g.property.right⟩⟩
+  · rintro v ⟨hv_loc, hv_ker⟩
+    refine mem_weightSpace.mpr fun g ↦ ?_
+    have hrg : r g ∈ L₀ := hL g.property
+    have hker : (g : G) * (a (r g))⁻¹ ∈ r.ker ⊓ L :=
+      ⟨by simp [hr], L.mul_mem g.property (L.inv_mem (hL₀ hrg))⟩
+    have hfix_loc : ρ (a (r g)) v = v := by simpa using mem_weightSpace.mp hv_loc ⟨r g, hrg⟩
+    have hfix_ker : ρ ((g : G) * (a (r g))⁻¹) v = v := by
+      simpa using mem_weightSpace.mp hv_ker ⟨(g : G) * (a (r g))⁻¹, hker⟩
+    calc (ρ.comp L.subtype) g v = ρ ((g : G) * (a (r g))⁻¹) (ρ (a (r g)) v) := by
+          rw [MonoidHom.comp_apply, Subgroup.coe_subtype, ← mul_apply_eq_comp, ← map_mul,
+            inv_mul_cancel_right]
+      _ = (1 : L →* k) g • v := by rw [hfix_loc, hfix_ker]; simp
 
 end Subgroup
 

@@ -58,6 +58,15 @@ def chernPolynomial {R : Type*} [Semiring R] {a : ℕ} (c : Fin a → R) : Polyn
   | zero => simp
   | succ i => simp [chernPolynomial_coeff_eq_zero _ (Nat.succ_pos i), Polynomial.coeff_one]
 
+/-- A one-element Chern family gives a linear polynomial. -/
+theorem chernPolynomial_fin_one {R : Type*} [Semiring R] (c : Fin 1 → R) :
+    chernPolynomial c = 1 + Polynomial.C (c 0) * Polynomial.X := by
+  ext n
+  rcases n with _ | _ | n
+  · simp
+  · simpa [Polynomial.coeff_one] using chernPolynomial_coeff_succ c (0 : Fin 1)
+  · simp [chernPolynomial_coeff_eq_zero _ (by omega : 1 < n + 2), Polynomial.coeff_one]
+
 /-- A family of vanishing positive Chern classes has total Chern polynomial one. -/
 @[simp] theorem chernPolynomial_zero {R : Type*} [Semiring R] (a : ℕ) :
     chernPolynomial (fun _ : Fin a ↦ (0 : R)) = 1 := by
