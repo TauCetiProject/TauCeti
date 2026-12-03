@@ -67,7 +67,8 @@ particular by an isometric star), and satisfies the Leibniz estimate
 
 By subadditivity of `t ↦ t ^ α`, the cusp `x ↦ ‖x‖ ^ α` is `α`-Hölder with constant `1` for
 `α ≤ 1`, and so is its truncation `x ↦ min (‖x‖ ^ α) 1`. The cut-off `x ↦ max (1 - ‖x‖) 0` is
-`1`-Lipschitz and bounded by `1`, hence `α`-Hölder with constant `3` for `α ≤ 1`.
+`1`-Lipschitz and bounded by `1`, hence `α`-Hölder with constant `3` for `α ≤ 1`, and by the
+Leibniz estimate the cut-off cusp `x ↦ ‖x‖ ^ α max (1 - ‖x‖) 0` is `α`-Hölder with constant `4`.
 
 For an `α`-Hölder `f` and a `β`-Hölder `g` between pseudo-extended metric spaces, the
 `α β`-Hölder seminorm of `f ∘ g` is at most the seminorm of `f` times the `α`-th power of the
@@ -170,8 +171,14 @@ every compact subset of an open subset of a locally compact space is continuous 
 * `TauCeti.holderWith_norm_rpow`: the cusp `x ↦ ‖x‖ ^ α` is `α`-Hölder with constant `1` for
   `α ≤ 1`.
 * `TauCeti.holderWith_min_norm_rpow_one`: so is the truncated cusp `x ↦ min (‖x‖ ^ α) 1`.
+* `TauCeti.max_one_sub_norm_mem_Icc`: the cut-off `x ↦ max (1 - ‖x‖) 0` takes values in
+  `[0, 1]`.
 * `TauCeti.lipschitzWith_max_one_sub_norm`, `TauCeti.holderWith_max_one_sub_norm`: the cut-off
   `x ↦ max (1 - ‖x‖) 0` is `1`-Lipschitz, and `α`-Hölder with constant `3` for `α ≤ 1`.
+* `TauCeti.norm_rpow_mul_max_one_sub_norm_eq_min_mul`,
+  `TauCeti.holderWith_norm_rpow_mul_max_one_sub_norm`: the cut-off cusp
+  `x ↦ ‖x‖ ^ α max (1 - ‖x‖) 0` is the cut-off truncated cusp, and is `α`-Hölder with
+  constant `4` for `α ≤ 1`.
 -/
 
 public section
@@ -1065,6 +1072,11 @@ theorem holderWith_norm_rpow {E : Type*} [SeminormedAddCommGroup E] {α : ℝ≥
     rw [abs_sub_comm] at hxy
     exact (le_abs_self _).trans hxy
 
+/-- The values of the cut-off `max (1 - ‖x‖) 0` lie in `[0, 1]`. -/
+theorem max_one_sub_norm_mem_Icc {E : Type*} [SeminormedAddCommGroup E] (x : E) :
+    max (1 - ‖x‖) 0 ∈ Icc (0 : ℝ) 1 :=
+  ⟨le_max_right _ _, max_le (by linarith [norm_nonneg x]) zero_le_one⟩
+
 /-- For `α ≤ 1`, the truncated cusp `x ↦ min (‖x‖ ^ α) 1` is `α`-Hölder with constant `1`. -/
 theorem holderWith_min_norm_rpow_one {E : Type*} [SeminormedAddCommGroup E] {α : ℝ≥0}
     (hα : α ≤ 1) : HolderWith 1 α (fun x : E ↦ min (‖x‖ ^ (α : ℝ)) 1) := by
@@ -1084,11 +1096,41 @@ theorem lipschitzWith_max_one_sub_norm {E : Type*} [SeminormedAddCommGroup E] :
 theorem holderWith_max_one_sub_norm {E : Type*} [SeminormedAddCommGroup E] {α : ℝ≥0}
     (hα : α ≤ 1) : HolderWith 3 α fun x : E ↦ max (1 - ‖x‖) 0 := by
   have hb : ∀ x ∈ univ, ‖max (1 - ‖x‖) 0‖ ≤ ((1 : ℝ≥0) : ℝ) := fun (x : E) _ ↦ by
-    rw [Real.norm_of_nonneg (le_max_right _ _), NNReal.coe_one]
-    exact max_le (by linarith [norm_nonneg x]) zero_le_one
+    rw [Real.norm_of_nonneg (max_one_sub_norm_mem_Icc x).1, NNReal.coe_one]
+    exact (max_one_sub_norm_mem_Icc x).2
   have h := holderOnWith_univ.1
     ((lipschitzWith_max_one_sub_norm.lipschitzOnWith (s := univ)).holderOnWith_of_norm_le hb hα)
   rwa [show (1 + 2 * 1 : ℝ≥0) = 3 by norm_num] at h
+
+/-- On the support of the cut-off `max (1 - ‖x‖) 0`, the cusp `‖x‖ ^ a`, `a ≥ 0`, agrees with its
+truncation `min (‖x‖ ^ a) 1`. -/
+theorem norm_rpow_mul_max_one_sub_norm_eq_min_mul {E : Type*} [SeminormedAddCommGroup E] {a : ℝ}
+    (ha : 0 ≤ a) (x : E) :
+    ‖x‖ ^ a * max (1 - ‖x‖) 0 = min (‖x‖ ^ a) 1 * max (1 - ‖x‖) 0 := by
+  rcases lt_or_ge ‖x‖ 1 with hx | hx
+  · rw [min_eq_left (Real.rpow_le_one (norm_nonneg x) hx.le ha)]
+  · simp [max_eq_right (by linarith : 1 - ‖x‖ ≤ 0)]
+
+/-- For `α ≤ 1`, the cut-off cusp `x ↦ ‖x‖ ^ α max (1 - ‖x‖) 0` is `α`-Hölder with constant `4`:
+it is the product of the truncated cusp and the cut-off, both bounded by `1`. -/
+theorem holderWith_norm_rpow_mul_max_one_sub_norm {E : Type*} [NormedAddCommGroup E] {α : ℝ≥0}
+    (hα : α ≤ 1) : HolderWith 4 α fun x : E ↦ ‖x‖ ^ (α : ℝ) * max (1 - ‖x‖) 0 := by
+  have hk (x : E) : ‖min (‖x‖ ^ (α : ℝ)) 1‖₊ ≤ 1 := by
+    rw [← NNReal.coe_le_coe, coe_nnNorm, NNReal.coe_one,
+      Real.norm_of_nonneg (le_min (by positivity) zero_le_one)]
+    exact min_le_right _ _
+  have hc (x : E) : ‖max (1 - ‖x‖) 0‖₊ ≤ 1 := by
+    rw [← NNReal.coe_le_coe, coe_nnNorm, NNReal.coe_one,
+      Real.norm_of_nonneg (max_one_sub_norm_mem_Icc x).1]
+    exact (max_one_sub_norm_mem_Icc x).2
+  have h : eHolderNorm α ((fun x : E ↦ min (‖x‖ ^ (α : ℝ)) 1) * fun x ↦ max (1 - ‖x‖) 0) ≤ 4 :=
+    (eHolderNorm_mul_le hk hc).trans <| by
+      grw [(holderWith_max_one_sub_norm hα).eHolderNorm_le,
+        (holderWith_min_norm_rpow_one hα).eHolderNorm_le]
+      norm_num
+  intro x y
+  simp only [norm_rpow_mul_max_one_sub_norm_eq_min_mul α.coe_nonneg]
+  exact (eHolderNorm_le_iff.1 h x y).trans_eq (by norm_num)
 
 /-- **Common local Hölder bounds give equicontinuity.** If each point `x ∈ s` has a neighbourhood
 on which all the maps `f i` are `r`-Hölder with one constant, for a fixed exponent `r > 0`, then the

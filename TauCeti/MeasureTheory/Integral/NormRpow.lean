@@ -15,6 +15,7 @@ import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
+import TauCeti.Topology.MetricSpace.Holder
 
 /-!
 # Integrals of a weakly singular norm power
@@ -172,12 +173,10 @@ theorem integrable_norm_rpow_mul_max_one_sub_norm {s : ℝ}
     Integrable (fun x : E => ‖x‖ ^ s * max (1 - ‖x‖) 0) mu := by
   refine ((integrableOn_norm_rpow_ball (mu := mu) hs (R := 1)).integrable_indicator
     measurableSet_ball).mono' (by fun_prop) (Filter.Eventually.of_forall fun x ↦ ?_)
-  have hc : 0 ≤ max (1 - ‖x‖) 0 := le_max_right _ _
-  rw [Real.norm_of_nonneg (mul_nonneg (by positivity) hc)]
+  rw [Real.norm_of_nonneg (mul_nonneg (by positivity) (max_one_sub_norm_mem_Icc x).1)]
   by_cases hx : x ∈ ball (0 : E) 1
   · rw [indicator_of_mem hx]
-    exact mul_le_of_le_one_right (by positivity)
-      (max_le (by linarith [norm_nonneg x]) zero_le_one)
+    exact mul_le_of_le_one_right (by positivity) (max_one_sub_norm_mem_Icc x).2
   · rw [indicator_of_notMem hx, max_eq_right (by simpa [mem_ball_zero_iff] using hx), mul_zero]
 
 /-- On a nontrivial space, the kernel `x ↦ ‖x‖ ^ s` is integrable on a ball of positive radius
