@@ -202,6 +202,17 @@ theorem codChart_extend_apply {y : M} (hy : y ∈ h.domChart.source) :
   have := h.writtenInCharts ((h.domChart.extend I).map_source hy')
   simpa only [comp_apply, (h.domChart.extend I).left_inv hy', projection_apply] using this
 
+/-- Two points in the source chart of a submersion have the same image under `f` exactly
+when their first normal-form coordinates agree. -/
+theorem apply_eq_iff_equiv_fst_eq {y z : M}
+    (hy : y ∈ h.domChart.source) (hz : z ∈ h.domChart.source) :
+    f y = f z ↔ (h.equiv (h.domChart.extend I y)).1 = (h.equiv (h.domChart.extend I z)).1 := by
+  rw [← h.projection_apply, ← h.projection_apply, ← h.codChart_extend_apply hy,
+    ← h.codChart_extend_apply hz]
+  exact ⟨congrArg _, fun heq ↦ (h.codChart.extend J).injOn
+    (by simpa using h.source_subset_preimage_source hy)
+    (by simpa using h.source_subset_preimage_source hz) heq⟩
+
 private theorem isInvertible_mfderiv_codChart_extend (hn : n ≠ 0) {y : M}
     (hy : y ∈ h.domChart.source) :
     (mfderiv J 𝓘(𝕜, E'') (h.codChart.extend J) (f y)).IsInvertible :=

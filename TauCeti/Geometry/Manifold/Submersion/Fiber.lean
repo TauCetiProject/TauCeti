@@ -8,12 +8,13 @@ module
 public import Mathlib.Analysis.Normed.Group.Submodule
 public import TauCeti.Geometry.Manifold.Submersion.Basic
 import Mathlib.Geometry.Manifold.MFDeriv.Atlas
+import TauCeti.Geometry.Manifold.MFDeriv.Chart.Comp
 
 /-!
 # Local parametrizations of submersion fibers
 
 The projection charts of `IsSubmersionAtOfComplement` give
-`IsSubmersionAtOfComplement.exists_local_fiberParametrization`, with the kernel of the
+`IsSubmersionAtOfComplement.exists_local_fiber_parametrization`, with the kernel of the
 manifold derivative as the parameter space.
 -/
 
@@ -31,12 +32,12 @@ variable {𝕜 E G F H H₂ M N : Type*} [NontriviallyNormedField 𝕜] {n : ℕ
   [TopologicalSpace M] [ChartedSpace H M] [TopologicalSpace N] [ChartedSpace H₂ N]
   {f : M → N} {x : M}
 
-local notation "kerD" => LinearMap.ker
-  (ContinuousLinearMap.toLinearMap (id (α := E →L[𝕜] G) (mfderiv I J f x)))
+local notation "kerD" => LinearMap.ker (R := 𝕜) (R₂ := 𝕜) (M := E) (M₂ := G)
+  (ContinuousLinearMap.toLinearMap (mfderiv I J f x))
 
 /-- The differential of a submersion chart identifies the kernel of `mfderiv` with the
 complement coordinate, by taking the second component. -/
-theorem exists_continuousLinearEquiv_ker (h : IsSubmersionAtOfComplement F I J n f x)
+private theorem exists_continuousLinearEquiv_ker (h : IsSubmersionAtOfComplement F I J n f x)
     (hn : n ≠ 0) {A : E ≃L[𝕜] E}
     (hA : A.toContinuousLinearMap = mfderiv I 𝓘(𝕜, E) (h.domChart.extend I) x) :
     ∃ L : kerD ≃L[𝕜] F, ∀ v : kerD, h.equiv (A v) = (0, L v) := by
@@ -76,9 +77,11 @@ theorem exists_local_fiber_parametrization [I.Boundaryless]
   have he1 : h.domChart ∈ IsManifold.maximalAtlas I 1 M :=
     IsManifold.maximalAtlas_subset_of_le (ENat.one_le_iff_ne_zero_withTop.2 hn)
       h.domChart_mem_maximalAtlas
-  obtain ⟨A, hA⟩ : (id (α := E →L[𝕜] E) (mfderiv I 𝓘(𝕜, E) e x)).IsInvertible :=
-    isInvertible_mfderiv_extend he1 h.mem_domChart_source
+  -- View the derivative between tangent spaces as a map between model spaces.
+  let D : E →L[𝕜] E := mfderiv I 𝓘(𝕜, E) e x
+  obtain ⟨A, hA⟩ : D.IsInvertible := isInvertible_mfderiv_extend he1 h.mem_domChart_source
   obtain ⟨L, hL⟩ := h.exists_continuousLinearEquiv_ker hn hA
+  -- Translate the image of the kernel so that zero maps to the chart of `x`.
   let a := A.toContinuousLinearMap.comp (Submodule.subtypeL kerD)
   let g : kerD → E := fun v ↦ e x + a v
   let ρ : M → kerD := fun y ↦ L.symm ((h.equiv (e y)).2 - (h.equiv (e x)).2)
@@ -86,61 +89,45 @@ theorem exists_local_fiber_parametrization [I.Boundaryless]
     simp only [g, a, ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply,
       ContinuousLinearEquiv.coe_coe, map_add, hL]
     exact Prod.ext (add_zero _) rfl
-  have hg0 : g 0 = e x := by simp [g]
   have hgd : ContMDiff 𝓘(𝕜, kerD) 𝓘(𝕜, E) n g := (contDiff_const.add a.contDiff).contMDiff
-  have het : IsOpen e.target := h.domChart.isOpen_extend_target
   have hed : ContMDiffOn 𝓘(𝕜, E) I n e.symm e.target := by
     simpa only [e, OpenPartialHomeomorph.extend_target'] using
       contMDiffOn_extend_symm h.domChart_mem_maximalAtlas
-  refine ⟨g ⁻¹' e.target, h.domChart.source, e.symm ∘ g, ρ, het.preimage hgd.continuous,
-    hg0.symm.subst (motive := (· ∈ e.target)) (e.map_source hx),
+  refine ⟨g ⁻¹' e.target, h.domChart.source, e.symm ∘ g, ρ,
+    h.domChart.isOpen_extend_target.preimage hgd.continuous,
+    by simpa [g, mem_preimage] using e.map_source hx,
     h.domChart.open_source, h.mem_domChart_source, ?_,
     hed.comp hgd.contMDiffOn (fun _ hv ↦ hv), ?_, ?_, ?_, ?_⟩
-  · rw [Function.comp_apply, hg0, e.left_inv hx]
-  · have hd := h.domChart.contMDiffOn_extend h.domChart_mem_maximalAtlas
+  · simpa [g] using e.left_inv hx
+  · -- The ambient inverse is smooth by projection onto the second coordinate.
     let b := (ContinuousLinearMap.snd 𝕜 G F).comp h.equiv.toContinuousLinearMap
-    have hb : ContDiff 𝕜 n (fun u : E ↦ b u - b (e x)) :=
-      b.contDiff.sub contDiff_const
-    exact (L.symm.contDiff.comp hb).contMDiff.comp_contMDiffOn hd
-  · intro v hv
+    exact (L.symm.contDiff.comp (b.contDiff.sub contDiff_const)).contMDiff.comp_contMDiffOn
+      (h.domChart.contMDiffOn_extend h.domChart_mem_maximalAtlas)
+  · -- On the parametrized slice this projection recovers the kernel parameter.
+    intro v hv
     simp only [ρ, Function.comp_apply, e.right_inv hv, hg, add_sub_cancel_left,
       L.symm_apply_apply]
-  · have hcoord (y : M) (hy : y ∈ h.domChart.source) :
-        f y = f x ↔ (h.equiv (e y)).1 = (h.equiv (e x)).1 := by
-      rw [← h.projection_apply, ← h.projection_apply, ← h.codChart_extend_apply hy,
-        ← h.codChart_extend_apply h.mem_domChart_source]
-      exact ⟨congrArg _, fun h' ↦ (h.codChart.extend J).injOn
-        (by simpa using h.source_subset_preimage_source hy)
-        (by simpa using h.source_subset_preimage_source h.mem_domChart_source) h'⟩
-    ext y
+  -- The two coordinates characterize precisely the points in the local fiber.
+  · ext y
     constructor
     · rintro ⟨v, hv, rfl⟩
       have hy : e.symm (g v) ∈ h.domChart.source := by simpa [e] using e.map_target hv
-      exact ⟨hy, (hcoord _ hy).2 (by simp only [e.right_inv hv, hg])⟩
+      have heq : (h.equiv (e (e.symm (g v)))).1 = (h.equiv (e x)).1 := by
+        simp only [e.right_inv hv, hg]
+      exact ⟨hy, (h.apply_eq_iff_equiv_fst_eq hy h.mem_domChart_source).2 heq⟩
     · rintro ⟨hy, hyf⟩
-      have hy' : y ∈ e.source := by simpa [e] using hy
+      have hyExt : y ∈ e.source := by simpa [e] using hy
       have hgy : g (ρ y) = e y := h.equiv.injective (by
-        rw [hg, ← (hcoord y hy).1 hyf]
+        rw [hg, ← (h.apply_eq_iff_equiv_fst_eq hy h.mem_domChart_source).1 hyf]
         exact Prod.ext rfl (by simp [ρ, add_sub_cancel]))
-      exact ⟨ρ y, hgy.symm.subst (motive := (· ∈ e.target)) (e.map_source hy'),
-        by rw [Function.comp_apply, hgy, e.left_inv hy']⟩
-  · have hcomp := mfderivWithin_extend_symm_comp_mfderiv_extend' he1 h.mem_domChart_source
-    rw [I.range_eq_univ, mfderivWithin_univ] at hcomp
-    have hg' : HasMFDerivAt 𝓘(𝕜, kerD) 𝓘(𝕜, E) g 0 a :=
-      (a.hasFDerivAt.const_add (e x) : HasFDerivAt g a 0).hasMFDerivAt
-    have he' : MDifferentiableAt 𝓘(𝕜, E) I e.symm (g 0) :=
-      hg0.symm ▸ (hed.contMDiffAt (het.mem_nhds (e.map_source hx))).mdifferentiableAt hn
-    let D (z : E) : E →L[𝕜] E := mfderiv 𝓘(𝕜, E) I e.symm z
-    have hcompActual : (D (e x)).comp
-        (id (α := E →L[𝕜] E) (mfderiv I 𝓘(𝕜, E) e x)) = ContinuousLinearMap.id 𝕜 E := hcomp
-    have hAinv : (D (e x)).comp A.toContinuousLinearMap = ContinuousLinearMap.id 𝕜 E :=
-      congrArg ((D (e x)).comp) hA |>.trans hcompActual
-    have hda : (D (g 0)).comp a = Submodule.subtypeL kerD := by
-      calc
-        (D (g 0)).comp a = (D (e x)).comp a := congrArg (fun z ↦ (D z).comp a) hg0
-        _ = ((D (e x)).comp A.toContinuousLinearMap).comp (Submodule.subtypeL kerD) :=
-          (ContinuousLinearMap.comp_assoc ..).symm
-        _ = _ := by rw [hAinv, ContinuousLinearMap.id_comp]
-    exact hda ▸ (he'.hasMFDerivAt.comp 0 hg')
+      refine ⟨ρ y, ?_, by rw [Function.comp_apply, hgy, e.left_inv hyExt]⟩
+      simpa only [mem_preimage, hgy] using e.map_source hyExt
+  · -- The inverse chart cancels the chart derivative used to define `g`.
+    have hgD : g = fun v ↦ e x + D (Submodule.subtypeL kerD v) := by
+      funext v
+      exact congrArg (fun Q : E →L[𝕜] E ↦ e x + Q (Submodule.subtypeL kerD v)) hA
+    rw [hgD]
+    exact h.domChart.hasMFDerivAt_extend_symm_comp_add
+      he1 h.mem_domChart_source (Submodule.subtypeL kerD)
 
 end Manifold.IsSubmersionAtOfComplement
