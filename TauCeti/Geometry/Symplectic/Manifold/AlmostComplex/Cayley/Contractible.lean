@@ -7,8 +7,8 @@ module
 
 public import Mathlib.Topology.Homotopy.Contractible
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Cayley.Topology
+public import TauCeti.Topology.UnitInterval
 import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Polar
-import TauCeti.Topology.UnitInterval
 
 /-!
 # The spaces of tame and compatible almost complex structures are contractible
@@ -31,9 +31,9 @@ balls are balanced too, so the deformation keeps `σ`-compatible structures comp
 restricts to a contraction of the space of `σ`-compatible `Cⁿ` structures onto `J₀`
 (`TauCeti.ContMDiffAlmostComplexStructure.compatibleCayleyContraction`).
 
-On a Hausdorff σ-compact manifold a compatible smooth structure exists
-(`TauCeti.SmoothTwoForm.IsNondegenerate.exists_compatible`), so for every regularity `n` the spaces
-of `σ`-tame and of `σ`-compatible `Cⁿ` almost complex structures are contractible. Through the
+On a Hausdorff σ-compact manifold a compatible `Cⁿ` structure exists for every regularity `n`
+(`TauCeti.SmoothTwoForm.IsNondegenerate.exists_compatible_contMDiff`), so the spaces of `σ`-tame
+and of `σ`-compatible `Cⁿ` almost complex structures are contractible. Through the
 homeomorphism `TauCeti.ContMDiffAlmostComplexStructure.smoothEquiv` at `n = ∞`, so are the spaces
 of `σ`-tame and of `σ`-compatible smooth almost complex structures with the `C^∞` topology of
 compact convergence of all derivatives.
@@ -92,7 +92,7 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
 omit [FiniteDimensional ℝ E] in
 /-- Multiplying a section with values in the Cayley balls of `σ` at `J₀` by a scalar of absolute
 value at most one keeps its values in the Cayley balls. -/
-private theorem smul_mem_cayleyBall
+theorem smul_mem_cayleyBall
     (h₀ : ∀ x, (hσ.symplecticFormAt x).Compatible (J₀.almostComplexStructureAt x))
     {η : ContMDiffSection I (E →L[ℝ] E) n fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x}
     (hη : ∀ x, (η x).toLinearMap ∈
@@ -144,6 +144,21 @@ def tameCayleyContraction (hcover : ∀ x, ∃ i, x ∈ U i)
         rw [hΦ₀]
         exact ContMDiffSection.ext fun x ↦ by simp))).trans (Φ.apply_symm_apply _) }
 
+/-- At time `t` the deformation `tameCayleyContraction` sends `J` to the image under the Cayley
+chart at `J₀` of `1 - t` times the Cayley coordinate of `J`. -/
+theorem tameCayleyContraction_apply (hcover : ∀ x, ∃ i, x ∈ U i)
+    (h₀ : ∀ x, (hσ.symplecticFormAt x).Compatible (J₀.almostComplexStructureAt x))
+    (t : unitInterval)
+    (J : {J : ContMDiffAlmostComplexStructure I n M //
+      ∀ x, (hσ.symplecticFormAt x).Tames (J.almostComplexStructureAt x)}) :
+    let _ := frameTopology (n := n) e U hU
+    tameCayleyContraction e U hU hσ J₀ hcover h₀ (t, J) =
+      J₀.tameCayleyEquiv hσ h₀ ⟨(unitInterval.symm t : ℝ) • ((J₀.tameCayleyEquiv hσ h₀).symm J :
+        ContMDiffSection I (E →L[ℝ] E) n fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x),
+        smul_mem_cayleyBall hσ h₀ ((J₀.tameCayleyEquiv hσ h₀).symm J).property
+          (unitInterval.abs_coe_le_one _)⟩ :=
+  (rfl)
+
 /-- **The Cayley contraction scales the Cayley coordinate.** At time `t` the deformation
 `tameCayleyContraction` multiplies the Cayley coordinate at `J₀` by `1 - t`. -/
 @[simp]
@@ -159,14 +174,8 @@ theorem cayleyCoord_tameCayleyContraction (hcover : ∀ x, ∃ i, x ∈ U i)
       (unitInterval.symm t : ℝ) •
         J₀.cayleyCoord J fun x ↦ isUnit_add_of_tames hσ (h₀ x).tames (J.property x) := by
   intro _
-  have h := congrArg Subtype.val ((J₀.tameCayleyEquiv hσ h₀).symm_apply_apply
-    ⟨(unitInterval.symm t : ℝ) • ((J₀.tameCayleyEquiv hσ h₀).symm J : ContMDiffSection I
-      (E →L[ℝ] E) n fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x),
-      smul_mem_cayleyBall hσ h₀ ((J₀.tameCayleyEquiv hσ h₀).symm J).property
-        (unitInterval.abs_coe_le_one _)⟩)
-  rw [coe_tameCayleyEquiv_symm_apply] at h
-  dsimp only at h
-  exact h.trans (by rw [coe_tameCayleyEquiv_symm_apply])
+  rw [← coe_tameCayleyEquiv_symm_apply hσ h₀, ← coe_tameCayleyEquiv_symm_apply hσ h₀,
+    tameCayleyContraction_apply, Equiv.symm_apply_apply]
 
 /-- **The Cayley contraction at every point.** At every point `x`, the structure
 `tameCayleyContraction` assigns to `J` at time `t` has linear Cayley coordinate at `J₀` equal to
@@ -250,15 +259,6 @@ theorem coe_compatibleCayleyContraction_apply (hcover : ∀ x, ∃ i, x ∈ U i)
       tameCayleyContraction e U hU hσ J₀ hcover h₀ (t, ⟨J, fun x ↦ (J.property x).tames⟩) :=
   (rfl)
 
-/-- A smooth almost complex structure compatible with `σ` gives a `Cⁿ` one, for every `n`. -/
-private theorem exists_compatible_contMDiff [T2Space M] [SigmaCompactSpace M] :
-    ∃ J₀ : ContMDiffAlmostComplexStructure I n M,
-      ∀ x, (hσ.symplecticFormAt x).Compatible (J₀.almostComplexStructureAt x) := by
-  obtain ⟨J, hJ⟩ := hσ.exists_compatible
-  exact ⟨J.toContMDiff n, by
-    rw [SmoothAlmostComplexStructure.toContMDiff_almostComplexStructureAt]
-    exact hσ.compatible_iff.mp hJ⟩
-
 /-- **The tame almost complex structures form a contractible space.** On a Hausdorff σ-compact
 manifold with finite-dimensional model, the `Cⁿ` almost complex structures tamed by a
 nondegenerate two-form `σ` form a contractible space for the `Cⁿ` topology of any covering frame
@@ -269,7 +269,7 @@ theorem contractibleSpace_tames_frameTopology [T2Space M] [SigmaCompactSpace M]
     ContractibleSpace {J : ContMDiffAlmostComplexStructure I n M //
       ∀ x, (hσ.symplecticFormAt x).Tames (J.almostComplexStructureAt x)} := by
   intro _
-  obtain ⟨J₀, h₀⟩ := exists_compatible_contMDiff hσ (n := n)
+  obtain ⟨J₀, h₀⟩ := hσ.exists_compatible_contMDiff (n := n)
   exact (contractible_iff_id_nullhomotopic _).2 ⟨⟨J₀, fun x ↦ (h₀ x).tames⟩,
     ⟨(tameCayleyContraction e U hU hσ J₀ hcover h₀).toHomotopy⟩⟩
 
@@ -283,7 +283,7 @@ theorem contractibleSpace_compatible_frameTopology [T2Space M] [SigmaCompactSpac
     ContractibleSpace {J : ContMDiffAlmostComplexStructure I n M //
       ∀ x, (hσ.symplecticFormAt x).Compatible (J.almostComplexStructureAt x)} := by
   intro _
-  obtain ⟨J₀, h₀⟩ := exists_compatible_contMDiff hσ (n := n)
+  obtain ⟨J₀, h₀⟩ := hσ.exists_compatible_contMDiff (n := n)
   exact (contractible_iff_id_nullhomotopic _).2 ⟨⟨J₀, h₀⟩,
     ⟨(compatibleCayleyContraction e U hU hσ J₀ hcover h₀).toHomotopy⟩⟩
 
