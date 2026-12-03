@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Calculus.FDeriv.Equiv
 public import Mathlib.Analysis.Calculus.Implicit
 import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.Calculus.Deriv.Mul
+import TauCeti.Analysis.Calculus.TangentCone.Basic
 
 /-!
 # Tangent cones of regular level sets
@@ -73,20 +74,8 @@ theorem tangentConeAt_preimage_singleton (hg : HasStrictFDerivAt g g' y) (hg' : 
   · have hv' := tangentConeAt_mono (image_preimage_subset g {g y})
       (hg.hasFDerivAt.hasFDerivWithinAt.mapsTo_tangent_cone hv)
     exact tangentConeAt_subset_zero (by rw [accPt_iff_frequently]; simp) hv'
-  -- The implicit function parametrizes the fiber with derivative the kernel inclusion.
-  · let φ := hg.implicitFunctionOfComplemented g g' hg' hker (g y)
-    have hφ : HasFDerivAt φ g'.ker.subtypeL 0 :=
-      (hg.to_implicitFunctionOfComplemented hg' hker).hasFDerivAt
-    have hφmem : φ ⁻¹' (g ⁻¹' {g y}) ∈ 𝓝 0 :=
-      (continuousAt_const.prodMk continuousAt_id).tendsto.eventually
-        (hg.map_implicitFunctionOfComplemented_eq hg' hker)
-    have hv' : (⟨v, hv⟩ : g'.ker) ∈ tangentConeAt 𝕜 (φ ⁻¹' (g ⁻¹' {g y})) 0 := by
-      rw [tangentConeAt_of_mem_nhds hφmem]
-      trivial
-    have hm := tangentConeAt_mono (image_preimage_subset φ (g ⁻¹' {g y}))
-      (hφ.hasFDerivWithinAt.mapsTo_tangent_cone hv')
-    simpa only [φ, hg.implicitFunctionOfComplemented_apply_image hg' hker,
-      Submodule.subtypeL_apply] using hm
+  · obtain ⟨c, hc0, hc, hcm⟩ := hg.exists_hasDerivAt_eventually_mem_preimage_singleton hg' hker hv
+    simpa [hc0] using hc.mem_tangentConeAt hcm
 
 /-- The tangent space of a regular level set, expressed as the span of its tangent cone, is the
 kernel of its surjective strict derivative, provided that the kernel is complemented. -/

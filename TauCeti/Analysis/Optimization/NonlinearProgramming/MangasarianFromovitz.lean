@@ -7,10 +7,10 @@ module
 
 public import TauCeti.Analysis.Optimization.NonlinearProgramming.LinearizedCone
 import Mathlib.Analysis.Calculus.Deriv.Comp
-import Mathlib.Analysis.Calculus.Deriv.Slope
+import Mathlib.Analysis.Calculus.DerivativeTest
 import TauCeti.Analysis.Calculus.TangentCone.Basic
 import TauCeti.Analysis.Calculus.TangentCone.LevelSet
-import TauCeti.LinearAlgebra.Dual.Lemmas
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Pi.Basic
 
 /-!
 # The tangent cone of a feasible set under the Mangasarian–Fromovitz condition
@@ -83,13 +83,7 @@ theorem mem_posTangentConeAt_feasibleSet_of_fderiv_lt (hx : x ∈ feasibleSet g 
   let H : E → κ → ℝ := fun y j ↦ h j y
   let H' : E →L[ℝ] κ → ℝ := ContinuousLinearMap.pi fun j ↦ fderiv ℝ (h j) x
   have hH : HasStrictFDerivAt H H' x := hasStrictFDerivAt_pi.2 hh
-  have hsurj : H'.range = ⊤ := by
-    have hli' : LinearIndependent ℝ fun j ↦ (fderiv ℝ (h j) x : E →ₗ[ℝ] ℝ) :=
-      hli.map' (ContinuousLinearMap.coeLM ℝ)
-        (LinearMap.ker_eq_bot.mpr ContinuousLinearMap.coe_injective)
-    refine LinearMap.range_eq_top.mpr fun w ↦ ?_
-    obtain ⟨u, hu⟩ := hli'.pi_surjective w
-    exact ⟨u, by simpa only [← ContinuousLinearMap.coe_pi, ContinuousLinearMap.coe_coe] using hu⟩
+  have hsurj : H'.range = ⊤ := LinearMap.range_eq_top.mpr hli.continuousLinearMap_pi_surjective
   have hd : d ∈ H'.ker := by
     ext j
     exact hdh j
@@ -102,14 +96,12 @@ theorem mem_posTangentConeAt_feasibleSet_of_fderiv_lt (hx : x ∈ feasibleSet g 
     have hgi : DifferentiableAt ℝ (g i) x := by
       by_contra hnd
       simpa [fderiv_zero_of_not_differentiableAt hnd] using hdg i hi
-    have hslope := (hasDerivAt_iff_tendsto_slope.1
-      (HasFDerivAt.comp_hasDerivAt_of_eq 0 hgi.hasFDerivAt hc hc0.symm)).mono_left
-        (nhdsGT_le_nhdsNE 0)
-    filter_upwards [hslope.eventually (gt_mem_nhds (hdg i hi)), self_mem_nhdsWithin]
-      with t hs (ht : 0 < t)
-    rw [slope_def_field, Function.comp_apply, Function.comp_apply, hc0, hi, sub_zero,
-      sub_zero] at hs
-    simpa using (div_lt_iff₀ ht).1 hs
+    have hd := HasFDerivAt.comp_hasDerivAt_of_eq 0 hgi.hasFDerivAt hc hc0.symm
+    have hsign := eventually_nhdsWithin_sign_eq_of_deriv_neg (hd.deriv ▸ hdg i hi)
+      (by simp [hc0, hi])
+    filter_upwards [nhdsWithin_le_nhds hsign, self_mem_nhdsWithin] with t hs (ht : 0 < t)
+    rw [zero_sub, sign_neg (neg_neg_of_pos ht)] at hs
+    exact sign_eq_neg_one_iff.1 hs
   -- Each inactive constraint is negative along `c` near `0`, by continuity.
   have hginact : ∀ i, g i x ≠ 0 → ∀ᶠ t in 𝓝 (0 : ℝ), g i (c t) < 0 := by
     intro i hi
@@ -139,14 +131,11 @@ theorem posTangentConeAt_feasibleSet_eq_linearizedCone (hx : x ∈ feasibleSet g
   refine (posTangentConeAt_feasibleSet_subset_linearizedCone g h x).antisymm fun d hd ↦ ?_
   obtain ⟨hdg, hdh⟩ := mem_linearizedCone.1 hd
   obtain ⟨d₀, hd₀g, hd₀h⟩ := hmf
-  have hclosed : IsClosed (posTangentConeAt (feasibleSet g h) x) := by
-    rw [posTangentConeAt, tangentConeAt_eq_biInter_closure]
-    exact isClosed_biInter fun _ _ ↦ isClosed_closure
   -- For `ε > 0` the direction `d + ε • d₀` is strictly decreasing, and it tends to `d`.
   have hlim : Tendsto (fun ε : ℝ ↦ d + ε • d₀) (𝓝[>] 0) (𝓝 d) := by
     simpa using (tendsto_const_nhds.add (tendsto_id.smul_const d₀)).mono_left
       (nhdsWithin_le_nhds (a := (0 : ℝ)))
-  refine hclosed.mem_of_tendsto hlim ?_
+  refine isClosed_tangentConeAt.mem_of_tendsto hlim ?_
   filter_upwards [self_mem_nhdsWithin] with ε (hε : 0 < ε)
   refine mem_posTangentConeAt_feasibleSet_of_fderiv_lt hx hgc hh hli (fun i hi ↦ ?_) fun j ↦ ?_
   · rw [map_add, map_smul, smul_eq_mul]
