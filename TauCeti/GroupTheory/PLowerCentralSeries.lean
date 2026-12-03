@@ -7,6 +7,7 @@ module
 
 public import Mathlib.GroupTheory.Nilpotent
 public import Mathlib.GroupTheory.PGroup
+import TauCeti.GroupTheory.Coset.Card
 import TauCeti.GroupTheory.PGroup.Basic
 
 /-!
@@ -248,10 +249,8 @@ private theorem exists_pLowerCentralSeries_top_eq_bot_aux (m : ℕ) :
   have hz1 : z ≠ 1 := fun h ↦
     hp.out.one_lt.ne (by rw [← hz, h, orderOf_one])
   -- The quotient `G ⧸ Z` is a smaller `p`-group, so its series vanishes at some stage `n`.
-  have hlt : Nat.card (G ⧸ Z) < m := by
-    rw [← hm, ← Z.index_eq_card, ← Z.card_mul_index]
-    exact (Nat.lt_mul_iff_one_lt_left (Nat.pos_of_ne_zero Z.index_ne_zero_of_finite)).2
-      (Z.one_lt_card_iff_ne_bot.2 (Subgroup.zpowers_eq_bot.not.2 hz1))
+  have hlt : Nat.card (G ⧸ Z) < m :=
+    hm ▸ Z.card_quotient_lt_card_of_ne_bot (Subgroup.zpowers_eq_bot.not.2 hz1)
   obtain ⟨n, hn⟩ := ih _ hlt (G ⧸ Z) rfl (hG.to_quotient Z)
   -- Hence `λₙ ≤ Z`, and `Z` is central of exponent `p`, so `λₙ₊₁ = ⊥`.
   have hle : (⊤ : Subgroup G).pLowerCentralSeries p n ≤ Z := by
