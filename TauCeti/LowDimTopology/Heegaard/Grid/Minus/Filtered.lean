@@ -186,26 +186,14 @@ noncomputable def fullGradedComplexIsoGradedFilteredComplex :
     HeegaardRegionSystem.fullGradedComplex G.isMaslovGrading_maslovO
         G.fullDifferential_withBasepoints_comp_self_eq_zero ≅
       G.gradedFilteredComplex 𝔽 :=
-  HomologicalComplex.Hom.isoOfComponents
-    (fun m => eqToIso (HeegaardRegionSystem.fullGradedComplex_X _ _ m) ≪≫
-      (G.maslovChainMinusPieceEquivFullGradedPiece m).symm.toModuleIso ≪≫
-        eqToIso (G.gradedFilteredComplex_X 𝔽 m).symm) (by
-    rintro _ m rfl
-    simp only [Iso.trans_hom, eqToIso.hom, HeegaardRegionSystem.fullGradedComplex_d,
-      gradedFilteredComplex_d, Category.assoc, eqToHom_trans_assoc, eqToHom_refl,
-      Category.id_comp]
-    -- Strip the object identifications on both sides, which are the same.
-    congr 1
-    simp only [← Category.assoc]
-    congr 1
-    refine ModuleCat.hom_ext (LinearMap.ext fun ⟨c, hc⟩ => Subtype.ext ?_)
-    -- Both routes send a chain of generators to the filtered differential of its grid states.
-    obtain ⟨c, rfl⟩ := (ι).surjective c
-    simp only [ModuleCat.hom_comp, LinearMap.comp_apply, LinearEquiv.toModuleIso_hom,
-      ModuleCat.hom_ofHom, LinearEquiv.coe_toLinearMap,
-      coe_maslovChainMinusPieceEquivFullGradedPiece_symm_apply, coe_gradedFilteredDifferential,
-      HeegaardRegionSystem.coe_fullGradedDifferential, fullDifferential_withBasepoints_domLCongr,
-      LinearEquiv.symm_apply_apply])
+  HeegaardRegionSystem.fullGradedComplexIsoOfLinearEquiv _ _ (G.gradedFilteredComplex_X 𝔽)
+    (G.gradedFilteredComplex_d 𝔽) (fun m => (G.maslovChainMinusPieceEquivFullGradedPiece m).symm)
+    fun m ⟨c, _⟩ => Subtype.ext <| by
+      -- Both routes send a chain of generators to the filtered differential of its grid states.
+      obtain ⟨c, rfl⟩ := (ι).surjective c
+      simp only [coe_maslovChainMinusPieceEquivFullGradedPiece_symm_apply,
+        coe_gradedFilteredDifferential, HeegaardRegionSystem.coe_fullGradedDifferential,
+        fullDifferential_withBasepoints_domLCongr, LinearEquiv.symm_apply_apply]
 
 end GridDiagram
 
@@ -294,26 +282,15 @@ Heegaard diagram of a grid diagram pointed at its `O`-markings is isomorphic to 
 the filtered grid complex, by the identification of grid states with generators. -/
 noncomputable def heegaardAlexanderFiltrationComplexIso (a : ℤ) :
     G.heegaardAlexanderFiltrationComplex a ≅ G.alexanderFiltrationComplex 𝔽 a :=
-  HomologicalComplex.Hom.isoOfComponents
-    (fun m => eqToIso (HeegaardRegionSystem.fullGradedSubcomplex_X _ _ _ m) ≪≫
-      (G.alexanderFilteredChainPieceEquiv a m).symm.toModuleIso ≪≫
-        eqToIso (G.alexanderFiltrationComplex_X 𝔽 a m).symm) (by
-    rintro _ m rfl
-    simp only [Iso.trans_hom, eqToIso.hom, HeegaardRegionSystem.fullGradedSubcomplex_d,
-      alexanderFiltrationComplex_d, Category.assoc, eqToHom_trans_assoc, eqToHom_refl,
-      Category.id_comp]
-    -- Strip the object identifications on both sides, which are the same.
-    congr 1
-    simp only [← Category.assoc]
-    congr 1
-    refine ModuleCat.hom_ext (LinearMap.ext fun ⟨c, hc⟩ => Subtype.ext ?_)
-    -- Both routes send a chain of generators to the filtered differential of its grid states.
-    obtain ⟨c, rfl⟩ := (ι).surjective c
-    simp only [ModuleCat.hom_comp, LinearMap.comp_apply, LinearEquiv.toModuleIso_hom,
-      ModuleCat.hom_ofHom, LinearEquiv.coe_toLinearMap,
-      coe_alexanderFilteredChainPieceEquiv_symm_apply, coe_alexanderFilteredDifferential,
-      HeegaardRegionSystem.coe_fullGradedSubcomplexDifferential,
-      fullDifferential_withBasepoints_domLCongr, LinearEquiv.symm_apply_apply])
+  HeegaardRegionSystem.fullGradedSubcomplexIsoOfLinearEquiv _ _
+    (G.alexanderFiltrationComplex_X 𝔽 a) (G.alexanderFiltrationComplex_d 𝔽 a) _
+    (fun m => (G.alexanderFilteredChainPieceEquiv a m).symm) fun m ⟨c, _⟩ => Subtype.ext <| by
+      -- Both routes send a chain of generators to the filtered differential of its grid states.
+      obtain ⟨c, rfl⟩ := (ι).surjective c
+      simp only [coe_alexanderFilteredChainPieceEquiv_symm_apply,
+        coe_alexanderFilteredDifferential,
+        HeegaardRegionSystem.coe_fullGradedSubcomplexDifferential,
+        fullDifferential_withBasepoints_domLCongr, LinearEquiv.symm_apply_apply]
 
 /-- **The identifications of the levels commute with the inclusions of the levels**: including
 the level `a` of the Heegaard complex in its level `b ≥ a` and identifying it with the grid level
@@ -330,12 +307,16 @@ theorem fullGradedSubcomplexMap_comp_heegaardAlexanderFiltrationComplexIso_hom {
       G.alexanderFiltrationComplexMap 𝔽 hab := by
   ext m : 1
   simp only [HomologicalComplex.comp_f, HeegaardRegionSystem.fullGradedSubcomplexMap_f,
-    heegaardAlexanderFiltrationComplexIso, HomologicalComplex.Hom.isoOfComponents_hom_f,
-    Iso.trans_hom, eqToIso.hom, alexanderFiltrationComplexMap_f, Category.assoc,
-    eqToHom_trans_assoc, eqToHom_refl, Category.id_comp]
-  -- After the object identifications, which are the same on both sides, both routes send a
-  -- chain of generators to its chain of grid states.
-  congr 1
+    heegaardAlexanderFiltrationComplexIso,
+    HeegaardRegionSystem.fullGradedSubcomplexIsoOfLinearEquiv_hom_f,
+    alexanderFiltrationComplexMap_f, Category.assoc, eqToHom_trans_assoc, eqToHom_refl,
+    Category.id_comp]
+  rw [cancel_epi, ← Category.assoc, ← Category.assoc, cancel_mono]
+  -- Both routes send a chain of generators to its chain of grid states.
+  ext ⟨c, hc⟩ : 3
+  simp only [ModuleCat.hom_comp, ModuleCat.hom_ofHom, LinearMap.comp_apply,
+    LinearEquiv.coe_toLinearMap, Submodule.coe_inclusion,
+    coe_alexanderFilteredChainPieceEquiv_symm_apply]
 
 /-- **The identifications of the levels commute with the inclusions in the whole complex**:
 including the level `a` of the Heegaard complex in the Maslov-graded full complex and identifying
@@ -350,12 +331,17 @@ theorem fullGradedSubcomplexι_comp_fullGradedComplexIsoGradedFilteredComplex_ho
   ext m : 1
   simp only [HomologicalComplex.comp_f, HeegaardRegionSystem.fullGradedSubcomplexι_f,
     heegaardAlexanderFiltrationComplexIso, GridDiagram.fullGradedComplexIsoGradedFilteredComplex,
-    HomologicalComplex.Hom.isoOfComponents_hom_f, Iso.trans_hom, eqToIso.hom,
+    HeegaardRegionSystem.fullGradedSubcomplexIsoOfLinearEquiv_hom_f,
+    HeegaardRegionSystem.fullGradedComplexIsoOfLinearEquiv_hom_f,
     alexanderFiltrationComplexι_f, Category.assoc, eqToHom_trans_assoc, eqToHom_refl,
     Category.id_comp]
-  -- After the object identifications, which are the same on both sides, both routes send a
-  -- chain of generators to its chain of grid states.
-  congr 1
+  rw [cancel_epi, ← Category.assoc, ← Category.assoc, cancel_mono]
+  -- Both routes send a chain of generators to its chain of grid states.
+  ext ⟨c, hc⟩ : 3
+  simp only [ModuleCat.hom_comp, ModuleCat.hom_ofHom, LinearMap.comp_apply,
+    LinearEquiv.coe_toLinearMap, Submodule.coe_inclusion,
+    coe_alexanderFilteredChainPieceEquiv_symm_apply,
+    coe_maslovChainMinusPieceEquivFullGradedPiece_symm_apply]
 
 /-- **On homology, the identifications of the levels commute with the maps induced by the
 inclusions of the levels**: the homology of the levels of the Alexander filtration of the Heegaard
