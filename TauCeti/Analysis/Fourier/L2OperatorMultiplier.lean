@@ -30,6 +30,8 @@ such as that of the Leray projection, `1 - ξ ⊗ ξ / ‖ξ‖²`, are of this 
   almost every `ξ`, and `MeasureTheory.Lp.fourierOperatorMultiplierCLM_eq_iff`, which characterizes
   `T_m f` by it.
 * `MeasureTheory.Lp.norm_fourierOperatorMultiplierCLM_le`: the bound `‖T_m‖ ≤ ‖m‖_∞`.
+* `MeasureTheory.Lp.isStarProjection_fourierOperatorMultiplierCLM`: a symbol that is almost
+  everywhere an orthogonal projection gives an orthogonal projection.
 -/
 
 public section
@@ -96,5 +98,31 @@ theorem norm_fourierOperatorMultiplierCLM_apply_le :
 theorem norm_fourierOperatorMultiplierCLM_le : ‖fourierOperatorMultiplierCLM m‖ ≤ ‖m‖ :=
   ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg m)
     (norm_fourierOperatorMultiplierCLM_apply_le m)
+
+section StarProjection
+
+variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [CompleteSpace F]
+
+/-- A Fourier multiplier on `L²(E, F)` whose symbol is almost everywhere an orthogonal projection is
+an orthogonal projection: it is the multiplication by the star projection `m` of `L^∞`, conjugated
+by the Fourier transform. -/
+theorem isStarProjection_fourierOperatorMultiplierCLM {m : Lp (F →L[ℂ] F) ∞ (volume : Measure E)}
+    (hm : ∀ᵐ ξ, IsStarProjection (m ξ)) : IsStarProjection (fourierOperatorMultiplierCLM m) := by
+  have hm' : IsStarProjection m := by
+    refine ⟨Lp.ext ?_, Lp.ext ?_⟩
+    · filter_upwards [Lp.coeFn_mul m m, hm] with ξ hmul h
+      rw [hmul, Pi.mul_apply, h.isIdempotentElem.eq]
+    · filter_upwards [Lp.coeFn_star m, hm] with ξ hstar h
+      rw [hstar, Pi.star_apply, h.isSelfAdjoint.star_eq]
+  have h : fourierOperatorMultiplierCLM m = (fourierTransformₗᵢ E F).symm.conjStarAlgEquiv
+      (operatorMultiplicationStarAlgHom ℂ F volume m) := by
+    ext1 f
+    rw [LinearIsometryEquiv.conjStarAlgEquiv_apply_apply, LinearIsometryEquiv.symm_symm,
+      operatorMultiplicationStarAlgHom_apply]
+    rfl
+  rw [h]
+  exact (hm'.map _).map _
+
+end StarProjection
 
 end MeasureTheory.Lp

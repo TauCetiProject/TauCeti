@@ -112,23 +112,23 @@ theorem coeFn_fourier_toLp_lerayProjectionCLM (u : H^{s}(E, E_ℂ)) :
   rw [toLp_lerayProjectionCLM]
   exact coeFn_fourier_complexLerayProjection _
 
+/-- The Leray projection is an orthogonal projection of the Hilbert space `Hˢ(E; E_ℂ)`: it is the
+complex Leray projection conjugated by the isometry `u ↦ J^s u` of `Hˢ` onto `L²`. -/
+theorem isStarProjection_lerayProjectionCLM :
+    IsStarProjection (lerayProjectionCLM s (E := E)) := by
+  have h : lerayProjectionCLM s =
+      (toLpₗᵢ E E_ℂ s 2).symm.conjStarAlgEquiv (complexLerayProjection E) := by
+    ext1 u
+    rw [LinearIsometryEquiv.conjStarAlgEquiv_apply_apply, LinearIsometryEquiv.symm_symm,
+      LinearIsometryEquiv.eq_symm_apply, toLpₗᵢ_apply, toLpₗᵢ_apply, toLp_lerayProjectionCLM]
+  rw [h]
+  exact isStarProjection_complexLerayProjection.map _
+
 /-- The Leray projection on `Hˢ` is idempotent. -/
 @[simp]
 theorem lerayProjectionCLM_lerayProjectionCLM (u : H^{s}(E, E_ℂ)) :
-    lerayProjectionCLM s (lerayProjectionCLM s u) = lerayProjectionCLM s u := by
-  rw [lerayProjectionCLM_eq_iff, toLp_lerayProjectionCLM,
-    complexLerayProjection_complexLerayProjection]
-
-/-- The Leray projection is an orthogonal projection of the Hilbert space `Hˢ(E; E_ℂ)`. -/
-theorem isStarProjection_lerayProjectionCLM : IsStarProjection (lerayProjectionCLM s (E := E)) where
-  isIdempotentElem := ContinuousLinearMap.ext lerayProjectionCLM_lerayProjectionCLM
-  isSelfAdjoint := by
-    rw [ContinuousLinearMap.isSelfAdjoint_iff_isSymmetric]
-    intro u v
-    simp only [ContinuousLinearMap.coe_coe]
-    rw [← (toLpₗᵢ E E_ℂ s 2).inner_map_map, ← (toLpₗᵢ E E_ℂ s 2).inner_map_map u]
-    simp only [toLpₗᵢ_apply, toLp_lerayProjectionCLM]
-    exact (isStarProjection_complexLerayProjection (E := E)).isSelfAdjoint.isSymmetric _ _
+    lerayProjectionCLM s (lerayProjectionCLM s u) = lerayProjectionCLM s u :=
+  DFunLike.congr_fun (isStarProjection_lerayProjectionCLM (E := E)).isIdempotentElem.eq u
 
 /-- **The Leray projection on `Hˢ` has norm at most `1`**, for every real `s`. -/
 theorem norm_lerayProjectionCLM_le : ‖lerayProjectionCLM s (E := E)‖ ≤ 1 :=

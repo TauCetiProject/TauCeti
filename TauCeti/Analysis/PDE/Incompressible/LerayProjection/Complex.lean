@@ -193,28 +193,19 @@ theorem complexLerayProjection_compLpₗᵢ_complexificationOfRealₗᵢ
   filter_upwards [coeFn_fourier_lerayProjection u] with ξ h
   rw [h, lerayProjectionSymbol_apply]
 
+/-- The complex Leray projection is an orthogonal projection: idempotent and self-adjoint. -/
+theorem isStarProjection_complexLerayProjection : IsStarProjection (complexLerayProjection E) := by
+  rw [complexLerayProjection_eq_fourierOperatorMultiplierCLM]
+  refine Lp.isStarProjection_fourierOperatorMultiplierCLM ?_
+  filter_upwards [coeFn_lerayProjectionSymbolLinfty] with ξ h
+  rw [h]
+  exact isStarProjection_lerayProjectionSymbol ξ
+
 /-- The complex Leray projection is idempotent. -/
 @[simp]
 theorem complexLerayProjection_complexLerayProjection (f : Lp E_ℂ 2 (volume : Measure E)) :
-    complexLerayProjection E (complexLerayProjection E f) = complexLerayProjection E f := by
-  rw [complexLerayProjection_eq_iff]
-  filter_upwards [coeFn_fourier_complexLerayProjection f] with ξ h
-  rw [h]
-  exact DFunLike.congr_fun (isStarProjection_lerayProjectionSymbol ξ).isIdempotentElem.eq _
-
-/-- The complex Leray projection is an orthogonal projection: idempotent and self-adjoint. -/
-theorem isStarProjection_complexLerayProjection : IsStarProjection (complexLerayProjection E) where
-  isIdempotentElem := ContinuousLinearMap.ext complexLerayProjection_complexLerayProjection
-  isSelfAdjoint := by
-    rw [ContinuousLinearMap.isSelfAdjoint_iff_isSymmetric]
-    intro f g
-    simp only [ContinuousLinearMap.coe_coe]
-    rw [← Lp.inner_fourier_eq, ← Lp.inner_fourier_eq f, L2.inner_def, L2.inner_def]
-    refine integral_congr_ae ?_
-    filter_upwards [coeFn_fourier_complexLerayProjection f,
-      coeFn_fourier_complexLerayProjection g] with ξ hf hg
-    rw [hf, hg]
-    exact (isStarProjection_lerayProjectionSymbol ξ).isSelfAdjoint.isSymmetric _ _
+    complexLerayProjection E (complexLerayProjection E f) = complexLerayProjection E f :=
+  DFunLike.congr_fun (isStarProjection_complexLerayProjection (E := E)).isIdempotentElem.eq f
 
 /-- The complex Leray projection has operator norm at most `1`. -/
 theorem norm_complexLerayProjection_le : ‖complexLerayProjection E‖ ≤ 1 :=
