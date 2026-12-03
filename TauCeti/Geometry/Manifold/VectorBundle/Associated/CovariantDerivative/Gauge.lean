@@ -98,10 +98,8 @@ theorem covariantDerivative_mpullback_gaugeMap_inv_gaugeAction
     rw [← preferredSection_def]
     exact mdifferentiableAt_preferredSection x
   have hw : MDifferentiableAt IB 𝓘(ℝ, F) w x := (mdifferentiableAt_section IB σ).1 hσ
-  have hσs : ∀ᶠ y in 𝓝 x, σ y = mk G (s y) (w y) := by
-    filter_upwards [(trivializationAt G P x).open_baseSet.mem_nhds
-      (mem_baseSet_trivializationAt G P x)] with y hy
-    exact (mk_symm_one_trivializationAt_snd hy (σ y)).symm
+  have hσs : ∀ᶠ y in 𝓝 x, σ y = mk G (s y) (w y) :=
+    eventually_eq_mk_symm_one_trivializationAt_snd (mem_baseSet_trivializationAt G P x) σ
   -- The gauge transform of `σ` is `[s', w]` for the local section `s' = Φ_u ∘ s` of `P`.
   set s' : ∀ y, P y := fun y ↦ (gaugeEquiv u).toEquiv y (s y)
   have hs's : (fun y ↦ ManifoldTotalSpace.homeomorph G P ⟨y, s' y⟩) =
