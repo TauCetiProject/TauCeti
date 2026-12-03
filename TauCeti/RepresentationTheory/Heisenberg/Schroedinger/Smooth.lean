@@ -38,7 +38,8 @@ function on `H(W)` attached to `φ` is smooth in the induced model
 
 * `LinearMap.eventually_schroedinger_apply_eq_self`: a locally constant compactly supported
   function is fixed by every Heisenberg element near `1`.
-* `LinearMap.isOpen_stabilizer_schroedinger`: its stabilizer is open.
+* `LinearMap.mem_smoothVectors_schroedinger`: its stabilizer is open, so it is a smooth vector
+  of the Schrödinger representation on all functions.
 * `LinearMap.toLp_mem_smoothVectors_schroedingerLp`: its class is a smooth vector of the
   Schrödinger representation on `Lᵖ`.
 
@@ -90,10 +91,9 @@ theorem eventually_schroedinger_apply_eq_self (hψ : IsLocallyConstant ψ)
       have hF : Continuous fun z : (C × X × Y) × X ↦
           z.1.1 + B z.2 z.1.2.2 + ⅟(2 : R) • B z.1.2.1 z.1.2.2 :=
         (continuous_fst.comp continuous_fst).add
-          (hB.comp (continuous_snd.prodMk (continuous_snd.comp (continuous_snd.comp
-            continuous_fst))))
-          |>.add ((hB.comp ((continuous_fst.comp (continuous_snd.comp continuous_fst)).prodMk
-            (continuous_snd.comp (continuous_snd.comp continuous_fst)))).const_smul _)
+          (hB.comp (f := fun z : (C × X × Y) × X ↦ (z.2, z.1.2.2)) (by fun_prop))
+          |>.add ((hB.comp (f := fun z : (C × X × Y) × X ↦ (z.1.2.1, z.1.2.2))
+            (by fun_prop)).const_smul _)
       exact (hF.tendsto' _ 0 (by simp)).eventually hN
   have htrans : ∀ᶠ p in 𝓝 (0 : C × X × Y), ∀ u, φ (u + p.2.1) = φ u :=
     ((continuous_fst.comp continuous_snd).tendsto' (0 : C × X × Y) 0 rfl).eventually
@@ -116,22 +116,16 @@ theorem eventually_schroedinger_apply_eq_self (hψ : IsLocallyConstant ψ)
 variable [SeparatelyContinuousMul
   (⅟(2 : R) • (B.polarizedForm - B.polarizedForm.flip)).bilinearFactorSet.Extension]
 
-/-- If `ψ` is locally constant and `B` is jointly continuous, the stabilizer of a locally constant
-compactly supported function under the Schrödinger representation is open. -/
-theorem isOpen_stabilizer_schroedinger (hψ : IsLocallyConstant ψ)
-    (hB : Continuous fun p : X × Y ↦ B p.1 p.2) {φ : X → V} (hφ : IsLocallyConstant φ)
-    (hK : HasCompactSupport φ) :
-    IsOpen (SetLike.coe ((B.schroedinger ψ V).stabilizer φ)) :=
-  Subgroup.isOpen_of_mem_nhds _ (g := 1)
-    ((eventually_schroedinger_apply_eq_self hψ hB hφ hK).mono fun _ h ↦ h)
-
-/-- A locally constant compactly supported function is a smooth vector of the Schrödinger
+/-- If `ψ` is locally constant and `B` is jointly continuous, a locally constant compactly
+supported function has open stabilizer, so it is a smooth vector of the Schrödinger
 representation on all functions `X → V`. -/
 theorem mem_smoothVectors_schroedinger (hψ : IsLocallyConstant ψ)
     (hB : Continuous fun p : X × Y ↦ B p.1 p.2) {φ : X → V} (hφ : IsLocallyConstant φ)
     (hK : HasCompactSupport φ) :
     φ ∈ (B.schroedinger ψ V).smoothVectors :=
-  Representation.mem_smoothVectors_iff.mpr (isOpen_stabilizer_schroedinger hψ hB hφ hK)
+  Representation.mem_smoothVectors_iff.mpr <| Subgroup.isOpen_of_mem_nhds _ (g := 1) <|
+    mem_of_superset (eventually_schroedinger_apply_eq_self hψ hB hφ hK) fun _ h ↦
+      SetLike.mem_coe.mpr (Representation.mem_stabilizer.mpr h)
 
 end Pointwise
 
@@ -154,7 +148,8 @@ theorem toLp_mem_smoothVectors_schroedingerLp (hψ : ∀ c, ‖ψ c‖ = 1)
     (hK : HasCompactSupport φ) (hφp : MemLp φ p μ) :
     hφp.toLp φ ∈ (B.schroedingerLp ψ V μ p hψ hm).smoothVectors := by
   refine Representation.mem_smoothVectors_iff.mpr (Subgroup.isOpen_mono ?_
-    (isOpen_stabilizer_schroedinger (V := V) hψc hB hφ hK))
+    (Representation.mem_smoothVectors_iff.mp (mem_smoothVectors_schroedinger (V := V) hψc hB hφ
+      hK)))
   intro h hh
   rw [Representation.mem_stabilizer] at hh ⊢
   rw [schroedingerLp_toLp hψ hm h hφp]
