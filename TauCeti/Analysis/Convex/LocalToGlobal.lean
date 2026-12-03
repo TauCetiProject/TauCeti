@@ -576,8 +576,13 @@ private def ellipse (a b : E) (r : ℝ) : Set E :=
   {v | dist a v + dist v b ≤ r}
 
 omit [NormedSpace ℝ E] in
+@[simp]
+private theorem mem_ellipse {a b v : E} {r : ℝ} : v ∈ ellipse a b r ↔ dist a v + dist v b ≤ r :=
+  Iff.rfl
+
+omit [NormedSpace ℝ E] in
 private theorem ellipse_mono {a b : E} {r r' : ℝ} (h : r ≤ r') : ellipse a b r ⊆ ellipse a b r' :=
-  fun _ hv ↦ le_trans hv h
+  fun _ hv ↦ (mem_ellipse.1 hv).trans h
 
 omit [NormedSpace ℝ E] in
 private theorem isClosed_ellipse (a b : E) (r : ℝ) : IsClosed (ellipse a b r) :=
@@ -586,7 +591,7 @@ private theorem isClosed_ellipse (a b : E) (r : ℝ) : IsClosed (ellipse a b r) 
 omit [NormedSpace ℝ E] in
 private theorem isCompact_ellipse [ProperSpace E] (a b : E) (r : ℝ) : IsCompact (ellipse a b r) :=
   isCompact_of_isClosed_isBounded (isClosed_ellipse a b r) <| isBounded_closedBall.subset
-    fun _ hv ↦ mem_closedBall'.2 ((le_add_of_nonneg_right dist_nonneg).trans hv)
+    fun _ hv ↦ mem_closedBall'.2 ((le_add_of_nonneg_right dist_nonneg).trans (mem_ellipse.1 hv))
 
 omit [NormedSpace ℝ E] in
 /-- An ellipse inside an open set stays inside it when its parameter grows a little. -/
@@ -606,7 +611,7 @@ private theorem exists_pos_ellipse_add_subset [ProperSpace E] {W : Set E} (hW : 
 the segment joining them. -/
 private theorem ellipse_dist_subset_segment [StrictConvexSpace ℝ E] (a b : E) :
     ellipse a b (dist a b) ⊆ segment ℝ a b := fun _ hv ↦
-  (dist_add_dist_eq_iff.1 (le_antisymm hv (dist_triangle _ _ _))).mem_segment
+  (dist_add_dist_eq_iff.1 (le_antisymm (mem_ellipse.1 hv) (dist_triangle _ _ _))).mem_segment
 
 end Ellipse
 
@@ -627,7 +632,7 @@ private theorem exists_chainDist_eq_mul (hf : IsProperMap (W.codRestrict f hfW))
     (hW : ellipse (f x) (f y) (chainDist f x y + δ) ⊆ W) {t : ℝ} (ht : t ∈ Icc (0 : ℝ) 1) :
     ∃ m, chainDist f w m = t * chainDist f w y ∧
       chainDist f m y = (1 - t) * chainDist f w y := by
-  have hfc : Continuous f := (continuous_codRestrict_iff hfW).1 hf.continuous
+  have hfc : Continuous f := hf.continuous_of_codRestrict
   set L := chainDist f w y
   -- Split almost minimal chains at the fraction `t` of their length.
   have hseq : ∀ n : ℕ, ∃ m, chainDist f w m ≤ t * (L + 1 / (n + 1)) ∧
@@ -649,6 +654,7 @@ private theorem exists_chainDist_eq_mul (hf : IsProperMap (W.codRestrict f hfW))
       with n hn
     have hsum := add_le_add (hxm n) (hmy n)
     rw [← add_mul, add_sub_cancel, one_mul] at hsum
+    rw [mem_preimage, mem_ellipse]
     calc dist (f x) (f (m n)) + dist (f (m n)) (f y)
         ≤ chainDist f x (m n) + chainDist f (m n) y :=
           add_le_add (dist_le_chainDist hR _ _) (dist_le_chainDist hR _ _)
@@ -769,7 +775,7 @@ private theorem exists_isConvexChart_connectedComponentIn (hf : IsProperMap (W.c
       ⟨hk, hl, hε (k, l) ⟨hk, hl⟩ hkl⟩) _ _
       (isPreconnected_connectedComponentIn.reflTransGen_of_subset_biUnion
         (fun i _ ↦ (hU i).isOpen) hcover hi ⟨i, hxU i, hTC hi⟩ hj ⟨j, hxU j, hTC hj⟩)
-  have hN := isConvexChart_biUnion ((continuous_codRestrict_iff hfW).1 hf.continuous)
+  have hN := isConvexChart_biUnion hf.continuous_of_codRestrict
     (fun i _ ↦ hU i) isOpen_ball (convex_ball _ _) hi₀ hchain
   have hCN : C ⊆ ⋃ i ∈ T, U i ∩ f ⁻¹' ball (f p) ε := fun c hc ↦ by
     obtain ⟨i, hi, hcU⟩ := mem_iUnion₂.1 (hcover hc)
@@ -789,7 +795,7 @@ private theorem exists_pos_forall_chainDist_lt_mem (hW : IsOpen W)
     (hNC : N ∩ f ⁻¹' {f p} ⊆ connectedComponentIn (f ⁻¹' {f p}) p) :
     ∃ r > 0, ∀ a, chainDist f p a < r → a ∈ N := by
   set C := connectedComponentIn (f ⁻¹' {f p}) p
-  have hfc : Continuous f := (continuous_codRestrict_iff hfW).1 hf.continuous
+  have hfc : Continuous f := hf.continuous_of_codRestrict
   have hfib : IsCompact (f ⁻¹' {f p}) :=
     hf.isCompact_preimage_of_codRestrict isCompact_singleton (singleton_subset_iff.2 (hfW p))
   -- A closed ball around `f p` lies in `W`, so its preimage is compact.
@@ -853,7 +859,7 @@ private theorem exists_pos_chainDist_eq_dist_of_isCompact (hW : IsOpen W)
   obtain ⟨T, -, hTfin, hcover⟩ := hK.elim_finite_subcover_image (b := K)
     (c := fun p ↦ {w | chainDist f p w < r p / 2})
     (fun p _ ↦ isOpen_lt (continuous_chainDist hR hloc
-      ((continuous_codRestrict_iff hfW).1 hf.continuous) p) continuous_const)
+      hf.continuous_of_codRestrict p) continuous_const)
     fun w _ ↦ mem_biUnion (x := w) ‹_› (by simp [chainDist_self hR, hr w])
   obtain ⟨ρ, hρ, hρ0⟩ := ((hTfin.eventually_all (l := 𝓝[>] (0 : ℝ))
     (p := fun p ρ ↦ ρ ≤ r p / 2)).2 fun p _ ↦
@@ -951,7 +957,8 @@ private theorem exists_rigid_subdivision (hW : IsOpen W) (hf : IsProperMap (W.co
   set q := L / n
   have hLq : L = n * q := (mul_div_cancel₀ L hn'.ne').symm
   clear_value q
-  have hzK : ∀ i ≤ n, z i ∈ f ⁻¹' ellipse (f x) (f y) L := fun i hi ↦
+  have hzK : ∀ i ≤ n, z i ∈ f ⁻¹' ellipse (f x) (f y) L := fun i hi ↦ by
+    rw [mem_preimage, mem_ellipse]
     calc dist (f x) (f (z i)) + dist (f (z i)) (f y)
         ≤ chainDist f x (z i) + chainDist f (z i) y :=
           add_le_add (dist_le_chainDist hR _ _) (dist_le_chainDist hR _ _)
@@ -1024,7 +1031,7 @@ private theorem chainDist_eq_dist [StrictConvexSpace ℝ E] [PreconnectedSpace X
     (hloc : ∀ x, ∃ U, x ∈ U ∧ IsConvexChart f U) (x y : X) :
     chainDist f x y = dist (f x) (f y) := by
   have hR := exists_reach hloc
-  have hfc : Continuous f := (continuous_codRestrict_iff hfW).1 hf.continuous
+  have hfc : Continuous f := hf.continuous_of_codRestrict
   have hc := continuous_chainDist hR hloc hfc x
   set A := {y | chainDist f x y = dist (f x) (f y)}
   have hA : IsOpen A := isOpen_iff_mem_nhds.2 fun y hy ↦ by
@@ -1032,11 +1039,10 @@ private theorem chainDist_eq_dist [StrictConvexSpace ℝ E] [PreconnectedSpace X
     have hδ₃ : 0 < δ / 3 := by positivity
     filter_upwards [hc.continuousAt.preimage_mem_nhds (ball_mem_nhds _ hδ₃),
       hfc.continuousAt.preimage_mem_nhds (ball_mem_nhds _ hδ₃)] with y' h₁ h₂
-    refine chainDist_eq_dist_of_ellipse_subset hW hf hloc hR hδ₃ fun v hv ↦
-      hδW (?_ : dist (f x) v + dist v (f y) ≤ chainDist f x y + δ)
+    refine chainDist_eq_dist_of_ellipse_subset hW hf hloc hR hδ₃ fun v hv ↦ hδW ?_
+    rw [mem_ellipse] at hv ⊢
     rw [mem_preimage, mem_ball, Real.dist_eq, abs_sub_lt_iff] at h₁
     rw [mem_preimage, mem_ball] at h₂
-    have hv' : dist (f x) v + dist v (f y') ≤ chainDist f x y' + δ / 3 := hv
     linarith [dist_triangle v (f y') (f y)]
   have hAc : IsClopen A := ⟨isClosed_eq hc (continuous_const.dist hfc), hA⟩
   exact eq_univ_iff_forall.1 (hAc.eq_univ ⟨x, by simp [A, chainDist_self hR]⟩) y

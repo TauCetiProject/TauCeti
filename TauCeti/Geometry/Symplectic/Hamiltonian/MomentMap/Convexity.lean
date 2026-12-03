@@ -53,13 +53,7 @@ map, so this follows from the convexity theorem for `T`.
 
 The global statements follow from the local-to-global principle of Condevaux–Dazord–Molino and
 Hilgert–Neeb–Plank (`IsProperMap.convex_range_of_isConvexChart`) once every point of `M` lies in a
-convexity chart of `μ` (`TauCeti.SmoothTwoForm.IsMomentMap.exists_isConvexChart`). Since these
-charts exist on every symplectic manifold, compact or not, the same conclusions hold on a
-preconnected noncompact `M` whenever `μ` takes its values in a convex open set `W ⊆ 𝔤*` and is
-proper as a map to `W`
-(`TauCeti.SmoothTwoForm.IsMomentMap.convex_range_toContinuousLinearMap_of_codRestrict`), by the
-local-to-global principle for maps proper into a convex open set
-(`IsProperMap.convex_range_of_codRestrict_of_isConvexChart`). Such a chart
+convexity chart of `μ` (`TauCeti.SmoothTwoForm.IsMomentMap.exists_isConvexChart`). Such a chart
 comes from the local normal form of `μ` near the orbit of a point `x`. The stabilizer `G_x` is a
 compact commutative Lie group, by the closed-subgroup theorem, whose Lie algebra is the isotropy
 algebra `𝔤_x`. The weight normal form of `G_x` at its fixed point `x`
@@ -96,6 +90,14 @@ The exponential of `G_x` is that of `G` restricted to `𝔤_x`
 Through the Hessian formula `Hess_x(μ^ξ)(v, w) = σ_x(A_ξ v, w)`, the values on `𝔤_x` are those of
 the quadratic moment map `v ↦ (ξ ↦ ½ σ_x(A_ξ v, v))` of the linearized isotropy action `A` of `𝔤_x`
 on `T_x M` (`TauCeti.SmoothTwoForm.IsMomentMap.map_nhds_eq_nhdsWithin_vadd_isotropyLinearization`).
+
+The convexity charts of `TauCeti.SmoothTwoForm.IsMomentMap.exists_isConvexChart` need no
+compactness of `M`. So the image of `μ` is still convex, and its fibres connected, on a
+preconnected noncompact `M` whenever `μ` takes its values in a convex open set `W ⊆ 𝔤*` and is
+proper as a map to `W`
+(`TauCeti.SmoothTwoForm.IsMomentMap.convex_range_toContinuousLinearMap_of_codRestrict`), by the
+local-to-global principle for maps proper into a convex open set
+(`IsProperMap.convex_range_of_codRestrict_of_isConvexChart`).
 
 ## Main results
 

@@ -26,8 +26,9 @@ The nonemptiness hypotheses cannot be dropped: a map out of an empty space is pr
 
 * `IsProperMap.compactSpace` and `IsProperMap.sigmaCompactSpace`: the domain of a proper map to a
   compact (respectively sigma-compact) space is compact (respectively sigma-compact).
-* `IsProperMap.isCompact_preimage_of_codRestrict`: a map proper into a subset of its codomain
-  pulls back the compact sets contained in that subset to compact sets.
+* `IsProperMap.continuous_of_codRestrict` and `IsProperMap.isCompact_preimage_of_codRestrict`: a
+  map proper into a subset of its codomain is continuous, and pulls back the compact sets
+  contained in that subset to compact sets.
 * `Homeomorph.comp_isProperMap_iff` and `Homeomorph.comp_isProperMap_iff'`: properness is
   invariant under composition with a homeomorphism.
 * `IsProperMap.of_prodMap_left` and `IsProperMap.of_prodMap_right`: the factors of a proper
@@ -93,6 +94,11 @@ theorem IsProperMap.sigmaCompactSpace [SigmaCompactSpace Y] (hf : IsProperMap f)
   refine ⟨⟨fun n ↦ f ⁻¹' compactCovering Y n,
     fun n ↦ hf.isCompact_preimage (isCompact_compactCovering Y n), ?_⟩⟩
   rw [← Set.preimage_iUnion, iUnion_compactCovering, Set.preimage_univ]
+
+/-- A map that is proper as a map into a subset `s` of its codomain is continuous. -/
+theorem IsProperMap.continuous_of_codRestrict {s : Set Y} {hs : ∀ x, f x ∈ s}
+    (hf : IsProperMap (s.codRestrict f hs)) : Continuous f :=
+  (continuous_codRestrict_iff hs).1 hf.continuous
 
 /-- A map that is proper as a map into a subset `s` of its codomain pulls back every compact set
 contained in `s` to a compact set. -/
