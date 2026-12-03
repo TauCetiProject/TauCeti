@@ -106,10 +106,20 @@ def chernTransgression (γ : SeamedPath φ.toHomeomorph.symm) :
     Additive (HomotopyGroup (Fin 1) (SeamedPath φ.toHomeomorph.symm) γ) →+ ℤ :=
   letI := (isContMDiffDistribution_ker_mfderiv_proj φ (m := ∞) (by simp)).fiberBundle
   haveI := (isContMDiffDistribution_ker_mfderiv_proj φ (m := ∞) (by simp)).vectorBundle
-  (freeLoopClutchingNumberHom G (SmoothTwoForm.exists_compatible_restrictSymplecticForm_contMDiff
-      (fiberForm φ σ hσ) (isContMDiffDistribution_ker_mfderiv_proj φ (m := ∞) (by simp))
-      (nondegenerate_restrict_bilinFormAt_fiberForm h)).choose.Fiber
+  (freeLoopClutchingNumberHom G
+      (exists_compatible_restrictSymplecticForm_fiberForm_contMDiff (hσ := hσ) h).choose.Fiber
     (seamedPathLoop φ γ)).comp (HomotopyGroup.mapHom (seamedPathLoop φ) rfl).toAdditive
+
+/-- The complex structure on `V` chosen in `chernTransgression`, compatible with `σ_v`, is tamed by
+`σ_v`. -/
+private theorem tames_chernTransgression_structure :
+    letI := (isContMDiffDistribution_ker_mfderiv_proj φ (m := ∞) (by simp)).fiberBundle
+    haveI := (isContMDiffDistribution_ker_mfderiv_proj φ (m := ∞) (by simp)).vectorBundle
+    ∀ y, (SmoothTwoForm.restrictSymplecticForm (fiberForm φ σ hσ) y _
+      (nondegenerate_restrict_bilinFormAt_fiberForm h y)).Tames
+        ((exists_compatible_restrictSymplecticForm_fiberForm_contMDiff (hσ := hσ)
+          h).choose.almostComplexStructureAt y) :=
+  fun y ↦ ((exists_compatible_restrictSymplecticForm_fiberForm_contMDiff h).choose_spec.1 y).tames
 
 /-- **The Chern transgression is that of every tame structure.** The Chern transgression of a loop
 `p` of seamed paths is the torus clutching number of `J.Fiber` on the torus that `p` sweeps out in
@@ -138,12 +148,9 @@ theorem chernTransgression_ofMul_mk_eq_torusClutchingNumber (G' : Type*) [Normed
     (freeLoopTorusCube_top q s).trans (freeLoopTorusCube_bottom q s).symm
   -- Both sides are the vertical Chern number of the swept torus: on the left for the compatible
   -- structure chosen in `chernTransgression`, on the right for `J`.
-  obtain ⟨hJ₀, -⟩ := SmoothTwoForm.exists_compatible_restrictSymplecticForm_contMDiff
-    (fiberForm φ σ hσ)
-    (isContMDiffDistribution_ker_mfderiv_proj φ (m := ∞) (by simp))
-    (nondegenerate_restrict_bilinFormAt_fiberForm h) |>.choose_spec
   rw [torusClutchingNumber_eq_verticalTorusChernNumber hσ h G G' _ hR hT J hJ,
-    ← torusClutchingNumber_eq_verticalTorusChernNumber hσ h G G _ hR hT _ fun y ↦ (hJ₀ y).tames]
+    ← torusClutchingNumber_eq_verticalTorusChernNumber hσ h G G _ hR hT _
+      (tames_chernTransgression_structure hσ h)]
   simp only [chernTransgression, AddMonoidHom.coe_comp, Function.comp_apply,
     MonoidHom.toAdditive_apply_apply, HomotopyGroup.mapHom_apply]
   -- The class of `p` is carried to the class of its loop of free loops `q`.
@@ -157,18 +164,13 @@ theorem chernTransgression_ofMul_mk {γ : SeamedPath φ.toHomeomorph.symm}
       verticalTorusChernNumber hσ h G (freeLoopTorusCube
         (GenLoop.map (seamedPathLoop φ) rfl p :
           SingularCube C(Circle, SmoothMappingTorus φ) 1)) := by
-  let := (isContMDiffDistribution_ker_mfderiv_proj φ (m := ∞) (by simp)).fiberBundle
-  have := (isContMDiffDistribution_ker_mfderiv_proj φ (m := ∞) (by simp)).vectorBundle
-  obtain ⟨hJ₀, -⟩ := SmoothTwoForm.exists_compatible_restrictSymplecticForm_contMDiff
-    (fiberForm φ σ hσ)
-    (isContMDiffDistribution_ker_mfderiv_proj φ (m := ∞) (by simp))
-    (nondegenerate_restrict_bilinFormAt_fiberForm h) |>.choose_spec
   set q := GenLoop.map (seamedPathLoop φ) rfl p
-  rw [chernTransgression_ofMul_mk_eq_torusClutchingNumber hσ h G G p _ fun y ↦ (hJ₀ y).tames]
+  rw [chernTransgression_ofMul_mk_eq_torusClutchingNumber hσ h G G p _
+    (tames_chernTransgression_structure hσ h)]
   exact torusClutchingNumber_eq_verticalTorusChernNumber hσ h G G _
     (freeLoopTorusCube_right_eq_left q)
     (fun s ↦ (freeLoopTorusCube_top q s).trans (freeLoopTorusCube_bottom q s).symm) _
-    fun y ↦ (hJ₀ y).tames
+    (tames_chernTransgression_structure hσ h)
 
 end Chern
 

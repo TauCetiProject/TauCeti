@@ -121,9 +121,6 @@ private theorem torusClutchingNumber_freeLoopTorusCube_transAt {γ : C(Circle, X
         (freeLoopTorusCube (GenLoop.transAt 0 Λ' Λ : SingularCube C(Circle, X) 1)) =
       torusClutchingNumber F E (freeLoopTorusCube (Λ' : SingularCube C(Circle, X) 1)) +
         torusClutchingNumber F E (freeLoopTorusCube (Λ : SingularCube C(Circle, X) 1)) := by
-  have hupdate (y v : I) : Function.update (fun _ : Fin 1 ↦ y) 0 v = fun _ ↦ v := by
-    funext j
-    rw [Subsingleton.elim j 0, Function.update_self]
   refine torusClutchingNumber_eq_add (freeLoopTorusCube_right_eq_left Λ')
     (freeLoopTorusCube_right_eq_left Λ)
     (fun s ↦ (freeLoopTorusCube_top Λ s).trans (freeLoopTorusCube_bottom Λ s).symm)
@@ -134,18 +131,21 @@ private theorem torusClutchingNumber_freeLoopTorusCube_transAt {γ : C(Circle, X
     simp only [freeLoopTorusCube_apply, GenLoop.coe_coe, Matrix.cons_val_one,
       Matrix.cons_val_fin_one, Matrix.cons_val_zero]
     rw [GenLoop.transAt_apply_of_le 0 Λ' Λ hy (a := projIcc 0 1 zero_le_one (2 * y 1))
-      (by simp [projIcc_of_mem _ h2]), hupdate]
+      (by simp [projIcc_of_mem _ h2]), Function.update_eq_const_of_subsingleton,
+      ← Function.const_def]
   · simp only [freeLoopTorusCube_apply, GenLoop.coe_coe, Matrix.cons_val_one,
       Matrix.cons_val_fin_one, Matrix.cons_val_zero]
     rcases hy.lt_or_eq with hy | hy
     · have h2 : 2 * (y 1 : ℝ) - 1 ∈ Icc (0 : ℝ) 1 :=
         ⟨by linarith, by linarith [unitInterval.le_one (y 1)]⟩
       rw [GenLoop.transAt_apply_of_lt 0 Λ' Λ hy (a := projIcc 0 1 zero_le_one (2 * y 1 - 1))
-        (by simp [projIcc_of_mem _ h2]), hupdate]
+        (by simp [projIcc_of_mem _ h2]), Function.update_eq_const_of_subsingleton,
+        ← Function.const_def]
     · -- At `t = 1/2` the concatenation is at the start of `Λ`, which is `γ`.
-      rw [GenLoop.transAt_apply_of_coe_eq_half 0 Λ' Λ hy.symm, ← hy]
-      norm_num
-      rw [GenLoop.boundary Λ (fun _ ↦ 0) ⟨0, Or.inl rfl⟩]
+      have h0 : projIcc (0 : ℝ) 1 zero_le_one (2 * y 1 - 1) = 0 :=
+        Subtype.ext (by rw [← hy, projIcc_of_mem _ ⟨by norm_num, by norm_num⟩]; norm_num)
+      rw [GenLoop.transAt_apply_of_coe_eq_half 0 Λ' Λ hy.symm, h0,
+        GenLoop.boundary Λ (fun _ ↦ 0) ⟨0, Or.inl rfl⟩]
 
 variable (F E) in
 /-- **The Chern transgression of loops of free loops**: the homomorphism `π₁(𝓛X, γ) → ℤ` sending a
@@ -223,7 +223,10 @@ theorem freeLoopClutchingNumberHom_ofMul_mk_eq_zero_of_forall_const {γ : C(Circ
       (hPc.comp ((continuous_apply 1).comp continuous_fst)).clm_apply continuous_snd
     exact hΦ.comp (((continuous_apply 1).comp continuous_fst).prodMk hP)
   have h := torusClutchingNumber_mul_two_pi_eq_of_frame hΨc (k := fun _ ↦ .refl ℂ F)
-    (fun t v ↦ by rw [hΨ, hΨ]; rfl) (fun s v ↦ ?_) continuous_const (θ := fun _ ↦ 0)
+    (fun t v ↦ by
+      rw [hΨ, hΨ, ContinuousLinearEquiv.refl_apply]
+      exact congrArg (fun s ↦ TotalSpace.mk' F (c s) (Φ s (P s v))) (by simp))
+    (fun s v ↦ ?_) continuous_const (θ := fun _ ↦ 0)
     fun _ ↦ by simp [ContinuousLinearEquiv.normalizedDet_refl]
   · simpa using h
   · rw [hΨ, hΨ]

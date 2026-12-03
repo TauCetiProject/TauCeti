@@ -635,9 +635,14 @@ private theorem exists_frames_concat {w w₁ w₂ : C(Fin 2 → I, X)}
   -- The middle line of `w` is both the top edge of `w₁` and the bottom edge of `w₂`, so the top
   -- and bottom edges of `w₁` agree.
   have hT₁ (s : I) : w₁ ![s, 1] = w₁ ![s, 0] := by
-    have h₁ := hw₁ ![s, ⟨1 / 2, by norm_num, by norm_num⟩] (by norm_num)
-    have h₂ := hw₂ ![s, ⟨1 / 2, by norm_num, by norm_num⟩] (by norm_num)
-    norm_num at h₁ h₂
+    obtain ⟨m, hm⟩ : ∃ m : I, (m : ℝ) = 1 / 2 := ⟨⟨1 / 2, by norm_num, by norm_num⟩, rfl⟩
+    have e₁ : projIcc (0 : ℝ) 1 zero_le_one (2 * m) = 1 := Subtype.ext (by rw [hm]; norm_num)
+    have e₀ : projIcc (0 : ℝ) 1 zero_le_one (2 * m - 1) = 0 :=
+      Subtype.ext (by rw [hm]; norm_num)
+    have h₁ := hw₁ ![s, m] hm.le
+    have h₂ := hw₂ ![s, m] hm.ge
+    simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one, e₁] at h₁
+    simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one, e₀] at h₂
     exact h₁.symm.trans (h₂.trans (h₂₁ s))
   -- A frame `τ` along the common bottom edge, frames `Ψ₁` and `Ψ₂` over the squares of `w₁` and
   -- `w₂` that are `τ` on their bottom and top edges, and the frame `Ψ` along `w` glued from them.
@@ -710,17 +715,23 @@ theorem torusClutchingNumber_eq_add {w w₁ w₂ : C(Fin 2 → I, X)}
       rw [hΨ₁ _ (by simp [hh₁]; linarith [unitInterval.le_one t])]
       exact congrArg (fun y ↦ TotalSpace.mk' F (w₁ y) (Ψ₁ y v)) (by simp [hh₁, mul_div_cancel₀]))
     θ.continuous hθ'
+  have hr₂ (t : I) :
+      projIcc 0 1 zero_le_one (2 * (projIcc 0 1 zero_le_one ((1 + t : ℝ) / 2) : ℝ) - 1) = t := by
+    rw [hh₂, show 2 * ((1 + (t : ℝ)) / 2) - 1 = t by ring, projIcc_val]
   have hw₂' := torusClutchingNumber_mul_two_pi_eq_of_reparam hΨ₂c hΨ₂T hk
     (r := fun t ↦ projIcc 0 1 zero_le_one ((1 + t : ℝ) / 2)) (by fun_prop) (fun j t v ↦ by
       rw [hΨ₂ _ (by simp [hh₂]; linarith [unitInterval.nonneg t])]
-      exact congrArg (fun y ↦ TotalSpace.mk' F (w₂ y) (Ψ₂ y v)) (by simp [hh₂]; ring_nf; simp))
+      exact congrArg (fun s ↦ TotalSpace.mk' F (w₂ ![j, s]) (Ψ₂ ![j, s] v)) (hr₂ t))
     θ.continuous hθ'
   -- The three lifts telescope: the times are `0`, `1/2` and `1`.
-  norm_num at hw₁' hw₂'
+  have e₀ : projIcc 0 1 zero_le_one (((0 : I) : ℝ) / 2) = 0 := Subtype.ext (by norm_num)
+  have e₁ : projIcc 0 1 zero_le_one (((1 : I) : ℝ) / 2) =
+      projIcc 0 1 zero_le_one ((1 + ((0 : I) : ℝ)) / 2) := congrArg _ (by norm_num)
+  have e₂ : projIcc 0 1 zero_le_one ((1 + ((1 : I) : ℝ)) / 2) = 1 := Subtype.ext (by norm_num)
   have h : (torusClutchingNumber F E w : ℝ) =
       torusClutchingNumber F E w₁ + torusClutchingNumber F E w₂ := by
     refine mul_right_cancel₀ (by positivity : (2 * Real.pi) ≠ 0) ?_
-    rw [hw, add_mul, hw₁', hw₂']
+    rw [hw, add_mul, hw₁', hw₂', e₀, e₁, e₂]
     ring
   exact_mod_cast h
 
