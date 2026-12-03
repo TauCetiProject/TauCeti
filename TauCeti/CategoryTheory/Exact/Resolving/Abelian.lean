@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Exact.Resolving
-public import TauCeti.CategoryTheory.ObjectProperty.Resolving
+public import TauCeti.CategoryTheory.ObjectProperty.Resolving.Basic
 
 /-!
 # Resolving subcategories of the canonical abelian exact structure

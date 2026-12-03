@@ -7,7 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Abelian.Basic
 public import Mathlib.CategoryTheory.Preadditive.Injective.Basic
-public import TauCeti.CategoryTheory.ObjectProperty.Resolving
+public import TauCeti.CategoryTheory.ObjectProperty.Resolving.Basic
 import TauCeti.Algebra.Homology.ShortComplex.ShortExact
 
 /-!
