@@ -108,6 +108,10 @@ off-diagonal entries of the intersection matrix.
   possibly singular, with `LineBundleClass.intersectionNumber_pow_of_isIntegral`,
   `LineBundleClass.intersectionNumber_zpow_of_isIntegral` and
   `LineBundleClass.intersectionNumber_prod_of_isIntegral` for powers and finite products;
+* `LineBundleClass.intersectionNumber_mul_of_topologicalKrullDim_le_one`,
+  `LineBundleClass.intersectionNumber_inv_of_topologicalKrullDim_le_one` and
+  `LineBundleClass.intersectionNumber_pow_of_topologicalKrullDim_le_one`: additivity on an
+  integral scheme, possibly singular, proper over `k` and of dimension at most one;
 * `LineBundleClass.intersectionNumber_mul_of_isClosedImmersion`,
   `LineBundleClass.intersectionNumber_inv_of_isClosedImmersion` and
   `LineBundleClass.intersectionNumber_pow_of_isClosedImmersion`: additivity on an integral closed
@@ -432,6 +436,42 @@ theorem intersectionNumber_prod_of_isIntegral {α : Type*} (s : Finset α)
 
 end Integral
 
+section ProperCurve
+
+variable [IsIntegral C] [IsProper (C ↘ Spec (.of k))]
+
+/-- **Additivity on proper curves.** The intersection number with an integral scheme `C` proper
+over `k` of dimension at most one is additive; `C` may be singular. -/
+theorem intersectionNumber_mul_of_topologicalKrullDim_le_one (hC : topologicalKrullDim C ≤ 1)
+    (a b : LineBundleClass X) :
+    intersectionNumber k ι (a * b) = intersectionNumber k ι a + intersectionNumber k ι b := by
+  have : RelativeDimensionLE 1 (C ↘ Spec (.of k)) := (relativeDimensionLE_iff_of_field _).mpr hC
+  have := Scheme.Modules.finiteDimensional_cohomology_trivial_of_topologicalKrullDim_le_one k
+    (X := C) hC
+  exact intersectionNumber_mul_of_isIntegral k ι a b
+
+/-- The intersection number with an integral scheme proper over `k` of dimension at most one
+changes sign under inversion. -/
+theorem intersectionNumber_inv_of_topologicalKrullDim_le_one (hC : topologicalKrullDim C ≤ 1)
+    (a : LineBundleClass X) : intersectionNumber k ι a⁻¹ = -intersectionNumber k ι a := by
+  have h := intersectionNumber_mul_of_topologicalKrullDim_le_one k ι hC a⁻¹ a
+  rw [inv_mul_cancel, intersectionNumber_one] at h
+  omega
+
+/-- The intersection number of a power of a class with an integral scheme proper over `k` of
+dimension at most one is the corresponding multiple. -/
+theorem intersectionNumber_pow_of_topologicalKrullDim_le_one (hC : topologicalKrullDim C ≤ 1)
+    (a : LineBundleClass X) (n : ℕ) :
+    intersectionNumber k ι (a ^ n) = n * intersectionNumber k ι a := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [pow_succ, intersectionNumber_mul_of_topologicalKrullDim_le_one k ι hC, ih]
+    push_cast
+    ring
+
+end ProperCurve
+
 section ClosedImmersion
 
 variable [IsIntegral C] [IsClosedImmersion ι] {x : X ⟶ Spec (.of k)} [IsProper x]
@@ -442,32 +482,23 @@ theorem intersectionNumber_mul_of_isClosedImmersion (hι : C ↘ Spec (.of k) = 
     (hC : topologicalKrullDim C = 1) (a b : LineBundleClass X) :
     intersectionNumber k ι (a * b) = intersectionNumber k ι a + intersectionNumber k ι b := by
   have : IsProper (C ↘ Spec (.of k)) := hι ▸ inferInstance
-  have : RelativeDimensionLE 1 (C ↘ Spec (.of k)) :=
-    (relativeDimensionLE_iff_of_field _).mpr hC.le
-  have := Scheme.Modules.finiteDimensional_cohomology_trivial_of_topologicalKrullDim_le_one k
-    (X := C) hC.le
-  exact intersectionNumber_mul_of_isIntegral k ι a b
+  exact intersectionNumber_mul_of_topologicalKrullDim_le_one k ι hC.le a b
 
 /-- The intersection number with an integral closed curve of a proper `k`-scheme changes sign
 under inversion. -/
 theorem intersectionNumber_inv_of_isClosedImmersion (hι : C ↘ Spec (.of k) = ι ≫ x)
     (hC : topologicalKrullDim C = 1) (a : LineBundleClass X) :
     intersectionNumber k ι a⁻¹ = -intersectionNumber k ι a := by
-  have h := intersectionNumber_mul_of_isClosedImmersion k ι hι hC a⁻¹ a
-  rw [inv_mul_cancel, intersectionNumber_one] at h
-  omega
+  have : IsProper (C ↘ Spec (.of k)) := hι ▸ inferInstance
+  exact intersectionNumber_inv_of_topologicalKrullDim_le_one k ι hC.le a
 
 /-- The intersection number of a power of a class with an integral closed curve of a proper
 `k`-scheme is the corresponding multiple. -/
 theorem intersectionNumber_pow_of_isClosedImmersion (hι : C ↘ Spec (.of k) = ι ≫ x)
     (hC : topologicalKrullDim C = 1) (a : LineBundleClass X) (n : ℕ) :
     intersectionNumber k ι (a ^ n) = n * intersectionNumber k ι a := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    rw [pow_succ, intersectionNumber_mul_of_isClosedImmersion k ι hι hC, ih]
-    push_cast
-    ring
+  have : IsProper (C ↘ Spec (.of k)) := hι ▸ inferInstance
+  exact intersectionNumber_pow_of_topologicalKrullDim_le_one k ι hC.le a n
 
 end ClosedImmersion
 
