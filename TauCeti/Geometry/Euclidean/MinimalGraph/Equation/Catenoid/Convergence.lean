@@ -12,6 +12,7 @@ import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.Analysis.SpecialFunctions.Log.NegMulLog
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Prod
 import TauCeti.Analysis.InnerProductSpace.Reflection
+import TauCeti.Topology.MetricSpace.Pseudo.Basic
 
 /-!
 # Convergence of shrinking catenoids to the punctured plane
@@ -29,6 +30,8 @@ estimate on one radial segment to an annulus in any real inner product space.
 
 ## References
 
+Adapted from Giada Franz's ColdingMinicozziTheory formalization at revision `1df23886`.
+
 * O. Chodosh, *Introduction to minimal surfaces*, proof of Theorem 20.1.
 -/
 
@@ -44,15 +47,20 @@ variable {E : Type*} [NormedAddCommGroup E]
 /-- The upper half-catenoid height of waist radius `a`, on the region `a ≤ ‖x‖`. -/
 def scaledUpperCatenoidHeight (a : ℝ) (x : E) : ℝ := a * Real.arcosh (‖x‖ / a)
 
+/-- The scaled upper half-catenoid height evaluated at a point. -/
+@[simp] theorem scaledUpperCatenoidHeight_apply (a : ℝ) (x : E) :
+    scaledUpperCatenoidHeight a x = a * Real.arcosh (‖x‖ / a) := (rfl)
+
 /-- The logarithmic form `a arcosh (‖x‖ / a) = a log (‖x‖ + √(‖x‖² - a²)) - a log a`. -/
 theorem scaledUpperCatenoidHeight_eq_log {a : ℝ} (ha : 0 ≤ a) {x : E} (hx : x ≠ 0) :
     scaledUpperCatenoidHeight a x =
       a * Real.log (‖x‖ + √(‖x‖ ^ 2 - a ^ 2)) - a * Real.log a := by
   rcases ha.eq_or_lt with rfl | ha
   · simp [scaledUpperCatenoidHeight]
+  have hquot : (‖x‖ / a) ^ 2 - 1 = (‖x‖ ^ 2 - a ^ 2) / a ^ 2 := by
+    field_simp
   have hsqrt : √((‖x‖ / a) ^ 2 - 1) = √(‖x‖ ^ 2 - a ^ 2) / a := by
-    rw [show (‖x‖ / a) ^ 2 - 1 = (‖x‖ ^ 2 - a ^ 2) / a ^ 2 by field_simp,
-      Real.sqrt_div' _ (sq_nonneg a), Real.sqrt_sq ha.le]
+    rw [hquot, Real.sqrt_div' _ (sq_nonneg a), Real.sqrt_sq ha.le]
   have hsum : ‖x‖ / a + √((‖x‖ / a) ^ 2 - 1) = (‖x‖ + √(‖x‖ ^ 2 - a ^ 2)) / a := by
     rw [hsqrt, add_div]
   have hpos : 0 < ‖x‖ + √(‖x‖ ^ 2 - a ^ 2) :=
@@ -113,9 +121,9 @@ private theorem norm_iteratedFDeriv_scaledUpperCatenoidHeight_le (k : ℕ) {a : 
   have hslice : ContDiffAt ℝ k (fun y ↦ catenoidLogProfile (y, a)) x :=
     hF.comp (g := catenoidLogProfile) (f := fun y : E ↦ (y, a)) x
       (contDiffAt_id.prodMk contDiffAt_const)
-  rw [((scaledUpperCatenoidHeight_eventuallyEq ha hx).iteratedFDeriv ℝ k).eq_of_nhds,
-    show (fun y ↦ a * catenoidLogProfile (y, a) - a * Real.log a) =
-      (fun y ↦ a • catenoidLogProfile (y, a)) - fun _ ↦ a * Real.log a from rfl,
+  rw [((scaledUpperCatenoidHeight_eventuallyEq ha hx).iteratedFDeriv ℝ k).eq_of_nhds]
+  simp_rw [← smul_eq_mul a (catenoidLogProfile _)]
+  rw [← Pi.sub_def,
     iteratedFDeriv_sub_apply (hslice.const_smul a) contDiffAt_const]
   refine (norm_sub_le _ _).trans (add_le_add ?_ ?_)
   · rw [iteratedFDeriv_const_smul_apply' hslice, norm_smul, Real.norm_of_nonneg ha.le]
@@ -149,14 +157,11 @@ private theorem tendstoUniformlyOn_compact (k : ℕ) {K : Set E}
       := ((continuous_id.mul continuous_const).add
         Real.continuous_mul_log.abs).tendsto 0
     simpa using h.mono_left nhdsWithin_le_nhds
-  rw [Metric.tendstoUniformlyOn_iff]
-  intro ε hε
-  filter_upwards [hlim.eventually (gt_mem_nhds hε), Ioo_mem_nhdsGT (half_pos hδ)]
-    with a hlt ha x hx
+  apply TauCeti.tendstoUniformlyOn_of_dist_le hlim
+  filter_upwards [Ioo_mem_nhdsGT (half_pos hδ)] with a ha x hx
   have hax : a < ‖x‖ := by linarith [hKδ x hx, ha.2]
-  rw [Pi.zero_apply, dist_zero_left]
-  refine (norm_iteratedFDeriv_scaledUpperCatenoidHeight_le k ha.1 hax).trans_lt
-    (lt_of_le_of_lt ?_ hlt)
+  rw [Pi.zero_apply, dist_zero_right]
+  refine (norm_iteratedFDeriv_scaledUpperCatenoidHeight_le k ha.1 hax).trans ?_
   exact add_le_add_left (mul_le_mul_of_nonneg_left (hM (x, a) ⟨hx, ha.1.le, ha.2.le⟩) ha.1.le) _
 
 /-- As the waist radius tends to zero, every derivative of the upper half-catenoid height
@@ -195,7 +200,7 @@ theorem tendstoUniformlyOn_iteratedFDeriv_scaledUpperCatenoidHeight (k : ℕ) {r
     have hn := e.norm_iteratedFDeriv_comp_right (scaledUpperCatenoidHeight a) x k
     rw [hrad, he] at hn
     simpa only [Pi.zero_apply, dist_zero_left, ← hn] using ha (‖x‖ • v) hxL
-  · change TendstoUniformlyOn _ _ _ S
+  · dsimp only [S] at hS
     rw [not_nonempty_iff_eq_empty.mp hS]
     exact tendstoUniformlyOn_empty
 
