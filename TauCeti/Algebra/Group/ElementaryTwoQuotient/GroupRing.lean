@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.MonoidAlgebra.Basic
 public import Mathlib.Algebra.MonoidAlgebra.MapDomain
 public import Mathlib.RingTheory.Bialgebra.MonoidAlgebra
+import Mathlib.NumberTheory.MulChar.Basic
 public import TauCeti.Algebra.Group.ElementaryTwoQuotient.Basic
 
 /-!
@@ -97,8 +98,9 @@ theorem ringHom_ext {S : Type*} [Semiring S] {f g : ElementaryTwoQuotientGroupRi
 The augmentation `ℤ[G/G²] → ℤ` is the counit `Bialgebra.counitAlgHom ℤ` of the group bialgebra. -/
 
 /-- The augmentation sends every class to `1`. -/
-theorem counitAlgHom_of (g : G) :
-    Bialgebra.counitAlgHom ℤ (ElementaryTwoQuotientGroupRing G) (of G g) = 1 := by
+@[simp]
+theorem counit_of (g : G) :
+    Coalgebra.counit (R := ℤ) (of G g) = 1 := by
   simp [of_apply]
 
 /-! ### Functoriality -/
@@ -121,20 +123,15 @@ theorem map_comp (g : H →* K) (f : G →* H) : map (g.comp f) = (map g).comp (
   ringHom_ext fun x => by rw [RingHom.comp_apply, map_of, map_of, map_of, MonoidHom.comp_apply]
 
 /-- The induced ring homomorphisms commute with the augmentations. -/
-theorem counitAlgHom_map (f : G →* H) (r : ElementaryTwoQuotientGroupRing G) :
-    Bialgebra.counitAlgHom ℤ (ElementaryTwoQuotientGroupRing H) (map f r) =
-      Bialgebra.counitAlgHom ℤ (ElementaryTwoQuotientGroupRing G) r := by
-  have : (Bialgebra.counitAlgHom ℤ (ElementaryTwoQuotientGroupRing H) :
-        ElementaryTwoQuotientGroupRing H →+* ℤ).comp (map f) =
-      Bialgebra.counitAlgHom ℤ (ElementaryTwoQuotientGroupRing G) :=
-    ringHom_ext fun x => by
-      rw [RingHom.comp_apply, map_of, RingHom.coe_coe, RingHom.coe_coe, counitAlgHom_of,
-        counitAlgHom_of]
-  exact congr($this r)
+@[simp]
+theorem counit_map (f : G →* H) (r : ElementaryTwoQuotientGroupRing G) :
+    Coalgebra.counit (R := ℤ) (map f r) = Coalgebra.counit (R := ℤ) r :=
+  CoalgHomClass.counit_comp_apply
+    (AddMonoidAlgebra.mapDomainBialgHom ℤ (elementaryTwoQuotientMap f).toAddMonoidHom) r
 
 end ElementaryTwoQuotientGroupRing
 
-open ElementaryTwoQuotientGroupRing (of counitAlgHom_of map_of)
+open ElementaryTwoQuotientGroupRing (of counit_of map_of)
 
 /-! ### Square classes of elements of a commutative monoid -/
 
@@ -146,33 +143,24 @@ variable (M) in
 /-- The square class `⟨x⟩ ∈ ℤ[Mˣ/(Mˣ)²]` of an element `x` of a commutative monoid: the class of
 `x` when `x` is a unit and `0` otherwise. A product is a unit exactly when both factors are, so
 this extension by zero is multiplicative. -/
-noncomputable def unitSquareClass : M →* ElementaryTwoQuotientGroupRing Mˣ where
-  toFun x := by
-    classical
-    exact if h : IsUnit x then of _ h.unit else 0
-  map_one' := by simp
-  map_mul' x y := by
-    by_cases hx : IsUnit x
-    · by_cases hy : IsUnit y
-      · simp only [hx, hy, hx.mul hy, dite_true, IsUnit.unit_mul, map_mul]
-      · simp [hy, IsUnit.mul_iff]
-    · simp [hx, IsUnit.mul_iff]
+noncomputable def unitSquareClass : M →* ElementaryTwoQuotientGroupRing Mˣ :=
+  (MulChar.ofUnitHom (of Mˣ).toHomUnits).toMonoidHom
+
+@[simp]
+theorem unitSquareClass_coe (u : Mˣ) : unitSquareClass M u = of _ u :=
+  MulChar.ofUnitHom_coe (of Mˣ).toHomUnits u
 
 theorem unitSquareClass_of_isUnit {x : M} (hx : IsUnit x) :
     unitSquareClass M x = of _ hx.unit := by
-  simp [unitSquareClass, hx]
+  rw [← unitSquareClass_coe, IsUnit.unit_spec]
 
-@[simp]
-theorem unitSquareClass_coe (u : Mˣ) : unitSquareClass M u = of _ u := by
-  rw [unitSquareClass_of_isUnit u.isUnit, IsUnit.unit_of_val_units]
-
-theorem unitSquareClass_of_not_isUnit {x : M} (hx : ¬IsUnit x) : unitSquareClass M x = 0 := by
-  simp [unitSquareClass, hx]
+theorem unitSquareClass_of_not_isUnit {x : M} (hx : ¬IsUnit x) : unitSquareClass M x = 0 :=
+  MulChar.map_nonunit (MulChar.ofUnitHom (of Mˣ).toHomUnits) hx
 
 /-- The augmentation sends the square class of a unit to `1`. -/
 theorem counitAlgHom_unitSquareClass {x : M} (hx : IsUnit x) :
     Bialgebra.counitAlgHom ℤ (ElementaryTwoQuotientGroupRing Mˣ) (unitSquareClass M x) = 1 := by
-  rw [unitSquareClass_of_isUnit hx, counitAlgHom_of]
+  rw [unitSquareClass_of_isUnit hx, Bialgebra.counitAlgHom_apply, counit_of]
 
 /-- A monoid homomorphism maps the square class of a unit to the square class of its image. -/
 theorem map_unitSquareClass {F : Type*} [FunLike F M N] [MonoidHomClass F M N] (f : F) {x : M}

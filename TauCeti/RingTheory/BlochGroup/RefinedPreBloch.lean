@@ -66,7 +66,7 @@ open scoped Ring
 
 namespace TauCeti
 
-open ElementaryTwoQuotientGroupRing (of of_inv of_mul_of_self counitAlgHom_map map_of)
+open ElementaryTwoQuotientGroupRing (of of_inv of_mul_of_self counit_map map_of)
 
 variable {A B C : Type*} [CommRing A] [CommRing B] [CommRing C]
 
@@ -177,6 +177,24 @@ theorem refinedPreBlochSymbol_fiveTerm {x y : A} (h : IsFiveTermAdmissible x y) 
   have := refinedPreBloch.mk_eq_zero_iff.2 (refinedPreBlochFiveTerm_mem_refinedPreBlochRelations h)
   simpa only [refinedPreBlochFiveTerm, map_add, map_sub, map_smul,
     refinedPreBloch.mk_refinedPreBlochRawSymbol] using this
+
+/-- The symbol of `1` vanishes. In the zero ring this follows from the five-term relation
+at `(1, 1)`; otherwise `1 - 1 = 0` is not a unit. -/
+@[simp]
+theorem refinedPreBlochSymbol_one : refinedPreBlochSymbol (1 : A) = 0 := by
+  rcases subsingleton_or_nontrivial A with hA | hA
+  · have h : IsFiveTermAdmissible (1 : A) 1 :=
+      ⟨mem_exceptionalUnits.2 ⟨isUnit_of_subsingleton _, isUnit_of_subsingleton _⟩,
+        mem_exceptionalUnits.2 ⟨isUnit_of_subsingleton _, isUnit_of_subsingleton _⟩,
+        isUnit_of_subsingleton _⟩
+    simpa [Subsingleton.elim _ (1 : A)] using refinedPreBlochSymbol_fiveTerm h
+  · exact refinedPreBlochSymbol_eq_zero_of_notMem_exceptionalUnits (by simp)
+
+@[simp]
+theorem refinedPreBlochSymbol_zero : refinedPreBlochSymbol (0 : A) = 0 := by
+  rcases subsingleton_or_nontrivial A with hA | hA
+  · rw [Subsingleton.elim (0 : A) 1, refinedPreBlochSymbol_one]
+  · exact refinedPreBlochSymbol_eq_zero_of_notMem_exceptionalUnits (by simp)
 
 /-- The symbols of the exceptional units span the refined pre-Bloch module. -/
 theorem span_refinedPreBlochSymbol_image_exceptionalUnits :
@@ -316,6 +334,17 @@ theorem map_refinedPreBlochSymbol (f : A →+* B) {x : A} (hx : x ∈ exceptiona
   classical
   simp only [map, lift_refinedPreBlochSymbol, hx, ↓reduceIte]
 
+/-- A local homomorphism, for instance a homomorphism of fields, maps every refined symbol
+`[x]` to `[f x]`. -/
+@[simp]
+theorem map_refinedPreBlochSymbol_of_isLocalHom (f : A →+* B) [IsLocalHom f] (x : A) :
+    map f (refinedPreBlochSymbol x) = refinedPreBlochSymbol (f x) := by
+  by_cases hx : x ∈ exceptionalUnits A
+  · exact map_refinedPreBlochSymbol f hx
+  · rw [refinedPreBlochSymbol_eq_zero_of_notMem_exceptionalUnits hx, map_zero,
+      refinedPreBlochSymbol_eq_zero_of_notMem_exceptionalUnits
+        (by rwa [map_mem_exceptionalUnits_iff])]
+
 @[simp]
 theorem map_id_apply (z : refinedPreBloch A) : map (RingHom.id A) z = z := by
   induction z using induction_on with
@@ -335,6 +364,8 @@ theorem map_comp_apply (g : B →+* C) (f : A →+* B) (z : refinedPreBloch A) :
       map_refinedPreBlochSymbol _ (map_mem_exceptionalUnits f hx), RingHom.comp_apply]
   | add z w hz hw => rw [map_add, map_add, map_add, hz, hw]
   | smul r z hz =>
+    -- The coercion of a composite of ring homomorphisms to monoid homomorphisms is
+    -- definitionally the composite of their coercions; expose it to apply Units.map_comp.
     rw [LinearMap.map_smulₛₗ, LinearMap.map_smulₛₗ, LinearMap.map_smulₛₗ, hz,
       show ((g.comp f : A →+* C) : A →* C) = (g : B →* C).comp f from rfl, Units.map_comp,
       ElementaryTwoQuotientGroupRing.map_comp, RingHom.comp_apply]
@@ -378,8 +409,8 @@ theorem forget_map (f : A →+* B) (z : refinedPreBloch A) :
       forget_refinedPreBlochSymbol, preBloch.map_preBlochSymbol _ hx]
   | add z w hz hw => rw [map_add, map_add, map_add, hz, hw, map_add]
   | smul r z hz =>
-    rw [LinearMap.map_smulₛₗ, LinearMap.map_smulₛₗ, LinearMap.map_smulₛₗ, hz, RingHom.coe_coe,
-      counitAlgHom_map, map_zsmul, RingHom.coe_coe]
+    simp only [LinearMap.map_smulₛₗ, hz, RingHom.coe_coe, Bialgebra.counitAlgHom_apply,
+      counit_map, map_zsmul]
 
 variable (A) in
 /-- The submodule `I_A · RP(A)`, for `I_A` the augmentation ideal of `ℤ[Aˣ/(Aˣ)²]`; the quotient by
@@ -745,11 +776,8 @@ example : refinedPreBloch.refinedBoundary1 (ZMod 5) (refinedPreBlochSymbol 3) �
     linear_combination h - of_mul_of_self u
   have hne : elementaryTwoQuotientMk u ≠ 0 := (elementaryTwoQuotientMk_eq_zero_iff u).not.2 hsq
   have h3 := congrArg (fun r => r.coeff 0) h2
-  simp only [AddMonoidAlgebra.coeff_smul, AddMonoidAlgebra.coeff_sub, AddMonoidAlgebra.one_def,
-    ElementaryTwoQuotientGroupRing.of_apply, AddMonoidAlgebra.coeff_single,
-    AddMonoidAlgebra.coeff_zero, Finsupp.coe_smul, Finsupp.coe_sub, Pi.smul_apply, Pi.sub_apply,
-    Finsupp.single_eq_same, Finsupp.single_eq_of_ne hne.symm, Finsupp.coe_zero, Pi.zero_apply,
-    sub_zero, smul_eq_mul, mul_one] at h3
-  exact absurd h3 (by decide)
+  rw [AddMonoidAlgebra.coeff_smul, AddMonoidAlgebra.coeff_sub] at h3
+  simp [ElementaryTwoQuotientGroupRing.of_apply, AddMonoidAlgebra.one_def,
+    Finsupp.single_eq_of_ne hne.symm] at h3
 
 end TauCeti
