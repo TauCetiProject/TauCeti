@@ -54,6 +54,8 @@ subsumed clauses.
   trees and lists.
 * `TauCeti.Propositional.Derivable.mono`, `TauCeti.Propositional.Derivable.trans`: monotonicity
   and the cut rule.
+* `TauCeti.Propositional.Derivable.vars_subset`: every variable of a clause derivable from a
+  `CNF` formula occurs in that formula.
 * `TauCeti.Propositional.Derivable.exists_finset`: a derivable clause is derivable from a finite
   subset of the clause set.
 * `TauCeti.Propositional.Derivable.exists_derivable_subset`: the subsumption lemma.
@@ -149,6 +151,15 @@ theorem Derivable.entails (h : Derivable S C) : Entails S C := by
 /-- A clause set from which the empty clause is derivable is unsatisfiable. -/
 theorem not_satisfiable_of_derivable_empty (h : Derivable S ∅) : ¬Satisfiable S :=
   not_satisfiable_iff_entails_empty.2 h.entails
+
+/-- Every variable of a clause `C` derivable from a CNF formula `F` occurs in `F`. -/
+theorem Derivable.vars_subset {F : CNF V} (h : Derivable (F : Set (Clause V)) C) :
+    C.vars ⊆ F.vars := by
+  induction h with
+  | of_mem hC => exact CNF.subset_vars_of_mem (Finset.mem_coe.1 hC)
+  | @resolve C D l _ _ _ _ ihC ihD =>
+    have hUnion : C.vars ∪ D.vars ⊆ F.vars := Finset.union_subset ihC ihD
+    exact (vars_resolve_subset (l := l)).trans hUnion
 
 /-- Derivability is monotone in the clause set. -/
 theorem Derivable.mono (h : Derivable S C) (hST : S ⊆ T) : Derivable T C := by
