@@ -21,7 +21,9 @@ reading atlas morphisms via `FiniteRankAtlas.Hom.fiberCLM` and
 `FiniteRankAtlas.continuous_mk_iff_rankStrata` yields an additive equivalence
 `FiniteRankAtlas.coordinateHomAddEquiv` between `A ⟶ D` and families of compatible
 `VectorBundleCore.CoordinateHom` morphisms across `(m, n) : ℕ × ℕ`, without assuming
-`CompleteSpace 𝕜`.
+`CompleteSpace 𝕜`. Reading the coordinate morphism of `f : A ⟶ D` on the swapped joint stratum
+(`FiniteRankAtlas.swapStratumCoordinateHom`) gives the reverse-direction stratum morphisms used
+for inverses and transposes.
 
 Pointwise bijectivity on fibres reflects isomorphisms in `FiniteRankAtlas 𝕜 X`
 (`FiniteRankAtlas.isIso_iff_bijective`, generalizing `FiniteRankBundleCore.isIso_iff_bijective`;
@@ -62,6 +64,16 @@ def stratumPairSnd (A D : FiniteRankAtlas 𝕜 X) (m n : ℕ) :
 
 @[simp] theorem stratumPairSnd_apply (A D : FiniteRankAtlas 𝕜 X) (m n : ℕ)
     (x : StratumPair A D m n) : stratumPairSnd A D m n x = ⟨x.val, x.property.2⟩ := (rfl)
+
+/-- Swap the rank conditions, identifying the `(m, n)` joint rank stratum of `A` and `D` with
+the `(n, m)` joint rank stratum of `D` and `A`. -/
+def stratumPairSwap (A D : FiniteRankAtlas 𝕜 X) (m n : ℕ) :
+    C(StratumPair A D m n, StratumPair D A n m) :=
+  ⟨fun x ↦ ⟨x.val, x.property.2, x.property.1⟩, continuous_subtypeVal.subtype_mk _⟩
+
+@[simp] theorem stratumPairSwap_apply (A D : FiniteRankAtlas 𝕜 X) (m n : ℕ)
+    (x : StratumPair A D m n) :
+    stratumPairSwap A D m n x = ⟨x.val, x.property.2, x.property.1⟩ := (rfl)
 
 /-- A coordinate morphism on the `(m, n)` joint rank stratum. -/
 abbrev StratumCoordinateHom (A D : FiniteRankAtlas 𝕜 X) (m n : ℕ) :=
@@ -172,6 +184,20 @@ def toStratumCoordinateHom {A D : FiniteRankAtlas 𝕜 X} (f : A ⟶ D) (m n : �
     (toStratumCoordinateHom f m n).fiberMap x = stratumFiberCLM f x :=
   CoordinateHom.fiberMap_ofContinuousTotalSpacePi _ _ _ _ x
 
+/-- The coordinate morphism of `f : A ⟶ D` on the `(n, m)` joint rank stratum, read on the
+swapped `(m, n)` joint rank stratum of `D` and `A`. -/
+def swapStratumCoordinateHom {A D : FiniteRankAtlas 𝕜 X} (f : A ⟶ D) (m n : ℕ) :
+    (A.stratumCore n).pullback (stratumPairSnd D A m n) ⟶
+      (D.stratumCore m).pullback (stratumPairFst D A m n) :=
+  FiniteRankBundleCore.pullbackMap (toStratumCoordinateHom f n m) (stratumPairSwap D A m n)
+
+@[simp] theorem fiberMap_swapStratumCoordinateHom {A D : FiniteRankAtlas 𝕜 X}
+    (f : A ⟶ D) (m n : ℕ) (y : StratumPair D A m n) :
+    (swapStratumCoordinateHom f m n).fiberMap y =
+      stratumFiberCLM f ⟨y.val, y.property.2, y.property.1⟩ :=
+  (FiniteRankBundleCore.fiberMap_pullbackMap _ (stratumPairSwap D A m n) y).trans
+    (fiberMap_toStratumCoordinateHom f n m ⟨y.val, y.property.2, y.property.1⟩)
+
 private theorem continuous_ofStratumCoordinateHom {A D : FiniteRankAtlas 𝕜 X}
     (c : ∀ m n : ℕ, StratumCoordinateHom A D m n) :
     Continuous fun p : TotalSpace Unit A.Fiber ↦
@@ -248,30 +274,21 @@ private theorem continuous_inv_of_bijective {A D : FiniteRankAtlas 𝕜 X}
         TotalSpace Unit A.Fiber) := by
   have hf' (x : X) : Function.Bijective (f.fiberCLM x) :=
     (funext (f.fiberCLM_apply x)).symm ▸ hf x
-  let swap (m n : ℕ) : C(StratumPair D A m n, StratumPair A D n m) :=
-    ⟨fun x ↦ ⟨x.val, x.property.2, x.property.1⟩,
-      continuous_subtypeVal.subtype_mk fun x ↦ ⟨x.property.2, x.property.1⟩⟩
-  let fwd (m n : ℕ) : (A.stratumCore n).pullback (stratumPairSnd D A m n) ⟶
-      (D.stratumCore m).pullback (stratumPairFst D A m n) :=
-    FiniteRankBundleCore.pullbackMap (toStratumCoordinateHom f n m) (swap m n)
-  have hfwd (m n : ℕ) (y : StratumPair D A m n) :
-      (fwd m n).fiberMap y = stratumFiberCLM f ⟨y.val, y.property.2, y.property.1⟩ :=
-    (FiniteRankBundleCore.fiberMap_pullbackMap _ (swap m n) y).trans
-      (fiberMap_toStratumCoordinateHom f n m ⟨y.val, y.property.2, y.property.1⟩)
-  have hbij (m n : ℕ) (y : StratumPair D A m n) : Function.Bijective ((fwd m n).fiberMap y) := by
-    rw [hfwd]
+  have hbij (m n : ℕ) (y : StratumPair D A m n) :
+      Function.Bijective ((swapStratumCoordinateHom f m n).fiberMap y) := by
+    rw [fiberMap_swapStratumCoordinateHom]
     exact (stratumFiberCLM_bijective_iff f ⟨y.val, y.property.2, y.property.1⟩).2 (hf y.val)
   let invHom : D ⟶ A := ofStratumCoordinateHom fun m n ↦
-    (fwd m n).invOfIsInvertible fun y ↦
-      ((fwd m n).fiberMap y).isInvertible_of_bijective_pi (hbij m n y)
+    (swapStratumCoordinateHom f m n).invOfIsInvertible fun y ↦
+      ((swapStratumCoordinateHom f m n).fiberMap y).isInvertible_of_bijective_pi (hbij m n y)
   have hinv (x : X) (v : D.Fiber x) :
       invHom.fiberMap x v = (LinearEquiv.ofBijective (f.fiberMap x) (hf x)).symm v := by
     apply (LinearEquiv.ofBijective (f.fiberMap x) (hf x)).injective
     rw [LinearEquiv.apply_symm_apply]
     have hmap : invHom.fiberMap x = ((f.fiberCLM x).inverse).toLinearMap := by
       dsimp only [invHom]
-      rw [fiberMap_ofStratumCoordinateHom, CoordinateHom.fiberMap_invOfIsInvertible, hfwd,
-        stratumFiberCLM_self]
+      rw [fiberMap_ofStratumCoordinateHom, CoordinateHom.fiberMap_invOfIsInvertible,
+        fiberMap_swapStratumCoordinateHom, stratumFiberCLM_self]
     rw [hmap, LinearEquiv.ofBijective_apply, ContinuousLinearMap.coe_coe, ← f.fiberCLM_apply]
     exact ((f.fiberCLM x).isInvertible_of_bijective_pi (hf' x)).self_apply_inverse v
   exact invHom.continuous_totalSpaceMap.congr fun p ↦

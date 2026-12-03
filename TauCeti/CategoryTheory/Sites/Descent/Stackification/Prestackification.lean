@@ -6,7 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.Cat
+public import TauCeti.CategoryTheory.Sites.Descent.LocallyEssSurj
 public import TauCeti.CategoryTheory.Sites.Descent.Stackification.HomSheafification
+
+import TauCeti.CategoryTheory.Sites.Over.Basic
 
 /-!
 # The Hom-sheafification of a pseudofunctor
@@ -39,10 +42,12 @@ presheaves of morphisms; the coherence conditions are the images of those of `F`
 
 The comparison functors `toFiber` form a strong transformation `toPrestackification` from `F`,
 whose naturality isomorphisms are identities. For a prestack `F` it is an equivalence of
-pseudofunctors (`toPrestackificationEquivalence`). The Hom-sheafification takes values in the
-universes of `F`, so no universe lift is needed. The hypotheses `HasSheafify` and
-`WEqualsLocallyBijective` on the slice sites hold automatically when the morphisms of `F` lie in
-`Type (max u v)` for `C : Type u` with `Category.{v} C`.
+pseudofunctors (`toPrestackificationEquivalence`). In general it is locally fully faithful and
+locally essentially surjective (`isLocallyFull_toPrestackification`,
+`isLocallyFaithful_toPrestackification`, `isLocallyEssSurj_toPrestackification`). The
+Hom-sheafification takes values in the universes of `F`, so no universe lift is needed. The
+hypotheses `HasSheafify` and `WEqualsLocallyBijective` on the slice sites hold automatically when
+the morphisms of `F` lie in `Type (max u v)` for `C : Type u` with `Category.{v} C`.
 
 ## Main declarations
 
@@ -648,6 +653,19 @@ lemma toPrestackification_naturality_hom_toNatTrans_app {a b : LocallyDiscrete C
 lemma toPrestackification_naturality_inv_toNatTrans_app {a b : LocallyDiscrete Cᵒᵖ} (f : a ⟶ b)
     (M : F.obj a) : ((toPrestackification J F).naturality f).inv.toNatTrans.app M = 𝟙 _ := (rfl)
 
+/-- On morphisms between pullbacks, `toPrestackification` is the comparison functor `toFiber`. -/
+@[simp]
+lemma toPrestackification_mapPullHom
+    ⦃X₁ X₂ : C⦄ ⦃M₁ : F.obj (.mk (op X₁))⦄ ⦃M₂ : F.obj (.mk (op X₂))⦄ ⦃Y : C⦄
+    ⦃f₁ : Y ⟶ X₁⦄ ⦃f₂ : Y ⟶ X₂⦄
+    (φ : (F.map f₁.op.toLoc).toFunctor.obj M₁ ⟶ (F.map f₂.op.toLoc).toFunctor.obj M₂) :
+    (toPrestackification J F).mapPullHom φ = (toFiber J F Y).map φ := by
+  simp only [StrongTrans.mapPullHom_def, toPrestackification_naturality_inv_toNatTrans_app,
+    toPrestackification_naturality_hom_toNatTrans_app]
+  -- The identity naturality components are over objects that agree only definitionally
+  -- with the pullbacks in the Hom-sheafification.
+  exact (Category.id_comp _).trans (Category.comp_id _)
+
 /-- The presheaves of morphisms of the Hom-sheafification of `F` are the sheafifications of the
 presheaves of morphisms of `F`. -/
 def prestackificationPresheafHomIso {U : C} (M N : F.obj (.mk (op U))) :
@@ -682,6 +700,44 @@ instance isPrestack_prestackification : (prestackification J F).IsPrestack J whe
   isSheaf {U} M N := (Presheaf.isSheaf_of_iso_iff
     (prestackificationPresheafHomIso J F (Fiber.obj (J := J) M) (Fiber.obj (J := J) N))).1
       ((presheafToSheaf (J.over U) (Type v')).obj _).property
+
+/-- The comparison with the Hom-sheafification is locally full: the morphisms of the
+Hom-sheafification are locally given by morphisms of `F`. -/
+instance isLocallyFull_toPrestackification : (toPrestackification J F).IsLocallyFull J where
+  exists_covering_lift {U M N} z := by
+    obtain ⟨R, hR, h⟩ := J.exists_mem_forall_mkIdTerminal_from (Presheaf.imageSieve_mem (J.over U)
+      (toSheafify (J.over U) (F.presheafHom M N)) (U := op (Over.mk (𝟙 U)))
+        (Fiber.homEquiv (Fiber.mk (J := J) M) (Fiber.mk N) z))
+    refine ⟨R, hR, fun V f hf ↦ ?_⟩
+    obtain ⟨y, hy⟩ := h f hf
+    exact ⟨y, (toPrestackification_mapPullHom J F y).trans
+      ((sheafifyPresheafHomEquiv_toSheafify M N (Over.mk f) y).symm.trans
+        ((congrArg (sheafifyPresheafHomEquiv J M N (Over.mk f)) hy).trans
+          (Fiber.pullbackHom_eq_sheafifyPresheafHomEquiv f z).symm))⟩
+
+/-- The comparison with the Hom-sheafification is locally faithful: morphisms of `F` with the same
+image in the Hom-sheafification agree locally. -/
+instance isLocallyFaithful_toPrestackification :
+    (toPrestackification J F).IsLocallyFaithful J where
+  exists_covering_map_eq {U M N} y y' hy := by
+    have hy' := (Fiber.homEquiv_homMk (J := J) (M := Fiber.mk M) (N := Fiber.mk N) _).symm.trans
+      ((congrArg (Fiber.homEquiv (Fiber.mk (J := J) M) (Fiber.mk N)) hy).trans
+        (Fiber.homEquiv_homMk (J := J) (M := Fiber.mk M) (N := Fiber.mk N) _))
+    rw [GrothendieckTopology.toSheafifySections_app] at hy'
+    obtain ⟨R, hR, h⟩ := J.exists_mem_forall_mkIdTerminal_from (Presheaf.equalizerSieve_mem
+      (J.over U) (toSheafify (J.over U) (F.presheafHom M N)) (X := op (Over.mk (𝟙 U)))
+        (F.presheafHomObjHomEquiv y) (F.presheafHomObjHomEquiv y') hy')
+    refine ⟨R, hR, fun V f hf ↦ ?_⟩
+    have e := h f hf
+    rw [Presheaf.equalizerSieve_apply] at e
+    exact (F.presheafHom_map_presheafHomObjHomEquiv y _).symm.trans
+      (e.trans (F.presheafHom_map_presheafHomObjHomEquiv y' _))
+
+/-- The comparison with the Hom-sheafification is the identity on objects, so it is locally
+essentially surjective. -/
+instance isLocallyEssSurj_toPrestackification :
+    (toPrestackification J F).IsLocallyEssSurj J :=
+  StrongTrans.isLocallyEssSurj_of_essSurj _ fun _ ↦ essSurj_toFiber
 
 instance isEquivalence_toPrestackification_app [F.IsPrestack J] (a : LocallyDiscrete Cᵒᵖ) :
     ((toPrestackification J F).app a).toFunctor.IsEquivalence := by

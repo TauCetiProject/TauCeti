@@ -150,9 +150,9 @@ private theorem det_of_isArborescence {r : V} {p : V → V} (h : IsArborescence 
     have hjp : ((j : {v // v ≠ r}) : V) ≠ p i := fun he ↦ (hd i).ne (by rw [hij, he])
     by_cases hji : i = j
     · subst hji
-      simp [M, coordVec, toSquareBlock_def, hjp]
+      simp [M, coordVec, hjp]
     · have hji' : ((j : {v // v ≠ r}) : V) ≠ i := fun he ↦ hji (by ext; exact he.symm)
-      simp [M, coordVec, toSquareBlock_def, hji, hji', hjp]
+      simp [M, coordVec, hji, hji', hjp]
   rw [hblock, det_one]
 
 omit [Fintype V] in

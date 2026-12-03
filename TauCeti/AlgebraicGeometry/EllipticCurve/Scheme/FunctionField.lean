@@ -135,7 +135,7 @@ noncomputable instance projModelFunctionFieldAlgebra [IsDomain R] :
 equivalence of `R`-algebras. -/
 noncomputable def projModelFunctionFieldAlgEquiv [IsDomain R] :
     W.projModel.functionField ≃ₐ[R] W.toAffine.FunctionField :=
-  AlgEquiv.ofRingEquiv (f := W.projModelFunctionFieldEquiv) (by
+  AlgEquiv.ofCommutes (e := W.projModelFunctionFieldEquiv) (by
     intro x
     -- The transported algebra map is the affine algebra map followed by the inverse comparison.
     -- Expose that composite so the ring equivalence and its inverse cancel by `simp`.
@@ -264,7 +264,7 @@ morphism. This is the structure for which pullbacks of rational functions along 
 `projModelFunctionFieldAlgebra` instead. -/
 noncomputable def projModelFunctionFieldBaseAlgEquiv [IsDomain R] :
     W.projModel.functionField ≃ₐ[R] W.toAffine.FunctionField :=
-  AlgEquiv.ofRingEquiv (f := W.projModelFunctionFieldEquiv) fun r ↦ by
+  AlgEquiv.ofCommutes (e := W.projModelFunctionFieldEquiv) fun r ↦ by
     rw [Scheme.algebraMap_functionField_eq_baseRingToFunctionField,
       projModelFunctionFieldEquiv_baseRingToFunctionField]
 
@@ -273,7 +273,7 @@ noncomputable def projModelFunctionFieldBaseAlgEquiv [IsDomain R] :
 @[simp]
 theorem projModelFunctionFieldBaseAlgEquiv_apply [IsDomain R] (z : W.projModel.functionField) :
     W.projModelFunctionFieldBaseAlgEquiv z = W.projModelFunctionFieldEquiv z :=
-  AlgEquiv.ofRingEquiv_apply _ z
+  (rfl)
 
 /-- The inverse of `projModelFunctionFieldBaseAlgEquiv` is the inverse of
 `projModelFunctionFieldEquiv`. -/
@@ -281,7 +281,7 @@ theorem projModelFunctionFieldBaseAlgEquiv_apply [IsDomain R] (z : W.projModel.f
 theorem projModelFunctionFieldBaseAlgEquiv_symm_apply [IsDomain R]
     (z : W.toAffine.FunctionField) :
     W.projModelFunctionFieldBaseAlgEquiv.symm z = W.projModelFunctionFieldEquiv.symm z :=
-  AlgEquiv.ofRingEquiv_symm_apply _ z
+  (rfl)
 
 /-- The function field of the projective model of a Weierstrass curve is an algebraic function
 field of one variable over the base field. -/

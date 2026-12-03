@@ -46,8 +46,8 @@ of the homogeneous equation. The estimates without a drift are the case `b = 0`,
 
 All in the namespace `TauCeti.PDE`.
 
-* `exists_ae_abs_value_le_mul_add_of_ae_abs_sub_le_drift`: local boundedness of a function
-  within `W` of a solution of the homogeneous equation,
+* `exists_ae_abs_value_le_mul_add_of_ae_abs_sub_le_lowerOrder`: local boundedness of a function
+  within `W` of a solution of the homogeneous equation, with a drift and a nonnegative mass term,
   `|u| ≤ D (R^(-n/2) ‖u‖_{L²(B_R)} + W)` on `B_{R/2}`.
 * `exists_essSup_sub_essInf_le_mul_rpow_mul_add_of_ae_abs_sub_le_drift`: one step of oscillation
   decay, comparing the essential oscillations of such a function on two concentric balls.
@@ -85,30 +85,34 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι] {mu : Measure (EuclideanSpac
 
 namespace PDE
 
-/-- **Local boundedness near a solution of the homogeneous equation with a drift.** Let `n ≥ 1`
-be the dimension and fix a bound `σ` for `βR/λ`. There is `D > 0`, depending only on `λ`, `Λ`,
-`σ`, `n` and the normalization of `mu`, such that the following holds. Let `a` be measurable and
-uniformly elliptic on `Ω` with constants `λ, Λ`, let `b` be measurable with `‖b‖ ≤ β` on `Ω`, let
-`B(x₀, R) ⊆ Ω` with `βR ≤ σλ`, and let `u ∈ H¹(Ω)` lie within `W` of a weak solution `h ∈ H¹(B)`
-of the homogeneous equation `-∂ᵢ(aⁱʲ ∂ⱼh) + bⁱ ∂ᵢh = 0` on `B = B(x₀, R)`, that is `|u - h| ≤ W`
-almost everywhere on `B`. Then almost everywhere on `B(x₀, R/2)`
+/-- **Local boundedness near a solution of the homogeneous equation with lower-order terms.** Let
+`n ≥ 1` be the dimension and fix a bound `σ` for `βR/λ`. There is `D > 0`, depending only on `λ`,
+`Λ`, `σ`, `n` and the normalization of `mu`, such that the following holds. Let `a` be measurable
+and uniformly elliptic on `Ω` with constants `λ, Λ`, let `b` be measurable with `‖b‖ ≤ β` on `Ω`,
+let `c` be measurable, bounded and nonnegative on `Ω`, let `B(x₀, R) ⊆ Ω` with `βR ≤ σλ`, and let
+`u ∈ H¹(Ω)` lie within `W` of a weak solution `h ∈ H¹(B)` of the homogeneous equation
+`-∂ᵢ(aⁱʲ ∂ⱼh) + bⁱ ∂ᵢh + c h = 0` on `B = B(x₀, R)`, that is `|u - h| ≤ W` almost everywhere on
+`B`. Then almost everywhere on `B(x₀, R/2)`
 
 `|u| ≤ D (R^(-n/2) ‖u‖_{L²(B(x₀, R))} + W)`.
 
-For `W = 0` this is
+The constant does not depend on the bound of `c`. For `W = 0` this is
 `TauCeti.PDE.exists_ae_abs_value_le_mul_pow_mul_rpow_mul_sqrt_setIntegral_lowerOrder_of_nonneg`. -/
-theorem exists_ae_abs_value_le_mul_add_of_ae_abs_sub_le_drift [Nonempty ι] {lam Lam : ℝ}
+theorem exists_ae_abs_value_le_mul_add_of_ae_abs_sub_le_lowerOrder [Nonempty ι] {lam Lam : ℝ}
     (σ : ℝ) :
     ∃ D : ℝ, 0 < D ∧ ∀ {Omega : Opens (EuclideanSpace ℝ ι)}
       {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {b : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι}
-      {beta : ℝ} {u : W1p mu Omega 2} {x₀ : EuclideanSpace ℝ ι}
-      {R W : ℝ} {g : W1p mu ⟨ball x₀ R, isOpen_ball⟩ 2},
+      {c : EuclideanSpace ℝ ι → ℝ} {beta gamma : ℝ} {u : W1p mu Omega 2}
+      {x₀ : EuclideanSpace ℝ ι} {R W : ℝ} {g : W1p mu ⟨ball x₀ R, isOpen_ball⟩ 2},
       UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam →
       AEStronglyMeasurable a (mu.restrict Omega) →
       AEStronglyMeasurable b (mu.restrict Omega) →
+      AEStronglyMeasurable c (mu.restrict Omega) →
       (∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ‖b x‖ ≤ beta) →
+      (∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ‖c x‖ ≤ gamma) →
+      (∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), 0 ≤ c x) →
       (∀ v : W1p0 mu ⟨ball x₀ R, isOpen_ball⟩ 2,
-        energyFormH1 a b 0 g (v : W1p mu ⟨ball x₀ R, isOpen_ball⟩ 2) = 0) →
+        energyFormH1 a b c g (v : W1p mu ⟨ball x₀ R, isOpen_ball⟩ 2) = 0) →
       (∀ᵐ x ∂mu.restrict (ball x₀ R), |W1p.value u x - W1p.value g x| ≤ W) →
       0 < R → ball x₀ R ⊆ (Omega : Set (EuclideanSpace ℝ ι)) → beta * R ≤ σ * lam →
       ∀ᵐ x ∂mu.restrict (ball x₀ (R / 2)), |W1p.value u x| ≤
@@ -121,17 +125,19 @@ theorem exists_ae_abs_value_le_mul_add_of_ae_abs_sub_le_drift [Nonempty ι] {lam
   set D₀ := D₁ * (1 + σ ^ 2) ^ Fintype.card ι
   set ω := mu.real (ball (0 : EuclideanSpace ℝ ι) 1)
   refine ⟨max (√2 * D₀) (√2 * D₀ * √ω + 1), lt_max_of_lt_left (by positivity), ?_⟩
-  intro Omega a b beta u x₀ R W g h ha hb hb_bound hg hug hR hball hβR
+  intro Omega a b c beta gamma u x₀ R W g h ha hb hc hb_bound hc_bound hc_nonneg hg hug hR hball
+    hβR
   have hW : 0 ≤ W := nonneg_of_ae_restrict_abs_le (measure_ball_pos mu x₀ hR).ne' hug
   have hbeta : 0 ≤ beta := (norm_nonneg _).trans (hb_bound x₀ (hball (mem_ball_self hR)))
   -- De Giorgi's bound for the homogeneous solution `g` on `B(x₀, R/2)`, with `(βR/λ)² ≤ σ²`.
   have hgbound : ∀ᵐ x ∂mu.restrict (ball x₀ (R / 2)), |W1p.value g x| ≤
       D₀ * R ^ (-n / 2) * √(∫ x in ball x₀ R, W1p.value g x ^ 2 ∂mu) := by
-    filter_upwards [hbound (Omega := ⟨ball x₀ R, isOpen_ball⟩) (c := 0) (gamma := 0)
+    filter_upwards [hbound (Omega := ⟨ball x₀ R, isOpen_ball⟩)
       (h.mono_set hball) (ha.mono_measure (Measure.restrict_mono hball le_rfl))
-      (hb.mono_measure (Measure.restrict_mono hball le_rfl)) aestronglyMeasurable_const
-      (fun x hx => hb_bound x (hball hx)) (fun _ _ => by simp) (fun _ _ => le_rfl) hg
-      (subset_refl _)] with x hx
+      (hb.mono_measure (Measure.restrict_mono hball le_rfl))
+      (hc.mono_measure (Measure.restrict_mono hball le_rfl))
+      (fun x hx => hb_bound x (hball hx)) (fun x hx => hc_bound x (hball hx))
+      (fun x hx => hc_nonneg x (hball hx)) hg (subset_refl _)] with x hx
     refine hx.trans ?_
     simp only [D₀]
     gcongr ?_ * _ * _
@@ -160,8 +166,7 @@ theorem exists_ae_abs_value_le_mul_add_of_ae_abs_sub_le_drift [Nonempty ι] {lam
         linear_combination (√2 * D₀ * W * √ω) * hR'
     _ ≤ max (√2 * D₀) (√2 * D₀ * √ω + 1) * Q + max (√2 * D₀) (√2 * D₀ * √ω + 1) * W := by
         gcongr
-        · exact le_max_left _ _
-        · exact le_max_right _ _
+        exacts [le_max_left _ _, le_max_right _ _]
     _ = _ := by ring
 
 /-- **Local boundedness near a solution of the homogeneous equation.** Let `n ≥ 1` be the
@@ -173,8 +178,9 @@ everywhere on `B`. Then almost everywhere on `B(x₀, R/2)`
 
 `|u| ≤ D (R^(-n/2) ‖u‖_{L²(B(x₀, R))} + W)`.
 
-This is the case `b = 0` of `TauCeti.PDE.exists_ae_abs_value_le_mul_add_of_ae_abs_sub_le_drift`;
-for `W = 0` it is `TauCeti.PDE.exists_ae_abs_value_le_mul_rpow_mul_sqrt_setIntegral`. -/
+This is the case `b = 0`, `c = 0` of
+`TauCeti.PDE.exists_ae_abs_value_le_mul_add_of_ae_abs_sub_le_lowerOrder`; for `W = 0` it is
+`TauCeti.PDE.exists_ae_abs_value_le_mul_rpow_mul_sqrt_setIntegral`. -/
 theorem exists_ae_abs_value_le_mul_add_of_ae_abs_sub_le [Nonempty ι] {lam Lam : ℝ} :
     ∃ D : ℝ, 0 < D ∧ ∀ {Omega : Opens (EuclideanSpace ℝ ι)}
       {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {u : W1p mu Omega 2} {x₀ : EuclideanSpace ℝ ι}
@@ -189,9 +195,11 @@ theorem exists_ae_abs_value_le_mul_add_of_ae_abs_sub_le [Nonempty ι] {lam Lam :
         D * (R ^ (-(Fintype.card ι : ℝ) / 2) * √(∫ x in ball x₀ R, W1p.value u x ^ 2 ∂mu) +
           W) := by
   obtain ⟨D, hD, hmain⟩ :=
-    exists_ae_abs_value_le_mul_add_of_ae_abs_sub_le_drift (mu := mu) (lam := lam) (Lam := Lam) 0
-  exact ⟨D, hD, fun h ha hg hug hR hball => hmain (beta := 0) h ha aestronglyMeasurable_const
-    (fun _ _ => by simp) hg hug hR hball (by simp)⟩
+    exists_ae_abs_value_le_mul_add_of_ae_abs_sub_le_lowerOrder (mu := mu) (lam := lam)
+      (Lam := Lam) 0
+  exact ⟨D, hD, fun h ha hg hug hR hball => hmain (beta := 0) (c := 0) (gamma := 0) h ha
+    aestronglyMeasurable_const aestronglyMeasurable_const (fun _ _ => by simp) (fun _ _ => by simp)
+    (fun _ _ => le_rfl) hg hug hR hball (by simp)⟩
 
 /-- **One step of oscillation decay near a solution of the homogeneous equation with a drift.**
 Let `n ≥ 1` be the dimension and fix a bound `σ` for `βρ/λ`. There are `α ∈ (0, 1]` and
@@ -299,7 +307,8 @@ theorem exists_ae_value_mem_Icc_add_mul_rpow_mul_add_of_forall_ae_abs_sub_le_dri
     exists_essSup_sub_essInf_le_mul_rpow_mul_add_of_ae_abs_sub_le_drift (mu := mu) (lam := lam)
       (Lam := Lam) σ
   obtain ⟨D, hD, hloc⟩ :=
-    exists_ae_abs_value_le_mul_add_of_ae_abs_sub_le_drift (mu := mu) (lam := lam) (Lam := Lam) σ
+    exists_ae_abs_value_le_mul_add_of_ae_abs_sub_le_lowerOrder (mu := mu) (lam := lam)
+      (Lam := Lam) σ
   obtain ⟨β, C, hβ, hβα, hC, hiter⟩ := exists_le_mul_rpow_of_essOsc_step hα₀ hC₀.le hK.le hD.le hγ
   refine ⟨β, C, hβ, hβα.le.trans hα₀1, hC, ?_⟩
   intro Omega a b beta u x₀ R s A h ha hb hb_bound happrox hs hsR hball hβR
@@ -314,7 +323,8 @@ theorem exists_ae_value_mem_Icc_add_mul_rpow_mul_add_of_forall_ae_abs_sub_le_dri
   -- Local boundedness: `|u| ≤ M₀` on `B(x₀, R/2)`.
   obtain ⟨M₀, hM₀def⟩ : ∃ M₀ : ℝ, M₀ = D * (Q + R ^ γ * A) := ⟨_, rfl⟩
   have hM : ∀ᵐ x ∂mu.restrict (ball x₀ (R / 2)), |W1p.value u x| ≤ M₀ := by
-    filter_upwards [hloc h ha hb hb_bound hg₀ hug₀ hR hball hβR] with x hx
+    filter_upwards [hloc (c := 0) (gamma := 0) h ha hb aestronglyMeasurable_const hb_bound
+      (fun _ _ => by simp) (fun _ _ => le_rfl) hg₀ hug₀ hR hball hβR] with x hx
     exact hx.trans_eq (by rw [hM₀def, hQdef])
   -- The essential oscillation `φ ρ` of `u` on `B(x₀, ρ)`.
   obtain ⟨φ, hφdef⟩ : ∃ φ : ℝ → ℝ, φ = fun ρ => essSup (W1p.value u : EuclideanSpace ℝ ι → ℝ)
@@ -412,7 +422,8 @@ theorem exists_holderOnWith_preciseRepresentative_of_forall_ae_abs_sub_le_drift 
     exists_ae_value_mem_Icc_add_mul_rpow_mul_add_of_forall_ae_abs_sub_le_drift (mu := mu)
       (lam := lam) (Lam := Lam) hγ σ
   obtain ⟨D, hD, hbound⟩ :=
-    exists_ae_abs_value_le_mul_add_of_ae_abs_sub_le_drift (mu := mu) (lam := lam) (Lam := Lam) σ
+    exists_ae_abs_value_le_mul_add_of_ae_abs_sub_le_lowerOrder (mu := mu) (lam := lam)
+      (Lam := Lam) σ
   lift α to ℝ≥0 using hα.le
   refine ⟨α, max C₀ (4 * D), NNReal.coe_pos.1 hα, NNReal.coe_le_one.1 hα1,
     lt_max_of_lt_left hC₀, ?_⟩
@@ -458,7 +469,8 @@ theorem exists_holderOnWith_preciseRepresentative_of_forall_ae_abs_sub_le_drift 
   · -- Boundedness: `|u| ≤ D N` on `B(x, R/2)`, by local boundedness.
     rw [hρ]
     obtain ⟨g, hg, hug⟩ := happrox x hx R hR le_rfl
-    filter_upwards [hbound h ha hb hb_bound hg hug hR (hball x hx) hβR] with y hy
+    filter_upwards [hbound (c := 0) (gamma := 0) h ha hb aestronglyMeasurable_const hb_bound
+      (fun _ _ => by simp) (fun _ _ => le_rfl) hg hug hR (hball x hx) hβR] with y hy
     rw [Real.norm_eq_abs, hM]
     exact hy.trans (mul_le_mul_of_nonneg_left (hN x hx) hD.le)
   · -- The constant: `2 C = C₀ N R^(-α)` and `2 M / ρ^α = 2^(1+α) D N R^(-α) ≤ 4 D N R^(-α)`.

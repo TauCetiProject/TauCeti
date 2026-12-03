@@ -100,6 +100,12 @@ theorem pMonomial_comp_equivFunOnFinite_symm [Fintype ι] (b : ι → M) :
   funext fun e ↦ by
     simpa using pMonomial_eq_fintype_prod p b (Finsupp.equivFunOnFinite.symm e)
 
+/-- A monoid homomorphism carries the `p`-monomials of `b` to those of its image family. -/
+@[simp]
+theorem map_pMonomial {N F : Type*} [CommMonoid N] [FunLike F M N] [MonoidHomClass F M N]
+    (f : F) (b : ι → M) (e : ι →₀ Fin p) : f (pMonomial p b e) = pMonomial p (f ∘ b) e := by
+  simp only [pMonomial_def, map_finsuppProd, map_pow, Function.comp_apply]
+
 /-- Reindexing along an injective map corresponds to `Finsupp.mapDomain` on exponents. -/
 theorem pMonomial_comp_of_injective (b : ι → M) {f : ι' → ι} (hf : Function.Injective f)
     (e : ι' →₀ Fin p) : pMonomial p (b ∘ f) e = pMonomial p b (e.mapDomain f) := by
@@ -228,7 +234,7 @@ theorem isPIndependent_iff_finset (b : ι → k) :
   have : NeZero p := ⟨expChar_ne_zero k p⟩
   refine ⟨fun hb s ↦ hb.comp Subtype.val_injective, fun h ↦ ?_⟩
   classical
-  rw [IsPIndependent, linearIndependent_iff_finset_linearIndependent]
+  rw [IsPIndependent, linearIndependent_iff_linearIndepOn_finset]
   intro t
   let s : Finset ι := t.biUnion Finsupp.support
   have hs : ∀ f ∈ t, (↑f.support : Set ι) ⊆ (s : Set ι) := fun f hf _ ha ↦
@@ -236,13 +242,14 @@ theorem isPIndependent_iff_finset (b : ι → k) :
   let emb : (s →₀ Fin p) → (ι →₀ Fin p) := Finsupp.mapDomain Subtype.val
   let proj : (ι →₀ Fin p) → (s →₀ Fin p) := Finsupp.subtypeDomain (· ∈ s)
   have hsect : ∀ f ∈ t, emb (proj f) = f := fun f hf ↦
-    Finsupp.mapDomain_subtypeDomain_subtype (hs f hf)
+    Finsupp.mapDomain_subtypeDomain_eq_self_iff.2 (hs f hf)
   have hsub : pMonomial p b ∘ (Subtype.val : t → ι →₀ Fin p) =
       (fun g : s →₀ Fin p ↦ pMonomial p (fun i : s ↦ b i) g) ∘ (fun f : t ↦ proj f) := by
     ext f
     have hpm : pMonomial p (fun i : s ↦ b i) (proj f.val) = pMonomial p b (emb (proj f.val)) :=
       pMonomial_comp_of_injective p b Subtype.val_injective (proj f.val)
     rw [Function.comp_apply, Function.comp_apply, hpm, hsect f.val f.property]
+  change LinearIndependent _ (pMonomial p b ∘ (Subtype.val : t → ι →₀ Fin p))
   rw [hsub]
   refine (h s).linearIndependent.comp _ fun f₁ f₂ heq ↦ Subtype.ext ?_
   rw [← hsect f₁.val f₁.property, ← hsect f₂.val f₂.property, heq]

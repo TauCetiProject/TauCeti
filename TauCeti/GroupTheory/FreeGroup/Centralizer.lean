@@ -26,9 +26,8 @@ centralizer of a nontrivial element of a free group is therefore abelian; Mathli
 `IsFreeGroup.isCyclic_centralizer` says it is cyclic.
 
 These are the facts from which maximal roots of elements of a free group are built, in
-`TauCeti.GroupTheory.FreeGroup.MaximalRoot.Basic`. Free groups are also shown to have unique
-roots for a fixed nonzero exponent, transporting Mathlib's instance for `FreeGroup α` along a
-free basis.
+`TauCeti.GroupTheory.FreeGroup.MaximalRoot.Basic`. Unique roots in a free group come from
+Mathlib's `HasUniqueRoots` instance for groups with `IsFreeGroup`.
 
 Write the reduced word of `u ≠ 1` as `c ++ v ++ c⁻¹` with `v` cyclically reduced; the reduced
 word of `u ^ m` is then `c ++ vᵐ ++ c⁻¹` for `m ≥ 1`. If the reduced words of large powers of `u`
@@ -85,11 +84,6 @@ end FreeGroup
 namespace IsFreeGroup
 
 variable {G : Type*} [Group G] [IsFreeGroup G]
-
-/-- A free group has unique roots for every fixed nonzero exponent: `x ^ n = y ^ n` with `n ≠ 0`
-forces `x = y`. In particular a free group is torsion-free. -/
-instance : HasUniqueRoots G :=
-  Function.Injective.hasUniqueRoots (toFreeGroup G).toMonoidHom (toFreeGroup G).injective
 
 /-- A free group with a nontrivial central element is commutative. -/
 theorem isMulCommutative_of_mem_center {x : G} (hx : x ∈ Subgroup.center G) (hx1 : x ≠ 1) :

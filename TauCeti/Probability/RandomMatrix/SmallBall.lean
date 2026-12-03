@@ -71,7 +71,7 @@ theorem measureReal_norm_toEuclideanLin_lt_mul_sqrt_le {Ω m n 𝕜 : Type*} [Me
     (hY.measureReal_sum_norm_sq_lt_le hε hsmall)
   rw [Set.mem_ofPred_eq] at hω ⊢
   have hnorm : ‖toEuclideanLin (A ω) x‖ ^ 2 = ∑ i, ‖A ω i ⬝ᵥ x‖ ^ 2 := by
-    simp only [EuclideanSpace.norm_sq_eq, ofLp_toLpLin, toLin'_apply, mulVec]
+    simp only [EuclideanSpace.norm_sq_eq, ofLp_toLpLin, mulVec]
   have hsq := pow_lt_pow_left₀ hω (norm_nonneg _) two_ne_zero
   rwa [hnorm, mul_pow, Real.sq_sqrt (Nat.cast_nonneg _)] at hsq
 

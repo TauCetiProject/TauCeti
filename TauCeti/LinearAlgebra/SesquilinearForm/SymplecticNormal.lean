@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.BilinearForm.Orthogonal
 public import Mathlib.LinearAlgebra.Quotient.Bilinear
+import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Module.Submodule.Map
 import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
 
@@ -20,14 +21,24 @@ The **symplectic normal space** of `W` is the quotient `W^⊥ ⧸ (W ∩ W^⊥)`
 this quotient, `[u], [v] ↦ B u v` (`LinearMap.IsRefl.symplecticNormalForm`), alternating when `B`
 is. For an isotropic subspace, `W ≤ W^⊥`, this is the quotient `W^⊥ ⧸ W`.
 
-For submodules `X` and `W`, the image of `W ∩ X^⊥` in `X^⊥ ⧸ (X ∩ X^⊥)` is
-`LinearMap.isotropicReductionSubspace B X W`. Its preimage under the quotient projection,
-viewed in `V`, is `(W ∩ X^⊥) + (X ∩ X^⊥)` (`LinearMap.map_comap_isotropicReductionSubspace`).
-If `X ≤ W ≤ X^⊥`, this preimage is `W` (`LinearMap.map_comap_isotropicReductionSubspace_of_le`).
-Conversely, any quotient submodule lifts to its preimage in `X^⊥`, and reducing that lift
-recovers the submodule (`LinearMap.isotropicReductionSubspace_map_comap`). When `X ≤ X^⊥`,
-every such lift contains `X` (`LinearMap.le_map_comap_symplecticNormal`). The quotient itself
-is zero exactly when `X^⊥ ≤ X` (`LinearMap.subsingleton_symplecticNormal_iff_orthogonalBilin_le`).
+A submodule `L` of `V` gives the submodule `(L ∩ W^⊥ + W ∩ W^⊥) ⧸ (W ∩ W^⊥)` of the symplectic
+normal space, the image of `L ∩ W^⊥` (`LinearMap.symplecticNormalSubmodule B W L`). The class of
+`u ∈ W^⊥` lies in it exactly when `u ∈ L + W ∩ W^⊥`
+(`LinearMap.mk_mem_symplecticNormalSubmodule_iff`), and it is isotropic for the induced form
+when `L` is isotropic (`LinearMap.IsRefl.symplecticNormalSubmodule_le_orthogonalBilin`). This is
+how Lagrangians are reduced along an isotropic subspace. If an isotropic `W` contains `A ∩ C` and
+is spanned by its intersections with `A` and `C`, the images of `A` and `C` are disjoint
+(`LinearMap.disjoint_symplecticNormalSubmodule`); if moreover `A` and `C` are isotropic and
+`W^⊥ ⊆ A + C`, they also span it (`LinearMap.codisjoint_symplecticNormalSubmodule`), so they are
+complementary.
+
+The preimage of the image of `L` under the quotient projection, viewed in `V`, is
+`(L ∩ W^⊥) + (W ∩ W^⊥)` (`LinearMap.map_comap_symplecticNormalSubmodule`).
+If `W ≤ L ≤ W^⊥`, this preimage is `L` (`LinearMap.map_comap_symplecticNormalSubmodule_of_le`).
+Conversely, reducing the preimage of any quotient submodule recovers that submodule
+(`LinearMap.symplecticNormalSubmodule_map_comap`). When `W ≤ W^⊥`, every such preimage contains
+`W` (`LinearMap.le_map_comap_symplecticNormal`). The quotient is zero exactly when `W^⊥ ≤ W`
+(`LinearMap.subsingleton_symplecticNormal_iff_orthogonalBilin_le`).
 
 The main case is that of a line: `Q` is one-dimensional and `B` is nondegenerate, in the sense
 that `v ↦ B v` is injective. This is the shape of the Levi form `ξ × ξ → TM ⧸ ξ` of a contact
@@ -95,95 +106,6 @@ isotropic `W` this is `W^⊥ ⧸ W`. -/
 abbrev SymplecticNormal : Type _ :=
   W.orthogonalBilin B ⧸ W.comap (W.orthogonalBilin B).subtype
 
-section Reduction
-
-variable (B) (X : Submodule K V)
-
-/-- The image of `W ∩ Xᗮ` in the symplectic normal space of `X`. -/
-def isotropicReductionSubspace (W : Submodule K V) :
-    Submodule K (B.SymplecticNormal X) :=
-  (W.comap (X.orthogonalBilin B).subtype).map
-    (X.comap (X.orthogonalBilin B).subtype).mkQ
-
-/-- The reduced subspace is the quotient image of the pullback of `W` to the orthogonal of `X`. -/
-theorem isotropicReductionSubspace_eq_map (W : Submodule K V) :
-    B.isotropicReductionSubspace X W =
-      (W.comap (X.orthogonalBilin B).subtype).map (X.comap (X.orthogonalBilin B).subtype).mkQ :=
-  (rfl)
-
-/-- A class belongs to the reduced subspace exactly when it has a representative in `W ∩ Xᗮ`. -/
-theorem mem_isotropicReductionSubspace_iff (W : Submodule K V)
-    (u : B.SymplecticNormal X) :
-    u ∈ B.isotropicReductionSubspace X W ↔
-      ∃ v : X.orthogonalBilin B, (v : V) ∈ W ∧ Submodule.Quotient.mk v = u :=
-  Submodule.mem_map
-
-/-- In the original space the preimage of the reduced subspace is
-`(W ∩ Xᗮ) + (X ∩ Xᗮ)`. When `X ≤ Xᗮ`, this is `(W ∩ Xᗮ) + X`. -/
-theorem map_comap_isotropicReductionSubspace (W : Submodule K V) :
-    ((B.isotropicReductionSubspace X W).comap
-      (X.comap (X.orthogonalBilin B).subtype).mkQ).map
-        (X.orthogonalBilin B).subtype =
-      (W ⊓ X.orthogonalBilin B) ⊔ (X ⊓ X.orthogonalBilin B) := by
-  rw [isotropicReductionSubspace, Submodule.comap_map_mkQ, Submodule.map_sup]
-  simp only [Submodule.map_comap_subtype, inf_comm, sup_comm]
-
-/-- A representative `v ∈ Xᗮ` reduces into the image of `W` exactly when
-`v ∈ (W ∩ Xᗮ) + X`. Its membership in `Xᗮ` lets us use `X` in the sum for arbitrary `X`. -/
-@[simp]
-theorem mk_mem_isotropicReductionSubspace_iff (W : Submodule K V)
-    (v : X.orthogonalBilin B) :
-    Submodule.Quotient.mk v ∈ B.isotropicReductionSubspace X W ↔
-      (v : V) ∈ (W ⊓ X.orthogonalBilin B) ⊔ X := by
-  let Y := X.orthogonalBilin B
-  rw [← Submodule.mkQ_apply (X.comap Y.subtype), ← Submodule.mem_comap]
-  rw [← Submodule.comap_map_eq_of_injective Y.subtype_injective
-    ((B.isotropicReductionSubspace X W).comap (X.comap Y.subtype).mkQ), Submodule.mem_comap]
-  rw [map_comap_isotropicReductionSubspace, ← sup_inf_assoc_of_le X inf_le_right,
-    Submodule.mem_inf]
-  exact and_iff_left v.property
-
-/-- If `X ≤ Xᗮ`, the pullback of any submodule of the orthogonal quotient contains `X`. -/
-theorem le_map_comap_symplecticNormal {B : V →ₗ[K] V →ₗ[K] Q} {X : Submodule K V}
-    (hX : X ≤ X.orthogonalBilin B) (U : Submodule K (B.SymplecticNormal X)) :
-    X ≤ (U.comap (X.comap (X.orthogonalBilin B).subtype).mkQ).map
-      (X.orthogonalBilin B).subtype := by
-  simpa only [Submodule.map_comap_subtype, inf_eq_right.mpr hX] using
-    Submodule.map_mono (f := (X.orthogonalBilin B).subtype)
-      (Submodule.le_comap_mkQ (X.comap (X.orthogonalBilin B).subtype) U)
-
-/-- If `X ≤ W ≤ Xᗮ`, reduction is the ordinary quotient `W / X`, characterized by
-its preimage in the original space. -/
-theorem map_comap_isotropicReductionSubspace_of_le {B : V →ₗ[K] V →ₗ[K] Q} {X W : Submodule K V}
-    (hXW : X ≤ W) (hWX : W ≤ X.orthogonalBilin B) :
-    ((B.isotropicReductionSubspace X W).comap
-      (X.comap (X.orthogonalBilin B).subtype).mkQ).map
-        (X.orthogonalBilin B).subtype = W := by
-  rw [map_comap_isotropicReductionSubspace, inf_eq_left.mpr hWX,
-    sup_eq_left.mpr (inf_le_left.trans hXW)]
-
--- Simplify the outer preimage before comap_bot changes the quotient presentation.
-/-- Reduction by zero is the identity, read through the quotient preimage. -/
-@[simp↓]
-theorem map_comap_isotropicReductionSubspace_bot (W : Submodule K V) :
-    ((B.isotropicReductionSubspace ⊥ W).comap
-      ((⊥ : Submodule K V).comap
-        ((⊥ : Submodule K V).orthogonalBilin B).subtype).mkQ).map
-        ((⊥ : Submodule K V).orthogonalBilin B).subtype = W := by
-  exact map_comap_isotropicReductionSubspace_of_le bot_le (by simp)
-
-/-- Reducing the pullback of any quotient submodule recovers that submodule. -/
-@[simp]
-theorem isotropicReductionSubspace_map_comap (U : Submodule K (B.SymplecticNormal X)) :
-    B.isotropicReductionSubspace X
-      ((U.comap (X.comap (X.orthogonalBilin B).subtype).mkQ).map
-        (X.orthogonalBilin B).subtype) = U := by
-  rw [isotropicReductionSubspace,
-    Submodule.comap_map_eq_of_injective (X.orthogonalBilin B).subtype_injective,
-    Submodule.map_comap_eq_of_surjective (Submodule.mkQ_surjective _)]
-
-end Reduction
-
 /-- The symplectic normal space vanishes exactly when the orthogonal is contained in `W`. -/
 theorem subsingleton_symplecticNormal_iff_orthogonalBilin_le :
     Subsingleton (SymplecticNormal B W) ↔ W.orthogonalBilin B ≤ W :=
@@ -241,6 +163,184 @@ theorem IsRefl.injective_symplecticNormalForm_of_orthogonalBilin_orthogonalBilin
     simpa only [Submodule.Quotient.mk_eq_zero, Submodule.mem_comap, Submodule.coe_subtype, hW]
       using hu
 
+/-! ### Images of submodules -/
+
+section Submodule
+
+variable (B W) in
+/-- The image of `L ∩ W^⊥` in the symplectic normal space `W^⊥ ⧸ (W ∩ W^⊥)` of `W`, that is,
+`(L ∩ W^⊥ + W ∩ W^⊥) ⧸ (W ∩ W^⊥)`. For an isotropic `W` this is the reduction of `L` along `W`. -/
+def symplecticNormalSubmodule (L : Submodule K V) : Submodule K (SymplecticNormal B W) :=
+  (L.comap (W.orthogonalBilin B).subtype).map (W.comap (W.orthogonalBilin B).subtype).mkQ
+
+variable {L : Submodule K V}
+
+/-- The image of `L` consists of the classes of the vectors of `L ∩ W^⊥`. -/
+theorem mem_symplecticNormalSubmodule {x : SymplecticNormal B W} :
+    x ∈ symplecticNormalSubmodule B W L ↔
+      ∃ u : W.orthogonalBilin B, (u : V) ∈ L ∧ Submodule.Quotient.mk u = x :=
+  Submodule.mem_map
+
+/-- The class of a vector of `L ∩ W^⊥` lies in the image of `L`. -/
+theorem mk_mem_symplecticNormalSubmodule {u : W.orthogonalBilin B} (hu : (u : V) ∈ L) :
+    Submodule.Quotient.mk u ∈ symplecticNormalSubmodule B W L :=
+  ⟨u, hu, rfl⟩
+
+/-- The class of `u ∈ W^⊥` lies in the image of `L` exactly when `u ∈ L + W ∩ W^⊥`. -/
+theorem mk_mem_symplecticNormalSubmodule_iff {u : W.orthogonalBilin B} :
+    Submodule.Quotient.mk u ∈ symplecticNormalSubmodule B W L ↔
+      (u : V) ∈ L ⊔ W ⊓ W.orthogonalBilin B := by
+  constructor
+  · rintro ⟨v, hv, huv⟩
+    rw [Submodule.mkQ_apply, Submodule.Quotient.eq, Submodule.mem_comap] at huv
+    have hvu : (u : V) - v ∈ W := by simpa using neg_mem huv
+    rw [← add_sub_cancel (v : V) u]
+    exact Submodule.add_mem_sup hv ⟨hvu, (u - v).property⟩
+  · intro hu
+    obtain ⟨l, hl, n, hn, hln⟩ := Submodule.mem_sup.mp hu
+    have hl' : l = (u : V) - n := eq_sub_of_add_eq hln
+    refine ⟨⟨l, hl' ▸ sub_mem u.property hn.2⟩, hl, ?_⟩
+    rw [Submodule.mkQ_apply, Submodule.Quotient.eq, Submodule.mem_comap]
+    simpa [hl'] using neg_mem hn.1
+
+/-- For an isotropic `W`, the class of `u ∈ W^⊥` lies in the image of `L` exactly when
+`u ∈ L + W`. -/
+theorem mk_mem_symplecticNormalSubmodule_iff_of_le (hW : W ≤ W.orthogonalBilin B)
+    {u : W.orthogonalBilin B} :
+    Submodule.Quotient.mk u ∈ symplecticNormalSubmodule B W L ↔ (u : V) ∈ L ⊔ W := by
+  rw [mk_mem_symplecticNormalSubmodule_iff, inf_eq_left.mpr hW]
+
+/-- The image of an isotropic submodule in the symplectic normal space is isotropic for the
+induced form. -/
+theorem IsRefl.symplecticNormalSubmodule_le_orthogonalBilin (hB : B.IsRefl)
+    (hL : L ≤ L.orthogonalBilin B) :
+    symplecticNormalSubmodule B W L ≤
+      (symplecticNormalSubmodule B W L).orthogonalBilin (hB.symplecticNormalForm W) := by
+  rintro _ ⟨v, hv, rfl⟩ _ ⟨u, hu, rfl⟩
+  exact hL hv u hu
+
+variable {A C : Submodule K V}
+
+/-- **Reduced pairs are disjoint.** Let `W` be isotropic, containing `A ∩ C` and spanned by its
+intersections with `A` and `C`. Then the images of `A` and `C` in the symplectic normal space
+`W^⊥ ⧸ W` are disjoint. -/
+theorem disjoint_symplecticNormalSubmodule (hW : W ≤ W.orthogonalBilin B) (hAC : A ⊓ C ≤ W)
+    (hdec : W ≤ A ⊓ W ⊔ C ⊓ W) :
+    Disjoint (symplecticNormalSubmodule B W A) (symplecticNormalSubmodule B W C) := by
+  rw [Submodule.disjoint_def]
+  intro x hxA hxC
+  induction x using Submodule.Quotient.induction_on with
+  | H u =>
+  rw [mk_mem_symplecticNormalSubmodule_iff_of_le hW] at hxA hxC
+  rw [Submodule.Quotient.mk_eq_zero, Submodule.mem_comap, Submodule.subtype_apply]
+  obtain ⟨a, ha, r, hr, hu⟩ := Submodule.mem_sup.mp hxA
+  obtain ⟨c, hc, s, hs, hu'⟩ := Submodule.mem_sup.mp hxC
+  -- `a - c = s - r ∈ W` splits as `a₁ + c₁` with `a₁ ∈ A ∩ W` and `c₁ ∈ C ∩ W`, and then
+  -- `a - a₁ = c + c₁` lies in `A ∩ C ⊆ W`.
+  obtain ⟨a₁, ha₁, c₁, hc₁, h₁⟩ := Submodule.mem_sup.mp (hdec (sub_mem hs hr))
+  have hac : a - a₁ = c + c₁ := by linear_combination (norm := module) hu - hu' - h₁
+  have hW' : a - a₁ ∈ W := hAC ⟨sub_mem ha ha₁.1, hac ▸ add_mem hc hc₁.1⟩
+  have hu'' : (u : V) = a - a₁ + a₁ + r := by rw [sub_add_cancel, hu]
+  rw [hu'']
+  exact add_mem (add_mem hW' ha₁.2) hr
+
+/-- **Reduced pairs span.** Let `A` and `C` be isotropic, `W` spanned by its intersections with
+`A` and `C`, and `W^⊥ ⊆ A + C`. Then the images of `A` and `C` span the symplectic normal space of
+`W`. -/
+theorem codisjoint_symplecticNormalSubmodule (hA : A ≤ A.orthogonalBilin B)
+    (hC : C ≤ C.orthogonalBilin B) (hdec : W ≤ A ⊓ W ⊔ C ⊓ W)
+    (hspan : W.orthogonalBilin B ≤ A ⊔ C) :
+    Codisjoint (symplecticNormalSubmodule B W A) (symplecticNormalSubmodule B W C) := by
+  rw [codisjoint_iff, eq_top_iff]
+  rintro x -
+  induction x using Submodule.Quotient.induction_on with
+  | H u =>
+  obtain ⟨a, ha, c, hc, hac⟩ := Submodule.mem_sup.mp (hspan u.property)
+  -- The `A`-component `a` of `u` is orthogonal to `W`: it pairs trivially with `A ∩ W` because
+  -- `A` is isotropic, and with `w ∈ C ∩ W` as `B w a = B w u - B w c = 0`.
+  have haW : a ∈ W.orthogonalBilin B := by
+    rw [Submodule.mem_orthogonalBilin]
+    intro w hw
+    obtain ⟨wa, hwa, wc, hwc, rfl⟩ := Submodule.mem_sup.mp (hdec hw)
+    have h1 : B wa a = 0 := hA ha wa hwa.1
+    have h2 : B wc c = 0 := hC hc wc hwc.1
+    have h3 : B wc (a + c) = 0 := hac ▸ u.property wc hwc.2
+    rw [map_add, LinearMap.add_apply, h1, zero_add]
+    rwa [map_add, h2, add_zero] at h3
+  have hc' : c = u - a := by rw [← hac, add_sub_cancel_left]
+  have hcW : c ∈ W.orthogonalBilin B := hc' ▸ sub_mem u.property haW
+  have hmk : (Submodule.Quotient.mk u : SymplecticNormal B W) =
+      Submodule.Quotient.mk ⟨a, haW⟩ + Submodule.Quotient.mk ⟨c, hcW⟩ := by
+    rw [← Submodule.Quotient.mk_add]
+    congr 1
+    exact Subtype.ext hac.symm
+  rw [hmk]
+  exact Submodule.add_mem_sup (mk_mem_symplecticNormalSubmodule ha)
+    (mk_mem_symplecticNormalSubmodule hc)
+
+end Submodule
+
+section Reduction
+
+variable (B) (X : Submodule K V)
+
+/-- The reduced subspace is the quotient image of the pullback of `W` to the orthogonal of `X`. -/
+theorem symplecticNormalSubmodule_eq_map (W : Submodule K V) :
+    B.symplecticNormalSubmodule X W =
+      (W.comap (X.orthogonalBilin B).subtype).map (X.comap (X.orthogonalBilin B).subtype).mkQ :=
+  (rfl)
+
+/-- In the original space the preimage of the reduced subspace is
+`(W ∩ Xᗮ) + (X ∩ Xᗮ)`. When `X ≤ Xᗮ`, this is `(W ∩ Xᗮ) + X`. -/
+theorem map_comap_symplecticNormalSubmodule (W : Submodule K V) :
+    ((B.symplecticNormalSubmodule X W).comap
+      (X.comap (X.orthogonalBilin B).subtype).mkQ).map
+        (X.orthogonalBilin B).subtype =
+      (W ⊓ X.orthogonalBilin B) ⊔ (X ⊓ X.orthogonalBilin B) := by
+  rw [symplecticNormalSubmodule, Submodule.comap_map_mkQ, Submodule.map_sup]
+  simp only [Submodule.map_comap_subtype, inf_comm, sup_comm]
+
+/-- If `X ≤ Xᗮ`, the pullback of any submodule of the orthogonal quotient contains `X`. -/
+theorem le_map_comap_symplecticNormal {B : V →ₗ[K] V →ₗ[K] Q} {X : Submodule K V}
+    (hX : X ≤ X.orthogonalBilin B) (U : Submodule K (B.SymplecticNormal X)) :
+    X ≤ (U.comap (X.comap (X.orthogonalBilin B).subtype).mkQ).map
+      (X.orthogonalBilin B).subtype := by
+  simpa only [Submodule.map_comap_subtype, inf_eq_right.mpr hX] using
+    Submodule.map_mono (f := (X.orthogonalBilin B).subtype)
+      (Submodule.le_comap_mkQ (X.comap (X.orthogonalBilin B).subtype) U)
+
+/-- If `X ≤ W ≤ Xᗮ`, reduction is the ordinary quotient `W / X`, characterized by
+its preimage in the original space. -/
+theorem map_comap_symplecticNormalSubmodule_of_le {B : V →ₗ[K] V →ₗ[K] Q} {X W : Submodule K V}
+    (hXW : X ≤ W) (hWX : W ≤ X.orthogonalBilin B) :
+    ((B.symplecticNormalSubmodule X W).comap
+      (X.comap (X.orthogonalBilin B).subtype).mkQ).map
+        (X.orthogonalBilin B).subtype = W := by
+  rw [map_comap_symplecticNormalSubmodule, inf_eq_left.mpr hWX,
+    sup_eq_left.mpr (inf_le_left.trans hXW)]
+
+-- Simplify the outer preimage before comap_bot changes the quotient presentation.
+/-- Reduction by zero is the identity, read through the quotient preimage. -/
+@[simp↓]
+theorem map_comap_symplecticNormalSubmodule_bot (W : Submodule K V) :
+    ((B.symplecticNormalSubmodule ⊥ W).comap
+      ((⊥ : Submodule K V).comap
+        ((⊥ : Submodule K V).orthogonalBilin B).subtype).mkQ).map
+        ((⊥ : Submodule K V).orthogonalBilin B).subtype = W := by
+  exact map_comap_symplecticNormalSubmodule_of_le bot_le (by simp)
+
+/-- Reducing the pullback of any quotient submodule recovers that submodule. -/
+@[simp]
+theorem symplecticNormalSubmodule_map_comap (U : Submodule K (B.SymplecticNormal X)) :
+    B.symplecticNormalSubmodule X
+      ((U.comap (X.comap (X.orthogonalBilin B).subtype).mkQ).map
+        (X.orthogonalBilin B).subtype) = U := by
+  rw [symplecticNormalSubmodule,
+    Submodule.comap_map_eq_of_injective (X.orthogonalBilin B).subtype_injective,
+    Submodule.map_comap_eq_of_surjective (Submodule.mkQ_surjective _)]
+
+end Reduction
+
 /-! ### Functoriality -/
 
 section Congr
@@ -263,7 +363,7 @@ theorem _root_.LinearEquiv.map_orthogonalBilin (e : V ≃ₗ[K] V') {eQ : Q →�
     Submodule.mem_orthogonalBilin]
   refine ⟨fun h _ hw' ↦ ?_, fun h w hw ↦ heQ ?_⟩
   · obtain ⟨w, hw, rfl⟩ := hw'
-    rw [LinearEquiv.coe_coe, he, h w hw, map_zero]
+    rw [LinearEquiv.coe_toLinearMap, he, h w hw, map_zero]
   · rw [← he, map_zero]
     exact h _ (Submodule.mem_map_of_mem hw)
 
@@ -287,6 +387,30 @@ theorem symplecticNormalCongr_mk (e : V ≃ₗ[K] V') (hW : W.map (e : V →ₗ[
     symplecticNormalCongr B B' e hW hWB (Submodule.Quotient.mk u) =
       Submodule.Quotient.mk ⟨e u, hWB ▸ Submodule.mem_map_of_mem u.property⟩ :=
   (rfl)
+
+/-- The induced map of symplectic normal spaces carries the image of `L` to the image of `e L`. -/
+theorem map_symplecticNormalSubmodule (e : V ≃ₗ[K] V') (hW : W.map (e : V →ₗ[K] V') = W')
+    (hWB : (W.orthogonalBilin B).map (e : V →ₗ[K] V') = W'.orthogonalBilin B')
+    (L : Submodule K V) :
+    (symplecticNormalSubmodule B W L).map (symplecticNormalCongr B B' e hW hWB : _ →ₗ[K] _) =
+      symplecticNormalSubmodule B' W' (L.map (e : V →ₗ[K] V')) := by
+  ext x
+  constructor
+  · rintro ⟨_, hy, rfl⟩
+    obtain ⟨u, hu, rfl⟩ := mem_symplecticNormalSubmodule.mp hy
+    exact mk_mem_symplecticNormalSubmodule (Submodule.mem_map_of_mem hu)
+  · intro hx
+    obtain ⟨u', hu', rfl⟩ := mem_symplecticNormalSubmodule.mp hx
+    obtain ⟨v, hv, hvu⟩ := Submodule.mem_map.mp hu'
+    -- `v` lies in `W^⊥` because its image `u'` lies in `W'^⊥ = e (W^⊥)`.
+    have hu'W : (u' : V') ∈ (W.orthogonalBilin B).map (e : V →ₗ[K] V') := by
+      rw [hWB]
+      exact u'.property
+    obtain ⟨w, hw, hwu⟩ := Submodule.mem_map.mp hu'W
+    have hwv : w = v := e.injective (hwu.trans hvu.symm)
+    refine ⟨Submodule.Quotient.mk ⟨w, hw⟩, mk_mem_symplecticNormalSubmodule (hwv ▸ hv), ?_⟩
+    rw [LinearEquiv.coe_toLinearMap, symplecticNormalCongr_mk]
+    exact congrArg _ (Subtype.ext hwu)
 
 /-- **The induced map of symplectic normal spaces is conformal.** If `e` carries `B` to `B'` up to
 the linear map `eQ` of the value modules, `B' (e u) (e v) = eQ (B u v)`, then the induced map of
@@ -375,6 +499,16 @@ theorem IsRefl.nondegenerate_compr₂_symplecticNormalForm (hB : B.IsRefl)
   rw [map_zero]
   ext y
   exact he (by simpa using hx (Submodule.Quotient.mk y))
+
+/-- **The induced scalar form on the symplectic normal space is nondegenerate.** For a
+nondegenerate reflexive bilinear form `ω`, the form induced on the symplectic normal space of any
+subspace `W` is nondegenerate. -/
+theorem IsRefl.nondegenerate_symplecticNormalForm {ω : V →ₗ[K] V →ₗ[K] K} (hω : ω.IsRefl)
+    (hnd : ω.Nondegenerate) : BilinForm.Nondegenerate (hω.symplecticNormalForm W) := by
+  have hinj : Function.Injective ω :=
+    LinearMap.ker_eq_bot.mp (separatingLeft_iff_ker_eq_bot.mp hnd.1)
+  simpa using hω.nondegenerate_compr₂_symplecticNormalForm (W := W) hinj (finrank_self K)
+    (e := LinearMap.id) Function.injective_id
 
 /-- In a finite-dimensional space with a scalar-valued bilinear form, the dimension of the
 symplectic normal space satisfies the orthogonal dimension formula with the correction

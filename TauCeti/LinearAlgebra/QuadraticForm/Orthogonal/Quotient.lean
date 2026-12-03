@@ -132,20 +132,20 @@ theorem polar_orthogonalQuotientForm_mk (hX : Q.IsTotallyIsotropic X)
   simp only [polar, restrict_apply, Submodule.coe_add]
 
 /-- For a totally isotropic `W` containing `X`, the preimage of its reduction is `W`. -/
-theorem IsTotallyIsotropic.map_comap_isotropicReductionSubspace_of_le
+theorem IsTotallyIsotropic.map_comap_symplecticNormalSubmodule_of_le
     {Q : QuadraticForm R V} {X W : Submodule R V} (hW : Q.IsTotallyIsotropic W) (hXW : X ≤ W) :
-    ((Q.polarBilin.isotropicReductionSubspace X W).comap
+    ((Q.polarBilin.symplecticNormalSubmodule X W).comap
       (X.comap (X.orthogonalBilin Q.polarBilin).subtype).mkQ).map
         (X.orthogonalBilin Q.polarBilin).subtype = W :=
-  LinearMap.map_comap_isotropicReductionSubspace_of_le hXW
+  LinearMap.map_comap_symplecticNormalSubmodule_of_le hXW
     (hW.le_orthogonal_polarBilin.trans (orthogonal_le hXW))
 
 /-- Reduction preserves quadratic isotropy. -/
-theorem IsTotallyIsotropic.isotropicReductionSubspace {Q : QuadraticForm R V}
+theorem IsTotallyIsotropic.symplecticNormalSubmodule {Q : QuadraticForm R V}
     {W X : Submodule R V} (hW : Q.IsTotallyIsotropic W) (hX : Q.IsTotallyIsotropic X) :
     (Q.orthogonalQuotientForm X hX).IsTotallyIsotropic
-      (Q.polarBilin.isotropicReductionSubspace X W) := by
-  rw [LinearMap.isotropicReductionSubspace_eq_map, ← isTotallyIsotropic_comp_iff,
+      (Q.polarBilin.symplecticNormalSubmodule X W) := by
+  rw [LinearMap.symplecticNormalSubmodule_eq_map, ← isTotallyIsotropic_comp_iff,
     orthogonalQuotientForm_comp_mkQ]
   exact hW.restrict _
 

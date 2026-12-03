@@ -143,7 +143,7 @@ private theorem bijective_lift_quotientToTarget :
 /-- The residue field of the quotient of the colimit over `R` is `Ω`. -/
 private noncomputable def quotientResidueFieldEquiv :
     ResidueField (algebra R Ω ⧸ I.map (algebraMap R (algebra R Ω))) ≃ₐ[R ⧸ I] Ω :=
-  AlgEquiv.ofRingEquiv (f := RingEquiv.ofBijective _ (bijective_lift_quotientToTarget R I Ω))
+  AlgEquiv.ofCommutes (e := RingEquiv.ofBijective _ (bijective_lift_quotientToTarget R I Ω))
     fun r ↦ by
       obtain ⟨r, rfl⟩ := Ideal.Quotient.mk_surjective r
       rw [IsScalarTower.algebraMap_apply (R ⧸ I) (algebra R Ω ⧸ I.map (algebraMap R (algebra R Ω)))
@@ -153,7 +153,7 @@ private noncomputable def quotientResidueFieldEquiv :
 private theorem quotientResidueFieldEquiv_residue
     (x : algebra R Ω ⧸ I.map (algebraMap R (algebra R Ω))) :
     quotientResidueFieldEquiv R I Ω (residue _ x) = quotientToTarget R I Ω x := by
-  rw [quotientResidueFieldEquiv, AlgEquiv.ofRingEquiv_apply, RingEquiv.ofBijective_apply,
+  rw [quotientResidueFieldEquiv, AlgEquiv.ofCommutes_apply, RingEquiv.ofBijective_apply,
     ResidueField.lift_residue_apply]
 
 private theorem quotientToTarget_lift (b : algebra (R ⧸ I) Ω) :

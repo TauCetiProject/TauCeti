@@ -38,6 +38,8 @@ The composite `ι.gelfandDual ∘ ι : V →L[ℝ] StrongDual ℝ V` is the symm
 * `ContinuousLinearMap.gelfandDual_apply_map_eq_comp`: an operator `m` on `V` symmetric for this
   form moves from `ι (m w)` to the test argument,
   `ι.gelfandDual (ι (m w)) = ι.gelfandDual (ι w) ∘ m`.
+* `ContinuousLinearMap.isCoercive_add_smul_gelfandDual_comp`: Gårding's inequality for `A` makes
+  `A + β ι* ι` coercive, where `ι*` is `ι.gelfandDual`.
 * `ContinuousLinearMap.gelfandDual_comp_injective_iff`: for normed `H`, the composite `V → V*` is
   injective exactly when `ι` is.
 
@@ -105,6 +107,16 @@ theorem gelfandDual_apply_map_eq_comp {m : V →L[ℝ] V}
     ι.gelfandDual (ι (m w)) = (ι.gelfandDual (ι w)).comp m := by
   ext v
   simpa using hm w v
+
+/-- **Gårding's inequality** `α ‖v‖² - β ‖ι v‖² ≤ A v v` makes the form
+`(x, y) ↦ A x y + β ⟪ι x, ι y⟫` coercive. -/
+theorem isCoercive_add_smul_gelfandDual_comp {A : V →L[ℝ] StrongDual ℝ V} {α β : ℝ} (hα : 0 < α)
+    (hA : ∀ v, α * ‖v‖ ^ 2 - β * ‖ι v‖ ^ 2 ≤ A v v) :
+    IsCoercive (A + β • ι.gelfandDual.comp ι) := by
+  refine ⟨α, hα, fun v ↦ ?_⟩
+  simp only [add_apply, smul_apply, comp_apply, gelfandDual_apply, smul_eq_mul,
+    real_inner_self_eq_norm_sq]
+  linarith [hA v]
 
 end Seminormed
 

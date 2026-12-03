@@ -42,6 +42,8 @@ Haar measure, the limits of test gradients are exactly the square integrable wea
   `ℙ` annihilates test gradients.
 * `TauCeti.norm_sq_eq_norm_lerayProjection_sq_add_norm_sub_sq`: the Pythagorean identity
   `‖u‖² = ‖ℙu‖² + ‖u - ℙu‖²`.
+* `TauCeti.solenoidalProjection`: the Leray projection with values in the subspace `L²_σ`
+  (`TauCeti.coe_solenoidalProjection`).
 
 ## References
 
@@ -165,5 +167,20 @@ theorem norm_sq_eq_norm_lerayProjection_sq_add_norm_sub_sq (u : Lp E 2 μ) :
     ‖u‖ ^ 2 = ‖lerayProjection μ u‖ ^ 2 + ‖u - lerayProjection μ u‖ ^ 2 := by
   rw [lerayProjection_def, ← Submodule.starProjection_orthogonal_val]
   exact Submodule.norm_sq_eq_add_norm_sq_starProjection u _
+
+variable (μ) in
+/-- The Leray projection with values in the subspace `L²_σ` of solenoidal fields. -/
+def solenoidalProjection : Lp E 2 μ →L[ℝ] (solenoidalLp E 2 μ).toSubmodule :=
+  (solenoidalLp E 2 μ).toSubmodule.orthogonalProjectionOnto
+
+theorem solenoidalProjection_def :
+    solenoidalProjection μ = (solenoidalLp E 2 μ).toSubmodule.orthogonalProjectionOnto :=
+  (rfl)
+
+/-- `solenoidalProjection` is the Leray projection, with values in `L²_σ`. -/
+@[simp]
+theorem coe_solenoidalProjection (u : Lp E 2 μ) :
+    (solenoidalProjection μ u : Lp E 2 μ) = lerayProjection μ u := by
+  rw [solenoidalProjection_def, lerayProjection_def, Submodule.starProjection_apply]
 
 end TauCeti
