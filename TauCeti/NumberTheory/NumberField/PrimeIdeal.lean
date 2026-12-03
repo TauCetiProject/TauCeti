@@ -17,7 +17,7 @@ import Mathlib.RingTheory.KrullDimension.Basic
 import Mathlib.RingTheory.RamificationInertia.Basic
 import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
 import TauCeti.NumberTheory.RamificationInertia.Inert
-import TauCeti.RingTheory.Ideal.Span
+import TauCeti.RingTheory.Ideal.Span.Basic
 
 /-!
 # Prime ideals of rings of integers

@@ -367,6 +367,18 @@ theorem filter_aroots_eq_count_normalizedFactors_nsmul_aroots (g : K[X]) {p : K[
     · simp [ih, succ_nsmul, add_comm]
     · simp [h, ih, Multiset.count_cons_of_ne h.symm]
 
+/-- For a separable monic irreducible polynomial, its multiplicity in the normalized
+factorization of `g` is the multiplicity of any of its roots in `g` after scalar extension. -/
+theorem count_normalizedFactors_eq_count_aroots (g : K[X]) {p : K[X]}
+    (hp : Irreducible p) (hpm : p.Monic) (hs : p.Separable) {x : L} (hx : aeval x p = 0) :
+    (normalizedFactors g).count p = (g.aroots L).count x := by
+  have hone : (p.aroots L).count x = 1 := Multiset.count_eq_one_of_mem
+    (nodup_roots hs.map) (mem_aroots.mpr ⟨hp.ne_zero, hx⟩)
+  have h := congrArg (Multiset.count x)
+    (filter_aroots_eq_count_normalizedFactors_nsmul_aroots (L := L) g hp hpm)
+  simpa only [Multiset.count_filter_of_pos (p := fun a : L ↦ aeval a p = 0) hx,
+    Multiset.count_nsmul, hone, Nat.mul_one] using h.symm
+
 /-- If `g` splits over `L`, the number of its roots in `L`, counted with multiplicity, at which a
 monic irreducible `p` vanishes is the multiplicity of `p` in the normalized factorization of `g`
 times the degree of `p`. -/

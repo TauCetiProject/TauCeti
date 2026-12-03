@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.GroupTheory.ArchimedeanDensely
+public import TauCeti.GroupTheory.Automorphism.InfiniteCyclic
 public import TauCeti.GroupTheory.FreeGroup.Nielsen.Generators
 
 /-!
@@ -18,10 +18,10 @@ inversion, and the elementary Nielsen subgroup is the whole automorphism group. 
 Nielsen generators are trivial in rank one: the cyclic shift of a single basis element is the
 identity, and there are no transvections.
 
-The proof transports Mathlib's classification of the automorphisms of `ℤ`
-(`Int.addEquiv_eq_refl_or_neg`, `Int.card_fintype_addEquiv`) along
-`FreeGroup.mulEquivIntOfUnique` and `MulAut.congr`, passing between `ℤ` and `Multiplicative ℤ`
-with `AddEquiv.toMultiplicative` and `MulAutMultiplicative` respectively.
+The proof specializes the classification of the automorphisms of an infinite cyclic group
+(`MulAut.eq_one_or_apply_eq_inv_of_mulEquiv_int`) to `FreeGroup.mulEquivIntOfUnique`, and counts
+them by transporting Mathlib's `Int.card_fintype_addEquiv` along `MulAut.congr` and
+`MulAutMultiplicative`.
 
 ## Main results
 
@@ -46,19 +46,10 @@ variable {α : Type*} [Unique α]
 identity or the inversion of the basis element. -/
 theorem eq_one_or_eq_invertAut_of_unique [DecidableEq α] (φ : MulAut (FreeGroup α)) :
     φ = 1 ∨ φ = invertAut default := by
-  have hx := mulEquivIntOfUnique_of (default : α)
-  let f := AddEquiv.toMultiplicative.symm (MulAut.congr (mulEquivIntOfUnique (α := α)) φ)
-  have key : mulEquivIntOfUnique (φ (of default)) = .ofAdd (f 1) := by
-    simp [f]
-  rcases Int.addEquiv_eq_refl_or_neg f with h | h <;> rw [h] at key
-  · refine Or.inl ?_
-    ext a
-    rw [Subsingleton.elim a default]
-    exact mulEquivIntOfUnique.injective (key.trans hx.symm)
-  · refine Or.inr ?_
-    ext a
-    rw [Subsingleton.elim a default, invertAut_of_self]
-    exact mulEquivIntOfUnique.injective (by simp [key, hx])
+  refine (MulAut.eq_one_or_apply_eq_inv_of_mulEquiv_int mulEquivIntOfUnique φ).imp_right
+    fun h ↦ ?_
+  ext a
+  rw [Subsingleton.elim a default, invertAut_of_self, h]
 
 /-- **Nielsen generation in rank one.** The inversion of the basis element generates the
 automorphism group of the free group on a one-element type. -/

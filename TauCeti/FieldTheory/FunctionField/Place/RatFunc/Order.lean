@@ -213,7 +213,8 @@ theorem ord_adicOfIrreducible_X_algebraMap_mul_X_zpow_mul_X_sub_one_zpow {c : k}
     (adicOfIrreducible (irreducible_X (R := k))).ord
       (algebraMap k (RatFunc k) c * RatFunc.X ^ a * (RatFunc.X - 1) ^ b) = a := by
   have h : ¬Associated (X : k[X]) (X - C 1) := fun h ↦ by
-    simpa using congrArg (eval 0) (eq_of_monic_of_associated monic_X (monic_X_sub_C 1) h)
+    simpa using
+      congrArg (Polynomial.eval 0) (eq_of_monic_of_associated monic_X (monic_X_sub_C 1) h)
   have h1 := ord_adicOfIrreducible_X_sub_C_of_not_associated (irreducible_X (R := k)) h
   rw [map_one RatFunc.C] at h1
   rw [ord_algebraMap_mul_X_zpow_mul_X_sub_one_zpow _ hc, ord_adicOfIrreducible_X_self, h1]
@@ -225,7 +226,8 @@ theorem ord_adicOfIrreducible_X_sub_one_algebraMap_mul_X_zpow_mul_X_sub_one_zpow
     (adicOfIrreducible (irreducible_X_sub_C (1 : k))).ord
       (algebraMap k (RatFunc k) c * RatFunc.X ^ a * (RatFunc.X - 1) ^ b) = b := by
   have h : ¬Associated (X - C 1 : k[X]) X := fun h ↦ by
-    simpa using congrArg (eval 0) (eq_of_monic_of_associated (monic_X_sub_C 1) monic_X h)
+    simpa using
+      congrArg (Polynomial.eval 0) (eq_of_monic_of_associated (monic_X_sub_C 1) monic_X h)
   have h1 := ord_adicOfIrreducible_X_sub_C_self (1 : k)
   rw [map_one RatFunc.C] at h1
   rw [ord_algebraMap_mul_X_zpow_mul_X_sub_one_zpow _ hc,

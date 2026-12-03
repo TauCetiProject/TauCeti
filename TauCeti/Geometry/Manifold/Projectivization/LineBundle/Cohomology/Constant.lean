@@ -58,11 +58,9 @@ theorem isZero_holomorphicSectionCechCohomology_one_pullback_of_forall_eq
       ((u : ℙ ℂ (Fin 2 → ℂ) → X) *ᵖ V) 1) := by
   obtain ⟨e, he⟩ := exists_continuousLinearEquiv_pullback_twistSumCore_zero_of_forall_eq
     (F := F) (V := V) u hu
-  exact (isZero_holomorphicSectionCechCohomology_one_twistSumCore_of_neg_one_le
-    (k := (0 : Fin (finrank ℂ F) → ℤ)) fun _ ↦ by norm_num).of_iso
-    ((Topology.cechCohomology (TopCat.of (ℙ ℂ (Fin 2 → ℂ))) (ModuleCat.{0} ℂ) 1).mapIso
-      ((sheafToPresheaf _ _).mapIso (holomorphicSectionSheaf.isoOfLinearEquiv
-        (fun x ↦ (e x).toLinearEquiv) he (contMDiff_bundle_symm e he))))
+  exact (holomorphicSectionCechCohomology.isZero_iff_of_continuousLinearEquiv e he 1).2
+    (isZero_holomorphicSectionCechCohomology_one_twistSumCore_of_neg_one_le
+      (k := (0 : Fin (finrank ℂ F) → ℤ)) fun _ ↦ by norm_num)
 
 /-- **`H¹(ℂℙ¹, u* TX) = 0` for a constant map `u`.** For a constant holomorphic map `u : ℂℙ¹ → X`
 into a complex manifold with finite-dimensional model, the first Čech cohomology of the sheaf of

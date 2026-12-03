@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Homology.ShortComplex.Abelian
 public import TauCeti.KnotTheory.Grid.EulerCharacteristic
 
 import Mathlib.Algebra.Field.ZMod
+import Mathlib.LinearAlgebra.DirectSum.Finite
 import Mathlib.Algebra.Homology.CochainComplexOpposite
 import Mathlib.Algebra.Homology.Embedding.RestrictionHomology
 import TauCeti.Algebra.Homology.Embedding.Restriction.Basic

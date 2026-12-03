@@ -283,7 +283,7 @@ theorem IsCentral.comapOfSurjective_of_bijective {H : Type v} {K : Type w}
   intro A g hg
   let e := BialgEquiv.ofBijective f ⟨hinj, hsurj⟩
   let E := BialgEquiv.mapDomainMulEquiv (A := A) e
-  have he : (e : H →ₐc[R] K) = f := by
+  have he : e.toBialgHom = f := by
     ext x
     exact congrFun (BialgEquiv.coe_ofBijective f ⟨hinj, hsurj⟩) x
   have hmem (x) : E x ∈ CommHopfAlgCat.quotientPointsSubgroup (_root_.CommHopfAlgCat.of R H)
@@ -299,7 +299,6 @@ theorem IsCentral.comapOfSurjective_of_bijective {H : Type v} {K : Type w}
   have hcentral := CommHopfAlgCat.isCentralPoint_of_mem_quotientPointsSubgroup
     (_root_.CommHopfAlgCat.of R K) I hI A hg'
   have htransport := hcentral.mapDomain_bialgEquiv e
-  simp only [BialgEquiv.toBialgHom_eq_coe] at htransport
   rw [← BialgEquiv.mapDomainMulEquiv_apply e, E.apply_symm_apply] at htransport
   exact htransport
 
