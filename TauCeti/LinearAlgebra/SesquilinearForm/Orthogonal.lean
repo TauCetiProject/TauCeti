@@ -18,7 +18,8 @@ basis.
 
 The orthogonal complement `Submodule.orthogonalBilin B S` has a chirality: it consists of the
 `y` with `B x y = 0` for all `x ∈ S`. For a reflexive form, such as a hermitian or an
-alternating one, exchanging the two arguments of `B` does not change it.
+alternating one, exchanging the two arguments of `B` does not change it. The orthogonal complement
+of the range of a linear map `f` consists of the `y` with `B (f a) y = 0` for all `a`.
 
 ## Main results
 
@@ -26,6 +27,8 @@ alternating one, exchanging the two arguments of `B` does not change it.
 * `LinearMap.IsOrthoᵢ.unitsSMul`: rescaling an orthogonal basis by units keeps it orthogonal.
 * `LinearMap.IsRefl.orthogonalBilin_flip`: for a reflexive form `B`, the orthogonal complements
   for `B` and for `B.flip` agree.
+* `Submodule.mem_orthogonalBilin_range`: membership in the orthogonal complement of the range of
+  a linear map.
 -/
 
 public section
@@ -69,3 +72,19 @@ theorem orthogonalBilin_flip (hB : B.IsRefl) (S : Submodule R₁ M₁) :
   exact forall₂_congr fun x _ ↦ hB.eq_iff
 
 end LinearMap.IsRefl
+
+namespace Submodule
+
+variable {R R₁ R₂ M M₁ M₂ N : Type*} [CommSemiring R] [CommSemiring R₁] [CommSemiring R₂]
+  [AddCommMonoid M] [Module R M] [AddCommMonoid M₁] [Module R₁ M₁] [AddCommMonoid M₂]
+  [Module R₂ M₂] [AddCommMonoid N] [Module R₁ N] {I₁ : R₁ →+* R} {I₂ : R₂ →+* R}
+  {B : M₁ →ₛₗ[I₁] M₂ →ₛₗ[I₂] M}
+
+/-- A vector is orthogonal to the range of a linear map `f` exactly when it pairs to zero with
+every `f a`. -/
+theorem mem_orthogonalBilin_range {f : N →ₗ[R₁] M₁} {y : M₂} :
+    y ∈ (LinearMap.range f).orthogonalBilin B ↔ ∀ a, B (f a) y = 0 := by
+  simp only [mem_orthogonalBilin, LinearMap.mem_range, forall_exists_index,
+    forall_apply_eq_imp_iff]
+
+end Submodule

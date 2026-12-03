@@ -10,6 +10,7 @@ public import TauCeti.LinearAlgebra.SesquilinearForm.SymplecticNormal
 import Mathlib.LinearAlgebra.Dual.Lemmas
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.Tactic.LinearCombination
+import TauCeti.LinearAlgebra.SesquilinearForm.Orthogonal
 
 /-!
 # An explicit extension from an isotropic subspace, by a compatible complex structure
@@ -77,7 +78,7 @@ controlled from one point to the next.
 
 ## Main results
 
-* `TauCeti.SymplecticForm.Tames.normalPart_add`: the decomposition
+* `TauCeti.SymplecticForm.Tames.sub_add_normalPart_eq_self`: the decomposition
   `ι (τ v) - J (ι (τ (J v))) + ν v = v`.
 * `TauCeti.SymplecticForm.Tames.mk_normalLift`, `TauCeti.SymplecticForm.Tames.apply_normalLift`:
   `[u] ↦ ν u` is an isometric section of `W^ω → W^ω ⧸ W`.
@@ -108,12 +109,15 @@ namespace TauCeti.SymplecticForm
 variable {V E : Type*} [AddCommGroup V] [Module ℝ V] [AddCommGroup E] [Module ℝ E]
   {ω : SymplecticForm V} {J : AlmostComplexStructure V} {ι : E →ₗ[ℝ] V}
 
-/-- A vector is `ω`-orthogonal to the image of `ι` exactly when it pairs to zero with every
-`ι a`. -/
-private theorem mem_orthogonalBilin_range_iff {v : V} :
-    v ∈ (LinearMap.range ι).orthogonalBilin ω.toBilinForm ↔ ∀ a, ω (ι a) v = 0 := by
-  simp only [Submodule.mem_orthogonalBilin, LinearMap.mem_range, forall_exists_index,
-    forall_apply_eq_imp_iff]
+/-- For an injective `ι` with isotropic image `W`, `dim (W^ω ⧸ W) + 2 dim E = dim V`. -/
+private theorem finrank_symplecticNormal_add_two_mul_finrank [FiniteDimensional ℝ V]
+    (hι : Injective ι) (hιω : ∀ a b, ω (ι a) (ι b) = 0) :
+    finrank ℝ (LinearMap.SymplecticNormal ω.toBilinForm (LinearMap.range ι)) + 2 * finrank ℝ E =
+      finrank ℝ V := by
+  rw [← LinearMap.finrank_range_of_inj hι]
+  exact LinearMap.finrank_symplecticNormal_add_two_mul_finrank
+    (LinearMap.ker_eq_bot.1 (LinearMap.separatingLeft_iff_ker_eq_bot.1 ω.separatingLeft))
+    (Module.finrank_self ℝ) (by rintro _ ⟨a, rfl⟩ _ ⟨b, rfl⟩; exact hιω b a)
 
 namespace Tames
 
@@ -139,14 +143,19 @@ def gramEquiv : E ≃ₗ[ℝ] Module.Dual ℝ E :=
   LinearMap.linearEquivOfInjective _ (injective_gram hJ hι) Subspace.dual_finrank_eq.symm
 
 @[simp]
-theorem gramEquiv_apply (a b : E) : hJ.gramEquiv hι a b = ω (ι b) (J (ι a)) :=
-  (rfl)
+theorem gramEquiv_apply (a b : E) : hJ.gramEquiv hι a b = ω (ι b) (J (ι a)) := by
+  simp [gramEquiv, LinearMap.linearEquivOfInjective_apply]
 
 /-- The coefficient map `τ : V → E` of the projection onto the image of `ι` which is orthogonal for
 `g(u, v) = ω(u, J v)`: `τ v` is the unique `a` with `g(ι b, ι a) = g(ι b, v)` for all `b`
 (`TauCeti.SymplecticForm.Tames.projCoeff_eq_iff`). -/
 def projCoeff : V →ₗ[ℝ] E :=
   (hJ.gramEquiv hι).symm.toLinearMap ∘ₗ ((ω.associatedBilinForm J).compl₁₂ ι LinearMap.id).flip
+
+theorem projCoeff_apply (v : V) :
+    hJ.projCoeff hι v =
+      (hJ.gramEquiv hι).symm (((ω.associatedBilinForm J).compl₁₂ ι LinearMap.id).flip v) :=
+  (rfl)
 
 /-- The Gram isomorphism sends `τ v` to the functional `b ↦ g(ι b, v)`. -/
 theorem gramEquiv_projCoeff (v : V) (b : E) :
@@ -190,7 +199,8 @@ theorem projCoeff_apply_J_of_mem {u : V}
     hJ.projCoeff hι (J u) = 0 := by
   rw [projCoeff_eq_zero_iff]
   intro b
-  rw [J.apply_apply, ω.apply_neg, mem_orthogonalBilin_range_iff.1 hu b, neg_zero]
+  rw [J.apply_apply, ω.apply_neg, neg_eq_zero]
+  exact Submodule.mem_orthogonalBilin_range.1 hu b
 
 /-! ### The normal part -/
 
@@ -206,7 +216,7 @@ theorem normalPart_apply (v : V) :
 
 /-- Every vector is the sum of its components along `W`, along `J W` and of its normal part:
 `ι (τ v) - J (ι (τ (J v))) + ν v = v`. -/
-theorem normalPart_add (v : V) :
+theorem sub_add_normalPart_eq_self (v : V) :
     ι (hJ.projCoeff hι v) - J (ι (hJ.projCoeff hι (J v))) + hJ.normalPart hι v = v := by
   rw [normalPart_apply]
   abel
@@ -250,18 +260,18 @@ theorem projCoeff_apply_J_normalPart (v : V) :
 @[simp]
 theorem normalPart_normalPart (v : V) :
     hJ.normalPart hι (hJ.normalPart hι v) = hJ.normalPart hι v := by
-  conv_rhs => rw [← hJ.normalPart_add hι (hJ.normalPart hι v)]
+  conv_rhs => rw [← hJ.sub_add_normalPart_eq_self hι (hJ.normalPart hι v)]
   rw [projCoeff_normalPart hJ hι hιω, projCoeff_apply_J_normalPart hJ hι hιω]
   simp
 
 /-- The normal part is `ω`-orthogonal to the image of `ι`. -/
-theorem apply_normalPart (b : E) (v : V) : ω (ι b) (hJ.normalPart hι v) = 0 := by
+theorem apply_normalPart_eq_zero (b : E) (v : V) : ω (ι b) (hJ.normalPart hι v) = 0 := by
   have h := (hJ.projCoeff_eq_zero_iff hι).1 (projCoeff_apply_J_normalPart hJ hι hιω v) b
   rwa [J.apply_apply, ω.apply_neg, neg_eq_zero] at h
 
 theorem normalPart_mem_orthogonalBilin (v : V) :
     hJ.normalPart hι v ∈ (LinearMap.range ι).orthogonalBilin ω.toBilinForm :=
-  mem_orthogonalBilin_range_iff.2 fun b ↦ hJ.apply_normalPart hι hιω b v
+  Submodule.mem_orthogonalBilin_range.2 fun b ↦ hJ.apply_normalPart_eq_zero hι hιω b v
 
 /-! ### The section of the symplectic normal space -/
 
@@ -282,8 +292,16 @@ def normalLift :
 
 @[simp]
 theorem coe_normalLift_mk (u : (LinearMap.range ι).orthogonalBilin ω.toBilinForm) :
-    (hJ.normalLift hι hιω (Submodule.Quotient.mk u) : V) = hJ.normalPart hι u :=
-  (rfl)
+    (hJ.normalLift hι hιω (Submodule.Quotient.mk u) : V) = hJ.normalPart hι u := by
+  rw [normalLift, Submodule.liftQ_apply, LinearMap.comp_apply, Submodule.subtype_apply,
+    LinearMap.codRestrict_apply]
+
+/-- The normal lift is `g`-orthogonal to the image of `ι`: `τ (ν' x) = 0`. -/
+@[simp]
+theorem projCoeff_normalLift (x : LinearMap.SymplecticNormal ω.toBilinForm (LinearMap.range ι)) :
+    hJ.projCoeff hι (hJ.normalLift hι hιω x) = 0 := by
+  induction x using Submodule.Quotient.induction_on with
+  | H u => rw [coe_normalLift_mk, projCoeff_normalPart hJ hι hιω]
 
 /-- The normal lift is a section of the quotient map onto the symplectic normal space. -/
 @[simp]
@@ -311,6 +329,12 @@ map (`TauCeti.SymplecticForm.Tames.normalClass_apply_of_mem`). -/
 def normalClass : V →ₗ[ℝ] LinearMap.SymplecticNormal ω.toBilinForm (LinearMap.range ι) :=
   Submodule.mkQ _ ∘ₗ
     (hJ.normalPart hι).codRestrict _ (hJ.normalPart_mem_orthogonalBilin hι hιω)
+
+theorem normalClass_apply (v : V) :
+    hJ.normalClass hι hιω v =
+      Submodule.Quotient.mk ⟨hJ.normalPart hι v, hJ.normalPart_mem_orthogonalBilin hι hιω v⟩ := by
+  rw [normalClass, LinearMap.comp_apply, Submodule.mkQ_apply]
+  exact congrArg _ (Subtype.ext (LinearMap.codRestrict_apply _ _ v))
 
 @[simp]
 theorem normalLift_normalClass (v : V) :
@@ -351,6 +375,11 @@ def gramTransport : E →ₗ[ℝ] E' :=
   (hJ'.gramEquiv hι').symm.toLinearMap ∘ₗ (c • f.symm.toLinearMap.dualMap) ∘ₗ
     (hJ.gramEquiv hι).toLinearMap
 
+theorem gramTransport_apply (a : E) :
+    gramTransport hJ hJ' hι hι' f c a =
+      (hJ'.gramEquiv hι').symm (c • f.symm.toLinearMap.dualMap (hJ.gramEquiv hι a)) :=
+  (rfl)
+
 /-- The defining property of the Gram transport. -/
 theorem apply_gramTransport (a b : E) :
     ω' (ι' (f b)) (J' (ι' (gramTransport hJ hJ' hι hι' f c a))) = c * ω (ι b) (J (ι a)) := by
@@ -381,7 +410,7 @@ spaces, with conformal factor `c`. With the splittings `V = W ⊕ J W ⊕ (W ⊕
 
 It multiplies the symplectic forms by `c` when `S` does
 (`TauCeti.SymplecticForm.Compatible.apply_isotropicExtension`) and induces `S` on symplectic
-normal spaces (`TauCeti.SymplecticForm.Compatible.mk_isotropicExtension`). -/
+normal spaces (`TauCeti.SymplecticForm.Tames.mk_isotropicExtension`). -/
 def isotropicExtension : V →ₗ[ℝ] V' :=
   ι' ∘ₗ f.toLinearMap ∘ₗ hJ.projCoeff hι -
     J'.toLinearMap ∘ₗ ι' ∘ₗ gramTransport hJ hJ' hι hι' f c ∘ₗ hJ.projCoeff hι ∘ₗ J.toLinearMap +
@@ -417,10 +446,7 @@ theorem isotropicExtension_normalLift
   have hJx := projCoeff_apply_J_of_mem hJ hι (hJ.normalLift hι hιω x).property
   rw [isotropicExtension_apply, hJx, normalClass_apply_of_mem hJ hι hιω
     (hJ.normalLift hι hιω x).property, mk_normalLift]
-  have hx : hJ.projCoeff hι (hJ.normalLift hι hιω x) = 0 := by
-    induction x using Submodule.Quotient.induction_on with
-    | H u => rw [coe_normalLift_mk, projCoeff_normalPart hJ hι hιω]
-  simp [hx]
+  simp [projCoeff_normalLift hJ hι hιω]
 
 /-- The isotropic extension maps the `ω`-orthogonal `W^ω` of the image of `ι` into the
 `ω'`-orthogonal of the image of `ι'`. -/
@@ -483,17 +509,18 @@ variable [FiniteDimensional ℝ E] (hJ : ω.Compatible J) (hι : Injective ι)
 include hJ hι hιω
 
 /-- For a compatible complex structure, the normal part is `ω`-orthogonal to `J W`. -/
-theorem apply_J_normalPart (b : E) (v : V) : ω (J (ι b)) (hJ.tames.normalPart hι v) = 0 := by
+theorem apply_J_normalPart_eq_zero (b : E) (v : V) :
+    ω (J (ι b)) (hJ.tames.normalPart hι v) = 0 := by
   rw [hJ.invariant.apply_apply_eq_neg, ← hJ.tames.apply_projCoeff hι,
     Tames.projCoeff_normalPart hJ.tames hι hιω]
   simp
 
 /-- For a compatible complex structure, the normal lift is `ω`-orthogonal to `J W`. -/
-theorem apply_J_normalLift (b : E)
+theorem apply_J_normalLift_eq_zero (b : E)
     (x : LinearMap.SymplecticNormal ω.toBilinForm (LinearMap.range ι)) :
     ω (J (ι b)) (hJ.tames.normalLift hι hιω x) = 0 := by
   induction x using Submodule.Quotient.induction_on with
-  | H u => rw [Tames.coe_normalLift_mk, hJ.apply_J_normalPart hι hιω]
+  | H u => rw [Tames.coe_normalLift_mk, hJ.apply_J_normalPart_eq_zero hι hιω]
 
 /-- Every vector is `ι (τ v) - J (ι (τ (J v)))` plus its normal part, and the form `ω` pairs two
 vectors through these components. -/
@@ -501,10 +528,12 @@ private theorem apply_eq (u v : V) :
     ω u v = ω (ι (hJ.tames.projCoeff hι v)) (J (ι (hJ.tames.projCoeff hι (J u)))) -
       ω (ι (hJ.tames.projCoeff hι u)) (J (ι (hJ.tames.projCoeff hι (J v)))) +
       ω (hJ.tames.normalPart hι u) (hJ.tames.normalPart hι v) := by
-  conv_lhs => rw [← hJ.tames.normalPart_add hι u, ← hJ.tames.normalPart_add hι v]
-  exact apply_sub_add hJ.invariant hιω (fun e ↦ hJ.tames.apply_normalPart hι hιω e u)
-    (fun e ↦ hJ.apply_J_normalPart hι hιω e u) (fun e ↦ hJ.tames.apply_normalPart hι hιω e v)
-    (fun e ↦ hJ.apply_J_normalPart hι hιω e v)
+  conv_lhs =>
+    rw [← hJ.tames.sub_add_normalPart_eq_self hι u, ← hJ.tames.sub_add_normalPart_eq_self hι v]
+  exact apply_sub_add hJ.invariant hιω (fun e ↦ hJ.tames.apply_normalPart_eq_zero hι hιω e u)
+    (fun e ↦ hJ.apply_J_normalPart_eq_zero hι hιω e u)
+    (fun e ↦ hJ.tames.apply_normalPart_eq_zero hι hιω e v)
+    (fun e ↦ hJ.apply_J_normalPart_eq_zero hι hιω e v)
 
 end Normal
 
@@ -518,6 +547,26 @@ variable {V' E' : Type*} [AddCommGroup V'] [Module ℝ V'] [AddCommGroup E'] [Mo
   {S : LinearMap.SymplecticNormal ω.toBilinForm (LinearMap.range ι) →ₗ[ℝ]
     LinearMap.SymplecticNormal ω'.toBilinForm (LinearMap.range ι')}
 
+/-- The form `ω'` on two values of the isotropic extension, computed through the splitting of `V'`
+along the image of `ι'`. -/
+private theorem apply_isotropicExtension_eq (u v : V) :
+    ω' (Tames.isotropicExtension hJ.tames hJ'.tames hι hι' f c hιω hιω' S u)
+        (Tames.isotropicExtension hJ.tames hJ'.tames hι hι' f c hιω hιω' S v) =
+      ω' (ι' (f (hJ.tames.projCoeff hι v)))
+          (J' (ι' (Tames.gramTransport hJ.tames hJ'.tames hι hι' f c
+            (hJ.tames.projCoeff hι (J u))))) -
+        ω' (ι' (f (hJ.tames.projCoeff hι u)))
+          (J' (ι' (Tames.gramTransport hJ.tames hJ'.tames hι hι' f c
+            (hJ.tames.projCoeff hι (J v))))) +
+        ω' (hJ'.tames.normalLift hι' hιω' (S (hJ.tames.normalClass hι hιω u)))
+          (hJ'.tames.normalLift hι' hιω' (S (hJ.tames.normalClass hι hιω v))) := by
+  rw [Tames.isotropicExtension_apply, Tames.isotropicExtension_apply]
+  exact apply_sub_add hJ'.invariant hιω'
+    (fun e ↦ (hJ'.tames.normalLift hι' hιω' _).property _ ⟨e, rfl⟩)
+    (fun e ↦ hJ'.apply_J_normalLift_eq_zero hι' hιω' e _)
+    (fun e ↦ (hJ'.tames.normalLift hι' hιω' _).property _ ⟨e, rfl⟩)
+    (fun e ↦ hJ'.apply_J_normalLift_eq_zero hι' hιω' e _)
+
 /-- **The isotropic extension is conformally symplectic.** If `S` multiplies the forms induced
 on the symplectic normal spaces by `c`, then so does the isotropic extension on `V`:
 `ω'(A u, A v) = c ω(u, v)`. -/
@@ -527,14 +576,10 @@ theorem apply_isotropicExtension
     ω' (Tames.isotropicExtension hJ.tames hJ'.tames hι hι' f c hιω hιω' S u)
         (Tames.isotropicExtension hJ.tames hJ'.tames hι hι' f c hιω hιω' S v) =
       c * ω u v := by
-  rw [Tames.isotropicExtension_apply, Tames.isotropicExtension_apply,
-    apply_sub_add hJ'.invariant hιω' (fun e ↦ (hJ'.tames.normalLift hι' hιω' _).property _ ⟨e, rfl⟩)
-      (fun e ↦ hJ'.apply_J_normalLift hι' hιω' e _)
-      (fun e ↦ (hJ'.tames.normalLift hι' hιω' _).property _ ⟨e, rfl⟩)
-      (fun e ↦ hJ'.apply_J_normalLift hι' hιω' e _),
-    Tames.apply_gramTransport, Tames.apply_gramTransport, Tames.apply_normalLift, hS,
-    ← Tames.apply_normalLift hJ.tames hι hιω, Tames.normalLift_normalClass,
-    Tames.normalLift_normalClass, apply_eq hJ hι hιω u v]
+  rw [apply_isotropicExtension_eq hJ hJ' hι hι' hιω hιω' f u v, apply_eq hJ hι hιω u v,
+    ← Tames.normalLift_normalClass hJ.tames hι hιω u,
+    ← Tames.normalLift_normalClass hJ.tames hι hιω v]
+  simp only [Tames.apply_gramTransport, Tames.apply_normalLift, hS]
   ring
 
 /-- **The isotropic extension is a linear isomorphism** when `c ≠ 0` and `S` is bijective and
@@ -550,17 +595,9 @@ theorem bijective_isotropicExtension [FiniteDimensional ℝ V] [FiniteDimensiona
     simp only [hu, map_zero, LinearMap.zero_apply] at h
     exact (mul_eq_zero.1 h.symm).resolve_left hc
   refine ⟨hinj, (LinearMap.injective_iff_surjective_of_finrank_eq_finrank ?_).1 hinj⟩
-  have hW := LinearMap.finrank_symplecticNormal_add_two_mul_finrank
-    (W := LinearMap.range ι)
-    (LinearMap.ker_eq_bot.1 (LinearMap.separatingLeft_iff_ker_eq_bot.1 ω.separatingLeft))
-    (Module.finrank_self ℝ) (by rintro _ ⟨a, rfl⟩ _ ⟨b, rfl⟩; exact hιω b a)
-  have hW' := LinearMap.finrank_symplecticNormal_add_two_mul_finrank
-    (W := LinearMap.range ι')
-    (LinearMap.ker_eq_bot.1 (LinearMap.separatingLeft_iff_ker_eq_bot.1 ω'.separatingLeft))
-    (Module.finrank_self ℝ) (by rintro _ ⟨a, rfl⟩ _ ⟨b, rfl⟩; exact hιω' b a)
-  rw [LinearMap.finrank_range_of_inj hι] at hW
-  rw [LinearMap.finrank_range_of_inj hι'] at hW'
-  rw [← hW, ← hW', (LinearEquiv.ofBijective S hSb).finrank_eq, f.finrank_eq]
+  rw [← finrank_symplecticNormal_add_two_mul_finrank hι hιω,
+    ← finrank_symplecticNormal_add_two_mul_finrank hι' hιω',
+    (LinearEquiv.ofBijective S hSb).finrank_eq, f.finrank_eq]
 
 end Extension
 
