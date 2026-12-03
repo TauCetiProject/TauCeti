@@ -70,8 +70,8 @@ variable {M : Type*} [Monoid M] [MeasurableSpace M] [MeasurableMul₂ M]
 
 /-- Convolving a left-invariant measure on the left with a probability measure gives back the
 left-invariant measure. -/
-@[to_additive /-- Convolving a left-invariant measure on the left with a probability measure gives
-back the left-invariant measure. -/]
+@[to_additive (attr := simp) /-- Convolving a left-invariant measure on the left with a probability
+measure gives back the left-invariant measure. -/]
 theorem mconv_eq_right_of_isMulLeftInvariant (ν μ : Measure M) [IsProbabilityMeasure ν]
     [SFinite μ] [μ.IsMulLeftInvariant] : ν ∗ₘ μ = μ := by
   ext s hs
@@ -114,8 +114,8 @@ theorem measurePreserving_mul_comp (μ : Measure M) [SFinite μ] [μ.IsMulRightI
 
 /-- Convolving a right-invariant measure on the right with a probability measure gives back the
 right-invariant measure. -/
-@[to_additive /-- Convolving a right-invariant measure on the right with a probability measure
-gives back the right-invariant measure. -/]
+@[to_additive (attr := simp) /-- Convolving a right-invariant measure on the right with a
+probability measure gives back the right-invariant measure. -/]
 theorem Measure.mconv_eq_left_of_isMulRightInvariant (μ ν : Measure M) [SFinite μ]
     [μ.IsMulRightInvariant] [IsProbabilityMeasure ν] : μ ∗ₘ ν = μ :=
   (measurePreserving_mul_comp μ ν measurable_id).map_eq
@@ -157,8 +157,8 @@ end Measure
 /-- **Homomorphisms preserve invariant probability measures.** A measurable surjective
 homomorphism from a monoid with a left-invariant probability measure `μ` onto a measurable group
 with a left-invariant probability measure `ν` carries `μ` to `ν`. Examples are quotient maps onto
-finite groups with their uniform measures, and automorphisms such as multiplication by a unit of
-`ZMod N`. -/
+finite groups with their uniform measures, and automorphisms such as `x ↦ x ^ k` of a finite
+commutative group whose order is coprime to `k`. -/
 @[to_additive /-- **Homomorphisms preserve invariant probability measures.** A measurable
 surjective homomorphism from an additive monoid with a left-invariant probability measure `μ` onto
 an additive measurable group with a left-invariant probability measure `ν` carries `μ` to `ν`.
@@ -201,25 +201,26 @@ theorem Measure.pi_mconv_inv_eq_map_div {ι : Type*} [Fintype ι] (μ ν : ι �
   rw [← (measurePreserving_arrowProdEquivProdArrow G G ι μ ν).map_eq,
     map_map (by fun_prop) (MeasurableEquiv.measurable _),
     show ((fun p : (ι → G) × (ι → G) ↦ p.1 / p.2) ∘ MeasurableEquiv.arrowProdEquivProdArrow G G ι) =
-      fun (z : ι → G × G) i ↦ (z i).1 / (z i).2 from rfl,
+      fun (z : ι → G × G) i ↦ (z i).1 / (z i).2 by
+        funext z i; simp [MeasurableEquiv.arrowProdEquivProdArrow, Equiv.arrowProdEquivProdArrow],
     pi_map_pi (f := fun _ (q : G × G) ↦ q.1 / q.2) fun _ ↦ by fun_prop]
   simp_rw [Measure.mconv_inv_eq_map_div]
 
 /-- **Change of variables to a base point and coordinatewise quotients.** Let `μ` be a
 right-invariant measure on `G`, and `y⁰`, `y¹` independent samples of the products of the
-probability measures `ν₀ i` and `ν₁ i` on `ι → G`. For every measurable `g : (ι → G) → G`, the map
+finite measures `ν₀ i` and `ν₁ i` on `ι → G`. For every measurable `g : (ι → G) → G`, the map
 `(x, y⁰, y¹) ↦ (x * g y⁰, y¹ / y⁰)` carries `μ ⊗ (Measure.pi ν₀ ⊗ Measure.pi ν₁)` to
 `μ ⊗ Measure.pi fun i ↦ ν₁ i ∗ₘ (ν₀ i).inv`. -/
 @[to_additive measurePreserving_add_comp_prod_sub
 /-- **Change of variables to a base point and coordinatewise differences.** Let `μ`
 be a right-invariant measure on `G`, and `y⁰`, `y¹` independent samples of the products of the
-probability measures `ν₀ i` and `ν₁ i` on `ι → G`. For every measurable `g : (ι → G) → G`, the map
+finite measures `ν₀ i` and `ν₁ i` on `ι → G`. For every measurable `g : (ι → G) → G`, the map
 `(x, y⁰, y¹) ↦ (x + g y⁰, y¹ - y⁰)` carries `μ ⊗ (Measure.pi ν₀ ⊗ Measure.pi ν₁)` to
 `μ ⊗ Measure.pi fun i ↦ ν₁ i ∗ (ν₀ i).neg`. For `g y = ∑ i, y i` this is the change of variables
 `(x, y⁰, y¹) ↦ (x + ∑ i, y⁰ i, y¹ - y⁰)`. -/]
 theorem measurePreserving_mul_comp_prod_div {ι : Type*} [Fintype ι] (μ : Measure G) [SFinite μ]
-    [μ.IsMulRightInvariant] (ν₀ ν₁ : ι → Measure G) [∀ i, IsProbabilityMeasure (ν₀ i)]
-    [∀ i, IsProbabilityMeasure (ν₁ i)] {g : (ι → G) → G} (hg : Measurable g) :
+    [μ.IsMulRightInvariant] (ν₀ ν₁ : ι → Measure G) [∀ i, IsFiniteMeasure (ν₀ i)]
+    [∀ i, IsFiniteMeasure (ν₁ i)] {g : (ι → G) → G} (hg : Measurable g) :
     MeasurePreserving (fun z : G × ((ι → G) × (ι → G)) ↦ (z.1 * g z.2.1, z.2.2 / z.2.1))
       (μ.prod ((Measure.pi ν₀).prod (Measure.pi ν₁)))
       (μ.prod (Measure.pi fun i ↦ ν₁ i ∗ₘ (ν₀ i).inv)) := by
@@ -227,8 +228,8 @@ theorem measurePreserving_mul_comp_prod_div {ι : Type*} [Fintype ι] (μ : Meas
       ((Measure.pi ν₀).prod (Measure.pi ν₁)) (Measure.pi fun i ↦ ν₁ i ∗ₘ (ν₀ i).inv) := by
     refine ⟨by fun_prop, ?_⟩
     rw [Measure.pi_mconv_inv_eq_map_div, ← Measure.prod_swap,
-      Measure.map_map (by fun_prop) measurable_swap]
-    rfl
+      Measure.map_map (by fun_prop) measurable_swap, comp_def]
+    simp_rw [Prod.fst_swap, Prod.snd_swap]
   exact ((MeasurePreserving.id μ).prod hlaw).comp
     (measurePreserving_mul_comp_prod μ _ (hg.comp measurable_fst))
 
