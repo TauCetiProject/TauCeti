@@ -397,7 +397,7 @@ private lemma excisive_sigmaOpenShellPairToNeighborhoodPair (n : ℕ) :
           ⟨⟨x.val, interior_subset (s := Subtype.val ⁻¹' skeletonNeighborhood C n) hx⟩, rfl⟩
     · -- A point of `Xⁿ` outside `Xⁿ⁻¹` lies in an open `n`-cell.
       refine Or.inr fun (x : (skeletonLT C ((n + 1 : ℕ) : ℕ∞) : Set X)) hx ↦ ?_
-      obtain hx' | ⟨j, y, hy, hxy⟩ := mem_skeletonLT_or_exists_map x.property
+      obtain hx' | ⟨j, y, hy, hxy⟩ := mem_skeletonLT_succ_iff.1 x.property
       · exact (hx hx').elim
       · exact ⟨⟨j, y, mem_ball_zero_iff.2 hy⟩, Subtype.ext hxy⟩
 

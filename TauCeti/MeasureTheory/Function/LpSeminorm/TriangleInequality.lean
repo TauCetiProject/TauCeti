@@ -42,6 +42,9 @@ For `1 ≤ p`, the `Lᵖ` distance to a fixed function is continuous along `Lᵖ
 `‖U - Xᵢ‖_{Lᵖ} → 0`, then `‖Xᵢ - Y‖_{Lᵖ} → ‖U - Y‖_{Lᵖ}` in `[0, ∞]`, for every `Y`
 (`TauCeti.tendsto_eLpNorm_sub_of_tendsto_eLpNorm_sub`). Neither side needs to be finite and no
 measurability is assumed, so this applies to functions that lie in no common `Lᵖ` space.
+
+Equal summands add up without loss: `‖n • f‖_{Lᵖ} ≤ n ‖f‖_{Lᵖ}` for every normed group of values
+(`TauCeti.eLpNorm_nsmul_le`).
 -/
 
 public section
@@ -199,5 +202,17 @@ theorem tendsto_eLpNorm_sub_of_tendsto_eLpNorm_sub (hp : 1 ≤ p) {ι : Type*} {
   · calc eLpNorm (X i - Y) p μ = eLpNorm (-(U - X i) + (U - Y)) p μ := by congr 1; abel
       _ ≤ eLpNorm (-(U - X i)) p μ + eLpNorm (U - Y) p μ := eLpNorm_add_le hp
       _ = _ := by rw [eLpNorm_neg]
+
+/-- A multiple `n • f` has `Lᵖ` seminorm at most `n ‖f‖_{Lᵖ}`, for every exponent `p` and every
+normed group of values. -/
+theorem eLpNorm_nsmul_le (n : ℕ) (f : α → E) : eLpNorm (n • f) p μ ≤ n * eLpNorm f p μ := by
+  by_cases hf : AEStronglyMeasurable f μ
+  · refine (eLpNorm_le_nnreal_smul_eLpNorm_of_ae_le_mul (c := n) (hf.const_smul n)
+      (Filter.Eventually.of_forall fun x ↦ nnNorm_nsmul_le) p).trans_eq ?_
+    rw [ENNReal.smul_def, smul_eq_mul, ENNReal.coe_natCast]
+  rcases eq_or_ne n 0 with rfl | hn
+  · simp
+  · rw [eLpNorm_of_not_aestronglyMeasurable hf, ENNReal.mul_top (by simpa)]
+    exact le_top
 
 end TauCeti
