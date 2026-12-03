@@ -118,29 +118,35 @@ variable {A A' A'' : CommAlgCat.{u} R} {M M' M'' N N' : Type u}
   [AddCommGroup M''] [Module A'' M''] [Module A''ᵐᵒᵖ M''] [IsCentralScalar A'' M'']
   [Module R M''] [IsScalarTower R A'' M''] [IsScalarTower R A''ᵐᵒᵖ M'']
 
+/-- An additive map `g : M → M'` with `g (a • m) = φ a • g m` is `R`-linear. -/
+def sqZeroExtMapₛₗLinear (φ : A ⟶ A') (g : M →+ M')
+    (hg : ∀ (a : A) (m : M), g (a • m) = φ a • g m) : M →ₗ[R] M' where
+  __ := g
+  map_smul' r m := by
+    simp only [AddMonoidHom.toFun_eq_coe, RingHom.id_apply]
+    rw [← algebraMap_smul A r m, hg, AlgHom.commutes, algebraMap_smul]
+
 /-- The morphism `A ⊕ M → A' ⊕ M'`, `(a, m) ↦ (φ a, g m)`, induced by an algebra map
-`φ : A ⟶ A'` and an additive map `g : M → M'` with `g (a • m) = φ a • g m`. -/
-def sqZeroExtMapₛₗ (φ : A ⟶ A') (g : M →+ M') (hg : ∀ (a : A) (m : M), g (a • m) = φ a • g m) :
-    sqZeroExt A M ⟶ sqZeroExt A' M' :=
-  CommAlgCat.ofHom
-    { toFun z := inl (φ z.fst) + inr (g z.snd)
-      map_one' := by ext <;> simp
-      map_mul' z w := by ext <;> simp [hg, add_comm]
-      map_zero' := by ext <;> simp
-      map_add' z w := by ext <;> simp [add_add_add_comm]
-      commutes' r := by ext <;> simp [algebraMap_eq_inl'] }
+`φ : A ⟶ A'` and an additive map `g : M → M'` with `g (a • m) = φ a • g m`: Mathlib's
+`TrivSqZeroExt.lift` of `inl ∘ φ` and `inr ∘ g`. -/
+noncomputable def sqZeroExtMapₛₗ (φ : A ⟶ A') (g : M →+ M')
+    (hg : ∀ (a : A) (m : M), g (a • m) = φ a • g m) : sqZeroExt A M ⟶ sqZeroExt A' M' :=
+  CommAlgCat.ofHom <| TrivSqZeroExt.lift ((inlAlgHom R A' M').comp φ.hom)
+    ((inrHom A' M').restrictScalars R ∘ₗ sqZeroExtMapₛₗLinear φ g hg)
+    (fun _ _ ↦ inr_mul_inr A' _ _)
+    (fun a m ↦ by simp [sqZeroExtMapₛₗLinear, hg, inl_mul_inr])
+    (fun a m ↦ by simp [sqZeroExtMapₛₗLinear, hg, inr_mul_inl, op_smul_eq_smul])
 
 -- `simp` does not fire this lemma in goals produced by `CommAlgCat.hom_ext`, where the argument
 -- has type `↑(sqZeroExt A M)` and the morphism's domain is elaborated through a different path;
 -- the lemmas below therefore rewrite with it explicitly before finishing with `ext <;> simp`.
--- The final `rfl` unfolds the anonymous algebra homomorphism to its `toFun` field.
 /-- The value of `sqZeroExtMapₛₗ` on an element: `(a, m) ↦ (φ a, g m)`. -/
 @[simp]
 lemma sqZeroExtMapₛₗ_apply (φ : A ⟶ A') (g : M →+ M')
     (hg : ∀ (a : A) (m : M), g (a • m) = φ a • g m) (z : sqZeroExt A M) :
     (sqZeroExtMapₛₗ φ g hg).hom z = inl (φ.hom (fst z)) + inr (g (snd z)) := by
   rw [sqZeroExtMapₛₗ, CommAlgCat.hom_ofHom]
-  rfl
+  exact lift_def _ _ _ _ _ z
 
 /-- `sqZeroExtMapₛₗ φ g` lies over `φ`. -/
 @[simp]
