@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Combinatorics.SimpleGraph.Walk.Counting
 public import TauCeti.Combinatorics.SimpleGraph.Acyclic
+public import TauCeti.Combinatorics.SimpleGraph.Paths
 
 /-!
 # Godsil's path tree
@@ -74,18 +75,6 @@ theorem pathTree_adj_length {p q : Σ v, G.Path u v} (h : (G.pathTree u).Adj p q
   · exact Or.inl (by simpa using congrArg Walk.length he)
   · exact Or.inr (by simpa using congrArg Walk.length he)
 
-/-- Vertices whose paths extend to the same path by one edge are equal. -/
-theorem pathTree_eq_of_concat_eq {p q r : Σ v, G.Path u v}
-    {h : G.Adj q.1 p.1} {k : G.Adj r.1 p.1}
-    (he : q.2.val.concat h = p.2.val) (hk : r.2.val.concat k = p.2.val) : q = r := by
-  obtain ⟨q, ⟨q, hq⟩⟩ := q
-  obtain ⟨r, ⟨r, hr⟩⟩ := r
-  dsimp only at *
-  obtain ⟨rfl, hqr⟩ := Walk.concat_inj (he.trans hk.symm)
-  have heq : q = r := by simpa using hqr
-  subst r
-  rfl
-
 /-- A path has at most one predecessor obtained by removing its last edge. -/
 theorem pathTree_eq_of_adj_of_length_le {p q r : Σ v, G.Path u v}
     (hq : (G.pathTree u).Adj p q) (hr : (G.pathTree u).Adj p r)
@@ -101,7 +90,7 @@ theorem pathTree_eq_of_adj_of_length_le {p q r : Σ v, G.Path u v}
     · exact h
   obtain ⟨h, he⟩ := predecessor hq hlq
   obtain ⟨k, hk⟩ := predecessor hr hlr
-  exact pathTree_eq_of_concat_eq he hk
+  exact Path.sigma_eq_of_concat_eq q.2 r.2 (he.trans hk.symm)
 
 /-- Every path-tree vertex can be reached from the root by its successive prefixes. -/
 theorem pathTree_reachable_root (G : SimpleGraph V) (u : V) (p : Σ v, G.Path u v) :
@@ -179,7 +168,7 @@ theorem pathTree_neighbor_end_injective (G : SimpleGraph V) (u : V) (p : Σ v, G
     rfl
   · exact (pathTree_ne_end_of_concat_of_concat heq her he).elim
   · exact (pathTree_ne_end_of_concat_of_concat her heq he.symm).elim
-  · exact pathTree_eq_of_concat_eq heq her
+  · exact Path.sigma_eq_of_concat_eq q.val.2 r.val.2 (heq.trans her.symm)
 
 /-- A path-tree vertex has degree at most the degree of its endpoint in `G`.
 Only the two neighbour sets need to be finite. -/

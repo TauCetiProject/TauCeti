@@ -355,4 +355,16 @@ theorem exists_isPath_notMem_support_iff {x : V} :
   · rintro ⟨p, hp⟩
     exact ⟨p.bypass, p.bypass_isPath, fun hx ↦ hp (p.support_bypass_subset_support hx)⟩
 
+/-- Paths from the same start whose one-edge extensions are equal have equal endpoints
+and are equal as dependent pairs. -/
+theorem Path.sigma_eq_of_concat_eq {u v w z : V} (p : G.Path u v) (q : G.Path u w)
+    {h : G.Adj v z} {k : G.Adj w z} (he : p.val.concat h = q.val.concat k) :
+    (⟨v, p⟩ : Σ t, G.Path u t) = ⟨w, q⟩ := by
+  obtain ⟨p, hp⟩ := p
+  obtain ⟨q, hq⟩ := q
+  obtain ⟨rfl, hpq⟩ := Walk.concat_inj he
+  have heq : p = q := by simpa using hpq
+  subst q
+  rfl
+
 end SimpleGraph
