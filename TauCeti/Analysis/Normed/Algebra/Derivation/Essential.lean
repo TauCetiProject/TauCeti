@@ -135,7 +135,7 @@ theorem exists_eq_dualAction_sub_dualAction_of_restrict_rightEssential
     exact add_comm _ _
   obtain ⟨φ₁, hφ₁⟩ := exists_eq_dualAction_sub_dualAction_of_forall_apply_left_eq_zero
     (L := Lop) (R := Rop) (l := l.map MulOpposite.op) (Filter.eventually_map.2 hC)
-    (tendsto_mul_left_map_op hl) D₁op hD₁op
+    (fun a ↦ tendsto_mul_left_map_op_iff.2 (hl a.unop)) D₁op hD₁op
     fun a b x ↦ by
       simpa only [D₁op, Lop, compUnop_apply] using
         hD₁_ER a.unop (R b.unop x) (apply_mem_essentialSubmodule R b.unop x)
