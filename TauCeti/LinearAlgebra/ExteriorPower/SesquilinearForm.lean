@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.ExteriorPower.BilinForm
 public import Mathlib.LinearAlgebra.Matrix.SesquilinearForm
 import Mathlib.Algebra.Algebra.RestrictScalars
 import TauCeti.LinearAlgebra.Matrix.SesquilinearForm
+import TauCeti.Order.Hom.PowersetCard
 
 /-!
 # Sesquilinear Gram forms on exterior powers
@@ -45,7 +46,11 @@ orthonormal.
 
 * `LinearMap.sesqExteriorPower_ιMulti`: pairing a pure wedge gives
   `alternatingMapToDual R M n (B ∘ v)`.
+* `LinearMap.sesqExteriorPower_ιMulti_eq_pairingDual`: the same functional as the determinant
+  pairing `exteriorPower.pairingDual` of `B v₀ ∧ ⋯ ∧ B v_{n-1}`.
 * `LinearMap.sesqExteriorPower_ιMulti_ιMulti`: evaluation on pure wedges as `det (B (v i) (w j))`.
+* `LinearMap.IsOrthoᵢ.sesqExteriorPower_exteriorPower`: a basis orthogonal for `B` induces an
+  orthogonal basis of `⋀[R]^n M`, with diagonal entries the products of those of `B`.
 * `LinearMap.eq_sesqExteriorPower_iff`: uniqueness by values on pure wedges.
 * `LinearMap.sesqExteriorPower_map_map`: naturality under `R`-linear maps preserving the form.
 * `LinearMap.IsSymm.sesqExteriorPower`: `σ`-Hermitian symmetry for involutive `σ`.
@@ -109,6 +114,14 @@ theorem sesqExteriorPower_ιMulti (B : M →ₛₗ[σ] M →ₗ[R] R) (n : ℕ) 
     (@alternatingMapLinearEquiv_apply_ιMulti R _ n M (RestrictScalars R R N) _ _ _
       (@RestrictScalars.module R R N _ _ _ σ.toAlgebra _) _ v)).trans
     ((RestrictScalars.addEquiv R R N).apply_symm_apply _)
+
+/-- Pairing a pure wedge `ιMulti R n v` with `B.sesqExteriorPower n` yields the determinant
+pairing `exteriorPower.pairingDual` of the wedge of the functionals `B (v i)`. -/
+theorem sesqExteriorPower_ιMulti_eq_pairingDual (B : M →ₛₗ[σ] M →ₗ[R] R) (n : ℕ)
+    (v : Fin n → M) :
+    B.sesqExteriorPower n (ιMulti R n v) = pairingDual R M n (ιMulti R n fun i ↦ B (v i)) := by
+  rw [sesqExteriorPower_ιMulti, pairingDual, alternatingMapLinearEquiv_apply_ιMulti,
+    Function.comp_def]
 
 /-- **Gram-determinant formula on pure wedges**: `B.sesqExteriorPower n` pairs two pure wedges by
 `det (B (v i) (w j))`. -/
@@ -196,6 +209,33 @@ theorem IsSymm.sesqExteriorPower {B : M →ₛₗ[σ] M →ₗ[R] R} (hσ : Func
   have hlhs : lhs = B.sesqExteriorPower n y :=
     LinearMap.ext_on_range (ιMulti_span R n M) fun v ↦ hpure v y
   exact DFunLike.congr_fun hlhs x
+
+/-- **The exterior Gram form in an orthogonal basis**: if the basis `b` is orthogonal for `B`, then
+so is the induced basis of `⋀[R]^n M`, and the Gram form pairs the basis vector of `s` with itself
+to the product of the diagonal entries `B (b i) (b i)` over `i ∈ s`. -/
+theorem IsOrthoᵢ.sesqExteriorPower_exteriorPower {B : M →ₛₗ[σ] M →ₗ[R] R} {ι : Type*}
+    [LinearOrder ι] {b : Module.Basis ι R M} (hB : B.IsOrthoᵢ b) {n : ℕ}
+    (s t : Set.powersetCard ι n) :
+    B.sesqExteriorPower n (b.exteriorPower n s) (b.exteriorPower n t) =
+      if s = t then ∏ i ∈ (s : Finset ι), B (b i) (b i) else 0 := by
+  rw [exteriorPower.basis_apply, exteriorPower.basis_apply, ιMulti_family, ιMulti_family,
+    sesqExteriorPower_ιMulti_ιMulti]
+  split_ifs with hst
+  · -- On the diagonal the Gram matrix of the enumerated basis vectors is diagonal.
+    subst hst
+    rw [← Set.powersetCard.prod_comp_ofFinEmbEquiv_symm, ← Matrix.det_diagonal]
+    congr 1
+    ext i j
+    rcases eq_or_ne i j with rfl | hij
+    · simp
+    · simp [Matrix.diagonal_apply_ne _ hij,
+        isOrthoᵢ_def.1 hB _ _ ((Set.powersetCard.ofFinEmbEquiv.symm s).injective.ne hij)]
+  · -- Off the diagonal, an index of `s` outside `t` gives a zero row.
+    obtain ⟨a, has, hat⟩ := (Set.powersetCard.exists_mem_notMem_iff_ne s t).1 hst
+    obtain ⟨i, rfl⟩ := (Set.powersetCard.mem_range_ofFinEmbEquiv_symm_iff_mem s a).2 has
+    refine Matrix.det_eq_zero_of_row_eq_zero i fun j ↦ isOrthoᵢ_def.1 hB _ _ fun h ↦ hat ?_
+    rw [h]
+    exact (Set.powersetCard.mem_range_ofFinEmbEquiv_symm_iff_mem t _).1 ⟨j, rfl⟩
 
 /-- When `σ` is the identity, `LinearMap.sesqExteriorPower` agrees with Mathlib's bilinear
 exterior-power form `LinearMap.BilinForm.exteriorPower`. -/
