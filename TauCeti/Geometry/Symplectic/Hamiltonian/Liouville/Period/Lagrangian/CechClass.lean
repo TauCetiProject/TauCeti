@@ -162,20 +162,9 @@ private theorem toCechCohomology_toHomology_torsorCocycle_eq {κ : Type u}
         (Topology.CechOne.toHomology _ U (h.torsorCocycle hσc hsm hs hL)) =
       (Topology.toCechCohomology (ModuleCat.{max u v} ℤ) 1 V hV).app
         (closedFormModPresheaf J (h.periodLatticeFamily hσc))
-        (Topology.CechOne.toHomology _ V (h.torsorCocycle hσc hs'm hs' hL')) := by
-  -- the cover by the pairwise intersections refines both covers
-  have hW := hU.inf hV
-  let φ : Limits.FormalCoproduct.mk _ (fun p : ι × κ ↦ U p.1 ⊓ V p.2) ⟶
-      Limits.FormalCoproduct.mk _ U :=
-    ⟨Prod.fst, fun _ ↦ homOfLE inf_le_left⟩
-  let ψ : Limits.FormalCoproduct.mk _ (fun p : ι × κ ↦ U p.1 ⊓ V p.2) ⟶
-      Limits.FormalCoproduct.mk _ V :=
-    ⟨Prod.snd, fun _ ↦ homOfLE inf_le_right⟩
-  rw [← Topology.homologyMap_cechComplexMap_comp_toCechCohomology_app _ _ φ hU hW,
-    ← Topology.homologyMap_cechComplexMap_comp_toCechCohomology_app _ _ ψ hV hW,
-    ConcreteCategory.comp_apply, ConcreteCategory.comp_apply,
-    ← Topology.CechOne.toHomology_cocyclesMap₁, ← Topology.CechOne.toHomology_cocyclesMap₁,
-    cocyclesMap₁_torsorCocycle, cocyclesMap₁_torsorCocycle, h.toHomology_torsorCocycle_eq hσc]
+        (Topology.CechOne.toHomology _ V (h.torsorCocycle hσc hs'm hs' hL')) :=
+  Topology.CechOne.toCechCohomology_toHomology_eq_of_toHomology_inf_eq hU hV <| by
+    rw [cocyclesMap₁_torsorCocycle, cocyclesMap₁_torsorCocycle, h.toHomology_torsorCocycle_eq hσc]
 
 /-- **The Lagrangian class** of a regular Lagrangian torus fibration `π` in the Čech cohomology
 `H¹(B; Z¹/Λ)` of `B` with values in the sheaf of closed one-forms modulo the period lattice: the
