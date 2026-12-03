@@ -46,17 +46,17 @@ variable {E H M F H' N P : Type*}
   [TopologicalSpace N] [ChartedSpace H' N]
   {ℓ : ℕ∞} {k : ℕ∞ω} [IsManifold I' k N] {ι : N → M} {x₀ : N}
 
-/-- **Converging parametric adapted charts along a totally real embedding.** Let `ι` be totally
-real at `x₀` for `J₀ s₀`, read in the preferred extended charts `χ` at `ι x₀` and `φ` at `x₀`.
-Suppose the chart readings of `J i` and `J₀` are `C^ℓ` on `S ×ˢ χ.target` and `J i → J₀` in `C^ℓ`
-jointly at every point there. Then the parametric adapted normal extension of `J₀` is a chart
+/-- **Converging parametric adapted charts along a totally real embedding.** Let `ι` be a `C^k`
+totally real embedding for `J₀ s₀`, read in the preferred extended charts `χ` at `ι x₀` and `φ` at
+`x₀`. Suppose the chart readings of `J i` and `J₀` are `C^ℓ` on `S ×ˢ χ.target` and `J i → J₀` in
+`C^ℓ` jointly at every point there. Then the parametric adapted normal extension of `J₀` is a chart
 `c₀` with `C^ℓ` inverse and, eventually, that of `J i` is a chart `c i` with the same source
 `c₀.source` and `C^ℓ` inverse. There are an open `S' ⊆ S` containing `s₀`, an open neighbourhood
 `O ⊆ χ.source` of `ι x₀` and an open `T`, contained in `c₀.target` and in every eventual
-`(c i).target`, with `(s, χ x) ∈ T` for `s ∈ S'` and `x ∈ O`. For `s ∈ S'` the slices of `c₀`
-and `c i` give charts on `M` adapted to `J₀ s` and `J i s` along `range ι`, with `O` in their
-sources. Finally `c i → c₀` in `C^ℓ` at every point of `c₀.source`, and
-`(c i).symm → c₀.symm` in `C^ℓ` at every point of `T`. -/
+`(c i).target`, with `(s, χ x) ∈ T` for `s ∈ S'` and `x ∈ O`. For `s ∈ S'` the slices of `c₀` and
+`c i` give charts on `M` adapted to `J₀ s` and `J i s` along `range ι`, with `O` in their sources.
+Finally `c i → c₀` in `C^ℓ` at every point of `c₀.source`, and `(c i).symm → c₀.symm` in `C^ℓ` at
+every point of `T`. -/
 theorem IsTotallyRealEmbedding.exists_parametricAdaptedChart_family [CompleteSpace P]
     {A : Type*} {l : Filter A} {J : A → P → ContMDiffAlmostComplexStructure I ℓ M}
     {J₀ : P → ContMDiffAlmostComplexStructure I ℓ M} {S : Set P} {s₀ : P}

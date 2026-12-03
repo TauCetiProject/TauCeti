@@ -224,7 +224,7 @@ theorem TendstoContDiffAt.prodMk {f : ι → E → F} {f₀ : E → F} {g : ι �
   exact (iteratedFDeriv_prodMk hfp hgp hk').symm
 
 /-- Applying a fixed `C^n` function `φ` to a converging family and a fixed map `g` that is `C^n`
-on the open set `U` preserves joint `C^n` convergence on `U`. -/
+on the open set `U` preserves joint `C^n` convergence at `x ∈ U`. -/
 theorem TendstoContDiffAt.comp_prod_const_of_contDiffOn {H : Type*}
     [NormedAddCommGroup H] [NormedSpace 𝕜 H] {f : ι → E → F} {f₀ : E → F}
     {g : E → G} {φ : F × G → H} {U : Set E} {x : E}
