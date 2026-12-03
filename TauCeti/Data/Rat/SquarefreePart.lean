@@ -37,7 +37,6 @@ Dirichlet character attached to `u`, can therefore be defined through this integ
   squarefree part of `u` divides `num u * den u`, with an integral square as cofactor.
 * `Rat.squarefreePart_mul`: the squarefree part of `u * v` is that of the integer
   `squarefreePart u * squarefreePart v`.
-* `Rat.squarefreePart_eq_one_iff`: the squarefree part is `1` exactly for nonzero squares.
 * `Rat.squarefreePart_pos_iff`, `Rat.squarefreePart_neg_iff`: it has the sign of `u`.
 * `Rat.prime_dvd_squarefreePart_iff`: a prime `p` divides it exactly when `padicValRat p u` is odd.
 
@@ -135,16 +134,6 @@ theorem natAbs_squarefreePart_intCast_le (n : ℤ) :
 @[simp]
 theorem squarefreePart_one : squarefreePart 1 = 1 := by
   simpa using squarefreePart_intCast_of_squarefree squarefree_one
-
-/-- **The square class of `1`.** A rational number has squarefree part `1` exactly when it is a
-nonzero square. -/
-theorem squarefreePart_eq_one_iff {u : ℚ} : u.squarefreePart = 1 ↔ u ≠ 0 ∧ IsSquare u := by
-  rw [squarefreePart_eq_iff squarefree_one]
-  constructor
-  · rintro ⟨c, hc, rfl⟩
-    exact ⟨by simpa using hc, c, by ring⟩
-  · rintro ⟨hu, c, rfl⟩
-    exact ⟨c, by rintro rfl; simp at hu, by ring⟩
 
 /-- **The squarefree part is constant on square classes.** Multiplying by the square of a nonzero
 rational does not change the squarefree part. -/

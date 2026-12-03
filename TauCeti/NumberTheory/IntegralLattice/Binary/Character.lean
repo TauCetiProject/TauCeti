@@ -138,13 +138,16 @@ theorem binaryFieldDiscriminant_eq_squareClassDiscr_neg_determinant (hV : finran
 
 /-- **The split case.** The field discriminant is `1` exactly when the primitive discriminant is a
 square. -/
+@[simp]
 theorem binaryFieldDiscriminant_eq_one_iff (hV : finrank ℚ V = 2) [L.IsNondegenerate] :
     L.binaryFieldDiscriminant hV = 1 ↔ IsSquare (L.binaryDiscriminant hV) := by
-  rw [binaryFieldDiscriminant_def, Rat.squareClassDiscr_def, fundamentalDiscriminant_eq_one_iff,
-    Rat.squarefreePart_eq_one_iff, Rat.isSquare_intCast_iff, Int.cast_ne_zero]
-  exact and_iff_right (L.binaryDiscriminant_ne_zero hV)
+  rw [binaryFieldDiscriminant_def, Rat.squareClassDiscr_eq_one_iff, ← Rat.isSquare_intCast_iff]
+  refine ⟨fun ⟨t, _, ht⟩ ↦ ⟨t, by rw [ht, sq]⟩, fun ⟨t, ht⟩ ↦ ⟨t, ?_, by rw [ht, sq]⟩⟩
+  rintro rfl
+  exact L.binaryDiscriminant_ne_zero hV (by exact_mod_cast ht.trans (mul_zero 0))
 
 /-- The field discriminant has the sign of the primitive discriminant. -/
+@[simp]
 theorem sign_binaryFieldDiscriminant (hV : finrank ℚ V = 2) :
     (L.binaryFieldDiscriminant hV).sign = (L.binaryDiscriminant hV).sign := by
   obtain ⟨f, hf, h⟩ := L.exists_binaryDiscriminant_eq_sq_mul_binaryFieldDiscriminant hV
@@ -152,6 +155,7 @@ theorem sign_binaryFieldDiscriminant (hV : finrank ℚ V = 2) :
 
 /-- The field discriminant is negative exactly when the primitive discriminant is, as for definite
 lattices (`TauCeti.IntegralLattice.binaryDiscriminant_neg_of_isPosDef`). -/
+@[simp]
 theorem binaryFieldDiscriminant_neg_iff (hV : finrank ℚ V = 2) :
     L.binaryFieldDiscriminant hV < 0 ↔ L.binaryDiscriminant hV < 0 := by
   rw [← Int.sign_eq_neg_one_iff_neg, sign_binaryFieldDiscriminant, Int.sign_eq_neg_one_iff_neg]
