@@ -11,6 +11,7 @@ public import TauCeti.RepresentationTheory.Continuous.Integrated.Lie.Quantizatio
 import TauCeti.Analysis.Fourier.ChangeOfVariables
 import TauCeti.Geometry.Lie.Adjoint.Exponential.Basic
 import TauCeti.MeasureTheory.Integral.Bochner.Affine
+import TauCeti.RepresentationTheory.Continuous.Integrated.Basic
 
 /-!
 # Covariance of the quantization map
@@ -81,10 +82,10 @@ theorem quantize_comp_symm_comp_adjointEquiv (A : E ≃L[ℝ] E) (b : E → ℂ)
     ContinuousLinearEquiv.symm_apply_apply] at hcv
   rw [hcv, quantize_def, ← integral_smul]
   congr 1 with y
-  rw [ContinuousLinearEquiv.fourier_comp, ContinuousLinearEquiv.adjointEquiv_symm,
-    ContinuousLinearEquiv.coe_adjointEquiv, ContinuousLinearMap.adjoint_adjoint,
-    ContinuousLinearEquiv.det_adjointEquiv, star_trivial]
-  simp only [Function.comp_apply, ContinuousLinearEquiv.coe_coe, mul_smul_comm, smul_assoc]
+  rw [ContinuousLinearEquiv.fourier_comp]
+  simp [ContinuousLinearEquiv.adjointEquiv_symm, ContinuousLinearEquiv.coe_adjointEquiv,
+    ContinuousLinearEquiv.det_adjointEquiv, mul_smul, -Complex.ofReal_inv, Complex.coe_smul,
+    smul_comm (χ _)]
 
 /-- **Covariance of the quantization** (Nelson–Venkatesh, §2.4): conjugating `Op(b, χ)` by `π g`
 gives the quantization of the symbol transported by the coadjoint action against the cutoff
@@ -99,23 +100,13 @@ theorem map_quantize_map_inv (g : G) (b : E → ℂ) (v : V) :
   -- Name `Ad(g)` as an automorphism of the model space `E`, so that `Ad(g) x` is stated with the
   -- instances of `E` rather than those of the tangent space at the identity.
   let A : E ≃L[ℝ] E := TauCeti.Lie.adjointContinuousLinearEquiv (I := 𝓘(ℝ, E)) g
-  have hA (x : E) : (TauCeti.Lie.tangentAd (I := 𝓘(ℝ, E)) g x : E) = A x :=
-    (TauCeti.Lie.tangentAd_apply g x).trans <|
-      (TauCeti.Lie.adjointContinuousLinearMap_apply g x).trans <|
-        DFunLike.congr_fun (TauCeti.Lie.adjointContinuousLinearEquiv_coe g).symm x
   have hconj (x : E) : g * mulInvariantExp (I := 𝓘(ℝ, E)) (G := G) x * g⁻¹ =
       mulInvariantExp (I := 𝓘(ℝ, E)) (G := G) (A x) :=
-    (TauCeti.Lie.conj_mulInvariantExp (I := 𝓘(ℝ, E)) g x).trans
-      (congrArg (mulInvariantExp (I := 𝓘(ℝ, E)) (G := G)) (hA x))
-  -- `π g` is invertible, so it commutes with the Bochner integral without integrability.
-  let L : V ≃L[ℂ] V := .ofContinuousLinearMap (π g) (π g⁻¹) (by ext; simp)
-    (by ext w; simpa using π.apply_inv_apply (g := g⁻¹) (v := w))
-  have hL (w : V) : L w = π g w := by
-    rw [ContinuousLinearEquiv.coe_ofContinuousLinearMap]
+    TauCeti.Lie.conj_mulInvariantExp_eq_adjointContinuousLinearEquiv g x
   refine Eq.trans ?_ (π.quantize_comp_symm_comp_adjointEquiv χ A b v).symm
-  rw [quantize_def, ← hL, ← ContinuousLinearEquiv.integral_comp_comm]
+  rw [quantize_def, ← π.integral_comp_comm]
   congr 1 with x
-  rw [map_smul, hL, ← hconj x, map_mul, map_mul, ← mul_apply_eq_comp, ← mul_apply_eq_comp]
+  rw [map_smul, ← hconj x, map_mul, map_mul, ← mul_apply_eq_comp, ← mul_apply_eq_comp]
 
 /-- **Covariance of the rescaled quantization**: for every `h`, conjugating
 `Op_h(b, χ) = Op(b (h • ·), χ)` by `π g` gives the rescaled quantization of the transported symbol
