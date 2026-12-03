@@ -14,7 +14,7 @@ import TauCeti.Algebra.Order.Interval.Set.Group
 import TauCeti.Analysis.Convex.Function.Basic
 
 /-!
-# Jensen's inequality for semicontinuous functions, and integrability of convex functions
+# Jensen's inequality for semicontinuous functions, and integrals of convex functions
 
 Mathlib proves Jensen's inequality `g (⨍ x, f x ∂μ) ≤ ⨍ x, g (f x) ∂μ` for a Bochner integrable
 `f : α → E` with values almost everywhere in a closed convex set `s`, and a convex function `g`
@@ -30,6 +30,10 @@ defined on `s` alone may be extended to `E` arbitrarily.
 The file also shows that a real function convex or concave on a compact interval `Icc a b` is
 integrable there for every locally finite measure (`ConvexOn.integrableOn_Icc`,
 `ConcaveOn.integrableOn_Icc`), with no continuity hypothesis at the endpoints.
+
+Finally, an integral of a family of convex functions against any measure is convex where the
+family is integrable (`convexOn_integral`); the risk `y ↦ ∫ z, f y z ∂ν` of a loss `f` convex in
+the point is the typical instance.
 
 ## Implementation notes
 
@@ -63,6 +67,9 @@ semicontinuity through `lowerSemicontinuousOn_iff_isClosed_epigraph` and
 * `ConvexOn.integrableOn_Icc`, `ConcaveOn.integrableOn_Icc`: a real function convex (or concave)
   on `Icc a b` is integrable there for every locally finite measure. It need not be continuous at
   the endpoints, but it is continuous on `Ioo a b` and bounded on `Icc a b`.
+* `convexOn_integral`, `concaveOn_integral`: an integral `y ↦ ∫ z, f y z ∂ν` of functions
+  `f · z` convex (or concave) on a convex set `s` is convex (or concave) on `s`, when each
+  `f y` with `y ∈ s` is integrable.
 
 ## References
 
@@ -227,3 +234,36 @@ measure. -/
 theorem ConcaveOn.integrableOn_Icc {a b : ℝ} {φ : ℝ → ℝ} {μ : Measure ℝ}
     [IsLocallyFiniteMeasure μ] (hφ : ConcaveOn ℝ (Icc a b) φ) : IntegrableOn φ (Icc a b) μ := by
   simpa using hφ.neg.integrableOn_Icc.neg
+
+/-! ### Integrals of convex functions -/
+
+section Integral
+
+variable {Ξ : Type*} {mΞ : MeasurableSpace Ξ} {ν : Measure Ξ} {f : E → Ξ → ℝ}
+
+omit [CompleteSpace E] in
+/-- An integral of functions convex on `s` is convex on `s`: if `s` is convex, `f · z` is convex
+on `s` for `ν`-almost every `z`, and `f y` is integrable for every `y ∈ s`, then
+`y ↦ ∫ z, f y z ∂ν` is convex on `s`. -/
+theorem convexOn_integral (hs : Convex ℝ s) (hf : ∀ᵐ z ∂ν, ConvexOn ℝ s (f · z))
+    (hint : ∀ y ∈ s, Integrable (f y) ν) : ConvexOn ℝ s fun y ↦ ∫ z, f y z ∂ν := by
+  refine ⟨hs, fun a ha b hb r t hr ht hrt ↦ ?_⟩
+  simp only [smul_eq_mul]
+  rw [← integral_const_mul, ← integral_const_mul,
+    ← integral_add ((hint a ha).const_mul r) ((hint b hb).const_mul t)]
+  exact integral_mono_ae (hint _ (hs ha hb hr ht hrt))
+    (((hint a ha).const_mul r).add ((hint b hb).const_mul t))
+    (hf.mono fun z hz ↦ hz.2 ha hb hr ht hrt)
+
+omit [CompleteSpace E] in
+/-- An integral of functions concave on `s` is concave on `s`: if `s` is convex, `f · z` is
+concave on `s` for `ν`-almost every `z`, and `f y` is integrable for every `y ∈ s`, then
+`y ↦ ∫ z, f y z ∂ν` is concave on `s`. -/
+theorem concaveOn_integral (hs : Convex ℝ s) (hf : ∀ᵐ z ∂ν, ConcaveOn ℝ s (f · z))
+    (hint : ∀ y ∈ s, Integrable (f y) ν) : ConcaveOn ℝ s fun y ↦ ∫ z, f y z ∂ν := by
+  rw [← neg_convexOn_iff]
+  simpa [Pi.neg_def, integral_neg] using
+    convexOn_integral (f := fun y z ↦ -f y z) hs (hf.mono fun _ hz ↦ hz.neg)
+      fun y hy ↦ (hint y hy).neg
+
+end Integral
