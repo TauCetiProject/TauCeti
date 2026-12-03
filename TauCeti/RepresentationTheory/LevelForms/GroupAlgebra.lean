@@ -9,6 +9,7 @@ public import TauCeti.GroupTheory.DoubleCoset.ClassSum
 public import TauCeti.NumberTheory.Height.FamilyOverPairs.Basic
 public import TauCeti.RepresentationTheory.AsAlgebraHom
 import TauCeti.Analysis.Normed.Ring.Ultra
+import TauCeti.GroupTheory.DoubleCoset.Norm
 import TauCeti.RepresentationTheory.BoundedCoefficient
 import TauCeti.RepresentationTheory.GroupAlgebra.IdempotentCoefficients
 
@@ -85,20 +86,14 @@ theorem doubleCosetClassSum_norm_sq_card_nsmul_asAlgebraHom_apply_le
     doubleCosetClassSum Γ J (fun g ↦ ‖F g (Fintype.card H • ρ.asAlgebraHom e (ρ s v))‖ ^ 2) ≤
       (Fintype.card H : ℝ) ^ 4 * (Nat.card (DoubleCoset.Quotient (Γ : Set G) J) * B) := by
   classical
-  let C := DoubleCoset.Quotient (Γ : Set G) J
-  let : Fintype C := Fintype.ofFinite C
-  let w (q : C) := (Nat.card (mackeySubgroup q.out J Γ) : ℝ)⁻¹
-  have hw (q : C) : 0 ≤ w q := by dsimp [w]; positivity
-  have hw' (q : C) : w q ≤ 1 := Nat.cast_inv_le_one _
-  have hsum : ∑ q, w q ≤ Nat.card C := by
-    simpa only [Finset.sum_const, nsmul_eq_mul, mul_one, Finset.card_univ, Nat.card_eq_fintype_card]
-      using Finset.sum_le_sum (s := Finset.univ) (fun q _ ↦ hw' q)
-  rw [doubleCosetClassSum_def, finsum_eq_sum_of_fintype]
-  simp only [Rat.smul_def, Rat.cast_inv, Rat.cast_natCast]
-  exact (ρ.sum_norm_sq_card_smul_asAlgebraHom_apply_le e v s Finset.univ
-    (fun q : C ↦ F q.out) (fun q _ ↦ hw q) (he.norm_map_coeff_le_one hc σ)
-    (fun q _ t ↦ hB q.out t)).trans <|
-      mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right hsum ((sq_nonneg _).trans (hB 1 1)))
-        (by positivity)
+  have hbound (q : DoubleCoset.Quotient (Γ : Set G) J) :
+      ‖‖F q.out (Fintype.card H • ρ.asAlgebraHom e (ρ s v))‖ ^ 2‖ ≤
+        (Fintype.card H : ℝ) ^ 4 * B := by
+    simpa only [Finset.sum_singleton, one_mul, Real.norm_of_nonneg (sq_nonneg _)] using
+      ρ.sum_norm_sq_card_smul_asAlgebraHom_apply_le e v s {q} (fun q ↦ F q.out)
+        (w := fun _ ↦ 1) (fun _ _ ↦ zero_le_one) (he.norm_map_coeff_le_one hc σ)
+        (fun q _ t ↦ hB q.out t)
+  refine (Real.le_norm_self _).trans ((norm_doubleCosetClassSum_le_natCard_mul hbound).trans_eq ?_)
+  ring
 
 end Representation
