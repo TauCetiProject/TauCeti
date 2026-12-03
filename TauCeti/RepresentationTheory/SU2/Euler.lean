@@ -174,7 +174,7 @@ theorem exists_euler_eq (g : SU2) :
       euler α β γ = g := by
   set a := (g : Matrix (Fin 2) (Fin 2) ℂ) 0 0
   set b := (g : Matrix (Fin 2) (Fin 2) ℂ) 0 1
-  have hsq : ‖a‖ ^ 2 + ‖b‖ ^ 2 = 1 := norm_topRow_sq_add g
+  have hsq : ‖a‖ ^ 2 + ‖b‖ ^ 2 = 1 := norm_apply_zero_zero_sq_add_norm_apply_zero_one_sq g
   set β := 2 * Real.arccos ‖a‖
   have hβ : β ∈ Icc 0 π := ⟨by linarith [Real.arccos_nonneg ‖a‖],
     by linarith [Real.arccos_le_pi_div_two.mpr (norm_nonneg a)]⟩

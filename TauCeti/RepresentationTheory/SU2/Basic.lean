@@ -68,7 +68,8 @@ inversion. That the trace is a *complete* conjugacy invariant is proved in
 The lower row of an element of `SU(2)` is `(-conj b, conj a)` for its top row `(a, b)`
 (`TauCeti.SU2.coe_eq_fin_two_topRow`), so an element is determined by its top row
 (`TauCeti.SU2.eq_of_topRow_eq`), the top row satisfies `|a|² + |b|² = 1`
-(`TauCeti.SU2.normSq_topRow_add`, `TauCeti.SU2.norm_topRow_sq_add`), and every element is
+(`TauCeti.SU2.normSq_apply_zero_zero_add_normSq_apply_zero_one`,
+`TauCeti.SU2.norm_apply_zero_zero_sq_add_norm_apply_zero_one_sq`), and every element is
 `ofPair` of its top row (`TauCeti.SU2.ofPair_topRow`).
 
 The top-row API and `ofPair` are adapted from lean-SFVK
@@ -509,7 +510,7 @@ theorem eq_of_topRow_eq {g h : SU2}
 
 /-- **Top-row normalization.** The two top entries of an element of `SU(2)` satisfy
 `|a|² + |b|² = 1`. -/
-theorem normSq_topRow_add (g : SU2) :
+theorem normSq_apply_zero_zero_add_normSq_apply_zero_one (g : SU2) :
     normSq ((g : Matrix (Fin 2) (Fin 2) ℂ) 0 0) + normSq ((g : Matrix (Fin 2) (Fin 2) ℂ) 0 1) =
       1 := by
   have hd := (Matrix.mem_specialUnitaryGroup_iff.mp g.property).2
@@ -518,16 +519,16 @@ theorem normSq_topRow_add (g : SU2) :
   exact_mod_cast hd
 
 /-- The two top entries of an element of `SU(2)` have squared norms summing to one. -/
-theorem norm_topRow_sq_add (g : SU2) :
+theorem norm_apply_zero_zero_sq_add_norm_apply_zero_one_sq (g : SU2) :
     ‖(g : Matrix (Fin 2) (Fin 2) ℂ) 0 0‖ ^ 2 + ‖(g : Matrix (Fin 2) (Fin 2) ℂ) 0 1‖ ^ 2 = 1 := by
   rw [← normSq_eq_norm_sq, ← normSq_eq_norm_sq]
-  exact normSq_topRow_add g
+  exact normSq_apply_zero_zero_add_normSq_apply_zero_one g
 
 /-- **Reconstruction from the top row.** Every element of `SU(2)` is `ofPair` of its top row. -/
 @[simp]
 theorem ofPair_topRow (g : SU2) :
     ofPair ((g : Matrix (Fin 2) (Fin 2) ℂ) 0 0) ((g : Matrix (Fin 2) (Fin 2) ℂ) 0 1)
-      (normSq_topRow_add g) = g :=
+      (normSq_apply_zero_zero_add_normSq_apply_zero_one g) = g :=
   eq_of_topRow_eq (by simp) (by simp)
 
 end TopRow

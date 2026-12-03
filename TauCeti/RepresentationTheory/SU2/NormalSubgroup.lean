@@ -81,7 +81,7 @@ namespace SU2
 
 /-- The commutator of the torus element `diag (e^{iθ}, e^{-iθ})` with the real rotation
 `eulerMiddle (2 φ) = !![cos φ, sin φ; -sin φ, cos φ]` has trace `2 - 4 sin² φ sin² θ`. -/
-private theorem trace_torusExp_mul_rotation_mul_inv_mul_inv (θ φ : ℝ) :
+private theorem trace_torusExp_mul_eulerMiddle_mul_inv_mul_inv (θ φ : ℝ) :
     Matrix.trace ((torusExp θ * eulerMiddle (2 * φ) * (torusExp θ)⁻¹ *
         (eulerMiddle (2 * φ))⁻¹ : SU2) :
         Matrix (Fin 2) (Fin 2) ℂ) =
@@ -142,7 +142,7 @@ private theorem torusExp_mem_of_abs_le {N : Subgroup SU2} [N.Normal] {θ ψ : �
       rw [hcos]
       field_simp
       ring
-    rw [trace_torusExp_mul_rotation_mul_inv_mul_inv, trace_torusExp, hφ, key, Complex.ofReal_mul,
+    rw [trace_torusExp_mul_eulerMiddle_mul_inv_mul_inv, trace_torusExp, hφ, key, Complex.ofReal_mul,
       Complex.ofReal_ofNat]
   obtain ⟨c, hc⟩ := isConj_iff.mp (isConj_iff_trace_eq.mpr htr)
   rw [← hc]
