@@ -139,7 +139,7 @@ def chainSystemPullback
         (hX.morseBrokenTrajectorySpaceComp (ne_apply_of_comp rfl hc)) R :=
   (S'.reindex (criticalPointsEquivOfComp rfl)
       fun x ↦ congrArg Nat.cast (hX'.manifoldMorseIndex_criticalPointsEquivOfComp rfl x)).map
-    (fun x y ↦
+    (fun x y ↦ ContinuousMap.ofClass
       (hX.morseBrokenTrajectorySpaceCriticalPointsHomeomorphOfDiffeomorph hX' hσX c x y).symm)
     fun x z y u v ↦ by
     simp only [ContinuousMap.coe_ofClass, Homeomorph.symm_apply_eq, Homeomorph.apply_symm_apply,
@@ -154,10 +154,12 @@ theorem chainSystemPullback_chain
       (manifoldMorseIndex 𝓘(ℝ, E) f' x : ℤ)) (hX'.morseBrokenTrajectorySpaceComp hc) R)
     (x y : criticalPoints 𝓘(ℝ, E) (f' ∘ σ)) :
     (hX.chainSystemPullback hX' hσX hc S').chain x y =
-      cubicalChainSumMap R
-        (hX.morseBrokenTrajectorySpaceCriticalPointsHomeomorphOfDiffeomorph hX' hσX c x y).symm
+      cubicalChainSumMap R (ContinuousMap.ofClass
+        (hX.morseBrokenTrajectorySpaceCriticalPointsHomeomorphOfDiffeomorph hX' hσX c x y).symm)
         (S'.chain (criticalPointsEquivOfComp rfl x) (criticalPointsEquivOfComp rfl y)) := by
-  rw [chainSystemPullback, TwistingChainSystem.map_chain, TwistingChainSystem.reindex_chain]
+  rw [chainSystemPullback]
+  exact (TwistingChainSystem.map_chain _ _ _ _).trans
+    (congrArg _ (TwistingChainSystem.reindex_chain _ _ _ x y))
 
 /-- **The Barraud–Cornea cocycle of the pullback** of a twisting chain system, evaluated through
 `θ ∘ σ`, has at `(x, y)` the entry at `(σ x, σ y)` of the Barraud–Cornea cocycle of the system,

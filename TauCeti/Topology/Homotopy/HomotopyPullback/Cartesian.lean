@@ -99,8 +99,8 @@ theorem isWeakHomotopyEquivalence_fst_of_right (f : C(A, B)) {g : C(C, B)}
   let : Unique {e // ContinuousMap.id B e = f a} := Unique.subtypeEq (f a)
   let eCod : {e // ContinuousMap.id A e = a} ≃ₜ {e // ContinuousMap.id B e = f a} :=
     Homeomorph.homeomorphOfUnique _ _
-  have hconj : (eCod : C(_, _)).comp
-      ((fiberMap (fst f g) (ContinuousMap.id_comp _) a).comp (eDom : C(_, _))) =
+  have hconj : eCod.toContinuousMap.comp
+      ((fiberMap (fst f g) (ContinuousMap.id_comp _) a).comp eDom.toContinuousMap) =
       fiberMap (MappingPathSpace.endpoint g) (ContinuousMap.id_comp _) (f a) :=
     ContinuousMap.ext fun _ ↦ Subsingleton.elim _ _
   exact (Homeomorph.isWeakHomotopyEquivalence_comp_comp_iff eDom eCod _).mp
@@ -231,11 +231,11 @@ theorem isHomotopyCartesian_iff_forall_mappingPathFiber (H : (p.comp α).Homotop
     MappingPathFiber.endpointHomeomorph p' b'
   let eY : {e' // HomotopyPullback.snd p h e' = b'} ≃ₜ MappingPathFiber p (h b') :=
     HomotopyPullback.sndFiberHomeomorph p h b'
-  have hconj : H.mappingPathFiberSqMap b' = (eY : C(_, _)).comp
+  have hconj : H.mappingPathFiberSqMap b' = eY.toContinuousMap.comp
       ((fiberMap H.mappingPathReplacementLift H.snd_comp_mappingPathReplacementLift b').comp
-        (eX : C(_, _))) := by
+        eX.toContinuousMap) := by
     ext q : 1; apply Subtype.ext
-    simp only [ContinuousMap.comp_apply, ContinuousMap.coe_apply, eY]
+    simp only [ContinuousMap.comp_apply, Homeomorph.coe_toContinuousMap, eY]
     refine Eq.trans ?_ (HomotopyPullback.sndFiberHomeomorph_val p h b' _).symm
     refine Prod.ext (by simp [eX, mappingPathReplacementLift_val]) ?_
     ext t : 1; simp [eX, mappingPathReplacementLift_val, Path.trans_apply]
@@ -373,11 +373,11 @@ theorem isWeakHomotopyEquivalence_ofPullback_left {p : C(A, B)} (hp : IsHurewicz
       continuous_invFun := by fun_prop }
   let eCod : {y // HomotopyPullback.snd p g y = c} ≃ₜ MappingPathFiber p (g c) :=
     HomotopyPullback.sndFiberHomeomorph p g c
-  have hconj : (eCod : C(_, _)).comp ((fiberMap (HomotopyPullback.ofPullback p g)
-      (HomotopyPullback.snd_comp_ofPullback p g) c).comp (eDom : C(_, _))) =
+  have hconj : eCod.toContinuousMap.comp ((fiberMap (HomotopyPullback.ofPullback p g)
+      (HomotopyPullback.snd_comp_ofPullback p g) c).comp eDom.toContinuousMap) =
       MappingPathFiber.ofFiber p (g c) := by
     ext a : 1; apply Subtype.ext
-    simp only [ContinuousMap.comp_apply, ContinuousMap.coe_apply, eCod]
+    simp only [ContinuousMap.comp_apply, Homeomorph.coe_toContinuousMap, eCod]
     refine (HomotopyPullback.sndFiberHomeomorph_val p g c _).trans ?_
     simp [eDom, Set.mem_singleton_iff.mp a.property]
   exact (Homeomorph.isWeakHomotopyEquivalence_comp_comp_iff eDom eCod _).mp
@@ -519,7 +519,7 @@ theorem isWeakHomotopyEquivalence_ofPullback_of_left {A B C : _root_.TopCat.{u}}
     (IsPullback.of_isLimit (_root_.TopCat.pullbackConeIsLimit g p)).flip
   have hcomp : HomotopyPullback.ofPullback p.hom g.hom =
       (HomotopyPullback.liftStrict hc.toCommSq.hom_comp_eq).comp
-        (Homeomorph.pullbackComm ⇑p.hom ⇑g.hom : C(_, _)) := by
+        (Homeomorph.pullbackComm ⇑p.hom ⇑g.hom).toContinuousMap := by
     ext x : 1; exact HomotopyPullback.ext (by simp) (by simp) fun _ ↦ by simp
   exact hcomp ▸ (hc.isHomotopyCartesian_of_right hp).comp
     (Homeomorph.pullbackComm ⇑p.hom ⇑g.hom).isWeakHomotopyEquivalence

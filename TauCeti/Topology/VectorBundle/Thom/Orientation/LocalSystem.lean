@@ -157,7 +157,8 @@ private theorem ofHom_signLocalSystemFiberEquiv_neg_trans {b : B} (o : Orientati
         ULift.moduleEquiv.{u, u, max w uι}.symm).toLinearMap := by
   refine ModuleCat.hom_ext (LinearMap.ext fun φ ↦ ?_)
   rw [ModuleCat.hom_neg, LinearMap.neg_apply, ModuleCat.hom_ofHom, ModuleCat.hom_ofHom,
-    LinearEquiv.coe_coe, LinearEquiv.coe_coe, LinearEquiv.trans_apply, LinearEquiv.trans_apply,
+    LinearEquiv.coe_toLinearMap, LinearEquiv.coe_toLinearMap, LinearEquiv.trans_apply,
+        LinearEquiv.trans_apply,
     signLocalSystemFiberEquiv_neg, map_neg]
 
 /-- **The identification does not depend on the trivialization.** Two linear trivializations

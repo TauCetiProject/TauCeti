@@ -9,7 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.Probability.Independence.Basic
 public import Mathlib.Probability.Moments.Basic
 import Mathlib.Analysis.Complex.ExponentialBounds
-import TauCeti.Probability.Moments.Bernstein
+import TauCeti.Probability.Moments.Bernstein.Basic
 import TauCeti.Probability.Moments.Bounded
 
 /-!

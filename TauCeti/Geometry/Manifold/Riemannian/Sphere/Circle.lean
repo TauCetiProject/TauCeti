@@ -34,6 +34,12 @@ Since `grad g = (∂ₓ g) ∂ₓ`, the Laplace–Beltrami operator is
 operator of the circle is `Δ = ∂ₓ²`
 (`TauCeti.laplaceBeltrami_eq_vectorFieldDerivation_circleRotationField`).
 
+The Fourier modes `e^(ikx) = z ^ k` satisfy `∂ₓ z ^ k = i k z ^ k`
+(`TauCeti.mvfderiv_clm_pow_coe_circleRotationField`, read through a real-linear map), so their real
+and imaginary parts `cos (kx)` and `sin (kx)` are eigenfunctions of the Laplacian,
+`Δ cos (kx) = -k² cos (kx)` and `Δ sin (kx) = -k² sin (kx)`
+(`TauCeti.laplaceBeltrami_clm_pow_coe_circle`).
+
 ## Main definitions
 
 * `TauCeti.circleRotationField`: the rotation field `z ↦ i z` of the unit circle.
@@ -51,6 +57,9 @@ operator of the circle is `Δ = ∂ₓ²`
 * `TauCeti.divergence_circleRotationField`: the rotation field is divergence free.
 * `TauCeti.laplaceBeltrami_eq_vectorFieldDerivation_circleRotationField`: `Δ = ∂ₓ²` on the
   circle.
+* `TauCeti.mvfderiv_clm_pow_coe_circleRotationField`: `∂ₓ L (z ^ k) = L (i k z ^ k)`.
+* `TauCeti.laplaceBeltrami_clm_pow_coe_circle`: `Δ L (z ^ k) = -k² L (z ^ k)`, in particular
+  `Δ cos (kx) = -k² cos (kx)` and `Δ sin (kx) = -k² sin (kx)` for the real and imaginary parts.
 
 ## References
 
@@ -207,5 +216,64 @@ theorem laplaceBeltrami_eq_vectorFieldDerivation_circleRotationField
       (hd ▸ (vectorFieldDerivation circleRotationField f).contMDiff.mdifferentiableAt (by simp)),
     divergence_circleRotationField, mul_zero, add_zero,
     ContMDiffSection.vectorFieldDerivation_apply_apply, hd]
+
+/-! ### The Fourier modes `e^(ikx)` -/
+
+/-- A Fourier mode `z ↦ L (z ^ k)`, read through a real-linear map `L` on `ℂ`, is smooth on the
+circle. -/
+theorem contMDiff_clm_pow_coe_circle {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    (L : ℂ →L[ℝ] F) (k : ℕ) :
+    ContMDiff (𝓡 1) 𝓘(ℝ, F) ∞ fun q : sphere (0 : ℂ) 1 ↦ L ((q : ℂ) ^ k) :=
+  (L.contDiff.comp (contDiff_id.pow k)).contMDiff.comp contMDiff_coe_sphere
+
+/-- **The derivative of a Fourier mode along the rotation field.** For a real-linear map `L` on
+`ℂ`, the derivative of `z ↦ L (z ^ k)` along the rotation field is `z ↦ L (i k z ^ k)`. In the
+angle `z = e^(ix)` this is `∂ₓ e^(ikx) = i k e^(ikx)`, read through `L`. -/
+theorem mvfderiv_clm_pow_coe_circleRotationField {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] (L : ℂ →L[ℝ] F) (k : ℕ) (z : sphere (0 : ℂ) 1) :
+    mvfderiv (𝓡 1) (fun q : sphere (0 : ℂ) 1 ↦ L ((q : ℂ) ^ k)) z (circleRotationField z) =
+      L (Complex.I * k * (z : ℂ) ^ k) := by
+  have hφ := L.hasFDerivAt.comp (z : ℂ) ((hasDerivAt_pow k (z : ℂ)).hasFDerivAt.restrictScalars ℝ)
+  -- Write the function as `(L ∘ (· ^ k)) ∘ (↑)`, the composition form that
+  -- `mvfderiv_comp_apply_of_differentiableAt` matches.
+  rw [show (fun q : sphere (0 : ℂ) 1 ↦ L ((q : ℂ) ^ k)) = (L ∘ fun w : ℂ ↦ w ^ k) ∘ (↑) from rfl,
+    mvfderiv_comp_apply_of_differentiableAt hφ.differentiableAt
+      (contMDiff_coe_sphere.mdifferentiableAt one_ne_zero),
+    hφ.fderiv, mvfderiv_coe_circleRotationField]
+  simp only [ContinuousLinearMap.coe_comp, Function.comp_apply,
+    ContinuousLinearMap.coe_restrictScalars', ContinuousLinearMap.toSpanSingleton_apply,
+    smul_eq_mul]
+  congr 1
+  rcases k with _ | k
+  · simp
+  · rw [Nat.add_sub_cancel, pow_succ]
+    ring
+
+/-- **Fourier modes are eigenfunctions of the Laplacian of the circle.** For a real-linear form
+`L` on `ℂ`, `Δ (L (z ^ k)) = -k² L (z ^ k)`. Taking for `L` the real and imaginary parts, in the
+angle `z = e^(ix)` this is `Δ cos (kx) = -k² cos (kx)` and `Δ sin (kx) = -k² sin (kx)`
+(with `L` equal to `Complex.reCLM` and `Complex.imCLM`). These are the spherical harmonics of
+degree `k` of the circle, here computed on the unit sphere of `ℂ` from `Δ = ∂ₓ²`; the round
+spheres of `EuclideanSpace ℝ σ` are treated in general by
+`TauCeti.laplaceBeltrami_harmonicSphereRestriction`. -/
+theorem laplaceBeltrami_clm_pow_coe_circle (L : ℂ →L[ℝ] ℝ) (k : ℕ) (z : sphere (0 : ℂ) 1) :
+    laplaceBeltrami (𝓡 1) (fun q : sphere (0 : ℂ) 1 ↦ L ((q : ℂ) ^ k)) z =
+      -(k ^ 2 : ℝ) * L ((z : ℂ) ^ k) := by
+  -- `∂ₓ (L (z ^ k)) = L' (z ^ k)` for the real-linear form `L' = L ∘ (i k ·)`.
+  set L' : ℂ →L[ℝ] ℝ := L.comp (ContinuousLinearMap.mul ℝ ℂ (Complex.I * k))
+  have hd : (fun y ↦ mvfderiv (𝓡 1) (fun q : sphere (0 : ℂ) 1 ↦ L ((q : ℂ) ^ k)) y
+      (circleRotationField y)) = fun q : sphere (0 : ℂ) 1 ↦ L' ((q : ℂ) ^ k) :=
+    funext fun y ↦ mvfderiv_clm_pow_coe_circleRotationField L k y
+  have hL' : MDifferentiableAt (𝓡 1) 𝓘(ℝ) (fun q : sphere (0 : ℂ) 1 ↦ L' ((q : ℂ) ^ k)) z :=
+    (contMDiff_clm_pow_coe_circle L' k).mdifferentiableAt (by simp)
+  rw [laplaceBeltrami_eq_mvfderiv_circleRotationField_add _ z (hd ▸ hL'),
+    divergence_circleRotationField, mul_zero, add_zero, hd,
+    mvfderiv_clm_pow_coe_circleRotationField]
+  have h : Complex.I * k * (Complex.I * k * (z : ℂ) ^ k) = (-(k ^ 2 : ℝ)) • (z : ℂ) ^ k := by
+    rw [Complex.real_smul]
+    push_cast
+    linear_combination (k : ℂ) ^ 2 * (z : ℂ) ^ k * Complex.I_sq
+  simp only [L', ContinuousLinearMap.coe_comp, Function.comp_apply,
+    ContinuousLinearMap.mul_apply', h, map_smul, smul_eq_mul]
 
 end TauCeti

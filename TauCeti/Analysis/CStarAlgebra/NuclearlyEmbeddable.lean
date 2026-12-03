@@ -66,14 +66,14 @@ class IsNuclearlyEmbeddable : Prop where
   exists_injective_isNuclearContraction :
     ∃ (H : Type u) (_ : NormedAddCommGroup H) (_ : InnerProductSpace ℂ H) (_ : CompleteSpace H)
       (π : A →⋆ₙₐ[ℂ] (H →L[ℂ] H)), Function.Injective π ∧
-        (toCompletelyPositiveLinearMap π).IsNuclearContraction
+        (CompletelyPositiveMap.ofClass π).IsNuclearContraction
 
 variable {A}
 
 /-- A faithful representation that is a nuclear contraction makes `A` nuclearly embeddable. -/
 theorem IsNuclearlyEmbeddable.of_isNuclearContraction {H : Type u} [NormedAddCommGroup H]
     [InnerProductSpace ℂ H] [CompleteSpace H] (π : A →⋆ₙₐ[ℂ] (H →L[ℂ] H))
-    (hπ : Function.Injective π) (h : (toCompletelyPositiveLinearMap π).IsNuclearContraction) :
+    (hπ : Function.Injective π) (h : (CompletelyPositiveMap.ofClass π).IsNuclearContraction) :
     IsNuclearlyEmbeddable A :=
   ⟨⟨H, _, _, _, π, hπ, h⟩⟩
 
@@ -87,7 +87,7 @@ theorem IsNuclearlyEmbeddable.of_injective [IsNuclearlyEmbeddable B] (ι : A →
     IsNuclearlyEmbeddable.exists_injective_isNuclearContraction (A := B)
   refine .of_isNuclearContraction (π.comp ι) (hπ.comp hι) ?_
   rw [toCompletelyPositiveLinearMap_comp]
-  exact h.comp_right (toCompletelyPositiveLinearMap ι) (NonUnitalStarAlgHom.norm_apply_le ι)
+  exact h.comp_right (CompletelyPositiveMap.ofClass ι) (NonUnitalStarAlgHom.norm_apply_le ι)
 
 /-- Nuclear embeddability is invariant under star isomorphism. -/
 theorem IsNuclearlyEmbeddable.of_starAlgEquiv [IsNuclearlyEmbeddable B] (e : A ≃⋆ₐ[ℂ] B) :
@@ -100,6 +100,6 @@ instance (priority := 100) IsNuclear.isNuclearlyEmbeddable [IsNuclear A] :
   obtain ⟨H, _, _, _, π, hπ, -⟩ := exists_faithful_nondegenerate_representation A
   refine .of_isNuclearContraction π hπ ?_
   simpa using (IsNuclear.isNuclearContraction_id (A := A)).comp_left
-    (toCompletelyPositiveLinearMap π) (NonUnitalStarAlgHom.norm_apply_le π)
+    (CompletelyPositiveMap.ofClass π) (NonUnitalStarAlgHom.norm_apply_le π)
 
 end TauCeti.CStarAlgebra
