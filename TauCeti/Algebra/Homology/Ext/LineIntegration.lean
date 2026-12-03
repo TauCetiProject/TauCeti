@@ -27,9 +27,11 @@ every class decomposes uniquely as `Φ(a) + Φ(b) · η`; extracting `b` defines
 ## Main results
 
 * `lineMap_apply`, `comp_lineMap`: evaluation and Yoneda-precomposition naturality of `lineMap`.
+* `lineEquiv_apply`, `lineEquiv_symm_apply`: characterization of `lineEquiv` and its inverse.
 * `map_lineBaseCoeff_add_comp_lineIntegrate`: `Φ(lineBaseCoeff h x) + Φ(lineIntegrate h x) · η = x`.
 * `lineIntegrate_add_comp`, `lineBaseCoeff_add_comp`, `lineIntegrate_map`,
-  `lineIntegrate_comp_right`: evaluation on base and `η`-classes.
+  `lineIntegrate_comp_right`, `lineBaseCoeff_map`, `lineBaseCoeff_comp_right`: evaluation on base
+  and `η`-classes.
 * `lineIntegrate_comp_add_map`, `lineBaseCoeff_comp_add_map`: formulas for `Φ(y) · (η + Φ(ξ))`.
 * `lineIntegrate_naturality`, `lineBaseCoeff_naturality`, `lineIntegrate_comp_left`: naturality
   under maps intertwining `lineMap` and under Yoneda precomposition.
@@ -82,6 +84,12 @@ noncomputable def lineEquiv (h : Function.Bijective (lineMap Φ η S)) :
     TotalExt.{w} S M × TotalExt.{w} S M ≃+ TotalExt.{w'} (Φ.obj S) (Φ.obj M) :=
   AddEquiv.ofBijective (lineMap Φ η S) h
 
+@[simp]
+theorem lineEquiv_apply (h : Function.Bijective (lineMap Φ η S))
+    (p : TotalExt.{w} S M × TotalExt.{w} S M) :
+    lineEquiv h p = lineMap Φ η S p := by
+  simp [lineEquiv]
+
 /-- Integration along a line: the additive map sending `Φ(a) + Φ(b) · η` to `b`. -/
 noncomputable def lineIntegrate (h : Function.Bijective (lineMap Φ η S)) :
     TotalExt.{w'} (Φ.obj S) (Φ.obj M) →+ TotalExt.{w} S M :=
@@ -92,26 +100,29 @@ noncomputable def lineBaseCoeff (h : Function.Bijective (lineMap Φ η S)) :
     TotalExt.{w'} (Φ.obj S) (Φ.obj M) →+ TotalExt.{w} S M :=
   (AddMonoidHom.fst _ _).comp (lineEquiv h).symm.toAddMonoidHom
 
+@[simp]
+theorem lineEquiv_symm_apply (h : Function.Bijective (lineMap Φ η S))
+    (x : TotalExt.{w'} (Φ.obj S) (Φ.obj M)) :
+    (lineEquiv h).symm x = (lineBaseCoeff h x, lineIntegrate h x) := by
+  simp [lineBaseCoeff, lineIntegrate]
+
 /-- Every class `x` decomposes as `Φ(lineBaseCoeff h x) + Φ(lineIntegrate h x) · η`. -/
 theorem map_lineBaseCoeff_add_comp_lineIntegrate (h : Function.Bijective (lineMap Φ η S))
     (x : TotalExt.{w'} (Φ.obj S) (Φ.obj M)) :
     map Φ (lineBaseCoeff h x) + comp (map Φ (lineIntegrate h x)) η = x := by
-  simpa only [lineBaseCoeff, lineIntegrate, AddMonoidHom.coe_comp, Function.comp_apply,
-    AddMonoidHom.coe_fst, AddMonoidHom.coe_snd, AddEquiv.coe_toAddMonoidHom, ← lineMap_apply,
-    lineEquiv, AddEquiv.ofBijective_apply] using (lineEquiv h).apply_symm_apply x
+  simpa only [lineEquiv_apply, lineEquiv_symm_apply, lineMap_apply] using
+    (lineEquiv h).apply_symm_apply x
 
 @[simp]
 theorem lineIntegrate_add_comp (h : Function.Bijective (lineMap Φ η S)) (a b : TotalExt.{w} S M) :
     lineIntegrate h (map Φ a + comp (map Φ b) η) = b := by
-  simpa only [lineIntegrate, AddMonoidHom.coe_comp, Function.comp_apply, AddMonoidHom.coe_snd,
-    AddEquiv.coe_toAddMonoidHom, lineEquiv, AddEquiv.ofBijective_apply, lineMap_apply] using
+  simpa only [lineEquiv_apply, lineEquiv_symm_apply, lineMap_apply] using
     congrArg _root_.Prod.snd ((lineEquiv h).symm_apply_apply (a, b))
 
 @[simp]
 theorem lineBaseCoeff_add_comp (h : Function.Bijective (lineMap Φ η S)) (a b : TotalExt.{w} S M) :
     lineBaseCoeff h (map Φ a + comp (map Φ b) η) = a := by
-  simpa only [lineBaseCoeff, AddMonoidHom.coe_comp, Function.comp_apply, AddMonoidHom.coe_fst,
-    AddEquiv.coe_toAddMonoidHom, lineEquiv, AddEquiv.ofBijective_apply, lineMap_apply] using
+  simpa only [lineEquiv_apply, lineEquiv_symm_apply, lineMap_apply] using
     congrArg _root_.Prod.fst ((lineEquiv h).symm_apply_apply (a, b))
 
 @[simp]
@@ -123,6 +134,16 @@ theorem lineIntegrate_map (h : Function.Bijective (lineMap Φ η S)) (a : TotalE
 theorem lineIntegrate_comp_right (h : Function.Bijective (lineMap Φ η S)) (b : TotalExt.{w} S M) :
     lineIntegrate h (comp (map Φ b) η) = b := by
   simpa only [map_zero, zero_add] using lineIntegrate_add_comp h 0 b
+
+@[simp]
+theorem lineBaseCoeff_map (h : Function.Bijective (lineMap Φ η S)) (a : TotalExt.{w} S M) :
+    lineBaseCoeff h (map Φ a) = a := by
+  simpa only [map_zero, AddMonoidHom.zero_apply, add_zero] using lineBaseCoeff_add_comp h a 0
+
+@[simp]
+theorem lineBaseCoeff_comp_right (h : Function.Bijective (lineMap Φ η S)) (b : TotalExt.{w} S M) :
+    lineBaseCoeff h (comp (map Φ b) η) = 0 := by
+  simpa only [map_zero, zero_add] using lineBaseCoeff_add_comp h 0 b
 
 /-- The integral of `Φ(y) · (η + Φ(ξ))` is `y`, for any base classes `y` and `ξ`. -/
 theorem lineIntegrate_comp_add_map (h : Function.Bijective (lineMap Φ η S))
