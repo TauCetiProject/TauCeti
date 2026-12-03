@@ -494,7 +494,7 @@ def cubicalChainModuleLeftPhantomEquiv :
     cubicalChainModule Y H R ≃ₗ[normalizedCubicalChainAlgebra G R] cubicalChainModule Y H' R :=
   { cubicalChainModulePhantomEquiv Y H H' R with
     map_smul' a x := by
-      rw [LinearMap.toFun_eq_coe, LinearEquiv.coe_coe, cubicalChainModulePhantomEquiv_apply,
+      rw [LinearMap.toFun_eq_coe, LinearEquiv.coe_toLinearMap, cubicalChainModulePhantomEquiv_apply,
         cubicalChainModulePhantomEquiv_apply]
       exact cubicalChainModuleLinearMap_smul (ContinuousMap.id Y) (fun _ _ ↦ rfl) a x }
 
@@ -582,7 +582,7 @@ theorem cubicalChainModuleToAlgebra_mem (φ : C(Y, G)) {i : ℤ} {x : cubicalCha
 theorem cubicalChainModuleToAlgebra_differential (φ : C(Y, G)) (x : cubicalChainModule Y H R) :
     cubicalChainModuleToAlgebra R φ (cubicalChainModuleDifferential Y H R x) =
       cubicalChainDifferential G R (cubicalChainModuleToAlgebra R φ x) := by
-  simp only [cubicalChainModuleToAlgebra, LinearMap.comp_apply, LinearEquiv.coe_coe,
+  simp only [cubicalChainModuleToAlgebra, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     cubicalChainModuleEquiv_differential, cubicalChainDifferential_cubicalChainSumMap]
 
 /-- **A map commuting with the left actions pushes chains forward linearly for the chains of `G`

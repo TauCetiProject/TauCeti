@@ -360,10 +360,10 @@ complexes from any resolution `ι : Z[0] ⟶ K` of `Z` to an injective resolutio
 injective. -/
 def descOfQuasiIso : K ⟶ I.cocomplex :=
   mkHom _ _ (descOfQuasiIsoFZero f I ι) (descOfQuasiIsoFOne f I ι)
-    (d_descOfQuasiIsoFOne f I ι).symm fun n ⟨_, g', w⟩ ↦
+    (d_descOfQuasiIsoFOne f I ι) fun n ⟨_, g', w⟩ ↦
       ⟨(exact_succ_of_quasiIsoAt ι n).descToInjective (g' ≫ I.cocomplex.d (n + 1) (n + 2))
-          (by simp [← reassoc_of% w]),
-        ((exact_succ_of_quasiIsoAt ι n).comp_descToInjective _ _).symm⟩
+          (by simp [reassoc_of% w]),
+        (exact_succ_of_quasiIsoAt ι n).comp_descToInjective _ _⟩
 
 /-- The lift `descOfQuasiIso f I ι` is compatible with `f` and the two resolutions. -/
 @[reassoc (attr := simp)]

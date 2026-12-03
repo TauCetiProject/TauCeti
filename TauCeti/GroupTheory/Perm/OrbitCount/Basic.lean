@@ -410,7 +410,7 @@ theorem orbitCount_le_card_orbitRelQuotient [Finite α] {π : Equiv.Perm α}
       exact (hH g g.property b).symm
   have hf : Function.Surjective f := by
     intro q
-    induction q using Quotient.inductionOn'
+    induction q using Quotient.inductionOn
     exact ⟨Quotient.mk'' _, rfl⟩
   rw [orbitCount_def]
   exact Nat.card_le_card_of_surjective f hf

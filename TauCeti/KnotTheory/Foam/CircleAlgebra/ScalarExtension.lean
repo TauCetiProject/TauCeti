@@ -44,7 +44,7 @@ def schurBasis :
     Module.Basis (Set.Iic (YoungDiagram.rect a (N - a))) S
       (Specialization a (fun i : Fin N ↦ algebraMap (MvPolynomial (Fin N) R) S (X i))) :=
   ((CircleAlgebra.schurBasis R N a ha).baseChange S).map
-    (baseChangeEquiv (R := R) (S := S) (a := a)).toLinearEquiv
+    (baseChangeSLinearEquiv (R := R) (S := S) (a := a))
 
 /-- Scalar extension retains the specified Schur classes themselves as basis vectors. -/
 @[simp] theorem schurBasis_apply (μ : Set.Iic (YoungDiagram.rect a (N - a))) :

@@ -62,7 +62,7 @@ omit [DecidableEq A] [∀ α, Finite (Γ α)] [∀ I, T2Space (T I)] in
 /-- An element of `Γ_I` fixing `x` sends no other point of `X_I` to `x`, so it induces a map of
 the local homology of `X_I` at `x` to itself. -/
 theorem act_preimage_singleton_subset {I : Finset A} {g : (α : I) → Γ α} {x : T I}
-    (hg : act I g x = x) : ⇑(act I g : C(T I, T I)) ⁻¹' {x} ⊆ {x} :=
+    (hg : act I g x = x) : ⇑(act I g).toContinuousMap ⁻¹' {x} ⊆ {x} :=
   fun _ hy ↦ (act I g).injective (hy.trans hg.symm)
 
 /-- An implicit atlas is **locally orientable** (Pardon, Definition 4.1.2) when at every regular
@@ -76,7 +76,7 @@ def IsLocallyOrientable (𝒜 : ImplicitAtlas Γ E ρ T act X d) : Prop :=
   ∀ (I : Finset A) (x : T I), x ∈ 𝒜.regLocus I → x ∈ kuranishiZeroSet 𝒜.kuranishi ∅ I →
     ∀ (g : (α : I) → Γ α) (hg : act I g x = x) (n : ℕ),
       (n : ℤ) = d + ∑ α ∈ I, (Module.finrank ℝ (E α) : ℤ) →
-      localHomologyMap (ModuleCat.of ℤ (ULift.{w} ℤ)) (act I g : C(T I, T I))
+      localHomologyMap (ModuleCat.of ℤ (ULift.{w} ℤ)) (act I g).toContinuousMap
           (act_preimage_singleton_subset hg) n =
         (SignType.sign (LinearMap.det (Representation.externalPi (fun α : I ↦ ρ α) g)) : ℤ) •
           𝟙 _
@@ -87,7 +87,7 @@ theorem isLocallyOrientable_iff {𝒜 : ImplicitAtlas Γ E ρ T act X d} :
       ∀ (I : Finset A) (x : T I), x ∈ 𝒜.regLocus I → x ∈ kuranishiZeroSet 𝒜.kuranishi ∅ I →
         ∀ (g : (α : I) → Γ α) (hg : act I g x = x) (n : ℕ),
           (n : ℤ) = d + ∑ α ∈ I, (Module.finrank ℝ (E α) : ℤ) →
-          localHomologyMap (ModuleCat.of ℤ (ULift.{w} ℤ)) (act I g : C(T I, T I))
+          localHomologyMap (ModuleCat.of ℤ (ULift.{w} ℤ)) (act I g).toContinuousMap
               (act_preimage_singleton_subset hg) n =
             (SignType.sign (LinearMap.det (Representation.externalPi (fun α : I ↦ ρ α) g)) :
               ℤ) • 𝟙 _ :=
@@ -100,7 +100,7 @@ theorem IsLocallyOrientable.localHomologyMap_eq {𝒜 : ImplicitAtlas Γ E ρ T 
     (h : 𝒜.IsLocallyOrientable) {I : Finset A} {x : T I} (hx : x ∈ 𝒜.regLocus I)
     (hx₀ : x ∈ kuranishiZeroSet 𝒜.kuranishi ∅ I) {g : (α : I) → Γ α} (hg : act I g x = x)
     {n : ℕ} (hn : (n : ℤ) = d + ∑ α ∈ I, (Module.finrank ℝ (E α) : ℤ)) :
-    localHomologyMap (ModuleCat.of ℤ (ULift.{w} ℤ)) (act I g : C(T I, T I))
+    localHomologyMap (ModuleCat.of ℤ (ULift.{w} ℤ)) (act I g).toContinuousMap
         (act_preimage_singleton_subset hg) n =
       (SignType.sign (LinearMap.det (Representation.externalPi (fun α : I ↦ ρ α) g)) : ℤ) •
         𝟙 _ :=
@@ -114,7 +114,7 @@ theorem isLocallyOrientable_of_forall_eq_one {𝒜 : ImplicitAtlas Γ E ρ T act
     𝒜.IsLocallyOrientable := by
   refine isLocallyOrientable_iff.2 fun I x hx hx₀ g hg n _ ↦ ?_
   obtain rfl := h I x hx hx₀ g hg
-  have hid : (act I 1 : C(T I, T I)) = ContinuousMap.id (T I) := by
+  have hid : (act I 1).toContinuousMap = ContinuousMap.id (T I) := by
     ext
     simp
   rw [map_one (Representation.externalPi fun α : I ↦ ρ α), map_one LinearMap.det, sign_one,

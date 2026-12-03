@@ -440,13 +440,8 @@ variable {α β : Type*} [LinearOrder α] [Fintype α] [LinearOrder β] [Fintype
 algebras, sending the basis element of `φ` to that of `φ.map e`. -/
 def mapAlgEquiv (e : α ≃o β) : StrandsAlgebra R α ≃ₐ[R] StrandsAlgebra R β :=
   AlgEquiv.ofLinearEquiv ((basis R α).equiv (basis R β) (StrandDiagram.mapEquiv e))
-    (by
-      rw [← sum_idem, ← sum_idem, map_sum]
-      simp only [idem_def, ← basis_apply, Module.Basis.equiv_apply, StrandDiagram.mapEquiv_apply,
-        StrandDiagram.map_idOn, ← Equiv.finsetCongr_apply]
-      exact Equiv.sum_comp (e.toEquiv.finsetCongr) fun t ↦ basis R β (StrandDiagram.idOn t))
     (map_mul_of_basis _ fun φ ψ ↦ by
-      simp only [LinearEquiv.coe_coe, ← basis_apply, Module.Basis.equiv_apply,
+      simp only [LinearEquiv.coe_toLinearMap, ← basis_apply, Module.Basis.equiv_apply,
         StrandDiagram.mapEquiv_apply]
       simp only [basis_apply, of_mul_of, StrandDiagram.composable_map_iff,
         ← StrandDiagram.map_trans]
@@ -495,14 +490,8 @@ order `αᵒᵈ`, sending the basis element of `φ` to that of `φ.reverse`. -/
 def reverseAlgEquiv : StrandsAlgebra R α ≃ₐ[R] (StrandsAlgebra R αᵒᵈ)ᵐᵒᵖ :=
   AlgEquiv.ofLinearEquiv
     (((basis R α).equiv (basis R αᵒᵈ) StrandDiagram.reverseEquiv).trans (opLinearEquiv R))
-    (by
-      rw [← sum_idem, map_sum, ← op_one, ← sum_idem, op_sum]
-      simp only [idem_def, LinearEquiv.trans_apply, ← basis_apply, Module.Basis.equiv_apply,
-        StrandDiagram.reverseEquiv_apply, StrandDiagram.reverse_idOn, coe_opLinearEquiv,
-        ← Equiv.finsetCongr_apply]
-      exact Equiv.sum_comp (toDual.finsetCongr) fun t ↦ op (basis R αᵒᵈ (StrandDiagram.idOn t)))
     (map_mul_of_basis _ fun φ ψ ↦ by
-      simp only [LinearEquiv.coe_coe, LinearEquiv.trans_apply, ← basis_apply,
+      simp only [LinearEquiv.coe_toLinearMap, LinearEquiv.trans_apply, ← basis_apply,
         Module.Basis.equiv_apply, StrandDiagram.reverseEquiv_apply, coe_opLinearEquiv, ← op_mul]
       simp only [basis_apply, of_mul_of, StrandDiagram.composable_reverse_iff,
         ← StrandDiagram.reverse_trans]
@@ -911,7 +900,8 @@ theorem unop_reverseAlgEquiv_mem_gradedPart_iff {g : StrandGradingGroup α}
     (reverseAlgEquiv x).unop ∈ gradedPart R (StrandGradingGroup.reverse g).unop ↔
       x ∈ gradedPart R g := by
   rw [gradedPart_eq_gradedPartBy, gradedPart_eq_gradedPartBy]
-  exact mem_gradedPartBy_iff_of_basis (reverseAlgEquiv.toLinearEquiv.trans (opLinearEquiv R).symm)
+  exact mem_gradedPartBy_iff_of_basis
+    ((reverseAlgEquiv (R := R) (α := α)).toLinearEquiv.trans (opLinearEquiv R).symm)
     reverseEquiv (unop_injective.comp StrandGradingGroup.reverse.injective)
     (fun φ ↦ by simp) grading_reverse
 

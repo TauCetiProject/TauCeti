@@ -11,6 +11,7 @@ public import TauCeti.Analysis.Distribution.SmulLeft
 public import TauCeti.Analysis.Distribution.Support
 public import TauCeti.Analysis.Distribution.TestFunction.Homotopy
 import TauCeti.Analysis.Calculus.ContDiff.Bounds
+import TauCeti.Analysis.Calculus.ContDiff.Compact
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 
 /-!
@@ -188,7 +189,7 @@ section Homotopy
 
 /-! ### The homotopy formula for currents with compact support -/
 
-variable [CompleteSpace F] {H : E × ℝ → E'}
+variable {H : E × ℝ → E'}
   {hH : ∀ p ∈ (Ω : Set E) ×ˢ Icc (0 : ℝ) 1, ContDiffAt ℝ (⊤ : ℕ∞) H p}
 
 /-- **Independence of the cutoff for homotopy currents**: the current
@@ -215,7 +216,7 @@ theorem comp_cutoffHomotopyPullbackCLM_eq_comp_homotopyPullbackCLM
   have hxΩ : x ∈ Ω := χ.tsupport_subset (subset_tsupport _ (by simp [hx]))
   simp [hx, hxΩ]
 
-variable [IsTopologicalAddGroup G]
+variable [CompleteSpace F] [IsTopologicalAddGroup G]
 
 /-- **The homotopy formula for currents with compact support**: if `χ` is equal to one near the
 support of a current `T` on test `(k + 1)`-forms, then
@@ -344,7 +345,7 @@ theorem mass_comp_cutoffPullbackCLM_le_of_forall_mem_dsupport
 
 section Homotopy
 
-variable [CompleteSpace F] {H : E × ℝ → E'}
+variable {H : E × ℝ → E'}
   {hH : ∀ p ∈ (Ω : Set E) ×ˢ Icc (0 : ℝ) 1, ContDiffAt ℝ (⊤ : ℕ∞) H p}
 
 /-- **The support of a homotopy current**: the support of `T ∘ K_χ`, where `K_χ` is the homotopy
@@ -386,6 +387,8 @@ theorem mass_comp_cutoffHomotopyPullbackCLM_le [NormedAddCommGroup V] [NormedSpa
   · rw [cutoffHomotopyPullbackCLM_apply, image_eq_zero_of_notMem_tsupport hx, zero_smul,
       norm_zero]
     positivity
+
+variable [CompleteSpace F]
 
 /-- The homotopy current `T ∘ K_χ` of a normal current `T` whose support lies in the interior of
 `{χ = 1}` is normal. -/
