@@ -172,6 +172,15 @@ private theorem productPointFamily_map (f : A →ₐ[R] B)
   rw [toSchemeHom_productPointFamily, toSchemeHom_map, toSchemeHom_productPointFamily,
     ← Category.assoc, ← AlgHom.toRingHom_eq_coe, h]
 
+/-- **Naturality.** Precomposition by an affine algebra map base changes each Grassmannian point
+of an affine point of the ambient product. -/
+theorem flagGrassmannianProductHomEquiv_apply_of_comp (f : A →ₐ[R] B)
+    {g : Over.mk (Spec.map (CommRingCat.ofHom (algebraMap R A))) ⟶ flagGrassmannianProduct R M q}
+    {g' : Over.mk (Spec.map (CommRingCat.ofHom (algebraMap R B))) ⟶ flagGrassmannianProduct R M q}
+    (h : Spec.map (CommRingCat.ofHom (f : A →+* B)) ≫ g.left = g'.left) (i : Fin n) :
+    flagGrassmannianProductHomEquiv g' i = map f (flagGrassmannianProductHomEquiv g i) :=
+  productPointFamily_map f h i
+
 private noncomputable def flagPointIdeal
     (g : affineOver (R := R) A ⟶ flagGrassmannianProduct R M q) : Ideal A :=
   ⨆ (i : Fin n) (j : Fin n) (_ : i < j),
@@ -377,16 +386,20 @@ instance isIso_flagScheme_hom_empty (q : Fin 0 → ℕ) : IsIso (flagScheme R M 
   rw [← Over.w (flagSchemeι R M q), ← he]
   infer_instance
 
-/-- For a single rank, the flag scheme is isomorphic to its Grassmannian via the
+/-- For a single rank, the ambient product is isomorphic to its Grassmannian via the
 projection. -/
-instance isIso_flagSchemeπ_singleton (q : Fin 1 → ℕ) : IsIso (flagSchemeπ R M q 0) := by
+instance isIso_flagGrassmannianProductπ_singleton (q : Fin 1 → ℕ) :
+    IsIso (flagGrassmannianProductπ R M q 0) := by
   let e := productUniqueIso (flagFactors R M q)
   have he : e.hom.left = flagGrassmannianProductπ R M q 0 :=
     congrArg Over.Hom.left (productUniqueIso_hom (flagFactors R M q))
   have he' : IsIso e.hom.left := (Over.forget _).map_isIso e.hom
+  exact he ▸ he'
+
+/-- For a single rank, the flag scheme is isomorphic to its Grassmannian via the
+projection. -/
+instance isIso_flagSchemeπ_singleton (q : Fin 1 → ℕ) : IsIso (flagSchemeπ R M q 0) := by
   have hι : IsIso (flagSchemeι R M q).left := isIso_flagSchemeι_left
-  have hc : IsIso ((flagSchemeι R M q).left ≫ flagGrassmannianProductπ R M q 0) :=
-    he ▸ IsIso.comp_isIso' hι he'
-  exact hc
+  exact IsIso.comp_isIso' hι inferInstance
 
 end TauCeti.AlgebraicGeometry
