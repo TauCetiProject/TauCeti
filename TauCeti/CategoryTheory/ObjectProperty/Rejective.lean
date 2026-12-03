@@ -45,7 +45,7 @@ structure IsLeftRejective (P : ObjectProperty C) : Prop where
     ∀ M, Epi (adj.unit.app M)
 
 /-- Right rejectivity is equivalent to the existence of monic right approximations. -/
-theorem rightRejective_iff_monicRightApproximations (P : ObjectProperty C) :
+theorem isRightRejective_iff_forall_exists_isRightApproximation_and_mono (P : ObjectProperty C) :
     P.IsRightRejective ↔ ∀ M : C, ∃ (X : C) (f : X ⟶ M), P.IsRightApproximation f ∧ Mono f := by
   constructor
   · intro hP M
@@ -74,33 +74,59 @@ theorem rightRejective_iff_monicRightApproximations (P : ObjectProperty C) :
       have := hmono M
       apply hom_ext P
       apply (cancel_mono (f M)).mp
-      rw [fac, FullSubcategory.comp_hom, Category.assoc, fac, ι_map]
+      simp [fac]
     have counit_eq (M : C) : (Adjunction.adjunctionOfEquivRight e he).counit.app M = f M :=
       (Adjunction.adjunctionOfEquivRight_counit_app e he M).trans (Category.id_comp _)
     exact ⟨⟨_, Adjunction.adjunctionOfEquivRight e he, fun M ↦ (counit_eq M).symm ▸ hmono M⟩⟩
 
-/-- Opposite full subcategories interchange right and left rejectivity. -/
+@[to_dual epi_comp_unit_app_of_equivalence]
+private theorem mono_comp_counit_app_of_equivalence
+    {A B D : Type*} [Category* A] [Category* B] [Category* D]
+    (e : A ≌ B) {L : B ⥤ D} {R : D ⥤ B} (adj : L ⊣ R) (M : D)
+    [Mono (adj.counit.app M)] : Mono ((e.toAdjunction.comp adj).counit.app M) := by
+  rw [Adjunction.comp_counit_app, Equivalence.toAdjunction_counit]
+  exact mono_comp (L.mapIso (e.counitIso.app _)).hom _
+
+/-- The opposite full subcategory is right rejective exactly when the original is left rejective. -/
 @[simp]
 theorem isRightRejective_op_iff (P : ObjectProperty C) :
     P.op.IsRightRejective ↔ P.IsLeftRejective := by
-  -- The unit and counit of `P.opEquivalence` are identities, so the transported components
-  -- are the opposite morphisms of the original components.
   constructor
   · intro hP
     obtain ⟨r, adj, h⟩ := hP.exists_rightAdjoint
     let a : P.ι.op ⊣ r ⋙ P.opEquivalence.functor := P.opEquivalence.symm.toAdjunction.comp adj
     refine ⟨⟨_, a.unop, fun M ↦ ?_⟩⟩
-    simpa [a, Equivalence.counit, opEquivalence] using h (Opposite.op M)
+    have := h (Opposite.op M)
+    exact (unop_epi_iff _).mpr (mono_comp_counit_app_of_equivalence P.opEquivalence.symm adj _)
   · intro hP
     obtain ⟨l, adj, h⟩ := hP.exists_leftAdjoint
     let a : P.op.ι ⊣ l.op ⋙ P.opEquivalence.inverse := P.opEquivalence.toAdjunction.comp adj.op
     refine ⟨⟨_, a, fun M ↦ ?_⟩⟩
-    simpa [a, Equivalence.counit, opEquivalence] using h M.unop
+    have : Mono (adj.op.counit.app M) := by simpa using h M.unop
+    exact mono_comp_counit_app_of_equivalence P.opEquivalence adj.op M
+
+/-- The opposite full subcategory is left rejective exactly when the original is right rejective. -/
+@[simp]
+theorem isLeftRejective_op_iff (P : ObjectProperty C) :
+    P.op.IsLeftRejective ↔ P.IsRightRejective := by
+  constructor
+  · intro hP
+    obtain ⟨l, adj, h⟩ := hP.exists_leftAdjoint
+    let a : l ⋙ P.opEquivalence.functor ⊣ P.ι.op := adj.comp P.opEquivalence.toAdjunction
+    refine ⟨⟨_, a.unop, fun M ↦ ?_⟩⟩
+    have := h (Opposite.op M)
+    exact (unop_mono_iff _).mpr (epi_comp_unit_app_of_equivalence P.opEquivalence.symm adj _)
+  · intro hP
+    obtain ⟨r, adj, h⟩ := hP.exists_rightAdjoint
+    let a : r.op ⋙ P.opEquivalence.inverse ⊣ P.op.ι := adj.op.comp P.opEquivalence.symm.toAdjunction
+    refine ⟨⟨_, a, fun M ↦ ?_⟩⟩
+    have : Epi (adj.op.unit.app M) := by simpa using h M.unop
+    exact epi_comp_unit_app_of_equivalence P.opEquivalence adj.op M
 
 /-- Left rejectivity is equivalent to the existence of epic left approximations. -/
-theorem leftRejective_iff_epicLeftApproximations (P : ObjectProperty C) :
+theorem isLeftRejective_iff_forall_exists_isLeftApproximation_and_epi (P : ObjectProperty C) :
     P.IsLeftRejective ↔ ∀ M : C, ∃ (X : C) (f : M ⟶ X), P.IsLeftApproximation f ∧ Epi f := by
-  rw [← isRightRejective_op_iff, rightRejective_iff_monicRightApproximations]
+  rw [← isRightRejective_op_iff, isRightRejective_iff_forall_exists_isRightApproximation_and_mono]
   constructor
   · intro h M
     obtain ⟨X, f, hf, hmono⟩ := h (Opposite.op M)
