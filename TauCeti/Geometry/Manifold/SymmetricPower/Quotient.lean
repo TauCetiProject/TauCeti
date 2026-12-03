@@ -8,8 +8,17 @@ module
 public import Mathlib.Geometry.Manifold.LocalDiffeomorph
 public import TauCeti.Geometry.Manifold.IsManifold.Pi
 public import TauCeti.Geometry.Manifold.SymmetricPower.Manifold
+public import TauCeti.Topology.Sym.Incidence
 import TauCeti.Geometry.Manifold.ChartedSpace
+import TauCeti.Geometry.Manifold.Complex.Analytic
 import TauCeti.Geometry.Manifold.Complex.InverseFunction
+import TauCeti.Geometry.Manifold.ContMDiff.RestrictScalars
+import TauCeti.Geometry.Manifold.ContMDiff.Subtype
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
+import TauCeti.Geometry.Manifold.MFDeriv.RestrictScalars
+import TauCeti.Geometry.Manifold.ModelWithCorners.RestrictScalars.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
 import TauCeti.Topology.Sym.Basic
 import TauCeti.Topology.Constructions.Pi
 
@@ -49,6 +58,16 @@ the projections, down to the part of `Sym α n` away from the diagonal. That par
 `T_α = α₁ × ⋯ × α_g` of a Heegaard diagram, whose points are tuples of points on pairwise disjoint
 curves.
 
+Over `ℝ`, the quotient map is smooth with bijective differential at the tuples of distinct points
+(`Sym.contMDiffOn_ofFn_real`, `Sym.bijective_mfderiv_ofFn_real`); the symmetric power is a
+smooth real manifold (`TauCeti.isManifold_symChartedSpace_real`, in
+`TauCeti/Geometry/Manifold/SymmetricPower/Manifold.lean`). Its restriction
+`TauCeti.ofFnNodup` from the open set `TauCeti.injectiveTupleOpens α n` of tuples of distinct
+points to the open set `TauCeti.nodupSymOpens α n` of unordered tuples without repeated points
+(both defined with the topology, in `TauCeti/Topology/Constructions/Pi.lean` and
+`TauCeti/Topology/Sym/Incidence.lean`) is a smooth local diffeomorphism of the underlying real
+manifolds (`TauCeti.isLocalDiffeomorph_ofFnNodup`).
+
 ## Main results
 
 * `Sym.contMDiffAt_ofFn`, `Sym.contMDiffOn_ofFn`: the quotient map is holomorphic, of every
@@ -58,6 +77,11 @@ curves.
   the tuples of distinct points.
 * `Sym.injective_of_isLocalDiffeomorphAt_ofFn`, `Sym.isLocalDiffeomorphAt_ofFn_iff`: it is a local
   biholomorphism at a tuple exactly when the points of the tuple are distinct.
+* `Sym.contMDiffOn_ofFn_real`, `Sym.bijective_mfderiv_ofFn_real`: the same smoothness and
+  bijectivity over `ℝ`.
+* `TauCeti.isLocalDiffeomorph_ofFnNodup`: the quotient map `TauCeti.ofFnNodup` from tuples of
+  distinct points to unordered tuples without repeated points is a smooth local diffeomorphism of
+  the underlying real manifolds.
 
 ## References
 
@@ -185,6 +209,33 @@ theorem isLocalDiffeomorphOn_ofFn (k : ℕ∞ω) :
   let := symChartedSpace (K := ℂ) (α := α) (n := n)
   exact fun p => isLocalDiffeomorphAt_ofFn p.property k
 
+/-- The quotient map `Sym.ofFn` is smooth, for the underlying real manifolds, on the tuples of
+distinct points. -/
+theorem contMDiffOn_ofFn_real :
+    letI := symChartedSpace (K := ℂ) (α := α) (n := n)
+    ContMDiffOn (ModelWithCorners.pi fun _ : Fin n => 𝓘(ℝ, ℂ)) 𝓘(ℝ, Fin n → ℂ) ∞
+      (Sym.ofFn : (Fin n → α) → Sym α n) {p | Injective p} := by
+  let := symChartedSpace (K := ℂ) (α := α) (n := n)
+  simpa only [ModelWithCorners.restrictScalars_pi, modelWithCornersSelf_restrictScalars] using
+    (contMDiffOn_ofFn (α := α) (n := n) ∞).restrictScalars ℝ
+
+/-- The real differential of `Sym.ofFn` at a tuple of distinct points is bijective: it is the
+complex differential, which is bijective, read over `ℝ`. -/
+theorem bijective_mfderiv_ofFn_real (hp : Injective p) :
+    letI := symChartedSpace (K := ℂ) (α := α) (n := n)
+    Bijective (mfderiv (ModelWithCorners.pi fun _ : Fin n => 𝓘(ℝ, ℂ)) 𝓘(ℝ, Fin n → ℂ)
+      (Sym.ofFn : (Fin n → α) → Sym α n) p) := by
+  let := symChartedSpace (K := ℂ) (α := α) (n := n)
+  have hd : MDifferentiableAt (ModelWithCorners.pi fun _ : Fin n => 𝓘(ℂ)) 𝓘(ℂ, Fin n → ℂ)
+      (Sym.ofFn : (Fin n → α) → Sym α n) p :=
+    (contMDiffAt_ofFn hp 1).mdifferentiableAt one_ne_zero
+  -- The real models are the scalar restrictions of the complex ones.
+  have hI : (ModelWithCorners.pi fun _ : Fin n => 𝓘(ℝ, ℂ)) =
+      (ModelWithCorners.pi fun _ : Fin n => 𝓘(ℂ)).restrictScalars ℝ := by simp
+  have hJ : 𝓘(ℝ, Fin n → ℂ) = 𝓘(ℂ, Fin n → ℂ).restrictScalars ℝ := by simp
+  rw [hI, hJ, hd.mfderiv_restrictScalars ℝ, ContinuousLinearMap.coe_restrictScalarsTangent]
+  exact bijective_mfderiv_ofFn hp
+
 end Distinct
 
 /-! ### On the diagonal: the quotient map is not locally injective -/
@@ -225,3 +276,62 @@ theorem isLocalDiffeomorphAt_ofFn_iff (k : ℕ∞ω) :
 end Diagonal
 
 end Sym
+
+/-! ### The real quotient map from tuples of distinct points to reduced unordered tuples -/
+
+namespace TauCeti
+
+variable {α : Type*} [TopologicalSpace α] [T2Space α] {n : ℕ}
+  [ChartedSpace ℂ α] [IsManifold 𝓘(ℂ) 1 α]
+
+-- The symmetric power is charted by its elementary-symmetric charts in the rest of this file.
+attribute [local instance] symChartedSpace isManifold_symChartedSpace_real
+
+/-- A complex curve is a smooth real surface (`IsManifold.restrictScalars_of_ne_zero`). -/
+local instance : IsManifold 𝓘(ℝ, ℂ) ∞ α := IsManifold.restrictScalars_of_ne_zero ∞ one_ne_zero ‹_›
+
+omit [ChartedSpace ℂ α] [IsManifold 𝓘(ℂ) 1 α] in
+/-- Read in the ambient spaces, `ofFnNodup` is the quotient map `Sym.ofFn`. -/
+private theorem val_comp_ofFnNodup :
+    Subtype.val ∘ ofFnNodup (α := α) (n := n) = (Sym.ofFn : (Fin n → α) → Sym α n) ∘
+      (Subtype.val : injectiveTupleOpens α n → Fin n → α) :=
+  funext coe_ofFnNodup
+
+/-- The quotient map `ofFnNodup` is smooth for the underlying real manifolds. -/
+theorem contMDiff_ofFnNodup :
+    ContMDiff (ModelWithCorners.pi fun _ : Fin n => 𝓘(ℝ, ℂ)) 𝓘(ℝ, Fin n → ℂ) ∞
+      (ofFnNodup (α := α) (n := n)) :=
+  (ContMDiff.subtypeVal_comp_iff _ _).1 <| by
+    rw [val_comp_ofFnNodup]
+    exact Sym.contMDiffOn_ofFn_real.comp_contMDiff contMDiff_subtypeVal fun p ↦
+      mem_injectiveTupleOpens.1 p.property
+
+omit [IsManifold 𝓘(ℂ) 1 α] in
+/-- The real differential of `ofFnNodup` at a tuple of distinct points is the real differential
+of `Sym.ofFn` there. -/
+private theorem mfderiv_ofFnNodup_apply (p : injectiveTupleOpens α n)
+    (v : TangentSpace (ModelWithCorners.pi fun _ : Fin n => 𝓘(ℝ, ℂ)) p) :
+    mfderiv (ModelWithCorners.pi fun _ : Fin n => 𝓘(ℝ, ℂ)) 𝓘(ℝ, Fin n → ℂ) ofFnNodup p v =
+      mfderiv (ModelWithCorners.pi fun _ : Fin n => 𝓘(ℝ, ℂ)) 𝓘(ℝ, Fin n → ℂ)
+        (Sym.ofFn : (Fin n → α) → Sym α n) p v :=
+  -- Both sides come from `Subtype.val ∘ ofFnNodup = Sym.ofFn ∘ Subtype.val`.
+  (Manifold.mfderiv_subtype_val_comp_apply v).symm.trans <| by
+    rw [val_comp_ofFnNodup]
+    exact Manifold.mfderiv_comp_subtype_val_apply v
+
+/-- **The quotient map onto the reduced symmetric power is a local diffeomorphism.** The map
+`(z₁, …, zₙ) ↦ {z₁, …, zₙ}` from tuples of pairwise distinct points of a Hausdorff complex curve
+to unordered tuples without repeated points is a smooth local diffeomorphism of the underlying real
+manifolds. -/
+theorem isLocalDiffeomorph_ofFnNodup :
+    IsLocalDiffeomorph (ModelWithCorners.pi fun _ : Fin n => 𝓘(ℝ, ℂ)) 𝓘(ℝ, Fin n → ℂ) ∞
+      (ofFnNodup (α := α) (n := n)) := fun p ↦
+  have hb : Bijective (mfderiv (ModelWithCorners.pi fun _ : Fin n => 𝓘(ℝ, ℂ))
+      𝓘(ℝ, Fin n → ℂ) (ofFnNodup (α := α) (n := n)) p) := by
+    rw [show ⇑(mfderiv _ _ ofFnNodup p) = _ from funext (mfderiv_ofFnNodup_apply p)]
+    exact Sym.bijective_mfderiv_ofFn_real (mem_injectiveTupleOpens.1 p.property)
+  isLocalDiffeomorphAt_of_mfderiv_eq contMDiff_ofFnNodup.contMDiffOn isOpen_univ (mem_univ p)
+    (BoundarylessManifold.isInteriorPoint) (by simp)
+    (e := (LinearEquiv.ofBijective _ hb).toContinuousLinearEquiv) (by ext; simp)
+
+end TauCeti
