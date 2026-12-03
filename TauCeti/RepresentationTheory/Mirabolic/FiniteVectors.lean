@@ -10,6 +10,7 @@ public import Mathlib.Topology.Algebra.Module.FiniteDimension
 public import TauCeti.GroupTheory.SpecificGroups.Affine.Padic
 public import TauCeti.RepresentationTheory.GFinite
 import Mathlib.Algebra.Polynomial.Div
+import Mathlib.Algebra.Ring.Semiconj
 import Mathlib.NumberTheory.Padics.RingHoms
 import Mathlib.Topology.MetricSpace.Ultra.Basic
 import TauCeti.Algebra.Polynomial.Semiconj

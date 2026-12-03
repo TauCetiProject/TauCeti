@@ -28,7 +28,9 @@ topology of a finite-dimensional vector space. It is a vector bundle with model 
 * every trivialization `e` of `E` in its atlas induces a trivialization
   `TauCeti.DetBundle.trivialization e` of `det E` over the same base set, which reads
   `v₁ ∧ ⋯ ∧ vᵣ` over `x` as the determinant of `(e v₁, …, e vᵣ)` in the fixed basis
-  `Module.finBasis 𝕜 F` of the model fibre (`TauCeti.DetBundle.chartCoord_ιMulti`);
+  `Module.finBasis 𝕜 F` of the model fibre (`TauCeti.DetBundle.chartCoord_ιMulti`), and every
+  trivialization in the atlas of `det E` arises this way
+  (`TauCeti.DetBundle.exists_eq_trivialization_of_memTrivializationAtlas`);
 * its coordinate changes are the determinants of the coordinate changes of `E`
   (`TauCeti.DetBundle.coordChangeL_trivialization`).
 
@@ -49,7 +51,10 @@ The construction is natural:
 
 When `E` is itself a line, its determinant line is `E`: the fibre `⋀¹ (E x)` is `E x`
 (`TauCeti.DetBundle.lineEquiv`, from `exteriorPower.oneEquiv`), and these identifications form a
-homeomorphism of total spaces (`TauCeti.DetBundle.lineHomeomorph`). Continuous sections
+homeomorphism of total spaces (`TauCeti.DetBundle.lineHomeomorph`), which carries continuous
+sections and fibrewise isomorphisms of lines to their determinant lines
+(`TauCeti.DetBundle.continuous_lineEquiv_symm_section`,
+`TauCeti.DetBundle.continuousOn_lineEquiv_conj`). Continuous sections
 `s₁, …, sᵣ` of `E` have a continuous wedge `x ↦ s₁(x) ∧ ⋯ ∧ sᵣ(x)`, a section of `det E`
 (`TauCeti.DetBundle.continuous_ιMulti`), which vanishes nowhere when the `sᵢ` form a frame
 (`exteriorPower.ιMulti_ne_zero_iff`).
@@ -323,6 +328,15 @@ def vectorPrebundle : VectorPrebundle 𝕜 𝕜 (DetBundle 𝕜 F E) where
     ext v : 1
     exact pretrivialization_apply_mk _ _ v
 
+/-- The atlas of the determinant prebundle consists of the pretrivializations induced by the
+trivializations in the atlas of `E`. -/
+theorem mem_pretrivializationAtlas_vectorPrebundle
+    {e' : Pretrivialization 𝕜 (π 𝕜 (DetBundle 𝕜 F E))} :
+    e' ∈ (vectorPrebundle 𝕜 F E).pretrivializationAtlas ↔
+      ∃ (e : Trivialization F (π F E)) (_ : MemTrivializationAtlas e),
+        e' = pretrivialization e :=
+  Iff.rfl
+
 /-- The topology of the determinant line bundle, for which the trivializations induced from those
 of `E` are local trivializations. -/
 instance topologicalSpaceTotalSpace : TopologicalSpace (TotalSpace 𝕜 (DetBundle 𝕜 F E)) :=
@@ -357,6 +371,16 @@ theorem trivialization_baseSet (e : Trivialization F (π F E)) [MemTrivializatio
 theorem trivialization_toPretrivialization (e : Trivialization F (π F E))
     [MemTrivializationAtlas e] :
     (trivialization (𝕜 := 𝕜) e).toPretrivialization = pretrivialization e := (rfl)
+
+/-- The atlas of the determinant line consists of the trivializations induced from the atlas of
+`E`. -/
+theorem exists_eq_trivialization_of_memTrivializationAtlas
+    {t : Trivialization 𝕜 (π 𝕜 (DetBundle 𝕜 F E))} (ht : MemTrivializationAtlas t) :
+    ∃ (e : Trivialization F (π F E)) (_ : MemTrivializationAtlas e), t = trivialization e := by
+  obtain ⟨_, h, rfl⟩ := ht.out
+  obtain ⟨e, he, rfl⟩ := mem_pretrivializationAtlas_vectorPrebundle.mp h
+  exact ⟨e, he, Trivialization.toPretrivialization_injective
+    (trivialization_toPretrivialization e).symm⟩
 
 /-- The preferred trivialization of the determinant line at `x` is induced by the preferred
 trivialization of `E` at `x`. -/
@@ -675,6 +699,33 @@ theorem lineHomeomorph_apply (hF : finrank 𝕜 F = 1) (p : TotalSpace 𝕜 (Det
 theorem lineHomeomorph_symm_apply (hF : finrank 𝕜 F = 1) (p : TotalSpace F E) :
     (lineHomeomorph hF).symm p = ⟨p.proj, (lineEquiv hF p.proj).symm p.snd⟩ :=
   bundleHomeomorph_symm_apply _ _ p
+
+/-- A continuous section of a line `L`, read on its determinant line through `det L ≃ L`, is
+continuous. -/
+theorem continuous_lineEquiv_symm_section (hF : finrank 𝕜 F = 1) {s : ∀ x, E x}
+    (hs : Continuous fun x ↦ TotalSpace.mk' F x (s x)) :
+    Continuous fun x ↦
+      TotalSpace.mk' 𝕜 (E := DetBundle 𝕜 F E) x ((lineEquiv hF x).symm (s x)) :=
+  ((lineHomeomorph hF).symm.continuous.comp hs).congr fun _ ↦ lineHomeomorph_symm_apply hF _
+
+/-- A fibrewise linear isomorphism `L ≃ L'` of lines, continuous on the total space over a set
+`Z`, read on the determinant lines through `det L ≃ L` and `det L' ≃ L'`, is continuous there. -/
+theorem continuousOn_lineEquiv_conj {F' : Type*} [NormedAddCommGroup F'] [NormedSpace 𝕜 F']
+    [FiniteDimensional 𝕜 F'] {E' : B → Type*} [∀ x, AddCommGroup (E' x)]
+    [∀ x, Module 𝕜 (E' x)] [∀ x, TopologicalSpace (E' x)] [TopologicalSpace (TotalSpace F' E')]
+    [FiberBundle F' E'] [VectorBundle 𝕜 F' E'] (hF : finrank 𝕜 F = 1)
+    (hF' : finrank 𝕜 F' = 1) {Z : Set B} {φ : ∀ x, E x ≃L[𝕜] E' x}
+    (hφ : ContinuousOn (fun v : TotalSpace F E ↦ TotalSpace.mk' F' v.proj (φ v.proj v.snd))
+      (π F E ⁻¹' Z)) :
+    ContinuousOn (fun v : TotalSpace 𝕜 (DetBundle 𝕜 F E) ↦ TotalSpace.mk' 𝕜 v.proj
+      ((((lineEquiv hF v.proj).trans (φ v.proj)).trans (lineEquiv hF' v.proj).symm) v.snd))
+      (π 𝕜 (DetBundle 𝕜 F E) ⁻¹' Z) := by
+  refine ((lineHomeomorph hF').symm.continuous.comp_continuousOn
+    (hφ.comp (lineHomeomorph hF).continuous.continuousOn fun v hv ↦ ?_)).congr fun v _ ↦ ?_
+  · simpa [lineHomeomorph_apply] using hv
+  · -- `simp` cannot rewrite `lineHomeomorph hF v` itself: the fibre depends on its base point.
+    rw [Function.comp_apply, Function.comp_apply, lineHomeomorph_apply]
+    simp
 
 end Line
 

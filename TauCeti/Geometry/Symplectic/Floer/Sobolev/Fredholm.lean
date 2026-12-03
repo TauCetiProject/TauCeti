@@ -202,6 +202,25 @@ private theorem jetCoeffAt_projIcc (ω : SymplecticForm V)
   obtain ⟨hJ, hKs, hKt⟩ := hcyl.eq_projIcc s t
   simp only [jetCoeffAt, hJ, hKs, hKt]
 
+/-- **The coefficient field is a continuous function of the point, the value and the slice
+velocity.** For Floer data cylindrical near the ends with radius `R` and `C¹` (with `C²`
+Hamiltonians) on the whole cylinder, there is a continuous `g` such that along every map `v` the
+coefficient field of the linearized Floer operator at `z` is the value of `g` at the point
+`(projIcc (-|R|) |R| _ z.1, z.2)` of `[-|R|, |R|] × ℝ` nearest to `z`, the value `v z` and the
+slice velocity `∂t v z`. -/
+theorem exists_continuous_floerJetCoeff_eq (ω : SymplecticForm V)
+    {J : ℝ × ℝ → V → AlmostComplexStructure V} {Ks Kt : ℝ × ℝ → V → ℝ}
+    {Hm Hp : ℝ → V → ℝ} {Jm Jp : ℝ → V → AlmostComplexStructure V} {R : ℝ} {u : ℝ × ℝ → V}
+    (hcyl : Floer.IsCylindricalNearEnds J Ks Kt Jm Jp Hm Hp R u)
+    (hJ : ContDiff ℝ 1 fun p : (ℝ × ℝ) × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap)
+    (hKs : ContDiff ℝ 2 (uncurry Ks)) (hKt : ContDiff ℝ 2 (uncurry Kt)) :
+    ∃ g : (ℝ × ℝ) × V × V → V × V × V →L[ℝ] V, Continuous g ∧ ∀ (v : ℝ × ℝ → V) (z : ℝ × ℝ),
+      ω.floerJetCoeff (fun w y ↦ (J w y).toLinearMap.toContinuousLinearMap) Ks Kt v z =
+        g (((projIcc (-|R|) |R| (neg_le_self (abs_nonneg R)) z.1 : ℝ), z.2), v z,
+          fderiv ℝ v z (0, 1)) :=
+  ⟨jetCoeffAt ω _ Ks Kt, continuous_jetCoeffAt ω hJ hKs hKt, fun v z ↦ by
+    rw [floerJetCoeff_eq_jetCoeffAt, jetCoeffAt_projIcc ω hcyl]⟩
+
 /-- The end data of Floer data cylindrical near the ends, `C¹` on the whole cylinder (with `C²`
 Hamiltonian `K_t`) and compatible, are `C¹` (with `C²` Hamiltonians) and compatible. -/
 private theorem endData_of_cylindrical (ω : SymplecticForm V)

@@ -8,11 +8,16 @@ module
 public import Mathlib.NumberTheory.GaussSum
 public import Mathlib.NumberTheory.LegendreSymbol.QuadraticChar.Basic
 public import TauCeti.NumberTheory.ExponentialSum.Quadratic
+public import TauCeti.NumberTheory.GaussSum.Canonical
+import TauCeti.Basic.Complex.Basic
+import TauCeti.Data.ZMod.FinEquiv
+import TauCeti.NumberTheory.GaussSum.HasseDavenport
 import TauCeti.NumberTheory.LegendreSymbol.QuadraticChar.Basic
+import TauCeti.NumberTheory.ModularForms.JacobiTheta.GaussSum
 import TauCeti.NumberTheory.MulChar.Basic
 
 /-!
-# Quadratic exponential sums and the quadratic character
+# Quadratic exponential sums and quadratic Gauss sums
 
 The quadratic exponential sum of an additive character `ψ` is `S(a) = ∑_x ψ(a x²)`
 (`TauCeti.quadraticExpSum`, in `TauCeti.NumberTheory.ExponentialSum.Quadratic`).
@@ -28,6 +33,11 @@ These identities, together with `∑_x χ(c - x²) = -χ(-1)` for `c ≠ 0`
 (`TauCeti.sum_quadraticChar_sub_sq`), are the inputs of Ghosh and Sarnak's point counts on
 Markoff surfaces over `𝔽_p`.
 
+For canonical quadratic Gauss sums over `ℂ`, `TauCeti.gauss_quadraticChar_zmod` evaluates
+`g(η_{ZMod p})` for every odd prime `p` as `ε_p √p`, where `ε_p = 1` for `p ≡ 1 (mod 4)` and
+`ε_p = i` for `p ≡ 3 (mod 4)`. Over an arbitrary finite field `F` of odd characteristic with
+`#F = p ^ f`, `TauCeti.gauss_quadraticChar` evaluates `g(η_F)` as `(-1) ^ (f - 1) · (ε_p √p) ^ f`.
+
 ## Main results
 
 * `TauCeti.quadraticExpSum_eq_quadraticChar_mul_gaussSum`: `S(c) = χ(c) g(χ, ψ)` for `c ≠ 0`.
@@ -36,12 +46,18 @@ Markoff surfaces over `𝔽_p`.
   characteristic.
 * `TauCeti.quadraticExpSum_one_sq`: `S(1)² = χ(-1) q`.
 * `TauCeti.sum_quadraticChar_mul_addChar_mul`: `∑_a χ(a) ψ(a b) = χ(b) S(1)`.
+* `TauCeti.gauss_quadraticChar_zmod`: evaluation of the canonical quadratic Gauss sum over `ZMod p`
+  for an odd prime `p`.
+* `TauCeti.gauss_quadraticChar`: evaluation of the canonical quadratic Gauss sum over any finite
+  field of odd characteristic.
 
 ## References
 
-* K. Ireland and M. Rosen, *A Classical Introduction to Modern Number Theory*, Chapter 6.
+* K. Ireland and M. Rosen, *A Classical Introduction to Modern Number Theory*, Chapter 6 and
+  Chapter 11, §4.
 * A. Ghosh and P. Sarnak, *Integral points on Markoff type cubic surfaces*, §6, proof of
   Lemma 6.4.
+* R. Lidl and H. Niederreiter, *Finite Fields*, Chapter 5, §5.2.
 -/
 
 public section
@@ -49,6 +65,8 @@ public section
 open Finset
 
 namespace TauCeti
+
+section QuadraticExpSum
 
 variable {F R : Type*} [Field F] [Fintype F] [DecidableEq F] [CommRing R] [IsDomain R]
 
@@ -129,5 +147,67 @@ theorem sum_quadraticChar_mul_addChar_mul (hF : ringChar F ≠ 2) {ψ : AddChar 
   simp only [AddChar.mulShift_apply, MulChar.ringHomComp_apply, eq_intCast] at h
   rw [quadraticExpSum_one_eq_gaussSum hF hψ, ← h]
   simp_rw [mul_comm b]
+
+end QuadraticExpSum
+
+/-- **The canonical quadratic Gauss sum over `ZMod p`.** For an odd prime `p`, the canonical Gauss
+sum of the quadratic character of `ZMod p` equals `√p` when `p ≡ 1 (mod 4)` and `i √p` when
+`p ≡ 3 (mod 4)`. -/
+theorem gauss_quadraticChar_zmod (p : ℕ) [Fact p.Prime] (hp : p ≠ 2) :
+    ((quadraticChar (ZMod p)).ringHomComp (Int.castRingHom ℂ)).gauss =
+      (if p % 4 = 1 then (1 : ℂ) else Complex.I) * √p := by
+  rw [MulChar.gauss_zmod]
+  have : NeZero p := ⟨(Fact.out : p.Prime).ne_zero⟩
+  have hZp : ringChar (ZMod p) ≠ 2 := by rwa [ZMod.ringChar_zmod_n]
+  have hgauss : gaussSum ((quadraticChar (ZMod p)).ringHomComp (Int.castRingHom ℂ))
+      ZMod.stdAddChar = ∑ t : ZMod p, ZMod.stdAddChar (t ^ 2) := by
+    rw [← FiniteField.stdAddChar_zmod p,
+      ← quadraticExpSum_one_eq_gaussSum hZp (FiniteField.stdAddChar_ne_one (ZMod p)),
+      quadraticExpSum_one]
+  have hrange : ∑ t : ZMod p, ZMod.stdAddChar (t ^ 2) =
+      ∑ r ∈ Finset.range p, Complex.exp (2 * Real.pi * Complex.I * (r : ℂ) ^ 2 / p) := by
+    rw [← (ZMod.finEquiv p).toEquiv.sum_comp, ← Fin.sum_univ_eq_sum_range]
+    refine Finset.sum_congr rfl fun i _ ↦ ?_
+    have hi : (ZMod.finEquiv p).toEquiv i = ((i : ℕ) : ZMod p) := ZMod.finEquiv_apply i
+    rw [hi, ← Int.cast_natCast (i : ℕ), ← Int.cast_pow, ZMod.stdAddChar_coe]
+    push_cast
+    rfl
+  rw [hgauss, hrange, sum_range_cexp_two_pi_I_sq_div p,
+    Complex.one_add_I_div_two_mul_one_add_neg_I_pow_of_odd ((Fact.out : p.Prime).odd_of_ne_two hp)]
+
+/-- **The sign of the quadratic Gauss sum over a finite field.** For a finite field `F` of odd
+characteristic with `#F = p ^ f` (`p` prime), the canonical Gauss sum of the quadratic character
+of `F` equals `(-1) ^ (f - 1) * (ε_p * √p) ^ f`, where `ε_p = 1` if `p ≡ 1 (mod 4)` and
+`ε_p = i` if `p ≡ 3 (mod 4)`. -/
+theorem gauss_quadraticChar {F : Type*} [Field F] [Fintype F] [DecidableEq F]
+    (hF : ringChar F ≠ 2) {p f : ℕ} [Fact p.Prime] (hq : Nat.card F = p ^ f) :
+    ((quadraticChar F).ringHomComp (Int.castRingHom ℂ)).gauss =
+      (-1) ^ (f - 1) * ((if p % 4 = 1 then (1 : ℂ) else Complex.I) * √p) ^ f := by
+  let q := ringChar F
+  have hqPrime : Fact q.Prime := ⟨CharP.char_is_prime F q⟩
+  let : Algebra (ZMod q) F := ZMod.algebra F q
+  have hcard : q ^ Module.finrank (ZMod q) F = p ^ f := by
+    nth_rw 1 [← Nat.card_zmod q]
+    rw [← Module.natCard_eq_pow_finrank (K := ZMod q) (V := F), hq]
+  have hm : 0 < Module.finrank (ZMod q) F := Module.finrank_pos
+  have hf0 : f ≠ 0 := by
+    intro hf0
+    rw [hf0, pow_zero] at hcard
+    have := one_lt_pow₀ hqPrime.out.one_lt hm.ne'
+    omega
+  obtain ⟨hqp, hf⟩ := hqPrime.out.pow_inj' (Fact.out : p.Prime) hm.ne' hf0 hcard
+  subst hqp
+  have hlift := MulChar.gauss_liftNorm F
+    ((quadraticChar (ZMod q)).ringHomComp (Int.castRingHom ℂ))
+  rw [MulChar.liftNorm_ringHomComp, MulChar.liftNorm_quadraticChar, hf,
+    gauss_quadraticChar_zmod q hF] at hlift
+  have hneg := congrArg Neg.neg hlift
+  rw [neg_neg, neg_eq_neg_one_mul ((if q % 4 = 1 then (1 : ℂ) else Complex.I) * √q),
+    mul_pow] at hneg
+  have hfpos : 1 ≤ f := hf ▸ hm
+  have hsign : -((-1 : ℂ) ^ f) = (-1 : ℂ) ^ (f - 1) := by
+    conv_lhs => rw [← Nat.sub_add_cancel hfpos, pow_add, pow_one]
+    ring
+  rw [hneg, ← neg_mul, hsign]
 
 end TauCeti

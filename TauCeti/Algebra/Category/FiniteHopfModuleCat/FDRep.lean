@@ -417,7 +417,7 @@ private theorem ofFDRepLinearEquiv_ofFDRepTensorEquiv_associator_tmul (X Y Z : F
     (ofFDRepTensorEquiv Y Z).toFiniteHopfModuleCatIso.hom x (tmul k k[G] y z)
   rw [TauCeti.FiniteHopfModuleCat.associator_hom_tmul]
   refine (congrArg (fun t => ofFDRepLinearEquiv _ (ofFDRepTensorEquiv X (Y ⊗ Z) t)) h).trans ?_
-  rw [LinearEquiv.toFiniteHopfModuleCatIso_hom_hom, LinearEquiv.coe_coe,
+  rw [LinearEquiv.toFiniteHopfModuleCatIso_hom_hom, LinearEquiv.coe_toLinearMap,
     ofFDRepLinearEquiv_ofFDRepTensorEquiv_tmul, ofFDRepLinearEquiv_ofFDRepTensorEquiv_tmul]
 
 end FDRep
@@ -436,21 +436,21 @@ instance : (ofFDRep k G).Monoidal :=
         ext x y
         apply (ofFDRepLinearEquiv _).injective
         simp only [hom_hom_comp, LinearMap.comp_apply, LinearEquiv.toFiniteHopfModuleCatIso_hom_hom,
-          LinearEquiv.coe_coe, whiskerRight_tmul, ofFDRepLinearEquiv_ofFDRep_map_apply,
+          LinearEquiv.coe_toLinearMap, whiskerRight_tmul, ofFDRepLinearEquiv_ofFDRep_map_apply,
           ofFDRepLinearEquiv_ofFDRepTensorEquiv_tmul]
         exact (ModuleCat.MonoidalCategory.whiskerRight_apply _ _ _ _).symm
       μIso_hom_natural_right Z f := by
         ext x y
         apply (ofFDRepLinearEquiv _).injective
         simp only [hom_hom_comp, LinearMap.comp_apply, LinearEquiv.toFiniteHopfModuleCatIso_hom_hom,
-          LinearEquiv.coe_coe, whiskerLeft_tmul, ofFDRepLinearEquiv_ofFDRep_map_apply,
+          LinearEquiv.coe_toLinearMap, whiskerLeft_tmul, ofFDRepLinearEquiv_ofFDRep_map_apply,
           ofFDRepLinearEquiv_ofFDRepTensorEquiv_tmul]
         exact (ModuleCat.MonoidalCategory.whiskerLeft_apply _ _ _ _).symm
       associativity X Y Z := by
         ext m z
         apply (ofFDRepLinearEquiv _).injective
         simp only [hom_hom_comp, LinearMap.comp_apply, LinearEquiv.toFiniteHopfModuleCatIso_hom_hom,
-          LinearEquiv.coe_coe, whiskerRight_tmul, ofFDRepLinearEquiv_ofFDRep_map_apply,
+          LinearEquiv.coe_toLinearMap, whiskerRight_tmul, ofFDRepLinearEquiv_ofFDRep_map_apply,
           ofFDRepLinearEquiv_ofFDRepTensorEquiv_tmul]
         induction m using Tensor.inductionOn with
         | htmul x y =>
@@ -462,7 +462,7 @@ instance : (ofFDRep k G).Monoidal :=
         ext r x
         apply (ofFDRepLinearEquiv _).injective
         simp only [hom_hom_comp, LinearMap.comp_apply, LinearEquiv.toFiniteHopfModuleCatIso_hom_hom,
-          LinearEquiv.coe_coe, whiskerRight_tmul, ofFDRepLinearEquiv_ofFDRep_map_apply,
+          LinearEquiv.coe_toLinearMap, whiskerRight_tmul, ofFDRepLinearEquiv_ofFDRep_map_apply,
           ofFDRepLinearEquiv_ofFDRepTensorEquiv_tmul, leftUnitor_hom_tmul,
           ofFDRepLinearEquiv_ofFDRepUnitEquiv, LinearEquiv.map_smul]
         exact (ModuleCat.MonoidalCategory.leftUnitor_hom_apply _ _).symm
@@ -470,7 +470,7 @@ instance : (ofFDRep k G).Monoidal :=
         ext x r
         apply (ofFDRepLinearEquiv _).injective
         simp only [hom_hom_comp, LinearMap.comp_apply, LinearEquiv.toFiniteHopfModuleCatIso_hom_hom,
-          LinearEquiv.coe_coe, whiskerLeft_tmul, ofFDRepLinearEquiv_ofFDRep_map_apply,
+          LinearEquiv.coe_toLinearMap, whiskerLeft_tmul, ofFDRepLinearEquiv_ofFDRep_map_apply,
           ofFDRepLinearEquiv_ofFDRepTensorEquiv_tmul, rightUnitor_hom_tmul,
           ofFDRepLinearEquiv_ofFDRepUnitEquiv, LinearEquiv.map_smul]
         exact (ModuleCat.MonoidalCategory.rightUnitor_hom_apply _ _).symm }

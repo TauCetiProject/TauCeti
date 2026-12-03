@@ -15,6 +15,7 @@ public import Mathlib.RingTheory.Regular.RegularSequence
 public import Mathlib.RingTheory.RingHom.Flat
 import Mathlib.RingTheory.Ideal.Over
 import Mathlib.RingTheory.Ideal.Quotient.Noetherian
+import Mathlib.RingTheory.LocalRing.Module
 import Mathlib.RingTheory.Nakayama
 import Mathlib.RingTheory.Filtration
 import Mathlib.RingTheory.Flat.Stability
@@ -134,6 +135,9 @@ For the infinitesimal form, step 3 is replaced by flatness of `M ⧸ Iⁿ M` ove
   Noetherian rings; `Module.flat_iff_forall_flat_quotient_pow` is the equivalence.
 * `Module.Flat.quotient_smul_top`: `M ⧸ I M` is flat over `R ⧸ I` when `M` is flat over `R`.
 * `Module.Flat.of_flat_quotient_map`: the criterion for flatness over the fibres.
+* `Module.Free.of_free_closed_fiber`: for a local map `A → B` of local rings with `B` Noetherian,
+  a finite `B`-module `N` flat over `A` is free over `B` if `N ⧸ 𝔪_A N` is free over `B ⧸ 𝔪_A B`.
+  This lets one check freeness on the closed fibre in deformation arguments.
 * `RingHom.Flat.of_comp_of_map_maximalIdeal_eq`: `f` is flat if `f ∘ g` is flat and `g` maps the
   maximal ideal onto the maximal ideal.
 * `Module.Flat.of_flat_quotSMulTop`: the criterion along a regular element.
@@ -358,6 +362,23 @@ theorem Flat.of_flat_quotient_map {S T : Type*} [CommRing S] [IsNoetherianRing S
     [Flat (S ⧸ J.map (algebraMap R S)) (M ⧸ J.map (algebraMap R S) • (⊤ : Submodule S M))] :
     Flat S M :=
   of_subtype_rTensor_injective hJ (map_subtype_rTensor_injective J)
+
+open _root_.IsLocalRing in
+/-- For a local homomorphism `A → B` of local rings with `B` Noetherian, a finite `B`-module `N`
+flat over `A` is free over `B` if `N ⧸ 𝔪_A N` is free over `B ⧸ 𝔪_A B`. -/
+theorem Free.of_free_closed_fiber {A B N : Type*} [CommRing A] [IsLocalRing A]
+    [CommRing B] [IsLocalRing B] [IsNoetherianRing B] [Algebra A B]
+    [IsLocalHom (algebraMap A B)] [AddCommGroup N] [Module A N] [Module B N]
+    [IsScalarTower A B N] [Module.Finite B N] [Module.Flat A N]
+    [Module.Free (B ⧸ (maximalIdeal A).map (algebraMap A B))
+      (N ⧸ (maximalIdeal A).map (algebraMap A B) • (⊤ : Submodule B N))] :
+    Module.Free B N := by
+  have hJ : ((maximalIdeal A).map (algebraMap A B)).map (algebraMap B B) ≤
+      Ring.jacobson B := by
+    simpa only [Algebra.algebraMap_self, Ideal.map_id, ringJacobson_eq_maximalIdeal] using
+      map_maximalIdeal_le (algebraMap A B)
+  have : Module.Flat B N := Module.Flat.of_flat_quotient_map (R := A) (T := B) hJ
+  exact Module.free_of_flat_of_isLocalRing
 
 /-! ### Along a regular element -/
 

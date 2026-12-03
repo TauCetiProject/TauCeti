@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.Riemannian.RegularDomain.Immersion
 public import TauCeti.Geometry.Manifold.Riemannian.Immersion.Gauss.Manifold
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Regularity
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Torsion
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.VectorSpace
 
 /-!
 # The Gauss equation for the boundary of a regular domain
@@ -35,6 +36,10 @@ fundamental form `B = II • dj(ν_in)` of `g`
 (`TauCeti.IsBoundaryDefiningFunctionOn.immersionSecondFundamentalFormAt_comp_subtypeVal`) and
 `|dj(ν_in)| = 1`.
 
+When `N = F` is a flat inner product space, the ambient term vanishes and
+`K^{∂M}(X, Y) = (II(X, X) II(Y, Y) - II(X, Y)²) / det Gram(X, Y)`
+(`TauCeti.IsBoundaryDefiningFunctionOn.sectionalCurvature_eq_of_flat`).
+
 ## References
 
 * J. M. Lee, *Introduction to Riemannian Manifolds*, 2nd ed., Springer GTM 176 (2018), Chapter 8.
@@ -52,6 +57,8 @@ namespace TauCeti
 open TauCeti.Manifold
 
 attribute [local instance] isManifold_boundary
+
+section Ambient
 
 variable {n : ℕ} {M : Type*} [TopologicalSpace M] [T2Space M]
   [ChartedSpace (EuclideanHalfSpace (n + 1)) M] [IsManifold (𝓡∂ (n + 1)) ∞ M]
@@ -174,5 +181,52 @@ theorem IsBoundaryDefiningFunctionOn.sectionalCurvature_eq_sectionalCurvature_ad
     norm_smul, hj.norm_mfderiv, norm_inwardUnitNormal, one_pow, mul_one,
     Real.norm_eq_abs, sq_abs, Function.comp_apply]
   ring
+
+end Ambient
+
+/-! ### Flat ambient space -/
+
+section Flat
+
+variable {n : ℕ} {M : Type*} [TopologicalSpace M] [T2Space M]
+  [ChartedSpace (EuclideanHalfSpace (n + 1)) M] [IsManifold (𝓡∂ (n + 1)) ∞ M]
+  [RiemannianBundle (fun x : M ↦ TangentSpace (𝓡∂ (n + 1)) x)]
+  [IsContMDiffRiemannianBundle (𝓡∂ (n + 1)) 1 (EuclideanSpace ℝ (Fin (n + 1)))
+    (fun x : M ↦ TangentSpace (𝓡∂ (n + 1)) x)]
+  [RiemannianBundle (fun y : (𝓡∂ (n + 1)).boundary M ↦
+    TangentSpace 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) y)]
+  [IsContMDiffRiemannianBundle 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) 2 (EuclideanSpace ℝ (Fin n))
+    (fun y : (𝓡∂ (n + 1)).boundary M ↦ TangentSpace 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) y)]
+  {covM : CovariantDerivative 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) (EuclideanSpace ℝ (Fin n))
+    (fun y : (𝓡∂ (n + 1)).boundary M ↦ TangentSpace 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) y)}
+  [ContMDiffCovariantDerivative covM ∞]
+  {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F]
+  {j : M → F} {ρ : F → ℝ} {U : Set M} {q : (𝓡∂ (n + 1)).boundary M}
+  {V : Set ((𝓡∂ (n + 1)).boundary M)}
+
+/-- **The Gauss equation in a flat ambient space.** Let `j : M → F` be a local Riemannian
+isometry into a flat inner product space, `ρ` be `C²` at `j q` with `ρ ∘ j` a boundary defining
+function of `M` near `q ∈ ∂M`, and let the metric of `∂M` be the induced metric on an open set
+`V ∋ q`. Then the sectional curvature of `∂M` at `q` is
+`K(X, Y) = (II(X, X) II(Y, Y) - II(X, Y)²) / det Gram(X, Y)`. -/
+theorem IsBoundaryDefiningFunctionOn.sectionalCurvature_eq_of_flat
+    (h : covM.IsLeviCivitaConnection) (hρU : IsBoundaryDefiningFunctionOn n (ρ ∘ j) U)
+    (hj : IsLocalRiemannianIsometry (𝓡∂ (n + 1)) 𝓘(ℝ, F) j) (hqU : (q : M) ∈ U)
+    (hρ : ContMDiffAt 𝓘(ℝ, F) 𝓘(ℝ) 2 ρ (j q)) (hV : IsOpen V) (hqV : q ∈ V)
+    (hh : ∀ y ∈ V, ∀ u w : TangentSpace 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) y,
+      ⟪u, w⟫_ℝ = boundaryInducedForm y u w)
+    (u v : TangentSpace 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) q) :
+    covM.sectionalCurvature h.isMetricCompatible q u v =
+      (boundarySecondFundamentalForm q u u * boundarySecondFundamentalForm q v v -
+        boundarySecondFundamentalForm q u v ^ 2) / (Matrix.gram ℝ ![u, v]).det := by
+  have : IsContMDiffRiemannianBundle 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) 1
+      (EuclideanSpace ℝ (Fin n))
+      (fun y : (𝓡∂ (n + 1)).boundary M ↦ TangentSpace 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) y) :=
+    IsContMDiffRiemannianBundle.of_le one_le_two
+  rw [hρU.sectionalCurvature_eq_sectionalCurvature_add h hj hqU hρ hV hqV hh u v,
+    sectionalCurvature_apply, curvatureTensor_leviCivitaConnection_model_space]
+  simp
+
+end Flat
 
 end TauCeti
