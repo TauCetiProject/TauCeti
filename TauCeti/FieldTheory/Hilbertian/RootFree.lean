@@ -15,8 +15,9 @@ import TauCeti.Data.Multiset.Map
 
 Irreducibility of the specializations `f(t, Y)` of an irreducible polynomial `f ∈ K(T)[Y]` is
 controlled by finitely many conditions of a simpler kind: that certain irreducible polynomials
-`p(t, Y)` of degree at least two have no root in `K`. This file proves that every Hilbert set
-contains such a root-free set, up to finitely many parameters, so a field is Hilbertian exactly
+`p(t, Y)` of degree at least two have no root in `K`. This file proves that the Hilbert set of
+every irreducible separable polynomial contains such a root-free set, up to finitely many
+parameters, so a field is Hilbertian exactly
 when the root-free sets of finite families of irreducible separable polynomials of degree at
 least two are nonempty after removing any finite set. This is the form in which Hilbert's
 irreducibility theorem over `ℚ` is proved, by counting the integers `t` at which `p(t, Y)` has a
@@ -85,23 +86,20 @@ private theorem exists_liftsResidue (t : K) :
   let g : P.integers →+* A :=
     ((algebraMap (RatFunc K) L).comp P.integers.subtype).codRestrict A.toSubring hA
   have : IsLocalHom g := hloc
-  refine ⟨A, (IsLocalRing.ResidueField.map g).comp (algebraMap K P.ResidueField), fun p hp ↦ ?_⟩
-  have hreg (n : ℕ) : p.coeff n ∈ P.integers :=
-    mem_regularSubring_iff_mem_integers.mp (mem_regularSubring_iff.mpr (hp n))
-  obtain ⟨q, hq⟩ : p.map (algebraMap (RatFunc K) L) ∈ lifts (algebraMap A L) :=
-    (lifts_iff_coeff_lifts _).mpr fun n ↦ ⟨g ⟨_, hreg n⟩, by simp [g]⟩
-  rw [coe_mapRingHom] at hq
-  refine ⟨q, hq, ?_⟩
+  set ι := (IsLocalRing.ResidueField.map g).comp (algebraMap K P.ResidueField)
+  let gₜ : regularSubring t →+* A :=
+    ((algebraMap (RatFunc K) L).comp (regularSubring t).subtype).codRestrict A.toSubring
+      fun x ↦ hA ⟨x, mem_regularSubring_iff_mem_integers.mp x.property⟩
+  -- The residue of a function regular at `t` is its value at `t`.
+  have hres (x : regularSubring t) : IsLocalRing.residue A (gₜ x) = ι (regularEval t x) := by
+    rw [RingHom.comp_apply, algebraMap_regularEval, IsLocalRing.ResidueField.map_residue]
+    rfl
+  refine ⟨A, ι, fun p hp ↦ ?_⟩
+  obtain ⟨q, rfl⟩ := exists_map_subtype_eq_of_eval_denom_coeff_ne_zero hp
+  refine ⟨q.map gₜ, by rw [Polynomial.map_map, Polynomial.map_map]; rfl, ?_⟩
+  rw [specialize_eq_map_regularEval rfl]
   ext n
-  -- The coefficient of `q` is the image under `g` of the coefficient of `p`, whose residue is
-  -- its value at `t`.
-  have hqn : q.coeff n = g ⟨_, hreg n⟩ := by
-    have h := congrArg (fun p ↦ p.coeff n) hq
-    simp only [coeff_map] at h
-    exact Subtype.ext h
-  rw [coeff_map, hqn, ← IsLocalRing.ResidueField.map_residue, coeff_map, coeff_specialize,
-    RingHom.comp_apply, ← regularEval_apply t ⟨_, mem_regularSubring_iff.mpr (hp n)⟩,
-    algebraMap_regularEval]
+  simp [hres]
 
 /-- Let `fA ∈ 𝒪[Y]` lift `f ∈ K(T)[Y]` to a valuation ring `𝒪` of `L` and reduce to `f(t, Y)`
 through an embedding `ι` of `K` into the residue field. If specialization keeps the degree of `f`,
@@ -111,7 +109,7 @@ private theorem mem_of_mem_roots {A : ValuationSubring L} {ι : K →+* IsLocalR
       f.map (algebraMap (RatFunc K) L)) (hres : fA.map (IsLocalRing.residue A) =
       (specialize t f).map ι) (hdeg : (specialize t f).natDegree = f.natDegree)
     {y : L} (hy : y ∈ (f.map (algebraMap (RatFunc K) L)).roots) : y ∈ A := by
-  have hinj : Function.Injective (algebraMap A L) := Subtype.val_injective
+  have hinj := FaithfulSMul.algebraMap_injective A L
   have hfAdeg : fA.natDegree = f.natDegree := by
     rw [← natDegree_map_eq_of_injective hinj, hfA, natDegree_map]
   have hpos : 0 < f.natDegree := by
@@ -120,21 +118,18 @@ private theorem mem_of_mem_roots {A : ValuationSubring L} {ι : K →+* IsLocalR
   -- The leading coefficient of `fA` reduces to that of `f(t, Y)`, so it is a unit of `𝒪`.
   have hunit : IsUnit fA.leadingCoeff := by
     refine (IsLocalRing.residue_ne_zero_iff_isUnit _).mp ?_
-    have hft : specialize t f ≠ 0 := fun h ↦ by
-      rw [h, natDegree_zero] at hdeg
-      omega
     have h := congrArg (fun p ↦ p.coeff fA.natDegree) hres
-    simp only [coeff_map] at h
-    rw [leadingCoeff, h, hfAdeg, ← hdeg, ← leadingCoeff, map_ne_zero_iff _ ι.injective]
-    exact leadingCoeff_ne_zero.mpr hft
+    rw [coeff_map, coeff_map, coeff_natDegree, hfAdeg, ← hdeg, coeff_natDegree] at h
+    rw [h, map_ne_zero_iff _ ι.injective, leadingCoeff_ne_zero]
+    exact ne_zero_of_natDegree_gt (hdeg ▸ hpos)
   -- `lc(fA) • y` is integral over `𝒪`, hence lies in `𝒪`.
   have hy0 : aeval y fA = 0 := by
     rw [← eval_map_algebraMap, hfA]
     exact (mem_roots'.mp hy).2
   obtain ⟨z, hz⟩ := IsIntegrallyClosed.isIntegral_iff.mp (isIntegral_leadingCoeff_smul fA y hy0)
   have : y = algebraMap A L (↑hunit.unit⁻¹ * z) := by
-    rw [map_mul, hz, Algebra.smul_def, ← mul_assoc, ← map_mul, IsUnit.val_inv_mul, map_one,
-      one_mul]
+    -- `u⁻¹ • (lc(fA) • y) = (u⁻¹ * lc(fA)) • y = y` for the unit `u = lc(fA)`.
+    rw [map_mul, hz, ← Algebra.smul_def, smul_smul, IsUnit.val_inv_mul, one_smul]
   rw [this, ValuationSubring.algebraMap_apply]
   exact SetLike.coe_mem _
 
@@ -149,7 +144,7 @@ private theorem exists_map_eq_roots_and_roots_map_eq {t : K} {A : ValuationSubri
     ∃ RA : Multiset A, RA.map (algebraMap A L) = (f.map (algebraMap (RatFunc K) L)).roots ∧
       ((specialize t f).map ι).roots = RA.map (IsLocalRing.residue A) := by
   set φ := algebraMap (RatFunc K) L
-  have hinj : Function.Injective (algebraMap A L) := Subtype.val_injective
+  have hinj := FaithfulSMul.algebraMap_injective A L
   obtain ⟨fA, hfA, hfres⟩ := hA f hreg
   have hRA : ∀ y ∈ (f.map φ).roots, y ∈ A := fun y hy ↦ mem_of_mem_roots hfA hfres hdeg hy
   set RA : Multiset A := (f.map φ).roots.pmap (fun y hy ↦ ⟨y, hy⟩) hRA
@@ -161,9 +156,8 @@ private theorem exists_map_eq_roots_and_roots_map_eq {t : K} {A : ValuationSubri
     refine map_injective _ hinj ?_
     have hlc : algebraMap A L fA.leadingCoeff = (f.map φ).leadingCoeff := by
       rw [← leadingCoeff_map_of_injective hinj, hfA]
-    rw [Polynomial.map_mul, map_C, hlc, Polynomial.map_multiset_prod, Multiset.map_map, hfA]
-    conv_lhs => rw [hsplit.eq_prod_roots, ← hRAmap, Multiset.map_map]
-    simp [Function.comp_def]
+    rw [hfA, hsplit.eq_prod_roots, ← hRAmap]
+    simp [Polynomial.map_multiset_prod, Multiset.map_map, Function.comp_def, hlc]
   have hft : (specialize t f).map ι = C (IsLocalRing.residue A fA.leadingCoeff) *
       ((RA.map (IsLocalRing.residue A)).map fun z ↦ X - C z).prod := by
     rw [← hfres]
@@ -214,9 +208,7 @@ private theorem irreducible_specialize_of_forall_eval_minpoly_ne_zero {f : (RatF
   set φ := algebraMap (RatFunc K) L
   obtain ⟨A, ι, hA⟩ := exists_liftsResidue L t
   have hn : 0 < f.natDegree := hf.natDegree_pos
-  have hft0 : specialize t f ≠ 0 := fun h ↦ by
-    rw [h, natDegree_zero] at hdeg
-    omega
+  have hft0 : specialize t f ≠ 0 := ne_zero_of_natDegree_gt (hdeg ▸ hn)
   have hfsplit := IsSplittingField.splits L f
   obtain ⟨RA, hRA, hroots⟩ := exists_map_eq_roots_and_roots_map_eq hA hfsplit hreg hdeg hft0
   have hcard : Multiset.card RA = f.natDegree := by
@@ -249,20 +241,20 @@ private theorem irreducible_specialize_of_forall_eval_minpoly_ne_zero {f : (RatF
   -- The specialized minimal polynomial of the coefficient `Q_k` has the root `h_k ∈ K`.
   obtain ⟨hpreg, hproot⟩ := hc J hJ k hk
   obtain ⟨pA, hpA, hpres⟩ := hA _ hpreg
-  have h0 : pA.eval (QA.coeff k) = 0 := by
-    have hinj : Function.Injective (algebraMap A L) := Subtype.val_injective
-    refine hinj ?_
-    rw [← eval_map_apply, map_zero, hpA, ← coeff_map, hQA,
-      eval_map_algebraMap, minpoly.aeval]
-  refine hproot (h.coeff k) (ι.injective ?_)
-  rw [← eval_map_apply, ← hpres, map_zero, ← coeff_map, ← hQres, coeff_map, eval_map_apply, h0,
-    map_zero]
+  -- Transport `minpoly.aeval` from `L` to `𝒪` and then to the residue field.
+  have h0 : (pA.map (algebraMap A L)).eval ((QA.map (algebraMap A L)).coeff k) = 0 := by
+    rw [hpA, hQA, eval_map_algebraMap, minpoly.aeval]
+  rw [coeff_map, eval_map_apply, map_eq_zero_iff _ (FaithfulSMul.algebraMap_injective A L)] at h0
+  have h1 : (pA.map (IsLocalRing.residue A)).eval ((QA.map (IsLocalRing.residue A)).coeff k) =
+      0 := by
+    rw [coeff_map, eval_map_apply, h0, map_zero]
+  rw [hpres, hQres, coeff_map, eval_map_apply, map_eq_zero_iff _ ι.injective] at h1
+  exact hproot _ h1
 
 /-- **Hilbert sets contain root-free sets.** For an irreducible separable `f ∈ K(T)[Y]` there
 are finitely many irreducible separable polynomials `p ∈ K(T)[Y]` of degree at least two and a
 finite set `A ⊆ K` such that every parameter `t ∉ A` at which no specialization `p(t, Y)` has a
-root in `K` lies in the Hilbert set of `f`. The polynomials `p` are the minimal polynomials of the
-coefficients outside `K(T)` of the monic factors of `f` over its splitting field. -/
+root in `K` lies in the Hilbert set of `f`. -/
 theorem exists_setOf_forall_eval_ne_zero_diff_subset_hilbertSet {f : (RatFunc K)[X]}
     (hf : Irreducible f) (hfs : f.Separable) :
     ∃ (s : Finset (RatFunc K)[X]) (A : Set K), A.Finite ∧
@@ -294,7 +286,8 @@ theorem exists_setOf_forall_eval_ne_zero_diff_subset_hilbertSet {f : (RatFunc K)
   · rintro t ⟨hroot, htB⟩
     have hgood (p) (hp : p ∈ insert f s) : (∀ n, (p.coeff n).denom.eval t ≠ 0) ∧
         (specialize t p).natDegree = p.natDegree := by
-      simpa [B] using fun h ↦ htB (Set.mem_biUnion hp h)
+      have h := not_or.mp fun h ↦ htB (Set.mem_biUnion hp h)
+      exact ⟨not_exists.mp h.1, not_ne_iff.mp h.2⟩
     obtain ⟨hreg, hdeg⟩ := hgood f (Finset.mem_insert_self _ _)
     refine mem_hilbertSet.mpr fun p hp ↦ ?_
     rw [Set.mem_singleton_iff.mp hp]
