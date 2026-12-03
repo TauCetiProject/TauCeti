@@ -12,7 +12,7 @@ public import TauCeti.RingTheory.Iwasawa.Char.Ideal
 
 import Mathlib.RingTheory.Coprime.Lemmas
 import Mathlib.RingTheory.Ideal.Height
-import Mathlib.RingTheory.Ideal.UFD
+import Mathlib.RingTheory.UniqueFactorizationDomain.Ideal
 import TauCeti.RingTheory.DiscreteValuationRing.IntegrallyClosed
 import TauCeti.RingTheory.FittingIdeal.BaseChange
 import TauCeti.RingTheory.FittingIdeal.Length
@@ -145,9 +145,7 @@ theorem map_divisorialCharIdeal_of_height_eq_one {𝔭 : PrimeSpectrum A}
   · exact (IsLocalization.map_under 𝔮.asIdeal.primeCompl _ _).ge
   -- A prime `𝔮 ≠ 𝔭` of height one is not contained in `𝔭`; a power of `x ∈ 𝔮 \ 𝔭` lies in the
   -- `𝔮`-term and becomes a unit in `A_𝔭`.
-  have h𝔮1 : 𝔮.asIdeal.height = 1 := by
-    by_contra h𝔮1
-    exact Finsupp.mem_support_iff.mp h𝔮 (charDivisor_apply_of_height_ne_one h𝔮1)
+  have h𝔮1 := height_eq_one_of_mem_support_charDivisor h𝔮
   have : 𝔮.asIdeal.FiniteHeight := (Ideal.finiteHeight_iff _).mpr (.inr (by simp [h𝔮1]))
   obtain ⟨x, hx𝔮, hx𝔭⟩ := Set.not_subset.mp fun hle : 𝔮.asIdeal ≤ 𝔭.asIdeal ↦
     hne (PrimeSpectrum.ext (Ideal.eq_of_le_of_height_le _ hle (h.trans h𝔮1.symm).le))
@@ -233,20 +231,12 @@ theorem mul_divisorialCharIdeal_le_of_exact [IsNoetherianRing A] [Module.Finite 
   rw [divisorialCharIdeal_eq_of_exact hN hfg hf hg]
   exact le_iInf₂ fun _ _ ↦ Ideal.le_comap_map
 
-/-- The product ideal `∏_𝔭 𝔭 ^ n_𝔭` lies in the `𝔭`-th factor `𝔭 ^ n_𝔭`. -/
-private theorem charIdeal_le_pow (𝔭 : PrimeSpectrum A) :
-    charIdeal A M ≤ 𝔭.asIdeal ^ charDivisor A M 𝔭 := by
-  classical
-  by_cases h : 𝔭 ∈ (charDivisor A M).support
-  · rw [charIdeal_def, Finsupp.prod, ← Finset.prod_erase_mul _ _ h]
-    exact Ideal.mul_le_right
-  · simp [Finsupp.notMem_support_iff.mp h]
-
 /-- The characteristic ideal `∏_𝔭 𝔭 ^ n_𝔭` is contained in the divisorial characteristic
 ideal. -/
 theorem charIdeal_le_divisorialCharIdeal : charIdeal A M ≤ divisorialCharIdeal A M :=
-  le_iInf fun 𝔭 ↦ Ideal.map_le_iff_le_comap.mp <| (Ideal.map_mono (charIdeal_le_pow 𝔭)).trans_eq
-    (by rw [Ideal.map_pow, Localization.AtPrime.map_eq_maximalIdeal])
+  le_iInf fun 𝔭 ↦ Ideal.map_le_iff_le_comap.mp <|
+    (Ideal.map_mono (charIdeal_le_pow_charDivisor 𝔭)).trans_eq
+      (by rw [Ideal.map_pow, Localization.AtPrime.map_eq_maximalIdeal])
 
 /-- For a prime `𝔭` of height one, the divisorial characteristic ideal of `A ⧸ 𝔭` is `𝔭`. -/
 @[simp]
@@ -270,17 +260,13 @@ theorem divisorialCharIdeal_eq_charIdeal [IsDomain A] [UniqueFactorizationMonoid
   have hgen (𝔭 : PrimeSpectrum A) :
       ∃ π : A, 𝔭.asIdeal.height = 1 → Prime π ∧ 𝔭.asIdeal = Ideal.span {π} := by
     by_cases h : 𝔭.asIdeal.height = 1
-    · obtain ⟨π, hπ⟩ := UniqueFactorizationMonoid.isPrincipal_of_height_eq_one h
-      replace hπ : 𝔭.asIdeal = Ideal.span {π} := hπ
-      have hπ0 : π ≠ 0 := by
-        rintro rfl
-        exact Ideal.ne_bot_of_height_eq_one h (by simpa using hπ)
-      exact ⟨π, fun _ ↦ ⟨(Ideal.span_singleton_prime hπ0).mp (hπ ▸ 𝔭.isPrime), hπ⟩⟩
+    · obtain ⟨π, hπ𝔭, hπ⟩ :=
+        𝔭.isPrime.exists_mem_prime_of_ne_bot (Ideal.ne_bot_of_height_eq_one h)
+      exact ⟨π, fun _ ↦ ⟨hπ, Ideal.eq_span_singleton_of_height_eq_one h hπ𝔭 hπ⟩⟩
     · exact ⟨0, fun h' ↦ absurd h' h⟩
   choose π hπ using hgen
-  have hht {𝔭 : PrimeSpectrum A} (h𝔭 : 𝔭 ∈ (charDivisor A M).support) : 𝔭.asIdeal.height = 1 := by
-    by_contra h
-    exact Finsupp.mem_support_iff.mp h𝔭 (charDivisor_apply_of_height_ne_one h)
+  have hht {𝔭 : PrimeSpectrum A} (h𝔭 : 𝔭 ∈ (charDivisor A M).support) :=
+    height_eq_one_of_mem_support_charDivisor h𝔭
   have hchar : charIdeal A M = Ideal.span {(∏ 𝔭 ∈ (charDivisor A M).support,
       π 𝔭 ^ charDivisor A M 𝔭)} := by
     rw [charIdeal_def, Finsupp.prod, ← Ideal.prod_span_singleton]
