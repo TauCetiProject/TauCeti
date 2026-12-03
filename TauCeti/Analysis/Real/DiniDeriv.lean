@@ -20,8 +20,8 @@ the ordinary derivative exists with value `d` exactly when all four Dini derivat
 Young’s theorems `countable_setOf_upperRightDini_lt_lowerLeftDini` and
 `countable_setOf_upperLeftDini_lt_lowerRightDini` bound the exceptional sets where the upper
 derivative from one side is strictly below the lower derivative from the other, including when one
-or both derivatives are infinite. The companion theorem uses the negation identities
-`upperRightDini_neg` and `lowerLeftDini_neg` to interchange upper and lower derivatives.
+or both derivatives are infinite. Negation interchanges upper and lower derivatives on each side:
+`upperRightDini_neg`, `lowerRightDini_neg`, `upperLeftDini_neg`, and `lowerLeftDini_neg`.
 
 The four definitions adapt the Dini derivatives in `CKMA/Analysis/Real/Dini/Basic.lean` from
 [lean-CKMA](https://github.com/bjbraams/lean-CKMA) (commit `f4bd822`, Apache 2.0).
@@ -135,11 +135,21 @@ theorem hasDerivAt_iff_dini {f : ℝ → ℝ} {d x : ℝ} :
   simp only [upperRightDini_def, lowerRightDini_def, slope_neg_fun, Pi.neg_apply, EReal.coe_neg,
     ← Pi.neg_def, EReal.limsup_neg]
 
+/-- The lower right Dini derivative of `-f` is the negative of the upper right derivative of `f`. -/
+@[simp] theorem lowerRightDini_neg (f : ℝ → ℝ) (x : ℝ) :
+    lowerRightDini (-f) x = -upperRightDini f x := by
+  simpa only [neg_neg] using congrArg Neg.neg (upperRightDini_neg (-f) x).symm
+
 /-- The lower left Dini derivative of `-f` is the negative of the upper left derivative of `f`. -/
 @[simp] theorem lowerLeftDini_neg (f : ℝ → ℝ) (x : ℝ) :
     lowerLeftDini (-f) x = -upperLeftDini f x := by
   simp only [lowerLeftDini_def, upperLeftDini_def, slope_neg_fun, Pi.neg_apply, EReal.coe_neg,
     ← Pi.neg_def, EReal.liminf_neg]
+
+/-- The upper left Dini derivative of `-f` is the negative of the lower left derivative of `f`. -/
+@[simp] theorem upperLeftDini_neg (f : ℝ → ℝ) (x : ℝ) :
+    upperLeftDini (-f) x = -lowerLeftDini f x := by
+  simpa only [neg_neg] using congrArg Neg.neg (lowerLeftDini_neg (-f) x).symm
 
 /-- Young’s countability theorem: the upper right Dini derivative is strictly below the
 lower left Dini derivative at only countably many points (Thomson, §59). -/
