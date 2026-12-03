@@ -41,8 +41,6 @@ theorem mapsTo_smul_iff_forall_conj_apply_mem (p : Subrepresentation ρ) (s : Se
   have hstable (g : G) : (I • p.toSubmodule).map (ρ g) ≤ I • p.toSubmodule := by
     rw [Submodule.map_smul'']
     exact smul_mono_right I (Submodule.map_le_iff_le_comap.mpr (p.apply_mem_toSubmodule g))
-  have hcancel (g : G) (v : V) : ρ g (ρ g⁻¹ v) = v := by
-    rw [← mul_apply_eq_comp, ← map_mul, mul_inv_cancel, map_one, one_apply_eq_self]
   constructor
   · intro hf g x hx
     have horbit : ρ g x ∈ p.toSubmodule := hs ▸
@@ -53,12 +51,12 @@ theorem mapsTo_smul_iff_forall_conj_apply_mem (p : Subrepresentation ρ) (s : Se
     refine hs.ge.trans (Submodule.span_le.mpr ?_)
     rintro _ ⟨⟨g, x⟩, rfl⟩
     have hx := hstable g (Submodule.mem_map_of_mem (hf g x x.property))
-    exact Submodule.mem_comap.mpr (by simpa only [hcancel] using hx)
+    exact Submodule.mem_comap.mpr (by simpa only [Representation.self_inv_apply] using hx)
 
 /-- If every conjugate of an endomorphism takes the generators of `p` into `I • p`, the
 endomorphism preserves `p` and its trace there lies in `I`. Over a ring, subtracting this
 restricted trace from the ambient trace therefore does not change it modulo `I`. -/
-theorem trace_restrict_mem_of_conjugates (p : Subrepresentation ρ) (s : Set V)
+theorem exists_trace_restrict_mem_of_forall_conj_apply_mem (p : Subrepresentation ρ) (s : Set V)
     (hs : Submodule.span R (Set.range fun t : G × s ↦ ρ t.1 t.2) = p.toSubmodule)
     (f : Module.End R V) (I : Ideal R)
     (h : ∀ g : G, ∀ x ∈ s, ρ g⁻¹ (f (ρ g x)) ∈ I • p.toSubmodule) :
