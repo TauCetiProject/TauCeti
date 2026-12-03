@@ -139,18 +139,16 @@ theorem finite_setOf_weightSpace_ne_bot [Module.Finite R V] (π : C →ₗc[R] M
 For commutative groups this is the restriction of a representation along `D(Y) → D(X) → G`. -/
 theorem weightSpace_mapDomainBialgHom_comp [Monoid X] {Y : Type*} [Monoid Y]
     (π : C →ₗc[R] MonoidAlgebra R X) (q : X →* Y) (y : Y) :
-    weightSpace V ((MonoidAlgebra.mapDomainBialgHom R q :
-        MonoidAlgebra R X →ₗc[R] MonoidAlgebra R Y).comp π) y =
+    weightSpace V ((MonoidAlgebra.mapDomainBialgHom R q).toCoalgHom.comp π) y =
       ⨆ x ∈ q ⁻¹' {y}, weightSpace V π x := by
-  set π' := (MonoidAlgebra.mapDomainBialgHom R q :
-    MonoidAlgebra R X →ₗc[R] MonoidAlgebra R Y).comp π
+  set π' := (MonoidAlgebra.mapDomainBialgHom R q).toCoalgHom.comp π
   -- An `x`-weight vector for `π` is a `q x`-weight vector for `π'`.
   have hle (x : X) : weightSpace V π x ≤ weightSpace V π' (q x) := fun v hv ↦ by
     rw [mem_weightSpace, ← LinearMap.lTensor_def] at hv ⊢
-    -- `CoalgHom.comp_toLinearMap` is stated for the coercion to linear maps; restate it for
-    -- `toLinearMap`, which is what `mem_weightSpace` produces.
-    rw [show π'.toLinearMap = (MonoidAlgebra.mapDomainBialgHom R q).toLinearMap ∘ₗ π.toLinearMap
-      from CoalgHom.comp_toLinearMap _ _, LinearMap.lTensor_comp_apply, hv, LinearMap.lTensor_tmul]
+    -- The linear map underlying a composite of coalgebra morphisms is the composite.
+    rw [show π'.toLinearMap =
+        (MonoidAlgebra.mapDomainBialgHom R q).toCoalgHom.toLinearMap ∘ₗ π.toLinearMap
+      from rfl, LinearMap.lTensor_comp_apply, hv, LinearMap.lTensor_tmul]
     exact congrArg (v ⊗ₜ[R] ·) (MonoidAlgebra.mapDomainBialgHom_single q x 1)
   refine le_antisymm (fun v hv ↦ ?_) (iSup₂_le fun x hx ↦ by
     rw [Set.mem_preimage, Set.mem_singleton_iff] at hx
@@ -194,10 +192,10 @@ theorem endOfPoint_tmul_comp (π : C →ₐc[R] MonoidAlgebra R X)
     Comodule.endOfPoint V (f.comp (π : C →ₐ[R] MonoidAlgebra R X)) (a ⊗ₜ[R] v) =
       a • TensorProduct.comm R V A
         (LinearMap.lTensor V f.toLinearMap
-          (TensorProduct.map LinearMap.id (π : C →ₗc[R] MonoidAlgebra R X).toLinearMap
+          (TensorProduct.map LinearMap.id π.toCoalgHom.toLinearMap
             (Comodule.coact (R := R) (C := C) (M := V) v))) := by
   have hπ : (π : C →ₐ[R] MonoidAlgebra R X).toLinearMap =
-      (π : C →ₗc[R] MonoidAlgebra R X).toLinearMap := by
+      π.toCoalgHom.toLinearMap := by
     rw [CoalgHom.toLinearMap_eq_ofClass]
     exact BialgHom.toAlgHom_toLinearMap π
   rw [Comodule.endOfPoint_tmul]
@@ -230,7 +228,7 @@ question is the composite of the homomorphism `D(X) → G` with the given point 
 coordinate morphism is `f ∘ π`. -/
 theorem endOfPoint_tmul_of_mem_weightSpace (π : C →ₐc[R] MonoidAlgebra R X)
     (f : MonoidAlgebra R X →ₐ[R] A) (a : A) {x : X} {v : V}
-    (hv : v ∈ weightSpace V (π : C →ₗc[R] MonoidAlgebra R X) x) :
+    (hv : v ∈ weightSpace V π.toCoalgHom x) :
     Comodule.endOfPoint V (f.comp (π : C →ₐ[R] MonoidAlgebra R X)) (a ⊗ₜ[R] v) =
       (a * f (MonoidAlgebra.single x (1 : R))) ⊗ₜ[R] v := by
   rw [endOfPoint_tmul_comp, mem_weightSpace.mp hv]

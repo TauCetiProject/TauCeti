@@ -294,7 +294,7 @@ private theorem measurable_apply_dualBall [MeasurableSpace (WeakDual 𝕜 E)]
     measurable_uncurry_of_continuous_of_measurable
       (u := fun (x : S) (f : dualBall 𝕜 E) ↦ (f : WeakDual 𝕜 E) (x : E))
       (fun f ↦ (WeakDual.toStrongDual (f : WeakDual 𝕜 E)).continuous.comp continuous_subtypeVal)
-      (fun x ↦ ((WeakDual.eval_continuous (x : E)).comp continuous_subtypeVal).measurable)
+      (fun x ↦ (WeakDual.continuous_eval continuous_subtypeVal (x : E)).measurable)
   exact hev.comp ((hX.measurable.subtype_mk (h := Set.mem_range_self)).prodMap measurable_id)
 
 /-- **Pietsch domination, integrated form.** If `πₚ(U) ≤ C` with `1 ≤ p < ∞`, then for every

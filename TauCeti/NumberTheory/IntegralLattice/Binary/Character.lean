@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.NumberTheory.DirichletCharacter.Quadratic.SquareClass
 public import TauCeti.NumberTheory.IntegralLattice.Binary.Genus
 public import TauCeti.NumberTheory.IntegralLattice.Binary.Order
 public import TauCeti.NumberTheory.IntegralLattice.LocalDensity.EulerProduct
@@ -21,10 +22,10 @@ norm discriminant `Δ` and content `g`, so that `g² Δ = -4 det B`
 discriminant `D` of the quadratic field `ℚ(√Δ) = ℚ(√(-det B))` and the quadratic Dirichlet
 character `χ_L = (D / ·)`, the character whose `L`-function enters the mass of a binary genus.
 
-The integer `D` is defined for every binary lattice as the fundamental discriminant of the square
-class of `Δ`, which is also the square class of `-det B`. So `Δ = f² D` with `f ≠ 0`, and
-`D = 1` exactly when `Δ` is a square, the split case, in which `χ_L` is the trivial character of
-level one. When `Δ` is not a square, `D` is the discriminant of the number field
+The integer `D` is defined for every binary lattice as the discriminant `Rat.squareClassDiscr Δ`
+of the square class of `Δ`, which is also the square class of `-det B`. So `Δ = f² D` with
+`f ≠ 0`, and `D = 1` exactly when `Δ` is a square, the split case, in which `χ_L` is the trivial
+character of level one. When `Δ` is not a square, `D` is the discriminant of the number field
 `ℚ(√Δ)` and `f` is the index of the order `ℤ[(Δ + √Δ)/2]` of `L` in its maximal order.
 
 The character `χ_L` has level `|D|`, is primitive, quadratic, takes the value `sign Δ` at `-1`,
@@ -85,30 +86,29 @@ variable {V : Type*} [AddCommGroup V] [Module ℚ V] (L : IntegralLattice V)
 
 /-! ### The field discriminant -/
 
-/-- The **field discriminant** `D` of a binary lattice: the fundamental discriminant of the square
-class of its primitive discriminant `Δ`. For nonsquare `Δ` it is the discriminant of the quadratic
-field `ℚ(√Δ)` (`TauCeti.IntegralLattice.discr_binaryQuadraticAlgebra`), and for a nonzero square
-`Δ` it is `1`. -/
+/-- The **field discriminant** `D` of a binary lattice: the discriminant `Rat.squareClassDiscr`
+of the square class of its primitive discriminant `Δ`. For nonsquare `Δ` it is the discriminant of
+the quadratic field `ℚ(√Δ)` (`TauCeti.IntegralLattice.discr_binaryQuadraticAlgebra`), and for a
+nonzero square `Δ` it is `1`. -/
 noncomputable def binaryFieldDiscriminant (hV : finrank ℚ V = 2) : ℤ :=
-  fundamentalDiscriminant (L.binaryDiscriminant hV : ℚ).squarefreePart
+  (L.binaryDiscriminant hV : ℚ).squareClassDiscr
 
 /-- Unfolding the field discriminant of a binary lattice. -/
 theorem binaryFieldDiscriminant_def (hV : finrank ℚ V = 2) :
-    L.binaryFieldDiscriminant hV =
-      fundamentalDiscriminant (L.binaryDiscriminant hV : ℚ).squarefreePart :=
+    L.binaryFieldDiscriminant hV = (L.binaryDiscriminant hV : ℚ).squareClassDiscr :=
   (rfl)
 
 /-- The field discriminant of a nondegenerate binary lattice is a fundamental discriminant. -/
 theorem isFundamentalDiscr_binaryFieldDiscriminant (hV : finrank ℚ V = 2) [L.IsNondegenerate] :
     Int.IsFundamentalDiscr (L.binaryFieldDiscriminant hV) :=
-  isFundamentalDiscr_fundamentalDiscriminant
-    (Rat.squarefree_squarefreePart (by exact_mod_cast L.binaryDiscriminant_ne_zero hV))
+  Rat.isFundamentalDiscr_squareClassDiscr (by exact_mod_cast L.binaryDiscriminant_ne_zero hV)
 
 /-- **The primitive discriminant is a square times the field discriminant**: `Δ = f² D` for a
 nonzero integer `f`. -/
 theorem exists_binaryDiscriminant_eq_sq_mul_binaryFieldDiscriminant (hV : finrank ℚ V = 2) :
-    ∃ f : ℤ, f ≠ 0 ∧ L.binaryDiscriminant hV = f ^ 2 * L.binaryFieldDiscriminant hV :=
-  exists_eq_sq_mul_fundamentalDiscriminant_squarefreePart
+    ∃ f : ℤ, f ≠ 0 ∧ L.binaryDiscriminant hV = f ^ 2 * L.binaryFieldDiscriminant hV := by
+  rw [binaryFieldDiscriminant_def, Rat.squareClassDiscr_def]
+  exact exists_eq_sq_mul_fundamentalDiscriminant_squarefreePart
     (L.binaryDiscriminant_emod_four_eq_zero_or_one hV)
 
 /-- The primitive discriminant `Δ` and `-det L` have the same square class: `-det L = (g/2)² Δ`
@@ -128,19 +128,18 @@ theorem squarefreePart_binaryDiscriminant (hV : finrank ℚ V = 2) :
   rw [show (-L.determinant : ℚ) = L.binaryDiscriminant hV * (L.binaryContent hV / 2 : ℚ) ^ 2 by
     linear_combination (-1 / 4 : ℚ) * h, Rat.squarefreePart_mul_sq _ (div_ne_zero hg two_ne_zero)]
 
-/-- **The field discriminant is that of `ℚ(√(-det L))`**: the fundamental discriminant of the
-square class of `-det L`. -/
-theorem binaryFieldDiscriminant_eq_fundamentalDiscriminant_squarefreePart_neg_determinant
-    (hV : finrank ℚ V = 2) :
-    L.binaryFieldDiscriminant hV =
-      fundamentalDiscriminant (-L.determinant : ℚ).squarefreePart := by
-  rw [binaryFieldDiscriminant_def, squarefreePart_binaryDiscriminant]
+/-- **The field discriminant is that of `ℚ(√(-det L))`**: the discriminant of the square class of
+`-det L`. -/
+theorem binaryFieldDiscriminant_eq_squareClassDiscr_neg_determinant (hV : finrank ℚ V = 2) :
+    L.binaryFieldDiscriminant hV = (-L.determinant : ℚ).squareClassDiscr := by
+  rw [binaryFieldDiscriminant_def, Rat.squareClassDiscr_def, Rat.squareClassDiscr_def,
+    squarefreePart_binaryDiscriminant]
 
 /-- **The split case.** The field discriminant is `1` exactly when the primitive discriminant is a
 square. -/
 theorem binaryFieldDiscriminant_eq_one_iff (hV : finrank ℚ V = 2) [L.IsNondegenerate] :
     L.binaryFieldDiscriminant hV = 1 ↔ IsSquare (L.binaryDiscriminant hV) := by
-  rw [binaryFieldDiscriminant_def, fundamentalDiscriminant_eq_one_iff,
+  rw [binaryFieldDiscriminant_def, Rat.squareClassDiscr_def, fundamentalDiscriminant_eq_one_iff,
     Rat.squarefreePart_eq_one_iff, Rat.isSquare_intCast_iff, Int.cast_ne_zero]
   exact and_iff_right (L.binaryDiscriminant_ne_zero hV)
 
@@ -166,7 +165,7 @@ theorem discr_binaryQuadraticAlgebra (hV : finrank ℚ V = 2)
   rw [binaryNumberFieldOrder_discr] at h
   have hi : ((L.binaryNumberFieldOrder hV).index : ℤ) ≠ 0 := fun h0 ↦
     (Fact.out : ¬ IsSquare (L.binaryDiscriminant hV)) ⟨0, by rw [h, h0]; ring⟩
-  rw [binaryFieldDiscriminant_def]
+  rw [binaryFieldDiscriminant_def, Rat.squareClassDiscr_def]
   conv_rhs => rw [h]
   exact (Int.IsFundamentalDiscr.fundamentalDiscriminant_squarefreePart_sq_mul
     (isFundamentalDiscr_discr (K := QuadraticAlgebra ℚ (L.binaryDiscriminant hV : ℚ) 0)
@@ -236,15 +235,13 @@ theorem binaryChar_natCast_eq_legendreSym (R : Type*) [CommRing R] (hV : finrank
   rw [← Int.natCast_dvd, (Nat.prime_iff_prime_int.mp Fact.out).dvd_mul, not_or] at hp
   obtain ⟨hp2, hpd⟩ := hp
   replace hp2 : p ≠ 2 := by rintro rfl; exact hp2 (by norm_num)
-  have hd : -L.determinant ≠ 0 :=
-    neg_ne_zero.mpr (L.determinant_ne_zero_iff.mpr L.form_nondegenerate)
-  obtain ⟨s, -, hs⟩ := Rat.exists_intCast_eq_squarefreePart_mul_sq hd
+  obtain ⟨s, -, hs⟩ := Rat.exists_intCast_eq_squarefreePart_mul_sq (-L.determinant)
   -- `-det L = d s²` with `d` the squarefree part, and `p ∤ s` since `p ∤ det L`
   have hps : (s : ZMod p) ≠ 0 := by
     rw [ne_eq, ZMod.intCast_zmod_eq_zero_iff_dvd]
     exact fun h ↦ hpd (dvd_neg.mp (hs ▸ (h.pow two_ne_zero).mul_left _))
   rw [binaryChar_def, fundamentalDiscriminantCharCast_natCast_eq_legendreSym _ hp2,
-    binaryFieldDiscriminant_eq_fundamentalDiscriminant_squarefreePart_neg_determinant,
+    binaryFieldDiscriminant_eq_squareClassDiscr_neg_determinant, Rat.squareClassDiscr_def,
     legendreSym_fundamentalDiscriminant _ hp2]
   rw [Int.cast_neg] at hs
   conv_rhs => rw [hs, legendreSym.mul, legendreSym.sq_one' p hps, mul_one]
@@ -318,7 +315,7 @@ example (hG : (!![1, 0; 0, 3] : Matrix (Fin 2) (Fin 2) ℤ).IsSymm)
         simp [BinaryQuadraticForm.isPrimitive_iff, BinaryQuadraticForm.content_def])]
     norm_num [BinaryQuadraticForm.discrim_def, discrim]
   have hD : L.binaryFieldDiscriminant (finrank_fin_fun ℚ) = -3 := by
-    rw [binaryFieldDiscriminant_def, hΔ,
+    rw [binaryFieldDiscriminant_def, hΔ, Rat.squareClassDiscr_def,
       (Rat.squarefreePart_eq_iff Int.prime_three.squarefree.neg).mpr ⟨2, by norm_num, by norm_num⟩,
       fundamentalDiscriminant_of_mod_four_eq_one (by norm_num)]
   refine ⟨hΔ, hD, ?_⟩
