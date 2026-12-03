@@ -258,15 +258,16 @@ open scoped ENNReal NNReal
 variable {α E F : Type*} [MeasurableSpace α] {μ : Measure α}
   [NormedAddCommGroup E] [NormedSpace ℝ E]
   [NormedAddCommGroup F] [NormedSpace ℝ F]
-  {p : ℝ≥0∞}
+  {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
 /-- A strong-type estimate on `L²` makes the operator's value an `Lᵖ` function whenever its
-argument lies in `L² ∩ Lᵖ`. -/
+argument lies in `L² ∩ Lᵖ`, for `1 ≤ p`. -/
 theorem memLp_apply_of_eLpNorm_le (T : Lp E 2 μ →L[ℝ] Lp F 2 μ) (C : ℝ≥0)
     (hT : ∀ f : Lp E 2 μ, MemLp f p μ →
       eLpNorm (T f) p μ ≤ C * eLpNorm f p μ)
-    (f : Lp E 2 μ) (hf : MemLp f p μ) : MemLp (T f) p μ := by
-  exact (hT f hf).trans_lt (ENNReal.mul_lt_top (by finiteness) hf)
+    (f : Lp E 2 μ) (hf : MemLp f p μ) : MemLp (T f) p μ :=
+  (memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne').2
+    ((hT f hf).trans_lt (ENNReal.mul_lt_top (by finiteness) hf.eLpNorm_lt_top))
 
 /-- The strong-type operator on the dense intersection, with values read in `Lᵖ`. -/
 def strongTypeOnIntersection (T : Lp E 2 μ →L[ℝ] Lp F 2 μ) (C : ℝ≥0)
@@ -334,8 +335,6 @@ theorem strongTypeOnIntersection_ae (T : Lp E 2 μ →L[ℝ] Lp F 2 μ) (C : ℝ
   have hf : MemLp (lpTwoSubmodule.toL2 f : α → E) p μ :=
     (Lp.memLp f.val).ae_eq (lpTwoSubmodule.toL2_ae f).symm
   exact (memLp_apply_of_eLpNorm_le T C hT (lpTwoSubmodule.toL2 f) hf).coeFn_toLp
-
-variable [Fact (1 ≤ p)]
 
 /-- The `Lᵖ` bound on `L² ∩ Lᵖ`, expressed in ordinary operator norms. -/
 theorem norm_strongTypeOnIntersection_le (T : Lp E 2 μ →L[ℝ] Lp F 2 μ) (C : ℝ≥0)
@@ -514,7 +513,9 @@ theorem exists_continuousLinearMap_apply_ae_eq_smul_sub [SigmaFinite μ] [Fact (
     exact h₁
   have hjp (u : D) : MemLp (j u).1 p μ := (Lp.memLp u.val).ae_eq (hj₁ u).symm
   have hmem (u : D) : MemLp (fun x => b x • T (j u).1 x - T (j u).2 x) p μ :=
-    (hB _ _ (hjp u) (hj₂ u)).trans_lt (ENNReal.mul_lt_top (by finiteness) (hjp u))
+    (memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne').2
+      ((hB _ _ (hjp u) (hj₂ u)).trans_lt
+        (ENNReal.mul_lt_top (by finiteness) (hjp u).eLpNorm_lt_top))
   set c := memLpSmulSubmodule.smulSub T hmem
   have hc (u : D) : c u =ᵐ[μ] fun x => b x • T (j u).1 x - T (j u).2 x := (hmem u).coeFn_toLp
   have hnorm (u : D) : ‖c u‖ ≤ B * ‖D.subtype u‖ := by
