@@ -92,23 +92,23 @@ variable (E F s p) in
 /-- The componentwise inclusion of the tuples of elements of `H^{s,p}(E, F)` into the tuples of
 tempered distributions: `toDistrCLM` applied to each component. -/
 def toDistrPiCLM : (J → H^{s, p}(E, F)) →L[ℂ] (J → 𝓢'(E, F)) :=
-  ContinuousLinearMap.pi fun k ↦ toDistrCLM E F s p ∘L ContinuousLinearMap.proj k
+  ContinuousLinearMap.piMap fun _ ↦ toDistrCLM E F s p
 
 @[simp]
 theorem toDistrPiCLM_apply (u : J → H^{s, p}(E, F)) :
     toDistrPiCLM E F s p u = fun k ↦ (u k).toDistr :=
-  funext fun _ ↦ toDistrCLM_apply _
+  funext fun _ ↦ by
+    rw [toDistrPiCLM, ContinuousLinearMap.coe_piMap', Pi.map_apply, toDistrCLM_apply]
 
-theorem toDistrPiCLM_injective : Function.Injective (toDistrPiCLM E F s p (J := J)) :=
-  fun u u' h ↦ funext fun k ↦ ext <| by simpa using congrFun h k
+theorem toDistrPiCLM_injective : Function.Injective (toDistrPiCLM E F s p (J := J)) := by
+  rw [toDistrPiCLM, ContinuousLinearMap.coe_piMap']
+  exact Function.Injective.piMap fun _ ↦ toDistrCLM_injective
 
 theorem toDistrPiCLM_single [DecidableEq J] (k : J) (x : H^{s, p}(E, F)) :
     toDistrPiCLM E F s p (Pi.single k x) = Pi.single k x.toDistr := by
-  rw [toDistrPiCLM_apply]
   ext1 l
-  rcases eq_or_ne l k with rfl | hl
-  · simp
-  · simp [hl]
+  rw [toDistrPiCLM, ContinuousLinearMap.coe_piMap', Pi.map_apply,
+    Pi.apply_single (fun _ ↦ toDistrCLM E F s p) (fun _ ↦ map_zero _), toDistrCLM_apply]
 
 end Pi
 
