@@ -67,6 +67,46 @@ def tensorHeadEquiv :
     (Equiv.sumCongr (portAppendEquiv s s' false) (portAppendEquiv t t' true)))).trans
     (Equiv.sumInterleave _ _ _ _ _ _ _ _)
 
+/-- A merge source in the left factor stays in that factor under tensoring. -/
+@[simp] theorem tensorTailEquiv_merge_inl (v : f.Merge) :
+    tensorTailEquiv f g (.inl (.inl v)) = .inl (.inl v) := by
+  simp [tensorTailEquiv]
+
+/-- A merge target in the left factor stays in that factor under tensoring. -/
+@[simp] theorem tensorHeadEquiv_merge_inl (v : f.Merge) (j : Fin 2) :
+    tensorHeadEquiv f g (.inl (.inl v, j)) = .inl (.inl (v, j)) := by
+  simp [tensorHeadEquiv]
+
+/-- A split source in the left factor stays in that factor under tensoring. -/
+@[simp] theorem tensorTailEquiv_split_inl (v : f.Split) (j : Fin 2) :
+    tensorTailEquiv f g (.inr (.inl (.inl v, j))) = .inl (.inr (.inl (v, j))) := by
+  simp [tensorTailEquiv]
+
+/-- A split target in the left factor stays in that factor under tensoring. -/
+@[simp] theorem tensorHeadEquiv_split_inl (v : f.Split) :
+    tensorHeadEquiv f g (.inr (.inl (.inl v))) = .inl (.inr (.inl v)) := by
+  simp [tensorHeadEquiv]
+
+/-- A merge source in the right factor stays in that factor under tensoring. -/
+@[simp] theorem tensorTailEquiv_merge_inr (v : g.Merge) :
+    tensorTailEquiv f g (.inl (.inr v)) = .inr (.inl v) := by
+  simp [tensorTailEquiv]
+
+/-- A merge target in the right factor stays in that factor under tensoring. -/
+@[simp] theorem tensorHeadEquiv_merge_inr (v : g.Merge) (j : Fin 2) :
+    tensorHeadEquiv f g (.inl (.inr v, j)) = .inr (.inl (v, j)) := by
+  simp [tensorHeadEquiv]
+
+/-- A split source in the right factor stays in that factor under tensoring. -/
+@[simp] theorem tensorTailEquiv_split_inr (v : g.Split) (j : Fin 2) :
+    tensorTailEquiv f g (.inr (.inl (.inr v, j))) = .inr (.inr (.inl (v, j))) := by
+  simp [tensorTailEquiv]
+
+/-- A split target in the right factor stays in that factor under tensoring. -/
+@[simp] theorem tensorHeadEquiv_split_inr (v : g.Split) :
+    tensorHeadEquiv f g (.inr (.inl (.inr v))) = .inr (.inr (.inl v)) := by
+  simp [tensorHeadEquiv]
+
 /-- A source port from the left factor stays in that factor under tensoring. -/
 @[simp] theorem tensorTailEquiv_source_inl (p : Port s true) :
     tensorTailEquiv f g (.inr (.inr (.inl ((portAppendEquiv s s' true).symm
@@ -134,12 +174,16 @@ private theorem tensorLabel_tensorNext_symm
   circleLabel := Sum.elim f.circleLabel g.circleLabel
   merge_add := by
     rintro (v | v) <;> rw [tensorLabel_tensorNext_symm, tensorLabel_tensorNext_symm]
-    · simpa [tensorTailEquiv, tensorHeadEquiv] using f.headLabel_add_headLabel v
-    · simpa [tensorTailEquiv, tensorHeadEquiv] using g.headLabel_add_headLabel v
+    · simpa only [tensorTailEquiv_merge_inl, tensorHeadEquiv_merge_inl, Sum.elim_inl]
+        using f.headLabel_add_headLabel v
+    · simpa only [tensorTailEquiv_merge_inr, tensorHeadEquiv_merge_inr, Sum.elim_inr]
+        using g.headLabel_add_headLabel v
   split_add := by
     rintro (v | v) <;> rw [tensorLabel_tensorNext_symm]
-    · simpa [tensorTailEquiv, tensorHeadEquiv] using f.label_add_label v
-    · simpa [tensorTailEquiv, tensorHeadEquiv] using g.label_add_label v
+    · simpa only [tensorTailEquiv_split_inl, tensorHeadEquiv_split_inl, Sum.elim_inl]
+        using f.label_add_label v
+    · simpa only [tensorTailEquiv_split_inr, tensorHeadEquiv_split_inr, Sum.elim_inr]
+        using g.label_add_label v
   label_source_up p := by
     obtain ⟨q, rfl⟩ := (portAppendEquiv s s' true).symm.surjective p
     rcases q with q | q
@@ -267,6 +311,70 @@ def compHeadEquiv :
     rintro ((⟨v, j⟩ | v | p | q) | (⟨v, j⟩ | v | q | p)) <;> rfl
   right_inv := by
     rintro ((⟨v | v, j⟩ | (v | v) | p | p) | q | q) <;> rfl
+
+/-- The source of a merge in the left factor, read in the stack. -/
+@[simp] theorem compTailEquiv_merge_inl (v : f.Merge) :
+    compTailEquiv f g (.inl (.inl v)) = .inl (.inl (.inl v)) := (rfl)
+
+/-- The source of a split in the left factor, read in the stack. -/
+@[simp] theorem compTailEquiv_split_inl (v : f.Split) (j : Fin 2) :
+    compTailEquiv f g (.inl (.inr (.inl (v, j)))) = .inl (.inr (.inl (.inl v, j))) := (rfl)
+
+/-- The source of a source boundary strand in the left factor, read in the stack. -/
+@[simp] theorem compTailEquiv_source_inl (p : Port s true) :
+    compTailEquiv f g (.inl (.inr (.inr (.inl p)))) = .inl (.inr (.inr (.inl p))) := (rfl)
+
+/-- The source of a target boundary strand in the left factor, read in the stack. -/
+@[simp] theorem compTailEquiv_target_inl (p : Port t false) :
+    compTailEquiv f g (.inl (.inr (.inr (.inr p)))) = .inr (.inl p) := (rfl)
+
+/-- The source of a merge in the right factor, read in the stack. -/
+@[simp] theorem compTailEquiv_merge_inr (v : g.Merge) :
+    compTailEquiv f g (.inr (.inl v)) = .inl (.inl (.inr v)) := (rfl)
+
+/-- The source of a split in the right factor, read in the stack. -/
+@[simp] theorem compTailEquiv_split_inr (v : g.Split) (j : Fin 2) :
+    compTailEquiv f g (.inr (.inr (.inl (v, j)))) = .inl (.inr (.inl (.inr v, j))) := (rfl)
+
+/-- The source of a source boundary strand in the right factor, read in the stack. -/
+@[simp] theorem compTailEquiv_source_inr (p : Port t true) :
+    compTailEquiv f g (.inr (.inr (.inr (.inl p)))) = .inr (.inr p) := (rfl)
+
+/-- The source of a target boundary strand in the right factor, read in the stack. -/
+@[simp] theorem compTailEquiv_target_inr (p : Port r false) :
+    compTailEquiv f g (.inr (.inr (.inr (.inr p)))) = .inl (.inr (.inr (.inr p))) := (rfl)
+
+/-- The target of a merge in the left factor, read in the stack. -/
+@[simp] theorem compHeadEquiv_merge_inl (v : f.Merge) (j : Fin 2) :
+    compHeadEquiv f g (.inl (.inl (v, j))) = .inl (.inl (.inl v, j)) := (rfl)
+
+/-- The target of a split in the left factor, read in the stack. -/
+@[simp] theorem compHeadEquiv_split_inl (v : f.Split) :
+    compHeadEquiv f g (.inl (.inr (.inl v))) = .inl (.inr (.inl (.inl v))) := (rfl)
+
+/-- The target of a source boundary strand in the left factor, read in the stack. -/
+@[simp] theorem compHeadEquiv_source_inl (p : Port s false) :
+    compHeadEquiv f g (.inl (.inr (.inr (.inl p)))) = .inl (.inr (.inr (.inl p))) := (rfl)
+
+/-- The target of a target boundary strand in the left factor, read in the stack. -/
+@[simp] theorem compHeadEquiv_target_inl (p : Port t true) :
+    compHeadEquiv f g (.inl (.inr (.inr (.inr p)))) = .inr (.inr p) := (rfl)
+
+/-- The target of a merge in the right factor, read in the stack. -/
+@[simp] theorem compHeadEquiv_merge_inr (v : g.Merge) (j : Fin 2) :
+    compHeadEquiv f g (.inr (.inl (v, j))) = .inl (.inl (.inr v, j)) := (rfl)
+
+/-- The target of a split in the right factor, read in the stack. -/
+@[simp] theorem compHeadEquiv_split_inr (v : g.Split) :
+    compHeadEquiv f g (.inr (.inr (.inl v))) = .inl (.inr (.inl (.inr v))) := (rfl)
+
+/-- The target of a source boundary strand in the right factor, read in the stack. -/
+@[simp] theorem compHeadEquiv_source_inr (p : Port t false) :
+    compHeadEquiv f g (.inr (.inr (.inr (.inl p)))) = .inr (.inl p) := (rfl)
+
+/-- The target of a target boundary strand in the right factor, read in the stack. -/
+@[simp] theorem compHeadEquiv_target_inr (p : Port r true) :
+    compHeadEquiv f g (.inr (.inr (.inr (.inr p)))) = .inl (.inr (.inr (.inr p))) := (rfl)
 
 /-- The gluing equivalence of a stack: from the outer sources and middle positions to the
 outer targets and middle positions, following the edges of `f` and `g`. -/
@@ -418,7 +526,7 @@ theorem traceLoopPerm_glueEquiv_cup_cap {x : (glueEquiv (cup a b) (cap a b)).tra
     (q' : Port ([(a, b), (a, !b)] : WebBoundary Λ) true) (hx : x.val = .inl q) :
     ((glueEquiv (cup a b) (cap a b)).traceLoopPerm x).val = .inr q' := by
   have h := (glueEquiv (cup a b) (cap a b)).apply_inr_eq_inr_traceLoopPerm x
-  rw [hx, glueEquiv_inr_inl, cup_next] at h
+  rw [hx, glueEquiv_inr_inl, cup_next, compHeadEquiv_target_inl] at h
   exact (Sum.inr_injective h).symm.trans (congrArg Sum.inr (Subsingleton.elim _ _))
 
 /-- In a cup closed by a cap, the two middle positions lie on one loop. -/

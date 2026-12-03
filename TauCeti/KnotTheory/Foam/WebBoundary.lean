@@ -50,17 +50,27 @@ def portAppendEquiv (s s' : WebBoundary Λ) (b : Bool) :
     rcases j with j | j <;> simp [List.getElem_append_left, List.getElem_append_right]).trans
     Equiv.subtypeSum
 
-@[simp] theorem getElem_portAppendEquiv_symm_inl {s s' : WebBoundary Λ} {b : Bool}
+/-- A port from the left word retains its index in the concatenation. -/
+@[simp] theorem val_val_portAppendEquiv_symm_inl {s s' : WebBoundary Λ} {b : Bool}
+    (p : Port s b) :
+    ((portAppendEquiv s s' b).symm (Sum.inl p)).val.val = p.val.val := (rfl)
+
+/-- A port from the right word is shifted by the length of the left word. -/
+@[simp] theorem val_val_portAppendEquiv_symm_inr {s s' : WebBoundary Λ} {b : Bool}
+    (p : Port s' b) :
+    ((portAppendEquiv s s' b).symm (Sum.inr p)).val.val = s.length + p.val.val := (rfl)
+
+-- These lookup lemmas are not simp lemmas: the index simp lemmas above already reduce them.
+theorem getElem_portAppendEquiv_symm_inl {s s' : WebBoundary Λ} {b : Bool}
     (p : Port s b) :
     (s ++ s')[((portAppendEquiv s s' b).symm (Sum.inl p)).val.val] = s[p.val.val] := by
-  simp [portAppendEquiv, Equiv.subtypeSum, Equiv.subtypeEquiv,
-    List.getElem_append_left p.val.isLt]
+  simp only [val_val_portAppendEquiv_symm_inl, List.getElem_append_left p.val.isLt]
 
-@[simp] theorem getElem_portAppendEquiv_symm_inr {s s' : WebBoundary Λ} {b : Bool}
+theorem getElem_portAppendEquiv_symm_inr {s s' : WebBoundary Λ} {b : Bool}
     (p : Port s' b) :
     (s ++ s')[((portAppendEquiv s s' b).symm (Sum.inr p)).val.val] = s'[p.val.val] := by
-  simp [portAppendEquiv, Equiv.subtypeSum, Equiv.subtypeEquiv,
-    List.getElem_append_right]
+  simp only [val_val_portAppendEquiv_symm_inr, List.getElem_append_right,
+    Nat.le_add_right, Nat.add_sub_cancel_left]
 
 /-- The two positions of the boundary word `[(a, b), (a, !b)]` of a cup or cap carry the same
 label and opposite directions. -/
