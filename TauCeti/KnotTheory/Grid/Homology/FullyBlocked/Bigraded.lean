@@ -11,6 +11,7 @@ public import TauCeti.Algebra.Module.GradedModule.Internal
 public import TauCeti.KnotTheory.Grid.Grading.Complex
 public import TauCeti.KnotTheory.Grid.Grading.Unblocked.Chain
 public import TauCeti.KnotTheory.Grid.Homology.Basic
+import TauCeti.Algebra.DirectSum.Internal
 import TauCeti.LinearAlgebra.Dimension.DirectSum
 
 /-!
@@ -273,7 +274,7 @@ theorem coe_decompose_bigradedFullyBlockedHomologyGrading (y : G.val.fullyBlocke
         G.val.fullyBlockedHomology) =
       G.bigradedFullyBlockedHomologyProjection g y := by
   conv_lhs => rw [← G.sum_bigradedFullyBlockedHomologyProjection y]
-  rw [DirectSum.decompose_sum, DirectSum.sum_apply, Submodule.coe_sum]
+  rw [DirectSum.coe_decompose_sum]
   refine (Finset.sum_eq_single g (fun h _ hhg => DirectSum.decompose_of_mem_ne
     G.bigradedFullyBlockedHomologyGrading.piece
     (G.bigradedFullyBlockedHomologyProjection_mem h y) hhg) fun hg => ?_).trans
