@@ -47,17 +47,26 @@ def leadingBlock (p : α → Prop) [DecidablePred p] (hp : IsLowerSet {a | p a})
     (leadingBlock p hp g : Matrix {i // p (b i)} {i // p (b i)} R) =
       (g.val : Matrix ι ι R).toSquareBlockProp (p ∘ b) := (rfl)
 
+/-- An entry of a leading block is the corresponding entry of the original matrix. -/
+@[simp] theorem leadingBlock_apply (p : α → Prop) [DecidablePred p]
+    (hp : IsLowerSet {a | p a}) (g : blockTriangularGroup R b) (i j : {i // p (b i)}) :
+    (leadingBlock p hp g : Matrix _ _ R) i j = (g.val : Matrix ι ι R) i j := (rfl)
+
 /-- A block triangular matrix acts compatibly on nested leading blocks: the two actions
 intertwine the coordinate inclusion from the smaller block into the larger one. -/
 theorem leadingBlock_mul_inclusion (g : blockTriangularGroup R b) (p q : α → Prop)
     [DecidablePred p] [DecidablePred q] (hp : IsLowerSet {a | p a}) (hq : IsLowerSet {a | q a})
     (hpq : ∀ a, p a → q a) :
-    let e : {i // p (b i)} → {i // q (b i)} := fun i ↦ ⟨i.val, hpq _ i.property⟩
-    let J := (1 : Matrix {i // q (b i)} {i // q (b i)} R).submatrix id e
-    (leadingBlock q hq g : Matrix _ _ R) * J = J * (leadingBlock p hp g : Matrix _ _ R) := by
-  intro e J
+    (leadingBlock q hq g : Matrix {i // q (b i)} {i // q (b i)} R) *
+        (1 : Matrix _ _ R).submatrix id
+          (Subtype.map id (fun i ↦ hpq (b i)) : {i // p (b i)} → {i // q (b i)}) =
+      (1 : Matrix _ _ R).submatrix id
+        (Subtype.map id (fun i ↦ hpq (b i)) : {i // p (b i)} → {i // q (b i)}) *
+        (leadingBlock p hp g : Matrix {i // p (b i)} {i // p (b i)} R) := by
+  let e : {i // p (b i)} → {i // q (b i)} := Subtype.map id fun i ↦ hpq (b i)
+  let J := (1 : Matrix {i // q (b i)} {i // q (b i)} R).submatrix id e
   let B : Matrix {i // q (b i)} {i // q (b i)} R := leadingBlock q hq g
-  have he : Function.Injective e := fun _ _ h ↦ Subtype.ext (congrArg (fun i ↦ i.val) h)
+  have he : Function.Injective e := Subtype.map_injective _ Function.injective_id
   have hB (i : {i // q (b i)}) (j : {i // p (b i)}) (hij : B i (e j) ≠ 0) :
       i ∈ Set.range e := by
     have hb : b i.val ≤ b j.val := le_of_not_gt fun h ↦
@@ -73,6 +82,7 @@ theorem leadingBlock_mul_inclusion (g : blockTriangularGroup R b) (p q : α → 
           (1 : Matrix {i // q (b i)} {i // q (b i)} R) B id e e he hB
     _ = J * (leadingBlock p hp g : Matrix {i // p (b i)} {i // p (b i)} R) := by
       simp only [B, coe_leadingBlock, toSquareBlockProp_eq_submatrix, submatrix_submatrix]
+      -- The inclusion changes only the membership proof, so `Subtype.val ∘ e` is `Subtype.val`.
       rfl
 
 /-- The ratio of leading determinants at the closed and strict cuts at `a` is the determinant
@@ -89,34 +99,48 @@ on block `a`. This is an identity of units, without a domain hypothesis on the c
   have hA : A.BlockTriangular b := mem_blockTriangularGroup_iff.mp g.property
   have hdet := twoBlockTriangular_det B (fun i ↦ b (i : ι) < a) (fun i hi j hj ↦
     hA (hj.trans_le (le_of_not_gt hi)))
+  have hsub (p : ι → Prop) [DecidablePred p] (hp : ∀ ⦃i⦄, p i → b i ≤ a) :
+      (B.toSquareBlockProp fun i ↦ p i.val).det = (A.toSquareBlockProp p).det := by
+    let e : {i : Subtype ((· ≤ a) ∘ b) // p i.val} ≃ {i // p i} :=
+      Equiv.subtypeSubtypeEquivSubtype @hp
+    have he : (Subtype.val : {i // p i} → ι) ∘ e = Subtype.val ∘ Subtype.val := rfl
+    simpa only [B, toSquareBlockProp_eq_submatrix, submatrix_submatrix, he] using
+      det_submatrix_equiv_self e (A.toSquareBlockProp p)
   have hlt : (B.toSquareBlockProp fun i ↦ b (i : ι) < a).det =
-      (A.toSquareBlockProp ((· < a) ∘ b)).det := by
-    let e : {i : {i // b i ≤ a} // b (i : ι) < a} ≃ {i // b i < a} :=
-      ⟨fun i ↦ ⟨i.val.val, i.property⟩, fun i ↦ ⟨⟨i.val, i.property.le⟩, i.property⟩,
-        fun _ ↦ rfl, fun _ ↦ rfl⟩
-    exact det_submatrix_equiv_self e (A.toSquareBlockProp ((· < a) ∘ b))
-  have heq : (B.toSquareBlockProp fun i ↦ ¬b (i : ι) < a).det = (A.toSquareBlock b a).det := by
-    let e : {i : {i // b i ≤ a} // ¬b (i : ι) < a} ≃ {i // b i = a} :=
-      ⟨fun i ↦ ⟨i.val.val, i.val.property.antisymm (le_of_not_gt i.property)⟩,
-        fun i ↦ ⟨⟨i.val, i.property.le⟩, i.property.not_lt⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
-    exact det_submatrix_equiv_self e (A.toSquareBlock b a)
+      (A.toSquareBlockProp ((· < a) ∘ b)).det :=
+    hsub ((· < a) ∘ b) fun _ h ↦ h.le
+  have heq : (B.toSquareBlockProp fun i ↦ ¬b (i : ι) < a).det = (A.toSquareBlock b a).det :=
+    calc
+      _ = (B.toSquareBlockProp fun i ↦ b (i : ι) = a).det :=
+        equiv_block_det B fun i ↦ ⟨fun h ↦ h.not_lt, fun h ↦ i.property.antisymm (le_of_not_gt h)⟩
+      _ = _ := hsub (fun i ↦ b i = a) fun _ h ↦ h.le
   simpa only [hlt, heq, mul_comm] using hdet
 
-/-- For a flag with blocks `0, …, m`, the product of successive determinant-ratio characters
-omits the initial block: each character is evaluated at the single block added at its step. -/
+/-- For adjacent block labels, the ratio of their closed leading-block determinants is the
+determinant of the block at the larger label. -/
+theorem det_leadingBlock_le_div_le_of_covBy (g : blockTriangularGroup R b) {a a' : α}
+    (h : a ⋖ a') :
+    GeneralLinearGroup.det (leadingBlock (· ≤ a') (IsLowerSet.Iic a') g) /
+      GeneralLinearGroup.det (leadingBlock (· ≤ a) (IsLowerSet.Iic a) g) =
+      GeneralLinearGroup.det (diagBlock b a' g) := by
+  have hcut : GeneralLinearGroup.det (leadingBlock (· ≤ a) (IsLowerSet.Iic a) g) =
+      GeneralLinearGroup.det (leadingBlock (· < a') (IsLowerSet.Iio a') g) := by
+    apply Units.ext
+    simp only [GeneralLinearGroup.val_det_apply, coe_leadingBlock]
+    exact equiv_block_det _ fun _ ↦ h.lt_iff_le_left
+  rw [hcut, det_leadingBlock_le_div_lt]
+
+/-- For a flag with blocks `0, …, m`, evaluating each step function (such as a determinant
+character) at the ratio of successive leading determinants is equivalent to evaluating it at
+the determinant of the added block. The product omits block `0`. -/
 theorem prod_character_det_leadingBlock_div {m : ℕ} {b : ι → Fin (m + 1)}
-    {C : Type*} [CommMonoid C] (g : blockTriangularGroup R b) (χ : Fin m → Rˣ →* C) :
+    {C : Type*} [CommMonoid C] (g : blockTriangularGroup R b) (χ : Fin m → Rˣ → C) :
     (∏ j : Fin m, χ j
       (GeneralLinearGroup.det (leadingBlock (· ≤ j.succ) (IsLowerSet.Iic j.succ) g) /
         GeneralLinearGroup.det (leadingBlock (· ≤ j.castSucc) (IsLowerSet.Iic j.castSucc) g))) =
       ∏ j : Fin m, χ j (GeneralLinearGroup.det (diagBlock b j.succ g)) := by
   refine Finset.prod_congr rfl fun j _ ↦ congrArg (χ j) ?_
-  have hcut : GeneralLinearGroup.det (leadingBlock (· ≤ j.castSucc) (IsLowerSet.Iic j.castSucc) g) =
-      GeneralLinearGroup.det (leadingBlock (· < j.succ) (IsLowerSet.Iio j.succ) g) := by
-    apply Units.ext
-    simp only [GeneralLinearGroup.val_det_apply, coe_leadingBlock]
-    exact equiv_block_det _ fun _ ↦ Fin.le_castSucc_iff.symm
-  rw [hcut]
-  exact det_leadingBlock_le_div_lt g j.succ
+  exact det_leadingBlock_le_div_le_of_covBy g
+    (covBy_iff_le_iff_lt_left.mpr fun {_} ↦ Fin.le_castSucc_iff)
 
 end TauCeti.BlockTriangularGroup
