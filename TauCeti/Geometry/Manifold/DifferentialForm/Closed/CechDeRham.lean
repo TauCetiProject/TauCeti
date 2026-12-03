@@ -23,7 +23,8 @@ depends on the de Rham class of `η` and vanishes exactly when `η` is exact
 (`TauCeti.toHomology_primitiveCocycle_bot_eq_zero_iff`). This file proves the converse direction
 of the Čech–de Rham comparison `H²_dR(B) ≅ H¹(B; Z¹)`: every one-cocycle `c` of `Z¹` on an open
 cover `U` of `B` is, on a shrinking `V i ⊆ U i` of the cover, the primitive cocycle of a closed
-two-form (`TauCeti.exists_primitiveCochain_eq_cochainsMap₁`).
+two-form (`TauCeti.exists_primitiveCochain_eq_cochainsMap₁`). It then assembles the Čech–de Rham
+isomorphism `H²_dR(B) ≅ H¹(B; Z¹)` itself (`TauCeti.deRhamCohomologyTwoEquivCech`).
 
 The proof is the partition-of-unity argument of Bott and Tu. Choose a smooth partition of unity
 `ρ` subordinate to `U`. On `U i` the one-form `Σₖ ρₖ c k i` satisfies
@@ -39,10 +40,22 @@ derivatives `dα i` agree on the overlaps, and `η = Σᵢ ρᵢ dα i` is a clo
 
 Since `V` refines `U`, this identifies the class of `c`, restricted to `V`, with the class of `η`
 in the Čech cohomology of `V`
-(`TauCeti.exists_toHomology_primitiveCocycle_eq_toHomology_cocyclesMap₁`). Every element of the
-Čech cohomology `H¹(B; Z¹)` of `B`, the colimit over all covers, is the class of a cocycle on some
-cover (`TauCeti.Topology.CechOne.exists_toCechCohomology_toHomology_eq`), so it is the class
-`[η]_0` of a closed two-form (`TauCeti.exists_primitiveCechClass_eq`). Together with the injectivity
+(`TauCeti.exists_toHomology_primitiveCocycle_eq_toHomology_cocyclesMap₁`). This per-cover
+statement is made on a shrinking of the cover because the primitive cocycle uses one-forms
+defined on all of `B`, while the one-forms `Σₖ ρₖ c k i` live on the `U i` and need not extend
+to `B`. Only the coefficient sheaf `Z¹` is treated: modulo a nonzero family of subgroups `Λ`, as
+for the period lattices of a Lagrangian torus fibration, a cocycle of `Z¹/Λ` need not come from a
+two-form.
+
+Some shrinking is needed. Cover the sphere `S²` by the complements `U₁` and `U₂` of the two
+poles. If a global one-form `α` has `dα = η` on the dense set `U₁`, then `dα = η` on all of `S²` by
+continuity, so `η` is exact. On this cover only exact two-forms have primitive cocycles, while
+`H¹(U; Z¹)` contains the nonzero class of the angular form `dθ` on `U₁ ∩ U₂`.
+
+No shrinking is needed in the colimit. Every element of the Čech cohomology `H¹(B; Z¹)` of `B`,
+the colimit over all covers, is the class of a cocycle on some cover
+(`TauCeti.Topology.CechOne.exists_toCechCohomology_toHomology_eq`), so it is the class `[η]_0` of a
+closed two-form (`TauCeti.exists_primitiveCechClass_eq`). Together with the injectivity
 `TauCeti.primitiveCechClassHom_bot_injective`, this gives the **Čech–de Rham isomorphism**
 
 `H²_dR(B) ≅ H¹(B; Z¹)`
@@ -51,16 +64,8 @@ cover (`TauCeti.Topology.CechOne.exists_toCechCohomology_toHomology_eq`), so it 
 by the map induced by `Z¹ → Z¹/Λ`, it is the class map `H²_dR(B) → H¹(B; Z¹/Λ)`
 (`TauCeti.cechCohomology_map_primitiveCechClassHom`); for the period lattice of a regular Lagrangian
 torus fibration with a smooth section `s`, the image of the de Rham class of `s^* σ` is the
-Lagrangian class. The statement is made
-on a shrinking of the cover because the primitive cocycle uses one-forms defined on all of `B`,
-while the one-forms `Σₖ ρₖ c k i` live on the `U i` and need not extend to `B`. Only the
-coefficient sheaf `Z¹` is treated: modulo a nonzero family of subgroups `Λ`, as for the period
-lattices of a Lagrangian torus fibration, a cocycle of `Z¹/Λ` need not come from a two-form.
-
-Some shrinking is needed. Cover the sphere `S²` by the complements `U₁` and `U₂` of the two
-poles. If a global one-form `α` has `dα = η` on the dense set `U₁`, then `dα = η` on all of `S²` by
-continuity, so `η` is exact. On this cover only exact two-forms have primitive cocycles, while
-`H¹(U; Z¹)` contains the nonzero class of the angular form `dθ` on `U₁ ∩ U₂`.
+Lagrangian class (`lagrangianClass_eq_cechCohomology_map_deRhamCohomologyTwoEquivCech` in the
+namespace `TauCeti.SmoothTwoForm.IsNondegenerate.IsLagrangianTorusFibration`).
 
 ## Main results
 
@@ -378,7 +383,9 @@ local primitives `α i` of `η` (`TauCeti.primitiveCechClassHom_mk`). Followed b
 `Z¹ → Z¹/Λ`, it is the class map modulo `Λ`
 (`TauCeti.cechCohomology_map_primitiveCechClassHom`). For the period lattice `Λ` of a regular
 Lagrangian torus fibration with a smooth section `s`, the class modulo `Λ` of the de Rham class of
-`s^* σ` is the Lagrangian class. -/
+`s^* σ` is the Lagrangian class
+(`lagrangianClass_eq_cechCohomology_map_deRhamCohomologyTwoEquivCech` in the namespace
+`TauCeti.SmoothTwoForm.IsNondegenerate.IsLagrangianTorusFibration`). -/
 def deRhamCohomologyTwoEquivCech :
     deRhamCohomology J B 2 ≃+
       (Topology.cechCohomology (TopCat.of B) (ModuleCat.{max u v} ℤ) 1).obj

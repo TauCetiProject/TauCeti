@@ -294,14 +294,6 @@ section DeRham
 
 variable [FiniteDimensional ℝ F] [T2Space B]
 
-/-- Closed two-forms with the same de Rham class have the same class modulo `Λ`. -/
-private theorem primitiveCechClass_eq_of_mk_eq {φ ψ : closedForms J B 2}
-    (h : deRhamCohomology.mk J 2 φ = deRhamCohomology.mk J 2 ψ) :
-    primitiveCechClass Λ φ.val (SmoothForm.mem_closedForms_iff_isClosed.1 φ.property) =
-      primitiveCechClass Λ ψ.val (SmoothForm.mem_closedForms_iff_isClosed.1 ψ.property) := by
-  refine primitiveCechClass_eq_of_sub_mem_exactForms Λ _ _ ?_
-  rwa [← sub_eq_zero, ← map_sub, deRhamCohomology.mk_eq_zero_iff, Submodule.coe_sub] at h
-
 /-- **The class map on de Rham cohomology** `H²_dR(B) → H¹(B; Z¹/Λ)`: the class of a closed
 two-form `η` goes to the class `[η]_Λ` of its primitive cocycle
 (`TauCeti.primitiveCechClassHom_mk`). For `Λ = 0` it is an isomorphism onto `H¹(B; Z¹)` on a
@@ -312,30 +304,25 @@ def primitiveCechClassHom :
     deRhamCohomology J B 2 →+
       (Topology.cechCohomology (TopCat.of B) (ModuleCat.{max u v} ℤ) 1).obj
         (closedFormModPresheaf J Λ) :=
-  -- evaluated on representatives: the additive structure of the submodule `closedForms` does not
-  -- unify with the one `AddMonoidHom.liftOfSurjective` expects, as `closedForms` is not exposed
-  AddMonoidHom.mk' (fun c ↦ primitiveCechClass Λ
-      (Function.surjInv (deRhamCohomology.mk_surjective J 2) c).val
-      (SmoothForm.mem_closedForms_iff_isClosed.1
-        (Function.surjInv (deRhamCohomology.mk_surjective J 2) c).property))
-    fun c d ↦ by
-      have hsurj := deRhamCohomology.mk_surjective J (M := B) 2
-      have hsum := map_add (deRhamCohomology.mk J (M := B) 2) (Function.surjInv hsurj c)
-        (Function.surjInv hsurj d)
-      rw [Function.surjInv_eq hsurj, Function.surjInv_eq hsurj,
-        ← Function.surjInv_eq hsurj (c + d)] at hsum
-      rw [primitiveCechClass_eq_of_mk_eq Λ hsum.symm, ← primitiveCechClass_add]
-      -- the coercion of a sum of closed forms is the sum of the coercions
-      congr 1
+  (deRhamCohomology.mk J (M := B) 2).toAddMonoidHom.liftOfSurjective (G₁ := closedForms J B 2)
+    (deRhamCohomology.mk_surjective J 2)
+    -- the additive structure of the domain is passed explicitly: the one found by instance search
+    -- on the submodule `closedForms` does not unify with the group structure `liftOfSurjective`
+    -- expects, as `closedForms` is not exposed
+    ⟨@AddMonoidHom.mk' _ _ _ AddMonoid.toAddZeroClass
+      (fun φ ↦ primitiveCechClass Λ φ.val (SmoothForm.mem_closedForms_iff_isClosed.1 φ.property))
+      fun _ _ ↦ primitiveCechClass_add Λ _ _, fun φ hφ ↦ by
+        rw [AddMonoidHom.mem_ker, LinearMap.toAddMonoidHom_coe,
+          deRhamCohomology.mk_eq_zero_iff] at hφ
+        exact primitiveCechClass_eq_zero_of_mem_exactForms Λ
+          (SmoothForm.mem_closedForms_iff_isClosed.1 φ.property) hφ⟩
 
 /-- The class map sends the de Rham class of a closed two-form `η` to `[η]_Λ`. -/
 @[simp]
 theorem primitiveCechClassHom_mk (φ : closedForms J B 2) :
     primitiveCechClassHom Λ (deRhamCohomology.mk J 2 φ) =
-      primitiveCechClass Λ φ.val (SmoothForm.mem_closedForms_iff_isClosed.1 φ.property) := by
-  rw [primitiveCechClassHom, AddMonoidHom.mk'_apply]
-  exact primitiveCechClass_eq_of_mk_eq Λ
-    (Function.surjInv_eq (deRhamCohomology.mk_surjective J 2) (deRhamCohomology.mk J 2 φ))
+      primitiveCechClass Λ φ.val (SmoothForm.mem_closedForms_iff_isClosed.1 φ.property) :=
+  AddMonoidHom.liftOfRightInverse_comp_apply _ _ _ _ φ
 
 /-- **The class map is natural in the subgroups.** For `Λ ≤ Λ'`, the map
 `H¹(B; Z¹/Λ) → H¹(B; Z¹/Λ')` induced by `Z¹/Λ → Z¹/Λ'` sends the image of a de Rham class modulo
