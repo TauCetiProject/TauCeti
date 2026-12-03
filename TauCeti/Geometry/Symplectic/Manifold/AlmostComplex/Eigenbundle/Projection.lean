@@ -35,6 +35,9 @@ to multiplication by `-i`.
 * `TauCeti.SmoothAlmostComplexStructure.contMDiff_holomorphicProjection` and
   `TauCeti.SmoothAlmostComplexStructure.contMDiff_antiholomorphicProjection`: the type projections
   are smooth endomorphisms of the total space of the complexified tangent bundle.
+* `TauCeti.SmoothAlmostComplexStructure.contMDiff_holomorphicPart` and
+  `TauCeti.SmoothAlmostComplexStructure.contMDiff_antiholomorphicPart`: the parts `v ↦ v^(1,0)` and
+  `v ↦ v^(0,1)` are smooth maps from the tangent bundle to the complexified tangent bundle.
 * `TauCeti.SmoothAlmostComplexStructure.contMDiff_holomorphicProjection_eigenbundle` and
   `TauCeti.SmoothAlmostComplexStructure.contMDiff_antiholomorphicProjection_eigenbundle`: they are
   smooth maps onto the eigenbundles `T^(1,0) M` and `T^(0,1) M`.
@@ -97,6 +100,35 @@ theorem contMDiff_antiholomorphicProjection :
     AlmostComplexStructure.imaginaryPart_antiholomorphicProjection, almostComplexStructureAt_apply]
   exact ⟨contMDiff_const.smul_totalSpace (ContMDiff.sub_sectionAlong hre (J.contMDiff_apply him)),
     contMDiff_const.smul_totalSpace (ContMDiff.add_sectionAlong him (J.contMDiff_apply hre))⟩
+
+/-! ### The type parts of real tangent vectors -/
+
+/-- **The `(1,0)`-part is a smooth bundle map.** The map `v ↦ v^(1,0) = (v - i J v) / 2` is a
+`C^n` map from the tangent bundle to the total space of the complexified tangent bundle. -/
+theorem contMDiff_holomorphicPart :
+    ContMDiff (I.prod 𝓘(ℝ, E)) (I.prod 𝓘(ℝ, Complexification E)) n
+      (fun p : TangentBundle I M ↦
+        TotalSpace.mk' (Complexification E) (E := fun x : M ↦ ℂ ⊗[ℝ] TangentSpace I x) p.proj
+          ((J.almostComplexStructureAt p.proj).holomorphicPart p.snd)) := by
+  rw [contMDiff_complexification_totalSpace_iff]
+  simp only [AlmostComplexStructure.realPart_holomorphicPart,
+    AlmostComplexStructure.imaginaryPart_holomorphicPart, ← neg_smul,
+    almostComplexStructureAt_apply]
+  exact ⟨contMDiff_const.smul_totalSpace contMDiff_id,
+    contMDiff_const.smul_totalSpace (J.contMDiff_apply contMDiff_id)⟩
+
+/-- **The `(0,1)`-part is a smooth bundle map.** The map `v ↦ v^(0,1) = (v + i J v) / 2` is a
+`C^n` map from the tangent bundle to the total space of the complexified tangent bundle. -/
+theorem contMDiff_antiholomorphicPart :
+    ContMDiff (I.prod 𝓘(ℝ, E)) (I.prod 𝓘(ℝ, Complexification E)) n
+      (fun p : TangentBundle I M ↦
+        TotalSpace.mk' (Complexification E) (E := fun x : M ↦ ℂ ⊗[ℝ] TangentSpace I x) p.proj
+          ((J.almostComplexStructureAt p.proj).antiholomorphicPart p.snd)) := by
+  rw [contMDiff_complexification_totalSpace_iff]
+  simp only [AlmostComplexStructure.realPart_antiholomorphicPart,
+    AlmostComplexStructure.imaginaryPart_antiholomorphicPart, almostComplexStructureAt_apply]
+  exact ⟨contMDiff_const.smul_totalSpace contMDiff_id,
+    contMDiff_const.smul_totalSpace (J.contMDiff_apply contMDiff_id)⟩
 
 /-! ### Maps into the eigenbundles -/
 
@@ -161,19 +193,9 @@ theorem contMDiff_holomorphicPart_eigenbundle :
             p.snd⟩⟩ :
           TotalSpace (Fin (finrank ℝ E) → ℝ) fun x : M ↦
             (eigenspace ((J.almostComplexStructureAt x).toLinearMap.baseChange ℂ)
-              Complex.I).restrictScalars ℝ)) := by
-  have hw : ContMDiff (I.prod 𝓘(ℝ, E)) (I.prod 𝓘(ℝ, Complexification E)) n
-      (fun p : TangentBundle I M ↦
-        TotalSpace.mk' (Complexification E) (E := fun x : M ↦ ℂ ⊗[ℝ] TangentSpace I x) p.proj
-          ((J.almostComplexStructureAt p.proj).holomorphicPart p.snd)) := by
-    rw [contMDiff_complexification_totalSpace_iff]
-    simp only [AlmostComplexStructure.realPart_holomorphicPart,
-      AlmostComplexStructure.imaginaryPart_holomorphicPart, ← neg_smul,
-      almostComplexStructureAt_apply]
-    exact ⟨contMDiff_const.smul_totalSpace contMDiff_id,
-      contMDiff_const.smul_totalSpace (J.contMDiff_apply contMDiff_id)⟩
-  exact J.hasLocalContMDiffSubbundleFrames_eigenspace_I.contMDiff_totalSpace_mk
-    ENat.LEInfty.out hw fun p ↦
+              Complex.I).restrictScalars ℝ)) :=
+  J.hasLocalContMDiffSubbundleFrames_eigenspace_I.contMDiff_totalSpace_mk ENat.LEInfty.out
+    J.contMDiff_holomorphicPart fun p ↦
       (J.almostComplexStructureAt p.proj).holomorphicPart_mem_eigenspace_baseChange_I p.snd
 
 /-- **The inverse of the `(1,0)`-part.** The map `u ↦ 2 Re u` from the eigenbundle `T^(1,0) M`,
@@ -217,18 +239,9 @@ theorem contMDiff_antiholomorphicPart_eigenbundle :
             p.snd⟩⟩ :
           TotalSpace (Fin (finrank ℝ E) → ℝ) fun x : M ↦
             (eigenspace ((J.almostComplexStructureAt x).toLinearMap.baseChange ℂ)
-              (-Complex.I)).restrictScalars ℝ)) := by
-  have hw : ContMDiff (I.prod 𝓘(ℝ, E)) (I.prod 𝓘(ℝ, Complexification E)) n
-      (fun p : TangentBundle I M ↦
-        TotalSpace.mk' (Complexification E) (E := fun x : M ↦ ℂ ⊗[ℝ] TangentSpace I x) p.proj
-          ((J.almostComplexStructureAt p.proj).antiholomorphicPart p.snd)) := by
-    rw [contMDiff_complexification_totalSpace_iff]
-    simp only [AlmostComplexStructure.realPart_antiholomorphicPart,
-      AlmostComplexStructure.imaginaryPart_antiholomorphicPart, almostComplexStructureAt_apply]
-    exact ⟨contMDiff_const.smul_totalSpace contMDiff_id,
-      contMDiff_const.smul_totalSpace (J.contMDiff_apply contMDiff_id)⟩
-  exact J.hasLocalContMDiffSubbundleFrames_eigenspace_neg_I.contMDiff_totalSpace_mk
-    ENat.LEInfty.out hw fun p ↦
+              (-Complex.I)).restrictScalars ℝ)) :=
+  J.hasLocalContMDiffSubbundleFrames_eigenspace_neg_I.contMDiff_totalSpace_mk ENat.LEInfty.out
+    J.contMDiff_antiholomorphicPart fun p ↦
       (J.almostComplexStructureAt p.proj).antiholomorphicPart_mem_eigenspace_baseChange_neg_I p.snd
 
 /-- **The inverse of the `(0,1)`-part.** The map `u ↦ 2 Re u` from the eigenbundle `T^(0,1) M`,
