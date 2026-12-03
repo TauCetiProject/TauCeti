@@ -10,7 +10,6 @@ public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveOver.Basic
 import TauCeti.AlgebraicGeometry.Cohomology.ProjectiveSpace.Ample
 import TauCeti.AlgebraicGeometry.Curves.Normalization
 import TauCeti.AlgebraicGeometry.LineBundle.GlobalGeneration.Cohomology
-import TauCeti.AlgebraicGeometry.LineBundle.SectionDegree
 import TauCeti.AlgebraicGeometry.Scheme.GenericPoint.Basic
 
 /-!

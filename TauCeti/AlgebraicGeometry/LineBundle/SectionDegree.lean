@@ -20,9 +20,6 @@ finite-dimensionality of `H⁰(𝒪_X)` and `H¹(𝒪_X)` is needed as cohomolog
 The zero divisor of a section gives these conclusions by its finite length. This is the
 section-theoretic input to positivity of ample line bundles on proper curves.
 
-Conversely, a line bundle whose degree exceeds `dim H¹(X, 𝒪_X)` has a nonzero global section,
-since `dim H⁰(X, L) ≥ χ(L) = deg L + χ(𝒪_X)`; this holds on every scheme over `k`.
-
 ## References
 
 * The Stacks Project, Section 33.44, *Degrees on curves* (Tag 0AYQ).
@@ -86,23 +83,5 @@ theorem eulerDegree_eq_zero_iff_of_ne_zero (s : Γ(L.obj, ⊤)) (hs : s ≠ 0) :
     exact inv_eq_one.mp (hclass.symm.trans hclassOne)
   · intro hclass
     rw [← LineBundleClass.eulerDegree_mk, hclass, LineBundleClass.eulerDegree_one]
-
-omit [IsIntegral X] [IsProper (X ↘ Spec (.of k))] [RelativeDimensionLE 1 (X ↘ Spec (.of k))]
-  [FiniteDimensional k (Scheme.Modules.Cohomology (trivial X).obj 0)]
-  [FiniteDimensional k (Scheme.Modules.Cohomology (trivial X).obj 1)] in
-/-- **Line bundles of large degree have sections.** A line bundle `L` whose degree exceeds
-`dim H¹(X, 𝒪_X)` has a nonzero global section, since
-`dim H⁰(X, L) ≥ χ(L) = deg L + χ(𝒪_X) ≥ deg L - dim H¹(X, 𝒪_X)`. On a proper curve this is
-the usual Riemann inequality; the inequality itself only uses the definition of the
-Euler-characteristic degree, so no hypothesis on `X` is needed. -/
-theorem exists_ne_zero_of_finrank_lt_eulerDegree
-    (h : (Module.finrank k (Scheme.Modules.Cohomology (trivial X).obj 1) : ℤ) < L.eulerDegree k) :
-    ∃ s : Γ(L.obj, ⊤), s ≠ 0 := by
-  have hpos : 0 < Module.finrank k (Scheme.Modules.Cohomology L.obj 0) := by
-    have := L.eulerDegree_eq_finrank_sub k
-    omega
-  have := Module.nontrivial_of_finrank_pos hpos
-  obtain ⟨v, hv⟩ := exists_ne (0 : Scheme.Modules.Cohomology L.obj 0)
-  exact ⟨Scheme.Modules.cohomologyZeroEquiv L.obj v, (AddEquiv.map_ne_zero_iff _).mpr hv⟩
 
 end TauCeti.AlgebraicGeometry.InvertibleSheaf
