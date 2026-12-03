@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Sobolev.Local.Basic
+public import TauCeti.Analysis.Sobolev.Local.Norm
 public import TauCeti.Analysis.Sobolev.W1p.InteriorMorrey
 public import TauCeti.MeasureTheory.Function.PreciseRepresentative
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
@@ -46,6 +47,9 @@ applied on such a `W`; the vector-valued statement follows coordinatewise in a b
   local Morrey inequality over `B(x, r)`.
 * `TauCeti.MemWkpLoc.eqOn_preciseRepresentative_sub`: precise representatives of members of
   `MemWkpLoc p Ω 1` subtract on `Ω`.
+* `TauCeti.MemWkpLoc.uniformCauchySeqOn_preciseRepresentative_of_tendsto_eLpNormWkp`:
+  the Morrey sup bound turns local Sobolev Cauchy convergence into uniform Cauchy convergence
+  on compact subsets.
 * `TauCeti.MemWkpLoc.exists_holderOnWith_preciseRepresentative_of_isCompact`: Hölder continuity
   with exponent `1 - 2 / p` on compact subsets of `Ω`.
 * `TauCeti.MemWkpLoc.exists_lipschitzOnWith_preciseRepresentative_of_isCompact`: the endpoint
@@ -290,6 +294,57 @@ theorem MemWkpLoc.exists_norm_preciseRepresentative_le (hp : 2 < p) :
     ((memLpLoc_iff.1 hu.memLpLoc _ hxr (isCompact_closedBall _ _)).mono_measure
       (Measure.restrict_mono hBK le_rfl)).eLpNorm_ne_top hae
   linarith
+
+/-- If `2 < p` and the order-one Sobolev seminorms of pairwise differences tend to zero on
+every compact subset of `Ω`, the precise representatives are uniformly Cauchy on each such
+subset. The interior Morrey sup bound controls the difference of the representatives. -/
+theorem MemWkpLoc.uniformCauchySeqOn_preciseRepresentative_of_tendsto_eLpNormWkp
+    {ι : Type*} {l : Filter ι} {f : ι → ℂ → F} (hp : 2 < p)
+    (hf : ∀ i, MemWkpLoc p Ω 1 (f i))
+    (hlim : ∀ L ⊆ (Ω : Set ℂ), IsCompact L →
+      Tendsto (fun ij : ι × ι => eLpNormWkp p L 1 (f ij.1 - f ij.2)) (l ×ˢ l) (𝓝 0))
+    {K : Set ℂ} (hK : IsCompact K) (hKΩ : K ⊆ Ω) :
+    UniformCauchySeqOn (fun i => preciseRepresentative volume (f i)) l K := by
+  obtain ⟨W, hKW, hWΩ, hWc⟩ := Opens.exists_between_and_isCompact_closure hK hKΩ
+  obtain ⟨R, hR, hRW⟩ := hK.exists_cthickening_subset_open W.isOpen hKW
+  obtain ⟨C, hC, hsup⟩ := MemWkpLoc.exists_norm_preciseRepresentative_le (F := F) hp
+  set r := R / 2
+  have hr : 0 < r := half_pos hR
+  set A := r ^ (-(2 / p.toReal))
+  set B := C * r ^ (((1 : ℝ≥0∞) - 2 / p).toNNReal : ℝ)
+  have hsmall : Tendsto (fun ij : ι × ι =>
+      (A + B) * (eLpNormWkp p (closure W) 1 (f ij.1 - f ij.2)).toReal) (l ×ˢ l) (𝓝 0) := by
+    simpa only [Function.comp_apply, ENNReal.toReal_zero, mul_zero] using
+      (ENNReal.tendsto_toReal ENNReal.zero_ne_top |>.comp (hlim _ hWΩ hWc)).const_mul (A + B)
+  intro U hU
+  obtain ⟨ε, hε, hεU⟩ := Metric.mem_uniformity_dist.1 hU
+  filter_upwards [hsmall.eventually (gt_mem_nhds hε)] with ij hij x hx
+  have hsub : closedBall x (2 * r) ⊆ W := by
+    rw [mul_comm, div_mul_cancel₀ _ (by norm_num : (2 : ℝ) ≠ 0)]
+    exact (closedBall_subset_cthickening hx R).trans hRW
+  have hWle : (W : Set ℂ) ⊆ Ω := subset_closure.trans hWΩ
+  have hfij : MemWkpLoc p Ω 1 (f ij.1 - f ij.2) := (hf ij.1).sub (hf ij.2)
+  have hfin := hfij.eLpNormWkp_ne_top_of_isCompact hWΩ hWc
+  obtain ⟨D, hD, -, heq⟩ := exists_hasWeakFDerivOn_eLpNormWkp_succ_eq_of_ne_top
+    (hfij.eLpNormWkp_ne_top_of_closure_subset hWc hWΩ)
+  rw [eLpNormWkp_zero] at heq
+  have hball : ball x (2 * r) ⊆ W := ball_subset_closedBall.trans hsub
+  have hu : (eLpNorm (f ij.1 - f ij.2) p (volume.restrict (ball x r))).toReal ≤
+      (eLpNormWkp p (closure W) 1 (f ij.1 - f ij.2)).toReal :=
+    ENNReal.toReal_mono hfin ((eLpNorm_mono_measure _ (Measure.restrict_mono_set _
+      ((ball_subset_ball (by linarith)).trans hball))).trans
+      (eLpNorm_le_eLpNormWkp.trans (eLpNormWkp_mono_set subset_closure)))
+  have hgrad : (eLpNorm D p (volume.restrict (ball x (2 * r)))).toReal ≤
+      (eLpNormWkp p (closure W) 1 (f ij.1 - f ij.2)).toReal :=
+    ENNReal.toReal_mono hfin ((eLpNorm_mono_measure _ (Measure.restrict_mono_set _ hball)).trans
+      ((le_add_self.trans_eq heq.symm).trans (eLpNormWkp_mono_set subset_closure)))
+  have hb := hsup (hfij.mono hWle) hD hr hsub
+  rw [(hf ij.1).eqOn_preciseRepresentative_sub hp (hf ij.2) (hWle (hKW hx))] at hb
+  apply hεU
+  rw [dist_eq_norm]
+  refine (hb.trans ?_).trans_lt hij
+  rw [add_mul, mul_right_comm C]
+  gcongr
 
 /-- **Morrey's embedding for `W^{1,p}_loc` maps on compact sets.** If `2 < p ≤ ∞`, the precise
 representative of `u ∈ MemWkpLoc p Ω 1` is Hölder continuous with exponent `1 - 2 / p` on every
