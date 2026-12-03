@@ -8,7 +8,9 @@ module
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Defs
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
+public import Mathlib.Basic.ENNReal.Holder
 import TauCeti.Analysis.SpecialFunctions.Pow.Integral
+import TauCeti.MeasureTheory.Function.Lp.Duality
 
 /-!
 # The weighted Hardy operator and the Muckenhoupt constant
@@ -25,17 +27,25 @@ For the power weights `u = t^(-ε)` and `v = t^(ε - 1)` on `(0, ∞)`, conjugat
 The constant characterizes the boundedness of the operator: for `1 < p ≤ q < ∞`, `T` is bounded
 from `L^p` to `L^q` exactly when `A < ∞`, with `A ≤ ‖T‖ ≤ 4 A` (Edmunds–Evans, Theorem 2.2.1).
 
+Every bound `‖T f‖_q ≤ C ‖f‖_p` of the operator dominates the Muckenhoupt constant. For `x > X`,
+`T f(x) ≥ v(x) ∫_{t ≤ X} u f`, so `‖v 1_{(X, ∞)}‖_q ∫ u 1_{(-∞, X]} f ≤ C ‖f‖_p` for every `f`.
+By the duality of `L^p` and `L^{p'}`
+(`AEStronglyMeasurable.eLpNorm_le_of_forall_enorm_integral_inner_le`), this bounds
+`‖u 1_{(-∞, X]}‖_{p'}` by `C / ‖v 1_{(X, ∞)}‖_q`.
+
 ## Main results
 
 * `TauCeti.weightedHardyOp`: the weighted Hardy operator, with `TauCeti.weightedHardyOp_def`.
 * `TauCeti.muckenhouptConst`: the Muckenhoupt constant, with `TauCeti.muckenhouptConst_def`,
   `TauCeti.le_muckenhouptConst` and `TauCeti.muckenhouptConst_le_iff`.
 * `TauCeti.muckenhouptConst_rpow`: the Muckenhoupt constant of the power weights.
+* `TauCeti.muckenhouptConst_le`: necessity of the Muckenhoupt condition, `A ≤ C` for every bound
+  `‖T f‖_q ≤ C ‖f‖_p` of the operator.
 
 ## References
 
 * D. E. Edmunds, W. D. Evans, *Hardy Operators, Function Spaces and Embeddings*, Springer, 2004,
-  (2.1.5) and Theorem 2.2.1, (2.2.3), p. 12.
+  (2.1.5) and Theorem 2.2.1, (2.2.3), pp. 12–14.
 * A. A. Balinsky, W. D. Evans, R. T. Lewis, *The Analysis and Geometry of Hardy's Inequality*,
   Springer, 2015, (1.2.6) and (1.2.10), pp. 5–6.
 -/
@@ -43,7 +53,7 @@ from `L^p` to `L^q` exactly when `A < ∞`, with `A ≤ ‖T‖ ≤ 4 A` (Edmund
 public section
 
 open Set MeasureTheory
-open scoped ENNReal
+open scoped ENNReal RealInnerProductSpace ComplexConjugate
 
 namespace TauCeti
 
@@ -166,5 +176,110 @@ theorem muckenhouptConst_rpow {p q ε : ℝ} (hpq : p.HolderConjugate q) (hε : 
       exact zero_le
     · rw [hU X hX, hV X hX, hprod X hX]
   · rw [hU 1 one_pos, hV 1 one_pos, hprod 1 one_pos]
+
+/-- For `x > X`, the weighted Hardy operator at `x` is at least `v x ∫_{t ≤ X} u f`; so
+`1_{(X, ∞)} v · ∫ 1_{(-∞, X]} u f ≤ T f` everywhere. -/
+private theorem indicator_mul_lintegral_le_weightedHardyOp (u v f : ℝ → ℝ≥0∞) (X x : ℝ) :
+    (Ioi X).indicator v x * ∫⁻ t, (Iic X).indicator u t * f t ≤ weightedHardyOp u v f x := by
+  by_cases hx : x ∈ Ioi X
+  · have hI : ∫⁻ t, (Iic X).indicator u t * f t = ∫⁻ t in Iic X, u t * f t := by
+      simp_rw [← indicator_mul_left]
+      exact lintegral_indicator measurableSet_Iic _
+    rw [indicator_of_mem hx, weightedHardyOp_def, hI]
+    gcongr
+    exact (mem_Ioi.1 hx).le
+  · rw [indicator_of_notMem hx, zero_mul]
+    exact zero_le
+
+/-- Testing a bound of the weighted Hardy operator on `f`:
+`‖1_{(X, ∞)} v‖_q ∫ 1_{(-∞, X]} u f ≤ C ‖f‖_p`. -/
+private theorem eLpNorm_mul_lintegral_le {u v : ℝ → ℝ≥0∞} (hv : AEMeasurable v) {p q C : ℝ≥0∞}
+    (hC : ∀ f : ℝ → ℝ≥0∞, AEMeasurable f →
+      eLpNorm (weightedHardyOp u v f) q ≤ C * eLpNorm f p)
+    (X : ℝ) {f : ℝ → ℝ≥0∞} (hf : AEMeasurable f) :
+    eLpNorm ((Ioi X).indicator v) q * ∫⁻ t, (Iic X).indicator u t * f t ≤ C * eLpNorm f p := by
+  have hV := (hv.indicator (measurableSet_Ioi (a := X))).aestronglyMeasurable
+  calc eLpNorm ((Ioi X).indicator v) q * ∫⁻ t, (Iic X).indicator u t * f t
+      = eLpNorm (fun x ↦ (∫⁻ t, (Iic X).indicator u t * f t) * (Ioi X).indicator v x) q := by
+        rw [eLpNorm_const_mul_ennreal hV, mul_comm]
+    _ ≤ eLpNorm (weightedHardyOp u v f) q := by
+        refine eLpNorm_mono_eNorm ((hV.aemeasurable.const_mul _).aestronglyMeasurable) fun x ↦ ?_
+        simp only [eNorm_eq_self]
+        rw [mul_comm]
+        exact indicator_mul_lintegral_le_weightedHardyOp u v f X x
+    _ ≤ C * eLpNorm f p := hC f hf
+
+/-- If `A ∫ U f ≤ C ‖f‖_p` for every `f`, with `A ≠ 0` and `C < ∞`, then `U < ∞` almost
+everywhere. -/
+private theorem ae_lt_top_of_test {U : ℝ → ℝ≥0∞} (hU : AEMeasurable U) {A C p : ℝ≥0∞}
+    (hA : A ≠ 0) (hC : C ≠ ⊤)
+    (htest : ∀ {f : ℝ → ℝ≥0∞}, AEMeasurable f → A * ∫⁻ t, U t * f t ≤ C * eLpNorm f p) :
+    ∀ᵐ x, U x < ⊤ := by
+  refine ae_of_forall_measure_lt_top_ae_restrict _ fun E hE hEfin ↦ ae_lt_top' hU.restrict ?_
+  have hUE : (fun t ↦ U t * E.indicator (fun _ ↦ (1 : ℝ≥0∞)) t) = E.indicator U := by
+    ext t
+    by_cases ht : t ∈ E <;> simp [ht]
+  have h := htest (f := E.indicator fun _ ↦ (1 : ℝ≥0∞)) (aemeasurable_const.indicator hE)
+  rw [hUE, lintegral_indicator hE] at h
+  have h1 : eLpNorm (E.indicator fun _ ↦ (1 : ℝ≥0∞)) p ≠ ⊤ := by
+    refine ne_top_of_le_ne_top ?_ (eLpNorm_indicator_const_le (1 : ℝ≥0∞) p hE.nullMeasurableSet)
+    exact ENNReal.mul_ne_top (by simp) (ENNReal.rpow_ne_top_of_nonneg (by positivity) hEfin.ne)
+  exact (ENNReal.lt_top_of_mul_ne_top_right
+    (ne_top_of_le_ne_top (ENNReal.mul_ne_top hC h1) h) hA).ne
+
+/-- If `A ∫ U f ≤ C ‖f‖_p` for every `f`, with `A ≠ 0` and `C < ∞`, then by duality the real
+function `U.toReal` has `‖U.toReal‖_{p'} ≤ C / A`. -/
+private theorem eLpNorm_toReal_le_div_of_test {U : ℝ → ℝ≥0∞} (hU : AEMeasurable U)
+    {A C p p' : ℝ≥0∞} [hpp : p.HolderConjugate p'] (hA : A ≠ 0) (hC : C ≠ ⊤)
+    (htest : ∀ {f : ℝ → ℝ≥0∞}, AEMeasurable f → A * ∫⁻ t, U t * f t ≤ C * eLpNorm f p) :
+    eLpNorm (fun x ↦ (U x).toReal) p' ≤ C / A := by
+  have : p'.HolderConjugate p := hpp.symm
+  refine hU.ennreal_toReal.aestronglyMeasurable.eLpNorm_le_of_forall_enorm_integral_inner_le
+    (𝕜 := ℝ) (q' := p) (C := C / A) fun w s hs hws hw ↦ ?_
+  have hwp : eLpNorm w p ≠ ⊤ :=
+    (hw.mono_exponent_of_measure_support_ne_top hws hs le_top).eLpNorm_ne_top
+  have hpt : ∀ x, ‖⟪(U x).toReal, w x⟫‖ₑ ≤ U x * ‖w x‖ₑ := fun x ↦ by
+    rw [RCLike.inner_apply, conj_trivial, eNorm_mul, mul_comm, Real.eNorm_eq_ofReal_abs,
+      abs_of_nonneg ENNReal.toReal_nonneg]
+    gcongr
+    exact ENNReal.ofReal_toReal_le
+  have hfw := htest (f := fun x ↦ ‖w x‖ₑ) hw.aestronglyMeasurable.eNorm
+  rw [eLpNorm_eNorm w hw.aestronglyMeasurable] at hfw
+  have hdiv : ∫⁻ x, U x * ‖w x‖ₑ ≤ C * eLpNorm w p / A := by
+    rw [ENNReal.le_div_iff_mul_le (Or.inl hA) (Or.inr (ENNReal.mul_ne_top hC hwp)), mul_comm]
+    exact hfw
+  rw [← ENNReal.mul_div_right_comm]
+  exact (eNorm_integral_le_lintegral_eNorm _).trans ((lintegral_mono hpt).trans hdiv)
+
+/-- **Necessity of the Muckenhoupt condition**: every bound `‖T f‖_q ≤ C ‖f‖_p` of the weighted
+Hardy operator dominates the Muckenhoupt constant. -/
+theorem muckenhouptConst_le {u v : ℝ → ℝ≥0∞} (hu : AEMeasurable u) (hv : AEMeasurable v)
+    {p p' q : ℝ≥0∞} [p.HolderConjugate p'] {C : ℝ≥0∞}
+    (hC : ∀ f : ℝ → ℝ≥0∞, AEMeasurable f →
+      eLpNorm (weightedHardyOp u v f) q ≤ C * eLpNorm f p) :
+    muckenhouptConst u v p' q ≤ C := by
+  refine muckenhouptConst_le_iff.2 fun X ↦ ?_
+  set U := (Iic X).indicator u
+  set V := (Ioi X).indicator v
+  rcases eq_or_ne C ⊤ with rfl | hCtop
+  · exact le_top
+  rcases eq_or_ne (eLpNorm V q) 0 with hV0 | hV0
+  · rw [hV0, mul_zero]
+    exact zero_le
+  have hU : AEMeasurable U := hu.indicator measurableSet_Iic
+  have htest := fun {f} (hf : AEMeasurable f) ↦ eLpNorm_mul_lintegral_le hv hC X (f := f) hf
+  -- `U < ∞` almost everywhere, by testing on a piece of `{U = ∞}` of finite positive measure.
+  have hfin : ∀ᵐ x, U x < ⊤ := ae_lt_top_of_test hU hV0 hCtop htest
+  -- `U` is `‖h‖ₑ` for the real function `h = U.toReal`, normed by duality.
+  set h : ℝ → ℝ := fun x ↦ (U x).toReal
+  have hUh : eLpNorm U p' = eLpNorm h p' := by
+    refine eLpNorm_congr_eNorm_ae hU.aestronglyMeasurable
+      hU.ennreal_toReal.aestronglyMeasurable (hfin.mono fun x hx ↦ ?_)
+    simp only [h, eNorm_eq_self, Real.eNorm_eq_ofReal_abs, abs_of_nonneg ENNReal.toReal_nonneg,
+      ENNReal.ofReal_toReal hx.ne]
+  have hdual : eLpNorm h p' ≤ C / eLpNorm V q :=
+    eLpNorm_toReal_le_div_of_test hU hV0 hCtop htest
+  rw [← ENNReal.le_div_iff_mul_le (Or.inl hV0) (Or.inr hCtop), hUh]
+  exact hdual
 
 end TauCeti
