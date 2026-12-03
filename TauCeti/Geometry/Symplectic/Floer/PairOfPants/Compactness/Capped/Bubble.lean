@@ -46,9 +46,13 @@ vector fields are bounded there (in the same namespace,
 `exists_forall_norm_mvfderiv_hamiltonianVectorField_cappedComparison_le`).
 The upper bound of the area by the mass is `TauCeti.le_ofReal_of_tendsto_setIntegral_ball`.
 
-The bubbles are planes. Extending them to spheres of `M` needs the removal of their singularity at
-infinity for manifold targets, which is not proved here. The pole `∞` and the long-neck end
-`R → ∞` are not treated here either.
+The bubbles are planes. They extend to spheres of `M` by the removal of their singularity at
+infinity (in the namespace `TauCeti.SmoothTwoForm`,
+`IsNondegenerate.exists_tendsto_cocompact_and_contMDiffOn_update_comp_inv`, in
+`TauCeti.Geometry.Symplectic.Floer.Compactness.Infinity`) under three conditions: `M` is closed,
+the frozen structure is tamed by `ω` at every point of `M`, and it is uniformly tame with respect
+to an injective differentiable map `e` on all of `M`. The pole `∞` and the long-neck
+end `R → ∞` are not treated here.
 
 ## References
 
