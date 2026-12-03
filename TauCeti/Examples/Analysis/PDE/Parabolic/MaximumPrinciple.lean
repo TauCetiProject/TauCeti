@@ -48,15 +48,6 @@ namespace TauCeti.Examples.ParabolicMaximumPrinciple
 
 open Set Real InnerProductSpace Laplacian
 
-/-- On the real line, the Laplacian of `y ↦ c sin y` is `-c sin y`. -/
-private theorem laplacian_const_mul_sin (c x : ℝ) :
-    Δ (fun y ↦ c * sin y) x = -(c * sin x) := by
-  have h : (fun y ↦ c * sin y) = c • fun y ↦ sin (1 * y) := by
-    ext y
-    simp
-  rw [h, laplacian_smul c (by fun_prop), laplacian_sin_const_mul]
-  simp
-
 /-- The frontier of `[0, π]` is `{0, π}`, and `sin` vanishes there. -/
 private theorem sin_eq_zero_of_mem_frontier {x : ℝ} (hx : x ∈ frontier (Icc 0 π)) : sin x = 0 := by
   rw [frontier_Icc pi_pos.le] at hx
@@ -70,7 +61,9 @@ theorem deriv_exp_neg_mul_sin_eq_laplacian (t x : ℝ) :
   have h : HasDerivAt (fun s ↦ exp (-s) * sin x) (-(exp (-t) * sin x)) t := by
     convert ((hasDerivAt_neg t).exp).mul_const (sin x) using 1
     ring
-  rw [h.deriv, laplacian_const_mul_sin]
+  have hΔ := laplacian_const_mul_sin_const_mul (exp (-t)) 1 x
+  simp only [one_mul, one_pow, neg_one_mul] at hΔ
+  rw [h.deriv, hΔ]
 
 /-- `u(t, x) = e^{-t} sin x` attains its maximum over the cylinder `[0, T] × [0, π]` at the point
 `(0, π / 2)` of the bottom of the cylinder. The bound `u ≤ 1` is the conclusion of the weak
@@ -149,7 +142,9 @@ theorem not_forall_le_of_laplacian_le_deriv_le_parabolicBoundary {T : ℝ} (hT :
     (fun t ht x hx ↦ by
       rw [interior_Icc] at hx
       have hs := sin_pos_of_pos_of_lt_pi hx.1 hx.2
-      rw [laplacian_const_mul_sin]
+      have hΔ := laplacian_const_mul_sin_const_mul t 1 x
+      simp only [one_mul, one_pow, neg_one_mul] at hΔ
+      rw [hΔ]
       simp only [deriv_mul_const_field', deriv_id'', one_mul]
       nlinarith [ht.1])
     (fun _ _ ↦ by simp) (fun t _ x hx ↦ by simp [sin_eq_zero_of_mem_frontier hx])
