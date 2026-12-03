@@ -68,8 +68,9 @@ transforms.
 * `Set.vaughtTransform_compl_left`: the complement identity.
 * `Set.vaughtTransform_iUnion_left`: the countable union identity.
 * `Set.smul_vaughtTransform`, `Set.vaughtTransform_smul_set_left`: the translation identities.
-* `TauCeti.exists_booleanSubalgebra_polishSpace_vaughtTransform_mem`: a countable Boolean algebra
-  closed under Vaught transforms generates a Polish topology with the given Borel sets.
+* `TauCeti.exists_booleanSubalgebra_polishSpace_vaughtTransform_mem`: some countable Boolean
+  algebra closed under the Vaught transforms over countably many Borel sets generates a Polish
+  topology with the given Borel sets.
 * `Set.continuousSMul_vaughtTopology`: the action is continuous for a Vaught topology over a
   countable basis.
 * `Set.eq_of_forall_mem_vaughtTransform_iff`, `Set.t0Space_vaughtTopology`: Vaught transforms
