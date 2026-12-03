@@ -39,7 +39,6 @@ ideals (`LieIdeal.prodEquivOfIsCompl`), and combining automorphisms on complemen
 
 ## Main definitions
 
-* `LieHom.prod_surjective_iff`: a joint-surjectivity criterion using the image of the first kernel.
 * `TauCeti.LieModuleHom.fst` and `TauCeti.LieModuleHom.snd`: the two projections.
 * `TauCeti.LieModuleHom.inl` and `TauCeti.LieModuleHom.inr`: the two inclusions.
 * `TauCeti.LieModuleHom.prod`: the pairing of two morphisms with the same domain.
@@ -56,6 +55,13 @@ ideals (`LieIdeal.prodEquivOfIsCompl`), and combining automorphisms on complemen
   (`LieIdeal.prodEquivOfIsCompl_symm_map`).
 * `LieEquiv.prodCongr`: product of two Lie algebra equivalences.
 * `LieEquiv.ofIsCompl`: combine automorphisms of complementary ideals into an automorphism of `L`.
+
+## Main results
+
+* `LieHom.mem_range_prod_iff_exists_mem_ker`: a pair with first coordinate `f x` lies in the
+  joint image precisely when the difference of the second coordinates lies in the image of `ker f`.
+* `LieHom.prod_surjective_iff`: the joint map is surjective precisely when both maps are
+  surjective and the second map sends the kernel of the first onto its whole target.
 -/
 
 public section
