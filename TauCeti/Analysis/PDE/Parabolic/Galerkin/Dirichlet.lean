@@ -54,6 +54,7 @@ variable {ι : Type*} [Fintype ι] {mu : Measure (EuclideanSpace ℝ ι)} [mu.Is
   {Omega : Opens (EuclideanSpace ℝ ι)}
 
 attribute [local instance] W1p0.instNormedAddCommGroup W1p0.instInnerProductSpace
+  W1p0.instStrongDualNormedAddCommGroup W1p0.instStrongDualNormedSpace
 
 /-- Shortcut instance for the norm of a subspace of `H¹₀(Ω)`; without it, instance search for the
 dual of a Galerkin space times out. -/
@@ -65,17 +66,6 @@ noncomputable local instance instNormedAddCommGroupSubmoduleW1p0
 noncomputable local instance instInnerProductSpaceSubmoduleW1p0
     (S : Submodule ℝ (W1p0 mu Omega 2)) : InnerProductSpace ℝ S :=
   Submodule.innerProductSpace S
-
-/-- Shortcut instance for the norm of `H⁻¹(Ω)`, the dual of `H¹₀(Ω)`; without it, instance search
-for the operator norm of `H¹₀(Ω) → H⁻¹(Ω)` times out. -/
-noncomputable local instance instNormedAddCommGroupStrongDualW1p0 :
-    NormedAddCommGroup (StrongDual ℝ (W1p0 mu Omega 2)) :=
-  ContinuousLinearMap.toNormedAddCommGroup
-
-/-- Shortcut instance for the scalar action on `H⁻¹(Ω)`, for the same reason. -/
-noncomputable local instance instNormedSpaceStrongDualW1p0 :
-    NormedSpace ℝ (StrongDual ℝ (W1p0 mu Omega 2)) :=
-  ContinuousLinearMap.toNormedSpace
 
 variable {a : ℝ → EuclideanSpace ℝ ι → Matrix ι ι ℝ}
   {b : ℝ → EuclideanSpace ℝ ι → EuclideanSpace ℝ ι} {c : ℝ → EuclideanSpace ℝ ι → ℝ}
@@ -150,39 +140,18 @@ theorem tendsto_integral_norm_sub_sq_and_tendstoUniformlyOn_of_galerkin_energyFo
     (h₀ : ∀ m, wW m t₀ = ∑ i ∈ K m, ⟪e i, w t₀⟫_ℝ • e i) :
     Tendsto (fun m ↦ ∫ t in Ioo t₀ t₁, ‖u t - uW m t‖ ^ 2) atTop (𝓝 0) ∧
       TendstoUniformlyOn wW w atTop (Icc t₀ t₁) := by
-  -- `have` then `obtain`: destructuring the application directly times out in elaboration.
-  have hA := exists_ae_apply_eq_energyFormH1_of_lt ht ha hb hc hell hb_bound hc_bound
-  obtain ⟨hlam, hLam, A, hA_apply⟩ := hA
-  -- The operators `A(t)` are bounded by `Λ + |β| + |γ|`.
-  have hΛ : ∀ᵐ t ∂volume.restrict (Ioo t₀ t₁), ‖A t‖ ≤ Lam + |beta| + |gamma| := by
-    filter_upwards [hA_apply, hell, hb_bound, hc_bound] with t hAt hellt hbt hct
-    have hC : 0 ≤ Lam + |beta| + |gamma| :=
-      add_nonneg (add_nonneg hLam (abs_nonneg _)) (abs_nonneg _)
-    refine (A t).opNorm_le_bound hC fun v ↦
-      (A t v).opNorm_le_bound (mul_nonneg hC (norm_nonneg _)) fun z ↦ ?_
-    rw [hAt, mul_assoc]
-    exact hellt.norm_energyFormH1_le (fun x hx ↦ (hbt x hx).trans (le_abs_self _))
-      (fun x hx ↦ (hct x hx).trans (le_abs_self _)) _ _
+  obtain ⟨A, hα, hβ, hA_apply, hΛ, hG, heqA, -⟩ :=
+    exists_garding_and_eq_of_energyFormH1 ht ha hb hc hell hb_bound hc_bound heq heq
   have hι : Function.Injective (W1p0.valueL (mu := mu) (Omega := Omega) (p := 2)) :=
     fun v z h ↦ Subtype.ext (W1p.valueL_injective (by simpa using h))
   refine
     HasWeakLineDerivOn.tendsto_integral_norm_sub_sq_and_tendstoUniformlyOn_of_galerkin_eigenbasis
-    (f := f) (β := lam / 2 + |gamma| + beta ^ 2 / (2 * lam)) hcoercive₀
-    (energyFormH1L0_comm hcoeff₀ hsymm₀) hι (fun i ↦ by rw [W1p0.valueL_apply]; exact hφ i)
+    (f := f) hcoercive₀ (energyFormH1L0_comm hcoeff₀ hsymm₀) hι
+    (fun i ↦ by rw [W1p0.valueL_apply]; exact hφ i)
     (fun i v ↦ by rw [energyFormH1L0_apply, W1p0.valueL_apply, W1p0.valueL_apply]; exact heig i v)
-    hK hd hu hu' (half_pos hlam)
-    (add_nonneg (add_nonneg (half_pos hlam).le (abs_nonneg _))
-      (div_nonneg (sq_nonneg _) (mul_pos two_pos hlam).le)) ?_ (fun v z ↦ ?_) hΛ ?_ hw hae hW huW
-    huW' (fun m ↦ ?_) hwW haeW h₀
-  · filter_upwards [hA_apply, ae_garding_energyFormH1 ha hb hc hell hb_bound hc_bound]
-      with t hAt hGt v
-    rw [hAt]
-    exact hGt v
+    hK hd hu hu' hα hβ hG (fun v z ↦ ?_) hΛ heqA hw hae hW huW huW' (fun m ↦ ?_) hwW haeW h₀
   · exact (aestronglyMeasurable_energyFormH1 ha hb hc _ _).congr
       (by filter_upwards [hA_apply] with t hAt using (hAt v z).symm)
-  · filter_upwards [hA_apply, heq] with t hAt heqt
-    ext v
-    rw [add_apply, hAt, heqt]
   · filter_upwards [hA_apply, heqW m] with t hAt heqt k
     rw [hAt, heqt]
 

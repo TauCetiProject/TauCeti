@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.Variational.EigenExpansion
 public import TauCeti.Analysis.PDE.Parabolic.Galerkin.Convergence
-import TauCeti.Analysis.InnerProductSpace.RankOne
+import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Projection
 import TauCeti.Analysis.LocallyConvex.StrongOperatorTopology.Basic
 
 /-!
@@ -40,7 +40,8 @@ for the energy `B`, so the projection in `H` onto their span is also the project
 energy space. The uniform convergence on `[a, b]` uses that the partial sums of the expansion in
 `e` converge to the identity of `H` uniformly on the compact set of values of the solution
 (`ContinuousLinearMap.tendstoUniformlyOn_of_tendsto_pointwise_of_norm_le`), since
-they have norm at most `1` by Bessel's inequality (`Orthonormal.norm_sum_rankOne_le_one`).
+they are the coordinate projections `HilbertBasis.projection`, of norm at most `1`
+(`HilbertBasis.norm_projection_le`).
 
 ## Main declarations
 
@@ -78,33 +79,26 @@ private theorem coe_galerkinCoord_apply (K : Finset s) (h : H) :
     Submodule.coe_smul]
   exact Finset.sum_coe_sort K fun i ↦ ⟪e i, h⟫_ℝ • φ i
 
-/-- The truncated expansion `h ↦ ∑_{i ∈ K} ⟪e i, h⟫ e i` in the Hilbert basis. -/
-private noncomputable def truncation (e : HilbertBasis s ℝ H) (K : Finset s) : H →L[ℝ] H :=
-  ∑ i ∈ K, InnerProductSpace.rankOne ℝ (e i) (e i)
-
-private theorem truncation_apply (K : Finset s) (h : H) :
-    truncation e K h = ∑ i ∈ K, ⟪e i, h⟫_ℝ • e i := by
-  simp [truncation]
-
-/-- The truncated expansion is the identity against the span of the basis vectors it keeps. -/
-private theorem inner_truncation_apply_of_mem_span (hιφ : ∀ i, ι (φ i) = e i) (K : Finset s)
+/-- The coordinate projection onto the basis vectors `e i`, `i ∈ K`, is the identity against the
+span of the vectors `φ i`, `i ∈ K`. -/
+private theorem inner_projection_apply_of_mem_span (hιφ : ∀ i, ι (φ i) = e i) (K : Finset s)
     (h : H) {x : V} (hx : x ∈ Submodule.span ℝ (φ '' K)) :
-    ⟪truncation e K h, ι x⟫_ℝ = ⟪h, ι x⟫_ℝ := by
+    ⟪e.projection K h, ι x⟫_ℝ = ⟪h, ι x⟫_ℝ := by
+  refine (e.isSymmetric_projection K h (ι x)).trans (congrArg _ ?_)
   induction hx using Submodule.span_induction with
   | mem y hy =>
     obtain ⟨i, hi, rfl⟩ := hy
-    rw [hιφ, truncation_apply, e.orthonormal.inner_left_sum _ (Finset.mem_coe.1 hi),
-      conj_trivial, real_inner_comm]
+    rw [hιφ, ContinuousLinearMap.coe_coe, e.projection_apply_self, indicator_of_mem hi]
   | zero => simp
-  | add y z _ _ hy hz => simp only [map_add, inner_add_right, hy, hz]
-  | smul c y _ hy => simp only [map_smul, inner_smul_right, hy]
+  | add y z _ _ hy hz => simp only [map_add, hy, hz]
+  | smul c y _ hy => simp only [map_smul, hy]
 
 variable {K : ℕ → Finset s}
 
-/-- Along index sets tending to `atTop`, the truncated expansions converge to the identity. -/
-private theorem tendsto_truncation_apply (hK : Tendsto K atTop atTop) (h : H) :
-    Tendsto (fun m ↦ truncation e (K m) h) atTop (𝓝 h) := by
-  simp only [truncation_apply, ← e.repr_apply_apply]
+/-- Along index sets tending to `atTop`, the coordinate projections converge to the identity. -/
+private theorem tendsto_projection_apply (hK : Tendsto K atTop atTop) (h : H) :
+    Tendsto (fun m ↦ e.projection (K m) h) atTop (𝓝 h) := by
+  simp only [e.projection_eq_sum, ← e.repr_apply_apply]
   exact (e.hasSum_repr h).comp hK
 
 variable [CompleteSpace V] {B : V →L[ℝ] V →L[ℝ] ℝ} {κ : s → ℝ} {A : ℝ → V →L[ℝ] StrongDual ℝ V}
@@ -157,16 +151,16 @@ theorem
   obtain ⟨hL2, hunif⟩ :=
     h.tendsto_integral_norm_sub_sq_and_tendstoUniformlyOn_of_galerkin
       (S := fun m ↦ (Submodule.span ℝ (φ '' K m)).subtypeₗᵢ)
-      (P := fun m ↦ galerkinCoord e φ (K m) ∘L ι) (Q := fun m ↦ truncation e (K m))
-      (fun m v ↦ by simp [coe_galerkinCoord_apply, truncation_apply, hιφ])
-      (fun m h k ↦ inner_truncation_apply_of_mem_span hιφ (K m) h k.property) hP hu hu' hα hβ hA hAm
-      hΛ heq hw hae hW huW huW' heqW hwW haeW (by simp [h₀, truncation_apply])
+      (P := fun m ↦ galerkinCoord e φ (K m) ∘L ι) (Q := fun m ↦ e.projection (K m))
+      (fun m v ↦ by simp [coe_galerkinCoord_apply, e.projection_eq_sum, hιφ])
+      (fun m h k ↦ inner_projection_apply_of_mem_span hιφ (K m) h k.property) hP hu hu' hα hβ hA
+      hAm hΛ heq hw hae hW huW huW' heqW hwW haeW (by simp [h₀, e.projection_eq_sum])
   refine ⟨hL2, ?_⟩
   -- `w_m = Q_m w - (Q_m w - w_m)`, and `Q_m → id` uniformly on the compact set `w([a, b])`.
-  have hQ : TendstoUniformlyOn (fun m t ↦ truncation e (K m) (w t)) w atTop (Icc a b) :=
+  have hQ : TendstoUniformlyOn (fun m t ↦ e.projection (K m) (w t)) w atTop (Icc a b) :=
     ((ContinuousLinearMap.tendstoUniformlyOn_of_tendsto_pointwise_of_norm_le
-      (T₀ := ContinuousLinearMap.id ℝ H) (tendsto_truncation_apply hK)
-      (fun m ↦ e.orthonormal.norm_sum_rankOne_le_one e.orthonormal (K m))
+      (T₀ := ContinuousLinearMap.id ℝ H) (tendsto_projection_apply hK)
+      (fun m ↦ e.norm_projection_le _)
       (isCompact_Icc.image_of_continuousOn hw)).comp w).mono (subset_preimage_image w _)
   convert hQ.sub hunif using 1 <;> ext <;> simp
 

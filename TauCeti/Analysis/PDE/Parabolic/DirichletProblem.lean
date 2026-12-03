@@ -172,6 +172,8 @@ private theorem exists_ae_apply_eq_energyFormH1 {ν : Measure ℝ} (hcoeff : ∀
 
 section StandingHypotheses
 
+attribute [local instance] W1p0.instStrongDualNormedAddCommGroup W1p0.instStrongDualNormedSpace
+
 variable [DecidableEq ι] (ht : t₀ < t₁)
   (ha : AEStronglyMeasurable (Function.uncurry a)
     ((volume.restrict (Ioo t₀ t₁)).prod (mu.restrict Omega)))
@@ -311,10 +313,12 @@ theorem exists_hasWeakLineDerivOn_gelfandDual_energyFormH1
 include ht in
 /-- Two weak solutions of the parabolic Dirichlet problem, in the form of
 `TauCeti.PDE.exists_hasWeakLineDerivOn_gelfandDual_energyFormH1`, satisfy the hypotheses of the
-abstract uniqueness theorems `TauCeti.HasWeakLineDerivOn.eqOn_of_gelfandDual` and
-`TauCeti.HasWeakLineDerivOn.ae_eq_of_gelfandDual` for operators `A(t)` representing the energy
-forms, with the Gårding constants `λ/2 > 0` and `λ/2 + |γ| + β²/(2λ) ≥ 0`. -/
-private theorem exists_garding_and_eq_of_energyFormH1
+abstract theorems on `u' + A(t) u = f`, such as the uniqueness theorems
+`TauCeti.HasWeakLineDerivOn.eqOn_of_gelfandDual` and
+`TauCeti.HasWeakLineDerivOn.ae_eq_of_gelfandDual`, for operators `A(t)` representing the energy
+forms: for almost every `t`, `‖A(t)‖ ≤ Λ + |β| + |γ|` and Gårding's inequality holds with the
+constants `λ/2 > 0` and `λ/2 + |γ| + β²/(2λ) ≥ 0`. -/
+theorem exists_garding_and_eq_of_energyFormH1
     {f : ℝ → StrongDual ℝ (W1p0 mu Omega 2)} {u₁ u₂ : ℝ → W1p0 mu Omega 2}
     {u₁' u₂' : ℝ → StrongDual ℝ (W1p0 mu Omega 2)}
     (heq₁ : ∀ᵐ t ∂volume.restrict (Ioo t₀ t₁), ∀ v : W1p0 mu Omega 2,
@@ -325,6 +329,9 @@ private theorem exists_garding_and_eq_of_energyFormH1
         f t v) :
     ∃ A : ℝ → W1p0 mu Omega 2 →L[ℝ] StrongDual ℝ (W1p0 mu Omega 2),
       0 < lam / 2 ∧ 0 ≤ lam / 2 + |gamma| + beta ^ 2 / (2 * lam) ∧
+      (∀ᵐ t ∂volume.restrict (Ioo t₀ t₁), ∀ u v : W1p0 mu Omega 2,
+        A t u v = energyFormH1 (a t) (b t) (c t) (u : W1p mu Omega 2) (v : W1p mu Omega 2)) ∧
+      (∀ᵐ t ∂volume.restrict (Ioo t₀ t₁), ‖A t‖ ≤ Lam + |beta| + |gamma|) ∧
       (∀ᵐ t ∂volume.restrict (Ioo t₀ t₁), ∀ v : W1p0 mu Omega 2,
         lam / 2 * ‖v‖ ^ 2 - (lam / 2 + |gamma| + beta ^ 2 / (2 * lam)) * ‖W1p0.valueL v‖ ^ 2 ≤
           A t v v) ∧
@@ -332,8 +339,14 @@ private theorem exists_garding_and_eq_of_energyFormH1
       ∀ᵐ t ∂volume.restrict (Ioo t₀ t₁), u₂' t + A t (u₂ t) = f t := by
   -- `have` then `obtain`: destructuring the application directly times out in elaboration.
   have hA := exists_ae_apply_eq_energyFormH1_of_lt ht ha hb hc hell hb_bound hc_bound
-  obtain ⟨hlam, -, A, hA_apply⟩ := hA
-  refine ⟨A, half_pos hlam, by positivity, ?_, ?_, ?_⟩
+  obtain ⟨hlam, hLam, A, hA_apply⟩ := hA
+  refine ⟨A, half_pos hlam, by positivity, hA_apply, ?_, ?_, ?_, ?_⟩
+  · filter_upwards [hA_apply, ae_norm_energyFormH1_le (mu := mu) hell hb_bound hc_bound]
+      with t hAt hbd
+    refine (A t).opNorm_le_bound₂ (add_nonneg (add_nonneg hLam (abs_nonneg _)) (abs_nonneg _))
+      fun u v ↦ ?_
+    rw [hAt, mul_assoc]
+    exact hbd u v
   · filter_upwards [hA_apply, ae_garding_energyFormH1 ha hb hc hell hb_bound hc_bound]
       with t hAt hGt v
     rw [hAt]
@@ -378,7 +391,7 @@ theorem eqOn_of_hasWeakLineDerivOn_gelfandDual_energyFormH1
   rcases le_or_gt t₁ t₀ with h | ht
   · intro t hst
     rw [le_antisymm (hst.2.trans h) hst.1, h₀]
-  obtain ⟨A, hα, hβ, hA, hA₁, hA₂⟩ :=
+  obtain ⟨A, hα, hβ, -, -, hA, hA₁, hA₂⟩ :=
     exists_garding_and_eq_of_energyFormH1 ht ha hb hc hell hb_bound hc_bound heq₁ heq₂
   exact HasWeakLineDerivOn.eqOn_of_gelfandDual h₁ h₂ hu₁ hu₁' hu₂ hu₂' hα hβ hA hA₁ hA₂ hw₁ hae₁
     hw₂ hae₂ h₀
@@ -415,7 +428,7 @@ theorem ae_eq_of_hasWeakLineDerivOn_gelfandDual_energyFormH1
     u₁ =ᵐ[volume.restrict (Ioo t₀ t₁)] u₂ := by
   rcases le_or_gt t₁ t₀ with h | ht
   · simp [Ioo_eq_empty_of_le h, Filter.EventuallyEq]
-  obtain ⟨A, hα, hβ, hA, hA₁, hA₂⟩ :=
+  obtain ⟨A, hα, hβ, -, -, hA, hA₁, hA₂⟩ :=
     exists_garding_and_eq_of_energyFormH1 ht ha hb hc hell hb_bound hc_bound heq₁ heq₂
   exact HasWeakLineDerivOn.ae_eq_of_gelfandDual h₁ h₂ hu₁ hu₁' hu₂ hu₂' hα hβ hA hA₁ hA₂ hw₁ hae₁
     hw₂ hae₂ h₀
