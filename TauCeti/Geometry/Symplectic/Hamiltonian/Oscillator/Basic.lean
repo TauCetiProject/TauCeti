@@ -172,6 +172,13 @@ theorem hasFDerivAt_oscillatorHamiltonian (m ν : ℝ) (x : ℝ × ℝ) :
   refine h.congr_fderiv ?_
   ext <;> simp <;> ring
 
+/-- The oscillator energy is smooth. -/
+theorem contDiff_oscillatorHamiltonian {n : WithTop ℕ∞} (m ν : ℝ) :
+    ContDiff ℝ n (oscillatorHamiltonian m ν) := by
+  rw [show oscillatorHamiltonian m ν = fun x : ℝ × ℝ ↦ x.2 ^ 2 / (2 * m) + m * ν ^ 2 * x.1 ^ 2 / 2
+    from funext (oscillatorHamiltonian_apply m ν)]
+  fun_prop
+
 /-- **Hamilton's equations** of the harmonic oscillator: `q' = p / m`, `p' = -m ν² q`. -/
 theorem stdSymplecticForm_hamiltonianVectorField_oscillatorHamiltonian (m ν : ℝ) (x : ℝ × ℝ) :
     (stdSymplecticForm (V := ℝ)).hamiltonianVectorField (oscillatorHamiltonian m ν) x =
