@@ -11,7 +11,6 @@ public import Mathlib.GroupTheory.Solvable
 import Mathlib.Algebra.Order.Ring.Abs
 import TauCeti.GroupTheory.Coset.Card
 import TauCeti.GroupTheory.DerivedCentralQuotient
-import TauCeti.GroupTheory.OddOrder.Section
 import TauCeti.GroupTheory.Subgroup.Finite
 import TauCeti.GroupTheory.Subgroup.Simple
 
@@ -160,9 +159,9 @@ private theorem exists_surjective_isMinimalOddSimple_of_not_isSolvable :
   -- A nonsolvable proper subgroup is a smaller counterexample; its section is a section of `G`.
   by_cases hsub : ∃ K : Subgroup G, K ≠ ⊤ ∧ ¬ Group.IsSolvable K
   · obtain ⟨K, hK, hKs⟩ := hsub
-    have hlt : Nat.card K < n := hn ▸ Subgroup.card_lt_card_of_ne_top hK
+    have hlt : Nat.card K < n := hn ▸ K.card_lt_card_of_ne_top hK
     obtain ⟨H, S, _, f, hf, hS⟩ :=
-      ih _ hlt K rfl (Subgroup.odd_card_of_odd_card hodd) hKs
+      ih _ hlt K rfl (hodd.of_dvd_nat K.card_subgroup_dvd_card) hKs
     let e := H.equivMapOfInjective K.subtype K.subtype_injective
     exact ⟨H.map K.subtype, S, inferInstance, f.comp e.symm.toMonoidHom,
       hf.comp e.symm.surjective, hS⟩
@@ -183,9 +182,9 @@ private theorem exists_surjective_isMinimalOddSimple_of_not_isSolvable :
     exact hsimple ⟨fun N _ ↦ or_iff_not_imp_left.mpr (h N ‹_›)⟩
   have := hsub N htop
   have hQ : ¬ Group.IsSolvable (G ⧸ N) := fun _ ↦ hG (Group.isSolvable_of_subgroup_quotient N)
-  have hlt : Nat.card (G ⧸ N) < n := hn ▸ QuotientGroup.card_lt_card_of_ne_bot hbot
+  have hlt : Nat.card (G ⧸ N) < n := hn ▸ N.card_quotient_lt_card_of_ne_bot hbot
   obtain ⟨H, S, _, f, hf, hS⟩ :=
-    ih _ hlt (G ⧸ N) rfl (QuotientGroup.odd_card_of_odd_card hodd) hQ
+    ih _ hlt (G ⧸ N) rfl (hodd.of_dvd_nat N.card_quotient_dvd_card) hQ
   exact ⟨H.comap (QuotientGroup.mk' N), S, inferInstance,
     f.comp ((QuotientGroup.mk' N).subgroupComap H),
     hf.comp ((QuotientGroup.mk' N).subgroupComap_surjective H (QuotientGroup.mk'_surjective N)),
