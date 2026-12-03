@@ -182,11 +182,11 @@ theorem mfderiv_timeDependentFlowOf_contactHamiltonianVectorField_apply_of_mem_k
       hσ.flip)) :
     mfderiv I I (timeDependentFlowOf (fun u ↦ α.contactHamiltonianVectorField (G u)) s τ) p v =
       v := by
-  refine (mfderiv_timeDependentFlowOf_contactHamiltonianVectorField_apply hα hG hp ht htt hK hH hΦ
-    hΦs τ v).trans ?_
-  simp only [LinearMap.mem_ker.1 hv, map_zero, sub_zero, add_zero]
-  -- The two sides are `v`, read in the tangent spaces at `p` and at its image `p`.
-  rfl
+  have h := LinearMap.BilinForm.adjointExtension_apply_of_leftAdjoint_eq_zero hσ.flip
+    (Φ τ : S →ₗ[ℝ] S) (LinearMap.mem_ker.1 hv)
+  rw [LinearMap.BilinForm.adjointExtension_apply] at h
+  rw [mfderiv_timeDependentFlowOf_contactHamiltonianVectorField_apply hα hG hp ht htt hK hH hΦ hΦs]
+  exact h
 
 /-- The differential at `p` of a contact Hamiltonian flow with prescribed normal map acts on the
 normal data by `Φ(τ)`: `P ∘ dφ_{s,τ}(p) = Φ(τ) ∘ P` for the normal projection `P`. -/
@@ -199,15 +199,17 @@ theorem leftAdjoint_mfderiv_timeDependentFlowOf_contactHamiltonianVectorField_ap
     (flip_apply_apply_of_mextDeriv htt) (Φ τ : S →ₗ[ℝ] S) v
   rw [LinearMap.BilinForm.adjointExtension_apply] at h
   rw [mfderiv_timeDependentFlowOf_contactHamiltonianVectorField_apply hα hG hp ht htt hK hH hΦ hΦs]
-  simpa only [ContinuousLinearMap.coe_coe] using h
+  exact h
 
 /-- The differential at `p` of a contact Hamiltonian flow with prescribed normal map sends the
 normal vector `t y` to `t (Φ(τ) y)`. -/
 theorem mfderiv_timeDependentFlowOf_contactHamiltonianVectorField_apply_left (τ : ℝ) (y : S) :
     mfderiv I I (timeDependentFlowOf (fun u ↦ α.contactHamiltonianVectorField (G u)) s τ) p
       (t y) = t (Φ τ y) := by
-  refine (mfderiv_timeDependentFlowOf_contactHamiltonianVectorField_apply hα hG hp ht htt hK hH hΦ
-    hΦs τ (t y)).trans ?_
-  rw [leftAdjoint_flip_apply_apply_of_mextDeriv (hσ := hσ) htt, map_sub, add_sub_cancel]
+  have h := LinearMap.BilinForm.adjointExtension_apply_left hσ.flip
+    (flip_apply_apply_of_mextDeriv htt) (Φ τ : S →ₗ[ℝ] S) y
+  rw [LinearMap.BilinForm.adjointExtension_apply] at h
+  rw [mfderiv_timeDependentFlowOf_contactHamiltonianVectorField_apply hα hG hp ht htt hK hH hΦ hΦs]
+  exact h
 
 end TauCeti.SmoothForm.IsContactForm

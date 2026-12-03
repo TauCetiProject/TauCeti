@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.BilinearForm.Isometry.OrthogonalExtension
+public import TauCeti.LinearAlgebra.BilinearForm.LeftAdjoint
 public import TauCeti.LinearAlgebra.SesquilinearForm.SymplecticNormal
 
 /-!
