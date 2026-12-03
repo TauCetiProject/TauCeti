@@ -232,6 +232,13 @@ theorem thetaSize_add_mul (f g : V → ℂ) :
   simp only [thetaSize_apply, _root_.add_apply, Pi.mul_apply, add_div, neg_add, exp_add, map_mul]
   exact mul_mul_mul_comm _ _ _ _
 
+/-- The theta norm of a product in the sum of degrees is at most the product of the theta norms. -/
+theorem thetaNorm_add_mul_le (f g : V → ℂ) :
+    thetaNorm L v (B + B') (f * g) ≤ thetaNorm L v B f * thetaNorm L v B' g :=
+  thetaNorm_le_iff.mpr fun x ↦ by
+    rw [thetaSize_add_mul, Pi.mul_apply, ENNReal.coe_mul]
+    exact mul_le_mul' (thetaSize_le_thetaNorm f x) (thetaSize_le_thetaNorm g x)
+
 /-- The size of `f ^ n` in degree `n • B` is the `n`-th power of the size of `f` in degree `B`. -/
 @[simp]
 theorem thetaSize_nsmul_pow (n : ℕ) (f : V → ℂ) :
