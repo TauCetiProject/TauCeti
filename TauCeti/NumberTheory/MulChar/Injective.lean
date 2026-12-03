@@ -19,7 +19,7 @@ import TauCeti.RingTheory.WittVector.Teichmuller.Integral
 # Injective multiplicative characters on algebraic extensions of finite fields
 
 Every element `x` of a field `K` that is algebraic over a finite field has a `ℤ`-integral
-Teichmüller lift `WittVector.teichmuller p x` (`WittVector.isIntegral_teichmuller_of_isAlgebraic`).
+Teichmüller lift `WittVector.teichmuller p x` (`WittVector.isIntegral_teichmuller_of_isIntegral`).
 The ring of `ℤ`-integral Witt vectors over `K` is a domain of characteristic zero that is integral
 over `ℤ`, hence embeds into any algebraically closed field `L` of characteristic zero. Composing
 this embedding with the Teichmüller lift yields an injective multiplicative character `K → L`.
@@ -53,7 +53,7 @@ theorem exists_injective_of_isAlgebraic (k K L : Type*) [Field k] [Finite k]
   have : CharP K p := charP_of_injective_algebraMap (algebraMap k K).injective p
   let R := integralClosure ℤ (WittVector p K)
   have hint (x : K) : WittVector.teichmuller p x ∈ R :=
-    WittVector.isIntegral_teichmuller_of_isAlgebraic k p x
+    WittVector.isIntegral_teichmuller_of_isIntegral p (Algebra.IsIntegral.isIntegral (R := k) x)
   let lift : MulChar K R :=
     { (WittVector.teichmuller p).codRestrict R hint with
       map_nonunit' := by simp [Subtype.ext_iff] }
