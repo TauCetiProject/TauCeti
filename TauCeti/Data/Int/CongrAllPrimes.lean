@@ -8,14 +8,14 @@ module
 public import Mathlib.Data.ZMod.Basic
 public import Mathlib.Data.Nat.PrimeFin
 public import Mathlib.Order.Filter.Cofinite
+public import TauCeti.Data.Int.Divisibility
 
 /-!
 # Integer vanishing and equality from divisibility
 
-An integer with infinitely many natural divisors is zero: some divisor exceeds its absolute
-value. In particular, an integer divisible by every prime outside a finite set is zero, and
-two integers congruent modulo every prime outside a finite set are equal. "All but finitely
-many" is expressed as `∀ᶠ ℓ in Filter.cofinite`.
+An integer divisible by every prime outside a finite set is zero by
+`Int.eq_zero_of_infinite_dvd`, and two integers congruent modulo every prime outside a finite set
+are equal. "All but finitely many" is expressed as `∀ᶠ ℓ in Filter.cofinite`.
 
 The exceptions are what make these usable: an argument that produces congruences one prime at a
 time is typically forced to omit a characteristic, and may omit it without weakening the
@@ -24,8 +24,6 @@ conclusion; `Filter.eventually_cofinite_ne p` discharges a single omitted prime 
 
 ## Main results
 
-* `Int.eq_zero_of_infinite_dvd`: an integer divisible by every natural number in an infinite
-  set is zero.
 * `Int.eq_zero_of_eventually_prime_dvd`: an integer divisible by all but finitely many primes
   is zero.
 * `Int.eq_of_eventually_prime_intCast_eq`: two integers agreeing in `ZMod ℓ` for all but finitely
@@ -44,19 +42,7 @@ public section
 
 namespace Int
 
-/-- An integer divisible by every natural number in an infinite set is zero. -/
-theorem eq_zero_of_infinite_dvd (z : ℤ) {s : Set ℕ} (hs : s.Infinite)
-    (hdvd : ∀ n ∈ s, (n : ℤ) ∣ z) : z = 0 := by
-  obtain ⟨n, hn, hlt⟩ := hs.exists_gt z.natAbs
-  have habs : |z| < (n : ℤ) := by
-    rw [← Int.natCast_natAbs]
-    exact Int.ofNat_lt.mpr hlt
-  exact Int.eq_zero_of_abs_lt_dvd (hdvd n hn) habs
-
-/-- **An integer divisible by all but finitely many primes is zero.**
-
-The primes outside the finite exceptional set form an infinite set of divisors, so
-`Int.eq_zero_of_infinite_dvd` applies. -/
+/-- **An integer divisible by all but finitely many primes is zero.** -/
 theorem eq_zero_of_eventually_prime_dvd {D : ℤ}
     (h : ∀ᶠ ℓ : ℕ in Filter.cofinite, ℓ.Prime → (ℓ : ℤ) ∣ D) : D = 0 := by
   refine eq_zero_of_infinite_dvd D
