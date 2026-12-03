@@ -132,11 +132,6 @@ namespace IsDistanceRegular
 variable [DecidableRel G.Adj] (hG : G.IsDistanceRegular)
 include hG
 
-/-- A distance-regular graph has finite extended diameter. -/
-theorem ediam_ne_top : G.ediam ≠ ⊤ :=
-  have := hG.connected.nonempty
-  connected_iff_ediam_ne_top.1 hG.connected
-
 /-- On a distance-regular graph, left multiplication by the adjacency matrix preserves the
 Bose–Mesner algebra of the distance classes: the entry of `A A_k` at `(x, y)` is the intersection
 number `intersectionCount (dist x y) k`. -/

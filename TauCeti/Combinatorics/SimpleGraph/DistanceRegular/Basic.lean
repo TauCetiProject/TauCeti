@@ -206,6 +206,11 @@ include hG
 /-- A distance-regular graph is connected. -/
 theorem connected : G.Connected := hG.1
 
+/-- A distance-regular graph has finite extended diameter. -/
+theorem ediam_ne_top : G.ediam ≠ ⊤ :=
+  have := hG.connected.nonempty
+  connected_iff_ediam_ne_top.1 hG.connected
+
 /-- In a distance-regular graph the number of neighbours of `y` at distance `j` from `x` depends
 only on `j` and the distance of `x` and `y`. -/
 private theorem card_adj_dist_congr {x y x' y' : V} (h : G.dist x y = G.dist x' y') (j : ℕ) :
@@ -299,7 +304,7 @@ theorem intersectionB_antitone : Antitone G.intersectionB := by
     rw [dist_eq_one_iff_adj.2 hz.1] at h1
     rw [dist_eq_one_iff_adj.2 hxu] at h2
     exact ⟨hz.1, by omega⟩
-  · rw [intersectionB_eq_zero ((connected_iff_ediam_ne_top).1 hG.connected) (by omega)]
+  · rw [intersectionB_eq_zero hG.ediam_ne_top (by omega)]
     exact Nat.zero_le _
 
 /-- In a distance-regular graph `c_i ≤ c_(i+1)` for `i < diam`. -/
