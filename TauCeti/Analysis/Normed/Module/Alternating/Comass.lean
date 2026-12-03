@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Normed.Module.Alternating.Basic
 public import Mathlib.Analysis.Normed.Module.Seminorm.Norm
+public import TauCeti.Topology.Algebra.Module.Alternating.Basic
 
 /-!
 # Frame comass of alternating forms
@@ -48,12 +49,7 @@ def frameComass (A : E ≃L[ℝ] E) : Seminorm ℝ Form :=
 @[simp] theorem frameComass_refl :
     frameComass (k := k) (ContinuousLinearEquiv.refl ℝ E) = normSeminorm ℝ Form := by
   ext φ
-  rw [frameComass_apply, coe_normSeminorm]
-  have hφ : φ.compContinuousLinearMap
-      (ContinuousLinearEquiv.refl ℝ E).toContinuousLinearMap = φ := by
-    ext v
-    simp [compContinuousLinearMap_apply]
-  exact congrArg norm hφ
+  simp
 
 /-- The operator norm of the change of frame controls its action on the comass of `k`-forms
 by its `k`-th power. -/
@@ -63,8 +59,8 @@ theorem frameComass_le_mul_of_norm_comp_le (A B : E ≃L[ℝ] E) (φ : Form)
   have heq : φ.compContinuousLinearMap B.toContinuousLinearMap =
       (φ.compContinuousLinearMap A.toContinuousLinearMap).compContinuousLinearMap
         (A.symm.toContinuousLinearMap.comp B.toContinuousLinearMap) := by
-    ext v
-    simp [compContinuousLinearMap_apply, Function.comp_def]
+    rw [compContinuousLinearMap_compContinuousLinearMap, ← ContinuousLinearMap.comp_assoc]
+    simp
   rw [frameComass_apply, frameComass_apply, heq, mul_comm]
   refine (norm_compContinuousLinearMap_le _ _).trans ?_
   simpa only [Fintype.card_fin] using

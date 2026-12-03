@@ -163,8 +163,7 @@ theorem fluxForm_torusTranslationDiffeotopy_apply
     ((β.curryLeft v).compContinuousLinearMap (ContinuousLinearMap.id ℝ (ι → ℝ)))).trans ?_
   rw [sub_zero, one_smul]
   -- Composing with the identity map changes nothing.
-  ext w
-  simp [ContinuousAlternatingMap.compContinuousLinearMap_apply]
+  simp
 
 /-- Every time slice of a translation diffeotopy, a translation of the torus, preserves every
 two-form with constant coefficients. -/

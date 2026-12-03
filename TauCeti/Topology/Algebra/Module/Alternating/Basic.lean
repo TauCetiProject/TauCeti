@@ -222,6 +222,13 @@ variable {R M M' M'' F ι : Type*} [Semiring R]
   [AddCommMonoid M''] [Module R M''] [TopologicalSpace M'']
   [AddCommMonoid F] [Module R F] [TopologicalSpace F]
 
+/-- Pulling a continuous alternating map back along the identity leaves it unchanged. -/
+@[simp]
+theorem compContinuousLinearMap_id (a : M [⋀^ι]→L[R] F) :
+    a.compContinuousLinearMap (ContinuousLinearMap.id R M) = a := by
+  ext v
+  simp [compContinuousLinearMap_apply]
+
 /-- Pulling a form back along `A` and then along `B` is pulling it back along `A.comp B`. -/
 @[simp]
 theorem compContinuousLinearMap_compContinuousLinearMap (a : M'' [⋀^ι]→L[R] F)
