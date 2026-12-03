@@ -481,6 +481,18 @@ lemma _root_.AlgebraicGeometry.IsZariskiLocalAtTarget.pushout_desc_comp_iff
     rw [← chart₁.isoPullback_hom_snd] at hf₁
     exact (P.cancel_left_of_respectsIso _ _).mp hf₁
 
+omit [IsOpenImmersion i₁] [IsOpenImmersion i₂] in
+/-- Let `Y₁` over `W₁` and `Y₂` over `W₂` have restrictions to `W₁₂` identified by an isomorphism
+`e` over `W₁₂`. The restriction `Y₁ ×_{W₁} W₁₂` of `Y₁`, mapped into `Y₂` through `e`, is the
+restriction of `Y₂` to `W₁₂`. This is the cartesian square over `i₂` needed to glue `Y₁` and `Y₂`
+along `e`. -/
+lemma isPullback_hom_left_comp_pullback_fst {Y₁ : Over W₁} {Y₂ : Over W₂}
+    (e : (Over.pullback i₁).obj Y₁ ≅ (Over.pullback i₂).obj Y₂) :
+    IsPullback (e.hom.left ≫ pullback.fst Y₂.hom i₂) (pullback.snd Y₁.hom i₁) Y₂.hom i₂ := by
+  have hw : e.hom.left ≫ pullback.snd Y₂.hom i₂ = pullback.snd Y₁.hom i₁ := Over.w e.hom
+  exact IsPullback.of_iso_pullback ⟨by rw [Category.assoc, pullback.condition, reassoc_of% hw]⟩
+    ((Over.forget _).mapIso e) rfl hw
+
 end GluingOverCharts
 
 section TwoOpens
