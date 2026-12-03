@@ -92,16 +92,11 @@ variable {ι : Type*} {R : ι → Type*} [∀ i, Ring (R i)] (I : ∀ i, Ideal (
 /-- The quotient of a product of rings by a product ideal `Ideal.pi I` is canonically isomorphic
 to the product of the factorwise quotients. The index type need not be finite. -/
 noncomputable def piQuotRingEquiv : ((∀ i, R i) ⧸ Ideal.pi I) ≃+* ∀ i, R i ⧸ I i :=
-  RingEquiv.ofBijective
-    (Ideal.Quotient.lift (Ideal.pi I)
-      (RingHom.pi fun i ↦ (Ideal.Quotient.mk (I i)).comp (Pi.evalRingHom R i))
-      fun _ hx ↦ funext fun i ↦ Ideal.Quotient.eq_zero_iff_mem.mpr (hx i))
-    ⟨by
-      rw [injective_lift_iff]
-      ext x
-      simp [RingHom.mem_ker, funext_iff, Ideal.Quotient.eq_zero_iff_mem, mem_pi],
-     fun y ↦ ⟨Ideal.Quotient.mk (Ideal.pi I) fun i ↦ Quotient.out (y i),
-      funext fun i ↦ Quotient.out_eq' (y i)⟩⟩
+  (Ideal.quotEquivOfEq <| by
+      ext; simp [RingHom.mem_ker, funext_iff, Quotient.eq_zero_iff_mem, mem_pi]).trans
+    (RingHom.quotientKerEquivOfSurjective
+      (f := RingHom.pi fun i ↦ (Ideal.Quotient.mk (I i)).comp (Pi.evalRingHom R i))
+      (Function.Surjective.piMap fun _ ↦ Ideal.Quotient.mk_surjective))
 
 /-- `piQuotRingEquiv` sends the class of `x` to the family of factorwise classes `mk (I i) (x i)`.
 -/
