@@ -413,12 +413,10 @@ private theorem finPart_finPart {L : (κ → 𝔸[K]) →ₗ[𝔸[K]] (ι → �
 open scoped Classical in
 /-- **`S(𝔸_K^ι)` is stable under pullback along split injections**: for `𝔸_K`-linear maps
 `T : 𝔸_K^ι → 𝔸_K^κ` and `L : 𝔸_K^κ → 𝔸_K^ι` with `L ∘ T = id` and `f ∈ S(𝔸_K^κ)`,
-`f ∘ T ∈ S(𝔸_K^ι)`. The map `T` is the product of an injective real linear map `T_∞` of the
-infinite parts and a closed embedding `T_f` of the finite parts (both have continuous left inverses
-coming from `L`), so it carries `φ ⊗ g` to `(φ ∘ T_∞) ⊗ (g ∘ T_f)`. The left inverse cannot be
-dropped: multiplication by the adele with component `p` at every finite place above the rational
-prime `p` and `1` at the infinite places is injective, but `g ∘ T_f` does not have compact support
-for `g` the indicator of the integral finite adeles. -/
+`f ∘ T ∈ S(𝔸_K^ι)`. The left inverse cannot be dropped: multiplication by the adele with
+component `p` at every finite place above the rational prime `p` and `1` at the infinite places is
+injective, but its finite part pulls the indicator of the integral finite adeles back to a function
+without compact support. -/
 theorem comp_linearMap_mem_adelePiSchwartzBruhat (T : (ι → 𝔸[K]) →ₗ[𝔸[K]] (κ → 𝔸[K]))
     (L : (κ → 𝔸[K]) →ₗ[𝔸[K]] (ι → 𝔸[K])) (hLT : LeftInverse L T)
     {f : (κ → 𝔸[K]) → ℂ} (hf : f ∈ adelePiSchwartzBruhat K κ) :

@@ -140,8 +140,7 @@ section Pullback
 variable {W : Type*} [AddCommGroup W] [Module K W] [FiniteDimensional K W]
 
 /-- **`S(V_𝔸)` pulls back along split injections**: for `𝔸`-linear maps `g : W_𝔸 → V_𝔸` and
-`l : V_𝔸 → W_𝔸` with `l ∘ g = id` and `f ∈ S(V_𝔸)`, `f ∘ g ∈ S(W_𝔸)`. In the coordinates of bases of
-`W` and `V` this is `comp_linearMap_mem_adelePiSchwartzBruhat`. -/
+`l : V_𝔸 → W_𝔸` with `l ∘ g = id` and `f ∈ S(V_𝔸)`, `f ∘ g ∈ S(W_𝔸)`. -/
 theorem comp_linearMap_mem_adeleTensorSchwartzBruhat
     (g : (𝔸[K] ⊗[K] W) →ₗ[𝔸[K]] (𝔸[K] ⊗[K] V)) (l : (𝔸[K] ⊗[K] V) →ₗ[𝔸[K]] (𝔸[K] ⊗[K] W))
     (hlg : LeftInverse l g) {f : 𝔸[K] ⊗[K] V → ℂ} (hf : f ∈ adeleTensorSchwartzBruhat K V) :
@@ -156,10 +155,8 @@ theorem comp_linearMap_mem_adeleTensorSchwartzBruhat
   simp
 
 /-- **`S(V_𝔸)` is stable under `𝔸`-linear isomorphisms**: for `g : V_𝔸 ≃ W_𝔸`, `f ∘ g ∈ S(V_𝔸)`
-exactly when `f ∈ S(W_𝔸)`. Both directions are pullbacks along split injections
-(`comp_linearMap_mem_adeleTensorSchwartzBruhat`), along `g` with left inverse `g⁻¹` and along `g⁻¹`
-with left inverse `g`. In particular `S(V_𝔸)` is stable under every `𝔸`-linear automorphism of
-`V_𝔸`. -/
+exactly when `f ∈ S(W_𝔸)`. In particular `S(V_𝔸)` is stable under every `𝔸`-linear automorphism
+of `V_𝔸`. -/
 theorem comp_linearEquiv_mem_adeleTensorSchwartzBruhat_iff
     (g : (𝔸[K] ⊗[K] V) ≃ₗ[𝔸[K]] (𝔸[K] ⊗[K] W)) {f : 𝔸[K] ⊗[K] W → ℂ} :
     f ∘ g ∈ adeleTensorSchwartzBruhat K V ↔ f ∈ adeleTensorSchwartzBruhat K W := by
@@ -171,8 +168,7 @@ theorem comp_linearEquiv_mem_adeleTensorSchwartzBruhat_iff
   simp
 
 /-- **Pullback of `S(V_𝔸)` along an injective `K`-linear map**: for `u : W → V` injective and
-`f ∈ S(V_𝔸)`, `f ∘ u_𝔸 ∈ S(W_𝔸)`, where `u_𝔸 = u.baseChange 𝔸`. The map `u` has a `K`-linear left
-inverse `r`, and `r_𝔸` is a left inverse of `u_𝔸`. -/
+`f ∈ S(V_𝔸)`, `f ∘ u_𝔸 ∈ S(W_𝔸)`, where `u_𝔸 = u.baseChange 𝔸`. -/
 theorem comp_baseChange_mem_adeleTensorSchwartzBruhat {u : W →ₗ[K] V} (hu : Injective u)
     {f : 𝔸[K] ⊗[K] V → ℂ} (hf : f ∈ adeleTensorSchwartzBruhat K V) :
     f ∘ u.baseChange 𝔸[K] ∈ adeleTensorSchwartzBruhat K W := by
