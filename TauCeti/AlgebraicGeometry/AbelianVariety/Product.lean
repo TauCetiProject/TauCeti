@@ -260,7 +260,7 @@ def shearMulRight (A : AbelianVariety K) : prod A A ≅ prod A A :=
 
 /-- The addition shear preserves the first projection `prod.fst`. -/
 @[reassoc (attr := simp)]
-lemma shearMulRight_fst (A : AbelianVariety K) :
+lemma shearMulRight_hom_fst (A : AbelianVariety K) :
     (shearMulRight A).hom ≫ prod.fst A A = prod.fst A A :=
   by simpa only [shearMulRight] using
     (prod.lift_fst (prod.fst A A) (prod.fst A A * prod.snd A A))
@@ -268,7 +268,7 @@ lemma shearMulRight_fst (A : AbelianVariety K) :
 /-- The second projection of the addition shear is the pointwise sum of `prod.fst` and
 `prod.snd`, written multiplicatively. -/
 @[reassoc (attr := simp)]
-lemma shearMulRight_snd (A : AbelianVariety K) :
+lemma shearMulRight_hom_snd (A : AbelianVariety K) :
     (shearMulRight A).hom ≫ prod.snd A A = prod.fst A A * prod.snd A A :=
   by simpa only [shearMulRight] using
     (prod.lift_snd (prod.fst A A) (prod.fst A A * prod.snd A A))
@@ -304,8 +304,8 @@ written multiplicatively. -/
 lemma lift_comp_shearMulRight_hom {A X : AbelianVariety K} (x y : X ⟶ A) :
     prod.lift x y ≫ (shearMulRight A).hom = prod.lift x (x * y) := by
   apply prod.hom_ext
-  · rw [Category.assoc, shearMulRight_fst, lift_fst, lift_fst]
-  · rw [Category.assoc, shearMulRight_snd, Hom.comp_mul]
+  · rw [Category.assoc, shearMulRight_hom_fst, lift_fst, lift_fst]
+  · rw [Category.assoc, shearMulRight_hom_snd, Hom.comp_mul]
     rw [lift_fst, lift_snd, lift_snd]
 
 end
