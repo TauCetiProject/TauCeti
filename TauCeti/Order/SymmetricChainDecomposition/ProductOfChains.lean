@@ -65,8 +65,8 @@ private def snocIso {n : ℕ} (t : Fin (n + 1) → ℕ) :
 
 /-- `snocIso t` splits a point into its first `n` coordinates and its last coordinate. -/
 private theorem snocIso_apply {n : ℕ} {t : Fin (n + 1) → ℕ}
-    (x : (i : Fin (n + 1)) → Fin (t i + 1)) : snocIso t x = (Fin.init x, x (Fin.last n)) :=
-  (rfl)
+    (x : (i : Fin (n + 1)) → Fin (t i + 1)) : snocIso t x = (Fin.init x, x (Fin.last n)) := by
+  simp [snocIso, Fin.snocOrderIso]
 
 /-- Splitting off the last coordinate preserves the coordinate-sum grade. -/
 private theorem grade_snocIso {n : ℕ} {t : Fin (n + 1) → ℕ}

@@ -170,8 +170,8 @@ variable {ι : Type*} {t : ι → ℕ}
 
 /-- The grade of a product of finite chains is the sum of its coordinate values. -/
 @[simp] theorem grade_piFin [Fintype ι] (x : (i : ι) → Fin (t i + 1)) :
-    grade ℕ x = ∑ i, (x i : ℕ) :=
-  (rfl)
+    grade ℕ x = ∑ i, (x i : ℕ) := by
+  simp only [Pi.grade_eq_sum, Fin.grade_eq_val]
 
 /-- The grade of a point with coordinates in `Fin (t i + 1)` is at most `∑ i, t i`. -/
 theorem grade_piFin_le [Fintype ι] (x : (i : ι) → Fin (t i + 1)) : grade ℕ x ≤ ∑ i, t i := by
