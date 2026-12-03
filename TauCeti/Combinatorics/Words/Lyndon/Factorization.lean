@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Words.Lyndon.Basic
-import Mathlib.Data.Fintype.Lattice
 
 /-!
 # Products and standard factorizations of Lyndon words
@@ -88,30 +87,26 @@ theorem IsLyndon.existsUnique_standard_factorization (hw : w.IsLyndon)
     ∃! p : List α × List α,
       p.1.IsLyndon ∧ p.2.IsLyndon ∧ w = p.1 ++ p.2 ∧ p.1 < w ∧ w < p.2 ∧
         ∀ s, s ≠ [] → s <:+ w → s ≠ w → p.2 ≤ s := by
-  let : Nonempty (Fin (w.length - 1)) := ⟨⟨0, by omega⟩⟩
-  obtain ⟨i, hi⟩ := Finite.exists_min (fun i : Fin (w.length - 1) ↦ w.drop (i + 1))
-  have hiw : (i : ℕ) + 1 < w.length := by omega
-  have hu : w.take (i + 1) ≠ [] := by
-    simp [take_eq_nil_iff, hw.ne_nil]
-  have hv : w.drop (i + 1) ≠ [] := by simpa using hiw
-  have hmin : ∀ s, s ≠ [] → s <:+ w → s ≠ w → w.drop (i + 1) ≤ s := by
+  obtain ⟨a, t, rfl⟩ := exists_cons_of_ne_nil hw.ne_nil
+  have ht : t ≠ [] := by
+    intro heq
+    simp [heq] at hlen
+  obtain ⟨v, ⟨p, rfl⟩, hvL, hleast⟩ := exists_isLyndon_suffix_le ht
+  have hu : a :: p ≠ [] := by simp
+  have hv := hvL.ne_nil
+  have hmin : ∀ s, s ≠ [] → s <:+ a :: (p ++ v) → s ≠ a :: (p ++ v) → v ≤ s := by
     intro s hs hsuf hne
-    have hslen := hsuf.length_le
-    have hlt : s.length < w.length := lt_of_le_of_ne hslen (fun h ↦ hne (hsuf.eq_of_length h))
-    have hspos := length_pos_iff.mpr hs
-    have hj : w.length - s.length - 1 < w.length - 1 := by omega
-    have h := hi ⟨w.length - s.length - 1, hj⟩
-    simpa only [Nat.sub_add_cancel (by omega : 1 ≤ w.length - s.length),
-      ← suffix_iff_eq_drop.mp hsuf] using h
-  have hsplit := (take_append_drop (i + 1) w).symm
+    exact hleast s ((suffix_cons_iff.mp hsuf).resolve_left hne) hs
+  have hsplit : a :: (p ++ v) = (a :: p) ++ v := rfl
   obtain ⟨huL, hvL, huw, hwv⟩ := hw.standard_factorization hu hv hsplit hmin
-  refine ⟨(w.take (i + 1), w.drop (i + 1)), ⟨huL, hvL, hsplit, huw, hwv, hmin⟩, ?_⟩
-  rintro ⟨u, v⟩ ⟨_, hvL', hsplit', _, hwv', hmin'⟩
-  have hvw : v <:+ w := hsplit' ▸ suffix_append u v
-  have hvne : v ≠ w := ne_of_gt hwv'
+  refine ⟨(a :: p, v), ⟨huL, hvL, hsplit, huw, hwv, hmin⟩, ?_⟩
+  rintro ⟨u, v'⟩ ⟨_, hvL', hsplit', _, hwv', hmin'⟩
+  have hvw : v' <:+ a :: (p ++ v) := hsplit' ▸ suffix_append u v'
+  have hvne : v' ≠ a :: (p ++ v) := ne_of_gt hwv'
   have hv₀ := hvL'.ne_nil
-  have heq : v = w.drop (i + 1) := le_antisymm
-    (hmin' _ hv (drop_suffix _ w) (ne_of_gt hwv)) (hmin _ hv₀ hvw hvne)
+  have heq : v' = v := le_antisymm
+    (hmin' _ hv (hsplit ▸ suffix_append (a :: p) v) (ne_of_gt hwv))
+    (hmin _ hv₀ hvw hvne)
   apply Prod.ext
   · have h := hsplit'.symm.trans hsplit
     rw [heq, append_left_inj] at h
