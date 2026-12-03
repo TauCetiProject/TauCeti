@@ -94,8 +94,8 @@ lemma arrowApp_c {r r' r'' : G.R.obj a.as} {x y z : G.X.obj a.as}
       arrowApp c.iso.hom r hs ht ≫ arrowApp c.iso.hom r' hs' ht' := by
   subst hc hs ht ht'
   have := c.cellApp_c r r' hs'.symm
-  rw [arrowApp_eq] at this
-  simp [arrowApp_eq, this]
+  rw [arrowApp_def] at this
+  simp [arrowApp_def, this]
 
 /-- Identity arrows are mapped to the identifications of `c.hom` at equal sections. -/
 lemma arrowApp_eq_objAppMap {r : G.R.obj a.as} {x y : G.X.obj a.as} (hs : G.s.app a.as r = x)
@@ -297,7 +297,7 @@ the objects and its values on arrows. -/
     refine ((ψ.app a).toFunctor.map_comp _ _).trans ?_
     refine congrArg₂ (· ≫ ·) (cellApp_whiskerArrowIso_hom ψ r).symm
       ((arrowApp_whiskerArrowIso_hom ψ φ').symm.trans ?_)
-    simp [arrowApp_eq, φ']
+    simp [arrowApp_def, φ']
 
 end Cocone
 

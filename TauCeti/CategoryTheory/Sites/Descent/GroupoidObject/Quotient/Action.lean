@@ -5,10 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Sites.Descent.Action.Gerbe
 public import TauCeti.CategoryTheory.Sites.Descent.Action.Quotient.TwoCartesian
 public import TauCeti.CategoryTheory.Sites.Descent.GroupoidObject.Quotient
-public import TauCeti.CategoryTheory.Sites.Descent.RelativeGerbe.Composition
 public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.GrpObj
 
 /-!
@@ -34,8 +32,6 @@ image of `g • x` corresponding to `g`.
   stack and `CategoryTheory.ModObj.actionQuotient`.
 * `TauCeti.Stack.quotient.πCompToActionQuotientIso J G X`: the equivalence is compatible with the
   projections.
-* `TauCeti.Stack.quotient.isRelativeGerbe_terminal_lift_of_isTerminal`: if `X` is terminal, the
-  quotient stack is a relative gerbe over the terminal pseudofunctor.
 
 ## References
 
@@ -212,7 +208,7 @@ isomorphisms `actionCell`. -/
   iso := isoOfCells _ (fun _ r ↦ actionCell r) (fun _ _ f r ↦ actionCell_map f r)
   cellApp_c r r' h := by
     apply actionHomEquiv_ext
-    rw [arrowApp_eq, cellApp_isoOfCells_hom, cellApp_isoOfCells_hom, cellApp_isoOfCells_hom,
+    rw [arrowApp_def, cellApp_isoOfCells_hom, cellApp_isoOfCells_hom, cellApp_isoOfCells_hom,
       actionHomEquiv_objAppMap_comp_actionCell_hom_comp, actionHomEquiv_comp, actionHomEquiv_comp,
       actionHomEquiv_objAppMap, actionHomEquiv_actionCell_hom, actionHomEquiv_actionCell_hom,
       mul_one]
@@ -227,7 +223,7 @@ lemma actionHomEquiv_actionCocone_map
     (U := a.as) φ).symm)
   have h : (actionCocone J G X).map φ = objAppMap (actionHom J G X) φ.s_arr.symm ≫
       (actionCell φ.arr).hom ≫ objAppMap (actionHom J G X) φ.t_arr :=
-    ((actionCocone J G X).map_def φ).trans <| (arrowApp_eq _ _ _ _).trans <|
+    ((actionCocone J G X).map_def φ).trans <| (arrowApp_def _ _ _ _).trans <|
       congrArg (fun t ↦ _ ≫ t ≫ _) (cellApp_isoOfCells_hom _ _ _ φ.arr)
   exact (congrArg (fun t ↦ (actionHomEquiv x.as y.as t).val) h).trans
     (actionHomEquiv_objAppMap_comp_actionCell_hom_comp φ.arr φ.s_arr.symm φ.t_arr)
@@ -285,20 +281,6 @@ groupoid is equivalent to `CategoryTheory.ModObj.actionQuotient`. -/
 def equivalenceActionQuotient :
     Bicategory.Equivalence (quotient J (yonedaActionGroupoid J G X)) (actionQuotient G.X X J) :=
   (toActionQuotient J G X).equivalenceOfIsEquivalence
-
-/-- If `X` is terminal, then `[X/G]` is a relative gerbe over the terminal pseudofunctor, because
-its comparison with `CategoryTheory.ModObj.actionQuotient` is an equivalence and the latter is a
-relative gerbe (`CategoryTheory.ModObj.actionQuotient.isRelativeGerbe_terminal_lift`). -/
-theorem isRelativeGerbe_terminal_lift_of_isTerminal (hX : IsTerminal X) :
-    (terminal.lift (quotient J (yonedaActionGroupoid J G X))).IsRelativeGerbe J :=
-  have : (toActionQuotient J G X).IsRelativeGerbe J :=
-    StrongTrans.isRelativeGerbe_of_isEquivalence _ fun _ ↦ inferInstance
-  have := actionQuotient.isRelativeGerbe_terminal_lift G.X X J hX
-  have : (toActionQuotient J G X ≫ terminal.lift (actionQuotient G.X X J)).IsRelativeGerbe J :=
-    StrongTrans.isRelativeGerbe_comp _ _
-  StrongTrans.isRelativeGerbe_of_iso
-    (α := toActionQuotient J G X ≫ terminal.lift (actionQuotient G.X X J))
-    ⟨terminal.homMk _ _, terminal.homMk _ _, terminal.hom_ext _ _ _ _, terminal.hom_ext _ _ _ _⟩
 
 end
 
