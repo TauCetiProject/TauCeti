@@ -62,6 +62,7 @@ expected products without any independence assumption.
 * `TauCeti.lintegral_mul_le_rpow_mul_eLpNorm`: uniform `1 < p ≤ ∞` Hölder bound
   `∫⁻ k g ≤ (∫⁻ k ^ (1 - 1/p)⁻¹) ^ (1 - 1/p) * ‖g‖_p`.
 * `TauCeti.lintegral_ofReal_rpow_mul_eNorm_le`: Hölder's inequality for `w ^ (γ - 1) ‖g‖ₑ`.
+* `TauCeti.lintegral_mul_sq_le_weighted`: Cauchy–Schwarz with reciprocal weights.
 * `TauCeti.integral_mul_inner_le`: the weighted Young inequality for a pairing.
 * `TauCeti.integral_mul_norm_sq_le_of_mul_le_integral_mul_inner` and
   `TauCeti.integral_mul_norm_sq_le_of_mul_le_integral_mul_inner_of_le`: weighted coercivity
@@ -94,6 +95,33 @@ namespace TauCeti
 
 open MeasureTheory
 open scoped ENNReal InnerProductSpace
+
+/-- Weighted Cauchy–Schwarz for extended nonnegative functions. The weight must be positive
+and finite only where the product is nonzero, almost everywhere. -/
+theorem lintegral_mul_sq_le_weighted {α : Type*} [MeasurableSpace α] {μ : Measure α}
+    {f g w : α → ℝ≥0∞} (hf : AEMeasurable f μ) (hg : AEMeasurable g μ)
+    (hw : AEMeasurable w μ) (hw' : ∀ᵐ x ∂μ, f x * g x ≠ 0 → w x ≠ 0 ∧ w x ≠ ∞) :
+    (∫⁻ x, f x * g x ∂μ) ^ 2 ≤
+      (∫⁻ x, f x ^ 2 * w x ∂μ) * (∫⁻ x, g x ^ 2 / w x ∂μ) := by
+  have h := ENNReal.lintegral_mul_norm_pow_le (p := ((2 : ℕ) : ℝ)⁻¹) (q := ((2 : ℕ) : ℝ)⁻¹)
+    ((hf.pow_const (2 : ℕ)).mul hw) ((hg.pow_const (2 : ℕ)).div hw)
+    (by norm_num) (by norm_num) (by norm_num)
+  have heq : (fun x ↦ (f x ^ 2 * w x) ^ ((2 : ℕ) : ℝ)⁻¹ * (g x ^ 2 / w x) ^ ((2 : ℕ) : ℝ)⁻¹)
+      =ᵐ[μ] fun x ↦ f x * g x := by
+    filter_upwards [hw'] with x hx
+    by_cases hfg : f x * g x = 0
+    · rcases mul_eq_zero.mp hfg with h | h <;> simp [h, div_eq_mul_inv]
+    · obtain ⟨h₀, htop⟩ := hx hfg
+      have hprod : f x ^ 2 * w x * (g x ^ 2 / w x) = (f x * g x) ^ 2 := by
+        calc f x ^ 2 * w x * (g x ^ 2 / w x) = (f x ^ 2 * g x ^ 2) * (w x * (w x)⁻¹) := by
+              simp only [div_eq_mul_inv]
+              ac_rfl
+          _ = (f x * g x) ^ 2 := by simp only [ENNReal.mul_inv_cancel h₀ htop, mul_one, mul_pow]
+      rw [← ENNReal.mul_rpow_of_nonneg _ _ (by positivity), hprod]
+      exact ENNReal.pow_rpow_inv_natCast two_ne_zero _
+  simp only [Pi.mul_apply, Pi.div_apply] at h
+  rw [lintegral_congr_ae heq] at h
+  simpa only [mul_pow, ENNReal.rpow_inv_natCast_pow two_ne_zero] using pow_le_pow_left' h 2
 
 variable {β : Type*} [MeasurableSpace β] {ν : Measure β}
 

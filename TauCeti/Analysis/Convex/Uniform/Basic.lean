@@ -93,13 +93,7 @@ theorem exists_norm_le_norm_sub_inclusionInDoubleDual_le_of_uniformConvexSpace
   set r := ‖φ‖
   obtain ⟨δ, hδ, hconv⟩ := exists_forall_closed_ball_dist_add_le_two_mul_sub E hε r
   -- A functional of norm at most one on which the real part of `φ` is almost its norm.
-  obtain ⟨f, hf, hφf⟩ : ∃ f : StrongDual 𝕜 E, ‖f‖ ≤ 1 ∧ r - δ / 2 < re (φ f) := by
-    by_contra! h
-    have hbound := (StrongDual.re_apply_add_mul_norm_le_iff (f := φ) (x := 0)
-      (r := 1) zero_le_one).2 (fun f hf ↦ h f
-        ((mem_closedBall_zero_iff (E := StrongDual 𝕜 E)).mp hf))
-    simp only [map_zero, zero_add, one_mul] at hbound
-    linarith
+  obtain ⟨f, hf, hφf⟩ := φ.exists_norm_le_one_lt_re_apply (r := r - δ / 2) (by linarith)
   -- Any two points of the ball on which the real part of `f` is almost `r` are `ε`-close.
   have hclose : ∀ x ∈ closedBall (0 : E) r, ∀ y ∈ closedBall (0 : E) r,
       r - δ / 2 < re (f x) → r - δ / 2 < re (f y) → ‖y - x‖ < ε := by
@@ -117,7 +111,7 @@ theorem exists_norm_le_norm_sub_inclusionInDoubleDual_le_of_uniformConvexSpace
       StrongDual.toWeakDual_apply, dual_def]
   set U : Set (WeakDual 𝕜 (StrongDual 𝕜 E)) := {ψ | r - δ / 2 < re (ψ f)}
   have hU : IsOpen U := isOpen_lt continuous_const
-    (continuous_re.comp (WeakDual.eval_continuous f))
+    (continuous_re.comp (WeakDual.continuous_eval continuous_id f))
   set B := inclusionInDoubleDualWeak 𝕜 E '' (toWeakSpace 𝕜 E '' closedBall 0 r)
   have hφB : StrongDual.toWeakDual φ ∈ U ∩ closure B := by
     refine ⟨hφf, ?_⟩

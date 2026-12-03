@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Section.FiniteSpan
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Parametric
 public import TauCeti.Geometry.Manifold.VectorBundle.Scalar
 public import Mathlib.LinearAlgebra.Finsupp.LinearCombination
+import Mathlib.Topology.Baire.CompleteMetrizable
 import TauCeti.Topology.VectorBundle.Trivialization
 
 import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Regularity

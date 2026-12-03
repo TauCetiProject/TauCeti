@@ -48,13 +48,20 @@ estimates between bundles bound `Q (P u)` in order `s + m` by `P u` in order `s`
 order `r + N` by `u` in order `r`; the space of order `r + N` embeds continuously into the space of
 order `s + m`. As for the mapping estimates
 (`TauCeti.exists_sum_norm_cutoffPushforwardSchwartz_cutoffFrameCoeff_le_sum`), the argument is
-carried out once for abstract norms `‖Ls ·‖`, `‖Lr ·‖` and `‖Lt ·‖` on `𝓢(ℝⁿ, ℂ)`
-(`TauCeti.exists_sum_norm_cutoffPushforwardSchwartz_cutoffFrameCoeff_le_add`). This is the bundle
-form of the scalar elliptic estimate
-`TauCeti.IsClassicalElliptic.exists_sum_norm_cutoffPushforwardSchwartz_le_add`.
+carried out once for abstract norms `‖Ls ·‖`, `‖Lr ·‖` and `‖Lt ·‖` on `𝓢(ℝⁿ, ℂ)`, and for a single
+target reading near the support of a cutoff `φ`, with cutoffs adding up to `1` only on a set `K`
+on which `Q` and `R` see their inputs
+(`TauCeti.exists_norm_cutoffPushforwardSchwartz_cutoffFrameCoeff_le_add_of_eqOn`). The elliptic
+estimate is its case `K = univ`, summed over finitely many target readings
+(`TauCeti.exists_sum_norm_cutoffPushforwardSchwartz_cutoffFrameCoeff_le_add`); the general case
+gives the interior estimate on a noncompact manifold. This is the bundle form of the scalar
+elliptic estimate `TauCeti.IsClassicalElliptic.exists_sum_norm_cutoffPushforwardSchwartz_le_add`.
 
 ## Main results
 
+* `TauCeti.exists_norm_cutoffPushforwardSchwartz_cutoffFrameCoeff_le_add_of_eqOn`: the parametrix
+  estimate for abstract norms, for readings adding up to `1` on a set `K` on which the parametrix
+  and its remainder see their inputs.
 * `TauCeti.exists_sum_norm_cutoffPushforwardSchwartz_cutoffFrameCoeff_le_add`: the elliptic
   estimate for abstract norms on the readings of frame coefficients.
 * `exists_sum_norm_toBesselPotentialSpaceCLM_cutoffPushforwardSchwartz_cutoffFrameCoeff_le_add`:
@@ -94,6 +101,111 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpa
   {P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
   {Q : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯}
   {m N : ℝ}
+
+/-- **The interior elliptic estimate between bundles, for abstract norms.** Let `Ls`, `Lr` and `Lt`
+be linear maps out of `𝓢(ℝⁿ, ℂ)` into normed spaces, with `Ls` and `Lr` injective and every
+localized change of variables bounded in `‖Ls ·‖` and in `‖Lr ·‖`. Suppose that for every symbol `a`
+with compact spatial support, `‖Lt (Op(a) w)‖ ≤ A ‖Ls w‖` when `a` has order `-m`, and
+`‖Lt (Op(a) w)‖ ≤ A ‖Lr w‖` when `a` has order `-N`. Let `P : Γ(E) → Γ(F)` be linear with a left
+parametrix `Q : Γ(F) → Γ(E)`, a classical pseudodifferential operator of order `-m` such that
+`R = Q ∘ P - 1` has order `-N`.
+
+Let `φ` be a cutoff in a chart `e`, and `K ⊆ M` a set such that `Q v` and `Q w` agree on
+`e⁻¹(supp φ)` whenever `v` and `w` agree on `K`, and likewise for `R`. Read `P u` through cutoffs
+`ψᵢ` in charts `e'ᵢ` whose readings `ψᵢ ∘ e'ᵢ` on `M` add up to `1` on `K`, trivializations `tᵢ` of
+`F` with smooth functions `ρᵢ` supported in their base sets and equal to `1` on `e'ᵢ⁻¹(supp ψᵢ)`,
+and a basis `(c_k)` of `W`; read `u` through a second such family `ψ'ᵢ`, `e''ᵢ`, `t''ᵢ`, `ρ'ᵢ` for
+`E`, with a basis `(b_k)` of `V`. For a trivialization `t'` of `E` with a cutoff `χ` and a
+functional `ℓ` on `V`, there is a constant `C` such that every smooth section `u` of `E` satisfies
+
+`‖Lt (φ · (χ ℓ(t' u) ∘ e⁻¹))‖ ≤`
+`  C (∑ᵢ ∑ₖ ‖Ls (ψᵢ · (ρᵢ c_k*(tᵢ (P u)) ∘ e'ᵢ⁻¹))‖ +`
+`    ∑ᵢ ∑ₖ ‖Lr (ψ'ᵢ · (ρ'ᵢ b_k*(t''ᵢ u) ∘ e''ᵢ⁻¹))‖)`. -/
+theorem exists_norm_cutoffPushforwardSchwartz_cutoffFrameCoeff_le_add_of_eqOn
+    {Xs Xr Y Gs Gr Gt : Type*} [NormedAddCommGroup Xs] [NormedSpace ℂ Xs]
+    [NormedAddCommGroup Xr] [NormedSpace ℂ Xr] [SeminormedAddCommGroup Y] [NormedSpace ℂ Y]
+    [FunLike Gs 𝓢(CoordinateSpace n, ℂ) Xs] [LinearMapClass Gs ℂ 𝓢(CoordinateSpace n, ℂ) Xs]
+    [FunLike Gr 𝓢(CoordinateSpace n, ℂ) Xr] [LinearMapClass Gr ℂ 𝓢(CoordinateSpace n, ℂ) Xr]
+    [FunLike Gt 𝓢(CoordinateSpace n, ℂ) Y] [LinearMapClass Gt ℂ 𝓢(CoordinateSpace n, ℂ) Y]
+    (hQ : Q ∈ sectionClassicalPseudodifferentialOperators (-m))
+    (hQP : Q ∘ₗ P - LinearMap.id ∈ sectionClassicalPseudodifferentialOperators (-N))
+    {Ls : Gs} (hLs : Function.Injective Ls)
+    (hcovs : ∀ {κ : OpenPartialHomeomorph (CoordinateSpace n) (CoordinateSpace n)},
+      ContDiffOn ℝ ∞ κ κ.source → ContDiffOn ℝ ∞ κ.symm κ.target →
+      ∀ {θ : CoordinateSpace n → ℝ}, ContDiff ℝ ∞ θ → HasCompactSupport θ →
+        tsupport θ ⊆ κ.source → ∃ C, ∀ u v : 𝓢(CoordinateSpace n, ℂ),
+          (∀ x, v x = θ x • u (κ x)) → ‖Ls v‖ ≤ C * ‖Ls u‖)
+    {Lr : Gr} (hLr : Function.Injective Lr)
+    (hcovr : ∀ {κ : OpenPartialHomeomorph (CoordinateSpace n) (CoordinateSpace n)},
+      ContDiffOn ℝ ∞ κ κ.source → ContDiffOn ℝ ∞ κ.symm κ.target →
+      ∀ {θ : CoordinateSpace n → ℝ}, ContDiff ℝ ∞ θ → HasCompactSupport θ →
+        tsupport θ ⊆ κ.source → ∃ C, ∀ u v : 𝓢(CoordinateSpace n, ℂ),
+          (∀ x, v x = θ x • u (κ x)) → ‖Lr v‖ ≤ C * ‖Lr u‖)
+    (Lt : Gt) (hq : ∀ a : Symbol n ℂ ℂ (-m), ∀ ha : a.HasCompactSpatialSupport, ∃ A,
+      ∀ w, ‖Lt (Symbol.quantizeUniformCLM a ha.isUniform w)‖ ≤ A * ‖Ls w‖)
+    (hqN : ∀ a : Symbol n ℂ ℂ (-N), ∀ ha : a.HasCompactSpatialSupport, ∃ A,
+      ∀ w, ‖Lt (Symbol.quantizeUniformCLM a ha.isUniform w)‖ ≤ A * ‖Lr w‖)
+    {e : OpenPartialHomeomorph M (CoordinateSpace n)}
+    (he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+    (φ : 𝓓(⟨e.target, e.open_target⟩, ℝ)) {K : Set M}
+    (hQK : ∀ v w : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯,
+      (∀ x ∈ K, v x = w x) → ∀ x ∈ e.symm '' tsupport φ, Q v x = Q w x)
+    (hRK : ∀ u v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯,
+      (∀ x ∈ K, u x = v x) → ∀ x ∈ e.symm '' tsupport φ, Q (P u) x - u x = Q (P v) x - v x)
+    (t' : Trivialization V (π V E)) [MemTrivializationAtlas t']
+    (χ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯) (hχ : tsupport χ ⊆ t'.baseSet) (ℓ : V →L[ℂ] ℂ)
+    {κ : Type*} [Fintype κ] {e' : κ → OpenPartialHomeomorph M (CoordinateSpace n)}
+    (he' : ∀ i, e' i ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+    (ψ : ∀ i, 𝓓(⟨(e' i).target, (e' i).open_target⟩, ℝ))
+    (hψ : ∀ x ∈ K, ∑ i, (e' i).cutoffPullback (he' i) (ψ i) 1 x = 1)
+    (t : κ → Trivialization W (π W F)) [∀ i, MemTrivializationAtlas (t i)]
+    (ρ : κ → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯) (hρ : ∀ i, tsupport (ρ i) ⊆ (t i).baseSet)
+    (hρψ : ∀ i, ∀ y ∈ tsupport (ψ i), ρ i ((e' i).symm y) = 1)
+    {ι : Type*} [Fintype ι] (c : Module.Basis ι ℂ W)
+    {κ' : Type*} [Fintype κ'] {e'' : κ' → OpenPartialHomeomorph M (CoordinateSpace n)}
+    (he'' : ∀ i, e'' i ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+    (ψ' : ∀ i, 𝓓(⟨(e'' i).target, (e'' i).open_target⟩, ℝ))
+    (hψ' : ∀ x ∈ K, ∑ i, (e'' i).cutoffPullback (he'' i) (ψ' i) 1 x = 1)
+    (t'' : κ' → Trivialization V (π V E)) [∀ i, MemTrivializationAtlas (t'' i)]
+    (ρ' : κ' → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯)
+    (hρ' : ∀ i, tsupport (ρ' i) ⊆ (t'' i).baseSet)
+    (hρψ' : ∀ i, ∀ y ∈ tsupport (ψ' i), ρ' i ((e'' i).symm y) = 1)
+    {ι' : Type*} [Fintype ι'] (b : Module.Basis ι' ℂ V) :
+    ∃ C, ∀ u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯,
+      ‖Lt (e.cutoffPushforwardSchwartz he φ (t'.cutoffFrameCoeff χ hχ ℓ u))‖ ≤
+        C * (∑ i, ∑ k, ‖Ls ((e' i).cutoffPushforwardSchwartz (he' i) (ψ i)
+            ((t i).cutoffFrameCoeff (ρ i) (hρ i) (c.coord k).toContinuousLinearMap (P u)))‖ +
+          ∑ i, ∑ k, ‖Lr ((e'' i).cutoffPushforwardSchwartz (he'' i) (ψ' i)
+            ((t'' i).cutoffFrameCoeff (ρ' i) (hρ' i) (b.coord k).toContinuousLinearMap u))‖) := by
+  -- The mapping estimates for `Q`, from order `s` to order `s + m`, and for `R = Q ∘ P - 1`, near
+  -- the support of `φ`.
+  obtain ⟨A, hA⟩ := exists_norm_cutoffPushforwardSchwartz_cutoffFrameCoeff_le_sum_of_eqOn hQ hLs
+    hcovs Lt hq he φ hQK t' χ hχ ℓ he' ψ hψ t ρ hρ hρψ c
+  obtain ⟨B, hB⟩ := exists_norm_cutoffPushforwardSchwartz_cutoffFrameCoeff_le_sum_of_eqOn hQP hLr
+    hcovr Lt hqN he φ (fun u v huv x hx ↦ by simpa using hRK u v huv x hx) t' χ hχ ℓ he'' ψ' hψ'
+    t'' ρ' hρ' hρψ' b
+  set R : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ :=
+    Q ∘ₗ P - LinearMap.id with hRdef
+  refine ⟨|A| + |B|, fun u ↦ ?_⟩
+  set X := ∑ i, ∑ k, ‖Ls ((e' i).cutoffPushforwardSchwartz (he' i) (ψ i)
+    ((t i).cutoffFrameCoeff (ρ i) (hρ i) (c.coord k).toContinuousLinearMap (P u)))‖
+  set Y := ∑ i, ∑ k, ‖Lr ((e'' i).cutoffPushforwardSchwartz (he'' i) (ψ' i)
+    ((t'' i).cutoffFrameCoeff (ρ' i) (hρ' i) (b.coord k).toContinuousLinearMap u))‖
+  have hX : 0 ≤ X := Finset.sum_nonneg fun _ _ ↦ Finset.sum_nonneg fun _ _ ↦ norm_nonneg _
+  have hY : 0 ≤ Y := Finset.sum_nonneg fun _ _ ↦ Finset.sum_nonneg fun _ _ ↦ norm_nonneg _
+  -- The reading of `u = Q (P u) - R u` is split accordingly.
+  have hsplit : u = Q (P u) - R u := by simp [hRdef]
+  calc ‖Lt (e.cutoffPushforwardSchwartz he φ (t'.cutoffFrameCoeff χ hχ ℓ u))‖
+      ≤ ‖Lt (e.cutoffPushforwardSchwartz he φ (t'.cutoffFrameCoeff χ hχ ℓ (Q (P u))))‖ +
+          ‖Lt (e.cutoffPushforwardSchwartz he φ (t'.cutoffFrameCoeff χ hχ ℓ (R u)))‖ := by
+        conv_lhs => rw [hsplit, map_sub, map_sub, map_sub]
+        exact norm_sub_le _ _
+    _ ≤ A * X + B * Y := add_le_add (hA (P u)) (hB u)
+    _ ≤ |A| * X + |B| * Y := by gcongr <;> exact le_abs_self _
+    _ ≤ (|A| + |B|) * (X + Y) := by
+        have := mul_nonneg (abs_nonneg A) hY
+        have := mul_nonneg (abs_nonneg B) hX
+        nlinarith
 
 /-- **The elliptic estimate between bundles, for abstract norms.** Let `Ls`, `Lr` and `Lt` be
 linear maps out of `𝓢(ℝⁿ, ℂ)` into normed spaces, with `Ls` and `Lr` injective and every localized
@@ -166,38 +278,17 @@ theorem exists_sum_norm_cutoffPushforwardSchwartz_cutoffFrameCoeff_le_add
             ((t i).cutoffFrameCoeff (ρ i) (hρ i) (c.coord k).toContinuousLinearMap (P u)))‖ +
           ∑ i, ∑ k, ‖Lr ((e'' i).cutoffPushforwardSchwartz (he'' i) (ψ' i)
             ((t'' i).cutoffFrameCoeff (ρ' i) (hρ' i) (b.coord k).toContinuousLinearMap u))‖) := by
-  set R : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ :=
-    Q ∘ₗ P - LinearMap.id with hRdef
-  -- The mapping estimates for `Q`, from order `s` to order `s + m`, and for `R`.
-  obtain ⟨A, hA⟩ := exists_sum_norm_cutoffPushforwardSchwartz_cutoffFrameCoeff_le_sum hQ hLs
-    hcovs Lt hq he φ t' χ hχ ℓ he' ψ hψ t ρ hρ hρψ c
-  obtain ⟨B, hB⟩ := exists_sum_norm_cutoffPushforwardSchwartz_cutoffFrameCoeff_le_sum hQP hLr
-    hcovr Lt hqN he φ t' χ hχ ℓ he'' ψ' hψ' t'' ρ' hρ' hρψ' b
-  refine ⟨|A| + |B|, fun u ↦ ?_⟩
-  set X := ∑ i, ∑ k, ‖Ls ((e' i).cutoffPushforwardSchwartz (he' i) (ψ i)
-    ((t i).cutoffFrameCoeff (ρ i) (hρ i) (c.coord k).toContinuousLinearMap (P u)))‖
-  set Y := ∑ i, ∑ k, ‖Lr ((e'' i).cutoffPushforwardSchwartz (he'' i) (ψ' i)
-    ((t'' i).cutoffFrameCoeff (ρ' i) (hρ' i) (b.coord k).toContinuousLinearMap u))‖
-  have hX : 0 ≤ X := Finset.sum_nonneg fun _ _ ↦ Finset.sum_nonneg fun _ _ ↦ norm_nonneg _
-  have hY : 0 ≤ Y := Finset.sum_nonneg fun _ _ ↦ Finset.sum_nonneg fun _ _ ↦ norm_nonneg _
-  -- Each reading of `u = Q (P u) - R u` is split accordingly.
-  have hsplit : u = Q (P u) - R u := by simp [hRdef]
-  calc ∑ j, ∑ l, ‖Lt ((e j).cutoffPushforwardSchwartz (he j) (φ j)
-          ((t' j).cutoffFrameCoeff (χ j) (hχ j) (ℓ l) u))‖
-      ≤ ∑ j, ∑ l, ‖Lt ((e j).cutoffPushforwardSchwartz (he j) (φ j)
-            ((t' j).cutoffFrameCoeff (χ j) (hχ j) (ℓ l) (Q (P u))))‖ +
-          ∑ j, ∑ l, ‖Lt ((e j).cutoffPushforwardSchwartz (he j) (φ j)
-            ((t' j).cutoffFrameCoeff (χ j) (hχ j) (ℓ l) (R u)))‖ := by
-        simp only [← Finset.sum_add_distrib]
-        refine Finset.sum_le_sum fun j _ ↦ Finset.sum_le_sum fun l _ ↦ ?_
-        conv_lhs => rw [hsplit, map_sub, map_sub, map_sub]
-        exact norm_sub_le _ _
-    _ ≤ A * X + B * Y := add_le_add (hA (P u)) (hB u)
-    _ ≤ |A| * X + |B| * Y := by gcongr <;> exact le_abs_self _
-    _ ≤ (|A| + |B|) * (X + Y) := by
-        have := mul_nonneg (abs_nonneg A) hY
-        have := mul_nonneg (abs_nonneg B) hX
-        nlinarith
+  -- Each reading is the `K = univ` case of the interior estimate.
+  choose C hC using fun (j : ν) (l : μ) ↦
+    exists_norm_cutoffPushforwardSchwartz_cutoffFrameCoeff_le_add_of_eqOn hQ hQP hLs hcovs hLr
+      hcovr Lt hq hqN (he j) (φ j) (K := univ)
+      (fun v w hvw _ _ ↦ by rw [ContMDiffSection.ext fun x ↦ hvw x (mem_univ x)])
+      (fun u v huv _ _ ↦ by rw [ContMDiffSection.ext fun x ↦ huv x (mem_univ x)]) (t' j) (χ j)
+      (hχ j) (ℓ l) he' ψ (fun x _ ↦ hψ x) t ρ hρ hρψ c he'' ψ' (fun x _ ↦ hψ' x) t'' ρ' hρ'
+      hρψ' b
+  refine ⟨∑ j, ∑ l, C j l, fun u ↦ ?_⟩
+  simp only [Finset.sum_mul]
+  exact Finset.sum_le_sum fun j _ ↦ Finset.sum_le_sum fun l _ ↦ hC j l u
 
 /-- **The elliptic estimate between bundles, in `H^{s,p}`.** Let `P : Γ(E) → Γ(F)` be linear with a
 left parametrix `Q : Γ(F) → Γ(E)`, a classical pseudodifferential operator of order `-m` such that

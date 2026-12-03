@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.Trace.Basic
 public import Mathlib.RingTheory.TensorProduct.Quotient
 public import TauCeti.LinearAlgebra.Trace.Basic
 public import TauCeti.RingTheory.Ideal.Quotient.Operations
+import Mathlib.RingTheory.TensorProduct.Finite
 
 /-!
 # The trace modulo an ideal

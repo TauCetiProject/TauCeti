@@ -182,7 +182,7 @@ theorem map_lieSubalgebraOfSubgroupComapEquiv_periodLatticeOfSubgroup_le :
         (lieSubalgebraOfSubgroupComapEquiv f hf hT').toLinearMap.toAddMonoidHom ≤
       periodLatticeOfSubgroup T' := by
   rintro _ ⟨X, hX, rfl⟩
-  rw [LinearMap.toAddMonoidHom_coe, LinearEquiv.coe_coe,
+  rw [LinearMap.toAddMonoidHom_coe, LinearEquiv.coe_toLinearMap,
     lieSubalgebraOfSubgroupComapEquiv_mem_periodLatticeOfSubgroup_iff,
     mem_periodLatticeOfSubgroup.1 hX, map_one]
 
@@ -212,7 +212,7 @@ private theorem ker_periodKernelMap :
   rw [AddMonoidHom.mem_ker, periodKernelMap_apply, ofMul_eq_zero,
     ← (lieSubalgebraOfSubgroupComapEquiv f hf hT').apply_symm_apply Y]
   simp only [LinearEquiv.symm_apply_apply, AddSubgroup.mem_map, LinearMap.toAddMonoidHom_coe,
-    LinearEquiv.coe_coe, EmbeddingLike.apply_eq_iff_eq, exists_eq_right,
+    LinearEquiv.coe_toLinearMap, EmbeddingLike.apply_eq_iff_eq, exists_eq_right,
     mem_periodLatticeOfSubgroup]
 
 /-- If `T = f⁻¹(T')` is connected, `Y ↦ exp(2π e⁻¹ Y)` maps the period lattice of `T'` onto the

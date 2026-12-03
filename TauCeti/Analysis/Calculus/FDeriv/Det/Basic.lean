@@ -48,6 +48,8 @@ The normed structure on matrices is Mathlib's `L∞` operator norm, available th
   dimension).
 * `ContinuousLinearMap.hasFDerivAt_det_one`, `ContinuousLinearMap.hasFDerivAt_det_of_comp_eq_one`:
   Jacobi's formula for the determinant of continuous endomorphisms of a finite-dimensional space.
+* `ContDiff.det_fderiv`: the Jacobian determinant of a smooth family of maps is smooth, with one
+  derivative fewer.
 * `Matrix.differentiable_det`: the determinant is differentiable at every matrix.
 * `Matrix.fderiv_det_eq_sum_updateRow`: its differential is the sum of row replacements.
 * `Matrix.fderiv_det_comp_eq_sum_updateRow`: the row-replacement chain rule for `det ∘ A`.
@@ -284,3 +286,13 @@ theorem hasFDerivAt_det_of_comp_eq_one {A B : E →L[𝕜] E} (hAB : A ∘L B = 
     simp
 
 end ContinuousLinearMap
+
+/-- The Jacobian determinant `x ↦ det D(f x)(g x)` of a family of maps `f x` of a normed space,
+jointly `C^m` in the parameter and the point and evaluated along a `C^n` map `g` with
+`n + 1 ≤ m`, is `C^n`. -/
+protected theorem ContDiff.det_fderiv {𝕜 E F : Type*} [NontriviallyNormedField 𝕜]
+    [CompleteSpace 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F]
+    [NormedSpace 𝕜 F] {f : F → E → E} {g : F → E} {m n : WithTop ℕ∞}
+    (hf : ContDiff 𝕜 m (Function.uncurry f)) (hg : ContDiff 𝕜 n g) (hnm : n + 1 ≤ m) :
+    ContDiff 𝕜 n fun x ↦ LinearMap.det (fderiv 𝕜 (f x) (g x) : E →ₗ[𝕜] E) :=
+  ContinuousLinearMap.contDiff_det.comp (hf.fderiv hg hnm)

@@ -297,7 +297,7 @@ theorem twistedEndpointPushforward_smul (n : ℕ) (α : loopChainAlgebra X b R)
         | ofCube e =>
           rw [SingularCube.eq_point e, cubicalChainModuleLof_leftAct_point,
             op_smul_eq_classicalAction, classicalAction_lof_point]
-          simp only [LinearEquiv.coe_coe, transport_apply]
+          simp only [LinearEquiv.coe_toLinearMap, transport_apply]
           by_cases hq : q = n
           · subst hq
             rw [twistedEndpointPushforward_lof, twistedEndpointPushforward_lof,

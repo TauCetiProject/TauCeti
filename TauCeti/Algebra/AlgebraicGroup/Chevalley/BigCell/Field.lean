@@ -42,7 +42,7 @@ exactly when `m` projects to the identity Weyl element, and then `m` is a torus 
   `E(K) = U⁻(K) N(K) B(K)`.
 * `ChevalleyDatum.isUnit_det_toSquareBlockProp_of_mem_range_bigCellMul`: every big-cell product,
   over every commutative ring, has unit leading weight-block minors.
-* `ChevalleyDatum.mem_range_bigCellMul_iff_forall_isUnit_det_toSquareBlockProp`: over a field, a
+* `ChevalleyDatum.mem_range_bigCellMul_iff_forall_isUnit_det_toBlock`: over over a field, a
   point of `E(K)` lies in the big cell exactly when its leading weight-block minors are units.
 
 ## References
@@ -82,8 +82,9 @@ boundary between the weight blocks ordered by decreasing height, is a unit. -/
 theorem isUnit_det_toSquareBlockProp_of_mem_range_bigCellMul {g : D.points A}
     (hg : g ∈ Set.range (D.bigCellMul A)) (a : Fin (Nat.card (Set.range D.weight))) :
     IsUnit (((g : Matrix.GeneralLinearGroup (Fin D.dim) A) :
-      Matrix (Fin D.dim) (Fin D.dim) A).toSquareBlockProp
-        fun j => orderedWeightBlock (t.weightDegree ht) D.weight j ≤ a).det := by
+      Matrix (Fin D.dim) (Fin D.dim) A).toBlock
+        (fun j => orderedWeightBlock (t.weightDegree ht) D.weight j ≤ a)
+        (fun j => orderedWeightBlock (t.weightDegree ht) D.weight j ≤ a)).det := by
   obtain ⟨⟨v, s, u⟩, rfl⟩ := hg
   let b := orderedWeightBlock (t.weightDegree ht) D.weight
   let L : Matrix (Fin D.dim) (Fin D.dim) A :=
@@ -154,8 +155,9 @@ theorem mem_range_bigCellMul_iff_forall_isUnit_det_toSquareBlockProp {g : D.poin
     g ∈ Set.range (D.bigCellMul K) ↔
       ∀ a : Fin (Nat.card (Set.range D.weight)),
         IsUnit (((g : Matrix.GeneralLinearGroup (Fin D.dim) K) :
-          Matrix (Fin D.dim) (Fin D.dim) K).toSquareBlockProp
-            fun j => orderedWeightBlock (t.weightDegree ht) D.weight j ≤ a).det := by
+          Matrix (Fin D.dim) (Fin D.dim) K).toBlock
+            (fun j => orderedWeightBlock (t.weightDegree ht) D.weight j ≤ a)
+            (fun j => orderedWeightBlock (t.weightDegree ht) D.weight j ≤ a)).det := by
   refine ⟨fun h => D.isUnit_det_toSquareBlockProp_of_mem_range_bigCellMul h, fun hminor => ?_⟩
   obtain ⟨v, hv, m, hm, b, hb, rfl⟩ :=
     (D.mem_extendedElementarySubgroup_iff_exists_negativePoints_mul_mul K).mp hg

@@ -112,7 +112,7 @@ theorem mem_quotientPointsSubgroup_centralizerHopfIdeal_iff
         Subalgebra.centralizer A {(cotangentDualMatrixEquiv x).map (algebraMap k A)} := by
   rw [CommHopfAlgCat.mem_quotientPointsSubgroup_iff, Subalgebra.mem_centralizer_iff,
     Set.forall_mem_singleton, ← commute_iff_eq, Commute.symm_iff,
-    ← centralizerHopfIdeal_le_ker_iff_commute, IsConcreteLE.le_iff]
+    ← centralizerHopfIdeal_le_ker_iff_commute, IsMemLE.le_iff_mem_imp_mem]
   simp only [HopfIdeal.mem_toIdeal, RingHom.mem_ker]
 
 /-- Under `pointsMulEquiv`, the points of the centralizer of `x` are the invertible matrices
