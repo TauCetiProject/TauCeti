@@ -59,11 +59,16 @@ theorem liftGramDet_nonneg (t : T) : 0 ≤ L.liftGramDet t := by
   rw [L.liftGramDet_eq_normDet_sq]
   exact Complex.zero_le_real.mpr (sq_nonneg _)
 
+/-- The lifted Gram determinant vanishes exactly for a noninjective lift. -/
+@[simp] theorem liftGramDet_eq_zero_iff (t : T) :
+    L.liftGramDet t = 0 ↔ ¬ Function.Injective (L.lift t) := by
+  rw [L.liftGramDet_eq_normDet_sq, Complex.ofReal_eq_zero, pow_eq_zero_iff two_ne_zero]
+  exact (L.lift t).normDet_eq_zero_iff_ker_ne_bot.trans LinearMap.ker_eq_bot.not
+
 /-- The lifted Gram determinant is nonzero exactly for an injective lift. -/
-@[simp] theorem liftGramDet_ne_zero_iff (t : T) :
-    L.liftGramDet t ≠ 0 ↔ Function.Injective (L.lift t) := by
-  rw [L.liftGramDet_eq_normDet_sq, Complex.ofReal_ne_zero, pow_ne_zero_iff two_ne_zero]
-  exact (L.lift t).normDet_eq_zero_iff_ker_ne_bot.not_left.trans LinearMap.ker_eq_bot
+theorem liftGramDet_ne_zero_iff (t : T) :
+    L.liftGramDet t ≠ 0 ↔ Function.Injective (L.lift t) :=
+  (L.liftGramDet_eq_zero_iff t).not.trans not_not
 
 /-- The lifted Gram determinant is positive exactly for an injective lift. -/
 @[simp] theorem liftGramDet_pos_iff (t : T) :
@@ -81,10 +86,7 @@ theorem liftGramDet_eq_det_continuous_adjoint_comp (t : T) [CompleteSpace (S t)]
 /-- When the target of the lift is finite-dimensional, the lifted Gram determinant is the
 ordinary determinant of the adjoint composed with the lift. -/
 theorem liftGramDet_eq_det_adjoint_comp (t : T) [FiniteDimensional ℂ (S t)] :
-    L.liftGramDet t = ((L.lift t).adjoint ∘ₗ L.lift t).det := by
-  have : CompleteSpace (S t) := FiniteDimensional.completeSpace ℂ (S t)
-  simpa only [ContinuousLinearMap.det, ContinuousLinearMap.toLinearMap_comp,
-    ← LinearMap.adjoint_eq_toCLM_adjoint, LinearMap.coe_toContinuousLinearMap] using
-    L.liftGramDet_eq_det_continuous_adjoint_comp t
+    L.liftGramDet t = ((L.lift t).adjoint ∘ₗ L.lift t).det :=
+  (L.liftGramDet_eq_normDet_sq t).trans (L.lift t).normDet_sq
 
 end TauCeti.TwistedLattice
