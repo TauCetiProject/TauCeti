@@ -619,23 +619,18 @@ theorem isComplexPositiveDetLine_prod_iff
       (S₂ := LinearMap.ker ((D.restrictScalars ℝ : E →L[ℝ] F) : E →ₗ[ℝ] F)) fun v hv ↦ by
         rw [LinearMap.mem_ker] at hv ⊢
         simpa [P] using congrArg Prod.fst hv
-  have : Module.Finite ℝ (LinearMap.ker P) := Module.Finite.equiv (P.kerRestrictScalarsEquiv ℝ).symm
-  have : FiniteDimensional ℂ (LinearMap.ker P) := Module.Finite.of_restrictScalars_finite ℝ ℂ _
+  have : FiniteDimensional ℂ (LinearMap.ker P) := P.finite_ker_of_restrictScalars ℝ
   have : Module.Finite ℝ ((F × G) ⧸ LinearMap.range (P.restrictScalars ℝ)) :=
     ContinuousLinearMap.finiteDimensional_quotient_range_prod (D := D.restrictScalars ℝ)
       (L := L.restrictScalars ℝ)
-  have : Module.Finite ℝ ((F × G) ⧸ LinearMap.range P) :=
-    Module.Finite.equiv (P.cokerRestrictScalarsEquiv ℝ)
   have : FiniteDimensional ℂ ((F × G) ⧸ LinearMap.range P) :=
-    Module.Finite.of_restrictScalars_finite ℝ ℂ _
+    P.finite_quotient_range_of_restrictScalars ℝ
   -- `(D.restrictScalars ℝ).range` is `LinearMap.range ((D : E →ₗ[ℂ] F).restrictScalars ℝ)` by
   -- definition (`ContinuousLinearMap.coe_restrictScalars` is `rfl`), so the instance applies.
   have : Module.Finite ℝ (F ⧸ LinearMap.range ((D : E →ₗ[ℂ] F).restrictScalars ℝ)) :=
     ‹FiniteDimensional ℝ (F ⧸ (D.restrictScalars ℝ).range)›
-  have : Module.Finite ℝ (F ⧸ LinearMap.range (D : E →ₗ[ℂ] F)) :=
-    Module.Finite.equiv ((D : E →ₗ[ℂ] F).cokerRestrictScalarsEquiv ℝ)
   have : FiniteDimensional ℂ (F ⧸ LinearMap.range (D : E →ₗ[ℂ] F)) :=
-    Module.Finite.of_restrictScalars_finite ℝ ℂ _
+    (D : E →ₗ[ℂ] F).finite_quotient_range_of_restrictScalars ℝ
   have : FiniteDimensional ℂ G := Module.Finite.of_restrictScalars_finite ℝ ℂ G
   -- Compare `z` with a complex positive element `z₀`, whose image is a positive multiple of the
   -- image of `z`.
