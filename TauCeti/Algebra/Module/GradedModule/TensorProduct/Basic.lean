@@ -12,6 +12,7 @@ public import TauCeti.Algebra.Module.GradedModule.Internal
 public import TauCeti.Algebra.Module.GradedModule.Shift
 public import TauCeti.LinearAlgebra.Graded.LinearMap
 public import TauCeti.LinearAlgebra.TensorProduct.Decomposition
+import TauCeti.Algebra.Module.GradedModule.HomogeneousGenerators
 
 /-!
 # Tensor products of internally graded modules
@@ -90,7 +91,7 @@ theorem piTensorProduct_ext (G : ∀ i, InternalGrading R (M i) ℤ)
   apply PiTensorProduct.ext_of_span_eq_top
     (g := fun i (q : Σ d : ℤ, (G i).piece d) ↦ (q.2 : M i))
   · intro i
-    convert (G i).span_setOf_exists_mem_piece_eq_top R using 2
+    convert TauCeti.GradedModule.span_setOf_exists_mem_piece_eq_top R (G i).piece using 2
     ext x
     simp
   · exact h
@@ -213,8 +214,10 @@ theorem span_range_tmul_piece_eq_top (G : InternalGrading R M ℤ) (H : Internal
     Submodule.span R (Set.range fun z : Σ pq : ℤ × ℤ, G.piece pq.1 × H.piece pq.2 ↦
       (z.2.1 : M) ⊗ₜ[R] (z.2.2 : N)) = ⊤ := by
   refine top_unique ?_
-  rw [← TensorProduct.map₂_mk_top_top_eq_top, ← G.span_setOf_exists_mem_piece_eq_top R,
-    ← H.span_setOf_exists_mem_piece_eq_top R, Submodule.map₂_span_span, Submodule.span_le]
+  rw [← TensorProduct.map₂_mk_top_top_eq_top,
+    ← TauCeti.GradedModule.span_setOf_exists_mem_piece_eq_top R G.piece,
+    ← TauCeti.GradedModule.span_setOf_exists_mem_piece_eq_top R H.piece, Submodule.map₂_span_span,
+    Submodule.span_le]
   rintro _ ⟨x, ⟨p, hx⟩, y, ⟨q, hy⟩, rfl⟩
   exact Submodule.subset_span ⟨⟨(p, q), ⟨x, hx⟩, ⟨y, hy⟩⟩, rfl⟩
 
