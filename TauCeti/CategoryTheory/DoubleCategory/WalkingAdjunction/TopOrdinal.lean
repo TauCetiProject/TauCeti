@@ -43,6 +43,8 @@ open TauCeti.SimplexCategory
 
 /-- Interpret negative-to-positive paths and cells as top-preserving ordinal maps.
 The object map computes to index the interpreted generating cells. -/
+-- Keep the object and map formulas computational across module boundaries;
+-- `dualHom` is not exposed, so its composite does not preserve these reductions.
 @[expose]
 def topOrdinal : (minus ⟶ plus) ⥤ TopPreserving where
   obj p := ⟨(botOrdinal.obj (swapPath p)).obj⟩
@@ -82,9 +84,7 @@ theorem topOrdinal_obj_loopPow_comp_g (n : ℕ) :
     topOrdinal.obj ((g ≫ f).loopPow n ≫ g) = TopPreserving.mk n := by
   rw [topOrdinal_obj_eq]
   congr 1
-  -- Reduce the named objects to the free-path endpoints for the length formulas.
-  erw [Quiver.Path.length_comp, Quiver.Path.length_loopPow,
-    Quiver.Path.length_comp, length_f]
+  rw [length_loopPow_comp_g]
   omega
 
 /-- The generating right adjoint gives the one-vertex ordinal. -/
@@ -106,9 +106,7 @@ theorem loopPow_comp_g_topOrdinal_obj (p : minus ⟶ plus) :
     (g ≫ f).loopPow (topOrdinal.obj p).obj.len ≫ g = p := by
   rw [topOrdinal_obj_eq]
   apply WalkingAdjunctionQuiver.length_injective
-  -- Reduce the named endpoints and ordinal wrappers before computing path lengths.
-  erw [Quiver.Path.length_comp, Quiver.Path.length_loopPow,
-    Quiver.Path.length_comp, length_f]
+  rw [length_loopPow_comp_g]
   have hodd : p.length % 2 = 1 := p.walkingAdjunction_length_mod_two
   dsimp only
   omega
