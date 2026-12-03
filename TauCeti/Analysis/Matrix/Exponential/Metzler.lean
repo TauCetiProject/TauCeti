@@ -114,8 +114,8 @@ theorem exp_apply_pos_iff_exists_pow_apply_pos {A : Matrix n n ℝ} (hA : ∀ i 
   refine ⟨fun h ↦ ?_, fun ⟨k, hk⟩ ↦ hk.trans_le (le_hasSum hsum k fun l _ ↦ hnonneg l)⟩
   -- A series of nonnegative terms that all vanish sums to `0`.
   by_contra! hle
-  rw [funext fun k ↦ le_antisymm (hle k) (hnonneg k)] at hsum
-  exact h.ne' (hsum.unique hasSum_zero)
+  exact h.ne' (hsum.unique ((hasSum_zero_iff_of_nonneg hnonneg).mpr
+    (funext fun k ↦ le_antisymm (hle k) (hnonneg k))))
 
 open scoped Matrix.Norms.Operator in
 /-- **Positive entries of the exponential of a Metzler matrix.** For a Metzler matrix `B`, the
@@ -127,7 +127,8 @@ theorem IsMetzler.exp_apply_pos_iff {B : Matrix n n ℝ} (hB : B.IsMetzler) (i j
   -- `exp (B + c • 1) = e^c • exp B`, and `B + c • 1` is entrywise nonnegative with the same
   -- off-diagonal entries as `B`.
   have hexp : exp (B + c • 1) = Real.exp c • exp B := exp_add_real_smul_one (A := Matrix n n ℝ) _ _
-  rw [← mul_pos_iff_of_pos_left (Real.exp_pos c), ← smul_eq_mul, ← Matrix.smul_apply, ← hexp,
+  have hentry : exp (B + c • 1) i j = Real.exp c * exp B i j := by simp [hexp]
+  rw [← mul_pos_iff_of_pos_left (Real.exp_pos c), ← hentry,
     exp_apply_pos_iff_exists_pow_apply_pos hc, ← leadsTo_iff_exists_pow_apply_pos hc,
     smul_one_eq_diagonal, leadsTo_add_diagonal_iff]
 
