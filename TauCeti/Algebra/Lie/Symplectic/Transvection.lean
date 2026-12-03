@@ -243,9 +243,7 @@ def transvectionGenerator (hB : B.IsAlt) (v : V) : skewAdjointLieSubalgebra B :=
 exactly when the vector belongs to the right radical of the form. -/
 theorem transvectionGenerator_eq_zero_iff [IsDomain R] [Module.IsTorsionFree R V]
     (hB : B.IsAlt) (v : V) : transvectionGenerator hB v = 0 ↔ B.flip v = 0 := by
-  rw [Subtype.ext_iff, coe_transvectionGenerator]
-  change (B.flip v).smulRight v = 0 ↔ B.flip v = 0
-  rw [smulRight_apply_eq_zero_iff]
+  rw [← LieSubalgebra.coe_zero_iff_zero, coe_transvectionGenerator, smulRight_apply_eq_zero_iff]
   exact ⟨fun h ↦ h.elim (fun h₀ ↦ h₀) fun hv ↦ by simp [hv], Or.inl⟩
 
 /-- Polarization is the difference of three transvection generators. -/
