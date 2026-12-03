@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Complex.DivByMonic
 public import TauCeti.NumberTheory.Transcendental.Baker.MDeriv
 import Mathlib.Analysis.Complex.Polynomial.Basic
+import TauCeti.Analysis.Complex.Polydisc.Division
 
 /-!
 # Schwarz's lemma for Cartesian products
@@ -71,10 +72,7 @@ theorem mDeriv_partialModByMonic {f : (Fin n → ℂ) → ℂ} (hf : Differentia
     rcases eq_or_ne j i with rfl | hji
     · rw [Pi.single_eq_same] at hσ
       simp [hσ]
-    · have h (g : (Fin n → ℂ) → ℂ) (hg : Differentiable ℂ g) :
-          mDeriv (Pi.single j k) g = (partialDeriv j)^[k] g := by
-        simpa using (iterate_partialDeriv_mDeriv hg 0 j k).symm
-      rw [h _ (differentiable_partialModByMonic hf i P), h f hf,
+    · rw [mDeriv_single (differentiable_partialModByMonic hf i P), mDeriv_single hf,
         iterate_partialDeriv_partialModByMonic_of_ne hf hji]
 
 variable {P : Fin n → ℂ[X]} {r R : ℝ}
@@ -98,7 +96,7 @@ private theorem exists_eq_sum_eval_mul_of_mDeriv_eq_zero_aux (hP : ∀ i, (P i).
     simpa using hvan z 0 (fun _ _ ↦ rfl) (by simp)
   | insert i t hit ih =>
     have hM0 : 0 ≤ M := (norm_nonneg _).trans (hM 0 (by simpa using hR.le))
-    -- The remainder `f₁` of `f` modulo `Pᵢ(zᵢ)` vanishes as required by the coordinates in `t`.
+    -- The remainder `f₀` of `f` modulo `Pᵢ(zᵢ)` vanishes as required by the coordinates in `t`.
     have hvan₁ : ∀ ξ σ, (∀ j ∉ t, σ j = 0) → (∀ j ∈ t, σ j < rootMultiplicity (ξ j) (P j)) →
         mDeriv σ (partialModByMonic i f (P i)) ξ = 0 := by
       intro ξ σ hσ hσt
@@ -170,20 +168,6 @@ private theorem mul_two_pow_mul_three_pow_le {p : ℕ} (hp : 0 < p) :
   calc n * 2 ^ p * 3 ^ (n * p) ≤ 3 ^ (n * p) * 2 ^ (n * p) * 3 ^ (n * p) := by gcongr
     _ = (18 ^ n) ^ p := by
       rw [← pow_mul, show (18 : ℕ) = 3 * 2 * 3 by norm_num, mul_pow, mul_pow]
-
-/-- On the closed disc of radius `r`, the polynomial `∏_{ζ ∈ E} (X - ζ) ^ S₀` with roots in that
-disc is bounded by `(2 r) ^ (S₀ #E)`. -/
-private theorem norm_eval_prod_X_sub_C_pow_le {E : Finset ℂ} (hE : ∀ ζ ∈ E, ‖ζ‖ ≤ r) (S₀ : ℕ)
-    {x : ℂ} (hx : ‖x‖ ≤ r) :
-    ‖((∏ ζ ∈ E, (X - C ζ)) ^ S₀).eval x‖ ≤ (2 * r) ^ (S₀ * #E) := by
-  rw [eval_pow, norm_pow, pow_mul']
-  gcongr
-  rw [eval_prod, norm_prod]
-  calc ∏ ζ ∈ E, ‖eval x (X - C ζ)‖ ≤ ∏ _ζ ∈ E, 2 * r :=
-        prod_le_prod₀ (fun _ _ ↦ norm_nonneg _) fun ζ hζ ↦ by
-          rw [eval_sub, eval_X, eval_C, two_mul]
-          exact (norm_sub_le _ _).trans (add_le_add hx (hE ζ hζ))
-    _ = (2 * r) ^ #E := prod_const _
 
 /-- The final estimate of Schwarz's lemma for Cartesian products: if `‖Qᵢ‖ ≤ (2 r) ^ p` and
 `‖Gᵢ‖ ≤ 3 ^ (n p) R ^ (-p) M` for `i < n`, with `p ≥ 1`, then `‖∑ᵢ Qᵢ Gᵢ‖ ≤ (18ⁿ r / R) ^ p M`. -/
@@ -259,10 +243,9 @@ theorem norm_le_pow_mul_of_mDeriv_eq_zero {f : (Fin n → ℂ) → ℂ} (hf : Di
   have hsum : ∑ j, (P j).natDegree = (n + 1) * (S₀ * S₁) := by simp [hdeg]
   rw [hfg z]
   refine norm_sum_mul_le hp hr hR hM0 (fun i ↦ ?_) fun i ↦ ?_
-  · simp only [hP_def]
+  · simp only [hP_def, eval_pow, eval_prod, eval_sub, eval_X, eval_C, ← prod_pow]
     rw [← hE'card i]
-    exact norm_eval_prod_X_sub_C_pow_le (fun ζ hζ ↦ hEr i ζ (hE'E i hζ)) S₀
-      ((norm_le_pi_norm z i).trans hz)
+    exact norm_prod_sub_pow_le S₀ (fun ζ hζ ↦ hEr i ζ (hE'E i hζ)) ((norm_le_pi_norm z i).trans hz)
   · have h := hgle i z hzR
     rwa [hsum, hdeg] at h
 
