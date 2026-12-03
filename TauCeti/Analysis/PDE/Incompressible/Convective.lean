@@ -31,6 +31,10 @@ antisymmetric in its last two arguments
 `b(u, v, v) = 0` (`TauCeti.IsSolenoidalOn.integral_inner_apply_self_eq_zero`); this cancellation
 is what makes the nonlinear term disappear from the energy identity. For a general `u`,
 `b(u, v, v) = -½ ∫ (div u) ‖v‖²` (`TauCeti.HasWeakDivergenceOn.integral_inner_apply_self`).
+The same holds for a bounded field `u` with bounded divergence, `v ∈ L²` and `V ∈ L²`, in every
+dimension (`TauCeti.HasWeakDivergenceOn.integral_inner_apply_self_of_memLp_top` and
+`TauCeti.IsSolenoidalOn.integral_inner_apply_self_eq_zero_of_memLp_top`); this is the cancellation
+in the `Hˢ` energy estimates, where `v` is a Bessel potential of the velocity.
 Tested against a test field `φ`, antisymmetry is the divergence form `(u · ∇) v = div (v ⊗ u)`
 of the convective term in the sense of distributions
 (`TauCeti.IsSolenoidalOn.integral_inner_apply_eq_neg_integral_inner_fderiv_apply`).
@@ -121,6 +125,51 @@ theorem HasWeakDivergenceOn.integral_inner_apply_self (hu : HasWeakDivergenceOn 
   have h := hu.integral_inner_apply_add_integral_inner_apply hv hv hu4 hv2 hv4 hv4 hV hV hg
   simp only [real_inner_comm (v _) (V _ _), real_inner_self_eq_norm_sq] at h ⊢
   linarith
+
+/-- **The convective form on a diagonal, for a bounded field.** Let `u ∈ L^∞` have weak divergence
+`g ∈ L^∞` on the whole space and let `v ∈ L²` have a weak derivative `V ∈ L²`. Then
+`∫ ⟪(u · ∇) v, v⟫ = -½ ∫ g ‖v‖²`. -/
+theorem HasWeakDivergenceOn.integral_inner_apply_self_of_memLp_top
+    (hu : HasWeakDivergenceOn μ ⊤ u g) (hv : HasWeakFDerivOn μ ⊤ v V) (hui : MemLp u ∞ μ)
+    (hv2 : MemLp v 2 μ) (hV : MemLp V 2 μ) (hg : MemLp g ∞ μ) :
+    ∫ x, ⟪V x (u x), v x⟫_ℝ ∂μ = -(∫ x, g x * ‖v x‖ ^ 2 ∂μ) / 2 := by
+  have : Fact ((1 : ℝ≥0∞) ≤ 2) := ⟨by norm_num⟩
+  have h22 : (2 : ℝ≥0∞)⁻¹ + 2⁻¹ ≤ 1 := by rw [ENNReal.inv_two_add_inv_two]
+  let B : F →L[ℝ] F →L[ℝ] ℝ := innerSL ℝ
+  have hB (a b : F) : B a b = ⟪a, b⟫_ℝ := rfl
+  -- The weak derivative of `‖v‖² = ⟪v, v⟫`, with `‖v‖²` and its derivative in `L¹`.
+  have hψ := hv.bilin_of_memLp B (p := 2) (p' := 2) (q := 2) (q' := 2) (by simp) (by simp)
+    (by simp) (by simp) h22 h22 h22 hv (fun K _ _ ↦ hv2.restrict K) (fun K _ _ ↦ hV.restrict K)
+    (fun K _ _ ↦ hv2.restrict K) (fun K _ _ ↦ hV.restrict K)
+  have hψ1 : MemLp (fun x ↦ B (v x) (v x)) 1 μ := B.memLp_of_bilin 1 hv2 hv2
+  have hDψ : MemLp (fun x ↦ B.precompL E (V x) (v x) + B.precompR E (v x) (V x)) 1 μ :=
+    ((B.precompL E).memLp_of_bilin 1 hV hv2).add ((B.precompR E).memLp_of_bilin 1 hv2 hV)
+  let A : (E →L[ℝ] ℝ) →L[ℝ] E →L[ℝ] ℝ := ContinuousLinearMap.id ℝ (E →L[ℝ] ℝ)
+  have key := hu.integral_apply_eq_neg_integral_mul (s := 1) (s' := ∞) (t := 1) (t' := ∞) hψ
+    le_rfl (fun K _ ↦ hψ1.restrict K) (fun K _ ↦ hDψ.restrict K) (fun K _ ↦ hui.restrict K)
+    (fun K _ ↦ hg.restrict K) (memLp_one_iff_integrable.1 (A.memLp_of_bilin 1 hDψ hui))
+    (memLp_one_iff_integrable.1 ((ContinuousLinearMap.mul ℝ ℝ).memLp_of_bilin 1 hψ1 hg))
+    (memLp_one_iff_integrable.1 ((ContinuousLinearMap.lsmul ℝ ℝ).memLp_of_bilin 1 hψ1 hui))
+  have hVu : MemLp (fun x ↦ V x (u x)) 2 μ :=
+    (ContinuousLinearMap.id ℝ (E →L[ℝ] F)).memLp_of_bilin 2 hV hui
+  have h₁ : Integrable (fun x ↦ ⟪V x (u x), v x⟫_ℝ) μ :=
+    memLp_one_iff_integrable.1 (B.memLp_of_bilin 1 hVu hv2)
+  simp only [add_apply, ContinuousLinearMap.precompL_apply, ContinuousLinearMap.precompR_apply,
+    ContinuousLinearMap.compL_apply, ContinuousLinearMap.comp_apply, hB,
+    real_inner_comm (V _ _) (v _)] at key
+  rw [integral_add h₁ h₁] at key
+  simp only [real_inner_self_eq_norm_sq, mul_comm (‖v _‖ ^ 2)] at key
+  linarith
+
+/-- **The convective form vanishes on a diagonal, for a bounded field.** For a divergence-free
+field `u ∈ L^∞` on the whole space and a field `v ∈ L²` with weak derivative `V ∈ L²`,
+`∫ ⟪(u · ∇) v, v⟫ = 0`. -/
+theorem IsSolenoidalOn.integral_inner_apply_self_eq_zero_of_memLp_top
+    (hu : IsSolenoidalOn μ ⊤ u) (hv : HasWeakFDerivOn μ ⊤ v V) (hui : MemLp u ∞ μ)
+    (hv2 : MemLp v 2 μ) (hV : MemLp V 2 μ) :
+    ∫ x, ⟪V x (u x), v x⟫_ℝ ∂μ = 0 := by
+  simpa using (isSolenoidalOn_iff_hasWeakDivergenceOn.1 hu).integral_inner_apply_self_of_memLp_top
+    hv hui hv2 hV (MemLp.zero' (ε := ℝ))
 
 /-- **Antisymmetry of the convective form.** For a divergence-free field `u ∈ L⁴` on the whole
 space and fields `v, w` with weak derivatives `V, W`, where `v ∈ L² ∩ L⁴`, `w ∈ L⁴` and
