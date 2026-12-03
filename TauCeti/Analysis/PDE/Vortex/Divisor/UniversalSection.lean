@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.Cohomology.Local.ZeroClass
 public import TauCeti.Analysis.PDE.Vortex.Divisor.JointSmooth
-public import TauCeti.Analysis.Polynomial.Monic.UniversalSection
+public import TauCeti.Analysis.Polynomial.Monic.UniversalSection.ZeroCharge
 import TauCeti.Analysis.Polynomial.Monic.OfCoeff
 
 /-!
@@ -27,7 +27,8 @@ of `D`.
 
 The section of `y_c` is `g_c e^(u_c) P_c`, for the unitary end-normalizing gauge `g_c`
 (`TauCeti.Vortex.polynomialGauge`) and the real amplitude `u_c`
-(`TauCeti.Vortex.sectionValue_normalizedVortex`), so the universal vortex section is
+(`TauCeti.Vortex.sectionValue_normalizedVortex`, with the nowhere vanishing factor
+`TauCeti.Vortex.normalizedVortexUnit`), so the universal vortex section is
 a nowhere vanishing multiple of the universal section `(c, w) ↦ P_c(w)`
 (`TauCeti.Vortex.exists_universalVortexSection_eq_mul`), the canonical section of the universal
 divisor (`TauCeti.Polynomial.universalSection`). Hence:
@@ -97,33 +98,16 @@ theorem universalVortexSection_apply (c : Fin m → ℂ) (w : ℂ) :
     universalVortexSection m (c, w) = sectionValue (normalizedVortex c) w :=
   (rfl)
 
-/-- The section of the normalized vortex `y_c` is `g_c e^(u_c) P_c`, for the unitary gauge
-`g_c = polynomialGauge c` and the real amplitude `u_c`. -/
-theorem sectionValue_normalizedVortex (c : Fin m → ℂ) (w : ℂ) :
-    sectionValue (normalizedVortex c) w =
-      ((polynomialGauge c w : ℂ) * (Real.exp (backgroundAmplitude (monicOfCoeff c).eval w +
-        reducedSolution (monicOfCoeff c) w) : ℂ)) * (monicOfCoeff c).eval w := by
-  rw [normalizedVortex_def, sectionValue_gaugeTransform, sectionValue_polynomialVortex, mul_assoc]
-
 /-- **The universal vortex section is a unit multiple of the universal section.** The section of
 `y_c` at `w` is `g_c(w) e^(u_c(w)) P_c(w)` for a unitary gauge `g_c` and a real amplitude `u_c`,
 both continuous in `(c, w)`. -/
 theorem exists_universalVortexSection_eq_mul :
     ∃ u : C((Fin m → ℂ) × ℂ, ℂ), (∀ p, u p ≠ 0) ∧
-      universalVortexSection m = u * universalSection ℂ m := by
-  have hamp : Continuous fun p : (Fin m → ℂ) × ℂ ↦
-      backgroundAmplitude (monicOfCoeff p.1).eval p.2 + reducedSolution (monicOfCoeff p.1) p.2 :=
-    ((contDiff_parametric_backgroundAmplitude (f := fun c w ↦ (monicOfCoeff c).eval w)
-      (contDiff_universalSection (n := ⊤).restrict_scalars ℝ)).continuous).add
-      contDiff_reducedSolution_monicOfCoeff.continuous
-  refine ⟨⟨fun p ↦ (polynomialGauge p.1 p.2 : ℂ) *
-      (Real.exp (backgroundAmplitude (monicOfCoeff p.1).eval p.2 +
-        reducedSolution (monicOfCoeff p.1) p.2) : ℂ),
-    contDiff_polynomialGauge.continuous.mul
-      (Complex.continuous_ofReal.comp (Real.continuous_exp.comp hamp))⟩,
-    fun p ↦ mul_ne_zero (Circle.coe_ne_zero _) (Complex.ofReal_ne_zero.2 (Real.exp_pos _).ne'), ?_⟩
-  ext ⟨c, w⟩
-  exact sectionValue_normalizedVortex c w
+      universalVortexSection m = u * universalSection ℂ m :=
+  ⟨⟨fun p ↦ normalizedVortexUnit p.1 p.2, contDiff_normalizedVortexUnit.continuous⟩,
+    fun p ↦ normalizedVortexUnit_ne_zero p.1 p.2, by
+      ext ⟨c, w⟩
+      simpa using sectionValue_normalizedVortex c w⟩
 
 /-- The universal vortex section vanishes exactly where the universal section does. -/
 theorem universalVortexSection_eq_zero_iff_universalSection_eq_zero (p : (Fin m → ℂ) × ℂ) :

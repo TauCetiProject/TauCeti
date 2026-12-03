@@ -10,7 +10,6 @@ public import TauCeti.Analysis.PDE.Vortex.Gauge.Cohomology
 public import TauCeti.Analysis.PDE.Vortex.Kernel.Tangent
 import TauCeti.Analysis.Calculus.FDeriv.Pi.Lp
 import TauCeti.Analysis.Calculus.FDeriv.Prod
-import TauCeti.Analysis.PDE.Vortex.Divisor.UniversalSection
 import TauCeti.Analysis.Polynomial.Monic.OfCoeff
 import TauCeti.Analysis.Sobolev.BesselPotential.ZeroAtInfty
 import TauCeti.RingTheory.Polynomial.SymmetricPower
@@ -118,18 +117,11 @@ coefficients `c`. -/
 theorem isDivisorVariation_fderiv_normalizedVortex (c v : Fin m → ℂ) :
     IsDivisorVariation (normalizedVortex c) (fun w ↦ fderiv ℝ (fun c' ↦ normalizedVortex c' w) c v)
       ((Sym.coeffEquiv ℂ m).symm c : Multiset ℂ) ((degreeLTEquiv ℂ m).symm v) := by
-  have hP : ContDiff ℝ ∞ (universalSection ℂ m) := contDiff_universalSection.restrict_scalars ℝ
-  refine isDivisorVariation_fderiv_of_sectionValue_eq_mul
-    (H := fun c' w ↦ (polynomialGauge c' w : ℂ) * (Real.exp (backgroundAmplitude
-      (monicOfCoeff c').eval w + reducedSolution (monicOfCoeff c') w) : ℂ))
-    (differentiableAt_normalizedVortex_apply c)
-    ?_ (fun w ↦ mul_ne_zero (Circle.coe_ne_zero _) (by exact_mod_cast (Real.exp_pos _).ne'))
-    sectionValue_normalizedVortex
+  refine isDivisorVariation_fderiv_of_sectionValue_eq_mul (H := normalizedVortexUnit)
+    (differentiableAt_normalizedVortex_apply c) (contDiff_normalizedVortexUnit.of_le (by simp))
+    (normalizedVortexUnit_ne_zero c) sectionValue_normalizedVortex
     (fun w ↦ ((hasFDerivAt_eval_monicOfCoeff c w).restrictScalars ℝ).differentiableAt)
     (fun w ↦ ?_) ?_
-  · exact (contDiff_polynomialGauge.mul (ofRealCLM.contDiff.comp (Real.contDiff_exp.comp
-      ((contDiff_parametric_backgroundAmplitude (f := fun c' ↦ (monicOfCoeff c').eval) hP).add
-        contDiff_reducedSolution_monicOfCoeff)))).of_le (by simp)
   · rw [((hasFDerivAt_eval_monicOfCoeff c w).restrictScalars ℝ).fderiv,
       ContinuousLinearMap.coe_restrictScalars', ← (hasFDerivAt_eval_monicOfCoeff c w).fderiv,
       fderiv_eval_monicOfCoeff_apply]

@@ -15,6 +15,7 @@ import TauCeti.Analysis.Calculus.FDeriv.OfReal
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Reciprocal
 import TauCeti.Analysis.PDE.Vortex.Reduced.HigherSmoothness
 import TauCeti.Analysis.Polynomial.Monic.OfCoeff
+import TauCeti.Analysis.Polynomial.Monic.UniversalSection
 import TauCeti.Analysis.Polynomial.Sobolev
 import TauCeti.Analysis.Sobolev.BesselPotential.CompactFamily
 import TauCeti.Analysis.Sobolev.BesselPotential.Exp
@@ -586,7 +587,7 @@ private theorem contDiff_bgConn_uncurry (v : ℂ) :
 private theorem contDiff_bgSection_uncurry :
     ContDiff ℝ ∞ fun p : (Fin m → ℂ) × ℂ ↦ bgSection p.1 p.2 := by
   have hP : ContDiff ℝ ∞ fun p : (Fin m → ℂ) × ℂ ↦ (monicOfCoeff p.1).eval p.2 :=
-    (contDiff_eval_monicOfCoeff contDiff_fst contDiff_snd).restrict_scalars ℝ
+    coe_universalSection ℂ m ▸ contDiff_universalSection.restrict_scalars ℝ
   exact (contDiff_polynomialGauge.mul ((ofRealCLM.contDiff.comp (Real.contDiff_exp.comp
     (contDiff_parametric_backgroundAmplitude (f := fun c ↦ (monicOfCoeff c).eval) hP))).mul
     hP)).div_const 2
