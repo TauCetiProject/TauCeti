@@ -23,6 +23,8 @@ Monsky–Washnitzer algebra `K°⟨X⟩†` of overconvergent series with coeffi
   `K°⟨X⟩† ≃+* W^int`, with `TauCeti.Dagger.intWashnitzerAlgebra.coe_equivIntSubring` and
   `TauCeti.Dagger.intWashnitzerAlgebra.coe_equivIntSubring_symm` describing it and its inverse on
   series.
+* `TauCeti.Dagger.intWashnitzerAlgebra.algEquivIntSubalgebra`: the same map as an isomorphism
+  `K°⟨X⟩† ≃ₐ[K°] W^int` of `K°`-algebras onto the integral subalgebra.
 
 ## References
 
@@ -76,5 +78,28 @@ theorem coe_equivIntSubring_symm (f : intSubring K (washnitzerAlgebra σ K)) :
     (((equivIntSubring σ).symm f : intWashnitzerAlgebra σ K) : MvPowerSeries σ K) =
       ((f : washnitzerAlgebra σ K) : MvPowerSeries σ K) := by
   rw [← coe_toWashnitzerAlgebra, ← coe_equivIntSubring, RingEquiv.apply_symm_apply]
+
+/-- The `K°`-algebra isomorphism `K°⟨X⟩† ≃ₐ[K°] W^int` between the integral Monsky–Washnitzer
+algebra and the integral subalgebra of `W = K⟨X⟩†`: the inclusion of `K°⟨X⟩†` into `W` is an
+isomorphism onto `W^int` (`range_toWashnitzerAlgebra`). -/
+noncomputable def algEquivIntSubalgebra :
+    intWashnitzerAlgebra σ K ≃ₐ[Subring.unitClosedBall K]
+      intSubalgebra K (washnitzerAlgebra σ K) :=
+  (AlgEquiv.ofInjective (IsScalarTower.toAlgHom (Subring.unitClosedBall K)
+    (intWashnitzerAlgebra σ K) (washnitzerAlgebra σ K))
+    fun _ _ h ↦ toWashnitzerAlgebra_injective (by simpa using h)).trans <|
+    Subalgebra.equivOfEq _ _ <| by
+      ext f
+      rw [AlgHom.mem_range, mem_intSubalgebra, ← range_toWashnitzerAlgebra, RingHom.mem_range]
+      simp
+
+/-- The isomorphism `K°⟨X⟩† ≃ₐ[K°] W^int` is the inclusion `toWashnitzerAlgebra` on series. -/
+@[simp]
+theorem coe_algEquivIntSubalgebra (f : intWashnitzerAlgebra σ K) :
+    (algEquivIntSubalgebra σ f : washnitzerAlgebra σ K) = toWashnitzerAlgebra σ K f := by
+  simp only [algEquivIntSubalgebra, AlgEquiv.trans_apply, Subalgebra.equivOfEq_apply]
+  -- As for `coe_equivIntSubring`, the injectivity proof is stored with its unfolded type, so
+  -- `rw`/`simp` cannot match `AlgEquiv.ofInjective_apply`; applying the lemma as a term unifies it.
+  exact (AlgEquiv.ofInjective_apply _ _ f).trans (algebraMap_apply f)
 
 end TauCeti.Dagger.intWashnitzerAlgebra
