@@ -61,7 +61,9 @@ the Leibniz rule and Hölder's inequality bound the `Lᵖ` norm of `D^k (B (u, v
 of products of `Lᵠ` norms of `D^i u` and `Lʳ` norms of `D^(k-i) v`
 (`ContinuousLinearMap.eLpNorm_iteratedFDeriv_le_of_bilinear`). The derivative of the `k`-th
 derivative has the `Lᵖ` norm of the `(k + 1)`-th derivative, for any function and any measure
-(`TauCeti.eLpNorm_fderiv_iteratedFDeriv`, `TauCeti.lpNorm_fderiv_iteratedFDeriv`), and the zeroth
+(`TauCeti.eLpNorm_fderiv_iteratedFDeriv`, `TauCeti.lpNorm_fderiv_iteratedFDeriv`), so the
+derivatives of a directional derivative `y ↦ Df(y) v` are in `Lᵖ` with those of `f`
+(`MeasureTheory.MemLp.iteratedFDeriv_fderiv_apply`), and the zeroth
 derivative has the `Lᵖ` norm of the function and lies in `Lᵖ`, or is integrable, exactly when
 the function does (`TauCeti.eLpNorm_iteratedFDeriv_zero`, `TauCeti.lpNorm_iteratedFDeriv_zero`,
 `TauCeti.memLp_iteratedFDeriv_zero_iff`, `TauCeti.integrable_iteratedFDeriv_zero_iff`).
@@ -388,6 +390,23 @@ theorem memLp_iteratedFDeriv_fderiv_iff {f : E → F} {n : ℕ} {p : ENNReal} {�
   rw [h]
   exact (L.lipschitzWith.memLp_comp_iff_of_antilipschitz L.antilipschitzWith
     L.toLinearEquiv.map_zero).symm
+
+/-- The `n`-th derivative of a directional derivative `y ↦ Df(y) v` is in `Lᵖ` when the
+`(n + 1)`-th derivative of a `Cⁿ⁺¹` function `f` is: it is the derivative `Dⁿ (Df)` followed by
+evaluation at `v`, and `Dⁿ (Df)` is in `Lᵖ` with `Dⁿ⁺¹ f`
+(`TauCeti.memLp_iteratedFDeriv_fderiv_iff`). -/
+theorem _root_.MeasureTheory.MemLp.iteratedFDeriv_fderiv_apply {f : E → F} {n : ℕ}
+    {p : ENNReal} {μ : Measure E} (hfm : MemLp (iteratedFDeriv 𝕜 (n + 1) f) p μ)
+    (hf : ContDiff 𝕜 (n + 1) f) (v : E) :
+    MemLp (iteratedFDeriv 𝕜 n (fun y ↦ fderiv 𝕜 f y v)) p μ := by
+  set A := ContinuousLinearMap.apply 𝕜 F v
+  have hD : iteratedFDeriv 𝕜 n (fun y ↦ fderiv 𝕜 f y v) =
+      fun x ↦ A.compContinuousMultilinearMap (iteratedFDeriv 𝕜 n (fderiv 𝕜 f) x) := by
+    funext x
+    exact A.iteratedFDeriv_comp_left (hf.fderiv_right le_rfl).contDiffAt le_rfl
+  rw [hD]
+  exact (ContinuousLinearMap.compContinuousMultilinearMapL 𝕜 (fun _ : Fin n ↦ E) (E →L[𝕜] F) F
+    A).comp_memLp' (memLp_iteratedFDeriv_fderiv_iff.2 hfm)
 
 end TauCeti
 

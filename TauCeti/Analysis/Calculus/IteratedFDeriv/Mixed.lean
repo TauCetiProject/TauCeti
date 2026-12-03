@@ -6,12 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
+public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import TauCeti.Analysis.InnerProductSpace.Projection.NormalDilation
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Data.Nat.Choose.Sum
 import TauCeti.Analysis.Calculus.IteratedFDeriv.CompContinuousLinearEquiv
 import TauCeti.Analysis.Calculus.IteratedFDeriv.FDerivApply
 import TauCeti.Analysis.Calculus.IteratedFDeriv.SymmetricFinite
+import TauCeti.Analysis.InnerProductSpace.Orthonormal.Multilinear
 import TauCeti.GroupTheory.Perm.Fin
 
 /-!
@@ -64,7 +66,13 @@ derivative of order `(0, n)` is the full derivative and those with a horizontal 
 **Derivatives.** A normal derivative `∂_v f`, `v ∈ V`, raises the normal order of a mixed
 derivative by one (`Submodule.mixedIteratedFDeriv_fderiv_apply_of_mem`), and a horizontal
 derivative `∂_e f`, `e ∈ Vᗮ`, raises the horizontal order by one
-(`Submodule.mixedIteratedFDeriv_fderiv_apply_of_mem_orthogonal`).
+(`Submodule.mixedIteratedFDeriv_fderiv_apply_of_mem_orthogonal`). Conversely, the mixed derivatives
+of order `n + 1` are bounded by those of order `n` of the first derivatives along orthonormal
+bases `(bᵢ)` of `V` and `(cₗ)` of `Vᗮ`: expanding the last slot in the basis,
+`‖∂^{a, n + 1 - a} f x‖ ≤ ∑ᵢ ‖∂^{a, n - a} (∂_{bᵢ} f) x‖` for `a ≤ n`, and
+`‖∂^{n + 1, 0} f x‖ ≤ ∑ₗ ‖∂^{n, 0} (∂_{cₗ} f) x‖`
+(`Submodule.norm_mixedIteratedFDeriv_succ_le_sum_of_le`,
+`Submodule.norm_mixedIteratedFDeriv_succ_succ_le_sum`).
 
 ## Main definitions
 
@@ -81,6 +89,9 @@ derivative `∂_e f`, `e ∈ Vᗮ`, raises the horizontal order by one
 * `Submodule.mixedIteratedFDeriv_fderiv_apply_of_mem`,
   `Submodule.mixedIteratedFDeriv_fderiv_apply_of_mem_orthogonal`: normal and horizontal
   derivatives raise the normal and horizontal orders.
+* `Submodule.norm_mixedIteratedFDeriv_succ_le_sum_of_le`,
+  `Submodule.norm_mixedIteratedFDeriv_succ_succ_le_sum`: the mixed derivatives of order `n + 1`
+  are bounded by those of order `n` of the derivatives along orthonormal bases.
 
 ## References
 
@@ -439,5 +450,70 @@ theorem norm_mixedIteratedFDeriv_fderiv_apply_le_of_mem_orthogonal {n a : ℕ} (
   rw [Fin.prod_univ_succAbove _ ⟨a, by omega⟩]
   simp only [Fin.insertNth_apply_same, Fin.insertNth_apply_succAbove]
   ring
+
+/-- A continuous multilinear map `D` that reads its last argument through the orthogonal
+projection onto `K`, `D m = D (init m, P_K (m last))`, is bounded by the maps `G i` it induces with
+the vectors `bᵢ` of an orthonormal basis of `K` in the last slot: if `D (p, bᵢ) = G i p`, then
+`‖D‖ ≤ ∑ᵢ ‖G i‖`. In its last slot `D` is a linear map on `K`, bounded by its values on the basis
+(`ContinuousLinearMap.opNorm_le_sum_norm_apply_orthonormalBasis`). -/
+private theorem norm_le_sum_of_apply_snoc {n : ℕ} {ι : Type*} [Fintype ι] (K : Submodule ℝ E)
+    [K.HasOrthogonalProjection] (b : OrthonormalBasis ι ℝ K)
+    {D : ContinuousMultilinearMap ℝ (fun _ : Fin (n + 1) ↦ E) F}
+    (hD : ∀ m, D m = D (Fin.snoc (Fin.init m) (K.starProjection (m (Fin.last n)))))
+    (G : ι → ContinuousMultilinearMap ℝ (fun _ : Fin n ↦ E) F)
+    (hG : ∀ i p, D (Fin.snoc p (b i : E)) = G i p) :
+    ‖D‖ ≤ ∑ i, ‖G i‖ := by
+  refine ContinuousMultilinearMap.opNorm_le_bound (sum_nonneg fun _ _ ↦ norm_nonneg _) fun m ↦ ?_
+  set p := Fin.init m
+  set y := m (Fin.last n)
+  -- The linear map `z ↦ D (p, z)` on `K`.
+  set ℓ : K →L[ℝ] F := (D.toContinuousLinearMap (Fin.snoc p 0) (Fin.last n)).comp K.subtypeL
+  have hℓ (z : K) : ℓ z = D (Fin.snoc p (z : E)) := by simp [ℓ, Fin.update_snoc_last]
+  have hDm : D m = ℓ (K.orthogonalProjectionOnto y) := by rw [hD, hℓ, starProjection_apply]
+  calc ‖D m‖ ≤ ‖ℓ‖ * ‖y‖ := by
+        rw [hDm]
+        exact ℓ.le_opNorm_of_le (K.norm_orthogonalProjectionOnto_apply_le y)
+    _ ≤ (∑ i, ‖G i‖ * ∏ k, ‖p k‖) * ‖y‖ := by
+        gcongr
+        refine (ℓ.opNorm_le_sum_norm_apply_orthonormalBasis b).trans (sum_le_sum fun i _ ↦ ?_)
+        rw [hℓ, hG]
+        exact (G i).le_opNorm p
+    _ = (∑ i, ‖G i‖) * ∏ k, ‖m k‖ := by
+        rw [Fin.prod_univ_castSucc, ← sum_mul]
+        simp only [p, y, Fin.init]
+        ring
+
+/-- **A mixed derivative with a normal last slot is bounded by the normal derivatives.** For
+`a ≤ n`, `f` of class `Cⁿ⁺¹` at `x` and an orthonormal basis `b` of `V`,
+`‖∂^{a, n + 1 - a} f x‖ ≤ ∑ᵢ ‖∂^{a, n - a} (∂_{bᵢ} f) x‖`. -/
+theorem norm_mixedIteratedFDeriv_succ_le_sum_of_le {ι : Type*} [Fintype ι] {n a : ℕ} (ha : a ≤ n)
+    {f : E → F} {x : E} (hf : ContDiffAt ℝ (n + 1) f x) (b : OrthonormalBasis ι ℝ V) :
+    ‖V.mixedIteratedFDeriv (n + 1) a f x‖ ≤
+      ∑ i, ‖V.mixedIteratedFDeriv n a (fun y ↦ fderiv ℝ f y (b i)) x‖ := by
+  refine norm_le_sum_of_apply_snoc V b (fun m ↦ ?_) _ fun i p ↦
+    (V.mixedIteratedFDeriv_fderiv_apply_of_mem ha hf (b i).property p).symm
+  simp only [mixedIteratedFDeriv_apply]
+  congr 1
+  ext k
+  refine Fin.lastCases ?_ (fun k ↦ ?_) k
+  · simp [show ¬n < a by omega, starProjection_eq_self_iff.2 (V.starProjection_apply_mem _)]
+  · simp [Fin.init]
+
+/-- **The horizontal mixed derivative is bounded by the horizontal derivatives.** For `f` of class
+`Cⁿ⁺¹` at `x` and an orthonormal basis `c` of `Vᗮ`,
+`‖∂^{n + 1, 0} f x‖ ≤ ∑ₗ ‖∂^{n, 0} (∂_{cₗ} f) x‖`. -/
+theorem norm_mixedIteratedFDeriv_succ_succ_le_sum {κ : Type*} [Fintype κ] {n : ℕ} {f : E → F}
+    {x : E} (hf : ContDiffAt ℝ (n + 1) f x) (c : OrthonormalBasis κ ℝ Vᗮ) :
+    ‖V.mixedIteratedFDeriv (n + 1) (n + 1) f x‖ ≤
+      ∑ l, ‖V.mixedIteratedFDeriv n n (fun y ↦ fderiv ℝ f y (c l)) x‖ := by
+  refine norm_le_sum_of_apply_snoc Vᗮ c (fun m ↦ ?_) _ fun l p ↦ ?_
+  · simp only [mixedIteratedFDeriv_apply]
+    congr 1
+    ext k
+    refine Fin.lastCases ?_ (fun k ↦ ?_) k
+    · simp [starProjection_eq_self_iff.2 (V.starProjection_apply_mem _)]
+    · simp [Fin.init]
+  · rw [V.mixedIteratedFDeriv_fderiv_apply_of_mem_orthogonal le_rfl hf (c l).property p,
+      show (⟨n, by omega⟩ : Fin (n + 1)) = Fin.last n from rfl, Fin.insertNth_last']
 
 end Submodule
