@@ -92,8 +92,8 @@ theorem cotangentSpaceMap_injective_of_injective (f : H ⟶ K) (hf : Function.In
   exact Ideal.map_mem_pow_of_le_comap j.hom.toAlgHom.toRingHom
     j.hom.comap_augmentationIdeal.ge hbase
 
-/-- Schematic dominance can be weakened exactly to vanishing of the first-order part
-of the coordinate kernel. -/
+/-- The cotangent map at the identity is injective exactly when the coordinate kernel lies
+in the square of the augmentation ideal. -/
 theorem cotangentSpaceMap_injective_iff_ker_le_sq (f : H ⟶ K) :
     Function.Injective (cotangentSpaceMap f.hom) ↔
       (HopfIdeal.ker f.hom).toIdeal ≤ AugmentationIdeal k H ^ 2 := by
@@ -111,7 +111,7 @@ theorem cotangentSpaceMap_injective_iff_ker_le_sq (f : H ⟶ K) :
     intro x
     obtain ⟨a, rfl⟩ := cotangentMap_surjective k H x
     rw [cotangentSpaceMap_cotangentMap, HopfIdeal.quotientCotangentMap_cotangentMap]
-    rfl
+    exact congrArg (cotangentMap k _) (TauCeti.CommHopfAlgCat.mkImage_apply f a)
   rw [← HopfIdeal.conormalSubspace_eq_bot_iff_toIdeal_le_sq_augmentationIdeal,
     ← HopfIdeal.ker_quotientCotangentMap, LinearMap.ker_eq_bot, ← hq, heq]
   exact ⟨fun h x y he => h (congrArg (cotangentSpaceMap i.hom) he), fun h => hi.comp h⟩
