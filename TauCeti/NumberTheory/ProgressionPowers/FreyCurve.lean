@@ -42,6 +42,8 @@ every prime `p` at least the length, so `ℓ` divides the valuation of `Δ` at `
   discriminant and `c₄`.
 * `PrimitiveSolution.isElliptic_progressionFreyCurve`: the Frey curve of a progression triple of a
   primitive solution is elliptic.
+* `PrimitiveSolution.tripleGcd_pos`: the normalizing gcd of such a triple is positive.
+* `padicValRat_progressionFreyCurve_Δ`: at an odd prime, `v_p(Δ) = 2 (v_p(a) + v_p(b) + v_p(c))`.
 * `dvd_padicValRat_progressionFreyCurve_Δ`: at a prime at least the length, `ℓ` divides the
   valuation of the discriminant.
 
@@ -167,6 +169,11 @@ theorem tripleCoeffA_add_tripleCoeffB_add_tripleCoeffC (hs : i + h = 2 * j) :
       tripleGcd_mul_tripleCoeffC]
     linear_combination key
 
+/-- The middle normalized coefficient is minus the sum of the outer ones. -/
+theorem tripleCoeffB_eq_neg_add (hs : i + h = 2 * j) :
+    tripleCoeffB n d i j h = -(tripleCoeffA n d i j h + tripleCoeffC n d i j h) := by
+  linear_combination tripleCoeffA_add_tripleCoeffB_add_tripleCoeffC (n := n) (d := d) hs
+
 /-- A common divisor of the three normalized coefficients is a unit. -/
 private theorem isUnit_of_dvd_tripleCoeff (hg : tripleGcd n d i j h ≠ 0) {e : ℤ}
     (ha : e ∣ tripleCoeffA n d i j h) (hb : e ∣ tripleCoeffB n d i j h)
@@ -200,8 +207,7 @@ theorem isCoprime_tripleCoeffA_tripleCoeffC (hs : i + h = 2 * j)
     (hg : tripleGcd n d i j h ≠ 0) :
     IsCoprime (tripleCoeffA n d i j h) (tripleCoeffC n d i j h) := by
   refine IsRelPrime.isCoprime fun e ha hc ↦ isUnit_of_dvd_tripleCoeff hg ha ?_ hc
-  rw [show tripleCoeffB n d i j h = -(tripleCoeffA n d i j h + tripleCoeffC n d i j h) by
-    linear_combination tripleCoeffA_add_tripleCoeffB_add_tripleCoeffC hs]
+  rw [tripleCoeffB_eq_neg_add hs]
   exact (dvd_add ha hc).neg_right
 
 /-- The last two normalized coefficients are coprime unless the three terms vanish. -/
@@ -209,9 +215,7 @@ theorem isCoprime_tripleCoeffB_tripleCoeffC (hs : i + h = 2 * j)
     (hg : tripleGcd n d i j h ≠ 0) :
     IsCoprime (tripleCoeffB n d i j h) (tripleCoeffC n d i j h) := by
   refine IsRelPrime.isCoprime fun e hb hc ↦ isUnit_of_dvd_tripleCoeff hg ?_ hb hc
-  rw [show tripleCoeffA n d i j h = -(tripleCoeffB n d i j h + tripleCoeffC n d i j h) by
-    linear_combination tripleCoeffA_add_tripleCoeffB_add_tripleCoeffC hs]
-  exact (dvd_add hb hc).neg_right
+  rwa [tripleCoeffB_eq_neg_add hs, dvd_neg, dvd_add_left hc] at hb
 
 /-! ### Invariants of the Frey curve -/
 
@@ -220,14 +224,8 @@ theorem progressionFreyCurve_Δ (hs : i + h = 2 * j) :
     (progressionFreyCurve n d i j h).Δ =
       16 * ((tripleCoeffA n d i j h * tripleCoeffB n d i j h * tripleCoeffC n d i j h : ℤ) :
         ℚ) ^ 2 := by
-  have hb : (tripleCoeffB n d i j h : ℚ) =
-      -(tripleCoeffA n d i j h + tripleCoeffC n d i j h) := by
-    have := tripleCoeffA_add_tripleCoeffB_add_tripleCoeffC (n := n) (d := d) hs
-    rw [eq_neg_iff_add_eq_zero]
-    exact_mod_cast (by linear_combination this)
-  rw [progressionFreyCurve_def, freyCurve_Δ]
+  rw [progressionFreyCurve_def, freyCurve_Δ, tripleCoeffB_eq_neg_add hs]
   push_cast
-  rw [hb]
   ring
 
 /-- The discriminant of the Frey curve of a progression triple in terms of the progression:
@@ -257,9 +255,7 @@ theorem progressionFreyCurve_c₄ (hs : i + h = 2 * j) :
     (progressionFreyCurve n d i j h).c₄ =
       16 * ((tripleCoeffA n d i j h ^ 2 - tripleCoeffB n d i j h * tripleCoeffC n d i j h : ℤ) :
         ℚ) := by
-  have hb : tripleCoeffB n d i j h = -(tripleCoeffA n d i j h + tripleCoeffC n d i j h) := by
-    linear_combination tripleCoeffA_add_tripleCoeffB_add_tripleCoeffC (n := n) (d := d) hs
-  rw [progressionFreyCurve_def, freyCurve_c₄, hb]
+  rw [progressionFreyCurve_def, freyCurve_c₄, tripleCoeffB_eq_neg_add hs]
   push_cast
   ring
 
@@ -268,11 +264,10 @@ theorem isElliptic_progressionFreyCurve (hs : i + h = 2 * j) (hi : n.progression
     (hj : n.progressionTerm d j ≠ 0) (hh : n.progressionTerm d h ≠ 0) :
     (progressionFreyCurve n d i j h).IsElliptic := by
   rw [progressionFreyCurve_def, isElliptic_freyCurve_iff_ne_zero two_ne_zero]
-  have hb : (tripleCoeffA n d i j h : ℚ) + tripleCoeffC n d i j h = -tripleCoeffB n d i j h := by
-    have := tripleCoeffA_add_tripleCoeffB_add_tripleCoeffC (n := n) (d := d) hs
-    exact_mod_cast (by linear_combination this)
-  rw [hb]
-  simpa using ⟨hi, hh, hj⟩
+  have hb := (tripleCoeffB_eq_zero_iff n d i j h).not.mpr hj
+  rw [tripleCoeffB_eq_neg_add hs, neg_eq_zero] at hb
+  norm_cast
+  exact ⟨(tripleCoeffA_eq_zero_iff ..).not.mpr hi, (tripleCoeffC_eq_zero_iff ..).not.mpr hh, hb⟩
 
 variable {k ℓ : ℕ} {y : ℤ}
 
@@ -284,7 +279,34 @@ theorem PrimitiveSolution.isElliptic_progressionFreyCurve (hS : PrimitiveSolutio
     (hS.progressionTerm_ne_zero hm.1) (hS.progressionTerm_ne_zero hm.2.1)
     (hS.progressionTerm_ne_zero hm.2.2.1)
 
+/-- The normalizing gcd of a progression triple of a primitive solution is positive. -/
+theorem PrimitiveSolution.tripleGcd_pos (hS : PrimitiveSolution n d k y ℓ)
+    (hm : (i, j, h) ∈ progressionTriples k) : 0 < tripleGcd n d i j h :=
+  Nat.pos_of_ne_zero fun hg ↦ hS.progressionTerm_ne_zero ((mem_progressionTriples ..).mp hm).1
+    ((tripleGcd_eq_zero_iff ..).mp hg).1
+
 /-! ### Valuations of the discriminant at large primes -/
+
+/-- At an odd prime, the valuation of the discriminant of the Frey curve of a progression triple
+is twice the sum of the valuations of the normalized coefficients. -/
+theorem padicValRat_progressionFreyCurve_Δ (hs : i + h = 2 * j) {p : ℕ} [Fact p.Prime]
+    (hp2 : p ≠ 2)
+    (habc : tripleCoeffA n d i j h * tripleCoeffB n d i j h * tripleCoeffC n d i j h ≠ 0) :
+    padicValRat p (progressionFreyCurve n d i j h).Δ =
+      2 * (padicValInt p (tripleCoeffA n d i j h) + padicValInt p (tripleCoeffB n d i j h) +
+        padicValInt p (tripleCoeffC n d i j h)) := by
+  have hab := left_ne_zero_of_mul habc
+  have h16 : padicValRat p 16 = 0 := by
+    have h2 : ¬ p ∣ 16 := fun h2 ↦ hp2 ((Nat.prime_dvd_prime_iff_eq Fact.out Nat.prime_two).mp
+      (Nat.Prime.dvd_of_dvd_pow (n := 4) Fact.out h2))
+    rw [← Nat.cast_ofNat (R := ℚ) (n := 16), padicValRat.of_nat,
+      multiplicity_eq_zero_of_not_dvd h2, Nat.cast_zero]
+  rw [progressionFreyCurve_Δ hs,
+    padicValRat.mul (by norm_num) (pow_ne_zero 2 (Int.cast_ne_zero.mpr habc)), h16, zero_add,
+    padicValRat.pow, padicValRat.of_int, padicValInt.mul hab (right_ne_zero_of_mul habc),
+    padicValInt.mul (left_ne_zero_of_mul hab) (right_ne_zero_of_mul hab)]
+  push_cast
+  ring
 
 /-- In a primitive progression, a prime at least the length does not divide the normalizing gcd
 of a progression triple. -/
@@ -322,19 +344,10 @@ theorem dvd_padicValRat_progressionFreyCurve_Δ (hgcd : n.gcd d = 1)
     rw [← padicValInt.mul_of_not_dvd_left hg, tripleGcd_mul_tripleCoeffB, neg_mul_eq_neg_mul,
       padicValInt.mul_of_not_dvd_left h2]
     exact hval j hm'.2.1
-  rw [progressionFreyCurve_Δ hm'.2.2.2.2]
   rcases eq_or_ne (tripleCoeffA n d i j h * tripleCoeffB n d i j h * tripleCoeffC n d i j h) 0
     with h0 | h0
-  · simp [h0]
-  have hab := left_ne_zero_of_mul h0
-  have h16 : padicValRat p 16 = 0 := by
-    rw [show (16 : ℚ) = ((2 ^ 4 : ℤ) : ℚ) by norm_num, padicValRat.of_int,
-      padicValInt.eq_zero_of_not_dvd fun h16 ↦ h2 (dvd_neg.mpr (Int.Prime.dvd_pow' hp h16)),
-      Nat.cast_zero]
-  rw [padicValRat.mul (by norm_num) (pow_ne_zero 2 (Int.cast_ne_zero.mpr h0)), padicValRat.pow,
-    h16, padicValRat.of_int, padicValInt.mul hab (right_ne_zero_of_mul h0),
-    padicValInt.mul (left_ne_zero_of_mul hab) (right_ne_zero_of_mul hab), zero_add]
-  push_cast
+  · simp [progressionFreyCurve_Δ hm'.2.2.2.2, h0]
+  rw [padicValRat_progressionFreyCurve_Δ hm'.2.2.2.2 hp2 h0]
   exact dvd_mul_of_dvd_right (dvd_add (dvd_add ha hb) hc) _
 
 end TauCeti.ProgressionPowers
