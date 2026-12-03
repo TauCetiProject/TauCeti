@@ -65,11 +65,7 @@ noncomputable def tensorLeftMk {M : Type w} [AddCommGroup M] [Module S M] (m : M
   app c := AddCommGrpCat.ofHom (TensorProduct.mk S M (Φ.obj c) m).toAddMonoidHom
   naturality _ _ f := by
     ext (x : Φ.obj _)
-    simp only [comp_obj, curriedTensor_obj_obj, ModuleCat.forget₂_obj, comp_map,
-      ModuleCat.forget₂_map, AddCommGrpCat.hom_comp, ConcreteCategory.hom_ofHom,
-      AddMonoidHom.coe_comp, LinearMap.toAddMonoidHom_coe, AddMonoidHom.coe_ofClass,
-      Function.comp_apply, mk_apply, curriedTensor_obj_map]
-    rw [ModuleCat.MonoidalCategory.whiskerLeft_apply]
+    simpa using (ModuleCat.MonoidalCategory.whiskerLeft_apply (ModuleCat.of S M) (Φ.map f) m x).symm
 
 /-- Evaluation of `tensorLeftMk` on an object is `y ↦ m ⊗ₜ[S] y`. -/
 @[simp]
@@ -79,7 +75,6 @@ theorem tensorLeftMk_app {M : Type w} [AddCommGroup M] [Module S M] (m : M)
       AddCommGrpCat.ofHom (TensorProduct.mk S M (Φ.obj c) m).toAddMonoidHom := by rfl
 
 /-- Pointwise evaluation of `tensorLeftMk` on an element `y : Φ.obj c`. -/
-@[simp]
 theorem tensorLeftMk_app_apply {M : Type w} [AddCommGroup M] [Module S M] (m : M)
     (Φ : C ⥤ ModuleCat.{w} S) (c : C) (y : Φ.obj c) :
     ((tensorLeftMk m Φ).app c) y = (m ⊗ₜ[S] y : (Φ ⋙ tensorLeft (ModuleCat.of S M)).obj c) := by
@@ -193,15 +188,15 @@ theorem HasFlatBaseChange.of_iso {N N' : C ⥤ AddCommGrpCat.{w}} (e : N ≅ N')
     simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.lTensor_tmul,
       ExtWithAction.toExt_precompLinearEquiv, extBaseChange_tmul]
     exact (Ext.comp_assoc_of_third_deg_zero _ _ _ _).symm
-  have key : ⇑(ExtWithAction.precompLinearEquiv (moduleScalarAction
-        (Φ ⋙ tensorLeft (ModuleCat.of S M))) e n) ∘ ⇑(extBaseChange.{t} M N' Φ n) =
-      ⇑(extBaseChange.{t} M N Φ n) ∘
-        ⇑((ExtWithAction.precompLinearEquiv (moduleScalarAction Φ) e n).lTensor M) :=
-    congrArg DFunLike.coe hcomp
-  refine (Function.Bijective.of_comp_iff'
-    (ExtWithAction.precompLinearEquiv _ e n).bijective _).1 ?_
-  rw [key]
-  exact (h.bijective S M Φ n).comp (LinearEquiv.bijective _)
+  let eL := (ExtWithAction.precompLinearEquiv (moduleScalarAction Φ) e n).lTensor M
+  let eR := ExtWithAction.precompLinearEquiv
+    (moduleScalarAction (Φ ⋙ tensorLeft (ModuleCat.of S M))) e n
+  have heq : extBaseChange.{t} M N' Φ n =
+      eR.symm.toLinearMap.comp ((extBaseChange.{t} M N Φ n).comp eL.toLinearMap) := by
+    rw [← hcomp, ← LinearMap.comp_assoc, LinearEquiv.comp_coe, LinearEquiv.self_trans_symm,
+      LinearEquiv.refl_toLinearMap, LinearMap.id_comp]
+  rw [heq]
+  exact eR.symm.bijective.comp ((h.bijective S M Φ n).comp eL.bijective)
 
 /-- Isomorphic functors simultaneously have flat base change. -/
 theorem hasFlatBaseChange_iff_of_iso {N N' : C ⥤ AddCommGrpCat.{w}} (e : N ≅ N') :
@@ -244,10 +239,15 @@ theorem bijective_extBaseChange_free {Y : C ⥤ Type w} [Y.IsCorepresentable]
       simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.lTensor_tmul,
         extBaseChange_tmul, e₁, e₂, CorepresentableBy.toExt_extWithActionFreeZeroLinearEquiv,
         Ext.mk₀_comp_mk₀, e.freeHomAddEquiv_symm_comp, tensorLeftMk_app_apply]
+      -- `m ⊗ₜ[S] y` has type `M ⊗[S] Φ.obj A`, which is only defeq to
+      -- `(Φ ⋙ tensorLeft (ModuleCat.of S M)).obj A`, so `simp` needs the functor specified.
       rw [e.toExt_extWithActionFreeZeroLinearEquiv (Φ ⋙ tensorLeft (ModuleCat.of S M))]
-    have hfn : ⇑(extBaseChange.{t} M (Y ⋙ AddCommGrpCat.free) Φ 0) ∘ ⇑(e₁.lTensor M) = ⇑e₂ :=
-      congrArg DFunLike.coe hsq
-    exact (Function.Bijective.of_comp_iff _ (e₁.lTensor M).bijective).1 (hfn ▸ e₂.bijective)
+    have heq : extBaseChange.{t} M (Y ⋙ AddCommGrpCat.free) Φ 0 =
+        e₂.toLinearMap.comp (e₁.lTensor M).symm.toLinearMap := by
+      rw [← hsq, LinearMap.comp_assoc, LinearEquiv.comp_coe, LinearEquiv.symm_trans_self,
+        LinearEquiv.refl_toLinearMap, LinearMap.comp_id]
+    rw [heq]
+    exact e₂.bijective.comp (e₁.lTensor M).symm.bijective
   | succ n =>
     have hsub (Ψ : C ⥤ ModuleCat.{w} S) :
         Subsingleton (ExtWithAction (moduleScalarAction Ψ) (Y ⋙ AddCommGrpCat.free) (n + 1)) :=
