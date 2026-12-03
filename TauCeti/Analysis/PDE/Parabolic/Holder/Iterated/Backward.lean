@@ -28,7 +28,7 @@ This reduces terminal-value problems to Cauchy problems.
 These are the order-`k` forms of the order-two declarations
 `TauCeti.ParabolicC2HolderSpace.backwardParabolicOperatorL`,
 `TauCeti.ParabolicC2HolderSpace.parabolicOperatorL_timeReverseLIE` and
-`TauCeti.ParabolicC2HolderSpace.bijective_backwardParabolicOperatorL_prod_spatialTraceL_iff`,
+`TauCeti.ParabolicC2HolderSpace.bijective_backwardParabolicOperatorL_prod_spatialTrace_iff`,
 and follow their proofs.
 
 ## Main declarations
@@ -153,14 +153,14 @@ def terminalDataL (hα : α ≤ 1)
     (C : ParabolicCkHolderSpace k α E (F →L[ℝ] F) hab) :
     ParabolicCkHolderSpace (k + 2) α E F hab →L[ℝ]
       ParabolicCkHolderSpace k α E F hab × CkHolderSpace (k + 2) α E F :=
-  (backwardParabolicOperatorL hα A B C).prod (spatialTraceL ⟨b, right_mem_Icc.2 hab.le⟩)
+  (backwardParabolicOperatorL hα A B C).prod (spatialTrace ⟨b, right_mem_Icc.2 hab.le⟩)
 
 theorem terminalDataL_def (hα : α ≤ 1)
     (A : ParabolicCkHolderSpace k α E ((E →L[ℝ] E →L[ℝ] F) →L[ℝ] F) hab)
     (B : ParabolicCkHolderSpace k α E ((E →L[ℝ] F) →L[ℝ] F) hab)
     (C : ParabolicCkHolderSpace k α E (F →L[ℝ] F) hab) :
     terminalDataL hα A B C =
-      (backwardParabolicOperatorL hα A B C).prod (spatialTraceL ⟨b, right_mem_Icc.2 hab.le⟩) :=
+      (backwardParabolicOperatorL hα A B C).prod (spatialTrace ⟨b, right_mem_Icc.2 hab.le⟩) :=
   (rfl)
 
 /-- The first data component is the backward operator. -/
@@ -180,7 +180,7 @@ theorem terminalDataL_snd (hα : α ≤ 1)
     (B : ParabolicCkHolderSpace k α E ((E →L[ℝ] F) →L[ℝ] F) hab)
     (C : ParabolicCkHolderSpace k α E (F →L[ℝ] F) hab)
     (u : ParabolicCkHolderSpace (k + 2) α E F hab) :
-    (terminalDataL hα A B C u).2 = u.spatialTrace ⟨b, right_mem_Icc.2 hab.le⟩ := by
+    (terminalDataL hα A B C u).2 = spatialTrace ⟨b, right_mem_Icc.2 hab.le⟩ u := by
   simp [terminalDataL]
 
 section Coefficients

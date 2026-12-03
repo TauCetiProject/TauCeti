@@ -171,8 +171,8 @@ theorem translateLIE_zero (u : ParabolicC2HolderSpace α E F hab) :
 /-- The spatial trace of a translate at time `t` is the translate of the spatial trace. -/
 @[simp]
 theorem spatialTrace_translateLIE (v : E) (u : ParabolicC2HolderSpace α E F hab) (t : Icc a b) :
-    (translateLIE α F hab v u).spatialTrace t =
-      CkHolderSpace.translateLIE 2 α F v (u.spatialTrace t) := by
+    spatialTrace t (translateLIE α F hab v u) =
+      CkHolderSpace.translateLIE 2 α F v (spatialTrace t u) := by
   ext x
   simp
 

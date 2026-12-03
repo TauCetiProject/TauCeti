@@ -76,7 +76,7 @@ theorem heatInitialDataL_fst_apply (hα : α ≤ 1) (u : ParabolicC2HolderSpace 
 /-- The second component is the initial spatial trace. -/
 @[simp]
 theorem heatInitialDataL_snd (hα : α ≤ 1) (u : ParabolicC2HolderSpace α E F hT) :
-    (heatInitialDataL hα hT u).2 = u.spatialTrace ⟨0, left_mem_Icc.2 hT.le⟩ := by
+    (heatInitialDataL hα hT u).2 = spatialTrace ⟨0, left_mem_Icc.2 hT.le⟩ u := by
   simp [heatInitialDataL]
 
 end InitialData

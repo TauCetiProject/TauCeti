@@ -689,7 +689,7 @@ theorem heatDuhamelPotentialL_apply_slabMk_zero (f : ParabolicCkHolderSpace k α
 /-- **Zero initial trace.** The time slice of the Duhamel potential at `t = 0` vanishes. -/
 @[simp]
 theorem spatialTrace_heatDuhamelPotentialL_zero (f : ParabolicCkHolderSpace k α E F hT) :
-    (heatDuhamelPotentialL hα₀ hα₁ hT f).spatialTrace ⟨0, left_mem_Icc.2 hT.le⟩ = 0 := by
+    spatialTrace ⟨0, left_mem_Icc.2 hT.le⟩ (heatDuhamelPotentialL hα₀ hα₁ hT f) = 0 := by
   ext x
   simp
 

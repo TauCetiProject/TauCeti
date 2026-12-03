@@ -19,7 +19,7 @@ have coefficients `aⁱʲ`, `bⁱ`, `c` in the bounded parabolic Hölder space `
 `0 < α < 1`, and let `a` be uniformly elliptic: `λ ‖ξ‖² ≤ ξᵀ a(p) ξ` at every point `p`, with
 `0 < λ`. The Cauchy problem `P u = f`, `u(·, 0) = g` has exactly one solution in
 `C_b^{2+α,1+α/2}`
-(`TauCeti.ParabolicC2HolderSpace.bijective_euclideanParabolicOperatorL_prod_spatialTraceL`).
+(`TauCeti.ParabolicC2HolderSpace.bijective_euclideanParabolicOperatorL_prod_spatialTrace`).
 This file packages the initial-data map `u ↦ (P u, u(·, 0))` as an isomorphism of Banach spaces
 `C_b^{2+α,1+α/2} ≃ C_b^{α,α/2} × C_b^{2,α}`. Its inverse, the solution operator, is bounded
 uniformly over coefficients with a fixed ellipticity constant and a fixed bound on their Hölder
@@ -106,7 +106,7 @@ private theorem exists_norm_le_mul_norm_prod (hα₀ : 0 < α) (hα₁ : α < 1)
         (∀ i j, ‖a i j‖ ≤ K) → (∀ i, ‖b i‖ ≤ K) → ‖c‖ ≤ K →
         ∀ u : ParabolicC2HolderSpace α (EuclideanSpace ℝ ι) ℝ hT,
           ‖u‖ ≤ C * ‖(euclideanParabolicOperatorL hα₁.le a b c u,
-            u.spatialTrace ⟨0, left_mem_Icc.2 hT.le⟩)‖ := by
+            spatialTrace ⟨0, left_mem_Icc.2 hT.le⟩ u)‖ := by
   obtain ⟨C, hC, hest⟩ := exists_norm_le_euclideanParabolicOperatorL (ι := ι) hα₀ hα₁
     (Lam := ∑ _i : ι, ∑ _j : ι, (K : ℝ)) hlam K T₀
   refine ⟨2 * C, by positivity, fun T hT hTT₀ a b c ha hak hbk hck u ↦ ?_⟩
@@ -114,9 +114,9 @@ private theorem exists_norm_le_mul_norm_prod (hα₀ : 0 < α) (hα₁ : α < 1)
   have hup := toQuadraticForm'_le_of_norm_coeff_le hak
   have h := hest T hT hTT₀ a b c ha hup hak hbk hck u
   have h₁ := norm_fst_le (euclideanParabolicOperatorL hα₁.le a b c u,
-    u.spatialTrace ⟨0, left_mem_Icc.2 hT.le⟩)
+    spatialTrace ⟨0, left_mem_Icc.2 hT.le⟩ u)
   have h₂ := norm_snd_le (euclideanParabolicOperatorL hα₁.le a b c u,
-    u.spatialTrace ⟨0, left_mem_Icc.2 hT.le⟩)
+    spatialTrace ⟨0, left_mem_Icc.2 hT.le⟩ u)
   nlinarith
 
 /-- **The initial-data isomorphism.** For `0 < α < 1` and coefficients `aⁱʲ`, `bⁱ`, `c` in
@@ -134,7 +134,7 @@ def euclideanInitialDataCLE (hα₀ : 0 < α) (hα₁ : α < 1) (hT : (0 : ℝ) 
       HolderSpace α (slab (E := EuclideanSpace ℝ ι) 0 T) ℝ ×
         CkHolderSpace 2 α (EuclideanSpace ℝ ι) ℝ :=
   have hbij := ha.elim fun _ h ↦
-    bijective_euclideanParabolicOperatorL_prod_spatialTraceL hα₀ hα₁ hT b c h.1 h.2
+    bijective_euclideanParabolicOperatorL_prod_spatialTrace hα₀ hα₁ hT b c h.1 h.2
   ContinuousLinearEquiv.ofBijective _ (LinearMap.ker_eq_bot.2 hbij.1)
     (LinearMap.range_eq_top.2 hbij.2)
 
@@ -151,8 +151,8 @@ variable {hα₀ : 0 < α} {hα₁ : α < 1} {hT : (0 : ℝ) < T}
 @[simp]
 theorem euclideanInitialDataCLE_apply (u : ParabolicC2HolderSpace α (EuclideanSpace ℝ ι) ℝ hT) :
     euclideanInitialDataCLE hα₀ hα₁ hT a b c ha u =
-      (euclideanParabolicOperatorL hα₁.le a b c u, u.spatialTrace ⟨0, left_mem_Icc.2 hT.le⟩) := by
-  simp [euclideanInitialDataCLE, spatialTraceL_apply]
+      (euclideanParabolicOperatorL hα₁.le a b c u, spatialTrace ⟨0, left_mem_Icc.2 hT.le⟩ u) := by
+  simp [euclideanInitialDataCLE]
 
 /-- The solution of the Cauchy problem with forcing `f` and initial datum `g` has forcing `f`. -/
 @[simp]
@@ -171,8 +171,8 @@ trace `g`. -/
 theorem spatialTrace_euclideanInitialDataCLE_symm_apply
     (d : HolderSpace α (slab (E := EuclideanSpace ℝ ι) 0 T) ℝ ×
       CkHolderSpace 2 α (EuclideanSpace ℝ ι) ℝ) :
-    ((euclideanInitialDataCLE hα₀ hα₁ hT a b c ha).symm d).spatialTrace
-      ⟨0, left_mem_Icc.2 hT.le⟩ = d.2 := by
+    spatialTrace ⟨0, left_mem_Icc.2 hT.le⟩
+      ((euclideanInitialDataCLE hα₀ hα₁ hT a b c ha).symm d) = d.2 := by
   have h := (euclideanInitialDataCLE hα₀ hα₁ hT a b c ha).apply_symm_apply d
   rw [euclideanInitialDataCLE_apply] at h
   exact congrArg Prod.snd h
@@ -273,7 +273,7 @@ def euclideanTerminalDataCLE (hα₀ : 0 < α) (hα₁ : α < 1) (hT : (0 : ℝ)
       HolderSpace α (slab (E := EuclideanSpace ℝ ι) 0 T) ℝ ×
         CkHolderSpace 2 α (EuclideanSpace ℝ ι) ℝ :=
   have hbij := ha.elim fun _ h ↦
-    bijective_euclideanBackwardParabolicOperatorL_prod_spatialTraceL hα₀ hα₁ hT b c h.1 h.2
+    bijective_euclideanBackwardParabolicOperatorL_prod_spatialTrace hα₀ hα₁ hT b c h.1 h.2
   ContinuousLinearEquiv.ofBijective _ (LinearMap.ker_eq_bot.2 hbij.1)
     (LinearMap.range_eq_top.2 hbij.2)
 
@@ -292,8 +292,8 @@ theorem euclideanTerminalDataCLE_apply
     (u : ParabolicC2HolderSpace α (EuclideanSpace ℝ ι) ℝ hT) :
     euclideanTerminalDataCLE hα₀ hα₁ hT a b c ha u =
       (euclideanBackwardParabolicOperatorL hα₁.le a b c u,
-        u.spatialTrace ⟨T, right_mem_Icc.2 hT.le⟩) := by
-  simp [euclideanTerminalDataCLE, spatialTraceL_apply]
+        spatialTrace ⟨T, right_mem_Icc.2 hT.le⟩ u) := by
+  simp [euclideanTerminalDataCLE]
 
 /-- The solution of the terminal-value problem with forcing `f` and terminal datum `g` has
 forcing `f`. -/
@@ -313,8 +313,8 @@ terminal trace `g`. -/
 theorem spatialTrace_euclideanTerminalDataCLE_symm_apply
     (d : HolderSpace α (slab (E := EuclideanSpace ℝ ι) 0 T) ℝ ×
       CkHolderSpace 2 α (EuclideanSpace ℝ ι) ℝ) :
-    ((euclideanTerminalDataCLE hα₀ hα₁ hT a b c ha).symm d).spatialTrace
-      ⟨T, right_mem_Icc.2 hT.le⟩ = d.2 := by
+    spatialTrace ⟨T, right_mem_Icc.2 hT.le⟩
+      ((euclideanTerminalDataCLE hα₀ hα₁ hT a b c ha).symm d) = d.2 := by
   have h := (euclideanTerminalDataCLE hα₀ hα₁ hT a b c ha).apply_symm_apply d
   rw [euclideanTerminalDataCLE_apply] at h
   exact congrArg Prod.snd h

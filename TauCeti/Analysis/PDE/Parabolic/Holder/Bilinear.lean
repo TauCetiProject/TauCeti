@@ -285,8 +285,8 @@ theorem norm_valueL_compParabolicC2Holder₂_le (u : ParabolicC2HolderSpace α E
 
 /-- If `v` has vanishing trace at time `t`, so does `B u v`. -/
 theorem spatialTrace_compParabolicC2Holder₂_eq_zero (u : ParabolicC2HolderSpace α E F hab)
-    {v : ParabolicC2HolderSpace α E G hab} {t : Icc a b} (hv : v.spatialTrace t = 0) :
-    (B.compParabolicC2Holder₂ hα u v).spatialTrace t = 0 :=
+    {v : ParabolicC2HolderSpace α E G hab} {t : Icc a b} (hv : spatialTrace t v = 0) :
+    spatialTrace t (B.compParabolicC2Holder₂ hα u v) = 0 :=
   CkHolderSpace.ext fun x ↦ by
     have h := congrArg (· x) hv
     simp only [spatialTrace_apply, CkHolderSpace.coe_zero, Pi.zero_apply] at h

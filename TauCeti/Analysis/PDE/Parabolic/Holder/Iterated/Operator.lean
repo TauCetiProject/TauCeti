@@ -305,16 +305,16 @@ theorem parabolicOperatorL_restrictL {a' b' : ℝ} (ha : a ≤ a') (hb : b' ≤ 
 def initialDataL :
     ParabolicCkHolderSpace (k + 2) α E F hab →L[ℝ]
       ParabolicCkHolderSpace k α E F hab × CkHolderSpace (k + 2) α E F :=
-  (parabolicOperatorL hα A B C).prod (spatialTraceL ⟨a, left_mem_Icc.2 hab.le⟩)
+  (parabolicOperatorL hα A B C).prod (spatialTrace ⟨a, left_mem_Icc.2 hab.le⟩)
 
 theorem initialDataL_def :
     initialDataL hα A B C =
-      (parabolicOperatorL hα A B C).prod (spatialTraceL ⟨a, left_mem_Icc.2 hab.le⟩) := (rfl)
+      (parabolicOperatorL hα A B C).prod (spatialTrace ⟨a, left_mem_Icc.2 hab.le⟩) := (rfl)
 
 /-- The data of a function consist of its forcing and its initial spatial trace. -/
 theorem initialDataL_apply (u : ParabolicCkHolderSpace (k + 2) α E F hab) :
     initialDataL hα A B C u =
-      (parabolicOperatorL hα A B C u, u.spatialTrace ⟨a, left_mem_Icc.2 hab.le⟩) := by
+      (parabolicOperatorL hα A B C u, spatialTrace ⟨a, left_mem_Icc.2 hab.le⟩ u) := by
   simp [initialDataL_def]
 
 /-- The first data component is the parabolic operator. -/
@@ -326,7 +326,7 @@ theorem initialDataL_fst (u : ParabolicCkHolderSpace (k + 2) α E F hab) :
 /-- The second data component is the initial spatial trace. -/
 @[simp]
 theorem initialDataL_snd (u : ParabolicCkHolderSpace (k + 2) α E F hab) :
-    (initialDataL hα A B C u).2 = u.spatialTrace ⟨a, left_mem_Icc.2 hab.le⟩ := by
+    (initialDataL hα A B C u).2 = spatialTrace ⟨a, left_mem_Icc.2 hab.le⟩ u := by
   simp [initialDataL_def]
 
 /-- The data operator has the same coefficient bound as its parabolic component. -/
@@ -335,7 +335,7 @@ theorem norm_initialDataL_le :
       (‖A‖ + 8 * (k + 1) ^ 2 * ‖B‖ + 64 * (k + 1) ^ 2 * (k + 2) ^ 2 * ‖C‖) := by
   rw [initialDataL_def, ContinuousLinearMap.opNorm_prod, Prod.norm_def]
   exact max_le (norm_parabolicOperatorL_le hα A B C)
-    ((norm_spatialTraceL_le_one _).trans (le_add_of_nonneg_right (by positivity)))
+    ((norm_spatialTrace_le_one _).trans (le_add_of_nonneg_right (by positivity)))
 
 end Spatial
 
@@ -482,7 +482,7 @@ theorem inclusionOfLEL_parabolicOperatorL (hα : α ≤ 1) {m : ℕ} (h : m ≤ 
 /-- Reading a map at a lower order keeps its spatial traces. -/
 theorem coe_spatialTrace_inclusionOfLEL (hα : α ≤ 1) {m n : ℕ} (h : m ≤ n)
     (u : ParabolicCkHolderSpace n α E F hab) (t : Icc a b) :
-    ⇑((inclusionOfLEL hα h u).spatialTrace t) = ⇑(u.spatialTrace t) :=
+    ⇑(spatialTrace t (inclusionOfLEL hα h u)) = ⇑(spatialTrace t u) :=
   funext fun x ↦ by simp
 
 /-- Reading `u` and the coefficients at a lower order `m` reads the forcing of the initial data at

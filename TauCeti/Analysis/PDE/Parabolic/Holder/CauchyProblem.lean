@@ -29,7 +29,7 @@ have coefficients `aⁱʲ`, `bⁱ`, `c` in the bounded parabolic Hölder space `
 is well posed in the bounded order-two parabolic Hölder space: the initial-data map
 `u ↦ (P u, u(·, 0))` is an isomorphism of Banach spaces from `C_b^{2+α,1+α/2}` onto
 `C_b^{α,α/2} × C_b^{2,α}`
-(`TauCeti.ParabolicC2HolderSpace.isInvertible_euclideanParabolicOperatorL_prod_spatialTraceL`).
+(`TauCeti.ParabolicC2HolderSpace.isInvertible_euclideanParabolicOperatorL_prod_spatialTrace`).
 Its inverse, the solution operator `(f, g) ↦ u`, is bounded uniformly over coefficients with fixed
 ellipticity and norm bounds and over horizons `T ≤ T₀`, and it depends continuously on the
 coefficients in operator norm. No symmetry of `a` and no sign condition on `c` is needed. By time
@@ -47,22 +47,22 @@ satisfy the ellipticity bounds `min 1 lam` and `max 1 Lam` and the norm bound `1
 (`TauCeti.ParabolicC2HolderSpace.exists_norm_le_euclideanParabolicOperatorL`) gives the a priori
 estimate `‖u‖ ≤ C ‖L_s u‖` with `C` independent of `s`. The heat operator is invertible by the
 constant-coefficient theory
-(`TauCeti.ParabolicC2HolderSpace.bijective_euclideanParabolicOperatorL_const_prod_spatialTraceL`),
+(`TauCeti.ParabolicC2HolderSpace.bijective_euclideanParabolicOperatorL_const_prod_spatialTrace`),
 hence so is `L_1`, the initial-data map of `P`.
 
 ## Main declarations
 
 All declarations are in the `TauCeti.ParabolicC2HolderSpace` namespace.
 
-* `isInvertible_euclideanParabolicOperatorL_prod_spatialTraceL` and
-  `bijective_euclideanParabolicOperatorL_prod_spatialTraceL`: the initial-data map is an
+* `isInvertible_euclideanParabolicOperatorL_prod_spatialTrace` and
+  `bijective_euclideanParabolicOperatorL_prod_spatialTrace`: the initial-data map is an
   isomorphism.
-* `exists_norm_inverse_euclideanParabolicOperatorL_prod_spatialTraceL_le`: the uniform bound on
+* `exists_norm_inverse_euclideanParabolicOperatorL_prod_spatialTrace_le`: the uniform bound on
   the solution operator.
-* `continuousAt_inverse_euclideanParabolicOperatorL_prod_spatialTraceL`: continuity of the
+* `continuousAt_inverse_euclideanParabolicOperatorL_prod_spatialTrace`: continuity of the
   solution operator in the coefficients.
-* `isInvertible_euclideanBackwardParabolicOperatorL_prod_spatialTraceL` and
-  `bijective_euclideanBackwardParabolicOperatorL_prod_spatialTraceL`: the terminal-value problem.
+* `isInvertible_euclideanBackwardParabolicOperatorL_prod_spatialTrace` and
+  `bijective_euclideanBackwardParabolicOperatorL_prod_spatialTrace`: the terminal-value problem.
 
 ## References
 
@@ -91,20 +91,20 @@ variable {T : ℝ≥0} {hT : (0 : ℝ) < T}
 
 /-- The segment of initial-data operators from the heat operator to `P` is the initial-data
 operator of the segment of coefficients. -/
-private theorem lineMap_prod_spatialTraceL (hα : α ≤ 1)
+private theorem lineMap_prod_spatialTrace (hα : α ≤ 1)
     (a : ι → ι → HolderSpace α (slab (E := EuclideanSpace ℝ ι) 0 T) ℝ)
     (b : ι → HolderSpace α (slab (E := EuclideanSpace ℝ ι) 0 T) ℝ)
     (c : HolderSpace α (slab (E := EuclideanSpace ℝ ι) 0 T) ℝ) (s : ℝ) :
     AffineMap.lineMap
         ((euclideanParabolicOperatorL hα
             (fun i j ↦ HolderSpace.const ((1 : Matrix ι ι ℝ) i j)) 0 0).prod
-          (spatialTraceL (F := ℝ) (hab := hT) ⟨0, left_mem_Icc.2 hT.le⟩))
+          (spatialTrace (F := ℝ) (hab := hT) ⟨0, left_mem_Icc.2 hT.le⟩))
         ((euclideanParabolicOperatorL hα a b c).prod
-          (spatialTraceL (F := ℝ) (hab := hT) ⟨0, left_mem_Icc.2 hT.le⟩)) s =
+          (spatialTrace (F := ℝ) (hab := hT) ⟨0, left_mem_Icc.2 hT.le⟩)) s =
       (euclideanParabolicOperatorL hα
           (AffineMap.lineMap (fun i j ↦ HolderSpace.const ((1 : Matrix ι ι ℝ) i j)) a s)
           (AffineMap.lineMap 0 b s) (AffineMap.lineMap 0 c s)).prod
-        (spatialTraceL (F := ℝ) (hab := hT) ⟨0, left_mem_Icc.2 hT.le⟩) := by
+        (spatialTrace (F := ℝ) (hab := hT) ⟨0, left_mem_Icc.2 hT.le⟩) := by
   rw [euclideanParabolicOperatorL_lineMap]
   ext1 u
   simp only [AffineMap.lineMap_apply_module, _root_.add_apply, FunLike.coe_smul, Pi.smul_apply,
@@ -128,9 +128,9 @@ private theorem exists_norm_le_lineMap (hα₀ : 0 < α) (hα₁ : α < 1) {lam 
           ‖u‖ ≤ C * ‖AffineMap.lineMap
             ((euclideanParabolicOperatorL hα₁.le
                 (fun i j ↦ HolderSpace.const ((1 : Matrix ι ι ℝ) i j)) 0 0).prod
-              (spatialTraceL (F := ℝ) (hab := hT) ⟨0, left_mem_Icc.2 hT.le⟩))
+              (spatialTrace (F := ℝ) (hab := hT) ⟨0, left_mem_Icc.2 hT.le⟩))
             ((euclideanParabolicOperatorL hα₁.le a b c).prod
-              (spatialTraceL (F := ℝ) (hab := hT) ⟨0, left_mem_Icc.2 hT.le⟩)) s u‖ := by
+              (spatialTrace (F := ℝ) (hab := hT) ⟨0, left_mem_Icc.2 hT.le⟩)) s u‖ := by
   -- An entry bound `K` is the upper ellipticity bound `∑ᵢⱼ K`.
   set Lam : ℝ := ∑ _i : ι, ∑ _j : ι, (K : ℝ)
   obtain ⟨C, hC₀, hC⟩ := exists_norm_le_euclideanParabolicOperatorL (ι := ι) hα₀ hα₁
@@ -162,12 +162,11 @@ private theorem exists_norm_le_lineMap (hα₀ : 0 < α) (hα₁ : α < 1) {lam 
     (by
       push_cast
       exact hball (by simpa using K.property.trans hK) (hck.trans hK)) u
-  rw [lineMap_prod_spatialTraceL, ContinuousLinearMap.prod_apply, Prod.norm_mk,
-    spatialTraceL_apply]
+  rw [lineMap_prod_spatialTrace, ContinuousLinearMap.prod_apply, Prod.norm_mk]
   set P := ‖euclideanParabolicOperatorL hα₁.le
     (AffineMap.lineMap (fun i j ↦ HolderSpace.const ((1 : Matrix ι ι ℝ) i j)) a s)
     (AffineMap.lineMap 0 b s) (AffineMap.lineMap 0 c s) u‖
-  set G := ‖u.spatialTrace ⟨0, left_mem_Icc.2 hT.le⟩‖
+  set G := ‖spatialTrace ⟨0, left_mem_Icc.2 hT.le⟩ u‖
   refine h.trans ?_
   rw [mul_assoc, mul_left_comm]
   exact mul_le_mul_of_nonneg_left (by linarith [le_max_left P G, le_max_right P G]) hC₀
@@ -186,19 +185,19 @@ variable {T : ℝ≥0}
 `u ↦ (∂ₜu - aⁱʲ ∂ᵢ∂ⱼu - bⁱ ∂ᵢu - c u, u(·, 0))` is an isomorphism of Banach spaces from
 `C_b^{2+α,1+α/2}` onto `C_b^{α,α/2} × C_b^{2,α}`. No symmetry of `a` and no sign condition on `c`
 is needed. -/
-theorem isInvertible_euclideanParabolicOperatorL_prod_spatialTraceL (hα₀ : 0 < α) (hα₁ : α < 1)
+theorem isInvertible_euclideanParabolicOperatorL_prod_spatialTrace (hα₀ : 0 < α) (hα₁ : α < 1)
     (hT : (0 : ℝ) < T) {a : ι → ι → HolderSpace α (slab (E := EuclideanSpace ℝ ι) 0 T) ℝ}
     (b : ι → HolderSpace α (slab (E := EuclideanSpace ℝ ι) 0 T) ℝ)
     (c : HolderSpace α (slab (E := EuclideanSpace ℝ ι) 0 T) ℝ) {lam : ℝ} (hlam : 0 < lam)
     (ha : ∀ p (ξ : EuclideanSpace ℝ ι),
       lam * ‖ξ‖ ^ 2 ≤ (Matrix.of fun i j ↦ a i j p).toQuadraticForm' ξ) :
     ((euclideanParabolicOperatorL hα₁.le a b c).prod
-      (spatialTraceL (F := ℝ) (hab := hT) ⟨0, left_mem_Icc.2 hT.le⟩)).IsInvertible := by
+      (spatialTrace (F := ℝ) (hab := hT) ⟨0, left_mem_Icc.2 hT.le⟩)).IsInvertible := by
   -- One bound `K` for all the coefficient norms.
   obtain ⟨K, hak, hbk, hck⟩ := exists_norm_coeff_le a b c
   obtain ⟨C, -, hC⟩ := exists_norm_le_lineMap (ι := ι) hα₀ hα₁ hlam K T
   -- The heat operator is surjective, by the constant-coefficient theory.
-  have h₀ := (bijective_euclideanParabolicOperatorL_const_prod_spatialTraceL hα₀ hα₁ one_pos
+  have h₀ := (bijective_euclideanParabolicOperatorL_const_prod_spatialTrace hα₀ hα₁ one_pos
     (A := (1 : Matrix ι ι ℝ)) (fun ξ ↦ by rw [one_mul, PDE.toQuadraticForm'_one]) hT).2
   have h := isPreconnected_Icc.isInvertible_of_forall_norm_le
     AffineMap.lineMap_continuous.continuousOn (hC T hT le_rfl a b c ha hak hbk hck)
@@ -207,24 +206,24 @@ theorem isInvertible_euclideanParabolicOperatorL_prod_spatialTraceL (hα₀ : 0 
   rwa [AffineMap.lineMap_apply_one] at h
 
 /-- **Existence and uniqueness for the Cauchy problem with variable coefficients.** Under the
-hypotheses of `isInvertible_euclideanParabolicOperatorL_prod_spatialTraceL`, for every forcing
+hypotheses of `isInvertible_euclideanParabolicOperatorL_prod_spatialTrace`, for every forcing
 `f ∈ C_b^{α,α/2}` and initial datum `g ∈ C_b^{2,α}` there is exactly one `u ∈ C_b^{2+α,1+α/2}` with
 `∂ₜu - aⁱʲ ∂ᵢ∂ⱼu - bⁱ ∂ᵢu - c u = f` and `u(·, 0) = g`. -/
-theorem bijective_euclideanParabolicOperatorL_prod_spatialTraceL (hα₀ : 0 < α) (hα₁ : α < 1)
+theorem bijective_euclideanParabolicOperatorL_prod_spatialTrace (hα₀ : 0 < α) (hα₁ : α < 1)
     (hT : (0 : ℝ) < T) {a : ι → ι → HolderSpace α (slab (E := EuclideanSpace ℝ ι) 0 T) ℝ}
     (b : ι → HolderSpace α (slab (E := EuclideanSpace ℝ ι) 0 T) ℝ)
     (c : HolderSpace α (slab (E := EuclideanSpace ℝ ι) 0 T) ℝ) {lam : ℝ} (hlam : 0 < lam)
     (ha : ∀ p (ξ : EuclideanSpace ℝ ι),
       lam * ‖ξ‖ ^ 2 ≤ (Matrix.of fun i j ↦ a i j p).toQuadraticForm' ξ) :
     Function.Bijective ((euclideanParabolicOperatorL hα₁.le a b c).prod
-      (spatialTraceL (F := ℝ) (hab := hT) ⟨0, left_mem_Icc.2 hT.le⟩)) :=
-  (isInvertible_euclideanParabolicOperatorL_prod_spatialTraceL hα₀ hα₁ hT b c hlam ha).bijective
+      (spatialTrace (F := ℝ) (hab := hT) ⟨0, left_mem_Icc.2 hT.le⟩)) :=
+  (isInvertible_euclideanParabolicOperatorL_prod_spatialTrace hα₀ hα₁ hT b c hlam ha).bijective
 
 /-- **The solution operator of the Cauchy problem is uniformly bounded.** For `0 < α < 1`,
 `0 < lam` and bounds `K` and `T₀`, there is `C` such that for every horizon `0 < T ≤ T₀` and all
 coefficients with `lam ‖ξ‖² ≤ ξᵀ a ξ` and Hölder norms at most `K`, the solution operator
 `(f, g) ↦ u` of `∂ₜu - aⁱʲ ∂ᵢ∂ⱼu - bⁱ ∂ᵢu - c u = f`, `u(·, 0) = g` has norm at most `C`. -/
-theorem exists_norm_inverse_euclideanParabolicOperatorL_prod_spatialTraceL_le (hα₀ : 0 < α)
+theorem exists_norm_inverse_euclideanParabolicOperatorL_prod_spatialTrace_le (hα₀ : 0 < α)
     (hα₁ : α < 1) {lam : ℝ} (hlam : 0 < lam) (K T₀ : ℝ≥0) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ (T : ℝ≥0) (hT : (0 : ℝ) < T), T ≤ T₀ →
       ∀ (a : ι → ι → HolderSpace α (slab (E := EuclideanSpace ℝ ι) 0 T) ℝ)
@@ -234,10 +233,10 @@ theorem exists_norm_inverse_euclideanParabolicOperatorL_prod_spatialTraceL_le (h
           lam * ‖ξ‖ ^ 2 ≤ (Matrix.of fun i j ↦ a i j p).toQuadraticForm' ξ) →
         (∀ i j, ‖a i j‖ ≤ K) → (∀ i, ‖b i‖ ≤ K) → ‖c‖ ≤ K →
         ‖((euclideanParabolicOperatorL hα₁.le a b c).prod
-          (spatialTraceL (F := ℝ) (hab := hT) ⟨0, left_mem_Icc.2 hT.le⟩)).inverse‖ ≤ C := by
+          (spatialTrace (F := ℝ) (hab := hT) ⟨0, left_mem_Icc.2 hT.le⟩)).inverse‖ ≤ C := by
   obtain ⟨C, hC₀, hC⟩ := exists_norm_le_lineMap (ι := ι) hα₀ hα₁ hlam K T₀
   refine ⟨C, hC₀, fun T hT hTT₀ a b c ha hak hbk hck ↦ ?_⟩
-  have hL := isInvertible_euclideanParabolicOperatorL_prod_spatialTraceL hα₀ hα₁ hT b c hlam ha
+  have hL := isInvertible_euclideanParabolicOperatorL_prod_spatialTrace hα₀ hα₁ hT b c hlam ha
   have hCL := hC T hT hTT₀ a b c ha hak hbk hck 1 (right_mem_Icc.2 zero_le_one)
   rw [AffineMap.lineMap_apply_one] at hCL
   have h := ContinuousLinearMap.norm_inverse_apply_le_of_forall_norm_le hL.bijective.2 hCL
@@ -247,10 +246,10 @@ theorem exists_norm_inverse_euclideanParabolicOperatorL_prod_spatialTraceL_le (h
   exact ContinuousLinearMap.opNorm_le_bound _ hC₀ fun d ↦ by convert h d using 2
 
 /-- **The solution operator depends continuously on the coefficients.** Under the hypotheses of
-`isInvertible_euclideanParabolicOperatorL_prod_spatialTraceL`, the solution operator
+`isInvertible_euclideanParabolicOperatorL_prod_spatialTrace`, the solution operator
 `(f, g) ↦ u` of `∂ₜu - a'ⁱʲ ∂ᵢ∂ⱼu - b'ⁱ ∂ᵢu - c' u = f`, `u(·, 0) = g` is continuous in operator
 norm as a function of the coefficients `(a', b', c')` at `(a, b, c)`. -/
-theorem continuousAt_inverse_euclideanParabolicOperatorL_prod_spatialTraceL (hα₀ : 0 < α)
+theorem continuousAt_inverse_euclideanParabolicOperatorL_prod_spatialTrace (hα₀ : 0 < α)
     (hα₁ : α < 1) (hT : (0 : ℝ) < T)
     {a : ι → ι → HolderSpace α (slab (E := EuclideanSpace ℝ ι) 0 T) ℝ}
     (b : ι → HolderSpace α (slab (E := EuclideanSpace ℝ ι) 0 T) ℝ)
@@ -261,16 +260,16 @@ theorem continuousAt_inverse_euclideanParabolicOperatorL_prod_spatialTraceL (hα
         (ι → HolderSpace α (slab (E := EuclideanSpace ℝ ι) 0 T) ℝ) ×
         HolderSpace α (slab (E := EuclideanSpace ℝ ι) 0 T) ℝ ↦
       ((euclideanParabolicOperatorL hα₁.le abc.1 abc.2.1 abc.2.2).prod
-        (spatialTraceL (F := ℝ) (hab := hT) ⟨0, left_mem_Icc.2 hT.le⟩)).inverse) (a, b, c) := by
+        (spatialTrace (F := ℝ) (hab := hT) ⟨0, left_mem_Icc.2 hT.le⟩)).inverse) (a, b, c) := by
   have hL : Continuous fun abc : (ι → ι → HolderSpace α (slab (E := EuclideanSpace ℝ ι) 0 T) ℝ) ×
       (ι → HolderSpace α (slab (E := EuclideanSpace ℝ ι) 0 T) ℝ) ×
       HolderSpace α (slab (E := EuclideanSpace ℝ ι) 0 T) ℝ ↦
       (euclideanParabolicOperatorL hα₁.le abc.1 abc.2.1 abc.2.2).prod
-        (spatialTraceL (F := ℝ) (hab := hT) ⟨0, left_mem_Icc.2 hT.le⟩) :=
+        (spatialTrace (F := ℝ) (hab := hT) ⟨0, left_mem_Icc.2 hT.le⟩) :=
     (ContinuousLinearMap.prodₗᵢ ℝ).continuous.comp
       ((continuous_euclideanParabolicOperatorL hα₁.le).prodMk continuous_const)
   exact ContinuousAt.comp (g := ContinuousLinearMap.inverse)
-    ((isInvertible_euclideanParabolicOperatorL_prod_spatialTraceL hα₀ hα₁ hT b c hlam
+    ((isInvertible_euclideanParabolicOperatorL_prod_spatialTrace hα₀ hα₁ hT b c hlam
       ha).contDiffAt_map_inverse (n := 0)).continuousAt hL.continuousAt
 
 end Forward
@@ -286,7 +285,7 @@ horizon `T > 0` and coefficients `aⁱʲ`, `bⁱ`, `c` in `C_b^{α,α/2}(ℝⁿ 
 `lam ‖ξ‖² ≤ ξᵀ a ξ` and `0 < lam`, the terminal-data map
 `u ↦ (∂ₜu + aⁱʲ ∂ᵢ∂ⱼu + bⁱ ∂ᵢu + c u, u(·, T))` is an isomorphism of Banach spaces from
 `C_b^{2+α,1+α/2}` onto `C_b^{α,α/2} × C_b^{2,α}`. -/
-theorem isInvertible_euclideanBackwardParabolicOperatorL_prod_spatialTraceL (hα₀ : 0 < α)
+theorem isInvertible_euclideanBackwardParabolicOperatorL_prod_spatialTrace (hα₀ : 0 < α)
     (hα₁ : α < 1) (hT : (0 : ℝ) < T)
     {a : ι → ι → HolderSpace α (slab (E := EuclideanSpace ℝ ι) 0 T) ℝ}
     (b : ι → HolderSpace α (slab (E := EuclideanSpace ℝ ι) 0 T) ℝ)
@@ -294,25 +293,25 @@ theorem isInvertible_euclideanBackwardParabolicOperatorL_prod_spatialTraceL (hα
     (ha : ∀ p (ξ : EuclideanSpace ℝ ι),
       lam * ‖ξ‖ ^ 2 ≤ (Matrix.of fun i j ↦ a i j p).toQuadraticForm' ξ) :
     ((euclideanBackwardParabolicOperatorL hα₁.le a b c).prod
-      (spatialTraceL (F := ℝ) (hab := hT) ⟨T, right_mem_Icc.2 hT.le⟩)).IsInvertible := by
+      (spatialTrace (F := ℝ) (hab := hT) ⟨T, right_mem_Icc.2 hT.le⟩)).IsInvertible := by
   have h₀ : (0 : ℝ) = T - T := (sub_self _).symm
   have h₁ : (T : ℝ) = T - 0 := (sub_zero _).symm
   have h : Function.Bijective ((euclideanBackwardParabolicOperatorL hα₁.le a b c).prod
-      (spatialTraceL (F := ℝ) (hab := hT) ⟨T, right_mem_Icc.2 hT.le⟩)) := by
+      (spatialTrace (F := ℝ) (hab := hT) ⟨T, right_mem_Icc.2 hT.le⟩)) := by
     rw [euclideanBackwardParabolicOperatorL_def,
-      bijective_backwardParabolicOperatorL_prod_spatialTraceL_iff (T := T) (ha := h₀) (hb := h₁),
+      bijective_backwardParabolicOperatorL_prod_spatialTrace_iff (T := T) (ha := h₀) (hb := h₁),
       initialDataL_def, parabolicOperatorL_compLipschitzL_euclidean hα₁.le hT a b c]
-    exact bijective_euclideanParabolicOperatorL_prod_spatialTraceL hα₀ hα₁ hT _ _ hlam
+    exact bijective_euclideanParabolicOperatorL_prod_spatialTrace hα₀ hα₁ hT _ _ hlam
       (mul_norm_sq_le_toQuadraticForm'_compLipschitzL _ ha)
   -- A bijective bounded operator between Banach spaces is an isomorphism (open mapping).
   exact ⟨ContinuousLinearEquiv.ofBijective _ (LinearMap.ker_eq_bot_of_injective h.1)
     (LinearMap.range_eq_top_of_surjective _ h.2), ContinuousLinearEquiv.coe_ofBijective _ _ _⟩
 
 /-- **Existence and uniqueness for the terminal-value problem with variable coefficients.** Under
-the hypotheses of `isInvertible_euclideanBackwardParabolicOperatorL_prod_spatialTraceL`, for every
+the hypotheses of `isInvertible_euclideanBackwardParabolicOperatorL_prod_spatialTrace`, for every
 forcing `f ∈ C_b^{α,α/2}` and terminal datum `g ∈ C_b^{2,α}` there is exactly one
 `u ∈ C_b^{2+α,1+α/2}` with `∂ₜu + aⁱʲ ∂ᵢ∂ⱼu + bⁱ ∂ᵢu + c u = f` and `u(·, T) = g`. -/
-theorem bijective_euclideanBackwardParabolicOperatorL_prod_spatialTraceL (hα₀ : 0 < α)
+theorem bijective_euclideanBackwardParabolicOperatorL_prod_spatialTrace (hα₀ : 0 < α)
     (hα₁ : α < 1) (hT : (0 : ℝ) < T)
     {a : ι → ι → HolderSpace α (slab (E := EuclideanSpace ℝ ι) 0 T) ℝ}
     (b : ι → HolderSpace α (slab (E := EuclideanSpace ℝ ι) 0 T) ℝ)
@@ -320,8 +319,8 @@ theorem bijective_euclideanBackwardParabolicOperatorL_prod_spatialTraceL (hα₀
     (ha : ∀ p (ξ : EuclideanSpace ℝ ι),
       lam * ‖ξ‖ ^ 2 ≤ (Matrix.of fun i j ↦ a i j p).toQuadraticForm' ξ) :
     Function.Bijective ((euclideanBackwardParabolicOperatorL hα₁.le a b c).prod
-      (spatialTraceL (F := ℝ) (hab := hT) ⟨T, right_mem_Icc.2 hT.le⟩)) :=
-  (isInvertible_euclideanBackwardParabolicOperatorL_prod_spatialTraceL hα₀ hα₁ hT b c hlam
+      (spatialTrace (F := ℝ) (hab := hT) ⟨T, right_mem_Icc.2 hT.le⟩)) :=
+  (isInvertible_euclideanBackwardParabolicOperatorL_prod_spatialTrace hα₀ hα₁ hT b c hlam
     ha).bijective
 
 end Backward

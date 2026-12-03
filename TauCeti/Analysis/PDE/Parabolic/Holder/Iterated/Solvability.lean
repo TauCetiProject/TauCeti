@@ -347,8 +347,8 @@ theorem spatialTrace_euclideanInitialDataCLE_symm_apply (hα₀ : 0 < α) (hα�
       lam * ‖ξ‖ ^ 2 ≤ (Matrix.of fun i j ↦ a i j p).toQuadraticForm' ξ)
     (d : ParabolicCkHolderSpace k α (EuclideanSpace ℝ ι) ℝ hT ×
       CkHolderSpace (k + 2) α (EuclideanSpace ℝ ι) ℝ) :
-    ((euclideanInitialDataCLE hα₀ hα₁ a b c ha).symm d).spatialTrace
-      ⟨0, left_mem_Icc.2 hT.le⟩ = d.2 := by
+    spatialTrace ⟨0, left_mem_Icc.2 hT.le⟩
+      ((euclideanInitialDataCLE hα₀ hα₁ a b c ha).symm d) = d.2 := by
   have h := (euclideanInitialDataCLE hα₀ hα₁ a b c ha).apply_symm_apply d
   rw [euclideanInitialDataCLE_apply] at h
   simpa using congrArg Prod.snd h
@@ -534,8 +534,8 @@ theorem spatialTrace_euclideanTerminalDataCLE_symm_apply (hα₀ : 0 < α) (hα�
       lam * ‖ξ‖ ^ 2 ≤ (Matrix.of fun i j ↦ a i j p).toQuadraticForm' ξ)
     (d : ParabolicCkHolderSpace k α (EuclideanSpace ℝ ι) ℝ hT ×
       CkHolderSpace (k + 2) α (EuclideanSpace ℝ ι) ℝ) :
-    ((euclideanTerminalDataCLE hα₀ hα₁ a b c ha).symm d).spatialTrace
-      ⟨T, right_mem_Icc.2 hT.le⟩ = d.2 := by
+    spatialTrace ⟨T, right_mem_Icc.2 hT.le⟩
+      ((euclideanTerminalDataCLE hα₀ hα₁ a b c ha).symm d) = d.2 := by
   have h := (euclideanTerminalDataCLE hα₀ hα₁ a b c ha).apply_symm_apply d
   rw [euclideanTerminalDataCLE_apply] at h
   simpa using congrArg Prod.snd h
@@ -649,10 +649,10 @@ omit [DecidableEq ι] in
 private theorem norm_spatialTrace_inclusionOfLEL_le (hα : α ≤ 1) {k : ℕ} {T : ℝ≥0}
     {hT : (0 : ℝ) < T} (u : ParabolicCkHolderSpace (k + 1 + 2) α (EuclideanSpace ℝ ι) ℝ hT)
     (t : Icc (0 : ℝ) T) :
-    ‖(inclusionOfLEL hα (Nat.add_le_add_right k.le_succ 2) u).spatialTrace t‖ ≤
-      (k + 6) * ‖u.spatialTrace t‖ := by
-  have h : (inclusionOfLEL hα (Nat.add_le_add_right k.le_succ 2) u).spatialTrace t =
-      CkHolderSpace.inclusionSuccL hα (u.spatialTrace t) :=
+    ‖spatialTrace t (inclusionOfLEL hα (Nat.add_le_add_right k.le_succ 2) u)‖ ≤
+      (k + 6) * ‖spatialTrace t u‖ := by
+  have h : spatialTrace t (inclusionOfLEL hα (Nat.add_le_add_right k.le_succ 2) u) =
+      CkHolderSpace.inclusionSuccL hα (spatialTrace t u) :=
     CkHolderSpace.ext fun x ↦ by simp
   rw [h]
   refine (ContinuousLinearMap.le_of_opNorm_le _ (CkHolderSpace.norm_inclusionSuccL_le hα) _).trans
@@ -719,7 +719,7 @@ private def SchauderBound (α : ℝ≥0) (hα₁ : α < 1) (lam : ℝ) (k : ℕ)
       ∀ u : ParabolicCkHolderSpace (k + 2) α (EuclideanSpace ℝ ι) ℝ hT,
         ‖u‖ ≤ C * (‖parabolicOperatorL hα₁.le (euclideanSecondOrderCoeff a)
           (euclideanFirstOrderCoeff b) (euclideanZerothOrderCoeff c) u‖ +
-          ‖u.spatialTrace ⟨0, left_mem_Icc.2 hT.le⟩‖)
+          ‖spatialTrace ⟨0, left_mem_Icc.2 hT.le⟩ u‖)
 
 /-- The Schauder estimate at order zero is the global Schauder estimate on `C_b^{2+α,1+α/2}`. -/
 private theorem schauderBound_zero (hα₀ : 0 < α) (hα₁ : α < 1) {lam : ℝ} (hlam : 0 < lam) :
@@ -747,12 +747,13 @@ private theorem schauderBound_zero (hα₀ : 0 < α) (hα₁ : α < 1) {lam : �
         (euclideanSecondOrderCoeff a) (euclideanFirstOrderCoeff b) (euclideanZerothOrderCoeff c)
         u) :=
     (equivHolderSpace_euclideanParabolicOperatorL hα₁.le a b c u).symm
-  have htr : u₂.spatialTrace ⟨0, left_mem_Icc.2 hT.le⟩ = u.spatialTrace ⟨0, left_mem_Icc.2 hT.le⟩ :=
+  have htr : ParabolicC2HolderSpace.spatialTrace ⟨0, left_mem_Icc.2 hT.le⟩ u₂ =
+      spatialTrace ⟨0, left_mem_Icc.2 hT.le⟩ u :=
     CkHolderSpace.ext fun x ↦ by
       simp [u₂, ParabolicC2HolderSpace.spatialTrace_apply]
   have h₂ : ‖e u₂‖ ≤ ‖parabolicOperatorL hα₁.le (euclideanSecondOrderCoeff a)
       (euclideanFirstOrderCoeff b) (euclideanZerothOrderCoeff c) u‖ +
-      ‖u.spatialTrace ⟨0, left_mem_Icc.2 hT.le⟩‖ := by
+      ‖spatialTrace ⟨0, left_mem_Icc.2 hT.le⟩ u‖ := by
     rw [ParabolicC2HolderSpace.euclideanInitialDataCLE_apply, Prod.norm_def, hP, htr]
     exact max_le (le_add_of_le_of_nonneg (norm_equivHolderSpace_le _) (norm_nonneg _))
       (le_add_of_nonneg_left (norm_nonneg _))
@@ -871,7 +872,7 @@ private theorem norm_spatialLineDerivL_single_le (hα₁ : α < 1) {k : ℕ} {T 
         (euclideanSecondOrderCoeff fun i j ↦ inclusionOfLEL hα₁.le k.le_succ (a i j))
         (euclideanFirstOrderCoeff fun i ↦ inclusionOfLEL hα₁.le k.le_succ (b i))
         (euclideanZerothOrderCoeff (inclusionOfLEL hα₁.le k.le_succ c)) v‖ +
-        ‖v.spatialTrace ⟨0, left_mem_Icc.2 hT.le⟩‖))
+        ‖spatialTrace ⟨0, left_mem_Icc.2 hT.le⟩ v‖))
     (hC₁ : 0 ≤ C₁) (u : ParabolicCkHolderSpace (k + 1 + 2) α (EuclideanSpace ℝ ι) ℝ hT) (l : ι) :
     ‖spatialLineDerivL (EuclideanSpace.single l (1 : ℝ)) u‖ ≤
       C₁ * (‖parabolicOperatorL hα₁.le (euclideanSecondOrderCoeff a) (euclideanFirstOrderCoeff b)
@@ -879,7 +880,7 @@ private theorem norm_spatialLineDerivL_single_le (hα₁ : α < 1) {k : ℕ} {T 
         21 * (k + 1) ^ 2 * 2 ^ k * (Fintype.card ι * Fintype.card ι * K +
           Fintype.card ι * K * (8 * (k + 1) ^ 2) + K * (8 * (k + 1) ^ 2 * (8 * (k + 2) ^ 2))) *
           ‖inclusionOfLEL hα₁.le (Nat.add_le_add_right k.le_succ 2) u‖ +
-        ‖u.spatialTrace ⟨0, left_mem_Icc.2 hT.le⟩‖) := by
+        ‖spatialTrace ⟨0, left_mem_Icc.2 hT.le⟩ u‖) := by
   have hZn := norm_spatialOperatorL_spatialLineDerivL_le hα₁.le a b c hak hbk hck
     (inclusionOfLEL hα₁.le (Nat.add_le_add_right k.le_succ 2) u) l
   set e := EuclideanSpace.single l (1 : ℝ)
@@ -947,7 +948,7 @@ private theorem schauderBound_succ (hα₁ : α < 1) {lam : ℝ} {k : ℕ}
     fun T hT hTT₀ a b c ha hak hbk hck u ↦ ?_⟩
   set f := parabolicOperatorL hα₁.le (euclideanSecondOrderCoeff a) (euclideanFirstOrderCoeff b)
     (euclideanZerothOrderCoeff c) u
-  set g := u.spatialTrace ⟨0, left_mem_Icc.2 hT.le⟩
+  set g := spatialTrace ⟨0, left_mem_Icc.2 hT.le⟩ u
   set v := inclusionOfLEL hα₁.le (Nat.add_le_add_right k.le_succ 2) u
   -- The order-`k` estimate applies to the coefficients read at order `k`.
   have est' := est T hT hTT₀ (fun i j ↦ inclusionOfLEL hα₁.le k.le_succ (a i j))
@@ -1016,7 +1017,7 @@ theorem exists_norm_le_parabolicOperatorL (hα₀ : 0 < α) (hα₁ : α < 1) {l
         ∀ u : ParabolicCkHolderSpace (k + 2) α (EuclideanSpace ℝ ι) ℝ hT,
           ‖u‖ ≤ C * (‖parabolicOperatorL hα₁.le (euclideanSecondOrderCoeff a)
             (euclideanFirstOrderCoeff b) (euclideanZerothOrderCoeff c) u‖ +
-            ‖u.spatialTrace ⟨0, left_mem_Icc.2 hT.le⟩‖) :=
+            ‖spatialTrace ⟨0, left_mem_Icc.2 hT.le⟩ u‖) :=
   schauderBound hα₀ hα₁ hlam k K T₀
 
 /-- **The Cauchy problem at every order: uniform bound on the solution operators.** For

@@ -737,7 +737,7 @@ theorem timeDerivL_heatDuhamelPotentialL_eq_laplacian_add
 /-- **Zero initial trace.** The time slice of the Duhamel operator at `t = 0` vanishes. -/
 @[simp]
 theorem spatialTrace_heatDuhamelPotentialL_zero (f : HolderSpace α (slab (E := E) 0 T) F) :
-    (heatDuhamelPotentialL hα₀ hα₁ hT f).spatialTrace ⟨0, left_mem_Icc.2 hT.le⟩ = 0 := by
+    spatialTrace ⟨0, left_mem_Icc.2 hT.le⟩ (heatDuhamelPotentialL hα₀ hα₁ hT f) = 0 := by
   ext x
   simp
 

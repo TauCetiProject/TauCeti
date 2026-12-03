@@ -52,7 +52,7 @@ For `a ≥ 0` the operator is degenerate parabolic, and the terminal-value probl
 `P u = g`, `u(·, t₁) = h` has at most one solution in `C_b^{2+α,1+α/2}`
 (`TauCeti.Finance.eq_of_weightedLogSpotPricingOperatorL_eq`): the terminal-data map
 `u ↦ (P u, u(·, t₁))` is injective
-(`TauCeti.Finance.injective_weightedLogSpotPricingOperatorL_prod_spatialTraceL`). Quantitatively,
+(`TauCeti.Finance.injective_weightedLogSpotPricingOperatorL_prod_spatialTrace`). Quantitatively,
 if the rate is bounded below, `r ≥ -γ` with `0 ≤ γ`, then
 
 `|u(y, t)| ≤ exp (γ (t₁ - t)) (sup |u(·, t₁)| + (t₁ - t) sup |P u|)`
@@ -479,13 +479,13 @@ theorem eq_of_weightedLogSpotPricingOperatorL_eq (ha : ∀ p, 0 ≤ a p)
 
 /-- The terminal-data map `u ↦ (P u, u(·, t₁))` of the weighted log-spot pricing operator `P`
 is injective when `a ≥ 0`. -/
-theorem injective_weightedLogSpotPricingOperatorL_prod_spatialTraceL (ha : ∀ p, 0 ≤ a p) :
+theorem injective_weightedLogSpotPricingOperatorL_prod_spatialTrace (ha : ∀ p, 0 ≤ a p) :
     Function.Injective ((weightedLogSpotPricingOperatorL (ht := ht) hα a r).prod
-      (spatialTraceL ⟨t₁, right_mem_Icc.2 ht.le⟩)) := by
+      (spatialTrace ⟨t₁, right_mem_Icc.2 ht.le⟩)) := by
   intro u v h
   simp only [ContinuousLinearMap.prod_apply, Prod.mk.injEq] at h
   exact eq_of_weightedLogSpotPricingOperatorL_eq hα ha h.1 fun y ↦ by
-    simpa [spatialTraceL_apply, spatialTrace_apply] using
+    simpa [spatialTrace_apply] using
       congrArg (fun f : CkHolderSpace 2 α ℝ ℝ ↦ f y) h.2
 
 /-- The classical spot pricing operator applied to `weightedLogSpotPrice u` at `(s, t)` equals

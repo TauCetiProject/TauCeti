@@ -80,7 +80,7 @@ estimate this gives
 
 for the extended solution, uniformly in `0 < δ < T`, in the coefficients with given ellipticity
 and Hölder bounds, and in horizons `T ≤ T₀`. The solution map `g ↦ u(·, t)` at a fixed time
-`t > 0` is then bounded from `BUC` to `C_b^{2,α}`, through `spatialTraceL`.
+`t > 0` is then bounded from `BUC` to `C_b^{2,α}`, through `spatialTrace`.
 
 Time reversal `R (x, t) = (x, T - t)` transports the extension and its properties above to the
 terminal-value problem `∂ₜu + aⁱʲ ∂ᵢ∂ⱼu + bⁱ ∂ᵢu + c u = f`, `u(·, T) = g` with `g ∈ BUC(ℝⁿ)`.
@@ -1185,14 +1185,14 @@ theorem euclideanTerminalSolutionBUC_eq_valueL
       (slabTimeReverseLIE (T : ℝ) (sub_self _).symm (sub_zero _).symm c)
       (ellipticity_slabTimeReverseLIE ha)).symm
         (-slabTimeReverseLIE (T : ℝ) (sub_self _).symm (sub_zero _).symm f,
-          v.spatialTrace ⟨0, left_mem_Icc.2 hT.le⟩) = v := by
+          spatialTrace ⟨0, left_mem_Icc.2 hT.le⟩ v) = v := by
     rw [ContinuousLinearEquiv.symm_apply_eq, euclideanInitialDataCLE_apply, hPv]
   have hcl := euclideanCauchySolutionBUC_apply_of_ckHolderSpace hα₀ hα₁ hT
     (b := fun i ↦ slabTimeReverseLIE (T : ℝ) (sub_self _).symm (sub_zero _).symm (b i))
     (c := slabTimeReverseLIE (T : ℝ) (sub_self _).symm (sub_zero _).symm c)
     (ellipticity_slabTimeReverseLIE ha)
     (-slabTimeReverseLIE (T : ℝ) (sub_self _).symm (sub_zero _).symm f) w
-    (v.spatialTrace ⟨0, left_mem_Icc.2 hT.le⟩) fun x ↦ by
+    (spatialTrace ⟨0, left_mem_Icc.2 hT.le⟩ v) fun x ↦ by
       rw [hw, spatialTrace_apply, hv, timeReverseLIE_apply, slabTimeReverse_slabMk,
         iccTimeReverse_left _ _ _ hT.le]
   rw [hv₀] at hcl
@@ -1250,12 +1250,12 @@ theorem eq_euclideanTerminalSolutionBUC
   refine DFunLike.coe_injective (hdense.equalizer L.continuous
     (euclideanTerminalSolutionBUC hα₀ hα₁ hT a b c ⟨lam, hlam, ha'⟩).continuous ?_)
   refine funext fun ⟨f, g⟩ ↦ ?_
-  obtain ⟨u, hu⟩ := (bijective_euclideanBackwardParabolicOperatorL_prod_spatialTraceL hα₀ hα₁ hT
+  obtain ⟨u, hu⟩ := (bijective_euclideanBackwardParabolicOperatorL_prod_spatialTrace hα₀ hα₁ hT
     b c hlam ha').2 (f, g)
   simp only [ContinuousLinearMap.prod_apply, Prod.mk.injEq] at hu
   have hw (x : EuclideanSpace ℝ ι) : ((toBUC g : uniformContinuousSubmodule ℝ _ ℝ) :
       EuclideanSpace ℝ ι →ᵇ ℝ) x = u (slabMk x ⟨T, right_mem_Icc.2 hT.le⟩) := by
-    rw [toBUC_apply, ← hu.2, spatialTraceL_apply, spatialTrace_apply]
+    rw [toBUC_apply, ← hu.2, spatialTrace_apply]
   simp only [Function.comp_apply, Prod.map_apply, id_eq]
   rw [hL f (toBUC g) u hu.1 hw,
     euclideanTerminalSolutionBUC_eq_valueL hα₀ hα₁ hT _ f (toBUC g) u hu.1 hw]

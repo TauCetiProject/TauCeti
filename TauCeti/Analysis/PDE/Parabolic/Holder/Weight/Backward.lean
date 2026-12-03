@@ -25,7 +25,7 @@ does not depend on time.
   conjugation identity for the backward operator.
 * `TauCeti.ParabolicC2HolderSpace.euclideanBackwardParabolicOperatorL_weightedCoeff_eq_iff`:
   `P_back,w v = g` exactly when `w v` is a classical solution of `P_back u = w g`.
-* `euclideanBackwardParabolicOperatorL_prod_spatialTraceL_weightedCoeff_eq_iff` (in the same
+* `euclideanBackwardParabolicOperatorL_prod_spatialTrace_weightedCoeff_eq_iff` (in the same
   namespace): the same with the terminal datum, so that the terminal-data map of the conjugated
   operator solves the weighted terminal-value problem.
 
@@ -114,7 +114,7 @@ theorem euclideanBackwardParabolicOperatorL_weightedCoeff_eq_iff (hℓ : ContDif
 `v ↦ (P_back,w v, v(·, t₁))` of the conjugated backward operator sends `v` to `(f, g)` if and only
 if `u` is a classical solution of the terminal-value problem `P_back u = exp ℓ * f`,
 `u(·, t₁) = exp ℓ * g`: forcing terms and terminal data transform by division by the weight. -/
-theorem euclideanBackwardParabolicOperatorL_prod_spatialTraceL_weightedCoeff_eq_iff
+theorem euclideanBackwardParabolicOperatorL_prod_spatialTrace_weightedCoeff_eq_iff
     (hℓ : ContDiff ℝ 2 ℓ) (hdℓ : ∀ i x, fderiv ℝ ℓ x (EuclideanSpace.single i 1) = dℓ i x)
     (hd2ℓ : ∀ i j x, fderiv ℝ (fderiv ℝ ℓ) x (EuclideanSpace.single i 1)
       (EuclideanSpace.single j 1) = d2ℓ i j x)
@@ -124,7 +124,7 @@ theorem euclideanBackwardParabolicOperatorL_prod_spatialTraceL_weightedCoeff_eq_
     (g : CkHolderSpace 2 α (EuclideanSpace ℝ ι) ℝ) :
     (euclideanBackwardParabolicOperatorL hα a (euclideanWeightedFirstOrderCoeff a b dℓ)
         (euclideanWeightedZerothOrderCoeff a b c dℓ d2ℓ)).prod
-        (spatialTraceL (F := ℝ) (hab := ht) ⟨t₁, right_mem_Icc.2 ht.le⟩) v = (f, g) ↔
+        (spatialTrace (F := ℝ) (hab := ht) ⟨t₁, right_mem_Icc.2 ht.le⟩) v = (f, g) ↔
       (∀ (x : EuclideanSpace ℝ ι) (t : Icc t₀ t₁), derivWithin (u x) (Icc t₀ t₁) t +
         (∑ i, ∑ j, a i j (slabMk x t) * fderiv ℝ (fderiv ℝ fun y ↦ u y t) x
             (EuclideanSpace.single i 1) (EuclideanSpace.single j 1) +
@@ -132,10 +132,10 @@ theorem euclideanBackwardParabolicOperatorL_prod_spatialTraceL_weightedCoeff_eq_
           c (slabMk x t) * u x t) = exp (ℓ x) * f (slabMk x t)) ∧
         ∀ x, u x t₁ = exp (ℓ x) * g x := by
   have hu₁ (x : EuclideanSpace ℝ ι) :
-      u x t₁ = exp (ℓ x) * v.spatialTrace ⟨t₁, right_mem_Icc.2 ht.le⟩ x := by
+      u x t₁ = exp (ℓ x) * spatialTrace ⟨t₁, right_mem_Icc.2 ht.le⟩ v x := by
     rw [spatialTrace_apply]
     exact hu x ⟨t₁, right_mem_Icc.2 ht.le⟩
-  rw [ContinuousLinearMap.prod_apply, spatialTraceL_apply, Prod.mk.injEq,
+  rw [ContinuousLinearMap.prod_apply, Prod.mk.injEq,
     euclideanBackwardParabolicOperatorL_weightedCoeff_eq_iff hα hℓ hdℓ hd2ℓ v hu f]
   refine and_congr_right' ⟨fun h x ↦ by rw [hu₁, h], fun h ↦ CkHolderSpace.ext fun x ↦ ?_⟩
   exact mul_left_cancel₀ (exp_pos (ℓ x)).ne' ((hu₁ x).symm.trans (h x))

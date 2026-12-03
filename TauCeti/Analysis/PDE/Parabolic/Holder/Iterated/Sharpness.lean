@@ -94,7 +94,8 @@ theorem not_exists_parabolicCkHolderSpace_slabMk_eq_of_eventuallyEq_abs_rpow {β
   rintro ⟨v, hv⟩
   exact not_exists_ckHolderSpace_coe_eq_of_eventuallyEq_abs_rpow 3 hβ hβα
     (by simpa only [Nat.cast_ofNat] using hg)
-    ⟨v.spatialTrace t, funext fun x ↦ by rw [ParabolicCkHolderSpace.spatialTrace_apply, hv]⟩
+    ⟨ParabolicCkHolderSpace.spatialTrace t v,
+      funext fun x ↦ by rw [ParabolicCkHolderSpace.spatialTrace_apply, hv]⟩
 
 /-- **The data space of the order-one Cauchy problem is sharp.** Let `0 < β < 1`, `β < α`,
 `T > 0`, and let `χ` be a compactly supported `C⁴` function on the line equal to `1` near `0`.
@@ -139,7 +140,7 @@ theorem not_exists_eq_abs_rpow_comp {E : Type*} [NormedAddCommGroup E] [NormedSp
       ∀ x, |ℓ x| < 1 → u (slabMk x t) = |ℓ x| ^ ((k : ℝ) + β) := by
   rintro ⟨u, hu⟩
   exact not_exists_ckHolderSpace_eq_abs_rpow_comp k hβ0 hβα hℓ
-    ⟨u.spatialTrace t, fun x hx ↦ by rw [spatialTrace_apply]; exact hu x hx⟩
+    ⟨spatialTrace t u, fun x hx ↦ by rw [spatialTrace_apply]; exact hu x hx⟩
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι] {k : ℕ} {α β T : ℝ≥0} {hT : (0 : ℝ) < T}
 

@@ -178,7 +178,7 @@ theorem compSpatialL_apply (e : E →L[ℝ] E') (u : ParabolicC2HolderSpace α E
 @[simp]
 theorem spatialTrace_compSpatialL (e : E →L[ℝ] E') (u : ParabolicC2HolderSpace α E' F hab)
     (t : Icc a b) :
-    (compSpatialL α F hab e u).spatialTrace t = CkHolderSpace.compLinearL e (u.spatialTrace t) := by
+    spatialTrace t (compSpatialL α F hab e u) = CkHolderSpace.compLinearL e (spatialTrace t u) := by
   ext x
   simp
 

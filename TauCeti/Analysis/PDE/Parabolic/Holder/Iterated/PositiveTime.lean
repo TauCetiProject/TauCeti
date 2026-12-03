@@ -204,7 +204,7 @@ private theorem localize_apply (hα : α ≤ 1) (k : ℕ) {T : ℝ} {hT : 0 < T}
 /-- The localization vanishes at the initial time. -/
 private theorem spatialTrace_localize (hα : α ≤ 1) (k : ℕ) {T : ℝ} {hT : 0 < T} {s : ℝ}
     (hs : 0 < s) (u : ParabolicCkHolderSpace (k + 2) α (EuclideanSpace ℝ ι) ℝ hT) :
-    (localize hα k s u).spatialTrace ⟨0, left_mem_Icc.2 hT.le⟩ = 0 :=
+    spatialTrace ⟨0, left_mem_Icc.2 hT.le⟩ (localize hα k s u) = 0 :=
   CkHolderSpace.ext fun x ↦ by
     rw [spatialTrace_apply, localize_apply, time_slabMk, cutoff_of_le hs hs.le, zero_mul]
     simp

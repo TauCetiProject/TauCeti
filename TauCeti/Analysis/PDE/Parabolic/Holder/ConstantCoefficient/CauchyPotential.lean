@@ -48,7 +48,7 @@ private def transportedCauchyL (hT : 0 < T)
 
 private theorem spatialTrace_transportedCauchyL (hT : 0 < T)
     (e : EuclideanSpace ℝ ι ≃L[ℝ] EuclideanSpace ℝ ι) (g) :
-    (transportedCauchyL (α := α) hT e g).spatialTrace ⟨0, left_mem_Icc.2 hT.le⟩ = g := by
+    spatialTrace ⟨0, left_mem_Icc.2 hT.le⟩ (transportedCauchyL (α := α) hT e g) = g := by
   simp only [transportedCauchyL, ContinuousLinearMap.comp_apply, spatialTrace_compSpatialL,
     spatialTrace_heatCauchyPotentialL_left]
   ext x
@@ -107,7 +107,7 @@ theorem exists_solutionOperator_euclideanParabolicOperatorL_const [DecidableEq �
           ParabolicC2HolderSpace α (EuclideanSpace ℝ ι) ℝ hT,
         ‖L‖ ≤ C ∧ ∀ g u,
           (euclideanParabolicOperatorL hα (fun i j ↦ HolderSpace.const (A i j)) 0 0 u = 0 ∧
-            u.spatialTrace ⟨0, left_mem_Icc.2 hT.le⟩ = g) ↔ u = L g := by
+            spatialTrace ⟨0, left_mem_Icc.2 hT.le⟩ u = g) ↔ u = L g := by
   let K := max 1 (max (Real.sqrt Lam) (Real.sqrt lam)⁻¹)
   let D := K ^ 2 * K ^ (α : ℝ)
   let H := (1 + Module.finrank ℝ (EuclideanSpace ℝ ι)) *

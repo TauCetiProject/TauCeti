@@ -77,7 +77,7 @@ theorem separatedMap_apply (hα : α ≤ 1) (μ : ℝ) (g : CkHolderSpace 2 α E
 /-- The separated map has initial trace `g`. -/
 @[simp]
 theorem spatialTrace_separatedMap (hα : α ≤ 1) (μ : ℝ) (g : CkHolderSpace 2 α E ℝ) :
-    spatialTrace (separatedMap (hT := hT) hα μ g) ⟨0, left_mem_Icc.2 hT.le⟩ = g :=
+    spatialTrace ⟨0, left_mem_Icc.2 hT.le⟩ (separatedMap (hT := hT) hα μ g) = g :=
   CkHolderSpace.ext fun x ↦ by simp [spatialTrace_apply, time_slabMk, space_slabMk]
 
 /-- **The norm of a separated map.** For `μ ≥ 0`, the norm of `(x, t) ↦ exp (-μ t) g x` in

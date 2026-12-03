@@ -301,7 +301,7 @@ theorem norm_heatCauchyPotentialL_le :
 potential of `g` is `g`. -/
 theorem spatialTrace_heatCauchyPotentialL_left [CompleteSpace F] (hb : 0 < b)
     (g : CkHolderSpace 2 α E F) :
-    (heatCauchyPotentialL hb le_rfl g).spatialTrace ⟨0, left_mem_Icc.2 hb.le⟩ = g := by
+    spatialTrace ⟨0, left_mem_Icc.2 hb.le⟩ (heatCauchyPotentialL hb le_rfl g) = g := by
   ext x
   simp
 

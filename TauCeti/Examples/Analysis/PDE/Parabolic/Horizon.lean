@@ -127,7 +127,7 @@ theorem le_of_forall_norm_le_mul_norm_euclideanParabolicOperatorL_add_norm_spati
     (b : ι → HolderSpace α (slab (E := EuclideanSpace ℝ ι) 0 T) ℝ) {C : ℝ}
     (hC : ∀ u : ParabolicC2HolderSpace α (EuclideanSpace ℝ ι) ℝ hT,
       ‖u‖ ≤ C * (‖euclideanParabolicOperatorL hα a b 0 u‖ +
-        ‖u.spatialTrace ⟨0, left_mem_Icc.2 hT.le⟩‖)) :
+        ‖spatialTrace ⟨0, left_mem_Icc.2 hT.le⟩ u‖)) :
     (T : ℝ) ≤ C := by
   -- The map `u = t`, built from main's map of time alone.
   set u : ParabolicC2HolderSpace α (EuclideanSpace ℝ ι) ℝ hT :=
@@ -144,7 +144,7 @@ theorem le_of_forall_norm_le_mul_norm_euclideanParabolicOperatorL_add_norm_spati
     HolderSpace.ext fun p ↦ by
       obtain ⟨x, t, rfl⟩ : ∃ x t, slabMk x t = p := ⟨_, _, slabMk_space_slabTime p⟩
       simp [hx, hxx, ht, HolderSpace.zero_apply]
-  have h0 : u.spatialTrace ⟨0, left_mem_Icc.2 hT.le⟩ = 0 :=
+  have h0 : spatialTrace ⟨0, left_mem_Icc.2 hT.le⟩ u = 0 :=
     CkHolderSpace.ext fun x ↦ by simp [spatialTrace_apply, hu, time_slabMk]
   -- The supremum of `u` is at least its value `T` at time `T`.
   have hTu : (T : ℝ) ≤ ‖u‖ := by
@@ -194,7 +194,7 @@ theorem not_exists_forall_norm_le_mul_norm_euclideanParabolicOperatorL_add_norm_
       (u : ParabolicC2HolderSpace α (EuclideanSpace ℝ ι) ℝ hT),
       ‖u‖ ≤ C * (‖euclideanParabolicOperatorL hα
           (fun i j ↦ HolderSpace.const ((1 : Matrix ι ι ℝ) i j)) 0 0 u‖ +
-        ‖u.spatialTrace ⟨0, left_mem_Icc.2 hT.le⟩‖) := by
+        ‖spatialTrace ⟨0, left_mem_Icc.2 hT.le⟩ u‖) := by
   rintro ⟨C, hC⟩
   -- The horizon `T = |C| + 1` exceeds `C`.
   obtain ⟨T, hTC⟩ : ∃ T : ℝ≥0, (T : ℝ) = |C| + 1 := ⟨⟨|C| + 1, by positivity⟩, rfl⟩

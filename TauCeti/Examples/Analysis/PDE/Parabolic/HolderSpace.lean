@@ -47,9 +47,9 @@ which of their features are load-bearing.
   (`exists_holderSpace_eq_sin`).
 * **The trace map is not injective.** The map `u(x, t) = √t sin ℓ(x)` lies in `C_b^{α,α/2}` on
   `E × [0, T]` for `α ≤ 1`, and its initial trace vanishes
-  (`exists_parabolicCkHolderSpace_eq_sqrt_mul_sin_and_spatialTraceL_eq_zero`); it is not zero when
+  (`exists_parabolicCkHolderSpace_eq_sqrt_mul_sin_and_spatialTrace_eq_zero`); it is not zero when
   `ℓ ≠ 0` and `T > 0`. Already `u = √t` shows that the initial trace map of order zero is not
-  injective (`not_injective_spatialTraceL_zero`).
+  injective (`not_injective_spatialTrace_zero`).
 * **The traces of a plane wave.** The heat flow `u = e^{-t ‖ξ‖²} cos ⟪ξ, x⟫` of a plane wave lies in
   `C_{par,b}^{k+α}` on `E × [0, T]` for every `k`, with initial trace `cos ⟪ξ, ·⟫` and terminal
   trace `e^{-T ‖ξ‖²} cos ⟪ξ, ·⟫`; under the time reversal `R (x, s) = (x, T - s)` the terminal trace
@@ -260,11 +260,11 @@ theorem exists_holderSpace_eq_sin (hα : α ≤ 1) {ℓ : StrongDual ℝ E} (h�
 `ℓ` of norm at most `1` and `T > 0`, the map `u(x, t) = √t sin ℓ(x)` lies in `C_b^{α,α/2}` on
 `E × [0, T]` and has initial trace `0`; it is not zero when `ℓ ≠ 0`. So the initial trace does not
 determine a map of order zero. -/
-theorem exists_parabolicCkHolderSpace_eq_sqrt_mul_sin_and_spatialTraceL_eq_zero (hα : α ≤ 1)
+theorem exists_parabolicCkHolderSpace_eq_sqrt_mul_sin_and_spatialTrace_eq_zero (hα : α ≤ 1)
     {ℓ : StrongDual ℝ E} (hℓ : ‖ℓ‖ ≤ 1) {T : ℝ} (hT : 0 < T) :
     ∃ u : ParabolicCkHolderSpace 0 α E ℝ hT,
       (∀ p, u p = √(p : ParabolicSpaceTime E).time * sin (ℓ (p : ParabolicSpaceTime E).space)) ∧
-        ParabolicCkHolderSpace.spatialTraceL ⟨0, left_mem_Icc.2 hT.le⟩ u = 0 ∧
+        ParabolicCkHolderSpace.spatialTrace ⟨0, left_mem_Icc.2 hT.le⟩ u = 0 ∧
         (ℓ ≠ 0 → u ≠ 0) := by
   obtain ⟨s, hs⟩ := exists_holderSpace_eq_sqrt_time (E := E) hα T
   obtain ⟨g, hg, -⟩ := exists_holderSpace_eq_sin hα hℓ 0 T
@@ -285,8 +285,8 @@ theorem exists_parabolicCkHolderSpace_eq_sqrt_mul_sin_and_spatialTraceL_eq_zero 
 /-- **The initial trace map is not injective.** For `α ≤ 1` and `T > 0`, the initial trace
 `u ↦ u(·, 0)` of the bounded parabolic Hölder maps of order zero on `E × [0, T]` is not
 injective: `u = √t` lies in `C_b^{α,α/2}`, is not zero and has initial trace `0`. -/
-theorem not_injective_spatialTraceL_zero (hα : α ≤ 1) {T : ℝ} (hT : 0 < T) :
-    ¬ Function.Injective (ParabolicCkHolderSpace.spatialTraceL (k := 0) (α := α) (E := E)
+theorem not_injective_spatialTrace_zero (hα : α ≤ 1) {T : ℝ} (hT : 0 < T) :
+    ¬ Function.Injective (ParabolicCkHolderSpace.spatialTrace (k := 0) (α := α) (E := E)
       (F := ℝ) (hab := hT) ⟨0, left_mem_Icc.2 hT.le⟩) := by
   obtain ⟨s, hs⟩ := exists_holderSpace_eq_sqrt_time (E := E) hα T
   intro hinj
@@ -318,10 +318,12 @@ theorem exists_spatialTrace_eq_cos_inner (hα : α ≤ 1) {T : ℝ} (hT : 0 < T)
     ∃ u : ParabolicCkHolderSpace k α E ℝ hT,
       (∀ p, u p = exp (-((p : ParabolicSpaceTime E).time * ‖ξ‖ ^ 2)) *
         cos ⟪ξ, (p : ParabolicSpaceTime E).space⟫) ∧
-      (∀ x, u.spatialTrace ⟨0, left_mem_Icc.2 hT.le⟩ x = cos ⟪ξ, x⟫) ∧
-      (∀ x, u.spatialTrace ⟨T, right_mem_Icc.2 hT.le⟩ x = exp (-(T * ‖ξ‖ ^ 2)) * cos ⟪ξ, x⟫) ∧
-      ∀ x, (ParabolicCkHolderSpace.timeReverseLIE T (sub_self T).symm (sub_zero T).symm
-        u).spatialTrace ⟨T, right_mem_Icc.2 hT.le⟩ x = cos ⟪ξ, x⟫ := by
+      (∀ x, ParabolicCkHolderSpace.spatialTrace ⟨0, left_mem_Icc.2 hT.le⟩ u x = cos ⟪ξ, x⟫) ∧
+      (∀ x, ParabolicCkHolderSpace.spatialTrace ⟨T, right_mem_Icc.2 hT.le⟩ u x =
+        exp (-(T * ‖ξ‖ ^ 2)) * cos ⟪ξ, x⟫) ∧
+      ∀ x, ParabolicCkHolderSpace.spatialTrace ⟨T, right_mem_Icc.2 hT.le⟩
+        (ParabolicCkHolderSpace.timeReverseLIE T (sub_self T).symm (sub_zero T).symm u) x =
+          cos ⟪ξ, x⟫ := by
   obtain ⟨u, hu, -⟩ :=
     ParabolicCkHolderSpace.exists_coe_eq_exp_neg_mul_cos_inner (k := k) hα hT le_rfl ξ
   exact ⟨u, hu, fun x ↦ by simp [hu], fun x ↦ by simp [hu], fun x ↦ by simp [hu]⟩
