@@ -39,6 +39,7 @@ fractions.
 * `TauCeti.den_convergent_goldenRatio`, `TauCeti.num_convergent_goldenRatio`,
   `TauCeti.convergent_goldenRatio`: the convergents of `φ` are `fib (n + 2) / fib (n + 1)`, in
   lowest terms.
+* `TauCeti.convDen_goldenRatio`: the convergent denominators of `φ` are `fib (n + 1)`.
 * `TauCeti.den_convergent_goldenRatio_mul_sub_num`, `TauCeti.goldenRatio_sub_convergent`: the
   exact error of the `n`-th convergent.
 * `TauCeti.den_convergent_goldenRatio_mul_abs`,
@@ -119,6 +120,12 @@ theorem den_convergent_goldenRatio (n : ℕ) : (convergent φ n).den = Nat.fib (
   have h := den_convergent φ n
   rw [dens_of_goldenRatio] at h
   exact_mod_cast h
+
+/-- The convergent denominators `qₙ` of the golden ratio are the Fibonacci numbers
+`fib (n + 1)`. -/
+@[simp]
+theorem convDen_goldenRatio (n : ℕ) : convDen φ n = Nat.fib (n + 1) := by
+  rw [convDen_def, den_convergent_goldenRatio]
 
 /-- The numerator of the `n`-th convergent of the golden ratio is `fib (n + 2)`. -/
 @[simp]

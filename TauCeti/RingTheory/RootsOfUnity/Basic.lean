@@ -71,9 +71,6 @@ Finally, for `n ∣ m` it records the power map from the `m`-th to the `n`-th ro
   order `n` is a primitive `2n`-th root of unity.
 * `IsPrimitiveRoot.sq_eq_neg_one`: a primitive fourth root of unity squares to `-1`.
 * `IsPrimitiveRoot.one_add_add_sq`: a primitive cube root of unity is a root of `1 + X + X²`.
-* `IsPrimitiveRoot.sum_pow_pow_eq` and `IsPrimitiveRoot.sum_prod_pow_pow_eq`: orthogonality of
-  the characters `a ↦ (ζ ^ e) ^ a` of `ℤ ⧸ m`, in one and in several variables, together with
-  `IsPrimitiveRoot.sum_zpow_pow_eq` and `IsPrimitiveRoot.sum_prod_pow_mul_inv_pow_eq` in a field.
 * `HasEnoughRootsOfUnity.of_injective`: a domain receiving an injective homomorphism from a
   commutative monoid with enough `n`-th roots of unity has enough `n`-th roots of unity.
 * `HasEnoughRootsOfUnity.primitiveRoots_nonempty` and
@@ -258,71 +255,6 @@ theorem _root_.IsPrimitiveRoot.one_add_add_sq [NoZeroDivisors R] {ζ : R}
     (hζ : IsPrimitiveRoot ζ 3) : 1 + ζ + ζ ^ 2 = 0 := by
   have h : (ζ - 1) * (1 + ζ + ζ ^ 2) = 0 := by linear_combination hζ.pow_eq_one
   exact (mul_eq_zero.mp h).resolve_left (sub_ne_zero.mpr (hζ.ne_one (by norm_num)))
-
-/-- **Orthogonality of characters.** In a domain, the sum of the powers `(ζ ^ e) ^ a` over `a < m`
-of a primitive `m`-th root of unity `ζ` is `m` if `m` divides `e`, and zero otherwise. -/
-theorem _root_.IsPrimitiveRoot.sum_pow_pow_eq [IsDomain R] {ζ : R} {m : ℕ}
-    (hζ : IsPrimitiveRoot ζ m) (e : ℕ) :
-    ∑ a : Fin m, (ζ ^ e) ^ (a : ℕ) = if m ∣ e then (m : R) else 0 := by
-  rw [Fin.sum_univ_eq_sum_range (fun a ↦ (ζ ^ e) ^ a)]
-  split_ifs with h
-  · simp [(hζ.pow_eq_one_iff_dvd e).mpr h]
-  · have h1 : ζ ^ e - 1 ≠ 0 := sub_ne_zero.mpr fun h' ↦ h ((hζ.pow_eq_one_iff_dvd e).mp h')
-    refine (mul_eq_zero.mp ?_).resolve_left h1
-    rw [mul_geom_sum, ← pow_mul, mul_comm, pow_mul, hζ.pow_eq_one, one_pow, sub_self]
-
-/-- **Orthogonality of characters, for an integral exponent.** In a field, the sum of the powers
-`(ζ ^ e) ^ a` over `a < m` of a primitive `m`-th root of unity `ζ` is `m` if `m` divides the integer
-`e`, and zero otherwise. -/
-theorem _root_.IsPrimitiveRoot.sum_zpow_pow_eq {K : Type*} [Field K] {ζ : K} {m : ℕ}
-    (hζ : IsPrimitiveRoot ζ m) (e : ℤ) :
-    ∑ a : Fin m, (ζ ^ e) ^ (a : ℕ) = if (m : ℤ) ∣ e then (m : K) else 0 := by
-  rcases Nat.eq_zero_or_pos m with rfl | hm
-  · simp
-  have hr : (e % m).toNat = e % m := Int.toNat_of_nonneg (Int.emod_nonneg _ (by omega))
-  -- Reduce the exponent modulo `m`, where `ζ ^ m = 1`.
-  have he : ζ ^ e = ζ ^ (e % m).toNat := by
-    conv_lhs => rw [← Int.mul_ediv_add_emod e m]
-    rw [zpow_add₀ (hζ.ne_zero hm.ne'), zpow_mul, zpow_natCast, hζ.pow_eq_one, one_zpow, one_mul]
-    nth_rw 1 [← hr]
-    rw [zpow_natCast]
-  rw [he, hζ.sum_pow_pow_eq]
-  simp only [← Int.natCast_dvd_natCast, hr, Int.dvd_iff_emod_eq_zero, Int.emod_emod]
-
-/-- **Orthogonality of characters in several variables.** In a domain, the sum of
-`∏ᵢ (ζ ^ eᵢ) ^ jᵢ` over `j ∈ {0, …, m - 1} ^ ι`, for a primitive `m`-th root of unity `ζ`, is the
-product over `i` of `m` if `m` divides `eᵢ`, and zero otherwise. -/
-theorem _root_.IsPrimitiveRoot.sum_prod_pow_pow_eq [IsDomain R] {ι : Type*} [Fintype ι]
-    [DecidableEq ι] {ζ : R} {m : ℕ} (hζ : IsPrimitiveRoot ζ m) (e : ι → ℕ) :
-    ∑ j : ι → Fin m, ∏ i, (ζ ^ e i) ^ (j i : ℕ) = ∏ i, if m ∣ e i then (m : R) else 0 := by
-  simp only [← hζ.sum_pow_pow_eq, Fintype.prod_sum]
-
-/-- **Orthogonality of characters on `{0, …, m - 1} ^ ι`.** In a field, for a primitive `m`-th root
-of unity `ζ` and multi-indices `α, β : ι → ℕ` with all entries strictly less than `m`, summing
-`∏ i, (ζ ^ β i * (ζ⁻¹) ^ α i) ^ (j i : ℕ)` over `j : ι → Fin m` equals `m ^ card ι` when `β = α`
-and `0` otherwise. -/
-theorem _root_.IsPrimitiveRoot.sum_prod_pow_mul_inv_pow_eq {K : Type*} [Field K] {ι : Type*}
-    [Fintype ι] [DecidableEq ι] {ζ : K} {m : ℕ} (hζ : IsPrimitiveRoot ζ m) {α β : ι → ℕ}
-    (hα : ∀ i, α i < m) (hβ : ∀ i, β i < m) :
-    ∑ j : ι → Fin m, ∏ i, (ζ ^ β i * (ζ⁻¹) ^ α i) ^ (j i : ℕ) =
-      if β = α then (m : K) ^ Fintype.card ι else 0 := by
-  rcases eq_or_ne m 0 with rfl | hm0
-  · rcases isEmpty_or_nonempty ι with hι | ⟨⟨i⟩⟩
-    · simp [Subsingleton.elim β α]
-    · exact absurd (hα i) (Nat.not_lt_zero _)
-  have hζ0 : ζ ≠ 0 := hζ.ne_zero hm0
-  have hpow (i : ι) : ζ ^ β i * (ζ⁻¹) ^ α i = ζ ^ ((β i : ℤ) - α i) := by
-    rw [zpow_sub₀ hζ0, zpow_natCast, zpow_natCast, div_eq_mul_inv, inv_pow]
-  simp_rw [hpow]
-  rw [← Fintype.prod_sum (fun i (t : Fin m) ↦ (ζ ^ ((β i : ℤ) - α i)) ^ (t : ℕ))]
-  simp_rw [hζ.sum_zpow_pow_eq]
-  have hdvd (i : ι) : ((m : ℤ) ∣ (β i : ℤ) - α i) ↔ β i = α i :=
-    ⟨fun h ↦ (Nat.modEq_iff_dvd.2 h).symm.eq_of_lt_of_lt (hβ i) (hα i), fun h ↦ by simp [h]⟩
-  simp_rw [hdvd]
-  split_ifs with hβα
-  · simp [hβα]
-  · obtain ⟨i, hi⟩ := Function.ne_iff.1 hβα
-    exact Finset.prod_eq_zero (Finset.mem_univ i) (by simp [hi])
 
 /-- A domain receiving an injective monoid homomorphism from a commutative monoid with enough
 `n`-th roots of unity has enough `n`-th roots of unity: the image of a primitive root is primitive,
