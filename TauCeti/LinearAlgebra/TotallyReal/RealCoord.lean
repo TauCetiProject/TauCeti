@@ -169,33 +169,25 @@ theorem realCoordMul_realify (W U : Matrix n n ℂ) : realCoordMul W.realify U =
 
 variable [DecidableEq n]
 
-/-- The image under `Matrix.realCoordMul P U` of a real vector `x` is the image of `U x` under
-`Matrix.realCoordLin P`. -/
-theorem toLp_realCoordMul_mulVec_ofReal (P : Matrix (n ⊕ n) (n ⊕ n) ℝ) (U : Matrix n n ℂ)
-    (x : n → ℝ) :
-    WithLp.toLp 2 (realCoordMul P U *ᵥ fun k ↦ (x k : ℂ)) =
-      realCoordLin P (WithLp.toLp 2 (U *ᵥ fun k ↦ (x k : ℂ))) := by
-  rw [realCoordLin_apply, WithLp.ofLp_toLp]
-  congr 1
-  -- Both sides are the real-linear map `L` applied to the combination `∑ j, x j • Uⱼ` of the
-  -- columns `Uⱼ` of `U`.
-  let L : (n → ℂ) →ₗ[ℝ] (n → ℂ) := (complexToRealPi n).symm.toLinearMap ∘ₗ P.mulVecLin ∘ₗ
-    (complexToRealPi n).toLinearMap
-  have hU : (U *ᵥ fun k ↦ (x k : ℂ)) = ∑ j, x j • Uᵀ j := by
-    ext k
-    simp [mulVec, dotProduct, mul_comm]
-  have hL (v : n → ℂ) : (complexToRealPi n).symm (P *ᵥ complexToRealPi n v) = L v := (rfl)
-  rw [hL, hU, map_sum]
-  ext i
-  simp only [mulVec, dotProduct, realCoordMul_apply, map_smul, Finset.sum_apply, Pi.smul_apply]
-  exact Finset.sum_congr rfl fun j _ ↦ by simp [L, Complex.real_smul, mul_comm, mul_add]
-
 /-- The columns of `Matrix.realCoordMul P U` are the columns of `U` moved by
 `Matrix.realCoordLin P`. -/
 theorem toLp_transpose_realCoordMul (P : Matrix (n ⊕ n) (n ⊕ n) ℝ) (U : Matrix n n ℂ) (j : n) :
     WithLp.toLp 2 ((realCoordMul P U)ᵀ j) = realCoordLin P (WithLp.toLp 2 (Uᵀ j)) := by
   rw [realCoordLin_apply, WithLp.ofLp_toLp, ← complexToRealPi_transpose_realCoordMul,
     ContinuousLinearEquiv.symm_apply_apply]
+
+/-- The image under `Matrix.realCoordMul P U` of a real vector `x` is the image of `U x` under
+`Matrix.realCoordLin P`. -/
+theorem toLp_realCoordMul_mulVec_ofReal (P : Matrix (n ⊕ n) (n ⊕ n) ℝ) (U : Matrix n n ℂ)
+    (x : n → ℝ) :
+    WithLp.toLp 2 (realCoordMul P U *ᵥ fun k ↦ (x k : ℂ)) =
+      realCoordLin P (WithLp.toLp 2 (U *ᵥ fun k ↦ (x k : ℂ))) := by
+  -- Both sides are the real combination `∑ j, x j • _` of the moved columns.
+  have hcols (V : Matrix n n ℂ) : (V *ᵥ fun k ↦ (x k : ℂ)) = ∑ j, x j • Vᵀ j := by
+    ext k
+    simp [mulVec, dotProduct, mul_comm]
+  rw [hcols, hcols, WithLp.toLp_sum, WithLp.toLp_sum, map_sum]
+  simp only [WithLp.toLp_smul, map_smul, toLp_transpose_realCoordMul]
 
 /-- `Matrix.realCoordMul P U` frames the image of `U ℝⁿ` under `Matrix.realCoordLin P`. -/
 theorem realImage_realCoordMul (P : Matrix (n ⊕ n) (n ⊕ n) ℝ)
