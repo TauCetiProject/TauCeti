@@ -49,7 +49,7 @@ theta functions (`TauCeti.AppellHumbertData.thetaSpace`) at the torsion points o
 * `TauCeti.AppellHumbertData.thetaNorm_pos`: on a full lattice, a nonzero continuous function has
   positive theta norm.
 * `TauCeti.AppellHumbertData.HasGoodReduction.nsmul_pow`: good reduction passes from `D` to
-  `r ^ j • D`.
+  `r ^ j • D`; the case `j = 1` is `TauCeti.AppellHumbertData.HasGoodReduction.nsmul_level`.
 * `TauCeti.AppellHumbertData.HasShiftBound.of_hasPositiveRiemannForm_sub`: a shift bound on
   `D.thetaSpace` passes to any degree `B'` such that `D.form - B'` has positive Riemann form.
 * `TauCeti.AppellHumbertData.mul_le_iSup_of_hasShiftBound`: with constant `1` at `y - x - w`,
@@ -364,6 +364,11 @@ theorem HasGoodReduction.nsmul_pow {D : AppellHumbertData L} {r : ℕ}
   exact
     { h_amp, hG with
       exists_val_eq_one_nsmul_mem := ⟨N * r ^ j, by simp [hN_val, hG.val_level_eq_one], h_dual⟩ }
+
+/-- Good reduction passes from `D` to `r • D`, with the same valuation `v` and level `r`. -/
+theorem HasGoodReduction.nsmul_level {D : AppellHumbertData L} {r : ℕ}
+    (hG : D.HasGoodReduction v r) : (r • D).HasGoodReduction v r := by
+  simpa using hG.nsmul_pow 1
 
 /-- A fixed-point doubling argument for `HasShiftBound`: if some constant `D₀` serves every
 `(B i, w i)`, and whenever `D` serves every `(B i, w i)` the constant `D * C` serves every
