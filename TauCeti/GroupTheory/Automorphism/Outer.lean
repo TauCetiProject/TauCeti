@@ -131,7 +131,7 @@ theorem mk_conj (g : G) : ((MulAut.conj g : MulAut G) : OuterAut G) = 1 :=
 
 /-- The outer automorphism group of a trivial group is trivial. -/
 instance instSubsingleton [Subsingleton G] : Subsingleton (OuterAut G) :=
-  have : Subsingleton (MulAut G) := ⟨fun _ _ ↦ MulEquiv.ext fun _ ↦ Subsingleton.elim _ _⟩
+  have : Subsingleton (MulAut G) := DFunLike.subsingleton_cod
   QuotientGroup.mk_surjective.subsingleton
 
 /-- The outer class of an automorphism is trivial exactly when the automorphism is inner. -/

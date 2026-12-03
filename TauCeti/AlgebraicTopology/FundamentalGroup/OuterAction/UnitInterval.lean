@@ -39,8 +39,7 @@ theorem not_injective_mappingClassOuterAction_comp_toMappingClassGroupFull_unitI
     ¬ Function.Injective
       ((mappingClassOuterAction x).comp (AmbientMappingClassGroup.toMappingClassGroupFull I)) := by
   intro h
-  have : Subsingleton (AmbientMappingClassGroup I) := ⟨fun a b ↦ h <| by
-    simp only [MonoidHom.comp_apply, mappingClassOuterAction_eq_one]⟩
+  have := h.subsingleton
   have := natCard_ambientMappingClassGroup_unitInterval
   rw [Nat.card_unique] at this
   exact absurd this (by decide)
