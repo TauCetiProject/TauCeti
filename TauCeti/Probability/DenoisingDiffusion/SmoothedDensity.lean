@@ -413,10 +413,8 @@ theorem smoothedDensity_multivariateGaussian (m : EuclideanSpace ℝ ι) {S : Ma
         (Matrix.PosSemidef.one.smul (sq_nonneg s)), add_zero,
       multivariateGaussian_eq_withDensity hS', multivariateGaussianPDF_def]
   -- Both densities are continuous, so their almost everywhere equality is equality.
-  have hcont : Continuous (multivariateGaussianPDFReal m (S + s ^ 2 • 1)) :=
-    continuous_iff_continuousAt.2 fun y ↦
-      (hasGradientAt_multivariateGaussianPDFReal hS'.isHermitian m y).differentiableAt.continuousAt
-  refine ((contDiff_smoothedDensity hs).continuous.ae_eq_iff_eq volume hcont).1 ?_
+  refine ((contDiff_smoothedDensity hs).continuous.ae_eq_iff_eq volume
+    (continuous_multivariateGaussianPDFReal _ _)).1 ?_
   filter_upwards [(withDensity_eq_iff_of_sigmaFinite (by fun_prop) (by fun_prop)).1 hlaw]
     with y hy
   exact (ENNReal.ofReal_eq_ofReal_iff (smoothedDensity_nonneg _ _ _ _)

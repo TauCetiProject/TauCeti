@@ -206,23 +206,44 @@ theorem hasGradientAt_multivariateGaussianPDFReal (hS : S.IsHermitian)
   have hT : (T : EuclideanSpace ℝ ι →ₗ[ℝ] EuclideanSpace ℝ ι).IsSymmetric := by
     rw [Matrix.coe_toEuclideanCLM_eq_toEuclideanLin, Matrix.isSymmetric_toEuclideanLin_iff]
     exact hS.inv
+  set C := (2 * π) ^ (-(Fintype.card ι : ℝ) / 2) * S.det ^ (-(1 : ℝ) / 2)
   -- The density is `C exp(-q / 2)` for the quadratic form `q(x) = ⟪T (x - m), x - m⟫`.
+  have hφ : multivariateGaussianPDFReal m S = fun x ↦ C * exp (-1 / 2 * ⟪T (x - m), x - m⟫) := by
+    funext x
+    -- `T` is `S⁻¹.toEuclideanLin` by definition (`Matrix.coe_toEuclideanCLM_eq_toEuclideanLin`)
+    change C * exp (-⟪x - m, T (x - m)⟫ / 2) = _
+    rw [real_inner_comm]
+    congr 2
+    ring
   have hq := (hT.hasGradientAt_inner_apply_self (y - m)).hasFDerivAt.comp y
     ((hasFDerivAt_id y).sub_const m)
-  have h := ((hq.const_mul (-1 / 2 : ℝ)).exp).const_mul
-    ((2 * π) ^ (-(Fintype.card ι : ℝ) / 2) * S.det ^ (-(1 : ℝ) / 2))
-  rw [hasGradientAt_iff_hasFDerivAt]
-  convert h using 1
-  · funext x
-    simp only [multivariateGaussianPDFReal_def, Function.comp_apply, id_eq, T,
-      Matrix.toEuclideanCLM_apply]
-    rw [real_inner_comm]
-    ring_nf
-  · ext v
-    simp only [multivariateGaussianPDFReal_def, map_sub, neg_smul, map_neg, map_smul, neg_apply,
-      smul_apply, sub_apply, InnerProductSpace.toDual_apply_apply, real_inner_comm, smul_eq_mul,
-      Matrix.toEuclideanCLM_apply, id_eq, Function.comp_apply, ContinuousLinearMap.comp_id, T]
-    ring_nf
+  have h := ((hq.const_mul (-1 / 2 : ℝ)).exp).const_mul C
+  rw [hasGradientAt_iff_hasFDerivAt, hφ, show S⁻¹.toEuclideanLin (y - m) = T (y - m) from rfl]
+  refine h.congr_fderiv ?_
+  ext v
+  simp only [Function.comp_apply, id_eq, neg_smul, map_neg, map_smul, smul_apply, neg_apply,
+    InnerProductSpace.toDual_apply_apply, ContinuousLinearMap.comp_id, smul_eq_mul]
+  ring
+
+/-- The density expression `multivariateGaussianPDFReal m S` is differentiable at every
+covariance parameter `S`. -/
+@[fun_prop]
+theorem differentiable_multivariateGaussianPDFReal (m : EuclideanSpace ℝ ι) (S : Matrix ι ι ℝ) :
+    Differentiable ℝ (multivariateGaussianPDFReal m S) := by
+  have hx : Differentiable ℝ fun x : EuclideanSpace ℝ ι ↦ x - m := differentiable_id.sub_const m
+  have hT : Differentiable ℝ fun x : EuclideanSpace ℝ ι ↦ S⁻¹.toEuclideanLin x :=
+    (Matrix.toEuclideanCLM (n := ι) (𝕜 := ℝ) S⁻¹).differentiable
+  have hq : Differentiable ℝ fun x ↦ ⟪x - m, S⁻¹.toEuclideanLin (x - m)⟫ :=
+    hx.inner ℝ (hT.comp hx)
+  rw [multivariateGaussianPDFReal_def]
+  fun_prop
+
+/-- The density expression `multivariateGaussianPDFReal m S` is continuous at every covariance
+parameter `S`. -/
+@[fun_prop]
+theorem continuous_multivariateGaussianPDFReal (m : EuclideanSpace ℝ ι) (S : Matrix ι ι ℝ) :
+    Continuous (multivariateGaussianPDFReal m S) :=
+  (differentiable_multivariateGaussianPDFReal m S).continuous
 
 /-- **The score of a nondegenerate Gaussian law.** For a positive definite `S`, the logarithm of
 the density of `N(m, S)` has gradient `-S⁻¹ (y - m)` at `y`. -/
