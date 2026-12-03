@@ -67,6 +67,7 @@ variable [LT ι] [DecidableLT ι] [AddMonoid R] [StarAddMonoid R]
 
 /-- The conjugate transpose of the strictly lower triangular part of `A` is the strictly upper
 triangular part of `Aᴴ`. -/
+@[simp]
 theorem conjTranspose_strictLowerPart (A : Matrix ι ι R) :
     (strictLowerPart A)ᴴ = strictUpperPart Aᴴ := by
   ext i j
@@ -75,6 +76,7 @@ theorem conjTranspose_strictLowerPart (A : Matrix ι ι R) :
 
 /-- The conjugate transpose of the strictly upper triangular part of `A` is the strictly lower
 triangular part of `Aᴴ`. -/
+@[simp]
 theorem conjTranspose_strictUpperPart (A : Matrix ι ι R) :
     (strictUpperPart A)ᴴ = strictLowerPart Aᴴ := by
   ext i j
