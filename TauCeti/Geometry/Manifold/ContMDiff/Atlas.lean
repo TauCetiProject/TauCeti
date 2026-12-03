@@ -9,6 +9,7 @@ public import Mathlib.Geometry.Manifold.ContMDiff.Atlas
 public import Mathlib.Geometry.Manifold.ContMDiff.Constructions
 public import Mathlib.Geometry.Manifold.ContMDiff.NormedSpace
 public import TauCeti.Geometry.Manifold.ExtChartAt
+public import TauCeti.Geometry.Manifold.ExtChartAt.ExtendTrans
 public import TauCeti.Geometry.Manifold.ContMDiff.Subtype
 public import Mathlib.Geometry.Manifold.Diffeomorph
 import Mathlib.Geometry.Manifold.ContMDiff.Basic
@@ -48,8 +49,6 @@ the target of `c.extend I`, and its inverse is `C^n` on the target of `c.extendT
 * `TauCeti.extChartAtDiffeomorph`: on a boundaryless model, the extended chart at a point as a
   native `C^n` diffeomorphism from `TauCeti.chartSourceOpens` onto `TauCeti.extChartTargetOpens`,
   the open target of the chart in the model vector space.
-* `OpenPartialHomeomorph.extendTrans_target'` and `OpenPartialHomeomorph.coe_symm_extendTrans`:
-  the target and the inverse of `c.extendTrans I Ψ`, read through the extended chart `c.extend I`.
 * `OpenPartialHomeomorph.contMDiffOn_extendTrans`, `OpenPartialHomeomorph.contMDiffAt_extendTrans`
   and `OpenPartialHomeomorph.contMDiffOn_extendTrans_symm`,
   `OpenPartialHomeomorph.contMDiffAt_extendTrans_symm`: `C^n` regularity of a maximal-atlas chart
@@ -264,20 +263,6 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
   [NormedAddCommGroup F] [NormedSpace 𝕜 F] [TopologicalSpace H]
   {I : ModelWithCorners 𝕜 E H} [I.Boundaryless] [TopologicalSpace M] [ChartedSpace H M]
   {n : ℕ∞ω}
-
-omit [NormedSpace 𝕜 F] [ChartedSpace H M] in
-/-- The target of `c.extendTrans I Ψ` is the target of the extended chart `c.extend I`, moved
-by `Ψ`. -/
-theorem extendTrans_target' (c : OpenPartialHomeomorph M H) (Ψ : E ≃ₜ F) :
-    (c.extendTrans I Ψ).target = Ψ.symm ⁻¹' (c.extend I).target := by
-  rw [extendTrans_target, c.extend_target, I.range_eq_univ, Set.inter_univ]
-
-omit [NormedSpace 𝕜 F] [ChartedSpace H M] in
-/-- The inverse of `c.extendTrans I Ψ` is the inverse of `Ψ`, then that of the extended chart
-`c.extend I`. -/
-theorem coe_symm_extendTrans (c : OpenPartialHomeomorph M H) (Ψ : E ≃ₜ F) :
-    ⇑(c.extendTrans I Ψ).symm = (c.extend I).symm ∘ Ψ.symm :=
-  funext fun _ ↦ by simp
 
 /-- A chart `c` of the maximal `C^n` atlas, read in `E` and moved to `F` by a homeomorphism `Ψ`
 that is `C^n` on the target of `c.extend I`, is `C^n` on its source. -/
