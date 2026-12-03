@@ -110,8 +110,7 @@ theorem isContinuous_iff_continuous_charCoeff [ContinuousNeg A]
   · rcases le_or_gt i d with hi | hi
     · -- `Λᵢ(g) = (-1)ⁱ` times the coefficient of `X^(d - i)` in `χ(g, X)`.
       refine (hsign (h (d - i)) i).congr fun g ↦ ?_
-      rw [coeff_charpoly, ite_eq_left (Nat.sub_le d i), Nat.sub_sub_self hi, ← mul_assoc,
-        ← mul_pow, neg_one_mul, neg_neg, one_pow, one_mul]
+      simp [coeff_charpoly, Nat.sub_sub_self hi, ← mul_assoc, ← mul_pow]
     · exact continuous_const.congr fun g ↦ (D.charCoeff_eq_zero hi _).symm
   · simp only [coeff_charpoly]
     split_ifs
