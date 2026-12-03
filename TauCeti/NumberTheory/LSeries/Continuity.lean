@@ -26,6 +26,8 @@ boundary line of that half-plane, which is exactly the situation in the Wiener--
   `{z | s.re ≤ z.re}` whenever `LSeriesSummable a s`.
 * `LSeriesSummable.norm_LSeries_le`: on the same closed half-plane, `‖LSeries a z‖` is at most
   `∑' n, ‖LSeries.term a s n‖`.
+* `LSeriesSummable.isBounded_image`: the image of the same closed half-plane under
+  `LSeries a` is bounded.
 * `TauCeti.LSeries.continuous_vertical`: `fun t : ℝ ↦ LSeries a (s + t * I)` is continuous, with no
   summability hypothesis (when `LSeriesSummable a s` fails the function is identically `0`).
 * `TauCeti.LSeries.continuous_term_vertical`: `fun t : ℝ ↦ LSeries.term a (s + t * I) n` is
@@ -58,6 +60,14 @@ theorem norm_LSeries_le (hs : LSeriesSummable a s) {z : ℂ} (hz : s.re ≤ z.re
   have hz' : LSeriesSummable a z := hs.of_re_le_re hz
   exact (norm_tsum_le_tsum_norm hz'.norm).trans
     (hz'.norm.tsum_le_tsum (fun n ↦ LSeries.norm_term_le_of_re_le_re a hz n) hs.norm)
+
+/-- A summable Dirichlet series is bounded on the closed half-plane to the right of a point of
+summability. -/
+theorem isBounded_image (hs : LSeriesSummable a s) :
+    Bornology.IsBounded (Set.image (LSeries a) {z : ℂ | s.re ≤ z.re}) := by
+  refine isBounded_iff_forall_norm_le.mpr ⟨∑' n, ‖LSeries.term a s n‖, ?_⟩
+  rintro _ ⟨z, hz, rfl⟩
+  exact hs.norm_LSeries_le hz
 
 /-- Approaching a real point of summability `σ` along the real half-line `[σ, ∞)`, the values of
 a Dirichlet series converge to its value at `σ`. -/

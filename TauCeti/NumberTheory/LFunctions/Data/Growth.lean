@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.LFunctions.Data.Comparison
 public import TauCeti.NumberTheory.LSeries.CoefficientGrowth
+import TauCeti.NumberTheory.LSeries.Continuity
 
 /-!
 # Average coefficient growth of analytic L-function cards
@@ -17,7 +18,9 @@ not cancellation of coefficient sums or a pointwise Ramanujan bound. It is
 independent of the coefficient at zero and is equivalent to the abscissa of
 absolute convergence being at most one. Thus it supplies absolute convergence
 on the half-plane used by `HasDirichletAgreement`, without imposing any
-continuation or functional equation.
+continuation or functional equation. `HasAverageCoefficientGrowth.isBounded_image_LSeries`
+uses this convergence to bound the series uniformly on each closed half-plane `Re s ≥ 1 + δ`
+with `δ > 0`.
 
 Duality and `EqOffZero` preserve this predicate. Uniformly bounded positive-index
 coefficients provide a sufficient criterion, as for zeta and Dirichlet characters.
@@ -54,6 +57,15 @@ theorem HasAverageCoefficientGrowth.LSeriesSummable (h : d.HasAverageCoefficient
     {s : ℂ} (hs : 1 < s.re) : LSeriesSummable d.coeff s :=
   LSeriesSummable_of_abscissaOfAbsConv_lt_re
     ((hasAverageCoefficientGrowth_iff_abscissaOfAbsConv_le.mp h).trans_lt (by exact_mod_cast hs))
+
+/-- Average coefficient growth bounds `LSeries d.coeff` uniformly on the closed half-plane
+`Re s ≥ 1 + δ` for every `δ > 0`. -/
+theorem HasAverageCoefficientGrowth.isBounded_image_LSeries (h : d.HasAverageCoefficientGrowth)
+    {δ : ℝ} (hδ : 0 < δ) :
+    Bornology.IsBounded (Set.image (LSeries d.coeff) {s : ℂ | 1 + δ ≤ s.re}) := by
+  have hσ : _root_.LSeriesSummable d.coeff ((1 + δ : ℝ) : ℂ) :=
+    h.LSeriesSummable (by simpa only [Complex.ofReal_re] using (lt_add_of_pos_right 1 hδ))
+  simpa only [Complex.ofReal_re] using hσ.isBounded_image
 
 /-- Coefficient growth is unchanged by conjugating the card. -/
 theorem HasAverageCoefficientGrowth.dual (h : d.HasAverageCoefficientGrowth) :
