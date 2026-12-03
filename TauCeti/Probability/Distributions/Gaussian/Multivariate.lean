@@ -28,8 +28,9 @@ linear maps and characterizes independence of complementary coordinate blocks.
 * `TauCeti.Probability.covMatrix_multivariateGaussian` recovers the covariance parameter of a
   multivariate
   Gaussian law.
-* `TauCeti.Probability.integral_norm_sub_sq_multivariateGaussian`: `E‖X - m‖² = tr S` for a
-  positive-semidefinite covariance parameter `S`.
+* `TauCeti.Probability.integral_norm_sub_sq_multivariateGaussian` and
+  `TauCeti.Probability.lintegral_ofReal_norm_sub_sq_multivariateGaussian`: `E‖X - m‖² = tr S` for
+  a positive-semidefinite covariance parameter `S`, as a Bochner and as a lower Lebesgue integral.
 * `TauCeti.Probability.integrable_sub_mul_apply_of_memLp`: under a Gaussian law, a shifted
   coordinate `x i - θ i`, for any `θ`, times a coordinate of an `L²` vector field is integrable.
 * `TauCeti.Probability.eq_multivariateGaussian_covMatrix` writes every Gaussian measure on a
@@ -93,6 +94,17 @@ theorem integral_norm_sub_sq_multivariateGaussian [Fintype ι] [DecidableEq ι] 
   rw [TauCeti.integral_norm_sub_sq_eq_norm_integral_sub_sq_add_trace_covMatrix _
     IsGaussian.memLp_two_id m, integral_id_multivariateGaussian,
     covMatrix_multivariateGaussian m hS, sub_self, norm_zero, zero_pow two_ne_zero, zero_add]
+
+/-- The mean squared distance of a multivariate Gaussian law from its mean, as a lower Lebesgue
+integral: `E‖X - m‖² = tr S` for a positive-semidefinite covariance parameter `S`. -/
+theorem lintegral_ofReal_norm_sub_sq_multivariateGaussian [Fintype ι] [DecidableEq ι]
+    {S : Matrix ι ι ℝ} (hS : S.PosSemidef) (m : EuclideanSpace ℝ ι) :
+    ∫⁻ x, ENNReal.ofReal (‖x - m‖ ^ 2) ∂multivariateGaussian m S = ENNReal.ofReal S.trace := by
+  have hint : Integrable (fun x ↦ ‖x - m‖ ^ 2) (multivariateGaussian m S) :=
+    (memLp_two_iff_integrable_sq_norm (by fun_prop)).1
+      (IsGaussian.memLp_two_id.sub (memLp_const m))
+  rw [← ofReal_integral_eq_lintegral_ofReal hint (.of_forall fun _ ↦ by positivity),
+    integral_norm_sub_sq_multivariateGaussian hS]
 
 /-- Under a Gaussian law on `EuclideanSpace ℝ ι`, the product of a shifted coordinate
 `x i - θ i`, for any `θ`, with the coordinate `g x i` of an `L²` vector field `g` is

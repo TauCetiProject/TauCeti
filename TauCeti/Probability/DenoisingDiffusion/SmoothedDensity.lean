@@ -13,6 +13,7 @@ public import TauCeti.Probability.Distributions.Gaussian.HeatKernel
 
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
 import TauCeti.Analysis.PDE.HeatKernel.Bounds
+import TauCeti.LinearAlgebra.Matrix.PosSemidef
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import TauCeti.MeasureTheory.Group.Convolution.Translation
 import TauCeti.Probability.Distributions.Gaussian.Affine
@@ -402,8 +403,7 @@ theorem smoothedDensity_multivariateGaussian (m : EuclideanSpace ℝ ι) {S : Ma
     (hS : S.PosSemidef) (hs : s ≠ 0) :
     smoothedDensity (multivariateGaussian m S) 1 s =
       multivariateGaussianPDFReal m (S + s ^ 2 • 1) := by
-  have hS' : (S + s ^ 2 • 1).PosDef :=
-    Matrix.PosDef.posSemidef_add hS (Matrix.PosDef.one.smul (by positivity))
+  have hS' : (S + s ^ 2 • 1).PosDef := hS.posDef_add_smul_one (by positivity)
   have hlaw : (volume.withDensity fun y ↦
       ENNReal.ofReal (smoothedDensity (multivariateGaussian m S) 1 s y)) =
         volume.withDensity fun y ↦
@@ -429,6 +429,6 @@ theorem noisyScore_multivariateGaussian (m : EuclideanSpace ℝ ι) {S : Matrix 
     noisyScore (multivariateGaussian m S) 1 s y = -(S + s ^ 2 • 1)⁻¹.toEuclideanLin (y - m) := by
   rw [noisyScore_apply, smoothedDensity_multivariateGaussian m hS hs]
   exact (hasGradientAt_log_multivariateGaussianPDFReal
-    (Matrix.PosDef.posSemidef_add hS (Matrix.PosDef.one.smul (by positivity))) m y).gradient
+    (hS.posDef_add_smul_one (by positivity)) m y).gradient
 
 end TauCeti.Probability

@@ -8,7 +8,7 @@ module
 public import TauCeti.InformationTheory.FisherInformation.Basic
 public import TauCeti.Probability.DenoisingDiffusion.SmoothedDensity
 
-import Mathlib.Probability.Distributions.Gaussian.Fernique
+import TauCeti.LinearAlgebra.Matrix.PosSemidef
 import TauCeti.Probability.Distributions.Gaussian.Affine
 import TauCeti.Probability.Distributions.Gaussian.Multivariate
 import TauCeti.Probability.Distributions.Gaussian.Sum.Multivariate
@@ -83,38 +83,6 @@ theorem locationFisherInformation_smoothedDensity_eq_lintegral_conv [IsFiniteMea
     bind_multivariateGaussian_eq_withDensity_smoothedDensity hs,
     conv_multivariateGaussian_eq_withDensity_smoothedDensity hs]
 
-/-- **The Fisher information of a Gaussian observation of a point.** For `μ₀ = δ_{x₀}` the
-observation `c • x₀ + s • Z` has law `N(c • x₀, s² • 1)`, and its Fisher information is `n / s²`,
-with `n` the dimension. -/
-theorem locationFisherInformation_smoothedDensity_dirac (x₀ : EuclideanSpace ℝ ι) (c : ℝ)
-    (hs : s ≠ 0) :
-    locationFisherInformation (smoothedDensity (Measure.dirac x₀) c s) =
-      ENNReal.ofReal (Fintype.card ι / s ^ 2) := by
-  have hs2 : 0 < s ^ 2 := by positivity
-  have hlaw : (volume.withDensity fun y ↦
-      ENNReal.ofReal (smoothedDensity (Measure.dirac x₀) c s y)) =
-        multivariateGaussian (c • x₀) (s ^ 2 • 1) := by
-    simp_rw [smoothedDensity_dirac]
-    exact (multivariateGaussian_smul_one_eq_withDensity_sub hs2 _).symm
-  have hscore (y : EuclideanSpace ℝ ι) :
-      ‖∇ (fun y ↦ Real.log (smoothedDensity (Measure.dirac x₀) c s y)) y‖ₑ ^ 2 =
-        ENNReal.ofReal ((s ^ 2)⁻¹ ^ 2 * ‖y - c • x₀‖ ^ 2) := by
-    rw [← noisyScore_apply, noisyScore_dirac x₀ hs, ← ofReal_norm,
-      ← ENNReal.ofReal_pow (norm_nonneg _), norm_smul, norm_neg, norm_inv,
-      Real.norm_of_nonneg hs2.le, mul_pow]
-  have hint : Integrable (fun y ↦ (s ^ 2)⁻¹ ^ 2 * ‖y - c • x₀‖ ^ 2)
-      (multivariateGaussian (c • x₀) (s ^ 2 • 1)) :=
-    ((memLp_two_iff_integrable_sq_norm (by fun_prop)).1
-      (IsGaussian.memLp_two_id.sub (memLp_const (c • x₀)))).const_mul _
-  rw [locationFisherInformation_eq_lintegral_gradient_log
-      ((contDiff_smoothedDensity hs).differentiable (by simp)), hlaw]
-  simp_rw [hscore]
-  rw [← ofReal_integral_eq_lintegral_ofReal hint (.of_forall fun _ ↦ by positivity),
-    integral_const_mul, integral_norm_sub_sq_multivariateGaussian
-      (Matrix.PosSemidef.one.smul hs2.le), Matrix.trace_smul, Matrix.trace_one, smul_eq_mul]
-  congr 1
-  field_simp
-
 /-- **The Fisher information of a smoothed Gaussian law.** For `X ∼ N(m, S)` with `S` positive
 semidefinite and `s ≠ 0`, the observation `X + s • Z` has law `N(m, S + s² • 1)` and Fisher
 information `trace (S + s² • 1)⁻¹`. -/
@@ -123,7 +91,7 @@ theorem locationFisherInformation_smoothedDensity_multivariateGaussian (m : Eucl
     locationFisherInformation (smoothedDensity (multivariateGaussian m S) 1 s) =
       ENNReal.ofReal (S + s ^ 2 • 1)⁻¹.trace := by
   set S' := S + s ^ 2 • 1
-  have hS' : S'.PosDef := Matrix.PosDef.posSemidef_add hS (Matrix.PosDef.one.smul (by positivity))
+  have hS' : S'.PosDef := hS.posDef_add_smul_one (by positivity)
   set A := S'⁻¹
   have hA : A.transpose = A := by
     rw [Matrix.transpose_nonsing_inv, ← Matrix.conjTranspose_eq_transpose_of_trivial,
@@ -140,15 +108,30 @@ theorem locationFisherInformation_smoothedDensity_multivariateGaussian (m : Eucl
     rw [← hmap, lintegral_map (by fun_prop) hL]
     simp only [map_sub, sub_zero, ← sub_eq_add_neg, ← ofReal_norm,
       ENNReal.ofReal_pow (norm_nonneg _)]
-  have hint : Integrable (fun z ↦ ‖z - 0‖ ^ 2) (multivariateGaussian (0 : EuclideanSpace ℝ ι) A) :=
-    (memLp_two_iff_integrable_sq_norm (by fun_prop)).1
-      (IsGaussian.memLp_two_id.sub (memLp_const 0))
   rw [locationFisherInformation_smoothedDensity_eq_lintegral_conv hs,
     multivariateGaussian_conv_multivariateGaussian _ _ hS
       (Matrix.PosSemidef.one.smul (sq_nonneg s)), add_zero]
   simp_rw [noisyScore_multivariateGaussian m hS hs, eNorm_neg]
-  rw [hscore, ← ofReal_integral_eq_lintegral_ofReal hint (.of_forall fun _ ↦ by positivity),
-    integral_norm_sub_sq_multivariateGaussian hS'.inv.posSemidef]
+  rw [hscore, lintegral_ofReal_norm_sub_sq_multivariateGaussian hS'.inv.posSemidef]
+
+/-- **The Fisher information of a Gaussian observation of a point.** For `μ₀ = δ_{x₀}` the
+observation `c • x₀ + s • Z` has law `N(c • x₀, s² • 1)`, and its Fisher information is `n / s²`,
+with `n` the dimension. This is the case `S = 0` of
+`TauCeti.locationFisherInformation_smoothedDensity_multivariateGaussian`. -/
+theorem locationFisherInformation_smoothedDensity_dirac (x₀ : EuclideanSpace ℝ ι) (c : ℝ)
+    (hs : s ≠ 0) :
+    locationFisherInformation (smoothedDensity (Measure.dirac x₀) c s) =
+      ENNReal.ofReal (Fintype.card ι / s ^ 2) := by
+  have hs2 : s ^ 2 ≠ 0 := by positivity
+  -- The point mass `δ_{c • x₀}` observed at signal level `1` is the Gaussian `N(c • x₀, 0)`.
+  have hdirac : Measure.dirac (c • x₀) = (Measure.dirac x₀).map (c • ·) :=
+    (Measure.map_dirac' (by fun_prop) x₀).symm
+  have hinv : (s ^ 2 • (1 : Matrix ι ι ℝ))⁻¹ = (s ^ 2)⁻¹ • 1 :=
+    Matrix.inv_eq_left_inv (by rw [smul_mul_smul_comm, Matrix.one_mul, inv_mul_cancel₀ hs2,
+      one_smul])
+  rw [← one_mul c, ← smoothedDensity_map_smul, ← hdirac, ← multivariateGaussian_zero_right,
+    locationFisherInformation_smoothedDensity_multivariateGaussian _ Matrix.PosSemidef.zero hs,
+    zero_add, hinv, Matrix.trace_smul, Matrix.trace_one, smul_eq_mul, div_eq_inv_mul]
 
 /-- **Scaling of the Fisher information of a noisy observation.** For `a ≠ 0` and `s ≠ 0`, the
 observation `c • (a • X) + (a * s) • Z` is `a` times `c • X + s • Z`, and its Fisher information

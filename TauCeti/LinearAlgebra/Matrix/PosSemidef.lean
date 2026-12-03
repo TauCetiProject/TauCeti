@@ -59,6 +59,8 @@ stability theorem (P. D. Lax,
   when the lower-right diagonal block is zero.
 * `Matrix.PosSemidef.mulVec_eq_zero_of_posSemidef_sub`: null vectors of `B` are null vectors of
   `A` when `A` and `B - A` are positive semidefinite.
+* `Matrix.PosSemidef.posDef_add_smul_one`: adding `t • 1` with `t > 0` to a positive-semidefinite
+  matrix makes it positive definite.
 
 ## References
 
@@ -377,6 +379,13 @@ theorem mulVec_eq_zero_of_posSemidef_sub [Fintype ι] {A B : Matrix ι ι R} (hA
   have h := hBA.dotProduct_mulVec_nonneg x
   rw [sub_mulVec, dotProduct_sub, hx, dotProduct_zero, zero_sub, neg_nonneg] at h
   exact hA.dotProduct_mulVec_zero_iff.1 (le_antisymm h (hA.dotProduct_mulVec_nonneg x))
+
+/-- Adding a positive multiple of the identity to a positive-semidefinite matrix gives a
+positive-definite matrix. -/
+theorem posDef_add_smul_one {R n : Type*} [CommRing R] [PartialOrder R] [StarRing R]
+    [StarOrderedRing R] [IsStrictOrderedRing R] [IsProperStar R] [DecidableEq n] {A : Matrix n n R}
+    (hA : A.PosSemidef) {t : R} (ht : 0 < t) : (A + t • 1).PosDef :=
+  PosDef.posSemidef_add hA (PosDef.one.smul ht)
 
 end Matrix.PosSemidef
 

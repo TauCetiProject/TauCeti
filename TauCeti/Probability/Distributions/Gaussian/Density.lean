@@ -49,8 +49,9 @@ form into the one of `S⁻¹`.
   expression at `c • S`, for every real `c` and every `S`; it is a Lebesgue density of
   `multivariateGaussian m (c • S)` only when `(c • S).PosDef`;
 * `TauCeti.Probability.hasGradientAt_multivariateGaussianPDFReal` and
-  `TauCeti.Probability.hasGradientAt_log_multivariateGaussianPDFReal` — the gradient
-  `-φ(y) S⁻¹ (y - m)` of the density `φ` and the score `-S⁻¹ (y - m)` of the law;
+  `TauCeti.Probability.hasGradientAt_log_multivariateGaussianPDFReal` — for symmetric `S`, the
+  gradient `-φ(y) S⁻¹ (y - m)` of the density expression `φ`, and for positive definite `S` the
+  score `-S⁻¹ (y - m)` of the law;
 * `TauCeti.Probability.stdGaussian_eq_withDensity` — the standard Gaussian on `EuclideanSpace ℝ ι`
   is Lebesgue
   measure weighted by `(2π)^(-d/2) * exp (-‖x‖² / 2)`;
@@ -194,8 +195,9 @@ theorem measurable_multivariateGaussianPDF (m : EuclideanSpace ℝ ι) (S : Matr
     Measurable (multivariateGaussianPDF m S) :=
   (measurable_multivariateGaussianPDFReal m S).ennreal_ofReal
 
-/-- **The gradient of the Gaussian density.** For a symmetric `S`, the density `φ` of
-`N(m, S)` has gradient `-φ(y) S⁻¹ (y - m)` at `y`. -/
+/-- **The gradient of the Gaussian density.** For a symmetric `S`, the density expression
+`φ = multivariateGaussianPDFReal m S` (the Lebesgue density of `N(m, S)` when `S` is positive
+definite) has gradient `-φ(y) S⁻¹ (y - m)` at `y`. -/
 theorem hasGradientAt_multivariateGaussianPDFReal (hS : S.IsHermitian)
     (m y : EuclideanSpace ℝ ι) :
     HasGradientAt (multivariateGaussianPDFReal m S)
@@ -217,7 +219,9 @@ theorem hasGradientAt_multivariateGaussianPDFReal (hS : S.IsHermitian)
     rw [real_inner_comm]
     ring_nf
   · ext v
-    simp [T, real_inner_comm, multivariateGaussianPDFReal_def]
+    simp only [multivariateGaussianPDFReal_def, map_sub, neg_smul, map_neg, map_smul, neg_apply,
+      smul_apply, sub_apply, InnerProductSpace.toDual_apply_apply, real_inner_comm, smul_eq_mul,
+      Matrix.toEuclideanCLM_apply, id_eq, Function.comp_apply, ContinuousLinearMap.comp_id, T]
     ring_nf
 
 /-- **The score of a nondegenerate Gaussian law.** For a positive definite `S`, the logarithm of
