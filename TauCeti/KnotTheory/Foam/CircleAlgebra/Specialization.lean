@@ -366,6 +366,26 @@ coefficient action. No basis assertion is needed for this comparison. -/
     RingHom.map_circleSchurPolynomial]
   rfl
 
+/-- Specialization preserves the complete-symmetric Jacobi–Trudi determinant defining
+any difference-alphabet Schur decoration, including when `a > N`. -/
+theorem _root_.RingHom.specializeCircleAlgebra_differenceSchur_eq_det
+    (f : MvPolynomial (Fin N) R →+* S) (μ : Set.Iic (YoungDiagram.rect a (N - a))) :
+    f.specializeCircleAlgebra (differenceSchur R N a μ) =
+      Matrix.det (Matrix.of fun i j : Fin a ↦
+        chernDifferenceCoeff (Specialization.c a (fun r ↦ f (X r)))
+          (fun r ↦ algebraMap S (Specialization a (fun r ↦ f (X r))) (f (X r)))
+          ((μ.val.rowLen i : ℤ) - (i : ℤ) + (j : ℤ))) := by
+  let φ : CircleAlgebra R N a →+* Specialization a (fun r ↦ f (X r)) :=
+    f.specializeCircleAlgebra
+  rw [differenceSchur_def]
+  refine (φ.map_det (Matrix.of fun i j : Fin a ↦
+    chernDifferenceCoeff (c (R := R) (N := N) (a := a)) e
+      ((μ.val.rowLen i : ℤ) - (i : ℤ) + (j : ℤ)))).trans ?_
+  congr 1
+  ext i j
+  simpa [φ] using φ.map_chernDifferenceCoeff (c (R := R) (N := N) (a := a)) e
+    ((μ.val.rowLen i : ℤ) - (i : ℤ) + (j : ℤ))
+
 /-- Coefficient change preserves the explicit complementary-Chern determinant of a
 difference-alphabet Schur decoration, without any flatness or characteristic assumption. -/
 theorem _root_.RingHom.specializeCircleAlgebra_differenceSchur
@@ -376,16 +396,9 @@ theorem _root_.RingHom.specializeCircleAlgebra_differenceSchur
             ((μ.val.rowLen i : ℤ) - (i : ℤ) + (j : ℤ)).toNat *
           elementaryCoefficient (Specialization.b a (fun i ↦ f (X i)))
             ((μ.val.rowLen i : ℤ) - (i : ℤ) + (j : ℤ))) := by
-  rw [differenceSchur_eq_det_b R N a ha]
-  let φ : CircleAlgebra R N a →+* Specialization a (fun i ↦ f (X i)) :=
-    f.specializeCircleAlgebra
-  have hmap := φ.map_det (Matrix.of fun i j : Fin a ↦ (-1 : CircleAlgebra R N a) ^
-    ((μ.val.rowLen i : ℤ) - (i : ℤ) + (j : ℤ)).toNat *
-    elementaryCoefficient b ((μ.val.rowLen i : ℤ) - (i : ℤ) + (j : ℤ)))
-  convert hmap using 1
-  congr 1
-  ext i j
-  simp [φ]
+  rw [f.specializeCircleAlgebra_differenceSchur_eq_det]
+  simp only [chernDifferenceCoeff_eq_of_mul _ _ _
+    (Specialization.chernPolynomial_c_mul_chernPolynomial_b _ ha)]
 
 end TauCeti.CircleAlgebra
 

@@ -194,6 +194,21 @@ theorem chernDifferenceSeries_mul {R : Type*} [CommRing R] {a n : ℕ}
   rw [chernDifferenceSeries, mul_assoc, PowerSeries.invOfUnit_mul, mul_one]
   simp [← PowerSeries.coeff_zero_eq_constantCoeff_apply]
 
+/-- Coefficient homomorphisms preserve the complete series of a difference alphabet. -/
+@[simp] theorem _root_.RingHom.map_chernDifferenceSeries {R S : Type*}
+    [CommRing R] [CommRing S] (f : R →+* S) {a n : ℕ}
+    (c : Fin a → R) (e : Fin n → R) :
+    PowerSeries.map f (chernDifferenceSeries c e) =
+      chernDifferenceSeries (fun i ↦ f (c i)) (fun i ↦ f (e i)) := by
+  have hu : IsUnit (PowerSeries.rescale (-1 : S) (chernPolynomial (fun i ↦ f (c i)))) :=
+    PowerSeries.isUnit_iff_constantCoeff.mpr (by
+      simp [← PowerSeries.coeff_zero_eq_constantCoeff_apply])
+  apply hu.mul_right_cancel
+  rw [chernDifferenceSeries_mul]
+  simpa only [map_mul, ← PowerSeries.rescale_map, map_neg, map_one,
+    ← Polynomial.polynomial_map_coe, f.map_chernPolynomial] using
+    congrArg (PowerSeries.map f) (chernDifferenceSeries_mul c e)
+
 /-- If the total Chern polynomial factors as `E(c,t) E(b,t) = E(e,t)`, the complete
 series of the difference alphabet is the polynomial `E(b,-t)`. -/
 theorem chernDifferenceSeries_eq_of_mul {R : Type*} [CommRing R] {a b n : ℕ}
@@ -224,6 +239,17 @@ theorem chernDifferenceCoeff_of_nonneg {R : Type*} [CommRing R] {a n : ℕ}
     (c : Fin a → R) (e : Fin n → R) {r : ℤ} (hr : 0 ≤ r) :
     chernDifferenceCoeff c e r = PowerSeries.coeff r.toNat (chernDifferenceSeries c e) := by
   simp [chernDifferenceCoeff, hr]
+
+/-- Coefficient homomorphisms preserve difference coefficients, including negative indices. -/
+@[simp] theorem _root_.RingHom.map_chernDifferenceCoeff {R S : Type*}
+    [CommRing R] [CommRing S] (f : R →+* S) {a n : ℕ}
+    (c : Fin a → R) (e : Fin n → R) (r : ℤ) :
+    f (chernDifferenceCoeff c e r) =
+      chernDifferenceCoeff (fun i ↦ f (c i)) (fun i ↦ f (e i)) r := by
+  by_cases hr : 0 ≤ r
+  · rw [chernDifferenceCoeff_of_nonneg c e hr, chernDifferenceCoeff_of_nonneg _ _ hr,
+      ← PowerSeries.coeff_map, f.map_chernDifferenceSeries]
+  · simp [chernDifferenceCoeff_of_neg _ _ (lt_of_not_ge hr)]
 
 /-- The constant complete coefficient of a difference alphabet is one. -/
 @[simp] theorem chernDifferenceCoeff_zero {R : Type*} [CommRing R] {a n : ℕ}

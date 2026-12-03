@@ -263,7 +263,7 @@ theorem det_submatrix_esymmToeplitz {ι : Type*} [Fintype ι] [DecidableEq ι] (
     (fun i ↦ -((f i : ℕ) : ℤ)) (fun j ↦ ((g j : ℕ) : ℤ))
   simp only [neg_add_eq_sub, Int.natAbs_neg, Int.natAbs_natCast] at h
   rw [mul_right_comm, ← h]
-  rfl
+  exact congrArg Matrix.det (Matrix.ext fun i j ↦ esymmToeplitz_apply σ R N (f i) (g j))
 
 end Toeplitz
 
