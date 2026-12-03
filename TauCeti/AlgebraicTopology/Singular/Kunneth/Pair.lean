@@ -380,6 +380,56 @@ theorem shufflePair_naturality {X' Y' : TopCat.{w}} {A' : Set X'} {B' : Set Y'} 
           (singularChainComplexπ_tensorHom_singularChainComplexπ_shufflePair X Y A B R S).symm
             ).trans (Category.assoc _ _ _)))
 
+/-- **Naturality of the shuffle map of a product of pairs in the coefficients**: morphisms
+`f : R ⟶ R'` and `g : S ⟶ S'` of coefficient objects intertwine the shuffle maps
+`C(X, A; R) ⊗ C(Y, B; S) ⟶ C(X × Y, A × Y ∪ X × B; R ⊗ S)` with the coefficient map of `f ⊗ g`. -/
+@[reassoc]
+theorem shufflePair_coefficient_naturality {R' S' : C} (f : R ⟶ R') (g : S ⟶ S') :
+    (((SSetPair.chainComplexFunctor C).map f).app (TopPair.toSSetPair.obj (TopPair.ofSubset A)) ⊗ₘ
+        ((SSetPair.chainComplexFunctor C).map g).app
+          (TopPair.toSSetPair.obj (TopPair.ofSubset B))) ≫ shufflePair X Y A B R' S' =
+      shufflePair X Y A B R S ≫ ((SSetPair.chainComplexFunctor C).map (f ⊗ₘ g)).app
+        (TopPair.toSSetPair.obj (TopPair.ofSubset (fst X Y ⁻¹' A ∪ snd X Y ⁻¹' B))) := by
+  refine (cancel_epi ((TopPair.ofSubset A).singularChainComplexπ R ⊗ₘ
+      (TopPair.ofSubset B).singularChainComplexπ S)).1 ?_
+  have hπA := TopPair.singularChainComplexπ_coefficient_naturality (TopPair.ofSubset A) f
+  have hπB := TopPair.singularChainComplexπ_coefficient_naturality (TopPair.ofSubset B) g
+  have hπ := TopPair.singularChainComplexπ_coefficient_naturality
+    (TopPair.ofSubset (fst X Y ⁻¹' A ∪ snd X Y ⁻¹' B)) (f ⊗ₘ g)
+  rw [TauCeti.singularChainComplexFunctor_map_app] at hπA hπB hπ
+  have h₁ : ((TopPair.ofSubset A).singularChainComplexπ R ⊗ₘ
+        (TopPair.ofSubset B).singularChainComplexπ S) ≫
+        (((SSetPair.chainComplexFunctor C).map f).app
+            (TopPair.toSSetPair.obj (TopPair.ofSubset A)) ⊗ₘ
+          ((SSetPair.chainComplexFunctor C).map g).app
+            (TopPair.toSSetPair.obj (TopPair.ofSubset B))) =
+      (((SSet.chainComplexFunctor C).map f).app (toSSet.obj X) ⊗ₘ
+          ((SSet.chainComplexFunctor C).map g).app (toSSet.obj Y)) ≫
+        ((TopPair.ofSubset A).singularChainComplexπ R' ⊗ₘ
+          (TopPair.ofSubset B).singularChainComplexπ S') :=
+    (mapBifunctorMap_comp _ _ _ _ _ _).symm.trans <|
+      (congrArg₂ (· ⊗ₘ ·) hπA.symm hπB.symm).trans (mapBifunctorMap_comp _ _ _ _ _ _)
+  calc _ = (((SSet.chainComplexFunctor C).map f).app (toSSet.obj X) ⊗ₘ
+          ((SSet.chainComplexFunctor C).map g).app (toSSet.obj Y)) ≫
+        ((TopPair.ofSubset A).singularChainComplexπ R' ⊗ₘ
+          (TopPair.ofSubset B).singularChainComplexπ S') ≫ shufflePair X Y A B R' S' :=
+        (Category.assoc _ _ _).symm.trans ((congrArg (· ≫ _) h₁).trans (Category.assoc _ _ _))
+    _ = shuffle X Y R S ≫ ((SSet.chainComplexFunctor C).map (f ⊗ₘ g)).app (toSSet.obj (X ⊗ Y)) ≫
+        (TopPair.ofSubset (fst X Y ⁻¹' A ∪ snd X Y ⁻¹' B)).singularChainComplexπ (R' ⊗ S') :=
+        (congrArg (_ ≫ ·)
+          (singularChainComplexπ_tensorHom_singularChainComplexπ_shufflePair X Y A B R' S')).trans
+          ((Category.assoc _ _ _).symm.trans ((congrArg (· ≫ _)
+            (shuffle_coefficient_naturality X Y f g)).trans (Category.assoc _ _ _)))
+    _ = shuffle X Y R S ≫
+        (TopPair.ofSubset (fst X Y ⁻¹' A ∪ snd X Y ⁻¹' B)).singularChainComplexπ (R ⊗ S) ≫
+          ((SSetPair.chainComplexFunctor C).map (f ⊗ₘ g)).app
+            (TopPair.toSSetPair.obj (TopPair.ofSubset (fst X Y ⁻¹' A ∪ snd X Y ⁻¹' B))) :=
+        congrArg (shuffle X Y R S ≫ ·) hπ
+    _ = _ := by
+        exact (Category.assoc _ _ _).symm.trans
+          (singularChainComplexπ_tensorHom_singularChainComplexπ_shufflePair_assoc X Y A B R S
+            _).symm
+
 end Naturality
 
 section Cross
