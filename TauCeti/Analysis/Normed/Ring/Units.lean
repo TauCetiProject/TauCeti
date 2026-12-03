@@ -6,36 +6,28 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Ring.Units
-public import Mathlib.RingTheory.Ideal.Nonunits
-public import Mathlib.RingTheory.Jacobson.Radical
-public import Mathlib.Topology.Algebra.IsOpenUnits
 public import Mathlib.Topology.Algebra.Group.Units
-public import Mathlib.Analysis.LocallyConvex.WithSeminorms
 public import TauCeti.Topology.Algebra.Group.Connected
 public import TauCeti.Topology.Algebra.IsOpenUnits
 import Mathlib.Analysis.Normed.Module.Convex
 
 /-!
-# Units and the Jacobson radical of normed rings
+# Units of normed rings
 
 In a normed ring with summable geometric series, the units form an open subspace with continuous
-inversion (`NormedRing.instIsOpenUnits`), so `Ring.inverse` is continuous at every unit
-(`NormedRing.inverse_continuousAt`), but it jumps to `0` at the boundary of the open set of units.
-When the nonunits also form an open set, as in a complete discretely valued ring such as `ℤ_p`,
-there is no such boundary and `Ring.inverse` is continuous everywhere.
+inversion (`NormedRing.instIsOpenUnits`), so the results of
+`TauCeti.Topology.Algebra.IsOpenUnits` and `TauCeti.Topology.Algebra.Ring.MaximalIdeals` apply:
+`Ring.inverse` is continuous wherever the nonunits form an open set, and the Jacobson radical is
+closed.
 
 The Neumann series also gives explicit bounds: `‖(1 - x)⁻¹‖ ≤ ‖1‖ - 1 + (1 - ‖x‖)⁻¹` when
 `‖x‖ < 1`, and `‖(u + t)⁻¹‖ ≤ ‖u⁻¹‖ / (1 - ‖u⁻¹‖ * ‖t‖)` for a unit `u` with
 `‖u⁻¹‖ * ‖t‖ < 1`; in particular `(1 - w) * u + d` is a unit with
-`‖((1 - w) * u + d)⁻¹‖ ≤ M / (1 - ‖w‖ - M * ‖d‖)` when `‖u⁻¹‖ ≤ M`, `‖w‖ < 1` and
-`M * ‖d‖ < 1 - ‖w‖`.
+`‖((1 - w) * u + d)⁻¹‖ ≤ M / (1 - ‖w‖ - M * ‖d‖)` when `‖u⁻¹‖ ≤ M` and `M * ‖d‖ < 1 - ‖w‖`
+(which forces `‖w‖ < 1`).
 Mathlib records these inverses only through asymptotic `O`-bounds such as
 `NormedRing.inverse_add_norm`; the explicit constants are needed for inductive constructions
 that perturb a unit infinitely often, such as Cohen–Hewitt factorization.
-
-The Jacobson radical is closed, as an intersection of maximal left ideals, using
-Mathlib's `Ring.jacobson_eq_sInf_isMaximal` and `Ideal.IsMaximal.isClosed`.
-See Dales, *Banach Algebras and Automatic Continuity*, §§1.3–1.5.
 
 When the ring is moreover a real normed space, its unit group is an open subset of a normed space,
 hence locally path connected (`Units.instLocallyPathConnectedSpace`), so the path component of `1`
@@ -56,18 +48,6 @@ variable {R : Type*} [NormedRing R] [HasSummableGeomSeries R]
 continuous inversion. -/
 instance (priority := 100) instIsOpenUnits : IsOpenUnits R where
   isOpenEmbedding_unitsVal := Units.isOpenEmbedding_val
-
-/-- If the nonunits of a normed ring with summable geometric series form an open set, then
-`Ring.inverse` is continuous: it is continuous at every unit, and locally zero at every nonunit. -/
-theorem continuous_inverse_of_isOpen_nonunits (h : IsOpen (nonunits R)) :
-    Continuous (Ring.inverse : R → R) := by
-  refine continuous_iff_continuousAt.mpr fun x ↦ ?_
-  by_cases hx : IsUnit x
-  · obtain ⟨u, rfl⟩ := hx
-    exact inverse_continuousAt u
-  · have hx' : Ring.inverse =ᶠ[nhds x] fun _ ↦ (0 : R) :=
-      Filter.mem_of_superset (h.mem_nhds hx) fun y hy ↦ Ring.inverse_non_unit y hy
-    exact continuousAt_const.congr hx'.symm
 
 /-- The Neumann-series bound for the inverse of `1 - x` when `‖x‖ < 1`. The identity need not have
 norm one; when it does, the bound reads `‖(1 - x)⁻¹‖ ≤ (1 - ‖x‖)⁻¹`. -/
@@ -101,13 +81,15 @@ theorem norm_inverse_add_le (u : Rˣ) {t : R}
   · rw [Ring.inverse_non_unit _ hunit, norm_zero]
     exact div_nonneg (norm_nonneg _) hden.le
 
-/-- Perturbing a unit `a` with `‖a⁻¹‖ ≤ M` to `(1 - w) * a + d`, where `‖w‖ < 1` and
-`M * ‖d‖ < 1 - ‖w‖`, gives a unit whose inverse has norm at most `M / (1 - ‖w‖ - M * ‖d‖)`. -/
+/-- Perturbing a unit `a` with `‖a⁻¹‖ ≤ M` to `(1 - w) * a + d`, where `M * ‖d‖ < 1 - ‖w‖`, gives a
+unit whose inverse has norm at most `M / (1 - ‖w‖ - M * ‖d‖)`. The hypothesis forces `‖w‖ < 1`,
+since `M ≥ ‖a⁻¹‖ ≥ 0`. -/
 theorem isUnit_one_sub_mul_add_and_norm_inverse_le {a w d : R} {M : ℝ}
-    (ha : IsUnit a) (hM : ‖Ring.inverse a‖ ≤ M) (hw : ‖w‖ < 1) (hd : M * ‖d‖ < 1 - ‖w‖) :
+    (ha : IsUnit a) (hM : ‖Ring.inverse a‖ ≤ M) (hd : M * ‖d‖ < 1 - ‖w‖) :
     IsUnit ((1 - w) * a + d) ∧
       ‖Ring.inverse ((1 - w) * a + d)‖ ≤ M / (1 - ‖w‖ - M * ‖d‖) := by
   have hM0 : 0 ≤ M := (norm_nonneg _).trans hM
+  have hw : ‖w‖ < 1 := by nlinarith [norm_nonneg d]
   rcases subsingleton_or_nontrivial R with hR | hR
   · exact ⟨isUnit_of_subsingleton _, by simpa [norm_of_subsingleton] using hM0⟩
   have hw₀ : 0 < 1 - ‖w‖ := by linarith
@@ -142,18 +124,6 @@ theorem isUnit_one_sub_mul_add_and_norm_inverse_le {a w d : R} {M : ℝ}
     nlinarith [norm_nonneg d]
 
 end NormedRing
-
-namespace TauCeti.Ring
-
-/-- The Jacobson radical of a normed ring with summable geometric series is closed. -/
-theorem isClosed_jacobson (A : Type*) [NormedRing A] [HasSummableGeomSeries A] :
-    IsClosed (Ring.jacobson A : Set A) := by
-  rw [Ring.jacobson_eq_sInf_isMaximal, Submodule.coe_sInf]
-  exact isClosed_biInter fun I hI => by
-    have : Ideal.IsMaximal I := hI
-    exact Ideal.IsMaximal.isClosed
-
-end TauCeti.Ring
 
 namespace TauCeti
 
