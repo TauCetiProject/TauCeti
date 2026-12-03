@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Group.Arithmetic
 public import Mathlib.MeasureTheory.Constructions.Pi
+public import Mathlib.MeasureTheory.Measure.Count
 public import Mathlib.MeasureTheory.Measure.Prod
 public import Mathlib.MeasureTheory.Measure.Real
 public import Mathlib.MeasureTheory.Measure.WithDensity
@@ -41,7 +42,9 @@ Projecting a measurable restriction of a product weights the first factor by the
 its vertical sections (`map_fst_restrict_prod_eq_withDensity`). Rectangle bounds also give
 finite masses of rectangles with sides of finite measure
 (`MeasureTheory.Measure.prod_prod_ne_top`), finite interval-selection masses and a
-local-finiteness criterion for projected restrictions away from an initial endpoint.
+local-finiteness criterion for projected restrictions away from an initial endpoint. A product of
+counting measures gives mass one to every point (`MeasureTheory.Measure.count_prod_count_singleton`,
+`MeasureTheory.Measure.count_prod_count_real_singleton`).
 Partitioning an arbitrary measure on `X × ι` into countable singleton slices `univ ×ˢ {i}` and
 projecting onto `X` sums back to `μ.map Prod.fst`
 (`sum_map_fst_restrict_univ_prod_singleton`).
@@ -201,6 +204,21 @@ theorem prod_prod_ne_top {α β : Type*} [MeasurableSpace α] [MeasurableSpace �
     {μ : Measure α} {ν : Measure β} {s : Set α} {t : Set β} (hμs : μ s ≠ ∞) (hνt : ν t ≠ ∞) :
     μ.prod ν (s ×ˢ t) ≠ ∞ :=
   ((prod_prod_le μ ν s t).trans_lt (ENNReal.mul_lt_top hμs.lt_top hνt.lt_top)).ne
+
+/-- A product of counting measures gives mass one to every point. -/
+@[simp]
+theorem count_prod_count_singleton {α β : Type*} [MeasurableSpace α] [MeasurableSingletonClass α]
+    [MeasurableSpace β] [MeasurableSingletonClass β] [Countable β] (z : α × β) :
+    (count : Measure α).prod (count : Measure β) {z} = 1 := by
+  rw [← Prod.mk.eta (p := z), ← Set.singleton_prod_singleton, prod_prod, count_singleton,
+    count_singleton, one_mul]
+
+/-- A product of counting measures gives real mass one to every point. -/
+@[simp]
+theorem count_prod_count_real_singleton {α β : Type*} [MeasurableSpace α]
+    [MeasurableSingletonClass α] [MeasurableSpace β] [MeasurableSingletonClass β] [Countable β]
+    (z : α × β) : ((count : Measure α).prod (count : Measure β)).real {z} = 1 := by
+  rw [measureReal_def, count_prod_count_singleton, ENNReal.toReal_one]
 
 /-- A bounded right-closed interval paired with a finite-mass selection has finite product
 mass when the first measure is locally finite. The second measure need not be s-finite. -/
