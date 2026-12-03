@@ -5,11 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Dominant
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Normalizer
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transvection
-public import TauCeti.RepresentationTheory.Smooth.Iwahori.ExponentAction
-
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.Valuation
+public import TauCeti.RepresentationTheory.Smooth.Exponent
+public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Iwahori
 
 /-!
 # Transvection invariance and diagonal weights on permutation translates
@@ -134,16 +134,13 @@ theorem IsExponent.smul_map_permutationGL_inv_eq (hℓ : ρ.IsExponent _ hI _ ξ
     ξ ((Valued.v (R := K)).valuationSubring.unitDiag d) • ℓ (ρ (permutationGL σ⁻¹) x) =
       τ (d ∘ ⇑σ⁻¹) • ℓ (ρ (permutationGL σ⁻¹) x) := by
   let 𝒪 := (Valued.v (R := K)).valuationSubring
-  have hcomm : (𝒪.unitDiag d : GL m K) * permutationGL σ⁻¹ =
-      permutationGL σ⁻¹ * (𝒪.unitDiag (d ∘ ⇑σ⁻¹) : GL m K) := by
-    simpa [ValuationSubring.unitDiag_coe] using
-      diagGL_mul_permutationGL (k := K) σ⁻¹ (fun i ↦ Units.map (algebraMap 𝒪 K) (d i))
-  have hleft : ℓ (ρ ((𝒪.unitDiag d : GL m K) * permutationGL σ⁻¹) x) =
-      ξ (𝒪.unitDiag d) • ℓ (ρ (permutationGL σ⁻¹) x) := by
-    rw [map_mul, mul_apply_eq_comp]
-    exact hℓ.map_apply_of_mem_map_iwahori ⟨diagGL d, diagGL_mem_upperTriangularCongruenceSubgroup d,
-      by rw [map_diagGL, ValuationSubring.unitDiag_coe]⟩ (fun _ ↦ by simp) _
-  rw [← hleft, hcomm, map_mul, mul_apply_eq_comp, hτ (d ∘ ⇑σ⁻¹), map_smul, map_smul]
+  refine hℓ.smul_map_apply_eq_of_conj_mem (t := 𝒪.unitDiag d) (g := permutationGL σ⁻¹)
+    (s := (𝒪.unitDiag (d ∘ ⇑σ⁻¹) : GL m K)) (fun c hc ↦ by
+      rw [ValuationSubring.unitDiag_coe]
+      exact ((diagGL_mem_normalizer_map_iwahoriOne_iff (A := 𝒪)).mpr
+        (fun _ _ ↦ by simp) c).mp hc) ?_ (hτ _)
+  simpa [ValuationSubring.unitDiag_coe] using
+    diagGL_mul_permutationGL (k := K) σ⁻¹ (fun i ↦ Units.map (algebraMap 𝒪 K) (d i))
 
 /-- Under `[NoZeroSMulDivisors R W]`, either `ξ (𝒪.unitDiag d) = τ (d ∘ ⇑σ⁻¹)` or
 `ℓ (ρ (permutationGL σ⁻¹) x) = 0`. -/
@@ -153,10 +150,14 @@ theorem IsExponent.apply_unitDiag_eq_or_map_permutationGL_inv_eq_zero [NoZeroSMu
     (d : m → (Valued.v (R := K)).valuationSubringˣ) (σ : Equiv.Perm m) :
     ξ ((Valued.v (R := K)).valuationSubring.unitDiag d) = τ (d ∘ ⇑σ⁻¹) ∨
       ℓ (ρ (permutationGL σ⁻¹) x) = 0 := by
-  have hsub : (ξ ((Valued.v (R := K)).valuationSubring.unitDiag d) - τ (d ∘ ⇑σ⁻¹)) •
-      ℓ (ρ (permutationGL σ⁻¹) x) = 0 := by
-    rw [sub_smul, sub_eq_zero]; exact hℓ.smul_map_permutationGL_inv_eq hτ d σ
-  simpa [sub_eq_zero] using eq_zero_or_eq_zero_of_smul_eq_zero hsub
+  let 𝒪 := (Valued.v (R := K)).valuationSubring
+  refine hℓ.apply_eq_or_map_apply_eq_zero_of_conj_mem (t := 𝒪.unitDiag d) (g := permutationGL σ⁻¹)
+    (s := (𝒪.unitDiag (d ∘ ⇑σ⁻¹) : GL m K)) (fun c hc ↦ by
+      rw [ValuationSubring.unitDiag_coe]
+      exact ((diagGL_mem_normalizer_map_iwahoriOne_iff (A := 𝒪)).mpr
+        (fun _ _ ↦ by simp) c).mp hc) ?_ (hτ _)
+  simpa [ValuationSubring.unitDiag_coe] using
+    diagGL_mul_permutationGL (k := K) σ⁻¹ (fun i ↦ Units.map (algebraMap 𝒪 K) (d i))
 
 /-- Single-coordinate specialization of
 `Representation.IsExponent.apply_unitDiag_eq_or_map_permutationGL_inv_eq_zero`. -/
