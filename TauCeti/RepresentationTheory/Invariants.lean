@@ -96,6 +96,8 @@ first variable: its invariants are `Tor'ₙ(N, M^G)`.
   its points, which is a fixed point.
 * `Representation.range_norm_eq_invariants`: the group sum `Representation.norm ρ` has the
   invariants as its range.
+* `Representation.isComplemented_invariants_of_isUnit`: when `#G` is invertible, the invariants
+  are a direct summand.
 * `Representation.range_norm_eq_invariants_of_projective`: the same conclusion without
   inverting the group order, when the underlying group-algebra module is projective.
 * `Representation.range_norm_trivial`: for trivial coefficients, the range of the norm is the ideal
@@ -221,6 +223,20 @@ projection up to the unit `#G`, so the two have the same image. -/
 theorem range_norm_eq_invariants : LinearMap.range ρ.norm = ρ.invariants := by
   rw [← ρ.isProj_averageMap.range, averageMap_eq_invOf_card_smul_norm]
   exact (ρ.norm.range_smul_of_isUnit (isUnit_of_invertible (⅟(Fintype.card G : k)))).symm
+
+end Representation
+
+namespace Representation
+
+/-- **The invariants are a direct summand** when the order of the finite group `G` is a unit of
+`k`: they are complemented by the kernel of the averaging projection. -/
+theorem isComplemented_invariants_of_isUnit {k G V : Type*} [CommRing k] [Group G] [Finite G]
+    [AddCommGroup V] [Module k V] (hG : IsUnit (Nat.card G : k)) (ρ : Representation k G V) :
+    IsComplemented ρ.invariants := by
+  let _ := Fintype.ofFinite G
+  rw [Nat.card_eq_fintype_card] at hG
+  let _ : Invertible (Fintype.card G : k) := hG.invertible
+  exact ⟨_, ρ.isProj_averageMap.isCompl⟩
 
 end Representation
 
