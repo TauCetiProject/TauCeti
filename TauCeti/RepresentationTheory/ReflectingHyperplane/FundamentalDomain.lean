@@ -322,8 +322,7 @@ theorem eq_one_of_apply_mem_openChamber [Finite G]
 /-- **The reflections generate the group.** Let `ρ` be a representation of a finite group
 containing, for every `i`, the reflection in `ker α i` along a coroot orthogonal to `ker α i` for
 a positive definite form `B`, and such that only the identity fixes a regular point. Then the
-elements acting by such reflections generate the group: for `g` and a regular `x₀`, some `h` in the
-subgroup they generate moves `ρ g x₀` into the open chamber of `x₀`, so `h g = 1`. -/
+elements acting by such reflections generate the group. -/
 theorem closure_setOf_eq_reflection_eq_top [Finite G] [Finite ι] (hB : ∀ v, v ≠ 0 → 0 < B v v)
     (hrefl : ∀ i, ∃ (c : V) (hc : α i c = 2), (∀ x, α i x = 0 → B x c = 0) ∧
       ∃ g, ρ g = (Module.reflection hc).toLinearMap)
