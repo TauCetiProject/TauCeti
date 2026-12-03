@@ -36,7 +36,7 @@ triangular.
   p. 102.
 -/
 
-@[expose] public section
+public section
 
 open Finset
 
@@ -54,7 +54,7 @@ def boundaryMatrix (σ : Fin m → Finset ι) : Matrix (Fin m) (Fin m) 𝕜 :=
 theorem boundaryMatrix_apply (σ : Fin m → Finset ι) (i j : Fin m) :
     boundaryMatrix 𝕜 σ i j = if σ i ⊆ σ j ∧ (σ i).card + 1 = (σ j).card then
       ∑ v ∈ σ j \ σ i, (-1 : 𝕜) ^ ((σ j).filter (· < v)).card else 0 :=
-  rfl
+  (rfl)
 
 variable {𝕜}
 

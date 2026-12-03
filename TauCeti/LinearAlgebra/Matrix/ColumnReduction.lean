@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.Block
 public import Mathlib.LinearAlgebra.Matrix.Rank
+import TauCeti.Data.Matrix.Mul
 
 /-!
 # Column reductions and the pairing lemma
@@ -27,17 +28,16 @@ particular the lows do not depend on the chosen reduction.
 ## Main definitions
 
 * `Matrix.low R j`: the lowest row with a nonzero entry in column `j`, in `WithBot`.
-* `Matrix.IsReduced R`: distinct nonzero columns have distinct lows.
+* `Matrix.IsColumnReduced R`: distinct nonzero columns have distinct lows.
 * `Matrix.cornerRank D i j`: the rank of the block of rows `≥ i` and columns `< j`.
 
 ## Main results
 
-* `Matrix.IsReduced.rank_eq_card`: the rank of a reduced matrix is its number of nonzero columns.
-* `Matrix.submatrix_mul_of_blockTriangular`: for an upper triangular `V`, a block of columns of
-  `D * V` indexed by an initial segment is the product of the corresponding blocks.
-* `Matrix.cornerRank_mul_of_blockTriangular`: right multiplication by an upper triangular matrix
-  with non-zero-divisor diagonal preserves every `cornerRank`.
-* `Matrix.IsReduced.cornerRank_eq_card`: for a reduced matrix, `cornerRank R i j` counts the
+* `Matrix.IsColumnReduced.rank_eq_card`: the rank of a reduced matrix is its number of nonzero
+  columns.
+* `Matrix.cornerRank_mul_eq_left_of_blockTriangular`: right multiplication by an upper triangular
+  matrix with non-zero-divisor diagonal preserves every `cornerRank`.
+* `Matrix.IsColumnReduced.cornerRank_eq_card`: for a reduced matrix, `cornerRank R i j` counts the
   columns `< j` whose low is at least `i`.
 * `Matrix.low_eq_iff_cornerRank`: the pairing lemma, over any commutative domain.
 * `Matrix.low_eq_low_of_eq_mul`: two reductions of the same matrix have the same lows.
@@ -54,7 +54,7 @@ The proofs are adapted from `CKSD/Geometry/MatrixReduction/Basic.lean` of the pr
 blocks are zero-padded matrices.
 -/
 
-@[expose] public section
+public section
 
 noncomputable section
 
@@ -76,7 +76,7 @@ open scoped Classical in
 /-- The defining formula of `Matrix.low`. -/
 theorem low_def (R : Matrix ι κ α) (j : κ) :
     low R j = (univ.filter fun i => R i j ≠ 0).max :=
-  rfl
+  (rfl)
 
 /-- The low of column `j` is `⊥` exactly when column `j` is zero. -/
 @[simp]
@@ -111,12 +111,18 @@ theorem apply_eq_zero_of_low_lt {R : Matrix ι κ α} {j : κ} {k : ι} (h : low
   exact absurd (Finset.le_max (mem_filter.mpr ⟨mem_univ k, hk⟩)) (not_le.mpr h)
 
 /-- A matrix is *reduced* when distinct nonzero columns have distinct lows. -/
-def IsReduced (R : Matrix ι κ α) : Prop :=
+def IsColumnReduced (R : Matrix ι κ α) : Prop :=
   ∀ j k, j ≠ k → low R j ≠ ⊥ → low R j ≠ low R k
 
+/-- The defining condition of `Matrix.IsColumnReduced`. -/
+theorem isColumnReduced_def {R : Matrix ι κ α} :
+    IsColumnReduced R ↔ ∀ j k, j ≠ k → low R j ≠ ⊥ → low R j ≠ low R k :=
+  (Iff.rfl)
+
 /-- A matrix is reduced exactly when its lows are injective on its nonzero columns. -/
-theorem isReduced_iff_injOn {R : Matrix ι κ α} :
-    IsReduced R ↔ Set.InjOn (low R) {j | low R j ≠ ⊥} := by
+theorem isColumnReduced_iff_injOn {R : Matrix ι κ α} :
+    IsColumnReduced R ↔ Set.InjOn (low R) {j | low R j ≠ ⊥} := by
+  rw [isColumnReduced_def]
   refine ⟨fun h j hj k _ hjk => ?_, fun h j k hjk hj hlow =>
     hjk (h hj (hlow ▸ hj : low R k ≠ ⊥) hlow)⟩
   by_contra hne
@@ -135,14 +141,16 @@ theorem low_submatrix_eq_coe_iff [Fintype ι'] [LinearOrder ι'] {R : Matrix ι 
 
 /-- Restricting a reduced matrix to a final segment of rows and to a set of columns, along
 injective maps, gives a reduced matrix. -/
-theorem IsReduced.submatrix [Fintype ι'] [LinearOrder ι'] {R : Matrix ι κ α} (hR : IsReduced R)
+theorem IsColumnReduced.submatrix [Fintype ι'] [LinearOrder ι'] {R : Matrix ι κ α}
+    (hR : IsColumnReduced R)
     {f : ι' → ι} (hf : StrictMono f) (hup : IsUpperSet (Set.range f)) {g : κ' → κ}
-    (hg : Function.Injective g) : IsReduced (R.submatrix f g) := by
+    (hg : Function.Injective g) : IsColumnReduced (R.submatrix f g) := by
+  rw [isColumnReduced_def]
   intro c c' hcc' hc hlow
   obtain ⟨k, hk⟩ := WithBot.ne_bot_iff_exists.mp hc
   have h1 := (low_submatrix_eq_coe_iff hf hup g).mp hk.symm
   have h2 := (low_submatrix_eq_coe_iff hf hup g).mp (hlow ▸ hk.symm)
-  exact hR (g c) (g c') (hg.ne hcc') (by simp [h1]) (h1.trans h2.symm)
+  exact (isColumnReduced_def.mp hR) (g c) (g c') (hg.ne hcc') (by simp [h1]) (h1.trans h2.symm)
 
 end Low
 
@@ -151,7 +159,7 @@ section Rank
 variable {ι κ 𝕜 : Type*} [Fintype ι] [LinearOrder ι] [Fintype κ] [CommRing 𝕜] [IsDomain 𝕜]
 
 /-- The rank of a reduced matrix is the number of its nonzero columns. -/
-theorem IsReduced.rank_eq_card {R : Matrix ι κ 𝕜} (hR : IsReduced R) :
+theorem IsColumnReduced.rank_eq_card {R : Matrix ι κ 𝕜} (hR : IsColumnReduced R) :
     R.rank = #{j | low R j ≠ ⊥} := by
   classical
   set S := {j : κ // low R j ≠ ⊥}
@@ -173,7 +181,8 @@ theorem IsReduced.rank_eq_card {R : Matrix ι κ 𝕜} (hR : IsReduced R) :
       by_cases hgj : g j = 0
       · simp [hgj]
       · have hlt : low R j < k₀ := hk₀ ▸ (hmax j (mem_filter.mpr ⟨hj, hgj⟩)).lt_of_ne
-          fun heq => hne (Subtype.ext (by_contra fun h => hR _ _ h j.property heq))
+          fun heq => hne (Subtype.ext (by_contra fun h =>
+            (isColumnReduced_def.mp hR) _ _ h j.property heq))
         rw [apply_eq_zero_of_low_lt hlt, mul_zero]
     · exact fun h => absurd (mem_filter.mp hj₀T).1 h
   have hspan : Submodule.span 𝕜 (Set.range R.col) = Submodule.span 𝕜 (Set.range v) := by
@@ -191,22 +200,6 @@ end Rank
 
 section CornerRank
 
-/-- For an upper triangular `V`, the columns of `D * V` indexed by an initial segment `p` of the
-column order involve only the columns of `D` and the rows of `V` indexed by `p`. -/
-theorem submatrix_mul_of_blockTriangular {ι ι' κ α : Type*} [Fintype κ] [LinearOrder κ]
-    [NonUnitalNonAssocSemiring α] (D : Matrix ι κ α) {V : Matrix κ κ α}
-    (hV : V.BlockTriangular id) (f : ι' → ι) {p : κ → Prop} [DecidablePred p]
-    (hp : ∀ ⦃a b⦄, a ≤ b → p b → p a) :
-    (D * V).submatrix f (Subtype.val : Subtype p → κ) =
-      D.submatrix f (Subtype.val : Subtype p → κ) *
-        V.submatrix (Subtype.val : Subtype p → κ) (Subtype.val : Subtype p → κ) := by
-  refine Matrix.ext fun r c => ?_
-  simp only [submatrix_apply, Matrix.mul_apply]
-  refine (Finset.sum_filter_of_ne fun k _ hk => ?_).symm.trans
-    (Finset.sum_subtype (univ.filter p) (by simp) fun k => D (f r) k * V k c)
-  by_contra hkp
-  exact hk (by rw [hV (not_le.mp fun hkc => hkp (hp hkc c.property)), mul_zero])
-
 variable {m n : ℕ}
 
 /-- The rank of the lower-left block of `D`: the rows with index `≥ i` and the columns with
@@ -219,17 +212,42 @@ def cornerRank {α : Type*} [Semiring α] (D : Matrix (Fin m) (Fin n) α) (i j :
 theorem cornerRank_def {α : Type*} [Semiring α] (D : Matrix (Fin m) (Fin n) α) (i j : ℕ) :
     cornerRank D i j = rank (D.submatrix (Subtype.val : {a : Fin m // i ≤ a.val} → Fin m)
       (Subtype.val : {b : Fin n // b.val < j} → Fin n)) :=
-  rfl
+  (rfl)
+
+/-- The lower-left block with no columns has rank zero. -/
+@[simp]
+theorem cornerRank_zero_right {α : Type*} [Semiring α] [Nontrivial α]
+    (D : Matrix (Fin m) (Fin n) α) (i : ℕ) : cornerRank D i 0 = 0 := by
+  have hempty : IsEmpty {b : Fin n // b.val < 0} := ⟨fun b => Nat.not_lt_zero _ b.property⟩
+  rw [cornerRank_def]
+  have hzero : D.submatrix (Subtype.val : {a : Fin m // i ≤ a.val} → Fin m)
+      (Subtype.val : {b : Fin n // b.val < 0} → Fin n) = 0 := by
+    ext a b
+    exact isEmptyElim b
+  rw [hzero, rank_zero]
+
+/-- Taking all rows and at least all columns gives the rank of the whole matrix. -/
+@[simp]
+theorem cornerRank_zero_left_of_le {α : Type*} [Semiring α]
+    (D : Matrix (Fin m) (Fin n) α) {j : ℕ} (h : n ≤ j) : cornerRank D 0 j = D.rank := by
+  rw [cornerRank_def]
+  -- These equivalences act by subtype inclusion on all rows and columns.
+  exact rank_submatrix D (Equiv.subtypeUnivEquiv fun _ => Nat.zero_le _)
+    (Equiv.subtypeUnivEquiv fun b => b.isLt.trans_le h)
 
 /-- Right multiplication by an upper triangular matrix whose diagonal entries are
 non-zero-divisors preserves every `cornerRank`. -/
-theorem cornerRank_mul_of_blockTriangular {α : Type*} [CommRing α]
+theorem cornerRank_mul_eq_left_of_blockTriangular {α : Type*} [CommRing α]
     (D : Matrix (Fin m) (Fin n) α) {V : Matrix (Fin n) (Fin n) α} (hV : V.BlockTriangular id)
     (hVd : ∀ i, V i i ∈ nonZeroDivisors α) (i j : ℕ) :
     cornerRank (D * V) i j = cornerRank D i j := by
-  rw [cornerRank, cornerRank, submatrix_mul_of_blockTriangular D hV _
-    fun _ _ hab hb => lt_of_le_of_lt (Fin.le_iff_val_le_val.mp hab) hb]
+  rw [cornerRank_def, cornerRank_def,
+    submatrix_mul_of_injective_right D V _ Subtype.val _ Subtype.val_injective fun a b hab =>
+      ⟨⟨a, lt_of_le_of_lt (Fin.le_iff_val_le_val.mp
+        (le_of_not_gt fun h => hab (hV h))) b.property⟩, rfl⟩]
   refine rank_mul_eq_left_of_det_mem_nonZeroDivisors _ _ ?_
+  -- The subtype order is inherited from `Fin n`, so triangularity for `id ∘ Subtype.val`
+  -- supplied by `submatrix` is triangularity for the subtype's identity ranking.
   rw [det_of_isUpperTriangular (hV.submatrix (f := Subtype.val))]
   exact prod_mem fun l _ => hVd l
 
@@ -237,14 +255,15 @@ variable {𝕜 : Type*} [CommRing 𝕜] [IsDomain 𝕜]
 
 /-- For a reduced matrix, `cornerRank R i j` is the number of columns `l < j` whose low is a row
 `k ≥ i`. -/
-theorem IsReduced.cornerRank_eq_card {R : Matrix (Fin m) (Fin n) 𝕜} (hR : IsReduced R)
+theorem IsColumnReduced.cornerRank_eq_card {R : Matrix (Fin m) (Fin n) 𝕜} (hR : IsColumnReduced R)
     (i j : ℕ) :
     cornerRank R i j = #{l : Fin n | l.val < j ∧ ∃ k : Fin m, i ≤ k.val ∧ low R l = k} := by
-  have hf : StrictMono (Subtype.val : {a : Fin m // i ≤ a.val} → Fin m) := fun _ _ h => h
+  have hf : StrictMono (Subtype.val : {a : Fin m // i ≤ a.val} → Fin m) :=
+    Subtype.strictMono_coe _
   have hup : IsUpperSet (Set.range (Subtype.val : {a : Fin m // i ≤ a.val} → Fin m)) := by
     rintro a b hab ⟨a', rfl⟩
-    exact ⟨⟨b, a'.property.trans hab⟩, rfl⟩
-  rw [cornerRank, (hR.submatrix hf hup Subtype.val_injective).rank_eq_card]
+    exact ⟨⟨b, a'.property.trans (Fin.le_iff_val_le_val.mp hab)⟩, rfl⟩
+  rw [cornerRank_def, (hR.submatrix hf hup Subtype.val_injective).rank_eq_card]
   refine Finset.card_bij (fun c _ => c.val) (fun c hc => ?_) (fun _ _ _ _ h => Subtype.ext h)
     (fun l hl => ?_)
   · obtain ⟨k, hk⟩ := WithBot.ne_bot_iff_exists.mp (mem_filter.mp hc).2
@@ -255,7 +274,7 @@ theorem IsReduced.cornerRank_eq_card {R : Matrix (Fin m) (Fin n) 𝕜} (hR : IsR
     rw [((low_submatrix_eq_coe_iff hf hup Subtype.val (k := ⟨k, hik⟩)).mpr hk)]
     exact WithBot.coe_ne_bot
 
-/-- Adding column `j` to the count of `Matrix.IsReduced.cornerRank_eq_card`. -/
+/-- Adding column `j` to the count of `Matrix.IsColumnReduced.cornerRank_eq_card`. -/
 private theorem card_lt_succ_eq {α : Type*} [Zero α] (R : Matrix (Fin m) (Fin n) α) (i : ℕ)
     (j : Fin n) :
     (#{l : Fin n | l.val < j.val + 1 ∧ ∃ k : Fin m, i ≤ k.val ∧ low R l = k} : ℤ) =
@@ -267,9 +286,9 @@ private theorem card_lt_succ_eq {α : Type*} [Zero α] (R : Matrix (Fin m) (Fin 
           if l = j then (if ∃ k : Fin m, i ≤ k.val ∧ low R l = k then 1 else 0) else 0 := by
     intro l
     rcases lt_trichotomy l.val j.val with h | h | h
-    · simp [h, Nat.lt_succ_of_lt h, Fin.ne_of_lt h]
+    · simp [h, Nat.lt_succ_of_lt h, Fin.ne_of_lt (Fin.lt_def.mpr h)]
     · simp [Fin.ext h]
-    · simp [Fin.ne_of_gt h, not_lt.mpr h.le, not_lt.mpr (Nat.succ_le_of_lt h)]
+    · simp [Fin.ne_of_gt (Fin.lt_def.mpr h), not_lt.mpr h.le, not_lt.mpr (Nat.succ_le_of_lt h)]
   simp only [Finset.card_filter, Nat.cast_sum, Nat.cast_ite, Nat.cast_one, Nat.cast_zero]
   rw [Finset.sum_congr rfl fun l _ => key l, Finset.sum_add_distrib, Finset.sum_ite_eq']
   simp
@@ -280,11 +299,11 @@ reduced. Then row `i` is the low of column `j` of `R` if and only if
 (Edelsbrunner–Harer, §VII.1, p. 183). -/
 theorem low_eq_iff_cornerRank (D : Matrix (Fin m) (Fin n) 𝕜) (V : Matrix (Fin n) (Fin n) 𝕜)
     (R : Matrix (Fin m) (Fin n) 𝕜) (hRDV : R = D * V) (hV : V.BlockTriangular id)
-    (hVd : ∀ i, V i i ≠ 0) (hR : IsReduced R) (i : Fin m) (j : Fin n) :
+    (hVd : ∀ i, V i i ≠ 0) (hR : IsColumnReduced R) (i : Fin m) (j : Fin n) :
     low R j = i ↔
       (cornerRank D i (j + 1) : ℤ) - cornerRank D (i + 1) (j + 1) + cornerRank D (i + 1) j
         - cornerRank D i j = 1 := by
-  simp only [← cornerRank_mul_of_blockTriangular D hV fun i =>
+  simp only [← cornerRank_mul_eq_left_of_blockTriangular D hV fun i =>
     mem_nonZeroDivisors_of_ne_zero (hVd i), ← hRDV, hR.cornerRank_eq_card,
     card_lt_succ_eq]
   cases h : low R j with
@@ -299,8 +318,8 @@ matrix, with `V`, `V'` upper triangular with nonzero diagonal and `R`, `R'` redu
 lows; in particular they have the same zero columns. -/
 theorem low_eq_low_of_eq_mul {D : Matrix (Fin m) (Fin n) 𝕜} {V V' : Matrix (Fin n) (Fin n) 𝕜}
     {R R' : Matrix (Fin m) (Fin n) 𝕜} (hRDV : R = D * V) (hV : V.BlockTriangular id)
-    (hVd : ∀ i, V i i ≠ 0) (hR : IsReduced R) (hRDV' : R' = D * V')
-    (hV' : V'.BlockTriangular id) (hVd' : ∀ i, V' i i ≠ 0) (hR' : IsReduced R') (j : Fin n) :
+    (hVd : ∀ i, V i i ≠ 0) (hR : IsColumnReduced R) (hRDV' : R' = D * V')
+    (hV' : V'.BlockTriangular id) (hVd' : ∀ i, V' i i ≠ 0) (hR' : IsColumnReduced R') (j : Fin n) :
     low R j = low R' j := by
   have key : ∀ i : Fin m, low R j = i ↔ low R' j = i := fun i =>
     (low_eq_iff_cornerRank D V R hRDV hV hVd hR i j).trans
