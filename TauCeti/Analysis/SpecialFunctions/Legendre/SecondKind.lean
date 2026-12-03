@@ -952,7 +952,7 @@ private lemma legendreQHG_ode (ν : ℂ) {τ : ℂ}
 /-- At a real point `t > 1`, the point `2 / (1 + t)` lies in the slit unit disk. -/
 private lemma legendreQHG_domain_ofReal (ht : 1 < t) :
     1 + (t : ℂ) ≠ 0 ∧ 2 / (1 + (t : ℂ)) ∈ slitPlane ∧ ‖2 / (1 + (t : ℂ))‖ < 1 := by
-  have h2 : 2 / (1 + (t : ℂ)) = ((2 / (1 + t) : ℝ) : ℂ) := by push_cast; rfl
+  have h2 : 2 / (1 + (t : ℂ)) = ((2 / (1 + t) : ℝ) : ℂ) := by push_cast; ring
   have hpos : 0 < 2 / (1 + t) := div_pos two_pos (by linarith)
   refine ⟨?_, ?_, ?_⟩
   · exact_mod_cast (by linarith : 1 + t ≠ 0)
@@ -970,7 +970,7 @@ private lemma legendreQ_eventuallyEq_legendreQHG (hν : -1 < ν.re) (ht : 1 < t)
   filter_upwards [lt_mem_nhds ht] with t' ht'
   rw [legendreQ_eq_regularizedGaussHGFun hν ht', legendreQHG]
   push_cast
-  rfl
+  ring
 
 /-- For `-1 < re ν`, the Legendre function `Q_ν` is smooth on `(1, ∞)`: it is the restriction of
 a holomorphic function, its hypergeometric form. -/

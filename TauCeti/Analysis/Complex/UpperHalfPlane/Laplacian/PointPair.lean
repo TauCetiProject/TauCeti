@@ -105,11 +105,6 @@ private theorem comp_ofComplex_eventuallyEq_coshDistTo (F : ℝ → ℂ) (w z : 
   filter_upwards with τ
   simp [cosh_dist', coshDistTo]
 
-/-- The derivative of `ζ ↦ (Im ζ)⁻¹`. -/
-private theorem hasFDerivAt_inv_im {ζ : ℂ} (hζ : ζ.im ≠ 0) :
-    HasFDerivAt (fun ζ : ℂ ↦ ζ.im⁻¹) ((-(ζ.im ^ 2)⁻¹) • imCLM) ζ :=
-  (hasDerivAt_inv hζ).comp_hasFDerivAt ζ imCLM.hasFDerivAt
-
 /-- The gradient of `cosh d(·, w)` is `(∂ₓ, ∂ᵧ) = (coshDistToRe w, coshDistToIm w)`. -/
 private theorem hasFDerivAt_coshDistTo (w : ℍ) {ζ : ℂ} (hζ : ζ.im ≠ 0) :
     HasFDerivAt (coshDistTo w)
@@ -118,7 +113,9 @@ private theorem hasFDerivAt_coshDistTo (w : ℍ) {ζ : ℂ} (hζ : ζ.im ≠ 0) 
   have hN : HasFDerivAt (fun ζ : ℂ ↦ (ζ.re - w.re) ^ 2 + ζ.im ^ 2 + w.im ^ 2)
       (((2 : ℕ) • (ζ.re - w.re) ^ (2 - 1)) • reCLM + ((2 : ℕ) • ζ.im ^ (2 - 1)) • imCLM) ζ :=
     ((reCLM.hasFDerivAt.sub_const w.re).pow 2).add (imCLM.hasFDerivAt.pow 2) |>.add_const _
-  have h := (hN.fun_mul (hasFDerivAt_inv_im hζ)).mul_const (2 * w.im)⁻¹
+  have hI : HasFDerivAt (fun ζ : ℂ ↦ ζ.im⁻¹) _ ζ :=
+    (hasDerivAt_inv hζ).comp_hasFDerivAt ζ imCLM.hasFDerivAt
+  have h := (hN.fun_mul hI).mul_const (2 * w.im)⁻¹
   refine (h.congr_of_eventuallyEq (Eventually.of_forall fun ζ ↦ ?_)).congr_fderiv ?_
   · simp only [coshDistTo]
     ring
@@ -132,7 +129,9 @@ private theorem hasFDerivAt_coshDistToRe (w : ℍ) {ζ : ℂ} (hζ : ζ.im ≠ 0
     HasFDerivAt (coshDistToRe w)
       (((w.im * ζ.im)⁻¹) • reCLM - ((ζ.re - w.re) / (w.im * ζ.im ^ 2)) • imCLM) ζ := by
   have hb := w.im_ne_zero
-  have h := ((reCLM.hasFDerivAt.sub_const w.re).fun_mul (hasFDerivAt_inv_im hζ)).mul_const
+  have hI : HasFDerivAt (fun ζ : ℂ ↦ ζ.im⁻¹) _ ζ :=
+    (hasDerivAt_inv hζ).comp_hasFDerivAt ζ imCLM.hasFDerivAt
+  have h := ((reCLM.hasFDerivAt.sub_const w.re).fun_mul hI).mul_const
     w.im⁻¹
   refine (h.congr_of_eventuallyEq (Eventually.of_forall fun ζ ↦ ?_)).congr_fderiv ?_
   · simp only [coshDistToRe, reCLM_apply]
@@ -151,7 +150,9 @@ private theorem hasFDerivAt_coshDistToIm (w : ℍ) {ζ : ℂ} (hζ : ζ.im ≠ 0
   have hN : HasFDerivAt (fun ζ : ℂ ↦ (ζ.re - w.re) ^ 2 + w.im ^ 2)
       (((2 : ℕ) • (ζ.re - w.re) ^ (2 - 1)) • reCLM) ζ :=
     ((reCLM.hasFDerivAt.sub_const w.re).pow 2).add_const _
-  have h := (((hN.fun_mul ((hasFDerivAt_inv_im hζ).pow 2)).const_mul (-1)).const_add 1).mul_const
+  have hI : HasFDerivAt (fun ζ : ℂ ↦ ζ.im⁻¹) _ ζ :=
+    (hasDerivAt_inv hζ).comp_hasFDerivAt ζ imCLM.hasFDerivAt
+  have h := (((hN.fun_mul (hI.pow 2)).const_mul (-1)).const_add 1).mul_const
     (2 * w.im)⁻¹
   refine (h.congr_of_eventuallyEq (Eventually.of_forall fun ζ ↦ ?_)).congr_fderiv ?_
   · simp only [coshDistToIm]
