@@ -28,11 +28,13 @@ compatibility on permutation translates `ρ (permutationGL σ⁻¹) x` and diago
 * `Representation.apply_transvectionUnit_diagGL_smoothAverage_eq`: over any commutative ring `K`
   and compact subgroup `C ≤ GL_m(K)` of invertible pro-order, `x_{ij}(c)` fixes
   `ρ (diagGL t) (e_C z)` whenever `x_{ij}((t i)⁻¹ * c * t j) ∈ C`.
-* `Representation.IsExponent.smul_map_permutationGL_inv_eq`,
-  `Representation.IsExponent.apply_unitDiag_eq_or_map_permutationGL_inv_eq_zero`, and
+* `Representation.IsExponent.smul_map_permutationGL_inv_eq`: for an exponent `ℓ` at `I₁` with
+  character `ξ` and a vector `x` on which `𝒪.unitDiag d` acts by `τ d`,
+  `ξ (𝒪.unitDiag d) • ℓ (ρ (permutationGL σ⁻¹) x) = τ (d ∘ ⇑σ⁻¹) • ℓ (ρ (permutationGL σ⁻¹) x)`.
+* `Representation.IsExponent.apply_unitDiag_eq_or_map_permutationGL_inv_eq_zero` and
   `Representation.IsExponent.apply_unitDiag_mulSingle_eq_or_map_permutationGL_inv_eq_zero`:
-  for an exponent `ℓ` at `I₁` with character `ξ` and a vector `x` on which `𝒪.unitDiag d` acts by
-  `τ d`, either the characters match after permutation by `σ` or `ℓ (ρ (permutationGL σ⁻¹) x) = 0`.
+  assuming `[NoZeroSMulDivisors R W]`, either the characters match after permutation by `σ` or
+  `ℓ (ρ (permutationGL σ⁻¹) x) = 0`.
 
 ## References
 
@@ -66,17 +68,12 @@ theorem apply_transvectionUnit_permutationGL_inv_eq {x : V}
       (GeneralLinearGroup.map (algebraMap A K))).subtype))
     {i j : m} (hij : i ≠ j) {σ : Equiv.Perm m} (hσ : σ i < σ j) (a : A) :
     ρ (transvectionUnit hij (a : K)) (ρ (permutationGL σ⁻¹) x) = ρ (permutationGL σ⁻¹) x := by
-  have hconj : transvectionUnit hij (a : K) * permutationGL σ⁻¹ =
-      permutationGL σ⁻¹ * transvectionUnit (σ.injective.ne hij) (a : K) := by
-    have h := permutationGL_inv_mul_transvectionUnit_mul_permutationGL (A := K) σ⁻¹ hij a
-    rw [← map_inv, inv_inv, mul_assoc, map_inv] at h
-    rw [map_inv]
-    exact eq_inv_mul_iff_mul_eq.mpr h
   have hmem : transvectionUnit (σ.injective.ne hij) (a : K) ∈
       (iwahoriOne m A).map (GeneralLinearGroup.map (algebraMap A K)) :=
     transvectionUnit_mem_map_iwahoriOne (A := A) (σ.injective.ne hij)
       (Or.inr ⟨(A.valuation_le_one_iff (a : K)).mpr a.property, hσ⟩)
-  rw [← mul_apply_eq_comp, ← map_mul, hconj, map_mul, mul_apply_eq_comp]
+  rw [← mul_apply_eq_comp, ← map_mul, transvectionUnit_mul_permutationGL_inv, map_mul,
+    mul_apply_eq_comp]
   exact congrArg _ (hx ⟨_, hmem⟩)
 
 /-- If `x ∈ V^{I₁}` and `permutationGL (swap (σ i) (σ j))` scales `x` by `c`, then
@@ -106,22 +103,13 @@ variable {R K V : Type*} [CommRing R] [CommRing K] {m : Type*} [Fintype m] [Deci
   [AddCommGroup V] [Module R V] {ρ : Representation R (GL m K) V} [IsSmooth ρ]
   {C : Subgroup (GL m K)} [CompactSpace C] {hC : HasUnitProOrder R C}
 
-/-- A transvection `x_{ij}(c)` whose `diagGL t`-conjugate `x_{ij}((t i)⁻¹ * c * t j)` lies in a
-compact subgroup `C ≤ GL_m(K)` of invertible pro-order is absorbed by the `C`-average `e_C`. -/
+/-- If `x_{ij}((t i)⁻¹ * c * t j) ∈ C`, then `x_{ij}(c)` fixes `ρ (diagGL t) (e_C z)` for
+every `z`. -/
 theorem apply_transvectionUnit_diagGL_smoothAverage_eq {i j : m} (hij : i ≠ j) {t : m → Kˣ} {c : K}
     (hc : transvectionUnit hij (((t i)⁻¹ : Kˣ) * c * (t j : K)) ∈ C) (z : V) :
     ρ (transvectionUnit hij c) (ρ (diagGL t) (smoothAverage (ρ.comp C.subtype) hC z)) =
       ρ (diagGL t) (smoothAverage (ρ.comp C.subtype) hC z) := by
-  have hcomm : transvectionUnit hij c * diagGL t =
-      diagGL t * transvectionUnit hij (((t i)⁻¹ : Kˣ) * c * (t j : K)) := by
-    have h := diagGL_mul_transvectionUnit_mul_inv hij t (((t i)⁻¹ : Kˣ) * c * (t j : K))
-    have hparam : (t i : K) * (((t i)⁻¹ : Kˣ) * c * (t j : K)) * ((t j)⁻¹ : Kˣ) = c := by
-      calc (t i : K) * (((t i)⁻¹ : Kˣ) * c * (t j : K)) * ((t j)⁻¹ : Kˣ)
-          = ((t i : K) * ((t i)⁻¹ : Kˣ)) * c * ((t j : K) * ((t j)⁻¹ : Kˣ)) := by ring
-        _ = c := by simp
-    rw [hparam, mul_inv_eq_iff_eq_mul] at h
-    exact h.symm
-  rw [← mul_apply_eq_comp, ← map_mul, hcomm, map_mul, mul_apply_eq_comp]
+  rw [← mul_apply_eq_comp, ← map_mul, transvectionUnit_mul_diagGL, map_mul, mul_apply_eq_comp]
   exact congrArg _ (apply_smoothAverage_apply (ρ.comp C.subtype) hC ⟨_, hc⟩ z)
 
 end SmoothAverage
@@ -138,8 +126,8 @@ variable {R K Γ₀ V W : Type*} [CommRing R] [Field K] [LinearOrderedCommGroupW
   {ξ : (Valued.v (R := K)).valuationSubring.valuation.dominantDiagSubmonoid m →* R} {ℓ : V →ₗ[R] W}
   {x : V} {τ : (m → (Valued.v (R := K)).valuationSubringˣ) → R}
 
-/-- Moving `𝒪.unitDiag d` past `permutationGL σ⁻¹` relates the action of an exponent `ℓ` at `I₁`
-with the diagonal-unit character `τ` on `x`. -/
+/-- If `𝒪.unitDiag d` acts on `x` by `τ d`, then
+`ξ (𝒪.unitDiag d) • ℓ (ρ (permutationGL σ⁻¹) x) = τ (d ∘ ⇑σ⁻¹) • ℓ (ρ (permutationGL σ⁻¹) x)`. -/
 theorem IsExponent.smul_map_permutationGL_inv_eq (hℓ : ρ.IsExponent _ hI _ ξ ℓ)
     (hτ : ∀ d, ρ ((Valued.v (R := K)).valuationSubring.unitDiag d : GL m K) x = τ d • x)
     (d : m → (Valued.v (R := K)).valuationSubringˣ) (σ : Equiv.Perm m) :
