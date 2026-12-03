@@ -13,9 +13,7 @@ import TauCeti.RingTheory.FormalGlueing.Lifting
 
 `Set.formalGlueingAugmentation` collects base change and principal localization.
 `Set.formalGlueingDifferential` computes differences on mixed and pairwise overlaps.
-This complex describes compatibility for formal glueing of modules along `G`. Existence and
-uniqueness in `TensorProduct.existsUnique_formalGlueing_lift_of_compatible` give exactness and
-injectivity, respectively.
+This complex describes compatibility for formal glueing of modules along `G`.
 
 For a finite set `G` and a flat map `R → S` inducing an isomorphism
 `R/(G) ≅ S/(G)S`, `Finset.formalGlueingAugmentation_injective_and_exact` states that the
