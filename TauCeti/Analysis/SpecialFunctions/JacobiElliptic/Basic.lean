@@ -34,9 +34,8 @@ We prove the basic theory:
   nonexpansive in its argument;
 * the identities `sn² + cn² = 1` and `dn² + k² sn² = 1`, positivity of `dn`, and the parities of
   `sn`, `cn` and `dn` in the argument and in the modulus;
-* the derivatives `sn′ = cn dn`, `cn′ = -sn dn`, `dn′ = -k² sn cn` and the differential
-  equations `deriv_jacobiSn_sq`, `deriv_jacobiCn_sq`, `deriv_jacobiDn_sq`, and
-  `hasDerivAt_deriv_jacobiSn`, deduced from the derivative formulas and quadratic identities;
+* the derivatives `sn′ = cn dn`, `cn′ = -sn dn`, `dn′ = -k² sn cn`, the first-order
+  differential equation `(sn′)² = (1 - sn²)(1 - k² sn²)`, and `(cn dn)′ = -sn (1 + k² - 2 k² sn²)`;
 * the antiperiods `2K` of `sn` and `cn`, hence their period `4K`, the period `2K` of `dn`, and the
   values at `u = K`;
 * the points where `sn = 1`, and hence that `4K` is the least positive period of `sn`; `sn` maps
@@ -337,33 +336,6 @@ theorem hasDerivAt_jacobiCn_mul_jacobiDn {k : ℝ} (hk : k ^ 2 < 1) (u : ℝ) :
   convert (hasDerivAt_jacobiCn hk u).mul (hasDerivAt_jacobiDn hk u) using 1
   linear_combination jacobiSn k u * jacobiDn_sq_add_sq_mul_jacobiSn_sq hk.le u +
     k ^ 2 * jacobiSn k u * jacobiSn_sq_add_jacobiCn_sq k u
-
-/-- For `k ^ 2 < 1`, the squared derivative of `cn` in terms of `cn` alone (DLMF 22.13.2). -/
-theorem deriv_jacobiCn_sq {k : ℝ} (hk : k ^ 2 < 1) (u : ℝ) :
-    deriv (jacobiCn k) u ^ 2 =
-      (1 - jacobiCn k u ^ 2) * (1 - k ^ 2 + k ^ 2 * jacobiCn k u ^ 2) := by
-  have hsn : jacobiSn k u ^ 2 = 1 - jacobiCn k u ^ 2 := by
-    linarith only [jacobiSn_sq_add_jacobiCn_sq k u]
-  rw [(hasDerivAt_jacobiCn hk u).deriv, mul_pow, neg_sq, jacobiDn_sq hk.le, hsn]
-  ring
-
-/-- For `k ^ 2 < 1`, the squared derivative of `dn` in terms of `dn` alone (DLMF 22.13.3). -/
-theorem deriv_jacobiDn_sq {k : ℝ} (hk : k ^ 2 < 1) (u : ℝ) :
-    deriv (jacobiDn k) u ^ 2 =
-      (1 - jacobiDn k u ^ 2) * (jacobiDn k u ^ 2 - (1 - k ^ 2)) := by
-  rw [(hasDerivAt_jacobiDn hk u).deriv, jacobiDn_sq hk.le]
-  linear_combination k ^ 4 * jacobiSn k u ^ 2 * jacobiSn_sq_add_jacobiCn_sq k u
-
-/-- The second derivative of `sn` in terms of `sn` alone for `k ^ 2 < 1`
-(DLMF §22.13(iii)). -/
-theorem hasDerivAt_deriv_jacobiSn {k : ℝ} (hk : k ^ 2 < 1) (u : ℝ) :
-    HasDerivAt (deriv (jacobiSn k))
-      (-(1 + k ^ 2) * jacobiSn k u + 2 * k ^ 2 * jacobiSn k u ^ 3) u := by
-  have hderiv : deriv (jacobiSn k) = fun v ↦ jacobiCn k v * jacobiDn k v :=
-    funext fun v ↦ (hasDerivAt_jacobiSn hk v).deriv
-  rw [hderiv]
-  convert hasDerivAt_jacobiCn_mul_jacobiDn hk u using 1
-  ring
 
 /-! ### Periods and values at the quarter period -/
 
