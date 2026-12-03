@@ -292,6 +292,21 @@ theorem autCongr_apply_apply (e : P₁ ≃ᵃ[k] P₂) (f : P₁ ≃ᵃ[k] P₁)
 theorem autCongr_symm (e : P₁ ≃ᵃ[k] P₂) : (autCongr e).symm = autCongr e.symm :=
   (rfl)
 
+/-- Conjugation by the identity affine equivalence is the identity isomorphism. -/
+@[simp]
+theorem autCongr_refl : autCongr (refl k P₁) = MulEquiv.refl (P₁ ≃ᵃ[k] P₁) := by
+  ext
+  simp
+
+/-- Conjugating by `e₁` and then by `e₂` is conjugating by the composite `e₁.trans e₂`. -/
+@[simp]
+theorem autCongr_trans {V₃ P₃ : Type*} [AddCommGroup V₃] [Module k V₃] [AddTorsor V₃ P₃]
+    (e₁ : P₁ ≃ᵃ[k] P₂) (e₂ : P₂ ≃ᵃ[k] P₃) :
+    (autCongr e₁).trans (autCongr e₂) = autCongr (e₁.trans e₂) := by
+  ext f x
+  -- Both sides send `x` to `e₂ (e₁ (f (e₁.symm (e₂.symm x))))`.
+  rfl
+
 /-- The linear part of the conjugate of `f` by `e` sends `v` to
 `e.linear (f.linear (e.linear.symm v))`. -/
 @[simp]
