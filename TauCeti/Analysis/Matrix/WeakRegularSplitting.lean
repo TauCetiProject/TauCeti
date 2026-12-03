@@ -73,21 +73,10 @@ theorem spectralRadius_inv_mul_lt_one_iff_of_weakRegular {A M N : Matrix ι ι �
   constructor
   · intro hρ
     have hnil := (isTopologicallyNilpotent_iff_spectralRadius_map_lt_one G).2 hρ
-    -- `(1 - G)⁻¹` is the limit of the stationary iterates of `G` from `0`, which are nonnegative.
-    have hinv (i j : ι) : 0 ≤ (1 - G)⁻¹ i j := by
-      have hc : (0 : ι → ℝ) ≤ Pi.single j 1 := Pi.single_nonneg.2 zero_le_one
-      have hit (k : ℕ) : 0 ≤ stationaryIterate G (Pi.single j 1) 0 k := by
-        induction k with
-        | zero => exact le_of_eq (stationaryIterate_zero G _ 0).symm
-        | succ k ih =>
-          rw [stationaryIterate_succ]
-          exact add_nonneg (mulVec_nonneg hG ih) hc
-      have h := tendsto_stationaryIterate G (Pi.single j 1) 0 hnil
-      rw [mulVec_single_one] at h
-      exact ge_of_tendsto' (((continuous_apply i).tendsto _).comp h) fun k ↦ hit k i
     refine ⟨hA ▸ hM.mul hnil.isUnit_one_sub_of_isOpenUnits, fun i j ↦ ?_⟩
     rw [hA, mul_inv_rev, Matrix.mul_apply]
-    exact Finset.sum_nonneg fun k _ ↦ mul_nonneg (hinv i k) (hMinv k j)
+    exact Finset.sum_nonneg fun k _ ↦
+      mul_nonneg (inv_one_sub_nonneg_of_isTopologicallyNilpotent hG hnil i k) (hMinv k j)
   · rintro ⟨hAu, hAinv⟩
     rcases isEmpty_or_nonempty ι with hι | hι
     · rw [Subsingleton.elim (G.map ((↑) : ℝ → ℂ)) 0, spectralRadius_zero]
