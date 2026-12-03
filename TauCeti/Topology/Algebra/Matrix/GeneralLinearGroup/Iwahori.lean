@@ -27,6 +27,8 @@ openness and compactness:
 * `TauCeti.mem_map_iwahoriOne_iff_valued`: membership in `I₁` expressed via `Valued.v`.
 * `TauCeti.map_mem_map_iwahoriOne_iff_of_isEquiv`: valuation-equivalent ring homs preserve and
   reflect membership in `I₁`.
+* `TauCeti.map_mem_map_iwahoriOne_of_forall_valuation_eq`: valuation-preserving endomorphisms
+  preserve membership in `I₁`.
 * `TauCeti.isOpen_map_iwahoriOne`: `I₁` is an open (hence closed) subgroup of `GL_m(K)`.
 * `TauCeti.isCompact_map_iwahoriOne`: when `𝒪` is compact, `I₁` is compact in `GL_m(K)`.
 * `TauCeti.finite_residueField_of_compactSpace_map_iwahoriOne`: compactness of `I₁`
@@ -67,6 +69,16 @@ theorem map_mem_map_iwahoriOne_iff_of_isEquiv {K' Γ₀' : Type*} [Field K']
       (forall_congr' fun i ↦ ?_))
   rw [← map_one ι, ← map_sub]
   exact h_val.lt_one_iff_lt_one
+
+/-- A valuation-preserving ring endomorphism `σ : K →+* K` maps the pro-`p` Iwahori subgroup `I₁`
+into itself. -/
+theorem map_mem_map_iwahoriOne_of_forall_valuation_eq {σ : K →+* K}
+    (hv : ∀ x : K, Valued.v (σ x) = Valued.v x) {g : GL m K}
+    (hg : g ∈ (iwahoriOne m (Valued.v (R := K)).valuationSubring).map
+      (GeneralLinearGroup.map (algebraMap _ K))) :
+    GeneralLinearGroup.map σ g ∈ (iwahoriOne m (Valued.v (R := K)).valuationSubring).map
+      (GeneralLinearGroup.map (algebraMap _ K)) :=
+  (map_mem_map_iwahoriOne_iff_of_isEquiv (.of_eq (Valuation.ext hv))).mpr hg
 
 /-- The pro-`p` Iwahori subgroup `I₁` is an open subgroup of `GL m K`. -/
 theorem isOpen_map_iwahoriOne :

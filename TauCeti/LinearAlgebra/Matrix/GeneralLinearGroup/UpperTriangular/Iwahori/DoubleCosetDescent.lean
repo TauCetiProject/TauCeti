@@ -79,8 +79,7 @@ theorem mem_doubleCoset_iwahoriOne_of_conj_map_eq_twistedNorm
     rw [map_mul, hk_map, mul_assoc]; congr 1
     simp only [map_diagGL, ← map_inv, ← map_mul]
     congr 1; ext i
-    simp only [Pi.mul_apply, Pi.inv_apply, Units.val_mul, Units.val_inv_eq_inv_val,
-      Units.coe_map, MonoidHom.coe_ofClass, map_inv, e, Units.val_mk0, hσii i]
+    simp [e, hσii i]
     field_simp
   obtain ⟨g, hg⟩ := GeneralLinearGroup.mem_range_map_iff.mpr fun i j ↦
     h_range _ (congrArg (fun u : GL m K ↦ (u : Matrix m m K) i j) h_fixed)
@@ -88,23 +87,20 @@ theorem mem_doubleCoset_iwahoriOne_of_conj_map_eq_twistedNorm
       GeneralLinearGroup.map ι (diagGL s) *
         (diagGL e * MonoidHom.twistedNorm (GeneralLinearGroup.map σ) p (diagGL d)) := by
     apply Units.ext
-    simp only [hs_norm, Units.val_mul, GeneralLinearGroup.twistedNorm_diagGL_val, diagGL_coe,
-      diagonal_mul_diagonal]
-    congr 1; ext i
-    simp only [Pi.mul_apply, Units.val_mul, map_mul, prod_mul_distrib, mul_left_comm]
+    simp [-map_mul, hs_norm, diagonal_mul_diagonal, prod_mul_distrib, mul_left_comm]
   have hr : GeneralLinearGroup.map ι ((g * diagGL s)⁻¹ * x) =
       diagGL e * MonoidHom.twistedNorm (GeneralLinearGroup.map σ) p (diagGL d) * k⁻¹ := by
     have h1 : GeneralLinearGroup.map ι ((g * diagGL s)⁻¹ * x) = (GeneralLinearGroup.map ι
         (diagGL s))⁻¹ * (diagGL e * (k⁻¹ * GeneralLinearGroup.map ι x * k)) * k⁻¹ := by
       simp only [map_mul, map_inv, hg]; group
     rw [h1, hx, h_diag_eq, inv_mul_cancel_left]
-  have hσ_mem (u : GL m K) :=
-    (map_mem_map_iwahoriOne_iff_of_isEquiv (m := m) (.of_eq (Valuation.ext hv)) (g := u)).mpr
   exact mem_doubleCoset.mpr ⟨g, (map_mem_map_iwahoriOne_iff_of_isEquiv h_val).mp
     (by rw [hg, map_inv]; exact mul_mem hk (inv_mem he_mem)), _,
     (map_mem_map_iwahoriOne_iff_of_isEquiv h_val).mp (by
-      rw [hr]; exact mul_mem (mul_mem he_mem (MonoidHom.twistedNorm_mem _ hσ_mem hd p))
-        (inv_mem hk)), (mul_inv_cancel_left _ x).symm⟩
+      rw [hr]
+      exact mul_mem (mul_mem he_mem (MonoidHom.twistedNorm_mem _
+        (fun _ ↦ map_mem_map_iwahoriOne_of_forall_valuation_eq hv) hd p)) (inv_mem hk)),
+    (mul_inv_cancel_left _ x).symm⟩
 
 /-- For `σ : K →+* K` preserving the valuation, if `k, diag(d₀), diag(d) ∈ I₁` with
 `k⁻¹ * δ * σ(k) = diag(t * d)` and `a = k * diag(t * d₀) * k⁻¹`, then `a⁻¹ * δ ∈ I₁`. -/
@@ -125,6 +121,6 @@ theorem inv_mul_mem_map_iwahoriOne_of_twisted_conj
   have hq : a⁻¹ * δ = k * ((diagGL d₀)⁻¹ * diagGL d) * (GeneralLinearGroup.map σ k)⁻¹ := by
     rw [← ha, ← inv_mul_cancel_left (diagGL t) (diagGL d), ← map_mul, ← h_twist, map_mul]; group
   exact hq ▸ mul_mem (mul_mem hk (mul_mem (inv_mem hd₀) hd))
-    (inv_mem ((map_mem_map_iwahoriOne_iff_of_isEquiv (.of_eq (Valuation.ext hv))).mpr hk))
+    (inv_mem (map_mem_map_iwahoriOne_of_forall_valuation_eq hv hk))
 
 end TauCeti
