@@ -105,7 +105,8 @@ theorem wedgeWith (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆)
     rw [update_self]
     exact mfderiv_proj_rightFundamentalVectorField x ξ
   · rw [SmoothForm.mpullback_wedgeWith, hη.mpullback_op_smul, hη'.mpullback_op_smul,
-      SmoothForm.mapCoeff_wedgeWith β β _ _ _ (Lie.adjointContinuousLinearMap_apply_apply hβ g⁻¹)]
+      SmoothForm.mapCoeff_wedgeWith β β _ _ _
+        (Lie.adjointContinuousLinearMap_apply_of_eq_lie hβ g⁻¹)]
 
 variable [IB.Boundaryless] [IG.Boundaryless]
 
@@ -177,7 +178,7 @@ theorem isAdTensorialForm_gaugeCovariantDeriv
       gaugeCovariantDeriv_val, hξ.mextDeriv_apply_rightFundamentalVectorField hβ,
       hA.apply_rightFundamentalVectorField, neg_add_cancel]
   · rw [mpullback_gaugeCovariantDeriv, hA.mpullback_op_smul, hξ.mpullback_op_smul,
-      mapCoeff_gaugeCovariantDeriv β β _ (Lie.adjointContinuousLinearMap_apply_apply hβ g⁻¹)]
+      mapCoeff_gaugeCovariantDeriv β β _ (Lie.adjointContinuousLinearMap_apply_of_eq_lie hβ g⁻¹)]
 
 /-- **The covariant derivative of a tensorial one-form is tensorial**: for a connection form `A`
 and a tensorial one-form `b`, `d_A b = F_(A + b) - F_A - ½ [b ∧ b]` is a combination of tensorial

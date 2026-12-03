@@ -41,8 +41,8 @@ The construction works over any nontrivially normed field. Its differential only
 * `TauCeti.Lie.mfderiv_mul_left_mfderiv_inv`: translated back to the identity, the derivative of
   inversion at `g` is `-Ad_g`.
 * `TauCeti.Lie.adjointContinuousLinearMap_lie`: the differential preserves the Lie bracket.
-* `TauCeti.Lie.skew_of_eq_lie`, `TauCeti.Lie.adjointContinuousLinearMap_apply_apply`: the bracket,
-  read as a continuous bilinear map `β`, is skew-symmetric and preserved by `Ad(g)`.
+* `TauCeti.Lie.skew_of_eq_lie`, `TauCeti.Lie.adjointContinuousLinearMap_apply_of_eq_lie`: the
+  bracket, read as a continuous bilinear map `β`, is skew-symmetric and preserved by `Ad(g)`.
 * `TauCeti.Lie.tangentAd_mul`: the tangent adjoint automorphism respects group multiplication.
 * `TauCeti.Lie.adjointContinuousLinearMap_eq_id`: the adjoint action of a commutative Lie group is
   trivial.
@@ -477,7 +477,7 @@ theorem skew_of_eq_lie [CompleteSpace E] {β : E →L[𝕜] E →L[𝕜] E}
   (hβ a b).trans ((lie_skew a b).symm.trans (congrArg Neg.neg (hβ b a).symm))
 
 /-- `Ad(g)` preserves the bracket of the Lie algebra, read as the bilinear map `β`. -/
-theorem adjointContinuousLinearMap_apply_apply [CompleteSpace E] {β : E →L[𝕜] E →L[𝕜] E}
+theorem adjointContinuousLinearMap_apply_of_eq_lie [CompleteSpace E] {β : E →L[𝕜] E →L[𝕜] E}
     (hβ : ∀ a b : GroupLieAlgebra I G, β a b = ⁅a, b⁆) (g : G) (a b : E) :
     adjointContinuousLinearMap (I := I) g (β a b) =
       β (adjointContinuousLinearMap (I := I) g a) (adjointContinuousLinearMap (I := I) g b) :=

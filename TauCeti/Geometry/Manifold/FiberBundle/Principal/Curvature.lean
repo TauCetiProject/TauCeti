@@ -129,7 +129,8 @@ theorem mpullback_op_smul_gaugeCurvature (hβ : ∀ a b : GroupLieAlgebra IG G, 
       SmoothForm.mapCoeff (F := EG) (G := EG) (Lie.adjointContinuousLinearMap (I := IG) g⁻¹)
         (gaugeCurvature β A) := by
   rw [mpullback_gaugeCurvature, hA.mpullback_op_smul]
-  exact (mapCoeff_gaugeCurvature β β _ (Lie.adjointContinuousLinearMap_apply_apply hβ g⁻¹) A).symm
+  exact (mapCoeff_gaugeCurvature β β _
+    (Lie.adjointContinuousLinearMap_apply_of_eq_lie hβ g⁻¹) A).symm
 
 end Equivariance
 
