@@ -36,8 +36,10 @@ need. It comes with
   equivalences `TauCeti.subdivisionHomotopyEquiv`; on one side the composite is the identity on
   the nose, `λ_r# ∘ Sd^r = 1`:
 `iteratedSubdivisionHomotopyEquiv_hom_comp_orderedSimplicialChainComplexMap_iteratedLastVertexMap`.
-  It is carried by `b_r`: every cell occurring in `Sd^r c` is mapped by `b_r` into the closed
-  simplex of `c` (`AbstractSimplicialComplex.`
+  In degree `n` it is the iterated subdivision operator of ordered chains
+  (`TauCeti.OrderedSimplicialChain.iteratedSubdivision`), which is carried by `b_r`: every cell
+  occurring in `Sd^r c` is mapped by `b_r` into the closed simplex of `c`
+  (`AbstractSimplicialComplex.`
   `support_orderedIteratedBarycentricSubdivisionRealizationHomeomorph_subset`).
 
 The unordered iterated subdivision `AbstractSimplicialComplex.iteratedBarycentricSubdivision` has
@@ -358,6 +360,48 @@ theorem iteratedSubdivisionHomotopyEquiv_succ_hom (r : ℕ) :
     rw [HomotopyEquiv.trans_hom, subdivisionHomotopyEquiv_hom]
   exact h
 
+/-- The **iterated subdivision operator** `Sd^r` on ordered `n`-chains: the identity for `r = 0`,
+and `Sd^r` followed by the subdivision operator of `sd^r K` for `r + 1`. It is the `n`-th component
+of the iterated subdivision chain map (`TauCeti.iteratedSubdivisionHomotopyEquiv_hom_f`). -/
+def OrderedSimplicialChain.iteratedSubdivision (n : ℕ) :
+    (r : ℕ) → OrderedSimplicialChain K R n →ₗ[R]
+      OrderedSimplicialChain (K.orderedIteratedBarycentricSubdivision r).2 R n
+  | 0 => LinearMap.id
+  | r + 1 => OrderedSimplicialChain.subdivision R
+      (subdivisionBarycenter (K.orderedIteratedBarycentricSubdivision r).2) n ∘ₗ
+        iteratedSubdivision n r
+
+@[simp]
+theorem OrderedSimplicialChain.iteratedSubdivision_zero (n : ℕ) :
+    OrderedSimplicialChain.iteratedSubdivision K R n 0 = LinearMap.id :=
+  (rfl)
+
+theorem OrderedSimplicialChain.iteratedSubdivision_succ (n r : ℕ) :
+    OrderedSimplicialChain.iteratedSubdivision K R n (r + 1) =
+      OrderedSimplicialChain.subdivision R
+        (subdivisionBarycenter (K.orderedIteratedBarycentricSubdivision r).2) n ∘ₗ
+          OrderedSimplicialChain.iteratedSubdivision K R n r :=
+  (rfl)
+
+/-- The degreewise iterated subdivision chain map is the iterated subdivision operator. -/
+@[simp]
+theorem iteratedSubdivisionHomotopyEquiv_hom_f (r n : ℕ) :
+    (iteratedSubdivisionHomotopyEquiv K R r).hom.f n =
+      eqToHom (orderedSimplicialChainComplex_X R n) ≫
+        ModuleCat.ofHom (OrderedSimplicialChain.iteratedSubdivision K R n r) ≫
+          eqToHom (orderedSimplicialChainComplex_X R n).symm := by
+  induction r with
+  | zero =>
+    change 𝟙 _ = eqToHom (orderedSimplicialChainComplex_X R n) ≫
+      ModuleCat.ofHom (LinearMap.id : OrderedSimplicialChain K R n →ₗ[R] _) ≫
+        eqToHom (orderedSimplicialChainComplex_X R n).symm
+    simp
+  | succ r ih =>
+    rw [iteratedSubdivisionHomotopyEquiv_succ_hom, HomologicalComplex.comp_f, ih,
+      subdivisionChainMap_f, OrderedSimplicialChain.iteratedSubdivision_succ]
+    simp only [Category.assoc, eqToHom_trans_assoc, eqToHom_refl, Category.id_comp]
+    rfl
+
 /-- The homotopy inverse of the iterated subdivision chain map is the chain map `λ_r#` induced by
 the iterated last-vertex map. -/
 @[simp]
@@ -425,90 +469,30 @@ theorem support_orderedBarycentricSubdivisionRealizationHomeomorph_subset {R : T
   rw [subdivisionFace_subdivisionBarycenter] at hvp
   exact hτ hvp
 
-/-- The inductive step of `AbstractSimplicialComplex.`
-`support_orderedIteratedBarycentricSubdivisionRealizationHomeomorph_subset`,
-stated on the unfolded complexes, where the rewrites typecheck: if `Sd^r` is carried by `b_r` on
-`c`, then `Sd^(r + 1)`, which is `Sd^r` followed by the one-step subdivision operator, is carried by
-`b_r` composed with the one-step homeomorphism. -/
-private theorem support_orderedIteratedBarycentricSubdivisionRealizationHomeomorph_subset_succ
-    (R : Type v) [Ring R] {r n : ℕ} (c : RealizationCell K n)
-    (ih : ∀ {d : RealizationCell (K.orderedIteratedBarycentricSubdivision r).2 n},
-      d ∈ ((eqToHom (orderedSimplicialChainComplex_X R n).symm ≫
-        (iteratedSubdivisionHomotopyEquiv K R r).hom.f n ≫
-          eqToHom (orderedSimplicialChainComplex_X R n)).hom (Finsupp.single c 1) :
-            OrderedSimplicialChain _ R n).support →
-      ∀ {x : Realization (K.orderedIteratedBarycentricSubdivision r).2}, x.val.support ⊆ d.val.val →
-        (K.orderedIteratedBarycentricSubdivisionRealizationHomeomorph r x).val.support ⊆ c.val.val)
-    {d : RealizationCell
-      (orderedBarycentricSubdivision (K.orderedIteratedBarycentricSubdivision r).2) n}
-    (hd : d ∈ ((eqToHom (orderedSimplicialChainComplex_X R n).symm ≫
-      ((iteratedSubdivisionHomotopyEquiv K R r).trans
-        (subdivisionHomotopyEquiv (K.orderedIteratedBarycentricSubdivision r).2 R)).hom.f n ≫
-        eqToHom (orderedSimplicialChainComplex_X R n)).hom (Finsupp.single c 1) :
-          OrderedSimplicialChain _ R n).support)
-    {x : Realization (orderedBarycentricSubdivision (K.orderedIteratedBarycentricSubdivision r).2)}
-    (hx : x.val.support ⊆ d.val.val) :
-    (K.orderedIteratedBarycentricSubdivisionRealizationHomeomorph r
-      (orderedBarycentricSubdivisionRealizationHomeomorph _ x)).val.support ⊆ c.val.val := by
-  have h : eqToHom (orderedSimplicialChainComplex_X R n).symm ≫
-      ((iteratedSubdivisionHomotopyEquiv K R r).trans
-        (subdivisionHomotopyEquiv (K.orderedIteratedBarycentricSubdivision r).2 R)).hom.f n ≫
-        eqToHom (orderedSimplicialChainComplex_X R n) =
-      (eqToHom (orderedSimplicialChainComplex_X R n).symm ≫
-        (iteratedSubdivisionHomotopyEquiv K R r).hom.f n ≫
-          eqToHom (orderedSimplicialChainComplex_X R n)) ≫
-        ModuleCat.ofHom (OrderedSimplicialChain.subdivision R
-          (subdivisionBarycenter (K.orderedIteratedBarycentricSubdivision r).2) n) := by
-    rw [HomotopyEquiv.trans_hom, HomologicalComplex.comp_f, subdivisionHomotopyEquiv_hom,
-      subdivisionChainMap_f]
-    simp only [Category.assoc, eqToHom_trans, eqToHom_refl, Category.comp_id]
-  rw [h, ModuleCat.hom_comp, LinearMap.comp_apply, ModuleCat.hom_ofHom] at hd
-  -- The cell `d` occurs in `Sd e` for a cell `e` of `Sd^r c`.
-  set z := (eqToHom (orderedSimplicialChainComplex_X R n).symm ≫
-    (iteratedSubdivisionHomotopyEquiv K R r).hom.f n ≫
-      eqToHom (orderedSimplicialChainComplex_X R n)).hom (Finsupp.single c 1)
-  rw [← z.sum_single, Finsupp.sum, map_sum] at hd
-  obtain ⟨e, he, hd⟩ := Finsupp.mem_support_finsetSum _ hd
-  rw [← Finsupp.smul_single_one, map_smul] at hd
-  exact ih he (support_orderedBarycentricSubdivisionRealizationHomeomorph_subset _ e
-    (Finsupp.support_smul hd) hx)
-
 /-- **The iterated subdivision of a cell lies in that cell.** If a cell `d` of `sd^r K` occurs in
 the iterated subdivision `Sd^r c` of a cell `c` of `K`, then the canonical homeomorphism
-`b_r : |sd^r K| ≃ₜ |K|` maps the closed simplex of `d` into the closed simplex of `c`. Here the
-`n`-th component of `Sd^r` is read as a linear map of ordered chains through the identifications
-`orderedSimplicialChainComplex_X` of the objects of the chain complexes. -/
+`b_r : |sd^r K| ≃ₜ |K|` maps the closed simplex of `d` into the closed simplex of `c`. -/
 theorem support_orderedIteratedBarycentricSubdivisionRealizationHomeomorph_subset
     (R : Type v) [Ring R] {r n : ℕ} (c : RealizationCell K n)
     {d : RealizationCell (K.orderedIteratedBarycentricSubdivision r).2 n}
-    (hd : d ∈ ((eqToHom (orderedSimplicialChainComplex_X R n).symm ≫
-      (iteratedSubdivisionHomotopyEquiv K R r).hom.f n ≫
-        eqToHom (orderedSimplicialChainComplex_X R n)).hom (Finsupp.single c 1) :
-          OrderedSimplicialChain _ R n).support)
+    (hd : d ∈ (OrderedSimplicialChain.iteratedSubdivision K R n r (Finsupp.single c 1)).support)
     {x : Realization (K.orderedIteratedBarycentricSubdivision r).2}
     (hx : x.val.support ⊆ d.val.val) :
     (K.orderedIteratedBarycentricSubdivisionRealizationHomeomorph r x).val.support ⊆
       c.val.val := by
   induction r with
   | zero =>
-    -- State the claim on the unfolded complexes, where the rewrites typecheck.
-    suffices key : ∀ {d : RealizationCell K n},
-        d ∈ ((eqToHom (orderedSimplicialChainComplex_X R n).symm ≫
-          (HomotopyEquiv.refl (orderedSimplicialChainComplex K R)).hom.f n ≫
-            eqToHom (orderedSimplicialChainComplex_X R n)).hom (Finsupp.single c 1) :
-              OrderedSimplicialChain K R n).support →
-        ∀ {x : Realization K}, x.val.support ⊆ d.val.val → x.val.support ⊆ c.val.val by
-      rw [iteratedSubdivisionHomotopyEquiv_zero] at hd
-      rw [orderedIteratedBarycentricSubdivisionRealizationHomeomorph_zero_apply K x]
-      exact key hd hx
-    intro d hd x hx
-    simp only [HomotopyEquiv.refl_hom, HomologicalComplex.id_f, Category.id_comp, eqToHom_trans,
-      eqToHom_refl, ModuleCat.hom_id, LinearMap.id_apply] at hd
-    rwa [Finset.mem_singleton.1 (Finsupp.support_single_subset hd)] at hx
+    obtain rfl := Finset.mem_singleton.1 (Finsupp.support_single_subset hd)
+    exact hx
   | succ r ih =>
-    rw [iteratedSubdivisionHomotopyEquiv_succ] at hd
-    rw [orderedIteratedBarycentricSubdivisionRealizationHomeomorph_succ_apply]
-    exact support_orderedIteratedBarycentricSubdivisionRealizationHomeomorph_subset_succ K R c ih
-      hd hx
+    -- The cell `d` occurs in `Sd e` for a cell `e` of `Sd^r c`.
+    set z := OrderedSimplicialChain.iteratedSubdivision K R n r (Finsupp.single c 1)
+    replace hd : d ∈ (OrderedSimplicialChain.subdivision R
+        (subdivisionBarycenter (K.orderedIteratedBarycentricSubdivision r).2) n z).support := hd
+    rw [← z.sum_single, Finsupp.sum, map_sum] at hd
+    obtain ⟨e, he, hd⟩ := Finsupp.mem_support_finsetSum _ hd
+    rw [← Finsupp.smul_single_one, map_smul] at hd
+    exact ih he (support_orderedBarycentricSubdivisionRealizationHomeomorph_subset _ e
+      (Finsupp.support_smul hd) hx)
 
 end AbstractSimplicialComplex

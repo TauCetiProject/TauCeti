@@ -19,7 +19,8 @@ many faces, and `k` a field. The **Lefschetz fixed point theorem** says that a c
 The Lefschetz number is the alternating trace of the chain endomorphism `T = a_# ∘ Sd^r` of the
 ordered simplicial chains of `K`, for a simplicial approximation `a : sd^r K → K` of `φ ∘ b_r`
 (`PreAbstractSimplicialComplex.SimplicialMap.IsSimplicialApproximation.`
-`finsum_neg_one_pow_trace_iteratedSubdivision_eq_lefschetzNumber`). The diagonal entries of `T`
+`finsum_neg_one_pow_trace_iteratedSubdivision_eq_lefschetzNumber`), and each trace is the sum of
+the diagonal entries of `T` (`TauCeti.trace_hom_orderedSimplicialChainComplex_X_eq_sum`). These
 record how simplices are carried into themselves, and they are localized near the points that `φ`
 does not move far: if the coefficient of a cell `c` in `T c` is nonzero, then some point `y` of the
 closed simplex of `c` is mapped into the open star of `c`, so that the carrier of `φ y` contains
@@ -90,6 +91,25 @@ theorem exists_support_subset_subset_support_of_map_apply_ne_zero
 
 end PreAbstractSimplicialComplex.SimplicialMap.IsSimplicialApproximation
 
+namespace TauCeti
+
+/-- **The trace of an endomorphism of ordered chains is the sum of its diagonal entries.** If `K`
+has finitely many `n`-cells, the trace of an endomorphism `f` of the ordered `n`-chains of `K` is
+the sum over the `n`-cells `c` of the coefficient of `c` in `f c`. -/
+theorem trace_hom_orderedSimplicialChainComplex_X_eq_sum {α : Type*} [LinearOrder α]
+    {K : AbstractSimplicialComplex α} {R : Type*} [CommRing R] {n : ℕ}
+    [Fintype (RealizationCell K n)]
+    (f : (orderedSimplicialChainComplex K R).X n ⟶ (orderedSimplicialChainComplex K R).X n) :
+    LinearMap.trace R _ f.hom = ∑ c, (eqToHom (orderedSimplicialChainComplex_X R n).symm ≫ f ≫
+      eqToHom (orderedSimplicialChainComplex_X R n)).hom (Finsupp.single c 1) c := by
+  classical
+  rw [← ModuleCat.trace_hom_conj (eqToIso (orderedSimplicialChainComplex_X R n)).symm,
+    Iso.symm_hom, Iso.symm_inv, eqToIso.hom, eqToIso.inv,
+    LinearMap.trace_eq_matrix_trace R Finsupp.basisSingleOne]
+  simp [Matrix.trace, LinearMap.toMatrix_apply]
+
+end TauCeti
+
 namespace ContinuousMap
 
 variable (k : Type u) [Field k]
@@ -106,19 +126,14 @@ theorem lefschetzNumber_eq_zero_of_forall_disjoint_support {α : Type u}
     (eventually_exists_isSimplicialApproximation_orderedIterated K hfin φ.continuous).exists
   have : Finite (TauCeti.SetLike.Face K) := hfin.to_subtype
   have := Fintype.ofFinite (TauCeti.SetLike.Face K)
-  classical
   rw [← ha.finsum_neg_one_pow_trace_iteratedSubdivision_eq_lefschetzNumber k]
   refine finsum_eq_zero_of_forall_eq_zero fun n ↦ ?_
-  -- Read the trace of `a_# ∘ Sd^r` on ordered chains, as the sum of its diagonal entries.
-  rw [← ModuleCat.trace_hom_conj (eqToIso (orderedSimplicialChainComplex_X k n)).symm,
-    Iso.symm_hom, Iso.symm_inv, eqToIso.hom, eqToIso.inv, HomologicalComplex.comp_f,
-    orderedSimplicialChainComplexMap_f]
-  simp only [Category.assoc, eqToHom_refl, eqToHom_trans, Category.comp_id]
-  rw [← Category.assoc, ← Category.assoc, Category.assoc (eqToHom _), ModuleCat.hom_comp,
-    ModuleCat.hom_ofHom, LinearMap.trace_eq_matrix_trace k (Finsupp.basisSingleOne), Matrix.trace,
-    Finset.sum_eq_zero fun c _ ↦ ?_, mul_zero]
-  simp only [Matrix.diag_apply, LinearMap.toMatrix_apply, Finsupp.coe_basisSingleOne,
-    Finsupp.basisSingleOne_repr, LinearEquiv.refl_apply, LinearMap.comp_apply]
+  rw [trace_hom_orderedSimplicialChainComplex_X_eq_sum]
+  refine mul_eq_zero_of_right _ (Finset.sum_eq_zero fun c _ ↦ ?_)
+  simp only [HomologicalComplex.comp_f, iteratedSubdivisionHomotopyEquiv_hom_f,
+    orderedSimplicialChainComplexMap_f, Category.assoc, eqToHom_trans_assoc, eqToHom_trans,
+    eqToHom_refl, Category.id_comp, Category.comp_id, ModuleCat.hom_comp, ModuleCat.hom_ofHom,
+    LinearMap.comp_apply]
   -- A nonzero diagonal entry at `c` gives a point `y` with `y` and `φ y` both near `c`.
   by_contra hc
   obtain ⟨y, hyc, hcy⟩ := ha.exists_support_subset_subset_support_of_map_apply_ne_zero
