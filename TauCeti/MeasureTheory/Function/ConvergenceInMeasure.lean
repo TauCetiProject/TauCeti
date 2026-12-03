@@ -259,21 +259,13 @@ def TendstoInProbability {ι : Type*} {Ω : ι → Type*} [∀ i, MeasurableSpac
     (c : E) : Prop :=
   ∀ ε > 0, Tendsto (fun i ↦ μ i {ω | ε ≤ dist (X i ω) c}) l (𝓝 0)
 
-/-- Convergence in probability on varying measure spaces is equivalent to the vanishing
-of the outer-measure tail at every positive distance threshold. -/
-theorem TendstoInProbability.iff_dist {ι : Type*} {Ω : ι → Type*} [∀ i, MeasurableSpace (Ω i)]
-    {E : Type*} [Dist E] {μ : ∀ i, Measure (Ω i)} {X : ∀ i, Ω i → E} {l : Filter ι} {c : E} :
-    TendstoInProbability μ X l c ↔
-      ∀ ε > 0, Tendsto (fun i ↦ μ i {ω | ε ≤ dist (X i ω) c}) l (𝓝 0) :=
-  Iff.rfl
-
 /-- For a fixed measure `μ` and a pseudometric codomain, `TendstoInProbability` is Mathlib's
 `TendstoInMeasure` to the constant function. Finiteness of `μ` is not required. -/
 @[simp]
 theorem tendstoInProbability_iff_tendstoInMeasure {ι Ω E : Type*} [MeasurableSpace Ω]
     [PseudoMetricSpace E] {μ : Measure Ω} {X : ι → Ω → E} {l : Filter ι} {c : E} :
     TendstoInProbability (fun _ ↦ μ) X l c ↔ TendstoInMeasure μ X l (fun _ ↦ c) :=
-  TendstoInProbability.iff_dist.trans tendstoInMeasure_iff_dist.symm
+  tendstoInMeasure_iff_dist.symm
 
 /-- **Tail transfer from center convergence and concentration.** If deterministic centers
 `a : ι → E` converge to `c` along a filter `l` and, for a fixed threshold `0 < ε`, the measure of
@@ -301,7 +293,7 @@ theorem TendstoInProbability.of_tendsto_center {ι E : Type*} [PseudoMetricSpace
     {Ω : ι → Type*} [∀ i, MeasurableSpace (Ω i)] {P : ∀ i, Measure (Ω i)}
     {X : ∀ i, Ω i → E} {a : ι → E} {c : E} (ha : Tendsto a l (𝓝 c))
     (hfluc : ∀ ε > 0, Tendsto (fun i ↦ P i {ω | ε ≤ dist (X i ω) (a i)}) l (𝓝 0)) :
-    TendstoInProbability P X l c := iff_dist.2 fun ε hε ↦
+    TendstoInProbability P X l c := fun ε hε ↦
   tendsto_measure_dist_ge_of_tendsto ha hε (hfluc (ε / 2) (half_pos hε))
 
 end TauCeti
