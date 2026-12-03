@@ -421,40 +421,31 @@ section pseudofunctor
 variable [∀ U : C, HasSheafify (J.over U) (Type v')]
   [∀ U : C, (J.over U).WEqualsLocallyBijective (Type v')] (F : LocallyDiscrete Cᵒᵖ ⥤ᵖ Cat.{v', u'})
 
-/-- The comparison functors `toFiber` commute with the pullback functors, through identity
-isomorphisms. -/
-def toFiberNatIso {U V : C} (f : V ⟶ U) :
-    (F.map f.op.toLoc).toFunctor ⋙ toFiber J F V ≅ toFiber J F U ⋙ Fiber.pullback J F f :=
-  NatIso.ofComponents (fun _ ↦ Iso.refl _) fun φ ↦
-    (Category.comp_id _).trans ((Fiber.pullbackHom_toFiber_map f φ).symm.trans
-      (Category.id_comp _).symm)
-
-@[simp]
-lemma toFiberNatIso_hom_app {U V : C} (f : V ⟶ U) (M : F.obj (.mk (op U))) :
-    (toFiberNatIso J F f).hom.app M = 𝟙 _ := (rfl)
-
-@[simp]
-lemma toFiberNatIso_inv_app {U V : C} (f : V ⟶ U) (M : F.obj (.mk (op U))) :
-    (toFiberNatIso J F f).inv.app M = 𝟙 _ := (rfl)
-
 /-- The fibres of the Hom-sheafification of `F`, with their pullback functors and the comparison
 functors `toFiber`, as an extension of `F` along essentially surjective functors. The unit and
 composition isomorphisms are the images under `toFiber` of those of `F`. -/
 -- The body is exposed so that the fibres and pullback functors are definitionally `Fiber J F U`
 -- and `Fiber.pullback`, as needed to state the component formulas below.
-@[expose] def essSurjExtension : F.EssSurjExtension where
-  obj U := Cat.of (Fiber J F U.unop)
-  toObj U := toFiber J F U.unop
-  essSurj_toObj U := inferInstanceAs (toFiber J F U.unop).EssSurj
-  map f := Fiber.pullback J F f.unop
-  mapId U := Fiber.pullbackId J F U.unop
-  mapComp f g fg h := Fiber.pullbackComp J F f.unop g.unop fg.unop (by rw [← h]; rfl)
-  toObjIso f := toFiberNatIso J F f.unop
-  toObjIso_hom_app_comp_mapId_hom_app _ _ := by exact Category.id_comp _
-  toObjIso_hom_app_comp_mapComp_hom_app _ g _ _ _ := by
-    -- The isomorphisms `toObjIso` are identities.
-    exact (Category.id_comp _).trans ((Category.comp_id _).symm.trans (congrArg (_ ≫ ·)
-      ((Category.id_comp _).trans ((Fiber.pullback J F g.unop).map_id _)).symm))
+@[expose] def essSurjExtension : F.EssSurjExtension :=
+  Pseudofunctor.EssSurjExtension.ofStrict
+    (fun U ↦ Cat.of (Fiber J F U.unop))
+    (fun U ↦ toFiber J F U.unop)
+    (fun U ↦ inferInstanceAs (toFiber J F U.unop).EssSurj)
+    (fun f ↦ Fiber.pullback J F f.unop)
+    (fun U ↦ Fiber.pullbackId J F U.unop)
+    (fun f g fg h ↦ Fiber.pullbackComp J F f.unop g.unop fg.unop (by rw [← h]; rfl))
+    (fun _ _ ↦ rfl)
+    (fun {_ _} f {_ _} p ↦ by
+      -- Extended rewriting reduces the fibre object wrappers in the reflexive transports.
+      erw [eqToHom_refl, eqToHom_refl, Category.comp_id, Category.id_comp]
+      exact (Fiber.pullbackHom_toFiber_map (J := J) (F := F) f.unop p).symm)
+    (fun _ _ ↦ by
+      erw [eqToHom_refl, Category.id_comp]
+      rfl)
+    (fun _ _ _ _ _ ↦ by
+      erw [eqToHom_refl, eqToHom_refl, eqToHom_refl, CategoryTheory.Functor.map_id,
+        Category.id_comp, Category.id_comp, Category.comp_id]
+      rfl)
 
 /-- The Hom-sheafification of a pseudofunctor `F` for a Grothendieck topology `J`: its fibre over
 `U` is `Fiber J F U`, whose morphisms are the sections over the terminal object of the

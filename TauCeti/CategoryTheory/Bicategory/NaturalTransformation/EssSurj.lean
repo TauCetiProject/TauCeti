@@ -80,6 +80,47 @@ attribute [instance] essSurj_toObj
 
 attribute [reassoc] toObjIso_hom_app_comp_mapId_hom_app toObjIso_hom_app_comp_mapComp_hom_app
 
+/-- Construct an extension whose comparison isomorphisms come from equality on objects.
+The arrow square makes these comparisons natural; the unit and composition isomorphisms
+are required to be the images of those of `F`, with transport along the object equalities.
+When the object equalities are reflexive, all comparison components are identities. -/
+-- The body is exposed so that reflexive object equalities give identity comparison components
+-- by definition in both the Hom-sheafification and change-of-band constructions.
+@[expose] def ofStrict
+    (obj : B → Cat.{v', u'}) (toObj : ∀ b, F.obj (.mk b) ⥤ obj b)
+    (essSurj_toObj : ∀ b, (toObj b).EssSurj)
+    (map : ∀ {b c : B}, (b ⟶ c) → (obj b ⥤ obj c))
+    (mapId : ∀ b, map (𝟙 b) ≅ 𝟭 (obj b))
+    (mapComp : ∀ {b c d : B} (f : b ⟶ c) (g : c ⟶ d) (fg : b ⟶ d)
+      (_ : f ≫ g = fg), map fg ≅ map f ⋙ map g)
+    (hobj : ∀ {b c : B} (f : b ⟶ c) (x : F.obj (.mk b)),
+      (map f).obj ((toObj b).obj x) = (toObj c).obj ((F.map f.toLoc).toFunctor.obj x))
+    (hmap : ∀ {b c : B} (f : b ⟶ c) {x y : F.obj (.mk b)} (p : x ⟶ y),
+      (toObj c).map ((F.map f.toLoc).toFunctor.map p) ≫ eqToHom (hobj f y).symm =
+        eqToHom (hobj f x).symm ≫ (map f).map ((toObj b).map p))
+    (hId : ∀ b (x : F.obj (.mk b)),
+      (mapId b).hom.app ((toObj b).obj x) = eqToHom (hobj (𝟙 b) x) ≫
+        (toObj b).map ((F.mapId' (𝟙 b).toLoc rfl).hom.toNatTrans.app x))
+    (hComp : ∀ {b c d : B} (f : b ⟶ c) (g : c ⟶ d) (fg : b ⟶ d)
+      (h : f ≫ g = fg) (x : F.obj (.mk b)),
+      (mapComp f g fg h).hom.app ((toObj b).obj x) = eqToHom (hobj fg x) ≫
+        (toObj d).map ((F.mapComp' f.toLoc g.toLoc fg.toLoc
+          (congrArg Quiver.Hom.toLoc h)).hom.toNatTrans.app x) ≫
+        eqToHom (hobj g ((F.map f.toLoc).toFunctor.obj x)).symm ≫
+        (map g).map (eqToHom (hobj f x).symm)) : F.EssSurjExtension where
+  obj := obj
+  toObj := toObj
+  essSurj_toObj := essSurj_toObj
+  map := map
+  mapId := mapId
+  mapComp := mapComp
+  toObjIso f := NatIso.ofComponents (fun x ↦ eqToIso (hobj f x).symm) (hmap f)
+  toObjIso_hom_app_comp_mapId_hom_app b x := by
+    simp only [NatIso.ofComponents, eqToIso, hId, eqToHom_trans_assoc, eqToHom_refl,
+      Category.id_comp]
+  toObjIso_hom_app_comp_mapComp_hom_app f g fg h x := by
+    simp [NatIso.ofComponents, eqToIso, hComp]
+
 /-- Two natural transformations between functors out of `D.obj b` agree if they agree on the image
 of `F`. -/
 private lemma natTrans_app_eq {b : B} {E : Type*} [Category* E] {G H : D.obj b ⥤ E} (α β : G ⟶ H)

@@ -184,23 +184,6 @@ lemma pullback_map (f : V ⟶ U) {x y : b.ChangeBandFiber φ U} (s : x ⟶ y) :
 
 end ChangeBandFiber
 
-/-- The comparison functors `toChangeBandFiber` commute with the pullback functors, through identity
-isomorphisms. -/
-def toChangeBandFiberNatIso (f : V ⟶ U) :
-    (F.map f.op.toLoc).toFunctor ⋙ b.toChangeBandFiber φ ≅
-      b.toChangeBandFiber φ ⋙ ChangeBandFiber.pullback b φ f :=
-  NatIso.ofComponents (fun _ ↦ Iso.refl _) fun p ↦
-    (Category.comp_id _).trans ((ChangeBandFiber.pullbackHom_toChangeBandFiber_map f p).symm.trans
-      (Category.id_comp _).symm)
-
-@[simp]
-lemma toChangeBandFiberNatIso_hom_app (f : V ⟶ U) (x : F.obj (.mk (op U))) :
-    (b.toChangeBandFiberNatIso φ f).hom.app x = 𝟙 _ := (rfl)
-
-@[simp]
-lemma toChangeBandFiberNatIso_inv_app (f : V ⟶ U) (x : F.obj (.mk (op U))) :
-    (b.toChangeBandFiberNatIso φ f).inv.app x = 𝟙 _ := (rfl)
-
 /-- The comparison functors to the changed-band fibres are essentially surjective: the two fibres
 have the same objects. -/
 instance essSurj_toChangeBandFiber : (b.toChangeBandFiber φ (U := U)).EssSurj where
@@ -264,10 +247,9 @@ lemma pullbackHom_eq_sectionEquiv (f : V ⟶ U) {x y : b.ChangeBandFiber φ U} (
       (((b.changeBandHomFunctor φ U).obj (op x.obj, y.obj)).sheaf.obj.map
         (Over.mkIdTerminal.from (Over.mk f)).op (homEquiv b φ x y s)) := by
   apply (homEquiv b φ _ _).injective
-  rw [homEquiv_pullbackHom, homEquiv_sectionEquiv, ← Functor.map_comp_apply, ← op_comp]
-  exact congrArg (fun k ↦ (b.changeBandHomRestrictionIso φ f x.obj y.obj).hom.hom.app _
-    (((b.changeBandHomFunctor φ U).obj (op x.obj, y.obj)).sheaf.obj.map k _))
-      (Quiver.Hom.unop_inj (Over.mkIdTerminal.hom_ext _ _))
+  rw [homEquiv_pullbackHom, homEquiv_sectionEquiv,
+    Over.mkIdTerminal.map_op_map_from_op_apply]
+  rfl
 
 /-- Pulling back along `g : W ⟶ V` the arrow corresponding to a section over `f : V ⟶ U` gives the
 arrow corresponding to its restriction to the composite `gf`, up to the images of the composition
@@ -403,19 +385,26 @@ variable [∀ U : C, HasWeakSheafify (J.over U) (Type v')]
 composition isomorphisms are the images under `toChangeBandFiber` of those of `F`. -/
 -- The body is exposed so that the fibres and pullback functors are definitionally
 -- `ChangeBandFiber` and `ChangeBandFiber.pullback`, as needed to state the component formulas.
-@[expose] def changeBandEssSurjExtension : F.EssSurjExtension where
-  obj U := Cat.of (b.ChangeBandFiber φ U.unop)
-  toObj U := b.toChangeBandFiber φ (U := U.unop)
-  essSurj_toObj _ := b.essSurj_toChangeBandFiber φ
-  map f := pullback b φ f.unop
-  mapId U := pullbackId b φ U.unop
-  mapComp f g fg h := pullbackComp b φ f.unop g.unop fg.unop (by rw [← h]; rfl)
-  toObjIso f := b.toChangeBandFiberNatIso φ f.unop
-  toObjIso_hom_app_comp_mapId_hom_app _ _ := by exact Category.id_comp _
-  toObjIso_hom_app_comp_mapComp_hom_app _ g _ _ _ := by
-    -- The isomorphisms `toObjIso` are identities.
-    exact (Category.id_comp _).trans ((Category.comp_id _).symm.trans (congrArg (_ ≫ ·)
-      ((Category.id_comp _).trans ((pullback b φ g.unop).map_id _)).symm))
+@[expose] def changeBandEssSurjExtension : F.EssSurjExtension :=
+  EssSurjExtension.ofStrict
+    (fun U ↦ Cat.of (b.ChangeBandFiber φ U.unop))
+    (fun U ↦ b.toChangeBandFiber φ (U := U.unop))
+    (fun _ ↦ b.essSurj_toChangeBandFiber φ)
+    (fun f ↦ pullback b φ f.unop)
+    (fun U ↦ pullbackId b φ U.unop)
+    (fun f g fg h ↦ pullbackComp b φ f.unop g.unop fg.unop (by rw [← h]; rfl))
+    (fun _ _ ↦ rfl)
+    (fun {_ _} f {_ _} p ↦ by
+      -- Extended rewriting reduces the fibre object wrappers in the reflexive transports.
+      erw [eqToHom_refl, eqToHom_refl, Category.comp_id, Category.id_comp]
+      exact (pullbackHom_toChangeBandFiber_map (b := b) (φ := φ) f.unop p).symm)
+    (fun _ _ ↦ by
+      erw [eqToHom_refl, Category.id_comp]
+      rfl)
+    (fun _ _ _ _ _ ↦ by
+      erw [eqToHom_refl, eqToHom_refl, eqToHom_refl, CategoryTheory.Functor.map_id,
+        Category.id_comp, Category.id_comp, Category.comp_id]
+      rfl)
 
 /-- The change of band, before stackification, of an `A`-banded gerbe `F` along `φ : A ⟶ B`. Its
 objects and its pullbacks of objects are those of `F`. Its arrows over `U` are the sections over
