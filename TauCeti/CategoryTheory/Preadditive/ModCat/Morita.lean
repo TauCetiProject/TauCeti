@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.CategoryTheory.Adjunction.Additive
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Presentable
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Restriction
 import Mathlib.Algebra.Category.Grp.Biproducts
@@ -21,23 +22,27 @@ of additive functors to abelian groups invariant. The equivalence works in any m
 universe, regardless of the size of the original category.
 
 Consequently, Morita equivalence of preadditive categories is decided by finitely generated
-projectives. An equivalence `e` of module categories over essentially small categories restricts
-to their finitely generated projectives (`CategoryTheory.Equivalence.congrProj`), as these are
-the projective finitely presentable modules. Conversely, an equivalence of finitely generated
-projectives induces one of module categories in every universe
-(`CategoryTheory.Equivalence.modCatOfProj`). Hence an equivalence `Mod C ≌ Mod D` exists if
-and only if there is an equivalence `proj C ≌ proj D`, or equivalently one
+projectives. Let `C` and `D` share the morphism universe `v` and be essentially small in `v`.
+An equivalence `e` of their module categories with values in the same universe `v` restricts to
+their finitely generated projectives (`CategoryTheory.Equivalence.congrProj`), as these are the
+projective finitely presentable modules. Conversely, an equivalence of finitely generated
+projectives induces one of module categories in every module universe, with no smallness
+assumption and for arbitrary morphism universes (`CategoryTheory.Equivalence.modCatOfProj`).
+Hence, for such `C` and `D`, an equivalence `ModCat.{v} C ≌ ModCat.{v} D` exists if and only if
+there is an equivalence `proj C ≌ proj D`, or equivalently one
 `Karoubi (Mat_ C) ≌ Karoubi (Mat_ D)`; such an equivalence then exists in every module
 universe.
 
 ## Main results
 
-* `TauCeti.ModCat.nonempty_equivalence_iff_nonempty_projEquivalence`: `Mod C ≌ Mod D` if and only
-  if `proj C ≌ proj D`.
+* `TauCeti.ModCat.nonempty_equivalence_iff_nonempty_projEquivalence`: for `C` and `D` with
+  common morphism universe `v` and essentially small in `v`, `ModCat.{v} C ≌ ModCat.{v} D` if
+  and only if `proj C ≌ proj D`.
 * `TauCeti.ModCat.nonempty_projEquivalence_iff_nonempty_karoubiMatEquivalence`:
   `proj C ≌ proj D` if and only if `Karoubi (Mat_ C) ≌ Karoubi (Mat_ D)`.
-* `TauCeti.ModCat.nonempty_equivalence_of_nonempty_equivalence`: an equivalence of module
-  categories in the morphism universe gives one in every module universe.
+* `TauCeti.ModCat.nonempty_equivalence_univ_of_nonempty_equivalence`: for such `C` and `D`, an
+  equivalence of module categories in the morphism universe `v` gives one in every module
+  universe.
 
 ## References
 
@@ -92,14 +97,20 @@ namespace CategoryTheory.Equivalence
 
 open TauCeti.ModCat
 
-universe u₁ u₂
+universe v₁ v₂ u₁ u₂
+
+section congrProj
 
 variable {C : Type u₁} [Category.{v} C] [Preadditive C] {D : Type u₂} [Category.{v} D]
   [Preadditive D]
 
-/-- An equivalence of module categories over essentially small preadditive categories restricts
-to an equivalence of their finitely generated projectives. These are the projective finitely
-presentable modules, a property preserved by every equivalence. -/
+/-- An equivalence of module categories over preadditive categories with common morphism
+universe `v`, essentially small in `v`, with module values in `v`, restricts to an equivalence of
+their finitely generated projectives. These are the projective finitely presentable modules, a
+property preserved by every equivalence. -/
+-- `@[expose]` is needed by `congrProj_functor_map_hom` and `congrProj_inverse_map_hom`: their
+-- statements typecheck only because `congrProj_functor_obj_obj` and `congrProj_inverse_obj_obj`
+-- hold by `rfl`, through the `ObjectProperty.lift` inside Mathlib's `congrFullSubcategory`.
 @[expose] noncomputable def congrProj [EssentiallySmall.{v} C] [EssentiallySmall.{v} D]
     (e : TauCeti.ModCat.{v} C ≌ TauCeti.ModCat.{v} D) :
     (proj C).FullSubcategory ≌ (proj D).FullSubcategory :=
@@ -138,15 +149,15 @@ theorem congrProj_inverse_map_hom [EssentiallySmall.{v} C] [EssentiallySmall.{v}
     (f : P ⟶ Q) : (e.congrProj.inverse.map f).hom = e.inverse.map f.hom :=
   (rfl)
 
-/-- Every equivalence of finitely generated projectives is additive, since these categories
-have finite biproducts. -/
-instance functor_additive_of_proj
-    (e : (proj C).FullSubcategory ≌ (proj D).FullSubcategory) : e.functor.Additive :=
-  Functor.additive_of_preserves_binary_products _
+end congrProj
+
+variable {C : Type u₁} [Category.{v₁} C] [Preadditive C] {D : Type u₂} [Category.{v₂} D]
+  [Preadditive D]
 
 /-- An equivalence between the finitely generated projectives of two preadditive categories
 induces an equivalence of their module categories, in every module universe: both module
-categories are equivalent to modules over the finitely generated projectives. -/
+categories are equivalent to modules over the finitely generated projectives. The functor
+`e.functor` is additive by `CategoryTheory.Functor.additive_of_isRightAdjoint`. -/
 noncomputable def modCatOfProj (e : (proj C).FullSubcategory ≌ (proj D).FullSubcategory) :
     TauCeti.ModCat.{w} C ≌ TauCeti.ModCat.{w} D :=
   (modCatProjEquiv.{w} C).symm.trans (e.restrictModCat.symm.trans (modCatProjEquiv.{w} D))
@@ -169,19 +180,35 @@ end CategoryTheory.Equivalence
 
 namespace TauCeti.ModCat
 
-universe u₁ u₂
+universe v₁ v₂ u₁ u₂
+
+section
 
 variable {C : Type u₁} [Category.{v} C] [Preadditive C] {D : Type u₂} [Category.{v} D]
   [Preadditive D]
 
-/-- **Morita equivalence of preadditive categories.** Two essentially small preadditive
-categories have equivalent module categories if and only if their categories of finitely
-generated projective modules are equivalent. -/
+/-- **Morita equivalence of preadditive categories.** Two preadditive categories with common
+morphism universe `v`, essentially small in `v`, have equivalent module categories with values in
+`v` if and only if their categories of finitely generated projective modules are equivalent. -/
 theorem nonempty_equivalence_iff_nonempty_projEquivalence [EssentiallySmall.{v} C]
     [EssentiallySmall.{v} D] :
     Nonempty (ModCat.{v} C ≌ ModCat.{v} D) ↔
       Nonempty ((proj C).FullSubcategory ≌ (proj D).FullSubcategory) :=
   ⟨fun ⟨e⟩ ↦ ⟨e.congrProj⟩, fun ⟨e⟩ ↦ ⟨e.modCatOfProj⟩⟩
+
+/-- Morita equivalence of essentially small preadditive categories transfers between module
+universes: an equivalence of module categories in the morphism universe induces one in every
+module universe. -/
+theorem nonempty_equivalence_univ_of_nonempty_equivalence [EssentiallySmall.{v} C]
+    [EssentiallySmall.{v} D] (h : Nonempty (ModCat.{v} C ≌ ModCat.{v} D)) :
+    Nonempty (ModCat.{w} C ≌ ModCat.{w} D) :=
+  let ⟨e⟩ := h
+  ⟨e.congrProj.modCatOfProj⟩
+
+end
+
+variable {C : Type u₁} [Category.{v₁} C] [Preadditive C] {D : Type u₂} [Category.{v₂} D]
+  [Preadditive D]
 
 /-- Two preadditive categories have equivalent categories of finitely generated projective
 modules if and only if their idempotent completions of finite matrices are equivalent. -/
@@ -190,14 +217,5 @@ theorem nonempty_projEquivalence_iff_nonempty_karoubiMatEquivalence :
       Nonempty (Karoubi (Mat_ C) ≌ Karoubi (Mat_ D)) :=
   ⟨fun ⟨e⟩ ↦ ⟨(karoubiMatEquivProj C).trans (e.trans (karoubiMatEquivProj D).symm)⟩,
     fun ⟨e⟩ ↦ ⟨(karoubiMatEquivProj C).symm.trans (e.trans (karoubiMatEquivProj D))⟩⟩
-
-/-- Morita equivalence of essentially small preadditive categories transfers between module
-universes: an equivalence of module categories in the morphism universe induces one in every
-module universe. -/
-theorem nonempty_equivalence_of_nonempty_equivalence [EssentiallySmall.{v} C]
-    [EssentiallySmall.{v} D] (h : Nonempty (ModCat.{v} C ≌ ModCat.{v} D)) :
-    Nonempty (ModCat.{w} C ≌ ModCat.{w} D) :=
-  let ⟨e⟩ := h
-  ⟨e.congrProj.modCatOfProj⟩
 
 end TauCeti.ModCat
