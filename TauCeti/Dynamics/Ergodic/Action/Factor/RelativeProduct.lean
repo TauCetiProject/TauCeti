@@ -22,7 +22,9 @@ independently from the fibres over a common point of the base. The *relative sel
 
 If `π` and `q` carry `μ` and `ν` to the same measure `ρ`, the relative product has marginals `μ`
 and `ν` (`TauCeti.isCoupling_relativeIndependentJoining`) and is concentrated on the fibre product
-`{(x, y) | π x = q y}` (`TauCeti.ae_relativeIndependentJoining`). For measure-preserving actions of
+`{(x, y) | π x = q y}` (`TauCeti.ae_relativeIndependentJoining`), so it is the image under the
+inclusion of a measure on this fibre-product subtype
+(`TauCeti.map_subtypeVal_relativeIndependentJoiningFiber`). For measure-preserving actions of
 a group and factor maps `π`, `q` of actions, the equivariance of the disintegrations
 (`TauCeti.IsFactorMapSMul.ae_map_smul_factorDisintegration`) makes it invariant under the diagonal
 action (`TauCeti.IsFactorMapSMul.map_smul_relativeIndependentJoining`), so it is a joining
@@ -38,6 +40,8 @@ self-product is the diagonal coupling `μ.diagonalCoupling` (`TauCeti.relativeSe
 * `TauCeti.relativeIndependentJoining π q μ ν`: the relatively independent product of `μ` and `ν`
   over the factors `π` and `q`.
 * `TauCeti.relativeSelfJoining π μ`: the relative self-product of `μ` over `π`.
+* `TauCeti.relativeIndependentJoiningFiber π q μ ν`: the relatively independent product as a
+  measure on the fibre product `{p : X × Y | π p.1 = q p.2}`.
 
 ## References
 
@@ -135,6 +139,63 @@ theorem ae_relativeIndependentJoining [MeasurableEq Z] (hπ : MeasurePreserving 
   filter_upwards [hx] with x hx
   filter_upwards [hy] with y hy
   rw [hx, hy]
+
+section Fiber
+
+/-- The **relatively independent product on the fibre product**: the restriction of the
+relatively independent product of `μ` and `ν` over `π` and `q` to the fibre product
+`{p : X × Y | π p.1 = q p.2}`, as a measure on this subtype. -/
+noncomputable def relativeIndependentJoiningFiber (π : X → Z) (q : Y → Z) (μ : Measure X)
+    (ν : Measure Y) [IsFiniteMeasure μ] [IsFiniteMeasure ν] :
+    Measure {p : X × Y | π p.1 = q p.2} :=
+  (relativeIndependentJoining π q μ ν).comap Subtype.val
+
+theorem relativeIndependentJoiningFiber_def (π : X → Z) (q : Y → Z) (μ : Measure X)
+    (ν : Measure Y) [IsFiniteMeasure μ] [IsFiniteMeasure ν] :
+    relativeIndependentJoiningFiber π q μ ν =
+      (relativeIndependentJoining π q μ ν).comap Subtype.val :=
+  (rfl)
+
+variable [MeasurableEq Z]
+
+/-- **The fibre product carries the relatively independent product.** If `π` and `q` carry `μ` and
+`ν` to `ρ`, the image of the measure on the fibre product under the inclusion is the relatively
+independent product. -/
+theorem map_subtypeVal_relativeIndependentJoiningFiber (hπ : MeasurePreserving π μ ρ)
+    (hq : MeasurePreserving q ν ρ) :
+    (relativeIndependentJoiningFiber π q μ ν).map Subtype.val =
+      relativeIndependentJoining π q μ ν := by
+  rw [relativeIndependentJoiningFiber_def,
+    map_comap_subtypeVal (hπ.measurable.measurableSet_fiberProduct hq.measurable),
+    Measure.restrict_eq_self_of_ae_mem (ae_relativeIndependentJoining hπ hq)]
+
+/-- The inclusion of the fibre product is measure preserving onto the relatively independent
+product. -/
+theorem measurePreserving_subtypeVal_relativeIndependentJoiningFiber
+    (hπ : MeasurePreserving π μ ρ) (hq : MeasurePreserving q ν ρ) :
+    MeasurePreserving Subtype.val (relativeIndependentJoiningFiber π q μ ν)
+      (relativeIndependentJoining π q μ ν) :=
+  ⟨measurable_subtypeVal, map_subtypeVal_relativeIndependentJoiningFiber hπ hq⟩
+
+/-- On measurable sets of the fibre product, the measure is that of their image. -/
+theorem relativeIndependentJoiningFiber_apply (hπ : Measurable π) (hq : Measurable q)
+    (s : Set {p : X × Y | π p.1 = q p.2}) :
+    relativeIndependentJoiningFiber π q μ ν s =
+      relativeIndependentJoining π q μ ν (Subtype.val '' s) := by
+  rw [relativeIndependentJoiningFiber_def,
+    comap_subtypeVal_apply (hπ.measurableSet_fiberProduct hq)]
+
+/-- The measure on the fibre product of probability measures is a probability measure. -/
+theorem isProbabilityMeasure_relativeIndependentJoiningFiber [IsProbabilityMeasure μ]
+    (hπ : MeasurePreserving π μ ρ) (hq : MeasurePreserving q ν ρ) :
+    IsProbabilityMeasure (relativeIndependentJoiningFiber π q μ ν) := by
+  rw [relativeIndependentJoiningFiber_def]
+  refine (MeasurableEmbedding.subtypeVal
+    (hπ.measurable.measurableSet_fiberProduct hq.measurable)).isProbabilityMeasure_comap ?_
+  rw [Subtype.range_coe]
+  exact ae_relativeIndependentJoining hπ hq
+
+end Fiber
 
 /-- **Over a one-point factor the relative product of probability measures is their product**
 `μ.prod ν`. -/
