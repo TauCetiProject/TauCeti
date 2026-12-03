@@ -6,11 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.CharP.Quotient
-public import Mathlib.RingTheory.MvPowerSeries.NoZeroDivisors
 public import Mathlib.RingTheory.PowerSeries.Expand
 public import Mathlib.RingTheory.PowerSeries.Inverse
 public import TauCeti.RingTheory.DeltaRing.Basic
 public import TauCeti.RingTheory.DeltaRing.Distinguished
+import TauCeti.RingTheory.PowerSeries.NonZeroDivisors
 
 /-!
 # Frobenius lifts on power series rings
@@ -102,12 +102,6 @@ theorem IsFrobeniusLift.powerSeries {σ : A →+* A} (hσ : IsFrobeniusLift p σ
   refine ⟨PowerSeries.mk c, PowerSeries.ext fun n ↦ ?_⟩
   rw [hc, ← map_natCast (PowerSeries.C (R := A)), PowerSeries.coeff_C_mul, PowerSeries.coeff_mk]
 
-omit hp in
-/-- If `p` is a nonzerodivisor on `A`, it is a nonzerodivisor on `A⟦X⟧`. -/
-theorem isRegular_natCast_powerSeries (hA : IsRegular (p : A)) : IsRegular (p : A⟦X⟧) :=
-  isRegular_iff_mem_nonZeroDivisors.mpr <| MvPowerSeries.mem_nonZeroDivisors_of_constantCoeff <|
-    by rwa [map_natCast, ← isRegular_iff_mem_nonZeroDivisors]
-
 variable [DeltaRing p A]
 
 variable (p A) in
@@ -116,7 +110,7 @@ its Frobenius applies the Frobenius of `A` to the coefficients and sends `X` to 
 `∑ aₙ Xⁿ ↦ ∑ φ(aₙ) X ^ (p n)`. -/
 @[instance_reducible]
 noncomputable def powerSeries (hA : IsRegular (p : A)) : DeltaRing p A⟦X⟧ :=
-  ofFrobeniusLift (isRegular_natCast_powerSeries hA) _
+  ofFrobeniusLift (PowerSeries.isRegular_natCast hA) _
     (isFrobeniusLift_frobenius p A).powerSeries
 
 variable (hA : IsRegular (p : A))
@@ -141,7 +135,7 @@ theorem frobenius_X_powerSeries :
 theorem delta_X_powerSeries :
     letI := powerSeries p A hA
     delta p (PowerSeries.X : A⟦X⟧) = 0 := by
-  apply (isRegular_natCast_powerSeries hA).left
+  apply (PowerSeries.isRegular_natCast hA).left
   dsimp only
   rw [mul_zero, natCast_mul_delta_ofFrobeniusLift, ← frobenius_powerSeries hA,
     frobenius_X_powerSeries, sub_self]
@@ -151,7 +145,7 @@ theorem isDeltaMap_C_powerSeries :
     letI := powerSeries p A hA
     IsDeltaMap p (PowerSeries.C (R := A)) := by
   let := powerSeries p A hA
-  rw [isDeltaMap_iff_comp_frobenius (isRegular_natCast_powerSeries hA), frobenius_powerSeries]
+  rw [isDeltaMap_iff_comp_frobenius (PowerSeries.isRegular_natCast hA), frobenius_powerSeries]
   ext a : 1
   simp [PowerSeries.expand_C]
 

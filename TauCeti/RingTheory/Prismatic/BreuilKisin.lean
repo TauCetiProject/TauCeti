@@ -88,16 +88,6 @@ theorem delta_X_powerSeries_wittVector :
     delta p (PowerSeries.X : (WittVector p k)⟦X⟧) = 0 :=
   delta_X_powerSeries WittVector.isRegular_natCast
 
-/-- The constants `W(k) → W(k)⟦u⟧` form a `δ`-map. -/
-theorem isDeltaMap_C_powerSeries_wittVector :
-    IsDeltaMap p (PowerSeries.C (R := WittVector p k)) :=
-  isDeltaMap_C_powerSeries WittVector.isRegular_natCast
-
-/-- The constant coefficient `W(k)⟦u⟧ → W(k)` is a `δ`-map. -/
-theorem isDeltaMap_constantCoeff_powerSeries_wittVector :
-    IsDeltaMap p (PowerSeries.constantCoeff (R := WittVector p k)) :=
-  isDeltaMap_constantCoeff_powerSeries WittVector.isRegular_natCast
-
 /-- In `W(k)⟦u⟧`, the constant coefficient of `δ f` is `δ` of the constant coefficient of `f`. -/
 @[simp]
 theorem constantCoeff_delta_powerSeries_wittVector (f : (WittVector p k)⟦X⟧) :
