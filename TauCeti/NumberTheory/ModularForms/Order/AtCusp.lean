@@ -137,7 +137,7 @@ lemma qExpansionOrderAtCusp_const (h : ℝ) (c : ℂ) : qExpansionOrderAtCusp h 
 /-- At width `0` the cusp function is constant, so the cusp order is the junk value `0`. -/
 @[simp]
 lemma qExpansionOrderAtCusp_zero_width : qExpansionOrderAtCusp 0 g = 0 := by
-  rw [qExpansionOrderAtCusp_def, TauCeti.UpperHalfPlane.qExpansion_zero_width,
+  rw [qExpansionOrderAtCusp_def, TauCeti.UpperHalfPlane.qExpansion_of_nonpos le_rfl,
     ← qExpansionOrderAtCusp_def, qExpansionOrderAtCusp_const]
 
 /-- The cusp order rescales linearly in the width. For a modular form the periodicity,

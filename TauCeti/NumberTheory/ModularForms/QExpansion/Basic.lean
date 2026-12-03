@@ -278,15 +278,15 @@ theorem UpperHalfPlane.cuspFunction_eventuallyEq_const_of_nonpos (hh : h ≤ 0) 
       (div_nonneg (neg_nonneg.2 hh) (by positivity)) hlog
   rw [cuspFunction_of_ne_zero hq, ofComplex_apply_of_im_nonpos him]
 
-/-- At width `0`, the `q`-expansion of `f` is that of the constant function with
+/-- At nonpositive width `h`, the `q`-expansion of `f` is that of the constant function with
 value `f (ofComplex 0)`. -/
-theorem UpperHalfPlane.qExpansion_zero_width (f : ℍ → ℂ) :
-    qExpansion 0 f = qExpansion 0 (fun _ : ℍ ↦ f (ofComplex 0)) := by
+theorem UpperHalfPlane.qExpansion_of_nonpos (hh : h ≤ 0) (f : ℍ → ℂ) :
+    qExpansion h f = qExpansion h (fun _ : ℍ ↦ f (ofComplex 0)) := by
   have h0 : (0 : ℂ).im ≤ 0 := by simp
   rw [ofComplex_apply_of_im_nonpos h0]
   refine UpperHalfPlane.qExpansion_congr ?_
   simpa only [UpperHalfPlane.cuspFunction_const] using
-    (UpperHalfPlane.cuspFunction_eventuallyEq_const_of_nonpos le_rfl f).filter_mono
+    (UpperHalfPlane.cuspFunction_eventuallyEq_const_of_nonpos hh f).filter_mono
       nhdsWithin_le_nhds
 
 /-- The cusp function of `1` is `1`. -/
