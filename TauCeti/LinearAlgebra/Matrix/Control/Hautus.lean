@@ -140,10 +140,7 @@ theorem isControllable_iff_forall_rank_fromCols [Fintype m] {B : Matrix n m K} :
   simp only [vecMulLinear_apply, vecMul_fromCols, vecMul_sub, vecMul_smul, vecMul_one]
   have block_eq_zero (x : n → K) (y : m → K) :
       Sum.elim x y = 0 ↔ x = 0 ∧ y = 0 := by
-    rw [← (LinearEquiv.sumArrowLequivProdArrow n m K K).map_eq_zero_iff]
-    simp only [Prod.ext_iff, Prod.fst_zero, Prod.snd_zero, funext_iff,
-      LinearEquiv.sumArrowLequivProdArrow_apply_fst, LinearEquiv.sumArrowLequivProdArrow_apply_snd,
-      Sum.elim_inl, Sum.elim_inr]
+    rw [← Sum.elim_zero_zero, Sum.elim_eq_iff]
   simp only [block_eq_zero, sub_eq_zero, and_imp]
   exact ⟨fun h c w hw => h c w hw.symm, fun h c w hw => h c w hw.symm⟩
 
