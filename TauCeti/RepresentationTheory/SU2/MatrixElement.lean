@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.SU2.UnitaryModel
-import TauCeti.Algebra.MvPolynomial.Monomial
 
 /-!
 # Matrix elements of the irreducible representations of `SU(2)`
@@ -114,61 +113,34 @@ theorem entrySum_def (i j : ℕ) (A : Matrix (Fin 2) (Fin 2) ℂ) :
       else 0 :=
   (rfl)
 
-/-- The coefficient of `z₁^i z₂^{k+l-i}` in `(a z₁ + b z₂)^k (c z₁ + e z₂)^l`. -/
-private theorem coeff_linearForm_pow_mul_linearForm_pow (a b c e : ℂ) (k l i : ℕ) :
-    ((C a * X 0 + C b * X 1) ^ k * (C c * X 0 + C e * X 1) ^ l : MvPolynomial (Fin 2) ℂ).coeff
-        (Finsupp.single 0 i + Finsupp.single 1 (k + l - i)) =
-      ∑ x ∈ (range (k + 1) ×ˢ range (l + 1)).filter (fun x ↦ x.1 + x.2 = i),
-        (a ^ x.1 * b ^ (k - x.1) * k.choose x.1) * (c ^ x.2 * e ^ (l - x.2) * l.choose x.2) := by
-  rw [C_mul_X_add_C_mul_X_pow, C_mul_X_add_C_mul_X_pow, sum_mul_sum, ← sum_product', sum_filter,
-    coeff_sum]
-  refine sum_congr rfl fun x hx ↦ ?_
-  rw [mem_product, mem_range, mem_range] at hx
-  rw [monomial_mul_monomial, coeff_monomial, add_add_add_comm, ← Finsupp.single_add,
-    ← Finsupp.single_add]
-  refine if_congr ?_ rfl rfl
-  simp [Finsupp.ext_iff, Fin.forall_fin_two]
-  omega
-
-/-- In binary forms, the weight-basis model sends `z₁^k z₂^{d-k}` to
-`(g₀₀ z₁ + g₁₀ z₂)^k (g₀₁ z₁ + g₁₁ z₂)^{d-k}`. -/
-private theorem toBinaryForm_symPowerModel_single (g : SU2) (k : Fin (d + 1)) :
-    toBinaryForm d (symPowerModel d g (EuclideanSpace.single k 1)) =
-      (C ((g : Matrix (Fin 2) (Fin 2) ℂ) 0 0) * X 0 +
-          C ((g : Matrix (Fin 2) (Fin 2) ℂ) 1 0) * X 1) ^ (k : ℕ) *
-        (C ((g : Matrix (Fin 2) (Fin 2) ℂ) 0 1) * X 0 +
-          C ((g : Matrix (Fin 2) (Fin 2) ℂ) 1 1) * X 1) ^ (d - k) := by
-  rw [toBinaryForm_symPowerModel, toBinaryForm_single,
-    polynomialMonomial_of_le (Nat.sub_le _ _), Nat.sub_sub_self k.is_le, map_mul, map_pow,
-    map_pow, polynomialAction_X, polynomialAction_X, Fin.sum_univ_two, Fin.sum_univ_two]
-
 /-- The coefficients of `entrySum`, read off the expansion of
 `(A₀₀ z₁ + A₁₀ z₂)^k (A₀₁ z₁ + A₁₁ z₂)^{d-k}`: the term of index `s` is the coefficient of
-`A₀₀^p A₁₀^{k-p} A₀₁^q A₁₁^{d-k-q}` with `p = s + i + k - d` and `q = d - k - s`. -/
-private theorem entrySum_eq_sum_filter {i k : ℕ} (hk : k ≤ d)
+`A₀₀^l A₁₀^{k-l} A₀₁^{i-l} A₁₁^{d-k-(i-l)}` with `l = s + i + k - d`. -/
+private theorem entrySum_eq_sum_range {i k : ℕ} (hk : k ≤ d)
     (A : Matrix (Fin 2) (Fin 2) ℂ) :
     entrySum d i k A = ((√(i ! * (d - i)!) / √(k ! * (d - k)!) : ℝ) : ℂ) *
-      ∑ x ∈ (range (k + 1) ×ˢ range (d - k + 1)).filter (fun x ↦ x.1 + x.2 = i),
-        (A 0 0 ^ x.1 * A 1 0 ^ (k - x.1) * k.choose x.1) *
-          (A 0 1 ^ x.2 * A 1 1 ^ (d - k - x.2) * (d - k).choose x.2) := by
-  rw [entrySum_def, ← sum_filter, mul_sum]
-  refine sum_nbij' (fun s ↦ (s + i + k - d, d - k - s)) (fun x ↦ d - k - x.2) ?_ ?_ ?_ ?_ ?_
+      ∑ l ∈ range (k + 1), if l ≤ i ∧ i - l ≤ d - k then
+        k.choose l * (d - k).choose (i - l) * A 0 0 ^ l * A 1 0 ^ (k - l) * A 0 1 ^ (i - l) *
+          A 1 1 ^ (d - k - (i - l)) else 0 := by
+  rw [entrySum_def, ← sum_filter, ← sum_filter, mul_sum]
+  refine sum_nbij' (fun s ↦ s + i + k - d) (fun l ↦ d - k - (i - l)) ?_ ?_ ?_ ?_ ?_
   · intro s hs
-    simp only [mem_filter, mem_range, mem_product] at hs ⊢
+    simp only [mem_filter, mem_range] at hs ⊢
     omega
-  · intro x hx
-    simp only [mem_filter, mem_range, mem_product] at hx ⊢
+  · intro l hl
+    simp only [mem_filter, mem_range] at hl ⊢
     omega
   · intro s hs
     simp only [mem_filter, mem_range] at hs
     omega
-  · intro x hx
-    simp only [mem_filter, mem_range, mem_product] at hx
-    ext <;> simp only <;> omega
+  · intro l hl
+    simp only [mem_filter, mem_range] at hl
+    omega
   · intro s hs
     simp only [mem_filter, mem_range] at hs
     have hp : k - (s + i + k - d) = d - i - s := by omega
-    have hq : d - k - (d - k - s) = s := by omega
+    have hq : i - (s + i + k - d) = d - k - s := by omega
+    have hr : d - k - (d - k - s) = s := by omega
     have key : (√(i ! * (d - i)! * k ! * (d - k)!) /
         (s ! * (s + i + k - d)! * (d - k - s)! * (d - i - s)!) : ℝ) =
         √(i ! * (d - i)!) / √(k ! * (d - k)!) *
@@ -176,12 +148,12 @@ private theorem entrySum_eq_sum_filter {i k : ℕ} (hk : k ≤ d)
       have hv : √(k ! * (d - k)! : ℝ) ^ 2 = k ! * (d - k)! := Real.sq_sqrt (by positivity)
       have hv0 : √(k ! * (d - k)! : ℝ) ≠ 0 := (Real.sqrt_pos.2 (by positivity)).ne'
       rw [Nat.cast_mul, Nat.cast_choose ℝ (by omega : s + i + k - d ≤ k),
-        Nat.cast_choose ℝ (Nat.sub_le _ _), hp, hq,
+        Nat.cast_choose ℝ (Nat.sub_le _ _), hp, hr,
         show (i ! * (d - i)! * k ! * (d - k)! : ℝ) = (i ! * (d - i)!) * (k ! * (d - k)!) by ring,
         Real.sqrt_mul (by positivity)]
       field_simp
       rw [hv]
-    simp only [hp, hq, key]
+    simp only [hp, hq, hr, key]
     push_cast
     ring
 
@@ -189,13 +161,29 @@ private theorem entrySum_eq_sum_filter {i k : ℕ} (hk : k ≤ d)
 four entries of `g`. -/
 theorem matrixElement_eq_entrySum (i k : Fin (d + 1)) (g : SU2) :
     matrixElement d i k g = entrySum d i k (g : Matrix (Fin 2) (Fin 2) ℂ) := by
-  have hn : ∀ l : Fin (d + 1), (monomialNorm d l : ℂ) = ((√(l ! * (d - l)!) : ℝ) : ℂ) :=
-    fun l ↦ by rw [monomialNorm_def]
-  rw [entrySum_eq_sum_filter d k.is_le, ← coeff_linearForm_pow_mul_linearForm_pow,
-    Nat.add_sub_cancel' k.is_le, ← toBinaryForm_symPowerModel_single, coeff_toBinaryForm,
-    matrixElement_eq_apply, unitaryModel_apply, monomialScale_apply, monomialScale_symm_single,
-    map_smul, PiLp.smul_apply, smul_eq_mul, hn, hn, Complex.ofReal_div]
-  ring
+  set A := (g : Matrix (Fin 2) (Fin 2) ℂ)
+  have hn (l : Fin (d + 1)) : (monomialNorm d l : ℂ) = ((√(l ! * (d - l)!) : ℝ) : ℂ) := by
+    rw [monomialNorm_def]
+  calc matrixElement d i k g
+      -- the matrix element is a rescaled coefficient of the binary form of `T(g) e_k`
+      = ((√(i ! * (d - i)!) / √(k ! * (d - k)!) : ℝ) : ℂ) *
+          (toBinaryForm d (symPowerModel d g (EuclideanSpace.single k 1))).coeff
+            (Finsupp.single 0 (i : ℕ) + Finsupp.single 1 (d - i)) := by
+        rw [coeff_toBinaryForm, matrixElement_eq_apply, unitaryModel_apply, monomialScale_apply,
+          monomialScale_symm_single, map_smul, PiLp.smul_apply, smul_eq_mul, hn, hn,
+          Complex.ofReal_div]
+        ring
+    -- that binary form is `z₁^k z₂^{d-k}` under the substitution by `gᵀ`
+    _ = ((√(i ! * (d - i)!) / √(k ! * (d - k)!) : ℝ) : ℂ) *
+          (linearSubst A.transpose (X 0 ^ (k : ℕ) * X 1 ^ (d - k))).coeff
+            (Finsupp.single 0 (i : ℕ) + Finsupp.single 1 (k + (d - k) - i)) := by
+        rw [Nat.add_sub_cancel' k.is_le, toBinaryForm_symPowerModel, toBinaryForm_single,
+          polynomialMonomial_of_le (Nat.sub_le _ _), Nat.sub_sub_self k.is_le,
+          polynomialAction_eq_linearSubst_transpose]
+    -- its coefficients are the binomial expansion, reindexed to Edmonds's summation variable
+    _ = entrySum d i k A := by
+        rw [coeff_linearSubst_X_pow_mul_X_pow, entrySum_eq_sum_range d k.is_le]
+        simp only [Matrix.transpose_apply]
 
 /-- **Spin one half is the defining representation.** In the order `i = 1, 0` of the magnetic
 quantum numbers `m = 1/2, -1/2`, the matrix of `T^{1/2}(g)` is `g`. -/
