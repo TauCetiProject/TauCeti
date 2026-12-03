@@ -55,11 +55,6 @@ is `0` on a complex that is not acyclic, the readout is an isomorphism for every
 determinant-line refinement of the torsion of two-periodic complexes such as Floer–Novikov
 complexes.
 
-## Main definitions
-
-* `HomologicalComplex.parityDetLineEquiv`: the determinant readout
-  `det C₀ ⊗ (det C₁)^* ≃ det H₀ ⊗ (det H₁)^*`.
-
 A bounded `ℤ`-graded complex `C` of finite-dimensional spaces, vanishing outside a finite set `S`
 of degrees, has a determinant readout too. Its parity fold `ChainComplex.parityFold C S` is the
 two-periodic complex with the products `C_ev = ∏ C_j` over the even and `C_odd = ∏ C_j` over the
