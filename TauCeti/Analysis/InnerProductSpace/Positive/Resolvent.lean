@@ -65,8 +65,7 @@ theorem mul_norm_le_norm_one_sub_smul_apply (hP : IsSelfAdjoint P) (hw : 0 ≤ w
     have hsymm : ⟪P v, v⟫_ℂ = ⟪v, P v⟫_ℂ := by simpa using hP.isSymmetric v v
     have hre := hP.isSymmetric.coe_re_inner_apply_self v
     simp only [ContinuousLinearMap.coe_coe] at hre
-    rw [← hsymm, ← hre]
-    rfl
+    rw [← hsymm, ← hre, RCLike.ofReal_eq_complex_ofReal]
   have hwb : w * ‖v‖ ^ 2 ≤ b := hPw v
   have hb0 : 0 ≤ b / ‖v‖ ^ 2 := div_nonneg (le_trans (by positivity) hwb) (by positivity)
   have hinner : ⟪v, (1 - r • P) v⟫_ℂ = (‖v‖ ^ 2 : ℝ) * (1 - r * ((b / ‖v‖ ^ 2 : ℝ) : ℂ)) := by
@@ -104,8 +103,8 @@ theorem isInvertible_one_sub_smul (hP : IsSelfAdjoint P) (hw : 0 ≤ w)
     rw [le_inv_mul_iff₀ hκ, ← hsr]
     exact hP.mul_norm_le_norm_one_sub_smul_apply hw hPw hs v
   have hadj : ContinuousLinearMap.adjoint (1 - r • P) = 1 - conj r • P := by
-    rw [← ContinuousLinearMap.star_eq_adjoint, star_sub, star_one, star_smul, hP.star_eq]
-    rfl
+    rw [← ContinuousLinearMap.star_eq_adjoint, star_sub, star_one, star_smul, hP.star_eq,
+      Complex.star_def]
   have hinj : Function.Injective (ContinuousLinearMap.adjoint (1 - r • P)) := by
     rw [hadj]
     refine (injective_iff_map_eq_zero _).2 fun v hv ↦ norm_le_zero_iff.1 ?_
