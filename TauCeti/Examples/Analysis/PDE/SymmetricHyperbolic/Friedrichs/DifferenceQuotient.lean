@@ -35,7 +35,7 @@ theorem friedrichsRemainder_const (h : ℝ) (α : Fin n → ℕ) (A : Fin n → 
     (Finset.mem_Iio.1 hβ).not_ge (tsub_eq_zero_iff_le.1 h0)
   rw [friedrichsRemainder_def, Finset.sum_eq_zero fun β hβ ↦ by
     ext j : 1
-    simp [fwdQuotFunPow_const, hz β hβ]]
+    simp [hz β hβ]]
   ext j : 1
   simp [translate_apply]
 
