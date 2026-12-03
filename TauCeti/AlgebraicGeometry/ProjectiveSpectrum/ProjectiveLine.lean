@@ -1055,6 +1055,18 @@ lemma polynomialPoint_def (f : R →+* A) (i : Fin 2) (a : A) :
     polynomialPoint R f i a =
       Spec.map (CommRingCat.ofHom (Polynomial.eval₂RingHom f a)) ≫ polynomialChartι R i := (rfl)
 
+/-- The point with normalized coordinate `a` in a polynomial chart determines `a`. -/
+lemma polynomialPoint_injective (f : R →+* A) (i : Fin 2) :
+    Function.Injective (polynomialPoint R f i) := fun a b h ↦ by
+  rw [polynomialPoint_def, polynomialPoint_def, cancel_mono] at h
+  simpa using congr(($(Spec.map_injective h)).hom Polynomial.X)
+
+/-- Two points of the same polynomial chart agree exactly when their coordinates do. -/
+@[simp]
+lemma polynomialPoint_inj (f : R →+* A) (i : Fin 2) {a b : A} :
+    polynomialPoint R f i a = polynomialPoint R f i b ↔ a = b :=
+  (polynomialPoint_injective R f i).eq_iff
+
 /-- A polynomial chart point is the corresponding homogeneous-localization lift. -/
 lemma polynomialPoint_eq_awayLift (f : R →+* A) (i : Fin 2) (a : A) :
     polynomialPoint R f i a =
