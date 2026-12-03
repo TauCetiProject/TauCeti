@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Torus.Operator
-import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Torus.OddCover
 
 /-!
 # The realizations of the normal operator of a torus on its double covers
@@ -173,15 +172,13 @@ theorem finrank_ker_torusCauchyRiemannSobolevL_of_eq_map_ker_of_domRestrict
     Module.finrank ℝ (torusCauchyRiemannSobolevL A' hν'' hμ'' p).ker =
       Module.finrank ℝ (torusCauchyRiemannSobolevL A hν' hμ' p).ker +
         Module.finrank ℝ (torusCauchyRiemannSobolevL A hνc hμc p).ker := by
-  -- The two summands are finite-dimensional: at `p = 2` they are kernels of Fredholm operators.
-  have := (isFredholm_torusCauchyRiemannSobolevL A hν' hμ' 2 ENNReal.one_lt_two
-    ENNReal.ofNat_ne_top).finite_ker
-  have := (isFredholm_torusCauchyRiemannSobolevL A hνc hμc 2 ENNReal.one_lt_two
-    ENNReal.ofNat_ne_top).finite_ker
-  have := Module.Finite.equiv (kerTorusCauchyRiemannSobolevLEquivSignTwisted A hν' hμ' d hd hν'_eq
-    hμ'_eq ENNReal.one_lt_two)
-  have := Module.Finite.equiv (kerTorusCauchyRiemannSobolevLEquivSignTwisted A hνc hμc c hc hνc_eq
-    hμc_eq ENNReal.one_lt_two)
+  let e := kerTorusCauchyRiemannSobolevLEquivSignTwisted A hν' hμ' d hd hν'_eq hμ'_eq hp
+  let e' := kerTorusCauchyRiemannSobolevLEquivSignTwisted A hνc hμc c hc hνc_eq hμc_eq hp
+  -- The two summands are finite-dimensional, as kernels of realizations.
+  have := finiteDimensional_ker_torusCauchyRiemannSobolevL A hν' hμ' hp
+  have := finiteDimensional_ker_torusCauchyRiemannSobolevL A hνc hμc hp
+  have := Module.Finite.equiv e
+  have := Module.Finite.equiv e'
   -- They are disjoint, as maps twisted by `χ` and by `χ + ι` with `ι ≠ 0`.
   have hdisj : signTwisted ℝ Λ.subtype χ ⊓
       contDiffCauchyRiemannKernel (fun z : ℂ ↦ ν z) (fun z : ℂ ↦ μ z) ⊓
@@ -189,9 +186,7 @@ theorem finrank_ker_torusCauchyRiemannSobolevL_of_eq_map_ker_of_domRestrict
           contDiffCauchyRiemannKernel (fun z : ℂ ↦ ν z) (fun z : ℂ ↦ μ z)) = ⊥ :=
     ((disjoint_signTwisted_add hι).mono inf_le_left inf_le_left).eq_bot
   rw [(kerTorusCauchyRiemannSobolevLEquivSignTwistedDomRestrict A' hν'' hμ'' hΛ' c' hc' hν''_eq
-      hμ''_eq hp).finrank_eq,
-    (kerTorusCauchyRiemannSobolevLEquivSignTwisted A hν' hμ' d hd hν'_eq hμ'_eq hp).finrank_eq,
-    (kerTorusCauchyRiemannSobolevLEquivSignTwisted A hνc hμc c hc hνc_eq hμc_eq hp).finrank_eq,
+      hμ''_eq hp).finrank_eq, e.finrank_eq, e'.finrank_eq,
     signTwisted_domRestrict_ker_inf_eq_sup
       (fun g _ ↦ translate_mem_contDiffCauchyRiemannKernel_quotientMk ν μ g),
     ← Submodule.finrank_sup_add_finrank_inf_eq, hdisj, finrank_bot, add_zero]

@@ -29,7 +29,7 @@ along `Λ'`.
 * **Nondegeneracy descends.** A solution periodic along `Λ` is periodic along `Λ'`, so if the
   realization on a cover `ℂ ⧸ Λ'`, of any degree, is injective, so is the realization on
   `ℂ ⧸ Λ` (`TauCeti.ker_torusCauchyRiemannSobolevL_eq_bot_of_le`).
-* **Covers of odd degree.** If `Λ'` has odd index in `Λ`, then for `1 < p < ∞` the kernels of the
+* **Covers of odd degree.** If `Λ'` has odd index in `Λ`, then for `p > 1` the kernels of the
   realizations on `ℂ ⧸ Λ` and on `ℂ ⧸ Λ'` have the same dimension modulo `2`
   (`TauCeti.finrank_ker_torusCauchyRiemannSobolevL_modEq_of_odd_index`). For `ω ∈ Λ` whose class
   modulo `Λ'` has odd order `n`, the translation by `ω` acts on the solutions periodic along
@@ -76,11 +76,6 @@ split exactly
 As in the double cover file, the coefficients are given on each torus, with the relations between
 their lifts to the plane as hypotheses.
 
-## Main definitions
-
-* `TauCeti.kerTorusCauchyRiemannSobolevLEquivSignTwistedDomRestrict`: the kernel of a twisted
-  operator on a cover as twisted `C¹` solutions on the plane.
-
 ## Main results
 
 * `TauCeti.ker_torusCauchyRiemannSobolevL_eq_bot_of_le`: an injective realization on a finite
@@ -120,31 +115,13 @@ variable {Λ Λ' : AddSubgroup ℂ} [DiscreteTopology Λ] [DiscreteTopology Λ']
   (hν : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ ν) (hμ : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ μ)
   (hν'' : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ ν'') (hμ'' : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ μ'')
 
-/-- **Nondegeneracy descends from covers.** Let `Λ' ⊆ Λ`, so that `ℂ ⧸ Λ'` covers the torus
-`ℂ ⧸ Λ`, and let the coefficients `ν''`, `μ''` on `ℂ ⧸ Λ'` be pulled back from `ν`, `μ` on
-`ℂ ⧸ Λ`. For `p > 1`, if the realization of the pulled-back operator on `ℂ ⧸ Λ'` is injective,
-so is the realization on `ℂ ⧸ Λ`. -/
-theorem ker_torusCauchyRiemannSobolevL_eq_bot_of_le (hΛ : Λ' ≤ Λ)
-    (hν''_eq : ∀ z : ℂ, ν'' z = ν z) (hμ''_eq : ∀ z : ℂ, μ'' z = μ z) (hp : 1 < p)
-    (h : (torusCauchyRiemannSobolevL A' hν'' hμ'' p).ker = ⊥) :
-    (torusCauchyRiemannSobolevL A hν hμ p).ker = ⊥ := by
-  rw [← Submodule.subsingleton_iff_eq_bot,
-    (kerTorusCauchyRiemannSobolevLEquiv A' hν'' hμ'' hp).toEquiv.subsingleton_congr,
-    Submodule.subsingleton_iff_eq_bot, funext hν''_eq, funext hμ''_eq] at h
-  rw [← Submodule.subsingleton_iff_eq_bot,
-    (kerTorusCauchyRiemannSobolevLEquiv A hν hμ hp).toEquiv.subsingleton_congr,
-    Submodule.subsingleton_iff_eq_bot]
-  -- A solution periodic along `Λ` is periodic along `Λ'`.
-  refine eq_bot_mono (inf_le_inf_right _ fun v hv ↦ ?_) h
-  exact mem_signTwisted_zero.2 fun g z ↦ mem_signTwisted_zero.1 hv ⟨g, hΛ g.property⟩ z
-
 /-- **The kernel on a cover of odd degree.** Let `Λ' ⊆ Λ` have odd index, so that `ℂ ⧸ Λ'` is a
 cover of the torus `ℂ ⧸ Λ` of odd degree, and let the coefficients `ν''`, `μ''` on `ℂ ⧸ Λ'` be
-pulled back from `ν`, `μ` on `ℂ ⧸ Λ`. For `1 < p < ∞`, the kernels of the realizations on
+pulled back from `ν`, `μ` on `ℂ ⧸ Λ`. For `p > 1`, the kernels of the realizations on
 `ℂ ⧸ Λ` and of the pulled-back operator on `ℂ ⧸ Λ'` have the same dimension modulo `2`. -/
 theorem finrank_ker_torusCauchyRiemannSobolevL_modEq_of_odd_index (hΛ : Λ' ≤ Λ)
     (hodd : Odd (Λ'.relIndex Λ)) (hν''_eq : ∀ z : ℂ, ν'' z = ν z)
-    (hμ''_eq : ∀ z : ℂ, μ'' z = μ z) (hp : 1 < p) (hp_top : p ≠ ⊤) :
+    (hμ''_eq : ∀ z : ℂ, μ'' z = μ z) (hp : 1 < p) :
     finrank ℝ (torusCauchyRiemannSobolevL A hν hμ p).ker ≡
       finrank ℝ (torusCauchyRiemannSobolevL A' hν'' hμ'' p).ker [MOD 2] := by
   -- `Λ'` is the image of the subgroup `Λ' ∩ Λ` of `Λ`, whose index is the relative index.
@@ -154,8 +131,7 @@ theorem finrank_ker_torusCauchyRiemannSobolevL_modEq_of_odd_index (hΛ : Λ' ≤
   have hz : (0 : Λ →+ ZMod 2).domRestrict H = 0 := by ext; simp
   have e' := kerTorusCauchyRiemannSobolevLEquiv A' hν'' hμ'' hp
   rw [funext hν''_eq, funext hμ''_eq, signTwisted_subtype_map_zero, ← hz] at e'
-  have : FiniteDimensional ℝ (torusCauchyRiemannSobolevL A' hν'' hμ'' p).ker :=
-    (isFredholm_torusCauchyRiemannSobolevL A' hν'' hμ'' p hp hp_top).finite_ker
+  have := finiteDimensional_ker_torusCauchyRiemannSobolevL A' hν'' hμ'' hp
   have := Module.Finite.equiv e'
   rw [(kerTorusCauchyRiemannSobolevLEquiv A hν hμ hp).finrank_eq, e'.finrank_eq]
   exact finrank_signTwisted_inf_modEq_of_odd_index
@@ -169,38 +145,6 @@ open Complex
 open scoped Real
 
 variable {H : AddSubgroup Λ} {φ : H →+ ZMod 2}
-
-omit [DiscreteTopology Λ] in
-/-- **The kernel of a twisted operator on a cover, in its phase frame.** Let `H` be a subgroup of
-`Λ` with image `Λ'`, so that `ℂ ⧸ Λ'` covers the torus `ℂ ⧸ Λ`, and let `c` be a real linear form
-lifting a sign character `φ` of `H`, `exp (2π i c ω) = (-1) ^ φ ω` on `H`. Let the coefficients on
-`ℂ ⧸ Λ'` be those of `∂bar + ν₀ + μ₀ conj` in the phase frame `e_c`:
-`ν'' = ν₀ + π i (c 1 + i c i)` and `μ'' = μ₀ e_(-2c)` on `ℂ`. For `p > 1`, the kernel of the
-realization on `ℂ ⧸ Λ'` is linearly equivalent, by lifting and multiplying by `e_c`, to the `C¹`
-solutions of `∂bar v + ν₀ v + μ₀ conj v = 0` twisted along `H` by `φ`. For `H = Λ` this is
-`TauCeti.kerTorusCauchyRiemannSobolevLEquivSignTwisted`. -/
-def kerTorusCauchyRiemannSobolevLEquivSignTwistedDomRestrict (hΛ' : Λ' = H.map Λ.subtype)
-    (c : ℂ →L[ℝ] ℝ)
-    (hc : ∀ g, cexp (2 * π * I * c (Λ.subtype.domRestrict H g)) = (((-1 : ℤˣ) ^ φ g : ℤˣ) : ℂ))
-    {ν₀ μ₀ : ℂ → ℂ} (hν₀ : ∀ z : ℂ, ν'' z = ν₀ z + π * I * (c 1 + I * c I))
-    (hμ₀ : ∀ z : ℂ, μ'' z = μ₀ z * linearPhase (-2 • c) z) (hp : 1 < p) :
-    (torusCauchyRiemannSobolevL A' hν'' hμ'' p).ker ≃ₗ[ℝ]
-      ↥(signTwisted ℝ (Λ.subtype.domRestrict H) φ ⊓ contDiffCauchyRiemannKernel ν₀ μ₀) :=
-  (kerTorusCauchyRiemannSobolevLEquiv A' hν'' hμ'' hp).trans
-    ((LinearEquiv.ofEq _ _ (by subst hΛ'; rw [signTwisted_subtype_map_zero, funext hν₀,
-      funext hμ₀])).trans (phaseContDiffKernelEquiv c hc ν₀ μ₀))
-
-omit [DiscreteTopology Λ] in
-@[simp]
-theorem coe_kerTorusCauchyRiemannSobolevLEquivSignTwistedDomRestrict_apply
-    (hΛ' : Λ' = H.map Λ.subtype) (c : ℂ →L[ℝ] ℝ)
-    (hc : ∀ g, cexp (2 * π * I * c (Λ.subtype.domRestrict H g)) = (((-1 : ℤˣ) ^ φ g : ℤˣ) : ℂ))
-    {ν₀ μ₀ : ℂ → ℂ} (hν₀ : ∀ z : ℂ, ν'' z = ν₀ z + π * I * (c 1 + I * c I))
-    (hμ₀ : ∀ z : ℂ, μ'' z = μ₀ z * linearPhase (-2 • c) z) (hp : 1 < p)
-    (w : (torusCauchyRiemannSobolevL A' hν'' hμ'' p).ker) :
-    (kerTorusCauchyRiemannSobolevLEquivSignTwistedDomRestrict A' hν'' hμ'' hΛ' c hc hν₀ hμ₀ hp w :
-      ℂ → ℂ) = linearPhase c * kerTorusCauchyRiemannSobolevLLift A' hν'' hμ'' hp w := by
-  simp [kerTorusCauchyRiemannSobolevLEquivSignTwistedDomRestrict]
 
 omit [DiscreteTopology Λ] in
 /-- **The kernel of a twisted operator on a finite cover.** Let `H` be a subgroup of finite index
@@ -222,14 +166,11 @@ theorem finrank_ker_torusCauchyRiemannSobolevL_modEq_finsum_of_eq_map [H.FiniteI
       ∑ᶠ χ ∈ {χ : Λ →+ ZMod 2 | χ.domRestrict H = φ},
         finrank ℝ ↥(signTwisted ℝ Λ.subtype χ ⊓
           contDiffCauchyRiemannKernel (fun z : ℂ ↦ ν z) (fun z : ℂ ↦ μ z)) [MOD 2] := by
-  -- The twisted solutions are finite-dimensional: at `p = 2` they are the kernel of a Fredholm
-  -- realization.
-  have := (isFredholm_torusCauchyRiemannSobolevL A' hν'' hμ'' 2 ENNReal.one_lt_two
-    ENNReal.ofNat_ne_top).finite_ker
-  have := Module.Finite.equiv (kerTorusCauchyRiemannSobolevLEquivSignTwistedDomRestrict A' hν'' hμ''
-    hΛ' c hc hν''_eq hμ''_eq ENNReal.one_lt_two)
-  rw [(kerTorusCauchyRiemannSobolevLEquivSignTwistedDomRestrict A' hν'' hμ'' hΛ' c hc hν''_eq
-    hμ''_eq hp).finrank_eq]
+  let e := kerTorusCauchyRiemannSobolevLEquivSignTwistedDomRestrict A' hν'' hμ'' hΛ' c hc hν''_eq
+    hμ''_eq hp
+  have := finiteDimensional_ker_torusCauchyRiemannSobolevL A' hν'' hμ'' hp
+  have := Module.Finite.equiv e
+  rw [e.finrank_eq]
   exact finrank_signTwisted_domRestrict_inf_modEq_finsum
     (fun g _ hv ↦ translate_mem_contDiffCauchyRiemannKernel_quotientMk ν μ g hv) H φ
 
@@ -299,8 +240,8 @@ theorem finrank_ker_torusCauchyRiemannSobolevL_modEq_of_injective [H.FiniteIndex
   -- `χ` is the only sign character of `Λ` restricting to `φ`.
   have hset : {χ' : Λ →+ ZMod 2 | χ'.domRestrict H = φ} = {χ} := by
     ext χ'
-    rw [Set.mem_ofPred_eq, Set.mem_singleton_iff, ← hχ, ← AddMonoidHom.domRestrictHom_apply,
-      ← AddMonoidHom.domRestrictHom_apply, hH.eq_iff]
+    simp only [Set.mem_ofPred_eq, Set.mem_singleton_iff, ← hχ]
+    exact hH.eq_iff
   have h := finrank_ker_torusCauchyRiemannSobolevL_modEq_finsum_of_eq_map A' hν'' hμ'' hΛ' c hc
     hν''_eq hμ''_eq hp
   rwa [hset, finsum_mem_singleton, ← (kerTorusCauchyRiemannSobolevLEquivSignTwisted A hνc hμc d
@@ -333,6 +274,22 @@ theorem ker_torusCauchyRiemannSobolevL_eq_bot_of_eq_map {νc μc : ℂ ⧸ Λ �
   refine eq_bot_mono (inf_le_inf_right _ ?_) h
   rw [← hχ]
   exact signTwisted_le_signTwisted_domRestrict H
+
+/-- **Nondegeneracy descends from covers.** Let `Λ' ⊆ Λ`, so that `ℂ ⧸ Λ'` covers the torus
+`ℂ ⧸ Λ`, and let the coefficients `ν''`, `μ''` on `ℂ ⧸ Λ'` be pulled back from `ν`, `μ` on
+`ℂ ⧸ Λ`. For `p > 1`, if the realization of the pulled-back operator on `ℂ ⧸ Λ'` is injective,
+so is the realization on `ℂ ⧸ Λ`. This is the untwisted case `φ = 0`, `χ = 0` of
+`TauCeti.ker_torusCauchyRiemannSobolevL_eq_bot_of_eq_map`. -/
+theorem ker_torusCauchyRiemannSobolevL_eq_bot_of_le (hΛ : Λ' ≤ Λ)
+    (hν''_eq : ∀ z : ℂ, ν'' z = ν z) (hμ''_eq : ∀ z : ℂ, μ'' z = μ z) (hp : 1 < p)
+    (h : (torusCauchyRiemannSobolevL A' hν'' hμ'' p).ker = ⊥) :
+    (torusCauchyRiemannSobolevL A hν hμ p).ker = ⊥ :=
+  -- The untwisted operators are twisted by `0` along `Λ' ∩ Λ` and `Λ`, in the trivial phase frame.
+  ker_torusCauchyRiemannSobolevL_eq_bot_of_eq_map A A' hν'' hμ'' (ν := ν) (μ := μ) hν hμ
+    (H := Λ'.addSubgroupOf Λ) (φ := 0)
+    (by rw [AddSubgroup.addSubgroupOf_map_subtype, inf_of_le_left hΛ]) (χ := 0) (by simp) 0
+    (by simp) (by simp [hν''_eq]) (by simp [hμ''_eq, linearPhase_apply]) 0 (by simp) (by simp)
+    (by simp [linearPhase_apply]) hp h
 
 end Twisted
 
