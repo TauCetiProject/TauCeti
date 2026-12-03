@@ -35,6 +35,12 @@ products of the weights of their arcs. This file does not prove that theorem.
   nonempty.
 * `TauCeti.outLaplacian_eq_outLaplacian_iff`: two weight functions have the same Laplacian
   exactly when they agree off the diagonal, so the loop weights do not matter.
+* `TauCeti.transpose_outLaplacian_swap`: the transpose of the out-degree Laplacian of the
+  transposed weights `swap w` is the in-degree Laplacian `diagonal (fun v => ∑ u, w u v) - of w`
+  of `w`.
+* `TauCeti.outLaplacian_swap_eq_transpose_iff`: the out-degree Laplacian of `swap w` is the
+  transpose of that of `w` exactly when `w` is balanced, with equal out-weight and in-weight at
+  every vertex.
 * `TauCeti.outLaplacian_of_mem_rowStochastic`: for a stochastic matrix `P` the Laplacian is
   `1 - P`; `TauCeti.outLaplacian_of_sum_eq_zero`: for a matrix whose rows sum to `0` it is the
   negative of the matrix.
@@ -51,7 +57,7 @@ products of the weights of their arcs. This file does not prove that theorem.
 
 public section
 
-open Finset Matrix
+open Finset Function Matrix
 
 namespace TauCeti
 
@@ -107,6 +113,25 @@ theorem outLaplacian_eq_outLaplacian_iff {w w' : V → V → R} :
     · simp only [outLaplacian_apply_self]
       exact sum_congr rfl fun x hx => h u x (ne_of_mem_erase hx).symm
     · simp [huv, h u v huv]
+
+/-- The transpose of the out-degree Laplacian of the transposed weights `swap w` is the
+in-degree Laplacian of `w`: the diagonal matrix of the in-weights `∑ u, w u v` minus the matrix
+of the weights. -/
+theorem transpose_outLaplacian_swap (w : V → V → R) :
+    (outLaplacian (swap w))ᵀ = diagonal (fun v => ∑ u, w u v) - of w := by
+  ext u v
+  obtain rfl | huv := eq_or_ne u v
+  · simp [outLaplacian_def, swap]
+  · simp [outLaplacian_def, huv, huv.symm]
+
+/-- The out-degree Laplacian of the transposed weights `swap w` is the transpose of the
+out-degree Laplacian of `w` exactly when `w` is balanced: at every vertex the out-weight
+`∑ u, w v u` equals the in-weight `∑ u, w u v`. -/
+theorem outLaplacian_swap_eq_transpose_iff {w : V → V → R} :
+    outLaplacian (swap w) = (outLaplacian w)ᵀ ↔ ∀ v, ∑ u, w v u = ∑ u, w u v := by
+  rw [← transpose_inj, transpose_transpose, transpose_outLaplacian_swap, outLaplacian_def,
+    sub_left_inj, diagonal_injective.eq_iff, funext_iff]
+  exact forall_congr' fun _ => eq_comm
 
 /-- For a weight function whose rows sum to `0`, such as the generator of a continuous-time
 Markov chain, the out-degree Laplacian is the negative of the matrix of weights. -/
