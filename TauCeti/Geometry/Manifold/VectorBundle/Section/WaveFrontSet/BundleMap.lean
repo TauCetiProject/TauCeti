@@ -32,11 +32,15 @@ multiplication of Hörmander I, §8.1, for bundle maps; multiplication by smooth
 `TauCeti.BundleTest.waveFrontSet_smulLeftDualCLM_subset`. The same holds for the `H^s` wave front
 set and the singular support
 (`TauCeti.BundleTest.sobolevWaveFrontSet_localOperatorDualCLM_mapLinearMap_subset`,
-`TauCeti.BundleTest.singularSupport_localOperatorDualCLM_mapLinearMap_subset`).
+`TauCeti.BundleTest.singularSupport_localOperatorDualCLM_mapLinearMap_subset`). Likewise `T ∘ ϕ`
+satisfies every invariant notion of local regularity near the points where `T` does
+(`TauCeti.BundleTest.IsLocallyAt.localOperatorDualCLM_mapLinearMap`), such as being `H^{s,p}`
+near a point.
 
 If `ϕ` has a smooth fibrewise right inverse `ψ`, for instance if `ϕ` is a smooth bundle
 isomorphism, then `T = (T ∘ ϕ) ∘ ψ`, so the transpose changes no invariant notion of microlocal
-regularity (`TauCeti.BundleTest.isMicrolocallyAt_localOperatorDualCLM_mapLinearMap_iff`), and
+or local regularity (`TauCeti.BundleTest.isMicrolocallyAt_localOperatorDualCLM_mapLinearMap_iff`,
+`TauCeti.BundleTest.isLocallyAt_localOperatorDualCLM_mapLinearMap_iff`), and
 `T ∘ ϕ` has the same wave front set, `H^s` wave front set and singular support as `T`
 (`TauCeti.BundleTest.waveFrontSet_localOperatorDualCLM_mapLinearMap`,
 `TauCeti.BundleTest.sobolevWaveFrontSet_localOperatorDualCLM_mapLinearMap`,
@@ -224,6 +228,30 @@ theorem IsMicrolocallyAt.localOperatorDualCLM_mapLinearMap
   exact hP.sum hyB fun k _ ↦ hP.smulLeftCLM (hg k) ((hP.restrictCLM_iff hBt hyB _).2 (hT _))
 
 include hϕ in
+/-- For an invariant notion of local regularity `Q`, if a functional `T` on the bundle tests of `V₂`
+satisfies `Q` near a point, so does its transpose `T ∘ ϕ` by a smooth bundle map `ϕ`. -/
+theorem IsLocallyAt.localOperatorDualCLM_mapLinearMap
+    {Q : (Ω : Opens E) → 𝓓'(Ω, ℂ) → E → Prop} (hQ : IsInvariantLocalRegularity Q)
+    (h : IsLocallyAt Q T x) :
+    IsLocallyAt Q (localOperatorDualCLM (ContMDiffSection.mapLinearMap ϕ hϕ) (fun _ _ ↦
+      ContMDiffSection.mapLinearMap_apply_eq_zero_of_eventuallyEq ϕ hϕ) T) x := by
+  set t₁ := trivializationAt F₁ V₁ x
+  set t₂ := trivializationAt F₂ V₂ x
+  obtain ⟨c, hc, hcs, hct, hx⟩ := exists_chart_source_subset (I := I) (n := ∞)
+    (t₁.open_baseSet.inter t₂.open_baseSet)
+    ⟨mem_baseSet_trivializationAt F₁ V₁ x, mem_baseSet_trivializationAt F₂ V₂ x⟩
+  have hct₁ : c.source ⊆ t₁.baseSet := fun _ h ↦ (hct h).1
+  have hct₂ : c.source ⊆ t₂.baseSet := fun _ h ↦ (hct h).2
+  have hT := (isLocallyAt_iff hQ T hc hcs hct₂ hx).1 h
+  refine (isLocallyAt_iff hQ _ hc hcs hct₁ hx).2 fun v ↦ ?_
+  obtain ⟨B, g, hg, hyB, hBt, hB⟩ :=
+    exists_restrictCLM_chartComponent_localOperatorDualCLM_mapLinearMap (hϕ := hϕ) t₁ t₂
+      (hc := hc) (hcs := hcs) (hct₁ := hct₁) (hct₂ := hct₂) (c.map_source hx) v
+  rw [← hQ.restrictCLM_iff hBt hyB, hB T]
+  exact hQ.toIsLocalRegularity.sum hyB fun k _ ↦
+    hQ.smulLeftCLM (hg k) ((hQ.restrictCLM_iff hBt hyB).2 (hT _))
+
+include hϕ in
 /-- If a functional `T` on the bundle tests of `V₂` is microlocally smooth at a covector, so is its
 transpose `T ∘ ϕ` by a smooth bundle map `ϕ`. -/
 theorem IsMicrolocallySmoothAt.localOperatorDualCLM_mapLinearMap
@@ -287,7 +315,7 @@ variable {ψ : ∀ x, V₂ x →ₗ[ℝ] V₁ x}
 include hϕψ in
 /-- If `ψ` is a fibrewise right inverse of `ϕ`, then transposing a functional by `ϕ` and then by
 `ψ` gives it back: `(T ∘ ϕ) ∘ ψ = T`. -/
-private theorem localOperatorDualCLM_mapLinearMap_localOperatorDualCLM_mapLinearMap
+theorem localOperatorDualCLM_mapLinearMap_localOperatorDualCLM_mapLinearMap
     (T : BundleTest I F₂ V₂ →L_c[ℝ] ℝ) :
     localOperatorDualCLM (ContMDiffSection.mapLinearMap ψ hψ) (fun _ _ ↦
         ContMDiffSection.mapLinearMap_apply_eq_zero_of_eventuallyEq ψ hψ)
@@ -310,6 +338,20 @@ theorem isMicrolocallyAt_localOperatorDualCLM_mapLinearMap_iff
   refine ⟨fun h ↦ ?_, fun h ↦ h.localOperatorDualCLM_mapLinearMap hϕ hP⟩
   simpa [localOperatorDualCLM_mapLinearMap_localOperatorDualCLM_mapLinearMap hϕ hψ hϕψ] using
     h.localOperatorDualCLM_mapLinearMap hψ hP
+
+include hψ hϕψ in
+/-- **Bundle maps with a smooth right inverse preserve local regularity.** If the smooth bundle
+map `ϕ` has a smooth fibrewise right inverse `ψ`, for instance if `ϕ` is a smooth bundle
+isomorphism, then for every invariant notion of local regularity `Q` the transpose `T ∘ ϕ`
+satisfies `Q` near a point exactly when `T` does. -/
+theorem isLocallyAt_localOperatorDualCLM_mapLinearMap_iff
+    {Q : (Ω : Opens E) → 𝓓'(Ω, ℂ) → E → Prop} (hQ : IsInvariantLocalRegularity Q) :
+    IsLocallyAt Q (localOperatorDualCLM (ContMDiffSection.mapLinearMap ϕ hϕ) (fun _ _ ↦
+      ContMDiffSection.mapLinearMap_apply_eq_zero_of_eventuallyEq ϕ hϕ) T) x ↔
+      IsLocallyAt Q T x := by
+  refine ⟨fun h ↦ ?_, fun h ↦ h.localOperatorDualCLM_mapLinearMap hϕ hQ⟩
+  simpa [localOperatorDualCLM_mapLinearMap_localOperatorDualCLM_mapLinearMap hϕ hψ hϕψ] using
+    h.localOperatorDualCLM_mapLinearMap hψ hQ
 
 include hψ hϕψ in
 /-- If the smooth bundle map `ϕ` has a smooth fibrewise right inverse, the transpose `T ∘ ϕ` is
