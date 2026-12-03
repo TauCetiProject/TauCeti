@@ -65,6 +65,8 @@ them.
   parts of a family of vectors.
 * `Matrix.toBlocks₁₁_mul`, `Matrix.toBlocks₁₂_mul`, `Matrix.toBlocks₂₁_mul`,
   `Matrix.toBlocks₂₂_mul`: the four blocks of a product of block matrices.
+* `Matrix.toBlocks₁₁_mulVec_comp_inl`, `Matrix.vecMul_toBlocks₁₁_comp_inl`: on vectors vanishing
+  on the second summand, a matrix acts on the first summand through its upper-left block.
 * `Matrix.toBlocks₁₁_add`, `Matrix.toBlocks₁₁_sub`, `Matrix.toBlocks₁₁_smul` and their analogues
   for the other three blocks: taking a block is linear.
 * `Matrix.toBlocks₁₁_one`, `Matrix.toBlocks₁₁_map` and their companions: the blocks of the
@@ -201,6 +203,30 @@ public theorem toBlocks₁₁_mul_of_toBlocks₂₁_eq_zero {β : Type*} [NonUni
   rw [toBlocks₁₁_mul, hC, Matrix.mul_zero, add_zero]
 
 end ToBlocksMul
+
+section ToBlocksMulVec
+
+variable {m n l o α : Type*} [NonUnitalNonAssocSemiring α]
+
+/-- For `v` vanishing on the second summand, `M *ᵥ v` restricted to the first summand is the
+upper-left block of `M` applied to the restriction of `v`. -/
+public theorem toBlocks₁₁_mulVec_comp_inl [Fintype l] [Fintype o] (M : Matrix (m ⊕ n) (l ⊕ o) α)
+    {v : l ⊕ o → α} (hv : v ∘ Sum.inr = 0) :
+    M.toBlocks₁₁ *ᵥ (v ∘ Sum.inl) = (M *ᵥ v) ∘ Sum.inl := by
+  have hv' (j : o) : v (Sum.inr j) = 0 := congrFun hv j
+  funext i
+  simp [mulVec, dotProduct, Fintype.sum_sum_type, hv', toBlocks₁₁]
+
+/-- For `w` vanishing on the second summand, `w ᵥ* M` restricted to the first summand is the
+restriction of `w` times the upper-left block of `M`. -/
+public theorem vecMul_toBlocks₁₁_comp_inl [Fintype m] [Fintype n] (M : Matrix (m ⊕ n) (l ⊕ o) α)
+    {w : m ⊕ n → α} (hw : w ∘ Sum.inr = 0) :
+    (w ∘ Sum.inl) ᵥ* M.toBlocks₁₁ = (w ᵥ* M) ∘ Sum.inl := by
+  have hw' (j : n) : w (Sum.inr j) = 0 := congrFun hw j
+  funext j
+  simp [vecMul, dotProduct, Fintype.sum_sum_type, hw', toBlocks₁₁]
+
+end ToBlocksMulVec
 
 section ToBlocksLinear
 
