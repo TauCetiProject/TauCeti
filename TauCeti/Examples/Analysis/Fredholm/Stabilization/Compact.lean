@@ -93,10 +93,11 @@ theorem finrank_quotient_range_rankJump (t : ℝ) :
     rw [h]
     exact finrank_zero_of_subsingleton
 
-/-- Every operator `x ↦ t x` is Fredholm, of index `0`. -/
+/-- Every operator `x ↦ t x` is Fredholm. -/
 theorem isFredholm_rankJump (t : ℝ) : (rankJump t).IsFredholm :=
   ContinuousLinearMap.isFredholm_of_finiteDimensional _
 
+/-- Every operator `x ↦ t x` has index `0`, although its kernel and cokernel jump at `t = 0`. -/
 theorem index_rankJump (t : ℝ) : (rankJump t).index = 0 := by
   rw [ContinuousLinearMap.index_eq_finrank_sub, finrank_ker_rankJump,
     finrank_quotient_range_rankJump]
@@ -142,10 +143,10 @@ theorem surjective_coprod_rankJump (t : ℝ) :
 the kernels of the operators themselves jump. -/
 theorem finrank_ker_coprod_rankJump (t : ℝ) :
     finrank ℝ ((rankJump t).coprod (⊤ : Submodule ℝ ℝ).subtypeL).ker = 1 := by
-  have h := ContinuousLinearMap.index_eq_finrank_ker_coprod_sub_of_surjective _ _
+  have h := ContinuousLinearMap.finrank_ker_coprod_eq_index_add_of_surjective _ _
     (surjective_coprod_rankJump t)
   rw [index_rankJump, finrank_top, finrank_self] at h
-  omega
+  exact_mod_cast h
 
 /-- **A line bundle of stabilized kernels across the jump.** Stabilized by the whole line, the
 kernels of the operators `x ↦ t x` have continuous local frames with one member along the whole
