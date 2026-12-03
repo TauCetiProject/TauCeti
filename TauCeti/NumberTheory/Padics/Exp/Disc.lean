@@ -318,12 +318,10 @@ variable (p A) in
  (Koblitz, Chapter IV, §1). -/
 noncomputable def expBallEquivOneBall :
     {x : A // ‖x‖ < amiceRadius p 0} ≃ {y : A // ‖y - 1‖ < amiceRadius p 0} where
-  toFun x := ⟨exp (x : A), by
-    have hx : ‖exp (x : A) - 1‖ = ‖(x : A)‖ := norm_exp_sub_one_of_norm_lt x.property
-    exact hx ▸ x.property⟩
-  invFun y := ⟨log (y : A), by
-    have hy : ‖log (y : A)‖ = ‖(y : A) - 1‖ := norm_log_of_norm_sub_one_lt y.property
-    exact hy ▸ y.property⟩
+  toFun x := ⟨exp (x : A),
+    (norm_exp_sub_one_of_norm_lt x.property).trans_lt x.property⟩
+  invFun y := ⟨log (y : A),
+    (norm_log_of_norm_sub_one_lt y.property).trans_lt y.property⟩
   left_inv x := Subtype.ext (log_exp_of_norm_lt x.property)
   right_inv y := Subtype.ext (exp_log_of_norm_sub_one_lt y.property)
 
@@ -357,9 +355,7 @@ inverse there. -/
 theorem injOn_exp_ball : Set.InjOn (exp : A → A) (Metric.ball 0 (amiceRadius p 0)) :=
   fun x hx y hy hxy ↦ by
     rw [mem_ball_zero_iff] at hx hy
-    have he : expBallEquivOneBall p A ⟨x, hx⟩ = expBallEquivOneBall p A ⟨y, hy⟩ :=
-      Subtype.ext (by simpa only [coe_expBallEquivOneBall_apply] using hxy)
-    exact congrArg Subtype.val ((expBallEquivOneBall p A).injective he)
+    rw [← log_exp_of_norm_lt hx, hxy, log_exp_of_norm_lt hy]
 
 open scoped Function in
 /-- The functional equation for finite sums of pairwise commuting elements: if the `f i` commute
