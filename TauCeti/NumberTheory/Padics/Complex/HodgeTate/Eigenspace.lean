@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.Padics.Complex.HodgeTate.RestrictScalars
-import Mathlib.LinearAlgebra.Basis.VectorSpace
 import Mathlib.LinearAlgebra.Dimension.Constructions
+import Mathlib.LinearAlgebra.Dimension.DivisionRing
+import TauCeti.LinearAlgebra.LinearIndependent.MonoidHom
 
 /-!
 # Eigenspaces of Hodge–Tate maps under restriction of scalars
@@ -16,20 +17,11 @@ For a commutative `R₀`-algebra `R` with `PadicAlgCl p ⊗[R₀] R` totally spl
 and an `R`-linear representation `ρ` of a monoid `Γ` on `T`, this file decomposes the eigenspace
 of `ζ ∈ R` with eigenvalue `w ∈ ℂ_[p]` inside the weight-`u` Hodge–Tate space
 `hodgeTateMaps j (ρ.restrictScalars R₀) γ₀ u` (for `γ₀ : R₀ →+* ℂ_[p]` compatible with
-`algebraMap R₀ (PadicAlgCl p)`). It also provides general `ℂ_[p]`-span dimension bounds for
-arbitrary finite-dimensional `PadicAlgCl p`-submodules of `hodgeTateMaps`.
+`algebraMap R₀ (PadicAlgCl p)`), and derives `ℂ_[p]`-span dimension bounds and exact dimension
+formulas for weight-`u` `ζ`-eigenforms.
 
 ## Main definitions and results
 
-* `PadicComplex.hodgeTateMaps.span_image_eq_span_range_basis`: the `ℂ_[p]`-span of a
-  `PadicAlgCl p`-submodule `E` of `hodgeTateMaps j ρ γ u` equals the `ℂ_[p]`-span of any
-  `PadicAlgCl p`-basis of `E`.
-* `PadicComplex.hodgeTateMaps.finite_span_image`,
-  `PadicComplex.hodgeTateMaps.finrank_span_image_le`,
-  `PadicComplex.hodgeTateMaps.finrank_span_image_eq`: for any finite-dimensional
-  `PadicAlgCl p`-submodule `E` of `hodgeTateMaps j ρ γ u`, its `ℂ_[p]`-span is finite-dimensional
-  with dimension at most `Module.finrank (PadicAlgCl p) E`, and equal to
-  `Module.finrank (PadicAlgCl p) E` when `Set.range j ∈ 𝓝 1`.
 * `PadicComplex.hodgeTateMaps.smulEigenspace`, `PadicComplex.hodgeTateMaps.mem_smulEigenspace_iff`:
   the `PadicAlgCl p`-submodule of `hodgeTateMaps j (ρ.restrictScalars R₀) γ₀ u` consisting of maps
   `f` satisfying `f (ζ • t) = w * f t` for all `t : T`, and its membership characterization.
@@ -74,100 +66,6 @@ open Topology Filter Module
 open scoped TensorProduct
 
 namespace PadicComplex
-
-section SubmoduleSpan
-
-variable {p : ℕ} [Fact p.Prime] {Γ R T : Type*} [Monoid Γ] [CommSemiring R] [AddCommMonoid T]
-  [Module R T] {j : Γ →* (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p)} {ρ : Representation R Γ T}
-  {γ : R →+* ℂ_[p]} {u : ℤ}
-
-/-- The `ℂ_[p]`-span of a `PadicAlgCl p`-submodule `E` of `hodgeTateMaps j ρ γ u` equals the
-`ℂ_[p]`-span of the image of any `PadicAlgCl p`-basis of `E`. -/
-theorem hodgeTateMaps.span_image_eq_span_range_basis {ι : Type*}
-    (E : Submodule (PadicAlgCl p) (hodgeTateMaps j ρ γ u)) (b : Basis ι (PadicAlgCl p) E) :
-    Submodule.span ℂ_[p]
-        ((Subtype.val : hodgeTateMaps j ρ γ u → (T →ₛₗ[γ] ℂ_[p])) '' (E : Set _)) =
-      Submodule.span ℂ_[p] (Set.range fun i ↦ (b i).val.val) := by
-  refine le_antisymm (Submodule.span_le.mpr fun _ ⟨f, hf, hEq⟩ ↦ hEq ▸ ?_)
-    (Submodule.span_mono fun _ ⟨i, hi⟩ ↦ hi ▸ ⟨(b i).val, (b i).property, rfl⟩)
-  have hf_eq : f.val =
-      ∑ i ∈ (b.repr ⟨f, hf⟩).support,
-        algebraMap (PadicAlgCl p) ℂ_[p] (b.repr ⟨f, hf⟩ i) • (b i).val.val := by
-    have h := congrArg (fun x : E ↦ x.val.val) (b.linearCombination_repr ⟨f, hf⟩).symm
-    simpa only [Finsupp.linearCombination_apply, Finsupp.sum, Submodule.coe_sum,
-      Submodule.coe_smul_of_tower, algebraMap_smul] using h
-  rw [hf_eq]
-  exact sum_mem fun i _ ↦ Submodule.smul_mem _ _ (Submodule.subset_span ⟨i, rfl⟩)
-
-/-- Helper supplying `Module.Free (PadicAlgCl p) E` for a submodule `E` of `hodgeTateMaps`:
-`Module.Free.of_divisionRing` is not synthesized automatically because `LinearMap.addCommGroup`
-does not unify with `LinearMap.addCommMonoid` during `Submodule.addCommGroup` lookup. -/
-private theorem hodgeTateMaps.free_submodule
-    (E : Submodule (PadicAlgCl p) (hodgeTateMaps j ρ γ u)) :
-    Module.Free (PadicAlgCl p) E := by
-  have := Module.Free.of_divisionRing (PadicAlgCl p) (E.map (hodgeTateMaps j ρ γ u).subtype)
-  exact Module.Free.of_equiv
-    (Submodule.equivMapOfInjective (hodgeTateMaps j ρ γ u).subtype Subtype.val_injective E).symm
-
-/-- For any finite-dimensional `PadicAlgCl p`-submodule `E` of `hodgeTateMaps j ρ γ u`, the
-`ℂ_[p]`-span of `E` in `T →ₛₗ[γ] ℂ_[p]` is finite-dimensional over `ℂ_[p]`. -/
-theorem hodgeTateMaps.finite_span_image
-    (E : Submodule (PadicAlgCl p) (hodgeTateMaps j ρ γ u)) [Module.Finite (PadicAlgCl p) E] :
-    Module.Finite ℂ_[p]
-      (Submodule.span ℂ_[p]
-        ((Subtype.val : hodgeTateMaps j ρ γ u → (T →ₛₗ[γ] ℂ_[p])) '' (E : Set _))) := by
-  have := hodgeTateMaps.free_submodule E
-  rw [hodgeTateMaps.span_image_eq_span_range_basis E (Module.finBasis (PadicAlgCl p) E)]
-  exact Module.Finite.span_of_finite ℂ_[p] (Set.finite_range _)
-
-/-- For any finite-dimensional `PadicAlgCl p`-submodule `E` of `hodgeTateMaps j ρ γ u`, the
-`ℂ_[p]`-span of `E` in `T →ₛₗ[γ] ℂ_[p]` has dimension at most
-`Module.finrank (PadicAlgCl p) E`. -/
-theorem hodgeTateMaps.finrank_span_image_le
-    (E : Submodule (PadicAlgCl p) (hodgeTateMaps j ρ γ u)) [Module.Finite (PadicAlgCl p) E] :
-    Module.finrank ℂ_[p]
-        (Submodule.span ℂ_[p]
-          ((Subtype.val : hodgeTateMaps j ρ γ u → (T →ₛₗ[γ] ℂ_[p])) '' (E : Set _))) ≤
-      Module.finrank (PadicAlgCl p) E := by
-  classical
-  have := hodgeTateMaps.free_submodule E
-  have b := Module.finBasis (PadicAlgCl p) E
-  rw [hodgeTateMaps.span_image_eq_span_range_basis E b]
-  calc Module.finrank ℂ_[p] (Submodule.span ℂ_[p] (Set.range fun i ↦ (b i).val.val))
-      ≤ (Set.range fun i ↦ (b i).val.val).toFinset.card := finrank_span_le_card _
-    _ ≤ Fintype.card (Fin (Module.finrank (PadicAlgCl p) E)) := by
-        rw [Set.toFinset_range]; exact Finset.card_image_le
-    _ = Module.finrank (PadicAlgCl p) E := Fintype.card_fin _
-
-/-- When `Set.range j ∈ 𝓝 1`, for any finite-dimensional `PadicAlgCl p`-submodule `E` of
-`hodgeTateMaps j ρ γ u`, the `ℂ_[p]`-span of `E` in `T →ₛₗ[γ] ℂ_[p]` has dimension equal to
-`Module.finrank (PadicAlgCl p) E`. -/
-theorem hodgeTateMaps.finrank_span_image_eq (hj : Set.range j ∈ 𝓝 1)
-    (E : Submodule (PadicAlgCl p) (hodgeTateMaps j ρ γ u)) [Module.Finite (PadicAlgCl p) E] :
-    Module.finrank ℂ_[p]
-        (Submodule.span ℂ_[p]
-          ((Subtype.val : hodgeTateMaps j ρ γ u → (T →ₛₗ[γ] ℂ_[p])) '' (E : Set _))) =
-      Module.finrank (PadicAlgCl p) E := by
-  have := hodgeTateMaps.free_submodule E
-  have b := Module.finBasis (PadicAlgCl p) E
-  have hli_alg : LinearIndependent (PadicAlgCl p) (fun i ↦ (b i).val.val) :=
-    (LinearMap.linearIndependent_iff_of_injOn
-      ((hodgeTateMaps j ρ γ u).subtype.comp E.subtype) (v := b)
-      (fun _ _ _ _ h ↦ Subtype.ext (Subtype.ext h))).mpr b.linearIndependent
-  have hli_cp : LinearIndependent ℂ_[p] (fun i ↦ (b i).val.val) := by
-    have hsig := linearIndependent_sigma_of_hodgeTateMaps (j := j) (ρ := ρ) (γ := γ) hj
-      (ι := fun v ↦ PLift (v = u) × Fin (Module.finrank (PadicAlgCl p) E))
-      (f := fun _ x ↦ (b x.snd).val.val) (fun _ x ↦ x.fst.down ▸ (b x.snd).val.property)
-      (fun v ↦ by
-        rcases eq_or_ne v u with rfl | hne
-        · exact hli_alg.comp Prod.snd fun ⟨⟨_⟩, _⟩ ⟨⟨_⟩, _⟩ h ↦ by cases h; rfl
-        · have : IsEmpty (PLift (v = u)) := ⟨fun x ↦ hne x.down⟩
-          exact linearIndependent_empty_type)
-    exact hsig.comp (fun i ↦ ⟨u, ⟨rfl⟩, i⟩) fun _ _ h ↦ by simpa using h
-  rw [hodgeTateMaps.span_image_eq_span_range_basis E b, finrank_span_eq_card hli_cp,
-    Fintype.card_fin]
-
-end SubmoduleSpan
 
 variable {p : ℕ} [Fact p.Prime] {Γ R₀ R T : Type*} [Monoid Γ] [CommRing R₀] [CommRing R]
   [Algebra R₀ R] [AddCommMonoid T] [Module R₀ T] [Module R T] [IsScalarTower R₀ R T]
@@ -216,7 +114,8 @@ theorem hodgeTateMaps.forall_apply_smul_eq_iff (u : ℤ) (ζ : R) (w : ℂ_[p])
   · ext t
     have hmul : (algebraMap (PadicAlgCl p) ℂ_[p] (φ ζ) - w) * (g φ).val t = 0 := by
       refine Fintype.linearIndependent_iff.mp
-        (linearIndependent_algebraMap_comp_algHom (p := p) (R₀ := R₀) (R := R))
+        (TauCeti.linearIndependent_algebraMap_comp_algHom (R₀ := R₀) (R := R) (K := PadicAlgCl p)
+          (L := ℂ_[p]))
         (fun ψ ↦ (algebraMap (PadicAlgCl p) ℂ_[p] (ψ ζ) - w) * (g ψ).val t) ?_ φ
       ext r
       rw [Pi.zero_apply, ← sub_eq_zero.mpr (hf (r • t)), Finset.sum_apply, hsum, hsum,
@@ -310,16 +209,16 @@ theorem hodgeTateMaps.smulEigenspaceEquiv_symm_apply (u : ℤ) (ζ : R) (w : ℂ
         (hodgeTateMaps.restrictScalarsEquiv (R₀ := R₀) u
           ((hodgeTateMaps.smulEigenspaceEquiv (R₀ := R₀) (j := j) (ρ := ρ) (γ₀ := γ₀)
             u ζ w).symm g).val φ).val t) =
-      fun φ ↦ if h : algebraMap (PadicAlgCl p) ℂ_[p] (φ ζ) = w then (g ⟨φ, h⟩).val t else 0 := by
+      fun φ ↦ if algebraMap (PadicAlgCl p) ℂ_[p] (φ ζ) = w then
+        if h : algebraMap (PadicAlgCl p) ℂ_[p] (φ ζ) = w then (g ⟨φ, h⟩).val t else 0
+      else 0 := by
     ext φ
     rw [hodgeTateMaps.restrictScalarsEquiv_smulEigenspaceEquiv_symm]
     split_ifs <;> simp
-  rw [hterm, Finset.sum_dite, Finset.sum_const_zero, add_zero]
-  exact Finset.sum_bij (fun x _ ↦ ⟨x.val, (Finset.mem_filter.mp x.property).right⟩)
-    (fun _ _ ↦ Finset.mem_univ _) (fun _ _ _ _ h ↦ Subtype.ext (by simpa using h))
-    (fun φ _ ↦ ⟨⟨φ.val, Finset.mem_filter.mpr ⟨Finset.mem_univ _, φ.property⟩⟩,
-      Finset.mem_attach _ _, rfl⟩)
-    (fun _ _ ↦ rfl)
+  rw [hterm, ← Finset.sum_filter,
+    Finset.sum_subtype (p := fun φ ↦ algebraMap (PadicAlgCl p) ℂ_[p] (φ ζ) = w)
+      (Finset.univ.filter _) (by simp)]
+  exact Finset.sum_congr rfl fun φ _ ↦ dite_eq_left φ.property
 
 omit [Fintype (R →ₐ[R₀] PadicAlgCl p)] in
 /-- The `ζ`-eigenspace `hodgeTateMaps.smulEigenspace u ζ w` is finite-dimensional over
@@ -377,14 +276,24 @@ theorem finrank_span_le_sum_hodgeTateJump_of_apply_smul_eq (u : ℤ) (ζ : R) (w
       ∑ φ : R →ₐ[R₀] PadicAlgCl p with algebraMap (PadicAlgCl p) ℂ_[p] (φ ζ) = w,
         hodgeTateJump j ρ ((algebraMap (PadicAlgCl p) ℂ_[p]).comp (φ : R →+* PadicAlgCl p)) u := by
   have := hodgeTateMaps.finite_smulEigenspace (R₀ := R₀) (j := j) (ρ := ρ) (γ₀ := γ₀) u ζ w
-  have := hodgeTateMaps.finite_span_image
-    (hodgeTateMaps.smulEigenspace (R₀ := R₀) (j := j) (ρ := ρ) (γ₀ := γ₀) u ζ w)
-  have hle : Submodule.span ℂ_[p] F ≤ Submodule.span ℂ_[p]
-      ((Subtype.val : hodgeTateMaps j (ρ.restrictScalars R₀) γ₀ u → (T →ₛₗ[γ₀] ℂ_[p])) ''
-        (hodgeTateMaps.smulEigenspace (R₀ := R₀) (j := j) (ρ := ρ) (γ₀ := γ₀) u ζ w : Set _)) :=
+  let E := hodgeTateMaps.smulEigenspace (R₀ := R₀) (j := j) (ρ := ρ) (γ₀ := γ₀) u ζ w
+  let M := E.map (hodgeTateMaps j (ρ.restrictScalars R₀) γ₀ u).subtype
+  have hfg : M.FG := (Module.Finite.iff_fg.mp inferInstance).map _
+  have hfin : Module.Finite ℂ_[p] (Submodule.span ℂ_[p] (M : Set (T →ₛₗ[γ₀] ℂ_[p]))) := by
+    obtain ⟨s, hs⟩ := hfg
+    rw [← hs, Submodule.span_span_of_tower (PadicAlgCl p) ℂ_[p]]
+    exact Module.Finite.span_of_finite ℂ_[p] s.finite_toSet
+  have hle : Submodule.span ℂ_[p] F ≤ Submodule.span ℂ_[p] (M : Set (T →ₛₗ[γ₀] ℂ_[p])) :=
     Submodule.span_mono fun f hf ↦ ⟨⟨f, (hF f hf).left⟩, (hF f hf).right, rfl⟩
-  exact (Submodule.finrank_mono hle).trans <|
-    (hodgeTateMaps.finrank_span_image_le _).trans_eq (hodgeTateMaps.finrank_smulEigenspace u ζ w)
+  calc Module.finrank ℂ_[p] (Submodule.span ℂ_[p] F)
+      ≤ Module.finrank ℂ_[p] (Submodule.span ℂ_[p] (M : Set (T →ₛₗ[γ₀] ℂ_[p]))) :=
+        Submodule.finrank_mono hle
+    _ ≤ Module.finrank (PadicAlgCl p) M := Submodule.finrank_span_le_finrank M hfg
+    _ = Module.finrank (PadicAlgCl p) E :=
+        (Submodule.equivMapOfInjective _ Subtype.val_injective E).finrank_eq.symm
+    _ = ∑ φ : R →ₐ[R₀] PadicAlgCl p with algebraMap (PadicAlgCl p) ℂ_[p] (φ ζ) = w,
+          hodgeTateJump j ρ ((algebraMap (PadicAlgCl p) ℂ_[p]).comp (φ : R →+* PadicAlgCl p)) u :=
+        hodgeTateMaps.finrank_smulEigenspace u ζ w
 
 /-- When `Set.range j ∈ 𝓝 1` and the Hodge–Tate spaces at embeddings with `(φ ζ : ℂ_[p]) = w` are
 finite-dimensional over `PadicAlgCl p`, the `ℂ_[p]`-span of the full `ζ`-eigenspace
@@ -403,8 +312,18 @@ theorem finrank_span_smulEigenspace (hj : Set.range j ∈ 𝓝 1) (u : ℤ) (ζ 
               Set _))) =
       ∑ φ : R →ₐ[R₀] PadicAlgCl p with algebraMap (PadicAlgCl p) ℂ_[p] (φ ζ) = w,
         hodgeTateJump j ρ ((algebraMap (PadicAlgCl p) ℂ_[p]).comp (φ : R →+* PadicAlgCl p)) u := by
-  have := hodgeTateMaps.finite_smulEigenspace (R₀ := R₀) (j := j) (ρ := ρ) (γ₀ := γ₀) u ζ w
-  rw [hodgeTateMaps.finrank_span_image_eq hj, hodgeTateMaps.finrank_smulEigenspace]
+  let E := hodgeTateMaps.smulEigenspace (R₀ := R₀) (j := j) (ρ := ρ) (γ₀ := γ₀) u ζ w
+  let M := E.map (hodgeTateMaps j (ρ.restrictScalars R₀) γ₀ u).subtype
+  have hcoe : ((fun f : hodgeTateMaps j (ρ.restrictScalars R₀) γ₀ u ↦ f.val) '' (E : Set _)) =
+      (M : Set (T →ₛₗ[γ₀] ℂ_[p])) :=
+    (Submodule.map_coe (hodgeTateMaps j (ρ.restrictScalars R₀) γ₀ u).subtype E).symm
+  rw [hcoe,
+    Submodule.finrank_span_eq_finrank_of_linearIndepOn (K := ℂ_[p]) M fun s hs hli ↦
+      linearIndependent_of_hodgeTateMaps (ρ := ρ.restrictScalars R₀) (u := u) hj (fun x ↦ by
+        rcases hs x.property with ⟨f, _, hf⟩
+        simpa only [← hf, Submodule.coe_subtype, id_eq] using f.property) hli,
+    ← (Submodule.equivMapOfInjective _ Subtype.val_injective E).finrank_eq,
+    hodgeTateMaps.finrank_smulEigenspace]
 
 end Split
 
