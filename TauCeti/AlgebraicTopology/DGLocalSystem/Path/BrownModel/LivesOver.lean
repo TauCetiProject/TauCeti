@@ -66,6 +66,8 @@ open CategoryTheory Set Topology Topology.RelCWComplex
 
 namespace TauCeti
 
+universe w
+
 section TopCell
 
 open MooreReplacement
@@ -121,15 +123,15 @@ theorem livesOverFundamentalClass_endpoint_iff_notMem_range_of_brownModel {n : �
 
 /-- **The chain characterization of classes living over the fundamental class**
 (Barraud–Damian–Humilière–Oancea, Proposition 2.5, for the chains on the fibre). Let `p : E → B`
-be a Hurewicz
-fibration and `C ⊆ B` a CW complex whose `n`-skeleton is all of `B`, with a single `n`-cell `j`,
-containing the path component of `b`. Let `u` be a cycle of the twisted complex of Brown's model
-with coefficients in the chains on the fibre `F'_b` of the Moore-path replacement `E'`, whose image
-under the fibration comparison is a cubical `k`-cycle `z` of `E'`. A class `α ∈ Hₖ(E)` whose image
-under the inclusion `E → E'` is the singular class of `z` lives over the fundamental class at the
-centre of `j` exactly when the component of `u` at `j` is not a boundary of the chains on `F'_b`,
-that is, when its class in the homology of the fibre is nonzero. -/
-theorem livesOverFundamentalClass_iff_notMem_range_of_brownModel (hp : IsHurewiczFibration.{0} p)
+be a Hurewicz fibration (for homotopies parametrised in any universe) and `C ⊆ B` a CW complex
+whose `n`-skeleton is all of `B`, with a single `n`-cell `j`, containing the path component of `b`.
+Let `u` be a cycle of the twisted complex of Brown's model with coefficients in the chains on the
+fibre `F'_b` of the Moore-path replacement `E'`, whose image under the fibration comparison is a
+cubical `k`-cycle `z` of `E'`. A class `α ∈ Hₖ(E)` whose image under the inclusion `E → E'` is the
+singular class of `z` lives over the fundamental class at the centre of `j` exactly when the
+component of `u` at `j` is not a boundary of the chains on `F'_b`, that is, when its class in the
+homology of the fibre is nonzero. -/
+theorem livesOverFundamentalClass_iff_notMem_range_of_brownModel (hp : IsHurewiczFibration.{w} p)
     {n : ℕ} (hB : (skeletonLT C ((n + 1 : ℕ) : ℕ∞) : Set B) = univ) [Subsingleton (cell C n)]
     (j : cell C n)
     {u : (Σ n, cell C n) →₀ cubicalChainModule (Fiber p b) (MooreLoopSpace B b) R}
@@ -150,7 +152,7 @@ theorem livesOverFundamentalClass_iff_notMem_range_of_brownModel (hp : IsHurewic
     LivesOverFundamentalClass (ModuleCat.of R R) p (map n j 0) α ↔
       u ⟨n, j⟩ ∉
         LinearMap.range (cubicalChainModuleDifferential (Fiber p b) (MooreLoopSpace B b) R) := by
-  refine ((fiberHomotopyEquiv hp).livesOverFundamentalClass_homologyMap_iff _).symm.trans ?_
+  refine ((fiberHomotopyEquiv hp.down).livesOverFundamentalClass_homologyMap_iff _).symm.trans ?_
   rw [fiberHomotopyEquiv_toFun, hα]
   exact livesOverFundamentalClass_endpoint_iff_notMem_range_of_brownModel τ hC hB j hu z hz
 
