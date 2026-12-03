@@ -582,9 +582,6 @@ theorem setLIntegral_univ_prod_Icc_floerEnergyDensity_continuationHomotopy_le
         ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (continuationHomotopy H₀ H₁) u z) ≤
       ENNReal.ofReal (A₂ - A₁ + ∫ t in Icc 0 1, h t) := by
   -- The continuation homotopy, like `u`, has period one in `t`, hence so does the energy density.
-  have hKper (s t : ℝ) :
-      continuationHomotopy H₀ H₁ (s, t + 1) = continuationHomotopy H₀ H₁ (s, t) :=
-    funext fun x ↦ by simp [continuationHomotopy_def, hH₀p t, hH₁p t]
   have hcont := ω.continuousOn_floerEnergyDensity (Ks := fun _ _ ↦ 0)
     (Kt := continuationHomotopy H₀ H₁) isOpen_univ (hu.of_le one_le_two).contDiffOn
     contDiffOn_const (contDiff_uncurry_continuationHomotopy hH₀ hH₁).contDiffOn
@@ -594,7 +591,8 @@ theorem setLIntegral_univ_prod_Icc_floerEnergyDensity_continuationHomotopy_le
     (ENNReal.measurable_ofReal.comp (continuousOn_univ.1 hcont).measurable)
     (fun s t ↦ by
       have h := ω.periodic_floerEnergyDensity (Ks := fun _ _ ↦ 0) (v := ((0 : ℝ), (1 : ℝ)))
-        (fun _ ↦ rfl) (fun z ↦ by rw [Prod.add_def, add_zero]; exact hKper z.1 z.2)
+        (fun _ ↦ rfl) (fun z ↦ by
+          rw [Prod.add_def, add_zero]; exact continuationHomotopy_add_one hH₀p hH₁p z.1 z.2)
         (fun z ↦ by rw [Prod.add_def, add_zero]; exact hper z.1 z.2) (s, t)
       rw [Prod.mk_add_mk, add_zero] at h
       rw [h]) c]
