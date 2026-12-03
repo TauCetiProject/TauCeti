@@ -140,12 +140,21 @@ theorem hasDirichletDensity_setOf_forall_apply_eq (hφ : Continuous φ)
       φ σ = φ g ↔ AlgEquiv.restrictNormalHom E σ = AlgEquiv.restrictNormalHom E g := by
     rw [φ.eq_iff, ← hker]
     exact (MonoidHom.eq_iff _).symm
-  -- `Gal(E/F) ≃* φ(G_F)`, sending `σ|_E` to `φ σ`
+  -- `Gal(E/F) ≃* φ(G_F)`, sending `σ|_E` to `φ σ`. The restriction is typed with domain `G_F`,
+  -- the domain of `φ`, so that the lemmas about `MonoidHom.rangeEquivRange` rewrite inside `e`.
+  let r : Field.absoluteGaloisGroup F →* Gal(E/F) := AlgEquiv.restrictNormalHom E
   let e : Gal(E/F) ≃* φ.range := (Subgroup.topEquiv.symm.trans (MulEquiv.subgroupCongr
-    (MonoidHom.range_eq_top.2 (AlgEquiv.restrictNormalHom_surjective _)).symm)).trans
-      (MonoidHom.rangeEquivRange _ φ hker)
-  have he : e (AlgEquiv.restrictNormalHom E g) = ⟨φ g, g, rfl⟩ :=
-    MonoidHom.rangeEquivRange_rangeRestrict hker g
+    (MonoidHom.range_eq_top (f := r) |>.2 (AlgEquiv.restrictNormalHom_surjective _)).symm)).trans
+      (MonoidHom.rangeEquivRange r φ hker)
+  have he : e (AlgEquiv.restrictNormalHom E g) = ⟨φ g, g, rfl⟩ := by
+    ext
+    simp only [e, MulEquiv.trans_apply]
+    rw [← φ.coe_rangeRestrict g, ← MonoidHom.rangeEquivRange_rangeRestrict (f := r) hker g]
+    refine congrArg (fun x ↦ (MonoidHom.rangeEquivRange r φ hker x : H)) (Subtype.ext ?_)
+    rw [MulEquiv.subgroupCongr_apply, Subgroup.topEquiv_symm_apply_coe,
+      MonoidHom.coe_rangeRestrict]
+    -- `r` is `restrictNormalHom E`, retyped with domain `G_F`
+    rfl
   have hD := hasDirichletDensity_setOf_forall_isArithFrobAtIntegralPrime E hPl g
   have hcard : ((Nat.card (ConjClasses.mk (AlgEquiv.restrictNormalHom E g)).carrier : ℝ) /
       (Nat.card (E ≃ₐ[F] E) : ℝ)) =
