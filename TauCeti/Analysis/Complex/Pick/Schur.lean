@@ -34,6 +34,11 @@ structure IsSchurFunction (f : ℂ → ℂ) : Prop where
   /-- A Schur function maps the open unit disc into `closedBall 0 1`. -/
   mapsTo : MapsTo f (ball 0 1) (closedBall 0 1)
 
+/-- A function that agrees with a Schur function on `ball 0 1` is also a Schur function. -/
+theorem IsSchurFunction.congr {f g : ℂ → ℂ} (hf : IsSchurFunction f)
+    (h : EqOn f g (ball 0 1)) : IsSchurFunction g :=
+  ⟨hf.differentiableOn.congr h.symm, hf.mapsTo.congr h⟩
+
 /-- A Schur function has norm at most one on the open unit disc. -/
 theorem IsSchurFunction.norm_apply_le_one {f : ℂ → ℂ} (hf : IsSchurFunction f) {z : ℂ}
     (hz : z ∈ ball 0 1) : ‖f z‖ ≤ 1 := by
