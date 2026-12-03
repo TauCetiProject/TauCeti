@@ -54,9 +54,8 @@ are all nondegenerate, so that the label `(σ, i)` of the torus is defined, exac
 (`TauCeti.forall_torusTwistSign_ne_zero_iff`).
 
 The kernel of `D` is described by the return map for `C²` maps
-(`TauCeti.exists_ne_zero_orbitTorusOperator_eq_zero_iff_det_eq_zero`,
-`TauCeti.eq_zero_of_orbitTorusOperator_eq_zero_of_antiperiodic`), and the Fredholm realizations
-see `C¹` solutions; averaging in `s` produces a `C²` kernel element from a `C¹` one
+(`TauCeti.exists_ne_zero_orbitTorusOperator_eq_zero_iff_eq_one_and_det_eq_zero`), and the Fredholm
+realizations see `C¹` solutions; averaging in `s` produces a `C²` kernel element from a `C¹` one
 (`TauCeti.exists_contDiff_two_ne_zero_orbitTorusOperator_eq_zero_of_contDiff_one`).
 
 These statements compare where the signs vanish. That the nonzero signs agree as well, so that
@@ -173,6 +172,11 @@ theorem exists_ne_zero_mem_contDiffCauchyRiemannKernel_iff (hℓ : 0 < ℓ) (hd 
   have htw₂ (v : ℂ → ℂ) := comp_equivRealProdCLM_symm_twist_iff (v := v) (a := d * I) (ε := ε₂)
   simp only [Complex.ofReal_re, Complex.ofReal_im, add_zero, Complex.mul_re, Complex.mul_im,
     Complex.I_re, Complex.I_im, mul_zero, mul_one, sub_zero] at htw₁ htw₂
+  -- The kernel criterion for `C²` maps, with `k = n = 1` and `a = 0`.
+  have hcov := exists_ne_zero_orbitTorusOperator_eq_zero_iff_eq_one_and_det_eq_zero
+    hℓ hd hJ₀ hJ₀sq hS hS1 hper hε₁ hε₂ one_pos one_pos 0
+  simp only [Nat.cast_one, one_mul, Int.cast_zero, zero_mul, add_zero, pow_one] at hcov
+  rw [← hcov]
   constructor
   · rintro ⟨v, hvk, hv0, h₁, h₂⟩
     obtain ⟨hvk, hC1⟩ := mem_contDiffCauchyRiemannKernel.1 hvk
@@ -180,21 +184,10 @@ theorem exists_ne_zero_mem_contDiffCauchyRiemannKernel_iff (hℓ : 0 < ℓ) (hd 
     have hu0 : v ∘ equivRealProdCLM.symm ≠ 0 := fun h ↦ hv0 <| funext fun z ↦ by
       have hz := congr_fun h (equivRealProdCLM z)
       rwa [Function.comp_apply, ContinuousLinearEquiv.symm_apply_apply] at hz
-    obtain ⟨w, hw, hw0, hs, ht, hD⟩ :=
-      exists_contDiff_two_ne_zero_orbitTorusOperator_eq_zero_of_contDiff_one
-        hJ₀sq hS1
-        (hC1.comp equivRealProdCLM.symm.contDiff) hu0 ((htw₁ v).2 h₁) ((htw₂ v).2 h₂)
-        ((forall_orbitTorusOperator_comp_equivRealProdCLM_symm_eq_zero_iff hνμ).2 hv)
-    rcases eq_or_eq_neg_of_sq_eq_sq ε₁ 1 (by rw [hε₁, one_pow]) with rfl | rfl
-    · exact ⟨rfl, (exists_ne_zero_orbitTorusOperator_eq_zero_iff_det_eq_zero hℓ hd
-        hJ₀ hJ₀sq hS hS1 hper hε₂).1
-          ⟨w, hw, hw0, fun s t ↦ by rw [hs, one_smul], ht, hD⟩⟩
-    · exact absurd (eq_zero_of_orbitTorusOperator_eq_zero_of_antiperiodic hℓ hd
-        hJ₀ hS hS1.continuous hw hε₂ (fun s t ↦ by rw [hs, neg_one_smul]) ht
-          hD) hw0
-  · rintro ⟨rfl, hdet⟩
-    obtain ⟨w, hw, hw0, hs, ht, hD⟩ := (exists_ne_zero_orbitTorusOperator_eq_zero_iff_det_eq_zero
-      hℓ hd hJ₀ hJ₀sq hS hS1 hper hε₂).2 hdet
+    exact exists_contDiff_two_ne_zero_orbitTorusOperator_eq_zero_of_contDiff_one
+      hJ₀sq hS1 (hC1.comp equivRealProdCLM.symm.contDiff) hu0 ((htw₁ v).2 h₁) ((htw₂ v).2 h₂)
+      ((forall_orbitTorusOperator_comp_equivRealProdCLM_symm_eq_zero_iff hνμ).2 hv)
+  · rintro ⟨w, hw, hw0, hs, ht, hD⟩
     have hvw : (w ∘ equivRealProdCLM) ∘ equivRealProdCLM.symm = w := by
       funext p
       simp
@@ -203,8 +196,7 @@ theorem exists_ne_zero_mem_contDiffCauchyRiemannKernel_iff (hℓ : 0 < ℓ) (hd 
     refine ⟨w ∘ equivRealProdCLM, mem_contDiffCauchyRiemannKernel.2
       ⟨mem_cauchyRiemannKernel.2 ⟨hv1.differentiable one_ne_zero,
         (forall_orbitTorusOperator_comp_equivRealProdCLM_symm_eq_zero_iff hνμ).1 (by rwa [hvw])⟩,
-        hv1⟩, fun h ↦ hw0 ?_, (htw₁ _).1 (by rw [hvw]; exact fun s t ↦ by rw [hs, one_smul]),
-      (htw₂ _).1 (by rwa [hvw])⟩
+        hv1⟩, fun h ↦ hw0 ?_, (htw₁ _).1 (by rwa [hvw]), (htw₂ _).1 (by rwa [hvw])⟩
     rw [← hvw, h, Pi.zero_comp]
 
 end Plane
