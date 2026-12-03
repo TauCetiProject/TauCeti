@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Dynamics.Ergodic.Action.Factor.Disintegration
 public import TauCeti.Dynamics.Ergodic.Action.Joining
+public import TauCeti.MeasureTheory.MeasurableSpace.Graph
 
 /-!
 # The relatively independent product over a common factor
@@ -121,17 +122,11 @@ theorem isCoupling_relativeIndependentJoining (hπ : MeasurePreserving π μ ρ)
     rw [relativeIndependentJoining_eq_comp hπ, Measure.snd, Measure.map_comp _ _ measurable_snd,
       ← Kernel.snd_eq, Kernel.snd_prod, factorDisintegration_comp hq]
 
-omit [StandardBorelSpace X] [Nonempty X] [StandardBorelSpace Y] [Nonempty Y] in
-/-- The fibre product `{p : X × Y | π p.1 = q p.2}` of measurable maps is a measurable set. -/
-theorem measurableSet_fiberProduct [MeasurableEq Z] (hπ : Measurable π) (hq : Measurable q) :
-    MeasurableSet {p : X × Y | π p.1 = q p.2} :=
-  measurableSet_eq_fun (hπ.comp measurable_fst) (hq.comp measurable_snd)
-
 /-- **Concentration on the fibre product.** If `π` and `q` carry `μ` and `ν` to the same measure
 `ρ`, then almost every point `(x, y)` for the relatively independent product has `π x = q y`. -/
 theorem ae_relativeIndependentJoining [MeasurableEq Z] (hπ : MeasurePreserving π μ ρ)
     (hq : MeasurePreserving q ν ρ) : ∀ᵐ p ∂relativeIndependentJoining π q μ ν, π p.1 = q p.2 := by
-  have hs := measurableSet_fiberProduct hπ.measurable hq.measurable
+  have hs := hπ.measurable.measurableSet_fiberProduct hq.measurable
   rw [relativeIndependentJoining_eq_comp hπ]
   refine Measure.ae_comp_of_ae_ae hs ?_
   filter_upwards [ae_ae_factorDisintegration hπ, ae_ae_factorDisintegration hq] with z hx hy

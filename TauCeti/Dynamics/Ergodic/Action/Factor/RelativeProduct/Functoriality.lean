@@ -59,7 +59,9 @@ variable [MeasurableEq Z]
 /-- **Functoriality over the base.** Let `π` and `q` carry `μ` and `ν` to `ρ`, and let `e` and `f`
 be measurable maps over the base, `π' ∘ e = π` and `q' ∘ f = q`. Then the relatively independent
 product of `μ.map e` and `ν.map f` over `π'` and `q'` is the image of the relatively independent
-product of `μ` and `ν` under `Prod.map e f`. -/
+product of `μ` and `ν` under `Prod.map e f`. This applies in particular to measurable
+equivalences `e : X ≃ᵐ X'` and `f : Y ≃ᵐ Y'` over the base, via `e.measurable` and `f.measurable`.
+-/
 theorem relativeIndependentJoining_map_map (hπ : MeasurePreserving π μ ρ)
     (hq : MeasurePreserving q ν ρ) {e : X → X'} {f : Y → Y'} (he : Measurable e)
     (hf : Measurable f) (hπ' : Measurable π') (hq' : Measurable q') (hπe : π' ∘ e = π)
@@ -73,16 +75,6 @@ theorem relativeIndependentJoining_map_map (hπ : MeasurePreserving π μ ρ)
   filter_upwards [factorDisintegration_map_ae_eq hπ he hπ' hπe,
     factorDisintegration_map_ae_eq hq hf hq' hqf] with z h₁ h₂
   rw [Kernel.prod_apply, Kernel.prod_apply, h₁, h₂]
-
-/-- **Isomorphisms over the base.** Measurable equivalences `e : X ≃ᵐ X'` and `f : Y ≃ᵐ Y'` over
-the base carry the relatively independent product over `π` and `q` to the relatively independent
-product of the image measures over `π'` and `q'`. -/
-theorem relativeIndependentJoining_map_measurableEquiv (hπ : MeasurePreserving π μ ρ)
-    (hq : MeasurePreserving q ν ρ) (e : X ≃ᵐ X') (f : Y ≃ᵐ Y') (hπ' : Measurable π')
-    (hq' : Measurable q') (hπe : π' ∘ e = π) (hqf : q' ∘ f = q) :
-    relativeIndependentJoining π' q' (μ.map e) (ν.map f) =
-      (relativeIndependentJoining π q μ ν).map (Prod.map e f) :=
-  relativeIndependentJoining_map_map hπ hq e.measurable f.measurable hπ' hq' hπe hqf
 
 end Functoriality
 
@@ -112,7 +104,7 @@ theorem map_subtypeVal_relativeIndependentJoiningFiber (hπ : MeasurePreserving 
     (relativeIndependentJoiningFiber π q μ ν).map Subtype.val =
       relativeIndependentJoining π q μ ν := by
   rw [relativeIndependentJoiningFiber_def,
-    map_comap_subtypeVal (measurableSet_fiberProduct hπ.measurable hq.measurable),
+    map_comap_subtypeVal (hπ.measurable.measurableSet_fiberProduct hq.measurable),
     Measure.restrict_eq_self_of_ae_mem (ae_relativeIndependentJoining hπ hq)]
 
 /-- The inclusion of the fibre product is measure preserving onto the relatively independent
@@ -129,7 +121,7 @@ theorem relativeIndependentJoiningFiber_apply (hπ : Measurable π) (hq : Measur
     relativeIndependentJoiningFiber π q μ ν s =
       relativeIndependentJoining π q μ ν (Subtype.val '' s) := by
   rw [relativeIndependentJoiningFiber_def,
-    comap_subtypeVal_apply (measurableSet_fiberProduct hπ hq)]
+    comap_subtypeVal_apply (hπ.measurableSet_fiberProduct hq)]
 
 /-- The measure on the fibre product of probability measures is a probability measure. -/
 theorem isProbabilityMeasure_relativeIndependentJoiningFiber [IsProbabilityMeasure μ]
@@ -137,7 +129,7 @@ theorem isProbabilityMeasure_relativeIndependentJoiningFiber [IsProbabilityMeasu
     IsProbabilityMeasure (relativeIndependentJoiningFiber π q μ ν) := by
   rw [relativeIndependentJoiningFiber_def]
   refine (MeasurableEmbedding.subtypeVal
-    (measurableSet_fiberProduct hπ.measurable hq.measurable)).isProbabilityMeasure_comap ?_
+    (hπ.measurable.measurableSet_fiberProduct hq.measurable)).isProbabilityMeasure_comap ?_
   rw [Subtype.range_coe]
   exact ae_relativeIndependentJoining hπ hq
 
