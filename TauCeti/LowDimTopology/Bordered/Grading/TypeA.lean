@@ -90,9 +90,13 @@ differentials, `λ⁻¹` in the bordered algebras.
   idempotents, with `e_x` of degree `gr_M x`, and the structure map of `N` has degree `(l_A, 1)` for
   a grading `gr_N` by a `G × G_B`-set `T`, then the structure map of the type `D` structure
   `M ⊠ N` over `B` (`TauCeti.TypeDStructure.typeABoxTypeD`) has degree `l_B` for the grading
-  `e_x ⊗ y ↦ π (ρ (gr_M x) 1) (gr_N y)`, for any map `π : W → T → V` into a `G_B`-set that is
-  balanced for `G × G_B` and `G_B`-equivariant in `T`
-  (`TauCeti.TypeDStructure.typeABoxTypeD_coeff_mem_homogeneousMatrices`).
+  `e_x ⊗ y ↦ π (ρ (gr_M x) 1) (gr_N y)`. Here `W` also carries a left `G_B`-action with
+  `ρ s (k * h) = k • ρ s h`, as `k • [s, h] = [s, k h]` on `(S × G_B)/⟨(l_A, l_B⁻¹)⟩`, and
+  `π : W → T → V` into a `G_B`-set is balanced for `G × G_B` and `G_B`-equivariant in `W`, as the
+  projection to the balanced product `W ×_{G × G_B} T`
+  (`TauCeti.TypeDStructure.typeABoxTypeD_coeff_mem_homogeneousMatrices`). Taking the action on `V`
+  from `T` instead would make it trivial on the commutators of `G_B`, among them `λ_B` for the
+  bordered grading groups.
 
 ## Main definitions
 
@@ -846,10 +850,10 @@ with differential of central degree `l_B` and idempotents of degree `1`, and let
 of the type `DD` structure `N` over `A` and `B` have degree `(l_A, 1)` for a grading `gr_N` of its
 generators by a `G × G_B`-set `T`, over the grading of `A ⊗ B` identifying `(l_A, 1)` with
 `(1, l_B)`. Let `ρ : S → G_B → W` be as in
-`TauCeti.UngradedAInfinityRightModule.IsGraded.lTensor`, and let `π : W → T → V` into a
-`G_B`-set be balanced, `π (k • w) t = π w (k⁻¹ • t)`, and `G_B`-equivariant in `T`,
-`π w ((1, k) • t) = k • π w t`. Then the structure map of `M ⊠ N`
-(`TauCeti.TypeDStructure.typeABoxTypeD`) has degree `l_B` for the grading
+`TauCeti.UngradedAInfinityRightModule.IsGraded.lTensor`, and equivariant for a left `G_B`-action on
+`W`, `ρ s (k * h) = k • ρ s h`. Let `π : W → T → V` into a `G_B`-set be balanced,
+`π (k • w) t = π w (k⁻¹ • t)`, and `G_B`-equivariant in `W`, `π (k • w) t = k • π w t`. Then the
+structure map of `M ⊠ N` (`TauCeti.TypeDStructure.typeABoxTypeD`) has degree `l_B` for the grading
 `e_x ⊗ y ↦ π (ρ (gr_M x) 1) (gr_N y)` of its generators. -/
 theorem typeABoxTypeD_coeff_mem_homogeneousMatrices {grM : X → S} {lA : G}
     (hMm : Mm.IsGraded Ag (fun s ↦ Submodule.span R (bM '' (grM ⁻¹' {s}))) lA)
@@ -857,13 +861,14 @@ theorem typeABoxTypeD_coeff_mem_homogeneousMatrices {grM : X → S} {lA : G}
     (hdB : ∀ {h : GB} {b : B}, b ∈ Bg h → dB b ∈ Bg (lB * h)) (hlA : lA ∈ Subgroup.center G)
     (hlB : lB ∈ Subgroup.center GB) (hιBg : ∀ t, ιB t ∈ Bg 1) {ρ : S → GB → W}
     (hρ : ∀ (g : G) (k : GB) s h, ρ (g • s) (h * k⁻¹) = (g, k) • ρ s h)
-    (hρl : ∀ s h, ρ (lA • s) (h * lB) = ρ s h) {T : Type*} [MulAction (G × GB) T]
+    (hρl : ∀ s h, ρ (lA • s) (h * lB) = ρ s h) [MulAction GB W]
+    (hρB : ∀ (k : GB) s h, ρ s (k * h) = k • ρ s h) {T : Type*} [MulAction (G × GB) T]
     {grN : Y → T}
     (hN : N.coeff ∈ homogeneousMatrices (tensorGradedPart Ag Bg lA lB) grN grN
       ((lA, 1) : G × GB))
     {V : Type*} [MulAction GB V] {π : W → T → V}
     (hπ : ∀ (k : G × GB) w t, π (k • w) t = π w (k⁻¹ • t))
-    (hπB : ∀ (k : GB) w t, π w (((1 : G), k) • t) = k • π w t) :
+    (hπB : ∀ (k : GB) w t, π (k • w) t = k • π w t) :
     (N.typeABoxTypeD hB hMu hbd hιA hidemB hιB hbM).coeff ∈ homogeneousMatrices Bg
       (fun p ↦ π (ρ (grM p.val.1) 1) (grN p.val.2))
       (fun p ↦ π (ρ (grM p.val.1) 1) (grN p.val.2)) lB := by
@@ -902,18 +907,17 @@ theorem typeABoxTypeD_coeff_mem_homogeneousMatrices {grM : X → S} {lA : G}
   -- `π` turns the balanced product into the grading of the generators.
   rw [BalancedProduct.center_smul_mk, BalancedProduct.mk_eq_mk_iff] at hw
   obtain ⟨k, hk, hkt⟩ := hw
-  have hρh : ρ (grM q.val.1) h = ((1 : G), h⁻¹) • ρ (grM q.val.1) 1 := by
-    rw [← hρ, one_smul, one_mul, inv_inv]
   have hl : ((lA, 1) : G × GB) = ((lA, lB⁻¹) : G × GB) * ((1 : G), lB) := by
     ext <;> simp
   calc h • π (ρ (grM q.val.1) 1) (grN q.val.2)
       = π (ρ (grM q.val.1) h) (grN q.val.2) := by
-        rw [hρh, hπ, ← hπB, Prod.inv_mk, inv_one, inv_inv]
+        rw [← hπB, ← hρB, mul_one]
     _ = π (ρ (grM p.val.1) 1) (((lA, 1) : G × GB) • grN p.val.2) := by
         rw [hsh, ← hk, ← hkt, hπ, inv_smul_smul]
     _ = lB • π (ρ (grM p.val.1) 1) (grN p.val.2) := by
-        rw [hl, mul_smul, ← inv_inv ((lA, lB⁻¹) : G × GB), ← hπ, smul_eq_of_mem_zpowers hρ hρl
-          (inv_mem (Subgroup.mem_zpowers _)), hπB]
+        rw [← inv_inv ((lA, 1) : G × GB), ← hπ, ← hπB, hl, mul_inv_rev, mul_smul,
+          smul_eq_of_mem_zpowers hρ hρl (inv_mem (Subgroup.mem_zpowers _)), Prod.inv_mk, inv_one,
+          ← hρ, one_smul, one_mul, inv_inv, ← hρB, mul_one]
 
 end LTensorBasis
 
