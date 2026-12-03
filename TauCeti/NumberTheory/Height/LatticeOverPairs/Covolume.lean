@@ -61,10 +61,9 @@ corresponding squared norm of the vector in the twisted lattice. -/
 @[simp] theorem norm_diag_liftCoordMatrix {n : Type*} (y : n → V) (σ : ℂ ≃+* ℂ) (j : n) :
     ‖(((L.liftCoordMatrix y).map σ)ᴴ * L.gram.map (algebraMap ℚ ℂ) *
       (L.liftCoordMatrix y).map σ) j j‖ = L.normSqAt σ (y j) := by
-  let v := fun i ↦ σ (L.coord (L.lift 1 (y j)) i)
   simp only [Matrix.conjTranspose_mul_mul_apply, Matrix.col_apply', Matrix.map_apply,
-    liftCoordMatrix_apply, L.normSqAt_def]
-  exact (Complex.re_eq_norm.mpr (L.posDef_gram.posSemidef.dotProduct_mulVec_nonneg v)).symm
+    liftCoordMatrix_apply]
+  exact L.norm_dotProduct_liftCoord σ (y j)
 
 /-- A logarithmic squared covolume bound on the distinguished lifted family, uniform after
 applying any complex field automorphism to the coordinates. -/

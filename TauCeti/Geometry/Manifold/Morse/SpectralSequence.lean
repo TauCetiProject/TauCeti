@@ -66,7 +66,9 @@ through the cut `a ⊔ a'` (`TauCeti.filteredSpaceSpectralSequenceSublevelIso`):
 a critical-band filtration within the regular interval containing it does not change the spectral
 sequence. A homeomorphism `σ : M ≃ₜ M'` carries the sublevels of `f' ∘ σ` to those of `f'`, so it
 induces an isomorphism between their spectral sequences
-(`TauCeti.filteredSpaceSpectralSequenceSublevelCompIso`). A diffeomorphism moreover carries every
+(`TauCeti.filteredSpaceSpectralSequenceSublevelCompIso`), and likewise between their homological
+spectral sequences (`TauCeti.filteredSpaceHomologicalSpectralSequenceSublevelCompIso`). A
+diffeomorphism moreover carries every
 critical-band cut of `f'` to one of `f' ∘ σ` (`TauCeti.IsCriticalBandCut.comp_diffeomorph`). On the
 first page, read through the critical parts `Hₙ({f ≤ t}, {f ≤ s})` of the bands
 (`TauCeti.filteredSpaceSpectralSequenceFirstPageXIsoOfCollars`), the morphism induced by a
@@ -105,6 +107,8 @@ which records only the dimensions.
   give isomorphic spectral sequences.
 * `TauCeti.filteredSpaceSpectralSequenceSublevelCompIso`: a homeomorphism identifies the spectral
   sequences of the sublevel filtrations of `f' ∘ σ` and `f'`.
+* `TauCeti.filteredSpaceHomologicalSpectralSequenceSublevelCompIso`: the same in the homological
+  indexing.
 * `TauCeti.filteredSpaceSpectralSequenceFirstPageXIsoOfCollars_hom_naturality`: on the first page
   the morphism induced by a map `g` with `f' ∘ g ≤ f` is the map of the critical parts of the bands.
 * `TauCeti.IsMorse.nonempty_filteredSpaceSpectralSequence_page_two_X_iso_sigma`: the first page is
@@ -372,6 +376,47 @@ lemma filteredSpaceSpectralSequenceSublevelCompIso_inv (σ : M ≃ₜ M') (ha : 
         ((sublevel_mono f').comp ha) ((sublevel_mono (f' ∘ σ)).comp ha)
         (TopCat.ofHom σ.symm.toContinuousMap) fun _ _ hy ↦ by simpa using hy :=
   (filteredSpaceSpectralSequenceIso_inv ..).trans (by simp only [TopCat.isoOfHomeo_inv])
+
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I ∞ M] [T2Space M] in
+/-- **The homological spectral sequence of a sublevel filtration is invariant under
+homeomorphisms.** A homeomorphism `σ : M ≃ₜ M'` carries the sublevels `{f' ∘ σ ≤ a p}` onto the
+sublevels `{f' ≤ a p}`, so it induces an isomorphism from the homological spectral sequence of the
+filtration `p ↦ {f' ∘ σ ≤ a p}` to that of `p ↦ {f' ≤ a p}`, which on `E¹` is the map of the bands
+induced by `σ` (`TauCeti.filteredSpaceHomologicalSpectralSequenceFirstPageXIso_hom_naturality`). -/
+def filteredSpaceHomologicalSpectralSequenceSublevelCompIso (σ : M ≃ₜ M') (ha : Monotone a) :
+    filteredSpaceHomologicalSpectralSequence (Y := TopCat.of M) R
+        ((sublevel_mono (f' ∘ σ)).comp ha) ≅
+      filteredSpaceHomologicalSpectralSequence (Y := TopCat.of M') R
+        ((sublevel_mono f').comp ha) :=
+  filteredSpaceHomologicalSpectralSequenceIso R _ _
+    (TopCat.isoOfHomeo (X := .of M) (Y := .of M') σ)
+    -- As for `TauCeti.filteredSpaceSpectralSequenceSublevelCompIso`, `simp` turns
+    -- `(TopCat.isoOfHomeo σ).hom` and `.inv` into `σ` and `σ.symm`.
+    (fun _ _ hx ↦ by simpa using hx) fun _ _ hy ↦ by simpa using hy
+
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I ∞ M] [T2Space M] in
+/-- The isomorphism `TauCeti.filteredSpaceHomologicalSpectralSequenceSublevelCompIso` is the
+morphism of homological spectral sequences induced by the homeomorphism. -/
+@[simp]
+lemma filteredSpaceHomologicalSpectralSequenceSublevelCompIso_hom (σ : M ≃ₜ M')
+    (ha : Monotone a) :
+    (filteredSpaceHomologicalSpectralSequenceSublevelCompIso R (f' := f') σ ha).hom =
+      filteredSpaceHomologicalSpectralSequenceMap (Y := TopCat.of M) (Y' := TopCat.of M') R
+        ((sublevel_mono (f' ∘ σ)).comp ha) ((sublevel_mono f').comp ha)
+        (TopCat.ofHom σ.toContinuousMap) fun _ _ hx ↦ by simpa using hx :=
+  (filteredSpaceHomologicalSpectralSequenceIso_hom ..).trans (by simp only [TopCat.isoOfHomeo_hom])
+
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I ∞ M] [T2Space M] in
+/-- The inverse of the isomorphism `TauCeti.filteredSpaceHomologicalSpectralSequenceSublevelCompIso`
+is the morphism of homological spectral sequences induced by the inverse homeomorphism. -/
+@[simp]
+lemma filteredSpaceHomologicalSpectralSequenceSublevelCompIso_inv (σ : M ≃ₜ M')
+    (ha : Monotone a) :
+    (filteredSpaceHomologicalSpectralSequenceSublevelCompIso R (f' := f') σ ha).inv =
+      filteredSpaceHomologicalSpectralSequenceMap (Y := TopCat.of M') (Y' := TopCat.of M) R
+        ((sublevel_mono f').comp ha) ((sublevel_mono (f' ∘ σ)).comp ha)
+        (TopCat.ofHom σ.symm.toContinuousMap) fun _ _ hy ↦ by simpa using hy :=
+  (filteredSpaceHomologicalSpectralSequenceIso_inv ..).trans (by simp only [TopCat.isoOfHomeo_inv])
 
 end Homeomorph
 

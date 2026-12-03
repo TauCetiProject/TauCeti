@@ -62,11 +62,13 @@ finite-energy hypothesis under which its punctures and its ends are analysed. In
 `TauCeti.SmoothTwoForm.Compatible`, this is
 `exists_pos_forall_tendsto_setIntegral_floerEnergyDensity_ball_off_finset_cappedComparison_univ`.
 
-The pole `∞` is not a point of the plane chart. It is treated in the chart at `∞`, after the
-removal of the singularity of `uₖ` at `∞`
+The pole `∞` is not a point of the plane chart. In the chart at `∞`, the solutions `uₖ`, filled at
+the pole by the removal of their singularity there, converge only locally uniformly off finitely
+many points
 (`exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_cappedComparison_update_inv`,
-in the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`). The long-neck end `R → ∞` is not
-treated here. The bubbles at the points of `Z` are in
+in the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`). Their `C¹` convergence near `∞` and
+whether the limit solves the equation at the pole are not proved in this file. The long-neck end
+`R → ∞` is not treated here either. The bubbles at the points of `Z` are in
 `TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Capped.Bubble`.
 
 ## Main results

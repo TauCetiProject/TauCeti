@@ -12,7 +12,8 @@ import TauCeti.GroupTheory.GroupAction.Orbit.Card
 /-!
 # Criteria for multiple transitivity
 
-This file collects two criteria for an action to be multiply transitive.
+This file collects two criteria for an action to be multiply transitive, the elementwise form of
+triple transitivity, and a consequence of double transitivity for the translates of a set.
 
 The full permutation group of a type is `n`-pretransitive for every `n`
 (`Equiv.Perm.isMultiplyPretransitive`). Hence so is every action whose permutation representation
@@ -26,10 +27,17 @@ that its `p`-th power fixes, then the orbit of that point under its powers has `
 are all the points but one. The remaining point is fixed, and its stabilizer is transitive on the
 other points.
 
+An action is `3`-pretransitive exactly when it carries any three distinct points to any three
+distinct points, as Mathlib's `MulAction.is_two_pretransitive_iff` says for two points.
+
 ## Main results
 
 * `MulAction.isMultiplyPretransitive_of_surjective_toPermHom`: an action inducing every
   permutation is `n`-pretransitive for every `n`.
+* `MulAction.is_three_pretransitive_iff`: an action is `3`-pretransitive if and only if it moves
+  any three distinct points to any three distinct points.
+* `MulAction.exists_mem_smul_set_and_mem_smul_set`: in a `2`-pretransitive action, any two points
+  lie in a common translate of any set with at least two points.
 * `TauCeti.is_two_pretransitive_of_card_eq_succ_of_smul_ne`: a transitive action on `p + 1`
   points, `p` prime, is doubly transitive if some element `a` moves a point that `a ^ p` fixes.
 
@@ -54,6 +62,46 @@ theorem isMultiplyPretransitive_of_surjective_toPermHom
   obtain ⟨g, rfl⟩ := h π
   exact ⟨g, Function.Embedding.ext fun i ↦ by
     simpa [smul_apply] using DFunLike.congr_fun hπ i⟩
+
+/-- An action is `3`-pretransitive if and only if it can move any three distinct elements to any
+three distinct elements. -/
+@[to_additive /-- An additive action is `3`-pretransitive if and only if it can move any three
+distinct elements to any three distinct elements. -/]
+theorem is_three_pretransitive_iff :
+    IsMultiplyPretransitive G α 3 ↔
+      ∀ {a b c a' b' c' : α}, a ≠ b → a ≠ c → b ≠ c → a' ≠ b' → a' ≠ c' → b' ≠ c' →
+        ∃ g : G, g • a = a' ∧ g • b = b' ∧ g • c = c' := by
+  refine ⟨fun _ a b c a' b' c' hab hac hbc hab' hac' hbc' ↦ ?_, fun H ↦ ⟨fun x y ↦ ?_⟩⟩
+  · -- The two triples as embeddings of `Fin 3`; injectivity is checked index by index.
+    let x : Fin 3 ↪ α := ⟨![a, b, c], by
+      simp [Function.Injective, Fin.forall_fin_succ, hab, hac, hbc, hab.symm, hac.symm, hbc.symm]⟩
+    let y : Fin 3 ↪ α := ⟨![a', b', c'], by
+      simp [Function.Injective, Fin.forall_fin_succ, hab', hac', hbc', hab'.symm, hac'.symm,
+        hbc'.symm]⟩
+    obtain ⟨g, hg⟩ := exists_smul_eq G x y
+    exact ⟨g, DFunLike.congr_fun hg 0, DFunLike.congr_fun hg 1, DFunLike.congr_fun hg 2⟩
+  · obtain ⟨g, h0, h1, h2⟩ := H (x.injective.ne (by decide : (0 : Fin 3) ≠ 1))
+      (x.injective.ne (by decide : (0 : Fin 3) ≠ 2)) (x.injective.ne (by decide : (1 : Fin 3) ≠ 2))
+      (y.injective.ne (by decide : (0 : Fin 3) ≠ 1)) (y.injective.ne (by decide : (0 : Fin 3) ≠ 2))
+      (y.injective.ne (by decide : (1 : Fin 3) ≠ 2))
+    refine ⟨g, Function.Embedding.ext fun i ↦ ?_⟩
+    fin_cases i
+    exacts [h0, h1, h2]
+
+open scoped Pointwise in
+/-- In a `2`-pretransitive action, any two points lie in a common translate of any set with at
+least two points. -/
+@[to_additive /-- In a `2`-pretransitive additive action, any two points lie in a common translate
+of any set with at least two points. -/]
+theorem exists_mem_smul_set_and_mem_smul_set [IsMultiplyPretransitive G α 2] {s : Set α}
+    (hs : s.Nontrivial) (x y : α) : ∃ g : G, x ∈ g • s ∧ y ∈ g • s := by
+  obtain ⟨b, hb, c, hc, hbc⟩ := hs
+  obtain rfl | hxy := eq_or_ne x y
+  · have := isPretransitive_of_is_two_pretransitive (G := G) (α := α)
+    obtain ⟨g, rfl⟩ := exists_smul_eq G b x
+    exact ⟨g, Set.smul_mem_smul_set hb, Set.smul_mem_smul_set hb⟩
+  · obtain ⟨g, rfl, rfl⟩ := is_two_pretransitive_iff.mp ‹_› hbc hxy
+    exact ⟨g, Set.smul_mem_smul_set hb, Set.smul_mem_smul_set hc⟩
 
 end MulAction
 
