@@ -174,7 +174,8 @@ theorem evalMap_comp_inr (Φ : NonUnitalStarAlgHom.Homotopy φ₀ φ₁) (t : I)
 /-- Endpoint evaluation `CStarMappingCone Φ.toHom →⋆ₙₐ[ℂ] CStarMappingCone φ₀` at `t = 0`. -/
 def evalZeroMap (Φ : NonUnitalStarAlgHom.Homotopy φ₀ φ₁) :
     CStarMappingCone Φ.toHom →⋆ₙₐ[ℂ] CStarMappingCone φ₀ :=
-  (map (φ := Φ.eval 0) (.id ℂ A) (.id ℂ B) (by rw [Φ.eval_zero]; rfl)).comp (evalMap Φ 0)
+  map (ψ := φ₀) (.id ℂ A) (ContinuousMap.evalNonUnitalStarAlgHom ℂ B 0) <| by
+    ext a; simp [Φ.toHom_apply_zero]
 
 @[simp]
 theorem fst_evalZeroMap_apply (Φ : NonUnitalStarAlgHom.Homotopy φ₀ φ₁)
@@ -188,22 +189,20 @@ theorem snd_evalZeroMap_apply (Φ : NonUnitalStarAlgHom.Homotopy φ₀ φ₁)
 /-- On the quotient `A`, `evalZeroMap Φ` is the identity. -/
 @[simp] theorem fstHom_comp_evalZeroMap (Φ : NonUnitalStarAlgHom.Homotopy φ₀ φ₁) :
     (CStarPullback.fstHom φ₀ CStarCone.evalOne).comp (evalZeroMap Φ) =
-      CStarPullback.fstHom Φ.toHom CStarCone.evalOne := by
-  ext x; simp
+      CStarPullback.fstHom Φ.toHom CStarCone.evalOne :=
+  (fstHom_comp_map _ _ _).trans (NonUnitalStarAlgHom.id_comp _)
 
 /-- On the kernel `CStarSuspension C(unitInterval, B)`, `evalZeroMap Φ` is evaluation at `0`. -/
 theorem evalZeroMap_comp_inr (Φ : NonUnitalStarAlgHom.Homotopy φ₀ φ₁) :
     (evalZeroMap Φ).comp (inr Φ.toHom) =
-      (inr φ₀).comp (CStarSuspension.map (ContinuousMap.evalNonUnitalStarAlgHom ℂ B 0)) := by
-  ext g : 1; refine CStarPullback.ext (by simp) ?_
-  simp only [NonUnitalStarAlgHom.comp_apply, snd_inr_apply]
-  rw [← NonUnitalStarAlgHom.comp_apply CStarSuspension.toCone, CStarSuspension.toCone_comp_map]
-  ext s; simp
+      (inr φ₀).comp (CStarSuspension.map (ContinuousMap.evalNonUnitalStarAlgHom ℂ B 0)) :=
+  map_comp_inr _ _ _ _
 
 /-- Endpoint evaluation `CStarMappingCone Φ.toHom →⋆ₙₐ[ℂ] CStarMappingCone φ₁` at `t = 1`. -/
 def evalOneMap (Φ : NonUnitalStarAlgHom.Homotopy φ₀ φ₁) :
     CStarMappingCone Φ.toHom →⋆ₙₐ[ℂ] CStarMappingCone φ₁ :=
-  (map (φ := Φ.eval 1) (.id ℂ A) (.id ℂ B) (by rw [Φ.eval_one]; rfl)).comp (evalMap Φ 1)
+  map (ψ := φ₁) (.id ℂ A) (ContinuousMap.evalNonUnitalStarAlgHom ℂ B 1) <| by
+    ext a; simp [Φ.toHom_apply_one]
 
 @[simp]
 theorem fst_evalOneMap_apply (Φ : NonUnitalStarAlgHom.Homotopy φ₀ φ₁)
@@ -217,17 +216,14 @@ theorem snd_evalOneMap_apply (Φ : NonUnitalStarAlgHom.Homotopy φ₀ φ₁)
 /-- On the quotient `A`, `evalOneMap Φ` is the identity. -/
 @[simp] theorem fstHom_comp_evalOneMap (Φ : NonUnitalStarAlgHom.Homotopy φ₀ φ₁) :
     (CStarPullback.fstHom φ₁ CStarCone.evalOne).comp (evalOneMap Φ) =
-      CStarPullback.fstHom Φ.toHom CStarCone.evalOne := by
-  ext x; simp
+      CStarPullback.fstHom Φ.toHom CStarCone.evalOne :=
+  (fstHom_comp_map _ _ _).trans (NonUnitalStarAlgHom.id_comp _)
 
 /-- On the kernel `CStarSuspension C(unitInterval, B)`, `evalOneMap Φ` is evaluation at `1`. -/
 theorem evalOneMap_comp_inr (Φ : NonUnitalStarAlgHom.Homotopy φ₀ φ₁) :
     (evalOneMap Φ).comp (inr Φ.toHom) =
-      (inr φ₁).comp (CStarSuspension.map (ContinuousMap.evalNonUnitalStarAlgHom ℂ B 1)) := by
-  ext g : 1; refine CStarPullback.ext (by simp) ?_
-  simp only [NonUnitalStarAlgHom.comp_apply, snd_inr_apply]
-  rw [← NonUnitalStarAlgHom.comp_apply CStarSuspension.toCone, CStarSuspension.toCone_comp_map]
-  ext s; simp
+      (inr φ₁).comp (CStarSuspension.map (ContinuousMap.evalNonUnitalStarAlgHom ℂ B 1)) :=
+  map_comp_inr _ _ _ _
 
 /-- Reparametrization `(s, t) ↦ s * (1 + t) / 2` of `unitInterval × unitInterval` into
 `unitInterval`. -/
