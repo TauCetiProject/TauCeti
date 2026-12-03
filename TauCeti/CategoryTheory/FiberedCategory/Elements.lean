@@ -8,7 +8,6 @@ module
 public import Mathlib.CategoryTheory.Elements
 public import Mathlib.CategoryTheory.FiberedCategory.BasedCategory
 public import Mathlib.CategoryTheory.Comma.Over.Basic
-public import TauCeti.CategoryTheory.FiberedCategory.CartesianFunctor
 public import TauCeti.CategoryTheory.FiberedCategory.FiberedInGroupoids
 
 /-!
@@ -35,7 +34,8 @@ For a representable presheaf `yoneda.obj U`, the category fibred in sets is `Ove
   category over `C`.
 * `CategoryTheory.NatTrans.basedMapElements`: the based functor induced by a natural
   transformation of presheaves. It is cartesian, as is every based functor into a category fibred
-  in groupoids.
+  in groupoids (`BasedFunctor.isCartesian_of_isFiberedInGroupoids` in
+  `TauCeti.CategoryTheory.FiberedCategory.CartesianFunctor`).
 * `CategoryTheory.Functor.Elements.yonedaOverEquivalence`: the category fibred in sets of
   `yoneda.obj U` is equivalent to `Over U`, compatibly with the projections to `C`.
 
