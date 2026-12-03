@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Calculus.AdaptedChart.Family
 public import TauCeti.Geometry.Manifold.Complex.TotallyReal.AdaptedChart
+import TauCeti.Topology.Constructions.SumProd
 
 /-!
 # Converging families of adapted charts along a totally real embedding
@@ -131,7 +132,8 @@ private theorem exists_adaptedChart_family_model [IsManifold I' k N]
     h.isSmoothEmbedding.isEmbedding.isInducing.exists_isOpen_extChartAt_zero_mem e₀.open_source hp₀
   have hV : IsOpen (χ.target ∩ χ.symm ⁻¹' O) :=
     (continuousOn_extChartAt_symm (ι x₀)).isOpen_inter_preimage hΩ hO
-  obtain ⟨W, hW, hp₀W, hWV⟩ := (hext (φ x₀, 0) hx₀U).exists_isOpen_eventually_mapsTo
+  obtain ⟨W, hW, hp₀W, hWV⟩ := Filter.Tendsto.exists_isOpen_eventually_mapsTo
+    (g := fun i ↦ adaptedNormalExtension γ ((J i).inChart (ι x₀))) (hext (φ x₀, 0) hx₀U).tendsto
     (by
       rw [adaptedNormalExtension_zero, hγx₀]
       refine hV.mem_nhds ⟨mem_extChartAt_target _, ?_⟩
