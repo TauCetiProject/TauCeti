@@ -93,8 +93,8 @@ def skewHalfSpaceMetric {a : ℝ} (ha : |a| < 1) :
       (fun x : EuclideanHalfSpace 2 ↦ TangentSpace (𝓡∂ 2) x) :=
   inducedRiemannianMetric (n := ω) (skewMap a ∘ (𝓡∂ 2))
     ((skewMap a).contMDiff.comp (𝓡∂ 2).contMDiff) fun x v w h ↦ by
-      rw [ContinuousLinearMap.mvfderiv_comp_modelWithCornersEuclideanHalfSpace,
-        ContinuousLinearMap.mvfderiv_comp_modelWithCornersEuclideanHalfSpace] at h
+      rw [ContinuousLinearMap.mvfderiv_comp_modelWithCorners_apply,
+        ContinuousLinearMap.mvfderiv_comp_modelWithCorners_apply] at h
       exact skewMap_injective ha h
 
 /-- The metric `skewHalfSpaceMetric` is `g(v, w) = v₀ w₀ + a (v₀ w₁ + v₁ w₀) + v₁ w₁`. -/
@@ -105,8 +105,8 @@ theorem skewHalfSpaceMetric_inner_eq {a : ℝ} (ha : |a| < 1) (x : EuclideanHalf
       v 0 * w 0 + a * (v 0 * w 1 + v 1 * w 0) + v 1 * w 1 := by
   refine (inducedRiemannianMetric_inner (n := ω) (skewMap a ∘ (𝓡∂ 2)) _ _ x v w).trans ?_
   exact (congrArg₂ (inner ℝ)
-    ((skewMap a).mvfderiv_comp_modelWithCornersEuclideanHalfSpace x v)
-    ((skewMap a).mvfderiv_comp_modelWithCornersEuclideanHalfSpace x w)).trans
+    ((skewMap a).mvfderiv_comp_modelWithCorners_apply x v)
+    ((skewMap a).mvfderiv_comp_modelWithCorners_apply x w)).trans
     (inner_skewMap ha v w)
 
 /-- **Check: the coordinate vectors are not orthogonal.** `g(e₀, e₁) = a`. -/
