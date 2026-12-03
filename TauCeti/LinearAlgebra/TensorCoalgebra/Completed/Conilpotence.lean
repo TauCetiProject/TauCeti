@@ -33,21 +33,34 @@ variable (R : Type u) (M : Type v) [CommSemiring R] [AddCommMonoid M] [Module R 
 
 local notation "Pos" => {n : ℕ // 0 < n}
 
-/-- The sum of the positive lengths in a nonempty tuple of blocks. -/
-def cutLength : (n : ℕ) → (Fin (n + 1) → Pos) → Pos
+/-- The sum of the positive lengths in a nonempty tuple of blocks. The index reduces in
+tensor-power types so that the splitting equations need no casts. -/
+abbrev cutLength : (n : ℕ) → (Fin (n + 1) → Pos) → Pos
   | 0, p => p 0
   | n + 1, p => p 0 + cutLength n (p ∘ Fin.succ)
 
+-- Keep the length equations for explicit rewriting: simp already reduces the abbreviation.
+/-- A single block has total length equal to its own length. -/
+theorem cutLength_zero (p : Fin 1 → Pos) : cutLength 0 p = p 0 := by
+  rw [cutLength]
+
 /-- The total length of a tuple with at least two blocks is its first length plus the tail total. -/
-@[simp] theorem cutLength_succ (n : ℕ) (p : Fin (n + 2) → Pos) :
+theorem cutLength_succ (n : ℕ) (p : Fin (n + 2) → Pos) :
     cutLength (n + 1) p = p 0 + cutLength n (p ∘ Fin.succ) := by
   rw [cutLength]
+
+/-- The successor total written as a positive subtype index, as used by deconcatenation. -/
+theorem cutLength_succ_eq_mk (n : ℕ) (p : Fin (n + 2) → Pos) :
+    cutLength (n + 1) p = ⟨(p 0).val + (cutLength n (p ∘ Fin.succ)).val,
+      Nat.add_pos_left (p 0).prop _⟩ := by
+  rw [cutLength_succ]
+  exact Subtype.ext (Positive.coe_add _ _)
 
 /-- The underlying natural number of the total length is the sum of the block lengths. -/
 @[simp] theorem cutLength_val (n : ℕ) (p : Fin (n + 1) → Pos) :
     (cutLength n p).val = ∑ i, (p i).val := by
   induction n with
-  | zero => simp [cutLength]
+  | zero => rw [cutLength_zero]; simp
   | succ n ih =>
     rw [cutLength_succ, Fin.sum_univ_succ]
     exact congrArg ((p 0).val + ·) (ih (p ∘ Fin.succ))
@@ -74,6 +87,8 @@ noncomputable abbrev cutTarget : (n : ℕ) → (Fin (n + 1) → Pos) → Semimod
   | n + 1, p => SemimoduleCat.of R
       (TensorPower R (p 0).val M ⊗[R] cutTarget n (p ∘ Fin.succ))
 
+-- The same equations compute the inverse using `LinearEquiv.refl_symm` and
+-- `LinearEquiv.trans_symm` and `TensorProduct.congr_symm`.
 /-- Split the tensor power of total length `cutLength n p` into the prescribed blocks. -/
 noncomputable def cutEquiv : (n : ℕ) → (p : Fin (n + 1) → Pos) →
     TensorPower R (cutLength n p).val M ≃ₗ[R] cutTarget R M n p
@@ -81,22 +96,15 @@ noncomputable def cutEquiv : (n : ℕ) → (p : Fin (n + 1) → Pos) →
   | n + 1, p => TensorPower.mulEquiv.symm.trans
       (TensorProduct.congr (LinearEquiv.refl R _) (cutEquiv n (p ∘ Fin.succ)))
 
-/-- Splitting a tuple of one block leaves the selected component unchanged. -/
-@[simp] theorem cutEquiv_zero_apply (x : CompletedReducedTensorWords R M) (p : Fin 1 → Pos) :
-    cutEquiv R M 0 p (x (cutLength 0 p)) = x (p 0) := by
+/-- Splitting a tuple of one block is the identity equivalence. -/
+@[simp] theorem cutEquiv_zero (p : Fin 1 → Pos) : cutEquiv R M 0 p = LinearEquiv.refl R _ := by
   rw [cutEquiv]
-  rfl
 
 /-- Splitting a tuple of at least two blocks first separates its initial block. -/
-@[simp] theorem cutEquiv_succ_apply (n : ℕ) (x : CompletedReducedTensorWords R M)
-    (p : Fin (n + 2) → Pos) :
-    cutEquiv R M (n + 1) p (x (cutLength (n + 1) p)) =
-      TensorProduct.congr (LinearEquiv.refl R _) (cutEquiv R M n (p ∘ Fin.succ))
-        (TensorPower.mulEquiv.symm
-          (x (p 0 + cutLength n (p ∘ Fin.succ)))) := by
+@[simp] theorem cutEquiv_succ (n : ℕ) (p : Fin (n + 2) → Pos) :
+    cutEquiv R M (n + 1) p = TensorPower.mulEquiv.symm.trans
+      (TensorProduct.congr (LinearEquiv.refl R _) (cutEquiv R M n (p ∘ Fin.succ))) := by
   rw [cutEquiv]
-  -- The recursive length index is definitionally the first length plus the tail length.
-  exact LinearEquiv.trans_apply _
 
 /-- The `n`-fold reduced coproduct, with a coordinate for every tuple of `n + 1` positive
 block lengths. -/
@@ -113,10 +121,11 @@ theorem iteratedDeconcatenation_eq_cutEquiv (n : ℕ) (x : CompletedReducedTenso
   rw [iteratedDeconcatenation, LinearMap.pi_apply, LinearMap.comp_apply, LinearMap.proj_apply,
     LinearEquiv.coe_coe]
 
+-- The index in the one-block tensor type reduces by the equation of `cutLength_zero`.
 /-- With no cuts, the iterated reduced coproduct returns the indicated length component. -/
 @[simp] theorem iteratedDeconcatenation_zero (x : CompletedReducedTensorWords R M)
     (p : Fin 1 → Pos) : iteratedDeconcatenation R M 0 x p = x (p 0) := by
-  rw [iteratedDeconcatenation_eq_cutEquiv, cutEquiv_zero_apply]
+  rw [iteratedDeconcatenation_eq_cutEquiv, cutEquiv_zero, LinearEquiv.refl_apply]
 
 /-- Successor iteration cuts off the first block by `deconcatenation` and splits the remaining
 block into the tail of the tuple of lengths. -/
@@ -125,12 +134,12 @@ theorem iteratedDeconcatenation_succ (n : ℕ) (x : CompletedReducedTensorWords 
     iteratedDeconcatenation R M (n + 1) x p =
       TensorProduct.map LinearMap.id (cutEquiv R M n (p ∘ Fin.succ)).toLinearMap
         (deconcatenation R M x (p 0) (cutLength n (p ∘ Fin.succ))) := by
-  rw [iteratedDeconcatenation_eq_cutEquiv]
-  refine (cutEquiv_succ_apply R M n x p).trans ?_
-  simp only [deconcatenation_apply, ← LinearEquiv.coe_coe, TensorProduct.toLinearMap_congr,
+  simp only [iteratedDeconcatenation_eq_cutEquiv, cutEquiv_succ, LinearEquiv.trans_apply,
+    deconcatenation_apply, ← LinearEquiv.coe_coe, TensorProduct.toLinearMap_congr,
     LinearEquiv.refl_toLinearMap]
-  -- Positive-natural addition has the same underlying index as `deconcatenation_apply`.
-  rfl
+  have h := Eq.subst (motive := fun q ↦ HEq (x (cutLength (n + 1) p)) (x q))
+    (cutLength_succ_eq_mk n p) HEq.rfl
+  rw [eq_of_heq h]
 
 -- Keep the vanishing criterion out of simp to avoid introducing a universal quantifier.
 /-- The `n`-fold reduced coproduct vanishes exactly when all components of length
@@ -163,46 +172,63 @@ noncomputable def cutComponent : (n : ℕ) → (p : Fin (n + 1) → Pos) →
       (TensorPower.oneEquiv R (ReducedTensorWords R M)).toLinearMap := by
   rw [cutComponent]
 
+/-- A successor block projection first splits the tensor of finite words into its head and tail. -/
+@[simp] theorem cutComponent_succ (n : ℕ) (p : Fin (n + 2) → Pos) :
+    cutComponent R M (n + 1) p = TensorProduct.map (cutComponent R M 0 (fun _ ↦ p 0))
+      (cutComponent R M n (p ∘ Fin.succ)) ∘ₗ TensorPower.mulEquiv.symm.toLinearMap ∘ₗ
+        (TensorPower.cast R (ReducedTensorWords R M) (Nat.add_comm (n + 1) 1)).toLinearMap := by
+  rw [cutComponent.eq_2, cutComponent_zero]
+
+/-- Projecting the zeroth finite iterate just extracts the chosen length component. -/
+theorem cutComponent_zero_comp_iteratedComul (p : Fin 1 → Pos) :
+    cutComponent R M 0 p ∘ₗ (ReducedTensorWords.deconcatenation R M).iteratedComul 0 =
+      ReducedTensorWords.component R M (p 0) := by
+  simp only [cutComponent_zero, LinearMap.iteratedComul_zero, LinearMap.comp_assoc,
+    LinearEquiv.comp_symm, LinearMap.comp_id]
+
+/-- Projecting the finite iterate onto prescribed block lengths is equivalent to extracting
+the total-length component and splitting it into those blocks. -/
+theorem cutComponent_comp_iteratedComul (n : ℕ) (p : Fin (n + 1) → Pos) :
+    cutComponent R M n p ∘ₗ (ReducedTensorWords.deconcatenation R M).iteratedComul n =
+      (cutEquiv R M n p).toLinearMap ∘ₗ ReducedTensorWords.component R M (cutLength n p) := by
+  induction n with
+  | zero =>
+    simpa only [cutEquiv_zero, LinearEquiv.refl_toLinearMap, LinearMap.id_comp] using
+      cutComponent_zero_comp_iteratedComul R M p
+  | succ n ih =>
+    let Δ := ReducedTensorWords.deconcatenation R M
+    have hΔ := Δ.iteratedComul_succ_add (ReducedTensorWords.deconcatenation_coassoc R M) 0 n
+    dsimp only [Δ] at hΔ
+    let q := cutLength n (p ∘ Fin.succ)
+    let split := (cutEquiv R M n (p ∘ Fin.succ)).toLinearMap
+    have h := Eq.subst (motive := fun k ↦ HEq (ReducedTensorWords.component R M
+      (cutLength (n + 1) p)) (ReducedTensorWords.component R M k))
+      (cutLength_succ_eq_mk n p) HEq.rfl
+    calc
+      _ = (TensorProduct.map (cutComponent R M 0 (fun _ ↦ p 0))
+            (cutComponent R M n (p ∘ Fin.succ)) ∘ₗ
+          TensorProduct.map (Δ.iteratedComul 0) (Δ.iteratedComul n)) ∘ₗ Δ := by
+        simp only [cutComponent_succ, LinearMap.comp_assoc, Δ,
+          LinearMap.cast_comp_iteratedComul _ (Nat.add_comm n 1), hΔ, LinearEquiv.symm_comp_assoc]
+      _ = (TensorProduct.map LinearMap.id split ∘ₗ TensorProduct.map
+            (ReducedTensorWords.component R M (p 0)) (ReducedTensorWords.component R M q)) ∘ₗ
+          Δ := by
+        simp only [← TensorProduct.map_comp, Δ, q, split, LinearMap.id_comp,
+          cutComponent_zero_comp_iteratedComul R M (fun _ ↦ p 0), ih (p ∘ Fin.succ)]
+      _ = _ := by
+        simp only [LinearMap.comp_assoc, ReducedTensorWords.map_component_comp_deconcatenation,
+          cutEquiv_succ, LinearEquiv.coe_trans, TensorProduct.toLinearMap_congr,
+          LinearEquiv.refl_toLinearMap, eq_of_heq h, Δ, q, split]
+
 /-- Each coordinate of the completed iterate on a finite word is the corresponding
 block projection of the finite iterate. -/
 theorem iteratedDeconcatenation_ofFinite (n : ℕ) (x : ReducedTensorWords R M)
     (p : Fin (n + 1) → Pos) :
     iteratedDeconcatenation R M n (ofFinite R M x) p =
       cutComponent R M n p ((ReducedTensorWords.deconcatenation R M).iteratedComul n x) := by
-  let Δ := ReducedTensorWords.deconcatenation R M
-  have hcast {a b : ℕ} (e : a = b) :
-      (TensorPower.cast R _ (congrArg (· + 1) e)).toLinearMap ∘ₗ Δ.iteratedComul a =
-        Δ.iteratedComul b := by subst b; simp
-  have hzero (p : Fin 1 → Pos) :
-      cutComponent R M 0 p ∘ₗ Δ.iteratedComul 0 = ReducedTensorWords.component R M (p 0) := by
-    rw [cutComponent_zero, LinearMap.iteratedComul_zero, LinearMap.comp_assoc,
-      LinearEquiv.comp_symm, LinearMap.comp_id]
-  have h (p : Fin (n + 1) → Pos) :
-      cutComponent R M n p ∘ₗ Δ.iteratedComul n =
-        (cutEquiv R M n p).toLinearMap ∘ₗ ReducedTensorWords.component R M (cutLength n p) := by
-    induction n with
-    | zero =>
-      -- The one-block splitting acts by the identity on the chosen component.
-      change _ = LinearMap.id ∘ₗ ReducedTensorWords.component R M (p 0)
-      rw [hzero, LinearMap.id_comp]
-    | succ n ih =>
-      have hΔ := Δ.iteratedComul_succ_add (ReducedTensorWords.deconcatenation_coassoc R M) 0 n
-      rw [cutComponent]
-      simp only [LinearMap.comp_assoc]
-      rw [hcast (Nat.add_comm n 1), hΔ]
-      rw [LinearEquiv.symm_comp_assoc, ← LinearMap.comp_assoc Δ, ← TensorProduct.map_comp,
-        hzero, ih (p ∘ Fin.succ)]
-      -- Expose the first-block splitting so the finite bidegree formula applies.
-      change _ = (TensorProduct.map LinearMap.id (cutEquiv R M n _).toLinearMap ∘ₗ
-        TensorPower.mulEquiv.symm.toLinearMap) ∘ₗ ReducedTensorWords.component R M (cutLength _ p)
-      rw [← LinearMap.id_comp (ReducedTensorWords.component R M (p 0)), TensorProduct.map_comp,
-        LinearMap.comp_assoc, ReducedTensorWords.map_component_comp_deconcatenation]
-      rfl
-  calc
-    _ = cutEquiv R M n p (ReducedTensorWords.component R M (cutLength n p) x) := by
-      rw [iteratedDeconcatenation_eq_cutEquiv, ofFinite_apply, ReducedTensorWords.component_def,
-        ← DirectSum.apply_eq_component]
-    _ = _ := congrArg (fun f : ReducedTensorWords R M →ₗ[R] cutTarget R M n p ↦ f x) (h p).symm
+  have h := LinearMap.congr_fun (cutComponent_comp_iteratedComul R M n p) x
+  simpa only [iteratedDeconcatenation_eq_cutEquiv, ofFinite_apply, ReducedTensorWords.component_def,
+    ← DirectSum.apply_eq_component, LinearMap.comp_apply, LinearEquiv.coe_coe] using h.symm
 
 /-- The coordinate with all blocks of length one detects the component of length `n + 1`. -/
 theorem iteratedDeconcatenation_ne_zero_of_component_ne_zero (n : ℕ)
@@ -219,7 +245,8 @@ theorem iteratedDeconcatenation_ne_zero_of_component_ne_zero (n : ℕ)
 def IsConilpotent : Prop :=
   ∀ x : CompletedReducedTensorWords R M, ∃ n, iteratedDeconcatenation R M n x = 0
 
--- Preserve the named predicate in simp, as for `LinearMap.isConilpotent_iff`.
+-- Keep the iff out of simp: introducing a universal and an existential quantifier would
+-- obscure the named predicate, as with `LinearMap.isConilpotent_iff`.
 /-- Conilpotence means pointwise eventual vanishing of the iterated reduced coproduct. -/
 theorem isConilpotent_iff : IsConilpotent R M ↔
     ∀ x : CompletedReducedTensorWords R M, ∃ n, iteratedDeconcatenation R M n x = 0 :=
