@@ -7,10 +7,12 @@ module
 
 public import TauCeti.Analysis.Convex.SimplicialComplex.Glue
 public import Mathlib.Analysis.Convex.Topology
-import Mathlib.Analysis.Convex.Measure
-import TauCeti.Analysis.Convex.Simplex
+import TauCeti.Analysis.Convex.Combination
+import TauCeti.Analysis.Convex.Measure
+import TauCeti.Analysis.Convex.Topology
+public import Mathlib.Analysis.Normed.Lp.MeasurableSpace
 public import Mathlib.Geometry.Euclidean.Incenter.Basic
-public import Mathlib.Geometry.Euclidean.Volume.Measure
+public import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 public import Mathlib.MeasureTheory.Integral.Lebesgue.Basic
 
 /-!
@@ -22,9 +24,13 @@ closed cells is the convex hull of their common vertices. Keeping the cell indic
 vertex order makes it possible to work with local coordinates and local degrees of freedom,
 while the associated simplicial complex describes the underlying geometry.
 
+In dimension zero every simplex is a single point whose open simplex is empty, so the
+disjointness condition is vacuous and a zero-dimensional mesh may repeat the same cell.
+
 We define the mesh domain, its interior, the mesh size, facet adjacency, connected stars,
-shape regularity and quasi-uniformity. The cell decomposition also gives an additive formula
-for integrals over the domain.
+shape regularity and quasi-uniformity. In positive dimension the closed cells overlap only on
+null sets, so the cell decomposition gives an additive formula for integrals over the domain;
+this fails in dimension zero, where repeated cells would be counted more than once.
 
 ## References
 
@@ -48,7 +54,8 @@ structure SimplicialMesh (d : ℕ) where
   numCells : ℕ
   /-- Ordered vertices of each full-dimensional cell, bundled as a simplex. -/
   cell : Fin numCells → Affine.Simplex ℝ (EuclideanSpace ℝ (Fin d)) d
-  /-- Open simplices of distinct cells do not intersect. -/
+  /-- Open simplices of distinct cells do not intersect. In dimension zero open simplices are
+  empty, so this condition is vacuous. -/
   disjoint_interior : Pairwise fun i j => Disjoint (cell i).interior (cell j).interior
   /-- The closed cells intersect in the convex hull of their common vertices. -/
   conforming : ∀ i j, (cell i).closedInterior ∩ (cell j).closedInterior =
@@ -161,20 +168,12 @@ theorem diam_le_meshSize (i : Fin M.numCells) :
 theorem meshSize_eq_zero_of_isEmpty [IsEmpty (Fin M.numCells)] : M.meshSize = 0 := by
   rw [meshSize, iSup_of_empty', Real.sSup_empty]
 
-theorem meshSize_nonneg : 0 ≤ M.meshSize := by
-  cases isEmpty_or_nonempty (Fin M.numCells) with
-  | inl h => simp
-  | inr h =>
-    obtain ⟨i⟩ := h
-    exact Metric.diam_nonneg.trans (M.diam_le_meshSize i)
+theorem meshSize_nonneg : 0 ≤ M.meshSize :=
+  Real.iSup_nonneg fun _ => Metric.diam_nonneg
 
 theorem meshSize_le {r : ℝ} (hr : 0 ≤ r)
-    (h : ∀ i, Metric.diam (M.cell i).closedInterior ≤ r) : M.meshSize ≤ r := by
-  cases isEmpty_or_nonempty (Fin M.numCells) with
-  | inl h => simpa using hr
-  | inr hne =>
-    rw [meshSize]
-    exact ciSup_le h
+    (h : ∀ i, Metric.diam (M.cell i).closedInterior ≤ r) : M.meshSize ≤ r :=
+  Real.iSup_le h hr
 
 theorem meshSize_le_iff {r : ℝ} (hr : 0 ≤ r) :
     M.meshSize ≤ r ↔ ∀ i, Metric.diam (M.cell i).closedInterior ≤ r :=
@@ -205,6 +204,10 @@ theorem SharesFacet.ne {M : SimplicialMesh d} {i j : Fin M.numCells}
   rintro rfl
   have hc := (M.sharesFacet_iff_card_inter i i).mp h
   simp at hc
+
+@[simp]
+theorem not_sharesFacet_self (i : Fin M.numCells) : ¬M.SharesFacet i i :=
+  fun h => h.ne rfl
 
 /-- Every star (the cells containing a fixed point) is connected by facet adjacency. -/
 def HasConnectedStars : Prop :=
@@ -308,8 +311,8 @@ theorem restrict_domainOpens :
   refine measure_mono_null hsub (measure_iUnion_null fun i => ?_)
   exact (M.cell i).convex_closedInterior.addHaar_frontier volume
 
-/-- Integrating a nonnegative function on the mesh region amounts to summing its integrals
-on the closed cells, with shared faces counted only up to null sets. -/
+/-- In positive dimension, integrating a nonnegative function on the mesh region amounts to
+summing its integrals on the closed cells, with shared faces counted only up to null sets. -/
 theorem lintegral_domain_eq_sum (f : EuclideanSpace ℝ (Fin d) → ℝ≥0∞) :
     ∫⁻ x in M.domain, f x = ∑ i, ∫⁻ x in (M.cell i).closedInterior, f x := by
   rw [M.restrict_domain, lintegral_sum_measure, tsum_fintype]
