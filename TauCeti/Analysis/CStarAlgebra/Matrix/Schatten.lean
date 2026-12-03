@@ -33,7 +33,7 @@ at `p = 1`.
 ## Main declarations
 
 * `TauCeti.matrixLpGauge`, `TauCeti.matrixLpGauge_eq_singularValues_sum`,
-  `TauCeti.matrixLpGauge_of_isStarProjection`
+  `TauCeti.matrixLpGauge_rpow_eq_sum_eigenvalues`, `TauCeti.matrixLpGauge_of_isStarProjection`
 * `TauCeti.matrixLpGauge_eq_schatten`, `TauCeti.matrixLpGauge_one_eq_nuclear`,
   `TauCeti.matrixLpSeminorm`
 * `TauCeti.matrixLpGauge_unitary_mul`, `TauCeti.matrixLpGauge_mul_unitary`,
@@ -188,6 +188,20 @@ theorem matrixLpGauge_eq_singularValues_sum [DecidableEq n] {p : ℝ≥0} (hp : 
     matrixLpGauge p x = ((CStarMatrix.toEuclideanCLM x).toLinearMap.singularValues.sum
       fun _ s => s ^ (p : ℝ)) ^ (1 / (p : ℝ)) := by
   rw [matrixLpGauge_def, re_trace_nnrpow_sqrt_star_mul_self hp x]
+
+/-- **Eigenvalue formula for `matrixLpGauge`.** For `0 < p`, `matrixLpGauge p x ^ p` is the sum
+of the `p / 2`-th powers of the eigenvalues of `T⋆ T`, for `T` the Euclidean operator of `x`. -/
+theorem matrixLpGauge_rpow_eq_sum_eigenvalues [DecidableEq n] {p : ℝ≥0} (hp : 0 < p)
+    (x : CStarMatrix n n ℂ) :
+    matrixLpGauge p x ^ (p : ℝ) = ∑ i : Fin (Module.finrank ℂ (EuclideanSpace ℂ n)),
+      (CStarMatrix.toEuclideanCLM x).toLinearMap.isSymmetric_adjoint_comp_self.eigenvalues rfl i ^
+        ((p : ℝ) / 2) := by
+  set A := (CStarMatrix.toEuclideanCLM x).toLinearMap
+  rw [matrixLpGauge_rpow hp, re_trace_nnrpow_sqrt_star_mul_self hp,
+    ← A.sum_fin_singularValues (· ^ (p : ℝ)) (Real.zero_rpow (NNReal.coe_pos.mpr hp).ne')]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  rw [← A.sq_singularValues_fin rfl i, ← Real.rpow_natCast,
+    ← Real.rpow_mul (A.singularValues_nonneg _), Nat.cast_ofNat, mul_div_cancel₀ _ two_ne_zero]
 
 /-- For `1 ≤ p`, `matrixLpGauge p` agrees with the Schatten `p`-seminorm on
 `EuclideanSpace ℂ n`. -/
