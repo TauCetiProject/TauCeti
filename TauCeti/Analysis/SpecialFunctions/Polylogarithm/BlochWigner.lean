@@ -9,9 +9,8 @@ public import TauCeti.Analysis.SpecialFunctions.Polylogarithm.ClosedDisc
 public import TauCeti.Analysis.SpecialFunctions.Polylogarithm.Lobachevsky
 import Mathlib.Analysis.SpecificLimits.Normed
 import Mathlib.Analysis.Calculus.Deriv.Star
-import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
 import TauCeti.Analysis.Complex.Basic
-import TauCeti.Analysis.SpecialFunctions.Log.Deriv
+import TauCeti.Analysis.SpecialFunctions.Complex.Log.Deriv
 import TauCeti.Analysis.SpecialFunctions.Polylogarithm.Boundary
 import TauCeti.Analysis.SpecialFunctions.Polylogarithm.Conj
 import TauCeti.Analysis.SpecialFunctions.Polylogarithm.Continuity
@@ -25,18 +24,18 @@ dilogarithm `TauCeti.Polylog.polylog 2` and Mathlib's principal argument. Classi
 `Li₂` it is single-valued: it is continuous on the Riemann sphere and satisfies the five-term
 relation exactly, which makes it the regulator of weight two, and for `Im z > 0` it is the volume
 of the hyperbolic ideal tetrahedron with vertices `∞, 0, 1, z`. None of these facts is proved
-here; this file supplies the function and the values that pin down its normalisation.
+here; this file supplies the function, its elementary values and derivative rules along curves,
+and uses those derivatives to prove Kummer's reduction of `D(z)` to values on the unit circle.
 
-This file defines `TauCeti.Polylog.blochWigner` and proves its elementary values. The formula
-needs no case distinction at `0` and `1`: there `Li₂(0) = 0`, `Li₂(1) = π² / 6` is real and
-`log |1| = 0`, so `D(0) = D(1) = 0`. Its correction term is the weight-one polylogarithm,
-`D(z) = Im (Li₂(z) - Li₁(z) log |z|)`, which is the Bernoulli form of the single-valued
-dilogarithm. On the unit circle the correction vanishes, so `D` is continuous there, equal to
-`Im Li₂`, with Fourier series `D(e^{it}) = ∑_{k ≥ 1} sin (k t) / k²`; it is the imaginary part of
-Mathlib's exponential zeta function `expZeta a 2` at `e^{2πia}`, and twice Lobachevsky's function
-at `e^{2iθ}`. At `i` the series is Catalan's constant `∑_{m ≥ 0} (-1)^m / (2m + 1)²`, which is
-positive. Off the cut `(1, ∞)` the function is odd under conjugation, `D(conj z) = -D(z)`, so
-`D(-i) = -D(i)`.
+The formula for `TauCeti.Polylog.blochWigner` needs no case distinction at `0` and `1`: there
+`Li₂(0) = 0`, `Li₂(1) = π² / 6` is real and `log |1| = 0`, so `D(0) = D(1) = 0`. Its correction
+term is the weight-one polylogarithm: `D(z) = Im (Li₂(z) - Li₁(z) log |z|)`, the Bernoulli
+form of the single-valued dilogarithm. On the unit circle the correction vanishes, so `D` is
+continuous there, equal to `Im Li₂`, with Fourier series `D(e^{it}) = ∑_{k ≥ 1} sin (k t) / k²`;
+it is the imaginary part of Mathlib's exponential zeta function `expZeta a 2` at `e^{2πia}`, and
+twice Lobachevsky's function at `e^{2iθ}`. At `i` the series is Catalan's constant
+`∑_{m ≥ 0} (-1)^m / (2m + 1)²`, which is positive. Off the cut `(1, ∞)` the function is odd under
+conjugation, `D(conj z) = -D(z)`, so `D(-i) = -D(i)`.
 
 ## Main results
 
@@ -184,7 +183,7 @@ theorem blochWigner_neg_I : blochWigner (-Complex.I) = -blochWigner Complex.I :=
     have hn : ‖(z.re : ℂ)‖ = z.re := by rw [Complex.norm_real, Real.norm_of_nonneg (by linarith)]
     rw [h₁, h₂, hn, Complex.ofReal_re, sub_self]
 
-/-- Differentiate `blochWigner` along a real curve at a nonzero value with `1 - f a`
+/-- Differentiate `blochWigner` along a complex curve at a nonzero value with `1 - f a`
 off the logarithmic cut. -/
 theorem _root_.HasDerivAt.blochWigner {f : ℝ → ℂ} {a : ℝ} {d : ℂ}
     (hf : HasDerivAt f d a) (hs : f a ≠ 0) (ht : 1 - f a ∈ Complex.slitPlane) :
@@ -195,8 +194,12 @@ theorem _root_.HasDerivAt.blochWigner {f : ℝ → ℂ} {a : ℝ} {d : ℂ}
     simpa only [Pi.sub_apply, zero_sub, neg_div, ← div_neg, neg_sub] using
       (((hasDerivAt_const a (1 : ℂ)).sub hf).clog_real ht)
   have hp := (hasDerivAt_polylog 2 ht hs).comp a hf
+  have hn : HasDerivAt (fun t ↦ Real.log ‖f t‖) (d / f a).re a := by
+    refine ((Complex.hasFDerivAt_log_norm hs).comp_hasDerivAt a hf).congr_deriv ?_
+    rw [ContinuousLinearMap.comp_apply, Complex.reCLM_apply, ContinuousLinearMap.mul_apply',
+      mul_comm (f a)⁻¹ d, ← div_eq_mul_inv]
   have hd := (Complex.imCLM.hasFDerivAt.comp_hasDerivAt a hp).add
-    ((Complex.imCLM.hasFDerivAt.comp_hasDerivAt a ha).mul (hf.log_norm_complex hs))
+    ((Complex.imCLM.hasFDerivAt.comp_hasDerivAt a ha).mul hn)
   refine (hd.congr_of_eventuallyEq (Eventually.of_forall fun t ↦
     by simp [blochWigner_def, Complex.log_im])).congr_deriv ?_
   norm_num only [Function.comp_apply, Complex.imCLM_apply, Complex.reCLM_apply,
@@ -263,10 +266,14 @@ private lemma hasDerivAt_kummer_difference {f : ℝ → ℂ} {a : ℝ} {d : ℂ}
   have hvel : -d / z ^ 2 / (z⁻¹ - 1) = d / (z - 1) - d / z := by
     rw [he, ← neg_sub (1 : ℂ) z]
     field
+  -- For nonreal `w`, express the log norm of `1 - w / conj w` using `|w.im|` and `‖w‖`.
+  have hlog {w : ℂ} (hw : w.im ≠ 0) :
+      log ‖1 - w / conj w‖ = log (2 * |w.im|) - log ‖w‖ := by
+    have hw₀ : w ≠ 0 := by intro e; exact hw (by simp [e])
+    rw [Complex.norm_one_sub_div_conj hw₀,
+      Real.log_div (by positivity) (norm_ne_zero_iff.mpr hw₀)]
   simp only [zero_sub, hvel, (by rw [neg_div, ← div_neg, neg_sub] : -d / (1 - z) = d / (z - 1)),
-    Complex.log_norm_one_sub_div_conj (z := z) h,
-    Complex.log_norm_one_sub_div_conj (z := 1 - z) (by simpa using h),
-    Complex.log_norm_one_sub_div_conj hw]
+    hlog (w := z) h, hlog (w := 1 - z) (by simpa using h), hlog hw]
   rw [hi, abs_div, abs_neg, abs_of_nonneg (Complex.normSq_nonneg z)]
   simp only [Complex.sub_im, Complex.one_im, zero_sub, abs_neg, he, norm_div,
     Real.log_div (norm_ne_zero_iff.mpr hv) (norm_ne_zero_iff.mpr hz)]
