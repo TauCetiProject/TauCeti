@@ -93,12 +93,14 @@ theorem coe_opObjEquiv_leftMappingSpaceOpIso_hom_app {X Y : C}
     (s : ((dgNerve R C).leftMappingSpace ((dgNerveEquiv R C).symm X)
       ((dgNerveEquiv R C).symm Y) : SSet) _⦋n⦌) :
     dsimp% (SSet.opObjEquiv ((leftMappingSpaceOpIso X Y).hom.app _ s)).val =
-      Simplex.op (n := n + 1) s.val :=
-  (SSet.rightMappingSpace.map_app_coe (opIso R C).hom
-    (SSet.opObjEquiv ((SSet.leftMappingSpace.rightMappingSpaceOpIso _ _).hom.app _ s))).trans
-    ((congrArg ((opIso R C).hom.app (op ⦋n + 1⦌))
-      (SSet.leftMappingSpace.coe_opObjEquiv_rightMappingSpaceOpIso_hom_app _ _ s)).trans
-      (opIso_hom_app R C _))
+      Simplex.op (n := n + 1) s.val := by
+  simp only [leftMappingSpaceOpIso, Iso.trans_hom, Functor.mapIso_hom, asIso_hom,
+    SSet.Subcomplex.eqToIso_hom, NatTrans.comp_app, types_comp_apply, SSet.opFunctor_map,
+    Equiv.apply_symm_apply]
+  rw [SSet.Subcomplex.homOfLE_app_val, SSet.rightMappingSpace.map_app_coe,
+    SSet.leftMappingSpace.coe_opObjEquiv_rightMappingSpaceOpIso_hom_app]
+  -- `rw` does not see that `joinVertex.obj ⦋n⦌` is `⦋n + 1⦌`, which holds by definition.
+  exact opIso_hom_app R C (Δ := op ⦋n + 1⦌) _
 
 /-- The inverse of `leftMappingSpaceOpIso` reflects the underlying simplex back. -/
 @[simp]
@@ -108,9 +110,10 @@ theorem coe_leftMappingSpaceOpIso_inv_app {X Y : C}
     dsimp% ((leftMappingSpaceOpIso X Y).inv.app _ t).val =
       Simplex.unop (n := n + 1) (SSet.opObjEquiv t).val := by
   obtain ⟨s, rfl⟩ := ((leftMappingSpaceOpIso X Y).app _).toEquiv.surjective t
-  have h := congr($((leftMappingSpaceOpIso X Y).hom_inv_id).app _ s)
-  exact (congrArg Subtype.val h).trans ((Simplex.unop_op (n := n + 1) s.val).symm.trans
-    (congrArg (Simplex.unop (n := n + 1)) (coe_opObjEquiv_leftMappingSpaceOpIso_hom_app s)).symm)
+  simp only [Iso.toEquiv_fun, Iso.app_hom, Iso.hom_inv_id_app_apply]
+  rw [coe_opObjEquiv_leftMappingSpaceOpIso_hom_app]
+  -- By definition, the simplex `s.val` of the nerve is a `Simplex R C (n + 1)`.
+  exact (Simplex.unop_op (n := n + 1) s.val).symm
 
 /-- **The left mapping spaces of the differential graded nerve.** For objects `X` and `Y` of a
 differential graded category, `Hom^L_{N_dg(C)}(X, Y)` is isomorphic to the simplicial set of chain
@@ -159,17 +162,14 @@ theorem leftMappingSpaceEquiv_apply {X Y : C}
       CochainComplex.SimplexChainMap.reverse (K := dgHomComplex R X Y)
         (rightMappingSpaceEquiv (R := R) (op Y) (op X) n
           (SSet.opObjEquiv ((leftMappingSpaceOpIso X Y).hom.app _ s))) := by
-  -- Evaluate the composite isomorphism one factor at a time.
-  let t := SSet.opObjEquiv ((leftMappingSpaceOpIso X Y).hom.app _ s)
-  have h₁ := rightMappingSpaceIso_hom_app_apply (R := R) (op Y) (op X) (op ⦋n⦌) t
-  have h₂ := SSet.opFunctorCompUliftFunctorIso_inv_app_app_apply.{v, u}
-    (dgHomComplex R (op Y) (op X)).simplexChainMaps (op ⦋n⦌)
-    (SSet.opObjEquiv.symm ((rightMappingSpaceIso (R := R) (op Y) (op X)).hom.app _ t))
-  exact (congrArg (fun x ↦ (dgHomComplex R X Y).simplexChainMapsOpIso.hom.app (op ⦋n⦌)
-    (ULift.down x)) h₂).trans ((congrArg (fun x ↦
-      (dgHomComplex R X Y).simplexChainMapsOpIso.hom.app (op ⦋n⦌)
-        (SSet.opObjEquiv.symm (ULift.down x))) h₁).trans
-      ((dgHomComplex R X Y).simplexChainMapsOpIso_hom_app_apply (op ⦋n⦌) _))
+  apply ULift.up_injective
+  rw [← leftMappingSpaceIso_hom_app_apply X Y (op ⦋n⦌) s, leftMappingSpaceIso]
+  simp only [Iso.trans_hom, Functor.mapIso_hom, Iso.symm_hom, Iso.app_inv, NatTrans.comp_app,
+    types_comp_apply, SSet.opFunctor_map, rightMappingSpaceIso_hom_app_apply]
+  rw [SSet.opFunctorCompUliftFunctorIso_inv_app_app_apply]
+  -- What remains is `simplexChainMapsOpIso` under `ULift`: by definition `SSet.uliftFunctor.map`
+  -- acts under `ULift.up`, and the Hom complexes of `Cᵒᵖ` and `C` agree (`dgHomComplex_op`).
+  exact congrArg ULift.up ((dgHomComplex R X Y).simplexChainMapsOpIso_hom_app_apply (op ⦋n⦌) _)
 
 /-- A simplex of the differential graded nerve lies in `Hom^L_{N_dg(C)}(X, Y)` exactly when its
 reflection lies in `Hom^R_{N_dg(Cᵒᵖ)}(op Y, op X)`. -/
@@ -307,6 +307,24 @@ theorem leftMappingSpaceEquiv_apply_val_singleton_heq {X Y : C} (σ : Simplex R 
   simpa using leftMappingSpaceEquiv_apply_val_insert_heq σ hσ (empty_subset (Iio j)) (d := 0)
     (by simp)
 
+/-- `leftMappingSpaceEquiv_apply_val_singleton_heq` for a simplex of the left mapping space whose
+underlying simplex of the differential graded nerve is known to be `τ`. -/
+private theorem leftMappingSpaceEquiv_apply_val_singleton_heq_of_coe_eq {X Y : C}
+    {s : ((dgNerve R C).leftMappingSpace ((dgNerveEquiv R C).symm X)
+      ((dgNerveEquiv R C).symm Y) : SSet) _⦋n⦌} {τ : Simplex R C (n + 1)} (hs : s.val = τ)
+    (j : Fin (n + 1)) :
+    (leftMappingSpaceEquiv X Y n s).val {j} 0 ≍
+      τ.coh 0 j.succ ∅ 0 (Fin.zero_le _) (empty_subset _) (by simp) := by
+  subst hs
+  exact leftMappingSpaceEquiv_apply_val_singleton_heq _ s.property j
+
+/-- The coherence of a `1`-simplex known to be the edge of `f` is `f`. -/
+private theorem coh_zero_one_heq_of_eq_edge {X Y : C} {f : dgCycles R X Y} {τ : Simplex R C 1}
+    (hτ : τ = Simplex.edge f) :
+    τ.coh 0 1 ∅ 0 (Fin.zero_le _) (empty_subset _) (by simp) ≍ f.val := by
+  subst hτ
+  exact heq_of_eq (Simplex.edge_coh_zero_one f)
+
 /-- The value of the chain map attached to a simplex of the left mapping space on an edge `i < j` is
 minus the homotopy carried by the `2`-face spanned by the initial vertex, `i` and `j`. -/
 theorem leftMappingSpaceEquiv_apply_val_pair_heq {X Y : C} (σ : Simplex R C (n + 1))
@@ -326,11 +344,8 @@ theorem leftMappingSpaceEquiv_obj₀Equiv_symm_edgeMk_val {X Y : C} (f : dgCycle
       (SSet.leftMappingSpace.obj₀Equiv.symm (edgeMk R C f))).val {0} 0 = f.val := by
   have hf : (SSet.leftMappingSpace.obj₀Equiv.symm (edgeMk R C f)).val = Simplex.edge f :=
     (SSet.leftMappingSpace.obj₀Equiv_symm_apply_coe _).trans (edgeMk_edge R C f)
-  refine eq_of_heq ((leftMappingSpaceEquiv_apply_val_singleton_heq _
-    (SSet.leftMappingSpace.obj₀Equiv.symm (edgeMk R C f)).property 0).trans
-    ((congr_arg_heq (fun s : Simplex R C 1 ↦
-      s.coh 0 1 ∅ 0 (by decide) (empty_subset _) (by simp)) hf).trans
-      (heq_of_eq (Simplex.edge_coh_zero_one f))))
+  exact eq_of_heq ((leftMappingSpaceEquiv_apply_val_singleton_heq_of_coe_eq hf 0).trans
+    (coh_zero_one_heq_of_eq_edge rfl))
 
 /-- A homotopy `η` with `d η = f - g` gives an edge from `f` to `g` in the left mapping space: the
 `2`-simplex with edges `f`, the identity of `Y` and `g`, and with coherence `η`. -/
@@ -362,14 +377,10 @@ theorem leftMappingSpaceEquiv_leftMappingSpaceEdge_val_zero {X Y : C} (f g : dgC
     (η : DGHom R (-1) X Y) (hη : dgDifferential R (-1) η = f.val - g.val) :
     dsimp% (leftMappingSpaceEquiv X Y 1 (leftMappingSpaceEdge f g η hη).edge).val {0} 0 =
       f.val := by
-  refine eq_of_heq ((leftMappingSpaceEquiv_apply_val_singleton_heq (n := 1) _
-    (leftMappingSpaceEdge f g η hη).edge.property 0).trans ((congr_arg_heq
-      (fun s : Simplex R C 2 ↦ s.coh 0 1 ∅ 0 (by decide) (empty_subset _) (by simp))
-      (leftMappingSpaceEdge_edge_coe f g η hη)).trans ?_))
-  rw [← Simplex.coh_map_δ_two]
-  exact (congr_arg_heq (fun s : Simplex R C 1 ↦
-    s.coh 0 1 ∅ 0 (by decide) (empty_subset _) (by simp)) (Simplex.mk₂_map_δ_two ..)).trans
-      (heq_of_eq (Simplex.edge_coh_zero_one f))
+  refine eq_of_heq ((leftMappingSpaceEquiv_apply_val_singleton_heq_of_coe_eq
+    (leftMappingSpaceEdge_edge_coe f g η hη) 0).trans ?_)
+  exact (heq_of_eq (Simplex.coh_map_δ_two ..).symm).trans
+    (coh_zero_one_heq_of_eq_edge (Simplex.mk₂_map_δ_two ..))
 
 /-- The chain map of the edge given by a homotopy from `f` to `g` has value `g` at its target. -/
 @[simp]
@@ -377,14 +388,10 @@ theorem leftMappingSpaceEquiv_leftMappingSpaceEdge_val_one {X Y : C} (f g : dgCy
     (η : DGHom R (-1) X Y) (hη : dgDifferential R (-1) η = f.val - g.val) :
     dsimp% (leftMappingSpaceEquiv X Y 1 (leftMappingSpaceEdge f g η hη).edge).val {1} 0 =
       g.val := by
-  refine eq_of_heq ((leftMappingSpaceEquiv_apply_val_singleton_heq (n := 1) _
-    (leftMappingSpaceEdge f g η hη).edge.property 1).trans ((congr_arg_heq
-      (fun s : Simplex R C 2 ↦ s.coh 0 2 ∅ 0 (by decide) (empty_subset _) (by simp))
-      (leftMappingSpaceEdge_edge_coe f g η hη)).trans ?_))
-  rw [← Simplex.coh_map_δ_one]
-  exact (congr_arg_heq (fun s : Simplex R C 1 ↦
-    s.coh 0 1 ∅ 0 (by decide) (empty_subset _) (by simp)) (Simplex.mk₂_map_δ_one ..)).trans
-      (heq_of_eq (Simplex.edge_coh_zero_one g))
+  refine eq_of_heq ((leftMappingSpaceEquiv_apply_val_singleton_heq_of_coe_eq
+    (leftMappingSpaceEdge_edge_coe f g η hη) 1).trans ?_)
+  exact (heq_of_eq (Simplex.coh_map_δ_one ..).symm).trans
+    (coh_zero_one_heq_of_eq_edge (Simplex.mk₂_map_δ_one ..))
 
 /-- **The comparison on one-dimensional homotopies**: the chain map of the edge given by a homotopy
 `η` with `d η = f - g` has value `-η` on the nondegenerate edge of `Δ[1]`. -/
