@@ -14,6 +14,7 @@ import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Basic
 
 The Laplacian of an edge-disjoint union is the sum of the two Laplacians. In particular,
 the Laplacians of a graph and its complement sum to the Laplacian of the complete graph.
+For a regular graph, the kernel of the Laplacian is the adjacency eigenspace at the degree.
 The trace of the Laplacian is twice the number of edges
 (`SimpleGraph.trace_lapMatrix_eq_twice_card_edges`), which feeds the Laplacian eigenvalue sum.
 Since the Laplacian is symmetric with `L 𝟙 = 0`, the all-ones vector is orthogonal to its range.
@@ -26,6 +27,16 @@ open Matrix
 namespace SimpleGraph
 
 variable {V : Type*} [Fintype V] [DecidableEq V]
+
+/-- In a regular graph, the adjacency eigenspace at the degree is the Laplacian kernel. -/
+theorem IsRegularOfDegree.eigenspace_adjMatrix_eq_ker_lapMatrix
+    {G : SimpleGraph V} [DecidableRel G.Adj] {k : ℕ} (h : G.IsRegularOfDegree k)
+    (R : Type*) [CommRing R] :
+    Module.End.eigenspace (G.adjMatrix R).mulVecLin (k : R) =
+      (G.lapMatrix R).mulVecLin.ker := by
+  ext x
+  simp only [Module.End.mem_eigenspace_iff, LinearMap.mem_ker, mulVecLin_apply,
+    lapMatrix, h.degMatrix_eq R, sub_mulVec, natCast_mulVec, sub_eq_zero, eq_comm]
 
 /-- The trace of the Laplacian is twice the number of edges, by the graph degree-sum identity. -/
 theorem trace_lapMatrix_eq_twice_card_edges (R : Type*) [NonAssocRing R]
