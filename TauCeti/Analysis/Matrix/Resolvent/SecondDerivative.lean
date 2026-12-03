@@ -33,17 +33,17 @@ operator norm. Each single second derivative is only bounded by a constant times
 `‖c‖² |Im z|⁻³`, so summing these bounds over all `N²` positions gives only
 `N² ‖c‖² |Im z|⁻³`; the cancellation gains the factor `N`.
 
-Along an affine family `y ↦ A + Λ y` whose value at `x` is Hermitian, the second derivative of the
-resolvent trace at `x` is bounded by `2 N ‖Λ‖² |Im z|⁻³`, by the ring-inverse bound
-`TauCeti.norm_iteratedFDeriv_two_ringInverse_add_le` and `|tr M| ≤ N ‖M‖`. For a Hermitian family
-this bound is uniform in `x`, which is the bounded-second-derivative hypothesis of Gaussian
-interpolation (`TauCeti.Probability.hasDerivAt_integral_multivariateGaussian_interpolate`).
-
 In Gaussian comparison arguments for random matrices with independent complex entries, these
 differences are the second-order terms produced by changing the pseudo-variance `E w²` of the
 entries while keeping `E |w|²` fixed. With `‖c‖² = 1/n` and the normalized trace of a
 `2n`-dimensional Hermitian dilation they are of order `1/n`, so the limits of normalized
 resolvent traces do not depend on the pseudo-variance.
+
+Along an affine family `y ↦ A + Λ y` whose value at `x` is Hermitian, the second derivative of the
+resolvent trace at `x` is bounded by `2 N ‖Λ‖² |Im z|⁻³`, by the ring-inverse bound
+`TauCeti.norm_iteratedFDeriv_two_ringInverse_add_le` and `|tr M| ≤ N ‖M‖`. For a Hermitian family
+this bound is uniform in `x`, which is the bounded-second-derivative hypothesis of Gaussian
+interpolation (`TauCeti.Probability.hasDerivAt_integral_multivariateGaussian_interpolate`).
 
 ## Main results
 
