@@ -9,6 +9,8 @@ public import Mathlib.Algebra.Algebra.Defs
 public import Mathlib.Algebra.Field.Basic
 import Mathlib.RingTheory.SimpleRing.Field
 import Mathlib.Tactic.Abel
+import Mathlib.Tactic.FieldSimp
+import Mathlib.Tactic.Ring
 
 /-!
 # Rational identities under inversion
@@ -16,7 +18,9 @@ import Mathlib.Tactic.Abel
 The rational identities in `x` hold in any division ring, since `x` commutes with `1 - x` and
 with the inverses of both. They use the total inverse, so they hold also at zero and one. In a
 division ring, a nonzero `a` is separated from its inverse unless it is a square root of `1`:
-`a - a⁻¹` vanishes exactly when `a ^ 2 = 1` (`TauCeti.sub_inv_eq_zero_iff`). Two square roots
+`a - a⁻¹` vanishes exactly when `a ^ 2 = 1` (`TauCeti.sub_inv_eq_zero_iff`). In a field, two
+nonzero elements have the same value of `t ↦ t + t⁻¹` exactly when they are equal or inverse to
+each other (`TauCeti.add_inv_eq_add_inv_iff`). Two square roots
 `x`, `u` of `-1` in a division ring are conjugate by the unit `1 - u * x` unless `u = -x`, that is
 unless `u * x = 1` (`TauCeti.exists_unit_conj_of_mul_ne_one`). The rational functions
 `x / (1 - x)²`, `x² / (1 - x)³` and `x / (1 - x)³` of the Tate coordinates satisfy the linear
@@ -37,6 +41,23 @@ ring, `a - a⁻¹` vanishes at a nonzero `a` exactly when `a ^ 2 = 1`. -/
 theorem sub_inv_eq_zero_iff {K : Type*} [DivisionRing K] {a : K} (ha : a ≠ 0) :
     a - a⁻¹ = 0 ↔ a ^ 2 = 1 := by
   rw [sub_eq_zero, ← mul_eq_one_iff_eq_inv₀ ha, sq]
+
+/-- **`t ↦ t + t⁻¹` identifies exactly `t` and `t⁻¹`.** Two nonzero elements `x`, `y` of a field
+satisfy `y + y⁻¹ = x + x⁻¹` exactly when `y = x` or `y = x⁻¹`, since
+`(y - x) (y x - 1) = y x ((y + y⁻¹) - (x + x⁻¹))`. -/
+theorem add_inv_eq_add_inv_iff {K : Type*} [Field K] {x y : K} (hx : x ≠ 0) (hy : y ≠ 0) :
+    y + y⁻¹ = x + x⁻¹ ↔ y = x ∨ y = x⁻¹ := by
+  refine ⟨fun h ↦ ?_, ?_⟩
+  · have hprod : (y - x) * (y * x - 1) = y * x * ((y + y⁻¹) - (x + x⁻¹)) := by
+      field_simp
+      ring
+    rw [h, sub_self, mul_zero] at hprod
+    rcases mul_eq_zero.1 hprod with h | h
+    · exact .inl (sub_eq_zero.1 h)
+    · exact .inr (eq_inv_of_mul_eq_one_left (sub_eq_zero.1 h))
+  · rintro (rfl | rfl)
+    · rfl
+    · rw [inv_inv, add_comm]
 
 /-- **Two square roots of `-1` in a division ring that are not negatives of one another are
 conjugate.** The conjugating element is `1 - u * x`: it satisfies
