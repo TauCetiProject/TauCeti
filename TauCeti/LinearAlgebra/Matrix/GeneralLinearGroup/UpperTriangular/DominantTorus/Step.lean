@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Notation.Indicator
 public import Mathlib.Data.Int.WithZero
 public import Mathlib.Order.Cover
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.DominantTorus.Basic
@@ -42,32 +43,18 @@ namespace TauCeti
 
 section Basic
 
-variable {m G : Type*} [LT m] [DecidableRel ((· < ·) : m → m → Prop)]
+variable {m G : Type*} [Preorder m]
 
-/-- The step torus tuple with entry `u` at all indices strictly below `j` and `1` elsewhere. -/
-def stepTorus [One G] (u : G) (j : m) : m → G := fun a ↦ if a < j then u else 1
+/-- The step torus tuple with entry `u` at all indices strictly below `j` and `1` elsewhere,
+defined as the multiplicative indicator of `Set.Iio j` with constant value `u`. -/
+noncomputable abbrev stepTorus [One G] (u : G) (j : m) : m → G :=
+  (Set.Iio j).mulIndicator (Function.const m u)
 
-@[simp]
-theorem stepTorus_apply_of_lt [One G] (u : G) {a j : m} (h : a < j) : stepTorus u j a = u := by
-  simp [stepTorus, h]
-
-@[simp]
-theorem stepTorus_apply_of_not_lt [One G] (u : G) {a j : m} (h : ¬ a < j) :
-    stepTorus u j a = 1 := by simp [stepTorus, h]
-
-@[simp]
-theorem stepTorus_one [One G] (j : m) : stepTorus (1 : G) j = 1 := by ext a; simp [stepTorus]
-
-theorem stepTorus_mul [MulOneClass G] (u w : G) (j : m) :
-    stepTorus (u * w) j = stepTorus u j * stepTorus w j := by
-  ext a; by_cases h : a < j <;> simp [stepTorus, h]
-
+/-- Raising a step torus tuple to a natural power raises its entry `u` to that power. -/
 theorem stepTorus_pow [Monoid G] (u : G) (j : m) (k : ℕ) :
     stepTorus (u ^ k) j = stepTorus u j ^ k := by
-  ext a; by_cases h : a < j <;> simp [stepTorus, h]
-
-theorem stepTorus_inv [Group G] (u : G) (j : m) : stepTorus u⁻¹ j = (stepTorus u j)⁻¹ := by
-  ext a; by_cases h : a < j <;> simp [stepTorus, h]
+  ext a
+  by_cases h : a < j <;> simp [stepTorus, h]
 
 end Basic
 
@@ -94,7 +81,7 @@ variable {m R : Type*} [Ring R]
 /-- For any valuation `v` and any unit `u` with `v u ≤ 1`, the step tuple `stepTorus u j` lies in
 the dominant diagonal torus `dominantTorus m v`. -/
 theorem stepTorus_mem_dominantTorus {Γ₀ : Type*} [Preorder m]
-    [DecidableRel ((· < ·) : m → m → Prop)] [LinearOrderedCommMonoidWithZero Γ₀]
+    [LinearOrderedCommMonoidWithZero Γ₀]
     (v : Valuation R Γ₀) {u : Rˣ} (hu : v (u : R) ≤ 1) (j : m) :
     stepTorus u j ∈ dominantTorus m v := by
   rw [mem_dominantTorus_iff]
@@ -105,9 +92,9 @@ theorem stepTorus_mem_dominantTorus {Γ₀ : Type*} [Preorder m]
 
 /-- Evaluating a valuation at an entry of `t / stepTorus u j` multiplies by `v u⁻¹` below `j` and
 leaves entries at or above `j` unchanged. -/
-theorem div_stepTorus_apply {Γ₀ : Type*} [LT m]
-    [DecidableRel ((· < ·) : m → m → Prop)] [LinearOrderedCommMonoidWithZero Γ₀]
-    (v : Valuation R Γ₀) (u : Rˣ) (j : m) (t : m → Rˣ) (x : m) :
+theorem map_div_stepTorus_apply {Γ₀ : Type*} [Preorder m]
+    [LinearOrderedCommMonoidWithZero Γ₀]
+    (v : Valuation R Γ₀) (u : Rˣ) (j : m) (t : m → Rˣ) (x : m) [Decidable (x < j)] :
     v ((t / stepTorus u j) x : R) =
       if x < j then v (t x : R) * v ((u⁻¹ : Rˣ) : R) else v (t x : R) := by
   by_cases hx : x < j <;> simp [div_eq_mul_inv, hx, map_mul]
@@ -121,7 +108,7 @@ theorem div_stepTorus_mem_dominantTorus {Γ₀ : Type*} [LinearOrder m]
   rw [mem_dominantTorus_iff] at ht ⊢
   intro a b hab
   dsimp only
-  rw [v.div_stepTorus_apply, v.div_stepTorus_apply]
+  rw [v.map_div_stepTorus_apply, v.map_div_stepTorus_apply]
   by_cases hb : b < j
   · simp only [hab.trans_lt hb, hb, ↓reduceIte]
     exact mul_le_mul_left (ht hab) (v ((u⁻¹ : Rˣ) : R))
@@ -147,12 +134,13 @@ theorem div_stepTorus_pow_mem_dominantTorus {Γ₀ : Type*} [LinearOrder m]
 
 /-- When `i < j` and `v (t i) = v u ^ k * v (t j)`, dividing `t` by `stepTorus u j ^ k` equalizes
 the valuations at `i` and `j`. -/
-theorem div_stepTorus_pow_eq {Γ₀ : Type*} [Preorder m]
-    [DecidableRel ((· < ·) : m → m → Prop)] [LinearOrderedCommMonoidWithZero Γ₀]
+theorem map_div_stepTorus_pow_apply_eq_of_lt {Γ₀ : Type*} [Preorder m]
+    [LinearOrderedCommMonoidWithZero Γ₀]
     (v : Valuation R Γ₀) {i j : m} (hij : i < j)
     {u : Rˣ} {t : m → Rˣ} (k : ℕ) (h : v (t i : R) = v (u : R) ^ k * v (t j : R)) :
     v ((t / stepTorus u j ^ k) i : R) = v ((t / stepTorus u j ^ k) j : R) := by
-  rw [← stepTorus_pow, v.div_stepTorus_apply, v.div_stepTorus_apply]
+  classical
+  rw [← stepTorus_pow, v.map_div_stepTorus_apply, v.map_div_stepTorus_apply]
   simp only [hij, lt_irrefl, ↓reduceIte, h, ← map_pow, ← Units.val_pow_eq_pow_val]
   rw [mul_comm (v ((u ^ k : Rˣ) : R)), mul_assoc, map_mul_eq_one v (Units.mul_inv _), mul_one]
 
@@ -175,7 +163,7 @@ theorem exists_eq_mul_stepTorus_pow_of_covBy [LinearOrder m]
     exact congrArg WithZero.exp (by simp only [nsmul_eq_mul]; omega)
   exact ⟨t / stepTorus ϖ j ^ (b - a).toNat, (b - a).toNat,
     v.div_stepTorus_pow_mem_dominantTorus hij _ ht heq.le, (div_mul_cancel _ _).symm,
-    v.div_stepTorus_pow_eq hij.lt _ heq⟩
+    v.map_div_stepTorus_pow_apply_eq_of_lt hij.lt _ heq⟩
 
 end DominantTorus
 
