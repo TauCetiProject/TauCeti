@@ -241,7 +241,7 @@ theorem exists_partialDiffeomorph_comp_eq_mpullback_eq_smul_iff (i : SmoothEmbed
   refine ⟨hg, hgi, fun q ↦ mfderiv I K φ (i q), c, hA, hAinv, hAi, hc, fun q v ↦ ?_,
     fun q v hv w hw ↦ φ.mextDeriv_mfderiv_eq_mul_of_mpullback_eq_smul
       (fun y hy ↦ (hφ y hy).imp fun _ h ↦ h.2) (hiS q) (hα q) (hcφ q) hv hw⟩
-  rw [Function.comp_apply, ← mpullback_apply_one, hcφ q, ContinuousAlternatingMap.smul_apply,
+  rw [Function.comp_apply, ← mpullback_apply_one, hcφ q, _root_.smul_apply,
     smul_eq_mul]
 
 end TauCeti.SmoothEmbedding

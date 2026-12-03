@@ -9,7 +9,9 @@ public import TauCeti.RepresentationTheory.CharacterTable.Cyclotomic.Action
 public import TauCeti.RepresentationTheory.CharacterTable.FieldOfValues
 public import Mathlib.Algebra.Algebra.Hom.Rat
 public import Mathlib.NumberTheory.Cyclotomic.PrimitiveRoots
+import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
 import TauCeti.Data.ZMod.Pow
+import TauCeti.NumberTheory.Cyclotomic.Adjoin
 
 /-!
 # The field of values as a fixed field of power maps
@@ -38,6 +40,8 @@ identity is fixed by every power map, while its values generate a field containi
   character and the exponent cyclotomic field.
 * `FDRep.characterField_eq_map_fixedField_cyclotomicPowerStabilizer`: the same identification for
   the field of values of a representation.
+* `TauCeti.exists_int_eq_of_forall_apply_pow_eq`: a virtual character fixed by every power map
+  coprime to the group order is integer-valued.
 
 ## References
 
@@ -189,5 +193,35 @@ theorem fieldOfValues_eq_map_fixedField_stabilizer {G : Type*} [Group G] [Finite
   have : IsGalois ℚ K := IsCyclotomicExtension.isGalois {Monoid.exponent G} ℚ K
   exact IsPrimitiveRoot.adjoin_range_eq_map_fixedField_cyclotomicPowerStabilizer _ _
     (irreducibleCharacters_subset_virtualCharacters hχ)
+
+/-- **A virtual character fixed by every power map is integer-valued.** If a virtual character `f`
+of a finite group over an algebraically closed field of characteristic zero satisfies
+`f (g ^ j) = f g` for every `g` and every `j` coprime to `|G|`, then each value of `f` is an
+integer. -/
+theorem exists_int_eq_of_forall_apply_pow_eq {k G : Type*} [Field k] [IsAlgClosed k] [CharZero k]
+    [Group G] [Finite G] {f : G → k} (hf : f ∈ virtualCharacters k G)
+    (hpow : ∀ j : ℕ, j.Coprime (Nat.card G) → ∀ g, f (g ^ j) = f g) (g : G) :
+    ∃ z : ℤ, f g = z := by
+  have : NeZero (Nat.card G) := ⟨Nat.card_pos.ne'⟩
+  obtain ⟨K, ζ, _, hζ⟩ := HasEnoughRootsOfUnity.exists_intermediateField_isCyclotomicExtension ℚ
+    (M := k) (Nat.card G)
+  have := IsCyclotomicExtension.isGalois {Nat.card G} ℚ K
+  have := IsCyclotomicExtension.finiteDimensional {Nat.card G} ℚ K
+  have hG : Monoid.exponent G ∣ Nat.card G := Group.exponent_dvd_nat_card
+  -- Every automorphism of the cyclotomic field acts through a power map coprime to `|G|`.
+  have hstab : hζ.cyclotomicPowerStabilizer hG f = ⊤ := eq_top_iff.2 fun σ _ =>
+    (IsPrimitiveRoot.mem_cyclotomicPowerStabilizer_iff _ _ _ _).2
+      (hpow _ (ZMod.val_coe_unit_coprime _))
+  have hmem : f g ∈ IntermediateField.adjoin ℚ (Set.range f) :=
+    IntermediateField.subset_adjoin _ _ ⟨g, rfl⟩
+  rw [hζ.adjoin_range_eq_map_fixedField_cyclotomicPowerStabilizer hG hf, hstab,
+    IsGalois.fixedField_top, IntermediateField.map_bot, IntermediateField.mem_bot] at hmem
+  obtain ⟨q, hq⟩ := hmem
+  obtain ⟨A, B, rfl⟩ := exists_eq_character_sub_character hf
+  have hint : IsIntegral ℤ (algebraMap ℚ k q) := by
+    rw [hq]
+    exact (A.isIntegral_character g).sub (B.isIntegral_character g)
+  obtain ⟨z, rfl⟩ := IsIntegrallyClosed.isIntegral_iff.1 (isIntegral_algebraMap_iff.1 hint)
+  exact ⟨z, by rw [← hq, eq_intCast, map_intCast]⟩
 
 end TauCeti

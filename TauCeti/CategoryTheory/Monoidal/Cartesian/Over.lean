@@ -47,6 +47,14 @@ variable {C : Type*} [Category* C] [HasPullbacks C] {S : C}
 
 open scoped Obj
 
+/-- A morphism to a base-changed object that factors through a section remains constant
+along the source after projecting to the original object. -/
+theorem comp_pullback_fst_of_toUnit_comp_eq {S' : C} (e : S' ⟶ S) {Y : Over S} {Z : Over S'}
+    (g : Z ⟶ (Over.pullback e).obj Y)
+    (c : 𝟙_ (Over S') ⟶ (Over.pullback e).obj Y) (hc : toUnit Z ≫ c = g) :
+    g.left ≫ pullback.fst Y.hom e = Z.hom ≫ c.left ≫ pullback.fst Y.hom e := by
+  rw [← hc, Over.comp_left, Over.toUnit_left, Category.assoc]
+
 /-- The pullback of two sections `a` and `b` over the same base has equal projections to that base,
 so the map it induces to `pullback D.hom D'.hom` is the first projection followed by the pairing
 of `a` and `b`. Composing with any morphism out of `D ⊗ D'` evaluates it on this pairing. -/

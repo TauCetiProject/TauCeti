@@ -10,6 +10,7 @@ public import Mathlib.FieldTheory.Finite.GaloisField
 public import Mathlib.GroupTheory.SpecificGroups.Dihedral
 public import Mathlib.NumberTheory.LegendreSymbol.AddCharacter
 public import TauCeti.GroupTheory.SpecificGroups.Dihedral.Character
+public import TauCeti.RepresentationTheory.Dihedral
 import Mathlib.Tactic.NormNum.Prime
 import TauCeti.Data.ZMod.Pow
 import TauCeti.NumberTheory.LegendreSymbol.AddCharacter
@@ -20,13 +21,14 @@ import TauCeti.NumberTheory.LegendreSymbol.AddCharacter
 Concrete checks of `MonoidHom.IsGoodDihedralAt` and `MonoidHom.IsLocallyGoodDihedral`.
 
 * For a unit `u` of order `7` in a commutative semiring `K`, the dihedral group `D₇` acts on
-  `K²` by sending the rotation `r i` to `diag(uⁱ, u⁻ⁱ)` and the reflection `sr i` to the swap
-  composed with it. With inertia the rotation subgroup `TauCeti.dihedralRotations 7`,
-  characteristic `p = 2` and conductor `N = 41²`, the prime `41` is good-dihedral, with `t = 7`:
-  the character `TauCeti.dihedralRotationChar` sending `r i` to `uⁱ` has exact order `7`,
-  `u⁴¹ = u⁻¹`, `7 ∣ 42`, `7 > max(Q(1), 5, 2)`, and `41 ≡ 1` modulo `8` and `2`. Over
-  `𝔽₈ = GaloisField 2 3` such a unit exists, so this representation is locally good-dihedral.
-  This is an algebraic example; it does not assert a Galois realization.
+  `K²` through `AddChar.dihedralRep` of the character `i ↦ uⁱ`, sending the rotation `r i` to
+  `diag(uⁱ, u⁻ⁱ)` and the reflection `sr i` to the swap composed with it. With inertia the
+  rotation subgroup `TauCeti.dihedralRotations 7`, characteristic `p = 2` and conductor
+  `N = 41²`, the prime `41` is good-dihedral, with `t = 7`: the character
+  `TauCeti.dihedralRotationChar` sending `r i` to `uⁱ` has exact order `7`, `u⁴¹ = u⁻¹`,
+  `7 ∣ 42`, `7 > max(Q(1), 5, 2)`, and `41 ≡ 1` modulo `8` and `2`. Over `𝔽₈ = GaloisField 2 3`
+  such a unit exists, so this representation is locally good-dihedral. This is an algebraic
+  example; it does not assert a Galois realization.
 * `13` is never good-dihedral, since `13 ≢ 1 (mod 8)`.
 * For `p = 7`, `q = 241` and `N = 9 · 241²`, the congruences modulo `8`, `2`, `3` and `5` hold
   but `241 ≢ 1 (mod 7)`, so `241` is not good-dihedral: the range of the congruence conditions
@@ -44,41 +46,13 @@ variable {K : Type*} [CommSemiring K]
 
 section Dihedral
 
-/-- The matrices of `dihedralRep`: `r i ↦ diag(uⁱ, u⁻ⁱ)` and `sr i ↦ (0, u⁻ⁱ; uⁱ, 0)`. -/
-private def dihedralMatrix (u : Kˣ) (hu : u ^ 7 = 1) :
-    DihedralGroup 7 → Matrix (Fin 2) (Fin 2) K
-  | r i => !![(zmodChar 7 hu i : K), 0; 0, (zmodChar 7 hu (-i) : K)]
-  | sr i => !![0, (zmodChar 7 hu (-i) : K); (zmodChar 7 hu i : K), 0]
-
-/-- The two-dimensional representation of the dihedral group `D₇` induced from the character
-`i ↦ uⁱ` of its rotation subgroup (`AddChar.zmodChar`). Its values are `coe_dihedralRep_r` and
-`coe_dihedralRep_sr`. -/
-def dihedralRep (u : Kˣ) (hu : u ^ 7 = 1) : DihedralGroup 7 →* GL (Fin 2) K :=
-  MonoidHom.toHomUnits
-    { toFun := dihedralMatrix u hu
-      map_one' := by rw [one_def]; simp [dihedralMatrix, one_fin_two]
-      map_mul' := by
-        rintro (i | i) (j | j) <;> ext a b <;> fin_cases a <;> fin_cases b <;>
-          simp [dihedralMatrix, map_add_eq_mul, sub_eq_add_neg, mul_comm] }
-
-/-- `dihedralRep u hu` sends the rotation `r i` to `diag(uⁱ, u⁻ⁱ)`. -/
-theorem coe_dihedralRep_r (u : Kˣ) (hu : u ^ 7 = 1) (i : ZMod 7) :
-    (dihedralRep u hu (r i) : Matrix (Fin 2) (Fin 2) K) =
-      !![(zmodChar 7 hu i : K), 0; 0, (zmodChar 7 hu (-i) : K)] :=
-  (rfl)
-
-/-- `dihedralRep u hu` sends the reflection `sr i` to `(0, u⁻ⁱ; uⁱ, 0)`. -/
-theorem coe_dihedralRep_sr (u : Kˣ) (hu : u ^ 7 = 1) (i : ZMod 7) :
-    (dihedralRep u hu (sr i) : Matrix (Fin 2) (Fin 2) K) =
-      !![0, (zmodChar 7 hu (-i) : K); (zmodChar 7 hu i : K), 0] :=
-  (rfl)
-
 /-- For a unit `u` of order `7`, the prime `41` is good-dihedral for the dihedral
-representation `dihedralRep`, with inertia the rotation subgroup, characteristic `2` and
-conductor `41²`; the witnesses are `t = 7`, `a = 1`, the character
-`TauCeti.dihedralRotationChar : r i ↦ uⁱ` and `B = 1`. -/
+representation `AddChar.dihedralRep` of the character `i ↦ uⁱ` (`AddChar.zmodChar`), with
+inertia the rotation subgroup, characteristic `2` and conductor `41²`; the witnesses are
+`t = 7`, `a = 1`, the character `TauCeti.dihedralRotationChar : r i ↦ uⁱ` and `B = 1`. -/
 theorem isGoodDihedralAt_dihedralRep (u : Kˣ) (hu : orderOf u = 7) :
-    (dihedralRep u (hu ▸ pow_orderOf_eq_one u)).IsGoodDihedralAt
+    ((Units.coeHom K).compAddChar
+        (zmodChar 7 (hu ▸ pow_orderOf_eq_one u))).dihedralRep.IsGoodDihedralAt
       (fun _ ↦ (dihedralRotations 7).subtype) 2 (41 ^ 2) 41 := by
   have hu7 : u ^ 7 = 1 := hu ▸ pow_orderOf_eq_one u
   -- `ψ⁴¹ = ψ⁻¹` pointwise, since `41 ≡ -1 (mod 7)`.
@@ -93,8 +67,8 @@ theorem isGoodDihedralAt_dihedralRep (u : Kˣ) (hu : orderOf u = 7) :
     rw [pow_one, hψ, MulEquiv.orderOf_eq, orderOf_toMonoidHom_zmodChar, hu]
   · obtain ⟨i, rfl⟩ := mem_dihedralRotations_iff.mp hx
     rw [inv_one, one_mul, mul_one, diagonal_fin_two]
-    simp only [Subgroup.coe_subtype, coe_dihedralRep_r, dihedralRotationChar_r, zmodChar_apply,
-      hpow]
+    simp only [Subgroup.coe_subtype, coe_dihedralRep_r, MonoidHom.coe_compAddChar,
+      Function.comp_apply, Units.coeHom_apply, dihedralRotationChar_r, zmodChar_apply, hpow]
     simp
   · norm_num at hs2
     obtain rfl : s = 2 := le_antisymm hs2 hs.two_le

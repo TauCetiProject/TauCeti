@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.AdmissibleData
+public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Auxiliary.Level
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.GenusBudget
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.RamificationBudget
 
@@ -27,7 +27,7 @@ The local pairing requirement is from
 [short-proof]: https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/New/Determinant/AuxiliaryForms/DeepLevelVanishing.lean
 -/
 
-public section
+public noncomputable section
 
 open NumberField Real
 open scoped NNReal NumberField
@@ -45,14 +45,15 @@ theorem norm_piM_sq (D : AdmissibleData P vacuumBound x)
     IsCMField.coe_ringOfIntegersComplexConj, IsCMField.complexEmbedding_complexConj,
     Complex.norm_conj, norm_mul, Complex.norm_natCast, pow_two] using h
 
-/-- The conjugate of the stored witness generates the auxiliary level after extension to the
-host. Its `b`-th power has absolute value at least `b^(10b)` at each complex embedding. -/
+/-- The deep level element is the `b`-th power of the auxiliary level factor in the host. -/
+def deepLevelGenerator (D : AdmissibleData P vacuumBound x) : 𝓞 (P.hostField (22 * D.e)) :=
+  D.auxiliaryLevelFactor ^ D.b
+
+/-- The deep level generator has absolute value at least `b^(10b)` at every complex embedding. -/
 theorem pow_le_norm_deepLevelGenerator (D : AdmissibleData P vacuumBound x)
     (σ : P.hostField (22 * D.e) →+* ℂ) :
-    let E := P.hostField (22 * D.e)
-    (D.b : ℝ) ^ (10 * D.b) ≤ ‖σ ((algebraMap P.baseField E
-      (IsCMField.complexConj P.baseField (D.πM : P.baseField))) ^ D.b)‖ := by
-  intro E
+    (D.b : ℝ) ^ (10 * D.b) ≤ ‖σ (D.deepLevelGenerator : P.hostField (22 * D.e))‖ := by
+  let E := P.hostField (22 * D.e)
   let τ := σ.comp (algebraMap P.baseField E)
   have h₀ : (D.b : ℝ) ^ 10 ≤ D.p₀ := by exact_mod_cast D.p₀_mem.1
   have h₁ : (D.b : ℝ) ^ 10 ≤ D.p₁ := by exact_mod_cast D.p₁_mem.1
@@ -62,18 +63,30 @@ theorem pow_le_norm_deepLevelGenerator (D : AdmissibleData P vacuumBound x)
     exact mul_le_mul h₀ h₁ (by positivity) (by positivity)
   have hτ : τ (IsCMField.complexConj P.baseField (D.πM : P.baseField)) =
       star (τ (D.πM : P.baseField)) := IsCMField.complexEmbedding_complexConj P.baseField τ _
-  rw [map_pow, norm_pow, pow_mul, ← RingHom.comp_apply, hτ, norm_star]
+  rw [deepLevelGenerator, RingOfIntegers.coe_eq_algebraMap, map_pow, map_pow, norm_pow, pow_mul]
+  have hcoe : (D.auxiliaryLevelFactor : E) = algebraMap P.baseField E
+      (IsCMField.complexConj P.baseField (D.πM : P.baseField)) := by
+    rw [D.auxiliaryLevelFactor_def]
+    change algebraMap (𝓞 E) E (algebraMap (𝓞 P.baseField) (𝓞 E)
+      (IsCMField.ringOfIntegersComplexConj P.baseField D.πM)) = _
+    rw [← IsScalarTower.algebraMap_apply (𝓞 P.baseField) (𝓞 E) E,
+      IsScalarTower.algebraMap_apply (𝓞 P.baseField) P.baseField E,
+      ← RingOfIntegers.coe_eq_algebraMap, IsCMField.coe_ringOfIntegersComplexConj]
+  rw [← RingOfIntegers.coe_eq_algebraMap, hcoe]
+  change ((D.b : ℝ) ^ 10) ^ D.b ≤
+    ‖τ (IsCMField.complexConj P.baseField (D.πM : P.baseField))‖ ^ D.b
+  rw [hτ, norm_star]
   gcongr
 
 -- A common lower bound for absorbing the fixed numerical constants below.
 private theorem cutoff_ge_4096 (D : AdmissibleData P vacuumBound x) : (4096 : ℝ) ≤ x :=
-  (by norm_num : (4096 : ℝ) ≤ (10 ^ 12) ^ 4).trans D.cutoff_large
+  (by norm_num : (4096 : ℝ) ≤ (10 ^ 12) ^ 4).trans D.ten_pow_twelve_pow_four_le_cutoff
 
 -- Use one spare power of `x` to absorb the leading coefficient in the rank bound.
 private theorem targetRank_add_one_le (D : AdmissibleData P vacuumBound x) :
     ((3 : ℝ) ^ D.e' + 1) ≤ (x : ℝ) ^ 6 := by
   have hr : (3 : ℝ) ^ D.e' ≤ 3 * (x : ℝ) ^ 5 := by exact_mod_cast D.rank_mem.2
-  have hx : (1 : ℝ) ≤ x := (by norm_num : (1 : ℝ) ≤ 4096).trans D.cutoff_ge_4096
+  have hx : (1 : ℝ) ≤ x := by exact_mod_cast D.x_pos
   have hx₅ : (1 : ℝ) ≤ (x : ℝ) ^ 5 := one_le_pow₀ hx
   calc
     _ ≤ 4 * (x : ℝ) ^ 5 := by linarith
@@ -93,7 +106,7 @@ theorem detection_decay_exponent_bounds (D : AdmissibleData P vacuumBound x) :
       500 * (n + 1) ^ 3 + 4 * A ≤ n ^ 8 := by
   intro n f A
   have hx := D.cutoff_ge_4096
-  have hx₁ : (1 : ℝ) ≤ x := (by norm_num : (1 : ℝ) ≤ 4096).trans hx
+  have hx₁ : (1 : ℝ) ≤ x := by exact_mod_cast D.x_pos
   have hx₁₈ : (1 : ℝ) ≤ (x : ℝ) ^ 18 := one_le_pow₀ hx₁
   have hr : n + 1 ≤ (x : ℝ) ^ 6 := D.targetRank_add_one_le
   have hg : (x : ℝ) ^ 5 ≤ (3 : ℝ) ^ D.e' := by exact_mod_cast D.rank_mem.1
@@ -141,20 +154,15 @@ theorem detection_threshold_pow_le_norm_deepLevelGenerator (D : AdmissibleData P
     let n := (3 : ℝ) ^ D.e'
     let f := (Fintype.card (InfinitePlace E) : ℝ)
     (((β : ℝ) ^ (20 * (x : ℝ) ^ 20 * (f + 1))) ^ (3 * n + 2)) ≤
-      ‖σ ((algebraMap P.baseField E
-        (IsCMField.complexConj P.baseField (D.πM : P.baseField))) ^ D.b)‖ := by
+      ‖σ (D.deepLevelGenerator : E)‖ := by
   intro E n f
   have hx := D.cutoff_ge_4096
-  have hx₁ : (1 : ℝ) ≤ x := (by norm_num : (1 : ℝ) ≤ 4096).trans hx
+  have hx₁ : (1 : ℝ) ≤ x := by exact_mod_cast D.x_pos
   have hf : f + 1 ≤ 2 * (x : ℝ) ^ 12 := by
     linarith [D.host_place_count_le, (one_le_pow₀ hx₁ : 1 ≤ (x : ℝ) ^ 12)]
   have hn : 3 * n + 2 ≤ 3 * (x : ℝ) ^ 6 := by linarith [D.targetRank_add_one_le]
   have hxb : (x : ℝ) ^ 40 ≤ D.b := by
-    exact_mod_cast (calc
-      x ^ 40 ≤ x ^ (10 ^ 6) := pow_le_pow_right₀ D.x_pos (by decide)
-      _ ≤ D.x₁ := D.pow_x_le_x₁
-      _ ≤ D.x₁ ^ (10 ^ 6) := Nat.le_self_pow (by decide) _
-      _ ≤ D.b := D.pow_x₁_le_b)
+    exact_mod_cast D.pow_x_le_b (by decide : 40 ≤ 10 ^ 6)
   have hexp : (x : ℝ) * (20 * (x : ℝ) ^ 20 * (f + 1)) * (3 * n + 2) ≤ 10 * D.b := calc
     _ ≤ x * (20 * (x : ℝ) ^ 20 * (2 * (x : ℝ) ^ 12)) * (3 * (x : ℝ) ^ 6) := by gcongr
     _ = 120 * (x : ℝ) ^ 39 := by ring
@@ -179,14 +187,11 @@ theorem detection_pairing_gap_le (D : AdmissibleData P vacuumBound x) :
     500 * (n + 1) ^ 3 + 10 ^ 30 * ((2 * n + 1) ^ 2 * log ((D.b : ℝ) ^ x)) ^ 3 ≤ n ^ 8 := by
   intro n
   have hx := D.cutoff_ge_4096
-  have hx₁ : (1 : ℝ) ≤ x := (by norm_num : (1 : ℝ) ≤ 4096).trans hx
+  have hx₁ : (1 : ℝ) ≤ x := by exact_mod_cast D.x_pos
   have hx₅ : (1 : ℝ) ≤ (x : ℝ) ^ 5 := one_le_pow₀ hx₁
   have hg : (x : ℝ) ^ 5 ≤ (3 : ℝ) ^ D.e' := by exact_mod_cast D.rank_mem.1
   have hr : (3 : ℝ) ^ D.e' ≤ 3 * (x : ℝ) ^ 5 := by exact_mod_cast D.rank_mem.2
-  have hlog : log (D.b : ℝ) ≤ x := calc
-    _ = log (D.b : ℝ) ^ 1 := (pow_one _).symm
-    _ ≤ log (D.b : ℝ) ^ 100 := pow_le_pow_right₀ (by linarith [D.sixty_four_le_log_b]) (by decide)
-    _ ≤ _ := D.log_b_pow_le
+  have hlog := D.log_b_le_cutoff
   have hsize : (2 * n + 1) ^ 2 * log ((D.b : ℝ) ^ x) ≤ 49 * (x : ℝ) ^ 12 := calc
     _ ≤ (7 * (x : ℝ) ^ 5) ^ 2 * ((x : ℝ) * x) := by
       rw [log_pow]
@@ -201,7 +206,8 @@ theorem detection_pairing_gap_le (D : AdmissibleData P vacuumBound x) :
     _ = (10 ^ 30 * 49 ^ 3) * (x : ℝ) ^ 36 := by ring
     _ ≤ (x : ℝ) * (x : ℝ) ^ 36 := by
       gcongr
-      exact (by norm_num : (10 ^ 30 * 49 ^ 3 : ℝ) ≤ (10 ^ 12) ^ 4).trans D.cutoff_large
+      exact (by norm_num : (10 ^ 30 * 49 ^ 3 : ℝ) ≤ (10 ^ 12) ^ 4).trans
+        D.ten_pow_twelve_pow_four_le_cutoff
     _ = _ := (pow_succ' _ 36).symm
   have hsep : 500 * (n + 1) ^ 3 ≤ (x : ℝ) ^ 37 := calc
     _ ≤ 500 * ((x : ℝ) ^ 6) ^ 3 := by gcongr; exact D.targetRank_add_one_le

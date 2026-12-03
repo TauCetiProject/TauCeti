@@ -41,14 +41,16 @@ with the sphere of that radius about zero, respectively about `a`, in a seminorm
 space. Two points on a sphere of nonzero radius
 centered at zero lie on the same line exactly when they are equal or antipodal.
 
-The normalization lemmas compute the norm of `R⁻¹ • z` when `R ≥ 0` and characterize the unit
-norm conditions for `R⁻¹ • z` when `R > 0`.
+The normalization lemmas compute the norm of `R⁻¹ • z` when `R ≥ 0`, and for `R > 0` they
+characterize the unit norm conditions for `R⁻¹ • z` and transport bounds `‖z‖ ≤ R * r` and
+`R * r ≤ ‖z‖` to `‖R⁻¹ • z‖ ≤ r` and `r ≤ ‖R⁻¹ • z‖` (`TauCeti.norm_inv_smul_le_iff`,
+`TauCeti.le_norm_inv_smul_iff`).
 They need only a norm homogeneous under real scalar multiplication; no additive structure
 or metric on the vector type is required.
 
 For `0 < ε`, the rescaling `z ↦ ε⁻¹ • (z - y)` pulls `closedBall 0 R` back to
 `closedBall y (ε * R)` (`TauCeti.inv_smul_sub_mem_closedBall_zero_iff`), so composing it with a
-function supported in the closed unit ball gives a function supported in `closedBall y ε`
+function supported in `closedBall 0 R` gives a function supported in `closedBall y (ε * R)`
 (`TauCeti.tsupport_comp_inv_smul_sub_subset_closedBall`). It likewise pulls `ball 0 R` back to
 `ball y (ε * R)` (`TauCeti.preimage_inv_smul_sub_ball_zero`).
 
@@ -277,6 +279,18 @@ theorem norm_inv_smul_eq_one_iff {z : E} {R : ℝ} (hR : 0 < R) :
 theorem norm_inv_smul_of_nonneg {z : E} {R : ℝ} (hR : 0 ≤ R) : ‖R⁻¹ • z‖ = ‖z‖ / R := by
   rw [norm_smul, norm_inv, Real.norm_of_nonneg hR, inv_mul_eq_div]
 
+/-- Rescaling by the inverse of a positive real `R` turns an upper bound `‖z‖ ≤ R * r` into
+`‖R⁻¹ • z‖ ≤ r`. -/
+theorem norm_inv_smul_le_iff {z : E} {R r : ℝ} (hR : 0 < R) :
+    ‖R⁻¹ • z‖ ≤ r ↔ ‖z‖ ≤ R * r := by
+  rw [norm_inv_smul_of_nonneg hR.le, div_le_iff₀ hR, mul_comm]
+
+/-- Rescaling by the inverse of a positive real `R` turns a lower bound `R * r ≤ ‖z‖` into
+`r ≤ ‖R⁻¹ • z‖`. -/
+theorem le_norm_inv_smul_iff {z : E} {R r : ℝ} (hR : 0 < R) :
+    r ≤ ‖R⁻¹ • z‖ ↔ R * r ≤ ‖z‖ := by
+  rw [norm_inv_smul_of_nonneg hR.le, le_div_iff₀ hR, mul_comm]
+
 end Normalization
 
 section Rescaling
@@ -297,14 +311,13 @@ theorem preimage_inv_smul_sub_ball_zero {ε : ℝ} (hε : 0 < ε) (y : E) (R : �
   ext z
   simp [norm_smul, abs_of_pos hε, dist_eq_norm, inv_mul_lt_iff₀ hε]
 
-/-- Rescaling a function supported in the closed unit ball to `z ↦ χ (ε⁻¹ • (z - y))` gives a
-function supported in `closedBall y ε`. -/
-theorem tsupport_comp_inv_smul_sub_subset_closedBall {α : Type*} [Zero α] {χ : E → α}
-    (hχs : tsupport χ ⊆ closedBall 0 1) {ε : ℝ} (hε : 0 < ε) (y : E) :
-    tsupport (fun z ↦ χ (ε⁻¹ • (z - y))) ⊆ closedBall y ε := by
-  intro z hz
-  have h := hχs (tsupport_comp_subset_preimage χ (f := fun z ↦ ε⁻¹ • (z - y)) (by fun_prop) hz)
-  rwa [inv_smul_sub_mem_closedBall_zero_iff hε, mul_one] at h
+/-- Rescaling a function supported in `closedBall 0 r` to `z ↦ χ (ε⁻¹ • (z - y))` gives a
+function supported in `closedBall y (ε * r)`. -/
+theorem tsupport_comp_inv_smul_sub_subset_closedBall {α : Type*} [Zero α] {χ : E → α} {r : ℝ}
+    (hχs : tsupport χ ⊆ closedBall 0 r) {ε : ℝ} (hε : 0 < ε) (y : E) :
+    tsupport (fun z ↦ χ (ε⁻¹ • (z - y))) ⊆ closedBall y (ε * r) := fun z hz ↦
+  (inv_smul_sub_mem_closedBall_zero_iff hε).1
+    (hχs (tsupport_comp_subset_preimage χ (f := fun z ↦ ε⁻¹ • (z - y)) (by fun_prop) hz))
 
 end Rescaling
 

@@ -38,7 +38,7 @@ theorem inner_alternatingFormEquiv_symm_neg_extDeriv {b' : V → V [⋀^Fin 1]�
     (hb' : DifferentiableAt ℝ b' y) (u v : V) :
     ⟪(alternatingFormEquiv V 2).symm (-extDeriv b' y), ιMulti ℝ 2 ![u, v]⟫ =
       fderiv ℝ (fun y' ↦ b' y' (fun _ ↦ u)) y v - fderiv ℝ (fun y' ↦ b' y' (fun _ ↦ v)) y u := by
-  rw [inner_alternatingFormEquiv_symm_ιMulti, ContinuousAlternatingMap.neg_apply,
+  rw [inner_alternatingFormEquiv_symm_ιMulti, neg_apply,
     extDeriv_apply_pair_of_differentiableAt hb']
   ring
 

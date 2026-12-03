@@ -14,6 +14,7 @@ public import Mathlib.MeasureTheory.Measure.Typeclasses.NullSingletonClass
 public import Mathlib.MeasureTheory.Measure.Typeclasses.SFinite
 public import Mathlib.Order.Filter.CountableSeparatingOn
 
+import TauCeti.MeasureTheory.MeasurableSpace.CountablyGenerated
 import TauCeti.MeasureTheory.Measure.ZeroOne
 
 /-!
@@ -61,7 +62,10 @@ atom while vanishing on every singleton.
 * `MeasureTheory.Measure.not_isAtom_of_nullSingletonClass_of_measure_ne_top`,
   `MeasureTheory.Measure.not_isAtom_of_nullSingletonClass` — a measure on a countably separated
   space with zero mass on every singleton has no finite-mass atoms, and in particular no atoms on
-  which the measure is σ-finite.
+  which the measure is σ-finite;
+* `TauCeti.exists_countable_subset_biUnion_of_le_generateFrom` — if pairwise disjoint
+  sets of positive measure, such as atoms, cover the space and generate its σ-algebra, then every
+  set of finite measure lies in the union of countably many of them.
 -/
 
 public section
@@ -283,6 +287,45 @@ theorem not_isAtom_of_nullSingletonClass [CountablySeparated X] [NullSingletonCl
   not_isAtom_of_nullSingletonClass_of_measure_ne_top hs.measure_ne_top hs
 
 end MeasureTheory.Measure
+
+namespace TauCeti
+
+open Measure
+
+variable {X : Type*} [MeasurableSpace X] {μ : Measure X}
+
+open Function in
+/-- **Atom partitions generating the σ-algebra.** Let pairwise disjoint measurable sets `Aᵢ` of
+positive measure cover `X` and generate its σ-algebra. Then every set of finite measure lies in the
+union of countably many of the `Aᵢ`, even if there are uncountably many of them: each set of the
+generated σ-algebra or its complement lies in countably many `Aᵢ`
+(`MeasurableSet.exists_countable_subset_biUnion_or_compl_subset_biUnion`), and a set of finite
+measure contains only countably many of the `Aᵢ`. -/
+theorem exists_countable_subset_biUnion_of_le_generateFrom {ι : Type*} {A : ι → Set X}
+    (hA : ∀ i, MeasurableSet (A i)) (hA0 : ∀ i, μ (A i) ≠ 0) (hd : Pairwise (Disjoint on A))
+    (hcov : ⋃ i, A i = univ) (hgen : ‹MeasurableSpace X› ≤ MeasurableSpace.generateFrom (range A))
+    {s : Set X} (hs : MeasurableSet s) (hμs : μ s ≠ ∞) :
+    ∃ J : Set ι, J.Countable ∧ s ⊆ ⋃ i ∈ J, A i := by
+  obtain h | ⟨J, hJ, hJs⟩ :=
+    (hgen s hs).exists_countable_subset_biUnion_or_compl_subset_biUnion
+  · exact h
+  -- Only countably many `Aᵢ` meet `s` in positive measure; every `Aᵢ` with `i ∉ J` lies in `s`.
+  have hK := countable_meas_pos_of_disjoint_of_meas_iUnion_ne_top μ (fun i ↦ (hA i).inter hs)
+    (fun i j hij ↦ (hd hij).mono inter_subset_left inter_subset_left)
+    (ne_top_of_le_ne_top hμs (measure_mono (iUnion_subset fun i ↦ inter_subset_right)))
+  refine ⟨J ∪ {i | 0 < μ (A i ∩ s)}, hJ.union hK, fun x _ ↦ ?_⟩
+  obtain ⟨i, hi⟩ := mem_iUnion.1 (hcov.symm ▸ mem_univ x : x ∈ ⋃ i, A i)
+  refine mem_biUnion ?_ hi
+  by_cases hiJ : i ∈ J
+  · exact .inl hiJ
+  have hAs : A i ⊆ s := fun y hy ↦ by_contra fun hys ↦ by
+    obtain ⟨j, hj, hyj⟩ := mem_iUnion₂.1 (hJs hys)
+    exact disjoint_left.1 (hd (by rintro rfl; exact hiJ hj)) hy hyj
+  refine .inr ?_
+  rw [mem_ofPred_eq, inter_eq_left.2 hAs]
+  exact pos_iff_ne_zero.2 (hA0 i)
+
+end TauCeti
 
 namespace MeasureTheory
 

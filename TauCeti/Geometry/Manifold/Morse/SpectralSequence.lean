@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.SpectralSequence.Degeneration
-public import TauCeti.AlgebraicTopology.Singular.FilteredSpace.Basic
+public import TauCeti.AlgebraicTopology.Singular.FilteredSpace.Homological
 public import TauCeti.Geometry.Manifold.Morse.Cell.Homology
 import TauCeti.Geometry.Manifold.Morse.Generic.Inequalities
 
@@ -45,7 +45,12 @@ For a Morse function the first page is then free on the critical points
 the `q`th band, by Milnor's cell attachment theorem in homology
 (`TauCeti.IsMorse.nonempty_singularHomology_sublevelPair_iso_sigma`). In particular it vanishes when
 the band has no critical point of index `n`, and over a division ring its dimension is the number
-of these critical points times the dimension of the coefficients. For a Morse–Bott function the
+of these critical points times the dimension of the coefficients. In the homological indexing
+(`TauCeti.filteredSpaceHomologicalSpectralSequence`), the object `E¹_{p,q}` is free on the critical
+points of index `p + q` in the band `f⁻¹[a (p - 1), a p]`
+(`TauCeti.IsMorse.nonempty_filteredSpaceHomologicalSpectralSequence_page_one_X_iso_sigma`): the
+first index is the position of the band in the filtration, and the Morse index is the total
+degree. For a Morse–Bott function the
 object at `(p, q)` is instead the relative homology of the lower sublevel with the negative disc
 bundles of the critical submanifolds in the band attached, by Bott's theorem
 (`TauCeti.Geometry.Manifold.Morse.Bott.SpectralSequence`).
@@ -62,7 +67,11 @@ a critical-band filtration within the regular interval containing it does not ch
 sequence. A homeomorphism `σ : M ≃ₜ M'` carries the sublevels of `f' ∘ σ` to those of `f'`, so it
 induces an isomorphism between their spectral sequences
 (`TauCeti.filteredSpaceSpectralSequenceSublevelCompIso`). A diffeomorphism moreover carries every
-critical-band cut of `f'` to one of `f' ∘ σ` (`TauCeti.IsCriticalBandCut.comp_diffeomorph`).
+critical-band cut of `f'` to one of `f' ∘ σ` (`TauCeti.IsCriticalBandCut.comp_diffeomorph`). On the
+first page, read through the critical parts `Hₙ({f ≤ t}, {f ≤ s})` of the bands
+(`TauCeti.filteredSpaceSpectralSequenceFirstPageXIsoOfCollars`), the morphism induced by a
+continuous map `g` with `f' ∘ g ≤ f` is the map induced by `g` on these sublevel pairs
+(`TauCeti.filteredSpaceSpectralSequenceFirstPageXIsoOfCollars_hom_naturality`).
 
 On a compact manifold the filtration of a cut starting below and ending above all values of `f` is
 finite, from `∅` to `M`, so the spectral sequence converges to the singular homology of `M`: with
@@ -96,8 +105,13 @@ which records only the dimensions.
   give isomorphic spectral sequences.
 * `TauCeti.filteredSpaceSpectralSequenceSublevelCompIso`: a homeomorphism identifies the spectral
   sequences of the sublevel filtrations of `f' ∘ σ` and `f'`.
+* `TauCeti.filteredSpaceSpectralSequenceFirstPageXIsoOfCollars_hom_naturality`: on the first page
+  the morphism induced by a map `g` with `f' ∘ g ≤ f` is the map of the critical parts of the bands.
 * `TauCeti.IsMorse.nonempty_filteredSpaceSpectralSequence_page_two_X_iso_sigma`: the first page is
   free on the critical points of the band.
+* `TauCeti.IsMorse.nonempty_filteredSpaceHomologicalSpectralSequence_page_one_X_iso_sigma`: the
+  same in the homological indexing, with `E¹_{p,q}` free on the critical points of index `p + q`
+  in the `p`th band.
 * `TauCeti.IsMorse.isZero_filteredSpaceSpectralSequence_page_two_X`: it vanishes in a total degree
   in which the band has no critical point.
 * `TauCeti.IsMorse.finrank_filteredSpaceSpectralSequence_page_two_X`: its dimension over a
@@ -345,7 +359,7 @@ lemma filteredSpaceSpectralSequenceSublevelCompIso_hom (σ : M ≃ₜ M') (ha : 
     (filteredSpaceSpectralSequenceSublevelCompIso R (f' := f') σ ha).hom =
       filteredSpaceSpectralSequenceMap (Y := TopCat.of M) (Y' := TopCat.of M') R
         ((sublevel_mono (f' ∘ σ)).comp ha) ((sublevel_mono f').comp ha)
-        (TopCat.ofHom (σ : C(M, M'))) fun _ _ hx ↦ by simpa using hx :=
+        (TopCat.ofHom σ.toContinuousMap) fun _ _ hx ↦ by simpa using hx :=
   (filteredSpaceSpectralSequenceIso_hom ..).trans (by simp only [TopCat.isoOfHomeo_hom])
 
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I ∞ M] [T2Space M] in
@@ -356,10 +370,61 @@ lemma filteredSpaceSpectralSequenceSublevelCompIso_inv (σ : M ≃ₜ M') (ha : 
     (filteredSpaceSpectralSequenceSublevelCompIso R (f' := f') σ ha).inv =
       filteredSpaceSpectralSequenceMap (Y := TopCat.of M') (Y' := TopCat.of M) R
         ((sublevel_mono f').comp ha) ((sublevel_mono (f' ∘ σ)).comp ha)
-        (TopCat.ofHom (σ.symm : C(M', M))) fun _ _ hy ↦ by simpa using hy :=
+        (TopCat.ofHom σ.symm.toContinuousMap) fun _ _ hy ↦ by simpa using hy :=
   (filteredSpaceSpectralSequenceIso_inv ..).trans (by simp only [TopCat.isoOfHomeo_inv])
 
 end Homeomorph
+
+section Naturality
+
+variable {E' H' : Type*} {M' : Type u} [NormedAddCommGroup E'] [NormedSpace ℝ E']
+  [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'} [TopologicalSpace M'] [ChartedSpace H' M']
+  [FiniteDimensional ℝ E'] [I'.Boundaryless] [IsManifold I' ∞ M'] [T2Space M'] {f' : M' → ℝ}
+
+/-- **The first page sees the critical part of a band naturally.** Let `g : M → M'` be a
+continuous map which does not raise values, `f' ∘ g ≤ f`, for instance a homeomorphism with
+`f = f' ∘ g`, so that it carries the filtration `q ↦ {f ≤ a q}` into `q ↦ {f' ≤ a q}`. Let the
+bands `f⁻¹[a q, a (q + 1)]` and `f'⁻¹[a q, a (q + 1)]` satisfy the hypotheses of
+`TauCeti.filteredSpaceSpectralSequenceFirstPageXIsoOfCollars` for the same `s ≤ t`. Then under
+these identifications of the objects at `(p, q)` on the first pages with
+`Hₙ({f ≤ t}, {f ≤ s})` and `Hₙ({f' ≤ t}, {f' ≤ s})`, the morphism of spectral sequences induced by
+`g` is the map induced by `g` on the sublevel pairs (`TauCeti.sublevelPairMap`). With
+`TauCeti.filteredSpaceSpectralSequenceSublevelCompIso_hom` this applies to the isomorphism of
+spectral sequences induced by a homeomorphism. -/
+@[reassoc]
+theorem filteredSpaceSpectralSequenceFirstPageXIsoOfCollars_hom_naturality
+    (hf : ContMDiff I 𝓘(ℝ) ∞ f) (hf' : ContMDiff I' 𝓘(ℝ) ∞ f') (g : C(M, M'))
+    (hg : ∀ x, f' (g x) ≤ f x) (ha : Monotone a) (pq : ℤ × ℤ) (n : ℕ) (hn : pq.1 + pq.2 = -n)
+    (hcompact : IsCompact (f ⁻¹' Icc (a pq.2) (a (pq.2 + 1))))
+    (hcompact' : IsCompact (f' ⁻¹' Icc (a pq.2) (a (pq.2 + 1)))) {s t : ℝ} (hs : a pq.2 ≤ s)
+    (hst : s ≤ t) (ht : t ≤ a (pq.2 + 1))
+    (hcrit : ∀ x ∈ criticalPoints I f, f x ∈ Icc (a pq.2) (a (pq.2 + 1)) → f x ∈ Ioo s t)
+    (hcrit' : ∀ x ∈ criticalPoints I' f', f' x ∈ Icc (a pq.2) (a (pq.2 + 1)) → f' x ∈ Ioo s t) :
+    -- `show` keeps the type of the second argument the `MapsTo` that
+    -- `filteredSpaceSpectralSequenceMap` expects, rather than its unfolded form, so that its
+    -- first-page naturality lemma can rewrite this term.
+    ((filteredSpaceSpectralSequenceMap (Y := TopCat.of M) (Y' := TopCat.of M') R
+        ((sublevel_mono f).comp ha) ((sublevel_mono f').comp ha) (TopCat.ofHom g)
+        fun _ ↦ show MapsTo _ _ _ from fun x hx ↦ (hg x).trans hx).hom 2 le_rfl).f pq ≫
+      (filteredSpaceSpectralSequenceFirstPageXIsoOfCollars R hf' ha pq n hn hcompact' hs hst ht
+        hcrit').hom =
+    (filteredSpaceSpectralSequenceFirstPageXIsoOfCollars R hf ha pq n hn hcompact hs hst ht
+        hcrit).hom ≫ TopPair.singularHomologyMap (sublevelPairMap g hg hst) R n := by
+  -- The map of steps of the filtrations is the map of sublevel pairs induced by `g`; `show` again
+  -- keeps the `MapsTo` form of the statement.
+  have hstep : filteredSpaceStepMap (Y := TopCat.of M) (Y' := TopCat.of M')
+      ((sublevel_mono f).comp ha) ((sublevel_mono f').comp ha) (TopCat.ofHom g)
+      (fun _ ↦ show MapsTo _ _ _ from fun x hx ↦ (hg x).trans hx) (by lia : pq.2 ≤ pq.2 + 1) =
+        sublevelPairMap g hg (ha (by lia : pq.2 ≤ pq.2 + 1)) := by
+    refine TopPair.hom_ext_of_fst _ ?_
+    ext x
+    apply Subtype.ext
+    simp
+  simp only [filteredSpaceSpectralSequenceFirstPageXIsoOfCollars, Iso.trans_hom]
+  rw [filteredSpaceSpectralSequenceFirstPageXIso_hom_naturality_assoc, hstep, Category.assoc,
+    singularHomologySublevelPairIsoOfCollars_hom_naturality g hg hf hf']
+
+end Naturality
 
 /-- **The first page of the spectral sequence of a critical-band filtration is free on the
 critical points.** Let `f` be a Morse function and `a : ℤ → ℝ` monotone, and let the band
@@ -386,6 +451,29 @@ theorem IsMorse.nonempty_filteredSpaceSpectralSequence_page_two_X_iso_sigma (hf 
       fun _ ↦ Iff.rfl
   exact ⟨filteredSpaceSpectralSequenceFirstPageXIso R ((sublevel_mono f).comp ha) pq pq.2
     (pq.2 + 1) rfl rfl _ rfl n hn ≪≫ e ≪≫ Sigma.whiskerEquiv σ fun _ ↦ Iso.refl R⟩
+
+/-- **The homological first page of a critical-band filtration is free on the critical
+points.** Let `f` be a Morse function and `a : ℤ → ℝ` monotone, and let the band
+`f⁻¹[a (p - 1), a p]` be a critical band: compact with at most one critical value, lying strictly
+between `a (p - 1)` and `a p`. Then in the homological spectral sequence of the filtration
+`p ↦ {f ≤ a p}` (`TauCeti.filteredSpaceHomologicalSpectralSequence`), the object `E¹_{p,q}` is the
+coproduct of one copy of `R` for each critical point of index `p + q` with value in
+`(a (p - 1), a p]`. So the first index `p` is the position of the band in the filtration, not the
+index of the critical points, which is the total degree. -/
+theorem IsMorse.nonempty_filteredSpaceHomologicalSpectralSequence_page_one_X_iso_sigma
+    (hf : IsMorse I f) (ha : Monotone a) {p : ℤ} (hband : IsCriticalBand I f (a (p - 1)) (a p))
+    (q : ℤ) (n : ℕ) (hn : p + q = n) :
+    Nonempty (((filteredSpaceHomologicalSpectralSequence (Y := TopCat.of M) R
+        ((sublevel_mono f).comp ha)).page 1).X (p, q) ≅
+      ∐ fun _ : {x : ↥(criticalPoints I f ∩ f ⁻¹' Ioc (a (p - 1)) (a p)) //
+        manifoldMorseIndex I f x = n} ↦ R) := by
+  -- `E¹_{p,q}` is the object at `(1 - 2p - q, p - 1)` on the first page of
+  -- `TauCeti.filteredSpaceSpectralSequence`.
+  obtain ⟨e⟩ := hf.nonempty_filteredSpaceSpectralSequence_page_two_X_iso_sigma R ha (q := p - 1)
+    (by rwa [sub_add_cancel]) (1 - 2 * p - q, p - 1) rfl n (by dsimp; lia)
+  rw [sub_add_cancel] at e
+  exact ⟨CochainComplex.homologicalFiltrationSpectralSequencePageXIso _ _ 1 2 le_rfl rfl p q _ _ rfl
+    rfl ≪≫ e⟩
 
 /-- **Vanishing on the first page.** Under the hypotheses of
 `TauCeti.IsMorse.nonempty_filteredSpaceSpectralSequence_page_two_X_iso_sigma`, if no critical point

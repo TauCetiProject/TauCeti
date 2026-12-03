@@ -20,6 +20,7 @@ estimate known at integer orders is interpolated to the real order `a`.
 * `Int.natAbs_floor_le_natCeil_abs`: `|⌊a⌋| ≤ ⌈|a|⌉₊`.
 * `Int.natAbs_floor_add_one_le_natCeil_abs`: `|⌊a⌋ + 1| ≤ ⌈|a|⌉₊` when `Int.fract a ≠ 0`.
 * `Int.abs_floor_sub_floor_sub_lt`: `|(⌊b⌋ - ⌊a⌋) - (b - a)| < 1`, for any `a` and `b`.
+* `Int.abs_floor_sub_floor_le_one`: `|⌊b⌋ - ⌊a⌋| ≤ 1` when `|b - a| ≤ 1`.
 -/
 
 public section
@@ -59,5 +60,16 @@ theorem abs_floor_sub_floor_sub_lt (a b : R) : |((⌊b⌋ - ⌊a⌋ : ℤ) : R) 
   rw [h]
   exact abs_sub_lt_of_nonneg_of_lt (fract_nonneg a) (fract_lt_one a) (fract_nonneg b)
     (fract_lt_one b)
+
+/-- Points at distance at most one have floors at distance at most one. -/
+theorem abs_floor_sub_floor_le_one {a b : R} (h : |b - a| ≤ 1) : |⌊b⌋ - ⌊a⌋| ≤ 1 := by
+  obtain ⟨h₁, h₂⟩ := abs_sub_le_iff.1 h
+  have hlo : ⌊a⌋ - 1 ≤ ⌊b⌋ := by
+    rw [← floor_sub_one]
+    exact floor_mono (sub_le_comm.1 h₂)
+  have hhi : ⌊b⌋ ≤ ⌊a⌋ + 1 := by
+    rw [← floor_add_one]
+    exact floor_mono (sub_le_iff_le_add'.1 h₁)
+  exact abs_le.2 ⟨by omega, by omega⟩
 
 end Int

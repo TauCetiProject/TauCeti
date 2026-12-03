@@ -71,6 +71,13 @@ potential at `x`. Equivariant operations on the model therefore pass to the indu
   the induced covariant derivative is `𝕜`-linear, `∇(c • σ) = c • ∇σ`
   (`TauCeti.AssociatedBundle.covariantDerivative_const_smul`), because so are the charts and the
   infinitesimal action (`TauCeti.fundamentalLinearMap_apply_smul`).
+* For a vector `v` of `F` fixed by `G`, the section `b ↦ [p, v]` of `P ×_G F`
+  (`TauCeti.AssociatedBundle.fixedPointSection`) is parallel,
+  `∇[p, v] = 0` (`TauCeti.AssociatedBundle.covariantDerivative_fixedPointSection`): in the chart its
+  coordinate is constant, and the Lie algebra acts trivially on `v`
+  (`TauCeti.fundamentalVectorField_eq_zero_of_forall_smul_eq`). Through the
+  Leibniz rule above, multiplication by such a section commutes with the induced connection
+  (`TauCeti.AssociatedBundle.covariantDerivative_bilinearMap_fixedPointSection`).
 
 None of these uses that `A` is a connection form: they hold for the covariant derivative induced
 by any one-form with values in the Lie algebra.
@@ -91,6 +98,10 @@ by any one-form with values in the Lie algebra.
   Clifford compatible with an equivariant multiplication.
 * `TauCeti.AssociatedBundle.covariantDerivative_const_smul`: the induced connection is linear over
   the scalars of the representation.
+* `TauCeti.AssociatedBundle.covariantDerivative_fixedPointSection`: the sections of fixed vectors
+  are parallel.
+* `TauCeti.AssociatedBundle.covariantDerivative_bilinearMap_fixedPointSection`: multiplication by
+  the section of a fixed vector commutes with the induced connection.
 
 ## References
 
@@ -386,6 +397,26 @@ theorem covariantDerivative_const_smul {𝕜 : Type*} [NontriviallyNormedField �
   rw [fundamentalLinearMap_apply_smul, ← smul_add, e.symmL_apply hxV,
     e.symmL_apply hxV, ← e.symmₗ_apply (R := 𝕜) hxV, ← e.symmₗ_apply (R := 𝕜) hxV, map_smul]
 
+/-! ### Parallel sections of fixed vectors -/
+
+/-- **Fixed vectors give parallel sections.** For a vector `v` of `F` fixed by `G`, the section
+`b ↦ [p, v]` of `P ×_G F` (`TauCeti.AssociatedBundle.fixedPointSection`) is parallel for the
+covariant derivative induced by `A`: in the preferred chart at `x` its coordinate is the constant
+`v`, and the Lie algebra acts trivially on `v`. -/
+@[simp]
+theorem covariantDerivative_fixedPointSection
+    (A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1) (v : MulAction.fixedPoints G F)
+    (x : B) : covariantDerivative A (fixedPointSection v) x = 0 := by
+  ext w
+  rw [covariantDerivative_apply_eq_symmL A mdifferentiableAt_const
+      (eventually_trivializationAt_fixedPointSection_snd v x), mvfderiv_const,
+    zero_apply, zero_add]
+  -- Read the local potential, a vector of `EG`, as an element of the Lie algebra of `G`; its
+  -- infinitesimal action on `v` is the fundamental vector field at the fixed point `v`.
+  set ξ : GroupLieAlgebra IG G := localPotential A x w
+  rw [fundamentalLinearMap_apply_eq_fundamentalVectorField,
+    fundamentalVectorField_eq_zero_of_forall_smul_eq v.property, map_zero, map_zero, zero_apply]
+
 /-! ### The Leibniz rule for equivariant bilinear maps -/
 
 section Bilinear
@@ -453,6 +484,28 @@ theorem covariantDerivative_bilinearMap
   rw [hσx, hτx, bilinearMap_symmL_symmL β hβ hx, bilinearMap_symmL_symmL β hβ hx]
   simp only [map_add, add_apply]
   abel
+
+/-- **Multiplication by a parallel section commutes with the induced connection.** For an
+equivariant continuous bilinear map `β : F₁ × F₂ → F₃` and a vector `u` of `F₁` fixed by `G`, the
+section `[p, u]` (`TauCeti.AssociatedBundle.fixedPointSection`) is parallel, so for every section
+`τ` differentiable at `x`,
+
+`∇_v (β([p, u], τ)) = β_x([p, u], ∇_v τ)`.
+
+For a Clifford multiplication `β` and the Kähler form `u` of a Hermitian vector space, fixed by the
+unitary group, this says that Clifford multiplication by the Kähler form commutes with every
+connection induced from the unitary frames. -/
+theorem covariantDerivative_bilinearMap_fixedPointSection
+    (A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1)
+    (β : F₁ →L[ℝ] F₂ →L[ℝ] F₃) (hβ : ∀ (g : G) v w, β (g • v) (g • w) = g • β v w)
+    (u : MulAction.fixedPoints G F₁) {τ : ∀ y, AssociatedBundle G P F₂ y} {x : B}
+    (hτ : MDifferentiableAt IB (IB.prod 𝓘(ℝ, F₂)) (fun y ↦ TotalSpace.mk' F₂ y (τ y)) x)
+    (v : TangentSpace IB x) :
+    covariantDerivative A (fun y ↦ bilinearMap β hβ y (fixedPointSection u y) (τ y)) x v =
+      bilinearMap β hβ x (fixedPointSection u x) (covariantDerivative A τ x v) := by
+  rw [covariantDerivative_bilinearMap A β hβ
+    ((contMDiff_fixedPointSection (n := 1) u x).mdifferentiableAt one_ne_zero) hτ v,
+    covariantDerivative_fixedPointSection, zero_apply, map_zero, zero_apply, zero_add]
 
 /-- **Induced connections are Clifford compatible.** For an equivariant continuous bilinear map
 `β : F₁ × F₂ → F₂`, such as the Clifford multiplication of vectors on spinors, the covariant
