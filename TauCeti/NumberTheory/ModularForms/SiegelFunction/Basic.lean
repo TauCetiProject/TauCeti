@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Complex.UpperHalfPlane.Manifold
 public import Mathlib.NumberTheory.ZetaValues
 import TauCeti.Analysis.Complex.Periodic
+import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Exp
 public import TauCeti.Analysis.SpecialFunctions.QPochhammer
 
@@ -194,9 +195,8 @@ theorem siegelFunction_ne_zero {r : Fin 2 → ℝ} (hr : ∀ s : Fin 2 → ℤ, 
   refine mul_ne_zero (by simp [exp_ne_zero]) (qTheta_ne_zero hq fun k hk ↦ ?_)
   have h : cexp (2 * π * I * τ) ^ (-k) * cexp (2 * π * I * (r 0 * τ + r 1)) = 1 := by
     rw [hk, ← zpow_add₀ (exp_ne_zero _), neg_add_cancel, zpow_zero]
-  rw [UpperHalfPlane.exp_two_pi_I_zpow_mul_exp, ← ofReal_intCast, ← ofReal_add] at h
-  obtain ⟨h0, j, h1⟩ :=
-    (UpperHalfPlane.one_sub_exp_two_pi_I_mul_add_eq_zero_iff hτ.ne').mp (sub_eq_zero.mpr h.symm)
+  rw [exp_two_pi_mul_I_mul_zpow_mul_exp, ← ofReal_intCast, ← ofReal_add] at h
+  obtain ⟨h0, j, h1⟩ := (exp_two_pi_mul_I_mul_ofReal_mul_add_ofReal_eq_one_iff hτ.ne').mp h
   refine hr ![k, j] ?_
   ext i
   fin_cases i
