@@ -252,7 +252,34 @@ theorem leftFingerMoveGenerator_injective : Function.Injective (H.leftFingerMove
   ((H.reverseBeta.fingerMove hP).reverseBetaGeneratorEquiv.injective.comp
     (H.reverseBeta.fingerMoveGenerator_injective hP)).comp H.reverseBetaGeneratorEquiv.injective
 
+/-- Two old generators agree in the new diagram exactly when they agree. -/
+@[simp]
+theorem leftFingerMoveGenerator_inj {x y : H.Generator} :
+    H.leftFingerMoveGenerator hP x = H.leftFingerMoveGenerator hP y ↔ x = y :=
+  (H.leftFingerMoveGenerator_injective hP).eq_iff
+
+/-- The `0`-chain of an old generator in the new diagram is its old `0`-chain, vanishing at the
+new points. -/
+@[simp]
+theorem generatorChain_leftFingerMoveGenerator (x : H.Generator) :
+    (H.leftFingerMove hP).generatorChain (H.leftFingerMoveGenerator hP x) =
+      Sum.elim (H.generatorChain x) 0 :=
+  ((H.reverseBeta.fingerMove hP).generatorChain_reverseBetaGeneratorEquiv _).trans <|
+    (H.reverseBeta.generatorChain_fingerMoveGenerator hP _).trans <| by
+      rw [generatorChain_reverseBetaGeneratorEquiv]
+
 /-! ### Domains and periodic domains -/
+
+variable {hP} {x y : H.Generator} in
+/-- A transported domain connects the old generators `x` and `y` in the new diagram exactly when
+it connects them in the old one. -/
+theorem isDomainBetween_leftFingerMove_fingerMoveDomain_iff {D : Region → ℤ} :
+    (H.leftFingerMove hP).IsDomainBetween (H.leftFingerMoveGenerator hP x)
+        (H.leftFingerMoveGenerator hP y) (H.reverseBeta.fingerMoveDomain P D) ↔
+      H.IsDomainBetween x y D :=
+  (isDomainBetween_reverseBeta _).trans <|
+    (H.reverseBeta.isDomainBetween_fingerMove_fingerMoveDomain_iff).trans <|
+      isDomainBetween_reverseBeta _
 
 variable {hP} {x y : H.Generator} in
 /-- A domain of the new diagram connects two old generators exactly when it is the transport of its
@@ -270,6 +297,15 @@ theorem isDomainBetween_leftFingerMove_iff {D : Region ⊕ Fin 2 → ℤ} :
 theorem periodicDomains_leftFingerMove :
     (H.leftFingerMove hP).periodicDomains = (H.reverseBeta.fingerMove hP).periodicDomains :=
   periodicDomains_reverseBeta _
+
+variable {hP} in
+/-- A transported domain is periodic in the new diagram exactly when it is periodic in the old
+one. -/
+theorem fingerMoveDomain_mem_periodicDomains_leftFingerMove_iff {Q : Region → ℤ} :
+    H.reverseBeta.fingerMoveDomain P Q ∈ (H.leftFingerMove hP).periodicDomains ↔
+      Q ∈ H.periodicDomains := by
+  rw [periodicDomains_leftFingerMove,
+    H.reverseBeta.fingerMoveDomain_mem_periodicDomains_fingerMove_iff, periodicDomains_reverseBeta]
 
 variable {hP} in
 /-- A domain of the new diagram is periodic exactly when it is the transport of its restriction
