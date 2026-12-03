@@ -97,10 +97,8 @@ theorem rangeChart_target (x : s) : (e.rangeChart J he x).target = J ⁻¹' e.ta
 
 /-- On its source, the range chart, followed by `J`, reads a point through `e`. -/
 theorem rangeChart_apply (x : s) {w : s} (hw : (w : M) ∈ e.source) :
-    J (e.rangeChart J he x w) = e w := by
-  unfold rangeChart
-  rw [subtypeCoord_apply]
-  exact apply_symm_apply_range he hw w.property
+    J (e.rangeChart J he x w) = e w :=
+  subtypeCoord_parametrization_apply _ _ _ _ _ _ _ _ _ _ (by simpa [rangeChart_source] using hw)
 
 /-- On its target, the inverse range chart is the inverse of `e` after `J`. -/
 theorem coe_rangeChart_symm_apply (x : s) {z : H'} (hz : J z ∈ e.target) :
@@ -169,7 +167,6 @@ theorem contMDiff_subtypeVal_of_forall_mem_atlas_rangeChart
       ContMDiffOn I 𝓘(𝕜, E') m e' e'.source ∧ ContMDiffOn 𝓘(𝕜, E') I m e'.symm e'.target ∧
         e = e'.rangeChart J he' x) :
     ContMDiff J I m (Subtype.val : s → M) := by
-  have := isManifold_of_forall_mem_atlas_rangeChart h
   intro x
   obtain ⟨e, he, y, -, hs, hx⟩ := h _ (chart_mem_atlas H' x)
   have hsource (w : s) (hw : w ∈ (chartAt H' x).source) : (w : M) ∈ e.source := by
