@@ -200,10 +200,6 @@ section Frame
 
 open ComplexConjugate SmoothAlmostComplexStructure
 
-variable {ν' μ' e : ℂ ⧸ Λ → ℂ}
-  (hν's : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ ν') (hμ's : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ μ')
-  (he : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ e) (he₀ : ∀ x, e x ≠ 0)
-
 /-- **The canonical orientation does not depend on the trivialization.** Let `e` be smooth and
 nowhere vanishing, and let `ν' = ν + ∂bar e / e` and `μ' = μ conj e / e` be the coefficients of
 the normal operator `D = ∂bar + ν + μ conj` in the trivialization changed by `e`, so that
@@ -215,6 +211,9 @@ orientation of `D'` to that of `D`. Multiplication by `e` commutes with multipli
 references `∂bar + ν'` and `∂bar + ν` as well, so this is the naturality of the canonical
 orientation (`TauCeti.IsComplexLinearMap.map_detLineCongr_canonicalDetLineOrientation`). -/
 theorem map_detLineCongr_torusCanonicalDetLineOrientation
+    {ν' μ' e : ℂ ⧸ Λ → ℂ}
+    (hν's : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ ν') (hμ's : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ μ')
+    (he : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ e) (he₀ : ∀ x, e x ≠ 0)
     (hν' : ∀ x, ν' x = ν x + (ofComplexManifold ℂ (ℂ ⧸ Λ)).dbarFunction e x (1 : ℂ) / e x)
     (hμ' : ∀ x, μ' x = μ x * conj (e x) / e x) (hp : 1 < p) (hp_top : p ≠ ⊤) :
     Module.Ray.map ((torusCauchyRiemannSobolevL A hν's hμ's p :
@@ -241,11 +240,13 @@ theorem map_detLineCongr_torusCanonicalDetLineOrientation
     (torusCauchyRiemannSobolevL_comp_torusFrameSobolevEquiv A hν hμ hν's hμ's he he₀ hν' hμ'
       hp_top)
 
-include he he₀ in
 /-- **The determinant sign does not depend on the trivialization.** The normal operators
 `∂bar + ν + μ conj` and `∂bar + ν' + μ' conj` with `ν' = ν + ∂bar e / e` and `μ' = μ conj e / e`,
 for a smooth nowhere vanishing `e`, have the same determinant sign. -/
 theorem detLineSign_torusCanonicalDetLineOrientation_eq_of_frame
+    {ν' μ' e : ℂ ⧸ Λ → ℂ}
+    (hν's : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ ν') (hμ's : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ μ')
+    (he : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ e) (he₀ : ∀ x, e x ≠ 0)
     (hν' : ∀ x, ν' x = ν x + (ofComplexManifold ℂ (ℂ ⧸ Λ)).dbarFunction e x (1 : ℂ) / e x)
     (hμ' : ∀ x, μ' x = μ x * conj (e x) / e x) (hp : 1 < p) (hp_top : p ≠ ⊤) :
     (torusCanonicalDetLineOrientation A hν's hμ's hp hp_top).detLineSign =
@@ -264,8 +265,9 @@ let `ν, μ` and `ν', μ'` be the coefficients of `∂bar + ν₀ + μ₀ conj`
 have the same determinant sign, since they differ by the change of trivialization by the periodic
 phase `e_(c' - c)` (`TauCeti.torusLinearPhase`). So the determinant sign of the operator twisted by
 `χ` is a function of `χ` alone. -/
-theorem detLineSign_torusCanonicalDetLineOrientation_eq_of_signTwisted {χ : Λ →+ ZMod 2}
-    {c c' : ℂ →L[ℝ] ℝ}
+theorem detLineSign_torusCanonicalDetLineOrientation_eq_of_signTwisted {ν' μ' : ℂ ⧸ Λ → ℂ}
+    (hν's : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ ν') (hμ's : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ μ')
+    {χ : Λ →+ ZMod 2} {c c' : ℂ →L[ℝ] ℝ}
     (hc : ∀ g, cexp (2 * π * I * c (Λ.subtype g)) = (((-1 : ℤˣ) ^ χ g : ℤˣ) : ℂ))
     (hc' : ∀ g, cexp (2 * π * I * c' (Λ.subtype g)) = (((-1 : ℤˣ) ^ χ g : ℤˣ) : ℂ))
     {ν₀ μ₀ : ℂ → ℂ} (hν₀ : ∀ z : ℂ, ν z = ν₀ z + π * I * (c 1 + I * c I))
@@ -387,15 +389,13 @@ theorem detLineSign_torusCanonicalDetLineOrientation_ne_neg_one (h : ∀ x, μ x
 
 section Exponent
 
-variable {p' : ℝ≥0∞} [Fact (1 ≤ p')]
-
 /-- **The canonical orientation does not depend on the exponent.** For `1 < p ≤ p' < ∞`, lowering
 the exponent identifies the kernels and the cokernels of the realizations
 `W^{1,p'} → L^{p'}` and `W^{1,p} → Lᵖ` of the normal operator `∂bar + ν + μ conj`, and so their
 determinant lines (`ContinuousLinearMap.IsFredholm.detLineEquivOfRegularity`). This
 identification carries the canonical orientation at `p'` to the canonical orientation at `p`. -/
-theorem map_detLineEquivOfRegularity_torusCanonicalDetLineOrientation (hp : 1 < p)
-    (hp'_top : p' ≠ ⊤) (hpp' : p ≤ p') :
+theorem map_detLineEquivOfRegularity_torusCanonicalDetLineOrientation {p' : ℝ≥0∞}
+    [Fact (1 ≤ p')] (hp : 1 < p) (hp'_top : p' ≠ ⊤) (hpp' : p ≤ p') :
     Module.Ray.map ((isFredholm_torusCauchyRiemannSobolevL A hν hμ p hp
         (ne_top_of_le_ne_top hp'_top hpp')).detLineEquivOfRegularity
         (i := (A.sectionChartData.ofExponentLEL volume 1 hpp' :
@@ -426,8 +426,8 @@ theorem map_detLineEquivOfRegularity_torusCanonicalDetLineOrientation (hp : 1 < 
 /-- **The determinant sign does not depend on the exponent.** For `1 < p, p' < ∞`, the
 determinant signs of the realizations `W^{1,p} → Lᵖ` and `W^{1,p'} → L^{p'}` of the normal
 operator `∂bar + ν + μ conj` of a torus, read against their canonical orientations, agree. -/
-theorem detLineSign_torusCanonicalDetLineOrientation_eq_of_exponent (hp : 1 < p) (hp_top : p ≠ ⊤)
-    (hp' : 1 < p') (hp'_top : p' ≠ ⊤) :
+theorem detLineSign_torusCanonicalDetLineOrientation_eq_of_exponent {p' : ℝ≥0∞} [Fact (1 ≤ p')]
+    (hp : 1 < p) (hp_top : p ≠ ⊤) (hp' : 1 < p') (hp'_top : p' ≠ ⊤) :
     (torusCanonicalDetLineOrientation A hν hμ hp hp_top).detLineSign =
       (torusCanonicalDetLineOrientation A hν hμ hp' hp'_top).detLineSign := by
   rcases le_total p p' with hpp' | hp'p

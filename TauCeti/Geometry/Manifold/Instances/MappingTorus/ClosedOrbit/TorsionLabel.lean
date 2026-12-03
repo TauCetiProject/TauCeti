@@ -223,7 +223,7 @@ theorem fiberCokernelHom_injective (hφ : ⇑φ = fun y ↦ A • y) :
   obtain ⟨z, hz⟩ := hker
   -- `ψ` is `y ↦ A⁻¹ • y`, which acts on `H₁` of the torus by the matrix `A⁻¹`
   have hψ : (⟨ψ, ψ.continuous⟩ : C(ι → AddCircle p, ι → AddCircle p)) =
-      ((A⁻¹ : GL ι ℤ) : Matrix ι ι ℤ).smulVecHom (AddCircle p) :=
+      ContinuousMap.ofClass (((A⁻¹ : GL ι ℤ) : Matrix ι ι ℤ).smulVecHom (AddCircle p)) :=
     AddCircle.continuousMap_eq_smulVecHom <| funext fun y ↦
       (Homeomorph.symm_apply_eq _).2 (by simp [hφ])
   have hψz : e ((HomologicalComplex.homologyMap

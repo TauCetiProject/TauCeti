@@ -365,7 +365,7 @@ def sphere2FiberHomotopyEquivMoorePaths :
 @[simp]
 theorem sphere2FiberHomotopyEquivMoorePaths_toFun :
     (sphere2FiberHomotopyEquivMoorePaths Q).toFun =
-      ((sphere2HomeomorphUnitPathsBetween Q).symm : C(_, C(Sphere2, Q))).comp
+      ((sphere2HomeomorphUnitPathsBetween Q).symm).toContinuousMap.comp
         (MoorePath.toUnitPathBetween (Set.range (constContractibleLoop (Q := Q)))
           (Set.range (constContractibleLoop (Q := Q)))) := by
   simp [sphere2FiberHomotopyEquivMoorePaths]
@@ -375,7 +375,7 @@ theorem sphere2FiberHomotopyEquivMoorePaths_invFun :
     (sphere2FiberHomotopyEquivMoorePaths Q).invFun =
       (MoorePath.ofUnitPathBetween (Set.range (constContractibleLoop (Q := Q)))
           (Set.range (constContractibleLoop (Q := Q)))).comp
-        (sphere2HomeomorphUnitPathsBetween Q : C(C(Sphere2, Q), _)) := by
+        (sphere2HomeomorphUnitPathsBetween Q).toContinuousMap := by
   simp [sphere2FiberHomotopyEquivMoorePaths]
 
 variable (Q) in
@@ -613,7 +613,7 @@ def basedMapSphere2FiberHomotopyEquivMoorePaths :
 @[simp]
 theorem basedMapSphere2FiberHomotopyEquivMoorePaths_toFun :
     (basedMapSphere2FiberHomotopyEquivMoorePaths Q x).toFun =
-      ((basedMapSphere2HomeomorphUnitPathsBetween Q x).symm : C(_, _)).comp
+      ((basedMapSphere2HomeomorphUnitPathsBetween Q x).symm).toContinuousMap.comp
         (MoorePath.toUnitPathBetween {constContractibleLoop x}
           (Set.range (constContractibleLoop (Q := Q)))) := by
   simp [basedMapSphere2FiberHomotopyEquivMoorePaths]
@@ -623,7 +623,7 @@ theorem basedMapSphere2FiberHomotopyEquivMoorePaths_invFun :
     (basedMapSphere2FiberHomotopyEquivMoorePaths Q x).invFun =
       (MoorePath.ofUnitPathBetween {constContractibleLoop x}
           (Set.range (constContractibleLoop (Q := Q)))).comp
-        (basedMapSphere2HomeomorphUnitPathsBetween Q x : C(_, _)) := by
+        (basedMapSphere2HomeomorphUnitPathsBetween Q x).toContinuousMap := by
   simp [basedMapSphere2FiberHomotopyEquivMoorePaths]
 
 variable (Q x) in
