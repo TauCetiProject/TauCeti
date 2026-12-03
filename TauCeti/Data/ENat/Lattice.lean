@@ -39,7 +39,7 @@ theorem natCast_le_iSup_iff {P : ℕ → Prop} (hP : Antitone P) (h0 : P 0) {k :
 end Antitone
 
 /-- Addition in `WithBot ℕ∞` preserves arbitrary suprema, including the empty supremum. -/
-theorem WithBot.add_iSup_enat {ι : Type*} (a : WithBot ℕ∞) (f : ι → WithBot ℕ∞) :
+theorem WithBot.add_iSup_enat {ι : Sort*} (a : WithBot ℕ∞) (f : ι → WithBot ℕ∞) :
     a + ⨆ i, f i = ⨆ i, a + f i := by
   cases a with
   | bot => simp
