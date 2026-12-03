@@ -418,6 +418,22 @@ theorem fourierMultiplierCLM_compSubConstCLM [CompleteSpace F] {g : E → ℂ}
   rw [smulLeftCLM_apply_apply hg, fourier_compSubConstCLM_apply, fourier_compSubConstCLM_apply,
     fourierMultiplierCLM_apply, fourier_fourierInv_eq, smulLeftCLM_apply_apply hg, smul_comm]
 
+/-- The transpose `f ↦ 𝓕 (g • 𝓕⁻ f)` of the Fourier multiplier with symbol `g` commutes with
+translations of scalar Schwartz functions: translation becomes the modulation `𝐞 ⟪a, ·⟫` under
+`𝓕⁻`, which `𝓕` turns back into the translation. -/
+theorem fourier_smulLeftCLM_fourierInv_compSubConstCLM {g : E → ℂ}
+    (hg : g.HasTemperateGrowth) (a : E) (f : 𝓢(E, ℂ)) :
+    𝓕 (smulLeftCLM ℂ g (𝓕⁻ (f.compSubConstCLM ℂ a))) =
+      (𝓕 (smulLeftCLM ℂ g (𝓕⁻ f))).compSubConstCLM ℂ a := by
+  ext x
+  have hmod : (fun ξ ↦ g ξ • 𝓕⁻ (fun y ↦ f (y - a)) ξ) =
+      fun ξ ↦ 𝐞 ⟪ξ, a⟫ • (g ξ • 𝓕⁻ (f : E → ℂ) ξ) := by
+    ext ξ
+    rw [TauCeti.fourierInv_comp_sub_const, real_inner_comm, smul_comm]
+  rw [compSubConstCLM_apply, fourier_coe, fourier_coe, smulLeftCLM_apply hg, smulLeftCLM_apply hg,
+    fourierInv_coe, fourierInv_coe, funext (compSubConstCLM_apply f a), hmod,
+    TauCeti.fourier_fourierChar_smul]
+
 /-- The Fourier transform commutes with composition by a linear isometry equivalence:
 `𝓕 (u ∘ A) ξ = 𝓕 u (A ξ)`. -/
 theorem fourier_compCLMOfContinuousLinearEquiv_apply {D : Type*} [NormedAddCommGroup D]

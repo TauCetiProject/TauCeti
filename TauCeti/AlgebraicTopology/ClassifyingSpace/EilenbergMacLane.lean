@@ -156,7 +156,7 @@ theorem eq_universalGSpaceHomeomorphUniversalCover
     (hf₀ : f (universalGSpaceBasepoint G) =
       UniversalCover.basepointLift (classifyingSpaceBasepoint G))
     (hf : UniversalCover.proj ∘ f = classifyingSpaceProj G) :
-    f = (universalGSpaceHomeomorphUniversalCover G : C(_, _)) :=
+    f = (universalGSpaceHomeomorphUniversalCover G).toContinuousMap :=
   IsCoveringMap.eq_totalSpaceHomeomorphOfRangeEq _ _ _ _ _ hf₀ hf
 
 end TauCeti

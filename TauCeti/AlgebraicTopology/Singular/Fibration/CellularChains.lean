@@ -28,7 +28,8 @@ with these coefficients is the homology `Hn(C, D; Hq(F))` of `C` relative to its
 (`TauCeti.twistedCellularSingularHomologyIso`), so this is the identification of the terms of the
 first page on which the classical computation `E²_{n,q} ≅ Hn(B; Hq(F))` of the second page rests.
 The comparison of the first differential with the cellular differential, which that computation
-also needs, is not made here.
+also needs, is not made here; it is reduced to one statement for each pair of cells in
+`TauCeti.AlgebraicTopology.Singular.Fibration.Differential`.
 
 The identification is made cell by cell. Both sides are coproducts over the `n`-cells `j`, along
 the characteristic maps `χⱼ`:

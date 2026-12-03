@@ -344,7 +344,7 @@ theorem exists_sq_mem_range_adjoin_simple_eq_of_finrank_eq_two [NeZero (2 : K)]
     refine bot_le.lt_of_ne fun h => ?_
     rw [← h, IntermediateField.finrank_bot] at hE
     omega
-  obtain ⟨y, hyE, hyb⟩ := IsConcreteLE.exists_of_lt hEbot
+  obtain ⟨y, hyE, hyb⟩ := exists_mem_notMem_of_lt hEbot
   obtain ⟨hEeq, hdeg⟩ := adjoin_simple_eq_of_finrank_eq_two hE hyE hyb
   obtain ⟨b, c, hrel⟩ := TauCeti.Algebra.exists_quadratic_relation_of_natDegree_minpoly_eq_two hdeg
   -- The discriminant identity gives `(2y + b)² = b² - 4c` in the base field.
@@ -397,7 +397,7 @@ theorem exists_sq_sub_self_eq_algebraMap_adjoin_simple_eq_top_of_finrank_eq_two 
     refine bot_le.lt_of_ne fun h => ?_
     rw [← h, IntermediateField.finrank_bot] at hE
     omega
-  obtain ⟨z, -, hzb⟩ := IsConcreteLE.exists_of_lt hbot
+  obtain ⟨z, -, hzb⟩ := exists_mem_notMem_of_lt hbot
   obtain ⟨hzadj, hdeg⟩ := adjoin_simple_eq_of_finrank_eq_two hE IntermediateField.mem_top hzb
   obtain ⟨b, c, hmin⟩ := Polynomial.isMonicOfDegree_two_iff.mp
     ⟨hdeg, minpoly.monic (Algebra.IsSeparable.isIntegral K z)⟩

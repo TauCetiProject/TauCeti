@@ -47,6 +47,8 @@ In polar coordinates, `Im (z ^ m) = |z|^m sin(m arg z)` for every integer `m`.
 
 * `Complex.arg_div_eq_sub_arg_iff`: `arg (x / y) = arg x - arg y` exactly when
   `arg x - arg y ∈ (-π, π]`.
+* `Complex.arg_le_arg_iff_of_sub_mem_Ioc`: in this range, the sign of the determinant
+  of the real and imaginary parts detects the order of the arguments.
 * `Complex.exists_arg_div_add_arg_eq`: in general `arg (x / y) + arg y` is `arg x` up to a multiple
   of `2π`.
 * `Complex.arg_div_of_im_pos`: if `0 < x.im` and `0 < y.im`, then `arg (x / y) = arg x - arg y`.
@@ -71,7 +73,9 @@ In polar coordinates, `Im (z ^ m) = |z|^m sin(m arg z)` for every integer `m`.
 * `Complex.arg_neg_exp_of_div_pi_ne`: if `φ / π` is not an integer, then
   `arg (-e^{2iφ}) = 2φ - π - 2π⌊φ / π⌋`.
 * `Complex.arg_one_sub_exp_mul_I`: `arg (1 - exp (θ i)) = (θ - π) / 2` for `0 < θ < 2π`.
-* `Complex.inv_exp_arg_mul_le_exp_pi_mul_abs`: `(exp (arg u * r))⁻¹ ≤ exp (π * |r|)`.
+* `Complex.inv_exp_arg_mul_le_exp_abs_arg_mul_abs`,
+  `Complex.inv_exp_arg_mul_le_exp_pi_mul_abs`:
+  `(exp (arg u * r))⁻¹ ≤ exp (|arg u| * |r|) ≤ exp (π * |r|)`.
 * `Complex.abs_arg_lt_pi_of_mem_slitPlane`, `Complex.abs_arg_div_two_le_pi_div_two`,
   `Complex.abs_arg_div_two_lt_pi_div_two`: `|arg z / 2| ≤ π / 2` for every `z`, with strict
   inequality when `arg z ≠ π` and `|arg z| < π` on `slitPlane`.
@@ -130,6 +134,19 @@ theorem arg_div_eq_sub_arg_iff {x y : ℂ} (hx₀ : x ≠ 0) (hy₀ : y ≠ 0) :
     arg (x / y) = arg x - arg y ↔ arg x - arg y ∈ Set.Ioc (-π) π := by
   rw [← arg_coe_angle_toReal_eq_arg, arg_div_coe_angle hx₀ hy₀, ← Real.Angle.coe_sub,
     Real.Angle.toReal_coe_eq_self_iff_mem_Ioc]
+
+/-- When the difference of the arguments is in `(-π, π]`, their order is detected
+by the sign of the determinant of their real and imaginary parts. -/
+theorem arg_le_arg_iff_of_sub_mem_Ioc {x y : ℂ} (hx : x ≠ 0) (hy : y ≠ 0)
+    (h : y.arg - x.arg ∈ Set.Ioc (-π) π) :
+    x.arg ≤ y.arg ↔ 0 ≤ x.re * y.im - x.im * y.re := by
+  have harg : arg (y / x) = y.arg - x.arg := (arg_div_eq_sub_arg_iff hy hx).2 h
+  have hnorm : 0 < normSq x := normSq_pos.mpr hx
+  calc
+    x.arg ≤ y.arg ↔ 0 ≤ (y / x).im := by rw [← sub_nonneg, ← harg, arg_nonneg_iff]
+    _ ↔ 0 ≤ (y.im * x.re - y.re * x.im) / normSq x := by rw [div_im, ← sub_div]
+    _ ↔ 0 ≤ x.re * y.im - x.im * y.re := by
+      rw [le_div_iff₀ hnorm, zero_mul, mul_comm y.im, mul_comm y.re]
 
 /-- The argument of a quotient plus that of the denominator is the argument of the numerator up
 to a multiple of `2π`. -/
@@ -249,12 +266,17 @@ theorem arg_one_sub_exp_mul_I {θ : ℝ} (hθ : θ ∈ Set.Ioo 0 (2 * π)) :
   rw [hfac, arg_ofReal_mul (by positivity), arg_exp_mul_I, toIocMod_eq_self]
   constructor <;> linarith [hθ.1, hθ.2, Real.pi_pos]
 
+/-- The inverse of `exp (arg u * r)` is at most `exp (|arg u| * |r|)`. -/
+theorem inv_exp_arg_mul_le_exp_abs_arg_mul_abs (u : ℂ) (r : ℝ) :
+    (Real.exp (u.arg * r))⁻¹ ≤ Real.exp (|u.arg| * |r|) := by
+  rw [← Real.exp_neg, Real.exp_le_exp, ← abs_mul]
+  exact neg_le_abs _
+
 /-- The inverse of `exp (arg u * r)` is at most `exp (π * |r|)`. -/
 theorem inv_exp_arg_mul_le_exp_pi_mul_abs (u : ℂ) (r : ℝ) :
-    (Real.exp (u.arg * r))⁻¹ ≤ Real.exp (Real.pi * |r|) := by
-  rw [← Real.exp_neg, Real.exp_le_exp]
-  calc -(u.arg * r) ≤ |u.arg| * |r| := (neg_le_abs _).trans_eq (abs_mul _ _)
-    _ ≤ Real.pi * |r| := by gcongr; exact abs_arg_le_pi _
+    (Real.exp (u.arg * r))⁻¹ ≤ Real.exp (Real.pi * |r|) :=
+  (inv_exp_arg_mul_le_exp_abs_arg_mul_abs u r).trans
+    (Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_right (abs_arg_le_pi _) (abs_nonneg _)))
 
 /-- The unit complex number `exp (i arg z)` is `z / |z|` for `z ≠ 0`. -/
 theorem exp_arg_mul_I {z : ℂ} (hz : z ≠ 0) : exp (arg z * I) = z / (‖z‖ : ℂ) := by

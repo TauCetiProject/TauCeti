@@ -247,7 +247,7 @@ theorem setIntegral_inner_orbitTorusOperator_eq_setIntegral_inner_orbitTorusAdjo
 theorem orbitTorusOperator_comp_neg_fst (z : ℝ × ℝ) :
     orbitTorusOperator J₀ S (fun w => u (-w.1, w.2)) z = orbitTorusAdjoint J₀ S u (-z.1, z.2) := by
   simp only [orbitTorusOperator_apply, orbitTorusAdjoint_apply, stdComplexLineReal,
-    stdComplexLineImag, fderiv_comp_neg_fst_apply_one_zero, fderiv_comp_neg_fst_apply_zero_one]
+    stdComplexLineImag, fderiv_comp_neg_fst_apply_mk_zero, fderiv_comp_neg_fst_apply_zero_mk]
 
 /-- **Reflection intertwines `D†` and `D`.** The formal adjoint `D†` applied to the reflection
 `(s, t) ↦ u (-s, t)` is the reflection of `D u`. -/

@@ -29,14 +29,18 @@ two weakly parameter-dependent symbols are built.
 * `TauCeti.WeakParameterSymbol.frequencyDeriv`: the frequency derivative `∂_{ξ_l} a`, of
   frequency order `m - 1`, with parameter derivatives `∂_{ξ_l} ∂_r^j a`
   (`TauCeti.WeakParameterSymbol.iteratedDerivSymbol_frequencyDeriv`) and values
-  `∂_{ξ_l} a(·, ·, r)` (`TauCeti.WeakParameterSymbol.toSymbol_frequencyDeriv`).
+  `∂_{ξ_l} a(·, ·, r)` (`TauCeti.WeakParameterSymbol.toSymbol_frequencyDeriv`,
+  `TauCeti.WeakParameterSymbol.eval_frequencyDeriv`).
 * `TauCeti.WeakParameterSymbol.spatialDeriv`: the position derivative `∂_{x_l} a`, of frequency
   order `m`, with parameter derivatives `∂_{x_l} ∂_r^j a`
   (`TauCeti.WeakParameterSymbol.iteratedDerivSymbol_spatialDeriv`) and values
-  `∂_{x_l} a(·, ·, r)` (`TauCeti.WeakParameterSymbol.toSymbol_spatialDeriv`).
+  `∂_{x_l} a(·, ·, r)` (`TauCeti.WeakParameterSymbol.toSymbol_spatialDeriv`,
+  `TauCeti.WeakParameterSymbol.eval_spatialDeriv`).
 
 Both derivatives are bundled as `ℂ`-linear maps, like `TauCeti.Symbol.frequencyDeriv` and
-`TauCeti.Symbol.spatialDeriv`.
+`TauCeti.Symbol.spatialDeriv`. On compact sets of points, the derivatives of every order in the
+point of `∂_r^j a(·, r)` are bounded uniformly in `r ∈ R`
+(`TauCeti.WeakParameterSymbol.exists_norm_iteratedFDeriv_iteratedDeriv_coefficient_le`).
 
 ## Implementation notes
 
@@ -71,16 +75,17 @@ variable {n : ℕ} {R : TopologicalSpace.Opens ℂ} {V W : Type*} [NormedAddComm
 
 /-! ### Derivatives in the point along a direction -/
 
-/-- On a compact set of points `(x, ξ)`, the second derivatives of the parameter derivative
-`∂_r^j a(·, r)` are bounded uniformly in `r ∈ R`. -/
-private theorem exists_norm_iteratedFDeriv_two_le (a : WeakParameterSymbol n R V W d m) (j : ℕ)
+/-- On a compact set of points `(x, ξ)`, the derivatives of order `k` in the point of the parameter
+derivative `∂_r^j a(·, r)` are bounded uniformly in `r ∈ R`. -/
+theorem exists_norm_iteratedFDeriv_iteratedDeriv_coefficient_le
+    (a : WeakParameterSymbol n R V W d m) (j k : ℕ)
     {Q : Set (CoordinateSpace n × CoordinateSpace n)} (hQ : IsCompact Q) :
     ∃ B, ∀ r ∈ R, ∀ q ∈ Q,
-      ‖iteratedFDeriv ℝ 2 (fun p ↦ iteratedDeriv j (a.coefficient p) r) q‖ ≤ B := by
-  choose C hC0 hC using fun w : Fin 2 → Fin n ⊕ Fin n ↦ a.exists_bound _
+      ‖iteratedFDeriv ℝ k (fun p ↦ iteratedDeriv j (a.coefficient p) r) q‖ ≤ B := by
+  choose C hC0 hC using fun w : Fin k → Fin n ⊕ Fin n ↦ a.exists_bound _
     (hQ.image continuous_fst) j ((List.ofFn w).filterMap Sum.getLeft?)
     ((List.ofFn w).filterMap Sum.getRight?)
-  choose D hD using fun w : Fin 2 → Fin n ⊕ Fin n ↦
+  choose D hD using fun w : Fin k → Fin n ⊕ Fin n ↦
     (hQ.image continuous_snd).exists_bound_of_continuousOn
       (f := fun ξ : CoordinateSpace n ↦ (1 + ‖ξ‖ ^ 2) ^
         ((m + d * j - ((List.ofFn w).filterMap Sum.getRight?).length) / 2))
@@ -103,7 +108,7 @@ private theorem exists_norm_fderiv_apply_sub_le (a : WeakParameterSymbol n R V W
     ∃ C, ∀ r ∈ R, ∀ t ∈ ball (0 : ℝ) 1,
       ‖fderiv ℝ (fun q ↦ a.coefficient q r) (p + t • v) v -
           fderiv ℝ (fun q ↦ a.coefficient q r) (p + (0 : ℝ) • v) v‖ ≤ C * |t| := by
-  obtain ⟨B, hB⟩ := a.exists_norm_iteratedFDeriv_two_le 0
+  obtain ⟨B, hB⟩ := a.exists_norm_iteratedFDeriv_iteratedDeriv_coefficient_le 0 2
     (isCompact_Icc.image (continuous_const.add (continuous_id.smul continuous_const)) :
       IsCompact ((fun t : ℝ ↦ p + t • v) '' Icc (-1) 1))
   refine ⟨B * ‖v‖ ^ 2, fun r hr t ht ↦ ?_⟩
@@ -247,6 +252,14 @@ theorem toSymbol_frequencyDeriv (l : Fin n) (a : WeakParameterSymbol n R V W d m
     (hr : r ∈ R) : (frequencyDeriv l a).toSymbol hr = Symbol.frequencyDeriv l (a.toSymbol hr) :=
   Symbol.ext (funext fun ⟨_, _⟩ ↦ by simp)
 
+/-- The value of `∂_{ξ_l} a` at any parameter is the frequency derivative of the value of `a`. -/
+@[simp]
+theorem eval_frequencyDeriv (l : Fin n) (a : WeakParameterSymbol n R V W d m) (r : ℂ) :
+    (frequencyDeriv l a).eval r = Symbol.frequencyDeriv l (a.eval r) := by
+  by_cases hr : r ∈ R
+  · rw [eval_eq_toSymbol _ hr, eval_eq_toSymbol _ hr, toSymbol_frequencyDeriv]
+  · rw [eval_of_notMem _ hr, eval_of_notMem _ hr, map_zero]
+
 /-! ### Position derivatives -/
 
 omit [CompleteSpace W] in
@@ -314,6 +327,14 @@ theorem iteratedDerivSymbol_spatialDeriv (l : Fin n) (a : WeakParameterSymbol n 
 theorem toSymbol_spatialDeriv (l : Fin n) (a : WeakParameterSymbol n R V W d m) {r : ℂ}
     (hr : r ∈ R) : (spatialDeriv l a).toSymbol hr = Symbol.spatialDeriv l (a.toSymbol hr) :=
   Symbol.ext (funext fun ⟨_, _⟩ ↦ by simp)
+
+/-- The value of `∂_{x_l} a` at any parameter is the position derivative of the value of `a`. -/
+@[simp]
+theorem eval_spatialDeriv (l : Fin n) (a : WeakParameterSymbol n R V W d m) (r : ℂ) :
+    (spatialDeriv l a).eval r = Symbol.spatialDeriv l (a.eval r) := by
+  by_cases hr : r ∈ R
+  · rw [eval_eq_toSymbol _ hr, eval_eq_toSymbol _ hr, toSymbol_spatialDeriv]
+  · rw [eval_of_notMem _ hr, eval_of_notMem _ hr, map_zero]
 
 end WeakParameterSymbol
 

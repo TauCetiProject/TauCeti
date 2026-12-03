@@ -34,8 +34,17 @@ solutions of `D_C`. This file goes the other way: it shows that the roots themse
 where they are simple, so that away from the collisions of roots the root multigraph of `P` is a
 union of graphs of solutions of `D_C`, that is, of pseudoholomorphic sections of the normal line.
 
+* `TauCeti.conjWirtingerDeriv_pow_add_sum_eq`: for any real-differentiable `v`, the
+  `\bar∂`-equation of `y ↦ P_y(v(y))`,
+
+  `\bar∂ (P(v))(x) = P_x'(v) (\bar∂ v + v ν + \bar v μ)(x) - m P_x(v) ν -
+    (∑_{w ∈ R} \overline{(v - w)} ∏_{u ∈ R ∖ w} (v - u)) μ - ∑_{j=1}^{m} (-1)^(j-1) v^(m-j) r_j`,
+
+  with `v = v(x)`. It needs no root and no simplicity: it is the equation along a curve that need
+  not lie on the root multigraph, and its polynomial form survives the collisions of the roots.
 * `TauCeti.prod_map_sub_smul_conjWirtingerDeriv_add_add_eq_sum`: for a real-differentiable root
-  branch `v` of `P`, that is `P_y(v(y)) = 0` near `x`,
+  branch `v` of `P`, that is `P_y(v(y)) = 0` near `x`, where `P_x(v)` and the `μ`-coefficient
+  above vanish,
 
   `∏_{w ∈ R ∖ v(x)} (v(x) - w) • (\bar∂ v + v ν + \bar v μ)(x) =
     ∑_{j=1}^{m} (-1)^(j-1) v(x)^(m-j) r_j`.
@@ -70,33 +79,72 @@ open Finset Filter Topology ComplexConjugate
 
 namespace TauCeti
 
-/-- If `c_j = e_j(S)` for `1 ≤ j ≤ m`, the polynomial `Wᵐ + ∑_{j=1}^{m} (-1)ʲ c_j W^(m-j)` is
-`∏_{w ∈ S} (W - w)`. -/
-private theorem pow_add_sum_eq_prod {S : Multiset ℂ} {m : ℕ} (hS : Multiset.card S = m) {c : ℕ → ℂ}
-    (hc : ∀ j ∈ Icc 1 m, c j = S.esymm j) (w : ℂ) :
-    w ^ m + ∑ j ∈ Icc 1 m, (-1) ^ j * c j * w ^ (m - j) = (S.map fun u ↦ w - u).prod := by
-  rw [Multiset.prod_map_sub_eq_pow_add_sum_esymm hS]
-  exact congrArg _ (sum_congr rfl fun j hj ↦ by rw [hc j hj])
-
-/-- If `c_j = e_j(S)` for `1 ≤ j ≤ m` and `v ∈ S`, the derivative
-`m v^(m-1) + ∑_{j=1}^{m} (-1)ʲ (m - j) c_j v^(m-j-1)` of `Wᵐ + ∑_{j=1}^{m} (-1)ʲ c_j W^(m-j)` at
-`W = v` is `∏_{w ∈ S ∖ v} (v - w)`. -/
-private theorem mul_pow_add_sum_eq_prod_erase {S : Multiset ℂ} {m : ℕ}
-    (hS : Multiset.card S = m) {c : ℕ → ℂ} (hc : ∀ j ∈ Icc 1 m, c j = S.esymm j) {v : ℂ}
-    (hv : v ∈ S) :
-    m * v ^ (m - 1) + ∑ j ∈ Icc 1 m, (-1) ^ j * c j * ((m - j : ℕ) * v ^ (m - j - 1)) =
-      ((S.erase v).map fun w ↦ v - w).prod := by
-  rw [Multiset.prod_map_sub_erase_eq_sum_esymm hS hv]
-  exact congrArg _ (sum_congr rfl fun j hj ↦ by rw [hc j hj])
-
-/-- A root of `Wᵐ + ∑_{j=1}^{m} (-1)ʲ c_j W^(m-j)`, with `c_j = e_j(S)`, lies in `S`. -/
-private theorem mem_of_pow_add_sum_eq_zero {S : Multiset ℂ} {v : ℂ} {m : ℕ}
-    (hS : Multiset.card S = m) {c : ℕ → ℂ} (hc : ∀ j ∈ Icc 1 m, c j = S.esymm j)
-    (h : v ^ m + ∑ j ∈ Icc 1 m, (-1) ^ j * c j * v ^ (m - j) = 0) : v ∈ S := by
-  rw [pow_add_sum_eq_prod hS hc] at h
-  exact Multiset.prod_map_sub_eq_zero_iff.1 h
-
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V]
+
+/-- **The `\bar∂`-equation of `P_y(v(y))`.** Let `b₁, …, b_m : V → ℂ` and `v : V → ℂ` be real
+differentiable at `x`, let `R` be a multiset of `m` points with `b_j(x) = e_j(R)`, so that `R` is
+the multiset of roots of `P_x(W) = Wᵐ + ∑_{j=1}^{m} (-1)ʲ b_j(x) W^(m-j)`, and let `ν, μ` be
+`(0,1)`-forms at `x`. Write `P_x(v) = ∏_{w ∈ R} (v - w)` and
+`P_x'(v) = ∑_{w ∈ R} ∏_{u ∈ R ∖ w} (v - u)` for its derivative, and
+
+`r_j = \bar∂ b_j(x) + j b_j(x) ν + (∑_{w ∈ R} \bar w e_{j-1}(R ∖ w)) μ`
+
+for the remainders of the equation of the elementary symmetric functions of `m` solutions of
+`\bar∂ + ν W + μ \bar W`. Then, with `v = v(x)`,
+
+`\bar∂ (y ↦ P_y(v(y)))(x) = P_x'(v) (\bar∂ v(x) + v ν + \bar v μ) - m P_x(v) ν -
+  (∑_{w ∈ R} \overline{(v - w)} ∏_{u ∈ R ∖ w} (v - u)) μ - ∑_{j=1}^{m} (-1)^(j-1) v^(m-j) r_j`. -/
+theorem conjWirtingerDeriv_pow_add_sum_eq {m : ℕ} {b : ℕ → V → ℂ} {v : V → ℂ} {x : V}
+    (hb : ∀ j ∈ Icc 1 m, DifferentiableAt ℝ (b j) x) (hv : DifferentiableAt ℝ v x)
+    {R : Multiset ℂ} (hR : Multiset.card R = m) (hbR : ∀ j ∈ Icc 1 m, b j x = R.esymm j)
+    (ν μ : V →L⋆[ℂ] ℂ) :
+    conjWirtingerDeriv (fun y ↦ v y ^ m + ∑ j ∈ Icc 1 m, (-1) ^ j * b j y * v y ^ (m - j)) x =
+      (R.map fun w ↦ ((R.erase w).map fun u ↦ v x - u).prod).sum •
+          (conjWirtingerDeriv v x + v x • ν + conj (v x) • μ) -
+        (m * (R.map fun w ↦ v x - w).prod) • ν -
+        (R.map fun w ↦ conj (v x - w) * ((R.erase w).map fun u ↦ v x - u).prod).sum • μ -
+        ∑ j ∈ Icc 1 m, ((-1) ^ (j - 1) * v x ^ (m - j)) •
+          (conjWirtingerDeriv (b j) x + (j * b j x) • ν +
+            (R.map fun w ↦ conj w * (R.erase w).esymm (j - 1)).sum • μ) := by
+  -- The Leibniz rule gives `\bar∂ P(v) = P_x'(v) \bar∂ v - ∑ (-1)^(j-1) v^(m-j) \bar∂ b_j`.
+  have hterm : ∀ j ∈ Icc 1 m,
+      DifferentiableAt ℝ (fun y ↦ (-1) ^ j * b j y * v y ^ (m - j)) x := fun j hj ↦
+    ((differentiableAt_const _).mul (hb j hj)).mul (hv.pow _)
+  have hmul : ∀ j ∈ Icc 1 m, conjWirtingerDeriv (fun y ↦ (-1) ^ j * b j y * v y ^ (m - j)) x =
+      ((-1) ^ j * R.esymm j * ((m - j : ℕ) * v x ^ (m - j - 1))) • conjWirtingerDeriv v x -
+        ((-1) ^ (j - 1) * v x ^ (m - j)) • conjWirtingerDeriv (b j) x := by
+    intro j hj
+    have hsign : (-1 : ℂ) ^ (j - 1) * (-1) = (-1) ^ j := by
+      rw [← pow_succ, Nat.sub_add_cancel (mem_Icc.1 hj).1]
+    rw [conjWirtingerDeriv_fun_mul (f := fun y ↦ (-1) ^ j * b j y) (g := fun y ↦ v y ^ (m - j))
+        ((differentiableAt_const _).mul (hb j hj)) (hv.pow _),
+      conjWirtingerDeriv_fun_pow hv,
+      conjWirtingerDeriv_fun_mul (f := fun _ ↦ (-1) ^ j) (differentiableAt_const _) (hb j hj),
+      (differentiableAt_const _).conjWirtingerDeriv_eq_zero, ← hsign, hbR j hj]
+    module
+  have hsum : conjWirtingerDeriv
+      (fun y ↦ v y ^ m + ∑ j ∈ Icc 1 m, (-1) ^ j * b j y * v y ^ (m - j)) x =
+        conjWirtingerDeriv (fun y ↦ v y ^ m) x +
+          conjWirtingerDeriv (fun y ↦ ∑ j ∈ Icc 1 m, (-1) ^ j * b j y * v y ^ (m - j)) x :=
+    conjWirtingerDeriv_add (hv.pow m) (DifferentiableAt.fun_sum hterm)
+  rw [hsum, conjWirtingerDeriv_fun_sum hterm, conjWirtingerDeriv_fun_pow hv, sum_congr rfl hmul,
+    sum_sub_distrib, ← sum_smul, Multiset.sum_map_prod_map_sub_erase_eq_sum_esymm hR]
+  -- The coefficients of `ν` and `μ` in `∑ (-1)^(j-1) v^(m-j) r_j` are `v P_x'(v) - m P_x(v)`
+  -- (Euler's identity) and `∑_{w ∈ R} \bar w ∏_{u ∈ R ∖ w} (v - u)`.
+  have hν : ∑ j ∈ Icc 1 m, (-1) ^ (j - 1) * v x ^ (m - j) * (j * b j x) =
+      v x * (R.map fun w ↦ ((R.erase w).map fun u ↦ v x - u).prod).sum -
+        m * (R.map fun w ↦ v x - w).prod := by
+    rw [← Multiset.sum_mul_esymm_eq_mul_sum_sub_mul_prod hR]
+    exact sum_congr rfl fun j hj ↦ by rw [hbR j hj]
+  have hconj : (R.map fun w ↦ conj (v x - w) * ((R.erase w).map fun u ↦ v x - u).prod).sum =
+      conj (v x) * (R.map fun w ↦ ((R.erase w).map fun u ↦ v x - u).prod).sum -
+        (R.map fun w ↦ conj w * ((R.erase w).map fun u ↦ v x - u).prod).sum := by
+    rw [← Multiset.sum_map_mul_left, ← Multiset.sum_map_sub]
+    exact congrArg Multiset.sum (Multiset.map_congr rfl fun w _ ↦ by rw [map_sub]; ring)
+  simp only [smul_add, sum_add_distrib, smul_smul, ← sum_smul]
+  rw [hν, Multiset.sum_mul_sum_map_mul_esymm_erase_eq_sum_map hR conj, hconj,
+    Multiset.sum_map_prod_map_sub_erase_eq_sum_esymm hR]
+  module
 
 /-- **The equation of a root branch.** Let `b₁, …, b_m : V → ℂ` and `v : V → ℂ` be real
 differentiable at `x`, with `v(y)` a root of `P_y(W) = Wᵐ + ∑_{j=1}^{m} (-1)ʲ b_j(y) W^(m-j)` for
@@ -121,49 +169,17 @@ theorem prod_map_sub_smul_conjWirtingerDeriv_add_add_eq_sum {m : ℕ} {b : ℕ �
       ∑ j ∈ Icc 1 m, ((-1) ^ (j - 1) * v x ^ (m - j)) •
         (conjWirtingerDeriv (b j) x + (j * b j x) • ν +
           (R.map fun w ↦ conj w * (R.erase w).esymm (j - 1)).sum • μ) := by
-  have hvR : v x ∈ R := mem_of_pow_add_sum_eq_zero hR hbR hroot.self_of_nhds
-  -- Differentiating `P_y(v(y)) = 0` gives `P_x'(v) \bar∂ v = ∑ (-1)^(j-1) v^(m-j) \bar∂ b_j`.
-  have hterm : ∀ j ∈ Icc 1 m,
-      DifferentiableAt ℝ (fun y ↦ (-1) ^ j * b j y * v y ^ (m - j)) x := fun j hj ↦
-    ((differentiableAt_const _).mul (hb j hj)).mul (hv.pow _)
+  have hvR : v x ∈ R := Multiset.mem_of_pow_add_sum_eq_zero hR hbR hroot.self_of_nhds
+  have h := conjWirtingerDeriv_pow_add_sum_eq hb hv hR hbR ν μ
+  -- At a root, `P_x(v) = 0`, `P_x'(v) = ∏_{w ∈ R ∖ v} (v - w)` and the `μ`-coefficient vanishes.
   have hroot' : (fun y ↦ v y ^ m + ∑ j ∈ Icc 1 m, (-1) ^ j * b j y * v y ^ (m - j)) =ᶠ[𝓝 x]
       fun _ ↦ (0 : ℂ) := hroot
-  have hzero : conjWirtingerDeriv
-      (fun y ↦ v y ^ m + ∑ j ∈ Icc 1 m, (-1) ^ j * b j y * v y ^ (m - j)) x = 0 := by
-    rw [hroot'.conjWirtingerDeriv_eq]
-    exact (differentiableAt_const _).conjWirtingerDeriv_eq_zero
-  have hsum : conjWirtingerDeriv
-      (fun y ↦ v y ^ m + ∑ j ∈ Icc 1 m, (-1) ^ j * b j y * v y ^ (m - j)) x =
-        conjWirtingerDeriv (fun y ↦ v y ^ m) x +
-          conjWirtingerDeriv (fun y ↦ ∑ j ∈ Icc 1 m, (-1) ^ j * b j y * v y ^ (m - j)) x :=
-    conjWirtingerDeriv_add (hv.pow m) (DifferentiableAt.fun_sum hterm)
-  rw [hsum, conjWirtingerDeriv_fun_sum hterm, conjWirtingerDeriv_fun_pow hv] at hzero
-  have hmul : ∀ j ∈ Icc 1 m, conjWirtingerDeriv (fun y ↦ (-1) ^ j * b j y * v y ^ (m - j)) x =
-      ((-1) ^ j * b j x * ((m - j : ℕ) * v x ^ (m - j - 1))) • conjWirtingerDeriv v x -
-        ((-1) ^ (j - 1) * v x ^ (m - j)) • conjWirtingerDeriv (b j) x := by
-    intro j hj
-    have hsign : (-1 : ℂ) ^ (j - 1) * (-1) = (-1) ^ j := by
-      rw [← pow_succ, Nat.sub_add_cancel (mem_Icc.1 hj).1]
-    rw [conjWirtingerDeriv_fun_mul (f := fun y ↦ (-1) ^ j * b j y) (g := fun y ↦ v y ^ (m - j))
-        ((differentiableAt_const _).mul (hb j hj)) (hv.pow _),
-      conjWirtingerDeriv_fun_pow hv,
-      conjWirtingerDeriv_fun_mul (f := fun _ ↦ (-1) ^ j) (differentiableAt_const _) (hb j hj),
-      (differentiableAt_const _).conjWirtingerDeriv_eq_zero, ← hsign]
-    module
-  rw [sum_congr rfl hmul, sum_sub_distrib, ← sum_smul] at hzero
-  -- The coefficient of `\bar∂ v` is `P_x'(v(x)) = ∏_{w ∈ R ∖ v(x)} (v(x) - w)`.
-  have hdv : ((R.erase (v x)).map fun w ↦ v x - w).prod • conjWirtingerDeriv v x =
-      ∑ j ∈ Icc 1 m, ((-1) ^ (j - 1) * v x ^ (m - j)) • conjWirtingerDeriv (b j) x := by
-    rw [← mul_pow_add_sum_eq_prod_erase hR hbR hvR]
-    linear_combination (norm := module) hzero
-  -- The coefficients of `ν` and `μ` are `v(x) P_x'(v(x))` and `\bar v(x) P_x'(v(x))`.
-  have hν : ∑ j ∈ Icc 1 m, (-1) ^ (j - 1) * v x ^ (m - j) * (j * b j x) =
-      v x * ((R.erase (v x)).map fun w ↦ v x - w).prod := by
-    rw [← Multiset.sum_mul_esymm_eq_mul_prod_map_sub_erase hR hvR]
-    exact sum_congr rfl fun j hj ↦ by rw [hbR j hj]
-  simp only [smul_add, sum_add_distrib, smul_smul, ← sum_smul]
-  rw [← hdv, hν, Multiset.sum_mul_sum_map_mul_esymm_erase hR hvR conj]
-  module
+  rw [hroot'.conjWirtingerDeriv_eq, (differentiableAt_const _).conjWirtingerDeriv_eq_zero,
+    Multiset.sum_map_prod_map_sub_erase_of_mem hvR,
+    Multiset.prod_eq_zero (Multiset.mem_map.2 ⟨v x, hvR, sub_self _⟩),
+    Multiset.sum_map_mul_prod_map_sub_erase (fun w ↦ conj (v x - w)) hvR, sub_self, map_zero,
+    zero_mul] at h
+  linear_combination (norm := module) -h
 
 /-- Under the hypotheses of `TauCeti.prod_map_sub_smul_conjWirtingerDeriv_add_add_eq_sum`, if
 `P_x'(v(x)) = ∏_{w ∈ R ∖ v(x)} (v(x) - w)` is nonzero and the remainders `r_j` all vanish, then
@@ -217,10 +233,10 @@ theorem exists_contDiffAt_root_branch [CompleteSpace V] {n : WithTop ℕ∞} (hn
     funext w
     simp only [hF, hQ, Polynomial.eval_multiset_prod, Multiset.map_map, Function.comp_def,
       Polynomial.eval_sub, Polynomial.eval_X, Polynomial.eval_C]
-    exact pow_add_sum_eq_prod hR hbR w
+    exact Multiset.pow_add_sum_eq_prod_map_sub hR hbR w
   have hF0 : F (x, v₀) = 0 := by
     simp only [hF]
-    rw [pow_add_sum_eq_prod hR hbR]
+    rw [Multiset.pow_add_sum_eq_prod_map_sub hR hbR]
     exact Multiset.prod_eq_zero (Multiset.mem_map.2 ⟨v₀, hmem, sub_self v₀⟩)
   have hFc : ContDiffAt ℝ n F (x, v₀) := by
     refine (contDiffAt_snd.pow m).add (ContDiffAt.sum fun j hj ↦ ?_)
@@ -288,7 +304,7 @@ theorem exists_root_branch_conjWirtingerDeriv_add_add_eq_zero [CompleteSpace V]
   -- At a root `v(y) ∈ R(y)`, `G(y)` is `∏_{w ∈ R(y) ∖ v(y)} (v(y) - w)`.
   have hGprod : ∀ y, Multiset.card (R y) = m → (∀ j ∈ Icc 1 m, b j y = (R y).esymm j) →
       v y ∈ R y → G y = (((R y).erase (v y)).map fun w ↦ v y - w).prod :=
-    fun y hcard hbR hmem ↦ mul_pow_add_sum_eq_prod_erase hcard hbR hmem
+    fun y hcard hbR hmem ↦ Multiset.mul_pow_add_sum_eq_prod_map_sub_erase hcard hbR hmem
   have hGx : G x ≠ 0 := by
     have hmem : v x ∈ R x := hvx ▸ Multiset.count_pos.1 (by omega)
     rw [hGprod x hR.self_of_nhds.1 hR.self_of_nhds.2 hmem, hvx]
@@ -303,7 +319,7 @@ theorem exists_root_branch_conjWirtingerDeriv_add_add_eq_zero [CompleteSpace V]
   filter_upwards [hR, heq, hroot, hroot.eventually_nhds, hGc.eventually_ne hGx, hbd, hvd] with
     y ⟨hcard, hbR⟩ hy hry hry' hGy hby hvy
   -- At `y`, `P_y'(v(y)) ≠ 0` and the remainders vanish.
-  have hmem : v y ∈ R y := mem_of_pow_add_sum_eq_zero hcard hbR hry
+  have hmem : v y ∈ R y := Multiset.mem_of_pow_add_sum_eq_zero hcard hbR hry
   exact conjWirtingerDeriv_add_add_eq_zero_of_prod_ne_zero hby hvy hry' hcard hbR
     (hGprod y hcard hbR hmem ▸ hGy) (ν y) (μ y) hy
 

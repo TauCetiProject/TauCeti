@@ -224,7 +224,7 @@ theorem coe_continuousValue_toW1p (hp : 2 < p) (hpt : p ≠ ∞) (ξ : testSecti
   rw [continuousValue_toW1p hp hpt, coe_testSectionToBCF]
 
 /-- Evaluating the image under the Sobolev embedding at a point is continuous on `W1p V p`. -/
-private theorem continuous_eval_const_continuousValue (z : ℝ × ℝ) :
+theorem continuous_eval_const_continuousValue (z : ℝ × ℝ) :
     Continuous fun x : W1p V p ↦ continuousValue p x z :=
   (BoundedContinuousFunction.evalCLM ℝ z).continuous.comp (continuousValue p).continuous
 

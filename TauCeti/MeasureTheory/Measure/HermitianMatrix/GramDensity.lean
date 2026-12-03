@@ -6,9 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
-public import TauCeti.Analysis.Matrix.HermitianGram
+public import TauCeti.Analysis.Matrix.Hermitian.Gram
 public import TauCeti.MeasureTheory.Measure.HermitianMatrix.Corner
 public import TauCeti.MeasureTheory.Measure.Lebesgue.Matrix
+import Mathlib.Analysis.SpecialFunctions.Pow.NNReal
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import TauCeti.Analysis.Matrix.GramFactorization.Uniqueness
 import TauCeti.MeasureTheory.Integral.Dilation
@@ -44,6 +45,10 @@ cancels the Jacobian `r ^ (n - 1)` of `w ↦ √r w`; this leaves the factor
 
 ## Main results
 
+* `TauCeti.unitaryGroupVolume_add`: the volume at rank `k + n` is the volume at rank `k`
+  times a shifted product of sphere areas, using `Finset.prod_range_add`.
+* `TauCeti.prod_sphereMass_mul_unitaryGroupVolume_div`: the scaled sphere factors over any
+  rank gap cancel against the unitary volume ratio, using `Real.rpow_sum_of_nonneg`.
 * `TauCeti.exists_lintegral_hermitianGram_eq`: there is an open set `W` of Hermitian matrices
   containing `1` such that `∫ G (Yᴴ Y) dY = (vol U(n) / 2 ^ n) ∫ G(T) dT` for every measurable
   `G ≥ 0` supported in `W`.
@@ -92,9 +97,48 @@ theorem unitaryGroupVolume_succ (n : ℕ) :
     unitaryGroupVolume (n + 1) = unitaryGroupVolume n * (2 * π ^ (n + 1) / n !) :=
   Finset.prod_range_succ _ n
 
+/-- The volume of `U(k + n)` is the volume of `U(k)` times the unit sphere areas
+in complex dimensions `k + 1` through `k + n`. -/
+theorem unitaryGroupVolume_add (k n : ℕ) :
+    unitaryGroupVolume (k + n) = unitaryGroupVolume k *
+      ∏ j ∈ Finset.range n, (2 * π ^ (k + j + 1) / (k + j)!) :=
+  Finset.prod_range_add (fun j : ℕ ↦ (2 : ℝ) * π ^ (j + 1) / j !) k n
+
 /-- The volume of `U(n)` is positive. -/
 theorem unitaryGroupVolume_pos (n : ℕ) : 0 < unitaryGroupVolume n :=
   Finset.prod_pos fun i _ ↦ by positivity
+
+open Finset in
+open scoped NNReal in
+/-- For a nonnegative scale `d`, the scaled sphere factors in complex dimensions
+`k + 1` through `k + n` times the ratio `vol U(k) / vol U(k + n)` leave only powers
+of two and `d`. -/
+theorem prod_sphereMass_mul_unitaryGroupVolume_div (k n : ℕ) (d : ℝ≥0) :
+    (∏ j ∈ range n, (2 * π) ^ (k + j + 1) / (k + j)! /
+      (d : ℝ) ^ ((↑(k + j) : ℝ) + 1 / 2)) *
+      (unitaryGroupVolume k / unitaryGroupVolume (k + n)) =
+    (2 : ℝ) ^ (∑ j ∈ range n, (k + j)) /
+      (d : ℝ) ^ ((↑(∑ j ∈ range n, (k + j)) : ℝ) + (n : ℝ) / 2) := by
+  set S := ∑ j ∈ range n, (k + j)
+  set A := ∏ j ∈ range n, 2 * π ^ (k + j + 1) / ((k + j)! : ℝ)
+  have hA : A ≠ 0 := (prod_pos fun j _ ↦ by positivity).ne'
+  have hexp : ∑ j ∈ range n, ((↑(k + j) : ℝ) + 1 / 2) = (S : ℝ) + (n : ℝ) / 2 := by
+    simp only [sum_add_distrib, ← Nat.cast_sum, sum_const, card_range, nsmul_eq_mul]
+    ring
+  have hfactor (j : ℕ) :
+      (2 * π) ^ (k + j + 1) / ((k + j)! : ℝ) =
+        2 ^ (k + j) * (2 * π ^ (k + j + 1) / (k + j)!) := by
+    rw [mul_pow, pow_succ (2 : ℝ)]
+    ring
+  calc
+    _ = ((2 : ℝ) ^ S * A / (d : ℝ) ^ ((S : ℝ) + (n : ℝ) / 2)) * A⁻¹ := by
+      simp_rw [hfactor]
+      rw [prod_div_distrib, prod_mul_distrib, prod_pow_eq_pow_sum,
+        ← rpow_sum_of_nonneg d.coe_nonneg (fun j _ ↦ by positivity), hexp,
+        unitaryGroupVolume_add, div_mul_cancel_left₀ (unitaryGroupVolume_pos k).ne']
+    _ = (2 : ℝ) ^ S * A / ((d : ℝ) ^ ((S : ℝ) + (n : ℝ) / 2) * A) := by
+      rw [← div_div, div_eq_mul_inv _ A]
+    _ = _ := mul_div_mul_right _ _ hA
 
 end TauCeti
 
@@ -189,10 +233,9 @@ private theorem HasGramDensity.lintegral_conjTranspose_mulVec
   set r := ∑ i, ‖v i‖ ^ 2
   -- Rotate `v` to `√r` times the last basis vector. Then `Y` consists of a square matrix `X` and
   -- a last row `wᴴ`; its Gram matrix is `Xᴴ X + w wᴴ` and its product with `v` is `√r w`.
-  obtain ⟨u, hu, huv⟩ := exists_mem_unitaryGroup_mulVec_eq
-    (x := Pi.single (Fin.last k) (√r : ℂ)) (y := v) (by
-      rw [Finset.sum_eq_single (Fin.last k) (fun i _ hi ↦ by simp [hi]) (by simp)]
-      simp [Real.sq_sqrt hv.le, r])
+  obtain ⟨u, hu, huv⟩ : ∃ u ∈ unitaryGroup (Fin (k + 1)) ℂ,
+      u *ᵥ Pi.single (Fin.last k) (√r : ℂ) = v :=
+    exists_mem_unitaryGroup_mulVec_single_eq (Fin.last k) v
   have h_gram := hermitianGram_mul_snocRow hu
   have h_prod (X : Matrix (Fin k) (Fin k) ℂ) (w : Fin k → ℂ) :
       (u * snocRow X w)ᴴ *ᵥ v = (√r : ℂ) • w := by
@@ -208,7 +251,8 @@ private theorem HasGramDensity.lintegral_conjTranspose_mulVec
       lintegral_add_right_eq_self (fun T ↦ F (T, (√r : ℂ) • w))]
   calc _ = ENNReal.ofReal (r ^ k) *
         ∫⁻ w, ∫⁻ X : Matrix (Fin k) (Fin k) ℂ, F (hermitianGram X + outer w, (√r : ℂ) • w) := by
-        rw [← lintegral_comp_unitary_mul hu,
+        rw [← (measurePreserving_mul_left_of_norm_det_eq_one
+            (CStarRing.norm_of_mem_unitary (det_of_mem_unitary hu))).lintegral_comp (by fun_prop),
           ← measurePreserving_snocRow.lintegral_comp (by fun_prop)]
         simp only [h_gram, h_prod]
         rw [Measure.volume_eq_prod, lintegral_prod_symm' _ (by fun_prop)]
