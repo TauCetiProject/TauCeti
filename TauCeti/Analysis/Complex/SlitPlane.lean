@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Complex.Convex
 import Mathlib.Analysis.Analytic.Uniqueness
 import Mathlib.Analysis.Normed.Module.Convex
 import TauCeti.Analysis.Complex.Basic
+import TauCeti.Analysis.Complex.ReImTopology
 
 /-!
 # Geometry of the complex slit plane
@@ -62,6 +63,7 @@ half-plane.
 
 ## Main declarations
 
+* `Complex.dense_slitPlane`
 * `Complex.closedBall_one_subset_slitPlane_iff`
 * `Complex.conj_mem_slitPlane`, `Complex.mem_slitPlane_iff_add_ofReal_ne_zero`
 * `Complex.neg_mem_slitPlane_of_norm_eq_one`, `Complex.re_one_sub_pos`
@@ -479,6 +481,10 @@ theorem exists_norm_inv_ofReal_add_le {p : ℂ} (hp : p ∈ slitPlane) :
 end TauCeti
 
 namespace Complex
+
+/-- The slit plane is dense in `ℂ`: it contains the points off the real axis. -/
+theorem dense_slitPlane : Dense slitPlane :=
+  dense_setOf_im_ne_zero.mono fun _ hz ↦ mem_slitPlane_iff.2 (Or.inr hz)
 
 /-- A point off the slit plane is real. -/
 theorem im_eq_zero_of_notMem_slitPlane {z : ℂ} (hz : z ∉ slitPlane) : z.im = 0 :=
