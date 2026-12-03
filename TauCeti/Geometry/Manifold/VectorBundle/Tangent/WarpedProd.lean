@@ -11,6 +11,7 @@ public import Mathlib.Geometry.Manifold.VectorBundle.Hom
 public import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
 public import TauCeti.LinearAlgebra.BilinearForm.Prod
 public import TauCeti.LinearAlgebra.QuadraticForm.Signature
+import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Prod.Basic
 import TauCeti.LinearAlgebra.BilinearForm.Basic
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 
