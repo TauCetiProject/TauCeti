@@ -18,7 +18,9 @@ import TauCeti.Algebra.Module.Torsion.PrimaryComponent
 /-!
 # Torsion in tensor products
 
-An annihilator of either factor annihilates its tensor product with an arbitrary module.
+An annihilator of either factor annihilates its tensor product with an arbitrary module
+(`TauCeti.isTorsionBy_tensorProduct_left`, `TauCeti.isTorsionBy_tensorProduct_right`, and the
+iterated scalar-tower form `TauCeti.smul_eq_zero_tensor`).
 Similarly, the tensor product of commutative additive monoids is torsion if either factor is
 torsion, and the tensor product of an `S`-torsion module on the left with any module over a
 commuting base semiring is `S`-torsion (`Module.IsTorsion'.tensorProduct_left`).
@@ -82,6 +84,17 @@ theorem isTorsionBy_tensorProduct_right {S : Type*} [Semiring S] [Module S M]
   induction t using TensorProduct.inductionOn with
   | tmul x y => rw [← TensorProduct.tmul_smul, h (x := y), TensorProduct.tmul_zero]
   | add x y hx hy => simp [smul_add, hx, hy]
+
+/-- If `t : R` annihilates `N`, then `algebraMap R S t` annihilates `D ⊗[R] (N ⊗[R] P)` for any
+`R`-module `P`. -/
+theorem smul_eq_zero_tensor {S D P : Type*} [Semiring S] [Algebra R S]
+    [AddCommMonoid D] [Module R D] [Module S D] [IsScalarTower R S D]
+    [AddCommMonoid P] [Module R P] {t : R} (hN : ∀ x : N, t • x = 0)
+    (z : D ⊗[R] (N ⊗[R] P)) :
+    algebraMap R S t • z = 0 := by
+  rw [algebraMap_smul]
+  exact isTorsionBy_tensorProduct_right
+    (isTorsionBy_tensorProduct_left (fun {x} ↦ hN x)) (x := z)
 
 end TauCeti
 

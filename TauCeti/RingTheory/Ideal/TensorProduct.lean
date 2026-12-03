@@ -13,6 +13,7 @@ public import TauCeti.LinearAlgebra.TensorProduct.Torsion
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.RingTheory.PicardGroup
 
+import TauCeti.LinearAlgebra.TensorProduct.Quotient
 import TauCeti.RingTheory.Ideal.Operations
 
 /-!
@@ -54,6 +55,22 @@ setups of almost mathematics base change (Gabber–Ramero, *Almost ring theory*,
 For an ideal `J` of `S` with `R → S ⧸ J` surjective, every element of `S ⊗[R] M` is `1 ⊗ m` modulo
 `J (S ⊗[R] M)` (`TensorProduct.exists_sub_one_tmul_mem_smul_top`). For an ideal `J` of `R`,
 `m ∈ J M` gives `1 ⊗ m ∈ (J S) (S ⊗[R] M)` (`TensorProduct.one_tmul_mem_map_smul_top`).
+
+For an idempotent ideal `K : Ideal R` with `K ≤ (Ideal.span {t}).radical`, an `R`-algebra `S`,
+an `R`-module `N`, and an `S`-module `D`, the radical of `(algebraMap R S t)` generates
+`D ⊗[R] (N ⊗[R] K)` (`Ideal.radical_smul_top_eq_top_tensor`). When `t` annihilates `N` and an
+ideal `I : Ideal A` is either contained in `(algebraMap R A t)` or `algebraMap R A t` is radical in
+`A`, the quotient map `A → A ⧸ I` induces a bijection after tensoring with `D ⊗[R] (N ⊗[R] K)`
+(`Ideal.bijective_rTensor_mkQ_tensor`).
+
+## References
+
+* [ShortProof]: `grh-lean`,
+  https://github.com/lsernau/grh-lean/tree/72fead102f663d5c7a407964a13dc0cf9d977207,
+  file `src/Lib/PadicComparison/Descent/AlmostDescent.lean`
+  (`New.Variety.rTensor_ideal_subtype_eq_zero`, `New.Variety.tensorPush_quotient_ne_zero`);
+  Apache 2.0, Copyright 2026 Anthropic, PBC. Generalized here to arbitrary commutative semirings /
+  rings and any idempotent ideal `K ≤ √(t)`.
 -/
 
 public section
@@ -432,6 +449,71 @@ theorem invertible_map_iff [Module.Invertible R I] :
     simpa using hle m.property
   · exact .congr (.ofBijective _ ⟨liftBaseChange_idealMap_injective_of_invertible S h,
       liftBaseChange_idealMap_surjective S I⟩)
+
+section RadicalQuotientInvariance
+
+variable {R S D N : Type*} [CommSemiring R] [CommSemiring S] [Algebra R S]
+  [AddCommMonoid D] [Module R D] [Module S D] [IsScalarTower R S D]
+  [AddCommMonoid N] [Module R N]
+
+/-- If an idempotent ideal `K : Ideal R` satisfies `K ≤ (Ideal.span {t}).radical`, then
+`(Ideal.span {algebraMap R S t}).radical • ⊤ = ⊤` on `D ⊗[R] (N ⊗[R] K)`. -/
+theorem radical_smul_top_eq_top_tensor (K : Ideal R) (hK : IsIdempotentElem K) {t : R}
+    (hKt : K ≤ (Ideal.span {t}).radical) :
+    (Ideal.span {algebraMap R S t}).radical • (⊤ : Submodule S (D ⊗[R] (N ⊗[R] K))) = ⊤ := by
+  refine top_unique fun z _ ↦ ?_
+  induction z with
+  | add _ _ hz₁ hz₂ => exact add_mem (hz₁ Submodule.mem_top) (hz₂ Submodule.mem_top)
+  | tmul w u =>
+    induction u with
+    | add _ _ hu₁ hu₂ =>
+      rw [tmul_add]
+      exact add_mem (hu₁ Submodule.mem_top) (hu₂ Submodule.mem_top)
+    | tmul x m =>
+      have hm : m ∈ K • (⊤ : Submodule R K) := by
+        rw [smul_top_eq_top_of_isIdempotentElem hK]
+        exact Submodule.mem_top
+      refine Submodule.smul_induction_on
+        (p := fun m : K ↦ w ⊗ₜ[R] (x ⊗ₜ[R] m) ∈
+          (Ideal.span {algebraMap R S t}).radical • (⊤ : Submodule S (D ⊗[R] (N ⊗[R] K))))
+        hm (fun s hs k _ ↦ ?_) fun _ _ h₁ h₂ ↦ by
+          rw [tmul_add, tmul_add]
+          exact add_mem h₁ h₂
+      have hs_rad : algebraMap R S s ∈ (Ideal.span {algebraMap R S t}).radical := by
+        have h := Ideal.map_radical_le (f := algebraMap R S) (I := Ideal.span {t})
+          (Ideal.mem_map_of_mem _ (hKt hs))
+        simpa [Ideal.map_span] using h
+      rw [tmul_smul, tmul_smul, ← algebraMap_smul S s (w ⊗ₜ[R] (x ⊗ₜ[R] k))]
+      exact Submodule.smul_mem_smul hs_rad Submodule.mem_top
+
+end RadicalQuotientInvariance
+
+section QuotientInvariance
+
+variable {R S D N : Type*} [CommRing R] [CommRing S] [Algebra R S]
+  [AddCommGroup D] [Module R D] [Module S D] [IsScalarTower R S D]
+  [AddCommGroup N] [Module R N]
+
+/-- Quotient invariance for tensor products with an idempotent ideal: for `K : Ideal R` with
+`IsIdempotentElem K` and `K ≤ (Ideal.span {t}).radical`, an `R`-module `N` killed by `t`, and an
+ideal `I : Ideal A` either contained in `(algebraMap R A t)` or with `algebraMap R A t` radical in
+`A`, the quotient map `A → A ⧸ I` induces a bijection
+`A ⊗[S] (D ⊗[R] (N ⊗[R] K)) → (A ⧸ I) ⊗[S] (D ⊗[R] (N ⊗[R] K))`. -/
+theorem bijective_rTensor_mkQ_tensor (K : Ideal R) (hK : IsIdempotentElem K) {A : Type*}
+    [CommRing A] [Algebra R A] [Algebra S A] [IsScalarTower R S A] {t : R}
+    (hKt : K ≤ (Ideal.span {t}).radical) (hN : ∀ x : N, t • x = 0) (I : Ideal A)
+    (hI : (∀ y ∈ I, algebraMap R A t ∣ y) ∨ _root_.IsRadical (algebraMap R A t)) :
+    Function.Bijective ((I.restrictScalars S).mkQ.rTensor (D ⊗[R] (N ⊗[R] K))) := by
+  refine Submodule.bijective_rTensor_mkQ ?_
+  have htM : ∀ z : D ⊗[R] (N ⊗[R] K), algebraMap R S t • z = 0 :=
+    TauCeti.smul_eq_zero_tensor hN
+  rw [IsScalarTower.algebraMap_eq R S A] at hI
+  rcases hI with h_dvd | h_rad
+  · exact I.rTensor_subtype_eq_zero_of_dvd htM h_dvd
+  · exact I.rTensor_subtype_eq_zero_of_isRadical htM
+      (K.radical_smul_top_eq_top_tensor hK hKt) h_rad
+
+end QuotientInvariance
 
 end Ideal
 

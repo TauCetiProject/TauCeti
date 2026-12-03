@@ -853,8 +853,8 @@ namespace Ideal
 
 open TensorProduct
 
-variable {S : Type*} [CommRing S] {A : Type*} [CommRing A] [Algebra S A]
-  {M : Type*} [AddCommGroup M] [Module S M]
+variable {S : Type*} [CommSemiring S] {A : Type*} [Semiring A] [Algebra S A]
+  {M : Type*} [AddCommMonoid M] [Module S M]
 
 /-- If `t : S` annihilates `M` and `algebraMap S A t` divides every element of an ideal
 `I : Ideal A`, then the inclusion `I → A` vanishes after tensoring with `M` over `S`. -/
