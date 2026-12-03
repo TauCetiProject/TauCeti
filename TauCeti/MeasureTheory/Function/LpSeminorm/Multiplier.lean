@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Function.AEEqOfLIntegral
 public import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 public import Mathlib.MeasureTheory.Function.LpSpace.Complete
 public import Mathlib.MeasureTheory.Function.LpSpace.Indicator
+import TauCeti.MeasureTheory.Function.AEStronglyMeasurable
 
 /-!
 # Essential bounds from multiplier estimates
@@ -48,21 +49,6 @@ namespace MeasureTheory
 
 variable {α : Type*} [MeasurableSpace α] {μ : Measure α} {p : ℝ≥0∞}
 
-/-- A function that is almost everywhere inseparable from `0` is almost everywhere strongly
-measurable: it agrees almost everywhere with a function all of whose values are inseparable from
-`0`, and that function is the pointwise limit of the zero simple function. -/
-private theorem aestronglyMeasurable_of_ae_inseparable_zero {F : Type*} [TopologicalSpace F]
-    [Zero F] {g : α → F} (h : ∀ᵐ x ∂μ, Inseparable (g x) 0) : AEStronglyMeasurable g μ := by
-  classical
-  refine ⟨fun x ↦ if Inseparable (g x) 0 then g x else 0, ⟨fun _ ↦ 0, fun x ↦ ?_⟩, ?_⟩
-  · simp only [FunLike.coe_zero, Pi.zero_apply]
-    split_ifs with hx
-    · rw [hx.nhds_eq]
-      exact tendsto_const_nhds
-    · exact tendsto_const_nhds
-  · filter_upwards [h] with x hx
-    simp [hx]
-
 /-- **Multiplication by an essentially bounded factor.** If `‖φ‖ ≤ C` almost everywhere, then
 multiplying by `φ` scales the `Lᵖ` seminorm by at most `C`. This is the easy converse of the
 multiplier criteria below. -/
@@ -88,7 +74,7 @@ theorem eLpNorm_smul_le_of_ae_norm_le {𝕜 F : Type*} [SeminormedAddGroup 𝕜]
     rw [zero_mul, nonpos_iff_eq_zero, ← ofReal_norm, ENNReal.ofReal_eq_zero] at hx
     exact inseparable_zero_iff_norm.2 (hx.antisymm (norm_nonneg _))
   simpa using eLpNorm_le_mul_eLpNorm_of_ae_le_mul'' p
-    (aestronglyMeasurable_of_ae_inseparable_zero h0) hle
+    (aestronglyMeasurable_const.congr_inseparable (h0.mono fun _ hx ↦ hx.symm)) hle
 
 /-- **Multiplication by a factor bounded below on the support.** If `R ≤ ‖φ‖` almost everywhere
 on the set where `f` does not vanish, then multiplying by `φ` scales the `Lᵖ` seminorm of `f` by
