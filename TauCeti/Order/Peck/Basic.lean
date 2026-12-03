@@ -15,7 +15,8 @@ public import Mathlib.Order.Preorder.Chain
 # Peck orders
 
 `TauCeti.IsPeck` combines rank symmetry, rank unimodality, and the strong Sperner property for a
-finite `GradeOrder` with a specified total rank. The rank numbers count the fibers of `grade ℕ`.
+finite `GradeOrder`. The rank numbers count the fibers of `grade ℕ`. The parameter `R` bounds
+the grades and specifies the reflection `i ↦ R - i`; the levels at `0` and `R` may be empty.
 The two-element chain `Finset (Fin 1)` gives a witness in `TauCeti.isPeck_finset_fin_one`.
 -/
 
@@ -26,10 +27,10 @@ open scoped BigOperators
 
 namespace TauCeti
 
-/-- A finite `ℕ`-graded preorder is Peck of total rank `R` if all grades are at most `R`,
- the rank numbers are symmetric and unimodal, and for each `k ≤ R + 1` a
- family containing no chain of more than `k` elements is at most as large as the `k` largest levels
- together. -/
+/-- A finite `ℕ`-graded preorder is Peck with rank bound `R` if all grades are at most `R`,
+the rank numbers are symmetric under `i ↦ R - i` and unimodal, and for each `k ≤ R + 1` a
+family containing no chain of more than `k` elements is at most as large as the `k` largest levels
+together. The levels at `0` and `R` need not be inhabited. -/
 structure IsPeck (α : Type*) [Preorder α] [Fintype α] [GradeOrder ℕ α] (R : ℕ) : Prop where
   /-- All elements have grade at most `R`. -/
   grade_le (x : α) : grade ℕ x ≤ R
@@ -48,7 +49,9 @@ structure IsPeck (α : Type*) [Preorder α] [Fintype α] [GradeOrder ℕ α] (R 
 theorem isPeck_finset_fin_one : IsPeck (Finset (Fin 1)) 1 := by
   have hlevel {i : ℕ} (hi : i ≤ 1) : #{x : Finset (Fin 1) | grade ℕ x = i} = 1 := by
     have hfiber : ({x : Finset (Fin 1) | grade ℕ x = i} : Finset (Finset (Fin 1))) =
-        (univ : Finset (Fin 1)).powersetCard i := Finset.univ_filter_card_eq (Fin 1) i
+        (univ : Finset (Fin 1)).powersetCard i := by
+      rw [← Finset.univ_filter_card_eq (Fin 1) i]
+      exact Finset.filter_congr fun x _ ↦ by rw [Finset.grade_eq]
     rw [hfiber, card_powersetCard, card_univ, Fintype.card_fin]
     rcases Nat.le_one_iff_eq_zero_or_eq_one.mp hi with rfl | rfl
     · exact Nat.choose_zero_right 1
@@ -59,7 +62,7 @@ theorem isPeck_finset_fin_one : IsPeck (Finset (Fin 1)) 1 := by
   · intro i hi
     rw [hlevel (Nat.sub_le ..), hlevel hi]
   · intro i _ j hj hij
-    have hj' : j ≤ 1 / 2 := hj
+    have hj' : j ≤ 1 / 2 := Set.mem_Iic.mp hj
     have heq : i = j := by omega
     exact heq ▸ le_rfl
   · intro s k _ hs
@@ -71,6 +74,9 @@ theorem isPeck_finset_fin_one : IsPeck (Finset (Fin 1)) 1 := by
     calc
       #s ≤ k := hs s Subset.rfl hchain
       _ = _ := by
-        rw [sum_const_nat fun j _ ↦ hlevel (by omega), mul_one, Nat.card_Icc, Nat.add_sub_cancel]
+        symm
+        calc
+          _ = #(Icc 1 k) * 1 := sum_const_nat fun j _ ↦ hlevel (by omega)
+          _ = k := by simp
 
 end TauCeti
