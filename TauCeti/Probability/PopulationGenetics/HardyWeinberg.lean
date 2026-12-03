@@ -19,8 +19,9 @@ import TauCeti.Geometry.Convex.ConvexSpace.Defs
 
 We use `Convexity.StdSimplex` to represent genotype frequencies at a single diploid locus.
 The `GenotypeDistribution.randomMating` map averages Mendelian crosses over two independently
-sampled parental genotypes. The theorem `GenotypeDistribution.randomMating_apply` identifies the
-resulting weights as the Hardy–Weinberg proportions. Random mating preserves the frequency of A.
+sampled parental genotypes. The theorem `GenotypeDistribution.weights_randomMating_apply`
+identifies the resulting weights as the Hardy–Weinberg proportions.
+Random mating preserves the frequency of A.
 Consequently, a second mating generation leaves the resulting distribution unchanged.
 -/
 
@@ -103,7 +104,7 @@ public noncomputable def randomMating (g : GenotypeDistribution) : GenotypeDistr
 
 /-- The offspring weights are the Hardy–Weinberg proportions, indexed by the number of copies
 of A. -/
-@[simp] public theorem randomMating_apply (g : GenotypeDistribution) (i : Fin 3) :
+@[simp] public theorem weights_randomMating_apply (g : GenotypeDistribution) (i : Fin 3) :
     g.randomMating.weights i =
       ![(1 - g.alleleFrequency) ^ 2, 2 * g.alleleFrequency * (1 - g.alleleFrequency),
         g.alleleFrequency ^ 2] i := by
@@ -124,7 +125,7 @@ frequencies. -/
   apply Convexity.StdSimplex.ext
   apply Finsupp.ext
   intro i
-  simp only [randomMating_apply, alleleFrequency_randomMating]
+  simp only [weights_randomMating_apply, alleleFrequency_randomMating]
 
 end GenotypeDistribution
 end TauCeti
