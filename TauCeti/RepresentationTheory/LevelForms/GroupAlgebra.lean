@@ -18,11 +18,13 @@ import TauCeti.RepresentationTheory.GroupAlgebra.IdempotentCoefficients
 For a lift intertwining a finite group action with right translations by representatives,
 the group-order-scaled action is a finite sum of translated values. When the coefficients
 come from a central idempotent and the representatives preserve the local integrality
-condition, the scaled action preserves integrality of the lifted form.
+condition, the scaled action preserves integrality of the lifted form. The order-scaled
+central projector incurs at most a factor of `|H|⁴` in the squared norm bound, with at
+most one copy of that bound per double coset in the stabilizer-weighted class sum.
 
-This is the value and integrality calculation of `New.Data.lowerChain_goodProjTranslate_apply`
-together with `New.Data.goodProjTranslate_mem_integralForms` and
-`New.Data.normSqAt_goodProjTranslate_le` in
+The value formula, integrality preservation and norm bound correspond respectively to
+`New.Data.lowerChain_goodProjTranslate_apply`, `New.Data.goodProjTranslate_mem_integralForms`
+and `New.Data.normSqAt_goodProjTranslate_le` in
 [lsernau/grh-lean, `New/UpperBound/Size/ArchimedeanSize.lean`][source].
 
 [source]: https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/New/UpperBound/Size/ArchimedeanSize.lean
@@ -87,10 +89,7 @@ theorem doubleCosetClassSum_norm_sq_card_nsmul_asAlgebraHom_apply_le
   let : Fintype C := Fintype.ofFinite C
   let w (q : C) := (Nat.card (mackeySubgroup q.out J Γ) : ℝ)⁻¹
   have hw (q : C) : 0 ≤ w q := by dsimp [w]; positivity
-  have hw' (q : C) : w q ≤ 1 := by
-    rcases Nat.eq_zero_or_pos (Nat.card (mackeySubgroup q.out J Γ)) with hz | hp
-    · simp only [w, hz, Nat.cast_zero, inv_zero, zero_le_one]
-    · exact inv_le_one_of_one_le₀ (Nat.one_le_cast.mpr hp)
+  have hw' (q : C) : w q ≤ 1 := Nat.cast_inv_le_one _
   have hsum : ∑ q, w q ≤ Nat.card C := by
     simpa only [Finset.sum_const, nsmul_eq_mul, mul_one, Finset.card_univ, Nat.card_eq_fintype_card]
       using Finset.sum_le_sum (s := Finset.univ) (fun q _ ↦ hw' q)
