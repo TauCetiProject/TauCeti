@@ -18,8 +18,8 @@ multipliers defined by the same complex scalar, the multiplier has the same comp
 so theta sections pull back from degree `k` to degree `k * N`.
 
 The isogeny and translation formulas are those of `New.CMLattice.hermitianForm_mul_of_isIsogeny`,
-`New.CMLattice.comp_mul_mem_sections` and `New.CMLattice.twistedTranslate_comp_isogeny` in
-`Lib/CM/Sigma/ThetaSections.lean` of
+`New.CMLattice.comp_mul_mem_sections`, `New.CMLattice.twistedTranslate_comp_isogeny` and
+`New.CMLattice.twistedTranslate_comp_mem` in `Lib/CM/Sigma/ThetaSections.lean` of
 [lsernau/grh-lean](https://github.com/lsernau/grh-lean/tree/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src).
 -/
 
@@ -82,9 +82,8 @@ theorem twistedTranslate_comp_mul (h : IsIsogeny L M a N)
       fun z ↦ (k • appellHumbertData M ψ hψ).twistedTranslate (a * u) f (a * z) := by
   have heq : ((k • appellHumbertData M ψ hψ).pullback _ h.mapsTo_lsmul).form =
       ((k * N) • appellHumbertData L χ hχ).form := by
-    rw [AppellHumbertData.pullback_nsmul, AppellHumbertData.form_nsmul,
-      h.pullback_form_eq_nsmul hχ hψ, AppellHumbertData.form_nsmul, ← mul_nsmul',
-      AppellHumbertData.form_nsmul]
+    simp only [AppellHumbertData.pullback_nsmul, AppellHumbertData.form_nsmul,
+      h.pullback_form_eq_nsmul hχ hψ, mul_nsmul']
   funext z
   have hh := congrFun
     ((k • appellHumbertData M ψ hψ).twistedTranslate_pullback_comp _ h.mapsTo_lsmul u f) z
@@ -127,8 +126,9 @@ theorem comp_mul_mem_thetaSpace (h : IsIsogeny L M a N)
   rw [AppellHumbertData.pullback_nsmul, h.pullback_eq_nsmul hχ hψ hc hc', ← mul_nsmul'] at hh
   exact hh
 
-/-- A translate by `u` of a degree-one theta section remains a section after pullback by a
-self-isogeny `a` if `conj a * u` is a period. -/
+/-- For a canonical multiplier defined by `b`, a twisted translate by `u` of a degree-one theta
+section, pulled back by a self-isogeny `a` of degree `N`, is a section of degree `N` if
+`conj a * u` is a period. -/
 theorem comp_mul_twistedTranslate_mem_thetaSpace (h : IsIsogeny L L a N)
     (hχ : IsAppellHumbertMultiplier L χ)
     (hc : ∀ l : L, χ l = Circle.exp (π * (hermitianForm L l (b * l)).im))
