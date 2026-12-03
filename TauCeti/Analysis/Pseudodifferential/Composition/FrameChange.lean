@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Pseudodifferential.Composition.Classical
 public import TauCeti.Analysis.Pseudodifferential.Composition.Expansion
 import TauCeti.Analysis.Pseudodifferential.OutputSupport.Basic
 
@@ -40,6 +41,9 @@ compactly supported. This file shows that the transformed operator is again a qu
   (`TauCeti.Symbol.isSmoothing_frameChange_of_eventuallyEq_zero`). Together with the composition
   law, changing frames by `(Φ, Ψ)` and back by `(Φ', Ψ')` with `Ψ Ψ' = id` near the points where
   `Φ' Φ ≠ 0` returns `Φ' Φ a` up to a smoothing symbol.
+* **Classical symbols.** The frame change of a classical symbol is classical, of the same order
+  (`TauCeti.ClassicalSymbol.frameChange`), with principal symbol `Φ(x) σ(a)(x, ξ) Ψ(x)`
+  (`TauCeti.ClassicalSymbol.coefficient_principal_frameChange`).
 
 ## Main declarations
 
@@ -52,6 +56,9 @@ compactly supported. This file shows that the transformed operator is again a qu
 * `TauCeti.Symbol.exists_isSmoothing_coefficient_frameChange_eq`,
   `TauCeti.Symbol.isSmoothing_frameChange_of_eventuallyEq_zero`,
   `TauCeti.Symbol.isSmoothing_frameChange_sub_frameChange`: locality modulo smoothing symbols.
+* `TauCeti.ClassicalSymbol.frameChange`: the frame change of a classical symbol, with
+  `TauCeti.ClassicalSymbol.coefficient_principal_frameChange` and
+  `TauCeti.ClassicalSymbol.quantizeSchwartzValue_frameChange`.
 
 ## References
 
@@ -397,5 +404,55 @@ theorem isSmoothing_frameChange_sub_frameChange {Ψ' : CoordinateSpace n → V' 
 end Expansion
 
 end Symbol
+
+/-! ### Frame changes of classical symbols -/
+
+namespace ClassicalSymbol
+
+variable {n : ℕ} {m : ℝ} {V V' W W' : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V]
+  [CompleteSpace V] [NormedAddCommGroup V'] [NormedSpace ℂ V'] [NormedAddCommGroup W]
+  [NormedSpace ℂ W] [CompleteSpace W] [NormedAddCommGroup W'] [NormedSpace ℂ W']
+  (a : ClassicalSymbol n V W m) (Φ : CoordinateSpace n → W →L[ℂ] W')
+  (Ψ : CoordinateSpace n → V' →L[ℂ] V) (hΦ : ContDiff ℝ ∞ Φ) (hΨ : ContDiff ℝ ∞ Ψ)
+  (hΨc : HasCompactSupport Ψ)
+
+/-- The **frame change** `Φ (a # Ψ)` of a classical symbol `a` of order `m`, by a smooth family
+`Φ(x) : W → W'` and a compactly supported smooth family `Ψ(x) : V' → V`, is again a classical
+symbol of order `m`: its full symbol is `TauCeti.Symbol.frameChange`
+(`TauCeti.ClassicalSymbol.toSymbol_frameChange`), and its principal symbol is
+`Φ(x) σ(a)(x, ξ) Ψ(x)` (`TauCeti.ClassicalSymbol.coefficient_principal_frameChange`). -/
+def frameChange : ClassicalSymbol n V' W' m :=
+  inclusion 0 (by simp) ((ofSpatial Φ hΦ).comp
+    (a.sharp (ofSpatial Ψ hΨ) (by
+      rwa [toSymbol_ofSpatial, Symbol.hasCompactSpatialSupport_ofSpatial_iff])))
+
+@[simp]
+theorem toSymbol_frameChange :
+    (a.frameChange Φ Ψ hΦ hΨ hΨc).toSymbol = a.toSymbol.frameChange Φ Ψ hΦ hΨ hΨc := by
+  ext1
+  funext p
+  simp [frameChange, Symbol.frameChange]
+
+/-- **The principal symbol of a frame change** is `Φ(x) σ(a)(x, ξ) Ψ(x)`: the principal symbol
+transforms as a function on the cotangent bundle with values in the homomorphisms between the
+fibres. -/
+theorem coefficient_principal_frameChange {x ξ : CoordinateSpace n} (hξ : ξ ≠ 0) :
+    (a.frameChange Φ Ψ hΦ hΨ hΨc).principal.coefficient (x, ξ) =
+      (Φ x).comp ((a.principal.coefficient (x, ξ)).comp (Ψ x)) := by
+  have hΦx := coefficient_principal_ofSpatial Φ hΦ (x := x) hξ
+  have hΨx := coefficient_principal_ofSpatial Ψ hΨ (x := x) hξ
+  rw [coefficient_principal] at hΦx hΨx
+  simp [frameChange, coefficient_principal, hΦx, hΨx]
+
+/-- **The quantization of a frame change** is the operator in the new frames:
+`Op(Φ (a # Ψ)) u = Φ · Op(a) (Ψ u)`, for every Schwartz function `v` equal to `Ψ u`. -/
+theorem quantizeSchwartzValue_frameChange [CompleteSpace V'] [CompleteSpace W']
+    (u : 𝓢(CoordinateSpace n, V')) (v : 𝓢(CoordinateSpace n, V)) (hv : ∀ y, v y = Ψ y (u y))
+    (x : CoordinateSpace n) :
+    quantizeSchwartzValue (a.frameChange Φ Ψ hΦ hΨ hΨc).toSymbol.coefficient u x =
+      Φ x (quantizeSchwartzValue a.toSymbol.coefficient v x) := by
+  rw [toSymbol_frameChange, Symbol.quantizeSchwartzValue_frameChange hΦ hΨ hΨc u v hv]
+
+end ClassicalSymbol
 
 end TauCeti
