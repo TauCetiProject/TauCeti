@@ -24,10 +24,9 @@ and counts the square roots of unity in a domain in which `2 ≠ 0`; in any doma
 of unity. It transfers `HasEnoughRootsOfUnity` along an injective homomorphism into a domain,
 and with it the nonemptiness of `primitiveRoots n R`. For a prime
 `p` it relates the triviality of the `p`th roots of unity to the absence of a primitive one. It
-also records that roots of unity, and hence the values of a character of a finite group, are
-integral over `ℤ`. It identifies the `n`-torsion of a unit group, written additively, and the
-kernel of the `n`-th power map of a commutative group with the `n`-th roots of unity, and shows
-that homomorphisms out of an `n`-torsion monoid into `Mˣ` factor uniquely through `μₙ(M)`.
+identifies the `n`-torsion of a unit group, written additively, and the kernel of the `n`-th
+power map of a commutative group with the `n`-th roots of unity, and shows that homomorphisms out
+of an `n`-torsion monoid into `Mˣ` factor uniquely through `μₙ(M)`.
 Finally, for `n ∣ m` it records the power map from the `m`-th to the `n`-th roots of unity.
 
 ## Main definitions
@@ -50,9 +49,6 @@ Finally, for `n ∣ m` it records the power map from the `m`-th to the `n`-th ro
 * `TauCeti.compHom_subtype_rootsOfUnity_bijective`: postcomposition with
   `(rootsOfUnity n M).subtype` is bijective on homomorphisms out of a monoid whose elements satisfy
   `g ^ n = 1`.
-* `IsOfFinOrder.isIntegral`: a finite-order element of a commutative ring is integral over `ℤ`.
-* `MonoidHom.isIntegral_coe_apply`: the values of a homomorphism from a finite group to the units
-  of a commutative ring are integral over `ℤ`.
 
 * `TauCeti.eq_one_of_pow_eq_one_of_sub_one_mem`: in a commutative ring without zero divisors, a
   root of unity that is congruent to `1` modulo an ideal not containing its order is `1`.
@@ -89,8 +85,8 @@ Finally, for `n ∣ m` it records the power map from the `m`-th to the `n`-th ro
   exactly when there is no primitive `p`th root of unity.
 * `TauCeti.finite_torsionBy_additive_units`: the `n`-torsion of `Mˣ`, written additively, is
   finite when the `n`-th roots of unity are, for instance in a domain for `n ≠ 0`.
-* `TauCeti.exists_rootsOfUnity_isPrimitiveRoot_of_dvd`: for `k ∣ m`, if `M` has enough `k`-th roots
-  of unity, then some `m`-th root of unity is a primitive `k`-th root of unity.
+* `TauCeti.exists_rootsOfUnity_isPrimitiveRoot_of_dvd`: for `k ∣ m`, if `M` has a primitive `k`-th
+  root of unity, then some `m`-th root of unity is a primitive `k`-th root of unity.
 * `TauCeti.natCard_powMonoidHom_ker`: with enough `n`-th roots of unity, the kernel of the `n`-th
   power map has `n` elements; in particular it is finite (`TauCeti.finite_powMonoidHom_ker`).
 * `TauCeti.forall_powMonoidHom_ker_zpow_eq_one_iff`: with enough `n`-th roots of unity, every
@@ -127,16 +123,6 @@ theorem compHom_subtype_rootsOfUnity_bijective {G M : Type*} [Monoid G] [CommMon
     fun y hy ↦ ⟨⟨y, (mem_rootsOfUnity n y).2 hy⟩, rfl⟩
 
 variable {R : Type*} [CommRing R]
-
-/-- Every finite-order element of a commutative ring is integral over `ℤ`. -/
-theorem _root_.IsOfFinOrder.isIntegral {x : R} (hx : IsOfFinOrder x) : IsIntegral ℤ x :=
-  (IsPrimitiveRoot.orderOf x).isIntegral hx.orderOf_pos
-
-/-- The values of a homomorphism from a finite group to the units of a commutative ring are
-integral over `ℤ`. -/
-theorem _root_.MonoidHom.isIntegral_coe_apply {G : Type*} [Group G] [Finite G] (χ : G →* Rˣ)
-    (g : G) : IsIntegral ℤ ((χ g : Rˣ) : R) :=
-  (((Units.coeHom R).comp χ).isOfFinOrder (isOfFinOrder_of_finite g)).isIntegral
 
 /-- Multiplying by an `n`-th root of unity cannot turn an element whose `n`-th power
 is not one into one. This supplies the nonzero denominators in root averaging. -/
@@ -196,12 +182,12 @@ theorem _root_.rootsOfUnity.eq_one_or_eq_negOneRootsOfUnity [NoZeroDivisors R]
   · exact Or.inl (Subtype.ext (Units.ext h))
   · exact Or.inr (Subtype.ext (Units.ext h))
 
-/-- The square roots `-1` and `1` are distinct when `2 ≠ 0`. -/
-theorem negOneRootsOfUnity_ne_one (h2 : (2 : R) ≠ 0) :
-    (negOneRootsOfUnity : rootsOfUnity 2 R) ≠ 1 := by
-  intro h
-  have h' : (-1 : R) = 1 := congrArg (fun ζ : rootsOfUnity 2 R ↦ ((ζ : Rˣ) : R)) h
-  exact h2 (by simpa [one_add_one_eq_two] using (congrArg (fun x : R ↦ x + 1) h').symm)
+/-- The square roots `-1` and `1` coincide exactly when `2 = 0`. -/
+@[simp]
+theorem negOneRootsOfUnity_eq_one_iff :
+    (negOneRootsOfUnity : rootsOfUnity 2 R) = 1 ↔ (2 : R) = 0 := by
+  rw [← Subtype.coe_inj, ← Units.val_inj, coe_negOneRootsOfUnity, Units.val_neg,
+    OneMemClass.coe_one, Units.val_one, neg_eq_iff_add_eq_zero, one_add_one_eq_two]
 
 /-- In a domain, the number of `n`-th roots of unity divides `n`: they form a cyclic group, and its
 exponent divides `n`. -/
@@ -221,25 +207,35 @@ theorem _root_.Subgroup.eq_rootsOfUnity_natCard [IsDomain R] (H : Subgroup Rˣ) 
     have h := congrArg ((↑) : H → Rˣ) (pow_card_eq_one' (G := H) (x := ⟨x, hx⟩))
     rwa [SubgroupClass.coe_pow, OneMemClass.coe_one] at h) (card_rootsOfUnity R _)
 
-/-- The exponent of the product of the groups of `n i`-th roots of unity divides `∏ i, n i`. -/
-theorem exponent_pi_rootsOfUnity_dvd_prod {K ι : Type*} [CommMonoid K] [Fintype ι]
-    (n : ι → ℕ) : Monoid.exponent (∀ i, rootsOfUnity (n i) K) ∣ ∏ i, n i := by
+/-- The exponent of the product of the groups of `n i`-th roots of unity divides the least common
+multiple of the `n i`. -/
+theorem exponent_pi_rootsOfUnity_dvd_lcm {K ι : Type*} [CommMonoid K] [Fintype ι]
+    (n : ι → ℕ) : Monoid.exponent (∀ i, rootsOfUnity (n i) K) ∣ Finset.univ.lcm n := by
   rw [Monoid.exponent_pi]
-  refine Finset.lcm_dvd fun i _ ↦ dvd_trans ?_ (Finset.dvd_prod_of_mem n (Finset.mem_univ i))
+  refine Finset.lcm_dvd fun i hi ↦ dvd_trans ?_ (Finset.dvd_lcm hi)
   exact Monoid.exponent_dvd_of_forall_pow_eq_one fun g ↦ OneMemClass.coe_eq_one.mp g.prop
 
-/-- The exponent of the product of the groups of `n i`-th roots of unity is nonzero in a domain
-`K` when each `n i` is. -/
+/-- In a domain `K`, the exponent of the product of the groups of `n i`-th roots of unity is
+nonzero in `K` when each `n i` is nonzero. -/
 theorem exponent_pi_rootsOfUnity_cast_ne_zero {K ι : Type*} [CommRing K] [IsDomain K] [Finite ι]
-    (n : ι → ℕ) (hncast : ∀ i, (n i : K) ≠ 0) :
+    (n : ι → ℕ) (hn : ∀ i, n i ≠ 0) :
     (Monoid.exponent (∀ i, rootsOfUnity (n i) K) : K) ≠ 0 := by
   have := Fintype.ofFinite ι
-  have hprodcast : ((∏ i, n i : ℕ) : K) ≠ 0 := by
-    simpa using Finset.prod_ne_zero_iff.mpr (fun i _ ↦ hncast i)
-  obtain ⟨d, hd⟩ := exponent_pi_rootsOfUnity_dvd_prod (K := K) n
-  intro h
-  apply hprodcast
-  simp [hd, h]
+  -- An element of `μ_{n i}` whose order is the exponent of `μ_{n i}` is a primitive root of unity
+  -- of that order in `K`, so that exponent is nonzero in `K`.
+  have he (i : ι) : (Monoid.exponent (rootsOfUnity (n i) K) : K) ≠ 0 := by
+    have : NeZero (n i) := ⟨hn i⟩
+    obtain ⟨g, hg⟩ := Monoid.exists_orderOf_eq_exponent (G := rootsOfUnity (n i) K)
+      (Monoid.exponent_ne_zero.1 Monoid.exponent_ne_zero_of_finite)
+    exact (IsPrimitiveRoot.coe_units_iff.2 <| IsPrimitiveRoot.coe_submonoidClass_iff.2 <|
+      IsPrimitiveRoot.iff_orderOf.2 hg).neZero'.out
+  -- The exponent of the product is the least common multiple of these exponents, which divides
+  -- their product.
+  rw [Monoid.exponent_pi]
+  refine ne_zero_of_dvd_ne_zero ?_
+    (Nat.cast_dvd_cast (Finset.lcm_dvd fun i hi ↦ Finset.dvd_prod_of_mem _ hi))
+  rw [Nat.cast_prod]
+  exact Finset.prod_ne_zero_iff.2 fun i _ ↦ he i
 
 /-- In a commutative ring in which `2 ≠ 0`, the negative of a primitive `n`-th root of unity of
 odd order `n` is a primitive `2n`-th root of unity. -/
@@ -332,8 +328,9 @@ theorem _root_.IsPrimitiveRoot.sum_prod_pow_mul_inv_pow_eq {K : Type*} [Field K]
 `n`-th roots of unity has enough `n`-th roots of unity: the image of a primitive root is primitive,
 and the `n`-th roots of unity of a domain form a cyclic group. For instance, every field extension
 of a field containing the `n`-th roots of unity contains them. -/
-theorem _root_.HasEnoughRootsOfUnity.of_injective {M : Type*} [CommMonoid M] [IsDomain R]
-    {n : ℕ} [NeZero n] [HasEnoughRootsOfUnity M n] {f : M →* R} (hf : Function.Injective f) :
+theorem _root_.HasEnoughRootsOfUnity.of_injective {M F : Type*} [CommMonoid M] [IsDomain R]
+    {n : ℕ} [NeZero n] [HasEnoughRootsOfUnity M n] [FunLike F M R] [MonoidHomClass F M R] {f : F}
+    (hf : Function.Injective f) :
     HasEnoughRootsOfUnity R n where
   prim := have ⟨ζ, hζ⟩ := HasEnoughRootsOfUnity.exists_isPrimitiveRoot M n
     ⟨f ζ, hζ.map_of_injective hf⟩
@@ -350,9 +347,9 @@ theorem _root_.HasEnoughRootsOfUnity.primitiveRoots_nonempty [IsDomain R] (n : �
 /-- A domain receiving an injective monoid homomorphism from a commutative monoid with enough
 `n`-th roots of unity, for `n ≠ 0`, has a primitive `n`-th root of unity in
 `primitiveRoots n R`. -/
-theorem _root_.HasEnoughRootsOfUnity.primitiveRoots_nonempty_of_injective {M : Type*}
-    [CommMonoid M] [IsDomain R] (n : ℕ) [NeZero n] [HasEnoughRootsOfUnity M n] {f : M →* R}
-    (hf : Function.Injective f) : (primitiveRoots n R).Nonempty :=
+theorem _root_.HasEnoughRootsOfUnity.primitiveRoots_nonempty_of_injective {M F : Type*}
+    [CommMonoid M] [IsDomain R] (n : ℕ) [NeZero n] [HasEnoughRootsOfUnity M n] [FunLike F M R]
+    [MonoidHomClass F M R] {f : F} (hf : Function.Injective f) : (primitiveRoots n R).Nonempty :=
   have := HasEnoughRootsOfUnity.of_injective (n := n) hf
   HasEnoughRootsOfUnity.primitiveRoots_nonempty R n
 
@@ -365,8 +362,7 @@ theorem natCast_card_ne_zero_of_hasEnoughRootsOfUnity (R : Type*) [CommRing R] [
   have : NeZero (Monoid.exponent G) := ⟨Monoid.exponent_ne_zero_of_finite⟩
   let K := FractionRing R
   have : HasEnoughRootsOfUnity K (Monoid.exponent G) :=
-    HasEnoughRootsOfUnity.of_injective (f := (algebraMap R K).toMonoidHom)
-      (IsFractionRing.injective R K)
+    HasEnoughRootsOfUnity.of_injective (IsFractionRing.injective R K)
   obtain ⟨ζ, hζ⟩ := HasEnoughRootsOfUnity.exists_isPrimitiveRoot K (Monoid.exponent G)
   have h := (isUnit_natCard_of_isUnit_exponent (G := G) hζ.neZero'.out.isUnit).ne_zero
   exact fun h0 ↦ h (by rw [← map_natCast (algebraMap R K), h0, map_zero])
@@ -479,13 +475,12 @@ theorem mem_ker_rootsOfUnityPowOfDvd_iff {M : Type*} [CommMonoid M] {n m : ℕ} 
     {η : rootsOfUnity m M} : η ∈ (rootsOfUnityPowOfDvd h).ker ↔ (η : Mˣ) ^ (m / n) = 1 := by
   rw [MonoidHom.mem_ker, ← Subtype.coe_inj, coe_rootsOfUnityPowOfDvd_apply, OneMemClass.coe_one]
 
-/-- For `k ∣ m`, if `M` has enough `k`-th roots of unity (in particular a primitive one), then some
-`m`-th root of unity is a primitive `k`-th root of unity. -/
+/-- For `k ∣ m`, if `M` has a primitive `k`-th root of unity, then some `m`-th root of unity is a
+primitive `k`-th root of unity. -/
 theorem exists_rootsOfUnity_isPrimitiveRoot_of_dvd {M : Type*} [CommMonoid M] {k m : ℕ}
-    [NeZero k] (h : k ∣ m) [HasEnoughRootsOfUnity M k] :
-    ∃ η : rootsOfUnity m M, IsPrimitiveRoot (η : Mˣ) k := by
-  obtain ⟨ζ, hζ⟩ := HasEnoughRootsOfUnity.exists_isPrimitiveRoot M k
-  exact ⟨⟨hζ.toRootsOfUnity, rootsOfUnity_le_of_dvd h hζ.toRootsOfUnity.property⟩,
+    [NeZero k] (h : k ∣ m) {ζ : M} (hζ : IsPrimitiveRoot ζ k) :
+    ∃ η : rootsOfUnity m M, IsPrimitiveRoot (η : Mˣ) k :=
+  ⟨⟨hζ.toRootsOfUnity, rootsOfUnity_le_of_dvd h hζ.toRootsOfUnity.property⟩,
     IsPrimitiveRoot.coe_units_iff.mp (by simpa using hζ)⟩
 
 /-- The power transition at a nonzero order is the identity. -/

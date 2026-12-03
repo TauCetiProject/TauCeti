@@ -61,6 +61,7 @@ rank.
 * `abs_re_inner_cliffordRestriction_apply_le`, `abs_re_inner_cliffordRestriction_apply_self_le`:
   `|Re⟪φ, C(iμ) ψ⟫| ≤ √2 ‖μ‖ ‖ψ‖ ‖φ‖`, in particular `|Re⟪ψ, C(iμ) ψ⟫| ≤ √2 ‖μ‖ ‖ψ‖²`, for every
   two-form `μ`.
+* `norm_cliffordRestriction_apply_le`: `‖C(iμ) ψ‖ ≤ √2 ‖μ‖ ‖ψ‖` for every two-form `μ`.
 * `norm_quadraticTwoForm_sub_le`: `q` is locally Lipschitz,
   `‖q(ψ) - q(φ)‖ ≤ ‖ψ - φ‖ (‖ψ‖ + ‖φ‖) / (2 √2)`.
 * `hasFDerivAt_quadraticTwoForm`, `contDiff_quadraticTwoForm`: `q` is smooth, with real Fréchet
@@ -399,6 +400,25 @@ theorem abs_re_inner_cliffordRestriction_apply_self_le
     |(⟪ψ, cliffordRestriction o ρ μ ψ⟫_ℂ).re| ≤ √2 * ‖μ‖ * ‖ψ‖ ^ 2 := by
   rw [sq, ← mul_assoc]
   exact abs_re_inner_cliffordRestriction_apply_le o hQ hρ μ ψ ψ
+
+include hQ in
+variable {ρ} in
+/-- The Clifford action of a two-form is bounded on positive spinors:
+`‖C(iμ) ψ‖ ≤ √2 ‖μ‖ ‖ψ‖`. For self-dual `μ` this is an equality
+(`TauCeti.SeibergWitten.norm_cliffordRestriction_apply_of_hodgeStar_eq_self`). -/
+theorem norm_cliffordRestriction_apply_le
+    (hρ : ∀ v, LinearMap.adjoint (ρ (ι Q v)) = -ρ (ι Q v))
+    (μ : ⋀[ℝ]^2 V) (ψ : positiveHalfSpinors o ρ) :
+    ‖cliffordRestriction o ρ μ ψ‖ ≤ √2 * ‖μ‖ * ‖ψ‖ := by
+  set φ := cliffordRestriction o ρ μ ψ
+  have h := le_of_abs_le (abs_re_inner_cliffordRestriction_apply_le o hQ hρ μ ψ φ)
+  rw [inner_self_eq_norm_sq_to_K] at h
+  norm_cast at h
+  rw [sq] at h
+  rcases (norm_nonneg φ).eq_or_lt with hφ | hφ
+  · rw [← hφ]
+    positivity
+  · exact le_of_mul_le_mul_right h hφ
 
 /-- `q'(ψ - φ, ψ + φ) = 2 (q(ψ) - q(φ))`. -/
 theorem quadraticTwoFormPolar_sub_add (ψ φ : positiveHalfSpinors o ρ) :
