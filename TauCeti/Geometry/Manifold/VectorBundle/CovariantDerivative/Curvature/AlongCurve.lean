@@ -333,6 +333,6 @@ theorem HasParallelCurvature.curvatureTensor_eq_of_alongCurve_eq_zero
     rw [cov.alongCurve_curvatureTensor_eq_of_alongCurve_eq_zero
       (hU t ht).1 (hV t ht).1 (hW t ht).1 (hU t ht).2 (hV t ht).2 (hW t ht).2,
       (cov.hasParallelCurvature_iff.mp h) (γ t)]
-    rfl
+    simp only [LinearMap.zero_apply]
 
 end CovariantDerivative

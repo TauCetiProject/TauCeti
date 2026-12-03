@@ -83,7 +83,6 @@ theorem hasParallelCurvature_iff_forall_curvatureTensor_eq_of_alongCurve_eq_zero
     have hγ0 : γ 0 = p := by simp only [γ, zero_smul, riemannianExp_zero]
     have hP0 (z : TangentSpace I p) : P z 0 = z :=
       hn.radialParallelLinearMap_apply_zero e x _ hs z
-    -- Propagate the initial curvature equality along each short subsegment.
     have heq : ∀ᶠ t in 𝓝 (0 : ℝ),
         R (γ t) (P u t) (P v t) (P w t) = P (R p u v w) t := by
       filter_upwards [hI] with t ht
@@ -91,8 +90,8 @@ theorem hasParallelCurvature_iff_forall_curvatureTensor_eq_of_alongCurve_eq_zero
       exact h (γ := γ) (U := P u) (V := P v) (W := P w) (Z := P (R p u v w))
         (hi u) (hi v) (hi w) (hi (R p u v w))
         (by simp only [hP0]
+            -- Compare in `E`: each `TangentSpace I q` is definitionally `E`.
             exact congrArg (fun q ↦ (R q u v w : E)) hγ0)
-    -- Differentiate at the center, where the three field terms vanish.
     have hd := alongCurve_congr ∇ γ (fun t ↦ R (γ t) (P u t) (P v t) (P w t)) heq
     rw [(hp (R p u v w) 0 h0).2] at hd
     have hprod := ∇.alongCurve_curvatureTensor_eq_of_alongCurve_eq_zero
@@ -100,6 +99,7 @@ theorem hasParallelCurvature_iff_forall_curvatureTensor_eq_of_alongCurve_eq_zero
     have hvel : curveVelocity I γ 0 = x := curveVelocity_riemannianExp_smul_zero p x
     simp only [hprod, hP0, hvel] at hd
     simp only [LinearMap.zero_apply]
+    -- Compare derivative values in `E`, again using `TangentSpace I q` definitionally.
     exact (congrArg (fun q ↦ (∇.derivCurvatureTensor ∇ q x u v w : E)) hγ0).symm.trans hd
 
 end CovariantDerivative
