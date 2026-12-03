@@ -233,7 +233,8 @@ theorem tendsto_norm_lpConst_div_one_sub {α : Type*} [MeasurableSpace α] (μ :
   simp only [Lp.norm_const _ _ _ hp, Complex.norm_real, Real.norm_eq_abs]
   have hμ : 0 < μ.real univ ^ (1 / p.toReal) :=
     Real.rpow_pos_of_pos (measureReal_univ_pos) _
-  exact (tendsto_abs_atTop_atTop.comp TauCeti.tendsto_div_one_sub_nhdsLT_one).atTop_mul_const hμ
+  exact (tendsto_abs_atTop_atTop.comp
+    (TauCeti.tendsto_div_sub_nhdsLT_iff.2 one_pos)).atTop_mul_const hμ
 
 end MeasureTheory.Measure
 

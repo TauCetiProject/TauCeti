@@ -10,7 +10,7 @@ public import Mathlib.Logic.Equiv.Set
 public import Mathlib.Logic.Equiv.Sum
 
 /-!
-# Equivalences for sum types
+# Equivalences of sum types
 
 For `a : α`, the elements of `α ⊕ β` other than `Sum.inl a` are the disjoint union of the
 elements of `α` other than `a` and of `β`. This file records this equivalence,
@@ -29,6 +29,10 @@ The lemmas `Equiv.sumSigmaDistrib_apply_sigmaMap_inl` and `Equiv.sumSigmaDistrib
 compute Mathlib's `Equiv.sumSigmaDistrib` on the two parts of a disjoint union indexed by a sum,
 included by `Sigma.map`. They are not simp lemmas: Mathlib's simp lemma
 `Equiv.sumSigmaDistrib_apply` rewrites their left-hand sides first.
+
+`Equiv.sumInterleave` regroups four pairs of summands into the sum of their left and right
+components, using Mathlib’s four-way commutations. Its application lemmas compute the image of
+each summand.
 -/
 
 public section
@@ -110,5 +114,51 @@ def quotSumLiftRel {α β : Type*} (r : α → α → Prop) (s : β → β → P
 @[simp] theorem quotSumLiftRel_symm_inr_mk {α β : Type*}
     (r : α → α → Prop) (s : β → β → Prop) (b : β) :
     (quotSumLiftRel r s).symm (Sum.inr (Quot.mk s b)) = Quot.mk _ (Sum.inr b) := (rfl)
+
+section SumInterleave
+
+/-- Regroup four pairs of summands into the sum of their left and right components. -/
+def sumInterleave (α₁ α₂ β₁ β₂ γ₁ γ₂ δ₁ δ₂ : Type*) :
+    (α₁ ⊕ α₂) ⊕ (β₁ ⊕ β₂) ⊕ (γ₁ ⊕ γ₂) ⊕ (δ₁ ⊕ δ₂) ≃
+      (α₁ ⊕ β₁ ⊕ γ₁ ⊕ δ₁) ⊕ (α₂ ⊕ β₂ ⊕ γ₂ ⊕ δ₂) :=
+  (Equiv.sumCongr (Equiv.refl _) ((Equiv.sumCongr (Equiv.refl _)
+    (Equiv.sumSumSumComm _ _ _ _)).trans (Equiv.sumSumSumComm _ _ _ _))).trans
+    (Equiv.sumSumSumComm _ _ _ _)
+
+variable (α₁ α₂ β₁ β₂ γ₁ γ₂ δ₁ δ₂ : Type*)
+
+@[simp] theorem sumInterleave_inl_inl (a : α₁) :
+    sumInterleave α₁ α₂ β₁ β₂ γ₁ γ₂ δ₁ δ₂ (.inl (.inl a)) =
+      .inl (.inl a) := (rfl)
+
+@[simp] theorem sumInterleave_inl_inr (a : α₂) :
+    sumInterleave α₁ α₂ β₁ β₂ γ₁ γ₂ δ₁ δ₂ (.inl (.inr a)) =
+      .inr (.inl a) := (rfl)
+
+@[simp] theorem sumInterleave_inr_inl_inl (b : β₁) :
+    sumInterleave α₁ α₂ β₁ β₂ γ₁ γ₂ δ₁ δ₂ (.inr (.inl (.inl b))) =
+      .inl (.inr (.inl b)) := (rfl)
+
+@[simp] theorem sumInterleave_inr_inl_inr (b : β₂) :
+    sumInterleave α₁ α₂ β₁ β₂ γ₁ γ₂ δ₁ δ₂ (.inr (.inl (.inr b))) =
+      .inr (.inr (.inl b)) := (rfl)
+
+@[simp] theorem sumInterleave_inr_inr_inl_inl (c : γ₁) :
+    sumInterleave α₁ α₂ β₁ β₂ γ₁ γ₂ δ₁ δ₂ (.inr (.inr (.inl (.inl c)))) =
+      .inl (.inr (.inr (.inl c))) := (rfl)
+
+@[simp] theorem sumInterleave_inr_inr_inl_inr (c : γ₂) :
+    sumInterleave α₁ α₂ β₁ β₂ γ₁ γ₂ δ₁ δ₂ (.inr (.inr (.inl (.inr c)))) =
+      .inr (.inr (.inr (.inl c))) := (rfl)
+
+@[simp] theorem sumInterleave_inr_inr_inr_inl (d : δ₁) :
+    sumInterleave α₁ α₂ β₁ β₂ γ₁ γ₂ δ₁ δ₂ (.inr (.inr (.inr (.inl d)))) =
+      .inl (.inr (.inr (.inr d))) := (rfl)
+
+@[simp] theorem sumInterleave_inr_inr_inr_inr (d : δ₂) :
+    sumInterleave α₁ α₂ β₁ β₂ γ₁ γ₂ δ₁ δ₂ (.inr (.inr (.inr (.inr d)))) =
+      .inr (.inr (.inr (.inr d))) := (rfl)
+
+end SumInterleave
 
 end Equiv

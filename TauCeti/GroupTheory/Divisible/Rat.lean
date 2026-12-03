@@ -43,6 +43,10 @@ Consequently, in an `ℕ`-rootable group every element `x` is `r (ofAdd 1)` for 
   value at `ofAdd 1` of a homomorphism from `Multiplicative ℚ`.
 * `TauCeti.forall_exists_monoidHom_rat_apply_ofAdd_one_iff`: this property characterises the
   groups in which every element has an `n`-th root for every `n ≠ 0`.
+* `MonoidHom.apply_ofAdd_pow`, `MonoidHom.apply_inv_natCast_pow`,
+  `TauCeti.pow_apply_inv_natCast_eq_one`, `TauCeti.exists_pow_eq_iff_apply_inv_natCast_eq_one`:
+  powers of `χ (ofAdd q)` via rational scaling, `n`-th roots of unity from `χ (ofAdd 1) = 1`, and
+  characterization of `n`-th powers of compatible systems in a commutative monoid.
 -/
 
 public section
@@ -79,6 +83,17 @@ theorem apply_inv_factorial_succ_pow (f : Multiplicative ℚ →* M) (n : ℕ) :
   congr 2
   push_cast [factorial_succ]
   field_simp
+
+/-- Raising the value of `f : Multiplicative ℚ →* M` at `ofAdd q` to the `n`-th power multiplies
+the rational argument by `n`. -/
+theorem apply_ofAdd_pow (f : Multiplicative ℚ →* M) (q : ℚ) (n : ℕ) :
+    f (ofAdd q) ^ n = f (ofAdd ((n : ℚ) * q)) := by
+  rw [← map_pow, ← ofAdd_nsmul, nsmul_eq_mul]
+
+/-- For `n ≠ 0`, the `n`-th power of `f (ofAdd (n : ℚ)⁻¹)` is `f (ofAdd 1)`. -/
+theorem apply_inv_natCast_pow (f : Multiplicative ℚ →* M) {n : ℕ} (hn : n ≠ 0) :
+    f (ofAdd (n : ℚ)⁻¹) ^ n = f (ofAdd 1) := by
+  rw [apply_ofAdd_pow, mul_inv_cancel₀ (Nat.cast_ne_zero.mpr hn)]
 
 end MonoidHom
 
@@ -215,5 +230,26 @@ theorem forall_exists_monoidHom_rat_apply_ofAdd_one_iff :
     rw [← map_pow, ← ofAdd_nsmul, nsmul_eq_mul, mul_inv_cancel₀ (by exact_mod_cast hn)]
   · let := rootableByOfPowLeftSurj G ℕ fun hn ↦ h _ hn
     exact exists_monoidHom_rat_apply_ofAdd_one
+
+/-- If `χ (ofAdd 1) = 1`, then `χ (ofAdd (n : ℚ)⁻¹)` is an `n`-th root of unity. -/
+theorem pow_apply_inv_natCast_eq_one {χ : Multiplicative ℚ →* M}
+    (h1 : χ (ofAdd 1) = 1) (n : ℕ) : χ (ofAdd (n : ℚ)⁻¹) ^ n = 1 := by
+  by_cases hn : n = 0
+  · simp [hn]
+  · rw [χ.apply_inv_natCast_pow hn, h1]
+
+/-- In a commutative monoid `M`, `χ : Multiplicative ℚ →* M` is an `n`-th power of a compatible
+system (`τ (ofAdd 1) = 1`, `n ≠ 0`) iff `χ (ofAdd (n : ℚ)⁻¹) = 1`. -/
+theorem exists_pow_eq_iff_apply_inv_natCast_eq_one {M : Type*} [CommMonoid M]
+    {χ : Multiplicative ℚ →* M} {n : ℕ} (hn : n ≠ 0) :
+    (∃ τ : Multiplicative ℚ →* M, τ (ofAdd 1) = 1 ∧ τ ^ n = χ) ↔
+      χ (ofAdd (n : ℚ)⁻¹) = 1 := by
+  refine ⟨fun ⟨τ, hτ1, hτ⟩ ↦ ?_, fun hinv ↦
+    ⟨χ.comp (AddMonoidHom.mulRight (n : ℚ)⁻¹).toMultiplicative, ?_, MonoidHom.ext fun q ↦ ?_⟩⟩
+  · simpa [← hτ, MonoidHom.pow_apply] using pow_apply_inv_natCast_eq_one hτ1 n
+  · simpa using hinv
+  · have hq : (n : ℚ) * (q.toAdd * (n : ℚ)⁻¹) = q.toAdd := by
+      rw [mul_left_comm, mul_inv_cancel₀ (Nat.cast_ne_zero.mpr hn), mul_one]
+    simp [MonoidHom.pow_apply, χ.apply_ofAdd_pow, hq]
 
 end TauCeti

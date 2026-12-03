@@ -18,7 +18,9 @@ equation `(du - X_K)^{0,1} = 0` on an open set `U` of the domain, for a perturba
 of `M`. This file proves that a solution of class `C¹` is as regular as the data: if, read in the
 chart at every point of `M`, the structures and the Hamiltonian vector fields of `K_s` and `K_t`
 are of class `C^ℓ` over `U`, then `u` is of class `C^ℓ` on `U`, and smooth when the data are
-(`TauCeti.SmoothTwoForm.contMDiffOn_of_isComplexLinearMap_perturbedMFDeriv`).
+(`TauCeti.SmoothTwoForm.contMDiffOn_of_isComplexLinearMap_perturbedMFDeriv`). In particular a `C¹`
+map that is `J₀`-holomorphic for a smooth almost complex structure `J₀` is smooth
+(`TauCeti.SmoothTwoForm.contMDiffOn_of_isComplexLinearMap_perturbedMFDeriv_zero`).
 
 The compactness theorems for Floer solutions produce limits that are `C¹` solutions of the Floer
 equation off their bubbling points, while the analysis of individual solutions (removal of
