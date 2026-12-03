@@ -10,6 +10,7 @@ public import Mathlib.Algebra.CharP.Defs
 public import Mathlib.Algebra.Field.Defs
 public import Mathlib.Algebra.Star.Basic
 public import Mathlib.SetTheory.Cardinal.Finite
+import TauCeti.Algebra.GroupWithZero.Units.Finite
 import TauCeti.FieldTheory.Finite.Frobenius
 import TauCeti.FieldTheory.Finite.FrobeniusFixed
 
@@ -18,22 +19,22 @@ import TauCeti.FieldTheory.Finite.FrobeniusFixed
 
 For a finite field `K` of order `q = Nat.card K` and a commutative domain `L` over `K`, any
 `e ∈ L` with `e ^ q ^ 2 = e` and `e ^ q ≠ e` forms a `K`-basis `{1, e}` for `q ^ 2`-fixed points
-(`TauCeti.FiniteField.existsUnique_add_mul_of_pow_sq_eq`), with `q`-power action
+(`TauCeti.FiniteField.existsUnique_add_mul_of_pow_pow_eq_self`), with `q`-power action
 `m + n * e ↦ m + n * e ^ q` (`TauCeti.FiniteField.add_mul_pow_natCard`, in
 `TauCeti.FieldTheory.Finite.Frobenius`). Specializing to `ZMod p` gives `m, n < p`
-(`TauCeti.FiniteField.exists_natCast_add_natCast_mul_eq_of_pow_sq_eq`) and star-compatible lifts
-along `φ : R →+* L` from any `StarRing` `R`
-(`RingHom.exists_map_eq_and_map_star_eq_pow_of_pow_sq_eq`), the quadratic companion of the
-lifting of `p`-power fixed points `RingHom.exists_map_eq_and_map_star_eq_pow_of_pow_eq` in
+(`TauCeti.FiniteField.exists_natCast_add_natCast_mul_eq_of_pow_pow_eq_self`) and
+star-compatible lifts along `φ : R →+* L` from any `StarRing` `R`
+(`RingHom.exists_map_eq_and_map_star_eq_pow_of_pow_pow_eq_self`), the quadratic companion of the
+lifting of `p`-power fixed points `RingHom.exists_map_eq_and_map_star_eq_pow_of_pow_eq_self` in
 `TauCeti.FieldTheory.Finite.FrobeniusFixed`.
 
 ## Main results
 
-* `TauCeti.FiniteField.existsUnique_add_mul_of_pow_sq_eq`:
+* `TauCeti.FiniteField.existsUnique_add_mul_of_pow_pow_eq_self`:
   unique `{1, e}` representation for `z ^ q ^ 2 = z` when `e ^ q ^ 2 = e` and `e ^ q ≠ e`.
-* `TauCeti.FiniteField.exists_natCast_add_natCast_mul_eq_of_pow_sq_eq`:
+* `TauCeti.FiniteField.exists_natCast_add_natCast_mul_eq_of_pow_pow_eq_self`:
   characteristic-`p` form with `m, n < p` and `m + n * e ^ p = z ^ p`.
-* `RingHom.exists_map_eq_and_map_star_eq_pow_of_pow_sq_eq`:
+* `RingHom.exists_map_eq_and_map_star_eq_pow_of_pow_pow_eq_self`:
   star-compatible lifting of `p ^ 2`-Frobenius fixed points along `φ : R →+* L`.
 
 ## Provenance
@@ -51,18 +52,12 @@ namespace TauCeti.FiniteField
 
 section General
 
-/-- In a domain, a nonzero `x` with `x ^ k = x` and `2 ≤ k` is inverted by `x ^ (k - 2)`. -/
-private theorem mul_pow_sub_two_eq_one {L : Type*} [CommRing L] [IsDomain L] {x : L}
-    (hx : x ≠ 0) {k : ℕ} (hk : 2 ≤ k) (h : x ^ k = x) : x * x ^ (k - 2) = 1 :=
-  mul_left_cancel₀ hx <| by
-    rw [← mul_assoc, ← sq, ← pow_add, Nat.add_sub_cancel' hk, h, mul_one]
-
 variable {K L : Type*} [Field K] [Finite K] [CommRing L] [Algebra K L]
 
 /-- In a commutative domain `L` over a finite field `K` of cardinality `q`, any `e ∈ L` with
 `e ^ q ^ 2 = e` and `e ^ q ≠ e` forms a `K`-basis `{1, e}` for the `q ^ 2`-power fixed points:
 every `z ∈ L` with `z ^ q ^ 2 = z` is uniquely `algebraMap K L m + algebraMap K L n * e`. -/
-theorem existsUnique_add_mul_of_pow_sq_eq [IsDomain L] {e z : L}
+theorem existsUnique_add_mul_of_pow_pow_eq_self [IsDomain L] {e z : L}
     (he₂ : e ^ Nat.card K ^ 2 = e) (he : e ^ Nat.card K ≠ e) (hz : z ^ Nat.card K ^ 2 = z) :
     ∃! mn : K × K, algebraMap K L mn.1 + algebraMap K L mn.2 * e = z := by
   let _ := Fintype.ofFinite K
@@ -74,7 +69,8 @@ theorem existsUnique_add_mul_of_pow_sq_eq [IsDomain L] {e z : L}
   have hδ_sq : δ ^ q ^ 2 = δ := by rw [← hsq, hδ_pow, neg_pow_natCard K L, hδ_pow, neg_neg]
   have hq2 : 2 ≤ q ^ 2 := by have : 2 ≤ q := Finite.one_lt_card; nlinarith
   set u : L := δ ^ (q ^ 2 - 2)
-  have hδu : δ * u = 1 := mul_pow_sub_two_eq_one hδ_ne hq2 hδ_sq
+  have hδu : δ * u = 1 := mul_left_cancel₀ hδ_ne <| by
+    rw [← mul_assoc, ← sq, ← pow_add, Nat.add_sub_cancel' hq2, hδ_sq, mul_one]
   have hu_pow : u ^ q = -u := mul_left_cancel₀ (neg_ne_zero.mpr hδ_ne) <|
     calc (-δ) * u ^ q = (δ * u) ^ q := by rw [mul_pow, hδ_pow]
       _ = 1 := by rw [hδu, one_pow]
@@ -85,7 +81,7 @@ theorem existsUnique_add_mul_of_pow_sq_eq [IsDomain L] {e z : L}
   have hnδ : algebraMap K L n * δ = z - z ^ q := by
     rw [hn, mul_assoc, mul_comm u δ, hδu, mul_one]
   have hm_fix : (z - algebraMap K L n * e) ^ q = z - algebraMap K L n * e := by
-    rw [sub_pow_natCard K L, mul_pow, algebraMap_pow_natCard K L]
+    rw [sub_pow_natCard K L, mul_pow, ← map_pow, TauCeti.pow_natCard]
     linear_combination hnδ
   obtain ⟨m, hm⟩ := (pow_natCard_eq_self_iff_mem_range_algebraMap _).mp hm_fix
   refine ⟨(m, n), by linear_combination hm, fun ⟨m', n'⟩ hmn' ↦ ?_⟩
@@ -106,14 +102,14 @@ variable {L : Type*} [CommRing L] [IsDomain L] {p : ℕ} [CharP L p]
 
 /-- In a commutative domain `L` of characteristic `p`, if `e ^ p ^ 2 = e`, `e ^ p ≠ e`, and
 `z ^ p ^ 2 = z`, then `z = m + n * e` and `z ^ p = m + n * e ^ p` for some `m, n < p`. -/
-theorem exists_natCast_add_natCast_mul_eq_of_pow_sq_eq {e z : L}
+theorem exists_natCast_add_natCast_mul_eq_of_pow_pow_eq_self {e z : L}
     (he₂ : e ^ p ^ 2 = e) (he : e ^ p ≠ e) (hz : z ^ p ^ 2 = z) :
     ∃ m n : ℕ, m < p ∧ n < p ∧ (m : L) + (n : L) * e = z ∧ (m : L) + (n : L) * e ^ p = z ^ p := by
   rcases eq_or_ne p 0 with rfl | hp
   · exact (he (by simpa only [zero_pow (by decide : 2 ≠ 0)] using he₂)).elim
   have : Fact p.Prime := ⟨(CharP.char_is_prime_or_zero L p).resolve_right hp⟩
   let _ : Algebra (ZMod p) L := ZMod.algebra L p
-  obtain ⟨⟨m, n⟩, h1, -⟩ := existsUnique_add_mul_of_pow_sq_eq (K := ZMod p) (e := e)
+  obtain ⟨⟨m, n⟩, h1, -⟩ := existsUnique_add_mul_of_pow_pow_eq_self (K := ZMod p) (e := e)
     (z := z) (by rwa [Nat.card_zmod]) (by rwa [Nat.card_zmod]) (by rwa [Nat.card_zmod])
   have h2 : algebraMap (ZMod p) L m + algebraMap (ZMod p) L n * e ^ p = z ^ p := by
     simpa only [Nat.card_zmod] using
@@ -132,12 +128,12 @@ variable {R L : Type*} [Semiring R] [StarRing R] [CommRing L] [IsDomain L] {p : 
 /-- Lifting a `p ^ 2`-Frobenius fixed point `z` along a ring homomorphism `φ : R →+* L` from a
 `StarRing` `R`: if `β ∈ R` maps to an element of `L` with `φ β ^ p ^ 2 = φ β`, `φ β ^ p ≠ φ β`,
 and `φ (star β) = φ β ^ p`, then `z` lifts to `a ∈ R` with `φ (star a) = z ^ p`. -/
-theorem exists_map_eq_and_map_star_eq_pow_of_pow_sq_eq (φ : R →+* L) {β : R}
+theorem exists_map_eq_and_map_star_eq_pow_of_pow_pow_eq_self (φ : R →+* L) {β : R}
     (hβ₂ : φ β ^ p ^ 2 = φ β) (hβ : φ β ^ p ≠ φ β) (hβ_star : φ (star β) = φ β ^ p)
     {z : L} (hz : z ^ p ^ 2 = z) :
     ∃ a : R, φ a = z ∧ φ (star a) = z ^ p := by
   obtain ⟨m, n, -, -, h1, h2⟩ :=
-    TauCeti.FiniteField.exists_natCast_add_natCast_mul_eq_of_pow_sq_eq hβ₂ hβ hz
+    TauCeti.FiniteField.exists_natCast_add_natCast_mul_eq_of_pow_pow_eq_self hβ₂ hβ hz
   refine ⟨(m : R) + (n : R) * β, by simp [h1], ?_⟩
   simp [star_natCast, hβ_star, ← h2, mul_comm]
 
