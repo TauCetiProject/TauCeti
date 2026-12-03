@@ -201,8 +201,11 @@ theorem orbitFiberProductReducedSpaceDiffeomorph_quotientMk
   let := h.orbitFiberProductMulAction c b
   let := h.orbitFiberProductQuotientChartedSpace c hreg b
   let := h.orbitRelQuotientChartedSpace c hreg hn d
-  exact congrArg (associatedBundleReducedSpaceDiffeomorph h hαinv hα hreg hn d)
-    (h.orbitFiberProductQuotientDiffeomorph_quotientMk hreg b hn d p)
+  let := ProperSMul.orbitRelQuotientChartedSpace IG G I Q
+  let := Subgroup.balancedProductQuotientChartedSpace IG I Q
+    ((Lie.coadjointRepresentation ℝ IG G).stabilizer c)
+  rw [orbitFiberProductReducedSpaceDiffeomorph, Diffeomorph.coe_trans, Function.comp_apply,
+    SmoothTwoForm.IsEquivariantMomentMap.orbitFiberProductQuotientDiffeomorph_quotientMk]
 
 /-- **The formula for cotangent reduction through the orbit fibre product.** The orbit of
 `(z, g G_c) ∈ W_O` goes to the image of `g⁻¹ • z ∈ μ⁻¹(c)` under the fibration reduction map into
@@ -255,8 +258,7 @@ theorem proj_orbitFiberProductReducedSpaceDiffeomorph_quotientMk
   obtain ⟨⟨x, o⟩, hp⟩ := p
   induction o using QuotientGroup.induction_on with | H g => ?_
   let := ProperSMul.orbitRelQuotientChartedSpace IG G I Q
-  rw [orbitFiberProductReducedSpaceDiffeomorph_mk, proj_pullbackFibrationReductionMap, proj_smul,
-    BalancedProduct.mk_smul_left, inv_inv, MulAction.Quotient.smul_mk, smul_eq_mul, mul_one]
+  simp [orbitFiberProductReducedSpaceDiffeomorph_mk]
 
 /-- Pulling a form back along `[·] ∘ π_W` and the diffeomorphism of this file is pulling it back
 along the associated-bundle diffeomorphism and the orbit projection `q_W : W_O → μ⁻¹(c) ⧸ G_c`. -/
