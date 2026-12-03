@@ -915,8 +915,8 @@ theorem convolutionLp_eq_fourierMultiplierCLM (hk : Integrable k)
     have h := convolutionLp_ae_eq_convolution (p := 2) ENNReal.ofNat_ne_top hk
       (Lp.memLp (φ.toLp 2))
     rw [Lp.toLp_coeFn] at h
-    exact h.trans (.of_eq (convolution_congr _ (EventuallyEq.refl _ k)
-      (φ.coeFn_toLp two_ne_zero)))
+    refine h.trans (.of_eq ?_)
+    exact convolution_congr _ (EventuallyEq.refl _ k) (φ.coeFn_toLp (p := 2) two_ne_zero volume)
   have hh₁ : Integrable (k ⋆ (φ : E → F)) := hk.integrable_convolution _ φ.integrable
   have hh₂ : MemLp (k ⋆ (φ : E → F)) 2 := (Lp.memLp _).ae_eq hconv
   have hS : convolutionLp (p := 2) ENNReal.ofNat_ne_top k volume (φ.toLp 2) = hh₂.toLp _ :=
@@ -942,7 +942,8 @@ theorem coeFn_fourier_convolutionLp (hk : Integrable k) (f : Lp F 2 (volume : Me
       fun ξ ↦ 𝓕 (fun x ↦ (k x : ℂ)) ξ • (𝓕 f : Lp F 2 (volume : Measure E)) ξ := by
   have hki : Integrable (fun x ↦ (k x : ℂ)) := hk.ofReal
   have hk' : MemLp (𝓕 (fun x ↦ (k x : ℂ))) ∞ volume :=
-    (eLpNorm_fourier_top_le _).trans_lt (memLp_one_iff_integrable.2 hki).eLpNorm_lt_top
+    (memLp_iff_eLpNorm_of_ne_zero ENNReal.top_ne_zero).2
+      ((eLpNorm_fourier_top_le _).trans_lt (memLp_one_iff_integrable.2 hki).eLpNorm_lt_top)
   have h := congr($(convolutionLp_eq_fourierMultiplierCLM (F := F) hk hk'.coeFn_toLp) f)
   rw [coe_restrictScalars'] at h
   rw [h]

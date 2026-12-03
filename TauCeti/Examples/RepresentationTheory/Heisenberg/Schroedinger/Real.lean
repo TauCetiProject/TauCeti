@@ -102,7 +102,7 @@ example (t : ℝ) (f : Lp ℂ 2 (volume : Measure ℝ)) :
 
 /-- Translation `(0, (x, 0))` takes the Gaussian to `u ↦ exp (-π (u + x)²)`. -/
 theorem ρ_translation_gaussian (x : ℝ) : ρ (⟨1, ofAdd (x, 0)⟩ : H) (G.toLp 2) = gaussian x := by
-  rw [ρ, gaussian, SchwartzMap.toLp, LinearMap.schroedingerLp_toLp]
+  rw [ρ, gaussian, SchwartzMap.toLp_of_ne_zero _ two_ne_zero, LinearMap.schroedingerLp_toLp]
   exact MemLp.toLp_congr _ _ (Filter.Eventually.of_forall fun u ↦ by
     simp [LinearMap.schroedinger_apply, G_apply])
 
@@ -111,12 +111,13 @@ example (x : ℝ) : ‖gaussian x‖ = ‖G.toLp 2‖ := by
   rw [← ρ_translation_gaussian, ρ, LinearMap.norm_schroedingerLp_apply]
 
 /-- Changing a representative on a null set does not change the `L²` vector. -/
-example (hf : MemLp (Function.update (G : ℝ → ℂ) 0 5) 2 volume) : hf.toLp _ = G.toLp 2 :=
-  MemLp.toLp_congr _ _ ((Measure.ae_ne volume 0).mono fun _ hu ↦ Function.update_of_ne hu _ _)
+example (hf : MemLp (Function.update (G : ℝ → ℂ) 0 5) 2 volume) : hf.toLp _ = G.toLp 2 := by
+  rw [SchwartzMap.toLp_of_ne_zero _ two_ne_zero]
+  exact MemLp.toLp_congr _ _ ((Measure.ae_ne volume 0).mono fun _ hu ↦ Function.update_of_ne hu _ _)
 
 /-- Translation by one moves the Gaussian: the identity operator fails the translation check. -/
 example : ρ (⟨1, ofAdd (1, 0)⟩ : H) (G.toLp 2) ≠ G.toLp 2 := by
-  rw [ρ_translation_gaussian]
+  rw [ρ_translation_gaussian, SchwartzMap.toLp_of_ne_zero _ two_ne_zero]
   intro h
   have hae := (MemLp.toLp_eq_toLp_iff _ _).mp h
   have heq := (Continuous.ae_eq_iff_eq volume (by fun_prop) G.continuous).mp hae
