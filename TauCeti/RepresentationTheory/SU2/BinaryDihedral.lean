@@ -162,19 +162,11 @@ theorem weylElement_inv_mul_binaryDihedralRotation_pow (m : ℕ) :
 theorem coe_binaryDihedralRotation :
     (binaryDihedralRotation n : Matrix (Fin 2) (Fin 2) ℂ) =
       Matrix.diagonal ![Complex.exp (π * Complex.I / n), Complex.exp (-(π * Complex.I / n))] := by
-  have hn : (n : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (NeZero.ne n)
-  have h : (ZMod.toCircle (1 : ZMod (2 * n)) : ℂ) = Complex.exp (π * Complex.I / n) := by
-    have := ZMod.toCircle_natCast (N := 2 * n) 1
-    rw [Nat.cast_one] at this
-    rw [this]
-    congr 1
-    push_cast
-    field_simp
   rw [binaryDihedralRotation_def, coe_torusHom]
   ext i j
   fin_cases i <;> fin_cases j <;>
     simp [torusMatrix_apply_zero_zero, torusMatrix_apply_one_one, torusMatrix_apply_zero_one,
-      torusMatrix_apply_one_zero, h, Complex.exp_neg]
+      torusMatrix_apply_one_zero, ZMod.coe_toCircle_one_two_mul, Complex.exp_neg]
 
 /-- In quaternion coordinates the rotation generator is `cos (π/n) + sin (π/n) i`. -/
 theorem coe_binaryDihedralRotation_eq_toComplexMatrix :
@@ -195,6 +187,36 @@ theorem coe_binaryDihedralRotation_eq_toComplexMatrix :
   rw [coe_binaryDihedralRotation, Quaternion.toComplexMatrix_apply]
   ext i j
   fin_cases i <;> fin_cases j <;> simp [hexp, hexp']
+
+/-- In quaternion coordinates the inverse of the rotation generator is `cos (π/n) - sin (π/n) i`. -/
+theorem coe_binaryDihedralRotation_inv_eq_toComplexMatrix :
+    (((binaryDihedralRotation n)⁻¹ : SU2) : Matrix (Fin 2) (Fin 2) ℂ) =
+      Quaternion.toComplexMatrix ⟨Real.cos (π / n), -Real.sin (π / n), 0, 0⟩ := by
+  rw [Quaternion.coe_inv_eq_toComplexMatrix_star (coe_binaryDihedralRotation_eq_toComplexMatrix n)]
+  congr 1
+  ext <;> simp
+
+/-- The rotation generator `r = diag (exp (πi/4), exp (-πi/4))` of the binary dihedral group of
+order sixteen is the quaternion `(1 + i) / √2`. -/
+theorem coe_binaryDihedralRotation_four_eq_toComplexMatrix :
+    (binaryDihedralRotation 4 : Matrix (Fin 2) (Fin 2) ℂ) =
+      Quaternion.toComplexMatrix ⟨1 / √2, 1 / √2, 0, 0⟩ := by
+  rw [coe_binaryDihedralRotation_eq_toComplexMatrix, Nat.cast_ofNat, Real.cos_pi_div_four,
+    Real.sin_pi_div_four, Real.sqrt_div_self']
+
+/-- Squaring the rotation generator at level `2n` gives the rotation generator at level `n`. -/
+theorem binaryDihedralRotation_two_mul_sq_eq_binaryDihedralRotation :
+    binaryDihedralRotation (2 * n) ^ 2 = binaryDihedralRotation n := by
+  have hn : (n : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (NeZero.ne n)
+  rw [binaryDihedralRotation_def, binaryDihedralRotation_def, ← map_pow]
+  congr 1
+  ext
+  rw [Circle.coe_pow, ZMod.coe_toCircle_one_two_mul, ZMod.coe_toCircle_one_two_mul, sq,
+    ← Complex.exp_add]
+  congr 1
+  push_cast
+  field_simp
+  ring
 
 /-- The rotations of the binary dihedral group are the powers of the rotation generator. -/
 theorem binaryDihedralHom_a_eq_pow (i : ZMod (2 * n)) :
@@ -220,10 +242,16 @@ theorem weylElement_inv_sq_eq_binaryDihedralRotation_pow :
     weylElement⁻¹ ^ 2 = binaryDihedralRotation n ^ n := by
   rw [weylElement_inv_sq_eq_torusHom n, binaryDihedralRotation_pow, binaryDihedralHom_a]
 
+/-- The rotation generator satisfies `r ^ n = -1` in `SU(2)`. -/
+@[simp]
+theorem binaryDihedralRotation_pow_self_eq_torusHom_neg_one :
+    binaryDihedralRotation n ^ n = torusHom (-1) := by
+  rw [← weylElement_inv_sq_eq_binaryDihedralRotation_pow, weylElement_inv_sq_eq_torusHom_neg_one]
+
 /-- The rotation generator satisfies `r ^ n = -1`. -/
 theorem coe_binaryDihedralRotation_pow_self :
     ((binaryDihedralRotation n ^ n : SU2) : Matrix (Fin 2) (Fin 2) ℂ) = -1 := by
-  rw [← weylElement_inv_sq_eq_binaryDihedralRotation_pow, coe_weylElement_inv_sq]
+  rw [binaryDihedralRotation_pow_self_eq_torusHom_neg_one, coe_torusHom_neg_one]
 
 /-- The rotation generator satisfies `r ^ n ≠ 1` (since `r ^ n = -1`). -/
 theorem binaryDihedralRotation_pow_self_ne_one :
