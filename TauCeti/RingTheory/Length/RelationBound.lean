@@ -88,20 +88,17 @@ theorem length_quotient_comap_subtype_le_of_forall_linear_relation {P : Ideal R}
     (hrel : ∀ x : Fin (m + 1) → T,
       ∃ (a : Fin (m + 1) → R) (j : Fin (m + 1)), a j ∉ P ∧ ∑ i, a i • (x i : M) ∈ L') :
     Module.length R (↥T ⧸ L'.comap T.subtype) ≤ m := by
-  refine length_le_of_forall_linear_relation (P := P) (fun r hr q ↦ ?_) fun x ↦ ?_
-  · induction q using Submodule.Quotient.induction_on with
-    | H y =>
-      rw [← Submodule.Quotient.mk_smul, Submodule.Quotient.mk_eq_zero, Submodule.mem_comap,
-        Submodule.subtype_apply, SetLike.val_smul]
-      exact hP r hr y.val y.property
-  · obtain ⟨y, rfl⟩ : ∃ y : Fin (m + 1) → T, (L'.comap T.subtype).mkQ ∘ y = x :=
-      (Submodule.mkQ_surjective _).comp_left x
-    obtain ⟨a, j, haj, hsum⟩ := hrel y
-    refine ⟨a, j, haj, ?_⟩
-    simp only [Function.comp_apply, ← map_smul, ← map_sum]
-    rw [Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero, Submodule.mem_comap,
-      Submodule.subtype_apply, Submodule.coe_sum]
-    simp only [SetLike.val_smul, hsum]
+  have htor : Module.IsTorsionBySet R (↥T ⧸ L'.comap T.subtype) P :=
+    (Module.isTorsionBySet_quotient_iff _ _).2 fun y r hr ↦ hP r hr y.val y.property
+  refine length_le_of_forall_linear_relation (P := P) (fun r hr q ↦ @htor q ⟨r, hr⟩) fun x ↦ ?_
+  obtain ⟨y, rfl⟩ : ∃ y : Fin (m + 1) → T, (L'.comap T.subtype).mkQ ∘ y = x :=
+    (Submodule.mkQ_surjective _).comp_left x
+  obtain ⟨a, j, haj, hsum⟩ := hrel y
+  refine ⟨a, j, haj, ?_⟩
+  simp only [Function.comp_apply, ← map_smul, ← map_sum]
+  rw [Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero, Submodule.mem_comap,
+    Submodule.subtype_apply, Submodule.coe_sum]
+  simp only [SetLike.val_smul, hsum]
 
 /-- Suppose `(ϖ)` is a principal maximal ideal and `ϖ ^ t • L ≤ L'`. If every `m + 1` elements of
 `L` mapped into `L'` by `ϖ` admit an `R`-linear combination in `L'` with at least one coefficient
@@ -114,34 +111,29 @@ theorem length_quotient_comap_subtype_le_mul_of_pow_smul_mem {ϖ : R}
         a j ∉ Ideal.span {ϖ} ∧ ∑ i, a i • x i ∈ L') :
     Module.length R (↥L ⧸ L'.comap L.subtype) ≤ ↑(t * m) := by
   let Q := ↥L ⧸ L'.comap L.subtype
-  have htop : Submodule.torsionBy R Q (ϖ ^ t) = ⊤ := eq_top_iff.2 fun q _ ↦ by
-    induction q using Submodule.Quotient.induction_on with
-    | H y =>
-      rw [Submodule.mem_torsionBy_iff, ← Submodule.Quotient.mk_smul, Submodule.Quotient.mk_eq_zero,
-        Submodule.mem_comap, Submodule.subtype_apply, SetLike.val_smul]
-      exact hkill y.val y.property
+  have htop : Submodule.torsionBy R Q (ϖ ^ t) = ⊤ :=
+    (Module.isTorsionBy_iff_torsionBy_eq_top _).1
+      ((Module.isTorsionBy_quotient_iff _ _).2 fun y ↦ hkill y.val y.property)
   have hbot : Module.length R (Submodule.torsionBy R Q ϖ) ≤ m := by
-    refine length_le_of_forall_linear_relation (P := Ideal.span {ϖ}) (fun r hr q ↦ ?_) fun x ↦ ?_
-    · obtain ⟨c, rfl⟩ := Ideal.mem_span_singleton.1 hr
-      ext
-      rw [SetLike.val_smul, mul_comm, mul_smul, (Submodule.mem_torsionBy_iff ϖ _).1 q.property,
-        smul_zero, ZeroMemClass.coe_zero]
-    · obtain ⟨y, hy⟩ : ∃ y : Fin (m + 1) → L, (L'.comap L.subtype).mkQ ∘ y = fun i ↦ (x i).val :=
-        (Submodule.mkQ_surjective _).comp_left (fun i ↦ (x i).val)
-      have hy_mem (i : Fin (m + 1)) : (y i).val ∈ L ∧ ϖ • (y i).val ∈ L' := by
-        refine ⟨(y i).property, ?_⟩
-        have hx := (Submodule.mem_torsionBy_iff ϖ _).1 (x i).property
-        rw [← congrFun hy i, Function.comp_apply, Submodule.mkQ_apply,
-          ← Submodule.Quotient.mk_smul, Submodule.Quotient.mk_eq_zero, Submodule.mem_comap,
-          Submodule.subtype_apply, SetLike.val_smul] at hx
-        exact hx
-      obtain ⟨a, j, haj, hsum⟩ := hrel (fun i ↦ (y i).val) hy_mem
-      refine ⟨a, j, haj, Subtype.ext ?_⟩
-      rw [Submodule.coe_sum, ZeroMemClass.coe_zero]
-      simp only [SetLike.val_smul, ← congrFun hy, Function.comp_apply, ← map_smul, ← map_sum]
-      rw [Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero, Submodule.mem_comap,
-        Submodule.subtype_apply, Submodule.coe_sum]
-      simp only [SetLike.val_smul, hsum]
+    have htor : Module.IsTorsionBySet R (Submodule.torsionBy R Q ϖ) (Ideal.span {ϖ}) :=
+      (Module.isTorsionBySet_span_singleton_iff ϖ).2 (Submodule.torsionBy_isTorsionBy ϖ)
+    refine length_le_of_forall_linear_relation (fun r hr q ↦ @htor q ⟨r, hr⟩) fun x ↦ ?_
+    obtain ⟨y, hy⟩ : ∃ y : Fin (m + 1) → L, (L'.comap L.subtype).mkQ ∘ y = fun i ↦ (x i).val :=
+      (Submodule.mkQ_surjective _).comp_left (fun i ↦ (x i).val)
+    have hy_mem (i : Fin (m + 1)) : (y i).val ∈ L ∧ ϖ • (y i).val ∈ L' := by
+      refine ⟨(y i).property, ?_⟩
+      have hx := (Submodule.mem_torsionBy_iff ϖ _).1 (x i).property
+      rw [← congrFun hy i, Function.comp_apply, Submodule.mkQ_apply,
+        ← Submodule.Quotient.mk_smul, Submodule.Quotient.mk_eq_zero, Submodule.mem_comap,
+        Submodule.subtype_apply, SetLike.val_smul] at hx
+      exact hx
+    obtain ⟨a, j, haj, hsum⟩ := hrel (fun i ↦ (y i).val) hy_mem
+    refine ⟨a, j, haj, Subtype.ext ?_⟩
+    rw [Submodule.coe_sum, ZeroMemClass.coe_zero]
+    simp only [SetLike.val_smul, ← congrFun hy, Function.comp_apply, ← map_smul, ← map_sum]
+    rw [Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero, Submodule.mem_comap,
+      Submodule.subtype_apply, Submodule.coe_sum]
+    simp only [SetLike.val_smul, hsum]
   calc
     Module.length R Q = Module.length R (⊤ : Submodule R Q) := Module.length_top.symm
     _ = Module.length R (Submodule.torsionBy R Q (ϖ ^ t)) := by rw [htop]
