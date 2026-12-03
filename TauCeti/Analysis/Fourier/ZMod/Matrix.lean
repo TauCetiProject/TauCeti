@@ -23,6 +23,8 @@ all circulant matrices, with each diagonal given by the transform of the first c
 * `TauCeti.dftMatrix_mulVec`: the Fourier matrix acts by `ZMod.dft`.
 * `TauCeti.dftMatrix_unitary`: the Fourier matrix is symmetric, its adjoint is its
   inverse up to a scalar, and normalization gives an element of `Matrix.unitaryGroup`.
+* `TauCeti.smul_dftMatrix_mem_unitaryGroup`: dividing the Fourier matrix by `Real.sqrt N`
+  gives a unitary matrix.
 * `TauCeti.dftMatrix_mul_circulant`: the Fourier matrix intertwines a circulant matrix with
   the diagonal matrix of the discrete Fourier transform of its first column.
 * `TauCeti.circulant_eq_inv_dftMatrix_mul_diagonal_mul`: the resulting similarity formula.
@@ -98,6 +100,18 @@ theorem inv_dftMatrix : (dftMatrix N)⁻¹ = (N : ℂ)⁻¹ • (dftMatrix N)ᴴ
   rw [smul_mul_assoc, dftMatrix_conjTranspose_mul, smul_smul, inv_mul_cancel₀ (NeZero.ne _),
     one_smul]
 
+/-- Dividing `dftMatrix N` by `Real.sqrt N` gives a unitary matrix. -/
+theorem smul_dftMatrix_mem_unitaryGroup :
+    ((Real.sqrt N : ℂ)⁻¹ • dftMatrix N) ∈ Matrix.unitaryGroup (ZMod N) ℂ := by
+  apply Matrix.mem_unitaryGroup_iff'.mpr
+  have hsquare : (Real.sqrt N : ℂ) * (Real.sqrt N : ℂ) = (N : ℂ) := by
+    exact_mod_cast Real.mul_self_sqrt (Nat.cast_nonneg N)
+  have hscale : ((Real.sqrt N : ℂ)⁻¹ * (Real.sqrt N : ℂ)⁻¹) * (N : ℂ) = 1 := by
+    simp [← mul_inv, hsquare, NeZero.ne (N : ℂ)]
+  simp only [Matrix.star_eq_conjTranspose, conjTranspose_smul, star_inv₀, Complex.star_def,
+    Complex.conj_ofReal, smul_mul_smul_comm, dftMatrix_conjTranspose_mul, smul_smul,
+    hscale, one_smul]
+
 /-- The Fourier matrix is symmetric, both adjoint products are `N • 1`, its inverse is
 `(N : ℂ)⁻¹` times its adjoint, and dividing by `Real.sqrt N` gives a unitary matrix.
 See Plonka, Potts, Steidl and Tasche, *Numerical Fourier Analysis*, §3.2. -/
@@ -106,16 +120,9 @@ theorem dftMatrix_unitary :
       (dftMatrix N)ᴴ * dftMatrix N = (N : ℂ) • 1 ∧
       dftMatrix N * (dftMatrix N)ᴴ = (N : ℂ) • 1 ∧
       (dftMatrix N)⁻¹ = (N : ℂ)⁻¹ • (dftMatrix N)ᴴ ∧
-      ((Real.sqrt N : ℂ)⁻¹ • dftMatrix N) ∈ Matrix.unitaryGroup (ZMod N) ℂ := by
-  refine ⟨transpose_dftMatrix, dftMatrix_conjTranspose_mul, dftMatrix_mul_conjTranspose,
-    inv_dftMatrix, Matrix.mem_unitaryGroup_iff'.mpr ?_⟩
-  have hsquare : (Real.sqrt N : ℂ) * (Real.sqrt N : ℂ) = (N : ℂ) := by
-    exact_mod_cast Real.mul_self_sqrt (Nat.cast_nonneg N)
-  have hscale : ((Real.sqrt N : ℂ)⁻¹ * (Real.sqrt N : ℂ)⁻¹) * (N : ℂ) = 1 := by
-    simp [← mul_inv, hsquare, NeZero.ne (N : ℂ)]
-  simp only [Matrix.star_eq_conjTranspose, conjTranspose_smul, star_inv₀, Complex.star_def,
-    Complex.conj_ofReal, smul_mul_smul_comm, dftMatrix_conjTranspose_mul, smul_smul,
-    hscale, one_smul]
+      ((Real.sqrt N : ℂ)⁻¹ • dftMatrix N) ∈ Matrix.unitaryGroup (ZMod N) ℂ :=
+  ⟨transpose_dftMatrix, dftMatrix_conjTranspose_mul, dftMatrix_mul_conjTranspose,
+    inv_dftMatrix, smul_dftMatrix_mem_unitaryGroup⟩
 
 /-- The Fourier matrix intertwines the circulant with first column `v` and the diagonal
 matrix with entries `ZMod.dft v`. -/
