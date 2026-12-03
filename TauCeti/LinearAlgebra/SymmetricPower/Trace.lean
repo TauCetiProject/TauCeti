@@ -143,15 +143,15 @@ private theorem trace_map_toLin'_eq_lucasU_of_discr_ne_zero {K : Type*} [Field K
   have hne : α ≠ β := fun h ↦ hA (by rw [htr, ← hαβ, h]; ring)
   -- an eigenvector for each root
   have heig (μ : K) (hμ : μ ^ 2 - A.trace * μ + A.det = 0) :
-      ∃ v, Module.End.HasEigenvector (Matrix.toLin' A) μ v :=
+      ∃ v, Module.End.HasEigenvector A.mulVecLin μ v :=
     ((Module.End.hasEigenvalue_iff_isRoot_charpoly _ μ).2
-      (by rwa [Matrix.charpoly_toLin', hroot])).exists_hasEigenvector
+      (by rwa [Matrix.charpoly_mulVecLin, hroot])).exists_hasEigenvector
   obtain ⟨v, hv⟩ := heig α hα
   obtain ⟨w, hw⟩ := heig β (by rw [htr, ← hαβ]; ring)
   -- the eigenvectors form a basis, in which `A` is diagonal
   have hμ : Function.Injective ![α, β] := Matrix.injective_pair_iff_ne.2 hne
   have hli : LinearIndependent K ![v, w] :=
-    Module.End.eigenvectors_linearIndependent' (Matrix.toLin' A) ![α, β] hμ ![v, w]
+    Module.End.eigenvectors_linearIndependent' A.mulVecLin ![α, β] hμ ![v, w]
       fun i ↦ by fin_cases i <;> assumption
   let b := basisOfLinearIndependentOfCardEqFinrank hli (by simp)
   rw [trace_map_eq_lucasU_of_apply b _ ![α, β] fun i ↦ by

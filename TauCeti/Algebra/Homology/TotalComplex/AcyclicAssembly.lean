@@ -54,6 +54,8 @@ does not change the total complex in these degrees.
 * `HomologicalComplex₂.hasTotal_of_finite_antidiagonals`,
   `HomologicalComplex₂.hasTotal_of_isZero_X`: the total complex exists when every antidiagonal
   has finitely many nonzero terms, for instance when only finitely many columns are nonzero.
+* `HomologicalComplex₂.finite_antidiagonals_flip`: the antidiagonals of the flip of a double
+  complex are finite when those of the double complex are.
 * `HomologicalComplex₂.acyclic_total_of_finite_antidiagonals`: the acyclic assembly lemma.
 
 ## References
@@ -159,6 +161,15 @@ lemma hasTotal_of_finite_antidiagonals [Preadditive C] [HasFiniteCoproducts C]
       simp only [Set.mem_preimage, Set.mem_singleton_iff, ComplexShape.π_def] at hpq
       obtain rfl : q = n - p := by omega
       exact h
+
+/-- The antidiagonal `n` of the flip of a double complex indexed by `ℤ × ℤ` is that of the double
+complex, read backwards, so it has finitely many nonzero terms when that of the double complex
+does. -/
+lemma finite_antidiagonals_flip [HasZeroMorphisms C]
+    {K : HomologicalComplex₂ C (ComplexShape.up ℤ) (ComplexShape.up ℤ)}
+    (hK : ∀ n : ℤ, {p : ℤ | ¬ IsZero ((K.X p).X (n - p))}.Finite) (n : ℤ) :
+    {q : ℤ | ¬ IsZero ((K.flip.X q).X (n - q))}.Finite :=
+  ((hK n).image (n - ·)).subset fun q hq ↦ ⟨n - q, by simpa using hq, by simp⟩
 
 /-- The total complex of a double complex indexed by `ℤ × ℤ` exists in a category with finite
 coproducts when its columns vanish outside `[a, b]`. -/
@@ -368,7 +379,7 @@ theorem acyclic_total_of_finite_antidiagonals
   · exact acyclic_total_of_finite_antidiagonals_of_columns K hfin h
   · -- The rows of `K` are the columns of `K.flip`, whose antidiagonals are those of `K` reversed.
     have hflip := acyclic_total_of_finite_antidiagonals_of_columns K.flip
-      (fun n ↦ ((hfin n).image (n - ·)).subset fun q hq ↦ ⟨n - q, by simpa using hq, by simp⟩) h
+      (finite_antidiagonals_flip hfin) h
     exact fun n ↦ (hflip n).of_iso (K.totalFlipIso (ComplexShape.up ℤ))
 
 end Abelian

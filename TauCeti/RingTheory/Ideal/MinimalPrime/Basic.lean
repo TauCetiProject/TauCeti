@@ -36,6 +36,8 @@ embeds into their product.
   if it lies in every minimal prime.
 * `Ideal.eq_bot_of_forall_mem_minimalPrimes`: in a reduced ring, an ideal contained in every
   minimal prime is zero.
+* `Ideal.comap_mem_minimalPrimes_of_ringEquiv`, `minimalPrimes.equivOfRingEquiv`: a ring
+  isomorphism `A ≃+* B` identifies the minimal primes of `A` with those of `B`.
 * `TauCeti.isTorsionFree_of_algebraMap_quotient_minimalPrimes_ne_zero`: a reduced algebra in whose
   components no nonzerodivisor of `P` vanishes is torsion-free over `P`.
 -/
@@ -75,7 +77,44 @@ theorem eq_bot_of_forall_mem_minimalPrimes {A : Type*} [CommSemiring A] [IsReduc
   le_bot_iff.1 <| (le_nilradical_iff_forall_mem_minimalPrimes.2 h).trans
     (nilradical_eq_zero A).le
 
+/-- The pullback of a minimal prime along a ring isomorphism is a minimal prime. -/
+theorem comap_mem_minimalPrimes_of_ringEquiv {A B : Type*} [CommSemiring A] [CommSemiring B]
+    (f : A ≃+* B) {p : Ideal B} (hp : p ∈ minimalPrimes B) : p.comap f ∈ minimalPrimes A := by
+  have := hp.1.1
+  refine ⟨⟨inferInstance, bot_le⟩, fun q ⟨_, _⟩ hq x hx => ?_⟩
+  -- `q` pushes forward to a prime below `p`, which by minimality is `p` itself
+  have hle : q.comap f.symm ≤ p := fun y hy => by
+    simpa only [Ideal.mem_comap, RingEquiv.apply_symm_apply] using hq (Ideal.mem_comap.mp hy)
+  simpa only [Ideal.mem_comap, RingEquiv.symm_apply_apply] using
+    hp.2 ⟨Ideal.comap_isPrime _ q, bot_le⟩ hle (Ideal.mem_comap.mp hx)
+
 end Ideal
+
+namespace minimalPrimes
+
+variable {A B : Type*} [CommSemiring A] [CommSemiring B]
+
+/-- A ring isomorphism `f : A ≃+* B` identifies the minimal primes of `A` with those of `B`, by
+pulling back along `f.symm`. -/
+@[expose] def equivOfRingEquiv (f : A ≃+* B) : minimalPrimes A ≃ minimalPrimes B where
+  toFun p := ⟨p.val.comap f.symm, Ideal.comap_mem_minimalPrimes_of_ringEquiv f.symm p.property⟩
+  invFun p := ⟨p.val.comap f, Ideal.comap_mem_minimalPrimes_of_ringEquiv f p.property⟩
+  left_inv p := Subtype.ext <| Ideal.ext fun x => by
+    simp only [Ideal.mem_comap, RingEquiv.symm_apply_apply]
+  right_inv p := Subtype.ext <| Ideal.ext fun x => by
+    simp only [Ideal.mem_comap, RingEquiv.apply_symm_apply]
+
+@[simp]
+theorem coe_equivOfRingEquiv (f : A ≃+* B) (p : minimalPrimes A) :
+    (equivOfRingEquiv f p).val = p.val.comap f.symm :=
+  (rfl)
+
+@[simp]
+theorem coe_equivOfRingEquiv_symm (f : A ≃+* B) (p : minimalPrimes B) :
+    ((equivOfRingEquiv f).symm p).val = p.val.comap f :=
+  (rfl)
+
+end minimalPrimes
 
 namespace TauCeti
 

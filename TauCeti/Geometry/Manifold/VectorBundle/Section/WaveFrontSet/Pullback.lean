@@ -12,6 +12,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Section.WaveFrontSet
 import TauCeti.Analysis.Calculus.FDeriv.Equiv
 import TauCeti.Analysis.Distribution.OfFun
 import TauCeti.Geometry.Manifold.MFDeriv.ModelChart
+import TauCeti.MeasureTheory.Measure.Haar.Unique
 
 /-!
 # Pulling scalar distributions back along smooth maps of manifolds
@@ -117,6 +118,10 @@ pullback of the distribution of a function `g` is the distribution of `g ∘ f`.
   pullback along the identity is the identity, and `(g ∘ f)^* T = f^* (g^* T)`.
 * `TauCeti.BundleDistribution.pullback_smulLeftDualCLM`: `f^* (g T) = (g ∘ f) f^* T` for a smooth
   function `g` on `Y`.
+* `TauCeti.BundleDistribution.pullback_sum`: the pullback of a finite sum is the sum of the
+  pullbacks.
+* `TauCeti.BundleDistribution.pullback_congr`: pullbacks of equal scalar distributions are equal,
+  whatever the proofs of the wave front condition.
 
 ## References
 
@@ -642,6 +647,15 @@ omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
 private theorem ofReal_smul_eq_smul {Ω : Opens E} (r : ℝ) (S : 𝓓'(Ω, ℂ)) : (r : ℂ) • S = r • S :=
   Complex.coe_smul r S
 
+/-- Pullbacks of equal scalar distributions are equal, whatever the proofs of the wave front
+condition. -/
+theorem pullback_congr {S : BundleDistribution J Y ℝ (Trivial Y ℝ)} (hST : S = T)
+    (hS : ∀ p ∈ BundleTest.waveFrontSet J S, ∀ x, f x = p.proj → p.snd ∘L mfderiv I J f x ≠ 0)
+    (hT : ∀ p ∈ BundleTest.waveFrontSet J T, ∀ x, f x = p.proj → p.snd ∘L mfderiv I J f x ≠ 0) :
+    S.pullback f hS = T.pullback f hT := by
+  subst hST
+  rfl
+
 /-- The pullback is additive. -/
 theorem pullback_add {S : BundleDistribution J Y ℝ (Trivial Y ℝ)}
     (hS : ∀ p ∈ BundleTest.waveFrontSet J S, ∀ x, f x = p.proj → p.snd ∘L mfderiv I J f x ≠ 0)
@@ -714,6 +728,23 @@ theorem pullback_sub {S : BundleDistribution J Y ℝ (Trivial Y ℝ)}
     (Distribution.waveFrontSet_sub_subset _ _) hη)).elim
       (adjoint_fderiv_apply_ne_zero_chartReading hS x (f x) z hz η)
       (adjoint_fderiv_apply_ne_zero_chartReading hT x (f x) z hz η)
+
+/-- The pullback of a finite sum is the sum of the pullbacks. -/
+theorem pullback_sum {ι : Type*} (s : Finset ι) (S : ι → BundleDistribution J Y ℝ (Trivial Y ℝ))
+    (hS : ∀ i, ∀ p ∈ BundleTest.waveFrontSet J (S i), ∀ x, f x = p.proj →
+      p.snd ∘L mfderiv I J f x ≠ 0) :
+    (∑ i ∈ s, S i).pullback f (fun p hp ↦
+      (mem_iUnion₂.1 (BundleTest.waveFrontSet_sum_subset s S hp)).elim fun i ⟨_, hi⟩ ↦
+        hS i p hi) =
+      ∑ i ∈ s, (S i).pullback f (hS i) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => exact pullback_zero
+  | insert i s hi ih =>
+    simp only [Finset.sum_insert hi]
+    rw [pullback_add (hS i) fun p hp ↦
+      (mem_iUnion₂.1 (BundleTest.waveFrontSet_sum_subset s S hp)).elim fun j ⟨_, hj⟩ ↦ hS j p hj,
+      ih]
 
 /-- **The pullback commutes with multiplication by smooth functions**: for a smooth function `g`
 on `Y`, `f^* (g T) = (g ∘ f) f^* T`. -/
@@ -795,16 +826,9 @@ of `T`:
 theorem waveFrontSet_pullback_subset
     (hT : ∀ p ∈ BundleTest.waveFrontSet J T, ∀ x, f x = p.proj → p.snd ∘L mfderiv I J f x ≠ 0) :
     BundleTest.waveFrontSet I (T.pullback f hT) ⊆
-      f.covectorPullback (BundleTest.waveFrontSet J T) := by
-  intro p hp
-  obtain ⟨hne, hns⟩ := BundleTest.mem_waveFrontSet_iff.1 hp
-  by_contra hcon
-  refine hns (isMicrolocallySmoothAt_pullback hT hne fun η hη ↦ ?_)
-  by_contra hη'
-  refine hcon (f.mem_covectorPullback.2
-    ⟨η, BundleTest.mem_waveFrontSet_iff.2 ⟨fun h0 ↦ hne ?_, hη'⟩, hη⟩)
-  have h0' : η = 0 := h0
-  rw [← hη, h0', ContinuousLinearMap.zero_comp]
+      f.covectorPullback (BundleTest.waveFrontSet J T) :=
+  BundleTest.waveFrontSet_subset_of_isMicrolocallySmoothAt fun _ _ hξ ↦
+    isMicrolocallySmoothAt_pullback hT hξ
 
 end WaveFrontSet
 
@@ -830,9 +854,8 @@ theorem pullback_ofSection [SigmaCompactSpace X] [SigmaCompactSpace Y] {g : Y �
   set d := scalarDensityChart J (f α)
   set W := f.chartPreimage c d
   set k' := Measure.addHaarScalarFactor (Module.finBasis ℝ E').addHaar volume
-  have hk' : (k' : ℂ) ≠ 0 := by
-    simpa using (Measure.addHaarScalarFactor_pos_of_isAddHaarMeasure
-      (Module.finBasis ℝ E').addHaar (volume : Measure E')).ne'
+  have hk' : (k' : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2
+    (Measure.coe_addHaarScalarFactor_ne_zero (Module.finBasis ℝ E').addHaar volume)
   -- The reading of `g` at `f α` is `k'` times the regular distribution of `F = g ∘ d⁻¹` for the
   -- volume of `E'`.
   set F : E' → ℂ := fun y ↦ (g (d.symm y) : ℂ)
@@ -883,8 +906,8 @@ theorem pullback_id (S : BundleDistribution I X ℝ (Trivial X ℝ))
   -- identity of `D`, the pullback of the reading of `S` is its restriction.
   -- The Haar constants of the source and of the target cancel.
   refine ((eq_pullback_iff h).2 fun x ↦ ?_).symm
-  rw [div_self (by exact_mod_cast (Measure.addHaarScalarFactor_pos_of_isAddHaarMeasure
-    (Module.finBasis ℝ E).addHaar (volume : Measure E)).ne'), one_smul]
+  rw [div_self (Measure.coe_addHaarScalarFactor_ne_zero (Module.finBasis ℝ E).addHaar volume),
+    one_smul]
   set ι : C^∞⟮I, X; I, X⟯ := ContMDiffMap.id
   set c := scalarDensityChart I x
   set D := ι.chartPreimage c c
@@ -959,13 +982,12 @@ theorem pullback_comp (g : C^∞⟮J, Y; K, Z⟯) (f : C^∞⟮I, X; J, Y⟯)
   have hNcomp := adjoint_fderiv_apply_ne_zero_of_eqOn hEq.symm fun z hz ↦ hNgf z (hWgf hz)
   -- The Haar constant of `Y` cancels between the scales of the two pullbacks.
   set k' : ℝ := (Measure.addHaarScalarFactor (Module.finBasis ℝ E').addHaar volume : ℝ)
-  have hk' : k' ≠ 0 := NNReal.coe_ne_zero.2 (Measure.addHaarScalarFactor_pos_of_isAddHaarMeasure
-    (Module.finBasis ℝ E').addHaar (volume : Measure E')).ne'
+  have hk' : k' ≠ 0 :=
+    Measure.coe_addHaarScalarFactor_ne_zero (Module.finBasis ℝ E').addHaar volume
   set r : ℝ := k' / Measure.addHaarScalarFactor (Module.finBasis ℝ E'').addHaar volume
-  have hr : (r : ℂ) ≠ 0 := by
-    refine Complex.ofReal_ne_zero.2 (div_ne_zero hk' ?_)
-    exact_mod_cast (Measure.addHaarScalarFactor_pos_of_isAddHaarMeasure
-      (Module.finBasis ℝ E'').addHaar (volume : Measure E'')).ne'
+  have hr : (r : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2
+    (div_ne_zero hk'
+      (Measure.coe_addHaarScalarFactor_ne_zero (Module.finBasis ℝ E'').addHaar volume))
   have hNfg := adjoint_fderiv_apply_ne_zero_of_comp ((hκf.mono hWf).differentiableOn (by simp)) hWg
     hκg g.mapsTo_chartPreimage hNg hNcomp
   -- On `W`, both readings are scaled Euclidean pullbacks of the reading of `T` at `(g ∘ f) x`,
