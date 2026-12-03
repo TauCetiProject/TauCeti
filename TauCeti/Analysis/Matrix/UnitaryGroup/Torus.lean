@@ -62,6 +62,8 @@ the union of the conjugates of a maximal torus; for `SU(2)` the same statement i
 * `TauCeti.exists_isConj_unitaryTorusHom`: every element of `U(n)` is conjugate to
   `diag (z₁, …, zₙ)` for some points `zᵢ` of the circle.
 * `Matrix.UnitaryGroup.isSquare`: every element of `U(n)` is a square.
+* `Matrix.UnitaryGroup.detCircle_unitaryTorusHom`: the determinant of `diag (z₁, …, zₙ)` is
+  `∏ i, zᵢ`.
 * `Matrix.UnitaryGroup.detCircle_surjective`: for a nonempty index type the determinant of `U(n)`
   is onto the circle, already on the diagonal matrices `diag (1, …, ζ, …, 1)`.
 
@@ -232,6 +234,18 @@ theorem isSquare (g : unitaryGroup n ℂ) : IsSquare g := by
 
 end isSquare
 
+section detCircle
+
+variable {n : Type*} [Fintype n] [DecidableEq n]
+
+/-- The determinant of the diagonal unitary matrix `diag (z₁, …, zₙ)` is `∏ i, zᵢ`. -/
+@[simp]
+theorem detCircle_unitaryTorusHom (z : n → Circle) :
+    detCircle (unitaryTorusHom n z) = ∏ i, z i :=
+  Circle.ext <| by simp [det_diagonal]
+
+end detCircle
+
 variable (n : Type*) [Fintype n] [DecidableEq n] [Unique n]
 
 /-- For a one-element index type, the determinant is an isomorphism of topological groups from
@@ -244,7 +258,7 @@ noncomputable def detCircleEquivOfUnique : unitaryGroup n ℂ ≃ₜ* Circle whe
     ext i j
     rw [Subsingleton.elim i default, Subsingleton.elim j default, TauCeti.coe_unitaryTorusHom,
       diagonal_apply_eq, coe_detCircle, det_unique]
-  right_inv z := Circle.ext (by simp [det_unique])
+  right_inv z := Circle.ext (by simp)
   map_mul' := map_mul detCircle
   continuous_toFun := continuous_detCircle
   continuous_invFun := by fun_prop
@@ -271,13 +285,10 @@ section Determinant
 variable {n : Type*} [Fintype n] [DecidableEq n]
 
 /-- The diagonal unitary matrix `diag (1, …, ζ, …, 1)`, with `ζ` in position `i`, has
-determinant `ζ`. -/
-@[simp]
+determinant `ζ`. Not `@[simp]`: `detCircle_unitaryTorusHom` rewrites its left-hand side. -/
 theorem detCircle_unitaryTorusHom_update_one (i : n) (ζ : Circle) :
     detCircle (TauCeti.unitaryTorusHom n (Function.update 1 i ζ)) = ζ := by
-  refine Circle.ext ?_
-  rw [coe_detCircle, TauCeti.coe_unitaryTorusHom, det_diagonal, ← Circle.coe_prod,
-    Finset.prod_update_of_mem (Finset.mem_univ i)]
+  rw [detCircle_unitaryTorusHom, Finset.prod_update_of_mem (Finset.mem_univ i)]
   simp
 
 /-- **The determinant of `U(n)` is onto the circle** for a nonempty index type. -/

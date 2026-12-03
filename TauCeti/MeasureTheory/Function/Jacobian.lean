@@ -45,8 +45,10 @@ bound on `|det Dg|` or on `‖Dg‖ ^ n` along `f '' s`
 (`MeasureTheory.map_restrict_le_smul_restrict_of_leftInvOn`,
 `MeasureTheory.map_restrict_le_smul_restrict_of_leftInvOn_of_norm_fderiv_le`).
 
-A differentiable bijection of the whole space with `|det f'| = 1` preserves `μ`
-(`Differentiable.measurePreserving_of_abs_det_fderiv_eq_one`).
+A differentiable bijection `f` of the whole space pushes the measure with density `p` with respect
+to `μ` forward to the measure with density `q` whenever `p = |det f'| * q ∘ f`
+(`Differentiable.map_withDensity_eq_withDensity`). In particular, if `|det f'| = 1`, then `f`
+preserves `μ` (`Differentiable.measurePreserving_of_abs_det_fderiv_eq_one`).
 
 Such a pushforward bound `μ.map f ≤ C • ν` gives the `eLpNorm` estimate for precomposition with
 `f` (`MeasureTheory.eLpNorm_comp_le_of_map_le_smul`). For a change of variables no upper bound on
@@ -90,6 +92,8 @@ a permutation of the vertices of a simplex, acts on integrals over it.
   differentiable on an open set `s` and mapping it into `t`, with `μ` on `t` as the target.
 * `MeasureTheory.map_addHaar_le_smul_of_leftInverse`: the pushforward `μ.map f` is at most `J • μ`
   when `f` admits a differentiable left inverse `g` with `|det (fderiv ℝ g)| ≤ J`.
+* `Differentiable.map_withDensity_eq_withDensity`: a differentiable bijection `f` pushes the
+  measure with density `p` to the measure with density `q` when `p = |det f'| * q ∘ f`.
 * `Differentiable.measurePreserving_of_abs_det_fderiv_eq_one`: a differentiable bijection with
   Jacobian determinant `± 1` preserves `μ`.
 * `MeasureTheory.map_restrict_le_smul_restrict_of_leftInvOn`,
@@ -259,16 +263,29 @@ theorem map_addHaar_le_smul_of_leftInverse {g : E → E} {J : ℝ} (hf : AEMeasu
         setLIntegral_mono' ht fun y _ ↦ ENNReal.ofReal_le_ofReal (hJ y)
     _ = (ENNReal.ofReal J • μ) t := by simp
 
+/-- **Change of variables for densities.** A differentiable bijection `f` pushes the measure with
+density `p` with respect to an additive Haar measure `μ` forward to the measure with density `q`
+whenever `p = |det f'| * q ∘ f`. No measurability of `p` or `q` is needed. -/
+theorem _root_.Differentiable.map_withDensity_eq_withDensity (hf : Differentiable ℝ f)
+    (hb : Function.Bijective f) {p q : E → ℝ≥0∞}
+    (hpq : ∀ x, p x = ENNReal.ofReal |(fderiv ℝ f x).det| * q (f x)) :
+    (μ.withDensity p).map f = μ.withDensity q := by
+  ext s hs
+  have hs' : MeasurableSet (f ⁻¹' s) := hf.continuous.measurable hs
+  rw [Measure.map_apply hf.continuous.measurable hs, withDensity_apply _ hs',
+    withDensity_apply _ hs]
+  conv_rhs => rw [← hb.surjective.image_preimage s]
+  rw [lintegral_image_eq_lintegral_abs_det_fderiv_mul μ hs'
+    (fun x _ ↦ (hf x).hasFDerivAt.hasFDerivWithinAt) hb.injective.injOn]
+  simp only [hpq]
+
 /-- **A differentiable bijection with Jacobian determinant `± 1` preserves volume**, that is,
 every additive Haar measure. -/
 theorem _root_.Differentiable.measurePreserving_of_abs_det_fderiv_eq_one
     (hf : Differentiable ℝ f) (hb : Function.Bijective f)
     (hdet : ∀ x, |(fderiv ℝ f x).det| = 1) : MeasurePreserving f μ μ := by
   refine ⟨hf.continuous.measurable, ?_⟩
-  simpa [hdet, hb.surjective.range_eq] using
-    map_withDensity_abs_det_fderiv_eq_addHaar μ (s := univ) (f' := fderiv ℝ f)
-      MeasurableSet.univ.nullMeasurableSet
-      (fun x _ ↦ (hf x).hasFDerivAt.hasFDerivWithinAt) hb.injective.injOn
+  simpa using hf.map_withDensity_eq_withDensity μ hb (p := 1) (q := 1) fun x ↦ by simp [hdet]
 
 /-- **Pushforward bound from a differentiable left inverse.** If `f` is almost everywhere
 measurable on `s`, `g` is differentiable on an open set `t`, `f` maps `s` into `t` with
