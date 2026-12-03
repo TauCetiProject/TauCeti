@@ -45,11 +45,14 @@ equivalence is one too, with the same homotopy inverse.
   `ContinuousMap.Homotopic.connectedSpace_of_comp_homotopic_id`: (pre)connectedness passes to
   homotopy retracts.
 * `ContinuousMap.HomotopyEquiv.preconnectedSpace`, `ContinuousMap.HomotopyEquiv.connectedSpace`:
-  a space homotopy equivalent to a (pre)connected space is (pre)connected.
+  a space homotopy equivalent to a (pre)connected space is (pre)connected; the `_iff` forms say
+  that homotopy equivalent spaces are simultaneously (pre)connected.
 * `ContinuousMap.Homotopic.pathConnectedSpace_of_comp_homotopic_id`: path connectedness passes to
   homotopy retracts.
-* `ContinuousMap.HomotopyEquiv.pathConnectedSpace`: a space homotopy equivalent to a path
-  connected space is path connected.
+* `ContinuousMap.HomotopyEquiv.pathConnectedSpace`,
+  `ContinuousMap.HomotopyEquiv.pathConnectedSpace_iff`: a space homotopy equivalent to a path
+  connected space is path connected, so homotopy equivalent spaces are simultaneously path
+  connected.
 * `ContinuousMap.HomotopyEquiv.zerothHomotopyCongr`: a homotopy equivalence induces a bijection
   of the sets of path components.
 * `ContinuousMap.HomotopyEquiv.prodCongr_apply`, `ContinuousMap.HomotopyEquiv.prodCongr_symm_apply`:
@@ -156,6 +159,11 @@ connected space is path connected. -/
 theorem HomotopyEquiv.pathConnectedSpace [PathConnectedSpace X]
     (e : X ≃ₕ Y) : PathConnectedSpace Y :=
   e.right_inv.pathConnectedSpace_of_comp_homotopic_id
+
+/-- **Path connectedness is preserved and reflected by homotopy equivalences.** -/
+theorem HomotopyEquiv.pathConnectedSpace_iff (e : X ≃ₕ Y) :
+    PathConnectedSpace X ↔ PathConnectedSpace Y :=
+  ⟨fun _ ↦ e.pathConnectedSpace, fun _ ↦ e.symm.pathConnectedSpace⟩
 
 /-- **The set of path components is a homotopy invariant.** A homotopy equivalence induces a
 bijection of the sets of path components: the two composites are homotopic to the identity, so
@@ -315,17 +323,18 @@ theorem Homotopic.comp_homotopic_id_of_comp_homotopic_id {f : C(X, Y)}
     (f.comp l).Homotopic (ContinuousMap.id Y) :=
   ((hk.homotopic_of_comp_homotopic_id hl).symm.comp (.refl l)).trans hk
 
-/-- **Left and right homotopy inverses of a homotopy equivalence agree.** For `e : X ≃ₕ Y` and
-`g : Y → X`, `g ∘ e ≃ id` if and only if `e ∘ g ≃ id`: either way `g` is homotopic to the homotopy
-inverse `e⁻¹`, which is a two-sided homotopy inverse. -/
+/-- **A one-sided homotopy inverse of a homotopy equivalence is two-sided.** For `e : X ≃ₕ Y` and
+`g : C(Y, X)`, `g ∘ e ≃ id` if and only if `e ∘ g ≃ id`. A left homotopy inverse `g` is homotopic
+to the right homotopy inverse `e⁻¹`, so `e ∘ g ≃ e ∘ e⁻¹ ≃ id`. Conversely, a right homotopy
+inverse `g` is a left one by `ContinuousMap.Homotopic.comp_homotopic_id_of_comp_homotopic_id`,
+since `e` has the left homotopy inverse `e⁻¹`. -/
 theorem HomotopyEquiv.comp_toFun_homotopic_id_iff_toFun_comp_homotopic_id
     (e : X ≃ₕ Y) {g : C(Y, X)} :
     (g.comp e.toFun).Homotopic (ContinuousMap.id X) ↔
       (e.toFun.comp g).Homotopic (ContinuousMap.id Y) :=
   ⟨fun hg ↦ ((Homotopic.refl e.toFun).comp
       (hg.homotopic_of_comp_homotopic_id e.right_inv)).trans e.right_inv,
-    fun hg ↦ ((e.left_inv.homotopic_of_comp_homotopic_id hg).symm.comp
-      (Homotopic.refl e.toFun)).trans e.left_inv⟩
+    fun hg ↦ hg.comp_homotopic_id_of_comp_homotopic_id e.left_inv⟩
 
 /-- **A map homotopic to a homotopy equivalence is a homotopy equivalence**, with the same
 homotopy inverse: `e.ofHomotopic f hf` has forward map `f`. -/
