@@ -53,11 +53,15 @@ def topOrdinal : (minus ⟶ plus) ⥤ TopPreserving where
     rw [dualCell_id]
     -- Reduce exchanged endpoints before applying functoriality in the bottom model.
     erw [CategoryTheory.Functor.map_id, CategoryTheory.Functor.map_id, unop_id]
+    -- The unop identity and the TopPreserving identity both reduce to the
+    -- underlying simplex identity at the bottom ordinal of swapPath p.
     rfl
   map_comp α β := by
     rw [dualCell_comp]
     -- The bottom maps compose in the opposite order, reversed again by unop.
     erw [CategoryTheory.Functor.map_comp, CategoryTheory.Functor.map_comp, unop_comp]
+    -- Unop composition and TopPreserving composition both reduce to
+    -- composition of the same underlying simplex maps.
     rfl
 
 /-- The top ordinal has the same vertices as the bottom ordinal of the exchanged path. -/
@@ -75,8 +79,8 @@ theorem topOrdinal_obj_eq (p : minus ⟶ plus) :
   rw [topOrdinal_obj]
   -- Reduce the exchanged endpoints so the bottom interpretation's formula applies.
   erw [botOrdinal_obj_eq]
-  have hlen : (swapPath p).length = p.length := Prefunctor.length_mapPath swapQuiver p
-  erw [hlen]
+  -- The TopPreserving wrapper retains the underlying BotPreserving ordinal.
+  exact congrArg (fun n ↦ TopPreserving.mk (n / 2)) (length_swapPath p)
 
 /-- The path with `n` negative alternating pairs followed by `g` gives `[n]`. -/
 @[simp]

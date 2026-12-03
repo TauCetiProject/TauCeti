@@ -99,7 +99,7 @@ theorem minusSimplex_obj_ofCard (n : ℕ) :
       (g ≫ f).loopPow n := by
   rw [minusSimplex_obj, plusSimplex_obj_ofCard]
   apply WalkingAdjunctionQuiver.length_injective
-  refine (Prefunctor.length_mapPath swapQuiver _).trans ?_
+  refine (length_swapPath _).trans ?_
   -- Normalize the free-path object wrappers in the two loop-power lengths.
   erw [Quiver.Path.length_loopPow, Quiver.Path.length_loopPow]
   rfl
@@ -116,7 +116,7 @@ theorem minusSimplex_obj_of (n : ℕ) :
 theorem length_minusSimplex_obj (X : AugmentedSimplexCategoryᵒᵖ) :
     (minusSimplex.obj X).length = 2 * X.unop.card := by
   rw [minusSimplex_obj]
-  exact (Prefunctor.length_mapPath swapQuiver _).trans (length_plusSimplex_obj X.unop)
+  exact (length_swapPath _).trans (length_plusSimplex_obj X.unop)
 
 /-- Every negative endopath is the realization of a unique opposite augmented ordinal. -/
 theorem minusSimplex_obj_bijective : Function.Bijective minusSimplex.obj := by
