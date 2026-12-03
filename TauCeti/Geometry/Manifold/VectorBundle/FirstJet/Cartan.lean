@@ -25,8 +25,9 @@ first jet `j` over `x` gives coordinates `(q, z, A)`: the base point read in the
 read back in `Vₓ`, where `A` is the derivative coordinate of `j`. Its kernel is the **Cartan
 distribution** (`TauCeti.FirstJetBundle.cartanDistribution`), the hyperplane field `dz = A dq`
 (`TauCeti.FirstJetBundle.mem_cartanDistribution_iff`). The Cartan form is onto `Vₓ`
-(`TauCeti.FirstJetBundle.cartanForm_surjective`), so it identifies the line `T_j J¹V ⧸ ξ_j` of the
-Cartan distribution `ξ` with `Vₓ` (`TauCeti.FirstJetBundle.cartanLineEquiv`).
+(`TauCeti.FirstJetBundle.cartanForm_surjective`), so it identifies the quotient `T_j J¹V ⧸ ξ_j` by
+the Cartan distribution `ξ` with `Vₓ` (`TauCeti.FirstJetBundle.cartanLineEquiv`). When `V` is a line
+bundle this quotient is the contact line of `ξ`.
 
 The definition reads each point in its own chart, so the content of this file is that the Cartan
 form is the same in every chart: read in the trivialization of `V` at any `b₀` whose first-jet
@@ -51,7 +52,7 @@ jet `y ↦ j¹s(y)` of a section is tangent to it
 (`TauCeti.FirstJetBundle.mfderiv_jet_mem_cartanDistribution`), since the derivative of the value
 coordinate of `j¹s` is its derivative coordinate. Along the zero section, through the canonical
 splitting `T_(0ₓ) J¹V ≃ TₓM × J¹V_x` (`TauCeti.Bundle.zeroSectionTangentEquiv`), the Cartan
-hyperplane at `0ₓ` consists of the vectors whose jet component has value zero
+distribution at `0ₓ` consists of the vectors whose jet component has value zero
 (`TauCeti.FirstJetBundle.mem_cartanDistribution_zeroSection_iff`): it is the sum of the tangent
 space of the zero section and of the jets `ofDeriv L` of homomorphisms `L : TₓM → Vₓ`.
 
@@ -60,8 +61,8 @@ space of the zero section and of the jets `ofDeriv L` of homomorphisms `L : Tₓ
 * `TauCeti.FirstJetBundle.coordCartanForm A`: the coordinate Cartan form `(u, w, B) ↦ w - A u`.
 * `TauCeti.FirstJetBundle.cartanForm`: the `V`-valued Cartan form of `J¹V`.
 * `TauCeti.FirstJetBundle.cartanDistribution`: its kernel.
-* `TauCeti.FirstJetBundle.cartanLineEquiv`: the identification `T_j J¹V ⧸ ξ_j ≃ Vₓ` of the line
-  of the Cartan distribution.
+* `TauCeti.FirstJetBundle.cartanLineEquiv`: the identification `T_j J¹V ⧸ ξ_j ≃ Vₓ` of the
+  quotient by the Cartan distribution.
 
 ## Main results
 
@@ -349,16 +350,16 @@ theorem mem_cartanDistribution_iff {j : TotalSpace (F × (E →L[𝕜] F)) (Firs
     map_zero]
 
 variable (I F V) in
-/-- The **contact line** of the Cartan distribution: the Cartan form at a first jet `j` over `x`
-identifies the quotient of `T_j J¹V` by the Cartan hyperplane with `Vₓ`. So the line field
-`T J¹V ⧸ ξ` of the Cartan distribution `ξ` is the pullback of `V` to `J¹V`. -/
+/-- The pointwise identification `T_j J¹V ⧸ ξ_j ≃ Vₓ` given by the Cartan form: at a first jet `j`
+over `x`, the Cartan form identifies the quotient of `T_j J¹V` by the Cartan distribution `ξ_j`
+with `Vₓ`. When `V` is a line bundle this quotient is the **contact line** of `ξ` at `j`. -/
 def cartanLineEquiv (j : TotalSpace (F × (E →L[𝕜] F)) (FirstJetBundle I F V)) :
     (TangentSpace (I.prod 𝓘(𝕜, F × (E →L[𝕜] F))) j ⧸ cartanDistribution I F V j) ≃ₗ[𝕜]
       V j.proj :=
   LinearMap.quotKerEquivOfSurjective _ (cartanForm_surjective j)
 
-/-- The contact line identification sends the class of a tangent vector to its value under the
-Cartan form. -/
+/-- The identification of the quotient by the Cartan distribution with `Vₓ` sends the class of a
+tangent vector to its value under the Cartan form. -/
 @[simp]
 theorem cartanLineEquiv_mk (j : TotalSpace (F × (E →L[𝕜] F)) (FirstJetBundle I F V))
     (v : TangentSpace (I.prod 𝓘(𝕜, F × (E →L[𝕜] F))) j) :
@@ -368,7 +369,7 @@ theorem cartanLineEquiv_mk (j : TotalSpace (F × (E →L[𝕜] F)) (FirstJetBund
 /-- **The Cartan distribution along the zero section.** At the zero first jet `0ₓ`, a tangent
 vector lies in the Cartan distribution exactly when the first-jet component of its canonical
 splitting `T_(0ₓ) J¹V ≃ TₓM × J¹V_x` (`TauCeti.Bundle.zeroSectionTangentEquiv`) has value zero.
-So the Cartan hyperplane at `0ₓ` is the sum of the tangent space of the zero section and of the
+So the Cartan distribution at `0ₓ` is the sum of the tangent space of the zero section and of the
 vertical jets with value zero, which are the jets of homomorphisms `TₓM → Vₓ`
 (`TauCeti.FirstJetBundle.range_ofDeriv`). -/
 theorem mem_cartanDistribution_zeroSection_iff {x : M}
