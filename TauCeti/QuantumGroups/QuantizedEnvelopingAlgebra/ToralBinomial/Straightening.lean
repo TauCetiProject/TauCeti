@@ -6,12 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.ToralBinomial
-public import TauCeti.QuantumGroups.QuantumInteger.Factorial
-public import TauCeti.QuantumGroups.QuantumInteger.Laurent.Binomial
-
-import Mathlib.Tactic.FieldSimp
-import Mathlib.Tactic.LinearCombination
-import Mathlib.Tactic.Ring
 
 /-!
 # Integral straightening of toral binomial polynomials
