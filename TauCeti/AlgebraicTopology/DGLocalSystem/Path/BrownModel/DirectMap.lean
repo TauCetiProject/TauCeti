@@ -90,6 +90,28 @@ open MooreReplacement
 
 universe u
 
+-- Instance search does not find the graded action of the loop chains at `b` on the restriction of
+-- scalars of `C_*(F'_{p'})` along `C_*(Ωφ)`: it fails to unify the general instance for restricted
+-- modules with this goal. So the action is supplied by hand.
+local instance {E' B B' : Type u} [TopologicalSpace E'] [TopologicalSpace B] [TopologicalSpace B']
+    {b : B} {b' : B'} {R : Type u} [CommRing R] {p' : C(E', B')} (φ : C(B, B')) (hb : φ b = b') :
+    SetLike.GradedSMul
+      (InternalGrading.ofDecomposition (cubicalChainGrading (MooreLoopSpace B b) R)).opposite.piece
+      (IsDGRightModule.restrictScalarsGrading
+        (ℳ := cubicalChainModuleGrading (Fiber p' b') (MooreLoopSpace B' b') R)
+        (loopChainMap R φ hb)) where
+  smul_mem {i _ a _} ha hx := by
+    rw [IsDGRightModule.mem_restrictScalarsGrading_iff,
+      DGRightModule.RestrictScalars.linearEquiv_apply] at hx ⊢
+    rw [InternalGrading.mem_opposite_piece_iff, InternalGrading.ofDecomposition_piece] at ha
+    have ha' : MulOpposite.op (loopChainMap R φ hb a.unop) ∈
+        (InternalGrading.ofDecomposition
+          (cubicalChainGrading (MooreLoopSpace B' b') R)).opposite.piece i := by
+      rw [InternalGrading.mem_opposite_piece_iff, InternalGrading.ofDecomposition_piece]
+      exact Graded.map_mem _ ha
+    rw [← MulOpposite.op_unop a, DGRightModule.RestrictScalars.val_op_smul]
+    exact SetLike.GradedSMul.smul_mem ha' hx
+
 namespace BrownModel
 
 variable {B B' : Type u} [TopologicalSpace B] [TopologicalSpace B'] {b : B} {b' : B'} {H : Type*}
@@ -120,11 +142,50 @@ theorem exists_rowFiniteContinuationCocycle_map_homotopy (M : BrownModel B b H R
 
 end BrownModel
 
-namespace RowFiniteTwistingCocycle
+section SquareMap
 
 variable {E E' B B' : Type u} [TopologicalSpace E] [TopologicalSpace E'] [TopologicalSpace B]
   [TopologicalSpace B'] {b : B} {b' : B'} {R : Type u} [CommRing R]
   {P : Type u} {ind : P → ℤ}
+
+/-- The push-forward of chains along the map of fibres `(e, γ) ↦ (h e, φ ∘ γ)` of a commutative
+square `p' ∘ h = φ ∘ p`, as a morphism of DG right modules from `C_*(F'_p)` to the restriction of
+scalars of `C_*(F'_{p'})` along `C_*(Ωφ)`. -/
+private def squareMapDGRightModuleHom {p : C(E, B)} {p' : C(E', B')} (h : C(E, E'))
+    (φ : C(B, B')) (hsq : p'.comp h = φ.comp p) (hb : φ b = b') :
+    DGRightModuleHom (cubicalChainModule_isDGRightModule (Fiber p b) (MooreLoopSpace B b) R)
+      ((cubicalChainModule_isDGRightModule (Fiber p' b') (MooreLoopSpace B' b') R).restrictScalars
+        (loopChainMap R φ hb)) where
+  toFun σ := DGRightModule.RestrictScalars.mk
+    (cubicalChainModuleLinearMap R (Fiber.squareMap h φ hsq hb) σ)
+  map_add' σ τ := DGRightModule.RestrictScalars.ext (map_add _ σ τ)
+  map_smul' a σ := by
+    rw [RingHom.id_apply, ← MulOpposite.op_unop a]
+    refine DGRightModule.RestrictScalars.ext ?_
+    dsimp only
+    rw [DGRightModule.RestrictScalars.val_op_smul,
+      cubicalChainModuleLinearMap_op_smul_map _ (MooreLoopSpace.map φ hb).toContinuousMap
+        (fun ω y ↦ Fiber.squareMap_act h φ hsq hb y ω), loopChainMap_apply]
+  map_mem' hσ := (IsDGRightModule.mem_restrictScalarsGrading_iff _).2 <| by
+    rw [DGRightModule.RestrictScalars.linearEquiv_apply]
+    exact cubicalChainModuleLinearMap_mem _ hσ
+  map_d' σ := DGRightModule.RestrictScalars.ext <| by
+    rw [IsDGRightModule.val_restrictScalarsDifferential]
+    exact cubicalChainModuleDifferential_linearMap (G' := MooreLoopSpace B' b') _ σ
+
+/-- Pushing coefficients forward along `squareMapDGRightModuleHom` and forgetting the restriction
+of scalars is pushing them forward along the map of fibres. -/
+private theorem mapRange_linearEquiv_mapRange_squareMapDGRightModuleHom {p : C(E, B)}
+    {p' : C(E', B')} (h : C(E, E')) (φ : C(B, B')) (hsq : p'.comp h = φ.comp p) (hb : φ b = b')
+    (u : P →₀ cubicalChainModule (Fiber p b) (MooreLoopSpace B b) R) :
+    mapRange.linearEquiv (DGRightModule.RestrictScalars.linearEquiv (loopChainMap R φ hb) _)
+        (mapRange.linearMap
+          ((squareMapDGRightModuleHom h φ hsq hb).toLinearMap.restrictScalars R) u) =
+      mapRange.linearMap (cubicalChainModuleLinearMap R (Fiber.squareMap h φ hsq hb)) u := by
+  ext x
+  simp [squareMapDGRightModuleHom]
+
+namespace RowFiniteTwistingCocycle
 
 /-- **Pushing coefficients along the map of fibres of a square commutes with the twisted
 differentials.** For a commutative square `p' ∘ h = φ ∘ p` with `φ b = b'` and a twisting cocycle
@@ -143,31 +204,18 @@ theorem coefficientDifferential_map_mapRange_squareMap
       mapRange.linearMap (cubicalChainModuleLinearMap R (Fiber.squareMap h φ hsq hb))
         (m.coefficientDifferential
           (cubicalChainModule_isDGRightModule (Fiber p b) (MooreLoopSpace B b) R) u) := by
-  classical
-  set F := cubicalChainModuleLinearMap (G := MooreLoopSpace B b) (G' := MooreLoopSpace B' b') R
-    (Fiber.squareMap h φ hsq hb)
-  have hF (a : loopChainAlgebra B b R) (σ : cubicalChainModule (Fiber p b) (MooreLoopSpace B b) R) :
-      F (MulOpposite.op a • σ) = MulOpposite.op (loopChainMap R φ hb a) • F σ := by
-    rw [cubicalChainModuleLinearMap_op_smul_map _ (MooreLoopSpace.map φ hb).toContinuousMap
-      (fun ω y ↦ Fiber.squareMap_act h φ hsq hb y ω), loopChainMap_apply]
-  induction u using Finsupp.induction_linear with
-  | zero => simp
-  | add u u' hu hu' => simp only [map_add, hu, hu']
-  | single x α =>
-    induction α using DirectSum.Decomposition.inductionOn
-      (cubicalChainModuleGrading (Fiber p b) (MooreLoopSpace B b) R) with
-    | zero => simp
-    | add α β hα hβ => simp only [Finsupp.single_add, map_add, hα, hβ]
-    | @homogeneous q α =>
-      have hFα : F α ∈ cubicalChainModuleGrading (Fiber p' b') (MooreLoopSpace B' b') R q :=
-        cubicalChainModuleLinearMap_mem _ α.property
-      rw [mapRange.linearMap_apply, mapRange_single,
-        (m.map _).coefficientDifferential_single _ x hFα, m.coefficientDifferential_single _ x
-          α.property, map_m, map_add, Units.smul_def, Units.smul_def, map_zsmul, map_finsuppSum,
-        Finsupp.sum_mapRange_index (by simp)]
-      simp [hF, F, cubicalChainModuleDifferential_linearMap]
+  -- The map of fibres is a DG-module morphism into the restriction of scalars along `C_*(Ωφ)`,
+  -- whose twisted complex with `m` is that of the image cocycle.
+  have hd := congrArg
+    (mapRange.linearEquiv (DGRightModule.RestrictScalars.linearEquiv (loopChainMap R φ hb) _))
+    (m.coefficientDifferential_mapRange _ _ (squareMapDGRightModuleHom h φ hsq hb) u)
+  rwa [mapRange_linearEquiv_coefficientDifferential_restrictScalars,
+    mapRange_linearEquiv_mapRange_squareMapDGRightModuleHom,
+    mapRange_linearEquiv_mapRange_squareMapDGRightModuleHom] at hd
 
 end RowFiniteTwistingCocycle
+
+end SquareMap
 
 namespace RowFiniteContinuationCocycle
 
@@ -182,19 +230,6 @@ variable {E E' B B' : Type u} [TopologicalSpace E] [TopologicalSpace E'] [Topolo
     (cubicalChainDifferential (MooreLoopSpace B' b') R) Q indQ}
   {φ : C(B, B')} {hb : φ b = b'} {p : C(E, B)} {p' : C(E', B')}
 
-/-- Pushing the coefficients forward along the map of fibres of a commutative square preserves the
-total degree. -/
-private theorem isHomogeneous_mapRange_squareMap (h : C(E, E')) (hsq : p'.comp h = φ.comp p) :
-    LinearMap.IsHomogeneous
-      (mapRange.linearMap (cubicalChainModuleLinearMap R (Fiber.squareMap h φ hsq hb)))
-      (rowFiniteTotalGrading (cubicalChainModuleGrading (Fiber p b) (MooreLoopSpace B b) R) ind)
-      (rowFiniteTotalGrading (cubicalChainModuleGrading (Fiber p' b') (MooreLoopSpace B' b') R)
-        ind) 0 :=
-  LinearMap.isHomogeneous_def.mpr fun _ _ hu ↦ by
-    rw [add_zero, mem_rowFiniteTotalGrading_iff]
-    intro x
-    simpa using cubicalChainModuleLinearMap_mem _ ((mem_rowFiniteTotalGrading_iff _ _).1 hu x)
-
 /-- The coefficient map of `ν` after pushing the coefficients forward along the map of fibres of a
 commutative square preserves the total degree. -/
 private theorem isHomogeneous_coefficientMap_comp_mapRange_squareMap
@@ -206,8 +241,10 @@ private theorem isHomogeneous_coefficientMap_comp_mapRange_squareMap
       (rowFiniteTotalGrading (cubicalChainModuleGrading (Fiber p' b') (MooreLoopSpace B' b') R)
         indQ) 0 :=
   LinearMap.isHomogeneous_def.mpr fun _ _ hu ↦ by
-    simpa only [add_zero, LinearMap.comp_apply] using ν.coefficientMap_mem_totalGrading
-      (by simpa only [add_zero] using (isHomogeneous_mapRange_squareMap h hsq).map_mem hu)
+    have hsqu := (mapRange_linearEquiv_mem_rowFiniteTotalGrading_iff (loopChainMap R φ hb)).2
+      ((squareMapDGRightModuleHom h φ hsq hb).mapRange_mem_rowFiniteTotalGrading hu)
+    rw [mapRange_linearEquiv_mapRange_squareMapDGRightModuleHom] at hsqu
+    simpa only [add_zero, LinearMap.comp_apply] using ν.coefficientMap_mem_totalGrading hsqu
 
 /-- The **direct map of a commutative square** `p' ∘ h = φ ∘ p` with `φ b = b'`, along a
 continuation cocycle `ν` from the image `C_*(Ωφ) ∘ mP` of a twisting cocycle over the loop chains
@@ -222,11 +259,9 @@ def fibrationDirectMap (ν : RowFiniteContinuationCocycle (mP.map (loopChainMap 
         (cubicalChainModule_isDGRightModule (Fiber p b) (MooreLoopSpace B b) R) ⟶
       mQ.coefficientCochainComplex
         (cubicalChainModule_isDGRightModule (Fiber p' b') (MooreLoopSpace B' b') R) :=
-  gradedCochainComplexHom (ν.coefficientMap ∘ₗ
-      mapRange.linearMap (cubicalChainModuleLinearMap R (Fiber.squareMap h φ hsq hb)))
-    (ν.isHomogeneous_coefficientMap_comp_mapRange_squareMap h hsq) fun _ u ↦ by
-      rw [LinearMap.comp_apply, LinearMap.comp_apply, ν.coefficientMap_differential,
-        mP.coefficientDifferential_map_mapRange_squareMap]
+  mP.coefficientCochainComplexMap _ _ (squareMapDGRightModuleHom h φ hsq hb) ≫
+    (mP.coefficientCochainComplexRestrictScalarsIso (loopChainMap R φ hb) _).hom ≫
+      ν.continuationHom _
 
 /-- The components of the direct map of a commutative square push each coefficient forward along
 the map of fibres and then apply the coefficient map of `ν`. -/
@@ -241,8 +276,26 @@ theorem fibrationDirectMap_f_apply
       ν.coefficientMap (mapRange.linearMap
         (cubicalChainModuleLinearMap R (Fiber.squareMap h φ hsq hb))
         (mP.coefficientCochainComplexXEquiv _ n x :
-          P →₀ cubicalChainModule (Fiber p b) (MooreLoopSpace B b) R)) :=
-  gradedCochainComplexXEquiv_gradedCochainComplexHom_f_apply _ _ _ n x
+          P →₀ cubicalChainModule (Fiber p b) (MooreLoopSpace B b) R)) := by
+  rw [fibrationDirectMap, comp_f, comp_f, ModuleCat.hom_comp, ModuleCat.hom_comp,
+    LinearMap.comp_apply, LinearMap.comp_apply, continuationHom_f_apply,
+    RowFiniteTwistingCocycle.coefficientCochainComplexXEquiv_restrictScalarsIso_hom_f_apply,
+    RowFiniteTwistingCocycle.coefficientCochainComplexXEquiv_coefficientCochainComplexMap_f_apply,
+    mapRange_linearEquiv_mapRange_squareMapDGRightModuleHom]
+
+/-- The direct map of a commutative square is the graded cochain map of the coefficient map of `ν`
+after pushing the coefficients forward along the map of fibres. -/
+private theorem fibrationDirectMap_eq_gradedCochainComplexHom
+    (ν : RowFiniteContinuationCocycle (mP.map (loopChainMap R φ hb)) mQ) (h : C(E, E'))
+    (hsq : p'.comp h = φ.comp p) :
+    ν.fibrationDirectMap h hsq = gradedCochainComplexHom (ν.coefficientMap ∘ₗ
+        mapRange.linearMap (cubicalChainModuleLinearMap R (Fiber.squareMap h φ hsq hb)))
+      (ν.isHomogeneous_coefficientMap_comp_mapRange_squareMap h hsq) fun _ u ↦ by
+        rw [LinearMap.comp_apply, LinearMap.comp_apply, ν.coefficientMap_differential,
+          mP.coefficientDifferential_map_mapRange_squareMap] :=
+  gradedCochainComplex_hom_ext fun n x ↦ by
+    rw [gradedCochainComplexXEquiv_gradedCochainComplexHom_f_apply]
+    exact ν.fibrationDirectMap_f_apply h hsq n x
 
 end RowFiniteContinuationCocycle
 
@@ -355,7 +408,8 @@ private theorem exists_fibrationDirectMap_comp_projFibrationComparisonCochainMap
   · simp only [LinearMap.comp_apply]
     rw [cubicalChainModuleDifferential_linearMap, ← N.fibrationComparison_coefficientDifferential,
       ν.coefficientMap_differential, mP.coefficientDifferential_map_mapRange_squareMap]
-  · rw [projFibrationComparisonCochainMap, ← Category.assoc]
+  · rw [projFibrationComparisonCochainMap, ← Category.assoc,
+      ν.fibrationDirectMap_eq_gradedCochainComplexHom]
     exact congrArg (· ≫ _) (gradedCochainComplexHom_comp _ _ _ _ _ _).symm
 
 /-- The fibration comparison of `M` to the chains on `E` followed by `h_*` is the graded cochain map
