@@ -31,20 +31,21 @@ open scoped ComplexOrder MatrixOrder
 
 namespace TauCeti.DualWeylModule
 
-open scoped Classical in
-/-- The squared Gram length after applying a scalar times a tensor of integral branching
-matrices, then applying `σ` to the entries, is at most the squared Gram length of the conjugate
+/-- The squared Gram length after applying a scalar times a tensor of integral matrices,
+then applying `σ` to the entries, is at most the squared Gram length of the conjugate
 input times `‖σ c‖² · exp (∑ s, e s)`. The hypotheses are one-place pullback bounds, in the
-Löwner order, for the standard Weyl Gram matrices. -/
-theorem re_gramMatrix_kroneckerPi_branching_le {S : Type*} [Fintype S]
+Löwner order, for the standard Weyl Gram matrices. The matrices may be arbitrary integral
+matrices, in particular branching matrices. -/
+theorem re_star_dotProduct_kroneckerPi_gramMatrix_mulVec_le {S : Type*} [Fintype S] [DecidableEq S]
     (n m : S → ℕ) (μ ν : S → YoungDiagram)
     (A : ∀ s, Matrix (BoundedSSYT (m s) (ν s)) (BoundedSSYT (n s) (μ s)) ℤ)
     (e : S → ℝ)
     (h : ∀ s, ((A s).map (Int.castRingHom ℂ))ᴴ * gramMatrix ℂ (m s) (ν s) *
       (A s).map (Int.castRingHom ℂ) ≤ Real.exp (e s) • gramMatrix ℂ (n s) (μ s))
     (σ : ℂ →+* ℂ) (c : ℂ) (x : (∀ s, BoundedSSYT (n s) (μ s)) → ℂ) :
-    let y := σ ∘ (c • ((kroneckerPi A).map (Int.castRingHom ℂ) *ᵥ x))
-    (star y ⬝ᵥ (kroneckerPi (fun s ↦ gramMatrix ℂ (m s) (ν s)) *ᵥ y)).re ≤
+    (star (σ ∘ (c • ((kroneckerPi A).map (Int.castRingHom ℂ) *ᵥ x))) ⬝ᵥ
+      (kroneckerPi (fun s ↦ gramMatrix ℂ (m s) (ν s)) *ᵥ
+        (σ ∘ (c • ((kroneckerPi A).map (Int.castRingHom ℂ) *ᵥ x))))).re ≤
       ‖σ c‖ ^ 2 * Real.exp (∑ s, e s) *
         (star (σ ∘ x) ⬝ᵥ
           (kroneckerPi (fun s ↦ gramMatrix ℂ (n s) (μ s)) *ᵥ (σ ∘ x))).re := by
@@ -66,15 +67,12 @@ theorem re_gramMatrix_kroneckerPi_branching_le {S : Type*} [Fintype S]
       (G *ᵥ (σ ∘ x))).re := by
     have hb := star_dotProduct_kroneckerPi_mulVec_le B _ hH (fun s ↦ Real.exp (e s)) h (σ ∘ x)
     simpa only [Real.exp_sum, Complex.smul_re, smul_eq_mul, H, G, z] using (Complex.le_def.mp hb).1
-  intro y
-  have hy : y = σ c • z := hσ
   have hscale := H.comp_smul_dotProduct_mulVec_smul (starRingEnd ℂ) (σ c) z
   simp only [TauCeti.starRingEnd_comp_eq_star, starRingEnd_apply] at hscale
   have hnorm : star (σ c) * σ c = (↑(‖σ c‖ ^ 2) : ℂ) := by
-    rw [← Complex.normSq_eq_norm_sq, Complex.normSq_eq_conj_mul_self]
-    rfl
+    rw [← starRingEnd_apply, Complex.conj_mul', Complex.ofReal_pow]
   rw [hnorm] at hscale
-  rw [hy, hscale, Complex.re_ofReal_mul, mul_assoc]
+  rw [hσ, hscale, Complex.re_ofReal_mul, mul_assoc]
   exact mul_le_mul_of_nonneg_left hbound (sq_nonneg _)
 
 end TauCeti.DualWeylModule

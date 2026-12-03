@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Matrix.Order
 public import TauCeti.LinearAlgebra.Matrix.Kronecker.Pi
+import TauCeti.LinearAlgebra.Matrix.PosSemidef
 
 /-!
 # Order bounds for finite Kronecker products
@@ -29,24 +30,13 @@ variable {𝕜 S : Type*} [RCLike 𝕜] [Fintype S] {a b : S → Type*}
 semidefinite. -/
 theorem PosSemidef.kroneckerPi {A : ∀ s, Matrix (a s) (a s) 𝕜}
     (hA : ∀ s, (A s).PosSemidef) : (kroneckerPi A).PosSemidef := by
-  classical
-  -- Every finite support in the product is contained in the product of its projections.
-  rw [posSemidef_iff_submatrix_of_forall_finset
-    (fun t : ∀ s, Finset (a s) ↦ fun x : ∀ s, t s ↦ fun s ↦ (x s : a s))]
-  · intro t
-    let B (s : S) := (A s).submatrix ((↑) : t s → a s) ((↑) : t s → a s)
-    have hB (s : S) : ∃ C : Matrix (t s) (t s) 𝕜, B s = Cᴴ * C :=
-      CStarAlgebra.nonneg_iff_eq_star_mul_self.mp ((hA s).submatrix _).nonneg
-    choose C hC using hB
-    have hrestrict : (Matrix.kroneckerPi A).submatrix (fun x : ∀ s, t s ↦ fun s ↦ (x s : a s))
-        (fun x : ∀ s, t s ↦ fun s ↦ (x s : a s)) = Matrix.kroneckerPi B := by
-      ext i j
-      simp [B]
-    rw [hrestrict, funext hC, kroneckerPi_mul, ← conjTranspose_kroneckerPi]
-    exact posSemidef_conjTranspose_mul_self _
-  · intro u
-    refine ⟨fun s ↦ u.image fun x ↦ x s, fun x hx ↦ ?_⟩
-    exact ⟨fun s ↦ ⟨x s, Finset.mem_image_of_mem _ hx⟩, rfl⟩
+  -- The tensor entries are the Schur product of the pullbacks along the projections.
+  have heq : Matrix.kroneckerPi A = fun i j ↦ ∏ s, A s (i s) (j s) := by
+    ext i j
+    simp
+  rw [heq]
+  exact TauCeti.posSemidef_schur_finset_prod fun s _ ↦
+    (hA s).submatrix fun x : ∀ s, a s ↦ x s
 
 /-- The finite Kronecker product is monotone on positive semidefinite factors in the Löwner
 order. -/
@@ -76,35 +66,29 @@ theorem kroneckerPi_le_kroneckerPi {A B : ∀ s, Matrix (a s) (a s) 𝕜}
   rw [← hsum, ← hUniv]
   exact Finset.single_le_sum (fun t _ ↦ hC t) (Finset.mem_univ Finset.univ)
 
-open scoped Classical in
 /-- Bounds for the individual pullbacks of positive semidefinite Gram matrices give a bound for
 the pullback by the Kronecker product, with the product of the individual constants. -/
-theorem conjTranspose_kroneckerPi_mul_mul_le [∀ s, Fintype (b s)]
+theorem conjTranspose_kroneckerPi_mul_mul_le [DecidableEq S] [∀ s, Fintype (b s)]
     (A : ∀ s, Matrix (b s) (a s) 𝕜) (G : ∀ s, Matrix (a s) (a s) 𝕜)
     {H : ∀ s, Matrix (b s) (b s) 𝕜} (hH : ∀ s, 0 ≤ H s) (c : S → ℝ)
     (h : ∀ s, (A s)ᴴ * H s * A s ≤ c s • G s) :
     (kroneckerPi A)ᴴ * kroneckerPi H * kroneckerPi A ≤ (∏ s, c s) • kroneckerPi G := by
-  classical
-  have hscale : kroneckerPi (fun s ↦ c s • G s) = (∏ s, c s) • kroneckerPi G := by
-    ext i j
-    simp [RCLike.real_smul_eq_coe_mul, Finset.prod_mul_distrib]
-  rw [conjTranspose_kroneckerPi, ← kroneckerPi_mul, ← kroneckerPi_mul, ← hscale]
+  rw [conjTranspose_kroneckerPi, ← kroneckerPi_mul, ← kroneckerPi_mul, ← kroneckerPi_smul]
   exact kroneckerPi_le_kroneckerPi
     (fun s ↦ ((nonneg_iff_posSemidef.mp (hH s)).conjTranspose_mul_mul_same (A s)).nonneg) h
 
-open scoped Classical in
 /-- The pullback bound for a Kronecker product controls the quadratic form on every vector,
 including vectors that are not pure tensors. -/
-theorem star_dotProduct_kroneckerPi_mulVec_le [∀ s, Fintype (a s)] [∀ s, Fintype (b s)]
+theorem star_dotProduct_kroneckerPi_mulVec_le [DecidableEq S]
+    [∀ s, Fintype (a s)] [∀ s, Fintype (b s)]
     (A : ∀ s, Matrix (b s) (a s) 𝕜) (G : ∀ s, Matrix (a s) (a s) 𝕜)
     {H : ∀ s, Matrix (b s) (b s) 𝕜} (hH : ∀ s, 0 ≤ H s) (c : S → ℝ)
     (h : ∀ s, (A s)ᴴ * H s * A s ≤ c s • G s) (x : (∀ s, a s) → 𝕜) :
     star (kroneckerPi A *ᵥ x) ⬝ᵥ (kroneckerPi H *ᵥ (kroneckerPi A *ᵥ x)) ≤
       (∏ s, c s) • (star x ⬝ᵥ (kroneckerPi G *ᵥ x)) := by
   have hp := Matrix.le_iff.mp (conjTranspose_kroneckerPi_mul_mul_le A G hH c h)
-  have hpos := hp.dotProduct_mulVec_nonneg x
-  rw [sub_mulVec, dotProduct_sub, smul_mulVec, dotProduct_smul, sub_nonneg,
-    Matrix.mul_assoc, ← mulVec_mulVec, dotProduct_mulVec] at hpos
-  rwa [star_mulVec, mulVec_mulVec]
+  simpa only [sub_mulVec, dotProduct_sub, smul_mulVec, dotProduct_smul, sub_nonneg,
+    star_mulVec, mulVec_mulVec, dotProduct_mulVec, vecMul_vecMul, Matrix.mul_assoc] using
+      hp.dotProduct_mulVec_nonneg x
 
 end Matrix
