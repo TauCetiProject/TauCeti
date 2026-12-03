@@ -7,6 +7,9 @@ module
 
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.RepresentationTheory.Basic
+public import Mathlib.RepresentationTheory.Irreducible
+import Mathlib.LinearAlgebra.FreeModule.Basic
+import TauCeti.RepresentationTheory.AsAlgebraHom
 import TauCeti.RepresentationTheory.Irreducible
 
 /-!
@@ -17,6 +20,9 @@ span criterion, avoiding extension of scalars. In finite dimension, the criterio
 to irreducibility after extending scalars to an algebraic closure, an equivalence not proved here.
 `Representation.isAbsolutelyIrreducible_of_finrank_eq_one` shows that every representation
 on a one-dimensional space is absolutely irreducible.
+`Representation.exists_smul_eq_of_commute_of_span_range_eq_top` uses the center of
+`Module.End` to show that every endomorphism commuting with an action spanning `Module.End`
+is scalar.
 
 ## References
 
@@ -55,5 +61,32 @@ theorem isAbsolutelyIrreducible_of_finrank_eq_one (ρ : Representation k G V)
   have hpos : 0 < Module.finrank k V := h.symm ▸ Nat.zero_lt_one
   have hspan : Submodule.span k (Set.range ρ) = ⊤ := span_range_eq_top_of_finrank_eq_one ρ h
   exact isAbsolutelyIrreducible_iff.mpr ⟨hpos, hspan⟩
+
+/-- An absolutely irreducible representation `ρ` is irreducible. -/
+theorem IsAbsolutelyIrreducible.isIrreducible {ρ : Representation k G V}
+    (hρ : ρ.IsAbsolutelyIrreducible) : ρ.IsIrreducible := by
+  have : Nontrivial V := Module.nontrivial_of_finrank_pos hρ.finrank_pos
+  have hsurj : Function.Surjective ρ.asAlgebraHom := by
+    rw [← AlgHom.range_eq_top, ← Algebra.toSubmodule_eq_top, toSubmodule_range_asAlgebraHom]
+    exact hρ.span_range_eq_top
+  exact isIrreducible_of_asAlgebraHom_surjective ρ hsurj
+
+/-- An endomorphism `f` commuting with a representation `ρ` whose image spans `Module.End` is a
+scalar multiple of the identity. -/
+theorem exists_smul_eq_of_commute_of_span_range_eq_top {ρ : Representation k G V}
+    (hρ : Submodule.span k (Set.range ρ) = ⊤) {f : Module.End k V}
+    (hf : ∀ g, Commute f (ρ g)) :
+    ∃ c : k, c • (1 : Module.End k V) = f := by
+  have hcomm : ∀ T ∈ Submodule.span k (Set.range ρ), Commute T f := by
+    apply Commute.span_left
+    rintro T ⟨g, hg⟩
+    exact hg ▸ (hf g).symm
+  have hcenter : f ∈ Set.center (Module.End k V) := by
+    rw [Semigroup.mem_center_iff]
+    intro T
+    exact hcomm T (hρ ▸ Submodule.mem_top)
+  obtain ⟨c, hc, rfl⟩ := Module.End.mem_center_iff.mp hcenter
+  refine ⟨c, LinearMap.ext fun v => ?_⟩
+  simp only [LinearMap.smul_apply, one_apply_eq_self, Module.End.smulLeft_apply]
 
 end Representation
