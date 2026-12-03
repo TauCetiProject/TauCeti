@@ -6,9 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.FieldTheory.Finite.Basic
-import Mathlib.Data.Nat.Factorization.PrimePow
 import Mathlib.GroupTheory.Index
-import Mathlib.NumberTheory.ArithmeticFunction.Carmichael
+import Mathlib.NumberTheory.CarmichaelNumber
 import Mathlib.Tactic.NormNum.Prime
 import Mathlib.Tactic.ReduceModChar
 import TauCeti.Algebra.Ring.SqEqOne
@@ -44,10 +43,10 @@ tests with probability at most `4 ^ (-k)`. Following Shoup, a strong liar of an 
   liar lies in the subgroup `L` of units with `a ^ (t * 2 ^ j₀) = ±1`, and `L` has index at least
   `4` in `(ZMod n)ˣ`, because a subgroup lies strictly between them. Using the Chinese remainder
   theorem at an exact divisor of `n` (`TauCeti.Nat.IsExactDivisor.unitsEquivProd`): if some unit
-  has `c ^ (n - 1) ≠ 1`, the units with `a ^ (n - 1) = 1` serve; otherwise `n` has at least
-  three prime factors, as the Carmichael function `λ` satisfies `λ(p ^ 2) = p * (p - 1)` and
-  `λ(q) = q - 1`, and the units whose power is `±1` modulo the product of all but one of them
-  serve.
+  has `c ^ (n - 1) ≠ 1`, the units with `a ^ (n - 1) = 1` serve; otherwise `n` is a Carmichael
+  number, hence squarefree with at least three prime factors (`Nat.IsCarmichael.squarefree`,
+  `Nat.IsCarmichael.three_le_card_primeFactors`), and the units whose power is `±1` modulo the
+  product of all but one of them serve.
 
 ## Main definitions
 
@@ -221,74 +220,45 @@ private lemma four_mul_card_strongLiar_le_of_prime_pow {p e : ℕ} (hp : p.Prime
   suffices 4 * (k + 2) + 1 ≤ (k + 3) ^ e by omega
   nlinarith
 
-/-- An `n > 1` that is not a prime power has an exact divisor `Q` with `1 < Q` and `1 < n / Q`,
-namely the largest power of its least prime factor. -/
-private lemma exists_isExactDivisor {n : ℕ} (hn : 1 < n) (hpp : ¬ IsPrimePow n) :
-    ∃ Q, Q ∥ n ∧ 1 < Q ∧ 1 < n / Q := by
-  have hp := Nat.minFac_prime hn.ne'
-  have hv := hp.factorization_pos_of_dvd (by omega) (Nat.minFac_dvd n)
-  have hAB := Nat.ordProj_mul_ordCompl_eq_self n n.minFac
-  refine ⟨_, Nat.isExactDivisor_primePow, Nat.one_lt_pow hv.ne' hp.one_lt,
-    Nat.one_lt_iff_ne_zero_and_ne_one.2 ⟨fun h ↦ ?_, fun h ↦ ?_⟩⟩
-  · rw [h, mul_zero] at hAB; omega
-  · exact hpp (isPrimePow_of_minFac_pow_factorization_eq (by rwa [h, mul_one] at hAB) hn.ne')
-
-open ArithmeticFunction in
-/-- If the Carmichael function `λ` has `λ(n) ∣ n - 1`, an odd `n > 1` is squarefree:
-`p ^ 2 ∣ n` would give `p ∣ λ(p ^ 2) ∣ n - 1`. -/
-private lemma not_sq_dvd_of_carmichael_dvd {n p : ℕ} (hn : 1 < n) (hodd : Odd n)
-    (hcar : carmichael n ∣ n - 1) (hp : p.Prime) : ¬ p ^ 2 ∣ n := fun hp2 ↦ by
-  have hpn : p ∣ n := (dvd_pow_self p two_ne_zero).trans hp2
-  have hp2' : p ≠ 2 := by
-    rintro rfl; exact (Nat.not_even_iff_odd.2 hodd) (even_iff_two_dvd.2 hpn)
-  have h := (carmichael_dvd hp2).trans hcar
-  rw [carmichael_pow_of_prime_ne_two 2 hp hp2', Nat.totient_prime_pow hp two_pos] at h
-  have h2 := Nat.dvd_sub hpn ((dvd_mul_right p (p - 1)).trans (by simpa using h))
-  rw [Nat.sub_sub_self hn.le] at h2
-  exact hp.one_lt.ne' (Nat.dvd_one.1 h2)
-
-open ArithmeticFunction in
 /-- If every unit of `ZMod n` satisfies `u ^ (n - 1) = 1`, then an odd `n > 1` that is not a
 prime power has an exact divisor `Q > 1` such that `n / Q` has an exact divisor `R > 1` with
-`n / Q / R > 1`. Indeed `n` is squarefree, and it is not the product `p * q` of two primes
-`p < q`, since `q - 1 = λ(q) ∣ n - 1 = p * (q - 1) + (p - 1)` would give `q - 1 ∣ p - 1`. -/
+`n / Q / R > 1`. Indeed `n` is then a Carmichael number, so it is squarefree with at least three
+prime factors. -/
 private lemma exists_isExactDivisor_isExactDivisor {n : ℕ} (hn : 1 < n) (hodd : Odd n)
     (hpp : ¬ IsPrimePow n) (hall : ∀ u : (ZMod n)ˣ, u ^ (n - 1) = 1) :
     ∃ Q, Q ∥ n ∧ 1 < Q ∧ ∃ R, R ∥ n / Q ∧ 1 < R ∧ 1 < n / Q / R := by
-  have hn0 : n ≠ 0 := by omega
-  have hcar : carmichael n ∣ n - 1 := by
-    rw [carmichael_eq_exponent hn0]
-    exact Monoid.exponent_dvd_of_forall_pow_eq_one hall
-  have hsq := fun p ↦ not_sq_dvd_of_carmichael_dvd (p := p) hn hodd hcar
-  obtain ⟨p, hp, hpmin, B, rfl⟩ : ∃ p, p.Prime ∧ (∀ q, q.Prime → q ∣ n → p ≤ q) ∧ ∃ B, n = p * B :=
-    ⟨n.minFac, Nat.minFac_prime hn.ne', fun q hq hqn ↦ Nat.minFac_le_of_dvd hq.two_le hqn,
-      Nat.minFac_dvd n⟩
-  have hpB : ¬ p ∣ B := fun h ↦ hsq p hp (by rw [pow_two]; exact mul_dvd_mul_left p h)
-  have hB1 : B ≠ 1 := fun h ↦ hpp (by rw [h, mul_one]; exact hp.isPrimePow)
-  obtain ⟨q, hq, C, rfl⟩ : ∃ q, q.Prime ∧ ∃ C, B = q * C :=
-    ⟨B.minFac, Nat.minFac_prime hB1, Nat.minFac_dvd B⟩
-  have hqC : ¬ q ∣ C := fun h ↦ hsq q hq
-    (by rw [pow_two]; exact Dvd.dvd.mul_left (mul_dvd_mul_left q h) p)
-  have hqn : q ∣ p * (q * C) := Dvd.intro (p * C) (by ring)
-  have hC1 : C ≠ 1 := by
-    rintro rfl
-    have hpq : p < q := lt_of_le_of_ne (hpmin q hq hqn) fun h ↦ hpB (by simp [h])
-    have h := (carmichael_dvd hqn).trans hcar
-    rw [carmichael_of_prime hq, mul_one,
-      show p * q - 1 = p * (q - 1) + (p - 1) by
-        have := hp.one_lt; have := hq.one_lt; rw [Nat.mul_sub, mul_one]
-        have : p ≤ p * q := Nat.le_mul_of_pos_right p (by omega)
-        omega] at h
-    have := Nat.le_of_dvd (by have := hp.one_lt; omega)
-      ((Nat.dvd_add_right (dvd_mul_left _ _)).1 h)
-    omega
-  have hC0 : C ≠ 0 := by rintro rfl; simp at hn0
-  have hpq : p * (q * C) / p = q * C := Nat.mul_div_cancel_left _ hp.pos
-  have hqC' : q * C / q = C := Nat.mul_div_cancel_left _ hq.pos
-  refine ⟨p, ⟨dvd_mul_right _ _, by rw [hpq]; exact hp.coprime_iff_not_dvd.2 hpB⟩, hp.one_lt, q,
-    ?_, hq.one_lt, by rw [hpq, hqC']; omega⟩
-  rw [hpq]
-  exact ⟨dvd_mul_right _ _, by rw [hqC']; exact hq.coprime_iff_not_dvd.2 hqC⟩
+  have hC : n.IsCarmichael := by
+    refine ⟨by obtain ⟨k, rfl⟩ := hodd; omega, fun h ↦ hpp h.isPrimePow, fun b hb ↦ ?_⟩
+    have hb0 : b ≠ 0 := by rintro rfl; exact hn.ne' (Nat.coprime_zero_left _ |>.1 hb)
+    rw [Nat.probablePrime_iff_zmod_one n hb0]
+    simpa using congrArg Units.val (hall (ZMod.unitOfCoprime b hb))
+  have hsq : ∀ p, p.Prime → ¬ p ^ 2 ∣ n := fun p hp ↦ by
+    rw [sq]; exact Nat.squarefree_iff_prime_squarefree.1 hC.squarefree p hp
+  set p := n.minFac
+  have hp : p.Prime := Nat.minFac_prime hn.ne'
+  have hpn : p ∣ n := Nat.minFac_dvd n
+  have hM1 : n / p ≠ 1 := fun h ↦ hC.not_prime (by rwa [← Nat.mul_div_cancel' hpn, h, mul_one])
+  set q := (n / p).minFac
+  have hq : q.Prime := Nat.minFac_prime hM1
+  have hqM : q ∣ n / p := Nat.minFac_dvd _
+  refine ⟨p, .of_not_sq_dvd hp hpn (hsq p hp), hp.one_lt, q,
+    .of_not_sq_dvd hq hqM fun h ↦ hsq q hq (h.trans (Nat.div_dvd_of_dvd hpn)), hq.one_lt, ?_⟩
+  -- Otherwise `n = p * q` would have at most two prime factors.
+  have hM0 : 0 < n / p := Nat.div_pos (Nat.minFac_le (by omega)) hp.pos
+  have hS0 : 0 < n / p / q := Nat.div_pos (Nat.le_of_dvd hM0 hqM) hq.pos
+  by_contra hS
+  have hpq : n = p * q := by
+    rw [← Nat.mul_div_cancel' hpn, ← Nat.mul_div_cancel' hqM, (by omega : n / p / q = 1), mul_one]
+  have h3 := hC.three_le_card_primeFactors
+  rw [hpq, Nat.primeFactors_mul hp.ne_zero hq.ne_zero, hp.primeFactors, hq.primeFactors] at h3
+  have := Finset.card_union_le {p} {q}
+  simp only [Finset.card_singleton] at this
+  omega
+
+/-- If `a ^ m = -1` in `(ZMod n)ˣ`, then also `a ^ m = -1` modulo every divisor of `n`. -/
+private lemma unitsMap_pow_eq_neg_one {n d m : ℕ} (hd : d ∣ n) {a : (ZMod n)ˣ}
+    (ha : a ^ m = -1) : ZMod.unitsMap hd a ^ m = -1 := by
+  rw [← map_pow, ha, ZMod.unitsMap_neg, map_one]
 
 /-- For odd `n`, a unit of `ZMod n` whose `m`-th power reduces to `-1` modulo a divisor `d₁ > 1`
 and to `1` modulo a divisor `d₂ > 1` does not have `m`-th power `±1`. -/
@@ -315,8 +285,6 @@ private lemma exists_subgroup_between_of_forall {n m : ℕ} (hn : 1 < n) (hodd :
     (hpp : ¬ IsPrimePow n) (hall : ∀ u : (ZMod n)ˣ, u ^ (n - 1) = 1) {a : (ZMod n)ˣ}
     (ha : a ^ m = -1) :
     ∃ K : Subgroup (ZMod n)ˣ, powPmOne (ZMod n) m ≤ K ∧ ¬ K ≤ powPmOne (ZMod n) m ∧ K ≠ ⊤ := by
-  have hneg : ∀ {d : ℕ} (hd : d ∣ n), ZMod.unitsMap hd a ^ m = -1 := fun hd ↦ by
-    rw [← map_pow, ha, ZMod.unitsMap_neg, map_one]
   obtain ⟨Q, hQ, hQ1, R, hR, hR1, hS1⟩ := exists_isExactDivisor_isExactDivisor hn hodd hpp hall
   have hM : n / Q ∣ n := Nat.div_dvd_of_dvd hQ.dvd
   set z := hR.unitsEquivProd.symm (ZMod.unitsMap hR.dvd (ZMod.unitsMap hM a), 1)
@@ -327,19 +295,17 @@ private lemma exists_subgroup_between_of_forall {n m : ℕ} (hn : 1 < n) (hodd :
     · exact .inl (by rw [← map_pow, hu, map_one])
     · exact .inr (by rw [← map_pow, hu, ZMod.unitsMap_neg, map_one])
   · -- `x` is `a` modulo `Q` and `1` modulo `n / Q`.
-    have hx : ZMod.unitsMap hM x = 1 := by
-      rw [← hQ.unitsEquivProd_apply_snd, MulEquiv.apply_symm_apply]
-    refine not_mem_powPmOne hodd hQ.dvd hM hQ1 (hS1.trans_le (Nat.div_le_self _ _)) (x := x) ?_
+    have hx : ZMod.unitsMap hM x = 1 := hQ.unitsMap_unitsEquivProd_symm_snd _
+    refine not_mem_powPmOne hodd hQ.dvd hM hQ1 (hS1.trans_le (Nat.div_le_self _ _)) (x := x)
+      (by rw [hQ.unitsMap_unitsEquivProd_symm_fst]; exact unitsMap_pow_eq_neg_one _ ha)
       (by rw [hx, one_pow]) (hK (.inl (by rw [hx, one_pow])))
-    rw [← hQ.unitsEquivProd_apply_fst, MulEquiv.apply_symm_apply, hneg]
   · -- `y` is `1` modulo `Q`, `a` modulo `R` and `1` modulo `n / Q / R`.
     have hy : y ∈ (powPmOne (ZMod (n / Q)) m).comap (ZMod.unitsMap hM) := hK ▸ Subgroup.mem_top y
-    rw [Subgroup.mem_comap, ← hQ.unitsEquivProd_apply_snd, MulEquiv.apply_symm_apply] at hy
+    rw [Subgroup.mem_comap, hQ.unitsMap_unitsEquivProd_symm_snd] at hy
     refine not_mem_powPmOne (hodd.of_dvd_nat hM) hR.dvd (Nat.div_dvd_of_dvd hR.dvd) hR1 hS1
-      (x := z) ?_ ?_ hy
-    · rw [← hR.unitsEquivProd_apply_fst, MulEquiv.apply_symm_apply, ← map_pow, hneg,
-        ZMod.unitsMap_neg, map_one]
-    · rw [← hR.unitsEquivProd_apply_snd, MulEquiv.apply_symm_apply, one_pow]
+      (x := z) ?_ (by rw [hR.unitsMap_unitsEquivProd_symm_snd, one_pow]) hy
+    rw [hR.unitsMap_unitsEquivProd_symm_fst]
+    exact unitsMap_pow_eq_neg_one _ (unitsMap_pow_eq_neg_one _ ha)
 
 /-- The subgroup strictly between `(ZMod n)ˣ` and the units with `m`-th power `±1` when some unit
 `c` has `c ^ (n - 1) ≠ 1`: the units `u` with `u ^ (n - 1) = 1`. -/
@@ -347,21 +313,20 @@ private lemma exists_subgroup_between_of_exists {n m : ℕ} (hn : 1 < n) (hodd :
     (hpp : ¬ IsPrimePow n) (hm : 2 * m ∣ n - 1) {c : (ZMod n)ˣ} (hc : c ^ (n - 1) ≠ 1)
     {a : (ZMod n)ˣ} (ha : a ^ m = -1) :
     ∃ K : Subgroup (ZMod n)ˣ, powPmOne (ZMod n) m ≤ K ∧ ¬ K ≤ powPmOne (ZMod n) m ∧ K ≠ ⊤ := by
-  have hneg : ∀ {d : ℕ} (hd : d ∣ n), ZMod.unitsMap hd a ^ m = -1 := fun hd ↦ by
-    rw [← map_pow, ha, ZMod.unitsMap_neg, map_one]
-  obtain ⟨Q, hQ, hQ1, hM1⟩ := exists_isExactDivisor hn hpp
+  obtain ⟨Q, hQ, hQ1, hM1⟩ := Nat.exists_isExactDivisor_of_not_isPrimePow hn hpp
   have hH : ∀ u : (ZMod n)ˣ, u ∈ powPmOne (ZMod n) m → u ^ (n - 1) = 1 := by
     obtain ⟨k, hk⟩ := hm
     rintro u (hu | hu) <;> simp [hk, mul_comm 2 m, pow_mul, hu]
   set x := hQ.unitsEquivProd.symm (ZMod.unitsMap hQ.dvd a, 1)
   refine ⟨(powMonoidHom (n - 1)).ker, fun u hu ↦ MonoidHom.mem_ker.2 (hH u hu),
     fun hK ↦ ?_, fun hK ↦ hc (MonoidHom.mem_ker.1 (by rw [hK]; exact Subgroup.mem_top c))⟩
-  have hxQ : ZMod.unitsMap hQ.dvd x = ZMod.unitsMap hQ.dvd a := by
-    rw [← hQ.unitsEquivProd_apply_fst, MulEquiv.apply_symm_apply]
-  have hxM : ZMod.unitsMap (Nat.div_dvd_of_dvd hQ.dvd) x = 1 := by
-    rw [← hQ.unitsEquivProd_apply_snd, MulEquiv.apply_symm_apply]
+  have hxQ : ZMod.unitsMap hQ.dvd x = ZMod.unitsMap hQ.dvd a :=
+    hQ.unitsMap_unitsEquivProd_symm_fst _
+  have hxM : ZMod.unitsMap (Nat.div_dvd_of_dvd hQ.dvd) x = 1 :=
+    hQ.unitsMap_unitsEquivProd_symm_snd _
   refine not_mem_powPmOne hodd hQ.dvd (Nat.div_dvd_of_dvd hQ.dvd) hQ1 hM1 (x := x)
-    (by rw [hxQ, hneg]) (by rw [hxM, one_pow]) (hK (MonoidHom.mem_ker.2 ?_))
+    (by rw [hxQ]; exact unitsMap_pow_eq_neg_one _ ha) (by rw [hxM, one_pow])
+    (hK (MonoidHom.mem_ker.2 ?_))
   -- `x ^ (n - 1) = 1`, by the Chinese remainder theorem.
   refine hQ.unitsEquivProd.injective (Prod.ext ?_ ?_)
   · rw [powMonoidHom_apply, hQ.unitsEquivProd_apply_fst, hQ.unitsEquivProd_apply_fst, map_pow,
