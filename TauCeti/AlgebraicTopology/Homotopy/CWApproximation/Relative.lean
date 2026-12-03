@@ -202,21 +202,23 @@ def relCWApproximationIncl : Z ⟶ relCWApproximation f z :=
 /-- The colimit inclusion of the second copy of `Z` in the tower is the inclusion of `Z`. -/
 @[simp]
 lemma colimit_ι_relCWApproximationTower_one :
-    colimit.ι (relCWApproximationTower f z) 1 = relCWApproximationIncl f z :=
-  -- The step from `Z` to `Z` at the start of the tower is the identity.
-  ((Category.id_comp _).symm.trans (congrArg (· ≫ colimit.ι (relCWApproximationTower f z) 1)
-    (relCWApproximationTower_map_homOfLE_zero f z)).symm).trans
-    (colimit.w (relCWApproximationTower f z) (homOfLE (Order.le_succ 0)))
+    colimit.ι (relCWApproximationTower f z) 1 = relCWApproximationIncl f z := by
+  -- The colimit relation for the identity step from `Z` to `Z`. Its indices (`Order.succ 0`) and
+  -- objects (`Z`) agree with the goal's only up to unfolding, so it is rewritten in place and
+  -- then closed by `exact`.
+  have h := colimit.w (relCWApproximationTower f z) (homOfLE (Order.le_succ 0))
+  rw [relCWApproximationTower_map_homOfLE_zero] at h
+  exact (Category.id_comp _).symm.trans h
 
 /-- The inclusion of `Z` factors through the first stage of the tower. -/
 @[simp, reassoc]
 lemma relCWApproximationStageZeroIncl_comp_colimit_ι :
     relCWApproximationStageZeroIncl f z ≫ colimit.ι (relCWApproximationTower f z) 2 =
-      relCWApproximationIncl f z :=
-  (congrArg (· ≫ colimit.ι (relCWApproximationTower f z) 2)
-    (relCWApproximationTower_map_homOfLE_one f z)).symm.trans
-    ((colimit.w (relCWApproximationTower f z) (homOfLE (Order.le_succ 1))).trans
-      (colimit_ι_relCWApproximationTower_one f z))
+      relCWApproximationIncl f z := by
+  -- The colimit relation for the step from `Z` to the first stage, as in the previous lemma.
+  have h := colimit.w (relCWApproximationTower f z) (homOfLE (Order.le_succ 1))
+  rw [relCWApproximationTower_map_homOfLE_one, colimit_ι_relCWApproximationTower_one] at h
+  exact h
 
 /-- The maps of the tower to `X`. -/
 private def towerToX : (m : ℕ) → ((relCWApproximationTower f z).obj m ⟶ X)
@@ -300,6 +302,8 @@ def relCWApproximationRelativeCWComplex :
 /-- The relative CW approximation attaches no `0`-cells. -/
 instance isEmpty_relCWApproximationRelativeCWComplex_attachCells_zero :
     IsEmpty ((relCWApproximationRelativeCWComplex f z).attachCells 0 (not_isMax 0)).ι :=
+  -- By definition, step `0` of the structure is `towerAttachCells f z 0`, which is
+  -- `AttachCells.ofIsIso`: it attaches no cells, since the first step of the tower is an identity.
   inferInstanceAs (IsEmpty (AttachCells.ofIsIso (TopCat.RelativeCWComplex.basicCell 0)
     ((relCWApproximationTower f z).map (homOfLE (Order.le_succ 0)))).ι)
 
