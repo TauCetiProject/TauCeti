@@ -60,6 +60,7 @@ theorem mem_conormal_const_add_iff (x : E) (L : F →L[𝕜] E) {w : CotangentBu
 /-- **The conormal set of an affine subspace.** In the global coordinates
 `T*E ≃ E × (E →L[𝕜] 𝕜)`, the conormal set of the affine map `q ↦ x + L q` is the product of the
 affine subspace `x + L(F)` with the covectors vanishing on the image of `L`. -/
+@[simp]
 theorem image_modelSpaceDiffeomorph_conormal_const_add (x : E) (L : F →L[𝕜] E) :
     modelSpaceDiffeomorph E '' conormal 𝓘(𝕜, F) 𝓘(𝕜, E) (fun q ↦ x + L q) =
       range (fun q ↦ x + L q) ×ˢ {ξ : E →L[𝕜] 𝕜 | ξ ∘L L = 0} := by

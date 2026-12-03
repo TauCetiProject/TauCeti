@@ -59,6 +59,7 @@ theorem norm_snd_eq_norm_modelSpaceDiffeomorph_snd (z : CotangentBundle 𝓘(ℝ
 /-- **The unit cosphere bundle of a Euclidean space.** In the global coordinates
 `T*E ≃ E × (E →L[ℝ] ℝ)`, the unit cosphere bundle of the Euclidean metric of `E` is the product of
 `E` with the unit sphere of `E →L[ℝ] ℝ` for the operator norm. -/
+@[simp]
 theorem image_modelSpaceDiffeomorph_cosphereBundle :
     modelSpaceDiffeomorph E '' cosphereBundle 𝓘(ℝ, E) E = univ ×ˢ sphere 0 1 := by
   ext w

@@ -9,7 +9,7 @@ public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.UnitConormal.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Cotangent.ModelSpace
 public import Mathlib.Geometry.Manifold.Riemannian.Basic
 import TauCeti.Analysis.InnerProductSpace.Dual
-import TauCeti.Analysis.InnerProductSpace.OrthogonalSpanSingleton.TwoDim
+import TauCeti.Analysis.InnerProductSpace.OrthogonalSpanSingleton
 import TauCeti.Geometry.Symplectic.Cotangent.Bundle.Cosphere.ModelSpace
 import TauCeti.Geometry.Manifold.VectorBundle.Cotangent.Conormal.Affine
 
