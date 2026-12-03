@@ -8,6 +8,7 @@ module
 public import Mathlib.AlgebraicGeometry.Birational.Composition
 public import TauCeti.AlgebraicGeometry.Birational.RationalMap.Basic
 public import TauCeti.AlgebraicGeometry.Morphisms.Dominant
+import TauCeti.AlgebraicGeometry.Scheme.Opens
 
 /-!
 # Pullback of function fields along a dominant rational map
