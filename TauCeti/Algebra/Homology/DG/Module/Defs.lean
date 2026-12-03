@@ -130,7 +130,8 @@ theorem map_decompose (hM : IsDGLeftModule h ℳ dM) (p : ℤ) (x : M) :
 
 /-- If every relative cycle `(c, w)` of a degree-zero map `f`, with `dM c = 0` and `f c = dN w`, is
 a relative boundary `(dM u, f u + dN v)`, then a homogeneous relative cycle is the relative
-boundary of homogeneous elements of the matching degrees: take homogeneous components. -/
+boundary of homogeneous elements of the matching degrees: take homogeneous components, as in
+`TauCeti.exists_mem_relative_boundary_of_forall_exists`. -/
 theorem exists_mem_of_forall_exists {N : Type*} [AddCommGroup N] [Module R N] [Module A N]
     [IsScalarTower R A N] {𝒩 : ℤ → Submodule R N} [SetLike.GradedSMul 𝒜 𝒩]
     [DirectSum.Decomposition 𝒩] {dN : N →ₗ[R] N} (hM : IsDGLeftModule h ℳ dM)
@@ -139,13 +140,11 @@ theorem exists_mem_of_forall_exists {N : Type*} [AddCommGroup N] [Module R N] [M
     {n : ℤ} {c : M} {w : N} (hc : c ∈ ℳ n) (hw : w ∈ 𝒩 (n - 1)) (hdc : dM c = 0)
     (hcw : f c = dN w) :
     ∃ u v, u ∈ ℳ (n - 1) ∧ v ∈ 𝒩 (n - 1 - 1) ∧ dM u = c ∧ f u + dN v = w := by
-  obtain ⟨u, v, hu, huv⟩ := hrel c w hdc hcw
-  refine ⟨decompose ℳ u (n - 1), decompose 𝒩 v (n - 1 - 1), SetLike.coe_mem _,
-    SetLike.coe_mem _, ?_, ?_⟩
-  · rw [hM.map_decompose, sub_add_cancel, hu, decompose_of_mem_same _ hc]
-  · rw [hf.map_decompose, hN.map_decompose, add_zero, sub_add_cancel,
-      ← Submodule.coe_add, ← DirectSum.add_apply, ← decompose_add, huv,
-      decompose_of_mem_same _ hw]
+  obtain ⟨u, hu, v, hv, huv⟩ := exists_mem_relative_boundary_of_forall_exists
+    hM.isHomogeneous hN.isHomogeneous (Φ := f.restrictScalars R)
+    (LinearMap.isHomogeneous_def.mpr fun _ _ hx ↦ hf.map_mem hx) hrel
+    (by rwa [sub_add_cancel]) hw hdc hcw
+  exact ⟨u, v, hu, hv, huv⟩
 
 /-- Every homogeneous projection of a boundary is again a boundary. -/
 theorem decompose_mem_range (hM : IsDGLeftModule h ℳ dM) {x : M} (hx : x ∈ LinearMap.range dM)
