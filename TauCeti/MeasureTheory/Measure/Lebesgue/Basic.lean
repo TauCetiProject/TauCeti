@@ -6,39 +6,32 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
-public import TauCeti.Analysis.Normed.Operator.LinearIsometryEquiv.Prod
-import Mathlib.MeasureTheory.Measure.Haar.Unique
 
 /-!
 # Lebesgue measure of intervals and centered interval differences
 
-Replacing two subsets of the real line by open centered intervals of the same respective
-volumes can only decrease the volume of their one-sided difference. The inequality uses
+Replacing two subsets of the real line by open intervals about a common center of the same
+respective volumes can only decrease the volume of their one-sided difference. The inequality uses
 Mathlib's extended-radius balls and `Real.volume_eball`, and allows zero and infinite volumes.
 It supplies the sectionwise contraction inequality for Steiner symmetrization. The annulus
 between two concentric open intervals of radii `0 ≤ r ≤ R` has length `2 (R - r)`
 (`TauCeti.volume_ball_sdiff_ball`), so that between radii `r` and `2r` has length `2r`
 (`TauCeti.volume_ball_two_mul_sdiff_ball`).
 
-An order-connected subset of the real line of positive finite volume agrees almost everywhere
-with a nonempty bounded open interval (`Set.OrdConnected.exists_ae_eq_Ioo`): finite volume
-bounds it, and it lies between the open and the closed interval spanned by its infimum and
-supremum.
+An order-connected subset of the real line agrees almost everywhere with a nonempty bounded open
+interval exactly when its volume is positive and finite (`Set.OrdConnected.exists_ae_eq_Ioo_iff`):
+finite volume bounds it, and it lies between the open and the closed interval spanned by its
+infimum and supremum.
 
 Pulling real Lebesgue measure on `(0,T]` back to `ℝ≥0` commutes with restriction,
 and the resulting finite-horizon measure has total mass `T`.
 
-On a finite coordinate space `ι → ℝ`, permuting the coordinates and changing their signs
-preserves Lebesgue measure (`TauCeti.volume_preserving_signedPerm`). In particular the reflection
-`(s, t) ↦ (-s, t)` of the plane preserves Lebesgue measure
-(`LinearIsometryEquiv.measurePreserving_negFst`).
+On finite coordinate spaces, reindexing the coordinates and rescaling them by factors whose product
+has absolute value one, for instance changing their signs, preserves Lebesgue measure
+(`TauCeti.volume_preserving_mul_comp`).
 
 The Lebesgue measure of a finite union of pairwise disjoint intervals `Ι (a i) (b i)` is the sum of
 their lengths (`TauCeti.volume_biUnion_uIoc_eq_ofReal_sum`).
-
-Cutting a closed box `Set.Icc a b` in `ι → ℝ` along coordinate `k` at `t` produces two almost-
-everywhere disjoint sub-boxes (`TauCeti.aeDisjoint_Icc_update`), as their intersection lies in a
-coordinate hyperplane of measure zero.
 
 Lebesgue measure on `[0, 1]` is a probability measure
 (`TauCeti.isProbabilityMeasure_restrict_Icc_zero_one`).
@@ -48,8 +41,8 @@ radius `r` about each of its points, a square for the sup norm, in a set of area
 (`TauCeti.ofReal_mul_ofReal_le_volume_Ioo_prod_Ioo_inter_ball`), however long the rectangle is.
 This is the uniform lower bound on the local measure of a domain under which Sobolev estimates on
 rectangles of unbounded length have uniform constants. In the other direction, the part of
-`[a, b]` in the interval of radius `r` about `y` has length at most `b - max a (y - r)`
-(`TauCeti.volume_Icc_inter_ball_le`). Two closed intervals `[s, s + y]` and `[t, t + y]` of the same
+`[a, b]` in the interval of radius `r` about `y` has length `min b (y + r) - max a (y - r)`
+(`TauCeti.volume_Icc_inter_ball`). Two closed intervals `[s, s + y]` and `[t, t + y]` of the same
 length overlap in an interval of length `(y - |s - t|)⁺` (`TauCeti.volume_Icc_max_min_add_add`).
 -/
 
@@ -89,11 +82,12 @@ instance isProbabilityMeasure_volume_restrict_Ioc_zero_one :
     IsProbabilityMeasure (volume.restrict (Ioc (0 : ℝ) 1)) :=
   ⟨by simp [Real.volume_Ioc]⟩
 
-/-- Centering intervals can only decrease the length of a one-sided difference. -/
-theorem volume_eball_sdiff_le (s u : Set ℝ) :
-    volume (Metric.eball (0 : ℝ) (volume s / 2) \ Metric.eball 0 (volume u / 2)) ≤
+/-- Replacing two sets by open intervals of the same lengths about a common center can only
+decrease the length of their one-sided difference. -/
+theorem volume_eball_sdiff_le (s u : Set ℝ) (x : ℝ) :
+    volume (Metric.eball x (volume s / 2) \ Metric.eball x (volume u / 2)) ≤
       volume (s \ u) := by
-  have hlength (a : ℝ≥0∞) : volume (Metric.eball (0 : ℝ) (a / 2)) = a := by
+  have hlength (a : ℝ≥0∞) : volume (Metric.eball x (a / 2)) = a := by
     rw [Real.volume_eball]
     exact ENNReal.mul_div_cancel (by norm_num) (by norm_num)
   rcases le_total (volume s) (volume u) with h | h
@@ -124,24 +118,24 @@ theorem volume_ball_two_mul_sdiff_ball (r x : ℝ) :
   · rw [Metric.ball_eq_empty.2 (by linarith), empty_sdiff, measure_empty,
       ENNReal.ofReal_of_nonpos (by linarith)]
 
-/-- A permutation of the coordinates combined with sign changes, `x ↦ fun i => c i * x (e i)`
-with `|c i| = 1`, preserves Lebesgue measure on `ι → ℝ`. -/
-theorem volume_preserving_signedPerm {ι : Type*} [Fintype ι] (e : Equiv.Perm ι) (c : ι → ℝ)
-    (hc : ∀ i, |c i| = 1) :
+/-- A reindexing of the coordinates followed by rescaling them, `x ↦ fun i => c i * x (e i)`,
+preserves Lebesgue measure when the scale factors satisfy `|∏ i, c i| = 1`. Signed permutations of
+the coordinates, with `|c i| = 1`, are the main example. -/
+theorem volume_preserving_mul_comp {ι ι' : Type*} [Fintype ι] [Fintype ι'] (e : ι' ≃ ι)
+    (c : ι' → ℝ) (hc : |∏ i, c i| = 1) :
     MeasurePreserving (fun (x : ι → ℝ) i => c i * x (e i)) := by
-  have hmul : MeasurePreserving (fun (y : ι → ℝ) i => c i * y i) :=
-    volume_preserving_pi fun i => ⟨measurable_const_mul _, by
-      rw [Real.map_volume_mul_left fun h0 => by simpa [h0] using hc i,
-        abs_inv, hc i, inv_one, ENNReal.ofReal_one, one_smul]⟩
+  classical
+  have hmul : MeasurePreserving (fun (y : ι' → ℝ) i => c i * y i) := by
+    have hdet : (Matrix.diagonal c).det = ∏ i, c i := Matrix.det_diagonal
+    have hmap := Real.map_matrix_volume_pi_eq_smul_volume_pi (M := Matrix.diagonal c)
+      (by rw [hdet]; rintro h; simp [h] at hc)
+    rw [hdet, abs_inv, hc, inv_one, ENNReal.ofReal_one, one_smul] at hmap
+    refine ⟨by fun_prop, ?_⟩
+    convert hmap using 2
+    ext y i
+    simp [Matrix.mulVec_diagonal]
   exact hmul.comp
     (volume_preserving_arrowCongr' e.symm (MeasurableEquiv.refl ℝ) (MeasurePreserving.id _))
-
-/-- The reflection `(s, t) ↦ (-s, t)` of the plane preserves Lebesgue measure. -/
-theorem _root_.LinearIsometryEquiv.measurePreserving_negFst :
-    MeasurePreserving (LinearIsometryEquiv.negFst ℝ ℝ ℝ) := by
-  rw [LinearIsometryEquiv.coe_negFst, Measure.volume_eq_prod]
-  exact (Measure.measurePreserving_neg (volume : Measure ℝ)).prod
-    (MeasurePreserving.id (volume : Measure ℝ))
 
 /-- The measure of a finite union of pairwise disjoint intervals `Ι (a i) (b i)` is the sum of their
 lengths `max (a i) (b i) - min (a i) (b i)`. -/
@@ -153,20 +147,6 @@ theorem volume_biUnion_uIoc_eq_ofReal_sum {ι : Type*} (I : Finset ι) (a b : ι
     ENNReal.ofReal_sum_of_nonneg fun i _ ↦ sub_nonneg.2 min_le_max]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   rw [Real.volume_uIoc, ← max_sub_min_eq_abs', max_comm, min_comm]
-
-/-- The two sub-boxes obtained by splitting `Set.Icc a b` along coordinate `k` at `t` meet in the
-hyperplane slice `x k = t` of Lebesgue measure zero, hence are almost-everywhere disjoint. -/
-theorem aeDisjoint_Icc_update {ι : Type*} [Fintype ι] [DecidableEq ι]
-    (a b : ι → ℝ) (k : ι) (t : ℝ) :
-    AEDisjoint volume (Icc a (Function.update b k t)) (Icc (Function.update a k t) b) := by
-  have hsub : Icc a (Function.update b k t) ∩ Icc (Function.update a k t) b ⊆
-      Icc (Function.update a k t) (Function.update b k t) := by
-    rintro x ⟨⟨_, hx₁⟩, ⟨hx₂, _⟩⟩
-    exact ⟨hx₂, hx₁⟩
-  have hzero : volume (Icc (Function.update a k t) (Function.update b k t)) = 0 := by
-    rw [Real.volume_Icc_pi]
-    exact Finset.prod_eq_zero (Finset.mem_univ k) (by simp)
-  exact measure_mono_null hsub hzero
 
 open Metric in
 /-- If `ℓ ≤ r` and `ℓ ≤ b - a`, then the open interval `(a, b)` meets the interval of radius `r`
@@ -181,14 +161,13 @@ theorem ofReal_le_volume_Ioo_inter_ball {a b x r ℓ : ℝ} (hℓr : ℓ ≤ r) 
   · exact (le_sub_iff_add_le.1 (sup_le (by linarith [hx.1]) (by linarith)))
 
 open Metric in
-/-- The part of `[a, b]` in the interval `ball y r = (y - r, y + r)` lies in
-`[max a (y - r), b]`, so its length is at most `b - max a (y - r)`. -/
-theorem volume_Icc_inter_ball_le {a b y r : ℝ} :
-    volume (Icc a b ∩ ball y r) ≤ ENNReal.ofReal (b - max a (y - r)) := by
-  rw [← Real.volume_Icc]
-  refine measure_mono fun z ⟨hz, hz'⟩ => ?_
-  rw [Real.ball_eq_Ioo] at hz'
-  exact ⟨max_le hz.1 hz'.1.le, hz.2⟩
+/-- The part of `[a, b]` in the interval `ball y r = (y - r, y + r)` agrees almost everywhere with
+the interval `(max a (y - r), min b (y + r))`, so its length is `min b (y + r) - max a (y - r)`,
+or zero if that is negative. -/
+theorem volume_Icc_inter_ball {a b y r : ℝ} :
+    volume (Icc a b ∩ ball y r) = ENNReal.ofReal (min b (y + r) - max a (y - r)) := by
+  have h : Icc a b ∩ ball y r =ᵐ[volume] Ioo a b ∩ ball y r := Ioo_ae_eq_Icc.symm.inter .rfl
+  rw [measure_congr h, Real.ball_eq_Ioo, Ioo_inter_Ioo, Real.volume_Ioo]
 
 /-- The intervals `[s, s + y]` and `[t, t + y]` of the same length `y` overlap in a closed interval
 of length `y - |s - t|`, or in the empty set when `y < |s - t|`. -/
@@ -214,10 +193,13 @@ theorem ofReal_mul_ofReal_le_volume_Ioo_prod_Ioo_inter_ball {a b c d r ℓ ℓ' 
 
 end TauCeti
 
-/-- An order-connected subset of `ℝ` of positive finite volume agrees almost everywhere with a
-nonempty bounded open interval. -/
-theorem Set.OrdConnected.exists_ae_eq_Ioo {I : Set ℝ} (hI : I.OrdConnected) (h0 : volume I ≠ 0)
-    (hfin : volume I ≠ ∞) : ∃ a b, a < b ∧ I =ᵐ[volume] Ioo a b := by
+/-- An order-connected subset of `ℝ` agrees almost everywhere with a nonempty bounded open interval
+if and only if its volume is positive and finite. -/
+theorem Set.OrdConnected.exists_ae_eq_Ioo_iff {I : Set ℝ} (hI : I.OrdConnected) :
+    (∃ a b, a < b ∧ I =ᵐ[volume] Ioo a b) ↔ volume I ≠ 0 ∧ volume I ≠ ∞ := by
+  refine ⟨fun ⟨a, b, hab, h⟩ => ?_, fun ⟨h0, hfin⟩ => ?_⟩
+  · rw [measure_congr h, Real.volume_Ioo]
+    exact ⟨by simpa using hab, ENNReal.ofReal_ne_top⟩
   obtain ⟨y, hy⟩ := nonempty_of_measure_ne_zero h0
   -- An unbounded order-connected set contains a ray, of infinite volume.
   have hbdd : BddBelow I ∧ BddAbove I := by
