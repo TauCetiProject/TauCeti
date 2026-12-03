@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.Closed
-public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.Bubble
+public import TauCeti.Geometry.Symplectic.Floer.Rescaling.Closed
 
 /-!
 # Bubbles at the bubbling points of continuation cylinders in a closed manifold
@@ -35,7 +35,7 @@ concentrating at `z`. Unlike for Floer cylinders, the frozen structure depends o
 of `z`, since in the region `0 < s < 1` the structures `J_{(s, t)}` vary with `s`. The bubble comes
 from the bubble at an energy concentration point for Floer data on the whole plane (in the same
 namespace, `exists_forall_pos_forall_exists_rescale_ofReal_le_lintegral_eval₂`, in
-`TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.Bubble`), whose hypotheses hold for the
+`TauCeti.Geometry.Symplectic.Floer.Rescaling.Closed`), whose hypotheses hold for the
 continuation homotopy of `C³` Hamiltonians since it is `C³`
 (`TauCeti.Floer.contMDiff_uncurry_linearHomotopy`).
 
