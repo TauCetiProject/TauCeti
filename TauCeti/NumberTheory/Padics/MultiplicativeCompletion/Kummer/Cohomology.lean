@@ -20,8 +20,8 @@ import all TauCeti.RepresentationTheory.Homological.ContCohomology.RestrictScala
 /-!
 # Continuous p-adic Kummer theory
 
-Continuous degree-one cohomology of the compact Tate twist is the p-adic completion of
-the multiplicative group of the field. The comparison uses finite-level Kummer classes
+For a field in which `p` is invertible, continuous degree-one cohomology of the compact
+Tate twist is the p-adic completion of `Kˣ`. The comparison uses finite-level Kummer classes
 and Tate's inverse-limit theorem; it needs no finite-generation hypothesis on the units.
 
 `padicKummerCohomologyEquiv` composes the compact coefficient comparison
@@ -104,7 +104,7 @@ variable [Fact p.Prime]
 
 /-- Continuous `H¹` of the compact Tate representation is the limit of the finite-level
 Kummer cohomology groups. -/
-def compactTateH1LimitEquiv (hp : IsUnit (p : K)) :
+private def compactTateH1LimitAddEquiv (hp : IsUnit (p : K)) :
     continuousCohomology 1 (compactTateCoefficients p K) ≃+ kummerH1Limit p K :=
   (restrictScalarsIntEquiv (compactTateCoefficients p K) 1).symm.trans
     ((((ContinuousCohomology.continuousCohomologyFunctor ℤ (AbsoluteGaloisGroup K) 1).mapIso
@@ -112,11 +112,10 @@ def compactTateH1LimitEquiv (hp : IsUnit (p : K)) :
         ((kummerH1CohomologyLimitEquiv p K hp).trans (kummerH1CanonicalLimitEquiv p K)))
 
 /-- The compact-coefficient comparison sends a class to its roots-of-unity projections. -/
-@[simp]
-theorem compactTateH1LimitEquiv_apply (hp : IsUnit (p : K)) (m : ℕ)
+private theorem compactTateH1LimitAddEquiv_apply (hp : IsUnit (p : K)) (m : ℕ)
     (x : continuousCohomology 1 (compactTateCoefficients p K)) :
     explicitH1AddEquivContinuousCohomology _ _
-        (discreteH1Equiv _ _ ((compactTateH1LimitEquiv p K hp x).val m)) =
+        (discreteH1Equiv _ _ ((compactTateH1LimitAddEquiv p K hp x).val m)) =
       ContinuousCohomology.coeffMap (compactTateCoeffProj p K m) 1
         ((restrictScalarsIntEquiv (compactTateCoefficients p K) 1).symm x) := by
   -- Express the composite through its three named comparisons on the canonical carriers.
@@ -140,30 +139,27 @@ private theorem compactTateH1Proj_smul (m : ℕ) (a : ℤ_[p])
         ((restrictScalarsIntEquiv (compactTateCoefficients p K) 1).symm x) := by
   let X := compactTateCoefficients p K
   let e := restrictScalarsIntEquiv X 1
-  have hs : ContinuousCohomology.coeffMap (a • 𝟙 X) 1 = a • 𝟙 _ :=
-    ((ContinuousCohomology.continuousCohomologyFunctor ℤ_[p] (AbsoluteGaloisGroup K) 1).map_smul
-      a (𝟙 X)).trans (congrArg (a • ·) (ContinuousCohomology.coeffMap_id X 1))
   have hu : ContinuousCohomology.coeffMap (restrictScalarsInt.map (a • 𝟙 X)) 1 (e.symm x) =
       e.symm (a • x) := by
     apply e.injective
     have h := congrArg (fun f ↦ f.hom (e.symm x))
       (coeffMap_comp_restrictScalarsIntIso_hom 1 (a • 𝟙 X))
-    rw [hs] at h
+    rw [ContinuousCohomology.coeffMap_smul_id X a 1] at h
     -- Evaluation of restriction of scalars is the same function on the underlying group.
     change e (ContinuousCohomology.coeffMap (restrictScalarsInt.map (a • 𝟙 X)) 1 (e.symm x)) =
       a • e (e.symm x) at h
     simpa only [e.apply_symm_apply] using h
   rw [← hu]
   have h := congrArg (fun f ↦ (ContinuousCohomology.coeffMap f 1).hom (e.symm x))
-    (compactTateCoeffProj_comp_smul p K m a)
+    (smul_comp_compactTateCoeffProj p K m a)
   rw [ContinuousCohomology.coeffMap_comp, ContinuousCohomology.coeffMap_comp] at h
-  have hz : ContinuousCohomology.coeffMap ((a.appr m : ℤ) • 𝟙
+  have hz := ContinuousCohomology.coeffMap_smul_id (R := ℤ)
+    (ofDiscreteModule ℤ (AbsoluteGaloisGroup K) (KummerCoeff K (p ^ m))) (a.appr m : ℤ) 1
+  -- The target hom group uses its canonical integer action, rather than its linear-category one.
+  have hz' : ContinuousCohomology.coeffMap ((a.appr m : ℤ) • 𝟙
       (ofDiscreteModule ℤ (AbsoluteGaloisGroup K) (KummerCoeff K (p ^ m)))) 1 =
-      (a.appr m : ℤ) • 𝟙 _ :=
-    ((ContinuousCohomology.continuousCohomologyFunctor ℤ (AbsoluteGaloisGroup K) 1).map_smul
-      (a.appr m : ℤ) (𝟙 _)).trans
-        (congrArg ((a.appr m : ℤ) • ·) (ContinuousCohomology.coeffMap_id _ 1))
-  rw [hz] at h
+      (a.appr m : ℤ) • 𝟙 _ := hz.trans (int_smul_eq_zsmul TopModuleCat.instModuleHom _ _)
+  rw [hz'] at h
   -- The integer scalar on the topological cohomology object is its additive integer action.
   simp only [ConcreteCategory.comp_apply] at h
   let Y := continuousCohomology 1
@@ -178,9 +174,9 @@ private theorem compactTateH1Proj_smul (m : ℕ) (a : ℤ_[p])
   exact h.trans ht
 
 /-- The compact Tate cohomology comparison is p-adic linear. -/
-theorem compactTateH1LimitEquiv_smul (hp : IsUnit (p : K)) (a : ℤ_[p])
+private theorem compactTateH1LimitAddEquiv_smul (hp : IsUnit (p : K)) (a : ℤ_[p])
     (x : continuousCohomology 1 (compactTateCoefficients p K)) :
-    compactTateH1LimitEquiv p K hp (a • x) = a • compactTateH1LimitEquiv p K hp x := by
+    compactTateH1LimitAddEquiv p K hp (a • x) = a • compactTateH1LimitAddEquiv p K hp x := by
   apply Subtype.ext
   funext m
   rw [kummerH1Limit_smul_apply]
@@ -188,19 +184,33 @@ theorem compactTateH1LimitEquiv_smul (hp : IsUnit (p : K)) (a : ℤ_[p])
     (explicitH1AddEquivContinuousCohomology (AbsoluteGaloisGroup K)
       (KummerCoeff K (p ^ m)))).injective
   rw [map_nsmul]
-  exact (compactTateH1LimitEquiv_apply p K hp m (a • x)).trans
+  exact (compactTateH1LimitAddEquiv_apply p K hp m (a • x)).trans
     ((compactTateH1Proj_smul p K m a x).trans
-      (congrArg (a.appr m • ·) (compactTateH1LimitEquiv_apply p K hp m x).symm))
+      (congrArg (a.appr m • ·) (compactTateH1LimitAddEquiv_apply p K hp m x).symm))
+
+/-- Continuous `H¹` of the compact Tate representation is p-adic linearly equivalent to
+the limit of the finite-level Kummer cohomology groups. -/
+def compactTateH1LimitEquiv (hp : IsUnit (p : K)) :
+    continuousCohomology 1 (compactTateCoefficients p K) ≃ₗ[ℤ_[p]] kummerH1Limit p K :=
+  { compactTateH1LimitAddEquiv p K hp with
+    map_smul' := compactTateH1LimitAddEquiv_smul p K hp }
+
+/-- The compact-coefficient comparison sends a class to its roots-of-unity projections. -/
+@[simp]
+theorem compactTateH1LimitEquiv_apply (hp : IsUnit (p : K)) (m : ℕ)
+    (x : continuousCohomology 1 (compactTateCoefficients p K)) :
+    explicitH1AddEquivContinuousCohomology _ _
+        (discreteH1Equiv _ _ ((compactTateH1LimitEquiv p K hp x).val m)) =
+      ContinuousCohomology.coeffMap (compactTateCoeffProj p K m) 1
+        ((restrictScalarsIntEquiv (compactTateCoefficients p K) 1).symm x) :=
+  compactTateH1LimitAddEquiv_apply p K hp m x
 
 /-- **p-adic Kummer theory:** continuous `H¹(G_K, ℤ_p(1))` is the p-adic completion of
 `Kˣ`, for every field in which `p` is invertible. -/
 def padicKummerCohomologyEquiv (hp : IsUnit (p : K)) :
     continuousCohomology 1 (compactTateCoefficients p K) ≃ₗ[ℤ_[p]]
       Additive (padicCompletionUnits p K) :=
-  ({ compactTateH1LimitEquiv p K hp with
-      map_smul' := compactTateH1LimitEquiv_smul p K hp } :
-        continuousCohomology 1 (compactTateCoefficients p K) ≃ₗ[ℤ_[p]] kummerH1Limit p K).trans
-    (padicKummerEquiv p K hp).symm
+  (compactTateH1LimitEquiv p K hp).trans (padicKummerEquiv p K hp).symm
 
 /-- Applying the limit Kummer map to the completion associated to a cohomology class gives
 its family of finite-level coefficient projections. -/

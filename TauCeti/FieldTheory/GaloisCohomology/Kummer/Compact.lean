@@ -81,6 +81,7 @@ def compactTateCoeffProj (m : ℕ) :
         have hc := ((TateModule.isLocallyConstant_proj (p := p)
           (A := Additive (SeparableClosure K)ˣ) m).comp
             (PadicTateTwist.levelAddEquivRootsOfUnity m)).continuous
+        -- Unfold the additive-to-integer-linear and continuous-map wrappers of the constructor.
         change Continuous (fun x : PadicTateTwist p (SeparableClosure K) ↦
           PadicTateTwist.proj m x)
         simpa only [Function.comp_def, ← PadicTateTwist.proj_def] using hc }
@@ -88,8 +89,9 @@ def compactTateCoeffProj (m : ℕ) :
       apply ContinuousLinearMap.ext
       intro x
       -- Evaluate the restricted action and use the named Tate-action comparison.
-      change PadicTateTwist.proj m ((compactTateCoefficients p K).ρ g x) = _
-      erw [compactTateCoefficients_ρ_apply]
+      change PadicTateTwist.proj m
+        ((restrictScalarsInt.obj (compactTateCoefficients p K)).ρ g x) = _
+      rw [restrictScalarsInt_obj_ρ_apply, compactTateCoefficients_ρ_apply]
       exact PadicTateTwist.proj_galoisRepresentation g x m }
 
 /-- The additive coefficient projection is the roots-of-unity component. -/
@@ -99,7 +101,7 @@ theorem compactTateCoeffProj_apply (m : ℕ) (x : PadicTateTwist p (SeparableClo
 
 /-- On the `m`-th coefficient projection, a p-adic scalar acts through its residue modulo
 `p^m`. The right-hand scalar is an integer scalar on the discrete coefficient object. -/
-theorem compactTateCoeffProj_comp_smul (m : ℕ) (a : ℤ_[p]) :
+theorem smul_comp_compactTateCoeffProj (m : ℕ) (a : ℤ_[p]) :
     restrictScalarsInt.map (a • 𝟙 (compactTateCoefficients p K)) ≫ compactTateCoeffProj p K m =
       compactTateCoeffProj p K m ≫ ((a.appr m : ℤ) • 𝟙 _) := by
   apply TopRep.hom_ext
@@ -129,14 +131,16 @@ theorem compactTateCoeffProj_comp_transition (m : ℕ) :
   apply TopRep.hom_ext
   apply DFunLike.ext
   intro x
+  -- The categorical composite evaluates through ConcreteCategory.hom, whereas the apply
+  -- lemmas use TopRep.Hom.hom; expose the common coefficient carrier and both wrappers.
   change kummerCoeffPow K (pow_dvd_pow p m.le_succ) (PadicTateTwist.proj (m + 1) x) =
     PadicTateTwist.proj m x
   apply Additive.toMul.injective
   apply Subtype.ext
   rw [coe_toMul_kummerCoeffPow]
   -- The exponent in the roots-of-unity transition is p.
-  rw [show p ^ (m + 1) / p ^ m = p by
-    rw [Nat.pow_succ, Nat.mul_div_cancel_left _ (pow_pos (Fact.out : p.Prime).pos m)]]
+  simp only [Nat.pow_div m.le_succ (Fact.out : p.Prime).pos,
+    Nat.succ_sub m.le_refl, Nat.sub_self, pow_one]
   exact PadicTateTwist.coe_tateModuleProj_succ_pow x m
 
 /-- The compact Tate twist, with its finite-level coefficient projections, is a cone. -/
@@ -157,18 +161,20 @@ private def compactTateCoeffConeLift (s : Cone (kummerCoeffTower p K)) :
         apply Additive.toMul.injective
         have h := congrArg (fun f ↦ f.hom x) (s.w (homOfLE (Nat.le_succ m)).op)
         rw [Functor.ofOpSequence_map_homOfLE_succ] at h
+        -- The ofOpSequence leg has a bundled TopRep carrier, so rewriting with the power-map
+        -- apply lemma cannot identify its domain; expose that carrier and the composite map.
         change kummerCoeffPow K (pow_dvd_pow p m.le_succ)
           ((s.π.app (op (m + 1))).hom x) = (s.π.app (op m)).hom x at h
-        have hd : p ^ (m + 1) / p ^ m = p := by
-          rw [Nat.pow_succ, Nat.mul_div_cancel_left _ (pow_pos (Fact.out : p.Prime).pos m)]
+        -- Give both cone coordinates their concrete coefficient types: the coercion lemma
+        -- cannot match Additive.toMul through the bundled ofOpSequence carrier otherwise.
         let z : KummerCoeff K (p ^ (m + 1)) := (s.π.app (op (m + 1))).hom x
         let w : KummerCoeff K (p ^ m) := (s.π.app (op m)).hom x
         have hz : kummerCoeffPow K (pow_dvd_pow p m.le_succ) z = w := h
-        -- Both finite-level equivalences forget only torsion-membership proofs.
+        -- The level equivalences forget only torsion-membership proofs.
         change z.toMul.val ^ p = w.toMul.val
-        have hv := congrArg (fun z : KummerCoeff K (p ^ m) ↦ z.toMul.val) hz
-        exact (congrArg (fun e : ℕ ↦ (z.toMul : (SeparableClosure K)ˣ) ^ e) hd).symm.trans
-          ((coe_toMul_kummerCoeffPow (pow_dvd_pow p m.le_succ) z).symm.trans hv)
+        rw [← hz, coe_toMul_kummerCoeffPow]
+        simp only [Nat.pow_div m.le_succ (Fact.out : p.Prime).pos,
+          Nat.succ_sub m.le_refl, Nat.sub_self, pow_one]
 
 private theorem proj_compactTateCoeffConeLift (s : Cone (kummerCoeffTower p K))
     (m : ℕ) (x : s.pt) :
