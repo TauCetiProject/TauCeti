@@ -50,8 +50,7 @@ theorem not_ergodic_toralEndomorphism_swap :
     rw [AddCircle.volume_closedBall]
     norm_num
   have hSvol : volume S = ENNReal.ofReal (1 / 4) := by
-    rw [show (volume : Measure (UnitAddTorus (Fin 2))) = Measure.pi fun _ ↦ volume from rfl,
-      Measure.pi_pi, Fin.prod_univ_two, hB, ← ENNReal.ofReal_mul (by norm_num)]
+    rw [volume_pi_pi, Fin.prod_univ_two, hB, ← ENNReal.ofReal_mul (by norm_num)]
     norm_num
   rcases h.toPreErgodic.measure_self_or_compl_eq_zero hS.nullMeasurableSet (by rw [hinv])
     with h0 | h1
