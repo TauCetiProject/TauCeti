@@ -149,12 +149,8 @@ lemma linearHomComplexMappingCoconeIso_inv_f_snd_ofHom (g : Z ⟶ mappingCocone 
   have h := linearHomComplexMappingCoconeIso_hom_f_comp_snd R f Z 0 (-1) (by omega)
     (((linearHomComplexMappingCoconeIso R f Z).inv.f 0).hom (Cochain.ofHom g))
   rw [← h, ← ModuleCat.comp_apply, ← HomologicalComplex.comp_f, Iso.inv_hom_id]
-  have hg : Cochain.ofHomotopy ((mappingCocone.fstCompHomotopy f).compLeft g) =
-      (Cochain.ofHom g).comp (Cochain.ofHomotopy (mappingCocone.fstCompHomotopy f))
-        (zero_add (-1)) := by
-    ext p q hpq
-    simp [Cochain.ofHomotopy]
-  rw [hg, mappingCocone.ofHomotopy_fstCompHomotopy, Cochain.comp_neg, neg_neg]
+  rw [Cochain.ofHomotopy_compLeft, mappingCocone.ofHomotopy_fstCompHomotopy, Cochain.comp_neg,
+    neg_neg]
   -- Only the identity of the degree-zero term of the Hom complex is left to apply to `g`.
   rfl
 

@@ -112,6 +112,8 @@ noncomputable def map {K₁ L₁ K₂ L₂ : CochainComplex C ℤ} (φ₁ : K₁
 lemma map_id {K L : CochainComplex C ℤ} (φ : K ⟶ L) :
     map φ φ (𝟙 K) (𝟙 L) (by simp) = 𝟙 (mappingCocone φ) := by
   rw [map, mappingCone.map_id]
+  -- `mappingCocone φ` is `(mappingCone φ)⟦-1⟧` only up to unfolding; `exact` sees through
+  -- this to apply the functoriality of the shift.
   exact CategoryTheory.Functor.map_id _ _
 
 /-- Maps of mapping cocones are compatible with the composition of commutative squares. -/
@@ -122,6 +124,8 @@ lemma map_comp {K₁ L₁ K₂ L₂ K₃ L₃ : CochainComplex C ℤ} (φ₁ : K
     map φ₁ φ₃ (a ≫ a') (b ≫ b') (by rw [reassoc_of% comm, comm', Category.assoc]) =
       map φ₁ φ₂ a b comm ≫ map φ₂ φ₃ a' b' comm' := by
   rw [map, mappingCone.map_comp φ₁ φ₂ φ₃ a b comm a' b' comm']
+  -- `mappingCocone φ` is `(mappingCone φ)⟦-1⟧` only up to unfolding; `exact` sees through
+  -- this to apply the functoriality of the shift.
   exact Functor.map_comp _ _ _
 
 /-- The first projection of the mapping cocone is natural in commutative squares. -/
