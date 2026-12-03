@@ -161,10 +161,9 @@ theorem minusSimplexIso_inverse_obj (p : minus ⟶ minus) :
     minusSimplexIso.inverse.obj p =
       op (TauCeti.AugmentedSimplexCategory.ofCard (p.length / 2)) := by
   obtain ⟨X, rfl⟩ := minusSimplex_obj_bijective.surjective p
-  simpa only [Functor.id_obj, Functor.comp_obj, minusSimplexIso_functor,
-    length_minusSimplex_obj, Nat.mul_div_right _ (by decide : 0 < 2),
-    _root_.AugmentedSimplexCategory.ofCard_card, op_unop] using
-    (Functor.congr_obj minusSimplexIso.unit_eq X).symm
+  rw [length_minusSimplex_obj, Nat.mul_div_right _ (by decide : 0 < 2),
+    _root_.AugmentedSimplexCategory.ofCard_card, op_unop]
+  exact minusSimplexIso.objEquiv.left_inv X
 
 /-- The inverse of negative realization sends `n` alternating pairs to an
 opposite ordinal with exactly `n` elements. -/
@@ -172,18 +171,15 @@ opposite ordinal with exactly `n` elements. -/
 theorem minusSimplexIso_inverse_obj_loopPow (n : ℕ) :
     minusSimplexIso.inverse.obj ((g ≫ f).loopPow n) =
       op (TauCeti.AugmentedSimplexCategory.ofCard n) := by
-  simpa only [Functor.id_obj, Functor.comp_obj, minusSimplexIso_functor,
-    minusSimplex_obj_ofCard] using
-    (Functor.congr_obj minusSimplexIso.unit_eq
-      (op (TauCeti.AugmentedSimplexCategory.ofCard n))).symm
+  rw [← minusSimplex_obj_ofCard]
+  exact minusSimplexIso.objEquiv.left_inv _
 
 /-- The inverse sends the empty negative endopath to the empty opposite ordinal. -/
 @[simp]
 theorem minusSimplexIso_inverse_obj_id :
     minusSimplexIso.inverse.obj (𝟙 minus) = op (.star : AugmentedSimplexCategory) := by
-  simpa only [Functor.id_obj, Functor.comp_obj, minusSimplexIso_functor,
-    minusSimplex_obj_star] using
-    (Functor.congr_obj minusSimplexIso.unit_eq (op .star)).symm
+  rw [← minusSimplex_obj_star]
+  exact minusSimplexIso.objEquiv.left_inv (op (.star : AugmentedSimplexCategory))
 
 /-- Opposite cofaces remove pairs by the duals of the positive resolution faces. -/
 @[simp]
