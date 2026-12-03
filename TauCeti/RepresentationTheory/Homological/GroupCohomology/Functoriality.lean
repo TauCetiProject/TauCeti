@@ -69,6 +69,21 @@ open _root_.groupCohomology
 
 variable {k G : Type u} [CommRing k] [Group G]
 
+/-- Two compatible pairs define the same `groupCohomology.map` after transporting between equal
+target subgroups if their group homomorphisms agree on ambient elements and their coefficient
+maps have the same underlying linear map. -/
+theorem map_comp_eqToHom_subgroup {S T : Subgroup G} (e : S = T)
+    {A : Rep k G} {K : Type u} [Group K] {B : Rep k K}
+    {f : S →* K} {g : T →* K} {φ : res f B ⟶ res S.subtype A}
+    {ψ : res g B ⟶ res T.subtype A}
+    (hf : ∀ (s : S) (t : T), (s : G) = t → f s = g t)
+    (hφ : φ.hom.toLinearMap = ψ.hom.toLinearMap) (n : ℕ) :
+    map f φ n ≫ eqToHom (congrArg (fun U : Subgroup G ↦ groupCohomology (res U.subtype A) n) e) =
+      map g ψ n := by
+  subst e
+  rw [eqToHom_refl, Category.comp_id]
+  exact map_congr (MonoidHom.ext fun s ↦ hf s s rfl) hφ n
+
 /-- The pullback of a `1`-cocycle `c` along a compatible pair `(f, φ)` takes the value
 `φ (c (f g))` at `g`. Not `@[simp]`: `simp` first rewrites the left-hand side by Mathlib's
 `groupCohomology.coe_mapCocycles₁`. -/
