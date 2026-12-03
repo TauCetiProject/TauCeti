@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.InnerProductSpace.Adjoint
 public import TauCeti.Analysis.InnerProductSpace.LeastSquares.Basic
 
 /-!
@@ -17,16 +18,16 @@ observation. This value can be evaluated on the fitted observation, or by pairin
 with an observation-space coefficient projected onto the range of the design.
 
 Every parameter functional is estimable exactly when the design is injective, by
-`LinearMap.orthogonal_ker`, `Submodule.orthogonal_eq_top_iff`, and `LinearMap.ker_eq_bot`.
+`LinearMap.forall_mem_range_adjoint_iff_injective`. The adjoint API gives the representation
+on the mean space in `LinearMap.mem_range_adjoint_iff_exists_inner_apply_eq` and identifies a
+specified coefficient in `LinearMap.forall_inner_apply_eq_iff_eq_adjoint_apply`.
 
 ## Main results
 
 * `LinearMap.IsLeastSquares.mem_orthogonal_ker_iff_forall_inner_eq` characterizes the
   functionals that agree with the value at a given least-squares solution.
-* `LinearMap.mem_range_adjoint_iff_forall_isLeastSquares` characterizes estimability by
+* `LinearMap.mem_range_adjoint_iff_forall_inner_eq_of_isLeastSquares` characterizes estimability by
   agreement across all least-squares solutions in finite dimensions.
-* `LinearMap.mem_range_adjoint_iff_exists_inner_apply_eq` characterizes estimability by
-  representation as an inner product on the mean space.
 * `LinearMap.IsLeastSquares.inner_adjoint_eq_inner_starProjection` evaluates an estimable
   functional using a projected observation-space coefficient.
 -/
@@ -58,7 +59,7 @@ variable [FiniteDimensional 𝕜 E] [FiniteDimensional 𝕜 F]
 
 /-- A parameter functional is estimable precisely when it takes the same value at all
 least-squares solutions for a given observation. -/
-theorem mem_range_adjoint_iff_forall_isLeastSquares (X : E →ₗ[𝕜] F) (y : F) (c : E) :
+theorem mem_range_adjoint_iff_forall_inner_eq_of_isLeastSquares (X : E →ₗ[𝕜] F) (y : F) (c : E) :
     c ∈ X.adjoint.range ↔
       ∀ b b', X.IsLeastSquares y b → X.IsLeastSquares y b' → ⟪c, b⟫_𝕜 = ⟪c, b'⟫_𝕜 := by
   rw [← X.orthogonal_ker]
@@ -66,12 +67,6 @@ theorem mem_range_adjoint_iff_forall_isLeastSquares (X : E →ₗ[𝕜] F) (y : 
   intro h
   obtain ⟨b, hb⟩ := X.exists_isLeastSquares y
   exact hb.mem_orthogonal_ker_iff_forall_inner_eq.mpr fun b' hb' ↦ h b' b hb' hb
-
-/-- A parameter functional is estimable precisely when it can be represented as an inner
-product against the mean `X β` for every parameter vector `β`. -/
-theorem mem_range_adjoint_iff_exists_inner_apply_eq (X : E →ₗ[𝕜] F) (c : E) :
-    c ∈ X.adjoint.range ↔ ∃ a : F, ∀ β : E, ⟪a, X β⟫_𝕜 = ⟪c, β⟫_𝕜 := by
-  simp only [LinearMap.mem_range, ← X.adjoint_inner_left, ← ext_iff_inner_right 𝕜]
 
 /-- An estimable functional with parameter coefficient `X.adjoint a` is evaluated at a
 least-squares solution by pairing `y` with the projection of `a` onto the range of `X`. -/
