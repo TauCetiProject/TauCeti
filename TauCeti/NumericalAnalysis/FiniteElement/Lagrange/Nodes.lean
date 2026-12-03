@@ -61,6 +61,8 @@ theorem card (d k : ℕ) : Fintype.card (LatticeIndex d k) = (k + d).choose d :=
 
 /-- There is only one degree-zero multi-index. -/
 instance : Subsingleton (LatticeIndex d 0) := by
+  -- Expose the subtype as a finset coerced to a type so that the singleton identity
+  -- for the antidiagonal tuple and the finset cardinality criterion apply directly.
   change Subsingleton (Finset.Nat.antidiagonalTuple (d + 1) 0 : Type)
   rw [Finset.Nat.antidiagonalTuple_zero_right]
   exact Finset.card_le_one_iff_subsingleton_coe.mp (by simp)
