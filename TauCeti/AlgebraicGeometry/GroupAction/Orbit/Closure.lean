@@ -12,13 +12,14 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 /-!
 # Scheme-theoretic orbit closures and closed orbit schemes
 
-For a monoid action over any base with quasi-compact orbit morphism, its
-scheme-theoretic image is a closed subscheme whose underlying space is the full
-geometric orbit closure. The orbit morphism factors through it, and this
-factorization is surjective exactly when the orbit is closed. A reduced monoid
-scheme gives reduced orbit closure schemes; no reducedness assumption on the
-acted-on scheme is needed. A proper ambient scheme gives proper orbit closure
-schemes over the base.
+For a monoid action over any base, the scheme-theoretic image of the orbit
+morphism is a closed subscheme, and the orbit morphism factors through it by a
+scheme-theoretically dominant morphism. A reduced monoid scheme gives reduced
+orbit closure schemes; no reducedness assumption on the acted-on scheme is
+needed. A proper ambient scheme gives proper orbit closure schemes over the base.
+None of this needs quasi-compactness. When the orbit morphism is quasi-compact,
+the underlying space of the orbit closure scheme is the full geometric orbit
+closure, and the factorization is surjective exactly when the orbit is closed.
 
 For a finite-type group acting on a finite-type scheme over an algebraically
 closed field, every orbit closure contains a closed orbit with this scheme
@@ -88,22 +89,42 @@ theorem toOrbitClosure_toBase (x : 𝟙_ (Over S) ⟶ X) :
     toOrbitClosure G x ≫ orbitClosureToBase G x = G.hom := by
   simp [orbitClosureToBase_def, ← Category.assoc]
 
+/-- The scheme-theoretic orbit closure is a closed subscheme. -/
+instance isClosedImmersion_orbitClosureι (x : 𝟙_ (Over S) ⟶ X) :
+    IsClosedImmersion (orbitClosureι G x) := by
+  rw [orbitClosureι_def]
+  infer_instance
+
+/-- The orbit factorization is scheme-theoretically dominant. -/
+instance isSchemeTheoreticallyDominant_toOrbitClosure (x : 𝟙_ (Over S) ⟶ X) :
+    IsSchemeTheoreticallyDominant (toOrbitClosure G x) := by
+  rw [toOrbitClosure_def]
+  infer_instance
+
+/-- The orbit closure is locally of finite type over the base whenever the ambient
+scheme is. -/
+instance locallyOfFiniteType_orbitClosureToBase (x : 𝟙_ (Over S) ⟶ X)
+    [LocallyOfFiniteType X.hom] : LocallyOfFiniteType (orbitClosureToBase G x) := by
+  rw [orbitClosureToBase_def]
+  infer_instance
+
+/-- A quasi-compact acted-on scheme has quasi-compact scheme-theoretic orbit closures. -/
+instance compactSpace_orbitClosureScheme (x : 𝟙_ (Over S) ⟶ X) [CompactSpace X.left] :
+    CompactSpace (orbitClosureScheme G x) :=
+  QuasiCompact.compactSpace_of_compactSpace (orbitClosureι G x)
+
+/-- A proper ambient scheme gives a proper scheme-theoretic orbit closure over the base. -/
+instance isProper_orbitClosureToBase (x : 𝟙_ (Over S) ⟶ X) [IsProper X.hom] :
+    IsProper (orbitClosureToBase G x) := by
+  rw [orbitClosureToBase_def]
+  infer_instance
+
 section QuasiCompact
 
 variable (x : 𝟙_ (Over S) ⟶ X) [QuasiCompact (orbitMap G x).left]
 
-/-- The scheme-theoretic orbit closure is a closed subscheme. -/
-instance : IsClosedImmersion (orbitClosureι G x) := by
-  rw [orbitClosureι_def]
-  infer_instance
-
 /-- The orbit factorization is quasi-compact. -/
-instance : QuasiCompact (toOrbitClosure G x) := by
-  rw [toOrbitClosure_def]
-  infer_instance
-
-/-- The orbit factorization is scheme-theoretically dominant. -/
-instance : IsSchemeTheoreticallyDominant (toOrbitClosure G x) := by
+instance quasiCompact_toOrbitClosure : QuasiCompact (toOrbitClosure G x) := by
   rw [toOrbitClosure_def]
   infer_instance
 
@@ -122,21 +143,6 @@ theorem range_orbitClosureι_of_isClosed (hc : IsClosed (orbit G x)) :
 theorem surjective_toOrbitClosure_iff :
     Surjective (toOrbitClosure G x) ↔ IsClosed (orbit G x) := by
   rw [surjective_iff, toOrbitClosure_def, Scheme.Hom.toImage_surjective_iff, orbit_def]
-
-/-- The orbit closure is locally of finite type over the base whenever the ambient
-scheme is. -/
-instance [LocallyOfFiniteType X.hom] : LocallyOfFiniteType (orbitClosureToBase G x) := by
-  rw [orbitClosureToBase_def]
-  infer_instance
-
-/-- A quasi-compact acted-on scheme has quasi-compact scheme-theoretic orbit closures. -/
-instance [CompactSpace X.left] : CompactSpace (orbitClosureScheme G x) :=
-  QuasiCompact.compactSpace_of_compactSpace (orbitClosureι G x)
-
-/-- A proper ambient scheme gives a proper scheme-theoretic orbit closure over the base. -/
-instance [IsProper X.hom] : IsProper (orbitClosureToBase G x) := by
-  rw [orbitClosureToBase_def]
-  infer_instance
 
 end QuasiCompact
 

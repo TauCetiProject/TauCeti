@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Morse.Cell.Examples.RealProjectivePlane
-public import TauCeti.Topology.VectorBundle.Moebius
+public import TauCeti.Geometry.Manifold.VectorBundle.Moebius.Basic
 public import TauCeti.Topology.VectorBundle.SphereBundle.Basic
 
 /-!
@@ -64,70 +64,17 @@ section MoebiusBand
 
 variable {c : ℝ}
 
-/-- The angle of a square root of `z`, chosen continuously over the chart `i` of the Möbius line
-bundle: half the argument of `z` over the circle minus `-1` (`i = true`), and half the argument of
-`-z` plus `π / 2` over the circle minus `1` (`i = false`). -/
-private def moebiusRootAngle (i : Bool) (z : Circle) : ℝ :=
-  if i then Complex.arg (z : ℂ) / 2 else Complex.arg (-(z : ℂ)) / 2 + π / 2
-
-/-- `cos θ + i sin θ` is a square root of `z` for the angle `θ` of either chart. -/
-private theorem moebiusRootAngle_sq (i : Bool) (z : Circle) :
-    ((Real.cos (moebiusRootAngle i z) : ℂ) + Real.sin (moebiusRootAngle i z) * Complex.I) ^ 2 =
-      z := by
-  have key (w : ℂ) (hw : ‖w‖ = 1) : Complex.exp (Complex.arg w * Complex.I) = w := by
-    simpa [hw] using Complex.norm_mul_exp_arg_mul_I w
+/-- The half of the chart angle determines a square root of the circle point. -/
+private theorem moebiusAngle_div_two_sq (i : Bool) (z : Circle) :
+    ((Real.cos (moebiusAngle i z / 2) : ℂ) +
+      Real.sin (moebiusAngle i z / 2) * Complex.I) ^ 2 = z := by
   rw [Complex.ofReal_cos, Complex.ofReal_sin, ← Complex.exp_mul_I, sq, ← Complex.exp_add]
-  cases i
-  · simp only [moebiusRootAngle, Bool.false_eq_true, ↓reduceIte]
-    calc Complex.exp _
-        = Complex.exp (Complex.arg (-(z : ℂ)) * Complex.I) * Complex.exp (π * Complex.I) := by
-          rw [← Complex.exp_add]; congr 1; push_cast; ring
-      _ = z := by rw [key _ (by simp), Complex.exp_pi_mul_I]; ring
-  · simp only [moebiusRootAngle, ↓reduceIte]
-    calc Complex.exp _ = Complex.exp (Complex.arg (z : ℂ) * Complex.I) := by
-          congr 1; push_cast; ring
-      _ = z := key _ (by simp)
-
-/-- The angle of the chart `i` is continuous on the chart. -/
-private theorem continuousAt_moebiusRootAngle {i : Bool} {z : Circle}
-    (hz : z ∈ moebiusBaseSet i) : ContinuousAt (moebiusRootAngle i) z := by
-  have hcoe : Continuous fun w : Circle ↦ (w : ℂ) := continuous_subtypeVal
-  cases i
-  · -- Off `1`, the point `-z` lies in the slit plane, where the argument is continuous.
-    have hz' : -(z : ℂ) ∈ Complex.slitPlane := by
-      rw [Complex.mem_slitPlane_iff]
-      by_contra! h
-      rcases (Circle.im_coe_eq_zero_iff z).1 (by simpa using h.2) with rfl | rfl
-      · exact mem_moebiusBaseSet.1 hz (by simp)
-      · norm_num at h
-    unfold moebiusRootAngle
-    simp only [Bool.false_eq_true, ↓reduceIte]
-    exact (((Complex.continuousAt_arg hz').comp (f := fun w : Circle ↦ -(w : ℂ))
-      hcoe.neg.continuousAt).div_const 2).add continuousAt_const
-  · -- Off `-1`, the point `z` lies in the slit plane.
-    have hz' : (z : ℂ) ∈ Complex.slitPlane := by
-      rw [Complex.mem_slitPlane_iff]
-      by_contra! h
-      rcases (Circle.im_coe_eq_zero_iff z).1 h.2 with rfl | rfl
-      · norm_num at h
-      · exact mem_moebiusBaseSet.1 hz (by simp)
-    unfold moebiusRootAngle
-    simp only [↓reduceIte]
-    exact ((Complex.continuousAt_arg hz').comp hcoe.continuousAt).div_const 2
-
-/-- On the upper half-circle the two charts choose the same square root. -/
-private theorem moebiusRootAngle_false_of_im_pos {z : Circle} (hz : 0 < (z : ℂ).im) :
-    moebiusRootAngle false z = moebiusRootAngle true z := by
-  simp only [moebiusRootAngle, Bool.false_eq_true, ↓reduceIte,
-    Complex.arg_neg_eq_arg_sub_pi_of_im_pos hz]
-  ring
-
-/-- On the lower half-circle the two charts choose opposite square roots. -/
-private theorem moebiusRootAngle_false_of_im_neg {z : Circle} (hz : (z : ℂ).im < 0) :
-    moebiusRootAngle false z = moebiusRootAngle true z + π := by
-  simp only [moebiusRootAngle, Bool.false_eq_true, ↓reduceIte,
-    Complex.arg_neg_eq_arg_add_pi_of_im_neg hz]
-  ring
+  have hangle : (↑(moebiusAngle i z / 2) : ℂ) * Complex.I +
+      ↑(moebiusAngle i z / 2) * Complex.I = ↑(moebiusAngle i z) * Complex.I := by
+    push_cast
+    ring
+  rw [hangle]
+  exact congrArg (fun w : Circle ↦ (w : ℂ)) (circleExp_moebiusAngle i z)
 
 /-- The half-height `√((c cos² θ + (c - 1) sin² θ) / (2 - c))` of the sublevel `{f ≤ c}` over
 the point `[cos θ : sin θ : 0]`: the point `[cos θ : sin θ : t]` lies in the sublevel exactly when
@@ -210,15 +157,15 @@ private theorem projectiveMomentFunction_mk_moebiusVec_eq_iff (hc₁ : 1 < c) (h
 /-- The point `[cos θ : sin θ : u h(θ)]` of `ℝP²` determined by a vector `u` of the Möbius line
 bundle over `z`, with `θ` the angle of the square root of `z` in the chart of `z`. -/
 private def moebiusBandMap (c : ℝ) (p : TotalSpace ℝ moebiusCore.Fiber) : ℙ ℝ (Fin 3 → ℝ) :=
-  mk ℝ (moebiusVec c (moebiusRootAngle (moebiusCore.indexAt p.proj) p.proj) p.snd)
+  mk ℝ (moebiusVec c (moebiusAngle (moebiusCore.indexAt p.proj) p.proj / 2) p.snd)
     (moebiusVec_ne_zero _ _ _)
 
 /-- Reading a vector of the Möbius line bundle in another chart gives the same point of `ℝP²`. -/
 private theorem mk_moebiusVec_coordChange {i j : Bool} {z : Circle} (hi : z ∈ moebiusBaseSet i)
     (hj : z ∈ moebiusBaseSet j) (u : ℝ) :
-    mk ℝ (moebiusVec c (moebiusRootAngle j z) (moebiusCore.coordChange i j z u))
+    mk ℝ (moebiusVec c (moebiusAngle j z / 2) (moebiusCore.coordChange i j z u))
         (moebiusVec_ne_zero _ _ _) =
-      mk ℝ (moebiusVec c (moebiusRootAngle i z) u) (moebiusVec_ne_zero _ _ _) := by
+      mk ℝ (moebiusVec c (moebiusAngle i z / 2) u) (moebiusVec_ne_zero _ _ _) := by
   rw [moebiusCore_coordChange]
   by_cases hij : i = j
   · subst hij
@@ -231,12 +178,13 @@ private theorem mk_moebiusVec_coordChange {i j : Bool} {z : Circle} (hi : z ∈ 
       cases i <;> cases j <;> simp only [not_true_eq_false, reduceCtorEq,
         not_false_eq_true] at hij <;>
         ext k <;> fin_cases k <;>
-        simp [moebiusVec, moebiusRootAngle_false_of_im_neg h, moebiusHeight_add_pi,
+        simp [moebiusVec, moebiusAngle_false_of_im_neg h, add_div,
+          moebiusHeight_add_pi,
           Real.cos_add_pi, Real.sin_add_pi]
     · rw [moebiusSign_of_pos h]
       cases i <;> cases j <;> simp only [not_true_eq_false, reduceCtorEq,
         not_false_eq_true] at hij <;>
-        simp [moebiusRootAngle_false_of_im_pos h]
+        simp [moebiusAngle_false_of_im_pos h]
 
 private theorem continuous_moebiusBandMap (c : ℝ) : Continuous (moebiusBandMap c) := by
   refine continuous_iff_continuousAt.2 fun p ↦ ?_
@@ -245,12 +193,13 @@ private theorem continuous_moebiusBandMap (c : ℝ) : Continuous (moebiusBandMap
   have hp : p ∈ e.source :=
     (moebiusCore.mem_localTriv_source _ _).2 (moebiusCore.mem_baseSet_at _)
   -- In the chart `i`, the map reads `(z, u) ↦ [cos θᵢ(z) : sin θᵢ(z) : u h(θᵢ(z))]`.
-  have hv : ContinuousAt (fun q : Circle × ℝ ↦ moebiusVec c (moebiusRootAngle i q.1) q.2) (e p) :=
+  have hv : ContinuousAt (fun q : Circle × ℝ ↦ moebiusVec c (moebiusAngle i q.1 / 2) q.2) (e p) :=
     (continuous_moebiusVec c).continuousAt.comp
-      (((continuousAt_moebiusRootAngle (by
+      (((((contMDiffAt_moebiusAngle i (by
         simp only [e, VectorBundleCore.localTriv_apply, ← moebiusCore_baseSet]
-        exact moebiusCore.mem_baseSet_at p.proj)).comp continuousAt_fst).prodMk continuousAt_snd)
-  have hsub : ContinuousAt (fun q : Circle × ℝ ↦ (⟨moebiusVec c (moebiusRootAngle i q.1) q.2,
+        exact moebiusCore.mem_baseSet_at p.proj) 0).continuousAt).div_const 2).comp
+          continuousAt_fst).prodMk continuousAt_snd)
+  have hsub : ContinuousAt (fun q : Circle × ℝ ↦ (⟨moebiusVec c (moebiusAngle i q.1 / 2) q.2,
       moebiusVec_ne_zero _ _ _⟩ : {v : Fin 3 → ℝ // v ≠ 0})) (e p) :=
     Topology.IsEmbedding.subtypeVal.isInducing.continuousAt_iff.2 hv
   have hG := continuous_mk' (K := ℝ).continuousAt.comp hsub
@@ -265,9 +214,9 @@ private theorem continuous_moebiusBandMap (c : ℝ) : Continuous (moebiusBandMap
 `(cos θ, sin θ, u h(θ))`. -/
 private theorem exists_of_moebiusBandMap_eq_mk {z : Circle} {u : ℝ} {v : Fin 3 → ℝ}
     {hv : v ≠ 0} (h : moebiusBandMap c ⟨z, u⟩ = mk ℝ v hv) :
-    ∃ a : ℝ, Real.cos (moebiusRootAngle (moebiusCore.indexAt z) z) = a * v 0 ∧
-      Real.sin (moebiusRootAngle (moebiusCore.indexAt z) z) = a * v 1 ∧
-      u * moebiusHeight c (moebiusRootAngle (moebiusCore.indexAt z) z) = a * v 2 := by
+    ∃ a : ℝ, Real.cos (moebiusAngle (moebiusCore.indexAt z) z / 2) = a * v 0 ∧
+      Real.sin (moebiusAngle (moebiusCore.indexAt z) z / 2) = a * v 1 ∧
+      u * moebiusHeight c (moebiusAngle (moebiusCore.indexAt z) z / 2) = a * v 2 := by
   obtain ⟨a, ha⟩ := (mk_eq_mk_iff' ℝ _ _ _ _).1 h
   exact ⟨a, (congrFun ha 0).symm, (congrFun ha 1).symm, (congrFun ha 2).symm⟩
 
@@ -278,11 +227,11 @@ private theorem coe_of_moebiusBandMap_eq_mk {z : Circle} {u : ℝ} {v : Fin 3 �
     (z : ℂ) = (v 0 + v 1 * Complex.I) ^ 2 / (v 0 ^ 2 + v 1 ^ 2 : ℝ) := by
   obtain ⟨a, h0, h1, -⟩ := exists_of_moebiusBandMap_eq_mk h
   have ha : a ^ 2 * (v 0 ^ 2 + v 1 ^ 2) = 1 := by
-    rw [← Real.cos_sq_add_sin_sq (moebiusRootAngle (moebiusCore.indexAt z) z), h0, h1]
+    rw [← Real.cos_sq_add_sin_sq (moebiusAngle (moebiusCore.indexAt z) z / 2), h0, h1]
     ring
   have ha' : (a : ℂ) ^ 2 * ((v 0 ^ 2 + v 1 ^ 2 : ℝ) : ℂ) = 1 := by exact_mod_cast ha
   have hne : ((v 0 ^ 2 + v 1 ^ 2 : ℝ) : ℂ) ≠ 0 := right_ne_zero_of_mul_eq_one ha'
-  rw [← moebiusRootAngle_sq, h0, h1, eq_div_iff hne]
+  rw [← moebiusAngle_div_two_sq, h0, h1, eq_div_iff hne]
   push_cast at ha' ⊢
   linear_combination ((v 0 : ℂ) + v 1 * Complex.I) ^ 2 * ha'
 
@@ -292,7 +241,7 @@ private theorem sq_of_moebiusBandMap_eq_mk (hc₁ : 1 < c) (hc₂ : c < 2) {z : 
     {v : Fin 3 → ℝ} {hv : v ≠ 0} (h : moebiusBandMap c ⟨z, u⟩ = mk ℝ v hv) :
     u ^ 2 = (2 - c) * v 2 ^ 2 / (c * v 0 ^ 2 + (c - 1) * v 1 ^ 2) := by
   obtain ⟨a, h0, h1, h2⟩ := exists_of_moebiusBandMap_eq_mk h
-  set θ := moebiusRootAngle (moebiusCore.indexAt z) z
+  set θ := (moebiusAngle (moebiusCore.indexAt z) z / 2)
   have ha : a ^ 2 * (v 0 ^ 2 + v 1 ^ 2) = 1 := by
     rw [← Real.cos_sq_add_sin_sq θ, h0, h1]
     ring
@@ -319,7 +268,7 @@ private theorem moebiusBandMap_injective (hc₁ : 1 < c) (hc₂ : c < 2) :
   subst hz
   -- Over the same base point the angles agree, so the scalar is `1`.
   obtain ⟨a, h0, h1, h2⟩ := exists_of_moebiusBandMap_eq_mk h
-  set θ := moebiusRootAngle (moebiusCore.indexAt z) z
+  set θ := (moebiusAngle (moebiusCore.indexAt z) z / 2)
   simp only [moebiusVec, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
     Matrix.head_cons, Matrix.tail_cons] at h0 h1 h2
   have ha : a = 1 := by
@@ -335,13 +284,13 @@ private theorem moebiusBandMap_injective (hc₁ : 1 < c) (hc₂ : c < 2) :
 
 /-- The square root of `exp (2 i α)` chosen in either chart is a real multiple (in fact `±1`) of
 `exp (i α)`. -/
-private theorem exists_cos_moebiusRootAngle_eq (i : Bool) (α : ℝ) :
-    ∃ σ : ℝ, Real.cos (moebiusRootAngle i (Circle.exp (2 * α))) = σ * Real.cos α ∧
-      Real.sin (moebiusRootAngle i (Circle.exp (2 * α))) = σ * Real.sin α := by
-  set θ := moebiusRootAngle i (Circle.exp (2 * α))
+private theorem exists_cos_moebiusAngle_div_two_eq (i : Bool) (α : ℝ) :
+    ∃ σ : ℝ, Real.cos (moebiusAngle i (Circle.exp (2 * α)) / 2) = σ * Real.cos α ∧
+      Real.sin (moebiusAngle i (Circle.exp (2 * α)) / 2) = σ * Real.sin α := by
+  set θ := (moebiusAngle i (Circle.exp (2 * α)) / 2)
   have hsq : ((Real.cos θ : ℂ) + Real.sin θ * Complex.I) ^ 2 =
       ((Real.cos α : ℂ) + Real.sin α * Complex.I) ^ 2 := by
-    rw [moebiusRootAngle_sq, Circle.coe_exp, Complex.ofReal_cos, Complex.ofReal_sin,
+    rw [moebiusAngle_div_two_sq, Circle.coe_exp, Complex.ofReal_cos, Complex.ofReal_sin,
       ← Complex.exp_mul_I, sq, ← Complex.exp_add]
     push_cast
     ring_nf
@@ -376,9 +325,9 @@ private theorem exists_moebiusBandMap_eq (hc₁ : 1 < c) (hc₂ : c < 2)
     simpa [w, Complex.exp_ofReal_mul_I_im] using this.symm
   -- The base point is the square of `w / ‖w‖`, and its square root in its chart is `±w / ‖w‖`.
   obtain ⟨σ, hcos, hsin⟩ :=
-    exists_cos_moebiusRootAngle_eq (moebiusCore.indexAt (Circle.exp (2 * α))) α
+    exists_cos_moebiusAngle_div_two_eq (moebiusCore.indexAt (Circle.exp (2 * α))) α
   set z : Circle := Circle.exp (2 * α)
-  set θ := moebiusRootAngle (moebiusCore.indexAt z) z
+  set θ := (moebiusAngle (moebiusCore.indexAt z) z / 2)
   have hh := (moebiusHeight_pos hc₁ hc₂ θ).ne'
   refine ⟨⟨z, σ * v 2 / (r * moebiusHeight c θ)⟩, (mk_eq_mk_iff' ℝ _ _ _ _).2 ⟨σ / r, ?_⟩⟩
   -- The constructed vector lies over `z`, so its angle is `θ`.

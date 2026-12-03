@@ -180,7 +180,7 @@ theorem hasWeakMFDerivOnGroupoid_iff_of_subset_maximalAtlas [I.Boundaryless] [Co
       ((hc.isOpen_inter_preimage hs (ψ.open_source.inter ψ'.open_source)).mem_nhds
         ⟨(interior_subset hz).2.1, hxψ, (interior_subset hz).2.2⟩),
     (hasWeakFDerivOn_extend_comp (hB hψB) hψ' contMDiffOn_id isOpen_univ (h1.mono hWsub)
-      (φ'.continuousOn_extend_comp_symm ψ hc (hWsub.trans interior_subset))
+      ((hc.extend_comp_extend_symm φ' ψ).mono (hWsub.trans interior_subset))
       fun w hw ↦ ⟨(interior_subset hw).2.2.1, mem_univ _, (interior_subset hw).2.2.2⟩
       ).congr_ae_deriv ?_⟩
   filter_upwards [ae_restrict_mem isOpen_interior.measurableSet] with w _
@@ -289,7 +289,8 @@ theorem HasWeakMFDerivOnGroupoid.contMDiffOn_comp [IsManifold I ∞ M] [I.Bounda
         fun _ hx ↦ ⟨hx.1.1, hx.1.2, hx.2.2⟩),
     hasWeakFDerivOn_extend_comp (IsManifold.chart_mem_maximalAtlas y₀) hψ' (hf.of_le hn) ht
       ((hu.hasWeakFDerivOn_chart hφ (IsManifold.chart_mem_maximalAtlas y₀)).mono hWsub)
-      (φ.continuousOn_extend_comp_symm (chartAt H y₀) hu.continuousOn (hWsub.trans interior_subset))
+      ((hu.continuousOn.extend_comp_extend_symm φ (chartAt H y₀)).mono
+        (hWsub.trans interior_subset))
       fun w hw ↦ ⟨(interior_subset hw).2.2.1, hst (interior_subset hw).2.1,
         (interior_subset hw).2.2.2⟩⟩
 

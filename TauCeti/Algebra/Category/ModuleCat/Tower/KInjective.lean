@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.ModuleCat.Tower.Milnor.Basic
+public import TauCeti.Algebra.Category.ModuleCat.Tower.TowerLim
 public import TauCeti.Algebra.Homology.HomotopyCategory.KInjective
 
 /-!

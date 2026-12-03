@@ -12,7 +12,7 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Lojasiewicz
 public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.NormSq
 -- Private: a `C¹` metric is continuous, which is used only inside proofs.
 import TauCeti.Geometry.Manifold.Riemannian.Basic
-import TauCeti.Topology.Algebra.Order.Field
+import TauCeti.Topology.Compactness.Compact
 
 /-!
 # The negative gradient flow of the norm square of a torus moment map
@@ -172,7 +172,7 @@ theorem exists_mul_abs_sub_rpow_le_norm_mgradient_nhdsSet {K : Set M} (hK : IsCo
     ∃ c > 0, ∀ᶠ x in 𝓝ˢ K, c * |‖T (μ x)‖ ^ 2 - b| ^ (3 / 4 : ℝ) ≤
       ‖mgradient I' (fun y ↦ ‖T (μ y)‖ ^ 2) x‖ := by
   -- Compactness of `K` patches the constants at its points into one constant.
-  refine hK.exists_pos_eventually_nhdsSet_mul_le (fun _ ↦ by positivity) fun x hx ↦ ?_
+  refine hK.exists_pos_eventually_nhdsSet_mul_le (.of_forall fun _ ↦ by positivity) fun x hx ↦ ?_
   exact hb x hx ▸ h.exists_mul_abs_sub_rpow_le_norm_mgradient hσ hG T x
 
 /-- **The norm square of a torus moment map is constant on its critical components.** In the

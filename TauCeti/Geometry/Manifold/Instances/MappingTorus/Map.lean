@@ -67,6 +67,8 @@ under the homeomorphisms `TauCeti.SmoothMappingTorus.homeomorphMappingTorus`.
 * `TauCeti.SmoothMappingTorus.map_mk`, `TauCeti.SmoothMappingTorus.proj_map`,
   `TauCeti.SmoothMappingTorus.map_flow`: the induced map sends `[t, x]` to `[t, g x]`, lies over
   the circle and intertwines the suspension flows.
+* `TauCeti.SmoothMappingTorus.map_injective`: the map induced by an injective intertwining map is
+  injective.
 * `TauCeti.SmoothMappingTorus.map_id`, `TauCeti.SmoothMappingTorus.map_map`: functoriality.
 * `TauCeti.SmoothMappingTorus.contMDiff_map`: the induced map is `C^n` when `g` is.
 * `TauCeti.SmoothMappingTorus.homeomorphMappingTorus_map`: comparison with the maps of
@@ -209,6 +211,19 @@ def map : SmoothMappingTorus φ → SmoothMappingTorus ψ :=
 @[simp]
 theorem map_mk (t : ℝ) (x : M) : map φ ψ g h (mk φ t x) = mk ψ t (g x) :=
   mapFamily_mk φ ψ _ _ t x
+
+/-- **The map induced by an injective intertwining map is injective.** If `g` is injective and
+`g ∘ φ = ψ ∘ g`, the induced map `[t, x] ↦ [t, g x]` of mapping tori is injective. -/
+theorem map_injective (hg : Injective g) : Injective (map φ ψ g h) := by
+  intro a b hab
+  obtain ⟨⟨t, x⟩, rfl⟩ := uncurry_mk_surjective φ a
+  obtain ⟨⟨s, y⟩, rfl⟩ := uncurry_mk_surjective φ b
+  simp only [uncurry_apply_pair, map_mk] at hab ⊢
+  -- `[t, g x] = [s, g y]` gives `t = s + k` and `g x = ψ⁻ᵏ (g y) = g (φ⁻ᵏ y)`, so `x = φ⁻ᵏ y`.
+  obtain ⟨k, rfl, hk⟩ := (mk_eq_mk_iff ψ).1 hab
+  refine (mk_eq_mk_iff φ).2 ⟨k, rfl, hg ?_⟩
+  rw [hk]
+  exact zpow_apply_add_intCast φ ψ (fun _ ↦ g) (fun _ x ↦ (h x).symm) (-k) s y
 
 /-- On `ℝ × M`, the induced map is `(t, x) ↦ (t, g x)` followed by the quotient map of `Y_ψ`. -/
 theorem map_comp_uncurry_mk :
