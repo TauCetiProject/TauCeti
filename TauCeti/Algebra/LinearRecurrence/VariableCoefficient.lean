@@ -43,9 +43,8 @@ coefficients, and its elementary API.
   `w(n + 2) + fₙ w(n + 1) + gₙ w(n) = 0` for large `n` agrees for large `n` with a solution for
   all `n`.
 * `TauCeti.IsRecurrenceSolution.add`, `TauCeti.IsRecurrenceSolution.smul`,
-  `TauCeti.IsRecurrenceSolution.neg`, `TauCeti.IsRecurrenceSolution.sub`,
-  `TauCeti.IsRecurrenceSolution.const_mul_add_const_mul` — solutions are closed under sums,
-  scalar multiples, negation, differences and linear combinations.
+  `TauCeti.IsRecurrenceSolution.neg`, `TauCeti.IsRecurrenceSolution.sub` — solutions are closed
+  under sums, scalar multiples, negation and differences.
 * `TauCeti.IsRecurrenceSolution.eq_zero_of_zero_of_one` — a solution vanishing at `0` and `1`
   vanishes.
 -/
@@ -195,12 +194,6 @@ theorem IsRecurrenceSolution.sub [NonUnitalNonAssocRing K] {a b f u : ℕ → K}
     IsRecurrenceSolution a b (f - u) := by
   rw [sub_eq_add_neg]
   exact hf.add hu.neg
-
-/-- Linear combinations of solutions are solutions. -/
-theorem IsRecurrenceSolution.const_mul_add_const_mul [CommSemiring K] {a b f u : ℕ → K}
-    (hf : IsRecurrenceSolution a b f) (hu : IsRecurrenceSolution a b u) (c d : K) :
-    IsRecurrenceSolution a b fun n => c * f n + d * u n :=
-  (hf.smul c).add (hu.smul d)
 
 /-- A solution vanishing at `0` and `1` vanishes identically. -/
 theorem IsRecurrenceSolution.eq_zero_of_zero_of_one [NonUnitalNonAssocSemiring K]
