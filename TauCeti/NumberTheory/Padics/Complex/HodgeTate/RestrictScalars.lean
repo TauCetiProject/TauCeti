@@ -18,7 +18,8 @@ For `R₀ → R` with `[Algebra R₀ (PadicAlgCl p)]` and `PadicAlgCl p ⊗[R₀
 `PadicAlgCl p`, pulling back the orthogonal idempotents of
 `TauCeti.Algebra.IsFiniteSplit.tensorProductEquivPi` decomposes `hodgeTateMaps` for
 `ρ.restrictScalars R₀` over all `φ : R →ₐ[R₀] PadicAlgCl p`, summing `hodgeTateJump` and
-`HasHodgeTateJumps` (`hodgeTateMaps.restrictScalarsEquiv`, `hodgeTateJump_restrictScalars`,
+`HasHodgeTateJumps` (`linearIndependent_algebraMap_comp_algHom`,
+`hodgeTateMaps.restrictScalarsEquiv`, `hodgeTateJump_restrictScalars`,
 `hasHodgeTateJumps_restrictScalars`).
 
 ## Provenance
@@ -162,23 +163,40 @@ private noncomputable def hodgeTateMaps.restrictScalarsSum (u : ℤ) :
     simp only [LinearMap.coe_mk, AddHom.coe_mk, Pi.smul_apply, Submodule.coe_smul_of_tower,
       LinearMap.smul_apply, RingHom.id_apply, Finset.smul_sum]
 
+/-- Distinct `R₀`-algebra homomorphisms `R →ₐ[R₀] PadicAlgCl p`, composed with the embedding
+`PadicAlgCl p →+* ℂ_[p]`, are `ℂ_[p]`-linearly independent as functions `R → ℂ_[p]`. -/
+theorem linearIndependent_algebraMap_comp_algHom {p : ℕ} [Fact p.Prime] {R₀ R : Type*}
+    [CommRing R₀] [CommRing R] [Algebra R₀ R] [Algebra R₀ (PadicAlgCl p)] :
+    LinearIndependent ℂ_[p]
+      (fun φ : R →ₐ[R₀] PadicAlgCl p ↦ (algebraMap (PadicAlgCl p) ℂ_[p] ∘ φ : R → ℂ_[p])) := by
+  let emb : (R →ₐ[R₀] PadicAlgCl p) → (R →* ℂ_[p]) :=
+    fun φ ↦ ((algebraMap (PadicAlgCl p) ℂ_[p]).comp (φ : R →+* PadicAlgCl p)).toMonoidHom
+  have hlin : LinearIndependent ℂ_[p] (fun φ ↦ (emb φ : R → ℂ_[p])) :=
+    (linearIndependent_monoidHom R ℂ_[p]).comp emb fun _ _ h ↦ AlgHom.ext fun r ↦
+      FaithfulSMul.algebraMap_injective (PadicAlgCl p) ℂ_[p] (DFunLike.congr_fun h r)
+  have heq : (fun φ ↦ (emb φ : R → ℂ_[p])) =
+      fun φ : R →ₐ[R₀] PadicAlgCl p ↦ (algebraMap (PadicAlgCl p) ℂ_[p] ∘ φ : R → ℂ_[p]) := by
+    ext φ r
+    simp [emb]
+  exact heq ▸ hlin
+
 /-- Injectivity of `restrictScalarsSum`, by linear independence of distinct multiplicative
 characters `R →* ℂ_[p]`. -/
 private theorem hodgeTateMaps.restrictScalarsSum_injective (u : ℤ) :
     Function.Injective
       (hodgeTateMaps.restrictScalarsSum (R₀ := R₀) (j := j) (ρ := ρ) (γ₀ := γ₀) u) := by
   rw [injective_iff_map_eq_zero]; intro g hg
-  let emb : (R →ₐ[R₀] PadicAlgCl p) → (R →* ℂ_[p]) :=
-    fun φ ↦ ((algebraMap (PadicAlgCl p) ℂ_[p]).comp (φ : R →+* PadicAlgCl p)).toMonoidHom
-  have hlin : LinearIndependent ℂ_[p] (fun φ ↦ (emb φ : R → ℂ_[p])) :=
-    (linearIndependent_monoidHom R ℂ_[p]).comp emb fun _ _ h ↦ AlgHom.ext fun r ↦
-      FaithfulSMul.algebraMap_injective (PadicAlgCl p) ℂ_[p] (DFunLike.congr_fun h r)
-  ext φ t; refine Fintype.linearIndependent_iff.mp hlin (fun ψ ↦ (g ψ).val t) ?_ φ; ext r
+  ext φ t
+  refine Fintype.linearIndependent_iff.mp
+    (linearIndependent_algebraMap_comp_algHom (p := p) (R₀ := R₀) (R := R))
+    (fun ψ ↦ (g ψ).val t) ?_ φ
+  ext r
   have h0 : ∑ ψ : R →ₐ[R₀] PadicAlgCl p, (g ψ).val (r • t) = 0 :=
     congrArg (fun f : hodgeTateMaps j (ρ.restrictScalars R₀) γ₀ u ↦ f.val (r • t)) hg
   rw [Pi.zero_apply, ← h0, Finset.sum_apply]
-  exact Finset.sum_congr rfl fun ψ _ ↦ by
-    rw [(g ψ).val.map_smulₛₗ r t, Pi.smul_apply, smul_eq_mul, mul_comm]; rfl
+  refine Finset.sum_congr rfl fun ψ _ ↦ ?_
+  rw [(g ψ).val.map_smulₛₗ r t]
+  simp [mul_comm]
 
 variable [Algebra.IsFiniteSplit (PadicAlgCl p) (PadicAlgCl p ⊗[R₀] R)]
 
