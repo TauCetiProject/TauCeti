@@ -28,10 +28,11 @@ by `f ⊗ id`, and hence a push-forward homomorphism
 
 * `CategoryTheory.Functor.tensorCoeff`, `CategoryTheory.Functor.tensorCoeff_map_tmul`: the
   coefficient functor `c ↦ M ⊗[S] Φ(c)` and its action on pure tensors.
-* `CategoryTheory.Functor.tensorCoeffMap`, `CategoryTheory.Functor.tensorCoeffMap_app_tmul`,
-  `CategoryTheory.Functor.tensorCoeffMap_id`, `CategoryTheory.Functor.tensorCoeffMap_comp`,
-  `CategoryTheory.Functor.tensorCoeffMap_zero`, `CategoryTheory.Functor.tensorCoeffMap_add`:
-  the induced natural transformation `M ⊗ Φ ⟶ M' ⊗ Φ`, its functoriality and additivity.
+* `CategoryTheory.Functor.tensorCoeffMap`, `CategoryTheory.Functor.coe_tensorCoeffMap_app`,
+  `CategoryTheory.Functor.tensorCoeffMap_app_tmul`, `CategoryTheory.Functor.tensorCoeffMap_id`,
+  `CategoryTheory.Functor.tensorCoeffMap_comp`, `CategoryTheory.Functor.tensorCoeffMap_zero`,
+  `CategoryTheory.Functor.tensorCoeffMap_add`: the induced natural transformation
+  `M ⊗ Φ ⟶ M' ⊗ Φ`, its components, functoriality, and additivity.
 * `CategoryTheory.Functor.isIso_tensorCoeffMap_of_bijective`,
   `CategoryTheory.Functor.shortExact_tensorCoeffMap`: objectwise bijectivity yields an
   isomorphism; exactness of `M → M' → M'' → 0` with objectwise injectivity of `f ⊗ Φ(c)` yields
@@ -87,10 +88,16 @@ noncomputable def tensorCoeffMap (Φ : C ⥤ ModuleCat.{w} S) (f : M →ₗ[S] M
     (Functor.whiskerRight ((MonoidalCategory.tensoringLeft (ModuleCat.{w} S)).map
       (ModuleCat.ofHom f)) (forget₂ (ModuleCat.{w} S) AddCommGrpCat.{w}))
 
+/-- The component of `tensorCoeffMap Φ f` at `c` acts as `f.rTensor (Φ.obj c)`. -/
+lemma coe_tensorCoeffMap_app (Φ : C ⥤ ModuleCat.{w} S) (f : M →ₗ[S] M') (c : C) :
+    ⇑((tensorCoeffMap Φ f).app c) = ⇑(f.rTensor (Φ.obj c)) := by
+  rfl
+
 @[simp]
 lemma tensorCoeffMap_app_tmul (Φ : C ⥤ ModuleCat.{w} S) (f : M →ₗ[S] M') (c : C)
     (m : M) (x : Φ.obj c) :
     (tensorCoeffMap Φ f).app c (m ⊗ₜ[S] x) = f m ⊗ₜ[S] x := by
+  rw [coe_tensorCoeffMap_app]
   exact LinearMap.rTensor_tmul (Φ.obj c) f x m
 
 @[simp]
@@ -118,8 +125,9 @@ an isomorphism of functors. -/
 lemma isIso_tensorCoeffMap_of_bijective (Φ : C ⥤ ModuleCat.{w} S) (f : M →ₗ[S] M')
     (hf : ∀ c : C, Function.Bijective (f.rTensor (Φ.obj c))) :
     IsIso (tensorCoeffMap Φ f) := by
-  have (c : C) : IsIso ((tensorCoeffMap Φ f).app c) :=
-    (ConcreteCategory.isIso_iff_bijective _).mpr (hf c)
+  have (c : C) : IsIso ((tensorCoeffMap Φ f).app c) := by
+    rw [ConcreteCategory.isIso_iff_bijective, coe_tensorCoeffMap_app]
+    exact hf c
   exact NatIso.isIso_of_isIso_app (tensorCoeffMap Φ f)
 
 /-- If `M → M' → M'' → 0` is exact via `f` and `g`, and `f ⊗ id` is injective on `M ⊗[S] Φ(c)` for
@@ -129,10 +137,18 @@ lemma shortExact_tensorCoeffMap (Φ : C ⥤ ModuleCat.{w} S) {f : M →ₗ[S] M'
     (h_inj : ∀ c : C, Function.Injective (f.rTensor (Φ.obj c))) :
     (ShortComplex.mk (tensorCoeffMap Φ f) (tensorCoeffMap Φ g) (by
       rw [← tensorCoeffMap_comp, h_exact.linearMap_comp_eq_zero,
-        tensorCoeffMap_zero])).ShortExact :=
-  ShortComplex.shortExact_of_forall_function_exact h_inj
-    (fun c ↦ rTensor_exact (Φ.obj c) h_exact h_surj)
-    (fun c ↦ LinearMap.rTensor_surjective (Φ.obj c) h_surj)
+        tensorCoeffMap_zero])).ShortExact := by
+  refine ShortComplex.shortExact_of_forall_function_exact
+    (fun c ↦ ?_) (fun c ↦ ?_) (fun c ↦ ?_)
+  · dsimp only
+    rw [coe_tensorCoeffMap_app]
+    exact h_inj c
+  · dsimp only
+    rw [coe_tensorCoeffMap_app, coe_tensorCoeffMap_app]
+    exact rTensor_exact (Φ.obj c) h_exact h_surj
+  · dsimp only
+    rw [coe_tensorCoeffMap_app]
+    exact LinearMap.rTensor_surjective (Φ.obj c) h_surj
 
 section Ext
 
