@@ -32,6 +32,7 @@ three-primes problem is `∑_q μ(q) c_q(N) / φ(q)³`.
   `c_q(n) = ∑_{d ∣ q, d ∣ n} d μ(q/d)`; in particular `c_q(n)` is an integer
   (`TauCeti.ramanujanSum_eq_intCast_sum_divisors`), so its imaginary part vanishes
   (`TauCeti.ramanujanSum_im`).
+* `TauCeti.ramanujanSum_add_natCast_mul`: `c_q(n)` depends only on `n` modulo `q`.
 * `TauCeti.ramanujanSum_mul`: `c_q(n)` is multiplicative in `q`.
 * `TauCeti.ramanujanSum_zero_right`, `TauCeti.ramanujanSum_of_gcd_eq_one`: `c_q(0) = φ(q)`, and
   `c_q(n) = μ(q)` when `gcd(n, q) = 1`.
@@ -200,6 +201,18 @@ theorem ramanujanSum_im (q : ℕ) (n : ℤ) : (ramanujanSum q n).im = 0 := by
 @[simp]
 theorem ramanujanSum_neg (q : ℕ) (n : ℤ) : ramanujanSum q (-n) = ramanujanSum q n := by
   simp only [ramanujanSum_eq_sum_divisors, Int.dvd_neg]
+
+/-- The Ramanujan sum `c_q(n)` is unchanged when its integer argument is shifted by
+a multiple of `q` (Davenport, Chapter 26). -/
+@[simp]
+theorem ramanujanSum_add_natCast_mul (q : ℕ) (n k : ℤ) :
+    ramanujanSum q (n + (q : ℤ) * k) = ramanujanSum q n := by
+  have hfilter : (q.divisors.filter fun d : ℕ ↦ (d : ℤ) ∣ n + (q : ℤ) * k) =
+      (q.divisors.filter fun d : ℕ ↦ (d : ℤ) ∣ n) := by
+    refine Finset.filter_congr fun d hd ↦ ?_
+    have hdq : (d : ℤ) ∣ (q : ℤ) := Int.natCast_dvd_natCast.2 (Nat.dvd_of_mem_divisors hd)
+    exact dvd_add_left (dvd_mul_of_dvd_left hdq k)
+  rw [ramanujanSum_eq_sum_divisors, ramanujanSum_eq_sum_divisors, hfilter]
 
 /-- The Ramanujan sum is multiplicative in the modulus. -/
 theorem ramanujanSum_mul {q r : ℕ} (h : q.Coprime r) (n : ℤ) :
