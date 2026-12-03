@@ -33,22 +33,16 @@ in `ℤ` rather than `ℕ`. -/
 noncomputable def tricanonicalHilbertPolynomial (g : ℕ) : ℤ[X] :=
   C ((g : ℤ) - 1) * (C 6 * X - 1)
 
-/-- The tricanonical Hilbert polynomial is the product of the constant polynomial
-`g - 1` and the linear polynomial `6 * X - 1`. -/
-theorem tricanonicalHilbertPolynomial_def (g : ℕ) :
-    tricanonicalHilbertPolynomial g = C ((g : ℤ) - 1) * (C 6 * X - 1) := by
-  rw [tricanonicalHilbertPolynomial]
-
 /-- The tricanonical Hilbert polynomial at an integer `a` is `(g - 1) * (6 * a - 1)`. -/
 @[simp] theorem tricanonicalHilbertPolynomial_eval (g : ℕ) (a : ℤ) :
     (tricanonicalHilbertPolynomial g).eval a = ((g : ℤ) - 1) * (6 * a - 1) := by
-  rw [tricanonicalHilbertPolynomial_def]
+  rw [tricanonicalHilbertPolynomial]
   simp only [eval_C_mul, eval_sub, eval_X, eval_one]
 
 /-- The coefficient of `X` in the tricanonical Hilbert polynomial is `6 * (g - 1)`. -/
 @[simp] theorem tricanonicalHilbertPolynomial_coeff_one (g : ℕ) :
     (tricanonicalHilbertPolynomial g).coeff 1 = 6 * ((g : ℤ) - 1) := by
-  rw [tricanonicalHilbertPolynomial_def, coeff_C_mul, coeff_sub, coeff_C_mul_X]
+  rw [tricanonicalHilbertPolynomial, coeff_C_mul, coeff_sub, coeff_C_mul_X]
   norm_num [coeff_one, mul_comm]
 
 /-- The value of the tricanonical Hilbert polynomial at `0` is `1 - g`. -/
