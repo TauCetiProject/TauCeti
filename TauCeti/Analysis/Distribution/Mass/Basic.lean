@@ -211,9 +211,11 @@ theorem mass_le_iff : mass f ≤ c ↔ ∀ φ : 𝓓^{n}(Ω, F), (∀ x, ‖φ x
     localMassWithComass (fun _ ↦ normSeminorm ℝ F) f U = localMass f U := by
   apply le_antisymm
   · exact localMassWithComass_le_iff.2 fun _ hφ hφp ↦
-      enorm_le_localMass hφ (forall_comass_le_one_of_tsupport_subset hφ hφp)
+      enorm_le_localMass hφ (by
+        simpa only [coe_normSeminorm] using forall_comass_le_one_of_tsupport_subset hφ hφp)
   · exact localMass_le_iff.2 fun φ hφ hφp ↦
-      enorm_le_localMassWithComass hφ (fun x _ ↦ hφp x)
+      enorm_le_localMassWithComass hφ (fun x _ ↦ by
+        simpa only [coe_normSeminorm] using hφp x)
 
 /-- The local mass on any set containing `Ω` is the mass. -/
 theorem localMass_eq_mass_of_subset (h : (Ω : Set E) ⊆ U) : localMass f U = mass f :=
