@@ -7,18 +7,24 @@ module
 
 public import Mathlib.CategoryTheory.FiberedCategory.Grothendieck
 public import TauCeti.CategoryTheory.FiberedCategory.FiberedInGroupoids
+public import TauCeti.CategoryTheory.FiberedCategory.Pseudofunctor
 
 /-!
-# The Grothendieck construction of a pseudofunctor with groupoid fibers
+# Categories fibred in groupoids and groupoid-valued pseudofunctors
 
 The Grothendieck construction `∫ᶜ F` of a pseudofunctor `F : LocallyDiscrete 𝒮ᵒᵖ ⥤ᵖ Cat` whose
 fiber categories are groupoids is fibred in groupoids over `𝒮`: its fibers are equivalent to the
-categories `F.obj ⟨op S⟩` by Mathlib's `Fiber.inducedFunctor (comp_const F S)`.
+categories `F.obj ⟨op S⟩` by Mathlib's `Fiber.inducedFunctor (comp_const F S)`. Conversely, the
+pseudofunctor `Cleavage.pseudofunctor` of a cleavage of a fibered category takes groupoid values
+exactly when the category is fibred in groupoids (Stacks, Section 003S).
 
 ## Main declarations
 
 * `CategoryTheory.Pseudofunctor.CoGrothendieck.isFiberedInGroupoids_forget`: the Grothendieck
   construction of a pseudofunctor with groupoid fibers is fibred in groupoids.
+* `CategoryTheory.Functor.Cleavage.isFiberedInGroupoids_iff_isGroupoid_pseudofunctor_obj`: a
+  fibered category is fibred in groupoids iff the pseudofunctor of a cleavage takes groupoid
+  values.
 -/
 
 @[expose] public section
@@ -43,5 +49,24 @@ instance isFiberedInGroupoids_forget {F : LocallyDiscrete 𝒮ᵒᵖ ⥤ᵖ Cat.
   .of_isGroupoid_fiber (forget F)
 
 end Pseudofunctor.CoGrothendieck
+
+namespace Functor.Cleavage
+
+variable {𝒳 : Type u₂} [Category.{v₂} 𝒳] {p : 𝒳 ⥤ 𝒮}
+
+/-- The pseudofunctor of a cleavage of a category fibred in groupoids takes groupoid values. -/
+instance isGroupoid_pseudofunctor_obj [p.IsFiberedInGroupoids] (L : p.Cleavage)
+    (S : LocallyDiscrete 𝒮ᵒᵖ) : IsGroupoid (L.pseudofunctor.obj S) :=
+  inferInstanceAs (IsGroupoid (Fiber p S.as.unop))
+
+/-- A fibered category is fibred in groupoids iff the pseudofunctor of one (equivalently, any)
+cleavage takes groupoid values. -/
+lemma isFiberedInGroupoids_iff_isGroupoid_pseudofunctor_obj [p.IsFibered] (L : p.Cleavage) :
+    p.IsFiberedInGroupoids ↔ ∀ S, IsGroupoid (L.pseudofunctor.obj S) :=
+  ⟨fun _ _ ↦ inferInstance, fun h ↦
+    have (S : 𝒮) : IsGroupoid (Fiber p S) := h ⟨op S⟩
+    .of_isGroupoid_fiber p⟩
+
+end Functor.Cleavage
 
 end CategoryTheory
