@@ -108,13 +108,6 @@ theorem differenceQuotient_smul (φ : E → ℝ) (f : E → F) (e : E) (t : ℝ)
   simp only [differenceQuotient_apply, Pi.smul_apply', smul_eq_mul]
   module
 
-/-- A line derivative is characterized by convergence of difference quotients. -/
-theorem hasLineDerivAt_iff_tendsto_differenceQuotient {f : E → F} {f' : F} {x e : E} :
-    HasLineDerivAt ℝ f f' x e ↔
-      Tendsto (differenceQuotient f e · x) (𝓝[≠] 0) (𝓝 f') := by
-  simpa only [differenceQuotient_apply] using
-    (hasLineDerivAt_iff_tendsto_slope_zero (𝕜 := ℝ) (f := f) (f' := f') (x := x) (v := e))
-
 /-- Difference quotients preserve `C^k` regularity, for any `k : ℕ∞ω`, where the translated
 domain stays inside the original domain. -/
 theorem contDiffOn_differenceQuotient {f : E → F} {U S : Set E} {k : ℕ∞ω}
