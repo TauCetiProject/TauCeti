@@ -7,20 +7,23 @@ module
 
 public import Mathlib.Algebra.Module.End
 public import Mathlib.Algebra.Ring.Subring.Defs
+public import TauCeti.Algebra.Group.Action.MulDistribMulAction
 public import TauCeti.Algebra.SkewMonoidAlgebra.Basic
 
 /-!
-# The action of a skew monoid algebra on its coefficients
+# The action of a skew monoid algebra on equivariant modules
 
-If a monoid `G` acts on a ring `k` by ring automorphisms, the skew monoid algebra
-`SkewMonoidAlgebra k G` acts on `k`: the element `single g a` sends `x` to `a * (g • x)`. This is a
-ring homomorphism `SkewMonoidAlgebra.toAddMonoidEnd` to the additive endomorphisms of `k`,
+If a monoid `G` acts on a semiring `k` by ring automorphisms and `M` is a `k`-module with a
+distributive action of `G` satisfying `g • (a • x) = (g • a) • (g • x)`, the skew monoid algebra
+`SkewMonoidAlgebra k G` acts on `M`: the element `single g a` sends `x` to `a • g • x`. This is a
+ring homomorphism `SkewMonoidAlgebra.toAddMonoidEnd M` to the additive endomorphisms of `M`,
 because the twisted product `single g a * single h b = single (g * h) (a * g • b)` matches
-composition. For a ring `k` it is the action `TauCeti.EquivariantModuleCat.toEnd` on `k` regarded
-as an equivariant module over itself, stated here without the category of equivariant modules and
-for semirings. When `k` is a field of rational functions and `G` acts by affine substitutions, these
-are the difference operators with rational coefficients of Beuzart-Plessis, Liu, Zhang and Zhu,
-acting on rational functions.
+composition. It is the action of `A ⋊ Γ` on an object of `TauCeti.EquivariantModuleCat A Γ`.
+
+The ring `k` is itself such a module (`TauCeti.smulDistribClass_self`), with `single g a` acting
+by `x ↦ a * (g • x)`. When `k` is a field of rational functions and `G` acts by affine
+substitutions, these are the difference operators with rational coefficients of Beuzart-Plessis,
+Liu, Zhang and Zhu, acting on rational functions.
 
 For a subring `A` of `k`, `SkewMonoidAlgebra.preservingSubring A` consists of the elements whose
 action maps `A` into itself. When `A` is stable under `G`, every element with coefficients in `A`
@@ -31,8 +34,9 @@ attached to affine reflections preserve polynomials.
 
 ## Main definitions
 
-* `SkewMonoidAlgebra.toAddMonoidEnd`: the action of `SkewMonoidAlgebra k G` on `k`.
-* `SkewMonoidAlgebra.preservingSubring`: the elements whose action preserves a subring.
+* `SkewMonoidAlgebra.toAddMonoidEnd`: the action of `SkewMonoidAlgebra k G` on an equivariant
+  `k`-module.
+* `SkewMonoidAlgebra.preservingSubring`: the elements whose action on `k` preserves a subring.
 * `SkewMonoidAlgebra.dividedDifference`: the element `c⁻¹ (1 - g)`.
 
 ## References
@@ -52,48 +56,68 @@ section Semiring
 
 variable [Semiring k] [MulSemiringAction G k]
 
-/-- The compatibility `(g • a) * (g • x) = g • (a * x)`, as the commutation hypothesis of
+section Module
+
+variable (M : Type*) [AddCommMonoid M] [Module k M] [DistribMulAction G M]
+  [SMulDistribClass G k M]
+
+/-- The compatibility `(g • a) • (g • x) = g • (a • x)`, as the commutation hypothesis of
 `SkewMonoidAlgebra.liftNCRingHom`. -/
 private theorem toAddMonoidEnd_comm (a : k) (g : G) :
-    Module.toAddMonoidEnd k k (g • a) * DistribMulAction.toAddMonoidEnd G k g =
-      DistribMulAction.toAddMonoidEnd G k g * Module.toAddMonoidEnd k k a :=
-  AddMonoid.End.ext _ fun x ↦ (smul_mul' g a x).symm
+    Module.toAddMonoidEnd k M (g • a) * DistribMulAction.toAddMonoidEnd G M g =
+      DistribMulAction.toAddMonoidEnd G M g * Module.toAddMonoidEnd k M a :=
+  AddMonoid.End.ext _ fun x ↦ (smul_distrib_smul g a x).symm
 
-/-- The action of `SkewMonoidAlgebra k G` on `k`, as a ring homomorphism to the additive
-endomorphisms of `k`: `single g a` acts by `x ↦ a * (g • x)`. -/
-noncomputable def toAddMonoidEnd : SkewMonoidAlgebra k G →+* AddMonoid.End k :=
-  liftNCRingHom (Module.toAddMonoidEnd k k) (DistribMulAction.toAddMonoidEnd G k)
-    (toAddMonoidEnd_comm _ _)
+/-- The action of `SkewMonoidAlgebra k G` on an equivariant `k`-module `M`, as a ring homomorphism
+to the additive endomorphisms of `M`: `single g a` acts by `x ↦ a • g • x`. -/
+noncomputable def toAddMonoidEnd : SkewMonoidAlgebra k G →+* AddMonoid.End M :=
+  liftNCRingHom (Module.toAddMonoidEnd k M) (DistribMulAction.toAddMonoidEnd G M)
+    (toAddMonoidEnd_comm M _ _)
 
-/-- The element `single g a` acts by `x ↦ a * (g • x)`. -/
+variable {M}
+
+/-- The element `single g a` acts by `x ↦ a • g • x`. -/
 @[simp]
-theorem toAddMonoidEnd_single (g : G) (a x : k) :
-    toAddMonoidEnd (single g a) x = a * (g • x) := by
+theorem toAddMonoidEnd_single (g : G) (a : k) (x : M) :
+    toAddMonoidEnd M (single g a) x = a • g • x := by
   rw [toAddMonoidEnd, liftNCRingHom_single, AddMonoid.End.coe_mul, Function.comp_apply]
-  exact Module.toAddMonoidEnd_apply_apply k k a (g • x)
+  exact Module.toAddMonoidEnd_apply_apply k M a (g • x)
 
--- `AddMonoid.End k` is `k →+ k`, with pointwise `0`, `+` and `-`; Mathlib states their
--- evaluation lemmas for `k →+ k` only, so the lemmas below apply those through the definition.
 /-- The zero element acts by zero. -/
-theorem toAddMonoidEnd_zero_apply (x : k) : toAddMonoidEnd (0 : SkewMonoidAlgebra k G) x = 0 := by
+theorem toAddMonoidEnd_zero_apply (x : M) :
+    toAddMonoidEnd M (0 : SkewMonoidAlgebra k G) x = 0 := by
   rw [map_zero]
   exact AddMonoid.End.zero_apply x
 
 /-- The unit acts as the identity. -/
-theorem toAddMonoidEnd_one_apply (x : k) : toAddMonoidEnd (1 : SkewMonoidAlgebra k G) x = x := by
+theorem toAddMonoidEnd_one_apply (x : M) :
+    toAddMonoidEnd M (1 : SkewMonoidAlgebra k G) x = x := by
   rw [map_one]
   exact AddMonoid.End.one_apply x
 
+-- `AddMonoid.End M` is `M →+ M` with pointwise `+` and `-`, whose evaluation lemmas Mathlib
+-- states as `AddMonoidHom.add_apply` and `AddMonoidHom.neg_apply`; this lemma and
+-- `SkewMonoidAlgebra.toAddMonoidEnd_neg_apply` apply them through the definition.
 /-- The action is additive in the operator. -/
-theorem toAddMonoidEnd_add_apply (D D' : SkewMonoidAlgebra k G) (x : k) :
-    toAddMonoidEnd (D + D') x = toAddMonoidEnd D x + toAddMonoidEnd D' x := by
+theorem toAddMonoidEnd_add_apply (D D' : SkewMonoidAlgebra k G) (x : M) :
+    toAddMonoidEnd M (D + D') x = toAddMonoidEnd M D x + toAddMonoidEnd M D' x := by
   rw [map_add]
   exact AddMonoidHom.add_apply _ _ x
 
 /-- The action of a product is the composition of the actions. -/
-theorem toAddMonoidEnd_mul_apply (D D' : SkewMonoidAlgebra k G) (x : k) :
-    toAddMonoidEnd (D * D') x = toAddMonoidEnd D (toAddMonoidEnd D' x) := by
+theorem toAddMonoidEnd_mul_apply (D D' : SkewMonoidAlgebra k G) (x : M) :
+    toAddMonoidEnd M (D * D') x = toAddMonoidEnd M D (toAddMonoidEnd M D' x) := by
   rw [map_mul, AddMonoid.End.coe_mul, Function.comp_apply]
+
+/-- An element `D` acts by `x ↦ ∑ g, D g • g • x`. -/
+theorem toAddMonoidEnd_apply (D : SkewMonoidAlgebra k G) (x : M) :
+    toAddMonoidEnd M D x = D.coeff.sum fun g a ↦ a • g • x := by
+  conv_lhs => rw [← sum_coeff_single D]
+  rw [Finsupp.sum, _root_.map_sum]
+  exact (AddMonoidHom.finsetSum_apply _ _ x).trans
+    (Finset.sum_congr rfl fun g _ ↦ toAddMonoidEnd_single g _ x)
+
+end Module
 
 end Semiring
 
@@ -102,20 +126,22 @@ section Ring
 variable [Ring k] [MulSemiringAction G k]
 
 /-- The negative of an operator acts by the negative. -/
-theorem toAddMonoidEnd_neg_apply (D : SkewMonoidAlgebra k G) (x : k) :
-    toAddMonoidEnd (-D) x = -toAddMonoidEnd D x := by
+theorem toAddMonoidEnd_neg_apply {M : Type*} [AddCommGroup M] [Module k M] [DistribMulAction G M]
+    [SMulDistribClass G k M] (D : SkewMonoidAlgebra k G) (x : M) :
+    toAddMonoidEnd M (-D) x = -toAddMonoidEnd M D x := by
   rw [map_neg]
   exact AddMonoidHom.neg_apply _ x
 
 /-- The difference of two operators acts by the difference of their actions. -/
-theorem toAddMonoidEnd_sub_apply (D D' : SkewMonoidAlgebra k G) (x : k) :
-    toAddMonoidEnd (D - D') x = toAddMonoidEnd D x - toAddMonoidEnd D' x := by
+theorem toAddMonoidEnd_sub_apply {M : Type*} [AddCommGroup M] [Module k M] [DistribMulAction G M]
+    [SMulDistribClass G k M] (D D' : SkewMonoidAlgebra k G) (x : M) :
+    toAddMonoidEnd M (D - D') x = toAddMonoidEnd M D x - toAddMonoidEnd M D' x := by
   rw [sub_eq_add_neg, toAddMonoidEnd_add_apply, toAddMonoidEnd_neg_apply, sub_eq_add_neg]
 
 /-- The elements of `SkewMonoidAlgebra k G` whose action on `k` maps the subring `A` into
 itself. -/
 def preservingSubring (A : Subring k) : Subring (SkewMonoidAlgebra k G) where
-  carrier := {D | ∀ a ∈ A, toAddMonoidEnd D a ∈ A}
+  carrier := {D | ∀ a ∈ A, toAddMonoidEnd k D a ∈ A}
   mul_mem' {D D'} hD hD' a ha := by
     rw [toAddMonoidEnd_mul_apply]
     exact hD _ (hD' a ha)
@@ -132,14 +158,14 @@ def preservingSubring (A : Subring k) : Subring (SkewMonoidAlgebra k G) where
 
 @[simp]
 theorem mem_preservingSubring {A : Subring k} {D : SkewMonoidAlgebra k G} :
-    D ∈ preservingSubring A ↔ ∀ a ∈ A, toAddMonoidEnd D a ∈ A :=
+    D ∈ preservingSubring A ↔ ∀ a ∈ A, toAddMonoidEnd k D a ∈ A :=
   Iff.rfl
 
 /-- If `A` is stable under `g`, the element `single g a` with coefficient `a ∈ A` preserves
 `A`. -/
 theorem single_mem_preservingSubring {A : Subring k} {g : G} {a : k} (ha : a ∈ A)
     (hg : ∀ x ∈ A, g • x ∈ A) : single g a ∈ preservingSubring A := fun x hx ↦ by
-  rw [toAddMonoidEnd_single]
+  rw [toAddMonoidEnd_single, smul_eq_mul]
   exact A.mul_mem ha (hg x hx)
 
 /-- If `A` is stable under `G`, every element with coefficients in `A` preserves `A`. -/
@@ -161,9 +187,9 @@ noncomputable def dividedDifference (g : G) (c : k) : SkewMonoidAlgebra k G :=
 
 @[simp]
 theorem toAddMonoidEnd_dividedDifference (g : G) (c x : k) :
-    toAddMonoidEnd (dividedDifference g c) x = c⁻¹ * (x - g • x) := by
+    toAddMonoidEnd k (dividedDifference g c) x = c⁻¹ * (x - g • x) := by
   rw [dividedDifference, toAddMonoidEnd_sub_apply, toAddMonoidEnd_single, toAddMonoidEnd_single,
-    one_smul, mul_sub]
+    one_smul, smul_eq_mul, smul_eq_mul, mul_sub]
 
 /-- The divided difference `c⁻¹ (1 - g)` preserves a subring `A` as soon as `c` divides
 `a - g • a` in `A` for every `a ∈ A`. -/

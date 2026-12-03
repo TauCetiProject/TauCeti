@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.MvPolynomial.Comap
 public import Mathlib.Algebra.Ring.Action.Basic
 public import Mathlib.LinearAlgebra.AffineSpace.AffineEquiv
-public import TauCeti.RingTheory.MvPolynomial.LinearSubst
+import Mathlib.Algebra.Module.LinearMap.Polynomial
 import Mathlib.RingTheory.Ideal.Span
 import Mathlib.Tactic.Ring
 import TauCeti.Algebra.MvPolynomial.Eval
@@ -19,12 +19,13 @@ import TauCeti.LinearAlgebra.AffineSpace.AffineMap
 
 For a finite type `σ` and a commutative ring `R`, an affine functional `ℓ : (σ → R) →ᵃ[R] R` is a
 polynomial function of degree at most one; `AffineMap.toMvPolynomial ℓ` is that polynomial,
-`∑ j, ℓ.linear (Pi.single j 1) X j + ℓ 0`. Precomposition with an affine map
+`∑ j, ℓ.linear (Pi.single j 1) X j + ℓ 0`, built from Mathlib's `Matrix.toMvPolynomial` of the
+linear part. In particular every affine map out of `σ → R` is given coordinatewise by polynomials
+(`AffineMap.exists_mvPolynomial_eval_eq`). Precomposition with an affine map
 `g : (σ → R) →ᵃ[R] (τ → R)` is then the algebra map `AffineMap.compMvPolynomial g` from
 `MvPolynomial τ R` to `MvPolynomial σ R` substituting for `X i` the polynomial of the `i`-th
 coordinate of `g`, so that `eval x (g.compMvPolynomial p) = eval (g x) p`. It is contravariantly
-functorial, Mathlib's `MvPolynomial.comap` recovers `g` from it, and for a linear map it is the
-linear change of variables `MvPolynomial.linearSubst` by its matrix.
+functorial and Mathlib's `MvPolynomial.comap` recovers `g` from it.
 
 The affine group of `σ → R` therefore acts on `MvPolynomial σ R` by ring automorphisms, with the
 inverse in the action so that it is a left action: `eval x (e • p) = eval (e.symm x) p`. In
@@ -47,6 +48,8 @@ divided-difference operators `(1 - s) / ℓ` preserve polynomials.
 
 * `AffineMap.eval_toMvPolynomial`, `AffineMap.eval_compMvPolynomial`: the evaluation
   characterizations.
+* `AffineMap.exists_mvPolynomial_eval_eq`: every affine map out of a finite-dimensional
+  coordinate space `σ → R` is given coordinatewise by evaluation of polynomials.
 * `AffineMap.compMvPolynomial_comp`: contravariant functoriality.
 * `AffineMap.toMvPolynomial_dvd_sub_compMvPolynomial`: divisibility of `p - p ∘ g` by `ℓ` when
   `g` moves every point `x` by a multiple `ℓ x` of a fixed vector.
@@ -67,50 +70,41 @@ namespace AffineMap
 variable {R σ τ υ : Type*} [CommRing R] [Fintype σ] [DecidableEq σ]
 
 /-- The polynomial of an affine functional `ℓ` on `σ → R`: the linear form
-`∑ j, ℓ.linear (Pi.single j 1) X j` plus the constant `ℓ 0`. It evaluates to `ℓ`
+`∑ j, ℓ.linear (Pi.single j 1) X j` (`AffineMap.toMvPolynomial_eq_sum`), which is Mathlib's
+`Matrix.toMvPolynomial` of the linear part, plus the constant `ℓ 0`. It evaluates to `ℓ`
 (`AffineMap.eval_toMvPolynomial`). -/
 noncomputable def toMvPolynomial (ℓ : (σ → R) →ᵃ[R] R) : MvPolynomial σ R :=
-  ∑ j, C (ℓ.linear (Pi.single j 1)) * X j + C (ℓ 0)
+  (LinearMap.toMatrix' (LinearMap.pi fun _ : Unit ↦ ℓ.linear)).toMvPolynomial () + C (ℓ 0)
 
-/-- The defining formula of the polynomial of an affine functional. -/
-theorem toMvPolynomial_def (ℓ : (σ → R) →ᵃ[R] R) :
+/-- The polynomial of an affine functional, written in the variables. -/
+theorem toMvPolynomial_eq_sum (ℓ : (σ → R) →ᵃ[R] R) :
     ℓ.toMvPolynomial = ∑ j, C (ℓ.linear (Pi.single j 1)) * X j + C (ℓ 0) := by
-  rw [toMvPolynomial]
-
-/-- The linear part of an affine functional on `σ → R`, written in coordinates. -/
-private theorem linear_eq_sum (ℓ : (σ → R) →ᵃ[R] R) (x : σ → R) :
-    ℓ.linear x = ∑ j, ℓ.linear (Pi.single j 1) * x j := by
-  rw [LinearMap.pi_apply_eq_sum_univ]
-  refine Finset.sum_congr rfl fun j _ ↦ ?_
-  rw [smul_eq_mul, mul_comm]
-  congr
-  ext k
-  simp [Pi.single_apply, eq_comm]
+  simp [toMvPolynomial, Matrix.toMvPolynomial, LinearMap.toMatrix'_apply, C_mul_X_eq_monomial]
 
 /-- The polynomial of an affine functional evaluates to the functional. -/
 @[simp]
 theorem eval_toMvPolynomial (ℓ : (σ → R) →ᵃ[R] R) (x : σ → R) :
     eval x ℓ.toMvPolynomial = ℓ x := by
-  rw [ℓ.apply_eq_linear_add_apply_zero, linear_eq_sum]
-  simp [toMvPolynomial_def, mul_comm]
+  rw [toMvPolynomial, map_add, Matrix.toMvPolynomial_eval_eq_apply, LinearMap.toMatrix'_mulVec,
+    eval_C, LinearMap.pi_apply, ← ℓ.apply_eq_linear_add_apply_zero]
 
 /-- The polynomial of a constant functional is the constant polynomial. -/
 @[simp]
 theorem toMvPolynomial_const (c : R) :
     (AffineMap.const R (σ → R) c).toMvPolynomial = C c := by
-  simp [toMvPolynomial_def]
+  simp [toMvPolynomial_eq_sum]
 
 /-- The polynomial of the `i`-th coordinate functional is the variable `X i`. -/
 @[simp]
 theorem toMvPolynomial_proj (i : σ) :
     (AffineMap.proj i : (σ → R) →ᵃ[R] R).toMvPolynomial = X i := by
-  simp [toMvPolynomial_def, Pi.single_apply]
+  simp [toMvPolynomial_eq_sum, Pi.single_apply]
 
 /-- The polynomial of a sum of affine functionals is the sum of their polynomials. -/
 @[simp]
 theorem toMvPolynomial_add (ℓ ℓ' : (σ → R) →ᵃ[R] R) :
     (ℓ + ℓ').toMvPolynomial = ℓ.toMvPolynomial + ℓ'.toMvPolynomial := by
-  simp only [toMvPolynomial_def, add_linear, LinearMap.add_apply, map_add, add_mul,
+  simp only [toMvPolynomial_eq_sum, add_linear, LinearMap.add_apply, map_add, add_mul,
     Finset.sum_add_distrib, FunLike.coe_add, Pi.add_apply]
   ring
 
@@ -118,7 +112,7 @@ theorem toMvPolynomial_add (ℓ ℓ' : (σ → R) →ᵃ[R] R) :
 @[simp]
 theorem toMvPolynomial_smul (c : R) (ℓ : (σ → R) →ᵃ[R] R) :
     (c • ℓ).toMvPolynomial = C c * ℓ.toMvPolynomial := by
-  simp [toMvPolynomial_def, mul_add, Finset.mul_sum, mul_assoc]
+  simp [toMvPolynomial_eq_sum, mul_add, Finset.mul_sum, mul_assoc]
 
 /-- The polynomial of `-ℓ` is minus the polynomial of `ℓ`. -/
 @[simp]
@@ -183,9 +177,10 @@ theorem compMvPolynomial_toMvPolynomial [Fintype τ] [DecidableEq τ]
   have hcomp : ℓ.comp g = ∑ j, ℓ.linear (Pi.single j 1) •
       (AffineMap.proj j : (τ → R) →ᵃ[R] R).comp g + AffineMap.const R (σ → R) (ℓ 0) := by
     ext x
-    simp [ℓ.apply_eq_linear_add_apply_zero (g x), linear_eq_sum ℓ (g x)]
+    rw [coe_comp, Function.comp_apply, ← eval_toMvPolynomial ℓ (g x)]
+    simp [toMvPolynomial_eq_sum, mul_comm]
   rw [hcomp, toMvPolynomial_add, toMvPolynomial_const, toMvPolynomial_sum]
-  simp [toMvPolynomial_def ℓ]
+  simp [toMvPolynomial_eq_sum ℓ]
 
 /-- Precomposition with the identity is the identity. -/
 @[simp]
@@ -231,12 +226,15 @@ theorem toMvPolynomial_dvd_sub_compMvPolynomial (ℓ : (σ → R) →ᵃ[R] R) (
 
 end AffineMap
 
-/-- For a linear map, precomposition is the linear change of variables by its matrix. -/
-theorem LinearMap.compMvPolynomial_toAffineMap {R σ : Type*} [CommRing R] [Fintype σ]
-    [DecidableEq σ] (f : (σ → R) →ₗ[R] (σ → R)) :
-    f.toAffineMap.compMvPolynomial = linearSubst (LinearMap.toMatrix' f) := by
-  ext i
-  simp [AffineMap.toMvPolynomial_def, LinearMap.toMatrix'_apply]
+/-- Every affine map out of a finite-dimensional coordinate space `σ → R` is given coordinatewise
+by evaluation of polynomials. -/
+theorem AffineMap.exists_mvPolynomial_eval_eq {σ τ R : Type*} [CommRing R] [Finite σ]
+    (A : (σ → R) →ᵃ[R] (τ → R)) :
+    ∃ p : τ → MvPolynomial σ R, ∀ x, A x = fun i => MvPolynomial.eval x (p i) := by
+  classical
+  cases nonempty_fintype σ
+  exact ⟨fun i ↦ ((AffineMap.proj i : (τ → R) →ᵃ[R] R).comp A).toMvPolynomial,
+    fun x ↦ funext fun i ↦ by simp⟩
 
 namespace MvPolynomial
 
@@ -265,6 +263,20 @@ theorem affineEquiv_smul_def (e : (σ → R) ≃ᵃ[R] (σ → R)) (p : MvPolyno
     e • p = e.symm.toAffineMap.compMvPolynomial p :=
   rfl
 
+/-- An affine equivalence `e` sends `X i` to the polynomial of the `i`-th coordinate of
+`e.symm`. -/
+@[simp]
+theorem affineEquiv_smul_X (e : (σ → R) ≃ᵃ[R] (σ → R)) (i : σ) :
+    e • (X i : MvPolynomial σ R) =
+      ((AffineMap.proj i : (σ → R) →ᵃ[R] R).comp e.symm.toAffineMap).toMvPolynomial :=
+  AffineMap.compMvPolynomial_X _ i
+
+/-- An affine equivalence fixes the constant polynomials. -/
+@[simp]
+theorem affineEquiv_smul_C (e : (σ → R) ≃ᵃ[R] (σ → R)) (c : R) :
+    e • (C c : MvPolynomial σ R) = C c :=
+  (e.symm.toAffineMap.compMvPolynomial).commutes c
+
 /-- Evaluating `e • p` at `x` is evaluating `p` at `e.symm x`. -/
 @[simp]
 theorem eval_affineEquiv_smul (e : (σ → R) ≃ᵃ[R] (σ → R)) (p : MvPolynomial σ R) (x : σ → R) :
@@ -279,14 +291,16 @@ theorem eval_constVAdd_smul (t x : σ → R) (p : MvPolynomial σ R) :
     eval x (AffineEquiv.constVAdd R (σ → R) t • p) = eval (x - t) p := by
   simp [sub_eq_neg_add]
 
+-- Higher priority than the general `MvPolynomial.affineEquiv_smul_X`, whose right side `simp`
+-- does not reduce further for a translation.
 /-- A translation by `t` substitutes `X i - t i` for `X i`. -/
-@[simp]
+@[simp high]
 theorem constVAdd_smul_X (t : σ → R) (i : σ) :
     AffineEquiv.constVAdd R (σ → R) t • (X i : MvPolynomial σ R) = X i - C (t i) := by
   have : (AffineMap.proj i : (σ → R) →ᵃ[R] R).comp (AffineEquiv.constVAdd R (σ → R) (-t)) =
       AffineMap.proj i - AffineMap.const R (σ → R) (t i) := by
     ext x
     simp [sub_eq_neg_add]
-  simp [affineEquiv_smul_def, this]
+  simp [this]
 
 end MvPolynomial

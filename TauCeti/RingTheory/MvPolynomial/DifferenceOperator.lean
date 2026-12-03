@@ -25,12 +25,13 @@ Beuzart-Plessis, Liu, Zhang and Zhu; with the convention used there a translatio
 `f ↦ f (· - t)` (`MvPolynomial.eval_constVAdd_smul`).
 
 The operators mapping polynomials to polynomials form the subring
-`MvPolynomial.polynomialPreservingOperators σ K`. It contains every operator with polynomial
-coefficients, and the divided difference `(1 - s) / ℓ` of an affine reflection `s` with equation
-`ℓ` (`MvPolynomial.dividedDifference_mem_polynomialPreservingOperators`): the reflection fixes the
-zero set of `ℓ` pointwise, so `ℓ` divides `p - p ∘ s` for every polynomial `p`. In one variable
-with `s z = -z` and `ℓ z = z` this is the operator `f ↦ (f (z) - f (-z)) / z`, which sends `z` to
-`2` and constants to `0`, whereas division by `z` alone does not preserve polynomials.
+`MvPolynomial.polynomialPreservingOperators σ K`. It contains each operator `single e p` with a
+polynomial coefficient `p`, and the divided difference `(1 - s) / ℓ` of an affine reflection `s`
+with equation `ℓ` (`MvPolynomial.dividedDifference_mem_polynomialPreservingOperators`): the
+reflection fixes the zero set of `ℓ` pointwise, so `ℓ` divides `p - p ∘ s` for every polynomial
+`p`. In one variable with `s z = -z` and `ℓ z = z` this is the operator `f ↦ (f (z) - f (-z)) / z`,
+which sends `z` to `2` and constants to `0`, whereas division by `z` alone does not preserve
+polynomials.
 
 ## Main definitions
 
@@ -41,8 +42,8 @@ with `s z = -z` and `ℓ z = z` this is the operator `f ↦ (f (z) - f (-z)) / z
 
 ## Main results
 
-* `MvPolynomial.single_algebraMap_mem_polynomialPreservingOperators`: operators with polynomial
-  coefficients preserve polynomials.
+* `MvPolynomial.single_algebraMap_mem_polynomialPreservingOperators`: an operator `single e p`
+  with a polynomial coefficient `p` preserves polynomials.
 * `MvPolynomial.dividedDifference_mem_polynomialPreservingOperators`: the divided difference of an
   affine reflection preserves polynomials.
 
@@ -86,7 +87,8 @@ noncomputable def polynomialPreservingOperators :
 theorem mem_polynomialPreservingOperators
     {D : SkewMonoidAlgebra (FractionRing (MvPolynomial σ K)) ((σ → K) ≃ᵃ[K] (σ → K))} :
     D ∈ polynomialPreservingOperators σ K ↔ ∀ p : MvPolynomial σ K, ∃ q : MvPolynomial σ K,
-      toAddMonoidEnd D (algebraMap _ _ p) = algebraMap _ _ q := by
+      toAddMonoidEnd (FractionRing (MvPolynomial σ K)) D (algebraMap _ _ p) =
+        algebraMap _ _ q := by
   simp only [polynomialPreservingOperators, mem_preservingSubring, RingHom.mem_range,
     forall_exists_index, forall_apply_eq_imp_iff]
   exact forall_congr' fun p ↦ exists_congr fun q ↦ eq_comm
@@ -155,21 +157,21 @@ private theorem negLine_smul_X : negLine • (X () : MvPolynomial Unit ℚ) = -X
       -AffineMap.proj () := by
     ext x
     simp [negLine_symm_apply]
-  simp [affineEquiv_smul_def, h]
+  simp [h]
 
 private theorem algebraMap_X_ne_zero :
     algebraMap _ (FractionRing (MvPolynomial Unit ℚ)) (X () : MvPolynomial Unit ℚ) ≠ 0 :=
   (IsFractionRing.injective _ _).ne_iff' (map_zero _) |>.mpr (X_ne_zero ())
 
 /-- The divided difference `(f (z) - f (-z)) / z` sends `z` to `2`. -/
-example : toAddMonoidEnd (dividedDifference negLine
+example : toAddMonoidEnd (FractionRing (MvPolynomial Unit ℚ)) (dividedDifference negLine
     (algebraMap (MvPolynomial Unit ℚ) (FractionRing (MvPolynomial Unit ℚ)) (X ())))
     (algebraMap (MvPolynomial Unit ℚ) (FractionRing (MvPolynomial Unit ℚ)) (X ())) = 2 := by
   rw [toAddMonoidEnd_dividedDifference, affineEquiv_smul_algebraMap, negLine_smul_X, map_neg,
     sub_neg_eq_add, ← two_mul, mul_left_comm, inv_mul_cancel₀ algebraMap_X_ne_zero, mul_one]
 
 /-- The divided difference `(f (z) - f (-z)) / z` sends `1` to `0`. -/
-example : toAddMonoidEnd (dividedDifference negLine
+example : toAddMonoidEnd (FractionRing (MvPolynomial Unit ℚ)) (dividedDifference negLine
     (algebraMap (MvPolynomial Unit ℚ) (FractionRing (MvPolynomial Unit ℚ)) (X ()))) 1 = 0 := by
   simp
 
@@ -186,7 +188,7 @@ example : single 1 (algebraMap (MvPolynomial Unit ℚ) (FractionRing (MvPolynomi
   rw [mem_polynomialPreservingOperators]
   intro h
   obtain ⟨q, hq⟩ := h 1
-  rw [map_one, toAddMonoidEnd_single, one_smul, mul_one] at hq
+  rw [map_one, toAddMonoidEnd_single, one_smul, smul_eq_mul, mul_one] at hq
   have hXq : (X () * q : MvPolynomial Unit ℚ) = 1 := by
     refine IsFractionRing.injective (MvPolynomial Unit ℚ) (FractionRing (MvPolynomial Unit ℚ)) ?_
     rw [map_mul, ← hq, mul_inv_cancel₀ algebraMap_X_ne_zero, map_one]
