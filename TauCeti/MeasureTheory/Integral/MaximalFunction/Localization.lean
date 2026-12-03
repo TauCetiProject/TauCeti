@@ -24,7 +24,10 @@ the large balls about `z` are already controlled: a ball `B(z, ρ)` with `ρ ≥
 This is how the value of the maximal function at a single point of a ball is used in the
 Caffarelli–Peral and Byun–Wang approach to `W^{1,p}` estimates: on balls about points of `B(x, r)`
 of radius below `r` the function is compared with a better one, and the large balls are handled
-by the point `y`.
+by the point `y`. In that form, with `f` split as `(f - g) + g` for a function `g` with bounded
+averages on the small balls, every point of `B(x, r)` where `M(‖f‖ᵏ)` is large is a point where
+the maximal function of `1_s ‖f - g‖ᵏ` exceeds `t`
+(`TauCeti.setOf_lt_maximalFunction_inter_ball_subset`).
 
 Two further facts of the same argument are recorded here. A bound `M(‖1_s f‖ᵏ)(y) ≤ t` at a point
 `y` of a ball inside `s` bounds the average of `‖f‖ᵏ` over the ball by `2ⁿ t`
@@ -128,5 +131,53 @@ theorem measure_lt_maximalFunction_indicator_ball_le (μ : Measure E) [μ.IsAddH
           show (8 : ℝ≥0∞) ^ finrank ℝ E = 4 ^ finrank ℝ E * 2 ^ finrank ℝ E by
             rw [← mul_pow]; norm_num]
         ring
+
+/-- **Comparison with a better function on small balls.** Let `y` and `z` lie in the ball
+`B(x, r)` of a real normed space of dimension `n`, let `B(x, 2r) ⊆ s`, let `k ≥ 1`, and let
+`M(‖f‖ᵏ)(y) ≤ t`. If `‖g‖ᵏ`, with `g` almost everywhere strongly measurable on `s`, has integral
+at most `c` times the measure over every ball `B(z, ρ)` with `ρ < r`, and
+`M(‖f‖ᵏ)(z) > 4ⁿ t + 2^(k - 1) (t + c)`, then the maximal function of `1_s ‖f - g‖ᵏ` exceeds `t`
+at `z`. Splitting `f = (f - g) + g` handles the small balls about `z`, and the point `y` the large
+ones (`TauCeti.maximalFunction_le_of_forall_setLIntegral_ball_le`). -/
+theorem setOf_lt_maximalFunction_inter_ball_subset (μ : Measure E) [μ.IsAddHaarMeasure]
+    {G : Type*} [NormedAddCommGroup G] {f g : E → G} {s : Set E} {x y : E} {r k : ℝ}
+    {t c : ℝ≥0∞} (hk : 1 ≤ k) (hs : ball x (2 * r) ⊆ s) (hg : AEStronglyMeasurable g (μ.restrict s))
+    (hy : y ∈ ball x r) (hf : maximalFunction μ (fun w => ‖f w‖ₑ ^ k) y ≤ t)
+    (hsmall : ∀ z ∈ ball x r, ∀ ρ, 0 < ρ → ρ < r →
+      ∫⁻ w in ball z ρ, ‖g w‖ₑ ^ k ∂μ ≤ μ (ball z ρ) * c) :
+    {z | 4 ^ finrank ℝ E * t + 2 ^ (k - 1) * (t + c) <
+        maximalFunction μ (fun w => ‖f w‖ₑ ^ k) z} ∩ ball x r ⊆
+      {z | t < maximalFunction μ (s.indicator fun w => ‖f w - g w‖ₑ ^ k) z} := by
+  rintro z ⟨hzN, hz⟩
+  by_contra hle
+  simp only [Set.mem_ofPred_eq, not_lt] at hle hzN
+  refine hzN.not_ge (maximalFunction_le_of_forall_setLIntegral_ball_le μ hy hz hf
+    fun ρ hρ hρr => ?_)
+  have hsub : ball z ρ ⊆ s := (ball_subset_ball' (by linarith [mem_ball.1 hz])).trans hs
+  -- Pointwise, `‖f‖ᵏ ≤ 2^(k - 1) (1_s ‖f - g‖ᵏ + ‖g‖ᵏ)` on `B(z, ρ)`.
+  have hpt : ∀ w ∈ ball z ρ, ‖‖f w‖ₑ ^ k‖ₑ ≤
+      2 ^ (k - 1) * (s.indicator (fun w => ‖f w - g w‖ₑ ^ k) w + ‖g w‖ₑ ^ k) := by
+    intro w hw
+    rw [eNorm_eq_self, Set.indicator_of_mem (hsub hw)]
+    refine (ENNReal.rpow_le_rpow ?_ (zero_le_one.trans hk)).trans
+      (ENNReal.rpow_add_le_mul_rpow_add_rpow _ _ hk)
+    simpa using eNorm_add_le (f w - g w) (g w)
+  have hgm : AEMeasurable (fun w => ‖g w‖ₑ ^ k) (μ.restrict (ball z ρ)) :=
+    (hg.eNorm.pow_const k).mono_measure (Measure.restrict_mono hsub le_rfl)
+  calc ∫⁻ w in ball z ρ, ‖‖f w‖ₑ ^ k‖ₑ ∂μ
+      ≤ ∫⁻ w in ball z ρ,
+          2 ^ (k - 1) * (s.indicator (fun w => ‖f w - g w‖ₑ ^ k) w + ‖g w‖ₑ ^ k) ∂μ :=
+        setLIntegral_mono' measurableSet_ball hpt
+    _ = 2 ^ (k - 1) * (∫⁻ w in ball z ρ, s.indicator (fun w => ‖f w - g w‖ₑ ^ k) w ∂μ +
+          ∫⁻ w in ball z ρ, ‖g w‖ₑ ^ k ∂μ) := by
+        rw [lintegral_const_mul' _ _ (by simp), lintegral_add_right' _ hgm]
+    _ ≤ 2 ^ (k - 1) * (μ (ball z ρ) * t + μ (ball z ρ) * c) := by
+        gcongr
+        · simpa only [eNorm_eq_self] using
+            (setLIntegral_ball_le_measure_mul_maximalFunction (μ := μ)
+              (f := s.indicator fun w => ‖f w - g w‖ₑ ^ k) measure_ball_lt_top.ne).trans
+              (by gcongr)
+        · exact hsmall z hz ρ hρ hρr
+    _ = μ (ball z ρ) * (2 ^ (k - 1) * (t + c)) := by ring
 
 end TauCeti
