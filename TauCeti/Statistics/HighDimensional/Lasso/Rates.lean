@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Statistics.HighDimensional.Lasso.Basic
+public import TauCeti.Statistics.HighDimensional.SparseRecovery.RestrictedEigenvalue
 import TauCeti.Analysis.Matrix.EuclideanLin
 
 /-!
@@ -20,16 +21,13 @@ rate for the lasso is a bound for the probability of this event combined with th
 
 The rates compare `‖Δ_S‖₁` with the prediction error `‖XΔ‖² / n` through a design constant on the
 cone `C_L(S) = {δ | ‖δ_{Sᶜ}‖₁ ≤ L ‖δ_S‖₁}`, where `‖δ_S‖₁` is the restricted `ℓ¹` norm
-`EuclideanSpace.restrictedL1Norm δ S`.
+`EuclideanSpace.restrictedL1Norm δ S`: the compatibility constant `Matrix.compatibilityConstant`
+or the restricted eigenvalue condition `Matrix.HasRestrictedEigenvalue`, both defined in
+`TauCeti.Statistics.HighDimensional.SparseRecovery.RestrictedEigenvalue`.
 
 ## Main definitions
 
 * `TauCeti.LassoNoiseEvent X ε λ`: the noise event `∀ j, 2 |(Xᵀε)ⱼ| / n ≤ λ`.
-* `Matrix.compatibilityConstant X S L`: the compatibility constant `φ(S, L)`, the infimum of
-  `|S| ‖Xδ‖² / (n ‖δ_S‖₁²)` over the nonzero `δ ∈ C_L(S)` (van de Geer, Def 2.1, where it is
-  `φ̂²(L, S)`). It is `0` for `S = ∅` (`Matrix.compatibilityConstant_empty`).
-* `Matrix.HasRestrictedEigenvalue X S L κ`: the restricted eigenvalue condition
-  `κ ‖δ‖² ≤ ‖Xδ‖² / n` for every `δ ∈ C_L(S)` (Wainwright, Def 7.12).
 
 ## Main results
 
@@ -42,16 +40,12 @@ cone `C_L(S) = {δ | ‖δ_{Sᶜ}‖₁ ≤ L ‖δ_S‖₁}`, where `‖δ_S‖
 * `TauCeti.lasso_cone`: if `β` vanishes off `S`, then on the noise event
   `‖XΔ‖² / n + (λ/2) ‖Δ_{Sᶜ}‖₁ ≤ (3λ/2) ‖Δ_S‖₁`; for `λ > 0` this places `Δ` in the cone
   `C_3(S)` (`TauCeti.lasso_restrictedL1Norm_compl_le`).
-* `Matrix.compatibilityConstant_mul_sq_le`, `Matrix.le_compatibilityConstant_iff`: the
-  compatibility constant is the largest `c` with `c ‖δ_S‖₁² ≤ |S| ‖Xδ‖² / n` on `C_L(S)`.
 * `TauCeti.lasso_compatibility`: if `β` vanishes off `S`, `φ = φ(S, 3) > 0` and `λ > 0`, then on
   the noise event `‖XΔ‖² / n ≤ 9 λ² |S| / (4φ)` and `‖Δ‖₁ ≤ 2 λ |S| / φ` (van de Geer, Thm 2.1,
   with her `λ_ε = λ / 2`, and the `ℓ¹` bound by the argument of her Thm 2.2).
 * `TauCeti.lasso_restrictedEigenvalue`: under the restricted eigenvalue condition on `C_3(S)`
   with `κ > 0`, on the noise event `‖Δ‖ ≤ 3 λ √|S| / (2κ)` (Wainwright, Thm 7.13(a), by the same
   argument; the printed constant is `3 √s λ / κ`).
-* `Matrix.HasRestrictedEigenvalue.le_compatibilityConstant`: for nonempty `S` and `L ≥ 0`, the
-  restricted eigenvalue constant is at most `φ(S, L)`, since `‖δ_S‖₁² ≤ |S| ‖δ‖²`.
 
 None of the rates assumes `n ≥ 1`, and no sign of `λ` beyond the stated one: the noise event
 forces `λ ≥ 0` as soon as there is a coordinate (`TauCeti.LassoNoiseEvent.nonneg`).
@@ -192,134 +186,7 @@ theorem lasso_restrictedL1Norm_compl_le (hlam : 0 < lam) (hβ : ∀ j ∉ S, β 
   refine le_of_mul_le_mul_left ?_ (half_pos hlam)
   linarith
 
-end TauCeti
-
-/-! ### Design constants on the cone -/
-
-namespace Matrix
-
-variable {n : ℕ} {ι : Type*} [Fintype ι] [DecidableEq ι]
-
-/-- The compatibility constant `φ(S, L)` of the design `X`: the infimum of
-`|S| ‖Xδ‖² / (n ‖δ_S‖₁²)` over the nonzero `δ` in the cone `‖δ_{Sᶜ}‖₁ ≤ L ‖δ_S‖₁`. If there is
-no such `δ`, as for `S = ∅`, it is `0`. -/
-def compatibilityConstant (X : Matrix (Fin n) ι ℝ) (S : Finset ι) (L : ℝ) : ℝ :=
-  ⨅ δ : {δ : EuclideanSpace ℝ ι // δ ≠ 0 ∧ δ.restrictedL1Norm Sᶜ ≤ L * δ.restrictedL1Norm S},
-    #S * ‖toEuclideanLin X δ‖ ^ 2 / (n * (δ : EuclideanSpace ℝ ι).restrictedL1Norm S ^ 2)
-
-/-- The compatibility constant is the infimum of `|S| ‖Xδ‖² / (n ‖δ_S‖₁²)` over the nonzero `δ`
-of the cone `C_L(S)`. -/
-theorem compatibilityConstant_def (X : Matrix (Fin n) ι ℝ) (S : Finset ι) (L : ℝ) :
-    X.compatibilityConstant S L =
-      ⨅ δ : {δ : EuclideanSpace ℝ ι // δ ≠ 0 ∧
-          δ.restrictedL1Norm Sᶜ ≤ L * δ.restrictedL1Norm S},
-        #S * ‖toEuclideanLin X δ‖ ^ 2 / (n * (δ : EuclideanSpace ℝ ι).restrictedL1Norm S ^ 2) :=
-  (rfl)
-
-/-- The compatibility constant is nonnegative. -/
-theorem compatibilityConstant_nonneg (X : Matrix (Fin n) ι ℝ) (S : Finset ι) (L : ℝ) :
-    0 ≤ X.compatibilityConstant S L :=
-  Real.iInf_nonneg fun _ ↦ by positivity
-
-/-- The compatibility constant on the empty set is `0`: the cone `C_L(∅)` is `{0}`. -/
-@[simp]
-theorem compatibilityConstant_empty (X : Matrix (Fin n) ι ℝ) (L : ℝ) :
-    X.compatibilityConstant ∅ L = 0 := by
-  have : IsEmpty {δ : EuclideanSpace ℝ ι // δ ≠ 0 ∧
-      δ.restrictedL1Norm ∅ᶜ ≤ L * δ.restrictedL1Norm ∅} :=
-    ⟨fun δ ↦ (restrictedL1Norm_pos_of_compl_le δ.property.1 δ.property.2).ne'
-      (restrictedL1Norm_empty _)⟩
-  exact Real.iInf_of_isEmpty _
-
-/-- If the compatibility constant is positive, then `S` is nonempty. -/
-theorem nonempty_of_compatibilityConstant_pos {X : Matrix (Fin n) ι ℝ} {S : Finset ι} {L : ℝ}
-    (h : 0 < X.compatibilityConstant S L) : S.Nonempty :=
-  ne_empty_iff_nonempty.1 fun hS ↦ by simp [hS] at h
-
-/-- **The compatibility inequality.** Every `δ` in the cone `‖δ_{Sᶜ}‖₁ ≤ L ‖δ_S‖₁` satisfies
-`φ(S, L) ‖δ_S‖₁² ≤ |S| ‖Xδ‖² / n`. -/
-theorem compatibilityConstant_mul_sq_le (X : Matrix (Fin n) ι ℝ) {S : Finset ι} {L : ℝ}
-    {δ : EuclideanSpace ℝ ι} (hδ : δ.restrictedL1Norm Sᶜ ≤ L * δ.restrictedL1Norm S) :
-    X.compatibilityConstant S L * δ.restrictedL1Norm S ^ 2 ≤
-      #S * ‖toEuclideanLin X δ‖ ^ 2 / n := by
-  rcases eq_or_ne δ 0 with rfl | hδ0
-  · simp
-  have ha := restrictedL1Norm_pos_of_compl_le hδ0 hδ
-  have hle : X.compatibilityConstant S L ≤
-      #S * ‖toEuclideanLin X δ‖ ^ 2 / (n * δ.restrictedL1Norm S ^ 2) :=
-    ciInf_le ⟨0, by rintro _ ⟨_, rfl⟩; positivity⟩
-      (⟨δ, hδ0, hδ⟩ : {δ : EuclideanSpace ℝ ι // δ ≠ 0 ∧
-        δ.restrictedL1Norm Sᶜ ≤ L * δ.restrictedL1Norm S})
-  calc X.compatibilityConstant S L * δ.restrictedL1Norm S ^ 2
-      ≤ #S * ‖toEuclideanLin X δ‖ ^ 2 / (n * δ.restrictedL1Norm S ^ 2) *
-          δ.restrictedL1Norm S ^ 2 := by gcongr
-    _ = #S * ‖toEuclideanLin X δ‖ ^ 2 / n := by
-        rw [← div_div, div_mul_cancel₀ _ (by positivity)]
-
-/-- For nonempty `S` and `L ≥ 0`, `c ≤ φ(S, L)` iff `c ‖δ_S‖₁² ≤ |S| ‖Xδ‖² / n` for every `δ` in
-the cone `‖δ_{Sᶜ}‖₁ ≤ L ‖δ_S‖₁`. -/
-theorem le_compatibilityConstant_iff (X : Matrix (Fin n) ι ℝ) {S : Finset ι} (hS : S.Nonempty)
-    {L : ℝ} (hL : 0 ≤ L) {c : ℝ} :
-    c ≤ X.compatibilityConstant S L ↔ ∀ δ : EuclideanSpace ℝ ι,
-      δ.restrictedL1Norm Sᶜ ≤ L * δ.restrictedL1Norm S →
-        c * δ.restrictedL1Norm S ^ 2 ≤ #S * ‖toEuclideanLin X δ‖ ^ 2 / n := by
-  refine ⟨fun hc δ hδ ↦ (mul_le_mul_of_nonneg_right hc (sq_nonneg _)).trans
-    (X.compatibilityConstant_mul_sq_le hδ), fun H ↦ ?_⟩
-  obtain ⟨j, hj⟩ := hS
-  -- The unit vector `e_j` with `j ∈ S` lies in the cone, so the infimum is over a nonempty set.
-  have hcompl : (EuclideanSpace.single j (1 : ℝ)).restrictedL1Norm Sᶜ = 0 :=
-    restrictedL1Norm_eq_zero_iff.2 fun k hk ↦ by
-      simp [ne_of_mem_of_not_mem hj (mem_compl.1 hk) |>.symm]
-  have : Nonempty {δ : EuclideanSpace ℝ ι // δ ≠ 0 ∧
-      δ.restrictedL1Norm Sᶜ ≤ L * δ.restrictedL1Norm S} :=
-    ⟨⟨EuclideanSpace.single j 1, by simp, by
-      rw [hcompl]
-      exact mul_nonneg hL (restrictedL1Norm_nonneg _ _)⟩⟩
-  refine le_ciInf fun δ ↦ ?_
-  have ha := restrictedL1Norm_pos_of_compl_le δ.property.1 δ.property.2
-  rw [← div_div, le_div_iff₀ (by positivity)]
-  exact H δ δ.property.2
-
-/-- The restricted eigenvalue condition with constant `κ` on the cone `C_L(S)`:
-`κ ‖δ‖² ≤ ‖Xδ‖² / n` for every `δ` with `‖δ_{Sᶜ}‖₁ ≤ L ‖δ_S‖₁`. -/
-def HasRestrictedEigenvalue (X : Matrix (Fin n) ι ℝ) (S : Finset ι) (L κ : ℝ) : Prop :=
-  ∀ δ : EuclideanSpace ℝ ι, δ.restrictedL1Norm Sᶜ ≤ L * δ.restrictedL1Norm S →
-    κ * ‖δ‖ ^ 2 ≤ ‖toEuclideanLin X δ‖ ^ 2 / n
-
-/-- The restricted eigenvalue condition says that `κ ‖δ‖² ≤ ‖Xδ‖² / n` on the cone `C_L(S)`. -/
-theorem hasRestrictedEigenvalue_def (X : Matrix (Fin n) ι ℝ) (S : Finset ι) (L κ : ℝ) :
-    X.HasRestrictedEigenvalue S L κ ↔ ∀ δ : EuclideanSpace ℝ ι,
-      δ.restrictedL1Norm Sᶜ ≤ L * δ.restrictedL1Norm S →
-        κ * ‖δ‖ ^ 2 ≤ ‖toEuclideanLin X δ‖ ^ 2 / n :=
-  Iff.rfl
-
-/-- For nonempty `S` and `L ≥ 0`, the restricted eigenvalue constant is at most the compatibility
-constant: `κ ≤ φ(S, L)`, since `‖δ_S‖₁² ≤ |S| ‖δ‖²`. -/
-theorem HasRestrictedEigenvalue.le_compatibilityConstant {X : Matrix (Fin n) ι ℝ}
-    {S : Finset ι} {L κ : ℝ} (h : X.HasRestrictedEigenvalue S L κ) (hS : S.Nonempty)
-    (hL : 0 ≤ L) : κ ≤ X.compatibilityConstant S L := by
-  rcases lt_or_ge κ 0 with hκ | hκ
-  · exact hκ.le.trans (X.compatibilityConstant_nonneg S L)
-  refine (X.le_compatibilityConstant_iff hS hL).2 fun δ hδ ↦ ?_
-  have h2 : δ.restrictedL1Norm S ^ 2 ≤ #S * ‖δ‖ ^ 2 := by
-    calc δ.restrictedL1Norm S ^ 2 ≤ (√(#S : ℝ) * ‖δ‖) ^ 2 :=
-          pow_le_pow_left₀ (restrictedL1Norm_nonneg _ _)
-            (δ.restrictedL1Norm_le_sqrt_card_mul_norm S) 2
-      _ = #S * ‖δ‖ ^ 2 := by rw [mul_pow, Real.sq_sqrt (Nat.cast_nonneg _)]
-  calc κ * δ.restrictedL1Norm S ^ 2 ≤ κ * (#S * ‖δ‖ ^ 2) := mul_le_mul_of_nonneg_left h2 hκ
-    _ = #S * (κ * ‖δ‖ ^ 2) := by ring
-    _ ≤ #S * (‖toEuclideanLin X δ‖ ^ 2 / n) := by gcongr; exact h δ hδ
-    _ = #S * ‖toEuclideanLin X δ‖ ^ 2 / n := (mul_div_assoc _ _ _).symm
-
-end Matrix
-
 /-! ### Rates under design conditions -/
-
-namespace TauCeti
-
-variable {n : ℕ} {ι : Type*} [Fintype ι] [DecidableEq ι]
-  {X : Matrix (Fin n) ι ℝ} {ε : EuclideanSpace ℝ (Fin n)} {lam : ℝ}
-  {β βh : EuclideanSpace ℝ ι} {S : Finset ι}
 
 /-- **Lasso rates under compatibility.** If `β` vanishes off `S`, `φ = φ(S, 3) > 0` and `λ > 0`,
 then on the noise event every lasso solution `β̂` for `y = Xβ + ε` satisfies the prediction bound
@@ -371,7 +238,7 @@ theorem lasso_restrictedEigenvalue {κ : ℝ} (hκ : 0 < κ) (hRE : X.HasRestric
     (h : IsLassoSolution X (Matrix.toEuclideanLin X β + ε) lam βh) :
     ‖βh - β‖ ≤ 3 * lam * √(#S : ℝ) / (2 * κ) := by
   have hc := lasso_cone hβ hε h
-  have h1 := hRE _ (lasso_restrictedL1Norm_compl_le hlam hβ hε h)
+  have h1 := hRE.mul_norm_sq_le (lasso_restrictedL1Norm_compl_le hlam hβ hε h)
   have h2 := (βh - β).restrictedL1Norm_le_sqrt_card_mul_norm S
   have hb : 0 ≤ (βh - β).restrictedL1Norm Sᶜ := restrictedL1Norm_nonneg _ _
   -- `κ ‖Δ‖² ≤ ‖XΔ‖² / n ≤ (3λ/2) ‖Δ_S‖₁ ≤ (3λ/2) √|S| ‖Δ‖`.
