@@ -37,9 +37,9 @@ or connectivity hypothesis:
 * the universal property: a map `g : X → M` to a monoid with `g x₀ = 1` extends uniquely to a
   monoid homomorphism `J X →* M`, which is continuous when `g` is continuous and `M` is a
   topological monoid (`TauCeti.JamesReducedProduct.lift`);
-* the characterization of continuous maps, open sets and closed sets out of `J X` and out of its
-  products `J X × K` with locally compact spaces, its compact generation, and the continuity of
-  the letters (for compactly generated `X`);
+* the characterization of continuous maps, open sets and closed sets out of `J X`, and of
+  continuous maps out of its products `J X × K` with locally compact spaces, its compact
+  generation, and the continuity of the letters (for compactly generated `X`);
 * the continuity of the multiplication on compactly generated spaces: the product of two
   continuous maps `Z → J X` from a compactly generated space is continuous, so the multiplication
   `k(J X × J X) → J X` on the compactly generated product is continuous and `J X` is a monoid in
