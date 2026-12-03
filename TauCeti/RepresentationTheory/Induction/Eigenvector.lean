@@ -10,6 +10,7 @@ public import Mathlib.RepresentationTheory.Basic
 public import TauCeti.RepresentationTheory.Induction.ClassFunction
 
 import Mathlib.GroupTheory.OrderOfElement
+import TauCeti.RepresentationTheory.Subrepresentation
 
 /-!
 # Extracting subgroup eigenvectors from induced class-function sums
@@ -93,6 +94,56 @@ theorem exists_mem_span_ne_zero_and_apply_eq_smul_of_natCard_nsmul_sum_indClassF
     apply_sum_subgroup_inv_smul ρ S ψ x v⟩
   exact Submodule.sum_mem _ fun s _ ↦ Submodule.smul_mem _ _ (Submodule.subset_span ⟨s * x, rfl⟩)
 
+/-- If `π.ker` fixes `v`, then elements of `K` with the same image under `π : K →* G` act
+identically on the `K`-cyclic span of `v`. -/
+theorem apply_eq_of_mem_span_range_apply {A K G V : Type*} [Semiring A] [Group K] [Group G]
+    [AddCommMonoid V] [Module A V] (ρ : Representation A K V) (π : K →* G)
+    {v : V} (hker : ∀ k ∈ π.ker, ρ k v = v) {k₁ k₂ : K} (h : π k₁ = π k₂)
+    {x : V} (hx : x ∈ Submodule.span A (Set.range fun k : K ↦ ρ k v)) :
+    ρ k₁ x = ρ k₂ x := by
+  induction hx using Submodule.span_induction with
+  | mem _ hmem =>
+    obtain ⟨k, rfl⟩ := hmem
+    have hmem_ker : (k₂ * k)⁻¹ * (k₁ * k) ∈ π.ker := by simp [MonoidHom.mem_ker, h]
+    calc ρ k₁ (ρ k v) = ρ (k₂ * k) (ρ ((k₂ * k)⁻¹ * (k₁ * k)) v) := by
+          rw [← mul_apply_eq_comp, ← map_mul, ← mul_apply_eq_comp, ← map_mul, mul_inv_cancel_left]
+      _ = ρ k₂ (ρ k v) := by rw [hker _ hmem_ker, map_mul, mul_apply_eq_comp]
+  | zero => simp
+  | add _ _ _ _ ih₁ ih₂ => simp [ih₁, ih₂]
+  | smul _ _ _ ih => simp [ih]
+
+/-- Given `π : K →* G` with a section `s` whose kernel fixes `v`, `ρ` restricted to the
+`K`-cyclic span of `v` descends to a `G`-representation acting by `ρ (s g)`. -/
+def descendSpanRange {A K G V : Type*} [CommSemiring A] [Group K] [Group G]
+    [AddCommMonoid V] [Module A V] (ρ : Representation A K V) (π : K →* G)
+    {s : G → K} (h_sec : ∀ g : G, π (s g) = g) {v : V} (hker : ∀ k ∈ π.ker, ρ k v = v) :
+    Representation A G (Submodule.span A (Set.range fun k : K ↦ ρ k v)) where
+  toFun g := (ρ (s g)).restrict fun _ hx ↦ ρ.apply_mem_span_range_apply v (s g) hx
+  map_one' := LinearMap.ext fun ⟨x, hx⟩ ↦ Subtype.ext <| by
+    have h : π (s 1) = π 1 := by simp [h_sec]
+    simpa using ρ.apply_eq_of_mem_span_range_apply π hker h hx
+  map_mul' g₁ g₂ := LinearMap.ext fun ⟨x, hx⟩ ↦ Subtype.ext <| by
+    have h : π (s (g₁ * g₂)) = π (s g₁ * s g₂) := by simp [h_sec]
+    simpa [← map_mul] using
+      (ρ.apply_eq_of_mem_span_range_apply π hker h hx).trans (by rw [map_mul, mul_apply_eq_comp])
+
+/-- The descended representation on the `K`-cyclic span of `v` acts by `ρ (s g)`. -/
+@[simp]
+theorem coe_descendSpanRange_apply {A K G V : Type*} [CommSemiring A] [Group K] [Group G]
+    [AddCommMonoid V] [Module A V] (ρ : Representation A K V) (π : K →* G)
+    {s : G → K} (h_sec : ∀ g : G, π (s g) = g) {v : V} (hker : ∀ k ∈ π.ker, ρ k v = v)
+    (g : G) (x : Submodule.span A (Set.range fun k : K ↦ ρ k v)) :
+    (ρ.descendSpanRange π h_sec hker g x : V) = ρ (s g) x :=
+  (rfl)
+
+/-- On the `K`-cyclic span of `v`, the descended representation at `π k` agrees with `ρ k`. -/
+theorem coe_descendSpanRange_map_apply {A K G V : Type*} [CommSemiring A] [Group K] [Group G]
+    [AddCommMonoid V] [Module A V] (ρ : Representation A K V) (π : K →* G)
+    {s : G → K} (h_sec : ∀ g : G, π (s g) = g) {v : V} (hker : ∀ k ∈ π.ker, ρ k v = v)
+    (k : K) (x : Submodule.span A (Set.range fun k : K ↦ ρ k v)) :
+    (ρ.descendSpanRange π h_sec hker (π k) x : V) = ρ k x :=
+  ρ.apply_eq_of_mem_span_range_apply π hker (h_sec (π k)) x.property
+
 /-- Lifting eigenvector extraction along a homomorphism `π : K →* G` with a section `s`: if
 `π.ker` fixes `v` and `Nat.card S • ∑ g, S.indClassFun (ψ⁻¹) g • ρ (s g) v ≠ 0`, then the
 `K`-cyclic span of `v` contains a nonzero eigenvector on `S.comap π` of character `ψ ∘ π`. -/
@@ -104,38 +155,14 @@ theorem exists_mem_span_ne_zero_and_apply_comap_eq_smul_of_natCard_nsmul_sum_ind
     (hv : Nat.card S • ∑ g : G, S.indClassFun (fun h ↦ (ψ h⁻¹ : A)) g • ρ (s g) v ≠ 0) :
     ∃ y ∈ Submodule.span A (Set.range fun k : K ↦ ρ k v),
       y ≠ 0 ∧ ∀ (k : K) (hk : π k ∈ S), ρ k y = (ψ ⟨π k, hk⟩ : A) • y := by
-  let W : Submodule A V := Submodule.span A (Set.range fun k : K ↦ ρ k v)
-  have h_eq (k₁ k₂ : K) (h : π k₁ = π k₂) : ρ k₁ v = ρ k₂ v := by
-    calc ρ k₁ v = ρ (k₂ * (k₂⁻¹ * k₁)) v := by simp
-      _ = ρ k₂ (ρ (k₂⁻¹ * k₁) v) := by rw [map_mul, mul_apply_eq_comp]
-      _ = ρ k₂ v := by rw [hker _ (by simp [MonoidHom.mem_ker, h])]
-  have h_eq_W (k₁ k₂ : K) (h : π k₁ = π k₂) (x : V) (hx : x ∈ W) : ρ k₁ x = ρ k₂ x := by
-    induction hx using Submodule.span_induction with
-    | mem _ hmem =>
-      obtain ⟨k, rfl⟩ := hmem
-      simpa only [← mul_apply_eq_comp, ← map_mul] using h_eq (k₁ * k) (k₂ * k) (by simp [h])
-    | zero => simp | add _ _ _ _ ih₁ ih₂ => simp [ih₁, ih₂] | smul _ _ _ ih => simp [ih]
-  have hW_inv : ∀ (k : K) (x : V), x ∈ W → ρ k x ∈ W := fun k x hx ↦ by
-    induction hx using Submodule.span_induction with
-    | mem _ hmem =>
-      obtain ⟨k', rfl⟩ := hmem
-      rw [← mul_apply_eq_comp, ← map_mul]; exact Submodule.subset_span ⟨k * k', rfl⟩
-    | zero => simp | add _ _ _ _ h₁ h₂ => rw [map_add]; exact W.add_mem h₁ h₂
-    | smul _ _ _ h => rw [map_smul]; exact W.smul_mem _ h
-  let ρ' : Representation A G W :=
-    { toFun g := (ρ (s g)).restrict (hW_inv (s g))
-      map_one' := LinearMap.ext fun ⟨x, hx⟩ ↦ Subtype.ext <| by
-        simpa using h_eq_W (s 1) 1 (by simp [h_sec]) x hx
-      map_mul' g₁ g₂ := LinearMap.ext fun ⟨x, hx⟩ ↦ Subtype.ext <| by
-        simpa [← map_mul] using (h_eq_W (s (g₁ * g₂)) (s g₁ * s g₂) (by simp [h_sec]) x hx).trans
-          (by rw [map_mul, mul_apply_eq_comp]) }
-  have hv' : Nat.card S • ∑ g : G,
-      S.indClassFun (fun h ↦ (ψ h⁻¹ : A)) g • ρ' g ⟨v, Submodule.subset_span ⟨1, by simp⟩⟩ ≠ 0 :=
+  let ρ' := ρ.descendSpanRange π h_sec hker
+  have hv' : Nat.card S • ∑ g : G, S.indClassFun (fun h ↦ (ψ h⁻¹ : A)) g •
+      ρ' g ⟨v, Submodule.subset_span ⟨1, by simp⟩⟩ ≠ 0 :=
     fun h0 ↦ hv (by simpa [ρ'] using congrArg Subtype.val h0)
   obtain ⟨y, -, hy_ne, hy_eig⟩ :=
     exists_mem_span_ne_zero_and_apply_eq_smul_of_natCard_nsmul_sum_indClassFun_ne_zero ρ' S ψ hv'
   refine ⟨y.val, y.property, fun h0 ↦ hy_ne (Subtype.ext h0), fun k hk ↦ ?_⟩
-  rw [h_eq_W k (s (π k)) (h_sec (π k)).symm y.val y.property]
+  rw [← ρ.coe_descendSpanRange_map_apply π h_sec hker k y]
   exact congrArg Subtype.val (hy_eig ⟨π k, hk⟩)
 
 /-- Complex conjugate-weighted form of
@@ -172,7 +199,9 @@ theorem exists_mem_span_ne_zero_and_apply_eq_smul_of_sum_star_indClassFun_ne_zer
   let ⟨y, hm, hne, heig⟩ :=
     exists_mem_span_ne_zero_and_apply_comap_eq_smul_of_sum_star_indClassFun_ne_zero
       ρ (MonoidHom.id G) (fun _ ↦ rfl) S ψ
-      (fun k hk ↦ by have hk1 : k = 1 := MonoidHom.mem_ker.mp hk; rw [hk1, map_one]; rfl) hv
+      (fun k hk ↦ by
+        have hk1 : k = 1 := MonoidHom.mem_ker.mp hk
+        rw [hk1, map_one, one_apply_eq_self]) hv
   ⟨y, hm, hne, fun h ↦ heig h.val h.property⟩
 
 end Representation
