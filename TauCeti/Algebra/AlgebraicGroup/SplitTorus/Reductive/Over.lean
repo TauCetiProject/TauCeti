@@ -7,16 +7,16 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.Over
-public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Smooth
 public import TauCeti.Algebra.AlgebraicGroup.Torus.Reductive
+public import TauCeti.AlgebraicGeometry.GroupScheme.Diagonalizable.Smooth
 
 /-!
 # A split torus is reductive over a ring
 
 The split torus `𝔾_m^n` is a reductive affine group scheme over every commutative base ring
 (`TauCeti.SplitTorus.reductiveCommHopfAlgPropertyOver_coordinateRing`): it is smooth over the
-base (`TauCeti.SplitTorus.smooth`), and its geometric fibers are split tori over fields
-(`TauCeti.DiagonalizableGroup.baseChangeCoordinateRingIso`), which are reductive
+base (`TauCeti.GroupScheme.algebraSmooth_monoidAlgebra`), and its geometric fibers are split tori
+over fields (`TauCeti.DiagonalizableGroup.baseChangeCoordinateRingIso`), which are reductive
 (`TauCeti.splitTorusCommHopfAlgProperty.reductive`).
 
 ## References
@@ -37,7 +37,9 @@ theorem reductiveCommHopfAlgPropertyOver_coordinateRing (R : Type u) [CommRing R
     reductiveCommHopfAlgPropertyOver R
       (DiagonalizableGroup.coordinateRing R (characterGroup (ULift.{u} (Fin n)))) := by
   rw [reductiveCommHopfAlgPropertyOver_iff]
-  refine ⟨smooth R (ULift.{u} (Fin n)), fun k _ _ _ => ?_⟩
+  have : AddGroup.FG (ULift.{u} (Fin n) →₀ ℤ) := Module.Finite.iff_addGroup_fg.mp inferInstance
+  refine ⟨GroupScheme.algebraSmooth_monoidAlgebra (ULift.{u} (Fin n) →₀ ℤ) R,
+    fun k _ _ _ => ?_⟩
   have hsplit : splitTorusCommHopfAlgProperty k
       (DiagonalizableGroup.coordinateRing k (characterGroup (ULift.{u} (Fin n)))) :=
     (splitTorusCommHopfAlgProperty_iff k _).2 ⟨n, ⟨Iso.refl _⟩⟩

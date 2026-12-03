@@ -43,7 +43,9 @@ noncomputable def splitTorus (n : ℕ) :
     SmoothModel O K
       (DiagonalizableGroup.coordinateRing K (SplitTorus.characterGroup (ULift.{u} (Fin n)))) where
   coord := DiagonalizableGroup.coordinateRing O (SplitTorus.characterGroup (ULift.{u} (Fin n)))
-  smooth := SplitTorus.smooth O (ULift.{u} (Fin n))
+  smooth :=
+    have : AddGroup.FG (ULift.{u} (Fin n) →₀ ℤ) := Module.Finite.iff_addGroup_fg.mp inferInstance
+    GroupScheme.algebraSmooth_monoidAlgebra (ULift.{u} (Fin n) →₀ ℤ) O
   genericFiberIso := DiagonalizableGroup.baseChangeCoordinateRingIso O K _
 
 /-- The coordinate algebra of the standard model is the coordinate algebra of `𝔾_m^n` over
