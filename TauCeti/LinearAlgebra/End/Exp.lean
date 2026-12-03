@@ -218,6 +218,64 @@ theorem map_locallyNilpotentExp {S N F : Type*} [Semiring S] [AddCommGroup N] [M
     locallyNilpotentExp_apply_eq_sum f' hf' (k := k) (by rw [hpow, hk, map_zero]), map_sum]
   exact sum_congr rfl fun i _ ↦ by rw [hpow, map_rat_smul]
 
+/-- **The exponential of zero is the identity.** -/
+@[simp]
+theorem locallyNilpotentExp_zero (h : ∀ x, ∃ n, ((0 : Module.End R M) ^ n) x = 0) :
+    locallyNilpotentExp (0 : Module.End R M) h = LinearEquiv.refl R M := by
+  ext x
+  rw [locallyNilpotentExp_apply_eq_sum _ h (k := 1) (by simp)]
+  simp
+
+/-- **The exponential of a sum of commuting endomorphisms.** If `f` and `g` commute and are
+locally nilpotent, the exponential of `f + g` is the composite of their exponentials. At a vector
+`x` killed by `f ^ k` and `g ^ m`, this is Mathlib's `IsNilpotent.exp_add_of_commute` for the
+restrictions of `f` and `g` to the `ℚ`-subspace `ker (f ^ k) ⊓ ker (g ^ m)`, which both preserve
+and on which both are nilpotent. -/
+theorem locallyNilpotentExp_add_of_commute {g : Module.End R M} (hfg : Commute f g)
+    (hg : ∀ x, ∃ n, (g ^ n) x = 0) (hfg' : ∀ x, ∃ n, ((f + g) ^ n) x = 0) (x : M) :
+    locallyNilpotentExp (f + g) hfg' x =
+      locallyNilpotentExp f hf (locallyNilpotentExp g hg x) := by
+  obtain ⟨k, hk⟩ := hf x
+  obtain ⟨m, hm⟩ := hg x
+  set F := f.toAddMonoidHom.toRatLinearMap
+  set G := g.toAddMonoidHom.toRatLinearMap
+  have hFG : Commute F G := LinearMap.ext fun v ↦ by
+    simpa [F, G] using LinearMap.congr_fun hfg.eq v
+  set V := LinearMap.ker (F ^ k) ⊓ LinearMap.ker (G ^ m)
+  -- `V` is stable under every endomorphism commuting with `F` and `G`.
+  have hV {H : Module.End ℚ M} (hHF : Commute H F) (hHG : Commute H G) :
+      ∀ v ∈ V, H v ∈ V := fun v hv ↦ by
+    simp only [V, Submodule.mem_inf, LinearMap.mem_ker] at hv ⊢
+    rw [← _root_.mul_apply_eq_comp, ← (hHF.pow_right k).eq, _root_.mul_apply_eq_comp, hv.1,
+      map_zero, ← _root_.mul_apply_eq_comp, ← (hHG.pow_right m).eq, _root_.mul_apply_eq_comp,
+      hv.2, map_zero]
+    exact ⟨rfl, rfl⟩
+  have hVF := hV (Commute.refl F) hFG
+  have hVG := hV hFG.symm (Commute.refl G)
+  have hVFG : ∀ v ∈ V, (f + g).toAddMonoidHom.toRatLinearMap v ∈ V := fun v hv ↦ by
+    simpa [F, G] using V.add_mem (hVF v hv) (hVG v hv)
+  have hres : (f + g).toAddMonoidHom.toRatLinearMap.restrict hVFG =
+      F.restrict hVF + G.restrict hVG := by
+    ext v
+    simp [F, G]
+  have hFk : F.restrict hVF ^ k = 0 := by
+    ext v
+    rw [Module.End.pow_restrict, LinearMap.coe_restrict_apply]
+    exact v.property.1
+  have hGm : G.restrict hVG ^ m = 0 := by
+    ext v
+    rw [Module.End.pow_restrict, LinearMap.coe_restrict_apply]
+    exact v.property.2
+  have hc : Commute (F.restrict hVF) (G.restrict hVG) := LinearMap.ext fun v ↦
+    Subtype.ext (LinearMap.congr_fun hFG.eq v)
+  obtain ⟨n, hn⟩ := hres ▸ hc.isNilpotent_add ⟨k, hFk⟩ ⟨m, hGm⟩
+  have hx : x ∈ V := Submodule.mem_inf.2 ⟨by rwa [LinearMap.mem_ker, toRatLinearMap_pow_apply],
+    by rwa [LinearMap.mem_ker, toRatLinearMap_pow_apply]⟩
+  rw [locallyNilpotentExp_apply_eq_exp_restrict (f + g) hfg' hVFG hn ⟨x, hx⟩, hres,
+    IsNilpotent.exp_add_of_commute hc ⟨k, hFk⟩ ⟨m, hGm⟩, _root_.mul_apply_eq_comp,
+    ← locallyNilpotentExp_apply_eq_exp_restrict f hf hVF hFk,
+    ← locallyNilpotentExp_apply_eq_exp_restrict g hg hVG hGm]
+
 /-- For a nilpotent endomorphism, the exponential is Mathlib's `IsNilpotent.exp`. -/
 theorem locallyNilpotentExp_eq_exp (hnil : IsNilpotent f) :
     (locallyNilpotentExp f hnil.exists_pow_apply_eq_zero : Module.End R M) = IsNilpotent.exp f := by
