@@ -34,8 +34,7 @@ Laurent-series expansion `LaurentSeries.expand K N` via the embedding `K(X) → 
 * `LaurentSeries.expand_algebraMap_ratFunc` and `LaurentSeries.expand_comp_algebraMap_ratFunc`:
   evaluating `r(X ^ N)` in `K⸨X⸩` agrees with applying `LaurentSeries.expand K N` to `r`.
 * `TauCeti.LaurentSeries.rescale_algebraMap_ratFunc`: Laurent expansion commutes with rescaling.
-* `TauCeti.RatFunc.rescale_eq_self_iff_mem_range_C`: an infinite-order shift fixes exactly the
-  constants.
+* `RatFunc.rescale_eq_self_iff_mem_range_C`: an infinite-order shift fixes exactly the constants.
 * `LaurentSeries.isAlgebraic_powerSeriesPart`: `g.powerSeriesPart` is algebraic over `K(X)`
   whenever `g` is.
 -/
@@ -139,15 +138,13 @@ theorem rescale_algebraMap_ratFunc (q : Kˣ) (f : RatFunc K) :
 
 end TauCeti.LaurentSeries
 
-namespace TauCeti.RatFunc
-
-open _root_.RatFunc
+namespace RatFunc
 
 variable {K : Type*} [Field K]
 
 /-- An infinite-order rescaling fixes exactly the constant rational functions. -/
 theorem rescale_eq_self_iff_mem_range_C {q : Kˣ} (hq : ¬ IsOfFinOrder q) (f : RatFunc K) :
-    rescale q f = f ↔ f ∈ Set.range C := by
+    TauCeti.RatFunc.rescale q f = f ↔ f ∈ Set.range C := by
   constructor
   · intro hf
     obtain ⟨c, hc⟩ := (TauCeti.LaurentSeries.rescale_eq_self_iff_mem_range_C hq
@@ -156,4 +153,4 @@ theorem rescale_eq_self_iff_mem_range_C {q : Kˣ} (hq : ¬ IsOfFinOrder q) (f : 
   · rintro ⟨c, rfl⟩
     simp
 
-end TauCeti.RatFunc
+end RatFunc
