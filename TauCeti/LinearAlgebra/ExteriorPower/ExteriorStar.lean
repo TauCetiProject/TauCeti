@@ -9,6 +9,8 @@ public import Mathlib.LinearAlgebra.ExteriorPower.HodgeStar
 public import TauCeti.LinearAlgebra.ExteriorPower.SesquilinearForm
 public import TauCeti.LinearAlgebra.ExteriorPower.WedgePairing
 
+import TauCeti.Algebra.Ring.Int.Units
+
 /-!
 # The exterior operator of a sesquilinear form
 
@@ -22,11 +24,11 @@ Gram pairing of `H` on `⋀[R]^l M`:
 
 This is the conjugate-linear Hodge star of Ichino and Prasanna: for `M` four-dimensional over a
 quadratic extension `E/F` with its Galois involution `σ` and `k = l = 2`, it is the operator on
-`⋀²M` whose square is the volume of `H`, and which turns `⋀²M` into a module over a quaternion
-algebra. Since the wedge pairing is perfect, `L` is the composite of the Gram map
-`⋀[R]^l M →ₛₗ[σ] (⋀[R]^l M)^*` of `LinearMap.sesqExteriorPower` with the inverse of the wedge
-pairing `⋀[R]^k M ≃ₗ[R] (⋀[R]^l M)^*`. Neither Hermitian symmetry nor nondegeneracy of `H` is
-needed.
+`⋀²M` which, for Hermitian `H`, squares to the volume of `H` and turns `⋀²M` into a module over a
+quaternion algebra (neither fact is proved here). Since the wedge pairing is perfect, `L` is the
+composite of the Gram map `⋀[R]^l M →ₛₗ[σ] (⋀[R]^l M)^*` of `LinearMap.sesqExteriorPower` with the
+inverse of the wedge pairing `⋀[R]^k M ≃ₗ[R] (⋀[R]^l M)^*`. Neither Hermitian symmetry nor
+nondegeneracy of `H` is needed.
 
 ## Main definitions
 
@@ -43,8 +45,9 @@ needed.
 * `LinearMap.exteriorStar_zero`: the operator of the zero form vanishes in positive degree.
 * `LinearMap.smul_exteriorStar_of_apply_eq_mul`: replacing `vol` by `α • vol` replaces the
   operator by `α⁻¹` times it.
-* `LinearMap.BilinForm.exteriorStar_eq_hodgeStar_symm`: for `σ = id` and a nondegenerate bilinear
-  form, the exterior operator is the inverse of Mathlib's `exteriorPower.hodgeStar`.
+* `LinearMap.BilinForm.exteriorStar_eq_hodgeStar_symm`: for `σ = id` and a perfect
+  (bijective) bilinear form, the exterior operator is the inverse of Mathlib's
+  `exteriorPower.hodgeStar`.
 * `LinearMap.IsOrthoᵢ.smul_exteriorStar_exteriorPower`: for a basis orthogonal for `H`, the
   operator sends each exterior-power basis vector to a multiple of the complementary one.
 
@@ -72,6 +75,22 @@ def IsExteriorStar (H : M →ₛₗ[σ] M →ₗ[R] R) (vol : ⋀[R]^(finrank R 
     (hkl : k + l = finrank R M) (L : ⋀[R]^l M →ₛₗ[σ] ⋀[R]^k M) : Prop :=
   ∀ (u : Fin l → M) (y : ⋀[R]^l M),
     wedgePairing vol hkl (L (ιMulti R l u)) y = pairingDual R M l (ιMulti R l fun i ↦ H (u i)) y
+
+/-- The definition of `LinearMap.IsExteriorStar`: the defining identity on pure wedges. -/
+theorem isExteriorStar_def {H : M →ₛₗ[σ] M →ₗ[R] R} {vol : ⋀[R]^(finrank R M) M ≃ₗ[R] R}
+    {hkl : k + l = finrank R M} {L : ⋀[R]^l M →ₛₗ[σ] ⋀[R]^k M} :
+    IsExteriorStar H vol hkl L ↔ ∀ (u : Fin l → M) (y : ⋀[R]^l M),
+      wedgePairing vol hkl (L (ιMulti R l u)) y =
+        pairingDual R M l (ιMulti R l fun i ↦ H (u i)) y :=
+  Iff.rfl
+
+/-- An exterior operator satisfies the defining identity on every pure wedge. -/
+theorem IsExteriorStar.wedgePairing_apply_ιMulti {H : M →ₛₗ[σ] M →ₗ[R] R}
+    {vol : ⋀[R]^(finrank R M) M ≃ₗ[R] R} {hkl : k + l = finrank R M}
+    {L : ⋀[R]^l M →ₛₗ[σ] ⋀[R]^k M} (hL : IsExteriorStar H vol hkl L) (u : Fin l → M)
+    (y : ⋀[R]^l M) :
+    wedgePairing vol hkl (L (ιMulti R l u)) y = pairingDual R M l (ιMulti R l fun i ↦ H (u i)) y :=
+  hL u y
 
 /-- The defining identity of the exterior operator holds on pure wedges if and only if it holds
 on every element of `⋀[R]^l M`, with the Gram form `H.sesqExteriorPower l` on the right. -/
@@ -147,13 +166,11 @@ theorem smul_exteriorStar_of_apply_eq_mul (H : M →ₛₗ[σ] M →ₗ[R] R)
     α • H.exteriorStar vol' hkl = H.exteriorStar vol hkl := by
   refine LinearMap.ext fun x ↦ (wedgePairing vol hkl).toPerfPair.injective <|
     LinearMap.ext fun y ↦ ?_
-  rw [toPerfPair_apply, toPerfPair_apply, LinearMap.smul_apply, map_smul, LinearMap.smul_apply,
-    smul_eq_mul,
-    ← wedgePairing_apply_of_apply_eq_mul hkl h, wedgePairing_exteriorStar_apply,
-    wedgePairing_exteriorStar_apply]
+  simp only [toPerfPair_apply, LinearMap.smul_apply, map_smul, smul_eq_mul,
+    ← wedgePairing_apply_of_apply_eq_mul hkl h, wedgePairing_exteriorStar_apply]
 
-/-- For `σ = id` and a nondegenerate bilinear form `B`, the exterior operator is the inverse of
-Mathlib's Hodge star `exteriorPower.hodgeStar`, which is characterised by
+/-- For `σ = id` and a perfect (`Function.Bijective B`) bilinear form `B`, the exterior operator
+is the inverse of Mathlib's Hodge star `exteriorPower.hodgeStar`, which is characterised by
 `B.exteriorPower l (⋆x) y = vol (x ∧ y)`. No symmetry of `B` is needed. -/
 theorem BilinForm.exteriorStar_eq_hodgeStar_symm (B : LinearMap.BilinForm R M)
     (hB : Function.Bijective B) (vol : ⋀[R]^(finrank R M) M ≃ₗ[R] R)
@@ -188,8 +205,8 @@ theorem IsOrthoᵢ.smul_exteriorStar_exteriorPower [Nontrivial R] {H : M →ₛ�
     (Set.powersetCard.compl hcard).apply_eq_iff_eq]
   rcases eq_or_ne t u with rfl | htu
   · -- The two shuffle signs cancel, as `sign ^ 2 = 1`.
-    have hsign : ((Set.powersetCard.sign (Set.powersetCard.compl hcard t) : ℤ) : R) ^ 2 = 1 := by
-      rw [← Int.cast_pow, ← Units.val_pow_eq_pow_val, Int.units_sq, Units.val_one, Int.cast_one]
+    have hsign :=
+      Int.cast_units_sq (R := R) (Set.powersetCard.sign (Set.powersetCard.compl hcard t))
     simp only [ite_true, Units.smul_def, zsmul_eq_mul, smul_eq_mul]
     linear_combination (-(vol b.topVector * ∏ i ∈ (t : Finset ι), H (b i) (b i))) * hsign
   · simp [htu]
