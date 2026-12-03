@@ -97,6 +97,11 @@ def twoFiberProductLabel (o : TwoFiberProductFiber J (G := G) (X := X) T) :
     {g : T ⟶ G // g • discreteObjEquiv T o.fst = discreteObjEquiv T o.snd} :=
   πIsoEquiv J _ _ o.iso
 
+/-- The label of an object `(x, y, e)` is the label of `e` under `πIsoEquiv`. -/
+theorem twoFiberProductLabel_apply (o : TwoFiberProductFiber J (G := G) (X := X) T) :
+    twoFiberProductLabel J o = πIsoEquiv J _ _ o.iso :=
+  (rfl)
+
 /-- An object of the fibre of `X ×_{[X/G]} X` is determined by its first component and its
 label. -/
 theorem twoFiberProduct_obj_ext {o o' : TwoFiberProductFiber J (G := G) (X := X) T}

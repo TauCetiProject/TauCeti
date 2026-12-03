@@ -192,8 +192,8 @@ theorem map_card_orbit_eq_of_image_orbit_eq {G G' X Y : Type*} [Group G] [Group 
   -- `e` induces an equivalence of the orbit quotients preserving orbit sizes.
   let e' : orbitRel.Quotient G X ≃ orbitRel.Quotient G' Y := Quotient.congr e key
   refine Multiset.map_univ_val_eq_of_equiv e' fun ω => ?_
-  refine Quotient.inductionOn' ω fun x => ?_
-  rw [orbitRel.Quotient.orbit_mk, Quotient.mk''_eq_mk, Quotient.congr_mk, ← Quotient.mk''_eq_mk,
+  refine Quotient.inductionOn ω fun x => ?_
+  rw [orbitRel.Quotient.orbit_mk, Quotient.congr_mk, ← Quotient.mk''_eq_mk,
     orbitRel.Quotient.orbit_mk, ← h, Nat.card_image_of_injective e.injective]
 
 open scoped Classical in

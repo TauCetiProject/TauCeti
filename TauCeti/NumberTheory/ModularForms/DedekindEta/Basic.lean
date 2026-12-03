@@ -146,7 +146,7 @@ theorem eta_add_one_div_two {τ : ℂ} (hτ : 0 < τ.im) :
   rw [eta_eq_exp_mul_tprod, eta_eq_exp_mul_tprod, hs, he,
     tprod_one_sub_pow_eq_tprod_one_sub_pow_odd_mul hs', neg_sq,
     ← UpperHalfPlane.exp_two_pi_I_eq_exp_pi_I_sq]
-  simp only [one_sub_neg_pow_odd]
+  simp only [sub_neg_pow_odd]
   ring
 
 /-- **The square of the `S`-transformation of `η`**: `η(-1/τ)² = -i τ η(τ)²` on the upper
