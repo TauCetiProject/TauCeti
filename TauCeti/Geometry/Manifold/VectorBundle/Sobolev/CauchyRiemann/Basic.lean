@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Sobolev.Wkp.SmoothMultiplication
 public import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.Chart
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.ContMDiffSection
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.ZeroOneForm.Basic
+public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Index
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Transfer
 import TauCeti.Geometry.Manifold.VectorBundle.FiniteBundleAtlas.Transfer
 import TauCeti.Analysis.Calculus.FDeriv.ContinuousLinearMap
@@ -64,10 +65,14 @@ sections the realization agrees with `D`
   `∂bar uᵢ + Zᵢ uᵢ`, for the weak derivative of the chart data `uᵢ`.
 * `TauCeti.IsRealCauchyRiemannOperator.chartValueL_sobolevL_ofContMDiffSection_ae`: on `C¹`
   sections the realization is `D`.
+* `TauCeti.IsRealCauchyRiemannOperator.index_sobolevL_eq_zero_of_finrank_eq_zero`: the index
+  vanishes in rank zero.
 * `TauCeti.IsRealCauchyRiemannOperator.coe_sobolevL_ofContMDiffSection`: if `D s` is a continuous
   one-form `η`, the realization sends the Sobolev section of `s` to that of `η`.
 * `TauCeti.IsRealCauchyRiemannOperator.chartValueL_sobolevL_sub_ae`: the realizations of two
   smooth real Cauchy–Riemann operators differ by the zeroth-order term `(Zᵢ' - Zᵢ) uᵢ`.
+* `TauCeti.IsRealCauchyRiemannOperator.sobolevL_eq_add_smul_sub`: the realization is affine in the
+  operator.
 * `TauCeti.IsRealCauchyRiemannOperator.lowerOrderL_zeroOrderL`: the zeroth-order term commutes
   with forgetting the highest weak derivative.
 * `TauCeti.FiniteBundleAtlas.chartZeroOrder_apply_I_smul`: the zeroth-order term `Zᵢ` takes values
@@ -359,6 +364,21 @@ def sobolevL : SobolevSection A μ p 1 →L[ℝ] zeroOneSobolevSections A μ p 0
     (A.tangentHom.sectionChartData.sobolevSections μ p 0) (dataL_mem A hD hDs μ p)).codRestrict
       (zeroOneSobolevSections A μ p 0) (dataL_mem_zeroOne A hD hDs μ p)
 
+/-- A real Cauchy–Riemann operator on a rank zero bundle has index zero. Its Sobolev realization
+has zero domain and codomain for every additive Haar measure and every exponent `1 ≤ p ≤ ∞`. -/
+theorem index_sobolevL_eq_zero_of_finrank_eq_zero (hF : finrank ℂ F = 0) :
+    (hD.sobolevL A hDs μ p).index = 0 := by
+  have : FiniteDimensional ℂ F := Module.Finite.of_restrictScalars_finite ℝ ℂ F
+  have hFR : finrank ℝ F = 0 := by rw [← Module.finrank_mul_finrank ℝ ℂ F, hF, mul_zero]
+  have : Subsingleton F := (Module.finrank_eq_zero_iff_of_free ℝ F).mp hFR
+  have : Subsingleton (SobolevSection A μ p 1) :=
+    A.sectionChartData.subsingleton_sobolevSections_of_finrank_eq_zero μ p 1 hFR
+  have : Subsingleton (SobolevSection A.tangentHom μ p 0) :=
+    A.tangentHom.sectionChartData.subsingleton_sobolevSections_of_finrank_eq_zero μ p 0
+      (Module.finrank_eq_zero_of_subsingleton _ _)
+  have : Subsingleton (zeroOneSobolevSections A μ p 0) := inferInstance
+  simp [ContinuousLinearMap.index_eq_finrank_sub, Module.finrank_eq_zero_of_subsingleton]
+
 /-- Equal operators have equal realizations, at every exponent; the proofs that they are smooth
 real Cauchy–Riemann operators do not matter. -/
 theorem sobolevL_congr_of_eq {D' : (Π x : M, V x) → Π x : M, TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] V x}
@@ -450,6 +470,45 @@ theorem chartValueL_sobolevL_sub_ae
     chartValueL_sobolevL_ae A hD hDs μ p w hDu, h₃] with y h₁ h₂ h₃
   rw [Submodule.coe_sub, Submodule.coe_sub, map_sub, h₃, Pi.sub_apply, h₁, h₂, sub_apply,
     add_sub_add_left_eq_sub]
+
+include hD in
+/-- **The realization is affine in the operator.** If the smooth real Cauchy–Riemann operator
+`D''` is `D + t (D' - D)`, then its realization `W^{1,p} → Lᵖ` is that of `D` plus `t` times the
+difference of the realizations of `D'` and `D`. So whenever `D + t (D' - D)` is a smooth real
+Cauchy–Riemann operator, its realization is the point at `t` of the segment between the
+realizations of `D` and `D'`. -/
+theorem sobolevL_eq_add_smul_sub
+    {D' D'' : (Π x : M, V x) → Π x : M, TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] V x}
+    (hD' : IsRealCauchyRiemannOperator F (ofComplexManifold ℂ M) D')
+    (hD's : ContMDiffCovariantDerivativeOn F ∞ D' univ)
+    (hD'' : IsRealCauchyRiemannOperator F (ofComplexManifold ℂ M) D'')
+    (hD''s : ContMDiffCovariantDerivativeOn F ∞ D'' univ) (t : ℝ)
+    (h : ∀ σ, D'' σ = D σ + t • (D' σ - D σ)) :
+    hD''.sobolevL A hD''s μ p =
+      hD.sobolevL A hDs μ p + t • (hD'.sobolevL A hD's μ p - hD.sobolevL A hDs μ p) := by
+  have : ∀ x, ContinuousSMul ℂ (V x) := VectorBundle.continuousSMul ℂ F V
+  refine ContinuousLinearMap.ext fun w ↦ ?_
+  rw [add_apply, smul_apply, sub_apply, ← sub_eq_iff_eq_add']
+  refine Subtype.ext (SectionChartData.eq_of_chartValueL_ae_eq fun (i : Fin A.n) ↦
+    (ae_image_tangentHom_iff A μ i).2 ?_)
+  -- Both sides are zeroth-order terms; compare their coefficients `Zᵢ'' - Zᵢ` and
+  -- `t (Zᵢ' - Zᵢ)` on the image of the chart, through the readings of `D'' = D + t (D' - D)`.
+  have hsmul := (ae_image_tangentHom_iff A μ i).1 (Lp.coeFn_smul t
+    (A.tangentHom.sectionChartData.chartValueL μ p 0 i
+      (((hD'.sobolevL A hD's μ p w - hD.sobolevL A hDs μ p w : zeroOneSobolevSections A μ p 0) :
+        SobolevSection A.tangentHom μ p 0) : A.tangentHom.sectionChartData.SobolevData μ p 0)))
+  filter_upwards [chartValueL_sobolevL_sub_ae A hD hDs μ p hD'' hD''s w i,
+    chartValueL_sobolevL_sub_ae A hD hDs μ p hD' hD's w i, hsmul,
+    ae_restrict_mem (A.image i).isOpen.measurableSet] with y h₁ h₂ h₃ hy
+  have hy' : y ∈ A.tangentHom.image i := by rwa [A.image_tangentHom]
+  have hZ (v : F) : A.chartZeroOrder D'' i y v =
+      A.chartZeroOrder D i y v + t • (A.chartZeroOrder D' i y v - A.chartZeroOrder D i y v) := by
+    rw [A.chartZeroOrder_apply_eq_coord_tangentHom hD'' hy,
+      A.chartZeroOrder_apply_eq_coord_tangentHom hD hy,
+      A.chartZeroOrder_apply_eq_coord_tangentHom hD' hy, h, A.tangentHom.coord_add i _ _ hy',
+      A.tangentHom.coord_smul i _ _ hy', A.tangentHom.coord_sub i _ _ hy']
+  rw [h₁, Submodule.coe_smul, Submodule.coe_smul, map_smul, h₃, Pi.smul_apply, h₂, sub_apply,
+    sub_apply, hZ, add_sub_cancel_left]
 
 end IsRealCauchyRiemannOperator
 

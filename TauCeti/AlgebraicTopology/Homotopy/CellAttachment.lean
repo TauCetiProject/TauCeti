@@ -144,7 +144,7 @@ is path connected: `f` is surjective on `π₀`. -/
 theorem pathConnectedSpace [PathConnectedSpace X]
     (hc : IsEmpty (c.attachCells 0 (not_isMax 0)).ι) : PathConnectedSpace Y := by
   obtain ⟨x⟩ := PathConnectedSpace.nonempty (X := X)
-  have := (pathConnectedSpace_iff_subsingleton_homotopyGroup_zero x).1 inferInstance
+  have := (pathConnectedSpace_iff_subsingleton_homotopyGroup_zero (N := Fin 0) x).1 inferInstance
   exact (pathConnectedSpace_iff_subsingleton_homotopyGroup_zero (f x)).2
     (c.surjective_homotopyGroupMap (n := 0) (N := Fin 0)
       (fun m hm ↦ by obtain rfl := Nat.le_zero.1 hm; exact hc) (by simp) x).subsingleton
@@ -250,7 +250,7 @@ def cellAttachmentCellLoop (φ : ι → (TopCat.diskBoundary n ⟶ X)) (i : ι)
     (hi : φ i = TopCat.ofHom (ContinuousMap.const _ x)) :
     Ω^ (Fin n) (cellAttachment φ) (cellAttachmentIncl φ x) :=
   ⟨(cellAttachmentCell φ i).hom.comp
-      ((diskHomeomorphCube n).symm : C(I^(Fin n), TopCat.disk n)),
+      ((diskHomeomorphCube n).symm).toContinuousMap,
     fun t ht ↦ by
       obtain ⟨s, hs⟩ := (diskHomeomorphCube_mem_boundary_iff _).1
         (((diskHomeomorphCube n).apply_symm_apply t).symm ▸ ht)

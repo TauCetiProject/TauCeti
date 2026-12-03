@@ -8,6 +8,8 @@ module
 public import Mathlib.RingTheory.DedekindDomain.Different
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.TraceCoordinates
 import Mathlib.LinearAlgebra.BilinearForm.DualLattice
+import TauCeti.Algebra.Module.Lattice
+import TauCeti.LinearAlgebra.BilinearForm.Dual.Lattice
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.PointLattice
 import TauCeti.NumberTheory.NumberField.Discriminant.TraceDual.Bound
 import TauCeti.NumberTheory.NumberField.Discriminant.TraceDual.Pairing
@@ -27,6 +29,11 @@ are bounded below in two ways.
   `LinearMap.finrank_mul_discr_sq_mul_relIndex_rpow_neg_inv_le_trace_apply_self` to the Euclidean
   dual, using that the Gram matrix is positive definite at every complex embedding
   (`TauCeti.FramedHermitianSpace.posDef_map_gram`).
+
+The Hermitian dual of `L` lies in its trace dual
+(`TauCeti.FramedHermitianSpace.gramDual_le_traceForm_dualSubmodule`), so for a full lattice the
+index `[L∨ : L ∩ L∨]` is finite (`TauCeti.FramedHermitianSpace.relIndex_gramDual_ne_zero`), even
+when `L` is not integral.
 
 Both bounds are the dual-side input of the short-basis argument of
 `New.Space.exists_short_basis_stdSpace` in
@@ -138,5 +145,34 @@ theorem finrank_mul_discr_sq_mul_relIndex_rpow_neg_inv_le_norm_sq_of_mem_dual
   have hnorm : (Algebra.trace ℚ E (V.gramForm x x) : ℝ) = ‖V.traceCoords x‖ ^ 2 := by
     rw [V.gramForm_apply, ← V.inner_traceCoords, real_inner_self_eq_norm_sq]
   simpa only [gramDual_def, LinearMap.restrictScalars_apply] using h.trans_eq hnorm
+
+/-- The Hermitian dual lies in the trace dual, since the trace of an algebraic integer is an
+integer. Neither integrality nor fullness of the original submodule is needed. -/
+theorem gramDual_le_traceForm_dualSubmodule (V : FramedHermitianSpace E (1 : ι → ℤˣ))
+    (L : Submodule (𝓞 E) (ι → E)) :
+    (V.gramDual L).restrictScalars ℤ ≤ V.traceForm.dualSubmodule (L.restrictScalars ℤ) := by
+  intro x hx
+  rw [LinearMap.BilinForm.mem_dualSubmodule]
+  intro y hy
+  obtain ⟨z, hz⟩ := (V.mem_gramDual_iff L x).mp hx y hy
+  have hz' : IsIntegral ℤ (V.gramForm x y) := hz ▸ z.property
+  simpa only [V.traceForm_apply, ← V.gramForm_apply, Submodule.mem_one] using
+    IsIntegrallyClosed.isIntegral_iff.mp (Algebra.isIntegral_trace (L := ℚ) hz')
+
+/-- For a full lattice `L`, the intersection with its Hermitian dual `Lᵛ` has finite index in
+`Lᵛ`: the latter is contained in the trace dual, itself a full rational lattice. -/
+theorem relIndex_gramDual_ne_zero (V : FramedHermitianSpace E (1 : ι → ℤˣ))
+    (L : Submodule (𝓞 E) (ι → E)) [(L.restrictScalars ℤ).IsFullLattice ℚ] :
+    L.toAddSubgroup.relIndex (V.gramDual L).toAddSubgroup ≠ 0 := by
+  let B := L.restrictScalars ℤ
+  let D := V.traceForm.dualSubmodule B
+  have : Module.Free ℤ B := Submodule.IsLattice.free ℚ B
+  have : D.IsFullLattice ℚ :=
+    V.traceForm.isFullLattice_dualSubmodule V.nondegenerate_traceForm B
+  have hidx : B.toAddSubgroup.relIndex D.toAddSubgroup ≠ 0 :=
+    Submodule.IsFullLattice.relIndex_ne_zero (N := B) (M := D)
+  have hle : ((V.gramDual L).restrictScalars ℤ).toAddSubgroup ≤ D.toAddSubgroup :=
+    Submodule.toAddSubgroup_mono (V.gramDual_le_traceForm_dualSubmodule L)
+  exact mt (AddSubgroup.relIndex_eq_zero_of_le_right hle) hidx
 
 end TauCeti.FramedHermitianSpace

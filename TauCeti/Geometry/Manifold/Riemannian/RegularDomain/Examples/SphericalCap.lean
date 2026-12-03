@@ -10,8 +10,10 @@ public import TauCeti.Geometry.Manifold.Riemannian.Boundary.Convexity.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.Boundary.Weingarten.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.RegularDomain.Boundary
 public import TauCeti.Geometry.Manifold.Riemannian.Sphere.Basic
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Arccos
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Cotangent.Sign
 import TauCeti.Geometry.Manifold.Morse.Sphere.GradientFlow
+import TauCeti.Geometry.Manifold.Riemannian.Sphere.Gradient
 import TauCeti.Geometry.Manifold.Riemannian.Sphere.Laplacian
 
 /-!
@@ -35,7 +37,19 @@ length `1 - cos² R = sin² R`, so length `sin R`, on the level
 * for `n ≥ 1`, `∂C_R` is strictly convex iff `R < π/2`
   (`TauCeti.isStrictlyConvexAt_sphericalCap_iff`), strictly concave iff `π/2 < R`
   (`TauCeti.isStrictlyConcaveAt_sphericalCap_iff`), and `II = 0` at `R = π/2`
-  (`TauCeti.boundarySecondFundamentalForm_sphericalCap_pi_div_two`).
+  (`TauCeti.boundarySecondFundamentalForm_sphericalCap_pi_div_two`), while `II = h` at `R = π/4`
+  (`TauCeti.boundarySecondFundamentalForm_sphericalCap_pi_div_four`).
+
+The centre must be a unit vector: for `e` on the sphere, `{⟪x, 2e⟫ ≥ cos (π/3)}` is the cap
+`{⟪x, e⟫ ≥ 1/4}` of radius `arccos (1/4)` about `e`
+(`TauCeti.setOf_inner_two_smul_ge_eq_sphericalCap`), with `II = h/√15`
+(`TauCeti.boundarySecondFundamentalForm_sphericalCap_arccos_one_div_four`), and its defining
+function `⟪x, 2e⟫ - 1/2` has `|dρ| = √15/2` on the boundary rather than `sin (π/3) = √3/2`
+(`TauCeti.norm_mgradient_inner_two_smul_sub_of_eq`).
+
+At radius `1` the cap has `II = cot 1 · h`
+(`TauCeti.boundarySecondFundamentalForm_sphericalCap_one`) with `0 < cot 1 < 1`
+(`Real.cot_one_pos`, `Real.cot_one_lt_one`), below the Euclidean unit ball's `II = h`.
 
 ## References
 
@@ -276,5 +290,100 @@ theorem boundarySecondFundamentalForm_sphericalCap_pi_div_two
   have hcot : Real.cot R = 0 := by
     rw [hR, Real.cot_eq_cos_div_sin, Real.cos_pi_div_two, zero_div]
   rw [boundarySecondFundamentalForm_sphericalCap p hR₀ hRπ q, hcot, zero_smul]
+
+/-- **Check: `R = π/4`.** The boundary of the cap of geodesic radius `π/4` has `II = h`, since
+`cot (π/4) = 1`. -/
+theorem boundarySecondFundamentalForm_sphericalCap_pi_div_four
+    (hR : R = Real.pi / 4)
+    (q : letI := sphericalCapChartedSpace (n := n) p hR₀ hRπ
+      (𝓡∂ (n + 1)).boundary {x : sphere (0 : E) 1 | sphereHeight (-p) x ≤ -Real.cos R}) :
+    letI := sphericalCapChartedSpace (n := n) p hR₀ hRπ
+    haveI := isManifold_sphericalCap (n := n) p hR₀ hRπ
+    letI := sphericalCapRiemannianBundle (n := n) p hR₀ hRπ
+    haveI := isContMDiffRiemannianBundle_sphericalCap (n := n) p hR₀ hRπ
+    boundarySecondFundamentalForm q = boundaryInducedForm q := by
+  let := sphericalCapChartedSpace (n := n) p hR₀ hRπ
+  have := isManifold_sphericalCap (n := n) p hR₀ hRπ
+  let := sphericalCapRiemannianBundle (n := n) p hR₀ hRπ
+  have := isContMDiffRiemannianBundle_sphericalCap (n := n) p hR₀ hRπ
+  have hcot : Real.cot R = 1 := by
+    rw [hR, Real.cot_eq_cos_div_sin, Real.cos_pi_div_four, Real.sin_pi_div_four,
+      div_self (by positivity)]
+  rw [boundarySecondFundamentalForm_sphericalCap p hR₀ hRπ q, hcot, one_smul]
+
+/-! ### The centre must be a unit vector -/
+
+/-- **Check: a non-unit centre.** For a point `e` of the unit sphere, the set
+`{⟪x, 2e⟫ ≥ 1/2} = {⟪x, e⟫ ≥ 1/4}` is the cap of geodesic radius `arccos (1/4)` about `e`, not the
+cap of radius `π/3` (`cos (π/3) = 1/2`) that the formula `{⟪x, p⟫ ≥ cos R}` gives for the
+non-unit `p = 2e`. -/
+theorem setOf_inner_two_smul_ge_eq_sphericalCap (e : sphere (0 : E) 1) :
+    {x : sphere (0 : E) 1 | Real.cos (Real.pi / 3) ≤ ⟪(x : E), (2 : ℝ) • (e : E)⟫} =
+      {x : sphere (0 : E) 1 | sphereHeight (-e) x ≤ -Real.cos (Real.arccos (1 / 4))} := by
+  ext x
+  simp only [mem_ofPred_eq, sphereHeight_apply, coe_neg_sphere, inner_neg_right,
+    real_inner_smul_right, Real.cos_pi_div_three,
+    Real.cos_arccos (by norm_num : (-1 : ℝ) ≤ 1 / 4) (by norm_num : (1 / 4 : ℝ) ≤ 1)]
+  constructor <;> intro h <;> linarith
+
+/-- `√(1 - (1/4)²) = √15/4`, the value of `sin (arccos (1/4))` (`Real.sin_arccos`). -/
+private theorem sqrt_one_sub_one_div_four_sq : √(1 - (1 / 4 : ℝ) ^ 2) = √15 / 4 := by
+  rw [show (1 : ℝ) - (1 / 4) ^ 2 = 15 / 4 ^ 2 by norm_num, Real.sqrt_div (by norm_num),
+    Real.sqrt_sq (by norm_num)]
+
+/-- **Check: a non-unit centre, curvature.** The cap `{⟪x, p⟫ ≥ 1/4}` of geodesic radius
+`arccos (1/4)` about `p` (between `0` and `π` by `Real.arccos_pos` and `Real.arccos_lt_pi`) has
+`II = h/√15`. For `p = e` this is the cap `{⟪x, 2e⟫ ≥ 1/2}` of
+`setOf_inner_two_smul_ge_eq_sphericalCap`. -/
+theorem boundarySecondFundamentalForm_sphericalCap_arccos_one_div_four
+    (hR : R = Real.arccos (1 / 4))
+    (q : letI := sphericalCapChartedSpace (n := n) p hR₀ hRπ
+      (𝓡∂ (n + 1)).boundary {x : sphere (0 : E) 1 | sphereHeight (-p) x ≤ -Real.cos R}) :
+    letI := sphericalCapChartedSpace (n := n) p hR₀ hRπ
+    haveI := isManifold_sphericalCap (n := n) p hR₀ hRπ
+    letI := sphericalCapRiemannianBundle (n := n) p hR₀ hRπ
+    haveI := isContMDiffRiemannianBundle_sphericalCap (n := n) p hR₀ hRπ
+    boundarySecondFundamentalForm q = (√15)⁻¹ • boundaryInducedForm q := by
+  -- `cot (arccos (1/4)) = 1/√15`, since `√(1 - (1/4)²) = √15/4` (`Real.cot_arccos`).
+  have hcot : Real.cot R = (√15)⁻¹ := by
+    rw [hR, Real.cot_arccos, sqrt_one_sub_one_div_four_sq]
+    field_simp
+  rw [boundarySecondFundamentalForm_sphericalCap p hR₀ hRπ q, hcot]
+
+/-- **Check: a non-unit centre, gradient.** On the boundary `{⟪x, 2e⟫ = 1/2}` of the cap of
+`setOf_inner_two_smul_ge_eq_sphericalCap`, the defining function `ρ = ⟪x, 2e⟫ - 1/2` has
+`|dρ| = √15/2 = 2 sin (arccos (1/4))` (`Real.sin_arccos`), not the value `sin (π/3) = √3/2`
+(`Real.sin_pi_div_three`) that the formula `|dρ| = sin R` for a unit centre would give at
+`R = π/3`. -/
+theorem norm_mgradient_inner_two_smul_sub_of_eq (e : sphere (0 : E) 1) {x : sphere (0 : E) 1}
+    (hx : ⟪(x : E), (2 : ℝ) • (e : E)⟫ = 1 / 2) :
+    ‖Manifold.mgradient (𝓡 (n + 1))
+        (fun y : sphere (0 : E) 1 ↦ ⟪(y : E), (2 : ℝ) • (e : E)⟫ - 1 / 2) x‖ = √15 / 2 := by
+  -- `|d⟪2e, ·⟫|² = ‖2e‖² - ⟪2e, x⟫² = 4 - 1/4` (`norm_mgradient_inner_coe_sphere_sq`).
+  have hn := norm_mgradient_inner_coe_sphere_sq (n := n + 1) ((2 : ℝ) • (e : E)) x
+  rw [norm_smul, Real.norm_two, norm_eq_of_mem_sphere, real_inner_comm, hx] at hn
+  have hf : (fun y : sphere (0 : E) 1 ↦ ⟪(y : E), (2 : ℝ) • (e : E)⟫ - 1 / 2) =
+      fun y : sphere (0 : E) 1 ↦ ⟪(2 : ℝ) • (e : E), (y : E)⟫ + (-1 / 2) := by
+    funext y
+    rw [real_inner_comm]
+    ring
+  rw [hf, Manifold.mgradient_add_const, ← Real.sqrt_sq (norm_nonneg _), hn,
+    show (2 * 1 : ℝ) ^ 2 - (1 / 2) ^ 2 = 15 / 2 ^ 2 by norm_num, Real.sqrt_div (by norm_num),
+    Real.sqrt_sq (by norm_num)]
+
+/-- **Check: radius one.** The cap of geodesic radius `1` has `II = cot 1 · h`, where
+`0 < cot 1 < 1` (`Real.cot_one_pos`, `Real.cot_one_lt_one`): a smaller boundary second fundamental
+form than the Euclidean unit ball's `II = h`
+(`TauCeti.boundarySecondFundamentalForm_closedBall_eq_boundaryInducedForm`), and still positive. -/
+theorem boundarySecondFundamentalForm_sphericalCap_one (hR : R = 1)
+    (q : letI := sphericalCapChartedSpace (n := n) p hR₀ hRπ
+      (𝓡∂ (n + 1)).boundary {x : sphere (0 : E) 1 | sphereHeight (-p) x ≤ -Real.cos R}) :
+    letI := sphericalCapChartedSpace (n := n) p hR₀ hRπ
+    haveI := isManifold_sphericalCap (n := n) p hR₀ hRπ
+    letI := sphericalCapRiemannianBundle (n := n) p hR₀ hRπ
+    haveI := isContMDiffRiemannianBundle_sphericalCap (n := n) p hR₀ hRπ
+    boundarySecondFundamentalForm q = Real.cot 1 • boundaryInducedForm q := by
+  subst hR
+  exact boundarySecondFundamentalForm_sphericalCap p hR₀ hRπ q
 
 end TauCeti

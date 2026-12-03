@@ -7,7 +7,9 @@ module
 
 public import TauCeti.RepresentationTheory.Continuous.ContinuousRep.Basic
 public import TauCeti.RepresentationTheory.Semisimplification
+import TauCeti.RepresentationTheory.BaseChange
 import TauCeti.RepresentationTheory.BrauerNesbitt
+import TauCeti.RepresentationTheory.BrauerNesbitt.TraceForm
 import TauCeti.RepresentationTheory.Continuous.ContinuousRep.Charpoly
 
 /-!
@@ -23,6 +25,10 @@ compared by mapping their characteristic polynomials to a common Hausdorff field
 * `TauCeti.ContinuousRep.nonempty_equiv_baseChange_iff_charpoly_map_eq_of_dense`:
   if the scalar extensions are semisimple, the same test characterizes their equivalence,
   using `Representation.nonempty_equiv_iff_charpoly_eq_of_isSemisimpleRepresentation`.
+* `TauCeti.ContinuousRep.nonempty_equiv_semisimplification_baseChange_of_character_map_eq_of_dense`,
+  `TauCeti.ContinuousRep.nonempty_equiv_baseChange_of_character_map_eq_of_dense`: the trace form.
+  When the common dimension `n` has `n!` nonzero in `E`, agreement of the mapped traces on a dense
+  subset suffices, by `Representation.nonempty_equiv_of_character_eq_of_factorial_ne_zero`.
 
 See Chenevier, *The p-adic analytic space of pseudocharacters of a profinite group and
 pseudorepresentations of group algebras*, Example 2.31.
@@ -78,5 +84,54 @@ theorem nonempty_equiv_baseChange_iff_charpoly_map_eq_of_dense
   rw [Representation.nonempty_equiv_iff_charpoly_eq_of_isSemisimpleRepresentation,
     ← Representation.nonempty_equiv_semisimplification_iff_charpoly_eq]
   exact nonempty_equiv_semisimplification_baseChange_iff_charpoly_map_eq_of_dense h₁ h₂ hs
+
+omit [T2Space E] in
+/-- The character of the scalar extension to a topological field `E` along a
+continuous embedding is continuous. -/
+private theorem continuous_character_baseChange {ρ : ContinuousRep Γ E₁ V₁}
+    (h₁ : Continuous (algebraMap E₁ E)) :
+    Continuous (ρ.toRepresentation.baseChange E).character := by
+  let : TopologicalSpace (E ⊗[E₁] V₁) := moduleTopology E _
+  have : IsModuleTopology E (E ⊗[E₁] V₁) := ⟨rfl⟩
+  have : ContinuousSMul E₁ E := continuousSMul_of_algebraMap _ _ h₁
+  rw [← toRepresentation_baseChange]
+  exact (ρ.baseChange E).continuous_trace_apply
+
+/-- **Recognition on a dense subset, trace form.** Let `ρ` and `σ` have the same dimension `n`
+with `n!` nonzero in `E`. If the mapped characters of `ρ` and `σ` agree on a dense subset, the
+semisimplifications of their scalar extensions to `E` are equivalent. -/
+theorem nonempty_equiv_semisimplification_baseChange_of_character_map_eq_of_dense
+    {ρ : ContinuousRep Γ E₁ V₁} {σ : ContinuousRep Γ E₂ V₂}
+    (h₁ : Continuous (algebraMap E₁ E)) (h₂ : Continuous (algebraMap E₂ E))
+    (hV : Module.finrank E₁ V₁ = Module.finrank E₂ V₂)
+    (hd : ((Module.finrank E₁ V₁).factorial : E) ≠ 0) {s : Set Γ} (hs : Dense s)
+    (h : ∀ g ∈ s, algebraMap E₁ E (ρ.toRepresentation.character g) =
+      algebraMap E₂ E (σ.toRepresentation.character g)) :
+    Nonempty ((ρ.toRepresentation.baseChange E).semisimplification.Equiv
+      (σ.toRepresentation.baseChange E).semisimplification) := by
+  have hall := (continuous_character_baseChange h₁).ext_on hs
+    (continuous_character_baseChange h₂) fun g hg ↦ by
+      simpa only [Representation.character_baseChange] using h g hg
+  refine Representation.nonempty_equiv_of_character_eq_of_factorial_ne_zero _ _ ?_ ?_ ?_
+  · simp [hV]
+  · simpa using hd
+  · simpa using congrFun hall
+
+/-- **Recognition on a dense subset, trace form, semisimple case.** Let `ρ` and `σ` have the same
+dimension `n` with `n!` nonzero in `E`, and semisimple scalar extensions to `E`. If the mapped
+characters of `ρ` and `σ` agree on a dense subset, the scalar extensions are equivalent. -/
+theorem nonempty_equiv_baseChange_of_character_map_eq_of_dense
+    {ρ : ContinuousRep Γ E₁ V₁} {σ : ContinuousRep Γ E₂ V₂}
+    [(ρ.toRepresentation.baseChange E).IsSemisimpleRepresentation]
+    [(σ.toRepresentation.baseChange E).IsSemisimpleRepresentation]
+    (h₁ : Continuous (algebraMap E₁ E)) (h₂ : Continuous (algebraMap E₂ E))
+    (hV : Module.finrank E₁ V₁ = Module.finrank E₂ V₂)
+    (hd : ((Module.finrank E₁ V₁).factorial : E) ≠ 0) {s : Set Γ} (hs : Dense s)
+    (h : ∀ g ∈ s, algebraMap E₁ E (ρ.toRepresentation.character g) =
+      algebraMap E₂ E (σ.toRepresentation.character g)) :
+    Nonempty ((ρ.toRepresentation.baseChange E).Equiv (σ.toRepresentation.baseChange E)) := by
+  rw [Representation.nonempty_equiv_iff_charpoly_eq_of_isSemisimpleRepresentation,
+    ← Representation.nonempty_equiv_semisimplification_iff_charpoly_eq]
+  exact nonempty_equiv_semisimplification_baseChange_of_character_map_eq_of_dense h₁ h₂ hV hd hs h
 
 end TauCeti.ContinuousRep

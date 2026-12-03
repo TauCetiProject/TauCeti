@@ -7,10 +7,12 @@ module
 
 public import Mathlib.MeasureTheory.Group.Arithmetic
 public import Mathlib.MeasureTheory.Constructions.Pi
+public import Mathlib.MeasureTheory.Measure.Count
 public import Mathlib.MeasureTheory.Measure.Prod
 public import Mathlib.MeasureTheory.Measure.Real
 public import Mathlib.MeasureTheory.Measure.WithDensity
 public import Mathlib.Topology.EMetricSpace.Defs
+public import TauCeti.Analysis.Normed.Operator.LinearIsometryEquiv.Prod
 public import TauCeti.MeasureTheory.Measure.Typeclasses.Finite
 
 /-!
@@ -38,9 +40,13 @@ at most `2 * μ s` (`MeasureTheory.Measure.prod_self_union_le_two_mul`). Weighti
 of the first coordinate commutes with taking the first marginal (`fst_withDensity`).
 Projecting a measurable restriction of a product weights the first factor by the masses of
 its vertical sections (`map_fst_restrict_prod_eq_withDensity`). Rectangle bounds also give
-finite interval-selection masses and a local-finiteness criterion for projected restrictions
-away from an initial endpoint. Partitioning an arbitrary measure on `X × ι` into countable
-singleton slices `univ ×ˢ {i}` and projecting onto `X` sums back to `μ.map Prod.fst`
+finite masses of rectangles with sides of finite measure
+(`MeasureTheory.Measure.prod_prod_ne_top`), finite interval-selection masses and a
+local-finiteness criterion for projected restrictions away from an initial endpoint. A product of
+counting measures gives mass one to every point (`MeasureTheory.Measure.count_prod_count_singleton`,
+`MeasureTheory.Measure.count_prod_count_real_singleton`).
+Partitioning an arbitrary measure on `X × ι` into countable singleton slices `univ ×ˢ {i}` and
+projecting onto `X` sums back to `μ.map Prod.fst`
 (`sum_map_fst_restrict_univ_prod_singleton`).
 
 If the pushforward of a product `(μ.map Z).prod ρ` along `(z, t) ↦ (z, f z t)` is the joint law of
@@ -62,7 +68,11 @@ specializations for function-valued and product laws.
 
 `MeasureTheory.MeasurePreserving.prodMap_of_sfinite_imp` combines measure-preserving maps
 on both factors when s-finiteness of the right measure is reflected, using Mathlib’s
-`MeasureTheory.Measure.map_prod_map`.
+`MeasureTheory.Measure.map_prod_map`. `MeasureTheory.MeasurePreserving.prod_param` extends a
+measure-preserving map `φ : X × Γ → Z` by an s-finite parameter space `(Y, m)` (adapted from
+`New.Exchange.measurePreserving_prod_parameters` in
+`src/Lib/SiegelWeil/Tower/FiniteTateIntegral.lean` of grh-lean,
+https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic PBC).
 
 Finally, for a measurable map `f` into an additive group, the law of `f z.1 - f z.2` under
 `μ.prod μ` is symmetric (`MeasureTheory.Measure.map_neg_map_sub_prod_self`): swapping the two
@@ -70,9 +80,11 @@ identical factors negates the difference.
 
 If the second factor has a negation-invariant law, negating the second coordinate exactly when
 the first satisfies a measurable predicate preserves the product measure
-(`MeasureTheory.Measure.measurePreserving_prod_skew_neg`). For real-valued coordinates, the
-quotient `z.1 / z.2` has the same law as `z.1 / |z.2|` when the numerator's law is reflection
-invariant (`MeasureTheory.Measure.map_div_prod_eq_map_div_abs`).
+(`MeasureTheory.Measure.measurePreserving_prod_skew_neg`). The reflection `(x, y) ↦ (-x, y)` of a
+product of normed groups preserves `μ.prod ν` when the first factor is negation-invariant
+(`LinearIsometryEquiv.measurePreserving_negFst`). For real-valued coordinates, the quotient
+`z.1 / z.2` has the same law as `z.1 / |z.2|` when the numerator's law is reflection invariant
+(`MeasureTheory.Measure.map_div_prod_eq_map_div_abs`).
 
 A coupling that moves almost every point by less than `r` and is carried in its second marginal
 by a set `s` gives no first-marginal mass to a point at distance at least `r` from every point of
@@ -109,6 +121,21 @@ theorem prodMap_of_sfinite_imp {α β γ δ : Type*} [MeasurableSpace α] [Measu
   · have hs' : ¬ SFinite ν' := fun h ↦ hs (hν h)
     simp only [Measure.prod_eq_zero_of_not_sfinite hs, Measure.prod_eq_zero_of_not_sfinite hs',
       Measure.map_zero]
+
+/-- Extending a measure-preserving map `φ : X × Γ → Z` by an s-finite parameter space `(Y, m)`
+gives a measure-preserving map `((x, y), γ) ↦ (y, φ (x, γ))` from `(μ.prod m).prod ν` to
+`m.prod ζ`. -/
+theorem prod_param
+    {X Y Γ Z : Type*} [MeasurableSpace X] [MeasurableSpace Y] [MeasurableSpace Γ]
+    [MeasurableSpace Z] {μ : Measure X} {ν : Measure Γ} {ζ : Measure Z}
+    [SFinite μ] [SFinite ν]
+    {φ : X × Γ → Z} (hφ : MeasurePreserving φ (μ.prod ν) ζ)
+    (m : Measure Y) [SFinite m] :
+    MeasurePreserving (fun p : (X × Y) × Γ ↦ (p.1.2, φ (p.1.1, p.2)))
+      ((μ.prod m).prod ν) (m.prod ζ) :=
+  ((MeasurePreserving.id m).prod hφ).comp <|
+    (measurePreserving_prodAssoc m μ ν).comp <|
+      (Measure.measurePreserving_swap (μ := μ) (ν := m)).prod (.id ν)
 
 end MeasureTheory.MeasurePreserving
 
@@ -170,6 +197,28 @@ theorem restrict_prod_eq_prod_univ_of_measurableSet {α β : Type*} [MeasurableS
   congr 1
   ext z
   by_cases hz : z.1 ∈ s <;> simp [hz]
+
+/-- A rectangle whose sides have finite measure has finite product mass, without measurability or
+s-finiteness assumptions. -/
+theorem prod_prod_ne_top {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
+    {μ : Measure α} {ν : Measure β} {s : Set α} {t : Set β} (hμs : μ s ≠ ∞) (hνt : ν t ≠ ∞) :
+    μ.prod ν (s ×ˢ t) ≠ ∞ :=
+  ((prod_prod_le μ ν s t).trans_lt (ENNReal.mul_lt_top hμs.lt_top hνt.lt_top)).ne
+
+/-- A product of counting measures gives mass one to every point. -/
+@[simp]
+theorem count_prod_count_singleton {α β : Type*} [MeasurableSpace α] [MeasurableSingletonClass α]
+    [MeasurableSpace β] [MeasurableSingletonClass β] [Countable β] (z : α × β) :
+    (count : Measure α).prod (count : Measure β) {z} = 1 := by
+  rw [← Prod.mk.eta (p := z), ← Set.singleton_prod_singleton, prod_prod, count_singleton,
+    count_singleton, one_mul]
+
+/-- A product of counting measures gives real mass one to every point. -/
+@[simp]
+theorem count_prod_count_real_singleton {α β : Type*} [MeasurableSpace α]
+    [MeasurableSingletonClass α] [MeasurableSpace β] [MeasurableSingletonClass β] [Countable β]
+    (z : α × β) : ((count : Measure α).prod (count : Measure β)).real {z} = 1 := by
+  rw [measureReal_def, count_prod_count_singleton, ENNReal.toReal_one]
 
 /-- A bounded right-closed interval paired with a finite-mass selection has finite product
 mass when the first measure is locally finite. The second measure need not be s-finite. -/
@@ -424,6 +473,17 @@ theorem measurePreserving_prod_skew_neg {α G : Type*} [MeasurableSpace α] [Mea
     rw [hset, ← Measure.map_apply measurable_neg (measurable_prodMk_left hs), hν]
   · congr 1 with y
     simp [hx]
+
+/-- The reflection `(x, y) ↦ (-x, y)` of `E × F` preserves a product measure `μ.prod ν` whose first
+factor is invariant under negation, such as Lebesgue measure on the plane. No finiteness
+assumption is needed. -/
+theorem _root_.LinearIsometryEquiv.measurePreserving_negFst {R E F : Type*} [Semiring R]
+    [SeminormedAddCommGroup E] [SeminormedAddCommGroup F] [Module R E] [Module R F]
+    [MeasurableSpace E] [MeasurableSpace F] [MeasurableNeg E] (μ : Measure E) (ν : Measure F)
+    [μ.IsNegInvariant] :
+    MeasurePreserving (LinearIsometryEquiv.negFst R E F) (μ.prod ν) (μ.prod ν) := by
+  rw [LinearIsometryEquiv.coe_negFst]
+  exact (measurePreserving_neg μ).prodMap_of_sfinite_imp (.id ν) id
 
 /-- The quotient of independent coordinates, the numerator having a reflection-invariant law, has
 the same law as the quotient by the absolute value of the denominator. Only the numerator's law

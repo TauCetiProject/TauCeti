@@ -45,7 +45,10 @@ coprime weights `a / g` and `b / g`, keeping the two actions distinct.
 These are statements about the topology of the quotient and the isotropy of the action. The
 homeomorphism with the coprime quotient is the identity on points, but the original action retains
 its generic stabilizer of order `g` and its axial stabilizers of orders `a` and `b`; only the
-action with the reduced weights is effective.
+action with the reduced weights is effective. The weighted area measures of the two quotients,
+which keep these stabilizers, differ by the factor `g`
+(`TauCeti.Toric.map_commonFactorOrbitHomeomorph_weightedReducedMeasure`, in
+`TauCeti.Geometry.Toric.WeightedCircle.Area`).
 
 ## References
 
@@ -83,6 +86,12 @@ theorem weightedEllipsoid_mul_mul_mul (hk : k ≠ 0) :
   constructor <;> intro h
   · exact mul_left_cancel₀ hk' (by linear_combination h)
   · linear_combination k * h
+
+/-- The ellipsoids `E(a, b, ε)` and `E(a', b', ε')` coincide when `a = k a'`, `b = k b'` and
+`ε = k ε'` for some `k ≠ 0`. -/
+theorem weightedEllipsoid_eq_of_eq_mul {a' b' : ℕ} {ε' : ℝ} (hk : k ≠ 0) (ha : a = k * a')
+    (hb : b = k * b') (hε : ε = k * ε') : weightedEllipsoid a b ε = weightedEllipsoid a' b' ε' := by
+  rw [ha, hb, hε, weightedEllipsoid_mul_mul_mul hk]
 
 /-- **The actions with weights `(k a, k b)` and `(a, b)` have the same orbits** on `ℂ²`, since every
 circle element is a `k`-th power. -/
@@ -169,7 +178,7 @@ def commonFactorOrbitHomeomorph {a' b' : ℕ} {ε' : ℝ} (hk : k ≠ 0) (ha : a
     MulAction.orbitRel.Quotient Circle (weightedEllipsoid a b ε) ≃ₜ
       MulAction.orbitRel.Quotient Circle (weightedEllipsoid a' b' ε') :=
   Homeomorph.Quotient.congr
-    (Homeomorph.setCongr (by rw [ha, hb, hε, weightedEllipsoid_mul_mul_mul hk])) fun z w ↦ by
+    (Homeomorph.setCongr (weightedEllipsoid_eq_of_eq_mul hk ha hb hε)) fun z w ↦ by
       simp only [MulAction.orbitRel_apply, MulAction.mem_orbit_iff, ← Subtype.coe_inj,
         coe_smul_weightedEllipsoid, Homeomorph.setCongr, Homeomorph.homeomorph_mk_coe,
         Set.equivOfEq_apply]
