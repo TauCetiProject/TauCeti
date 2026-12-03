@@ -95,17 +95,17 @@ The regular-sequence transfer lemmas for linear maps live in
 * `IsLocalRing.depth_le_ringKrullDim_quotient_of_isAssociatedPrime`: the depth of a finite module
   is at most `dim (R ⧸ p)` for every associated prime `p` of the module (Matsumura, Theorem 17.2).
 * `IsLocalRing.depth_eq_zero_iff_nontrivial_linearMap` and
-  `IsLocalRing.depth_eq_zero_iff_maximalIdeal_mem_associatedPrimes`: the depth vanishes exactly
-  when the residue field maps nontrivially to the module, that is, when the maximal ideal is an
+  `Ideal.FG.depth_eq_zero_iff_maximalIdeal_mem_associatedPrimes`: the depth vanishes exactly when
+  the residue field maps nontrivially to the module, that is, when the maximal ideal is an
   associated prime (for the latter, the maximal ideal is assumed finitely generated).
 * `IsLocalRing.exists_isSMulRegular_of_depth_ne_zero`: over a Noetherian local ring, a finite
   module of nonzero depth has a regular element in the maximal ideal.
 * `Ideal.depth_localizedModule_self`: the module localization `LocalizedModule p.primeCompl R`
   has the depth of the local ring `R_p`.
-* `TauCeti.depth_localizedModule_eq_zero_iff`: for a finitely generated prime `p`, `M_p` has depth
-  zero exactly when `p` is an associated prime of `M`, and
-  `TauCeti.one_le_depth_localizedModule_iff` is its negation. This combines the depth-zero
-  criterion with
+* `Ideal.FG.depth_localizedModule_eq_zero_iff` and `Ideal.FG.one_le_depth_localizedModule_iff`:
+  for a finitely generated prime `p`, `M_p` has depth zero exactly when `p` is an associated prime
+  of `M`, and `M_p` has depth at least one exactly when `p` is not an associated prime of `M`.
+  This combines `Ideal.FG.depth_eq_zero_iff_maximalIdeal_mem_associatedPrimes` with
   `LinearMap.maximalIdeal_mem_associatedPrimes_iff_of_isLocalizedModule` from
   `TauCeti.RingTheory.Ideal.AssociatedPrime.Localization`.
 * `TauCeti.depth_localizedModule_quotSMulTop_add_one`: dividing a module by an `M`-regular
@@ -542,56 +542,19 @@ theorem depth_le_ringKrullDim_quotient_of_isAssociatedPrime [IsNoetherianRing R]
 
 /-- The depth of a module over a local ring with finitely generated maximal ideal (for instance a
 Noetherian local ring) is zero exactly when the maximal ideal is an associated prime of the module,
-that is, when some nonzero element is killed by the maximal ideal. Finite generation lets a power
-of the maximal ideal kill an element whose annihilator has radical the maximal ideal. -/
-theorem depth_eq_zero_iff_maximalIdeal_mem_associatedPrimes (h𝔪 : (maximalIdeal R).FG) :
+that is, when some nonzero element is killed by the maximal ideal. -/
+theorem _root_.Ideal.FG.depth_eq_zero_iff_maximalIdeal_mem_associatedPrimes
+    (h𝔪 : (maximalIdeal R).FG) :
     depth (ModuleCat.of R M) = 0 ↔ maximalIdeal R ∈ associatedPrimes R M := by
-  rw [depth_eq_zero_iff_nontrivial_linearMap]
-  refine ⟨fun ⟨f, g, hfg⟩ ↦ ?_, fun ⟨_, x, hx⟩ ↦ ?_⟩
-  · -- The image `y` of `1` under `f - g` is nonzero and killed by `𝔪`, so its annihilator is `𝔪`.
-    obtain ⟨y, hyfg⟩ : ∃ y, (f - g) (Submodule.Quotient.mk 1) = y := ⟨_, rfl⟩
-    have hy : y ≠ 0 := fun hy ↦ sub_ne_zero.2 hfg <| LinearMap.ext fun z ↦ by
-      obtain ⟨r, rfl⟩ := Submodule.Quotient.mk_surjective _ z
-      rw [← mul_one r, ← smul_eq_mul, Submodule.Quotient.mk_smul, map_smul, hyfg, hy, smul_zero,
-        LinearMap.zero_apply]
-    have hle : maximalIdeal R ≤ (⊥ : Submodule R M).colon {y} := fun a ha ↦ by
-      rw [Submodule.mem_colon_singleton, Submodule.mem_bot, ← hyfg, ← map_smul,
-        ← Submodule.Quotient.mk_smul, smul_eq_mul, mul_one,
-        (Submodule.Quotient.mk_eq_zero _).2 ha, map_zero]
-    have heq := (maximalIdeal.isMaximal R).eq_of_le (fun h ↦ hy <| by
-      simpa using (Submodule.mem_bot R).1
-        (Submodule.mem_colon_singleton.1 (h ▸ Submodule.mem_top : (1 : R) ∈ _))) hle
-    exact ⟨(maximalIdeal.isMaximal R).isPrime, y, by
-      rw [← heq, (maximalIdeal.isMaximal R).isPrime.radical]⟩
-  · -- Some power of `𝔪` kills `x`; take the least one, `𝔪 ^ (k + 1)`, and an element `a • x`
-    -- with `a ∈ 𝔪 ^ k` that is not killed: `𝔪` kills it.
-    classical
-    have hex : ∃ n, maximalIdeal R ^ n ≤ (⊥ : Submodule R M).colon {x} :=
-      Ideal.exists_pow_le_of_le_radical_of_fg hx.le h𝔪
-    -- The least such power is not `𝔪 ^ 0`: that would mean `x = 0`, and `rad ⊤ = ⊤ ≠ 𝔪`.
-    have hne : Nat.find hex ≠ 0 := fun h0 ↦ by
-      have := Nat.find_spec hex
-      rw [h0, pow_zero, Ideal.one_eq_top, top_le_iff] at this
-      exact (maximalIdeal.isMaximal R).ne_top (hx.trans (by rw [this, Ideal.radical_top]))
-    obtain ⟨k, hk⟩ := Nat.exists_eq_succ_of_ne_zero hne
-    obtain ⟨a, ha, hax⟩ := not_le_iff_exists_mem_notMem.1 (Nat.find_min hex (hk ▸ k.lt_succ_self))
-    rw [Submodule.mem_colon_singleton, Submodule.mem_bot] at hax
-    have hker : maximalIdeal R ≤ LinearMap.ker (LinearMap.toSpanSingleton R M (a • x)) :=
-      fun b hb ↦ by
-        have := Nat.find_spec hex
-        rw [hk, pow_succ'] at this
-        simpa [Submodule.mem_colon_singleton, smul_smul] using this (Ideal.mul_mem_mul hb ha)
-    refine ⟨(maximalIdeal R).liftQ _ hker, 0, fun h ↦ hax ?_⟩
-    have := LinearMap.congr_fun h (Submodule.Quotient.mk 1)
-    rwa [Submodule.liftQ_apply, LinearMap.toSpanSingleton_apply, one_smul,
-      LinearMap.zero_apply] at this
+  rw [depth_eq_zero_iff_nontrivial_linearMap, AssociatedPrimes.mem_iff,
+    h𝔪.isAssociatedPrime_iff_nontrivial_linearMap]
 
 /-- Over a Noetherian local ring, a finite module of nonzero depth has a regular element in the
 maximal ideal. -/
 theorem exists_isSMulRegular_of_depth_ne_zero [IsNoetherianRing R] [Module.Finite R M]
     (h : depth (ModuleCat.of R M) ≠ 0) : ∃ a ∈ maximalIdeal R, IsSMulRegular M a := by
   refine (maximalIdeal R).exists_mem_isSMulRegular_iff.2 fun p hp hle ↦ h ?_
-  rw [depth_eq_zero_iff_maximalIdeal_mem_associatedPrimes (IsNoetherian.noetherian _),
+  rw [Ideal.FG.depth_eq_zero_iff_maximalIdeal_mem_associatedPrimes (IsNoetherian.noetherian _),
     (maximalIdeal.isMaximal R).eq_of_le hp.isPrime.ne_top hle]
   exact hp
 
@@ -873,7 +836,7 @@ theorem depth_localizedModule_self {R : Type u} [CommRing R] (p : Ideal R) [p.Is
 
 end Ideal
 
-namespace TauCeti
+namespace Ideal.FG
 
 variable {R : Type u} [CommRing R] {M : Type v} [AddCommGroup M] [Module R M]
 
@@ -883,7 +846,7 @@ open _root_.Module
 a Noetherian ring), the localization `M_p` has depth zero over `R_p` exactly when `p` is an
 associated prime of `M`. -/
 theorem depth_localizedModule_eq_zero_iff {p : Ideal R} [p.IsPrime] (hp : p.FG) :
-    depth (ModuleCat.of (Localization.AtPrime p) (LocalizedModule p.primeCompl M)) = 0 ↔
+    IsLocalRing.depth (ModuleCat.of (Localization.AtPrime p) (LocalizedModule p.primeCompl M)) = 0 ↔
       p ∈ associatedPrimes R M :=
   (depth_eq_zero_iff_maximalIdeal_mem_associatedPrimes <|
       Localization.AtPrime.map_eq_maximalIdeal (I := p) ▸ hp.map _).trans <|
@@ -894,9 +857,18 @@ theorem depth_localizedModule_eq_zero_iff {p : Ideal R} [p.IsPrime] (hp : p.FG) 
 a Noetherian ring), the localization `M_p` has depth at least one over `R_p` exactly when `p` is
 not an associated prime of `M`. -/
 theorem one_le_depth_localizedModule_iff {p : Ideal R} [p.IsPrime] (hp : p.FG) :
-    1 ≤ depth (ModuleCat.of (Localization.AtPrime p) (LocalizedModule p.primeCompl M)) ↔
+    1 ≤ IsLocalRing.depth
+        (ModuleCat.of (Localization.AtPrime p) (LocalizedModule p.primeCompl M)) ↔
       p ∉ associatedPrimes R M := by
-  rw [Order.one_le_iff_ne_zero, Ne, depth_localizedModule_eq_zero_iff hp]
+  rw [Order.one_le_iff_ne_zero, Ne, hp.depth_localizedModule_eq_zero_iff]
+
+end Ideal.FG
+
+namespace TauCeti
+
+variable {R : Type u} [CommRing R] {M : Type v} [AddCommGroup M] [Module R M]
+
+open _root_.Module
 
 /-- Let `a` be an `M`-regular element of a prime `p`. Dividing by `a` lowers the depth of the
 localization at `p` by exactly one:
