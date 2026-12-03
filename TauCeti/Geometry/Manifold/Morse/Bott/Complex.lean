@@ -765,6 +765,11 @@ theorem reorient_pushforward (C D : ι) :
     (B.reorient ε).pushforward C D = (ε C * ε D) • B.pushforward C D :=
   (rfl)
 
+/-- A reoriented pushforward vanishes exactly when the original one does. -/
+theorem reorient_pushforward_eq_zero_iff (C D : ι) :
+    (B.reorient ε).pushforward C D = 0 ↔ B.pushforward C D = 0 := by
+  rw [reorient_pushforward, smul_eq_zero_iff_eq]
+
 /-- The signed correspondences of the reoriented data are multiplied by `ε C ε D`. -/
 @[simp]
 theorem correspondence_reorient (C D : ι) :
