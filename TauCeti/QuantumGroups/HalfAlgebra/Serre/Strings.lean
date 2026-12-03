@@ -16,9 +16,10 @@ Let `H = K⟨θᵢ⟩ / I_S` be the Serre half algebra (`TauCeti.HalfSerre`), fi
 put `t = qᵢ`. For `j ≠ i` the adjoint strings of `θⱼ` under the braided adjoint action
 `eᵢ = ad θᵢ` (`TauCeti.halfSerreAd`) are, up to the factorials `[r]_t!`, the elements
 
-  `sᵣ = ∑_(u ≤ r) (-1)^u t^(u (aᵢⱼ + r - 1)) θᵢ^(r - u) θⱼ θᵢ^(u)`
+  `sᵣ = ∑_(u ≤ r) (-1)^u t^(u (aᵢⱼ + r - 1)) θᵢ^((r - u)) θⱼ θᵢ^((u))`,
 
-(`TauCeti.halfSerreString`, a `TauCeti.qCommString`): `eᵢ sᵣ = [r + 1]_t sᵣ₊₁`, so
+where `θᵢ^((n)) = θᵢⁿ / [n]_t!` is the divided power (`TauCeti.halfSerreString`, a
+`TauCeti.qCommString`): `eᵢ sᵣ = [r + 1]_t sᵣ₊₁`, so
 `eᵢ^r θⱼ = [r]_t! sᵣ`. The string of length `1 - aᵢⱼ` is `±` the Serre element, so it vanishes in
 `H`, and the strings are cut off at `r = -aᵢⱼ`.
 
@@ -38,7 +39,8 @@ decomposition `H = ⊕ₙ (ker Rᵢ) θᵢⁿ` then gives `Cᵢ = ker Rᵢ`. Fin
 
 * `TauCeti.halfSerreAd_halfSerreString`: `eᵢ sᵣ = [r + 1]_t sᵣ₊₁`.
 * `TauCeti.halfSerreAd_iterate_halfSerreGenerator`: `eᵢ^r θⱼ = [r]_t! sᵣ`.
-* `TauCeti.halfSerreString_serreLength`: `s_(1 - aᵢⱼ) = 0`.
+* `TauCeti.halfSerreString_serreLength_eq_zero`: `s_(1 - aᵢⱼ) = 0`.
+* `TauCeti.halfSerreRemoveRight_halfSerreString`: the strings lie in `ker Rᵢ`.
 * `TauCeti.toSubmodule_halfSerreStringSubalgebra`: `Cᵢ = ker Rᵢ`.
 * `TauCeti.exists_halfSerreAd_iterate_eq_zero`: `eᵢ` is locally nilpotent on `Cᵢ`.
 
@@ -70,16 +72,30 @@ def halfSerreString (i j : I) (r : ℕ) : HalfSerre D q :=
   qCommString (q ^ D.symmetrizer i) (D.cartan i j) (halfSerreGenerator D q i)
     (halfSerreGenerator D q j) r
 
+theorem halfSerreString_def (i j : I) (r : ℕ) :
+    halfSerreString D q i j r = qCommString (q ^ D.symmetrizer i) (D.cartan i j)
+      (halfSerreGenerator D q i) (halfSerreGenerator D q j) r := by rfl
+
 @[simp]
 theorem halfSerreString_zero (i j : I) : halfSerreString D q i j 0 = halfSerreGenerator D q j := by
-  simp [halfSerreString]
+  simp [halfSerreString_def]
 
 /-- A diagonal scaling `θₗ ↦ cₗ θₗ` multiplies `sᵣ` by `cᵢ^r cⱼ`. -/
 theorem halfSerreScale_halfSerreString (c : I → K) (i j : I) (r : ℕ) :
     halfSerreScale D q c (halfSerreString D q i j r) =
       (c i ^ r * c j) • halfSerreString D q i j r := by
-  rw [halfSerreString, map_qCommString, halfSerreScale_generator, halfSerreScale_generator,
+  rw [halfSerreString_def, map_qCommString, halfSerreScale_generator, halfSerreScale_generator,
     qCommString_smul]
+
+/-- Iterating a diagonal scaling `θₗ ↦ cₗ θₗ` multiplies `sᵣ` by `(cᵢ^r cⱼ)^k`. -/
+theorem halfSerreScale_iterate_halfSerreString (c : I → K) (i j : I) (r k : ℕ) :
+    (halfSerreScale D q c)^[k] (halfSerreString D q i j r) =
+      (c i ^ r * c j) ^ k • halfSerreString D q i j r := by
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    rw [Function.iterate_succ_apply', ih, map_smul, halfSerreScale_halfSerreString, smul_smul,
+      pow_succ]
 
 /-- **Raising an adjoint string**: `ad θᵢ (sᵣ) = [r + 1]_(qᵢ) sᵣ₊₁` when `[r + 1]_(qᵢ)! ≠ 0`. -/
 theorem halfSerreAd_halfSerreString (i j : I) {r : ℕ}
@@ -96,9 +112,9 @@ theorem halfSerreAd_halfSerreString (i j : I) {r : ℕ}
   exact mul_qCommString_sub _ _ hr
 
 /-- **The strings are cut off by the Serre relations**: `s_(1 - aᵢⱼ) = 0` for `i ≠ j`. -/
-theorem halfSerreString_serreLength {i j : I} (hij : i ≠ j) :
+theorem halfSerreString_serreLength_eq_zero {i j : I} (hij : i ≠ j) :
     halfSerreString D q i j (D.serreLength i j) = 0 := by
-  rw [halfSerreString, qCommString_serreLength D q (halfSerreGenerator D q) i j,
+  rw [halfSerreString_def, qCommString_serreLength D q (halfSerreGenerator D q) i j,
     serreSum_halfSerreGenerator D q hij, smul_zero]
 
 /-- The iterated braided adjoint action on a generator: `(ad θᵢ)^r θⱼ = [r]_(qᵢ)! sᵣ` when
@@ -119,7 +135,7 @@ theorem halfSerreAd_iterate_halfSerreString_eq_zero {i j : I} (hij : i ≠ j)
     (hfac : quantumFactorial (q ^ D.symmetrizer i) (D.serreLength i j) ≠ 0) (d : ℕ) :
     ∀ r, r + d = D.serreLength i j → (halfSerreAd D q i)^[d] (halfSerreString D q i j r) = 0 := by
   induction d with
-  | zero => intro r hr; simpa [← hr] using halfSerreString_serreLength (D := D) (q := q) hij
+  | zero => intro r hr; simpa [← hr] using halfSerreString_serreLength_eq_zero (D := D) (q := q) hij
   | succ d ih =>
     intro r hr
     rw [Function.iterate_succ_apply,
@@ -133,6 +149,19 @@ variable (D q) in
 `θⱼ`, `j ≠ i`, of length `r ≤ -aᵢⱼ`. -/
 def halfSerreStringSubalgebra (i : I) : Subalgebra K (HalfSerre D q) :=
   Algebra.adjoin K {x | ∃ j, j ≠ i ∧ ∃ r < D.serreLength i j, halfSerreString D q i j r = x}
+
+theorem halfSerreStringSubalgebra_def (i : I) :
+    halfSerreStringSubalgebra D q i =
+      Algebra.adjoin K {x | ∃ j, j ≠ i ∧ ∃ r < D.serreLength i j, halfSerreString D q i j r = x} :=
+  by rfl
+
+/-- `Cᵢ` lies in a subalgebra exactly when every generating string `sᵣ`, `j ≠ i`,
+`r < 1 - aᵢⱼ`, does. -/
+theorem halfSerreStringSubalgebra_le_iff {i : I} {S : Subalgebra K (HalfSerre D q)} :
+    halfSerreStringSubalgebra D q i ≤ S ↔
+      ∀ j, j ≠ i → ∀ r < D.serreLength i j, halfSerreString D q i j r ∈ S := by
+  rw [halfSerreStringSubalgebra_def, Algebra.adjoin_le_iff]
+  exact ⟨fun h j hj r hr => h ⟨j, hj, r, hr, rfl⟩, fun h _ ⟨j, hj, r, hr, hx⟩ => hx ▸ h j hj r hr⟩
 
 theorem halfSerreString_mem_halfSerreStringSubalgebra {i j : I} (hij : j ≠ i) {r : ℕ}
     (hr : r < D.serreLength i j) :
@@ -170,7 +199,7 @@ theorem halfSerreAd_mem_halfSerreStringSubalgebra {i : I}
   refine Subalgebra.smul_mem _ ?_ _
   rcases Nat.lt_or_ge (r + 1) (D.serreLength i j) with h | h
   · exact halfSerreString_mem_halfSerreStringSubalgebra hij h
-  · rw [show r + 1 = D.serreLength i j by omega, halfSerreString_serreLength hij.symm]
+  · rw [show r + 1 = D.serreLength i j by omega, halfSerreString_serreLength_eq_zero hij.symm]
     exact zero_mem _
 
 /-- **The braided adjoint action of `θᵢ` is locally nilpotent on `Cᵢ`**, uniformly in the powers
@@ -183,41 +212,36 @@ theorem exists_halfSerreAd_iterate_eq_zero {i : I}
     (halfSerreScale_halfSerreAd _ i) (fun y hy => ?_) hx
   obtain ⟨j, hij, r, hr, hy⟩ := hy
   refine ⟨D.serreLength i j - r, fun k => ?_⟩
-  have hσ : ∀ k, (halfSerreScale D q (cartanBraiding D q i))^[k] y =
-      (cartanBraiding D q i i ^ r * cartanBraiding D q i j) ^ k • y := fun k => by
-    induction k with
-    | zero => simp
-    | succ k ih =>
-      rw [Function.iterate_succ_apply', ih, map_smul, ← hy, halfSerreScale_halfSerreString,
-        smul_smul, pow_succ]
-  rw [hσ, TauCeti.iterate_map_smul, ← hy,
+  rw [← hy, halfSerreScale_iterate_halfSerreString, TauCeti.iterate_map_smul,
     halfSerreAd_iterate_halfSerreString_eq_zero hij.symm (hfac j hij.symm) _ r (by omega),
     smul_zero]
 
 variable [DecidableEq I]
 variable (hfac : ∀ i j, i ≠ j → quantumFactorial (q ^ D.symmetrizer i) (D.serreLength i j) ≠ 0)
 
+/-- The strings `sᵣ`, `r ≤ 1 - aᵢⱼ`, lie in the kernel of `Rᵢ`: `ad θᵢ` raises them and preserves
+`ker Rᵢ`. -/
+theorem halfSerreRemoveRight_halfSerreString {i j : I} (hij : i ≠ j) {r : ℕ}
+    (hr : r ≤ D.serreLength i j) :
+    halfSerreRemoveRight D q hfac i (halfSerreString D q i j r) = 0 := by
+  induction r with
+  | zero => simpa using halfSerreRemoveRight_generator_of_ne hfac hij
+  | succ r ih =>
+    have hfr := quantumFactorial_ne_zero_of_le hr (hfac i j hij)
+    have hint : quantumInteger (q ^ D.symmetrizer i) ((r : ℤ) + 1) ≠ 0 := by
+      rw [quantumFactorial_succ] at hfr
+      exact_mod_cast right_ne_zero_of_mul hfr
+    have h := halfSerreRemoveRight_halfSerreAd_eq_zero hfac (ih (by omega))
+    rwa [halfSerreAd_halfSerreString i j hfr, map_smul, smul_eq_zero, or_iff_right hint] at h
+
 /-- `Cᵢ` lies in the kernel of `Rᵢ`. -/
 theorem halfSerreRemoveRight_eq_zero_of_mem_halfSerreStringSubalgebra {i : I}
     {x : HalfSerre D q} (hx : x ∈ halfSerreStringSubalgebra D q i) :
     halfSerreRemoveRight D q hfac i x = 0 := by
-  -- The strings lie in `ker Rᵢ`, since `ad θᵢ` raises them and preserves `ker Rᵢ`.
-  have hstr : ∀ j, i ≠ j → ∀ r ≤ D.serreLength i j,
-      halfSerreRemoveRight D q hfac i (halfSerreString D q i j r) = 0 := by
-    intro j hij r hr
-    induction r with
-    | zero => simpa using halfSerreRemoveRight_generator_of_ne hfac hij
-    | succ r ih =>
-      have hfr := quantumFactorial_ne_zero_of_le hr (hfac i j hij)
-      have hint : quantumInteger (q ^ D.symmetrizer i) ((r : ℤ) + 1) ≠ 0 := by
-        rw [quantumFactorial_succ] at hfr
-        exact_mod_cast right_ne_zero_of_mul hfr
-      have h := halfSerreRemoveRight_halfSerreAd_eq_zero hfac (ih (by omega))
-      rwa [halfSerreAd_halfSerreString i j hfr, map_smul, smul_eq_zero, or_iff_right hint] at h
   induction hx using Algebra.adjoin_induction with
   | mem y hy =>
     obtain ⟨j, hij, r, hr, rfl⟩ := hy
-    exact hstr j hij.symm r hr.le
+    exact halfSerreRemoveRight_halfSerreString hfac hij.symm hr.le
   | algebraMap r => simp [Algebra.algebraMap_eq_smul_one]
   | add y z _ _ hy hz => rw [map_add, hy, hz, add_zero]
   | mul y z _ _ hy hz => exact halfSerreRemoveRight_mul_eq_zero hfac hy hz

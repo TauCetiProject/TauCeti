@@ -117,8 +117,8 @@ theorem exists_iterate_eq_zero_of_mem_adjoin (δ : SigmaDerivation σ) {c : k}
   | mem y hy => exact hs y hy
   | algebraMap r =>
     refine ⟨1, fun l => ?_⟩
-    rw [Function.iterate_fixed (σ.commutes r), Function.iterate_one,
-      Algebra.algebraMap_eq_smul_one, map_smul, map_one, smul_zero]
+    rw [Function.iterate_fixed (σ.commutes r)]
+    simp [Algebra.algebraMap_eq_smul_one]
   | add y z _ _ hy hz =>
     obtain ⟨m, hm⟩ := hy
     obtain ⟨n, hn⟩ := hz
