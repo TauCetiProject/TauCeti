@@ -9,6 +9,7 @@ public import Mathlib.CategoryTheory.Abelian.GrothendieckAxioms.Colim
 public import Mathlib.CategoryTheory.Subobject.Limits
 public import Mathlib.Order.SupIndep
 
+import Mathlib.CategoryTheory.Filtered.Connected
 import TauCeti.CategoryTheory.Limits.Shapes.Products
 
 /-!

@@ -5,59 +5,56 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.FiberBundle.Associated.Gauge
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative
+public import TauCeti.Geometry.Manifold.VectorBundle.Associated.Gauge
 
 /-!
-# Gauge covariance of induced covariant derivatives
+# Gauge covariance of the induced covariant derivative
 
-Let `P → B` be a smooth principal `G`-bundle with a connection form `A`, and let `G` act smoothly
-and linearly on a finite-dimensional real vector space `F`. The gauge group of `P`
-(`TauCeti.PrincipalBundle.gaugeGroup`) acts on connection forms on the left by
-`u · A = (Φ_{u⁻¹})^* A`, the pullback along the automorphism `Φ_{u⁻¹} : x ↦ x · u(x)⁻¹`
-(`TauCeti.PrincipalBundle.gaugeMap`), and on the sections of the associated vector bundle
-`P ×_G F` by `(u • σ)(b) = u • σ(b)`, with `u • [p, v] = [p, u(p) • v]`
-(`TauCeti.AssociatedBundle.gaugeGroup_smul_mk`). This file proves that the covariant derivative
-induced by `A` (`TauCeti.AssociatedBundle.covariantDerivative`) is covariant for these actions:
+Let `P → B` be a smooth principal `G`-bundle with a connection form `A`, let `G` act smoothly and
+linearly on a finite-dimensional real normed space `F`, and let `∇^A` be the covariant derivative
+induced by `A` on `V = P ×_G F` (`TauCeti.AssociatedBundle.covariantDerivative`). A gauge
+transformation `u` acts on sections of `V` by `ρ(u) [p, v] = [p, u(p) v]`
+(`TauCeti.AssociatedBundle.gaugeAction`) and on connection forms by the inverse pullback
+`u · A = (Φ_{u⁻¹})^* A`, where `Φ_u (p) = p · u(p)`; for a matrix group this is
+`Ad(u) A - (du) u⁻¹`. The two actions are compatible:
 
-`∇^{u · A} (u • σ) = u • ∇^A σ`
+`∇^{u · A} (ρ(u) σ) = ρ(u) (∇^A σ)`
 
-(`TauCeti.AssociatedBundle.covariantDerivative_mpullback_gaugeMap_gaugeGroup_smul`). For the
-circle group acting on a line by the standard character this is `∇_{A - u⁻¹ du}(u σ) = u ∇_A σ`.
+at every point where `σ` is differentiable
+(`TauCeti.AssociatedBundle.covariantDerivative_mpullback_gaugeMap_inv_gaugeAction`).
 
-**Proof.** Near a point `x`, write `σ = [s, f]` for a local section `s` of `P` and a function
-`f : B → F`, both differentiable at `x`. Then `u • σ = [s, u(s) • f] = [s', f]` for the local
-section `s' = Φ_u ∘ s` of `P`, since `[s · g, f] = [s, g • f]`. The local expression of the induced
-connection (`TauCeti.AssociatedBundle.covariantDerivative_apply_of_eventuallyEq_mk`) along `s'`
-involves the local potential `s'^* (Φ_{u⁻¹})^* A = (Φ_{u⁻¹} ∘ Φ_u ∘ s)^* A = s^* A`, because
-`Φ_{u⁻¹} ∘ Φ_u = Φ_1` is the identity (`TauCeti.PrincipalBundle.gaugeMap_comp_gaugeMap`). So
+The proof needs no computation in the Lie algebra. Near `x` write `σ = [s, w]` along a local
+section `s` of `P`. Then `ρ(u) σ = [Φ_u ∘ s, w]`, and the local potential of `u · A` along
+`Φ_u ∘ s` is the pullback of `A` along `Φ_{u⁻¹} ∘ Φ_u ∘ s = s`. The local expression
+`∇^A [s, w] = [s, dw + (s^* A)_F w]` of the induced connection
+(`TauCeti.AssociatedBundle.covariantDerivative_apply_of_eventuallyEq_mk`), applied along `s` and
+along `Φ_u ∘ s`, gives the same coefficient `dw + (s^* A)_F w` in the frames `s` and `Φ_u ∘ s`; and
+`ρ(u)` carries the class in the first frame to the class in the second.
 
-`∇^{u · A}(u • σ) = [s', df + (s^* A)_F f] = [s, u(s) • (df + (s^* A)_F f)] = u • ∇^A σ`.
-
-No formula for `Φ_u^* A` in terms of the Maurer–Cartan form is needed: the gauge transformation is
-absorbed into the change of local section. The same frame shows that the action preserves sections
-differentiable at a point (`TauCeti.AssociatedBundle.mdifferentiableAt_gaugeGroup_smul`).
+For a commutative structure group, such as the circle group of a Hermitian line bundle, the
+transformed connection is `u · A = A + (u⁻¹)^* θ`
+(`TauCeti.PrincipalBundle.IsConnectionForm.mpullback_gaugeMap_of_isMulCommutative` applied to
+`u⁻¹`), which is `A - u⁻¹ du` in matrix notation.
 
 ## Main results
 
-* `TauCeti.AssociatedBundle.covariantDerivative_mpullback_gaugeMap_gaugeGroup_smul`:
-  `∇^{u · A}(u • σ) = u • ∇^A σ`.
-* `TauCeti.AssociatedBundle.mdifferentiableAt_gaugeGroup_smul`: the gauge action preserves
-  differentiability of sections at a point.
+* `TauCeti.AssociatedBundle.covariantDerivative_mpullback_gaugeMap_inv_gaugeAction`:
+  `∇^{u · A} (ρ(u) σ) = ρ(u) (∇^A σ)`.
 
 ## References
 
 * I. Kolář, P. W. Michor, J. Slovák, *Natural Operations in Differential Geometry*, Springer, 1993,
-  §10.14 and §11.10 (gauge transformations and induced connections).
+  §10.14 and §11.8 (the gauge group, and connections induced on associated bundles).
 * D. S. Freed, *Classical Chern–Simons theory, Part 1*, Adv. Math. 113 (1995), equations (1.8)
-  and (1.18)–(1.19).
+  and (1.18)–(1.19) (gauge transformations and their action on connections).
 -/
 
 public section
 
 noncomputable section
 
-open Bundle Function Manifold MulOpposite Set
+open Bundle Function Manifold MulOpposite TauCeti.PrincipalBundle
 open scoped ContDiff Manifold Topology
 
 namespace TauCeti.AssociatedBundle
@@ -76,111 +73,63 @@ variable {B G F : Type*}
   [DistribMulAction G F] [SMulCommClass G ℝ F] [ContinuousSMul G F]
   [ContMDiffSMul IG 𝓘(ℝ, F) 1 G F]
 
-omit [IsManifold IB ∞ B] [ContMDiffFiberBundle ∞ G P IB IG] [NormedSpace ℝ F]
-  [FiniteDimensional ℝ F] [SMulCommClass G ℝ F] [ContMDiffSMul IG 𝓘(ℝ, F) 1 G F] in
-/-- **Gauge transformations as changes of local section.** If `σ = [s, f]` near `x`, then
-`u • σ = [s', f]` near `x`, where `s' = Φ_u ∘ s` is the local section `y ↦ s(y) · u(s(y))`. -/
-private theorem eventuallyEq_gaugeGroup_smul_mk (u : PrincipalBundle.gaugeGroup G P IB IG)
-    {σ : ∀ y, AssociatedBundle G P F y} {s : ∀ y, P y} {f : B → F} {x : B}
-    (hσ : ∀ᶠ y in 𝓝 x, σ y = mk G (s y) (f y)) :
-    ∀ᶠ y in 𝓝 x, (u • σ) y = mk G
-      (op ((u : ManifoldTotalSpace G P → G) (ManifoldTotalSpace.homeomorph G P ⟨y, s y⟩)) • s y)
-      (f y) := by
-  filter_upwards [hσ] with y hy
-  rw [Pi.smul_apply, hy, gaugeGroup_smul_mk, mk_smul]
+/-- **Gauge covariance of the induced covariant derivative.** Let `A` be a connection form, `u` a
+gauge transformation and `σ` a section of `P ×_G F` differentiable at `x`. The covariant derivative
+induced by the transformed connection `u · A = (Φ_{u⁻¹})^* A` of the transformed section
+`y ↦ ρ(u) (σ y)` is the transform of the covariant derivative of `σ`:
 
-omit [IsManifold IB ∞ B] in
-/-- **The local frame at a point.** For a section `σ` of `P ×_G F` differentiable at `x`, the
-preferred section `s` of `P` at `x`, the moved section `s' = Φ_u ∘ s` and the coordinate `f` of `σ`
-in the preferred chart at `x` are all differentiable at `x`. Near `x`, `σ = [s, f]`
-(`TauCeti.AssociatedBundle.eventually_eq_mk_symm_one_trivializationAt_snd`) and
-`u • σ = [s', f]` (`eventuallyEq_gaugeGroup_smul_mk`). -/
-private theorem mdifferentiableAt_frame_gaugeGroup_smul [∀ b, Nonempty (P b)]
-    (u : PrincipalBundle.gaugeGroup G P IB IG) {σ : ∀ y, AssociatedBundle G P F y} {x : B}
-    (hσ : MDifferentiableAt IB (IB.prod 𝓘(ℝ, F)) (fun y ↦ TotalSpace.mk' F y (σ y)) x) :
-    MDifferentiableAt IB (IB.prod IG)
-        (fun y ↦ ManifoldTotalSpace.homeomorph G P ⟨y, (trivializationAt G P x).symm y 1⟩) x ∧
-      MDifferentiableAt IB (IB.prod IG) (fun y ↦ ManifoldTotalSpace.homeomorph G P
-        ⟨y, op ((u : ManifoldTotalSpace G P → G)
-          (ManifoldTotalSpace.homeomorph G P ⟨y, (trivializationAt G P x).symm y 1⟩)) •
-            (trivializationAt G P x).symm y 1⟩) x ∧
-      MDifferentiableAt IB 𝓘(ℝ, F)
-        (fun y ↦ (trivializationAt F (AssociatedBundle G P F) x ⟨y, σ y⟩).2) x := by
-  have := contMDiffVectorBundle (𝕜 := ℝ) (n := 1) (G := G) (F := F) (P := P) (IB := IB) IG
-  have hs := PrincipalBundle.mdifferentiableAt_preferredSection (IB := IB) (IG := IG) (G := G)
-    (P := P) x
-  rw [PrincipalBundle.preferredSection_def] at hs
-  exact ⟨hs, PrincipalBundle.mdifferentiableAt_homeomorph_op_smul
-    (PrincipalBundle.contMDiff_of_mem_gaugeGroup u.property) (by simp) hs,
-    (mdifferentiableAt_section _ σ).mp hσ⟩
-
-omit [IsManifold IB ∞ B] in
-/-- **The gauge action preserves differentiable sections.** If a section `σ` of `P ×_G F` is
-differentiable at `x`, so is `u • σ`, for every gauge function `u`. -/
-theorem mdifferentiableAt_gaugeGroup_smul (u : PrincipalBundle.gaugeGroup G P IB IG)
-    {σ : ∀ y, AssociatedBundle G P F y} {x : B}
-    (hσ : MDifferentiableAt IB (IB.prod 𝓘(ℝ, F)) (fun y ↦ TotalSpace.mk' F y (σ y)) x) :
-    MDifferentiableAt IB (IB.prod 𝓘(ℝ, F)) (fun y ↦ TotalSpace.mk' F y ((u • σ) y)) x := by
-  have := fun b ↦ nonempty_fiber_of_nonempty G P b
-  have := contMDiffVectorBundle (𝕜 := ℝ) (n := 1) (G := G) (F := F) (P := P) (IB := IB) IG
-  have hx := mem_baseSet_trivializationAt G P x
-  obtain ⟨-, hs', hf⟩ := mdifferentiableAt_frame_gaugeGroup_smul u hσ
-  -- In the preferred chart at `x`, the coordinate of `u • σ = [s', f]` is `g' • f`, with `g'` the
-  -- coordinate of the moved section `s'` in the preferred trivialization of `P` at `x`.
-  have hg' := ManifoldTotalSpace.mdifferentiableAt_trivializationAt_snd hs'
-  refine (mdifferentiableAt_section _ (u • σ)).mpr
-    ((((ContMDiffSMul.contMDiff_smul (I := IG) (I' := 𝓘(ℝ, F)) (n := 1) (G := G)
-      (M := F)).mdifferentiableAt one_ne_zero).comp x (hg'.prodMk hf)).congr_of_eventuallyEq ?_)
-  filter_upwards [eventuallyEq_gaugeGroup_smul_mk u
-      (eventually_eq_mk_symm_one_trivializationAt_snd hx σ),
-    (trivializationAt G P x).open_baseSet.mem_nhds hx] with y hy hyx
-  rw [hy, trivializationAt_mk_snd hyx, comp_apply]
-
-/-- **Gauge covariance of the induced covariant derivative.** Let `A` be a connection form and
-`u` a gauge function, acting on `A` on the left by `u · A = (Φ_{u⁻¹})^* A`. For a section `σ` of
-`P ×_G F` differentiable at `x`,
-
-`∇^{u · A}_v (u • σ) = u • ∇^A_v σ`:
-
-the covariant derivative induced by the transformed connection, applied to the transformed section,
-is the transformed covariant derivative. -/
-theorem covariantDerivative_mpullback_gaugeMap_gaugeGroup_smul
+`∇^{u · A}_v (ρ(u) σ) = ρ(u) (∇^A_v σ)`. -/
+theorem covariantDerivative_mpullback_gaugeMap_inv_gaugeAction
     {A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1}
-    (hA : PrincipalBundle.IsConnectionForm A) (u : PrincipalBundle.gaugeGroup G P IB IG)
+    (hA : IsConnectionForm A) (u : gaugeGroup G P IB IG)
     {σ : ∀ y, AssociatedBundle G P F y} {x : B}
     (hσ : MDifferentiableAt IB (IB.prod 𝓘(ℝ, F)) (fun y ↦ TotalSpace.mk' F y (σ y)) x)
     (v : TangentSpace IB x) :
-    covariantDerivative
-        (SmoothForm.mpullback (PrincipalBundle.gaugeMap (↑u⁻¹ : ManifoldTotalSpace G P → G))
-          (PrincipalBundle.contMDiff_gaugeMap
-            (PrincipalBundle.contMDiff_of_mem_gaugeGroup u⁻¹.property)) A)
-        (u • σ) x v =
-      u • covariantDerivative A σ x v := by
+    covariantDerivative (SmoothForm.mpullback (gaugeMap ↑u⁻¹)
+        (contMDiff_gaugeMap (contMDiff_of_mem_gaugeGroup u⁻¹.property)) A)
+        (fun y ↦ gaugeAction ℝ F y u (σ y)) x v =
+      gaugeAction ℝ F x u (covariantDerivative A σ x v) := by
   have := fun b ↦ nonempty_fiber_of_nonempty G P b
-  -- Near `x`, `σ = [s, f]` for the preferred section `s` of `P` at `x` and the coordinate `f` of
-  -- `σ` in the preferred chart, and `u • σ = [s', f]` for the moved section `s' = Φ_u ∘ s`.
-  obtain ⟨hs, hs', hf⟩ := mdifferentiableAt_frame_gaugeGroup_smul u hσ
-  have hσs := eventually_eq_mk_symm_one_trivializationAt_snd (mem_baseSet_trivializationAt G P x) σ
+  -- Near `x`, `σ = [s, w]` with `s` the preferred section of `P` at `x`.
   set s : ∀ y, P y := fun y ↦ (trivializationAt G P x).symm y 1
-  set U : ManifoldTotalSpace G P → G := ↑u
-  have hΦinv := PrincipalBundle.contMDiff_gaugeMap
-    (PrincipalBundle.contMDiff_of_mem_gaugeGroup u⁻¹.property)
-  -- Along `s'`, the local potential of `(Φ_{u⁻¹})^* A` is that of `A` along `s`, since
-  -- `Φ_{u⁻¹} ∘ Φ_u` is the identity.
-  have hpot : mpullback (F := EG) IB (IB.prod IG) (fun y ↦ ManifoldTotalSpace.homeomorph G P
-        ⟨y, op (U (ManifoldTotalSpace.homeomorph G P ⟨y, s y⟩)) • s y⟩)
-        (SmoothForm.mpullback _ hΦinv A).val x ![v] =
-      mpullback (F := EG) IB (IB.prod IG) (fun y ↦ ManifoldTotalSpace.homeomorph G P ⟨y, s y⟩)
-        A.val x ![v] := by
-    have hid : PrincipalBundle.gaugeMap (↑u⁻¹ : ManifoldTotalSpace G P → G) ∘
-        PrincipalBundle.gaugeMap U = id := by
-      rw [PrincipalBundle.gaugeMap_comp_gaugeMap
-        (PrincipalBundle.apply_op_smul_of_mem_gaugeGroup u⁻¹.property), ← Subgroup.coe_mul,
-        inv_mul_cancel, Subgroup.coe_one, PrincipalBundle.gaugeMap_one]
-    rw [SmoothForm.coe_mpullback, ← mpullback_comp_at hs' (hΦinv.mdifferentiableAt (by simp)),
-      PrincipalBundle.homeomorph_op_smul_eq_gaugeMap_comp, ← comp_assoc, hid, id_comp]
-  rw [covariantDerivative_apply_of_eventuallyEq_mk (hA.mpullback_gaugeMap u⁻¹.property) hs' hf
-      (eventuallyEq_gaugeGroup_smul_mk u hσs),
-    covariantDerivative_apply_of_eventuallyEq_mk hA hs hf hσs, hpot, mk_smul, gaugeGroup_smul_mk]
+  set w : B → F := fun y ↦ (trivializationAt F (AssociatedBundle G P F) x ⟨y, σ y⟩).2
+  have hs : MDifferentiableAt IB (IB.prod IG)
+      (fun y ↦ ManifoldTotalSpace.homeomorph G P ⟨y, s y⟩) x := by
+    rw [← preferredSection_def]
+    exact mdifferentiableAt_preferredSection x
+  have hw : MDifferentiableAt IB 𝓘(ℝ, F) w x := (mdifferentiableAt_section IB σ).1 hσ
+  have hσs : ∀ᶠ y in 𝓝 x, σ y = mk G (s y) (w y) :=
+    eventually_eq_mk_symm_one_trivializationAt_snd (mem_baseSet_trivializationAt G P x) σ
+  -- The gauge transform of `σ` is `[s', w]` for the local section `s' = Φ_u ∘ s` of `P`.
+  set s' : ∀ y, P y := fun y ↦ (gaugeEquiv u).toEquiv y (s y)
+  have hs's : (fun y ↦ ManifoldTotalSpace.homeomorph G P ⟨y, s' y⟩) =
+      gaugeMap u ∘ fun y ↦ ManifoldTotalSpace.homeomorph G P ⟨y, s y⟩ :=
+    funext fun y ↦ homeomorph_gaugeEquiv_toEquiv u y (s y)
+  have hs' : MDifferentiableAt IB (IB.prod IG)
+      (fun y ↦ ManifoldTotalSpace.homeomorph G P ⟨y, s' y⟩) x := by
+    rw [hs's]
+    exact ((contMDiff_gaugeMap (contMDiff_of_mem_gaugeGroup u.property)) _).mdifferentiableAt
+      (by simp) |>.comp x hs
+  have huσ : ∀ᶠ y in 𝓝 x, gaugeAction ℝ F y u (σ y) = mk G (s' y) (w y) := by
+    filter_upwards [hσs] with y hy
+    rw [hy, gaugeAction_apply, PrincipalBundle.Equiv.associatedContinuousLinearEquiv_mk]
+  -- The local potential of `(Φ_{u⁻¹})^* A` along `s'` is that of `A` along `Φ_{u⁻¹} ∘ s' = s`.
+  have hpot : mpullback (F := EG) IB (IB.prod IG)
+      (fun y ↦ ManifoldTotalSpace.homeomorph G P ⟨y, s' y⟩)
+        (SmoothForm.mpullback (gaugeMap ↑u⁻¹)
+          (contMDiff_gaugeMap (contMDiff_of_mem_gaugeGroup u⁻¹.property)) A).val x =
+      mpullback (F := EG) IB (IB.prod IG)
+        (fun y ↦ ManifoldTotalSpace.homeomorph G P ⟨y, s y⟩) A.val x := by
+    rw [SmoothForm.coe_mpullback, ← mpullback_comp_at hs'
+      (((contMDiff_gaugeMap (contMDiff_of_mem_gaugeGroup u⁻¹.property)) _).mdifferentiableAt
+        (by simp)), hs's, ← Function.comp_assoc]
+    congr 1
+    funext y
+    rw [Function.comp_apply, Function.comp_apply, ← coe_gaugeDiffeomorph, ← coe_gaugeDiffeomorph,
+      ← gaugeDiffeomorph_symm, Diffeomorph.symm_apply_apply]
+  -- Both sides are the class of the same coefficient, in the frame `s'`.
+  rw [covariantDerivative_apply_of_eventuallyEq_mk (hA.mpullback_gaugeMap u⁻¹.property) hs' hw huσ,
+    covariantDerivative_apply_of_eventuallyEq_mk hA hs hw hσs, hpot, gaugeAction_apply,
+    PrincipalBundle.Equiv.associatedContinuousLinearEquiv_mk]
 
 end TauCeti.AssociatedBundle

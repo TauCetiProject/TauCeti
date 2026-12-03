@@ -363,6 +363,19 @@ theorem coe_postcompCLM (f : 𝓢(E, F)) (L : F →L[𝕜] G) : ⇑(f.postcompCL
   ext x
   rw [postcompCLM_apply, Function.comp_apply]
 
+/-- Postcomposition with the identity map is the identity of Schwartz space. -/
+@[simp]
+theorem postcompCLM_id (f : 𝓢(E, F)) : postcompCLM (ContinuousLinearMap.id 𝕜 F) f = f := by
+  ext x
+  rw [postcompCLM_apply, ContinuousLinearMap.id_apply]
+
+/-- Pulling back along the identity equivalence is the identity of Schwartz space. -/
+@[simp]
+theorem compCLMOfContinuousLinearEquiv_refl (f : 𝓢(E, F)) :
+    compCLMOfContinuousLinearEquiv 𝕜 (ContinuousLinearEquiv.refl ℝ E) f = f := by
+  ext x
+  rw [compCLMOfContinuousLinearEquiv_apply, Function.comp_apply, ContinuousLinearEquiv.refl_apply]
+
 /-- **Postcomposition with a linear isometry preserves the Schwartz seminorms.** The iterated
 derivatives of `L ∘ f` are those of `f` followed by `L`, with the same norms. -/
 theorem seminorm_postcompCLM_linearIsometry (L : F →ₗᵢ[𝕜] G) (f : 𝓢(E, F)) (k n : ℕ) :

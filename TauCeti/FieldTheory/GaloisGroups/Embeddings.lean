@@ -154,7 +154,7 @@ theorem quotientGalStabilizerEquivAlgHomSimpleField_smul {x : E} (hx : IsIntegra
     quotientGalStabilizerEquivAlgHomSimpleField hx hsplit y (σ • q) =
       galEquivNormalClosure hx hsplit σ •
         quotientGalStabilizerEquivAlgHomSimpleField hx hsplit y q := by
-  induction q using Quotient.inductionOn' with
+  induction q using Quotient.inductionOn with
   | _ τ =>
     apply adjoin_algHom_ext F
     intro a ha

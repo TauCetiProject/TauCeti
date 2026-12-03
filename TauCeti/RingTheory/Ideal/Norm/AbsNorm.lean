@@ -19,6 +19,7 @@ import TauCeti.LinearAlgebra.Pi
 import TauCeti.Data.ZMod.Divisibility
 import TauCeti.RingTheory.Norm.Congruence
 import TauCeti.RingTheory.Ideal.Operations
+import Mathlib.Algebra.FiniteSupport.Basic
 
 /-!
 # The absolute ideal norm under ring isomorphisms, prime factorizations, and congruences
@@ -188,7 +189,7 @@ theorem cardQuot_map_equiv {R M N : Type*} [Ring R] [AddCommGroup M] [Module R M
 theorem cardQuot_span_singleton_map_equiv {R M N : Type*} [Ring R] [AddCommGroup M] [Module R M]
     [AddCommGroup N] [Module R N] (e : M ≃ₗ[R] N) (x : M) :
     (span R {e x}).cardQuot = (span R {x}).cardQuot := by
-  rw [← cardQuot_map_equiv e, map_span, Set.image_singleton, LinearEquiv.coe_coe]
+  rw [← cardQuot_map_equiv e, map_span, Set.image_singleton, LinearEquiv.coe_toLinearMap]
 
 /-- Pulling a submodule back along a surjective linear map preserves its index. Adapted from
 `cardQuot_comap_of_surjective` in `src/New/Spanning/RemainingTerms/Discriminants.lean` of
@@ -372,7 +373,7 @@ theorem absNorm_map_of_ringEquiv_eq_natCard {A : Type*} [CommRing A] [Infinite R
     {F : Type*} [EquivLike F A R'] [RingEquivClass F A R'] (e : F) (I : Ideal A) :
     absNorm (I.map e) = Nat.card (A ⧸ I) := by
   rw [absNorm_eq_natCard]
-  exact Nat.card_congr (Ideal.quotientEquiv I _ (RingEquivClass.toRingEquiv e) rfl).toEquiv.symm
+  exact Nat.card_congr (Ideal.quotientEquiv I _ (RingEquiv.ofClass e) rfl).toEquiv.symm
 
 open UniqueFactorizationMonoid in
 /-- A prime factor of an ideal with finite quotient has nonzero absolute norm. -/
@@ -406,22 +407,23 @@ theorem finprod_pow_count_eq_absNorm {J : Ideal R} (hJ : J ≠ ⊥) :
   have hJ0 : J ≠ 0 := by rwa [Ideal.zero_eq_bot]
   have hfact := congrArg Ideal.absNorm.toMonoidHom
     (Ideal.finprod_heightOneSpectrum_factorization hJ0)
-  rw [MonoidHom.map_finprod _ (Ideal.hasFiniteMulSupport hJ0)] at hfact
+  rw [MonoidHom.map_finprod _ (Ideal.hasFiniteMulSupport _)] at hfact
   refine Eq.trans ?_ hfact
   refine finprod_congr fun v ↦ ?_
   simp [IsDedekindDomain.HeightOneSpectrum.maxPowDividing, Ideal.absNorm_of_ne_bot v.ne_bot,
-    Submodule.cardQuot_apply]
+    Submodule.cardQuot_apply, Ideal.count_associates_factors_eq_multiplicity]
 
 open _root_.IsDedekindDomain in
 /-- For a nonzero ideal `J` of a Dedekind domain, the family `v ↦ f v ^ count v J` in any monoid has
 finite multiplicative support, since only finitely many `v` divide `J`. This is the support
 condition for `finprod_pow_count_eq_absNorm` and its images under monoid homomorphisms. -/
 theorem hasFiniteMulSupport_pow_count {M : Type*} [Monoid M] (f : HeightOneSpectrum R → M)
-    {J : Ideal R} (hJ : J ≠ ⊥) :
+    {J : Ideal R} (_hJ : J ≠ ⊥) :
     Function.HasFiniteMulSupport fun v : HeightOneSpectrum R ↦
-      f v ^ (Associates.mk v.asIdeal).count (Associates.mk J).factors :=
-  (Filter.eventually_cofinite.mp (Associates.finite_factors (by rwa [Ideal.zero_eq_bot]))).subset
-    fun v hv h ↦ hv (by simp only [Int.natCast_eq_zero.mp h, pow_zero])
+      f v ^ (Associates.mk v.asIdeal).count (Associates.mk J).factors := by
+  simp_rw [Ideal.count_associates_factors_eq_multiplicity]
+  exact Function.HasFiniteSupport.hasFiniteMulSupport_fun_pow f
+    (Ideal.hasFiniteSupport_multiplicity J)
 
 end Ideal
 
