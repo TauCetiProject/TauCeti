@@ -109,9 +109,9 @@ theorem euler_def (α β γ : ℝ) :
 theorem euler_zero_middle (α γ : ℝ) : euler α 0 γ = torusExp ((α + γ) / 2) := by
   rw [euler_def, eulerMiddle_zero, mul_one, ← torusExp_add, add_div]
 
-/-- With outer angles `0`, the Euler element is the middle factor. -/
+/-- With the first and third angles `0`, the Euler element is the middle factor. -/
 @[simp]
-theorem euler_zero_zero (β : ℝ) : euler 0 β 0 = eulerMiddle β := by
+theorem euler_zero_outer (β : ℝ) : euler 0 β 0 = eulerMiddle β := by
   rw [euler_def, zero_div, torusExp_zero, one_mul, mul_one]
 
 /-- **The inverse of an Euler element**: `(euler α β γ)⁻¹ = euler (-γ) (-β) (-α)`. -/
