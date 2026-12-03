@@ -19,6 +19,8 @@ Smoke tests for logarithmic growth, the zero-density fallback, the Gaussian and 
 specializations, and the two-particle normalization.
 -/
 
+set_option linter.privateModule false
+
 namespace TauCeti.Probability
 
 open _root_.MeasureTheory _root_.Real
