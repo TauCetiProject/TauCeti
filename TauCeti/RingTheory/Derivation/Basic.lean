@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.CharP.Defs
 public import Mathlib.Algebra.Squarefree.Basic
 public import Mathlib.RingTheory.Derivation.Basic
 import Mathlib.Data.Nat.Choose.Sum
@@ -17,12 +16,14 @@ A derivation vanishes on the image `(n : A)` of a natural number (`Derivation.ma
 numeric literal `(OfNat.ofNat n : A)` with `2 ≤ n` is not syntactically such a cast, so `simp`
 does not apply that lemma to it. This file adds the literal form `Derivation.map_ofNat`, so that
 `simp` differentiates polynomial expressions with numeric coefficients, for instance partial
-derivatives `MvPolynomial.pderiv i (3 * X 0 ^ 2)`. In characteristic `p`, any derivation also
-annihilates `p`-th powers (`Derivation.map_pow_eq_zero_of_charP`).
+derivatives `MvPolynomial.pderiv i (3 * X 0 ^ 2)`. A derivation also annihilates `n`-th powers
+whenever `(n : A) = 0`, for instance `p`-th powers in characteristic `p`
+(`Derivation.map_pow_eq_zero_of_natCast_eq_zero`).
 
 A derivation differentiates a finite product termwise: `D (∏ i ∈ s, f i)` is the sum over
 `j ∈ s` of `D (f j)` times the product of the other factors. In particular, a derivation `δ`
-with `δ tⱼ = δᵢⱼ` sends a monomial `∏ⱼ tⱼ ^ βⱼ` to `βᵢ ∏ⱼ tⱼ ^ (β - eᵢ)ⱼ`.
+with `δ tⱼ = δᵢⱼ` sends a monomial `∏ⱼ tⱼ ^ βⱼ` to `βᵢ ∏ⱼ tⱼ ^ (β - eᵢ)ⱼ`, and its `n`-th
+iterate sends it to `βᵢ (βᵢ - 1) ⋯ (βᵢ - n + 1) ∏ⱼ tⱼ ^ (β - n eᵢ)ⱼ`.
 
 Iterates of a derivation remain linear over the scalars, so they commute with finite scalar
 linear combinations. On products they satisfy the general Leibniz rule
@@ -34,10 +35,9 @@ The iterates of a multiple `b • D` by `b : A` are combinations
 `c n k = smulIterCoeff D b n k` given by an explicit recursion; the coefficient of `D` in
 `(b • D)^[n + 1]` is `(b • D)^[n] b`.
 
-The derivative of the total inverse `Ring.inverse a` is `-(Ring.inverse a) ^ 2 • D a`, as for
-`⅟a`; for instance a derivation kills the inverse of every invertible natural number. Hence, if
-`D x = 1`, the divided power `x ^ (j + 1) / (j + 1)!` differentiates to `x ^ j / j!` whenever
-`(j + 1)!` is a unit.
+Over a ring, the derivative of the total inverse `Ring.inverse a` is `-(Ring.inverse a) ^ 2 • D a`,
+as for `⅟a`. If `D x = 1`, the divided power `x ^ (j + 1) / (j + 1)!` differentiates to
+`x ^ j / j!` whenever `(j + 1)!` is a unit; this holds over any commutative semiring.
 
 An element whose derivative is a unit is squarefree, since a square factor `x * x` of `a` makes
 `x` divide `D a`. This detects squarefreeness of a polynomial from a partial derivative that is a
@@ -50,11 +50,13 @@ A derivation over any scalars `S` which vanishes on the image of `R` is `R`-line
 ## Main results
 
 * `Derivation.map_ofNat`: a derivation vanishes on numeric literals.
-* `Derivation.map_pow_eq_zero_of_charP`: in characteristic `p`, any derivation vanishes on `p`-th
-  powers.
+* `Derivation.map_pow_eq_zero_of_natCast_eq_zero`: a derivation vanishes on `n`-th powers when
+  `(n : A) = 0`, for instance on `p`-th powers in characteristic `p`.
 * `Derivation.leibniz_prod`: the Leibniz rule for finite products.
 * `Derivation.apply_prod_pow_of_apply_eq`: a derivation dual to the `i`-th coordinate
   differentiates a monomial in the coordinates by lowering its `i`-th exponent.
+* `Derivation.iterate_apply_prod_pow_of_apply_eq`: the iterates of such a derivation on a
+  monomial in the coordinates.
 * `Derivation.iterate_sum_smul`: iterated differentiation commutes with scalar linear combinations.
 * `Derivation.iterate_apply_mul`: the general Leibniz rule for iterates of a derivation.
 * `Derivation.iterate_apply_mul_of_apply_eq_zero`: iterates commute with multiplication by a
@@ -69,6 +71,7 @@ A derivation over any scalars `S` which vanishes on the image of `R` is `R`-line
 * `Derivation.exists_iterate_smul_eq_zero`: scalar multiples preserve local nilpotence.
 * `Derivation.smulIterCoeff`: the coefficients of the expansion of `(b • D)^[n]`, `b : A`.
 * `Derivation.iterate_smul_apply_eq_sum`: `(b • D)^[n]` as a combination of the `D^[k]`.
+* `Derivation.iterate_smul_apply_eq_add_sum`: the split expansion of `(b • D)^[n]` for `2 ≤ n`.
 * `Derivation.smulIterCoeff_succ_one`: the coefficient of `D` in `(b • D)^[n + 1]`.
 * `Derivation.map_smulIterCoeff`: the coefficients are natural in the ring.
 * `Derivation.leibniz_ringInverse`: the derivative of `Ring.inverse a`.
@@ -91,9 +94,11 @@ variable {R A M : Type*} [CommSemiring R] [CommSemiring A] [AddCommMonoid M] [Al
 theorem map_ofNat (n : ℕ) [n.AtLeastTwo] : D (no_index (OfNat.ofNat n : A)) = 0 := by
   rw [← Nat.cast_ofNat, map_natCast]
 
-/-- In characteristic `p`, any derivation annihilates `p`-th powers. -/
-theorem map_pow_eq_zero_of_charP {p : ℕ} [CharP A p] (x : A) : D (x ^ p) = 0 := by
-  rw [Derivation.leibniz_pow, ← Nat.cast_smul_eq_nsmul A, CharP.cast_eq_zero, zero_smul]
+/-- A derivation annihilates `n`-th powers whenever `(n : A) = 0`; for instance, in
+characteristic `p` it annihilates `p`-th powers. -/
+theorem map_pow_eq_zero_of_natCast_eq_zero {n : ℕ} (hn : (n : A) = 0) (x : A) :
+    D (x ^ n) = 0 := by
+  rw [leibniz_pow, ← Nat.cast_smul_eq_nsmul A, hn, zero_smul]
 
 /-- **Leibniz rule for finite products**: `D (∏ i ∈ s, f i)` is the sum over `j ∈ s` of
 `D (f j)` times the product of the other factors. -/
@@ -127,6 +132,24 @@ theorem apply_prod_pow_of_apply_eq {ι : Type*} [Fintype ι] [DecidableEq ι]
   simp only [ite_true, smul_eq_mul, mul_one, nsmul_eq_mul, Pi.sub_apply,
     Pi.single_eq_same]
   ring
+
+/-- The `n`-th iterate of a derivation dual to the `i`-th coordinate sends a monomial
+`∏ⱼ tⱼ ^ βⱼ` in the coordinates to `βᵢ (βᵢ - 1) ⋯ (βᵢ - n + 1) ∏ⱼ tⱼ ^ (β - n eᵢ)ⱼ`. In particular
+it kills the monomial once `n > βᵢ`. -/
+theorem iterate_apply_prod_pow_of_apply_eq {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (δ : Derivation R A A) {t : ι → A} {i : ι} (ht : ∀ j, δ (t j) = if j = i then 1 else 0)
+    (β : ι → ℕ) (n : ℕ) :
+    (⇑δ)^[n] (∏ j, t j ^ β j) =
+      (β i).descFactorial n • ∏ j, t j ^ (β - Pi.single i n : ι → ℕ) j := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    have hexp : (β - Pi.single i n : ι → ℕ) - Pi.single i 1 = β - Pi.single i (n + 1) := by
+      ext j
+      rcases eq_or_ne j i with rfl | hj <;> simp [*, Nat.sub_sub]
+    rw [Function.iterate_succ_apply', ih, map_nsmul, apply_prod_pow_of_apply_eq δ ht, hexp,
+      smul_smul, Nat.descFactorial_succ]
+    simp [mul_comm]
 
 /-- Iterated differentiation commutes with finite scalar linear combinations. -/
 theorem iterate_sum_smul {ι : Type*} (D : Derivation R A A) (m : ℕ) (s : Finset ι)
@@ -301,6 +324,19 @@ theorem iterate_smul_apply_eq_sum (D : Derivation R A A) (b y : A) (n : ℕ) :
     simp only [mul_assoc]
     ring
 
+/-- The expansion `iterate_smul_apply_eq_sum` for `n ≥ 2`, with its extreme coefficients
+`smulIterCoeff D b n 0 = 0` and `smulIterCoeff D b n n = b ^ n` made explicit. -/
+theorem iterate_smul_apply_eq_add_sum (D : Derivation R A A) (b y : A) {n : ℕ}
+    (hn : 2 ≤ n) : (b • D)^[n] y = b ^ n * D^[n] y + smulIterCoeff D b n 1 * D y +
+      ∑ k ∈ Finset.Ico 2 n, smulIterCoeff D b n k * D^[k] y := by
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' (by omega : 1 ≤ n)
+  -- Split off the top term `k = n`, then the bottom terms `k = 0` and `k = 1`.
+  rw [iterate_smul_apply_eq_sum, Finset.sum_range_succ, Finset.range_eq_Ico,
+    Finset.sum_eq_sum_Ico_succ_bot (by omega), Finset.sum_eq_sum_Ico_succ_bot (by omega)]
+  simp only [smulIterCoeff_self, smulIterCoeff_succ_zero, zero_mul, zero_add,
+    Function.iterate_one]
+  ring
+
 /-- An element whose derivative is a unit is squarefree: if `a = x * x * y`, then `x` divides
 `D a = x * D (x * y) + x * y * D x`. -/
 theorem squarefree_of_isUnit (D : Derivation R A A) {a : A} (ha : IsUnit (D a)) :
@@ -309,20 +345,6 @@ theorem squarefree_of_isUnit (D : Derivation R A A) {a : A} (ha : IsUnit (D a)) 
   refine isUnit_of_dvd_unit ?_ ha
   rw [mul_assoc, leibniz, smul_eq_mul, smul_eq_mul]
   exact dvd_add (dvd_mul_right x _) (dvd_mul_of_dvd_left (dvd_mul_right x y) _)
-
-section Ring
-
-variable {R A M : Type*} [CommRing R] [CommRing A] [Algebra R A] [AddCommGroup M] [Module A M]
-  [Module R M]
-
-/-- The derivative of the ring inverse: `D (Ring.inverse a) = -(Ring.inverse a) ^ 2 • D a`, the
-form of `Derivation.leibniz_invOf` for the total inverse. When `a` is not a unit, both sides
-vanish. -/
-theorem leibniz_ringInverse (D : Derivation R A M) (a : A) :
-    D (Ring.inverse a) = -Ring.inverse a ^ 2 • D a := by
-  by_cases ha : IsUnit a
-  · exact D.leibniz_of_mul_eq_one (Ring.inverse_mul_cancel a ha)
-  · simp [Ring.inverse_non_unit a ha]
 
 open scoped Nat in
 /-- If `D x = 1` and `(j + 1)!` is a unit, the derivative of the divided power
@@ -333,12 +355,33 @@ theorem leibniz_ringInverse_factorial_mul_pow_succ (D : Derivation R A A) {x : A
   have hfac : ((j + 1)! : A) = (j + 1 : A) * j ! := by
     rw [Nat.factorial_succ, Nat.cast_mul, Nat.cast_succ]
   have hj₁ : IsUnit (j + 1 : A) := isUnit_of_mul_isUnit_left (hfac ▸ hj)
-  -- The constant `(j + 1)!⁻¹` has derivative zero, and `D (x ^ (j + 1)) = (j + 1) x ^ j`.
+  -- The constant `(j + 1)!⁻¹` has derivative zero: differentiate `(j + 1)! * (j + 1)!⁻¹ = 1`.
+  have hinv : D (Ring.inverse ((j + 1)! : A)) = 0 := by
+    have h := congrArg D (Ring.mul_inverse_cancel _ hj)
+    rw [leibniz, map_natCast, smul_zero, add_zero, map_one_eq_zero, smul_eq_mul] at h
+    exact hj.mul_right_eq_zero.1 h
+  -- `D (x ^ (j + 1)) = (j + 1) x ^ j`.
   calc D (Ring.inverse ((j + 1)! : A) * x ^ (j + 1))
       = Ring.inverse ((j + 1)! : A) * ((j + 1 : A) * x ^ j) := by
-        simp [leibniz_ringInverse, leibniz_pow, hx, mul_comm]
+        simp [leibniz, hinv, leibniz_pow, hx, mul_comm]
     _ = Ring.inverse (j ! : A) * x ^ j := by
         rw [hfac, Ring.inverse_mul (.inl hj₁), mul_assoc, Ring.inverse_mul_cancel_left _ _ hj₁]
+
+section Ring
+
+variable {R A M : Type*} [CommSemiring R] [CommRing A] [Algebra R A] [AddCommGroup M]
+  [Module A M] [Module R M]
+
+/-- The derivative of the ring inverse: `D (Ring.inverse a) = -(Ring.inverse a) ^ 2 • D a`, the
+form of `Derivation.leibniz_invOf` for the total inverse. When `a` is not a unit, both sides
+vanish. -/
+theorem leibniz_ringInverse (D : Derivation R A M) (a : A) :
+    D (Ring.inverse a) = -Ring.inverse a ^ 2 • D a := by
+  by_cases ha : IsUnit a
+  · -- Mathlib's `leibniz_of_mul_eq_one` asks for a ring of scalars, so view `D` over `ℤ`.
+    simpa only [restrictScalars_apply] using
+      (D.restrictScalars ℤ).leibniz_of_mul_eq_one (Ring.inverse_mul_cancel a ha)
+  · simp [Ring.inverse_non_unit a ha]
 
 end Ring
 

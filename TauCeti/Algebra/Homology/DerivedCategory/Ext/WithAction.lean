@@ -73,6 +73,10 @@ noncomputable instance (P : C) (n : ℕ) : Module A (ExtWithAction ρ P n) :=
 /-- The identification of `ExtWithAction ρ P n` with `Ext P F n`. -/
 noncomputable def toExt {P : C} {n : ℕ} : ExtWithAction ρ P n ≃+ Ext P F n := AddEquiv.refl _
 
+/-- The identification with `Ext P F n` does not change the underlying class. -/
+lemma toExt_apply {P : C} {n : ℕ} (x : ExtWithAction ρ P n) : toExt ρ x = x :=
+  (rfl)
+
 @[simp]
 lemma toExt_smul {P : C} {n : ℕ} (a : A) (x : ExtWithAction ρ P n) :
     toExt ρ (a • x) = (toExt ρ x).comp (mk₀ (ρ a).asHom) (add_zero n) :=

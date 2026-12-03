@@ -34,6 +34,8 @@ estimates into total-variation estimates.
 
 * `MeasureTheory.abs_measureReal_sub_le_tvDist`: the real masses of a measurable event
   differ by at most `tvDist μ ν`;
+* `MeasureTheory.abs_measureReal_sub_le_tvDist_div_two`: for measures of the same finite total
+  mass, the masses of every set differ by at most half the total variation distance;
 * `MeasureTheory.sum_abs_measureReal_sub_le_tvDist`: the sum of the absolute differences
   over a finite measurable partition is at most `tvDist μ ν`;
 * `MeasureTheory.tvDist_div_two_le_one`: the normalized distance between probability measures
@@ -51,7 +53,10 @@ estimates into total-variation estimates.
   of them;
 * `MeasureTheory.etvDist_eq_two_mul_measure_univ_sub_inf`: for a finite measure and a measure of
   the same total mass, `etvDist μ ν` is twice the mass of `μ` not shared with `ν`, the shared part
-  being the infimum `μ ⊓ ν`;
+  being the infimum `μ ⊓ ν`; `MeasureTheory.tvDist_eq_two_mul_measureReal_univ_sub_inf` is its
+  real-valued form;
+* `MeasureTheory.tvDist_div_two_le_of_smul_le`: if the probability measure `μ` dominates
+  `(1 - s) • ν` for the probability measure `ν`, then half their distance is at most `s`;
 * `MeasureTheory.etvDist_le_of_forall_le_add`: eventwise bounds in both directions bound the
   total variation distance;
 * `MeasureTheory.etvDist_le_two_mul_iff`: for finite measures of equal total mass,
@@ -178,6 +183,36 @@ theorem etvDist_eq_two_mul_measure_univ_sub_inf (h : μ univ = ν univ) :
     exact le_iSup_of_le tᶜ
       (tsub_le_tsub_right (tsub_le_iff_left.2 (measure_univ_le_add_compl t)) _)
 
+omit [IsFiniteMeasure ν] in
+/-- The real-valued form of `etvDist_eq_two_mul_measure_univ_sub_inf`: for a finite measure `μ`
+and a measure `ν` of the same total mass, `tvDist μ ν` is twice the real mass of `μ` not shared
+with `ν`. -/
+theorem tvDist_eq_two_mul_measureReal_univ_sub_inf (h : μ univ = ν univ) :
+    tvDist μ ν = 2 * (μ.real univ - (μ ⊓ ν).real univ) := by
+  have : IsFiniteMeasure (μ ⊓ ν) := isFiniteMeasure_of_le μ inf_le_left
+  rw [tvDist, etvDist_eq_two_mul_measure_univ_sub_inf h, ENNReal.toReal_mul,
+    ENNReal.toReal_sub_of_le ((inf_le_left : μ ⊓ ν ≤ μ) univ) (measure_ne_top μ univ)]
+  simp [measureReal_def]
+
+omit [IsFiniteMeasure μ] [IsFiniteMeasure ν] in
+/-- **Total variation from a minorization.** If the probability measure `μ` dominates
+`(1 - s) • ν` for the probability measure `ν`, then half the total variation distance between `μ`
+and `ν` is at most `s`: the common part `μ ⊓ ν` has mass at least `1 - s`. The hypothesis forces
+`0 ≤ s`. -/
+theorem tvDist_div_two_le_of_smul_le [IsProbabilityMeasure μ] [IsProbabilityMeasure ν] {s : ℝ}
+    (h : ENNReal.ofReal (1 - s) • ν ≤ μ) : tvDist μ ν / 2 ≤ s := by
+  set c := ENNReal.ofReal (1 - s)
+  -- Evaluating at `univ` gives `c ≤ 1`, so `c • ν` also lies below `ν`.
+  have hc : c ≤ 1 := by simpa using h univ
+  have hν : c • ν ≤ ν := Measure.le_iff'.2 fun A ↦ mul_le_of_le_one_left' hc
+  -- The common part `μ ⊓ ν` dominates `c • ν`, so its mass is at least `1 - s`.
+  have : IsFiniteMeasure (μ ⊓ ν) := isFiniteMeasure_of_le μ inf_le_left
+  have hinf := ENNReal.toReal_mono (measure_ne_top _ univ) (le_inf h hν univ)
+  rw [smul_apply, measure_univ, smul_eq_mul, mul_one, ENNReal.toReal_ofReal', ← measureReal_def]
+    at hinf
+  linarith [le_max_left (1 - s) 0, probReal_univ (μ := μ),
+    tvDist_eq_two_mul_measureReal_univ_sub_inf (μ := μ) (ν := ν) (by simp)]
+
 /-- **Total variation from eventwise bounds.** If every measurable event has `μ`-mass at most its
 `ν`-mass plus `c`, and `ν`-mass at most its `μ`-mass plus `d`, then `etvDist μ ν ≤ c + d`. -/
 theorem etvDist_le_of_forall_le_add {c d : ℝ≥0∞}
@@ -197,6 +232,29 @@ theorem etvDist_le_two_mul_iff (h : μ univ = ν univ) {c : ℝ≥0∞} :
     etvDist μ ν ≤ 2 * c ↔ ∀ A, MeasurableSet A → μ A ≤ ν A + c := by
   rw [etvDist_eq_two_mul_iSup_sub h, ENNReal.mul_le_mul_iff_right two_ne_zero ENNReal.ofNat_ne_top]
   simp only [iSup_le_iff, tsub_le_iff_left]
+
+omit [IsFiniteMeasure ν] in
+/-- For a finite measure and a measure of the same total mass (e.g. two probability measures), the
+real masses of a set, measurable or not, differ by at most half the total variation distance: this
+is the statistical normalization `sup_A |μ A - ν A|` of the distance. -/
+theorem abs_measureReal_sub_le_tvDist_div_two (h : μ univ = ν univ) (s : Set α) :
+    |μ.real s - ν.real s| ≤ tvDist μ ν / 2 := by
+  have : IsFiniteMeasure ν := ⟨h ▸ measure_lt_top μ univ⟩
+  have key : ∀ (μ ν : Measure α) [IsFiniteMeasure μ] [IsFiniteMeasure ν], μ univ = ν univ →
+      μ.real s ≤ ν.real s + tvDist μ ν / 2 := by
+    intro μ ν _ _ h
+    -- Each measurable excess is at most half the distance, hence so is the excess on `s`.
+    have h2 : μ s ≤ ν s + etvDist μ ν / 2 := measure_le_add_of_iSup_sub_le (by
+      rw [etvDist_eq_two_mul_iSup_sub h, mul_div_assoc,
+        ENNReal.mul_div_cancel two_ne_zero ENNReal.ofNat_ne_top]) s
+    have hc : etvDist μ ν / 2 ≠ ∞ := ENNReal.div_ne_top (etvDist_ne_top μ ν) two_ne_zero
+    have h3 := ENNReal.toReal_mono (ENNReal.add_ne_top.2 ⟨measure_ne_top ν s, hc⟩) h2
+    rwa [ENNReal.toReal_add (measure_ne_top ν s) hc, ENNReal.toReal_div, ENNReal.toReal_ofNat,
+      ← tvDist, ← measureReal_def, ← measureReal_def] at h3
+  have h₁ := key μ ν h
+  have h₂ := key ν μ h.symm
+  rw [tvDist_comm] at h₂
+  exact abs_le.2 ⟨by linarith, by linarith⟩
 
 omit [IsFiniteMeasure ν] in
 /-- The total variation distance from a point mass to a probability measure is twice the

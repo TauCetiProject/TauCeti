@@ -93,7 +93,8 @@ coefficient function produces an a.e. strongly measurable function, without sepa
 theorem aestronglyMeasurable_apply {f : G → A} (hf : AEFinStronglyMeasurable f μ) :
     AEStronglyMeasurable (fun s => α s (f s)) μ :=
   hf.aestronglyMeasurable_apply_continuous α.continuous_orbit
-    (fun s => (StarAlgEquiv.isometry (α s)).continuous) fun s => map_zero (α s)
+    (.of_forall fun s => (StarAlgEquiv.isometry (α s)).continuous.continuousAt)
+    (.of_forall fun s => map_zero (α s))
 
 end Measurability
 
@@ -477,7 +478,7 @@ theorem convolutionL1_toLp_ae_eq (f g : C_c(G, A)) :
   have hFs : HasCompactSupport (uncurry F) :=
     hasCompactSupport_uncurry_of_inv_mul_mem f.hasCompactSupport g.hasCompactSupport hFsupp
   refine (L1.integrable_coeFn _).ae_eq_of_forall_setIntegral_eq _ _
-    (α.convolution μ f g).integrable fun s _ hμs => ?_
+    (α.convolution μ f g).integrable fun s _ _ => ?_
   have hinner (r : G) :
       ∫ x in s, ((ContinuousLinearMap.mul ℂ A (f r)).compLp
         (α.translateLp μ 1 r (CompactlySupportedContinuousMap.toLp 1 μ ℂ g)) : G → A) x ∂μ =
@@ -489,10 +490,10 @@ theorem convolutionL1_toLp_ae_eq (f g : C_c(G, A)) :
       (measurePreserving_mul_left μ r⁻¹).quasiMeasurePreserving.ae
         (CompactlySupportedContinuousMap.coeFn_toLp (p := 1) (μ := μ) ℂ g)] with x h₁ h₂ h₃
     rw [h₁, ContinuousLinearMap.mul_apply', h₂, h₃]
-  rw [← Set.setIntegralLp_apply (𝕜 := ℂ) s hμs, α.convolutionL1_apply,
-    ← (Set.setIntegralLp (𝕜 := ℂ) s hμs).integral_comp_comm
+  rw [← L1.setIntegralCLM_apply (𝕜 := ℂ), α.convolutionL1_apply,
+    ← (L1.setIntegralCLM (μ := μ) ℂ s).integral_comp_comm
       (α.integrable_mul_translateLp (L1.integrable_coeFn _) _)]
-  simp_rw [Set.setIntegralLp_apply, convolution_apply]
+  simp_rw [L1.setIntegralCLM_apply, convolution_apply]
   refine (integral_congr_ae ?_).trans
     (integral_integral_swap_of_hasCompactSupport (μ := μ) (ν := μ.restrict s)
       (f := fun r x => F x r) (hFc.comp continuous_swap)

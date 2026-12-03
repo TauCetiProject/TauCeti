@@ -55,6 +55,8 @@ Crainic's `1 - δ h` and `+ h X i`.
   `dM X + X dM + X i p X = 0`.
 * `TauCeti.LinearSpecialContraction.perturbationSeries_mem`: the perturbation operator preserves
   every additive subgroup preserved by `δ` and `h`, wherever the geometric series is finite.
+* `TauCeti.LinearSpecialContraction.perturbationSeries_apply_mem_range`: the perturbation operator
+  takes its values in the range of `δ`.
 * `TauCeti.LinearSpecialContraction.perturbedDifferential_comp_perturbedDifferential`: the
   perturbed differential of the retract squares to the square of `dN`.
 * `TauCeti.LinearSpecialContraction.perturb_proj_comp_one_add_mul`: the perturbed projection
@@ -188,6 +190,19 @@ theorem perturbationSeries_mem {S : AddSubgroup M} (hδ : ∀ z ∈ S, δ z ∈ 
       rw [pow_succ', mul_apply_eq_comp, LinearMap.neg_apply, mul_apply_eq_comp]
       exact S.neg_mem (hδ _ (hh _ ih))
   exact sum_mem fun j _ ↦ key j
+
+omit hU in
+/-- **The perturbation operator takes its values in the range of `δ`.**  When `1 + δ h` is a unit,
+`X = δ (1 - h X)` by the fixed-point equation; otherwise `X = 0`. -/
+theorem perturbationSeries_apply_mem_range (x : M) :
+    c.perturbationSeries δ x ∈ LinearMap.range δ := by
+  by_cases hU : IsUnit (1 + δ * c.homotopy)
+  · refine ⟨x - c.homotopy (c.perturbationSeries δ x), ?_⟩
+    have h := LinearMap.congr_fun (c.comp_homotopy_comp_perturbationSeries δ hU) x
+    simp only [LinearMap.comp_apply, LinearMap.sub_apply] at h
+    rw [map_sub, h, sub_sub_cancel]
+  · rw [perturbationSeries_def, Ring.inverse_non_unit _ hU, zero_mul]
+    exact zero_mem _
 
 omit hU in
 /-- The perturbation operator satisfies the Maurer--Cartan-type identity

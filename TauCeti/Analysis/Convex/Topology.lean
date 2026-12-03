@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.Topology.Sets.Compacts
 public import TauCeti.Analysis.Convex.Join
 import Mathlib.Analysis.Normed.Affine.AddTorsorBases
+import TauCeti.Topology.Algebra.Affine.Span
 
 /-!
 # Topological properties of convex sets and segment unions
@@ -22,7 +23,7 @@ so a convex set with empty interior lies in a closed proper affine subspace. Hen
 its closure have the same frontier (`Convex.frontier_closure`), so measurements of the frontier of a
 bounded convex set, such as its surface area, may be computed on its compact closure.
 
-A convex set symmetric about the origin has `0` in its interior as soon as its interior is
+A convex set symmetric about the origin has `0` in its interior if and only if its interior is
 nonempty. This lets volume arguments obtain the neighbourhood of the origin needed to use the
 gauge of a symmetric convex set.
 
@@ -39,11 +40,16 @@ topological additive group, the convex join of any two compact sets is compact
 given point `y`, the union of the segments from `y` to `y` and to the points of `K`
 (`TopologicalSpace.Compacts.starHull`). For an inducing map `j : U → E` whose range is star-convex
 about `y ∈ range j`, the preimages of these star hulls are cofinal among the compact subsets of `U`
-(`Topology.IsInducing.exists_compacts_le_starConvex_image`). Over a linearly ordered field with
-compact closed intervals (`CompactIccSpace`), in a topological vector space, the convex hull of a
-finite union of sets with compact convex hulls is compact (`TauCeti.isCompact_convexHull_union`,
-`Finset.isCompact_convexHull_biUnion`), although the convex hull of a single compact set need not
-be in infinite dimension.
+(`Topology.IsInducing.exists_compacts_le_starConvex_image`). By
+`TauCeti.isCompact_convexHull_union`, over a linearly ordered field with compact closed intervals
+(`CompactIccSpace`), adjoining a point to a compact convex set keeps its convex hull compact
+without finite-dimensionality, so in a Hausdorff space the closed convex hull of `insert x s` lies
+in any set containing `x` and star-convex about every point of a compact convex superset of `s`
+(`IsCompact.closure_convexHull_insert_subset_of_forall_starConvex`). Over a linearly ordered field
+with compact closed intervals (`CompactIccSpace`), in a topological vector space, the
+convex hull of a finite union of sets with compact convex hulls is compact
+(`TauCeti.isCompact_convexHull_union`, `Finset.isCompact_convexHull_biUnion`), although the convex
+hull of a single compact set need not be in infinite dimension.
 -/
 
 public section
@@ -59,7 +65,7 @@ private lemma interior_closure_eq_interior_normed {F : Type*} [NormedAddCommGrou
   · refine subset_antisymm (fun x hx ↦ False.elim (hne ?_)) (interior_mono subset_closure)
     rw [ht.interior_nonempty_iff_affineSpan_eq_top, ← top_le_iff,
       ← ht.closure.interior_nonempty_iff_affineSpan_eq_top.1 ⟨x, hx⟩, affineSpan_le]
-    exact closure_minimal (subset_affineSpan ℝ t) (affineSpan ℝ t).isClosed_of_finiteDimensional
+    exact TauCeti.closure_subset_affineSpan t
 
 /-- In a Hausdorff finite-dimensional real topological vector space, the interior of the closure of
 a convex set equals its interior (Rockafellar, *Convex Analysis*, Theorem 6.3). Both hypotheses on
@@ -111,17 +117,25 @@ theorem Convex.interior_add {𝕜 E : Type*} [Field 𝕜] [LinearOrder 𝕜] [Is
       rw [(hs.interior.add ht.interior).interior_closure_eq_interior_of_nonempty_interior hne,
         hopen.interior_eq]
 
-/-- A convex set symmetric about the origin with nonempty interior has the origin in its
-interior. -/
-theorem Convex.zero_mem_interior_of_symmetric {𝕜 E : Type*} [Field 𝕜] [LinearOrder 𝕜]
-    [IsStrictOrderedRing 𝕜] [AddCommGroup E] [Module 𝕜 E] [TopologicalSpace E]
-    [IsTopologicalAddGroup E] [ContinuousConstSMul 𝕜 E] {s : Set E} (hs : Convex 𝕜 s)
-    (hsymm : ∀ x ∈ s, -x ∈ s) (hi : (interior s).Nonempty) :
-    (0 : E) ∈ interior s := by
-  obtain ⟨x, hx⟩ := hi
-  have hx' : -x ∈ interior s := (Homeomorph.neg E).isOpenMap.mapsTo_interior hsymm hx
-  simpa using hs.interior hx hx' (by norm_num : (0 : 𝕜) ≤ 1 / 2)
-    (by norm_num : (0 : 𝕜) ≤ 1 / 2) (by norm_num)
+/-- A convex set symmetric about the origin has the origin in its interior if and only if its
+interior is nonempty. Only continuity of addition on `E` is assumed: neither negation nor scalar
+multiplication need be continuous. -/
+theorem Convex.zero_mem_interior_iff_interior_nonempty {𝕜 E : Type*} [DivisionSemiring 𝕜]
+    [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜] [AddCommGroup E] [Module 𝕜 E] [TopologicalSpace E]
+    [ContinuousAdd E] {s : Set E} (hs : Convex 𝕜 s) (hsymm : ∀ x ∈ s, -x ∈ s) :
+    (0 : E) ∈ interior s ↔ (interior s).Nonempty := by
+  refine ⟨fun h ↦ ⟨0, h⟩, fun ⟨x, hx⟩ ↦ ?_⟩
+  -- Every `v` near `0` has `v + v + x ∈ s`, and is the midpoint of `-x ∈ s` and `v + v + x`.
+  have hU : (fun v : E ↦ v + v + x) ⁻¹' interior s ∈ 𝓝 (0 : E) :=
+    (by fun_prop : Continuous fun v : E ↦ v + v + x).continuousAt.preimage_mem_nhds
+      (by simpa using isOpen_interior.mem_nhds hx)
+  rw [mem_interior_iff_mem_nhds]
+  refine Filter.mem_of_superset hU fun v hv ↦ ?_
+  have h2 : (0 : 𝕜) ≤ 1 / 2 := by positivity
+  have hv' : (1 / 2 : 𝕜) • -x + (1 / 2 : 𝕜) • (v + v + x) = v := by
+    rw [← smul_add, neg_add_cancel_comm_assoc]
+    simp [← two_smul 𝕜]
+  exact hv' ▸ hs (hsymm x (interior_subset hx)) (interior_subset hv) h2 h2 (add_halves 1)
 
 namespace TauCeti
 
@@ -234,6 +248,24 @@ theorem Finset.isCompact_convexHull_biUnion {ι : Type*} (s : Finset ι) {t : ι
       (ih fun j hj ↦ ht j (Finset.mem_insert_of_mem hj))
 
 end ConvexHullUnion
+
+/-- In a Hausdorff topological vector space over a linearly ordered field with compact closed
+intervals (`CompactIccSpace`), if `s` is contained in a compact convex set `K`, `x ∈ t`, and `t` is
+star-convex about every point of `K`, then the closure of the convex hull of `insert x s` lies in
+`t`. -/
+theorem IsCompact.closure_convexHull_insert_subset_of_forall_starConvex {𝕜 E : Type*}
+    [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜] [TopologicalSpace 𝕜]
+    [CompactIccSpace 𝕜] [AddCommGroup E] [Module 𝕜 E] [TopologicalSpace E] [T2Space E]
+    [IsTopologicalAddGroup E] [ContinuousSMul 𝕜 E] {s K t : Set E} {x : E}
+    (hK : IsCompact K) (hKc : Convex 𝕜 K) (hsK : s ⊆ K) (hx : x ∈ t)
+    (h : ∀ y ∈ K, StarConvex 𝕜 y t) :
+    closure (convexHull 𝕜 (insert x s)) ⊆ t :=
+  (closure_minimal (convexHull_mono (insert_subset_insert hsK))
+    (by
+      rw [Set.insert_eq]
+      exact (TauCeti.isCompact_convexHull_union (by simp)
+        (by rwa [hKc.convexHull_eq])).isClosed)).trans
+    (TauCeti.convexHull_insert_subset_of_forall_starConvex hx h)
 
 namespace TopologicalSpace.Compacts
 

@@ -16,10 +16,11 @@ import TauCeti.Geometry.Manifold.Diffeomorph.ChartLinear
 /-!
 # The unordered fibres of a finite holomorphic map as a holomorphic map to a symmetric power
 
-Let `f : X → Y` be a finite holomorphic map from a compact Riemann surface to a connected one, of
-degree `d`, and let `u : X → Z` be a map to a third Riemann surface. Sending a point `y` of `Y` to
-the images under `u` of the points of the fibre of `f` over `y`, each repeated according to the
-local multiplicity of `f` there, gives an unordered `d`-tuple of points of `Z`
+Let `f : X → Y` be a proper finite holomorphic map to a connected Riemann surface, of degree `d`,
+such as a nonconstant holomorphic map from a compact connected Riemann surface, and let
+`u : X → Z` be a map to a third Riemann surface. Sending a point `y` of `Y` to the images under
+`u` of the points of the fibre of `f` over `y`, each repeated according to the local multiplicity
+of `f` there, gives an unordered `d`-tuple of points of `Z`
 (`TauCeti.RiemannSurface.FiniteHolomorphicMap.fiberSym`): the divisor `u_* (f^* y)`. For `u` the
 identity this is the classical map `Y → Sym^d X`, `y ↦ f^* y`.
 
@@ -30,18 +31,20 @@ the elementary-symmetric complex structure of the symmetric power
 the cylindrical and symmetric-product formulations of Heegaard Floer homology applies this
 construction with `f` the projection of a holomorphic curve in `Σ × [0,1] × ℝ` to the strip and
 `u` its projection to `Σ`. There the source is a punctured surface with boundary and `f` is a
-proper branched cover; here the source is a closed surface.
+proper branched cover of the strip. Properness of `f` is what the construction uses, not
+compactness of `X`: here the source is a Riemann surface without boundary, compact or not, and on
+the punctured surface the statement applies over the interior of the strip.
 
 In an elementary-symmetric chart of `Sym Z d` around the tuple over `y₀`, built from pairwise
 disjoint coordinate patches `V i`, the coordinates of a nearby tuple are the elementary symmetric
 functions of the coordinates of its points in each patch. The function equal to a power of the
 coordinate of `u x` when `u x` lies in `V i`, and to `0` otherwise, is holomorphic near the fibre
 over `y₀`, because the patches are disjoint and open. So its sums along the fibres of `f` are
-holomorphic (`TauCeti.RiemannSurface.analyticAt_sum_map_fiberMultiset`); these sums are the power
-sums of the coordinates of the points in `V i`, and the elementary symmetric functions follow by
-Newton's identities. The zeroth power counts the points in `V i`, which is therefore locally
-constant, and since `f` is a closed map the whole fibre stays in the patches: so the tuple over a
-nearby point stays in the chart.
+holomorphic (`TauCeti.RiemannSurface.analyticAt_sum_map_fiberMultiset_of_isProperMap`); these
+sums are the power sums of the coordinates of the points in `V i`, and the elementary symmetric
+functions follow by Newton's identities. The zeroth power counts the points in `V i`, which is
+therefore locally constant, and since the proper map `f` is closed the whole fibre stays in the
+patches: so the tuple over a nearby point stays in the chart.
 
 ## Main declarations
 
@@ -71,36 +74,35 @@ open scoped Manifold ContDiff
 namespace TauCeti.RiemannSurface
 
 variable {X Y Z : Type*} [TopologicalSpace X] [ChartedSpace ℂ X] [IsManifold 𝓘(ℂ) 1 X]
-  [CompactSpace X] [T2Space X] [TopologicalSpace Y] [ChartedSpace ℂ Y] [IsManifold 𝓘(ℂ) 1 Y]
-  [T2Space Y] [PreconnectedSpace Y]
+  [T2Space X] [TopologicalSpace Y] [ChartedSpace ℂ Y] [IsManifold 𝓘(ℂ) 1 Y] [PreconnectedSpace Y]
 
 namespace FiniteHolomorphicMap
 
-variable (f : FiniteHolomorphicMap X Y) (u : X → Z)
+variable (f : FiniteHolomorphicMap X Y) (hp : IsProperMap f) (u : X → Z)
 
 /-- **The unordered fibre of a finite holomorphic map, pushed forward along `u`.** For a finite
-holomorphic map `f : X → Y` from a compact Riemann surface to a connected one, and `u : X → Z`,
-the unordered `degree f`-tuple of the images under `u` of the points of the fibre of `f` over `y`,
+holomorphic map `f : X → Y` to a connected Riemann surface, proper by `hp`, and `u : X → Z`, the
+unordered `degree f`-tuple of the images under `u` of the points of the fibre of `f` over `y`,
 each repeated according to the local multiplicity of `f` there. -/
 def fiberSym (y : Y) : Sym Z (degree f) :=
-  ⟨(fiberMultiset f y).map u, by rw [Multiset.card_map, f.card_fiberMultiset]⟩
+  ⟨(fiberMultiset f y).map u, by rw [Multiset.card_map, f.card_fiberMultiset_of_isProperMap hp]⟩
 
 /-- The unordered fibre over `y`, as a multiset, is the image under `u` of the fibre multiset. -/
 @[simp]
-theorem coe_fiberSym (y : Y) : (f.fiberSym u y : Multiset Z) = (fiberMultiset f y).map u :=
+theorem coe_fiberSym (y : Y) : (f.fiberSym hp u y : Multiset Z) = (fiberMultiset f y).map u :=
   (rfl)
 
 /-- The points of the unordered fibre over `y` are the images under `u` of the points of the fibre
 of `f` over `y`. -/
 @[simp]
-theorem mem_fiberSym {y : Y} {z : Z} : z ∈ f.fiberSym u y ↔ ∃ x, f x = y ∧ u x = z := by
+theorem mem_fiberSym {y : Y} {z : Z} : z ∈ f.fiberSym hp u y ↔ ∃ x, f x = y ∧ u x = z := by
   rw [← Sym.mem_coe, coe_fiberSym, Multiset.mem_map]
   simp [mem_fiberMultiset (f.finite_fiber y), localMultiplicity_pos f]
 
 /-- Pushing the unordered fibres forward along `u` and then along `v` is pushing them forward along
 `v ∘ u`. -/
 theorem fiberSym_comp {W : Type*} (v : Z → W) (y : Y) :
-    f.fiberSym (v ∘ u) y = Sym.map v (f.fiberSym u y) :=
+    f.fiberSym hp (v ∘ u) y = Sym.map v (f.fiberSym hp u y) :=
   Sym.coe_injective <| by simp [Multiset.map_map]
 
 /-! ### Holomorphy in elementary-symmetric charts
@@ -116,21 +118,17 @@ variable [TopologicalSpace Z] {ι : Type*} [Fintype ι] {V : ι → Set Z} [∀ 
 omit [Fintype ι] [∀ i, DecidablePred (· ∈ V i)] in
 /-- Since `f` is a closed map, the tuples over points near `y₀` stay in the patches. -/
 private theorem eventually_forall_mem_fiberSym {u : X → Z} (hu : Continuous u)
-    (hVo : ∀ i, IsOpen (V i)) (hy₀ : ∀ a ∈ f.fiberSym u y₀, ∃ i, a ∈ V i) :
-    ∀ᶠ y in 𝓝 y₀, ∀ a ∈ f.fiberSym u y, ∃ i, a ∈ V i := by
+    (hVo : ∀ i, IsOpen (V i)) (hy₀ : ∀ a ∈ f.fiberSym hp u y₀, ∃ i, a ∈ V i) :
+    ∀ᶠ y in 𝓝 y₀, ∀ a ∈ f.fiberSym hp u y, ∃ i, a ∈ V i := by
   have hU : IsOpen (u ⁻¹' ⋃ i, V i) := (isOpen_iUnion hVo).preimage hu
-  have hfy₀ : y₀ ∉ f '' (u ⁻¹' ⋃ i, V i)ᶜ := by
-    rintro ⟨x, hx, rfl⟩
-    exact hx (mem_iUnion.2 (hy₀ (u x) ((f.mem_fiberSym u).2 ⟨x, rfl, rfl⟩)))
-  filter_upwards [((f.holomorphic.continuous.isClosedMap _ hU.isClosed_compl).isOpen_compl
-    ).mem_nhds hfy₀] with y hy a ha
-  obtain ⟨x, rfl, rfl⟩ := (f.mem_fiberSym u).1 ha
-  by_contra h
-  exact hy ⟨x, fun hx ↦ h (mem_iUnion.1 hx), rfl⟩
+  filter_upwards [hp.isClosedMap.eventually_nhds_fiber y₀ fun x hx ↦ hU.mem_nhds
+    (mem_iUnion.2 (hy₀ (u x) ((f.mem_fiberSym hp u).2 ⟨x, hx, rfl⟩)))] with y hy a ha
+  obtain ⟨x, rfl, rfl⟩ := (f.mem_fiberSym hp u).1 ha
+  exact mem_iUnion.1 (hy x rfl)
 
 variable [ChartedSpace ℂ Z] [IsManifold 𝓘(ℂ) 1 Z] {φ : ι → OpenPartialHomeomorph Z ℂ}
 
-omit [IsManifold 𝓘(ℂ) 1 X] [Fintype ι] [CompactSpace X] [T2Space X] in
+omit [IsManifold 𝓘(ℂ) 1 X] [Fintype ι] [T2Space X] in
 /-- The `j`-th power of the `i`-th patch coordinate of `u`, extended by zero off the patch, is
 holomorphic near every point mapped into one of the patches, since the patches are disjoint and
 open. -/
@@ -160,21 +158,22 @@ tuple over `y` are holomorphic, branch values included. -/
 private theorem analyticAt_sum_map_pow_filter_fiberSym {u : X → Z}
     (hu : MDifferentiable 𝓘(ℂ) 𝓘(ℂ) u) (hVo : ∀ i, IsOpen (V i)) (hφ : ∀ i, φ i ∈ atlas ℂ Z)
     (hVsub : ∀ i, V i ⊆ (φ i).source) (hVdisj : Pairwise (Function.onFun Disjoint V))
-    (hy₀ : ∀ a ∈ f.fiberSym u y₀, ∃ i, a ∈ V i) (i : ι) (j : ℕ) :
-    AnalyticAt ℂ (fun z ↦ (((f.fiberSym u ((chartAt ℂ y₀).symm z) : Multiset Z).filter
+    (hy₀ : ∀ a ∈ f.fiberSym hp u y₀, ∃ i, a ∈ V i) (i : ι) (j : ℕ) :
+    AnalyticAt ℂ (fun z ↦ (((f.fiberSym hp u ((chartAt ℂ y₀).symm z) : Multiset Z).filter
       (· ∈ V i)).map fun a ↦ φ i a ^ j).sum) (chartAt ℂ y₀ y₀) := by
   -- Each sum is the sum along the fibre of the extended patch power.
-  have hsum (y : Y) : (((f.fiberSym u y : Multiset Z).filter (· ∈ V i)).map fun a ↦ φ i a ^ j).sum =
+  have hsum (y : Y) :
+      (((f.fiberSym hp u y : Multiset Z).filter (· ∈ V i)).map fun a ↦ φ i a ^ j).sum =
       ((fiberMultiset f y).map fun x ↦ if u x ∈ V i then φ i (u x) ^ j else 0).sum := by
     rw [coe_fiberSym, Multiset.filter_map, Multiset.map_map]
     induction fiberMultiset f y using Multiset.induction_on with
     | empty => simp
     | cons a M ih => by_cases ha : u a ∈ V i <;> simpa [ha] using ih
   simp only [hsum]
-  exact analyticAt_sum_map_fiberMultiset f.holomorphic f.not_eventuallyConst
-    (chart_mem_maximalAtlas y₀) (mem_chart_source ℂ y₀) fun x hx ↦
+  exact analyticAt_sum_map_fiberMultiset_of_isProperMap f.holomorphic f.not_eventuallyConst
+    (chart_mem_maximalAtlas y₀) (mem_chart_source ℂ y₀) (fun x hx ↦
       eventually_mdifferentiableAt_patchPow hu hVo hφ hVsub hVdisj
-        (hy₀ (u x) ((f.mem_fiberSym u).2 ⟨x, hx, rfl⟩)) i j
+        (hy₀ (u x) ((f.mem_fiberSym hp u).2 ⟨x, hx, rfl⟩)) i j) hp
 
 omit [Fintype ι] in
 /-- The number of points of the tuple over `y` in each patch is the same for `y` near `y₀`: it is
@@ -182,10 +181,10 @@ the zeroth power sum, so it is continuous, and it is a natural number. -/
 private theorem eventually_card_filter_fiberSym_eq {u : X → Z}
     (hu : MDifferentiable 𝓘(ℂ) 𝓘(ℂ) u) (hVo : ∀ i, IsOpen (V i)) (hφ : ∀ i, φ i ∈ atlas ℂ Z)
     (hVsub : ∀ i, V i ⊆ (φ i).source) (hVdisj : Pairwise (Function.onFun Disjoint V))
-    (hy₀ : ∀ a ∈ f.fiberSym u y₀, ∃ i, a ∈ V i) (i : ι) :
-    ∀ᶠ y in 𝓝 y₀, Multiset.card ((f.fiberSym u y : Multiset Z).filter (· ∈ V i)) =
-      Multiset.card ((f.fiberSym u y₀ : Multiset Z).filter (· ∈ V i)) := by
-  have h := (analyticAt_sum_map_pow_filter_fiberSym f hu hVo hφ hVsub hVdisj hy₀ i 0
+    (hy₀ : ∀ a ∈ f.fiberSym hp u y₀, ∃ i, a ∈ V i) (i : ι) :
+    ∀ᶠ y in 𝓝 y₀, Multiset.card ((f.fiberSym hp u y : Multiset Z).filter (· ∈ V i)) =
+      Multiset.card ((f.fiberSym hp u y₀ : Multiset Z).filter (· ∈ V i)) := by
+  have h := (analyticAt_sum_map_pow_filter_fiberSym f hp hu hVo hφ hVsub hVdisj hy₀ i 0
     ).continuousAt.eventually (Metric.ball_mem_nhds _ one_pos)
   filter_upwards [((chartAt ℂ y₀).continuousAt (mem_chart_source ℂ y₀)).eventually h,
     (chartAt ℂ y₀).open_source.mem_nhds (mem_chart_source ℂ y₀)] with y hy hy'
@@ -195,20 +194,20 @@ private theorem eventually_card_filter_fiberSym_eq {u : X → Z}
 end Chart
 
 /-- **The unordered fibres of a finite holomorphic map form a holomorphic map to the symmetric
-power.** For a finite holomorphic map `f : X → Y` from a compact Riemann surface to a connected one
-and a holomorphic map `u : X → Z` to a Hausdorff Riemann surface, `y ↦ u_* (f^* y)` is a
+power.** For a proper finite holomorphic map `f : X → Y` to a connected Riemann surface and a
+holomorphic map `u : X → Z` to a Hausdorff Riemann surface, `y ↦ u_* (f^* y)` is a
 holomorphic map from `Y` to `Sym Z (degree f)` with its elementary-symmetric charts, branch values
 of `f` included. -/
 theorem contMDiff_fiberSym [TopologicalSpace Z] [T2Space Z] [ChartedSpace ℂ Z]
     [IsManifold 𝓘(ℂ) 1 Z] {u : X → Z} (hu : MDifferentiable 𝓘(ℂ) 𝓘(ℂ) u) :
     letI := symChartedSpace (K := ℂ) (α := Z) (n := degree f)
-    ContMDiff 𝓘(ℂ) 𝓘(ℂ, Fin (degree f) → ℂ) ω (f.fiberSym u) := by
+    ContMDiff 𝓘(ℂ) 𝓘(ℂ, Fin (degree f) → ℂ) ω (f.fiberSym hp u) := by
   classical
   let := symChartedSpace (K := ℂ) (α := Z) (n := degree f)
   intro y₀
-  set F := f.fiberSym u
+  set F := f.fiberSym hp u
   -- The chosen chart `C` at the tuple over `y₀` is built from disjoint coordinate patches `V i`.
-  obtain ⟨V, m, hm, hVo, hVsub, hVdisj, e, hp, hC⟩ := symChartAt_spec (K := ℂ) (F y₀)
+  obtain ⟨V, m, hm, hVo, hVsub, hVdisj, e, hne, hC⟩ := symChartAt_spec (K := ℂ) (F y₀)
   set C := symChartAt (K := ℂ) (F y₀)
   have hφ (i : ↥(symChartSupport (F y₀))) : chartAt ℂ (i : Z) ∈ atlas ℂ Z := chart_mem_atlas ℂ _
   have hsrc (s) : s ∈ C.source ↔ s ∈ range (Sym.sumSubtype V m hm) := by
@@ -217,8 +216,8 @@ theorem contMDiff_fiberSym [TopologicalSpace Z] [T2Space Z] [ChartedSpace ℂ Z]
     (Sym.mem_range_sumSubtype hVdisj hm).1 ((hsrc _).1 (mem_symChartAt_source (F y₀)))
   -- Near `y₀`, the tuple over `y` stays in the source of `C`.
   have hmem : ∀ᶠ y in 𝓝 y₀, F y ∈ C.source := by
-    filter_upwards [eventually_forall_mem_fiberSym f hu.continuous hVo hy₀,
-      eventually_all.2 fun i ↦ eventually_card_filter_fiberSym_eq f hu hVo hφ hVsub hVdisj hy₀ i]
+    filter_upwards [eventually_forall_mem_fiberSym f hp hu.continuous hVo hy₀,
+      eventually_all.2 fun i ↦ eventually_card_filter_fiberSym_eq f hp hu hVo hφ hVsub hVdisj hy₀ i]
       with y hy hy'
     exact (hsrc _).2 <|
       (Sym.mem_range_sumSubtype hVdisj hm).2 ⟨hy, fun i ↦ (hy' i).trans (hcard₀ i)⟩
@@ -232,7 +231,7 @@ theorem contMDiff_fiberSym [TopologicalSpace Z] [T2Space Z] [ChartedSpace ℂ Z]
   have hG : AnalyticAt ℂ G (chartAt ℂ y₀ y₀) := AnalyticAt.pi fun j ↦ analyticAt_const.mul <|
     analyticAt_esymm_of_forall_analyticAt_sum_map_pow _ fun k _ _ ↦ by
       simpa [P, F, Multiset.map_map, Function.comp_def] using
-        analyticAt_sum_map_pow_filter_fiberSym f hu hVo hφ hVsub hVdisj hy₀ _ k
+        analyticAt_sum_map_pow_filter_fiberSym f hp hu hVo hφ hVsub hVdisj hy₀ _ k
   have hCG (z : ℂ) (hz : F ((chartAt ℂ y₀).symm z) ∈ C.source) :
       C (F ((chartAt ℂ y₀).symm z)) = G z := by
     obtain ⟨q, hq⟩ := (hsrc _).1 hz
@@ -253,15 +252,15 @@ theorem contMDiff_fiberSym [TopologicalSpace Z] [T2Space Z] [ChartedSpace ℂ Z]
   rw [symChartedSpace_chartAt]
   exact hFG
 
-/-- **The unordered fibres of a finite holomorphic map vary continuously.** For a finite
-holomorphic map `f : X → Y` from a compact Riemann surface to a connected one and a continuous map
-`u : X → Z`, the map `y ↦ u_* (f^* y)` from `Y` to `Sym Z (degree f)` is continuous. -/
+/-- **The unordered fibres of a finite holomorphic map vary continuously.** For a proper finite
+holomorphic map `f : X → Y` to a connected Riemann surface and a continuous map `u : X → Z`,
+the map `y ↦ u_* (f^* y)` from `Y` to `Sym Z (degree f)` is continuous. -/
 theorem continuous_fiberSym [TopologicalSpace Z] {u : X → Z} (hu : Continuous u) :
-    Continuous (f.fiberSym u) := by
+    Continuous (f.fiberSym hp u) := by
   let := symChartedSpace (K := ℂ) (α := X) (n := degree f)
-  have h : f.fiberSym u = Sym.map u ∘ f.fiberSym id := funext (f.fiberSym_comp id u)
+  have h : f.fiberSym hp u = Sym.map u ∘ f.fiberSym hp id := funext (f.fiberSym_comp hp id u)
   rw [h]
-  exact (Sym.continuous_map hu).comp (f.contMDiff_fiberSym mdifferentiable_id).continuous
+  exact (Sym.continuous_map hu).comp (f.contMDiff_fiberSym hp mdifferentiable_id).continuous
 
 end FiniteHolomorphicMap
 

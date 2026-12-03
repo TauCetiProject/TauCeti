@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Logic.Equiv.Basic
+public import Mathlib.Order.Cover
 public import Mathlib.Order.Defs.LinearOrder
+import Mathlib.Tactic.Order
 
 /-!
 # Subtype and fiber equivalences
@@ -29,8 +31,12 @@ fiber equivalences `{a // f a = c} ≃ {b // g b = c}` (`Equiv.fiberEquiv`), upg
 (`Equiv.fiberEquivSigma`).
 
 The file also records that the transposition of two points of a linear order is the transposition
-of their minimum and maximum (`Equiv.swap_min_max`), and that an equivalence and an injective map
-intertwining two functions transport preimage witnesses (`Equiv.exists_eq_and_iff_of_injective`).
+of their minimum and maximum (`Equiv.swap_min_max`), that an adjacent transposition
+`Equiv.swap a b` (`a ⋖ b`) preserves the order of every pair other than `(a, b)`
+(`Equiv.swap_apply_lt_swap_apply`), that an equivalence and an injective map
+intertwining two functions transport preimage witnesses (`Equiv.exists_eq_and_iff_of_injective`),
+and that an equivalence intertwining two endomaps transports involutivity
+(`Equiv.involutive_iff_of_intertwine`).
 -/
 
 public section
@@ -104,6 +110,18 @@ theorem swap_min_max {α : Type*} [LinearOrder α] (a b : α) :
   rcases le_total a b with h | h
   · rw [min_eq_left h, max_eq_right h]
   · rw [min_eq_right h, max_eq_left h, swap_comm]
+
+/-- An adjacent transposition `(a b)` (`a ⋖ b`) in a linear order preserves the strict order of
+every pair `i < j` other than `(a, b)` itself. -/
+theorem swap_apply_lt_swap_apply {α : Type*} [LinearOrder α] {a b i j : α}
+    (hab : a ⋖ b) (hij : i < j) (hne : ¬(i = a ∧ j = b)) :
+    swap a b i < swap a b j := by
+  have hlt : a < b := hab.lt
+  rcases (le_or_gt i a).imp_right hab.ge_of_gt with hi | hi <;>
+    rcases (le_or_gt j a).imp_right hab.ge_of_gt with hj | hj <;>
+    simp only [swap_apply_def] <;>
+    split_ifs <;>
+    first | exact absurd ⟨‹_›, ‹_›⟩ hne | order
 
 /-- Equivalences `e : α ≃ β` intertwining `f : α → γ` and `g : β → γ` correspond to
 families of equivalences between the corresponding fibers `{a // f a = c} ≃ {b // g b = c}`. -/
@@ -199,5 +217,16 @@ theorem exists_eq_and_iff_of_injective {α β α₀ β₀ : Sort*} {F : α → �
     (hF : ∀ a, eB (F a) = F₀ (eA a)) {P : α₀ → Prop} {b : β} :
     (∃ a, F a = b ∧ P (eA a)) ↔ ∃ a₀, F₀ a₀ = eB b ∧ P a₀ :=
   eA.exists_congr fun a ↦ by rw [← heB.eq_iff, hF]
+
+/-- An equivalence intertwining two endomaps transports involutivity. -/
+theorem involutive_iff_of_intertwine {α β : Sort*} (e : α ≃ β) {f : α → α} {g : β → β}
+    (h : ∀ x, g (e x) = e (f x)) : Function.Involutive g ↔ Function.Involutive f := by
+  constructor
+  · intro hg x
+    apply e.injective
+    rw [← h, ← h, hg (e x)]
+  · intro hf y
+    obtain ⟨x, rfl⟩ := e.surjective y
+    rw [h, h, hf x]
 
 end Equiv

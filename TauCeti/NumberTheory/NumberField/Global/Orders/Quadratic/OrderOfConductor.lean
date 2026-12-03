@@ -11,7 +11,8 @@ public import TauCeti.NumberTheory.NumberField.Global.Orders.Quadratic.Conductor
 public import TauCeti.NumberTheory.NumberField.Quadratic.ResidueUnits
 public import TauCeti.NumberTheory.QuadraticOrder.Embedding
 import Mathlib.LinearAlgebra.FreeModule.IdealQuotient
-import TauCeti.NumberTheory.NumberField.RingOfIntegers.Norm
+import TauCeti.Data.Nat.Totient
+import TauCeti.NumberTheory.NumberField.RingOfIntegers.IntCast
 
 /-!
 # The order of conductor `f` in a quadratic field
@@ -91,6 +92,12 @@ theorem eq_intAddMulOrder_index (hK : Module.finrank ℚ K = 2) (O : NumberField
   refine toRingOfIntegers_injective (Subalgebra.ext fun x ↦ ?_)
   rw [O.mem_toRingOfIntegers_iff_exists_int_add_index_mul hK, mem_toRingOfIntegers_intAddMulOrder]
 
+/-- Every rational automorphism of a quadratic number field preserves each of its orders. -/
+theorem apply_mem_iff_of_finrank_eq_two (hK : Module.finrank ℚ K = 2) (O : NumberFieldOrder K)
+    (σ : Gal(K/ℚ)) (x : K) : σ x ∈ O.toSubalgebra ↔ x ∈ O.toSubalgebra := by
+  rw [eq_intAddMulOrder_index hK O]
+  exact map_mem_intAddMulOrder_iff σ.toRingEquiv
+
 /-- **The order of conductor `f` is unique.** An order of a quadratic field is `ℤ + f 𝓞 K`
 exactly when its index is `f`. -/
 theorem eq_intAddMulOrder_iff (hK : Module.finrank ℚ K = 2) {O : NumberFieldOrder K} {f : ℕ}
@@ -159,11 +166,7 @@ theorem card_pic_intAddMulOrder_mul_index_mul_prod (hK : Module.finrank ℚ K = 
   have hf : f ≠ 0 := NeZero.ne f
   have hA := congrArg (Nat.cast : ℕ → ℤ) (card_pic_intAddMulOrder_mul_index_mul_totient hK f)
   push_cast at hA
-  have hT : (f.totient : ℤ) * ∏ p ∈ f.primeFactors, (p : ℤ) =
-      f * ∏ p ∈ f.primeFactors, ((p : ℤ) - 1) := by
-    have h := congrArg (Nat.cast : ℕ → ℤ) (Nat.totient_mul_prod_primeFactors f)
-    push_cast at h
-    rw [h, Finset.prod_congr rfl fun p hp ↦ Nat.cast_pred (Nat.prime_of_mem_primeFactors hp).pos]
+  have hT := Nat.cast_totient_mul_prod_primeFactors (R := ℤ) f
   have hU := TauCeti.NumberField.card_units_quotient_span_natCast_mul_prod hK hf
   rw [Finset.prod_pow, Finset.prod_mul_distrib] at hU
   have hY : ∏ p ∈ f.primeFactors, ((p : ℤ) - 1) ≠ 0 := Finset.prod_ne_zero_iff.mpr fun p hp ↦

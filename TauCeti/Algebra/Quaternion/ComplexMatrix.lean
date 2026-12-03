@@ -82,6 +82,9 @@ equivalence is in `TauCeti/Analysis/Matrix/UnitaryGroup/Quaternion.lean`.
 * `Quaternion.mem_specialUnitaryGroup_toComplexMatrix` and
   `Quaternion.exists_eq_toComplexMatrix_of_mem_specialUnitaryGroup`: the two inclusions behind the
   equivalence, packaged as `Quaternion.mem_specialUnitaryGroup_iff_exists_toComplexMatrix`.
+* `Quaternion.toComplexMatrix_ofFirstColumn` and `Quaternion.ofFirstColumn_mem_unitary_iff`: the
+  matrix with first column `(a, b)` is `!![a, -conj b; b, conj a]`, and its quaternion is a unit
+  exactly when `(a, b)` is a unit vector.
 
 ## Implementation notes
 
@@ -228,13 +231,8 @@ theorem mem_specialUnitaryGroup_toComplexMatrix {q : ℍ[ℝ]} (hq : q ∈ unita
 theorem exists_eq_toComplexMatrix_of_mem_specialUnitaryGroup
     {M : Matrix (Fin 2) (Fin 2) ℂ} (hM : M ∈ Matrix.specialUnitaryGroup (Fin 2) ℂ) :
     ∃ q ∈ unitary ℍ[ℝ], toComplexMatrix q = M := by
-  have hstar : star M = M.adjugate := Matrix.specialUnitaryGroup.star_eq_adjugate ⟨M, hM⟩
-  rw [Matrix.adjugate_fin_two] at hstar
-  have h₁ : M 1 1 = star (M 0 0) := by
-    simpa using (congrFun (congrFun hstar 0) 0).symm
-  have h₂ : M 1 0 = -star (M 0 1) :=
-    neg_eq_iff_eq_neg.mp (by simpa using (congrFun (congrFun hstar 1) 0).symm)
-  obtain ⟨q, hq⟩ := mem_range_toComplexMatrix_iff.mpr ⟨h₁, h₂⟩
+  obtain ⟨q, hq⟩ := mem_range_toComplexMatrix_iff.mpr
+    (Matrix.specialUnitaryGroup.apply_one_one_and_apply_one_zero ⟨M, hM⟩)
   refine ⟨q, ?_, hq⟩
   rw [mem_unitary_iff_normSq_eq_one, ← Complex.ofReal_inj, Complex.ofReal_one,
     ← det_toComplexMatrix, hq]
@@ -324,6 +322,26 @@ theorem ofFirstColumn_toComplexMatrix_mulVec (q : ℍ[ℝ]) (z : Fin 2 → ℂ) 
     ofFirstColumn (toComplexMatrix q *ᵥ z) = q * ofFirstColumn z := by
   rw [toComplexMatrix_apply]
   ext <;> simp [ofFirstColumn, Matrix.mulVec, dotProduct, Fin.sum_univ_two] <;> ring
+
+open scoped ComplexConjugate in
+/-- The matrix of `ofFirstColumn z` is `!![a, -conj b; b, conj a]` for `z = (a, b)`. -/
+theorem toComplexMatrix_ofFirstColumn (z : Fin 2 → ℂ) :
+    toComplexMatrix (ofFirstColumn z) = !![z 0, -conj (z 1); z 1, conj (z 0)] := by
+  rw [toComplexMatrix_apply]
+  ext i j
+  fin_cases i <;> fin_cases j <;> apply Complex.ext <;> simp [ofFirstColumn]
+
+/-- The reduced norm of `ofFirstColumn z` is the squared Hermitian norm `‖z 0‖² + ‖z 1‖²`. -/
+theorem normSq_ofFirstColumn (z : Fin 2 → ℂ) :
+    normSq (ofFirstColumn z) = ‖z 0‖ ^ 2 + ‖z 1‖ ^ 2 := by
+  rw [normSq_def', re_ofFirstColumn, imI_ofFirstColumn, imJ_ofFirstColumn, imK_ofFirstColumn,
+    Complex.sq_norm, Complex.sq_norm, Complex.normSq_apply, Complex.normSq_apply]
+  ring
+
+/-- `ofFirstColumn z` is a unit quaternion exactly when `z` is a unit vector of `ℂ²`. -/
+theorem ofFirstColumn_mem_unitary_iff (z : Fin 2 → ℂ) :
+    ofFirstColumn z ∈ unitary ℍ[ℝ] ↔ ‖z 0‖ ^ 2 + ‖z 1‖ ^ 2 = 1 := by
+  rw [mem_unitary_iff_normSq_eq_one, normSq_ofFirstColumn]
 
 /-- Complex scalars act on first columns by right multiplication. -/
 theorem ofFirstColumn_smul (c : ℂ) (z : Fin 2 → ℂ) :

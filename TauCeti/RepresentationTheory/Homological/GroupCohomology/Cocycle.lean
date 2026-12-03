@@ -22,6 +22,8 @@ representation:
 * `groupCohomology.smul_apply_inv_mul_mul_of_isCocycle₁`: conjugating the argument by `k` and
   then acting by `k` adds `m • f k - f k` to the value at `m`, for any scalar multiplication of
   `G` on `M`: `k • f (k⁻¹ * m * k) = m • f k - f k + f m`.
+* `groupCohomology.IsCocycle₁.apply_commutatorElement_of_apply_eq_zero`: the value at `⁅g, z⁆`
+  for a `1`-cocycle vanishing at `z`.
 * `groupCohomology.smul_zero_of_isCocycle₁`: an action admitting a `1`-cocycle fixes `0`.
 * `groupCohomology.IsMulCocycle₁.pow`: pointwise powers of multiplicative `1`-cocycles are
   multiplicative `1`-cocycles.
@@ -72,6 +74,8 @@ universe u w
 
 namespace groupCohomology
 
+open scoped commutatorElement
+
 /-- Conjugating the argument of a `1`-cocycle by `k` and then acting by `k` adds `m • c k - c k`
 to its value at `m`: `k • c (k⁻¹ * m * k) = m • c k - c k + c m`. Only a scalar multiplication
 of `G` on `M` is needed, not an action. -/
@@ -83,6 +87,18 @@ theorem smul_apply_inv_mul_mul_of_isCocycle₁ {G M : Type*} [Group G] [AddCommG
   rw [hmul, hc m k] at h
   rw [eq_sub_of_add_eq h.symm]
   abel
+
+/-- If `c z = 0`, the value of a one-cocycle at `⁅g, z⁆` is the difference between `c g` and
+its translate by the conjugate `g * z * g⁻¹`. The scalar multiplication need only preserve zero. -/
+theorem IsCocycle₁.apply_commutatorElement_of_apply_eq_zero {G M : Type*} [Group G] [AddCommGroup M]
+    [SMulZeroClass G M] {c : G → M} (hc : IsCocycle₁ c) {z : G} (hz : c z = 0) (g : G) :
+    c ⁅g, z⁆ = c g - (g * z * g⁻¹) • c g := by
+  have hconj : c (g * z * g⁻¹) = c ⁅g, z⁆ := by
+    simpa only [MulAut.conj_apply, hc ⁅g, z⁆ z, hz, smul_zero, zero_add] using
+      congrArg c (conj_eq_commutatorElement_mul (g₁ := g) (g₂ := z))
+  have h := hc (g * z * g⁻¹) g
+  simp only [inv_mul_cancel_right, hc g z, hz, smul_zero, zero_add, hconj] at h
+  exact eq_sub_of_add_eq ((add_comm _ _).trans h.symm)
 
 /-- A monoid action on an additive group that admits a `1`-cocycle fixes `0`. -/
 theorem smul_zero_of_isCocycle₁ {G M : Type*} [Monoid G] [AddCommGroup M] [MulAction G M]
@@ -288,6 +304,38 @@ end Rep
 end groupCohomology
 
 namespace TauCeti
+
+/-!
+The following inverse commutation identity is adapted from
+`New.Selmer.inv_sub_one_smul_eq` in `src/New/Congruences/Selmer/Untied.lean` of
+https://github.com/lsernau/grh-lean (commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
+Apache 2.0, Copyright 2026 Anthropic, PBC).
+-/
+
+section Commutation
+
+variable {A V : Type*} [Ring A] [AddCommGroup V] [Module A V]
+
+/-- If `c` is a `ρ`-cocycle on a group `G`, `ρ φ⁻¹` commutes with `ρ γ`, and
+`(ρ φ - 1) • c γ = (ρ γ - 1) • c φ`, then `(ρ φ⁻¹ - 1) • c γ = (ρ γ - 1) • c φ⁻¹`. -/
+theorem inv_sub_one_smul_eq_of_commute {G : Type*} [Group G] {ρ : G →* A} {c : G → V}
+    (hc : ∀ g h : G, c (g * h) = c g + ρ g • c h) {φ γ : G} (hcomm : Commute (ρ φ⁻¹) (ρ γ))
+    (hrel : (ρ φ - 1) • c γ = (ρ γ - 1) • c φ) :
+    (ρ φ⁻¹ - 1) • c γ = (ρ γ - 1) • c φ⁻¹ := by
+  have hinv : ρ φ⁻¹ * ρ φ = 1 := by rw [← map_mul, inv_mul_cancel, map_one]
+  have hc1 : c 1 = 0 := by simpa using hc 1 1
+  have hcinv : c φ⁻¹ = -(ρ φ⁻¹ • c φ) := by
+    have h0 : 0 = c φ⁻¹ + ρ φ⁻¹ • c φ := by simpa [hc1] using hc φ⁻¹ φ
+    exact eq_neg_of_add_eq_zero_left h0.symm
+  have hcomm_sub : ρ φ⁻¹ * (ρ γ - 1) = (ρ γ - 1) * ρ φ⁻¹ := by
+    rw [mul_sub, sub_mul, mul_one, one_mul, hcomm.eq]
+  calc (ρ φ⁻¹ - 1) • c γ
+      = -(ρ φ⁻¹ • ((ρ φ - 1) • c γ)) := by simp [sub_smul, smul_sub, ← mul_smul, hinv]
+    _ = -(ρ φ⁻¹ • ((ρ γ - 1) • c φ)) := by rw [hrel]
+    _ = (ρ γ - 1) • c φ⁻¹ := by
+        rw [hcinv, smul_neg, ← mul_smul, hcomm_sub, mul_smul]
+
+end Commutation
 
 section Span
 

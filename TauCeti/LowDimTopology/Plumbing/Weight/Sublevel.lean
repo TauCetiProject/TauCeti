@@ -53,7 +53,8 @@ to `k + 2 · A m` shifts it by `-χ_k(m)`, and spin^c conjugation leaves it fixe
   `TauCeti.PlumbingGraph.le_sInfCharacteristicWeight` the greatest-lower-bound rule, and
   `TauCeti.PlumbingGraph.sInfCharacteristicWeight_le` and
   `TauCeti.PlumbingGraph.exists_characteristicWeight_eq_sInfCharacteristicWeight` saying that on a
-  negative-definite plumbing it is a lower bound, and that it is attained on every plumbing.
+  negative-definite plumbing it is a lower bound, and that it is attained on every plumbing;
+  `TauCeti.PlumbingGraph.sInfCharacteristicWeight_nonpos` that it is never positive.
 * `TauCeti.PlumbingGraph.sInfCharacteristicWeight_addTwoMulVec` and
   `TauCeti.PlumbingGraph.sInfCharacteristicWeight_conjugate`: how that value transforms under the
   two moves on the representative of a spin^c structure.
@@ -209,6 +210,16 @@ theorem exists_characteristicWeight_eq_sInfCharacteristicWeight (k : P.character
     exact Int.csInf_mem (Set.range_nonempty _) hb
   · exact ⟨0, by rw [P.characteristicWeight_zero, sInfCharacteristicWeight_def,
       Int.csInf_of_not_bddBelow hb]⟩
+
+/-- The infimum of the characteristic weight is nonpositive, since the weight vanishes at the
+origin. This holds on every plumbing: when the weight is unbounded below, the infimum is the junk
+value `0`. -/
+theorem sInfCharacteristicWeight_nonpos (k : P.characteristicVectors) :
+    P.sInfCharacteristicWeight k ≤ 0 := by
+  rw [sInfCharacteristicWeight_def]
+  by_cases hb : BddBelow (Set.range (P.characteristicWeight k))
+  · exact (csInf_le hb ⟨0, rfl⟩).trans_eq (P.characteristicWeight_zero k)
+  · rw [Int.csInf_of_not_bddBelow hb]
 
 /-- Passing to the other representative `k + 2 · A m` of the same spin^c structure shifts the
 minimal characteristic weight by the constant `-χ_k(m)`.

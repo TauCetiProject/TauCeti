@@ -10,6 +10,7 @@ public import TauCeti.GroupTheory.Coxeter.StrongExchange
 public import Mathlib.Order.RelSeries
 import Mathlib.Data.List.GetD
 import Mathlib.Tactic.Group
+import TauCeti.GroupTheory.Coxeter.Length
 
 /-!
 # The Bruhat order on a Coxeter group
@@ -63,6 +64,8 @@ comparisons change when both endpoints are multiplied by the same simple reflect
   below the product of the whole word.
 * `CoxeterSystem.bruhatLE_iff_exists_sublist_wordProd_eq`: the full subword characterization of
   Bruhat order.
+* `CoxeterSystem.bruhatLE_map_iff`: a group isomorphism carries the Bruhat order of a Coxeter system
+  to that of the transported system.
 * `CoxeterSystem.BruhatLE.bruhatLE_mul_simple`: the lifting property in the form `u ≤ w * s` when
   `u ≤ w` and `s` lengthens `u`.
 * `CoxeterSystem.BruhatLE.simple_mul_of_isLeftDescent`,
@@ -482,6 +485,17 @@ theorem bruhatLE_iff_exists_sublist_wordProd_eq {u : W} {ω : List B} (hω : cs.
   · exact fun h => h.exists_sublist_wordProd_eq ω rfl
   · rintro ⟨σ, hσ, rfl⟩
     exact cs.bruhatLE_wordProd_of_sublist hω hσ
+
+/-- Pushing a Coxeter system through a group isomorphism preserves the Bruhat order. -/
+@[simp]
+theorem bruhatLE_map_iff {H : Type*} [Group H] (e : W ≃* H) {u w : W} :
+    (cs.map e).BruhatLE (e u) (e w) ↔ cs.BruhatLE u w := by
+  obtain ⟨ω, hω, rfl⟩ := cs.exists_isReduced w
+  have hω' : (cs.map e).IsReduced ω := by
+    rw [IsReduced, wordProd_map, length_map, hω.eq]
+  rw [← wordProd_map, bruhatLE_iff_exists_sublist_wordProd_eq _ hω',
+    bruhatLE_iff_exists_sublist_wordProd_eq _ hω]
+  simp
 
 section
 

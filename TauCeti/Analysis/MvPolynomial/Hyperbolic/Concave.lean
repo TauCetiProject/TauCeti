@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Convex.Function
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import TauCeti.Analysis.MvPolynomial.Hyperbolic.Garding
+import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Analysis.Convex.Deriv
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv

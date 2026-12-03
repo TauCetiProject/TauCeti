@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Sobolev.WeakDeriv.Interval
+import Mathlib.Analysis.Calculus.Deriv.Shift
 
 /-!
 # Weak derivatives of absolutely continuous curves
@@ -14,6 +15,13 @@ An absolutely continuous curve in a finite-dimensional real normed space has its
 almost-everywhere derivative as a weak derivative on the open interval. Together with the
 continuous-representative theorem, this gives the one-dimensional identification of weakly
 differentiable functions with absolutely continuous representatives.
+
+Testing this weak derivative against the restriction of a function `φ` on a real normed space `E`
+to a line `t ↦ x + t • v` gives the integration by parts formula along the line,
+`∫ ∂ᵥφ (x + t • v) • u (x + t • v) dt = -∫ φ (x + t • v) • ∂ᵥu (x + t • v) dt`, whenever the
+restriction of `u` to the line is absolutely continuous on an interval containing the support of
+the restriction of `φ`. Integrated over a family of parallel lines, this is how maps that are
+absolutely continuous on lines are shown to be weakly differentiable.
 
 The proof uses the finite-dimensional fundamental theorem of calculus in
 `TauCeti.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun` and the existing
@@ -27,6 +35,7 @@ weak derivative of an integral primitive.
 public section
 
 open MeasureTheory Set Filter
+open scoped ContDiff
 
 namespace AbsolutelyContinuousOnInterval
 
@@ -55,5 +64,29 @@ theorem hasWeakLineDerivOn (hf : AbsolutelyContinuousOnInterval f a b) :
     simp only [Pi.add_apply]
     rw [(hf.mono hsub).integral_deriv_eq_sub_of_finiteDimensional]
     exact add_sub_cancel _ _
+
+/-- **Integration by parts along a line.** Let `u : E → F` and `φ : E → ℝ`. If the restriction
+`t ↦ u (x + t • v)` of `u` to the line through `x` in the direction `v` is absolutely continuous on
+`[a, b]`, and the restriction `t ↦ φ (x + t • v)` of `φ` is smooth with support in `(a, b)`, then
+`∫ ∂ᵥφ (x + t • v) • u (x + t • v) dt = -∫ φ (x + t • v) • ∂ᵥu (x + t • v) dt`, where
+`∂ᵥ = lineDeriv ℝ · · v` is the derivative along `v`. -/
+theorem integral_lineDeriv_smul_eq_neg_integral_smul_lineDeriv {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] {u : E → F} {φ : E → ℝ} {x v : E}
+    (hu : AbsolutelyContinuousOnInterval (fun t ↦ u (x + t • v)) a b)
+    (hφ : ContDiff ℝ ∞ fun t : ℝ ↦ φ (x + t • v))
+    (hφs : tsupport (fun t : ℝ ↦ φ (x + t • v)) ⊆ Ioo a b) :
+    ∫ t : ℝ, lineDeriv ℝ φ (x + t • v) v • u (x + t • v) =
+      -∫ t : ℝ, φ (x + t • v) • lineDeriv ℝ u (x + t • v) v := by
+  have hφ' (t : ℝ) : lineDeriv ℝ φ (x + t • v) v = lineDeriv ℝ (fun t ↦ φ (x + t • v)) t 1 := by
+    simp only [lineDeriv, smul_eq_mul, mul_one, add_smul, add_assoc]
+  have hu' (t : ℝ) : lineDeriv ℝ u (x + t • v) v = deriv (fun t ↦ u (x + t • v)) t := by
+    have : (fun s : ℝ ↦ u (x + t • v + s • v)) = fun s ↦ u (x + (s + t) • v) := by
+      funext s
+      rw [add_smul, add_comm (s • v), add_assoc]
+    rw [lineDeriv, this, deriv_comp_add_const (fun s ↦ u (x + s • v)), zero_add]
+  have hφc : HasCompactSupport fun t : ℝ ↦ φ (x + t • v) :=
+    isCompact_Icc.of_isClosed_subset (isClosed_tsupport _) (hφs.trans Ioo_subset_Icc_self)
+  simp only [hφ', hu']
+  exact hu.hasWeakLineDerivOn.integral_lineDeriv_smul_eq_neg_integral_smul ⟨_, hφ, hφc, hφs⟩
 
 end AbsolutelyContinuousOnInterval

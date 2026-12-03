@@ -391,10 +391,8 @@ private theorem exists_value_eq_value_restrictL_of_bddDerivOn (hν : ν ≠ 0)
         energyFormH1 a 0 0 (Wkp.firstOrder (m + 1) U2) (v : W1p mu Ω₁ 2) =
           ∫ x in Ω₁, Wkp.value (m + 1) (Wkp.restrictL hΩ₁ (m + 1) F) x *
             W1p.value (v : W1p mu Ω₁ 2) x ∂mu := fun v => by
-      rw [hU2, energyFormH1_restrictL_eq_setIntegral hΩ₁ hu v]
-      refine integral_congr_ae ?_
-      filter_upwards [Wkp.value_restrictL_ae hΩ₁ (m + 1) F] with x hx
-      rw [hx]
+      rw [hU2]
+      exact energyFormH1_restrictL_eq_setIntegral_restrictL hΩ₁ hu v
     -- A cutoff `ψ` equal to one near `closure V` and supported in `W`; then `ψ u ∈ H¹₀(Ω₁)`.
     obtain ⟨ψ, N, hψ, -, hψ1, hψc, hψs, hN, hψN, hgradN⟩ :=
       hV.exists_contDiff_cutoff_with_bounds hWo hVW

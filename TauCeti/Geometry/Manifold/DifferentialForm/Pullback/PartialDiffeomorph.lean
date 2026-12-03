@@ -6,12 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Geometry.Manifold.LocalDiffeomorph
-public import TauCeti.Geometry.Manifold.DifferentialForm.Closed
+public import TauCeti.Geometry.Manifold.DifferentialForm.Closed.Basic
 public import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Basic
+public import TauCeti.Geometry.Manifold.LocalDiffeomorph.Constructions
 import TauCeti.Analysis.Calculus.DifferentialForm.Basic
 import TauCeti.Geometry.Manifold.DifferentialForm.Naturality
 import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Smooth
 import TauCeti.Geometry.Manifold.DifferentialForm.Regularity
+import TauCeti.Geometry.Manifold.Diffeomorph.Basic
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 
 /-!
@@ -31,6 +33,10 @@ open set `Φ.target`. This file records the three facts needed to work with this
 For a smooth partial diffeomorphism `Φ` between two manifolds, pullback along `Φ` commutes with the
 exterior derivative on the source of `Φ`: if `Φ` pulls a smooth form `α` back to a smooth form `β`
 on its source, it pulls `dα` back to `dβ` there (`PartialDiffeomorph.mpullback_mextDerivₗ_apply`).
+Conjugating a diffeomorphism `D` which pulls a form `θ'` back to `f θ` by partial diffeomorphisms
+`φ` and `φ'` which pull forms `α` and `α'` back to `θ` and `θ'` gives the partial diffeomorphism
+`φ' ∘ D ∘ φ⁻¹`, which pulls `α'` back to `(f ∘ φ⁻¹) α`
+(`PartialDiffeomorph.mpullback_symm_trans_trans_apply`).
 -/
 
 public section
@@ -61,6 +67,58 @@ theorem mpullbackWithin_symm_apply_mvfderiv {n : WithTop ℕ∞}
   refine (key _ (Φ.left_inv hy) _).trans (congrArg (φ y) (funext fun i ↦ ?_))
   rw [mvfderiv_apply_eq_mfderiv_apply]
   exact Φ.mfderiv_symm_apply_mfderiv_apply hn hy (v i)
+
+section Conjugation
+
+variable {X M' X' H' E' HX EX HX' EX' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
+  [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'} [TopologicalSpace M'] [ChartedSpace H' M']
+  [NormedAddCommGroup EX] [NormedSpace ℝ EX] [TopologicalSpace HX] {K : ModelWithCorners ℝ EX HX}
+  [TopologicalSpace X] [ChartedSpace HX X] [NormedAddCommGroup EX'] [NormedSpace ℝ EX']
+  [TopologicalSpace HX'] {K' : ModelWithCorners ℝ EX' HX'} [TopologicalSpace X']
+  [ChartedSpace HX' X']
+
+/-- **Conjugating a conformal diffeomorphism.** Let `D : X → X'` be a diffeomorphism which pulls a
+form `θ'` back to `f θ`, and let `φ : X → M` and `φ' : X' → M'` be partial diffeomorphisms with
+`φ^* α = θ` and `φ'^* α' = θ'` on their sources. Then the partial diffeomorphism
+`φ' ∘ D ∘ φ⁻¹` pulls `α'` back to `(f ∘ φ⁻¹) α` on its source. -/
+theorem mpullback_symm_trans_trans_apply (φ : PartialDiffeomorph K I X M ∞)
+    (φ' : PartialDiffeomorph K' I' X' M' ∞) (D : X ≃ₘ⟮K, K'⟯ X') {α : RoughForm I M F k}
+    {α' : RoughForm I' M' F k} {θ : RoughForm K X F k} {θ' : RoughForm K' X' F k} {f : X → ℝ}
+    (hφ : ∀ y ∈ φ.source, mpullback K I φ α y = θ y)
+    (hφ' : ∀ y ∈ φ'.source, mpullback K' I' φ' α' y = θ' y)
+    (hD : ∀ y, mpullback K K' D θ' y = f y • θ y) {x : M}
+    (hx : x ∈ (φ.symm.trans (D.toPartialDiffeomorph.trans φ')).source) :
+    mpullback I I' (φ.symm.trans (D.toPartialDiffeomorph.trans φ')) α' x =
+      f (φ.symm x) • α x := by
+  rw [trans_source, trans_source] at hx
+  obtain ⟨hxt, -, hDy⟩ := hx
+  rw [mem_preimage, Diffeomorph.coe_toPartialDiffeomorph] at hDy
+  have hy : φ.symm x ∈ φ.source := φ.map_target hxt
+  -- The map `φ' ∘ D` pulls `α'` back to `f θ = f φ^* α` at `φ⁻¹ x`.
+  have hG : mpullback K I' (φ' ∘ D) α' (φ.symm x) =
+      f (φ.symm x) • mpullback K I φ α (φ.symm x) := by
+    rw [mpullback_comp_at (D.mdifferentiable (by simp) _) (φ'.mdifferentiableAt (by simp) hDy),
+      hφ _ hy, ← hD]
+    ext w
+    rw [mpullback_apply, hφ' _ hDy, mpullback_apply]
+  -- Near `x`, `φ ∘ φ⁻¹` is the identity, so `φ⁻¹` pulls `φ^* α` back to `α` at `x`.
+  have hα : mpullback I K φ.symm (mpullback K I φ α) x = α x := by
+    rw [← mpullback_comp_at (φ.symm.mdifferentiableAt (by simp) hxt)
+        (φ.mdifferentiableAt (by simp) hy),
+      Filter.EventuallyEq.mpullback_eq (f := ⇑φ ∘ ⇑φ.symm) (g := _root_.id)
+        (Filter.eventually_of_mem (φ.open_target.mem_nhds hxt) fun _ hz ↦ by
+          rw [Function.comp_apply, id_eq]
+          exact φ.right_inv hz),
+      mpullback_id]
+  rw [coe_trans, coe_trans, Diffeomorph.coe_toPartialDiffeomorph,
+    mpullback_comp_at (φ.symm.mdifferentiableAt (by simp) hxt)
+      ((φ'.mdifferentiableAt (by simp) hDy).comp _ (D.mdifferentiable (by simp) _))]
+  ext v
+  rw [mpullback_apply, hG, _root_.smul_apply, ← hα,
+    _root_.smul_apply]
+  simp only [mpullback_apply]
+
+end Conjugation
 
 variable [IsManifold I 1 M]
 

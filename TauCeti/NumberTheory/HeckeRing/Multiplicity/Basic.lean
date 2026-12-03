@@ -56,6 +56,12 @@ lemma subsingleton_decompQuotient_of_mem {Γ : Subgroup G} {g : G} (hg : g ∈ �
   subsingleton_decompQuotient
     (Subgroup.conjAct_pointwise_smul_eq_self (Subgroup.le_normalizer hg)).ge
 
+/-- For a normal subgroup `Γ` every diagonal decomposition quotient is a singleton, since
+`Γ ∩ gΓg⁻¹ = Γ`. -/
+instance subsingleton_decompQuotient_of_normal {Γ : Subgroup G} [Γ.Normal] (g : G) :
+    Subsingleton (DecompQuotient Γ Γ g) :=
+  subsingleton_decompQuotient (Subgroup.Normal.conjAct ‹_› _).ge
+
 /-- Shimura's multiplicity (Proposition 3.2 of [Shimura][shimura1971]): the number of pairs
 `(i, j)` of coset representatives such that `σᵢ g τⱼ h Γ₃ = d Γ₃`. The diagonal case
 `Γ₁ = Γ₂ = Γ₃` gives the structure constants of the Hecke ring.

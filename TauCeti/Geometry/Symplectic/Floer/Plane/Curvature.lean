@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.Plane.Basic
 public import TauCeti.Geometry.Symplectic.Floer.Pullback
 public import TauCeti.Geometry.Symplectic.Floer.Manifold
+import TauCeti.Algebra.Ring.Periodic
 import TauCeti.Analysis.Complex.HorizontalStrip
 import TauCeti.Geometry.Symplectic.JHolomorphic.RealChart
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition
@@ -329,6 +330,12 @@ theorem exists_endCoord_realChart_positive (s t : ℝ) :
   refine ⟨k, ?_, ?_⟩ <;> rw [TauCeti.Complex.equivRealProdCLM_symm_realChart, hk] <;>
     simp [Complex.equivRealProdCLM_symm_apply]
 
+/-- The image of `ζ` under the end lift of a PSS plane has height `ζ.1`. -/
+theorem re_endCoord_realChart_cylindricalEndLift (p : PSSPlane) (ζ : ℝ × ℝ) :
+    (p.endCoord (Complex.equivRealProdCLM.symm (realChart p.cylindricalEndLift ζ))).re = ζ.1 := by
+  rw [TauCeti.Complex.equivRealProdCLM_symm_realChart, re_endCoord_cylindricalEndLift]
+  simp [Complex.equivRealProdCLM_symm_apply]
+
 /-- The end lift of the positive plane has period one in the angular coordinate. -/
 theorem realChart_positive_add_one (s t : ℝ) :
     realChart positive.cylindricalEndLift (s, t + 1) =
@@ -434,6 +441,61 @@ theorem exists_band_of_tsupport_subset {X : Type*} [Zero X] (p : PSSPlane) {R : 
   refine ⟨a, b, hab, fun s hs ↦ ((hband s).1 hs).1, hendpt ha, hendpt hb, fun ζ hζ ↦ ?_⟩
   filter_upwards [(isClosed_Icc.preimage continuous_fst).isOpen_compl.mem_nhds hζ] with ζ' hζ'
   exact hvan ζ' fun h ↦ hζ' ((hband _).2 ⟨h.1.le, h.2.le⟩)
+
+/-- A function with compact support in the part `‖w‖ > exp (2π R)` of the positive PSS plane
+vanishes in end coordinates outside a band `(R, b) × ℝ`. -/
+theorem exists_forall_notMem_Ioo_realChart_cylindricalEndLift_eq_zero
+    {F : Type*} [Zero F] {f : ℝ × ℝ → F} (hf : HasCompactSupport f) {R : ℝ}
+    (hfR : tsupport f ⊆ {z | Real.exp (2 * π * R) < ‖Complex.equivRealProdCLM.symm z‖}) :
+    ∃ b, ∀ s t, s ∉ Ioo R b → f (realChart positive.cylindricalEndLift (s, t)) = 0 := by
+  obtain ⟨_, b, -, -, -, hb, hout⟩ := positive.exists_band_of_tsupport_subset hf hfR
+  refine ⟨b, fun s t hs ↦ ?_⟩
+  rcases le_or_gt s R with h | h
+  · refine image_eq_zero_of_notMem_tsupport fun h' ↦ (not_lt.2 h) ?_
+    have h'' := hfR h'
+    rwa [mem_ofPred_eq, positive.exp_lt_norm_symm_realChart_cylindricalEndLift_iff,
+      endSign_positive, one_mul] at h''
+  · rcases (not_lt.1 fun h' ↦ hs ⟨h, h'⟩).eq_or_lt with rfl | hbs
+    · exact hb t
+    · exact (hout (s, t) fun h' ↦ hbs.not_ge h'.2).eq_of_nhds
+
+/-- **Structures cylindrical on the end are smooth there.** If from `ε s > r` on the structures
+of a PSS plane read in end coordinates are a `Cⁿ` family `J_e(t)`, then `J` is `Cⁿ` jointly in the
+domain point and the target point on the part `‖w‖ > exp (2π r)` of the plane. -/
+theorem contDiffAt_of_comp_realChart_cylindricalEndLift_eq {V : Type*} [NormedAddCommGroup V]
+    [NormedSpace ℝ V] [FiniteDimensional ℝ V] (p : PSSPlane) {n : WithTop ℕ∞}
+    {J : ℝ × ℝ → V → AlmostComplexStructure V}
+    {Je : ℝ → V → AlmostComplexStructure V}
+    (hJe : ContDiff ℝ n fun q : ℝ × V ↦ (Je q.1 q.2).toLinearMap.toContinuousLinearMap) {r : ℝ}
+    (hJeq : ∀ ζ : ℝ × ℝ, r < p.endSign * ζ.1 → J (realChart p.cylindricalEndLift ζ) = Je ζ.2)
+    {z : ℝ × ℝ} (hz : Real.exp (2 * π * r) < ‖Complex.equivRealProdCLM.symm z‖) (y : V) :
+    ContDiffAt ℝ n (fun q : (ℝ × ℝ) × V ↦ (J q.1 q.2).toLinearMap.toContinuousLinearMap)
+      (z, y) := by
+  -- `J_e` has period one, as the end lift has.
+  have hJe1 : Periodic Je 1 :=
+    periodic_of_forall_comp_eq (realChart_cylindricalEndLift_add_one p (p.endSign * (r + 1)))
+      fun t ↦ hJeq _ (by simp [← mul_assoc])
+  have hper : Periodic (fun t y ↦ (Je t y).toLinearMap.toContinuousLinearMap) 1 := fun t ↦ by
+    simp only [hJe1 t]
+  have h := p.contMDiffAt_comp_im_endCoord hper
+    (contMDiff_prod_modelWithCornersSelf_iff.2 hJe.contMDiff)
+    (norm_pos_iff.1 ((Real.exp_pos _).trans hz)) y
+  refine ((contMDiffAt_prod_modelWithCornersSelf_iff.1 h).contDiffAt.comp (z, y)
+    ((Complex.equivRealProdCLM.symm.contDiff.comp contDiff_fst).prodMk
+      contDiff_snd).contDiffAt).congr_of_eventuallyEq ?_
+  -- On the part `‖w‖ > exp (2π r)`, `J w` is `J_e` at the angular coordinate of `w`.
+  have hΩ : IsOpen {w : ℝ × ℝ | Real.exp (2 * π * r) < ‖Complex.equivRealProdCLM.symm w‖} :=
+    isOpen_lt continuous_const (by fun_prop)
+  filter_upwards [(hΩ.preimage continuous_fst).mem_nhds hz] with q hq
+  rw [mem_preimage, mem_ofPred_eq] at hq
+  have hφ : realChart p.cylindricalEndLift
+      (Complex.equivRealProdCLM (p.endCoord (Complex.equivRealProdCLM.symm q.1))) = q.1 := by
+    rw [realChart_apply, ContinuousLinearEquiv.symm_apply_apply,
+      p.cylindricalEndLift_endCoord (norm_pos_iff.1 ((Real.exp_pos _).trans hq)),
+      ContinuousLinearEquiv.apply_symm_apply]
+  have hJq := hJeq _ (p.exp_lt_norm_symm_realChart_cylindricalEndLift_iff.1 (by rwa [hφ]))
+  rw [hφ] at hJq
+  simp [hJq]
 
 /-- **The energy density of a lift on a band of the end is integrable.** If, in end coordinates,
 the lift of a `C¹` section `ξ` vanishes near every point `(s, t)` with `s ∈ P` and `s ∉ [a, b]`,
@@ -747,8 +809,7 @@ private theorem det_mul_hamiltonianCurvature_realChart (ω : SmoothTwoForm I M) 
         (realChart p.cylindricalEndLift w) x =
       p.endSign * deriv smoothTransition (p.endSign * w.1 - 1) * H w.2 x := by
   have hHt : DifferentiableAt ℝ (fun t ↦ H t x) w.2 :=
-    ((hHs.contMDiffAt.comp (f := fun t : ℝ ↦ (t, x)) w.2
-      (contMDiffAt_id.prodMk contMDiffAt_const)).contDiffAt).differentiableAt one_ne_zero
+    hHs.contMDiffAt.differentiableAt_slice_fst (t := w.2) (x := x) one_ne_zero
   rw [← ω.hamiltonianCurvature_perturbationPullback
       (contDiff_realChart (n := 2) p.contDiff_cylindricalEndLift).contDiffAt
       (differentiableAt_perturbation_domain hH hHs _ _ 1)

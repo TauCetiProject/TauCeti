@@ -10,7 +10,7 @@ import TauCeti.NumberTheory.GaussSum.Basic
 import TauCeti.NumberTheory.LegendreSymbol.Complex
 import TauCeti.NumberTheory.NumberField.Cyclotomic.Four.SupplementaryLaws
 import TauCeti.NumberTheory.NumberField.PrimeIdeal
-import TauCeti.NumberTheory.NumberField.RingOfIntegers.Norm
+import TauCeti.NumberTheory.NumberField.RingOfIntegers.IntCast
 import TauCeti.RingTheory.Ideal.Norm.AbsNorm
 import TauCeti.RingTheory.IntegralClosure.Map
 
@@ -89,8 +89,7 @@ private theorem quartic_reciprocity_natCast_prime_of_mod_four_eq_one {π : 𝓞 
   obtain ⟨σ, _, hτ⟩ := exists_gal_apply_eq_pow_three_of_four (K := K)
   let τ := MulSemiringAction.toRingEquiv Gal(K/ℚ) (𝓞 K) σ
   obtain ⟨β, hβ, hqβ, hNβ⟩ := exists_natCast_eq_mul_of_mod_four_ne_three
-    (σ := (τ : 𝓞 K →+* 𝓞 K)) hτ hq (by omega)
-  simp only [RingEquiv.coe_toRingHom] at hqβ
+    (σ := τ) hτ hq (by omega)
   have hβ0 : span {β} ≠ ⊥ := by simpa using hβ
   have hτβ0 : span {τ β} ≠ ⊥ := by
     rw [← Set.image_singleton, ← map_span]

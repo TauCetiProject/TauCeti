@@ -10,6 +10,9 @@ public import TauCeti.AlgebraicTopology.DGLocalSystem.Basic
 public import TauCeti.AlgebraicTopology.DGLocalSystem.CellResolution
 public import TauCeti.Algebra.Homology.DG.Twisted.RowFinite.Coefficients
 public import TauCeti.Algebra.Homology.DG.Twisted.SpectralSequence.Splitting
+public import TauCeti.Algebra.Homology.DG.Twisted.RowFinite.ZeroAction
+public import TauCeti.Algebra.Homology.DG.Module.Right.Restriction.Cohomology
+public import TauCeti.Algebra.Homology.DG.Algebra.Augmentation.TrivialAction
 import TauCeti.Algebra.Homology.HomologySequenceLemmas
 import TauCeti.Algebra.Homology.ModuleCat.Basic
 
@@ -55,13 +58,63 @@ Wang sequence `⋯ → H_q(F) → H_q(E) → H_{q-n-1}(F) → H_{q-1}(F) → ⋯
 
 Consequently the twisted complex is acyclic exactly when right multiplication by `[x]` is a
 bijection from `Hᵗ⁺ⁿ(𝓕)` onto `Hᵗ(𝓕)` for every `t`
-(`TauCeti.cycleCellCocycle_coefficientCochainComplex_acyclic_iff`).
+(`TauCeti.cycleCellCocycle_coefficientCochainComplex_acyclic_iff`), since the connecting morphism
+in each degree is bijective exactly when that multiplication is
+(`TauCeti.bijective_cycleCellCocycleCoefficientShortComplex_δ_iff`).
+
+## Coefficients with the homology of a sphere
+
+Suppose that the cohomology of `𝓕` is concentrated in the degrees `0` and `-n`, as for the chains
+on a fibre with the homology of `Sⁿ`, and that right multiplication by `[x]` is a bijection from
+`H⁰(𝓕)` onto `H⁻ⁿ(𝓕)`. Then the only connecting morphism between nonzero groups, from
+`H^{-(n + 1)}(𝓕[n + 1]) = H⁰(𝓕)` to `H⁻ⁿ(𝓕)`, is an isomorphism, and the Wang sequence leaves
+cohomology only in the degrees `0` and `-(2n + 1)`
+(`TauCeti.isZero_cycleCellCocycle_coefficientCochainComplex_homology_of_bijOn`). For `n ≠ 0` it
+is `H⁰(𝓕)` in degree `0`, through the inclusion of the bottom cell
+(`TauCeti.isIso_homologyMap_cycleCellCocycleCoefficientInl_zero`), and `H⁻ⁿ(𝓕)` in degree
+`-(2n + 1)`, through the coefficient of the top cell
+(`TauCeti.isIso_homologyMap_cycleCellCocycleCoefficientSnd_neg_two_mul_add_one`). These two need
+no hypothesis on the action; together with the vanishing they give, for `n ≠ 0`, the homology of
+`S²ⁿ⁺¹`. For the Hopf fibration `S³ → S²` this is the computation of `H_*(S³)`.
+
+## Coefficients with zero or trivial action
+
+Let `K = C_*(Ω_b B; R) e₀ ⊕ C_*(Ω_b B; R) e₁` with `D e₁ = x e₀` be the free module of the cocycle
+`TauCeti.cycleCellCocycle R n x` of one `(n + 1)`-cell attached along an `n`-cycle `x` of the
+chains on the Moore loops, and let `M` be a DG right module over `C_*(Ω_b B; R)`. If `x` acts by
+zero on `M`, the twisted complex `M ⊗ K = M e₀ ⊕ M e₁` has the differential of `M` on each
+summand, so its cohomology is
+
+`Hᵏ(M ⊗ K) ≅ Hᵏ(M) × H^{k + n + 1}(M)`
+
+(`TauCeti.cycleCellCocycleHomologyEquivOfOpSmulEqZero`), in homological terms the homology of the
+cell complex with one cell in each of the degrees `0` and `n + 1`, tensored with the homology of
+`M`. The attaching cycle is invisible.
+
+This happens for the coefficients on which the loops act **trivially**, through the augmentation:
+`M` restricted along the composite `C_*(Ω_b B; R) → R → C_*(Ω_b B; R)` of the augmentation `ε`
+and the unit (`TauCeti.DGAlgAugmentation.trivialAction` of `TauCeti.loopChainAugmentation`). A
+chain `x` with `ε(x) = 0`, such as a cycle of positive dimension, acts by zero on any such module
+(`TauCeti.DGAlgAugmentation.op_smul_eq_zero_of_eq_zero`). For the chains on the loops
+themselves with the trivial action, the twisted homology is `Hᵏ(Ω_b B) × H^{k + n + 1}(Ω_b B)`
+(`TauCeti.cycleCellCocycleTrivialActionHomologyEquiv`). By contrast, the free module `K` is a
+resolution of `R` when `K` is Brown's model of `B`, as it is for the spheres
+(`TauCeti.exists_sphereCellCocycle_differential_eq_of_loopCellAugmentation_eq_zero`), and `K` is
+the twisted complex for the action of the loops on their chains by multiplication
+(`TauCeti.RowFiniteTwistingCocycle.coefficientDifferential_isDGRightModule`), whose homology is
+then that of a point (`TauCeti.BrownModel.isZero_coefficientCochainComplex_loopChain_homology`):
+the difference between the two actions is the content of the fibration theorem for the path-loop
+fibration.
 
 ## Main definitions
 
 * `TauCeti.cycleCellCocycleCoefficientInl`: the inclusion `𝓕 ⟶ 𝓕 ⊗ K` of the vectors `α e₀`.
 * `TauCeti.cycleCellCocycleCoefficientSnd`: the coefficient of `e₁`, `𝓕 ⊗ K ⟶ 𝓕[n + 1]`.
 * `TauCeti.cycleCellCocycleCoefficientShortComplex`: the short complex they form.
+* `TauCeti.cycleCellCocycleHomologyEquivOfOpSmulEqZero`: the cohomology splitting when the
+  attaching cycle acts by zero.
+* `TauCeti.cycleCellCocycleTrivialActionHomologyEquiv`: the splitting for coefficients in the
+  chains on the loops, acted on trivially.
 
 ## Main results
 
@@ -69,14 +122,31 @@ bijection from `Hᵗ⁺ⁿ(𝓕)` onto `Hᵗ(𝓕)` for every `t`
   complexes.
 * `TauCeti.cycleCellCocycleCoefficientShortComplex_δ_apply`: its connecting morphism is right
   multiplication by the class of the attaching cycle, with the sign `(-1)^(t + n + 1)`.
+* `TauCeti.bijective_cycleCellCocycleCoefficientShortComplex_δ_iff`: it is bijective exactly when
+  that multiplication is.
 * `TauCeti.cycleCellCocycle_coefficientCochainComplex_acyclic_iff`: the twisted complex is acyclic
   exactly when right multiplication by the attaching class is bijective on `H(𝓕)`.
+* `TauCeti.isZero_cycleCellCocycle_coefficientCochainComplex_homology_of_bijOn`: for
+  coefficients with cohomology only in the degrees `0` and `-n`, on which the attaching class acts
+  as a bijection `H⁰(𝓕) → H⁻ⁿ(𝓕)`, the twisted complex has no cohomology outside the degrees `0`
+  and `-(2n + 1)`.
+* `TauCeti.isIso_homologyMap_cycleCellCocycleCoefficientInl_zero`,
+  `TauCeti.isIso_homologyMap_cycleCellCocycleCoefficientSnd_neg_two_mul_add_one`: for `n ≠ 0` and
+  such coefficients, its cohomology is `H⁰(𝓕)` in degree `0` and `H⁻ⁿ(𝓕)` in degree `-(2n + 1)`;
+  with the vanishing, the twisted complex has the cohomology of `S²ⁿ⁺¹`.
+* `TauCeti.cycleCellCocycle_m_op_smul_eq_zero`: the cocycle entries act by zero when the
+  attaching cycle does.
+* `TauCeti.coe_cycleCellCocycleHomologyEquivOfOpSmulEqZero_apply_fst`,
+  `TauCeti.coe_cycleCellCocycleHomologyEquivOfOpSmulEqZero_apply_snd`: the components of the
+  splitting are the classes of the evaluations at the two cells.
 
 ## References
 
 * H.-C. Wang, *The homology groups of the fibre bundles over a sphere*, Duke Math. J. 16 (1949),
   33–38.
 * E. H. Brown, *Twisted tensor products, I*, Ann. of Math. (2) 69 (1959), 223–246.
+* J.-F. Barraud, M. Damian, V. Humilière, A. Oancea, *Floer homology with DG coefficients.
+  Applications to cotangent bundles*, arXiv:2404.07953, §1.4.
 * J.-F. Barraud, M. Damian, V. Humilière, A. Oancea, *Morse homology with differential graded
   coefficients*, Progress in Mathematics 360, Birkhäuser, 2025, Chapters 3 and 7.
 -/
@@ -88,6 +158,8 @@ open CategoryTheory MulOpposite
 universe u v w
 
 namespace TauCeti
+
+section WangSequence
 
 variable {R : Type u} [CommRing R] {B : Type v} [TopologicalSpace B] {b : B}
   (𝓕 : DGLocalSystem.{w} B b R) {n : ℕ} {x : loopChainAlgebra B b R}
@@ -177,7 +249,7 @@ private theorem coefficientCochainComplexXEquiv_inlX (t : ℤ)
     (α : (shiftedModuleComplex.{u, _, w, 0} 𝓕.isDGRightModule 0).X t) :
     (𝒦e t (inlX 𝓕 hx hdx t α) : Unit ⊕ Unit →₀ 𝓕) =
       Finsupp.single (Sum.inl ()) (shiftedModuleComplexXEquiv 𝓕.isDGRightModule 0 t α : 𝓕) := by
-  simp only [inlX, LinearMap.coe_comp, LinearEquiv.coe_coe, Function.comp_apply,
+  simp only [inlX, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, Function.comp_apply,
     LinearEquiv.apply_symm_apply, LinearMap.codRestrict_apply, Finsupp.lsingle_apply,
     Submodule.coe_subtype]
 
@@ -193,7 +265,7 @@ private def sndX (t : ℤ) :
 private theorem shiftedModuleComplexXEquiv_sndX (t : ℤ) (f : (𝒦).X t) :
     (shiftedModuleComplexXEquiv 𝓕.isDGRightModule ((n : ℤ) + 1) t (sndX 𝓕 hx hdx t f) : 𝓕) =
       (𝒦e t f : Unit ⊕ Unit →₀ 𝓕) (Sum.inr ()) := by
-  simp only [sndX, LinearMap.coe_comp, LinearEquiv.coe_coe, Function.comp_apply,
+  simp only [sndX, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, Function.comp_apply,
     LinearEquiv.apply_symm_apply, LinearMap.codRestrict_apply, Finsupp.lapply_apply,
     Submodule.coe_subtype]
 
@@ -376,10 +448,11 @@ theorem cycleCellCocycleCoefficientShortComplex_δ_apply (t : ℤ) (β : 𝓕.is
   ext
   simp [IsDGAlgebra.cycles_op_smul_def, Units.smul_def]
 
-/-- Through the identifications with `H(𝓕)`, the connecting morphism in degree `i` is bijective
-exactly when right multiplication by the attaching class is a bijection from `Hⁱ⁺ⁿ⁺¹(𝓕)` onto
-`Hⁱ⁺¹(𝓕)`. -/
-private theorem bijective_δ_iff (i : ℤ) :
+/-- **The connecting morphism of the short exact sequence of a cell is bijective exactly when the
+attaching class acts bijectively**: the connecting morphism `Hⁱ(𝓕[n + 1]) ⟶ Hⁱ⁺¹(𝓕)` of
+`TauCeti.cycleCellCocycleCoefficientShortComplex_shortExact` is bijective exactly when right
+multiplication by the class of `x` is a bijection from `Hⁱ⁺ⁿ⁺¹(𝓕)` onto `Hⁱ⁺¹(𝓕)`. -/
+theorem bijective_cycleCellCocycleCoefficientShortComplex_δ_iff (i : ℤ) :
     Function.Bijective
         ((cycleCellCocycleCoefficientShortComplex_shortExact 𝓕 hx hdx).δ i (i + 1) rfl).hom ↔
       Set.BijOn (fun c : 𝓕.isDGRightModule.Cohomology ↦ op xc • c)
@@ -431,14 +504,241 @@ theorem cycleCellCocycle_coefficientCochainComplex_acyclic_iff :
   rw [(cycleCellCocycleCoefficientShortComplex_shortExact 𝓕 hx hdx).acyclic_X₂_iff_forall_isIso_δ
     (fun i ↦ ⟨i + 1, rfl⟩) (fun j ↦ ⟨j - 1, by simp⟩)]
   refine ⟨fun h t ↦ ?_, fun h i j hij ↦ ?_⟩
-  · have := (bijective_δ_iff 𝓕 hx hdx (t - 1)).1
+  · have := (bijective_cycleCellCocycleCoefficientShortComplex_δ_iff 𝓕 hx hdx (t - 1)).1
       ((ConcreteCategory.isIso_iff_bijective _).1 (h (t - 1) (t - 1 + 1) rfl))
     rwa [show t - 1 + ((n : ℤ) + 1) = t + n by ring, show t - 1 + 1 + 0 = t by ring] at this
   · obtain rfl : i + 1 = j := hij
-    refine (ConcreteCategory.isIso_iff_bijective _).2 ((bijective_δ_iff 𝓕 hx hdx i).2 ?_)
+    refine (ConcreteCategory.isIso_iff_bijective _).2
+      ((bijective_cycleCellCocycleCoefficientShortComplex_δ_iff 𝓕 hx hdx i).2 ?_)
     have := h (i + 1)
     rwa [show i + 1 + (n : ℤ) = i + ((n : ℤ) + 1) by ring, ← add_zero (i + 1)] at this
 
+/-! ### Coefficients with the homology of a sphere -/
+
+/-- The term `𝓕` of the short exact sequence of a cell has no cohomology in degree `t` when `𝓕`
+has none. -/
+private theorem isZero_homology_X₁ {t : ℤ} (h : 𝓕.isDGRightModule.cohomologyGrading t = ⊥) :
+    Limits.IsZero ((cycleCellCocycleCoefficientShortComplex 𝓕 hx hdx).X₁.homology t) :=
+  (isZero_shiftedModuleComplex_homology_iff.{u, _, w, 0} 𝓕.isDGRightModule 0 t).2
+    (by rwa [add_zero])
+
+/-- The term `𝓕[n + 1]` of the short exact sequence of a cell has no cohomology in degree `t` when
+`𝓕` has none in degree `t + n + 1`. -/
+private theorem isZero_homology_X₃ {t : ℤ}
+    (h : 𝓕.isDGRightModule.cohomologyGrading (t + ((n : ℤ) + 1)) = ⊥) :
+    Limits.IsZero ((cycleCellCocycleCoefficientShortComplex 𝓕 hx hdx).X₃.homology t) :=
+  (isZero_shiftedModuleComplex_homology_iff.{u, _, w, 0} 𝓕.isDGRightModule ((n : ℤ) + 1) t).2 h
+
+/-- When the attaching class acts bijectively from `H⁰(𝓕)` onto `H⁻ⁿ(𝓕)`, the connecting morphism
+`H^{-(n + 1)}(𝓕[n + 1]) ⟶ H⁻ⁿ(𝓕)` of the short exact sequence of a cell is an isomorphism. -/
+private theorem isIso_δ_of_bijOn
+    (hbij : Set.BijOn (fun c : 𝓕.isDGRightModule.Cohomology ↦ op xc • c)
+      (𝓕.isDGRightModule.cohomologyGrading 0)
+      (𝓕.isDGRightModule.cohomologyGrading (-(n : ℤ)))) :
+    IsIso ((cycleCellCocycleCoefficientShortComplex_shortExact 𝓕 hx hdx).δ
+      (-((n : ℤ) + 1)) (-((n : ℤ) + 1) + 1) rfl) := by
+  refine (ConcreteCategory.isIso_iff_bijective _).2
+    ((bijective_cycleCellCocycleCoefficientShortComplex_δ_iff 𝓕 hx hdx _).2 ?_)
+  rwa [neg_add_cancel, show -((n : ℤ) + 1) + 1 + 0 = -(n : ℤ) by ring]
+
+/-- **The twisted complex of a cell with coefficients having the homology of a sphere.** Suppose
+that the cohomology of `𝓕` is concentrated in the degrees `0` and `-n`, and that right
+multiplication by the class of the attaching cycle `x` is a bijection from `H⁰(𝓕)` onto `H⁻ⁿ(𝓕)`.
+Then the twisted complex of `TauCeti.cycleCellCocycle R n x` with coefficients in `𝓕` has no
+cohomology outside the degrees `0` and `-(2n + 1)`. -/
+theorem isZero_cycleCellCocycle_coefficientCochainComplex_homology_of_bijOn
+    (hconc : ∀ p : ℤ, p ≠ 0 → p ≠ -(n : ℤ) → 𝓕.isDGRightModule.cohomologyGrading p = ⊥)
+    (hbij : Set.BijOn (fun c : 𝓕.isDGRightModule.Cohomology ↦ op xc • c)
+      (𝓕.isDGRightModule.cohomologyGrading 0)
+      (𝓕.isDGRightModule.cohomologyGrading (-(n : ℤ))))
+    {t : ℤ} (h0 : t ≠ 0) (h1 : t ≠ -(2 * (n : ℤ) + 1)) : Limits.IsZero ((𝒦).homology t) := by
+  have hS := cycleCellCocycleCoefficientShortComplex_shortExact 𝓕 hx hdx
+  by_cases htn : t = -(n : ℤ)
+  · -- The connecting morphism into degree `-n` is onto, and `𝓕[n + 1]` has no cohomology there.
+    obtain rfl : t = -((n : ℤ) + 1) + 1 := by omega
+    have := isIso_δ_of_bijOn 𝓕 hx hdx hbij
+    exact (hS.homology_exact₂ _).isZero_X₂
+      ((hS.homology_exact₁ _ _ rfl).epi_f_iff.1 inferInstance)
+      ((isZero_homology_X₃ 𝓕 hx hdx (hconc _ (by omega) (by omega))).eq_of_tgt _ _)
+  by_cases htn' : t = -((n : ℤ) + 1)
+  · -- `𝓕` has no cohomology in degree `-(n + 1)`, and the connecting morphism out of it is one to
+    -- one.
+    subst htn'
+    have := isIso_δ_of_bijOn 𝓕 hx hdx hbij
+    exact (hS.homology_exact₂ _).isZero_X₂
+      ((isZero_homology_X₁ 𝓕 hx hdx (hconc _ (by omega) (by omega))).eq_of_src _ _)
+      ((hS.homology_exact₃ _ _ rfl).mono_g_iff.1 inferInstance)
+  -- Otherwise both outer terms have no cohomology in degree `t`.
+  exact (hS.homology_exact₂ t).isZero_X₂
+    ((isZero_homology_X₁ 𝓕 hx hdx (hconc _ h0 htn)).eq_of_src _ _)
+    ((isZero_homology_X₃ 𝓕 hx hdx (hconc _ (by omega) (by omega))).eq_of_tgt _ _)
+
+/-- **The bottom cell carries the cohomology of degree `0`.** If `n ≠ 0` and the cohomology of `𝓕`
+is concentrated in the degrees `0` and `-n`, the inclusion `α ↦ α e₀` of `𝓕` into the twisted
+complex of `TauCeti.cycleCellCocycle R n x` induces an isomorphism on cohomology in degree `0`. -/
+theorem isIso_homologyMap_cycleCellCocycleCoefficientInl_zero (hn : n ≠ 0)
+    (hconc : ∀ p : ℤ, p ≠ 0 → p ≠ -(n : ℤ) → 𝓕.isDGRightModule.cohomologyGrading p = ⊥) :
+    IsIso (HomologicalComplex.homologyMap (cycleCellCocycleCoefficientInl 𝓕 hx hdx) 0) := by
+  have hS := cycleCellCocycleCoefficientShortComplex_shortExact 𝓕 hx hdx
+  have : Mono (HomologicalComplex.homologyMap (cycleCellCocycleCoefficientInl 𝓕 hx hdx) 0) :=
+    (hS.homology_exact₁ (-1) 0 (by norm_num)).mono_g
+      ((isZero_homology_X₃ 𝓕 hx hdx (hconc _ (by omega) (by omega))).eq_of_src _ _)
+  have : Epi (HomologicalComplex.homologyMap (cycleCellCocycleCoefficientInl 𝓕 hx hdx) 0) :=
+    (hS.homology_exact₂ 0).epi_f
+      ((isZero_homology_X₃ 𝓕 hx hdx (hconc _ (by omega) (by omega))).eq_of_tgt _ _)
+  exact isIso_of_mono_of_epi _
+
+/-- **The top cell carries the cohomology of degree `-(2n + 1)`.** If `n ≠ 0` and the cohomology of
+`𝓕` is concentrated in the degrees `0` and `-n`, the coefficient of `e₁`, from the twisted complex
+of `TauCeti.cycleCellCocycle R n x` to `𝓕[n + 1]`, induces an isomorphism on cohomology in degree
+`-(2n + 1)`, onto `H⁻ⁿ(𝓕)`. -/
+theorem isIso_homologyMap_cycleCellCocycleCoefficientSnd_neg_two_mul_add_one (hn : n ≠ 0)
+    (hconc : ∀ p : ℤ, p ≠ 0 → p ≠ -(n : ℤ) → 𝓕.isDGRightModule.cohomologyGrading p = ⊥) :
+    IsIso (HomologicalComplex.homologyMap (cycleCellCocycleCoefficientSnd 𝓕 hx hdx)
+      (-(2 * (n : ℤ) + 1))) := by
+  have hS := cycleCellCocycleCoefficientShortComplex_shortExact 𝓕 hx hdx
+  have : Mono (HomologicalComplex.homologyMap (cycleCellCocycleCoefficientSnd 𝓕 hx hdx)
+      (-(2 * (n : ℤ) + 1))) :=
+    (hS.homology_exact₂ _).mono_g
+      ((isZero_homology_X₁ 𝓕 hx hdx (hconc _ (by omega) (by omega))).eq_of_src _ _)
+  have : Epi (HomologicalComplex.homologyMap (cycleCellCocycleCoefficientSnd 𝓕 hx hdx)
+      (-(2 * (n : ℤ) + 1))) :=
+    (hS.homology_exact₃ _ _ rfl).epi_f
+      ((isZero_homology_X₁ 𝓕 hx hdx (hconc _ (by omega) (by omega))).eq_of_tgt _ _)
+  exact isIso_of_mono_of_epi _
+
 end Sequence
+
+end WangSequence
+
+variable {B : Type*} [TopologicalSpace B] {b : B} {R : Type*} [CommRing R]
+
+/-! ### A cell attached along a cycle acting by zero -/
+
+section ZeroAction
+
+variable {n : ℕ} {x : loopChainAlgebra B b R}
+  (hx : x ∈ cubicalChainGrading (MooreLoopSpace B b) R (-(n : ℤ)))
+  (hdx : cubicalChainDifferential (MooreLoopSpace B b) R x = 0)
+  {M : Type*} [AddCommGroup M] [Module R M] [Module (loopChainAlgebra B b R)ᵐᵒᵖ M]
+  [IsScalarTower R (loopChainAlgebra B b R)ᵐᵒᵖ M]
+  {ℳ : ℤ → Submodule R M} [DirectSum.Decomposition ℳ]
+  [SetLike.GradedSMul
+    (InternalGrading.ofDecomposition (cubicalChainGrading (MooreLoopSpace B b) R)).opposite.piece
+    ℳ]
+  {dM : M →ₗ[R] M} (hM : IsDGRightModule (loopChain_isDGAlgebra B b R) ℳ dM)
+
+omit [Module R M] [IsScalarTower R (loopChainAlgebra B b R)ᵐᵒᵖ M] in
+/-- If the attaching cycle `x` acts by zero on `M`, so does every entry of the cocycle
+`TauCeti.cycleCellCocycle R n x`. -/
+theorem cycleCellCocycle_m_op_smul_eq_zero (h : ∀ α : M, op x • α = 0) (y z : Unit ⊕ Unit)
+    (α : M) : op ((cycleCellCocycle R n x hx hdx).m y z) • α = 0 := by
+  rcases y with ⟨⟨⟩⟩ | ⟨⟨⟩⟩
+  · simp
+  · rcases z with ⟨⟨⟩⟩ | ⟨⟨⟩⟩ <;> simp [h]
+
+/-- **The twisted complex of a cell attached along a cycle acting by zero.** If the attaching
+cycle `x` of `TauCeti.cycleCellCocycle R n x` acts by zero on `M`, the cohomology of the twisted
+complex `M e₀ ⊕ M e₁` in degree `k` is `Hᵏ(M) × H^{k + n + 1}(M)`: the component of `e₀` gives the
+first factor and the component of `e₁`, a generator of index `n + 1`, the second. -/
+def cycleCellCocycleHomologyEquivOfOpSmulEqZero (h : ∀ α : M, op x • α = 0) (k : ℤ) :
+    ((cycleCellCocycle R n x hx hdx).coefficientCochainComplex hM).homology k ≃ₗ[R]
+      hM.cohomologyGrading k × hM.cohomologyGrading (k + ((n : ℤ) + 1)) :=
+  RowFiniteTwistingCocycle.coefficientHomologyEquivOfForallOpSmulEqZero hM
+      (cycleCellCocycle_m_op_smul_eq_zero hx hdx h) k ≪≫ₗ
+    LinearEquiv.sumPiEquivProdPi R Unit Unit _ ≪≫ₗ
+    ((LinearEquiv.piUnique R _).trans
+        (LinearEquiv.ofEq _ _ (by rw [Sum.elim_inl, add_zero]))).prodCongr
+      ((LinearEquiv.piUnique R _).trans (LinearEquiv.ofEq _ _ (by rw [Sum.elim_inr])))
+
+/-- The `e₀`-component of `TauCeti.cycleCellCocycleHomologyEquivOfOpSmulEqZero` of a class is the
+class in `H(M)` of its image under the evaluation at `e₀`. -/
+@[simp]
+theorem coe_cycleCellCocycleHomologyEquivOfOpSmulEqZero_apply_fst (h : ∀ α : M, op x • α = 0)
+    (k : ℤ) (c : ((cycleCellCocycle R n x hx hdx).coefficientCochainComplex hM).homology k) :
+    ((cycleCellCocycleHomologyEquivOfOpSmulEqZero hx hdx hM h k c).1 : hM.Cohomology) =
+      shiftedModuleComplexHomologyEquiv hM _ k ((HomologicalComplex.homologyMap
+        (RowFiniteTwistingCocycle.coefficientEval hM (cycleCellCocycle_m_op_smul_eq_zero hx hdx h)
+          (Sum.inl ())) k).hom c) := by
+  -- `Sum.elim_inl` and `Sum.elim_inr` would rewrite the factor types of the product equivalence
+  -- but not the fibres of `LinearEquiv.sumPiEquivProdPi`, so the application lemmas would no
+  -- longer match.
+  simp [cycleCellCocycleHomologyEquivOfOpSmulEqZero, -Sum.elim_inl, -Sum.elim_inr]
+
+/-- The `e₁`-component of `TauCeti.cycleCellCocycleHomologyEquivOfOpSmulEqZero` of a class is the
+class in `H(M)` of its image under the evaluation at `e₁`. -/
+@[simp]
+theorem coe_cycleCellCocycleHomologyEquivOfOpSmulEqZero_apply_snd (h : ∀ α : M, op x • α = 0)
+    (k : ℤ) (c : ((cycleCellCocycle R n x hx hdx).coefficientCochainComplex hM).homology k) :
+    ((cycleCellCocycleHomologyEquivOfOpSmulEqZero hx hdx hM h k c).2 : hM.Cohomology) =
+      shiftedModuleComplexHomologyEquiv hM _ k ((HomologicalComplex.homologyMap
+        (RowFiniteTwistingCocycle.coefficientEval hM (cycleCellCocycle_m_op_smul_eq_zero hx hdx h)
+          (Sum.inr ())) k).hom c) := by
+  -- As above, keep `Sum.elim` unreduced so the application lemmas match.
+  simp [cycleCellCocycleHomologyEquivOfOpSmulEqZero, -Sum.elim_inl, -Sum.elim_inr]
+
+end ZeroAction
+
+/-! ### The trivial action of the chains on the loops -/
+
+section TrivialAction
+
+variable {n : ℕ} {x : loopChainAlgebra B b R}
+  (hx : x ∈ cubicalChainGrading (MooreLoopSpace B b) R (-(n : ℤ)))
+  (hdx : cubicalChainDifferential (MooreLoopSpace B b) R x = 0)
+
+/-- **The twisted complex with coefficients in the chains on the loops, acted on trivially.** If
+the attaching cycle `x` has augmentation zero, as every cycle of positive dimension does, the
+cohomology of the twisted complex of `TauCeti.cycleCellCocycle R n x` with coefficients in the
+chains `C_*(Ω_b B; R)` restricted along the trivial action is `Hᵏ(Ω_b B) × H^{k + n + 1}(Ω_b B)`,
+in the cohomological grading `C^{-q} = C_q`. -/
+def cycleCellCocycleTrivialActionHomologyEquiv (hε : loopChainAugmentation B b R x = 0) (k : ℤ) :
+    ((cycleCellCocycle R n x hx hdx).coefficientCochainComplex
+        ((loopChain_isDGAlgebra B b R).isDGRightModule.restrictScalars
+          (loopChainAugmentation B b R).trivialAction)).homology k ≃ₗ[R]
+      (loopChain_isDGAlgebra B b R).isDGRightModule.cohomologyGrading k ×
+        (loopChain_isDGAlgebra B b R).isDGRightModule.cohomologyGrading (k + ((n : ℤ) + 1)) :=
+  cycleCellCocycleHomologyEquivOfOpSmulEqZero hx hdx _
+      ((loopChainAugmentation B b R).op_smul_eq_zero_of_eq_zero hε) k ≪≫ₗ
+    ((loopChain_isDGAlgebra B b R).isDGRightModule.restrictScalarsCohomologyGradingEquiv
+        (loopChainAugmentation B b R).trivialAction k).prodCongr
+      ((loopChain_isDGAlgebra B b R).isDGRightModule.restrictScalarsCohomologyGradingEquiv
+        (loopChainAugmentation B b R).trivialAction _)
+
+/-- The `e₀`-component of `TauCeti.cycleCellCocycleTrivialActionHomologyEquiv` of a class is that
+of `TauCeti.cycleCellCocycleHomologyEquivOfOpSmulEqZero`, read in `H(Ω_b B)`. -/
+@[simp]
+theorem coe_cycleCellCocycleTrivialActionHomologyEquiv_apply_fst
+    (hε : loopChainAugmentation B b R x = 0) (k : ℤ)
+    (c : ((cycleCellCocycle R n x hx hdx).coefficientCochainComplex
+        ((loopChain_isDGAlgebra B b R).isDGRightModule.restrictScalars
+          (loopChainAugmentation B b R).trivialAction)).homology k) :
+    ((cycleCellCocycleTrivialActionHomologyEquiv hx hdx hε k c).1 :
+        (loopChain_isDGAlgebra B b R).isDGRightModule.Cohomology) =
+      (loopChain_isDGAlgebra B b R).isDGRightModule.restrictScalarsCohomologyEquiv
+        (loopChainAugmentation B b R).trivialAction
+        (cycleCellCocycleHomologyEquivOfOpSmulEqZero hx hdx _
+          ((loopChainAugmentation B b R).op_smul_eq_zero_of_eq_zero hε) k c).1 := by
+  rw [cycleCellCocycleTrivialActionHomologyEquiv, LinearEquiv.trans_apply,
+    LinearEquiv.prodCongr_apply, IsDGRightModule.coe_restrictScalarsCohomologyGradingEquiv_apply]
+
+/-- The `e₁`-component of `TauCeti.cycleCellCocycleTrivialActionHomologyEquiv` of a class is that
+of `TauCeti.cycleCellCocycleHomologyEquivOfOpSmulEqZero`, read in `H(Ω_b B)`. -/
+@[simp]
+theorem coe_cycleCellCocycleTrivialActionHomologyEquiv_apply_snd
+    (hε : loopChainAugmentation B b R x = 0) (k : ℤ)
+    (c : ((cycleCellCocycle R n x hx hdx).coefficientCochainComplex
+        ((loopChain_isDGAlgebra B b R).isDGRightModule.restrictScalars
+          (loopChainAugmentation B b R).trivialAction)).homology k) :
+    ((cycleCellCocycleTrivialActionHomologyEquiv hx hdx hε k c).2 :
+        (loopChain_isDGAlgebra B b R).isDGRightModule.Cohomology) =
+      (loopChain_isDGAlgebra B b R).isDGRightModule.restrictScalarsCohomologyEquiv
+        (loopChainAugmentation B b R).trivialAction
+        (cycleCellCocycleHomologyEquivOfOpSmulEqZero hx hdx _
+          ((loopChainAugmentation B b R).op_smul_eq_zero_of_eq_zero hε) k c).2 := by
+  rw [cycleCellCocycleTrivialActionHomologyEquiv, LinearEquiv.trans_apply,
+    LinearEquiv.prodCongr_apply, IsDGRightModule.coe_restrictScalarsCohomologyGradingEquiv_apply]
+
+end TrivialAction
 
 end TauCeti

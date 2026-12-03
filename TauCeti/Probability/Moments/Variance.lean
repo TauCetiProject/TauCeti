@@ -9,9 +9,12 @@ public import Mathlib.MeasureTheory.Function.L2Space
 public import Mathlib.MeasureTheory.Integral.Prod
 public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.Probability.Moments.Variance
+public import TauCeti.MeasureTheory.Function.L2Space.MeanZero
 public import TauCeti.MeasureTheory.Function.Lp.Norm
 public import TauCeti.MeasureTheory.Integral.Lebesgue.SetOfEqZero
 public import TauCeti.Probability.Moments.Mixture
+import TauCeti.MeasureTheory.Function.L2Space
+import TauCeti.MeasureTheory.Function.Lp.Const
 import TauCeti.MeasureTheory.Function.Lp.Iterated
 import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
@@ -53,10 +56,18 @@ measure is a probability measure) tends to zero in measure when the variances te
 * `TauCeti.integral_norm_sub_sq_prod`: the identity above.
 * `MeasureTheory.MeasurePreserving.evariance_fun_comp`: the variance is invariant under
   composition with a measure-preserving measurable embedding.
+* `ProbabilityTheory.variance_eq_norm_sub_const_sq`: for `f ∈ L²(μ)` on a finite measure space,
+  `Var[f; μ] = ‖f - ∫ f dμ‖²`.
+* `MeasureTheory.Measure.norm_starProjection_meanZeroL2_sq_eq_variance`: on a probability space,
+  the squared `L²` norm of the projection onto `L²₀(P)` equals the variance.
 * `ProbabilityTheory.tendsto_variance_of_tendsto_eLpNorm_sub`: variance is continuous under
   L² convergence on a finite measure space.
 * `TauCeti.variance_eq_integral_sq_add`: the variance of a square-integrable function under a
   finite measure of mass `m` is `∫ X² + (m - 2) (∫ X)²`.
+* `TauCeti.variance_fintype`: on a finite space with measurable singletons, the variance under a
+  finite measure is `∑ x, μ {x} (X x - ∫ X dμ)²`.
+* `TauCeti.variance_le_mul_variance_of_measureReal_le`: on a finite space, `μ {x} ≤ c ν {x}` for
+  every state bounds the variance under a probability measure `μ` by `c` times that under `ν`.
 * `TauCeti.integral_eq_zero_of_evariance_ne_top` and `TauCeti.lintegral_enorm_sq_le_evariance`:
   under a measure of infinite mass, a function of finite extended variance has integral `0`, and
   the lower integral of `‖X‖ₑ ^ 2` is at most the extended variance of `X`.
@@ -105,7 +116,47 @@ public section
 open Filter MeasureTheory ProbabilityTheory Set
 open scoped ENNReal NNReal RealInnerProductSpace Topology
 
+namespace MeasureTheory.AEStronglyMeasurable
+
+/-- For an a.e. strongly measurable real function, its extended variance is the squared
+extended L² seminorm of the function centered at its integral. -/
+theorem evariance_eq_eLpNorm_sub_integral_sq {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
+    {X : Ω → ℝ} (hX : AEStronglyMeasurable X μ) :
+    evariance X μ = eLpNorm (fun ω ↦ X ω - ∫ x, X x ∂μ) 2 μ ^ 2 := by
+  rw [evariance, TauCeti.eLpNorm_two_sq_eq_lintegral (f := fun ω ↦ X ω - ∫ x, X x ∂μ)
+    (hX.sub aestronglyMeasurable_const)]
+
+/-- For an a.e. strongly measurable real function, its extended variance is the squared
+extended L² seminorm of the distance to its integral. -/
+theorem evariance_eq_eLpNorm_edist_integral_sq {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
+    {X : Ω → ℝ} (hX : AEStronglyMeasurable X μ) :
+    evariance X μ = eLpNorm (fun ω ↦ edist (∫ x, X x ∂μ) (X ω)) 2 μ ^ 2 := by
+  rw [hX.evariance_eq_eLpNorm_sub_integral_sq]
+  simp_rw [edist_comm (∫ x, X x ∂μ), eDist_eq_eNorm_sub]
+  exact congrArg (· ^ 2) (eLpNorm_eNorm (fun ω ↦ X ω - ∫ x, X x ∂μ)
+    (hX.sub (aestronglyMeasurable_const (b := ∫ x, X x ∂μ)))).symm
+
+end MeasureTheory.AEStronglyMeasurable
+
 namespace ProbabilityTheory
+
+/-- For `f ∈ L²(μ)` on a finite measure space, the variance of `f` equals
+`‖f - Lp.const 2 μ (∫ x, f x ∂μ)‖ ^ 2`. -/
+theorem variance_eq_norm_sub_const_sq {α : Type*} [MeasurableSpace α] {μ : Measure α}
+    [IsFiniteMeasure μ] (f : Lp ℝ 2 μ) :
+    variance (f : α → ℝ) μ = ‖f - Lp.const 2 μ (∫ x, f x ∂μ)‖ ^ 2 := by
+  rw [variance_eq_integral (Lp.aestronglyMeasurable f).aemeasurable,
+    ← Lp.integral_norm_sq_eq_norm_sq]
+  refine integral_congr_ae ?_
+  filter_upwards [Lp.coeFn_sub_const f (∫ x, f x ∂μ)] with x hx
+  rw [hx, Real.norm_eq_abs, sq_abs]
+
+/-- On a probability space, the squared `L²` norm of the projection onto `L²₀(P)` is the
+variance. -/
+theorem _root_.MeasureTheory.Measure.norm_starProjection_meanZeroL2_sq_eq_variance
+    {X : Type*} [MeasurableSpace X] {P : Measure X} [IsProbabilityMeasure P] (f : Lp ℝ 2 P) :
+    ‖(MeasureTheory.Measure.meanZeroL2 P ℝ).starProjection f‖ ^ 2 = variance (f : X → ℝ) P := by
+  rw [MeasureTheory.Measure.starProjection_meanZeroL2, variance_eq_norm_sub_const_sq]
 
 /-- The variance is continuous under L² convergence on a finite measure space. -/
 theorem tendsto_variance_of_tendsto_eLpNorm_sub {α ι : Type*} [MeasurableSpace α]
@@ -118,7 +169,7 @@ theorem tendsto_variance_of_tendsto_eLpNorm_sub {α ι : Type*} [MeasurableSpace
     simpa only [Lp.edist_toLp_toLp] using ht
   have hmean_eq (u : α → ℝ) (hu : MemLp u 2 μ) :
       inner ℝ (Lp.const 2 μ (1 : ℝ)) (hu.toLp u) = ∫ x, u x ∂μ := by
-    rw [← indicatorConstLp_univ, L2.inner_indicatorConstLp_one, setIntegral_univ]
+    rw [L2.inner_const_one]
     exact integral_congr_ae hu.coeFn_toLp
   have hmeanLp : Tendsto (fun i ↦ inner ℝ (Lp.const 2 μ (1 : ℝ)) ((hg i).toLp (g i))) l
       (𝓝 (inner ℝ (Lp.const 2 μ (1 : ℝ)) (hf.toLp f))) :=
@@ -131,11 +182,8 @@ theorem tendsto_variance_of_tendsto_eLpNorm_sub {α ι : Type*} [MeasurableSpace
       ((Lp.constL 2 μ ℝ : ℝ →L[ℝ] Lp ℝ 2 μ).continuous.tendsto _).comp hmean
   have hvar (u : α → ℝ) (hu : MemLp u 2 μ) :
       variance u μ = ‖hu.toLp u - Lp.const 2 μ (∫ x, u x ∂μ)‖ ^ 2 := by
-    rw [variance_eq_integral hu.aemeasurable, ← Lp.integral_norm_sq_eq_norm_sq]
-    apply integral_congr_ae
-    filter_upwards [Lp.coeFn_sub (hu.toLp u) (Lp.const 2 μ (∫ x, u x ∂μ)),
-      hu.coeFn_toLp, Lp.coeFn_const 2 μ (∫ x, u x ∂μ)] with x hx hu hc
-    simp only [hx, Pi.sub_apply, hu, hc, Function.const_apply, Real.norm_eq_abs, sq_abs]
+    rw [← variance_congr hu.coeFn_toLp, variance_eq_norm_sub_const_sq,
+      integral_congr_ae hu.coeFn_toLp]
   simpa only [← hvar] using (hLp.sub hconst).norm.pow 2
 
 end ProbabilityTheory
@@ -233,6 +281,34 @@ theorem variance_eq_integral_sq_add {Ω : Type*} [MeasurableSpace Ω] {ν : Meas
   have hi := hX.integrable one_le_two
   rw [← covariance_self hX.aestronglyMeasurable.aemeasurable,
     covariance_eq_integral_mul_add hi hi (hX.integrable_mul hX), sq, sq]
+
+/-- On a finite space with measurable singletons, the variance of a real function under a finite
+measure is the weighted sum of its squared deviations from the integral over the states. -/
+theorem variance_fintype {Ω : Type*} [Fintype Ω] [MeasurableSpace Ω] [MeasurableSingletonClass Ω]
+    {ν : Measure Ω} [IsFiniteMeasure ν] (X : Ω → ℝ) :
+    variance X ν = ∑ x, ν.real {x} * (X x - ∫ y, X y ∂ν) ^ 2 := by
+  rw [variance_eq_integral Measurable.of_discrete.aemeasurable,
+    integral_fintype Integrable.of_finite]
+  simp only [smul_eq_mul]
+
+/-- On a finite space with measurable singletons, if `μ {x} ≤ c ν {x}` for every state, then the
+variance under the probability measure `μ` is at most `c` times the variance under the finite
+measure `ν`: both are bounded by the mean square deviation from `∫ X dν`. -/
+theorem variance_le_mul_variance_of_measureReal_le {Ω : Type*} [Finite Ω] [MeasurableSpace Ω]
+    [MeasurableSingletonClass Ω] {μ ν : Measure Ω} [IsProbabilityMeasure μ] [IsFiniteMeasure ν]
+    {c : ℝ} (h : ∀ x, μ.real {x} ≤ c * ν.real {x}) (X : Ω → ℝ) :
+    variance X μ ≤ c * variance X ν := by
+  have := Fintype.ofFinite Ω
+  set m := ∫ y, X y ∂ν with hm
+  calc variance X μ = variance (fun x => X x - m) μ :=
+        (variance_sub_const Measurable.of_discrete.aestronglyMeasurable _).symm
+    _ ≤ ∫ x, (X x - m) ^ 2 ∂μ :=
+        variance_le_expectation_sq Measurable.of_discrete.aestronglyMeasurable
+    _ ≤ c * variance X ν := by
+        rw [variance_fintype, ← hm, integral_fintype Integrable.of_finite, Finset.mul_sum]
+        exact Finset.sum_le_sum fun x _ => by
+          simpa only [smul_eq_mul, mul_assoc] using
+            mul_le_mul_of_nonneg_right (h x) (sq_nonneg (X x - m))
 
 section EVarianceNeTop
 
@@ -592,17 +668,15 @@ theorem _root_.MeasureTheory.Integrable.evariance_integral_prod_le
     rw [hG_def, integral_sub ha hmint, ← integral_prod_symm _ hint, integral_prod _ hint]
   -- The squared `L²(ν)` seminorms of the centered sections are their extended variances.
   have hsec : ∀ᵐ w ∂π, eLpNorm (fun a => G a w) 2 ν ^ 2 = evariance (fun a => F (a, w)) ν := by
-    filter_upwards [hG.prod_swap.prodMk_left] with w hw
-    rw [eLpNorm_two_sq_eq_lintegral (f := fun a => G a w) hw, evariance]
+    filter_upwards [hint.1.prod_swap.prodMk_left] with w hw
+    exact hw.evariance_eq_eLpNorm_sub_integral_sq.symm
   have hJ := rpow_lintegral_le_measure_univ_rpow_mul (μ := π)
     (u := fun w => eLpNorm (fun a => G a w) 2 ν) one_le_two
   rw [show (2 : ℝ) - 1 = 1 by norm_num, ENNReal.rpow_one] at hJ
   simp only [ENNReal.rpow_two] at hJ
   calc evariance (fun a => ∫ w, F (a, w) ∂π) ν
       = eLpNorm (fun a => ∫ w, G a w ∂π) 2 ν ^ 2 := by
-        rw [evariance,
-          eLpNorm_two_sq_eq_lintegral (f := fun a => ∫ w, G a w ∂π) hG.integral_prod_right']
-        exact lintegral_congr_ae (hc.mono fun a ha => by simp only [ha])
+        rw [hint.integral_prod_left.1.evariance_eq_eLpNorm_sub_integral_sq, eLpNorm_congr_ae hc]
     _ ≤ (∫⁻ w, eLpNorm (fun a => G a w) 2 ν ∂π) ^ 2 := by
         gcongr
         exact eLpNorm_integral_le_lintegral_eLpNorm_of_ne_top hG one_le_two ENNReal.ofNat_ne_top

@@ -30,7 +30,9 @@ applies once its hypotheses are checked for the family.
 * **The data in the charts of `M`.** The perturbations are smooth jointly in the parameter `c`,
   the domain point of `S` and the target point (`TauCeti.Floer.contMDiffAt_exchangePerturbation`),
   so their Hamiltonian vector fields read in the chart at any point of `M` are `C²` in `(c, z, y)`
-  (`TauCeti.SmoothTwoForm.IsNondegenerate.contDiffOn_hamiltonianVectorFieldInChartAt`).
+  (`IsNondegenerate.contDiffOn_hamiltonianVectorFieldInChartAt_exchangePerturbation` in the
+  namespace `TauCeti.SmoothTwoForm`, by
+  `TauCeti.SmoothTwoForm.IsNondegenerate.contDiffOn_hamiltonianVectorFieldInChartAt`).
 * **The energy bound.** Uniformly in `c ∈ [0, 1]`, the Floer energy over `S` exceeds the
   topological energy `∫_S u^*ω + ∑ q, ±∫₀¹ H_q(t, x_q(t)) dt` by at most `B₀ + B₁ + B_∞`
   (`IsNondegenerate.abs_integral_floerEnergyDensity_exchangePerturbation_sub_le` in the namespace
@@ -52,6 +54,9 @@ through `e` of the Hamiltonian vector fields bounded.
 
 In the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`:
 
+* `contDiffOn_hamiltonianVectorFieldInChartAt_exchangePerturbation`: the Hamiltonian vector fields
+  of the components of the family are `C²` in every chart of `M`, jointly in the parameter, the
+  point of `S` and the chart coordinate.
 * `exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_comp_subseq_off_finset_exchange`: for any
   family `J_c(z, x)` of tame structures which is `C²` read in the charts of `M` near the parameter
   and domain windows, there is a threshold `δ > 0` such that every sequence of solutions for
@@ -91,6 +96,20 @@ variable {E G M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDim
   [NormedSpace ℝ F] {ω : SmoothTwoForm I M} {H : Puncture → ℝ → M → ℝ} {e : M → F}
 
 namespace IsNondegenerate
+
+omit [I.Boundaryless] [CompactSpace M] in
+/-- Each component `(c, z) ↦ K_c(z)(w)` of the input-exchange family is `C³` jointly in the
+parameter, the point of `S = ℂ ∖ {0, 1}` and the target point, so its Hamiltonian vector field is
+`C²` in every chart, jointly in the parameter. -/
+theorem contDiffOn_hamiltonianVectorFieldInChartAt_exchangePerturbation
+    (hω : ω.IsNondegenerate) (hH : ∀ q, Periodic (H q) 1)
+    (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry (H q))) (w : ℂ) (α : M) :
+    ContDiffOn ℝ 2 (ω.hamiltonianVectorFieldInChartAt α
+      (uncurry fun c z x ↦ exchangePerturbation H c (equivRealProdCLM.symm z) x w))
+      ((univ ×ˢ thricePuncturedSphereReal) ×ˢ (extChartAt I α).target) :=
+  hω.contDiffOn_hamiltonianVectorFieldInChartAt
+    (fun (p : ℝ × (ℝ × ℝ)) (hp : p ∈ univ ×ˢ thricePuncturedSphereReal) x ↦
+      contMDiffAt_uncurry_exchangePerturbation_apply (n := (2 : ℕ∞) + 1) hH hHs w hp.2 x) α
 
 /-- **Solutions of the input-exchange family in a closed manifold converge off finitely many
 bubbling points.** Let `ω` be a nondegenerate two-form on a closed manifold `M`, let `H_q` be
@@ -170,14 +189,6 @@ theorem exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_comp_subseq_off_fins
           TendstoLocallyUniformlyOn (fun n ↦ e ∘ u (φ n)) (e ∘ v) atTop (Ω \ ↑Z) ∧
           ∀ z ∈ Ω \ ↑Z, Tendsto (fun n ↦ u (φ n) z) atTop (𝓝 (v z)) := by
   set S := thricePuncturedSphereReal
-  -- Each component `(c, z) ↦ K_c(z)(w)` of the perturbations is `C³` jointly in the parameter,
-  -- the domain point of `S` and the target point, so its Hamiltonian vector field is `C²` in
-  -- every chart.
-  have hK (w : ℂ) (p : ℝ × (ℝ × ℝ)) (hp : p ∈ univ ×ˢ S) (x : M) :
-      ContMDiffAt (𝓘(ℝ, ℝ × (ℝ × ℝ)).prod I) 𝓘(ℝ) ((2 : ℕ∞) + 1)
-        (uncurry fun (p : ℝ × (ℝ × ℝ)) x ↦
-          exchangePerturbation H p.1 (equivRealProdCLM.symm p.2) x w) (p, x) :=
-    contMDiffAt_uncurry_exchangePerturbation_apply hH hHs w hp.2 x
   have hWS : IsOpen (W ∩ univ ×ˢ S) := hW.inter (isOpen_univ.prod isOpen_thricePuncturedSphereReal)
   have hCDWS : C ×ˢ D ⊆ W ∩ univ ×ˢ S :=
     subset_inter hCDW (prod_mono (subset_univ _) hDS)
@@ -187,10 +198,10 @@ theorem exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_comp_subseq_off_fins
       (Kt := fun c z x ↦ exchangePerturbation H c (equivRealProdCLM.symm z) x Complex.I)
       he he_inj hWS hC hD hCDWS
       (fun α ↦ (hJ α).mono (prod_mono inter_subset_left subset_rfl))
-      (fun α ↦ (hω.contDiffOn_hamiltonianVectorFieldInChartAt (hK 1) α).mono
-        (prod_mono inter_subset_right subset_rfl))
-      (fun α ↦ (hω.contDiffOn_hamiltonianVectorFieldInChartAt (hK Complex.I) α).mono
-        (prod_mono inter_subset_right subset_rfl))
+      (fun α ↦ (hω.contDiffOn_hamiltonianVectorFieldInChartAt_exchangePerturbation hH hHs 1
+        α).mono (prod_mono inter_subset_right subset_rfl))
+      (fun α ↦ (hω.contDiffOn_hamiltonianVectorFieldInChartAt_exchangePerturbation hH hHs
+        Complex.I α).mono (prod_mono inter_subset_right subset_rfl))
       (fun c hc z hz ↦ hJt c hc z (hDS hz)) hκ hJc hLs hLt
   refine ⟨δ, hδ, fun Ω c u x A hΩ hΩD hcC hu hfl hx hxinf hint harea htop ↦ ?_⟩
   have hΩS : Ω ⊆ S := hΩD.trans hDS
