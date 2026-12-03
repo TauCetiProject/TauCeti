@@ -36,6 +36,12 @@ applies to contact structures which are not the kernel of any global one-form.
 * It vanishes for Legendrian immersions, and a smooth isotropic immersion from a nonempty manifold
   is Legendrian exactly when all its conformal symplectic normal spaces vanish
   (`TauCeti.isLegendrianImmersion_iff_forall_subsingleton_conformalSymplecticNormal`).
+* At the other extreme, if the tangent image `df_y(T_y N)` meets `ξ_(f y)` only in zero, as it
+  does when `N` is a point (`TauCeti.disjoint_range_mfderiv_of_subsingleton`) or `f` is a curve
+  transverse to `ξ` at `y`, then `W = 0` and the conformal symplectic normal space is the whole
+  contact hyperplane `ξ_(f y)` (`TauCeti.conformalSymplecticNormalEquivOfDisjoint`), with the Levi
+  form of `ξ` as its line-valued form (`TauCeti.conformalSymplecticNormalForm_eq_of_disjoint`).
+  The Levi orthogonal is then all of `ξ_(f y)` (`TauCeti.leviOrthogonal_eq_of_disjoint`).
 
 The Levi orthogonal `(T_y N)^⊥ ⊆ ξ_(f y)` of the tangent image, as a subspace of `T_(f y) M`, is
 `TauCeti.leviOrthogonal J ξ f y`. For an isotropic map with injective differential at `y` it has
@@ -71,6 +77,10 @@ composition (`TauCeti.conformalSymplecticNormalEquiv_trans`). It is induced by t
 `u ↦ dF u` of Levi orthogonals: `dF` maps the Levi orthogonal of the tangent image of `f` onto that
 of `F ∘ f` (`TauCeti.map_orthogonalBilin_comap_range_mfderiv`,
 `TauCeti.mfderiv_mem_leviOrthogonal`).
+For a point, or any map whose tangent images meet the distributions trivially, this isomorphism
+is the restriction `ξ_(f y) ≃ ξ₁_(F (f y))` of `dF` under the identifications of the conformal
+symplectic normal spaces with the contact hyperplanes
+(`TauCeti.coe_conformalSymplecticNormalEquivOfDisjoint_conformalSymplecticNormalEquiv`).
 
 A local defining form `α` of `ξ` at `f y`, with `ker α_(f y) = ξ_(f y)`, identifies the contact
 line with `ℝ` and turns the line-valued form into a linear symplectic form
@@ -179,6 +189,80 @@ theorem mem_leviOrthogonal_iff {v : TangentSpace I (f y)} :
 /-- The Levi orthogonal lies in `D`. -/
 theorem leviOrthogonal_le : leviOrthogonal J D f y ≤ D (f y) := fun _ hv ↦
   (mem_leviOrthogonal_iff.1 hv).1
+
+/-! ### Tangent images meeting the hyperplane trivially -/
+
+section Disjoint
+
+omit [CompleteSpace E] [IsManifold I 2 M] in
+/-- If the tangent image `df_y(T_y N)` meets `D_(f y)` only in zero, its part lying in `D_(f y)`
+is zero. -/
+private theorem comap_range_mfderiv_eq_bot
+    (h : Disjoint (LinearMap.range (mfderiv J I f y).toLinearMap) (D (f y))) :
+    (LinearMap.range (mfderiv J I f y).toLinearMap).comap (D (f y)).subtype = ⊥ :=
+  Submodule.disjoint_iff_comap_eq_bot.1 h.symm
+
+/-- **The Levi orthogonal of a tangent image meeting the hyperplane trivially is the whole
+hyperplane.** If `df_y(T_y N) ∩ D_(f y) = 0`, every vector of `D_(f y)` is Levi orthogonal to the
+tangent image. -/
+theorem leviOrthogonal_eq_of_disjoint
+    (h : Disjoint (LinearMap.range (mfderiv J I f y).toLinearMap) (D (f y))) :
+    leviOrthogonal J D f y = D (f y) := by
+  rw [← map_subtype_orthogonalBilin_eq_leviOrthogonal, comap_range_mfderiv_eq_bot h,
+    Submodule.orthogonalBilin_bot, Submodule.map_top, Submodule.range_subtype]
+
+/-- **The conformal symplectic normal space of a tangent image meeting the hyperplane trivially is
+the hyperplane.** If `df_y(T_y N) ∩ D_(f y) = 0`, for instance when `N` is a point
+(`TauCeti.disjoint_range_mfderiv_of_subsingleton`) or `f` is a curve whose velocity at `y` is
+transverse to `D_(f y)`, the conformal symplectic normal space of `f` at `y` is `D_(f y)` itself,
+`[u] ↦ u`. Its line-valued form is the Levi form of `D` at `f y`
+(`TauCeti.conformalSymplecticNormalForm_eq_of_disjoint`). -/
+def conformalSymplecticNormalEquivOfDisjoint
+    (h : Disjoint (LinearMap.range (mfderiv J I f y).toLinearMap) (D (f y))) :
+    ConformalSymplecticNormal J D f y ≃ₗ[ℝ] D (f y) :=
+  LinearMap.symplecticNormalEquivOfEqBot (comap_range_mfderiv_eq_bot h)
+
+/-- The identification of the conformal symplectic normal space with `D_(f y)` sends the class of
+`u` to `u`. -/
+@[simp]
+theorem conformalSymplecticNormalEquivOfDisjoint_mk
+    (h : Disjoint (LinearMap.range (mfderiv J I f y).toLinearMap) (D (f y)))
+    (u : ((LinearMap.range (mfderiv J I f y).toLinearMap).comap (D (f y)).subtype).orthogonalBilin
+      (distributionLeviForm D (f y))) :
+    conformalSymplecticNormalEquivOfDisjoint h (Submodule.Quotient.mk u) = u :=
+  LinearMap.symplecticNormalEquivOfEqBot_mk _ u
+
+/-- The inverse identification sends `u ∈ D_(f y)` to its class in the conformal symplectic normal
+space. -/
+@[simp]
+theorem conformalSymplecticNormalEquivOfDisjoint_symm_apply
+    (h : Disjoint (LinearMap.range (mfderiv J I f y).toLinearMap) (D (f y))) (u : D (f y)) :
+    (conformalSymplecticNormalEquivOfDisjoint h).symm u =
+      Submodule.Quotient.mk ⟨u, by simp [comap_range_mfderiv_eq_bot h]⟩ :=
+  LinearMap.symplecticNormalEquivOfEqBot_symm_apply _ u
+
+/-- **The form on the conformal symplectic normal space of a tangent image meeting the hyperplane
+trivially is the Levi form.** Through `TauCeti.conformalSymplecticNormalEquivOfDisjoint`, the
+line-valued form on the conformal symplectic normal space is `L_D` on `D_(f y)`. -/
+theorem conformalSymplecticNormalForm_eq_of_disjoint
+    (h : Disjoint (LinearMap.range (mfderiv J I f y).toLinearMap) (D (f y)))
+    (u v : ConformalSymplecticNormal J D f y) :
+    conformalSymplecticNormalForm J D f y u v =
+      distributionLeviForm D (f y) (conformalSymplecticNormalEquivOfDisjoint h u)
+        (conformalSymplecticNormalEquivOfDisjoint h v) :=
+  isAlt_distributionLeviForm.isRefl.symplecticNormalForm_eq_of_eq_bot _ u v
+
+omit [CompleteSpace E] [IsManifold I 2 M] in
+/-- **A map from a point meets every hyperplane trivially.** If `N` is modelled on a
+zero-dimensional space, as a point is, the tangent image of any map `f : N → M` is zero. -/
+theorem disjoint_range_mfderiv_of_subsingleton [Subsingleton E'] :
+    Disjoint (LinearMap.range (mfderiv J I f y).toLinearMap) (D (f y)) := by
+  -- `TangentSpace J y` is the model space `E'` by definition.
+  have : Subsingleton (TangentSpace J y) := ‹Subsingleton E'›
+  rw [LinearMap.range_eq_bot.2 (Subsingleton.elim _ _)]
+  exact disjoint_bot_left
+
+end Disjoint
 
 /-! ### Naturality under local diffeomorphisms preserving the distributions -/
 
@@ -551,6 +635,35 @@ theorem mfderiv_mem_leviOrthogonal {n : ℕ∞ω} (hD : IsContMDiffDistribution 
   obtain ⟨w, hw, rfl⟩ := hu
   rw [← map_orthogonalBilin_comap_range_mfderiv hD hD₁ hF hn hFx hFD hFD' hmap hf]
   exact ⟨_, Submodule.mem_map_of_mem hw, by simp⟩
+
+/-- **The identification of the conformal symplectic normal space of a point with the hyperplane is
+natural.** If the tangent images of `f` at `y` and of `F ∘ f` at `y` meet `D (f y)` and
+`D₁ (F (f y))` trivially, as they do when `N` is a point, then through the identifications of the
+conformal symplectic normal spaces with `D (f y)` and `D₁ (F (f y))`
+(`TauCeti.conformalSymplecticNormalEquivOfDisjoint`), the isomorphism induced by `F` is the
+differential `dF_(f y)`. -/
+theorem coe_conformalSymplecticNormalEquivOfDisjoint_conformalSymplecticNormalEquiv {n : ℕ∞ω}
+    (hD : IsContMDiffDistribution I 1 k D) (hD₁ : IsContMDiffDistribution I₁ 1 k₁ D₁)
+    (hF : ContMDiffAt I I₁ n F (f y)) (hn : 2 ≤ n) (hFx : (mfderiv I I₁ F (f y)).IsInvertible)
+    (hFD : ∀ u ∈ D (f y), mfderiv I I₁ F (f y) u ∈ D₁ (F (f y)))
+    (hFD' : ∀ᶠ z in 𝓝 (f y), ∀ v ∈ D₁ (F z), (mfderiv I I₁ F z).inverse v ∈ D z)
+    (hf : MDifferentiableAt J I f y)
+    (h : Disjoint (LinearMap.range (mfderiv J I f y).toLinearMap) (D (f y)))
+    (h₁ : Disjoint (LinearMap.range (mfderiv J I₁ (F ∘ f) y).toLinearMap) (D₁ ((F ∘ f) y)))
+    (a : ConformalSymplecticNormal J D f y) :
+    ((conformalSymplecticNormalEquivOfDisjoint h₁
+        (conformalSymplecticNormalEquiv J D f y hD hD₁ hF hn hFx hFD hFD' hf a) :
+          D₁ ((F ∘ f) y)) : TangentSpace I₁ ((F ∘ f) y)) =
+      mfderiv I I₁ F (f y) (conformalSymplecticNormalEquivOfDisjoint h a : D (f y)) := by
+  induction a using Submodule.Quotient.induction_on with
+  | H u =>
+    have hu : (⟨_, hFD _ (u : D (f y)).property⟩ : D₁ ((F ∘ f) y)) ∈
+        ((LinearMap.range (mfderiv J I₁ (F ∘ f) y).toLinearMap).comap
+          (D₁ ((F ∘ f) y)).subtype).orthogonalBilin (distributionLeviForm D₁ ((F ∘ f) y)) := by
+      rw [comap_range_mfderiv_eq_bot h₁, Submodule.orthogonalBilin_bot]
+      exact Submodule.mem_top
+    rw [conformalSymplecticNormalEquiv_mk hD hD₁ hF hn hFx hFD hFD' hf u ⟨_, hu⟩ rfl]
+    simp
 
 end NaturalityInvertible
 
