@@ -36,8 +36,7 @@ values at `1` (`Polynomial.eq_of_derivative_eq_of_eval_eq`). The derivatives are
   `(2n + α + β + 2) (X + 1) Pₙ^{(α,β+1)}` with a combination of the polynomials of indices `n + 1`
   and `n` at the parameters `(α, β)`.
 * `Polynomial.jacobi_succ_succ` keeps both parameters fixed and relates three consecutive indices.
-* `Polynomial.one_sub_X_sq_mul_derivative_derivative_jacobi` is the Jacobi differential equation,
-  valid for arbitrary parameters.
+
 The relations with `α` and `β` exchanged follow by the reflection `Polynomial.jacobi_comp_neg_X`,
 as `Polynomial.jacobi_succ_contiguous_left` does from `Polynomial.jacobi_succ_contiguous_right`.
 
@@ -188,26 +187,5 @@ theorem jacobi_succ_succ (α β : R) (n : ℕ) :
     (-(X + 1) * (2 * n + C α + C β + 4) * (2 * n + C α + C β + 2)) * hA -
       (n + C α + C β + 2) * (2 * n + C α + C β + 2) * hB₁ -
       (n + 1 + C α) * (2 * n + C α + C β + 4) * hB₀
-
-/-- The Jacobi differential equation (DLMF Table 18.8.1), valid for arbitrary parameters `α β`
-over a commutative ℚ-algebra. -/
-theorem one_sub_X_sq_mul_derivative_derivative_jacobi (α β : R) (n : ℕ) :
-    (1 - X ^ 2) * derivative (derivative (jacobi α β n)) +
-      (C (β - α) - C (α + β + 2) * X) * derivative (jacobi α β n) +
-      C (n * (n + α + β + 1)) * jacobi α β n = 0 := by
-  rcases n with _ | n
-  · simp [jacobi_zero]
-  · have h := X_sub_one_mul_X_add_one_mul_derivative_jacobi_add_one α β n
-    have hHalf : algebraMap ℚ R[X] (1 / 2) * 2 = 1 := by
-      rw [← map_ofNat (algebraMap ℚ R[X]) 2, ← map_mul]
-      norm_num
-    rw [derivative_jacobi, derivative_smul, derivative_C_mul]
-    simp only [nsmul_eq_mul, Nat.cast_mul, Nat.cast_add, Nat.cast_one, Nat.cast_ofNat,
-      map_add, map_one] at h
-    simp only [Algebra.smul_def, Nat.cast_add, Nat.cast_one, map_add, map_sub, map_mul,
-      map_one, map_ofNat, map_natCast]
-    linear_combination
-      -(algebraMap ℚ R[X] (1 / 2) * (n + C α + C β + 2)) * h -
-        (n + 1) * (n + C α + C β + 2) * jacobi α β (n + 1) * hHalf
 
 end Polynomial
