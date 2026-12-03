@@ -99,19 +99,20 @@ private theorem exists_shift_of_isInvariant {k κ ι G B K L Ω : Type*} [CommRi
     (by simpa [hb_smul] using hχb (τ * σ) i)⟩
 
 /-- A *Galois closure* of a Noether normalization `Λ` of a finite tuple `g` over `k`: a finite
-group `G`, a finite injective `k`-algebra `f : MvPolynomial κ k →ₐ[k] B`, and a `G`-indexed family
-of tuples `b : G → ι → B` lying on the cone of `g` whose images under `Λ` are `f ∘ X`, with the
-Galois shift property that any two `k`-algebra maps `B →ₐ[k] K` into an algebraically closed field
-`K : Type w` differing by a scalar `u` on `f (X j)` differ on `b` by `u` and a left shift in `G`. -/
+group `G`, a finite injective `k`-algebra map `f : MvPolynomial κ k →ₐ[k] B`, and a `G`-indexed
+family of tuples `b : G → ι → B` lying on the cone of `g` whose images under `Λ` are `f ∘ X`, with
+the Galois shift property that any two `k`-algebra maps `B →ₐ[k] K` into an algebraically closed
+field `K : Type w` differing by a scalar `u` on `f (X j)` differ on `b` by `u` and a left shift in
+`G`. -/
 structure IsNoetherNormalization.GaloisClosure.{u, w} (k : Type*) {κ ι : Type*} {L : Type u}
     [CommRing k] [Fintype ι] [CommRing L] [Algebra k L] (Λ : κ → ι → k) (g : ι → L) where
-  /-- The finite Galois group indexing the cone tuples. -/
+  /-- A finite group indexing the cone tuples (no action on `B` is recorded). -/
   G : Type u
   /-- The group structure on `G`. -/
   [group : Group G]
-  /-- Finiteness of the Galois group `G`. -/
+  /-- Finiteness of the group `G`. -/
   [finiteG : Finite G]
-  /-- The finite `MvPolynomial κ k`-algebra carrying the Galois closure. -/
+  /-- The `k`-algebra receiving the finite injective map `f`. -/
   B : Type u
   /-- The commutative ring structure on `B`. -/
   [commRingB : CommRing B]
@@ -147,6 +148,7 @@ theorem IsNoetherNormalization.nonempty_galoisClosure.{u, w} {k κ ι : Type*} {
     (hΛ : IsNoetherNormalization.{u} k Λ g) :
     Nonempty (IsNoetherNormalization.GaloisClosure.{u, w} k Λ g) := by
   classical
+  -- Step 1: Adjoin a transcendental `t` in `Ω = AlgebraicClosure (RatFunc L)` and set `tg = t • g`.
   let Ω : Type u := AlgebraicClosure (RatFunc L)
   let inc : L →ₐ[k] Ω := IsScalarTower.toAlgHom k L Ω
   let A := MvPolynomial κ k
@@ -157,20 +159,17 @@ theorem IsNoetherNormalization.nonempty_galoisClosure.{u, w} {k κ ι : Type*} {
   have h_tg : LiesOnCone k g tg := ((liesOnCone_refl g).map inc).smul_right t
   have h_lin : (fun j ↦ ∑ i, Λ j i • tg i) = t • algebraMap L Ω ∘ fun j ↦ ∑ i, Λ j i • g i := by
     ext j; simp [tg, inc, Algebra.smul_def, Finset.mul_sum, mul_left_comm, algebraMap_apply k L Ω]
+  -- Step 2: Embed `A = MvPolynomial κ k` faithfully into `Ω` and pick a finite invariant `B ⊆ Ω`.
   let α : A →ₐ[k] Ω := aeval fun j ↦ ∑ i, Λ j i • tg i
   algebraize [α.toRingHom]
+  have hα : (algebraMap A Ω : A → Ω) = α := rfl
   have : IsScalarTower k A Ω := IsScalarTower.of_algebraMap_eq' α.comp_algebraMap.symm
-  have : FaithfulSMul A Ω := (faithfulSMul_iff_algebraMap_injective A Ω).mpr <|
-    (injective_iff_map_eq_zero _).mpr fun F hF ↦ by
-      have hX : LiesOnCone k (fun j ↦ ∑ i, Λ j i • g i) (X : κ → A) := liesOnCone_iff.mpr fun P n hP
-        h ↦ by rw [aeval_X_left_apply]; exact (isNoetherNormalization_iff.mp hΛ).left P n hP h
-      simpa [aeval_X_left_apply] using hX.aeval_eq_zero_of_transcendental ht
-        (by rw [← h_lin]; simpa [α, RingHom.algebraMap_toAlgebra] using hF)
+  have : FaithfulSMul A Ω := (faithfulSMul_iff_algebraMap_injective A Ω).mpr <| by
+    rw [hα]; simpa [α, h_lin] using hΛ.injective_aeval_smul ht
   obtain ⟨B, hsub, hfin, _, _⟩ :=
     (Set.finite_range tg).exists_subalgebra_finite_isInvariant_of_isIntegral (A := A) fun _ ⟨i, h⟩ ↦
-      h ▸ hΛ.isIntegral_of_mem_range h_tg (fun j ↦ ⟨X j, by
-        simp only [AlgHom.toRingHom_eq_coe, coe_toAlgHom, RingHom.algebraMap_toAlgebra, α]
-        exact aeval_X _ j⟩) i
+      h ▸ hΛ.isIntegral_of_mem_range h_tg (fun j ↦ ⟨X j, (congrFun hα (X j)).trans (aeval_X _ j)⟩) i
+  -- Step 3: Package `G = B ≃ₐ[A] B`, `f : A →ₐ[k] B`, and the orbit `b σ i = σ (tg i)`.
   let : Algebra k B := ((algebraMap A B).comp (algebraMap k A)).toAlgebra
   have : IsScalarTower k A B := IsScalarTower.of_algebraMap_eq' rfl
   let j : B →ₐ[k] Ω := B.val.restrictScalars k
@@ -178,18 +177,15 @@ theorem IsNoetherNormalization.nonempty_galoisClosure.{u, w} {k κ ι : Type*} {
   let b (σ : B ≃ₐ[A] B) (i : ι) : B := σ ⟨tg i, hsub ⟨i, rfl⟩⟩
   have hb (σ : B ≃ₐ[A] B) : LiesOnCone k g (b σ) :=
     (h_tg.of_ker (φ := j) (.id k B) fun _ h ↦ Subtype.ext h).map (σ.toAlgHom.restrictScalars k)
-  have hΛb1 (l : κ) : ∑ i, Λ l i • b 1 i = f (X l) := Subtype.ext <| by
-    refine Eq.trans ?_ (aeval_X (R := k) (fun j ↦ ∑ i, Λ j i • tg i) l).symm
-    simp [b, α, Algebra.smul_def, RingHom.algebraMap_toAlgebra]
+  have hfX (l : κ) : j (f (X l)) = ∑ i, Λ l i • tg i := (congrFun hα (X l)).trans (aeval_X _ l)
+  have hΛb1 (l : κ) : ∑ i, Λ l i • b 1 i = f (X l) := Subtype.ext <|
+    ((map_sum j _ _).trans (by simp [b, j])).trans (hfX l).symm
   have hΛb (σ : B ≃ₐ[A] B) (l : κ) : ∑ i, Λ l i • b σ i = f (X l) := by
     simpa [b, f, map_sum, map_smul] using congrArg (σ.restrictScalars k) (hΛb1 l)
+  -- Step 4: Verify `L`-integrality of `t⁻¹ * j (b σ i)` and apply `exists_shift_of_isInvariant`.
   have hw_int (σ : B ≃ₐ[A] B) (i : ι) : IsIntegral L (t⁻¹ * j (b σ i)) :=
-    hΛ.isIntegral_of_mem_range (((hb σ).map j).smul_right t⁻¹) (fun l ↦ ⟨∑ i, Λ l i • g i, by
-      have hsum : ∑ i, Λ l i • (t⁻¹ • j ∘ b σ) i = t⁻¹ * j (f (X l)) := by
-        rw [← hΛb σ l, map_sum, Finset.mul_sum]; simp [Algebra.smul_def, mul_left_comm]
-      have hfX : j (f (X l)) = t * IsScalarTower.toAlgHom k L Ω (∑ i, Λ l i • g i) :=
-        (aeval_X _ l).trans (congrFun h_lin l)
-      rw [AlgHom.toRingHom_eq_coe, RingHom.coe_coe, hsum, hfX, inv_mul_cancel_left₀ ht.ne_zero]⟩) i
+    hΛ.isIntegral_inv_mul_of_eval_forms ((hb σ).map j) ht.ne_zero (fun l ↦ by
+      simpa [← hΛb σ l, map_sum, map_smul] using (hfX l).trans (congrFun h_lin l)) i
   refine ⟨⟨B ≃ₐ[A] B, B, f, b, hb, hΛb, RingHom.finite_algebraMap.mpr hfin,
     fun _ _ h ↦ FaithfulSMul.algebraMap_injective A Ω (congrArg j h), fun φ ψ u hu ↦
       exists_shift_of_isInvariant ht j Subtype.val_injective b
