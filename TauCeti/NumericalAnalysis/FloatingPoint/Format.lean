@@ -9,7 +9,6 @@ public import Mathlib.Algebra.Order.Field.Power
 public import Mathlib.Data.Int.Interval
 public import Mathlib.Basic.Finite.Prod
 public import Mathlib.Basic.Real.Basic
-import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
 
@@ -139,6 +138,18 @@ theorem one_lt_significand_bound : (1 : ℤ) < (F.radix : ℤ) ^ F.precision := 
 /-- At a fixed exponent, the significand is uniquely determined by its value. -/
 @[simp] theorem value_inj {M N e : ℤ} : F.value M e = F.value N e ↔ M = N := by
   simp [value, (zpow_pos F.radix_pos (e - (F.precision : ℤ) + 1)).ne']
+
+/-- A representation is zero exactly when its significand is zero. -/
+@[simp] theorem value_eq_zero {M e : ℤ} : F.value M e = 0 ↔ M = 0 := by
+  simpa only [value_zero] using (F.value_inj (M := M) (N := 0) (e := e))
+
+/-- At a fixed exponent, comparing values is equivalent to comparing significands. -/
+@[simp] theorem value_le_value {M N e : ℤ} : F.value M e ≤ F.value N e ↔ M ≤ N := by
+  simp only [value_def, mul_le_mul_iff_of_pos_right (zpow_pos F.radix_pos _), Int.cast_le]
+
+/-- At a fixed exponent, strictly comparing values is equivalent to comparing significands. -/
+@[simp] theorem value_lt_value {M N e : ℤ} : F.value M e < F.value N e ↔ M < N := by
+  simp only [value_def, mul_lt_mul_iff_of_pos_right (zpow_pos F.radix_pos _), Int.cast_lt]
 
 /-- Negating a significand preserves validity. -/
 @[simp] theorem valid_neg_iff {M e : ℤ} : F.Valid (-M) e ↔ F.Valid M e := by
