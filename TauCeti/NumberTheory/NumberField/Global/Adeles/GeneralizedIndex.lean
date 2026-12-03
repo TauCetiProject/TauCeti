@@ -30,6 +30,8 @@ and `0` otherwise (`NumberField.FiniteAdeleRing.genIndex`). It is multiplicative
 * `NumberField.FiniteAdeleRing.genIndex_eq_cardQuot`: `[g] = [Ô : gÔ]`.
 * `NumberField.FiniteAdeleRing.cardQuot_span_singleton_ne_zero`: `[Ô : gÔ] ≠ 0` for `g` a unit
   of `𝔸_f`.
+* `NumberField.FiniteAdeleRing.absNorm_le_genIndex_of_mem_completedIdeal`: `N(I) ≤ [a]` when
+  `a ∈ IÔ` and `a` is a unit of `𝔸_f`.
 * `NumberField.FiniteAdeleRing.genIndex_map`: invariance under automorphisms preserving `Ô`.
 * `NumberField.FiniteAdeleRing.genIndex_det_map_eq_one`: `[det U] = 1` for `U ∈ GL_r(Ô)`.
 * `NumberField.FiniteAdeleRing.genIndex_det_eq_one_of_mul_eq_one`: the same for a matrix over
@@ -151,9 +153,9 @@ theorem absNorm_le_genIndex_of_mem_completedIdeal {I : Ideal (𝓞 K)}
   by_cases hI : I = ⊥
   · simpa [hI] using genIndex_nonneg (a : 𝔸ᶠ[K])
   have hle : Ideal.span {a} ≤ completedIdeal K I := (Ideal.span_singleton_le_iff_mem _).mpr h
-  have hdvd : (completedIdeal K I).cardQuot ∣ (Ideal.span {a}).cardQuot :=
-    AddSubgroup.index_dvd_of_le (H := (Ideal.span {a}).toAddSubgroup)
-      (K := (completedIdeal K I).toAddSubgroup) hle
+  have hdvd : (completedIdeal K I).cardQuot ∣ (Ideal.span {a}).cardQuot := by
+    unfold Submodule.cardQuot
+    exact AddSubgroup.index_dvd_of_le hle
   rw [genIndex_eq_cardQuot ha, Ideal.absNorm_apply, ← cardQuot_completedIdeal K hI]
   exact_mod_cast Nat.le_of_dvd (Nat.pos_of_ne_zero (cardQuot_span_singleton_ne_zero ha)) hdvd
 
