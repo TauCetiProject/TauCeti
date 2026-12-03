@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import Mathlib.Algebra.Category.ModuleCat.ProjectiveDimension
 import Mathlib.LinearAlgebra.Matrix.Module
 import Mathlib.RingTheory.DualNumber
 import Mathlib.RingTheory.SimpleModule.WedderburnArtin
@@ -119,7 +120,7 @@ make an Auslander algebra. -/
 example : dominantDimension (Module.End k[ε] k[ε]) = ⊤ := by
   have := IsLocalRing.moduleInjective_self_of_isNilpotent
     DualNumber.maximalIdeal_eq_span_singleton_eps
-    ⟨2, (sq _).trans (DualNumber.eps_mul_eps (R := k))⟩
+    (DualNumber.isNilpotent_eps (R := k))
   rw [((RingEquiv.moduleEndSelf k[ε]).symm.trans
     (RingEquiv.toOpposite k[ε]).symm).dominantDimension_eq]
   exact dominantDimension_eq_top_of_injective k[ε]
@@ -189,15 +190,11 @@ open Matrix.Module in
 module `k²` has projective dimension `0` and the zero module has projective dimension `⊥`. -/
 example : projectiveDimension (ModuleCat.of (Matrix (Fin 2) (Fin 2) k) (Fin 2 → k)) = 0 ∧
     projectiveDimension (ModuleCat.of (Matrix (Fin 2) (Fin 2) k) PUnit.{u + 1}) = ⊥ := by
-  refine ⟨(projectiveDimension_eq_zero_iff _).2 ⟨?_, ?_⟩,
+  have := Module.projective_of_isSemisimpleRing (Matrix (Fin 2) (Fin 2) k) (Fin 2 → k)
+  have : Projective (ModuleCat.of (Matrix (Fin 2) (Fin 2) k) (Fin 2 → k)) :=
+    (IsProjective.iff_projective _).1 inferInstance
+  exact ⟨ModuleCat.projectiveDimension_eq_zero_of_projective _,
     (projectiveDimension_eq_bot_iff _).2 (ModuleCat.isZero_of_subsingleton _)⟩
-  · have := Module.projective_of_isSemisimpleRing (Matrix (Fin 2) (Fin 2) k) (Fin 2 → k)
-    exact (IsProjective.iff_projective _).1 inferInstance
-  · rw [ModuleCat.isZero_iff_subsingleton]
-    intro h
-    have h1 : (Pi.single 0 (1 : k) : Fin 2 → k) 0 = (0 : Fin 2 → k) 0 :=
-      congrFun (h.elim (Pi.single 0 (1 : k)) 0) 0
-    simp at h1
 
 /-- *auslanderCorrespondence_field*: the Auslander correspondence sends the Morita class of `k`
 to the Morita class of `k`, the endomorphism algebra of the additive generator `k` of `mod k`. -/
