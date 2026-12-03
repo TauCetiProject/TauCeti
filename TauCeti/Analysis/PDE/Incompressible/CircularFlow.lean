@@ -18,6 +18,7 @@ import Mathlib.Analysis.InnerProductSpace.Trace
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 import TauCeti.Analysis.Calculus.ContDiff.Differentiable
+import TauCeti.Geometry.Euclidean.Circle
 
 /-!
 # Circular flows in an oriented Euclidean plane
@@ -248,10 +249,8 @@ theorem isFlowOn_circularFlow (ρ : ℝ → ℝ) (a b : ℝ) :
       simpa using ((hasDerivAt_id t).sub_const a).mul_const c
     dsimp only
     rw [circularFlow_apply, LinearIsometryEquiv.norm_map]
-    simp only [rotation_apply, Real.Angle.cos_coe, Real.Angle.sin_coe]
-    refine ((hθ.cos.smul_const x).add (hθ.sin.smul_const (J x))).hasDerivWithinAt.congr_deriv ?_
-    simp only [map_add, map_smul, rightAngleRotation_rightAngleRotation, smul_neg, c]
-    module
+    refine (o.hasDerivAt_rotation hθ (hasDerivAt_const t x)).hasDerivWithinAt.congr_deriv ?_
+    simp [c]
 
 /-- **The Laplacian of a circular flow.** With `B(s) = s ρ(s)`,
 `Δu(x) = 4 B''(‖x‖²) J x = (8 ρ'(‖x‖²) + 4 ‖x‖² ρ''(‖x‖²)) J x`. -/

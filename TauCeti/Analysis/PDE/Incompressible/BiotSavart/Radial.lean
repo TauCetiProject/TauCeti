@@ -112,28 +112,12 @@ theorem abs_radialVortexProfile_le {W : ℝ → ℝ} {M : ℝ} (hM : ∀ s, 0 �
   rw [Real.norm_eq_abs, sub_zero, abs_one, mul_one] at h
   linarith
 
-end TauCeti
-
-namespace Orientation
-
-open TauCeti
+section Plane
 
 attribute [local instance] FiniteDimensional.of_fact_finrank_eq_two
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-  [Fact (finrank ℝ E = 2)] [MeasurableSpace E] [BorelSpace E] (o : Orientation ℝ E (Fin 2))
-  {W : ℝ → ℝ} {M : ℝ}
-
-local notation "J" => o.rightAngleRotation
-
-omit [MeasurableSpace E] [BorelSpace E] in
-/-- **The vorticity of the circular flow of a radial vorticity.** The circular flow with the
-profile `ρ_W` of a `C¹` function `W` has scalar vorticity `W(‖x‖²)`. -/
-theorem scalarVorticity_circularFlow_radialVortexProfile (hW : ContDiff ℝ 1 W) (x : E) :
-    o.scalarVorticity (o.circularFlow (radialVortexProfile W)) x = W (‖x‖ ^ 2) := by
-  rw [o.scalarVorticity_circularFlow ((contDiff_radialVortexProfile hW).differentiable
-    one_ne_zero _), deriv_mul_radialVortexProfile hW.continuous]
-  ring
+  [Fact (finrank ℝ E = 2)] [MeasurableSpace E] [BorelSpace E] {W : ℝ → ℝ}
 
 /-- The profile `ρ_W` at `‖x‖²` is the vorticity enclosed by the circle through `x`, divided by
 `2π ‖x‖²`. -/
@@ -161,6 +145,31 @@ private theorem abs_mul_radialVortexProfile_le (hW : Continuous W)
   rw [mul_radialVortexProfile, abs_div, abs_two, le_div_iff₀ (by positivity)]
   rw [hball] at hle
   nlinarith [pi_pos]
+
+end Plane
+
+end TauCeti
+
+namespace Orientation
+
+open TauCeti
+
+attribute [local instance] FiniteDimensional.of_fact_finrank_eq_two
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+  [Fact (finrank ℝ E = 2)] [MeasurableSpace E] [BorelSpace E] (o : Orientation ℝ E (Fin 2))
+  {W : ℝ → ℝ} {M : ℝ}
+
+local notation "J" => o.rightAngleRotation
+
+omit [MeasurableSpace E] [BorelSpace E] in
+/-- **The vorticity of the circular flow of a radial vorticity.** The circular flow with the
+profile `ρ_W` of a `C¹` function `W` has scalar vorticity `W(‖x‖²)`. -/
+theorem scalarVorticity_circularFlow_radialVortexProfile (hW : ContDiff ℝ 1 W) (x : E) :
+    o.scalarVorticity (o.circularFlow (radialVortexProfile W)) x = W (‖x‖ ^ 2) := by
+  rw [o.scalarVorticity_circularFlow ((contDiff_radialVortexProfile hW).differentiable
+    one_ne_zero _), deriv_mul_radialVortexProfile hW.continuous]
+  ring
 
 /-- The circular flow of a bounded integrable radial vorticity decays like `1 / ‖x‖`. -/
 private theorem norm_circularFlow_radialVortexProfile_le (hW : Continuous W)
@@ -322,8 +331,7 @@ theorem fderiv_convolution_biotSavartKernel_apply_self_add_gradient_circularPres
 /-- **A radial vorticity is stationary.** For a `C¹` function `W` with `ω(x) = W(‖x‖²)` bounded and
 integrable, the vorticity flux `ω u` of the velocity `u = ω ⋆ K` is solenoidal: the vorticity is
 constant along the circular streamlines. So the transport term `∫ ω ⟪u, ∇φ⟫` of the weak vorticity
-equation `∂ₜω + u · ∇ω = 0` vanishes for every test function `φ`, and `ω` is a stationary weak
-solution of it. -/
+equation `∂ₜω + u · ∇ω = 0` vanishes for every test function `φ`. -/
 theorem isSolenoidalOn_smul_convolution_biotSavartKernel (hW : ContDiff ℝ 1 W)
     (hω : Integrable fun y : E ↦ W (‖y‖ ^ 2)) (hM : ∀ y : E, |W (‖y‖ ^ 2)| ≤ M) :
     IsSolenoidalOn volume ⊤ fun x : E ↦
