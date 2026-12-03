@@ -93,8 +93,6 @@ theorem eq_zero_of_traceCLM_comp_iteratedGradient_add_mul_eq_zero_of_memVMO (hp 
       MemLp (iteratedGradient 0 (lowerOrder 1 u)) q (volume.restrict (Omega : Set F)) := by
     lift p to ℝ≥0 using hp_top
     have h2p : ((2 * p : ℝ≥0) : ℝ≥0∞) = 2 * p := by rw [ENNReal.coe_mul, ENNReal.coe_ofNat]
-    have : Fact (1 ≤ ((2 * p : ℝ≥0) : ℝ≥0∞)) := ⟨(Fact.out : (1 : ℝ≥0∞) ≤ p).trans
-      (by rw [h2p]; exact le_mul_of_one_le_left zero_le one_le_two)⟩
     obtain ⟨T, hT⟩ := Wkp.exists_sobolevEmbeddingL_two_mul_of_isLipschitzDomain hpn hΩ hb
     have hq : q ≤ ((2 * p : ℝ≥0) : ℝ≥0∞) := h2p ▸ hq2p
     exact ⟨((Lp.memLp _).ae_eq (hT u).1).mono_exponent hq,

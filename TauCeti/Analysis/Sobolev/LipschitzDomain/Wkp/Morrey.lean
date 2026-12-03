@@ -46,6 +46,8 @@ compact operator for every `β` below the respective exponent.
   `C^{0,β}(closure Ω)` is compact for every `β < 1 - n/(k p)`.
 * `TauCeti.Wkp.exists_continuousOn_closure_ae_eq_of_isLipschitzDomainWith`: for `n < k p` every
   `u ∈ W^{k,p}(Ω)` has a representative continuous on `closure Ω`.
+* `TauCeti.fact_one_le_coe_two_mul`: the instance `Fact (1 ≤ 2 p)` from `Fact (1 ≤ p)`, so
+  that `W^{1,2p}(Ω)` is a normed space.
 * `TauCeti.Wkp.exists_sobolevEmbeddingL_two_mul_of_isLipschitzDomain`: for `n < 2 p` and `p < ∞`,
   the embedding `W^{2,p}(Ω) →L[ℝ] W^{1,2p}(Ω)` on a bounded Lipschitz domain of a Euclidean space,
   given intrinsically (`Set.IsLipschitzDomain`).
@@ -184,6 +186,14 @@ theorem Wkp.exists_continuousOn_closure_ae_eq_of_isLipschitzDomainWith {p : ℝ�
     W1p.exists_continuousOn_closure_ae_eq_of_isLipschitzDomainWith hkp hΩ hb (T u)
   exact ⟨f, hf, (hT u).symm.trans hTf⟩
 
+/-- The exponent `2 p` is at least `1` whenever `p` is: the instance that makes `W^{1,2p}` and
+`L^{2p}` normed spaces in the embedding `W^{2,p} → W^{1,2p}`. -/
+instance fact_one_le_coe_two_mul {p : ℝ≥0} [Fact (1 ≤ (p : ℝ≥0∞))] :
+    Fact (1 ≤ ((2 * p : ℝ≥0) : ℝ≥0∞)) :=
+  ⟨(Fact.out : (1 : ℝ≥0∞) ≤ p).trans (by
+    rw [ENNReal.coe_mul, ENNReal.coe_ofNat]
+    exact le_mul_of_one_le_left zero_le one_le_two)⟩
+
 section Intrinsic
 
 variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F]
@@ -196,7 +206,7 @@ dimension `n`, modelled on `E`, and let `n < 2 p` and `p < ∞`. Then `W^{2,p}(U
 continuously in `W^{1,2p}(U)`, preserving the value and the weak gradient: a subcritical gain,
 since `1/p - 1/(2p) < 1/n`. -/
 theorem Wkp.exists_sobolevEmbeddingL_two_mul_of_isLipschitzDomain {p : ℝ≥0}
-    [Fact (1 ≤ (p : ℝ≥0∞))] [Fact (1 ≤ ((2 * p : ℝ≥0) : ℝ≥0∞))]
+    [Fact (1 ≤ (p : ℝ≥0∞))]
     (hpn : (finrank ℝ F : ℝ≥0∞) < 2 * p) (hU : (U : Set F).IsLipschitzDomain E)
     (hb : IsBounded (U : Set F)) :
     ∃ T : Wkp volume U p 2 →L[ℝ] Wkp volume U ((2 * p : ℝ≥0) : ℝ≥0∞) 1,
@@ -228,9 +238,6 @@ theorem Wkp.exists_continuousOn_closure_ae_eq_and_eqOn_frontier_of_isLipschitzDo
       Wkp.value 2 u =ᵐ[volume.restrict (U : Set F)] ū ∧ EqOn ū 0 (frontier (U : Set F)) := by
   lift p to ℝ≥0 using hp_top
   -- `W^{2,p}(U)` embeds in `W^{1,2p}(U)`.
-  have : Fact (1 ≤ ((2 * p : ℝ≥0) : ℝ≥0∞)) := ⟨(Fact.out : (1 : ℝ≥0∞) ≤ p).trans (by
-    rw [ENNReal.coe_mul, ENNReal.coe_ofNat]
-    exact le_mul_of_one_le_left zero_le one_le_two)⟩
   obtain ⟨T, hT⟩ := Wkp.exists_sobolevEmbeddingL_two_mul_of_isLipschitzDomain hpn hU hb
   -- Morrey's embedding for `W^{1,2p}(U)`, `n < 2 p`.
   obtain ⟨ū, hcont, hTū⟩ := W1p.exists_continuousOn_closure_ae_eq_of_isLipschitzDomain
