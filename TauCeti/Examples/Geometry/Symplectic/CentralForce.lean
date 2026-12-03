@@ -19,7 +19,7 @@ oscillator on one orbit each, and checks that its separate computations agree.
 
 * the turning radii are `r₋ = 1 - √3 / 2` and `r₊ = 1 + √3 / 2`
   (`keplerPeriapsisRadius_eq`, `keplerApoapsisRadius_eq`), so the semi-major axis is
-  `a = (r₋ + r₊) / 2 = 1` (`keplerPeriapsisRadius_add_keplerApoapsisRadius`);
+  `a = (r₋ + r₊) / 2 = 1` (`keplerPeriapsisRadius_add_keplerApoapsisRadius_div_two`);
 * the eccentricity is `e = √(1 + 2 E ℓ² / (m κ²)) = √(1 - 1/4) = √3 / 2`: every state of the
   level lies on the ellipse `‖q‖ = (1/4) / (1 + (√3 / 2) cos θ)`, where `θ` is the angle from the
   Runge–Lenz vector to the position (`norm_fst_eq_of_centralForceHamiltonian_eq`);
@@ -64,10 +64,9 @@ namespace TauCeti.Examples.CentralForce
 
 /-! ### The radial computations -/
 
-/-- `√(3/4) = √3 / 2`. -/
-private theorem sqrt_three_div_four : √(3 / 4 : ℝ) = √3 / 2 := by
-  rw [show (3 / 4 : ℝ) = 3 / 2 ^ 2 by norm_num, sqrt_div' _ (by norm_num : (0 : ℝ) ≤ 2 ^ 2),
-    sqrt_sq (by norm_num)]
+/-- `√4 = 2`, so that the eccentricity `√(3/4)` is `√3 / 2`. -/
+private theorem sqrt_four : √(4 : ℝ) = 2 := by
+  rw [show (4 : ℝ) = 2 ^ 2 by norm_num, sqrt_sq (by norm_num)]
 
 /-- `√3 < 2`, so that the pericentre radius `1 - √3 / 2` is positive. -/
 private theorem sqrt_three_lt_two : √3 < 2 :=
@@ -75,18 +74,14 @@ private theorem sqrt_three_lt_two : √3 < 2 :=
 
 /-- The pericentre radius of the orbit `E = -1/2`, `ℓ = 1/2` for `m = κ = 1` is `1 - √3 / 2`. -/
 theorem keplerPeriapsisRadius_eq : keplerPeriapsisRadius 1 1 (1 / 2) (-1 / 2) = 1 - √3 / 2 := by
-  rw [keplerPeriapsisRadius_def, show (1 : ℝ) ^ 2 + 2 * (-1 / 2) * (1 / 2) ^ 2 / 1 = 3 / 4 by
-    norm_num, sqrt_three_div_four]
-  ring
+  norm_num [keplerPeriapsisRadius_def, sqrt_four]
 
 /-- The apocentre radius of the orbit `E = -1/2`, `ℓ = 1/2` for `m = κ = 1` is `1 + √3 / 2`. -/
 theorem keplerApoapsisRadius_eq : keplerApoapsisRadius 1 1 (1 / 2) (-1 / 2) = 1 + √3 / 2 := by
-  rw [keplerApoapsisRadius_def, show (1 : ℝ) ^ 2 + 2 * (-1 / 2) * (1 / 2) ^ 2 / 1 = 3 / 4 by
-    norm_num, sqrt_three_div_four]
-  ring
+  norm_num [keplerApoapsisRadius_def, sqrt_four]
 
 /-- **The semi-major axis is `1`**: the turning radii add up to `2 = -κ / E`. -/
-theorem keplerPeriapsisRadius_add_keplerApoapsisRadius :
+theorem keplerPeriapsisRadius_add_keplerApoapsisRadius_div_two :
     (keplerPeriapsisRadius 1 1 (1 / 2) (-1 / 2) + keplerApoapsisRadius 1 1 (1 / 2) (-1 / 2)) / 2 =
       1 := by
   rw [keplerPeriapsisRadius_eq, keplerApoapsisRadius_eq]
@@ -131,7 +126,7 @@ theorem radialPeriod_eq :
     (by norm_num)).1
   rw [kepler_radialPeriod one_pos hpos (kepler_periapsisRadius_lt_apoapsisRadius one_pos
       circular_lt (by norm_num) (by norm_num)) (turningPoint_eq (Or.inl rfl))
-      (turningPoint_eq (Or.inr rfl)), keplerPeriapsisRadius_add_keplerApoapsisRadius]
+      (turningPoint_eq (Or.inr rfl)), keplerPeriapsisRadius_add_keplerApoapsisRadius_div_two]
   simp
 
 /-- **The energy in action variables.** At `(I_r, I_θ) = (1/2, 1/2)` the Kepler energy
@@ -167,9 +162,8 @@ theorem norm_fst_eq_of_centralForceHamiltonian_eq {x : V × V}
     ‖x.1‖ = 1 / 4 / (1 + √3 / 2 * cos (InnerProductGeometry.angle (rungeLenz 1 1 x) x.1)) := by
   have h := norm_fst_eq_div_one_add_sqrt_mul_cos_angle (m := 1) (κ := 1) one_pos one_pos
     (x := x) (by rw [hℓ]; norm_num)
-  rw [hE, hℓ, show (1 : ℝ) + 2 * (-1 / 2) * (1 / 4) / (1 * 1 ^ 2) = 3 / 4 by norm_num,
-    sqrt_three_div_four] at h
-  simpa using h
+  norm_num [hE, hℓ, sqrt_four] at h
+  exact h
 
 /-- **Kepler's third law for the orbit.** Every motion of the Kepler problem with `m = κ = 1` and
 energy `-1/2` which is defined for all time and never collides with the centre is periodic with
@@ -191,35 +185,39 @@ and momentum `(2 + √3) e₁`, orthogonal to it, of length `ℓ / r₋`. -/
 def periapsisState : V × V :=
   ((1 - √3 / 2) • b 0, (2 + √3) • b 1)
 
-/-- The squared length of `(2 + √3)`, `7 + 4√3`. -/
-private theorem two_add_sqrt_three_sq : (2 + √3) ^ 2 = 7 + 4 * √3 := by
-  ring_nf
-  rw [sq_sqrt (by norm_num)]
-  ring
+/-- The position of the pericentre state is `(1 - √3 / 2) e₀`. -/
+@[simp]
+theorem periapsisState_fst : (periapsisState b).1 = (1 - √3 / 2) • b 0 :=
+  (rfl)
+
+/-- The momentum of the pericentre state is `(2 + √3) e₁`. -/
+@[simp]
+theorem periapsisState_snd : (periapsisState b).2 = (2 + √3) • b 1 :=
+  (rfl)
 
 /-- The pericentre state has energy `-1/2`. -/
 theorem centralForceHamiltonian_periapsisState :
     centralForceHamiltonian 1 (fun r ↦ -1 / r) (periapsisState b) = -1 / 2 := by
   have h₀ : 0 < 1 - √3 / 2 := by linarith [sqrt_three_lt_two]
-  rw [periapsisState, centralForceHamiltonian_apply, norm_smul, norm_smul, b.orthonormal.1 0,
-    b.orthonormal.1 1, Real.norm_of_nonneg h₀.le, Real.norm_of_nonneg (by positivity), mul_one,
-    mul_one, two_add_sqrt_three_sq]
   have h3 : √3 ^ 2 = 3 := sq_sqrt (by norm_num)
   -- The potential energy at the pericentre radius `1 - √3 / 2` is `-(4 + 2√3)`.
   have hinv : 1 / (1 - √3 / 2) = 4 + 2 * √3 := by
     rw [div_eq_iff h₀.ne']
     nlinarith [h3]
-  rw [mul_one, neg_div, hinv]
-  ring
+  rw [← Prod.mk.eta (p := periapsisState b)]
+  simp only [centralForceHamiltonian_apply, periapsisState_fst, periapsisState_snd, norm_smul,
+    b.orthonormal.1, Real.norm_of_nonneg h₀.le,
+    Real.norm_of_nonneg (by positivity : (0 : ℝ) ≤ 2 + √3), mul_one, neg_div, hinv]
+  linear_combination h3 / 2
 
 /-- The pericentre state has angular momentum `1/2`. -/
 theorem angularMomentum_periapsisState :
     angularMomentum (b 0) (b 1) (periapsisState b) = 1 / 2 := by
   have h3 : √3 ^ 2 = 3 := sq_sqrt (by norm_num)
-  simp only [periapsisState, angularMomentum_apply, inner_smul_left, b.inner_eq_ite,
-    RCLike.conj_to_real]
-  norm_num
-  nlinarith [h3]
+  rw [← Prod.mk.eta (p := periapsisState b)]
+  simp only [angularMomentum_apply, periapsisState_fst, periapsisState_snd, real_inner_smul_left,
+    b.inner_eq_ite, Fin.reduceEq, ↓reduceIte, mul_one, mul_zero, sub_zero]
+  linear_combination -h3 / 2
 
 /-- The squared angular momentum `‖q‖² ‖p‖² - ⟪q, p⟫²` of the pericentre state is `1/4`. -/
 theorem sq_sub_inner_sq_periapsisState :
