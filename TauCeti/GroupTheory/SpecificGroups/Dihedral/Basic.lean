@@ -12,7 +12,6 @@ public import TauCeti.Algebra.Group.Subgroup.ZPowers
 public import TauCeti.GroupTheory.Solvable.DerivedLength
 import Mathlib.Algebra.Group.TypeTags.Finite
 import Mathlib.Tactic.LinearCombination
-import TauCeti.Algebra.Group.Units.Basic
 import TauCeti.Data.ZMod.Torsion
 
 /-!
@@ -332,10 +331,11 @@ section MonoidHom
 variable {M : Type*} [Monoid M] {n : ℕ} {s t : M}
 
 /-- The power relation `(s * t) ^ n = 1`, lifted to the units built from `s * s = 1` and
-`t * t = 1` through `Units.val_pow_eq_one`. -/
+`t * t = 1`. -/
 private lemma unitsMk_mul_pow_eq_one (hs : s * s = 1) (ht : t * t = 1) (hn : (s * t) ^ n = 1) :
     (⟨s, s, hs, hs⟩ * ⟨t, t, ht, ht⟩ : Mˣ) ^ n = 1 :=
-  Units.val_pow_eq_one.mp (by rw [Units.val_mul, Units.val_mk, Units.val_mk, hn])
+  Units.ext <| by
+    rw [Units.val_pow_eq_pow_val, Units.val_mul, Units.val_mk, Units.val_mk, hn, Units.val_one]
 
 /-- The homomorphism out of the dihedral group determined by two involutions in a monoid whose
 product satisfies `(s * t) ^ n = 1`. The involutions are units, so rotations can be evaluated at
@@ -763,11 +763,15 @@ theorem dihedralGroup_monoidHom_ext [MulOneClass M] {f g : DihedralGroup n →* 
     (h0 : f (.sr 0) = g (.sr 0)) (h1 : f (.sr 1) = g (.sr 1)) : f = g := by
   set S : Set (DihedralGroup n) := {DihedralGroup.sr 0, DihedralGroup.sr 1}
   have hS : S⁻¹ = S := by simp [S, Set.inv_insert, DihedralGroup.inv_sr]
-  refine MonoidHom.eq_of_eqOn_denseM (s := S) ?_ ?_
-  · rw [← Set.union_self S, ← congrArg (S ∪ ·) hS, ← Subgroup.closure_toSubmonoid,
-      closure_dihedralSr_zero_one, Subgroup.top_toSubmonoid]
-  · rintro _ (rfl | rfl)
-    exacts [h0, h1]
+  -- `S` is closed under inversion, so the submonoid it generates is the subgroup it generates,
+  -- which is everything. Mathlib's `MonoidHom.eq_of_eqOn_dense` needs a monoid target, so the
+  -- submonoid form is the one that works for `MulOneClass`.
+  have hM : Submonoid.closure S = ⊤ := by
+    simpa [Subgroup.closure_toSubmonoid, hS] using
+      congrArg Subgroup.toSubmonoid (closure_dihedralSr_zero_one n)
+  refine MonoidHom.eq_of_eqOn_denseM hM ?_
+  rintro _ (rfl | rfl)
+  exacts [h0, h1]
 
 /-- **A pair `s`, `t` in a monoid is the image of the reflections `sr 0`, `sr 1` under a
 homomorphism out of `DihedralGroup n` exactly when `s * s = t * t = 1` and `(s * t) ^ n = 1`.**

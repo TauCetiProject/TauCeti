@@ -29,7 +29,6 @@ ambient monoid. The nonnegative half is `TauCeti.mul_pow_mul_eq_pow_succ_mul_pow
   `a` by `u` equals `z` exactly when `a` does.
 * `Units.map_coeHom_bijective`: `Units.map (Units.coeHom M) : Mˣˣ →* Mˣ` is bijective: it is
   the inverse of Mathlib's `toUnits : Mˣ ≃* Mˣˣ`.
-* `Units.val_pow_eq_one`: a power of a unit is `1` exactly when that power of its value is.
 * `Units.val_inv_mul_mul_mul_eq_one`: if `(a : M) = z`, then `(l * a)⁻¹ * l * z = 1`.
 * `Units.val_inv_mul_mul_inv_mul_eq_one`: if `(a : M) = z` and `l ^ 2 * z = b`, then
   `(l * a)⁻¹ * l⁻¹ * b = 1`.
@@ -73,10 +72,6 @@ when `a` does. -/
 theorem mul_mul_inv_eq_iff_eq_of_commute {A : Type*} [Monoid A] {a z : A} (u : Aˣ)
     (hz : Commute z u) : (u : A) * a * ↑u⁻¹ = z ↔ a = z := by
   rw [Units.mul_inv_eq_iff_eq_mul, hz.eq, Units.mul_right_inj]
-
-/-- A power of a unit is `1` exactly when the same power of its value in the monoid is `1`. -/
-theorem val_pow_eq_one {M : Type*} [Monoid M] {u : Mˣ} {n : ℕ} : (u : M) ^ n = 1 ↔ u ^ n = 1 := by
-  rw [← val_pow_eq_pow_val, val_eq_one]
 
 /-- If `(a : M) = z`, then `(l * a)⁻¹ * l * z = 1`. -/
 theorem val_inv_mul_mul_mul_eq_one {M : Type*} [Monoid M] (a l : Mˣ) {z : M} (ha : (a : M) = z) :
