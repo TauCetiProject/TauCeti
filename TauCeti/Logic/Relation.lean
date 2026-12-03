@@ -5,10 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Basic.Finite.Defs
 public import Mathlib.Data.Nat.Find
 public import Mathlib.Data.Set.Basic
 public import Mathlib.Logic.Relation
 public import Mathlib.Order.Preorder.Chain
+import Mathlib.Data.Fintype.Card
+import Mathlib.Data.Fintype.EquivFin
 
 /-!
 # Closures of relations: totality, local agreement and monotone functions
@@ -28,6 +31,16 @@ every point of the class generate the same class (`Relation.eqvGen_iff_of_forall
 A function that strictly decreases along every edge of `r` between distinct points strictly
 decreases along every chain of edges between distinct points
 (`Relation.ReflTransGen.lt_of_forall_ne`).
+
+When `r` is right-unique, a chain from a point is determined by its length, so two chains from
+one point that both stop at points without successors stop at the same point
+(`Relation.ReflTransGen.eq_of_forall_not_rel`). When `r` is left-unique and the type is finite,
+some chain from a point stops at a point without successors unless the point lies on a cycle
+(`Relation.exists_reflTransGen_forall_not_rel_or_transGen`); in particular a chain from a point
+without predecessors stops (`Relation.exists_reflTransGen_forall_not_rel`). A chain of a
+left-unique relation that reaches a cycle starts on it (`Relation.ReflTransGen.transGen_self`).
+These are the paths of a partial injection, such as the maximal chains of edges joined through
+bivalent vertices of a graph.
 
 Adjoining one edge from `a` to `b` to `r` creates new chains of edges only through that edge
 (`Relation.transGen_or_eq_and_eq_iff`), and a chain of edges taken from the union of a chain of
@@ -56,6 +69,13 @@ joined by a chain of single defined steps (`List.exists_foldlM_eq_some_iff_reflT
   equivalence class of one of them generate the same class.
 * `Relation.ReflTransGen.lt_of_forall_ne`: a function strictly decreasing along the edges of `r`
   between distinct points strictly decreases along chains of edges between distinct points.
+* `Relation.ReflTransGen.eq_of_forall_not_rel`: a right-unique relation has at most one stopping
+  point reachable from a given point.
+* `Relation.exists_reflTransGen_forall_not_rel_or_transGen`: on a finite type, a chain of a
+  left-unique relation from a point stops at a point without successors, or the point lies on a
+  cycle.
+* `Relation.ReflTransGen.transGen_self`: for a left-unique relation, a chain reaching a cycle
+  starts on that cycle.
 * `Relation.transGen_or_eq_and_eq_iff`: the chains of edges after adjoining one edge to `r`.
 * `Relation.TransGen.exists_mem_of_isChain`: a chain of edges along a chain of relations lies in a
   single member.
@@ -130,6 +150,58 @@ theorem ReflTransGen.lt_of_forall_ne {α β : Type*} [Preorder β] {r : α → �
     rcases ih with rfl | ih
     · exact Or.inr (hr _ _ hbc hbc')
     · exact Or.inr ((hr _ _ hbc hbc').trans ih)
+
+/-- **Deterministic chains have one endpoint.** If `r` is right-unique, two `r`-chains from `a`
+that both stop at points without successors stop at the same point. -/
+theorem ReflTransGen.eq_of_forall_not_rel {α : Type*} {r : α → α → Prop}
+    (hr : Relator.RightUnique r) {a b c : α} (hab : ReflTransGen r a b)
+    (hac : ReflTransGen r a c) (hb : ∀ d, ¬r b d) (hc : ∀ d, ¬r c d) : b = c := by
+  rcases hab.total_of_right_unique hr hac with h | h
+  · exact h.cases_head.resolve_right fun ⟨d, hbd, _⟩ ↦ hb d hbd
+  · exact (h.cases_head.resolve_right fun ⟨d, hcd, _⟩ ↦ hc d hcd).symm
+
+/-- **Finite chains stop or cycle.** On a finite type, if `r` is left-unique, some `r`-chain from
+`a` stops at a point without successors, or `a` lies on a cycle. Otherwise choosing a successor of
+each point reached from `a` would injectively map these points into themselves, so `a` would be
+the successor of one of them. -/
+theorem exists_reflTransGen_forall_not_rel_or_transGen {α : Type*} [Finite α]
+    {r : α → α → Prop} (hl : Relator.LeftUnique r) (a : α) :
+    (∃ b, ReflTransGen r a b ∧ ∀ c, ¬r b c) ∨ TransGen r a a := by
+  by_contra! h
+  obtain ⟨h, ha⟩ := h
+  choose f hf using fun b : {b // ReflTransGen r a b} ↦ h b.val b.property
+  let g : {b // ReflTransGen r a b} → {b // ReflTransGen r a b} :=
+    fun b ↦ ⟨f b, b.property.tail (hf b)⟩
+  have hg : g.Injective := by
+    intro b c hbc
+    have hbc' : f b = f c := congrArg Subtype.val hbc
+    exact Subtype.ext (hl (hf b) (hbc' ▸ hf c))
+  obtain ⟨b, hb⟩ := Finite.injective_iff_surjective.mp hg ⟨a, .refl⟩
+  have hba : f b = a := congrArg Subtype.val hb
+  have hrba := hf b
+  rw [hba] at hrba
+  exact ha (TransGen.tail' b.property hrba)
+
+/-- **Finite chains terminate.** On a finite type, if `r` is left-unique, some `r`-chain starting
+at a point without predecessors reaches a point without successors. -/
+theorem exists_reflTransGen_forall_not_rel {α : Type*} [Finite α] {r : α → α → Prop}
+    (hl : Relator.LeftUnique r) {a : α} (ha : ∀ b, ¬r b a) :
+    ∃ b, ReflTransGen r a b ∧ ∀ c, ¬r b c :=
+  (exists_reflTransGen_forall_not_rel_or_transGen hl a).resolve_right fun h ↦
+    have ⟨b, _, hba⟩ := TransGen.tail'_iff.1 h
+    ha b hba
+
+/-- **Cycles are only entered at their own points.** If `r` is left-unique and a chain from `a`
+reaches a point on a cycle, then `a` lies on a cycle: walking back along the chain never leaves
+the cycle, since each point has at most one predecessor. -/
+theorem ReflTransGen.transGen_self {α : Type*} {r : α → α → Prop} (hl : Relator.LeftUnique r)
+    {a b : α} (hab : ReflTransGen r a b) (hb : TransGen r b b) : TransGen r a a := by
+  induction hab using ReflTransGen.head_induction_on with
+  | refl => exact hb
+  | head hac _ ih =>
+    obtain ⟨d, hcd, hdc⟩ := TransGen.tail'_iff.1 ih
+    obtain rfl := hl hac hdc
+    exact TransGen.head' hac hcd
 
 /-- **Chains through one new edge.** After adjoining an edge from `a` to `b` to a relation `r`, two
 points are joined by a chain of edges exactly when an `r`-chain joins them, or `r`-chains run from
