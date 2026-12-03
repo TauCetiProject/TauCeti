@@ -8,7 +8,6 @@ module
 public import TauCeti.Data.Matrix.Block
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Elementary
 public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Form
-import Mathlib.LinearAlgebra.Matrix.Nonsingular
 import TauCeti.LinearAlgebra.Matrix.Range
 
 /-!
