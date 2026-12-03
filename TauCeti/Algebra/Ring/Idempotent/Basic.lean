@@ -33,6 +33,9 @@ self-adjoint unitary `IsStarProjection.two_mul_sub_one_mem_unitary`. Conversely,
 (`u * v + v * u = 0`), the sandwich `(1 + u) * (1 + v) * (1 + u)` also reduces to
 `(1 + u) + (1 + u)`.
 
+If `P` is idempotent and `P R = R P = 0`, the summands of `c P + R` do not interact, so
+`(c P + R) ^ (k + 1) = c ^ (k + 1) P + R ^ (k + 1)`.
+
 The cubic analogue: for `u ^ 3 = 1`, `1 + u + u ^ 2` squares to `3 * (1 + u + u ^ 2)`, and when
 `v` commutes with `u` up to a scalar `c` with `1 + c + c ^ 2 = 0` (a primitive cube root of unity,
 `v * u = c • (u * v)`), the sandwich `(1 + u + u ^ 2) * (1 + v + v ^ 2) * (1 + u + u ^ 2)` also
@@ -57,6 +60,8 @@ operator and restricts it to a scalar.
 * `IsIdempotentElem.isUnit_mul_add_one_sub`: `p * u + 1 - p` is a unit for a unit `u` commuting
   with `p`.
 * `IsIdempotentElem.two_mul_sub_one_mul_self`: `(2 p - 1) * (2 p - 1) = 1`.
+* `IsIdempotentElem.smul_add_pow_succ`: if `P` is idempotent and `P R = R P = 0`, then
+  `(c P + R) ^ (k + 1) = c ^ (k + 1) P + R ^ (k + 1)`.
 * `IsIdempotentElem.compress_sub_compress_mul_compress`:
   `p x p - (p y p)(p z p) = p (x - y z) p + p y (1 - p) · (1 - p) z p`.
 * `TauCeti.one_add_mul_self_of_mul_self_eq_one`: if `u * u = 1`, then
@@ -139,6 +144,20 @@ theorem compress_sub_compress_mul_compress (hp : IsIdempotentElem p) (x y z : R)
   abel
 
 end Ring
+
+/-- If `P` is idempotent and `P R = R P = 0`, then
+`(c P + R) ^ (k + 1) = c ^ (k + 1) P + R ^ (k + 1)`: the two summands evolve independently. -/
+theorem smul_add_pow_succ {S A : Type*} [Monoid S] [Semiring A] [DistribMulAction S A]
+    [IsScalarTower S A A] [SMulCommClass S A A] {P R : A} (hP : IsIdempotentElem P)
+    (hPR : P * R = 0) (hRP : R * P = 0) (c : S) (k : ℕ) :
+    (c • P + R) ^ (k + 1) = c ^ (k + 1) • P + R ^ (k + 1) := by
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    have hRkP : R ^ (k + 1) * P = 0 := by rw [pow_succ, mul_assoc, hRP, mul_zero]
+    rw [pow_succ _ (k + 1), ih]
+    simp only [add_mul, mul_add, hP.eq, smul_mul_assoc, mul_smul_comm, hPR, hRkP, smul_zero,
+      add_zero, zero_add, smul_smul, ← pow_succ, ← pow_succ']
 
 end IsIdempotentElem
 

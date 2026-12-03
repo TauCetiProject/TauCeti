@@ -9,6 +9,7 @@ public import TauCeti.LinearAlgebra.Matrix.PerronFrobenius.Primitive
 public import Mathlib.Topology.Instances.Matrix
 import Mathlib.Analysis.Matrix.Normed
 import Mathlib.Analysis.Normed.Algebra.GelfandFormula
+import TauCeti.Algebra.Ring.Idempotent.Basic
 import TauCeti.Analysis.Matrix.SpectralPower
 import TauCeti.LinearAlgebra.Eigenspace.Matrix
 import TauCeti.LinearAlgebra.Matrix.OfReal
@@ -48,19 +49,6 @@ namespace Matrix
 
 variable {n : Type*} [Fintype n] [DecidableEq n]
 variable {A : Matrix n n ℝ} {u v : n → ℝ} {r : ℝ}
-
-/-- If `P` is idempotent and `P R = R P = 0`, then
-`(c P + R) ^ (k + 1) = c ^ (k + 1) P + R ^ (k + 1)`. -/
-private theorem smul_add_pow_succ {P R : Matrix n n ℝ} (c : ℝ) (hPP : P * P = P)
-    (hPR : P * R = 0) (hRP : R * P = 0) (k : ℕ) :
-    (c • P + R) ^ (k + 1) = c ^ (k + 1) • P + R ^ (k + 1) := by
-  induction k with
-  | zero => simp
-  | succ k ih =>
-    have hRkP : R ^ (k + 1) * P = 0 := by rw [pow_succ, mul_assoc, hRP, mul_zero]
-    rw [pow_succ _ (k + 1), ih]
-    simp only [add_mul, mul_add, hPP, smul_mul_assoc, mul_smul_comm, hPR, hRkP, smul_zero,
-      add_zero, zero_add, smul_smul, ← pow_succ, ← pow_succ']
 
 /-- If `A = r P + R` with `P = v uᵀ / (u ⬝ᵥ v)` the Perron projection of a primitive matrix and
 `P R = 0`, then every complex eigenvalue of `R` has modulus less than `r`. -/
@@ -161,7 +149,7 @@ theorem IsPrimitive.tendsto_inv_pow_smul_pow (hA : A.IsPrimitive) (hv : ∀ i, 0
     simpa using tendsto_const_nhds.add ((tendsto_add_atTop_iff_nat 1).2 hnil)
   rw [← tendsto_add_atTop_iff_nat 1]
   refine hlim.congr fun k ↦ ?_
-  rw [hA1, smul_add_pow_succ r hPP hPR hRP, smul_add, smul_smul,
+  rw [hA1, IsIdempotentElem.smul_add_pow_succ hPP hPR hRP r, smul_add, smul_smul,
     inv_mul_cancel₀ (pow_ne_zero _ hr.ne'), one_smul, smul_pow, inv_pow]
 
 end Matrix
