@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Convex.FenchelMoreau
+public import TauCeti.Analysis.Convex.InfLegendre
 public import TauCeti.Analysis.Convex.Sequence.Int.Basic
 
 /-!
@@ -20,32 +20,27 @@ the points `(n, a n)`,
 
 with `S(r) = intSupportingValue a (-r)`. It is decreasing, convex and lower semicontinuous, and
 lies below the right horizontal ray from each point. When some line of nonpositive slope lies
-below the points, for instance when the heights are bounded below, it is the greatest proper
-lower-semicontinuous convex decreasing minorant of the points, it is `⊤` exactly to the left of
-the first finite point, and it passes through that point.
+below the points, for instance when the heights are bounded below, it is the greatest
+lower-semicontinuous convex decreasing minorant of the points that never takes the value `⊥`,
+it is `⊤` exactly to the left of the first finite point, and it passes through that point.
 
-The Legendre transform used for Newton polygons is `infLegendre P r = inf_x (P x + r x)`, that is
-`-P⋆(-r)` for the Legendre–Fenchel conjugate `P⋆` of the multiplication pairing on `ℝ`. A source
-slope `r` is minus the geometric derivative, so the transform of a decreasing polygon is read at
-`r ≥ 0`. For a proper, lower-semicontinuous convex `P` the transform recovers `P` as
-`P x = ⨆ r, (infLegendre P r - r x)`. The transform of the real Newton polygon is the coefficient
-formula `infLegendre (realNewtonPolygon a) r = infₙ (a n + r n)` for `r ≥ 0`, and `⊥` for `r < 0`
+The Legendre transform `TauCeti.infLegendre P r = inf_x (P x + r x)` of
+`TauCeti.Analysis.Convex.InfLegendre` reads the polygon at source slopes `r`, minus the geometric
+derivative. The transform of the real Newton polygon is the coefficient formula
+`infLegendre (realNewtonPolygon a) r = infₙ (a n + r n)` for `r ≥ 0`, and `⊥` for `r < 0`
 unless all heights are infinite. For the coefficients `a n = v(xₙ)` of `∑ₙ [xₙ] πⁿ` this formula
 is the Gauss valuation at radius `q ^ (-r)`, and at `r = 0` the coefficient infimum, which is
 different from the `π`-adic valuation.
 
 ## Main definitions
 
-* `TauCeti.infLegendre P r`: the transform `inf_x (P x + r x)` of `P : ℝ → EReal`.
 * `TauCeti.realNewtonPolygon a`: the real Newton polygon of `a : ℤ → WithTop ℝ`.
 
 ## Main results
 
-* `TauCeti.infLegendre_eq_neg_fenchelConjugate`: `infLegendre P r = -P⋆(-r)`.
-* `TauCeti.iSup_infLegendre_sub`: Legendre biduality for proper lower-semicontinuous convex `P`.
 * `TauCeti.isGreatest_realNewtonPolygon`: when some line of nonpositive slope lies below the
-  points, the real Newton polygon is the greatest proper lower-semicontinuous convex decreasing
-  function lying below `a n` at every integer `n`.
+  points, the real Newton polygon is the greatest lower-semicontinuous convex decreasing
+  function that never takes the value `⊥` and lies below `a n` at every integer `n`.
 * `TauCeti.infLegendre_realNewtonPolygon`: its transform is `infₙ (a n + r n)` for `r ≥ 0`.
 * `TauCeti.infLegendre_realNewtonPolygon_of_neg`: its transform is `⊥` for `r < 0`.
 * `TauCeti.realNewtonPolygon_eq_top_iff`, `TauCeti.realNewtonPolygon_eq_of_forall_lt`: under
@@ -69,96 +64,32 @@ namespace TauCeti
 
 open Set
 
-/-! ### The Legendre transform in the Newton polygon convention -/
-
-section Legendre
-
-variable {P : ℝ → EReal}
-
-/-- The Legendre transform `inf_x (P x + r x)` of `P : ℝ → EReal`, in the sign convention of
-Newton polygons: a source slope `r` is minus the geometric derivative. -/
-noncomputable def infLegendre (P : ℝ → EReal) (r : ℝ) : EReal :=
-  ⨅ x : ℝ, P x + ((r * x : ℝ) : EReal)
-
-theorem infLegendre_def (P : ℝ → EReal) (r : ℝ) :
-    infLegendre P r = ⨅ x : ℝ, P x + ((r * x : ℝ) : EReal) := (rfl)
-
-/-- The transform at `r` lies below `P x + r x` at every `x`. -/
-theorem infLegendre_le (P : ℝ → EReal) (r x : ℝ) :
-    infLegendre P r ≤ P x + ((r * x : ℝ) : EReal) :=
-  iInf_le _ x
-
-/-- A lower bound of the transform at `r` is a lower bound of `P x + r x` at every `x`. -/
-theorem le_infLegendre_iff {r : ℝ} {t : EReal} :
-    t ≤ infLegendre P r ↔ ∀ x, t ≤ P x + ((r * x : ℝ) : EReal) :=
-  le_iInf_iff
-
-/-- The transform is the negated Legendre–Fenchel conjugate for the multiplication pairing,
-read at `-r`. -/
-theorem infLegendre_eq_neg_fenchelConjugate (P : ℝ → EReal) (r : ℝ) :
-    infLegendre P r = -fenchelConjugate (LinearMap.mul ℝ ℝ) P (-r) := by
-  have key (x : ℝ) : -(((LinearMap.mul ℝ ℝ x (-r) : ℝ) : EReal) - P x) =
-      P x + ((r * x : ℝ) : EReal) := by
-    rw [LinearMap.mul_apply', EReal.neg_sub (Or.inl (EReal.coe_ne_bot _))
-      (Or.inl (EReal.coe_ne_top _)), ← EReal.coe_neg, add_comm, mul_neg, neg_neg, mul_comm]
-  rw [fenchelConjugate_apply]
-  refine le_antisymm (EReal.le_neg.1 (iSup_le fun x => ?_)) (le_iInf fun x => ?_)
-  · rw [EReal.le_neg, key]
-    exact infLegendre_le P r x
-  · rw [← key, EReal.neg_le_neg_iff]
-    exact le_iSup (fun x => ((LinearMap.mul ℝ ℝ x (-r) : ℝ) : EReal) - P x) x
-
-/-- **Legendre biduality.** A lower-semicontinuous function `P : ℝ → EReal` with convex epigraph
-that never takes the value `⊥` is recovered from its transform. -/
-theorem iSup_infLegendre_sub (hP : Convex ℝ {p : ℝ × ℝ | P p.1 ≤ p.2})
-    (hlsc : LowerSemicontinuous P) (hbot : ∀ x, P x ≠ ⊥) (x : ℝ) :
-    ⨆ r : ℝ, (infLegendre P r - ((r * x : ℝ) : EReal)) = P x := by
-  refine le_antisymm (iSup_le fun r => ?_) (EReal.ge_of_forall_gt_iff_ge.1 fun t ht => ?_)
-  · rw [EReal.sub_le_iff_le_add (Or.inl (EReal.coe_ne_bot _)) (Or.inl (EReal.coe_ne_top _))]
-    exact infLegendre_le P r x
-  -- A continuous affine minorant `y ↦ c - r y` through `(x, t)` gives `c ≤ infLegendre P r`.
-  obtain ⟨ℓ, c, hle, hx⟩ := exists_affine_le_of_lt hP hlsc hbot ht
-  have hℓ (y : ℝ) : ℓ y = y * ℓ 1 := by
-    rw [← smul_eq_mul, ← ℓ.map_smul, smul_eq_mul, mul_one]
-  refine le_trans ?_ (le_iSup _ (-ℓ 1))
-  have hc : (c : EReal) ≤ infLegendre P (-ℓ 1) := le_infLegendre_iff.2 fun y => by
-    rw [← EReal.sub_le_iff_le_add (Or.inl (EReal.coe_ne_bot _)) (Or.inl (EReal.coe_ne_top _)),
-      ← EReal.coe_sub]
-    exact le_trans (EReal.coe_le_coe_iff.2 (le_of_eq (by rw [hℓ y]; ring))) (hle y)
-  calc (t : EReal) = (c : EReal) - ((-ℓ 1 * x : ℝ) : EReal) := by
-        rw [← EReal.coe_sub, ← hx, hℓ]; ring_nf
-    _ ≤ _ := EReal.sub_le_sub hc le_rfl
-
-/-- The transform of a decreasing function that is not identically `⊤` is `⊥` at every negative
-source slope. -/
-theorem infLegendre_eq_bot_of_neg (hP : Antitone P) {x₀ : ℝ} (hx₀ : P x₀ ≠ ⊤) {r : ℝ}
-    (hr : r < 0) : infLegendre P r = ⊥ := by
-  refine (EReal.eq_bot_iff_forall_lt _).2 fun t => ?_
-  -- Bound `P x₀` by a real `v` and go far enough to the right.
-  obtain ⟨v, hv⟩ : ∃ v : ℝ, P x₀ ≤ v := ⟨(P x₀).toReal, EReal.le_coe_toReal hx₀⟩
-  set y := max x₀ ((t - 1 - v) / r)
-  have hy : r * y ≤ t - 1 - v := by
-    calc r * y ≤ r * ((t - 1 - v) / r) :=
-          mul_le_mul_of_nonpos_left (le_max_right _ _) hr.le
-      _ = t - 1 - v := mul_div_cancel₀ _ hr.ne
-  calc infLegendre P r ≤ P y + ((r * y : ℝ) : EReal) := infLegendre_le P r y
-    _ ≤ (v : EReal) + ((r * y : ℝ) : EReal) :=
-        add_le_add ((hP (le_max_left _ _)).trans hv) le_rfl
-    _ < t := by
-        rw [← EReal.coe_add, EReal.coe_lt_coe_iff]
-        linarith
-
-end Legendre
-
 /-! ### The real Newton polygon -/
 
 variable {a : ℤ → WithTop ℝ} {x : ℝ}
 
+/-- Subtracting a real number is adjoint to adding it. -/
+private theorem sub_coe_le_iff {s t : EReal} {y : ℝ} : s - (y : EReal) ≤ t ↔ s ≤ t + y :=
+  EReal.sub_le_iff_le_add (.inl (EReal.coe_ne_bot _)) (.inl (EReal.coe_ne_top _))
+
+/-- Subtracting `-r y` adds `r y`. -/
+private theorem sub_coe_neg_mul (s : EReal) (r y : ℝ) :
+    s - ((-r * y : ℝ) : EReal) = s + ((r * y : ℝ) : EReal) := by
+  rw [neg_mul, EReal.coe_neg, sub_eq_add_neg, neg_neg]
+
+/-- A supporting value `S(r) ≠ ⊥` at a slope `-r ≤ 0` gives a real line of that slope below the
+points `(n, a n)`. -/
+private theorem exists_coe_sub_mul_le (h : ∃ r, 0 ≤ r ∧ intSupportingValue a (-r) ≠ ⊥) :
+    ∃ r c : ℝ, 0 ≤ r ∧ ∀ n : ℤ, ((c - r * n : ℝ) : WithTop ℝ) ≤ a n := by
+  obtain ⟨r, hr, hS⟩ := h
+  obtain ⟨c, hc⟩ := intSupportingValue_ne_bot_iff.1 hS
+  exact ⟨r, c, hr, fun n => by simpa [sub_eq_add_neg] using hc n⟩
+
 /-- The real Newton polygon of coefficient data `a : ℤ → WithTop ℝ`: the supremum of the lines
 `x ↦ S(r) - r x` of nonpositive slope `-r` lying below the points `(n, a n)`, where
-`S(r) = infₙ (a n + r n)` is `intSupportingValue a (-r)`. It is the greatest proper
-lower-semicontinuous convex decreasing minorant of these points
-(`TauCeti.isGreatest_realNewtonPolygon`). -/
+`S(r) = infₙ (a n + r n)` is `intSupportingValue a (-r)`. When some line of nonpositive slope
+lies below the points, it is the greatest lower-semicontinuous convex decreasing minorant of these
+points that never takes the value `⊥` (`TauCeti.isGreatest_realNewtonPolygon`). -/
 noncomputable def realNewtonPolygon (a : ℤ → WithTop ℝ) (x : ℝ) : EReal :=
   ⨆ (r : ℝ) (_ : 0 ≤ r), (intSupportingValue a (-r) - ((r * x : ℝ) : EReal))
 
@@ -192,8 +123,7 @@ theorem realNewtonPolygon_le_of_le {n : ℤ} (hn : (n : ℝ) ≤ x) :
   have hS := intSupportingValue_le a (-r) n
   rw [← hv, WithTop.toEReal_coe, ← EReal.coe_sub] at hS
   rw [← hv, WithTop.toEReal_coe]
-  rw [EReal.sub_le_iff_le_add (Or.inl (EReal.coe_ne_bot _)) (Or.inl (EReal.coe_ne_top _)),
-    ← EReal.coe_add]
+  rw [sub_coe_le_iff, ← EReal.coe_add]
   refine hS.trans (EReal.coe_le_coe_iff.2 ?_)
   nlinarith
 
@@ -228,8 +158,7 @@ private theorem realNewtonPolygon_eq_fenchelConjugate (a : ℤ → WithTop ℝ) 
   funext x
   have key (s : ℝ) : ((s * x : ℝ) : EReal) - -intSupportingValue a s =
       intSupportingValue a (- -s) - ((-s * x : ℝ) : EReal) := by
-    rw [neg_neg, sub_eq_add_neg, neg_neg, sub_eq_add_neg, ← EReal.coe_neg, neg_mul, neg_neg,
-      add_comm]
+    rw [sub_coe_neg_mul, neg_neg, sub_eq_add_neg, neg_neg, add_comm]
   rw [realNewtonPolygon_def, fenchelConjugate_apply]
   refine le_antisymm (iSup₂_le fun r hr => ?_) (iSup_le fun s => ?_)
   · refine le_trans (le_of_eq ?_) (le_iSup _ (-r))
@@ -265,7 +194,8 @@ theorem realNewtonPolygon_ne_bot_iff :
     rw [sub_eq_add_neg, ← EReal.coe_neg]
     exact EReal.add_ne_bot_iff.2 ⟨hS, EReal.coe_ne_bot _⟩
 
-/-- Every proper lower-semicontinuous convex decreasing function below the points `(n, a n)` lies
+/-- Every lower-semicontinuous convex decreasing function that never takes the value `⊥` and lies
+below the points `(n, a n)` lies
 below the real Newton polygon. -/
 theorem le_realNewtonPolygon {P : ℝ → EReal} (hP : Convex ℝ {p : ℝ × ℝ | P p.1 ≤ p.2})
     (hlsc : LowerSemicontinuous P) (hbot : ∀ x, P x ≠ ⊥) (hanti : Antitone P)
@@ -284,7 +214,7 @@ theorem le_realNewtonPolygon {P : ℝ → EReal} (hP : Convex ℝ {p : ℝ × �
   -- At `r ≥ 0` the transform of `P` is at most the supporting value of the points.
   refine le_trans (EReal.sub_le_sub ?_ le_rfl) (intSupportingValue_sub_le_realNewtonPolygon hr x)
   refine le_intSupportingValue_iff.2 fun m => (infLegendre_le P r m).trans ?_
-  rw [sub_eq_add_neg, ← EReal.coe_neg, neg_mul, neg_neg]
+  rw [sub_coe_neg_mul]
   exact add_le_add (hle m) le_rfl
 
 /-- **The real Newton polygon is the greatest minorant.** When some line of nonpositive slope lies
@@ -307,9 +237,9 @@ theorem infLegendre_realNewtonPolygon {r : ℝ} (hr : 0 ≤ r) :
     infLegendre (realNewtonPolygon a) r = intSupportingValue a (-r) := by
   refine le_antisymm (le_intSupportingValue_iff.2 fun n => ?_) (le_infLegendre_iff.2 fun y => ?_)
   · refine (infLegendre_le _ r n).trans ?_
-    rw [sub_eq_add_neg, ← EReal.coe_neg, neg_mul, neg_neg]
+    rw [sub_coe_neg_mul]
     exact add_le_add (realNewtonPolygon_le a n) le_rfl
-  · rw [← EReal.sub_le_iff_le_add (Or.inl (EReal.coe_ne_bot _)) (Or.inl (EReal.coe_ne_top _))]
+  · rw [← sub_coe_le_iff]
     exact intSupportingValue_sub_le_realNewtonPolygon hr y
 
 /-- At negative source slopes the Legendre transform of the real Newton polygon is `⊥`, unless
@@ -322,8 +252,8 @@ theorem infLegendre_realNewtonPolygon_of_neg (ha : a ≠ ⊤) {r : ℝ} (hr : r 
 
 /-! ### Values at the left end -/
 
-/-- A line of nonpositive slope below the points gives, beyond any index `m` past which the
-line through any height at `x < m` that lies below the points at every index `n ≥ m`. -/
+/-- Given a line `c - r₀ n` with `r₀ ≥ 0` below the points and `x < m`, for every height `t` some
+line `t - r (y - x)` with `r ≥ 0` lies below every point `(n, a n)` with `n ≥ m`. -/
 private theorem exists_coe_sub_le {r₀ c : ℝ} (hr₀ : 0 ≤ r₀)
     (hc : ∀ n : ℤ, ((c - r₀ * n : ℝ) : WithTop ℝ) ≤ a n) {m : ℤ} (hm : x < m) (t : ℝ) :
     ∃ r, 0 ≤ r ∧ ∀ n : ℤ, n < m ∨ ((t - r * (n - x) : ℝ) : WithTop ℝ) ≤ a n := by
@@ -343,10 +273,7 @@ theorem realNewtonPolygon_eq_top_iff (h : ∃ r, 0 ≤ r ∧ intSupportingValue 
     realNewtonPolygon a x = ⊤ ↔ ∀ n : ℤ, (n : ℝ) ≤ x → a n = ⊤ := by
   refine ⟨fun hx n hn => ?_, fun hfin => ?_⟩
   · simpa [hx] using realNewtonPolygon_le_of_le (a := a) hn
-  obtain ⟨r₀, hr₀, hS⟩ := h
-  obtain ⟨c, hc⟩ := intSupportingValue_ne_bot_iff.1 hS
-  replace hc (n : ℤ) : ((c - r₀ * n : ℝ) : WithTop ℝ) ≤ a n := by
-    simpa [sub_eq_add_neg] using hc n
+  obtain ⟨r₀, c, hr₀, hc⟩ := exists_coe_sub_mul_le h
   refine eq_top_iff.2 (EReal.ge_of_forall_gt_iff_ge.1 fun t _ => ?_)
   obtain ⟨r, hr, hline⟩ := exists_coe_sub_le hr₀ hc (m := ⌊x⌋ + 1)
     (by exact_mod_cast Int.lt_floor_add_one x) t
@@ -369,10 +296,7 @@ theorem realNewtonPolygon_eq_of_forall_lt (h : ∃ r, 0 ≤ r ∧ intSupportingV
     · exact hk n hn
     · exact hak
   | coe v =>
-    obtain ⟨r₀, hr₀, hS⟩ := h
-    obtain ⟨c, hc⟩ := intSupportingValue_ne_bot_iff.1 hS
-    replace hc (n : ℤ) : ((c - r₀ * n : ℝ) : WithTop ℝ) ≤ a n := by
-      simpa [sub_eq_add_neg] using hc n
+    obtain ⟨r₀, c, hr₀, hc⟩ := exists_coe_sub_mul_le h
     obtain ⟨r, hr, hline⟩ := exists_coe_sub_le (x := k) hr₀ hc (m := k + 1)
       (by push_cast; linarith) v
     have := coe_sub_le_realNewtonPolygon (a := a) (c := v + r * k) hr (fun n => by
@@ -404,7 +328,8 @@ theorem realNewtonPolygon_update_top (n : ℤ) (v x : ℝ) :
     · simp
     · simp [Function.update_of_ne hm]
 
-/-- The coefficient data `(0, s)`, `(1, 0)` of a linear factor `π - [b]` with `v(b) = s`. -/
+/-- A line `c - r n` with `c ≤ s` and `c - r ≤ 0` lies below the coefficient data `(0, s)`,
+`(1, 0)` of a linear factor `π - [b]` with `v(b) = s`. -/
 private theorem linear_data_le {s r c : ℝ} (h₀ : c ≤ s) (h₁ : c - r ≤ 0) (n : ℤ) :
     ((c - r * n : ℝ) : WithTop ℝ) ≤
       Function.update (Function.update (⊤ : ℤ → WithTop ℝ) 0 (s : WithTop ℝ)) 1 (0 : ℝ) n := by
