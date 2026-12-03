@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Basic.Real.Basic
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.PrimeToChar
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Card
 public import Mathlib.RingTheory.Polynomial.Radical
 
 import Mathlib.Algebra.Order.Ring.Pow

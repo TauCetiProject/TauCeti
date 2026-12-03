@@ -16,6 +16,7 @@ import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Card
 import Mathlib.SetTheory.Cardinal.NatCard
 -- Non-public: the density identity reverses its product and clears denominators.
 import Mathlib.Tactic.FieldSimp
+import TauCeti.Algebra.BigOperators.Field
 import TauCeti.Algebra.BigOperators.Finset.Range
 -- Non-public: the count along a local surjection is the unit count of the matrix rings.
 import TauCeti.LinearAlgebra.Matrix.IdealEntries
@@ -48,6 +49,9 @@ Dividing `Matrix.card_GL_field` by the `q^{n²}` matrices gives the proportion o
 matrices, `∏_{i=0}^{n-1} (q^n - q^i) / q^{n²} = ∏_{i=1}^n (1 - q^{-i})`, the q-Pochhammer product
 `(q⁻¹; q⁻¹)_n`; the identity behind this holds for any nonzero `q` in a field.
 
+Squaring the prime-to-characteristic part of the finite general linear group order and dividing
+by its order gives `q^n` times this density, a common normalization for squared character degrees.
+
 ## Along a local surjection
 
 A surjective ring homomorphism `f : R →+* S` that reflects units (`IsLocalHom f`), such as the
@@ -65,6 +69,8 @@ homomorphism whose kernel is the matrices with entries in `ker f`.
 * `TauCeti.natCard_GL_fin_two_of_card_eq_two`: `|GL₂(𝔽₂)| = 6`.
 * `TauCeti.prod_range_pow_sub_pow_div_pow`: `∏_{i=0}^{n-1} (q^n - q^i) / q^{n²} = (q⁻¹; q⁻¹)_n`
   in a field, the proportion of invertible matrices over `𝔽_q`.
+* `TauCeti.sq_prod_range_pow_sub_one_div_card_GL`: the squared prime-to-characteristic factor
+  divided by the group order is `q^n` times the invertible-matrix density.
 -/
 
 public section
@@ -143,6 +149,38 @@ theorem prod_range_pow_sub_pow_div_pow {q : F} (hq : q ≠ 0) (n : ℕ) :
     field_simp
   _ = qPochhammer q⁻¹ q⁻¹ n := by
     simpa [qPochhammer_self] using Finset.prod_range_add_sub_eq (fun j => 1 - q⁻¹ ^ j) 0 n
+
+/-- Squaring the prime-to-characteristic part of the order of `GLᵣ(𝔽_q)` and dividing by the
+full order gives `q^r` times the invertible-matrix density. -/
+theorem sq_prod_range_pow_sub_one_div_card_GL (R K : Type*) [Field R] [CharZero R]
+    [Field K] [Fintype K] (r : ℕ) :
+    let q : R := Fintype.card K
+    (∏ i ∈ Finset.range r, (q ^ (i + 1) - 1)) ^ 2 / (Nat.card (GL (Fin r) K) : R) =
+      q ^ r * qPochhammer q⁻¹ q⁻¹ r := by
+  dsimp only
+  set q : R := (Fintype.card K : R)
+  have hq : 1 < Fintype.card K := Fintype.one_lt_card
+  have hq₀ : q ≠ 0 := Nat.cast_ne_zero.mpr Fintype.card_ne_zero
+  have hcast (i : ℕ) : ((Fintype.card K ^ (i + 1) - 1 : ℕ) : R) = q ^ (i + 1) - 1 := by
+    rw [Nat.cast_sub (Nat.one_le_pow _ _ Fintype.card_pos), Nat.cast_pow, Nat.cast_one]
+  have hcard : (Nat.card (GL (Fin r) K) : R) =
+      q ^ r.choose 2 * ∏ i ∈ Finset.range r, (q ^ (i + 1) - 1) := by
+    rw [natCard_GL_fin, Nat.card_eq_fintype_card, Nat.cast_mul, Nat.cast_pow, Nat.cast_prod]
+    exact congrArg (q ^ r.choose 2 * ·) (Finset.prod_congr rfl fun i _ ↦ hcast i)
+  have hprod : (∏ i ∈ Finset.range r, (q ^ (i + 1) - 1)) =
+      q ^ (r.choose 2 + r) * qPochhammer q⁻¹ q⁻¹ r := by
+    have hsum : (∑ i ∈ Finset.range r, (i + 1)) = r.choose 2 + r := by
+      simp [Finset.sum_add_distrib, Finset.sum_range_id, Nat.choose_two_right]
+    rw [Finset.prod_pow_sub_one hq₀ (Finset.range r) (· + 1), hsum]
+    simp only [qPochhammer_self, inv_pow]
+  have hprod₀ : (∏ i ∈ Finset.range r, (q ^ (i + 1) - 1)) ≠ 0 := by
+    refine Finset.prod_ne_zero_iff.mpr fun i _ ↦ ?_
+    rw [← hcast]
+    exact Nat.cast_ne_zero.mpr (Nat.sub_pos_of_lt (one_lt_pow₀ hq (Nat.succ_ne_zero i))).ne'
+  rw [hcard]
+  field_simp [hq₀, hprod₀]
+  rw [hprod, pow_add]
+  ring_nf
 
 end TauCeti
 
