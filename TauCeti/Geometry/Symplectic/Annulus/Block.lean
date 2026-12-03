@@ -31,8 +31,8 @@ invariant under the diagonal integer translations when the `W_i` are invariant u
 `TauCeti.quotientCyclicBlock W` in the diagonal quotient `(ℤ/N → ℝ) ⧸ ℤ 1` is compact when moreover
 the displacements `X - x` are bounded on every `W_i` (`TauCeti.isCompact_quotientCyclicBlock`),
 although the block itself is not bounded: the first position lives on a circle and the others are
-bounded relative to it. The band over a compact strip of a
-continuous strip map commuting with `(x, y) ↦ (x + 1, y)` satisfies all three hypotheses
+bounded relative to it. The band over a compact strip of a strip map whose first component is
+continuous and commutes with `(x, y) ↦ (x + 1, y)` satisfies all three hypotheses
 (`TauCeti.isClosed_image_stripTwistCoord_preimage_snd`,
 `TauCeti.add_mem_image_stripTwistCoord_iff`,
 `TauCeti.exists_forall_mem_image_stripTwistCoord_abs_sub_le`), so the block of the bands of lifts
@@ -182,14 +182,15 @@ theorem isCompact_quotientCyclicBlock [NeZero N] (hWc : ∀ i, IsClosed (W i))
   rw [ZMod.natCast_zmod_val] at h
   exact h.trans (mul_le_mul_of_nonneg_right (by exact_mod_cast (ZMod.val_lt i).le) hD)
 
-/-- **The block of the bands of strip maps is compact.** Let `J` be compact and let every
-`F_i = (X_i, Y_i)` be continuous on the strip `ℝ × J` and commute there with the deck translation
-`(x, y) ↦ (x + 1, y)`, as the lifts of annulus maps do for `J = [0, 1]`. Then the block of the
-bands `{(x, X_i(x, y)) | y ∈ J}` is compact in the diagonal quotient. -/
+/-- **The block of the bands of strip maps is compact.** Let `J` be compact and let the first
+component `X_i` of every `F_i = (X_i, Y_i)` be continuous on the strip `ℝ × J` and commute there
+with the deck translation `(x, y) ↦ (x + 1, y)`, as it does for the lifts of annulus maps and
+`J = [0, 1]`. Then the block of the bands `{(x, X_i(x, y)) | y ∈ J}` is compact in the diagonal
+quotient. -/
 theorem isCompact_quotientCyclicBlock_image_stripTwistCoord [NeZero N]
     {F : ZMod N → ℝ × ℝ → ℝ × ℝ} {J : Set ℝ} (hJ : IsCompact J)
-    (hF : ∀ i, ContinuousOn (F i) (Prod.snd ⁻¹' J))
-    (hF1 : ∀ i, ∀ q ∈ Prod.snd ⁻¹' J, F i (q + (1, 0)) = F i q + (1, 0)) :
+    (hF : ∀ i, ContinuousOn (fun q ↦ (F i q).1) (Prod.snd ⁻¹' J))
+    (hF1 : ∀ i, ∀ q ∈ Prod.snd ⁻¹' J, (F i (q + (1, 0))).1 = (F i q).1 + 1) :
     IsCompact (quotientCyclicBlock fun i ↦ stripTwistCoord (F i) '' (Prod.snd ⁻¹' J)) :=
   isCompact_quotientCyclicBlock (fun i ↦ isClosed_image_stripTwistCoord_preimage_snd hJ (hF i))
     (fun i ↦ add_mem_image_stripTwistCoord_iff (hF1 i))

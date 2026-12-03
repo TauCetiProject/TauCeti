@@ -6,11 +6,16 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.Regularity.Hessian.ShiftedSolvability
+public import TauCeti.Analysis.Sobolev.Wkp.LinearIsometry
 import Mathlib.MeasureTheory.Function.LpSeminorm.Indicator
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
+import TauCeti.Analysis.Calculus.IteratedGradient.Trace
 import TauCeti.Analysis.Matrix.Contraction
+import TauCeti.Analysis.PDE.Ellipticity.OperatorNorm
 import TauCeti.Analysis.PDE.Regularity.Hessian.Freezing
+import TauCeti.Analysis.Sobolev.Wkp.Chain
 import TauCeti.Analysis.Sobolev.Wkp.Restriction
+import TauCeti.MeasureTheory.Function.BoundedMeanOscillation.ChangeOfVariables
 
 /-!
 # Interior `W^{2,q}` regularity for coefficients of vanishing mean oscillation
@@ -29,6 +34,15 @@ Hessian of `u` there
 exponents `p` and `q` are unrelated, so the statement improves integrability when `q > p`.
 Bounded measurable lower-order terms `⟪b, ∇u⟫ + c u` are covered by moving them into `f`, which
 keeps `f` in `L^q(Ω)` because `u` and `∇u` lie there.
+
+The same holds without coordinates, on any nonzero finite-dimensional real inner product space `F`,
+for a coefficient `A : F → (F →L[ℝ] F)` of vanishing mean oscillation with
+`λ ‖ξ‖² ≤ ⟪A(x) ξ, ξ⟫` and `‖A(x)‖ ≤ Λ`, and the equation `tr (A ∘ D²u) = f` (in the
+`TauCeti.PDE` namespace,
+`exists_wkp_value_ae_eq_of_traceCLM_comp_iteratedGradient_eq_of_memVMO_of_closure_subset`):
+in the coordinates `e` of an orthonormal basis, `A` becomes the matrix of `e ∘ A ∘ e⁻¹`, which keeps
+the ellipticity constants and the vanishing mean oscillation. This is the form used for domains in
+`ℝ × E`.
 
 This is the interior form of the counterpart of Gilbarg–Trudinger's Lemma 9.16 for coefficients of
 vanishing mean oscillation. For coefficients continuous on `Ω` the interior form is
@@ -150,6 +164,144 @@ theorem exists_wkp_value_ae_eq_of_sum_mul_inner_eq_of_memVMO_of_closure_subset (
     rw [h, indicator_of_mem (hUK hx), interior_subset (hone (subset_closure hx)), one_mul]
   exact ⟨Wkp.restrictL le_top 2 v₀, (Wkp.value_restrictL_ae le_top 2 v₀).trans hval,
     Wkp.iteratedGradient_restrictL_ae_eq_of_value_ae_eq le_top hU' 1 hval⟩
+
+/-! ### Coordinate-free form -/
+
+section TraceForm
+
+variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F]
+
+/-- The coefficient matrix of `e ∘ A ∘ e⁻¹`, in the coordinates of a linear isometry
+`e : F ≃ ℝⁿ`, is uniformly elliptic with the constants of `A`, and it has vanishing mean
+oscillation when `A` has. -/
+private theorem uniformlyEllipticOn_and_memVMO_comp_comp [FiniteDimensional ℝ F]
+    [MeasurableSpace F] [BorelSpace F] {ι : Type*} [Fintype ι] [Nonempty ι] [DecidableEq ι]
+    (e : F ≃ₗᵢ[ℝ] EuclideanSpace ℝ ι) {A : F → F →L[ℝ] F} (hvmo : MemVMO A volume)
+    {lam Lam : ℝ} (hlam : 0 < lam) (hell : ∀ x ξ, lam * ‖ξ‖ ^ 2 ≤ ⟪A x ξ, ξ⟫_ℝ)
+    (hbdd : ∀ x, ‖A x‖ ≤ Lam) :
+    UniformlyEllipticOn univ (fun y => (Matrix.toEuclideanCLM (𝕜 := ℝ)).symm
+      ((e : F →L[ℝ] EuclideanSpace ℝ ι) ∘L A (e.symm y) ∘L
+        (e.symm : EuclideanSpace ℝ ι →L[ℝ] F))) lam Lam ∧
+      MemVMO (fun y => (e : F →L[ℝ] EuclideanSpace ℝ ι) ∘L A (e.symm y) ∘L
+        (e.symm : EuclideanSpace ℝ ι →L[ℝ] F)) volume := by
+  refine ⟨?_, ?_⟩
+  · refine uniformlyEllipticOn_of_forall_toEuclideanCLM_mem hlam
+      (le_of_mem_ellipticCLMSet (comp_comp_mem_ellipticCLMSet e (hell 0) (hbdd 0))) fun y _ => ?_
+    rw [StarAlgEquiv.apply_symm_apply]
+    exact comp_comp_mem_ellipticCLMSet e (hell _) (hbdd _)
+  -- `A ∘ e⁻¹` has vanishing mean oscillation since `e⁻¹` is a measure-preserving isometry, and
+  -- conjugation by `e` is an isometry of the operator spaces.
+  have hconj : LipschitzWith 1 fun T : F →L[ℝ] F =>
+      (e : F →L[ℝ] EuclideanSpace ℝ ι) ∘L T ∘L (e.symm : EuclideanSpace ℝ ι →L[ℝ] F) :=
+    LipschitzWith.of_dist_le_mul fun T T' => by
+      rw [dist_eq_norm, dist_eq_norm, ← ContinuousLinearMap.comp_sub,
+        ← ContinuousLinearMap.sub_comp, ContinuousLinearMap.opNorm_linearIsometryEquiv_comp,
+        ContinuousLinearMap.opNorm_comp_linearIsometryEquiv, NNReal.coe_one, one_mul]
+  refine (hvmo.comp_of_map_le (Φ := e.symm) (L := 1) (K := 1) (D := 1)
+    e.symm.lipschitzWith one_ne_zero (by rw [e.symm.measurePreserving.map_eq, one_smul])
+    fun c s _ => ?_).comp_lipschitz hconj
+  rw [NNReal.coe_one, one_mul, ENNReal.coe_one, one_mul,
+    ← e.symm.measurePreserving.measure_preimage measurableSet_ball.nullMeasurableSet,
+    LinearIsometryEquiv.preimage_ball, LinearIsometryEquiv.symm_symm,
+    LinearIsometryEquiv.apply_symm_apply]
+
+/-- Transport back along a linear isometry `e : F ≃ F'`. If `U ⊆ Ω` and some
+`v' ∈ W^{2,q}(e(U))` has the value of `u ∘ e⁻¹` there, then some `v ∈ W^{2,q}(U)` has the value and
+the weak Hessian of `u` on `U`. -/
+private theorem exists_wkp_value_ae_eq_of_value_ae_eq_comp_symm [FiniteDimensional ℝ F]
+    [MeasurableSpace F] [BorelSpace F] {F' : Type*} [NormedAddCommGroup F'] [InnerProductSpace ℝ F']
+    [FiniteDimensional ℝ F'] [MeasurableSpace F'] [BorelSpace F'] (e : F ≃ₗᵢ[ℝ] F')
+    {Omega U : Opens F} (hU : U ≤ Omega) (u : Wkp (volume : Measure F) Omega p 2) {U' : Opens F'}
+    (hUU' : (U : Set F) = e ⁻¹' U') (v' : Wkp (volume : Measure F') U' q 2)
+    (hv' : (Wkp.value 2 v' : F' → ℝ) =ᵐ[volume.restrict (U' : Set F')]
+      fun y => Wkp.value 2 u (e.symm y)) :
+    ∃ v : Wkp (volume : Measure F) U q 2,
+      (Wkp.value 2 v : F → ℝ) =ᵐ[volume.restrict (U : Set F)] Wkp.value 2 u ∧
+        (Wkp.iteratedGradient 1 v : F → IteratedGradient F 1) =ᵐ[volume.restrict (U : Set F)]
+          Wkp.iteratedGradient 1 u := by
+  have heU : MeasurePreserving e (volume.restrict (U : Set F)) (volume.restrict (U' : Set F')) :=
+    hUU' ▸ e.measurePreserving.restrict_preimage U'.isOpen.measurableSet
+  have hval : (Wkp.value 2 (Wkp.compLinearIsometryEquiv e.measurePreserving hUU' 2 v') : F → ℝ)
+      =ᵐ[volume.restrict (U : Set F)] Wkp.value 2 u := by
+    filter_upwards [Wkp.value_compLinearIsometryEquiv_ae e.measurePreserving hUU' 2 v',
+      heU.quasiMeasurePreserving.ae hv'] with x h₁ h₂
+    rw [h₁, h₂, LinearIsometryEquiv.symm_apply_apply]
+  exact ⟨_, hval, (Wkp.iteratedGradient_ae_eq_of_value_ae_eq 1
+    (hval.trans (Wkp.value_restrictL_ae hU 2 u).symm)).trans
+      (Wkp.iteratedGradient_restrictL_ae hU 1 u)⟩
+
+/-- **Interior `W^{2,q}` regularity for coefficients of vanishing mean oscillation, in trace
+form.** Let `1 < p, q < ∞`, let `F` be a nonzero finite-dimensional real inner product space, and
+let the coefficient `A : F → (F →L[ℝ] F)` have vanishing mean oscillation, with
+`λ ‖ξ‖² ≤ ⟪A(x) ξ, ξ⟫` and `‖A(x)‖ ≤ Λ` for all `x` and `ξ`, `0 < λ`; `A(x)` need not be
+symmetric. Let `Ω ⊆ F` be open, and let `u ∈ W^{2,p}(Ω)` solve `tr (A ∘ D²u) = f` almost
+everywhere on `Ω`, where `f`, the value of `u` and its weak gradient lie in `L^q(Ω)`. Then on every
+open `U` whose closure is compact and contained in `Ω`, `u` lies in `W^{2,q}`: some
+`v ∈ W^{2,q}(U)` has the value and the weak Hessian of `u` there.
+
+This is `TauCeti.PDE.exists_wkp_value_ae_eq_of_sum_mul_inner_eq_of_memVMO_of_closure_subset` read in
+the coordinates of an orthonormal basis of `F`, in which `A` becomes the matrix of `e ∘ A ∘ e⁻¹`. -/
+theorem exists_wkp_value_ae_eq_of_traceCLM_comp_iteratedGradient_eq_of_memVMO_of_closure_subset
+    [FiniteDimensional ℝ F] [MeasurableSpace F] [BorelSpace F] [Nontrivial F] (hp : 1 < p)
+    (hp_top : p ≠ ⊤) (hq : 1 < q) (hq_top : q ≠ ⊤) {A : F → F →L[ℝ] F}
+    (hvmo : MemVMO A volume) {lam Lam : ℝ} (hlam : 0 < lam)
+    (hell : ∀ x ξ, lam * ‖ξ‖ ^ 2 ≤ ⟪A x ξ, ξ⟫_ℝ) (hbdd : ∀ x, ‖A x‖ ≤ Lam) {Omega : Opens F}
+    (u : Wkp (volume : Measure F) Omega p 2) {f : F → ℝ}
+    (hf : MemLp f q (volume.restrict (Omega : Set F)))
+    (huq : MemLp (Wkp.value 2 u) q (volume.restrict (Omega : Set F)))
+    (hgq : MemLp (Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u)) q
+      (volume.restrict (Omega : Set F)))
+    (heq : ∀ᵐ x ∂volume.restrict (Omega : Set F),
+      traceCLM ℝ F (A x ∘L Wkp.iteratedGradient 1 u x) = f x)
+    {U : Opens F} (hU : IsCompact (closure (U : Set F))) (hUΩ : closure (U : Set F) ⊆ Omega) :
+    ∃ v : Wkp (volume : Measure F) U q 2,
+      (Wkp.value 2 v : F → ℝ) =ᵐ[volume.restrict (U : Set F)] Wkp.value 2 u ∧
+        (Wkp.iteratedGradient 1 v : F → IteratedGradient F 1) =ᵐ[volume.restrict (U : Set F)]
+          Wkp.iteratedGradient 1 u := by
+  -- Transport `u`, `Ω` and `U` to `ℝ^{n+1}` along the coordinates `e` of an orthonormal basis.
+  obtain ⟨n, hn⟩ : ∃ n, Module.finrank ℝ F = n + 1 :=
+    Nat.exists_eq_succ_of_ne_zero Module.finrank_pos.ne'
+  set e : F ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin (n + 1)) :=
+    ((stdOrthonormalBasis ℝ F).reindex (finCongr hn)).repr
+  obtain ⟨hell', hvmo'⟩ := uniformlyEllipticOn_and_memVMO_comp_comp e hvmo hlam hell hbdd
+  let Ω' : Opens (EuclideanSpace ℝ (Fin (n + 1))) :=
+    ⟨e.symm ⁻¹' Omega, Omega.isOpen.preimage e.symm.continuous⟩
+  let U' : Opens (EuclideanSpace ℝ (Fin (n + 1))) :=
+    ⟨e.symm ⁻¹' U, U.isOpen.preimage e.symm.continuous⟩
+  have hΩ' : (Ω' : Set (EuclideanSpace ℝ (Fin (n + 1)))) = e.symm ⁻¹' Omega := rfl
+  have he : MeasurePreserving e.symm volume volume := e.symm.measurePreserving
+  have heΩ : MeasurePreserving e.symm (volume.restrict (Ω' : Set _))
+      (volume.restrict (Omega : Set F)) := he.restrict_preimage Omega.isOpen.measurableSet
+  have hclU : closure (U' : Set (EuclideanSpace ℝ (Fin (n + 1)))) = e.symm ⁻¹' closure U :=
+    (e.symm.toHomeomorph.preimage_closure _).symm
+  have hgrad := Wkp.iteratedGradient_compLinearIsometryEquiv_ae he hΩ' 0 (Wkp.lowerOrder 1 u)
+  rw [← Wkp.lowerOrder_compLinearIsometryEquiv] at hgrad
+  obtain ⟨v', hv', -⟩ := exists_wkp_value_ae_eq_of_sum_mul_inner_eq_of_memVMO_of_closure_subset
+    hp hp_top hq hq_top (by simpa only [StarAlgEquiv.apply_symm_apply] using hvmo') hell'
+    (Wkp.compLinearIsometryEquiv he hΩ' 2 u) (hf.comp_measurePreserving heΩ)
+    ((huq.comp_measurePreserving heΩ).ae_eq (Wkp.value_compLinearIsometryEquiv_ae he hΩ' 2 u).symm)
+    ((hgq.comp_measurePreserving heΩ).congr_norm (Lp.aestronglyMeasurable _) (by
+      filter_upwards [hgrad] with y hy
+      rw [hy, LinearIsometryEquiv.norm_map, Function.comp_apply]))
+    (by
+      -- In coordinates the equation reads `∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼu' = f ∘ e⁻¹`.
+      filter_upwards [Wkp.iteratedGradient_compLinearIsometryEquiv_ae he hΩ' 1 u,
+        heΩ.quasiMeasurePreserving.ae heq] with y hD hy
+      rw [hD, ← Matrix.contraction_apply,
+        LinearIsometryEquiv.contraction_iteratedGradientCongr_symm_one,
+        StarAlgEquiv.apply_symm_apply, LinearIsometryEquiv.symm_symm, Function.comp_apply, ← hy]
+      congr 2
+      ext ξ
+      simp)
+    (U := U') (by rw [hclU]; exact e.symm.toHomeomorph.isCompact_preimage.2 hU)
+    (by rw [hclU]; exact preimage_mono hUΩ)
+  -- Transport `v'` back to `U` along `e`.
+  have hU : U ≤ Omega := fun x hx => hUΩ (subset_closure hx)
+  exact exists_wkp_value_ae_eq_of_value_ae_eq_comp_symm e hU u (by ext x; simp [U']) v'
+    (hv'.trans (ae_restrict_of_ae_restrict_of_subset (fun y hy => hU hy)
+      (Wkp.value_compLinearIsometryEquiv_ae he hΩ' 2 u)))
+
+end TraceForm
 
 end PDE
 

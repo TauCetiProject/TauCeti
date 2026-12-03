@@ -111,7 +111,7 @@ private def hessianIsometryEquiv (α : ι → StrongDual ℝ 𝔱) (ξ : 𝔱)
       (weightedSumSquares ℝ (Sum.elim (fun i ↦ -α i ξ) fun i ↦ -α i ξ)) where
   __ := weightModelCoords
   map_app' v := by
-    simp only [LinearMap.toFun_eq_coe, LinearEquiv.coe_coe, weightedSumSquares_apply,
+    simp only [LinearMap.toFun_eq_coe, LinearEquiv.coe_toLinearMap, weightedSumSquares_apply,
       Fintype.sum_sum_type, Sum.elim_inl, Sum.elim_inr, weightModelCoords_apply_inl,
       weightModelCoords_apply_inr, smul_eq_mul,
       hessianQuadraticForm_weightMomentMap_apply, ← Finset.sum_add_distrib,

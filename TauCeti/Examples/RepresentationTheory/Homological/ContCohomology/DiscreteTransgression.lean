@@ -8,6 +8,8 @@ module
 public import TauCeti.Data.ZMod.TrivialAction
 public import TauCeti.Examples.GroupTheory.Complement.CyclicFour
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Transgression.Character
+public import TauCeti.RepresentationTheory.Homological.ContCohomology.FiniteCyclic
+public import TauCeti.RepresentationTheory.Homological.ContCohomology.Transgression.FactorSet
 
 /-!
 # Checks: extending characters through the transgression
@@ -20,7 +22,14 @@ a discrete group with trivial coefficients `μ = ℤ/2`.
   `N` is conjugation-invariant but does not extend to `G`, since every homomorphism `ℤ/4 → ℤ/2`
   kills `2` (`not_exists_extension_charTwoZModFour`). Its transgression is therefore nonzero
   (`discreteTransgression_classTwoZModFour_ne_zero`), and the transgression is injective on
-  `H¹(N, ℤ/2)^{G ⧸ N}` (`discreteTransgression_eq_zero_iff_zModFour`).
+  `H¹(N, ℤ/2)^{G ⧸ N}` (`discreteTransgression_eq_zero_iff_zModFour`). The transgression is the
+  class of the extension `0 → ℤ/2 → ℤ/4 → ℤ/2 → 0`: for every section `σ` of `ℤ/4 → ℤ/4 ⧸ 2ℤ/4`,
+  the class of the factor set of `σ` read in `ℤ/2` through the identification `2ℤ/4 ≅ ℤ/2`
+  (`discreteTransgression_classTwoZModFour_eq_factorSetCocycle`; after relabelling, the quotient
+  extension is `TauCeti.zmodFourExtension` by
+  `TauCeti.Examples.CyclicFour.quotientExtensionRelabelEquiv`). This class is
+  therefore nonzero (`factorSetCocycle_charTwoZModFour_ne_zero`), and it generates
+  `H²(ℤ/4 ⧸ 2ℤ/4, ℤ/2)`, which has two elements (`natCard_H2_quotient_twoSubgroup`).
 * `G = ℤ/2 × ℤ/2`, `N = ℤ/2 × 0`: `N` is a retract of `G`, the nonzero character of `N` extends by
   the first projection, and every transgression vanishes (`discreteTransgression_eq_zero_kleinFour`,
   `exists_ne_zero_discreteTransgression_eq_zero_kleinFour`). This distinguishes the split extension
@@ -110,6 +119,74 @@ theorem discreteTransgression_eq_zero_iff_zModFour
     (fun (n : twoSubgroup) (m : ZMod 2) ↦ smul_eq_self_zModFour n m)).injective
   simp only [ZeroMemClass.coe_zero, map_zero]
   exact congrArg Additive.ofMul hχ
+
+/-- The character `charTwoZModFour` is invariant under conjugation, `ℤ/4` being abelian. -/
+theorem charTwoZModFour_conjNormal (g : Multiplicative (ZMod 4)) (n : twoSubgroup) :
+    charTwoZModFour.toMonoidHom (MulAut.conjNormal g n) = charTwoZModFour.toMonoidHom n := by
+  congr 1
+  exact Subtype.ext (by simp [MulAut.conjNormal_apply, mul_inv_cancel_comm])
+
+/-- **The transgression of the nonzero character of `2ℤ/4` is the class of the extension**
+`0 → ℤ/2 → ℤ/4 → ℤ/2 → 0`: for every section `σ` of `ℤ/4 → ℤ/4 ⧸ 2ℤ/4`, it is the class of the
+factor set `(a, b) ↦ σ a * σ b * (σ (a * b))⁻¹` of `σ`, read in `ℤ/2` through `charTwoZModFour`.
+With coefficients `ℤ/2` the sign of `discreteTransgression_eq_neg_factorSetCocycle` disappears. -/
+theorem discreteTransgression_classTwoZModFour_eq_factorSetCocycle
+    (σ : twoSubgroup.quotientExtension.Section) :
+    discreteTransgression (Multiplicative (ZMod 4)) (ZMod 2) twoSubgroup classTwoZModFour =
+      (factorSetCocycle smul_eq_self_zModFour σ charTwoZModFour.toMonoidHom
+        charTwoZModFour_conjNormal : H2 _ _) := by
+  rw [discreteTransgression_eq_neg_factorSetCocycle smul_eq_self_zModFour σ,
+    ← QuotientAddGroup.mk_neg]
+  congr 1
+  refine Subtype.ext (funext fun p => Subtype.ext ?_)
+  simp only [AddSubgroup.coe_neg, Pi.neg_apply, coe_factorSetCocycle_apply]
+  simp [classTwoZModFour, ZMod.neg_eq_self_mod_two]
+
+/-- **The class of the extension `0 → ℤ/2 → ℤ/4 → ℤ/2 → 0` is nonzero**: the class of the factor
+set of any section, read in `ℤ/2`, is the transgression of the nonzero character of `2ℤ/4`. -/
+theorem factorSetCocycle_charTwoZModFour_ne_zero (σ : twoSubgroup.quotientExtension.Section) :
+    (factorSetCocycle smul_eq_self_zModFour σ charTwoZModFour.toMonoidHom
+      charTwoZModFour_conjNormal : H2 (Multiplicative (ZMod 4) ⧸ twoSubgroup)
+        (FixedPoints.addSubgroup twoSubgroup (ZMod 2))) ≠ 0 := by
+  rw [← discreteTransgression_classTwoZModFour_eq_factorSetCocycle]
+  exact discreteTransgression_classTwoZModFour_ne_zero
+
+/-- **`H²(ℤ/4 ⧸ 2ℤ/4, ℤ/2)` has two elements**, so the class of the extension is its generator. The
+cyclic computation `explicitH2CyclicEquiv` identifies it with `H⁰ / N(H⁰)`; the action is trivial
+and the norm is multiplication by `2`, which is zero. -/
+theorem natCard_H2_quotient_twoSubgroup :
+    Nat.card (H2 (Multiplicative (ZMod 4) ⧸ twoSubgroup)
+      (FixedPoints.addSubgroup twoSubgroup (ZMod 2))) = 2 := by
+  classical
+  let Q := Multiplicative (ZMod 4) ⧸ twoSubgroup
+  have : DiscreteTopology Q := QuotientGroup.discreteTopology (isOpen_discrete _)
+  let _ : Fintype Q := Fintype.ofFinite Q
+  have hQ : Nat.card Q = 2 := index_twoSubgroup
+  have hg : ∀ x : Q, x ∈ Subgroup.zpowers ((ofAdd 1 : Multiplicative (ZMod 4)) : Q) := by
+    intro x
+    induction x using QuotientGroup.induction_on with
+    | H g =>
+      refine ⟨((Multiplicative.toAdd g).val : ℤ), ?_⟩
+      simp [← QuotientGroup.mk_zpow, ← ofAdd_zsmul]
+  have htriv : ∀ (q : Q) (m : FixedPoints.addSubgroup twoSubgroup (ZMod 2)), q • m = m :=
+    quotient_smul_fixedPoints_addSubgroup_eq_of_smul_eq smul_eq_self_zModFour
+  have hnorm : (groupNorm Q (FixedPoints.addSubgroup twoSubgroup (ZMod 2))).range = ⊥ := by
+    refine (AddSubgroup.eq_bot_iff_forall _).2 fun m ⟨m', hm'⟩ => ?_
+    rw [← hm', groupNorm_apply]
+    simp only [htriv, Finset.sum_const, Finset.card_univ, ← Nat.card_eq_fintype_card, hQ]
+    refine Subtype.ext ?_
+    simp only [AddSubgroup.coe_nsmul, ZeroMemClass.coe_zero]
+    generalize (m' : ZMod 2) = a
+    revert a
+    decide
+  rw [Nat.card_congr (explicitH2CyclicEquiv Q _ _ hg).toEquiv, hnorm,
+    AddSubgroup.bot_addSubgroupOf, Nat.card_congr QuotientAddGroup.quotientBot.toEquiv]
+  have htop : H0 Q (FixedPoints.addSubgroup twoSubgroup (ZMod 2)) = ⊤ :=
+    (AddSubgroup.eq_top_iff' _).2 fun m q => htriv q m
+  have htop' : FixedPoints.addSubgroup twoSubgroup (ZMod 2) = ⊤ :=
+    (AddSubgroup.eq_top_iff' _).2 fun m n => smul_eq_self_zModFour n m
+  rw [htop, Nat.card_congr AddSubgroup.topEquiv.toEquiv, htop',
+    Nat.card_congr AddSubgroup.topEquiv.toEquiv, Nat.card_zmod]
 
 /-! ### `ℤ/2 × ℤ/2 ⊃ ℤ/2 × 0` -/
 

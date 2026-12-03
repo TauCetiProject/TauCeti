@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.BilinearForm.IsometryEquiv
 public import Mathlib.LinearAlgebra.BilinearForm.Orthogonal
+public import Mathlib.LinearAlgebra.LinearPMap
 import TauCeti.LinearAlgebra.LinearPMap.Basic
 
 /-!
@@ -102,7 +103,7 @@ private lemma IsRefl.exists_extension_pair [FiniteDimensional K V] (hn₁ : B₁
     rintro ⟨s', rfl⟩
     exact hvs₀ (by simpa [hs₀T] using (hv' s₀).symm)
   · -- Shift a solution by a vector `u` of the orthogonal complement of `T` outside `T`.
-    obtain ⟨u, hu, huT⟩ := IsConcreteLE.not_le_iff_exists.1 hT
+    obtain ⟨u, hu, huT⟩ := not_le_iff_exists_mem_notMem.1 hT
     obtain ⟨v', hv'⟩ := hpair v₂
     by_cases hv'T : v' ∈ T
     · have huT' (s : g.domain) : B₂ (g s) u = 0 := by

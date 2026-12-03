@@ -223,8 +223,8 @@ noncomputable local instance candidateGenusFieldAdjoinAlgebra {d : ℤ} (hd : Sq
 private noncomputable def candidateGenusFieldEquivAdjoinRelative {d : ℤ} (hd : Squarefree d) :
     candidateGenusField hd ≃ₐ[ℚ]
       @adjoin ℚ _ ℂ _ _ (Set.range (genusFieldRoot hd)) :=
-  AlgEquiv.ofRingEquiv
-    (f := (candidateGenusFieldEquivAdjoin hd).toRingEquiv) fun q ↦ by
+  AlgEquiv.ofCommutes
+    (e := (candidateGenusFieldEquivAdjoin hd).toRingEquiv) fun q ↦ by
     apply Subtype.ext
     exact congrArg Subtype.val ((candidateGenusFieldEquivAdjoin hd).commutes q)
 

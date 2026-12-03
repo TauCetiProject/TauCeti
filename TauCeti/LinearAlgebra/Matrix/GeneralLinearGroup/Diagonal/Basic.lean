@@ -38,9 +38,11 @@ of `GL n k`, for which three descriptions are given. As the range of an injectiv
 it is isomorphic to the coordinatewise units `Fin n → kˣ` (`TauCeti.diagonalTorusEquiv`), whence
 its order `(q - 1)ⁿ` over a division semiring with `q` elements
 (`TauCeti.natCard_diagonalTorus`). An invertible matrix lies in it exactly when it is diagonal
-(`TauCeti.mem_diagonalTorus_iff`). And over a commutative semiring with cancellation by nonzero
-elements and at least two units it is its own centralizer (`TauCeti.centralizer_diagonalTorus`),
-hence a maximal abelian subgroup of `GL n k`.
+(`TauCeti.mem_diagonalTorus_iff`). Over a commutative semiring with cancellation by nonzero
+scalars, a diagonal element with pairwise distinct entries has this torus as its centralizer
+(`TauCeti.centralizer_diagGL_of_injective`). And when there are at least two units, the torus is
+its own centralizer (`TauCeti.centralizer_diagonalTorus`), hence a maximal abelian subgroup of
+`GL n k`.
 
 The hypothesis that `kˣ` is nontrivial cannot be dropped: over a semiring with a single unit,
 such as `𝔽₂`, the torus is trivial (`TauCeti.diagonalTorus_eq_bot`) while its centralizer is the
@@ -75,6 +77,8 @@ element (`TauCeti.diagGL_const`).
   with `q` elements.
 * `TauCeti.neg_one_mem_diagonalTorus` and `TauCeti.map_det_diagonalTorus`: the torus contains `-1`,
   and the determinant maps it onto `kˣ` when `n ≥ 1`.
+* `TauCeti.centralizer_diagGL_of_injective`: a diagonal element with pairwise distinct entries
+  has the diagonal torus as its centralizer.
 * `TauCeti.centralizer_diagonalTorus`: the diagonal torus is its own centralizer.
 * `TauCeti.mem_centralizer_range_iff_apply_eq_zero_of_coe_eq_diagGL` and
   `TauCeti.mem_centralizer_range_iff_isDiag_of_coe_eq_diagGL`: inside any subgroup, an element
@@ -300,6 +304,14 @@ theorem diagGL_mul_mul_inv_apply_self (t : ι → kˣ) (g : GL ι k) (i : ι) :
       ((g : GL ι k) : Matrix ι ι k) i i := by
   rw [diagGL_mul_mul_inv_apply, mul_right_comm, Units.mul_inv, one_mul]
 
+/-- Over a commutative semiring, inverse conjugation by a diagonal matrix leaves diagonal entries
+unchanged. -/
+@[simp]
+theorem diagGL_inv_mul_mul_apply_self (t : ι → kˣ) (g : GL ι k) (i : ι) :
+    (((diagGL t)⁻¹ * g * diagGL t : GL ι k) : Matrix ι ι k) i i =
+      ((g : GL ι k) : Matrix ι ι k) i i := by
+  rw [diagGL_inv_mul_mul_apply, mul_right_comm, Units.inv_mul, one_mul]
+
 /-- The diagonal torus is commutative. -/
 instance instIsMulCommutativeDiagonalTorus : IsMulCommutative (diagonalTorus k n) :=
   Subgroup.range_isMulCommutative _
@@ -322,6 +334,28 @@ theorem centralizer_scalar (u : kˣ) :
   Subgroup.centralizer_eq_top_iff_subset.mpr (Set.singleton_subset_iff.mpr (scalar_mem_center u))
 
 end Scalar
+
+section CentralizerDiagGL
+
+variable [IsLeftCancelMulZero k]
+
+/-- Over a commutative semiring with left cancellation by nonzero scalars, the centralizer of
+`diagGL t` with pairwise distinct diagonal entries is the `diagonalTorus k n`. -/
+theorem centralizer_diagGL_of_injective {n : ℕ} {t : Fin n → kˣ}
+    (ht : Function.Injective t) : Subgroup.centralizer {diagGL t} = diagonalTorus k n := by
+  have htVal : Function.Injective fun i => (t i : k) := Units.val_injective.comp ht
+  have htTorus : diagGL t ∈ diagonalTorus k n :=
+    mem_diagonalTorus_iff_exists_diagGL.mpr ⟨t, rfl⟩
+  refine le_antisymm (fun g hg => mem_diagonalTorus_iff.mpr ?_) ?_
+  · have hcomm : Commute (diagGL t : Matrix (Fin n) (Fin n) k)
+        (g : Matrix (Fin n) (Fin n) k) :=
+      mem_centralizer_singleton_iff_commute_val.mp hg
+    rw [diagGL_coe] at hcomm
+    exact isDiag_of_commute_diagonal htVal hcomm
+  · exact (Subgroup.le_centralizer (diagonalTorus k n)).trans
+      (Subgroup.centralizer_le (Set.singleton_subset_iff.mpr htTorus))
+
+end CentralizerDiagGL
 
 section IsLeftCancelMulZero
 

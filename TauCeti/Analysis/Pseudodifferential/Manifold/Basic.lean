@@ -38,7 +38,9 @@ The charts range over the whole maximal atlas, which also contains the charts wh
 disjoint union of two small coordinate balls mapped to disjoint balls of `ℝⁿ`; on such a chart,
 cutoffs with disjoint supports in the two balls see the part of `P` between two distant points.
 So the condition also controls `P` off the diagonal, which is why it is imposed in every chart
-and not only in the charts of a fixed atlas.
+and not only in the charts of a fixed atlas. Once the part of `P` off the diagonal is known to have
+order `-∞`, the charts of one covering atlas suffice
+(`TauCeti.mem_classicalPseudodifferentialOperators_iff_atlas`).
 
 The chart compressions only apply `P` to compactly supported functions. The operators here are
 defined on all smooth functions, so the class also asks `P` to be properly supported: for every
