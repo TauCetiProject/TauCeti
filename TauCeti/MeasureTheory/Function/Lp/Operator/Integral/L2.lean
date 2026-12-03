@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import TauCeti.Analysis.InnerProductSpace.L2.Product
+public import TauCeti.MeasureTheory.Function.Lp.CountBasis
 public import TauCeti.MeasureTheory.Function.Lp.Operator.Integral.Basic
 import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreserving.Equiv
 import TauCeti.MeasureTheory.Function.Lp.Duality
@@ -43,6 +44,11 @@ The Hilbert–Schmidt norm of `T_K` is computed in
 * `TauCeti.integralOperatorL2_eq_iff`: `T_K f` is the unique `L²` class agreeing almost everywhere
   with `x ↦ ∫ y, K (x, y) * f y ∂ν`.
 * `TauCeti.inner_integralOperatorL2`: `⟪h, T_K f⟫ = ⟪h ⊗ star f, K⟫`.
+* `TauCeti.inner_indicatorConstLp_integralOperatorL2`: for measurable sets `s`, `t` of finite
+  measure, `⟪1_s, T_K 1_t⟫ = ∫_{s × t} K`.
+* `TauCeti.inner_countHilbertBasis_integralOperatorL2`: for counting measures, the matrix
+  coefficients of `T_K` in the point-mass bases are the values of the kernel,
+  `⟪δ_i, T_K δ_j⟫ = K (i, j)`.
 * `TauCeti.integralOperatorL2_prodMul_star`: the kernel `w ⊗ star u` gives the rank-one operator
   `InnerProductSpace.rankOne 𝕜 w u = ⟪u, ·⟫ • w`.
 * `TauCeti.adjointKernel`, `TauCeti.adjoint_integralOperatorL2`: the conjugate transpose kernel
@@ -210,6 +216,31 @@ theorem inner_integralOperatorL2 [SFinite μ] (K : Lp 𝕜 2 (μ.prod ν)) (h : 
         simp only [Function.comp_apply, Pi.star_apply, RCLike.star_def] at hs
         simp only [hp, hs, RCLike.inner_apply, map_mul, RCLike.conj_conj]
         ring
+
+/-- **Coefficients between indicators.** For `K ∈ L²(μ ⊗ ν)` and measurable sets `s`, `t` of
+finite measure, `⟪1_s, T_K 1_t⟫ = ∫_{s × t} K`. -/
+theorem inner_indicatorConstLp_integralOperatorL2 [SFinite μ] (K : Lp 𝕜 2 (μ.prod ν))
+    {s : Set α} {t : Set β} (hs : MeasurableSet s) (hμs : μ s ≠ ∞) (ht : MeasurableSet t)
+    (hνt : ν t ≠ ∞) :
+    ⟪indicatorConstLp 2 hs hμs (1 : 𝕜),
+        integralOperatorL2 μ ν K (indicatorConstLp 2 ht hνt (1 : 𝕜))⟫_𝕜 =
+      ∫ z in s ×ˢ t, K z ∂μ.prod ν := by
+  rw [inner_integralOperatorL2, star_indicatorConstLp, star_one, prodMul_indicatorConstLp,
+    mul_one, L2.inner_indicatorConstLp_one]
+
+/-- **Matrix coefficients for counting measures.** For a kernel `K` in `L²` of the product of
+counting measures, `⟪δ_i, T_K δ_j⟫ = K (i, j)`, where `δ_i` is the point mass of
+`MeasureTheory.L2.countHilbertBasis`. -/
+theorem inner_countHilbertBasis_integralOperatorL2 {ι κ : Type*} [MeasurableSpace ι]
+    [MeasurableSingletonClass ι] [Countable ι] [MeasurableSpace κ] [MeasurableSingletonClass κ]
+    [Countable κ]
+    (K : Lp 𝕜 2 ((Measure.count : Measure ι).prod (Measure.count : Measure κ))) (i : ι) (j : κ) :
+    ⟪L2.countHilbertBasis 𝕜 ι i,
+        integralOperatorL2 Measure.count Measure.count K (L2.countHilbertBasis 𝕜 κ j)⟫_𝕜 =
+      K (i, j) := by
+  rw [L2.countHilbertBasis_apply, L2.countHilbertBasis_apply,
+    inner_indicatorConstLp_integralOperatorL2, Set.singleton_prod_singleton, integral_singleton,
+    Measure.count_prod_count_real_singleton, one_smul]
 
 /-- **Rank-one kernels.** The kernel `(x, y) ↦ w x * conj (u y)` gives the rank-one operator
 `rankOne 𝕜 w u = ⟪u, ·⟫ • w`. -/

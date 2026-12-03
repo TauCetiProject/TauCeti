@@ -24,6 +24,8 @@ In a seminormed group, `Metric.infDist x s` is the infimum of the norms `‖x - 
 of a nonempty set passes to `r ≤ C * infDist x s` (`Metric.le_mul_infDist`); this is how
 quasi-optimality estimates against every element of a subspace become estimates against the
 distance to it.
+The distance from the center to a nonempty sphere is its radius
+(`Metric.infDist_center_sphere`).
 
 Hausdorff convergence to zero passes along chains of sets: if `A i` approaches `B i` and `B i`
 approaches `Z` in the Hausdorff extended distance, then `A i` approaches `Z`
@@ -68,6 +70,15 @@ open Filter Set Topology
 open scoped ENNReal NNReal
 
 namespace Metric
+
+/-- The distance from the center to a nonempty sphere is its radius. -/
+@[simp]
+theorem infDist_center_sphere {X : Type*} [PseudoMetricSpace X] {c : X} {r : ℝ}
+    (h : (sphere c r).Nonempty) : infDist c (sphere c r) = r := by
+  refine le_antisymm ?_
+    ((le_infDist h).mpr fun _ hz ↦ (mem_sphere'.mp hz).ge)
+  obtain ⟨y, hy⟩ := h
+  exact (infDist_le_dist_of_mem hy).trans_eq (mem_sphere'.mp hy)
 
 /-- For a nonempty set in a pseudometric space, the extended distance to it equals a nonnegative
 real number exactly when the real distance does. -/

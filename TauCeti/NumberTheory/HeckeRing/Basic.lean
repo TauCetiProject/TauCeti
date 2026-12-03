@@ -11,6 +11,7 @@ public import Mathlib.NumberTheory.HeckeRing.Defs
 public import Mathlib.GroupTheory.Index
 public import TauCeti.Algebra.Group.Subgroup.Map
 import Mathlib.Tactic.Group
+import TauCeti.GroupTheory.Coset.RightCosetFamily
 
 /-!
 # Hecke rings: the double coset API
@@ -199,6 +200,15 @@ lemma mem_toSet_iff {D : HeckeCoset Δ H₁ H₂} {g : Δ} : (g : G) ∈ D.toSet
   · rintro rfl
     rw [toSet_mk]
     exact mem_doubleCoset_self H₁ H₂ _
+
+/-- The chosen representative of a double coset `D` lies in the double coset of `g : Δ` exactly
+when `D` is the double coset of `g`.
+
+This is `mem_toSet_iff` read at the representative of `D` instead of at `g`. -/
+-- Not `@[simp]`, for the same reason as `mem_toSet_iff`.
+lemma rep_mem_doubleCoset_iff (D : HeckeCoset Δ H₁ H₂) (g : Δ) :
+    (D.rep : G) ∈ doubleCoset (g : G) H₁ H₂ ↔ mk H₁ H₂ g = D := by
+  rw [← toSet_mk, mem_toSet_iff, mk_rep, eq_comm]
 
 /-- A double coset is determined by its underlying set.
 
@@ -844,29 +854,10 @@ theorem exists_bijective_rightCosetRep_smul_eq {Γ₁ Γ₂ : Subgroup G} (D : H
     ∃ φ : ι → DecompQuotient Γ₂ Γ₁ (D.out : G)⁻¹, Function.Bijective φ ∧
       ∀ i, MulOpposite.op (a i) • (Γ₁ : Set G) =
         MulOpposite.op (rightCosetRep D (φ i)) • (Γ₁ : Set G) := by
-  classical
-  -- Mathlib's own lemma; stated for a submonoid, so `Γ₁` is passed through `toSubmonoid`.
-  have hself : ∀ x : G, x ∈ MulOpposite.op x • (Γ₁ : Set G) := fun x ↦
-    mem_own_rightCoset Γ₁.toSubmonoid x
-  -- Each family's cosets occur in the other: every `aᵢ` lies in the double coset, and every
-  -- chosen representative lies in some `Γ₁ aᵢ`, two right cosets that meet being equal.
-  choose φ hφ using fun i ↦ exists_rightCosetRep_smul_eq D
-    (hcover ▸ Set.mem_iUnion_of_mem i (hself (a i)))
-  have key' : ∀ v, ∃ i, MulOpposite.op (rightCosetRep D v) • (Γ₁ : Set G) =
-      MulOpposite.op (a i) • (Γ₁ : Set G) := by
-    intro v
-    have hmem := rightCosetRep_mem_doubleCoset D v
-    rw [hcover] at hmem
-    obtain ⟨i, hi⟩ := Set.mem_iUnion.mp hmem
-    exact ⟨i, (rightCoset_eq_iff Γ₁).mpr (by simpa using inv_mem ((mem_rightCoset_iff _).mp hi))⟩
-  -- Indices with the same image under `φ` name the same coset of the family `(aᵢ)`, which `hinj`
-  -- then identifies; stated separately so that `hinj` is applied to this equality itself.
-  have hcoset : ∀ i j, φ i = φ j → MulOpposite.op (a i) • (Γ₁ : Set G) =
-      MulOpposite.op (a j) • (Γ₁ : Set G) := fun i j hij ↦ by
-    rw [hφ i, hφ j, hij]
-  refine ⟨φ, ⟨fun i j hij ↦ hinj (hcoset i j hij), fun v ↦ ?_⟩, hφ⟩
-  obtain ⟨i, hi⟩ := key' v
-  exact ⟨i, (op_rightCosetRep_smul_injective D (hi.trans (hφ i))).symm⟩
+  obtain ⟨e, he⟩ := Subgroup.exists_equiv_rightCoset_eq_of_iUnion_eq
+    (hcover.symm.trans (doubleCoset_eq_iUnion_rightCosetRep D)) hinj
+    (op_rightCosetRep_smul_injective D)
+  exact ⟨e, e.bijective, fun i ↦ (he i).symm⟩
 
 /-- **Each fibre of the naming map has `m` elements.** Let `g` name, for each index `i`, the
 right coset that `aᵢ` lies in — `Γ₁ aᵢ = Γ₁ (rightCosetRep D (g i))` — and let every right coset
