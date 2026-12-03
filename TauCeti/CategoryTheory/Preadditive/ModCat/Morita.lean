@@ -156,8 +156,8 @@ variable {C : Type u₁} [Category.{v₁} C] [Preadditive C] {D : Type u₂} [Ca
 
 /-- An equivalence between the finitely generated projectives of two preadditive categories
 induces an equivalence of their module categories, in every module universe: both module
-categories are equivalent to modules over the finitely generated projectives. The functor
-`e.functor` is additive by `CategoryTheory.Functor.additive_of_isRightAdjoint`. -/
+categories are equivalent to modules over the finitely generated projectives. -/
+-- The functor `e.functor` is additive by `CategoryTheory.Functor.additive_of_isRightAdjoint`.
 noncomputable def modCatOfProj (e : (proj C).FullSubcategory ≌ (proj D).FullSubcategory) :
     TauCeti.ModCat.{w} C ≌ TauCeti.ModCat.{w} D :=
   (modCatProjEquiv.{w} C).symm.trans (e.restrictModCat.symm.trans (modCatProjEquiv.{w} D))
