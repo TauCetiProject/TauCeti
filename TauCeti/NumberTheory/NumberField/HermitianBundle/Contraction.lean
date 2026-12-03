@@ -66,7 +66,7 @@ theorem comap_trivial_contraction [Module.Invertible (𝓞 K) E] :
       (IsLocalizedModule.isBaseChange (𝓞 K)⁰ K (Algebra.linearMap (𝓞 K) K))
   refine ext_of_norm_eq hι (x₀ := f ⊗ₜ s) ?_ fun σ ↦ ?_
   · simpa [hψ] using hfs
-  · rw [norm_comap, LinearMap.baseChange_tmul, LinearEquiv.coe_coe, hψ, norm_trivial_tmul,
+  · rw [norm_comap, LinearMap.baseChange_tmul, LinearEquiv.coe_toLinearMap, hψ, norm_trivial_tmul,
       norm_tmul_tmul, h.norm_dual_one_tmul_mul_norm σ
         (Module.Invertible.finrank_eq_one K (K ⊗[𝓞 K] E))]
 
@@ -76,7 +76,7 @@ def isometryEquivDualTmul [Module.Invertible (𝓞 K) E] :
     IsometryEquiv (h.dual.tmul h) (trivial K) where
   toLinearEquiv := Module.Invertible.linearEquiv (𝓞 K) E
   form_tmul σ x y := by
-    rw [← h.comap_trivial_contraction, comap_form_tmul, LinearEquiv.coe_coe]
+    rw [← h.comap_trivial_contraction, comap_form_tmul, LinearEquiv.coe_toLinearMap]
 
 @[simp]
 theorem isometryEquivDualTmul_apply [Module.Invertible (𝓞 K) E] (f : Module.Dual (𝓞 K) E)

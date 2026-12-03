@@ -8,7 +8,7 @@ module
 public import Mathlib.RingTheory.Localization.Away.Basic
 public import TauCeti.Algebra.Colimit.Ring.Iterate
 public import TauCeti.RingTheory.WittVector.Frobenius.Basic
-public import TauCeti.RingTheory.WittVector.Ideal
+public import TauCeti.RingTheory.WittVector.Ideal.Basic
 public import TauCeti.RingTheory.WittVector.MapEquiv
 
 /-!

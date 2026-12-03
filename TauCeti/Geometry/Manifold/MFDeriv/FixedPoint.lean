@@ -265,7 +265,8 @@ theorem _root_.Diffeomorph.isNondegenerateFixedPt_iff_of_semiconj {F H' N : Type
     rw [IsFixedPt, IsFixedPt, ← h x]
     exact Φ.injective.eq_iff
   have hdiff : MDifferentiableAt J J g (Φ x) ↔ MDifferentiableAt I I f x := by
-    rw [← Φ.mdifferentiableAt_comp_diffeomorph_iff hn, ← hcomp, Φ.mdifferentiableAt_comp_iff hn]
+    rw [← Φ.mdifferentiableAt_comp_diffeomorph_iff hn, ← hcomp,
+      Φ.mdifferentiableAt_diffeomorph_comp_iff hn]
   have hl (w : E) : (mfderiv J I Φ.symm (Φ x) (mfderiv I J Φ x w) : E) = w :=
     Φ.mfderiv_symm_apply_mfderiv_apply hn x w
   have hr (v : F) : (mfderiv I J Φ x (mfderiv J I Φ.symm (Φ x) v) : F) = v :=
@@ -937,7 +938,8 @@ theorem _root_.Diffeomorph.fixedPointDet_eq_of_semiconj {F H' N : Type*}
       (Φ.mfderiv_apply_mfderiv_of_comp_eventuallyEq hn (.of_forall h) w).trans
         (congrArg (fun L : E →L[𝕜] F ↦ L (A w)) hΦ)
     simp only [LinearMap.sub_apply, LinearMap.id_apply, LinearMap.comp_apply,
-      LinearEquiv.coe_coe, LinearEquiv.symm_apply_apply, map_sub, ContinuousLinearMap.coe_coe]
+      LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply, map_sub,
+          ContinuousLinearMap.coe_coe]
     simp only [he]
     exact congrArg (T w - ·) hw
   rw [hB, hconj, LinearMap.det_conj, hA]

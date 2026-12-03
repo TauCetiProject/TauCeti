@@ -42,7 +42,11 @@ section:
 These are the data of Sternberg's minimal coupling construction on `TM^σ`: in a local frame of
 `TM^σ` in which `Ω` has constant coefficients, the product rule says that the connection one-forms
 of `∇` take values in the symplectic Lie algebra of `Ω`, which is the hypothesis under which the
-minimal coupling form `TauCeti.minimalCouplingForm` of a connection is computed.
+minimal coupling form `TauCeti.minimalCouplingForm` of a connection is computed. Such frames exist
+near every point
+(`TauCeti.SmoothEmbedding.exists_contMDiffOn_symplecticNormalSpaceFlat_symm_apply_eq`): the
+preferred trivialization of `TM^σ`, corrected by a smooth family of operators on `ℝʳ`, an instance
+of `Bundle.Trivialization.exists_contMDiffOn_bilinear_symm_apply_eq`.
 
 Both structures are constructed on `TM^σ` itself, inside the ambient tangent bundle. The complex
 structure is the counterpart, on this complement of the tangent spaces, of the compatible complex

@@ -42,12 +42,14 @@ to be a ring.
 * `TauCeti.Determinant A R d`: `d`-dimensional `A`-valued determinants on `R`, with their value
   `D x` (the ground map of the law), multiplicative and homogeneous of degree `d`.
 * `TauCeti.Determinant.toMonoidHom`, `TauCeti.Determinant.isUnit_apply`: a determinant is a
-  monoid map `R →* A`, so it sends units to units.
+  monoid map `R →* A`, so it sends units to units. `TauCeti.Determinant.toFunMonoidHom`
+  gives the monoid map after scalar extension.
 * `TauCeti.Determinant.toFun_eq_one_of_dim_zero`, `TauCeti.Determinant.apply_eq_one_of_dim_zero`:
   a determinant of dimension zero is constantly `1`, and there is exactly one.
 * `TauCeti.Determinant.charCoeff`: the characteristic coefficients `Λᵢ`, with
   `TauCeti.Determinant.toFun_tmul_add_tmul_one` and `TauCeti.Determinant.map_smul_add_algebraMap`
-  computing `D(s x + t)` from them.
+  computing `D(s x + t)` from them, and `TauCeti.Determinant.rid_toFun_tmul_add_one`
+  giving the scalar-valued expansion of `D(t ⊗ₜ x + 1)`.
 * `TauCeti.Determinant.trace`: the trace `Λ₁` as an `A`-linear map, with `D.trace 1 = d`.
 * `TauCeti.Determinant.charCoeff_smul`, `TauCeti.Determinant.coeff_charpoly_smul`: the
   characteristic coefficients are homogeneous, `Λᵢ(a x) = aⁱ Λᵢ(x)`.
@@ -180,6 +182,19 @@ def toMonoidHom : R →* A where
 theorem coe_toMonoidHom : ⇑D.toMonoidHom = D :=
   (rfl)
 
+/-- The determinant evaluated over a commutative `A`-algebra `S`, as a monoid homomorphism
+with values in `S ⊗[A] A`. -/
+def toFunMonoidHom (S : Type*) [CommSemiring S] [Algebra A S] : S ⊗[A] R →* S ⊗[A] A where
+  toFun := D.toLaw.toFun S
+  map_one' := D.isMultiplicative.toFun_one S
+  map_mul' := D.isMultiplicative.toFun_mul
+
+/-- The function underlying `toFunMonoidHom` is the scalar-extended determinant law. -/
+@[simp]
+theorem coe_toFunMonoidHom (S : Type*) [CommSemiring S] [Algebra A S] :
+    ⇑(D.toFunMonoidHom S) = D.toLaw.toFun S :=
+  (rfl)
+
 /-- A determinant sends units to units. -/
 theorem isUnit_apply {x : R} (hx : IsUnit x) : IsUnit (D x) :=
   hx.map D.toMonoidHom
@@ -261,6 +276,15 @@ theorem toFun_tmul_add_tmul_one {S : Type*} [CommSemiring S] [Algebra A S] (s t 
     Finsupp.sum_of_support_subset _ hsupp _ (fun _ _ ↦ tmul_zero _ _), Finset.sum_image hK]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   simp [K, Fintype.prod_option, charCoeff]
+
+/-- After applying the right unitor, the determinant of `t ⊗ₜ x + 1` is the
+characteristic-coefficient polynomial evaluated at `t`. -/
+theorem rid_toFun_tmul_add_one {S : Type*} [CommSemiring S] [Algebra A S]
+    (D : Determinant A R d) (t : S) (x : R) :
+    Algebra.TensorProduct.rid A A S (D.toLaw.toFun S (t ⊗ₜ x + 1)) =
+      ∑ i ∈ Finset.range (d + 1), algebraMap A S (D.charCoeff i x) * t ^ i := by
+  rw [Algebra.TensorProduct.one_def, D.toFun_tmul_add_tmul_one, map_sum]
+  simp only [one_pow, mul_one, Algebra.TensorProduct.rid_tmul, Algebra.smul_def, mul_comm]
 
 /-- After scalar extension to any commutative `A`-algebra `S`, `D(s ⊗ 1) = sᵈ ⊗ 1`. -/
 @[simp]
