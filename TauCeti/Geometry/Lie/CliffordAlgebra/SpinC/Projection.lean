@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Lie.CliffordAlgebra.Spin.LocalDiffeomorph
 public import TauCeti.Geometry.Lie.Tangent.Differential
 import TauCeti.Geometry.Manifold.Instances.AddCircle.Circle
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Prod.Basic
+import TauCeti.Geometry.Lie.InvariantVectorField.Basic
 
 /-!
 # The Lie projection of compact Spinᶜ onto `SO(n) × U(1)`
@@ -53,6 +54,10 @@ is the smooth matrix carrier of `SO(n)` with the operator topology selected by
   the map `[s, z] ↦ (π(s), z²)` is a smooth local diffeomorphism.
 * `CliffordAlgebra.spinCGroup.coe_realToSpecialOrthogonalProdDetGroupLieAlgebraEquiv`: the
   isomorphism of tangent Lie algebras is the differential of `[s, z] ↦ (π(s), z²)`.
+* `spinCGroup.realToSpecialOrthogonalProdDetGroupLieAlgebraEquiv_groupLieAlgebraMap_ofCircle`,
+  `CliffordAlgebra.spinCGroup.realToSpecialOrthogonalProdDetGroupLieAlgebraEquiv_symm_zero_prod`:
+  the isomorphism sends a tangent vector `v` of the central circle `[1, z]` to `(0, 2 v)`, so its
+  inverse sends `(0, v)` to the central direction `v / 2`.
 
 ## References
 
@@ -225,5 +230,70 @@ theorem coe_realToSpecialOrthogonalProdDetGroupLieAlgebraEquiv :
     (DFunLike.congr_fun ((isLocalDiffeomorph_realToSpecialOrthogonalProdDetSmoothRange n hQ 1)
       |>.mfderivToContinuousLinearEquiv_coe (by simp)) ξ).trans
       (MonoidHom.groupLieAlgebraMap_apply _ _ ξ).symm
+
+/-! ### The central direction -/
+
+/-- The squaring map of the circle doubles the tangent vectors at the identity. -/
+private theorem mfderiv_sq_one (v : GroupLieAlgebra (𝓡 1) Circle) :
+    mfderiv (𝓡 1) (𝓡 1) (fun z : Circle ↦ z ^ 2) 1 v = (2 : ℝ) • v := by
+  have hdiag : MDifferentiableAt (𝓡 1) ((𝓡 1).prod (𝓡 1)) (fun z : Circle ↦ (z, z)) 1 :=
+    mdifferentiableAt_id.prodMk mdifferentiableAt_id
+  have hmul : MDifferentiableAt ((𝓡 1).prod (𝓡 1)) (𝓡 1)
+      (fun p : Circle × Circle ↦ p.1 * p.2) ((1 : Circle), (1 : Circle)) :=
+    (contMDiff_mul (𝓡 1) 1).mdifferentiableAt one_ne_zero
+  -- Squaring is multiplication after the diagonal; generalize to rewrite the dependent `mfderiv`.
+  suffices h : ∀ f : Circle → Circle,
+      f = (fun p : Circle × Circle ↦ p.1 * p.2) ∘ (fun z ↦ (z, z)) →
+        mfderiv (𝓡 1) (𝓡 1) f 1 v = (2 : ℝ) • v from
+    h _ (funext fun z ↦ by simp [sq])
+  have hd : mfderiv (𝓡 1) ((𝓡 1).prod (𝓡 1)) (fun z : Circle ↦ (z, z)) 1 v = (v, v) := by
+    rw [show (fun z : Circle ↦ (z, z)) = fun z ↦ (id z, id z) from rfl,
+      mfderiv_prodMk mdifferentiableAt_id mdifferentiableAt_id, mfderiv_id]
+    rfl
+  rintro f rfl
+  rw [mfderiv_comp_apply_of_eq 1 hmul hdiag rfl, hd]
+  exact (mfderiv_mul_apply_one v v).trans (two_smul ℝ v).symm
+
+/-- **The central circle in `spinᶜ(n) ≃ so(n) × u(1)`.** The differential of `[s, z] ↦ (π(s), z²)`
+sends the tangent vector `v` of the central circle `[1, z]` to `(0, 2 v)`: the central circle has
+trivial rotation part and determinant `z²`. -/
+theorem realToSpecialOrthogonalProdDetGroupLieAlgebraEquiv_groupLieAlgebraMap_ofCircle
+    (v : GroupLieAlgebra (𝓡 1) Circle) :
+    realToSpecialOrthogonalProdDetGroupLieAlgebraEquiv n hQ
+        ((ofCircle (realCliffordForm n 0) hQ).groupLieAlgebraMap (𝓡 1) IC v) =
+      (0, (2 : ℝ) • v) := by
+  have hι : MDifferentiableAt (𝓡 1) IC (ofCircle (realCliffordForm n 0) hQ) 1 :=
+    funext (ofCircleContinuousMonoidHom_apply (realCliffordForm n 0) hQ) ▸
+      (TauCeti.Lie.contMDiff_of_continuous_monoidHom (I := 𝓡 1) (I' := IC)
+        (ofCircleContinuousMonoidHom _ hQ) (ofCircleContinuousMonoidHom _ hQ).continuous 1)
+        |>.mdifferentiableAt (by simp)
+  have hφ : MDifferentiableAt IC IT (realToSpecialOrthogonalProdDetSmoothRange n hQ :
+      G →* SpecialOrthogonalUnitsRange(n) × Circle) 1 :=
+    (isLocalDiffeomorph_realToSpecialOrthogonalProdDetSmoothRange n hQ 1).mdifferentiableAt
+      (by simp)
+  have hcomp : ⇑((realToSpecialOrthogonalProdDetSmoothRange n hQ : G →* _).comp
+      (ofCircle (realCliffordForm n 0) hQ)) =
+        fun z : Circle ↦ ((1 : SpecialOrthogonalUnitsRange(n)), z ^ 2) := by
+    funext z
+    simp [det_ofCircle]
+  rw [← ContinuousLinearEquiv.coe_coe, coe_realToSpecialOrthogonalProdDetGroupLieAlgebraEquiv,
+    ← ContinuousLinearMap.comp_apply, ← MonoidHom.groupLieAlgebraMap_comp _ _ hφ hι,
+    MonoidHom.groupLieAlgebraMap_apply, hcomp, mfderiv_prodMk mdifferentiableAt_const
+      ((contMDiff_pow (I := 𝓡 1) (n := ∞) 2).mdifferentiableAt (by simp)), mfderiv_const]
+  exact Prod.ext rfl (mfderiv_sq_one v)
+
+/-- **The inverse of `spinᶜ(n) ≃ so(n) × u(1)` on `u(1)`.** An infinitesimal change `v` of the
+determinant character lifts to the central circle with half its size: `(0, v)` corresponds to the
+tangent vector `v / 2` of the central circle `[1, z]`. The factor `1 / 2` is the inverse of the
+derivative `2` of `z ↦ z²`. -/
+theorem realToSpecialOrthogonalProdDetGroupLieAlgebraEquiv_symm_zero_prod
+    (v : GroupLieAlgebra (𝓡 1) Circle) :
+    (realToSpecialOrthogonalProdDetGroupLieAlgebraEquiv n hQ).symm (0, v) =
+      (ofCircle (realCliffordForm n 0) hQ).groupLieAlgebraMap (𝓡 1) IC ((2 : ℝ)⁻¹ • v) := by
+  refine (ContinuousLinearEquiv.symm_apply_eq _).2 ?_
+  rw [realToSpecialOrthogonalProdDetGroupLieAlgebraEquiv_groupLieAlgebraMap_ofCircle,
+    smul_inv_smul₀ two_ne_zero]
+  -- The two zeros are those of the tangent Lie algebra of `SO(n)` and of its model space.
+  rfl
 
 end CliffordAlgebra.spinCGroup
