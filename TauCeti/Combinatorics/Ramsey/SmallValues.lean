@@ -10,6 +10,7 @@ import Mathlib.Combinatorics.SimpleGraph.Circulant
 import Mathlib.Data.Fintype.Prod
 import Mathlib.Data.ZMod.Defs
 import Mathlib.Tactic.FinCases
+import TauCeti.Combinatorics.SimpleGraph.Clique.Translation
 
 /-!
 # Small Ramsey numbers
@@ -37,8 +38,9 @@ of nonzero cubes, which has index `3`; each coset is sum-free, so no triangle is
 
 In each case the colour of an edge depends only on the difference of its ends, and the absence of
 monochromatic cliques is checked by translating a clique so that it contains `0`, after which the
-remaining vertices and their differences all lie in one fixed finite set; this finite condition
-is decided by `decide`.
+remaining vertices and their differences all lie in one fixed finite set
+(`TauCeti.cliqueFree_three_of_adj_iff` and its analogues for four and five vertices); this finite
+condition is decided by `decide`.
 
 ## Main results
 
@@ -63,54 +65,6 @@ public section
 open SimpleGraph
 
 namespace TauCeti
-
-section Translation
-
-variable {A : Type*} [AddGroup A] {G : SimpleGraph A} {P : A → Prop}
-
-/-- In a graph on an additive group whose adjacency is `P` of the difference, the differences of a
-complete subgraph, translated so that its vertex `0` sits at `0`, satisfy `P`. -/
-private theorem sub_sub_of_copy (hG : ∀ x y, G.Adj x y ↔ P (x - y)) {n : ℕ}
-    (f : Copy (completeGraph (Fin (n + 1))) G) {i j : Fin (n + 1)} (hij : i ≠ j) :
-    P ((f i - f 0) - (f j - f 0)) := by
-  rw [sub_sub_sub_cancel_right, ← hG]
-  simpa using f.toHom.map_adj ((top_adj _ _).2 hij)
-
-/-- A graph on an additive group whose adjacency is `P` of the difference has no triangle if no two
-elements satisfying `P` have a difference satisfying `P`. -/
-private theorem cliqueFree_three_of_adj_iff (hG : ∀ x y, G.Adj x y ↔ P (x - y))
-    (h : ∀ b, P b → ∀ c, P c → ¬P (c - b)) : G.CliqueFree 3 := by
-  refine cliqueFree_iff_isEmpty_copy_top_fin.2 ⟨fun f ↦ ?_⟩
-  have hf {i j : Fin 3} (hij : i ≠ j) := sub_sub_of_copy hG f hij
-  have h0 {i : Fin 3} (hi : i ≠ 0) : P (f i - f 0) := by simpa using hf hi
-  exact h _ (h0 (by decide)) _ (h0 (by decide)) (hf (i := 2) (j := 1) (by decide))
-
-/-- A graph on an additive group whose adjacency is `P` of the difference has no clique of four
-vertices if no three elements satisfying `P` have pairwise differences satisfying `P`. -/
-private theorem cliqueFree_four_of_adj_iff (hG : ∀ x y, G.Adj x y ↔ P (x - y))
-    (h : ∀ b, P b → ∀ c, P c → P (c - b) → ∀ d, P d → P (d - b) → ¬P (d - c)) :
-    G.CliqueFree 4 := by
-  refine cliqueFree_iff_isEmpty_copy_top_fin.2 ⟨fun f ↦ ?_⟩
-  have hf {i j : Fin 4} (hij : i ≠ j) := sub_sub_of_copy hG f hij
-  have h0 {i : Fin 4} (hi : i ≠ 0) : P (f i - f 0) := by simpa using hf hi
-  exact h _ (h0 (by decide)) _ (h0 (by decide)) (hf (i := 2) (j := 1) (by decide))
-    _ (h0 (by decide)) (hf (i := 3) (j := 1) (by decide)) (hf (i := 3) (j := 2) (by decide))
-
-/-- A graph on an additive group whose adjacency is `P` of the difference has no clique of five
-vertices if no four elements satisfying `P` have pairwise differences satisfying `P`. -/
-private theorem cliqueFree_five_of_adj_iff (hG : ∀ x y, G.Adj x y ↔ P (x - y))
-    (h : ∀ b, P b → ∀ c, P c → P (c - b) → ∀ d, P d → P (d - b) → P (d - c) →
-      ∀ e, P e → P (e - b) → P (e - c) → ¬P (e - d)) :
-    G.CliqueFree 5 := by
-  refine cliqueFree_iff_isEmpty_copy_top_fin.2 ⟨fun f ↦ ?_⟩
-  have hf {i j : Fin 5} (hij : i ≠ j) := sub_sub_of_copy hG f hij
-  have h0 {i : Fin 5} (hi : i ≠ 0) : P (f i - f 0) := by simpa using hf hi
-  exact h _ (h0 (by decide)) _ (h0 (by decide)) (hf (i := 2) (j := 1) (by decide))
-    _ (h0 (by decide)) (hf (i := 3) (j := 1) (by decide)) (hf (i := 3) (j := 2) (by decide))
-    _ (h0 (by decide)) (hf (i := 4) (j := 1) (by decide)) (hf (i := 4) (j := 2) (by decide))
-    (hf (i := 4) (j := 3) (by decide))
-
-end Translation
 
 /-- `R(3, 3) > 5`: the pentagon, the circulant graph on `ZMod 5` with jumps `±1`, has no triangle
 and no independent set of three vertices. -/

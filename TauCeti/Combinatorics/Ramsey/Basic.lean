@@ -382,10 +382,8 @@ theorem ramseyProp_iff_forall_isNIndepSet_or_isNClique {s t : ℕ} :
     · exact .inl ⟨u, by simpa using hu⟩
     · exact .inr ⟨u, by simpa using hu⟩
   · intro h C
-    have hC := toTopEdgeLabeling_labelGraph_compl (C.labelGraph 1)
-    rw [C.labelGraph_toTopEdgeLabeling] at hC
     obtain ⟨u, hu⟩ | ⟨u, hu⟩ := h (C.labelGraph 1)
-    · exact ⟨0, u, by simpa [hC] using hu⟩
+    · exact ⟨0, u, by simpa [C.labelGraph_zero_eq_compl] using hu⟩
     · exact ⟨1, u, by simpa using hu⟩
 
 /-- For two colours, a finite vertex type has fewer elements than `R(s, t)` exactly when some
@@ -397,10 +395,8 @@ theorem card_lt_ramseyNumber_fin_two_iff {s t : ℕ} {V : Type*} [Fintype V] :
   rw [card_lt_ramseyNumber_iff]
   constructor
   · rintro ⟨C, hC⟩
-    have hC0 := toTopEdgeLabeling_labelGraph_compl (C.labelGraph 1)
-    rw [C.labelGraph_toTopEdgeLabeling] at hC0
     refine ⟨C.labelGraph 1, ?_, hC 1⟩
-    simpa [← cliqueFree_compl, ← hC0] using hC 0
+    simpa [← cliqueFree_compl, ← C.labelGraph_zero_eq_compl] using hC 0
   · rintro ⟨G, hs, ht⟩
     exact ⟨G.toTopEdgeLabeling, Fin.forall_fin_two.2 ⟨by simpa using hs, by simpa using ht⟩⟩
 
