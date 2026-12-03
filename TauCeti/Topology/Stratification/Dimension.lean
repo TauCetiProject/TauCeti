@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Topology.Stratification.CellLike
 import TauCeti.AlgebraicTopology.Singular.InvarianceOfDomain
+import TauCeti.Topology.ContinuousOn.Extension
 import TauCeti.Geometry.Manifold.Boundary.Invariance
 import TauCeti.Geometry.Manifold.Boundary.Model
 import TauCeti.Geometry.Manifold.IsManifold.Interior.Chart
@@ -81,7 +82,10 @@ remaining local consequences of Pardon's Lemma 6.1.5 hold.
   (`TauCeti.IsCellLikeOn.dim_eq_of_lt`): below exactly one if `x ∈ B`
   (`TauCeti.IsCellLikeOn.ncard_Ioi_eq_one`), and below exactly two if `x ∉ B`
   (`TauCeti.IsCellLikeOn.ncard_Ioi_eq_two`). These are the one incident top side of a physical
-  boundary face and the two incident top sides of an interior codimension-one face.
+  boundary face and the two incident top sides of an interior codimension-one face. Two strata
+  above such a point `x` force `x ∉ B`, and their closed strata together form a neighbourhood of
+  `x` in `U`, two half-spaces glued along the stratum of `x`
+  (`TauCeti.IsCellLikeOn.notMem_and_union_mem_nhdsWithin`).
 
 They rest on four facts about manifolds with boundary in `X`, all from invariance of domain. The
 interior `Y \ B` of a manifold with boundary is dense in it
@@ -90,12 +94,12 @@ neighbourhood of a point in another one has at least its dimension
 (`TauCeti.IsManifoldBoundaryPair.le_of_mem_nhdsWithin`). Near an interior point of `Y₁`, a
 manifold `Y₂` of the same dimension containing `Y₁` has no boundary point, and `Y₁ \ B₁` is a
 neighbourhood of the point in `Y₂`
-(`TauCeti.IsManifoldBoundaryPair.notMem_and_diff_mem_nhdsWithin`). Two manifolds with boundary of
-dimension `n` with disjoint interiors, lying near a point `x` in a third and with the same boundary
-near `x`, form a neighbourhood of `x` in the third, and `x` is not on its boundary
-(`TauCeti.IsManifoldBoundaryPair.notMem_and_union_mem_nhdsWithin`): the inverses of boundary
-charts of the two glue along the common boundary to a continuous injection of an open subset of
-`ℝ^(n - 1) × ℝ` through `x`.
+(`TauCeti.IsManifoldBoundaryPair.notMem_and_diff_mem_nhdsWithin`). Let `(Y₁, B₁)`, `(Y₂, B₂)` and
+`(Y, B)` all have dimension `n`, with `Y₁` and `Y₂` having disjoint interiors. If `x ∈ B₁`,
+`B₁ = B₂` near `x`, and `Y₁ ∪ Y₂` lies in `Y` near `x`, then `Y₁ ∪ Y₂` is a neighbourhood of `x` in
+`Y` and `x ∉ B` (`TauCeti.IsManifoldBoundaryPair.notMem_and_union_mem_nhdsWithin`): the inverses of
+boundary charts of `Y₁` and `Y₂` glue along the common boundary to a continuous injection of an
+open subset of `ℝ^(n - 1) × ℝ` through `x`.
 
 ## References
 
@@ -117,28 +121,6 @@ variable {X : Type*} [TopologicalSpace X]
 namespace IsManifoldBoundaryPair
 
 variable {Y B Y₁ B₁ Y₂ B₂ : Set X} {n n₁ n₂ : ℤ}
-
-/-- A chart `e` of the subspace `Y`, read on `X`: a map `φ : X → H` agreeing with `e` on `Y` and
-continuous on `O ∩ Y`, for an open set `O` of `X` cutting the source of `e` out of `Y`. -/
-private theorem exists_isOpen_continuousOn_eq {H : Type*} [TopologicalSpace H]
-    (e : OpenPartialHomeomorph Y H) {x : X} (hx : x ∈ Y) :
-    ∃ O : Set X, IsOpen O ∧ ∃ φ : X → H, ContinuousOn φ (O ∩ Y) ∧
-      ∀ y (hy : y ∈ Y), φ y = e ⟨y, hy⟩ ∧ (⟨y, hy⟩ ∈ e.source ↔ y ∈ O) := by
-  classical
-  obtain ⟨O, hO, hOe⟩ := isOpen_induced_iff.1 e.open_source
-  -- Points of `X` are read in `Y` through `lift`, which is the identity on `Y`.
-  let lift : X → Y := fun y ↦ if hy : y ∈ Y then ⟨y, hy⟩ else ⟨x, hx⟩
-  have hlift (y : X) (hy : y ∈ Y) : lift y = ⟨y, hy⟩ := dite_eq_left hy
-  have hsrc (y : X) (hy : y ∈ Y) : (⟨y, hy⟩ : Y) ∈ e.source ↔ y ∈ O := by
-    rw [← hOe, mem_preimage]
-  refine ⟨O, hO, fun y ↦ e (lift y), ?_, fun y hy ↦ ⟨congrArg e (hlift y hy), hsrc y hy⟩⟩
-  rw [continuousOn_iff_continuous_domRestrict]
-  have : (O ∩ Y).domRestrict (fun y ↦ e (lift y)) =
-      e ∘ fun z : ↥(O ∩ Y) ↦ (⟨z, z.property.2⟩ : Y) :=
-    funext fun z ↦ congrArg e (hlift z z.property.2)
-  rw [this]
-  exact e.continuousOn.comp_continuous (continuous_subtypeVal.subtype_mk _)
-    fun z ↦ (hsrc z z.property.2).2 z.property.1
 
 /-- **Interior charts at interior points.** A point `x ∈ Y \ B` of a manifold with boundary
 `(Y, B)` of dimension `n` lies in the source of a chart of `Y` with values in `ℝⁿ` whose source
@@ -196,7 +178,7 @@ theorem exists_isOpen_continuousOn_injOn_of_mem (h : IsManifoldBoundaryPair Y B 
   rcases (isManifoldBoundaryPair_iff.1 h).2 x hx with
     ⟨m, -, e, hxe, heB⟩ | ⟨m, hm, e, hxe, heB⟩
   · exact (heB _ hxe hxB).elim
-  obtain ⟨O, hO, φ, hφc, hφ⟩ := exists_isOpen_continuousOn_eq e hx
+  obtain ⟨O, hO, φ, hφc, hφ⟩ := e.continuousOn.exists_isOpen_continuousOn_eq e.open_source
   -- The coordinates along the hyperplane `x₀ = 0` of the half-space.
   refine ⟨m, hm, O, hO, (hφ x hx).2.1 hxe, fun y ↦ EuclideanHalfSpace.boundaryProj m (φ y),
     EuclideanHalfSpace.continuous_boundaryProj.comp_continuousOn hφc, ?_⟩
@@ -247,6 +229,32 @@ theorem lt_of_diff_subset (h₁ : IsManifoldBoundaryPair Y₁ B₁ n₁)
   simp only [finrank_euclideanSpace_fin] at hle
   omega
 
+/-- **Invariance of domain into coordinates.** Let `G : X → ℝᵐ` be continuous on `O ∩ Y` and
+injective on `O ∩ Z` for some `Z ⊆ Y`, and let `φ` send an open subset `V` of a real normed space
+of dimension `m` into `O ∩ Z`, with `G ∘ φ` continuous and injective on `V`. Then `G ∘ φ` sends `V`
+onto an open set, and `φ '' V` is a neighbourhood in `Z` of each of its points. -/
+private theorem isOpen_image_and_image_mem_nhdsWithin {Z : Set X} (hZ : Z ⊆ Y) {F : Type*}
+    [NormedAddCommGroup F] [NormedSpace ℝ F] {m : ℕ} (hF : finrank ℝ F = m) {O : Set X}
+    (hO : IsOpen O) {G : X → EuclideanSpace ℝ (Fin m)} (hGc : ContinuousOn G (O ∩ Y))
+    (hGinj : InjOn G (O ∩ Z)) {V : Set F} (hV : IsOpen V) {φ : F → X} (hφV : MapsTo φ V (O ∩ Z))
+    (hc : ContinuousOn (G ∘ φ) V) (hinj : InjOn (G ∘ φ) V) {v : F} (hv : v ∈ V) :
+    IsOpen ((G ∘ φ) '' V) ∧ φ '' V ∈ 𝓝[Z] φ v := by
+  -- By invariance of domain the image `W` of `V` in the coordinates is open.
+  have hW : IsOpen ((G ∘ φ) '' V) := hV.image_of_continuousOn_of_injOn
+    (E := F) (F := EuclideanSpace ℝ (Fin m)) hc hinj (by rw [finrank_euclideanSpace_fin, hF])
+  -- The points of `O ∩ Y` with coordinates in `W` are cut out by an open set `T`.
+  obtain ⟨T, hT, hTeq⟩ := continuousOn_iff'.1 hGc _ hW
+  have hmem {y : X} (hy : y ∈ O ∩ Y) : y ∈ T ↔ G y ∈ (G ∘ φ) '' V := by
+    have := congrArg (y ∈ ·) hTeq
+    simp only [mem_inter_iff, mem_preimage, hy.1, hy.2, and_true, eq_iff_iff] at this
+    exact this.symm
+  refine ⟨hW, mem_nhdsWithin.2 ⟨O ∩ T, hO.inter hT,
+    ⟨(hφV hv).1, (hmem ⟨(hφV hv).1, hZ (hφV hv).2⟩).2 ⟨v, hv, rfl⟩⟩, ?_⟩⟩
+  -- A point of `Z` there has the coordinates of a point of the image of `V`, so it is that point.
+  rintro y ⟨⟨hyO, hyT⟩, hyZ⟩
+  obtain ⟨w, hw, hwy⟩ := (hmem ⟨hyO, hZ hyZ⟩).1 hyT
+  exact ⟨w, hw, hGinj (hφV hw) ⟨hyO, hyZ⟩ hwy⟩
+
 /-- **A manifold of one dimension less inside a boundary is open in it.** Let `(Y₁, B₁)` and
 `(Y₂, B₂)` be manifolds with boundary of dimensions `n₁` and `n₁ + 1` whose interior `Y₁ \ B₁`
 lies in the boundary `B₂`, and let `x ∈ Y₁ \ B₁`. Then near `x` every point of `B₂` lies in
@@ -257,23 +265,10 @@ theorem exists_isOpen_inter_subset_diff (h₁ : IsManifoldBoundaryPair Y₁ B₁
   obtain ⟨m₁, m₂, rfl, hm₂, O, hO, G, hGc, hGinj, V, hV, φ, hφV, hmaps, ⟨v₀, hv₀, rfl⟩, hc,
     hinj⟩ := exists_continuousOn_injOn_comp h₁ h₂ hsub hx hxB
   obtain rfl : m₁ = m₂ := by omega
-  -- By invariance of domain the boundary coordinates of the image of `V` form an open set `W`.
-  have hW : IsOpen ((G ∘ φ) '' V) := hV.image_of_continuousOn_of_injOn
-    (E := EuclideanSpace ℝ (Fin m₁)) (F := EuclideanSpace ℝ (Fin m₁)) hc hinj rfl
-  -- The points of `O ∩ Y₂` with boundary coordinates in `W` are cut out by an open set `P`.
-  obtain ⟨P, hP, hPeq⟩ := continuousOn_iff'.1 hGc _ hW
-  have hmem {y : X} (hyO : y ∈ O) (hyY : y ∈ Y₂) : y ∈ P ↔ G y ∈ (G ∘ φ) '' V := by
-    have := congrArg (y ∈ ·) hPeq
-    simp only [mem_inter_iff, mem_preimage, hyO, hyY, and_true, eq_iff_iff] at this
-    exact this.symm
-  refine ⟨O ∩ P, hO.inter hP, ⟨(hmaps hv₀).1,
-    (hmem (hmaps hv₀).1 (h₂.subset (hmaps hv₀).2)).2 ⟨v₀, hv₀, rfl⟩⟩, ?_⟩
-  -- A point of `B₂` there has the boundary coordinates of a point of the image of `V`, so it is
-  -- that point.
-  rintro y ⟨⟨hyO, hyP⟩, hyB⟩
-  obtain ⟨v, hv, hvy⟩ := (hmem hyO (h₂.subset hyB)).1 hyP
-  rw [← hGinj (hmaps hv) ⟨hyO, hyB⟩ hvy]
-  exact hφV hv
+  -- By invariance of domain the image of `V` is a neighbourhood of `φ v₀` in `B₂`.
+  obtain ⟨P, hP, hxP, hPsub⟩ := mem_nhdsWithin.1 (isOpen_image_and_image_mem_nhdsWithin
+    h₂.subset finrank_euclideanSpace_fin hO hGc hGinj hV hmaps hc hinj hv₀).2
+  exact ⟨P, hP, hxP, hPsub.trans hφV.image_subset⟩
 
 /-! ### Invariance of domain inside a manifold with boundary -/
 
@@ -308,12 +303,12 @@ private theorem exists_isOpen_continuousOn_injOn_notMem_interior
         ∀ y ∈ O ∩ B, G y ∉ interior (G '' (O ∩ Y)) := by
   rcases (isManifoldBoundaryPair_iff.1 h).2 x hx with
     ⟨m, hm, e, hxe, heB⟩ | ⟨m, hm, e, hxe, heB⟩
-  · obtain ⟨O, hO, φ, hφc, hφ⟩ := exists_isOpen_continuousOn_eq e hx
+  · obtain ⟨O, hO, φ, hφc, hφ⟩ := e.continuousOn.exists_isOpen_continuousOn_eq e.open_source
     refine ⟨m, hm, O, hO, (hφ x hx).2.1 hxe, φ, hφc, fun y hy z hz hyz ↦ ?_,
       fun y hy ↦ (heB _ ((hφ y (h.subset hy.2)).2.2 hy.1) hy.2).elim⟩
     rw [(hφ y hy.2).1, (hφ z hz.2).1] at hyz
     exact congrArg Subtype.val (e.injOn ((hφ y hy.2).2.2 hy.1) ((hφ z hz.2).2.2 hz.1) hyz)
-  · obtain ⟨O, hO, φ, hφc, hφ⟩ := exists_isOpen_continuousOn_eq e hx
+  · obtain ⟨O, hO, φ, hφc, hφ⟩ := e.continuousOn.exists_isOpen_continuousOn_eq e.open_source
     refine ⟨m + 1, by omega, O, hO, (hφ x hx).2.1 hxe, fun y ↦ (φ y).val,
       continuous_subtypeVal.comp_continuousOn hφc, fun y hy z hz hyz ↦ ?_, ?_⟩
     · dsimp only at hyz
@@ -342,23 +337,34 @@ private theorem notMem_and_image_mem_nhdsWithin {F : Type*} [NormedAddCommGroup 
     {φ : F → X} (hφc : ContinuousOn φ V) (hφinj : InjOn φ V) (hφV : MapsTo φ V (O ∩ Y))
     {v : F} (hv : v ∈ V) : φ v ∉ B ∧ φ '' V ∈ 𝓝[Y] φ v := by
   -- By invariance of domain the image `W` of `V` in the chart is open.
-  have hW : IsOpen ((G ∘ φ) '' V) := hV.image_of_continuousOn_of_injOn
-    (E := F) (F := EuclideanSpace ℝ (Fin m)) (hGc.comp hφc hφV) (hGinj.comp hφinj hφV)
-    (by rw [finrank_euclideanSpace_fin, hF])
+  obtain ⟨hW, hnhds⟩ := isOpen_image_and_image_mem_nhdsWithin subset_rfl hF hO hGc hGinj hV hφV
+    (hGc.comp hφc hφV) (hGinj.comp hφinj hφV) hv
   have hWsub : (G ∘ φ) '' V ⊆ G '' (O ∩ Y) := by
     rw [image_comp]
     exact image_mono hφV.image_subset
-  refine ⟨fun hB ↦ hGB _ ⟨(hφV hv).1, hB⟩ (interior_maximal hWsub hW ⟨v, hv, rfl⟩), ?_⟩
-  -- The points of `O ∩ Y` with coordinates in `W` are cut out by an open set `T`.
-  obtain ⟨T, hT, hTeq⟩ := continuousOn_iff'.1 hGc _ hW
-  have hmem {y : X} (hy : y ∈ O ∩ Y) : y ∈ T ↔ G y ∈ (G ∘ φ) '' V := by
-    have := congrArg (y ∈ ·) hTeq
-    simp only [mem_inter_iff, mem_preimage, hy.1, hy.2, and_true, eq_iff_iff] at this
-    exact this.symm
-  refine mem_nhdsWithin.2 ⟨O ∩ T, hO.inter hT, ⟨(hφV hv).1, (hmem (hφV hv)).2 ⟨v, hv, rfl⟩⟩, ?_⟩
-  rintro y ⟨⟨hyO, hyT⟩, hyY⟩
-  obtain ⟨w, hw, hwy⟩ := (hmem ⟨hyO, hyY⟩).1 hyT
-  exact ⟨w, hw, hGinj (hφV hw) ⟨hyO, hyY⟩ hwy⟩
+  exact ⟨fun hB ↦ hGB _ ⟨(hφV hv).1, hB⟩ (interior_maximal hWsub hW ⟨v, hv, rfl⟩), hnhds⟩
+
+/-- Let `(Y₁, B₁)` and `(Y₂, B₂)` be manifolds with boundary of dimensions `n₁` and `n₂`, and let
+`x ∈ Y₁ \ B₁` be a point near which `Y₁` lies in `Y₂`. Then a continuous injection `φ` from an open
+subset `V` of `ℝ^n₁` into `Y₁ \ B₁` through `x` lands in the domain `O₂ ∩ Y₂` of coordinates `G` of
+`(Y₂, B₂)` as in `exists_isOpen_continuousOn_injOn_notMem_interior`. -/
+private theorem exists_continuousOn_injOn_mapsTo_inter (h₁ : IsManifoldBoundaryPair Y₁ B₁ n₁)
+    (h₂ : IsManifoldBoundaryPair Y₂ B₂ n₂) {x : X} (hx : x ∈ Y₁) (hxB : x ∉ B₁)
+    (hY : Y₂ ∈ 𝓝[Y₁] x) :
+    ∃ m₁ m₂ : ℕ, (m₁ : ℤ) = n₁ ∧ (m₂ : ℤ) = n₂ ∧ ∃ O₂ : Set X, IsOpen O₂ ∧
+      ∃ G : X → EuclideanSpace ℝ (Fin m₂), ContinuousOn G (O₂ ∩ Y₂) ∧ InjOn G (O₂ ∩ Y₂) ∧
+      (∀ y ∈ O₂ ∩ B₂, G y ∉ interior (G '' (O₂ ∩ Y₂))) ∧
+      ∃ V : Set (EuclideanSpace ℝ (Fin m₁)), IsOpen V ∧ ∃ φ : EuclideanSpace ℝ (Fin m₁) → X,
+        ContinuousOn φ V ∧ InjOn φ V ∧ MapsTo φ V (Y₁ \ B₁) ∧ MapsTo φ V (O₂ ∩ Y₂) ∧
+        x ∈ φ '' V := by
+  obtain ⟨O, hO, hxO, hOY⟩ := mem_nhdsWithin.1 hY
+  obtain ⟨m₂, hm₂, O₂, hO₂, hxO₂, G, hGc, hGinj, hGB⟩ :=
+    exists_isOpen_continuousOn_injOn_notMem_interior h₂ (hOY ⟨hxO, hx⟩)
+  obtain ⟨m₁, hm₁, V, hV, φ, hφc, hφinj, hφV, hxV⟩ :=
+    h₁.exists_isOpen_continuousOn_injOn_mapsTo hx hxB (hO.inter hO₂) ⟨hxO, hxO₂⟩
+  exact ⟨m₁, m₂, hm₁, hm₂, O₂, hO₂, G, hGc, hGinj, hGB, V, hV, φ, hφc, hφinj,
+    fun w hw ↦ ⟨(hφV hw).1.1, (hφV hw).2⟩,
+    fun w hw ↦ ⟨(hφV hw).1.2.2, hOY ⟨(hφV hw).1.2.1, (hφV hw).1.1⟩⟩, hxV⟩
 
 /-- **Invariance of dimension for manifolds with boundary.** Let `(Y₁, B₁)` and `(Y₂, B₂)` be
 manifolds with boundary of dimensions `n₁` and `n₂`. If `Y₂` is a neighbourhood in `Y₁` of a point
@@ -370,12 +376,8 @@ theorem le_of_mem_nhdsWithin (h₁ : IsManifoldBoundaryPair Y₁ B₁ n₁)
   -- Read a continuous injection from an open subset of `ℝ^n₁` through an interior point `y` of
   -- `Y₁` near `x` in a chart of `Y₂` at `y`.
   obtain ⟨y, ⟨hyO, hy⟩, hyB⟩ := h₁.inter_diff_nonempty hx hO hxO
-  obtain ⟨m₂, rfl, O₂, hO₂, hyO₂, G, hGc, hGinj, -⟩ :=
-    exists_isOpen_continuousOn_injOn_notMem_interior h₂ (hOY ⟨hyO, hy⟩)
-  obtain ⟨m₁, rfl, V, hV, φ, hφc, hφinj, hφV, ⟨v, hv, -⟩⟩ :=
-    h₁.exists_isOpen_continuousOn_injOn_mapsTo hy hyB (hO.inter hO₂) ⟨hyO, hyO₂⟩
-  have hmaps : MapsTo φ V (O₂ ∩ Y₂) := fun w hw ↦
-    ⟨(hφV hw).1.2.2, hOY ⟨(hφV hw).1.2.1, (hφV hw).1.1⟩⟩
+  obtain ⟨m₁, m₂, rfl, rfl, O₂, -, G, hGc, hGinj, -, V, hV, φ, hφc, hφinj, -, hmaps, ⟨v, hv, -⟩⟩ :=
+    exists_continuousOn_injOn_mapsTo_inter h₁ h₂ hy hyB (mem_nhdsWithin.2 ⟨O, hO, hyO, hOY⟩)
   have hle := hV.finrank_le_of_continuousOn_of_injOn ⟨v, hv⟩ (hGc.comp hφc hmaps)
     (hGinj.comp hφinj hmaps)
   simp only [finrank_euclideanSpace_fin] at hle
@@ -388,18 +390,12 @@ lies in `Y₂`. Then `x` is not a boundary point of `Y₂`, and `Y₁ \ B₁` is
 theorem notMem_and_diff_mem_nhdsWithin (h₁ : IsManifoldBoundaryPair Y₁ B₁ n)
     (h₂ : IsManifoldBoundaryPair Y₂ B₂ n) {x : X} (hx : x ∈ Y₁) (hxB : x ∉ B₁)
     (hY : Y₂ ∈ 𝓝[Y₁] x) : x ∉ B₂ ∧ Y₁ \ B₁ ∈ 𝓝[Y₂] x := by
-  obtain ⟨O, hO, hxO, hOY⟩ := mem_nhdsWithin.1 hY
-  obtain ⟨m₂, hm₂, O₂, hO₂, hxO₂, G, hGc, hGinj, hGB⟩ :=
-    exists_isOpen_continuousOn_injOn_notMem_interior h₂ (hOY ⟨hxO, hx⟩)
-  obtain ⟨m₁, hm₁, V, hV, φ, hφc, hφinj, hφV, ⟨v, hv, rfl⟩⟩ :=
-    h₁.exists_isOpen_continuousOn_injOn_mapsTo hx hxB (hO.inter hO₂) ⟨hxO, hxO₂⟩
+  obtain ⟨m₁, m₂, hm₁, hm₂, O₂, hO₂, G, hGc, hGinj, hGB, V, hV, φ, hφc, hφinj, hφV, hmaps,
+    ⟨v, hv, rfl⟩⟩ := exists_continuousOn_injOn_mapsTo_inter h₁ h₂ hx hxB hY
   obtain rfl : m₁ = m₂ := by omega
-  have hmaps : MapsTo φ V (O₂ ∩ Y₂) := fun w hw ↦
-    ⟨(hφV hw).1.2.2, hOY ⟨(hφV hw).1.2.1, (hφV hw).1.1⟩⟩
-  obtain ⟨hB, hnhds⟩ := notMem_and_image_mem_nhdsWithin (finrank_euclideanSpace_fin) hO₂ hGc
+  obtain ⟨hB, hnhds⟩ := notMem_and_image_mem_nhdsWithin finrank_euclideanSpace_fin hO₂ hGc
     hGinj hGB hV hφc hφinj hmaps hv
-  exact ⟨hB, Filter.mem_of_superset hnhds fun _ ⟨w, hw, hwy⟩ ↦
-    hwy ▸ ⟨(hφV hw).1.1, (hφV hw).2⟩⟩
+  exact ⟨hB, Filter.mem_of_superset hnhds hφV.image_subset⟩
 
 /-- Coordinates of a boundary chart of a manifold with boundary `(Y, B)`, split into the hyperplane
 `ℝᵐ` and the normal line: maps `inv : ℝᵐ × ℝ → X` and `coord : X → ℝᵐ × ℝ`, continuous on an open
@@ -428,7 +424,7 @@ private theorem exists_boundaryCoord (h : IsManifoldBoundaryPair Y B n) {x : X} 
   rcases (isManifoldBoundaryPair_iff.1 h).2 x hxY with
     ⟨m, -, e, hxe, heB⟩ | ⟨m, hm, e, hxe, heB⟩
   · exact (heB _ hxe hx).elim
-  obtain ⟨O, hO, φ, hφc, hφ⟩ := exists_isOpen_continuousOn_eq e hxY
+  obtain ⟨O, hO, φ, hφc, hφ⟩ := e.continuousOn.exists_isOpen_continuousOn_eq e.open_source
   -- `q (u, a)` is the point of the half-space with coordinates `u` along the hyperplane and normal
   -- coordinate `max a 0`.
   let q : EuclideanSpace ℝ (Fin m) × ℝ → EuclideanHalfSpace (m + 1) :=
@@ -690,6 +686,12 @@ section PartialOrder
 
 variable [PartialOrder S]
 
+omit [TopologicalSpace X] in
+/-- A point of the closed stratum of `s` off its boundary lies in the open stratum of `s`. -/
+private theorem eq_of_mem_diff {s : S} {y : X} (hy : y ∈ (U ∩ σ ⁻¹' Iic s) \ (U ∩ σ ⁻¹' Iio s)) :
+    σ y = s :=
+  (mem_Iic.1 hy.1.2).eq_of_not_lt fun hlt ↦ hy.2 ⟨hy.1.1, hlt⟩
+
 /-- In a cell-like stratification on `U`, if `x ∈ U` and `σ x ≤ t` then `dim (σ x) ≤ dim t`. -/
 theorem dim_le_of_le (h : IsCellLikeOn σ U dim) (hx : x ∈ U) (ht : σ x ≤ t) :
     dim (σ x) ≤ dim t := by
@@ -715,8 +717,7 @@ theorem exists_isOpen_inter_subset_of_dim_eq_add_one (h : IsCellLikeOn σ U dim)
     (isCellLikeOn_iff.1 h t) (diff_subset_of_lt ht) ⟨hx, mem_Iic.2 le_rfl⟩
     (fun hx' ↦ lt_irrefl _ hx'.2) hdim.symm
   refine ⟨O, hO, hxO, fun y hy ↦ ?_⟩
-  obtain ⟨⟨hyU, hys⟩, hyB⟩ := hsub hy
-  exact (mem_Iic.1 hys).eq_of_not_lt fun hlt ↦ hyB ⟨hyU, hlt⟩
+  exact eq_of_mem_diff (hsub hy)
 
 end PartialOrder
 
@@ -763,8 +764,7 @@ theorem dim_eq_iff_preimage_singleton_mem_nhdsWithin (h : IsCellLikeOn σ U dim)
   obtain ⟨-, hnhds⟩ := (hdim ▸ isCellLikeOn_iff.1 h (σ x)).notMem_and_diff_mem_nhdsWithin hU
     ⟨hx, le_rfl⟩ (fun hx' ↦ lt_irrefl _ hx'.2)
     (Filter.mem_of_superset self_mem_nhdsWithin inter_subset_left)
-  exact Filter.mem_of_superset hnhds fun y hy ↦
-    (mem_Iic.1 hy.1.2).eq_of_not_lt fun hlt ↦ hy.2 ⟨hy.1.1, hlt⟩
+  exact Filter.mem_of_superset hnhds fun _ hy ↦ eq_of_mem_diff hy
 
 /-- **Top strata are open.** In a cell-like stratification on a manifold with boundary `(U, B)` of
 dimension `n`, every stratum of dimension `n` is open in `U`. -/
@@ -783,7 +783,7 @@ theorem isOpen_domRestrict_preimage_singleton (h : IsCellLikeOn σ U dim)
 lie in a stratum of dimension `n - 1` below two distinct strata `s₁` and `s₂`. Then `x ∉ B`, and
 the closed strata of `s₁` and `s₂` together form a neighbourhood of `x` in `U`: they are two
 half-spaces glued along the stratum of `x`. -/
-private theorem notMem_and_union_mem_nhdsWithin_of_lt (h : IsCellLikeOn σ U dim)
+theorem notMem_and_union_mem_nhdsWithin (h : IsCellLikeOn σ U dim)
     (hU : IsManifoldBoundaryPair U B n) (hx : x ∈ U) (hdim : dim (σ x) + 1 = n) {s₁ s₂ : S}
     (h₁ : σ x < s₁) (h₂ : σ x < s₂) (hne : s₁ ≠ s₂) :
     x ∉ B ∧ U ∩ σ ⁻¹' Iic s₁ ∪ U ∩ σ ⁻¹' Iic s₂ ∈ 𝓝[U] x := by
@@ -803,8 +803,7 @@ private theorem notMem_and_union_mem_nhdsWithin_of_lt (h : IsCellLikeOn σ U dim
       (Filter.mem_of_superset (Filter.inter_mem (hO₁.mem_nhds hxO₁) (hO₂.mem_nhds hxO₂))
         fun y hy ↦ ⟨fun hyB ↦ ?_, fun hyB ↦ ?_⟩))
     (Filter.mem_of_superset self_mem_nhdsWithin (union_subset inter_subset_left inter_subset_left))
-  · rw [← (mem_Iic.1 hy₁.1.2).eq_of_not_lt fun hlt ↦ hy₁.2 ⟨hy₁.1.1, hlt⟩,
-      ← (mem_Iic.1 hy₂.1.2).eq_of_not_lt fun hlt ↦ hy₂.2 ⟨hy₂.1.1, hlt⟩]
+  · rw [← eq_of_mem_diff hy₁, ← eq_of_mem_diff hy₂]
   · refine ⟨hyB.1, ?_⟩
     rw [mem_preimage, mem_Iio, mem_singleton_iff.1 (hsub₁ ⟨hy.1, hyB⟩)]
     exact h₂
@@ -818,12 +817,12 @@ private theorem eq_or_eq_of_lt (h : IsCellLikeOn σ U dim) (hU : IsManifoldBound
     (hx : x ∈ U) (hdim : dim (σ x) + 1 = n) {s₁ s₂ s₃ : S} (h₁ : σ x < s₁) (h₂ : σ x < s₂)
     (h₃ : σ x < s₃) (hne : s₁ ≠ s₂) : s₃ = s₁ ∨ s₃ = s₂ := by
   obtain ⟨O, hO, hxO, hOsub⟩ :=
-    mem_nhdsWithin.1 (h.notMem_and_union_mem_nhdsWithin_of_lt hU hx hdim h₁ h₂ hne).2
+    mem_nhdsWithin.1 (h.notMem_and_union_mem_nhdsWithin hU hx hdim h₁ h₂ hne).2
   -- Near `x` lies a point `y` of the open stratum of `s₃`, which the closed strata of `s₁` and
   -- `s₂` cover; strata of equal dimension containing `y` are its own.
-  obtain ⟨y, ⟨hyO, hyU, hy₃⟩, hyB⟩ :=
-    (isCellLikeOn_iff.1 h s₃).inter_diff_nonempty ⟨hx, h₃.le⟩ hO hxO
-  have hys : σ y = s₃ := (mem_Iic.1 hy₃).eq_of_not_lt fun hlt ↦ hyB ⟨hyU, hlt⟩
+  obtain ⟨y, ⟨hyO, hy⟩, hyB⟩ := (isCellLikeOn_iff.1 h s₃).inter_diff_nonempty ⟨hx, h₃.le⟩ hO hxO
+  have hyU := hy.1
+  have hys : σ y = s₃ := eq_of_mem_diff ⟨hy, hyB⟩
   have hd₃ := h.dim_eq_of_lt hU hx hdim h₃
   rcases hOsub ⟨hyO, hyU⟩ with ⟨-, hy⟩ | ⟨-, hy⟩
   · exact .inl (hys ▸ h.eq_of_le_of_dim_le hyU hy (by rw [hys, hd₃, h.dim_eq_of_lt hU hx hdim h₁]))
@@ -853,7 +852,7 @@ theorem ncard_Ioi_eq_one (h : IsCellLikeOn σ U dim) (hσ : IsStratification σ)
   obtain ⟨s, hs⟩ := h.exists_lt_of_dim_add_one_eq hσ hU hx hdim
   -- Two strata above `x` would glue to a neighbourhood of `x` off the boundary.
   refine ncard_eq_one.2 ⟨s, Set.ext fun r ↦ ⟨fun hr ↦ by_contra fun hne ↦
-    (h.notMem_and_union_mem_nhdsWithin_of_lt hU hx hdim hr hs hne).1 hxB, fun hr ↦ ?_⟩⟩
+    (h.notMem_and_union_mem_nhdsWithin hU hx hdim hr hs hne).1 hxB, fun hr ↦ ?_⟩⟩
   rw [mem_singleton_iff.1 hr]
   exact hs
 
