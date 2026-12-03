@@ -46,22 +46,6 @@ section Three
 
 variable {k : Type*} [Field k] [CharP k 3]
 
-/-- `-1 ≠ 1` in characteristic `3`. -/
-private theorem neg_one_ne_one_of_charP_three : (-1 : k) ≠ 1 := by
-  intro h
-  have h2 : ((2 : ℕ) : k) = 0 := by
-    rw [Nat.cast_ofNat]
-    linear_combination -h
-  rw [CharP.cast_eq_zero_iff k 3] at h2
-  exact absurd h2 (by decide)
-
-omit [CharP k 3] in
-/-- The sign character of `S₃` takes the value `-1` at the transposition `s`. -/
-private theorem coe_signLinearCharacter_s :
-    (signLinearCharacter k (Fin 3) s : k) = -1 := by
-  rw [coe_signLinearCharacter_apply, Equiv.Perm.sign_swap (by decide)]
-  simp
-
 -- The simple modules of `S₃` in characteristic `3` are the trivial and sign lines.
 example {V : Type*} [AddCommGroup V] [Module k V] {σ : Representation k S₃ V}
     (hσ : σ.IsIrreducible) :
@@ -69,19 +53,25 @@ example {V : Type*} [AddCommGroup V] [Module k V] {σ : Representation k S₃ V}
       Nonempty (σ.Equiv (ofLinearCharacter (signLinearCharacter k (Fin 3)))) :=
   hσ.nonempty_equiv_trivial_or_sign_perm_fin_three
 
+-- Both lines are simple.
+example : (trivial k S₃ k).IsIrreducible ∧
+    (ofLinearCharacter (signLinearCharacter k (Fin 3))).IsIrreducible :=
+  ⟨inferInstance, inferInstance⟩
+
 /-- **The trivial and sign lines of `S₃` are not isomorphic in characteristic `3`**: an
 isomorphism would send `1` to a vector `v ≠ 0` with `v = s v = -v`, and `2 ≠ 0`. -/
 theorem not_nonempty_equiv_trivial_sign :
     ¬ Nonempty ((trivial k S₃ k).Equiv (ofLinearCharacter (signLinearCharacter k (Fin 3)))) := by
   rintro ⟨φ⟩
   have h := Representation.IntertwiningMap.isIntertwining _ _ φ.toIntertwiningMap s 1
-  rw [trivial_apply, ofLinearCharacter_apply, coe_signLinearCharacter_s, neg_one_mul] at h
+  rw [trivial_apply, ofLinearCharacter_apply, signLinearCharacter_swap (by decide), Units.val_neg,
+    Units.val_one, neg_one_mul] at h
   have hne : φ 1 ≠ 0 := by
     rw [Ne, ← map_zero φ.toLinearEquiv]
     exact φ.toLinearEquiv.injective.ne one_ne_zero
   have h2 : (2 : k) * φ 1 = 0 := by linear_combination h
   refine hne ((mul_eq_zero.1 h2).resolve_left fun h2' ↦
-    (neg_one_ne_one_of_charP_three (k := k)) ?_)
+    Ring.neg_one_ne_one_of_char_ne_two (by rw [ringChar.eq k 3]; decide) ?_)
   linear_combination -h2'
 
 -- `S₃` has two `3`-regular classes, as many as simple modules in characteristic `3`.
@@ -111,7 +101,8 @@ theorem brauerTableThree_eq : brauerTableThree τ = !![1, 1; 1, -1] := by
   · simp [brauerTableThree, brauerCharacter_trivial 3 τ coprime_three_orderOf_s]
   · simp [brauerTableThree, finrank_self]
   · simp [brauerTableThree, brauerCharacter_ofLinearCharacter 3 τ _ coprime_three_orderOf_s,
-      rootsOfUnityLift_neg_one τ neg_one_ne_one_of_charP_three hs]
+      rootsOfUnityLift_neg_one τ (Ring.neg_one_ne_one_of_char_ne_two
+        (by rw [ringChar.eq k 3]; decide)) hs]
 
 /-- **The Brauer table of `S₃` at `p = 3` has determinant `-2`**, which is nonzero in every domain
 of characteristic other than `2`, for instance `ℂ`. -/
@@ -134,6 +125,11 @@ example {V : Type*} [AddCommGroup V] [Module k V] {σ : Representation k S₃ V}
     Nonempty (σ.Equiv (trivial k S₃ k)) ∨
       Nonempty (σ.Equiv (standardRepresentation k (Fin 3))) :=
   hσ.nonempty_equiv_trivial_or_standard_perm_fin_three
+
+-- Both are simple: the standard representation because `3 ≠ 0` in characteristic `2`.
+example : (trivial k S₃ k).IsIrreducible ∧ (standardRepresentation k (Fin 3)).IsIrreducible :=
+  ⟨inferInstance, isIrreducible_standardRepresentation_fin_three
+    (CharP.cast_ne_zero_of_ne_of_prime k (by decide : Nat.Prime 3) (by decide : 2 ≠ 3))⟩
 
 omit [CharP k 2] in
 /-- **The trivial line and the standard representation of `S₃` are not isomorphic**: they have
@@ -177,11 +173,12 @@ theorem brauerTableTwo_eq : brauerTableTwo τ = !![1, 1; 2, -1] := by
     simp only [MulAction.mem_fixedBy, Equiv.Perm.smul_def, Set.mem_empty_iff_false, iff_false]
     revert x
     decide
-  rw [brauerTableTwo, brauerCharacter_trivial 2 τ hρ2, brauerCharacter_one, brauerCharacter_one,
-    ← toRepresentation_augmentationSubrepresentation,
-    brauerCharacter_augmentationSubrepresentation_eq_natCard_sub_one 2 τ hρ2 hρ3, hfix,
-    finrank_augmentationSubrepresentation]
-  simp
+  ext i j
+  fin_cases i <;> fin_cases j <;>
+    simp [brauerTableTwo, brauerCharacter_trivial 2 τ hρ2,
+      ← toRepresentation_augmentationSubrepresentation,
+      brauerCharacter_augmentationSubrepresentation_eq_natCard_sub_one 2 τ hρ2 hρ3, hfix,
+      finrank_augmentationSubrepresentation]
 
 omit [CharP k 2] in
 /-- **The Brauer table of `S₃` at `p = 2` has determinant `-3`**, which is nonzero in every domain
