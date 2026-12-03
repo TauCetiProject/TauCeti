@@ -14,6 +14,7 @@ import TauCeti.Analysis.Calculus.FDeriv.Add
 import TauCeti.Geometry.Manifold.ExtChartAt.WrittenInModelSpace
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
+import TauCeti.Geometry.Manifold.VectorBundle.TotalSpace.MFDeriv
 import TauCeti.Topology.FiberBundle.Pullback
 
 /-!
@@ -65,7 +66,10 @@ change of charts.
   (`TauCeti.FirstJetBundle.coordChange_ofDeriv`).
 * `TauCeti.FirstJetBundle.jet_snd_eq_mfderiv` and `TauCeti.FirstJetBundle.jet_snd_eq_mvfderiv`:
   the derivative coordinate of `j¹s(x)` is the manifold derivative of `s` read in the
-  trivialization at `x`. For a section `σ` of a trivial bundle it is `mvfderiv I σ x`
+  trivialization at `x`; equivalently, the derivative of `s` read in the chart of the total
+  space at `s x` is `u ↦ (u, A u)` for this coordinate `A`
+  (`TauCeti.FirstJetBundle.mfderiv_section_apply`). For a section `σ` of a trivial bundle it is
+  `mvfderiv I σ x`
   (`TauCeti.FirstJetBundle.jet_trivial_snd_eq_mvfderiv`), so the first jet is
   `(σ x, mvfderiv I σ x)` (`TauCeti.FirstJetBundle.jet_trivial`); there the value of a jet is its
   value coordinate (`TauCeti.FirstJetBundle.value_trivial`) and the jet of `L` is `(0, L)`
@@ -867,6 +871,25 @@ theorem jet_snd_eq_mvfderiv (s : ∀ x, V x) (x : M) :
   ext v
   rw [jet_snd_eq_mfderiv]
   exact (mvfderiv_apply_eq_mfderiv_apply _ x v).symm
+
+variable {I F} in
+/-- **The derivative of a section in the chart of the total space.** For a section `s`
+differentiable at `x`, the derivative of `y ↦ s y`, read in the chart of the total space at
+`s x`, sends `u` to `(u, A u)`, where `A` is the derivative coordinate of the first jet of `s` at
+`x`. -/
+theorem mfderiv_section_apply {s : Π x : M, V x} {x : M} (hs : MDiffAt (T% s) x)
+    (u : TangentSpace I x) :
+    mfderiv I (I.prod 𝓘(𝕜, F)) (T% s) x u = ((u, (jet I F s x).2 u) : E × F) := by
+  have h := TauCeti.Manifold.hasMFDerivAt_totalSpace_iff.1 hs.hasMFDerivAt
+  -- The base map is the identity, and the fibre coordinate in the trivialization at `x` has the
+  -- derivative coordinate of the jet as its derivative.
+  have h₁ : ContinuousLinearMap.fst 𝕜 (TangentSpace I x) F ∘L
+      mfderiv I (I.prod 𝓘(𝕜, F)) (T% s) x = ContinuousLinearMap.id 𝕜 (TangentSpace I x) :=
+    h.1.mfderiv.symm.trans (mfderiv_id (I := I))
+  have h₂ : ContinuousLinearMap.snd 𝕜 (TangentSpace I x) F ∘L
+      mfderiv I (I.prod 𝓘(𝕜, F)) (T% s) x = (jet I F s x).2 :=
+    h.2.mfderiv.symm.trans (jet_snd_eq_mfderiv I F s x).symm
+  exact Prod.ext (congrArg (fun T ↦ T u) h₁) (congrArg (fun T ↦ T u) h₂)
 
 /-- The value of a first jet, the fibre of the projection `J¹V → V`. -/
 def value (x : M) : FirstJetBundle I F V x →L[𝕜] V x :=
