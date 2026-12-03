@@ -8,11 +8,9 @@ module
 public import Mathlib.Data.Set.Finite.Basic
 public import TauCeti.Algebra.LinearRecurrence.Nondegenerate
 
-import Mathlib.Analysis.Normed.Ring.WithAbs
 import TauCeti.Algebra.LinearRecurrence.ClosedForm
 import TauCeti.NumberTheory.LocalField.DeepUnits.ExponentialSumZeros
 import TauCeti.NumberTheory.LocalField.FiniteExtension.Basic
-import TauCeti.NumberTheory.LocalField.Padic
 import TauCeti.NumberTheory.Padics.FinitelyGeneratedField
 
 /-!
@@ -55,17 +53,9 @@ private theorem finite_setOf_sum_mul_zpow_eq_zero_of_essFiniteType {K ι : Type*
   let g : K →+* L := f.toRingHom
   let w : ι → Lˣ := fun i ↦ Units.map g.toMonoidHom (u i)
   have hwval (i : ι) : (w i : L) = g (u i) := Units.coe_map g.toMonoidHom (u i)
-  -- The ambient norm and the local-field norm both extend the norm on the p-adics.
-  let v := (NormedField.toAbsoluteValue (PadicAlgCl p)).under L
-  have hv (x : L) : v x = ‖x‖ :=
-    algebraicExtensionNormedField_norm_unique ℚ_[p] (f := v)
-      (fun y ↦ by
-        simp only [v, AbsoluteValue.under_apply, NormedField.toAbsoluteValue_apply,
-          ← IsScalarTower.algebraMap_apply, PadicAlgCl.norm_extends]
-        rw [← coe_nnNorm, ← Padic.normalizedAbsoluteValue_eq_nnnorm p y]
-        norm_cast) x
   have hw (i : ι) : valuation L (w i : L) = 1 := by
-    have hn : ‖(w i : L)‖ = 1 := (hv _).symm.trans (hf _ (mem_image_of_mem _ (mem_univ i)))
+    have hn : ‖(w i : L)‖ = 1 :=
+      (L.norm_coe_padicAlgCl _).symm.trans (hf _ (mem_image_of_mem _ (mem_univ i)))
     rw [← map_one (valuation L), ← (valuation L).veq_iff_eq]
     simp [veq_def, hn]
   have hwinj (n : ℕ) (hn : 0 < n) : Function.Injective fun i ↦ w i ^ n := by
@@ -127,11 +117,8 @@ theorem IsNondegenerate.finite_setOf_eq_zero {K : Type*} [Field K] [CharZero K]
   let f := algebraMap K L
   let E' := E.map f
   have hc : E'.charPoly = E.charPoly.map f := E.charPoly_map f
-  have h0 : E'.charPoly.coeff 0 ≠ 0 := by
-    rw [hc, coeff_map]
-    exact (map_ne_zero f).mpr hnd.coeff_zero_ne_zero
-  obtain ⟨P, hP, heq⟩ := E'.exists_eq_sum_eval_mul_pow (IsAlgClosed.splits _) h0 (hu.map f)
   have hnodup := nodup_roots (hc ▸ hsep.map (f := f))
+  obtain ⟨a, -, heq⟩ := E'.exists_eq_sum_mul_pow (IsAlgClosed.splits _) hnodup (hu.map f)
   let s := E'.charPoly.roots.toFinset
   have hr (i : s) : (i : L) ∈ E.charPoly.rootSet L := by
     rw [rootSet_def, aroots_def, ← hc]
@@ -143,26 +130,15 @@ theorem IsNondegenerate.finite_setOf_eq_zero {K : Type*} [Field K] [CharZero K]
     apply (isNondegenerate_iff_pow E).mp hnd |>.2 (hr i) (hr j) (Subtype.val_injective.ne hne) n hn
     simpa only [Units.val_pow_eq_pow_val, w, Units.val_mk0] using
       congrArg (fun x : Lˣ ↦ (x : L)) hij
-  -- At a simple root, the polynomial coefficient has degree less than one.
-  have hconst (i : s) : P i = C ((P i).coeff 0) := by
-    have hi := Multiset.mem_toFinset.mp i.property
-    have hdeg := hP i hi
-    rw [← count_roots, Multiset.count_eq_one_of_mem hnodup hi] at hdeg
-    rcases eq_or_ne (P i) 0 with hz | hz
-    · simp [hz]
-    apply eq_C_of_natDegree_le_zero
-    exact Nat.lt_succ_iff.mp ((natDegree_lt_iff_degree_lt hz).mpr hdeg)
-  have hsum (n : ℕ) : f (u n) = ∑ i : s, (P i).coeff 0 * (w i : L) ^ (n : ℤ) := by
-    have heval (i : s) : (P i).eval (n : L) = (P i).coeff 0 := by
-      simpa only [eval_C] using congrArg (eval (n : L)) (hconst i)
+  have hsum (n : ℕ) : f (u n) = ∑ i : s, a i * (w i : L) ^ (n : ℤ) := by
     calc
-      _ = ∑ θ ∈ s, (P θ).eval (n : L) * θ ^ n := heq n
+      _ = ∑ θ ∈ s, a θ * θ ^ n := heq n
       _ = _ := by
         rw [← Finset.sum_coe_sort s]
-        simp only [heval, w, Units.val_mk0, zpow_natCast]
-  have ha : (fun i : s ↦ (P i).coeff 0) ≠ 0 := by
+        simp only [w, Units.val_mk0, zpow_natCast]
+  have ha : (fun i : s ↦ a i) ≠ 0 := by
     intro h
-    have hzero (i : s) : (P i).coeff 0 = 0 := congrFun h i
+    have hzero (i : s) : a i = 0 := congrFun h i
     refine hu0 (funext fun n ↦ f.injective ?_)
     simpa only [hzero, zero_mul, Finset.sum_const_zero, map_zero, Pi.zero_apply] using hsum n
   have hz := TauCeti.finite_setOf_sum_mul_zpow_eq_zero hw ha
