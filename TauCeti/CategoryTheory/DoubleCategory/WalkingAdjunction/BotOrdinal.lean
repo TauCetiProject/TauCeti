@@ -76,8 +76,8 @@ theorem plusOrdinal_obj_comp_g (p : plus ⟶ minus) :
 @[simp]
 theorem botOrdinal_obj_loopPow_comp_f (n : ℕ) :
     botOrdinal.obj ((f ≫ g).loopPow n ≫ f) = BotPreserving.mk n := by
-  rw [botOrdinal_obj_comp_f, plusOrdinal_obj_loopPow]
-  cases n <;> rfl
+  rw [botOrdinal_obj_comp_f, plusOrdinal_obj_loopPow,
+    _root_.AugmentedSimplexCategory.adjoinBot_obj, card_ofCard]
 
 /-- The generating left adjoint gives the one-vertex ordinal. -/
 @[simp]
@@ -132,13 +132,12 @@ theorem botOrdinal_map_whiskerRight_f {p q : plus ⟶ plus} (α : p ⟶ q) :
   apply eq_of_heq
   simp only [heq_eqToHom_comp_iff, heq_comp_eqToHom_iff]
   rw [botOrdinal_map]
-  simp only [Pseudofunctor.map₂_whisker_right, StrictPseudofunctor.mapComp_eq_eqToIso,
-    eqToIso.hom, eqToIso.inv]
-  -- Evaluation in Cat needs the concrete categories hidden by the endpoint names.
-  erw [Cat.Hom₂.comp_app, Cat.Hom₂.comp_app, Cat.eqToHom_app,
-    Cat.eqToHom_app, Cat.whiskerRight_app]
+  -- Unfold the endpoint categories so the evaluation lemma can match.
+  erw [ordinalInterpretation_map₂_whiskerRight_app]
   erw [eqToHom_comp_heq_iff, comp_eqToHom_heq_iff]
-  erw [ordinalInterpretation_map_f]
+  erw [ordinalInterpretation_map_f, ← plusOrdinal_map]
+  -- Cat packages the same underlying functor; remove that wrapper explicitly.
+  simp only [Functor.toCatHom_toFunctor]
   rfl
 
 /-- Whiskering a mixed cell by `g` forgets bottom preservation of its ordinal map. -/
@@ -148,13 +147,12 @@ theorem plusOrdinal_map_whiskerRight_g {p q : plus ⟶ minus} (α : p ⟶ q) :
   apply eq_of_heq
   simp only [heq_eqToHom_comp_iff, heq_comp_eqToHom_iff]
   rw [plusOrdinal_map]
-  simp only [Pseudofunctor.map₂_whisker_right, StrictPseudofunctor.mapComp_eq_eqToIso,
-    eqToIso.hom, eqToIso.inv]
-  -- Evaluation in Cat needs the concrete categories hidden by the endpoint names.
-  erw [Cat.Hom₂.comp_app, Cat.Hom₂.comp_app, Cat.eqToHom_app,
-    Cat.eqToHom_app, Cat.whiskerRight_app]
+  -- Unfold the endpoint categories so the evaluation lemma can match.
+  erw [ordinalInterpretation_map₂_whiskerRight_app]
   erw [eqToHom_comp_heq_iff, comp_eqToHom_heq_iff]
-  erw [ordinalInterpretation_map_g]
+  erw [ordinalInterpretation_map_g, ← botOrdinal_map]
+  -- Cat packages the same underlying functor; remove that wrapper explicitly.
+  simp only [Functor.toCatHom_toFunctor]
   rfl
 
 /-- The unit whiskered by `f` inserts a vertex above the bottom vertex. -/
