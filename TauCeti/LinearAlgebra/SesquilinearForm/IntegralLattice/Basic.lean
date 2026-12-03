@@ -89,18 +89,22 @@ theorem carrier_map (L : IntegralHermitianLattice R H) (e : V ≃ₗ[K] W)
     (L.map e he).carrier = L.carrier.map ((e : V →ₗ[K] W).restrictScalars R) := by
   rfl
 
+/-- Membership in a transported lattice is tested by applying the inverse equivalence. -/
+@[simp↓]
+theorem mem_carrier_map_iff (L : IntegralHermitianLattice R H) (e : V ≃ₗ[K] W)
+    (he : ∀ x y, G (e x) (e y) = H x y) {x : W} :
+    x ∈ (L.map e he).carrier ↔ e.symm x ∈ L.carrier := by
+  rw [carrier_map]
+  exact Submodule.mem_map_equiv (e := e.restrictScalars R) L.carrier
+
 /-- Transport along the identity leaves the lattice unchanged. -/
 @[simp]
 theorem map_id (L : IntegralHermitianLattice R H) :
     L.map (LinearEquiv.refl K V) (G := H)
       (fun x y ↦ by simp only [LinearEquiv.refl_apply]) = L := by
-  have he : ((LinearEquiv.refl K V : V ≃ₗ[K] V) : V →ₗ[K] V).restrictScalars R =
-      LinearMap.id := by
-    ext x
-    simp only [LinearMap.restrictScalars_apply, LinearEquiv.coe_coe, LinearEquiv.refl_apply,
-      LinearMap.id_apply]
   apply ext
-  rw [carrier_map, he, Submodule.map_id]
+  rw [carrier_map, LinearEquiv.refl_toLinearMap, LinearMap.restrictScalars_id,
+    Submodule.map_id]
 
 variable [AddCommGroup U] [Module K U] {J : U →ₛₗ[starRingEnd K] U →ₗ[K] K}
 
@@ -110,11 +114,8 @@ theorem map_comp (L : IntegralHermitianLattice R H) (e : V ≃ₗ[K] W) (f : W �
     (L.map e he).map f hf = L.map (e.trans f) (fun x y ↦ by
       simpa only [LinearEquiv.trans_apply] using (hf (e x) (e y)).trans (he x y)) := by
   apply ext
-  simp only [carrier_map, ← Submodule.map_comp]
-  apply congrArg (fun g : V →ₗ[R] U ↦ L.carrier.map g)
-  ext x
-  simp only [LinearMap.comp_apply, LinearMap.restrictScalars_apply, LinearEquiv.coe_coe,
-    LinearEquiv.trans_apply]
+  simp only [carrier_map, ← Submodule.map_comp, LinearEquiv.coe_trans,
+    LinearMap.restrictScalars_comp]
 
 end IntegralHermitianLattice
 
