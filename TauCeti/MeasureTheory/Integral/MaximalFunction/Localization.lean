@@ -7,6 +7,7 @@ module
 
 public import TauCeti.MeasureTheory.Integral.MaximalFunction
 import TauCeti.MeasureTheory.Integral.Average
+import TauCeti.MeasureTheory.Integral.Average.Comparison
 import TauCeti.MeasureTheory.Integral.UncenteredMaximalFunction
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 
@@ -29,9 +30,11 @@ averages on the small balls, every point of `B(x, r)` where `M(‖f‖ᵏ)` is l
 the maximal function of `1_s ‖f - g‖ᵏ` exceeds `t`
 (`TauCeti.setOf_lt_maximalFunction_inter_ball_subset`).
 
-Two further facts of the same argument are recorded here. A bound `M(‖1_s f‖ᵏ)(y) ≤ t` at a point
+Three further facts of the same argument are recorded here. A bound `M(‖1_s f‖ᵏ)(y) ≤ t` at a point
 `y` of a ball inside `s` bounds the average of `‖f‖ᵏ` over the ball by `2ⁿ t`
-(`TauCeti.setAverage_norm_rpow_le_of_maximalFunction_le`), and a bound `η t` on the average of
+(`TauCeti.setAverage_norm_rpow_le_of_maximalFunction_le`). If moreover `⨍ ‖f - g‖² ≤ η t` over the
+ball with `η ≤ 1`, then the average of `‖g‖²` is at most `2 (2ⁿ + 1) t`
+(`TauCeti.setAverage_norm_sq_le_of_maximalFunction_le`). A bound `η t` on the average of
 `‖g‖ᵏ` over `B(x, 2r)` bounds the measure of `{M(1_{B(x, 2r)} ‖g‖ᵏ) > t}` by `8ⁿ η |B(x, r)|`, by
 the maximal inequality (`TauCeti.measure_lt_maximalFunction_indicator_ball_le`).
 
@@ -97,6 +100,23 @@ theorem setAverage_norm_rpow_le_of_maximalFunction_le (μ : Measure E) [μ.IsAdd
   rwa [ENNReal.ofReal_le_iff_le_toReal (ENNReal.mul_ne_top (by simp) ht), ENNReal.toReal_mul,
     ENNReal.toReal_pow, ENNReal.toReal_ofNat] at h'
 
+/-- **Averages of a nearby function from a bound on the maximal function.** Let `B(c, ρ) ⊆ s`
+contain `y`, let `M(‖1_s f‖²)(y) ≤ t` with `t` finite, and let `f` and `g` be in `L²` on
+`B(c, ρ)` with `⨍_{B(c, ρ)} ‖f - g‖² ≤ η t` and `η ≤ 1`. Then the average of `‖g‖²` over
+`B(c, ρ)` is at most `2 (2ⁿ + 1) t`, in dimension `n`. -/
+theorem setAverage_norm_sq_le_of_maximalFunction_le (μ : Measure E) [μ.IsAddHaarMeasure]
+    {G : Type*} [NormedAddCommGroup G] {s : Set E} {f g : E → G} {c y : E} {ρ η : ℝ} {t : ℝ≥0∞}
+    (hs : ball c ρ ⊆ s) (hy : y ∈ ball c ρ) (ht : t ≠ ∞) (hf : MemLp f 2 (μ.restrict (ball c ρ)))
+    (hg : MemLp g 2 (μ.restrict (ball c ρ)))
+    (hM : maximalFunction μ (fun z => ‖s.indicator f z‖ₑ ^ (2 : ℝ)) y ≤ t) (hη : η ≤ 1)
+    (hfg : ⨍ z in ball c ρ, ‖f z - g z‖ ^ 2 ∂μ ≤ η * t.toReal) :
+    ⨍ z in ball c ρ, ‖g z‖ ^ 2 ∂μ ≤ 2 * (2 ^ finrank ℝ E + 1) * t.toReal := by
+  have hf' : ⨍ z in ball c ρ, ‖f z‖ ^ 2 ∂μ ≤ 2 ^ finrank ℝ E * t.toReal := by
+    simpa only [Real.rpow_two] using
+      setAverage_norm_rpow_le_of_maximalFunction_le μ zero_le_two hs hy ht hM
+  have hηt := mul_le_mul_of_nonneg_right hη (ENNReal.toReal_nonneg (a := t))
+  linarith [setAverage_norm_sq_le_two_mul_add hf hg]
+
 /-- **The measure of a level set of a localized maximal function.** If the average of `‖g‖ᵏ`,
 `k ≥ 0`, over `B(x, 2r)` is at most `η t`, with `t` finite, then the set where the maximal function
 of `1_{B(x, 2r)} ‖g‖ᵏ` exceeds `t` has measure at most `8ⁿ η |B(x, r)|`, in dimension `n`, by the
@@ -110,13 +130,8 @@ theorem measure_lt_maximalFunction_indicator_ball_le (μ : Measure E) [μ.IsAddH
   have hI : ∫⁻ z, ‖(ball x (2 * r)).indicator (fun z => ‖g z‖ₑ ^ k) z‖ₑ ∂μ ≤
       μ (ball x (2 * r)) * (ENNReal.ofReal η * t) := by
     simp only [eNorm_eq_self]
-    rw [lintegral_indicator measurableSet_ball,
-      ← measure_mul_setLAverage _ measure_ball_lt_top.ne, ← ofReal_setAverage_norm_rpow hk hg]
-    gcongr
-    calc ENNReal.ofReal (⨍ z in ball x (2 * r), ‖g z‖ ^ k ∂μ)
-        ≤ ENNReal.ofReal (η * t.toReal) := ENNReal.ofReal_le_ofReal hη
-      _ ≤ ENNReal.ofReal η * t := by
-        rw [ENNReal.ofReal_mul' ENNReal.toReal_nonneg, ENNReal.ofReal_toReal ht]
+    rw [lintegral_indicator measurableSet_ball]
+    exact setLIntegral_enorm_rpow_le_of_setAverage_le hk measure_ball_lt_top.ne hg ht hη
   calc μ {z | t < maximalFunction μ ((ball x (2 * r)).indicator fun z => ‖g z‖ₑ ^ k) z}
       ≤ 4 ^ finrank ℝ E * (μ (ball x (2 * r)) * ENNReal.ofReal η * t) / t := by
         refine (measure_lt_maximalFunction_le μ _).trans (ENNReal.div_le_div_right ?_ _)

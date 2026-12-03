@@ -9,7 +9,6 @@ public import TauCeti.Analysis.PDE.Regularity.VanishingMeanOscillation.Compariso
 public import TauCeti.MeasureTheory.Integral.MaximalFunction
 import TauCeti.MeasureTheory.Integral.MaximalFunction.Localization
 import TauCeti.Analysis.PDE.Regularity.ConstantCoefficientDecay
-import TauCeti.MeasureTheory.Integral.Average
 import TauCeti.MeasureTheory.Integral.Average.Comparison
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 
@@ -51,7 +50,7 @@ Byun and Wang.
   (`TauCeti.PDE.exists_forall_energyFormH1_eq_zero_setAverage_norm_gradient_sub_sq_le`). The bounds
   `f(y) ≤ t` and `g(y) ≤ δ λ² t` at the point `y` control the averages of `‖∇u‖²` and `‖G‖²` over
   `B(x, 4r)` by `2ᵈ t` and `2ᵈ δ λ² t`, so `⨍_{B(x, 2r)} ‖∇u - ∇w‖² ≤ η t` with `η → 0` as `δ → 0`,
-  and `⨍_{B(x, 2r)} ‖∇w‖² ≤ (2 · 2ᵈ + 2) t`.
+  and `⨍_{B(x, 2r)} ‖∇w‖² ≤ (2 · 2ᵈ + 2) t` (`TauCeti.setAverage_norm_sq_le_of_maximalFunction_le`).
 * **The frozen solution.** On the balls `B(z, ρ)`, `z ∈ B(x, r)`, `ρ < r`, the averages of `‖∇w‖²`
   are at most a constant, depending only on `n` and `K`, times its average over `B(x, 2r)`, by the
   decay estimate for constant coefficients
@@ -132,7 +131,7 @@ private theorem setLIntegral_ball_enorm_gradient_sq_le {K lam Lam W : ℝ}
   have hwint : IntegrableOn (fun y => ‖W1p.gradient w y‖ ^ 2) (ball x (2 * r)) :=
     (Lp.memLp (W1p.gradient w)).integrable_norm_pow two_ne_zero
   have hdecay : ⨍ y in ball z ρ, ‖W1p.gradient w y‖ ^ 2 ≤
-      2 ^ (n + 1) * √K ^ (n + 1) * 2 ^ (n + 1) * (W * t.toReal) := by
+      2 ^ (n + 1) * √K ^ (n + 1) * 2 ^ (n + 1) * W * t.toReal := by
     have h1 := setAverage_ball_norm_gradient_sq_le_of_forall_energyFormH1_eq_zero hlam hA hA' hw
       (Omega := ⟨ball x (2 * r), isOpen_ball⟩) hzr hρ hρr
     have h2 := volume.setAverage_ball_le_div_pow_mul_setAverage_ball (fun y => by positivity)
@@ -147,13 +146,9 @@ private theorem setLIntegral_ball_enorm_gradient_sq_le {K lam Lam W : ℝ}
           · exact h2.trans (by gcongr)
       _ = _ := by ring
   -- The integral is the measure of the ball times the average.
-  rw [← measure_mul_setLAverage _ measure_ball_lt_top.ne,
-    ← TauCeti.ofReal_setAverage_norm_rpow zero_le_two
-      (by simpa only [Real.rpow_two] using hwint.mono_set hsub), mul_assoc]
-  gcongr
-  simp only [Real.rpow_two]
-  rw [← ENNReal.ofReal_toReal ht, ← ENNReal.ofReal_mul' ENNReal.toReal_nonneg]
-  exact ENNReal.ofReal_le_ofReal (hdecay.trans_eq (by ring))
+  exact (setLIntegral_enorm_rpow_le_of_setAverage_le zero_le_two measure_ball_lt_top.ne
+    (by simpa only [Real.rpow_two] using hwint.mono_set hsub) ht
+    (by simpa only [Real.rpow_two] using hdecay)).trans_eq (mul_assoc _ _ _).symm
 
 /-- **Off the level set of the comparison error.** Let `y ∈ B(x, r)` with
 `M(‖1_Ω ∇u‖²)(y) ≤ t`, `t` finite, let `B(x, 2r) ⊆ Ω`, and let `w ∈ H¹(B(x, 2r))` solve
@@ -247,24 +242,17 @@ private theorem setAverage_norm_gradient_sub_sq_le_and_setAverage_norm_gradient_
   have hU4 := setAverage_norm_rpow_le_of_maximalFunction_le volume zero_le_two hball hy4 ht hMu
   have hG4 := setAverage_norm_rpow_le_of_maximalFunction_le volume zero_le_two hball hy4
     (ENNReal.mul_ne_top ENNReal.ofReal_ne_top ht) hMG
-  have hU2 := setAverage_norm_rpow_le_of_maximalFunction_le volume zero_le_two hball2
-    (ball_subset_ball (by linarith) hy) ht hMu
-  simp only [Real.rpow_two, finrank_euclideanSpace_fin] at hU4 hG4 hU2
+  simp only [Real.rpow_two, finrank_euclideanSpace_fin] at hU4 hG4
   rw [ENNReal.toReal_mul, ENNReal.toReal_ofReal (by positivity)] at hG4
   have hdiff := hwu.trans (mul_rpow_mul_add_div_sq_le hγ hlam
     (div_nonneg (average_nonneg fun z => by positivity) hlam.le) ((div_le_iff₀ hlam).2 hosc)
     (average_nonneg fun z => by positivity) hU4 (average_nonneg fun z => by positivity) hG4)
   refine ⟨hdiff, ?_⟩
-  -- `‖∇w‖² ≤ 2 (‖∇u‖² + ‖∇u - ∇w‖²)` pointwise.
-  have hu2 := (Lp.memLp (W1p.gradient u)).mono_measure (Measure.restrict_mono hball2 le_rfl)
-  have h := setAverage_le_mul_add_of_ae_le (hu2.integrable_norm_pow two_ne_zero)
-    (integrableOn_norm_gradient_sub_sq (w := w) hball2)
-    (ae_of_all _ fun z => by positivity)
-    (ae_of_all _ fun z => (pow_le_pow_left₀ (norm_nonneg _)
-      (sub_sub_cancel (W1p.gradient u z) (W1p.gradient w z) ▸
-        norm_sub_le (W1p.gradient u z) (W1p.gradient u z - W1p.gradient w z)) 2).trans
-      add_sq_le) (k := 2)
-  have hητ := mul_le_mul_of_nonneg_right hη1 (ENNReal.toReal_nonneg (a := t))
+  have hw := setAverage_norm_sq_le_of_maximalFunction_le volume hball2
+    (ball_subset_ball (by linarith) hy) ht
+    ((Lp.memLp (W1p.gradient u)).mono_measure (Measure.restrict_mono hball2 le_rfl))
+    (Lp.memLp (W1p.gradient w)) hMu hη1 hdiff
+  rw [finrank_euclideanSpace_fin] at hw
   linarith
 
 /-- **Spreading of the level sets of the gradient's maximal function, in the interior.** For a
