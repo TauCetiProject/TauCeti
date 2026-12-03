@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.SimplicialSet.PrismRealization
-public import TauCeti.Topology.Homotopy.TopCat.ToSSet
 
 /-!
 # Relative homotopies and the realization–singular adjunction
@@ -50,12 +49,11 @@ def toTop (H : f.Homotopy g) :
     change (SSet.Homotopy.mk' H.h H.h₀ H.h₁).toTop
       (t, SSet.toTop.map A.ι z) =
         SSet.toTop.map f.map (SSet.toTop.map A.ι z)
-    rw [SSet.Homotopy.toTop_apply, SSet.Homotopy.mk'_h,
-      ← toTopCylinder_naturality, ← ConcreteCategory.comp_apply,
-      ← Functor.map_comp, H.rel]
-    simp only [Functor.map_comp, ConcreteCategory.comp_apply, toTop_fst_toTopCylinder]
-    simpa only [Functor.map_comp, ConcreteCategory.comp_apply] using
-      (ConcreteCategory.congr_hom (congrArg (fun k ↦ SSet.toTop.map k) f.comm) z).symm
+    have h : A.ι ▷ Δ[1] ≫ H.h = fst _ _ ≫ A.ι ≫ f.map := by rw [H.rel, f.comm]
+    simpa only [SSet.Homotopy.toTop_apply, SSet.Homotopy.mk'_h, Functor.map_comp,
+      ConcreteCategory.comp_apply, toTopCylinder_naturality, toTop_fst_toTopCylinder] using
+      ConcreteCategory.congr_hom (congrArg (fun k ↦ SSet.toTop.map k) h)
+        (toTopCylinder (A : SSet) (z, t))
 
 /-- Evaluation of the realized relative homotopy uses the same cylinder
 triangulation as the absolute realization of a simplicial homotopy. -/
@@ -102,6 +100,36 @@ lemma toTopHomEquiv_symm_apply_map
     ((toTopHomEquiv (A := A) (B := B) (φ := φ)).symm F).map =
       (sSetTopAdj.homEquiv _ _) F.val := (rfl)
 
+/-- A continuous homotopy of adjoint maps fixed on the realization of the source subcomplex
+determines a relative simplicial homotopy into the singular complex. Its underlying cylinder map
+is that of `SSet.Homotopy.ofTop`. -/
+def Homotopy.ofTop {f g : RelativeMorphism A B φ}
+    (H : ((sSetTopAdj.homEquiv _ _).symm f.map).hom.HomotopyRel
+      ((sSetTopAdj.homEquiv _ _).symm g.map).hom (Set.range (SSet.toTop.map A.ι))) :
+    f.Homotopy g where
+  h := (SSet.Homotopy.ofTop H.toHomotopy).h
+  h₀ := (SSet.Homotopy.ofTop H.toHomotopy).h₀
+  h₁ := (SSet.Homotopy.ofTop H.toHomotopy).h₁
+  rel := by
+    rw [← f.comm]
+    ext ⟨⟨n⟩⟩ ⟨a, b⟩
+    apply (T.toSSetObjEquiv _).injective
+    ext w
+    refine (SSet.Homotopy.ofTop_h_app_apply H.toHomotopy a.val b w).trans ?_
+    have h := H.eq_fst
+      (StdSimplex.homeomorphI (w.map (SSet.stdSimplex.objEquiv b)))
+      (Set.mem_range_self (toTopObjMk a w))
+    rw [toTop_map_toTopObjMk, apply_toTopObjMk, Equiv.apply_symm_apply] at h
+    exact h
+
+/-- The relative simplicial homotopy determined by a continuous relative homotopy has the same
+cylinder map as the absolute one. -/
+@[simp]
+lemma Homotopy.ofTop_h {f g : RelativeMorphism A B φ}
+    (H : ((sSetTopAdj.homEquiv _ _).symm f.map).hom.HomotopyRel
+      ((sSetTopAdj.homEquiv _ _).symm g.map).hom (Set.range (SSet.toTop.map A.ι))) :
+    (Homotopy.ofTop H).h = (SSet.Homotopy.ofTop H.toHomotopy).h := (rfl)
+
 /-- Relative simplicial homotopies into a singular complex are exactly continuous
 homotopies of the adjoint maps fixed on the realization of the source subcomplex. -/
 theorem nonempty_homotopy_iff_homotopicRel (f g : RelativeMorphism A B φ) :
@@ -112,33 +140,7 @@ theorem nonempty_homotopy_iff_homotopicRel (f g : RelativeMorphism A B φ) :
   refine ⟨fun ⟨H⟩ ↦ ?_, fun ⟨H⟩ ↦ ?_⟩
   · rw [Adjunction.homEquiv_counit, Adjunction.homEquiv_counit]
     exact ⟨H.toTop.compContinuousMap (sSetTopAdj.counit.app T).hom⟩
-  · let Hs := TopCat.Homotopy.toSSet
-      (f := (sSetTopAdj.homEquiv _ _).symm f.map)
-      (g := (sSetTopAdj.homEquiv _ _).symm g.map) H.toHomotopy
-    let H' := Hs.precomp (sSetTopAdj.unit.app X)
-    have e (χ : X ⟶ TopCat.toSSet.obj T) :
-        sSetTopAdj.unit.app X ≫ TopCat.toSSet.map ((sSetTopAdj.homEquiv X T).symm χ) = χ :=
-      (sSetTopAdj.homEquiv_unit _ _ _).symm.trans (Equiv.apply_symm_apply _ _)
-    refine ⟨{ h := H'.h
-              h₀ := H'.h₀.trans (e _)
-              h₁ := H'.h₁.trans (e _)
-              rel := ?_ }⟩
-    rw [← f.comm]
-    ext ⟨⟨n⟩⟩ ⟨a, b⟩
-    apply (T.toSSetObjEquiv _).injective
-    ext w
-    dsimp only [H']
-    rw [SSet.Homotopy.precomp_h]
-    -- Evaluate the unit-precomposed singular cylinder; its source simplex is `a.val`.
-    change T.toSSetObjEquiv _ (Hs.h.app _
-      ((sSetTopAdj.unit.app X).app _ a.val, b)) w =
-        T.toSSetObjEquiv _ (f.map.app _ a.val) w
-    rw [TopCat.Homotopy.toSSet_h_app_apply, ← toTopObjMk_def]
-    have h := H.eq_fst
-      (StdSimplex.homeomorphI (w.map (SSet.stdSimplex.objEquiv b)))
-      (Set.mem_range_self (toTopObjMk a w))
-    rw [toTop_map_toTopObjMk, apply_toTopObjMk, Equiv.apply_symm_apply] at h
-    exact h
+  · exact ⟨Homotopy.ofTop H⟩
 
 /-- The realization–singular adjunction identifies relative simplicial homotopy
 classes with relative continuous homotopy classes of extensions of the adjoint

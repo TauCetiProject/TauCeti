@@ -12,8 +12,10 @@ public import TauCeti.AlgebraicTopology.SimplicialSet.TopAdj
 # Evaluating singular homotopies
 
 Mathlib's `TopCat.Homotopy.toSSet` applies the singular functor to a continuous
-homotopy. Its value on a pair of singular simplices is the original homotopy
-at the point of the source simplex and the time of the interval simplex.
+homotopy. Take a singular simplex of `X` and a simplex of the simplicial interval
+`Δ[1]`. The value of the singular homotopy on this pair, at a barycentric point `w`,
+is the original homotopy at the point of `X` and the time obtained by evaluating
+the two simplices at the same `w`.
 This formula makes prescribed restrictions of singular homotopies explicit.
 -/
 
