@@ -290,7 +290,8 @@ theorem exists_mul_eq_iff_forall_vecMul_eq_smul_dvd {d n : Type*} [Fintype d] [D
   · rintro ⟨L, rfl⟩ l g hlg j
     refine ⟨g ⬝ᵥ fun k ↦ L k j, ?_⟩
     calc l ⬝ᵥ (fun k ↦ (Q * L) k j)
-        = l ⬝ᵥ (Q *ᵥ fun k ↦ L k j) := rfl
+        = l ⬝ᵥ (Q *ᵥ fun k ↦ L k j) :=
+          congrArg (l ⬝ᵥ ·) (Matrix.col_mul_eq_mulVec_col (M := Q) (N := L) (i := j))
       _ = (l ᵥ* Q) ⬝ᵥ fun k ↦ L k j := Matrix.dotProduct_mulVec l Q (fun k ↦ L k j)
       _ = (Q.det • g) ⬝ᵥ fun k ↦ L k j := by rw [hlg]
       _ = Q.det * (g ⬝ᵥ fun k ↦ L k j) := by rw [smul_dotProduct, smul_eq_mul]
