@@ -305,8 +305,9 @@ theorem labelledCopyCount_induce (G : SimpleGraph W) (s : Set W) [Fintype s]
       invFun := fun f =>
         ⟨⟨fun a => ⟨f.val a, f.property ⟨a, rfl⟩⟩, fun h => f.val.toHom.map_adj h⟩,
           fun _ _ h => f.val.injective (congrArg Subtype.val h)⟩
-      left_inv := fun _ => rfl
-      right_inv := fun _ => rfl }
+      left_inv := fun _ => by ext; simp [Copy.induce]
+      -- Pointwise, the copy built by `invFun` sends `a` to `⟨f a, _⟩` by construction.
+      right_inv := fun _ => Subtype.ext <| by ext; rfl }
 
 omit [Fintype V] [Fintype W] in
 /-- The unlabelled copies of `F` in the induced subgraph `G.induce s` are the subgraphs of `G`
@@ -314,10 +315,12 @@ isomorphic to `F` whose vertex set lies in `s`, through `SimpleGraph.subgraphInd
 theorem copyCount_induce (G : SimpleGraph W) (s : Set W) [Fintype s] (F : SimpleGraph V) :
     (G.induce s).copyCount F = Nat.card {A : F.UnlabeledCopy G // A.val.verts ⊆ s} := by
   rw [copyCount, Fintype.card_eq_nat_card]
-  let ι := Copy.induce G s
   have hiff (M : (G.induce s).Subgraph) :
-      Nonempty (F ≃g M.coe) ↔ Nonempty (F ≃g (G.subgraphInduceEquiv s M).val.coe) :=
-    ⟨fun ⟨i⟩ => ⟨i.trans (ι.isoSubgraphMap M)⟩, fun ⟨i⟩ => ⟨i.trans (ι.isoSubgraphMap M).symm⟩⟩
+      Nonempty (F ≃g M.coe) ↔ Nonempty (F ≃g (G.subgraphInduceEquiv s M).val.coe) := by
+    rw [subgraphInduceEquiv_apply_coe]
+    -- `Embedding.toCopy` is an abbreviation, so `e.toCopy.toHom` is reducibly `e.toHom`.
+    let ι := (Embedding.induce (G := G) s).toCopy.isoSubgraphMap M
+    exact ⟨fun ⟨i⟩ => ⟨i.trans ι⟩, fun ⟨i⟩ => ⟨i.trans ι.symm⟩⟩
   exact Nat.card_congr <| ((G.subgraphInduceEquiv s).subtypeEquiv hiff).trans <|
     (Equiv.subtypeSubtypeEquivSubtypeInter _ _).trans <|
       (Equiv.subtypeEquivRight fun _ => and_comm).trans

@@ -9,6 +9,7 @@ public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Combinatorics.SimpleGraph.Copy
 public import TauCeti.Combinatorics.SimpleGraph.Reconstruction.Basic
 import TauCeti.Combinatorics.SimpleGraph.Counting
+import TauCeti.Data.Set.Card
 
 /-!
 # Kelly's lemma
@@ -20,10 +21,11 @@ number `n - |W|` times the copies of `F` in `G`, for labelled copies (injective 
 `SimpleGraph.labelledCopyCount`) and unlabelled ones (subgraphs isomorphic to `F`,
 `SimpleGraph.copyCount`) alike. The identity needs no hypothesis: when `|W| ≥ n` both sides vanish.
 
-Hypomorphic graphs have isomorphic vertex-deleted subgraphs, hence the same right-hand sides, so
-when `F` has fewer vertices than `G` they contain equally many copies of `F`. This is *Kelly's
-lemma*. The bound on `|W|` is needed: `K₂` and the edgeless graph on two vertices are hypomorphic
-(`SimpleGraph.isHypomorphic_top_bot_fin_two`), and only the first contains a copy of `K₂`.
+Hypomorphic graphs have isomorphic vertex-deleted subgraphs, hence equal sums over them (the
+left-hand sides), so when `F` has fewer vertices than `G` they contain equally many copies of
+`F`. This is *Kelly's lemma*. The bound on `|W|` is needed: `K₂` and the edgeless graph on two
+vertices are hypomorphic (`SimpleGraph.isHypomorphic_top_bot_fin_two`), and only the first
+contains a copy of `K₂`.
 
 ## Main results
 
@@ -50,25 +52,6 @@ namespace SimpleGraph
 
 variable {V W : Type*} [Fintype V]
 
-/-- Double counting: when each of finitely many sets `T a` of vertices has `k` elements, the pairs
-of a vertex `v` and an index `a` with `v ∉ T a` number `(card V - k) * Nat.card α`. -/
-private theorem sum_card_notMem {α : Type*} [Finite α] (T : α → Set V) {k : ℕ}
-    (hT : ∀ a, (T a).ncard = k) :
-    ∑ v, Nat.card {a // v ∉ T a} = (Fintype.card V - k) * Nat.card α := by
-  classical
-  have := Fintype.ofFinite α
-  calc ∑ v, Nat.card {a // v ∉ T a} = ∑ a, #{v | v ∉ T a} := by
-        simp_rw [Nat.card_eq_fintype_card, Fintype.card_subtype, card_filter]
-        exact sum_comm
-    _ = ∑ _a : α, (Fintype.card V - k) := by
-        refine sum_congr rfl fun a _ => ?_
-        rw [← hT a, ← Nat.card_eq_fintype_card, ← Set.ncard_compl, Set.ncard_eq_toFinset_card']
-        congr 1
-        ext
-        simp
-    _ = (Fintype.card V - k) * Nat.card α := by
-        simp [Nat.card_eq_fintype_card, mul_comm]
-
 variable [DecidableEq V]
 
 /-- Summed over the vertices `v`, the labelled copies of `F` in the vertex-deleted subgraphs
@@ -80,7 +63,7 @@ theorem sum_labelledCopyCount_induce_compl_singleton [Fintype W] (G : SimpleGrap
       (Fintype.card V - Fintype.card W) * G.labelledCopyCount F := by
   classical
   simp_rw [labelledCopyCount_induce, Set.subset_compl_singleton_iff]
-  rw [sum_card_notMem (fun f : F.Copy G => Set.range f) fun f =>
+  rw [Set.sum_natCard_notMem (fun f : F.Copy G => Set.range f) fun f =>
     (Set.ncard_range_of_injective f.injective).trans Nat.card_eq_fintype_card]
   congr 1
   rw [labelledCopyCount, Fintype.card_eq_nat_card]
@@ -92,7 +75,7 @@ theorem sum_copyCount_induce_compl_singleton (G : SimpleGraph V) (F : SimpleGrap
     ∑ v, (G.induce {v}ᶜ).copyCount F = (Fintype.card V - Nat.card W) * G.copyCount F := by
   classical
   simp_rw [copyCount_induce, Set.subset_compl_singleton_iff]
-  rw [sum_card_notMem (fun A : F.UnlabeledCopy G => A.val.verts) fun A =>
+  rw [Set.sum_natCard_notMem (fun A : F.UnlabeledCopy G => A.val.verts) fun A =>
     (Nat.card_congr A.property.some.toEquiv).symm]
   congr 1
   rw [copyCount, Fintype.card_eq_nat_card]
