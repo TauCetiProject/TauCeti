@@ -289,19 +289,14 @@ def Ad : S.group →* (S.NormedLieAlgebra ≃ₗᵢ[ℝ] S.NormedLieAlgebra) whe
     ((S.lieEquivMatrixLieAlgebra.toLinearEquiv.trans
       (LinearMap.GeneralLinearGroup.toLinearEquiv
         (S.group.matrixAdjointRepresentation.asGroupHom g))).trans
-    S.lieEquivMatrixLieAlgebra.toLinearEquiv.symm).isometryOfInner fun X Y ↦ by
+    S.lieEquivMatrixLieAlgebra.symm.toLinearEquiv).isometryOfInner fun X Y ↦ by
       simp only [real_inner_eq_innerForm, LinearEquiv.trans_apply, LieEquiv.coe_toLinearEquiv,
         lieEquivMatrixLieAlgebra_apply, LinearMap.GeneralLinearGroup.coe_toLinearEquiv,
         Representation.asGroupHom_apply]
       exact S.innerForm_matrixAdjointRepresentation g X.toMatrixLieAlgebra Y.toMatrixLieAlgebra
-  map_one' := LinearIsometryEquiv.ext fun X ↦ NormedLieAlgebra.ext
-      (show S.group.matrixAdjointRepresentation 1 X.toMatrixLieAlgebra = X.toMatrixLieAlgebra by
-        simp)
-  map_mul' g h := LinearIsometryEquiv.ext fun X ↦ NormedLieAlgebra.ext
-      (show S.group.matrixAdjointRepresentation (g * h) X.toMatrixLieAlgebra =
-        S.group.matrixAdjointRepresentation g
-          (S.group.matrixAdjointRepresentation h X.toMatrixLieAlgebra) by
-        simp [map_mul, mul_apply_eq_comp])
+  map_one' := LinearIsometryEquiv.ext fun X ↦ by simp [LinearEquiv.coe_isometryOfInner]
+  map_mul' g h := LinearIsometryEquiv.ext fun X ↦ by
+    simp [LinearEquiv.coe_isometryOfInner, map_mul, mul_apply_eq_comp]
 
 /-- The underlying `matrixLieAlgebra` element of `S.Ad g X` is
 `S.group.matrixAdjointRepresentation g X.toMatrixLieAlgebra`. -/
