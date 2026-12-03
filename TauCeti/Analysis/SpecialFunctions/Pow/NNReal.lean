@@ -107,6 +107,12 @@ the product; this is a form of Young's inequality with constant one. A pointwise
 `‖a‖ ≤ ‖b‖ + ‖c‖` between norms gives `‖a‖ₑ ^ q ≤ 2 ^ (q - 1) * (‖b‖ₑ ^ q + ‖c‖ₑ ^ q)` for `q ≥ 1`,
 which integrates to a triangle inequality for `∫ ‖·‖ᵖ`.
 
+For `r ≠ 0`, raising `a ^ r` to the power `p / r` gives `a ^ p`, for every `a : ℝ≥0∞` and every
+real `p`. This changes the inner exponent of mixed norms such as the `Lᵖ(ℓʳ)` norm
+`(∑' i, ‖fᵢ‖ₑ ^ r) ^ (p / r)` when the family has a single nonzero member. For `0 < r` and
+`0 ≤ p`, the `p`-th power of each term of a family is at most the `p`-th power of the `ℓʳ` norm of
+the family.
+
 On a seminormed group, `x ↦ c * ‖x‖₊ ^ a` tends to `0` at `0` for every positive exponent `a`.
 
 ## Main declarations
@@ -168,6 +174,9 @@ On a seminormed group, `x ↦ c * ‖x‖₊ ^ a` tends to `0` at `0` for every 
 * `ENNReal.rpow_one_sub_inv_mul_le_add_rpow`: `x ^ (1 - 1 / r) * y ≤ x + y ^ r` for `r ≥ 1`.
 * `ENNReal.enorm_rpow_le_two_rpow_mul_add_of_norm_le_add`: `‖a‖ ≤ ‖b‖ + ‖c‖` gives
   `‖a‖ₑ ^ q ≤ 2 ^ (q - 1) * (‖b‖ₑ ^ q + ‖c‖ₑ ^ q)` for `q ≥ 1`.
+* `ENNReal.rpow_rpow_div`: `(a ^ r) ^ (p / r) = a ^ p` for `r ≠ 0`.
+* `ENNReal.rpow_le_rpow_tsum_rpow_div`: `a j ^ p ≤ (∑' i, a i ^ r) ^ (p / r)` for `0 < r` and
+  `0 ≤ p`.
 * `NNReal.rpow_neg_mem_Icc_iff`: an interval of negative powers is equivalent to an interval
   for the reciprocal parameter `α / r`.
 * `Real.eNorm_abs_rpow_of_ne_zero`: `‖|y| ^ s‖ₑ = ‖y‖ₑ ^ s` for `y ≠ 0` and any real `s`.
@@ -613,6 +622,18 @@ theorem enorm_rpow_le_two_rpow_mul_add_of_norm_le_add {E G H : Type*} [Seminorme
       using ENNReal.ofReal_le_ofReal h
   exact (ENNReal.rpow_le_rpow h' (by linarith)).trans
     (ENNReal.rpow_add_le_mul_rpow_add_rpow _ _ hq)
+
+/-- For `r ≠ 0`, `(a ^ r) ^ (p / r) = a ^ p` in `ℝ≥0∞`. -/
+theorem rpow_rpow_div {r : ℝ} (hr : r ≠ 0) (p : ℝ) (a : ℝ≥0∞) : (a ^ r) ^ (p / r) = a ^ p := by
+  rw [← rpow_mul, mul_div_cancel₀ p hr]
+
+/-- For `0 < r` and `0 ≤ p`, the `p`-th power of each term of a family `a` in `ℝ≥0∞` is at most
+the `p`-th power `(∑' i, a i ^ r) ^ (p / r)` of the `ℓʳ` norm of the family. -/
+theorem rpow_le_rpow_tsum_rpow_div {ι : Type*} (a : ι → ℝ≥0∞) (j : ι) {r p : ℝ} (hr : 0 < r)
+    (hp : 0 ≤ p) : a j ^ p ≤ (∑' i, a i ^ r) ^ (p / r) := by
+  rw [← rpow_rpow_div hr.ne' p (a j)]
+  gcongr
+  exact le_tsum (fun i => a i ^ r) j
 
 end ENNReal
 

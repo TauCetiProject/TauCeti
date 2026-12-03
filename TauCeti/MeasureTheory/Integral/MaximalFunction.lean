@@ -129,7 +129,8 @@ and letting the truncations increase to `F` gives the bound for `∫⁻ F ^ q`.
   `TauCeti.setLAverage_le_maximalFunction`, `TauCeti.maximalFunction_le` and
   `TauCeti.lt_maximalFunction_iff` as its interface.
 * `TauCeti.maximalFunction_const`: the maximal function of a constant is that constant, so the
-  normalisation is the intended one.
+  normalisation is the intended one. On a space with at most one point every function is
+  constant, and `M f = ‖f‖ₑ` (`TauCeti.maximalFunction_of_subsingleton`).
 * `TauCeti.maximalFunction_smul_measure`: `M` does not change when the measure is scaled by a
   positive finite constant.
 * `TauCeti.maximalFunction_mono_ae`, `TauCeti.maximalFunction_congr_ae`: `M` is monotone in `‖f‖ₑ`
@@ -162,7 +163,7 @@ and letting the truncations increase to `F` gives the bound for `∫⁻ F ^ q`.
   everywhere.
 * `TauCeti.lintegral_rpow_maximalFunction_le`, `TauCeti.eLpNorm_maximalFunction_le`: the
   **strong type `(p, p)` maximal inequality** for `1 < p < ∞`, with the explicit constant
-  `TauCeti.maximalFunctionConst`.
+  `TauCeti.maximalFunctionConst`, which exceeds `1` (`TauCeti.one_lt_maximalFunctionConst`).
 * `TauCeti.eLpNorm_maximalFunction_rpow_rpow_inv_le`: the maximal function
   `M_q f = (M (‖f‖ₑ ^ q)) ^ (1 / q)` is bounded on `Lᵖ` for `0 < q < p < ∞`.
 * `TauCeti.lintegral_rpow_le_of_rpow_le_maximalFunction`: integrating a pointwise bound of `g^γ`
@@ -277,6 +278,18 @@ theorem maximalFunction_const (μ : Measure X) [μ.IsOpenPosMeasure] [IsLocallyF
   obtain ⟨r, hr, hfinite⟩ := (μ.finiteAt_nhds x).exists_mem_basis nhds_basis_ball
   exact (setLAverage_const (measure_ball_pos μ x hr).ne' hfinite.ne ‖c‖ₑ).ge.trans
     (setLAverage_le_maximalFunction μ _ x hr)
+
+/-- On a space with at most one point, the maximal function is the pointwise extended norm, for any
+open positive, locally finite measure: every function is constant there, so this is
+`TauCeti.maximalFunction_const`. On a zero-dimensional normed space it makes the maximal
+inequality an equality, with constant `1`. -/
+theorem maximalFunction_of_subsingleton [Subsingleton X] (μ : Measure X) [μ.IsOpenPosMeasure]
+    [IsLocallyFiniteMeasure μ] (f : X → F) : maximalFunction μ f = fun x => ‖f x‖ₑ := by
+  funext x
+  calc maximalFunction μ f x = maximalFunction μ (fun _ => f x) x := by
+        congr 1
+        exact funext fun y => congrArg f (Subsingleton.elim y x)
+    _ = ‖f x‖ₑ := maximalFunction_const μ (f x) x
 
 /-- The maximal inequality, with constant `1`, in the degenerate case of a space with at most one
 point, where every positive-radius ball is the whole space. -/
@@ -662,6 +675,22 @@ theorem maximalFunctionConst_def (n : ℕ) (p : ℝ) :
 theorem maximalFunctionConst_ne_top (n : ℕ) (p : ℝ) : maximalFunctionConst n p ≠ ∞ :=
   ENNReal.mul_ne_top ENNReal.ofReal_ne_top (by simp)
 
+/-- The constant `TauCeti.maximalFunctionConst n p` exceeds `1` for every `1 < p`, in every
+dimension. It is therefore never the norm of the maximal operator in dimension `0`, where that norm
+is `1` (`TauCeti.maximalFunction_of_subsingleton`). -/
+theorem one_lt_maximalFunctionConst (n : ℕ) {p : ℝ} (hp : 1 < p) :
+    1 < maximalFunctionConst n p := by
+  have hp1 : 0 < p - 1 := sub_pos.mpr hp
+  have hpow : 1 ≤ (2 : ℝ) ^ (p - 1) := Real.one_le_rpow (by norm_num) hp1.le
+  have hlt : 1 < 2 * p * 2 ^ (p - 1) / (p - 1) := by
+    rw [one_lt_div hp1]
+    nlinarith
+  calc (1 : ℝ≥0∞) < ENNReal.ofReal (2 * p * 2 ^ (p - 1) / (p - 1)) := by
+        simpa using (ENNReal.ofReal_lt_ofReal_iff (by linarith)).mpr hlt
+    _ ≤ maximalFunctionConst n p := by
+        rw [maximalFunctionConst_def]
+        exact le_mul_of_one_le_right' (one_le_pow₀ (by norm_num))
+
 /-- **The Hardy–Littlewood maximal inequality**, the strong-type `(p, p)` bound for `1 < p < ∞`,
 as an inequality between the integrals `∫⁻ ‖·‖ₑ ^ p`:
 
@@ -710,7 +739,7 @@ theorem eLpNorm_maximalFunction_rpow_rpow_inv_le [TopologicalSpace F] (μ : Meas
     · simp [eLpNorm_of_not_aestronglyMeasurable hfm]
   have hM := lintegral_rpow_maximalFunction_le μ (f := fun y => ‖f y‖ₑ ^ q) (hf.pow_const q)
     ((one_lt_div hq).2 hqp)
-  simp only [eNorm_eq_self, ← ENNReal.rpow_mul, mul_div_cancel₀ p.toReal hq.ne'] at hM
+  simp only [eNorm_eq_self, ENNReal.rpow_rpow_div hq.ne'] at hM
   rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal hp₀ hp_top
     ((measurable_maximalFunction μ _).pow_const _).aestronglyMeasurable]
   simp only [eNorm_eq_self, ← ENNReal.rpow_mul, inv_mul_eq_div]
