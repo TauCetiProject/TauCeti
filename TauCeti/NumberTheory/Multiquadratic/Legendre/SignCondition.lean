@@ -147,6 +147,42 @@ private theorem exists_indepSet_max [Finite ι] (d : ι → ℤ) :
   · exact absurd hsq (hB.2 S (fun j hj ↦ (Finset.mem_insert.1 (hSB hj)).resolve_left
       (fun h ↦ hiS (h ▸ hj))) hSne)
 
+/-- If the `d i` for `i ∈ B` are square-class independent and every other `d i` times a subproduct
+over `B` is a square, the rank of the span of all square classes is the size of `B`. -/
+private theorem finrank_span_squareClass_eq_card [Finite ι] (d : ι → ℤ) (hd : ∀ i, d i ≠ 0)
+    {B : Finset ι} (hindep : ∀ S : Finset B, S.Nonempty → ¬ IsSquare (∏ i ∈ S, (d i : ℚ)))
+    {T : ι → Finset ι} (hTB : ∀ i ∉ B, T i ⊆ B)
+    (hT : ∀ i ∉ B, IsSquare ((d i : ℚ) * ∏ j ∈ T i, (d j : ℚ))) :
+    finrank (ZMod 2)
+      (Submodule.span (ZMod 2) (Set.range fun i ↦ squareClass (ratUnits d hd i))) = B.card := by
+  have hli : LinearIndependent (ZMod 2) fun i : B ↦ squareClass (ratUnits d hd i) := by
+    refine (linearIndependent_squareClass_iff _).2 fun S hS hsq ↦ hindep S hS ?_
+    simpa [← Units.coe_prod] using hsq.map (Units.coeHom ℚ)
+  have hspan : Submodule.span (ZMod 2) (Set.range fun i ↦ squareClass (ratUnits d hd i)) =
+      Submodule.span (ZMod 2) (Set.range fun i : B ↦ squareClass (ratUnits d hd i)) := by
+    refine le_antisymm (Submodule.span_le.2 ?_) (Submodule.span_mono ?_)
+    · rintro _ ⟨i, rfl⟩
+      by_cases hi : i ∈ B
+      · exact Submodule.subset_span ⟨⟨i, hi⟩, rfl⟩
+      · have hsq : squareClass (ratUnits d hd i * ∏ j ∈ T i, ratUnits d hd j) = 0 := by
+          rw [squareClass_eq_zero_iff]
+          obtain ⟨r, hr⟩ := hT i hi
+          have hne : (d i : ℚ) * ∏ j ∈ T i, (d j : ℚ) ≠ 0 :=
+            mul_ne_zero (by exact_mod_cast hd i)
+              (Finset.prod_ne_zero_iff.2 fun j _ ↦ by exact_mod_cast hd j)
+          have hr0 : r ≠ 0 := by
+            rintro rfl
+            exact hne (by simpa using hr)
+          exact ⟨Units.mk0 r hr0, Units.ext (by simpa using hr)⟩
+        rw [squareClass_mul, squareClass_prod, add_eq_zero_iff_eq_neg] at hsq
+        change squareClass (ratUnits d hd i) ∈ _
+        rw [hsq]
+        refine Submodule.neg_mem _ (Submodule.sum_mem _ fun j hj ↦ ?_)
+        exact Submodule.subset_span ⟨⟨j, hTB i hi hj⟩, rfl⟩
+    · rintro _ ⟨i, rfl⟩
+      exact ⟨i, rfl⟩
+  rw [hspan, finrank_span_eq_card hli, Fintype.card_coe]
+
 /-- **Prescribed quadratic residue symbols for dependent integers.** Let `d₁, …, dᵣ` be nonzero
 integers and `ε₁, …, εᵣ` signs satisfying the sign condition. Then the primes `p` with
 `(dᵢ/p) = εᵢ` for all `i` have Dirichlet density `1 / 2 ^ m`, where `m` is the rank of the subgroup
@@ -166,37 +202,7 @@ theorem hasDirichletDensity_setOf_jacobiSym_eq_of_signCondition [Finite ι] (d :
     hB (S.map (Function.Embedding.subtype _)) (fun j hj ↦ by
       obtain ⟨k, -, rfl⟩ := Finset.mem_map.1 hj; exact k.property) (hS.map) (by simpa using hsq)
   have hdensB := hasDirichletDensity_setOf_jacobiSym_eq (fun i : B ↦ d i) hindep (fun i ↦ ε i)
-  -- The rank of the span is the size of `B`.
-  have hrank : finrank (ZMod 2)
-      (Submodule.span (ZMod 2) (Set.range fun i ↦ squareClass (ratUnits d hd i))) = B.card := by
-    have hli : LinearIndependent (ZMod 2) fun i : B ↦ squareClass (ratUnits d hd i) := by
-      refine (linearIndependent_squareClass_iff _).2 fun S hS hsq ↦ hindep S hS ?_
-      simpa [← Units.coe_prod] using hsq.map (Units.coeHom ℚ)
-    have hspan : Submodule.span (ZMod 2) (Set.range fun i ↦ squareClass (ratUnits d hd i)) =
-        Submodule.span (ZMod 2) (Set.range fun i : B ↦ squareClass (ratUnits d hd i)) := by
-      refine le_antisymm (Submodule.span_le.2 ?_) (Submodule.span_mono ?_)
-      · rintro _ ⟨i, rfl⟩
-        by_cases hi : i ∈ B
-        · exact Submodule.subset_span ⟨⟨i, hi⟩, rfl⟩
-        · have hsq : squareClass (ratUnits d hd i * ∏ j ∈ T i, ratUnits d hd j) = 0 := by
-            rw [squareClass_eq_zero_iff]
-            obtain ⟨r, hr⟩ := hT i hi
-            have hne : (d i : ℚ) * ∏ j ∈ T i, (d j : ℚ) ≠ 0 :=
-              mul_ne_zero (by exact_mod_cast hd i)
-                (Finset.prod_ne_zero_iff.2 fun j _ ↦ by exact_mod_cast hd j)
-            have hr0 : r ≠ 0 := by
-              rintro rfl
-              exact hne (by simpa using hr)
-            exact ⟨Units.mk0 r hr0, Units.ext (by simpa using hr)⟩
-          rw [squareClass_mul, squareClass_prod, add_eq_zero_iff_eq_neg] at hsq
-          change squareClass (ratUnits d hd i) ∈ _
-          rw [hsq]
-          refine Submodule.neg_mem _ (Submodule.sum_mem _ fun j hj ↦ ?_)
-          exact Submodule.subset_span ⟨⟨j, hTB i hi hj⟩, rfl⟩
-      · rintro _ ⟨i, rfl⟩
-        exact ⟨i, rfl⟩
-    rw [hspan, finrank_span_eq_card hli, Fintype.card_coe]
-  rw [hrank]
+  rw [finrank_span_squareClass_eq_card d hd hindep hTB hT]
   have hcard : Nat.card B = B.card := by simp
   rw [← hcard]
   refine hdensB.of_finite_symmDiff ((finite_setOf_exists_mem d hd).subset fun 𝔭 h𝔭 ↦ ?_)
