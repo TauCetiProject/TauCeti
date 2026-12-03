@@ -58,9 +58,9 @@ every entry of `M *ᵥ s` and maps some coordinate `s ν` into `nonZeroDivisors 
 
 When `Q.det` is a non-zero-divisor, `Q * L = X` has a solution `L : Matrix d n R` if and only if
 `Q.det` divides every entry of `Q.adjugate * X`
-(`Matrix.exists_mul_eq_iff_forall_det_dvd_adjugate_mul`), and in particular whenever every left
+(`Matrix.exists_mul_eq_iff_forall_det_dvd_adjugate_mul`), equivalently if and only if every left
 relation `l ᵥ* Q = Q.det • g` forces `Q.det` to divide `l ⬝ᵥ X.col j`
-(`Matrix.exists_mul_eq_of_forall_vecMul_eq_smul_dvd`).
+(`Matrix.exists_mul_eq_iff_forall_vecMul_eq_smul_dvd`).
 
 ## Provenance
 
@@ -70,7 +70,7 @@ relation `l ᵥ* Q = Q.det • g` forces `Q.det` to divide `l ⬝ᵥ X.col j`
   `src/Lib/PadicHodge/Kisin/PeriodMatrixFrame.lean`, generalized to arbitrary non-zero-divisor
   coordinates.
 - `Matrix.exists_mul_eq_iff_forall_det_dvd_adjugate_mul` and
-  `Matrix.exists_mul_eq_of_forall_vecMul_eq_smul_dvd` are adapted from `grh-lean`
+  `Matrix.exists_mul_eq_iff_forall_vecMul_eq_smul_dvd` are adapted from `grh-lean`
   (https://github.com/lsernau/grh-lean at commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
   Apache 2.0, Copyright 2026 Anthropic, PBC), file
   `src/Lib/PadicHodge/Kisin/PeriodMatrixFrame.lean` (`exists_mul_eq_of_mul_eq_smul`).
@@ -280,16 +280,24 @@ theorem exists_mul_eq_iff_forall_det_dvd_adjugate_mul {d n : Type*} [Fintype d] 
         congrArg (fun M : Matrix d n R ↦ M i j) hmul
     exact (mul_cancel_left_mem_nonZeroDivisors hQ).mp hij
 
-/-- If `Q.det` is a non-zero-divisor and every left relation `l ᵥ* Q = Q.det • g` forces `Q.det`
-to divide `l ⬝ᵥ fun k ↦ X k j`, then `Q * L = X` for some matrix `L : Matrix d n R`. -/
-theorem exists_mul_eq_of_forall_vecMul_eq_smul_dvd {d n : Type*} [Fintype d] [DecidableEq d]
-    {Q : Matrix d d R} {X : Matrix d n R} (hQ : Q.det ∈ nonZeroDivisors R)
-    (hdvd : ∀ (l g : d → R), l ᵥ* Q = Q.det • g → ∀ j : n, Q.det ∣ l ⬝ᵥ fun k ↦ X k j) :
-    ∃ L : Matrix d n R, Q * L = X :=
-  (exists_mul_eq_iff_forall_det_dvd_adjugate_mul hQ).mpr fun i j ↦
-    hdvd (Q.adjugate i) ((1 : Matrix d d R) i)
-      (funext fun k ↦ by
-        rw [← Matrix.mul_apply_eq_vecMul, adjugate_mul, Matrix.smul_apply, Pi.smul_apply]) j
+/-- If `Q.det` is a non-zero-divisor, then `Q * L = X` for some `L : Matrix d n R` if and only if
+every left relation `l ᵥ* Q = Q.det • g` forces `Q.det` to divide `l ⬝ᵥ fun k ↦ X k j`. -/
+theorem exists_mul_eq_iff_forall_vecMul_eq_smul_dvd {d n : Type*} [Fintype d] [DecidableEq d]
+    {Q : Matrix d d R} {X : Matrix d n R} (hQ : Q.det ∈ nonZeroDivisors R) :
+    (∃ L : Matrix d n R, Q * L = X) ↔
+      ∀ (l g : d → R), l ᵥ* Q = Q.det • g → ∀ j : n, Q.det ∣ l ⬝ᵥ fun k ↦ X k j := by
+  refine ⟨?_, fun hdvd ↦ ?_⟩
+  · rintro ⟨L, rfl⟩ l g hlg j
+    refine ⟨g ⬝ᵥ fun k ↦ L k j, ?_⟩
+    calc l ⬝ᵥ (fun k ↦ (Q * L) k j)
+        = l ⬝ᵥ (Q *ᵥ fun k ↦ L k j) := rfl
+      _ = (l ᵥ* Q) ⬝ᵥ fun k ↦ L k j := Matrix.dotProduct_mulVec l Q (fun k ↦ L k j)
+      _ = (Q.det • g) ⬝ᵥ fun k ↦ L k j := by rw [hlg]
+      _ = Q.det * (g ⬝ᵥ fun k ↦ L k j) := by rw [smul_dotProduct, smul_eq_mul]
+  · exact (exists_mul_eq_iff_forall_det_dvd_adjugate_mul hQ).mpr fun i j ↦
+      hdvd (Q.adjugate i) ((1 : Matrix d d R) i)
+        (funext fun k ↦ by
+          rw [← Matrix.mul_apply_eq_vecMul, adjugate_mul, Matrix.smul_apply, Pi.smul_apply]) j
 
 end Matrix
 
