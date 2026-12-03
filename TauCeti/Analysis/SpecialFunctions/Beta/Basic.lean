@@ -26,7 +26,7 @@ Mathlib defines Euler's beta function `ProbabilityTheory.beta` by the Gamma quot
 that it is the value of `Complex.betaIntegral`, the complex-valued interval integral of
 `t ^ (a - 1) * (1 - t) ^ (b - 1)` over `[0, 1]`. This file records the real-variable facts about
 the real-valued beta integrand `t ^ (a - 1) * (1 - t) ^ (b - 1)` that a real-analysis consumer
-needs: its interval integrability on `[0, 1]`, the value `Β(a, b)` of its
+needs: its interval integrability between any two real points, the value `Β(a, b)` of its
 integral over `[0, 1]`, the derivative of the kernel `t ^ a * (1 - t) ^ b` it primitivises, and
 the splitting of the integrand that raises the second parameter by one. Two parameter identities
 for `Β` itself — symmetry and the unit step in the first parameter — are recorded alongside.
@@ -48,7 +48,7 @@ and `TauCeti/Probability/Distributions/StudentT/Basic.lean` normalizes its densi
 * `ProbabilityTheory.continuous_one_div_beta` — `1 / Β(a, b)` is continuous in the two positive
   shapes;
 * `TauCeti.intervalIntegrable_rpow_mul_one_sub_rpow` — interval integrability of the beta
-  integrand between any two points of `[0, 1]`, and
+  integrand between any two real points, and
   `TauCeti.intervalIntegrable_rpow_neg_mul_one_sub_rpow_neg` — the same on `[0, 1]` for the
   weakly singular kernel `t ^ (-b) * (1 - t) ^ (-a)` with `a, b < 1`;
 * `TauCeti.intervalIntegrable_abs_sub_rpow_mul_abs_sub_rpow` — interval integrability of a product
@@ -80,7 +80,8 @@ and `TauCeti/Probability/Distributions/StudentT/Basic.lean` normalizes its densi
   `∫ x in Ioi 0, x ^ (-s) / (x + a) = π / sin (π s) * a ^ (-s)`;
 * `TauCeti.integral_rpow_div_one_add_sq` and `TauCeti.integral_rpow_div_sq_add_sq` — the Mellin
   transform `∫ y in Ioi 0, y ^ (s - 1) / (y ^ 2 + t ^ 2) = |t| ^ (s - 2) * π / (2 sin (π s / 2))`
-  for `0 < s < 2`, by Euler's reflection formula, with
+  for `0 < s < 2` (and every real `t`, both sides being `0` at `t = 0`), by Euler's reflection
+  formula, with
   `TauCeti.integrableOn_rpow_div_sq_add_sq` for its integrability;
 * `TauCeti.integral_rpow_mul_div_sq_add_sq_sub_inv`,
   `TauCeti.integral_rpow_mul_div_sq_add_sq_sub_div_one_add_sq`, and
@@ -126,7 +127,8 @@ The proof of `TauCeti.intervalIntegrable_rpow_mul_one_sub_rpow` transposes the a
 Mathlib's `Complex.betaIntegral_convergent` and `Complex.betaIntegral_convergent_left` to the
 real-valued setting: split `[0, 1]` at `1 / 2` and handle each endpoint singularity with
 `intervalIntegral.intervalIntegrable_rpow'` against a factor that is continuous there, obtaining
-the right half from the left one by the reflection `t ↦ 1 - t`. The proof of
+the right half from the left one by the reflection `t ↦ 1 - t`; outside `[0, 1]` the factor
+not being integrated is continuous, so the same lemma gives the remaining pieces. The proof of
 `TauCeti.integral_rpow_mul_one_sub_rpow` adapts the normalization argument for
 `ProbabilityTheory.betaMeasure` in Mathlib, `ProbabilityTheory.lintegral_betaPDF_eq_one`:
 descend from `Complex.betaIntegral` by taking real parts.
@@ -158,10 +160,9 @@ open Filter MeasureTheory ProbabilityTheory Set
 variable {a b x : ℝ}
 
 /-- The integrand `t ^ (a - 1) * (1 - t) ^ (b - 1)` of Euler's beta integral is interval
-integrable between any two points of `[0, 1]`. Both endpoint singularities are integrable
-precisely because the exponents exceed `-1`. -/
-theorem intervalIntegrable_rpow_mul_one_sub_rpow (ha : 0 < a) (hb : 0 < b) {u v : ℝ}
-    (hu : u ∈ Icc (0 : ℝ) 1) (hv : v ∈ Icc (0 : ℝ) 1) :
+integrable between any two real points when `0 < a` and `0 < b`. Outside `[0, 1]`, the factors
+use Mathlib's `Real.rpow` convention for negative bases. -/
+theorem intervalIntegrable_rpow_mul_one_sub_rpow (ha : 0 < a) (hb : 0 < b) {u v : ℝ} :
     IntervalIntegrable (fun t : ℝ => t ^ (a - 1) * (1 - t) ^ (b - 1)) volume u v := by
   -- only the singularity at `0` needs an argument; the one at `1` is its mirror image
   have half : ∀ p q : ℝ, 0 < p →
@@ -182,16 +183,41 @@ theorem intervalIntegrable_rpow_mul_one_sub_rpow (ha : 0 < a) (hb : 0 < b) {u v 
       rw [mul_comm]
     rw [hhalf, hmul] at hright
     exact (half a b ha).trans hright.symm
-  refine key.mono_set (uIcc_subset_uIcc ?_ ?_) <;>
-    rw [uIcc_of_le (zero_le_one : (0 : ℝ) ≤ 1)]
-  exacts [hu, hv]
+  have left (x : ℝ) (hx : x ≤ 0) :
+      IntervalIntegrable (fun t : ℝ => t ^ (a - 1) * (1 - t) ^ (b - 1)) volume 0 x := by
+    have h : IntervalIntegrable (fun t : ℝ => t ^ (a - 1)) volume x 0 :=
+      intervalIntegral.intervalIntegrable_rpow' (by linarith)
+    refine (h.mul_continuousOn
+      (ContinuousOn.rpow_const (by fun_prop) fun t ht => Or.inl ?_)).symm
+    rw [uIcc_of_le hx] at ht
+    linarith [ht.2]
+  have right (x : ℝ) (hx : 1 ≤ x) :
+      IntervalIntegrable (fun t : ℝ => t ^ (a - 1) * (1 - t) ^ (b - 1)) volume 1 x := by
+    have h0 : IntervalIntegrable (fun t : ℝ => t ^ (b - 1)) volume (1 - 1) (1 - x) :=
+      intervalIntegral.intervalIntegrable_rpow' (by linarith)
+    have h := h0.comp_sub_left 1
+    simp only [sub_self, sub_zero, sub_sub_cancel] at h
+    refine h.continuousOn_mul (g := fun t : ℝ => t ^ (a - 1))
+      (ContinuousOn.rpow_const (by fun_prop) fun t ht => Or.inl ?_)
+    rw [uIcc_of_le hx] at ht
+    linarith [ht.1]
+  have from_zero (x : ℝ) :
+      IntervalIntegrable (fun t : ℝ => t ^ (a - 1) * (1 - t) ^ (b - 1)) volume 0 x := by
+    rcases le_total x 0 with hx | hx
+    · exact left x hx
+    rcases le_total x 1 with hx1 | hx1
+    · refine key.mono_set (uIcc_subset_uIcc left_mem_uIcc ?_)
+      rw [uIcc_of_le zero_le_one]
+      exact ⟨hx, hx1⟩
+    · exact key.trans (right x hx1)
+  exact (from_zero u).symm.trans (from_zero v)
 
 /-- The weakly singular kernel `t ^ (-b) * (1 - t) ^ (-a)` with `a, b < 1` is integrable on
 `[0, 1]`. It is the beta integrand with parameters `1 - b` and `1 - a`. -/
 theorem intervalIntegrable_rpow_neg_mul_one_sub_rpow_neg (ha : a < 1) (hb : b < 1) :
     IntervalIntegrable (fun t : ℝ => t ^ (-b) * (1 - t) ^ (-a)) volume 0 1 := by
   simpa only [sub_sub_cancel_left] using intervalIntegrable_rpow_mul_one_sub_rpow
-    (sub_pos.2 hb) (sub_pos.2 ha) (left_mem_Icc.2 zero_le_one) (right_mem_Icc.2 zero_le_one)
+    (sub_pos.2 hb) (sub_pos.2 ha)
 
 /-- The product of two power singularities `|x - p| ^ α * |x - q| ^ β` is interval integrable
 between `p < q` when both exponents are greater than `-1`. This reduces to Euler's beta integral. -/
@@ -203,7 +229,7 @@ private theorem intervalIntegrable_abs_sub_rpow_mul_abs_sub_rpow_of_lt {p q α �
   have hbeta : IntervalIntegrable (fun t : ℝ ↦ t ^ α * (1 - t) ^ β) volume 0 1 := by
     simpa only [add_sub_cancel_right] using
       intervalIntegrable_rpow_mul_one_sub_rpow (a := α + 1) (b := β + 1)
-        (by linarith) (by linarith) (u := 0) (v := 1) (by simp) (by simp)
+        (by linarith) (by linarith) (u := 0) (v := 1)
   have hscaled : IntervalIntegrable
       (fun x : ℝ ↦ (x / L) ^ α * (1 - x / L) ^ β) volume 0 L := by
     have h := hbeta.comp_mul_right (c := L⁻¹)
@@ -280,8 +306,7 @@ theorem integrableOn_rpow_mul_one_sub_rpow_iff :
       simpa [sub_sub_cancel, mul_comm] using hreflected)
   · rintro ⟨ha, hb⟩
     exact (intervalIntegrable_iff_integrableOn_Ioo_of_le zero_le_one).1
-      (intervalIntegrable_rpow_mul_one_sub_rpow ha hb
-        (mem_Icc.2 ⟨le_rfl, zero_le_one⟩) (mem_Icc.2 ⟨zero_le_one, le_rfl⟩))
+      (intervalIntegrable_rpow_mul_one_sub_rpow ha hb)
 
 /-- Euler's beta integral, in real-valued interval form: for positive parameters the integral of
 `t ^ (a - 1) * (1 - t) ^ (b - 1)` over `[0, 1]` is `Β(a, b)`. -/
@@ -485,8 +510,7 @@ theorem integrableOn_rpow_mul_one_add_rpow (ha : 0 < a) (hb : 0 < b) :
   have hIoo : IntegrableOn (fun t : ℝ => t ^ (a - 1) * (1 - t) ^ (b - 1)) (Ioo 0 1) := by
     refine IntegrableOn.mono_set ?_ Ioo_subset_Ioc_self
     exact (intervalIntegrable_iff_integrableOn_Ioc_of_le (zero_le_one : (0 : ℝ) ≤ 1)).mp
-      (intervalIntegrable_rpow_mul_one_sub_rpow ha hb ⟨le_rfl, zero_le_one⟩
-        ⟨zero_le_one, le_rfl⟩)
+      (intervalIntegrable_rpow_mul_one_sub_rpow ha hb)
   have hchart := (integrableOn_Ioi_iff_integrableOn_div_one_sub
     (fun x : ℝ => x ^ (a - 1) * (1 + x) ^ (-(a + b))) (ρ := 0) zero_lt_one).2
   simp only [zero_div] at hchart
@@ -806,11 +830,23 @@ theorem integral_rpow_div_one_add_sq (hs : 0 < s) (hs2 : s < 2) :
   refine setIntegral_congr_fun measurableSet_Ioi fun y _ ↦ ?_
   rw [show (-2 / 2 : ℝ) = -1 by norm_num, Real.rpow_neg_one, div_eq_mul_inv]
 
-/-- **The rescaled Mellin transform of `1 / (1 + y ^ 2)`.** For `0 < s < 2` and `t ≠ 0`,
-`∫ y in Ioi 0, y ^ (s - 1) / (y ^ 2 + t ^ 2) = |t| ^ (s - 2) * π / (2 * sin (π * s / 2))`. -/
-theorem integral_rpow_div_sq_add_sq (hs : 0 < s) (hs2 : s < 2) {t : ℝ} (ht : t ≠ 0) :
+/-- **The rescaled Mellin transform of `1 / (1 + y ^ 2)`.** For `0 < s < 2` and every real `t`,
+`∫ y in Ioi 0, y ^ (s - 1) / (y ^ 2 + t ^ 2) = |t| ^ (s - 2) * π / (2 * sin (π * s / 2))`.
+For `t = 0` both sides vanish: the integrand `y ^ (s - 3)` is not integrable at `0`, and
+`0 ^ (s - 2) = 0` because `s ≠ 2`. -/
+theorem integral_rpow_div_sq_add_sq (hs : 0 < s) (hs2 : s < 2) (t : ℝ) :
     ∫ y in Ioi (0 : ℝ), y ^ (s - 1) / (y ^ 2 + t ^ 2) =
       |t| ^ (s - 2) * (Real.pi / (2 * Real.sin (Real.pi * s / 2))) := by
+  by_cases ht : t = 0
+  · subst ht
+    rw [abs_zero, Real.zero_rpow (by linarith), zero_mul]
+    calc
+      _ = ∫ y in Ioi (0 : ℝ), y ^ (s - 3) := by
+        refine setIntegral_congr_fun measurableSet_Ioi fun y hy ↦ ?_
+        -- Expose subtraction of exponents so `Real.rpow_sub` turns the power into a quotient.
+        rw [show s - 3 = (s - 1) - 2 by ring, Real.rpow_sub hy (s - 1) 2, Real.rpow_two]
+        simp
+      _ = 0 := setIntegral_Ioi_zero_rpow (s - 3)
   have ht' : 0 < |t| := abs_pos.mpr ht
   have h := integral_comp_mul_left_Ioi (fun y : ℝ ↦ y ^ (s - 1) / (y ^ 2 + t ^ 2)) 0 ht'
   rw [mul_zero, smul_eq_mul] at h
@@ -829,7 +865,7 @@ the positive half-line. -/
 theorem integrableOn_rpow_div_sq_add_sq (hs : 0 < s) (hs2 : s < 2) {t : ℝ} (ht : t ≠ 0) :
     IntegrableOn (fun y : ℝ ↦ y ^ (s - 1) / (y ^ 2 + t ^ 2)) (Ioi 0) := by
   refine Integrable.of_integral_ne_zero ?_
-  rw [integral_rpow_div_sq_add_sq hs hs2 ht]
+  rw [integral_rpow_div_sq_add_sq hs hs2 t]
   have : 0 < Real.sin (Real.pi * s / 2) :=
     Real.sin_pos_of_pos_of_lt_pi (by positivity) (by nlinarith [Real.pi_pos])
   positivity
@@ -854,7 +890,7 @@ theorem integral_rpow_mul_div_sq_add_sq_sub_inv (hs : 0 < s) (hs2 : s < 2) (t : 
       field_simp
       ring
     _ = _ := by
-      rw [integral_const_mul, integral_rpow_div_sq_add_sq hs hs2 ht, ← sq_abs t,
+      rw [integral_const_mul, integral_rpow_div_sq_add_sq hs hs2 t, ← sq_abs t,
         Real.rpow_sub ht', Real.rpow_two]
       field_simp
 
@@ -885,8 +921,8 @@ private theorem integral_rpow_mul_div_sq_add_sq_sub_div_one_add_sq_of_one_lt (hs
     _ = _ := by
       rw [integral_sub ((integrableOn_rpow_div_sq_add_sq h0 h2 one_ne_zero).const_mul t)
         ((integrableOn_rpow_div_sq_add_sq h0 h2 ht).const_mul _),
-        integral_const_mul, integral_const_mul, integral_rpow_div_sq_add_sq h0 h2 ht,
-        integral_rpow_div_sq_add_sq h0 h2 one_ne_zero, abs_one, Real.one_rpow, hsin]
+        integral_const_mul, integral_const_mul, integral_rpow_div_sq_add_sq h0 h2 1,
+        integral_rpow_div_sq_add_sq h0 h2 t, abs_one, Real.one_rpow, hsin]
       have key : t ^ 3 * |t| ^ (s - 1 - 2) = t * |t| ^ (s - 1) := by
         rw [show t ^ 3 = t * |t| ^ 2 by rw [sq_abs]; ring, Real.rpow_sub ht' (s - 1),
           Real.rpow_two]
@@ -918,8 +954,8 @@ theorem integral_rpow_mul_div_sq_add_sq_sub_div_one_add_sq (hs : -1 < s) (hs3 : 
       _ = _ := by
         rw [integral_sub ((integrableOn_rpow_div_sq_add_sq h0 h2 ht).const_mul t)
           ((integrableOn_rpow_div_sq_add_sq h0 h2 one_ne_zero).const_mul t),
-          integral_const_mul, integral_const_mul, integral_rpow_div_sq_add_sq h0 h2 ht,
-          integral_rpow_div_sq_add_sq h0 h2 one_ne_zero, abs_one, Real.one_rpow, hsin,
+          integral_const_mul, integral_const_mul, integral_rpow_div_sq_add_sq h0 h2 t,
+          integral_rpow_div_sq_add_sq h0 h2 1, abs_one, Real.one_rpow, hsin,
           show s + 1 - 2 = s - 1 by ring]
         ring
   · exact integral_rpow_mul_div_sq_add_sq_sub_div_one_add_sq_of_one_lt hs3 hs1 ht
@@ -1011,7 +1047,7 @@ private theorem integral_rpow_mul_inv_add_sub_inv_add_div_one_add_sq_of_one_lt {
         ((integrableOn_rpow_div_sq_add_sq h0 h2 one_ne_zero).const_mul a),
         integral_const_mul, integral_const_mul,
         integral_rpow_div_add (α - 1) a h0 (by linarith) ha,
-        integral_rpow_div_sq_add_sq h0 h2 one_ne_zero, abs_one, one_rpow, hsin, hsin', hp ha]
+        integral_rpow_div_sq_add_sq h0 h2 1, abs_one, one_rpow, hsin, hsin', hp ha]
       ring
 
 open Real in
@@ -1046,7 +1082,7 @@ theorem integral_rpow_mul_inv_add_sub_inv_add_div_one_add_sq {α a : ℝ}
         rw [integral_add ((integrableOn_rpow_div_add α a hα h1 ha).const_mul (-a))
           ((integrableOn_rpow_div_sq_add_sq h0 h2 one_ne_zero).const_mul a),
           integral_const_mul, integral_const_mul, integral_rpow_div_add α a hα h1 ha,
-          integral_rpow_div_sq_add_sq h0 h2 one_ne_zero, abs_one, one_rpow, hsin,
+          integral_rpow_div_sq_add_sq h0 h2 1, abs_one, one_rpow, hsin,
           rpow_sub_one ha.ne']
         field_simp
   · exact integral_rpow_mul_inv_add_sub_inv_add_div_one_add_sq_of_one_lt h1 hα2 ha

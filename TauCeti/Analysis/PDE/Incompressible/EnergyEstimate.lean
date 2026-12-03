@@ -10,7 +10,7 @@ public import TauCeti.Analysis.InnerProductSpace.Complexification
 public import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Basic
 import TauCeti.Analysis.Distribution.Sobolev
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
-import TauCeti.Analysis.PDE.Incompressible.Convective
+import TauCeti.Analysis.PDE.Incompressible.Convective.Basic
 import TauCeti.Analysis.Sobolev.BesselPotential.Duality
 import TauCeti.Analysis.Sobolev.BesselPotential.KatoPonce
 import TauCeti.Analysis.Sobolev.BesselPotential.LineDeriv
