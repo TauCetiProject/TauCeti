@@ -221,6 +221,21 @@ lemma hopfSpec_obj_one_left (H : CommHopfAlgCat.{u} R) :
         exact heq_of_eq (AlgebraicGeometry.one_spec_asOver_spec_left
           (R := CommRingCat.of R) (A := CommRingCat.of H)))
 
+/-- The Hopf spectrum of a counit followed by a unit is the trivial homomorphism. -/
+theorem hopfSpec_map_counit_unit {R : Type u} [CommRing R] {A D : _root_.CommHopfAlgCat.{u} R} :
+    (hopfSpec (CommRingCat.of R)).map (_root_.CommHopfAlgCat.ofHom
+      ((Bialgebra.unitBialgHom R D).comp (Bialgebra.counitBialgHom R A))).op = 0 := by
+  apply Grp.hom_ext
+  ext
+  let F := hopfSpec (CommRingCat.of R)
+  have hz : (0 : F.obj (op D) ⟶ F.obj (op A)).hom.hom =
+      CartesianMonoidalCategory.toUnit (F.obj (op D)).X ≫ MonObj.one (X := (F.obj (op A)).X) := rfl
+  rw [hz]
+  simp only [Over.comp_left, Over.toUnit_left, hopfSpec_obj_one_left]
+  rw [hopfSpec_obj_X_hom, Category.assoc, ← Spec.map_comp_assoc]
+  apply (conj_eqToHom_iff_heq _ _ (hopfSpec_obj_X_left R D) (hopfSpec_obj_X_left R A)).2
+  exact heq_of_eq (hopfSpec_map_hom_hom_left _)
+
 /-- Multiplication on a Hopf spectrum is induced by the comultiplication of its coordinate Hopf
 algebra. -/
 @[simp]
