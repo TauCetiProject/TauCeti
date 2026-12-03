@@ -50,7 +50,7 @@ For commutative `G` every inner automorphism is trivial, and `OuterAut G` is `Mu
   `φ * conj g * φ⁻¹ = conj (φ g)` (`MulAut.mul_conj_mul_inv`).
 * `MulAut.ker_conj`: the kernel of `MulAut.conj` is the centre, and the inner automorphisms are
   all trivial exactly when `G` is commutative (`MulAut.range_conj_eq_bot_iff`).
-* `MulAut.quotientCenterEquivInn`: conjugation induces an isomorphism from the quotient by the
+* `MulAut.quotientCenterEquivRangeConj`: conjugation induces an isomorphism from the quotient by the
   centre onto the inner automorphism subgroup, using `QuotientGroup.quotientKerEquivRange`.
 * `MulAut.map_congr_range_conj`: transport along an isomorphism `e`, which sends `conj g` to
   `conj (e g)` (`MulAut.congr_conj`), identifies the inner automorphism subgroups.
@@ -87,15 +87,15 @@ theorem ker_conj : (conj : G →* MulAut G).ker = Subgroup.center G := by
 
 /-- Conjugation induces an isomorphism from `G ⧸ Subgroup.center G` to the inner
 automorphism subgroup `(MulAut.conj : G →* MulAut G).range`. -/
-noncomputable def quotientCenterEquivInn (G : Type*) [Group G] :
+noncomputable def quotientCenterEquivRangeConj (G : Type*) [Group G] :
     G ⧸ Subgroup.center G ≃* (conj : G →* MulAut G).range :=
   (QuotientGroup.quotientMulEquivOfEq ker_conj.symm).trans
     (QuotientGroup.quotientKerEquivRange conj)
 
-/-- The isomorphism `quotientCenterEquivInn` sends the class of `g` to conjugation by `g`. -/
-@[simp] theorem quotientCenterEquivInn_apply_mk (g : G) :
-    (quotientCenterEquivInn G (QuotientGroup.mk g) : MulAut G) = conj g := by
-  rw [quotientCenterEquivInn, MulEquiv.trans_apply, QuotientGroup.quotientMulEquivOfEq_mk,
+/-- The isomorphism `quotientCenterEquivRangeConj` sends the class of `g` to conjugation by `g`. -/
+@[simp] theorem quotientCenterEquivRangeConj_apply_mk (g : G) :
+    (quotientCenterEquivRangeConj G (QuotientGroup.mk g) : MulAut G) = conj g := by
+  rw [quotientCenterEquivRangeConj, MulEquiv.trans_apply, QuotientGroup.quotientMulEquivOfEq_mk,
     TauCeti.QuotientGroup.quotientKerEquivRange_apply_mk]
 
 /-- Every inner automorphism is trivial exactly when `G` is commutative. -/
