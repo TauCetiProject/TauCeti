@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.BoundedVariation.Perimeter.Basic
+public import TauCeti.Analysis.BoundedVariation.Perimeter
 public import TauCeti.MeasureTheory.Covering.EssentialBoundary.Real
 import TauCeti.Analysis.BoundedVariation.Real
 import TauCeti.MeasureTheory.Function.LocallyIntegrable

@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.ProdL2
 public import Mathlib.Analysis.Normed.Lp.MeasurableSpace
 public import Mathlib.Analysis.Normed.Operator.Compact.Basic
-public import TauCeti.Analysis.BoundedVariation.Perimeter.Basic
+public import TauCeti.Analysis.BoundedVariation.Perimeter
 public import TauCeti.Analysis.BoundedVariation.Space
 public import TauCeti.Analysis.Sobolev.LipschitzDomain.Basic
 import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace

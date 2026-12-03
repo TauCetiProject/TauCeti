@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Measure.Lebesgue.Steiner.Basic
-public import TauCeti.Analysis.BoundedVariation.Perimeter.Basic
+public import TauCeti.Analysis.BoundedVariation.Perimeter
 import TauCeti.MeasureTheory.Measure.Lebesgue.Steiner.Ball
 import TauCeti.MeasureTheory.Measure.Lebesgue.Steiner.Moment
 import TauCeti.MeasureTheory.Measure.Lebesgue.Steiner.Perimeter
