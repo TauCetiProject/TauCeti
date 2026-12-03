@@ -52,6 +52,8 @@ dominant morphism in `TauCeti.AlgebraicGeometry.Morphisms.Dominant`:
   and `g`.
 * `AlgebraicGeometry.Scheme.RationalMap.comp_eq_id_of_comp_eq_id`: a one-sided inverse of a
   dominant rational map of integral schemes by a dominant rational map is two-sided.
+* `AlgebraicGeometry.Scheme.PartialMap.domain_ι_toRationalMap_comp`: a partial map from an
+  integral scheme, restricted to its domain, is the rational map of its underlying morphism.
 
 ## References
 
@@ -89,7 +91,6 @@ variable [IrreducibleSpace X] [IrreducibleSpace Y]
 sends the generic point of `X`, which lies in the domain of `f`, to the generic point of `Y`. -/
 theorem PartialMap.isDominant_hom_iff_genericPoint_eq (f : X.PartialMap Y) :
     IsDominant f.hom ↔ f.hom ⟨genericPoint X, f.genericPoint_mem_domain⟩ = genericPoint Y := by
-  have : Nonempty f.domain := f.dense_domain.nonempty.to_subtype
   have : IrreducibleSpace f.domain := f.domain.ι.isOpenEmbedding.irreducibleSpace
   -- the generic point of `X` is the generic point of the domain
   have hη : (⟨genericPoint X, f.genericPoint_mem_domain⟩ : f.domain) = genericPoint f.domain :=
@@ -249,5 +250,22 @@ theorem RationalMap.comp_eq_id_of_comp_eq_id [IsIntegral X] [IsIntegral Y] (f : 
   ext x
   exact Function.LeftInverse.rightInverse_of_injective (f := f.functionFieldMap.hom)
     (g := g.functionFieldMap.hom) (fun y => congr($hfg y)) f.functionFieldMap.hom.injective x
+
+/-- **A partial map restricted to its domain is its underlying morphism**: for a partial map
+`F : X ⇀ Y` from an integral scheme, the inclusion `F.domain ⟶ X` followed by `F` is the rational
+map of `F.hom : F.domain ⟶ Y`. No separatedness is needed: both sides have the same morphism
+`Spec K(F.domain) ⟶ Y`. -/
+theorem PartialMap.domain_ι_toRationalMap_comp [IsIntegral X] (F : X.PartialMap Y) :
+    F.domain.ι.toRationalMap.comp F.toRationalMap = F.hom.toRationalMap := by
+  have := Opens.isDominant_ι F.dense_domain
+  refine RationalMap.eq_of_fromFunctionField_eq _ _ ?_
+  rw [RationalMap.fromFunctionField_comp, Hom.functionFieldMap_toRationalMap,
+    RationalMap.fromFunctionField_toRationalMap, RationalMap.fromFunctionField_toRationalMap,
+    PartialMap.fromFunctionField, PartialMap.fromFunctionField,
+    PartialMap.fromSpecStalkOfMem_toPartialMap, PartialMap.fromSpecStalkOfMem, ← Category.assoc]
+  -- both morphisms `Spec K(F.domain) ⟶ F.domain` agree after the inclusion into `X`
+  congr 1
+  rw [← cancel_mono F.domain.ι, Category.assoc, Opens.fromSpecStalkOfMem_ι,
+    Hom.SpecMap_functionFieldMap_fromSpecStalk]
 
 end AlgebraicGeometry.Scheme
