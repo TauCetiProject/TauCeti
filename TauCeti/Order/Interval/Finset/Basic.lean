@@ -15,7 +15,8 @@ public import Mathlib.Order.Interval.Finset.SuccPred
 Every closed interval `[a, b]` together with the open lower ray `(-∞, a)` covers the closed lower
 ray `(-∞, b]`, and the two pieces are disjoint whenever `a ≤ b`. Also records the two-element
 successor interval `Icc a (Order.succ a) = {a, Order.succ a}` and cardinality decrease for nested
-closed intervals `Icc a₁ b₁ ⊂ Icc a₂ b₂`.
+closed intervals `Icc a₁ b₁ ⊂ Icc a₂ b₂`. It also counts elements below a point
+and shows that this count separates points in different gaps of a finset.
 
 ## Main results
 

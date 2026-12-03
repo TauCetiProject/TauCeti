@@ -24,8 +24,8 @@ import TauCeti.Order.Interval.Finset.Basic
 `AffineOffFinset` records affine agreement on open intervals avoiding a finite set.
 It is preserved by enlarging this set or taking linear combinations. The empty set
 characterizes globally affine functions by `affineOffFinset_empty_iff`.
-`AffineOffFinset.relu` refines a breakpoint set `s` for composition with `max 0`,
-with at most `2 * s.card + 1` breakpoints in the refinement.
+`AffineOffFinset.exists_superset_max_zero` shows that if `g` is affine off `s`, then
+`fun x => max 0 (g x)` is affine off a finite superset of `s` with at most `2 * s.card + 1` points.
 -/
 
 public section
@@ -228,9 +228,10 @@ theorem AffineOffFinset.exists_finset_nonconstant_zeros {g : ℝ → ℝ} {s : F
   refine ⟨hfin.toFinset, ?_, fun x => hfin.mem_toFinset⟩
   simpa only [ncard_eq_toFinset_card R hfin, ncard_coe_finset, Finset.card_range] using hcard
 
-/-- If `g` is affine off `s`, rectifying it by `max 0` adds at most one breakpoint
-per complementary interval: a zero of `g` on a nonconstant affine piece. -/
-theorem AffineOffFinset.relu {g : ℝ → ℝ} {s : Finset ℝ} (hg : AffineOffFinset g s) :
+/-- If `g` is affine off `s`, then `fun x => max 0 (g x)` is affine off some finite
+superset of `s` with at most `2 * s.card + 1` points. -/
+theorem AffineOffFinset.exists_superset_max_zero {g : ℝ → ℝ} {s : Finset ℝ}
+    (hg : AffineOffFinset g s) :
     ∃ t : Finset ℝ, s ⊆ t ∧ t.card ≤ 2 * s.card + 1 ∧
       AffineOffFinset (fun x => max 0 (g x)) t := by
   classical
