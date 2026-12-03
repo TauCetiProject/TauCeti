@@ -174,8 +174,8 @@ private theorem tendsto_log_sq_mul_inv_sqrt_mul_rpow :
   have hn₀ : (0 : ℝ) < n := Nat.cast_pos.mpr hn
   -- `n ^ (1 / 3) / √n = (n ^ (1 / 12)) ^ (-2)`.
   have hpow : (√(n : ℝ))⁻¹ * (n : ℝ) ^ (1 / 3 : ℝ) = (((n : ℝ) ^ (1 / 12 : ℝ)) ^ 2)⁻¹ := by
-    rw [Real.sqrt_eq_rpow, ← Real.rpow_neg hn₀.le, ← Real.rpow_add hn₀, ← Real.rpow_natCast,
-      ← Real.rpow_mul hn₀.le, ← Real.rpow_neg hn₀.le]
+    simp only [Real.sqrt_eq_rpow, ← Real.rpow_natCast, ← Real.rpow_mul hn₀.le,
+      ← Real.rpow_neg hn₀.le, ← Real.rpow_add hn₀]
     norm_num
   rw [NNReal.coe_rpow, NNReal.coe_natCast]
   calc 2 * (Real.log (n + 1) / (n : ℝ) ^ (1 / 12 : ℝ)) ^ 2 =
@@ -198,6 +198,57 @@ private theorem integral_norm_smul_comp_centeredTruncation_sq_le (hx : ∀ ij, H
       ((hx _).integral_comp (f := fun z : ℂ ↦ ‖z‖ ^ 2) (by fun_prop) |>.trans hvar).le)
 
 omit [∀ n, NeZero (p n)] in
+/-- Let the entries of the random `m n × m' n` matrices `Y n` be the centered truncations at
+radius `R n` of the array entries along injective reindexings `σ n`, transformed by a real linear
+isometry `g` of `ℂ` and normalized by `√(m' n)`. If `m n / m' n → y > 0`, `m n` grows
+polynomially and `log (n + 1) ^ 2 * (2 * R n / √(m' n)) → 0`, then the row blocks of the
+non-backtracking walk matrices of `Y n` grow almost surely at the rate `√y`. -/
+private theorem ae_exists_nonbacktracking_le_of_centeredTruncation
+    (hx : ∀ ij, HasLaw (x ij) ν P) (hindep : iIndepFun x P) (hvar : ∫ z, ‖z‖ ^ 2 ∂ν = 1)
+    {m m' : ℕ → ℕ} (σ : ∀ n, Fin (m n) × Fin (m' n) → ℕ × ℕ)
+    (hσ : ∀ n, Function.Injective (σ n)) (g : ℂ →ₗᵢ[ℝ] ℂ) {R : ℕ → ℝ≥0}
+    {Y : ∀ n, Ω → Matrix (Fin (m n)) (Fin (m' n)) ℂ}
+    (hY : ∀ n ω i j,
+      Y n ω i j = (√(m' n : ℝ))⁻¹ • g (centeredTruncation (x (σ n (i, j))) P (R n) ω))
+    (hK : Tendsto (fun n : ℕ ↦ Real.log (n + 1) ^ 2 * ((√(m' n : ℝ))⁻¹ * (2 * R n))) atTop
+      (𝓝 0))
+    (hy : 0 < y) (hm : Tendsto (fun n ↦ (m n : ℝ) / m' n) atTop (𝓝 (y : ℝ))) {C d : ℝ}
+    (hsize : ∀ᶠ n : ℕ in atTop, (m n : ℝ) ≤ C * (n + 1 : ℝ) ^ d) :
+    ∀ᵐ ω ∂P, ∃ (C : ℝ) (d : ℕ), ∀ l : ℕ, ∀ᶠ n in atTop,
+      ‖(nonbacktrackingPow (fromBlocks 0 (Y n ω) (Y n ω)ᴴ 0) (2 * l)).toBlocks₁₁‖ ≤
+        C * ((l : ℝ) + 1) ^ d * √(y : ℝ) ^ l := by
+  have : IsProbabilityMeasure P := hindep.isProbabilityMeasure
+  have hind (n : ℕ) :
+      iIndepFun (fun ij : Fin (m n) × Fin (m' n) ↦ fun ω ↦ Y n ω ij.1 ij.2) P := by
+    simpa only [hY, Function.comp_def] using
+      ((hindep.centeredTruncation fun _ ↦ R n).precomp (hσ n)).comp
+        (fun _ (z : ℂ) ↦ (√(m' n : ℝ))⁻¹ • g z)
+        fun _ ↦ (measurable_const_smul _).comp g.continuous.measurable
+  have hmeas (n : ℕ) (i : Fin (m n)) (j : Fin (m' n)) :
+      AEStronglyMeasurable (fun ω ↦ Y n ω i j) P := by
+    simp only [hY]
+    exact (g.continuous.comp_aestronglyMeasurable
+      ((hx _).aemeasurable.aestronglyMeasurable.centeredTruncation (R n))).const_smul
+      (√(m' n : ℝ))⁻¹
+  have hmean (n : ℕ) (i : Fin (m n)) (j : Fin (m' n)) : ∫ ω, Y n ω i j ∂P = 0 := by
+    simp only [hY, integral_smul, g.integral_comp_comm,
+      (hx _).aemeasurable.aestronglyMeasurable.integral_centeredTruncation, map_zero, smul_zero]
+  have hbound (n : ℕ) (i : Fin (m n)) (j : Fin (m' n)) :
+      ∀ᵐ ω ∂P, ‖Y n ω i j‖ ≤ (√(m' n : ℝ))⁻¹ * (2 * R n) := .of_forall fun ω ↦ by
+    rw [hY, norm_smul, g.norm_map, Real.norm_of_nonneg (by positivity)]
+    exact mul_le_mul_of_nonneg_left (norm_centeredTruncation_le _ ω) (by positivity)
+  have hsecond (n : ℕ) (i : Fin (m n)) (j : Fin (m' n)) :
+      ∫ ω, ‖Y n ω i j‖ ^ 2 ∂P ≤ (Fintype.card (Fin (m' n)) : ℝ)⁻¹ := by
+    simp only [hY, Fintype.card_fin]
+    exact (integral_norm_smul_comp_centeredTruncation_sq_le hx hvar g.norm_map _ _ _).trans_eq
+      (by rw [inv_pow, Real.sq_sqrt (m' n).cast_nonneg])
+  have hω := ae_eventually_l2_opNorm_toBlocks₁₁_nonbacktrackingPow_lt hind hmeas hmean hbound
+    hsecond hK (NNReal.coe_pos.2 hy) (by simpa only [Fintype.card_fin] using hm)
+    (by simpa only [Fintype.card_fin] using hsize)
+  filter_upwards [hω] with ω hω
+  exact exists_forall_eventually_le_of_forall_lt (NNReal.coe_pos.2 hy) hω
+
+omit [∀ n, NeZero (p n)] in
 /-- At truncation radius `n ^ (1 / 3)`, the row blocks of the non-backtracking walk matrices of
 the normalized centered truncated `p n × n` corners grow almost surely at the rate `√y`. -/
 private theorem ae_exists_nonbacktracking_le (hx : ∀ ij, HasLaw (x ij) ν P)
@@ -210,45 +261,16 @@ private theorem ae_exists_nonbacktracking_le (hx : ∀ ij, HasLaw (x ij) ν P)
       ‖(nonbacktrackingPow (fromBlocks 0 (Y n ω) (Y n ω)ᴴ 0) (2 * l)).toBlocks₁₁‖ ≤
         C * ((l : ℝ) + 1) ^ d * √y ^ l := by
   intro Y
-  have : IsProbabilityMeasure P := hindep.isProbabilityMeasure
-  set R : ℕ → ℝ≥0 := fun n ↦ (n : ℝ≥0) ^ (1 / 3 : ℝ)
-  have hY (n : ℕ) (ω : Ω) (i : Fin (p n)) (j : Fin n) :
-      Y n ω i j = (√(n : ℝ))⁻¹ • centeredTruncation (x (i, j)) P (R n) ω := by
-    simp only [Y, R, Matrix.smul_apply, Matrix.of_apply]
-  have hinj (n : ℕ) : Function.Injective fun ij : Fin (p n) × Fin n ↦ ((ij.1 : ℕ), (ij.2 : ℕ)) :=
-    fun a b h ↦ Prod.ext (Fin.ext (congrArg Prod.fst h)) (Fin.ext (congrArg Prod.snd h))
-  have hsize : ∀ᶠ n : ℕ in atTop,
-      (Fintype.card (Fin (p n)) : ℝ) ≤ (y + 1) * (n + 1 : ℝ) ^ (1 : ℝ) := by
-    filter_upwards [hp.eventually (gt_mem_nhds (lt_add_one (y : ℝ))), eventually_gt_atTop 0]
-      with n hn hn₀
-    rw [Fintype.card_fin, Real.rpow_one]
-    exact ((div_le_iff₀ (Nat.cast_pos.mpr hn₀)).1 hn.le).trans (by gcongr; linarith)
-  have hind (n : ℕ) : iIndepFun (fun ij : Fin (p n) × Fin n ↦ fun ω ↦ Y n ω ij.1 ij.2) P := by
-    simpa only [hY, Function.comp_def] using
-      ((hindep.centeredTruncation fun _ ↦ R n).precomp (hinj n)).comp
-        (fun _ (z : ℂ) ↦ (√(n : ℝ))⁻¹ • z) fun _ ↦ measurable_const_smul _
-  have hmeas (n : ℕ) (i : Fin (p n)) (j : Fin n) :
-      AEStronglyMeasurable (fun ω ↦ Y n ω i j) P := by
-    simp only [hY]
-    exact ((hx _).aemeasurable.aestronglyMeasurable.centeredTruncation (R n)).const_smul
-      (√(n : ℝ))⁻¹
-  have hmean (n : ℕ) (i : Fin (p n)) (j : Fin n) : ∫ ω, Y n ω i j ∂P = 0 := by
-    simp only [hY, integral_smul,
-      (hx _).aemeasurable.aestronglyMeasurable.integral_centeredTruncation, smul_zero]
-  have hbound (n : ℕ) (i : Fin (p n)) (j : Fin n) :
-      ∀ᵐ ω ∂P, ‖Y n ω i j‖ ≤ (√(n : ℝ))⁻¹ * (2 * R n) := .of_forall fun ω ↦ by
-    rw [hY, norm_smul, Real.norm_of_nonneg (by positivity)]
-    exact mul_le_mul_of_nonneg_left (norm_centeredTruncation_le _ ω) (by positivity)
-  have hsecond (n : ℕ) (i : Fin (p n)) (j : Fin n) :
-      ∫ ω, ‖Y n ω i j‖ ^ 2 ∂P ≤ (Fintype.card (Fin n) : ℝ)⁻¹ := by
-    simp only [hY, Fintype.card_fin]
-    exact (integral_norm_smul_comp_centeredTruncation_sq_le hx hvar (g := id) (fun _ ↦ rfl) _ _
-      _).trans_eq (by rw [inv_pow, Real.sq_sqrt n.cast_nonneg])
-  have hω := ae_eventually_l2_opNorm_toBlocks₁₁_nonbacktrackingPow_lt hind hmeas hmean hbound
-    hsecond tendsto_log_sq_mul_inv_sqrt_mul_rpow (y := y) (by exact_mod_cast hy)
-    (by simpa only [Fintype.card_fin] using hp) hsize
-  filter_upwards [hω] with ω hω
-  exact exists_forall_eventually_le_of_forall_lt (by exact_mod_cast hy) hω
+  refine ae_exists_nonbacktracking_le_of_centeredTruncation hx hindep hvar (m := p)
+    (m' := fun n ↦ n) (fun _ ij ↦ ((ij.1 : ℕ), (ij.2 : ℕ)))
+    (fun _ _ _ h ↦ Prod.ext (Fin.ext (congrArg Prod.fst h)) (Fin.ext (congrArg Prod.snd h)))
+    (LinearIsometry.id : ℂ →ₗᵢ[ℝ] ℂ) (Y := Y)
+    (fun _ _ _ _ ↦ by simp only [Y, Matrix.smul_apply, Matrix.of_apply, LinearIsometry.coe_id,
+      id_eq]) tendsto_log_sq_mul_inv_sqrt_mul_rpow hy hp (C := y + 1) (d := 1) ?_
+  filter_upwards [hp.eventually (gt_mem_nhds (lt_add_one (y : ℝ))), eventually_gt_atTop 0]
+    with n hn hn₀
+  rw [Real.rpow_one]
+  exact ((div_le_iff₀ (Nat.cast_pos.mpr hn₀)).1 hn.le).trans (by gcongr; linarith)
 
 /-- Under the fourth-moment hypotheses for the lower covariance edge, suppose the normalized
 centered truncations at `n ^ a`, with `1 / 4 < a < 1 / 2`, satisfy the almost-sure growth bound
@@ -384,54 +406,25 @@ private theorem ae_exists_nonbacktracking_conjTranspose_le (hx : ∀ ij, HasLaw 
       ‖(nonbacktrackingPow (fromBlocks 0 (Z n ω) (Z n ω)ᴴ 0) (2 * l)).toBlocks₁₁‖ ≤
         C * ((l : ℝ) + 1) ^ d * √(↑(y⁻¹) : ℝ) ^ l := by
   intro Z
-  have : IsProbabilityMeasure P := hindep.isProbabilityMeasure
-  have hy' : (0 : ℝ) < (y⁻¹ : ℝ≥0) := by simpa using hy
-  set R : ℕ → ℝ≥0 := fun n ↦ (n : ℝ≥0) ^ (1 / 3 : ℝ)
-  have hZ (n : ℕ) (ω : Ω) (i : Fin n) (j : Fin (p n)) :
-      Z n ω i j = (√(p n : ℝ))⁻¹ • star (centeredTruncation (x (j, i)) P (R n) ω) := by
-    simp only [Z, R, Matrix.smul_apply, Matrix.conjTranspose_apply, Matrix.of_apply]
   have hratio : Tendsto (fun n : ℕ ↦ (n : ℝ) / p n) atTop (𝓝 ((y⁻¹ : ℝ≥0) : ℝ)) := by
     simpa only [inv_div, NNReal.coe_inv] using hp.inv₀ (by exact_mod_cast hy.ne')
-  have hinj (n : ℕ) : Function.Injective fun ij : Fin n × Fin (p n) ↦ ((ij.2 : ℕ), (ij.1 : ℕ)) :=
-    fun a b h ↦ Prod.ext (Fin.ext (congrArg Prod.snd h)) (Fin.ext (congrArg Prod.fst h))
-  have hind (n : ℕ) : iIndepFun (fun ij : Fin n × Fin (p n) ↦ fun ω ↦ Z n ω ij.1 ij.2) P := by
-    simpa only [hZ, Function.comp_def] using
-      ((hindep.centeredTruncation fun _ ↦ R n).precomp (hinj n)).comp
-        (fun _ (z : ℂ) ↦ (√(p n : ℝ))⁻¹ • star z)
-        fun _ ↦ (measurable_const_smul _).comp continuous_star.measurable
-  have hmeas (n : ℕ) (i : Fin n) (j : Fin (p n)) :
-      AEStronglyMeasurable (fun ω ↦ Z n ω i j) P := by
-    simp only [hZ]
-    exact ((hx _).aemeasurable.aestronglyMeasurable.centeredTruncation (R n)).star.const_smul
-      (√(p n : ℝ))⁻¹
-  have hmean (n : ℕ) (i : Fin n) (j : Fin (p n)) : ∫ ω, Z n ω i j ∂P = 0 := by
-    simp only [hZ, integral_smul, RCLike.star_def, integral_conj,
-      (hx _).aemeasurable.aestronglyMeasurable.integral_centeredTruncation, map_zero, smul_zero]
-  have hbound (n : ℕ) (i : Fin n) (j : Fin (p n)) :
-      ∀ᵐ ω ∂P, ‖Z n ω i j‖ ≤ (√(p n : ℝ))⁻¹ * (2 * R n) := .of_forall fun ω ↦ by
-    rw [hZ, norm_smul, norm_star, Real.norm_of_nonneg (by positivity)]
-    exact mul_le_mul_of_nonneg_left (norm_centeredTruncation_le _ ω) (by positivity)
-  have hsecond (n : ℕ) (i : Fin n) (j : Fin (p n)) :
-      ∫ ω, ‖Z n ω i j‖ ^ 2 ∂P ≤ (Fintype.card (Fin (p n)) : ℝ)⁻¹ := by
-    simp only [hZ, Fintype.card_fin]
-    exact (integral_norm_smul_comp_centeredTruncation_sq_le hx hvar norm_star _ _ _).trans_eq
-      (by rw [inv_pow, Real.sq_sqrt (p n).cast_nonneg])
   -- The entry bound is the one for `√n` normalization times `√(n / p n) → √(y⁻¹)`.
-  have hK : Tendsto (fun n : ℕ ↦ Real.log (n + 1) ^ 2 * ((√(p n : ℝ))⁻¹ * (2 * R n))) atTop
-      (𝓝 0) := by
+  have hK : Tendsto (fun n : ℕ ↦ Real.log (n + 1) ^ 2 *
+      ((√(p n : ℝ))⁻¹ * (2 * (((n : ℝ≥0) ^ (1 / 3 : ℝ) : ℝ≥0) : ℝ)))) atTop (𝓝 0) := by
     have h := tendsto_log_sq_mul_inv_sqrt_mul_rpow.mul hratio.sqrt
     rw [zero_mul] at h
     refine h.congr' ?_
     filter_upwards [eventually_gt_atTop 0] with n hn
     rw [Real.sqrt_div (Nat.cast_nonneg _)]
-    simp only [R]
     field_simp
-  have hsize : ∀ᶠ n : ℕ in atTop, (Fintype.card (Fin n) : ℝ) ≤ 1 * (n + 1 : ℝ) ^ (1 : ℝ) :=
-    .of_forall fun n ↦ by simp
-  have hω := ae_eventually_l2_opNorm_toBlocks₁₁_nonbacktrackingPow_lt hind hmeas hmean hbound
-    hsecond hK (y := ((y⁻¹ : ℝ≥0) : ℝ)) hy' (by simpa only [Fintype.card_fin] using hratio) hsize
-  filter_upwards [hω] with ω hω
-  exact exists_forall_eventually_le_of_forall_lt hy' hω
+  exact ae_exists_nonbacktracking_le_of_centeredTruncation hx hindep hvar (m := fun n ↦ n)
+    (m' := p) (fun _ ij ↦ ((ij.2 : ℕ), (ij.1 : ℕ)))
+    (fun _ _ _ h ↦ Prod.ext (Fin.ext (congrArg Prod.snd h)) (Fin.ext (congrArg Prod.fst h)))
+    Complex.conjLIE.toLinearIsometry (Y := Z)
+    (fun _ _ _ _ ↦ by simp only [Z, Matrix.smul_apply, Matrix.conjTranspose_apply,
+      Matrix.of_apply, LinearIsometryEquiv.coe_toLinearIsometry, Complex.conjLIE_apply,
+      RCLike.star_def])
+    hK (inv_pos.2 hy) hratio (C := 1) (d := 1) (.of_forall fun n ↦ by simp)
 
 /-- **Least positive eigenvalue of a sample covariance matrix.** Let the entries of an array
 indexed by `ℕ × ℕ` be independent with a common centred law `ν` of unit second absolute moment and

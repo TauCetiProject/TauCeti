@@ -11,6 +11,7 @@ public import TauCeti.LinearAlgebra.Matrix.NonBacktracking
 public import TauCeti.Probability.RandomMatrix.SampleCovariance.Trace.Word
 import TauCeti.Analysis.Matrix.L2OpNorm
 import TauCeti.Analysis.Real.Sqrt
+import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.Combinatorics.TraceWord.Bipartite.NonBacktracking
 import TauCeti.Data.Matrix.Block
 import TauCeti.LinearAlgebra.Matrix.Block
@@ -204,44 +205,6 @@ section AlmostSure
 open Filter
 open scoped Topology Matrix.Norms.L2Operator
 
-/-- If `log (n + 1) ^ 2 * K n` tends to zero, so does `⌈B * log (n + 1)⌉₊ * √(max (K n) 0)`. -/
-private theorem tendsto_natCeil_mul_log_mul_sqrt {K : ℕ → ℝ}
-    (hK : Tendsto (fun n : ℕ ↦ Real.log (n + 1) ^ 2 * K n) atTop (𝓝 0)) (B : ℝ) :
-    Tendsto (fun n : ℕ ↦ (⌈B * Real.log (n + 1)⌉₊ : ℝ) * √(max (K n) 0)) atTop (𝓝 0) := by
-  have hlog (n : ℕ) : 0 ≤ Real.log (n + 1) := Real.log_nonneg (by linarith [n.cast_nonneg (α := ℝ)])
-  -- `log (n + 1) * √(max (K n) 0) = √(max (log (n + 1) ^ 2 * K n) 0)` tends to zero.
-  have h₁ : Tendsto (fun n : ℕ ↦ Real.log (n + 1) * √(max (K n) 0)) atTop (𝓝 0) := by
-    have h := (hK.max (tendsto_const_nhds (x := (0 : ℝ)))).sqrt
-    rw [max_self, Real.sqrt_zero] at h
-    refine h.congr fun n ↦ ?_
-    have hmax : max (Real.log (n + 1) ^ 2 * K n) 0 = Real.log (n + 1) ^ 2 * max (K n) 0 := by
-      rw [mul_max_of_nonneg _ _ (sq_nonneg _), mul_zero]
-    rw [hmax, Real.sqrt_mul' _ (le_max_right _ _), Real.sqrt_sq (hlog n)]
-  -- Since `log (n + 1) ≥ log 2 > 0` for `n ≥ 1`, also `√(max (K n) 0)` tends to zero.
-  have h₂ : Tendsto (fun n : ℕ ↦ √(max (K n) 0)) atTop (𝓝 0) := by
-    have hlog₂ : 0 < Real.log 2 := Real.log_pos one_lt_two
-    have h := h₁.const_mul (Real.log 2)⁻¹
-    rw [mul_zero] at h
-    refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds h
-      (.of_forall fun _ ↦ Real.sqrt_nonneg _) ?_
-    filter_upwards [eventually_ge_atTop 1] with n hn
-    have hn' : (1 : ℝ) ≤ n := by exact_mod_cast hn
-    have : Real.log 2 ≤ Real.log (n + 1) := Real.log_le_log two_pos (by linarith)
-    rw [← mul_assoc]
-    exact le_mul_of_one_le_left (Real.sqrt_nonneg _)
-      (by rwa [inv_mul_eq_div, one_le_div hlog₂])
-  -- `⌈B * log (n + 1)⌉₊ ≤ |B| * log (n + 1) + 1`.
-  have h₃ := (h₁.const_mul |B|).add h₂
-  rw [mul_zero, zero_add] at h₃
-  refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds h₃
-    (fun _ ↦ by positivity) fun n ↦ ?_
-  have hceil : (⌈B * Real.log (n + 1)⌉₊ : ℝ) ≤ |B| * Real.log (n + 1) + 1 :=
-    (Nat.cast_le.mpr (Nat.ceil_mono (mul_le_mul_of_nonneg_right (le_abs_self B) (hlog n)))).trans
-      (Nat.ceil_lt_add_one (by positivity [hlog n])).le
-  calc (⌈B * Real.log (n + 1)⌉₊ : ℝ) * √(max (K n) 0)
-      ≤ (|B| * Real.log (n + 1) + 1) * √(max (K n) 0) := by gcongr
-    _ = _ := by ring
-
 /-- For row and column counts `p n` and `q n` with `p n / q n → y > 0`, the base
 `(v * d) ^ (k + 1) * ((l + 1) * a * (1 + (l + 1) * a * δ) ^ l)` of the bound on the expected trace
 moments of the Bai–Yin matrix `T (k + 1)`, with `v = q⁻¹`, `d = √(p * q)`,
@@ -331,7 +294,7 @@ private theorem eventually_integral_re_trace_pow_toBlocks₁₁_le
   set c := 1 + 2 / √y
   set γ : ℕ → ℝ := fun n ↦ c * √(max (K n) 0)
   have hκγ : Tendsto (fun n ↦ (κ n : ℝ) * γ n) atTop (𝓝 0) := by
-    have := (tendsto_natCeil_mul_log_mul_sqrt hK B).const_mul c
+    have := (Real.tendsto_natCeil_mul_log_mul_sqrt hK B).const_mul c
     rw [mul_zero] at this
     exact this.congr fun n ↦ by ring
   have hδ : Tendsto (fun n ↦ ((2 * (2 * κ n * (k + 1)) : ℕ) : ℝ) * γ n) atTop (𝓝 0) := by
