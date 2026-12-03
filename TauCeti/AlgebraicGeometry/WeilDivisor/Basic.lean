@@ -249,6 +249,7 @@ lemma coeff_pullback {f : X → Y} (hf : Function.Injective f) (D : WeilDivisor 
 
 /-- A point lies in the support of a pulled-back divisor exactly when its image lies in the
 support of the divisor. -/
+@[simp high, grind =]
 lemma mem_support_pullback {f : X → Y} (hf : Function.Injective f) {D : WeilDivisor Y} {x : X} :
     x ∈ (pullback hf D).support ↔ f x ∈ D.support := by
   simp only [mem_support_iff, coeff_pullback]
