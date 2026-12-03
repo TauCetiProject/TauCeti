@@ -9,6 +9,7 @@ public import Mathlib.Geometry.Manifold.LocalDiffeomorph
 public import TauCeti.Geometry.Manifold.Instances.Projectivization
 public import TauCeti.Geometry.Manifold.LinearSlice
 public import TauCeti.Geometry.Manifold.Morse.Examples.BlownUpPlane.FixedPoints
+import TauCeti.Geometry.Manifold.Projectivization.Map
 import TauCeti.Geometry.Manifold.SmoothEmbedding.Basic
 import TauCeti.LinearAlgebra.Projectivization.AffineChart
 
@@ -50,10 +51,11 @@ inclusion into `ℂP² × ℂP¹` an analytic embedding
 exactly when it is analytic into `ℂP² × ℂP¹` (`Manifold.IsSmoothEmbedding.contMDiff_iff_comp`).
 
 **The blow-down.** Away from the centre `c = [0 : 1 : 0]`, the point `[z₀ : z₁ : z₂]` determines
-the unique point `[z₀ : z₂]` of `ℂP¹` with `([z₀ : z₁ : z₂], [z₀ : z₂]) ∈ B`
-(`TauCeti.blownUpPlaneDirection`). The projection `B → ℂP²` restricts to a biholomorphism from the
-complement of `E` onto `ℂP² ∖ {c}`, with inverse the lift `x ↦ (x, [z₀ : z₂])`
-(`TauCeti.blownUpPlaneBlowDown`, `TauCeti.blownUpPlaneLift`).
+the unique point `[z₀ : z₂]` of `ℂP¹` with `([z₀ : z₁ : z₂], [z₀ : z₂]) ∈ B`, its projection from
+the centre (`Projectivization.linearProjection` of `TauCeti.blownUpPlaneCentreProjection`). The
+projection `B → ℂP²` restricts to a biholomorphism from the complement of `E` onto `ℂP² ∖ {c}`,
+with inverse the lift `x ↦ (x, [z₀ : z₂])` (`TauCeti.blownUpPlaneBlowDown`,
+`TauCeti.blownUpPlaneLift`).
 
 **The exceptional sphere.** The map `w ↦ (c, w)` from `ℂP¹` to `B` is analytic
 (`TauCeti.contMDiff_blownUpPlaneExceptionalSphereEmbedding`) and a topological closed embedding
@@ -555,59 +557,62 @@ theorem chartAt_blownUpPlaneMaxPoint_self :
 
 /-! ### The blow-down -/
 
-/-- The point `[z₀ : z₂]` of `ℂP¹` attached to a point `[z₀ : z₁ : z₂]` of `ℂP²` other than the
-centre `[0 : 1 : 0]` of the blow-up: the unique point of `ℂP¹` paired with it in the blown-up plane
-(`TauCeti.eq_blownUpPlaneDirection`). At the centre, where `z₀ = z₂ = 0`, it is `[1 : 0]`; every
-point of `ℂP¹` is paired with the centre. -/
-noncomputable def blownUpPlaneDirection (x : ℙ ℂ (Fin 3 → ℂ)) : ℙ ℂ (Fin 2 → ℂ) :=
-  if h : ![x.rep 0, x.rep 2] = 0 then mk ℂ (Pi.single 0 1) (by simp)
-  else mk ℂ ![x.rep 0, x.rep 2] h
+/-- The linear map `(z₀, z₁, z₂) ↦ (z₀, z₂)` from `ℂ³` to `ℂ²`, whose kernel is the line of the
+centre `[0 : 1 : 0]` of the blow-up. Its map `Projectivization.linearProjection` is the projection
+of `ℂP²` from the centre: it sends a point `[z₀ : z₁ : z₂]` other than the centre to the unique
+point `[z₀ : z₂]` of `ℂP¹` paired with it in the blown-up plane
+(`TauCeti.eq_linearProjection_blownUpPlaneCentreProjection`). Every point of `ℂP¹` is paired with
+the centre. -/
+noncomputable def blownUpPlaneCentreProjection : (Fin 3 → ℂ) →ₗ[ℂ] Fin 2 → ℂ :=
+  LinearMap.pi ![LinearMap.proj 0, LinearMap.proj 2]
 
-/-- Away from the centre, `TauCeti.blownUpPlaneDirection` reads `[z₀ : z₂]` off any homogeneous
-coordinates. -/
-theorem blownUpPlaneDirection_mk (v : Fin 3 → ℂ) (hv : v ≠ 0) (h : ![v 0, v 2] ≠ 0) :
-    blownUpPlaneDirection (mk ℂ v hv) = mk ℂ ![v 0, v 2] h := by
-  obtain ⟨a, ha⟩ := exists_smul_eq_mk_rep ℂ v hv
-  have hrep : ![(mk ℂ v hv).rep 0, (mk ℂ v hv).rep 2] = a • ![v 0, v 2] := by
-    rw [← ha]
-    ext k
-    fin_cases k <;> simp
-  have hne : ![(mk ℂ v hv).rep 0, (mk ℂ v hv).rep 2] ≠ 0 := by
-    rw [hrep]
-    exact (smul_ne_zero_iff_ne a).2 h
-  simp only [blownUpPlaneDirection, hne, ↓reduceDIte]
-  rw [mk_eq_mk_iff]
-  exact ⟨a, hrep.symm⟩
+@[simp]
+theorem blownUpPlaneCentreProjection_apply (v : Fin 3 → ℂ) :
+    blownUpPlaneCentreProjection v = ![v 0, v 2] := by
+  funext k
+  fin_cases k <;> simp [blownUpPlaneCentreProjection, LinearMap.pi_apply]
 
-/-- Every point of `ℂP²` is paired with `TauCeti.blownUpPlaneDirection` of it in the blown-up
-plane. -/
-theorem prodMk_blownUpPlaneDirection_mem_projectiveBlownUpPlane (x : ℙ ℂ (Fin 3 → ℂ)) :
-    (x, blownUpPlaneDirection x) ∈ projectiveBlownUpPlane := by
+/-- The projection from the centre is defined at every point of `ℂP²` other than the centre. -/
+private theorem mem_linearProjectionDomain_blownUpPlaneCentreProjection {x : ℙ ℂ (Fin 3 → ℂ)}
+    (hx : x ≠ mk ℂ (Pi.single 1 1) (by simp)) :
+    x ∈ linearProjectionDomain blownUpPlaneCentreProjection := by
+  induction x using Projectivization.ind with | h z hz =>
+  rw [mk_mem_linearProjectionDomain_iff, blownUpPlaneCentreProjection_apply]
+  exact fun h ↦ hx (mem_blownUpPlaneExceptionalSphere_iff.1
+    ((mk_mem_blownUpPlaneExceptionalSphere_iff hz (Classical.arbitrary _)).2
+      ⟨congrFun h 0, congrFun h 1⟩))
+
+/-- Every point of `ℂP²` is paired in the blown-up plane with its projection from the centre. -/
+theorem prodMk_linearProjection_mem_projectiveBlownUpPlane (x : ℙ ℂ (Fin 3 → ℂ)) :
+    (x, linearProjection blownUpPlaneCentreProjection x) ∈ projectiveBlownUpPlane := by
   induction x using Projectivization.ind with | h v hv =>
-  by_cases h : ![v 0, v 2] = 0
-  · rw [← mk_rep (blownUpPlaneDirection (mk ℂ v hv)), mk_mem_projectiveBlownUpPlane_iff,
-      mem_blownUpPlane_iff]
+  by_cases h : blownUpPlaneCentreProjection v = 0
+  · rw [blownUpPlaneCentreProjection_apply] at h
+    rw [← mk_rep (linearProjection blownUpPlaneCentreProjection (mk ℂ v hv)),
+      mk_mem_projectiveBlownUpPlane_iff, mem_blownUpPlane_iff]
     exact ⟨hv, rep_ne_zero _,
       by simp [show v 0 = 0 from congrFun h 0, show v 2 = 0 from congrFun h 1]⟩
-  · rw [blownUpPlaneDirection_mk v hv h, mk_mem_projectiveBlownUpPlane_iff, mem_blownUpPlane_iff]
+  · rw [linearProjection_mk _ hv h, mk_mem_projectiveBlownUpPlane_iff, mem_blownUpPlane_iff]
     exact ⟨hv, h, by simp [mul_comm]⟩
 
 /-- **Uniqueness of the lift away from the centre.** A point of the blown-up plane whose first
-factor is not the centre `[0 : 1 : 0]` has second factor `TauCeti.blownUpPlaneDirection` of its
-first factor: the incidence relation `z₀ w₁ = z₂ w₀` with `(z₀, z₂) ≠ 0` makes `(w₀, w₁)`
+factor is not the centre `[0 : 1 : 0]` has second factor the projection of its first factor from
+the centre: the incidence relation `z₀ w₁ = z₂ w₀` with `(z₀, z₂) ≠ 0` makes `(w₀, w₁)`
 proportional to `(z₀, z₂)`. -/
-theorem eq_blownUpPlaneDirection {y : ℙ ℂ (Fin 3 → ℂ) × ℙ ℂ (Fin 2 → ℂ)}
-    (hy : y ∈ projectiveBlownUpPlane) (hc : y.1 ≠ mk ℂ (Pi.single 1 1) (by simp)) :
-    y.2 = blownUpPlaneDirection y.1 := by
+theorem eq_linearProjection_blownUpPlaneCentreProjection
+    {y : ℙ ℂ (Fin 3 → ℂ) × ℙ ℂ (Fin 2 → ℂ)} (hy : y ∈ projectiveBlownUpPlane)
+    (hc : y.1 ≠ mk ℂ (Pi.single 1 1) (by simp)) :
+    y.2 = linearProjection blownUpPlaneCentreProjection y.1 := by
   obtain ⟨y₁, y₂⟩ := y
   induction y₁ using Projectivization.ind with | h z hz =>
   induction y₂ using Projectivization.ind with | h w hw =>
-  have h : ![z 0, z 2] ≠ 0 := fun h ↦ hc (mem_blownUpPlaneExceptionalSphere_iff.1
-    ((mk_mem_blownUpPlaneExceptionalSphere_iff hz (mk ℂ w hw)).2 ⟨congrFun h 0, congrFun h 1⟩))
+  have h := (mk_mem_linearProjectionDomain_iff _ hz).1
+    (mem_linearProjectionDomain_blownUpPlaneCentreProjection hc)
   rw [mk_mem_projectiveBlownUpPlane_iff, mem_blownUpPlane_iff] at hy
   obtain ⟨-, -, hzw⟩ := hy
   dsimp only at hzw ⊢
-  rw [blownUpPlaneDirection_mk z hz h, mk_eq_mk_iff']
+  rw [linearProjection_mk _ hz h, mk_eq_mk_iff', blownUpPlaneCentreProjection_apply]
+  rw [blownUpPlaneCentreProjection_apply] at h
   by_cases h₀ : z 0 = 0
   · have h₂ : z 2 ≠ 0 := fun h₂ ↦ h (by ext k; fin_cases k <;> simp [h₀, h₂])
     have hw₀ : w 0 = 0 := by simpa [h₀, h₂] using hzw
@@ -625,37 +630,16 @@ theorem eq_blownUpPlaneDirection {y : ℙ ℂ (Fin 3 → ℂ) × ℙ ℂ (Fin 2 
       rw [div_mul_eq_mul_div, div_eq_iff h₀]
       linear_combination -hzw
 
-/-- **The direction map is analytic away from the centre.** Near a point other than
-`[0 : 1 : 0]`, `TauCeti.blownUpPlaneDirection` is `[z₀ : z₂]` for analytic local homogeneous
-coordinates `z`, so it is `C^r` there for every `r`. -/
-theorem contMDiffAt_blownUpPlaneDirection {x : ℙ ℂ (Fin 3 → ℂ)}
-    (hx : x ≠ mk ℂ (Pi.single 1 1) (by simp)) (r : ℕ∞ω) :
-    ContMDiffAt 𝓘(ℂ, Fin 2 → ℂ) 𝓘(ℂ, Fin 1 → ℂ) r blownUpPlaneDirection x := by
-  obtain ⟨F, hF, hFx⟩ := exists_contMDiffAt_eventually_eq_mk (contMDiffAt_id (I := 𝓘(ℂ, Fin 2 → ℂ))
-    (n := r) (x := x))
-  have hG : ContMDiffAt 𝓘(ℂ, Fin 2 → ℂ) 𝓘(ℂ, Fin 2 → ℂ) r (fun y ↦ ![F y 0, F y 2]) x := by
-    have hπ : ContDiff ℂ r fun v : Fin 3 → ℂ ↦ ![v 0, v 2] := by
-      refine contDiff_pi.2 fun k ↦ ?_
-      fin_cases k <;> simpa using contDiff_apply ℂ (fun _ : Fin 3 ↦ ℂ) _
-    exact hπ.contMDiff.contMDiffAt.comp x hF
-  refine contMDiffAt_of_eventually_eq_mk hG ?_
-  filter_upwards [hFx, isOpen_compl_singleton.mem_nhds hx] with y ⟨hy, hyF⟩ hyc
-  have hyF' : y = mk ℂ (F y) hy := hyF
-  have h : ![F y 0, F y 2] ≠ 0 := by
-    rw [mem_compl_iff, mem_singleton_iff, hyF'] at hyc
-    exact fun h ↦ hyc (mem_blownUpPlaneExceptionalSphere_iff.1
-      ((mk_mem_blownUpPlaneExceptionalSphere_iff hy (blownUpPlaneDirection y)).2
-        ⟨congrFun h 0, congrFun h 1⟩))
-  exact ⟨h, (congrArg blownUpPlaneDirection hyF').trans (blownUpPlaneDirection_mk _ _ h)⟩
-
 /-- The lift `x ↦ (x, [z₀ : z₂])` of `ℂP²` to the blown-up plane, the inverse of the blow-down away
 from the centre. -/
 noncomputable def blownUpPlaneLift (x : ℙ ℂ (Fin 3 → ℂ)) : projectiveBlownUpPlane :=
-  ⟨(x, blownUpPlaneDirection x), prodMk_blownUpPlaneDirection_mem_projectiveBlownUpPlane x⟩
+  ⟨(x, linearProjection blownUpPlaneCentreProjection x),
+    prodMk_linearProjection_mem_projectiveBlownUpPlane x⟩
 
 @[simp]
 theorem coe_blownUpPlaneLift (x : ℙ ℂ (Fin 3 → ℂ)) :
-    (blownUpPlaneLift x : ℙ ℂ (Fin 3 → ℂ) × ℙ ℂ (Fin 2 → ℂ)) = (x, blownUpPlaneDirection x) :=
+    (blownUpPlaneLift x : ℙ ℂ (Fin 3 → ℂ) × ℙ ℂ (Fin 2 → ℂ)) =
+      (x, linearProjection blownUpPlaneCentreProjection x) :=
   (rfl)
 
 /-- **The blow-down.** The projection of the blown-up plane to `ℂP²` restricts to a biholomorphism
@@ -670,8 +654,9 @@ noncomputable def blownUpPlaneBlowDown (r : ℕ∞ω) :
   target := {mk ℂ (Pi.single 1 1) (by simp)}ᶜ
   map_source' _ hx h := hx (mem_blownUpPlaneExceptionalSphere_iff.2 h)
   map_target' _ hx h := hx (mem_blownUpPlaneExceptionalSphere_iff.1 h)
-  left_inv' x hx := Subtype.ext (Prod.ext rfl (eq_blownUpPlaneDirection x.property
-    fun h ↦ hx (mem_blownUpPlaneExceptionalSphere_iff.2 h)).symm)
+  left_inv' x hx := Subtype.ext (Prod.ext rfl
+    (eq_linearProjection_blownUpPlaneCentreProjection x.property
+      fun h ↦ hx (mem_blownUpPlaneExceptionalSphere_iff.2 h)).symm)
   right_inv' _ _ := rfl
   open_source :=
     (isClosed_blownUpPlaneExceptionalSphere.preimage continuous_subtypeVal).isOpen_compl
@@ -681,7 +666,9 @@ noncomputable def blownUpPlaneBlowDown (r : ℕ∞ω) :
       (isSmoothEmbedding_subtypeVal_projectiveBlownUpPlane r).contMDiff).contMDiffOn
   contMDiffOn_invFun x hx :=
     ((isSmoothEmbedding_subtypeVal_projectiveBlownUpPlane r).contMDiffAt_iff_comp.2
-      (contMDiffAt_id.prodMk (contMDiffAt_blownUpPlaneDirection hx r))).contMDiffWithinAt
+      (contMDiffAt_id.prodMk ((contMDiffOn_linearProjection _ r).contMDiffAt
+        ((isOpen_linearProjectionDomain (LinearMap.continuous_on_pi _)).mem_nhds
+          (mem_linearProjectionDomain_blownUpPlaneCentreProjection hx))))).contMDiffWithinAt
 
 @[simp]
 theorem blownUpPlaneBlowDown_apply (r : ℕ∞ω) (x : projectiveBlownUpPlane) :
