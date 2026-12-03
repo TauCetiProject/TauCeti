@@ -178,8 +178,8 @@ gives a set of measure one.
 * `DifferentiableAt.inv_pow_le_norm_det_fderiv_of_comp_eventuallyEq_id`,
   `DifferentiableAt.inv_pow_le_abs_det_fderiv_of_comp_eventuallyEq_id`: the corresponding Jacobian
   lower bound for maps satisfying `g ∘ f =ᶠ[𝓝 x] id`.
-* `MeasureTheory.Measure.ae_prod_mk_preimage_image_eq_zero_of_addHaar_eq_zero`,
-  `MeasureTheory.Measure.addHaar_eq_zero_iff_ae_prod_mk_preimage_image_eq_zero`: for a continuous
+* `MeasureTheory.Measure.ae_prodMk_preimage_image_eq_zero_of_addHaar_eq_zero`,
+  `MeasureTheory.Measure.addHaar_eq_zero_iff_ae_prodMk_preimage_image_eq_zero`: for a continuous
   linear equivalence `e` onto a product, almost every slice of the image under `e` of a null set
   is null, and a null-measurable set is null exactly when almost every slice of its image is.
 * `MeasureTheory.Measure.finiteDimensional_of_isCompact_measure_ne_zero`: a compact set of
@@ -1134,7 +1134,7 @@ variable {ν} in
 additive Haar measure `ν` of `F`, then almost every slice `{y | (t, y) ∈ e S}` of its image is
 null for an additive Haar measure `μG` of `G`, for almost every `t` for an additive Haar measure
 `μH` of `H`. No measurability of `S` is needed. -/
-theorem ae_prod_mk_preimage_image_eq_zero_of_addHaar_eq_zero (μH : Measure H)
+theorem ae_prodMk_preimage_image_eq_zero_of_addHaar_eq_zero (μH : Measure H)
     [IsAddHaarMeasure μH] (μG : Measure G) [IsAddHaarMeasure μG] (e : F ≃L[ℝ] H × G) {S : Set F}
     (h : ν S = 0) : ∀ᵐ t ∂μH, μG (Prod.mk t ⁻¹' (e '' S)) = 0 := by
   have : FiniteDimensional ℝ F := e.symm.toLinearEquiv.finiteDimensional
@@ -1148,13 +1148,13 @@ theorem ae_prod_mk_preimage_image_eq_zero_of_addHaar_eq_zero (μH : Measure H)
 null-measurable for an additive Haar measure `ν` of `F`, is `ν`-null if and only if almost every
 slice `{y | (t, y) ∈ e S}` of its image is null for an additive Haar measure `μG` of `G`, for
 almost every `t` for an additive Haar measure `μH` of `H`. The forward implication,
-`MeasureTheory.Measure.ae_prod_mk_preimage_image_eq_zero_of_addHaar_eq_zero`, holds for every
+`MeasureTheory.Measure.ae_prodMk_preimage_image_eq_zero_of_addHaar_eq_zero`, holds for every
 set. -/
-theorem addHaar_eq_zero_iff_ae_prod_mk_preimage_image_eq_zero (μH : Measure H)
+theorem addHaar_eq_zero_iff_ae_prodMk_preimage_image_eq_zero (μH : Measure H)
     [IsAddHaarMeasure μH] (μG : Measure G) [IsAddHaarMeasure μG] (e : F ≃L[ℝ] H × G) {S : Set F}
     (hS : NullMeasurableSet S ν) :
     ν S = 0 ↔ ∀ᵐ t ∂μH, μG (Prod.mk t ⁻¹' (e '' S)) = 0 := by
-  refine ⟨ae_prod_mk_preimage_image_eq_zero_of_addHaar_eq_zero μH μG e, fun h ↦ ?_⟩
+  refine ⟨ae_prodMk_preimage_image_eq_zero_of_addHaar_eq_zero μH μG e, fun h ↦ ?_⟩
   -- A null-measurable set contains a measurable set `T` a.e. equal to it. The slices of `e '' T`
   -- lie in those of `e '' S`, so the measurable set `e '' T` is null for the product measure, and
   -- `e` pulls null sets of the product measure back to null sets of `ν`.
