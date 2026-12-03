@@ -38,6 +38,9 @@ identifying `Hom(ℚ/ℤ, G)`), forming the short complex
   over `ℤ`.
 * `CategoryTheory.Functor.tateFunctor_apply_inv_nsmul`: for `χ : G.tateFunctor.obj c` and `n : ℕ`,
   `n • χ.val (n : ℚ)⁻¹ = 0`.
+* `CategoryTheory.Functor.tateFunctorAdditiveUnitsEquiv`: identifies
+  `(ι ⋙ CommRingCat.additiveUnits).tateFunctor.obj c` with compatible systems of units
+  `Multiplicative ℚ →* (ι.obj c)ˣ` sending `ofAdd 1` to `1`.
 * `CategoryTheory.Functor.tateShortComplex_shortExact_iff`: `G.tateShortComplex` is short exact if
   and only if multiplication by every nonzero `n : ℕ` is surjective on every `G.obj c`.
 * `CategoryTheory.Functor.kummerShortComplex_shortExact`: for `g : C ⥤ CommRingCat.{w}` taking
@@ -118,6 +121,116 @@ theorem tateFunctor_map_apply_val (G : C ⥤ AddCommGrpCat.{w}) {c₁ c₂ : C} 
     (χ : G.tateFunctor.obj c₁) :
     (G.tateFunctor.map f χ).val = (G.map f).hom.comp χ.val :=
   rfl
+
+/-- Equivalence identifying elements of the Tate module functor
+`(ι ⋙ CommRingCat.additiveUnits).tateFunctor.obj c` with compatible systems of units
+`Multiplicative ℚ →* (ι.obj c)ˣ` sending `ofAdd 1` to `1`. -/
+def tateFunctorAdditiveUnitsEquiv (ι : C ⥤ CommRingCat.{w}) (c : C) :
+    (ι ⋙ CommRingCat.additiveUnits).tateFunctor.obj c ≃+
+      _root_.Additive (MonoidHom.eval (Multiplicative.ofAdd (1 : ℚ)) :
+        (Multiplicative ℚ →* (ι.obj c)ˣ) →* (ι.obj c)ˣ).ker where
+  toFun χ := _root_.Additive.ofMul ⟨AddMonoidHom.toMultiplicativeLeft (β := (ι.obj c)ˣ) χ.val,
+    MonoidHom.mem_ker.mpr <|
+      (AddMonoidHom.toMultiplicativeLeft_apply_apply (β := (ι.obj c)ˣ) χ.val
+        (Multiplicative.ofAdd 1)).trans <|
+        (congrArg (_root_.Additive.toMul (α := (ι.obj c)ˣ))
+          (AddMonoidHom.mem_ker.mp χ.property)).trans toMul_zero⟩
+  invFun χ := ⟨χ.toMul.val.toAdditiveRight,
+    AddMonoidHom.mem_ker.mpr <|
+      (MonoidHom.toAdditiveRight_apply_apply χ.toMul.val 1).trans <|
+        (congrArg _root_.Additive.ofMul (MonoidHom.mem_ker.mp χ.toMul.property)).trans ofMul_one⟩
+  left_inv χ := Subtype.ext
+    (AddMonoidHom.toMultiplicativeLeft (β := (ι.obj c)ˣ).symm_apply_apply χ.val)
+  right_inv χ := _root_.Additive.toMul.injective <| Subtype.ext
+    (AddMonoidHom.toMultiplicativeLeft (β := (ι.obj c)ˣ).apply_symm_apply χ.toMul.val)
+  map_add' _ _ := rfl
+
+/-- The underlying homomorphism of `ι.tateFunctorAdditiveUnitsEquiv c χ` is
+`AddMonoidHom.toMultiplicativeLeft χ.val`. -/
+@[simp]
+theorem tateFunctorAdditiveUnitsEquiv_apply_val (ι : C ⥤ CommRingCat.{w}) (c : C)
+    (χ : (ι ⋙ CommRingCat.additiveUnits).tateFunctor.obj c) :
+    (ι.tateFunctorAdditiveUnitsEquiv c χ).toMul.val =
+      AddMonoidHom.toMultiplicativeLeft (β := (ι.obj c)ˣ) χ.val :=
+  (rfl)
+
+/-- The underlying homomorphism of `(ι.tateFunctorAdditiveUnitsEquiv c).symm χ` is
+`χ.toMul.val.toAdditiveRight`. -/
+@[simp]
+theorem tateFunctorAdditiveUnitsEquiv_symm_apply_val (ι : C ⥤ CommRingCat.{w}) (c : C)
+    (χ : _root_.Additive (MonoidHom.eval (Multiplicative.ofAdd (1 : ℚ)) :
+      (Multiplicative ℚ →* (ι.obj c)ˣ) →* (ι.obj c)ˣ).ker) :
+    ((ι.tateFunctorAdditiveUnitsEquiv c).symm χ).val = χ.toMul.val.toAdditiveRight :=
+  (rfl)
+
+/-- Applying `ι.tateFunctorAdditiveUnitsEquiv c` to its inverse recovers the underlying
+homomorphism. -/
+theorem tateFunctorAdditiveUnitsEquiv_apply_symm_val (ι : C ⥤ CommRingCat.{w}) (c : C)
+    (χ : _root_.Additive (MonoidHom.eval (Multiplicative.ofAdd (1 : ℚ)) :
+      (Multiplicative ℚ →* (ι.obj c)ˣ) →* (ι.obj c)ˣ).ker) :
+    (ι.tateFunctorAdditiveUnitsEquiv c ((ι.tateFunctorAdditiveUnitsEquiv c).symm χ)).toMul.val =
+      χ.toMul.val :=
+  congrArg (fun x ↦ x.toMul.val) ((ι.tateFunctorAdditiveUnitsEquiv c).apply_symm_apply χ)
+
+/-- `ι.tateFunctorAdditiveUnitsEquiv c` sends addition in the Tate module to pointwise
+multiplication of unit homomorphisms. -/
+theorem tateFunctorAdditiveUnitsEquiv_add_val (ι : C ⥤ CommRingCat.{w}) (c : C)
+    (χ₁ χ₂ : (ι ⋙ CommRingCat.additiveUnits).tateFunctor.obj c) :
+    (ι.tateFunctorAdditiveUnitsEquiv c (χ₁ + χ₂)).toMul.val =
+      (ι.tateFunctorAdditiveUnitsEquiv c χ₁).toMul.val *
+        (ι.tateFunctorAdditiveUnitsEquiv c χ₂).toMul.val := by
+  rw [_root_.map_add, toMul_add, Subgroup.coe_mul]
+
+/-- `ι.tateFunctorAdditiveUnitsEquiv c` sends `ℕ`-scalar multiplication in the Tate module to
+powers of unit homomorphisms. -/
+theorem tateFunctorAdditiveUnitsEquiv_nsmul_val (ι : C ⥤ CommRingCat.{w}) (c : C) (n : ℕ)
+    (χ : (ι ⋙ CommRingCat.additiveUnits).tateFunctor.obj c) :
+    (ι.tateFunctorAdditiveUnitsEquiv c (n • χ)).toMul.val =
+      (ι.tateFunctorAdditiveUnitsEquiv c χ).toMul.val ^ n := by
+  rw [_root_.map_nsmul, toMul_nsmul, Subgroup.coe_pow]
+
+/-- `ι.tateFunctorAdditiveUnitsEquiv c` sends `ℤ`-scalar multiplication in the Tate module to
+integer powers of unit homomorphisms. -/
+theorem tateFunctorAdditiveUnitsEquiv_zsmul_val (ι : C ⥤ CommRingCat.{w}) (c : C) (k : ℤ)
+    (χ : (ι ⋙ CommRingCat.additiveUnits).tateFunctor.obj c) :
+    (ι.tateFunctorAdditiveUnitsEquiv c (k • χ)).toMul.val =
+      (ι.tateFunctorAdditiveUnitsEquiv c χ).toMul.val ^ k := by
+  rw [_root_.map_zsmul, toMul_zsmul, Subgroup.coe_zpow]
+
+/-- Two elements of `(ι ⋙ CommRingCat.additiveUnits).tateFunctor.obj c` are equal if their
+images under `tateFunctorAdditiveUnitsEquiv` have the same underlying unit homomorphism. -/
+theorem tateFunctorAdditiveUnitsEquiv_ext (ι : C ⥤ CommRingCat.{w}) {c : C}
+    {χ₁ χ₂ : (ι ⋙ CommRingCat.additiveUnits).tateFunctor.obj c}
+    (h : (ι.tateFunctorAdditiveUnitsEquiv c χ₁).toMul.val =
+      (ι.tateFunctorAdditiveUnitsEquiv c χ₂).toMul.val) :
+    χ₁ = χ₂ :=
+  (ι.tateFunctorAdditiveUnitsEquiv c).injective <| _root_.Additive.toMul.injective <| Subtype.ext h
+
+/-- Naturality of `tateFunctorAdditiveUnitsEquiv` along morphisms `f : c ⟶ d`. -/
+theorem tateFunctorAdditiveUnitsEquiv_map_val (ι : C ⥤ CommRingCat.{w}) {c d : C} (f : c ⟶ d)
+    (χ : (ι ⋙ CommRingCat.additiveUnits).tateFunctor.obj c) :
+    (ι.tateFunctorAdditiveUnitsEquiv d
+      ((ι ⋙ CommRingCat.additiveUnits).tateFunctor.map f χ)).toMul.val =
+      (Units.map (ι.map f).hom.toMonoidHom).comp
+        (ι.tateFunctorAdditiveUnitsEquiv c χ).toMul.val := by
+  refine MonoidHom.ext fun q ↦ ?_
+  rw [tateFunctorAdditiveUnitsEquiv_apply_val, MonoidHom.comp_apply,
+    tateFunctorAdditiveUnitsEquiv_apply_val, Functor.tateFunctor_map_apply_val]
+  calc
+    (AddMonoidHom.toMultiplicativeLeft (β := (ι.obj d)ˣ)
+        (((ι ⋙ CommRingCat.additiveUnits).map f).hom.comp χ.val)) q
+      = _root_.Additive.toMul (α := (ι.obj d)ˣ)
+          ((((ι ⋙ CommRingCat.additiveUnits).map f).hom.comp χ.val) (Multiplicative.toAdd q)) :=
+        AddMonoidHom.toMultiplicativeLeft_apply_apply (β := (ι.obj d)ˣ) _ q
+    _ = _root_.Additive.toMul (α := (ι.obj d)ˣ)
+          ((CommRingCat.additiveUnits.map (ι.map f)).hom (χ.val (Multiplicative.toAdd q))) := by
+        rw [Functor.comp_map, AddMonoidHom.comp_apply]
+    _ = Units.map (ι.map f).hom.toMonoidHom
+          (_root_.Additive.toMul (α := (ι.obj c)ˣ) (χ.val (Multiplicative.toAdd q))) :=
+        CommRingCat.additiveUnits_map_apply (ι.map f) (χ.val (Multiplicative.toAdd q))
+    _ = Units.map (ι.map f).hom.toMonoidHom
+          (AddMonoidHom.toMultiplicativeLeft (β := (ι.obj c)ˣ) χ.val q) :=
+        congrArg _ (AddMonoidHom.toMultiplicativeLeft_apply_apply (β := (ι.obj c)ˣ) χ.val q).symm
 
 /-- The Tate short complex `0 → G.tateFunctor → G.homRatFunctor → G → 0`, with the second map
 given by evaluation at `1 : ℚ`. -/
