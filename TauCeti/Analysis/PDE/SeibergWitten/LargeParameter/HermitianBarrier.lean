@@ -381,10 +381,11 @@ theorem laplacian_hermitianForm_apply_self_eq_sum (hkl' : 1 + 1 + 2 = finrank �
   set G : V → V [⋀^Fin 2]→L[ℝ] ℝ := fun y ↦
     alternatingFormEquiv V 2 ((quadraticTwoForm o ρ hkl (Ψ y) : ⋀[ℝ]^2 V) + η y)
   have hq : ContDiffAt ℝ 2 (fun y ↦ (quadraticTwoForm o ρ hkl (Ψ y) : ⋀[ℝ]^2 V)) x :=
-    (Submodule.subtypeL (Module.End.eigenspace (o.hodgeStar hkl : Module.End ℝ (⋀[ℝ]^2 V)) 1)
-      ).contDiff.contDiffAt.comp x ((contDiff_quadraticTwoForm o ρ hkl).contDiffAt.comp x hΨ)
+    contDiffAt_quadraticTwoForm_comp hkl hΨ
+  have hH : ContDiffAt ℝ 2 ((fun y ↦ (quadraticTwoForm o ρ hkl (Ψ y) : ⋀[ℝ]^2 V)) + η) x :=
+    hq.add hη
   have hG₂ : DifferentiableAt ℝ (fderiv ℝ G) x :=
-    ((A.contDiff.contDiffAt.comp x (hq.add hη)).fderiv_right (m := 1)
+    ((A.contDiff.contDiffAt.comp x hH).fderiv_right (m := 1)
       (by norm_num)).differentiableAt (by norm_num)
   -- The second derivative of `G`, through the covariant derivative.
   have hT (u w : V) : fderiv ℝ (fderiv ℝ G) x u w = alternatingFormEquiv V 2
@@ -392,8 +393,6 @@ theorem laplacian_hermitianForm_apply_self_eq_sum (hkl' : 1 + 1 + 2 = finrank �
         quadraticTwoFormPolarL o ρ hkl (Ψ x)
           (covariantDeriv b (fun y ↦ covariantDeriv b Ψ y w) x u) +
         fderiv ℝ (fderiv ℝ η) x u w) := by
-    have hH : ContDiffAt ℝ 2 ((fun y ↦ (quadraticTwoForm o ρ hkl (Ψ y) : ⋀[ℝ]^2 V)) + η) x :=
-      hq.add hη
     have h := A.fderiv_fderiv_comp_apply hH u w
     rw [fderiv_fderiv_add hq hη, _root_.add_apply, _root_.add_apply,
       fderiv_fderiv_quadraticTwoForm_comp_apply o hkl hΨ (hb.differentiableAt (by norm_num))] at h
@@ -406,8 +405,7 @@ theorem laplacian_hermitianForm_apply_self_eq_sum (hkl' : 1 + 1 + 2 = finrank �
     rw [o.codifferential_eq_neg_sum_curryLeft e hkl' G y]
     simp [ContinuousAlternatingMap.curryLeftFlipL_apply_apply]
   have hcons (a w : V) : Matrix.vecCons a (fun _ : Fin 1 ↦ w) = ![a, w] := by
-    ext i
-    fin_cases i <;> rfl
+    rw [← Matrix.vec_single_eq_const]
   rw [laplacian_hermitianForm_apply_self_eq_extDeriv_codifferential hkl hkl' hb hF v,
     extDeriv_apply_pair, hδ, fderiv_sum_comp_fderiv_apply _ _ hG₂,
     fderiv_sum_comp_fderiv_apply _ _ hG₂]

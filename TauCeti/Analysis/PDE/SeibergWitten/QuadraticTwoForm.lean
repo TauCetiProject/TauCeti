@@ -66,6 +66,7 @@ rank.
   `‖q(ψ) - q(φ)‖ ≤ ‖ψ - φ‖ (‖ψ‖ + ‖φ‖) / (2 √2)`.
 * `hasFDerivAt_quadraticTwoForm`, `contDiff_quadraticTwoForm`: `q` is smooth, with real Fréchet
   derivative `q'(ψ, ·)` at `ψ`.
+* `contDiffAt_quadraticTwoForm_comp`: `y ↦ q(Ψ y)` is as smooth at `x` as the spinor field `Ψ`.
 
 ## References
 
@@ -465,5 +466,13 @@ theorem contDiff_quadraticTwoForm {n : WithTop ℕ∞} :
     ContDiff ℝ n (quadraticTwoForm o ρ hkl) := by
   rw [quadraticTwoForm_eq_comp]
   exact ((4 : ℝ)⁻¹ • cliffordRestrictionAdjoint o ρ hkl).contDiff.comp contDiff_quadraticEnd
+
+variable {o ρ} in
+/-- The two-form field `y ↦ q(Ψ y)` is as smooth at `x` as the spinor field `Ψ`. -/
+theorem contDiffAt_quadraticTwoForm_comp {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {n : WithTop ℕ∞} {Ψ : E → positiveHalfSpinors o ρ} {x : E} (hΨ : ContDiffAt ℝ n Ψ x) :
+    ContDiffAt ℝ n (fun y ↦ (quadraticTwoForm o ρ hkl (Ψ y) : ⋀[ℝ]^2 V)) x :=
+  (Submodule.subtypeL (Module.End.eigenspace (o.hodgeStar hkl : Module.End ℝ (⋀[ℝ]^2 V)) 1)
+    ).contDiff.contDiffAt.comp x ((contDiff_quadraticTwoForm o ρ hkl).contDiffAt.comp x hΨ)
 
 end TauCeti.SeibergWitten

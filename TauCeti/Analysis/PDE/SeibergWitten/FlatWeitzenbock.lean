@@ -543,8 +543,7 @@ theorem fderiv_fderiv_quadraticTwoForm_comp_apply (hΨ : ContDiffAt ℝ 2 Ψ x)
         quadraticTwoFormPolarL o ρ hkl (Ψ x)
           (covariantDeriv b (fun y ↦ covariantDeriv b Ψ y w) x u) := by
   have hq : ContDiffAt ℝ 2 (fun y ↦ (quadraticTwoForm o ρ hkl (Ψ y) : ⋀[ℝ]^2 V)) x :=
-    (Submodule.subtypeL (Module.End.eigenspace (o.hodgeStar hkl : Module.End ℝ (⋀[ℝ]^2 V)) 1)
-      ).contDiff.contDiffAt.comp x ((contDiff_quadraticTwoForm o ρ hkl).contDiffAt.comp x hΨ)
+    contDiffAt_quadraticTwoForm_comp hkl hΨ
   -- Near `x`, `D_w q(Ψ) = q'(Ψ, ∇_w Ψ)`.
   have hev : (fun y ↦ fderiv ℝ (fun y ↦ (quadraticTwoForm o ρ hkl (Ψ y) : ⋀[ℝ]^2 V)) y w) =ᶠ[𝓝 x]
       fun y ↦ quadraticTwoFormPolarL o ρ hkl (Ψ y) (covariantDeriv b Ψ y w) :=

@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Calculus.DifferentialForm.Basic
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 public import TauCeti.Analysis.InnerProductSpace.HodgeStar.AlternatingForm
+import TauCeti.Analysis.Calculus.DifferentialForm.Const
 import TauCeti.Analysis.Calculus.DifferentialForm.Integral
 
 /-!
@@ -159,7 +160,7 @@ theorem codifferential_const_add (hkl : k + 1 + l = finrank ℝ V)
     o.codifferential hkl (fun y ↦ c + ω y) = o.codifferential hkl ω := by
   ext1 x
   have hlk : l + 1 + k = finrank ℝ V := by omega
-  simp only [codifferential_apply _ hkl hlk, map_add, extDeriv, fderiv_const_add]
+  simp only [codifferential_apply _ hkl hlk, map_add, ContinuousAlternatingMap.extDeriv_const_add]
 
 /-- The codifferential at `x` only depends on the form near `x`. -/
 theorem _root_.Filter.EventuallyEq.codifferential_eq (hkl : k + 1 + l = finrank ℝ V)
