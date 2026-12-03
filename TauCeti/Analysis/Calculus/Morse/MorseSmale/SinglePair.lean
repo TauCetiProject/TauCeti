@@ -29,9 +29,11 @@ of `q` does not move (`TauCeti.unstableSet_perturb_inter_preimage_Ici`,
 `TauCeti.stableSet_perturb_inter_preimage_Iic`). So the only effect of the perturbation is to move
 the trajectories while they cross the slab.
 
-Let `f` and the family be `C^r` with `r ≥ ind p - ind q + 2`, the regularity that the
-parametric transversality theorem asks for. Fix a compact set `C` of points of the unstable set of
-`p` above `c₂` and a time `T`. If, at the parameter `0`, the derivative in the parameter of
+Let `f` and the family be `C^r` with `r ≥ max (ind p - ind q) 0 + 2`, the regularity that the
+parametric transversality theorem asks for (in Lean the difference of indices is the truncated
+subtraction of natural numbers, so `r ≥ 2` always). Fix a compact set `C` of points of the
+unstable set of `p` above `c₂` and a time `T`. If, at the parameter `0`, the derivative in the
+parameter of
 `s ↦ φ^{f_s}_T x` spans `E` together with the flow direction at every `x ∈ C` (as
 `TauCeti.exists_admissible_forall_mem_range_fderiv_perturbedFlow_sup_span_eq_top` provides), then
 for `ν`-almost every small parameter `s`, where `ν` is an additive Haar measure on the parameter
@@ -264,7 +266,7 @@ private theorem ae_span_tangentConeAt_sup_span_tangentConeAt_perturb_eq_top_of_u
     exact LinearMap.range_comp_le_range _ _
   have hn : ((finrank ℝ Lu - (finrank ℝ E - finrank ℝ Ls) + 1 : ℕ) : WithTop ℕ∞) ≤
       ((m + 1 : ℕ) : WithTop ℕ∞) := by
-    rw [hp.finrank_unstableLinearSubspace_sub_codim_stableLinearSubspace hq]
+    rw [hp.finrank_unstableLinearSubspace_sub_sub_finrank_stableLinearSubspace hq]
     exact_mod_cast (by omega : morseIndex f p - morseIndex f q + 1 ≤ m + 1)
   have hae := ae_range_fderiv_comp_inl_sup_span_tangentConeAt_eq_top ν hGcont hchart htotal hn
   filter_upwards [hae] with s hs hsδ K' hf' x hxC hxe hlt hys
@@ -297,8 +299,9 @@ private theorem ae_span_tangentConeAt_sup_span_tangentConeAt_perturb_eq_top_of_u
 
 /-- **Transversality for one pair of critical points, for almost every small perturbation.** Let
 `f` be a `C^r` function with Lipschitz gradient, `p` and `q` nondegenerate critical points with
-`ind p - ind q + 2 ≤ r`, and `h` a family of `C^r` functions with compact supports in the slab
-`c₁ < f < c₂`. Let `C` be a compact set of points of the unstable set of `p` above `c₂`. If, at
+`max (ind p - ind q) 0 + 2 ≤ r` (truncated subtraction in the statement), and `h` a family of
+`C^r` functions with compact supports in the slab `c₁ < f < c₂`. Let `C` be a compact set of
+points of the unstable set of `p` above `c₂`. If, at
 every `x ∈ C`, the derivative at the parameter `0` of `s ↦ φ^{f_s}_T x` spans `E` together with the
 flow direction, then for `ν`-almost every small parameter `s`, at every point `y = φ^{f_s}_T x`
 (`x ∈ C`) with `f y < c₁` lying on a trajectory of `f_s` to `q`, the unstable set of `p` and the
