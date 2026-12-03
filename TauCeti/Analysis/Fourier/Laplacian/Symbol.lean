@@ -9,7 +9,6 @@ public import Mathlib.Analysis.Distribution.FourierMultiplier
 public import Mathlib.Analysis.Fourier.FourierTransformDeriv
 public import Mathlib.Analysis.Fourier.LpSpace
 public import TauCeti.Analysis.Fourier.L2Multiplier
-public import TauCeti.Analysis.Sobolev.Homogeneous
 import TauCeti.Analysis.Distribution.SchwartzSpace.Basic
 import TauCeti.Analysis.Distribution.SchwartzSpace.Fourier
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
@@ -46,9 +45,6 @@ symbol identity `(2π ‖ξ‖)² = -(-4π² ‖ξ‖²)` (`TauCeti.sq_sqrtNegLa
   `D` yields an `L²` function.
 * `SchwartzMap.sqrtNegLaplacianFourierToLp` and `SchwartzMap.coeFn_sqrtNegLaplacianFourierToLp`:
   the `L²` element represented by `D f̂` and its almost-everywhere formula.
-* `SchwartzMap.eNorm_sqrtNegLaplacianFourierToLp` identifies its extended norm with the order-one
-  homogeneous Sobolev seminorm; `SchwartzMap.norm_sqrtNegLaplacianFourierToLp_sq` identifies its
-  squared norm with the gradient energy.
 * `TauCeti.laplacian_fourier` and `TauCeti.laplacian_fourierInv`: the Laplacian of the Fourier
   integral `𝓕 h`, or `𝓕⁻ h`, of a function `h` with integrable moments of order at most two is the
   Fourier integral of `-4π² ‖ξ‖² h`. No smoothness of `h` is needed.
@@ -158,47 +154,9 @@ theorem _root_.SchwartzMap.coeFn_sqrtNegLaplacianFourierToLp
 theorem _root_.SchwartzMap.sqrtNegLaplacianFourierToLp_zero
     {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F] :
     (0 : 𝓢(E, F)).sqrtNegLaplacianFourierToLp = 0 := by
-  apply Lp.ext
-  filter_upwards [(0 : 𝓢(E, F)).coeFn_sqrtNegLaplacianFourierToLp, Lp.coeFn_zero F 2
-    (volume : Measure E)] with ξ hξ hzero
-  rw [hξ, hzero]
-  simp only [FourierTransform.fourier_zero, zero_apply, smul_zero, Pi.zero_apply]
-
-/-- The extended norm of `D f̂` equals the order-one homogeneous Sobolev seminorm of `f`. -/
-theorem _root_.SchwartzMap.eNorm_sqrtNegLaplacianFourierToLp
-    {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [CompleteSpace F]
-    (f : 𝓢(E, F)) :
-    ‖f.sqrtNegLaplacianFourierToLp‖ₑ = Lp.eHomogeneousSobolevNorm (f.toLp 2) 1 := by
-  rw [Lp.eNorm_def, Lp.eHomogeneousSobolevNorm_def, f.toLp_fourier_eq]
-  refine eLpNorm_congr_ae ?_
-  filter_upwards [f.coeFn_sqrtNegLaplacianFourierToLp, (𝓕 f).coeFn_toLp 2] with ξ hξ hF
-  rw [hξ, hF, Real.rpow_one, sqrtNegLaplacianSymbol_apply]
-
-/-- For Schwartz displacement, the squared `L²` norm of `D f̂` is the sum of the squared
-`L²` norms of the directional derivatives along a `HilbertBasis`, with no enumeration of its index
-type required. -/
-theorem _root_.SchwartzMap.norm_sqrtNegLaplacianFourierToLp_sq
-    {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [CompleteSpace F]
-    {ι : Type*} (f : 𝓢(E, F)) (e : HilbertBasis ι ℝ E) :
-    ‖f.sqrtNegLaplacianFourierToLp‖ ^ 2 =
-      ∑' i, ‖(∂_{e i} f).toLp 2‖ ^ 2 := by
-  have : Finite ι := e.orthonormal.linearIndependent.finite
-  let : Fintype ι := Fintype.ofFinite ι
-  rw [← HilbertBasis.coe_toOrthonormalBasis e, tsum_fintype]
-  let b := e.toOrthonormalBasis
-  let d (i : ι) : Lp F 2 (volume : Measure E) := (∂_{b i} f).toLp 2
-  have hd (i : ι) : ∂_{b i} ((f.toLp 2 : Lp F 2 (volume : Measure E)) :
-      𝓢'(E, F)) = d i :=
-    lineDerivOp_toTemperedDistribution_eq_of_contDiff (f.smooth 1)
-      (f.coeFn_toLp 2) ((∂_{b i} f).coeFn_toLp 2)
-  have hs : Lp.eHomogeneousSobolevNorm (f.toLp 2) 1 ^ 2 = ∑ i, ‖d i‖ₑ ^ 2 := by
-    apply Lp.eHomogeneousSobolevNorm_one_sq b
-    exact hd
-  rw [← f.eNorm_sqrtNegLaplacianFourierToLp] at hs
-  have hreal := congrArg ENNReal.toReal hs
-  rw [ENNReal.toReal_pow, toReal_eNorm,
-    ENNReal.toReal_sum (fun i _ ↦ ENNReal.pow_ne_top (eNorm_ne_top (x := d i)))] at hreal
-  simpa only [ENNReal.toReal_pow, toReal_eNorm] using hreal
+  rw [SchwartzMap.sqrtNegLaplacianFourierToLp.eq_1]
+  simp only [FourierTransform.fourier_zero, zero_apply, smul_zero]
+  exact MemLp.toLp_zero _
 
 variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F] [CompleteSpace F]
 

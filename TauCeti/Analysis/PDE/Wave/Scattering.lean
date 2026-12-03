@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.Wave.HalfWave
+import TauCeti.Analysis.Sobolev.Homogeneous
 
 /-!
 # Fourier profiles for the wave equation
