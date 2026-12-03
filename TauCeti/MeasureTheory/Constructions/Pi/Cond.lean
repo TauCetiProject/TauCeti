@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.Probability.ConditionalProbability
+import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.Probability.Independence.Basic
 
 /-!
@@ -25,7 +26,7 @@ This file records that factorization and the truncation bound it yields.
   depend on the coordinates in `T`, the product measure of `A` together with the configuration
   "the coordinates outside `S` are exactly those in `T`" is the measure of the configuration
   times the measure of `A` under `Measure.pi fun _ ↦ μ[|S]`.
-* `MeasureTheory.Measure.pi_le_pi_card_lt_add_of_forall_card_le`: an event that forces, for
+* `MeasureTheory.Measure.pi_le_pi_lt_card_add_of_forall_card_le`: an event that forces, for
   each configuration `T` with at most `M` elements, an event `A T` not depending on the
   coordinates in `T`, has probability at most the probability of more than `M` coordinates
   outside `S` plus a uniform bound on the probabilities of the `A T` under the conditional
@@ -62,13 +63,14 @@ conditional law `μ[|S]`, scaled by `μ S` to the power of the number of factors
 theorem pi_restrict_eq_pow_smul_pi_cond (μ : Measure α) [IsFiniteMeasure μ] (S : Set α) :
     Measure.pi (fun _ : ι ↦ μ.restrict S) =
       μ S ^ Fintype.card ι • Measure.pi (fun _ : ι ↦ μ[|S]) := by
-  have hrestrict : μ.restrict S = μ S • μ[|S] := by
+  have hrestrict : μ.restrict S = (μ S).toNNReal • μ[|S] := by
+    rw [ENNReal.smul_def, ENNReal.coe_toNNReal (measure_ne_top μ S)]
     by_cases hμS : μ S = 0
     · simp [Measure.restrict_eq_zero.2 hμS, hμS]
     rw [ProbabilityTheory.cond, smul_smul, ENNReal.mul_inv_cancel hμS (measure_ne_top μ S),
       one_smul]
-  refine Measure.pi_eq fun s _ ↦ ?_
-  simp [hrestrict, Measure.pi_pi, Finset.prod_mul_distrib]
+  rw [hrestrict, Measure.pi_smul, Finset.prod_const, Finset.card_univ, ENNReal.smul_def,
+    ENNReal.coe_pow, ENNReal.coe_toNNReal (measure_ne_top μ S)]
 
 /-- Conditioning a product of copies of `μ` on the exact set `T` of coordinates outside `S`:
 for an event `A` that does not depend on the coordinates in `T`, the product measure of
@@ -103,16 +105,17 @@ theorem pi_inter_setOf_forall_mem_iff_eq_mul (μ : Measure α) [IsFiniteMeasure 
       simp [hsymm _ j hj, e, MeasurableEquiv.piEquivPiSubtypeProd_apply]
   have hBeq : {x : ι → α | ∀ j, x j ∈ S ↔ j ∉ T} =
       e ⁻¹' ((univ.pi fun _ ↦ Sᶜ) ×ˢ (univ.pi fun _ ↦ S)) := by
+    have h := Equiv.preimage_piEquivPiSubtypeProd_symm_pi (β := fun _ : ι ↦ α) (· ∈ T)
+      fun j ↦ if j ∈ T then Sᶜ else S
+    rw [show (fun i : {i // i ∈ T} ↦ if (i : ι) ∈ T then Sᶜ else S) = fun _ ↦ Sᶜ from
+        funext fun i ↦ ite_eq_left i.property,
+      show (fun i : {i // i ∉ T} ↦ if (i : ι) ∈ T then Sᶜ else S) = fun _ ↦ S from
+        funext fun i ↦ ite_eq_right i.property] at h
+    rw [← h]
     ext x
-    simp only [mem_ofPred_eq, mem_preimage, mem_prod, mem_pi, mem_univ, forall_const,
-      mem_compl_iff, e, MeasurableEquiv.piEquivPiSubtypeProd_apply]
-    constructor
-    · intro h
-      exact ⟨fun i ↦ by simpa [i.property] using h i, fun i ↦ by simpa [i.property] using h i⟩
-    · rintro ⟨h₁, h₂⟩ j
-      by_cases hj : j ∈ T
-      · simpa [hj] using h₁ ⟨j, hj⟩
-      · simpa [hj] using h₂ ⟨j, hj⟩
+    simp only [mem_ofPred_eq, mem_preimage, e, MeasurableEquiv.piEquivPiSubtypeProd,
+      MeasurableEquiv.coe_mk, Equiv.symm_apply_apply, mem_univ_pi]
+    exact forall_congr' fun j ↦ by split_ifs with hj <;> simp [hj]
   have hcyl : Measure.pi (fun _ : {i // i ∉ T} ↦ μ) ((univ.pi fun _ ↦ S) ∩ A') =
       μ S ^ Fintype.card {i // i ∉ T} * Measure.pi (fun _ : {i // i ∉ T} ↦ μ[|S]) A' := by
     rw [inter_comm, ← Measure.restrict_apply hA', Measure.restrict_pi_pi,
@@ -126,10 +129,13 @@ theorem pi_inter_setOf_forall_mem_iff_eq_mul (μ : Measure α) [IsFiniteMeasure 
   have hinter : {x : ι → α | ∀ j, x j ∈ S ↔ j ∉ T} ∩ A = e ⁻¹' ((univ.pi fun _ ↦ Sᶜ) ×ˢ
       ((univ.pi fun _ ↦ S) ∩ A')) := by
     rw [hBeq, hAeq, ← preimage_inter, prod_inter_prod, inter_univ]
-  rw [hinter, he.measure_preimage hmeas₁.nullMeasurableSet, Measure.prod_prod, hcyl, hBeq,
-    he.measure_preimage hmeas₂.nullMeasurableSet, Measure.prod_prod, hAeq,
-    he'.measure_preimage (MeasurableSet.univ.prod hA').nullMeasurableSet, Measure.prod_prod,
-    measure_univ, one_mul, mul_assoc]
+  -- The measures of the intersection, of the configuration and of `A` under the conditional
+  -- product, each computed along the split.
+  have h₁ := he.measure_preimage hmeas₁.nullMeasurableSet
+  have h₂ := he.measure_preimage hmeas₂.nullMeasurableSet
+  have h₃ := he'.measure_preimage (MeasurableSet.univ.prod hA').nullMeasurableSet
+  rw [Measure.prod_prod] at h₁ h₂ h₃
+  rw [hinter, h₁, hcyl, hBeq, h₂, hAeq, h₃, measure_univ, one_mul, mul_assoc]
   simp only [Measure.pi_pi, Finset.prod_const, Finset.card_univ]
 
 open scoped Classical in
@@ -139,10 +145,10 @@ has at most `M` elements, the event `A T` occurs, where `A T` does not depend on
 coordinates in `T`. If each such `A T` has probability at most `b` when every coordinate has
 the conditional law `μ[|S]`, then `E` has probability at most `b` plus the probability that
 more than `M` coordinates lie outside `S`. -/
-theorem pi_le_pi_card_lt_add_of_forall_card_le (μ : Measure α) [IsProbabilityMeasure μ]
+theorem pi_le_pi_lt_card_add_of_forall_card_le (μ : Measure α) [IsProbabilityMeasure μ]
     {S : Set α} (hS : MeasurableSet S) (hμS : μ S ≠ 0) (M : ℕ) {E : Set (ι → α)}
-    (A : Finset ι → Set (ι → α)) (hA : ∀ T, MeasurableSet (A T))
-    (hAT : ∀ T x y, (∀ j ∉ T, x j = y j) → x ∈ A T → y ∈ A T)
+    (A : Finset ι → Set (ι → α)) (hA : ∀ T : Finset ι, T.card ≤ M → MeasurableSet (A T))
+    (hAT : ∀ T : Finset ι, T.card ≤ M → ∀ x y, (∀ j ∉ T, x j = y j) → x ∈ A T → y ∈ A T)
     (hEA : ∀ x ∈ E, (Finset.univ.filter fun j ↦ x j ∉ S).card ≤ M →
       x ∈ A (Finset.univ.filter fun j ↦ x j ∉ S))
     {b : ℝ≥0∞} (hb : ∀ T : Finset ι, T.card ≤ M → Measure.pi (fun _ : ι ↦ μ[|S]) (A T) ≤ b) :
@@ -157,15 +163,8 @@ theorem pi_le_pi_card_lt_add_of_forall_card_le (μ : Measure α) [IsProbabilityM
       true_and]
     exact forall_congr' fun j ↦ by tauto
   have hBm (T : Finset ι) : MeasurableSet (B T) := by
-    have hBT : B T = ⋂ j, (fun x : ι → α ↦ x j) ⁻¹' (if j ∈ T then Sᶜ else S) := by
-      ext x
-      simp only [B, mem_ofPred_eq, mem_iInter, mem_preimage]
-      refine forall_congr' fun j ↦ ?_
-      split_ifs with hj <;> simp [hj]
-    rw [hBT]
-    refine MeasurableSet.iInter fun j ↦ measurable_pi_apply j ?_
-    split_ifs
-    exacts [hS.compl, hS]
+    simp only [B, ofPred_forall]
+    exact MeasurableSet.iInter fun j ↦ (measurable_pi_apply j hS).iff (.const (j ∉ T))
   have hcover : E ⊆ {x | M < (J x).card} ∪ ⋃ T ∈ Ts, B T ∩ A T := by
     intro x hx
     by_cases hM : M < (J x).card
@@ -174,9 +173,8 @@ theorem pi_le_pi_card_lt_add_of_forall_card_le (μ : Measure α) [IsProbabilityM
         not_lt.1 hM⟩, ?_, hEA x hx (not_lt.1 hM)⟩)
       rw [hB, mem_ofPred_eq]
   have hdisj : (Ts : Set (Finset ι)).PairwiseDisjoint B := by
-    intro T _ T' _ hTT'
-    rw [Function.onFun, hB, hB]
-    exact Set.disjoint_left.2 fun x hx hx' ↦ hTT' (hx.symm.trans hx')
+    convert Set.pairwiseDisjoint_fiber J (Ts : Set (Finset ι)) using 1
+    exact funext hB
   calc Measure.pi (fun _ : ι ↦ μ) E
       ≤ Measure.pi (fun _ : ι ↦ μ) {x | M < (J x).card} +
           Measure.pi (fun _ : ι ↦ μ) (⋃ T ∈ Ts, B T ∩ A T) :=
@@ -185,9 +183,10 @@ theorem pi_le_pi_card_lt_add_of_forall_card_le (μ : Measure α) [IsProbabilityM
           ∑ T ∈ Ts, Measure.pi (fun _ : ι ↦ μ) (B T) * b := by
         gcongr
         refine (measure_biUnion_finset_le _ _).trans (Finset.sum_le_sum fun T hT ↦ ?_)
-        rw [pi_inter_setOf_forall_mem_iff_eq_mul μ hS hμS T (hA T) (hAT T)]
+        have hT := (Finset.mem_filter.1 hT).2
+        rw [pi_inter_setOf_forall_mem_iff_eq_mul μ hS hμS T (hA T hT) (hAT T hT)]
         gcongr
-        exact hb T (Finset.mem_filter.1 hT).2
+        exact hb T hT
     _ ≤ Measure.pi (fun _ : ι ↦ μ) {x | M < (J x).card} + b := by
         gcongr
         rw [← Finset.sum_mul, ← measure_biUnion_finset hdisj fun T _ ↦ hBm T]
@@ -196,18 +195,18 @@ theorem pi_le_pi_card_lt_add_of_forall_card_le (μ : Measure α) [IsProbabilityM
 open scoped Classical in
 /-- Truncation by conditioning on the set of large coordinates, with the number of large
 coordinates bounded by the union bound over `(M + 1)`-element sets of coordinates: under the
-hypotheses of `MeasureTheory.Measure.pi_le_pi_card_lt_add_of_forall_card_le`, the event `E` has
+hypotheses of `MeasureTheory.Measure.pi_le_pi_lt_card_add_of_forall_card_le`, the event `E` has
 probability at most `(card ι).choose (M + 1) * μ Sᶜ ^ (M + 1) + b`. -/
 theorem pi_le_choose_mul_pow_add_of_forall_card_le (μ : Measure α) [IsProbabilityMeasure μ]
     {S : Set α} (hS : MeasurableSet S) (hμS : μ S ≠ 0) (M : ℕ) {E : Set (ι → α)}
-    (A : Finset ι → Set (ι → α)) (hA : ∀ T, MeasurableSet (A T))
-    (hAT : ∀ T x y, (∀ j ∉ T, x j = y j) → x ∈ A T → y ∈ A T)
+    (A : Finset ι → Set (ι → α)) (hA : ∀ T : Finset ι, T.card ≤ M → MeasurableSet (A T))
+    (hAT : ∀ T : Finset ι, T.card ≤ M → ∀ x y, (∀ j ∉ T, x j = y j) → x ∈ A T → y ∈ A T)
     (hEA : ∀ x ∈ E, (Finset.univ.filter fun j ↦ x j ∉ S).card ≤ M →
       x ∈ A (Finset.univ.filter fun j ↦ x j ∉ S))
     {b : ℝ≥0∞} (hb : ∀ T : Finset ι, T.card ≤ M → Measure.pi (fun _ : ι ↦ μ[|S]) (A T) ≤ b) :
     Measure.pi (fun _ : ι ↦ μ) E ≤
       ((Fintype.card ι).choose (M + 1) : ℝ≥0∞) * μ Sᶜ ^ (M + 1) + b := by
-  refine (pi_le_pi_card_lt_add_of_forall_card_le μ hS hμS M A hA hAT hEA hb).trans ?_
+  refine (pi_le_pi_lt_card_add_of_forall_card_le μ hS hμS M A hA hAT hEA hb).trans ?_
   gcongr
   have hind : iIndepSet (fun j : ι ↦ (fun x : ι → α ↦ x j) ⁻¹' Sᶜ)
       (Measure.pi fun _ : ι ↦ μ) :=
