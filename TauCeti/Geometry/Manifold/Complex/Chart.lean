@@ -205,7 +205,7 @@ theorem mfderiv_symm_apply_eq_deriv_chartAt_comp_symm_mul [IsManifold 𝓘(ℂ) 
         (deriv (chartAt ℂ x ∘ e.symm) (e x) * a) :=
     mfderiv_symm_apply_eq_mfderiv_symm_apply_deriv_mul he (chart_mem_maximalAtlas x) hζ a
   rw [hd, hτζ, hid]
-  rfl
+  exact ContinuousLinearMap.id_apply (R₁ := ℝ) (M₁ := ℂ) _
 
 end Transition
 

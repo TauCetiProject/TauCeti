@@ -32,19 +32,21 @@ functions on `M`.
 
 * **The perturbation in a chart.** In a holomorphic chart `e`, the perturbation reads as the datum
   `ζ ↦ K(e⁻¹ ζ) ∘ d(e⁻¹)_ζ` on `ℂ` (`TauCeti.Floer.perturbationInChart`), with components
-  `K_s` and `K_t` its values on `1` and `i`. If `τ = e' ∘ e⁻¹` is the transition to a second
-  holomorphic chart `e'`, the reading in `e` is the reading in `e'` at `τ ζ` precomposed with
-  multiplication by `τ'(ζ)` (`TauCeti.Floer.perturbationInChart_apply_eq_apply_deriv_mul`): it is
-  the pullback of the reading in `e'` along `τ` (`TauCeti.Floer.perturbationPullback`).
-* **The curvature is a two-form.** The curvature read in `e`
-  (`TauCeti.SmoothTwoForm.hamiltonianCurvatureInChart`) is `|τ'(ζ)|²` times the curvature read in
-  `e'` at `τ ζ` (`TauCeti.SmoothTwoForm.hamiltonianCurvatureInChart_eq_normSq_mul`), and
+  `K_s` and `K_t` its values on `1` and `i`. In the preferred chart at `z`, read at `z`, it is
+  `K z` itself (`TauCeti.Floer.perturbationInChart_chartAt_self`). If `τ = e' ∘ e⁻¹` is the
+  transition to a second holomorphic chart `e'`, the reading in `e` is the reading in `e'` at `τ ζ`
+  precomposed with multiplication by `τ'(ζ)`
+  (`TauCeti.Floer.perturbationInChart_apply_eq_apply_deriv_mul`): it is the pullback of the reading
+  in `e'` along `τ` (`TauCeti.Floer.perturbationPullback`).
+* **The curvature is a two-form.** Where the perturbation read in `e'` is `C¹`, the curvature read
+  in `e` (`TauCeti.SmoothTwoForm.hamiltonianCurvatureInChart`) is `|τ'(ζ)|²` times the curvature
+  read in `e'` at `τ ζ` (`TauCeti.SmoothTwoForm.hamiltonianCurvatureInChart_eq_normSq_mul`), and
   `|τ'|²` is the Jacobian determinant of `τ`. Equivalently, the two-forms `R_K^e ds ∧ dt` agree on
-  overlaps. So `R_K` is a well-defined two-form on `S`
+  overlaps where the perturbation read in the chart is `C¹`. So `R_K` is a two-form on `S`
   (`TauCeti.SmoothTwoForm.hamiltonianCurvatureForm`), the curvature read in the preferred chart of
   each point times the area form `(v, w) ↦ Im (conj v * w)` of its tangent space, and in every
-  holomorphic chart `e` it is `R_K^e ds ∧ dt`
-  (`TauCeti.SmoothTwoForm.hamiltonianCurvatureForm_mfderiv_symm_apply`).
+  holomorphic chart `e` in which the perturbation read in `e` is `C¹` at the point, it is
+  `R_K^e ds ∧ dt` (`TauCeti.SmoothTwoForm.hamiltonianCurvatureForm_mfderiv_symm_apply`).
 * **The equation is independent of the chart.** A map `u : S → M` differentiable at `z`, for a
   perturbation `K z` differentiable at `u z`, solves the Floer equation for domain-dependent almost
   complex structures `J(z, x)` at `z` in the chart `e` (`TauCeti.SmoothTwoForm.IsFloerAtInChart`)
@@ -91,10 +93,21 @@ def perturbationInChart (K : S → M → ℂ →L[ℝ] ℝ) (e : OpenPartialHome
     (x : M) : ℂ →L[ℝ] ℝ :=
   (K (e.symm ζ) x).comp (mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) e.symm ζ)
 
+@[simp]
 theorem perturbationInChart_apply (K : S → M → ℂ →L[ℝ] ℝ) (e : OpenPartialHomeomorph S ℂ)
     (ζ : ℂ) (x : M) (v : ℂ) :
     perturbationInChart K e ζ x v = K (e.symm ζ) x (mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) e.symm ζ v) :=
   (rfl)
+
+/-- In the preferred chart at `z`, read at `z` itself, the perturbation is `K z`: the tangent
+coordinates of `T_z S` are those of the preferred chart at `z`. -/
+theorem perturbationInChart_chartAt_self (K : S → M → ℂ →L[ℝ] ℝ) (z : S) (x : M) :
+    perturbationInChart K (chartAt ℂ z) (chartAt ℂ z z) x = K z x := by
+  -- The differential of the inverse of the preferred chart at its own point is the identity.
+  have hid := (hasMFDerivAt_extChartAt_symm_self (I := 𝓘(ℝ, ℂ)) z).mfderiv
+  rw [extChartAt_model_symm_eq_chartAt_symm, extChartAt_model_apply_eq_chartAt_apply] at hid
+  rw [perturbationInChart, hid, (chartAt ℂ z).left_inv (mem_chart_source ℂ z),
+    ContinuousLinearMap.comp_id]
 
 variable {K : S → M → ℂ →L[ℝ] ℝ} {e e' : OpenPartialHomeomorph S ℂ}
 
@@ -109,8 +122,8 @@ theorem perturbationInChart_apply_eq_apply_deriv_mul (he : e ∈ IsManifold.maxi
   have hζ' : ζ ∈ e.target ∧ e.symm ζ ∈ e'.source := by simpa using hζ
   have hx : e.symm ζ = e'.symm (e.symm.trans e' ζ) := by simp [e'.left_inv hζ'.2]
   rw [perturbationInChart_apply, perturbationInChart_apply,
-    mfderiv_symm_apply_eq_mfderiv_symm_apply_deriv_mul he he' hζ, ← hx]
-  rfl
+    mfderiv_symm_apply_eq_mfderiv_symm_apply_deriv_mul he he' hζ, ← hx,
+    OpenPartialHomeomorph.coe_trans]
 
 /-- The components of the perturbation read in `e`, in the real coordinates `ℝ × ℝ` of `ℂ`, are
 the pullbacks along the transition `τ = e' ∘ e⁻¹` of the components of the perturbation read in
@@ -160,16 +173,12 @@ private theorem components_eventuallyEq_perturbationPullback
           (fun z y ↦ perturbationInChart K e' (Complex.equivRealProdCLM.symm z) y 1)
           (fun z y ↦ perturbationInChart K e' (Complex.equivRealProdCLM.symm z) y Complex.I)
           stdComplexLineImag := by
-  have h1 : Complex.equivRealProdCLM.symm stdComplexLineReal = 1 := by
-    apply Complex.ext <;> simp [stdComplexLineReal]
-  have hI : Complex.equivRealProdCLM.symm stdComplexLineImag = Complex.I := by
-    apply Complex.ext <;> simp [stdComplexLineImag]
   have hs := perturbationInChart_eventuallyEq_perturbationPullback (K := K) he he' hw
     stdComplexLineReal
   have ht := perturbationInChart_eventuallyEq_perturbationPullback (K := K) he he' hw
     stdComplexLineImag
-  rw [h1] at hs
-  rw [hI] at ht
+  rw [equivRealProdCLM_symm_stdComplexLineReal] at hs
+  rw [equivRealProdCLM_symm_stdComplexLineImag] at ht
   exact ⟨hs, ht⟩
 
 end Floer
@@ -252,12 +261,14 @@ attribute [local instance] Complex.finrank_real_complex_fact
 /-- The curvature two-form `R_K ds ∧ dt` of a Hamiltonian perturbation `K` on a Riemann surface, at
 `z ∈ S` and `x ∈ M`: on tangent vectors `v, w ∈ T_z S = ℂ`, given in the coordinates of the
 preferred chart `c` at `z`, the curvature read in `c` at `c z` times the area form
-`Im (conj v * w)` (`Complex.areaForm`). It reads as `R_K ds ∧ dt` in every holomorphic chart
+`Im (conj v * w)` (`Complex.areaForm`). It reads as `R_K ds ∧ dt` in every holomorphic chart in
+which the perturbation is `C¹` at the point
 (`TauCeti.SmoothTwoForm.hamiltonianCurvatureForm_mfderiv_symm_apply`). -/
 def hamiltonianCurvatureForm (ω : SmoothTwoForm I M) (K : S → M → ℂ →L[ℝ] ℝ) (z : S) (x : M) :
     ℂ →ₗ[ℝ] ℂ →ₗ[ℝ] ℝ :=
   ω.hamiltonianCurvatureInChart K (chartAt ℂ z) (chartAt ℂ z z) x • Complex.orientation.areaForm
 
+@[simp]
 theorem hamiltonianCurvatureForm_apply (ω : SmoothTwoForm I M) (K : S → M → ℂ →L[ℝ] ℝ) (z : S)
     (x : M) (v w : ℂ) :
     ω.hamiltonianCurvatureForm K z x v w =
