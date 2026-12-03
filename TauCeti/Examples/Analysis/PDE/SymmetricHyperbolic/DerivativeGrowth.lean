@@ -13,11 +13,14 @@ import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 /-!
 # Growth of the spatial derivative for `∂ₜu − x ∂ₓu = 0`
 
-The Check of SymmetricHyperbolicSystems §5.1 that the constants of the higher-order discrete bounds
-must depend on the derivatives of the coefficients. For the scalar system
+An example showing that bounds on higher derivatives of solutions must depend on the derivatives
+of the coefficients. For the scalar system
 `∂ₜu − x ∂ₓu = 0` (`A⁰ = 1`, `A¹(t, x) = −x`, `B = 0`, so `sup |∂ₓA¹| = 1`) and `u₀` of class `C¹`,
 `u(t, x) = u₀(x eᵗ)` is a classical solution, and its spatial derivative at `x = 0` is
 `∂ₓu(t, 0) = eᵗ u₀'(0)`: it grows at the rate `1`, although the coefficient vanishes at `x = 0`.
+
+The coefficient `−x` used here is unbounded, unlike a bounded cut-off of it. It agrees with any
+such cut-off near `x = 0`, which is where the growth is computed.
 -/
 
 public section
