@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
-import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 import TauCeti.MeasureTheory.Integral.Bochner.BlockError
 
 /-!
@@ -46,40 +45,24 @@ theorem sum_sq_dist_tsum_integral_div_le {X A B J V : Type*} [MeasurableSpace X]
     (∑ c ∈ C, ∑ s ∈ S, ∑ d ∈ D,
       (dist (∑' i, ∫ x, K c s d i x ∂μ) (∑' i, ∫ x, L c s d i x ∂μ) / ν) ^ 2) ≤
       H / (b : ℝ) ^ 40 := by
-  let F (c : A) (s : B) (d : J) :=
-    dist (∑' i, ∫ x, K c s d i x ∂μ) (∑' i, ∫ x, L c s d i x ∂μ)
   have hH : 0 ≤ H := (Nat.cast_nonneg _).trans hC
   obtain rfl | hb := Nat.eq_zero_or_pos b
   · simp [zero_pow (by omega : n ≠ 0), Nat.cast_nonpos] at hS
     simp [hS]
   by_cases hν : ν = 0
   · simpa [hν] using (by positivity : 0 ≤ H / (b : ℝ) ^ 40)
-  have habs : 0 < |ν| := abs_pos.mpr hν
   have hp : 0 < (b : ℝ) ^ n := by positivity
-  have hrow (c : A) (hc : c ∈ C) (s : B) (hs : s ∈ S) :
-      ∑ d ∈ D, F c s d ≤ |ν| * (((b : ℝ) ^ n)⁻¹ / 2) := by
-    rw [← ENNReal.ofReal_le_ofReal_iff (by positivity), ENNReal.ofReal_sum_of_nonneg
-      (fun _ _ ↦ dist_nonneg)]
-    simp only [← edist_dist, div_eq_mul_inv]
-    exact (Finset.sum_le_sum fun d hd ↦ MeasureTheory.edist_tsum_integral_le_tsum_lintegral_edist
-      (hK c hc s hs d hd) (hL c hc s hs d hd)).trans
-        (by simpa only [div_eq_mul_inv, mul_inv_rev, mul_assoc] using herror c hc s hs)
-  have hsq (c : A) (hc : c ∈ C) (s : B) (hs : s ∈ S) :
-      ∑ d ∈ D, (F c s d / ν) ^ 2 ≤ (((b : ℝ) ^ n)⁻¹ / 2) ^ 2 := by
-    simp_rw [div_pow, ← sq_abs ν]
-    rw [← Finset.sum_div, div_le_iff₀ (pow_pos habs 2)]
-    calc
-      ∑ d ∈ D, F c s d ^ 2 ≤ (∑ d ∈ D, F c s d) ^ 2 :=
-        Finset.sum_sq_le_sq_sum_of_nonneg fun _ _ ↦ dist_nonneg
-      _ ≤ (|ν| * (((b : ℝ) ^ n)⁻¹ / 2)) ^ 2 :=
-        pow_le_pow_left₀ (Finset.sum_nonneg fun _ _ ↦ dist_nonneg) (hrow c hc s hs) 2
-      _ = _ := by ring
+  have hε : 0 ≤ |ν| / (2 * (b : ℝ) ^ n) := by positivity
+  have hscale : ((|ν| / (2 * (b : ℝ) ^ n)) / ν) ^ 2 = (((b : ℝ) ^ n)⁻¹ / 2) ^ 2 := by
+    simp only [div_pow, sq_abs]
+    field_simp
   calc
-    _ ≤ ∑ _c ∈ C, ∑ _s ∈ S, (((b : ℝ) ^ n)⁻¹ / 2) ^ 2 :=
-      Finset.sum_le_sum fun c hc ↦ Finset.sum_le_sum fun s hs ↦ hsq c hc s hs
-    _ ≤ H * (b : ℝ) ^ n * (((b : ℝ) ^ n)⁻¹ / 2) ^ 2 := by
-      simp only [Finset.sum_const, nsmul_eq_mul, mul_assoc]
-      gcongr
+    _ ≤ (C.card : ℝ) * S.card * (((b : ℝ) ^ n)⁻¹ / 2) ^ 2 := by
+      simpa only [Real.coe_toNNReal _ hε, hscale] using
+        MeasureTheory.sum_sq_dist_tsum_integral_div_le_card_mul (ν := ν)
+          (ε := (|ν| / (2 * (b : ℝ) ^ n)).toNNReal) hK hL
+          (by simpa only [Real.coe_toNNReal _ hε] using herror)
+    _ ≤ H * (b : ℝ) ^ n * (((b : ℝ) ^ n)⁻¹ / 2) ^ 2 := by gcongr
     _ = H * ((b : ℝ) ^ n)⁻¹ / 4 := by field_simp; ring
     _ ≤ H * ((b : ℝ) ^ n)⁻¹ := by linarith [mul_nonneg hH (inv_nonneg.mpr hp.le)]
     _ ≤ H / (b : ℝ) ^ 40 := by
