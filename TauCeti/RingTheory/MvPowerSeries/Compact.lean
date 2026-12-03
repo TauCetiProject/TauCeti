@@ -23,10 +23,11 @@ namespace TauCeti
 
 /-- Power series over a compact, totally disconnected topological ring form a compact module
 for the coefficient topology. -/
-theorem isCompactModule_mvPowerSeries (R : Type*) [CommRing R] [TopologicalSpace R]
+theorem isCompactModule_mvPowerSeries (R : Type*) [Ring R] [TopologicalSpace R]
     [IsTopologicalRing R] [CompactSpace R] [TotallyDisconnectedSpace R] (σ : Type*) :
     IsCompactModule R (MvPowerSeries σ R) :=
-  ⟨inferInstance, inferInstance, inferInstanceAs (CompactSpace ((σ →₀ ℕ) → R)),
+  ⟨inferInstance, inferInstanceAs (ContinuousSMul R ((σ →₀ ℕ) → R)),
+    inferInstanceAs (CompactSpace ((σ →₀ ℕ) → R)),
     inferInstanceAs (TotallyDisconnectedSpace ((σ →₀ ℕ) → R))⟩
 
 end TauCeti
