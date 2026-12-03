@@ -32,6 +32,8 @@ compactness is what makes the Riesz–Fredholm theory apply to them.
 
 ## Main results
 
+* `TauCeti.continuous_parametric_integral_of_compactSpace`: `x ↦ ∫ f x y dμ(y)` is continuous for
+  a jointly continuous `f` on a compact space with a finite measure.
 * `TauCeti.IsKernelOperator.unique`: an operator is determined by its kernel.
 * `TauCeti.isKernelOperator_iff_eq_kernelOperator`: an operator has the continuous kernel `k`
   exactly when it is `kernelOperator μ k`.
@@ -81,14 +83,22 @@ theorem IsKernelOperator.unique {μ : Measure G} {k : G → G → 𝕜} {A B : C
 
 variable [CompactSpace G] [OpensMeasurableSpace G] (μ : Measure G) [IsFiniteMeasure μ]
 
+/-- Integrating a jointly continuous function `f x y` in `y` against a finite measure on a compact
+space gives a continuous function of the parameter `x`: `x ↦ f x` is continuous for the sup norm,
+and so is integration. -/
+theorem continuous_parametric_integral_of_compactSpace {X E : Type*} [TopologicalSpace X]
+    [NormedAddCommGroup E] [NormedSpace ℝ E] {f : X → G → E}
+    (hf : Continuous (Function.uncurry f)) : Continuous fun x ↦ ∫ y, f x y ∂μ :=
+  ((continuous_integral_continuousMap (μ := μ)).comp
+    (ContinuousMap.curry ⟨_, hf⟩).continuous).congr fun x ↦ by simp
+
 /-- The integral operator `φ ↦ (x ↦ ∫ k (x, y) * φ y ∂μ)` of a continuous kernel `k` on
 `C(G, 𝕜)`. -/
 def kernelOperator (k : C(G × G, 𝕜)) : C(G, 𝕜) →L[𝕜] C(G, 𝕜) :=
   LinearMap.mkContinuous
     { toFun φ := ⟨fun x ↦ ∫ y, k (x, y) * φ y ∂μ,
-        -- `x ↦ k(x, ·) φ` is continuous for the sup norm, and so is integration.
-        ((continuous_integral_continuousMap (μ := μ)).comp
-          (k * φ.comp ContinuousMap.snd).curry.continuous).congr fun x ↦ by simp⟩
+        continuous_parametric_integral_of_compactSpace μ (f := fun x y ↦ k (x, y) * φ y)
+          (by fun_prop)⟩
       map_add' φ ψ := by
         ext x
         simpa [mul_add] using integral_add (Continuous.integrable_of_compactSpace (by fun_prop))
@@ -177,8 +187,7 @@ private theorem integral_norm_le_norm_kernelOperator (k : C(G × G, 𝕜)) (x : 
 theorem norm_kernelOperator (k : C(G × G, 𝕜)) :
     ‖kernelOperator μ k‖ = ⨆ x, ∫ y, ‖k (x, y)‖ ∂μ := by
   have hcont : Continuous fun x ↦ ∫ y, ‖k (x, y)‖ ∂μ :=
-    ((continuous_integral_continuousMap (μ := μ)).comp
-      (ContinuousMap.curry ⟨fun p ↦ ‖k p‖, by fun_prop⟩).continuous).congr fun x ↦ by simp
+    continuous_parametric_integral_of_compactSpace μ (f := fun x y ↦ ‖k (x, y)‖) (by fun_prop)
   have hbdd := (isCompact_range hcont).bddAbove
   have h0 : 0 ≤ ⨆ x, ∫ y, ‖k (x, y)‖ ∂μ :=
     Real.iSup_nonneg fun x ↦ integral_nonneg fun y ↦ norm_nonneg _
@@ -215,26 +224,20 @@ theorem isCompactOperator_of_continuousKernel (k : C(G × G, 𝕜)) {A : C(G, �
     (A : C(G, 𝕜) →ₗ[𝕜] C(G, 𝕜)) zero_lt_one).2
     ⟨closure (range f), ArzelaAscoli.isCompact_closure_range_of_equicontinuous ?_ fun x ↦
       ⟨closedBall 0 ‖A‖, isCompact_closedBall _ _, fun φ ↦ ?_⟩, ?_⟩
-  · -- Equicontinuity: `|A φ x₀ - A φ x| ≤ ‖k(x₀, ·) - k(x, ·)‖ μ(G)` for `‖φ‖ ≤ 1`.
-    refine fun x₀ ↦ Metric.equicontinuousAt_iff_right.2 fun ε hε ↦ ?_
-    have hδ : 0 < ε / (μ.real univ + 1) := by positivity
-    filter_upwards [Metric.tendsto_nhds.1 (k.curry.continuous.tendsto x₀) _ hδ] with x hx φ
+  · -- Equicontinuity: `|A φ x₀ - A φ x| ≤ μ(G) ‖k(x₀, ·) - k(x, ·)‖` for `‖φ‖ ≤ 1`, since
+    -- `A φ x = ∫ (k(x, ·) * φ)` and integration on `C(G, 𝕜)` is `μ(G)`-Lipschitz.
+    refine fun x₀ ↦ Metric.equicontinuousAt_of_continuity_modulus
+      (fun x ↦ (μ univ).toNNReal * dist (k.curry x₀) (k.curry x)) ?_ _ (Eventually.of_forall
+        fun x φ ↦ ?_)
+    · simpa using ((tendsto_const_nhds (x := k.curry x₀)).dist
+        (k.curry.continuous.tendsto x₀)).const_mul ((μ univ).toNNReal : ℝ)
     have hφ : ‖(φ : C(G, 𝕜))‖ ≤ 1 := mem_closedBall_zero_iff.1 φ.property
-    rw [dist_comm] at hx
-    calc dist (f φ x₀) (f φ x) = ‖∫ y, (k (x₀, y) - k (x, y)) * (φ : C(G, 𝕜)) y ∂μ‖ := by
-          rw [dist_eq_norm]
-          simp only [f, A, kernelOperator_apply, sub_mul]
-          rw [integral_sub (Continuous.integrable_of_compactSpace (by fun_prop))
-            (Continuous.integrable_of_compactSpace (by fun_prop))]
-      _ ≤ dist (k.curry x₀) (k.curry x) * ‖(φ : C(G, 𝕜))‖ * μ.real univ :=
-          norm_integral_le_of_norm_le_const <| ae_of_all μ fun y ↦ (norm_mul_le _ _).trans <|
-            mul_le_mul (by simpa [dist_eq_norm] using
-              (k.curry x₀ - k.curry x).norm_coe_le_norm y) (ContinuousMap.norm_coe_le_norm _ y)
-              (norm_nonneg _) dist_nonneg
-      _ ≤ ε / (μ.real univ + 1) * 1 * μ.real univ := by gcongr
-      _ < ε := by
-          rw [mul_one, div_mul_eq_mul_div, div_lt_iff₀ (by positivity)]
-          nlinarith [measureReal_nonneg (μ := μ) (s := univ)]
+    have hf : ∀ x, f φ x = ∫ y, (k.curry x * φ) y ∂μ := fun x ↦ by simp [f, A]
+    rw [hf, hf]
+    refine (μ.lipschitzWith_integral_continuousMap.dist_le_mul _ _).trans ?_
+    gcongr
+    rw [dist_eq_norm, ← sub_mul, dist_eq_norm (k.curry x₀)]
+    exact (norm_mul_le _ _).trans (mul_le_of_le_one_right dist_nonneg hφ)
   · -- The values at a point lie in the ball of radius `‖A‖`.
     have hφ : ‖(φ : C(G, 𝕜))‖ ≤ 1 := mem_closedBall_zero_iff.1 φ.property
     rw [mem_closedBall_zero_iff]
