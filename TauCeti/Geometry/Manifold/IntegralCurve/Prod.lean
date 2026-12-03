@@ -92,6 +92,7 @@ maximal intervals of the factors through `x` and through `y`. No regularity of t
 needed: the components of an integral curve of the product field are integral curves of the
 factors, and a pair of integral curves of the factors is one of the product field on the
 intersection of their intervals. -/
+@[simp]
 theorem maximalIntegralCurveInterval_prodVectorField (x : M) (y : N) :
     maximalIntegralCurveInterval (prodVectorField X Y) (x, y) =
       maximalIntegralCurveInterval X x ∩ maximalIntegralCurveInterval Y y := by
