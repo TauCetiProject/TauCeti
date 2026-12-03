@@ -34,9 +34,10 @@ noncomputable def dynamicalDistance (T : X → X) (n : ℕ) (x y : X) : ℝ :=
   ((Finset.range n).sup fun k ↦ nnDist (T^[k] x) (T^[k] y) : NNReal)
 
 /-- `dynamicalDistance` is the supremum of the first `n` orbit `nnDist` values, computed in
-`NNReal` and coerced to `ℝ`. The formula has low `simp` priority so the specialized rules
-for zero, one, and coincident points take precedence. -/
-@[simp low] theorem dynamicalDistance_def (T : X → X) (n : ℕ) (x y : X) :
+`NNReal` and coerced to `ℝ`.
+
+Use this formula explicitly to unfold `dynamicalDistance` at a general horizon. -/
+theorem dynamicalDistance_def (T : X → X) (n : ℕ) (x y : X) :
     dynamicalDistance T n x y =
       ((Finset.range n).sup fun k ↦ nnDist (T^[k] x) (T^[k] y) : NNReal) := by
   rfl
@@ -46,8 +47,7 @@ for zero, one, and coincident points take precedence. -/
   rw [dynamicalDistance_def, Finset.range_zero, Finset.sup_empty, NNReal.bot_eq_zero,
     NNReal.coe_zero]
 
-/-- The dynamical distance is nonnegative, including at a horizon of zero.
-`simp` already proves this via `dynamicalDistance_def`. -/
+/-- The dynamical distance is nonnegative, including at a horizon of zero. -/
 theorem dynamicalDistance_nonneg (T : X → X) (n : ℕ) (x y : X) : 0 ≤ dynamicalDistance T n x y := by
   rw [dynamicalDistance_def]
   exact NNReal.coe_nonneg _
