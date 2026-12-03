@@ -19,7 +19,8 @@ the predicate `IsVertexDisjoint`, and the total family weight `disjointWeight`. 
 
 The Lindström–Gessel–Viennot lemma relates the determinant of `pathMatrix` to a signed sum of
 `disjointWeight` over endpoint permutations. See B. Lindström, *On the vector representations
-of induced matroids*, Bull. London Math. Soc. 5 (1973), 85–90.
+of induced matroids*, Bull. London Math. Soc. 5 (1973), 85–90; and I. M. Gessel and X. Viennot,
+*Binomial determinants, paths, and hook length formulae*, Adv. Math. 58 (1985), 300–321.
 
 For a trivial path at `x`, disjointness from another path is equivalent to that path avoiding
 `x` by `Quiver.Path.vertices_nil`, `List.singleton_disjoint`, and `List.disjoint_singleton`.
