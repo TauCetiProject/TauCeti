@@ -46,6 +46,8 @@ finite product is the product of its component extensions.
 If the images of any two elements of `I` are comparable for divisibility, as when the source or
 target is a valuation ring, the extension of `I` consists of the multiples of images of elements
 of `I`. The greatest ideal whose contraction is contained in a prime `p` is prime.
+Membership in an ideal product is witnessed in the image of any map containing suitable
+finitely many elements.
 -/
 
 public section
@@ -198,6 +200,26 @@ theorem map_mem_pow_of_le_comap {R S : Type*} [Semiring R] [Semiring S] (f : R �
     {I : Ideal R} {J : Ideal S} (h : I ≤ J.comap f) {n : ℕ} {x : R} (hx : x ∈ I ^ n) :
     f x ∈ J ^ n :=
   pow_le_comap_pow_of_le_comap f h n hx
+
+/-- Membership in an ideal product has a finite witness: any semiring map whose range
+contains the witness lifts the element to the product of the two contracted ideals. -/
+theorem exists_finite_witness_of_mem_mul {A : Type*} [Semiring A] (I J : Ideal A)
+    {a : A} (ha : a ∈ I * J) :
+    ∃ s : Set A, s.Finite ∧ ∀ {B : Type*} [Semiring B] (f : B →+* A), s ⊆ Set.range f →
+      ∃ b : B, f b = a ∧ b ∈ I.comap f * J.comap f := by
+  refine Submodule.mul_induction_on ha (fun x hx y hy ↦ ?_) fun _ _ hx hy ↦ ?_
+  · refine ⟨{x, y}, Set.toFinite _, fun {B} _ f hs ↦ ?_⟩
+    obtain ⟨b, hb⟩ := hs (by simp : x ∈ ({x, y} : Set A))
+    obtain ⟨c, hc⟩ := hs (by simp : y ∈ ({x, y} : Set A))
+    refine ⟨b * c, by simp [hb, hc], Ideal.mul_mem_mul ?_ ?_⟩
+    · exact (Ideal.mem_comap.mpr (hb ▸ hx))
+    · exact (Ideal.mem_comap.mpr (hc ▸ hy))
+  · obtain ⟨s, hs, h⟩ := hx
+    obtain ⟨t, ht, g⟩ := hy
+    refine ⟨s ∪ t, hs.union ht, fun {B} _ f hst ↦ ?_⟩
+    obtain ⟨b, hb, hbk⟩ := h f (Set.Subset.trans Set.subset_union_left hst)
+    obtain ⟨c, hc, hck⟩ := g f (Set.Subset.trans Set.subset_union_right hst)
+    exact ⟨b + c, by simp [hb, hc], add_mem hbk hck⟩
 
 /-- Along a surjective ring homomorphism, the powers of the image of an ideal lie in the image of
 its powers. Unlike `Ideal.map_pow`, neither ring need be commutative. -/

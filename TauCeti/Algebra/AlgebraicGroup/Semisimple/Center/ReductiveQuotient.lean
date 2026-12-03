@@ -12,7 +12,8 @@ public import TauCeti.Algebra.AlgebraicGroup.Reductive.CenterQuotient
 import TauCeti.Algebra.AlgebraicGroup.Reductive.AlgebraicallyClosed
 import TauCeti.Algebra.AlgebraicGroup.Center.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Tangent
-import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Dominant
+import TauCeti.Algebra.AlgebraicGroup.Smooth.Injective
+import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.FormallySmooth
 import TauCeti.Algebra.Lie.Solvable.Basic
 import TauCeti.RingTheory.RingHom.FaithfullyFlat
 import Mathlib.Algebra.Lie.CartanCriterion
@@ -66,7 +67,7 @@ private theorem semisimple_of_kernel_eq_center_of_isAlgClosed [IsAlgClosed k]
       LieAlgebra.radical_eq_center, LieIdeal.mem_toLieSubalgebra]
   have hsurj : Function.Surjective D :=
     derivationCompLieHom_surjective_of_formallySmooth f.hom
-      (CommHopfAlgCat.smooth_of_injective_of_charZero f hf.injective).formallySmooth
+      (f.smooth_of_injective_of_charZero hf.injective).formallySmooth
   have hsolvable : LieAlgebra.IsSolvable D.ker := by
     rw [hDker]
     infer_instance
