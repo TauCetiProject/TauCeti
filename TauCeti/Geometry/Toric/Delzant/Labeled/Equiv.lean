@@ -80,9 +80,8 @@ change the labeled lattice at any point. -/
 theorem labeledActiveLattice_comp {e : ι' → ι} (he : Function.Surjective e)
     (x : StrongDual ℝ V) :
     labeledActiveLattice i (u ∘ e) (c ∘ e) (m ∘ e) x = labeledActiveLattice i u c m x := by
-  rw [labeledActiveLattice_def, labeledActiveLattice_def, activeSet_facetPairing_comp,
-    show (fun j ↦ (m ∘ e) j • (u ∘ e) j) = (fun j ↦ m j • u j) ∘ e from rfl, image_comp,
-    image_preimage_eq _ he]
+  simp only [labeledActiveLattice_def, activeSet_facetPairing_comp, Function.comp_apply]
+  rw [← image_image (fun j ↦ m j • u j) e, image_preimage_eq _ he]
 
 /-- Relabelling the facets along a bijection preserves rational simplicity. -/
 theorem IsRationalSimple.comp_equiv (hΔ : IsRationalSimple i u c) (e : ι' ≃ ι) :
