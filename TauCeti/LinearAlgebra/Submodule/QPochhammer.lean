@@ -121,12 +121,10 @@ theorem sum_submodule_le_pow_choose_mul_pow {R : Type*} [CommSemiring R] {W : Su
   have : Fintype (Submodule K W) := Fintype.ofEquiv _ e.symm
   rw [← sum_submodule_pow_choose_mul_pow (K := K) (V := W) z]
   refine (Fintype.sum_equiv e _ _ fun U ↦ ?_).symm
-  have hrank : finrank K (U.map W.subtype) = finrank K U :=
-    (Submodule.equivMapOfInjective W.subtype W.injective_subtype U).finrank_eq.symm
   have hval : (e U).val = U.map W.subtype := by
     simp only [e, Equiv.trans_apply, OrderIso.coe_toEquiv, Equiv.subtypeEquivRight_apply_coe,
       Submodule.coe_mapIic_apply]
-  rw [hval, hrank]
+  rw [hval, Submodule.finrank_map_subtype_eq]
 
 /-- Submodule-bounded `q`-Pochhammer identity: for any submodule `W : Submodule K V` with finitely
 many submodules over a finite division ring `K` with `q = Nat.card K` elements and `x` in a
