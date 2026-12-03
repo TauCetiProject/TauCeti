@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Complex.UpperHalfPlane.PSL.Action
 public import TauCeti.NumberTheory.Modular.Generators
 import Mathlib.Analysis.Complex.UpperHalfPlane.FixedPoints
 import Mathlib.NumberTheory.Modular
+import TauCeti.Analysis.Complex.UpperHalfPlane.SmulDeriv
 import TauCeti.GroupTheory.OrderOfElement.Basic
 import TauCeti.LinearAlgebra.Matrix.ProjectiveSpecialLinearGroup.FinTwo
 import TauCeti.LinearAlgebra.Matrix.ProjectiveSpecialLinearGroup.OrderOf
@@ -51,6 +52,8 @@ subgroup `[PSL(2, ℤ), PSL(2, ℤ)]` is torsion-free.
   `2`, or `3`.
 * `TauCeti.ModularGroup.instIsMulTorsionFreeCommutator`: the commutator subgroup
   `[PSL(2, ℤ), PSL(2, ℤ)]` is torsion-free.
+* `TauCeti.ModularGroup.im_le_one_of_smul_eq_self`: a point of `ℍ` fixed by a nontrivial element
+  of `PSL(2, ℤ)` has height at most `1`.
 
 ## References
 
@@ -236,5 +239,37 @@ instance instIsMulTorsionFreeCommutator : IsMulTorsionFree (commutator PSL(2, �
       MonoidHom.mem_ker.mp ((Group.Abelianization.ker_of PSL(2, ℤ)).symm ▸ hg)
     exact abelianization_of_ne_one_of_isOfFinOrder
       ((commutator PSL(2, ℤ)).subtype.isOfFinOrder hfin) hne' hker
+
+/-! ### Heights of elliptic points -/
+
+/-- At a point `z` fixed by `γ ∈ SL(2, ℤ)`, the automorphy factor has modulus `1`
+(`Matrix.SpecialLinearGroup.normSq_denom_eq_one_of_smul_eq_self`), in coordinates
+`(γ₁₀ Re z + γ₁₁)² + (γ₁₀ Im z)² = 1`. -/
+theorem sq_add_sq_eq_one_of_smul_eq_self {γ : SL(2, ℤ)} {z : ℍ} (h : γ • z = z) :
+    ((γ 1 0 : ℝ) * z.re + γ 1 1) ^ 2 + ((γ 1 0 : ℝ) * z.im) ^ 2 = 1 := by
+  have h1 := Matrix.SpecialLinearGroup.normSq_denom_eq_one_of_smul_eq_self
+    (g := γ.map (Int.castRingHom ℝ)) (z := z) (by simpa using h)
+  simp [denom, Complex.normSq_apply] at h1
+  linear_combination h1
+
+/-- A representative of a nontrivial element of `PSL(2, ℤ)` with a fixed point in `ℍ` has nonzero
+lower-left entry: a representative `± Tⁿ` fixing a point is trivial. -/
+theorem apply_one_zero_ne_zero_of_smul_eq_self {γ : SL(2, ℤ)} {z : ℍ}
+    (hγ : (γ : PSL(2, ℤ)) ≠ 1) (h : (γ : PSL(2, ℤ)) • z = z) : γ 1 0 ≠ 0 :=
+  fun hc ↦ hγ (eq_one_of_mem_zpowers_T_of_smul_eq_self
+    (coe_mem_zpowers_T_of_apply_one_zero_eq_zero hc) h)
+
+/-- A point of `ℍ` fixed by a nontrivial element of `PSL(2, ℤ)` has height at most `1`. -/
+theorem im_le_one_of_smul_eq_self {g : PSL(2, ℤ)} {z : ℍ} (hg : g ≠ 1) (h : g • z = z) :
+    z.im ≤ 1 := by
+  obtain ⟨γ, rfl⟩ := QuotientGroup.mk_surjective g
+  have hsq := sq_add_sq_eq_one_of_smul_eq_self (by rwa [pslMk_smul] at h)
+  have hc1 : (1 : ℝ) ≤ (γ 1 0 : ℝ) ^ 2 := by
+    have := sq_pos_of_ne_zero (apply_one_zero_ne_zero_of_smul_eq_self hg h)
+    exact_mod_cast (show (1 : ℤ) ≤ γ 1 0 ^ 2 by omega)
+  have hy : z.im ^ 2 ≤ 1 := by
+    nlinarith [mul_nonneg (sub_nonneg.2 hc1) (sq_nonneg z.im),
+      sq_nonneg ((γ 1 0 : ℝ) * z.re + γ 1 1)]
+  exact (pow_le_one_iff_of_nonneg z.im_pos.le two_ne_zero).1 hy
 
 end TauCeti.ModularGroup
