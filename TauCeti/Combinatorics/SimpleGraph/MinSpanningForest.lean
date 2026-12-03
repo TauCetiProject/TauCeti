@@ -11,7 +11,7 @@ public import Mathlib.Data.Set.Finite.Lemmas
 public import TauCeti.Combinatorics.SimpleGraph.SpanningForest
 
 /-!
-# Minimum spanning forests, the cut property and the cycle property
+# Minimum spanning forests: cut and cycle properties, optimality criteria
 
 Let `w : Sym2 V → R` be a weight on unordered pairs of vertices, with values in an ordered
 commutative monoid. The weight of a graph `F` is the sum of `w` over the edges of `F`
@@ -30,13 +30,27 @@ an edge to belong to one are proved here.
   spanning forest; if it is strictly heavier than every other edge of the cycle and addition of
   weights is strictly monotone, it is missing from every minimum spanning forest.
 
-Both rest on exchanging one edge of a minimum spanning forest for another
+Two criteria decide whether a given spanning forest `F` of `G` is of minimum weight.
+
+* *The cycle criterion.* Every edge `uv` of `G` weighs at least as much as each edge of the forest
+  path from `u` to `v`.
+* *The cut criterion.* Every edge `f` of `F` weighs at most as much as each edge of `G` whose ends
+  are not joined in `F - f`.
+
+The two criteria are equivalent for every spanning forest, and each implies that `F` is a minimum
+spanning forest. Conversely a minimum spanning forest satisfies both when addition of weights is
+strictly monotone, so that for weights in a linearly ordered cancellative commutative monoid each
+criterion characterizes the minimum spanning forests.
+
+All of these rest on exchanging one edge of a minimum spanning forest for another
 (`SimpleGraph.IsSpanningForest.exists_cut_exchange`,
 `SimpleGraph.IsSpanningForest.exists_cycle_exchange`) and on the change of weight under such an
 exchange. Strict monotonicity of addition cannot be dropped from the statements about every minimum
 spanning forest: with weights in `WithTop ℕ`, take a triangle with weights `1, 2, 3` and a pendant
 edge of weight `⊤`. Every spanning tree has weight `⊤`, so all three are minimum, and the one
 through the edges of weights `2` and `3` omits the strictly lightest edge leaving one of its ends.
+The same tree fails the cycle criterion: the omitted edge of weight `1` is lighter than both edges
+of its forest path.
 
 ## Main definitions
 
@@ -56,6 +70,15 @@ through the edges of weights `2` and `3` omits the strictly lightest edge leavin
   the cut property.
 * `SimpleGraph.exists_isMinSpanningForest_notMem_of_cycle`,
   `SimpleGraph.IsMinSpanningForest.notMem_of_cycle`: the cycle property.
+* `SimpleGraph.IsSpanningForest.forall_mem_edges_le_iff_forall_not_reachable_le`: the cycle and cut
+  criteria are equivalent.
+* `SimpleGraph.IsSpanningForest.isMinSpanningForest_of_cycle`,
+  `SimpleGraph.IsSpanningForest.isMinSpanningForest_of_cut`: either criterion makes a spanning
+  forest a minimum spanning forest.
+* `SimpleGraph.IsMinSpanningForest.le_of_mem_edges`: a minimum spanning forest satisfies the cycle
+  criterion, when addition is strictly monotone.
+* `SimpleGraph.isMinSpanningForest_iff_cycle`, `SimpleGraph.isMinSpanningForest_iff_cut`: the
+  optimality criteria, for weights in a linearly ordered cancellative commutative monoid.
 
 ## References
 
@@ -63,6 +86,8 @@ through the edges of weights `2` and `3` omits the strictly lightest edge leavin
   connected graphs with distinct real weights.
 * Robert E. Tarjan, *Data Structures and Network Algorithms*, SIAM, 1983, Chapter 6, for the cut
   and cycle properties as the blue and red rules.
+* Bernhard Korte and Jens Vygen, *Combinatorial Optimization*, sixth edition, Springer, 2018,
+  Theorem 6.3, for the optimality criteria on connected graphs with real weights.
 -/
 
 public section
@@ -240,5 +265,113 @@ theorem IsMinSpanningForest.notMem_of_cycle (hF : IsMinSpanningForest w F G) {a 
     (c.adj_of_mem_edges hxyc).ne (fun h ↦ hxy (deleteEdges_le _ h)) (hlt _ hxyc hne))
 
 end StrictMono
+
+/-! ### Optimality criteria -/
+
+/-- **The cycle and cut conditions agree.** Let `F` be a spanning forest of `G`. Every edge `uv`
+of `G` weighs at least as much as each edge of the forest path from `u` to `v` exactly when every
+edge `f` of `F` weighs at most as much as each edge of `G` whose ends are not joined in `F - f`.
+No property of the weights is involved. -/
+theorem IsSpanningForest.forall_mem_edges_le_iff_forall_not_reachable_le [LE R] {w : Sym2 V → R}
+    (hF : F.IsSpanningForest G) :
+    (∀ ⦃u v⦄, G.Adj u v → ∀ p : F.Walk u v, p.IsPath → ∀ f ∈ p.edges, w f ≤ w s(u, v)) ↔
+      ∀ f ∈ F.edgeSet, ∀ ⦃u v⦄, G.Adj u v → ¬(F.deleteEdges {f}).Reachable u v →
+        w f ≤ w s(u, v) := by
+  -- An edge `f` of `F` lies on the forest path from `u` to `v` exactly when deleting it separates
+  -- `u` from `v`.
+  refine ⟨fun h f _ u v huv hnr ↦ ?_, fun h u v huv p hp f hfp ↦ ?_⟩
+  · obtain ⟨p, hp, -⟩ := hF.existsUnique_path huv.reachable
+    exact h huv p hp f ((hp.mem_edges_iff_not_reachable_deleteEdges hF.isAcyclic).mpr hnr)
+  · exact h f (p.edges_subset_edgeSet hfp) huv
+      ((hp.mem_edges_iff_not_reachable_deleteEdges hF.isAcyclic).mp hfp)
+
+section Optimality
+
+variable [Finite V] [AddCommMonoid R] {w : Sym2 V → R}
+
+/-- **Sufficiency of the cycle condition.** A spanning forest `F` of `G` such that every edge `uv`
+of `G` weighs at least as much as each edge of the forest path from `u` to `v` is a minimum spanning
+forest of `G`. Cancellation of weights is not needed. -/
+theorem IsSpanningForest.isMinSpanningForest_of_cycle [Preorder R] [AddLeftMono R]
+    (hF : F.IsSpanningForest G)
+    (h : ∀ ⦃u v⦄, G.Adj u v → ∀ p : F.Walk u v, p.IsPath → ∀ f ∈ p.edges, w f ≤ w s(u, v)) :
+    IsMinSpanningForest w F G := by
+  refine ⟨hF, fun F' hF' ↦ ?_⟩
+  -- Induction on the number of edges of `F'` outside `F`.
+  obtain ⟨n, hn⟩ : ∃ n, (F'.edgeSet \ F.edgeSet).ncard = n := ⟨_, rfl⟩
+  induction n generalizing F' with
+  | zero =>
+    -- `F' ≤ F`, and a spanning forest is a maximal acyclic subgraph, so `F' = F`.
+    rw [Set.ncard_eq_zero, Set.sdiff_eq_empty, edgeSet_subset_edgeSet] at hn
+    rw [(isSpanningForest_iff_maximal.mp hF').eq_of_le ⟨hF.le, hF.isAcyclic⟩ hn]
+  | succ n ih =>
+    -- Exchange an edge `e = uv` of `F'` outside `F` for an edge `f = xy` of `F` outside `F'` such
+    -- that `F - f + e` and `F' - e + f` are both spanning forests.
+    obtain ⟨e, he, heF⟩ := Set.nonempty_of_ncard_ne_zero (s := F'.edgeSet \ F.edgeSet) (by omega)
+    obtain ⟨f, hf, hfF', hFfe, hF'ef⟩ := hF.exists_symm_exchange hF' he heF
+    induction e using Sym2.ind with | _ u v => ?_
+    induction f using Sym2.ind with | _ x y => ?_
+    rw [← edge] at hFfe hF'ef
+    have hxy : x ≠ y := ((mem_edgeSet _).mp hf).ne
+    -- By the exchange criterion `f` lies on the forest path of `e`, so `w f ≤ w e`.
+    have huv : G.Adj u v := hF'.le ((mem_edgeSet _).mp he)
+    obtain ⟨p, hp, -⟩ := hF.existsUnique_path huv.reachable
+    have hw : w s(x, y) ≤ w s(u, v) :=
+      h huv p hp _ ((isSpanningForest_exchange_iff hF huv hf hp).mp hFfe)
+    -- `F' - e + f` weighs at most as much as `F'` and has one edge fewer outside `F`.
+    refine (ih _ hF'ef ?_).trans (totalWeight_deleteEdges_sup_edge_le he hxy
+      (fun h' ↦ hfF' ((mem_edgeSet _).mpr (deleteEdges_le _ h'))) hw)
+    have hdiff : (F'.deleteEdges {s(u, v)} ⊔ edge x y).edgeSet \ F.edgeSet =
+        (F'.edgeSet \ F.edgeSet) \ {s(u, v)} := by
+      rw [edgeSet_sup, edgeSet_deleteEdges, edgeSet_edge_of_ne hxy]
+      ext g
+      simp only [Set.mem_sdiff, Set.mem_union, Set.mem_singleton_iff]
+      grind
+    rw [hdiff, Set.ncard_sdiff_singleton_of_mem (s := F'.edgeSet \ F.edgeSet) ⟨he, heF⟩, hn,
+      Nat.add_sub_cancel]
+
+/-- **Sufficiency of the cut condition.** A spanning forest `F` of `G` such that every edge `f` of
+`F` weighs at most as much as each edge of `G` whose ends are not joined in `F - f` is a minimum
+spanning forest of `G`. Cancellation of weights is not needed. -/
+theorem IsSpanningForest.isMinSpanningForest_of_cut [Preorder R] [AddLeftMono R]
+    (hF : F.IsSpanningForest G)
+    (h : ∀ f ∈ F.edgeSet, ∀ ⦃u v⦄, G.Adj u v → ¬(F.deleteEdges {f}).Reachable u v →
+      w f ≤ w s(u, v)) :
+    IsMinSpanningForest w F G :=
+  hF.isMinSpanningForest_of_cycle (hF.forall_mem_edges_le_iff_forall_not_reachable_le.mpr h)
+
+/-- In a minimum spanning forest `F` of `G`, every edge `uv` of `G` weighs at least as much as each
+edge of the forest path from `u` to `v`, when addition of weights is strictly monotone. -/
+theorem IsMinSpanningForest.le_of_mem_edges [LinearOrder R] [AddLeftStrictMono R]
+    (hF : IsMinSpanningForest w F G) (huv : G.Adj u v) {p : F.Walk u v} (hp : p.IsPath)
+    {f : Sym2 V} (hf : f ∈ p.edges) : w f ≤ w s(u, v) := by
+  -- Otherwise exchanging `f` for the lighter edge `uv` would give a lighter spanning forest.
+  by_contra hlt
+  have hfF : f ∈ F.edgeSet := p.edges_subset_edgeSet hf
+  have hnr := (hp.mem_edges_iff_not_reachable_deleteEdges hF.isSpanningForest.isAcyclic).mp hf
+  exact (hF.totalWeight_le ((isSpanningForest_exchange_iff hF.isSpanningForest huv hfF hp).mpr
+    hf)).not_gt (totalWeight_deleteEdges_sup_edge_lt hfF huv.ne (fun h ↦ hnr h.reachable)
+    (not_le.mp hlt))
+
+variable [LinearOrder R] [IsOrderedCancelAddMonoid R]
+
+/-- **The cycle optimality criterion.** A spanning forest `F` of `G` is a minimum spanning forest
+exactly when every edge `uv` of `G` weighs at least as much as each edge of the forest path from
+`u` to `v`. -/
+theorem isMinSpanningForest_iff_cycle (hF : F.IsSpanningForest G) :
+    IsMinSpanningForest w F G ↔
+      ∀ ⦃u v⦄, G.Adj u v → ∀ p : F.Walk u v, p.IsPath → ∀ f ∈ p.edges, w f ≤ w s(u, v) :=
+  ⟨fun h _ _ huv _ hp _ hf ↦ h.le_of_mem_edges huv hp hf, hF.isMinSpanningForest_of_cycle⟩
+
+/-- **The cut optimality criterion.** A spanning forest `F` of `G` is a minimum spanning forest
+exactly when every edge `f` of `F` weighs at most as much as each edge of `G` whose ends are not
+joined in `F - f`. -/
+theorem isMinSpanningForest_iff_cut (hF : F.IsSpanningForest G) :
+    IsMinSpanningForest w F G ↔
+      ∀ f ∈ F.edgeSet, ∀ ⦃u v⦄, G.Adj u v → ¬(F.deleteEdges {f}).Reachable u v →
+        w f ≤ w s(u, v) :=
+  (isMinSpanningForest_iff_cycle hF).trans hF.forall_mem_edges_le_iff_forall_not_reachable_le
+
+end Optimality
 
 end SimpleGraph
