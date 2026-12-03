@@ -43,6 +43,9 @@ discrete valuation ring.
 * `Scheme.IdealSheafData.vanishingIdeal_le_ker_of_range_subset`: a morphism from a reduced scheme
   with image in `Z` kills the vanishing ideal of `Z`, so it factors through the reduced induced
   closed subscheme.
+* `Scheme.Hom.ker_eq_vanishingIdeal_closure_range`: the kernel of a morphism from a reduced
+  scheme is the vanishing ideal of the closure of its image, so its scheme-theoretic image is the
+  reduced induced closed subscheme on that closure.
 * `Scheme.IdealSheafData.existsUnique_comp_subschemeι_vanishingIdeal_iff`: universal property of
   the reduced induced closed subscheme on `Z` for morphisms from reduced schemes.
 * `Scheme.Hom.isIso_lift_subschemeι_vanishingIdeal`: a reduced closed subscheme
@@ -138,6 +141,18 @@ theorem vanishingIdeal_le_ker_of_range_subset {Y : Scheme.{u}} [IsReduced Y] (f 
       rw [← SetLike.mem_coe, coe_support_vanishingIdeal]
       exact h ⟨y, rfl⟩
   exact (X.mem_zeroLocus_iff _ _).mp hZ s hs hy
+
+/-- The kernel of a morphism from a reduced scheme is the vanishing ideal of the closure of its
+topological image, so its scheme-theoretic image is the reduced induced closed subscheme on that
+closure. No quasi-compactness is needed. -/
+theorem _root_.AlgebraicGeometry.Scheme.Hom.ker_eq_vanishingIdeal_closure_range {Y : Scheme.{u}}
+    [IsReduced Y] (f : Y ⟶ X) : f.ker = vanishingIdeal (.closure (Set.range f)) :=
+  -- The kernel is the image of the zero ideal sheaf, which on a reduced scheme is the vanishing
+  -- ideal of the whole space; images of vanishing ideals are computed by `map_vanishingIdeal`.
+  calc f.ker = (⊥ : Y.IdealSheafData).map f := (map_bot f).symm
+    _ = (vanishingIdeal ⊤).map f := by rw [vanishingIdeal_top, Y.nilradical_eq_bot]
+    _ = vanishingIdeal (.closure (f '' (⊤ : Closeds Y))) := map_vanishingIdeal f ⊤
+    _ = vanishingIdeal (.closure (Set.range f)) := by rw [Closeds.coe_top, Set.image_univ]
 
 /-- A morphism `f : Y ⟶ X` from a reduced scheme factors uniquely through the reduced induced
 closed subscheme `(vanishingIdeal Z).subschemeι` on a closed subset `Z` if and only if its
