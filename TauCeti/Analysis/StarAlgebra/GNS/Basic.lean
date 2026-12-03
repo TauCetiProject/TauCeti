@@ -32,7 +32,7 @@ constant keeps the null space (`StarPositiveFunctional.nullSubmodule_smulOfNonne
 (`TauCeti.map_star_mul_mul_self_eq_zero`), and
 `StarPositiveFunctional.algebraicPositiveLinearMap` realizes a unital positive functional as the
 positive vector functional at `cyclicVector` on `Module.End ℂ φ.GNS`.
-A unital positive functional vanishes if its value at `1` is zero
+A positive functional on a unital star algebra vanishes if its value at `1` is zero
 (`StarPositiveFunctional.apply_eq_zero_of_apply_one_eq_zero`), in particular when `-1` is a
 star-square (`StarPositiveFunctional.apply_eq_zero_of_star_mul_self_eq_neg_one`).
 
