@@ -122,38 +122,21 @@ theorem integral_mem_of_isClosed {E 𝕜 : Type*} [RCLike 𝕜] [NormedAddCommGr
 
 /-- The Bochner integral of a function with finite range taking values almost everywhere in an
 `R`-submodule `P` lies in `P`, for any measure `μ` and any `[SMul ℝ R]` with
-`[IsScalarTower ℝ R E]`. After zeroing `f` on a measurable null set covering `{x | f x ∉ P}`, the
-integral lies in the finite-dimensional, hence closed, real span of the range, which `P` contains.
--/
+`[IsScalarTower ℝ R E]`. The integral lies in the finite-dimensional, hence closed, real span of
+`Set.range f ∩ P`, which `P` contains. -/
 theorem integral_mem_of_finite_range {X E R : Type*} [MeasurableSpace X] [NormedAddCommGroup E]
     [NormedSpace ℝ E] {μ : Measure X} [Semiring R] [Module R E] [SMul ℝ R] [IsScalarTower ℝ R E]
     {f : X → E} (hfin : (Set.range f).Finite) {P : Submodule R E} (hP : ∀ᵐ x ∂μ, f x ∈ P) :
     ∫ x, f x ∂μ ∈ P := by
-  classical
-  let s : Set X := toMeasurable μ {x | f x ∉ P}
-  have hs : μ s = 0 := by rw [measure_toMeasurable]; exact hP
-  let g : X → E := fun x ↦ if x ∈ s then 0 else f x
-  have hfg : f =ᵐ[μ] g := by
-    filter_upwards [show ∀ᵐ x ∂μ, x ∉ s by simpa [ae_iff] using hs] with x hx
-    simp [g, hx]
-  rw [integral_congr_ae hfg]
   by_cases hE : CompleteSpace E
-  · by_cases hint : Integrable g μ
-    · have hfin_g : (Set.range g).Finite := (hfin.insert 0).subset <| by
-        rintro _ ⟨x, rfl⟩
-        by_cases hx : x ∈ s <;> simp [g, hx]
-      have hPg : ∀ x, g x ∈ P := fun x ↦ by
-        by_cases hx : x ∈ s
-        · simp [g, hx]
-        · simp only [g, hx, ↓reduceIte]
-          by_contra hnot
-          exact hx (subset_toMeasurable μ {x | f x ∉ P} hnot)
-      set S := Submodule.span ℝ (Set.range g)
-      have : FiniteDimensional ℝ S := FiniteDimensional.span_of_finite ℝ hfin_g
-      have hS : ∫ x, g x ∂μ ∈ S := integral_mem_of_isClosed (𝕜 := ℝ)
+  · by_cases hint : Integrable f μ
+    · set S := Submodule.span ℝ (Set.range f ∩ P)
+      have : FiniteDimensional ℝ S :=
+        FiniteDimensional.span_of_finite ℝ (hfin.subset Set.inter_subset_left)
+      have hS : ∫ x, f x ∂μ ∈ S := integral_mem_of_isClosed (𝕜 := ℝ)
         S.isClosed_of_finiteDimensional hint
-        (ae_of_all _ fun x ↦ Submodule.subset_span (Set.mem_range_self x))
-      exact (Submodule.span_le (p := P.restrictScalars ℝ)).2 (Set.range_subset_iff.2 hPg) hS
+        (hP.mono fun x hx ↦ Submodule.subset_span ⟨Set.mem_range_self x, hx⟩)
+      exact (Submodule.span_le (p := P.restrictScalars ℝ)).2 Set.inter_subset_right hS
     · rw [integral_undef hint]; exact P.zero_mem
   · rw [integral_of_not_completeSpace hE]; exact P.zero_mem
 
