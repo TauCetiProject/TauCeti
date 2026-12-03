@@ -5,19 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.GroupScheme.Diagonalizable.MultiplicativeType
+public import TauCeti.AlgebraicGeometry.GroupScheme.Diagonalizable.Field
 public import Mathlib.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
-public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Equivalence
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.QuotientGroup
 import TauCeti.AlgebraicGeometry.AffineGroupScheme.HopfSpec
 import TauCeti.CategoryTheory.Comma.Over
 
 /-!
 # Quotients of diagonalizable group schemes
-
-`TauCeti.GroupScheme.isDiagonalizable_iff_diagonalizableGroupSchemeProperty` connects
-`IsDiagonalizable` over a field with the Hopf-algebra criterion in
-`TauCeti.DiagonalizableGroup.diagonalizableGroupSchemeProperty_iff`.
 
 `TauCeti.GroupScheme.IsDiagonalizable.of_isSchemeTheoreticallyDominant` shows that over a
 field, a schematically dominant homomorphism from a diagonalizable group scheme to an affine
@@ -36,24 +31,6 @@ open CategoryTheory AlgebraicGeometry
 universe u
 
 namespace TauCeti.GroupScheme
-
-open Opposite DiagonalizableGroup in
-/-- Over a field `k`, `IsDiagonalizable` agrees with the Hopf-spectrum criterion
-`DiagonalizableGroup.diagonalizableGroupSchemeProperty`. -/
-theorem isDiagonalizable_iff_diagonalizableGroupSchemeProperty {k : Type u} [Field k]
-    {G : Grp (Over (Spec (CommRingCat.of k)))} :
-    IsDiagonalizable G ↔ diagonalizableGroupSchemeProperty k G := by
-  rw [← essImage_schemeFunctor]
-  constructor
-  · intro hG
-    obtain ⟨M, _, _, ⟨e⟩⟩ := isDiagonalizable_iff.mp hG
-    let D := FGCommGrpCat.of (Multiplicative M)
-    exact ⟨op D, ⟨eqToIso (schemeFunctor_obj k (op D)) ≪≫
-      (diagonalizableSpecIso M k).symm ≪≫ e.symm⟩⟩
-  · rintro ⟨M, ⟨e⟩⟩
-    exact (isDiagonalizable_diagonalizable (Additive M.unop)).of_iso
-      (diagonalizableSpecIso (Additive M.unop) k ≪≫
-        (eqToIso (schemeFunctor_obj k M)).symm ≪≫ e)
 
 /-- Over a field `k`, an affine group scheme `Q` is diagonalizable if it admits a schematically
 dominant homomorphism `q : G ⟶ Q` from a diagonalizable group scheme `G`
