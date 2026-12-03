@@ -21,8 +21,7 @@ normalization is the one used with one-sided bounds for smoothed prime-power cou
 
 The normalization follows the transform identity `New.integral_primeRemainder` in
 `New/Reduction/Zeros/PrimeError` of the shorter GRH formalization
-(https://github.com/lsernau/grh-lean, commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
-Apache 2.0, Copyright 2026 Anthropic, PBC).
+(<https://github.com/lsernau/grh-lean/tree/72fead102f663d5c7a407964a13dc0cf9d977207/grh>).
 -/
 
 public section
