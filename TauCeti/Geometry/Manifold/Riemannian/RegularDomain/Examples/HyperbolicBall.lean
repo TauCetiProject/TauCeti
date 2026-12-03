@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.Riemannian.Boundary.Convexity.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.Boundary.Weingarten.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.Hyperbolic.UpperHalfSpace.CoshDistance
 public import TauCeti.Geometry.Manifold.Riemannian.RegularDomain.Boundary
+import TauCeti.Analysis.SpecialFunctions.Hyperbolic
 
 /-!
 # Hyperbolic balls
@@ -34,14 +35,16 @@ hyperbolic metric `(‖dx‖² + dt²) / t²`. The function `u(x, t) = (‖x‖�
 * for `n ≥ 1` the boundary sphere is strictly convex at every point
   (`TauCeti.UpperHalfSpace.isStrictlyConvexAt_hyperbolicBall`).
 
-At radius `1` the ball has `II = coth 1 · h` with `1 < coth 1`
-(`TauCeti.UpperHalfSpace.boundarySecondFundamentalForm_hyperbolicBall_one`,
-`TauCeti.UpperHalfSpace.one_lt_cosh_one_div_sinh_one`): a larger boundary second fundamental form
-than the Euclidean unit ball's `II = h`
+At radius `1` the ball has `II = coth 1 · h`
+(`TauCeti.UpperHalfSpace.boundarySecondFundamentalForm_hyperbolicBall_one`) with `1 < coth 1`
+(`Real.one_lt_cosh_div_sinh`, which gives `1 < coth R` for every `R > 0`): a larger boundary second
+fundamental form than the Euclidean unit ball's `II = h`
 (`TauCeti.boundarySecondFundamentalForm_closedBall_eq_boundaryInducedForm`) and the spherical
-cap's `II = cot 1 · h` with `cot 1 < 1` (`TauCeti.boundarySecondFundamentalForm_sphericalCap_one`).
+cap's `II = cot 1 · h` (`TauCeti.boundarySecondFundamentalForm_sphericalCap_one`) with
+`cot 1 < 1` (`Real.cot_one_lt_one`).
 
-Mathlib has no hyperbolic cotangent, so `coth R` is written `cosh R / sinh R`.
+Mathlib's `Real.coth` is defined through `Complex.coth` and has no real-variable API relating it
+to `Real.cosh` and `Real.sinh`, so `coth R` is written `cosh R / sinh R`.
 
 ## References
 
@@ -62,11 +65,6 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 
 local notation "P" => WithLp 2 (E × ℝ)
 local notation "J" => 𝓘(ℝ, P)
-
-variable (E) in
-/-- The model space `E × ℝ` of the upper half-space has dimension `dim E + 1`. -/
-theorem finrank_model : finrank ℝ P = finrank ℝ E + 1 := by
-  rw [(WithLp.linearEquiv 2 ℝ (E × ℝ)).finrank_eq, Module.finrank_prod, Module.finrank_self]
 
 /-- For `R ≠ 0`, `cosh R` is a regular value of `u`: its gradient vanishes only at the base point,
 where `u = 1`. -/
@@ -243,14 +241,10 @@ theorem isStrictlyConvexAt_hyperbolicBall [NeZero (finrank ℝ E)]
   have := isContMDiffRiemannianBundle_hyperbolicBall (E := E) hR
   rw [isStrictlyConvexAt_iff_of_eq_mul (fun v hv ↦ boundaryInducedForm_self_pos q hv)
     (fun v ↦ boundarySecondFundamentalForm_hyperbolicBall_apply hR q v v)]
-  exact div_pos (Real.cosh_pos R) (Real.sinh_pos_iff.2 hR)
-
-/-- `coth 1 > 1`, since `sinh 1 < cosh 1`. -/
-theorem one_lt_cosh_one_div_sinh_one : 1 < Real.cosh 1 / Real.sinh 1 :=
-  (one_lt_div (Real.sinh_pos_iff.2 one_pos)).2 (Real.sinh_lt_cosh 1)
+  exact zero_lt_one.trans (Real.one_lt_cosh_div_sinh hR)
 
 /-- **Check: radius one.** The hyperbolic ball of radius `1` has `II = coth 1 · h`, where
-`coth 1 > 1` (`TauCeti.UpperHalfSpace.one_lt_cosh_one_div_sinh_one`): a larger boundary second
+`coth 1 > 1` (`Real.one_lt_cosh_div_sinh`): a larger boundary second
 fundamental form than the Euclidean unit ball's `II = h`
 (`TauCeti.boundarySecondFundamentalForm_closedBall_eq_boundaryInducedForm`). -/
 theorem boundarySecondFundamentalForm_hyperbolicBall_one (hR1 : R = 1)
