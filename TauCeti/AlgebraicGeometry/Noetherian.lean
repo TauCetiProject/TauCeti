@@ -61,14 +61,15 @@ theorem isNoetherian_of_finiteType {X Y : Scheme.{u}} (f : X ⟶ Y) [LocallyOfFi
 /-- A quasi-compact subset of a locally Noetherian scheme is a Noetherian topological space. -/
 theorem noetherianSpace_of_isCompact {X : Scheme.{u}} [IsLocallyNoetherian X]
     {Z : Set X} (hZ : IsCompact Z) : TopologicalSpace.NoetherianSpace Z := by
-  obtain ⟨U, hZU, hc⟩ := hZ.exists_isCompact_open_superset
+  obtain ⟨W, hZW, hc⟩ := hZ.exists_isCompact_open_superset
+  let U : X.Opens := W
   let : CompactSpace U := isCompact_iff_compactSpace.mp hc
   let : IsLocallyNoetherian U := isLocallyNoetherian_of_isOpenImmersion U.ι
   let : IsNoetherian U := {}
   -- The carrier of the open subscheme is the subtype of points in its underlying open set.
-  let : TopologicalSpace.NoetherianSpace (U : Set X) :=
+  let : TopologicalSpace.NoetherianSpace (W : Set X) :=
     inferInstanceAs (TopologicalSpace.NoetherianSpace U)
-  exact (Topology.IsEmbedding.inclusion hZU).isInducing.noetherianSpace
+  exact (Topology.IsEmbedding.inclusion hZW).isInducing.noetherianSpace
 
 /-- The source of an open immersion into a Noetherian scheme is Noetherian. -/
 theorem isNoetherian_of_isOpenImmersion {U X : Scheme.{u}} (j : U ⟶ X) [IsOpenImmersion j]
