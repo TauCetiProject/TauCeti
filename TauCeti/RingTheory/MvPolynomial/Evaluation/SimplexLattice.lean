@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Data.Fin.Tuple.NatAntidiagonal
 public import TauCeti.RingTheory.MvPolynomial.RestrictTotalDegree
-public import Mathlib.Data.Fin.Tuple.NatAntidiagonal
 import Mathlib.Combinatorics.Nullstellensatz
 import Mathlib.FieldTheory.Finite.Polynomial
 
@@ -36,38 +36,6 @@ as uniqueness of interpolation.
 public section
 
 open Finset Function
-
-namespace Finset.Nat
-
-/-- The entries of a tuple in `antidiagonalTuple (d + 1) k`, split into the first entry
-and the remaining ones, sum to `k`. -/
-theorem head_add_sum_tail_eq_of_mem_antidiagonalTuple {d k : ℕ} {x : Fin (d + 1) → ℕ}
-    (hx : x ∈ antidiagonalTuple (d + 1) k) : x 0 + ∑ i : Fin d, x i.succ = k := by
-  rwa [mem_antidiagonalTuple, Fin.sum_univ_succ] at hx
-
-/-- Tuples of length `d + 1` summing to `k` correspond to exponent vectors in `d` variables
-of degree at most `k`, by forgetting the first entry, which the sum determines. -/
-noncomputable def antidiagonalTupleEquivDegreeLE (d k : ℕ) :
-    antidiagonalTuple (d + 1) k ≃ {s : Fin d →₀ ℕ // s.degree ≤ k} where
-  toFun α := ⟨Finsupp.equivFunOnFinite.symm (Fin.tail α.val), by
-    have h := head_add_sum_tail_eq_of_mem_antidiagonalTuple α.property
-    simpa [Finsupp.degree_eq_sum, Fin.tail_def] using (by omega : ∑ i : Fin d, α.val i.succ ≤ k)⟩
-  invFun s := ⟨Fin.cons (k - s.val.degree) s.val, by
-    rw [mem_antidiagonalTuple, Fin.sum_univ_succ, Fin.cons_zero]
-    simp only [Fin.cons_succ, ← Finsupp.degree_eq_sum]
-    exact Nat.sub_add_cancel s.property⟩
-  left_inv α := by
-    apply Subtype.ext
-    have h := head_add_sum_tail_eq_of_mem_antidiagonalTuple α.property
-    simp only [Finsupp.degree_eq_sum, Finsupp.coe_equivFunOnFinite_symm, Fin.tail_def,
-      show k - ∑ i : Fin d, α.val i.succ = α.val 0 by omega]
-    exact Fin.cons_self_tail α.val
-  right_inv s := by
-    apply Subtype.ext
-    ext i
-    simp [Fin.tail_def]
-
-end Finset.Nat
 
 namespace MvPolynomial
 
@@ -115,6 +83,9 @@ theorem bijective_eval_simplex_lattice [Field K] (k : ℕ)
   let e : restrictTotalDegree σ K k →ₗ[K] ({s : σ →₀ ℕ // s.degree ≤ k} → K) :=
     (LinearMap.funLeft K K fun s : {s : σ →₀ ℕ // s.degree ≤ k} ↦
       fun i ↦ a i (s.val i)).comp ((evalₗ K σ).comp (restrictTotalDegree σ K k).subtype)
+  have he_apply : ⇑e = fun p s ↦ eval (fun i ↦ a i (s.val i)) p.val := by
+    ext p s
+    simp [e, LinearMap.funLeft_apply]
   have he : Injective e := by
     rw [← LinearMap.ker_eq_bot]
     refine LinearMap.ker_eq_bot'.mpr fun p hp ↦ ?_
@@ -122,11 +93,12 @@ theorem bijective_eval_simplex_lattice [Field K] (k : ℕ)
     have hp' : p.val ≠ 0 := fun h ↦ hn (Subtype.ext h)
     obtain ⟨s, hs, hne⟩ := exists_eval_ne_zero_on_simplex_lattice a ha hp'
       ((mem_restrictTotalDegree σ k p.val).mp p.property)
-    exact hne (congrFun hp ⟨s, hs⟩)
+    exact hne (by simpa [he_apply] using congrFun hp ⟨s, hs⟩)
   have hd : Module.finrank K (restrictTotalDegree σ K k) =
       Module.finrank K ({s : σ →₀ ℕ // s.degree ≤ k} → K) := by
     rw [Module.finrank_eq_card_basis (basisRestrictTotalDegree σ K k),
       Module.finrank_fintype_fun_eq_card]
+  rw [← he_apply]
   exact ⟨he, (LinearMap.injective_iff_surjective_of_finrank_eq_finrank hd).mp he⟩
 
 /-- Evaluation at the normalized lattice nodes of the reference simplex is bijective.
@@ -144,7 +116,9 @@ theorem bijective_eval_antidiagonalTuple [Field K] [CharZero K] (d k : ℕ) :
       omega
     · exact Nat.cast_injective ((div_left_inj₀ (Nat.cast_ne_zero.mpr hk)).mp hxy)
   have h := bijective_eval_simplex_lattice k (fun _ : Fin d ↦ fun n : ℕ ↦ (n : K) / k) ha
-  exact (Equiv.arrowCongr (Finset.Nat.antidiagonalTupleEquivDegreeLE d k).symm
-    (Equiv.refl K)).bijective.comp h
+  convert (Equiv.arrowCongr (Finset.Nat.antidiagonalTupleEquivDegreeLE d k).symm
+    (Equiv.refl K)).bijective.comp h using 1
+  ext p α
+  simp
 
 end MvPolynomial
