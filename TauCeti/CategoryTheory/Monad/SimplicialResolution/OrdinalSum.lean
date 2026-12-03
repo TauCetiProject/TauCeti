@@ -39,7 +39,7 @@ lemma resolutionStage_add (n m : ℕ) :
   | zero => rfl
   | succ m ih =>
     rw [Nat.add_succ, resolutionStage_succ, ih, resolutionStage_succ]
-    rfl
+    exact Functor.assoc _ _ _
 
 /-- Objectwise splitting of a resolution into its inner and outer blocks. -/
 lemma resolutionStage_add_obj (n m : ℕ) (X : C) :
@@ -47,20 +47,23 @@ lemma resolutionStage_add_obj (n m : ℕ) (X : C) :
       (G.resolutionStage m).obj ((G.resolutionStage n).obj X) :=
   congrArg (fun F : C ⥤ C ↦ F.obj X) (G.resolutionStage_add n m)
 
+/-- Block splitting when an additional length belongs to the inner block. -/
+lemma resolutionStage_add_offset (n m k : ℕ) :
+    G.resolutionStage (n + m + k) = G.resolutionStage (n + k) ⋙ G.resolutionStage m := by
+  rw [Nat.add_right_comm n m k]
+  exact G.resolutionStage_add (n + k) m
+
 /-- Objectwise block splitting when an additional length belongs to the inner block. -/
 lemma resolutionStage_add_offset_obj (n m k : ℕ) (X : C) :
     (G.resolutionStage (n + m + k)).obj X =
-      (G.resolutionStage m).obj ((G.resolutionStage (n + k)).obj X) := by
-  rw [Nat.add_right_comm n m k]
-  exact G.resolutionStage_add_obj (n + k) m X
+      (G.resolutionStage m).obj ((G.resolutionStage (n + k)).obj X) :=
+  congrArg (fun F : C ⥤ C ↦ F.obj X) (G.resolutionStage_add_offset n m k)
 
 /-- A face in the inner block is mapped by the outer iterate. The displayed
 transports identify the source and target resolution stages with their splits. -/
 lemma resolutionFace_add_inner (n m : ℕ) (i : Fin (n + 1)) :
     G.resolutionFace (n + m) ⟨m + i.val, by omega⟩ =
-      eqToHom (by
-        rw [Nat.add_right_comm n m 1]
-        exact G.resolutionStage_add (n + 1) m) ≫
+      eqToHom (G.resolutionStage_add_offset n m 1) ≫
       whiskerRight (G.resolutionFace n i) (G.resolutionStage m) ≫
       eqToHom (G.resolutionStage_add n m).symm := by
   ext X
@@ -83,6 +86,8 @@ lemma resolutionFace_add_inner (n m : ℕ) (i : Fin (n + 1)) :
       simpa only [Functor.comp_map] using
         Functor.hcongr_hom (G.resolutionStage_succ m) ((G.resolutionFace n i).app X)
     refine HEq.trans ?_ hm.symm
+    -- Default transparency unfolds the endpoints `(resolutionStage (k + 1)).obj`
+    -- to `G.obj ((resolutionStage k).obj _)` here and in the analogous inductions below.
     congr! (transparency := .default) (closePre := false) (closePost := false) 1
     · exact G.resolutionStage_add_offset_obj n m 1 X
     · exact G.resolutionStage_add_obj n m X
@@ -91,15 +96,9 @@ lemma resolutionFace_add_inner (n m : ℕ) (i : Fin (n + 1)) :
 /-- A degeneracy in the inner block is mapped by the outer iterate. -/
 lemma resolutionDegeneracy_add_inner (n m : ℕ) (i : Fin (n + 1)) :
     G.resolutionDegeneracy (n + m) ⟨m + i.val, by omega⟩ =
-      eqToHom (by
-        rw [Nat.add_right_comm n m 1]
-        exact G.resolutionStage_add (n + 1) m) ≫
+      eqToHom (G.resolutionStage_add_offset n m 1) ≫
       whiskerRight (G.resolutionDegeneracy n i) (G.resolutionStage m) ≫
-      eqToHom ((by
-        rw [Nat.add_right_comm n m 2]
-        exact G.resolutionStage_add (n + 2) m) :
-          G.resolutionStage (n + m + 2) =
-            G.resolutionStage (n + 2) ⋙ G.resolutionStage m).symm := by
+      eqToHom (G.resolutionStage_add_offset n m 2).symm := by
   ext X
   simp only [NatTrans.comp_app, eqToHom_app]
   apply eq_of_heq
