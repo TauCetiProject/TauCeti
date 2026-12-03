@@ -356,19 +356,27 @@ theorem splitGram_mul_apply_eStar (M : Matrix (SplitIndex ϱ μ) (SplitIndex ϱ 
 
 /-- Applying `splitGram ϱ T` to a vector `w` gives `w (e*_a)` in the `e_a`-entry. -/
 @[simp]
-theorem splitGram_mulVec_inl (a : Fin ϱ) (w : SplitIndex ϱ μ → R) :
+theorem splitGram_mulVec_apply_inl (a : Fin ϱ) (w : SplitIndex ϱ μ → R) :
     (splitGram ϱ T *ᵥ w) (.inl a) = w (.inr (.inr a)) := by
-  simp only [mulVec, dotProduct, Fintype.sum_sum_type, splitGram_inl_inl, splitGram_inl_middle,
-    splitGram_inl_eStar, zero_mul, Finset.sum_const_zero, zero_add, Matrix.one_apply, ite_mul,
-    one_mul, Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte]
+  simp [mulVec, dotProduct, Fintype.sum_sum_type, Matrix.one_apply]
 
 /-- Applying `splitGram ϱ T` to a vector `w` gives `w (e_a)` in the `e*_a`-entry. -/
 @[simp]
-theorem splitGram_mulVec_eStar (a : Fin ϱ) (w : SplitIndex ϱ μ → R) :
+theorem splitGram_mulVec_apply_eStar (a : Fin ϱ) (w : SplitIndex ϱ μ → R) :
     (splitGram ϱ T *ᵥ w) (.inr (.inr a)) = w (.inl a) := by
-  simp only [mulVec, dotProduct, Fintype.sum_sum_type, splitGram_eStar_inl, splitGram_eStar_middle,
-    splitGram_eStar_eStar, zero_mul, Finset.sum_const_zero, add_zero, Matrix.one_apply, ite_mul,
-    one_mul, Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte]
+  simp [mulVec, dotProduct, Fintype.sum_sum_type, Matrix.one_apply]
+
+/-- Pairing `e_a` with `w` under `splitGram ϱ T` extracts `w (e*_a)`. -/
+theorem star_single_inl_dotProduct_splitGram_mulVec [StarRing R] [DecidableEq μ]
+    (a : Fin ϱ) (w : SplitIndex ϱ μ → R) :
+    star (Pi.single (.inl a) (1 : R)) ⬝ᵥ splitGram ϱ T *ᵥ w = w (.inr (.inr a)) := by
+  simp
+
+/-- Pairing `e*_a` with `w` under `splitGram ϱ T` extracts `w (e_a)`. -/
+theorem star_single_eStar_dotProduct_splitGram_mulVec [StarRing R] [DecidableEq μ]
+    (a : Fin ϱ) (w : SplitIndex ϱ μ → R) :
+    star (Pi.single (.inr (.inr a)) (1 : R)) ⬝ᵥ splitGram ϱ T *ᵥ w = w (.inl a) := by
+  simp
 
 /-- A row of the middle block of `J M` is the corresponding combination, by `T`, of the rows of the
 middle block of `M`, for the Gram matrix `J` of the split form. -/

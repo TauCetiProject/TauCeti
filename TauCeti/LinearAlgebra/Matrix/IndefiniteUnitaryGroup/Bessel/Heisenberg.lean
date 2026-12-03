@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Floor
 public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.SiegelTransvection
+import TauCeti.Algebra.Star.Pi
 
 /-!
 # Heisenberg elements of the floor unipotent subgroups
@@ -19,8 +20,8 @@ choice of `τ` makes `β - τ * h(v, v)` admissible for every skew-adjoint `β`,
 transformation `ν_a(v, β) = S(e_a, v, β - τ * h(v, v))` (`TauCeti.floorHeisenbergElement`) lies in
 `Matrix.unitaryGroupOf (TauCeti.splitGram ϱ T)`.
 
-These Heisenberg elements parametrize and generate the floor unipotent subgroup
-`𝒩_a = TauCeti.floorUnipotent ϱ T a` used in the Bessel/floor analysis. We prove their vector
+These Heisenberg elements lie in the floor unipotent subgroup
+`𝒩_a = TauCeti.floorUnipotent ϱ T a` when `v` vanishes on floors `< a`. We prove their vector
 action (`TauCeti.floorHeisenbergElement_mulVec`,
 `TauCeti.floorHeisenbergElement_mulVec_single_eStar`), matrix entries
 (`TauCeti.floorHeisenbergElement_apply`), identity, multiplication, and inverse laws
@@ -45,11 +46,6 @@ section SplitIndex
 variable {R μ : Type*} [CommRing R] [StarRing R] [Fintype μ] [DecidableEq μ]
   {ϱ : ℕ} {T : Matrix μ μ R}
 
-omit [Fintype μ] [DecidableEq μ] in
-private lemma starRingEnd_comp_eq_star (u : SplitIndex ϱ μ → R) :
-    ⇑(starRingEnd R) ∘ u = star u :=
-  funext fun _ ↦ starRingEnd_apply _
-
 omit [DecidableEq μ] in
 private lemma heisenberg_param_admissible (hT : T.IsHermitian) {τ β : R} (hτ : τ + star τ = 1)
     (hβ : star β = -β) (v : SplitIndex ϱ μ → R) :
@@ -64,9 +60,8 @@ def floorHeisenbergElement (hT : T.IsHermitian) {τ : R} (hτ : τ + star τ = 1
     {v : SplitIndex ϱ μ → R} (hv : v (.inr (.inr a)) = 0) {β : R} (hβ : star β = -β) :
     unitaryGroupOf (splitGram ϱ T) :=
   unitaryGroupOf.siegelTransvection (isHermitian_splitGram hT)
-    (by rw [Pi.star_single, star_one, single_dotProduct, one_mul, splitGram_mulVec_inl T a,
-      Pi.single_eq_of_ne (by simp)])
-    (by rw [Pi.star_single, star_one, single_dotProduct, one_mul, splitGram_mulVec_inl, hv])
+    (by rw [star_single_inl_dotProduct_splitGram_mulVec T a, Pi.single_eq_of_ne (by simp)])
+    (by rw [star_single_inl_dotProduct_splitGram_mulVec, hv])
     (heisenberg_param_admissible hT hτ hβ v)
 
 /-- Explicit action of `TauCeti.floorHeisenbergElement` on a vector `w`. -/
@@ -78,8 +73,8 @@ theorem floorHeisenbergElement_mulVec (hT : T.IsHermitian) {τ : R} (hτ : τ + 
       w + w (.inr (.inr a)) • v + ((β - τ * (star v ⬝ᵥ splitGram ϱ T *ᵥ v)) * w (.inr (.inr a)) -
         star v ⬝ᵥ splitGram ϱ T *ᵥ w) • Pi.single (.inl a) 1 := by
   rw [floorHeisenbergElement, unitaryGroupOf.val_siegelTransvection, siegelTransvection_mulVec,
-    starRingEnd_comp_eq_star, starRingEnd_comp_eq_star, one_mul, Pi.star_single, star_one,
-    single_dotProduct, one_mul, splitGram_mulVec_inl, smul_add, smul_smul,
+    starRingEnd_comp_eq_star, starRingEnd_comp_eq_star, one_mul,
+    star_single_inl_dotProduct_splitGram_mulVec, smul_add, smul_smul,
     mul_comm (w (.inr (.inr a)))]
   module
 
@@ -93,7 +88,7 @@ theorem floorHeisenbergElement_mulVec_single_eStar (hT : T.IsHermitian) {τ : R}
         (β - τ * (star v ⬝ᵥ splitGram ϱ T *ᵥ v) - star (v (.inl a))) • Pi.single (.inl a) 1 := by
   rw [floorHeisenbergElement_mulVec, Pi.single_eq_same, one_smul, mul_one,
     ← (isHermitian_splitGram hT).star_dotProduct_mulVec_comm (Pi.single (.inr (.inr a)) 1) v,
-    Pi.star_single, star_one, single_dotProduct, one_mul, splitGram_mulVec_eStar]
+    star_single_eStar_dotProduct_splitGram_mulVec]
 
 /-- Explicit matrix entries of `TauCeti.floorHeisenbergElement`. -/
 theorem floorHeisenbergElement_apply (hT : T.IsHermitian) {τ : R} (hτ : τ + star τ = 1)
@@ -132,12 +127,11 @@ theorem floorHeisenbergElement_mul_floorHeisenbergElement (hT : T.IsHermitian) {
         (by simp only [star_add, star_sub, star_star, hβ, hβ']; abel) := by
   have hmul := siegelTransvection_mul_siegelTransvection (Q := splitGram ϱ T) (σ := starRingEnd R)
     (ε := 1) (u := Pi.single (.inl a) 1) (w₁ := v) (w₂ := v')
-    (by rw [starRingEnd_comp_eq_star, Pi.star_single, star_one, single_dotProduct, one_mul,
-      splitGram_mulVec_inl, Pi.single_eq_of_ne (by simp)])
-    (by rw [starRingEnd_comp_eq_star, Pi.star_single, star_one, single_dotProduct, one_mul,
-      splitGram_mulVec_inl, hv'])
+    (by rw [starRingEnd_comp_eq_star, star_single_inl_dotProduct_splitGram_mulVec,
+      Pi.single_eq_of_ne (by simp)])
+    (by rw [starRingEnd_comp_eq_star, star_single_inl_dotProduct_splitGram_mulVec, hv'])
     (by rw [starRingEnd_comp_eq_star, ← (isHermitian_splitGram hT).star_dotProduct_mulVec_comm,
-      Pi.star_single, star_one, single_dotProduct, one_mul, splitGram_mulVec_inl, hv, star_zero])
+      star_single_inl_dotProduct_splitGram_mulVec, hv, star_zero])
     (β - τ * (star v ⬝ᵥ splitGram ϱ T *ᵥ v)) (β' - τ * (star v' ⬝ᵥ splitGram ϱ T *ᵥ v'))
   rw [starRingEnd_comp_eq_star] at hmul
   have hc : (β - τ * (star v ⬝ᵥ splitGram ϱ T *ᵥ v)) +
@@ -189,12 +183,12 @@ theorem floorHeisenbergElement_mem_floorUnipotent (hT : T.IsHermitian) {τ : R}
       star v ⬝ᵥ splitGram ϱ T *ᵥ Pi.single j 1 = 0 := by
     rw [← (isHermitian_splitGram hT).star_dotProduct_mulVec_comm]
     rcases j with c | ((m | u) | c)
-    · rw [Pi.star_single, star_one, single_dotProduct, one_mul, splitGram_mulVec_inl,
+    · rw [star_single_inl_dotProduct_splitGram_mulVec,
         hv_le c (by simpa only [besselFloor_inl] using hj), star_zero]
     · simp only [besselFloor_x] at hj; omega
     · simp only [besselFloor_z] at hj; omega
     · have hne : (c : ℕ) ≠ a := fun h ↦ hje (by rw [Fin.ext h])
-      rw [Pi.star_single, star_one, single_dotProduct, one_mul, splitGram_mulVec_eStar,
+      rw [star_single_eStar_dotProduct_splitGram_mulVec,
         hv_lt (.inl c) (by simp only [besselFloor_inl, besselFloor_eStar] at hj ⊢; omega),
         star_zero]
   rw [mem_floorUnipotent, mem_floorFixingSubgroup, mem_unipotentBelow]
