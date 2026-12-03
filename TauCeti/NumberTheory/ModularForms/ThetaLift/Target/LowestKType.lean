@@ -157,7 +157,7 @@ theorem baseRowWeylCorrection_eq {h m e i : ℕ} (hm : Even m) (he : e ≤ 1)
 
 /-- The doubled lowest `K`-type vanishes at every coordinate of the positive stem when
 `k` and `m` are even, for both the ordinary row and the enlarged row. -/
-@[simp] theorem baseRowDoubledLowestKType_of_lt_sub_one {k κ g m e i : ℕ}
+@[simp] theorem baseRowDoubledLowestKType_eq_zero_of_lt_sub_one {k κ g m e i : ℕ}
     (hk₂ : Even k) (hm : Even m) (he : e ≤ 1) (hi : i < k - 1) :
     baseRowDoubledLowestKType k κ g m e i = 0 := by
   have hc := baseRowWeylCorrection_eq hm he (i := i) (h := k - 1) (by omega)
@@ -201,7 +201,7 @@ theorem baseRowDoubledLowestKType_eq_zero_and_strictAnti_and_mem_Icc
     · simp only [neg_one_mul]
       exact ⟨by omega, by omega⟩
   have hg' : (k : ℤ) < 2 * g := by exact_mod_cast hg
-  refine ⟨fun _ hi ↦ baseRowDoubledLowestKType_of_lt_sub_one hk₂ hm he hi, ?_, ?_⟩
+  refine ⟨fun _ hi ↦ baseRowDoubledLowestKType_eq_zero_of_lt_sub_one hk₂ hm he hi, ?_, ?_⟩
   · intro a b hab
     dsimp only
     rw [baseRowDoubledLowestKType_sub_one_add hk hm he a,
