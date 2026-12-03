@@ -14,6 +14,7 @@ import TauCeti.Analysis.PDE.Regularity.DivergenceFormSchauder.Global
 import TauCeti.Analysis.Sobolev.LipschitzDomain.ContDiff
 import TauCeti.Analysis.Sobolev.W1p.Extension
 import TauCeti.Analysis.Sobolev.W1p.LipschitzRepresentative
+import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
 import TauCeti.MeasureTheory.Function.LpSeminorm.HolderOnWith
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.Caratheodory
 import TauCeti.Topology.Instances.Matrix
@@ -47,8 +48,8 @@ So only the constants of `A` on the range of the solution enter, as in the quali
 this makes quantitative for zero boundary values. No bound on `G` itself is needed, only on its
 Hölder constant: adding a constant to `G` does not change the equation, since the gradient of an
 `H¹₀(Ω)` function has integral zero (`TauCeti.W1p0.setIntegral_inner_gradient_eq_zero`). The
-bound `M` on `u` is an input of the estimate, as in Gilbarg–Trudinger's Theorem 13.7, where it is
-supplied separately by the maximum principle.
+bound `M` on `u` is an input of the estimate; in the classical theory it is supplied separately, by
+a maximum principle.
 
 ## The argument
 
@@ -79,8 +80,8 @@ uniform.
 ## References
 
 * D. Gilbarg, N. S. Trudinger, *Elliptic Partial Differential Equations of Second Order*,
-  Theorems 8.29 and 8.33, and Theorem 13.7 (the global gradient Hölder estimate for quasilinear
-  equations, given a bound on the solution).
+  Theorems 8.29 and 8.33, and Chapter 13 (gradient Hölder estimates for quasilinear equations,
+  given a bound on the solution).
 * O. A. Ladyzhenskaya, N. N. Ural'tseva, *Linear and Quasilinear Elliptic Equations*, Academic
   Press, 1968, Chapter 4, Section 6.
 -/
@@ -142,44 +143,38 @@ private theorem energyFormH1_truncation_eq {u : W1p volume Ω 2}
 
 /-! ### De Giorgi up to the boundary, with constants -/
 
-/-- On a finite measure, the `Lʳ` norm of a function is bounded by its `L^q` norm for `r ≤ q`:
-`‖f‖_r ≤ D μ(X)^(1/r - 1/q)` when `‖f‖_q ≤ D`. -/
-private theorem toReal_eLpNorm_le_of_toReal_eLpNorm_le {X : Type*} [MeasurableSpace X]
-    {μ : Measure X} [IsFiniteMeasure μ] {f : X → ℝ} {r : ℝ≥0} {q : ℝ≥0∞} (hr : 0 < r)
-    (hrq : (r : ℝ≥0∞) ≤ q) (hf : MemLp f q μ) {D : ℝ≥0} (hfD : (eLpNorm f q μ).toReal ≤ D) :
-    (eLpNorm f r μ).toReal ≤
-      (ENNReal.ofReal D * μ univ ^ (1 / (r : ℝ) - 1 / q.toReal)).toReal := by
-  have he : 0 ≤ 1 / (r : ℝ) - 1 / q.toReal := by
-    rcases eq_or_ne q ⊤ with rfl | hq
-    · simp
-    have hrq' : (r : ℝ) ≤ q.toReal := by
-      simpa using ENNReal.toReal_mono hq hrq
-    exact sub_nonneg.2 (one_div_le_one_div_of_le (NNReal.coe_pos.2 hr) hrq')
-  refine ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.ofReal_ne_top
-    (ENNReal.rpow_ne_top_of_nonneg he (measure_ne_top μ univ))) ?_
-  refine (eLpNorm_le_eLpNorm_mul_rpow_measure_univ (by simpa using hrq)
-    hf.aestronglyMeasurable).trans (mul_le_mul_left ?_ _)
-  exact (ENNReal.le_ofReal_iff_toReal_le hf.eLpNorm_ne_top D.coe_nonneg).2 hfD
-
-/-- **Shifting the divergence datum by a constant.** On a bounded open set, the weak equation
-`-∂ᵢ(aⁱʲ ∂ⱼu) = f - div G` tested against test functions holds against all of `H¹₀(Ω)` with `G`
-replaced by `G - c` for any constant vector `c`: the gradient of an `H¹₀(Ω)` function has integral
-zero. -/
-private theorem energyFormH1_eq_setIntegral_sub_setIntegral_inner_sub_const
+/-- **Shifting the divergence datum by a constant.** On a bounded open set, let `A(x, s)` be
+uniformly elliptic, measurable in `x` and continuous in `s`, and let `G` be essentially bounded.
+The weak equation `-∂ᵢ(Aⁱʲ(x, u) ∂ⱼu) = f - div G` tested against test functions holds against all
+of `H¹₀(Ω)` with `G` replaced by `G - c`, for any constant vector `c`: the gradient of an `H¹₀(Ω)`
+function has integral zero. -/
+private theorem energyFormH1_quasilinear_eq_setIntegral_sub_setIntegral_inner_sub_const
     (hΩ : Bornology.IsBounded (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))))
-    {a : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
-    (ha : MemLp (fun x => energyIntegrand (a x) 0 0) ⊤ (volume.restrict Ω))
+    {A : EuclideanSpace ℝ (Fin (n + 1)) → ℝ → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {lam Lam : ℝ}
+    (hA : ∀ s, UniformlyEllipticOn (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))) (fun x => A x s)
+      lam Lam)
+    (hAm : ∀ s, AEStronglyMeasurable (fun x => A x s) (volume.restrict Ω))
+    (hAc : ∀ᵐ x ∂volume.restrict Ω, Continuous (A x))
     {u : W1p volume Ω 2} {G : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1))}
     {f : EuclideanSpace ℝ (Fin (n + 1)) → ℝ} (hG : MemLp G ⊤ (volume.restrict Ω))
     (hf : MemLp f 2 (volume.restrict Ω))
-    (hu : ∀ φ : 𝓓(Ω, ℝ), energyFormH1 a 0 0 u (W1p.ofTestFunctionₗ volume Ω 2 φ) =
+    (hu : ∀ φ : 𝓓(Ω, ℝ), energyFormH1 (fun x => A x (W1p.value u x)) 0 0 u
+        (W1p.ofTestFunctionₗ volume Ω 2 φ) =
       (∫ x in Ω, ⟪G x, ∇ (φ : EuclideanSpace ℝ (Fin (n + 1)) → ℝ) x⟫_ℝ) + ∫ x in Ω, f x * φ x)
     (c : EuclideanSpace ℝ (Fin (n + 1))) (φ : W1p0 volume Ω 2) :
-    energyFormH1 a 0 0 u (φ : W1p volume Ω 2) =
+    energyFormH1 (fun x => A x (W1p.value u x)) 0 0 u (φ : W1p volume Ω 2) =
       ∫ x in Ω, f x * W1p.value (φ : W1p volume Ω 2) x ∂volume -
         ∫ x in Ω, ⟪-(G x - c), W1p.gradient (φ : W1p volume Ω 2) x⟫_ℝ ∂volume := by
   have : IsFiniteMeasure (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin (n + 1))))) :=
     isFiniteMeasure_restrict.2 hΩ.measure_lt_top.ne
+  -- The coefficient frozen at `u` is bounded and measurable.
+  have hell := UniformlyEllipticOn.apply_of_forall hA (W1p.value u)
+  have ha : MemLp (fun x => energyIntegrand (A x (W1p.value u x)) 0 0) ⊤ (volume.restrict Ω) :=
+    memLp_energyIntegrand_of_bounds hell.upper_nonneg
+      ((Lp.aestronglyMeasurable _).apply_of_forall_of_continuousAt hAm
+        (hAc.mono fun _ hx => hx.continuousAt)) aestronglyMeasurable_const
+      aestronglyMeasurable_const (fun _ hx η ξ => hell.upper_bound hx η ξ) (beta := 0)
+      (fun _ _ => by simp) (gamma := 0) (fun _ _ => by simp)
   have h := forall_energyFormH1_restrictL_eq_setIntegral_sub_setIntegral_neg_inner le_rfl ha hu
     (hG.mono_exponent le_top) hf φ
   rw [W1p.restrictL_self] at h
@@ -199,22 +194,6 @@ private theorem energyFormH1_eq_setIntegral_sub_setIntegral_inner_sub_const
   refine integral_congr_ae (ae_of_all _ fun x => ?_)
   dsimp only
   rw [← inner_add_left, neg_add_eq_sub, neg_sub]
-
-/-- A function that is `α`-Hölder on `closure Ω` with constant `K` stays within `K d^α` of one of
-its values on `Ω`, where `d` is the diameter of `closure Ω`. -/
-private theorem exists_norm_neg_sub_le
-    (hΩ : Bornology.IsBounded (Ω : Set (EuclideanSpace ℝ (Fin (n + 1))))) {α K : ℝ≥0}
-    {G : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1))}
-    (hG : HolderOnWith K α G (closure (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))))) :
-    ∃ c : EuclideanSpace ℝ (Fin (n + 1)), ∀ x ∈ (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))),
-      ‖-(G x - c)‖ ≤ K * diam (closure (Ω : Set (EuclideanSpace ℝ (Fin (n + 1))))) ^ (α : ℝ) := by
-  rcases (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))).eq_empty_or_nonempty with h | ⟨x₀, hx₀⟩
-  · exact ⟨0, by simp [h]⟩
-  refine ⟨G x₀, fun x hx => ?_⟩
-  rw [norm_neg, ← dist_eq_norm]
-  refine (hG.dist_le (subset_closure hx) (subset_closure hx₀)).trans ?_
-  gcongr
-  exact dist_le_diam_of_mem hΩ.closure (subset_closure hx) (subset_closure hx₀)
 
 /-- **De Giorgi up to the boundary, with constants.** On a bounded Lipschitz domain `Ω ⊆ ℝⁿ⁺¹`,
 for `n + 1 < q`, `λ, Λ` and a bound `D` on the data, there are an exponent `γ₀ ∈ (0, 1]` and a
@@ -256,35 +235,37 @@ private theorem exists_holderOnWith_value_of_quasilinear_eq
     (by push_cast; linarith) (by rw [hcard]; push_cast; linarith)
   set μ := volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin (n + 1))))
   set d := diam (closure (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))))
-  set Bf := (ENNReal.ofReal D * μ univ ^ (1 / (r : ℝ) - 1 / q.toReal)).toReal
+  obtain ⟨cf, hcf⟩ := exists_eLpNorm_le_mul_eLpNorm_of_le (μ := μ) (E := ℝ) hrq.le
   set BG := (μ univ ^ (((n + 3 : ℝ≥0) : ℝ≥0∞).toReal⁻¹) * ENNReal.ofReal (D * d ^ (α : ℝ))).toReal
-  refine ⟨γ₀, (C₀ * (Bf / lam + BG / lam)).toNNReal, hγ₀, by exact_mod_cast hγ₀1,
+  refine ⟨γ₀, (C₀ * (cf * D / lam + BG / lam)).toNNReal, hγ₀, by exact_mod_cast hγ₀1,
     fun {u A G f Kx L KG} hA hAx hAs hG hKG hf hfD hu => ?_⟩
   have hlam : 0 < lam := (hA 0).pos
   obtain ⟨hAΩ, hAm, hAc⟩ := caratheodory_of_holderOnWith hα hA (fun _ => ⟨Kx, fun s _ => hAx s⟩)
     fun _ => ⟨L, fun x hx => (hAs x hx).lipschitzOnWith.mono (subset_univ _)⟩
   -- Shift `G` by its value at a point of `Ω`, so that it is bounded by `D d^α`.
-  obtain ⟨c, hGc⟩ := exists_norm_neg_sub_le hΩ (hG.mono_const hKG)
+  obtain ⟨c, hGc⟩ : ∃ c, ∀ x ∈ (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))),
+      ‖-(G x - c)‖ ≤ D * d ^ (α : ℝ) := by
+    rcases (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))).eq_empty_or_nonempty with h | ⟨x₀, hx₀⟩
+    · exact ⟨0, by simp [h]⟩
+    refine ⟨G x₀, fun x hx => (norm_neg _).trans_le ?_⟩
+    rw [← dist_eq_norm]
+    exact ((hG.mono_const hKG).dist_le (subset_closure hx) (subset_closure hx₀)).trans (by
+      gcongr; exact dist_le_diam_of_mem hΩ.closure (subset_closure hx) (subset_closure hx₀))
   have hGtop : MemLp G ⊤ μ := hG.memLp_top hα hΩ.closure Ω.isOpen.measurableSet subset_closure
   have hFtop : MemLp (fun x => -(G x - c)) ⊤ μ := (hGtop.sub (memLp_const c)).neg
-  have hell := UniformlyEllipticOn.apply_of_forall hAΩ (W1p.value (u : W1p volume Ω 2))
-  have hint : MemLp (fun x => energyIntegrand (A x (W1p.value (u : W1p volume Ω 2) x)) 0 0) ⊤ μ :=
-    memLp_energyIntegrand_of_bounds hell.upper_nonneg
-      ((Lp.aestronglyMeasurable _).apply_of_forall_of_continuousAt hAm
-        (hAc.mono fun _ hx => hx.continuousAt)) aestronglyMeasurable_const
-      aestronglyMeasurable_const (fun _ hx η ξ => hell.upper_bound hx η ξ) (beta := 0)
-      (fun _ _ => by simp) (gamma := 0) (fun _ _ => by simp)
   obtain ⟨v, huv, hv⟩ := hDG (u := u) (g := 0) (G := fun _ => 0) (K₀ := 0) (K₁ := 0)
     (F := fun x => -(G x - c)) hAΩ hAm hAc (hf.mono_exponent hrq.le) (hFtop.mono_exponent le_top)
     (by rw [sub_zero]; exact u.property)
-    (energyFormH1_eq_setIntegral_sub_setIntegral_inner_sub_const hΩ hint hGtop
-      (hf.mono_exponent hq) hu c)
+    (energyFormH1_quasilinear_eq_setIntegral_sub_setIntegral_inner_sub_const hΩ hAΩ hAm hAc
+      hGtop (hf.mono_exponent hq) hu c)
     (by rw [W1p.value_zero]; exact Lp.coeFn_zero _ _ _) (LipschitzWith.const 0).lipschitzOnWith
     (fun _ _ => by simp)
   refine ⟨v, huv, hv.mono_const (Real.toNNReal_le_toNNReal ?_)⟩
   -- The data norms are bounded in terms of `D`.
-  have hfr := toReal_eLpNorm_le_of_toReal_eLpNorm_le (by exact_mod_cast
-    (show (0 : ℝ) < r by linarith)) hrq.le hf hfD
+  have hfr : (eLpNorm f r μ).toReal ≤ cf * D := by
+    refine le_trans ?_ (mul_le_mul_of_nonneg_left hfD cf.coe_nonneg)
+    simpa using ENNReal.toReal_mono
+      (ENNReal.mul_ne_top ENNReal.coe_ne_top hf.eLpNorm_ne_top) (hcf f)
   have hFr : (eLpNorm (fun x => -(G x - c)) ((n + 3 : ℝ≥0) : ℝ≥0∞) μ).toReal ≤ BG :=
     ENNReal.toReal_mono (ENNReal.mul_ne_top (ENNReal.rpow_ne_top_of_nonneg (by positivity)
       (measure_ne_top μ univ)) ENNReal.ofReal_ne_top) (eLpNorm_le_of_ae_bound
