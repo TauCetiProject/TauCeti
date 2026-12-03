@@ -193,10 +193,9 @@ theorem two_le_finrank_ker_floerSobolevOperator_of_autonomous (ω : SymplecticFo
         Lp.coeFn_smul a (hξs.toLp _), Lp.coeFn_smul b (hξt.toLp _), hξs.coeFn_toLp,
         hξt.coeFn_toLp, Lp.coeFn_zero V 2 stripMeasure] with z h₁ h₂ h₃ h₄ h₅ h₆
       have h₀ := congrFun (congrArg (⇑) hab) z
-      rw [h₁, h₆, Pi.add_apply, h₂, h₃, Pi.smul_apply, Pi.smul_apply, h₄, h₅] at h₀
+      simp only [h₁, h₂, h₃, h₄, h₅, h₆, Pi.add_apply, Pi.smul_apply] at h₀
       have hab' : ((a, b) : ℝ × ℝ) = a • (1, 0) + b • (0, 1) := by ext <;> simp
-      rw [Pi.zero_apply, hab', map_add, map_smul, map_smul]
-      exact h₀
+      simpa only [Pi.zero_apply, hab', map_add, map_smul] using h₀
     -- The derivative in the direction `(a, b)` is continuous and periodic, so it vanishes, and
     -- since `u` has a constant end and is not time-invariant, the direction `(a, b)` is zero.
     have hzero := eq_zero_of_ae_eq_zero

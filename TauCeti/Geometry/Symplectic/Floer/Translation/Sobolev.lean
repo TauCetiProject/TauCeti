@@ -78,8 +78,8 @@ private theorem floerJetCoeff_jet_fderiv_eq_zero (ω : SymplecticForm V) {H : �
     (hH.comp hslice).contDiffAt (hu.contDiffAt.of_le (by norm_num)) (.of_forall hF)
 
 /-- **A square-integrable classical solution of the linearized equation lies in the Sobolev
-kernel.** Let `u` be a `C¹` map of period one in `t` between nondegenerate one-periodic orbits
-`xm` and `xp` of `K = H_t dt`, under the hypotheses of the semi-Fredholm estimate
+kernel.** Let `u` be a `C¹` map between nondegenerate one-periodic orbits `xm` and `xp` of
+`K = H_t dt`, under the hypotheses of the semi-Fredholm estimate
 `TauCeti.SymplecticForm.exists_hasSemiFredholmEstimate_floerJetCoeff`. If a `C²` section `ξ` of
 period one in `t` solves the linearized equation `D_u ξ = 0` pointwise and is square integrable on
 the strip, it is the value of an element of the kernel of the realization
