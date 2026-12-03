@@ -93,23 +93,29 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpa
   {Q : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯}
   {m N : ℝ} {e : OpenPartialHomeomorph M (CoordinateSpace n)}
 
-/-- A Hölder–Zygmund estimate of order `k + α` on the right-hand side becomes a Hölder estimate:
-the `𝒞^{k+α}` norm of an element is at most `‖ofCkHolderSpace‖` times the norm of its `C^{k,α}`
-representative. -/
-private theorem sum_add_sum_le_mul (β : ContDiffBump (0 : CoordinateSpace n)) (k : ℕ) {α : ℝ≥0}
-    (hα0 : 0 < α) (hα1 : α < 1) {ι κ ι' κ' : Type*} [Fintype ι] [Fintype κ] [Fintype ι']
-    [Fintype κ'] (g : ι → κ → BesovSpace ℂ β (k + α) ∞ ∞) (a : ι' → κ' → ℝ)
-    (ha : ∀ i j, 0 ≤ a i j) :
-    ∑ i, ∑ j, ‖g i j‖ + ∑ i, ∑ j, a i j ≤
+/-- A Hölder–Zygmund estimate of order `k + α` on the right-hand side becomes a Hölder estimate: if
+`X ≤ C (∑ᵢ ∑ⱼ ‖gᵢⱼ‖_{𝒞^{k+α}} + ∑ᵢ ∑ⱼ aᵢⱼ)`, then `X` is at most `max C 0 · max ‖ofCkHolderSpace‖ 1`
+times the same sum with each `gᵢⱼ` replaced by its `C^{k,α}` representative. -/
+private theorem le_mul_sum_add_sum_of_le_mul (β : ContDiffBump (0 : CoordinateSpace n)) (k : ℕ)
+    {α : ℝ≥0} (hα0 : 0 < α) (hα1 : α < 1) {ι κ ι' κ' : Type*} [Fintype ι] [Fintype κ]
+    [Fintype ι'] [Fintype κ'] (g : ι → κ → BesovSpace ℂ β (k + α) ∞ ∞) (a : ι' → κ' → ℝ)
+    (ha : ∀ i j, 0 ≤ a i j) {X C : ℝ} (h : X ≤ C * (∑ i, ∑ j, ‖g i j‖ + ∑ i, ∑ j, a i j)) :
+    X ≤ max C 0 * max ‖BesovSpace.ofCkHolderSpace ℂ β k α‖ 1 *
+        (∑ i, ∑ j, ‖BesovSpace.toCkHolderSpace ℂ β k hα0 hα1 (g i j)‖ + ∑ i, ∑ j, a i j) := by
+  have hS : ∑ i, ∑ j, ‖g i j‖ + ∑ i, ∑ j, a i j ≤
       max ‖BesovSpace.ofCkHolderSpace ℂ β k α‖ 1 *
         (∑ i, ∑ j, ‖BesovSpace.toCkHolderSpace ℂ β k hα0 hα1 (g i j)‖ + ∑ i, ∑ j, a i j) := by
-  rw [mul_add, Finset.mul_sum, Finset.mul_sum]
-  refine add_le_add (Finset.sum_le_sum fun i _ ↦ ?_) (Finset.sum_le_sum fun i _ ↦ ?_) <;>
-    rw [Finset.mul_sum] <;> refine Finset.sum_le_sum fun j _ ↦ ?_
-  · conv_lhs => rw [← BesovSpace.ofCkHolderSpace_toCkHolderSpace β k hα0 hα1 (g i j)]
-    exact ((BesovSpace.ofCkHolderSpace ℂ β k α).le_opNorm _).trans
-      (mul_le_mul_of_nonneg_right (le_max_left _ _) (norm_nonneg _))
-  · exact le_mul_of_one_le_left (ha i j) (le_max_right _ _)
+    rw [mul_add, Finset.mul_sum, Finset.mul_sum]
+    refine add_le_add (Finset.sum_le_sum fun i _ ↦ ?_) (Finset.sum_le_sum fun i _ ↦ ?_) <;>
+      rw [Finset.mul_sum] <;> refine Finset.sum_le_sum fun j _ ↦ ?_
+    · conv_lhs => rw [← BesovSpace.ofCkHolderSpace_toCkHolderSpace β k hα0 hα1 (g i j)]
+      exact ((BesovSpace.ofCkHolderSpace ℂ β k α).le_opNorm _).trans
+        (mul_le_mul_of_nonneg_right (le_max_left _ _) (norm_nonneg _))
+    · exact le_mul_of_one_le_left (ha i j) (le_max_right _ _)
+  rw [mul_assoc]
+  exact h.trans (mul_le_mul (le_max_left _ _) hS
+    (add_nonneg (by positivity) (Finset.sum_nonneg fun i _ ↦ Finset.sum_nonneg fun j _ ↦ ha i j))
+    (le_max_right _ _))
 
 /-- **The interior Schauder estimate between bundles.** Let `P : Γ(E) → Γ(F)` be an elliptic
 classical pseudodifferential operator of order `m` between bundles on a σ-compact manifold, and
@@ -170,18 +176,13 @@ theorem IsSectionClassicalElliptic.exists_isCompact_forall_norm_toCkHolderSpace_
   obtain ⟨C, hC⟩ := hKest t' χ hχ ℓ he' ψ hψ t ρ hρ hρψ c he'' ψ' hψ' t'' ρ' hρ' hρψ' b β ∞
     (k + α) r
   have hkm : (k : ℝ) + α + m = k' + α := by rw [hk]; ring
-  refine ⟨‖BesovSpace.toCkHolderSpace ℂ β k' hα0 hα1‖ * max C 0 *
-    max ‖BesovSpace.ofCkHolderSpace ℂ β k α‖ 1, fun u ↦ ?_⟩
+  refine ⟨‖BesovSpace.toCkHolderSpace ℂ β k' hα0 hα1‖ *
+    (max C 0 * max ‖BesovSpace.ofCkHolderSpace ℂ β k α‖ 1), fun u ↦ ?_⟩
   refine ((BesovSpace.toCkHolderSpace ℂ β k' hα0 hα1).le_opNorm _).trans ?_
-  rw [mul_assoc, mul_assoc]
-  gcongr
-  rw [← hkm]
-  refine (hC u).trans ?_
-  rw [← mul_assoc]
-  refine (mul_le_mul_of_nonneg_right (le_max_left C 0) (by positivity)).trans ?_
   rw [mul_assoc]
   gcongr
-  exact sum_add_sum_le_mul β k hα0 hα1 _ _ fun _ _ ↦ norm_nonneg _
+  rw [← hkm]
+  exact le_mul_sum_add_sum_of_le_mul β k hα0 hα1 _ _ (fun _ _ ↦ norm_nonneg _) (hC u)
 
 /-- **The Schauder estimate between bundles for an operator with a left parametrix.** Let
 `P : Γ(E) → Γ(F)` be linear with a left parametrix `Q : Γ(F) → Γ(E)`, a classical
@@ -240,20 +241,15 @@ theorem exists_sum_norm_toCkHolderSpace_cutoffPushforwardSchwartz_cutoffFrameCoe
     exists_sum_norm_toBesovSpaceCLM_cutoffPushforwardSchwartz_cutoffFrameCoeff_le_add hQ hQP he φ
       t' χ hχ ℓ he' ψ hψ t ρ hρ hρψ c he'' ψ' hψ' t'' ρ' hρ' hρψ' b β ∞ hr
   have hkm : (k : ℝ) + α + m = k' + α := by rw [hk]; ring
-  refine ⟨‖BesovSpace.toCkHolderSpace ℂ β k' hα0 hα1‖ * max C 0 *
-    max ‖BesovSpace.ofCkHolderSpace ℂ β k α‖ 1, fun u ↦ ?_⟩
+  refine ⟨‖BesovSpace.toCkHolderSpace ℂ β k' hα0 hα1‖ *
+    (max C 0 * max ‖BesovSpace.ofCkHolderSpace ℂ β k α‖ 1), fun u ↦ ?_⟩
   -- Each target reading has `C^{k',α}` norm at most `‖toCkHolderSpace‖` times its `𝒞^{k'+α}` norm.
   refine (Finset.sum_le_sum fun j _ ↦ Finset.sum_le_sum fun l _ ↦
     (BesovSpace.toCkHolderSpace ℂ β k' hα0 hα1).le_opNorm _).trans ?_
   simp_rw [← Finset.mul_sum]
-  rw [mul_assoc, mul_assoc]
-  gcongr
-  rw [← hkm]
-  refine (hC u).trans ?_
-  rw [← mul_assoc]
-  refine (mul_le_mul_of_nonneg_right (le_max_left C 0) (by positivity)).trans ?_
   rw [mul_assoc]
   gcongr
-  exact sum_add_sum_le_mul β k hα0 hα1 _ _ fun _ _ ↦ norm_nonneg _
+  rw [← hkm]
+  exact le_mul_sum_add_sum_of_le_mul β k hα0 hα1 _ _ (fun _ _ ↦ norm_nonneg _) (hC u)
 
 end TauCeti
