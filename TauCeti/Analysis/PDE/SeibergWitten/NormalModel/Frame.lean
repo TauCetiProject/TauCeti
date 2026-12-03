@@ -59,9 +59,10 @@ outputs carry the norms of `N` and `P`
 
 `|d₀*|² + |F'⁺|² / 2 + |D'|² / 4 = |N|² + |P|²`.
 
-So, pointwise and for these metrics, the eight-component operator is isometrically conjugate to
-the operator `(Ξ, Η) ↦ (N, P)`, with no restriction on the variation. That the outputs exhaust
-`ℝ ⊕ Λ⁺ ⊕ W⁻` when `W⁻` has rank two is not used here.
+So, when `W⁺` has rank two and `u₀` is a unit vector, the frame map identifies variations with
+families isometrically; on a variation differentiable at `y` the outputs vanish exactly when `N`
+and `P` do, and on a normal model their weighted norms equal `|N|² + |P|²`. That the outputs
+exhaust `ℝ ⊕ Λ⁺ ⊕ W⁻` when `W⁻` has rank two is not used here.
 
 ## Main definitions
 
@@ -117,32 +118,31 @@ variable [Fact (finrank ℝ V = 4)]
 
 variable (e) in
 /-- The **frame map of the normal model** at a unit canonical spinor `u₀`: the pair `(ξ, η)` of
-vectors of `ℝ⁴` goes to the one-form `η₀ e⁰ - η₁ e¹ + ξ₀ e² + ξ₁ e³` and the positive spinor
+vectors of `ℝ⁴` goes to the value at the origin of the normal model of the constant family
+`(ξ, η)`, that is the one-form `η₀ e⁰ - η₁ e¹ + ξ₀ e² + ξ₁ e³` and the positive spinor
 `2 (ξ₂ + i ξ₃) u₀ + 2 (η₂ + i η₃) β₀`, `β₀` the paired spinor. It is the value of the normal model
-of a family at a point where the family takes the values `(ξ, η)`
+of any family at a point where the family takes the values `(ξ, η)`
 (`familyNormalModel_eq_normalModelFrame`). -/
 def normalModelFrame (u₀ : positiveHalfSpinors o ρ) :
     (EuclideanSpace ℝ (Fin 4) × EuclideanSpace ℝ (Fin 4)) →ₗ[ℝ]
       (V [⋀^Fin 1]→L[ℝ] ℝ) × positiveHalfSpinors o ρ where
-  toFun p := (ContinuousAlternatingMap.ofSubsingletonLIE (0 : Fin 1)
-      (p.2 0 • innerSL ℝ (e 0) - p.2 1 • innerSL ℝ (e 1) + p.1 0 • innerSL ℝ (e 2) +
-        p.1 1 • innerSL ℝ (e 3)),
-    (2 * ((p.1 2 : ℂ) + p.1 3 * I)) • u₀ + (2 * ((p.2 2 : ℂ) + p.2 3 * I)) • pairedSpinor e u₀)
-  map_add' p q := by
-    refine Prod.ext (ContinuousAlternatingMap.ext fun v ↦ ?_) ?_
-    · simp only [Prod.fst_add, Prod.snd_add, PiLp.add_apply]
-      simp
-      ring
-    · simp only [Prod.fst_add, Prod.snd_add, PiLp.add_apply, ofReal_add]
-      module
+  toFun p := (familyNormalModelConnection e (fun _ ↦ p.1) (fun _ ↦ p.2) 0,
+    familyNormalModelSpinor e u₀ (fun _ ↦ p.1) (fun _ ↦ p.2) 0)
+  map_add' p q := Prod.ext
+    (congrFun (familyNormalModelConnection_add (fun _ ↦ p.1) (fun _ ↦ q.1) (fun _ ↦ p.2)
+      (fun _ ↦ q.2)) 0)
+    (congrFun (familyNormalModelSpinor_add u₀ (fun _ ↦ p.1) (fun _ ↦ q.1) (fun _ ↦ p.2)
+      (fun _ ↦ q.2)) 0)
   map_smul' c p := by
     refine Prod.ext (ContinuousAlternatingMap.ext fun v ↦ ?_) ?_
-    · simp only [Prod.smul_fst, Prod.smul_snd, PiLp.smul_apply, smul_eq_mul]
-      simp
+    · rw [show v = fun _ ↦ v 0 from funext fun i ↦ by rw [Subsingleton.elim i 0]]
+      simp only [familyNormalModelConnection_apply, Prod.smul_fst, Prod.smul_snd,
+        PiLp.smul_apply, smul_eq_mul, RingHom.id_apply, Prod.smul_mk,
+        ContinuousAlternatingMap.smul_apply]
       ring
-    · simp only [Prod.smul_fst, Prod.smul_snd, PiLp.smul_apply, smul_eq_mul, RingHom.id_apply,
-        ofReal_mul]
-      rw [show ∀ x : positiveHalfSpinors o ρ, c • x = (c : ℂ) • x from fun _ ↦ rfl]
+    · simp only [familyNormalModelSpinor_apply, Vortex.sectionValue_apply, Prod.smul_fst,
+        Prod.smul_snd, PiLp.smul_apply, smul_eq_mul, RingHom.id_apply, ofReal_mul,
+        RCLike.real_smul_eq_coe_smul (K := ℂ) c]
       module
 
 variable (e) in
@@ -165,8 +165,7 @@ def normalModelFrameCoord (u₀ : positiveHalfSpinors o ρ) :
   map_smul' c q := by
     simp only [Prod.smul_fst, Prod.smul_snd, ContinuousAlternatingMap.smul_apply,
       RingHom.id_apply, Prod.smul_mk]
-    rw [show ∀ x : positiveHalfSpinors o ρ, c • x = (c : ℂ) • x from fun _ ↦ rfl,
-      inner_smul_right, inner_smul_right]
+    rw [RCLike.real_smul_eq_coe_smul (K := ℂ) c q.2, inner_smul_right, inner_smul_right]
     congr 1 <;> ext i <;> fin_cases i <;> simp <;> ring
 
 /-- The connection of the frame map on a vector. -/
@@ -174,16 +173,18 @@ def normalModelFrameCoord (u₀ : positiveHalfSpinors o ρ) :
 theorem normalModelFrame_apply_fst_apply (u₀ : positiveHalfSpinors o ρ)
     (p : EuclideanSpace ℝ (Fin 4) × EuclideanSpace ℝ (Fin 4)) (v : V) :
     (normalModelFrame e u₀ p).1 (fun _ ↦ v) =
-      p.2 0 * ⟪e 0, v⟫ - p.2 1 * ⟪e 1, v⟫ + p.1 0 * ⟪e 2, v⟫ + p.1 1 * ⟪e 3, v⟫ := by
-  simp [normalModelFrame]
+      p.2 0 * ⟪e 0, v⟫ - p.2 1 * ⟪e 1, v⟫ + p.1 0 * ⟪e 2, v⟫ + p.1 1 * ⟪e 3, v⟫ :=
+  familyNormalModelConnection_apply _ _ 0 v
 
 /-- The spinor of the frame map: `2 (ξ₂ + i ξ₃) u₀ + 2 (η₂ + i η₃) β₀`. -/
 @[simp]
 theorem normalModelFrame_apply_snd (u₀ : positiveHalfSpinors o ρ)
     (p : EuclideanSpace ℝ (Fin 4) × EuclideanSpace ℝ (Fin 4)) :
     (normalModelFrame e u₀ p).2 =
-      (2 * ((p.1 2 : ℂ) + p.1 3 * I)) • u₀ + (2 * ((p.2 2 : ℂ) + p.2 3 * I)) • pairedSpinor e u₀ :=
-  (rfl)
+      (2 * ((p.1 2 : ℂ) + p.1 3 * I)) • u₀ +
+        (2 * ((p.2 2 : ℂ) + p.2 3 * I)) • pairedSpinor e u₀ := by
+  simp only [normalModelFrame, LinearMap.coe_mk, AddHom.coe_mk, familyNormalModelSpinor_apply,
+    Vortex.sectionValue_apply]
 
 /-- The frame coordinates of a value of a variation. -/
 @[simp]
@@ -256,14 +257,7 @@ theorem sum_sq_add_norm_sq_div_four_normalModelFrame (hu₀₁ : ‖u₀‖ = 1)
   rw [normalModelFrame_apply_snd, sq, norm_add_sq_eq_norm_sq_add_norm_sq_of_inner_eq_zero _ _
     (by rw [inner_smul_left, inner_smul_right, h01, mul_zero, mul_zero]), norm_smul, norm_smul,
     hu₀₁, h1, EuclideanSpace.norm_sq_eq, EuclideanSpace.norm_sq_eq]
-  simp only [normalModelFrame_apply_fst_apply, e.inner_eq_ite, Fin.sum_univ_four, norm_mul,
-    Complex.norm_ofNat, mul_one]
-  simp only [← sq]
-  simp only [Fin.isValue, ↓reduceIte, mul_one, one_ne_zero, mul_zero, sub_zero, Fin.reduceEq,
-    add_zero, zero_ne_one, zero_sub, even_two, Even.neg_pow, sub_self, zero_add, Real.norm_eq_abs,
-    sq_abs]
-  rw [mul_pow, mul_pow, Complex.sq_norm, Complex.sq_norm, Complex.normSq_add_mul_I,
-    Complex.normSq_add_mul_I]
+  simp [e.inner_eq_ite, Fin.sum_univ_four, ← sq, mul_pow, Complex.sq_norm, Complex.normSq_apply]
   ring
 
 /-- **The frame intertwiner of the normal model**: when `W⁺` has rank two, the frame map is a linear
@@ -319,6 +313,14 @@ def normalModelFrameFamily (u₀ : positiveHalfSpinors o ρ) (b' : V → V [⋀^
   normalModelFrameCoord e u₀
     (b' ((baseNormalCoordHomeomorph e).symm p), ζ ((baseNormalCoordHomeomorph e).symm p))
 
+/-- The family of a variation at `p`: the frame coordinates of the value of the variation at the
+point of `V` with frame coordinates `p` (`baseNormalCoordHomeomorph_symm_apply`). -/
+theorem normalModelFrameFamily_apply (u₀ : positiveHalfSpinors o ρ)
+    (b' : V → V [⋀^Fin 1]→L[ℝ] ℝ) (ζ : V → positiveHalfSpinors o ρ) (p : ℂ × ℂ) :
+    normalModelFrameFamily e u₀ b' ζ p = normalModelFrameCoord e u₀
+      (b' ((baseNormalCoordHomeomorph e).symm p), ζ ((baseNormalCoordHomeomorph e).symm p)) :=
+  (rfl)
+
 /-- The family of a variation at the frame coordinates of `y` is the frame coordinates of the value
 of the variation at `y`. -/
 @[simp]
@@ -326,7 +328,8 @@ theorem normalModelFrameFamily_baseCoord_normalCoord (u₀ : positiveHalfSpinors
     (b' : V → V [⋀^Fin 1]→L[ℝ] ℝ) (ζ : V → positiveHalfSpinors o ρ) (y : V) :
     normalModelFrameFamily e u₀ b' ζ (baseCoord e y, normalCoord e y) =
       normalModelFrameCoord e u₀ (b' y, ζ y) := by
-  rw [normalModelFrameFamily, ← baseNormalCoordHomeomorph_apply, Homeomorph.symm_apply_apply]
+  rw [normalModelFrameFamily_apply, ← baseNormalCoordHomeomorph_apply,
+    Homeomorph.symm_apply_apply]
 
 /-- The family of a variation is differentiable at the frame coordinates of a point where the
 variation is differentiable. -/
@@ -487,11 +490,7 @@ theorem sq_add_norm_sq_div_two_add_norm_sq_div_four_flatDeformation_familyNormal
   set P := Vortex.gaugeFixedAdjoint x (fun z ↦ Η (baseCoord e y, z)) (normalCoord e y) +
     pairedBaseCoupling (fderiv ℝ (fun w ↦ Ξ (w, normalCoord e y)) (baseCoord e y))
   clear_value N P
-  simp only [Fin.sum_univ_four, norm_mul, Complex.norm_ofNat, mul_one, ← sq]
-  simp only [Fin.isValue, even_two, Even.neg_pow, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true,
-    mul_div_cancel_left₀, Real.norm_eq_abs, sq_abs]
-  rw [mul_pow, mul_pow, Complex.sq_norm, Complex.sq_norm, Complex.normSq_add_mul_I,
-    Complex.normSq_add_mul_I]
+  simp [Fin.sum_univ_four, ← sq, mul_pow, Complex.sq_norm, Complex.normSq_apply]
   ring
 
 end Realization
