@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Dynamics.Billiard.ConvexTable.Smooth
-public import TauCeti.Dynamics.Billiard.Measure
+public import TauCeti.Dynamics.Billiard.ConvexTable.BilliardMap
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.InverseDeriv
+import TauCeti.Dynamics.Billiard.ConvexTable.Smooth
+import TauCeti.Dynamics.Billiard.Measure
 import TauCeti.LinearAlgebra.Determinant.Prod
+import TauCeti.Topology.Algebra.Module.Determinant
 
 /-!
 # The Jacobian of the billiard ball map of a convex table
@@ -19,10 +21,10 @@ with Jacobian determinant
 
 `det DF(s, δ) = sin δ / sin δ₁`
 
-(`TauCeti.ConvexTable.exists_hasFDerivAt_billiardLift_det`). The lift is the next-collision map
+(`TauCeti.ConvexTable.det_fderiv_billiardLift`). The lift is the next-collision map
 `B` of the underlying strictly convex billiard table read through `Ψ(s, δ) = (s, cos δ)` and
 `(t, w) ↦ (t, arccos w)` (`TauCeti.ConvexTable.billiardLift_eq_nextCollision`); `B` has Jacobian
-determinant `1` (`TauCeti.StrictConvexBilliardTable.exists_hasFDerivAt_nextCollision_det_eq_one`),
+determinant `1` (`TauCeti.StrictConvexBilliardTable.det_fderiv_nextCollision_of_contDiff`),
 `det DΨ(s, δ) = -sin δ` and the inverse change of coordinates contributes `-1 / sin δ₁`.
 
 So `F` multiplies `dδ ds` by `sin δ / sin δ₁` and preserves `sin δ dδ ds`.
@@ -47,12 +49,12 @@ attribute [local instance] Complex.finrank_real_complex_fact
 
 variable {k : ℕ∞} {ℓ : ℝ} [Fact (0 < ℓ)] (T : ConvexTable k ℓ)
 
-/-- **The Jacobian of the billiard lift.** For a table of class `C²`, the billiard lift is
-differentiable at every state `(s, δ)` of the open strip, with Jacobian determinant
-`det DF(s, δ) = sin δ / sin δ₁`, where `δ₁ = F₂(s, δ)`. -/
-theorem exists_hasFDerivAt_billiardLift_det (hk : 2 ≤ k) {s δ : ℝ} (hδ : δ ∈ Ioo 0 Real.pi) :
-    ∃ L : ℝ × ℝ →L[ℝ] ℝ × ℝ, HasFDerivAt T.billiardLift L (s, δ) ∧
-      L.det = Real.sin δ / Real.sin (T.billiardLift (s, δ)).2 := by
+/-- **The Jacobian of the billiard lift.** For a table of class `C²`, the billiard lift has
+Jacobian determinant `det DF(s, δ) = sin δ / sin δ₁` at every state `(s, δ)` of the open strip,
+where `δ₁ = F₂(s, δ)`. (The lift is differentiable there by
+`TauCeti.ConvexTable.contDiffOn_billiardLift`.) -/
+theorem det_fderiv_billiardLift (hk : 2 ≤ k) {s δ : ℝ} (hδ : δ ∈ Ioo 0 Real.pi) :
+    (fderiv ℝ T.billiardLift (s, δ)).det = Real.sin δ / Real.sin (T.billiardLift (s, δ)).2 := by
   set χ := T.toStrictConvexBilliardTable
   have hχ : ContDiff ℝ 2 χ := by
     simpa [χ] using T.contDiff.of_le (WithTop.coe_le_coe.2 hk)
@@ -63,15 +65,16 @@ theorem exists_hasFDerivAt_billiardLift_det (hk : 2 ≤ k) {s δ : ℝ} (hδ : �
   have hw : w = Real.cos δ₁ := (T.cos_billiardLift_snd hδ).symm
   have hw' : w ∈ Ioo (-1) 1 := χ.nextTangential_mem_Ioo hc
   -- The three factors and their derivatives.
-  obtain ⟨LB, hLB, hdetB⟩ :=
-    χ.exists_hasFDerivAt_nextCollision_det_eq_one hχ (x := (s, Real.cos δ)) hc
+  have hLB := ((χ.contDiffAt_nextCollision (n := 1) (x := (s, Real.cos δ))
+    (by simpa [one_add_one_eq_two] using hχ.contDiffAt)
+    (by simpa [one_add_one_eq_two] using hχ.contDiffAt) hc).differentiableAt
+      one_ne_zero).hasFDerivAt
+  have hdetB := χ.det_fderiv_nextCollision_of_contDiff hχ (x := (s, Real.cos δ)) hc
   have hΨ : HasFDerivAt (fun p : ℝ × ℝ => (p.1, Real.cos p.2))
       ((ContinuousLinearMap.fst ℝ ℝ ℝ).prod
-        ((-Real.sin δ) • ContinuousLinearMap.snd ℝ ℝ ℝ)) (s, δ) := by
-    refine hasFDerivAt_fst.prodMk ?_
-    have h := (Real.hasDerivAt_cos δ).comp_hasFDerivAt (s, δ)
-      (hasFDerivAt_snd : HasFDerivAt (Prod.snd : ℝ × ℝ → ℝ) (ContinuousLinearMap.snd ℝ ℝ ℝ) (s, δ))
-    exact h
+        ((-Real.sin δ) • ContinuousLinearMap.snd ℝ ℝ ℝ)) (s, δ) :=
+    hasFDerivAt_fst.prodMk
+      ((Real.hasDerivAt_cos δ).comp_hasFDerivAt (s, δ) (hasFDerivAt_snd (𝕜 := ℝ) (p := (s, δ))) :)
   set a := -(1 / √(1 - w ^ 2))
   have hΦ : HasFDerivAt (fun q : ℝ × ℝ => (q.1, Real.arccos q.2))
       ((ContinuousLinearMap.fst ℝ ℝ ℝ).prod (a • ContinuousLinearMap.snd ℝ ℝ ℝ))
@@ -82,15 +85,9 @@ theorem exists_hasFDerivAt_billiardLift_det (hk : 2 ≤ k) {s δ : ℝ} (hδ : �
     have harc : HasDerivAt Real.arccos a (χ.nextCollision (s, Real.cos δ)).2 := by
       rw [hpt]
       exact Real.hasDerivAt_arccos hw'.1.ne' hw'.2.ne
-    exact harc.comp_hasFDerivAt (χ.nextCollision (s, Real.cos δ))
-      (hasFDerivAt_snd : HasFDerivAt (Prod.snd : ℝ × ℝ → ℝ)
-        (ContinuousLinearMap.snd ℝ ℝ ℝ) (χ.nextCollision (s, Real.cos δ)))
+    exact harc.comp_hasFDerivAt _ hasFDerivAt_snd
   have hcomp := hΦ.comp (s, δ) (hLB.comp (s, δ) hΨ)
-  refine ⟨_, hcomp.congr_of_eventuallyEq ?_, ?_⟩
-  · filter_upwards [(isOpen_univ.prod isOpen_Ioo).mem_nhds (⟨mem_univ s, hδ⟩ :
-      (s, δ) ∈ (univ : Set ℝ) ×ˢ Ioo 0 Real.pi)] with p hp
-    rw [T.billiardLift_eq_nextCollision hp.2]
-    simp [StrictConvexBilliardTable.nextCollision_apply, χ]
+  rw [(hcomp.congr_of_eventuallyEq ?_).fderiv]
   · have hsin : √(1 - w ^ 2) = Real.sin δ₁ := by
       rw [hw, ← Real.sin_arccos, Real.arccos_cos hδ₁.1.le hδ₁.2.le]
     have hs₁ := Real.sin_pos_of_pos_of_lt_pi hδ₁.1 hδ₁.2
@@ -99,12 +96,14 @@ theorem exists_hasFDerivAt_billiardLift_det (hk : 2 ≤ k) {s δ : ℝ} (hδ : �
       intro c
       rw [ContinuousLinearMap.det, LinearMap.det_finTwoProd]
       simp
-    have hmul : ∀ f g : ℝ × ℝ →L[ℝ] ℝ × ℝ, (f.comp g).det = f.det * g.det := fun f g =>
-      LinearMap.det_comp (f : ℝ × ℝ →ₗ[ℝ] ℝ × ℝ) (g : ℝ × ℝ →ₗ[ℝ] ℝ × ℝ)
-    rw [hmul, hmul, hdet, hdet, hdetB]
+    rw [ContinuousLinearMap.det_comp, ContinuousLinearMap.det_comp, hdet, hdet, hdetB]
     simp only [a]
     rw [hsin]
     field_simp
+  · filter_upwards [(isOpen_univ.prod isOpen_Ioo).mem_nhds (⟨mem_univ s, hδ⟩ :
+      (s, δ) ∈ (univ : Set ℝ) ×ˢ Ioo 0 Real.pi)] with p hp
+    rw [T.billiardLift_eq_nextCollision hp.2]
+    simp [StrictConvexBilliardTable.nextCollision_apply, χ]
 
 end ConvexTable
 

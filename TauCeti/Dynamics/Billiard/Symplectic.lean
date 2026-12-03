@@ -200,7 +200,8 @@ theorem wedge_compContinuousLinearMap_fderiv_nextCollision (hs : ContDiffAt ℝ 
   simpa using congr(-$hd v)
 
 /-- **The billiard map is area preserving**: the Jacobian determinant of `B` is one at every state
-of the strip at which `χ` is `C³` at `s` and at `t`. -/
+of the strip at which `χ` is `C³` at `s` and at `t`. For `χ` of class `C²` everywhere, see
+`TauCeti.StrictConvexBilliardTable.det_fderiv_nextCollision_of_contDiff`. -/
 theorem det_fderiv_nextCollision (hs : ContDiffAt ℝ 3 χ x.1)
     (ht : ContDiffAt ℝ 3 χ (χ.nextParam x.1 x.2)) (hx : x.2 ∈ Ioo (-1) 1) :
     (fderiv ℝ χ.nextCollision x).det = 1 := by

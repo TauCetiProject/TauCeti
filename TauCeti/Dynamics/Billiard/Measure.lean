@@ -9,14 +9,15 @@ public import Mathlib.Dynamics.Ergodic.Conservative
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 public import TauCeti.Dynamics.Billiard.GeneratingFunction
 public import TauCeti.Dynamics.Billiard.Inverse
-public import TauCeti.Dynamics.Billiard.Smooth
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.MeasureTheory.Function.Jacobian
 import Mathlib.MeasureTheory.Function.SpecialFunctions.Inner
+import TauCeti.Dynamics.Billiard.Smooth
 import TauCeti.LinearAlgebra.Determinant.Prod
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Periodic
 import TauCeti.MeasureTheory.Measure.Subtype
+import TauCeti.Topology.Algebra.Module.Determinant
 
 /-!
 # The billiard map preserves area, and Poincaré recurrence for billiards
@@ -63,8 +64,8 @@ returns infinitely often to each of its neighbourhoods
   map preserves Lebesgue measure on the strip.
 * `TauCeti.StrictConvexBilliardTable.measurePreserving_billiardMap`: the billiard map preserves
   the finite product measure on `AddCircle L × (-1, 1)`.
-* `TauCeti.StrictConvexBilliardTable.exists_hasFDerivAt_nextCollision_det_eq_one`: for `χ` of
-  class `C²`, the next-collision map has Jacobian determinant `1` at every state of the strip.
+* `TauCeti.StrictConvexBilliardTable.det_fderiv_nextCollision_of_contDiff`: for `χ` of class
+  `C²`, the next-collision map has Jacobian determinant `1` at every state of the strip.
 * `TauCeti.StrictConvexBilliardTable.exists_mem_iterate_billiardMap_mem`,
   `TauCeti.StrictConvexBilliardTable.ae_frequently_iterate_billiardMap_mem`: Poincaré recurrence.
 
@@ -213,20 +214,12 @@ private theorem volume_image_chordStart (hχ : Differentiable ℝ (deriv χ)) {K
       (fun p hp ↦ (hL₂ p (hKw hp)).hasFDerivWithinAt) (χ.injOn_chordEnd.mono hKw)]
   exact setLIntegral_congr_fun hK fun p hp ↦ by rw [hdet₁ p (hKw hp), hdet₂ p (hKw hp)]
 
-/-- The twist `∂_t ∂_s S` is negative, hence nonzero, on the window. -/
-private theorem twist_ne_zero {p : ℝ × ℝ} (hp : p ∈ χ.window) : χ.twist p ≠ 0 := by
-  have h := χ.apply_ne_of_mem_Ioo hp
-  refine (mul_neg_of_pos_of_neg (inv_pos.2 (norm_pos_iff.2 (sub_ne_zero.2 h)))
-    (mul_neg_of_pos_of_neg (χ.areaForm_deriv_chordDir_pos h)
-      (χ.areaForm_deriv_chordDir_neg h))).ne
-
 /-- **The next-collision map has Jacobian determinant `1`.** If `χ` is of class `C²`, the
-next-collision map `B(s, v) = (t, w)` is differentiable at every state of the open strip, and
-its derivative has determinant `1`: `B` carries the initial state of a chord to its final state,
-and both state maps have the same Jacobian determinant `∂_t ∂_s S ≠ 0`. -/
-theorem exists_hasFDerivAt_nextCollision_det_eq_one (hχ : ContDiff ℝ 2 χ) {x : ℝ × ℝ}
-    (hx : x.2 ∈ Ioo (-1) 1) :
-    ∃ L : ℝ × ℝ →L[ℝ] ℝ × ℝ, HasFDerivAt χ.nextCollision L x ∧ L.det = 1 := by
+derivative of the next-collision map `B(s, v) = (t, w)` has determinant `1` at every state of the
+open strip. Compare `TauCeti.StrictConvexBilliardTable.det_fderiv_nextCollision`, which asks for
+`χ` to be `C³` only near `s` and `t`. -/
+theorem det_fderiv_nextCollision_of_contDiff (hχ : ContDiff ℝ 2 χ) {x : ℝ × ℝ}
+    (hx : x.2 ∈ Ioo (-1) 1) : (fderiv ℝ χ.nextCollision x).det = 1 := by
   have hd : Differentiable ℝ (deriv χ) :=
     (contDiff_succ_iff_deriv.1 (by simpa [one_add_one_eq_two] using hχ)).2.2.differentiable
       one_ne_zero
@@ -238,8 +231,8 @@ theorem exists_hasFDerivAt_nextCollision_det_eq_one (hχ : ContDiff ℝ 2 χ) {x
       (by simpa [one_add_one_eq_two] using hχ.contDiffAt) hx).differentiableAt one_ne_zero
   obtain ⟨L₁, hL₁, hdet₁⟩ := χ.exists_hasFDerivAt_chordStart hd hp
   obtain ⟨L₂, hL₂, hdet₂⟩ := χ.exists_hasFDerivAt_chordEnd hd hp
-  refine ⟨fderiv ℝ χ.nextCollision x, hB.hasFDerivAt, ?_⟩
-  -- Near `p`, `B ∘ chordStart = chordEnd`, so `DB ∘ D chordStart = D chordEnd`.
+  -- Near `p`, `B ∘ chordStart = chordEnd`, so `DB ∘ D chordStart = D chordEnd`; both state maps
+  -- have Jacobian determinant the twist `∂_t ∂_s S`, which is negative.
   have hcomp : HasFDerivAt χ.chordEnd ((fderiv ℝ χ.nextCollision x).comp L₁) p := by
     have hB' : HasFDerivAt χ.nextCollision (fderiv ℝ χ.nextCollision x) (χ.chordStart p) := by
       rw [hpx]
@@ -248,11 +241,12 @@ theorem exists_hasFDerivAt_nextCollision_det_eq_one (hχ : ContDiff ℝ 2 χ) {x
     filter_upwards [χ.isOpen_window.mem_nhds hp] with q hq
     exact (χ.nextCollision_chordStart hq).symm
   have hdet : (fderiv ℝ χ.nextCollision x).det * L₁.det = L₂.det := by
-    rw [← hcomp.unique hL₂]
-    exact (LinearMap.det_comp (fderiv ℝ χ.nextCollision x : ℝ × ℝ →ₗ[ℝ] ℝ × ℝ)
-      (L₁ : ℝ × ℝ →ₗ[ℝ] ℝ × ℝ)).symm
+    rw [← hcomp.unique hL₂, ContinuousLinearMap.det_comp]
+  have htwist : χ.twist p < 0 := by
+    have h := χ.deriv_deriv_generatingFunction_left_neg (χ.apply_ne_of_mem_Ioo hp)
+    rwa [(χ.hasDerivAt_deriv_generatingFunction_left (χ.apply_ne_of_mem_Ioo hp)).deriv] at h
   rw [hdet₁, hdet₂] at hdet
-  exact (mul_eq_right₀ (χ.twist_ne_zero hp)).1 hdet
+  exact (mul_eq_right₀ htwist.ne).1 hdet
 
 /-! ### The next-collision map preserves area -/
 
