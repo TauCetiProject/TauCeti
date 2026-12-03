@@ -30,7 +30,8 @@ The chain need not be reversible or irreducible. When `π` is a point mass, both
 junk value `0`.
 
 The upper bound tests the Rayleigh quotient on the indicator of a set `A`: for an invariant `π`,
-its Dirichlet form is the edge mass `Q(A, Aᶜ)` and its variance is `π(A) (1 - π(A))`.
+its Dirichlet form is the edge mass `Q(A, Aᶜ)`
+(`Kernel.Invariant.dirichletForm_indicator_one`) and its variance is `π(A) (1 - π(A))`.
 
 For the lower bound, let `m` be a median of `f` under `π` and split `f - m` into its positive and
 negative parts, each supported on a set of mass at most `1/2`; splitting does not increase the
@@ -47,8 +48,6 @@ The lower bound on the mixing time `t_mix(1/4) ≥ 1/(4 Φ⋆)` is
 
 ## Main declarations
 
-* `ProbabilityTheory.Kernel.Invariant.dirichletForm_indicator_one`: for an invariant `π`, the
-  Dirichlet form of the indicator of `A` is `Q(A, Aᶜ)`.
 * `ProbabilityTheory.Kernel.Invariant.bottleneckRatio_sq_mul_variance_le`: the Poincaré-type
   inequality `Φ⋆² Var_π f ≤ 2 E(f)`.
 * `ProbabilityTheory.Kernel.Invariant.bottleneckRatio_sq_div_two_le_spectralGap` and
@@ -74,31 +73,24 @@ variable {κ : Kernel S S} {π : Measure S}
 
 variable [Fintype S]
 
-section Indicator
+section Sums
 
-/-- The Dirichlet form of the indicator of `A` is the average `(Q(A, Aᶜ) + Q(Aᶜ, A)) / 2` of the
-edge masses of the transitions across the boundary of `A`, where `Q = π ⊗ₘ κ`. -/
-theorem dirichletForm_indicator_one [IsFiniteKernel κ] [IsFiniteMeasure π] (A : Set S) :
-    κ.dirichletForm π (A.indicator 1) =
-      ((π ⊗ₘ κ).real (A ×ˢ Aᶜ) + (π ⊗ₘ κ).real (Aᶜ ×ˢ A)) / 2 := by
-  rw [dirichletForm_def, Measure.measureReal_compProd_prod, Measure.measureReal_compProd_prod,
-    ← Finset.sum_add_distrib]
-  congr 1
-  refine Finset.sum_congr rfl fun x _ => ?_
-  rw [← Finset.sum_add_distrib]
-  refine Finset.sum_congr rfl fun y _ => ?_
-  by_cases hx : x ∈ A <;> by_cases hy : y ∈ A <;> simp [hx, hy]
+/-- Weighting each transition by `π {x} κ x {y}`, a function of the starting state sums to its
+`π`-weighted total. -/
+private theorem sum_sum_measureReal_mul_measureReal_mul_left [IsMarkovKernel κ] (g : S → ℝ) :
+    ∑ x, ∑ y, π.real {x} * (κ x).real {y} * g x = ∑ x, π.real {x} * g x := by
+  simp_rw [mul_right_comm _ _ (g _)]
+  exact sum_sum_mul_measureReal_left κ _
 
-/-- For an invariant finite measure `π` of a Markov kernel, the Dirichlet form of the indicator of
-`A` is the edge mass `Q(A, Aᶜ)` of the transitions out of `A`. -/
-theorem Invariant.dirichletForm_indicator_one [IsMarkovKernel κ] [IsFiniteMeasure π]
-    (hπ : κ.Invariant π) (A : Set S) :
-    κ.dirichletForm π (A.indicator 1) = (π ⊗ₘ κ).real (A ×ˢ Aᶜ) := by
-  rw [Kernel.dirichletForm_indicator_one, measureReal_def, measureReal_def,
-    ← hπ.compProd_prod_compl_comm A.toFinite.measurableSet]
-  ring
+/-- For an invariant `π`, weighting each transition by `π {x} κ x {y}`, a function of the target
+state sums to its `π`-weighted total. -/
+private theorem Invariant.sum_sum_measureReal_mul_measureReal_mul_right [IsFiniteMeasure π]
+    (hπ : κ.Invariant π) (g : S → ℝ) :
+    ∑ x, ∑ y, π.real {x} * (κ x).real {y} * g y = ∑ y, π.real {y} * g y := by
+  simp_rw [mul_comm _ (g _), ← mul_assoc]
+  exact hπ.sum_sum_mul_measureReal_right g
 
-end Indicator
+end Sums
 
 section Cheeger
 
