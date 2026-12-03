@@ -115,7 +115,7 @@ theorem incidenceLocus_bot : incidenceLocus f ⊥ J = ⊥ :=
   incidenceLocus_eq_bot_of_le f ⊥ J bot_le
 
 /-- Finite locally free families have a represented incidence locus. -/
-theorem incidenceLocus_isWeilRestriction [IsFinite (J.subschemeι ≫ f)] [Flat (J.subschemeι ≫ f)]
+theorem isWeilRestriction_incidenceLocus [IsFinite (J.subschemeι ≫ f)] [Flat (J.subschemeι ≫ f)]
     [LocallyOfFinitePresentation (J.subschemeι ≫ f)] :
     (incidenceLocus f I J).IsWeilRestriction (J.subschemeι ≫ f) (I.comap J.subschemeι) :=
   isWeilRestriction_weilRestriction _ (J.subschemeι ≫ f).projective_app _
@@ -129,10 +129,9 @@ theorem incidenceLocus_le_ker_iff_of_isPullback {X' S' : Scheme.{u}} {g : X' ⟶
     {t : S' ⟶ S} (H : IsPullback g f' f t)
     (hJ : (incidenceLocus f I J).IsWeilRestriction
       (J.subschemeι ≫ f) (I.comap J.subschemeι)) :
-    incidenceLocus f I J ≤ t.ker ↔ I.comap g ≤ J.comap g := by
-  rw [hJ.le_ker_iff_of_isPullback (J.isPullback_subschemeMap_comap f H).flip,
-    ← le_map_iff_comap_le, map_ker, subschemeMap_subschemeι, ← map_ker,
-    le_map_iff_comap_le, ker_subschemeι]
+    incidenceLocus f I J ≤ t.ker ↔ I.comap g ≤ J.comap g :=
+  (hJ.comap_le_ker_iff_of_isPullback (J.isPullback_subschemeMap_comap f H).flip
+    (subschemeMap_subschemeι _ _ _ _).symm).trans (by rw [ker_subschemeι])
 
 /-- The factorization test for the incidence locus in the canonical pullback. -/
 theorem incidenceLocus_le_ker_iff {T : Scheme.{u}} (t : T ⟶ S)
@@ -158,15 +157,38 @@ theorem comap_le_comap_pullback_snd_subschemeι_incidenceLocus
   (incidenceLocus_le_ker_iff f I J _ hJ).1 (ker_subschemeι _).ge
 
 variable {f} in
+/-- The inverse image of a represented incidence locus represents the pulled-back family. -/
+theorem isWeilRestriction_comap_incidenceLocus {X' S' : Scheme.{u}}
+    {g : X' ⟶ X} {f' : X' ⟶ S'} {t : S' ⟶ S}
+    (H : IsPullback g f' f t)
+    (hJ : (incidenceLocus f I J).IsWeilRestriction
+      (J.subschemeι ≫ f) (I.comap J.subschemeι)) :
+    ((incidenceLocus f I J).comap t).IsWeilRestriction ((J.comap g).subschemeι ≫ f')
+      ((I.comap g).comap (J.comap g).subschemeι) := by
+  have hb := hJ.comap_of_isPullback (J.isPullback_subschemeMap_comap f H).flip
+  rwa [← comap_comp, subschemeMap_subschemeι, comap_comp] at hb
+
+variable {f} in
 /-- A represented incidence locus commutes with every base change. -/
 theorem comap_incidenceLocus {X' S' : Scheme.{u}} {g : X' ⟶ X} {f' : X' ⟶ S'} {t : S' ⟶ S}
     (H : IsPullback g f' f t)
     (hJ : (incidenceLocus f I J).IsWeilRestriction
       (J.subschemeι ≫ f) (I.comap J.subschemeι)) :
-    (incidenceLocus f I J).comap t = incidenceLocus f' (I.comap g) (J.comap g) := by
-  have hb := hJ.comap_of_isPullback (J.isPullback_subschemeMap_comap f H)
-  rw [← comap_comp, subschemeMap_subschemeι, comap_comp] at hb
-  exact hb.weilRestriction_eq.symm
+    (incidenceLocus f I J).comap t = incidenceLocus f' (I.comap g) (J.comap g) :=
+  (isWeilRestriction_comap_incidenceLocus I J H hJ).weilRestriction_eq.symm
+
+variable {f} in
+/-- The incidence locus of the pulled-back family represents incidence after any base change. -/
+theorem isWeilRestriction_incidenceLocus_of_isPullback {X' S' : Scheme.{u}}
+    {g : X' ⟶ X} {f' : X' ⟶ S'} {t : S' ⟶ S}
+    (H : IsPullback g f' f t)
+    (hJ : (incidenceLocus f I J).IsWeilRestriction
+      (J.subschemeι ≫ f) (I.comap J.subschemeι)) :
+    (incidenceLocus f' (I.comap g) (J.comap g)).IsWeilRestriction
+      ((J.comap g).subschemeι ≫ f') ((I.comap g).comap (J.comap g).subschemeι) := by
+  rw [← comap_incidenceLocus I J H hJ]
+  exact isWeilRestriction_comap_incidenceLocus I J H hJ
+
 
 end IsWeilRestriction
 
@@ -179,35 +201,36 @@ theorem incidenceLocus_le_ker_iff_of_isPullback {X' S' : Scheme.{u}} {g : X' ⟶
     {t : S' ⟶ S} (H : IsPullback g f' f t) :
     incidenceLocus f I J ≤ t.ker ↔ I.comap g ≤ J.comap g :=
   IsWeilRestriction.incidenceLocus_le_ker_iff_of_isPullback I J H
-    (incidenceLocus_isWeilRestriction f I J)
+    (isWeilRestriction_incidenceLocus f I J)
 
 /-- Test inclusion in the canonical pullback for finite locally free closed subschemes. -/
 theorem incidenceLocus_le_ker_iff {T : Scheme.{u}} (t : T ⟶ S) :
     incidenceLocus f I J ≤ t.ker ↔ I.comap (pullback.snd t f) ≤ J.comap (pullback.snd t f) :=
   IsWeilRestriction.incidenceLocus_le_ker_iff f I J t
-    (incidenceLocus_isWeilRestriction f I J)
+    (isWeilRestriction_incidenceLocus f I J)
 
 /-- Test inclusion over the base for finite locally free closed subschemes. -/
 @[simp]
 theorem incidenceLocus_eq_bot_iff :
     incidenceLocus f I J = ⊥ ↔ I ≤ J :=
   IsWeilRestriction.incidenceLocus_eq_bot_iff f I J
-    (incidenceLocus_isWeilRestriction f I J)
+    (isWeilRestriction_incidenceLocus f I J)
 
 /-- Apply inclusion to the universal family for finite locally free closed subschemes. -/
 theorem comap_le_comap_pullback_snd_subschemeι_incidenceLocus :
     I.comap (pullback.snd (incidenceLocus f I J).subschemeι f) ≤
       J.comap (pullback.snd (incidenceLocus f I J).subschemeι f) :=
   IsWeilRestriction.comap_le_comap_pullback_snd_subschemeι_incidenceLocus f I J
-    (incidenceLocus_isWeilRestriction f I J)
+    (isWeilRestriction_incidenceLocus f I J)
 
 variable {f} in
-/-- Base-change inclusion for finite locally free closed subschemes. -/
+/-- For finite locally free `V(J)`, the inverse image of the incidence locus is the incidence
+locus of the pulled-back subschemes. -/
 theorem comap_incidenceLocus {X' S' : Scheme.{u}} {g : X' ⟶ X} {f' : X' ⟶ S'} {t : S' ⟶ S}
     (H : IsPullback g f' f t) :
     (incidenceLocus f I J).comap t = incidenceLocus f' (I.comap g) (J.comap g) :=
   IsWeilRestriction.comap_incidenceLocus I J H
-    (incidenceLocus_isWeilRestriction f I J)
+    (isWeilRestriction_incidenceLocus f I J)
 
 end Incidence
 
@@ -305,27 +328,27 @@ theorem equalityLocus_le_ker_iff_of_isPullback {X' S' : Scheme.{u}} {g : X' ⟶ 
     {t : S' ⟶ S} (H : IsPullback g f' f t) :
     equalityLocus f I J ≤ t.ker ↔ I.comap g = J.comap g :=
   IsWeilRestriction.equalityLocus_le_ker_iff_of_isPullback I J H
-    (incidenceLocus_isWeilRestriction f I J) (incidenceLocus_isWeilRestriction f J I)
+    (isWeilRestriction_incidenceLocus f I J) (isWeilRestriction_incidenceLocus f J I)
 
 /-- Test equality in the canonical pullback for finite locally free closed subschemes. -/
 theorem equalityLocus_le_ker_iff {T : Scheme.{u}} (t : T ⟶ S) :
     equalityLocus f I J ≤ t.ker ↔ I.comap (pullback.snd t f) = J.comap (pullback.snd t f) :=
   IsWeilRestriction.equalityLocus_le_ker_iff f I J t
-    (incidenceLocus_isWeilRestriction f I J) (incidenceLocus_isWeilRestriction f J I)
+    (isWeilRestriction_incidenceLocus f I J) (isWeilRestriction_incidenceLocus f J I)
 
 /-- Test equality over the base for finite locally free closed subschemes. -/
 @[simp]
 theorem equalityLocus_eq_bot_iff :
     equalityLocus f I J = ⊥ ↔ I = J :=
   IsWeilRestriction.equalityLocus_eq_bot_iff f I J
-    (incidenceLocus_isWeilRestriction f I J) (incidenceLocus_isWeilRestriction f J I)
+    (isWeilRestriction_incidenceLocus f I J) (isWeilRestriction_incidenceLocus f J I)
 
 /-- Apply equality to the universal family for finite locally free closed subschemes. -/
 theorem comap_eq_comap_pullback_snd_subschemeι_equalityLocus :
     I.comap (pullback.snd (equalityLocus f I J).subschemeι f) =
       J.comap (pullback.snd (equalityLocus f I J).subschemeι f) :=
   IsWeilRestriction.comap_eq_comap_pullback_snd_subschemeι_equalityLocus f I J
-    (incidenceLocus_isWeilRestriction f I J) (incidenceLocus_isWeilRestriction f J I)
+    (isWeilRestriction_incidenceLocus f I J) (isWeilRestriction_incidenceLocus f J I)
 
 variable {f} in
 /-- Base-change equality for finite locally free closed subschemes. -/
@@ -333,7 +356,7 @@ theorem comap_equalityLocus {X' S' : Scheme.{u}} {g : X' ⟶ X} {f' : X' ⟶ S'}
     (H : IsPullback g f' f t) :
     (equalityLocus f I J).comap t = equalityLocus f' (I.comap g) (J.comap g) :=
   IsWeilRestriction.comap_equalityLocus I J H
-    (incidenceLocus_isWeilRestriction f I J) (incidenceLocus_isWeilRestriction f J I)
+    (isWeilRestriction_incidenceLocus f I J) (isWeilRestriction_incidenceLocus f J I)
 
 end Equality
 
