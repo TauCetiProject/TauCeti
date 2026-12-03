@@ -9,10 +9,9 @@ public import Mathlib.Analysis.Convex.Function
 public import TauCeti.Analysis.Matrix.Exponential.Log
 public import TauCeti.Analysis.Matrix.StrongSubadditivity
 import TauCeti.Analysis.Matrix.PosDef
-import TauCeti.LinearAlgebra.Matrix.PosDef.Basic
 
 /-!
-# Joint convexity of the relative entropy and Lieb's concavity theorem
+# Lieb's concavity theorem
 
 This file proves **Lieb's concavity theorem** in the exponential form used for matrix
 concentration inequalities: for a Hermitian matrix `H`, the map
@@ -24,11 +23,9 @@ which is the input of the matrix Bernstein and Chernoff inequalities.
 We follow Tropp's derivation from the joint convexity of the relative entropy
 `D(ρ ‖ σ) = Tr (ρ (log ρ - log σ))`.
 
-* **Joint convexity.** The block-diagonal matrices `blockDiagonal ρ` and `blockDiagonal σ` on
-  `m × ι` have relative entropy `∑ᵢ D(ρᵢ ‖ σᵢ)`, and their partial traces over `ι` are `∑ᵢ ρᵢ` and
-  `∑ᵢ σᵢ`. Monotonicity of the relative entropy under the partial trace therefore gives joint
-  subadditivity, `D(∑ᵢ ρᵢ ‖ ∑ᵢ σᵢ) ≤ ∑ᵢ D(ρᵢ ‖ σᵢ)`, and with the homogeneity
-  `D(c • ρ ‖ c • σ) = c D(ρ ‖ σ)` joint convexity, for positive definite arguments.
+* **Joint convexity.** For positive definite arguments the relative entropy is jointly convex,
+  `Matrix.PosDef.relativeEntropy_smul_add_smul_le`, a consequence of its monotonicity under the
+  partial trace.
 * **The variational formula.** For Hermitian `L` and positive semidefinite `Y`, Klein's inequality
   `Tr Y - Tr Z ≤ D(Y ‖ Z)` at `Z = exp L`, whose logarithm is `L`, reads
   `Tr (Y L) + S(Y) + Tr Y ≤ Tr exp L`, with equality at `Y = exp L`; here
@@ -41,11 +38,7 @@ We follow Tropp's derivation from the joint convexity of the relative entropy
 
 ## Main results
 
-* `Matrix.PosDef.relativeEntropy_sum_le`: joint subadditivity
-  `D(∑ᵢ ρᵢ ‖ ∑ᵢ σᵢ) ≤ ∑ᵢ D(ρᵢ ‖ σᵢ)` for positive definite `ρᵢ` and `σᵢ`.
-* `Matrix.PosDef.relativeEntropy_smul_add_smul_le`: joint convexity
-  `D(a ρ₁ + b ρ₂ ‖ a σ₁ + b σ₂) ≤ a D(ρ₁ ‖ σ₁) + b D(ρ₂ ‖ σ₂)` for `a, b ≥ 0` and positive definite
-  arguments.
+* `Matrix.IsHermitian.vonNeumannEntropy_exp`: `S(exp L) = -Tr (exp L * L)` for Hermitian `L`.
 * `Matrix.PosSemidef.re_trace_mul_add_vonNeumannEntropy_add_re_trace_le` and
   `Matrix.IsHermitian.isGreatest_re_trace_exp`: the variational formula
   `Tr exp L = max_{Y ≥ 0} (Tr (Y L) + S(Y) + Tr Y)`.
@@ -70,43 +63,15 @@ open scoped ComplexOrder
 
 namespace Matrix
 
-section JointConvexity
-
-variable {m : Type*} [Fintype m] [DecidableEq m]
-
-/-- **Joint subadditivity of the relative entropy.** For positive definite complex matrices `ρᵢ`
-and `σᵢ`, `D(∑ᵢ ρᵢ ‖ ∑ᵢ σᵢ) ≤ ∑ᵢ D(ρᵢ ‖ σᵢ)`. -/
-theorem PosDef.relativeEntropy_sum_le {ι : Type*} [Fintype ι] {ρ σ : ι → Matrix m m ℂ}
-    (hρ : ∀ i, (ρ i).PosDef) (hσ : ∀ i, (σ i).PosDef) :
-    relativeEntropy (∑ i, ρ i) (∑ i, σ i) ≤ ∑ i, relativeEntropy (ρ i) (σ i) := by
-  classical
-  rw [← relativeEntropy_blockDiagonal (fun i ↦ (hρ i).1) hσ, ← partialTraceRight_blockDiagonal ρ,
-    ← partialTraceRight_blockDiagonal σ]
-  exact (posDef_blockDiagonal_iff.2 hρ).relativeEntropy_partialTraceRight_le
-    (posDef_blockDiagonal_iff.2 hσ)
-
-/-- **Joint convexity of the relative entropy.** For positive definite complex matrices `ρ₁`,
-`ρ₂`, `σ₁`, `σ₂` and `a, b ≥ 0`,
-`D(a • ρ₁ + b • ρ₂ ‖ a • σ₁ + b • σ₂) ≤ a D(ρ₁ ‖ σ₁) + b D(ρ₂ ‖ σ₂)`. -/
-theorem PosDef.relativeEntropy_smul_add_smul_le {ρ₁ ρ₂ σ₁ σ₂ : Matrix m m ℂ} (hρ₁ : ρ₁.PosDef)
-    (hρ₂ : ρ₂.PosDef) (hσ₁ : σ₁.PosDef) (hσ₂ : σ₂.PosDef) {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) :
-    relativeEntropy (a • ρ₁ + b • ρ₂) (a • σ₁ + b • σ₂) ≤
-      a * relativeEntropy ρ₁ σ₁ + b * relativeEntropy ρ₂ σ₂ := by
-  rcases ha.eq_or_lt with rfl | ha <;> rcases hb.eq_or_lt with rfl | hb
-  · simp
-  · simp [hρ₂.1.relativeEntropy_smul_smul hσ₂ hb]
-  · simp [hρ₁.1.relativeEntropy_smul_smul hσ₁ ha]
-  · simpa [Fin.sum_univ_two, hρ₁.1.relativeEntropy_smul_smul hσ₁ ha,
-      hρ₂.1.relativeEntropy_smul_smul hσ₂ hb] using
-      relativeEntropy_sum_le (ρ := ![a • ρ₁, b • ρ₂]) (σ := ![a • σ₁, b • σ₂])
-        (Fin.forall_fin_two.2 ⟨hρ₁.smul ha, hρ₂.smul hb⟩)
-        (Fin.forall_fin_two.2 ⟨hσ₁.smul ha, hσ₂.smul hb⟩)
-
-end JointConvexity
-
 section Variational
 
 variable {𝕜 n : Type*} [RCLike 𝕜] [Fintype n] [DecidableEq n]
+
+/-- The von Neumann entropy of the exponential of a Hermitian `L` is
+`S(exp L) = -Tr (exp L * L)`. -/
+theorem IsHermitian.vonNeumannEntropy_exp {L : Matrix n n 𝕜} (hL : L.IsHermitian) :
+    (NormedSpace.exp L).vonNeumannEntropy = -RCLike.re (NormedSpace.exp L * L).trace := by
+  rw [hL.posDef_exp.1.vonNeumannEntropy_eq_neg_re_trace_mul_cfc_log, hL.cfc_log_exp]
 
 /-- **The variational inequality for the trace exponential.** For a positive semidefinite `Y` and
 a Hermitian `L`, `Tr (Y L) + S(Y) + Tr Y ≤ Tr exp L`, where `S` is the von Neumann entropy. -/
@@ -116,8 +81,7 @@ theorem PosSemidef.re_trace_mul_add_vonNeumannEntropy_add_re_trace_le {Y L : Mat
       RCLike.re (NormedSpace.exp L).trace := by
   have hZ := hL.posDef_exp
   have hK := hY.re_trace_sub_trace_le_relativeEntropy hZ.posSemidef
-  rw [hY.1.relativeEntropy_eq_neg_vonNeumannEntropy_sub (by
-    rw [LinearMap.ker_eq_bot.mpr hZ.mulVec_injective]; exact bot_le), hL.cfc_log_exp,
+  rw [hY.1.relativeEntropy_eq_neg_vonNeumannEntropy_sub (hZ.ker_mulVecLin_le Y), hL.cfc_log_exp,
     EReal.coe_le_coe_iff, map_sub] at hK
   linarith
 
@@ -129,7 +93,7 @@ theorem IsHermitian.isGreatest_re_trace_exp {L : Matrix n n 𝕜} (hL : L.IsHerm
       {Y | Y.PosSemidef}) (RCLike.re (NormedSpace.exp L).trace) := by
   refine ⟨⟨NormedSpace.exp L, hL.posDef_exp.posSemidef, ?_⟩, ?_⟩
   · dsimp only
-    rw [hL.posDef_exp.1.vonNeumannEntropy_eq_neg_re_trace_mul_cfc_log, hL.cfc_log_exp]
+    rw [hL.vonNeumannEntropy_exp]
     ring
   · rintro _ ⟨Y, hY, rfl⟩
     exact hY.re_trace_mul_add_vonNeumannEntropy_add_re_trace_le hL
@@ -149,29 +113,22 @@ theorem IsHermitian.concaveOn_re_trace_exp_add_cfc_log {H : Matrix n n ℂ} (hH 
   have hA : (a • A₁ + b • A₂).PosDef := TauCeti.convex_setOfPred_posDef hA₁ hA₂ ha hb hab
   have hlog (A : Matrix n n ℂ) : (H + cfc Real.log A).IsHermitian :=
     hH.add (cfc_predicate Real.log A).isHermitian
-  have hker {A : Matrix n n ℂ} (hA : A.PosDef) (Y : Matrix n n ℂ) :
-      LinearMap.ker A.mulVecLin ≤ LinearMap.ker Y.mulVecLin := by
-    rw [LinearMap.ker_eq_bot.mpr hA.mulVec_injective]
-    exact bot_le
   -- The maximizers `Zᵢ = exp (H + log Aᵢ)` of the variational formula at `A₁` and `A₂`.
   dsimp only
   set Z₁ := NormedSpace.exp (H + cfc Real.log A₁)
   set Z₂ := NormedSpace.exp (H + cfc Real.log A₂)
   have hZ₁ : Z₁.PosDef := (hlog A₁).posDef_exp
   have hZ₂ : Z₂.PosDef := (hlog A₂).posDef_exp
-  have hS₁ : Z₁.vonNeumannEntropy = -RCLike.re (Z₁ * (H + cfc Real.log A₁)).trace := by
-    rw [hZ₁.1.vonNeumannEntropy_eq_neg_re_trace_mul_cfc_log, (hlog A₁).cfc_log_exp]
-  have hS₂ : Z₂.vonNeumannEntropy = -RCLike.re (Z₂ * (H + cfc Real.log A₂)).trace := by
-    rw [hZ₂.1.vonNeumannEntropy_eq_neg_re_trace_mul_cfc_log, (hlog A₂).cfc_log_exp]
   -- Joint convexity of `D` at `Y = a Z₁ + b Z₂` and `A = a A₁ + b A₂`, where
   -- `D(Zᵢ ‖ Aᵢ) = Tr (Zᵢ H)`.
   have hY : (a • Z₁ + b • Z₂).PosSemidef :=
     (hZ₁.posSemidef.smul ha).add (hZ₂.posSemidef.smul hb)
   have hJ := PosDef.relativeEntropy_smul_add_smul_le hZ₁ hZ₂ hA₁ hA₂ ha hb
-  rw [hY.1.relativeEntropy_eq_neg_vonNeumannEntropy_sub (hker hA _),
-    hZ₁.1.relativeEntropy_eq_neg_vonNeumannEntropy_sub (hker hA₁ _),
-    hZ₂.1.relativeEntropy_eq_neg_vonNeumannEntropy_sub (hker hA₂ _), ← EReal.coe_mul,
-    ← EReal.coe_mul, ← EReal.coe_add, EReal.coe_le_coe_iff, hS₁, hS₂] at hJ
+  rw [hY.1.relativeEntropy_eq_neg_vonNeumannEntropy_sub (hA.ker_mulVecLin_le _),
+    hZ₁.1.relativeEntropy_eq_neg_vonNeumannEntropy_sub (hA₁.ker_mulVecLin_le _),
+    hZ₂.1.relativeEntropy_eq_neg_vonNeumannEntropy_sub (hA₂.ker_mulVecLin_le _), ← EReal.coe_mul,
+    ← EReal.coe_mul, ← EReal.coe_add, EReal.coe_le_coe_iff, (hlog A₁).vonNeumannEntropy_exp,
+    (hlog A₂).vonNeumannEntropy_exp] at hJ
   -- The variational inequality at `L = H + log A`, evaluated at `Y = a Z₁ + b Z₂`.
   have hV := hY.re_trace_mul_add_vonNeumannEntropy_add_re_trace_le (hlog (a • A₁ + b • A₂))
   simp only [mul_add, add_mul, smul_mul_assoc, trace_add, trace_smul, map_add,

@@ -25,15 +25,16 @@ order, is: a symmetric rational matrix is congruent over `ℚ` to a diagonal one
 an invertible matrix and the positivity of diagonal entries both survive the cast.
 
 The file also records the standard way of certifying a rational matrix as positive definite: write
-it as `Bᴴ * B` for an explicit `B`, and check that it is invertible. One general fact about
-`Matrix.PosDef` over any ring is recorded alongside, since Mathlib does not state it: a matrix on
-an empty index type is positive definite, which is what the rank-zero members of the classical
-Cartan families need, and that a block-diagonal matrix is positive definite exactly when its
-blocks are. So is the `1 × 1` criterion: such a matrix over a nontrivial star-ordered
-ring without zero divisors is positive definite exactly when its single entry is positive. So is
-the positive definiteness of `1 + A Aᴴ` over a star-ordered ring with a proper star, such as `ℝ`.
-On at most two indices over a linearly ordered ring with trivial star, a symmetric
-matrix is positive definite if its diagonal entries and order-two principal minors are positive.
+it as `Bᴴ * B` for an explicit `B`, and check that it is invertible. Two general facts about
+`Matrix.PosDef` are recorded alongside, since Mathlib does not state them: over any ring, a matrix
+on an empty index type is positive definite, which is what the rank-zero members of the classical
+Cartan families need; and over an ordered star ring, a block-diagonal matrix is positive definite
+exactly when its blocks are. So is the `1 × 1` criterion: such a matrix over a nontrivial
+star-ordered ring without zero divisors is positive definite exactly when its single entry is
+positive. So is the positive definiteness of `1 + A Aᴴ` over a star-ordered ring with a proper
+star, such as `ℝ`. On at most two indices over a linearly ordered ring with trivial star, a
+symmetric matrix is positive definite if its diagonal entries and order-two principal minors are
+positive.
 
 ## Main results
 
@@ -141,9 +142,7 @@ theorem _root_.Matrix.PosDef.of_isEmpty {R : Type*} [Ring R] [PartialOrder R] [S
   ⟨_root_.Matrix.ext fun i _ ↦ isEmptyElim i,
     fun _ hx ↦ (hx (Finsupp.ext fun i ↦ isEmptyElim i)).elim⟩
 
-/-- **A block-diagonal matrix is positive definite exactly when its blocks are**: its quadratic
-form is the sum of the quadratic forms of the blocks at the corresponding pieces of the vector, and
-each block is a principal submatrix. -/
+/-- **A block-diagonal matrix is positive definite exactly when each of its blocks is.** -/
 theorem _root_.Matrix.posDef_blockDiagonal_iff {R m o : Type*} [Ring R] [PartialOrder R]
     [StarRing R] [IsOrderedAddMonoid R] [Finite m] [Finite o] [DecidableEq o]
     {M : o → _root_.Matrix m m R} :
@@ -155,6 +154,7 @@ theorem _root_.Matrix.posDef_blockDiagonal_iff {R m o : Type*} [Ring R] [Partial
       ext
       simp [_root_.Matrix.blockDiagonal_apply]
     exact hk ▸ h.submatrix fun _ _ h ↦ (Prod.ext_iff.1 h).1
+  -- The quadratic form is the sum of the quadratic forms of the blocks.
   rw [_root_.Matrix.posDef_iff_dotProduct_mulVec]
   refine ⟨_root_.Matrix.isHermitian_blockDiagonal_iff.2 fun k ↦ (hM k).isHermitian,
     fun x hx ↦ ?_⟩
