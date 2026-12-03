@@ -134,21 +134,6 @@ private theorem twistedTranslate_twistedTranslate_mem {S : Submodule ℤ V}
     (hx _ (add_mem hb ha))
   rwa [Subring.smul_def, ← twistedTranslate_twistedTranslate] at h
 
-/-- If `n ≠ 0` and the lattice `L₀` contains every `u` with `n • u ∈ L`, then the dual lattice of
-`L₀` for a datum `D₁` with Riemann form `n • D.riemannForm` lies in the dual lattice of `L` for
-`D`. -/
-private theorem dualSubmodule_le_of_nsmul_mem {n : ℕ} (hn : n ≠ 0) {L₀ : Submodule ℤ V}
-    {D₁ : AppellHumbertData L₀} (hD₁ : D₁.riemannForm = n • D.riemannForm)
-    (hL₀ : ∀ u : V, n • u ∈ L → u ∈ L₀) :
-    D₁.riemannForm.dualSubmodule L₀ ≤ D.riemannForm.dualSubmodule L := by
-  intro u hu l hl
-  have hl' : n • ((n : ℂ)⁻¹ • l) = l := by
-    rw [← Nat.cast_smul_eq_nsmul ℂ, smul_inv_smul₀ (Nat.cast_ne_zero.mpr hn)]
-  have h := hu _ (hL₀ _ (hl'.symm ▸ hl))
-  rw [hD₁, LinearMap.smul_apply] at h
-  rw [← hl', map_nsmul]
-  exact h
-
 /-! ### Comparison with a translation-stable module -/
 
 section Comparison
@@ -172,9 +157,10 @@ theorem IsPositive.exists_smul_mem_and_thetaNorm_eq (hD : D.IsPositive) (hN : v 
     hE ▸ LinearMap.BilinForm.dualSubmodule_anti _ hL
   have htors (a : V) (ha : a ∈ D₀.riemannForm.dualSubmodule L₀) : a ∈ L.torsionPoints :=
     mem_torsionPoints_of_valuation_eq_one hN hNL (hdual ha)
+  have hpos₀ : D₀.IsPositive := by simpa [isPositive_iff, hE] using hD
   -- Schur orthogonality for `D₀` compares `f` and a multiple of `g` in every stable module
-  obtain ⟨γ, hγ, hγM⟩ := (show D₀.IsPositive by simpa [isPositive_iff, hE] using hD)
-    |>.exists_ne_zero_forall_mem_iff_forall_smul_mem (O := v.valuationSubring)
+  obtain ⟨γ, hγ, hγM⟩ :=
+    hpos₀.exists_ne_zero_forall_mem_iff_forall_smul_mem (O := v.valuationSubring)
       ((Valuation.valuationSubring.integers v).isUnit_of_one' (by simpa using hN))
       (fun a ha ↦ hL (hNL a (hdual ha))) (c := 1) (fun _ _ ↦ ⟨1, by simp⟩)
       (f := fun _ : Unit ↦ g) (g := fun _ : Unit ↦ f) (fun _ ↦ hg₀) (fun _ ↦ hf₀) ⟨(), hg0⟩
@@ -275,7 +261,7 @@ theorem thetaBall_pow_le {n : ℕ} (hn : n ≠ 0) :
       _ ≤ thetaNorm L v ((m + 1) • D).form (f ^ (m + 1)) * thetaNorm L v D.form f :=
         mul_le_mul' hx₂ hy.2
       _ = thetaNorm L v ((m + 1 + 1) • D).form (f ^ (m + 1 + 1)) := by
-        rw [form_nsmul, form_nsmul, thetaNorm_nsmul_pow, thetaNorm_nsmul_pow, ← pow_succ]
+        simp only [form_nsmul, thetaNorm_nsmul_pow, ← pow_succ]
 
 variable [FiniteDimensional ℂ V] [DiscreteTopology L] [IsZLattice ℝ L] {L₀ : Submodule ℤ V}
   {D₀ : AppellHumbertData L₀} [DiscreteTopology L₀] [IsZLattice ℝ L₀]
@@ -289,9 +275,7 @@ private theorem thetaNorm_pow_mul_twistedTranslate (h : HasMultiplicativeThetaNo
       thetaNorm L v D.form f ^ (a + 1) := by
   have h₁ := h.thetaNorm_mul (hD.nsmul ha) (hD.add_ofAddChar_riemannChar w)
     (pow_mem_thetaSpace_nsmul hf a) (twistedTranslate_mem_thetaSpace hf w)
-  rw [form_add_ofAddChar] at h₁
-  rw [succ_nsmul D a, form_add, h₁, thetaNorm_twistedTranslate, form_nsmul, thetaNorm_nsmul_pow,
-    pow_succ]
+  simpa [succ_nsmul D a, pow_succ] using h₁
 
 /-- Under good reduction with level `a + 1`, for `f` a theta function of `D` and of a datum `D₀`
 with the same form on a full lattice `L₀ ⊇ (a + 1)⁻¹ L`, the twisted translates of `f ^ (a + 1)` by
@@ -318,10 +302,13 @@ private theorem HasGoodReduction.twistedTranslate_pow_mem_thetaBall_pow {a : ℕ
       (twistedTranslate_mem_thetaSpace hf₀ ((a + 1) • b))
     rwa [twistedTranslate_eq_of_form_eq D₀ hD₀, ← add_assoc, ← succ_nsmul, ← riemannChar_nsmul] at h
   -- the dual lattice of `L₀` for `D₁` lies in the dual lattice of `L` for `D`, as `L₀ ⊇ r⁻¹ L`
-  have hdual : D₁.riemannForm.dualSubmodule L₀ ≤ D.riemannForm.dualSubmodule L :=
-    dualSubmodule_le_of_nsmul_mem a.succ_ne_zero (by
-      simp [D₁, riemannForm_add, riemannForm_ofAddChar, riemannForm_nsmul,
-        riemannForm_eq_of_form_eq D₀ hD₀]) hL₀
+  have hE : D₁.riemannForm = (a + 1) • D.riemannForm := by
+    simp [D₁, riemannForm_add, riemannForm_ofAddChar, riemannForm_nsmul,
+      riemannForm_eq_of_form_eq D₀ hD₀]
+  have hdual : D₁.riemannForm.dualSubmodule L₀ ≤ D.riemannForm.dualSubmodule L := by
+    rw [hE]
+    exact LinearMap.BilinForm.dualSubmodule_le_of_nsmul_mem _ (Nat.cast_ne_zero.mpr a.succ_ne_zero)
+      hL₀
   -- so the translates of `t` by that dual lattice are products of `a + 1` elements of the ball,
   -- and the translate of `f ^ (a + 1)` by `b` lies in the ball of `t`, by multiplicativity
   have ht : t ∈ ((a + 1) • D).thetaSpace := by
@@ -341,9 +328,9 @@ private theorem HasGoodReduction.twistedTranslate_pow_mem_thetaBall_pow {a : ℕ
   · have ha0 : a ≠ 0 := (Nat.succ_lt_succ_iff.mp hG.one_lt_level).ne'
     refine le_of_eq ?_
     rw [thetaNorm_twistedTranslate ((a + 1) • D) _
-        ⟨b, mem_torsionPoints_of_valuation_eq_one hN' hNL' hb⟩, form_nsmul, thetaNorm_nsmul_pow]
-    exact (thetaNorm_pow_mul_twistedTranslate hG.hasMultiplicativeThetaNorm hG.toIsAmpleType ha0
-      hf ⟨_, hbt'⟩).symm
+        ⟨b, mem_torsionPoints_of_valuation_eq_one hN' hNL' hb⟩]
+    simpa using (thetaNorm_pow_mul_twistedTranslate hG.hasMultiplicativeThetaNorm
+      hG.toIsAmpleType ha0 hf ⟨_, hbt'⟩).symm
 
 /-- **Normal generation at the level.** Let `D` have good reduction at `v` with level `r`, and let
 `f` be a theta function of `D` and of a datum `D₀` with the same form on a full lattice
