@@ -32,56 +32,65 @@ def Line.reindex {α ι ι' : Type*} (l : Line α ι) (e : ι ≃ ι') : Line α
 @[simp] theorem Line.reindex_apply {α ι ι' : Type*} (l : Line α ι) (e : ι ≃ ι') (x : α) :
     l.reindex e x = l x ∘ e.symm := (rfl)
 
+/-- A reindexed line is monochromatic exactly when the original line is monochromatic
+for the colouring pulled back along the coordinate equivalence. -/
+@[simp] theorem Line.reindex_isMono {α ι ι' κ : Type*} (l : Line α ι) (e : ι ≃ ι')
+    {C : (ι' → α) → κ} :
+    (l.reindex e).IsMono C ↔ l.IsMono (fun w => C (w ∘ e.symm)) := by
+  simp only [Line.IsMono, Line.reindex_apply]
+
 /-- A dimension `n` is a Hales–Jewett bound if every colouring of words in `Fin n → Fin k`
 with colours in `κ` has a monochromatic combinatorial line. -/
 def IsHJBound (k : ℕ) (κ : Type*) (n : ℕ) : Prop :=
   ∀ C : (Fin n → Fin k) → κ, ∃ l : Line (Fin k) (Fin n), l.IsMono C
 
-/-- The defining condition for a Hales–Jewett bound. -/
-@[simp] theorem IsHJBound_iff {k n : ℕ} {κ : Type*} :
+/-- The defining condition for a Hales–Jewett bound.
+Use this for explicit rewrites: simplification should preserve `IsHJBound`. -/
+theorem isHJBound_iff {k n : ℕ} {κ : Type*} :
     IsHJBound k κ n ↔ ∀ C : (Fin n → Fin k) → κ, ∃ l : Line (Fin k) (Fin n), l.IsMono C :=
   Iff.rfl
 
-/-- The infimum of dimensions satisfying `IsHJBound` for the given alphabet and colour type. -/
+/-- The infimum of dimensions satisfying `IsHJBound` for the given alphabet and colour type.
+It is the least bound when a bound exists (in particular, for finitely many colours),
+and defaults to `0` otherwise. -/
 noncomputable def hjNumber (k : ℕ) (κ : Type*) : ℕ := sInf {n | IsHJBound k κ n}
 
-/-- The Hales–Jewett number is the infimum of the dimensions satisfying the bound predicate. -/
-@[simp] theorem hjNumber_def (k : ℕ) (κ : Type*) : hjNumber k κ = sInf {n | IsHJBound k κ n} := by
+/-- The Hales–Jewett number is the infimum of the dimensions satisfying the bound predicate.
+Use this for explicit rewrites: simplification should preserve `hjNumber`. -/
+theorem hjNumber_eq_sInf (k : ℕ) (κ : Type*) : hjNumber k κ = sInf {n | IsHJBound k κ n} := by
   rfl
 
 variable {k n m : ℕ} {κ : Type*}
 
 /-- Any Hales–Jewett bound is at least the Hales–Jewett number. -/
 theorem IsHJBound.hjNumber_le (h : IsHJBound k κ n) : hjNumber k κ ≤ n :=
-  Nat.sInf_le (s := {m | IsHJBound k κ m}) h
+  (hjNumber_eq_sInf k κ).trans_le (Nat.sInf_le h)
 
 /-- For a nonempty alphabet, increasing the dimension preserves a Hales–Jewett bound. -/
-theorem IsHJBound.of_le (h : IsHJBound k κ n) (hk : 1 ≤ k) (hnm : n ≤ m) : IsHJBound k κ m := by
+theorem IsHJBound.mono (h : IsHJBound k κ n) (hk : 1 ≤ k) (hnm : n ≤ m) : IsHJBound k κ m := by
   obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le hnm
-  refine IsHJBound_iff.mpr fun C => ?_
+  refine isHJBound_iff.mpr fun C => ?_
   let e : Fin n ⊕ Fin d ≃ Fin (n + d) := finSumFinEquiv
   let v : Fin d → Fin k := fun _ => ⟨0, hk⟩
-  let C' : (Fin n → Fin k) → κ := fun w => C (Sum.elim w v ∘ e.symm)
-  obtain ⟨l, c, hc⟩ := IsHJBound_iff.mp h C'
-  refine ⟨(l.horizontal v).reindex e, c, fun x => ?_⟩
-  simpa only [Line.reindex_apply, Line.horizontal_apply, C'] using hc x
+  obtain ⟨l, c, hc⟩ := isHJBound_iff.mp h (fun w => C (Sum.elim w v ∘ e.symm))
+  refine ⟨(l.horizontal v).reindex e, (Line.reindex_isMono _ e).mpr ⟨c, fun x => ?_⟩⟩
+  simpa only [Line.horizontal_apply] using hc x
+
 /-- For finitely many colours, the Hales–Jewett theorem gives a bound in a dimension
 indexed by `Fin n`. -/
-theorem IsHJBound.exists (k : ℕ) (κ : Type*) [Finite κ] : ∃ n, IsHJBound k κ n := by
+theorem exists_isHJBound (k : ℕ) (κ : Type*) [Finite κ] : ∃ n, IsHJBound k κ n := by
   obtain ⟨ι, hFin, hι⟩ := Line.exists_mono_in_high_dimension (Fin k) κ
-  refine ⟨Fintype.card ι, IsHJBound_iff.mpr fun C => ?_⟩
+  refine ⟨Fintype.card ι, isHJBound_iff.mpr fun C => ?_⟩
   let e := Fintype.equivFin ι
-  let C' : (ι → Fin k) → κ := fun w => C (w ∘ e.symm)
-  obtain ⟨l, c, hc⟩ := hι C'
-  refine ⟨l.reindex e, c, fun x => ?_⟩
-  simpa only [Line.reindex_apply, C'] using hc x
-
-theorem IsHJBound.hjNumber [Finite κ] : IsHJBound k κ (hjNumber k κ) := by
-  have hnonempty : {m | IsHJBound k κ m}.Nonempty := IsHJBound.exists k κ
-  exact Nat.sInf_mem hnonempty
+  obtain ⟨l, hl⟩ := hι (fun w => C (w ∘ e.symm))
+  exact ⟨l.reindex e, (Line.reindex_isMono l e).mpr hl⟩
 
 /-- With finitely many colours and a nonempty alphabet, the Hales–Jewett bounds are exactly
 the dimensions at least `hjNumber`. -/
 theorem isHJBound_iff_hjNumber_le [Finite κ] (hk : 1 ≤ k) : IsHJBound k κ n ↔ hjNumber k κ ≤ n := by
-  exact ⟨IsHJBound.hjNumber_le, (IsHJBound.hjNumber).of_le hk⟩
+  rw [hjNumber_eq_sInf]
+  have h : {m | IsHJBound k κ m} = Set.Ici (sInf {m | IsHJBound k κ m}) :=
+    Nat.eq_Ici_of_nonempty_of_upward_closed (exists_isHJBound k κ)
+      fun _ _ hnm hb => IsHJBound.mono hb hk hnm
+  exact Set.ext_iff.mp h n
 end Combinatorics
