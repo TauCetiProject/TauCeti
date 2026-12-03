@@ -1,0 +1,106 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
+public import Mathlib.Analysis.SpecialFunctions.Pow.Real
+import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
+import Mathlib.Data.Nat.Log
+
+/-!
+# Uniform transfer for the short Frobenius orbit budget
+
+Choose the dyadic order cutoff from `x ^ α`. A finite logarithmic reciprocal sum bound
+at that cutoff gives a `1 / x` budget uniformly in the host, prime cutoff and discarded
+set. This is the scale comparison in the short-orbit part of Levent Alpöge's
+`Formalism.RankGapBounds.WeightedMeanData.Data.LoP` in [`MeanBoundSecondForm.lean`][alpoege].
+
+[alpoege]: https://github.com/leanprover-community/riemann-hypothesis/blob/40e56bab026552e089d7afcfeff08d2defb9c005/src/Formalism/RankGapBounds/MeanBoundSecondForm.lean
+-/
+
+public section
+
+open Filter Finset Real
+
+namespace TauCeti
+
+-- Use one order cutoff for both types of discarded primes.
+private theorem not_dvd_of_short_or_odd {r : ℕ} {x α : ℝ} (hx : 1 ≤ x)
+    (h : (0 < r ∧ (r : ℝ) ≤ x ^ α) ∨ Odd r) :
+    ¬ 2 ^ (Nat.log 2 ⌊x ^ max α 0⌋₊ + 1) ∣ r := by
+  intro hd
+  rcases h with ⟨hr, hshort⟩ | hodd
+  · have hlt := Nat.lt_pow_succ_log_self (by decide : 1 < 2) ⌊x ^ max α 0⌋₊
+    have hle := Nat.le_floor (hshort.trans (rpow_le_rpow_of_exponent_le hx (le_max_left α 0)))
+    exact (hle.trans_lt hlt).not_ge (Nat.le_of_dvd hr hd)
+  · exact Nat.not_odd_iff_even.mpr (even_iff_two_dvd.mpr
+      ((pow_dvd_pow 2 (Nat.le_add_left 1 _)).trans hd)) hodd
+
+/-- A finite `log X * (1 + log X) / 2 ^ (n - j)` weight bound for orders not divisible by
+`2 ^ (j + 1)` gives a uniform `1 / x` budget for short or odd orders. The function `r`
+gives the orbit lengths (for instance, signed Artin orders). Each index `p ≥ 2` is at most
+`X` and has `r p` either positive and at most `x ^ α`, or odd. The threshold is independent
+of the layer, cutoff, order function, and discarded set. Indices `0` and `1` are unrestricted. -/
+theorem eventually_sum_log_div_le_one_div_of_short_orbit_bound (A α δ : ℝ)
+    (hsmall : max α 0 + 2 * max δ 0 < 1) :
+    ∀ᶠ x : ℝ in atTop,
+      ∀ {n : ℕ}, x ^ 2 ≤ (2 : ℝ) ^ n → ∀ {X : ℝ}, log (2 * X) ≤ A * x ^ δ →
+        ∀ {P : Finset ℕ} {r : ℕ → ℕ},
+        (∀ p ∈ P, 2 ≤ p → (p : ℝ) ≤ X ∧ ((0 < r p ∧ (r p : ℝ) ≤ x ^ α) ∨ Odd (r p))) →
+        (∀ j ≤ n, 2 ≤ X → (∀ p ∈ P, 2 ≤ p → ¬ 2 ^ (j + 1) ∣ r p) →
+          ∑ p ∈ P, log p / (p : ℝ) ≤ log X * (1 + log X) / (2 : ℝ) ^ (n - j)) →
+        ∑ p ∈ P, log p / (p : ℝ) ≤ 1 / x := by
+  set C := max A 0
+  set a := max α 0
+  set d := max δ 0
+  have ha₀ : 0 ≤ a := le_max_right α 0
+  have hd₀ : 0 ≤ d := le_max_right δ 0
+  filter_upwards [eventually_ge_atTop (1 : ℝ), eventually_const_mul_rpow_le_rpow hsmall
+    (C * (1 + C))] with x hx hbudget
+  intro n hn X hX P r hP hfinite
+  have hx₀ : 0 < x := zero_lt_one.trans_le hx
+  by_cases hXlt : X < 2
+  · have hzero : (∑ p ∈ P, log p / (p : ℝ)) = 0 := sum_eq_zero fun p hp ↦ by
+      have hp₂ : ¬ 2 ≤ p := fun hp₂ ↦ hXlt.not_ge ((Nat.cast_le.mpr hp₂).trans (hP p hp hp₂).1)
+      have hp' : p = 0 ∨ p = 1 := by omega
+      rcases hp' with rfl | rfl <;> simp
+    rw [hzero]
+    positivity
+  let j := Nat.log 2 ⌊x ^ a⌋₊
+  have hfloor : 1 ≤ ⌊x ^ a⌋₊ := Nat.le_floor (by
+    simpa only [Nat.cast_one] using one_le_rpow hx ha₀)
+  have hj' : (2 : ℝ) ^ j ≤ (⌊x ^ a⌋₊ : ℝ) := by
+    exact_mod_cast Nat.pow_log_le_self 2 (Nat.ne_of_gt hfloor)
+  have hj : (2 : ℝ) ^ j ≤ x ^ a := hj'.trans (Nat.floor_le (by positivity))
+  have hjn : j ≤ n := by
+    have ha₂ : x ^ a ≤ x ^ (2 : ℝ) := rpow_le_rpow_of_exponent_le hx (by linarith)
+    exact (pow_le_pow_iff_right₀ (by norm_num : (1 : ℝ) < 2)).mp
+      (hj.trans (ha₂.trans (by simpa only [rpow_two] using hn)))
+  have hX₂ : (2 : ℝ) ≤ X := le_of_not_gt hXlt
+  have hlog₀ := log_nonneg (by linarith : 1 ≤ X)
+  have hlog : log X ≤ C * x ^ d := calc
+    _ ≤ log (2 * X) := log_le_log (by linarith) (by linarith)
+    _ ≤ A * x ^ δ := hX
+    _ ≤ C * x ^ δ := mul_le_mul_of_nonneg_right (le_max_left A 0) (by positivity)
+    _ ≤ _ := by gcongr; exact le_max_left δ 0
+  have hsum := hfinite j hjn hX₂ fun p hp hp₂ ↦ not_dvd_of_short_or_odd hx (hP p hp hp₂).2
+  have hdx : 1 ≤ x ^ d := one_le_rpow hx hd₀
+  calc
+    _ ≤ log X * (1 + log X) / (2 : ℝ) ^ (n - j) := hsum
+    -- Dividing by `2 ^ (n - j)` is multiplying by `2 ^ j / 2 ^ n`.
+    _ = log X * (1 + log X) * (2 : ℝ) ^ j / (2 : ℝ) ^ n := by
+      rw [pow_sub₀ _ two_ne_zero hjn]
+      field_simp
+    _ ≤ (C * x ^ d) * ((1 + C) * x ^ d) * x ^ a / x ^ 2 := by
+      gcongr
+      linarith only [hlog, hlog₀, hdx]
+    _ = C * (1 + C) * x ^ (a + 2 * d) / x ^ 2 := by
+      rw [two_mul, rpow_add hx₀, rpow_add hx₀]
+      ring
+    _ ≤ x ^ (1 : ℝ) / x ^ 2 := div_le_div_of_nonneg_right hbudget (sq_nonneg _)
+    _ = 1 / x := by rw [rpow_one]; field_simp
+
+end TauCeti

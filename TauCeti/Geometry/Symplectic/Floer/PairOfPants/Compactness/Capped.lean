@@ -123,7 +123,7 @@ a closed manifold (in the namespace `TauCeti.SmoothTwoForm`,
 the same conclusion in the chart `y ↦ y⁻¹`, the pole included
 (`exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_cappedComparison_inv`, in
 the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`). Together the two charts cover the whole
-three-pole sphere, for every member of the family with parameter in `C`. For `C³` solutions the
+three-pole sphere, for every member of the family with parameter in `C`. For `C¹` solutions the
 `C³` regularity at the pole is a consequence rather than a hypothesis, by the removal of the
 singularity at infinity in a closed manifold
 (`exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_cappedComparison_update_inv`,
@@ -833,7 +833,7 @@ be period-one `C¹` Hamiltonians with `|H_q| ≤ B_q`, let `J₀` be `ω`-compat
 `ω`-tame end structures. Let `e : M → F` be injective and differentiable, with `J₀` uniformly tame
 with respect to `e`, `c ‖d e v‖² ≤ ω(v, J₀ v)` with `c > 0`, and fix a compact window
 `C ⊆ [0, ∞)` of parameters. There are a radius `ρ > 0` and a threshold `δ > 0` with the following
-property. Let `uₖ` be `C³` maps of the plane chart `ℝ × ℝ ≅ ℂ` of the three-pole sphere into `M`
+property. Let `uₖ` be `C¹` maps of the plane chart `ℝ × ℝ ≅ ℂ` of the three-pole sphere into `M`
 solving the Floer equation `(du - X_{K_{Rₖ}})^{0,1} = 0` for the structures `J_{Rₖ}(z, u)` of the
 comparison family, with `Rₖ ∈ C`, integrable energy density and curvature term, and symplectic
 area `∫ u^* ω ≤ A`. Then each `uₖ` has a limit `qₖ ∈ M` at the pole `∞`, and its expression
@@ -855,7 +855,7 @@ theorem
     {C : Set ℝ} (hC : IsCompact C) (hC₀ : C ⊆ Ici 0) :
     ∃ ρ > 0, ∃ δ > 0, ∀ ⦃Ω : Set (ℝ × ℝ)⦄ ⦃R : ℕ → ℝ⦄ ⦃u : ℕ → ℝ × ℝ → M⦄ ⦃A : ℝ⦄,
       IsOpen Ω → Ω ⊆ equivRealProdCLM.symm ⁻¹' ball 0 ρ →
-      (∀ k, R k ∈ C) → (∀ k, ContMDiff 𝓘(ℝ, ℝ × ℝ) I 3 (u k)) →
+      (∀ k, R k ∈ C) → (∀ k, ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 (u k)) →
       (∀ k z, IsComplexLinearMap (AlmostComplexStructure.product ℝ)
         ((h₀.cappedComparisonAlmostComplex J hJ (R k)
           (equivRealProdCLM.symm z)).almostComplexStructureAt (u k z))
@@ -898,7 +898,7 @@ theorem
     hω.exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_update_inv J₀
       (fun x ↦ (h₀.compatibleAt x).tames) he he_inj hc hJc T
   refine ⟨T⁻¹, inv_pos.2 hT, δ, hδ, fun Ω R u A hΩ hΩρ hRC hu hfl hint hcurv harea ↦ ?_⟩
-  have h (k : ℕ) := hstd (hRC k) ((hu k).of_le (by norm_num)) (hfl k) (hint k) (hcurv k) (harea k)
+  have h (k : ℕ) := hstd (hRC k) (hu k) (hfl k) (hint k) (hcurv k) (harea k)
   exact hconv hΩ hΩρ (fun k ↦ (hu k).contMDiffOn) (fun k ↦ (h k).1) (fun k ↦ (h k).2.1)
     (fun k ↦ (h k).2.2)
 

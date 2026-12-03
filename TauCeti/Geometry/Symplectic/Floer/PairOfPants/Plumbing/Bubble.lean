@@ -22,7 +22,8 @@ plumbed perturbation on `Σ_{Lₖ}`, of bounded energy, have a subsequence such 
 in `C¹` on an open `Ω ⊆ S_R` of the receiving pair of pants off a finite set `Z`, and
 `uₖ ∘ ψ_{Lₖ}` on an open `Ω' ⊆ S_R` of the inserted one off a finite set `Z'`, to Floer solutions
 `v` and `v'` of the two pairs of pants; every `z ∈ Z` carries a mass `m z ≥ δ`, the energy lost
-there, with `∫_{Ω \ Z} ρ(v) + ∑ m z ≤ E`, and likewise every `z ∈ Z'` a mass `m' z` (in the
+there, and likewise every `z ∈ Z'` a mass `m' z`, with
+`∫_{Ω \ Z} ρ(v) + ∑ m z + ∫_{Ω' \ Z'} ρ'(v') + ∑ m' z ≤ E` (in the
 namespace `TauCeti.SmoothTwoForm.IsNondegenerate`,
 `exists_pos_forall_tendsto_setIntegral_and_setIntegral_add_sum_le_plumbedPerturbation`).
 
@@ -177,10 +178,6 @@ theorem exists_pos_forall_exists_rescale_lintegral_eval₂_le_subseq_off_finset_
             (fun z x ↦ pairOfPantsPerturbation Hb (equivRealProdCLM.symm z) x 1)
             (fun z x ↦ pairOfPantsPerturbation Hb (equivRealProdCLM.symm z) x Complex.I)
             v y))) ∧
-        (∫ y in Ω \ ↑Z, ω.floerEnergyDensity
-          (fun z x ↦ pairOfPantsPerturbation Hb (equivRealProdCLM.symm z) x 1)
-          (fun z x ↦ pairOfPantsPerturbation Hb (equivRealProdCLM.symm z) x Complex.I)
-          v y) + ∑ z ∈ Z, m z ≤ E ∧
         (∀ z ∈ Z, ∃ (ψ : ℕ → ℕ) (c' : ℕ → ℝ × ℝ) (ε : ℕ → ℝ) (w : ℝ × ℝ → M), StrictMono ψ ∧
           (∀ n, 0 < ε n) ∧ Tendsto c' atTop (𝓝 z) ∧ Tendsto ε atTop (𝓝 0) ∧
           TendstoLocallyUniformly (fun n y ↦ e (u (σ (ψ n)) (c' n + ε n • y))) (e ∘ w) atTop ∧
@@ -224,11 +221,7 @@ theorem exists_pos_forall_exists_rescale_lintegral_eval₂_le_subseq_off_finset_
             (fun z x ↦ pairOfPantsPerturbation Ha (equivRealProdCLM.symm z) x 1)
             (fun z x ↦ pairOfPantsPerturbation Ha (equivRealProdCLM.symm z) x Complex.I)
             v' y))) ∧
-        (∫ y in Ω' \ ↑Z', ω.floerEnergyDensity
-          (fun z x ↦ pairOfPantsPerturbation Ha (equivRealProdCLM.symm z) x 1)
-          (fun z x ↦ pairOfPantsPerturbation Ha (equivRealProdCLM.symm z) x Complex.I)
-          v' y) + ∑ z ∈ Z', m' z ≤ E ∧
-        ∀ z ∈ Z', ∃ (ψ : ℕ → ℕ) (c' : ℕ → ℝ × ℝ) (ε : ℕ → ℝ) (w : ℝ × ℝ → M), StrictMono ψ ∧
+        (∀ z ∈ Z', ∃ (ψ : ℕ → ℕ) (c' : ℕ → ℝ × ℝ) (ε : ℕ → ℝ) (w : ℝ × ℝ → M), StrictMono ψ ∧
           (∀ n, 0 < ε n) ∧ Tendsto c' atTop (𝓝 z) ∧ Tendsto ε atTop (𝓝 0) ∧
           TendstoLocallyUniformly
             (fun n y ↦ e (u (σ (ψ n)) (realChart (q.plumbingMap (L (σ (ψ n)))) (c' n + ε n • y))))
@@ -241,7 +234,16 @@ theorem exists_pos_forall_exists_rescale_lintegral_eval₂_le_subseq_off_finset_
             (mfderiv 𝓘(ℝ, ℝ × ℝ) I w y stdComplexLineImag)) ∧
           ∫⁻ y, ENNReal.ofReal (SmoothBundleForm.eval₂ ω (w y)
             (mfderiv 𝓘(ℝ, ℝ × ℝ) I w y stdComplexLineReal)
-            (mfderiv 𝓘(ℝ, ℝ × ℝ) I w y stdComplexLineImag)) ≤ ENNReal.ofReal (m' z) := by
+            (mfderiv 𝓘(ℝ, ℝ × ℝ) I w y stdComplexLineImag)) ≤ ENNReal.ofReal (m' z)) ∧
+        -- The two pieces together.
+        (∫ y in Ω \ ↑Z, ω.floerEnergyDensity
+          (fun z x ↦ pairOfPantsPerturbation Hb (equivRealProdCLM.symm z) x 1)
+          (fun z x ↦ pairOfPantsPerturbation Hb (equivRealProdCLM.symm z) x Complex.I)
+          v y) + ∑ z ∈ Z, m z +
+          ((∫ y in Ω' \ ↑Z', ω.floerEnergyDensity
+            (fun z x ↦ pairOfPantsPerturbation Ha (equivRealProdCLM.symm z) x 1)
+            (fun z x ↦ pairOfPantsPerturbation Ha (equivRealProdCLM.symm z) x Complex.I)
+            v' y) + ∑ z ∈ Z', m' z) ≤ E := by
   -- The energy theorem for the limits on the two pieces.
   obtain ⟨δ, hδ, hacc⟩ :=
     hω.exists_pos_forall_tendsto_setIntegral_and_setIntegral_add_sum_le_plumbedPerturbation hq
@@ -258,7 +260,7 @@ theorem exists_pos_forall_exists_rescale_lintegral_eval₂_le_subseq_off_finset_
       (fun α ↦ ((hJ' α).of_le one_le_two).mono (hT α)) hJ't hJ'₀ he he_inj hc hJ'c hBa
   refine ⟨δ, hδ, κ, κ', hκ, hκ', fun Ω Ω' L u Jk E hΩ hΩT hΩ' hΩ'T hL4 hLR hu hfl hJΩ hJΩ' hE ↦ ?_⟩
   obtain ⟨σ, Z, Z', v, v', m, m', hσ, hZΩ, hZΩ', hconc, hv, hlim, hpt, hdconv, hvfl, hint, hδm, hm,
-    hmE, hconc', hv', hlim', hpt', hdconv', hvfl', hint', hδm', hm', hmE'⟩ :=
+    hconc', hv', hlim', hpt', hdconv', hvfl', hint', hδm', hm', hmE⟩ :=
     hacc hΩ hΩT hΩ' hΩ'T hL4 hLR hu hfl hJΩ hJΩ' hE
   -- On each piece the solutions are smooth solutions of the Floer equation of that pair of pants,
   -- so each bubbling point carries a bubble whose area is at most the mass lost there.
@@ -268,10 +270,10 @@ theorem exists_pos_forall_exists_rescale_lintegral_eval₂_le_subseq_off_finset_
     hq hHa hHb (fun r ↦ (hHas r).of_le (by norm_num)) (fun r ↦ (hHbs r).of_le (by norm_num)) hab
     (hL4 k) (hLR k) hΩ'T (by simp) (hu k) (hfl k)
   exact ⟨σ, Z, Z', v, v', m, m', hσ, hZΩ, hZΩ', hconc, hv, hlim, hpt, hdconv, hvfl, hint, hδm, hm,
-    hmE, fun z hz ↦ hbub hΩ hΩT (hZΩ hz) hδ (fun n ↦ hub (σ n))
+    fun z hz ↦ hbub hΩ hΩT (hZΩ hz) hδ (fun n ↦ hub (σ n))
       (fun n y hy ↦ hJΩ (σ n) y hy ▸ hflb (σ n) y hy) (hconc z hz) hint (hm z hz), hconc', hv',
-    hlim', hpt', hdconv', hvfl', hint', hδm', hm', hmE', fun z hz ↦ hbub' hΩ' hΩ'T (hZΩ' hz) hδ
+    hlim', hpt', hdconv', hvfl', hint', hδm', hm', fun z hz ↦ hbub' hΩ' hΩ'T (hZΩ' hz) hδ
       (fun n ↦ hua (σ n)) (fun n w hw ↦ hJΩ' (σ n) w hw ▸ hfla (σ n) w hw) (hconc' z hz) hint'
-      (hm' z hz)⟩
+      (hm' z hz), hmE⟩
 
 end TauCeti.SmoothTwoForm.IsNondegenerate

@@ -53,6 +53,8 @@ function to a set of finite measure on which it is bounded
   definite `L¹` distance apart has no subsequence converging in `Lᵖ` for any `1 ≤ p`.
 * `MeasureTheory.eLpNorm_indicator_le_measure_rpow_mul_eLpNorm_top`: the restriction of `f` to a
   set `s` satisfies `‖1_s f‖_p ≤ μ(s) ^ (1 / p) ‖f‖_∞`.
+* `MeasureTheory.eLpNorm_restrict_le_mul_measure_rpow_of_subset`: Hölder's inequality on a
+  subset `V` of `T`, `‖f‖_{L^q(V)} ≤ ‖f‖_{Lᵖ(V)} μ(T) ^ (1 / q - 1 / p)` for `q ≤ p`.
 * `MeasureTheory.MemLp.norm_sq` and `MeasureTheory.eLpNorm_norm_sq`: the square of the norm of a
   function in `L^q` lies in `L^{q/2}`, with seminorm the square of its `L^q` seminorm.
 -/
@@ -310,6 +312,24 @@ theorem eLpNorm_indicator_le_measure_rpow_mul_eLpNorm_top (f : α → E) {s : Se
         simp only [ENNReal.toReal_top, div_zero, sub_zero, Measure.restrict_apply_univ]
         gcongr
         exact Measure.restrict_le_self
+
+/-- Hölder's inequality on a subset `V` of a set `T`: for `q ≤ p`,
+`‖f‖_{L^q(V)} ≤ ‖f‖_{Lᵖ(V)} μ(T) ^ (1 / q - 1 / p)`. -/
+theorem eLpNorm_restrict_le_mul_measure_rpow_of_subset (hqp : q ≤ p) {V T : Set α}
+    (hVT : V ⊆ T) (hf : AEStronglyMeasurable f (μ.restrict V)) :
+    eLpNorm f q (μ.restrict V) ≤ eLpNorm f p (μ.restrict V) * μ T ^ (q.toReal⁻¹ - p.toReal⁻¹) := by
+  rcases eq_or_ne q 0 with rfl | hq
+  · rw [eLpNorm_exponent_zero hf]
+    exact zero_le
+  -- `1 / q - 1 / p ≥ 0` as `q ≤ p`.
+  have hδ : 0 ≤ q.toReal⁻¹ - p.toReal⁻¹ := by
+    rcases eq_or_ne p ∞ with rfl | hp
+    · simp
+    exact sub_nonneg.2 (inv_anti₀ (ENNReal.toReal_pos hq (ne_top_of_le_ne_top hp hqp))
+      (ENNReal.toReal_mono hp hqp))
+  have h := eLpNorm_le_eLpNorm_mul_rpow_measure_univ hqp hf
+  rw [Measure.restrict_apply_univ, one_div, one_div] at h
+  exact h.trans (by gcongr)
 
 /-- On a finite measure space, the `Lᵖ` seminorm is bounded by a constant multiple of the `Lᵠ`
 seminorm for `p ≤ q`, with a constant independent of the function. -/
