@@ -231,15 +231,13 @@ theorem tendsto_kMethodENorm_of_kFunctional_le {ι : Type*} {l : Filter ι}
   · filter_upwards [ae_pos_multHaar] with t ht
     have hKt := kFunctional_nonneg (C := C) ht.le (u := u)
     have htθ := Real.rpow_nonneg ht.le (-θ)
-    rw [Pi.zero_apply, sub_zero, ← ofReal_norm, ← ofReal_norm,
-      ← ENNReal.ofReal_coe_nnreal, ← ENNReal.ofReal_mul (by positivity),
-      Real.norm_of_nonneg (mul_nonneg htθ (kFunctional_nonneg ht.le)),
-      Real.norm_of_nonneg (mul_nonneg htθ hKt), Real.coe_toNNReal']
-    refine ENNReal.ofReal_le_ofReal ?_
+    -- `c.toNNReal` coerces to `ENNReal.ofReal c` by definition
+    rw [Pi.zero_apply, sub_zero, Real.eNorm_eq_ofReal (mul_nonneg htθ (kFunctional_nonneg ht.le)),
+      Real.eNorm_eq_ofReal (mul_nonneg htθ hKt)]
+    refine (ENNReal.ofReal_le_ofReal ?_).trans_eq (ENNReal.ofReal_mul' (mul_nonneg htθ hKt))
     calc t ^ (-θ) * C.kFunctional t (v i) ≤ t ^ (-θ) * (c * C.kFunctional t u) :=
           mul_le_mul_of_nonneg_left (hi t ht) htθ
-      _ ≤ max c 0 * (t ^ (-θ) * C.kFunctional t u) := by
-          nlinarith [le_max_left c 0, mul_nonneg htθ hKt]
+      _ = c * (t ^ (-θ) * C.kFunctional t u) := by ring
   · filter_upwards [ae_pos_multHaar] with t ht
     simpa only [mul_zero, Pi.zero_apply] using (hlim t ht).const_mul (t ^ (-θ))
 
