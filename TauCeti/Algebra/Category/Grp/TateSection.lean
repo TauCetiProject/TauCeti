@@ -89,10 +89,10 @@ def tateSectionOfCyclotomic (c : C) : (ι ⋙ CommRingCat.additiveUnits).tateFun
     (_root_.Additive.ofMul ⟨ε c, TauCeti.apply_ofAdd_one_eq_one_of_isRoot_cyclotomic (hε_root c)⟩)
 
 /-- The underlying additive homomorphism of `ι.tateSectionOfCyclotomic ε hε_root c` is
-`(ε c).toAdditive`. -/
+`(ε c).toAdditiveRight`. -/
 @[simp]
 theorem tateSectionOfCyclotomic_val (c : C) :
-    (ι.tateSectionOfCyclotomic ε hε_root c).val = (ε c).toAdditive :=
+    (ι.tateSectionOfCyclotomic ε hε_root c).val = (ε c).toAdditiveRight :=
   ι.tateFunctorAdditiveUnitsEquiv_symm_apply_val c _
 
 /-- Applying `tateFunctorAdditiveUnitsEquiv` to `tateSectionOfCyclotomic` recovers `ε c`. -/

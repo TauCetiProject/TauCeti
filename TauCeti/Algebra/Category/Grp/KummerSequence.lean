@@ -129,29 +129,38 @@ def tateFunctorAdditiveUnitsEquiv (ι : C ⥤ CommRingCat.{w}) (c : C) :
     (ι ⋙ CommRingCat.additiveUnits).tateFunctor.obj c ≃+
       _root_.Additive (MonoidHom.eval (Multiplicative.ofAdd (1 : ℚ)) :
         (Multiplicative ℚ →* (ι.obj c)ˣ) →* (ι.obj c)ˣ).ker where
-  toFun χ := _root_.Additive.ofMul ⟨χ.val.toMultiplicative,
-    MonoidHom.mem_ker.mpr (congrArg _root_.Additive.toMul (AddMonoidHom.mem_ker.mp χ.property))⟩
-  invFun χ := ⟨χ.toMul.val.toAdditive,
-    AddMonoidHom.mem_ker.mpr (congrArg _root_.Additive.ofMul χ.toMul.property)⟩
-  left_inv _ := rfl
-  right_inv _ := rfl
+  toFun χ := _root_.Additive.ofMul ⟨AddMonoidHom.toMultiplicativeLeft (β := (ι.obj c)ˣ) χ.val,
+    MonoidHom.mem_ker.mpr <|
+      (AddMonoidHom.toMultiplicativeLeft_apply_apply (β := (ι.obj c)ˣ) χ.val
+        (Multiplicative.ofAdd 1)).trans <|
+        (congrArg (_root_.Additive.toMul (α := (ι.obj c)ˣ))
+          (AddMonoidHom.mem_ker.mp χ.property)).trans toMul_zero⟩
+  invFun χ := ⟨χ.toMul.val.toAdditiveRight,
+    AddMonoidHom.mem_ker.mpr <|
+      (MonoidHom.toAdditiveRight_apply_apply χ.toMul.val 1).trans <|
+        (congrArg _root_.Additive.ofMul (MonoidHom.mem_ker.mp χ.toMul.property)).trans ofMul_one⟩
+  left_inv χ := Subtype.ext
+    (AddMonoidHom.toMultiplicativeLeft (β := (ι.obj c)ˣ).symm_apply_apply χ.val)
+  right_inv χ := _root_.Additive.toMul.injective <| Subtype.ext
+    (AddMonoidHom.toMultiplicativeLeft (β := (ι.obj c)ˣ).apply_symm_apply χ.toMul.val)
   map_add' _ _ := rfl
 
 /-- The underlying homomorphism of `ι.tateFunctorAdditiveUnitsEquiv c χ` is
-`χ.val.toMultiplicative`. -/
+`AddMonoidHom.toMultiplicativeLeft χ.val`. -/
 @[simp]
 theorem tateFunctorAdditiveUnitsEquiv_apply_val (ι : C ⥤ CommRingCat.{w}) (c : C)
     (χ : (ι ⋙ CommRingCat.additiveUnits).tateFunctor.obj c) :
-    (ι.tateFunctorAdditiveUnitsEquiv c χ).toMul.val = χ.val.toMultiplicative :=
+    (ι.tateFunctorAdditiveUnitsEquiv c χ).toMul.val =
+      AddMonoidHom.toMultiplicativeLeft (β := (ι.obj c)ˣ) χ.val :=
   (rfl)
 
 /-- The underlying homomorphism of `(ι.tateFunctorAdditiveUnitsEquiv c).symm χ` is
-`χ.toMul.val.toAdditive`. -/
+`χ.toMul.val.toAdditiveRight`. -/
 @[simp]
 theorem tateFunctorAdditiveUnitsEquiv_symm_apply_val (ι : C ⥤ CommRingCat.{w}) (c : C)
     (χ : _root_.Additive (MonoidHom.eval (Multiplicative.ofAdd (1 : ℚ)) :
       (Multiplicative ℚ →* (ι.obj c)ˣ) →* (ι.obj c)ˣ).ker) :
-    ((ι.tateFunctorAdditiveUnitsEquiv c).symm χ).val = χ.toMul.val.toAdditive :=
+    ((ι.tateFunctorAdditiveUnitsEquiv c).symm χ).val = χ.toMul.val.toAdditiveRight :=
   (rfl)
 
 /-- Applying `ι.tateFunctorAdditiveUnitsEquiv c` to its inverse recovers the underlying
@@ -207,7 +216,21 @@ theorem tateFunctorAdditiveUnitsEquiv_map_val (ι : C ⥤ CommRingCat.{w}) {c d 
   refine MonoidHom.ext fun q ↦ ?_
   rw [tateFunctorAdditiveUnitsEquiv_apply_val, MonoidHom.comp_apply,
     tateFunctorAdditiveUnitsEquiv_apply_val, Functor.tateFunctor_map_apply_val]
-  exact CommRingCat.additiveUnits_map_apply (ι.map f) (χ.val (Multiplicative.toAdd q))
+  calc
+    (AddMonoidHom.toMultiplicativeLeft (β := (ι.obj d)ˣ)
+        (((ι ⋙ CommRingCat.additiveUnits).map f).hom.comp χ.val)) q
+      = _root_.Additive.toMul (α := (ι.obj d)ˣ)
+          ((((ι ⋙ CommRingCat.additiveUnits).map f).hom.comp χ.val) (Multiplicative.toAdd q)) :=
+        AddMonoidHom.toMultiplicativeLeft_apply_apply (β := (ι.obj d)ˣ) _ q
+    _ = _root_.Additive.toMul (α := (ι.obj d)ˣ)
+          ((CommRingCat.additiveUnits.map (ι.map f)).hom (χ.val (Multiplicative.toAdd q))) := by
+        rw [Functor.comp_map, AddMonoidHom.comp_apply]
+    _ = Units.map (ι.map f).hom.toMonoidHom
+          (_root_.Additive.toMul (α := (ι.obj c)ˣ) (χ.val (Multiplicative.toAdd q))) :=
+        CommRingCat.additiveUnits_map_apply (ι.map f) (χ.val (Multiplicative.toAdd q))
+    _ = Units.map (ι.map f).hom.toMonoidHom
+          (AddMonoidHom.toMultiplicativeLeft (β := (ι.obj c)ˣ) χ.val q) :=
+        congrArg _ (AddMonoidHom.toMultiplicativeLeft_apply_apply (β := (ι.obj c)ˣ) χ.val q).symm
 
 /-- The Tate short complex `0 → G.tateFunctor → G.homRatFunctor → G → 0`, with the second map
 given by evaluation at `1 : ℚ`. -/
