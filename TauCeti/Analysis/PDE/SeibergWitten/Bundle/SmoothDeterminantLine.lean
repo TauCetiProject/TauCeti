@@ -44,6 +44,8 @@ structures of `W^ε`, of its complex determinant line and of `L`.
 
 * `TauCeti.SpinCStructure.halfSpinorDetDiffeomorph_apply`: on each fibre it is
   `exteriorPowerHalfSpinorEquiv`.
+* `TauCeti.SpinCStructure.halfSpinorDetDiffeomorph_symm_apply`: on each fibre its inverse is the
+  inverse of `exteriorPowerHalfSpinorEquiv`.
 * `TauCeti.SpinCStructure.halfSpinorDetDiffeomorph_mk`: in a frame `p` it sends
   `[p, ψ₀] ∧ [p, ψ₁]` to `[p, ω(ψ₀, ψ₁)]`.
 
@@ -165,6 +167,25 @@ theorem halfSpinorDetDiffeomorph_apply
       simp only [LinearMap.compAlternatingMap_apply, LinearEquiv.coe_coe,
         exteriorPower.alternatingMapLinearEquiv_apply_ιMulti, exteriorPowerHalfSpinorEquiv_ιMulti])
   exact congr(⟨w.proj, $h _⟩)
+
+/-- **The inverse of the smooth isomorphism `det W^ε ≃ L` is the inverse of
+`exteriorPowerHalfSpinorEquiv` on each fibre**, followed by the identification of `⋀² W^ε_x` with
+the fibre of the determinant line `TauCeti.DetBundle`. -/
+@[simp]
+theorem halfSpinorDetDiffeomorph_symm_apply
+    (h₂ : finrank ℂ (eigenspace (ρ (chirality Q o)) ε) = 2) (s : SpinCStructure F E 4)
+    {ω : o.HalfSpinModel hQ b ρ hρ ε [⋀^Fin 2]→ₗ[ℂ] ℂ} (hω : ω ≠ 0) (k : WithTop ℕ∞)
+    (z : TotalSpace (DeterminantModel 4) s.determinantLine) :
+    (halfSpinorDetDiffeomorph (IB := IB) k h₂ s hω).symm z =
+      ⟨z.proj, (DetBundle.linearEquiv ℂ _ _ z.proj).symm
+        (LinearEquiv.ofEq _ _ (congrArg (⋀[ℂ]^· (s.halfSpinorBundle o hQ b ρ hρ ε z.proj))
+          (Orientation.HalfSpinModel.toEigenspace.finrank_eq.trans h₂)).symm
+          ((s.exteriorPowerHalfSpinorEquiv h₂ hω z.proj).symm z.snd))⟩ := by
+  apply (halfSpinorDetDiffeomorph (IB := IB) k h₂ s hω).injective
+  rw [Diffeomorph.coe_toEquiv, Diffeomorph.apply_symm_apply, halfSpinorDetDiffeomorph_apply,
+    ← LinearEquiv.ofEq_symm (congrArg (⋀[ℂ]^· (s.halfSpinorBundle o hQ b ρ hρ ε z.proj))
+      (Orientation.HalfSpinModel.toEigenspace.finrank_eq.trans h₂))]
+  simp only [LinearEquiv.apply_symm_apply]
 
 /-- **The smooth isomorphism `det W^ε ≃ L` in a frame**: in every frame `p` of the principal bundle
 over `x`, it sends `[p, ψ₀] ∧ [p, ψ₁]` to `[p, ω(ψ₀, ψ₁)]`. -/

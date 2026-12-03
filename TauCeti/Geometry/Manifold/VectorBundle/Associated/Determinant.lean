@@ -8,6 +8,7 @@ module
 public import Mathlib.Geometry.Manifold.Diffeomorph
 public import TauCeti.Topology.VectorBundle.Associated.Determinant
 import Mathlib.LinearAlgebra.Dual.Lemmas
+import TauCeti.LinearAlgebra.Alternating.TopDegree
 import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 
 /-!
@@ -36,9 +37,10 @@ line (`TauCeti.DetBundle.contMDiffVectorBundle`,
   (`TauCeti.AssociatedBundle.trivializationAt_detMap_snd`), a constant linear map, so it is `C^k`
   on total spaces (`TauCeti.AssociatedBundle.contMDiff_detMap`).
 * **Its inverse.** Since `η ≠ 0`, the vector `c` is nonzero, because an alternating map of top
-  degree that vanishes on a basis vanishes. So a linear form `f` on the line `F'` with `f c = 1`
-  reads off the chart coordinate of the preimage: the inverse is `f` in the same charts, again a
-  constant linear map (`TauCeti.AssociatedBundle.contMDiff_detEquiv_symm`).
+  degree that vanishes on a basis vanishes (`AlternatingMap.map_basis_ne_zero_iff'`). So a linear
+  form `f` on the line `F'` with `f c = 1` reads off the chart coordinate of the preimage: the
+  inverse is `f` in the same charts, again a constant linear map
+  (`TauCeti.AssociatedBundle.contMDiff_detEquiv_symm`).
 
 For a principal `Spinᶜ(4)`-bundle this makes the identification `det W^ε ≃ L` of the determinant
 line of a spinor bundle with the determinant line of the `Spinᶜ` structure smooth
@@ -105,23 +107,6 @@ private theorem trivializationAt_detBundle_snd {a x : B}
       DetBundle.chartCoord (trivializationAt F (AssociatedBundle G P F) a) hx w := by
   rw [DetBundle.trivializationAt_eq, DetBundle.trivialization_apply_mk _ hx]
 
-omit [CompleteSpace 𝕜] [NormedSpace 𝕜₀ F'] [IsScalarTower 𝕜₀ 𝕜 F'] in
-/-- A nonzero alternating map of `n = dim F` arguments does not vanish on the basis
-`Module.finBasis 𝕜 F` coordinatizing determinant lines. -/
-private theorem alternatingMap_finBasis_ne_zero (hn : finrank 𝕜 F = n) {η : F [⋀^Fin n]→ₗ[𝕜] F'}
-    (hη₀ : η ≠ 0) : η (fun i ↦ finBasis 𝕜 F (Fin.cast hn.symm i)) ≠ 0 := by
-  -- `e` is `finBasis 𝕜 F` indexed by `Fin n`; an alternating map vanishing on `e` vanishes on
-  -- every permutation of `e`, hence everywhere.
-  let e : Basis (Fin n) 𝕜 F := (finBasis 𝕜 F).reindex (finCongr hn)
-  have he : ⇑e = fun i ↦ finBasis 𝕜 F (Fin.cast hn.symm i) := by
-    funext i
-    simp [e]
-  intro h
-  refine hη₀ (e.ext_alternating fun i hi ↦ ?_)
-  let σ : Equiv.Perm (Fin n) := Equiv.ofBijective i (Finite.injective_iff_bijective.1 hi)
-  change η (e ∘ σ) = 0
-  rw [AlternatingMap.map_perm, he, h, smul_zero]
-
 /-- **The determinant map is smooth.** For an equivariant `η`, the fibre maps
 `TauCeti.AssociatedBundle.detMap` form a `C^k` map from the total space of the determinant line
 `det (P ×_G F)` to the total space of `P ×_G F'`, for every `k`: in the charts at `a` they are
@@ -136,8 +121,8 @@ theorem contMDiff_detMap (hn : finrank 𝕜 F = n) {η : F [⋀^Fin n]→ₗ[�
       (η fun i ↦ finBasis 𝕜 F (Fin.cast hn.symm i))).restrictScalars 𝕜₀)
     fun _ _ hx w ↦ by
       have hx' := mem_baseSet_of_mem_baseSet_trivializationAt_detBundle hx.1
-      rw [trivializationAt_detMap_snd hn hη hx', trivializationAt_detBundle_snd hx']
-      rfl
+      rw [trivializationAt_detMap_snd hn hη hx', trivializationAt_detBundle_snd hx',
+        ContinuousLinearMap.coe_restrictScalars', ContinuousLinearMap.toSpanSingleton_apply]
 
 /-- **The inverse of the determinant line isomorphism is smooth.** If `F'` is a line and `η` is a
 nonzero equivariant alternating map, the inverses of the fibre isomorphisms
@@ -152,9 +137,12 @@ theorem contMDiff_detEquiv_symm (hn : finrank 𝕜 F = n) (hF' : finrank 𝕜 F'
         TotalSpace.mk' 𝕜 (E := DetBundle 𝕜 F (AssociatedBundle G P F)) z.proj
           ((detEquiv G P hn hF' hη₀ z.proj).symm z.snd) := by
   have : FiniteDimensional 𝕜 F' := Module.finite_of_finrank_eq_succ hF'
+  -- `η` does not vanish on the basis `b₀, …, bₙ₋₁` of `F` coordinatizing determinant lines.
+  have hc : η (fun i ↦ finBasis 𝕜 F (Fin.cast hn.symm i)) ≠ 0 := by
+    simpa [Function.comp_def] using
+      (η.map_basis_ne_zero_iff' ((finBasis 𝕜 F).reindex (finCongr hn))).2 hη₀
   -- A linear form `f` with `f (η (b₀, …, bₙ₋₁)) = 1` reads off the chart coordinate.
-  obtain ⟨f, hf⟩ :=
-    Projective.exists_dual_eq_one (V := F') 𝕜 (alternatingMap_finBasis_ne_zero hn hη₀)
+  obtain ⟨f, hf⟩ := Projective.exists_dual_eq_one (V := F') 𝕜 hc
   refine contMDiff_bundleMap_of_constant_coordinates
     (fun x ↦ (detEquiv G P hn hF' hη₀ x).symm)
     ((LinearMap.toContinuousLinearMap f).restrictScalars 𝕜₀) fun _ x hx z ↦ ?_
