@@ -174,10 +174,12 @@ theorem barraudCorneaContinuationCocycle_trans
         (T.trans T' (hX.morseBrokenTrajectorySpaceComp_assoc hc)) =
       (hX.barraudCorneaContinuationCocycle hf hdense hθ hc T).comp (loopChain_isDGAlgebra Y y₀ R)
         (hX.barraudCorneaContinuationCocycle hf hdense hθ hc T') := by
+  have h := T.continuationCocycle_trans T' (hX.morseBrokenTrajectorySpaceComp_assoc hc)
+    (hX.morseLoopEvaluation_comp_inclusion_morseBrokenTrajectorySpaceComp hf hdense hθ hc)
   refine ContinuationCocycle.ext fun x y ↦ ?_
-  simp [Matrix.mul_apply, Matrix.one_apply, add_mul, mul_add, Finset.sum_add_distrib, add_assoc,
-    cubicalChainSumMap_cubicalChainSumPairing_of_mul
-      (hX.morseLoopEvaluation_comp_inclusion_morseBrokenTrajectorySpaceComp hf hdense hθ hc x _ y)]
+  -- The general composition law `h`, transported along the unfolding of both sides to entries.
+  simpa only [barraudCorneaContinuationCocycle_ν, ContinuationCocycle.comp_ν, Matrix.mul_apply,
+    Matrix.of_apply, TwistingChainSystem.Homotopy.continuationCocycle_ν] using congrArg (·.ν x y) h
 
 end Continuation
 
