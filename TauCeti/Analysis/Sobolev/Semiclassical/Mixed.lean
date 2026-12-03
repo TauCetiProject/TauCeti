@@ -235,23 +235,13 @@ the left side is not in `Lᵖ`, its norm is `0`. -/
 theorem lpNorm_mixedIteratedFDeriv_succ_le_sum_of_le (hp : 1 ≤ p) {ι : Type*} [Fintype ι]
     {n a : ℕ} (ha : a ≤ n) {f : E → F} (hf : ContDiff ℝ (n + 1) f) (b : OrthonormalBasis ι ℝ V) :
     lpNorm (V.mixedIteratedFDeriv (n + 1) a f) p μ ≤
-      ∑ i, lpNorm (V.mixedIteratedFDeriv n a (fun y ↦ fderiv ℝ f y (b i))) p μ := by
-  by_cases hm : MemLp (V.mixedIteratedFDeriv (n + 1) a f) p μ
-  · -- Each normal derivative is dominated by the mixed derivative, so it is in `Lᵖ` too.
-    have hG (i : ι) : MemLp (V.mixedIteratedFDeriv n a (fun y ↦ fderiv ℝ f y (b i))) p μ :=
-      hm.of_le (V.continuous_mixedIteratedFDeriv
-          ((hf.fderiv_right le_rfl).clm_apply contDiff_const) a).aestronglyMeasurable
-        (.of_forall fun x ↦ (V.norm_mixedIteratedFDeriv_fderiv_apply_le_of_mem ha hf.contDiffAt
-          (b i).property).trans_eq (by rw [show ‖(b i : E)‖ = 1 from b.norm_eq_one i, one_mul]))
-    refine (lpNorm_mono_real (g := ∑ i, fun x ↦ ‖V.mixedIteratedFDeriv n a
-        (fun y ↦ fderiv ℝ f y (b i)) x‖) (memLp_finsetSum' _ fun i _ ↦ (hG i).norm)
-        fun x ↦ ?_).trans
-      ((lpNorm_sum_le (fun i _ ↦ (hG i).norm) hp).trans_eq
-        (sum_congr rfl fun i _ ↦ lpNorm_norm (hG i).aestronglyMeasurable p))
-    rw [Finset.sum_apply]
-    exact V.norm_mixedIteratedFDeriv_succ_le_sum_of_le ha hf.contDiffAt b
-  · rw [lpNorm_of_not_memLp hm]
-    exact sum_nonneg fun _ _ ↦ lpNorm_nonneg
+      ∑ i, lpNorm (V.mixedIteratedFDeriv n a (fun y ↦ fderiv ℝ f y (b i))) p μ :=
+  lpNorm_le_sum_lpNorm_of_ae_le_sum hp
+    (fun i _ ↦ (V.continuous_mixedIteratedFDeriv
+      ((hf.fderiv_right le_rfl).clm_apply contDiff_const) a).aestronglyMeasurable)
+    (fun i _ ↦ .of_forall fun x ↦ (V.norm_mixedIteratedFDeriv_fderiv_apply_le_of_mem ha
+      hf.contDiffAt (b i).property).trans_eq (by rw [Submodule.norm_coe, b.norm_eq_one, one_mul]))
+    (.of_forall fun x ↦ V.norm_mixedIteratedFDeriv_succ_le_sum_of_le ha hf.contDiffAt b)
 
 /-- **The `Lᵖ` norm of the horizontal mixed derivative is bounded by those of the horizontal
 derivatives.** For `1 ≤ p`, `f` of class `Cⁿ⁺¹` and an orthonormal basis `c` of `Vᗮ`,
@@ -259,24 +249,14 @@ derivatives.** For `1 ≤ p`, `f` of class `Cⁿ⁺¹` and an orthonormal basis 
 theorem lpNorm_mixedIteratedFDeriv_succ_succ_le_sum (hp : 1 ≤ p) {κ : Type*} [Fintype κ]
     {n : ℕ} {f : E → F} (hf : ContDiff ℝ (n + 1) f) (c : OrthonormalBasis κ ℝ Vᗮ) :
     lpNorm (V.mixedIteratedFDeriv (n + 1) (n + 1) f) p μ ≤
-      ∑ l, lpNorm (V.mixedIteratedFDeriv n n (fun y ↦ fderiv ℝ f y (c l))) p μ := by
-  by_cases hm : MemLp (V.mixedIteratedFDeriv (n + 1) (n + 1) f) p μ
-  · -- Each horizontal derivative is dominated by the mixed derivative, so it is in `Lᵖ` too.
-    have hG (l : κ) : MemLp (V.mixedIteratedFDeriv n n (fun y ↦ fderiv ℝ f y (c l))) p μ :=
-      hm.of_le (V.continuous_mixedIteratedFDeriv
-          ((hf.fderiv_right le_rfl).clm_apply contDiff_const) n).aestronglyMeasurable
-        (.of_forall fun x ↦ (V.norm_mixedIteratedFDeriv_fderiv_apply_le_of_mem_orthogonal le_rfl
-          hf.contDiffAt (c l).property).trans_eq
-            (by rw [show ‖(c l : E)‖ = 1 from c.norm_eq_one l, one_mul]))
-    refine (lpNorm_mono_real (g := ∑ l, fun x ↦ ‖V.mixedIteratedFDeriv n n
-        (fun y ↦ fderiv ℝ f y (c l)) x‖) (memLp_finsetSum' _ fun l _ ↦ (hG l).norm)
-        fun x ↦ ?_).trans
-      ((lpNorm_sum_le (fun l _ ↦ (hG l).norm) hp).trans_eq
-        (sum_congr rfl fun l _ ↦ lpNorm_norm (hG l).aestronglyMeasurable p))
-    rw [Finset.sum_apply]
-    exact V.norm_mixedIteratedFDeriv_succ_succ_le_sum hf.contDiffAt c
-  · rw [lpNorm_of_not_memLp hm]
-    exact sum_nonneg fun _ _ ↦ lpNorm_nonneg
+      ∑ l, lpNorm (V.mixedIteratedFDeriv n n (fun y ↦ fderiv ℝ f y (c l))) p μ :=
+  lpNorm_le_sum_lpNorm_of_ae_le_sum hp
+    (fun l _ ↦ (V.continuous_mixedIteratedFDeriv
+      ((hf.fderiv_right le_rfl).clm_apply contDiff_const) n).aestronglyMeasurable)
+    (fun l _ ↦ .of_forall fun x ↦ (V.norm_mixedIteratedFDeriv_fderiv_apply_le_of_mem_orthogonal
+      le_rfl hf.contDiffAt (c l).property).trans_eq
+        (by rw [Submodule.norm_coe, c.norm_eq_one, one_mul]))
+    (.of_forall fun x ↦ V.norm_mixedIteratedFDeriv_succ_succ_le_sum hf.contDiffAt c)
 
 /-! ### The mixed norm -/
 

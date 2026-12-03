@@ -392,13 +392,12 @@ theorem memLp_iteratedFDeriv_fderiv_iff {f : E → F} {n : ℕ} {p : ENNReal} {�
     L.toLinearEquiv.map_zero).symm
 
 /-- The `n`-th derivative of a directional derivative `y ↦ Df(y) v` is in `Lᵖ` when the
-`(n + 1)`-th derivative of a `Cⁿ⁺¹` function `f` is: it is the derivative `Dⁿ (Df)` followed by
-evaluation at `v`, and `Dⁿ (Df)` is in `Lᵖ` with `Dⁿ⁺¹ f`
-(`TauCeti.memLp_iteratedFDeriv_fderiv_iff`). -/
+`(n + 1)`-th derivative of a `Cⁿ⁺¹` function `f` is. -/
 theorem _root_.MeasureTheory.MemLp.iteratedFDeriv_fderiv_apply {f : E → F} {n : ℕ}
     {p : ENNReal} {μ : Measure E} (hfm : MemLp (iteratedFDeriv 𝕜 (n + 1) f) p μ)
     (hf : ContDiff 𝕜 (n + 1) f) (v : E) :
     MemLp (iteratedFDeriv 𝕜 n (fun y ↦ fderiv 𝕜 f y v)) p μ := by
+  -- `Dⁿ (y ↦ Df(y) v)` is `Dⁿ (Df)` followed by evaluation at `v`.
   set A := ContinuousLinearMap.apply 𝕜 F v
   have hD : iteratedFDeriv 𝕜 n (fun y ↦ fderiv 𝕜 f y v) =
       fun x ↦ A.compContinuousMultilinearMap (iteratedFDeriv 𝕜 n (fderiv 𝕜 f) x) := by

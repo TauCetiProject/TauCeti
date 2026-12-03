@@ -60,7 +60,8 @@ order and the triangle inequality, so it is proved once on an abstract scale wit
   order, then gives every higher mixed norm
   (`Submodule.mixedSemiclassicalSobolevNorm_succ_le_mul_add_of_commutator_le`,
   `Submodule.mixedSemiclassicalSobolevNorm_succ_le_mul_of_commutator_le`), with
-  `C_(k+1) ≥ 1 + dim E · C_k (1 + B_k C_k + C₀)`. These are the higher unscaled horizontal
+  `C_(k+1) ≥ 1 + dim E · C_k (1 + B_k C_k + C₀)`. Once a level-zero estimate and these
+  commutator bounds are known for an operator, they give its higher unscaled horizontal
   regularity estimates in a tube around a pseudoholomorphic curve, at the scale
   `h = (2r)^(-1/2)` of Taubes's large-parameter Seiberg–Witten equations, where the isotropic
   induction would weight every horizontal derivative by `h`.
@@ -214,10 +215,7 @@ preserve the classes, lower the order by one, `M k (T i u) ≤ M (k + 1) u` and
 `C (k + 1) ≥ 1 + d C k (1 + B k C k + C 0)` for the number `d` of graph derivatives, then at every
 level
 
-`M (k + 1) u ≤ C k (N k (L u) + M 0 u)`.
-
-The step applies the estimate at level `k` to the fields `T i u` and moves `T i` through `L` at
-the price of the commutator. -/
+`M (k + 1) u ≤ C k (N k (L u) + M 0 u)`. -/
 theorem apply_succ_le_mul_add_of_commutator_le (hM : ∀ u, P u → 0 ≤ M 0 u)
     (hN : ∀ k v, Q v → 0 ≤ N k v) (hNmono : ∀ k l v, Q v → k ≤ l → N k v ≤ N l v)
     (hNadd : ∀ k v w, Q v → Q w → N k w ≤ N k v + N k (w - v))
@@ -479,14 +477,14 @@ private theorem mixedScale {h : ℝ} (hh : 0 ≤ h) :
             V.mul_mixedSemiclassicalSobolevNorm_fderiv_apply_le_of_mem hu' (hmixed hu.2 (k + 1))
               hh (b i).property
         _ = V.mixedSemiclassicalSobolevNorm (k + 1) h u := by
-            rw [show ‖(b i : E)‖ = 1 from b.norm_eq_one i, one_mul]
+            rw [Submodule.norm_coe, b.norm_eq_one, one_mul]
     | inr l =>
       calc V.mixedSemiclassicalSobolevNorm k h (mixedGraphDeriv V b c h (.inr l) u)
           ≤ ‖(c l : E)‖ * V.mixedSemiclassicalSobolevNorm (k + 1) h u :=
             V.mixedSemiclassicalSobolevNorm_fderiv_apply_le_of_mem_orthogonal hu'
               (hmixed hu.2 (k + 1)) hh (c l).property
         _ = V.mixedSemiclassicalSobolevNorm (k + 1) h u := by
-            rw [show ‖(c l : E)‖ = 1 from c.norm_eq_one l, one_mul]
+            rw [Submodule.norm_coe, c.norm_eq_one, one_mul]
   · rw [Fintype.sum_sum_type, ← add_assoc]
     exact V.mixedSemiclassicalSobolevNorm_succ_le_add_sum b c
       (hu.1.of_le (by exact_mod_cast le_top)) hh
