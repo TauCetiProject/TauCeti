@@ -28,6 +28,8 @@ with itself (`TauCeti.SignedHermitianSpace.IsometryEquiv.ofMemIsometryGroup`).
 * `TauCeti.SignedHermitianSpace.prod H₁ H₂`: the orthogonal sum `H₁ ⊥ H₂` on `V₁ × V₂`.
 * `TauCeti.SignedHermitianSpace.restrict H W hW`: the signed hermitian space carried by a
   submodule `W` on which the restricted form is left-separating.
+* `TauCeti.SignedHermitianSpace.IsometryEquiv.ofSurjective`: a surjective form-preserving linear
+  map, as an isometric equivalence.
 
 ## Main statements
 
@@ -35,6 +37,8 @@ with itself (`TauCeti.SignedHermitianSpace.IsometryEquiv.ofMemIsometryGroup`).
   left-separating exactly when `W` meets its orthogonal only in `0`.
 * `TauCeti.SignedHermitianSpace.Equivalent.prod`: orthogonal sums of equivalent spaces are
   equivalent.
+* `TauCeti.SignedHermitianSpace.form_coprod_apply`: isometric maps with orthogonal images give
+  an isometric map from the orthogonal sum.
 * `TauCeti.signedHermitianHomAdjoint_isometryEquiv`: over a field, the adjoint of an isometric
   equivalence is its inverse.
 * `TauCeti.SignedHermitianSpace.mem_isometryGroup_iff_signedHermitianAdjoint_eq_symm`: an
@@ -296,6 +300,31 @@ theorem injective_of_form_apply_eq {H₁ : SignedHermitianSpace K V₁ σ ε}
     (hf : ∀ x y, H₂.form (f x) (f y) = H₁.form x y) : Function.Injective f :=
   (injective_iff_map_eq_zero f).2 fun x hx ↦ H₁.separatingLeft x fun y ↦ by
     rw [← hf, hx, map_zero, LinearMap.zero_apply]
+
+/-- A surjective linear map carrying the form of a signed hermitian space to the form of another
+is an isometric equivalence; it is injective by `injective_of_form_apply_eq`. -/
+noncomputable def IsometryEquiv.ofSurjective {H₁ : SignedHermitianSpace K V₁ σ ε}
+    {H₂ : SignedHermitianSpace K V₂ σ ε} (f : V₁ →ₗ[K] V₂)
+    (hf : ∀ x y, H₂.form (f x) (f y) = H₁.form x y) (hs : Function.Surjective f) :
+    IsometryEquiv H₁ H₂ where
+  toLinearEquiv := LinearEquiv.ofBijective f ⟨injective_of_form_apply_eq hf, hs⟩
+  map_app' := hf
+
+@[simp]
+theorem IsometryEquiv.coe_ofSurjective {H₁ : SignedHermitianSpace K V₁ σ ε}
+    {H₂ : SignedHermitianSpace K V₂ σ ε} (f : V₁ →ₗ[K] V₂)
+    (hf : ∀ x y, H₂.form (f x) (f y) = H₁.form x y) (hs : Function.Surjective f) :
+    ⇑(IsometryEquiv.ofSurjective f hf hs) = f :=
+  (rfl)
+
+/-- If `f₁ : V₁ → V` and `f₂ : V₂ → V` are isometric with `h (f₁ x) (f₂ y) = 0`, then
+`(x, y) ↦ f₁ x + f₂ y` is isometric from the orthogonal sum `H₁ ⊥ H₂`. -/
+theorem form_coprod_apply {H : SignedHermitianSpace K V σ ε} {H₁ : SignedHermitianSpace K V₁ σ ε}
+    {H₂ : SignedHermitianSpace K V₂ σ ε} {f₁ : V₁ →ₗ[K] V} {f₂ : V₂ →ₗ[K] V}
+    (hf₁ : ∀ x y, H.form (f₁ x) (f₁ y) = H₁.form x y)
+    (hf₂ : ∀ x y, H.form (f₂ x) (f₂ y) = H₂.form x y) (h₁₂ : ∀ x y, H.form (f₁ x) (f₂ y) = 0)
+    (x y : V₁ × V₂) : H.form (f₁.coprod f₂ x) (f₁.coprod f₂ y) = (H₁.prod H₂).form x y := by
+  simp [hf₁, hf₂, h₁₂, H.isRefl _ _ (h₁₂ y.1 x.2)]
 
 /-! ### Nondegenerate subspaces -/
 
