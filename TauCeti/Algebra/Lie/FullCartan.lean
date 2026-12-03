@@ -11,19 +11,25 @@ public import Mathlib.LinearAlgebra.Prod
 import Mathlib.LinearAlgebra.BilinearMap
 import Mathlib.Tactic.Abel
 import Mathlib.Tactic.Module
+import scripts.DocRoles
 
 set_option doc.verso true
 
 /-!
 # The generic full-Cartan Lie carrier
 
-Both {lit}`Matrix.FullShellLieAlgebra` and {lit}`RootPairing.ChevalleyLieAlgebra` realize a
-$`\mathbb{Z}`-Lie algebra on $`Y \times (\Phi \to_0 \mathbb{Z})` for an abelian Cartan group $`Y`
-(retaining central directions and torsion with no chosen splitting) and root index type $`\Phi`.
-This file factors out {lit}`TauCeti.FullCartan Y Φ`, {lit}`cartan`, {lit}`root`,
-{lit}`linearMap_ext`, {lit}`bracketBilin`, and generator-reduction Lie axioms
-({lit}`bracketBilin_skew`, {lit}`bracketBilin_self`, {lit}`bracketBilin_jacobi`,
-{lit}`bracketBilin_leibniz`).
+Both
+{name (scope := "TauCeti.Algebra.Lie.NormTwoShell.FullCartan.Basic")}`Matrix.FullShellLieAlgebra`
+and {name (scope := "TauCeti.Algebra.Lie.Chevalley.Basic")}`RootPairing.ChevalleyLieAlgebra`
+realize a $`\mathbb{Z}`-Lie algebra on $`Y \times (\Phi \to_0 \mathbb{Z})` for an abelian Cartan
+group $`Y` (retaining central directions and torsion with no chosen splitting) and root index type
+$`\Phi`.
+This file factors out {forward}`TauCeti.FullCartan`, {forward}`TauCeti.FullCartan.cartan`,
+{forward}`TauCeti.FullCartan.root`, {forward}`TauCeti.FullCartan.linearMap_ext`,
+{forward}`TauCeti.FullCartan.bracketBilin`, and generator-reduction Lie axioms
+({forward}`TauCeti.FullCartan.bracketBilin_skew`, {forward}`TauCeti.FullCartan.bracketBilin_self`,
+{forward}`TauCeti.FullCartan.bracketBilin_jacobi`,
+{forward}`TauCeti.FullCartan.bracketBilin_leibniz`).
 
 ## References
 
