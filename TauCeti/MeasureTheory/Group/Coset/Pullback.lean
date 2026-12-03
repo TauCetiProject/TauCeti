@@ -31,22 +31,20 @@ open Set
 
 namespace MeasureTheory
 
-variable {G H : Type*} [Group G] [Group H] [MeasurableSpace G] [MeasurableMul G]
+variable {G H : Type*} [Group G] [Group H] [MeasurableSpace G] [MeasurableConstSMul G G]
 
 /-- A nonempty pullback of a translated subgroup has the same left invariant measure as the
 pullback of the subgroup itself. -/
 theorem Measure.measure_setOf_mul_mem_subgroup (ν : Measure G) [ν.IsMulLeftInvariant]
     (φ : G →* H) (K : Subgroup H) {a : H} {g : G} (hg : a * φ g ∈ K) :
     ν {x | a * φ x ∈ K} = ν (K.comap φ : Set G) := by
-  have hcoset : g • (K.comap φ : Set G) = (fun x ↦ g⁻¹ * x) ⁻¹' (K.comap φ : Set G) :=
-    Set.ext (fun _ ↦ mem_leftCoset_iff g)
-  rw [φ.setOf_mul_mem_subgroup_eq_smul_comap K hg, hcoset, measure_preimage_mul]
+  rw [φ.setOf_mul_mem_subgroup_eq_smul_comap K hg, measure_smul]
 
 /-- The nonnegative integral over a translated level condition in the second coordinate is
 bounded by the finite measure of the pulled-back level times the integral of a majorant in the
 first coordinate. The bound is uniform in the translate and requires no measurability of the
 integrand or majorant. -/
-theorem Measure.lintegral_indicator_mul_preimage_subgroup_le {X : Type*} [MeasurableSpace X]
+theorem Measure.lintegral_indicator_setOf_mul_mem_subgroup_le {X : Type*} [MeasurableSpace X]
     (μ : Measure X) (ν : Measure G) [ν.IsMulLeftInvariant]
     (φ : G →* H) (K : Subgroup H) (hK : ν (K.comap φ : Set G) ≠ ⊤) (a : H)
     {f : X × G → ℝ≥0∞} {B : X → ℝ≥0∞}
