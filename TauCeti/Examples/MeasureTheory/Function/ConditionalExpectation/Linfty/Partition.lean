@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Function.ConditionalExpectation.Linfty.Partition
+public import TauCeti.MeasureTheory.Function.Lp.Linfty.Algebra
 
 /-!
 # The conditional expectation on `L∞` for partitions of four points
@@ -16,7 +17,8 @@ the mean of `φ`, as the tower law for the trivial σ-algebra requires. The incl
 σ-algebras in the tower law is needed: for the σ-algebra `𝒜'` of the partition `{0, 2}, {1, 3}`,
 the expectation of `(1/2, 1/2, 0, 0)` is the constant `1/4`, while that of `φ` is
 `(1/2, 0, 1/2, 0)`. All values come from the fibre-average formula
-`TauCeti.condExpLinftyCLM_toLpCount`.
+`TauCeti.condExpLinftyCLM_comap_count_toLp`, applied to the classes
+`MeasureTheory.Lp.countStarAlgEquiv (Fin 4) ℝ ℝ f` of functions `f` on `Fin 4`.
 
 ## Main declarations
 
@@ -32,7 +34,7 @@ public section
 
 noncomputable section
 
-open MeasureTheory
+open MeasureTheory Lp
 open scoped ENNReal
 
 namespace TauCeti.Examples.LinftyPartition
@@ -54,17 +56,16 @@ theorem fiberAverage_fin_four {β : Type*} [DecidableEq β] (q : Fin 4 → β) (
           (if q 2 = q x then g 2 else 0) + (if q 3 = q x then g 3 else 0)) /
         ((if q 0 = q x then 1 else 0) + (if q 1 = q x then 1 else 0) +
           (if q 2 = q x then 1 else 0) + (if q 3 = q x then 1 else 0)) := by
-  rw [fiberAverage_def, Finset.sum_filter, Finset.card_filter, Fin.sum_univ_four, Nat.cast_sum,
-    Fin.sum_univ_four]
-  simp only [Nat.cast_ite, Nat.cast_one, Nat.cast_zero]
+  simp only [fiberAverage_def, Finset.sum_filter, Finset.card_filter, Fin.sum_univ_four,
+    Nat.cast_add, Nat.cast_ite, Nat.cast_one, Nat.cast_zero, smul_eq_mul, inv_mul_eq_div]
 
 /-- **Check.** For the partition `{0, 1}, {2, 3}`, the indicator of `{0}` has conditional
 expectation `(1/2, 1/2, 0, 0)`. -/
 theorem condExpLinftyCLM_halves :
     condExpLinftyCLM ℝ ℝ (MeasurableSpace.le_of_discrete (MeasurableSpace.comap halves ⊤))
-        Measure.count (toLpCount ∞ ![1, 0, 0, 0]) =
-      toLpCount ∞ ![1 / 2, 1 / 2, 0, 0] := by
-  rw [condExpLinftyCLM_toLpCount]
+        Measure.count (countStarAlgEquiv (Fin 4) ℝ ℝ ![1, 0, 0, 0]) =
+      countStarAlgEquiv (Fin 4) ℝ ℝ ![1 / 2, 1 / 2, 0, 0] := by
+  simp only [countStarAlgEquiv_apply, condExpLinftyCLM_comap_count_toLp]
   congr 1
   funext x
   fin_cases x <;> simp [fiberAverage_fin_four, halves] <;> norm_num
@@ -73,10 +74,12 @@ theorem condExpLinftyCLM_halves :
 have conditional expectation the constant `1/4`, their common mean: the tower law. -/
 theorem condExpLinftyCLM_toUnit :
     condExpLinftyCLM ℝ ℝ (MeasurableSpace.le_of_discrete (MeasurableSpace.comap toUnit ⊤))
-        Measure.count (toLpCount ∞ ![1 / 2, 1 / 2, 0, 0]) = toLpCount ∞ (fun _ ↦ 1 / 4) ∧
+        Measure.count (countStarAlgEquiv (Fin 4) ℝ ℝ ![1 / 2, 1 / 2, 0, 0]) =
+        countStarAlgEquiv (Fin 4) ℝ ℝ (fun _ ↦ 1 / 4) ∧
       condExpLinftyCLM ℝ ℝ (MeasurableSpace.le_of_discrete (MeasurableSpace.comap toUnit ⊤))
-        Measure.count (toLpCount ∞ ![1, 0, 0, 0]) = toLpCount ∞ (fun _ ↦ 1 / 4) := by
-  rw [condExpLinftyCLM_toLpCount, condExpLinftyCLM_toLpCount]
+        Measure.count (countStarAlgEquiv (Fin 4) ℝ ℝ ![1, 0, 0, 0]) =
+        countStarAlgEquiv (Fin 4) ℝ ℝ (fun _ ↦ 1 / 4) := by
+  simp only [countStarAlgEquiv_apply, condExpLinftyCLM_comap_count_toLp]
   constructor <;> congr 1 <;> funext x <;> fin_cases x <;>
     simp [fiberAverage_fin_four, toUnit] <;> norm_num
 
@@ -84,10 +87,12 @@ theorem condExpLinftyCLM_toUnit :
 expectation the constant `1/4`, while the indicator of `{0}` has `(1/2, 0, 1/2, 0)`. -/
 theorem condExpLinftyCLM_parity :
     condExpLinftyCLM ℝ ℝ (MeasurableSpace.le_of_discrete (MeasurableSpace.comap parity ⊤))
-        Measure.count (toLpCount ∞ ![1 / 2, 1 / 2, 0, 0]) = toLpCount ∞ (fun _ ↦ 1 / 4) ∧
+        Measure.count (countStarAlgEquiv (Fin 4) ℝ ℝ ![1 / 2, 1 / 2, 0, 0]) =
+        countStarAlgEquiv (Fin 4) ℝ ℝ (fun _ ↦ 1 / 4) ∧
       condExpLinftyCLM ℝ ℝ (MeasurableSpace.le_of_discrete (MeasurableSpace.comap parity ⊤))
-        Measure.count (toLpCount ∞ ![1, 0, 0, 0]) = toLpCount ∞ ![1 / 2, 0, 1 / 2, 0] := by
-  rw [condExpLinftyCLM_toLpCount, condExpLinftyCLM_toLpCount]
+        Measure.count (countStarAlgEquiv (Fin 4) ℝ ℝ ![1, 0, 0, 0]) =
+        countStarAlgEquiv (Fin 4) ℝ ℝ ![1 / 2, 0, 1 / 2, 0] := by
+  simp only [countStarAlgEquiv_apply, condExpLinftyCLM_comap_count_toLp]
   constructor <;> congr 1 <;> funext x <;> fin_cases x <;>
     simp [fiberAverage_fin_four, parity] <;> norm_num
 
@@ -98,12 +103,12 @@ theorem condExpLinftyCLM_parity_halves_ne :
     condExpLinftyCLM ℝ ℝ (MeasurableSpace.le_of_discrete (MeasurableSpace.comap parity ⊤))
         Measure.count
         (condExpLinftyCLM ℝ ℝ (MeasurableSpace.le_of_discrete (MeasurableSpace.comap halves ⊤))
-          Measure.count (toLpCount ∞ ![1, 0, 0, 0])) ≠
+          Measure.count (countStarAlgEquiv (Fin 4) ℝ ℝ ![1, 0, 0, 0])) ≠
       condExpLinftyCLM ℝ ℝ (MeasurableSpace.le_of_discrete (MeasurableSpace.comap parity ⊤))
-        Measure.count (toLpCount ∞ ![1, 0, 0, 0]) := by
+        Measure.count (countStarAlgEquiv (Fin 4) ℝ ℝ ![1, 0, 0, 0]) := by
   rw [condExpLinftyCLM_halves, condExpLinftyCLM_parity.1, condExpLinftyCLM_parity.2]
   intro h
-  have := congrFun (toLpCount_injective ∞ h) 1
+  have := congrFun ((countStarAlgEquiv (Fin 4) ℝ ℝ).injective h) 1
   norm_num at this
 
 end TauCeti.Examples.LinftyPartition
