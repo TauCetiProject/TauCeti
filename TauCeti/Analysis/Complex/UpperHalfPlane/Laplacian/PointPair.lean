@@ -253,7 +253,7 @@ theorem pointPairInvariant_comm (s : ℂ) (z w : ℍ) :
   rw [pointPairInvariant_def, pointPairInvariant_def, dist_comm]
 
 /-- The point-pair invariant is invariant under the simultaneous action of every group acting on
-`ℍ` by isometries, such as `SL(2, ℝ)` and `GL(2, ℝ)`. -/
+`ℍ` by isometries, such as `SL(2, ℝ)`, `GL(2, ℝ)`, `SL(2, ℤ)` and its subgroups. -/
 @[simp]
 theorem pointPairInvariant_smul {G : Type*} [SMul G ℍ] [IsIsometricSMul G ℍ] (g : G) (s : ℂ)
     (z w : ℍ) : pointPairInvariant s (g • z) (g • w) = pointPairInvariant s z w := by
@@ -266,7 +266,7 @@ theorem pointPairInvariant_one (z w : ℍ) :
       Real.log (dist (z : ℂ) w ^ 2 / dist (z : ℂ) (starRingEnd ℂ w) ^ 2) := by
   -- On the diagonal both sides are junk values `0`: Heine's integral diverges at `t = 1`.
   rcases eq_or_ne z w with rfl | hzw
-  · simp [pointPairInvariant_def, legendreQ_def, MeasureTheory.measureReal_def]
+  · simp [pointPairInvariant_def]
   have hy := z.im_ne_zero
   have hb := w.im_ne_zero
   have ht : 1 < Real.cosh (dist z w) := Real.one_lt_cosh.2 (dist_pos.2 hzw).ne'

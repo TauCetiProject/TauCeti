@@ -14,6 +14,7 @@ import Mathlib.Analysis.Complex.CauchyIntegral
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 import Mathlib.MeasureTheory.Integral.ExpDecay
 import Mathlib.MeasureTheory.Function.JacobianOneDim
+import TauCeti.Analysis.Calculus.Deriv.Second
 import TauCeti.Analysis.SpecialFunctions.Hyperbolic
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.EulerIntegral.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
@@ -118,6 +119,12 @@ theorem legendreQ_def (ν : ℂ) (t : ℝ) :
     legendreQ ν t =
       ∫ u in Ioi (0 : ℝ), ((t + √(t ^ 2 - 1) * Real.cosh u : ℝ) : ℂ) ^ (-(ν + 1)) :=
   (rfl)
+
+/-- At `t = 1` Heine's integrand is the constant `1`, whose integral over `(0, ∞)` diverges, so
+`Q_ν(1)` is the junk value `0`. -/
+@[simp]
+theorem legendreQ_one_right (ν : ℂ) : legendreQ ν 1 = 0 := by
+  simp [legendreQ_def, MeasureTheory.measureReal_def]
 
 variable {t : ℝ}
 
@@ -879,67 +886,67 @@ private lemma hasDerivAt_two_div_one_add {τ : ℂ} (h : 1 + τ ≠ 0) :
     ?_
   ring
 
-/-- The derivative of `legendreQHG ν`, by the chain rule. -/
-private def legendreQHGDeriv (ν τ : ℂ) : ℂ :=
-  Gamma (ν + 1) ^ 2 / 2 * (-2 / (1 + τ) ^ 2) *
-    ((ν + 1) * (2 / (1 + τ)) ^ (ν + 1 - 1) *
-        regularizedGaussHGFun (ν + 1) (ν + 1) (2 * (ν + 1)) (2 / (1 + τ)) +
-      (2 / (1 + τ)) ^ (ν + 1) *
-        deriv (regularizedGaussHGFun (ν + 1) (ν + 1) (2 * (ν + 1))) (2 / (1 + τ)))
-
-private lemma hasDerivAt_legendreQHG (ν : ℂ) {τ : ℂ}
+/-- The hypergeometric form of `Q_ν` is holomorphic wherever `2 / (1 + τ)` lies in the slit unit
+disk. -/
+private lemma analyticAt_legendreQHG (ν : ℂ) {τ : ℂ}
     (h : 1 + τ ≠ 0 ∧ 2 / (1 + τ) ∈ slitPlane ∧ ‖2 / (1 + τ)‖ < 1) :
-    HasDerivAt (legendreQHG ν) (legendreQHGDeriv ν τ) τ := by
-  have hm := hasDerivAt_two_div_one_add h.1
-  have hF := (analyticAt_regularizedGaussHGFun (ν + 1) (ν + 1) (2 * (ν + 1))
-    h.2.2).differentiableAt.hasDerivAt.comp (h := fun τ : ℂ => 2 / (1 + τ)) τ hm
-  have hp := hm.cpow_const (c := ν + 1) h.2.1
-  refine ((hp.const_mul (Gamma (ν + 1) ^ 2 / 2)).mul hF).congr_deriv ?_
-  simp only [legendreQHGDeriv, Function.comp_apply]
-  ring
+    AnalyticAt ℂ (legendreQHG ν) τ := by
+  have hφ : AnalyticAt ℂ (fun τ : ℂ => 2 / (1 + τ)) τ :=
+    analyticAt_const.div (analyticAt_const.add analyticAt_id) h.1
+  exact (analyticAt_const.mul (hφ.cpow analyticAt_const h.2.1)).mul
+    ((analyticAt_regularizedGaussHGFun _ _ _ h.2.2).comp (f := fun τ : ℂ => 2 / (1 + τ)) hφ)
 
 /-- Legendre's equation for the hypergeometric form of `Q_ν`, from Gauss's equation. -/
 private lemma legendreQHG_ode (ν : ℂ) {τ : ℂ}
     (h : 1 + τ ≠ 0 ∧ 2 / (1 + τ) ∈ slitPlane ∧ ‖2 / (1 + τ)‖ < 1) :
     (1 - τ ^ 2) * deriv^[2] (legendreQHG ν) τ - 2 * τ * deriv (legendreQHG ν) τ +
       ν * (ν + 1) * legendreQHG ν τ = 0 := by
-  have hev : deriv (legendreQHG ν) =ᶠ[𝓝 τ] legendreQHGDeriv ν :=
-    (eventually_legendreQHG_domain h).mono fun τ' h' => (hasDerivAt_legendreQHG ν h').deriv
-  have hm := hasDerivAt_two_div_one_add h.1
-  have hmp : HasDerivAt (fun τ : ℂ => -2 / (1 + τ) ^ 2) (4 / (1 + τ) ^ 3) τ := by
+  -- `legendreQHG ν` is `p · (𝐅 ∘ φ)` with `φ τ = 2 / (1 + τ)` and
+  -- `p τ = Γ(ν + 1)² / 2 · φ τ ^ (ν + 1)`.
+  set c := Gamma (ν + 1) ^ 2 / 2
+  have hφa : AnalyticAt ℂ (fun τ : ℂ => 2 / (1 + τ)) τ :=
+    analyticAt_const.div (analyticAt_const.add analyticAt_id) h.1
+  have hpa : AnalyticAt ℂ (fun τ : ℂ => c * (2 / (1 + τ)) ^ (ν + 1)) τ :=
+    analyticAt_const.mul (hφa.cpow analyticAt_const h.2.1)
+  have hFa := analyticAt_regularizedGaussHGFun (ν + 1) (ν + 1) (2 * (ν + 1)) h.2.2
+  -- `p` has logarithmic derivative `-(ν + 1) / (1 + τ)`, which gives `p′` and `p′′`.
+  have hp : ∀ᶠ τ' in 𝓝 τ, HasDerivAt (fun τ : ℂ => c * (2 / (1 + τ)) ^ (ν + 1))
+      (c * (2 / (1 + τ')) ^ (ν + 1) * (-(ν + 1) / (1 + τ'))) τ' := by
+    filter_upwards [eventually_legendreQHG_domain h] with τ' h'
+    refine (((hasDerivAt_two_div_one_add h'.1).cpow_const h'.2.1).const_mul c).congr_deriv ?_
+    rw [cpow_sub _ _ (div_ne_zero two_ne_zero h'.1), cpow_one]
+    field_simp [h'.1]
+  have hℓ : HasDerivAt (fun τ : ℂ => -(ν + 1) / (1 + τ)) ((ν + 1) / (1 + τ) ^ 2) τ := by
+    refine ((hasDerivAt_const τ (-(ν + 1))).fun_div ((hasDerivAt_id' τ).const_add 1) h.1
+      ).congr_deriv ?_
+    ring
+  have hp2 := TauCeti.hasDerivAt_deriv_of_eventually_hasDerivAt_mul hp hℓ
+  -- The first and second derivatives of `φ`.
+  have hφ : deriv (fun τ : ℂ => 2 / (1 + τ)) =ᶠ[𝓝 τ] fun τ => -2 / (1 + τ) ^ 2 :=
+    (eventually_legendreQHG_domain h).mono fun τ' h' => (hasDerivAt_two_div_one_add h'.1).deriv
+  have hφ2 : HasDerivAt (fun τ : ℂ => -2 / (1 + τ) ^ 2) (4 / (1 + τ) ^ 3) τ := by
     refine ((hasDerivAt_const τ (-2 : ℂ)).fun_div (((hasDerivAt_id' τ).const_add 1).fun_pow 2)
       (pow_ne_zero 2 h.1)).congr_deriv ?_
-    have h1 := h.1
-    field_simp
+    field_simp [h.1]
     ring
-  have hFa := analyticAt_regularizedGaussHGFun (ν + 1) (ν + 1) (2 * (ν + 1)) h.2.2
-  have hF := hFa.differentiableAt.hasDerivAt.comp (h := fun τ : ℂ => 2 / (1 + τ)) τ hm
-  -- The inner function of the compositions is given explicitly: unifying `?h τ` with
-  -- `2 / (1 + τ)` would otherwise unfold the division of complex numbers.
-  have hF' := (AnalyticAt.deriv (𝕜 := ℂ)
-    (f := regularizedGaussHGFun (ν + 1) (ν + 1) (2 * (ν + 1))) hFa).differentiableAt.hasDerivAt
-    |>.comp (h := fun τ : ℂ => 2 / (1 + τ)) τ hm
-  have hp := hm.cpow_const (c := ν + 1) h.2.1
-  have hp1 := hm.cpow_const (c := ν + 1 - 1) h.2.1
-  have hD : HasDerivAt (legendreQHGDeriv ν) _ τ :=
-    (hmp.const_mul (Gamma (ν + 1) ^ 2 / 2)).fun_mul
-      (((hp1.const_mul (ν + 1)).fun_mul hF).fun_add (hp.fun_mul hF'))
-  rw [Function.iterate_succ_apply', Function.iterate_one, hev.deriv_eq, hev.self_of_nhds,
-    hD.deriv]
+  have hQ : legendreQHG ν = fun τ => c * (2 / (1 + τ)) ^ (ν + 1) *
+      regularizedGaussHGFun (ν + 1) (ν + 1) (2 * (ν + 1)) (2 / (1 + τ)) := rfl
+  rw [Function.iterate_succ_apply', Function.iterate_one, hQ,
+    (hpa.hasDerivAt_deriv_mul_comp hφa hFa).deriv,
+    (hpa.deriv_mul_comp_eventuallyEq hφa hFa).self_of_nhds]
+  beta_reduce
+  rw [hp2.deriv, hp.self_of_nhds.deriv, hφ.deriv_eq, hφ.self_of_nhds, hφ2.deriv]
   have hG := regularizedGaussHGFun_ode (ν + 1) (ν + 1) (2 * (ν + 1)) h.2.2
   rw [Function.iterate_succ_apply', Function.iterate_one] at hG
-  have hm0 : (2 / (1 + τ) : ℂ) ≠ 0 := div_ne_zero two_ne_zero h.1
-  simp only [legendreQHG, legendreQHGDeriv, Function.comp_apply, cpow_sub _ _ hm0, cpow_one]
+  set F := regularizedGaussHGFun (ν + 1) (ν + 1) (2 * (ν + 1))
   -- With the values of `F, F', F''` at `m = 2 / (1 + τ)` and of `m ^ (ν + 1)` as atoms, Legendre's
   -- operator is `-Γ(ν + 1)² / 2 · m ^ (ν + 2)` times Gauss's operator.
-  set F := regularizedGaussHGFun (ν + 1) (ν + 1) (2 * (ν + 1))
   generalize F (2 / (1 + τ)) = F₀ at hG ⊢
   generalize deriv F (2 / (1 + τ)) = F₁ at hG ⊢
   generalize deriv (deriv F) (2 / (1 + τ)) = F₂ at hG ⊢
   generalize (2 / (1 + τ)) ^ (ν + 1) = p
-  linear_combination (norm := skip) (-(Gamma (ν + 1) ^ 2 / 2) * p * (2 / (1 + τ))) * hG
-  have h1 := h.1
-  field_simp
+  linear_combination (norm := skip) (-c * p * (2 / (1 + τ))) * hG
+  field_simp [h.1]
   ring
 
 /-- At a real point `t > 1`, the point `2 / (1 + t)` lies in the slit unit disk. -/
@@ -954,9 +961,9 @@ private lemma legendreQHG_domain_ofReal (ht : 1 < t) :
   · rw [h2, norm_real, Real.norm_of_nonneg hpos.le]
     exact (div_lt_one (by linarith)).2 (by linarith)
 
-private lemma analyticAt_legendreQHG (ν : ℂ) (ht : 1 < t) : AnalyticAt ℂ (legendreQHG ν) t :=
-  DifferentiableOn.analyticAt (fun _ hτ => (hasDerivAt_legendreQHG ν hτ).differentiableAt
-    |>.differentiableWithinAt) (eventually_legendreQHG_domain (legendreQHG_domain_ofReal ht))
+private lemma analyticAt_legendreQHG_ofReal (ν : ℂ) (ht : 1 < t) :
+    AnalyticAt ℂ (legendreQHG ν) t :=
+  analyticAt_legendreQHG ν (legendreQHG_domain_ofReal ht)
 
 private lemma legendreQ_eventuallyEq_legendreQHG (hν : -1 < ν.re) (ht : 1 < t) :
     legendreQ ν =ᶠ[𝓝 t] fun t' : ℝ => legendreQHG ν t' := by
@@ -969,7 +976,7 @@ private lemma legendreQ_eventuallyEq_legendreQHG (hν : -1 < ν.re) (ht : 1 < t)
 a holomorphic function, its hypergeometric form. -/
 theorem contDiffAt_legendreQ (n : WithTop ℕ∞) (hν : -1 < ν.re) (ht : 1 < t) :
     ContDiffAt ℝ n (legendreQ ν) t :=
-  (((analyticAt_legendreQHG ν ht).contDiffAt.restrict_scalars ℝ).comp t
+  (((analyticAt_legendreQHG_ofReal ν ht).contDiffAt.restrict_scalars ℝ).comp t
     ofRealCLM.contDiff.contDiffAt).congr_of_eventuallyEq
     (legendreQ_eventuallyEq_legendreQHG hν ht)
 
@@ -982,12 +989,11 @@ theorem legendreQ_ode (hν : -1 < ν.re) (ht : 1 < t) :
   have hd : deriv (legendreQ ν) =ᶠ[𝓝 t] fun t' : ℝ => deriv (legendreQHG ν) t' := by
     filter_upwards [lt_mem_nhds ht] with t' ht'
     rw [(legendreQ_eventuallyEq_legendreQHG hν ht').deriv_eq]
-    have h := hasDerivAt_legendreQHG ν (legendreQHG_domain_ofReal ht')
-    rw [h.comp_ofReal.deriv, h.deriv]
+    rw [(analyticAt_legendreQHG_ofReal ν ht').differentiableAt.hasDerivAt.comp_ofReal.deriv]
   have hd2 : deriv^[2] (legendreQ ν) t = deriv^[2] (legendreQHG ν) t := by
     rw [Function.iterate_succ_apply', Function.iterate_one, hd.deriv_eq,
       Function.iterate_succ_apply', Function.iterate_one]
-    exact ((analyticAt_legendreQHG ν ht).deriv.differentiableAt.hasDerivAt).comp_ofReal.deriv
+    exact ((analyticAt_legendreQHG_ofReal ν ht).deriv.differentiableAt.hasDerivAt).comp_ofReal.deriv
   rw [hd2, hd.self_of_nhds, (legendreQ_eventuallyEq_legendreQHG hν ht).self_of_nhds]
   simpa using legendreQHG_ode ν (legendreQHG_domain_ofReal ht)
 
