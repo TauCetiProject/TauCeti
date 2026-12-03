@@ -32,6 +32,7 @@ with restriction to a smaller finite set.
   under `Sum.map`.
 * `Finset.toLeft_erase_inl`, `Finset.toRight_erase_inl`, `Finset.toLeft_erase_inr` and
   `Finset.toRight_erase_inr`: projections after erasing an element of either summand.
+* `Finset.toLeft_empty` and `Finset.toRight_empty`: projections of the empty set.
 * `Finset.toLeft_filter` and `Finset.toRight_filter`: projections of a filtered set.
 * `Finset.disjoint_disjSum_iff`: disjointness from a disjoint sum is characterized by disjointness
   from its two projections.
@@ -98,6 +99,18 @@ theorem toLeft_erase_inr [DecidableEq α] [DecidableEq β] (s : Finset (α ⊕ �
 theorem toRight_erase_inr [DecidableEq α] [DecidableEq β] (s : Finset (α ⊕ β)) (b : β) :
     (s.erase (Sum.inr b)).toRight = s.toRight.erase b := by
   ext a
+  simp
+
+/-- The left projection of the empty set is empty. -/
+@[simp]
+theorem toLeft_empty : (∅ : Finset (α ⊕ β)).toLeft = ∅ := by
+  ext
+  simp
+
+/-- The right projection of the empty set is empty. -/
+@[simp]
+theorem toRight_empty : (∅ : Finset (α ⊕ β)).toRight = ∅ := by
+  ext
   simp
 
 /-- The left projection of a filtered set is the filtered left projection. -/
