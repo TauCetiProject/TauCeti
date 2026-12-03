@@ -304,6 +304,21 @@ theorem mul_derivation_log {R : Type*} [CommSemiring R] [Algebra R S] (D : Deriv
   nth_rw 1 [show u = 1 - -(u - 1) by ring]
   rw [hgeom.one_sub_mul_tsum_pow, one_mul, map_sub, Derivation.map_one_eq_zero, sub_zero]
 
+/-- **The exponential of an idempotent multiple.** For an idempotent `e` and a topologically
+nilpotent `a`, `exp (e a) = 1 + e (exp a - 1)`, since `(e a)ⁿ = e aⁿ` for `n ≥ 1`. So `e` cuts
+out the exponential of `a` on the summand `e S` and leaves `1` on the complementary summand. -/
+theorem exp_mul_of_isIdempotentElem (ha : IsTopologicallyNilpotent a) {e : S}
+    (he : IsIdempotentElem e) :
+    NormedSpace.exp (e * a) = 1 + e * (NormedSpace.exp a - 1) := by
+  -- Termwise, `(e a)ⁿ / n! = e (aⁿ / n!)` for `n ≥ 1`, and the term `n = 0` differs by `1 - e`.
+  have h := (ha.hasSum_exp.mul_left e).add (hasSum_ite_eq 0 (1 - e))
+  rw [show e * NormedSpace.exp a + (1 - e) = 1 + e * (NormedSpace.exp a - 1) by ring] at h
+  refine (ha.mul_left e).hasSum_exp.unique (h.congr_fun fun n ↦ ?_)
+  rcases n with - | n
+  · simp
+  · rw [mul_pow, he.pow_succ_eq, mul_smul_comm]
+    simp
+
 end Applications
 
 variable [CompleteSpace S] {u : S} [Algebra ℚ S] in

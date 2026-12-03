@@ -23,6 +23,7 @@ the diagonal it is the square of the Frobenius seminorm
 
 * `ContinuousLinearMap.hilbertSchmidtInner`: the Hilbert–Schmidt inner product `⟪A, B⟫_HS`.
 * `ContinuousLinearMap.hilbertSchmidtInnerL`: the continuous linear functional `B ↦ ⟪A, B⟫_HS`.
+* `ContinuousLinearMap.hilbertSchmidtInnerSL`: the continuous bilinear map `(A, B) ↦ ⟪A, B⟫_HS`.
 
 ## Main statements
 
@@ -38,6 +39,10 @@ the diagonal it is the square of the Frobenius seminorm
 * `ContinuousLinearMap.hilbertSchmidtInner_self_eq_sq_frobenius` and
   `ContinuousLinearMap.hilbertSchmidtInner_self_eq_sq_hilbertSchmidtNorm`: `⟪A, A⟫_HS = ‖A‖_F²`
   and `⟪A, A⟫_HS = ‖A‖_HS²`.
+* `ContinuousLinearMap.hilbertSchmidtInner_adjoint_right`: `⟪A, B†⟫_HS = tr (B ∘ A)`.
+* `ContinuousLinearMap.hilbertSchmidtInner_rankOne_left` and
+  `ContinuousLinearMap.hilbertSchmidtInner_rankOne_right`: `⟪x ⊗ y, A⟫_HS = ⟪x, A y⟫` for the
+  rank-one map `x ⊗ y = InnerProductSpace.rankOne ℝ x y`, and its mirror image.
 * `ContinuousLinearMap.hilbertSchmidtInner_self_nonneg` and
   `ContinuousLinearMap.hilbertSchmidtInner_self_eq_zero_iff`: positive definiteness.
 -/
@@ -144,15 +149,26 @@ theorem hilbertSchmidtInner_neg_right (A B : W →L[ℝ] V) :
     A.hilbertSchmidtInner (-B) = -A.hilbertSchmidtInner B := by
   simpa using hilbertSchmidtInner_smul_right (-1) A B
 
+/-- The Hilbert–Schmidt inner product `(A, B) ↦ ⟪A, B⟫_HS` as a continuous bilinear map. -/
+noncomputable def hilbertSchmidtInnerSL : (W →L[ℝ] V) →L[ℝ] (W →L[ℝ] V) →L[ℝ] ℝ :=
+  ∑ i, (innerSL ℝ (E := V)).bilinearComp (apply ℝ V (stdOrthonormalBasis ℝ W i))
+    (apply ℝ V (stdOrthonormalBasis ℝ W i))
+
 /-- The Hilbert–Schmidt inner product `B ↦ ⟪A, B⟫_HS` with a fixed left argument, as a continuous
 linear functional. -/
 noncomputable def hilbertSchmidtInnerL (A : W →L[ℝ] V) : (W →L[ℝ] V) →L[ℝ] ℝ :=
-  ∑ i, (innerSL ℝ (A (stdOrthonormalBasis ℝ W i))).comp (apply ℝ V (stdOrthonormalBasis ℝ W i))
+  hilbertSchmidtInnerSL A
+
+@[simp]
+theorem hilbertSchmidtInnerSL_apply (A : W →L[ℝ] V) :
+    hilbertSchmidtInnerSL A = A.hilbertSchmidtInnerL :=
+  (rfl)
 
 @[simp]
 theorem hilbertSchmidtInnerL_apply (A B : W →L[ℝ] V) :
     A.hilbertSchmidtInnerL B = A.hilbertSchmidtInner B := by
-  simp [hilbertSchmidtInnerL, hilbertSchmidtInner_eq_sum A B (stdOrthonormalBasis ℝ W)]
+  simp [hilbertSchmidtInnerL, hilbertSchmidtInnerSL,
+    hilbertSchmidtInner_eq_sum A B (stdOrthonormalBasis ℝ W)]
 
 /-- On the diagonal, the Hilbert–Schmidt inner product is the square of the Frobenius seminorm:
 `⟪A, A⟫_HS = ‖A‖_F²`. -/
@@ -167,14 +183,29 @@ theorem hilbertSchmidtInner_self_eq_sq_frobenius (A : W →L[ℝ] V) :
 `⟪A, A⟫_HS = ‖A‖_HS²`. -/
 theorem hilbertSchmidtInner_self_eq_sq_hilbertSchmidtNorm (A : W →L[ℝ] V) :
     A.hilbertSchmidtInner A = A.hilbertSchmidtNorm ^ 2 := by
-  let b := (stdOrthonormalBasis ℝ W).toHilbertBasis
-  rw [A.sq_hilbertSchmidtNorm b, A.hilbertSchmidtEnergy_eq_ofReal_sq_frobenius b,
-    ENNReal.toReal_ofReal (sq_nonneg _), hilbertSchmidtInner_self_eq_sq_frobenius]
+  rw [hilbertSchmidtInner_self_eq_sq_frobenius, hilbertSchmidtNorm_eq_frobenius]
 
 /-- The Hilbert–Schmidt inner product is nonnegative on the diagonal. -/
 theorem hilbertSchmidtInner_self_nonneg (A : W →L[ℝ] V) : 0 ≤ A.hilbertSchmidtInner A := by
   rw [hilbertSchmidtInner_self_eq_sq_frobenius]
   exact sq_nonneg _
+
+/-- Pairing with a rank-one map: `⟪x ⊗ y, A⟫_HS = ⟪x, A y⟫`, where
+`InnerProductSpace.rankOne ℝ x y = ⟪y, ·⟫ • x` has the matrix coefficients `xⱼ yₖ`. -/
+@[simp]
+theorem hilbertSchmidtInner_rankOne_left (x : V) (y : W) (A : W →L[ℝ] V) :
+    (InnerProductSpace.rankOne ℝ x y).hilbertSchmidtInner A = ⟪x, A y⟫_ℝ := by
+  set b := stdOrthonormalBasis ℝ W
+  conv_rhs => rw [← b.sum_repr' y]
+  simp [hilbertSchmidtInner_eq_sum _ _ b, inner_smul_left, inner_sum, inner_smul_right,
+    real_inner_comm]
+
+/-- Pairing with a rank-one map: `⟪A, x ⊗ y⟫_HS = ⟪A y, x⟫`, where
+`InnerProductSpace.rankOne ℝ x y = ⟪y, ·⟫ • x`. -/
+@[simp]
+theorem hilbertSchmidtInner_rankOne_right (A : W →L[ℝ] V) (x : V) (y : W) :
+    A.hilbertSchmidtInner (InnerProductSpace.rankOne ℝ x y) = ⟪A y, x⟫_ℝ := by
+  rw [hilbertSchmidtInner_comm, hilbertSchmidtInner_rankOne_left, real_inner_comm]
 
 /-- The Hilbert–Schmidt inner product is positive definite: `⟪A, A⟫_HS = 0` exactly when
 `A = 0`. -/
@@ -189,5 +220,19 @@ theorem hilbertSchmidtInner_self_eq_zero_iff (A : W →L[ℝ] V) :
   refine ⟨fun h ↦ ext fun v ↦ ?_, fun h i ↦ by simp [h]⟩
   rw [← b.sum_repr' v]
   simp [h]
+
+section Adjoint
+
+variable [CompleteSpace V]
+
+/-- Pairing with an adjoint is a trace: `⟪A, B†⟫_HS = tr (B ∘ A)`. -/
+theorem hilbertSchmidtInner_adjoint_right (A : W →L[ℝ] V) (B : V →L[ℝ] W) :
+    A.hilbertSchmidtInner (adjoint B) = LinearMap.trace ℝ W (B ∘L A).toLinearMap := by
+  set b := stdOrthonormalBasis ℝ W
+  rw [hilbertSchmidtInner_eq_sum _ _ b, LinearMap.trace_eq_sum_inner _ b]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [adjoint_inner_right, real_inner_comm, coe_coe, comp_apply]
+
+end Adjoint
 
 end ContinuousLinearMap

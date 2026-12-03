@@ -8,7 +8,7 @@ module
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.JetSize
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Remainder
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.Riesz.Bounds
-import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.WeightBounds
+import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Weight.Bounds
 
 /-!
 # A lower bound for the main amount of a theta-lift chain

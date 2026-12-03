@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Distribution.ContDiffMapSupportedIn
+public import Mathlib.Analysis.Normed.Lp.PiLp
 public import TauCeti.Analysis.Sobolev.BesselPotential.Embedding
 public import TauCeti.Analysis.Sobolev.BesselPotential.Inclusion
 public import TauCeti.Analysis.Sobolev.BesselPotential.Multiplication
@@ -62,6 +63,7 @@ noncomputable section
 
 open MeasureTheory Module Set TemperedDistribution Filter TopologicalSpace
 open scoped SchwartzMap BesselPotentialSpace ZeroAtInfty Distributions BoundedContinuousFunction
+open scoped ContDiff
 
 variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup F] [InnerProductSpace ℂ F]
@@ -117,6 +119,14 @@ def toZeroAtInfty (hs : finrank ℝ E < 2 * s) : H^{s}(E, F) →L[ℂ] C₀(E, F
     intro x
     simpa using hbound u (toZeroAtInftyₗ hs u).continuous
       (coeFn_inclusionLp_ae_eq_toZeroAtInftyₗ h0 hs u) 0 le_rfl x
+
+/-- Above the continuous Sobolev embedding threshold, point evaluation of any coordinate is
+continuous on the product of Bessel-potential spaces. -/
+theorem continuous_toZeroAtInfty_piLp_apply {ι : Type*}
+    (hs : finrank ℝ E < 2 * s) (i : ι) (x : E) :
+    Continuous fun u : PiLp 2 (fun _ : ι ↦ H^{s}(E, F)) ↦ toZeroAtInfty hs (u i) x :=
+  ((ZeroAtInftyContinuousMap.evalCLM ℂ x ∘L toZeroAtInfty hs).continuous.comp
+    (PiLp.continuous_apply 2 _ i)).congr fun _ ↦ by simp
 
 section ZeroAtInfty
 
@@ -240,6 +250,28 @@ theorem contDiff_toZeroAtInfty {k : ℕ} (hk : finrank ℝ E + 2 * k < 2 * s) (u
   have h0 : 0 ≤ s := nonneg_of_finrank_lt_two_mul (E := E) (by linarith)
   exact MemSobolev.contDiff_of_ae_eq (by linarith) (memSobolev_inclusionLp h0 u)
     (toZeroAtInfty _ u).continuous (coeFn_inclusionLp_ae_eq_toZeroAtInfty h0 u)
+
+/-- If an indexed family has the same underlying distributions in every higher Sobolev order,
+one common order has smooth continuous representatives in all coordinates. -/
+theorem exists_contDiff_toZeroAtInfty_of_forall_toDistr_eq {ι : Type*}
+    (u : ι → H^{s}(E, F)) (v : (t : ℝ) → s ≤ t → ι → H^{t}(E, F))
+    (hv : ∀ t h i, (v t h i).toDistr = (u i).toDistr) :
+    ∃ (t : ℝ) (hst : s ≤ t) (ht : finrank ℝ E < 2 * t),
+      ∀ i, ContDiff ℝ ∞ (toZeroAtInfty ht (v t hst i)) := by
+  let T (k : ℕ) : ℝ := max s (finrank ℝ E + k + 1)
+  have hst (k : ℕ) : s ≤ T k := le_max_left _ _
+  have hTk (k : ℕ) : finrank ℝ E + 2 * (k : ℝ) < 2 * T k := by
+    have hle := le_max_right s ((finrank ℝ E : ℝ) + k + 1)
+    have hdim : (0 : ℝ) ≤ finrank ℝ E := Nat.cast_nonneg _
+    dsimp only [T]
+    linarith [hle, hdim]
+  have hT (k : ℕ) : (finrank ℝ E : ℝ) < 2 * T k := by
+    have hk : (0 : ℝ) ≤ k := Nat.cast_nonneg _
+    linarith [hTk k, hk]
+  refine ⟨T 0, hst 0, hT 0, fun i ↦ contDiff_infty.2 fun k ↦ ?_⟩
+  rw [toZeroAtInfty_congr (hr := hT k) (v := v (T k) (hst k) i)
+    ((hv (T 0) (hst 0) i).trans (hv (T k) (hst k) i).symm)]
+  exact contDiff_toZeroAtInfty (hTk k) _
 
 /-- **The quantitative Sobolev embedding into `C^k`.** For `s > k + dim E / 2` there is a
 constant `C` such that the derivatives of order at most `k` of the Sobolev embedding of every

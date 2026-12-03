@@ -43,6 +43,8 @@ matrices whose entries above the diagonal are supported on a prescribed set of p
   upper-unitriangular matrices supported on a set of pairs `i < j`.
 * `TauCeti.upperUnitriangularGroupEquivFun`: `Uₙ(R)` in bijection with the functions on the pairs
   `i < j`, through `TauCeti.upperUnitriangularEntries` and `TauCeti.upperUnitriangularOfEntries`.
+* `TauCeti.exists_mem_upperUnitriangularGroup_mul_row_bot_eq_zero`: clearing the `⊥`-row of
+  `u * g` off `(⊥, ⊥)` by some `u ∈ Uₙ(R)` when `g⁻¹ ⊥ ⊥` is a unit.
 
 ## References
 
@@ -473,3 +475,37 @@ theorem reindexUpperUnitriangularGroup_trans {m'' : Type*} [Fintype m''] [Linear
   simp
 
 end OrderIso
+
+namespace TauCeti
+
+/-- **Clearing the `⊥`-row by an upper-unitriangular matrix.** Over a commutative ring `R`, if
+`g : GL m R` has a unit `(⊥, ⊥)`-entry in `g⁻¹`, then there exists `u ∈ upperUnitriangularGroup m R`
+such that the `⊥`-row of `u * g` vanishes off `(⊥, ⊥)`.
+
+Adapted from `New.Patching.exists_clear_first_row` in
+`src/Lib/LocalGL/Iwahori/SphericalExponents.lean` of grh-lean
+(https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic PBC). -/
+theorem exists_mem_upperUnitriangularGroup_mul_row_bot_eq_zero {m R : Type*}
+    [Fintype m] [LinearOrder m] [OrderBot m] [CommRing R] {g : GL m R}
+    (hg : IsUnit (((g⁻¹ : GL m R) : Matrix m m R) ⊥ ⊥)) :
+    ∃ u ∈ upperUnitriangularGroup m R,
+      ∀ j ≠ (⊥ : m), ((u * g : GL m R) : Matrix m m R) ⊥ j = 0 := by
+  obtain ⟨c, hc⟩ := hg
+  let uM : Matrix m m R :=
+    Matrix.updateRow (1 : Matrix m m R) ⊥ (c⁻¹.val • ((g⁻¹ : GL m R) : Matrix m m R) ⊥)
+  have huM_bot : uM ⊥ ⊥ = 1 := by
+    simp only [uM, Matrix.updateRow_self, Pi.smul_apply, smul_eq_mul, ← hc, Units.inv_mul]
+  have huM : uM.IsUpperUnitriangular := by
+    rw [Matrix.isUpperUnitriangular_def]
+    refine ⟨fun i j hij ↦ ?_, fun i ↦ ?_⟩
+    · have hi : i ≠ ⊥ := ne_of_gt (bot_le.trans_lt hij)
+      have hne : i ≠ j := ne_of_gt hij
+      simp [uM, Matrix.updateRow_apply, hi, Matrix.one_apply_ne hne]
+    · by_cases hi : i = ⊥
+      · subst hi; exact huM_bot
+      · simp [uM, Matrix.updateRow_apply, hi]
+  refine ⟨huM.toGL, by simpa [UpperUnitriangularGroup.mem_iff] using huM, fun j hj ↦ ?_⟩
+  rw [Units.val_mul, Matrix.IsUpperUnitriangular.coe_toGL]
+  simp [uM, Matrix.updateRow_mul, Matrix.smul_vecMul, ← Matrix.mul_apply_eq_vecMul, hj.symm]
+
+end TauCeti

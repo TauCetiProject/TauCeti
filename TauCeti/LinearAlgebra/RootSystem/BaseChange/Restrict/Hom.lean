@@ -188,11 +188,11 @@ theorem Equiv.restrictScalars'_symm (e : P.Equiv Q) :
       Equiv.symm (P.restrictScalars' K) (Q.restrictScalars' K) (e.restrictScalars' K) := by
   refine Equiv.ext (LinearMap.ext fun x ↦ ?_) (LinearMap.ext fun y ↦ ?_) rfl
   · refine (e.restrictScalars' K).bijective_weightMap.1 ?_
-    rw [Equiv.inv_weightMap, LinearEquiv.coe_coe,
+    rw [Equiv.inv_weightMap, LinearEquiv.coe_toLinearMap,
       (e.restrictScalars' K).weightMap_weightEquiv_symm]
     exact Subtype.ext (by simp [Equiv.toHom_restrictScalars'])
   · refine (e.restrictScalars' K).bijective_coweightMap.1 ?_
-    rw [Equiv.inv_coweightMap, LinearEquiv.coe_coe,
+    rw [Equiv.inv_coweightMap, LinearEquiv.coe_toLinearMap,
       (e.restrictScalars' K).coweightMap_coweightEquiv_symm]
     exact Subtype.ext (by simp [Equiv.toHom_restrictScalars'])
 
