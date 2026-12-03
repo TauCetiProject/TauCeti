@@ -58,7 +58,7 @@ private theorem riemannChar_nsmul_mul_riemannChar_neg (m : ℕ) (a : V) :
     (m • D).riemannChar a * D.riemannChar (-(m • a)) = 1 := by
   ext l
   have h0 : (m • D).riemannForm a l + D.riemannForm (-(m • a)) l = 0 := by
-    rw [riemannForm_nsmul]
+    rw [map_nsmul]
     simp
   rw [mul_apply, riemannChar_apply, riemannChar_apply, ← Circle.exp_add, ← mul_add, h0, mul_zero,
     Circle.exp_zero, one_apply]
