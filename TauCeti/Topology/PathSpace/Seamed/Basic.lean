@@ -27,6 +27,8 @@ the circle (`TauCeti.SeamedPath.sectionHomeomorph`, in `TauCeti.Topology.Mapping
 * `TauCeti.SeamedPath.ofPath`, `TauCeti.SeamedPath.toPath`: a path from `x` to `φ x` is a
   `φ`-seamed path, and conversely.
 * `TauCeti.SeamedPath.const`: the constant path at a fixed point of `φ`.
+* `TauCeti.SeamedPath.continuousFamily`: the continuous family of seamed paths of a jointly
+  continuous map with the seam relation.
 * `TauCeti.SeamedPath.map`: the map of seamed path spaces induced by a map `g` intertwining two
   seams, `g ∘ φ = ψ ∘ g`.
 
@@ -191,6 +193,24 @@ theorem coe_idHomeomorph (γ : SeamedPath (id : X → X)) : (idHomeomorph X γ).
 
 @[simp]
 theorem coe_idHomeomorph_symm (γ : ClosedUnitPath X) : ((idHomeomorph X).symm γ).val = γ.val :=
+  (rfl)
+
+/-! ### Continuous families -/
+
+/-- The continuous family of seamed paths `y ↦ F (y, ·)` of a jointly continuous map `F` with the
+seam relation `F (y, 1) = φ (F (y, 0))`. -/
+def continuousFamily {Y : Type*} [TopologicalSpace Y] (F : Y × I → X) (hF : Continuous F)
+    (hseam : ∀ y, F (y, 1) = φ (F (y, 0))) : C(Y, SeamedPath φ) where
+  toFun y := ⟨⟨fun t ↦ F (y, t), hF.comp (continuous_const.prodMk continuous_id)⟩, hseam y⟩
+  continuous_toFun :=
+    (ContinuousMap.continuous_of_continuous_uncurry
+      (fun y ↦ (⟨fun t ↦ F (y, t), hF.comp (continuous_const.prodMk continuous_id)⟩ : C(I, X)))
+      hF).subtype_mk _
+
+@[simp]
+theorem continuousFamily_apply {Y : Type*} [TopologicalSpace Y] (F : Y × I → X)
+    (hF : Continuous F) (hseam : ∀ y, F (y, 1) = φ (F (y, 0))) (y : Y) (t : I) :
+    (continuousFamily F hF hseam y).val t = F (y, t) :=
   (rfl)
 
 /-! ### Functoriality -/
