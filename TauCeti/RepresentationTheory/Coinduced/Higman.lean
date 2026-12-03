@@ -15,19 +15,19 @@ import Mathlib.GroupTheory.GroupAction.Quotient
 Given subgroups `Γ, K ≤ G`, a homomorphism `π : K →* Q`, an injective homomorphism `ψ : Δ →* Q`
 from a finite group `Δ`, and a natural number `c` divisible by the order of every Mackey
 stabilizer `Γ ∩ g K g⁻¹`, we construct an equivariant `ℕ`-valued weight on `G ⧸ Γ` summing
-to `c` over `Δ` (`TauCeti.exists_sum_eq_of_natCard_mackeySubgroup_dvd`). Pointwise scaling by this
+to `c` over `Δ` (`MonoidHom.exists_sum_eq_of_natCard_mackeySubgroup_dvd`). Pointwise scaling by this
 weight on a coinduced representation `Representation.coind φ ρ` produces an endomorphism `Ψ` that
 commutes with `ker π`, preserves every pointwise `ℕ`-stable lattice, and satisfies the Higman norm
 identity `∑ d : Δ, coind φ ρ (lift d)⁻¹ * Ψ * coind φ ρ (lift d) = c` for every section
-`lift : Δ → K` of `ψ` along `π` (`Representation.exists_higman_operator_coind`).
+`lift : Δ → K` of `ψ` along `π` (`MonoidHom.exists_higman_operator_coind`).
 
 ## Main results
 
-* `TauCeti.natCard_comap_map_stabilizer_dvd`: the preimage under an injective `ψ : Δ →* Q` of the
+* `MonoidHom.natCard_comap_map_stabilizer_dvd`: the preimage under an injective `ψ : Δ →* Q` of the
   `π`-image of the `K`-stabilizer of a coset `g Γ` has order dividing `|Γ ∩ g⁻¹ K g|`.
-* `TauCeti.exists_sum_eq_of_natCard_mackeySubgroup_dvd`: existence of an equivariant `ℕ`-valued
+* `MonoidHom.exists_sum_eq_of_natCard_mackeySubgroup_dvd`: existence of an equivariant `ℕ`-valued
   weight `u : G ⧸ Γ → Δ → ℕ` summing to `c` over `Δ`.
-* `Representation.exists_higman_operator_coind`: existence of a pointwise `ℕ`-scaling Higman
+* `MonoidHom.exists_higman_operator_coind`: existence of a pointwise `ℕ`-scaling Higman
   endomorphism `Ψ` on `coindV φ ρ` commuting with `ker π` whose `Δ`-conjugates sum to `c`.
 
 ## References
@@ -49,9 +49,9 @@ definite unitary groups.
 
 public section
 
-open MulAction Subgroup
+open MulAction Subgroup TauCeti Representation
 
-namespace TauCeti
+namespace MonoidHom
 
 /-- For a coset `g Γ` in `G ⧸ Γ`, the preimage under an injective homomorphism `ψ : Δ →* Q` of the
 `π`-image of the `K`-stabilizer of `g Γ` has cardinality dividing any multiple `c` of
@@ -104,8 +104,7 @@ theorem exists_sum_eq_of_natCard_mackeySubgroup_dvd {G Q Δ : Type*} [Group G] [
     have h_mem : π ((x (y⁻¹ • q)).val * y⁻¹ / (x q).val) ∈ A q := mem_map_of_mem π h_stab
     have h_eq : π ((x (y⁻¹ • q)).val * y⁻¹ / (x q).val) * (π (x q).val / ψ d) =
         π (x (y⁻¹ • q)).val / ψ 1 := by
-      rw [map_div, map_mul, map_inv, hy, map_inv, map_one, div_one, inv_inv,
-        div_mul_div_cancel, mul_div_cancel_right]
+      simp [hy, div_eq_mul_inv, mul_assoc]
     have h_iff : π (x (y⁻¹ • q)).val / ψ 1 ∈ A (y⁻¹ • q) ↔ π (x q).val / ψ d ∈ A q := by
       rw [hA, ← h_eq, mul_mem_cancel_left h_mem]
     simp_rw [h_iff, hA]
@@ -124,12 +123,6 @@ theorem exists_sum_eq_of_natCard_mackeySubgroup_dvd {G Q Δ : Type*} [Group G] [
       rw [Nat.card_eq_fintype_card, Fintype.card_subtype]
     rw [h_card]
     exact Nat.mul_div_cancel' h_dvd
-
-end TauCeti
-
-namespace Representation
-
-open TauCeti
 
 /-- **Higman operator on a coinduced representation.** Let `φ : H →* G`, `ρ` a representation of
 `H` on `V` over a semiring `R`, `π : K →* Q` a homomorphism on a subgroup `K ≤ G`, and
@@ -188,4 +181,4 @@ theorem exists_higman_operator_coind {R H G Q Δ V : Type*} [Semiring R] [Group 
           rw [← Finset.sum_smul, h_sum]
           simp [natCast_apply_eq_smul]
 
-end Representation
+end MonoidHom
