@@ -210,10 +210,8 @@ theorem hasDerivAt_exitParam_left (hk : 2 ≤ k) {s δ : ℝ} (hδ : δ ∈ Ioo 
   have hsin₁ := (Real.sin_pos_of_pos_of_lt_pi hδ₁.1 hδ₁.2).ne'
   -- `conj(e) (γ(s₁) − γ(s))` is the real number `L`, so its imaginary part is constant.
   have hzero : (fun s' => (conj (exp (δ * I) * deriv T s') *
-      (T (T.exitParam s' δ) - T s')).im) = fun _ => (0 : ℝ) := by
-    funext s'
-    rw [T.apply_exitParam_sub_eq_norm_smul hδ, real_smul, mul_left_comm, im_ofReal_mul,
-      T.conj_exp_mul_deriv_mul_self, one_im, mul_zero]
+      (T (T.exitParam s' δ) - T s')).im) = fun _ => (0 : ℝ) :=
+    funext fun _ => T.im_conj_exp_mul_deriv_mul_apply_exitParam_sub hδ
   have hIm := imCLM.hasFDerivAt.comp_hasDerivAt s
     (T.hasDerivAt_conj_mul_apply_exitParam_sub hk hδ hd)
   simp only [comp_def, imCLM_apply] at hIm

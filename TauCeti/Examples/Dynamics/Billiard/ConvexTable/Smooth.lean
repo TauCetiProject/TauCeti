@@ -56,7 +56,7 @@ example (s : ℝ) {δ : ℝ} (hδ : δ ∈ Ioo 0 Real.pi) :
 
 /-- On the circle the general formula `∂s₁/∂s = (κL − sin δ) / sin δ₁`, with `κ = 1/R`,
 `L = 2R sin δ` and `δ₁ = δ`, evaluates to `(2 sin δ − sin δ) / sin δ = 1`. -/
-example (s : ℝ) {δ : ℝ} (hδ : δ ∈ Ioo 0 Real.pi) :
+theorem curvature_mul_norm_sub_sin_div_sin_circle (s : ℝ) {δ : ℝ} (hδ : δ ∈ Ioo 0 Real.pi) :
     ((circle R).curvature s * ‖circle R ((circle R).billiardLift (s, δ)).1 - circle R s‖ -
       Real.sin δ) / Real.sin ((circle R).billiardLift (s, δ)).2 = 1 := by
   have hR : 0 < R := Real.pos_of_fact_two_pi_mul_pos
@@ -70,15 +70,8 @@ example (s : ℝ) {δ : ℝ} (hδ : δ ∈ Ioo 0 Real.pi) :
 /-- On the circle the exit parameter has derivative `1` in the base point, obtained from the
 general formula `TauCeti.ConvexTable.hasDerivAt_exitParam_left`. -/
 example (s : ℝ) {δ : ℝ} (hδ : δ ∈ Ioo 0 Real.pi) :
-    HasDerivAt (fun s' => (circle R).exitParam s' δ) 1 s := by
-  have hR : 0 < R := Real.pos_of_fact_two_pi_mul_pos
-  have hsin := (Real.sin_pos_of_pos_of_lt_pi hδ.1 hδ.2).ne'
-  have h := (circle R).hasDerivAt_exitParam_left (s := s) le_top hδ
-  have hL := ConvexTableChordLength.chordLength_circle_billiardLift R s hδ
-  rw [chordLength_def] at hL
-  rw [hL, curvature_circle, billiardLift_circle R s hδ] at h
-  convert h using 1
-  field_simp
-  ring
+    HasDerivAt (fun s' => (circle R).exitParam s' δ) 1 s :=
+  ((circle R).hasDerivAt_exitParam_left le_top hδ).congr_deriv
+    (curvature_mul_norm_sub_sin_div_sin_circle R s hδ)
 
 end TauCeti.Examples.ConvexTableSmooth

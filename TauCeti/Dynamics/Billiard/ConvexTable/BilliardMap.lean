@@ -188,6 +188,13 @@ theorem conj_exp_mul_deriv_mul_self (s δ : ℝ) :
     conj (exp (δ * I) * deriv T s) * (exp (δ * I) * deriv T s) = 1 := by
   rw [← coe_orientedLine_fst, Circle.conj_coe_mul_self]
 
+/-- The exit point `γ(s₁)` lies on the line through `γ(s)` in the direction
+`e = exp(iδ) τ(s)`: on the strip, `e × (γ(s₁) − γ(s)) = 0`. -/
+theorem im_conj_exp_mul_deriv_mul_apply_exitParam_sub {s δ : ℝ} (hδ : δ ∈ Ioo 0 Real.pi) :
+    (conj (exp (δ * I) * deriv T s) * (T (T.exitParam s δ) - T s)).im = 0 := by
+  rw [T.apply_exitParam_sub_eq_norm_smul hδ, real_smul, mul_left_comm, im_ofReal_mul,
+    T.conj_exp_mul_deriv_mul_self, one_im, mul_zero]
+
 /-- The signed height `e × (γ(t) − γ(s))` of `γ(t)` over the line through `γ(s)` in the
 direction `e` has derivative `e × τ(t)` in `t`. -/
 private theorem hasDerivAt_im_conj_mul_sub (e : ℂ) (s t : ℝ) :
@@ -223,10 +230,7 @@ theorem im_conj_mul_sub_nonneg_iff {s δ t : ℝ} (hδ : δ ∈ Ioo 0 Real.pi)
   have hf : Continuous f := continuous_iff_continuousAt.2 fun t =>
     (T.hasDerivAt_im_conj_mul_sub e s t).continuousAt
   -- In `(s, s + ℓ)` the height vanishes only at `s₁`, where it crosses zero upwards.
-  have hf₁ : f s₁ = 0 := by
-    simp only [f, s₁, e]
-    rw [T.apply_exitParam_sub_eq_norm_smul hδ, real_smul, mul_left_comm, im_ofReal_mul,
-      T.conj_exp_mul_deriv_mul_self, one_im, mul_zero]
+  have hf₁ : f s₁ = 0 := T.im_conj_exp_mul_deriv_mul_apply_exitParam_sub hδ
   have hzero : ∀ u ∈ Ioo s (s + ℓ), f u = 0 → u = s₁ := fun u hu hfu => by
     have hmem : T u ∈ orientedLineSet (T.orientedLine s δ) := by
       rw [mem_orientedLineSet, ← mem_orientedLineSet.1 (T.apply_mem_orientedLineSet s δ),
