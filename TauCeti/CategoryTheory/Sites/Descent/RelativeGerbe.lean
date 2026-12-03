@@ -68,8 +68,10 @@ the universe `v` of the morphisms of `C`; this holds for pseudofunctors with val
   `exists_covering_liftIso`.
 * `CategoryTheory.Pseudofunctor.StrongTrans.isLocallyEssSurj_of_isGerbe`: every transformation
   between gerbes is locally essentially surjective.
-* `CategoryTheory.Pseudofunctor.StrongTrans.isRelativeGerbe_of_isEquivalence`,
-  `CategoryTheory.Pseudofunctor.StrongTrans.isRelativeGerbe_id`: transformations whose components
+* `CategoryTheory.Pseudofunctor.StrongTrans.isRelativeGerbe_of_fullyFaithful`,
+  `CategoryTheory.Pseudofunctor.StrongTrans.isRelativeGerbe_of_isEquivalence`,
+  `CategoryTheory.Pseudofunctor.StrongTrans.isRelativeGerbe_id`: locally essentially surjective
+  transformations with fully faithful components, in particular transformations whose components
   are equivalences, and identities, are relative gerbes.
 * `CategoryTheory.Pseudofunctor.StrongTrans.essSurj_of_isLocallyEssSurj`,
   `CategoryTheory.Pseudofunctor.StrongTrans.isLocallyEssSurj_iff_essSurj`,
@@ -155,16 +157,21 @@ instance isLocallyEssSurj_of_isGerbe [F.IsGerbe J] [G.IsGerbe J] : η.IsLocallyE
     obtain ⟨e⟩ := hiso hf g hg
     exact ⟨_, ⟨η.restrictImageIso g e⟩⟩
 
+/-- A locally essentially surjective strong transformation with fully faithful components is a
+relative gerbe. -/
+theorem isRelativeGerbe_of_fullyFaithful [η.IsLocallyEssSurj J]
+    (hη : ∀ U : C, (η.app (.mk (op U))).toFunctor.FullyFaithful) : η.IsRelativeGerbe J where
+  exists_covering_liftIso {U} x x' b := ⟨⊤, J.top_mem U, fun V f _ ↦
+    ⟨(hη V).preimageIso (η.naturalityObjIso f.op.toLoc x ≪≫
+      (G.map f.op.toLoc).toFunctor.mapIso b ≪≫ (η.naturalityObjIso f.op.toLoc x').symm), by simp⟩⟩
+
 /-- A strong transformation whose components are equivalences of categories is a relative gerbe,
 for every topology. -/
 theorem isRelativeGerbe_of_isEquivalence
-    (hη : ∀ U : C, (η.app (.mk (op U))).toFunctor.IsEquivalence) : η.IsRelativeGerbe J where
-  toIsLocallyEssSurj := isLocallyEssSurj_of_essSurj η fun U ↦ have := hη U; inferInstance
-  exists_covering_liftIso {U} x x' b := ⟨⊤, J.top_mem U, fun V f _ ↦ by
-    have := hη V
-    exact ⟨(η.app (.mk (op V))).toFunctor.preimageIso
-      (η.naturalityObjIso f.op.toLoc x ≪≫ (G.map f.op.toLoc).toFunctor.mapIso b ≪≫
-        (η.naturalityObjIso f.op.toLoc x').symm), by simp⟩⟩
+    (hη : ∀ U : C, (η.app (.mk (op U))).toFunctor.IsEquivalence) : η.IsRelativeGerbe J :=
+  have : η.IsLocallyEssSurj J :=
+    isLocallyEssSurj_of_essSurj η fun U ↦ have := hη U; inferInstance
+  isRelativeGerbe_of_fullyFaithful η fun U ↦ have := hη U; .ofFullyFaithful _
 
 /-- The identity transformation of any pseudofunctor is a relative gerbe. -/
 instance isRelativeGerbe_id (F : LocallyDiscrete Cᵒᵖ ⥤ᵖ Cat.{v', u'}) :
