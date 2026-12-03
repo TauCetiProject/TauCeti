@@ -19,15 +19,15 @@ import TauCeti.RingTheory.Ideal.Maps
 /-!
 # Differentials of dominant homomorphisms of affine groups
 
-A schematically dominant homomorphism of affine groups over a field of characteristic zero
-induces an injection on cotangent spaces at the identity and a surjection on Lie algebras with
-values in every coefficient algebra. Both groups may be of infinite type. More generally, the
-base-field Lie differential is surjective if and only if the coordinate kernel lies in the
-square of the augmentation ideal.
+Throughout, the base field has characteristic zero. A schematically dominant homomorphism of
+affine groups induces an injection on cotangent spaces at the identity and a surjection on Lie
+algebras with values in every commutative coefficient algebra, including nonreduced algebras.
+Both groups may be of infinite type. More generally, the base-field Lie differential is
+surjective if and only if the coordinate kernel lies in the square of the augmentation ideal.
 
-Surjectivity on points valued in an algebra that separates the coordinate functions of the
-target group suffices. For a finite-type target, surjectivity on points over one algebraically
-closed extension of the base field therefore implies surjectivity of the Lie differential.
+Surjectivity on points valued in a commutative algebra that separates the coordinate functions
+of the target group suffices. For a finite-type target, surjectivity on points over one
+algebraically closed extension therefore implies surjectivity of the Lie differential.
 
 ## References
 
@@ -62,17 +62,18 @@ private theorem reflect_sq_from_finite_domain [Algebra.FiniteType k H]
   obtain ⟨b, hb, hbmem⟩ := hw i.hom.toAlgHom.toRingHom hs'
   have hcomp (x : H) : i.hom (g.hom x) = f.hom x := by
     rw [← hgi, _root_.CommHopfAlgCat.hom_comp, BialgHom.comp_apply]
-  have hg : Function.Injective g.hom := fun x y h ↦ hf <| by
-    simpa only [← hcomp] using congrArg i.hom h
+  have hg := TauCeti.CommHopfAlgCat.injective_hom_of_comp_eq (i := 𝟙 H)
+    (hgi.trans (Category.id_comp f).symm) hf Function.injective_id
   have hb' : b = g.hom a := hi (hb.trans (hcomp a).symm)
   rw [← pow_two, hb'] at hbmem
   have haug : (AugmentationIdeal k K).comap i.hom.toAlgHom.toRingHom = AugmentationIdeal k L :=
-    i.hom.comap_augmentationIdeal
+    (Ideal.comap_coe i.hom _).trans i.hom.comap_augmentationIdeal
   rw [haug] at hbmem
   have hd := derivationComp_surjective_of_formallySmooth (B := k) g.hom
     (g.smooth_of_injective_of_charZero hg).formallySmooth
   have hi := g.hom.cotangentSpaceMap_injective_iff_derivationComp_surjective.mpr hd
-  exact g.hom.cotangentSpaceMap_injective_iff_comap_augmentationIdeal_sq_le.mp hi hbmem
+  exact g.hom.cotangentSpaceMap_injective_iff_comap_augmentationIdeal_sq_le.mp hi
+    (Ideal.mem_comap.mpr hbmem)
 
 /-- The cotangent map at the identity is injective for every dominant homomorphism of
 affine group schemes in characteristic zero, including arbitrary proalgebraic groups. -/
@@ -86,14 +87,17 @@ theorem cotangentSpaceMap_injective_of_injective (f : H ⟶ K) (hf : Function.In
   have hx' : j.hom x = a := hx
   have hfx : (j ≫ f).hom x ∈ AugmentationIdeal k K ^ 2 := by
     rw [_root_.CommHopfAlgCat.hom_comp, BialgHom.comp_apply, hx']
-    exact hfa
-  have hbase := reflect_sq_from_finite_domain (j ≫ f) (hf.comp hj) hfx
+    exact Ideal.mem_comap.mp hfa
+  have hinj : Function.Injective (j ≫ f).hom := by
+    rw [_root_.CommHopfAlgCat.hom_comp, BialgHom.coe_comp]
+    exact hf.comp hj
+  have hbase := reflect_sq_from_finite_domain (j ≫ f) hinj hfx
   rw [← hx']
   exact Ideal.map_mem_pow_of_le_comap j.hom.toAlgHom.toRingHom
     j.hom.comap_augmentationIdeal.ge hbase
 
-/-- The cotangent map at the identity is injective exactly when the coordinate kernel lies
-in the square of the augmentation ideal. -/
+/-- Over a field of characteristic zero, the cotangent map at the identity is injective exactly
+when the coordinate kernel lies in the square of the augmentation ideal. -/
 theorem cotangentSpaceMap_injective_iff_ker_le_sq (f : H ⟶ K) :
     Function.Injective (cotangentSpaceMap f.hom) ↔
       (HopfIdeal.ker f.hom).toIdeal ≤ AugmentationIdeal k H ^ 2 := by
@@ -114,10 +118,11 @@ theorem cotangentSpaceMap_injective_iff_ker_le_sq (f : H ⟶ K) :
     exact congrArg (cotangentMap k _) (TauCeti.CommHopfAlgCat.mkImage_apply f a)
   rw [← HopfIdeal.conormalSubspace_eq_bot_iff_toIdeal_le_sq_augmentationIdeal,
     ← HopfIdeal.ker_quotientCotangentMap, LinearMap.ker_eq_bot, ← hq, heq]
-  exact ⟨fun h x y he => h (congrArg (cotangentSpaceMap i.hom) he), fun h => hi.comp h⟩
+  rw [LinearMap.coe_comp]
+  exact hi.of_comp_iff _
 
-/-- The base-field Lie differential is surjective exactly when every function in the
-coordinate kernel vanishes to second order at the identity. -/
+/-- Over a field of characteristic zero, the base-field Lie differential is surjective exactly
+when every function in the coordinate kernel vanishes to second order at the identity. -/
 theorem derivationCompLieHom_surjective_iff_ker_le_sq (f : H ⟶ K) :
     Function.Surjective (derivationCompLieHom (B := k) f.hom) ↔
       (HopfIdeal.ker f.hom).toIdeal ≤ AugmentationIdeal k H ^ 2 := by
@@ -126,7 +131,8 @@ theorem derivationCompLieHom_surjective_iff_ker_le_sq (f : H ⟶ K) :
       (cotangentSpaceMap_injective_iff_ker_le_sq f)
 
 /-- A schematically dominant homomorphism of affine groups over a characteristic-zero
-field induces a surjection on Lie algebras with values in every coefficient algebra. -/
+field induces a surjection on Lie algebras with values in every commutative coefficient algebra,
+including nonreduced algebras. -/
 theorem derivationCompLieHom_surjective_of_injective (f : H ⟶ K) (hf : Function.Injective f.hom)
     (B : Type w) [CommRing B] [Algebra k B] :
     Function.Surjective (derivationCompLieHom (B := B) f.hom) := by
@@ -134,9 +140,10 @@ theorem derivationCompLieHom_surjective_of_injective (f : H ⟶ K) (hf : Functio
     f.hom.derivationComp_surjective_of_cotangentSpaceMap_injective
       (cotangentSpaceMap_injective_of_injective f hf) B
 
-/-- If the points valued in `A` separate the coordinate functions of the target group,
-surjectivity on these points implies surjectivity of the Lie differential, including with
-values in a nonreduced coefficient algebra `B`. -/
+/-- Over a field of characteristic zero, suppose the points valued in a commutative algebra `A`
+separate the coordinate functions of the target group. Surjectivity on these points implies
+surjectivity of the Lie differential for every commutative algebra `B`, including nonreduced
+algebras. -/
 theorem derivationCompLieHom_surjective_of_separating_points (f : H ⟶ K)
     (A : CommAlgCat.{v} k)
     (hA : Function.Injective (fun x : H ↦ fun a : H →ₐ[k] A ↦ a x))
@@ -148,13 +155,15 @@ theorem derivationCompLieHom_surjective_of_separating_points (f : H ⟶ K)
   apply hA
   funext a
   obtain ⟨g, hg⟩ := hp (toConv a)
-  have hcomp : g.ofConv.comp f.hom.toAlgHom = a :=
-    congrArg ofConv ((_root_.CommHopfAlgCat.Hom.mapPointsFunctor_app_apply f A g).symm.trans hg)
-  rw [← hcomp]
-  exact congrArg g.ofConv hxy
+  have heval (z : H) : g.ofConv (f.hom z) = a z := by
+    simpa only [WithConv.ofConv_toConv] using
+      (_root_.CommHopfAlgCat.Hom.mapPointsFunctor_app_apply_apply f A g z).symm.trans
+        (congrArg (fun p ↦ p.ofConv z) hg)
+  exact (heval x).symm.trans ((congrArg g.ofConv hxy).trans (heval y))
 
-/-- When the target group is of finite type, surjectivity on points over one algebraically
-closed extension implies surjectivity of the Lie differential with arbitrary coefficients. -/
+/-- Over a field of characteristic zero, if the target group has finite type, surjectivity on
+points over one algebraically closed extension implies surjectivity of the Lie differential with
+values in any commutative coefficient algebra, including nonreduced algebras. -/
 theorem derivationCompLieHom_surjective_of_surjective_geometricPoints [Algebra.FiniteType k H]
     (f : H ⟶ K)
     {L : Type v} [Field L] [Algebra k L] [IsAlgClosed L]

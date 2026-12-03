@@ -163,6 +163,13 @@ noncomputable def cotangentSpaceMap (φ : A →ₐc[R] A') :
     show x ∈ (AugmentationIdeal R A').comap (φ : A →ₐ[R] A') from
       (BialgHom.comap_augmentationIdeal φ).ge hx
 
+/-- The cotangent map sends the class of an augmentation element to the class of its image. -/
+@[simp]
+lemma cotangentSpaceMap_toCotangent (φ : A →ₐc[R] A') (x : AugmentationIdeal R A) :
+    cotangentSpaceMap φ ((AugmentationIdeal R A).toCotangent x) =
+      (AugmentationIdeal R A').toCotangent ⟨φ x, φ.comap_augmentationIdeal.ge x.property⟩ := by
+  simp only [cotangentSpaceMap, Ideal.mapCotangent_toCotangent, _root_.BialgHom.coe_toAlgHom]
+
 /-- The cotangent map sends the displacement of `a` from the identity to that of `φ a`. -/
 @[simp]
 lemma cotangentSpaceMap_cotangentMap (φ : A →ₐc[R] A') (a : A) :
@@ -199,22 +206,20 @@ theorem _root_.BialgHom.cotangentSpaceMap_injective_iff_comap_augmentationIdeal_
       ((AugmentationIdeal R A') ^ 2).comap f ≤ (AugmentationIdeal R A) ^ 2 := by
   constructor
   · intro hinj x hx
-    have hfx : f x ∈ AugmentationIdeal R A' := (Ideal.pow_le_self (by decide : 2 ≠ 0)) hx
-    have hx' : x ∈ AugmentationIdeal R A := f.comap_augmentationIdeal.le hfx
+    have hsq := Ideal.mem_comap.mp hx
+    have hfx : f x ∈ AugmentationIdeal R A' := (Ideal.pow_le_self (by decide : 2 ≠ 0)) hsq
+    have hx' : x ∈ AugmentationIdeal R A := f.comap_augmentationIdeal.le (Ideal.mem_comap.mpr hfx)
     apply ((AugmentationIdeal R A).toCotangent_eq_zero ⟨x, hx'⟩).mp
     apply hinj
-    rw [map_zero, ← cotangentMap_augmentation R A ⟨x, hx'⟩, cotangentSpaceMap_cotangentMap,
-      cotangentMap_augmentation R A' ⟨f x, hfx⟩]
-    exact ((AugmentationIdeal R A').toCotangent_eq_zero _).mpr hx
+    rw [map_zero, cotangentSpaceMap_toCotangent]
+    exact ((AugmentationIdeal R A').toCotangent_eq_zero _).mpr hsq
   · intro h
     apply LinearMap.ker_eq_bot.mp (LinearMap.ker_eq_bot'.mpr ?_)
     intro v hv
     obtain ⟨x, rfl⟩ := (AugmentationIdeal R A).toCotangent_surjective v
-    have hx : f x ∈ AugmentationIdeal R A' := f.comap_augmentationIdeal.ge x.property
-    rw [← cotangentMap_augmentation R A x, cotangentSpaceMap_cotangentMap,
-      cotangentMap_augmentation R A' ⟨f x, hx⟩] at hv
+    rw [cotangentSpaceMap_toCotangent] at hv
     exact ((AugmentationIdeal R A).toCotangent_eq_zero x).mpr
-      (h (((AugmentationIdeal R A').toCotangent_eq_zero _).mp hv))
+      (h (Ideal.mem_comap.mpr (((AugmentationIdeal R A').toCotangent_eq_zero _).mp hv)))
 
 end Map
 
@@ -478,8 +483,8 @@ section Field
 
 variable {k H K : Type*} [Field k] [CommRing H] [Bialgebra k H] [CommRing K] [Bialgebra k K]
 
-/-- An injective map on augmentation cotangent spaces lifts derivations with values in
-every coefficient algebra, since the inclusion splits as a linear map over the base field. -/
+/-- If the map on augmentation cotangent spaces is injective, precomposition with the bialgebra
+map is surjective on derivations at the counit with values in any coefficient algebra. -/
 theorem _root_.BialgHom.derivationComp_surjective_of_cotangentSpaceMap_injective
     (f : H →ₐc[k] K) (hf : Function.Injective (Bialgebra.cotangentSpaceMap f))
     (B : Type*) [Ring B] [Algebra k B] : Function.Surjective (derivationComp (B := B) f) := by
@@ -504,7 +509,7 @@ theorem _root_.BialgHom.cotangentSpaceMap_injective_iff_derivationComp_surjectiv
   obtain ⟨d, hd⟩ := h (cotangentLinearEquiv v)
   obtain ⟨w, rfl⟩ := (cotangentLinearEquiv (R := k) (A := K) (B := k)).surjective d
   refine ⟨w, (cotangentLinearEquiv (R := k) (A := H) (B := k)).injective ?_⟩
-  exact (cotangentLinearEquiv_dualCotangentMap f w).trans hd
+  simpa only [dualCotangentMap] using (cotangentLinearEquiv_dualCotangentMap f w).trans hd
 
 end Field
 
