@@ -81,7 +81,8 @@ notation class `Laplacian`, so that this file stays purely algebraic.
 * `MvPolynomial.finrank_harmonicSubmodule_add_finrank`,
   `MvPolynomial.finrank_harmonicSubmodule_add_two`,
   `MvPolynomial.finrank_harmonicSubmodule_of_le_one`,
-  `MvPolynomial.finrank_harmonicSubmodule`, and
+  `MvPolynomial.finrank_harmonicSubmodule`,
+  `MvPolynomial.finrank_harmonicSubmodule_succ_eq_multichoose_add`, and
   `MvPolynomial.finrank_harmonicSubmodule_eq_choose_sub`: the dimension of `H_d`, in terms of
   multichoose numbers and binomial coefficients `C(m + d, d) - C(m + d - 2, d - 2)`.
 
@@ -651,6 +652,24 @@ theorem finrank_harmonicSubmodule (d : ℕ) :
   · obtain ⟨e, rfl⟩ : ∃ e, d = e + 2 := ⟨d - 2, by omega⟩
     simpa using finrank_harmonicSubmodule_add_two (σ := σ) (K := K) e
   · rw [Nat.sub_zero, finrank_harmonicSubmodule_of_le_one (by omega)]
+
+omit [Nonempty σ] in
+/-- In `m + 1` variables over a characteristic-zero field, the dimension of
+`harmonicSubmodule σ K (d + 1)` is the sum of the multichoose numbers in `m` variables
+for degrees `d + 1` and `d`. -/
+theorem finrank_harmonicSubmodule_succ_eq_multichoose_add {m : ℕ}
+    (hσ : Fintype.card σ = m + 1) (d : ℕ) :
+    Module.finrank K (harmonicSubmodule σ K (d + 1)) =
+      m.multichoose (d + 1) + m.multichoose d := by
+  cases d with
+  | zero =>
+    rw [finrank_harmonicSubmodule_of_le_one (by omega), hσ, Nat.multichoose_succ_succ]
+    simp only [Nat.multichoose_zero_right]
+  | succ e =>
+    rw [finrank_harmonicSubmodule_add_two, hσ]
+    -- Apply Pascal’s rule twice to expose the term that is subtracted.
+    rw [Nat.multichoose_succ_succ m (e + 1), Nat.multichoose_succ_succ m e,
+      ← add_assoc, Nat.add_sub_cancel]
 
 omit [Nonempty σ] in
 /-- **Binomial dimension of the harmonic polynomials**: in `m + 1` variables (`m ≥ 0`), the space
