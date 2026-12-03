@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.DoubleCategory.WalkingAdjunction.Simplex
+public import TauCeti.CategoryTheory.DoubleCategory.WalkingAdjunction.Faithful
 public import TauCeti.CategoryTheory.DoubleCategory.WalkingAdjunction.Duality
 
 /-!
@@ -21,8 +21,9 @@ case is the generating counit up to boundary transports. Cofaces remove a
 
 The object map is bijective, including the empty ordinal and empty path.
 The map formulas give the duals of every resolution operator and identify the
-images of all opposite simplex generators. This constructs one direction
-of the negative hom-category comparison; no full or faithful instance is asserted.
+images of all opposite simplex generators. Faithfulness transfers from the positive
+realization through cell reversal: equal realized cells have equal opposite
+augmented simplex maps, including maps with an empty ordinal boundary.
 
 ## References
 
@@ -47,6 +48,13 @@ def minusSimplex : AugmentedSimplexCategoryᵒᵖ ⥤ (minus ⟶ minus) :=
   (plusSimplex.op ⋙ (dualHom plus plus).leftOp).copyObj
     (fun X ↦ swapPath (plusSimplex.obj X.unop))
     (fun X ↦ eqToIso (by simp [Functor.comp_obj]))
+
+/-- Distinct opposite augmented simplex maps give distinct negative walking-adjunction cells. -/
+instance : minusSimplex.Faithful := by
+  have : (dualHom plus plus).IsIso := by
+    simpa only [homDuality_functor] using (homDuality plus plus).isIso_functor
+  exact Functor.Faithful.of_iso (F := plusSimplex.op ⋙ (dualHom plus plus).leftOp)
+    (Functor.isoCopyObj _ _ _)
 
 /-- The negative realization exchanges the arrows of the positive realization. -/
 theorem minusSimplex_obj (X : AugmentedSimplexCategoryᵒᵖ) :
