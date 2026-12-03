@@ -101,7 +101,7 @@ theorem ruinTime_of_neg (Y : ℕ → Ω → ℝ) {u : ℝ} (hu : u < 0) :
 /-- The zero walk never ruins nonnegative capital. -/
 @[simp]
 theorem ruinTime_zero {u : ℝ} (hu : 0 ≤ u) :
-    ruinTime (fun (_ : ℕ) (_ : Ω) ↦ (0 : ℝ)) u = fun _ ↦ ⊤ := by
+    ruinTime (0 : ℕ → Ω → ℝ) u = fun _ ↦ ⊤ := by
   ext ω
   simp [hu]
 
@@ -135,7 +135,7 @@ theorem ruinProb_of_neg (P : Measure Ω) (Y : ℕ → Ω → ℝ)
 /-- The zero walk has zero ruin probability at every nonnegative capital. -/
 @[simp]
 theorem ruinProb_zero (P : Measure Ω) {u : ℝ} (hu : 0 ≤ u) :
-    ruinProb P (fun (_ : ℕ) (_ : Ω) ↦ (0 : ℝ)) u = 0 := by
+    ruinProb P (0 : ℕ → Ω → ℝ) u = 0 := by
   rw [ruinProb_eq_measure_ruinTime_ne_top, ruinTime_zero hu]
   simp
 
