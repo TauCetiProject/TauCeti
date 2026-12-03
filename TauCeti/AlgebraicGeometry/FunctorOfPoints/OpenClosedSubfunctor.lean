@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.AffineSubfunctor
+public import Mathlib.CategoryTheory.Subfunctor.Sieves
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Site.Zariski.Basic
 public import Mathlib.RingTheory.Nilpotent.Defs
 import Mathlib.Algebra.Polynomial.AlgebraMap
@@ -18,9 +19,9 @@ import Mathlib.Algebra.Polynomial.Eval.Coeff
 Let `F` be a presheaf on the algebraic affine site `(CommAlgCat R)ᵒᵖ`, so that `F` assigns a set
 `F(A)` to every commutative `R`-algebra `A`. A subfunctor `G ⊆ F` is *open* when for every point
 `x ∈ F(A)` there is an ideal `I` of `A` such that `x` lands in `G` along `φ : A ⟶ B` exactly when
-`φ` sends `I` onto the unit ideal of `B`; it is *closed* when the condition is instead that `φ`
-kills `I`. Equivalently, the pullback of `G` along the point `h_A ⟶ F` given by `x` is the affine
-open `D(I)` or the affine closed `V(I)` of `h_A`.
+the image of `I` under `φ` generates the unit ideal of `B`; it is *closed* when the condition is
+instead that `φ` kills `I`. Equivalently, the pullback of `G` along the point `h_A ⟶ F` given by
+`x` is the affine open `D(I)` or the affine closed `V(I)` of `h_A`.
 
 ## Main declarations
 
@@ -58,7 +59,8 @@ variable {R : Type u} [CommRing R] {F F' : (CommAlgCat.{u} R)ᵒᵖᵒᵖ ⥤ Ty
 /-! ### The predicates -/
 
 /-- A subfunctor `G ⊆ F` is open when, for every point `x ∈ F(A)`, there is an ideal `I` of `A`
-such that `x` lands in `G` along `φ : A ⟶ B` exactly when `φ` sends `I` onto the unit ideal. -/
+such that `x` lands in `G` along `φ : A ⟶ B` exactly when the image of `I` under `φ` generates
+the unit ideal of `B`. -/
 def IsOpenSubfunctor (G : Subfunctor F) : Prop :=
   ∀ (A : CommAlgCat.{u} R) (x : F.obj (op (op A))), ∃ I : Ideal A,
     ∀ (B : CommAlgCat.{u} R) (φ : A ⟶ B),
@@ -85,12 +87,8 @@ theorem isClosedSubfunctor_iff (G : Subfunctor F) :
         F.map φ.op.op x ∈ G.obj (op (op B)) ↔ ∀ a ∈ I, φ.hom a = 0 :=
   Iff.rfl
 
-/-- The point `h_A ⟶ F` given by `x ∈ F(A)` sends `φ : A ⟶ B` to the image of `x` along `φ`. -/
-theorem yonedaEquiv_symm_app_op {A B : CommAlgCat.{u} R} (x : F.obj (op (op A))) (φ : A ⟶ B) :
-    (yonedaEquiv.symm x).app (op (op B)) φ.op = F.map φ.op.op x :=
-  rfl
-
-/-- Membership of a point `φ : A ⟶ B` in the pullback of `G` along `x : h_A ⟶ F`. -/
+/-- Membership of a point `φ : A ⟶ B` in the pullback of `G` along `x : h_A ⟶ F`. Not `@[simp]`:
+simp already proves it from `Subfunctor.preimage_obj` and `yonedaEquiv_symm_app`. -/
 theorem op_mem_preimage_yonedaEquiv_symm_iff (G : Subfunctor F) {A B : CommAlgCat.{u} R}
     (x : F.obj (op (op A))) (φ : A ⟶ B) :
     φ.op ∈ (G.preimage (yonedaEquiv.symm x)).obj (op (op B)) ↔
@@ -206,12 +204,18 @@ theorem IsClosedSubfunctor.isClosedImmersion_ι {G : Subfunctor F} (hG : IsClose
   isClosedSubfunctor_range := by rwa [Subfunctor.range_ι]
 
 /-- A family of subfunctors is Zariski-jointly surjective when every point `x ∈ F(A)` lies in some
-member after restriction along each map of a Zariski covering sieve of `A`. At the zero algebra
-the empty sieve covers, so the condition is vacuous there. -/
+member after restriction along each map of a Zariski covering sieve of `A`: the sieve of maps along
+which `x` lands in the presheaf union is a covering sieve. At the zero algebra the empty sieve
+covers, so the condition is vacuous there. -/
 def JointlySurjectiveZariski {ι : Type*} (U : ι → Subfunctor F) : Prop :=
   ∀ (A : CommAlgCat.{u} R) (x : F.obj (op (op A))),
-    Sieve.generate (fun B (φ : B ⟶ op A) ↦ ∃ i, F.map φ.op x ∈ (U i).obj (op B)) ∈
-      zariskiTopology R (op A)
+    (⨆ i, U i).sieveOfSection x ∈ zariskiTopology R (op A)
+
+/-- Unfolds `TauCeti.FunctorOfPoints.JointlySurjectiveZariski`. -/
+theorem jointlySurjectiveZariski_iff_sieveOfSection {ι : Type*} (U : ι → Subfunctor F) :
+    JointlySurjectiveZariski U ↔ ∀ (A : CommAlgCat.{u} R) (x : F.obj (op (op A))),
+      (⨆ i, U i).sieveOfSection x ∈ zariskiTopology R (op A) :=
+  Iff.rfl
 
 /-- A family is Zariski-jointly surjective iff every point `x ∈ F(A)` admits a principal
 localization cover `A ⟶ A[1/fₖ]` of `A` along each member of which `x` lands in some `U i`. -/
@@ -222,13 +226,9 @@ theorem jointlySurjectiveZariski_iff {ι : Type*} (U : ι → Subfunctor F) :
           (U i).obj (op (op (of R (Localization.Away (f k))))) := by
   refine forall₂_congr fun A x ↦ ?_
   rw [mem_zariskiTopology_iff]
-  refine exists₂_congr fun n f ↦ and_congr_right fun _ ↦ forall_congr' fun k ↦ ⟨?_, ?_⟩
-  · rintro ⟨B, g, h, ⟨i, hi⟩, hgh⟩
-    refine ⟨i, ?_⟩
-    rw [← hgh, op_comp, F.map_comp, types_comp_apply]
-    exact (U i).map g.op hi
-  · rintro ⟨i, hi⟩
-    exact ⟨_, 𝟙 _, _, ⟨i, hi⟩, Category.id_comp _⟩
+  refine exists₂_congr fun n f ↦ and_congr_right fun _ ↦ forall_congr' fun k ↦ ?_
+  change F.map _ x ∈ (⨆ i, U i).obj _ ↔ _
+  rw [Subfunctor.iSup_obj, Set.mem_iUnion]
 
 /-! ### Checks on the affine line -/
 
@@ -238,8 +238,9 @@ abbrev affineLine : (CommAlgCat.{u} R)ᵒᵖᵒᵖ ⥤ Type u :=
   unopUnop _ ⋙ forget (CommAlgCat.{u} R)
 
 /-- The action of the affine line on a map is the map itself. -/
+@[simp]
 theorem affineLine_map_op_op {A B : CommAlgCat.{u} R} (φ : A ⟶ B) (a : A) :
-    (affineLine R).map φ.op.op a = φ a :=
+    (affineLine R).map φ.op.op a = φ.hom a :=
   rfl
 
 variable (R) in
@@ -263,92 +264,98 @@ def nilpotentSubfunctor : Subfunctor (affineLine R) where
   obj A := {a : (A.unop.unop : Type u) | IsNilpotent a}
   map φ _ ha := IsNilpotent.map ha φ.unop.unop.hom
 
+@[simp]
+theorem mem_unitsSubfunctor_iff {A : CommAlgCat.{u} R} (a : A) :
+    a ∈ (unitsSubfunctor R).obj (op (op A)) ↔ IsUnit a :=
+  Iff.rfl
+
+@[simp]
+theorem mem_zeroSubfunctor_iff {A : CommAlgCat.{u} R} (a : A) :
+    a ∈ (zeroSubfunctor R).obj (op (op A)) ↔ a = 0 :=
+  Iff.rfl
+
+@[simp]
+theorem mem_nilpotentSubfunctor_iff {A : CommAlgCat.{u} R} (a : A) :
+    a ∈ (nilpotentSubfunctor R).obj (op (op A)) ↔ IsNilpotent a :=
+  Iff.rfl
+
 /-- The units form an open subfunctor of the affine line: at `a ∈ A` it is `D(a)`. -/
 theorem isOpenSubfunctor_unitsSubfunctor : IsOpenSubfunctor (unitsSubfunctor R) :=
   fun _ a ↦ ⟨Ideal.span {a}, fun _ φ ↦ by
-    rw [Ideal.map_span, Set.image_singleton, Ideal.span_singleton_eq_top]
-    rfl⟩
+    rw [affineLine_map_op_op, mem_unitsSubfunctor_iff, Ideal.map_span, Set.image_singleton,
+      Ideal.span_singleton_eq_top]⟩
 
 /-- `{0}` is a closed subfunctor of the affine line: at `a ∈ A` it is `V(a)`. -/
 theorem isClosedSubfunctor_zeroSubfunctor : IsClosedSubfunctor (zeroSubfunctor R) :=
   fun _ a ↦ ⟨Ideal.span {a}, fun _ φ ↦ by
+    rw [affineLine_map_op_op, mem_zeroSubfunctor_iff]
     refine ⟨fun h b hb ↦ ?_, fun h ↦ h a (Ideal.subset_span rfl)⟩
     obtain ⟨c, rfl⟩ := Ideal.mem_span_singleton'.1 hb
-    rw [map_mul, show φ.hom a = 0 from h, mul_zero]⟩
+    rw [map_mul, h, mul_zero]⟩
 
-/-- The universal point `X` of the affine line, over the polynomial algebra `R[X]`. -/
-private noncomputable abbrev polyX : (affineLine R).obj (op (op (of R (Polynomial R)))) :=
-  (Polynomial.X : Polynomial R)
-
-/-- For nonzero `R`, the nilpotents do not form a closed subfunctor of the affine line: at the
-universal point `X ∈ R[X]`, an ideal `I` with `V(I)` equal to the nilpotent locus would be killed
-by every quotient `R[X] ⧸ (Xⁿ)`, hence be zero, but `X` is not nilpotent in `R[X]`. -/
+/-- For nonzero `R`, the nilpotents do not form a closed subfunctor of the affine line. -/
 theorem not_isClosedSubfunctor_nilpotentSubfunctor [Nontrivial R] :
     ¬ IsClosedSubfunctor (nilpotentSubfunctor R) := by
   intro h
-  obtain ⟨I, hI⟩ := h _ (polyX (R := R))
-  -- Every element of `I` vanishes.
+  let A := of R (Polynomial R)
+  obtain ⟨I, hI⟩ := h A (Polynomial.X : Polynomial R)
+  have hI' (B : CommAlgCat.{u} R) (φ : A ⟶ B) :
+      IsNilpotent (φ.hom Polynomial.X) ↔ ∀ a ∈ I, φ.hom a = 0 := by
+    rw [← hI, affineLine_map_op_op, mem_nilpotentSubfunctor_iff]
+  -- `X` is nilpotent in every `R[X] ⧸ (Xⁿ)`, so `I ⊆ (Xⁿ)` for all `n`, hence `I = 0`.
   have hI0 : ∀ a ∈ I, a = 0 := by
     intro a ha
+    by_contra ha0
     let n := a.natDegree + 1
-    let q := quotientMk (A := of R (Polynomial R)) (Ideal.span {Polynomial.X ^ n})
-    have hq : IsNilpotent (q (Polynomial.X : Polynomial R)) := by
+    let q := quotientMk (A := A) (Ideal.span {Polynomial.X ^ n})
+    have hq : IsNilpotent (q.hom (Polynomial.X : Polynomial R)) := by
       refine ⟨n, ?_⟩
       rw [← map_pow, quotientMk_apply, Ideal.Quotient.eq_zero_iff_mem]
       exact Ideal.subset_span rfl
-    have := (hI _ q).1 hq a ha
-    rw [quotientMk_apply, Ideal.Quotient.eq_zero_iff_mem, Ideal.mem_span_singleton,
-      Polynomial.X_pow_dvd_iff] at this
-    refine AddMonoidAlgebra.coeff_injective (Finsupp.ext fun d ↦ ?_)
-    rcases lt_or_ge d n with hd | hd
-    · exact this d hd
-    · exact Polynomial.coeff_eq_zero_of_natDegree_lt (by omega)
-  obtain ⟨n, hn⟩ := (hI _ (𝟙 _)).2 fun a ha ↦ by rw [hI0 a ha, map_zero]
-  have h0 : (Polynomial.X : Polynomial R) ^ n = 0 := hn
-  have := congrArg (fun p : Polynomial R ↦ p.coeff n) h0
-  rw [Polynomial.coeff_X_pow_self, Polynomial.coeff_zero] at this
-  exact one_ne_zero this
+    have := (hI' _ q).1 hq a ha
+    rw [quotientMk_apply, Ideal.Quotient.eq_zero_iff_mem, Ideal.mem_span_singleton] at this
+    have := (Polynomial.monic_X_pow n).natDegree_le_of_dvd ha0 this
+    rw [Polynomial.natDegree_X_pow] at this
+    omega
+  -- But `X` is not nilpotent in `R[X]` itself.
+  obtain ⟨n, hn⟩ := (hI' _ (𝟙 A)).2 fun a ha ↦ by rw [hI0 a ha, map_zero]
+  exact (Polynomial.monic_X_pow n).ne_zero hn
 
-/-- A polynomial with constant term `1` stays nonzero after multiplying a power of it by `Xⁿ`. -/
-private theorem pow_mul_X_pow_ne_zero [Nontrivial R] {p : Polynomial R} (hp : p.eval 0 = 1)
-    (m n : ℕ) : p ^ m * Polynomial.X ^ n ≠ 0 := by
-  intro h
-  have := congrArg (fun q : Polynomial R ↦ q.coeff (0 + n)) h
-  simp only [Polynomial.coeff_mul_X_pow, Polynomial.coeff_zero, Polynomial.coeff_zero_eq_eval_zero,
-    Polynomial.eval_pow, hp, one_pow] at this
-  exact one_ne_zero this
-
-/-- For nonzero `R`, the nilpotents do not form an open subfunctor of the affine line: at the
-universal point `X ∈ R[X]`, an ideal `I` with `D(I)` equal to the nilpotent locus contains some
-`a` with constant coefficient `1`, and `X` stays non-nilpotent in `R[X][1/a]`. -/
+/-- For nonzero `R`, the nilpotents do not form an open subfunctor of the affine line. -/
 theorem not_isOpenSubfunctor_nilpotentSubfunctor [Nontrivial R] :
     ¬ IsOpenSubfunctor (nilpotentSubfunctor R) := by
   intro h
-  obtain ⟨I, hI⟩ := h _ (polyX (R := R))
   let A := of R (Polynomial R)
+  obtain ⟨I, hI⟩ := h A (Polynomial.X : Polynomial R)
+  have hI' (B : CommAlgCat.{u} R) (φ : A ⟶ B) :
+      IsNilpotent (φ.hom Polynomial.X) ↔ I.map φ.hom = ⊤ := by
+    rw [← hI, affineLine_map_op_op, mem_nilpotentSubfunctor_iff]
   -- Evaluating at `0` kills `X`, so `I` maps onto `R`, and contains some `a` with `a(0) = 1`.
   let ev : A ⟶ of R R := ofHom (Polynomial.aeval (0 : R))
-  have hev := (hI _ ev).1 ⟨1, by
-    rw [affineLine_map_op_op, pow_one]
-    exact Polynomial.aeval_X (0 : R)⟩
+  have hev := (hI' _ ev).1 ⟨1, by rw [pow_one]; exact Polynomial.aeval_X (0 : R)⟩
   have hsurj : Function.Surjective ev.hom := fun r ↦ ⟨Polynomial.C r, by
-    rw [hom_ofHom, Polynomial.aeval_C]
-    rfl⟩
+    rw [hom_ofHom, Polynomial.aeval_C, Algebra.algebraMap_self_apply]⟩
   obtain ⟨a, haI, ha⟩ := (Ideal.mem_map_iff_of_surjective _ hsurj).1 (hev ▸ Submodule.mem_top :
     (1 : R) ∈ I.map ev.hom)
-  -- Along `R[X] ⟶ R[X][1/a]` the ideal `I` becomes the unit ideal, so `X` would be nilpotent.
-  have hloc := (hI _ (principalLocalizationMap A a)).2 <|
+  -- Along `R[X] ⟶ R[X][1/a]` the ideal `I` becomes the unit ideal, so `X` would be nilpotent
+  -- there: `aᵐ Xⁿ = 0` in `R[X]`, which is impossible as `a(0) = 1`.
+  have hloc := (hI' _ (principalLocalizationMap A a)).2 <|
     Ideal.eq_top_of_isUnit_mem _ (Ideal.mem_map_of_mem _ haI) <| by
+      -- `Hom.hom` and the concrete coercion of `principalLocalizationMap` agree by definition.
       change IsUnit (principalLocalizationMap A a a)
       rw [principalLocalizationMap_apply]
       exact IsLocalization.Away.algebraMap_isUnit (S := Localization.Away a) a
   obtain ⟨n, hn⟩ := hloc
-  rw [affineLine_map_op_op, principalLocalizationMap_apply, ← map_pow,
+  -- `Hom.hom` and the concrete coercion of `principalLocalizationMap` agree by definition.
+  change principalLocalizationMap A a Polynomial.X ^ n = 0 at hn
+  rw [← map_pow, principalLocalizationMap_apply,
     IsLocalization.map_eq_zero_iff (Submonoid.powers a)] at hn
   obtain ⟨⟨_, m, rfl⟩, hm⟩ := hn
   have ha0 : Polynomial.eval 0 (a : Polynomial R) = 1 := by
     rw [← Polynomial.coeff_zero_eq_eval_zero, Polynomial.coeff_zero_eq_aeval_zero]
     exact ha
-  exact pow_mul_X_pow_ne_zero ha0 m n hm
+  have := congrArg (Polynomial.eval 0) (Polynomial.mul_X_pow_eq_zero hm)
+  rw [Polynomial.eval_pow, ha0, one_pow, Polynomial.eval_zero] at this
+  exact one_ne_zero this
 
 end TauCeti.FunctorOfPoints
