@@ -32,11 +32,10 @@ is associative with the identity substitution as a two-sided unit (`Substitution
 `Substitution.id_comp`, `Substitution.comp_id`), and the induced functors satisfy
 `Substitution.toFunctor_comp` and `Substitution.toFunctor_id`.
 
-For a square of substitutions, `Substitution.projectObj_projectObj_eq_of_comm` identifies
-the boundary words when the paths agree on object generators. If they also agree on
-coupons, `Substitution.comp_eq_of_comm`, `FreeMonoidal.Hom.subst_subst_heq_of_comm`, and
-`Substitution.toFunctor_comp_eq_of_comm` give commutation for the composite substitutions,
-raw expressions, and induced functors, respectively.
+For a square of substitutions, `Substitution.comp_eq_of_comm` proves equality of the
+composites from agreement on object generators and coupons. Equal composites act the
+same on raw expressions (`FreeMonoidal.Hom.subst_subst_heq_of_comm`) and induce equal
+composites of functors (`Substitution.toFunctor_comp_eq_of_comm`).
 
 The syntax and soundness argument use the constructors of `TensorSignature.FreeMonoidal`
 and follow its interpretation construction. The mathematical setting is Joyal–Street,
@@ -386,16 +385,14 @@ theorem Hom.subst_subst_heq (σ : Substitution S T) (τ : Substitution T U)
   | whiskerRight f X hf => exact whiskerRight_heq (h _) (h _) (h X) hf
   | tensor f g hf hg => exact tensor_heq (h _) (h _) (h _) (h _) hf hg
 
-/-- The two paths of a square of substitutions act the same on raw expressions, up to
-heterogeneous equality, if they agree on object generators and coupons. -/
+/-- Equal composite substitutions act the same on raw expressions, up to heterogeneous
+equality. -/
 theorem Hom.subst_subst_heq_of_comm {W : TensorSignature.{u''', v'''}} (σ : Substitution S T)
     (τ : Substitution U W) (m : Substitution S U) (n : Substitution T W)
-    (hobj : (σ.comp n).obj = (m.comp τ).obj)
-    (hcoupon : ∀ g : S.Coupon, (σ.coupon g).subst n ≍ (m.coupon g).subst τ)
+    (h : σ.comp n = m.comp τ)
     {X Y : FreeMonoidalCategory S.Obj} (f : Hom X Y) :
     (f.subst σ).subst n ≍ (f.subst m).subst τ := by
-  have hsubst : f.subst (σ.comp n) ≍ f.subst (m.comp τ) := by
-    rw [Substitution.comp_eq_of_comm σ τ m n hobj hcoupon]
+  have hsubst : f.subst (σ.comp n) ≍ f.subst (m.comp τ) := by rw [h]
   exact (Hom.subst_subst_heq σ n f).trans (hsubst.trans (Hom.subst_subst_heq m τ f).symm)
 end FreeMonoidal
 
@@ -453,36 +450,12 @@ theorem toFunctor_comp (σ : Substitution S T) (τ : Substitution T U) :
     (congrArg FreeMonoidal.as (projectObj_projectObj τ.obj σ.obj Y)).symm
     (Hom.subst_subst_heq σ τ f).symm
 
-/-- The two paths of a square of substitutions give the same boundary word if they agree
-on object generators. -/
-theorem projectObj_projectObj_eq_of_comm {W : TensorSignature.{u''', v'''}} (σ : Substitution S T)
-    (τ : Substitution U W) (m : Substitution S U) (n : Substitution T W)
-    (hobj : (σ.comp n).obj = (m.comp τ).obj) (X : FreeMonoidalCategory S.Obj) :
-    projectObj n.obj (projectObj σ.obj X).as =
-      projectObj τ.obj (projectObj m.obj X).as := by
-  have hword : projectObj (σ.comp n).obj X = projectObj (m.comp τ).obj X :=
-    congrArg (fun obj ↦ projectObj obj X) hobj
-  exact (projectObj_projectObj n.obj σ.obj X).trans
-    (hword.trans (projectObj_projectObj τ.obj m.obj X).symm)
-
-/-- The functors induced by a square of substitutions commute if the two paths agree on
-object generators and coupons. -/
+/-- Equal composite substitutions induce equal composites of functors. -/
 theorem toFunctor_comp_eq_of_comm {W : TensorSignature.{u''', v'''}} (σ : Substitution S T)
     (τ : Substitution U W) (m : Substitution S U) (n : Substitution T W)
-    (hobj : (σ.comp n).obj = (m.comp τ).obj)
-    (hcoupon : ∀ g : S.Coupon, (σ.coupon g).subst n ≍ (m.coupon g).subst τ) :
+    (h : σ.comp n = m.comp τ) :
     σ.toFunctor ⋙ n.toFunctor = m.toFunctor ⋙ τ.toFunctor := by
-  refine Functor.hext (fun X ↦ projectObj_projectObj_eq_of_comm σ τ m n hobj X.as)
-    fun ⟨X⟩ ⟨Y⟩ f ↦ ?_
-  induction f using Quotient.inductionOn with | _ f
-  refine ((congrArg n.toFunctor.map (σ.toFunctor_map_homMk f)).trans
-    (n.toFunctor_map_homMk _)).heq.trans (HEq.trans ?_
-      ((congrArg τ.toFunctor.map (m.toFunctor_map_homMk f)).trans
-        (τ.toFunctor_map_homMk _)).symm.heq)
-  exact homMk_heq
-    (congrArg FreeMonoidal.as (projectObj_projectObj_eq_of_comm σ τ m n hobj X))
-    (congrArg FreeMonoidal.as (projectObj_projectObj_eq_of_comm σ τ m n hobj Y))
-    (Hom.subst_subst_heq_of_comm σ τ m n hobj hcoupon f)
+  rw [← toFunctor_comp, ← toFunctor_comp, h]
 
 end Substitution
 
