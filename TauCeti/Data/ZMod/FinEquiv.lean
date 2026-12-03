@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Algebra.BigOperators.Fin
 public import Mathlib.Data.ZMod.Basic
+public import Mathlib.Order.Interval.Finset.Nat
+import Mathlib.Algebra.BigOperators.Intervals
 
 /-!
 # Applying `ZMod.finEquiv`
@@ -24,6 +26,8 @@ function of the least nonnegative representative is a sum or product over `range
   `(ZMod.finEquiv n).symm z` of `z : ZMod n` has natural value `z.val`.
 * `ZMod.prod_val_eq_prod_range`, `ZMod.sum_val_eq_sum_range`: multiplying or summing a function
   of the representatives over `range n`.
+* `ZMod.prod_val_erase_zero_eq_prod_Ico_one`, `ZMod.sum_val_erase_zero_eq_sum_Ico_one`:
+  multiplying or summing a function of the representatives over the nonzero residues as `Ico 1 n`.
 * `ZMod.prod_val_sub_eq_prod_range`, `ZMod.sum_val_sub_eq_sum_range`: the same for the
   representatives of a shift `x - c`.
 * `TauCeti.mulModEquiv`: multiplication by `d` modulo `p` as a permutation of `Fin p`, for `d`
@@ -70,6 +74,21 @@ theorem prod_val_eq_prod_range {n : ℕ} {M : Type*} [CommMonoid M] [NeZero n] (
     ∏ x : ZMod n, f x.val = ∏ i ∈ Finset.range n, f i := by
   rw [Finset.prod_range, ← (finEquiv n).symm.toEquiv.prod_comp]
   simp
+
+/-- **Multiplying over the nonzero representatives.** For `n > 0`, a function of the least
+nonnegative representative multiplied over the nonzero residues modulo `n` is its product over
+`Finset.Ico 1 n`. -/
+@[to_additive sum_val_erase_zero_eq_sum_Ico_one
+/-- **Summing over the nonzero representatives.** For `n > 0`, a function of the least
+nonnegative representative summed over the nonzero residues modulo `n` is its sum over
+`Finset.Ico 1 n`. -/]
+theorem prod_val_erase_zero_eq_prod_Ico_one {n : ℕ} {M : Type*} [CommMonoid M] [NeZero n]
+    (f : ℕ → M) :
+    ∏ x ∈ Finset.univ.erase (0 : ZMod n), f x.val = ∏ i ∈ Finset.Ico 1 n, f i := by
+  have h := prod_val_eq_prod_range (n := n) (fun i ↦ if i ≠ 0 then f i else 1)
+  simp_rw [ne_eq, ZMod.val_ne_zero, ← Finset.prod_filter, Finset.filter_ne', Finset.range_eq_Ico,
+    ← Nat.Ico_succ_left_eq_erase_Ico] at h
+  exact h
 
 /-- **Multiplying over shifted representatives.** For `n > 0`, a function of the representative
 of `x - c` multiplied over the residues modulo `n` is its product over `range n`. -/

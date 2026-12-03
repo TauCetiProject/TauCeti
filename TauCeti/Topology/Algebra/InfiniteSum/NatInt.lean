@@ -205,7 +205,7 @@ theorem HasSum.tendsto_sum_Ioc_atTop {w : M} (hf : HasSum (fun k : ℕ ↦ f (k 
   refine (hf.tendsto_sum_nat.comp htoNat).congr' ?_
   filter_upwards [eventually_ge_atTop (0 : ℤ)] with b hb
   obtain ⟨n, rfl⟩ : ∃ n : ℕ, b = n := ⟨b.toNat, by omega⟩
-  simp [Finset.sum_Ioc_zero_natCast_eq_sum_range]
+  simpa [zero_add, add_comm (1 : ℤ)] using (Finset.sum_Ioc_int_add_eq_sum_range (0 : ℤ) n f).symm
 
 /-- **Two-sided partial sums over the integers.** If the partial sums `∑_{a < j ≤ 0} f j`
 converge to `v` as `a → -∞` and the partial sums `∑_{0 < j ≤ b} f j` converge to `w` as

@@ -7,21 +7,28 @@ module
 
 public import Mathlib.Analysis.Complex.Circle
 public import Mathlib.Analysis.Normed.Group.AddCircle
+public import Mathlib.Analysis.SpecialFunctions.Complex.CircleAddChar
 public import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Exp
+import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.Analysis.Normed.Group.AddCircle.Trigonometric
+import TauCeti.Analysis.SpecialFunctions.Complex.CircleAddChar
 import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Bounds
 
 /-!
 # The additive character `e(α) = exp(2πiα)` and geometric sums
 
 This file sets up the additive toolkit of the Hardy–Littlewood circle method on `ℝ / ℤ`.
 
-* `TauCeti.expTwoPiI α = e(α) = exp(2πiα)`, the additive character of `ℝ` trivial on `ℤ`. It is
+* `TauCeti.expTwoPiI α = e(α) = exp(2πiα)`, the additive character of `ℝ`, trivial on `ℤ`. It is
   the coercion of Mathlib's `Real.fourierChar` to `ℂ` (`TauCeti.expTwoPiI_eq_fourierChar`); the
-  file records its algebraic API (additivity, inverses, conjugation, powers, periodicity, the
-  kernel `ℤ`) in the form used by exponential sums.
+  file records its algebraic API (additivity, inverses, conjugation, powers, periodicity, real and
+  imaginary parts, constant phase shifts `TauCeti.sum_expTwoPiI_add_const` /
+  `TauCeti.norm_sum_expTwoPiI_add_const`, the kernel `ℤ`, and
+  `TauCeti.stdAddChar_intCast_eq_expTwoPiI` / `TauCeti.stdAddChar_eq_expTwoPiI` linking it to
+  `ZMod.stdAddChar`) in the form used by exponential sums.
 * `TauCeti.integral_expTwoPiI_intCast`: orthogonality, `∫₀¹ e(mα) dα = 1_{m = 0}` for `m : ℤ`.
   This is what turns a count of solutions of an additive equation into an integral over `[0, 1]`:
   `TauCeti.integral_sum_mul_expTwoPiI_pow_three_mul` writes the weighted count
@@ -33,10 +40,15 @@ This file sets up the additive toolkit of the Hardy–Littlewood circle method o
   controls the sine: `2‖α‖ ≤ |sin (πα)|`
   (`Real.two_mul_norm_unitAddCircle_le_abs_sin`).
 * `TauCeti.sum_expTwoPiI_eq`: the geometric sum
-  `∑_{n=1}^N e(nβ) = e(β) (e(Nβ) - 1) / (e(β) - 1)` off the integers, and
-  `TauCeti.norm_sum_expTwoPiI_le`, the bound `|∑_{n=1}^N e(nβ)| ≤ min(N, 1 / (2‖β‖))`, with its
-  form `TauCeti.norm_sum_Ioc_expTwoPiI_le` over an interval `A < m ≤ B`. An exponential sum at
-  `-β` is the conjugate of the sum at `β` (`TauCeti.sum_expTwoPiI_mul_neg`).
+  `∑_{n=1}^N e(nβ) = e(β) (e(Nβ) - 1) / (e(β) - 1)` off the integers,
+  `TauCeti.norm_sum_Ioc_expTwoPiI_shift`, `TauCeti.norm_sum_Icc_expTwoPiI_eq`,
+  `TauCeti.norm_sum_Ioc_expTwoPiI_eq`, and `TauCeti.norm_sum_Ioc_expTwoPiI_mul_div_eq` for
+  shifting and exact-modulus formulas over `Icc 1 N` and shifted integer intervals
+  `Ioc M (M + N)`, `TauCeti.norm_sum_expTwoPiI_le`, the bound
+  `|∑_{n=1}^N e(nβ)| ≤ min(N, 1 / (2‖β‖))`, with its form `TauCeti.norm_sum_Ioc_expTwoPiI_le`
+  over an interval `A < m ≤ B`, `TauCeti.sum_expTwoPiI_mul_neg` (an exponential sum at `-β` is the
+  conjugate of the sum at `β`), and `ZMod.norm_sum_range_stdAddChar_mul_add_le_min`, the capped
+  sine-denominator bound `min N (sin (π k.val / q))⁻¹` for nonzero frequencies `k : ZMod q`.
 
 The bound `1 / (2‖β‖)` is stated with the value `N` when `‖β‖ = 0`, by an explicit `if`: with
 Lean's convention `1 / 0 = 0` the minimum would be `0` there, while the sum has norm exactly `N`
@@ -161,6 +173,60 @@ theorem continuous_expTwoPiI : Continuous expTwoPiI :=
 theorem norm_expTwoPiI_sub_one (α : ℝ) : ‖expTwoPiI α - 1‖ = 2 * |Real.sin (π * α)| := by
   rw [norm_sub_rev, expTwoPiI_def, UpperHalfPlane.norm_one_sub_exp_two_pi_I_mul, abs_mul,
     abs_two]
+
+/-- Mathlib's `ZMod.stdAddChar` evaluated at an integer `k` is `e(k / q)`. -/
+theorem stdAddChar_intCast_eq_expTwoPiI {q : ℕ} [NeZero q] (k : ℤ) :
+    ZMod.stdAddChar (k : ZMod q) = expTwoPiI ((k : ℝ) / q) := by
+  rw [ZMod.stdAddChar_coe, expTwoPiI_def]
+  congr 1
+  push_cast
+  ring
+
+/-- Mathlib's `ZMod.stdAddChar` evaluated at `k : ZMod q` is `e(k.val / q)`. -/
+theorem stdAddChar_eq_expTwoPiI {q : ℕ} [NeZero q] (k : ZMod q) :
+    ZMod.stdAddChar k = expTwoPiI ((k.val : ℝ) / q) := by
+  conv_lhs => rw [← ZMod.natCast_zmod_val k, ← Int.cast_natCast k.val]
+  rw [stdAddChar_intCast_eq_expTwoPiI, Int.cast_natCast]
+
+/-- Mathlib's `ZMod.stdAddChar` evaluated at `(n : ZMod q) * (b : ZMod q)` is `e(b * n / q)`. -/
+theorem stdAddChar_intCast_mul_natCast {q : ℕ} [NeZero q] (n : ℤ) (b : ℕ) :
+    ZMod.stdAddChar ((n : ZMod q) * (b : ZMod q)) = expTwoPiI ((b : ℝ) * n / q) := by
+  rw [← Int.cast_natCast b, ← Int.cast_mul, stdAddChar_intCast_eq_expTwoPiI]
+  congr 1
+  push_cast
+  ring
+
+/-- Mathlib's `ZMod.stdAddChar` evaluated at `(n : ZMod q) * b` is `e(b.val * n / q)`. -/
+theorem stdAddChar_intCast_mul {q : ℕ} [NeZero q] (n : ℤ) (b : ZMod q) :
+    ZMod.stdAddChar ((n : ZMod q) * b) = expTwoPiI ((b.val : ℝ) * n / q) := by
+  conv_lhs => rw [← ZMod.natCast_zmod_val b]
+  rw [stdAddChar_intCast_mul_natCast]
+
+/-- Normalize the phase of `e(α)` to match Mathlib's `Complex.exp_ofReal_mul_I` API. -/
+private lemma expTwoPiI_eq_exp_ofReal_mul_I (α : ℝ) :
+    expTwoPiI α = Complex.exp (((2 * π * α : ℝ) : ℂ) * I) := by
+  rw [expTwoPiI_def]
+  congr 1
+  push_cast
+  ring
+
+/-- The real part of `ZMod.stdAddChar ((n : ZMod q) * (b : ZMod q))` is
+`cos (2 * π * b * n / q)`. -/
+@[simp]
+theorem re_stdAddChar_intCast_mul_natCast {q : ℕ} [NeZero q] (n : ℤ) (b : ℕ) :
+    (ZMod.stdAddChar ((n : ZMod q) * (b : ZMod q))).re = Real.cos (2 * π * b * n / q) := by
+  rw [stdAddChar_intCast_mul_natCast, expTwoPiI_eq_exp_ofReal_mul_I, Complex.exp_ofReal_mul_I_re]
+  congr 1
+  ring
+
+/-- The imaginary part of `ZMod.stdAddChar ((n : ZMod q) * (b : ZMod q))` is
+`sin (2 * π * b * n / q)`. -/
+@[simp]
+theorem im_stdAddChar_intCast_mul_natCast {q : ℕ} [NeZero q] (n : ℤ) (b : ℕ) :
+    (ZMod.stdAddChar ((n : ZMod q) * (b : ZMod q))).im = Real.sin (2 * π * b * n / q) := by
+  rw [stdAddChar_intCast_mul_natCast, expTwoPiI_eq_exp_ofReal_mul_I, Complex.exp_ofReal_mul_I_im]
+  congr 1
+  ring
 
 /-- **Orthogonality** on `ℝ / ℤ`: `∫₀¹ e(mα) dα = 1` if `m = 0` and `0` otherwise. -/
 theorem integral_expTwoPiI_intCast (m : ℤ) :
@@ -295,6 +361,16 @@ theorem one_div_le_distInt_intCast_div {q : ℕ} {k : ℤ} (hk : ¬(q : ℤ) ∣
 
 /-! ### Geometric sums -/
 
+/-- Adding a constant `c` to the phase of a finite exponential sum multiplies the sum by `e(c)`. -/
+theorem sum_expTwoPiI_add_const {ι : Type*} (s : Finset ι) (f : ι → ℝ) (c : ℝ) :
+    ∑ i ∈ s, expTwoPiI (f i + c) = expTwoPiI c * ∑ i ∈ s, expTwoPiI (f i) := by
+  simp_rw [expTwoPiI_add, Finset.mul_sum, mul_comm]
+
+/-- Adding a constant `c` to the phase does not change the norm of a finite exponential sum. -/
+theorem norm_sum_expTwoPiI_add_const {ι : Type*} (s : Finset ι) (f : ι → ℝ) (c : ℝ) :
+    ‖∑ i ∈ s, expTwoPiI (f i + c)‖ = ‖∑ i ∈ s, expTwoPiI (f i)‖ := by
+  rw [sum_expTwoPiI_add_const, norm_mul, norm_expTwoPiI, one_mul]
+
 /-- At an integer `β`, `∑_{n=1}^N e(nβ) = N`. -/
 theorem sum_expTwoPiI_of_distInt_eq_zero (N : ℕ) {β : ℝ} (hβ : distInt β = 0) :
     ∑ n ∈ Finset.Icc 1 N, expTwoPiI (n * β) = N := by
@@ -325,6 +401,15 @@ theorem norm_sum_expTwoPiI_le_natCast (N : ℕ) (β : ℝ) :
     ‖∑ n ∈ Finset.Icc 1 N, expTwoPiI (n * β)‖ ≤ N :=
   (norm_sum_le _ _).trans (by simp)
 
+/-- Exact modulus of the geometric sum `∑_{n=1}^N e(nβ)` off the integers:
+`‖∑ n ∈ Icc 1 N, e(nβ)‖ = |sin (π N β)| / |sin (π β)|`. -/
+theorem norm_sum_Icc_expTwoPiI_eq (N : ℕ) {β : ℝ} (hβ : distInt β ≠ 0) :
+    ‖∑ n ∈ Finset.Icc 1 N, expTwoPiI (n * β)‖ =
+      |Real.sin (π * N * β)| / |Real.sin (π * β)| := by
+  rw [sum_expTwoPiI_eq N hβ]
+  simp only [norm_div, norm_mul, norm_expTwoPiI, one_mul, norm_expTwoPiI_sub_one]
+  rw [mul_div_mul_left _ _ two_ne_zero, mul_assoc]
+
 /-- Off the integers, `|∑_{n=1}^N e(nβ)| ≤ 1 / (2‖β‖)`. -/
 theorem norm_sum_expTwoPiI_le_one_div (N : ℕ) {β : ℝ} (hβ : distInt β ≠ 0) :
     ‖∑ n ∈ Finset.Icc 1 N, expTwoPiI (n * β)‖ ≤ 1 / (2 * distInt β) := by
@@ -333,16 +418,8 @@ theorem norm_sum_expTwoPiI_le_one_div (N : ℕ) {β : ℝ} (hβ : distInt β ≠
     positivity
   have hsin : 2 * distInt β ≤ |Real.sin (π * β)| :=
     distInt_eq_norm β ▸ Real.two_mul_norm_unitAddCircle_le_abs_sin β
-  have hden : 0 < ‖expTwoPiI β - 1‖ := by
-    rw [norm_expTwoPiI_sub_one]
-    linarith
-  have hnum : ‖expTwoPiI (N * β) - 1‖ ≤ 2 :=
-    (norm_sub_le _ _).trans (by rw [norm_expTwoPiI, norm_one]; norm_num)
-  rw [sum_expTwoPiI_eq N hβ]
-  simp only [norm_div, norm_mul, norm_expTwoPiI, one_mul]
-  rw [div_le_div_iff₀ hden hpos, one_mul, norm_expTwoPiI_sub_one β]
-  calc ‖expTwoPiI (N * β) - 1‖ * (2 * distInt β) ≤ 2 * (2 * distInt β) := by gcongr
-    _ ≤ 2 * |Real.sin (π * β)| := by gcongr
+  rw [norm_sum_Icc_expTwoPiI_eq N hβ]
+  exact div_le_div₀ zero_le_one (Real.abs_sin_le_one _) hpos hsin
 
 /-- **The geometric-sum bound** `|∑_{n=1}^N e(nβ)| ≤ min(N, 1 / (2‖β‖))`, with the value `N`
 when `‖β‖ = 0`. -/
@@ -362,24 +439,69 @@ theorem ite_min_inv_distInt_le_of_le {x Y Y' : ℝ} (h : Y ≤ Y') :
   split_ifs
   exacts [h, min_le_min_right _ h]
 
+/-- Shifting the interval `Ioc M (M + N)` to `Icc 1 N` leaves the modulus of a geometric
+exponential sum unchanged for every frequency `β : ℝ`. -/
+theorem norm_sum_Ioc_expTwoPiI_shift (M : ℤ) (N : ℕ) (β : ℝ) :
+    ‖∑ n ∈ Finset.Ioc M (M + N), expTwoPiI (n * β)‖ =
+      ‖∑ k ∈ Finset.Icc 1 N, expTwoPiI (k * β)‖ := by
+  rw [Finset.sum_Ioc_int_add_eq_sum_Icc]
+  simpa only [Int.cast_add, Int.cast_natCast, add_mul, add_comm (M * β)] using
+    norm_sum_expTwoPiI_add_const (Finset.Icc 1 N) (fun k ↦ (k : ℝ) * β) (M * β)
+
 /-- The geometric-sum bound over an interval of naturals:
 `|∑_{A < m ≤ B} e(mβ)| ≤ min(B - A, 1 / (2‖β‖))`, with the value `B - A` when `‖β‖ = 0`. -/
 theorem norm_sum_Ioc_expTwoPiI_le (A B : ℕ) (β : ℝ) :
     ‖∑ m ∈ Finset.Ioc A B, expTwoPiI (m * β)‖ ≤
       if distInt β = 0 then ((B - A : ℕ) : ℝ)
       else min ((B - A : ℕ) : ℝ) (1 / (2 * distInt β)) := by
-  have hI : Finset.Ioc A B = (Finset.Icc 1 (B - A)).map (addRightEmbedding A) := by
-    rw [Finset.map_add_right_Icc]
-    ext m
-    simp only [Finset.mem_Ioc, Finset.mem_Icc]
-    omega
-  have h : ∑ m ∈ Finset.Ioc A B, expTwoPiI (m * β) =
-      expTwoPiI (A * β) * ∑ k ∈ Finset.Icc 1 (B - A), expTwoPiI (k * β) := by
-    rw [hI, Finset.sum_map, Finset.mul_sum]
-    refine Finset.sum_congr rfl fun k _ ↦ ?_
-    rw [← expTwoPiI_add, addRightEmbedding_apply, Nat.cast_add, add_mul, add_comm]
-  rw [h, norm_mul, norm_expTwoPiI, one_mul]
+  have hshift : ‖∑ m ∈ Finset.Ioc A B, expTwoPiI (m * β)‖ =
+      ‖∑ k ∈ Finset.Icc 1 (B - A), expTwoPiI (k * β)‖ := by
+    have hIcc : Finset.Icc 1 (B - A) = Finset.Ioc 0 (B - A) :=
+      Finset.Icc_add_one_left_eq_Ioc 0 (B - A)
+    have hlhs : ∑ m ∈ Finset.Ioc A B, expTwoPiI (m * β) =
+        ∑ i ∈ Finset.range (B - A), expTwoPiI (((1 + i : ℕ) : ℝ) * β + A * β) := by
+      rw [Finset.sum_Ioc_eq_sum_range]
+      refine Finset.sum_congr rfl fun i _ ↦ ?_
+      congr 1
+      push_cast
+      ring
+    have hrhs : ∑ k ∈ Finset.Icc 1 (B - A), expTwoPiI (k * β) =
+        ∑ i ∈ Finset.range (B - A), expTwoPiI (((1 + i : ℕ) : ℝ) * β) := by
+      rw [hIcc, Finset.sum_Ioc_eq_sum_range, Nat.sub_zero]
+    rw [hlhs, hrhs, norm_sum_expTwoPiI_add_const]
+  rw [hshift]
   exact norm_sum_expTwoPiI_le _ β
+
+/-- Exact modulus of a shifted geometric sum off the integers: for `M : ℤ`, `N : ℕ`, and `β : ℝ`
+with `distInt β ≠ 0`, `‖∑ n ∈ Ioc M (M + N), e(nβ)‖ = |sin (π N β)| / |sin (π β)|`. -/
+theorem norm_sum_Ioc_expTwoPiI_eq (M : ℤ) (N : ℕ) {β : ℝ} (hβ : distInt β ≠ 0) :
+    ‖∑ n ∈ Finset.Ioc M (M + N), expTwoPiI (n * β)‖ =
+      |Real.sin (π * N * β)| / |Real.sin (π * β)| := by
+  rw [norm_sum_Ioc_expTwoPiI_shift, norm_sum_Icc_expTwoPiI_eq N hβ]
+
+/-- Exact modulus of a character-expansion geometric sum: for `1 ≤ b < q`, `M : ℤ`, and `N : ℕ`,
+`‖∑ n ∈ Ioc M (M + N), e(b * n / q)‖ = |sin (π * b * N / q)| / sin (π * b / q)`. -/
+theorem norm_sum_Ioc_expTwoPiI_mul_div_eq {b q : ℕ} (hb₀ : 1 ≤ b) (hbq : b < q)
+    (M : ℤ) (N : ℕ) :
+    ‖∑ n ∈ Finset.Ioc M (M + N), expTwoPiI ((b : ℝ) * n / q)‖ =
+      |Real.sin (π * b * N / q)| / Real.sin (π * b / q) := by
+  have hndvd : ¬(q : ℤ) ∣ (b : ℤ) := by
+    rw [Int.natCast_dvd_natCast]
+    exact Nat.not_dvd_of_pos_of_lt (by omega) hbq
+  have hdist : distInt ((b : ℝ) / q) ≠ 0 := by
+    have h := one_div_le_distInt_intCast_div hndvd
+    have hqpos : (0 : ℝ) < q := by exact_mod_cast (by omega : 0 < q)
+    push_cast at h
+    linarith [div_pos one_pos hqpos]
+  have heq : ∑ n ∈ Finset.Ioc M (M + N), expTwoPiI ((b : ℝ) * n / q) =
+      ∑ n ∈ Finset.Ioc M (M + N), expTwoPiI (n * ((b : ℝ) / q)) :=
+    Finset.sum_congr rfl fun n _ ↦ by congr 2; ring
+  have hsin_pos : 0 < Real.sin (π * b / q) := by
+    simpa only [mul_comm π] using
+      sin_mul_pi_div_pos (by exact_mod_cast (by omega : 0 < b)) (by exact_mod_cast hbq)
+  have hargN : π * (N : ℝ) * ((b : ℝ) / q) = π * b * N / q := by ring
+  have harg1 : π * ((b : ℝ) / q) = π * b / q := by ring
+  rw [heq, norm_sum_Ioc_expTwoPiI_eq M N hdist, hargN, harg1, abs_of_pos hsin_pos]
 
 /-! ### Checks -/
 
@@ -411,3 +533,29 @@ example (N : ℕ) : ‖∑ n ∈ Finset.Icc 1 N, expTwoPiI (n * 0)‖ = N := by
   simp
 
 end TauCeti
+
+namespace ZMod
+
+open scoped Real
+
+/-- A geometric sum of standard additive-character values at a nonzero frequency `k : ZMod q`
+is bounded by `min N (sin (π * k.val / q))⁻¹`. -/
+theorem norm_sum_range_stdAddChar_mul_add_le_min {q : ℕ} [NeZero q] (a k : ZMod q)
+    (N : ℕ) (hk : k ≠ 0) :
+    ‖∑ j ∈ Finset.range N, stdAddChar (k * (a + (j : ZMod q)))‖ ≤
+      min (N : ℝ) (Real.sin (π * k.val / q))⁻¹ := by
+  have hval_pos : (0 : ℝ) < k.val := Nat.cast_pos.mpr (val_pos.mpr hk)
+  have hval_lt : (k.val : ℝ) < q := by exact_mod_cast val_lt k
+  have hsin_pos : 0 < Real.sin (π * k.val / q) := by
+    simpa only [mul_comm π] using TauCeti.sin_mul_pi_div_pos hval_pos hval_lt
+  have hnorm : ‖stdAddChar k - 1‖ = 2 * Real.sin (π * k.val / q) := by
+    rw [TauCeti.stdAddChar_eq_expTwoPiI, TauCeti.norm_expTwoPiI_sub_one, ← mul_div_assoc,
+      abs_of_pos hsin_pos]
+  refine le_min ((norm_sum_le _ _).trans (by simp [stdAddChar_apply])) ?_
+  calc
+    ‖∑ j ∈ Finset.range N, stdAddChar (k * (a + (j : ZMod q)))‖
+      ≤ 2 / ‖stdAddChar k - 1‖ := norm_sum_range_stdAddChar_mul_add_le a k N hk
+    _ = (Real.sin (π * k.val / q))⁻¹ := by
+        rw [hnorm, div_mul_eq_div_div, div_self two_ne_zero, one_div]
+
+end ZMod
