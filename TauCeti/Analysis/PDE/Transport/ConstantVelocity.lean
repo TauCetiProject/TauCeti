@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.ContDiff.Operations
+import Mathlib.Analysis.Calculus.FDeriv.Mul
 public import TauCeti.Analysis.Calculus.FDeriv.Prod
 public import TauCeti.Dynamics.Flow.ConstantVelocity
 
@@ -14,7 +15,7 @@ public import TauCeti.Dynamics.Flow.ConstantVelocity
 
 `constantVelocityTransportSolution` pulls back the initial data along the backward
 `constantVelocityFlow`. Its Fréchet derivative gives the homogeneous transport equation
-in the direction `(1, b)`, and `isUnique_constantVelocityTransportSolution` gives existence
+in the direction `(1, b)`, and `existsUnique_constantVelocityTransportSolution` gives existence
 and uniqueness for `C¹` data. This is the homogeneous case of Evans, *Partial Differential
 Equations*, §2.1.
 -/
@@ -31,7 +32,8 @@ section
 
 variable [TopologicalSpace E] [AddCommGroup E] [ContinuousAdd E] [Module ℝ E] [ContinuousSMul ℝ E]
 
-/-- Transport initial data `u₀` backward along the flow with velocity `b`. -/
+/-- Carry the initial data `u₀` forward with velocity `b`: at `(t, x)`, evaluate `u₀`
+at the backward characteristic foot `x - t • b` given by the time-`-t` flow. -/
 def constantVelocityTransportSolution (b : E) (u₀ : E → F) (p : ℝ × E) : F :=
   u₀ (constantVelocityFlow b (-p.1) p.2)
 
@@ -63,8 +65,26 @@ theorem hasFDerivAt_constantVelocityTransportSolution {b : E} {u₀ : E → F} {
       (L.comp (snd ℝ ℝ E - (fst ℝ ℝ E).smulRight b)) p := by
   have hback : HasFDerivAt (fun q : ℝ × E ↦ q.2 - q.1 • b)
       (snd ℝ ℝ E - (fst ℝ ℝ E).smulRight b) p :=
-    (snd ℝ ℝ E - (fst ℝ ℝ E).smulRight b).hasFDerivAt
+    hasFDerivAt_snd.sub (HasFDerivAt.smul_const hasFDerivAt_fst b)
   simpa only [Function.comp_def, ← constantVelocityTransportSolution_apply] using h.comp p hback
+
+/-- The transported field is differentiable at `p` exactly when the initial data are
+differentiable at the backward characteristic foot of `p`. -/
+@[simp] theorem differentiableAt_constantVelocityTransportSolution_iff {b : E} {u₀ : E → F}
+    {p : ℝ × E} :
+    DifferentiableAt ℝ (constantVelocityTransportSolution b u₀) p ↔
+      DifferentiableAt ℝ u₀ (p.2 - p.1 • b) := by
+  refine ⟨?_, fun h ↦
+    (hasFDerivAt_constantVelocityTransportSolution h.hasFDerivAt).differentiableAt⟩
+  intro h
+  let j : E → ℝ × E := fun x ↦ (p.1, x + p.1 • b)
+  have hj : Differentiable ℝ j := by dsimp [j]; fun_prop
+  have hpoint : j (p.2 - p.1 • b) = p := by simp [j]
+  have hcomp : constantVelocityTransportSolution b u₀ ∘ j = u₀ := by
+    funext x
+    simp [j]
+  rw [← hcomp]
+  exact (hpoint ▸ h).comp _ hj.differentiableAt
 
 variable [T2Space F] in
 /-- `fderiv` vanishes in the characteristic direction `(1, b)`. At differentiability points
@@ -72,19 +92,11 @@ of a real-valued field this is `∂ₜu + Dₓu[b] = 0`, or `∂ₜu + ⟪b, ∇
 finite-dimensional real inner product space. At other points `fderiv` is zero by convention. -/
 theorem fderiv_constantVelocityTransportSolution_eq_zero (b : E) (u₀ : E → F)
     (p : ℝ × E) : fderiv ℝ (constantVelocityTransportSolution b u₀) p (1, b) = 0 := by
-  by_cases hd : DifferentiableAt ℝ (constantVelocityTransportSolution b u₀) p
-  · let j : E → ℝ × E := fun x ↦ (p.1, x + p.1 • b)
-    have hj : Differentiable ℝ j := by dsimp [j]; fun_prop
-    have hpoint : j (p.2 - p.1 • b) = p := by simp [j]
-    have hcomp : constantVelocityTransportSolution b u₀ ∘ j = u₀ := by
-      funext x
-      simp [j]
-    have hd' : DifferentiableAt ℝ u₀ (p.2 - p.1 • b) := by
-      rw [← hcomp]
-      exact (hpoint ▸ hd).comp _ hj.differentiableAt
-    rw [(hasFDerivAt_constantVelocityTransportSolution hd'.hasFDerivAt).fderiv]
+  by_cases hd : DifferentiableAt ℝ u₀ (p.2 - p.1 • b)
+  · rw [(hasFDerivAt_constantVelocityTransportSolution hd.hasFDerivAt).fderiv]
     simp
-  · rw [fderiv_zero_of_not_differentiableAt hd, zero_apply]
+  · rw [fderiv_zero_of_not_differentiableAt
+      (fun h ↦ hd (differentiableAt_constantVelocityTransportSolution_iff.mp h)), zero_apply]
 
 end
 
@@ -109,7 +121,7 @@ theorem eq_constantVelocityTransportSolution_of_fderiv_eq_zero {u : ℝ × E →
 
 /-- For `C¹` initial data `u₀`, `constantVelocityTransportSolution b u₀` is the unique
 `C¹` solution on `ℝ × E` of the homogeneous transport equation with velocity `b`. -/
-theorem isUnique_constantVelocityTransportSolution {u₀ : E → F} (h : ContDiff ℝ 1 u₀) (b : E) :
+theorem existsUnique_constantVelocityTransportSolution {u₀ : E → F} (h : ContDiff ℝ 1 u₀) (b : E) :
     ∃! u : ℝ × E → F, ContDiff ℝ 1 u ∧ (∀ x, u (0, x) = u₀ x) ∧
       ∀ p, fderiv ℝ u p (1, b) = 0 := by
   refine ⟨constantVelocityTransportSolution b u₀, ⟨contDiff_constantVelocityTransportSolution h b,
