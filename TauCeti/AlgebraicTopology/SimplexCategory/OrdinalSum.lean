@@ -254,10 +254,11 @@ with the right summand applied first. This is an equality of functors. -/
 lemma tensorLeft_tensor (X Y : AugmentedSimplexCategory) :
     tensorLeft (X ⊗ Y) = tensorLeft Y ⋙ tensorLeft X := by
   refine Functor.ext_of_iso (tensorLeftTensor X Y) (fun Z ↦ ?_) (fun Z ↦ ?_)
-  · cases X <;> cases Y <;> cases Z
-    all_goals simp [tensorLeft, curriedTensor, MonoidalCategoryStruct.tensorObj,
-      tensorObj, tensorObjOf, Nat.add_assoc]
-    omega
-  · cases X <;> cases Y <;> cases Z <;> rfl
+  · -- Evaluate the left-tensor functors to compare the cardinalities of their objects.
+    change (X ⊗ Y) ⊗ Z = X ⊗ (Y ⊗ Z)
+    rw [← ofCard_card ((X ⊗ Y) ⊗ Z), ← ofCard_card (X ⊗ (Y ⊗ Z))]
+    simp only [card_tensorObj, Nat.add_assoc]
+  · -- The associator is eqToHom on three nonempty ordinals and the identity otherwise.
+    cases X <;> cases Y <;> cases Z <;> rfl
 
 end AugmentedSimplexCategory

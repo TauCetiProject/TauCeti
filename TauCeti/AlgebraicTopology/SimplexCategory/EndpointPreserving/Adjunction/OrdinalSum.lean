@@ -43,9 +43,10 @@ private theorem adjoinBot_forgetBot_naturality_of (X Y : SimplexCategory)
   apply _root_.AugmentedSimplexCategory.hom_ext
   apply OrderHom.ext
   funext i
-  erw [toOrderHom_comp, toOrderHom_comp]
-  erw [toOrderHom_of, toOrderHom_of, toOrderHom_of, toOrderHom_of,
-    eqToHom_toOrderHom, eqToHom_toOrderHom]
+  simp only [toOrderHom_comp, OrderHom.comp_coe, Function.comp_apply, toOrderHom_eqToHom]
+  rw [Functor.comp_map, forgetBot_map_toOrderHom]
+  -- The tensor functor hides its nonempty boundaries at rw transparency.
+  erw [toOrderHom_of (x := tensorObjOf ⦋0⦌ X) (y := tensorObjOf ⦋0⦌ Y)]
   -- Reduce only the category wrappers; the map bodies remain folded.
   change Fin.cast (by simp [adjoinBot]) ((adjoinBot.map f).hom.toOrderHom i) =
     (tensorHomOf (𝟙 ⦋0⦌) (WithInitial.down f)).toOrderHom
@@ -53,11 +54,13 @@ private theorem adjoinBot_forgetBot_naturality_of (X Y : SimplexCategory)
   induction i using Fin.cases with
   | zero =>
     have h := tensorHomOf_apply_castAdd (𝟙 ⦋0⦌) (WithInitial.down f) (0 : Fin 1)
+    -- Both casted zero vertices are zero; Fin.cast and castAdd preserve their values.
     convert h.symm using 1
     · rfl
     · congr 1
   | succ i =>
     have h := tensorHomOf_apply_natAdd (𝟙 ⦋0⦌) (WithInitial.down f) i
+    -- Compare numerical indices: casts preserve them and natAdd adds the singleton block.
     convert h.symm using 1
     · refine (congrArg (Fin.cast _) (adjoinBot_map_succ f i)).trans ?_
       apply Fin.ext
@@ -72,6 +75,12 @@ private theorem adjoinBot_forgetBot_naturality_of (X Y : SimplexCategory)
       change i.val + 1 = 1 + i.val
       omega
 
+end AugmentedSimplexCategory
+
+namespace TauCeti.AugmentedSimplexCategory
+
+open _root_.AugmentedSimplexCategory TauCeti.SimplexCategory
+
 /-- Freely adjoining a bottom vertex, then forgetting bottom preservation, is
 ordinal sum with a singleton on the left, as an equality of functors. -/
 theorem adjoinBot_forgetBot_eq_tensorLeft :
@@ -85,16 +94,17 @@ theorem adjoinBot_forgetBot_eq_tensorLeft :
         apply _root_.AugmentedSimplexCategory.hom_ext
         apply OrderHom.ext
         funext i
-        erw [toOrderHom_comp, toOrderHom_comp]
+        simp only [toOrderHom_comp, OrderHom.comp_coe, Function.comp_apply, toOrderHom_eqToHom]
         cases Y with
         | star =>
           -- Both endpoint ordinals are singletons.
           change (_ : Fin 1) = _
           exact Subsingleton.elim _ _
         | of Y =>
+          rw [Functor.comp_map, forgetBot_map_toOrderHom]
+          -- Expose the nonempty tensor boundaries to the underlying-map API.
+          erw [toOrderHom_of (x := ⦋0⦌) (y := tensorObjOf ⦋0⦌ Y)]
           fin_cases i
-          erw [toOrderHom_of, toOrderHom_of, toOrderHom_of, toOrderHom_of,
-            eqToHom_toOrderHom, eqToHom_toOrderHom]
           -- Reduce the category wrappers before applying the simplex-map formula.
           change (0 : Fin (0 + Y.len + 1 + 1)) =
             ((𝟙 ⦋0⦌) ≫ inl' ⦋0⦌ Y).toOrderHom 0
@@ -103,6 +113,7 @@ theorem adjoinBot_forgetBot_eq_tensorLeft :
         cases Y with
         | star => exact PEmpty.elim f
         | of Y => exact adjoinBot_forgetBot_naturality_of X Y f)
+  -- Each component was chosen to be the equality isomorphism itself.
   exact Functor.ext_of_iso e adjoinBot_forgetBot_obj_eq_tensor (fun _ ↦ rfl)
 
-end AugmentedSimplexCategory
+end TauCeti.AugmentedSimplexCategory

@@ -46,6 +46,8 @@ theorem ordinalInterpretation_map_loopPow_eq_tensorLeft (n : ℕ) :
   induction n with
   | zero =>
     erw [Quiver.Path.loopPow_zero, ordinalInterpretation.map_id]
+    -- Tensoring with the empty ordinal preserves objects, and both unitor components
+    -- are identities by definition in the empty and nonempty cases.
     exact (Functor.ext_of_iso (leftUnitorNatIso AugmentedSimplexCategory)
       (fun X ↦ by cases X <;> rfl) (fun X ↦ by cases X <;> rfl)).symm
   | succ n ih =>
@@ -55,6 +57,7 @@ theorem ordinalInterpretation_map_loopPow_eq_tensorLeft (n : ℕ) :
       erw [Quiver.Path.loopPow_succ, ordinalInterpretation.map_comp,
         ordinalInterpretation.map_comp f g, ordinalInterpretation_map_f,
         ordinalInterpretation_map_g]
+      -- Cat composition composes the underlying functors in diagrammatic order.
       rfl
     have hcard : ofCard 1 ⊗ ofCard n = ofCard (n + 1) := by
       rw [← ofCard_card (ofCard 1 ⊗ ofCard n), card_tensorObj,
@@ -81,6 +84,7 @@ theorem plusOrdinal_obj_comp (p q : plus ⟶ plus) :
   rw [plusOrdinal_obj]
   erw [ordinalInterpretation.map_comp, Cat.Hom.comp_obj]
   rw [ordinalInterpretation_map_eq_tensorLeft]
+  -- Evaluation at the empty ordinal gives plusOrdinal; tensorLeft.obj is tensorObj.
   rfl
 
 /-- Right whiskering fixes a first block and applies the original interpreted
@@ -90,7 +94,7 @@ theorem plusOrdinal_map_whiskerRight {p q : plus ⟶ plus}
     (α : p ⟶ q) (r : plus ⟶ plus) :
     plusOrdinal.map (α ▷ r) =
       eqToHom (plusOrdinal_obj_comp p r) ≫
-        (𝟙 (plusOrdinal.obj r) ⊗ₘ plusOrdinal.map α) ≫
+        (plusOrdinal.obj r ◁ plusOrdinal.map α) ≫
           eqToHom (plusOrdinal_obj_comp q r).symm := by
   rw [plusOrdinal_map]
   simp only [Pseudofunctor.map₂_whisker_right,
