@@ -1,0 +1,241 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Topology.Sets.Opens
+public import TauCeti.Analysis.Normed.Affine.Simplex
+public import TauCeti.Geometry.Convex.FullSimplex
+public import TauCeti.Geometry.Euclidean.Incenter
+
+/-!
+# Simplicial cells
+
+A cell of a simplicial finite element mesh is a nondegenerate simplex `K`. This file sets up the
+quantities attached to a single cell in finite element analysis:
+
+* `Affine.Simplex.cellMap K`, the affine map `F_K x = v₀ + ∑ᵢ xᵢ (vᵢ₊₁ - v₀)` from the reference
+  coordinates `EuclideanSpace ℝ (Fin n)` to the cell. Its linear part is the Jacobian `J_K` of the
+  cell. It carries the reference simplex `TauCeti.fullSimplex n = {x | 0 ≤ xᵢ, ∑ xᵢ ≤ 1}` onto
+  the closed cell (`Affine.Simplex.cellMap_image_fullSimplex`), is injective, and is bijective
+  when the cell spans the space (`Affine.Simplex.cellMap_bijective`).
+* `Affine.Simplex.cellDiam K`, the diameter `h_K` of the closed cell.
+* `Affine.Simplex.cellInball K`, the diameter `ρ_K = 2 r_K` of the inscribed ball, with
+  `0 < ρ_K ≤ h_K` (`Affine.Simplex.cellInball_pos`, `Affine.Simplex.cellInball_le_cellDiam`).
+* `Affine.Simplex.cellOpen K`, the open cell: the topological interior of the closed cell, as an
+  open set. For a cell of positive dimension spanning the space it is the open simplex
+  (`Affine.Simplex.coe_cellOpen_eq_interior`).
+
+A cell spanning the space contains its inscribed ball and is star-shaped with respect to every
+point of it (`Affine.Simplex.ball_subset_and_starConvex`). This is the geometric hypothesis of
+the Bramble–Hilbert lemma on the cell, and the ratio `h_K / ρ_K` bounds its chunkiness; a family
+of meshes is shape regular when this ratio is bounded.
+
+We follow Ern–Guermond in measuring the inscribed ball by its diameter `ρ_K`, so that
+`h_K / ρ_K = 1` for an interval. The cells are simplices in any real normed affine space, and the
+inscribed ball needs a Euclidean structure; the cells of a mesh of a domain of `ℝᵈ` are the
+`d`-simplices of `EuclideanSpace ℝ (Fin d)`, which span it (`Affine.Simplex.affineSpan_eq_top`).
+
+## References
+
+* A. Ern and J.-L. Guermond, *Finite Elements I: Approximation and Interpolation*, Springer,
+  2021, Section 11.1, Definition 11.2.
+* S. C. Brenner and L. R. Scott, *The Mathematical Theory of Finite Element Methods*, 3rd ed.,
+  Springer, 2008, (3.4.1).
+-/
+
+public section
+
+open Metric Set TauCeti
+open scoped Finset
+
+namespace Affine.Simplex
+
+variable {V P : Type*} {n : ℕ}
+
+section CellMap
+
+variable [AddCommGroup V] [Module ℝ V] [AddTorsor V P] (K : Simplex ℝ P n)
+
+/-- The cell map `F_K x = v₀ + ∑ᵢ xᵢ (vᵢ₊₁ - v₀)` of a simplex with vertices `v₀, …, vₙ`, from
+the reference coordinates `EuclideanSpace ℝ (Fin n)` to the affine space of the simplex. It sends
+the origin to `v₀`, the `i`-th unit vector to `vᵢ₊₁`, and the reference simplex onto the closed
+simplex. Its linear part is the Jacobian of the cell. -/
+noncomputable def cellMap : EuclideanSpace ℝ (Fin n) →ᵃ[ℝ] P where
+  toFun x := (∑ i, x i • (K.points i.succ -ᵥ K.points 0)) +ᵥ K.points 0
+  linear := Fintype.linearCombination ℝ (fun i : Fin n ↦ K.points i.succ -ᵥ K.points 0) ∘ₗ
+    (WithLp.linearEquiv 2 ℝ (Fin n → ℝ)).toLinearMap
+  map_vadd' x v := by
+    simp [Fintype.linearCombination_apply, add_smul, Finset.sum_add_distrib, vadd_vadd]
+
+/-- The defining formula of the cell map. -/
+theorem cellMap_apply (x : EuclideanSpace ℝ (Fin n)) :
+    K.cellMap x = (∑ i, x i • (K.points i.succ -ᵥ K.points 0)) +ᵥ K.points 0 :=
+  (rfl)
+
+/-- The linear part of the cell map, the Jacobian of the cell, sends `x` to
+`∑ᵢ xᵢ (vᵢ₊₁ - v₀)`. -/
+@[simp]
+theorem cellMap_linear_apply (x : EuclideanSpace ℝ (Fin n)) :
+    K.cellMap.linear x = ∑ i, x i • (K.points i.succ -ᵥ K.points 0) := by
+  simp [cellMap, Fintype.linearCombination_apply]
+
+/-- The cell map sends the origin to the vertex `v₀`. -/
+@[simp]
+theorem cellMap_zero : K.cellMap 0 = K.points 0 := by
+  simp [cellMap_apply]
+
+/-- The cell map sends the `i`-th unit vector to the vertex `vᵢ₊₁`. -/
+@[simp]
+theorem cellMap_single (i : Fin n) :
+    K.cellMap (EuclideanSpace.single i 1) = K.points i.succ := by
+  simp [cellMap_apply]
+
+/-- The cell map sends `x` to the affine combination of the vertices with the barycentric
+weights `(1 - ∑ᵢ xᵢ, x₀, …, xₙ₋₁)`. -/
+theorem cellMap_eq_affineCombination (x : EuclideanSpace ℝ (Fin n)) :
+    K.cellMap x =
+      Finset.univ.affineCombination ℝ K.points (Fin.cons (1 - ∑ i, x i) fun i ↦ x i) := by
+  rw [Finset.univ.affineCombination_eq_weightedVSubOfPoint_vadd_of_sum_eq_one _ _
+      (by simp [Fin.sum_univ_succ]) (K.points 0),
+    Finset.weightedVSubOfPoint_apply, Fin.sum_univ_succ, cellMap_apply]
+  simp
+
+/-- Conversely, the affine combination of the vertices with weights `w` summing to one is the
+image under the cell map of the last `n` weights. -/
+theorem cellMap_toLp_tail {w : Fin (n + 1) → ℝ} (hw : ∑ i, w i = 1) :
+    K.cellMap (WithLp.toLp 2 (Fin.tail w)) = Finset.univ.affineCombination ℝ K.points w := by
+  rw [cellMap_eq_affineCombination]
+  congr 1
+  rw [Fin.sum_univ_succ] at hw
+  conv_rhs => rw [← Fin.cons_self_tail w]
+  congr 1
+  simp only [Fin.tail]
+  linarith
+
+/-- The cell map is injective, since the vertices are affinely independent. -/
+theorem cellMap_injective : Function.Injective K.cellMap := by
+  intro x y h
+  rw [cellMap_eq_affineCombination, cellMap_eq_affineCombination] at h
+  have hw := (affineIndependent_iff_eq_of_fintype_affineCombination_eq ℝ K.points).1 K.independent
+    _ _ (by simp [Fin.sum_univ_succ]) (by simp [Fin.sum_univ_succ]) h
+  ext i
+  simpa using congrFun hw i.succ
+
+/-- The range of the cell map is the affine span of the simplex. -/
+theorem range_cellMap : range K.cellMap = affineSpan ℝ (range K.points) := by
+  ext p
+  refine ⟨?_, fun hp ↦ ?_⟩
+  · rintro ⟨x, rfl⟩
+    rw [cellMap_eq_affineCombination]
+    exact affineCombination_mem_affineSpan (by simp [Fin.sum_univ_succ]) _
+  · obtain ⟨w, hw, rfl⟩ := eq_affineCombination_of_mem_affineSpan_of_fintype hp
+    exact ⟨_, K.cellMap_toLp_tail hw⟩
+
+/-- The cell map is surjective iff the simplex spans the space. -/
+theorem cellMap_surjective_iff :
+    Function.Surjective K.cellMap ↔ affineSpan ℝ (range K.points) = ⊤ := by
+  rw [← range_eq_univ, range_cellMap, AffineSubspace.coe_eq_univ_iff]
+
+/-- The cell map of a simplex spanning the space is bijective. -/
+theorem cellMap_bijective (hK : affineSpan ℝ (range K.points) = ⊤) :
+    Function.Bijective K.cellMap :=
+  ⟨K.cellMap_injective, K.cellMap_surjective_iff.mpr hK⟩
+
+/-- The cell map carries the reference simplex `{x | 0 ≤ xᵢ, ∑ xᵢ ≤ 1}` onto the closed
+simplex. -/
+theorem cellMap_image_fullSimplex : K.cellMap '' fullSimplex n = K.closedInterior := by
+  ext p
+  constructor
+  · rintro ⟨x, hx, rfl⟩
+    rw [mem_fullSimplex_iff] at hx
+    have hsum : 0 ≤ ∑ i, x i := Finset.sum_nonneg fun i _ ↦ hx.1 i
+    rw [cellMap_eq_affineCombination,
+      affineCombination_mem_closedInterior_iff (by simp [Fin.sum_univ_succ])]
+    refine Fin.cases ⟨by simpa using hx.2, by simpa using hsum⟩ fun i ↦ ⟨by simpa using hx.1 i, ?_⟩
+    simpa using (Finset.single_le_sum (fun j _ ↦ hx.1 j) (Finset.mem_univ i)).trans hx.2
+  · rintro ⟨w, hw, hwI, rfl⟩
+    refine ⟨_, ?_, K.cellMap_toLp_tail hw⟩
+    rw [Fin.sum_univ_succ] at hw
+    rw [mem_fullSimplex_iff]
+    refine ⟨fun i ↦ (hwI i.succ).1, ?_⟩
+    have := (hwI 0).1
+    simp only [Fin.tail]
+    linarith
+
+end CellMap
+
+section Metric
+
+variable [NormedAddCommGroup V] [NormedSpace ℝ V] [MetricSpace P] [NormedAddTorsor V P]
+  (K : Simplex ℝ P n)
+
+/-- The diameter `h_K` of the closed simplex `K`. -/
+noncomputable def cellDiam : ℝ :=
+  diam K.closedInterior
+
+theorem cellDiam_def : K.cellDiam = diam K.closedInterior :=
+  (rfl)
+
+/-- The diameter of a closed simplex is nonnegative. -/
+theorem cellDiam_nonneg : 0 ≤ K.cellDiam :=
+  K.cellDiam_def ▸ diam_nonneg
+
+/-- Any two points of a closed simplex are at most its diameter apart. -/
+theorem dist_le_cellDiam {x y : P} (hx : x ∈ K.closedInterior) (hy : y ∈ K.closedInterior) :
+    dist x y ≤ K.cellDiam :=
+  K.cellDiam_def ▸ dist_le_diam_of_mem K.isCompact_closedInterior.isBounded hx hy
+
+/-- The open cell of a simplex: the topological interior of the closed simplex, as an open set. -/
+def cellOpen : TopologicalSpace.Opens P :=
+  ⟨interior K.closedInterior, isOpen_interior⟩
+
+/-- The underlying set of the open cell. -/
+@[simp]
+theorem coe_cellOpen : (K.cellOpen : Set P) = interior K.closedInterior :=
+  (rfl)
+
+/-- The open cell of a simplex of positive dimension spanning the space is its open simplex. -/
+theorem coe_cellOpen_eq_interior [NeZero n] (hK : affineSpan ℝ (range K.points) = ⊤) :
+    (K.cellOpen : Set P) = K.interior :=
+  K.interior_closedInterior hK
+
+end Metric
+
+section Euclidean
+
+variable [NormedAddCommGroup V] [InnerProductSpace ℝ V] [MetricSpace P] [NormedAddTorsor V P]
+  [NeZero n] (K : Simplex ℝ P n)
+
+/-- The diameter `ρ_K = 2 r_K` of the inscribed ball of the simplex `K`. -/
+noncomputable def cellInball : ℝ :=
+  2 * K.inradius
+
+theorem cellInball_def : K.cellInball = 2 * K.inradius :=
+  (rfl)
+
+/-- The inscribed ball of a simplex of positive dimension has positive diameter: `0 < ρ_K`. -/
+theorem cellInball_pos : 0 < K.cellInball :=
+  K.cellInball_def ▸ mul_pos two_pos K.inradius_pos
+
+/-- The inscribed ball of a simplex is no larger than the simplex: `ρ_K ≤ h_K`. -/
+theorem cellInball_le_cellDiam : K.cellInball ≤ K.cellDiam := by
+  rw [cellInball_def, cellDiam_def]
+  exact K.two_mul_inradius_le_diam_closedInterior
+
+end Euclidean
+
+/-- A simplex spanning a real inner product space contains its inscribed ball and is star-shaped
+with respect to every point of that ball. -/
+theorem ball_subset_and_starConvex [NormedAddCommGroup V] [InnerProductSpace ℝ V] [NeZero n]
+    (K : Simplex ℝ V n) (hK : affineSpan ℝ (range K.points) = ⊤) :
+    ball K.incenter K.inradius ⊆ K.closedInterior ∧
+      ∀ y ∈ ball K.incenter K.inradius, StarConvex ℝ y K.closedInterior := by
+  have hball := (K.ball_incenter_inradius_subset_interior hK).trans
+    K.interior_subset_closedInterior
+  have hconv : Convex ℝ K.closedInterior := K.convexHull_eq_closedInterior ▸ convex_convexHull ℝ _
+  exact ⟨hball, fun y hy ↦ hconv.starConvex (hball hy)⟩
+
+end Affine.Simplex
