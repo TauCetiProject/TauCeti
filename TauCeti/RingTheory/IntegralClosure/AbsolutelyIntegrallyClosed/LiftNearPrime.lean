@@ -35,7 +35,7 @@ for some `a ∉ p`.
 
 ## References
 
-* B. Bhatt and A. Mathew, *The arc-topology*, Forum Math. Pi 9 (2021), §2.
+* B. Bhatt and A. Mathew, *The arc-topology*, Duke Math. J. 170 (2021), §3.
 
 ## Provenance
 
@@ -69,23 +69,23 @@ theorem exists_ringHom_lift_away {R B A : Type u} [CommRing R] [CommRing B] [Com
       v.comp f = (algebraMap A (Localization.Away a)).comp g := by
   let K := FractionRing (Localization.AtPrime p)
   let κ : A →+* K := algebraMap A K
+  let ι : Localization.AtPrime p →+* K := algebraMap (Localization.AtPrime p) K
   obtain ⟨φ, hφ⟩ := f.exists_ringHom_comp_eq_of_isIntegral (κ.comp g) hf_int
     (hker.trans fun _ hx ↦ by simp [RingHom.mem_ker.mp hx])
-  have h_mem (b : B) : ∃ x : Localization.AtPrime p, algebraMap _ K x = φ b := by
+  have h_mem (b : B) : φ b ∈ ι.range := by
     obtain ⟨q, hq_monic, hq_eval⟩ := (hφ ▸ (hf_int b).map φ).of_comp
     obtain ⟨r, -, hr⟩ := exists_isRoot_of_eval₂_eq_zero κ hq_monic hq_eval
     exact ⟨algebraMap A _ r, by rwa [← IsScalarTower.algebraMap_apply A (Localization.AtPrime p) K]⟩
-  choose g' hg' using h_mem
-  have hinj := IsFractionRing.injective (Localization.AtPrime p) K
-  let ψ : B →+* Localization.AtPrime p :=
-    { toFun := g'
-      map_one' := hinj (by simp [hg'])
-      map_mul' := fun x y ↦ hinj (by simp [hg'])
-      map_zero' := hinj (by simp [hg'])
-      map_add' := fun x y ↦ hinj (by simp [hg']) }
+  let e : Localization.AtPrime p ≃+* ι.range :=
+    RingEquiv.ofBijective ι.rangeRestrict
+      ⟨fun _ _ h ↦ IsFractionRing.injective _ K (congrArg Subtype.val h),
+        ι.rangeRestrict_surjective⟩
+  let ψ : B →+* Localization.AtPrime p := e.symm.toRingHom.comp (φ.codRestrict ι.range h_mem)
+  have hψ_apply (b : B) : ι (ψ b) = φ b :=
+    congrArg Subtype.val (e.apply_symm_apply (φ.codRestrict ι.range h_mem b))
   have hψ : ψ.comp f = (algebraMap A (Localization.AtPrime p)).comp g := RingHom.ext fun x ↦
-    hinj <| by
-      simpa [ψ, hg', κ, IsScalarTower.algebraMap_apply A (Localization.AtPrime p) K] using
+    IsFractionRing.injective _ K <| by
+      simpa [ι, κ, hψ_apply, IsScalarTower.algebraMap_apply A (Localization.AtPrime p) K] using
         RingHom.congr_fun hφ x
   obtain ⟨⟨a, ha⟩, v, hv, -⟩ := f.exists_factorization_localizationAway hf_fp p.primeCompl g ψ hψ
   exact ⟨a, ha, v, hv⟩
@@ -155,12 +155,13 @@ theorem exists_algHom_lift_away_isUnit_coord {k G ι κ : Type*} {R B A : Type u
   let ψ : Localization.Away a →ₐ[k] Localization.Away a' :=
     IsLocalization.Away.liftAlgHom (f := IsScalarTower.toAlgHom k A (Localization.Away a'))
       a h_unit_a'.1
+  have hψ_map (y : A) : ψ (algebraMap A (Localization.Away a) y) = algebraMap A _ y :=
+    (IsLocalization.Away.liftAlgHom_apply ..).trans (IsLocalization.Away.lift_eq a h_unit_a'.1 y)
   refine ⟨a', p.primeCompl.mul_mem ha (p.primeCompl.prod_mem fun σ _ ↦ hr σ), i, ψ.comp v₀,
-    AlgHom.ext fun c ↦ by
-      simpa [ψ, IsLocalization.Away.liftAlgHom] using congrArg ψ (AlgHom.congr_fun hv₀ c),
+    AlgHom.ext fun c ↦ by simpa [hψ_map] using congrArg ψ (AlgHom.congr_fun hv₀ c),
     fun σ ↦ ?_⟩
   have h_eq : ψ (algebraMap A _ (s σ)) * ψ (v₀ (b σ (i σ))) = algebraMap A _ (r σ) := by
-    simpa [ψ, IsLocalization.Away.liftAlgHom, map_mul] using congrArg ψ (hs σ)
+    simpa [map_mul, hψ_map] using congrArg ψ (hs σ)
   exact isUnit_of_mul_isUnit_right (h_eq.symm ▸ h_unit_a'.2 σ)
 
 end TauCeti.IsAbsolutelyIntegrallyClosed
