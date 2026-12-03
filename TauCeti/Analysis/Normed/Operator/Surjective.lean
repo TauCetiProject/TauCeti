@@ -56,6 +56,9 @@ locus of such maps inside `E →L[𝕜] F`, not of any one of them.
 * `ContinuousLinearMap.exists_rightInverse_of_norm_sub_mul_le_half`: a perturbation `T` of an
   operator `T₀` with a right inverse `Q₀`, with `‖T - T₀‖ ‖Q₀‖ ≤ 1 / 2`, has a right inverse of
   norm at most `2 ‖Q₀‖`.
+* `ContinuousLinearMap.exists_tendsto_and_eventually_apply_eq_zero`: near an operator with a
+  bounded linear right inverse, every vector of its kernel is a limit of vectors of the kernels of
+  nearby operators.
 * `ContinuousLinearMap.surjective_coprod_toSpanSingleton_iff`: a continuous linear map extended
   by the line through a vector is surjective exactly when its range and the vector span the
   target.
@@ -154,7 +157,7 @@ end LinearMap
 
 namespace ContinuousLinearMap
 
-open Set
+open Set Topology
 
 variable {𝕜 E F : Type*} [NontriviallyNormedField 𝕜]
   [NormedAddCommGroup E] [NormedSpace 𝕜 E]
@@ -268,6 +271,44 @@ theorem exists_rightInverse_of_norm_sub_mul_le_half [CompleteSpace F] {T₀ : E 
   T.exists_rightInverse_of_norm_comp_sub_id_le_half Q₀ <| by
     rw [← hQ₀, ← sub_comp]
     exact (opNorm_comp_le _ _).trans h
+
+/-- **Kernel vectors of nearby operators.** Let `A a` tend along a filter to an operator `A₀` with
+a bounded linear right inverse `Q₀`. Then every vector `x₀` of the kernel of `A₀` is the limit of
+vectors `v a` of the kernels of the `A a`: eventually `A a` has a right inverse `Q a` of norm at
+most `2 ‖Q₀‖` (`ContinuousLinearMap.exists_rightInverse_of_norm_sub_mul_le_half`), and
+`v a = x₀ - Q a (A a x₀)` lies in its kernel and differs from `x₀` by at most
+`2 ‖Q₀‖ ‖A a x₀‖`, which tends to `‖Q₀‖ ‖A₀ x₀‖ = 0`. -/
+theorem exists_tendsto_and_eventually_apply_eq_zero [CompleteSpace F] {α : Type*}
+    {l : Filter α} {A : α → E →L[𝕜] F} {A₀ : E →L[𝕜] F} (hA : Filter.Tendsto A l (𝓝 A₀))
+    {Q₀ : F →L[𝕜] E} (hQ₀ : A₀.comp Q₀ = ContinuousLinearMap.id 𝕜 F) {x₀ : E} (hx₀ : A₀ x₀ = 0) :
+    ∃ v : α → E, Filter.Tendsto v l (𝓝 x₀) ∧ ∀ᶠ a in l, A a (v a) = 0 := by
+  -- Eventually `A a` is close enough to `A₀` to have a right inverse `Q a` of norm `≤ 2 ‖Q₀‖`.
+  have hclose : ∀ᶠ a in l, ‖A a - A₀‖ * ‖Q₀‖ ≤ 1 / 2 := by
+    have h := (tendsto_iff_norm_sub_tendsto_zero.1 hA).mul_const ‖Q₀‖
+    rw [zero_mul] at h
+    exact h.eventually (ge_mem_nhds (by norm_num))
+  have hQ (a : α) : ∃ Q : F →L[𝕜] E, ‖A a - A₀‖ * ‖Q₀‖ ≤ 1 / 2 →
+      (A a).comp Q = ContinuousLinearMap.id 𝕜 F ∧ ‖Q‖ ≤ 2 * ‖Q₀‖ := by
+    by_cases h : ‖A a - A₀‖ * ‖Q₀‖ ≤ 1 / 2
+    · obtain ⟨Q, hQ⟩ := exists_rightInverse_of_norm_sub_mul_le_half hQ₀ (A a) h
+      exact ⟨Q, fun _ ↦ hQ⟩
+    · exact ⟨0, fun h' ↦ absurd h' h⟩
+  choose Q hQ using hQ
+  have hAx : Filter.Tendsto (fun a ↦ A a x₀) l (𝓝 0) := by
+    have h := ((apply 𝕜 F x₀).continuous.tendsto A₀).comp hA
+    rw [Function.comp_def] at h
+    simpa [hx₀] using h
+  -- The correction `Q a (A a x₀)` tends to `0`.
+  have hcorr : Filter.Tendsto (fun a ↦ Q a (A a x₀)) l (𝓝 0) := by
+    refine squeeze_zero_norm' ?_ (by simpa using hAx.norm.const_mul (2 * ‖Q₀‖))
+    filter_upwards [hclose] with a ha
+    exact ((Q a).le_opNorm _).trans
+      (mul_le_mul_of_nonneg_right (hQ a ha).2 (norm_nonneg _))
+  refine ⟨fun a ↦ x₀ - Q a (A a x₀), by simpa using tendsto_const_nhds.sub hcorr, ?_⟩
+  filter_upwards [hclose] with a ha
+  have h := congrArg (fun L : F →L[𝕜] F ↦ L (A a x₀)) (hQ a ha).1
+  simp only [comp_apply, id_apply] at h
+  rw [map_sub, h, sub_self]
 
 /-- A continuous linear map and a vector together span the target exactly when the map extended
 by the line through the vector is surjective. -/
