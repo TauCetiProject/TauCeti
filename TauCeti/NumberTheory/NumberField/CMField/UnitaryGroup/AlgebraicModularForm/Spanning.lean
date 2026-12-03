@@ -11,9 +11,10 @@ import TauCeti.RepresentationTheory.Coinduced.Spanning
 /-!
 # Spanning by short forms at a free unitary level
 
-At an open level with trivial stabilizers, algebraic modular forms with a pointwise constraint
-span if allowed coefficient vectors at each representative span the coefficient space. The
-constraint can impose integrality in the lattice of the representative and archimedean bounds
+At an open level with finitely many classes and trivial stabilizer action, algebraic modular
+forms satisfying a covariant pointwise constraint containing zero at each representative
+span if the allowed vectors there span the coefficient space. The constraint can impose
+integrality in the lattice of the representative and archimedean bounds
 simultaneously. The resulting forms obey the constraint on the entire finite adelic group, not
 just at the representatives.
 -/

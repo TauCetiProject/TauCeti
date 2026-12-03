@@ -13,10 +13,16 @@ import Mathlib.LinearAlgebra.Pi
 
 The values of a coinduced function at double-coset representatives can be prescribed exactly
 when they satisfy the stabilizer relations. This permits extending a coefficient vector by zero
-away from its own class. For finitely many classes, spanning families of allowed values on the
-individual classes therefore give a spanning family of forms satisfying a pointwise constraint.
-For short integral forms the constraint combines an integral lattice and a size bound, both
+away from its own class. For finitely many classes, if the stabilizers act trivially and the
+pointwise constraint contains zero at each representative and is preserved by the combined left
+and right action, local spanning families of allowed values give a spanning family of constrained
+forms. For short integral forms the constraint combines an integral lattice and a size bound, both
 transported by the left and right covariance laws.
+
+## References
+
+* B. H. Gross, *Algebraic modular forms*, Israel J. Math. 113 (1999), §§4–6, for the double-coset
+  model.
 
 This is the passage from vectors to short delta forms in `New.isShort_deltaForm` and
 `New.span_isShort_eq_top` in `New/UpperBound/Size/ShortColumns.lean` of
@@ -37,7 +43,7 @@ variable {R H G V : Type*} [CommSemiring R] [Group H] [Group G]
 
 /-- The extension formula on one class does not depend on the factorization if the value
 is fixed by the stabilizer at the base point. -/
-private theorem smul_apply_eq_of_mul_eq {x : G} {v : V}
+theorem smul_apply_eq_of_mul_eq {x : G} {v : V}
     (hv : ∀ (h : H) (k : K), φ h * x * k = x → χ k • ρ h v = v)
     {a b : H} {u w : K} (he : φ a * x * u = φ b * x * w) : χ u • ρ a v = χ w • ρ b v := by
   have hstab : φ (b⁻¹ * a) * x * (u * w⁻¹ : K) = x := by
