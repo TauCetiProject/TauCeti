@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.LinearMap
 public import TauCeti.RepresentationTheory.Continuous.Unitary.FormalDegree
+public import TauCeti.RepresentationTheory.Continuous.Unitary.SquareIntegrable
 public import Mathlib.MeasureTheory.Function.L2Space
 import TauCeti.MeasureTheory.Function.L2Space
 
@@ -88,24 +89,24 @@ theorem memLp_inner (v w : V) : MemLp (fun g ↦ ⟪π g v, w⟫_𝕜) 2 μ :=
     rw [h.eLpNorm_inner hπ]
     exact ENNReal.ofReal_lt_top)
 
-/-- The **coefficient map** of `v`: `w ↦ ⟪π(·) v, w⟫` as a linear map into `L²(μ)`. -/
-noncomputable def matrixCoeffLp (v : V) : V →ₗ[𝕜] Lp 𝕜 2 μ where
-  toFun w := (h.memLp_inner hπ v w).toLp _
-  map_add' w₁ w₂ := by
-    simp only [inner_add_right]
-    exact MemLp.toLp_add (h.memLp_inner hπ v w₁) (h.memLp_inner hπ v w₂)
-  map_smul' c w := by
-    simp only [inner_smul_right, RingHom.id_apply]
-    exact MemLp.toLp_const_smul c (h.memLp_inner hπ v w)
+/-- Every vector of a strongly continuous representation with a formal degree is square
+integrable. -/
+theorem mem_squareIntegrableVectors (v : V) : v ∈ π.squareIntegrableVectors μ :=
+  ContRepresentation.mem_squareIntegrableVectors.2 (h.memLp_inner hπ v)
+
+/-- The **coefficient map** of `v`: `w ↦ ⟪π(·) v, w⟫` as a linear map into `L²(μ)`, the
+coefficient map `ContRepresentation.coeffLp` of the square-integrable vector `v`. -/
+noncomputable def matrixCoeffLp (v : V) : V →ₗ[𝕜] Lp 𝕜 2 μ :=
+  coeffLp (h.mem_squareIntegrableVectors hπ v)
 
 /-- `h.matrixCoeffLp hπ v w` is `g ↦ ⟪π g v, w⟫` as an element of `L²(μ)`. -/
 theorem matrixCoeffLp_apply (v w : V) :
     h.matrixCoeffLp hπ v w = (h.memLp_inner hπ v w).toLp _ :=
-  (rfl)
+  coeffLp_apply _ w
 
 /-- `h.matrixCoeffLp hπ v w` is the class of `g ↦ ⟪π g v, w⟫`. -/
 theorem coeFn_matrixCoeffLp (v w : V) : h.matrixCoeffLp hπ v w =ᵐ[μ] fun g ↦ ⟪π g v, w⟫_𝕜 :=
-  MemLp.coeFn_toLp (h.memLp_inner hπ v w)
+  coeFn_coeffLp _ w
 
 /-- The coefficient map multiplies norms by `‖v‖ / √d`. -/
 @[simp]
