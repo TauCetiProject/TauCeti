@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Measure.Basic
 public import Mathlib.MeasureTheory.MeasurableSpace.Constructions
+public import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
 
 /-!
 # Boolean partitions of measurable families
@@ -29,6 +30,16 @@ theorem TauCeti.measurable_pi_decide_mem {X ι : Type*} [MeasurableSpace X]
   Measurable.of_eval fun i ↦ by
     simpa using (measurable_const.ite (hA i) measurable_const :
       Measurable fun x ↦ if x ∈ A i then true else false)
+
+/-- The Boolean vector recording which coordinates are positive is measurable. -/
+theorem TauCeti.measurable_pi_decide_pos {α ι : Type*} [Preorder α] [DecidableLT α] [Zero α]
+    [TopologicalSpace α] [OrderClosedTopology α] [MeasurableSpace α] [OpensMeasurableSpace α] :
+    Measurable fun (x : ι → α) i ↦ decide (0 < x i) := by
+  convert TauCeti.measurable_pi_decide_mem (A := fun i ↦ {x : ι → α | 0 < x i}) fun i ↦ ?_
+  convert ((measurableSet_Ici (a := (0 : α))).diff (measurableSet_Iic (a := 0))).preimage
+    (measurable_pi_apply i : Measurable fun x : ι → α ↦ x i) using 1
+  ext x
+  simp [lt_iff_le_not_ge]
 
 namespace MeasureTheory.Measure
 

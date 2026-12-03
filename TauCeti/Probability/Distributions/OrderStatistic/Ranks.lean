@@ -248,11 +248,8 @@ theorem _root_.MeasureTheory.Measure.ae_exists_perm_absRank_eq (P : Measure α)
     ∀ᵐ x ∂(Measure.pi fun _ : Fin n ↦ P), ∃ σ : Equiv.Perm (Fin n),
       ∀ i, absRank x i = (σ i : ℕ) + 1 := by
   have := P.nullSingletonClass_map_abs
-  -- Taking absolute values coordinatewise sends the sample to a sample from the law of `|X|`.
-  have habs : MeasurePreserving (fun (x : Fin n → α) i ↦ |x i|) (Measure.pi fun _ ↦ P)
-      (Measure.pi fun _ ↦ P.map fun t ↦ |t|) :=
-    measurePreserving_pi _ _ fun _ ↦ measurable_abs_of_measurableNeg.measurePreserving P
-  filter_upwards [habs.quasiMeasurePreserving.ae (P.map fun t ↦ |t|).ae_exists_perm_rank_eq]
+  filter_upwards [P.measurePreserving_pi_abs.quasiMeasurePreserving.ae
+    (P.map fun t ↦ |t|).ae_exists_perm_rank_eq]
     with x hx
   simpa only [absRank_eq_rank] using hx
 
@@ -266,15 +263,11 @@ theorem _root_.MeasureTheory.Measure.measure_absRank_eq_perm (P : Measure α)
   have : IsProbabilityMeasure (P.map fun t ↦ |t|) :=
     (Measure.isProbabilityMeasure_map_iff measurable_abs_of_measurableNeg.aemeasurable).2
       inferInstance
-  -- Taking absolute values coordinatewise sends the sample to a sample from the law of `|X|`.
-  have habs : MeasurePreserving (fun (x : Fin n → α) i ↦ |x i|) (Measure.pi fun _ ↦ P)
-      (Measure.pi fun _ ↦ P.map fun t ↦ |t|) :=
-    measurePreserving_pi _ _ fun _ ↦ measurable_abs_of_measurableNeg.measurePreserving P
   have h := (P.map fun t ↦ |t|).measure_rank_eq_perm σ univ
   simp only [mem_univ, and_true, ofPred_true, measure_univ, mul_one] at h
   have hmeas : MeasurableSet {y : Fin n → α | ∀ i, rank y i = (σ i : ℕ) + 1} :=
     measurableSet_setOfPred.2 (Measurable.forall fun i ↦ (measurable_rank i).eq measurable_const)
-  rw [← h, ← habs.measure_preimage hmeas.nullMeasurableSet]
+  rw [← h, ← P.measurePreserving_pi_abs.measure_preimage hmeas.nullMeasurableSet]
   simp only [preimage, absRank_eq_rank, mem_ofPred_eq]
 
 end AbsRank
@@ -285,19 +278,14 @@ variable {α : Type*} [AddGroup α] [LinearOrder α] [AddLeftStrictMono α] [Top
   [OrderClosedTopology α] [SecondCountableTopology α] [MeasurableSpace α] [OpensMeasurableSpace α]
   [MeasurableNeg α] {n : ℕ}
 
-omit [AddLeftStrictMono α] [MeasurableNeg α] in
-/-- The vector of signs `x ↦ (decide (0 < x i))ᵢ` of a sample is measurable. -/
-private theorem measurable_signs : Measurable fun (x : Fin n → α) i ↦ decide (0 < x i) := by
-  convert measurable_pi_decide_mem (A := fun i ↦ {x : Fin n → α | 0 < x i}) fun i ↦
-    measurableSet_lt measurable_const (measurable_pi_apply i)
-
 omit [AddLeftStrictMono α] in
 /-- The event that an i.i.d. sample has signs `b` and absolute ranks `σ + 1` is measurable. -/
 private theorem measurableSet_signs_absRank (b : Fin n → Bool) (σ : Equiv.Perm (Fin n)) :
     MeasurableSet
       {x : Fin n → α | (∀ i, decide (0 < x i) = b i) ∧ ∀ i, absRank x i = (σ i : ℕ) + 1} := by
   refine measurableSet_setOfPred.2 (Measurable.and ?_ (Measurable.forall fun i ↦ ?_))
-  · simpa only [funext_iff] using measurable_signs.eq measurable_const
+  · simpa only [funext_iff] using
+      (measurable_pi_decide_pos (α := α) (ι := Fin n)).eq measurable_const
   · exact (measurable_absRank i).eq measurable_const
 
 /-- Under a negation-invariant product measure with null singletons, the event that an i.i.d.
@@ -352,17 +340,19 @@ theorem _root_.MeasureTheory.Measure.measure_signs_absRank_eq (P : Measure α)
     ext x
     simp only [E, mem_inter_iff, mem_preimage, mem_singleton_iff, mem_ofPred_eq, funext_iff,
       and_comm]
-  have hsum := tsum_measure_inter_preimage_singleton (μ := μ) measurable_signs
+  have hsum := tsum_measure_inter_preimage_singleton (μ := μ)
+    (measurable_pi_decide_pos (α := α) (ι := Fin n))
     {x : Fin n → α | ∀ i, absRank x i = (σ i : ℕ) + 1}
   simp only [hcell] at hsum
   -- Each of the `2 ^ n` cells has the same mass, and they add up to `(n!)⁻¹`.
   have hcard : Fintype.card (Fin n → Bool) = 2 ^ n := by simp
   have hmass : ((n.factorial : ℕ) : ℝ≥0∞)⁻¹ = 2 ^ n * μ (E b) := by
     rw [← P.measure_absRank_eq_perm σ, ← hsum, tsum_fintype,
-      Finset.sum_congr rfl fun b' _ ↦ P.measure_signs_absRank_eq_measure_signs_absRank hsymm σ b b',
-      Finset.sum_const, Finset.card_univ, hcard, nsmul_eq_mul, Nat.cast_pow, Nat.cast_ofNat]
-  rw [Nat.cast_mul, ENNReal.mul_inv (by simp) (by simp), hmass, Nat.cast_pow, Nat.cast_ofNat,
-    ENNReal.inv_mul_cancel_left (by simp) (by simp)]
+      Finset.sum_congr rfl fun b' _ ↦ P.measure_signs_absRank_eq_measure_signs_absRank hsymm σ b b']
+    simp [hcard, nsmul_eq_mul, μ, E]
+  push_cast
+  rw [ENNReal.mul_inv (by simp) (by simp), hmass]
+  exact (ENNReal.inv_mul_cancel_left (by simp) (by simp)).symm
 
 end SignedRank
 
