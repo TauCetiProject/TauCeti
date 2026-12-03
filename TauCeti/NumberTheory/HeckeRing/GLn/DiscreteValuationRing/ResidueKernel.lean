@@ -8,7 +8,6 @@ module
 public import Mathlib.GroupTheory.DoubleCoset
 public import TauCeti.LinearAlgebra.Matrix.ResidueKernel
 public import TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.Minuscule
-import TauCeti.RingTheory.DiscreteValuationRing.Basic
 
 
 /-!
@@ -144,8 +143,7 @@ theorem mem_doubleCoset_minusculeDiag_iff_forall_mem_range (hϖ : Irreducible ϖ
       (∀ a b, (π : K) * ((g⁻¹ : GL (Fin n) K) : Matrix (Fin n) (Fin n) K) a b ∈
         (algebraMap R K).range) ∧
       ∃ u : Rˣ, (g : Matrix (Fin n) (Fin n) K).det = algebraMap R K u * (π : K) ^ j := by
-  have hinj : Function.Injective (algebraMap R K) :=
-    TauCeti.IsDiscreteValuationRing.injective_of_map_ne_zero _ hϖ (hπ ▸ π.ne_zero)
+  have hinj := injective_algebraMap (K := K) hϖ hπ
   -- the image of the scalar matrix `ϖ • 1` is `π • 1`
   have hscalar : (ϖ • (1 : Matrix (Fin n) (Fin n) R)).map (algebraMap R K) =
       (π : K) • (1 : Matrix (Fin n) (Fin n) K) := by
@@ -170,8 +168,8 @@ theorem mem_doubleCoset_minusculeDiag_iff_forall_mem_range (hϖ : Irreducible ϖ
     refine ⟨fun a b ↦ ⟨A a b, by rw [← hA, map_apply]⟩,
       fun a b ↦ ⟨B a b, by rw [← smul_eq_mul, ← Matrix.smul_apply, ← hB, map_apply]⟩,
       u⁻¹, ?_⟩
-    rw [← hA, ← RingHom.mapMatrix_apply, ← RingHom.map_det, ← hπ, ← map_pow, ← map_mul,
-      ← hu, mul_comm, _root_.mul_assoc, Units.mul_inv, mul_one]
+    have hdet : A.det = ↑u⁻¹ * ϖ ^ j := by rw [Units.eq_inv_mul_iff_mul_eq, mul_comm, hu]
+    rw [← hA, ← RingHom.mapMatrix_apply, ← RingHom.map_det, hdet, map_mul, map_pow, hπ]
   · rintro ⟨hA, hB, u, hu⟩
     choose A hA using fun a b ↦ RingHom.mem_range.mp (hA a b)
     choose B hB using fun a b ↦ RingHom.mem_range.mp (hB a b)

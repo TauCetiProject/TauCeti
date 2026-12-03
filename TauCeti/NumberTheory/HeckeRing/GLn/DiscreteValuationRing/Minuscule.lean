@@ -153,13 +153,9 @@ theorem le_smul_zeroPrefixSubspace_iff {i : ℕ} (g : GL (Fin n) k) :
       ∀ a b : Fin n, (a : ℕ) < i → j ≤ (b : ℕ) →
         ((g⁻¹ : GL (Fin n) k) : Matrix (Fin n) (Fin n) k) a b = 0 := by
   rw [← smul_zeroPrefixSubspace_le_iff]
-  constructor
-  · intro h y hy
-    obtain ⟨x, hx, rfl⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).mp hy
-    obtain ⟨z, hz, rfl⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).mp (h hx)
-    rwa [inv_smul_smul]
-  · exact fun h x hx ↦ (Submodule.mem_smul_pointwise_iff_exists _ _ _).mpr
-      ⟨g⁻¹ • x, h (Submodule.smul_mem_pointwise_smul x g⁻¹ _ hx), smul_inv_smul g x⟩
+  -- `Set.subset_smul_set_iff` on the carriers, which are `↑(g • W) = g • ↑W` by definition
+  -- (`Submodule.coe_pointwise_smul`)
+  exact Set.subset_smul_set_iff (a := g)
 
 /-- **The stabilizer of `S_j`** in `GL_n(k)` consists of the matrices whose entries `g_{ab}` with
 `a < j ≤ b` vanish. -/
@@ -210,7 +206,6 @@ theorem minusculeDiag_mul (π π' : Kˣ) (n j : ℕ) :
   by_cases h : (i : ℕ) < j <;> simp [h]
 
 /-- `diag(π^{(j)}, 1^{(n - j)})⁻¹ = diag(π⁻¹^{(j)}, 1^{(n - j)})`. -/
-@[simp]
 theorem minusculeDiag_inv (π : Kˣ) (n j : ℕ) :
     (minusculeDiag π n j)⁻¹ = minusculeDiag π⁻¹ n j := by
   rw [minusculeDiag, minusculeDiag, ← map_inv]
@@ -296,7 +291,7 @@ variable {R : Type*} [CommRing R] [IsDomain R] [IsDiscreteValuationRing R]
   {K : Type*} [Field K] [Algebra R K] {ϖ : R} {π : Kˣ} {n : ℕ}
 
 /-- A uniformizer of `R` mapping to a unit of `K` makes `R → K` injective. -/
-private theorem injective_algebraMap (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ = π) :
+theorem injective_algebraMap (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ = π) :
     Function.Injective (algebraMap R K) :=
   TauCeti.IsDiscreteValuationRing.injective_of_map_ne_zero _ hϖ (hπ ▸ π.ne_zero)
 
