@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Normed.Interpolation.Exponent
-import TauCeti.MeasureTheory.Function.LpSeminorm.Tendsto
+import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
 
 /-!
 # Density of the intersection in the real interpolation spaces
@@ -41,7 +41,7 @@ while `K(t, a₀(s)) ≤ ‖a₀(s)‖ ≤ 2 K(s, u)` and `K(t, a₁(s)) ≤ t �
 `K(ε, u) → 0` and `K(R, u) / R → 0`, so `K(t, a₀(ε)) → 0` and `K(t, a₁(R)) → 0` for every `t`.
 
 * For `q < ∞`, dominated convergence (`tendsto_kMethodENorm_of_kFunctional_le`, from
-  `TauCeti.tendsto_eLpNorm_zero_of_dominated`) turns this into
+  `TauCeti.tendsto_eLpNorm_sub_of_ae_tendsto`) turns this into
   `‖a₀(ε)‖_{θ,q} → 0` and `‖a₁(R)‖_{θ,q} → 0`.
 * For `q = ∞`, the two bounds give
   `sup_t t ^ (-θ) K(t, a₀(ε)) ≤ 3 sup_{t < ε'} t ^ (-θ) K(t, u)` for `ε < ε'` and
@@ -81,14 +81,22 @@ variable {𝕜 X₀ X₁ V : Type*} [NormedField 𝕜]
 
 /-! ### Near-optimal decompositions -/
 
-/-- A nonzero `u` has a decomposition `u = x₀ + x₁` with `‖x₀‖ + s ‖x₁‖ ≤ 2 K(s, u)`. -/
-private theorem exists_decomposition_le_two_mul [T1Space V] (hs : 0 < s) (hu : u ≠ 0) :
-    ∃ x₀ x₁, C.fstToSum x₀ + C.sndToSum x₁ = u ∧ ‖x₀‖ + s * ‖x₁‖ ≤ 2 * C.kFunctional s u := by
-  have hK : 0 < C.kFunctional s u :=
-    (kFunctional_nonneg hs.le).lt_of_ne' fun h => hu ((kFunctional_eq_zero_iff hs).1 h)
-  obtain ⟨x₀, x₁, h, hlt⟩ := (kFunctional_lt_iff hs.le).1 (by linarith :
-    C.kFunctional s u < 2 * C.kFunctional s u)
-  exact ⟨x₀, x₁, h, hlt.le⟩
+/-- Every `u` has, for each `s > 0`, a decomposition `u = a₀(s) + a₁(s)` with
+`‖a₀(s)‖ + s ‖a₁(s)‖ ≤ 2 K(s, u)`. -/
+private theorem exists_decomposition_le_two_mul [T1Space V] (u : C.SumSpace) :
+    ∃ (a₀ : ℝ → X₀) (a₁ : ℝ → X₁), (∀ s, 0 < s → C.fstToSum (a₀ s) + C.sndToSum (a₁ s) = u) ∧
+      ∀ s, 0 < s → ‖a₀ s‖ + s * ‖a₁ s‖ ≤ 2 * C.kFunctional s u := by
+  have (s : ℝ) (hs : 0 < s) :
+      ∃ x₀ x₁, C.fstToSum x₀ + C.sndToSum x₁ = u ∧ ‖x₀‖ + s * ‖x₁‖ ≤ 2 * C.kFunctional s u := by
+    rcases eq_or_ne u 0 with rfl | hu
+    · exact ⟨0, 0, by simp, by simpa using kFunctional_nonneg (C := C) hs.le (u := 0)⟩
+    have hK : 0 < C.kFunctional s u :=
+      (kFunctional_nonneg hs.le).lt_of_ne' fun h => hu ((kFunctional_eq_zero_iff hs).1 h)
+    obtain ⟨x₀, x₁, h, hlt⟩ := (kFunctional_lt_iff hs.le).1 (by linarith :
+      C.kFunctional s u < 2 * C.kFunctional s u)
+    exact ⟨x₀, x₁, h, hlt.le⟩
+  choose! a₀ a₁ ha hle using this
+  exact ⟨a₀, a₁, ha, hle⟩
 
 /-- For a decomposition `u = x₀ + x₁` with `‖x₀‖ + s ‖x₁‖ ≤ 2 K(s, u)`, `t ‖x₁‖ ≤ 2 K(t, u)` for
 `t ≤ s`. -/
@@ -215,37 +223,39 @@ theorem tendsto_kMethodENorm_of_kFunctional_le {ι : Type*} {l : Filter ι}
     (hlim : ∀ t > 0, Tendsto (fun i => C.kFunctional t (v i)) l (𝓝 0)) :
     Tendsto (fun i => C.kMethodENorm θ q (v i)) l (𝓝 0) := by
   -- the weighted `K`-functionals of `v i` are dominated by `c t ^ (-θ) K(t, u)`
-  have hg : eLpNorm (fun t => c * (t ^ (-θ) * C.kFunctional t u)) q multHaar ≠ ∞ := by
-    have hcg : (fun t => c * (t ^ (-θ) * C.kFunctional t u)) =
-        c • fun t => t ^ (-θ) * C.kFunctional t u :=
-      funext fun t => (smul_eq_mul c _).symm
-    rw [hcg, eLpNorm_const_smul, ← kMethodENorm_def]
-    exact ENNReal.mul_ne_top eNorm_ne_top hu
-  simp only [kMethodENorm_def]
-  refine tendsto_eLpNorm_zero_of_dominated hq hg
+  refine (tendsto_eLpNorm_sub_of_ae_tendsto (g := 0)
+    (bound := fun t => t ^ (-θ) * C.kFunctional t u) (C := c.toNNReal) hq
     (Eventually.of_forall fun i => aestronglyMeasurable_rpow_neg_mul_kFunctional θ (v i))
-    (hle.mono fun i hi => ?_) ?_
+    (by rw [memLp_iff, ← kMethodENorm_def]; exact hu.lt_top) (hle.mono fun i hi => ?_) ?_).congr
+    fun i => by rw [sub_zero, kMethodENorm_def]
   · filter_upwards [ae_pos_multHaar] with t ht
-    rw [eNorm_le_iff_norm_le, Real.norm_of_nonneg
-      (mul_nonneg (Real.rpow_nonneg ht.le _) (kFunctional_nonneg ht.le)), Real.norm_eq_abs]
+    have hKt := kFunctional_nonneg (C := C) ht.le (u := u)
+    have htθ := Real.rpow_nonneg ht.le (-θ)
+    rw [Pi.zero_apply, sub_zero, ← ofReal_norm, ← ofReal_norm,
+      ← ENNReal.ofReal_coe_nnreal, ← ENNReal.ofReal_mul (by positivity),
+      Real.norm_of_nonneg (mul_nonneg htθ (kFunctional_nonneg ht.le)),
+      Real.norm_of_nonneg (mul_nonneg htθ hKt), Real.coe_toNNReal']
+    refine ENNReal.ofReal_le_ofReal ?_
     calc t ^ (-θ) * C.kFunctional t (v i) ≤ t ^ (-θ) * (c * C.kFunctional t u) :=
-          mul_le_mul_of_nonneg_left (hi t ht) (Real.rpow_nonneg ht.le _)
-      _ = c * (t ^ (-θ) * C.kFunctional t u) := by ring
-      _ ≤ |c * (t ^ (-θ) * C.kFunctional t u)| := le_abs_self _
+          mul_le_mul_of_nonneg_left (hi t ht) htθ
+      _ ≤ max c 0 * (t ^ (-θ) * C.kFunctional t u) := by
+          nlinarith [le_max_left c 0, mul_nonneg htθ hKt]
   · filter_upwards [ae_pos_multHaar] with t ht
-    have h := ((hlim t ht).const_mul (t ^ (-θ))).eNorm
-    rwa [mul_zero, eNorm_zero] at h
+    simpa only [mul_zero, Pi.zero_apply] using (hlim t ht).const_mul (t ^ (-θ))
 
 /-! ### The limits at `0` and `∞` on the intersection -/
+
+/-- For `α > 0`, `s ^ α → 0` as `s → 0⁺`. -/
+private theorem tendsto_rpow_nhdsGT_zero {α : ℝ} (hα : 0 < α) :
+    Tendsto (fun s : ℝ => s ^ α) (𝓝[>] 0) (𝓝 0) :=
+  (tendsto_id.mono_left nhdsWithin_le_nhds).rpow_const_nhds_zero hα
 
 /-- For `x ∈ X₀ ∩ X₁` and `θ < 1`, `t ^ (-θ) K(t, x) → 0` as `t → 0`. -/
 private theorem tendsto_rpow_neg_mul_kFunctional_interFst_nhdsGT_zero (hθ : θ < 1)
     (x : C.inter) :
     Tendsto (fun t => t ^ (-θ) * C.kFunctional t (C.fstToSum (C.interFst x))) (𝓝[>] 0)
       (𝓝 0) := by
-  have h := (Real.continuousAt_rpow_const 0 (1 - θ) (Or.inr (by linarith))).tendsto
-  rw [Real.zero_rpow (by linarith)] at h
-  have h' := (h.mono_left (nhdsWithin_le_nhds (s := Ioi 0))).mul_const ‖x‖
+  have h' := (tendsto_rpow_nhdsGT_zero (sub_pos.2 hθ)).mul_const ‖x‖
   rw [zero_mul] at h'
   refine squeeze_zero' ?_ ?_ h'
   · filter_upwards [self_mem_nhdsWithin] with t (ht : 0 < t)
@@ -345,9 +355,7 @@ private theorem tendsto_kMethodENorm_fstToSum_nhdsGT_zero (hθ : 0 < θ) (hq : q
   · filter_upwards [self_mem_nhdsWithin] with s (hs : 0 < s) t ht
     exact kFunctional_fstToSum_le_three_mul ht hs (ha s hs) (hle s hs)
   · -- `K(t, a₀(s)) ≤ ‖a₀(s)‖ ≤ 2 K(s, u) ≤ 2 s ^ θ c_{θ,q}⁻¹ ‖u‖_{θ,q}`
-    have hrpow := (Real.continuousAt_rpow_const 0 θ (Or.inr hθ.le)).tendsto
-    rw [Real.zero_rpow hθ.ne'] at hrpow
-    have hg := ((hrpow.mono_left (nhdsWithin_le_nhds (s := Ioi 0))).mul_const
+    have hg := ((tendsto_rpow_nhdsGT_zero hθ).mul_const
       ((kMethodConst θ q).toReal⁻¹ * ‖u‖)).const_mul 2
     rw [zero_mul, mul_zero] at hg
     refine squeeze_zero' (Eventually.of_forall fun s => kFunctional_nonneg ht.le) ?_ hg
@@ -387,10 +395,7 @@ private theorem tendsto_kMethodENorm_sndToSum_atTop (hθ : θ < 1) (hq : q ≠ �
 theorem denseRange_ofInter (hθ : θ ∈ Ioo 0 1) (hq : q ≠ ∞) :
     DenseRange (ofInter θ q hθ : C.inter → C.KMethodSpace θ q) := by
   intro u
-  rcases eq_or_ne (toSumₗ u) 0 with hu | hu
-  · have hu0 : u = 0 := toSumₗ_injective (hu.trans (map_zero _).symm)
-    exact subset_closure ⟨0, by rw [hu0, map_zero]⟩
-  choose! a₀ a₁ ha hle using fun s (hs : 0 < s) => exists_decomposition_le_two_mul (C := C) hs hu
+  obtain ⟨a₀, a₁, ha, hle⟩ := exists_decomposition_le_two_mul (toSumₗ u)
   have h₀ := tendsto_kMethodENorm_fstToSum_nhdsGT_zero hθ.1 hq u ha hle
   have h₁ := tendsto_kMethodENorm_sndToSum_atTop hθ.2 hq u ha hle
   -- `u - (a₁(ε) - a₁(R)) = a₀(ε) + a₁(R)` is small for small `ε` and large `R`
@@ -417,9 +422,6 @@ theorem mem_closure_range_ofInter_top_iff (hθ : θ ∈ Ioo 0 1) {u : C.KMethodS
       Tendsto (fun t => t ^ (-θ) * C.kFunctional t (toSumₗ u)) (𝓝[>] 0) (𝓝 0) ∧
         Tendsto (fun t => t ^ (-θ) * C.kFunctional t (toSumₗ u)) atTop (𝓝 0) := by
   refine ⟨tendsto_of_mem_closure_range_ofInter hθ, fun ⟨hlim₀, hlim₁⟩ => ?_⟩
-  rcases eq_or_ne (toSumₗ u) 0 with hu | hu
-  · have hu0 : u = 0 := toSumₗ_injective (hu.trans (map_zero _).symm)
-    exact subset_closure ⟨0, by rw [hu0, map_zero]⟩
   refine Metric.mem_closure_iff.2 fun δ hδ => ?_
   have hη : 0 < δ / 7 := by positivity
   -- `t ^ (-θ) K(t, u) ≤ δ / 7` on `(0, ε]` and on `[R, ∞)`
@@ -438,7 +440,7 @@ theorem mem_closure_range_ofInter_top_iff (hθ : θ ∈ Ioo 0 1) {u : C.KMethodS
     rw [Real.dist_eq, sub_zero] at this
     exact (le_abs_self _).trans this.le
   -- the approximant `a₁(ε) - a₁(R)` from the intersection
-  choose! a₀ a₁ ha hle using fun s (hs : 0 < s) => exists_decomposition_le_two_mul (C := C) hs hu
+  obtain ⟨a₀, a₁, ha, hle⟩ := exists_decomposition_le_two_mul (toSumₗ u)
   obtain ⟨w, hw⟩ := exists_inter_sub_eq (ha _ hε) (ha _ hR)
   refine ⟨ofInter θ ∞ hθ w, mem_range_self w, ?_⟩
   rw [dist_eq_norm, norm_def, map_sub, toSumₗ_ofInter, hw]
