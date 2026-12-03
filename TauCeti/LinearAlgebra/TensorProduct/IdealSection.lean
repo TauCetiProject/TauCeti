@@ -11,10 +11,10 @@ public import Mathlib.RingTheory.Ideal.Defs
 /-!
 # Tensoring a module with an ideal and scalar-unit equivalences
 
-For a commutative semiring `R`, an ideal `I` of `R`, a commutative `R`-algebra `S`, and an
-`S`-module `M`, the multiplication map `idealMul : M ⊗[R] I →ₗ[S] M` sends `m ⊗ₜ x` to
-`(x : R) • m`. For any `t ∈ I`, the section `idealSection : M →ₗ[S] M ⊗[R] I` sending `m` to
-`m ⊗ₜ ⟨t, ht⟩` composes with `idealMul` in both orders to scalar multiplication by
+For a commutative semiring `R`, an ideal `I` of `R`, an `R`-algebra `S`, and an `S`-module `M`,
+the multiplication map `idealMul : M ⊗[R] I →ₗ[S] M` sends `m ⊗ₜ x` to `(x : R) • m`, and for any
+`t ∈ I`, the section `idealSection : M →ₗ[S] M ⊗[R] I` sends `m` to `m ⊗ₜ ⟨t, ht⟩`. When `S` is
+commutative, `idealSection` and `idealMul` compose in both orders to scalar multiplication by
 `algebraMap R S t`.
 
 Hence `idealMul` is an `S`-linear equivalence whenever `algebraMap R S t` is a unit
@@ -41,7 +41,7 @@ namespace TensorProduct.AlgebraTensorModule
 
 section IdealSection
 
-variable (R S M : Type*) [CommSemiring R] [CommSemiring S] [Algebra R S]
+variable (R S M : Type*) [CommSemiring R] [Semiring S] [Algebra R S]
   [AddCommMonoid M] [Module R M] [Module S M] [IsScalarTower R S M]
 
 /-- The `S`-linear multiplication map `M ⊗[R] I →ₗ[S] M` sending `m ⊗ₜ x` to `(x : R) • m`. -/
@@ -54,15 +54,20 @@ theorem idealMul_tmul (I : Ideal R) (m : M) (x : I) :
   simp [idealMul]
 
 /-- For `t ∈ I`, the `S`-linear map `M →ₗ[S] M ⊗[R] I` sending `m` to `m ⊗ₜ ⟨t, ht⟩`. -/
-def idealSection {I : Ideal R} {t : R} (ht : t ∈ I) : M →ₗ[S] M ⊗[R] I where
-  toFun m := m ⊗ₜ[R] (⟨t, ht⟩ : I)
-  map_add' m₁ m₂ := add_tmul m₁ m₂ (⟨t, ht⟩ : I)
-  map_smul' _ _ := rfl
+def idealSection {I : Ideal R} {t : R} (ht : t ∈ I) : M →ₗ[S] M ⊗[R] I :=
+  (AlgebraTensorModule.mk R S M I).flip ⟨t, ht⟩
 
 @[simp]
 theorem idealSection_apply {I : Ideal R} {t : R} (ht : t ∈ I) (m : M) :
     idealSection R S M ht m = m ⊗ₜ[R] (⟨t, ht⟩ : I) := by
-  rfl
+  simp [idealSection]
+
+end IdealSection
+
+section IdealSectionComm
+
+variable (R S M : Type*) [CommSemiring R] [CommSemiring S] [Algebra R S]
+  [AddCommMonoid M] [Module R M] [Module S M] [IsScalarTower R S M]
 
 /-- Composing `idealMul` followed by `idealSection` equals scalar multiplication by
 `algebraMap R S t`. -/
@@ -105,12 +110,18 @@ theorem idealMulEquivOfIsUnit_tmul {I : Ideal R} {t : R} (ht : t ∈ I)
     idealMulEquivOfIsUnit R S M ht hu (m ⊗ₜ[R] x) = (x : R) • m := by
   simp [idealMulEquivOfIsUnit]
 
+@[simp]
+theorem idealMulEquivOfIsUnit_symm_apply {I : Ideal R} {t : R} (ht : t ∈ I)
+    (hu : IsUnit (algebraMap R S t)) (m : M) :
+    (idealMulEquivOfIsUnit R S M ht hu).symm m = (hu.unit⁻¹ : Sˣ) • idealSection R S M ht m := by
+  simp [idealMulEquivOfIsUnit]
+
 /-- If `t ∈ I` maps to a unit in `S`, then `idealMul : M ⊗[R] I →ₗ[S] M` is bijective. -/
 theorem bijective_idealMul_of_isUnit {I : Ideal R} {t : R} (ht : t ∈ I)
     (hu : IsUnit (algebraMap R S t)) : Function.Bijective (idealMul R S M I) :=
   (idealMulEquivOfIsUnit R S M ht hu).bijective
 
-end IdealSection
+end IdealSectionComm
 
 section BaseChange
 
@@ -164,6 +175,13 @@ theorem lTensorIdealMulEquivOfIsUnit_toLinearMap {I : Ideal R} {t : R} (ht : t �
     (hu : IsUnit (algebraMap R K t)) :
     (lTensorIdealMulEquivOfIsUnit R S K M N ht hu).toLinearMap =
       AlgebraTensorModule.lTensor K N (idealMul R S M I) := by
+  simp [lTensorIdealMulEquivOfIsUnit]
+
+@[simp]
+theorem lTensorIdealMulEquivOfIsUnit_symm_apply {I : Ideal R} {t : R} (ht : t ∈ I)
+    (hu : IsUnit (algebraMap R K t)) (x : N ⊗[S] M) :
+    (lTensorIdealMulEquivOfIsUnit R S K M N ht hu).symm x =
+      (hu.unit⁻¹ : Kˣ) • AlgebraTensorModule.lTensor K N (idealSection R S M ht) x := by
   simp [lTensorIdealMulEquivOfIsUnit]
 
 /-- If `t ∈ I` maps to a unit in `K`, then `lTensor K N (idealMul R S M I)` is bijective. -/
