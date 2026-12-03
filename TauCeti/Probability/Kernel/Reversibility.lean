@@ -11,15 +11,15 @@ public import Mathlib.Probability.Kernel.Posterior
 /-!
 # Reversibility and posterior kernels
 
-Detailed balance is equivalent to symmetry of the two-time law `π ⊗ₘ κ` under exchanging its
-coordinates. On a nonempty standard Borel space, a Markov kernel is therefore reversible
+On a nonempty standard Borel space, a Markov kernel is reversible for a finite measure `π`
 exactly when it preserves `π` and its posterior under `π` agrees with it almost everywhere.
 The almost-everywhere qualification allows arbitrary posterior values at states of zero mass.
 
-The symmetry characterization works on every measurable space and for finite kernels, without
-requiring the kernel to be Markov. The posterior characterization uses Mathlib's
-`compProd_posterior_eq_map_swap` and uniqueness of the posterior. These criteria connect
-setwise detailed balance to time reversal without a countability assumption on the state space.
+This posterior characterization builds on the two-time law symmetry criterion
+`ProbabilityTheory.Kernel.isReversible_iff_map_swap_compProd_eq` in
+`TauCeti.Probability.Kernel.Invariance`. It uses Mathlib's `compProd_posterior_eq_map_swap`
+and uniqueness of the posterior to connect setwise detailed balance to time reversal without
+a countability assumption on the state space.
 -/
 
 public section

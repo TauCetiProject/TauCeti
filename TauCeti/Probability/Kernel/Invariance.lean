@@ -144,18 +144,10 @@ No standard Borel or measurable-singleton assumption is needed. -/
 theorem isReversible_iff_map_swap_compProd_eq {κ : Kernel α α} [IsFiniteKernel κ]
     {π : Measure α} [IsFiniteMeasure π] :
     κ.IsReversible π ↔ (π ⊗ₘ κ).map Prod.swap = π ⊗ₘ κ := by
-  constructor
-  · intro h
-    apply Measure.ext_prod
-    intro A B hA hB
-    rw [Measure.map_apply measurable_swap (hA.prod hB), Set.preimage_swap_prod,
-      Measure.compProd_apply_prod hB hA, Measure.compProd_apply_prod hA hB]
-    exact (h hA hB).symm
-  · intro h A B hA hB
-    have hAB := congrArg (fun μ : Measure (α × α) ↦ μ (A ×ˢ B)) h
-    rw [Measure.map_apply measurable_swap (hA.prod hB), Set.preimage_swap_prod,
-      Measure.compProd_apply_prod hB hA, Measure.compProd_apply_prod hA hB] at hAB
-    exact hAB.symm
+  rw [IsReversible, Measure.ext_prod_iff]
+  refine forall₂_congr fun A B => forall₂_congr fun hA hB => ?_
+  rw [Measure.map_apply measurable_swap (hA.prod hB), Set.preimage_swap_prod,
+    Measure.compProd_apply_prod hB hA, Measure.compProd_apply_prod hA hB, eq_comm]
 
 /-- A kernel is reversible if and only if it satisfies detailed balance between disjoint
 measurable sets. This criterion applies to any reference measure. -/
