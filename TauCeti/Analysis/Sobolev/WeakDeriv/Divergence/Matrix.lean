@@ -8,6 +8,8 @@ module
 public import TauCeti.Analysis.InnerProductSpace.HilbertSchmidt.Inner
 public import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Basic
 import Mathlib.Analysis.InnerProductSpace.Trace
+import Mathlib.Analysis.Normed.Lp.SmoothApprox
+import Mathlib.MeasureTheory.Function.SimpleFuncDenseLp
 import TauCeti.Analysis.Sobolev.WeakDeriv.IntegrationByParts
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 
@@ -30,6 +32,9 @@ differentiable fields that the weak theory of matrix fields uses.
   `TauCeti.coeFn_lerayProjection_heatSemigroup_eq_oseenKernel_convolution`.
 * `ContDiff.memLp_sum_fderiv_apply_of_hasCompactSupport`: the divergence `∑ᵢ ∂ᵢG eᵢ` of a `C¹`
   compactly supported field lies in every `Lᵖ`.
+* `MeasureTheory.MemLp.exists_contDiff_sum_fderiv_eLpNorm_sub_le`: a field `F ∈ Lᵖ(μ; Lᵠ)` of
+  matrix fields, for a finite measure `μ`, is the limit of fields that are simple in `μ` with `C¹`
+  compactly supported values, whose divergences then form a simple, hence integrable, field.
 * `TauCeti.HasWeakFDerivOn.integral_hilbertSchmidtInner_eq_neg_integral_inner_sum_fderiv`:
   integration by parts, `∫ ⟪G, Dψ⟫_HS = -∫ ⟪div G, ψ⟫` when `G` also has compact support and `ψ`
   has weak derivative `Dψ`, with matrices paired by the Hilbert–Schmidt inner product. So `div G`
@@ -56,6 +61,59 @@ theorem _root_.ContDiff.memLp_sum_fderiv_apply_of_hasCompactSupport {E F : Type*
   (continuous_finsetSum _ fun i _ ↦ ((hG.continuous_fderiv one_ne_zero).clm_apply
     continuous_const).clm_apply continuous_const).memLp_of_hasCompactSupport
     ((hGc.fderiv ℝ).comp_left (g := fun A : E →L[ℝ] E →L[ℝ] F ↦ ∑ i, A (v i) (v i)) (by simp))
+
+/-- **Approximation by simple fields of `C¹` compactly supported fields.** Let `μ` be a finite
+measure, `1 ≤ p < ∞` and `1 ≤ q < ∞`. A field `F ∈ Lᵖ(μ; Lᵠ(ρ; E →L[ℝ] F))` is the `Lᵖ(μ)` limit of
+fields `F'` that are simple with values `C¹` and compactly supported in space. The divergences
+`g = ∑ᵢ ∂ᵢF' vᵢ vᵢ` then form a simple, in particular `μ`-integrable, field with values in
+`Lᵠ(ρ; F)`. For an interval measure this is a field `L²(a, b; L²)` approximated by fields whose
+divergence is integrable in time. -/
+theorem _root_.MeasureTheory.MemLp.exists_contDiff_sum_fderiv_eLpNorm_sub_le {α E F : Type*}
+    [MeasurableSpace α] {μ : Measure α} [IsFiniteMeasure μ] [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
+    [NormedAddCommGroup F] [NormedSpace ℝ F] {ρ : Measure E} [IsFiniteMeasureOnCompacts ρ]
+    {p q : ℝ≥0∞} [Fact (1 ≤ q)] {H : α → Lp (E →L[ℝ] F) q ρ} (hH : MemLp H p μ) (hp : p ≠ ∞)
+    (hp₁ : 1 ≤ p) (hq : q ≠ ∞) {ι : Type*} [Fintype ι] (v : ι → E) {δ : ℝ≥0∞} (hδ : δ ≠ 0) :
+    ∃ (H' : α → Lp (E →L[ℝ] F) q ρ) (g : α → Lp F q ρ),
+      MemLp H' p μ ∧ Integrable g μ ∧ eLpNorm (H - H') p μ ≤ δ ∧
+      ∀ s, ∃ G : E → E →L[ℝ] F, ContDiff ℝ 1 G ∧ HasCompactSupport G ∧ H' s =ᵐ[ρ] G ∧
+        g s =ᵐ[ρ] fun x ↦ ∑ i, fderiv ℝ G x (v i) (v i) := by
+  obtain ⟨sf, hsf, -⟩ := hH.exists_simpleFunc_eLpNorm_sub_lt hp (ENNReal.half_pos hδ).ne'
+  obtain ⟨η, hη, hηδ⟩ := ENNReal.exists_nnreal_pos_mul_lt
+    (ENNReal.rpow_ne_top_of_nonneg (inv_nonneg.2 ENNReal.toReal_nonneg)
+      (measure_ne_top μ Set.univ) : μ Set.univ ^ p.toReal⁻¹ ≠ ⊤) (ENNReal.half_pos hδ).ne'
+  -- Approximate every value of `sf` uniformly by a smooth compactly supported field.
+  have happrox (c : Lp (E →L[ℝ] F) q ρ) : ∃ G : E → E →L[ℝ] F,
+      ContDiff ℝ 1 G ∧ HasCompactSupport G ∧ eLpNorm (⇑c - G) q ρ ≤ ENNReal.ofReal η := by
+    obtain ⟨G, hGc, hG, hGη⟩ := (Lp.memLp c).exist_eLpNorm_sub_le hq Fact.out
+      (NNReal.coe_pos.2 hη)
+    exact ⟨G, hG.of_le (by simp), hGc, hGη⟩
+  choose G hG hGc hGη using happrox
+  have hGm (c) : MemLp (G c) q ρ := (hG c).continuous.memLp_of_hasCompactSupport (hGc c)
+  have hdm (c) : MemLp (fun x ↦ ∑ i, fderiv ℝ (G c) x (v i) (v i)) q ρ :=
+    (hG c).memLp_sum_fderiv_apply_of_hasCompactSupport (hGc c) v
+  set H'ₛ := sf.map fun c ↦ (hGm c).toLp (G c)
+  set gₛ := sf.map fun c ↦ (hdm c).toLp _
+  refine ⟨H'ₛ, gₛ, H'ₛ.memLp_of_isFiniteMeasure p μ, gₛ.integrable_of_isFiniteMeasure, ?_,
+    fun s ↦ ⟨G (sf s), hG _, hGc _, by simpa [H'ₛ] using (hGm _).coeFn_toLp,
+      by simpa [gₛ] using (hdm _).coeFn_toLp⟩⟩
+  -- The error is that of `sf` plus the uniform error `η` of the smooth values.
+  have hbound : eLpNorm (⇑sf - ⇑H'ₛ) p μ ≤ δ / 2 := by
+    refine (eLpNorm_le_of_ae_bound (C := η)
+      (sf.aestronglyMeasurable.sub H'ₛ.aestronglyMeasurable) (.of_forall fun s ↦ ?_)).trans ?_
+    · rw [Pi.sub_apply, ← dist_eq_norm, Lp.dist_def]
+      refine ENNReal.toReal_le_of_le_ofReal η.coe_nonneg ?_
+      rw [eLpNorm_congr_ae ((MemLp.coeFn_toLp (hGm (sf s))).mono fun x hx ↦ by
+        simp only [Pi.sub_apply, H'ₛ, SimpleFunc.map_apply]
+        exact congrArg (sf s x - ·) hx)]
+      exact hGη _
+    · rw [ENNReal.ofReal_coe_nnreal, mul_comm]
+      exact hηδ.le
+  calc eLpNorm (H - ⇑H'ₛ) p μ = eLpNorm ((H - ⇑sf) + (⇑sf - ⇑H'ₛ)) p μ := by
+        rw [sub_add_sub_cancel]
+    _ ≤ eLpNorm (H - ⇑sf) p μ + eLpNorm (⇑sf - ⇑H'ₛ) p μ := eLpNorm_add_le hp₁
+    _ ≤ δ / 2 + δ / 2 := add_le_add hsf.le hbound
+    _ = δ := ENNReal.add_halves δ
 
 variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] {μ : Measure E} {ι : Type*} [Fintype ι]

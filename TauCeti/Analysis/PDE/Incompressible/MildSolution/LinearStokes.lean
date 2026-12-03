@@ -16,7 +16,6 @@ import TauCeti.Data.ENNReal.Mul
 import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Integral.Bochner.ContinuousLinearMap
-import Mathlib.Analysis.Normed.Lp.SmoothApprox
 
 /-!
 # Duhamel's formula for the linear Stokes system with a divergence force
@@ -59,9 +58,12 @@ convergent.
 Tested against `φ`, both sides depend continuously on `F ∈ L²(a, b; L²)`: the solution by the
 energy estimate `TauCeti.IsLinearStokesSolution.norm_add_sqrt_le` for the difference of two
 solutions, and the Oseen term by the energy identity above. Forces that are simple in time with
-`C¹` compactly supported values are dense. For such a force, `div F = g` is an integrable function
-of time with values in `L²`, so the solution is also the weak solution with the force `f + g` and no
-matrix forcing, Duhamel's formula for `F = 0` applies, and `S_ν(τ) ℙ g = O_{ντ} ⋆ F`
+`C¹` compactly supported values are dense
+(`MeasureTheory.MemLp.exists_contDiff_sum_fderiv_eLpNorm_sub_le`). For such a force, `div F = g` is
+an integrable function of time with values in `L²` that represents the functional `div F`
+(`TauCeti.SolenoidalW1p.divergenceL_apply_eq_inner_of_contDiff`), so the solution is also the weak
+solution with the force `f + g` and no matrix forcing, Duhamel's formula for `F = 0` applies, and
+`S_ν(τ) ℙ g = O_{ντ} ⋆ F`
 (`TauCeti.oseenConvolutionL_eq_lerayProjection_heatSemigroup_of_contDiff`).
 
 ## References
@@ -216,77 +218,6 @@ theorem integrableOn_inner_oseenConvolutionL {ν : ℝ≥0} (hν : ν ≠ 0)
   have := hH.eLpNorm_lt_top.ne
   have : ‖φ‖ₑ ≠ ⊤ := eNorm_ne_top
   finiteness
-
-/-- **Approximation by smooth forces.** A matrix field `F ∈ L²(a, b; L²)` is the limit of fields
-`F'` that are simple in time with values `C¹` and compactly supported in space, so that the
-divergence `g = div F'` is an integrable function of time with values in `L²`. -/
-private theorem exists_eLpNorm_sub_le_of_contDiff {a b : ℝ}
-    {F : ℝ → Lp (E →L[ℝ] E) 2 (volume : Measure E)} (hF : MemLp F 2 (volume.restrict (Ioo a b)))
-    {δ : ℝ≥0∞} (hδ : δ ≠ 0) :
-    ∃ (F' : ℝ → Lp (E →L[ℝ] E) 2 (volume : Measure E)) (g : ℝ → Lp E 2 (volume : Measure E)),
-      MemLp F' 2 (volume.restrict (Ioo a b)) ∧ IntegrableOn g (Ioo a b) ∧
-      eLpNorm (F - F') 2 (volume.restrict (Ioo a b)) ≤ δ ∧
-      ∀ s, ∃ G : E → E →L[ℝ] E, ContDiff ℝ 1 G ∧ HasCompactSupport G ∧ F' s =ᵐ[volume] G ∧
-        g s =ᵐ[volume] fun x ↦ ∑ i, fderiv ℝ G x (stdOrthonormalBasis ℝ E i)
-          (stdOrthonormalBasis ℝ E i) := by
-  set μ : Measure ℝ := volume.restrict (Ioo a b)
-  have : IsFiniteMeasure μ := isFiniteMeasure_restrict.2 measure_Ioo_lt_top.ne
-  set b' := stdOrthonormalBasis ℝ E
-  obtain ⟨sf, hsf, -⟩ := hF.exists_simpleFunc_eLpNorm_sub_lt ENNReal.ofNat_ne_top
-    (ENNReal.half_pos hδ).ne'
-  obtain ⟨η, hη, hηδ⟩ := ENNReal.exists_nnreal_pos_mul_lt
-    (ENNReal.rpow_ne_top_of_nonneg (inv_nonneg.2 ENNReal.toReal_nonneg) (measure_ne_top μ univ) :
-      μ univ ^ (2 : ℝ≥0∞).toReal⁻¹ ≠ ⊤) (ENNReal.half_pos hδ).ne'
-  -- Approximate every value of `sf` uniformly by a smooth compactly supported field.
-  have happrox (c : Lp (E →L[ℝ] E) 2 (volume : Measure E)) : ∃ G : E → E →L[ℝ] E,
-      ContDiff ℝ 1 G ∧ HasCompactSupport G ∧ eLpNorm (⇑c - G) 2 volume ≤ ENNReal.ofReal η := by
-    obtain ⟨G, hGc, hG, hGη⟩ := (Lp.memLp c).exist_eLpNorm_sub_le ENNReal.ofNat_ne_top one_le_two
-      (NNReal.coe_pos.2 hη)
-    exact ⟨G, hG.of_le (by simp), hGc, hGη⟩
-  choose G hG hGc hGη using happrox
-  have hGm (c) : MemLp (G c) 2 volume := (hG c).continuous.memLp_of_hasCompactSupport (hGc c)
-  have hdm (c) : MemLp (fun x ↦ ∑ i, fderiv ℝ (G c) x (b' i) (b' i)) 2 volume :=
-    (hG c).memLp_sum_fderiv_apply_of_hasCompactSupport (hGc c) b'
-  set F'ₛ := sf.map fun c ↦ (hGm c).toLp (G c)
-  set gₛ := sf.map fun c ↦ (hdm c).toLp _
-  refine ⟨F'ₛ, gₛ, F'ₛ.memLp_of_isFiniteMeasure 2 μ, gₛ.integrable_of_isFiniteMeasure, ?_,
-    fun s ↦ ⟨G (sf s), hG _, hGc _, by simpa [F'ₛ] using (hGm _).coeFn_toLp,
-      by simpa [gₛ] using (hdm _).coeFn_toLp⟩⟩
-  -- The error is that of `sf` plus the uniform error `η` of the smooth values.
-  have hbound : eLpNorm (⇑sf - ⇑F'ₛ) 2 μ ≤ δ / 2 := by
-    refine (eLpNorm_le_of_ae_bound (C := η)
-      (sf.aestronglyMeasurable.sub F'ₛ.aestronglyMeasurable) (.of_forall fun s ↦ ?_)).trans ?_
-    · rw [Pi.sub_apply, ← dist_eq_norm, Lp.dist_def]
-      refine ENNReal.toReal_le_of_le_ofReal η.coe_nonneg ?_
-      rw [eLpNorm_congr_ae ((MemLp.coeFn_toLp (hGm (sf s))).mono fun x hx ↦ by
-        simp only [Pi.sub_apply, F'ₛ, SimpleFunc.map_apply]
-        exact congrArg (sf s x - ·) hx)]
-      exact hGη _
-    · rw [ENNReal.ofReal_coe_nnreal, mul_comm]
-      exact hηδ.le
-  calc eLpNorm (F - ⇑F'ₛ) 2 μ = eLpNorm ((F - ⇑sf) + (⇑sf - ⇑F'ₛ)) 2 μ := by
-        rw [sub_add_sub_cancel]
-    _ ≤ eLpNorm (F - ⇑sf) 2 μ + eLpNorm (⇑sf - ⇑F'ₛ) 2 μ := eLpNorm_add_le one_le_two
-    _ ≤ δ / 2 + δ / 2 := add_le_add hsf.le hbound
-    _ = δ := ENNReal.add_halves δ
-
-/-- For a `C¹` compactly supported matrix field `G`, with `L²` classes `Gₗ` of `G` and `g` of its
-divergence, the functional `div Gₗ` on `H¹_σ(E)` is `v ↦ ⟪g, v⟫`. -/
-private theorem divergenceL_apply_eq_inner {G : E → E →L[ℝ] E} (hG : ContDiff ℝ 1 G)
-    (hGc : HasCompactSupport G) {Gₗ : Lp (E →L[ℝ] E) 2 (volume : Measure E)}
-    (hGₗ : Gₗ =ᵐ[volume] G) {g : Lp E 2 (volume : Measure E)}
-    (hg : g =ᵐ[volume] fun x ↦ ∑ i, fderiv ℝ G x (stdOrthonormalBasis ℝ E i)
-      (stdOrthonormalBasis ℝ E i))
-    (v : SolenoidalW1p E 2 (volume : Measure E)) :
-    SolenoidalW1p.divergenceL volume Gₗ v =
-      ⟪g, (SolenoidalW1p.toLpL E 2 volume v : Lp E 2 volume)⟫_ℝ := by
-  have hG' : ∫ x, (Gₗ x).hilbertSchmidtInner (SolenoidalW1p.weakFDerivL E 2 volume v x) =
-      ∫ x, (G x).hilbertSchmidtInner (SolenoidalW1p.weakFDerivL E 2 volume v x) :=
-    integral_congr_ae (hGₗ.mono fun x hx ↦ by simp only [hx])
-  rw [SolenoidalW1p.divergenceL_apply_apply, L2.inner_def, hG',
-    (SolenoidalW1p.hasWeakFDerivOn v).integral_hilbertSchmidtInner_eq_neg_integral_inner_sum_fderiv
-      hG hGc (by simp) (stdOrthonormalBasis ℝ E), neg_neg]
-  exact integral_congr_ae (hg.mono fun x hx ↦ by simp only [hx])
 
 /-- **Duhamel's formula for a smooth divergence force.** Let `F` take `C¹` compactly supported
 values whose divergences form `g ∈ L¹(a, b; L²)`. The continuous representative `w` of a weak
@@ -465,14 +396,15 @@ private theorem abs_inner_sub_inner_sub_integral_le [Nontrivial E] {ν : ℝ≥0
       (hG.mono_measure (Measure.restrict_mono (Ioo_subset_Ioo_right ht.2) le_rfl))
   -- The smooth approximation `F'` and the solution `u'` it drives from the same initial value.
   obtain ⟨F', g, hF', hg, hFF', hrep⟩ :=
-    exists_eLpNorm_sub_le_of_contDiff hF (ENNReal.ofReal_pos.2 hδ).ne'
+    hF.exists_contDiff_sum_fderiv_eLpNorm_sub_le ENNReal.ofNat_ne_top one_le_two
+      ENNReal.ofNat_ne_top (stdOrthonormalBasis ℝ E) (ENNReal.ofReal_pos.2 hδ).ne'
   obtain ⟨u', w', h', hw', hae', hw'a⟩ := exists_isLinearStokesSolution hν' (ht.1.trans ht.2)
     (hf.add hg) (MemLp.zero' (ε := Lp (E →L[ℝ] E) 2 (volume : Measure E))) (w a)
   have h'' : IsLinearStokesSolution ν f F' a b u' :=
     ⟨h'.memLp, fun v ↦ (h'.hasWeakLineDerivOn v).congr_ae_deriv (.of_forall fun s ↦ by
       obtain ⟨G, hG, hGc, hFG, hgG⟩ := hrep s
       simp only [Pi.add_apply, inner_add_left, map_zero, zero_apply,
-        divergenceL_apply_eq_inner hG hGc hFG hgG v]
+        SolenoidalW1p.divergenceL_apply_eq_inner_of_contDiff hG hGc hFG _ hgG v]
       ring)⟩
   have hA : ⟪w' t, φ⟫_ℝ = ⟪M, φ⟫_ℝ + I F' := by
     have := inner_eq_of_contDiff hν ht hf hg hrep h' hw' hae' φ
