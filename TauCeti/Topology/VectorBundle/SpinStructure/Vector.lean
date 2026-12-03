@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Topology.VectorBundle.SpinStructure.TwoForm
 import TauCeti.Analysis.InnerProductSpace.IsometricSMul
+import TauCeti.Analysis.Normed.Module.FiniteDimension.ContinuousSMul
 
 /-!
 # The vector bundle of a `Spinᶜ` structure of rank four
@@ -140,19 +141,12 @@ theorem inner_smul_smul (g : SpinC) (v w : VectorModel hQ b) :
     ⟪g • v, g • w⟫_ℝ = ⟪v, w⟫_ℝ :=
   inner_smul_smul_of_isIsometricSMul g v w
 
-instance instContinuousSMul : ContinuousSMul SpinC (VectorModel hQ b) := by
-  -- The action is `(g, v) ↦ T g v` for the operators `T g = π(g)`, continuous in `g`.
-  let T : SpinC → VectorModel hQ b →L[ℝ] VectorModel hQ b := fun g ↦
-    LinearMap.toContinuousLinearMap (DistribSMul.toLinearMap ℝ (VectorModel hQ b) g)
-  have hT : Continuous T := by
-    refine (continuous_clm_apply (𝕜 := ℝ)).mpr fun v ↦ ?_
-    simp only [T, LinearMap.coe_toContinuousLinearMap', DistribSMul.toLinearMap_apply]
-    refine ((toVector (hQ := hQ) (b := b)).symm.continuous.comp
-      (continuous_vectorRepresentation_apply hQ b (toVector v))).congr fun g ↦ ?_
-    rw [Function.comp_apply, ← toVector_smul, LinearIsometryEquiv.symm_apply_apply]
-  refine ⟨((hT.comp continuous_fst).clm_apply continuous_snd).congr fun _ ↦ ?_⟩
-  simp only [T, Function.comp_apply, LinearMap.coe_toContinuousLinearMap',
-    DistribSMul.toLinearMap_apply]
+instance instContinuousSMul : ContinuousSMul SpinC (VectorModel hQ b) :=
+  -- The orbit map `g ↦ g • v` is `g ↦ π(g) v`, read through the isometry `toVector`.
+  continuousSMul_of_continuous_smul_apply ℝ fun v ↦
+    ((toVector (hQ := hQ) (b := b)).symm.continuous.comp
+      (continuous_vectorRepresentation_apply hQ b (toVector v))).congr fun g ↦ by
+      rw [Function.comp_apply, ← toVector_smul, LinearIsometryEquiv.symm_apply_apply]
 
 end VectorModel
 
