@@ -14,7 +14,8 @@ import Mathlib.Tactic.Linarith
 
 `TauCeti.starDiscrepancy` is the supremum of the absolute errors over cuts in
 `Set.Icc 0 1` for a nonempty sample, and zero for the empty sample.
-`TauCeti.starDiscrepancy_le_of_forall` bounds it from cutwise estimates.
+`TauCeti.starDiscrepancy_le_of_forall` bounds it from cutwise estimates, and
+`TauCeti.mul_starDiscrepancy_le_iff` characterizes bounds in terms of count errors.
 `TauCeti.add_mul_starDiscrepancy_append_le` bounds the size-weighted discrepancy
 of `Fin.append` by the sum of those of the two samples.
 -/
@@ -32,7 +33,7 @@ noncomputable def starDiscrepancy {n : ℕ} (x : Fin n → ℝ) : ℝ :=
 
 /-- The star discrepancy of the empty sample is zero. -/
 @[simp]
-theorem starDiscrepancy_zero (x : Fin 0 → ℝ) : starDiscrepancy x = 0 := by
+theorem starDiscrepancy_empty (x : Fin 0 → ℝ) : starDiscrepancy x = 0 := by
   rw [starDiscrepancy, ite_eq_left rfl]
 
 /-- For a nonempty sample, `starDiscrepancy` is the supremum of the absolute errors
@@ -82,20 +83,12 @@ theorem starDiscrepancy_le_of_forall {n : ℕ} (x : Fin n → ℝ) {c : ℝ}
   have hzero : (0 : ℝ) ∈ Set.Icc 0 1 := ⟨le_rfl, zero_le_one⟩
   by_cases hn : n = 0
   · subst n
-    rw [starDiscrepancy_zero]
+    rw [starDiscrepancy_empty]
     exact (abs_nonneg _).trans (h 0 hzero)
   rw [starDiscrepancy_of_ne_zero x hn]
   refine csSup_le ⟨_, 0, hzero, rfl⟩ ?_
   rintro _ ⟨t, ht, rfl⟩
   exact h t ht
-
-/-- For a nonempty sample, the absolute error in the proportion is the
-absolute error in the count divided by the sample size. -/
-theorem abs_card_filter_div_sub_eq_div {n : ℕ} (x : Fin n → ℝ) (t : ℝ) (hn : n ≠ 0) :
-    |((Finset.univ.filter fun i ↦ x i < t).card : ℝ) / n - t| =
-      |((Finset.univ.filter fun i ↦ x i < t).card : ℝ) - n * t| / n := by
-  have hpos : 0 < (n : ℝ) := Nat.cast_pos.mpr (Nat.pos_of_ne_zero hn)
-  rw [div_sub' hpos.ne', abs_div, abs_of_pos hpos]
 
 /-- At any cut in `Set.Icc 0 1`, the absolute error of the count relative to `n * t`
 is bounded by the sample size times its star discrepancy. -/
@@ -106,8 +99,28 @@ theorem abs_card_filter_sub_mul_le_mul_starDiscrepancy {n : ℕ} (x : Fin n → 
   · subst n
     simp
   have hpos : 0 < (n : ℝ) := Nat.cast_pos.mpr (Nat.pos_of_ne_zero hn)
-  rw [← div_le_iff₀' hpos, ← abs_card_filter_div_sub_eq_div x t hn]
-  exact abs_card_filter_div_sub_le_starDiscrepancy x hn ht
+  rw [← div_le_iff₀' hpos]
+  simpa only [div_sub' hpos.ne', abs_div, abs_of_pos hpos] using
+    abs_card_filter_div_sub_le_starDiscrepancy x hn ht
+
+/-- A bound on the sample size times `starDiscrepancy` is equivalent to the same bound on
+the absolute error of the count at every cut in `Set.Icc 0 1`, including for an empty sample.
+
+This is not a simp rule: it expands a numerical bound into a universally quantified one. -/
+theorem mul_starDiscrepancy_le_iff {n : ℕ} (x : Fin n → ℝ) {c : ℝ} :
+    n * starDiscrepancy x ≤ c ↔ ∀ t ∈ Set.Icc (0 : ℝ) 1,
+      |((Finset.univ.filter fun i ↦ x i < t).card : ℝ) - n * t| ≤ c := by
+  refine ⟨fun h t ht ↦ (abs_card_filter_sub_mul_le_mul_starDiscrepancy x ht).trans h, ?_⟩
+  intro h
+  by_cases hn : n = 0
+  · subst n
+    simpa using h 0 ⟨le_rfl, zero_le_one⟩
+  have hpos : 0 < (n : ℝ) := Nat.cast_pos.mpr (Nat.pos_of_ne_zero hn)
+  rw [← le_div_iff₀' hpos]
+  apply starDiscrepancy_le_of_forall
+  intro t ht
+  rw [div_sub' hpos.ne', abs_div, abs_of_pos hpos]
+  exact div_le_div_of_nonneg_right (h t ht) hpos.le
 
 /-- The size-weighted star discrepancy is subadditive under `Fin.append`.
 This is the triangle inequality used in Niederreiter, *Random Number Generation and
@@ -115,17 +128,8 @@ Quasi-Monte Carlo Methods*, proof of Theorem 3.3. -/
 theorem add_mul_starDiscrepancy_append_le {m n : ℕ} (x : Fin m → ℝ) (y : Fin n → ℝ) :
     ((m + n : ℕ) : ℝ) * starDiscrepancy (Fin.append x y) ≤
       m * starDiscrepancy x + n * starDiscrepancy y := by
-  by_cases h : m + n = 0
-  · have hcast : ((m + n : ℕ) : ℝ) = 0 := by exact_mod_cast h
-    rw [hcast, zero_mul]
-    exact add_nonneg (mul_nonneg (Nat.cast_nonneg _) (starDiscrepancy_nonneg x))
-      (mul_nonneg (Nat.cast_nonneg _) (starDiscrepancy_nonneg y))
-  have hpos : 0 < ((m + n : ℕ) : ℝ) := Nat.cast_pos.mpr (Nat.pos_of_ne_zero h)
-  rw [← le_div_iff₀' hpos]
-  apply starDiscrepancy_le_of_forall
+  apply (mul_starDiscrepancy_le_iff (Fin.append x y)).2
   intro t ht
-  rw [abs_card_filter_div_sub_eq_div (Fin.append x y) t h]
-  apply div_le_div_of_nonneg_right _ hpos.le
   have hcount :
       ((Finset.univ.filter fun i ↦ Fin.append x y i < t).card : ℝ) =
         (Finset.univ.filter fun i ↦ x i < t).card +
