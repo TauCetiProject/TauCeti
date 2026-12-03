@@ -587,7 +587,7 @@ lemma homologicalFiltrationSpectralSequenceMap_id (hf : ∀ p, (F p).Factors ((F
     homologicalFiltrationSpectralSequenceMap hF hF (𝟙 K) hf = 𝟙 _ := by
   rw [homologicalFiltrationSpectralSequenceMap, filtrationFunctorMap_id, spectralObjectMap_id,
     Abelian.SpectralObject.spectralSequenceMap_id]
-  exact (SpectralSequence.reindexFunctor _ _ _ _ _ _ _).map_id _
+  exact SpectralSequence.reindexMap_id ..
 
 /-- A composite of morphisms of filtered complexes induces the composite of the morphisms of
 homological spectral sequences. Not `@[simp]`: the intermediate filtration cannot be inferred from
@@ -601,7 +601,7 @@ lemma homologicalFiltrationSpectralSequenceMap_comp (f : K ⟶ L) (g : L ⟶ N)
   rw [homologicalFiltrationSpectralSequenceMap, homologicalFiltrationSpectralSequenceMap,
     homologicalFiltrationSpectralSequenceMap, filtrationFunctorMap_comp f g hf hg,
     spectralObjectMap_comp, Abelian.SpectralObject.spectralSequenceMap_comp]
-  exact (SpectralSequence.reindexFunctor _ _ _ _ _ _ _).map_comp _ _
+  exact SpectralSequence.reindexMap_comp ..
 
 /-- Under the identifications `CochainComplex.homologicalFiltrationSpectralSequencePageXIso` of the
 pages with the pages of `CochainComplex.spectralSequence`, the morphism of homological spectral

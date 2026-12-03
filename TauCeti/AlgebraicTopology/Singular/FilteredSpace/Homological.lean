@@ -212,7 +212,7 @@ lemma filteredSpaceHomologicalSpectralSequenceMap_id
     filteredSpaceHomologicalSpectralSequenceMap R hX hX (𝟙 Y) h = 𝟙 _ := by
   refine (CochainComplex.homologicalFiltrationSpectralSequenceMap_congr (f' := 𝟙 _) ?_ _).trans
     (CochainComplex.homologicalFiltrationSpectralSequenceMap_id _)
-  rw [CategoryTheory.Functor.map_id, NatTrans.id_app, Category.comp_id,
+  simp only [CategoryTheory.Functor.map_id, NatTrans.id_app, Category.comp_id,
     HomologicalComplex.extendMap_id]
 
 /-- A composite of maps of filtered spaces induces the composite of the morphisms of homological
@@ -227,8 +227,8 @@ lemma filteredSpaceHomologicalSpectralSequenceMap_comp (g' : Y' ⟶ Y'')
     (CochainComplex.homologicalFiltrationSpectralSequenceMap_comp _ _
       (factors_chainFiltration (𝟙 ((singularChainComplexFunctor A).obj R)) g hg)
       (factors_chainFiltration (𝟙 ((singularChainComplexFunctor A).obj R)) g' hg') _)
-  rw [CategoryTheory.Functor.map_comp, NatTrans.id_app, NatTrans.id_app, Category.comp_id,
-    Category.comp_id, Category.comp_id, HomologicalComplex.extendMap_comp]
+  simp only [CategoryTheory.Functor.map_comp, NatTrans.id_app, Category.comp_id,
+    HomologicalComplex.extendMap_comp]
 
 /-- **The morphism of homological spectral sequences of a map of filtered spaces on the first
 page.** Let `g : Y ⟶ Y'` carry each `X p` into `X' p`. Under the identifications of the first pages
