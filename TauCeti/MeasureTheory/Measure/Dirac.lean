@@ -78,6 +78,8 @@ masses `f ω / Σ_{ω' ∈ S} f ω'`.
   for a weight nonnegative on `S` with positive sum the finite Boltzmann measure is a probability
   measure; it gives `ω ∈ S` the mass `ENNReal.ofReal (f ω / Σ_{ω' ∈ S} f ω')` and is carried
   by `S`.
+* `Multiset.measure_apply_sum_map_dirac` — the mass of a set counts the multiset entries it
+  contains, with multiplicity.
 * `Multiset.measureReal_univ_sum_map_dirac`, `Multiset.sum_map_dirac_apply_eq_zero` — the
   counting measure `∑_{x ∈ s} δₓ` of a multiset `s` is finite, has mass `card s` and vanishes on
   measurable sets avoiding `s`.
@@ -190,6 +192,19 @@ instance isFiniteMeasure_sum_map_dirac (s : Multiset X) :
   induction s using Multiset.induction_on with
   | empty => simp only [map_zero, sum_zero]; infer_instance
   | cons a s ih => simp only [map_cons, sum_cons]; infer_instance
+
+/-- The counting measure of a multiset gives a set the number of entries it contains,
+with multiplicity. -/
+theorem measure_apply_sum_map_dirac [MeasurableSingletonClass X] (t : Multiset X) (s : Set X)
+    [DecidablePred (· ∈ s)] :
+    (t.map Measure.dirac).sum s = (t.filter (· ∈ s)).card := by
+  induction t using Multiset.induction_on with
+  | empty => simp
+  | cons a t ih =>
+    rw [map_cons, sum_cons, add_apply, Measure.dirac_apply, ih]
+    by_cases ha : a ∈ s
+    · simp [ha, Nat.cast_add, add_comm]
+    · simp [ha]
 
 /-- The total mass of the counting measure of a multiset is its cardinality. -/
 @[simp]

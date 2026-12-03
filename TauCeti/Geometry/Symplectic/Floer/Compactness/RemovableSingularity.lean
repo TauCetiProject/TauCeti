@@ -32,8 +32,8 @@ domain-dependent almost complex structures `J(z, x)` tamed by `ω`, with finite 
 puncture (`TauCeti.SmoothTwoForm.IsNondegenerate.exists_continuousOn_update_of_floer`), with no
 condition on where the map takes its values. Such punctures are the bubbling points of a limit of
 Floer solutions in Gromov–Floer compactness, once the limit is known to be a finite-energy
-solution off them. For a pseudoholomorphic map, the Floer equation for the zero perturbation and a
-domain-independent structure `J₀`, this is
+solution off them. For a `C¹` pseudoholomorphic map, the Floer equation for the zero
+perturbation and a domain-independent structure `J₀`, this is
 `TauCeti.SmoothTwoForm.IsNondegenerate.exists_continuousOn_update_of_finite_energy`. For a map
 into a symplectic vector space with compact image it is
 `TauCeti.SymplecticForm.exists_continuousOn_update_of_floer`.
