@@ -92,23 +92,11 @@ theorem continuous_idelicReflexNorm (Φ : CMType E) (hk : Φ.reflexField ≤ k) 
   have : IsModuleTopology A (A ⊗[ℚ] k) := ⟨rfl⟩
   let : TopologicalSpace (A ⊗[ℚ] E) := moduleTopology A _
   have : IsModuleTopology A (A ⊗[ℚ] E) := ⟨rfl⟩
-  -- The reflex norm on adeles, through the base changes of adeles.
-  let N : AdeleRing (𝓞 k) k →* AdeleRing (𝓞 E) E :=
-    ((adeleBaseChangeAlgEquiv ℚ E).ofCommRight
-        (adeleBaseChangeAlgEquiv_one_tmul ℚ E)).toMonoidHom.comp
-      ((Φ.reflexNormBaseChange hk A).comp ((adeleBaseChangeAlgEquiv ℚ k).ofCommRight
-        (adeleBaseChangeAlgEquiv_one_tmul ℚ k)).symm.toMonoidHom)
-  have hf : Φ.idelicReflexNorm hk = Units.map N := by
-    ext
-    simp [N, A, coe_idelicReflexNorm_apply]
-  have hN : Continuous N := by
-    convert (adeleBaseChangeEquiv ℚ E).continuous.comp
-      ((Φ.continuous_comm_reflexNormBaseChange_comm hk A).comp
-        (adeleBaseChangeEquiv ℚ k).symm.continuous) using 1
-    ext a
-    simp [N, A, Algebra.TensorProduct.comm_symm, ← ContinuousAlgEquiv.coe_toAlgEquiv,
-      ContinuousAlgEquiv.symm_toAlgEquiv]
-  exact hf ▸ hN.units_map N
+  convert Φ.continuous_units_map_reflexNormBaseChange hk A (adeleBaseChangeEquiv ℚ k)
+    (adeleBaseChangeEquiv_one_tmul ℚ k) (adeleBaseChangeEquiv ℚ E)
+    (adeleBaseChangeEquiv_one_tmul ℚ E) using 1
+  ext
+  simp [A, coe_idelicReflexNorm_apply]
 
 end CMType
 

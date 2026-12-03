@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Determinant.SMul.BaseChange.Continuous
 public import TauCeti.NumberTheory.NumberField.CMType.Reflex.Norm.BaseChange
+public import TauCeti.RingTheory.TensorProduct.Maps
 
 /-!
 # Continuity of the reflex norm on points over a topological ring
@@ -15,13 +16,17 @@ Let `Φ` be a CM type on a number field `E` and `k ⊆ ℂ` a number field conta
 field. For a topological commutative `ℚ`-algebra `R`, the reflex norm on `R`-points
 `N_{k,Φ} : k ⊗_ℚ R → E ⊗_ℚ R` (`TauCeti.CMType.reflexNormBaseChange`), read on
 `R ⊗_ℚ k → R ⊗_ℚ E` by swapping the tensor factors, is continuous for the module topologies
-over `R`. With `R` the adeles or the finite adeles of `ℚ`, this gives the continuity of the
-idelic reflex norms.
+over `R`. Transported along continuous algebra equivalences `R ⊗_ℚ k ≃ A_k` and
+`R ⊗_ℚ E ≃ A_E`, it is therefore continuous on units `A_kˣ → A_Eˣ`; with `R` the adeles or the
+finite adeles of `ℚ`, this gives the continuity of the idelic reflex norms.
 
 ## Main results
 
 * `TauCeti.CMType.continuous_comm_reflexNormBaseChange_comm`: the swapped reflex norm on
   `R`-points is continuous.
+* `TauCeti.CMType.continuous_units_map_reflexNormBaseChange`: the reflex norm on `R`-points,
+  transported along continuous algebra equivalences `R ⊗_ℚ k ≃ A_k` and `R ⊗_ℚ E ≃ A_E`, is
+  continuous on units `A_kˣ → A_Eˣ`.
 -/
 
 public section
@@ -49,5 +54,28 @@ theorem continuous_comm_reflexNormBaseChange_comm (Φ : CMType E) (hk : Φ.refle
   have := hfin.2 inferInstance
   rw [reflexNormBaseChange_eq_smulDetBaseChange Φ hk R V hV]
   exact continuous_comm_smulDetBaseChange_comm ℚ E k V R
+
+/-- **Continuity of the transported reflex norm on units.** For a topological commutative
+`ℚ`-algebra `R` and continuous `R`-algebra equivalences `ek : R ⊗_ℚ k ≃ Ak` and
+`eE : R ⊗_ℚ E ≃ AE` sending `1 ⊗ x` to the image of `x`, the reflex norm `N_{k,Φ}` on
+`R`-points, transported along `ek` and `eE` (with their tensor factors swapped by
+`AlgEquiv.ofCommRight`), is continuous on units `Akˣ → AEˣ`. -/
+theorem continuous_units_map_reflexNormBaseChange (Φ : CMType E) (hk : Φ.reflexField ≤ k)
+    (R : Type*) [CommRing R] [Algebra ℚ R] [TopologicalSpace R] [IsTopologicalRing R]
+    [TopologicalSpace (R ⊗[ℚ] k)] [IsModuleTopology R (R ⊗[ℚ] k)]
+    [TopologicalSpace (R ⊗[ℚ] E)] [IsModuleTopology R (R ⊗[ℚ] E)]
+    {Ak AE : Type*} [CommRing Ak] [Algebra R Ak] [Algebra k Ak] [TopologicalSpace Ak]
+    [CommRing AE] [Algebra R AE] [Algebra E AE] [TopologicalSpace AE]
+    (ek : R ⊗[ℚ] k ≃A[R] Ak) (hek : ∀ x : k, ek (1 ⊗ₜ x) = algebraMap k Ak x)
+    (eE : R ⊗[ℚ] E ≃A[R] AE) (heE : ∀ x : E, eE (1 ⊗ₜ x) = algebraMap E AE x) :
+    Continuous (Units.map ((eE.toAlgEquiv.ofCommRight heE).toMonoidHom.comp
+      ((Φ.reflexNormBaseChange hk R).comp
+        (ek.toAlgEquiv.ofCommRight hek).symm.toMonoidHom))) := by
+  refine Continuous.units_map _ ?_
+  convert eE.continuous.comp ((Φ.continuous_comm_reflexNormBaseChange_comm hk R).comp
+    ek.symm.continuous) using 1
+  ext a
+  simp [Algebra.TensorProduct.comm_symm, ← ContinuousAlgEquiv.coe_toAlgEquiv,
+    ContinuousAlgEquiv.symm_toAlgEquiv]
 
 end TauCeti.CMType
