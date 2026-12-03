@@ -13,14 +13,16 @@ public import TauCeti.MeasureTheory.Measure.Haar.Unimodular
 /-!
 # Invariant probability measures on measurable groups
 
-On a measurable group, a left-invariant probability measure `μ` is unique: Mathlib's uniqueness of
-left-invariant σ-finite measures up to a scalar (`MeasureTheory.measure_eq_div_smul`) leaves no
-room for a scalar once both measures have mass one. A finite group with its uniform measure, and a
+On a measurable group, a finite left-invariant measure is determined by its total mass, so a
+left-invariant probability measure `μ` is unique: Mathlib's uniqueness of left-invariant σ-finite
+measures up to a scalar (`MeasureTheory.measure_eq_div_smul`) leaves no room for a scalar once both
+measures have the same finite mass. A finite group with its uniform measure, and a
 compact second-countable group with its Haar probability measure, are the main examples. This
 file draws the consequences that averaging arguments over such a group use.
 
-* `μ` is also right-invariant, since its right translates are again left-invariant probability
-  measures, and hence inversion-invariant. These are instances.
+* `μ`, and more generally every finite left-invariant measure, is also right-invariant, since its
+  right translates are again left-invariant with the same mass, and hence inversion-invariant.
+  These are instances.
 * Convolving `μ` with any probability measure, on either side, gives back `μ`.
 * A measurable surjective homomorphism onto a measurable group carries a left-invariant
   probability measure on its source to the left-invariant probability measure on its target.
@@ -39,10 +41,12 @@ file draws the consequences that averaging arguments over such a group use.
 
 ## Main results
 
+* `MeasureTheory.Measure.isMulLeftInvariant_eq_of_isFiniteMeasure`: two left-invariant measures
+  on a measurable group with the same finite total mass are equal.
 * `MeasureTheory.Measure.isMulLeftInvariant_eq_of_isProbabilityMeasure`: two left-invariant
   probability measures on a measurable group are equal.
-* `MeasureTheory.Measure.IsMulLeftInvariant.isMulRightInvariant_of_isProbabilityMeasure`,
-  `MeasureTheory.Measure.IsMulLeftInvariant.isInvInvariant_of_isProbabilityMeasure`: instances.
+* `MeasureTheory.Measure.IsMulLeftInvariant.isMulRightInvariant_of_isFiniteMeasure`,
+  `MeasureTheory.Measure.IsMulLeftInvariant.isInvInvariant_of_isFiniteMeasure`: instances.
 * `MeasureTheory.Measure.mconv_eq_right_of_isMulLeftInvariant`,
   `MeasureTheory.Measure.mconv_eq_left_of_isMulRightInvariant`: `ν ∗ₘ μ = μ` and `μ ∗ₘ ν = μ`.
 * `MonoidHom.measurePreserving_of_isProbabilityMeasure`: surjective measurable homomorphisms are
@@ -128,26 +132,39 @@ section Group
 
 variable {G : Type*} [Group G] [MeasurableSpace G] [MeasurableMul₂ G] [MeasurableInv G]
 
+/-- **Uniqueness of finite invariant measures.** Two left-invariant measures on a measurable group
+with the same finite total mass are equal. -/
+@[to_additive /-- **Uniqueness of finite invariant measures.** Two left-invariant measures on an
+additive measurable group with the same finite total mass are equal. -/]
+theorem isMulLeftInvariant_eq_of_isFiniteMeasure (μ' μ : Measure G) [IsFiniteMeasure μ]
+    [μ'.IsMulLeftInvariant] [μ.IsMulLeftInvariant] (h : μ' univ = μ univ) : μ' = μ := by
+  have : IsFiniteMeasure μ' := ⟨h ▸ measure_lt_top μ univ⟩
+  by_cases h0 : μ univ = 0
+  · rw [measure_univ_eq_zero.1 h0, measure_univ_eq_zero.1 (h.trans h0)]
+  rw [measure_eq_div_smul μ' μ h0 (measure_ne_top μ univ), h, ENNReal.div_self h0
+    (measure_ne_top μ univ), one_smul]
+
 /-- **Uniqueness of invariant probability measures.** Two left-invariant probability measures on
 a measurable group are equal. -/
 @[to_additive /-- **Uniqueness of invariant probability measures.** Two left-invariant probability
 measures on an additive measurable group are equal. -/]
 theorem isMulLeftInvariant_eq_of_isProbabilityMeasure (μ' μ : Measure G) [IsProbabilityMeasure μ']
-    [IsProbabilityMeasure μ] [μ'.IsMulLeftInvariant] [μ.IsMulLeftInvariant] : μ' = μ := by
-  simpa using measure_eq_div_smul μ' μ (s := univ) (by simp) (by simp)
+    [IsProbabilityMeasure μ] [μ'.IsMulLeftInvariant] [μ.IsMulLeftInvariant] : μ' = μ :=
+  isMulLeftInvariant_eq_of_isFiniteMeasure μ' μ (by simp)
 
-/-- A left-invariant probability measure on a measurable group is right-invariant. -/
-@[to_additive /-- A left-invariant probability measure on an additive measurable group is
+/-- A finite left-invariant measure on a measurable group is right-invariant. -/
+@[to_additive /-- A finite left-invariant measure on an additive measurable group is
 right-invariant. -/]
-instance (priority := 100) IsMulLeftInvariant.isMulRightInvariant_of_isProbabilityMeasure
-    {μ : Measure G} [IsProbabilityMeasure μ] [μ.IsMulLeftInvariant] : μ.IsMulRightInvariant :=
-  ⟨fun _ ↦ isMulLeftInvariant_eq_of_isProbabilityMeasure _ _⟩
+instance (priority := 100) IsMulLeftInvariant.isMulRightInvariant_of_isFiniteMeasure
+    {μ : Measure G} [IsFiniteMeasure μ] [μ.IsMulLeftInvariant] : μ.IsMulRightInvariant :=
+  ⟨fun g ↦ isMulLeftInvariant_eq_of_isFiniteMeasure _ _ <| by
+    rw [map_apply (measurable_mul_const g) .univ, preimage_univ]⟩
 
-/-- A left-invariant probability measure on a measurable group is invariant under inversion. -/
-@[to_additive /-- A left-invariant probability measure on an additive measurable group is
-invariant under negation. -/]
-instance (priority := 100) IsMulLeftInvariant.isInvInvariant_of_isProbabilityMeasure
-    {μ : Measure G} [IsProbabilityMeasure μ] [μ.IsMulLeftInvariant] : μ.IsInvInvariant :=
+/-- A finite left-invariant measure on a measurable group is invariant under inversion. -/
+@[to_additive /-- A finite left-invariant measure on an additive measurable group is invariant
+under negation. -/]
+instance (priority := 100) IsMulLeftInvariant.isInvInvariant_of_isFiniteMeasure
+    {μ : Measure G} [IsFiniteMeasure μ] [μ.IsMulLeftInvariant] : μ.IsInvInvariant :=
   isInvInvariant_of_isMulRightInvariant μ
 
 end Group

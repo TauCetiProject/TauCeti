@@ -512,14 +512,18 @@ theorem measurePreserving_piecewise (μ : ∀ i, Measure (α i)) [∀ i, IsProba
       ((Measure.pi μ).prod (Measure.pi μ)) (Measure.pi μ) := by
   have hm : Measurable fun x : (∀ i, α i) × (∀ i, α i) => s.piecewise x.2 x.1 := by
     refine Measurable.of_eval fun i => ?_
-    by_cases hi : i ∈ s <;> simp only [piecewise, hi, ↓reduceIte] <;> fun_prop
+    by_cases hi : i ∈ s
+    · simp only [piecewise_eq_of_mem s _ _ hi]
+      fun_prop
+    · simp only [piecewise_eq_of_notMem s _ _ hi]
+      fun_prop
   refine ⟨hm, (Measure.pi_eq fun A hA => ?_).symm⟩
   -- A box pulls back to the product of the boxes cut out by `A` on `sᶜ` and on `s`.
   have hpre : (fun x : (∀ i, α i) × (∀ i, α i) => s.piecewise x.2 x.1) ⁻¹' univ.pi A =
       univ.pi (fun i => if i ∈ s then univ else A i) ×ˢ
         univ.pi (fun i => if i ∈ s then A i else univ) := by
     ext x
-    simp only [mem_preimage, mem_univ_pi, mem_prod, piecewise]
+    simp only [mem_preimage, mem_univ_pi, mem_prod]
     rw [← forall_and]
     exact forall_congr' fun i => by by_cases hi : i ∈ s <;> simp [hi]
   rw [Measure.map_apply hm (.univ_pi hA), hpre, Measure.prod_prod, Measure.pi_pi, Measure.pi_pi,
