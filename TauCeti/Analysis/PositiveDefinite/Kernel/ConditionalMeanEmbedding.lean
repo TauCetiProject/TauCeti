@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PositiveDefinite.Kernel.Kolmogorov
-import TauCeti.Analysis.Optimization.LeastSquares
+import TauCeti.Analysis.InnerProductSpace.PenalizedLeastSquares
 import Mathlib.Algebra.Order.Star.Real
 
 /-!
