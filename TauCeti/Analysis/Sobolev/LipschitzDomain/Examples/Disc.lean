@@ -11,6 +11,7 @@ public import TauCeti.Analysis.Sobolev.LipschitzDomain.Ball.Basic
 public import TauCeti.Analysis.Sobolev.LipschitzDomain.RellichKondrachov
 public import TauCeti.Analysis.Sobolev.LipschitzDomain.Trace.Frontier
 public import TauCeti.Analysis.Sobolev.W1p.InfiniteDimensional
+import TauCeti.Analysis.Normed.Affine.Isometry.Basic
 import TauCeti.Dynamics.Ergodic.MeasurePreserving
 import TauCeti.MeasureTheory.Measure.Haar.InnerProductSpace
 
@@ -124,12 +125,7 @@ private theorem unitDisc_eq_preimage_toAffineIsometryEquiv :
     (unitDisc : Set (WithLp 2 (ℝ × ℝ))) =
       Complex.equivRealProdL2.toAffineIsometryEquiv.symm ⁻¹' (unitBallOpens ℂ : Set ℂ) := by
   rw [unitDisc_eq_preimage_equivRealProdL2]
-  ext x
-  have hx : Complex.equivRealProdL2.toAffineIsometryEquiv.symm x =
-      Complex.equivRealProdL2.symm x :=
-    Complex.equivRealProdL2.toAffineIsometryEquiv.symm_apply_eq.2 (by
-      rw [LinearIsometryEquiv.coe_toAffineIsometryEquiv, LinearIsometryEquiv.apply_symm_apply])
-  rw [mem_preimage, mem_preimage, hx]
+  rw [LinearIsometryEquiv.coe_toAffineIsometryEquiv_symm]
 
 /-- The arc-length trace on the unit circle of a real Sobolev function on the complex unit disc
 `unitBallOpens ℂ`, read in the coordinates `z ↦ (re z, im z)`. -/
@@ -150,10 +146,6 @@ theorem W1p.complexUnitDiscFrontierTraceL_ae_eq_of_continuousOn (hp : p ≠ ∞)
         (frontier (unitDisc : Set (WithLp 2 (ℝ × ℝ))))]
       fun x ↦ f (Complex.equivRealProdL2.symm x) := by
   set g := Complex.equivRealProdL2.toAffineIsometryEquiv.symm
-  have hg (x : WithLp 2 (ℝ × ℝ)) : g x = Complex.equivRealProdL2.symm x :=
-    g.symm.symm_apply_eq.2 (by
-      rw [AffineIsometryEquiv.symm_symm, LinearIsometryEquiv.coe_toAffineIsometryEquiv,
-        LinearIsometryEquiv.apply_symm_apply])
   have hcont : ContinuousOn (fun x ↦ f (Complex.equivRealProdL2.symm x))
       (closure (unitDisc : Set (WithLp 2 (ℝ × ℝ)))) := by
     rw [closure_unitDisc]
@@ -164,7 +156,8 @@ theorem W1p.complexUnitDiscFrontierTraceL_ae_eq_of_continuousOn (hp : p ≠ ∞)
   refine W1p.frontierTrace_ae_eq_of_continuousOn hp _ _ hcont ?_
   filter_upwards [W1p.value_compAffineIsometryEquivL_ae g unitDisc_eq_preimage_toAffineIsometryEquiv
     v, hmp.quasiMeasurePreserving.ae hv] with x h₁ h₂
-  exact h₁.trans (h₂.trans (congrArg f (hg x)))
+  exact h₁.trans (h₂.trans
+    (congrArg f (congrFun (LinearIsometryEquiv.coe_toAffineIsometryEquiv_symm _) x)))
 
 /-- For finite `p`, the zero-boundary Sobolev submodule of the complex unit disc is the kernel of
 the unit-circle trace `W1p.complexUnitDiscFrontierTraceL`. -/
