@@ -27,7 +27,8 @@ basic inequalities of conditional expectation to this average, which is integrab
 `ProbabilityTheory.integrable_integral_of_map_prodMk_eq_compProd`:
 
 * for a finite `μ` and a convex `L : E → ℝ` on a finite-dimensional space with `L ∘ φ`
-  integrable, `L` of the average is integrable and its integral is at most that of `L ∘ φ`
+  integrable, `L` of the average is almost everywhere at most the conditional expectation of
+  `L ∘ φ` given `T`, it is integrable, and its integral is at most that of `L ∘ φ`
   (Jensen's inequality);
 * for a square-integrable real `φ` under a probability measure, the variance of the average is at
   most that of `φ`.
@@ -37,6 +38,7 @@ and `K` its parameter-free conditional law of the observation.
 
 ## Main statements
 
+* `ConvexOn.comp_integral_ae_le_condExp_of_map_prodMk_eq_compProd`
 * `ConvexOn.integrable_comp_integral_of_map_prodMk_eq_compProd`
 * `ConvexOn.integral_comp_integral_le_of_map_prodMk_eq_compProd`
 * `ProbabilityTheory.variance_integral_le_of_map_prodMk_eq_compProd`
@@ -56,12 +58,15 @@ variable {X S E : Type*} [MeasurableSpace X] [MeasurableSpace S]
   [NormedAddCommGroup E] [NormedSpace ℝ E]
   {μ : Measure X} {T : X → S} {K : Kernel S X} [IsSFiniteKernel K]
 
-/-- The pointwise form of Jensen's inequality for a disintegrating kernel, against the conditional
-expectation of `L ∘ φ` given `T`. -/
-private theorem ae_le_condExp_of_map_prodMk_eq_compProd [FiniteDimensional ℝ E]
-    [IsFiniteMeasure μ] {L : E → ℝ} (hL : ConvexOn ℝ univ L) (hT : Measurable T)
-    (h : μ.map (fun x ↦ (T x, x)) = μ.map T ⊗ₘ K) {φ : X → E} (hφ : Integrable φ μ)
-    (hLφ : Integrable (fun x ↦ L (φ x)) μ) :
+/-- **Jensen's inequality for a disintegrating kernel**, pointwise form: if `L : E → ℝ` is convex
+on a finite-dimensional space and `φ` and `L ∘ φ` are integrable under a finite measure `μ`, then
+`L` of the average of `φ` against a kernel disintegrating `μ` along `T` is almost everywhere at
+most the conditional expectation of `L ∘ φ` given `T`. This is the kernel analogue of
+`ConvexOn.map_condExp_le_of_finiteDimensional`. -/
+theorem _root_.ConvexOn.comp_integral_ae_le_condExp_of_map_prodMk_eq_compProd
+    [FiniteDimensional ℝ E] [IsFiniteMeasure μ] {L : E → ℝ} (hL : ConvexOn ℝ univ L)
+    (hT : Measurable T) (h : μ.map (fun x ↦ (T x, x)) = μ.map T ⊗ₘ K) {φ : X → E}
+    (hφ : Integrable φ μ) (hLφ : Integrable (fun x ↦ L (φ x)) μ) :
     ∀ᵐ x ∂μ, L (∫ y, φ y ∂K (T x)) ≤
       μ[fun x ↦ L (φ x) | MeasurableSpace.comap T inferInstance] x := by
   filter_upwards [condExp_ae_eq_integral_of_map_prodMk_eq_compProd hT h hφ,
@@ -84,7 +89,8 @@ theorem _root_.ConvexOn.integrable_comp_integral_of_map_prodMk_eq_compProd [Fini
     (sub_one_lt (L 0)) isClosed_univ (hLc.lowerSemicontinuous.lowerSemicontinuousOn univ)
   have hr := integrable_integral_of_map_prodMk_eq_compProd hT h hφ
   refine integrable_of_le_of_le (hLc.comp_aestronglyMeasurable hr.aestronglyMeasurable)
-    (ae_of_all _ fun x ↦ ?_) (ae_le_condExp_of_map_prodMk_eq_compProd hL hT h hφ hLφ)
+    (ae_of_all _ fun x ↦ ?_)
+    (hL.comp_integral_ae_le_condExp_of_map_prodMk_eq_compProd hT h hφ hLφ)
     ((l.integrable_comp hr).add (integrable_const c)) integrable_condExp
   simpa using hlc ⟨∫ y, φ y ∂K (T x), mem_univ _⟩
 
@@ -99,7 +105,7 @@ theorem _root_.ConvexOn.integral_comp_integral_le_of_map_prodMk_eq_compProd
     ∫ x, L (∫ y, φ y ∂K (T x)) ∂μ ≤ ∫ x, L (φ x) ∂μ := by
   rw [← integral_condExp hT.comap_le (f := fun x ↦ L (φ x))]
   exact integral_mono_ae (hL.integrable_comp_integral_of_map_prodMk_eq_compProd hT h hφ hLφ)
-    integrable_condExp (ae_le_condExp_of_map_prodMk_eq_compProd hL hT h hφ hLφ)
+    integrable_condExp (hL.comp_integral_ae_le_condExp_of_map_prodMk_eq_compProd hT h hφ hLφ)
 
 /-- Averaging a square-integrable real function against a kernel disintegrating a probability
 measure `μ` along `T` does not increase its variance. -/
