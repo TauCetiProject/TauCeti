@@ -27,6 +27,10 @@ isomorphism the pullback does not depend on the chosen squares
 (`DescentDataAsCoalgebra.pullFunctorIso`), and families generating the same sieve have equivalent
 categories of coalgebras, compatibly with `toDescentDataAsCoalgebra`
 (`DescentDataAsCoalgebra.exists_equivalence_of_sieve_eq`).
+
+The file transports Mathlib's `DescentData.pullFunctor`,
+`DescentData.toDescentDataCompPullFunctorIso`, `DescentData.pullFunctorIso` and
+`DescentData.exists_equivalence_of_sieve_eq`, by Joël Riou and Christian Merten.
 -/
 
 public section
@@ -57,6 +61,13 @@ lemma pullFunctor_obj_obj (K : F.DescentDataAsCoalgebra f) (j : ι') :
     ((pullFunctor F hBC w).obj K).obj j =
       ((F.comp Adj.forget₁).map (p' j).op.toLoc).toFunctor.obj (K.obj (α j)) := (rfl)
 
+/-- The coactions of the pullback of `K` are those of the pulled-back descent datum. -/
+@[simp]
+lemma pullFunctor_obj_hom (K : F.DescentDataAsCoalgebra f) (j₁ j₂ : ι') :
+    ((pullFunctor F hBC w).obj K).hom j₁ j₂ = descentCoalgebraHom F hBC f'
+      ((DescentData.pullFunctor (F.comp Adj.forget₁) w).obj ((coalgebraToDescent F f).obj K))
+      j₁ j₂ := (rfl)
+
 /-- The components of the pullback of a morphism `φ` are the pullbacks of the components of `φ`. -/
 @[simp]
 lemma pullFunctor_map_hom {K K' : F.DescentDataAsCoalgebra f} (φ : K ⟶ K') (j : ι') :
@@ -67,9 +78,23 @@ lemma pullFunctor_map_hom {K K' : F.DescentDataAsCoalgebra f} (φ : K ⟶ K') (j
 noncomputable def descentToCoalgebraCompPullFunctorIso :
     descentToCoalgebra F hBC f ⋙ pullFunctor F hBC w ≅
       DescentData.pullFunctor (F.comp Adj.forget₁) w ⋙ descentToCoalgebra F hBC f' :=
-  (Functor.associator _ _ _).symm ≪≫
-    Functor.isoWhiskerRight (descentToCoalgebraEquivalence F hBC f).unitIso.symm _ ≪≫
-    Functor.leftUnitor _
+  (descentToCoalgebraEquivalence F hBC f).funInvIdAssoc _
+
+/-- The components of `descentToCoalgebraCompPullFunctorIso` are identities. -/
+@[simp]
+lemma descentToCoalgebraCompPullFunctorIso_hom_app_hom (D : (F.comp Adj.forget₁).DescentData f)
+    (j : ι') : ((descentToCoalgebraCompPullFunctorIso F hBC w).hom.app D).hom j = 𝟙 _ := by
+  -- `p'_j^*` of the inverse unit of `descentToCoalgebraEquivalence`, whose components are
+  -- identities by definition.
+  rw [descentToCoalgebraCompPullFunctorIso, Equivalence.funInvIdAssoc_hom_app]
+  exact ((F.comp Adj.forget₁).map (p' j).op.toLoc).toFunctor.map_id (D.obj (α j))
+
+/-- The components of the inverse of `descentToCoalgebraCompPullFunctorIso` are identities. -/
+@[simp]
+lemma descentToCoalgebraCompPullFunctorIso_inv_app_hom (D : (F.comp Adj.forget₁).DescentData f)
+    (j : ι') : ((descentToCoalgebraCompPullFunctorIso F hBC w).inv.app D).hom j = 𝟙 _ := by
+  rw [descentToCoalgebraCompPullFunctorIso, Equivalence.funInvIdAssoc_inv_app]
+  exact ((F.comp Adj.forget₁).map (p' j).op.toLoc).toFunctor.map_id (D.obj (α j))
 
 /-- Pullback of coalgebras is compatible with Mathlib's canonical functor
 `toDescentDataAsCoalgebra`: pulling back the coalgebra of `M` gives the coalgebra of `p^* M`. -/
@@ -77,7 +102,7 @@ noncomputable def toDescentDataAsCoalgebraCompPullFunctorIso :
     F.toDescentDataAsCoalgebra f ⋙ pullFunctor F hBC w ≅
       ((F.comp Adj.forget₁).map p.op.toLoc).toFunctor ⋙ F.toDescentDataAsCoalgebra f' :=
   Functor.isoWhiskerRight
-      (@asIso _ _ _ _ (descentComparison F hBC f) (descentComparison_isIso F hBC f)).symm _ ≪≫
+      (descentComparisonIso F hBC f).symm _ ≪≫
     Functor.associator _ _ _ ≪≫
     Functor.isoWhiskerLeft _ (descentToCoalgebraCompPullFunctorIso F hBC w) ≪≫
     (Functor.associator _ _ _).symm ≪≫
@@ -85,32 +110,48 @@ noncomputable def toDescentDataAsCoalgebraCompPullFunctorIso :
       (DescentData.toDescentDataCompPullFunctorIso (F.comp Adj.forget₁) w) _ ≪≫
     Functor.associator _ _ _ ≪≫
     Functor.isoWhiskerLeft _
-      (@asIso _ _ _ _ (descentComparison F hBC f') (descentComparison_isIso F hBC f'))
+      (descentComparisonIso F hBC f')
 
-/-- Up to isomorphism, the pullback of coalgebras depends only on the families `f` and `f'`. -/
+/-- Up to isomorphism, the pullback of coalgebras along `p` does not depend on the chosen squares,
+i.e. on `α` and `p'`. Transported from `DescentData.pullFunctorIso`. -/
 noncomputable def pullFunctorIso {β : ι' → ι} {p'' : ∀ j, X' j ⟶ X (β j)}
     (w' : ∀ j, p'' j ≫ f (β j) = f' j ≫ p) :
     pullFunctor F hBC w ≅ pullFunctor F hBC w' :=
   Functor.isoWhiskerLeft _
     (Functor.isoWhiskerRight (DescentData.pullFunctorIso (F.comp Adj.forget₁) w w') _)
 
+/-- The components of `pullFunctorIso` are those of `DescentData.pullFunctorIso`. -/
+@[simp]
+lemma pullFunctorIso_hom_app_hom {β : ι' → ι} {p'' : ∀ j, X' j ⟶ X (β j)}
+    (w' : ∀ j, p'' j ≫ f (β j) = f' j ≫ p) (K : F.DescentDataAsCoalgebra f) (j : ι') :
+    ((pullFunctorIso F hBC w w').hom.app K).hom j =
+      ((DescentData.pullFunctorIso (F.comp Adj.forget₁) w w').hom.app
+        ((coalgebraToDescent F f).obj K)).hom j := (rfl)
+
+/-- The components of the inverse of `pullFunctorIso` are those of `DescentData.pullFunctorIso`. -/
+@[simp]
+lemma pullFunctorIso_inv_app_hom {β : ι' → ι} {p'' : ∀ j, X' j ⟶ X (β j)}
+    (w' : ∀ j, p'' j ≫ f (β j) = f' j ≫ p) (K : F.DescentDataAsCoalgebra f) (j : ι') :
+    ((pullFunctorIso F hBC w w').inv.app K).hom j =
+      ((DescentData.pullFunctorIso (F.comp Adj.forget₁) w w').inv.app
+        ((coalgebraToDescent F f).obj K)).hom j := (rfl)
+
 include hBC in
 /-- Families generating the same sieve have equivalent categories of coalgebras, compatibly with
-the canonical functors `toDescentDataAsCoalgebra`. -/
+the canonical functors `toDescentDataAsCoalgebra`. Transported from
+`DescentData.exists_equivalence_of_sieve_eq`. -/
 lemma exists_equivalence_of_sieve_eq {ι' : Type t'} {X' : ι' → C} (f' : ∀ i', X' i' ⟶ S)
     (h : Sieve.ofArrows _ f = Sieve.ofArrows _ f') :
     ∃ (e : F.DescentDataAsCoalgebra f ≌ F.DescentDataAsCoalgebra f'),
       Nonempty (F.toDescentDataAsCoalgebra f ⋙ e.functor ≅ F.toDescentDataAsCoalgebra f') := by
   obtain ⟨e, ⟨i⟩⟩ := DescentData.exists_equivalence_of_sieve_eq (F.comp Adj.forget₁) f f' h
-  let c := @asIso _ _ _ _ (descentComparison F hBC f) (descentComparison_isIso F hBC f)
-  let c' := @asIso _ _ _ _ (descentComparison F hBC f') (descentComparison_isIso F hBC f')
   refine ⟨(descentToCoalgebraEquivalence F hBC f).symm.trans
     (e.trans (descentToCoalgebraEquivalence F hBC f')), ⟨?_⟩⟩
-  change F.toDescentDataAsCoalgebra f ⋙
-    coalgebraToDescent F f ⋙ e.functor ⋙ descentToCoalgebra F hBC f' ≅ _
-  exact Functor.isoWhiskerRight c.symm _ ≪≫ Functor.associator _ _ _ ≪≫
-    Functor.isoWhiskerLeft _ ((Functor.associator _ _ _).symm ≪≫ Functor.isoWhiskerRight
-      (descentToCoalgebraEquivalence F hBC f).unitIso.symm _ ≪≫ Functor.leftUnitor _) ≪≫
-    (Functor.associator _ _ _).symm ≪≫ Functor.isoWhiskerRight i _ ≪≫ c'
+  rw [Equivalence.trans_functor, Equivalence.trans_functor, Equivalence.symm_functor,
+    descentToCoalgebraEquivalence_inverse, descentToCoalgebraEquivalence_functor]
+  exact Functor.isoWhiskerRight (descentComparisonIso F hBC f).symm _ ≪≫
+    Functor.associator _ _ _ ≪≫
+    Functor.isoWhiskerLeft _ ((descentToCoalgebraEquivalence F hBC f).funInvIdAssoc _) ≪≫
+    (Functor.associator _ _ _).symm ≪≫ Functor.isoWhiskerRight i _ ≪≫ descentComparisonIso F hBC f'
 
 end CategoryTheory.Pseudofunctor.DescentDataAsCoalgebra

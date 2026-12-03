@@ -176,6 +176,12 @@ lemma descentToCoalgebraEquivalence_unitIso_hom_app_hom
     (D : (F.comp Adj.forget₁).DescentData f) (i : ι) :
     ((descentToCoalgebraEquivalence F hBC f).unitIso.hom.app D).hom i = 𝟙 _ := (rfl)
 
+/-- The inverse of the unit of `descentToCoalgebraEquivalence` has identity components. -/
+@[simp]
+lemma descentToCoalgebraEquivalence_unitIso_inv_app_hom
+    (D : (F.comp Adj.forget₁).DescentData f) (i : ι) :
+    ((descentToCoalgebraEquivalence F hBC f).unitIso.inv.app D).hom i = 𝟙 _ := (rfl)
+
 /-- The counit of `descentToCoalgebraEquivalence` has identity components. -/
 @[simp]
 lemma descentToCoalgebraEquivalence_counitIso_hom_app_hom (K : F.DescentDataAsCoalgebra f)
@@ -240,6 +246,16 @@ instance descentComparison_isIso : IsIso (descentComparison F hBC f) := by
     (descentComparisonAppIso F hBC f M).isIso_hom
   exact NatIso.isIso_of_isIso_app _
 
+/-- `descentComparison` as a natural isomorphism. -/
+noncomputable def descentComparisonIso :
+    (F.comp Adj.forget₁).toDescentData f ⋙ descentToCoalgebra F hBC f ≅
+      F.toDescentDataAsCoalgebra f :=
+  @asIso _ _ _ _ (descentComparison F hBC f) (descentComparison_isIso F hBC f)
+
+@[simp]
+lemma descentComparisonIso_hom : (descentComparisonIso F hBC f).hom = descentComparison F hBC f :=
+  (rfl)
+
 include hBC in
 /-- The descent functor along `f` is an equivalence if and only if Mathlib's
 `toDescentDataAsCoalgebra f` is. -/
@@ -249,8 +265,7 @@ theorem isEquivalence_toDescentData_iff_isEquivalence_toDescentDataAsCoalgebra :
   -- The instances are passed explicitly: the local hypotheses below are not found by instance
   -- synthesis here.
   have hD := descentToCoalgebra_isEquivalence F hBC f
-  refine Iff.trans ?_ (Functor.isEquivalence_iff_of_iso
-    (@asIso _ _ _ _ (descentComparison F hBC f) (descentComparison_isIso F hBC f)))
+  refine Iff.trans ?_ (Functor.isEquivalence_iff_of_iso (descentComparisonIso F hBC f))
   constructor <;> intro h
   · exact @Functor.isEquivalence_trans _ _ _ _ _ _ _ (descentToCoalgebra F hBC f) h hD
   · exact @Functor.isEquivalence_of_comp_right _ _ _ _ _ _ _ (descentToCoalgebra F hBC f) hD h
