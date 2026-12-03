@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Symplectic.JHolomorphic.OrbitTorus.Regularization
 public import TauCeti.Geometry.Symplectic.JHolomorphic.OrbitTorus.Weight
 import Mathlib.Analysis.Calculus.FDeriv.Equiv
 import Mathlib.Data.ZMod.IntUnitsPower
+import TauCeti.Analysis.Complex.Inner
 
 /-!
 # The degenerate twists of the normal operator of an orbit torus
@@ -28,7 +29,7 @@ by `ℓ` and `d i`. Every real-linear map of `ℂ` has the form `w ↦ a w + b c
 
 `D u = 2 (∂bar v + ν v + μ conj v)`,  `v = u ∘ (z ↦ (Re z, Im z))⁻¹`
 
-(`TauCeti.orbitTorusOperator_comp_equivRealProd_symm_apply`). So the normal operator of the
+(`TauCeti.orbitTorusOperator_comp_equivRealProdCLM_symm_apply`). So the normal operator of the
 orbit torus, in the form `∂s + J₀ ∂t + S(t)` in which its kernel is computed by the return map, is
 the operator `∂bar + ν + μ conj` on `ℂ ⧸ Λ` whose twisted determinant signs are
 `TauCeti.torusTwistSign`.
@@ -64,7 +65,7 @@ determinant line orientations which this file does not make.
 
 ## Main results
 
-* `TauCeti.orbitTorusOperator_comp_equivRealProd_symm_apply`: on `V = ℂ` with `J₀ = i`, the
+* `TauCeti.orbitTorusOperator_comp_equivRealProdCLM_symm_apply`: on `V = ℂ` with `J₀ = i`, the
   orbit-torus operator is twice `∂bar + ν + μ conj`.
 * `TauCeti.signTwisted_inf_contDiffCauchyRiemannKernel_ne_bot_iff_orbitTorusTwistSign_eq_zero`:
   the operator twisted by `χ` is degenerate exactly when the sign prescribed by the return map
@@ -101,7 +102,7 @@ variable {S : ℝ → ℂ →L[ℝ] ℂ} {ν μ : ℂ → ℂ}
 and let `S(t) = 2 (ν + μ conj)` at the points of imaginary part `t`. For `u = v ∘ e⁻¹`, where
 `e z = (Re z, Im z)`, the operator `D u = ∂s u + (i ∂t u + S(t) u)` at `e z` is
 `2 (∂bar v + ν v + μ conj v)` at `z`. -/
-theorem orbitTorusOperator_comp_equivRealProd_symm_apply
+theorem orbitTorusOperator_comp_equivRealProdCLM_symm_apply
     (hνμ : ∀ z w, S z.im w = 2 * (ν z * w + μ z * conj w)) (v : ℂ → ℂ) (z : ℂ) :
     orbitTorusOperator (I • ContinuousLinearMap.id ℝ ℂ) S (v ∘ equivRealProdCLM.symm)
         (equivRealProdCLM z) =
@@ -120,20 +121,20 @@ variable {v : ℂ → ℂ}
 
 /-- On `V = ℂ` with `J₀ = i`, the kernel of the orbit-torus operator, read on the plane, is the
 kernel of `∂bar + ν + μ conj`. -/
-theorem forall_orbitTorusOperator_comp_equivRealProd_symm_eq_zero_iff
+theorem forall_orbitTorusOperator_comp_equivRealProdCLM_symm_eq_zero_iff
     (hνμ : ∀ z w, S z.im w = 2 * (ν z * w + μ z * conj w)) :
     (∀ p, orbitTorusOperator (I • ContinuousLinearMap.id ℝ ℂ) S (v ∘ equivRealProdCLM.symm) p =
         0) ↔ ∀ z, conjWirtingerDeriv v z 1 + ν z * v z + μ z * conj (v z) = 0 := by
   refine ⟨fun h z ↦ ?_, fun h p ↦ ?_⟩
   · have := h (equivRealProdCLM z)
-    rwa [orbitTorusOperator_comp_equivRealProd_symm_apply hνμ, mul_eq_zero,
+    rwa [orbitTorusOperator_comp_equivRealProdCLM_symm_apply hνμ, mul_eq_zero,
       or_iff_right two_ne_zero] at this
   · rw [← equivRealProdCLM.apply_symm_apply p,
-      orbitTorusOperator_comp_equivRealProd_symm_apply hνμ, h, mul_zero]
+      orbitTorusOperator_comp_equivRealProdCLM_symm_apply hνμ, h, mul_zero]
 
 /-- Twists of a map on the plane along a translation `a`, read in the real coordinates: the
 translation by `(Re a, Im a)`. -/
-private theorem comp_equivRealProd_symm_twist_iff {a : ℂ} {ε : ℝ} :
+private theorem comp_equivRealProdCLM_symm_twist_iff {a : ℂ} {ε : ℝ} :
     (∀ s t, (v ∘ equivRealProdCLM.symm) (s + a.re, t + a.im) =
         ε • (v ∘ equivRealProdCLM.symm) (s, t)) ↔ ∀ z, v (z + a) = ε • v z := by
   have h (s t : ℝ) : equivRealProdCLM.symm (s + a.re, t + a.im) =
@@ -143,19 +144,6 @@ private theorem comp_equivRealProd_symm_twist_iff {a : ℂ} {ε : ℝ} :
   simp only [Function.comp_apply, h]
   refine ⟨fun H z ↦ ?_, fun H s t ↦ H _⟩
   simpa [equivRealProdCLM_symm_apply, Complex.re_add_im] using H z.re z.im
-
-/-- `J₀ = i` is skew-adjoint for the real inner product of `ℂ`. -/
-private theorem inner_I_smul_id_apply (x y : ℂ) :
-    ⟪(I • ContinuousLinearMap.id ℝ ℂ) x, y⟫ = -⟪x, (I • ContinuousLinearMap.id ℝ ℂ) y⟫ := by
-  simp only [smul_apply, ContinuousLinearMap.id_apply, Complex.inner, smul_eq_mul, map_mul,
-    conj_I, Complex.mul_re, Complex.mul_im, Complex.I_re, Complex.I_im, Complex.neg_re,
-    Complex.neg_im]
-  ring
-
-/-- `J₀ = i` is a complex structure: `J₀² = -1`. -/
-private theorem I_smul_id_apply_apply (x : ℂ) :
-    (I • ContinuousLinearMap.id ℝ ℂ) ((I • ContinuousLinearMap.id ℝ ℂ) x) = -x := by
-  simp [smul_apply, ← mul_assoc]
 
 variable {ℓ d : ℝ}
 
@@ -173,8 +161,16 @@ theorem exists_ne_zero_mem_contDiffCauchyRiemannKernel_iff (hℓ : 0 < ℓ) (hd 
         ∀ z, v (z + d * I) = ε₂ • v z) ↔
       ε₁ = 1 ∧ LinearMap.det ((ε₂ • 1 - dysonSeriesLeft
         (fun t ↦ (I • ContinuousLinearMap.id ℝ ℂ) ∘L S t) d : ℂ →L[ℝ] ℂ) : ℂ →ₗ[ℝ] ℂ) = 0 := by
-  have htw₁ (v : ℂ → ℂ) := comp_equivRealProd_symm_twist_iff (v := v) (a := (ℓ : ℂ)) (ε := ε₁)
-  have htw₂ (v : ℂ → ℂ) := comp_equivRealProd_symm_twist_iff (v := v) (a := d * I) (ε := ε₂)
+  -- `J₀ = i` is skew-adjoint and squares to `-1`.
+  have hJ₀ (x y : ℂ) : ⟪(I • ContinuousLinearMap.id ℝ ℂ) x, y⟫ =
+      -⟪x, (I • ContinuousLinearMap.id ℝ ℂ) y⟫ := by
+    simpa using Complex.real_inner_I_mul_left x y
+  have hJ₀sq (x : ℂ) :
+      (I • ContinuousLinearMap.id ℝ ℂ) ((I • ContinuousLinearMap.id ℝ ℂ) x) = -x := by
+    simp only [smul_apply, ContinuousLinearMap.id_apply, smul_eq_mul, Complex.I_mul_I_mul]
+  have htw₁ (v : ℂ → ℂ) :=
+    comp_equivRealProdCLM_symm_twist_iff (v := v) (a := (ℓ : ℂ)) (ε := ε₁)
+  have htw₂ (v : ℂ → ℂ) := comp_equivRealProdCLM_symm_twist_iff (v := v) (a := d * I) (ε := ε₂)
   simp only [Complex.ofReal_re, Complex.ofReal_im, add_zero, Complex.mul_re, Complex.mul_im,
     Complex.I_re, Complex.I_im, mul_zero, mul_one, sub_zero] at htw₁ htw₂
   constructor
@@ -186,19 +182,19 @@ theorem exists_ne_zero_mem_contDiffCauchyRiemannKernel_iff (hℓ : 0 < ℓ) (hd 
       rwa [Function.comp_apply, ContinuousLinearEquiv.symm_apply_apply] at hz
     obtain ⟨w, hw, hw0, hs, ht, hD⟩ :=
       exists_contDiff_two_ne_zero_orbitTorusOperator_eq_zero_of_contDiff_one
-        I_smul_id_apply_apply hS1
+        hJ₀sq hS1
         (hC1.comp equivRealProdCLM.symm.contDiff) hu0 ((htw₁ v).2 h₁) ((htw₂ v).2 h₂)
-        ((forall_orbitTorusOperator_comp_equivRealProd_symm_eq_zero_iff hνμ).2 hv)
+        ((forall_orbitTorusOperator_comp_equivRealProdCLM_symm_eq_zero_iff hνμ).2 hv)
     rcases eq_or_eq_neg_of_sq_eq_sq ε₁ 1 (by rw [hε₁, one_pow]) with rfl | rfl
     · exact ⟨rfl, (exists_ne_zero_orbitTorusOperator_eq_zero_iff_det_eq_zero hℓ hd
-        inner_I_smul_id_apply I_smul_id_apply_apply hS hS1 hper hε₂).1
+        hJ₀ hJ₀sq hS hS1 hper hε₂).1
           ⟨w, hw, hw0, fun s t ↦ by rw [hs, one_smul], ht, hD⟩⟩
     · exact absurd (eq_zero_of_orbitTorusOperator_eq_zero_of_antiperiodic hℓ hd
-        inner_I_smul_id_apply hS hS1.continuous hw hε₂ (fun s t ↦ by rw [hs, neg_one_smul]) ht
+        hJ₀ hS hS1.continuous hw hε₂ (fun s t ↦ by rw [hs, neg_one_smul]) ht
           hD) hw0
   · rintro ⟨rfl, hdet⟩
     obtain ⟨w, hw, hw0, hs, ht, hD⟩ := (exists_ne_zero_orbitTorusOperator_eq_zero_iff_det_eq_zero
-      hℓ hd inner_I_smul_id_apply I_smul_id_apply_apply hS hS1 hper hε₂).2 hdet
+      hℓ hd hJ₀ hJ₀sq hS hS1 hper hε₂).2 hdet
     have hvw : (w ∘ equivRealProdCLM) ∘ equivRealProdCLM.symm = w := by
       funext p
       simp
@@ -206,11 +202,10 @@ theorem exists_ne_zero_mem_contDiffCauchyRiemannKernel_iff (hℓ : 0 < ℓ) (hd 
       (hw.of_le (by norm_num)).comp equivRealProdCLM.contDiff
     refine ⟨w ∘ equivRealProdCLM, mem_contDiffCauchyRiemannKernel.2
       ⟨mem_cauchyRiemannKernel.2 ⟨hv1.differentiable one_ne_zero,
-        (forall_orbitTorusOperator_comp_equivRealProd_symm_eq_zero_iff hνμ).1 (by rwa [hvw])⟩,
+        (forall_orbitTorusOperator_comp_equivRealProdCLM_symm_eq_zero_iff hνμ).1 (by rwa [hvw])⟩,
         hv1⟩, fun h ↦ hw0 ?_, (htw₁ _).1 (by rw [hvw]; exact fun s t ↦ by rw [hs, one_smul]),
       (htw₂ _).1 (by rwa [hvw])⟩
-    rw [← hvw, h]
-    rfl
+    rw [← hvw, h, Pi.zero_comp]
 
 end Plane
 
@@ -219,28 +214,6 @@ end Plane
 section Characters
 
 variable {S : ℝ → ℂ →L[ℝ] ℂ} {ν μ : ℂ → ℂ} {ℓ d : ℝ} {Λ : AddSubgroup ℂ}
-
-/-- `det (1 - Ψ)` in the basis `(1, i)` of `ℂ`. -/
-private theorem det_one_smul_sub (Ψ : ℂ →L[ℝ] ℂ) :
-    LinearMap.det (((1 : ℝ) • 1 - Ψ : ℂ →L[ℝ] ℂ) : ℂ →ₗ[ℝ] ℂ) =
-      (1 - LinearMap.toMatrix basisOneI basisOneI (Ψ : ℂ →ₗ[ℝ] ℂ)).det := by
-  rw [← LinearMap.toMatrix_one basisOneI, ← map_sub, LinearMap.det_toMatrix, one_smul]
-  rfl
-
-/-- `det (-1 - Ψ) = det (1 + Ψ)` in the basis `(1, i)` of `ℂ`, since `ℂ` has real dimension
-two. -/
-private theorem det_neg_one_smul_sub (Ψ : ℂ →L[ℝ] ℂ) :
-    LinearMap.det (((-1 : ℝ) • 1 - Ψ : ℂ →L[ℝ] ℂ) : ℂ →ₗ[ℝ] ℂ) =
-      (1 + LinearMap.toMatrix basisOneI basisOneI (Ψ : ℂ →ₗ[ℝ] ℂ)).det := by
-  have h : (((-1 : ℝ) • 1 - Ψ : ℂ →L[ℝ] ℂ) : ℂ →ₗ[ℝ] ℂ) = (-1 : ℝ) • (1 + (Ψ : ℂ →ₗ[ℝ] ℂ)) := by
-    ext w
-    simp only [ContinuousLinearMap.toLinearMap_sub, ContinuousLinearMap.toLinearMap_smul,
-      LinearMap.sub_apply, LinearMap.smul_apply, ContinuousLinearMap.toLinearMap_one,
-      LinearMap.add_apply, one_apply_eq_self, ContinuousLinearMap.coe_coe]
-    module
-  rw [h, LinearMap.det_smul, Complex.finrank_real_complex, ← LinearMap.toMatrix_one basisOneI,
-    ← map_add, LinearMap.det_toMatrix]
-  norm_num
 
 /-- **The degenerate twists of an orbit torus.** Let `S` be a `C¹`, `d`-periodic path of
 symmetric real-linear maps of `ℂ`, written `S(t) = 2 (ν + μ conj)` at the points of imaginary part
@@ -259,9 +232,9 @@ theorem signTwisted_inf_contDiffCauchyRiemannKernel_ne_bot_iff_orbitTorusTwistSi
       orbitTorusTwistSign (LinearMap.toMatrix basisOneI basisOneI
         ((dysonSeriesLeft (fun t ↦ (I • ContinuousLinearMap.id ℝ ℂ) ∘L S t) d : ℂ →L[ℝ] ℂ) :
           ℂ →ₗ[ℝ] ℂ)) (χ.comp e.toAddMonoidHom) = 0 := by
-  set ψ := χ.comp e.toAddMonoidHom
-  set ε₁ : ℝ := ((((-1 : ℤˣ) ^ ψ (1, 0) : ℤˣ) : ℤ) : ℝ)
-  set ε₂ : ℝ := ((((-1 : ℤˣ) ^ ψ (0, 1) : ℤˣ) : ℤ) : ℝ)
+  set ψ := χ.comp e.toAddMonoidHom with hψ
+  set ε₁ : ℝ := ((((-1 : ℤˣ) ^ ψ (1, 0) : ℤˣ) : ℤ) : ℝ) with hε₁
+  set ε₂ : ℝ := ((((-1 : ℤˣ) ^ ψ (0, 1) : ℤˣ) : ℤ) : ℝ) with hε₂
   have hsq (u : ℤˣ) : ((u : ℤ) : ℝ) ^ 2 = 1 := by
     rcases Int.units_eq_one_or u with rfl | rfl <;> norm_num
   -- Twisted maps along `Λ` are those twisted by `ε₁` along `ℓ` and by `ε₂` along `d i`.
@@ -270,8 +243,8 @@ theorem signTwisted_inf_contDiffCauchyRiemannKernel_ne_bot_iff_orbitTorusTwistSi
     rw [← signTwisted_comp_of_surjective (f := e.toAddMonoidHom) e.surjective,
       mem_signTwisted_int_prod_iff]
     simp only [AddMonoidHom.coe_comp, Function.comp_apply, AddSubgroup.coe_subtype,
-      AddEquiv.coe_toAddMonoidHom, he₁, he₂, Units.smul_def, ← Int.cast_smul_eq_zsmul ℝ]
-    rfl
+      AddEquiv.coe_toAddMonoidHom, he₁, he₂, Units.smul_def, ← Int.cast_smul_eq_zsmul ℝ, hε₁, hε₂,
+      hψ]
   have hne : signTwisted ℝ Λ.subtype χ ⊓ contDiffCauchyRiemannKernel ν μ ≠ ⊥ ↔
       ∃ v ∈ contDiffCauchyRiemannKernel ν μ, v ≠ 0 ∧ (∀ z, v (z + ℓ) = ε₁ • v z) ∧
         ∀ z, v (z + d * I) = ε₂ • v z := by
@@ -279,12 +252,14 @@ theorem signTwisted_inf_contDiffCauchyRiemannKernel_ne_bot_iff_orbitTorusTwistSi
     refine ⟨fun ⟨v, hv, hv0⟩ ↦ ?_, fun ⟨v, hv, hv0, h⟩ ↦ ⟨v, ⟨(htw v).2 h, hv⟩, hv0⟩⟩
     exact ⟨v, hv.2, hv0, (htw v).1 hv.1⟩
   rw [hne, exists_ne_zero_mem_contDiffCauchyRiemannKernel_iff hℓ hd hS hS1 hper hνμ (hsq _)
-    (hsq _), orbitTorusTwistSign_def]
+    (hsq _), orbitTorusTwistSign_def, ← LinearMap.det_toMatrix basisOneI]
+  simp only [ContinuousLinearMap.toLinearMap_sub, ContinuousLinearMap.toLinearMap_smul,
+    ContinuousLinearMap.toLinearMap_one, map_sub, map_smul, LinearMap.toMatrix_one]
   have h01 : ∀ x : ZMod 2, x = 0 ∨ x = 1 := by decide
   rcases h01 (ψ (1, 0)) with h₁ | h₁ <;> rcases h01 (ψ (0, 1)) with h₂ | h₂ <;>
-    simp only [h₁, h₂, uzpow_zero, uzpow_one, Units.val_one, Units.val_neg,
-      Int.cast_one, Int.cast_neg, det_one_smul_sub, det_neg_one_smul_sub, ite_true,
-      one_ne_zero, ite_false, sign_eq_zero_iff, true_and] <;> norm_num
+    simp only [h₁, h₂, uzpow_zero, uzpow_one, Units.val_one, Units.val_neg, Int.cast_one,
+      Int.cast_neg, neg_one_smul, one_smul, ← neg_add', Matrix.det_neg, ite_true, one_ne_zero,
+      ite_false, sign_eq_zero_iff, true_and] <;> norm_num
 
 end Characters
 

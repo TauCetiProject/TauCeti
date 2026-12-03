@@ -74,6 +74,11 @@ private theorem integral_eq_setIntegral_tsupport (g : ℝ → V) :
   (setIntegral_eq_integral_of_forall_compl_eq_zero fun σ hσ ↦ by
     rw [image_eq_zero_of_notMem_tsupport hσ, zero_smul]).symm
 
+/-- An average, as an integral over the support of the weight. -/
+private theorem fstAverage_eq_setIntegral_tsupport :
+    fstAverage ρ u = fun z ↦ ∫ σ in tsupport ρ, ρ σ • u (z + (-σ, 0)) :=
+  funext fun _ ↦ integral_eq_setIntegral_tsupport _
+
 /-- The integrand of an average, as a function of the point and the variable of integration. -/
 private theorem contDiff_uncurry_smul_comp {n : ℕ∞} (hρ : ContDiff ℝ n ρ)
     (hu : ContDiff ℝ n u) :
@@ -91,9 +96,7 @@ private theorem fderiv_smul_comp_add (hu : Differentiable ℝ u) (r : ℝ) (c x 
 /-- An average of a `C¹` map against a `C¹` compactly supported weight is `C¹`. -/
 private theorem contDiff_fstAverage (hρ : ContDiff ℝ 1 ρ) (hρs : HasCompactSupport ρ)
     (hu : ContDiff ℝ 1 u) : ContDiff ℝ 1 (fstAverage ρ u) := by
-  have h : fstAverage ρ u = fun z ↦ ∫ σ in tsupport ρ, ρ σ • u (z + (-σ, 0)) :=
-    funext fun z ↦ integral_eq_setIntegral_tsupport _
-  rw [h]
+  rw [fstAverage_eq_setIntegral_tsupport]
   exact ContDiff.parametric_integral hρs.isCompact subset_rfl hρs.isCompact.measure_ne_top
     (contDiff_uncurry_smul_comp (n := 1) hρ hu)
 
@@ -102,19 +105,16 @@ direction `w` is the average of the derivatives of the map in the direction `w`.
 private theorem fderiv_fstAverage_apply (hρ : ContDiff ℝ 1 ρ) (hρs : HasCompactSupport ρ)
     (hu : ContDiff ℝ 1 u) (z w : ℝ × ℝ) :
     fderiv ℝ (fstAverage ρ u) z w = ∫ σ, ρ σ • fderiv ℝ u (z + (-σ, 0)) w := by
-  have h : fstAverage ρ u = fun z ↦ ∫ σ in tsupport ρ, ρ σ • u (z + (-σ, 0)) :=
-    funext fun z ↦ integral_eq_setIntegral_tsupport _
   have hd := hasFDerivAt_integral_of_contDiffOn (μ := volume) (u := univ) Filter.univ_mem
     hρs.isCompact hρs.isCompact.measure_ne_top subset_rfl
     (contDiff_uncurry_smul_comp (n := 1) hρ hu).contDiffOn (x₀ := z)
-  rw [h, hd.fderiv, ContinuousLinearMap.integral_apply, integral_eq_setIntegral_tsupport]
+  rw [fstAverage_eq_setIntegral_tsupport, hd.fderiv, ContinuousLinearMap.integral_apply,
+    integral_eq_setIntegral_tsupport]
   · refine setIntegral_congr_fun (isClosed_tsupport ρ).measurableSet fun σ _ ↦ ?_
-    rw [fderiv_smul_comp_add (hu.differentiable one_ne_zero)]
-    rfl
+    rw [fderiv_smul_comp_add (hu.differentiable one_ne_zero), smul_apply]
   · refine ContinuousOn.integrableOn_compact hρs.isCompact (Continuous.continuousOn ?_)
     simp_rw [fderiv_smul_comp_add (hu.differentiable one_ne_zero)]
-    exact hρ.continuous.smul ((hu.continuous_fderiv one_ne_zero).comp
-      (continuous_const.add (continuous_neg.prodMk continuous_const)))
+    exact hρ.continuous.smul ((hu.continuous_fderiv one_ne_zero).comp (by fun_prop))
 
 /-- **The `s`-derivative of an average.** After an integration by parts in `σ`, the derivative
 of an average of a `C¹` map in the direction `(1, 0)` is the average against the derivative of the
@@ -135,11 +135,9 @@ private theorem fderiv_fstAverage_apply_one_zero (hρ : ContDiff ℝ 2 ρ) (hρs
       simpa using ((hasDerivAt_id σ).smul_const ((-1 : ℝ), (0 : ℝ))).const_add z
     have := ((hu.differentiable one_ne_zero) _).hasFDerivAt.comp_hasDerivAt σ hl
     rwa [show ((-1 : ℝ), (0 : ℝ)) = -(1, 0) by simp, map_neg] at this
-  have hgc : Continuous g :=
-    hu.continuous.comp (continuous_const.add (continuous_neg.prodMk continuous_const))
+  have hgc : Continuous g := hu.continuous.comp (by fun_prop)
   have hg'c : Continuous fun σ ↦ -fderiv ℝ u (z + (-σ, 0)) (1, 0) :=
-    (((hu.continuous_fderiv one_ne_zero).clm_apply continuous_const).comp
-      (continuous_const.add (continuous_neg.prodMk continuous_const))).neg
+    (((hu.continuous_fderiv one_ne_zero).clm_apply continuous_const).comp (by fun_prop)).neg
   have hρ'c : Continuous (deriv ρ) := hρ.continuous_deriv (by norm_num)
   have hibp := integral_bilinear_hasDerivAt_right_eq_neg_left_of_integrable
     (L := ContinuousLinearMap.lsmul ℝ ℝ) (u := ρ) (v := g) (u' := deriv ρ)
@@ -156,8 +154,7 @@ private theorem orbitTorusOperator_fstAverage [CompleteSpace V] (hρ : ContDiff 
     (hρs : HasCompactSupport ρ)
     (hu : ContDiff ℝ 1 u) (hD : ∀ z, orbitTorusOperator J₀ S u z = 0)
     (z : ℝ × ℝ) : orbitTorusOperator J₀ S (fstAverage ρ u) z = 0 := by
-  have hl : Continuous fun σ : ℝ ↦ z + (-σ, 0) :=
-    continuous_const.add (continuous_neg.prodMk continuous_const)
+  have hl : Continuous fun σ : ℝ ↦ z + (-σ, 0) := by fun_prop
   have hderiv (w : ℝ × ℝ) : Continuous fun σ ↦ fderiv ℝ u (z + (-σ, 0)) w :=
     ((hu.continuous_fderiv one_ne_zero).clm_apply continuous_const).comp hl
   have hi₁ := integrable_smul_comp hρ.continuous hρs (hderiv stdComplexLineReal)
@@ -200,8 +197,7 @@ compactly supported weight vanishes, the map vanishes. -/
 private theorem eq_zero_of_forall_fstAverage_eq_zero [CompleteSpace V] (hu : Continuous u)
     (h : ∀ ρ : ℝ → ℝ, ContDiff ℝ ∞ ρ → HasCompactSupport ρ → fstAverage ρ u = 0) : u = 0 := by
   funext z
-  have hl : Continuous fun σ : ℝ ↦ u (z + (-σ, 0)) :=
-    hu.comp (continuous_const.add (continuous_neg.prodMk continuous_const))
+  have hl : Continuous fun σ : ℝ ↦ u (z + (-σ, 0)) := hu.comp (by fun_prop)
   have hae : ∀ᵐ σ, u (z + (-σ, 0)) = 0 :=
     ae_eq_zero_of_integral_contDiff_smul_eq_zero hl.locallyIntegrable
       fun ρ hρ hρs ↦ congr_fun (h ρ hρ hρs) z
