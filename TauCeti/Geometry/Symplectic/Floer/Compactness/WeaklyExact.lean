@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Symplectic.Floer.Compactness.Infinity
 public import TauCeti.Geometry.Symplectic.Floer.ExactBubble
 import Mathlib.Geometry.Manifold.WhitneyEmbedding
 import TauCeti.Geometry.Manifold.ContMDiff.Defs
+import TauCeti.Geometry.Symplectic.Floer.Manifold.CauchyRiemann
 import TauCeti.Geometry.Symplectic.Floer.Tameness
 import TauCeti.Geometry.Symplectic.Manifold.JHolomorphic.Regularity
 
@@ -61,20 +62,8 @@ namespace TauCeti.SmoothTwoForm
 
 variable {E G M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace G]
   {I : ModelWithCorners ℝ E G} [TopologicalSpace M] [ChartedSpace G M] [IsManifold I (⊤ : ℕ∞) M]
+  [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] [T2Space M]
   {ω : SmoothTwoForm I M} {J₀ : SmoothAlmostComplexStructure I M} {u : ℝ × ℝ → M}
-
-/-- With zero perturbation, the perturbed derivative is complex linear exactly when `u` solves the
-Cauchy–Riemann equation `∂ₜu = J ∂ₛu` at `z`. -/
-theorem isComplexLinearMap_perturbedMFDeriv_zero_iff (ω : SmoothTwoForm I M) (u : ℝ × ℝ → M)
-    (z : ℝ × ℝ) (J : AlmostComplexStructure (TangentSpace I (u z))) :
-    IsComplexLinearMap (AlmostComplexStructure.product ℝ) J
-        (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun _ _ ↦ 0) u z).toLinearMap ↔
-      mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag =
-        J (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal) := by
-  rw [isComplexLinearMap_stdComplexLine_iff]
-  simp [hamiltonianVectorField_const]
-
-variable [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] [T2Space M]
 
 /-- A finite-energy `J₀`-holomorphic plane `u` in a closed manifold is a sphere: read in the chart
 `1 / z` at infinity and filled at `0` with its limit `q` at infinity, it is smooth on the whole

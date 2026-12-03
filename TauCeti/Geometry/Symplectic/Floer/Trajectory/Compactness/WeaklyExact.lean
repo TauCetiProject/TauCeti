@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.Compactness.WeaklyExact
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.Bubble
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.Regularity
+import TauCeti.Geometry.Symplectic.Floer.Manifold.CauchyRiemann
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Translation
 import TauCeti.Geometry.Symplectic.Manifold.Energy
 import TauCeti.MeasureTheory.Integral.Bochner.PeriodicStrip
@@ -89,22 +90,16 @@ private theorem setLIntegral_ball_floerEnergyDensity_le (hω : ω.IsNondegenerat
   have hball : ball z₀ 1 ⊆ univ ×ˢ Ico (z₀.2 - 1) (z₀.2 + 1) := by
     rw [← ball_prod_same, Real.ball_eq_Ioo, Real.ball_eq_Ioo]
     exact Set.prod_mono (subset_univ _) Ioo_subset_Ico_self
-  have hint₂ : IntegrableOn f (univ ×ˢ Ico (z₀.2 - 1) (z₀.2 + 1)) :=
-    integrableOn_prod_Ico_sub_add_of_periodic hfper hband
-  rw [← ofReal_integral_eq_lintegral_ofReal (hint₂.mono_set hball)
-    (Eventually.of_forall hf0)]
+  have hint₂ : IntegrableOn f (ball z₀ 1) :=
+    (integrableOn_prod_Ico_sub_add_of_periodic hfper hband).mono_set hball
+  rw [← ofReal_integral_eq_lintegral_ofReal hint₂ (Eventually.of_forall hf0)]
   refine ENNReal.ofReal_le_ofReal ?_
-  have htwo :=
-    setIntegral_prod_Ico_sub_add_of_periodic (μ := volume) MeasurableSet.univ hfper hband
-  have hone := setIntegral_prod_Ico_eq_of_periodic (μ := volume) one_pos MeasurableSet.univ hfper
-    z₀.2
-  rw [← Measure.volume_eq_prod] at htwo hone
-  calc ∫ y in ball z₀ 1, f y
-      ≤ ∫ y in univ ×ˢ Ico (z₀.2 - 1) (z₀.2 + 1), f y :=
-        setIntegral_mono_set hint₂ (Eventually.of_forall hf0)
-          (Eventually.of_forall fun _ h ↦ hball h)
-    _ = 2 * ∫ y in univ ×ˢ Ico 0 1, f y := by rw [htwo, hone, two_nsmul, two_mul]
-    _ ≤ 2 * E₀ := by linarith
+  -- The disc carries at most twice the energy of one period band, which is that of the strip.
+  have h2 := setIntegral_ball_le_two_mul_of_periodic (μ := volume) hf0 hfper hband z₀.1 0
+  rw [Int.cast_zero, zero_mul, add_zero, Prod.mk.eta,
+    setIntegral_prod_Ico_eq_of_periodic one_pos MeasurableSet.univ hfper z₀.2,
+    ← Measure.volume_eq_prod] at h2
+  linarith
 
 /-- **No energy concentration along Floer cylinders in a closed weakly exact manifold.** Let `ω` be
 a nondegenerate two-form on a closed manifold `M` that is weakly exact, let `H` be a `C²`
