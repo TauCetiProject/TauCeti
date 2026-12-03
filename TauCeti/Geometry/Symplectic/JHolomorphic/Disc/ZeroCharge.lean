@@ -17,9 +17,10 @@ import TauCeti.LinearAlgebra.Complex.Determinant
 Let `F` be a complex normed space, `J : F → (F →L[ℝ] F)` a field of real endomorphisms with
 `J(0) v = i v`, such as an almost complex structure in coordinates centred at a point where it is
 standard, and let `f : F → ℂ` be continuous, vanishing at `0`, with a real derivative `L` at `0`
-which is onto. Near `0` the zero set `Z = f⁻¹(0)` is then a surface with tangent plane `ker L`.
-This file compares the zero charges `ContinuousMap.zeroCharge f σ` of the `J`-holomorphic discs
-`σ` through `0` with the position of `ker L` relative to `J(0) = i`.
+which is onto. The kernel `ker L` has real codimension `2`, and when `f` is `C¹` near `0`, the
+zero set `Z = f⁻¹(0)` is near `0` a submanifold of real codimension `2` with tangent space
+`ker L` at `0`. This file compares the zero charges `ContinuousMap.zeroCharge f σ` of the
+`J`-holomorphic discs `σ` through `0` with the position of `ker L` relative to `J(0) = i`.
 
 **The zero charge of a disc through a regular zero.** A disc `u` with `u(0) = 0` solving
 `∂ₛu + J(u) ∂ₜu = 0` has a complex-linear first jet, `du(0) w = w • ξ` with `ξ = ∂ₛu(0)`
@@ -30,7 +31,7 @@ the discs `z ↦ u (r z)` of small radius `r` meet `Z` only at their centre, wit
 sign of the area (`TauCeti.preimage_eq_singleton_and_zeroCharge_eq_sign`): `+1` if the disc
 crosses `Z` positively, `-1` if negatively.
 
-**Negative charges detect non-complex tangent planes.** If `ker L` is not a complex line, the
+**Negative charges detect non-complex tangent planes.** If `ker L` is not a complex subspace, the
 oriented area is negative in some direction `ξ`
 (`TauCeti.exists_im_conj_mul_apply_I_smul_neg`), and for a structure `J` of class `C²` near `0`
 a `J`-holomorphic disc with first jet `ξ` exists
@@ -38,23 +39,24 @@ a `J`-holomorphic disc with first jet `ξ` exists
 charge `-1` (`TauCeti.exists_zeroCharge_eq_neg_one`). Contrapositively, if every
 `J`-holomorphic disc through `0` meeting `Z` in a compact set has nonnegative zero charge, as the
 integers of a positive cohomology assignment (`TauCeti.PositiveCohomologyAssignment`) do, then
-`ker L` is stable under `i`: the tangent plane of `Z` at `0` is a complex line
+`ker L` is stable under `i`: it is a complex hyperplane
 (`TauCeti.apply_I_smul_eq_zero_of_forall_zeroCharge_nonneg`). This is the first-order part of
-the regularity of the support of a positive cohomology assignment where it is a smooth surface,
-in Taubes's reconstruction of pseudoholomorphic curves from such assignments.
+the regularity of the support of a positive cohomology assignment where it is cut out by a `C¹`
+submersion to `ℂ`, in Taubes's reconstruction of pseudoholomorphic curves from such assignments.
 
-The orientation matters: for the conjugate `conj ∘ f` of a function with complex tangent plane,
-every transverse `J`-disc has zero charge `-1`, although the zero set is the same.
+The orientation matters: replacing `f` by its conjugate `conj ∘ f` keeps the zero set but flips
+the sign of every transverse zero charge. For instance, if `L` is complex linear, every transverse
+`J`-disc has zero charge `+1` for `f` and `-1` for `conj ∘ f`.
 
 ## Main results
 
 * `TauCeti.preimage_eq_singleton_and_zeroCharge_eq_sign`: a small disc through a regular zero
   with complex-linear first jet `ξ` meets `Z` only at its centre, with zero charge
   `sign Im (conj (L ξ) L (I • ξ))`.
-* `TauCeti.exists_zeroCharge_eq_neg_one`: if `ker L` is not a complex line, some `J`-holomorphic
+* `TauCeti.exists_zeroCharge_eq_neg_one`: if `ker L` is not a complex subspace, some `J`-holomorphic
   disc through `0` has zero charge `-1`.
 * `TauCeti.apply_I_smul_eq_zero_of_forall_zeroCharge_nonneg`: if all `J`-holomorphic discs
-  through `0` have nonnegative zero charges, `ker L` is a complex line.
+  through `0` have nonnegative zero charges, `ker L` is a complex subspace.
 
 ## References
 
@@ -85,9 +87,7 @@ theorem fderiv_eq_restrictScalars_toSpanSingleton_of_add_apply_eq_zero {u : ℂ 
   -- Multiplying `T 1 + i T i = 0` by `i` gives `T i = i T 1`.
   have hI : T I = I • T 1 := by
     rw [hJ] at hu
-    have := congrArg (I • ·) hu
-    simp only [smul_add, smul_smul, I_mul_I, neg_one_smul, smul_zero] at this
-    exact (eq_of_sub_eq_zero (by rw [sub_eq_neg_add, add_comm]; exact this)).symm
+    linear_combination (norm := match_scalars <;> simp) (-I) • hu
   refine ContinuousLinearMap.coe_injective (Complex.basisOneI.ext fun i ↦ ?_)
   fin_cases i <;> simp [Complex.coe_basisOneI, hI]
 
@@ -121,10 +121,9 @@ theorem preimage_eq_singleton_and_zeroCharge_eq_sign {f : C(F, ℂ)} {L : F →L
     simp only [mem_preimage, mem_singleton_iff, hσ]
     refine ⟨fun hz ↦ ?_, fun hz ↦ by rw [hz, Complex.UnitDisc.coe_zero, mul_zero, hux, hfx]⟩
     by_contra h0
-    refine hne (y := (r : ℂ) * z) ?_ ?_ hz
-    · rw [dist_zero_right, norm_mul, Complex.norm_real, Real.norm_of_nonneg hr.le]
-      exact (mul_lt_of_lt_one_right hr z.norm_lt_one).trans hrδ
-    · exact mul_ne_zero (ofReal_ne_zero.2 hr.ne') (Complex.UnitDisc.coe_eq_zero.not.2 h0)
+    refine hne (y := (r : ℂ) * z)
+      (Complex.UnitDisc.mul_coe_mem_ball ((Complex.norm_of_nonneg hr.le).trans_lt hrδ) z) ?_ hz
+    exact mul_ne_zero (ofReal_ne_zero.2 hr.ne') (Complex.UnitDisc.coe_eq_zero.not.2 h0)
   refine ⟨hfib, ?_⟩
   have hfib' : (f.comp σ) ⁻¹' {0} = {0} := by
     rw [ContinuousMap.coe_comp, preimage_comp, hfib]
@@ -153,7 +152,7 @@ variable [FiniteDimensional ℂ F] {J : F → F →L[ℝ] F} {f : C(F, ℂ)} {L 
 
 /-- **A pseudoholomorphic disc of zero charge `-1`.** Let `J` be of class `C²` near `0` with
 `J(0) v = i v`, and let `f` vanish at `0` with real derivative `L` there, onto `ℂ`. If the kernel
-of `L`, the tangent plane of `f⁻¹(0)` at `0`, is not a complex line, there is a disc `u` through
+of `L`, the tangent plane of `f⁻¹(0)` at `0`, is not a complex subspace, there is a disc `u` through
 `0` solving `∂ₛu + J(u) ∂ₜu = 0` such that, for some radius `r`, the disc `σ(z) = u (r z)` meets
 `f⁻¹(0)` only at its centre and has zero charge `-1`. -/
 theorem exists_zeroCharge_eq_neg_one (hJ : ContDiffAt ℝ 2 J 0) (hJ0 : ∀ v, J 0 v = I • v)
@@ -178,14 +177,12 @@ theorem exists_zeroCharge_eq_neg_one (hJ : ContDiffAt ℝ 2 J 0) (hJ0 : ∀ v, J
   have hrδ : r < δ := (half_lt_self (lt_min hδ hε)).trans_le (min_le_left _ _)
   have hrε : r < ε := (half_lt_self (lt_min hδ hε)).trans_le (min_le_right _ _)
   -- The disc of radius `r` lies in the domain `ball 0 ε` of `u`.
-  have hmaps : ∀ z : 𝔻, (r : ℂ) * z ∈ ball (0 : ℂ) ε := fun z ↦ by
-    rw [mem_ball_zero_iff, norm_mul, Complex.norm_real, Real.norm_of_nonneg hr.le]
-    exact (mul_lt_of_lt_one_right hr z.norm_lt_one).trans hrε
+  have hmaps : ∀ z : 𝔻, (r : ℂ) * z ∈ ball (0 : ℂ) ε :=
+    Complex.UnitDisc.mul_coe_mem_ball ((Complex.norm_of_nonneg hr.le).trans_lt hrε)
   let σ : C(𝔻, F) := ⟨fun z ↦ u (r * z), huC.continuousOn.comp_continuous (by fun_prop) hmaps⟩
   obtain ⟨hfib, hcharge⟩ := hσ r hr hrδ σ fun _ ↦ rfl
   refine ⟨ε, hε, u, huC, hu0, hCR, r, hr, hrε, σ, fun _ ↦ rfl, hfib, ?_⟩
-  rw [hcharge, sign_neg hξ]
-  rfl
+  rw [hcharge, sign_neg hξ, SignType.coe_neg_one]
 
 /-- **Nonnegative zero charges force a complex tangent plane.** Let `J` be of class `C²` near `0`
 with `J(0) v = i v`, and let `f` vanish at `0` with real derivative `L` there, onto `ℂ`. Suppose
