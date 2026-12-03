@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.Polynomial.GaussianBinomial
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Card
 import TauCeti.Data.Nat.Cast.Basic
+import TauCeti.LinearAlgebra.Dimension.Submodule
 import TauCeti.LinearAlgebra.LinearIndependent.SpanEq
 
 /-!
@@ -29,6 +30,8 @@ tuples spanning a given subspace `W` are exactly the linearly independent `k`-tu
 
 * `TauCeti.card_submodule_finrank_eq_gaussianBinomial`: the number of `k`-dimensional subspaces
   of `V` is `[finrank K V k]_q`.
+* `TauCeti.card_submodule_le_finrank_eq_gaussianBinomial`: the number of subspaces of dimension
+  `dim U + k` containing a subspace `U` is `[dim V - dim U, k]_q`.
 
 ## References
 
@@ -81,5 +84,30 @@ theorem card_submodule_finrank_eq_gaussianBinomial (k : ℕ) :
   apply Nat.cast_injective (R := ℤ)
   rw [Nat.cast_mul, hG, Nat.cast_prod_pow_sub_pow hq.le, Nat.cast_prod_pow_sub_pow hq.le]
   exact key.symm
+
+/-- **The number of subspaces of a given dimension containing a fixed subspace.** The subspaces of
+`V` containing `U` of dimension `dim U + k` correspond to the `k`-dimensional subspaces of `V ⧸ U`
+(`Submodule.comapMkQRelIso`), so there are `[dim V - dim U, k]_q` of them. -/
+theorem card_submodule_le_finrank_eq_gaussianBinomial (U : Submodule K V) (k : ℕ) :
+    Nat.card {W : Submodule K V // U ≤ W ∧ finrank K W = finrank K U + k} =
+      gaussianBinomial (Fintype.card K) (finrank K V - finrank K U) k := by
+  -- `dim (W'.comap U.mkQ) = dim W' + dim U` for every subspace `W'` of `V ⧸ U`
+  have hcomap (W' : Submodule K (V ⧸ U)) :
+      finrank K (W'.comap U.mkQ) = finrank K W' + finrank K U := by
+    rw [LinearMap.finrank_comap_of_surjective U.mkQ_surjective, ker_mkQ]
+  let e : {W' : Submodule K (V ⧸ U) // finrank K W' = k} ≃
+      {W : Submodule K V // U ≤ W ∧ finrank K W = finrank K U + k} :=
+    { toFun W' := ⟨W'.val.comap U.mkQ, U.le_comap_mkQ W'.val, by rw [hcomap, W'.property, add_comm]⟩
+      invFun W := ⟨W.val.map U.mkQ, by
+        have h := hcomap (W.val.map U.mkQ)
+        rw [comap_map_mkQ, sup_eq_right.mpr W.property.left, W.property.right] at h
+        omega⟩
+      left_inv W' := Subtype.ext (map_comap_eq_of_surjective U.mkQ_surjective W'.val)
+      right_inv W := Subtype.ext (by
+        simp only
+        rw [comap_map_mkQ, sup_eq_right.mpr W.property.left]) }
+  have : Finite (V ⧸ U) := Finite.of_surjective _ U.mkQ_surjective
+  rw [← Nat.card_congr e, card_submodule_finrank_eq_gaussianBinomial,
+    ← finrank_quotient_add_finrank U, Nat.add_sub_cancel]
 
 end TauCeti
