@@ -36,6 +36,10 @@ The James map (`TauCeti.JamesReducedProduct.jamesMap`) is the continuous monoid 
 product among topological monoids. It sends a word to the product of the Moore meridians of its
 letters (`TauCeti.JamesReducedProduct.jamesMap_mk`), and the length of the image of a word is the
 sum of the values of `u` at its letters (`TauCeti.JamesReducedProduct.length_jamesMap_mk`).
+Up to homotopy the James map does not depend on `u`
+(`TauCeti.JamesReducedProduct.jamesMap_homotopic`), and it is natural in based maps `g : X → Y`:
+its composite with `J g` is homotopic to its composite with the Moore loop map of `Σg`
+(`TauCeti.JamesReducedProduct.jamesMap_comp_map_homotopic`).
 
 ## References
 
@@ -131,6 +135,19 @@ theorem toPath_mooreMeridian (x : X) : (mooreMeridian u hu x).toPath = meridian 
   · ext s
     simp [MoorePath.rescale_apply, h]
 
+/-- The Moore meridian through `x`, run in time `u x`, is sent by `Σg` to the meridian through
+`g x`, run in the same time. -/
+private theorem map_mooreMeridian {Y : Type*} [TopologicalSpace Y] {y₀ : Y} (g : C(X, Y))
+    (hg : g x₀ = y₀) (x : X) :
+    MooreLoopSpace.map (map g hg) (map_basepoint g hg) (mooreMeridian u hu x) =
+      meridianOfLength (g x) (u x) :=
+  MooreLoopSpace.ext <| by
+    rw [MooreLoopSpace.toMoorePath_map, toMoorePath_mooreMeridian, MoorePath.map_rescale]
+    congr 1
+    -- `Path.extend` is `Set.IccExtend` of the path, so both sides are `[g x, projIcc t]`.
+    exact MoorePath.ext (by simp) fun t ↦ by
+      simp [Path.toMoorePath_apply, Path.extend, Set.IccExtend_apply]
+
 end ReducedSuspension
 
 namespace JamesReducedProduct
@@ -177,15 +194,27 @@ theorem toPath_jamesMap_letter (x : X) :
     (jamesMap u hu (letter x : JamesReducedProduct X x₀)).toPath = meridian x := by
   rw [jamesMap_letter, toPath_mooreMeridian]
 
-/-- **The James map does not depend on the choice of times up to homotopy**: for two continuous
-functions `u` and `u'` vanishing exactly at the basepoint, the James maps they define are
-homotopic. -/
-theorem jamesMap_homotopic (u' : C(X, ℝ≥0)) (hu' : ∀ x, u' x = 0 ↔ x = x₀) :
-    (jamesMap u hu).toContinuousMap.Homotopic (jamesMap u' hu').toContinuousMap := by
+/-- Two continuous monoid homomorphisms `J X → Ωᴹ(ΣY)` sending each letter `x` to the meridian
+through `f x`, run in times `ℓ x` and `ℓ' x` respectively, are homotopic. -/
+private theorem homotopic_of_letter_eq_meridianOfLength {Y : Type*} [TopologicalSpace Y] {y₀ : Y}
+    {f : C(X, Y)} {ℓ ℓ' : C(X, ℝ≥0)} (hℓ : ∀ x, ℓ x = 0 → f x = y₀)
+    (hℓ' : ∀ x, ℓ' x = 0 → f x = y₀)
+    {φ ψ : JamesReducedProduct X x₀ →ₜ* MooreLoopSpace (ReducedSuspension Y y₀) basepoint}
+    (hφ : ∀ x, φ (letter x) = meridianOfLength (f x) (ℓ x))
+    (hψ : ∀ x, ψ (letter x) = meridianOfLength (f x) (ℓ' x)) :
+    φ.toContinuousMap.Homotopic ψ.toContinuousMap := by
+  -- The letter of the basepoint is the unit, so its meridians are run in time zero.
+  have hlength : ∀ {ℓ : C(X, ℝ≥0)} {φ : JamesReducedProduct X x₀ →ₜ* MooreLoopSpace
+      (ReducedSuspension Y y₀) basepoint}, (∀ x, φ (letter x) = meridianOfLength (f x) (ℓ x)) →
+      ℓ x₀ = 0 := fun {ℓ φ} hφ ↦ by
+    have h := congrArg MooreLoopSpace.length
+      ((hφ x₀).symm.trans (by rw [letter_basepoint, map_one]))
+    rw [← MooreLoopSpace.length_toMoorePath, MooreLoopSpace.length_one] at h
+    simpa [meridianOfLength] using h
   -- The times of the meridians at the stage `t` of the homotopy.
-  let v : X × I → ℝ≥0 := fun p ↦ unitInterval.toNNReal (σ p.2) * u p.1 +
-    unitInterval.toNNReal p.2 * u' p.1
-  have hv0 : ∀ p, v p = 0 → p.1 = x₀ := fun p hp ↦ by
+  let v : X × I → ℝ≥0 := fun p ↦ unitInterval.toNNReal (σ p.2) * ℓ p.1 +
+    unitInterval.toNNReal p.2 * ℓ' p.1
+  have hv0 : ∀ p, v p = 0 → f p.1 = y₀ := fun p hp ↦ by
     obtain ⟨h, h'⟩ := add_eq_zero.1 hp
     rcases mul_eq_zero.1 h with h | h
     · rcases mul_eq_zero.1 h' with h' | h'
@@ -193,29 +222,50 @@ theorem jamesMap_homotopic (u' : C(X, ℝ≥0)) (hu' : ∀ x, u' x = 0 ↔ x = x
         have h₂ := congrArg NNReal.toReal h'
         simp only [unitInterval.coe_toNNReal, unitInterval.coe_symm_eq, NNReal.coe_zero] at h₁ h₂
         linarith
-      · exact (hu' _).1 h'
-    · exact (hu _).1 h
+      · exact hℓ' _ h'
+    · exact hℓ _ h
   -- The meridians at all stages, as a map into the topological monoid of paths of Moore loops.
-  let G : C(X, C(I, MooreLoopSpace (ReducedSuspension X x₀) basepoint)) :=
-    ContinuousMap.curry ⟨fun p ↦ meridianOfLength p.1 (v p),
-      continuous_meridianOfLength continuous_fst (by fun_prop) hv0⟩
+  let G : C(X, C(I, MooreLoopSpace (ReducedSuspension Y y₀) basepoint)) :=
+    ContinuousMap.curry ⟨fun p ↦ meridianOfLength (f p.1) (v p),
+      continuous_meridianOfLength (f.continuous.comp continuous_fst) (by fun_prop) hv0⟩
   have hG : G x₀ = 1 := ContinuousMap.ext fun t ↦ by
-    simp [G, v, (hu x₀).2 rfl, (hu' x₀).2 rfl, meridianOfLength_zero]
+    simp [G, v, hlength hφ, hlength hψ, meridianOfLength_zero]
   -- At the stage `t`, the homotopy is the monoid homomorphism extending the meridians at `t`.
-  have hH : ∀ (t : I) (f : JamesReducedProduct X x₀ →* MooreLoopSpace (ReducedSuspension X x₀)
-      basepoint), (∀ x, f (letter x) = meridianOfLength x (v (x, t))) →
-      ∀ w, lift G hG w t = f w := fun t f hf w ↦ by
+  have hH : ∀ (t : I) (χ : JamesReducedProduct X x₀ →* MooreLoopSpace (ReducedSuspension Y y₀)
+      basepoint), (∀ x, χ (letter x) = meridianOfLength (f x) (v (x, t))) →
+      ∀ w, lift G hG w t = χ w := fun t χ hχ w ↦ by
     have h : ((Pi.evalMonoidHom _ t).comp ContinuousMap.coeFnMonoidHom).comp
-        (lift G hG).toMonoidHom = f :=
-      monoidHom_ext fun x _ ↦ by simp [G, hf x]
+        (lift G hG).toMonoidHom = χ :=
+      monoidHom_ext fun x _ ↦ by simp [G, hχ x]
     exact DFunLike.congr_fun h w
   refine ⟨{ toFun := fun p ↦ lift G hG p.2 p.1
             continuous_toFun := ContinuousEval.continuous_eval.comp
               (((lift G hG).continuous.comp continuous_snd).prodMk continuous_fst)
-            map_zero_left := fun w ↦ hH 0 (jamesMap u hu).toMonoidHom (fun x ↦ by
-              simp [v, mooreMeridian_eq_meridianOfLength]) w
-            map_one_left := fun w ↦ hH 1 (jamesMap u' hu').toMonoidHom (fun x ↦ by
-              simp [v, mooreMeridian_eq_meridianOfLength]) w }⟩
+            map_zero_left := fun w ↦ hH 0 φ.toMonoidHom (fun x ↦ by simp [v, hφ x]) w
+            map_one_left := fun w ↦ hH 1 ψ.toMonoidHom (fun x ↦ by simp [v, hψ x]) w }⟩
+
+/-- **The James map does not depend on the choice of times up to homotopy**: for two continuous
+functions `u` and `u'` vanishing exactly at the basepoint, the James maps they define are
+homotopic. -/
+theorem jamesMap_homotopic (u' : C(X, ℝ≥0)) (hu' : ∀ x, u' x = 0 ↔ x = x₀) :
+    (jamesMap u hu).toContinuousMap.Homotopic (jamesMap u' hu').toContinuousMap :=
+  homotopic_of_letter_eq_meridianOfLength (f := .id X) (fun x ↦ (hu x).1) (fun x ↦ (hu' x).1)
+    (fun x ↦ by simp [mooreMeridian_eq_meridianOfLength])
+    (fun x ↦ by simp [mooreMeridian_eq_meridianOfLength])
+
+/-- **The James map is natural up to homotopy**: for a based continuous map `g : X → Y`, the two
+composites `J X → J Y → Ωᴹ(ΣY)` and `J X → Ωᴹ(ΣX) → Ωᴹ(ΣY)` of the James maps with `J g` and with
+the Moore loop map of `Σg` are homotopic, whatever the times `u` on `X` and `u'` on `Y` chosen for
+the two James maps. -/
+theorem jamesMap_comp_map_homotopic {Y : Type u} [TopologicalSpace Y] {y₀ : Y} (g : C(X, Y))
+    (hg : g x₀ = y₀) (u' : C(Y, ℝ≥0)) (hu' : ∀ y, u' y = 0 ↔ y = y₀) :
+    ((jamesMap u' hu').comp (map g hg)).toContinuousMap.Homotopic
+      ((MooreLoopSpace.map (ReducedSuspension.map g hg) (map_basepoint g hg)).comp
+        (jamesMap u hu)).toContinuousMap :=
+  homotopic_of_letter_eq_meridianOfLength (f := g) (ℓ := u'.comp g)
+    (fun x ↦ (hu' (g x)).1) (fun x hx ↦ by rw [(hu x).1 hx, hg])
+    (fun x ↦ by simp [mooreMeridian_eq_meridianOfLength])
+    (fun x ↦ by simp [map_mooreMeridian])
 
 end JamesReducedProduct
 
