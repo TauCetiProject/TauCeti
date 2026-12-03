@@ -34,10 +34,7 @@ theorem sum_smallNonsplitPrimes_eq_sum_filter_primesLE {M : Type*} [AddCommMonoi
     (d : ℕ) [Fact d.Prime] {X A : ℕ} (hXA : X ≤ A + 1) (f : ℕ → M) :
     (∑ p ∈ smallNonsplitPrimes d X, f p.val) =
       ∑ p ∈ (Nat.primesLE A).filter (fun p : ℕ ↦ p < X ∧ legendreSym d p ≠ 1), f p := by
-  -- `Nat.Primes` is the subtype of naturals satisfying `Nat.Prime`.
-  change (∑ p ∈ ((Nat.primesBelow X).filter (fun p : ℕ ↦ legendreSym d p ≠ 1)).subtype Nat.Prime,
-    f p.val) = _
-  rw [Finset.sum_subtype_eq_sum_filter]
+  rw [smallNonsplitPrimes, Finset.sum_subtype_eq_sum_filter]
   congr 1
   ext p
   simp only [Finset.mem_filter, Nat.mem_primesBelow, Nat.mem_primesLE]

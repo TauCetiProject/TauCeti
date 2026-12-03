@@ -72,17 +72,13 @@ theorem AdmissibleData.primeRemainder_le_of_main_inequality {P : Parameters}
     primeRemainder P.d P.q₀ x ≤
       (P.q₀.totient : ℝ) * log D.b ^ 6 / (2 : ℝ) ^ D.e +
         |primeRemainder P.d P.q₀ D.x₁| + log D.b * |primeRemainder P.d 1 D.x₁| := by
-  have hsize :
-      (D.aPlaces.card : ℝ) ≤
-        D.bPlaces.card * log D.b := by
-    rw [D.aPlaces_def, ← Fintype.card_subtype, P.card_unitsMap_q₁_fiber]
+  have hsize : (D.aPlaces.card : ℝ) ≤ D.bPlaces.card * log D.b := by
+    rw [D.card_aPlaces]
     exact D.towerDeg_le
-  rw [D.aPlaces_def] at hsize
-  have hrem := D.totalRemainder_eq_primeRemainder
-  rw [D.aPlaces_def] at hrem
   exact P.primeRemainder_le_of_totalRemainder_bound
     (mul_pos (Nat.cast_pos.mpr D.x_pos) (Nat.cast_pos.mpr D.b_pos))
-    (by positivity) hsize hrem hmain
+    (by positivity) (by simpa only [D.aPlaces_def] using hsize)
+    (by simpa only [D.aPlaces_def] using D.totalRemainder_eq_primeRemainder) hmain
 
 /-- If the main inequality holds on admissible data at all sufficiently large integer cutoffs,
 the signed prime remainder has the upper bound `(64 * φ(q₀) + 3) * x ^ (-1/2 + 6ε)` for
