@@ -103,9 +103,17 @@ theorem HasPartitions.comp_of_reflects {D : Type u₂} [Category.{v₂} D] {Φ :
     (U : D ⥤ AddCommGrpCat.{w'}) [PreservesLimitsOfShape (Discrete WalkingPair) U] :
     HasPartitions ι (Φ ⋙ U) where
   exists_quotient := hΦ.exists_quotient
-  bijective_prod π₁ π₂ hπ :=
-    (U ⋙ forget AddCommGrpCat.{w'}).bijective_pi_prod_map_of_bijective
-      (F := G ⋙ forget AddCommGrpCat.{w}) (hΦ.bijective_prod π₁ π₂ hπ)
+  bijective_prod π₁ π₂ hπ := by
+    have hG : Function.Bijective fun x : (G ⋙ forget AddCommGrpCat.{w}).obj (Φ.obj _) ↦
+        ((G ⋙ forget AddCommGrpCat.{w}).map (Φ.map π₁) x,
+          (G ⋙ forget AddCommGrpCat.{w}).map (Φ.map π₂) x) := by
+      simpa only [Functor.comp_obj, forget_obj, Functor.comp_map,
+        ConcreteCategory.forget_map_eq_ofHom, TypeCat.ofHom_apply] using
+        hΦ.bijective_prod π₁ π₂ hπ
+    simpa only [Functor.comp_obj, forget_obj, Functor.comp_map,
+      ConcreteCategory.forget_map_eq_ofHom, TypeCat.ofHom_apply] using
+      (U ⋙ forget AddCommGrpCat.{w'}).bijective_pi_prod_map_of_bijective
+        (F := G ⋙ forget AddCommGrpCat.{w}) hG
 
 /-- Post-composing a coefficient functor with partitions by a binary-product-preserving functor
 `AddCommGrpCat ⥤ AddCommGrpCat` yields a coefficient functor with partitions. -/
