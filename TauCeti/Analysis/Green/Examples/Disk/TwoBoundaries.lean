@@ -32,10 +32,6 @@ local notation "E₁" => EuclideanSpace ℝ (Fin 1)
 
 local instance : IsManifold (𝓡 1) ω B := isManifold_boundary (n := 1) D
 
-local instance : CompactSpace B :=
-  isCompact_iff_compactSpace.mp
-    ((𝓡∂ (1 + 1)).isClosed_boundary (M := D) (by simp : (ω : ℕ∞ω) ≠ 0)).isCompact
-
 private def foldBoundary : B ⊕ B → B := Sum.elim id id
 
 private theorem foldBoundary_mem_chart_source {a : B ⊕ B} {x : B ⊕ B}

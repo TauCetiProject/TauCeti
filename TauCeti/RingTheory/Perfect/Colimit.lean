@@ -48,6 +48,8 @@ perfection of `X`.
 * `TauCeti.ColimitPerfection.perfectRing`: the colimit perfection is a perfect ring.
 * `TauCeti.ColimitPerfection.isPRadical`: the map `of` is `p`-radical.
 * `TauCeti.ColimitPerfection.of_bijective`: a perfect ring is its own colimit perfection.
+* `TauCeti.ColimitPerfection.map_surjective`: colimit perfection preserves surjectivity by
+  `RingHom.IterateColimit.map_surjective`.
 * `TauCeti.ColimitPerfection.isLocalization_away`: the colimit perfection of the localization
   `A[1 / f]` is the localization of the colimit perfection of `A` away from `of f`.
 
@@ -255,6 +257,13 @@ theorem map_of (hB : (p : B) = 0) (g : A →+* B) (x : A) :
 theorem map_comp_of (hB : (p : B) = 0) (g : A →+* B) :
     (map hA hB g).comp (of A p hA) = (of B p hB).comp g :=
   RingHom.ext (map_of hB g)
+
+/-- A surjective ring homomorphism induces a surjection on colimit perfections
+(Bhatt–Scholze 2017, proof of Lemma 3.4 (viii)). -/
+theorem map_surjective (hA : (p : A) = 0) (hB : (p : B) = 0) {g : A →+* B}
+    (hg : Function.Surjective g) : Function.Surjective (map hA hB g) := by
+  rw [map_eq_iterateColimit_map]
+  exact RingHom.IterateColimit.map_surjective _ hg
 
 /-- The map induced by `g` is the extension of `of ∘ g`. -/
 theorem map_eq_lift (hB : (p : B) = 0) (g : A →+* B) :

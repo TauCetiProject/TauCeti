@@ -78,6 +78,8 @@ actions of `π₁(S¹)`, identified with `ℤ` at both basepoints through the wi
   the action of `δ ⋆ λ ⋆ δ⁻¹` to the action of `λ`.
 * `tensorPathChainPointCohomologyEquiv_cohomologyRepresentation_fundamentalGroupMulEquivOfPath`:
   the isomorphism carries the action of `g` to the action of its change of basepoint along `δ`.
+* `TauCeti.tensorPathChainPointCohomologyEquiv_symm_cohomologyRepresentation`: its inverse carries
+  the action of `g` back to the action of its change of basepoint along the reverse of `δ`.
 * `TauCeti.tensorPathChainPointCohomologyEquiv_cohomologyRepresentation_of_commute`: along a loop
   whose class is central the isomorphism intertwines the actions of the fundamental group.
 * `TauCeti.tensorPathChainPointCohomologyEquiv_cohomologyRepresentation_windingNumberIso_symm`: on
@@ -247,6 +249,24 @@ theorem tensorPathChainPointCohomologyEquiv_cohomologyRepresentation_fundamental
         δ l).trans (hl.trans (map_inv _ g).symm)
   have h := tensorPathChainPointCohomologyEquiv_cohomologyRepresentation M δ l x
   rwa [hc, hl, inv_inv, inv_inv] at h
+
+/-- **Changing the basepoint back along a path transports the monodromy back.** The inverse of the
+isomorphism `H(M) ≅ H(M ⊗ C_*(P_{a→b} B))` induced by `m ↦ m ⊗ [δ]` carries the action of each
+class `g` of `π₁(B, b)` to the action of its change of basepoint to `a` along the reverse of `δ`,
+the inverse of `FundamentalGroup.fundamentalGroupMulEquivOfPath` along `δ.toPath`. -/
+theorem tensorPathChainPointCohomologyEquiv_symm_cohomologyRepresentation
+    (g : FundamentalGroup B b)
+    (x : (tensorBimoduleObj M (pathChainBimodule B a b R)).isDGRightModule.Cohomology) :
+    (tensorPathChainPointCohomologyEquiv M δ).symm
+        ((tensorBimoduleObj M (pathChainBimodule B a b R)).isDGRightModule.cohomologyRepresentation
+          g x) =
+      M.isDGRightModule.cohomologyRepresentation
+        ((FundamentalGroup.fundamentalGroupMulEquivOfPath δ.toPath).symm g)
+        ((tensorPathChainPointCohomologyEquiv M δ).symm x) := by
+  obtain ⟨x, rfl⟩ := (tensorPathChainPointCohomologyEquiv M δ).surjective x
+  rw [LinearEquiv.symm_apply_apply, LinearEquiv.symm_apply_eq,
+    tensorPathChainPointCohomologyEquiv_cohomologyRepresentation_fundamentalGroupMulEquivOfPath,
+    MulEquiv.apply_symm_apply]
 
 /-- **Changing the basepoint along a loop whose class is central does not change the monodromy.**
 For a Moore loop `γ` at `a`, read as a Moore path from `a` to itself, and a class `g` of

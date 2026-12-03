@@ -32,6 +32,7 @@ mechanism behind the left-right symmetry of the radical, proved in
   the Jacobson radical of a ring.
 * `TauCeti.Ring.isUnit_add_iff_of_mem_jacobson`: adding an element of the radical does not change
   whether an element is a unit.
+* `TauCeti.Ring.isUnit_one_sub_of_mem_jacobson`: `1 - x` is a unit for `x` in the radical.
 * `TauCeti.Ring.mem_jacobson_of_forall_isNilpotent_mul`: an element all of whose left multiples
   are nilpotent lies in the radical.
 * `TauCeti.Ring.isLocalHom_mk_jacobson`: units lift modulo the Jacobson radical.
@@ -39,8 +40,11 @@ mechanism behind the left-right symmetry of the radical, proved in
   radical is nontrivial.
 * `Ideal.subsingleton_of_le_jacobson`: a commutative ring is trivial if its quotient by some
   ideal in the Jacobson radical is.
+* `Ideal.not_isUnit_quotient_mk_iff_of_mem_jacobson`: an element of the Jacobson radical maps
+  to a nonunit in a quotient exactly when the defining ideal is proper.
 * `Ideal.isUnit_one_sub_mul_of_le_jacobson`: `1 - r * s` is a unit when `r` or `s` lies in an
   ideal contained in the Jacobson radical.
+* `Ring.isRadical_jacobson`: the Jacobson radical of a commutative ring is a radical ideal.
 
 ## References
 
@@ -121,6 +125,11 @@ theorem isUnit_add_iff_of_mem_jacobson {a j : R} (hj : j ∈ Ring.jacobson R) :
   refine ⟨fun h => ?_, key hj⟩
   simpa using key (neg_mem hj) h
 
+/-- `1 - x` is a unit for every `x` in the Jacobson radical. -/
+theorem isUnit_one_sub_of_mem_jacobson {x : R} (hx : x ∈ Ring.jacobson R) : IsUnit (1 - x) := by
+  rw [sub_eq_add_neg]
+  exact (isUnit_add_iff_of_mem_jacobson (neg_mem hx)).2 isUnit_one
+
 variable (R) in
 /-- The quotient of a nontrivial ring by its Jacobson radical is nontrivial, the radical being
 proper by `Ring.jacobson_lt_top`. -/
@@ -151,6 +160,21 @@ end TauCeti
 
 namespace Ideal
 
+/-- An element of the Jacobson radical represents a nonunit modulo a two-sided ideal exactly
+when the ideal is proper. -/
+theorem not_isUnit_quotient_mk_iff_of_mem_jacobson {R : Type*} [Ring R]
+    (I : Ideal R) [I.IsTwoSided] {x : R} (hx : x ∈ Ring.jacobson R) :
+    ¬IsUnit (Quotient.mk I x) ↔ I ≠ ⊤ := by
+  constructor
+  · intro hn hI
+    have : Subsingleton (R ⧸ I) := Quotient.subsingleton_iff.mpr hI
+    exact hn (isUnit_of_subsingleton _)
+  · intro hI hu
+    have : Nontrivial (R ⧸ I) := Quotient.nontrivial_iff.mpr hI
+    have hx' : Quotient.mk I x ∈ Ring.jacobson (R ⧸ I) :=
+      Ring.le_comap_jacobson (Quotient.mk I) hx
+    exact (Ring.jacobson_lt_top _).ne (eq_top_of_isUnit_mem _ hx' hu)
+
 /-- If an ideal `I` lies in the Jacobson radical and `r ∈ I` or `s ∈ I`, then `1 - r * s` is a
 unit: `r * s` lies in the radical, which is two-sided. -/
 theorem isUnit_one_sub_mul_of_le_jacobson {R : Type*} [Ring R] {I : Ideal R}
@@ -169,3 +193,8 @@ theorem subsingleton_of_le_jacobson {R : Type*} [CommRing R] {I : Ideal R}
   exact subsingleton_of_zero_eq_one (mem_bot.mp (h ▸ Submodule.mem_top : (1 : R) ∈ ⊥)).symm
 
 end Ideal
+
+/-- The Jacobson radical of a commutative ring is a radical ideal: an element with a power in every
+maximal ideal lies in every maximal ideal. -/
+theorem Ring.isRadical_jacobson (R : Type*) [CommRing R] : (Ring.jacobson R).IsRadical :=
+  Ideal.jacobson_bot (R := R) ▸ Ideal.isRadical_jacobson ⊥

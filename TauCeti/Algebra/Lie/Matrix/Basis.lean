@@ -48,7 +48,7 @@ noncomputable def lieModuleEquivOfToMatrix (ρ : L →ₗ⁅R⁆ Module.End R M)
   { B.equivFun with
     map_lie' := fun {x s} ↦ by
       simp only [LieRingModule.compLieHom_apply, Matrix.lie_apply, Module.End.lie_apply,
-        AddHom.toFun_eq_coe, LinearMap.coe_toAddHom, LinearEquiv.coe_coe, hg,
+        AddHom.toFun_eq_coe, LinearMap.coe_toAddHom, LinearEquiv.coe_toLinearMap, hg,
         Basis.equivFun_apply, LinearMap.toMatrix_mulVec_repr] }
 
 /-- The Lie module equivalence `lieModuleEquivOfToMatrix` takes coordinates in `B`. -/

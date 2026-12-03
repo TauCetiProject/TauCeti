@@ -13,10 +13,12 @@ import TauCeti.Algebra.Module.ZLattice.Summable
 import TauCeti.Analysis.Convex.Cone.InfDist
 import TauCeti.Analysis.Distribution.TestFunction.DominatedSeries
 import TauCeti.Analysis.Distribution.TestFunction.FourierSeries
+import TauCeti.Analysis.Distribution.TestFunction.Frechet
 import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
 import TauCeti.Analysis.Distribution.TestFunction.Prod
 import TauCeti.Analysis.Fourier.Continuous
 import TauCeti.Analysis.Fourier.Decay
+import TauCeti.Analysis.LocallyConvex.DominatedSeries
 import TauCeti.Analysis.Normed.Lp.ProdLp
 import TauCeti.Analysis.Normed.Module.Cone
 import TauCeti.Analysis.Normed.Module.Seminorm.Basic
@@ -656,7 +658,7 @@ private theorem summable_badCoeff_smul_modulate [DiscreteTopology L] [IsZLattice
       ℂ ⊤ ⟨tsupport χ₁, χ₁.hasCompactSupport.isCompact⟩ k χ₁.toSupportedInTSupport *
         (1 + 2 * π) ^ k) * ((1 + ‖(m : WithLp 2 (E × D))‖) ^ q)⁻¹ / (1 + ‖ζ‖) ^ N
   have hb (k : ℕ) : Summable (b k) := (hq.mul_left _).div_const _
-  refine ContDiffMapSupportedIn.summable_smul_of_le hb fun k m ↦ ?_
+  refine (ContDiffMapSupportedIn.withSeminorms ..).summable_smul_of_le hb fun k m ↦ ?_
   have h := one_add_pow_mul_norm_badCoeff_mul_seminorm_le (A₁ := A₁) χ₁
     (le_max_right (C (q + k)) 0) (fun n hn ↦ (hC (q + k) n hn).trans (le_max_left _ _)) m
   rw [le_div_iff₀ hζ]
@@ -932,8 +934,8 @@ variable {E D : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddComm
 private theorem mapsTo_comap_withLpProdComm {V : Opens (E × D)} {W : Opens (WithLp 2 (E × D))}
     (hW : MapsTo (prodContinuousLinearEquiv 2 ℝ E D) W V) :
     MapsTo (prodContinuousLinearEquiv 2 ℝ D E)
-      (Opens.comap (LinearIsometryEquiv.withLpProdComm 2 ℝ D E :
-        C(WithLp 2 (D × E), WithLp 2 (E × D))) W : Set (WithLp 2 (D × E)))
+      (Opens.comap (ContinuousMap.ofClass (LinearIsometryEquiv.withLpProdComm 2 ℝ D E)) W :
+        Set (WithLp 2 (D × E)))
       (Opens.comap ContinuousMap.prodSwap V : Set (D × E)) := by
   intro p hp
   -- Both memberships are that of the swapped point.
@@ -941,16 +943,16 @@ private theorem mapsTo_comap_withLpProdComm {V : Opens (E × D)} {W : Opens (Wit
 
 private theorem mapsTo_withLpProdComm_comap (W : Opens (WithLp 2 (E × D))) :
     MapsTo (LinearIsometryEquiv.withLpProdComm 2 ℝ E D).toContinuousLinearEquiv W
-      (Opens.comap (LinearIsometryEquiv.withLpProdComm 2 ℝ D E :
-        C(WithLp 2 (D × E), WithLp 2 (E × D))) W : Set (WithLp 2 (D × E))) := by
+      (Opens.comap (ContinuousMap.ofClass (LinearIsometryEquiv.withLpProdComm 2 ℝ D E)) W :
+        Set (WithLp 2 (D × E))) := by
   intro p hp
   -- The swap of `D × E` inverts the swap of `E × D`.
   simpa [← WithLp.ofLp_fst, ← WithLp.ofLp_snd] using hp
 
 private theorem mapsTo_withLpProdComm_symm_comap (W : Opens (WithLp 2 (E × D))) :
     MapsTo (LinearIsometryEquiv.withLpProdComm 2 ℝ E D).toContinuousLinearEquiv.symm
-      (Opens.comap (LinearIsometryEquiv.withLpProdComm 2 ℝ D E :
-        C(WithLp 2 (D × E), WithLp 2 (E × D))) W : Set (WithLp 2 (D × E))) W := by
+      (Opens.comap (ContinuousMap.ofClass (LinearIsometryEquiv.withLpProdComm 2 ℝ D E)) W :
+        Set (WithLp 2 (D × E))) W := by
   intro p hp
   -- The inverse of the swap of `E × D` is the swap of `D × E`.
   simpa using hp

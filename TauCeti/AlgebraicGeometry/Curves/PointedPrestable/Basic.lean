@@ -46,6 +46,10 @@ prestable family.
   marking is a relative effective Cartier divisor.
 * `TauCeti.AlgebraicGeometry.PointedPrestableFamily.isRelativeEffectiveCartier_prod_ker_marking`:
   the divisor `s₁ + ⋯ + sₙ` is a relative effective Cartier divisor.
+* `TauCeti.AlgebraicGeometry.PointedPrestableFamily.isPullback_pullback_scalarMap` and
+  `TauCeti.AlgebraicGeometry.PointedPrestableFamily.pullback_fst_markingPoint`: the base change of
+  a pointed prestable curve over a field `K` to an extension `L` is a pullback square of total
+  spaces over `Spec L ⟶ Spec K`, carrying its marked points to those of the curve.
 
 ## References
 
@@ -237,6 +241,34 @@ reindexed markings. -/
 theorem markingPoint_reindex {K : Type u} [Field K] (P : PointedPrestableFamily (Spec (.of K)) n)
     (e : Fin m ↪ Fin n) (i : Fin m) : (P.reindex e).markingPoint i = P.markingPoint (e i) :=
   (rfl)
+
+section FieldExtension
+
+variable {K : Type u} [Field K] (L : Type u) [Field L] [Algebra K L]
+  (P : PointedPrestableFamily (Spec (.of K)) n)
+
+/-- The base change of a pointed prestable curve along `Spec L ⟶ Spec K` is a pullback square of
+total spaces over the scalar extension. -/
+theorem isPullback_pullback_scalarMap :
+    IsPullback (P := (P.pullback (Spec.map (CommRingCat.ofHom (algebraMap K L)))).total)
+      (Limits.pullback.fst P.toBase (Spec.map (CommRingCat.ofHom (algebraMap K L))))
+      ((P.pullback (Spec.map (CommRingCat.ofHom (algebraMap K L)))).total ↘ Spec (.of L))
+      (P.total ↘ Spec (.of K)) (Spec.map (CommRingCat.ofHom (algebraMap K L))) :=
+  IsPullback.of_hasPullback P.toBase _
+
+/-- The first projection carries the marked points of the base change to the marked points. -/
+theorem pullback_fst_markingPoint (i : Fin n) :
+    Limits.pullback.fst P.toBase (Spec.map (CommRingCat.ofHom (algebraMap K L)))
+        ((P.pullback (Spec.map (CommRingCat.ofHom (algebraMap K L)))).markingPoint i).val =
+      (P.markingPoint i).val := by
+  rw [coe_markingPoint, coe_markingPoint]
+  -- The total space of the base change is the chosen pullback only up to unfolding, so the
+  -- composites are evaluated in term mode rather than with `rw`.
+  exact (Scheme.Hom.comp_apply _ _ _).symm.trans <|
+    (congrArg (fun φ : Spec (.of L) ⟶ P.total ↦ φ default) (P.pullback_marking_fst _ i)).trans <|
+      (Scheme.Hom.comp_apply _ _ _).trans (congrArg (P.marking i) (Subsingleton.elim _ _))
+
+end FieldExtension
 
 end PointedPrestableFamily
 

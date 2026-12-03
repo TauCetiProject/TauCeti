@@ -43,7 +43,9 @@ orientation double cover equivariantly for a character `ρ`
 coefficients in `L_{D ⊗ k_ρ}`. For the universal cover, `ρ = w₁` and `D = D_L`, the last
 isomorphism identifies these coefficients with `L ⊗ o(E)`, the coefficients of the Thom isomorphism
 `H_{q + r}(E, E₀; π^*L) ≅ H_q(B; L ⊗ o(E))` with arbitrary local coefficients; that Thom
-isomorphism itself is not stated here. No orientation of `E` and no hypothesis on `2` in `k` is
+isomorphism is proved in `TauCeti.Topology.VectorBundle.Thom.Orientation.Cover.UniversalCover`
+(`TauCeti.VectorBundleOrientationCover.nonempty_twistedHomology_thomPair_iso_twistedHomology`).
+No orientation of `E` and no hypothesis on `2` in `k` is
 needed. The identifications involving `o(E)` depend on the chosen orientation `o` of `E_b`: the
 opposite orientation changes them by the sign `-1`.
 

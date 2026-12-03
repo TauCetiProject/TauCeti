@@ -110,7 +110,7 @@ theorem mextDeriv_exp_mul_smul {f : M → ℝ} {φ : RoughForm I M ℝ k} {x : M
   rw [mextDeriv_fun_smul hexp hφ v]
   simp only [RoughForm.wedge_def, RoughForm.wedgeWith_apply',
     mextDeriv_ofFunction_comp_of_hasDerivAt hf hderiv,
-    ContinuousAlternatingMap.pairedWedge_smul_left, ContinuousAlternatingMap.smul_apply,
+    ContinuousAlternatingMap.pairedWedge_smul_left, _root_.smul_apply,
     smul_eq_mul]
   ring
 
@@ -188,7 +188,7 @@ theorem wittenExtDerivₗ_apply (f : C^∞⟮I, M; ℝ⟯) (t : ℝ) (φ : Smoot
       mextDeriv φ.val x v + t * (mextDeriv (RoughForm.ofFunction I f)).wedge φ.val x
         (v ∘ Fin.cast (show 0 + 1 + k = k + 1 by omega)) := by
   simp only [wittenExtDerivₗ_def, coe_expSMulEquiv, mextDerivₗ_apply,
-    ContinuousAlternatingMap.smul_apply, smul_eq_mul]
+    _root_.smul_apply, smul_eq_mul]
   rw [mextDeriv_exp_mul_smul (f.contMDiff.mdifferentiableAt (by simp)) (φ.mdifferentiableAt x),
     ← mul_assoc, ← Real.exp_add]
   simp
@@ -203,7 +203,7 @@ theorem wittenExtDerivₗ_eq_add_smul (f : C^∞⟮I, M; ℝ⟯) (t : ℝ) (k : 
   ext v
   simp only [wittenExtDerivₗ_apply, LinearMap.add_apply, LinearMap.smul_apply,
     Submodule.coe_add, Submodule.coe_smul, Pi.add_apply, Pi.smul_apply,
-    ContinuousAlternatingMap.add_apply, ContinuousAlternatingMap.smul_apply, smul_eq_mul,
+    _root_.add_apply, _root_.smul_apply, smul_eq_mul,
     SmoothForm.extDerivWedgeₗ_apply, mextDerivₗ_apply]
 
 /-- At `t = 0` the Witten differential is the exterior derivative. -/
@@ -295,7 +295,7 @@ theorem wittenExtDerivₗ_apply_eq_zero_iff_isLocallyConstant (g : SmoothForm I 
     wittenExtDerivₗ f t 0 g = 0 ↔ IsLocallyConstant fun x ↦ Real.exp (t * f x) * g.val x 0 := by
   rw [← (expSMulEquiv 1 f t).map_eq_zero_iff, expSMulEquiv_wittenExtDerivₗ,
     ← mem_closedForms_iff_mextDerivₗ_eq_zero, mem_closedForms_zero_iff, coe_expSMulEquiv]
-  simp only [ContinuousAlternatingMap.smul_apply, smul_eq_mul]
+  simp only [_root_.smul_apply, smul_eq_mul]
 
 /-- **`e^{-t f}` is annihilated by the Witten differential**: `d_t (e^{-t f} · 1) = 0`. For
 `f = x²` on the line, with its nondegenerate minimum at `0`, and `t > 0`, this is the Gaussian
@@ -304,7 +304,7 @@ theorem wittenExtDerivₗ_expSMulEquiv_neg_ofFunction_one :
     wittenExtDerivₗ f t 0 (expSMulEquiv 0 f (-t) (SmoothForm.ofFunction (ContMDiffMap.const 1))) =
       0 := by
   rw [wittenExtDerivₗ_apply_eq_zero_iff_isLocallyConstant, coe_expSMulEquiv]
-  simp only [ContinuousAlternatingMap.smul_apply, SmoothForm.coe_ofFunction,
+  simp only [_root_.smul_apply, SmoothForm.coe_ofFunction,
     RoughForm.ofFunction_apply, ContMDiffMap.const_apply, smul_eq_mul, mul_one, ← Real.exp_add,
     neg_mul, add_neg_cancel, Real.exp_zero]
   exact IsLocallyConstant.const 1
@@ -322,7 +322,7 @@ theorem wittenExtDerivₗ_apply_eq_zero_iff_exists_eq_smul [PreconnectedSpace M]
     ext v
     rw [Subsingleton.elim v 0, show c = Real.exp (t * f x) * g.val x 0 from (congrFun hc x).symm]
     simp only [Submodule.coe_smul, Pi.smul_apply, coe_expSMulEquiv,
-      ContinuousAlternatingMap.smul_apply, SmoothForm.coe_ofFunction, RoughForm.ofFunction_apply,
+      _root_.smul_apply, SmoothForm.coe_ofFunction, RoughForm.ofFunction_apply,
       ContMDiffMap.const_apply, smul_eq_mul, mul_one]
     rw [mul_right_comm, ← Real.exp_add]
     simp

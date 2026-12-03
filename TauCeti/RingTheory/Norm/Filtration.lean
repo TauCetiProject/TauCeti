@@ -63,7 +63,7 @@ private theorem det_restrict_span_singleton {V : Type v} [CommRing V] [Algebra k
   refine LinearMap.ext fun y => ?_
   obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective y
   apply Subtype.ext
-  simp only [LinearMap.coe_comp, Function.comp_apply, LinearEquiv.coe_coe,
+  simp only [LinearMap.coe_comp, Function.comp_apply, LinearEquiv.coe_toLinearMap,
     LinearMap.coe_restrict_apply, Algebra.coe_lmul_eq_mul, LinearMap.mul_apply', ← map_mul, hφ,
     mul_assoc]
 
