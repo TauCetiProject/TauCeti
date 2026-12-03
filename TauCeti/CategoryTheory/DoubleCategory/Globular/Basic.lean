@@ -456,6 +456,22 @@ theorem changeBottom_eqToIso (h : (⟨q⟩ : D.HorizontalGlobular c d) = ⟨q'�
   cases h
   simp
 
+/-- Changing the top boundary commutes with equality transport of the other boundaries. -/
+@[simp]
+theorem changeTop_cast (e : D.HorizontalIso p p') (hq : q = q') (hl : l = l') (hr : r = r')
+    (α : D.Cell p q l r) :
+    D.changeTop e (α.cast rfl hq hl hr) = (D.changeTop e α).cast rfl hq hl hr := by
+  subst hq hl hr
+  rfl
+
+/-- Changing the bottom boundary commutes with equality transport of the other boundaries. -/
+@[simp]
+theorem changeBottom_cast (e : D.HorizontalIso q q') (hp : p = p') (hl : l = l') (hr : r = r')
+    (α : D.Cell p q l r) :
+    D.changeBottom e (α.cast hp rfl hl hr) = (D.changeBottom e α).cast hp rfl hl hr := by
+  subst hp hl hr
+  rfl
+
 /-- Changing the left boundary along the globular isomorphism induced by an equality of edges
 transports the cell along that equality. -/
 @[simp]
@@ -522,6 +538,24 @@ theorem hComp_hom_cell_changeLeft {x y : O} {s : Edge H b x} {t : Edge H d y} {n
         rfl :=
   (D.transpose.vComp_hom_cell_changeTop e β).trans
     (DoubleCategoryStruct.transpose_cast D.toDoubleCategoryStruct _ _ _ _ _)
+
+/-- Changing both horizontal boundaries of a vertical identity along the same isomorphism
+produces the identity on the new boundary. -/
+@[simp]
+theorem changeBottom_changeTop_vId {a b : O} {p p' : Edge H a b}
+    (e : D.HorizontalIso p p') :
+    D.changeBottom e (D.changeTop e (D.vId p)) = D.vId p' := by
+  have h := congrArg HorizontalGlobular.Hom.cell e.inv_hom_id
+  simpa only [changeTop_def, changeBottom_def, HorizontalGlobular.comp_cell,
+    HorizontalGlobular.id_cell, vComp_cast_top, vComp_vId, Cell.cast_cast] using h
+
+/-- Changing both vertical boundaries of a horizontal identity along the same isomorphism
+produces the identity on the new boundary. -/
+@[simp]
+theorem changeRight_changeLeft_hId {a b : O} {l l' : Edge V a b}
+    (e : D.VerticalIso l l') :
+    D.changeRight e (D.changeLeft e (D.hId l)) = D.hId l' :=
+  D.transpose.changeBottom_changeTop_vId e
 
 /-- Changing the edge shared by two vertically pasted cells along the same invertible globular
 cell, at the bottom of the upper cell and at the top of the lower cell, does not change their
@@ -659,6 +693,56 @@ theorem horizontalGlobularFunctor_map_cell (F : StrictDoubleFunctor D₁ D₂) {
     ((F.horizontalGlobularFunctor a b).map α).cell =
       (F.map α.cell).cast rfl rfl (F.vMap_id a) (F.vMap_id b) :=
   (rfl)
+
+/-- A strict double functor preserves composition of horizontal globular cells, allowing
+independently specified target cells with equal horizontal boundaries. -/
+theorem map_horizontalGlobular_comp_cell_heq (F : StrictDoubleFunctor D₁ D₂) {a b : O₁}
+    {p q r : D₁.HorizontalGlobular a b} (α : p ⟶ q) (β : q ⟶ r)
+    {p' q' r' : D₂.HorizontalGlobular (F.obj a) (F.obj b)} (α' : p' ⟶ q') (β' : q' ⟶ r')
+    (hp : F.hMap p.edge = p'.edge) (hq : F.hMap q.edge = q'.edge)
+    (hr : F.hMap r.edge = r'.edge) (hα : F.map α.cell ≍ α'.cell) (hβ : F.map β.cell ≍ β'.cell) :
+    F.map (α ≫ β).cell ≍ (α' ≫ β').cell := by
+  simp only [HorizontalGlobular.comp_cell]
+  simp only [map_cast, map_vComp]
+  grind [Cell.cast_heq, F.vMap_id]
+
+/-- Equality morphisms are preserved after identifying their source and target boundaries. -/
+theorem map_horizontalGlobular_eqToHom_cell_heq (F : StrictDoubleFunctor D₁ D₂) {a b : O₁}
+    {p q : D₁.HorizontalGlobular a b} {p' q' : D₂.HorizontalGlobular (F.obj a) (F.obj b)}
+    (h : p = q) (h' : p' = q') (hp : F.hMap p.edge = p'.edge) :
+    F.map (eqToHom h).cell ≍ (eqToHom h').cell := by
+  cases h
+  cases h'
+  simp only [HorizontalGlobular.eqToHom_cell, map_cast, map_vId]
+  have hid := congr_arg_heq (fun r ↦ D₂.vId r) hp
+  grind [Cell.cast_heq]
+
+/-- A strict double functor preserves left whiskering of horizontal globular cells.
+The boundary equalities identify the target edge and the target globular cell. -/
+theorem map_hWhiskerLeft_cell_heq (F : StrictDoubleFunctor D₁ D₂) {a b c : O₁}
+    (p : Edge H₁ a b) {q r : D₁.HorizontalGlobular b c} (α : q ⟶ r)
+    {p' : Edge H₂ (F.obj a) (F.obj b)}
+    {q' r' : D₂.HorizontalGlobular (F.obj b) (F.obj c)} (β : q' ⟶ r')
+    (hp : F.hMap p = p') (hq : F.hMap q.edge = q'.edge)
+    (hr : F.hMap r.edge = r'.edge) (hα : F.map α.cell ≍ β.cell) :
+    F.map ((D₁.hWhiskerLeft p).map α).cell ≍ ((D₂.hWhiskerLeft p').map β).cell := by
+  simp only [hWhiskerLeft_map_cell, hWhiskerLeft_obj]
+  simp only [map_hComp, map_vId]
+  grind [Cell.cast_heq, F.vMap_id, F.hMap_comp]
+
+/-- A strict double functor preserves right whiskering of horizontal globular cells.
+The boundary equalities allow the target edge and cell to be given independently, and the
+heterogeneous cell equality absorbs the transports of the vertical identity boundaries. -/
+theorem map_hWhiskerRight_cell_heq (F : StrictDoubleFunctor D₁ D₂) {a b c : O₁}
+    (r : Edge H₁ b c) {p q : D₁.HorizontalGlobular a b} (α : p ⟶ q)
+    {r' : Edge H₂ (F.obj b) (F.obj c)}
+    {p' q' : D₂.HorizontalGlobular (F.obj a) (F.obj b)} (β : p' ⟶ q')
+    (hr : F.hMap r = r') (hp : F.hMap p.edge = p'.edge)
+    (hq : F.hMap q.edge = q'.edge) (hα : F.map α.cell ≍ β.cell) :
+    F.map ((D₁.hWhiskerRight r).map α).cell ≍ ((D₂.hWhiskerRight r').map β).cell := by
+  simp only [hWhiskerRight_map_cell, hWhiskerRight_obj]
+  simp only [map_hComp, map_vId]
+  grind [Cell.cast_heq, F.vMap_id, F.hMap_comp]
 
 /-- The identity double functor acts identically on each globular hom-category. -/
 @[simp]

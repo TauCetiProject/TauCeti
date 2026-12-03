@@ -16,6 +16,7 @@ public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.LocalUnits
 import TauCeti.Algebra.BigOperators.Finprod
 import TauCeti.MeasureTheory.Group.Measure
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Place
+import TauCeti.RingTheory.Ideal.Norm.AbsNorm
 
 /-!
 # The normalized Haar measure on the finite adeles
@@ -54,6 +55,8 @@ place, `μ_f` is not finite: multiplication by a uniformizer at one place scales
 
 * `IsDedekindDomain.FiniteAdeleRing.integralAdelesPositiveCompacts`: the integral finite adeles
   `Ô` as a compact set with nonempty interior, at which `addHaarMeasure` is normalized.
+* `IsDedekindDomain.FiniteAdeleRing.finiteVectorMeasure`: the additive Haar measure on `(𝔸ᶠ)ⁿ`
+  giving `Ôⁿ` mass one (`IsDedekindDomain.FiniteAdeleRing.finiteVectorMeasure_integral`).
 
 ## Main results
 
@@ -72,8 +75,10 @@ place, `μ_f` is not finite: multiplication by a uniformizer at one place scales
   `MeasureTheory.Measure.addHaar_smul_finiteAdeleRing_eq_finprod_mul`: an invertible matrix `g` over
   the finite adeles multiplies the measure of image sets in `(𝔸ᶠ)ⁿ` by the same factor as
   multiplication by `det g` on `𝔸ᶠ`, that is, by `∏ᶠ v, |(det g)_v|_v`.
-* `IsDedekindDomain.FiniteAdeleRing.natCard_mul_measure_image_completedIdeal`,
-  `IsDedekindDomain.FiniteAdeleRing.addHaarMeasure_image_completedIdeal`: the completion `NÔ` of a
+* `IsDedekindDomain.FiniteAdeleRing.cardQuot_mul_measure_image_ideal`,
+  `IsDedekindDomain.FiniteAdeleRing.natCard_mul_measure_image_completedIdeal`,
+  `IsDedekindDomain.FiniteAdeleRing.addHaarMeasure_image_completedIdeal`: an open finite-index
+  ideal `I` of `Ô` has `[Ô : I]⁻¹` times the measure of `Ô`; in particular the completion `NÔ` of a
   nonzero ideal `N` has `#(R ⧸ N)⁻¹` times the measure of `Ô`, hence mass `#(R ⧸ N)⁻¹`.
 * `IsDedekindDomain.FiniteAdeleRing.addHaar_univ_eq_top`: an additive Haar measure on the finite
   adele ring is infinite as soon as `R` has a place.
@@ -124,6 +129,31 @@ theorem coe_integralAdelesPositiveCompacts :
   (rfl)
 
 end PositiveCompacts
+
+/-! ### Finite adelic vectors -/
+
+section Vector
+
+variable [Countable (HeightOneSpectrum R)] [∀ v : HeightOneSpectrum R, Finite (R ⧸ v.asIdeal)]
+variable (n : Type*) [Fintype n]
+
+/-- The additive Haar measure on the finite adelic vectors `(𝔸ᶠ)ⁿ` giving the integral vectors
+`Ôⁿ` mass one: the product of copies of the Haar measure on `𝔸ᶠ` giving `Ô` mass one. -/
+def finiteVectorMeasure : Measure (n → FiniteAdeleRing R K) :=
+  Measure.pi fun _ : n ↦ addHaarMeasure (integralAdelesPositiveCompacts R K)
+
+/-- `finiteVectorMeasure` is an additive Haar measure. -/
+instance isAddHaarMeasure_finiteVectorMeasure : (finiteVectorMeasure R K n).IsAddHaarMeasure :=
+  Measure.pi.isAddHaarMeasure _
+
+/-- The integral finite adelic vectors `Ôⁿ` have mass one. -/
+@[simp]
+theorem finiteVectorMeasure_integral :
+    finiteVectorMeasure R K n (Set.univ.pi fun _ : n ↦ (integralAdeles R K : Set _)) = 1 := by
+  simp only [finiteVectorMeasure, Measure.pi_pi,
+    ← coe_integralAdelesPositiveCompacts, addHaarMeasure_self, Finset.prod_const_one]
+
+end Vector
 
 /-- The integral finite adeles are the coordinate box with factors the local integer rings. -/
 theorem coe_integralAdeles_eq_box :
@@ -322,6 +352,30 @@ section CompletedIdeal
 
 variable {R K}
 
+/-- **The measure of a measurable finite-index ideal in `Ô`.** Any measurable ideal `I` of
+`integralAdeles R K` with finite index (`I.cardQuot ≠ 0`) satisfies
+`I.cardQuot * μ (↑ '' I) = μ Ô` for every additively left-invariant measure `μ` on the finite
+adele ring. -/
+theorem cardQuot_mul_measure_image_ideal (μ : Measure (FiniteAdeleRing R K))
+    [μ.IsAddLeftInvariant] {I : Ideal (integralAdeles R K)}
+    (hI_meas : MeasurableSet (I : Set (integralAdeles R K))) (hI : I.cardQuot ≠ 0) :
+    (I.cardQuot : ℝ≥0∞) * μ (((↑) : integralAdeles R K → FiniteAdeleRing R K) ''
+      (I : Set (integralAdeles R K))) = μ (integralAdeles R K) := by
+  let O : AddSubgroup (FiniteAdeleRing R K) := (integralAdeles R K).toSubring.toAddSubgroup
+  let H : AddSubgroup (FiniteAdeleRing R K) := I.toAddSubgroup.map O.subtype
+  have hHO : H ≤ O := (AddSubgroup.map_le_range _ _).trans_eq O.range_subtype
+  have hsub : H.addSubgroupOf O = I.toAddSubgroup :=
+    AddSubgroup.comap_map_eq_self_of_injective O.subtype_injective I.toAddSubgroup
+  have hrel : H.relIndex O = I.cardQuot := by
+    rw [AddSubgroup.relIndex, hsub, ← I.cardQuot_eq_index]
+  have : H.IsFiniteRelIndex O := ⟨hrel.symm ▸ hI⟩
+  have hH_meas : MeasurableSet (H : Set (FiniteAdeleRing R K)) :=
+    (MeasurableEmbedding.subtypeVal
+      (isOpen_integralAdeles R K).measurableSet).measurableSet_image.mpr hI_meas
+  have h := AddSubgroup.relIndex_mul_measure_of_le hHO (isOpen_integralAdeles R K).measurableSet
+    hH_meas μ
+  rwa [hrel] at h
+
 /-- **The measure of a completed ideal.** For a nonzero ideal `N` of `R` with `R ⧸ N` finite, the
 completion `NÔ` of `N` in the integral finite adeles has `#(R ⧸ N)` times smaller measure than `Ô`
 for every additively left-invariant measure on the finite adele ring: it has index `#(R ⧸ N)` in
@@ -330,15 +384,11 @@ theorem natCard_mul_measure_image_completedIdeal (μ : Measure (FiniteAdeleRing 
     [μ.IsAddLeftInvariant] {N : Ideal R} (hN : N ≠ ⊥) [Finite (R ⧸ N)] :
     Nat.card (R ⧸ N) * μ (((↑) : integralAdeles R K → FiniteAdeleRing R K) ''
       (completedIdeal K N : Set (integralAdeles R K))) = μ (integralAdeles R K) := by
-  have hemb : MeasurableEmbedding ((↑) : integralAdeles R K → FiniteAdeleRing R K) :=
-    MeasurableEmbedding.subtypeVal (isOpen_integralAdeles R K).measurableSet
-  have hindex : (completedIdeal K N).toAddSubgroup.index = Nat.card (R ⧸ N) :=
-    (cardQuot_completedIdeal K hN).trans (Submodule.cardQuot_apply N)
-  have _ : (completedIdeal K N).toAddSubgroup.FiniteIndex := ⟨hindex ▸ Nat.card_pos.ne'⟩
-  have h := (completedIdeal K N).toAddSubgroup.index_mul_measure
-    (isOpen_completedIdeal K hN).measurableSet
-    (μ.comap ((↑) : integralAdeles R K → FiniteAdeleRing R K))
-  rwa [hindex, hemb.comap_apply, hemb.comap_apply, Set.image_univ, Subtype.range_coe] at h
+  have hcard : (completedIdeal K N).cardQuot = Nat.card (R ⧸ N) := by
+    rw [cardQuot_completedIdeal K hN, Submodule.cardQuot_apply]
+  rw [← hcard]
+  exact cardQuot_mul_measure_image_ideal μ (isOpen_completedIdeal K hN).measurableSet
+    (hcard ▸ Nat.card_pos.ne')
 
 /-- **The normalization on completed ideals.** For a nonzero ideal `N` of `R` with `R ⧸ N` finite,
 the completion `NÔ` of `N` in the integral finite adeles has mass `#(R ⧸ N)⁻¹` for the additive

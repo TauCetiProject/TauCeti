@@ -10,9 +10,11 @@ public import Mathlib.Analysis.SpecialFunctions.Gamma.Beta
 public import Mathlib.Analysis.SpecialFunctions.Complex.Analytic
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
 public import Mathlib.RingTheory.Polynomial.Pochhammer
+public import TauCeti.Analysis.SpecialFunctions.Gamma.Reciprocal.Reflection
 import Mathlib.Analysis.Asymptotics.Lemmas
 import Mathlib.Analysis.SpecialFunctions.Gamma.BohrMollerup
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
+import TauCeti.Analysis.Complex.Sqrt
 import TauCeti.Analysis.SpecialFunctions.Gamma.LogConvex
 import TauCeti.Analysis.SpecialFunctions.Pochhammer
 import TauCeti.RingTheory.Polynomial.Pochhammer
@@ -65,6 +67,9 @@ valid for every `s`, is the form from which the growth of hypergeometric coeffic
 * `Real.Gamma_nat_add_half_eq_factorial`, `Complex.Gamma_natCast_add_half_eq_factorial` —
   `Γ(n + 1 / 2) = (2 n)! √π / (4 ^ n n!)`.
 * `Real.Gamma_three_halves` — `Γ(3 / 2) = √π / 2`.
+* `Complex.Gamma_one_half_eq_sqrt`, `Complex.Gamma_natCast_add_one_add_half` — the complex
+  values `Γ(1 / 2) = √π` and `Γ(k + 1 + 1 / 2) = (2 k + 1)‼ √π / 2 ^ (k + 1)`, with the real
+  square root.
 * `Real.isEquivalent_Gamma_natCast_add_one_add` — `Γ(n + 1 + s) ~ n ^ s * n!` as `n → ∞`.
 * `Real.tendsto_Gamma_natCast_add_div_Gamma_natCast_add_atTop` — `Γ(n + a) / Γ(n + b) → 0` for
   `a < b`.
@@ -72,6 +77,7 @@ valid for every `s`, is the form from which the growth of hypergeometric coeffic
 * `Complex.ne_neg_natCast_of_re_pos`, `Complex.Gamma_ne_zero_of_im_ne_zero` — parameters with
   positive real part or nonzero imaginary part avoid `−ℕ`, so `Complex.Gamma` does not vanish off
   the real axis.
+* `Complex.Gamma_natCast_div_two_ne_zero` — `Γ(n/2) ≠ 0` for `n ≠ 0`.
 * `Complex.inv_Gamma_eq_ascPochhammer_mul_inv_Gamma_add` and
   `Real.inv_Gamma_eq_ascPochhammer_mul_inv_Gamma_add` — the pole-free reciprocal identity
   `(Γ s)⁻¹ = s (s + 1) ⋯ (s + n - 1) (Γ(s + n))⁻¹`, valid at every `s`.
@@ -82,7 +88,8 @@ valid for every `s`, is the form from which the growth of hypergeometric coeffic
   `-1` avoids `−ℕ`.
 * `Real.sub_natCast_ne_neg_natCast` — a real number strictly between `0` and `1`, shifted left by
   a natural number, avoids `−ℕ`.
-* `Real.neg_one_pow_div_factorial_mul_Gamma_sub_natCast` — the reflection formula at `c - k`:
+* `Complex.neg_one_pow_div_factorial_mul_Gamma_sub_natCast` and
+  `Real.neg_one_pow_div_factorial_mul_Gamma_sub_natCast` — the reflection formula at `c - k`:
   `(-1)^k / k! · Γ(c - k) = (π / sin πc) / (k! Γ(1 - c + k))` when `sin πc ≠ 0`.
 * `Real.neg_one_pow_mul_Gamma_pos_of_mem_Ioo` — the sign of `Γ` between consecutive poles:
   `(-1)ᵏ Γ s > 0` on `(-k, -k + 1)`, with the even and odd cases `Real.Gamma_pos_of_mem_Ioo` and
@@ -107,7 +114,8 @@ valid for every `s`, is the form from which the growth of hypergeometric coeffic
 * `Complex.Gamma_mul_sin_pi_mul` — Euler's reflection formula in reciprocal form:
   `Γ(s) * sin (π * s) = π / Γ(1 - s)` for `s ∉ -ℕ`, including at positive integers where both
   sides vanish.
-* `Complex.Gamma_one_third_mul_Gamma_two_thirds` — `Γ(1/3) Γ(2/3) = 2π/√3`.
+* `Complex.Gamma_one_third_mul_Gamma_two_thirds` — `Γ(1/3) Γ(2/3) = 2π/√3`, and
+  `Complex.Gamma_one_third_mul_Gamma_two_thirds_mul_cpow_half` — `Γ(1/3) Γ(2/3) 3^{1/2} = 2π`.
 * `Complex.tendsto_natCast_cpow_mul_factorial_div_ascPochhammer_eval`:
   `n^(s - 1) n! / (s)ₙ → Γ(s)` (DLMF 5.8.1 in Pochhammer form).
 * `Complex.tendsto_ascPochhammer_eval_div_natCast_cpow_mul_factorial`:
@@ -298,6 +306,25 @@ theorem Gamma_natCast_add_half_eq_factorial (n : ℕ) :
   push_cast at h
   exact h
 
+open scoped Real in
+/-- `Γ(1 / 2) = √π` with the real square root, the complex form of `Real.Gamma_one_half_eq`
+(Mathlib's `Complex.Gamma_one_half_eq` states it with the power `π ^ (1 / 2)`). -/
+theorem Gamma_one_half_eq_sqrt : Gamma (1 / 2) = √π := by
+  have h := congrArg ((↑) : ℝ → ℂ) Real.Gamma_one_half_eq
+  rw [← Gamma_ofReal] at h
+  push_cast at h
+  exact h
+
+open scoped Nat Real in
+/-- The complex half-integer value `Γ(k + 1 + 1 / 2) = (2 k + 1)‼ √π / 2 ^ (k + 1)`, the complex
+form of `Real.Gamma_nat_add_one_add_half`. -/
+theorem Gamma_natCast_add_one_add_half (k : ℕ) :
+    Gamma (k + 1 + 1 / 2) = (2 * k + 1 : ℕ)‼ * √π / 2 ^ (k + 1) := by
+  have h := congrArg ((↑) : ℝ → ℂ) (Real.Gamma_nat_add_one_add_half k)
+  rw [← Gamma_ofReal] at h
+  push_cast at h
+  exact h
+
 /-- `Γ(c + k) = (c)ₖ Γ(c)` for `c` off the poles of `Γ`. -/
 theorem Gamma_add_natCast_eq_ascPochhammer_eval_mul {c : ℂ} (hc : ∀ m : ℕ, c ≠ -m) (k : ℕ) :
     Gamma (c + k) = (ascPochhammer ℂ k).eval c * Gamma c := by
@@ -323,6 +350,12 @@ theorem eventually_ne_neg_natCast {s : ℂ} (hs : ∀ m : ℕ, s ≠ -(m : ℂ))
 /-- `Complex.Gamma` does not vanish off the real axis. -/
 theorem Gamma_ne_zero_of_im_ne_zero {z : ℂ} (hz : z.im ≠ 0) : Gamma z ≠ 0 :=
   Gamma_ne_zero fun n hn ↦ hz (by simp [hn])
+
+/-- `Γ(n/2) ≠ 0` for every positive integer `n`: the real part `n/2` is positive. -/
+theorem Gamma_natCast_div_two_ne_zero {n : ℕ} (hn : n ≠ 0) : Gamma ((n : ℂ) / 2) ≠ 0 :=
+  Gamma_ne_zero_of_re_pos (by
+    rw [div_ofNat_re, natCast_re]
+    exact div_pos (by exact_mod_cast Nat.pos_of_ne_zero hn) two_pos)
 
 /-- The reciprocal Gamma function satisfies `(Γ s)⁻¹ = s (s + 1) ⋯ (s + n - 1) (Γ(s + n))⁻¹`
 for every complex `s`, including at the nonpositive integer poles where `(Γ s)⁻¹ = 0`. -/
@@ -408,6 +441,28 @@ theorem inv_Gamma_eq_ascPochhammer_eval_mul_inv_Gamma_add_natCast (s : ℂ) (n :
     rw [ih, one_div_Gamma_eq_self_mul_one_div_Gamma_add_one (s + n), ascPochhammer_succ_eval,
       Nat.cast_succ, ← add_assoc, mul_assoc]
 
+open scoped Real in
+/-- The reflection formula at `c - k`: when `sin (π * c) ≠ 0`,
+`(-1)^k / k! · Γ(c - k) = (π / sin (π * c)) / (k! * Γ(1 - c + k))`. -/
+theorem neg_one_pow_div_factorial_mul_Gamma_sub_natCast {c : ℂ}
+    (hc : sin (π * c) ≠ 0) (k : ℕ) :
+    (-1 : ℂ) ^ k / (k ! : ℂ) * Gamma (c - k) =
+      π / sin (π * c) / (k ! * Gamma (1 - c + k)) := by
+  have hrefl := Gamma_mul_Gamma_one_sub (c - k)
+  have hsin : sin (π * (c - k)) = (-1 : ℂ) ^ k * sin (π * c) := by
+    rw [mul_sub, mul_comm (π : ℂ) (k : ℂ)]
+    exact sin_antiperiodic.sub_nat_mul_eq k
+  rw [hsin, ← sub_add] at hrefl
+  have hsgn : ((-1 : ℂ) ^ k) ≠ 0 := pow_ne_zero _ (by norm_num)
+  have hfac : (k ! : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero k)
+  have hG : Gamma (1 - c + k) ≠ 0 := fun h ↦ by
+    rw [h, mul_zero] at hrefl
+    exact div_ne_zero (ofReal_ne_zero.mpr Real.pi_ne_zero) (mul_ne_zero hsgn hc) hrefl.symm
+  rw [eq_div_iff (mul_ne_zero hsgn hc)] at hrefl
+  rw [div_div, eq_div_iff (mul_ne_zero hc (mul_ne_zero hfac hG)),
+    div_mul_eq_mul_div, div_mul_eq_mul_div, div_eq_iff hfac]
+  linear_combination (k ! : ℂ) * hrefl
+
 end Complex
 
 namespace Real
@@ -458,17 +513,12 @@ theorem neg_one_pow_div_factorial_mul_Gamma_sub_natCast {c : ℝ}
     (hc : sin (π * c) ≠ 0) (k : ℕ) :
     (-1) ^ k / (k ! : ℝ) * Gamma (c - k) =
       π / sin (π * c) / (k ! * Gamma (1 - c + k)) := by
-  have hrefl := Gamma_mul_Gamma_one_sub (c - k)
-  rw [show π * (c - k) = π * c - k * π by ring, sin_sub_nat_mul_pi,
-    show 1 - (c - k) = 1 - c + k by ring] at hrefl
-  have hsgn : ((-1 : ℝ) ^ k) ≠ 0 := pow_ne_zero _ (by norm_num)
-  have hG : Gamma (1 - c + k) ≠ 0 := fun h ↦ by
-    rw [h, mul_zero] at hrefl
-    exact div_ne_zero pi_ne_zero (mul_ne_zero hsgn hc) hrefl.symm
-  rw [eq_div_iff (mul_ne_zero hsgn hc)] at hrefl
-  rw [div_div, eq_div_iff (mul_ne_zero hc (mul_ne_zero (by positivity) hG)),
-    div_mul_eq_mul_div, div_mul_eq_mul_div, div_eq_iff (by positivity)]
-  linear_combination (k ! : ℝ) * hrefl
+  apply Complex.ofReal_injective
+  push_cast
+  rw [← Complex.Gamma_ofReal, ← Complex.Gamma_ofReal]
+  push_cast
+  exact Complex.neg_one_pow_div_factorial_mul_Gamma_sub_natCast (c := (c : ℂ))
+    (by exact_mod_cast hc) k
 
 /-- The reflection formula between consecutive poles:
 `(-1)ᵏ Γ s = π / sin(π(s + k)) / Γ(1 - s)` for `s ∈ (-k, -k + 1)`, where `0 < π(s + k) < π`. -/
@@ -579,22 +629,22 @@ open scoped Real in
 where both sides vanish (`sin (π * (n + 1)) = 0` and `Γ(-n) = 0`). -/
 theorem Gamma_mul_sin_pi_mul {s : ℂ} (hs : ∀ n : ℕ, s ≠ -n) :
     Gamma s * sin (π * s) = π / Gamma (1 - s) := by
-  by_cases h0 : Gamma (1 - s) = 0
-  · obtain ⟨n, hn⟩ := (Gamma_eq_zero_iff (1 - s)).mp h0
-    have hsn : s = (n : ℂ) + 1 := by linear_combination -hn
-    have hsin : sin (π * s) = 0 := by
-      rw [hsn, mul_add, mul_one, sin_add_pi]
-      exact neg_eq_zero.mpr (by simpa [mul_comm] using sin_nat_mul_pi n)
-    rw [h0, div_zero, hsin, mul_zero]
-  · have hrefl := Gamma_mul_Gamma_one_sub s
-    have hsin0 : sin (π * s) ≠ 0 := fun hsin => by
-      rw [hsin, div_zero] at hrefl
-      exact mul_ne_zero (Gamma_ne_zero hs) h0 hrefl
-    rw [eq_div_iff h0]
-    calc Gamma s * sin (π * s) * Gamma (1 - s)
-        = (Gamma s * Gamma (1 - s)) * sin (π * s) := by ring
-      _ = (π / sin (π * s)) * sin (π * s) := by rw [hrefl]
-      _ = π := div_mul_cancel₀ _ hsin0
+  have h := inv_Gamma_mul_inv_Gamma_one_sub s
+  rw [eq_div_iff (ofReal_ne_zero.2 Real.pi_ne_zero)] at h
+  rw [← h]
+  field_simp [Gamma_ne_zero hs]
+
+open scoped Real in
+/-- The reflection formula for the reciprocal Gamma function in the shifted form
+`(1 - s) (Γ(s))⁻¹ (Γ(2 - s))⁻¹ = sin (π s) / π`, for every `s`. -/
+theorem one_sub_mul_inv_Gamma_mul_inv_Gamma_two_sub (s : ℂ) :
+    (1 - s) * (Gamma s)⁻¹ * (Gamma (2 - s))⁻¹ = sin (π * s) / π := by
+  -- the Gamma argument normalization `2 - s = (1 - s) + 1`
+  have h₂ : (2 : ℂ) - s = 1 - s + 1 := by ring
+  -- the recurrence `1 / Γ(1 - s) = (1 - s) / Γ(2 - s)`, then the reflection formula
+  rw [← inv_Gamma_mul_inv_Gamma_one_sub, one_div_Gamma_eq_self_mul_one_div_Gamma_add_one (1 - s),
+    ← h₂]
+  ring
 
 /-- `Γ(1/3) Γ(2/3) = 2π/√3`, by the reflection formula. -/
 theorem Gamma_one_third_mul_Gamma_two_thirds :
@@ -611,6 +661,14 @@ theorem Gamma_one_third_mul_Gamma_two_thirds :
     ring
   have h3 : (Real.sqrt 3 : ℂ) ≠ 0 := by simp
   rw [h, hs]
+  field_simp
+
+/-- `Γ(1/3) Γ(2/3) 3^{1/2} = 2π`, the form of `Γ(1/3) Γ(2/3) = 2π/√3` with the power of `3`
+cleared. -/
+theorem Gamma_one_third_mul_Gamma_two_thirds_mul_cpow_half :
+    Gamma (1 / 3) * Gamma (2 / 3) * (3 : ℂ) ^ (1 / 2 : ℂ) = 2 * Real.pi := by
+  have h3 : (Real.sqrt 3 : ℂ) ≠ 0 := by simp
+  rw [Gamma_one_third_mul_Gamma_two_thirds, ofNat_cpow_one_half]
   field_simp
 
 open Polynomial

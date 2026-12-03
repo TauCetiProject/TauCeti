@@ -59,13 +59,20 @@ a module `M C` with a square-zero boundary for each component of a finite set, a
 Its total differential `D` on `∏_C M C` has component `(-1)^λ_D ∂ + ∑_C F_CD` in `D`, so its
 diagonal entry is `(-1)^λ_D ∂ + F_DD` (with `F_DD = 0` for geometric data, since `𝓜(D, D)` is
 empty) and `F_CD` off it (`TauCeti.BottChainData.differential`), and `D² = 0`
-(`TauCeti.BottChainData.differential_comp_differential`). If each `M C` is graded so that `∂`
+(`TauCeti.BottChainData.differential_comp_differential`). Conversely, the two sign identities
+can be solved for the degree-shift and broken-face signs, so a square-zero endomorphism of this
+shape satisfies the face relation and defines Bott data
+(`TauCeti.BottChainData.boundary_comp_pushforward_of_comp_eq_zero`,
+`TauCeti.BottChainData.ofDifferential`); this is how a differential transferred to smaller chains
+is recognised as a Bott differential. If each `M C` is graded so that `∂`
 lowers degree by one and `P_CD` shifts it by `d_CD`, then `D` lowers the total degree
 `chain degree + λ_C` by one (`TauCeti.BottChainData.differential_mem_totalDegree`), and the
 total-degree pieces form a chain complex (`TauCeti.BottChainData.chainComplex`). In finite models,
 where the chains on a component of dimension `d` are its homology `Fin (d + 1) → R`, the grading is
 by coordinates (`TauCeti.coordinateGrading`,
-`TauCeti.BottChainData.mem_totalDegree_coordinateGrading_iff`).
+`TauCeti.BottChainData.mem_totalDegree_coordinateGrading_iff`). A linear equivalence of the chains
+that preserves the total degree and intertwines two Bott differentials is an isomorphism of their
+Bott chain complexes (`TauCeti.BottChainData.chainComplexIsoOfLinearEquiv`).
 
 **Orientations.** The chains on `C` have coefficients in the orientation line of its negative
 normal bundle, so reversing that orientation negates them. Reversing the orientations of the
@@ -86,10 +93,19 @@ isomorphism of Bott chain complexes (`TauCeti.BottChainData.chainComplexReorient
   correspondences and the total differential.
 * `TauCeti.BottChainData.totalDegree`, `TauCeti.BottChainData.chainComplex`: the total-degree
   pieces and the Bott chain complex.
-* `TauCeti.coordinateGrading`: the grading of `Fin (d + 1) → R` by coordinates.
+* `TauCeti.BottChainData.chainComplexIsoOfLinearEquiv`: the isomorphism of Bott chain complexes
+  given by a change of chains that preserves the total degree and intertwines the differentials.
+* `TauCeti.coordinateGrading`: the grading of `Fin (d + 1) → R` by coordinates, and
+  `TauCeti.coordinateGradingEquiv`: its piece of degree `i` is `R`, by the coordinate `i`.
+* `TauCeti.sphereCellGrading`: the grading of the cellular chains `V × E` of a sphere `Sᵈ`,
+  vertices in degree `0` and top cells in degree `d`; for `d = 1`, that of a circle, vertices in
+  degree `0` and edges in degree `1`.
 * `TauCeti.BottChainData.ofBoundary`: components without trajectories between them, as for a
   constant function, whose Bott differential is the internal boundary
   (`TauCeti.BottChainData.differential_ofBoundary_apply`).
+* `TauCeti.BottChainData.ofDifferential`: the Bott data of a square-zero endomorphism of
+  `∏_C M C` of the shape of a Bott differential, whose Bott differential it is
+  (`TauCeti.BottChainData.differential_ofDifferential`).
 * `TauCeti.BottChainData.reorient`: the Bott data after reversing some negative-normal
   orientations.
 
@@ -97,9 +113,14 @@ isomorphism of Bott chain complexes (`TauCeti.BottChainData.chainComplexReorient
 
 * `TauCeti.negOnePow_rank_mul_negOnePow_bottDegreeShift`: the cross-term coefficient vanishes.
 * `TauCeti.bottCorrespondenceExponent_add_modEq`: the broken-face parity identity.
+* `TauCeti.negOnePow_rank_mul_negOnePow_rank`,
+  `TauCeti.negOnePow_rank_mul_negOnePow_bottCorrespondenceExponent_mul`: the two sign identities
+  solved for the degree-shift and broken-face signs.
 * `TauCeti.BottChainData.boundary_comp_correspondence_add_eq_zero`: the component identity of
   `D² = 0`.
 * `TauCeti.BottChainData.differential_comp_differential`: `D² = 0`.
+* `TauCeti.BottChainData.boundary_comp_pushforward_of_comp_eq_zero`: conversely, a square-zero
+  endomorphism of the shape of a Bott differential satisfies the face relation.
 * `TauCeti.BottChainData.differential_mem_totalDegree`: `D` has total degree `-1`.
 * `TauCeti.BottChainData.differential_reorient_apply`,
   `TauCeti.BottChainData.chainComplexReorientIso`: the Bott complex does not depend on the
@@ -242,6 +263,25 @@ theorem negOnePow_bottCorrespondenceExponent_mul (C E D : ι) :
   simp only [bottBrokenFaceExponent]
   ring
 
+/-- The cross-term coefficient identity solved for the degree-shift sign:
+`(-1)^λ_D (-1)^λ_C = -(-1)^d_CD`. -/
+theorem negOnePow_rank_mul_negOnePow_rank (C D : ι) :
+    (rank D : ℤ).negOnePow * (rank C : ℤ).negOnePow = -(bottDegreeShift rank C D).negOnePow := by
+  -- every unit of `ℤ` is its own inverse, so writing products as quotients lets `simp` cancel
+  rw [← neg_eq_iff_eq_neg.2 (negOnePow_rank_mul_negOnePow_bottDegreeShift rank C D)]
+  simp [← Int.units_div_eq_mul]
+
+/-- The broken-face identity solved for the broken-face sign:
+`(-1)^λ_D (-1)^g_CD (-1)^g_CE (-1)^g_ED = -(-1)^s_CED`. -/
+theorem negOnePow_rank_mul_negOnePow_bottCorrespondenceExponent_mul (C E D : ι) :
+    (rank D : ℤ).negOnePow * (bottCorrespondenceExponent rank dim C D).negOnePow *
+        ((bottCorrespondenceExponent rank dim C E).negOnePow *
+          (bottCorrespondenceExponent rank dim E D).negOnePow) =
+      -(bottBrokenFaceExponent rank dim C E D).negOnePow := by
+  -- every unit of `ℤ` is its own inverse, so writing products as quotients lets `simp` cancel
+  rw [← neg_eq_iff_eq_neg.2 (negOnePow_bottCorrespondenceExponent_mul rank dim C E D)]
+  simp [mul_comm, ← Int.units_div_eq_mul]
+
 /-- The chain-degree shift of a correspondence between components whose negative-normal ranks
 differ by one vanishes. -/
 theorem bottDegreeShift_eq_zero_of_eq_add_one {C D : ι} (h : rank C = rank D + 1) :
@@ -311,7 +351,81 @@ theorem single_comp_proj_mem_coordinateGrading {d e : ℕ} {j : ℤ} (a : Fin (d
     simp [this]
   · simp [hx a ha]
 
+/-- **The piece of degree `j` of the coordinate grading is `R`.** For `j = i`, the elements of
+`Fin (d + 1) → R` of degree `j` are the multiples of the coordinate `i`, and the coefficient of that
+coordinate is a linear isomorphism onto `R`. -/
+def coordinateGradingEquiv {d : ℕ} (i : Fin (d + 1)) {j : ℤ} (h : (i : ℤ) = j) :
+    coordinateGrading R d j ≃ₗ[R] R where
+  toFun x := x.val i
+  map_add' _ _ := rfl
+  map_smul' _ _ := rfl
+  invFun r := ⟨Pi.single i r, mem_coordinateGrading_iff.2 fun k hk ↦
+    Pi.single_eq_of_ne (M := fun _ ↦ R) (fun hki : k = i ↦ hk (hki ▸ h)) r⟩
+  left_inv x := Subtype.ext (funext fun k ↦ by
+    by_cases hk : k = i
+    · subst hk
+      simp
+    · simp [hk, mem_coordinateGrading_iff.1 x.property k fun hkj ↦ hk (Fin.ext (by omega))])
+  right_inv r := by simp
+
+@[simp]
+theorem coordinateGradingEquiv_apply {d : ℕ} (i : Fin (d + 1)) {j : ℤ} (h : (i : ℤ) = j)
+    (x : coordinateGrading R d j) : coordinateGradingEquiv i h x = x.val i :=
+  (rfl)
+
+@[simp]
+theorem coordinateGradingEquiv_symm_apply_coe {d : ℕ} (i : Fin (d + 1)) {j : ℤ} (h : (i : ℤ) = j)
+    (r : R) : ((coordinateGradingEquiv i h).symm r).val = Pi.single i r :=
+  (rfl)
+
 end CoordinateGrading
+
+/-! ### The cellular grading of a sphere -/
+
+section SphereCellGrading
+
+variable (R : Type*) [Semiring R] (V E : Type*) [AddCommMonoid V] [Module R V] [AddCommMonoid E]
+  [Module R E]
+
+/-- **The grading of the cellular chains of the sphere `Sᵈ`**: in `V × E`, the first factor, the
+coefficients of the vertices, has degree `0`, and the second, the coefficients of the `d`-cells, has
+degree `d`. For `d = 1` this is the grading of the cellular chains of a circle, vertices in degree
+`0` and edges in degree `1`. For the cell structure with one vertex and one `d`-cell and `d ≥ 2`,
+the cellular boundary with trivial coefficients vanishes, so these chains are also the homology
+of `Sᵈ`. -/
+def sphereCellGrading (d j : ℤ) : Submodule R (V × E) :=
+  (if j = 0 then ⊤ else ⊥ : Submodule R V).prod (if j = d then ⊤ else ⊥)
+
+variable {R V E}
+
+/-- A cellular chain of the sphere `Sᵈ` has degree `j` exactly when its vertex coefficients vanish
+unless `j = 0`, and its top-cell coefficients vanish unless `j = d`. -/
+theorem mem_sphereCellGrading_iff {d j : ℤ} {x : V × E} :
+    x ∈ sphereCellGrading R V E d j ↔ (j ≠ 0 → x.1 = 0) ∧ (j ≠ d → x.2 = 0) := by
+  rw [sphereCellGrading, Submodule.mem_prod]
+  split_ifs <;> simp_all
+
+/-- The cellular chains of the sphere `Sᵈ` vanish in degrees other than `0` and `d`. -/
+theorem sphereCellGrading_eq_bot {d j : ℤ} (h₀ : j ≠ 0) (hd : j ≠ d) :
+    sphereCellGrading R V E d j = ⊥ := by
+  simp [sphereCellGrading, h₀, hd]
+
+/-- **A graded map between cellular chains of spheres vanishes when it cannot reach a cell.** If a
+linear map from the chains of `Sᵈ` to those of `Sᵈ'` shifts the degree by `s`, and neither the
+vertex, in degree `s`, nor the top cell, in degree `d + s`, lands in the degree `0` or `d'` of a
+cell of `Sᵈ'`, then the map is zero. -/
+theorem eq_zero_of_map_mem_sphereCellGrading {V' E' : Type*} [AddCommMonoid V'] [Module R V']
+    [AddCommMonoid E'] [Module R E'] {f : V × E →ₗ[R] V' × E'} {d d' s : ℤ}
+    (hf : ∀ j, ∀ x ∈ sphereCellGrading R V E d j, f x ∈ sphereCellGrading R V' E' d' (j + s))
+    (h₀ : s ≠ 0) (h₀' : s ≠ d') (hd : d + s ≠ 0) (hd' : d + s ≠ d') : f = 0 := by
+  refine LinearMap.ext fun x ↦ ?_
+  have hv := hf 0 (x.1, 0) (mem_sphereCellGrading_iff.2 (by simp))
+  have ht := hf d (0, x.2) (mem_sphereCellGrading_iff.2 (by simp))
+  rw [zero_add, sphereCellGrading_eq_bot h₀ h₀', Submodule.mem_bot] at hv
+  rw [sphereCellGrading_eq_bot hd hd', Submodule.mem_bot] at ht
+  rw [show x = (x.1, 0) + (0, x.2) by simp, map_add, hv, ht, add_zero, LinearMap.zero_apply]
+
+end SphereCellGrading
 
 /-! ### The total differential -/
 
@@ -323,6 +437,7 @@ spaces: the boundary of `P_CD σ` consists of the input-boundary face `(-1)^d_CD
 broken faces `(-1)^s_CED P_ED P_CE σ` through the components `E`. The sum runs over all
 components, including `E = C` and `E = D`; for geometric data the self-pushforwards `P_CC` vanish,
 so only the intermediate components contribute. -/
+@[ext]
 structure BottChainData (R : Type*) [Semiring R] (ι : Type*) [Fintype ι] (M : ι → Type*)
     [∀ C, AddCommGroup (M C)] [∀ C, Module R (M C)] where
   /-- The negative-normal rank `λ_C` of each critical component. -/
@@ -347,6 +462,11 @@ variable {R : Type*} [Semiring R] [Fintype ι] {M : ι → Type*} [∀ C, AddCom
 /-- **The signed Bott correspondence** `F_CD = (-1)^g_CD P_CD` from `C` to `D`. -/
 def correspondence (C D : ι) : M C →ₗ[R] M D :=
   (bottCorrespondenceExponent B.rank B.dim C D).negOnePow • B.pushforward C D
+
+theorem correspondence_def (C D : ι) :
+    B.correspondence C D =
+      (bottCorrespondenceExponent B.rank B.dim C D).negOnePow • B.pushforward C D :=
+  (rfl)
 
 theorem correspondence_apply (C D : ι) (x : M C) :
     B.correspondence C D x =
@@ -550,6 +670,60 @@ theorem chainComplex_X
 
 end Grading
 
+/-! ### Isomorphisms of Bott chain complexes -/
+
+section IsoOfLinearEquiv
+
+universe v
+
+variable {R : Type*} [Ring R] {M M' : ι → Type v} [∀ C, AddCommGroup (M C)] [∀ C, Module R (M C)]
+  [∀ C, AddCommGroup (M' C)] [∀ C, Module R (M' C)]
+  (B : BottChainData R ι M) (B' : BottChainData R ι M') {S : ∀ C, ℤ → Submodule R (M C)}
+  {S' : ∀ C, ℤ → Submodule R (M' C)}
+  (hboundary : ∀ C j, ∀ x ∈ S C j, B.boundary C x ∈ S C (j - 1))
+  (hpushforward : ∀ C D j, ∀ x ∈ S C j,
+    B.pushforward C D x ∈ S D (j + bottDegreeShift B.rank C D))
+  (hboundary' : ∀ C j, ∀ x ∈ S' C j, B'.boundary C x ∈ S' C (j - 1))
+  (hpushforward' : ∀ C D j, ∀ x ∈ S' C j,
+    B'.pushforward C D x ∈ S' D (j + bottDegreeShift B'.rank C D))
+  (e : (∀ C, M C) ≃ₗ[R] ∀ C, M' C)
+  (he : ∀ k, (B.totalDegree S k).map (e : (∀ C, M C) →ₗ[R] ∀ C, M' C) = B'.totalDegree S' k)
+  (hd : ∀ x, B'.differential (e x) = e (B.differential x))
+
+/-- **An isomorphism of Bott chain complexes from a change of chains**: a linear equivalence `e`
+of the chains that maps the total-degree pieces of `B` onto those of `B'` and intertwines the two
+Bott differentials is an isomorphism from the Bott chain complex of `B` to that of `B'`. -/
+noncomputable def chainComplexIsoOfLinearEquiv :
+    B.chainComplex hboundary hpushforward ≅ B'.chainComplex hboundary' hpushforward' :=
+  HomologicalComplex.Hom.isoOfComponents
+    (fun k ↦ ((e.ofSubmodules _ _ (he k)).toModuleIso :
+      (B.chainComplex hboundary hpushforward).X k ≅ _)) <| by
+    rintro _ k rfl
+    ext x : 2
+    refine Subtype.ext ?_
+    simp only [ModuleCat.hom_comp, LinearMap.comp_apply]
+    -- The terms of `chainComplex` are the total-degree pieces only by definition, so the
+    -- differentials are evaluated through `chainComplex_d_apply` on the underlying chains, on
+    -- which the restriction of `e` is `e`.
+    exact (B'.chainComplex_d_apply hboundary' hpushforward' k _).trans
+      ((hd x.val).trans (congrArg e (B.chainComplex_d_apply hboundary hpushforward k x).symm))
+
+/-- The isomorphism of Bott chain complexes is `e` on chains. -/
+@[simp]
+theorem chainComplexIsoOfLinearEquiv_hom_f_apply (k : ℤ) (x : B.totalDegree S k) :
+    (((B.chainComplexIsoOfLinearEquiv B' hboundary hpushforward hboundary' hpushforward' e he
+        hd).hom.f k).hom x : B'.totalDegree S' k).val = e x.val :=
+  (rfl)
+
+/-- The inverse of the isomorphism of Bott chain complexes is `e.symm` on chains. -/
+@[simp]
+theorem chainComplexIsoOfLinearEquiv_inv_f_apply (k : ℤ) (x : B'.totalDegree S' k) :
+    (((B.chainComplexIsoOfLinearEquiv B' hboundary hpushforward hboundary' hpushforward' e he
+        hd).inv.f k).hom x : B.totalDegree S k).val = e.symm x.val :=
+  (rfl)
+
+end IsoOfLinearEquiv
+
 /-! ### Reversing the orientations of the negative-normal lines -/
 
 section Reorient
@@ -635,26 +809,6 @@ theorem reorient_pushforward_mem
   rw [reorient_pushforward, LinearMap.smul_apply, reorient_rank]
   exact (S D _).smul_of_tower_mem _ (hpushforward C D j x hx)
 
-/-- The negation of the chains on the components with `ε C = -1`, on the total-degree piece `k`. -/
-private noncomputable def reorientTotalDegreeEquiv (k : ℤ) :
-    B.totalDegree S k ≃ₗ[R] (B.reorient ε).totalDegree S k :=
-  (LinearEquiv.piCongrRight fun C ↦ DistribMulAction.toLinearEquiv R (M C) (ε C)).ofSubmodules _ _
-    (by
-      ext x
-      rw [Submodule.map_equiv_eq_comap_symm, Submodule.mem_comap, totalDegree_reorient]
-      simp [mem_totalDegree_iff, Submodule.smul_mem_iff'])
-
-private theorem coe_reorientTotalDegreeEquiv_apply {k : ℤ} (x : B.totalDegree S k) :
-    (B.reorientTotalDegreeEquiv ε k x : ∀ C, M C) = fun C ↦ ε C • (x : ∀ C, M C) C :=
-  funext fun C ↦ by simp [reorientTotalDegreeEquiv]
-
-private theorem coe_reorientTotalDegreeEquiv_symm_apply {k : ℤ}
-    (x : (B.reorient ε).totalDegree S k) :
-    ((B.reorientTotalDegreeEquiv ε k).symm x : ∀ C, M C) = fun C ↦ ε C • (x : ∀ C, M C) C :=
-  funext fun C ↦ by
-    simp [reorientTotalDegreeEquiv, LinearEquiv.ofSubmodules_symm_apply,
-      LinearEquiv.piCongrRight_symm, Int.units_inv_eq_self]
-
 variable (hboundary : ∀ C j, ∀ x ∈ S C j, B.boundary C x ∈ S C (j - 1))
   (hpushforward : ∀ C D j, ∀ x ∈ S C j,
     B.pushforward C D x ∈ S D (j + bottDegreeShift B.rank C D))
@@ -666,29 +820,20 @@ noncomputable def chainComplexReorientIso :
     B.chainComplex hboundary hpushforward ≅
       (B.reorient ε).chainComplex (by simpa only [reorient_boundary] using hboundary)
         (reorient_pushforward_mem ε hpushforward) :=
-  HomologicalComplex.Hom.isoOfComponents
-    (fun k ↦ ((B.reorientTotalDegreeEquiv ε k).toModuleIso :
-      (B.chainComplex hboundary hpushforward).X k ≅ _)) <| by
-    rintro _ k rfl
-    ext x : 2
-    refine Subtype.ext (funext fun D ↦ ?_)
-    simp only [ModuleCat.hom_comp, LinearMap.comp_apply]
-    -- The terms of `chainComplex` are the total-degree pieces only by definition, so the
-    -- differentials are evaluated through `chainComplex_d_apply` on the underlying chains.
-    have hd := congrFun (B.chainComplex_d_apply hboundary hpushforward k x) D
-    refine (congrFun ((B.reorient ε).chainComplex_d_apply _ _ k
-      (B.reorientTotalDegreeEquiv ε (k + 1) x)) D).trans ?_
-    refine (congrArg (fun y ↦ (B.reorient ε).differential y D)
-      (B.coe_reorientTotalDegreeEquiv_apply ε x)).trans ?_
-    rw [differential_reorient_apply, ← hd]
-    exact (congrFun (B.coe_reorientTotalDegreeEquiv_apply ε _) D).symm
+  B.chainComplexIsoOfLinearEquiv (B.reorient ε) hboundary hpushforward _ _
+    (LinearEquiv.piCongrRight fun C ↦ DistribMulAction.toLinearEquiv R (M C) (ε C))
+    (fun k ↦ by
+      ext x
+      rw [Submodule.map_equiv_eq_comap_symm, Submodule.mem_comap, totalDegree_reorient]
+      simp [mem_totalDegree_iff, Submodule.smul_mem_iff'])
+    (fun x ↦ funext fun D ↦ B.differential_reorient_apply ε x D)
 
 /-- The orientation-change isomorphism negates the chains on the components with `ε C = -1`. -/
 @[simp]
 theorem chainComplexReorientIso_hom_f_apply (k : ℤ) (x : B.totalDegree S k) :
     (((B.chainComplexReorientIso ε hboundary hpushforward).hom.f k).hom x :
         (B.reorient ε).totalDegree S k).val = fun C ↦ ε C • x.val C :=
-  B.coe_reorientTotalDegreeEquiv_apply ε x
+  funext fun C ↦ by simp [chainComplexReorientIso]
 
 /-- The inverse of the orientation-change isomorphism also negates the chains on the components
 with `ε C = -1`. -/
@@ -696,7 +841,8 @@ with `ε C = -1`. -/
 theorem chainComplexReorientIso_inv_f_apply (k : ℤ) (x : (B.reorient ε).totalDegree S k) :
     (((B.chainComplexReorientIso ε hboundary hpushforward).inv.f k).hom x :
         B.totalDegree S k).val = fun C ↦ ε C • x.val C :=
-  B.coe_reorientTotalDegreeEquiv_symm_apply ε x
+  funext fun C ↦ by
+    simp [chainComplexReorientIso, LinearEquiv.piCongrRight_symm, Int.units_inv_eq_self]
 
 end ReorientGrading
 
@@ -742,6 +888,146 @@ theorem correspondence_ofBoundary (C D : ι) :
   simp [correspondence]
 
 end ofBoundary
+
+/-! ### Bott data from a square-zero differential -/
+
+section OfDifferential
+
+variable {rank dim : ι → ℕ} {boundary : ∀ C, M C →ₗ[R] M C}
+  {pushforward : ∀ C D, M C →ₗ[R] M D} {d : Module.End R (∀ C, M C)}
+
+/-- A differential of the shape of the Bott differential, evaluated on a chain supported on the
+single component `C`. -/
+private theorem apply_single_of_forall_apply_eq [DecidableEq ι]
+    (hd : ∀ x D, d x D = (rank D : ℤ).negOnePow • boundary D (x D) +
+      ∑ C, (bottCorrespondenceExponent rank dim C D).negOnePow • pushforward C D (x C))
+    (C D : ι) (y : M C) :
+    d (Pi.single C y) D = (rank D : ℤ).negOnePow • boundary D (Pi.single C y D) +
+      (bottCorrespondenceExponent rank dim C D).negOnePow • pushforward C D y := by
+  rw [hd, Fintype.sum_eq_single C fun C' hC' ↦ by rw [Pi.single_eq_of_ne hC', map_zero,
+    smul_zero], Pi.single_eq_same]
+
+/-- For a square-zero differential `d` of the shape of the Bott differential and `y` supported
+on `C`, the component in `D` of `d (d y) = 0` reads
+`(-1)^λ_D (-1)^g_CD ∂ P_CD y + (-1)^g_CD (-1)^λ_C P_CD ∂ y`
+`+ ∑_E (-1)^g_ED (-1)^g_CE P_ED P_CE y = 0`. -/
+private theorem component_eq_zero_of_comp_eq_zero
+    (hboundary : ∀ C, boundary C ∘ₗ boundary C = 0)
+    (hd : ∀ x D, d x D = (rank D : ℤ).negOnePow • boundary D (x D) +
+      ∑ C, (bottCorrespondenceExponent rank dim C D).negOnePow • pushforward C D (x C))
+    (hdd : d ∘ₗ d = 0) (C D : ι) (y : M C) :
+    ((rank D : ℤ).negOnePow * (bottCorrespondenceExponent rank dim C D).negOnePow) •
+        boundary D (pushforward C D y) +
+      ((bottCorrespondenceExponent rank dim C D).negOnePow * (rank C : ℤ).negOnePow) •
+        pushforward C D (boundary C y) +
+      ∑ E, ((bottCorrespondenceExponent rank dim E D).negOnePow *
+        (bottCorrespondenceExponent rank dim C E).negOnePow) •
+          pushforward E D (pushforward C E y) = 0 := by
+  classical
+  have hbb (E : ι) (z : M E) : boundary E (boundary E z) = 0 := LinearMap.congr_fun (hboundary E) z
+  -- `d` applied to `y` supported on `C` is `(-1)^λ_C ∂ y` on `C` plus `(-1)^g_CE P_CE y` on `E`.
+  have hs : d (Pi.single C y) = Pi.single C ((rank C : ℤ).negOnePow • boundary C y) +
+      fun E ↦ (bottCorrespondenceExponent rank dim C E).negOnePow • pushforward C E y := by
+    funext E
+    rw [apply_single_of_forall_apply_eq hd, Pi.add_apply]
+    exact congrArg (· + _) (Pi.apply_single (fun E z ↦ (rank E : ℤ).negOnePow • boundary E z)
+      (fun E ↦ by rw [map_zero, smul_zero]) C y E)
+  have h := congr_fun (LinearMap.congr_fun hdd (Pi.single C y)) D
+  rw [LinearMap.comp_apply, hs, map_add, Pi.add_apply, apply_single_of_forall_apply_eq hd, hd] at h
+  simp only [Pi.apply_single (fun E ↦ ⇑(boundary E)) (fun _ ↦ map_zero _),
+    LinearMapClass.map_smul_of_tower, hbb, smul_zero, Pi.single_zero, Pi.zero_apply, zero_add,
+    smul_smul, LinearMap.zero_apply] at h
+  refine Eq.trans ?_ h
+  abel
+
+/-- **The face relation from a square-zero differential.** If a square-zero endomorphism `d` of
+`∏_C M C` has the shape of the Bott differential, `d x` having component
+`(-1)^λ_D ∂ (x D) + ∑_C (-1)^g_CD P_CD (x C)` in `D`, and the boundaries square to zero, then the
+maps `P_CD` satisfy the face relation of Bott data. This is the converse of
+`TauCeti.BottChainData.differential_comp_differential`. -/
+theorem boundary_comp_pushforward_of_comp_eq_zero
+    (hboundary : ∀ C, boundary C ∘ₗ boundary C = 0)
+    (hd : ∀ x D, d x D = (rank D : ℤ).negOnePow • boundary D (x D) +
+      ∑ C, (bottCorrespondenceExponent rank dim C D).negOnePow • pushforward C D (x C))
+    (hdd : d ∘ₗ d = 0) (C D : ι) :
+    boundary D ∘ₗ pushforward C D =
+      (bottDegreeShift rank C D).negOnePow • (pushforward C D ∘ₗ boundary C) +
+        ∑ E, (bottBrokenFaceExponent rank dim C E D).negOnePow •
+          (pushforward E D ∘ₗ pushforward C E) := by
+  refine LinearMap.ext fun y ↦ ?_
+  -- Multiply the component identity by the sign `(-1)^λ_D (-1)^g_CD` and use the two sign
+  -- identities.
+  have h := congr_arg
+    (((rank D : ℤ).negOnePow * (bottCorrespondenceExponent rank dim C D).negOnePow) • ·)
+    (component_eq_zero_of_comp_eq_zero hboundary hd hdd C D y)
+  have e₂ : (rank D : ℤ).negOnePow * (bottCorrespondenceExponent rank dim C D).negOnePow *
+      ((bottCorrespondenceExponent rank dim C D).negOnePow * (rank C : ℤ).negOnePow) =
+        -(bottDegreeShift rank C D).negOnePow := by
+    rw [← negOnePow_rank_mul_negOnePow_rank]
+    simp [← Int.units_div_eq_mul]
+  have e₃ (E : ι) : (rank D : ℤ).negOnePow * (bottCorrespondenceExponent rank dim C D).negOnePow *
+      ((bottCorrespondenceExponent rank dim E D).negOnePow *
+        (bottCorrespondenceExponent rank dim C E).negOnePow) =
+        -(bottBrokenFaceExponent rank dim C E D).negOnePow := by
+    rw [← negOnePow_rank_mul_negOnePow_bottCorrespondenceExponent_mul]
+    simp [mul_comm]
+  simp only [smul_add, Finset.smul_sum, smul_smul, smul_zero, Int.units_mul_self, one_smul, e₂,
+    e₃, Units.neg_smul, Finset.sum_neg_distrib] at h
+  simp only [LinearMap.add_apply, LinearMap.smul_apply, LinearMap.comp_apply, LinearMap.sum_apply]
+  rw [← sub_eq_zero, ← h]
+  abel
+
+variable (rank dim boundary pushforward d)
+
+/-- **Bott data from a square-zero differential.** Square-zero boundaries `∂_C` and maps
+`P_CD : M C → M D` whose Bott-shaped total differential, with component
+`(-1)^λ_D ∂ (x D) + ∑_C (-1)^g_CD P_CD (x C)` in `D`, squares to zero satisfy the face relation, so
+they are Bott data (`TauCeti.BottChainData.boundary_comp_pushforward_of_comp_eq_zero`), with that
+total differential (`TauCeti.BottChainData.differential_ofDifferential`). -/
+def ofDifferential (hboundary : ∀ C, boundary C ∘ₗ boundary C = 0)
+    (hd : ∀ x D, d x D = (rank D : ℤ).negOnePow • boundary D (x D) +
+      ∑ C, (bottCorrespondenceExponent rank dim C D).negOnePow • pushforward C D (x C))
+    (hdd : d ∘ₗ d = 0) : BottChainData R ι M where
+  rank := rank
+  dim := dim
+  boundary := boundary
+  boundary_comp_boundary := hboundary
+  pushforward := pushforward
+  boundary_comp_pushforward := boundary_comp_pushforward_of_comp_eq_zero hboundary hd hdd
+
+variable (hboundary : ∀ C, boundary C ∘ₗ boundary C = 0)
+  (hd : ∀ x D, d x D = (rank D : ℤ).negOnePow • boundary D (x D) +
+    ∑ C, (bottCorrespondenceExponent rank dim C D).negOnePow • pushforward C D (x C))
+  (hdd : d ∘ₗ d = 0)
+
+@[simp]
+theorem ofDifferential_rank :
+    (ofDifferential rank dim boundary pushforward d hboundary hd hdd).rank = rank :=
+  (rfl)
+
+@[simp]
+theorem ofDifferential_dim :
+    (ofDifferential rank dim boundary pushforward d hboundary hd hdd).dim = dim :=
+  (rfl)
+
+@[simp]
+theorem ofDifferential_boundary :
+    (ofDifferential rank dim boundary pushforward d hboundary hd hdd).boundary = boundary :=
+  (rfl)
+
+@[simp]
+theorem ofDifferential_pushforward :
+    (ofDifferential rank dim boundary pushforward d hboundary hd hdd).pushforward = pushforward :=
+  (rfl)
+
+/-- The Bott differential of the Bott data of a square-zero differential is that differential. -/
+@[simp]
+theorem differential_ofDifferential :
+    (ofDifferential rank dim boundary pushforward d hboundary hd hdd).differential = d := by
+  refine LinearMap.ext fun x ↦ funext fun D ↦ ?_
+  simp [hd, correspondence_apply]
+
+end OfDifferential
 
 /-- Without trajectories, the Bott differential is the internal boundary `(-1)^λ_C ∂` of each
 component. -/

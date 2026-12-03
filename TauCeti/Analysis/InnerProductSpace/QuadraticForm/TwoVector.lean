@@ -10,21 +10,23 @@ public import Mathlib.Analysis.InnerProductSpace.Symmetric
 /-!
 # Two-vector quadratic-form identities in real or complex inner-product spaces
 
-Five elementary lemmas useful for block-operator perturbation estimates and planar motions:
+Six elementary lemmas useful for block-operator perturbation estimates and planar motions:
 
 * `LinearMap.IsSymmetric.re_inner_map_symm`: the real mixed coefficients agree for symmetric maps;
 * `LinearMap.re_inner_smul_add_smul_map`: expand the real quadratic form of a two-vector
   real-linear combination;
 * `TauCeti.abs_re_inner_le_of_norm_le`: `‖w‖ ≤ ε * ‖v‖` bounds `|re ⟪u, w⟫|` by `‖u‖ * ‖v‖ * ε`,
   so an operator bound `‖H v‖ ≤ ε * ‖v‖` bounds the real part of every coefficient `⟪u, H v⟫`;
+* `TauCeti.abs_re_inner_le_mul_norm_of_norm_le`: `‖v‖ ≤ B` bounds `|re ⟪v, w⟫|` by `B * ‖w‖`;
 * `TauCeti.norm_smul_add_smul_sq`: the Pythagorean norm formula for a two-vector
   real-linear combination when the real part of the mixed inner product vanishes;
 * `TauCeti.norm_smul_add_smul_eq_one_iff`: its unit-circle case: for unit vectors `y, z` with
   `re ⟪y, z⟫ = 0`, `‖γ y + σ z‖ = 1` exactly when `γ² + σ² = 1`.
 
 No finite-dimensionality, spectral-gap, or eigenvector assumptions are needed. The results
-are used by the per-eigenvector double-angle estimates in `DoubleAngle.Vector` and by the
-circular motions of the central-force radial reduction.
+are used by the per-eigenvector double-angle estimates in `DoubleAngle.Vector`, by the
+circular motions of the central-force radial reduction and by the slice pairings of
+`Sobolev.Cylinder.Slice.Basic`.
 
 Adapted from the Apache-2.0 DKPS formalization (Kitware, Inc.).
 -/
@@ -70,6 +72,12 @@ theorem abs_re_inner_le_of_norm_le (u : E) {v w : E} {ε : ℝ} (hw : ‖w‖ �
     _ ≤ ‖u‖ * ‖w‖ := norm_inner_le_norm _ _
     _ ≤ ‖u‖ * (ε * ‖v‖) := by gcongr
     _ = ‖u‖ * ‖v‖ * ε := by ring
+
+/-- If `‖v‖ ≤ B`, then `|re ⟪v, w⟫| ≤ B * ‖w‖`. -/
+theorem abs_re_inner_le_mul_norm_of_norm_le {v : E} (w : E) {B : ℝ} (hv : ‖v‖ ≤ B) :
+    |RCLike.re ⟪v, w⟫_𝕜| ≤ B * ‖w‖ :=
+  ((RCLike.abs_re_le_norm _).trans (norm_inner_le_norm _ _)).trans
+    (mul_le_mul_of_nonneg_right hv (norm_nonneg _))
 
 /-- Squared norm of a real linear combination of two vectors orthogonal with respect
 to the real part of the inner product. -/

@@ -71,7 +71,7 @@ theorem integralTopForm_mextDeriv_eq_zero_of_tsupport_subset_chart [IsManifold I
       rw [RoughForm.signedInChartAt_apply, dite_eq_right hy, extDeriv,
         fderiv_of_notMem_tsupport ℝ hn]
       simp only [ContinuousAlternatingMap.alternatizeUncurryFin_apply,
-        zero_apply, ContinuousAlternatingMap.coe_zero, Pi.zero_apply,
+        zero_apply,
         smul_zero, Finset.sum_const_zero]
   have hi := hφ.continuous_mextDeriv.integrableTopForm
     (φ.isCompact_tsupport_mextDeriv hc) b

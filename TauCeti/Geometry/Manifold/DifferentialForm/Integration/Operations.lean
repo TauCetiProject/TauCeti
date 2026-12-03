@@ -45,7 +45,7 @@ theorem signedInChartAt_fun_smul (f : M → ℝ) (φ : RoughForm I M ℝ k)
   classical
   simp only [signedInChartAt_apply]
   split_ifs
-  · rw [inChartAt_fun_smul, ContinuousAlternatingMap.smul_apply, smul_eq_mul]
+  · rw [inChartAt_fun_smul, smul_apply, smul_eq_mul]
     ring
   · simp
 

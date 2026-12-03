@@ -17,6 +17,7 @@ public import TauCeti.RingTheory.PowerSeries.Jet
 import TauCeti.RingTheory.MvPowerSeries.Order
 -- Proof-only: algebra maps out of `R⟦X⟧` agree with `aeval` on polynomials.
 import TauCeti.RingTheory.PowerSeries.Evaluation
+import TauCeti.RingTheory.PowerSeries.Order
 import Mathlib.RingTheory.MvPowerSeries.NoZeroDivisors
 import Mathlib.RingTheory.PowerSeries.Inverse
 
@@ -68,8 +69,8 @@ of a completed group algebra attached to two topological generators.
 
 ## Main results
 
-* `PowerSeries.coeff_subst_eq_sum_range`: a finite coefficient formula when the inner series
-  has zero constant coefficient.
+* `PowerSeries.coeff_subst_eq_sum_range`, `PowerSeries.coeff_subst_eq_sum_range_of_lt`: finite
+  coefficient formulas when the inner series has zero constant coefficient.
 * `Continuous.powerSeries_subst`: substitution is jointly continuous in coefficientwise
   continuous families whose inner series have zero constant coefficient.
 * `PowerSeries.HasSubst.C`: a nilpotent constant can be substituted.
@@ -92,6 +93,7 @@ of a completed group algebra attached to two topological generators.
   coefficients.
 * `PowerSeries.isIntegrallyClosedIn`: a field `K` is integrally closed in `K⟦X⟧`.
 * `PowerSeries.coeff_one_subst`: linear coefficients multiply under substitution.
+* `PowerSeries.coeff_two_subst`: the quadratic coefficient of a substitution.
 * `PowerSeries.coeff_succ_subst_X_mul`: the `(n + 1)`-st coefficient of `f (X * M)` is
   `[X^n](M * g (X * M))`, where `g` is the shift of `f`.
 * `PowerSeries.X_pow_dvd_subst`: substitution preserves divisibility by `X ^ n`.
@@ -109,6 +111,13 @@ of a completed group algebra attached to two topological generators.
 * `PowerSeries.coeff_subst_eq_sum_range_degree`: the coefficient of `X^d` in `f (a)`, for `a` of
   zero constant coefficient, is the finite sum `∑_{n ≤ |d|} fₙ [X^d] aⁿ`.
 * `PowerSeries.coeff_subst_mem`: if `f` and `a` have coefficients in a subring, so does `f (a)`.
+* `PowerSeries.HasSubst.smul_rescale`: a rescaling `c • a (M X)` of a substitutable series is
+  substitutable.
+* `PowerSeries.rescale_subst`, `PowerSeries.subst_smul_eq_subst_rescale`: rescaling commutes with
+  substitution, `f (a) (c X) = f (a (c X))` and `f (c a) = f (c X) (a)`.
+* `PowerSeries.rescale_subst_eq_subst_inv_smul_rescale`, `PowerSeries.inv_smul_rescale_subst`:
+  over a field, normalized rescaling `χ ↦ M⁻¹ χ (M X)` commutes with composition of series without
+  constant term.
 
 * `PowerSeries.homogeneousComponent_subst_left_eq_C_mul_X_pow`,
   `PowerSeries.homogeneousComponent_subst_right_eq_C_mul_X_pow`: for `φ = X + ⋯`, the degree-`n`
@@ -144,8 +153,17 @@ theorem coeff_subst_eq_sum_range {R S : Type*} [CommRing R] [CommRing S]
   rw [Function.mem_support] at hk
   simp only [Finset.coe_range, Set.mem_Iio]
   by_contra h
-  exact hk (by rw [coeff_of_lt_order _ ((Nat.cast_lt.mpr (by omega : n < k)).trans_le
-    (le_order_pow_of_constantCoeff_eq_zero k hg)), smul_zero])
+  exact hk (by rw [coeff_pow_eq_zero_of_lt hg (by omega : n < k), smul_zero])
+
+/-- When the inner series has zero constant coefficient, the coefficient of degree `n` of a
+substitution equals the finite sum over `Finset.range N` for any `N > n`. -/
+theorem coeff_subst_eq_sum_range_of_lt {R S : Type*} [CommRing R] [CommRing S]
+    [Algebra R S] (f : R⟦X⟧) {g : S⟦X⟧} (hg : constantCoeff g = 0) {n N : ℕ} (hn : n < N) :
+    coeff n (f.subst g) = ∑ k ∈ Finset.range N, coeff k f • coeff n (g ^ k) := by
+  rw [coeff_subst_eq_sum_range f hg n]
+  refine Finset.sum_subset (Finset.range_subset_range.mpr hn) fun k _ hk ↦ ?_
+  rw [Finset.mem_range] at hk
+  rw [coeff_pow_eq_zero_of_lt hg (by omega : n < k), smul_zero]
 
 /-- When the inner series has zero constant coefficient, composing the truncation of the outer
 series below degree `M` with the truncation of the inner series below degree `N` computes the
@@ -162,8 +180,7 @@ theorem coeff_trunc_comp_trunc {R : Type*} [CommRing R] (f : R⟦X⟧) {g : R⟦
   simp only [Polynomial.coeff_C_mul, hpow, smul_eq_mul]
   -- The coefficient of `X ^ k` in `g ^ n` vanishes for `n > k`.
   refine (Finset.sum_subset (Finset.range_subset_range.mpr hM) fun n _ hn ↦ ?_).symm
-  rw [coeff_of_lt_order _ ((Nat.cast_lt.mpr (by grind : k < n)).trans_le
-    (le_order_pow_of_constantCoeff_eq_zero n hg)), mul_zero]
+  rw [coeff_pow_eq_zero_of_lt hg (by grind : k < n), mul_zero]
 
 /-- A nilpotent constant can be substituted into a power series. -/
 theorem HasSubst.C {R : Type*} [CommRing R] {x : R} (hx : IsNilpotent x) :
@@ -326,6 +343,16 @@ theorem coeff_one_subst {a : S⟦X⟧} (ha : constantCoeff a = 0) (f : R⟦X⟧)
   · simp
   · exact absurd rfl hd
   · simp [mul_pow, coeff_X_pow_mul']
+
+/-- The quadratic coefficient of `f (a)`, for `a` of zero constant coefficient:
+`coeff 2 (f (a)) = coeff 1 f • coeff 2 a + coeff 2 f • coeff 1 a ^ 2`. -/
+theorem coeff_two_subst {a : S⟦X⟧} (ha : constantCoeff a = 0) (f : R⟦X⟧) :
+    coeff 2 (f.subst a) = coeff 1 f • coeff 2 a + coeff 2 f • coeff 1 a ^ 2 := by
+  -- the square of `a` contributes only the square of its linear coefficient
+  have hsq : coeff 2 (a ^ 2) = coeff 1 a ^ 2 :=
+    coeff_pow_mul_of_le_order (n := 1) (one_le_order_iff_constCoeff_eq_zero.mpr ha) 2
+  rw [coeff_subst_eq_sum_range f ha]
+  simp [Finset.sum_range_succ, hsq, coeff_one]
 
 /-- **The lowest coefficient of a substitution into a series of large order.** If `f` has order
 at least `n` and `a` has zero constant coefficient, then the coefficient of `Xⁿ` in `f (a)` is
@@ -572,6 +599,23 @@ theorem coeff_subst_mem {τ : Type*} {A : Subring S} {a : MvPowerSeries τ S} (h
   rw [← map_subst haA, MvPowerSeries.coeff_map]
   exact Subtype.mem _
 
+/-- A rescaling `c • a (M X)` of a substitutable series is substitutable. -/
+theorem HasSubst.smul_rescale {a : S⟦X⟧} (ha : HasSubst a) (c M : S) :
+    HasSubst (c • rescale M a) :=
+  HasSubst.smul' c (show IsNilpotent (constantCoeff (rescale M a)) by
+    rwa [← coeff_zero_eq_constantCoeff_apply, coeff_rescale, pow_zero, one_mul,
+      coeff_zero_eq_constantCoeff_apply])
+
+/-- Rescaling the variable commutes with substitution: `f (a) (c X) = f (a (c X))`. -/
+theorem rescale_subst {a : S⟦X⟧} (ha : HasSubst a) (c : S) (f : R⟦X⟧) :
+    rescale c (f.subst a) = f.subst (rescale c a) := by
+  rw [rescale_eq_subst, rescale_eq_subst, subst_comp_subst_apply ha (HasSubst.smul_X' c)]
+
+/-- Substituting `c • a` into `f` is substituting `a` into the rescaling `f (c X)`. -/
+theorem subst_smul_eq_subst_rescale {τ : Type*} {a : MvPowerSeries τ S} (ha : HasSubst a) (c : R)
+    (f : R⟦X⟧) : f.subst (c • a) = (rescale c f).subst a := by
+  rw [rescale_eq_subst, subst_comp_subst_apply (HasSubst.smul_X' c) ha, subst_smul ha, subst_X ha]
+
 /-- The degree-`n` part of `f (φ)` is `a Xⁿ` when `f` has order at least `n` and coefficient `a`
 of `Xⁿ`, and `φ = X + ⋯`. -/
 theorem homogeneousComponent_subst_left_eq_C_mul_X_pow {f : R⟦X⟧} {φ : S⟦X⟧} {n : ℕ}
@@ -637,8 +681,7 @@ theorem coeff_subst_update_add_X_pow_mul [DecidableEq σ] (G : MvPowerSeries σ 
       if n = m then
         algebraMap R S (MvPowerSeries.coeff (Finsupp.single s 1) G) * constantCoeff r
       else 0 := by
-  have he : (m : ℕ∞) ≤ (X ^ m * r : S⟦X⟧).order :=
-    nat_le_order _ _ fun i hi ↦ by simp [coeff_X_pow_mul', show ¬m ≤ i by omega]
+  have he : (m : ℕ∞) ≤ (X ^ m * r : S⟦X⟧).order := by simp
   rw [order_eq_order] at he
   have h := MvPowerSeries.coeff_of_lt_order (d := Finsupp.single () n)
     ((show ((Finsupp.single () n).degree : ℕ∞) < ((m + 1 : ℕ) : ℕ∞) by
@@ -683,6 +726,31 @@ theorem exists_subst_add_X_pow_mul (f : R⟦X⟧) {a : S⟦X⟧} (ha : constantC
     linear_combination -h
 
 end Perturbation
+
+section Field
+
+variable {K : Type*} [Field K]
+
+/-- **Rescaling a substitution.** For `χ` without constant term, rescaling `f (χ)` by `M` is
+substituting the normalized rescaling `M⁻¹ χ (M X)` into the rescaling `f (M X)`. -/
+theorem rescale_subst_eq_subst_inv_smul_rescale {χ : K⟦X⟧} (hχ : constantCoeff χ = 0) (M : K)
+    (f : K⟦X⟧) : rescale M (f.subst χ) = (rescale M f).subst (M⁻¹ • rescale M χ) := by
+  set φ := M⁻¹ • rescale M χ
+  have hMφ : rescale M χ = M • φ := by
+    rcases eq_or_ne M 0 with rfl | hM
+    · simp [hχ]
+    · rw [smul_inv_smul₀ hM]
+  rw [rescale_subst (.of_constantCoeff_zero' hχ), hMφ,
+    subst_smul_eq_subst_rescale ((HasSubst.of_constantCoeff_zero' hχ).smul_rescale M⁻¹ M)]
+
+/-- **Normalized rescaling of a composite.** For `ψ` without constant term, the normalized
+rescaling `M⁻¹ (χ (ψ)) (M X)` of a composite is the composite of the normalized rescalings. -/
+theorem inv_smul_rescale_subst {ψ : K⟦X⟧} (hψ : constantCoeff ψ = 0) (M : K) (χ : K⟦X⟧) :
+    M⁻¹ • rescale M (χ.subst ψ) = (M⁻¹ • rescale M χ).subst (M⁻¹ • rescale M ψ) := by
+  rw [rescale_subst_eq_subst_inv_smul_rescale hψ,
+    subst_smul ((HasSubst.of_constantCoeff_zero' hψ).smul_rescale M⁻¹ M)]
+
+end Field
 
 end PowerSeries
 

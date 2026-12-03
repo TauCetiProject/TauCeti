@@ -56,6 +56,9 @@ products over the places give absolute heights.
 * `TauCeti.GlobalNumberFields.finprod_normalizedAbsValue_eq_one`: the product formula, as a single
   product over all places of `K`; `TauCeti.GlobalNumberFields.finprod_normAbs_eq_one` is its
   degree-normalized form.
+* `TauCeti.GlobalNumberFields.finprod_eq_prod_sum_infinitePlace`: a product over the places
+  that is supported on a finite set `S` of finite places and the infinite places is a finite
+  product indexed by `S ⊕ InfinitePlace K`.
 * `TauCeti.GlobalNumberFields.hasFiniteMulSupport_iSup_normalizedAbsValue`: a nonzero tuple has
   largest normalized absolute value `1` at all but finitely many places.
 * `TauCeti.GlobalNumberFields.one_lt_prod_infinitePlace_pow_mult`: a nonzero algebraic integer
@@ -327,6 +330,20 @@ theorem finprod_normAbs_eq_one (hx : x ≠ 0) : ∏ᶠ v : Place K, normAbs v x 
     (Module.finrank_pos (R := ℚ) (M := K)).ne', finprod_pow (hasFiniteMulSupport_normAbs hx)]
   simp_rw [normAbs_pow_finrank]
   exact finprod_normalizedAbsValue_eq_one hx
+
+/-- A function on the places which is `1` at every finite place outside a finite set `S` has
+product over all places equal to its product over the places of `S` and the infinite places. -/
+theorem finprod_eq_prod_sum_infinitePlace {M : Type*} [CommMonoid M]
+    (S : Finset (HeightOneSpectrum (𝓞 K))) (f : Place K → M)
+    (hf : ∀ v ∉ S, f (Sum.inl v) = 1) :
+    ∏ᶠ v, f v = ∏ v : S ⊕ InfinitePlace K, f (v.map Subtype.val id) := by
+  classical
+  rw [finprod_eq_prod_of_mulSupport_subset f (s := S.disjSum Finset.univ) ?_,
+    Finset.prod_disjSum, Fintype.prod_sum_type, ← S.prod_coe_sort]
+  · simp
+  · rintro (v | v) hv
+    · exact Finset.inl_mem_disjSum.mpr (by_contra fun h ↦ hv (hf v h))
+    · simp
 
 /-- A nonzero algebraic integer `π` that is not a unit has `∏ u, u π ^ mult u > 1` over the
 infinite places `u`: the product is the absolute value of the norm of `π`, a nonzero integer
