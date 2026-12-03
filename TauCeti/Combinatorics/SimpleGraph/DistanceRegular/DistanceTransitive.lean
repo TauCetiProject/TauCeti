@@ -36,7 +36,7 @@ structure IsDistanceTransitive (G : SimpleGraph V) : Prop where
     ∃ φ : G ≃g G, φ x = x' ∧ φ y = y'
 
 /-- The structure fields characterize distance-transitivity. -/
-@[simp] theorem isDistanceTransitive_def {G : SimpleGraph V} :
+theorem isDistanceTransitive_def {G : SimpleGraph V} :
     G.IsDistanceTransitive ↔ G.Connected ∧
       ∀ ⦃x y x' y' : V⦄, G.dist x y = G.dist x' y' →
         ∃ φ : G ≃g G, φ x = x' ∧ φ y = y' := by
@@ -45,20 +45,6 @@ structure IsDistanceTransitive (G : SimpleGraph V) : Prop where
     exact ⟨h.connected, fun {_ _ _ _} hdist ↦ h.exists_iso_of_dist_eq hdist⟩
   · rintro ⟨hconn, htrans⟩
     exact ⟨hconn, fun hdist ↦ htrans hdist⟩
-
-namespace Iso
-
-/-- A graph isomorphism transports the number of neighbours satisfying a distance predicate. -/
-theorem card_filter_adj_dist_eq {W : Type*} {G : SimpleGraph V} {H : SimpleGraph W}
-    [Fintype V] [Fintype W] [DecidableRel G.Adj] [DecidableRel H.Adj]
-    (φ : G ≃g H) (x y : V) (p : ℕ → Prop) [DecidablePred p] :
-    #{z | G.Adj y z ∧ p (G.dist x z)} =
-      #{w | H.Adj (φ y) w ∧ p (H.dist (φ x) w)} := by
-  refine card_equiv φ.toEquiv (fun z ↦ ?_)
-  simp only [mem_filter, mem_univ, true_and, RelIso.coe_fn_toEquiv,
-    φ.map_adj_iff, φ.dist_eq]
-
-end Iso
 
 /-- A finite distance-transitive graph `G` is distance-regular: automorphisms preserve the
 counts of neighbours lying one step closer to or farther from the first vertex. -/
