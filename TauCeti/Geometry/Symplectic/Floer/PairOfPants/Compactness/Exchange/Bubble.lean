@@ -25,7 +25,7 @@ carries a mass `m z ≥ δ`, the energy lost there (in the namespace
 
 This file proves that every bubbling point carries a bubble, whose area is at most the energy lost
 there (`exists_pos_forall_exists_rescale_lintegral_eval₂_le_off_finset_exchange`, in the same
-namespace): along a further subsequence, the solutions rescaled at points `cₙ → z` by factors
+namespace): along a further subsequence, the solutions rescaled at points `c'ₙ → z` by factors
 `εₙ → 0` converge to a smooth plane `w : ℝ × ℝ → M`, holomorphic for the structure `J_{c₀}(z, ·)`
 frozen at the limit parameter and the bubbling point, whose area `∫ ω(∂ₛw, ∂ₜw)` lies between a
 quantum `κ(c₀, z) > 0`, fixed with the data before the sequence, and the mass `m z`.
@@ -105,8 +105,8 @@ along `φ`, the conclusions of the energy theorem
   together are at most `A + B₀ + B₁ + B_∞`;
 
 and moreover every point `z ∈ Z` carries a bubble: there are a further subsequence `ψ`, centres
-`cₙ → z`, scales `εₙ > 0` with `εₙ → 0` and a smooth plane `w`, holomorphic for the frozen
-structure `J_{c₀}(z, ·)`, such that the rescaled maps `y ↦ u_{φ (ψ n)}(cₙ + εₙ y)` converge to `w`
+`c'ₙ → z`, scales `εₙ > 0` with `εₙ → 0` and a smooth plane `w`, holomorphic for the frozen
+structure `J_{c₀}(z, ·)`, such that the rescaled maps `y ↦ u_{φ (ψ n)}(c'ₙ + εₙ y)` converge to `w`
 locally uniformly through `e`, and the area `∫ ω(∂ₛw, ∂ₜw)` of `w` lies between `κ(c₀, z)` and
 the mass `m z` lost at `z`. -/
 theorem exists_pos_forall_exists_rescale_lintegral_eval₂_le_off_finset_exchange
