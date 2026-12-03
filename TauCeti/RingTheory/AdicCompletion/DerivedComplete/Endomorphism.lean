@@ -6,28 +6,32 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Module
+import Mathlib.Algebra.Algebra.Bilinear
 import Mathlib.Algebra.Module.LinearMap.End
 import TauCeti.RingTheory.Jacobson.Basic
 
 /-!
-# Endomorphisms and linear maps of derived complete modules
+# Endomorphisms, algebras, and linear maps of derived complete modules
 
 Let `I` be an ideal of a commutative ring `R`, and let `M` be a derived `I`-complete `R`-module.
-This file develops the basic properties of linear maps into `M` and endomorphisms of `M`:
+This file develops the basic properties of linear maps into `M`, endomorphisms of `M`, and
+`R`-algebras that are derived `I`-complete as `R`-modules:
 
 * For any `R`-module `N`, the module `N →ₗ[R] M` of `R`-linear maps into `M` is again derived
   `I`-complete (`TauCeti.IsDerivedComplete.linearMap`), because the telescope map on `N →ₗ[R] M`
   acts pointwise on `M`. In particular, `Module.End R M` is derived `I`-complete.
 * For every `f ∈ I` and every endomorphism `W : Module.End R M`, the operator `1 - f • W` is
-  bijective (`TauCeti.IsDerivedComplete.bijective_one_sub_smul`), hence a unit of `Module.End R M`
-  (`TauCeti.IsDerivedComplete.isUnit_one_sub_smul`). Injectivity follows by applying the telescope
-  map to the orbit `n ↦ W^[n] x`, and surjectivity follows from successive approximation
-  (`TauCeti.IsDerivedComplete.subset_range_of_subset_range_add_smul`).
-* Consequently, for every `f ∈ I`, the scalar endomorphism `algebraMap R (Module.End R M) f` lies
-  in the Jacobson radical of `Module.End R M`
-  (`TauCeti.IsDerivedComplete.algebraMap_mem_jacobson_end`), generalizing
-  `TauCeti.IsDerivedComplete.le_jacobson` from the ring `R` to an arbitrary derived `I`-complete
-  module `M`.
+  bijective (`TauCeti.IsDerivedComplete.bijective_one_sub_smul`). Injectivity follows by applying
+  the telescope map to the orbit `n ↦ (W ^ n) x`, and surjectivity follows from successive
+  approximation (`TauCeti.IsDerivedComplete.subset_range_of_subset_range_add_smul`).
+* For any (not necessarily commutative) `R`-algebra `A` that is derived `I`-complete as an
+  `R`-module, applying bijectivity to left and right multiplication shows that `1 - f • a` and
+  `1 + f • a` are units of `A` for all `f ∈ I` and `a : A`
+  (`TauCeti.IsDerivedComplete.isUnit_one_sub_smul`,
+  `TauCeti.IsDerivedComplete.isUnit_one_add_smul`), and hence `I.map (algebraMap R A)` lies in the
+  Jacobson radical `Ring.jacobson A` (`TauCeti.IsDerivedComplete.map_le_jacobson`). Specializing
+  to `A = R` and `A = Module.End R M` (via `linearMap`) yields
+  `TauCeti.IsDerivedComplete.le_jacobson` and `TauCeti.IsDerivedComplete.map_le_jacobson_end`.
 * More generally, bijectivity of an `R`-linear map `u : M →ₗ[R] N` is preserved under perturbations
   by `f • w` for `f ∈ I` (`TauCeti.IsDerivedComplete.bijective_sub_smul`,
   `TauCeti.IsDerivedComplete.bijective_add_smul`,
@@ -39,10 +43,12 @@ This file develops the basic properties of linear maps into `M` and endomorphism
 * `TauCeti.IsDerivedComplete.bijective_one_sub_smul`: `1 - f • W` is bijective for `f ∈ I` and
   `W : Module.End R M`.
 * `TauCeti.IsDerivedComplete.isUnit_one_sub_smul`,
-  `TauCeti.IsDerivedComplete.isUnit_one_add_smul`: `1 - f • W` and `1 + f • W` are units in
-  `Module.End R M`.
-* `TauCeti.IsDerivedComplete.algebraMap_mem_jacobson_end`: `algebraMap R (Module.End R M) f` lies
-  in `Ring.jacobson (Module.End R M)` for every `f ∈ I`.
+  `TauCeti.IsDerivedComplete.isUnit_one_add_smul`: `1 - f • a` and `1 + f • a` are units in any
+  derived `I`-complete `R`-algebra `A`.
+* `TauCeti.IsDerivedComplete.map_le_jacobson`, `TauCeti.IsDerivedComplete.algebraMap_mem_jacobson`:
+  `I.map (algebraMap R A) ≤ Ring.jacobson A` for any derived `I`-complete `R`-algebra `A`.
+* `TauCeti.IsDerivedComplete.le_jacobson`, `TauCeti.IsDerivedComplete.map_le_jacobson_end`:
+  specializations to `A = R` and `A = Module.End R M`.
 * `TauCeti.IsDerivedComplete.bijective_sub_smul`,
   `TauCeti.IsDerivedComplete.bijective_add_smul`,
   `TauCeti.IsDerivedComplete.bijective_iff_of_sub_eq_smul`: bijectivity of linear maps out of `M`
@@ -96,9 +102,9 @@ theorem bijective_one_sub_smul (hM : IsDerivedComplete I M) {f : R} (hf : f ∈ 
     (W : Module.End R M) : Bijective (1 - f • W : Module.End R M) := by
   refine ⟨(injective_iff_map_eq_zero _).mpr fun x hx ↦ ?_, fun x ↦ ?_⟩
   · have htel : telescope M f (fun n ↦ (W ^ n) x) = 0 := funext fun n ↦ by
-      rw [telescope_apply, Pi.zero_apply, pow_succ, mul_apply_eq_comp, ← map_smul, ← map_sub]
-      have hx' : x - f • W x = 0 := by simpa using hx
-      rw [hx', map_zero]
+      calc telescope M f (fun n ↦ (W ^ n) x) n
+          = (W ^ n) ((1 - f • W) x) := by simp [telescope_apply, pow_succ]
+        _ = 0 := by rw [hx, map_zero]
     have hzero : (fun n ↦ (W ^ n) x) = 0 := (map_eq_zero_iff _ (hM.bijective hf).injective).mp htel
     simpa using congrFun hzero 0
   · have hsub : (Set.univ : Set M) ⊆ (LinearMap.range (1 - f • W) : Set M) + f • Set.univ := by
@@ -106,25 +112,52 @@ theorem bijective_one_sub_smul (hM : IsDerivedComplete I M) {f : R} (hf : f ∈ 
       exact ⟨(1 - f • W) y, ⟨y, rfl⟩, f • W y, Set.smul_mem_smul_set trivial, by simp⟩
     exact hM.subset_range_of_subset_range_add_smul hM hf (1 - f • W) hsub trivial
 
-/-- If `M` is derived `I`-complete and `f ∈ I`, then `1 - f • W` is a unit of `Module.End R M` for
-every `W : Module.End R M`. -/
-theorem isUnit_one_sub_smul (hM : IsDerivedComplete I M) {f : R} (hf : f ∈ I)
-    (W : Module.End R M) : IsUnit (1 - f • W) :=
-  (Module.End.isUnit_iff _).mpr (hM.bijective_one_sub_smul hf W)
+/-- **Neumann invertibility in derived complete algebras.** If an `R`-algebra `A` is derived
+`I`-complete as an `R`-module and `f ∈ I`, then `1 - f • a` is a unit of `A` for every `a : A`. -/
+theorem isUnit_one_sub_smul {A : Type*} [Ring A] [Algebra R A] (hA : IsDerivedComplete I A)
+    {f : R} (hf : f ∈ I) (a : A) : IsUnit (1 - f • a) := by
+  obtain ⟨b, hb⟩ := (hA.bijective_one_sub_smul hf (LinearMap.mulLeft R a)).surjective 1
+  obtain ⟨c, hc⟩ := (hA.bijective_one_sub_smul hf (LinearMap.mulRight R a)).surjective 1
+  have hb' : (1 - f • a) * b = 1 := by simpa [sub_mul, smul_mul_assoc] using hb
+  have hc' : c * (1 - f • a) = 1 := by simpa [mul_sub, mul_smul_comm] using hc
+  have hcb : c = b := calc
+    c = c * ((1 - f • a) * b) := by rw [hb', mul_one]
+    _ = c * (1 - f • a) * b := by rw [mul_assoc]
+    _ = b := by rw [hc', one_mul]
+  rw [hcb] at hc'
+  exact ⟨⟨1 - f • a, b, hb', hc'⟩, rfl⟩
 
-/-- If `M` is derived `I`-complete and `f ∈ I`, then `1 + f • W` is a unit of `Module.End R M` for
-every `W : Module.End R M`. -/
-theorem isUnit_one_add_smul (hM : IsDerivedComplete I M) {f : R} (hf : f ∈ I)
-    (W : Module.End R M) : IsUnit (1 + f • W) := by
-  simpa [sub_neg_eq_add] using hM.isUnit_one_sub_smul hf (-W)
+/-- If an `R`-algebra `A` is derived `I`-complete as an `R`-module and `f ∈ I`, then `1 + f • a` is
+a unit of `A` for every `a : A`. -/
+theorem isUnit_one_add_smul {A : Type*} [Ring A] [Algebra R A] (hA : IsDerivedComplete I A)
+    {f : R} (hf : f ∈ I) (a : A) : IsUnit (1 + f • a) := by
+  simpa [sub_neg_eq_add] using hA.isUnit_one_sub_smul hf (-a)
 
-/-- If `M` is derived `I`-complete and `f ∈ I`, then the scalar endomorphism
-`algebraMap R (Module.End R M) f` lies in the Jacobson radical of `Module.End R M`. -/
-theorem algebraMap_mem_jacobson_end (hM : IsDerivedComplete I M) {f : R} (hf : f ∈ I) :
-    algebraMap R (Module.End R M) f ∈ Ring.jacobson (Module.End R M) := by
-  refine TauCeti.Ring.mem_jacobson_iff_isUnit_one_add_mul_right.mpr fun W ↦ ?_
-  rw [Algebra.algebraMap_eq_smul_one, smul_mul_assoc, one_mul]
-  exact hM.isUnit_one_add_smul hf W
+/-- If an `R`-algebra `A` is derived `I`-complete as an `R`-module, then the extension of `I` to `A`
+lies in the Jacobson radical of `A`. -/
+theorem map_le_jacobson {A : Type*} [Ring A] [Algebra R A] (hA : IsDerivedComplete I A) :
+    I.map (algebraMap R A) ≤ Ring.jacobson A :=
+  Ideal.map_le_iff_le_comap.mpr fun f hf ↦
+    TauCeti.Ring.mem_jacobson_iff_isUnit_one_add_mul_right.mpr fun a ↦ by
+      rw [Algebra.algebraMap_eq_smul_one, smul_mul_assoc, one_mul]
+      exact hA.isUnit_one_add_smul hf a
+
+/-- If an `R`-algebra `A` is derived `I`-complete as an `R`-module and `f ∈ I`, then
+`algebraMap R A f` lies in the Jacobson radical of `A`. -/
+theorem algebraMap_mem_jacobson {A : Type*} [Ring A] [Algebra R A] (hA : IsDerivedComplete I A)
+    {f : R} (hf : f ∈ I) : algebraMap R A f ∈ Ring.jacobson A :=
+  hA.map_le_jacobson (Ideal.mem_map_of_mem _ hf)
+
+/-- **Derived completeness puts the ideal in the Jacobson radical.** If `R` is derived
+`I`-complete, then `I` lies in the Jacobson radical of `R`. -/
+theorem le_jacobson (h : IsDerivedComplete I R) : I ≤ Ring.jacobson R := by
+  simpa using h.map_le_jacobson
+
+/-- If `M` is derived `I`-complete, then the extension of `I` to `Module.End R M` lies in the
+Jacobson radical of `Module.End R M`. -/
+theorem map_le_jacobson_end (hM : IsDerivedComplete I M) :
+    I.map (algebraMap R (Module.End R M)) ≤ Ring.jacobson (Module.End R M) :=
+  hM.linearMap.map_le_jacobson
 
 /-- If `M` is derived `I`-complete, `f ∈ I`, and `u : M →ₗ[R] N` is bijective, then `u - f • w` is
 bijective for every `w : M →ₗ[R] N`. No completeness assumption on `N` is needed. -/
@@ -148,9 +181,11 @@ theorem bijective_add_smul (hM : IsDerivedComplete I M) {f : R} (hf : f ∈ I) {
 theorem bijective_iff_of_sub_eq_smul (hM : IsDerivedComplete I M) {f : R} (hf : f ∈ I)
     {u v w : M →ₗ[R] N} (h : u - v = f • w) : Bijective u ↔ Bijective v := by
   refine ⟨fun hu ↦ ?_, fun hv ↦ ?_⟩
-  · have hv : v = u - f • w := (sub_eq_iff_eq_add.mpr (sub_eq_iff_eq_add.mp h ▸ add_comm _ _)).symm
-    exact hv ▸ hM.bijective_sub_smul hf hu w
+  · have hv : v = u - f • w := by rw [← h, sub_sub_cancel]
+    rw [hv]
+    exact hM.bijective_sub_smul hf hu w
   · have hu : u = v + f • w := by rw [← h, add_sub_cancel]
-    exact hu ▸ hM.bijective_add_smul hf hv w
+    rw [hu]
+    exact hM.bijective_add_smul hf hv w
 
 end TauCeti.IsDerivedComplete
