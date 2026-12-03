@@ -75,12 +75,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   [IsRiemannianManifold I M]
   {p : M} {U : Set (TangentSpace I p)} {R t : ℝ}
 
-/-- A vector `t • v` with `‖v‖ = 1` and `0 ≤ t < R` lies in the ball of radius `R`. -/
-private theorem smul_mem_ball_zero_of_norm_eq_one {F : Type*} [NormedAddCommGroup F]
-    [NormedSpace ℝ F] {v : F} (hv : ‖v‖ = 1) (ht : 0 ≤ t) (htR : t < R) :
-    t • v ∈ Metric.ball 0 R := by
-  simpa [mem_ball_zero_iff, norm_smul_of_nonneg ht, hv] using htR
-
 omit [I.Boundaryless] [IsManifold I ∞ M]
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] [IsRiemannianManifold I M] in
 /-- The orthogonal complement of a nonzero tangent vector has codimension one. -/

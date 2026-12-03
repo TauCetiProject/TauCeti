@@ -34,6 +34,12 @@ open ModelWithCorners (hessian_eq_inner_leviCivitaConnection_mgradient)
 open Bundle CovariantDerivative Filter Metric Set
 open scoped ContDiff InnerProductSpace Manifold Topology
 
+/-- A vector `t • v` with `‖v‖ = 1` and `0 ≤ t < R` lies in the ball of radius `R` about zero. -/
+theorem TauCeti.smul_mem_ball_zero_of_norm_eq_one {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] {v : F} {t R : ℝ} (hv : ‖v‖ = 1) (ht : 0 ≤ t) (htR : t < R) :
+    t • v ∈ Metric.ball 0 R := by
+  simpa [mem_ball_zero_iff, norm_smul_of_nonneg ht, hv] using htR
+
 namespace TauCeti.Manifold.IsNormalDomain
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
@@ -85,8 +91,7 @@ omit [IsRiemannianManifold I M] in
 theorem riemannianExp_smul_ne (h : IsNormalDomain I M p U) (hU : Metric.ball 0 R ⊆ U)
     {v : TangentSpace I p} (hv : ‖v‖ = 1) (ht : 0 < t) (htR : t < R) :
     riemannianExp I M p (t • v) ≠ p := by
-  have hball : t • v ∈ Metric.ball 0 R := by
-    simpa [mem_ball_zero_iff, norm_smul_of_nonneg ht.le, hv] using htR
+  have hball := smul_mem_ball_zero_of_norm_eq_one hv ht.le htR
   simpa only [riemannianExp_zero] using (h.injOn.ne_iff (hU hball) h.zero_mem).2
     (smul_ne_zero ht.ne' (norm_ne_zero_iff.mp (by rw [hv]; exact one_ne_zero)))
 
@@ -103,8 +108,7 @@ theorem alongCurve_curveVelocity_riemannianExp_eq_leviCivitaConnection_mgradient
       (riemannianExp I M p (t • e u))
       (curveVelocity I (fun a : ℝ ↦ riemannianExp I M p (t • e a)) u) := by
   let F := fun a s : ℝ ↦ riemannianExp I M p (s • e a)
-  have hball : t • e u ∈ Metric.ball 0 R := by
-    simpa [mem_ball_zero_iff, norm_smul_of_nonneg ht.le, henorm] using htR
+  have hball := smul_mem_ball_zero_of_norm_eq_one (henorm u) ht.le htR
   have hq : F u t ∈ Metric.ball p R :=
     h.image_riemannianExp_ball_eq_ball hU ▸ mem_image_of_mem _ hball
   have hne : F u t ≠ p := h.riemannianExp_smul_ne hU (henorm u) ht htR
@@ -140,8 +144,7 @@ theorem inner_alongCurve_mfderiv_riemannianExp_eq_hessian_dist
       curveVelocity I (fun a : ℝ ↦ riemannianExp I M p (s • e a)) u =
         mfderiv 𝓘(ℝ, TangentSpace I p) I (riemannianExp I M p) (s • e u) (s • w) := by
     filter_upwards [Ioo_mem_nhds ht htR] with s hs
-    have hball : s • e u ∈ Metric.ball 0 R := by
-      simpa [mem_ball_zero_iff, norm_smul_of_nonneg hs.1.le, henorm] using hs.2
+    have hball := smul_mem_ball_zero_of_norm_eq_one (henorm u) hs.1.le hs.2
     exact curveVelocity_riemannianExp_comp (he'.const_smul s)
       (h.subset_expDomain (hU hball))
   have hbridge :=
