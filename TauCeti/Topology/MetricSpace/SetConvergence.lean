@@ -33,7 +33,7 @@ distance `⊤` from every point and empty sets and empty limits need no separate
   balls are compact.
 * **Pompeiu–Hausdorff distance.** If `hausdorffEDist (C i) D` tends to `0` and `D` is closed, then
   `C i` converges to `D` (`TauCeti.isKuratowskiLimit_of_tendsto_hausdorffEDist`). Conversely, if
-  the union of the sets `C i` has compact closure (in a proper metric space: is bounded), then
+  the sets `C i` eventually lie in a compact set (in a proper metric space: in a bounded set), then
   convergence to `D` forces the Hausdorff distance to `0`
   (`TauCeti.IsKuratowskiLimit.tendsto_hausdorffEDist`). Without that hypothesis the converse
   fails: the sets `{0, n}` of `ℝ` converge to `{0}` at Hausdorff distance `n` from it.
@@ -132,38 +132,38 @@ theorem isKuratowskiLimit_of_tendsto_hausdorffEDist (hD : IsClosed D)
           infEDist_le_infEDist_add_hausdorffEDist
       _ = hausdorffEDist (C i) D := by rw [infEDist_zero_of_mem hx, zero_add, hausdorffEDist_comm]
 
-/-- **Kuratowski limits of relatively compact families are Hausdorff limits.** If the union of
-the sets `C i` has compact closure, for instance if it is bounded in a proper metric space, and
-`C i` converges to `D` in the sense of Kuratowski, then the Hausdorff extended distance from `C i`
-to `D` tends to `0`. -/
-theorem IsKuratowskiLimit.tendsto_hausdorffEDist (h : IsKuratowskiLimit l C D)
-    (hC : IsCompact (closure (⋃ i, C i))) :
+/-- **Kuratowski limits of eventually relatively compact families are Hausdorff limits.** If the
+sets `C i` eventually lie in a compact set `K`, for instance in a bounded set of a proper metric
+space, and `C i` converges to `D` in the sense of Kuratowski, then the Hausdorff extended distance
+from `C i` to `D` tends to `0`. -/
+theorem IsKuratowskiLimit.tendsto_hausdorffEDist (h : IsKuratowskiLimit l C D) {K : Set X}
+    (hK : IsCompact K) (hCK : ∀ᶠ i in l, C i ⊆ K) :
     Tendsto (fun i => hausdorffEDist (C i) D) l (𝓝 0) := by
   rcases l.eq_or_neBot with rfl | hl
   · exact tendsto_bot
-  have hDC : D ⊆ closure (⋃ i, C i) := fun x hx => mem_closure_iff_nhds.2 fun U hU =>
-    let ⟨i, y, hyC, hyU⟩ := (h.eventually_inter_nonempty x hx U hU).exists
-    ⟨y, hyU, mem_iUnion.2 ⟨i, hyC⟩⟩
+  have hDK : D ⊆ closure K := fun x hx => mem_closure_iff_nhds.2 fun U hU =>
+    let ⟨_, ⟨y, hyC, hyU⟩, hi⟩ := ((h.eventually_inter_nonempty x hx U hU).and hCK).exists
+    ⟨y, hyU, hi hyC⟩
   refine ENNReal.nhds_zero_basis.tendsto_right_iff.2 fun ε hε => ?_
   obtain ⟨δ, hδ, hδε⟩ := exists_between hε
   have hδ2 : 0 < δ / 2 := ENNReal.half_pos hδ.ne'
   -- The compact set `D` is covered by finitely many balls of radius `δ / 2` about points of `D`,
   -- each of which `C i` eventually meets.
   obtain ⟨t, htD, ht, hDt⟩ := EMetric.totallyBounded_iff'.1
-    (hC.of_isClosed_subset h.isClosed hDC).totallyBounded _ hδ2
+    (hK.closure.of_isClosed_subset h.isClosed hDK).totallyBounded _ hδ2
   have hmeet : ∀ᶠ i in l, ∀ y ∈ t, (C i ∩ eball y (δ / 2)).Nonempty :=
     (eventually_all_finite ht).2 fun y hy =>
       h.eventually_inter_nonempty y (htD hy) _ (eball_mem_nhds y hδ2)
-  -- The points of `closure (⋃ i, C i)` at distance at least `δ` from `D` form a compact set
+  -- The points of `closure K` at distance at least `δ` from `D` form a compact set
   -- disjoint from `D`, which `C i` eventually misses.
   obtain ⟨U, hU, hCU⟩ := h.exists_mem_nhdsSet_eventually_disjoint
-    (hC.inter_right (isClosed_le continuous_const continuous_infEDist))
+    (hK.closure.inter_right (isClosed_le continuous_const continuous_infEDist))
     (disjoint_left.2 fun y hy hyD =>
       hδ.ne' (nonpos_iff_eq_zero.1 (hy.2.trans_eq (infEDist_zero_of_mem hyD))))
-  filter_upwards [hmeet, hCU] with i hi hiU
+  filter_upwards [hmeet, hCU, hCK] with i hi hiU hiK
   refine (hausdorffEDist_le_of_mem_edist (fun y hy => ?_) fun x hx => ?_).trans_lt hδε
   · have hyδ : infEDist y D < δ := not_le.1 fun hyδ => disjoint_left.1 hiU hy
-      (subset_of_mem_nhdsSet hU ⟨subset_closure (mem_iUnion.2 ⟨i, hy⟩), hyδ⟩)
+      (subset_of_mem_nhdsSet hU ⟨subset_closure (hiK hy), hyδ⟩)
     obtain ⟨z, hz, hyz⟩ := infEDist_lt_iff.1 hyδ
     exact ⟨z, hz, hyz.le⟩
   · obtain ⟨y, hy, hxy⟩ := mem_iUnion₂.1 (hDt hx)
@@ -171,14 +171,14 @@ theorem IsKuratowskiLimit.tendsto_hausdorffEDist (h : IsKuratowskiLimit l C D)
     refine ⟨z, hzC, ((edist_triangle x y z).trans ?_).trans_eq (ENNReal.add_halves δ)⟩
     exact add_le_add (mem_eball.1 hxy).le (mem_eball'.1 hzy).le
 
-/-- **Pompeiu–Hausdorff criterion.** If the union of the sets `C i` has compact closure, for
-instance if it is bounded in a proper metric space, then `C i` converges to a closed set `D` in
+/-- **Pompeiu–Hausdorff criterion.** If the sets `C i` eventually lie in a compact set `K`, for
+instance in a bounded set of a proper metric space, then `C i` converges to a closed set `D` in
 the sense of Kuratowski exactly when the Hausdorff extended distance from `C i` to `D` tends to
 `0`. -/
-theorem isKuratowskiLimit_iff_tendsto_hausdorffEDist (hC : IsCompact (closure (⋃ i, C i)))
-    (hD : IsClosed D) :
+theorem isKuratowskiLimit_iff_tendsto_hausdorffEDist {K : Set X} (hK : IsCompact K)
+    (hCK : ∀ᶠ i in l, C i ⊆ K) (hD : IsClosed D) :
     IsKuratowskiLimit l C D ↔ Tendsto (fun i => hausdorffEDist (C i) D) l (𝓝 0) :=
-  ⟨fun h => h.tendsto_hausdorffEDist hC, isKuratowskiLimit_of_tendsto_hausdorffEDist hD⟩
+  ⟨fun h => h.tendsto_hausdorffEDist hK hCK, isKuratowskiLimit_of_tendsto_hausdorffEDist hD⟩
 
 end PseudoEMetricSpace
 

@@ -62,7 +62,8 @@ theorem TauCeti.isKuratowskiLimit_iff_tendsto [CompactSpace X] {F : ι → Close
     {Z : Closeds X} : IsKuratowskiLimit l (fun i ↦ (F i : Set X)) Z ↔ Tendsto F l (𝓝 Z) := by
   rw [tendsto_iff_edist_tendsto_0]
   simpa only [Closeds.edist_eq] using
-    isKuratowskiLimit_iff_tendsto_hausdorffEDist isClosed_closure.isCompact Z.isClosed
+    isKuratowskiLimit_iff_tendsto_hausdorffEDist isCompact_univ
+      (.of_forall fun _ ↦ subset_univ _) Z.isClosed
 
 end EMetricSpace
 
