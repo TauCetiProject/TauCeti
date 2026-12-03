@@ -24,6 +24,9 @@ all of which a construction transporting a group of matrices along a change of s
 
 * `Matrix.GeneralLinearGroup.piEquiv_apply_eq_map_eval`: a component of a matrix over a product
   is its image under evaluation.
+* `Matrix.GeneralLinearGroup.piEquiv_mapEquiv_apply_eq_map` and
+  `Matrix.GeneralLinearGroup.det_piEquiv_mapEquiv`: after a coefficient ring isomorphism to a
+  product, the component and its determinant are obtained by the composite evaluation map.
 * `Matrix.GeneralLinearGroup.map_injective`: entrywise application of an injective ring hom is
   injective on general linear groups.
 * `Matrix.GeneralLinearGroup.mem_range_map_iff_of_injective`: along an injective ring hom `f`, an
@@ -38,6 +41,8 @@ all of which a construction transporting a group of matrices along a change of s
   undoes `g` on vectors.
 * `Matrix.GeneralLinearGroup.mem_ker_map_quotientMk_iff`: the kernel of reduction modulo an ideal
   `I` consists of the matrices congruent to the identity matrix entrywise modulo `I`.
+* `Matrix.GeneralLinearGroup.scalar_mem_ker_map_quotientMk_iff`: a scalar matrix lies in this kernel
+  exactly when its scalar is congruent to `1`, for nonempty `n`.
 * `Matrix.GeneralLinearGroup.ker_map_quotientMk_mono`: that kernel decreases with the ideal.
 * `Matrix.GeneralLinearGroup.map_det_ker_map_quotientMk`: the determinants of that kernel are the
   units congruent to `1` modulo `I`.
@@ -66,6 +71,24 @@ theorem piEquiv_apply_eq_map_eval {ι : Type*} (A : ι → Type*) [∀ i, CommRi
     (g : GL n (∀ i, A i)) (i : ι) : piEquiv A g i = map (Pi.evalRingHom A i) g := by
   ext j k
   simp
+
+/-- Evaluation after transporting along a ring isomorphism to a product is the matrix
+map for the composite coefficient homomorphism. -/
+theorem piEquiv_mapEquiv_apply_eq_map {ι : Type*} (A : ι → Type*) [∀ i, CommRing (A i)]
+    (e : R ≃+* (∀ i, A i)) (g : GL n R) (i : ι) :
+    piEquiv A (mapEquiv n e g) i = map ((Pi.evalRingHom A i).comp e.toRingHom) g := by
+  rw [piEquiv_apply_eq_map_eval]
+  ext j k
+  simp
+
+/-- The determinant in a product factor is the image of the determinant under the corresponding
+coefficient homomorphism. -/
+theorem det_piEquiv_mapEquiv {ι : Type*} (A : ι → Type*) [∀ i, CommRing (A i)]
+    (e : R ≃+* (∀ i, A i)) (g : GL n R) (i : ι) :
+    det (piEquiv A (mapEquiv n e g) i) =
+      Units.map ((Pi.evalRingHom A i).comp e.toRingHom).toMonoidHom (det g) := by
+  rw [piEquiv_mapEquiv_apply_eq_map]
+  exact Matrix.GeneralLinearGroup.map_det _ _
 
 /-- **Entrywise application of an injective ring hom is injective on `GL n`.** A matrix over `R`
 is determined by its image over `S`, and a unit by its underlying matrix. -/
@@ -163,6 +186,18 @@ theorem mem_ker_map_quotientMk_iff (I : Ideal R) {g : GL n R} :
     g ∈ (Matrix.GeneralLinearGroup.map (n := n) (Ideal.Quotient.mk I)).ker ↔
       ∀ i j, (g : Matrix n n R) i j - (1 : Matrix n n R) i j ∈ I := by
   simp only [mem_ker_map_iff, Ideal.mk_ker, Matrix.sub_apply]
+
+variable (n) in
+/-- For a nonempty index type, a scalar matrix reduces to the identity modulo an ideal exactly
+when its scalar is congruent to `1` modulo that ideal. -/
+theorem scalar_mem_ker_map_quotientMk_iff [Nonempty n] (I : Ideal R) (a : Rˣ) :
+    scalar n a ∈ (map (Ideal.Quotient.mk I)).ker ↔ (a : R) - 1 ∈ I := by
+  rw [MonoidHom.mem_ker, map_scalar, Units.ext_iff, coe_scalar, Units.val_one,
+    ← (Matrix.scalar n).map_one, Matrix.scalar_inj]
+  rw [Units.coe_map]
+  -- The underlying monoid hom of the quotient ring hom has the same function.
+  change Ideal.Quotient.mk I (a : R) = 1 ↔ _
+  rw [← map_one (Ideal.Quotient.mk I), Ideal.Quotient.eq]
 
 /-- **Principal congruence levels decrease with the ideal**: `I ≤ J` gives
 `ker(GL n R → GL n (R ⧸ I)) ≤ ker(GL n R → GL n (R ⧸ J))`. -/
