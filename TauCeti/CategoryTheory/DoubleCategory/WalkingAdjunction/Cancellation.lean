@@ -5,12 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.DoubleCategory.WalkingAdjunction.Basic
+public import TauCeti.CategoryTheory.DoubleCategory.WalkingAdjunction.Duality
 public import TauCeti.CategoryTheory.Bicategory.Adjunction.Postcomp
 public import Mathlib.CategoryTheory.Adjunction.FullyFaithful
 
 /-!
-# Cancelling a final right adjoint in the walking adjunction
+# Cancelling final arrows in the mixed walking-adjunction hom-categories
 
 Postcomposition with `g` is faithful on the mixed hom-category from `plus` to
 `minus`. Thus equations between mixed cells can be checked after appending `g`,
@@ -22,6 +22,13 @@ postcomposition with `f`. The adjunction triangle splits the counit at each such
 path. Faithfulness then follows from Mathlib's criterion for a right adjoint
 with epimorphic counit components. The splitting is only componentwise; no
 natural splitting of the counit is asserted.
+
+Exchanging the objects and reversing cells transfers this cancellation to the
+other mixed hom-category: postcomposition with `f` is faithful from `minus` to
+`plus`. Thus either mixed hom-category maps faithfully to the endomorphism
+category at its source by appending the other generating arrow. These two
+cancellation results detect the cell equations in comparisons with the bottom-
+and top-preserving simplex models, respectively.
 
 ## References
 
@@ -57,5 +64,22 @@ instance (p : plus ⟶ minus) :
 Use the standard `Functor.map_injective` API to cancel this whiskering. -/
 instance : (postcomp plus g).Faithful :=
   (adjunction.postcomp plus).faithful_R_of_epi_counit_app
+
+/-- Appending `f` detects equality of cells between paths from `minus` to `plus`.
+Cell reversal reduces this to cancellation of `g` in the other mixed hom-category. -/
+instance : (postcomp minus f).Faithful where
+  map_injective {p q} {α β} h := by
+    -- Expose the postcomposition object wrappers before reversing the cells.
+    erw [postcomp_map, postcomp_map] at h
+    have hdual := congrArg dualCell h
+    simp only [dualCell_whiskerRight, cancel_epi, cancel_mono] at hdual
+    rw [swapPath_f] at hdual
+    have hcell : dualCell α = dualCell β :=
+      (postcomp plus g).map_injective (by
+        -- Match the named functor maps to their whiskering formulas.
+        erw [postcomp_map, postcomp_map]
+        exact hdual)
+    apply (dualHom minus plus).map_injective
+    simp only [dualHom_map, hcell]
 
 end TauCeti.WalkingAdjunction
