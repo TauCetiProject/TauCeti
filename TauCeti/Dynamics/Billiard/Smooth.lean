@@ -163,7 +163,7 @@ theorem contDiffAt_nextParam {s v : ℝ} (hs : ContDiffAt ℝ (n + 1) χ s)
   -- since the generating function generates the next-collision map.
   have heq := hG'.eventuallyEq_jointImplicitFunctionOfProdDomain hinv
     (φ := fun x : ℝ × ℝ ↦ χ.nextParam x.1 x.2) (by
-      filter_upwards [(isOpen_setOfPred_mem_Ioo_add χ.period).mem_nhds
+      filter_upwards [(isOpen_setOf_mem_Ioo_add χ.period).mem_nhds
           (χ.nextParam_mem_Ioo hv)] with p hp
       exact χ.nextParam_inner_deriv_chordDir hp)
   have hpt : ((s, t).1, G (s, t)) = (s, v) := by

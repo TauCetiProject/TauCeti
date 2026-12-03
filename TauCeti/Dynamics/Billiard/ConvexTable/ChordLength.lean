@@ -134,7 +134,7 @@ theorem contDiffOn_chordLength :
 `(s, s₁)` with `s < s₁ < s + ℓ`. -/
 theorem differentiableAt_chordLength {p : ℝ × ℝ} (hp : p.2 ∈ Ioo p.1 (p.1 + ℓ)) :
     DifferentiableAt ℝ (fun q : ℝ × ℝ => T.chordLength q.1 q.2) p :=
-  (T.contDiffOn_chordLength.contDiffAt ((isOpen_setOfPred_mem_Ioo_add ℓ).mem_nhds hp))
+  (T.contDiffOn_chordLength.contDiffAt ((isOpen_setOf_mem_Ioo_add ℓ).mem_nhds hp))
     |>.differentiableAt (by exact_mod_cast (zero_lt_one.trans_le T.one_le).ne')
 
 /-! ### First and mixed derivatives along the graph of the lift -/

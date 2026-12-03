@@ -24,6 +24,7 @@ import TauCeti.RepresentationTheory.AsModule
 import TauCeti.RepresentationTheory.Finsupp
 import TauCeti.RepresentationTheory.Intertwining
 import TauCeti.RepresentationTheory.Subrepresentation
+import TauCeti.RepresentationTheory.Stabilizer
 
 /-!
 # Invariants of group representations
@@ -85,7 +86,12 @@ this splitting shows that the invariants of `F(M)` are exactly `F(M^G)`, embedde
 inclusion. The main example is `F = Tor'ₙ(N, -)`, the derived functor of the tensor product in its
 first variable: its invariants are `Tor'ₙ(N, M^G)`.
 
+Subgroup invariants restrict along subgroup inclusions via `Rep.invariantsInclusion`.
+
 ## Main results
+
+* `Rep.invariantsInclusion`: the inclusion `A^U ↪ A^V` for `V ≤ U`, which is the identity
+  on vectors and respects identities and composition.
 
 * `Representation.averageMap_eq_invOf_card_smul_norm`: the averaging projection is the group sum
   `Representation.norm` scaled by the inverse of the group order.
@@ -988,13 +994,46 @@ instance [IsMulFG G] : PreservesFilteredColimits (invariantsFunctor.{u} k G) whe
 
 end Filtered
 
+section SubgroupInvariants
+
+open _root_.Representation
+
+variable {k : Type u} {G : Type v} [CommRing k] [Group G]
+  (A : Rep.{w} k G) {U V W : Subgroup G}
+
+/-- Restriction of invariants along `V ≤ U`, as the inclusion `A^U ↪ A^V`. -/
+noncomputable def invariantsInclusion (hVU : V ≤ U) :
+    invariants (A.ρ.comp U.subtype) →ₗ[k] invariants (A.ρ.comp V.subtype) :=
+  Submodule.inclusion (A.ρ.invariants_comp_subtype_antitone hVU)
+
+/-- The inclusion `A^U ↪ A^V` moves no element of `A`. -/
+@[simp]
+theorem invariantsInclusion_apply_coe (hVU : V ≤ U) (m : invariants (A.ρ.comp U.subtype)) :
+    (invariantsInclusion A hVU m : A) = (m : A) :=
+  Submodule.coe_inclusion _ _
+
+/-- The inclusion of `A^U` into itself is the identity. -/
+@[simp]
+theorem invariantsInclusion_refl : invariantsInclusion A (le_refl U) = LinearMap.id := by
+  ext x : 1
+  exact Subtype.ext (invariantsInclusion_apply_coe A (le_refl U) x)
+
+/-- Inclusions of invariants compose: `A^U ↪ A^V ↪ A^W` is the inclusion `A^U ↪ A^W`. -/
+@[simp]
+theorem invariantsInclusion_comp (hWV : W ≤ V) (hVU : V ≤ U) :
+    (invariantsInclusion A hWV).comp (invariantsInclusion A hVU) =
+      invariantsInclusion A (hWV.trans hVU) := by
+  ext x : 1
+  apply Subtype.ext
+  simp only [LinearMap.comp_apply, invariantsInclusion_apply_coe]
+
+end SubgroupInvariants
+
 end Rep
 
 namespace TauCeti
 
 open CategoryTheory CategoryTheory.Limits
-
-universe u v
 
 variable {k : Type u} {G : Type v} [Field k] [Group G] [NeZero (Nat.card G : k)]
 
