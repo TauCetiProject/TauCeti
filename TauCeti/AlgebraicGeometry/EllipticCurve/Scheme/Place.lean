@@ -13,6 +13,7 @@ public import TauCeti.AlgebraicGeometry.Scheme.FunctionField
 public import TauCeti.AlgebraicGeometry.Scheme.Place.Proper
 public import TauCeti.FieldTheory.FunctionField.Place.Equiv
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.ZeroSection
+import TauCeti.AlgebraicGeometry.RationalPoint.Basic
 
 /-!
 # Points of the projective model and places of the function field
@@ -128,6 +129,13 @@ noncomputable def projModelZeroPoint : CodimensionOnePoint W.projModel :=
 theorem coe_projModelZeroPoint :
     (W.projModelZeroPoint : W.projModel) = W.projModelZero (IsLocalRing.closedPoint K) :=
   (rfl)
+
+/-- The origin `projModelZeroPoint` has residue degree one over the base field. -/
+theorem residueDegree_projModelZeroPoint :
+    (W.projModel ↘ Spec (.of K)).residueDegree W.projModelZeroPoint = 1 := by
+  rw [over_projModel, coe_projModelZeroPoint]
+  exact residueDegree_eq_one_of_section
+    W.projModelZero_projModelOver (IsLocalRing.closedPoint K)
 
 /-- A codimension-one point on the chart `D₊(Z)` does not give the place at infinity: the
 coordinate `x` is regular there, while it has a pole at infinity. -/

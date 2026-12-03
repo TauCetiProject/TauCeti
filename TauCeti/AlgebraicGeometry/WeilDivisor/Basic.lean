@@ -490,6 +490,10 @@ lemma coe_degreeZeroSubgroup_eq_zero_of_nonneg {D : degreeZeroSubgroup X}
 @[expose] noncomputable def pointDifference (x y : X) : WeilDivisor X :=
   ofPoint x - ofPoint y
 
+/-- The divisor `pointDifference x y` is the difference of the two point divisors. -/
+lemma pointDifference_eq_ofPoint_sub (x y : X) : pointDifference x y = ofPoint x - ofPoint y :=
+  rfl
+
 @[simp]
 lemma pointDifference_self (x : X) : pointDifference x x = 0 := by
   simp [pointDifference]
