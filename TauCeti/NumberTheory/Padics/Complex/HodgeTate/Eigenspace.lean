@@ -140,20 +140,19 @@ noncomputable def hodgeTateMaps.smulEigenspaceEquiv (u : ℤ) (ζ : R) (w : ℂ_
     hodgeTateMaps.smulEigenspace (R₀ := R₀) (j := j) (ρ := ρ) (γ₀ := γ₀) u ζ w ≃ₗ[PadicAlgCl p]
       ∀ φ : {φ : R →ₐ[R₀] PadicAlgCl p // algebraMap (PadicAlgCl p) ℂ_[p] (φ ζ) = w},
         hodgeTateMaps j ρ
-          ((algebraMap (PadicAlgCl p) ℂ_[p]).comp (φ.val : R →+* PadicAlgCl p)) u where
-  toFun f φ := hodgeTateMaps.restrictScalarsEquiv (R₀ := R₀) u f.val φ.val
-  map_add' _ _ := by ext φ t; simp
-  map_smul' _ _ := by ext φ t; simp
-  invFun g :=
-    ⟨(hodgeTateMaps.restrictScalarsEquiv (R₀ := R₀) u).symm
-        (fun φ ↦ if h : algebraMap (PadicAlgCl p) ℂ_[p] (φ ζ) = w then g ⟨φ, h⟩ else 0),
-      (hodgeTateMaps.forall_apply_smul_eq_iff u ζ w _).mpr fun φ hφ ↦ by simp [hφ]⟩
-  left_inv f := Subtype.ext <|
-    (hodgeTateMaps.restrictScalarsEquiv (R₀ := R₀) u).injective <| funext fun φ ↦ by
-      by_cases hφ : algebraMap (PadicAlgCl p) ℂ_[p] (φ ζ) = w
-      · simp [hφ]
-      · simp [hφ, (hodgeTateMaps.forall_apply_smul_eq_iff u ζ w f.val).mp f.property φ hφ]
-  right_inv g := funext fun φ ↦ by simp [φ.property]
+          ((algebraMap (PadicAlgCl p) ℂ_[p]).comp (φ.val : R →+* PadicAlgCl p)) u :=
+  ((hodgeTateMaps.restrictScalarsEquiv (R₀ := R₀) (j := j) (ρ := ρ) (γ₀ := γ₀) u).ofSubmodules
+      (hodgeTateMaps.smulEigenspace (R₀ := R₀) (j := j) (ρ := ρ) (γ₀ := γ₀) u ζ w)
+      (⨅ φ ∈ ({φ : R →ₐ[R₀] PadicAlgCl p | algebraMap (PadicAlgCl p) ℂ_[p] (φ ζ) = w}ᶜ : Set _),
+        LinearMap.ker (LinearMap.proj (R := PadicAlgCl p) φ)) <| by
+      ext g
+      simp only [Submodule.mem_map_equiv, hodgeTateMaps.mem_smulEigenspace_iff,
+        hodgeTateMaps.forall_apply_smul_eq_iff, LinearEquiv.apply_symm_apply, Submodule.mem_iInf,
+        Set.mem_compl_iff, Set.mem_ofPred_eq, LinearMap.mem_ker, LinearMap.proj_apply]).trans
+    (LinearMap.iInfKerProjEquiv (PadicAlgCl p) _
+      (I := {φ : R →ₐ[R₀] PadicAlgCl p | algebraMap (PadicAlgCl p) ℂ_[p] (φ ζ) = w})
+      (J := {φ : R →ₐ[R₀] PadicAlgCl p | algebraMap (PadicAlgCl p) ℂ_[p] (φ ζ) = w}ᶜ)
+      disjoint_compl_right (by simp))
 
 /-- The forward map of `hodgeTateMaps.smulEigenspaceEquiv` restricts `restrictScalarsEquiv` to
 embeddings `φ` with `(φ ζ : ℂ_[p]) = w`. -/
@@ -279,10 +278,8 @@ theorem finrank_span_le_sum_hodgeTateJump_of_apply_smul_eq (u : ℤ) (ζ : R) (w
   let E := hodgeTateMaps.smulEigenspace (R₀ := R₀) (j := j) (ρ := ρ) (γ₀ := γ₀) u ζ w
   let M := E.map (hodgeTateMaps j (ρ.restrictScalars R₀) γ₀ u).subtype
   have hfg : M.FG := (Module.Finite.iff_fg.mp inferInstance).map _
-  have hfin : Module.Finite ℂ_[p] (Submodule.span ℂ_[p] (M : Set (T →ₛₗ[γ₀] ℂ_[p]))) := by
-    obtain ⟨s, hs⟩ := hfg
-    rw [← hs, Submodule.span_span_of_tower (PadicAlgCl p) ℂ_[p]]
-    exact Module.Finite.span_of_finite ℂ_[p] s.finite_toSet
+  have hfin : Module.Finite ℂ_[p] (Submodule.span ℂ_[p] (M : Set (T →ₛₗ[γ₀] ℂ_[p]))) :=
+    Module.Finite.of_fg (hfg.span (A := ℂ_[p]))
   have hle : Submodule.span ℂ_[p] F ≤ Submodule.span ℂ_[p] (M : Set (T →ₛₗ[γ₀] ℂ_[p])) :=
     Submodule.span_mono fun f hf ↦ ⟨⟨f, (hF f hf).left⟩, (hF f hf).right, rfl⟩
   calc Module.finrank ℂ_[p] (Submodule.span ℂ_[p] F)

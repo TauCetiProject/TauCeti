@@ -358,13 +358,12 @@ theorem linearIndependent_of_hodgeTateMaps (hj : Set.range j ∈ 𝓝 1) {u : �
     (hf : ∀ i, f i ∈ hodgeTateMaps j ρ γ u)
     (hli : LinearIndependent (PadicAlgCl p) f) :
     LinearIndependent ℂ_[p] f := by
-  rw [linearIndependent_iff_notMem_span]
-  intro i hmem
-  rw [Set.image_eq_range] at hmem
-  have hspan := mem_span_image_of_mem_hodgeTateMaps hj (k := fun _ ↦ u)
-    (fun x : ↥(Set.univ \ ({i} : Set ι)) ↦ hf x.val) (hf i) hmem
-  exact linearIndependent_iff_notMem_span.mp hli i <| by
-    simpa only [Set.ofPred_true, Set.image_univ, ← Set.image_eq_range] using hspan
+  have h := linearIndependent_sigma_of_hodgeTateMaps hj
+    (ι := fun v ↦ Subtype fun _ : ι ↦ u = v)
+    (f := fun _ x ↦ f x.val)
+    (by rintro _ ⟨i, rfl⟩; exact hf i)
+    (fun _ ↦ hli.comp Subtype.val Subtype.val_injective)
+  exact h.comp (fun i ↦ ⟨u, ⟨i, rfl⟩⟩) fun _ _ h ↦ by simpa using h
 
 /-- Let the image of `j` be a neighbourhood of `1`. If a `ℂ_p`-basis `b` of the `γ`-semilinear maps
 `T → ℂ_p` consists of Hodge–Tate maps, `b i` of weight `k i`, then the Hodge–Tate maps of weight `u`
