@@ -151,19 +151,62 @@ theorem fullMatrix_amalgamate :
     (amalgamate row e hd q s hs hw).fullMatrix = ∑ a, (q a).fullMatrix.extendByZero (e a) (e a) :=
   fullMatrix_ofFullMatrix _ _ _
 
+/-- A mutable full-matrix row receives only its own factor's contribution. -/
+theorem fullMatrix_amalgamate_apply_row (a : A) (k : K a) (j : J) :
+    (amalgamate row e hd q s hs hw).fullMatrix (e a (row a k)) j =
+      (q a).fullMatrix.extendByZero (e a) (e a) (e a (row a k)) j := by
+  rw [fullMatrix_amalgamate]
+  exact sum_extendByZero_apply_row row e hd q a k j
+
+/-- A mutable full-matrix column receives only its own factor's contribution. -/
+theorem fullMatrix_amalgamate_apply_col (i : J) (a : A) (k : K a) :
+    (amalgamate row e hd q s hs hw).fullMatrix i (e a (row a k)) =
+      (q a).fullMatrix.extendByZero (e a) (e a) i (e a (row a k)) := by
+  rw [fullMatrix_amalgamate]
+  exact sum_extendByZero_apply_col row e hd q i a k
+
+/-- A mutable row retains the full-matrix entries at the vertices of its factor. -/
+@[simp]
+theorem fullMatrix_amalgamate_apply_row_image (a : A) (k : K a) (j : I a) :
+    (amalgamate row e hd q s hs hw).fullMatrix (e a (row a k)) (e a j) =
+      (q a).fullMatrix (row a k) j := by
+  rw [fullMatrix_amalgamate_apply_row, Matrix.extendByZero_apply]
+
+/-- A mutable column retains the full-matrix entries at the vertices of its factor. -/
+@[simp]
+theorem fullMatrix_amalgamate_apply_col_image (a : A) (i : I a) (k : K a) :
+    (amalgamate row e hd q s hs hw).fullMatrix (e a i) (e a (row a k)) =
+      ((q a).matrix i k : ℚ) := by
+  rw [fullMatrix_amalgamate_apply_col, Matrix.extendByZero_apply, fullMatrix_apply_col]
+
+/-- A mutable full-matrix row vanishes outside its own factor's vertex image. -/
+@[simp]
+theorem fullMatrix_amalgamate_apply_row_of_notMem_range (a : A) (k : K a) {j : J}
+    (hj : j ∉ Set.range (e a)) :
+    (amalgamate row e hd q s hs hw).fullMatrix (e a (row a k)) j = 0 := by
+  rw [fullMatrix_amalgamate_apply_row,
+    Matrix.extendByZero_apply_of_notMem_range_right _ _ _ _ hj]
+
+/-- A mutable full-matrix column vanishes outside its own factor's vertex image. -/
+@[simp]
+theorem fullMatrix_amalgamate_apply_col_of_notMem_range {i : J} (a : A)
+    (hi : i ∉ Set.range (e a)) (k : K a) :
+    (amalgamate row e hd q s hs hw).fullMatrix i (e a (row a k)) = 0 := by
+  rw [fullMatrix_amalgamate_apply_col,
+    Matrix.extendByZero_apply_of_notMem_range_left _ _ _ hi]
+
 /-- Each extended exchange-matrix column is the corresponding factor column extended by zero. -/
 theorem amalgamate_matrix (j : J) (a : A) (k : K a) :
     (amalgamate row e hd q s hs hw).matrix j ⟨a, k⟩ =
       Function.extend (e a) (fun i ↦ (q a).matrix i k) 0 j := by
   classical
   rw [amalgamate, ofFullMatrix_matrix, amalgamateRow_apply]
-  rw [sum_extendByZero_apply_col row e hd q]
+  rw [sum_extendByZero_apply_col row e hd q, Matrix.extendByZero_apply_col]
   by_cases hj : j ∈ Set.range (e a)
   · obtain ⟨j, rfl⟩ := hj
-    rw [Matrix.extendByZero_apply, fullMatrix_apply_col, Rat.num_intCast,
+    rw [(e a).injective.extend_apply, fullMatrix_apply_col, Rat.num_intCast,
       (e a).injective.extend_apply]
-  · rw [(q a).fullMatrix.extendByZero_apply_of_notMem_range_left _ _ hj,
-      Function.extend_apply' _ _ _ hj]
+  · rw [Function.extend_apply' _ _ _ hj, Function.extend_apply' _ _ _ hj]
     simp only [Rat.num_zero, Pi.zero_apply]
 
 /-- Embedded factor entries in a mutable column are retained. -/

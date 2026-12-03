@@ -53,4 +53,13 @@ theorem extendByZero_apply_of_notMem_range_right (i : m') {j : n'}
     rw [extendByZero_apply_row, Function.extend_apply' _ _ _ hj, Pi.zero_apply]
   · exact M.extendByZero_apply_of_notMem_range_left er ec hi j
 
+/-- A column at an embedded index is the original column extended by zero. -/
+theorem extendByZero_apply_col (i : m') (j : n) :
+    M.extendByZero er ec i (ec j) = Function.extend er (fun x ↦ M x j) 0 i := by
+  by_cases hi : i ∈ Set.range er
+  · obtain ⟨i, rfl⟩ := hi
+    rw [extendByZero_apply, er.injective.extend_apply]
+  · rw [extendByZero_apply_of_notMem_range_left _ _ _ hi,
+      Function.extend_apply' _ _ _ hi, Pi.zero_apply]
+
 end Matrix
