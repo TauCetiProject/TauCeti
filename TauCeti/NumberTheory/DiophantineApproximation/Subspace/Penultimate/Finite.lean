@@ -34,6 +34,8 @@ spans arise from a bounded interval of levels (`TauCeti.NumberField.finite_image
 ## Main results
 
 * `TauCeti.NumberField.exists_ne_top_forall_approxSpan_eq_or_mem_Ico`: the interval form.
+* `TauCeti.NumberField.exists_chain_parameters`: a window count and ratio for the interval form
+  that serve every system with a bounded number of forms.
 * `TauCeti.NumberField.finite_setOf_approxSpan`: the hyperplane spans of the
   approximation domains are finitely many.
 
@@ -41,6 +43,9 @@ spans arise from a bounded interval of levels (`TauCeti.NumberField.finite_image
 
 * E. Bombieri and W. Gubler, *Heights in Diophantine Geometry*, Cambridge University Press (2006),
   Theorem 7.5.13.
+* J.-H. Evertse and H. P. Schlickewei, *A quantitative version of the absolute subspace theorem*,
+  J. reine angew. Math. 548 (2002), 21–127, Lemmas 12.3–12.4, for a window count and ratio that
+  depend on the forms only through their number.
 -/
 
 public section
@@ -99,12 +104,18 @@ theorem exists_ne_top_forall_approxSpan_eq_or_mem_Ico [Nontrivial ι]
   · exact Or.inl hne
   · exact Or.inr (hT _ ⟨Q, hQ1, hQq, hrank, hne, rfl⟩)
 
-/-- Parameters for the chain contradiction: for `ε > 0`, `A ≥ 0` and a nontrivial `ι`, there are
-`η`, a chain length `m + 1` and a ratio `σ` satisfying its conditions. -/
-private theorem exists_chain_parameters [Nontrivial ι] {ε A : ℝ} (hε : 0 < ε) (hA : 0 ≤ A)
+variable (ι) in
+/-- **Parameters for the chain contradiction.** For `ε > 0`, `A ≥ 0`, a nontrivial `ι` and a bound
+`F` on the number of forms, there are `η`, a chain length `m + 1` and a ratio `σ` satisfying the
+conditions of `TauCeti.NumberField.exists_ne_top_forall_approxSpan_eq_or_mem_Ico` for every system
+with at most `F` forms: `4 log (2 F') < card ι (card ι + 1) η² (m + 1)` for every `F' ≤ F`,
+`4 card ι (card ι - 1) η A ≤ ε`, `0 < σ ≤ 1 / 2` and `4 σ ^ (1 / 2 ^ m) < η`. One choice thus
+serves all the systems whose `formCount` is at most `F`. -/
+theorem exists_chain_parameters [Nontrivial ι] {ε A : ℝ} (hε : 0 < ε) (hA : 0 ≤ A)
     (F : ℕ) :
     ∃ m : ℕ, ∃ η σ : ℝ,
-      4 * Real.log (2 * F) < Fintype.card ι * (Fintype.card ι + 1) * η ^ 2 * (m + 1) ∧
+      (∀ F' : ℕ, F' ≤ F →
+        4 * Real.log (2 * F') < Fintype.card ι * (Fintype.card ι + 1) * η ^ 2 * (m + 1)) ∧
       4 * Fintype.card ι * (Fintype.card ι - 1) * η * A ≤ ε ∧
       0 < σ ∧ σ ≤ 1 / 2 ∧ 4 * σ ^ ((1 : ℝ) / 2 ^ m) < η := by
   set n : ℝ := ((Fintype.card ι : ℕ) : ℝ)
@@ -122,8 +133,15 @@ private theorem exists_chain_parameters [Nontrivial ι] {ε A : ℝ} (hε : 0 < 
     nlinarith
   have hpos : 0 < n * (n + 1) * η ^ 2 := by positivity
   obtain ⟨m, hm⟩ := exists_nat_gt (4 * Real.log (2 * F) / (n * (n + 1) * η ^ 2))
-  refine ⟨m, η, min (1 / 2) ((η / 8) ^ 2 ^ m), ?_, hηA, by positivity, min_le_left _ _, ?_⟩
+  refine ⟨m, η, min (1 / 2) ((η / 8) ^ 2 ^ m), fun F' hF' ↦ ?_, hηA, by positivity,
+    min_le_left _ _, ?_⟩
   · rw [div_lt_iff₀ hpos] at hm
+    -- The bound is monotone in the number of forms; no forms at all give `log 0 = 0`.
+    rcases Nat.eq_zero_or_pos F' with rfl | hF'₀
+    · simp only [Nat.cast_zero, mul_zero, Real.log_zero]
+      positivity
+    have hlog : Real.log (2 * F') ≤ Real.log (2 * F) :=
+      Real.log_le_log (by positivity) (by gcongr)
     nlinarith
   · have hroot : ((η / 8) ^ 2 ^ m) ^ ((1 : ℝ) / 2 ^ m) = η / 8 := by
       have := Real.pow_rpow_inv_natCast (x := η / 8) (n := 2 ^ m) (by positivity)
@@ -153,10 +171,10 @@ theorem finite_setOf_approxSpan {S₀ : Finset (FinitePlace K)}
       have := Fintype.card_le_one_iff_subsingleton.2 hι
       omega
     exact Set.mem_singleton_iff.2 (Submodule.finrank_eq_zero.1 (hQ.trans this))
-  obtain ⟨m, η, σ, hm, hηA, hσ₀, hσ, hση⟩ := exists_chain_parameters (ι := ι) (neg_pos.2 hc)
+  obtain ⟨m, η, σ, hm, hηA, hσ₀, hσ, hση⟩ := exists_chain_parameters ι (neg_pos.2 hc)
     (approxAbsWeight_nonneg S₀ c) (formCount S₀ L)
   obtain ⟨W₀, -, q₀, hq₀⟩ := exists_ne_top_forall_approxSpan_eq_or_mem_Ico hLInf hLFin
-    (neg_pos.2 hc) (neg_neg _).ge le_rfl hm hηA hσ₀ hσ hση
+    (neg_pos.2 hc) (neg_neg _).ge le_rfl (hm _ le_rfl) hηA hσ₀ hσ hση
   obtain ⟨T, -, hTq, hT⟩ := hq₀ (max q₀ 0) (le_max_left _ _)
   -- Every level at which the span is a hyperplane other than `W₀` has `log Q ≤ B`.
   set B := max q₀ 0 + ∑ t ∈ T, 4 / σ * t

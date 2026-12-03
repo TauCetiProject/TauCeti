@@ -61,6 +61,9 @@ then bounds the value of `R` there
   Theorem 7.5.13, Steps IV–VI.
 * J.-H. Evertse, *An improvement of the quantitative Subspace theorem*, Compos. Math. **101**
   (1996), §7.
+* J.-H. Evertse and H. P. Schlickewei, *A quantitative version of the absolute subspace theorem*,
+  J. reine angew. Math. 548 (2002), 21–127, Lemmas 12.3–12.4, for conditions on the chain that
+  depend on the forms only through their number.
 -/
 
 public section
