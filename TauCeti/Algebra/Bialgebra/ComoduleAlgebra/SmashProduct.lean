@@ -55,12 +55,25 @@ theorem rightCoaction_coact_pure (a : A) (h : H) :
 
 /-- The right coaction on `a # h` is the sum of `(a # h₁) ⊗ₜ h₂` over a representation
 of the comultiplication of `h`. -/
-theorem _root_.Coalgebra.Repr.rightCoaction_pure {h : H} {ι : Type*} (r : Repr R h ι) (a : A) :
+theorem _root_.Coalgebra.Repr.smashProduct_rightCoaction_coact_pure {h : H} {ι : Type*}
+    (r : Repr R h ι) (a : A) :
     (rightCoaction μ).coact (pure a h) =
       ∑ i ∈ r.index, pure (μ := μ) a (r.left i) ⊗ₜ[R] r.right i := by
   simp only [rightCoaction_coact_pure, ← r.eq, map_sum, TensorProduct.map_tmul,
     LinearMap.comp_apply, TensorProduct.mk_apply, LinearEquiv.coe_toLinearMap,
     linearEquivTensor_symm_tmul, LinearMap.id_apply]
+
+/-- Multiplying the left inclusion of `a` by the included comultiplication of `h`
+gives the sum of pure smash tensors determined by `r`. -/
+theorem _root_.Coalgebra.Repr.includeLeft_includeA_mul_map_comul {h : H} {ι : Type*}
+    (r : Repr R h ι) (a : A) :
+    Algebra.TensorProduct.includeLeft (S := R) (B := H) (includeA (μ := μ) a) *
+        Algebra.TensorProduct.map (includeH (μ := μ)) (AlgHom.id R H)
+          (Bialgebra.comulAlgHom R H h) =
+      ∑ i ∈ r.index, pure (μ := μ) a (r.left i) ⊗ₜ[R] r.right i := by
+  simp only [Bialgebra.comulAlgHom_apply, Algebra.TensorProduct.includeLeft_apply, ← r.eq,
+    map_sum, Algebra.TensorProduct.map_tmul, AlgHom.id_apply, Finset.mul_sum,
+    Algebra.TensorProduct.tmul_mul_tmul, one_mul, includeA_mul_includeH]
 
 /-- The left inclusion of `A` and the comultiplication of `H`, followed by
 the inclusion into `SmashProduct μ ⊗[R] H`, satisfy the smash-product relation. -/
@@ -76,17 +89,20 @@ theorem smashCompatible_includeLeft_comul :
     TensorProduct.map ((linearEquivTensor μ).symm.toLinearMap ∘ₗ
       TensorProduct.map eval LinearMap.id) LinearMap.id ∘ₗ
         (TensorProduct.assoc R H H H).symm.toLinearMap
+  -- Applying F to coassociativity evaluates its first leg on a and puts the
+  -- second leg into the smash product, giving the two sides of the smash relation.
   have hcoassoc := congrArg F
     (Coalgebra.sum_tmul_tmul_eq r (fun i => ℛ R (r.left i)) (fun i => ℛ R (r.right i)))
   simp only [map_sum, F, eval, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     TensorProduct.assoc_symm_tmul, TensorProduct.map_tmul, LinearMap.id_apply,
     AlgHom.toLinearMap_apply, LinearMap.applyₗ_apply_apply,
     linearEquivTensor_symm_tmul] at hcoassoc
-  simpa only [AlgHom.comp_apply, Bialgebra.comulAlgHom_apply,
-    Algebra.TensorProduct.includeLeft_apply, ← (ℛ R _).eq, map_sum,
-    Algebra.TensorProduct.map_tmul, AlgHom.id_apply, Finset.sum_mul,
-    Algebra.TensorProduct.tmul_mul_tmul, mul_one, one_mul, includeH_mul_includeA (ℛ R _),
-    sum_tmul, Finset.mul_sum, includeA_mul_includeH] using hcoassoc
+  simp only [AlgHom.comp_apply]
+  simp_rw [(ℛ R _).includeLeft_includeA_mul_map_comul]
+  simpa only [Bialgebra.comulAlgHom_apply, Algebra.TensorProduct.includeLeft_apply,
+    ← r.eq, map_sum, Algebra.TensorProduct.map_tmul, AlgHom.id_apply, Finset.sum_mul,
+    Algebra.TensorProduct.tmul_mul_tmul, mul_one, includeH_mul_includeA (ℛ R _),
+    sum_tmul, includeA_mul_includeH] using hcoassoc
 
 /-- The algebra homomorphism extending the left inclusion of `A` and the
 comultiplication of `H` into `SmashProduct μ ⊗[R] H`. -/
@@ -101,11 +117,8 @@ private theorem rightCoactionAlgHom_apply (x : SmashProduct μ) :
   induction x using SmashProduct.inductionOn with
   | pure a h =>
     rw [rightCoactionAlgHom, lift_pure]
-    simp only [AlgHom.comp_apply,
-      Bialgebra.comulAlgHom_apply, Algebra.TensorProduct.includeLeft_apply, ← (ℛ R h).eq,
-      map_sum, Algebra.TensorProduct.map_tmul, AlgHom.id_apply, Finset.mul_sum,
-      Algebra.TensorProduct.tmul_mul_tmul, one_mul, includeA_mul_includeH,
-      (ℛ R h).rightCoaction_pure]
+    simp only [AlgHom.comp_apply, (ℛ R h).includeLeft_includeA_mul_map_comul,
+      (ℛ R h).smashProduct_rightCoaction_coact_pure]
   | add x y hx hy => simp only [map_add, hx, hy]
 
 /-- The `ComoduleAlgebra` on the smash product with `rightCoaction` as its underlying
