@@ -353,10 +353,10 @@ theorem boostMatrixElement_add_natCast_eq_ordinaryHypergeometric (τ : ℂ) (n t
   have hcoeff : AddCircle.fourierCoeffOn Real.two_pi_pos (fun θ : ℝ ↦ f θ) k =
       AddCircle.fourierCoeff f k := by
     simpa only [zero_add] using (fourierCoeff_eq_fourierCoeffOn 0 f (k : ℤ)).symm
-  -- Convert the matrix element to a circle coefficient, then apply the binomial convolution.
-  rw [← Int.cast_natCast, ← fourierCoeffOn_boostFactor_cpow_mul, funext hprod,
-    AddCircle.fourierCoeffOn_const_mul, hcoeff, sq,
-    AddCircle.fourierCoeff_binomial_mul_reflect_eq_ordinaryHypergeometric (τ - n) (τ + n) k hz hz]
+  rw [← Int.cast_natCast, ← fourierCoeffOn_boostFactor_cpow_mul, funext hprod]
+  rw [AddCircle.fourierCoeffOn_const_mul, hcoeff, sq]
+  rw [AddCircle.fourierCoeff_one_add_mul_cpow_mul_fourier_neg_cpow_eq_ordinaryHypergeometric
+      (τ - n) (τ + n) k hz hz]
 
 /-! ### Holomorphy in the degree and analyticity in the rapidity -/
 
