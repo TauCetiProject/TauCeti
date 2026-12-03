@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.CStarAlgebra.Cone.Basic
 public import TauCeti.Analysis.CStarAlgebra.MinTensor.ContinuousMap.ZeroAtInfty
 public import TauCeti.Analysis.CStarAlgebra.MinTensor.Scalar
-import TauCeti.Topology.Order.Interval.Basic
+import TauCeti.Topology.Order.Interval.LocallyCompact
 
 /-!
 # Cones and suspensions as minimal tensor products

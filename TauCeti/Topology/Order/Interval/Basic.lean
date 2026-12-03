@@ -11,7 +11,6 @@ public import Mathlib.Topology.Order.IntermediateValue
 import Mathlib.Topology.Algebra.Order.Group
 import Mathlib.Topology.Homeomorph.Lemmas
 import Mathlib.Topology.Order.Compact
-import Mathlib.Topology.Order.IsLocallyClosed
 import Mathlib.Topology.Order.ProjIcc
 
 /-!
@@ -23,7 +22,6 @@ interior point; at an interior point, continuity on the closed interval and prop
 it hold nearby.
 The inclusions `Ioc a b → Icc a b` and `Ioo a b → Ioc a b` are open embeddings when the relevant
 open ray is open.
-In a locally compact linear order, the intervals `(a, b]` and `(a, b)` are locally compact.
 The frontier of a closed or half-open interval avoids every set that misses both endpoints.
 In `ℝ`, an interval with endpoints near a point lies in the ball about that point, and the
 interval from a point of an order-connected set to a nearby point of that set stays in the ball
@@ -63,8 +61,6 @@ A function continuous on `[a, b]` and strictly monotone or antitone on `(a, b)` 
 * `TauCeti.isOpenEmbedding_inclusion_Ioc_Icc`, `TauCeti.isOpenEmbedding_inclusion_Ioo_Ioc` — the
   inclusions `Ioc a b → Icc a b` and `Ioo a b → Ioc a b` are open embeddings when `Ioi a`,
   respectively `Iio b`, is open.
-* `TauCeti.locallyCompactSpace_Ioc`, `TauCeti.locallyCompactSpace_Ioo` — the intervals `(a, b]`
-  and `(a, b)` of a locally compact linear order are locally compact.
 * `ContinuousOn.eventually_continuousAt_and_eventually_of_mem_Ioo` — near a point of `(a, b)`, a
   function continuous on `[a, b]` is continuous and a property holding on `[a, b]` holds.
 * `TauCeti.disjoint_frontier_Icc`, `TauCeti.disjoint_frontier_Ioc` — the frontier of `[a, b]` or
@@ -201,17 +197,6 @@ theorem isOpenEmbedding_inclusion_Ioo_Ioc {α : Type*} [TopologicalSpace α] [Pr
     convert hb.preimage continuous_subtypeVal using 1
     ext x
     simp [x.property.1]
-
-/-- A half-open interval `(a, b]` of a locally compact linear order is locally compact, being
-locally closed. -/
-instance locallyCompactSpace_Ioc {α : Type*} [TopologicalSpace α] [LinearOrder α]
-    [ClosedIicTopology α] [LocallyCompactSpace α] (a b : α) : LocallyCompactSpace (Ioc a b) :=
-  isLocallyClosed_Ioc.locallyCompactSpace
-
-/-- An open interval `(a, b)` of a locally compact linear order is locally compact, being open. -/
-instance locallyCompactSpace_Ioo {α : Type*} [TopologicalSpace α] [LinearOrder α]
-    [OrderClosedTopology α] [LocallyCompactSpace α] (a b : α) : LocallyCompactSpace (Ioo a b) :=
-  isOpen_Ioo.locallyCompactSpace
 
 /-- At a point `t₀` of `(a, b)`, a function continuous on `[a, b]` is continuous at every point
 near `t₀`, and a property holding on `[a, b]` holds at every point near `t₀`. -/
