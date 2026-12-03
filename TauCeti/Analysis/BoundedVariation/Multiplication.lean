@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.BoundedVariation.TotalVariation
 import TauCeti.Analysis.Distribution.TestFunction.NormDuality
+import TauCeti.Analysis.Distribution.TestFunction.SmulLeft
 
 /-!
 # Multiplication of a function of bounded variation by a smooth function
