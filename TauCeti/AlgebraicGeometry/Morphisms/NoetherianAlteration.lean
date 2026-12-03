@@ -177,19 +177,48 @@ theorem IsMaximallyDominating.of_comp_of_isFiniteOverGenericPoints {f : X ⟶ Y}
   exact fun x hx ↦ hg.mem_genericPoints (hfg x hx)
 
 /-- Finiteness over generic points descends from a composite when the second map preserves
-generic points: a fibre of the first map lies in a fibre of the composite. -/
+generic points. No finite-type hypothesis is needed: after extending the composite fibre to
+`κ(y)`, the fibre over `y` is cut out by a closed rational section. -/
 theorem IsFiniteOverGenericPoints.of_comp_of_isMaximallyDominating
-    {f : X ⟶ Y} {g : Y ⟶ Z} [LocallyOfFiniteType f]
+    {f : X ⟶ Y} {g : Y ⟶ Z}
     (hfg : (f ≫ g).IsFiniteOverGenericPoints) (hg : g.IsMaximallyDominating) :
     f.IsFiniteOverGenericPoints := by
-  rw [isFiniteOverGenericPoints_iff_forall_finite_preimage_singleton]
+  rw [isFiniteOverGenericPoints_iff_forall_isFinite_fiberToSpecResidueField]
   intro y hy
   have := ((f ≫ g).isFiniteOverGenericPoints_iff_forall_isFinite_fiberToSpecResidueField.mp
     hfg) (g y) (g.isMaximallyDominating_iff.mp hg y hy)
-  exact ((f ≫ g).finite_preimage_singleton_of_isFinite_fiberToSpecResidueField (g y)).subset
-    (fun x hx ↦ by
-      simp only [Set.mem_preimage, Set.mem_singleton_iff] at hx ⊢
-      simp only [comp_apply, hx])
+  let a := Y.fromSpecResidueField y ≫ g
+  let p := pullback.snd (f ≫ g) a
+  have hp : IsFinite p := by
+    have h := (IsPullback.of_hasPullback (f ≫ g) (Z.fromSpecResidueField (g y)))
+    have h' : IsPullback (pullback.fst (f ≫ g) a) p (f ≫ g)
+        (Spec.map (g.residueFieldMap y) ≫ Z.fromSpecResidueField (g y)) := by
+      simpa only [g.SpecMap_residueFieldMap_fromSpecResidueField] using
+        (IsPullback.of_hasPullback (f ≫ g) a)
+    exact MorphismProperty.of_isPullback (h'.of_right' h)
+      ‹IsFinite ((f ≫ g).fiberToSpecResidueField (g y))›
+  let s : Spec (Y.residueField y) ⟶ pullback g a :=
+    pullback.lift (Y.fromSpecResidueField y) (𝟙 _) (by simp [a])
+  have hs : IsClosedImmersion s :=
+    isClosedImmersion_of_comp_eq_id (pullback.snd g a) s (by simp [s])
+  let k : pullback (f ≫ g) a ⟶ pullback g a := pullback.lift (pullback.fst (f ≫ g) a ≫ f) p
+    (by simpa [p, Category.assoc] using (pullback.condition (f := f ≫ g) (g := a)))
+  have hk : IsPullback (pullback.fst (f ≫ g) a) k f (pullback.fst g a) := by
+    apply IsPullback.of_bot (h₂₁ := pullback.fst g a) (v₂₁ := pullback.snd g a)
+      (v₂₂ := g) ?_ ?_ (IsPullback.of_hasPullback g a)
+    · simpa [k, p] using (IsPullback.of_hasPullback (f ≫ g) a)
+    · simp [k]
+  let i : f.fiber y ⟶ pullback (f ≫ g) a := pullback.lift (f.fiberι y) (f.fiberToSpecResidueField y)
+    (by simpa [a, Category.assoc] using congrArg (· ≫ g) (f.fiber_fac y))
+  have hi : IsPullback i (f.fiberToSpecResidueField y) k s := by
+    apply IsPullback.of_right (h₁₂ := pullback.fst (f ≫ g) a)
+      (h₂₂ := pullback.fst g a) ?_ ?_ hk
+    · simpa [i, s, fiber, fiberι, fiberToSpecResidueField] using
+        (IsPullback.of_hasPullback f (Y.fromSpecResidueField y))
+    · apply pullback.hom_ext <;> simp [i, k, s, p, f.fiber_fac y]
+  have : IsClosedImmersion i := MorphismProperty.of_isPullback hi.flip hs
+  have : IsFinite (i ≫ p) := inferInstance
+  simpa [i, p] using this
 
 /-- A morphism that is finite over an open subscheme of its target containing every
 component-generic point is finite over the generic points of its target. -/
