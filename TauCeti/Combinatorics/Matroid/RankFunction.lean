@@ -21,17 +21,6 @@ public section
 
 namespace TauCeti
 
-/-- If a cardinality-bounded submodular function agrees with cardinality on a finite set,
-then it agrees with cardinality on every subset. -/
-theorem eq_card_of_subset_eq_card {α : Type*} [DecidableEq α] {r : Finset α → ℕ}
-    (hcard : ∀ S, r S ≤ S.card) (hsub : IsSubmodular r) {I J : Finset α}
-    (hJ : r J = J.card) (hIJ : I ⊆ J) : r I = I.card := by
-  have h := hsub.apply (J \ I) I
-  rw [Finset.sdiff_union_of_subset hIJ, Finset.sdiff_inter_self, hJ] at h
-  have hc := Finset.card_sdiff_add_card_eq_card hIJ
-  have hd := hcard (J \ I)
-  exact (hcard I).antisymm (by omega)
-
 /-- Whitney's characterization of finite-set matroid rank functions: `r` is the restriction of
 `Matroid.eRk` to finite sets if and only if `r` is bounded by cardinality, monotone, and
 submodular. The ambient type need not be finite. For the rank inequalities, see Goemans,
@@ -64,7 +53,7 @@ theorem exists_matroid_eRk_eq_iff {α : Type*} [DecidableEq α] {r : Finset α �
       omega
     let N := IndepMatroid.ofFinset Set.univ (fun S ↦ r S = S.card)
       (Nat.le_antisymm (hcard ∅) (Nat.zero_le _))
-      (fun _ _ hJ hIJ ↦ eq_card_of_subset_eq_card hcard hsub hJ hIJ) haug
+      (fun _ _ hJ hIJ ↦ hsub.eq_card_of_subset hcard hJ hIJ) haug
       (fun _ _ ↦ Set.subset_univ _)
     have hN (I : Finset α) : N.matroid.Indep (I : Set α) ↔ r I = I.card := by
       simp only [N, IndepMatroid.matroid_indep_iff, IndepMatroid.ofFinset_indep]
