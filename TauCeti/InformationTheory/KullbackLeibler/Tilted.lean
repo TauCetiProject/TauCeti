@@ -35,6 +35,14 @@ divided by the temperature and `ν` is the product of the two marginals.
   `llr μ ν` is `μ`-integrable as soon as it is bounded above by a `μ`-integrable function.
 * `TauCeti.klDiv_tilted_neg_add_ofReal_neg_log`: the change-of-reference identity
   `klDiv μ (ν.tilted (-f)) + ENNReal.ofReal (-log Z) = ∫⁻ x, ENNReal.ofReal (f x) ∂μ + klDiv μ ν`.
+* `TauCeti.toReal_klDiv_tilted_right`: the real form
+  `(klDiv μ (ν.tilted f)).toReal = (klDiv μ ν).toReal - ∫ f dμ + log ∫ e^f dν`, for a potential
+  of any sign that is `μ`-integrable and has `e^f` `ν`-integrable, when `klDiv μ ν ≠ ∞`; then
+  `klDiv μ (ν.tilted f)` is finite too (`TauCeti.klDiv_tilted_right_ne_top`). It writes the free
+  energy `klDiv μ ν - ∫ f dμ` as `-log Z` plus a relative entropy to the tilted measure, which
+  therefore minimises it.
+* `TauCeti.klDiv_tilted_left_ne_top`: the tilted measure has finite relative entropy to `ν` when
+  the potential is integrable against it.
 
 ## References
 
@@ -126,5 +134,43 @@ theorem klDiv_tilted_neg_add_ofReal_neg_log [IsProbabilityMeasure μ] [IsProbabi
     integral_llr_tilted_right (f := fun x ↦ -f x) hμν hfi.neg hexp hint, integral_neg]
   congr 1
   ring
+
+/-- Tilting the reference measure `ν` by a potential `f` that is `μ`-integrable, with `exp ∘ f`
+`ν`-integrable, keeps the relative entropy of `μ` finite. -/
+theorem klDiv_tilted_right_ne_top [IsFiniteMeasure μ] [SigmaFinite ν] (hfμ : Integrable f μ)
+    (hfν : Integrable (fun x ↦ exp (f x)) ν) (hμν : klDiv μ ν ≠ ∞) :
+    klDiv μ (ν.tilted f) ≠ ∞ := by
+  obtain ⟨hac, hint⟩ := klDiv_ne_top_iff.1 hμν
+  exact klDiv_ne_top (hac.trans (absolutelyContinuous_tilted hfν))
+    (integrable_llr_tilted_right hac hfμ hint hfν)
+
+/-- **The Gibbs variational identity.** For probability measures `μ` and `ν` with
+`klDiv μ ν ≠ ∞` and a potential `f` that is `μ`-integrable, with `exp ∘ f` `ν`-integrable, the
+relative entropy of `μ` against the tilted measure `ν.tilted f = Z⁻¹ e^f ν`, with
+`Z = ∫ e^f dν`, is `klDiv μ ν - ∫ f dμ + log Z`. -/
+theorem toReal_klDiv_tilted_right [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
+    (hfμ : Integrable f μ) (hfν : Integrable (fun x ↦ exp (f x)) ν) (hμν : klDiv μ ν ≠ ∞) :
+    (klDiv μ (ν.tilted f)).toReal =
+      (klDiv μ ν).toReal - ∫ x, f x ∂μ + log (∫ x, exp (f x) ∂ν) := by
+  obtain ⟨hac, hint⟩ := klDiv_ne_top_iff.1 hμν
+  have := isProbabilityMeasure_tilted hfν
+  rw [toReal_klDiv (hac.trans (absolutelyContinuous_tilted hfν))
+    (integrable_llr_tilted_right hac hfμ hint hfν), toReal_klDiv hac hint,
+    integral_llr_tilted_right hac hfμ hfν hint]
+  simp
+
+/-- The tilted measure `ν.tilted f` has finite relative entropy to `ν` as soon as the potential `f`
+is integrable against it. -/
+theorem klDiv_tilted_left_ne_top [SigmaFinite ν] (hf : Integrable f (ν.tilted f)) :
+    klDiv (ν.tilted f) ν ≠ ∞ := by
+  by_cases hfν : Integrable (fun x ↦ exp (f x)) ν
+  swap
+  · rw [tilted_of_not_integrable hfν]
+    exact klDiv_ne_top (Measure.AbsolutelyContinuous.zero ν) integrable_zero_measure
+  refine klDiv_ne_top (tilted_absolutelyContinuous ν f)
+    ((hf.sub (integrable_const (log (∫ x, exp (f x) ∂ν)))).congr ?_)
+  filter_upwards [(tilted_absolutelyContinuous ν f).ae_le (log_rnDeriv_tilted_left_self hfν)]
+    with x hx
+  rw [llr, hx, Pi.sub_apply]
 
 end TauCeti
