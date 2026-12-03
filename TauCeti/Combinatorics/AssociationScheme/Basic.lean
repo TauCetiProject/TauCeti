@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.LinearAlgebra.Matrix.Hadamard
 public import Mathlib.LinearAlgebra.Matrix.Symmetric
 public import Mathlib.LinearAlgebra.Matrix.Trace
+public import TauCeti.Analysis.Matrix.Frobenius
 
 import Mathlib.Data.Fintype.BigOperators
 import Mathlib.LinearAlgebra.Dimension.Constructions
@@ -42,6 +43,8 @@ on a scheme they are the common values of the literature (`IsAssocScheme.valency
 * `IsAssocScheme.adjMat_zero`, `TauCeti.sum_adjMat`, `IsAssocScheme.transpose_adjMat`,
   `TauCeti.adjMat_hadamard_adjMat`: `A_0 = I`, `∑ i, A_i = J`, `A_iᵀ = A_i` and
   `A_i ⊙ A_j = δ_ij A_i`.
+* `TauCeti.adjMat_inner_eq_ite`: the Frobenius inner products of the `A_i` are zero for
+  distinct classes, and the self-inner products count the ordered pairs in each class.
 * `IsAssocScheme.linearIndependent_adjMat`, `IsAssocScheme.finrank_bmAlgebra`: the `A_i` are
   linearly independent, so the Bose–Mesner algebra has dimension `d + 1`.
 * `IsAssocScheme.adjMat_mul_adjMat`: `A_i A_j = ∑ k, p^k_ij A_k`.
@@ -265,6 +268,40 @@ private theorem sum_adjMat_mul_of_eq {k : Fin (d + 1)} {f : X → X → ℝ} {c 
     intro x y
     by_cases hxy : rel x y = k <;> simp [hxy, hf x y]
   simp only [this, ← sum_mul, sum_boole, card_pairs_eq_sum, Nat.cast_sum]
+
+section Frobenius
+
+open scoped InnerProductSpace Matrix.Norms.Frobenius
+
+/-- The Frobenius inner product of `A_i` and `A_j` is the number of ordered pairs in class
+`i` when `i = j`, and zero otherwise. No association scheme axioms are needed. -/
+theorem adjMat_inner_eq_ite (i j : Fin (d + 1)) :
+    ⟪adjMat rel i, adjMat rel j⟫_ℝ =
+      if i = j then (#{p : X × X | rel p.1 p.2 = i} : ℝ) else 0 := by
+  have hsum : ⟪adjMat rel i, adjMat rel j⟫_ℝ =
+      ∑ x, ∑ y, (adjMat rel i ⊙ adjMat rel j) x y := by
+    simp only [frobenius_real_inner_eq_sum_mul, hadamard_apply]
+  have hcard : ∑ x, ∑ y, adjMat rel i x y =
+      (#{p : X × X | rel p.1 p.2 = i} : ℝ) := by
+    simp only [sum_adjMat_apply, card_pairs_eq_sum, Nat.cast_sum]
+  rw [hsum, adjMat_hadamard_adjMat]
+  split_ifs
+  · exact hcard
+  · simp only [Matrix.zero_apply, sum_const_zero]
+
+/-- The squared Frobenius length of `A_i` is the number of ordered pairs in class `i`. -/
+@[simp]
+theorem adjMat_norm_sq (i : Fin (d + 1)) :
+    ‖adjMat rel i‖ ^ 2 = (#{p : X × X | rel p.1 p.2 = i} : ℝ) := by
+  rw [← real_inner_self_eq_norm_sq, adjMat_inner_eq_ite, ite_eq_left rfl]
+
+/-- Distinct classes have Frobenius-orthogonal adjacency matrices. This holds for any class
+function `rel`, in particular for an association scheme. -/
+theorem adjMat_inner_eq_zero_of_ne {i j : Fin (d + 1)} (hij : i ≠ j) :
+    ⟪adjMat rel i, adjMat rel j⟫_ℝ = 0 := by
+  rw [adjMat_inner_eq_ite, ite_eq_right hij]
+
+end Frobenius
 
 end Counting
 
