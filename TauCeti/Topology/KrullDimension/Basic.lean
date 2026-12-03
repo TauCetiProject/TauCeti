@@ -46,6 +46,7 @@ closed, since a proper specialization of such a point would have codimension at 
   Krull dimension at least one.
 * `TauCeti.topologicalKrullDim_eq_iSup_coheight`: on a quasi-sober space, the Krull dimension is
   the supremum of the codimensions of the points for the specialization preorder.
+* `TauCeti.topologicalKrullDim_eq_iSup_height`: the same dimension is the supremum of point heights.
 * `TauCeti.topologicalKrullDim_le_of_forall_coheight_le`: on a quasi-sober space all of whose
   points have codimension at most `n`, the Krull dimension is at most `n`.
 * `TauCeti.height_eq_topologicalKrullDim_closure_singleton`: on a quasi-sober space, the height
@@ -163,6 +164,13 @@ theorem topologicalKrullDim_eq_iSup_coheight (α : Type*) [TopologicalSpace α] 
         specializes_iff_closure_subset.mp h)
   rw [← krullDim_eq_iSup_coheight]
   exact krullDim_le_of_strictMono g hmono
+
+attribute [local instance] specializationPreorder in
+/-- The Krull dimension of a quasi-sober space is the supremum of the heights of its points
+in the specialization preorder. -/
+theorem topologicalKrullDim_eq_iSup_height (α : Type*) [TopologicalSpace α] [QuasiSober α] :
+    topologicalKrullDim α = ⨆ x : α, (height x : WithBot ℕ∞) := by
+  rw [topologicalKrullDim_eq_iSup_coheight, ← krullDim_eq_iSup_coheight, krullDim_eq_iSup_height]
 
 attribute [local instance] specializationPreorder in
 /-- On a quasi-sober topological space all of whose points have codimension at most `n` for the
@@ -338,12 +346,8 @@ theorem SpecializingMap.topologicalKrullDim_le_of_surjective {X Y : Type*}
     [TopologicalSpace X] [TopologicalSpace Y] [T0Space X] [QuasiSober Y]
     {f : X → Y} (hf : SpecializingMap f) (hsurj : Function.Surjective f) :
     topologicalKrullDim Y ≤ topologicalKrullDim X := by
-  have hX : krullDim X ≤ topologicalKrullDim X := by
-    rw [krullDim_eq_iSup_coheight]
-    exact iSup_le TauCeti.coheight_le_topologicalKrullDim
-  rw [TauCeti.topologicalKrullDim_eq_iSup_coheight, ← krullDim_eq_iSup_coheight,
-    krullDim_eq_iSup_height]
+  rw [TauCeti.topologicalKrullDim_eq_iSup_height]
   refine iSup_le fun y ↦ ?_
   obtain ⟨x, rfl⟩ := hsurj y
   exact (WithBot.coe_le_coe.mpr (hf.height_apply_le_height x)).trans
-    ((height_le_krullDim x).trans hX)
+    (TauCeti.height_le_topologicalKrullDim x)

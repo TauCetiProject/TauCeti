@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Fibers.Dimension
-import Mathlib.Data.ENat.Lattice
+import TauCeti.Data.ENat.Lattice
 
 /-!
 # Total dimension from the fibers of a morphism
@@ -28,19 +28,6 @@ universe u
 
 namespace AlgebraicGeometry.Scheme.Hom
 
-private theorem dimension_eq_iSup_height (X : Scheme.{u}) :
-    topologicalKrullDim X = ⨆ x : X, (Order.height x : WithBot ℕ∞) := by
-  rw [TauCeti.topologicalKrullDim_eq_iSup_coheight, ← Order.krullDim_eq_iSup_coheight,
-    Order.krullDim_eq_iSup_height]
-
-private theorem coe_add_iSup {ι : Type*} (a : ℕ∞) (h : ι → ℕ∞) :
-    (a : WithBot ℕ∞) + (⨆ i, (h i : WithBot ℕ∞)) = ⨆ i, ((a + h i : ℕ∞) : WithBot ℕ∞) := by
-  cases isEmpty_or_nonempty ι with
-  | inl hi => simp
-  | inr hi =>
-    rw [← WithBot.coe_iSup (OrderTop.bddAbove _), ← WithBot.coe_add, ENat.add_iSup,
-      WithBot.coe_iSup (OrderTop.bddAbove _)]
-
 variable (k : Type u) [Field k] {X Y : Scheme.{u}}
     [X.Over (Spec (.of k))] [Y.Over (Spec (.of k))]
     [hX : LocallyOfFiniteType (X ↘ Spec (.of k))] [hY : LocallyOfFiniteType (Y ↘ Spec (.of k))]
@@ -53,7 +40,7 @@ in the target and the dimension of the fiber over that point. Empty fibers contr
 theorem topologicalKrullDim_eq_iSup_height_add_fiber :
     topologicalKrullDim X = ⨆ y : Y, (height y : WithBot ℕ∞) + topologicalKrullDim (f.fiber y) := by
   -- Group the source points by their image and take the supremum over each fiber.
-  simp_rw [dimension_eq_iSup_height, coe_add_iSup]
+  simp_rw [TauCeti.topologicalKrullDim_eq_iSup_height, WithBot.add_iSup_enat, ← WithBot.coe_add]
   apply le_antisymm
   · refine iSup_le fun x ↦ le_iSup_of_le (f x) (le_iSup_of_le (f.asFiber x) ?_)
     rw [TauCeti.AlgebraicGeometry.height_eq_height_add_height_asFiber k f x]
@@ -70,14 +57,8 @@ dimension `d` has source dimension equal to its target dimension plus `d`. -/
 theorem topologicalKrullDim_eq_add_of_fiber (d : WithBot ℕ∞)
     (hf : ∀ y, topologicalKrullDim (f.fiber y) = d) :
     topologicalKrullDim X = topologicalKrullDim Y + d := by
-  rw [f.topologicalKrullDim_eq_iSup_height_add_fiber k, dimension_eq_iSup_height Y]
-  simp_rw [hf]
-  cases d with
-  | bot => simp
-  | coe d =>
-    rw [add_comm, coe_add_iSup]
-    apply iSup_congr
-    intro y
-    rw [← WithBot.coe_add, add_comm]
+  rw [f.topologicalKrullDim_eq_iSup_height_add_fiber k,
+    TauCeti.topologicalKrullDim_eq_iSup_height Y, add_comm _ d, WithBot.add_iSup_enat]
+  simp_rw [hf, add_comm d]
 
 end AlgebraicGeometry.Scheme.Hom
