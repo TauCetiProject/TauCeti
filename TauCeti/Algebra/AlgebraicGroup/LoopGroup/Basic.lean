@@ -129,6 +129,11 @@ lemma positiveLoopToLoop_app_apply (R : CommAlgCat.{w} k) (g : (positiveLoopGrou
     rw [CommAlgCat.ofPowerSeries_app_hom]
     exact (AlgHom.mapValue_apply _ g).symm
 
+/-- The homomorphism `L⁺G(R) → LG(R)` is the map of points induced by `R⟦t⟧ → R⸨t⸩`. -/
+lemma positiveLoopToLoop_app_hom (R : CommAlgCat.{w} k) :
+    ((positiveLoopToLoop k H).app R).hom = AlgHom.mapValue (HahnSeries.ofPowerSeriesAlg ℤ k) :=
+  MonoidHom.ext (positiveLoopToLoop_app_apply k H R)
+
 /-- A positive loop is determined by the loop it defines. -/
 theorem positiveLoopToLoop_app_injective (R : CommAlgCat.{w} k) :
     Function.Injective ((positiveLoopToLoop k H).app R) :=

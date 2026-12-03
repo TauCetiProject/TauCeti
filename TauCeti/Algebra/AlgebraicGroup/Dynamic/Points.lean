@@ -180,6 +180,13 @@ theorem constPolyPoint_apply (g : WithConv (H →ₐ[R] A)) :
   rw [constPolyPoint, AlgHom.mapValue_apply]
 
 variable (A) in
+/-- The inclusion of points over the affine line is the map of points induced by
+`Polynomial.toLaurent`. -/
+theorem ofPolyPoint_def :
+    ofPolyPoint (R := R) (H := H) A = AlgHom.mapValue (Polynomial.toLaurentAlg.restrictScalars R) :=
+  (rfl)
+
+variable (A) in
 /-- The inclusion of points over the affine line post-composes with `Polynomial.toLaurent`. -/
 theorem ofPolyPoint_apply (F : WithConv (H →ₐ[R] Polynomial A)) :
     ofPolyPoint A F = toConv ((Polynomial.toLaurentAlg.restrictScalars R).comp F.ofConv) := by
