@@ -337,9 +337,14 @@ theorem mul_le_mul_rpow_add_div_mul_rpow {a b p q ε : ℝ} (ha : 0 ≤ a) (hb :
     _ ≤ (c * a) ^ p / p + (b / c) ^ q / q :=
         young_inequality_of_nonneg (by positivity) (by positivity) hpq
     _ = _ := by
-        rw [mul_rpow hc.le ha, div_rpow hb hc.le, ← rpow_mul hpε.le, ← rpow_mul hpε.le,
-          inv_mul_cancel₀ hpq.ne_zero, rpow_one, inv_mul_eq_div, hpq.symm.div_conj_eq_sub_one,
-          ← neg_sub, rpow_neg hpε.le]
+        -- `(c a) ^ p = p ε a ^ p` and `c ^ q = (p ε) ^ (q / p) = (p ε) ^ (q - 1)`.
+        have hca : (c * a) ^ p = p * ε * a ^ p := by
+          rw [mul_rpow hc.le ha, ← rpow_mul hpε.le, inv_mul_cancel₀ hpq.ne_zero, rpow_one]
+        have hcq : c ^ q = (p * ε) ^ (q - 1) := by
+          rw [← rpow_mul hpε.le, inv_mul_eq_div, hpq.symm.div_conj_eq_sub_one]
+        have hcb : (b / c) ^ q = (p * ε) ^ (1 - q) * b ^ q := by
+          rw [div_rpow hb hc.le, hcq, ← neg_sub, rpow_neg hpε.le, div_inv_eq_mul, mul_comm]
+        rw [hca, hcb]
         field_simp [hpq.ne_zero, hpq.symm.ne_zero]
 
 end Real

@@ -42,6 +42,9 @@ is at most `2 b`. Finally, an upper bound `x ≤ y` may be checked against the f
   `ENNReal.toReal_inv_sub_toReal_inv_lt_one`: bounds in `[0, 1]` and `[0, 1)` on the reciprocal
   exponent gap `p.toReal⁻¹ - q.toReal⁻¹`.
 * `ENNReal.inv_lt_inv_add_inv_of_le`: `b⁻¹ < c⁻¹ + a⁻¹` for `0 < a ≤ b` and finite `c`.
+* `ENNReal.natCast_div_toReal_mem_Icc`, `ENNReal.natCast_div_toReal_lt_one`: for `n ≤ p` (resp.
+  `n < p`), the exponent `n / p.toReal`, such as `d / p` for the dimension `d`, lies in `[0, 1]`
+  (resp. is less than `1`).
 * `ENNReal.natCast_lt_natCast_mul_iff`: `(n : ℝ≥0∞) < k * p ↔ (n : ℝ) * p.toReal⁻¹ < k` for
   `p ≠ 0`.
 * `ENNReal.toNNReal_one_sub_div_pos`: `0 < (1 - a / b).toNNReal` for `a < b`.
@@ -189,6 +192,22 @@ theorem toReal_inv_sub_toReal_inv_lt_one {p q : ℝ≥0∞} (hp : 1 ≤ p) (hq :
   subst hp_eq
   simp only [toReal_one, inv_one] at h1
   linarith
+
+/-- For `n ≤ p` in `ℝ≥0∞`, the exponent `n / p.toReal` lies in `[0, 1]` (with `∞.toReal = 0`). -/
+theorem natCast_div_toReal_mem_Icc {n : ℕ} {p : ℝ≥0∞} (hnp : (n : ℝ≥0∞) ≤ p) :
+    (n / p.toReal : ℝ) ∈ Set.Icc (0 : ℝ) 1 := by
+  refine ⟨by positivity, ?_⟩
+  rcases eq_or_ne p ∞ with rfl | hpt
+  · simp
+  · exact div_le_one_of_le₀ (by simpa using toReal_mono hpt hnp) toReal_nonneg
+
+/-- For `n < p` in `ℝ≥0∞`, the exponent `n / p.toReal` is less than `1` (with `∞.toReal = 0`). -/
+theorem natCast_div_toReal_lt_one {n : ℕ} {p : ℝ≥0∞} (hnp : (n : ℝ≥0∞) < p) :
+    (n / p.toReal : ℝ) < 1 := by
+  rcases eq_or_ne p ∞ with rfl | hpt
+  · simp
+  · have hnp' : (n : ℝ) < p.toReal := by simpa using (toReal_lt_toReal (by simp) hpt).2 hnp
+    exact (div_lt_one ((Nat.cast_nonneg n).trans_lt hnp')).2 hnp'
 
 /-- For `p ≠ 0` in `ℝ≥0∞` and natural numbers `n` and `k`, `(n : ℝ≥0∞) < k * p` holds if and only
 if `(n : ℝ) * p.toReal⁻¹ < k` (with `∞.toReal⁻¹ = 0`). -/
