@@ -13,7 +13,7 @@ public import Mathlib.MeasureTheory.Measure.Support
 A weighted sum `Σ_i c_i δ_{x_i}` of Dirac masses, over an arbitrary index type, has every point
 `x_i` of nonzero weight in its support, and its support lies in the closure of the set of all the
 points `x_i`. When every weight is nonzero, the support is therefore the closure of the set of the
-points; for a finite set of points, it is that set.
+points; in a T1 space, for a finite set of points, it is that set.
 
 ## Main results
 
@@ -43,7 +43,7 @@ theorem mem_support_sum_smul_dirac (x : ι → α) {c : ι → ℝ≥0∞} {i : 
   calc (0 : ℝ≥0∞) < c i * dirac (x i) U := by
         rw [dirac_apply_of_mem (mem_of_mem_nhds hU), mul_one]
         exact pos_iff_ne_zero.2 hi
-    _ = (c i • dirac (x i)) U := rfl
+    _ = (c i • dirac (x i)) U := by rw [smul_apply, smul_eq_mul]
     _ ≤ (sum fun j ↦ c j • dirac (x j)) U :=
         le_sum (fun j ↦ c j • dirac (x j)) i U
 
@@ -68,8 +68,8 @@ theorem support_sum_smul_dirac [OpensMeasurableSpace α] (x : ι → α) {c : ι
     range_subset_iff.2 fun i ↦ mem_support_sum_smul_dirac x (hc i)
 
 /-- The sum of the Dirac masses at the points of a set `X`, weighted by a function that does not
-vanish on `X`, has as support the closure of `X`. In particular, for a finite set `X` the support
-is `X` itself. -/
+vanish on `X`, has as support the closure of `X`. In particular, in a T1 space a finite set `X`
+is closed, so the support is `X` itself. -/
 theorem support_sum_subtype_smul_dirac [OpensMeasurableSpace α] {X : Set α} {w : α → ℝ≥0∞}
     (hw : ∀ x ∈ X, w x ≠ 0) :
     (sum fun x : X ↦ w x • dirac (x : α)).support = closure X := by
