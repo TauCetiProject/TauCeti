@@ -62,9 +62,11 @@ The choices behind the parity complex change it as follows.
   (`TauCeti.NovikovSeries.parityMatrix_add_ker`). When `ψ g > 0` and the degrees lie in a
   fundamental interval `0 ≤ deg i < ψ g`, on the nonzero entries (where
   `ψ g ∣ deg i + 1 - deg k`) `j` is `0` or `1`. It is `1` exactly on the entries wrapping around
-  the interval, with `deg i = ψ g - 1` and `deg k = 0`, where the factor is `e^(-k₀)`. So this
-  is not a change of basis in general; it is intended to account for the deck ambiguity of the
-  torsion.
+  the interval, with `deg i = ψ g - 1` and `deg k = 0`, where the factor is `e^(-k₀)`: the rows
+  at the generators of degree `ψ g - 1` are multiplied by `e^(-k₀)`
+  (`TauCeti.NovikovSeries.parityMatrix_add_ker_of_mem_Ico`). So this is not a change of basis in
+  general; its effect on the torsion is
+  `TauCeti.NovikovSeries.exists_mk_parityComplexTorsion_add_ker`.
 * **Orientations.** Reversing the orientations of the generators `i` with `ε i = -1` multiplies
   the entry `(i, k)` of `D` by the sign `ε i * ε k` (`Matrix.orientationChange`), and the parity
   matrix changes in the same way (`TauCeti.NovikovSeries.parityMatrix_orientationChange`).
@@ -97,6 +99,7 @@ complex reads modulo two.
 * `TauCeti.NovikovSeries.parityMatrix_diagonal_mul_mul_diagonal`,
   `TauCeti.NovikovSeries.parityMatrix_neg_generator`,
   `TauCeti.NovikovSeries.parityMatrix_add_ker`,
+  `TauCeti.NovikovSeries.parityMatrix_add_ker_of_mem_Ico`,
   `TauCeti.NovikovSeries.parityMatrix_orientationChange`,
   `TauCeti.NovikovSeries.parityMatrix_add_const`, `TauCeti.NovikovSeries.parityMatrix_submatrix`:
   the parity matrix under changes of the reference lifts, of the generator `g`, of the
@@ -337,6 +340,34 @@ theorem intCast_deg_eq_add_one_of_parityMatrix_ne_zero (hψ : ∀ h, Even (ψ h)
     (ZMod.intCast_eq_zero_iff_even).2 (hs ▸ hψ s)
   push_cast at h2
   exact (sub_eq_zero.1 h2).symm
+
+/-- **The change of the generator on a fundamental interval.** If `ψ g` divides every index and the
+degrees of the generators lie in the fundamental interval `[0, ψ g)`, then replacing `g` by
+`g + k₀`, with `k₀ ∈ ker ψ`, multiplies the rows of the parity matrix at the generators of degree
+`ψ g - 1` by the deck monomial `e^(-k₀)` and leaves the other rows unchanged: the entries of those
+rows are the only ones that wrap around the interval. -/
+theorem parityMatrix_add_ker_of_mem_Ico (hg : ∀ h, ψ g ∣ ψ h)
+    (hD : ∀ i k, D i k ∈ gradeBy R N ψ (deg i + 1 - deg k)) (hdeg : ∀ i, deg i ∈ Set.Ico 0 (ψ g))
+    (k₀ : ψ.ker) (i k : ι) :
+    parityMatrix ψ (g + k₀) deg D i k =
+      (if deg i = ψ g - 1 then single (-k₀) 1 else 1) * parityMatrix ψ g deg D i k := by
+  rw [parityMatrix_add_ker]
+  by_cases h₀ : parityMatrix ψ g deg D i k = 0
+  · rw [h₀, mul_zero, mul_zero]
+  -- The entry has degree `ψ g * m`, and the interval forces `m = 0` or `m = 1`, the latter exactly
+  -- at the generators of degree `ψ g - 1`.
+  obtain ⟨s, hs⟩ := exists_eq_of_parityMatrix_ne_zero hD h₀
+  obtain ⟨m, hm⟩ := hg s
+  obtain ⟨hi₀, hi₁⟩ := hdeg i
+  obtain ⟨hk₀, hk₁⟩ := hdeg k
+  have hpos : 0 < ψ g := hi₀.trans_lt hi₁
+  have hd : deg i + 1 - deg k = ψ g * m := hs.symm.trans hm
+  have hm₀ : 0 ≤ m := by nlinarith
+  have hm₁ : m ≤ 1 := by nlinarith
+  rw [hd, Int.mul_ediv_cancel_left _ hpos.ne']
+  obtain rfl | rfl : m = 0 ∨ m = 1 := by omega
+  · simp [show deg i ≠ ψ g - 1 by omega, single_zero_one]
+  · simp [show deg i = ψ g - 1 by omega]
 
 /-- When `ψ = 0`, a nonzero entry of the parity matrix raises the integer degree by one: the
 parity matrix satisfies the degree condition of an integer-graded differential. -/
