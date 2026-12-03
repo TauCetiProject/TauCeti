@@ -180,7 +180,7 @@ theorem billiardLift_zero (s : ℝ) : T.billiardLift (s, 0) = (s, 0) := by
   have h₁ : (T.billiardLift (s, 0)).1 = s := by
     rw [billiardLift_fst_eq_sInf]
     refine (congrArg sInf (Set.ext fun t => and_iff_left_of_imp fun ht => ?_)).trans
-      (csInf_Ioo (lt_add_of_pos_right s Fact.out))
+      (csInf_Ioo (lt_add_of_pos_right s (Fact.out : 0 < ℓ)))
     simpa using (T.im_conj_deriv_mul_sub_pos_of_mem_Ioo ht).le
   refine Prod.ext h₁ ?_
   rw [billiardLift_snd_eq_arccos, h₁]
@@ -422,32 +422,19 @@ theorem billiardLift_fst_of_sin_neg {s δ : ℝ} (hδ : Real.sin δ < 0) :
   set f : ℝ → ℝ := fun t => (conj e * (T t - T s)).im
   have hd : HasDerivAt f (conj e * deriv T s).im s := T.hasDerivAt_im_conj_mul_sub e s s
   have hf' : (conj e * deriv T s).im = -Real.sin δ := by
-    have hn : conj (deriv T s) * deriv T s = 1 := by
-      rw [mul_comm, mul_conj, normSq_eq_norm_sq, T.norm_deriv]
-      simp
-    rw [show conj e * deriv T s = conj (exp (δ * I)) * (conj (deriv T s) * deriv T s) by
-      simp only [e, map_mul]; ring, hn, mul_one, ← exp_conj, map_mul, conj_ofReal, conj_I,
-      exp_im]
-    simp [Real.sin_neg]
+    simp [e, mul_assoc, T.conj_deriv_mul_deriv, ← exp_conj, exp_im]
   have hpos : 0 < deriv f s := by
     rw [hd.deriv, hf']
     linarith
   have hsign := eventually_nhdsWithin_sign_eq_of_deriv_pos hpos (by simp [f])
-  obtain ⟨ε, hε, hε'⟩ := Metric.eventually_nhds_iff.1 hsign
   -- Points `γ(t)` with `t` slightly larger than `s` lie to the left of the line.
   have key : ∀ c, s < c → ∃ t, (t ∈ Ioo s (s + ℓ) ∧ 0 ≤ f t) ∧ t < c := by
     intro c hc
-    have hm : 0 < min (min ε ℓ) (c - s) := lt_min (lt_min hε Fact.out) (sub_pos.2 hc)
-    have h₁ := min_le_left (min ε ℓ) (c - s)
-    have h₂ := min_le_right (min ε ℓ) (c - s)
-    have h₃ := min_le_left ε ℓ
-    have h₄ := min_le_right ε ℓ
-    refine ⟨s + min (min ε ℓ) (c - s) / 2, ⟨⟨by linarith, by linarith⟩, ?_⟩, by linarith⟩
-    have h := hε' (y := s + min (min ε ℓ) (c - s) / 2) (by
-      rw [Real.dist_eq, abs_of_pos (by linarith)]
-      linarith)
-    rw [sign_pos (show (0 : ℝ) < s + min (min ε ℓ) (c - s) / 2 - s by linarith)] at h
-    exact (sign_eq_one_iff.1 h).le
+    obtain ⟨t, ht, hst, htc⟩ := (hsign.filter_mono nhdsWithin_le_nhds).and
+      (Ioo_mem_nhdsGT (lt_min hc (lt_add_of_pos_right s (Fact.out : 0 < ℓ)))) |>.exists
+    rw [sign_pos (sub_pos.2 hst)] at ht
+    exact ⟨t, ⟨⟨hst, htc.trans_le (min_le_right _ _)⟩, (sign_eq_one_iff.1 ht).le⟩,
+      htc.trans_le (min_le_left _ _)⟩
   rw [billiardLift_fst_eq_sInf]
   obtain ⟨t, ht, -⟩ := key (s + 1) (by linarith)
   exact csInf_eq_of_forall_ge_of_forall_gt_exists_lt ⟨t, ht⟩ (fun t ht => ht.1.1.le) key

@@ -16,8 +16,10 @@ phase measure does not charge, on the unit circle, where `T(s, δ) = (s + 2δ, �
 
 * the state `(0, 5π/2)` lies in none of the pieces `δ ∈ (π, 2π) ∪ {0}`, `δ ≡ π` modulo `2π`; the
   map sends it to `(π, π/2)`, the image of `(0, π/2)`;
-* for `δ = 3π/2` the direction points out of the disc and the exit parameter is `s`;
-* for `δ = π` the exit parameter is the junk value `0`.
+* for `δ = 3π/2` the direction points out of the disc and the exit parameter is `s`.
+
+The junk value `0` of the exit parameter at `δ = π` is checked, for every table, in
+`TauCeti.Examples.Dynamics.Billiard.ConvexTable.ClosedCylinder`.
 -/
 
 public section
@@ -44,9 +46,5 @@ example (s : ℝ) : ((circle 1).billiardLift (s, 3 * Real.pi / 2)).1 = s := by
   refine (circle 1).billiardLift_fst_of_sin_neg ?_
   rw [show 3 * Real.pi / 2 = Real.pi / 2 + Real.pi by ring, Real.sin_add_pi, Real.sin_pi_div_two]
   norm_num
-
-/-- On the unit circle, the exit parameter at the angle `π` is the junk value `0`. -/
-example (s : ℝ) : ((circle 1).billiardLift (s, Real.pi)).1 = 0 :=
-  (circle 1).billiardLift_fst_of_cos_eq_neg_one Real.cos_pi
 
 end TauCeti.Examples.ConvexTableInvariantMeasure

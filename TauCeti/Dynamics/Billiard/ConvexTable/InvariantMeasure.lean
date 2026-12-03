@@ -79,13 +79,8 @@ theorem measurable_billiardLift : Measurable T.billiardLift := by
     funext fun p => T.billiardLift_snd_eq_arccos p.1 p.2
   rw [he]
   have hd : Measurable (deriv T) := T.continuous_deriv.measurable
-  have hg : Measurable fun p : ℝ × ℝ =>
-      (conj (exp (p.2 * I) * deriv T p.1) * deriv T (T.billiardLift p).1).re := by
-    refine Complex.measurable_re.comp (Measurable.mul ?_ (hd.comp h₁))
-    exact Complex.continuous_conj.measurable.comp
-      ((Complex.measurable_exp.comp ((Complex.measurable_ofReal.comp measurable_snd).mul_const
-        I)).mul (hd.comp measurable_fst))
-  exact Real.continuous_arccos.measurable.comp hg
+  have := hd.comp h₁
+  fun_prop
 
 /-- **The billiard map is measurable** on `AddCircle ℓ × ℝ`, for every table of class `C¹`. -/
 theorem measurable_billiardMap : Measurable T.billiardMap := by
@@ -147,9 +142,9 @@ theorem measurePreserving_billiardHomeomorph (hk : 2 ≤ k) :
   have hΨ' := hΨ.symm (cosPhaseHomeomorph ℓ).toMeasurableEquiv
   rw [← StrictConvexBilliardTable.coe_billiardHomeomorph] at hβ
   rw [Homeomorph.toMeasurableEquiv_symm_coe] at hΨ'
-  convert hΨ'.comp (hβ.comp hΨ) using 1
-  funext x
-  exact (cosPhaseHomeomorph ℓ).eq_symm_apply.2 (T.cosPhaseHomeomorph_billiardHomeomorph x)
+  rw [T.billiardHomeomorph_eq_trans]
+  -- The coercion of a `Homeomorph.trans` is the composition of the coercions.
+  exact hΨ'.comp (hβ.comp hΨ)
 
 /-- **The billiard ball map preserves `sin δ dδ ds`.** For a table of class `C²`, the billiard
 map `T` of `AddCircle ℓ × ℝ` preserves the phase measure `μ_A = ds ⊗ sin δ dδ`. -/
