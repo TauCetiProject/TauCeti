@@ -7,6 +7,7 @@ module
 
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Antipode
 public import TauCeti.Algebra.HopfAlgebra.Antipode
+public import TauCeti.Algebra.HopfAlgebra.InverseAntipode
 public import Mathlib.RingTheory.Coalgebra.GroupLike
 import Mathlib.Tactic.Module
 
@@ -25,10 +26,20 @@ With `qᵢ = q ^ D.symmetrizer i`, `Kᵢ = simpleK D q i`, and `Kᵢ⁻¹ = simp
 
 ## Main definitions and results
 
-* `TauCeti.QuantizedEnvelopingAlgebra.counitAlgHom`, `comulAlgHom`: counit and coproduct, with
+* `TauCeti.QuantizedEnvelopingAlgebra.counitAlgHom`, `comulAlgHom`: the unconditional counit
+  (valid for every `q : K`, contrasting with `comulAlgHom` just as the unconditional `antipodeOp`
+  in `Antipode.lean` requires no Serre hypothesis) and the explicit coproduct taking `hserre`, with
   `comulAlgHom_quantumDividedPower_e` and `comulAlgHom_quantumDividedPower_f`.
-* `TauCeti.QuantizedEnvelopingAlgebra.bialgebra`, `hopfAlgebra`: Mathlib `Bialgebra` and
-  `HopfAlgebra` structures, `comulAlgHom_antipodeLinearEquiv`, and `exists_antipode`.
+* `TauCeti.QuantizedEnvelopingAlgebra.bialgebra`, `hopfAlgebra`: explicit `Bialgebra` and
+  `HopfAlgebra` constructors taking Serre-factorial nonvanishing proofs `hserre`, with
+  `comulAlgHom_antipodeLinearEquiv`, `exists_antipode`,
+  `hopfAlgebra_antipode_antipode_eq_rescale`, and
+  `hopfAlgebra_inverseAntipode_eq_antipodeLinearEquiv_symm`.
+* `TauCeti.QuantizedEnvelopingAlgebra.instBialgebra`, `instHopfAlgebra`: canonical `Bialgebra` and
+  `HopfAlgebra` instances selected automatically by `[Fact (IsGenericQuantumParameter q)]` (using
+  `quantumFactorial_serreLength_ne_zero`) without supplying Serre-factorial proofs, with
+  `instBialgebra_isGroupLikeElem_k` and `inverseAntipode_eq_antipodeLinearEquiv_symm` (linking
+  `TauCeti.HopfAlgebra.inverseAntipode` to `(antipodeLinearEquiv D q).symm.toLinearMap`).
 * `TauCeti.QuantizedEnvelopingAlgebra.mapBialgHom`: functoriality under `CartanDatum.Hom`.
 
 ## References
@@ -375,6 +386,35 @@ theorem isGroupLikeElem_k (y : Y) :
       (antipodeLinearEquiv D q).toLinearMap := by
   let := hopfAlgebra D q hserre; ext x; exact (antipodeLinearEquiv_apply D q x).symm
 
+/-- Under `hopfAlgebra D q hserre`, for `q ≠ 0`, `S ∘ₗ S` equals the diagonal rescaling
+`Eᵢ ↦ qᵢ⁻² • Eᵢ`, `Fᵢ ↦ qᵢ² • Fᵢ`. For arbitrary `q : K` without a Hopf structure, see
+`antipodeSqEquiv` in `Antipode.lean`. -/
+theorem hopfAlgebra_antipode_antipode_eq_rescale (hq : q ≠ 0) :
+    letI := hopfAlgebra D q hserre
+    (HopfAlgebra.antipode K (A := QuantizedEnvelopingAlgebra D q)) ∘ₗ
+        HopfAlgebra.antipode K =
+      (rescale D q (fun i ↦ (Units.mk0 (q ^ D.symmetrizer i)
+        (pow_ne_zero _ hq))⁻¹ ^ 2)).toLinearMap := by
+  let := hopfAlgebra D q hserre
+  ext x
+  simp only [LinearMap.comp_apply, hopfAlgebra_antipode, LinearEquiv.coe_toLinearMap,
+    antipodeLinearEquiv_antipodeLinearEquiv, antipodeSqEquiv_eq_rescale D q hq,
+    AlgEquiv.toLinearMap_apply]
+
+/-- Under `hopfAlgebra D q hserre`, `TauCeti.HopfAlgebra.inverseAntipode` equals
+`(antipodeLinearEquiv D q).symm.toLinearMap`. -/
+theorem hopfAlgebra_inverseAntipode_eq_antipodeLinearEquiv_symm :
+    letI := hopfAlgebra D q hserre
+    ∀ (hS : Function.Bijective (HopfAlgebra.antipode K (A := QuantizedEnvelopingAlgebra D q))),
+      TauCeti.HopfAlgebra.inverseAntipode hS = (antipodeLinearEquiv D q).symm.toLinearMap := by
+  let := hopfAlgebra D q hserre
+  intro hS
+  ext x
+  apply (antipodeLinearEquiv D q).injective
+  rw [LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply, ← LinearEquiv.coe_toLinearMap,
+    ← hopfAlgebra_antipode D q hserre]
+  exact TauCeti.HopfAlgebra.antipode_inverseAntipode hS x
+
 /-- The antipode of `hopfAlgebra D q hserre` is bijective. -/
 theorem antipode_bijective :
     letI := hopfAlgebra D q hserre
@@ -473,6 +513,36 @@ noncomputable def mapBialgHom :
 end WithSerre
 
 end Functoriality
+
+section Generic
+
+variable {ι X Y K : Type*} [AddCommGroup X] [AddCommGroup Y] [Field K]
+  (D : CartanDatum ι X Y) (q : K) [Fact (IsGenericQuantumParameter q)]
+
+/-- The canonical `K`-bialgebra structure on `QuantizedEnvelopingAlgebra D q` at generic `q`. -/
+noncomputable instance instBialgebra : Bialgebra K (QuantizedEnvelopingAlgebra D q) :=
+  bialgebra D q fun i j _ => quantumFactorial_serreLength_ne_zero D Fact.out i j
+
+/-- The canonical `K`-Hopf algebra structure on `QuantizedEnvelopingAlgebra D q` at generic `q`. -/
+noncomputable instance instHopfAlgebra : HopfAlgebra K (QuantizedEnvelopingAlgebra D q) :=
+  hopfAlgebra D q fun i j _ => quantumFactorial_serreLength_ne_zero D Fact.out i j
+
+variable {D q}
+
+/-- Every toral element `K_y` is group-like under the canonical generic `instBialgebra` instance. -/
+@[simp] theorem instBialgebra_isGroupLikeElem_k (y : Y) :
+    IsGroupLikeElem K (k D q y) :=
+  isGroupLikeElem_k D q (fun i j _ => quantumFactorial_serreLength_ne_zero D Fact.out i j) y
+
+/-- Under the canonical generic `instHopfAlgebra` instance (`[Fact (IsGenericQuantumParameter q)]`),
+`TauCeti.HopfAlgebra.inverseAntipode` equals `(antipodeLinearEquiv D q).symm.toLinearMap`. -/
+@[simp] theorem inverseAntipode_eq_antipodeLinearEquiv_symm
+    (hS : Function.Bijective (HopfAlgebra.antipode K (A := QuantizedEnvelopingAlgebra D q))) :
+    TauCeti.HopfAlgebra.inverseAntipode hS = (antipodeLinearEquiv D q).symm.toLinearMap :=
+  hopfAlgebra_inverseAntipode_eq_antipodeLinearEquiv_symm D q
+    (fun i j _ => quantumFactorial_serreLength_ne_zero D Fact.out i j) hS
+
+end Generic
 
 end QuantizedEnvelopingAlgebra
 

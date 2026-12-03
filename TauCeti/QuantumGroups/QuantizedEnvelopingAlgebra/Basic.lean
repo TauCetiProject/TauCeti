@@ -14,6 +14,7 @@ public import TauCeti.QuantumGroups.QuantumInteger.Factorial
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Module
 import Mathlib.Tactic.Ring
+import TauCeti.Algebra.Algebra.Basic
 
 /-!
 # The Drinfeld–Jimbo quantized enveloping algebra of a Cartan datum
@@ -517,14 +518,62 @@ theorem f_mul_simpleKInv (i j : ι) : f D q j * simpleKInv D q i =
     (q ^ D.symmetrizer i) ^ (-D.cartan i j) • (simpleKInv D q i * f D q j) := by
   rw [simpleKInv_def, f_mul_k, map_neg, zpow_neg_pairing_simpleTorus]
 
+/-- Toral straightening for raising powers: `K_y Eᵢ^n = (q^⟨αᵢ, y⟩)^n • (Eᵢ^n K_y)`, using the
+algebra parameter `q`. See also `k_mul_quantumDividedPower_e` for divided powers at an arbitrary
+parameter `q'`. -/
+theorem k_mul_e_pow (y : Y) (i : ι) (n : ℕ) :
+    k D q y * e D q i ^ n = (q ^ D.pairing (D.root i) y) ^ n • (e D q i ^ n * k D q y) :=
+  mul_pow_of_mul_eq_smul_mul (k_mul_e D q y i) n
+
+/-- Toral straightening for raising powers: `Eᵢ^n K_y = (q^(-⟨αᵢ, y⟩))^n • (K_y Eᵢ^n)`, using the
+algebra parameter `q`. See also `quantumDividedPower_e_mul_k` for divided powers at an arbitrary
+parameter `q'`. -/
+theorem e_pow_mul_k (y : Y) (i : ι) (n : ℕ) :
+    e D q i ^ n * k D q y = (q ^ (-D.pairing (D.root i) y)) ^ n • (k D q y * e D q i ^ n) :=
+  pow_mul_of_mul_eq_smul_mul (e_mul_k D q y i) n
+
+/-- Toral straightening for lowering powers: `K_y Fᵢ^n = (q^(-⟨αᵢ, y⟩))^n • (Fᵢ^n K_y)`, using
+the algebra parameter `q`. See also `k_mul_quantumDividedPower_f` for divided powers at an
+arbitrary parameter `q'`. -/
+theorem k_mul_f_pow (y : Y) (i : ι) (n : ℕ) :
+    k D q y * f D q i ^ n = (q ^ (-D.pairing (D.root i) y)) ^ n • (f D q i ^ n * k D q y) :=
+  mul_pow_of_mul_eq_smul_mul (k_mul_f D q y i) n
+
+/-- Toral straightening for lowering powers: `Fᵢ^n K_y = (q^⟨αᵢ, y⟩)^n • (K_y Fᵢ^n)`, using the
+algebra parameter `q`. See also `quantumDividedPower_f_mul_k` for divided powers at an arbitrary
+parameter `q'`. -/
+theorem f_pow_mul_k (y : Y) (i : ι) (n : ℕ) :
+    f D q i ^ n * k D q y = (q ^ D.pairing (D.root i) y) ^ n • (k D q y * f D q i ^ n) :=
+  pow_mul_of_mul_eq_smul_mul (f_mul_k D q y i) n
+
+/-- Toral straightening for raising divided powers, the divided-power analogue of `k_mul_e_pow`:
+the divided-power parameter `q'` is arbitrary and independent of the algebra parameter `q`
+governing the torus-action scalar `(q ^ D.pairing (D.root i) y) ^ n`. -/
 theorem k_mul_quantumDividedPower_e (q' : K) (y : Y) (i : ι) (n : ℕ) :
     k D q y * quantumDividedPower q' (e D q i) n =
       (q ^ D.pairing (D.root i) y) ^ n • (quantumDividedPower q' (e D q i) n * k D q y) :=
   mul_quantumDividedPower_of_mul_eq_smul_mul q' (k_mul_e D q y i) n
+/-- Toral straightening for raising divided powers, the divided-power analogue of `e_pow_mul_k`:
+the divided-power parameter `q'` is arbitrary and independent of the algebra parameter `q`
+governing the torus-action scalar `(q ^ (-D.pairing (D.root i) y)) ^ n`. -/
+theorem quantumDividedPower_e_mul_k (q' : K) (y : Y) (i : ι) (n : ℕ) :
+    quantumDividedPower q' (e D q i) n * k D q y =
+      (q ^ (-D.pairing (D.root i) y)) ^ n • (k D q y * quantumDividedPower q' (e D q i) n) :=
+  quantumDividedPower_mul_of_mul_eq_smul_mul q' (e_mul_k D q y i) n
+/-- Toral straightening for lowering divided powers, the divided-power analogue of `k_mul_f_pow`:
+the divided-power parameter `q'` is arbitrary and independent of the algebra parameter `q`
+governing the torus-action scalar `(q ^ (-D.pairing (D.root i) y)) ^ n`. -/
 theorem k_mul_quantumDividedPower_f (q' : K) (y : Y) (i : ι) (n : ℕ) :
     k D q y * quantumDividedPower q' (f D q i) n =
       (q ^ (-D.pairing (D.root i) y)) ^ n • (quantumDividedPower q' (f D q i) n * k D q y) :=
   mul_quantumDividedPower_of_mul_eq_smul_mul q' (k_mul_f D q y i) n
+/-- Toral straightening for lowering divided powers, the divided-power analogue of `f_pow_mul_k`:
+the divided-power parameter `q'` is arbitrary and independent of the algebra parameter `q`
+governing the torus-action scalar `(q ^ D.pairing (D.root i) y) ^ n`. -/
+theorem quantumDividedPower_f_mul_k (q' : K) (y : Y) (i : ι) (n : ℕ) :
+    quantumDividedPower q' (f D q i) n * k D q y =
+      (q ^ D.pairing (D.root i) y) ^ n • (k D q y * quantumDividedPower q' (f D q i) n) :=
+  quantumDividedPower_mul_of_mul_eq_smul_mul q' (f_mul_k D q y i) n
 
 theorem commute_simpleK_simpleK (i j : ι) : Commute (simpleK D q i) (simpleK D q j) :=
   commute_k_k D q (D.simpleTorus i) (D.simpleTorus j)
@@ -832,22 +881,40 @@ private noncomputable def rescaleTuple (c : ι → Kˣ) :
   serre_e hij := by rw [serreSum_smul, serreE_eq_zero D q hij, smul_zero]
   serre_f hij := by rw [serreSum_smul, serreF_eq_zero D q hij, smul_zero]
 
-/-- Diagonal rescaling automorphism of `QuantizedEnvelopingAlgebra D q`: for units `c : ι → Kˣ`,
-sends `Eᵢ ↦ cᵢ • Eᵢ`, `Fᵢ ↦ cᵢ⁻¹ • Fᵢ`, and `K_y ↦ K_y`. -/
-noncomputable def rescale (c : ι → Kˣ) :
-    QuantizedEnvelopingAlgebra D q ≃ₐ[K] QuantizedEnvelopingAlgebra D q :=
-  AlgEquiv.ofAlgHom (lift (rescaleTuple D q c)) (lift (rescaleTuple D q fun i => (c i)⁻¹))
-    (by ext i <;> simp [rescaleTuple, smul_smul, Units.ne_zero])
-    (by ext i <;> simp [rescaleTuple, smul_smul, Units.ne_zero])
+private noncomputable def rescaleAlgHom :
+    (ι → Kˣ) →* (QuantizedEnvelopingAlgebra D q →ₐ[K] QuantizedEnvelopingAlgebra D q) where
+  toFun c := lift (rescaleTuple D q c)
+  map_one' := by ext <;> simp [rescaleTuple]
+  map_mul' c₁ c₂ := by ext <;> simp [rescaleTuple, smul_smul, mul_comm]
+
+/-- Diagonal rescaling automorphisms of `QuantizedEnvelopingAlgebra D q`: for units `c : ι → Kˣ`,
+sends `Eᵢ ↦ cᵢ • Eᵢ`, `Fᵢ ↦ cᵢ⁻¹ • Fᵢ`, and `K_y ↦ K_y`, as a group homomorphism. -/
+noncomputable def rescale :
+    (ι → Kˣ) →* (QuantizedEnvelopingAlgebra D q ≃ₐ[K] QuantizedEnvelopingAlgebra D q) :=
+  (AlgEquiv.algHomUnitsEquiv K (QuantizedEnvelopingAlgebra D q)).toMonoidHom.comp
+    (rescaleAlgHom D q).toHomUnits
+
+private theorem rescale_apply (c : ι → Kˣ) (x : QuantizedEnvelopingAlgebra D q) :
+    rescale D q c x = lift (rescaleTuple D q c) x := rfl
 
 @[simp] theorem rescale_e (c : ι → Kˣ) (i : ι) :
-    rescale D q c (e D q i) = (c i : K) • e D q i := lift_e (rescaleTuple D q c) i
+    rescale D q c (e D q i) = (c i : K) • e D q i := by
+  rw [rescale_apply]; exact lift_e (rescaleTuple D q c) i
 @[simp] theorem rescale_f (c : ι → Kˣ) (i : ι) :
-    rescale D q c (f D q i) = (c i : K)⁻¹ • f D q i := lift_f (rescaleTuple D q c) i
+    rescale D q c (f D q i) = (c i : K)⁻¹ • f D q i := by
+  rw [rescale_apply]; exact lift_f (rescaleTuple D q c) i
 @[simp] theorem rescale_k (c : ι → Kˣ) (y : Y) :
-    rescale D q c (k D q y) = k D q y := lift_k (rescaleTuple D q c) y
+    rescale D q c (k D q y) = k D q y := by
+  rw [rescale_apply]; exact lift_k (rescaleTuple D q c) y
+@[simp] theorem rescale_simpleK (c : ι → Kˣ) (i : ι) :
+    rescale D q c (simpleK D q i) = simpleK D q i := by
+  rw [simpleK_def, rescale_k]
+@[simp] theorem rescale_simpleKInv (c : ι → Kˣ) (i : ι) :
+    rescale D q c (simpleKInv D q i) = simpleKInv D q i := by
+  rw [simpleKInv_def, rescale_k]
 @[simp] theorem rescale_symm (c : ι → Kˣ) :
-    (rescale D q c).symm = rescale D q (fun i => (c i)⁻¹) := by ext; rfl
+    (rescale D q c).symm = rescale D q (fun i => (c i)⁻¹) := by
+  rw [← AlgEquiv.aut_inv, ← map_inv, Pi.inv_def]
 
 private noncomputable def chevalleyTuple :
     GeneratorTuple D q (QuantizedEnvelopingAlgebra D q) where
@@ -879,6 +946,12 @@ noncomputable def chevalleyInvolution :
     chevalleyInvolution D q (f D q i) = e D q i := lift_f (chevalleyTuple D q) i
 @[simp] theorem chevalleyInvolution_k (y : Y) :
     chevalleyInvolution D q (k D q y) = k D q (-y) := lift_k (chevalleyTuple D q) y
+@[simp] theorem chevalleyInvolution_simpleK (i : ι) :
+    chevalleyInvolution D q (simpleK D q i) = simpleKInv D q i :=
+  chevalleyInvolution_k D q (D.simpleTorus i)
+@[simp] theorem chevalleyInvolution_simpleKInv (i : ι) :
+    chevalleyInvolution D q (simpleKInv D q i) = simpleK D q i := by
+  rw [simpleKInv_def, chevalleyInvolution_k, neg_neg, simpleK_def]
 @[simp] theorem chevalleyInvolution_symm :
     (chevalleyInvolution D q).symm = chevalleyInvolution D q := by ext; rfl
 @[simp] theorem chevalleyInvolution_chevalleyInvolution (u : QuantizedEnvelopingAlgebra D q) :

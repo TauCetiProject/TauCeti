@@ -47,22 +47,26 @@ section Antipode
 variable {ι X Y K : Type*} [AddCommGroup X] [AddCommGroup Y] [Field K]
   (D : CartanDatum ι X Y) (q : K)
 
-/-- `(-(Kᵢ⁻¹ Eᵢ))^(n) = ((-1)^n qᵢ^(n(n - 1))) • (Kᵢ^(-n) Eᵢ^(n))`. -/
-theorem quantumDividedPower_neg_simpleKInv_mul_e (i : ι) (n : ℕ) :
-    quantumDividedPower (q ^ D.symmetrizer i) (-(simpleKInv D q i * e D q i)) n =
+/-- `(-(Kᵢ⁻¹ Eᵢ))^(n)_{q'} = ((-1)^n qᵢ^(n(n - 1))) • (Kᵢ^(-n) Eᵢ^(n)_{q'})`, where `x^(n)_{q'}`
+denotes `quantumDividedPower q' x n` at an arbitrary divided-power parameter `q' : K`, and the
+coefficient uses the algebra parameter `qᵢ = q ^ D.symmetrizer i`, independently of `q'`. -/
+theorem quantumDividedPower_neg_simpleKInv_mul_e (q' : K) (i : ι) (n : ℕ) :
+    quantumDividedPower q' (-(simpleKInv D q i * e D q i)) n =
       ((-1 : K) ^ n * (q ^ D.symmetrizer i) ^ (n * (n - 1))) •
-        (simpleKInv D q i ^ n * quantumDividedPower (q ^ D.symmetrizer i) (e D q i) n) := by
+        (simpleKInv D q i ^ n * quantumDividedPower q' (e D q i) n) := by
   have hcomm : e D q i * simpleKInv D q i =
       (q ^ D.symmetrizer i) ^ 2 • (simpleKInv D q i * e D q i) := by
     rw [e_mul_simpleKInv, D.cartan_apply_self, zpow_two, ← pow_two]
   rw [← neg_one_smul K (simpleKInv D q i * e D q i), quantumDividedPower_smul,
     quantumDividedPower_mul_of_mul_eq_sq_smul_mul _ hcomm, smul_smul]
 
-/-- `(-(Fᵢ Kᵢ))^(n) = ((-1)^n qᵢ^(-n(n - 1))) • (Fᵢ^(n) Kᵢ^n)`. -/
-theorem quantumDividedPower_neg_f_mul_simpleK (i : ι) (n : ℕ) :
-    quantumDividedPower (q ^ D.symmetrizer i) (-(f D q i * simpleK D q i)) n =
+/-- `(-(Fᵢ Kᵢ))^(n)_{q'} = ((-1)^n qᵢ^(-n(n - 1))) • (Fᵢ^(n)_{q'} Kᵢ^n)`, where `x^(n)_{q'}`
+denotes `quantumDividedPower q' x n` at an arbitrary divided-power parameter `q' : K`, and the
+coefficient uses the algebra parameter `qᵢ = q ^ D.symmetrizer i`, independently of `q'`. -/
+theorem quantumDividedPower_neg_f_mul_simpleK (q' : K) (i : ι) (n : ℕ) :
+    quantumDividedPower q' (-(f D q i * simpleK D q i)) n =
       ((-1 : K) ^ n * ((q ^ D.symmetrizer i)⁻¹) ^ (n * (n - 1))) •
-        (quantumDividedPower (q ^ D.symmetrizer i) (f D q i) n * simpleK D q i ^ n) := by
+        (quantumDividedPower q' (f D q i) n * simpleK D q i ^ n) := by
   have hcomm : simpleK D q i * f D q i =
       ((q ^ D.symmetrizer i)⁻¹) ^ 2 • (f D q i * simpleK D q i) := by
     rw [simpleK_mul_f, D.cartan_apply_self, zpow_neg, zpow_two, ← pow_two, inv_pow]
@@ -266,6 +270,19 @@ noncomputable def antipodeSqEquiv :
 @[simp] theorem antipodeSqEquiv_k (y : Y) : antipodeSqEquiv D q (k D q y) = k D q y := by
   simp [antipodeSqEquiv]
 
+/-- At `q = 0`, `antipodeSqEquiv D 0` is the identity automorphism. -/
+@[simp] theorem antipodeSqEquiv_zero : antipodeSqEquiv D (0 : K) = AlgEquiv.refl := by
+  apply AlgEquiv.coe_toAlgHom_injective; apply hom_ext <;> intro a <;> simp
+
+/-- At `q ≠ 0`, `antipodeSqEquiv D q` is the diagonal rescaling by `qᵢ⁻²`. -/
+theorem antipodeSqEquiv_eq_rescale (hq : q ≠ 0) :
+    antipodeSqEquiv D q =
+      rescale D q (fun i => (Units.mk0 (q ^ D.symmetrizer i) (pow_ne_zero _ hq))⁻¹ ^ 2) := by
+  rw [antipodeSqEquiv]
+  congr 1
+  funext i
+  simp only [antipodeSqUnit, hq, ↓reduceDIte]
+
 private theorem opComm_antipodeOp_comp_antipodeOp :
     (AlgHom.opComm (antipodeOp D q)).comp (antipodeOp D q) = (antipodeSqEquiv D q).toAlgHom := by
   apply hom_ext <;> intro x <;>
@@ -361,20 +378,24 @@ theorem antipodeLinearEquiv_antipodeLinearEquiv_k (y : Y) :
   simp [simpleK_def, simpleKInv_def]
 
 /-- **Antipode of raising divided powers**:
-`S(Eᵢ^(n)) = ((-1)^n qᵢ^(n(n - 1))) • (Kᵢ^(-n) Eᵢ^(n))`. -/
-theorem antipodeLinearEquiv_quantumDividedPower_e (i : ι) (n : ℕ) :
-    antipodeLinearEquiv D q (quantumDividedPower (q ^ D.symmetrizer i) (e D q i) n) =
+`S(Eᵢ^(n)_{q'}) = ((-1)^n qᵢ^(n(n - 1))) • (Kᵢ^(-n) Eᵢ^(n)_{q'})`, where `x^(n)_{q'}` denotes
+`quantumDividedPower q' x n` at an arbitrary divided-power parameter `q' : K`, and the
+coefficient uses the algebra parameter `qᵢ = q ^ D.symmetrizer i`, independently of `q'`. -/
+theorem antipodeLinearEquiv_quantumDividedPower_e (q' : K) (i : ι) (n : ℕ) :
+    antipodeLinearEquiv D q (quantumDividedPower q' (e D q i) n) =
       ((-1 : K) ^ n * (q ^ D.symmetrizer i) ^ (n * (n - 1))) •
-        (simpleKInv D q i ^ n * quantumDividedPower (q ^ D.symmetrizer i) (e D q i) n) := by
+        (simpleKInv D q i ^ n * quantumDividedPower q' (e D q i) n) := by
   rw [antipodeLinearEquiv_apply, map_quantumDividedPower, antipodeOp_e, unop_quantumDividedPower,
     MulOpposite.unop_op, quantumDividedPower_neg_simpleKInv_mul_e]
 
 /-- **Antipode of lowering divided powers**:
-`S(Fᵢ^(n)) = ((-1)^n qᵢ^(-n(n - 1))) • (Fᵢ^(n) Kᵢ^n)`. -/
-theorem antipodeLinearEquiv_quantumDividedPower_f (i : ι) (n : ℕ) :
-    antipodeLinearEquiv D q (quantumDividedPower (q ^ D.symmetrizer i) (f D q i) n) =
+`S(Fᵢ^(n)_{q'}) = ((-1)^n qᵢ^(-n(n - 1))) • (Fᵢ^(n)_{q'} Kᵢ^n)`, where `x^(n)_{q'}` denotes
+`quantumDividedPower q' x n` at an arbitrary divided-power parameter `q' : K`, and the
+coefficient uses the algebra parameter `qᵢ = q ^ D.symmetrizer i`, independently of `q'`. -/
+theorem antipodeLinearEquiv_quantumDividedPower_f (q' : K) (i : ι) (n : ℕ) :
+    antipodeLinearEquiv D q (quantumDividedPower q' (f D q i) n) =
       ((-1 : K) ^ n * ((q ^ D.symmetrizer i)⁻¹) ^ (n * (n - 1))) •
-        (quantumDividedPower (q ^ D.symmetrizer i) (f D q i) n * simpleK D q i ^ n) := by
+        (quantumDividedPower q' (f D q i) n * simpleK D q i ^ n) := by
   rw [antipodeLinearEquiv_apply, map_quantumDividedPower, antipodeOp_f, unop_quantumDividedPower,
     MulOpposite.unop_op, quantumDividedPower_neg_f_mul_simpleK]
 
