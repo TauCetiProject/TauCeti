@@ -64,7 +64,9 @@ theorem mem_orthogonalGroup_and_notMem_symplecticGroup_and_not_commute_J :
       ¬ Commute (J (Fin 1) ℝ) (fromBlocks !![1] 0 0 !![-1]) := by
   refine ⟨?_, ?_, fun h ↦ ?_⟩
   · rw [mem_orthogonalGroup_iff, fromBlocks_transpose, fromBlocks_multiply, ← fromBlocks_one]
-    congr 1 <;> ext i j <;> fin_cases i <;> fin_cases j <;> simp [vecHead, Function.swap]
+    -- A `1 × 1` matrix is diagonal, hence symmetric.
+    congr 1 <;> ext i j <;> fin_cases i <;> fin_cases j <;>
+      simp [(isDiag_of_subsingleton _).isSymm.eq]
   · rw [mem_symplecticGroup_iff_det_eq_one, det_fromBlocks_zero₂₁]
     norm_num
   · have h₀₁ := congr_fun₂ h.eq (Sum.inl 0) (Sum.inr 0)
@@ -83,7 +85,7 @@ theorem mem_symplecticGroup_and_notMem_orthogonalGroup_and_not_commute_J :
   · rw [mem_orthogonalGroup_iff, fromBlocks_transpose, fromBlocks_multiply,
       ← fromBlocks_one] at h
     have h₀₀ := congr_fun₂ h (Sum.inl 0) (Sum.inl 0)
-    norm_num [vecHead, Function.swap] at h₀₀
+    norm_num [(isDiag_of_subsingleton _).isSymm.eq] at h₀₀
   · have h₀₁ := congr_fun₂ h.eq (Sum.inl 0) (Sum.inr 0)
     norm_num [J, fromBlocks_multiply] at h₀₁
 
@@ -131,8 +133,8 @@ theorem rotation_mem_specialOrthogonalGroup (θ : ℝ) :
         Matrix (Fin 1 ⊕ Fin 1) (Fin 1 ⊕ Fin 1) ℝ) ∈
       specialOrthogonalGroup (Fin 1 ⊕ Fin 1) ℝ := by
   rw [← realify_exp_mul_I_smul_one, ← map_realifyAlgHom_unitaryGroup_eq_specialOrthogonalGroup]
-  refine ⟨_, ?_, realifyAlgHom_apply _⟩
-  rw [SetLike.mem_coe, mem_unitaryGroup_iff]
+  refine Submonoid.mem_map.mpr ⟨_, ?_, realifyAlgHom_apply _⟩
+  rw [mem_unitaryGroup_iff]
   simp [smul_smul, Complex.conj_mul']
 
 /-- **The Killing form of `𝔰𝔭(2, ℝ)` is `4 trace (X Y)`**, the classical Killing form of
