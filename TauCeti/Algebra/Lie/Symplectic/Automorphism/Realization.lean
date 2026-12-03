@@ -37,51 +37,12 @@ namespace LinearMap.BilinForm
 open LinearMap (BilinForm)
 attribute [local instance 100] LieRing.ofAssociativeRing
 
-section CommRing
-
-variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M] {B : BilinForm R M}
-
-private theorem evalSkew_surjective_of_eq_one (hB : B.IsAlt) {e w : M} (hw : B e w = 1) :
-    Function.Surjective (fun X : skewAdjointLieSubalgebra B ↦ X.val e) := by
-  intro v
-  refine ⟨transvectionGenerator hB (w + v) - transvectionGenerator hB w -
-    transvectionGenerator hB v - B e v • transvectionGenerator hB w, ?_⟩
-  change B e (w + v) • (w + v) - B e w • w - B e v • v - B e v • B e w • w = v
-  rw [map_add, hw]
-  simp only [add_smul, smul_add, one_smul]
-  abel
-
-/-- The rank-one endomorphisms satisfy the parallelogram identity inside the Lie algebra. -/
-private theorem transvectionGenerator_add_sub (hB : B.IsAlt) (v w : M) :
-    transvectionGenerator hB (v + w) + transvectionGenerator hB (v - w) =
-      (2 : R) • transvectionGenerator hB v + (2 : R) • transvectionGenerator hB w := by
-  apply Subtype.ext
-  ext x
-  change B x (v + w) • (v + w) + B x (v - w) • (v - w) =
-    (2 : R) • (B x v • v) + (2 : R) • (B x w • w)
-  simp only [map_add, map_sub, add_smul, smul_add, sub_smul, smul_sub, two_smul]
-  abel
-
-private theorem smul_transvectionGenerator_mul_self (hB : B.IsAlt) (a : R) (v : M) :
-    let X : skewAdjointLieSubalgebra B := a • transvectionGenerator hB v
-    X.val * X.val = 0 := by
-  change (a • (B.flip v).smulRight v) * (a • (B.flip v).smulRight v) = 0
-  rw [smul_mul_assoc, mul_smul_comm, smulRight_flip_mul_self hB, smul_zero, smul_zero]
-
-end CommRing
-
 variable {K V W : Type*} [Field K] [AddCommGroup V] [Module K V]
   [AddCommGroup W] [Module K W] {B : BilinForm K V} {C : BilinForm K W}
 
-private theorem evalSkew_surjective (hB : B.IsAlt) {e : V} (he : B.flip e ≠ 0) :
-    Function.Surjective (fun X : skewAdjointLieSubalgebra B ↦ X.val e) := by
-  obtain ⟨w, hw⟩ : ∃ w, B e w ≠ 0 := by
-    by_contra! hall
-    apply he
-    ext z
-    change B z e = 0
-    rw [← hB.neg_eq e z, hall z, neg_zero]
-  exact evalSkew_surjective_of_eq_one hB (w := (B e w)⁻¹ • w) (by simp [hw])
+private theorem flip_ne_zero_of_separatingRight (hC : C.SeparatingRight) {v : W} (hv : v ≠ 0) :
+    C.flip v ≠ 0 :=
+  (LinearMap.separatingRight_iff_linear_flip_nontrivial.mp hC v).mt hv
 
 private theorem exists_linearEquiv_eval [NeZero (2 : K)] (hB : B.IsAlt) (hC : C.IsAlt)
     {e : V} {d : W} (he : B.flip e ≠ 0) (hd : C.flip d ≠ 0)
@@ -95,18 +56,19 @@ private theorem exists_linearEquiv_eval [NeZero (2 : K)] (hB : B.IsAlt) (hC : C.
   have hq : Function.Surjective q := (evalSkew_surjective hC hd).comp f.surjective
   have hker : ker p = ker q := by
     ext X
-    change X.val e = 0 ↔ (f X).val d = 0
-    have hs : ⁅X, transvectionGenerator hB e⁆ = 0 ↔ X.val e = 0 :=
-      Subtype.ext_iff.trans (lie_smulRight_flip_eq_zero_iff he X.val X.property)
-    have ht : ⁅f X, transvectionGenerator hC d⁆ = 0 ↔ (f X).val d = 0 :=
-      Subtype.ext_iff.trans (lie_smulRight_flip_eq_zero_iff hd (f X).val (f X).property)
-    rw [← hs, ← ht]
+    rw [LinearMap.mem_ker, LinearMap.mem_ker]
+    -- Both linear maps are the ordinary evaluation, before and after transport by f.
+    simp only [p, q, LinearMap.comp_apply, LinearMap.applyₗ_apply_apply, LieHom.coe_toLinearMap,
+      LieSubalgebra.coe_incl, LinearEquiv.coe_toLinearMap, LieEquiv.coe_toLinearEquiv]
+    rw [← lie_transvectionGenerator_eq_zero_iff hB he,
+      ← lie_transvectionGenerator_eq_zero_iff hC hd]
     have hh : f ⁅X, transvectionGenerator hB e⁆ = f 0 ↔ ⁅X, transvectionGenerator hB e⁆ = 0 :=
       f.injective.eq_iff
     rw [f.map_lie, hED, lie_smul, map_zero, smul_eq_zero, or_iff_right hc] at hh
     exact hh.symm
   refine ⟨((p.quotKerEquivOfSurjective hp).symm.trans
     (Submodule.quotEquivOfEq _ _ hker)).trans (q.quotKerEquivOfSurjective hq), fun X ↦ ?_⟩
+  -- Fold the two evaluations back to p and q so the quotient-equivalence evaluation lemma applies.
   change ((p.quotKerEquivOfSurjective hp).symm.trans
     (Submodule.quotEquivOfEq _ _ hker) |>.trans (q.quotKerEquivOfSurjective hq)) (p X) = q X
   simp
@@ -121,9 +83,7 @@ private theorem map_generator_eq_of_pairing_ne_zero [NeZero (2 : K)] (hB : B.IsA
     (v : V) :
     F (transvectionGenerator hB v) = c • transvectionGenerator hC (A v) := by
   by_cases hv : B e v = 0
-  · obtain ⟨w, hw⟩ : ∃ w, B e w ≠ 0 := by
-      by_contra! hall
-      exact he (LinearMap.ext hall)
+  · obtain ⟨w, hw⟩ : ∃ w, B e w ≠ 0 := DFunLike.ne_iff.mp he
     have hp := h (v + w) (by simpa only [map_add, hv, zero_add] using hw)
     have hm := h (v - w) (by simpa only [map_sub, hv, zero_sub, neg_ne_zero] using hw)
     have H := congrArg F (transvectionGenerator_add_sub hB v w)
@@ -155,9 +115,8 @@ private theorem map_generator_off_hyperplane [NeZero (2 : K)] (hB : B.IsAlt) (hC
       (2 : K) • transvectionGenerator hC ((f X).val d) :=
     Subtype.ext (lie_lie_smulRight_flip_of_apply_apply_eq_zero (f X).val (f X).property d
       (LinearMap.congr_fun (hsq a v) d))
-  have h := congrArg f hs
-  change f ⁅X, ⁅X, transvectionGenerator hB e⁆⁆ =
-    f ((2 : K) • transvectionGenerator hB (X.val e)) at h
+  have h : f ⁅X, ⁅X, transvectionGenerator hB e⁆⁆ =
+      f ((2 : K) • transvectionGenerator hB (X.val e)) := congrArg f hs
   rw [f.map_lie, f.map_lie, hED, lie_smul, lie_smul,
     ht,
     hfd, hXe, map_smul, smul_comm c (2 : K)] at h
@@ -174,14 +133,14 @@ private theorem intertwines_of_map_transvectionGenerator [NeZero (2 : K)]
   · simp [hz]
   have hv : A v ≠ 0 := fun h ↦ hz (A.injective (h.trans A.map_zero.symm))
   apply transvectionPolar_injective
-    ((LinearMap.separatingRight_iff_linear_flip_nontrivial.mp hmd.2 _).mt hv)
+    (flip_ne_zero_of_separatingRight hmd.2 hv)
   have hh : ⁅X, transvectionGenerator hB v⁆ = transvectionGenerator hB (v + X.val v) -
       transvectionGenerator hB v - transvectionGenerator hB (X.val v) :=
     Subtype.ext ((lie_smulRight_flip_eq_transvectionPolar B _ X.property v).trans
       (transvectionPolar_eq_smulRight_flip_sub B v _))
-  have h := congrArg f hh
-  change f ⁅X, transvectionGenerator hB v⁆ =
-    f (transvectionGenerator hB _ - transvectionGenerator hB v - transvectionGenerator hB _) at h
+  have h : f ⁅X, transvectionGenerator hB v⁆ =
+      f (transvectionGenerator hB _ - transvectionGenerator hB v - transvectionGenerator hB _) :=
+    congrArg f hh
   rw [f.map_lie, hN, map_sub, map_sub, hN, hN, hN, map_add] at h
   rw [lie_smul, ← smul_sub, ← smul_sub] at h
   have hh' := (smul_right_injective _ hc) h
@@ -207,7 +166,7 @@ private theorem form_ne_zero_of_lieEquiv [Nontrivial V]
     ext w
     by_cases hw : w = 0
     · simp [hw]
-    have hcw := (LinearMap.separatingRight_iff_linear_flip_nontrivial.mp hmd.2 w).mt hw
+    have hcw := flip_ne_zero_of_separatingRight hmd.2 hw
     exact (lie_smulRight_flip_eq_zero_iff hcw (f I).val (f I).property).mp
       (congrArg Subtype.val (hcentral' (transvectionGenerator hC w)))
   have hI : I = 0 := f.injective (hf.trans f.map_zero.symm)
@@ -219,16 +178,14 @@ private theorem exists_similitude_intertwining_of_nontrivial [Nontrivial V]
     ∃ (c : Kˣ) (A : V ≃ₗ[K] W), (∀ x y, B x y = c * C (A x) (A y)) ∧
       ∀ (X : skewAdjointLieSubalgebra B) (v : V), (f X).val (A v) = A (X.val v) := by
   have hne := form_ne_zero_of_lieEquiv hC hmd f
-  obtain ⟨e, w, he⟩ : ∃ e w, B e w ≠ 0 := by
-    by_contra! hall
-    exact hne (LinearMap.ext₂ hall)
-  have heB : B e ≠ 0 := fun h ↦ he (LinearMap.congr_fun h w)
+  obtain ⟨e, heB⟩ : ∃ e, B e ≠ 0 := DFunLike.ne_iff.mp hne
+  obtain ⟨w, he⟩ : ∃ w, B e w ≠ 0 := DFunLike.ne_iff.mp heB
   have hef : B.flip e ≠ 0 := by
     intro h
     have hw : B w e = 0 := LinearMap.congr_fun h w
     exact he (neg_eq_zero.mp ((hB.neg_eq e w).trans hw))
   obtain ⟨c, d, hc, hd, hED⟩ := exists_map_transvectionGenerator_eq_smul hB hC hmd f hef
-  have hdf := (LinearMap.separatingRight_iff_linear_flip_nontrivial.mp hmd.2 d).mt hd
+  have hdf := flip_ne_zero_of_separatingRight hmd.2 hd
   obtain ⟨A, hA⟩ := exists_linearEquiv_eval hB hC hef hdf f hc hED
   have hN : ∀ v, f (transvectionGenerator hB v) = c • transvectionGenerator hC (A v) := fun v ↦
     map_generator_eq_of_pairing_ne_zero hB hC heB f.toLinearEquiv.toLinearMap A.toLinearMap c
@@ -241,8 +198,8 @@ private theorem exists_similitude_intertwining_of_nontrivial [Nontrivial V]
   · simp [hy]
   have h := hX (transvectionGenerator hB y) x
   rw [hN] at h
-  change A (B x y • y) = c • C (A x) (A y) • A y at h
-  rw [map_smul, smul_smul] at h
+  simp only [SetLike.val_smul, LinearMap.smul_apply, smulRight_apply, flip_apply, map_smul,
+    smul_smul] at h
   exact (smul_left_injective K (fun hz ↦ hy (A.injective (hz.trans A.map_zero.symm)))) h
 
 private theorem exists_similitude_of_nondegenerate_target (hB : B.IsAlt)
@@ -257,7 +214,7 @@ private theorem exists_similitude_of_nondegenerate_target (hB : B.IsAlt)
       | inl hu => exact hu
       | inr hu =>
         obtain ⟨d, hd⟩ := exists_ne (0 : W)
-        have hdf := (LinearMap.separatingRight_iff_linear_flip_nontrivial.mp hmd.2 d).mt hd
+        have hdf := flip_ne_zero_of_separatingRight hmd.2 hd
         have hs : Function.Surjective (fun X : skewAdjointLieSubalgebra B ↦ (f X).val d) :=
           (evalSkew_surjective hC hdf).comp f.surjective
         exact hs.subsingleton
@@ -271,8 +228,9 @@ private theorem exists_similitude_of_nondegenerate_target (hB : B.IsAlt)
     obtain ⟨v, rfl⟩ := A.surjective u
     simpa [LinearEquiv.lieConj_apply, LinearEquiv.conj_apply] using hA X v
 
-/-- A Lie equivalence of alternating forms, at least one nondegenerate, is conjugation by a
-linear similitude. In particular, the other form must then also be nondegenerate. -/
+/-- A Lie equivalence between the skew-adjoint Lie algebras of two alternating forms over a
+field of characteristic different from two is conjugation by a linear similitude whenever at
+least one form is nondegenerate. The other form is then nondegenerate as well. -/
 theorem exists_linearEquiv_lieConj_of_skewAdjoint (hB : B.IsAlt) (hC : C.IsAlt)
     (hnd : B.Nondegenerate ∨ C.Nondegenerate)
     (f : skewAdjointLieSubalgebra B ≃ₗ⁅K⁆ skewAdjointLieSubalgebra C) :
@@ -286,11 +244,8 @@ theorem exists_linearEquiv_lieConj_of_skewAdjoint (hB : B.IsAlt) (hC : C.IsAlt)
     · ext u
       apply A.injective
       have h := LinearMap.congr_fun (hA (f X)) (A u)
-      change (f.symm (f X)).val (A u) = A ((f X).val (A.symm (A u))) at h
-      rw [f.symm_apply_apply, A.symm_apply_apply] at h
-      change A ((f X).val u) = A (A.symm (X.val (A u)))
-      rw [A.apply_symm_apply]
-      exact h.symm
+      simpa only [LinearEquiv.lieConj_apply, LinearEquiv.conj_apply_apply, f.symm_apply_apply,
+        A.symm_apply_apply, LinearEquiv.symm_symm, A.apply_symm_apply] using h.symm
   · exact exists_similitude_of_nondegenerate_target hB hC hCnd f
 
 /-- If every scalar is a square, a symplectic Lie equivalence is conjugation by an isometry. -/
@@ -312,8 +267,8 @@ theorem exists_isometryEquiv_lieConj_of_skewAdjoint (hsq : ∀ a : K, IsSquare a
   refine ⟨⟨S, hisom⟩, fun X ↦ ?_⟩
   ext u
   obtain ⟨v, rfl⟩ := S.surjective u
-  change (f X).val (S v) = S (X.val (S.symm (S v)))
-  rw [LinearEquiv.symm_apply_apply, hS, hS, map_smul, hA]
+  simp only [LinearEquiv.lieConj_apply, LinearEquiv.conj_apply_apply, LinearEquiv.symm_apply_apply]
+  rw [hS, hS, map_smul, hA]
   simp [LinearEquiv.lieConj_apply, LinearEquiv.conj_apply]
 
 end LinearMap.BilinForm

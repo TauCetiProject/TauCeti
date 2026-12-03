@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Lie.Symplectic.Automorphism.RankOne
+public import TauCeti.Algebra.Lie.Symplectic.Transvection
 import Mathlib.LinearAlgebra.QuadraticForm.Basic
 
 /-!
@@ -35,18 +35,17 @@ private theorem pairing_apply_apply_eq_zero (hB : B.IsAlt) {X : Module.End K V}
   rw [hB.self_eq_zero] at h
   exact neg_eq_zero.mp h.symm
 
-variable [IsDomain K] [Module.IsTorsionFree K V]
-
 -- Evaluation at v determines the scalar in the extremal identity.
 private theorem double_bracket_eq_pairing_smul (hB : B.IsAlt) {X : Module.End K V}
     (hX : X ∈ B.skewAdjointSubmodule) (v : V)
+    (hcancel : X v ≠ 0 → Function.Injective (fun c : K ↦ c • X v))
     (h : ∃ c : K, ⁅X, ⁅X, (B.flip v).smulRight v⁆⁆ = c • X) :
     ⁅X, ⁅X, (B.flip v).smulRight v⁆⁆ = (2 * B v (X v)) • X := by
   by_cases hv : X v = 0
   · rw [lie_lie_smulRight_flip_of_apply_apply_eq_zero X hX v (by simp [hv]), hv]
     simp
   obtain ⟨c, hc⟩ := h
-  refine hc.trans (congrArg (· • X) (smul_left_injective K hv ?_))
+  refine hc.trans (congrArg (· • X) (hcancel hv ?_))
   have hval := (LinearMap.congr_fun hc v).symm
   rw [lie_lie_smulRight_flip_apply X hX, pairing_apply_apply_eq_zero hB hX,
     hB.self_eq_zero] at hval
@@ -75,14 +74,13 @@ private theorem apply_apply_eq_zero_of_extremal (hB : B.IsAlt) (hnd : B.Nondegen
     simpa only [lie_lie_smulRight_flip_apply X hX, LinearMap.smul_apply] using
       LinearMap.congr_fun (h u) v
   have hw : (3 * t) • w = s • u := by
-    have he := hval y
-    rw [huω, hB.self_eq_zero, zero_smul, add_zero, zero_add] at he
-    change s • u + -t • w = (2 * t) • w at he
+    have he : s • u + -t • w = (2 * t) • w := by
+      simpa only [huω, hB.self_eq_zero, zero_smul, add_zero, zero_add] using hval y
     linear_combination (norm := module) -he
   have hs : s = 0 := by
-    have he := congrArg (fun z ↦ B z y) hw
-    simp only [map_smul, LinearMap.smul_apply, smul_eq_mul, hwω] at he
-    change 3 * t * -s = s * t at he
+    have he : 3 * t * -s = s * t := by
+      simpa only [map_smul, LinearMap.smul_apply, smul_eq_mul, hwω] using
+        congrArg (fun z ↦ B z y) hw
     by_contra hs
     have h2 : (2 : K) ≠ 0 := NeZero.ne _
     apply mul_ne_zero (mul_ne_zero (mul_ne_zero h2 h2) ht) hs
@@ -92,9 +90,8 @@ private theorem apply_apply_eq_zero_of_extremal (hB : B.IsAlt) (hnd : B.Nondegen
     have he := hval w
     simp only [hB.self_eq_zero w, hwω, hs, neg_zero, hwu, zero_smul, zero_add] at he
     exact (smul_eq_zero.mp he.symm).resolve_left (mul_ne_zero (NeZero.ne _) ht)
-  have he := h y
-  rw [lie_lie_smulRight_flip_of_apply_apply_eq_zero X hX y hXw] at he
-  change (2 : K) • (B.flip w).smulRight w = (2 * s) • X at he
+  have he : (2 : K) • (B.flip w).smulRight w = (2 * s) • X := by
+    simpa only [lie_lie_smulRight_flip_of_apply_apply_eq_zero X hX y hXw] using h y
   rw [hs, mul_zero, zero_smul] at he
   have hN := (smul_eq_zero.mp he).resolve_left (NeZero.ne (2 : K))
   exact (smulRight_apply_eq_zero_iff.mp hN).elim
@@ -112,22 +109,20 @@ theorem extremal_iff_exists_smul_transvectionGenerator (hB : B.IsAlt) (hnd : B.N
     have hpair : B.compLeft X.val ≠ 0 := by
       intro he
       apply h0
-      apply Subtype.ext
-      change X.val = (0 : Module.End K V)
+      apply (LieSubalgebra.coe_zero_iff_zero _ X).mp
       apply B.compLeft_injective hnd
       rw [he]
       ext x y
-      change 0 = (B (0 : V)) y
-      simp
+      simp [compLeft_apply]
     obtain ⟨u, hu'⟩ := exists_bilinForm_self_ne_zero hpair (by
       constructor
       intro v z
-      change B (X.val v) z = B (X.val z) v
+      simp only [compLeft_apply]
       rw [(mem_skewAdjointSubmodule (B := B) X.val).mp X.property v z]
-      simpa only [Pi.neg_apply, map_neg] using hB.neg_eq v (X.val z))
+      simpa only [Pi.neg_apply, map_neg, RingHom.id_apply] using hB.neg_eq v (X.val z))
     have hu : B u (X.val u) ≠ 0 := by
       simpa only [compLeft_apply, ← hB.neg_eq (X.val u) u, neg_ne_zero] using hu'
-    have h (v : V) := double_bracket_eq_pairing_smul hB X.property v (by
+    have h (v : V) := double_bracket_eq_pairing_smul hB X.property v (smul_left_injective K) (by
       obtain ⟨c, hc⟩ := hX (transvectionGenerator hB v)
       exact ⟨c, congrArg Subtype.val hc⟩)
     have he := h u
@@ -136,14 +131,14 @@ theorem extremal_iff_exists_smul_transvectionGenerator (hB : B.IsAlt) (hnd : B.N
     have hN := smul_right_injective (Module.End K V) (NeZero.ne (2 : K)) he
     refine ⟨(B u (X.val u))⁻¹, X.val u, inv_ne_zero hu, fun hz ↦ hu (by simp [hz]), ?_⟩
     apply Subtype.ext
-    change X.val = (B u (X.val u))⁻¹ • (B.flip (X.val u)).smulRight (X.val u)
+    rw [SetLike.val_smul, coe_transvectionGenerator]
     rw [hN, inv_smul_smul₀ hu]
   · rintro ⟨c, u, -, -, rfl⟩ Y
     refine ⟨c * (-(2 : K) * B (Y.val u) u), Subtype.ext ?_⟩
-    change ⁅c • (B.flip u).smulRight u, ⁅c • (B.flip u).smulRight u, Y.val⁆⁆ = _
+    simp only [LieSubalgebra.coe_bracket, SetLike.val_smul]
     simp only [smul_lie, lie_smul, lie_lie_smulRight_flip_eq_smul (hB.self_eq_zero u), smul_smul]
-    change (c * (c * _) : K) • _ = ((c * _) * c) • _
-    ring_nf
+    congr 1
+    ring
 
 variable {W : Type*} [AddCommGroup W] [Module K W] {C : BilinForm K W}
 
@@ -181,9 +176,7 @@ theorem map_smul_transvectionGenerator_mul_self (hB : B.IsAlt) (hC : C.IsAlt)
   · have hN : transvectionGenerator hB v = 0 := Subtype.ext (by simp [hv])
     simp [hN]
   obtain ⟨d, w, -, -, H⟩ := exists_map_transvectionGenerator_eq_smul hB hC hndC f hv
-  rw [map_smul, H]
-  change (c • d • (C.flip w).smulRight w) * (c • d • (C.flip w).smulRight w) = 0
-  rw [smul_mul_assoc, smul_mul_assoc, mul_smul_comm, mul_smul_comm, smulRight_flip_mul_self hC]
-  simp
+  rw [map_smul, H, smul_smul]
+  exact smul_transvectionGenerator_mul_self hC _ _
 
 end LinearMap.BilinForm

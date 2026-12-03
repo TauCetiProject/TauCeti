@@ -10,6 +10,8 @@ public import Mathlib.LinearAlgebra.Determinant
 public import Mathlib.LinearAlgebra.BilinearForm.Properties
 public import TauCeti.LinearAlgebra.QuadraticForm.Basic
 public import Mathlib.Tactic.LinearCombination
+import Mathlib.Algebra.Module.LinearMap.DivisionRing
+import Mathlib.LinearAlgebra.Center
 import Mathlib.Tactic.Ring
 import TauCeti.LinearAlgebra.Determinant.Prod
 
@@ -36,6 +38,9 @@ on that basis has trivial scalar annihilator. This holds over any commutative se
 maps valued in an arbitrary module.
 
 ## Main results
+
+* `LinearMap.BilinForm.exists_eq_smul_one_of_commute_smulRight_flip`: commuting with all
+  rank-one operators `z ↦ B z v • v` of a nonzero form forces an endomorphism to be scalar.
 
 * `LinearMap.BilinForm.IsAlt.add_flip_eq_zero`: an alternating form and its flip sum to zero.
 * `TauCeti.BilinForm.eq_zero_of_isSymm_of_isAlt`: a symmetric alternating form over a commutative
@@ -456,3 +461,44 @@ theorem dualBasis_smul_apply {K V ι : Type*} [Field K] [AddCommGroup V]
   simp [LinearMap.BilinForm.apply_dualBasis_left, hc]
 
 end Module.Basis
+
+namespace LinearMap.BilinForm
+
+open LinearMap (BilinForm)
+
+/-- A nonzero bilinear form over a field attains the value one. -/
+theorem exists_apply_eq_one_of_ne_zero {K V : Type*} [Field K] [AddCommGroup V] [Module K V]
+    {B : BilinForm K V} (hB : B ≠ 0) : ∃ p q, B p q = 1 := by
+  obtain ⟨p, hp⟩ : ∃ p, B p ≠ 0 := DFunLike.ne_iff.mp hB
+  obtain ⟨q, hq⟩ := (LinearMap.surjective_iff_ne_zero.mpr hp) 1
+  exact ⟨p, q, hq⟩
+
+/-- An endomorphism commuting with all `z ↦ B z v • v` for a nonzero bilinear form is scalar.
+The form may be degenerate and the vector space may be infinite-dimensional. -/
+theorem exists_eq_smul_one_of_commute_smulRight_flip {K V : Type*} [Field K] [AddCommGroup V]
+    [Module K V] {B : BilinForm K V} (hB : B ≠ 0) (G : Module.End K V)
+    (hG : ∀ v, Commute G ((B.flip v).smulRight v)) : ∃ c : K, G = c • 1 := by
+  obtain ⟨p, q, hpq⟩ := exists_apply_eq_one_of_ne_zero hB
+  have h (z v : V) : B z v • G v = B (G z) v • v := by
+    simpa only [mul_apply_eq_comp, smulRight_apply, flip_apply, map_smul] using
+      LinearMap.congr_fun (hG v).eq z
+  apply LinearMap.exists_eq_smul_id_of_forall_notLinearIndependent
+  intro v
+  suffices ∃ a : K, G v = a • v by
+    obtain ⟨a, ha⟩ := this
+    rw [LinearIndependent.pair_iff]
+    push Not
+    exact ⟨a, -1, by rw [ha, neg_one_smul, add_neg_cancel], by simp⟩
+  by_cases hv : ∃ z, B z v ≠ 0
+  · obtain ⟨z, hz⟩ := hv
+    refine ⟨B (G ((B z v)⁻¹ • z)) v, ?_⟩
+    have he := h ((B z v)⁻¹ • z) v
+    simpa only [map_smul, LinearMap.smul_apply, smul_eq_mul, inv_mul_cancel₀ hz, one_smul]
+      using he
+  · push Not at hv
+    refine ⟨B (G p) q, ?_⟩
+    have hq : G q = B (G p) q • q := by simpa only [hpq, one_smul] using h p q
+    simpa only [map_add, hv, zero_add, hpq, one_smul, smul_add, hq, add_left_inj]
+      using h p (v + q)
+
+end LinearMap.BilinForm

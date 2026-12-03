@@ -25,8 +25,9 @@ open LinearMap (BilinForm)
 
 variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V] {B : BilinForm K V}
 
-/-- Every Lie automorphism of a symplectic space over a quadratically closed field of
-characteristic different from two is induced by an isometry, unique up to sign. -/
+/-- An automorphism of the skew-adjoint Lie algebra of a nondegenerate alternating space
+is conjugation by an isometry, unique up to sign, over a field of characteristic different
+from two in which every scalar is a square. -/
 theorem exists_isometryEquiv_lieConj_unique_up_to_sign [NeZero (2 : K)] (hsq : ∀ a : K, IsSquare a)
     (hB : B.IsAlt) (hnd : B.Nondegenerate)
     (f : skewAdjointLieSubalgebra B ≃ₗ⁅K⁆ skewAdjointLieSubalgebra B) :
