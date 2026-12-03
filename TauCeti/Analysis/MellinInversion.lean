@@ -97,6 +97,9 @@ the integral sign.
   evaluated at `log x`, and the Riemann–Lebesgue lemma applies to it.
 * `TauCeti.integrable_and_integral_norm_cpow_div_ascPochhammer_le`: absolute convergence and a
   full-line L¹ bound for all-order Perron kernels, with separate first/last-factor margins.
+* `TauCeti.integrable_cpow_div_ascPochhammer` and `TauCeti.integral_cpow_div_ascPochhammer`:
+  absolute convergence and evaluation of the Perron kernel for every order `j ≥ 1` on
+  a positive vertical line.
 * `TauCeti.isTheta_cpow_div_ascPochhammer`: the all-order Perron kernel decays as
   `|t|⁻(j+1)` uniformly on every bounded set of real parts.
 * `TauCeti.integrable_cpow_smul_of_norm_le_exp_neg_mul_abs`,
@@ -341,6 +344,18 @@ theorem integrable_and_integral_norm_cpow_div_ascPochhammer_le
   simpa only [integral_const_mul] using
     integral_mono hint.norm hmajor hpoint
 
+/-- The order-`j` Perron kernel is absolutely integrable on each positive vertical line
+for a nonnegative real base and `j ≥ 1`. -/
+theorem integrable_cpow_div_ascPochhammer (j : ℕ) (hj : 1 ≤ j) {c x : ℝ}
+    (hc : 0 < c) (hx : 0 ≤ x) :
+    Integrable (fun t : ℝ ↦ (x : ℂ) ^ ((c : ℂ) + t * I) /
+      (ascPochhammer ℂ (j + 1)).eval ((c : ℂ) + t * I)) := by
+  refine (integrable_and_integral_norm_cpow_div_ascPochhammer_le j hj hx hc
+    (by positivity : 0 < c + (j : ℝ)) (le_abs_self c) (le_abs_self _) ?_).1
+  intro k hk _
+  have hk₁ : (1 : ℝ) ≤ k := by exact_mod_cast hk
+  exact (by linarith : 1 ≤ c + (k : ℝ)).trans (le_abs_self _)
+
 /-- The inverse Mellin transform of `1 / (s(s+1))` is the continuous first-order cutoff. -/
 theorem mellinInv_inv_mul_add_one {c x : ℝ} (hc : 0 < c) (hx : 0 < x) :
     mellinInv c (fun s : ℂ ↦ (s * (s + 1))⁻¹) x = (max (1 - x) 0 : ℝ) := by
@@ -375,6 +390,96 @@ theorem integral_cpow_div_mul_add_one {c x : ℝ} (hc : 0 < c) (hx : 0 < x) :
   have hπ : ((2 * π : ℝ) : ℂ) ≠ 0 := by exact_mod_cast mul_ne_zero two_ne_zero pi_ne_zero
   apply (inv_mul_eq_iff_eq_mul₀ hπ).mp
   simpa only [Complex.real_smul, one_div, Complex.ofReal_inv] using h
+
+/-- Splitting off the two endpoints of the Pochhammer denominator expresses the kernel
+as a difference of two lower-order kernels, one shifted by `1`. -/
+theorem cpow_div_ascPochhammer_succ (n : ℕ) (hn : 0 < n) (x : ℂ) {s : ℂ}
+    (hs : 0 < s.re) :
+    x ^ s / (ascPochhammer ℂ (n + 1)).eval s = (n : ℂ)⁻¹ *
+      (x ^ s / (ascPochhammer ℂ n).eval s -
+        x⁻¹ * (x ^ (s + 1) / (ascPochhammer ℂ n).eval (s + 1))) := by
+  by_cases hx : x = 0
+  · subst x
+    have hs₁ : 0 < (s + 1).re := by
+      rw [add_re, one_re]
+      positivity
+    simp [zero_cpow (ne_zero_of_re_pos hs), zero_cpow (ne_zero_of_re_pos hs₁)]
+  have hnC : (n : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hn.ne'
+  have hD : (ascPochhammer ℂ (n + 1)).eval s ≠ 0 := by
+    intro h
+    obtain ⟨k, _, hk⟩ := (ascPochhammer_eval_eq_zero_iff _ _).mp h
+    have hkRe : (k : ℝ) = -s.re := by simpa using congrArg Complex.re hk
+    have hk₀ : (0 : ℝ) ≤ k := Nat.cast_nonneg _
+    linarith only [hkRe, hk₀, hs]
+  have hright : x ^ s / (ascPochhammer ℂ n).eval s =
+      x ^ s * (s + n) / (ascPochhammer ℂ (n + 1)).eval s := by
+    apply (eq_div_iff hD).mpr
+    have hA := left_ne_zero_of_mul (ascPochhammer_succ_eval n s ▸ hD)
+    rw [ascPochhammer_succ_eval, ← mul_assoc, div_mul_cancel₀ _ hA]
+  have hleftEval : (ascPochhammer ℂ (n + 1)).eval s =
+      s * (ascPochhammer ℂ n).eval (s + 1) := by
+    simp only [ascPochhammer_succ_left, Polynomial.eval_mul, Polynomial.eval_X,
+      Polynomial.eval_comp, Polynomial.eval_add, Polynomial.eval_one]
+  have hleft : x ^ s / (ascPochhammer ℂ n).eval (s + 1) =
+      x ^ s * s / (ascPochhammer ℂ (n + 1)).eval s := by
+    apply (eq_div_iff hD).mpr
+    have hB := right_ne_zero_of_mul (hleftEval ▸ hD)
+    rw [hleftEval, mul_comm s, ← mul_assoc, div_mul_cancel₀ _ hB]
+  have hShift : x⁻¹ * (x ^ (s + 1) / (ascPochhammer ℂ n).eval (s + 1)) =
+      x ^ s / (ascPochhammer ℂ n).eval (s + 1) := by
+    rw [cpow_add_one_of_ne_zero hx, mul_comm (x ^ s) x, ← mul_div_assoc,
+      inv_mul_cancel_left₀ hx]
+  have hnum : x ^ s * (s + n) - x ^ s * s = (n : ℂ) * x ^ s := by ring
+  rw [hShift, hright, hleft, ← sub_div, hnum]
+  rw [← mul_div_assoc, inv_mul_cancel_left₀ hnC]
+
+/-- On a positive vertical line the integral of the order-`j` Perron kernel is
+`2π` times the cutoff `max (1 - x⁻¹) 0 ^ j / j!` for `j ≥ 1` and `x ≥ 0`,
+where the cutoff at `x = 0` is taken to be zero.
+See Kedlaya, *Notes on analytic number theory*, Exercise 1.6.6. -/
+theorem integral_cpow_div_ascPochhammer (j : ℕ) (hj : 1 ≤ j) {c x : ℝ}
+    (hc : 0 < c) (hx : 0 ≤ x) :
+    (∫ t : ℝ, (x : ℂ) ^ ((c : ℂ) + t * I) /
+      (ascPochhammer ℂ (j + 1)).eval ((c : ℂ) + t * I)) =
+      ((2 * π : ℝ) : ℂ) *
+        (if x = 0 then 0 else ((max (1 - x⁻¹) 0 ^ j / j.factorial : ℝ) : ℂ)) := by
+  rcases hx.eq_or_lt with rfl | hx
+  · have hs (t : ℝ) : (c : ℂ) + t * I ≠ 0 :=
+      ne_zero_of_re_pos (by simpa using hc)
+    rw [ite_eq_left (rfl : (0 : ℝ) = 0)]
+    simp only [ofReal_zero, zero_cpow (hs _), zero_div, integral_zero, mul_zero]
+  rw [ite_eq_right hx.ne']
+  induction j, hj using Nat.le_induction generalizing c with
+  | base =>
+    have hEval (s : ℂ) : (ascPochhammer ℂ (1 + 1)).eval s = s * (s + 1) := by
+      rw [ascPochhammer_succ_eval, ascPochhammer_one, Polynomial.eval_X, Nat.cast_one]
+    rw [Nat.factorial_one, Nat.cast_one, pow_one, div_one]
+    simpa only [hEval] using integral_cpow_div_mul_add_one hc hx
+  | succ j hj ih =>
+    let f (d t : ℝ) : ℂ := (x : ℂ) ^ ((d : ℂ) + t * I) /
+      (ascPochhammer ℂ (j + 1)).eval ((d : ℂ) + t * I)
+    have hc₁ : 0 < c + 1 := by positivity
+    have hSplit (t : ℝ) :
+        (x : ℂ) ^ ((c : ℂ) + t * I) /
+          (ascPochhammer ℂ (j + 1 + 1)).eval ((c : ℂ) + t * I) =
+          ((j + 1 : ℕ) : ℂ)⁻¹ * (f c t - (x : ℂ)⁻¹ * f (c + 1) t) := by
+      have hShift : ((c : ℂ) + t * I) + 1 = ((c + 1 : ℝ) : ℂ) + t * I := by
+        push_cast; ring
+      rw [cpow_div_ascPochhammer_succ (j + 1) (Nat.succ_pos j) (x : ℂ)
+        (by simpa using hc),
+        hShift]
+    have hInt {d : ℝ} (hd : 0 < d) : Integrable (f d) :=
+      integrable_cpow_div_ascPochhammer j hj hd hx.le
+    rw [integral_congr_ae (Eventually.of_forall hSplit), integral_const_mul,
+      integral_sub (hInt hc) ((hInt hc₁).const_mul _), integral_const_mul]
+    simp only [f, ih hc, ih hc₁, Nat.factorial_succ]
+    have hw : (1 - x⁻¹) * max (1 - x⁻¹) 0 ^ j = max (1 - x⁻¹) 0 ^ (j + 1) := by
+      rcases le_total (1 - x⁻¹) 0 with h | h
+      · simp [max_eq_right h, Nat.ne_of_gt hj]
+      · rw [max_eq_left h, pow_succ']
+    rw [← hw]
+    push_cast
+    simp only [div_eq_mul_inv, mul_inv_rev]; ring
 
 /-- The order-`j` Perron kernel has size `|t|⁻ᵈ`, where `d = j + 1`, uniformly when its real
 part ranges over a bounded set. The Pochhammer denominator is `s(s + 1)⋯(s + j)`.
