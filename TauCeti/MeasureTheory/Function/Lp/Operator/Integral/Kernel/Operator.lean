@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Measure.Typeclasses.NullSingletonClass
-public import TauCeti.MeasureTheory.Function.Lp.Operator.Integral.KernelUnitary
+public import TauCeti.MeasureTheory.Function.Lp.Operator.Integral.Kernel.Unitary
+public import TauCeti.MeasureTheory.Measure.Prod
 
 /-!
 # Integral operators of functions
@@ -28,7 +28,7 @@ functions.
 * `TauCeti.IsKernelOperator T k`: `T` is the integral operator of `k`.
 * `TauCeti.IsKernelOperator.congr_kernel`: the predicate depends on `k` only up to
   `μ ⊗ ν`-null sets.
-* `TauCeti.IsKernelOperator.ext`: an operator is determined by a function of which it is the
+* `TauCeti.IsKernelOperator.unique`: an operator is determined by a function of which it is the
   integral operator.
 * `TauCeti.isKernelOperator_iff_of_memLp`: for square-integrable `k`, `T` is the integral
   operator of `k` exactly when `T = T_k`.
@@ -41,6 +41,12 @@ functions.
 * `TauCeti.isKernelOperator_zero_indicator_diagonal`: when `ν` vanishes on singletons the
   indicator of the diagonal is null, so a definition accepting it as the kernel of the identity
   would produce the zero operator.
+
+## References
+
+* M. Reed and B. Simon, *Methods of Modern Mathematical Physics I: Functional Analysis*, revised
+  edition, Academic Press, 1980, Theorem VI.23.
+* G. Teschl, *Mathematical Methods in Quantum Mechanics*, 2nd ed., AMS, 2014, §6.3.
 -/
 
 public section
@@ -66,7 +72,7 @@ theorem isKernelOperator_def {T : Lp 𝕜 2 ν →L[𝕜] Lp 𝕜 2 μ} {k : α 
   Iff.rfl
 
 /-- **Uniqueness of the operator.** Two integral operators of the same function are equal. -/
-theorem IsKernelOperator.ext {T S : Lp 𝕜 2 ν →L[𝕜] Lp 𝕜 2 μ} {k : α × β → 𝕜}
+theorem IsKernelOperator.unique {T S : Lp 𝕜 2 ν →L[𝕜] Lp 𝕜 2 μ} {k : α × β → 𝕜}
     (hT : IsKernelOperator T k) (hS : IsKernelOperator S k) : T = S :=
   ContinuousLinearMap.ext fun g ↦ Lp.ext ((hT g).trans (hS g).symm)
 
@@ -96,7 +102,7 @@ theorem isKernelOperator_integralOperatorL2 (K : Lp 𝕜 2 (μ.prod ν)) :
 /-- For a kernel `K ∈ L²(μ ⊗ ν)`, `T` is the integral operator of `K` exactly when `T = T_K`. -/
 theorem isKernelOperator_iff_eq_integralOperatorL2 {T : Lp 𝕜 2 ν →L[𝕜] Lp 𝕜 2 μ}
     {K : Lp 𝕜 2 (μ.prod ν)} : IsKernelOperator T K ↔ T = integralOperatorL2 μ ν K :=
-  ⟨fun h ↦ h.ext (isKernelOperator_integralOperatorL2 K),
+  ⟨fun h ↦ h.unique (isKernelOperator_integralOperatorL2 K),
     fun h ↦ h ▸ isKernelOperator_integralOperatorL2 K⟩
 
 /-- For a square-integrable function `k`, `T` is the integral operator of `k` exactly when it is
@@ -156,16 +162,6 @@ end SchattenClass
 
 end SigmaFinite
 
-/-- The diagonal is null for `μ ⊗ ν` when `ν` vanishes on singletons. -/
-theorem measure_prod_diagonal_eq_zero [MeasurableEq α] {ν : Measure α} [SFinite ν]
-    [NullSingletonClass ν] :
-    μ.prod ν (Set.diagonal α) = 0 := by
-  rw [Measure.prod_apply measurableSet_diagonal]
-  have h (x : α) : Prod.mk x ⁻¹' Set.diagonal α = {x} := by
-    ext y
-    simp [eq_comm]
-  simp [h]
-
 /-- **The diagonal is not a kernel of the identity.** When `ν` vanishes on singletons, the
 indicator of the diagonal vanishes almost everywhere, so the zero operator is its integral
 operator; a definition accepting it as the kernel of the identity would make the identity zero. -/
@@ -176,7 +172,8 @@ theorem isKernelOperator_zero_indicator_diagonal [MeasurableEq α] {ν : Measure
   · filter_upwards [Lp.coeFn_zero 𝕜 2 μ] with x hx
     rw [zero_apply, hx]
     simp
-  · filter_upwards [measure_eq_zero_iff_ae_notMem.1 measure_prod_diagonal_eq_zero] with p hp
-    simp [Set.indicator_of_notMem hp]
+  · filter_upwards [measure_eq_zero_iff_ae_notMem.1 (Measure.prod_graph_eq_zero (μ := μ)
+      (ν := ν) measurable_id)] with p hp
+    simp [Set.indicator_of_notMem fun h : p ∈ Set.diagonal α ↦ hp h.symm]
 
 end TauCeti
