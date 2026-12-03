@@ -6,17 +6,16 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.BigOperators.WithTop
-public import Mathlib.Basic.Real.Basic
 public import TauCeti.LinearAlgebra.Matrix.PathWeight
-import Mathlib.Algebra.Group.Fin.Basic
 import Mathlib.Algebra.BigOperators.Fin
+import Mathlib.Algebra.Group.Fin.Basic
 
 /-!
 # Closed-walk weights and cycle means
 
 A closed walk is a nonempty word read cyclically; vertices may repeat. Its weight is the sum
 of its arc weights, including the arc from the last vertex back to the first. For a max-plus
-matrix, `Matrix.cycleMeans` consists of the real means of closed walks of finite weight.
+matrix, `Matrix.cycleMeans` consists of the means of closed walks of finite weight.
 Keeping all closed walks, rather than only simple cycles, allows a walk extracted from an
 eigenvector's maximizing arcs to witness membership directly.
 
@@ -41,43 +40,12 @@ section Weight
 
 variable [AddCommMonoid R]
 
-/-- The weight of a nonempty closed walk, with its vertices read cyclically. -/
-def cycleWeight (A : Matrix n n R) {k : ℕ} (c : Fin (k + 1) → n) : R :=
-  ∑ t, A (c t) (c (t + 1))
-
-theorem cycleWeight_def (A : Matrix n n R) {k : ℕ} (c : Fin (k + 1) → n) :
-    A.cycleWeight c = ∑ t, A (c t) (c (t + 1)) :=
-  (rfl)
-
-/-- A closed walk consisting of one vertex has the weight of its loop. -/
-@[simp]
-theorem cycleWeight_fin_one (A : Matrix n n R) (c : Fin 1 → n) :
-    A.cycleWeight c = A (c 0) (c 0) := by
-  simp [cycleWeight_def]
-
 /-- A closed walk has finite weight precisely when all of its arcs have finite weight. -/
 @[simp]
 theorem cycleWeight_ne_bot_iff (A : Matrix n n (WithBot R)) {k : ℕ}
     (c : Fin (k + 1) → n) :
     A.cycleWeight c ≠ ⊥ ↔ ∀ t, A (c t) (c (t + 1)) ≠ ⊥ := by
   simp [cycleWeight_def, WithBot.sum_eq_bot_iff]
-
-/-- Closing a word by appending its first vertex gives its closed-walk weight. -/
-theorem cycleWeight_eq_walkWeight (A : Matrix n n R) {k : ℕ} (c : Fin (k + 1) → n) :
-    A.cycleWeight c = A.walkWeight (Fin.snoc c (c 0)) := by
-  rw [cycleWeight_def, Fin.sum_univ_castSucc, walkWeight_snoc, walkWeight_def]
-  simp only [Fin.last_add_one]
-  congr 1
-  apply sum_congr rfl
-  intro t _
-  congr 2
-  apply Fin.ext
-  simp
-
-/-- Adding a constant to every arc adds the length times that constant to a closed-walk weight. -/
-theorem cycleWeight_map_add (A : Matrix n n R) (a : R) {k : ℕ} (c : Fin (k + 1) → n) :
-    (A.map (· + a)).cycleWeight c = A.cycleWeight c + (k + 1) • a := by
-  simp [cycleWeight_def, sum_add_distrib]
 
 end Weight
 
@@ -100,32 +68,40 @@ theorem cycleWeight_eq_of_saturated (A : Matrix n n (WithBot R)) {μ : R} {x : n
 
 end Saturated
 
-/-- The real means of nonempty closed walks of finite weight in a max-plus matrix. -/
-def cycleMeans (A : Matrix n n (WithBot ℝ)) : Set ℝ :=
+section Means
+
+variable [AddCommMonoid R]
+
+/-- The means of nonempty closed walks of finite weight in a max-plus matrix. -/
+def cycleMeans (A : Matrix n n (WithBot R)) : Set R :=
   {μ | ∃ k : ℕ, ∃ c : Fin (k + 1) → n, A.cycleWeight c = ↑((k + 1) • μ)}
 
 @[simp]
-theorem mem_cycleMeans_iff (A : Matrix n n (WithBot ℝ)) (μ : ℝ) :
+theorem mem_cycleMeans_iff (A : Matrix n n (WithBot R)) (μ : R) :
     μ ∈ A.cycleMeans ↔
       ∃ k : ℕ, ∃ c : Fin (k + 1) → n, A.cycleWeight c = ↑((k + 1) • μ) :=
   (Iff.rfl)
 
 /-- A finite loop weight is a cycle mean. -/
-theorem mem_cycleMeans_of_apply_self_eq {A : Matrix n n (WithBot ℝ)} {i : n} {μ : ℝ}
+theorem mem_cycleMeans_of_apply_self_eq {A : Matrix n n (WithBot R)} {i : n} {μ : R}
     (hi : A i i = μ) : μ ∈ A.cycleMeans := by
   exact ⟨0, fun _ ↦ i, by simpa using hi⟩
 
 /-- There are no cycle means on an empty index type. -/
 @[simp]
-theorem cycleMeans_of_isEmpty [IsEmpty n] (A : Matrix n n (WithBot ℝ)) :
+theorem cycleMeans_of_isEmpty [IsEmpty n] (A : Matrix n n (WithBot R)) :
     A.cycleMeans = ∅ := by
   ext μ
   simp only [mem_cycleMeans_iff, Set.mem_empty_iff_false, iff_false, not_exists]
   exact fun k c ↦ isEmptyElim (c 0)
 
+end Means
+
+variable [AddCommGroup R]
+
 /-- Translating finite arc weights translates all cycle means by the same amount. -/
-theorem cycleMeans_map_add (A : Matrix n n (WithBot ℝ)) (a : ℝ) :
-    (A.map (· + (a : WithBot ℝ))).cycleMeans = (· + a) '' A.cycleMeans := by
+theorem cycleMeans_map_add (A : Matrix n n (WithBot R)) (a : R) :
+    (A.map (· + (a : WithBot R))).cycleMeans = (· + a) '' A.cycleMeans := by
   ext μ
   constructor
   · rintro ⟨k, c, hc⟩
