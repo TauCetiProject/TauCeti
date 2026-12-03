@@ -216,17 +216,10 @@ theorem exists_strictMono_tendstoLocallyUniformlyOn_radialGauge [FiniteDimension
       ((norm_nonneg _).trans (hM n y hy)))
   -- Arzelà–Ascoli, first for the connections and then for the sections.
   have hcequi : EquicontinuousOn c s :=
-    equicontinuousOn_of_forall_isCompact_norm_fderivWithin_le isClosed_univ convex_univ
-      (subset_univ _) (fun y hy ↦ by simpa using hso.mem_nhds hy) hc fun K hK hKs ↦ by
-        obtain ⟨L, hL⟩ := isLocallyBoundedOn_def.1 hDc K hKs hK
-        exact ⟨L, fun n y hy ↦ by
-          simpa only [fderivWithin_of_isOpen hso (hKs hy)] using hL n y hy⟩
+    equicontinuousOn_of_forall_isCompact_norm_fderiv_le hso hc fun K hK hKs ↦
+      isLocallyBoundedOn_def.1 hDc K hKs hK
   have hβequi : EquicontinuousOn β s :=
-    equicontinuousOn_of_forall_isCompact_norm_fderivWithin_le isClosed_univ convex_univ
-      (subset_univ _) (fun y hy ↦ by simpa using hso.mem_nhds hy) hβ fun K hK hKs ↦ by
-        obtain ⟨L, hL⟩ := hDβ K hK hKs
-        exact ⟨L, fun n y hy ↦ by
-          simpa only [fderivWithin_of_isOpen hso (hKs hy)] using hL n y hy⟩
+    equicontinuousOn_of_forall_isCompact_norm_fderiv_le hso hβ hDβ
   obtain ⟨φ₁, hφ₁, b', hb'⟩ := hcequi.exists_strictMono_tendstoLocallyUniformlyOn hso
     fun y hy ↦ (hcb.exists_forall_norm_le hy).elim fun M hM ↦
       ⟨closedBall 0 M, isCompact_closedBall 0 M, fun n ↦ mem_closedBall_zero_iff.2 (hM n)⟩

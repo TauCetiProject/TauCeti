@@ -243,13 +243,8 @@ private theorem equicontinuousAt_fderiv_of_floer {J : ℂ × V → V →L[ℝ] V
   -- A disc of radius `r` about `y` on which, from the index `N` on, the solutions stay within
   -- `ε` of `x₀`.
   have hequ : EquicontinuousAt u y :=
-    (equicontinuousOn_of_forall_isCompact_norm_fderivWithin_le isClosed_univ convex_univ
-      (subset_univ _) (fun z hz ↦ by simpa using hΩ.mem_nhds hz)
-      (fun n ↦ (hu n).differentiableOn (by simp)) (fun C hC hCΩ ↦ by
-        obtain ⟨L, hL⟩ := hbd C hC hCΩ
-        exact ⟨L, fun n z hz ↦ by
-          rw [fderivWithin_of_isOpen hΩ (hCΩ hz)]
-          exact hL n z hz⟩) y hy).equicontinuousAt (hΩ.mem_nhds hy)
+    (equicontinuousOn_of_forall_isCompact_norm_fderiv_le hΩ
+      (fun n ↦ (hu n).differentiableOn (by simp)) hbd y hy).equicontinuousAt (hΩ.mem_nhds hy)
   obtain ⟨N, hN⟩ := Metric.tendsto_atTop.1 hlim (ε / 2) (by positivity)
   obtain ⟨r, hr, hrsub⟩ := Metric.mem_nhds_iff.1 (inter_mem (inter_mem (hΩ.mem_nhds hy)
     (ball_mem_nhds y hε)) (Metric.equicontinuousAt_iff_right.1 hequ (ε / 2) (by positivity)))

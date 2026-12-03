@@ -106,8 +106,7 @@ private theorem equicontinuous_iteratedFDeriv
         ∀ x ∈ K, ‖iteratedFDeriv ℝ m (f j) x‖ ≤ B) (m : ℕ) :
     Equicontinuous (fun j (x : Ω) ↦ iteratedFDeriv ℝ m (f j) x) := by
   apply (equicontinuous_restrict_iff (fun j ↦ iteratedFDeriv ℝ m (f j))).mpr
-  apply equicontinuousOn_of_forall_isCompact_norm_fderivWithin_le isClosed_univ convex_univ
-    (subset_univ _) (fun x hx ↦ by simpa using hΩ.mem_nhds hx)
+  apply equicontinuousOn_of_forall_isCompact_norm_fderiv_le hΩ
   · intro j x hx
     exact ((hf j x hx).contDiffAt (hΩ.mem_nhds hx)).differentiableAt_iteratedFDeriv
       (ENat.natCast_lt_of_coe_top_le_withTop (N := (∞ : ℕ∞ω)) le_rfl m)
@@ -115,7 +114,7 @@ private theorem equicontinuous_iteratedFDeriv
   · intro K hK hKΩ
     obtain ⟨B, _, hB⟩ := norm_iteratedFDeriv_le_on_compact hΩ f hf hbound hK hKΩ (m + 1)
     exact ⟨B, fun j x hx ↦ by
-      rw [fderivWithin_of_isOpen hΩ (hKΩ hx), norm_fderiv_iteratedFDeriv]
+      rw [norm_fderiv_iteratedFDeriv]
       exact hB j x hx⟩
 
 private theorem exists_locallyUniform_jet_limits

@@ -131,6 +131,20 @@ theorem equicontinuousOn_of_forall_isCompact_norm_fderivWithin_le {s : Set E}
   rw [← nhdsWithin_inter_of_mem' hC, inter_eq_right.mpr hCΩ]
   exact he V hV
 
+/-- Uniform bounds on derivatives on compact subsets of an open set imply equicontinuity
+for a family of differentiable maps there. The source is a proper real normed space;
+no compactness or completeness assumption on the target is needed. -/
+theorem equicontinuousOn_of_forall_isCompact_norm_fderiv_le
+    (hΩ : IsOpen Ω) (hu : ∀ i, DifferentiableOn ℝ (u i) Ω)
+    (hb : ∀ C, IsCompact C → C ⊆ Ω → ∃ M, ∀ i, ∀ x ∈ C, ‖fderiv ℝ (u i) x‖ ≤ M) :
+    EquicontinuousOn u Ω := by
+  apply equicontinuousOn_of_forall_isCompact_norm_fderivWithin_le isClosed_univ convex_univ
+    (subset_univ _) (fun x hx ↦ by simpa using hΩ.mem_nhds hx) hu
+  intro C hC hCΩ
+  obtain ⟨M, hM⟩ := hb C hC hCΩ
+  exact ⟨M, fun i x hx ↦ by
+    simpa only [fderivWithin_of_isOpen hΩ (hCΩ hx)] using hM i x hx⟩
+
 /-- **Arzelà–Ascoli in `C¹`.** Let `uₙ` be differentiable on an open subset `Ω` of a
 finite-dimensional space, with values in a finite-dimensional space, and converge pointwise on
 `Ω` to `v`. If the derivatives `Duₙ` are equicontinuous on `Ω` and bounded at each point, then
@@ -168,12 +182,10 @@ private theorem exists_strictMono_tendstoLocallyUniformlyOn_iteratedFDeriv_zero
         atTop Ω := by
   -- Arzelà–Ascoli for the maps themselves, which are equicontinuous by the mean value bound.
   have hequi : EquicontinuousOn u Ω :=
-    equicontinuousOn_of_forall_isCompact_norm_fderivWithin_le isClosed_univ convex_univ
-      (subset_univ _) (fun x hx ↦ by simpa using hΩ.mem_nhds hx)
+    equicontinuousOn_of_forall_isCompact_norm_fderiv_le hΩ
       (fun n ↦ (hu n).differentiableOn (by simp)) fun K hK hKΩ ↦
         let ⟨M, hM⟩ := hbd K hK hKΩ
         ⟨M, fun n x hx ↦ by
-          rw [fderivWithin_of_isOpen hΩ (hKΩ hx)]
           simpa [norm_iteratedFDeriv_one] using hM n 1 le_rfl x hx⟩
   obtain ⟨φ, hφ, v, hconv⟩ := hequi.exists_strictMono_tendstoLocallyUniformlyOn hΩ fun x hx ↦
     let ⟨M, hM⟩ := hbd {x} isCompact_singleton (singleton_subset_iff.2 hx)
@@ -203,13 +215,12 @@ private theorem exists_strictMono_tendstoLocallyUniformlyOn_iteratedFDeriv_succ
   have hequi : EquicontinuousOn (fun n ↦ fderiv ℝ (iteratedFDeriv ℝ k (u n))) Ω := by
     simp only [fderiv_iteratedFDeriv]
     refine e.isometry.isUniformInducing.equicontinuousOn_iff.1 ?_
-    refine equicontinuousOn_of_forall_isCompact_norm_fderivWithin_le isClosed_univ convex_univ
-      (subset_univ _) (fun x hx ↦ by simpa using hΩ.mem_nhds hx)
+    refine equicontinuousOn_of_forall_isCompact_norm_fderiv_le hΩ
       (fun n ↦ (hu n).differentiableOn_iteratedFDeriv_of_isOpen (by norm_cast; omega) hΩ)
       fun K hK hKΩ ↦ ?_
     obtain ⟨M, hM⟩ := hbd K hK hKΩ
     exact ⟨M, fun n x hx ↦ by
-      rw [fderivWithin_of_isOpen hΩ (hKΩ hx), norm_fderiv_iteratedFDeriv]
+      rw [norm_fderiv_iteratedFDeriv]
       exact hM n (k + 2) le_rfl x hx⟩
   obtain ⟨ψ, hψ, hvk, hconvk⟩ := exists_strictMono_tendstoLocallyUniformlyOn_fderiv hΩ
     (fun n ↦ (hu n).differentiableOn_iteratedFDeriv_of_isOpen (by norm_cast; omega) hΩ) hequi

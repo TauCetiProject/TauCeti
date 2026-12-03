@@ -208,13 +208,8 @@ theorem IsNondegenerate.exists_strictMono_tendstoLocallyUniformlyOn_comp (hω : 
       (he _ (huK n (hCΩ hz))) (hu n z (hCΩ hz)) (hJc n z (hCΩ hz)) (hBs n z (hCΩ hz))
       (hBt n z (hCΩ hz)) (hfloer n z (hCΩ hz)) (hA n z hz)⟩
   have hequi : EquicontinuousOn (fun n ↦ e ∘ u n) Ω :=
-    equicontinuousOn_of_forall_isCompact_norm_fderivWithin_le isClosed_univ convex_univ
-      (subset_univ _) (fun z hz ↦ by simpa using hΩ.mem_nhds hz)
-      (fun n z hz ↦ (hdiff n hz).differentiableWithinAt) fun C hC hCΩ ↦ by
-        obtain ⟨L, hL⟩ := hbd C hC hCΩ
-        exact ⟨L, fun n z hz ↦ by
-          rw [fderivWithin_of_isOpen hΩ (hCΩ hz)]
-          exact hL n z hz⟩
+    equicontinuousOn_of_forall_isCompact_norm_fderiv_le hΩ
+      (fun n z hz ↦ (hdiff n hz).differentiableWithinAt) hbd
   -- Arzelà–Ascoli for the maps `e ∘ uₙ`, with values in the compact set `e(K)`.
   have hec : ContinuousOn e K := fun x hx ↦ (he x hx).continuousAt.continuousWithinAt
   obtain ⟨φ, hφ, G, hGc, hconvG⟩ :=

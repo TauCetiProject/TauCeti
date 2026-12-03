@@ -67,13 +67,8 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_subseq_off_finset
   let D : Set ℂ := Ω \ ↑Z
   have hD : IsOpen D := hΩ.sdiff Z.finite_toSet.isClosed
   have hequi : EquicontinuousOn (fun n ↦ u (ψ n)) D :=
-    equicontinuousOn_of_forall_isCompact_norm_fderivWithin_le isClosed_univ convex_univ
-      (subset_univ _) (fun z hz ↦ by simpa using hD.mem_nhds hz)
-      (fun n ↦ ((hu (ψ n)).differentiableOn (by norm_num)).mono sdiff_subset) fun C hC hCD ↦ by
-        obtain ⟨L, hL⟩ := hb C hC hCD
-        exact ⟨L, fun n z hz ↦ by
-          rw [fderivWithin_of_isOpen hD (hCD hz)]
-          exact hL n z hz⟩
+    equicontinuousOn_of_forall_isCompact_norm_fderiv_le hD
+      (fun n ↦ ((hu (ψ n)).differentiableOn (by norm_num)).mono sdiff_subset) hb
   obtain ⟨χ, hχ, v, hvc, hconv⟩ :=
     exists_strictMono_tendstoLocallyUniformlyOn_of_equicontinuousOn hD hequi
       fun z hz ↦ ⟨K, hK, fun n ↦ huK (ψ n) hz.1⟩
