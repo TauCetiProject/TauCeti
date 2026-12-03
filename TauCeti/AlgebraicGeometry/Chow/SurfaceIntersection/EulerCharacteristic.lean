@@ -131,10 +131,10 @@ theorem two_mul_eulerCharBelow_zpow_mul_zpow (hdim : topologicalKrullDim X ≤ 2
         n ^ 2 * classIntersectionNumber k X b b +
         m * eulerCharLinearForm k hdim (Additive.ofMul a) +
         n * eulerCharLinearForm k hdim (Additive.ofMul b) := by
-  rw [two_mul_eulerCharBelow k hdim, ofMul_mul, ofMul_zpow, ofMul_zpow, map_add, map_zsmul,
-    map_zsmul, smul_eq_mul, smul_eq_mul, classIntersectionNumber_mul_left k hdim,
-    classIntersectionNumber_mul_right k hdim, classIntersectionNumber_mul_right k hdim]
-  simp only [classIntersectionNumber_zpow_left k hdim, classIntersectionNumber_zpow_right k hdim,
+  rw [two_mul_eulerCharBelow k hdim]
+  simp only [ofMul_mul, ofMul_zpow, map_add, map_zsmul, smul_eq_mul,
+    classIntersectionNumber_mul_left k hdim, classIntersectionNumber_mul_right k hdim,
+    classIntersectionNumber_zpow_left k hdim, classIntersectionNumber_zpow_right k hdim,
     classIntersectionNumber_comm b a]
   ring
 
@@ -154,23 +154,17 @@ of its powers tends to infinity: `χ(aⁿ)` grows like `n² (a · a) / 2`. -/
 theorem tendsto_eulerCharBelow_pow_atTop (hdim : topologicalKrullDim X ≤ 2)
     {a : LineBundleClass X} (ha : 0 < classIntersectionNumber k X a a) :
     Tendsto (fun n : ℕ ↦ LineBundleClass.eulerCharBelow k (a ^ n) 3) atTop atTop := by
-  set c := LineBundleClass.eulerCharBelow k (1 : LineBundleClass X) 3
-  set l := eulerCharLinearForm k hdim (Additive.ofMul a)
-  set B := classIntersectionNumber k X a a
-  refine tendsto_atTop_atTop.2 fun M ↦ ⟨(|l| + 2 * |M| + 2 * |c|).toNat + 1, fun n hn ↦ ?_⟩
-  have h : 2 * LineBundleClass.eulerCharBelow k (a ^ n) 3 = 2 * c + n ^ 2 * B + n * l := by
-    rw [← zpow_natCast, two_mul_eulerCharBelow_zpow k hdim a n]
-  -- For `n ≥ |l| + 2|M| + 2|c| + 1`, `n² B + n l ≥ n (n - |l|) ≥ 2|M| + 2|c| + 1`.
-  have hn' : |l| + 2 * |M| + 2 * |c| + 1 ≤ (n : ℤ) := by
-    have := Int.self_le_toNat (|l| + 2 * |M| + 2 * |c|)
-    omega
-  have h₁ : (n : ℤ) ^ 2 ≤ n ^ 2 * B := le_mul_of_one_le_right (sq_nonneg _) ha
-  have h₂ : -((n : ℤ) * |l|) ≤ n * l := by
-    rw [← mul_neg]
-    exact mul_le_mul_of_nonneg_left (neg_abs_le l) (Int.natCast_nonneg n)
-  have h₃ : 2 * |M| + 2 * |c| + 1 ≤ (n : ℤ) * (n - |l|) := by
-    nlinarith [abs_nonneg l, abs_nonneg M, abs_nonneg c]
-  linarith [le_abs_self M, neg_abs_le c]
+  let c := LineBundleClass.eulerCharBelow k (1 : LineBundleClass X) 3
+  let l := eulerCharLinearForm k hdim (Additive.ofMul a)
+  have hNat : Tendsto (fun n : ℕ ↦ (n : ℤ)) atTop atTop := tendsto_natCast_atTop_atTop
+  have hLinear : Tendsto (fun n : ℕ ↦ (n : ℤ) * classIntersectionNumber k X a a + l)
+      atTop atTop := tendsto_atTop_add_const_right _ l (hNat.atTop_mul_const' ha)
+  refine Tendsto.atTop_of_const_mul₀ (c := (2 : ℤ)) two_pos ?_
+  refine (tendsto_atTop_add_const_left _ (2 * c) (hNat.atTop_mul_atTop₀ hLinear)).congr ?_
+  intro n
+  rw [← zpow_natCast, two_mul_eulerCharBelow_zpow k hdim]
+  dsimp only [c, l]
+  ring
 
 /-- If a line bundle `L` on a surface has positive self-intersection, then
 `dim H⁰(X, L^{⊗n}) + dim H²(X, L^{⊗n})` tends to infinity: it is at least the Euler
