@@ -384,8 +384,10 @@ energy density is integrable on `Ω \ Z` for a finite set `Z`. Then `z` carries 
 a subsequence `ψ`, centres `cₙ → z`, scales `εₙ > 0` with `εₙ → 0` and a smooth plane `w`,
 holomorphic for `J(z, ·)`, such that the rescaled maps `y ↦ u_{ψ n}(cₙ + εₙ y)` converge to `w`
 locally uniformly through `e`, and the area of `w` lies between `κ z` and `m`. This is
-`exists_forall_pos_forall_exists_rescale_ofReal_le_lintegral_eval₂_le_of_concentration` on `S_R`,
-where the Hamiltonian vector fields of the pair-of-pants perturbation are `C¹` in the charts. -/
+`exists_forall_pos_forall_exists_rescale_lintegral_eval₂_le_ofReal_of_tendsto` on a small disc
+about `z` whose closure lies in `Ω` and which, punctured at `z`, avoids `Z`: there the Hamiltonian
+vector fields of the pair-of-pants perturbation are `C¹` in the charts and the energy densities are
+continuous, hence integrable. -/
 theorem exists_pos_forall_exists_rescale_lintegral_eval₂_le_of_subset_truncation
     (hω : ω.IsNondegenerate) (hH : ∀ r, Periodic (H r) 1)
     (hHs : ∀ r, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry (H r))) (R : ℝ)
@@ -449,18 +451,33 @@ theorem exists_pos_forall_exists_rescale_lintegral_eval₂_le_of_subset_truncati
     ((hω.contDiffOn_hamiltonianVectorFieldInChartAt_pairOfPantsPerturbation hH hHs w α).of_le
       one_le_two).mono (hT α)
   obtain ⟨κ, hκ, hbub⟩ :=
-    hω.exists_forall_pos_forall_exists_rescale_ofReal_le_lintegral_eval₂_le_of_concentration
+    hω.exists_forall_pos_forall_exists_rescale_lintegral_eval₂_le_ofReal_of_tendsto
       (K := univ) isCompact_univ (fun x _ ↦ he x) he_inj.injOn (fun α _ ↦ hJ α)
       (fun α _ ↦ hX 1 α) (fun α _ ↦ hX Complex.I α) hJt hc (fun z hz x _ v ↦ hJc z hz x v)
       (fun z hz x _ ↦ (hB z hz x).1) (fun z hz x _ ↦ (hB z hz x).2) hJ₀
   refine ⟨κ, hκ, fun Ω u Z v z δ m hΩ hΩT hz hδ hu hfl hconc hint hm ↦ ?_⟩
-  -- The energy densities of the solutions are continuous on `Ω`.
+  -- A disc `B_{r/2}(z)` whose closure lies in `Ω` and which, punctured at `z`, avoids `Z`.
+  obtain ⟨r, hr, hrΩ, hrZ⟩ :=
+    exists_pos_ball_subset_and_ball_sdiff_singleton_subset_sdiff hΩ Z.finite_toSet hz
+  have hr2 : 0 < r / 2 := half_pos hr
+  have hcl : closedBall z (r / 2) ⊆ Ω := (closedBall_subset_ball (half_lt_self hr)).trans hrΩ
+  have hb : ball z (r / 2) ⊆ Ω := ball_subset_closedBall.trans hcl
+  -- The energy densities of the solutions are continuous on `Ω`, hence integrable on the disc.
+  have hcont (n : ℕ) := ω.continuousOn_floerEnergyDensity_of_continuousOn_inChartAt hΩ
+    ((hu n).of_le (by simp)) (fun α ↦ (hX 1 α).continuousOn.mono (prod_mono hΩT subset_rfl))
+    (fun α ↦ (hX Complex.I α).continuousOn.mono (prod_mono hΩT subset_rfl))
   obtain ⟨ψ, c', ε, w, hψ, hε, hc', hε0, hwconv, hw, -, hhol, hκw, hwle⟩ :=
-    hbub hΩ hΩT hz hδ hu (fun _ ↦ mapsTo_univ _ _)
-      (fun n ↦ ω.continuousOn_floerEnergyDensity_of_continuousOn_inChartAt hΩ
-        ((hu n).of_le (by simp)) (fun α ↦ (hX 1 α).continuousOn.mono (prod_mono hΩT subset_rfl))
-        (fun α ↦ (hX Complex.I α).continuousOn.mono (prod_mono hΩT subset_rfl)))
-      hfl hconc hint hm
+    hbub isOpen_ball (hb.trans hΩT) (mem_ball_self hr2) hδ hr2 (fun n ↦ (hu n).mono hb)
+      (fun _ ↦ mapsTo_univ _ _) (fun n ↦ (hcont n).mono hb)
+      (fun n ↦ (((hcont n).mono hcl).integrableOn_compact (isCompact_closedBall _ _)).mono_set
+        ball_subset_closedBall)
+      (fun n y hy ↦ hfl n y (hb hy))
+      (fun ρ hρ ↦ (hconc _ (lt_min hρ hr2)).mono fun n hn ↦ by
+        have hmin : ball z ρ ∩ ball z (r / 2) = ball z (min ρ (r / 2)) := by
+          ext; simp [lt_min_iff]
+        rwa [hmin, ← inter_eq_left.2 ((ball_subset_ball (min_le_right ρ (r / 2))).trans hb)])
+      (hint.mono_set ((sdiff_subset_sdiff_left (ball_subset_ball (half_le_self hr.le))).trans hrZ))
+      hm
   exact ⟨ψ, c', ε, w, hψ, hε, hc', hε0, hwconv, hw, hhol, hκw, hwle⟩
 
 end TauCeti.SmoothTwoForm.IsNondegenerate

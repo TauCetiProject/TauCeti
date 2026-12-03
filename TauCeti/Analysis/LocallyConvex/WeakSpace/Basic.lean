@@ -116,11 +116,11 @@ theorem lowerSemicontinuous_re_apply_self_comp_toWeakSpace_symm (a : E →L⋆[�
     linarith
   -- `WeakSpace 𝕜 E` is by definition `WeakBilin (topDualPairing 𝕜 E).flip`, and evaluating the
   -- functional `a u` at `x` is `(topDualPairing 𝕜 E).flip x (a u) = a u ((toWeakSpace 𝕜 E).symm x)`
-  -- by definition, so `WeakBilin.eval_continuous` gives the weak continuity of `a u`.
+  -- by definition, so `LinearMap.IsWeak.continuous_eval` gives the weak continuity of `a u`.
   have hcont : Continuous fun x : WeakSpace 𝕜 E ↦
       2 * RCLike.re (a u ((toWeakSpace 𝕜 E).symm x)) - RCLike.re (a u u) :=
     ((continuous_const.mul (RCLike.continuous_re.comp
-      (WeakBilin.eval_continuous (topDualPairing 𝕜 E).flip (a u)))).sub continuous_const)
+      (LinearMap.IsWeak.continuous_eval (WeakSpace.pairing 𝕜 E) (a u)))).sub continuous_const)
   have hw : y < 2 * RCLike.re (a u ((toWeakSpace 𝕜 E).symm w)) - RCLike.re (a u u) := by
     simp only [u] at hy ⊢
     linarith

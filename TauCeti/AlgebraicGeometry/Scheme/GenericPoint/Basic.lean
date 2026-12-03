@@ -263,7 +263,8 @@ theorem isFractionRing_app_fromSpecStalk_genericPoint {X : Scheme.{u}} [IsIntegr
   have key : f.app U = X.germToFunctionField U ≫ ι := Scheme.fromSpecStalk_app hη
   have := functionField_isFractionRing_of_isAffineOpen X U hU
   exact IsLocalization.isLocalization_of_algEquiv _ <|
-    AlgEquiv.ofBijective ⟨ι.hom, fun a ↦ (ConcreteCategory.congr_hom key a).symm⟩ hι
+    AlgEquiv.ofBijective
+      { toRingHom := ι.hom, commutes' := fun a ↦ (ConcreteCategory.congr_hom key a).symm } hι
 
 open CategoryTheory in
 /-- Let `L` be a field extension of the function field `k(X)` of an integral scheme `X`. Over a
@@ -302,10 +303,13 @@ noncomputable def algEquivAppPreimageSpecExtension {X : Scheme.{u}} [IsIntegral 
       Scheme.Hom.naturality, reassoc_of% hnat]
     -- The two restriction maps are along the same inclusion of opens of `Spec L`.
     rfl
-  .ofBijective ⟨ι.hom, fun a ↦ by
-    rw [IsScalarTower.algebraMap_apply Γ(X, U) X.functionField L, RingHom.algebraMap_toAlgebra,
-      key]
-    rfl⟩ (ConcreteCategory.bijective_of_isIso ι)
+  .ofBijective
+    { toRingHom := ι.hom
+      commutes' a := by
+        rw [IsScalarTower.algebraMap_apply Γ(X, U) X.functionField L]
+        change _ = (f.app U).hom a
+        rw [key]
+        rfl } (ConcreteCategory.bijective_of_isIso ι)
 
 open CategoryTheory in
 /-- The underlying ring homomorphism of `algEquivAppPreimageSpecExtension` identifies `L` with the
