@@ -23,9 +23,10 @@ the characteristic of `K` and the generic characteristics of `X` can differ.
 A morphism `(j, f)` is a *modification* when `j` is an isomorphism and `f` is proper; `f` need not
 be surjective. A pointed scheme is *tight* when its point is scheme-theoretically dominant. The
 modifications of a fixed pointed scheme form a cofiltered category, and every modification is
-dominated by a tight one, its *tight hull*: the scheme-theoretic image of the point. Morphisms out
-of a tight modification are unique, because a proper morphism is separated. These are the index
-categories of the Riemann–Zariski space of a pointed scheme, the limit of all its modifications.
+dominated by a tight one, its *tight hull*: the scheme-theoretic image of the point. There is at
+most one morphism from a tight modification of `E` to any other modification of `E`. These are the
+index categories of the Riemann–Zariski space of a pointed scheme, the limit of all its
+modifications.
 
 We encode fields as the full subcategory of `CommRingCat` on rings satisfying `IsField`, so a
 pointed scheme is an object of the comma category of the spectrum functor on fields and the identity
@@ -150,25 +151,27 @@ instance isSchemeTheoreticallyDominant_tightHull_hom :
 
 /-- The inclusion of the tight hull of `E` into `E`: the identity of the field and the closed
 immersion of the scheme-theoretic image of the point. -/
-@[expose] def tightHullι : E.tightHull ⟶ E where
+def tightHullι : E.tightHull ⟶ E where
   left := 𝟙 _
   right := E.hom.imageι
   w := by simp
 
 @[simp]
 theorem tightHullι_left : E.tightHullι.left = 𝟙 E.left :=
-  rfl
+  (rfl)
 
 @[simp]
 theorem tightHullι_right : E.tightHullι.right = E.hom.imageι :=
-  rfl
+  (rfl)
 
 /-- A pointed scheme is tight, that is its point is scheme-theoretically dominant, exactly when
 the inclusion of its tight hull is an isomorphism. -/
 theorem isIso_tightHullι_iff : IsIso E.tightHullι ↔ IsSchemeTheoreticallyDominant E.hom := by
   constructor
   · intro _
-    have : IsIso E.hom.imageι := inferInstanceAs (IsIso E.tightHullι.right)
+    have : IsIso E.hom.imageι := by
+      have := (inferInstance : IsIso E.tightHullι.right)
+      rwa [tightHullι_right] at this
     rw [← E.hom.toImage_imageι]
     infer_instance
   · intro _
@@ -176,7 +179,9 @@ theorem isIso_tightHullι_iff : IsIso E.tightHullι ↔ IsSchemeTheoreticallyDom
     have : IsIso (X := E.tightHull.right) (Y := E.right) E.hom.imageι :=
       IsSchemeTheoreticallyDominant.isIso_imageι E.hom
     have h : (Comma.isoMk (X := E.tightHull) (Y := E) (Iso.refl E.left)
-        (asIso E.hom.imageι) E.tightHullι.w).hom = E.tightHullι := rfl
+        (asIso E.hom.imageι) E.tightHullι.w).hom = E.tightHullι :=
+      Comma.hom_ext _ _ ((Comma.isoMk_hom_left _ _ E.tightHullι.w).trans (tightHullι_left E).symm)
+        ((Comma.isoMk_hom_right _ _ E.tightHullι.w).trans (tightHullι_right E).symm)
     exact h ▸ inferInstance
 
 /-- The inclusion of the tight hull is a modification. -/
@@ -197,20 +202,29 @@ instance isIso_hom_left (M : Modification E) : IsIso M.hom.left :=
 instance isProper_hom_right (M : Modification E) : IsProper M.hom.right :=
   M.prop.2
 
-/-- A morphism of modifications of `E` has an invertible field component: both field components
-over `E` are invertible. -/
+/-- The field component of a morphism of modifications of `E` commutes with the field components
+of the structure morphisms. -/
+@[reassoc (attr := simp)]
+theorem left_left_comp_hom_left {M N : Modification E} (a : M ⟶ N) :
+    a.left.left ≫ N.hom.left = M.hom.left :=
+  congrArg CommaMorphism.left (MorphismProperty.Over.w a)
+
+/-- The scheme component of a morphism of modifications of `E` commutes with the scheme components
+of the structure morphisms. -/
+@[reassoc (attr := simp)]
+theorem left_right_comp_hom_right {M N : Modification E} (a : M ⟶ N) :
+    a.left.right ≫ N.hom.right = M.hom.right :=
+  congrArg CommaMorphism.right (MorphismProperty.Over.w a)
+
+/-- A morphism of modifications of `E` has an invertible field component. -/
 instance isIso_left_left {M N : Modification E} (a : M ⟶ N) : IsIso a.left.left := by
-  have h : a.left.left ≫ N.hom.left = M.hom.left := by
-    rw [← Comma.comp_left, MorphismProperty.Over.w]
-  have : IsIso (a.left.left ≫ N.hom.left) := h ▸ inferInstance
+  have : IsIso (a.left.left ≫ N.hom.left) := (left_left_comp_hom_left a).symm ▸ inferInstance
   exact IsIso.of_isIso_comp_right a.left.left N.hom.left
 
-/-- A morphism of modifications of `E` has a proper scheme component: its composite with the
-proper, hence separated, structure morphism of the target is proper. -/
+/-- A morphism of modifications of `E` has a proper scheme component. -/
 instance isProper_left_right {M N : Modification E} (a : M ⟶ N) : IsProper a.left.right := by
-  have h : a.left.right ≫ N.hom.right = M.hom.right := by
-    rw [← Comma.comp_right, MorphismProperty.Over.w]
-  have : IsProper (a.left.right ≫ N.hom.right) := h ▸ inferInstance
+  have : IsProper (a.left.right ≫ N.hom.right) :=
+    (left_right_comp_hom_right a).symm ▸ inferInstance
   exact IsProper.of_comp a.left.right N.hom.right
 
 /-- Every morphism of modifications of `E` is itself a modification. -/
@@ -218,18 +232,15 @@ theorem modification_left {M N : Modification E} (a : M ⟶ N) : modification a.
   ⟨inferInstance, inferInstance⟩
 
 /-- There is at most one morphism from a *tight* modification `M` of `E`, one whose point is
-scheme-theoretically dominant, to any modification `N` of `E`. Two such morphisms have the same
-field component because the field component of `N ⟶ E` is invertible, and the same scheme
-component because they agree on the dominant point and `N ⟶ E` is proper, hence separated. -/
+scheme-theoretically dominant, to any modification `N` of `E`. -/
 instance subsingleton_hom (M N : Modification E) [IsSchemeTheoreticallyDominant M.left.hom] :
     Subsingleton (M ⟶ N) := by
   refine ⟨fun a b ↦ MorphismProperty.Over.Hom.ext ?_⟩
   have hl : a.left.left = b.left.left := by
-    rw [← cancel_mono N.hom.left, ← Comma.comp_left, ← Comma.comp_left,
-      MorphismProperty.Over.w, MorphismProperty.Over.w]
+    rw [← cancel_mono N.hom.left, left_left_comp_hom_left, left_left_comp_hom_left]
   refine Comma.hom_ext _ _ hl ?_
   refine TauCeti.ext_of_isSchemeTheoreticallyDominant M.left.hom N.hom.right ?_ ?_
-  · rw [← Comma.comp_right, ← Comma.comp_right, MorphismProperty.Over.w, MorphismProperty.Over.w]
+  · rw [left_right_comp_hom_right, left_right_comp_hom_right]
   · have ha := a.left.w
     have hb := b.left.w
     simp only [Functor.id_map] at ha hb
@@ -255,12 +266,12 @@ instance isSchemeTheoreticallyDominant_tightHull_left_hom (M : Modification E) :
   inferInstanceAs (IsSchemeTheoreticallyDominant M.left.tightHull.hom)
 
 /-- Every modification is dominated by a tight one: the inclusion of its tight hull. -/
-@[expose] def tightHullι (M : Modification E) : M.tightHull ⟶ M :=
+def tightHullι (M : Modification E) : M.tightHull ⟶ M :=
   MorphismProperty.Over.homMk M.left.tightHullι
 
 @[simp]
 theorem tightHullι_left (M : Modification E) : M.tightHullι.left = M.left.tightHullι :=
-  rfl
+  (rfl)
 
 /-- The identity modification of `E`. -/
 abbrev self (E : PointedScheme.{u}) : Modification E :=
@@ -280,8 +291,7 @@ of `M₂` precomposed with the identification of the field of `M₁` with that o
 private def fiberProductPoint :
     fieldSpec.obj M₁.left.left ⟶ pullback M₁.hom.right M₂.hom.right :=
   pullback.lift M₁.left.hom (fieldSpec.map (M₁.hom.left ≫ inv M₂.hom.left) ≫ M₂.left.hom) (by
-    rw [← w, Category.assoc, ← w, ← Functor.map_comp_assoc, Category.assoc, IsIso.inv_hom_id,
-      Category.comp_id])
+    simp [← w])
 
 /-- The fibre product of two modifications of `E` as a pointed scheme, pointed by the pair of their
 points. -/
@@ -327,10 +337,10 @@ end FiberProduct
 
 end Modification
 
-/-- The modifications of a pointed scheme form a cofiltered category: the identity is a
-modification, two modifications are dominated by their fibre product, and two parallel morphisms
-of modifications are equalized on the tight hull of their source. -/
+/-- The modifications of a pointed scheme form a cofiltered category. -/
 instance isCofiltered_modification (E : PointedScheme.{u}) : IsCofiltered (Modification E) where
+  -- The identity is a modification, two modifications are dominated by their fibre product, and
+  -- two parallel morphisms of modifications are equalized on the tight hull of their source.
   nonempty := ⟨Modification.self E⟩
   cone_objs M₁ M₂ :=
     ⟨Modification.fiberProduct M₁ M₂, Modification.fiberProductFst M₁ M₂,
