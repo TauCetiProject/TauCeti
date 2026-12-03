@@ -6,15 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.Wave.HalfWave
-import TauCeti.MeasureTheory.Function.Lp.Norm
 
 /-!
 # Fourier profiles for the wave equation
 
-For Schwartz displacement and velocity, `waveProfilePlus` and `waveProfileMinus` are the
-two Fourier-space profiles obtained by applying opposite half-wave phases, with
-`sqrtNegLaplacianSymbol ξ = 2π ‖ξ‖`. The identity `waveProfile_norm_sq_add` expresses their
-combined squared `L²` norm in terms of the gradient and velocity energies.
+The sign-parameterized `waveProfile` takes the `L²` Fourier data `D f̂` and `ĝ`, where
+`sqrtNegLaplacianSymbol ξ = 2π ‖ξ‖` is the symbol of `D`. The identity
+`norm_waveProfile_one_sq_add_norm_waveProfile_neg_one_sq` gives the combined squared norm of the
+two profiles. Its Schwartz specialization identifies the displacement term with gradient energy.
 
 ## References
 
@@ -26,7 +25,7 @@ public section
 
 noncomputable section
 
-open scoped FourierTransform SchwartzMap
+open scoped FourierTransform SchwartzMap LineDeriv
 open MeasureTheory FourierTransform
 
 namespace TauCeti
@@ -34,82 +33,63 @@ namespace TauCeti
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E]
 
-/-- The positive Fourier profile `e^(itD) (D f̂ + i ĝ)` for Schwartz data, where
-`D = sqrtNegLaplacianSymbol`. -/
-def waveProfilePlus (f g : 𝓢(E, ℂ)) (t : ℝ) : Lp ℂ 2 (volume : Measure E) :=
-  𝓕 (halfWavePropagator ℂ t (𝓕⁻ (((𝓕 f).memLp_sqrtNegLaplacianSymbol_smul volume).toLp _ +
-    Complex.I • (𝓕 g).toLp 2 volume)))
+/-- The Fourier profile with phase parameter `s` for weighted displacement `a = D f̂` and
+Fourier-transformed velocity `b = ĝ` in `L²`. The two wave profiles use `s = 1` and `s = -1`. -/
+def waveProfile (s t : ℝ) (a b : Lp ℂ 2 (volume : Measure E)) : Lp ℂ 2 (volume : Measure E) :=
+  𝓕 (halfWavePropagator ℂ (s * t) (𝓕⁻ (a + ((s : ℂ) * Complex.I) • b)))
 
-/-- The negative Fourier profile `e^(-itD) (D f̂ - i ĝ)` for Schwartz data, where
-`D = sqrtNegLaplacianSymbol`. -/
-def waveProfileMinus (f g : 𝓢(E, ℂ)) (t : ℝ) : Lp ℂ 2 (volume : Measure E) :=
-  𝓕 (halfWavePropagator ℂ (-t) (𝓕⁻ (((𝓕 f).memLp_sqrtNegLaplacianSymbol_smul volume).toLp _ -
-    Complex.I • (𝓕 g).toLp 2 volume)))
-
-/-- The positive profile is represented by its pointwise Fourier formula almost everywhere. -/
+/-- At time zero, the profile is the signed combination of the Fourier data. -/
 @[simp]
-theorem waveProfilePlus_ae_eq (f g : 𝓢(E, ℂ)) (t : ℝ) :
-    waveProfilePlus f g t =ᵐ[volume] fun ξ ↦ phaseSymbol sqrtNegLaplacianSymbol t ξ *
-      (2 * (Real.pi : ℂ) * (‖ξ‖ : ℂ) * 𝓕 f ξ + Complex.I * 𝓕 g ξ) := by
-  rw [waveProfilePlus]
-  set a := ((𝓕 f).memLp_sqrtNegLaplacianSymbol_smul volume).toLp _
-  set b := Complex.I • (𝓕 g).toLp 2
-  have hphase := coeFn_fourier_phasePropagator sqrtNegLaplacianSymbol t (𝓕⁻ (a + b))
-  rw [fourier_fourierInv_eq] at hphase
-  filter_upwards [hphase, Lp.coeFn_add a b, Lp.coeFn_smul Complex.I ((𝓕 g).toLp 2),
-    ((𝓕 f).memLp_sqrtNegLaplacianSymbol_smul volume).coeFn_toLp, (𝓕 g).coeFn_toLp 2]
-    with ξ hp hadd hb ha hg
-  have ha' : a ξ = (sqrtNegLaplacianSymbol ξ : ℂ) * 𝓕 f ξ := by
-    rw [← Complex.real_smul]
-    exact ha
-  have hb' : b ξ = Complex.I * 𝓕 g ξ := by
-    simpa only [Pi.smul_apply, hg, smul_eq_mul] using hb
-  simp only [hp, hadd, Pi.add_apply, ha', hb', smul_eq_mul, sqrtNegLaplacianSymbol_apply,
-    Complex.ofReal_mul, Complex.ofReal_ofNat]
+theorem waveProfile_time_zero (s : ℝ) (a b : Lp ℂ 2 (volume : Measure E)) :
+    waveProfile s 0 a b = a + ((s : ℂ) * Complex.I) • b := by
+  -- The phase is the identity at time zero, leaving only Fourier inversion.
+  rw [waveProfile, mul_zero, halfWavePropagator_def, phasePropagator_zero,
+    ContinuousLinearMap.id_apply, fourier_fourierInv_eq]
 
-/-- The negative profile is represented by its pointwise Fourier formula almost everywhere. -/
+/-- The profile is represented by its pointwise Fourier formula almost everywhere. -/
+theorem coeFn_waveProfile (s t : ℝ) (a b : Lp ℂ 2 (volume : Measure E)) :
+    waveProfile s t a b =ᵐ[volume] fun ξ ↦
+      phaseSymbol sqrtNegLaplacianSymbol (s * t) ξ * (a ξ + (s : ℂ) * Complex.I * b ξ) := by
+  rw [waveProfile]
+  set c := (s : ℂ) * Complex.I
+  have hp := coeFn_fourier_phasePropagator sqrtNegLaplacianSymbol (s * t) (𝓕⁻ (a + c • b))
+  rw [fourier_fourierInv_eq] at hp
+  filter_upwards [hp, Lp.coeFn_add a (c • b), Lp.coeFn_smul c b] with ξ hphase hadd hsmul
+  simp only [hphase, hadd, Pi.add_apply, hsmul, Pi.smul_apply, smul_eq_mul]
+
+/-- For Schwartz data, the profile weights the displacement Fourier transform by
+`sqrtNegLaplacianSymbol` and combines it with the velocity Fourier transform. -/
+theorem coeFn_waveProfile_schwartz (s t : ℝ) (f g : 𝓢(E, ℂ)) :
+    waveProfile s t f.sqrtNegLaplacianFourierToLp ((𝓕 g).toLp 2) =ᵐ[volume] fun ξ ↦
+      phaseSymbol sqrtNegLaplacianSymbol (s * t) ξ *
+        ((sqrtNegLaplacianSymbol ξ : ℂ) * 𝓕 f ξ + (s : ℂ) * Complex.I * 𝓕 g ξ) := by
+  filter_upwards [coeFn_waveProfile s t f.sqrtNegLaplacianFourierToLp ((𝓕 g).toLp 2),
+    f.coeFn_sqrtNegLaplacianFourierToLp, (𝓕 g).coeFn_toLp 2] with ξ hp hf hg
+  rw [hp, hf, hg, Complex.real_smul]
+
+/-- The half-wave phase preserves the norm of the signed combination of the Fourier data. -/
 @[simp]
-theorem waveProfileMinus_ae_eq (f g : 𝓢(E, ℂ)) (t : ℝ) :
-    waveProfileMinus f g t =ᵐ[volume] fun ξ ↦ phaseSymbol sqrtNegLaplacianSymbol (-t) ξ *
-      (2 * (Real.pi : ℂ) * (‖ξ‖ : ℂ) * 𝓕 f ξ - Complex.I * 𝓕 g ξ) := by
-  rw [waveProfileMinus]
-  set a := ((𝓕 f).memLp_sqrtNegLaplacianSymbol_smul volume).toLp _
-  set b := Complex.I • (𝓕 g).toLp 2
-  have hphase := coeFn_fourier_phasePropagator sqrtNegLaplacianSymbol (-t) (𝓕⁻ (a - b))
-  rw [fourier_fourierInv_eq] at hphase
-  filter_upwards [hphase, Lp.coeFn_sub a b, Lp.coeFn_smul Complex.I ((𝓕 g).toLp 2),
-    ((𝓕 f).memLp_sqrtNegLaplacianSymbol_smul volume).coeFn_toLp, (𝓕 g).coeFn_toLp 2]
-    with ξ hp hsub hb ha hg
-  have ha' : a ξ = (sqrtNegLaplacianSymbol ξ : ℂ) * 𝓕 f ξ := by
-    rw [← Complex.real_smul]
-    exact ha
-  have hb' : b ξ = Complex.I * 𝓕 g ξ := by
-    simpa only [Pi.smul_apply, hg, smul_eq_mul] using hb
-  simp only [hp, hsub, Pi.sub_apply, ha', hb', smul_eq_mul, sqrtNegLaplacianSymbol_apply,
-    Complex.ofReal_mul, Complex.ofReal_ofNat]
+theorem norm_waveProfile (s t : ℝ) (a b : Lp ℂ 2 (volume : Measure E)) :
+    ‖waveProfile s t a b‖ = ‖a + ((s : ℂ) * Complex.I) • b‖ := by
+  rw [waveProfile, Lp.norm_fourier_eq (E := E), norm_phasePropagator_apply,
+    ← Lp.norm_fourier_eq (𝓕⁻ (a + ((s : ℂ) * Complex.I) • b)), fourier_fourierInv_eq]
 
-/-- The sum of the squared profile norms is twice the sum of the gradient energy (written in
-Fourier variables) and the squared `L²` velocity norm. -/
-theorem waveProfile_norm_sq_add (f g : 𝓢(E, ℂ)) (t : ℝ) :
-    ‖waveProfilePlus f g t‖ ^ 2 + ‖waveProfileMinus f g t‖ ^ 2 =
-      2 * ((∫ ξ, sqrtNegLaplacianSymbol ξ ^ 2 * ‖𝓕 f ξ‖ ^ 2) + ‖g.toLp 2‖ ^ 2) := by
-  set a := ((𝓕 f).memLp_sqrtNegLaplacianSymbol_smul volume).toLp _ with hA
-  set b := Complex.I • (𝓕 g).toLp 2 with hB
-  have ha : ‖a‖ ^ 2 = ∫ ξ, sqrtNegLaplacianSymbol ξ ^ 2 * ‖𝓕 f ξ‖ ^ 2 := by
-    rw [← Lp.integral_norm_sq_eq_norm_sq, hA]
-    refine integral_congr_ae (((𝓕 f).memLp_sqrtNegLaplacianSymbol_smul volume).coeFn_toLp.mono ?_)
-    intro ξ hξ
-    simp only [hξ, norm_smul, Real.norm_eq_abs, sq_abs, mul_pow]
-  have hg : ‖(𝓕 g).toLp 2‖ = ‖g.toLp 2‖ := by
-    rw [← SchwartzMap.toLp_fourier_eq, Lp.norm_fourier_eq]
-  have hb : ‖b‖ = ‖g.toLp 2‖ := by
-    rw [hB, norm_smul, Complex.norm_I, one_mul, hg]
-  have hplus : ‖waveProfilePlus f g t‖ = ‖a + b‖ := by
-    rw [waveProfilePlus, Lp.norm_fourier_eq (E := E), norm_phasePropagator_apply]
-    rw [← Lp.norm_fourier_eq (𝓕⁻ (a + b)), fourier_fourierInv_eq]
-  have hminus : ‖waveProfileMinus f g t‖ = ‖a - b‖ := by
-    rw [waveProfileMinus, Lp.norm_fourier_eq (E := E), norm_phasePropagator_apply]
-    rw [← Lp.norm_fourier_eq (𝓕⁻ (a - b)), fourier_fourierInv_eq]
-  rw [hplus, hminus, parallelogram_law_with_norm ℂ, ha, hb]
+/-- The two wave profiles have combined squared norm twice the squared energy-data norm. -/
+theorem norm_waveProfile_one_sq_add_norm_waveProfile_neg_one_sq
+    (t : ℝ) (a b : Lp ℂ 2 (volume : Measure E)) :
+    ‖waveProfile 1 t a b‖ ^ 2 + ‖waveProfile (-1) t a b‖ ^ 2 = 2 * (‖a‖ ^ 2 + ‖b‖ ^ 2) := by
+  have hI : ‖Complex.I • b‖ = ‖b‖ := by rw [norm_smul, Complex.norm_I, one_mul]
+  simp only [norm_waveProfile, Complex.ofReal_one, Complex.ofReal_neg, one_mul, neg_mul,
+    neg_smul, ← sub_eq_add_neg, parallelogram_law_with_norm ℂ, hI]
+
+/-- For Schwartz displacement and velocity, the combined squared profile norm is twice the sum
+of the squared gradient norm (summed over an orthonormal basis) and squared velocity norm. -/
+theorem norm_waveProfile_one_sq_add_norm_waveProfile_neg_one_sq_schwartz
+    {ι : Type*} [Fintype ι] (f g : 𝓢(E, ℂ)) (e : OrthonormalBasis ι ℝ E) (t : ℝ) :
+    ‖waveProfile 1 t f.sqrtNegLaplacianFourierToLp ((𝓕 g).toLp 2)‖ ^ 2 +
+    ‖waveProfile (-1) t f.sqrtNegLaplacianFourierToLp ((𝓕 g).toLp 2)‖ ^ 2 =
+      2 * ((∑ i, ‖(∂_{e i} f).toLp 2‖ ^ 2) + ‖g.toLp 2‖ ^ 2) := by
+  rw [norm_waveProfile_one_sq_add_norm_waveProfile_neg_one_sq, SchwartzMap.norm_fourier_toL2_eq,
+    f.norm_sqrtNegLaplacianFourierToLp_sq e]
 
 end TauCeti

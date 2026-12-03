@@ -9,8 +9,10 @@ public import Mathlib.Analysis.Distribution.FourierMultiplier
 public import Mathlib.Analysis.Fourier.FourierTransformDeriv
 public import Mathlib.Analysis.Fourier.LpSpace
 public import TauCeti.Analysis.Fourier.L2Multiplier
+import TauCeti.Analysis.Distribution.SchwartzSpace.Basic
 import TauCeti.Analysis.Distribution.SchwartzSpace.Fourier
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
+import TauCeti.MeasureTheory.Function.Lp.Norm
 
 /-!
 # The Fourier symbols of the Laplacian and of its square root
@@ -39,6 +41,12 @@ symbol identity `(2π ‖ξ‖)² = -(-4π² ‖ξ‖²)` (`TauCeti.sq_sqrtNegLa
 * `TauCeti.hasTemperateGrowth_laplacianSymbol`: it has temperate growth.
 * `TauCeti.sqrtNegLaplacianSymbol`: the symbol `2π ‖ξ‖` of `√(-Δ)`.
 * `TauCeti.sq_sqrtNegLaplacianSymbol`: its square is the symbol of `-Δ`.
+* `SchwartzMap.memLp_sqrtNegLaplacianSymbol_smul`: multiplying a Schwartz map by the symbol of
+  `D` yields an `L²` function.
+* `SchwartzMap.sqrtNegLaplacianFourierToLp` and `SchwartzMap.coeFn_sqrtNegLaplacianFourierToLp`:
+  the `L²` element represented by `D f̂` and its almost-everywhere formula.
+* `SchwartzMap.norm_sqrtNegLaplacianFourierToLp_sq`: by Plancherel, the squared
+  norm of `D f̂` is the sum of the squared norms of the orthonormal directional derivatives.
 * `TauCeti.laplacian_fourier` and `TauCeti.laplacian_fourierInv`: the Laplacian of the Fourier
   integral `𝓕 h`, or `𝓕⁻ h`, of a function `h` with integrable moments of order at most two is the
   Fourier integral of `-4π² ‖ξ‖² h`. No smoothness of `h` is needed.
@@ -55,7 +63,7 @@ public section
 
 noncomputable section
 
-open scoped Laplacian SchwartzMap FourierTransform ComplexInnerProductSpace ENNReal
+open scoped Laplacian SchwartzMap FourierTransform ComplexInnerProductSpace ENNReal LineDeriv
 open Real MeasureTheory
 
 namespace TauCeti
@@ -117,27 +125,58 @@ end Homogeneity
 of temperate growth, even though the symbol need not be smooth at the origin. -/
 theorem _root_.SchwartzMap.memLp_sqrtNegLaplacianSymbol_smul
     {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
-    [NormedSpace ℝ E] [MeasurableSpace E] [BorelSpace E] [SecondCountableTopology E]
+    [NormedSpace ℝ E] [MeasurableSpace E] [BorelSpace E] [SecondCountableTopologyEither E F]
     (h : 𝓢(E, F)) (μ : Measure E) [μ.HasTemperateGrowth] :
     MemLp (fun ξ ↦ sqrtNegLaplacianSymbol ξ • h ξ) 2 μ := by
   have hc : Continuous (fun ξ ↦ sqrtNegLaplacianSymbol ξ • h ξ) :=
     sqrtNegLaplacianSymbol.continuous.smul h.continuous
   refine (memLp_two_iff_integrable_sq_norm hc.aestronglyMeasurable).2 ?_
-  have hi := (h.integrable_pow_mul μ 2).const_mul ((2 * π) ^ 2 * SchwartzMap.seminorm ℝ 0 0 h)
-  refine hi.mono' (hc.norm.pow 2).aestronglyMeasurable (.of_forall fun ξ ↦ ?_)
-  have hbound : (2 * π * ‖ξ‖ * ‖h ξ‖) ^ 2 ≤
-      (2 * π) ^ 2 * SchwartzMap.seminorm ℝ 0 0 h * (‖ξ‖ ^ 2 * ‖h ξ‖) := by
-    calc
-      (2 * π * ‖ξ‖ * ‖h ξ‖) ^ 2 = ((2 * π) ^ 2 * (‖ξ‖ ^ 2 * ‖h ξ‖)) * ‖h ξ‖ := by ring
-      _ ≤ ((2 * π) ^ 2 * (‖ξ‖ ^ 2 * ‖h ξ‖)) * SchwartzMap.seminorm ℝ 0 0 h :=
-        mul_le_mul_of_nonneg_left (h.norm_le_seminorm ℝ ξ) (by positivity)
-      _ = _ := by ring
-  have hnonneg : 0 ≤ 2 * π * ‖ξ‖ := by positivity
-  simpa only [Real.norm_of_nonneg (sq_nonneg _), norm_smul,
-    sqrtNegLaplacianSymbol_apply, Real.norm_of_nonneg hnonneg] using hbound
+  have hw : Integrable (fun ξ ↦ (2 * π) ^ 2 * (‖ξ‖ ^ 2 * ‖h ξ‖ ^ 2)) μ :=
+    (h.integrable_norm_pow_mul_norm_sq (μ := μ) 2).const_mul ((2 * π) ^ 2)
+  simpa only [norm_smul, Real.norm_eq_abs, sq_abs, mul_pow, sqrtNegLaplacianSymbol_apply,
+    mul_assoc] using hw
 
 variable [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
-  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F] [CompleteSpace F]
+
+/-- The `L²` Fourier displacement coordinate `D f̂` of a Schwartz function. -/
+abbrev _root_.SchwartzMap.sqrtNegLaplacianFourierToLp
+    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F] (f : 𝓢(E, F)) :
+    Lp F 2 (volume : Measure E) :=
+  ((𝓕 f).memLp_sqrtNegLaplacianSymbol_smul volume).toLp _
+
+/-- The weighted Fourier displacement has representative `ξ ↦ D ξ • 𝓕 f ξ` almost everywhere,
+without exposing the `MemLp` witness used to construct `sqrtNegLaplacianFourierToLp`. -/
+theorem _root_.SchwartzMap.coeFn_sqrtNegLaplacianFourierToLp
+    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F] (f : 𝓢(E, F)) :
+    f.sqrtNegLaplacianFourierToLp =ᵐ[volume] fun ξ ↦ sqrtNegLaplacianSymbol ξ • 𝓕 f ξ :=
+  ((𝓕 f).memLp_sqrtNegLaplacianSymbol_smul volume).coeFn_toLp
+
+/-- For Schwartz displacement, the squared `L²` norm of `D f̂` is the sum of the squared
+`L²` norms of the directional derivatives along any orthonormal basis. -/
+theorem _root_.SchwartzMap.norm_sqrtNegLaplacianFourierToLp_sq
+    {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [CompleteSpace F]
+    {ι : Type*} [Fintype ι] (f : 𝓢(E, F))
+    (e : OrthonormalBasis ι ℝ E) :
+    ‖f.sqrtNegLaplacianFourierToLp‖ ^ 2 =
+      ∑ i, ‖(∂_{e i} f).toLp 2‖ ^ 2 := by
+  classical
+  have h (i : ι) (ξ : E) :
+      ‖𝓕 (∂_{e i} f) ξ‖ ^ 2 = (2 * π) ^ 2 * (inner ℝ ξ (e i) ^ 2 * ‖𝓕 f ξ‖ ^ 2) := by
+    simp only [SchwartzMap.fourier_lineDerivOp_apply, norm_smul, norm_mul, Complex.norm_ofNat,
+      Complex.norm_real, Real.norm_eq_abs, abs_pi, Complex.norm_I, one_mul, mul_pow,
+      sq_abs, mul_assoc]
+  have hnorm (i : ι) : ‖(∂_{e i} f).toLp 2‖ ^ 2 = ∫ ξ, ‖𝓕 (∂_{e i} f) ξ‖ ^ 2 := by
+    rw [← SchwartzMap.norm_fourier_toL2_eq (∂_{e i} f), SchwartzMap.norm_toLp_sq]
+  rw [MemLp.norm_toLp_sq]
+  simp_rw [hnorm]
+  rw [← integral_finsetSum Finset.univ
+    (fun i _ ↦ ((𝓕 (∂_{e i} f)).memLp 2).integrable_norm_pow two_ne_zero)]
+  refine integral_congr_ae (ae_of_all _ fun ξ ↦ ?_)
+  simp only [h, norm_smul, Real.norm_eq_abs, sq_abs, mul_pow, sqrtNegLaplacianSymbol_apply,
+    ← Finset.mul_sum, ← Finset.sum_mul, e.sum_sq_inner_left]
+  ring
+
+variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F] [CompleteSpace F]
 
 omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
 /-- The symbol of the Laplacian has temperate growth, so it is a Fourier multiplier on Schwartz
