@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.VectorBundle.SpinStructure.TwoForm
+import TauCeti.Analysis.InnerProductSpace.IsometricSMul
 
 /-!
 # The vector bundle of a `Spinᶜ` structure of rank four
@@ -125,20 +126,19 @@ theorem toVector_smul (g : SpinC) (v : VectorModel hQ b) :
 instance instSMulCommClass : SMulCommClass SpinC ℝ (VectorModel hQ b) where
   smul_comm g c v := toVector.injective (by simp only [toVector_smul, map_smul])
 
+instance instIsIsometricSMul : IsIsometricSMul SpinC (VectorModel hQ b) where
+  isometry_smul g := AddMonoidHomClass.isometry_of_norm (DistribSMul.toAddMonoidHom _ g)
+    fun v ↦ by
+      rw [DistribSMul.toAddMonoidHom_apply, ← toVector.norm_map, toVector_smul,
+        ← coe_vectorRepresentationIsometryEquiv, LinearIsometryEquiv.norm_map,
+        LinearIsometryEquiv.norm_map]
+
 omit [Fact (finrank ℝ V = 4)] in
 /-- `g ∈ Spinᶜ(4)` acts on the model vectors by the linear isometry `π(g)`, so the action preserves
 the inner product. -/
 theorem inner_smul_smul (g : SpinC) (v w : VectorModel hQ b) :
-    ⟪g • v, g • w⟫_ℝ = ⟪v, w⟫_ℝ := by
-  rw [← toVector.inner_map_map (g • v), ← toVector.inner_map_map v, toVector_smul,
-    toVector_smul, ← coe_vectorRepresentationIsometryEquiv,
-    LinearIsometryEquiv.inner_map_map]
-
-instance instIsIsometricSMul : IsIsometricSMul SpinC (VectorModel hQ b) where
-  isometry_smul g := AddMonoidHomClass.isometry_of_norm (DistribSMul.toAddMonoidHom _ g)
-    fun v ↦ by
-      rw [DistribSMul.toAddMonoidHom_apply, norm_eq_sqrt_real_inner, norm_eq_sqrt_real_inner,
-        inner_smul_smul]
+    ⟪g • v, g • w⟫_ℝ = ⟪v, w⟫_ℝ :=
+  inner_smul_smul_of_isIsometricSMul g v w
 
 instance instContinuousSMul : ContinuousSMul SpinC (VectorModel hQ b) := by
   -- The action is `(g, v) ↦ T g v` for the operators `T g = π(g)`, continuous in `g`.
@@ -147,8 +147,9 @@ instance instContinuousSMul : ContinuousSMul SpinC (VectorModel hQ b) := by
   have hT : Continuous T := by
     refine (continuous_clm_apply (𝕜 := ℝ)).mpr fun v ↦ ?_
     simp only [T, LinearMap.coe_toContinuousLinearMap', DistribSMul.toLinearMap_apply]
-    exact (toVector (hQ := hQ) (b := b)).symm.continuous.comp
-      (continuous_vectorRepresentation_apply hQ b (toVector v))
+    refine ((toVector (hQ := hQ) (b := b)).symm.continuous.comp
+      (continuous_vectorRepresentation_apply hQ b (toVector v))).congr fun g ↦ ?_
+    rw [Function.comp_apply, ← toVector_smul, LinearIsometryEquiv.symm_apply_apply]
   refine ⟨((hT.comp continuous_fst).clm_apply continuous_snd).congr fun _ ↦ ?_⟩
   simp only [T, Function.comp_apply, LinearMap.coe_toContinuousLinearMap',
     DistribSMul.toLinearMap_apply]
