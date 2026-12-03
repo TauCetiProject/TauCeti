@@ -147,7 +147,9 @@ private theorem finiteKer_le_ker (D : Derivation K A M) :
 
 /-- **The universal property of `Ω¹_{A/K}`.** Every derivation into a noetherian module, for
 instance a finite module over a noetherian ring, factors uniquely through `d`: derivations
-`A → M` correspond to linear maps `Ω¹_{A/K} → M`, with inverse `u ↦ u ∘ d`. -/
+`A → M` correspond to linear maps `Ω¹_{A/K} → M`, with inverse `u ↦ u ∘ d`. This is modelled on
+Mathlib's `KaehlerDifferential.linearMapEquivDerivation` for `Ω[A⁄K]`, whose inverse direction it
+takes as the forward map. -/
 noncomputable def lift : Derivation K A M ≃ₗ[A] (Omega K A →ₗ[A] M) :=
   LinearEquiv.symm
     { Derivation.llcomp.flip (d K A) with
