@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Complex.Basic
+public import Mathlib.LinearAlgebra.AffineSpace.AffineEquiv
 import Mathlib.Tactic.LinearCombination
 
 /-!
@@ -13,7 +14,8 @@ import Mathlib.Tactic.LinearCombination
 
 The variable change `quadraticReflectionVars` sends `(s, w)` to `(1 - s, s + w - 1 / 2)`.
 It is a continuous involution by `continuous_quadraticReflectionVars` and
-`quadraticReflectionVars_involutive`, packaged as `quadraticReflectionVarsEquiv`.
+`quadraticReflectionVars_involutive`, and `quadraticReflectionVarsEquiv` packages it
+as a complex affine equivalence.
 The theorem `quadraticReflectionVars_eq_self_iff` identifies its fixed locus as the line
 `s = 1 / 2`.
 
@@ -57,21 +59,34 @@ theorem quadraticReflectionVars_involutive : Function.Involutive quadraticReflec
 theorem quadraticReflectionVars_quadraticReflectionVars (z : ℂ × ℂ) :
     quadraticReflectionVars (quadraticReflectionVars z) = z := quadraticReflectionVars_involutive z
 
-/-- The equivalence induced by the involution `quadraticReflectionVars`. -/
-noncomputable def quadraticReflectionVarsEquiv : ℂ × ℂ ≃ ℂ × ℂ :=
-  quadraticReflectionVars_involutive.toPerm quadraticReflectionVars
+/-- The complex affine equivalence induced by the involution `quadraticReflectionVars`. -/
+noncomputable def quadraticReflectionVarsEquiv : ℂ × ℂ ≃ᵃ[ℂ] ℂ × ℂ :=
+  let reflection : ℂ × ℂ →ᵃ[ℂ] ℂ × ℂ :=
+    { toFun := quadraticReflectionVars
+      linear := (-LinearMap.fst ℂ ℂ ℂ).prod (LinearMap.fst ℂ ℂ ℂ + LinearMap.snd ℂ ℂ ℂ)
+      map_vadd' := by
+        intro p v
+        apply Prod.ext <;>
+          simp only [vadd_eq_add, quadraticReflectionVars_fst, quadraticReflectionVars_snd,
+            LinearMap.prod_apply, Function.prod_apply, LinearMap.neg_apply, LinearMap.add_apply,
+            LinearMap.fst_apply, LinearMap.snd_apply, Prod.fst_add, Prod.snd_add] <;> ring }
+  AffineEquiv.ofBijective (φ := reflection) quadraticReflectionVars_involutive.bijective
 
 /-- The reflection equivalence acts by the variable reflection. -/
 @[simp]
 theorem coe_quadraticReflectionVarsEquiv :
-    ⇑quadraticReflectionVarsEquiv = quadraticReflectionVars :=
-  quadraticReflectionVars_involutive.coe_toPerm
+    ⇑quadraticReflectionVarsEquiv = quadraticReflectionVars := by
+  funext z
+  rw [quadraticReflectionVarsEquiv, AffineEquiv.ofBijective_apply, AffineMap.coe_mk]
 
 /-- The reflection equivalence is its own inverse. -/
 @[simp]
 theorem quadraticReflectionVarsEquiv_symm :
-    quadraticReflectionVarsEquiv.symm = quadraticReflectionVarsEquiv :=
-  quadraticReflectionVars_involutive.toPerm_symm
+    quadraticReflectionVarsEquiv.symm = quadraticReflectionVarsEquiv := by
+  ext z : 1
+  apply quadraticReflectionVarsEquiv.injective
+  rw [AffineEquiv.apply_symm_apply]
+  simpa only [coe_quadraticReflectionVarsEquiv] using (quadraticReflectionVars_involutive z).symm
 
 /-- The reflection of variables is continuous. -/
 @[fun_prop]
