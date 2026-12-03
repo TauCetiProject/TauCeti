@@ -988,7 +988,7 @@ theorem filtration_eq_top {q : ℤ} (hq : ∀ C, v C ≤ a q) :
   have := B.isIso_chainComplexOnι_of_forall _
     (B.pushforward_comp_pushforward_eq_zero_of_ordConnected v hv (Iic (a q))) hboundary hpushforward
     fun C ↦ mem_Iic.2 (hq C)
-  exact Subobject.mk_eq_top_of_isIso
+  exact Subobject.mk_eq_top_of_isIso -- `filtrationι_def`: `filtrationι` is this image of the iso
     (f := (ComplexShape.embeddingUpIntDownInt.restrictionFunctor (ModuleCat R)).map _)
 
 /-- **Two stages with the same components agree.** If no critical component has value in
