@@ -282,6 +282,37 @@ instance projective_smul_top_fiberIdempotent {M : Type*} [AddCommMonoid M] [Modu
     Module.Projective R ↥(fiberIdempotent hf a • (⊤ : Submodule R M)) :=
   (isIdempotentElem_fiberIdempotent hf a).projective_smul_top
 
+/-- For a finite complete orthogonal family of idempotents `e : ι → R`, every prime ideal omits
+some `e i`. -/
+theorem exists_notMem_of_completeOrthogonalIdempotents {ι : Type*} [Fintype ι] {e : ι → R}
+    (he : CompleteOrthogonalIdempotents e) (p : PrimeSpectrum R) : ∃ i : ι, e i ∉ p.asIdeal := by
+  by_contra hall
+  push Not at hall
+  exact p.isPrime.one_notMem (he.complete ▸ p.asIdeal.sum_mem fun i _ ↦ hall i)
+
+/-- A finite complete orthogonal family of idempotents `e : ι → R` induces a locally constant
+function `PrimeSpectrum R → ι` sending `p` to the unique index `i` with `e i ∉ p.asIdeal`. -/
+noncomputable def ofCompleteOrthogonalIdempotents {ι : Type*} [Fintype ι] {e : ι → R}
+    (he : CompleteOrthogonalIdempotents e) : LocallyConstant (PrimeSpectrum R) ι where
+  toFun p := (exists_notMem_of_completeOrthogonalIdempotents he p).choose
+  isLocallyConstant := by
+    refine IsLocallyConstant.iff_isOpen_fiber.2 fun i ↦ ?_
+    convert (basicOpen (e i)).isOpen using 1
+    ext p
+    have hspec := (exists_notMem_of_completeOrthogonalIdempotents he p).choose_spec
+    exact ⟨fun h ↦ h ▸ hspec, fun hi ↦ by_contra fun hne ↦
+      (p.isPrime.mem_or_mem (he.ortho hne ▸ p.asIdeal.zero_mem)).elim hspec hi⟩
+
+/-- The locally constant function induced by a complete orthogonal family of idempotents `e` takes
+value `i` at `p` iff `p ∈ basicOpen (e i)` (equivalently `e i ∉ p.asIdeal`). -/
+@[simp]
+theorem ofCompleteOrthogonalIdempotents_apply_eq_iff {ι : Type*} [Fintype ι] {e : ι → R}
+    (he : CompleteOrthogonalIdempotents e) (p : PrimeSpectrum R) (i : ι) :
+    ofCompleteOrthogonalIdempotents he p = i ↔ p ∈ basicOpen (e i) := by
+  have hspec := (exists_notMem_of_completeOrthogonalIdempotents he p).choose_spec
+  exact ⟨fun h ↦ h ▸ hspec, fun hi ↦ by_contra fun hne ↦
+    (p.isPrime.mem_or_mem (he.ortho hne ▸ p.asIdeal.zero_mem)).elim hspec hi⟩
+
 end PrimeSpectrum
 
 namespace LocallyConstant
