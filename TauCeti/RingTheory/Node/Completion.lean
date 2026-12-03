@@ -20,9 +20,17 @@ Over a Noetherian ring, completing the polynomial node `xy = a` along its two co
 functions gives the quotient of the power series ring by the same equation. For the split
 node over a field, this also computes the completed local ring at the origin.
 
+## Main results
+
+* `adicCompletionJacobianIdealEquiv` identifies the completion along the coordinate ideal.
+* `completionAtOriginEquiv` identifies the completed local ring at the split origin.
+
 ## References
 
-* The Stacks Project, Lemma 23.8.2 (Tag 09Q0), for the completion of a localized quotient.
+* The Stacks Project, Lemma 10.97.1 (Tag 00MA), for exactness of Noetherian completion.
+  The proof of Lemma 23.8.2 (Tag 09Q0) applies it to a localized quotient.
+* The Stacks Project, Proposition 10.9.14 (Tag 00CT), for localization of the finite quotients.
+* The Stacks Project, Lemma 53.19.11 (Tag 0CBW), for the split-node completed local ring.
 -/
 
 public section
@@ -62,7 +70,8 @@ private abbrev PolynomialCompletion (R : Type*) [CommRing R] :=
 private def completedPolynomialQuotientEquiv :
     CompletedNodeAlgebra R a ≃ₐ[R]
       (PolynomialCompletion R ⧸
-        Ideal.span {algebraMap (MvPolynomial (Fin 2) R) (PolynomialCompletion R) (equation a)}) :=
+        (Ideal.span {equation a}).map (algebraMap (MvPolynomial (Fin 2) R)
+          (PolynomialCompletion R))) :=
   (Ideal.quotientEquivAlg _ _ (MvPowerSeries.toAdicCompletionAlgEquiv (Fin 2) R) (by
     simp only [Ideal.map_span, Set.image_singleton]
     congr 2
@@ -86,8 +95,9 @@ private theorem map_polynomialVariableIdeal_quotient :
 private def completedNodeToJacobianCompletion [IsNoetherianRing R] :
     CompletedNodeAlgebra R a ≃ₐ[R] AdicCompletion (jacobianIdeal a) (NodeAlgebra R a) :=
   (completedPolynomialQuotientEquiv a).trans
-    (((quotientSpanSingletonEquiv (MvPolynomial.idealOfVars (Fin 2) R) (equation a)).restrictScalars
-      R).trans (congrₐ (polynomialQuotientEquiv a) (map_polynomialVariableIdeal_quotient a)))
+    (((quotientEquiv (MvPolynomial.idealOfVars (Fin 2) R)
+      (Ideal.span {equation a})).restrictScalars R).trans
+      (congrₐ (polynomialQuotientEquiv a) (map_polynomialVariableIdeal_quotient a)))
 
 /-- Completing `R[x,y] / (xy-a)` at `(x,y)` gives `R⟦x,y⟧ / (xy-a)`. -/
 def adicCompletionJacobianIdealEquiv [IsNoetherianRing R] :
@@ -105,15 +115,17 @@ theorem adicCompletionJacobianIdealEquiv_of_coord [IsNoetherianRing R] (i : Fin 
   simp only [completedNodeToJacobianCompletion, AlgEquiv.trans_apply,
     completedPolynomialQuotientEquiv, AlgEquiv.restrictScalars_apply, Ideal.quotientEquivAlg_mk,
     ← MvPolynomial.coe_X, MvPowerSeries.toAdicCompletionAlgEquiv_apply,
-    MvPowerSeries.toAdicCompletion_coe, quotientSpanSingletonEquiv_mk_of, congrₐ_of,
+    MvPowerSeries.toAdicCompletion_coe, quotientEquiv_mk_of, congrₐ_of,
     polynomialQuotientEquiv_mk, mk_X]
 
-variable (k : Type*) [Field k]
+/-- The inverse comparison sends each power series coordinate to its completed image. -/
+@[simp]
+theorem adicCompletionJacobianIdealEquiv_symm_coord [IsNoetherianRing R] (i : Fin 2) :
+    (adicCompletionJacobianIdealEquiv a).symm (CompletedNodeAlgebra.coord a i) =
+      of _ _ (coord a i) := by
+  rw [AlgEquiv.symm_apply_eq, adicCompletionJacobianIdealEquiv_of_coord]
 
-/-- Over a field, the origin of the split node is a maximal ideal. -/
-instance : (RingHom.ker (origin k).toRingHom).IsMaximal :=
-  RingHom.ker_isMaximal_of_surjective (origin k).toRingHom fun b ↦
-    ⟨algebraMap k _ b, (origin k).commutes b⟩
+variable (k : Type*) [Field k]
 
 variable (A : Type*) [CommRing A] [IsLocalRing A]
   [Algebra (NodeAlgebra k 0) A] [IsLocalization.AtPrime A (RingHom.ker (origin k).toRingHom)]
@@ -145,6 +157,14 @@ theorem completionAtOriginEquiv_of_coord (i : Fin 2) :
   rw [← equivMaximalIdealOfAtPrime_of (RingHom.ker (origin k).toRingHom) A (coord (0 : k) i),
     AlgEquiv.symm_apply_apply, AlgEquiv.trans_apply, congrₐ_of]
   exact adicCompletionJacobianIdealEquiv_of_coord (0 : k) i
+
+/-- The inverse local completion comparison sends each power series coordinate to the
+completed image of its localization. -/
+@[simp↓]
+theorem completionAtOriginEquiv_symm_coord (i : Fin 2) :
+    (completionAtOriginEquiv k A).symm (CompletedNodeAlgebra.coord (0 : k) i) =
+      of _ _ (algebraMap (NodeAlgebra k 0) A (coord (0 : k) i)) := by
+  rw [AlgEquiv.symm_apply_eq, completionAtOriginEquiv_of_coord]
 
 end
 
