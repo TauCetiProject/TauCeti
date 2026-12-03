@@ -262,5 +262,4 @@ theorem _root_.ContDiffOn.mellinCutoffKernel_eq_mellinInv (hφ : ContDiffOn ℝ 
     measurableSet_Ioi).mellinConvergent_of_isCompact_tsupport_inter_Ioi hc σ
   exact hm.mellinCutoffKernel_eq_mellinInv (hφ.verticalIntegrable_mellin_div hc hσ.ne') hσ hx
 
-
 end TauCeti

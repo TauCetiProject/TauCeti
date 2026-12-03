@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Complex.VerticalStrip.Growth
 public import TauCeti.Analysis.SpecialFunctions.Gamma.Stirling.Archimedean
 public import TauCeti.NumberTheory.LFunctions.GammaFactor.Basic
 public import TauCeti.NumberTheory.LFunctions.Data.AnalyticConductor.Basic
@@ -68,8 +69,8 @@ half-plane margin `ε ≤ 1 - b + Re μ` and `ε ≤ 1 - b + Re ν` (`ε ≤ 1 +
   `isBigO_log_norm_dual_gammaFactor_div_vertical_sub`,
   `isBigO_log_norm_dual_gammaFactor_div_neg_line_sub`: exponential cancellation in
   `log ‖d.dual.gammaFactor (1 - s) / d.gammaFactor s‖`.
-* `exists_norm_dual_gammaFactor_div_le_one_add_pow`: polynomial growth of the dual gamma quotient
-  at all heights on closed strips of its half-plane of holomorphy.
+* `hasVerticalStripGrowth_dual_gammaFactor_div`: the dual gamma quotient has vertical-strip
+  growth.
 * `exists_norm_conductor_cpow_mul_dual_gammaFactor_div_le_analyticConductorAt_rpow`,
   `exists_norm_conductor_cpow_mul_dual_gammaFactor_div_strip_le_analyticConductorAt_rpow`,
   `exists_norm_conductor_cpow_mul_dual_gammaFactor_div_neg_line_le_analyticConductorAt_rpow`:
@@ -440,44 +441,26 @@ theorem exists_norm_dual_gammaFactor_div_bounds (d : AnalyticLFunctionData) (a b
     exists_norm_dual_gammaFactor_div_bounds_of_norm_le a b d.degree M
   exact ⟨C₁, hC₁, C₂, hC₂, T, hT, h d rfl hR hC⟩
 
-/-- **Polynomial growth of the dual gamma quotient at all heights.** If `κ ≤ 1 + Re μ` and
-`κ ≤ 1 + Re ν` for all shifts, then on every closed strip `a ≤ Re w ≤ b` with `b < κ`, inside the
-half-plane where `w ↦ γ^∨(1 - w) / γ(w)` is holomorphic, the quotient is bounded by
-`C (1 + |Im w|) ^ M` for some `C` and `M : ℕ`. -/
-theorem exists_norm_dual_gammaFactor_div_le_one_add_pow (d : AnalyticLFunctionData) {κ : ℝ}
-    (hR : ∀ μ ∈ d.gammaR, κ ≤ 1 + μ.re) (hC : ∀ ν ∈ d.gammaC, κ ≤ 1 + ν.re) {a b : ℝ}
-    (hb : b < κ) :
-    ∃ C, ∃ M : ℕ, ∀ w : ℂ, w.re ∈ Icc a b →
-      ‖d.dual.gammaFactor (1 - w) / d.gammaFactor w‖ ≤ C * (1 + |w.im|) ^ M := by
+/-- **Vertical-strip growth of the dual gamma quotient.** The quotient
+`w ↦ γ^∨(1 - w) / γ(w)` is bounded at large height on every closed vertical strip
+`a ≤ Re w ≤ b` by a constant multiple of `(1 + |Im w|) ^ A`, where `A = max 0 (n / 2 * (1 - 2 a))`
+and `n` is the degree. -/
+theorem hasVerticalStripGrowth_dual_gammaFactor_div (d : AnalyticLFunctionData) :
+    HasVerticalStripGrowth fun w ↦ d.dual.gammaFactor (1 - w) / d.gammaFactor w := by
+  refine hasVerticalStripGrowth_iff.2 fun a b _ ↦ ?_
   obtain ⟨C₁, -, C₂, hC₂, T, -, htail⟩ := d.exists_norm_dual_gammaFactor_div_bounds a b
-  set T' := max T 1
-  set M : ℕ := ⌈(d.degree : ℝ) / 2 * (1 - 2 * a)⌉₊
-  -- below height `T'` the quotient is continuous on a compact rectangle
-  obtain ⟨K, hK⟩ :=
-    (isCompact_Icc.reProdIm (isCompact_Icc (a := -T') (b := T'))).exists_bound_of_continuousOn
-      ((d.differentiableOn_dual_gammaFactor_one_sub_div hR hC).continuousOn.mono
-        fun w hw ↦ show w.re < κ from (mem_reProdIm.mp hw).1.2.trans_lt hb)
-  refine ⟨max K C₂, M, fun w hw ↦ ?_⟩
-  have h1 : 1 ≤ (1 + |w.im|) ^ M := one_le_pow₀ (by linarith [abs_nonneg w.im])
-  rcases le_or_gt |w.im| T' with ht | ht
-  · calc ‖d.dual.gammaFactor (1 - w) / d.gammaFactor w‖
-        ≤ K := hK w (mem_reProdIm.mpr ⟨hw, abs_le.mp ht⟩)
-      _ ≤ max K C₂ := le_max_left _ _
-      _ ≤ max K C₂ * (1 + |w.im|) ^ M :=
-        le_mul_of_one_le_right (hC₂.le.trans (le_max_right _ _)) h1
-  · have h1t : 1 ≤ |w.im| := (le_max_right T 1).trans ht.le
-    have hexp : (d.degree : ℝ) / 2 * (1 - 2 * w.re) ≤ M :=
-      (mul_le_mul_of_nonneg_left (by linarith [hw.1]) (by positivity)).trans (Nat.le_ceil _)
-    calc ‖d.dual.gammaFactor (1 - w) / d.gammaFactor w‖
-        ≤ C₂ * |w.im| ^ ((d.degree : ℝ) / 2 * (1 - 2 * w.re)) :=
-          (htail w hw ((le_max_left T 1).trans ht.le)).2
-      _ ≤ C₂ * (1 + |w.im|) ^ (M : ℝ) := by
-          gcongr
-          exact (Real.rpow_le_rpow_of_exponent_le h1t hexp).trans
-            (Real.rpow_le_rpow (by positivity) (by linarith) (Nat.cast_nonneg _))
-      _ ≤ max K C₂ * (1 + |w.im|) ^ M := by
-          rw [Real.rpow_natCast]
-          exact mul_le_mul_of_nonneg_right (le_max_right _ _) (by positivity)
+  refine ⟨C₂, hC₂, max 0 ((d.degree : ℝ) / 2 * (1 - 2 * a)), le_max_left _ _, max T 1,
+    zero_le_one.trans (le_max_right _ _), fun w hw ht ↦ ?_⟩
+  have h1t : 1 ≤ |w.im| := (le_max_right T 1).trans ht
+  have hexp : (d.degree : ℝ) / 2 * (1 - 2 * w.re) ≤ max 0 ((d.degree : ℝ) / 2 * (1 - 2 * a)) :=
+    (mul_le_mul_of_nonneg_left (by linarith [hw.1]) (by positivity)).trans (le_max_right _ _)
+  calc ‖d.dual.gammaFactor (1 - w) / d.gammaFactor w‖
+      ≤ C₂ * |w.im| ^ ((d.degree : ℝ) / 2 * (1 - 2 * w.re)) :=
+        (htail w hw ((le_max_left T 1).trans ht)).2
+    _ ≤ C₂ * (1 + |w.im|) ^ max 0 ((d.degree : ℝ) / 2 * (1 - 2 * a)) := by
+        gcongr
+        exact (Real.rpow_le_rpow_of_exponent_le h1t hexp).trans
+          (Real.rpow_le_rpow (by positivity) (by linarith) (le_max_left _ _))
 
 /-- Norm of `d.conductor ^ (1 / 2 - s)` as a real power of `d.conductor`. -/
 private theorem norm_conductor_cpow_half_sub (d : AnalyticLFunctionData) (s : ℂ) :

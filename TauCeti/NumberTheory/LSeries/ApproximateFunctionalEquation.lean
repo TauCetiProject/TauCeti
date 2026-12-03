@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Complex.VerticalStrip.Growth
 public import TauCeti.Analysis.MellinTransform.CutoffKernel
-public import TauCeti.NumberTheory.LFunctions.GammaFactor.Vertical
 import Mathlib.Analysis.SpecialFunctions.Complex.Analytic
 import TauCeti.Analysis.MellinInversion
 import TauCeti.Analysis.MellinTransform.Basic
@@ -25,13 +25,12 @@ the dual kernel is the cutoff kernel of the reflected cutoff `y ↦ φ (1 / y)`,
 `mellin_comp_inv`.
 
 When `φ` is smooth on `(0, ∞)` with compact positive closed support and `G` is holomorphic on a
-half-plane `Re w < κ` with polynomial growth on its closed vertical strips, the integrand is
-holomorphic on `Re s > Re β - κ` except for a simple pole at `s = 0` with residue
+half-plane `Re w < κ` with vertical-strip growth (`TauCeti.HasVerticalStripGrowth`), the integrand
+is holomorphic on `Re s > Re β - κ` except for a simple pole at `s = 0` with residue
 `mellin φ 0 * G β`, and it decays like `|Im s|⁻²` on vertical strips there. Moving the line of
 integration to `Re s = c` then bounds the kernel: to the right of `0` by `C x^{-c}`, which gives
 decay of every order as `x → ∞`, and to the left of `0` by `C (1 + x^{-c})`, which controls the
-kernel as `x → 0`. The dual gamma quotient `γ^∨(1 - w) / γ(w)` of an analytic L-function record
-satisfies these hypotheses on the half-plane free of its reflected poles.
+kernel as `x → 0`.
 
 ## Main definitions
 
@@ -49,9 +48,6 @@ satisfies these hypotheses on the half-plane free of its reflected poles.
 * `TauCeti.exists_norm_dualMellinCutoffKernel_le_rpow`,
   `TauCeti.exists_norm_dualMellinCutoffKernel_le_one_add_rpow`: the bounds `C x^{-c}` for every
   admissible `c ≥ 0` and `C (1 + x^{-c})` for every admissible `c`.
-* `TauCeti.LFunctions.AnalyticLFunctionData.exists_norm_dualMellinCutoffKernel_le_rpow`,
-  `TauCeti.LFunctions.AnalyticLFunctionData.exists_norm_dualMellinCutoffKernel_le_one_add_rpow`:
-  the same bounds for the dual gamma quotient of an analytic L-function record.
 
 ## References
 
@@ -120,7 +116,8 @@ theorem _root_.ContDiffOn.dualMellinCutoffKernel_one_right (hφ : ContDiffOn ℝ
 /-! ### Contour shifts and bounds
 
 Throughout, `φ` is smooth on `(0, ∞)` with compact positive closed support, and `G` is holomorphic
-on a half-plane `Re w < κ` and grows at most polynomially on each closed vertical strip inside it.
+on a half-plane `Re w < κ` and has vertical-strip growth (`TauCeti.HasVerticalStripGrowth`), so it
+grows at most polynomially on each closed vertical strip inside that half-plane.
 Then `s ↦ mellin φ (-s) * G (β - s) / s` is holomorphic on `Re s > Re β - κ` except for a simple
 pole at `s = 0` with residue `mellin φ 0 * G β`, and decays like `|Im s|⁻²` on vertical strips
 there. -/
@@ -135,32 +132,40 @@ variable {G : ℂ → ℂ} {β : ℂ} {κ : ℝ}
 /-- On a closed strip `a ≤ Re s ≤ b` with `Re β - κ < a`, the numerator
 `mellin φ (-s) * G (β - s)` of the dual kernel decays like `(1 + |Im s|)⁻²`. -/
 private theorem exists_norm_mellin_neg_mul_le (hφ : ContDiffOn ℝ ∞ φ (Ioi 0))
-    (hφc : IsCompact (tsupport φ ∩ Ioi 0))
-    (hG : ∀ a b, b < κ → ∃ C, ∃ M : ℕ, ∀ w : ℂ, w.re ∈ Icc a b → ‖G w‖ ≤ C * (1 + |w.im|) ^ M)
-    {a b : ℝ} (ha : β.re - κ < a) :
+    (hφc : IsCompact (tsupport φ ∩ Ioi 0)) (hGd : DifferentiableOn ℂ G {w | w.re < κ})
+    (hG : HasVerticalStripGrowth G) {a b : ℝ} (ha : β.re - κ < a) :
     ∃ K, ∀ s : ℂ, s.re ∈ Icc a b → ‖mellin φ (-s) * G (β - s)‖ * (1 + |s.im|) ^ 2 ≤ K := by
-  obtain ⟨C, M, hCM⟩ := hG (β.re - b) (β.re - a) (by linarith)
+  obtain ⟨C, hC, A, -, hCA⟩ := hG.exists_bound_of_continuousOn (a := β.re - b) (b := β.re - a)
+    (hGd.continuousOn.mono fun w hw ↦ by
+      rw [mem_ofPred_eq] at hw ⊢
+      linarith [hw.2])
+  -- round the exponent up to a natural number `M`
+  set M := ⌈A⌉₊
+  have hCM (w : ℂ) (hw : w.re ∈ Icc (β.re - b) (β.re - a)) : ‖G w‖ ≤ C * (1 + |w.im|) ^ M := by
+    refine (hCA w hw).trans ?_
+    rw [← Real.rpow_natCast]
+    gcongr
+    · linarith [abs_nonneg w.im]
+    · exact Nat.le_ceil A
   obtain ⟨D, -, hD⟩ := exists_one_add_abs_im_pow_mul_norm_mellin_le (N := M + 2)
     (hφ.of_le (by simp)) hφc (isCompact_Icc (a := -b) (b := -a))
-  refine ⟨D * (max C 0 * (1 + |β.im|) ^ M), fun s hs ↦ ?_⟩
+  refine ⟨D * (C * (1 + |β.im|) ^ M), fun s hs ↦ ?_⟩
   have hD' : (1 + |s.im|) ^ (M + 2) * ‖mellin φ (-s)‖ ≤ D := by
     simpa using hD (-s) (by simp only [neg_re, mem_Icc]; constructor <;> linarith [hs.1, hs.2])
   have him : 1 + |(β - s).im| ≤ (1 + |β.im|) * (1 + |s.im|) := by
     rw [sub_im]
     nlinarith [abs_sub β.im s.im, abs_nonneg β.im, abs_nonneg s.im]
-  have hG' : ‖G (β - s)‖ ≤ max C 0 * (1 + |β.im|) ^ M * (1 + |s.im|) ^ M := by
+  have hG' : ‖G (β - s)‖ ≤ C * (1 + |β.im|) ^ M * (1 + |s.im|) ^ M := by
     calc ‖G (β - s)‖ ≤ C * (1 + |(β - s).im|) ^ M :=
           hCM (β - s) (by simp only [sub_re, mem_Icc]; constructor <;> linarith [hs.1, hs.2])
-      _ ≤ max C 0 * ((1 + |β.im|) * (1 + |s.im|)) ^ M := by
-          gcongr
-          exact le_max_left _ _
+      _ ≤ C * ((1 + |β.im|) * (1 + |s.im|)) ^ M := by gcongr
       _ = _ := by rw [mul_pow, mul_assoc]
   calc ‖mellin φ (-s) * G (β - s)‖ * (1 + |s.im|) ^ 2
-      ≤ ‖mellin φ (-s)‖ * (max C 0 * (1 + |β.im|) ^ M * (1 + |s.im|) ^ M) * (1 + |s.im|) ^ 2 := by
+      ≤ ‖mellin φ (-s)‖ * (C * (1 + |β.im|) ^ M * (1 + |s.im|) ^ M) * (1 + |s.im|) ^ 2 := by
         rw [norm_mul]
         gcongr
-    _ = ((1 + |s.im|) ^ (M + 2) * ‖mellin φ (-s)‖) * (max C 0 * (1 + |β.im|) ^ M) := by ring
-    _ ≤ D * (max C 0 * (1 + |β.im|) ^ M) := by gcongr
+    _ = ((1 + |s.im|) ^ (M + 2) * ‖mellin φ (-s)‖) * (C * (1 + |β.im|) ^ M) := by ring
+    _ ≤ D * (C * (1 + |β.im|) ^ M) := by gcongr
 
 /-- The numerator `mellin φ (-s) * G (β - s)` is analytic on `Re s > Re β - κ`. -/
 private theorem analyticAt_mellin_neg_mul (hφc : IsCompact (tsupport φ ∩ Ioi 0))
@@ -168,7 +173,7 @@ private theorem analyticAt_mellin_neg_mul (hφc : IsCompact (tsupport φ ∩ Ioi
     AnalyticAt ℂ (fun s ↦ mellin φ (-s) * G (β - s)) s := by
   have hG : AnalyticAt ℂ G (β - s) := hGd.analyticAt <|
     (isOpen_lt continuous_re continuous_const).mem_nhds
-      (show (β - s).re < κ by rw [sub_re]; linarith)
+      (by rw [mem_ofPred_eq, sub_re]; linarith)
   exact ((hφc.differentiable_mellin_of_tsupport_inter_Ioi.analyticAt (-s)).comp
     analyticAt_id.neg).mul (hG.comp (analyticAt_const.sub analyticAt_id))
 
@@ -222,10 +227,9 @@ private theorem residue_cpow_neg_mul_mellin_neg_mul_div (hφc : IsCompact (tsupp
 `Re β - κ < c`. -/
 private theorem verticalIntegrable_dualMellinCutoffKernel (hφ : ContDiffOn ℝ ∞ φ (Ioi 0))
     (hφc : IsCompact (tsupport φ ∩ Ioi 0)) (hGd : DifferentiableOn ℂ G {w | w.re < κ})
-    (hG : ∀ a b, b < κ → ∃ C, ∃ M : ℕ, ∀ w : ℂ, w.re ∈ Icc a b → ‖G w‖ ≤ C * (1 + |w.im|) ^ M)
-    {c : ℝ} (hc₀ : β.re - κ < c) (hc0 : c ≠ 0) :
+    (hG : HasVerticalStripGrowth G) {c : ℝ} (hc₀ : β.re - κ < c) (hc0 : c ≠ 0) :
     VerticalIntegrable (fun s ↦ mellin φ (-s) * G (β - s) / s) c := by
-  obtain ⟨K, hK⟩ := exists_norm_mellin_neg_mul_le hφ hφc hG (b := c) hc₀
+  obtain ⟨K, hK⟩ := exists_norm_mellin_neg_mul_le hφ hφc hGd hG (b := c) hc₀
   have hs0 (t : ℝ) : (c : ℂ) + t * I ≠ 0 := fun h ↦ hc0 (by simpa using congrArg re h)
   have hcont : Continuous fun t : ℝ ↦ mellin φ (-(c + t * I)) * G (β - (c + t * I)) /
       (c + t * I) := continuous_iff_continuousAt.2 fun t ↦
@@ -255,13 +259,12 @@ private theorem verticalIntegrable_dualMellinCutoffKernel (hφ : ContDiffOn ℝ 
 `mellin φ 0 * G β` at `s = 0` when that pole lies between them, that is when `σ₀ < 0`. -/
 private theorem mellinInv_dualMellinCutoffKernel_eq (hφ : ContDiffOn ℝ ∞ φ (Ioi 0))
     (hφc : IsCompact (tsupport φ ∩ Ioi 0)) (hGd : DifferentiableOn ℂ G {w | w.re < κ})
-    (hG : ∀ a b, b < κ → ∃ C, ∃ M : ℕ, ∀ w : ℂ, w.re ∈ Icc a b → ‖G w‖ ≤ C * (1 + |w.im|) ^ M)
-    {σ₀ σ₁ : ℝ} (h₀ : β.re - κ < σ₀) (h₀₁ : σ₀ ≤ σ₁) (hσ₀ : σ₀ ≠ 0) (hσ₁ : 0 < σ₁)
-    (hx : 0 < x) :
+    (hG : HasVerticalStripGrowth G) {σ₀ σ₁ : ℝ} (h₀ : β.re - κ < σ₀) (h₀₁ : σ₀ ≤ σ₁)
+    (hσ₀ : σ₀ ≠ 0) (hσ₁ : 0 < σ₁) (hx : 0 < x) :
     mellinInv σ₁ (fun s ↦ mellin φ (-s) * G (β - s) / s) x =
       mellinInv σ₀ (fun s ↦ mellin φ (-s) * G (β - s) / s) x +
         if σ₀ < 0 then mellin φ 0 * G β else 0 := by
-  obtain ⟨K, hK⟩ := exists_norm_mellin_neg_mul_le hφ hφc hG (b := σ₁) h₀
+  obtain ⟨K, hK⟩ := exists_norm_mellin_neg_mul_le hφ hφc hGd hG (b := σ₁) h₀
   set S : Finset ℂ := if σ₀ < 0 then {0} else ∅ with hSdef
   have hS (z : ℂ) (hz : z ∈ S) : z = 0 ∧ σ₀ < 0 := by
     by_cases h : σ₀ < 0 <;> simp_all
@@ -291,21 +294,22 @@ private theorem mellinInv_dualMellinCutoffKernel_eq (hφ : ContDiffOn ℝ ∞ φ
     · simp [hSdef, h]
   · -- on the horizontal segments `|Im s| = T ≥ 1` the integrand is at most `K / (1 + T)²`
     have hT0 : |T| = T := abs_of_nonneg (zero_le_one.trans hT)
-    exact ⟨norm_div_le_div_one_add_sq (N := fun s ↦ mellin φ (-s) * G (β - s))
-        (hK _ (by simpa using hu)) hT (by simp [hT0]),
+    have h (s : ℂ) (hre : s.re = u) (him : |s.im| = T) :
+        ‖mellin φ (-s) * G (β - s) / s‖ ≤ K / (1 + T) ^ 2 :=
       norm_div_le_div_one_add_sq (N := fun s ↦ mellin φ (-s) * G (β - s))
-        (hK _ (by simpa using hu)) hT (by simp [hT0])⟩
+        (hK s (by rwa [hre])) hT him
+    exact ⟨h _ (by simp) (by simp [hT0]), h _ (by simp) (by simp [hT0])⟩
 
 /-- **Moving the line of the dual kernel.** Let `φ` be smooth on `(0, ∞)` with compact positive
-closed support, and let `G` be holomorphic on `Re w < κ` with polynomial growth on the closed
-vertical strips `a ≤ Re w ≤ b`, `b < κ`. If `Re β - κ < 2`, then for every `c ≠ 0` with
-`Re β - κ < c` and every `x > 0`,
+closed support, and let `G` be holomorphic on `Re w < κ` with polynomial growth at large height on
+closed vertical strips (`TauCeti.HasVerticalStripGrowth`). If `Re β - κ < 2`, then for every
+`c ≠ 0` with `Re β - κ < c` and every `x > 0`,
 `F₂(φ, G, β, x) = (2π)⁻¹ ∫_ℝ x^{-s} mellin φ (-s) G(β - s) / s dt` along `s = c + it`, plus the
 residue `mellin φ 0 * G β` at `s = 0` when `c < 0`. -/
 theorem dualMellinCutoffKernel_eq_mellinInv_add (hφ : ContDiffOn ℝ ∞ φ (Ioi 0))
     (hφc : IsCompact (tsupport φ ∩ Ioi 0)) (hGd : DifferentiableOn ℂ G {w | w.re < κ})
-    (hG : ∀ a b, b < κ → ∃ C, ∃ M : ℕ, ∀ w : ℂ, w.re ∈ Icc a b → ‖G w‖ ≤ C * (1 + |w.im|) ^ M)
-    (hβ : β.re - κ < 2) {c : ℝ} (hc₀ : β.re - κ < c) (hc0 : c ≠ 0) (hx : 0 < x) :
+    (hG : HasVerticalStripGrowth G) (hβ : β.re - κ < 2) {c : ℝ} (hc₀ : β.re - κ < c) (hc0 : c ≠ 0)
+    (hx : 0 < x) :
     dualMellinCutoffKernel φ G β x =
       mellinInv c (fun s ↦ mellin φ (-s) * G (β - s) / s) x +
         if c < 0 then mellin φ 0 * G β else 0 := by
@@ -320,8 +324,7 @@ Mellin integral on that line. -/
 private theorem exists_norm_dualMellinCutoffKernel_le_rpow_of_pos
     (hφ : ContDiffOn ℝ ∞ φ (Ioi 0))
     (hφc : IsCompact (tsupport φ ∩ Ioi 0)) (hGd : DifferentiableOn ℂ G {w | w.re < κ})
-    (hG : ∀ a b, b < κ → ∃ C, ∃ M : ℕ, ∀ w : ℂ, w.re ∈ Icc a b → ‖G w‖ ≤ C * (1 + |w.im|) ^ M)
-    (hβ : β.re - κ < 2) {c : ℝ} (hc₀ : β.re - κ < c) (hc0 : 0 < c) :
+    (hG : HasVerticalStripGrowth G) (hβ : β.re - κ < 2) {c : ℝ} (hc₀ : β.re - κ < c) (hc0 : 0 < c) :
     ∃ C, ∀ x, 0 < x → ‖dualMellinCutoffKernel φ G β x‖ ≤ C * x ^ (-c) := by
   refine ⟨(2 * π)⁻¹ * ∫ t : ℝ, ‖mellin φ (-(c + t * I)) * G (β - (c + t * I)) / (c + t * I)‖,
     fun x hx ↦ ?_⟩
@@ -335,8 +338,7 @@ private theorem exists_norm_dualMellinCutoffKernel_le_rpow_of_pos
 `s = 0` once the line passes to the left of `0`. -/
 theorem exists_norm_dualMellinCutoffKernel_le_one_add_rpow (hφ : ContDiffOn ℝ ∞ φ (Ioi 0))
     (hφc : IsCompact (tsupport φ ∩ Ioi 0)) (hGd : DifferentiableOn ℂ G {w | w.re < κ})
-    (hG : ∀ a b, b < κ → ∃ C, ∃ M : ℕ, ∀ w : ℂ, w.re ∈ Icc a b → ‖G w‖ ≤ C * (1 + |w.im|) ^ M)
-    (hβ : β.re - κ < 2) {c : ℝ} (hc₀ : β.re - κ < c) :
+    (hG : HasVerticalStripGrowth G) (hβ : β.re - κ < 2) {c : ℝ} (hc₀ : β.re - κ < c) :
     ∃ C, ∀ x, 0 < x → ‖dualMellinCutoffKernel φ G β x‖ ≤ C * (1 + x ^ (-c)) := by
   -- a nonzero line `c₁` with `x^{-c₁} ≤ 1 + x^{-c}` on `(0, 1]`
   obtain ⟨c₁, hc₁₀, hc₁0, hc₁⟩ : ∃ c₁, β.re - κ < c₁ ∧ c₁ ≠ 0 ∧
@@ -385,8 +387,7 @@ theorem exists_norm_dualMellinCutoffKernel_le_one_add_rpow (hφ : ContDiffOn ℝ
 `‖F₂(φ, G, β, x)‖ ≤ C x^{-c}` for all `x > 0`. -/
 theorem exists_norm_dualMellinCutoffKernel_le_rpow (hφ : ContDiffOn ℝ ∞ φ (Ioi 0))
     (hφc : IsCompact (tsupport φ ∩ Ioi 0)) (hGd : DifferentiableOn ℂ G {w | w.re < κ})
-    (hG : ∀ a b, b < κ → ∃ C, ∃ M : ℕ, ∀ w : ℂ, w.re ∈ Icc a b → ‖G w‖ ≤ C * (1 + |w.im|) ^ M)
-    (hβ : β.re - κ < 2) {c : ℝ} (hc₀ : β.re - κ < c) (hc0 : 0 ≤ c) :
+    (hG : HasVerticalStripGrowth G) (hβ : β.re - κ < 2) {c : ℝ} (hc₀ : β.re - κ < c) (hc0 : 0 ≤ c) :
     ∃ C, ∀ x, 0 < x → ‖dualMellinCutoffKernel φ G β x‖ ≤ C * x ^ (-c) := by
   rcases hc0.eq_or_lt with rfl | hc0
   · obtain ⟨C, hC⟩ := exists_norm_dualMellinCutoffKernel_le_one_add_rpow hφ hφc hGd hG hβ hc₀
@@ -396,41 +397,3 @@ theorem exists_norm_dualMellinCutoffKernel_le_rpow (hφ : ContDiffOn ℝ ∞ φ 
 end Bounds
 
 end TauCeti
-
-namespace TauCeti.LFunctions.AnalyticLFunctionData
-
-open scoped ContDiff
-
-variable {φ : ℝ → ℂ} {β : ℂ} {κ : ℝ}
-
-/-- **Decay of the dual kernel of an L-function.** For the dual gamma quotient
-`G(w) = γ^∨(1 - w) / γ(w)` of an analytic L-function record whose shifts satisfy
-`κ ≤ 1 + Re μ`, a smooth cutoff `φ` with compact positive closed support, `Re β - κ < 2` and every
-`c ≥ 0` with `Re β - κ < c`, `‖F₂(φ, G, β, x)‖ ≤ C x^{-c}` for all `x > 0`. -/
-theorem exists_norm_dualMellinCutoffKernel_le_rpow (d : AnalyticLFunctionData)
-    (hR : ∀ μ ∈ d.gammaR, κ ≤ 1 + μ.re) (hC : ∀ ν ∈ d.gammaC, κ ≤ 1 + ν.re)
-    (hφ : ContDiffOn ℝ ∞ φ (Ioi 0)) (hφc : IsCompact (tsupport φ ∩ Ioi 0))
-    (hβ : β.re - κ < 2) {c : ℝ} (hc₀ : β.re - κ < c) (hc0 : 0 ≤ c) :
-    ∃ C, ∀ x, 0 < x →
-      ‖dualMellinCutoffKernel φ (fun w ↦ d.dual.gammaFactor (1 - w) / d.gammaFactor w) β x‖ ≤
-        C * x ^ (-c) :=
-  TauCeti.exists_norm_dualMellinCutoffKernel_le_rpow hφ hφc
-    (d.differentiableOn_dual_gammaFactor_one_sub_div hR hC)
-    (fun _ _ hb ↦ d.exists_norm_dual_gammaFactor_div_le_one_add_pow hR hC hb) hβ hc₀ hc0
-
-/-- **Size of the dual kernel of an L-function near `0`.** For the dual gamma quotient
-`G(w) = γ^∨(1 - w) / γ(w)` of an analytic L-function record whose shifts satisfy
-`κ ≤ 1 + Re μ`, a smooth cutoff `φ` with compact positive closed support, `Re β - κ < 2` and every
-`c` with `Re β - κ < c`, `‖F₂(φ, G, β, x)‖ ≤ C (1 + x^{-c})` for all `x > 0`. -/
-theorem exists_norm_dualMellinCutoffKernel_le_one_add_rpow (d : AnalyticLFunctionData)
-    (hR : ∀ μ ∈ d.gammaR, κ ≤ 1 + μ.re) (hC : ∀ ν ∈ d.gammaC, κ ≤ 1 + ν.re)
-    (hφ : ContDiffOn ℝ ∞ φ (Ioi 0)) (hφc : IsCompact (tsupport φ ∩ Ioi 0))
-    (hβ : β.re - κ < 2) {c : ℝ} (hc₀ : β.re - κ < c) :
-    ∃ C, ∀ x, 0 < x →
-      ‖dualMellinCutoffKernel φ (fun w ↦ d.dual.gammaFactor (1 - w) / d.gammaFactor w) β x‖ ≤
-        C * (1 + x ^ (-c)) :=
-  TauCeti.exists_norm_dualMellinCutoffKernel_le_one_add_rpow hφ hφc
-    (d.differentiableOn_dual_gammaFactor_one_sub_div hR hC)
-    (fun _ _ hb ↦ d.exists_norm_dual_gammaFactor_div_le_one_add_pow hR hC hb) hβ hc₀
-
-end TauCeti.LFunctions.AnalyticLFunctionData
