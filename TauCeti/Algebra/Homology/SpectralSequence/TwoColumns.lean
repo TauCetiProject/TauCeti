@@ -10,123 +10,101 @@ public import TauCeti.Algebra.Homology.SpectralSequence.Degeneration
 public import TauCeti.CategoryTheory.Filtration.Concentrated
 
 /-!
-# Spectral sequences with two columns
+# Converging spectral sequences with two columns
 
 Let `E` be a cohomological spectral sequence starting on the page `2` whose page `2` vanishes
-outside the columns `p = 0` and `p = 1`. A differential of the page `r ≥ 2` changes the column by
-`r`, so one of its ends lies outside the two columns, and the spectral sequence degenerates at the
-page `2` (`CategoryTheory.SpectralSequence.degeneratesAt_two_of_twoColumns`).
+outside the columns `p = p₀` and `p = p₀ + 1`. Then `E` degenerates at the page `2`
+(`CategoryTheory.SpectralSequence.degeneratesAt_two_of_twoColumns`).
 
 If `E` converges in degree `n` to a filtered object `H n`, with the cohomological bidegree
-assignment, the graded pieces `gr^p H^n` vanish for `p ∉ {0, 1}`, so the filtration is
-`H^n = F^0 ⊇ F^1 ⊇ F^2 = 0`. The short exact sequence `0 ⟶ F^1 H^n ⟶ H^n ⟶ H^n / F^1 ⟶ 0`
-(`TauCeti.cokernelSequence_shortExact` of the inclusion `F^1 H^n ⟶ H^n`) then reads
-`0 ⟶ E_2^{1,n-1} ⟶ H^n ⟶ E_2^{0,n} ⟶ 0`, through
-`CategoryTheory.SpectralSequence.Convergence.twoColumnsIsoX₁` and
+assignment, the graded pieces `gr^p H^n` vanish for `p ∉ {p₀, p₀ + 1}`, so the filtration is
+`H^n = F^{p₀} ⊇ F^{p₀+1} ⊇ F^{p₀+2} = 0`. The short exact sequence
+`0 ⟶ F^{p₀+1} H^n ⟶ H^n ⟶ H^n / F^{p₀+1} ⟶ 0` (`TauCeti.cokernelSequence_shortExact` of the
+inclusion `F^{p₀+1} H^n ⟶ H^n`) then reads `0 ⟶ E_2^{p₀+1,n-p₀-1} ⟶ H^n ⟶ E_2^{p₀,n-p₀} ⟶ 0`,
+through `CategoryTheory.SpectralSequence.Convergence.twoColumnsIsoX₁` and
 `CategoryTheory.SpectralSequence.Convergence.twoColumnsIsoX₃`.
 
 ## Main declarations
 
-* `CategoryTheory.SpectralSequence.degeneratesAt_two_of_twoColumns`: the spectral sequence
-  degenerates at the page `2`.
-* `CategoryTheory.SpectralSequence.Convergence.step_zero_eq_top_of_twoColumns`,
-  `CategoryTheory.SpectralSequence.Convergence.step_two_eq_bot_of_twoColumns`: the abutment
-  filtration is `H^n = F^0 ⊇ F^1 ⊇ F^2 = 0`.
+* `CategoryTheory.SpectralSequence.Convergence.step_eq_top_of_twoColumns`,
+  `CategoryTheory.SpectralSequence.Convergence.step_add_two_eq_bot_of_twoColumns`: the abutment
+  filtration is `H^n = F^{p₀} ⊇ F^{p₀+1} ⊇ F^{p₀+2} = 0`.
 * `CategoryTheory.SpectralSequence.Convergence.twoColumnsIsoX₁`,
   `CategoryTheory.SpectralSequence.Convergence.twoColumnsIsoX₃`: the identifications
-  `F^1 H^n ≅ E_2^{1,n-1}` and `H^n / F^1 H^n ≅ E_2^{0,n}`.
+  `F^{p₀+1} H^n ≅ E_2^{p₀+1,n-p₀-1}` and `H^n / F^{p₀+1} H^n ≅ E_2^{p₀,n-p₀}`.
+
+## References
+
+* C. A. Weibel, *An Introduction to Homological Algebra*, Cambridge University Press, 1994, §5.2,
+  the exercise on spectral sequences with two columns.
+* J. McCleary, *A User's Guide to Spectral Sequences*, 2nd ed., Cambridge University Press, 2001,
+  Chapter 2.
 -/
 
 public section
 
 open CategoryTheory Limits Opposite
 
-namespace CategoryTheory.SpectralSequence
+namespace CategoryTheory.SpectralSequence.Convergence
 
 variable {C : Type*} [Category* C] [Abelian C]
   {E : SpectralSequence C (fun r ↦ ComplexShape.up' ((r, 1 - r) : ℤ × ℤ)) 2}
-
-/-- In a two-column spectral sequence, the positions joined by a differential of a page `r ≥ 2` to
-a position in the columns `0` and `1` lie outside these columns. -/
-lemma isZero_page_two_X_of_rel_of_twoColumns
-    (hE : ∀ pq : ℤ × ℤ, pq.1 ≠ 0 → pq.1 ≠ 1 → IsZero ((E.page 2).X pq)) {pq : ℤ × ℤ}
-    (hpq : pq.1 = 0 ∨ pq.1 = 1) (s : ℤ) (hs : 2 ≤ s) (pq' : ℤ × ℤ)
-    (h : (ComplexShape.up' ((s, 1 - s) : ℤ × ℤ)).Rel pq pq' ∨
-      (ComplexShape.up' ((s, 1 - s) : ℤ × ℤ)).Rel pq' pq) :
-    IsZero ((E.page 2).X pq') := by
-  obtain ⟨p, q⟩ := pq
-  obtain ⟨p', q'⟩ := pq'
-  have hp' : p' = p + s ∨ p = p' + s := by
-    rcases h with h | h
-    · exact Or.inl (by simpa using (congrArg _root_.Prod.fst h).symm)
-    · exact Or.inr (by simpa using (congrArg _root_.Prod.fst h).symm)
-  apply hE <;> simp only at hpq ⊢ <;> lia
-
-/-- **A two-column spectral sequence degenerates at the page `2`**: every differential of a page
-`r ≥ 2` vanishes. -/
-lemma degeneratesAt_two_of_twoColumns
-    (hE : ∀ pq : ℤ × ℤ, pq.1 ≠ 0 → pq.1 ≠ 1 → IsZero ((E.page 2).X pq)) : E.DegeneratesAt 2 := by
-  refine (E.degeneratesAt_iff 2 le_rfl).2 fun r hr pq pq' ↦ ?_
-  by_cases hpq : pq.1 = 0 ∨ pq.1 = 1
-  · exact E.page_d_eq_zero_of_forall_isZero le_rfl
-      (fun s hs pq' h ↦ isZero_page_two_X_of_rel_of_twoColumns hE hpq s hs pq' h) r hr
-      (Or.inl rfl)
-  · push Not at hpq
-    exact E.page_d_eq_zero_of_le le_rfl (Or.inl (hE pq hpq.1 hpq.2)) r hr
-
-namespace Convergence
-
-variable {I : Set ℤ} {H : ℤ → FilteredObject C ℤᵒᵖ}
-  (V : E.Convergence (TauCeti.BidegreeAssignment.cohomological 2) I H)
-  (hE : ∀ pq : ℤ × ℤ, pq.1 ≠ 0 → pq.1 ≠ 1 → IsZero ((E.page 2).X pq)) {n : ℤ} (hn : n ∈ I)
+  {I : Set ℤ} {H : ℤ → FilteredObject C ℤᵒᵖ}
+  (V : E.Convergence (TauCeti.BidegreeAssignment.cohomological 2) I H) (p₀ : ℤ)
+  -- The page index proof is written out as `le_rfl`: elaborated by the default tactic, it would
+  -- become an auxiliary proof private to this module in the types of the definitions below.
+  (hE : ∀ pq : ℤ × ℤ, pq.1 ≠ p₀ → pq.1 ≠ p₀ + 1 → IsZero ((E.page 2 le_rfl).X pq))
+  {n : ℤ} (hn : n ∈ I)
 
 include V hE hn
-
-/-- In a converging two-column spectral sequence, the graded pieces `gr^p H^n` vanish outside
-`p ∈ {0, 1}`. -/
-lemma isZero_gr_of_twoColumns (p : ℤ) (hp₀ : p ≠ 0) (hp₁ : p ≠ 1) :
-    IsZero ((FilteredObject.gr p).obj (H n)) := by
-  have hdeg : (TauCeti.BidegreeAssignment.cohomological 2).deg (p, n - p) ∈ I := by
-    simpa using hn
-  let := V.hasLimitPageAt (p, n - p) hdeg
-  have h := (E.isZero_limitPage_of_isZero_page_X (p, n - p) 2 le_rfl
-    (hE (p, n - p) hp₀ hp₁)).of_iso (V.comparison (p, n - p) hdeg).symm
-  simpa using h
-
-/-- In a converging two-column spectral sequence, the step `F^0 H^n` is the whole abutment. -/
-lemma step_zero_eq_top_of_twoColumns : (H n).step (op 0) = ⊤ :=
-  (V.isExhaustive n hn).step_eq_top_of_forall_isZero_gr fun p hp ↦
-    V.isZero_gr_of_twoColumns hE hn p (by lia) (by lia)
-
-/-- In a converging two-column spectral sequence, the step `F^2 H^n` is zero. -/
-lemma step_two_eq_bot_of_twoColumns : (H n).step (op 2) = ⊥ :=
-  (V.isSeparated n hn).step_eq_bot_of_forall_isZero_gr fun p hp ↦
-    V.isZero_gr_of_twoColumns hE hn p (by lia) (by lia)
 
 /-- The graded piece `gr^p H^n` of a converging two-column spectral sequence is the object
 `E_2^{p,n-p}` of the page `2`. -/
 noncomputable def grIsoPageTwoXOfTwoColumns (p : ℤ) :
-    (FilteredObject.gr p).obj (H n) ≅ (E.page 2).X (p, n - p) :=
+    (FilteredObject.gr p).obj (H n) ≅ (E.page 2 le_rfl).X (p, n - p) :=
   have hdeg : (TauCeti.BidegreeAssignment.cohomological 2).deg (p, n - p) ∈ I := by
-    simpa using hn
+    simpa only [TauCeti.BidegreeAssignment.cohomological_deg, add_sub_cancel] using hn
   letI := V.hasLimitPageAt (p, n - p) hdeg
-  (FilteredObject.gr p).mapIso (eqToIso (by simp)) ≪≫ (V.comparison (p, n - p) hdeg).symm ≪≫
-    E.limitPageIsoPageX (p, n - p) 2 le_rfl ((degeneratesAt_two_of_twoColumns hE).stabilisesAt _)
+  (FilteredObject.gr p).mapIso (eqToIso (by
+      simp only [TauCeti.BidegreeAssignment.cohomological_deg, add_sub_cancel])) ≪≫
+    (V.comparison (p, n - p) hdeg).symm ≪≫
+    E.limitPageIsoPageX (p, n - p) 2 le_rfl
+      ((E.degeneratesAt_two_of_twoColumns p₀ hE).stabilisesAt _)
+
+/-- In a converging two-column spectral sequence, the graded pieces `gr^p H^n` vanish outside
+`p ∈ {p₀, p₀ + 1}`. -/
+lemma isZero_gr_of_twoColumns (p : ℤ) (hp₀ : p ≠ p₀) (hp₁ : p ≠ p₀ + 1) :
+    IsZero ((FilteredObject.gr p).obj (H n)) :=
+  (hE (p, n - p) hp₀ hp₁).of_iso (V.grIsoPageTwoXOfTwoColumns p₀ hE hn p)
+
+/-- In a converging two-column spectral sequence, the step `F^{p₀} H^n` is the whole abutment. -/
+lemma step_eq_top_of_twoColumns : (H n).step (op p₀) = ⊤ :=
+  (V.isExhaustive n hn).step_eq_top_of_forall_isZero_gr fun p hp ↦
+    V.isZero_gr_of_twoColumns p₀ hE hn p (by lia) (by lia)
+
+/-- In a converging two-column spectral sequence, the step `F^{p₀+2} H^n` is zero. -/
+lemma step_add_two_eq_bot_of_twoColumns : (H n).step (op (p₀ + 2)) = ⊥ :=
+  (V.isSeparated n hn).step_eq_bot_of_forall_isZero_gr fun p hp ↦
+    V.isZero_gr_of_twoColumns p₀ hE hn p (by lia) (by lia)
 
 /-- **Two columns, the subobject.** In a converging two-column spectral sequence, the step
-`F^1 H^n` is the object `E_2^{1,n-1}` of the page `2`. -/
+`F^{p₀+1} H^n` is the object `E_2^{p₀+1,n-p₀-1}` of the page `2`. -/
 noncomputable def twoColumnsIsoX₁ :
-    (ShortComplex.cokernelSequence ((H n).stepι (op 1))).X₁ ≅ (E.page 2).X (1, n - 1) :=
-  ((H n).grIsoOfStepEqBot 1 (V.step_two_eq_bot_of_twoColumns hE hn)).symm ≪≫
-    V.grIsoPageTwoXOfTwoColumns hE hn 1
+    (ShortComplex.cokernelSequence ((H n).stepι (op (p₀ + 1)))).X₁ ≅
+      (E.page 2 le_rfl).X (p₀ + 1, n - (p₀ + 1)) :=
+  eqToIso (ShortComplex.cokernelSequence_X₁ _) ≪≫
+    ((H n).grIsoOfStepEqBot (p₀ + 1) (by
+      rw [add_assoc, one_add_one_eq_two]
+      exact V.step_add_two_eq_bot_of_twoColumns p₀ hE hn)).symm ≪≫
+    V.grIsoPageTwoXOfTwoColumns p₀ hE hn (p₀ + 1)
 
 /-- **Two columns, the quotient.** In a converging two-column spectral sequence, the quotient
-`H^n / F^1 H^n` is the object `E_2^{0,n}` of the page `2`. -/
+`H^n / F^{p₀+1} H^n` is the object `E_2^{p₀,n-p₀}` of the page `2`. -/
 noncomputable def twoColumnsIsoX₃ :
-    (ShortComplex.cokernelSequence ((H n).stepι (op 1))).X₃ ≅ (E.page 2).X (0, n) :=
-  ((H n).grIsoOfStepEqTop 0 (V.step_zero_eq_top_of_twoColumns hE hn)).symm ≪≫
-    V.grIsoPageTwoXOfTwoColumns hE hn 0 ≪≫ eqToIso (by simp)
+    (ShortComplex.cokernelSequence ((H n).stepι (op (p₀ + 1)))).X₃ ≅
+      (E.page 2 le_rfl).X (p₀, n - p₀) :=
+  eqToIso (ShortComplex.cokernelSequence_X₃ _) ≪≫
+    ((H n).grIsoOfStepEqTop p₀ (V.step_eq_top_of_twoColumns p₀ hE hn)).symm ≪≫
+    V.grIsoPageTwoXOfTwoColumns p₀ hE hn p₀
 
-end Convergence
-
-end CategoryTheory.SpectralSequence
+end CategoryTheory.SpectralSequence.Convergence

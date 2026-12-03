@@ -81,16 +81,18 @@ lemma isFinite_of_forall_isZero_gr (hE : F.IsExhaustive) (hS : F.IsSeparated) {a
 variable (F)
 
 /-- If the step `F^{p+1}` is zero, the graded piece `gr^p` is the step `F^p`. -/
-@[expose] noncomputable def grIsoOfStepEqBot (p : ℤ) (h : F.step (op (p + 1)) = ⊥) :
+noncomputable def grIsoOfStepEqBot (p : ℤ) (h : F.step (op (p + 1)) = ⊥) :
     (gr p).obj F ≅ F.filtration.obj (op p) :=
   have : IsIso ((grShortComplex p).obj F).g :=
     ((F.shortExact_grShortComplex p).isIso_g_iff).2 ((F.step_eq_bot_iff _).1 h)
   (asIso ((grShortComplex p).obj F).g).symm
 
-@[reassoc (attr := simp)]
+-- The `_assoc` form is not a simp lemma: its middle object `(gr p).obj F` is not in simp normal
+-- form, so the simpNF linter rejects it. The same holds for `π_grIsoOfStepEqTop_hom` below.
+@[simp, reassoc]
 lemma grIsoOfStepEqBot_inv (p : ℤ) (h : F.step (op (p + 1)) = ⊥) :
     (F.grIsoOfStepEqBot p h).inv = cokernel.π _ :=
-  rfl
+  (rfl)
 
 /-- If the step `F^p` is the whole object, the graded piece `gr^p` is the cokernel of the inclusion
 `F^{p+1} ⟶ X`. -/
@@ -99,7 +101,7 @@ noncomputable def grIsoOfStepEqTop (p : ℤ) (h : F.step (op p) = ⊤) :
   have : IsIso (F.stepι (op p)) := (F.step_eq_top_iff _).1 h
   cokernel.mapIso _ _ (Iso.refl _) (asIso (F.stepι (op p))) (by simp [stepMap_stepι])
 
-@[reassoc]
+@[simp, reassoc]
 lemma π_grIsoOfStepEqTop_hom (p : ℤ) (h : F.step (op p) = ⊤) :
     cokernel.π _ ≫ (F.grIsoOfStepEqTop p h).hom = F.stepι (op p) ≫ cokernel.π _ := by
   simp [grIsoOfStepEqTop]
