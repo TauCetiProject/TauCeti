@@ -18,13 +18,8 @@ Let `K ⋊⁅ψ⁆ L` be the semidirect sum of Lie algebras twisted by `ψ : L �
 central radical: over a field of characteristic zero, it is not reductive. This is the Lie-algebra
 reason why groups such as the Euclidean motion groups `ℝⁿ ⋊ O(n)`, `n ≥ 2`, are not reductive.
 
-On an abelian Lie algebra every linear endomorphism is a Lie derivation
-(`LieDerivation.ofIsLieAbelian`), which is how such twisting maps `ψ` are built from linear actions.
-
 ## Main declarations
 
-* `LieDerivation.ofIsLieAbelian`: a linear endomorphism of an abelian Lie algebra, as a Lie
-  derivation.
 * `LieAlgebra.SemiDirectSum.isLieAbelian_ker_projr`: for abelian `K`, the kernel of
   `projr : K ⋊⁅ψ⁆ L → L` is abelian.
 * `LieAlgebra.SemiDirectSum.ker_projr_le_radical`: that kernel lies in the radical.
@@ -33,25 +28,6 @@ On an abelian Lie algebra every linear endomorphism is a Lie derivation
 -/
 
 public section
-
-namespace LieDerivation
-
-variable {R K : Type*} [CommRing R] [LieRing K] [LieAlgebra R K] [IsLieAbelian K]
-
-/-- On an abelian Lie algebra every linear endomorphism is a Lie derivation: both sides of the
-Leibniz rule vanish. -/
-@[expose]
-def ofIsLieAbelian (f : K →ₗ[R] K) : LieDerivation R K K where
-  toLinearMap := f
-  leibniz' a b := by simp only [trivial_lie_zero, map_zero, sub_self]
-
-/-- The derivation attached to a linear endomorphism of an abelian Lie algebra is that
-endomorphism. -/
-@[simp]
-theorem ofIsLieAbelian_apply (f : K →ₗ[R] K) (x : K) : ofIsLieAbelian f x = f x :=
-  rfl
-
-end LieDerivation
 
 namespace LieAlgebra.SemiDirectSum
 
@@ -66,18 +42,9 @@ theorem mem_ker_projr {x : K ⋊⁅ψ⁆ L} : x ∈ (projr ψ).ker ↔ x.right =
 variable [IsLieAbelian K]
 
 /-- If `K` is abelian, the kernel of the projection `K ⋊⁅ψ⁆ L → L` is an abelian ideal. -/
-instance isLieAbelian_ker_projr : IsLieAbelian (projr ψ).ker where
-  trivial x y := by
-    obtain ⟨⟨a, r⟩, hx⟩ := x
-    obtain ⟨⟨b, s⟩, hy⟩ := y
-    rw [mem_ker_projr] at hx hy
-    dsimp only at hx hy
-    subst hx hy
-    apply Subtype.ext
-    change (⁅(⟨a, 0⟩ : K ⋊⁅ψ⁆ L), ⟨b, 0⟩⁆ : K ⋊⁅ψ⁆ L) = 0
-    rw [lie_eq_mk, zero_eq_mk]
-    simp only [trivial_lie_zero, map_zero, LieDerivation.zero_apply, add_zero, sub_zero,
-      lie_zero]
+instance isLieAbelian_ker_projr : IsLieAbelian (projr ψ).ker :=
+  inferInstanceAs (IsLieAbelian (IsExtension.extension (inferInstance :
+    IsExtension (inl ψ) (projr ψ))).proj.ker)
 
 /-- If `K` is abelian, the kernel of the projection `K ⋊⁅ψ⁆ L → L` is a solvable ideal, so it lies
 in the radical. -/

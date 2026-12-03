@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Lie.Classical
 public import TauCeti.Algebra.Lie.Abelian
 public import TauCeti.Algebra.Lie.CartanInvolution.Reductive.Basic
+public import TauCeti.Algebra.Lie.Derivation.Abelian
 public import TauCeti.Algebra.Lie.SemiDirect.CentralRadical
 
 /-!
@@ -26,11 +27,6 @@ two elements:
   acts nontrivially (`LieAlgebra.SemiDirectSum.not_hasCentralRadical`);
 * hence, over an ordered field, `𝔢(n)` has no reductive Cartan involution
   (`LieEquiv.IsReductiveCartanInvolution`), since such an involution forces central radical.
-
-These are the Lie-algebra facts behind the roadmap's non-example: with `n ≥ 2` the group
-`ℝⁿ ⋊ O(n)` with the involution `(v, k) ↦ (−v, k)` has compact fixed group `O(n)`, but its Lie
-algebra has trivial centre and a non-semisimple derived algebra containing `ℝⁿ`, so it admits no
-Cartan involution datum.
 -/
 
 public section
@@ -47,22 +43,18 @@ attribute [local instance] isLieAbelian_of_commRing
 
 /-- The action of `𝔰𝔬(n)` on the translations by matrix multiplication, as derivations of the
 abelian Lie algebra `Rⁿ`. -/
-@[expose]
 noncomputable def EuclideanMotionLieAlgebra.rotationAction :
     so n R →ₗ⁅R⁆ LieDerivation R (n → R) (n → R) where
   toFun A := LieDerivation.ofIsLieAbelian (A : Matrix n n R).mulVecLin
   map_add' A B := by
     ext v : 1
-    exact add_mulVec _ _ v
+    simp
   map_smul' t A := by
     ext v : 1
-    exact smul_mulVec _ _ v
+    simp
   map_lie' {A B} := by
     ext v : 1
-    change ((A : Matrix n n R) * (B : Matrix n n R) - (B : Matrix n n R) * (A : Matrix n n R)) *ᵥ
-      v = (A : Matrix n n R) *ᵥ ((B : Matrix n n R) *ᵥ v) - (B : Matrix n n R) *ᵥ
-        ((A : Matrix n n R) *ᵥ v)
-    rw [sub_mulVec, ← mulVec_mulVec, ← mulVec_mulVec]
+    simp [LieSubalgebra.coe_bracket, Ring.lie_def, LieDerivation.lie_apply, mulVec_mulVec]
 
 /-- **The Lie algebra `𝔢(n) = Rⁿ ⋊ 𝔰𝔬(n)` of the Euclidean motion group.** -/
 abbrev EuclideanMotionLieAlgebra : Type _ :=
@@ -74,20 +66,20 @@ namespace EuclideanMotionLieAlgebra
 @[simp]
 theorem rotationAction_apply (A : so n R) (v : n → R) :
     rotationAction R n A v = (A : Matrix n n R) *ᵥ v :=
-  rfl
+  LieDerivation.ofIsLieAbelian_apply _ v
 
 variable {n}
 
 /-- The skew-symmetric matrix `E_ij - E_ji`, the infinitesimal rotation in the `(i, j)`-plane. -/
-@[expose]
 noncomputable def planeRotation (i j : n) : so n R :=
   ⟨single i j 1 - single j i 1, by
     rw [mem_so, transpose_sub, transpose_single, transpose_single, neg_sub]⟩
 
 /-- The matrix of the infinitesimal rotation in the `(i, j)`-plane is `E_ij - E_ji`. -/
+@[simp]
 theorem coe_planeRotation (i j : n) :
     (planeRotation R i j : Matrix n n R) = single i j 1 - single j i 1 :=
-  rfl
+  (rfl)
 
 /-- For `i ≠ j`, the infinitesimal rotation in the `(i, j)`-plane sends `e_j` to `e_i`. -/
 theorem planeRotation_mulVec_single {i j : n} (hij : i ≠ j) :
@@ -141,11 +133,11 @@ theorem inl_mem_derivedSeries_one [Nontrivial n] (v : n → R) :
     have h : ⁅inr (rotationAction R n) (planeRotation R i j),
         inl (rotationAction R n) (Pi.single j 1)⁆ = inl (rotationAction R n) (Pi.single i 1) := by
       refine SemiDirectSum.ext ?_ ?_
-      · simp [planeRotation_mulVec_single R hji.symm]
+      · simpa using planeRotation_mulVec_single R hji.symm
       · simp
-    rw [SetLike.mem_coe, Submodule.mem_comap, LieSubmodule.mem_toSubmodule, Pi.basisFun_apply,
-      LieHom.coe_toLinearMap]
-    rw [← h, derivedSeries_def, derivedSeriesOfIdeal_succ, derivedSeriesOfIdeal_zero]
+    simp only [SetLike.mem_coe, Submodule.mem_comap, LieSubmodule.mem_toSubmodule,
+      Pi.basisFun_apply, LieHom.coe_toLinearMap, ← h, derivedSeries_def, derivedSeriesOfIdeal_succ,
+      derivedSeriesOfIdeal_zero]
     exact LieSubmodule.lie_mem_lie (LieSubmodule.mem_top _) (LieSubmodule.mem_top _)
   have htop := Submodule.span_le.mpr hbasis
   rw [(Pi.basisFun R n).span_eq] at htop
