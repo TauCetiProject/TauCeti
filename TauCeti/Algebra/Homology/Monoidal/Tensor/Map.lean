@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Homology.Monoidal.Basic
+public import TauCeti.Algebra.Homology.Monoidal.Summand
 public import TauCeti.Algebra.Homology.Monoidal.Tensor.Differential
 public import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Products
 public import Mathlib.CategoryTheory.Monoidal.Preadditive
@@ -51,10 +51,7 @@ attribute [local instance] Functor.preservesInitialObject_of_preservesZeroMorphi
 
 -- These instances bridge the graded tensor and explicit antidiagonal presentations
 -- for this comparison and its summand computation rule.
-private instance hasCoproductCochainTensor (K L : CochainComplex C ℤ) (n : ℤ) :
-    HasCoproduct (fun pq : {pq : ℤ × ℤ // pq.1 + pq.2 = n} ↦
-      K.X pq.val.1 ⊗ L.X pq.val.2) :=
-  (inferInstance : GradedObject.HasTensor K.X L.X) n
+attribute [local instance] HomologicalComplex.hasCoproduct_diagonal
 
 private instance hasCoproductMapCochainTensor (K L : CochainComplex C ℤ) (n : ℤ) :
     HasCoproduct (fun pq : {pq : ℤ × ℤ // pq.1 + pq.2 = n} ↦
