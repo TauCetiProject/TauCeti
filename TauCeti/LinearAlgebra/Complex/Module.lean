@@ -18,7 +18,7 @@ import Mathlib.Tactic.Module
 
 A real-linear map out of the complex plane is determined by its values at `1` and `I`.
 It lifts to a complex-linear map exactly when it sends `I` to `I • L 1`
-(`LinearMap.exists_restrictScalars_eq_iff_map_I`).
+(`LinearMap.exists_restrictScalars_eq_iff_apply_I_eq`).
 In particular, a complex scalar action decomposes into its real and imaginary parts.
 This decomposition applies to any real module structure compatible with the complex action.
 
@@ -94,8 +94,9 @@ theorem apply_eq_re_smul_one_add_im_smul_I {F : Type*} [AddCommMonoid F] [Module
   simp
 
 /-- A real-linear map out of `ℂ` is the restriction of a complex-linear map exactly when
-it sends `I` to `I • ℓ 1`. -/
-theorem exists_restrictScalars_eq_iff_map_I {E : Type*} [AddCommMonoid E] [Module ℝ E]
+it sends `I` to `I • ℓ 1`. In normed spaces, Mathlib’s `LinearMap.complexOfReal`
+(`Mathlib.Analysis.Complex.Conformal`) constructs the lift in the reverse direction. -/
+theorem exists_restrictScalars_eq_iff_apply_I_eq {E : Type*} [AddCommMonoid E] [Module ℝ E]
     [Module ℂ E] [CompatibleSMul ℂ E ℝ ℂ] (ℓ : ℂ →ₗ[ℝ] E) :
     (∃ L : ℂ →ₗ[ℂ] E, L.restrictScalars ℝ = ℓ) ↔ ℓ Complex.I = Complex.I • ℓ 1 := by
   constructor
