@@ -5,20 +5,18 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LowDimTopology.Surface.OrientationMappingClass
+public import TauCeti.LowDimTopology.Surface.Puncture.Connected
 public import TauCeti.AlgebraicTopology.UniversalCover.Classification.Monodromy.MappingClassAction
 
 /-!
 # The outer action of the mapping class group of a punctured surface
 
-A punctured surface `S = Σ ∖ P` is path-connected: `Σ` is connected and each puncture has
-connected deleted neighbourhoods, so removing the finitely many punctures keeps it connected
-(`TauCeti.HasConnectedPunctureBasis.isConnected_compl`), and a surface is locally path-connected.
-So for every `x ∈ S` the outer action `Ψ_x` of ambient mapping classes on `π₁(S, x)` restricts to
-the orientation-preserving mapping classes `Mod_{g,n}` of `S`
-(`TauCeti.PuncturedSurface.outerAction`). A class with representative `f` acts by the outer
-class of `f_δ` for any path `δ` from `x` to `f x`, and changing the basepoint along a path
-carries `Ψ_x` to `Ψ_{x'}`.
+A punctured surface `S = Σ ∖ P` is path-connected
+(`TauCeti.PuncturedSurface.pathConnectedSpace_carrier`), so for every `x ∈ S` the outer action
+`Ψ_x` of ambient mapping classes on `π₁(S, x)` restricts to the orientation-preserving mapping
+classes `Mod_{g,n}` of `S` (`TauCeti.PuncturedSurface.outerAction`). A class with
+representative `f` acts by the outer class of `f_δ` for any path `δ` from `x` to `f x`, and
+changing the basepoint along a path carries `Ψ_x` to `Ψ_{x'}`.
 
 This is the outer action through which `Mod_{g,n}` acts on representation classes, by
 `[f] · [ρ] = [ρ ∘ Ψ_x[f]⁻¹]`, and on finite connected covers of `S` by postcomposition of the
@@ -27,14 +25,12 @@ covering projection: the monodromy class of `f ∘ p` is `Ψ_x[f] · [ρ_p]`
 
 ## Main declarations
 
-* `TauCeti.PuncturedSurface.isConnected_carrier`, `TauCeti.PuncturedSurface.pathConnectedSpace`:
-  the punctured surface is connected and path-connected.
 * `TauCeti.PuncturedSurface.outerAction`: `Ψ_x : Mod_{g,n} →* Out(π₁(S, x))`.
 * `TauCeti.PuncturedSurface.outerAction_mk`: a representative acts by its induced outer
   automorphism along any path.
 * `TauCeti.PuncturedSurface.outerAutMulEquivOfPath_outerAction`: compatibility with change of
   basepoint.
-* `TauCeti.PuncturedSurface.smul_conjugacyClass` and
+* `TauCeti.PuncturedSurface.coe_smul_eq_outerAction_smul` and
   `TauCeti.PuncturedSurface.monodromyClass_smul`: `Mod_{g,n}` acts on representation classes
   and, through monodromy, on finite connected covers by `Ψ_x`.
 -/
@@ -48,24 +44,6 @@ namespace TauCeti.PuncturedSurface
 
 variable {X : Type} [TopologicalSpace X] [T2Space X] [ChartedSpace (EuclideanHalfSpace 2) X]
   (S : PuncturedSurface X)
-
-/-- **A punctured surface is connected.** -/
-theorem isConnected_carrier : IsConnected (S.carrier : Set X) :=
-  have := S.connectedSpace
-  S.hasConnectedPunctureBasis.isConnected_compl S.punctures.finite_toSet
-
-/-- A punctured surface is locally path-connected, as an open subset of a surface. -/
-instance locallyPathConnectedSpace : LocallyPathConnectedSpace S.carrier :=
-  have := ChartedSpace.locallyPathConnectedSpace (EuclideanHalfSpace 2) X
-  S.carrier.isOpen.locallyPathConnectedSpace
-
-/-- A punctured surface is connected. -/
-instance connectedSpace_carrier : ConnectedSpace S.carrier :=
-  isConnected_iff_connectedSpace.1 S.isConnected_carrier
-
-/-- **A punctured surface is path-connected.** -/
-instance pathConnectedSpace : PathConnectedSpace S.carrier :=
-  pathConnectedSpace_iff_connectedSpace.2 inferInstance
 
 /-- **The outer action of `Mod_{g,n}`**, `Ψ_x : Mod_{g,n} →* Out(π₁(S, x))`: the outer action of
 ambient mapping classes of the punctured surface, through ordinary isotopy classes, restricted
@@ -101,7 +79,7 @@ theorem outerAutMulEquivOfPath_outerAction {x x' : S.carrier} (σ : Path x x')
 
 /-- `Mod_{g,n}` acts on conjugacy classes of representations of `π₁(S, x)` through `Ψ_x`,
 `[f] · [ρ] = [ρ ∘ Ψ_x[f]⁻¹]`. -/
-theorem smul_conjugacyClass {x : S.carrier} {K : Type*} [Group K]
+theorem coe_smul_eq_outerAction_smul {x : S.carrier} {K : Type*} [Group K]
     (a : S.orientationPreservingCarrierMappingClasses)
     (c : MonoidHom.ConjugacyClass (FundamentalGroup S.carrier x) K) :
     (a : AmbientMappingClassGroup S.carrier) • c = S.outerAction x a • c := by
