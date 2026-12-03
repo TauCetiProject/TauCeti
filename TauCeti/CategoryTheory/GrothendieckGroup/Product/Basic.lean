@@ -152,7 +152,7 @@ Grothendieck groups. -/
 noncomputable def prodEquiv : ExactK0 (E.prod E') ≃+ ExactK0 E × ExactK0 E' :=
   AddEquiv.ofProdCoprodOfGenerators closure_range_of closure_range_of closure_range_of
     (fun X => by simpa only [fromSplit_of] using
-      SplitK0.map_of_eq_add_of_components (fromSplit (E.prod E')) X)
+      SplitK0.apply_of_eq_add_of_components (fromSplit (E.prod E')) X)
     (map (CategoryTheory.Prod.fst C D) (ExactStructure.isConflationExact_fst_prod E E'))
     (map (CategoryTheory.Prod.snd C D) (ExactStructure.isConflationExact_snd_prod E E'))
     (map (CategoryTheory.Prod.sectL C (0 : D))
@@ -242,7 +242,7 @@ triangulated Grothendieck groups. -/
 noncomputable def prodEquiv : TriangulatedK0 (C × D) ≃+ TriangulatedK0 C × TriangulatedK0 D :=
   AddEquiv.ofProdCoprodOfGenerators closure_range_of closure_range_of closure_range_of
     (fun X => by simpa only [fromSplit_of] using
-      SplitK0.map_of_eq_add_of_components (fromSplit (C × D)) X)
+      SplitK0.apply_of_eq_add_of_components (fromSplit (C × D)) X)
     (map (CategoryTheory.Prod.fst C D)) (map (CategoryTheory.Prod.snd C D))
     (map (CategoryTheory.Prod.sectL C (0 : D))) (map (CategoryTheory.Prod.sectR (0 : C) D))
     (fun _ => map_of ..)

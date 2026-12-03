@@ -34,7 +34,7 @@ variable {C : Type u} [Category.{v} C] [EssentiallySmall.{w} C]
 
 /-- Applying a homomorphism from split `K₀` to a pair gives the sum of its values on the two
 zero-padded components. -/
-lemma SplitK0.map_of_eq_add_of_components {G : Type*} [AddZero G]
+lemma SplitK0.apply_of_eq_add_of_components {G : Type*} [AddZero G]
     (f : SplitK0 (C × D) →+ G) (X : C × D) :
     f (SplitK0.of X) = f (SplitK0.of (X.1, 0)) + f (SplitK0.of (0, X.2)) := by
   rw [← SplitK0.of_congr (prod.biprodComponentsIso X), SplitK0.of_biprod, map_add]
@@ -86,7 +86,7 @@ lemma of_eq_of_components
     {T : Set (FreeAddCommGroup (ObjectCode.{max w w'} (C × D)))}
     (hT : splitRelations (C × D) ⊆ AddSubgroup.closure T) (X : C × D) :
     (of X : PresentedK0 T) = of (X.1, 0) + of (0, X.2) := by
-  simpa only [SplitK0.ofLE_of] using SplitK0.map_of_eq_add_of_components (SplitK0.ofLE hT) X
+  simpa only [SplitK0.ofLE_of] using SplitK0.apply_of_eq_add_of_components (SplitK0.ofLE hT) X
 
 /-- A functor that preserves binary products respects the product presentation if the
 target kills its split relations and both restrictions along the zero sections descend. -/
