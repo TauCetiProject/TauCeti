@@ -73,27 +73,6 @@ end Submodule
 
 namespace Module.Grassmannian
 
-section Semiring
-
-variable {R : Type u} {M : Type v} {A : Type w} [CommSemiring R] [AddCommMonoid M] [Module R M]
-  [CommSemiring A] [Algebra R A] {s : Set A}
-  {B : s → Type w} [∀ r, CommSemiring (B r)] [∀ r, Algebra R (B r)] [∀ r, Algebra A (B r)]
-  [∀ r, IsScalarTower R A (B r)] (N : ∀ r : s, Submodule (B r) (B r ⊗[R] M))
-
-/-- A family of stable kernels defines a stable glued kernel. This assertion does not require
-localization, overlap compatibility, or any condition on the quotients. -/
-theorem glueSubmodule_mem_invtSubmodule {t : Module.End R M}
-    (hN : ∀ r : s, N r ∈ Module.End.invtSubmodule (t.baseChange (B r))) :
-    glueSubmodule N ∈ Module.End.invtSubmodule (t.baseChange A) := by
-  rw [Module.End.mem_invtSubmodule_iff_forall_mem_of_mem]
-  intro x hx
-  rw [mem_glueSubmodule] at hx ⊢
-  intro r
-  rw [LinearMap.rTensor_baseChange]
-  exact (Module.End.mem_invtSubmodule_iff_forall_mem_of_mem _).mp (hN r) _ (hx r)
-
-end Semiring
-
 section Glue
 
 variable {R : Type u} {M : Type v} {A : Type w} [CommRing R] [AddCommGroup M] [Module R M]
@@ -108,12 +87,7 @@ variable [∀ r : s, IsLocalization.Away r.val (B r)]
 /-- Compatible stable kernels with finite projective quotients glue uniquely over a standard
 Zariski cover. Quotient ranks may vary, and the test algebra may be nonreduced. -/
 theorem existsUnique_stable_quotient_of_isLocalized_span (hs : Ideal.span s = ⊤)
-    (hN : ∀ r r' : s, Submodule.span (B r ⊗[A] B r')
-        ((Algebra.TensorProduct.includeLeft :
-          B r →ₐ[R] B r ⊗[A] B r').toLinearMap.rTensor M '' N r) =
-      Submodule.span (B r ⊗[A] B r')
-        (((Algebra.TensorProduct.includeRight :
-          B r' →ₐ[A] B r ⊗[A] B r').restrictScalars R).toLinearMap.rTensor M '' N r'))
+    (hN : GlueCompatible N)
     {t : Module.End R M} (hst : ∀ r : s, N r ∈ Module.End.invtSubmodule (t.baseChange (B r))) :
     ∃! K : Submodule A (A ⊗[R] M),
       Module.Finite A ((A ⊗[R] M) ⧸ K) ∧ Module.Projective A ((A ⊗[R] M) ⧸ K) ∧
