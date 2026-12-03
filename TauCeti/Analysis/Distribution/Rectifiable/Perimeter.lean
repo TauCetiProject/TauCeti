@@ -58,9 +58,9 @@ variable [MeasurableSpace E] [BorelSpace E] {Ω : Opens E} {A : Set E}
 omit [Fact (finrank ℝ E = k + 1)] in
 /-- The restriction to a measurable set of the standard top-dimensional integration current
 evaluates a test form by integrating its oriented coefficient over that set. -/
-theorem massRestrict_integrationCurrent_apply (hA : MeasurableSet A)
+theorem massRestrict_integrationCurrent_apply {n : ℕ∞} (hA : MeasurableSet A)
     (b : OrthonormalBasis (Fin (k + 1)) ℝ E) (hb : b.toBasis.orientation = o)
-    (ω : 𝓓(Ω, E [⋀^Fin (k + 1)]→L[ℝ] ℝ)) :
+    (ω : 𝓓^{n}(Ω, E [⋀^Fin (k + 1)]→L[ℝ] ℝ)) :
     massRestrict (o.integrationCurrent Ω) (hA.preimage measurable_subtypeVal) ω =
       ∫ x in A, ω x b ∂volume := by
   have hdim : finrank ℝ E = k + 1 := by simpa using finrank_eq_card_basis b.toBasis
@@ -74,7 +74,7 @@ theorem massRestrict_integrationCurrent_apply (hA : MeasurableSet A)
     LocallyIntegrableOn.indicator_of_closure (s := (Ω : Set E)) (t := A)
       (h₁.mono_set inter_subset_left) hA.nullMeasurableSet
   have hframe : (frameCurrent (1 : E → ℝ) (fun _ ↦ b) :
-      𝓓(Ω, E [⋀^Fin (k + 1)]→L[ℝ] ℝ) →L[ℝ] ℝ) = o.integrationCurrent Ω := by
+      𝓓^{n}(Ω, E [⋀^Fin (k + 1)]→L[ℝ] ℝ) →L[ℝ] ℝ) = o.integrationCurrent Ω := by
     ext ζ
     rw [frameCurrent_apply h₁ measurable_const (fun _ _ ↦ b.orthonormal),
       o.integrationCurrent_apply_eq_integral_volume b hb, hμ]
@@ -85,11 +85,11 @@ theorem massRestrict_integrationCurrent_apply (hA : MeasurableSet A)
 /-- Restricting the set current to tests on a smaller open set gives the set current on
 that open set. -/
 @[simp]
-theorem massRestrict_integrationCurrent_comp_monoCLM (hA : MeasurableSet A)
+theorem massRestrict_integrationCurrent_comp_monoCLM {n : ℕ∞} (hA : MeasurableSet A)
     {Ω' : Opens E} (h : Ω' ≤ Ω) :
     massRestrict (o.integrationCurrent Ω) (hA.preimage measurable_subtypeVal) ∘L
-      (monoCLM ℝ : 𝓓(Ω', E [⋀^Fin (k + 1)]→L[ℝ] ℝ) →L[ℝ]
-        𝓓(Ω, E [⋀^Fin (k + 1)]→L[ℝ] ℝ)) =
+      (monoCLM ℝ : 𝓓^{n}(Ω', E [⋀^Fin (k + 1)]→L[ℝ] ℝ) →L[ℝ]
+        𝓓^{n}(Ω, E [⋀^Fin (k + 1)]→L[ℝ] ℝ)) =
       massRestrict (o.integrationCurrent Ω') (hA.preimage measurable_subtypeVal) := by
   let b := o.finOrthonormalBasis k.succ_pos (Fact.out : finrank ℝ E = k + 1)
   have hb : b.toBasis.orientation = o := o.finOrthonormalBasis_orientation _ _
