@@ -216,6 +216,14 @@ theorem mgradient_add_const (f : M → ℝ) (a : ℝ) :
   funext x
   rw [mgradient_def, mgradient_def, mvfderiv_add_const]
 
+/-- Subtracting a constant does not change the gradient, without a differentiability
+assumption. -/
+@[simp]
+theorem mgradient_sub_const (f : M → ℝ) (a : ℝ) :
+    mgradient I (fun x ↦ f x - a) = mgradient I f := by
+  funext x
+  rw [mgradient_def, mgradient_def, mvfderiv_sub_const]
+
 /-- The gradient is additive at a point where both functions are differentiable. -/
 theorem mgradient_add_apply {g : M → ℝ} (hf : MDifferentiableAt I 𝓘(ℝ) f x)
     (hg : MDifferentiableAt I 𝓘(ℝ) g x) :
