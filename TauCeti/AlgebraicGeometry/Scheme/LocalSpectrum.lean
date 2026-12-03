@@ -7,6 +7,7 @@ module
 
 public import Mathlib.AlgebraicGeometry.Stalk
 public import Mathlib.AlgebraicGeometry.Properties
+public import TauCeti.AlgebraicGeometry.Morphisms.Dominant
 import TauCeti.AlgebraicGeometry.Scheme.Opens
 
 /-!
@@ -25,6 +26,11 @@ Pulling sections back along `Spec 𝒪_{Y,y} ⟶ Y` takes germs at `y`
 (`Scheme.Hom.fromSpecStalk_comp_appLE`). Hence if a morphism `f` is constant on the generizations
 of `y`, the germ at `y` of the pullback of a section vanishing at `f y` is nilpotent
 (`Scheme.Hom.isNilpotent_germ_app`).
+
+When `X` is irreducible, the spectrum `Spec 𝒪_{X,x}` of every stalk is irreducible
+(`AlgebraicGeometry.Scheme.irreducibleSpace_spec_stalk`), and `Spec 𝒪_{X,x} ⟶ X` is dominant
+(`AlgebraicGeometry.Scheme.isDominant_fromSpecStalk`) and induces an isomorphism on generic
+stalks (`AlgebraicGeometry.Scheme.isIso_functionFieldMap_fromSpecStalk`).
 -/
 
 public section
@@ -74,6 +80,37 @@ theorem height_eq_ringKrullDim_fromSpecStalk (X : Scheme.{u}) (x : X)
   rw [idealHeight_eq_coheight, ← ringKrullDim_stalk_eq_coheight]
   exact (ringKrullDim_eq_of_ringEquiv
     (asIso ((X.fromSpecStalk x).stalkMap q)).commRingCatIsoToRingEquiv).symm
+
+/-- On an irreducible scheme, the spectrum of every stalk is irreducible: every nonempty open of
+`Spec 𝒪_{X,x}` is pulled back from an open of `X`, which contains the generic point of `X`, and
+the generic point lies in the image of `Spec 𝒪_{X,x}`. -/
+instance irreducibleSpace_spec_stalk (X : Scheme.{u}) [IrreducibleSpace X] (x : X) :
+    IrreducibleSpace (Spec (X.presheaf.stalk x)) := by
+  refine @IrreducibleSpace.mk _ _ ⟨fun u v hu hv ⟨a, ha⟩ ⟨b, hb⟩ ↦ ?_⟩ ⟨IsLocalRing.closedPoint _⟩
+  let f := X.fromSpecStalk x
+  obtain ⟨U, hU, rfl⟩ := f.isEmbedding.isInducing.isOpen_iff.mp hu
+  obtain ⟨V, hV, rfl⟩ := f.isEmbedding.isInducing.isOpen_iff.mp hv
+  have hηU : genericPoint X ∈ U :=
+    ((genericPoint_spec X).mem_open_set_iff hU).mpr ⟨f a, ha⟩
+  have hηV : genericPoint X ∈ V :=
+    ((genericPoint_spec X).mem_open_set_iff hV).mpr ⟨f b, hb⟩
+  obtain ⟨z, hz⟩ : genericPoint X ∈ Set.range f := by
+    rw [range_fromSpecStalk]
+    exact genericPoint_specializes x
+  exact ⟨z, by simp [hz, hηU, hηV]⟩
+
+/-- On an irreducible scheme, the canonical morphism `Spec 𝒪_{X,x} ⟶ X` from the spectrum of any
+stalk is dominant, as its image contains the generic point. -/
+instance isDominant_fromSpecStalk (X : Scheme.{u}) [IrreducibleSpace X] (x : X) :
+    IsDominant (X.fromSpecStalk x) :=
+  ⟨(dense_iff_closure_eq.mpr (genericPoint_closure X)).mono
+    (Set.singleton_subset_iff.mpr (by rw [range_fromSpecStalk]; exact genericPoint_specializes x))⟩
+
+/-- On an irreducible scheme, the canonical morphism `Spec 𝒪_{X,x} ⟶ X` induces an isomorphism
+on generic stalks (function fields when `X` is integral). -/
+instance isIso_functionFieldMap_fromSpecStalk (X : Scheme.{u}) [IrreducibleSpace X] (x : X) :
+    IsIso (X.fromSpecStalk x).functionFieldMap :=
+  Hom.isIso_functionFieldMap (X.fromSpecStalk x)
 
 namespace Hom
 

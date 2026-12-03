@@ -9,6 +9,7 @@ public import Mathlib.AlgebraicGeometry.FunctionField
 public import Mathlib.AlgebraicGeometry.Morphisms.QuasiCompact
 public import Mathlib.AlgebraicGeometry.Morphisms.Separated
 public import Mathlib.AlgebraicGeometry.Stalk
+public import TauCeti.AlgebraicGeometry.Morphisms.Dominant
 public import TauCeti.Topology.NoetherianSpace.ClosedPoints
 
 import TauCeti.RingTheory.Spectrum.Prime.Topology
@@ -81,7 +82,8 @@ spectrum of the function field of `Spec R` over `Spec R`, so that generic fibres
   an `R`-algebra (`TauCeti.algebraFunctionFieldSpec`) and a fraction field of `R`.
 * `TauCeti.specFractionRingIsoFunctionField`: `Spec K ≅ Spec k(Spec R)` for a fraction field `K`
   of a domain `R`, compatibly with the maps to `Spec R`
-  (`TauCeti.specFractionRingIsoFunctionField_hom_fromSpecStalk`).
+  (`TauCeti.specFractionRingIsoFunctionField_hom_fromSpecStalk`) and with dominant morphisms
+  `Spec R' ⟶ Spec R` (`TauCeti.specFractionRingIsoFunctionField_hom_specMap_functionFieldMap`).
 * `TauCeti.isIso_fromSpecStalk_genericPoint_spec`: the generic point of the spectrum of a field is
   an isomorphism.
 -/
@@ -441,6 +443,27 @@ lemma specFractionRingIsoFunctionField_hom_fromSpecStalk :
   refine (Spec.map_comp _ _).symm.trans (congrArg Spec.map ?_)
   ext r
   exact (IsLocalization.algEquiv (nonZeroDivisors R) (Spec (.of R)).functionField K).commutes r
+
+/-- A dominant morphism `Spec R' ⟶ Spec R` between affine integral schemes induces on function
+fields, through the canonical identifications with chosen fraction fields `K` and `K'`, the
+corresponding map `Spec K' ⟶ Spec K`. -/
+@[reassoc]
+lemma specFractionRingIsoFunctionField_hom_specMap_functionFieldMap
+    {R' K' : Type u} [CommRing R'] [IsDomain R'] [CommRing K'] [Algebra R' K']
+    [IsFractionRing R' K'] (φ : R →+* R') [IsDominant (Spec.map (CommRingCat.ofHom φ))]
+    (φK : K →+* K') (hφK : ∀ r : R, φK (algebraMap R K r) = algebraMap R' K' (φ r)) :
+    (specFractionRingIsoFunctionField R' K').hom ≫
+        Spec.map (Spec.map (CommRingCat.ofHom φ)).functionFieldMap =
+      Spec.map (CommRingCat.ofHom φK) ≫ (specFractionRingIsoFunctionField R K).hom := by
+  -- Compare both morphisms after postcomposing with the generic point `Spec k(Spec R) ⟶ Spec R`,
+  -- which is a monomorphism (`IsPreimmersion`).
+  rw [← cancel_mono ((Spec (.of R)).fromSpecStalk (genericPoint (Spec (.of R)))),
+    Category.assoc, _root_.AlgebraicGeometry.Scheme.Hom.SpecMap_functionFieldMap_fromSpecStalk,
+    specFractionRingIsoFunctionField_hom_fromSpecStalk_assoc,
+    Category.assoc, specFractionRingIsoFunctionField_hom_fromSpecStalk,
+    ← Spec.map_comp, ← Spec.map_comp]
+  congr 1
+  exact CommRingCat.hom_ext (RingHom.ext fun r ↦ (hφK r).symm)
 
 end FunctionField
 

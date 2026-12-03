@@ -94,6 +94,8 @@ This file records general-purpose facts about open subsets of schemes.
   misses `x` pulls back to a global section with empty basic open.
 * `AlgebraicGeometry.Scheme.notMem_closure_basicOpen_of_isNilpotent_germ`: a section with
   nilpotent germ at `y` has basic open whose closure misses `y`.
+* `AlgebraicGeometry.Scheme.Opens.irreducibleSpace`: a nonempty open subscheme of an irreducible
+  scheme is irreducible.
 -/
 
 open TopologicalSpace AlgebraicGeometry
@@ -637,6 +639,13 @@ theorem Scheme.Hom.congr_appLE {g : X ⟶ Y} (e : f = g) (U : Y.Opens) (V : X.Op
     f.appLE U V hf = g.appLE U V hg := by
   subst e
   rfl
+
+/-- A nonempty open subscheme of an irreducible scheme is irreducible. -/
+instance Scheme.Opens.irreducibleSpace [IrreducibleSpace X] (U : X.Opens) [Nonempty U] :
+    IrreducibleSpace U.toScheme :=
+  Subtype.irreducibleSpace
+    ⟨Set.nonempty_coe_sort.mp ‹Nonempty U›,
+      (IrreducibleSpace.isIrreducible_univ X).2.open_subset U.isOpen (Set.subset_univ _)⟩
 
 end AlgebraicGeometry
 
