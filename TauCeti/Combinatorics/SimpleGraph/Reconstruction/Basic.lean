@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Combinatorics.SimpleGraph.DegreeSum
+public import Mathlib.Combinatorics.SimpleGraph.DeleteEdges
 public import Mathlib.Combinatorics.SimpleGraph.Maps
 
 /-!
@@ -13,7 +15,10 @@ public import Mathlib.Combinatorics.SimpleGraph.Maps
 `SimpleGraph.IsHypomorphic` compares the induced subgraphs obtained by deleting the same
 vertex from two graphs. `SimpleGraph.IsReconstructible` asks whether these comparisons
 determine a graph up to isomorphism. The definitions use Mathlib’s `SimpleGraph.induce`
-and `SimpleGraph.Iso`.
+and `SimpleGraph.Iso`. The degree sum formula gives
+`SimpleGraph.sum_card_edgeFinset_induce_compl_singleton`. Together with
+`SimpleGraph.card_edgeFinset_induce_compl_singleton_eq_of_isHypomorphic`, this yields
+`SimpleGraph.card_edgeFinset_eq_of_isHypomorphic`.
 
 See Bondy and Murty, *Graph Theory*, §2.7 for the finite graph reconstruction problem.
 The predicates themselves do not require finiteness.
@@ -100,5 +105,48 @@ example : ¬ (⊤ : SimpleGraph (Fin 2)).IsReconstructible := by
   obtain ⟨e⟩ := h.nonempty_iso hHyp
   have hAdj : (⊤ : SimpleGraph (Fin 2)).Adj 0 1 := by simp
   exact (bot_adj _ _).mp (e.map_adj_iff.mpr hAdj)
+
+/-- Summing the edge counts of the vertex-deleted induced subgraphs counts each edge
+once for every vertex other than its two endpoints. -/
+theorem sum_card_edgeFinset_induce_compl_singleton [Fintype V] [DecidableEq V]
+    (G : SimpleGraph V) [DecidableRel G.Adj] :
+    (∑ v : V, (G.induce ({v}ᶜ : Set V)).edgeFinset.card) =
+      (Fintype.card V - 2) * G.edgeFinset.card := by
+  have hadd (v : V) :
+      (G.induce ({v}ᶜ : Set V)).edgeFinset.card + G.degree v = G.edgeFinset.card := by
+    rw [G.card_edgeFinset_induce_compl_singleton, G.card_edgeFinset_deleteIncidenceSet]
+    exact Nat.sub_add_cancel (G.degree_le_card_edgeFinset v)
+  have hsum :
+      (∑ v : V, (G.induce ({v}ᶜ : Set V)).edgeFinset.card) +
+        2 * G.edgeFinset.card = Fintype.card V * G.edgeFinset.card := by
+    rw [← G.sum_degrees_eq_twice_card_edges, ← Finset.sum_add_distrib]
+    simp only [hadd, Finset.sum_const, Finset.card_univ, Nat.nsmul_eq_mul]
+  rw [Nat.sub_mul]
+  omega
+
+/-- The induced subgraphs on the complement of `{v}` in vertex-hypomorphic graphs have
+the same number of edges. -/
+theorem card_edgeFinset_induce_compl_singleton_eq_of_isHypomorphic [Fintype V] [DecidableEq V]
+    {G H : SimpleGraph V} [DecidableRel G.Adj] [DecidableRel H.Adj]
+    (h : G.IsHypomorphic H) (v : V) :
+    (G.induce ({v}ᶜ : Set V)).edgeFinset.card = (H.induce ({v}ᶜ : Set V)).edgeFinset.card := by
+  obtain ⟨e⟩ := h v
+  exact e.card_edgeFinset_eq
+
+/-- Vertex-hypomorphic graphs on a finite vertex type with at least three vertices have
+the same number of edges (Bondy and Murty, *Graph Theory*, Corollary 2.22). -/
+theorem card_edgeFinset_eq_of_isHypomorphic [Fintype V] {G H : SimpleGraph V}
+    [DecidableRel G.Adj] [DecidableRel H.Adj] (h : G.IsHypomorphic H)
+    (hV : 3 ≤ Fintype.card V) : G.edgeFinset.card = H.edgeFinset.card := by
+  classical
+  have hsum :
+      (∑ v : V, (G.induce ({v}ᶜ : Set V)).edgeFinset.card) =
+        ∑ v : V, (H.induce ({v}ᶜ : Set V)).edgeFinset.card := by
+    apply Finset.sum_congr rfl
+    intro v _
+    exact card_edgeFinset_induce_compl_singleton_eq_of_isHypomorphic h v
+  rw [G.sum_card_edgeFinset_induce_compl_singleton,
+    H.sum_card_edgeFinset_induce_compl_singleton] at hsum
+  exact Nat.eq_of_mul_eq_mul_left (by omega) hsum
 
 end SimpleGraph
