@@ -13,11 +13,11 @@ public import Mathlib.Order.Setoid.Basic
 /-!
 # Square classes of a line
 
-For a line `L` over a field `K`, `squareClassLine K L` identifies nonzero vectors that differ by
+For a line `L` over a field `K`, `SquareClassLine K L` identifies nonzero vectors that differ by
 a square unit. It uses `MulAction.orbitRel` for the same subgroup `Subgroup.square Kˣ` that
-defines the multiplicative square-class group. The class map `squareClassLineClass` does not
-choose a basis of the line. The construction and equality criterion also work for general actions
-of a commutative monoid on a type with zero.
+defines the multiplicative square-class group. The class map `SquareClassLine.mk` does not choose
+a basis of the line. The construction and equality criterion also work for general actions of a
+commutative monoid on a type with zero.
 
 See Abdurrahman–Venkatesh, *Symplectic L-functions and symplectic Reidemeister torsion
 (mod squares)*, arXiv:2303.13436v1, Appendix B.1.1, (B.3)–(B.4).
@@ -48,21 +48,25 @@ theorem squareClassLineRel_apply (x y : {x : L // x ≠ 0}) :
     exact ⟨⟨u ^ 2, hs⟩, hu⟩
 
 /-- Nonzero elements of `L` modulo multiplication by square units of `K`. -/
-abbrev squareClassLine : Type _ :=
+abbrev SquareClassLine : Type _ :=
   Quotient (squareClassLineRel K L)
 
 variable {L}
 
+namespace SquareClassLine
+
 /-- The square class of a nonzero element of `L`. -/
-abbrev squareClassLineClass (x : {x : L // x ≠ 0}) : squareClassLine K L :=
+abbrev mk (x : {x : L // x ≠ 0}) : SquareClassLine K L :=
   Quotient.mk _ x
 
 /-- Two nonzero elements have the same square class exactly when one is obtained from the other
 by the action of a square unit of `K`. -/
 @[simp]
-theorem squareClassLine_eq_iff (x y : {x : L // x ≠ 0}) :
-    squareClassLineClass K x = squareClassLineClass K y ↔
+theorem mk_eq_mk_iff (x y : {x : L // x ≠ 0}) :
+    mk K x = mk K y ↔
       ∃ u : Kˣ, (u ^ 2) • (y : L) = (x : L) :=
   Quotient.eq.trans (squareClassLineRel_apply K x y)
+
+end SquareClassLine
 
 end TauCeti
