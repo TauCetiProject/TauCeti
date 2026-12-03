@@ -23,11 +23,12 @@ zero. The current `T` is
 * *normal* (`TauCeti.Current.IsNormal`) if `T` and `∂T` both have finite mass
   (`TauCeti.Current.mass`).
 
-Neither notion includes a support condition: a normal current need not have compact support, and
-a current whose support is compact is normal exactly when it is locally normal
-(`TauCeti.Current.isNormal_iff_isLocallyNormal_of_isCompact_dsupport`). Both classes are real
-vector spaces (`TauCeti.Current.locallyNormalCurrents`, `TauCeti.Current.normalCurrents`) stable
-under the boundary, since `∂∂ = 0`. Degree-zero point currents are normal.
+Neither notion includes a support condition: unlike Federer's normal currents, a normal current
+here need not have compact support, and a current whose support is compact is normal exactly when
+it is locally normal (`TauCeti.Current.isNormal_iff_isLocallyNormal_of_isCompact_dsupport`). Both
+classes are real vector spaces (`TauCeti.Current.locallyNormalCurrentSubmodule`,
+`TauCeti.Current.normalCurrentSubmodule`) stable under the boundary, since `∂∂ = 0`. Degree-zero
+point currents are normal.
 
 These are the manifold counterparts of `Distribution.IsLocallyNormal` and `Distribution.IsNormal`
 on open subsets of a normed space (`TauCeti/Analysis/Distribution/Mass/Normal.lean`).
@@ -41,9 +42,14 @@ on open subsets of a normed space (`TauCeti/Analysis/Distribution/Mass/Normal.le
   boundary of a (locally) normal current is (locally) normal.
 * `TauCeti.Current.isNormal_iff_isLocallyNormal_of_isCompact_dsupport`: for a current with
   compact support, normality is local normality.
-* `TauCeti.Current.locallyNormalCurrents`, `TauCeti.Current.normalCurrents`: the subspaces of
-  locally normal and normal `k`-currents.
+* `TauCeti.Current.locallyNormalCurrentSubmodule`, `TauCeti.Current.normalCurrentSubmodule`: the
+  subspaces of locally normal and normal `k`-currents.
 * `TauCeti.Current.isNormal_dirac`: degree-zero point currents are normal.
+
+## References
+
+* H. Federer, *Geometric Measure Theory*, §4.1.7 (normal and locally normal currents).
+* L. Simon, *Introduction to Geometric Measure Theory*, Chapter 6, §2.
 -/
 
 public section
@@ -77,6 +83,7 @@ def IsNormal : {k : ℕ} → Current I M k → Prop
   | _ + 1, T => mass T ≠ ⊤ ∧ mass (boundaryCLM T) ≠ ⊤
 
 /-- A `0`-current is locally normal exactly when it has locally finite mass. -/
+@[simp]
 theorem isLocallyNormal_finZero_iff {T : Current I M 0} :
     IsLocallyNormal T ↔ HasLocallyFiniteMass T :=
   Iff.rfl
@@ -88,6 +95,7 @@ theorem isLocallyNormal_succ_iff {T : Current I M (k + 1)} :
   Iff.rfl
 
 /-- A `0`-current is normal exactly when it has finite mass. -/
+@[simp]
 theorem isNormal_finZero_iff {T : Current I M 0} : IsNormal T ↔ mass T ≠ ⊤ :=
   Iff.rfl
 
@@ -122,16 +130,8 @@ theorem IsNormal.isLocallyNormal (hT : IsNormal T) : IsLocallyNormal T := by
   | succ k =>
     exact ⟨hasLocallyFiniteMass_of_mass_ne_top hT.1, hasLocallyFiniteMass_of_mass_ne_top hT.2⟩
 
-omit [I.Boundaryless] [T2Space M] [LindelofSpace M] in
-private theorem mass_add_ne_top (hT : mass T ≠ ⊤) (hS : mass S ≠ ⊤) : mass (T + S) ≠ ⊤ :=
-  ne_top_of_le_ne_top (ENNReal.add_ne_top.2 ⟨hT, hS⟩) mass_add_le
-
-omit [I.Boundaryless] [T2Space M] [LindelofSpace M] in
-private theorem mass_smul_ne_top (hT : mass T ≠ ⊤) (a : ℝ) : mass (a • T) ≠ ⊤ := by
-  rw [mass_smul]
-  exact ENNReal.mul_ne_top eNorm_ne_top hT
-
 /-- The zero current is locally normal. -/
+@[simp]
 theorem isLocallyNormal_zero : IsLocallyNormal (0 : Current I M k) := by
   cases k with
   | zero => exact hasLocallyFiniteMass_zero
@@ -160,6 +160,7 @@ theorem IsLocallyNormal.sub (hT : IsLocallyNormal T) (hS : IsLocallyNormal S) :
   simpa only [sub_eq_add_neg] using hT.add hS.neg
 
 /-- The zero current is normal. -/
+@[simp]
 theorem isNormal_zero : IsNormal (0 : Current I M k) := by
   cases k with
   | zero => exact mass_zero.trans_ne ENNReal.zero_ne_top
@@ -235,14 +236,14 @@ section Submodules
 variable (I M k)
 
 /-- The real vector space of locally normal `k`-currents on `M`. -/
-def locallyNormalCurrents : Submodule ℝ (Current I M k) where
+def locallyNormalCurrentSubmodule : Submodule ℝ (Current I M k) where
   carrier := {T | IsLocallyNormal T}
   add_mem' hT hS := IsLocallyNormal.add hT hS
   zero_mem' := isLocallyNormal_zero
   smul_mem' a _ hT := IsLocallyNormal.smul hT a
 
 /-- The real vector space of normal `k`-currents on `M`. -/
-def normalCurrents : Submodule ℝ (Current I M k) where
+def normalCurrentSubmodule : Submodule ℝ (Current I M k) where
   carrier := {T | IsNormal T}
   add_mem' hT hS := IsNormal.add hT hS
   zero_mem' := isNormal_zero
@@ -250,35 +251,36 @@ def normalCurrents : Submodule ℝ (Current I M k) where
 
 variable {I M k}
 
-/-- Membership in `TauCeti.Current.locallyNormalCurrents`. -/
+/-- Membership in `TauCeti.Current.locallyNormalCurrentSubmodule`. -/
 @[simp]
-theorem mem_locallyNormalCurrents {T : Current I M k} :
-    T ∈ locallyNormalCurrents I M k ↔ IsLocallyNormal T :=
+theorem mem_locallyNormalCurrentSubmodule {T : Current I M k} :
+    T ∈ locallyNormalCurrentSubmodule I M k ↔ IsLocallyNormal T :=
   Iff.rfl
 
-/-- Membership in `TauCeti.Current.normalCurrents`. -/
+/-- Membership in `TauCeti.Current.normalCurrentSubmodule`. -/
 @[simp]
-theorem mem_normalCurrents {T : Current I M k} : T ∈ normalCurrents I M k ↔ IsNormal T :=
+theorem mem_normalCurrentSubmodule {T : Current I M k} :
+    T ∈ normalCurrentSubmodule I M k ↔ IsNormal T :=
   Iff.rfl
 
 /-- Normal currents are locally normal. -/
-theorem normalCurrents_le_locallyNormalCurrents :
-    normalCurrents I M k ≤ locallyNormalCurrents I M k :=
+theorem normalCurrentSubmodule_le_locallyNormalCurrentSubmodule :
+    normalCurrentSubmodule I M k ≤ locallyNormalCurrentSubmodule I M k :=
   fun _ hT ↦ IsNormal.isLocallyNormal hT
 
 /-- The boundary maps locally normal `(k + 1)`-currents into locally normal `k`-currents. -/
-theorem map_boundaryCLM_locallyNormalCurrents_le :
-    (locallyNormalCurrents I M (k + 1)).map
+theorem map_boundaryCLM_locallyNormalCurrentSubmodule_le :
+    (locallyNormalCurrentSubmodule I M (k + 1)).map
         (boundaryCLM : Current I M (k + 1) →L[ℝ] _).toLinearMap ≤
-      locallyNormalCurrents I M k := by
+      locallyNormalCurrentSubmodule I M k := by
   rintro _ ⟨T, hT, rfl⟩
   exact IsLocallyNormal.boundaryCLM hT
 
 /-- The boundary maps normal `(k + 1)`-currents into normal `k`-currents. -/
-theorem map_boundaryCLM_normalCurrents_le :
-    (normalCurrents I M (k + 1)).map
+theorem map_boundaryCLM_normalCurrentSubmodule_le :
+    (normalCurrentSubmodule I M (k + 1)).map
         (boundaryCLM : Current I M (k + 1) →L[ℝ] _).toLinearMap ≤
-      normalCurrents I M k := by
+      normalCurrentSubmodule I M k := by
   rintro _ ⟨T, hT, rfl⟩
   exact IsNormal.boundaryCLM hT
 
