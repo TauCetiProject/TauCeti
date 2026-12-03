@@ -66,6 +66,9 @@ valid for every `s`, is the form from which the growth of hypergeometric coeffic
 * `Real.Gamma_nat_add_half_eq_factorial`, `Complex.Gamma_natCast_add_half_eq_factorial` —
   `Γ(n + 1 / 2) = (2 n)! √π / (4 ^ n n!)`.
 * `Real.Gamma_three_halves` — `Γ(3 / 2) = √π / 2`.
+* `Complex.Gamma_one_half_eq_sqrt`, `Complex.Gamma_natCast_add_one_add_half` — the complex
+  values `Γ(1 / 2) = √π` and `Γ(k + 1 + 1 / 2) = (2 k + 1)‼ √π / 2 ^ (k + 1)`, with the real
+  square root.
 * `Real.isEquivalent_Gamma_natCast_add_one_add` — `Γ(n + 1 + s) ~ n ^ s * n!` as `n → ∞`.
 * `Real.tendsto_Gamma_natCast_add_div_Gamma_natCast_add_atTop` — `Γ(n + a) / Γ(n + b) → 0` for
   `a < b`.
@@ -297,6 +300,25 @@ open scoped Real in
 theorem Gamma_natCast_add_half_eq_factorial (n : ℕ) :
     Gamma (n + 1 / 2) = (2 * n)! * √π / (4 ^ n * n !) := by
   have h := congrArg ((↑) : ℝ → ℂ) (Real.Gamma_nat_add_half_eq_factorial n)
+  rw [← Gamma_ofReal] at h
+  push_cast at h
+  exact h
+
+open scoped Real in
+/-- `Γ(1 / 2) = √π` with the real square root, the complex form of `Real.Gamma_one_half_eq`
+(Mathlib's `Complex.Gamma_one_half_eq` states it with the power `π ^ (1 / 2)`). -/
+theorem Gamma_one_half_eq_sqrt : Gamma (1 / 2) = √π := by
+  have h := congrArg ((↑) : ℝ → ℂ) Real.Gamma_one_half_eq
+  rw [← Gamma_ofReal] at h
+  push_cast at h
+  exact h
+
+open scoped Nat Real in
+/-- The complex half-integer value `Γ(k + 1 + 1 / 2) = (2 k + 1)‼ √π / 2 ^ (k + 1)`, the complex
+form of `Real.Gamma_nat_add_one_add_half`. -/
+theorem Gamma_natCast_add_one_add_half (k : ℕ) :
+    Gamma (k + 1 + 1 / 2) = (2 * k + 1 : ℕ)‼ * √π / 2 ^ (k + 1) := by
+  have h := congrArg ((↑) : ℝ → ℂ) (Real.Gamma_nat_add_one_add_half k)
   rw [← Gamma_ofReal] at h
   push_cast at h
   exact h
@@ -638,7 +660,7 @@ cleared. -/
 theorem Gamma_one_third_mul_Gamma_two_thirds_mul_cpow_half :
     Gamma (1 / 3) * Gamma (2 / 3) * (3 : ℂ) ^ (1 / 2 : ℂ) = 2 * Real.pi := by
   have h3 : (Real.sqrt 3 : ℂ) ≠ 0 := by simp
-  rw [Gamma_one_third_mul_Gamma_two_thirds, three_cpow_half]
+  rw [Gamma_one_third_mul_Gamma_two_thirds, ofNat_cpow_one_half]
   field_simp
 
 open Polynomial

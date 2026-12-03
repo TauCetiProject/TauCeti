@@ -342,7 +342,7 @@ theorem unop_reverseAlgEquiv_mem_gradedPart_iff (ψ : MatchedGradingRefinement M
       x ∈ ψ.gradedPart R g := by
   rw [gradedPart_eq_gradedPartBy, gradedPart_eq_gradedPartBy]
   exact mem_gradedPartBy_iff_of_basis
-    (reverseAlgEquiv.toLinearEquiv.trans (opLinearEquiv R).symm) reverseEquiv
+    ((reverseAlgEquiv (R := R) (α := α)).toLinearEquiv.trans (opLinearEquiv R).symm) reverseEquiv
     (unop_injective.comp StrandGradingGroup.reverse.injective) (fun φ ↦ by simp)
     (fun φ ↦ by simp)
 
