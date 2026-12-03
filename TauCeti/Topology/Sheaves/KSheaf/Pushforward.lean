@@ -104,14 +104,6 @@ theorem IsHomotopyKSheaf.pushforward [LocallyCompactSpace Y]
 
 end KPresheaf
 
-/-- Under a proper map `f`, the preimage of a compact set inside an open set `U` lies inside the
-preimage of `U`. -/
-theorem _root_.TopologicalSpace.Compacts.coe_properPreimage_subset_map_obj {X Y : TopCat.{w}}
-    (f : X ⟶ Y) (hf : IsProperMap f) {K : Compacts Y} {U : Opens Y} (h : (K : Set Y) ⊆ U) :
-    (Compacts.properPreimage hf K : Set X) ⊆ (Opens.map f).obj U := by
-  rw [Compacts.coe_properPreimage, Opens.map_coe]
-  exact Set.preimage_mono h
-
 namespace Presheaf
 
 variable {C : Type u} [Category.{v} C] [HasColimitsOfSize.{w, w} C] {X Y : TopCat.{w}}
@@ -134,7 +126,7 @@ private lemma kGerm_toKPresheafPushforwardIsoApp_hom (P : Presheaf C X) (K : Com
     (U : Opens Y) (h : (K : Set Y) ⊆ U) :
     kGerm ((pushforward C f).obj P) K U h ≫ (toKPresheafPushforwardIsoApp f hf P K).hom =
       P.kGerm (Compacts.properPreimage hf K) ((Opens.map f).obj U)
-        (Compacts.coe_properPreimage_subset_map_obj f hf h) :=
+        (Set.preimage_mono h) :=
   IsColimit.comp_coconePointUniqueUpToIso_hom (((pushforward C f).obj P).isColimitKGermCocone K)
     ((Functor.Final.isColimitWhiskerEquiv
       (Compacts.baseChangeOpenNhdsByProperPreimage_mono hf K).functor.op _).symm
@@ -160,7 +152,7 @@ theorem kGerm_toKPresheafPushforwardIso_hom_app (P : Presheaf C X) (K : Compacts
     (h : (K : Set Y) ⊆ U) :
     kGerm ((pushforward C f).obj P) K U h ≫ (P.toKPresheafPushforwardIso f hf).hom.app (op K) =
       P.kGerm (Compacts.properPreimage hf K) ((Opens.map f).obj U)
-        (Compacts.coe_properPreimage_subset_map_obj f hf h) :=
+        (Set.preimage_mono h) :=
   kGerm_toKPresheafPushforwardIsoApp_hom f hf P K U h
 
 /-- `(toKPresheafPushforwardIso f hf P).inv` sends the germ along `f⁻¹(K)` of a section of `P`
@@ -169,7 +161,7 @@ over the preimage of `U` to the germ along `K` of the same section of `f_* P`. -
 theorem kGerm_toKPresheafPushforwardIso_inv_app (P : Presheaf C X) (K : Compacts Y) (U : Opens Y)
     (h : (K : Set Y) ⊆ U) :
     P.kGerm (Compacts.properPreimage hf K) ((Opens.map f).obj U)
-          (Compacts.coe_properPreimage_subset_map_obj f hf h) ≫
+          (Set.preimage_mono h) ≫
         (P.toKPresheafPushforwardIso f hf).inv.app (op K) =
       kGerm ((pushforward C f).obj P) K U h :=
   (Iso.comp_inv_eq ((P.toKPresheafPushforwardIso f hf).app (op K))).2
