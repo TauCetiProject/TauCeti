@@ -9,15 +9,14 @@ public import TauCeti.AlgebraicGeometry.Stack.ActionQuotient
 public import TauCeti.CategoryTheory.Sites.Descent.Action.Quotient.Torsor
 
 /-!
-# The projection to an fppf quotient stack is a torsor
+# The action on lifts along the projection to an fppf quotient stack
 
-For a group object `G` of the big fppf site of a scheme `S` acting on an `S`-scheme `X`, the map
-`X → [X/G]` is a `G`-torsor. For an object `a` of `[X/G]` over an `S`-scheme `T`, the
-`S`-morphisms `T ⟶ G` act simply transitively on the lifts of `a` along `X → [X/G]`
-(`TauCeti.ActionQuotientTorsorExample.bijective_smul_prod`), compatibly with restriction
-(`pullback_smul`), and lifts exist fppf locally on `T` (`exists_covering_nonempty_lift`). These
-are instances of the site-level results in
-`TauCeti.CategoryTheory.Sites.Descent.Action.Quotient.Torsor`.
+Let a group object `G` of the big fppf site of a scheme `S` act on an `S`-scheme `X`. For an
+object `a` of `[X/G]` over an `S`-scheme `T`, the `S`-morphisms `T ⟶ G` act simply transitively
+on the lifts of `a` along `X → [X/G]` (`TauCeti.ActionQuotientTorsorExample.bijective_smul_prod`),
+compatibly with restriction (`pullback_smul`), and lifts exist fppf locally on `T`
+(`exists_covering_nonempty_lift`). These are the fppf instances of the site-level torsor
+properties in `TauCeti.CategoryTheory.Sites.Descent.Action.Quotient.Torsor`.
 -/
 
 public noncomputable section

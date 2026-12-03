@@ -8,7 +8,7 @@ module
 public import TauCeti.CategoryTheory.Sites.Descent.Action.Quotient.Cartesian
 
 /-!
-# The projection to the quotient by a group action is a torsor
+# The action of a group object on the lifts along the projection to a quotient
 
 Let a group object `G` act on `X` in a cartesian monoidal category with a topology `J`, and let
 `π : X ⟶ [X/G]` be the projection to the quotient. For an object `a` of `[X/G]` over `T`, a
@@ -16,17 +16,20 @@ Let a group object `G` act on `X` in a cartesian monoidal category with a topolo
 (`ModObj.actionQuotient.Lift`); through `πAppIso`, these are the objects of the fibre over `T`
 of the 2-fibre product of `π` with `a`.
 
-This file shows that `π` is a `G`-torsor: the sections of `G` over `T` act on the lifts of `a`
-(`g • (x, e) = (g • x, e')`, where `e'` precomposes `e` with the arrow labelled `g⁻¹`), simply
-transitively (`Lift.bijective_smul_prod`), compatibly with restriction (`Lift.pullback_smul`),
-and every object of `[X/G]` has lifts locally (`exists_covering_nonempty_lift`). This is the
-Check "the map `X → [X/G]` is a `G`-torsor" of the quotient stack (Stacks, Lemma 78.22.2
-(04M9) for the groupoid of the action).
+This file proves the torsor properties of the lifts along `π`: the sections of `G` over `T` act
+on the lifts of `a` (`g • (x, e) = (g • x, e')`, where `e'` precomposes `e` with the arrow
+labelled `g⁻¹`), simply transitively (`Lift.bijective_smul_prod`), compatibly with restriction
+along a single map (`Lift.pullback_smul`), and every object of `[X/G]` has lifts locally
+(`exists_covering_nonempty_lift`). These are the ingredients of the statement that `π` is a
+`G`-torsor (Stacks, Lemma 78.22.2 (04M9) for the groupoid of the action). Packaging the lifts as
+a sheaf torsor, which needs the functoriality of `Lift.pullback` for composites, is not done
+here.
 
 ## Main definitions and results
 
 * `ModObj.actionQuotient.Lift`: the lifts of an object of `[X/G]` along `π`.
-* `ModObj.actionQuotient.Lift.label`: the section of `G` taking one lift to another.
+* `ModObj.actionQuotient.Lift.label`, `Lift.label_eq_iff`: the section of `G` taking one lift
+  to another.
 * `ModObj.actionQuotient.Lift.instMulAction`: the action of the sections of `G` on lifts.
 * `ModObj.actionQuotient.Lift.bijective_smul_prod`, `Lift.equivOfLift`: the action is simply
   transitive, so a lift identifies the sections of `G` with all lifts.
@@ -53,39 +56,6 @@ open TauCeti.Stack
 variable {C : Type u} [Category.{v} C] [CartesianMonoidalCategory C] [HasPullbacks C]
   {G X : C} [GrpObj G] [ModObj G X] (J : GrothendieckTopology C)
   [(actionCategory G X).IsPrestack J] {T V : C}
-
-/-- An arrow between embedded points is determined by its label. -/
-theorem hom_ext_of_homEquiv {x y : T ⟶ X} {a b : point J (G := G) x ⟶ point J y}
-    (h : (homEquiv J x y a).val = (homEquiv J x y b).val) : a = b :=
-  (homEquiv J x y).injective (Subtype.ext h)
-
-/-- An `eqToHom` between embedded points has label `1`. -/
-@[simp]
-theorem homEquiv_eqToHom {x y : T ⟶ X} (h : x = y) :
-    (homEquiv J x y (eqToHom (congrArg (point J (G := G)) h))).val = 1 := by
-  subst h
-  exact homEquiv_id J x
-
-/-- The isomorphism `point x ≅ point (g • x)` labelled by `g`. -/
-def smulIso (g : T ⟶ G) (x : T ⟶ X) : point J (G := G) x ≅ point J (g • x) :=
-  (isoEquiv J x (g • x)).symm ⟨g, rfl⟩
-
-@[simp]
-theorem homEquiv_smulIso_hom (g : T ⟶ G) (x : T ⟶ X) :
-    (homEquiv J x (g • x) (smulIso J g x).hom).val = g := by
-  rw [← isoEquiv_apply, smulIso, Equiv.apply_symm_apply]
-
-/-- The inverse of an isomorphism between embedded points is labelled by the inverse label. -/
-theorem homEquiv_inv {x y : T ⟶ X} (e : point J (G := G) x ≅ point J y) :
-    (homEquiv J y x e.inv).val = (homEquiv J x y e.hom).val⁻¹ := by
-  have h := homEquiv_comp J x y x e.hom e.inv
-  rw [e.hom_inv_id, homEquiv_id] at h
-  exact eq_inv_of_mul_eq_one_left h.symm
-
-@[simp]
-theorem homEquiv_smulIso_inv (g : T ⟶ G) (x : T ⟶ X) :
-    (homEquiv J (g • x) x (smulIso J g x).inv).val = g⁻¹ := by
-  rw [homEquiv_inv, homEquiv_smulIso_hom]
 
 /-- A lift of an object `a` of `[X/G]` over `T` along the projection `π`: a map `x : T ⟶ X`
 with an isomorphism from the point of `x` to `a`. -/
@@ -134,21 +104,20 @@ theorem smul_iso (g : T ⟶ G) (l : Lift J a) : (g • l).iso = (smulIso J g l.x
 instance instMulAction : MulAction (T ⟶ G) (Lift J a) where
   one_smul l := by
     refine ext (_root_.one_smul (T ⟶ G) l.x) ?_
+    -- `(1 • l).x` occurs in the types of the arrows, so `smul_x` cannot rewrite it; restate the
+    -- goal at the point `1 • l.x`, with `smul_iso` unfolded.
     change (smulIso J 1 l.x).inv ≫ l.iso.hom = _ ≫ l.iso.hom
     congr 1
-    refine hom_ext_of_homEquiv J ?_
-    rw [homEquiv_smulIso_inv, homEquiv_eqToHom J (_root_.one_smul (T ⟶ G) l.x), inv_one]
+    exact hom_ext_of_homEquiv J (by simp)
   mul_smul g h l := by
     refine ext (SemigroupAction.mul_smul g h l.x) ?_
+    -- As for `one_smul`: restate the goal at the points `(g * h) • l.x` and `g • h • l.x`.
     change (smulIso J (g * h) l.x).inv ≫ l.iso.hom =
       eqToHom (congrArg (point J (G := G)) (SemigroupAction.mul_smul g h l.x)) ≫
         (smulIso J g (h • l.x)).inv ≫ (smulIso J h l.x).inv ≫ l.iso.hom
     rw [← Category.assoc, ← Category.assoc]
     congr 1
-    refine hom_ext_of_homEquiv J ?_
-    rw [homEquiv_comp, homEquiv_comp, homEquiv_smulIso_inv, homEquiv_smulIso_inv,
-      homEquiv_smulIso_inv, homEquiv_eqToHom J (SemigroupAction.mul_smul g h l.x), mul_one,
-      mul_inv_rev]
+    exact hom_ext_of_homEquiv J (by simp [homEquiv_eqToHom J (SemigroupAction.mul_smul g h l.x)])
 
 @[simp]
 theorem label_smul (g : T ⟶ G) (l : Lift J a) : label l (g • l) = g := by
@@ -166,6 +135,14 @@ theorem label_smul_self (l l' : Lift J a) : label l l' • l = l' := by
       exact mul_inv_cancel (label l l'))
   rw [← key]
   simp
+
+/-- The label of `l` and `l'` is the unique section of `G` taking `l` to `l'`. -/
+theorem label_eq_iff {l l' : Lift J a} {g : T ⟶ G} : label l l' = g ↔ g • l = l' := by
+  constructor
+  · rintro rfl
+    exact label_smul_self l l'
+  · rintro rfl
+    exact label_smul g l
 
 /-- The action of the sections of `G` on lifts is simply transitive: `(g, l) ↦ (g • l, l)` is a
 bijection. -/
@@ -223,6 +200,9 @@ theorem pullback_smul (f : V ⟶ T) (g : T ⟶ G) (l : Lift J a) :
     hom_ext_of_homEquiv J (by
       rw [homEquiv_pullback, homEquiv_comp, homEquiv_smulIso_inv, homEquiv_smulIso_inv,
         homEquiv_eqToHom J h, mul_one, GrpObj.comp_inv])
+  -- `(pullback f (g • l)).x` occurs in the types of the arrows, so `pullback_x` and `smul_x`
+  -- cannot rewrite it; restate the goal at the point `f ≫ (g • l.x)`, with `pullback_iso` and
+  -- `smul_iso` unfolded.
   change (pointPullbackIso J (g • l.x) f).inv ≫ M.map ((smulIso J g l.x).inv ≫ l.iso.hom) =
     eqToHom (congrArg (point J (G := G)) h) ≫ (smulIso J (f ≫ g) (f ≫ l.x)).inv ≫
       (pointPullbackIso J l.x f).inv ≫ M.map l.iso.hom
