@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.DualNumber.Basic
 public import TauCeti.AlgebraicGeometry.Curves.ProjectiveLine.PointedPrestable
 public import TauCeti.AlgebraicGeometry.Curves.StableMaps.Automorphism
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.Scaling
@@ -48,6 +49,7 @@ theorem zeroInfinity_eq (i : Fin 2) :
   fin_cases i <;> simp [zeroInfinity]
 
 /-- The projective line with the two markings `0` and `∞`. -/
+@[simps! -isSimp marking]
 def projectiveLineZeroInfinity : PointedPrestableFamily (Spec (.of k)) 2 :=
   PointedPrestableFamily.ofSmooth (projectiveLine k ↘ Spec (.of k)) (zeroInfinity k)
     (fun i ↦ by simp [zeroInfinity_eq, polynomialPoint_over]) fun i j hij ↦ by
@@ -61,21 +63,6 @@ def projectiveLineZeroInfinity : PointedPrestableFamily (Spec (.of k)) 2 :=
       · exact infinitySection_notMem_range_polynomialChartι k x
           (hy.symm ▸ polynomialPoint_mem_range_polynomialChartι k _ 0 _ y)
       · exact absurd rfl hij
-
-/-- The unit `1 + ε` of the dual numbers. -/
-def onePlusEps : (DualNumber k)ˣ where
-  val := (1 + DualNumber.eps : DualNumber k)
-  inv := 1 - DualNumber.eps
-  val_inv := by linear_combination (-1 : DualNumber k) * DualNumber.eps_mul_eps (R := k)
-  inv_val := by linear_combination (-1 : DualNumber k) * DualNumber.eps_mul_eps (R := k)
-
-/-- The value of the unit `onePlusEps` is `1 + ε`. -/
-@[simp]
-theorem coe_onePlusEps : (onePlusEps k : DualNumber k) = 1 + DualNumber.eps := rfl
-
-/-- The unit `1 + ε` is not `1` over a nontrivial ring. -/
-theorem onePlusEps_ne_one [Nontrivial k] : (onePlusEps k : DualNumber k) ≠ 1 := fun h ↦ by
-  simpa using congr(TrivSqZeroExt.snd $h)
 
 /-- The structure morphism `Spec k[ε] ⟶ Spec k`. -/
 abbrev dualNumberBase : Spec (.of (DualNumber k)) ⟶ Spec (.of k) :=
@@ -111,9 +98,9 @@ theorem marking_deformationIso_hom (i : Fin 2) :
   · rw [Category.assoc, deformationIso_hom_baseChangeProjection,
       polynomialPoint_comp_baseChangeProjection]
     refine (PointedPrestableFamily.pullback_marking_fst _ _ i).trans ?_
-    -- The markings of `projectiveLineZeroInfinity k` are `zeroInfinity k` by definition.
-    change dualNumberBase k ≫ zeroInfinity k i = _
-    rw [zeroInfinity_eq, SpecMap_polynomialPoint, map_zero, RingHom.comp_id, RingHom.id_comp]
+    rw [projectiveLineZeroInfinity_marking, zeroInfinity_eq]
+    refine (SpecMap_polynomialPoint ..).trans ?_
+    rw [map_zero, RingHom.comp_id, RingHom.id_comp]
   · rw [Category.assoc, deformationIso_hom_comp, PointedPrestableFamily.marking_comp_toBase,
       polynomialPoint_over]
     simp
@@ -123,7 +110,8 @@ theorem marking_deformationIso_hom (i : Fin 2) :
 flow of the vector field `t ∂/∂t`, which vanishes at both markings. -/
 def scalingAut : Aut ((projectiveLineZeroInfinity k).pullback (dualNumberBase k)) :=
   .of <| PointedPrestableFamily.isoMk
-    (deformationIso k ≪≫ scalingBy (DualNumber k) (onePlusEps k) ≪≫ (deformationIso k).symm)
+    (deformationIso k ≪≫ scalingBy (DualNumber k) (dualNumberUnit (1 : k)) ≪≫
+      (deformationIso k).symm)
     (by
       have h : (deformationIso k).inv ≫
           ((projectiveLineZeroInfinity k).pullback (dualNumberBase k)).toBase =
@@ -138,7 +126,7 @@ def scalingAut : Aut ((projectiveLineZeroInfinity k).pullback (dualNumberBase k)
 
 theorem scalingAut_asIso_hom_hom :
     (scalingAut k).asIso.hom.hom = (deformationIso k).hom ≫
-      (scalingBy (DualNumber k) (onePlusEps k)).hom ≫ (deformationIso k).inv := by
+      (scalingBy (DualNumber k) (dualNumberUnit (1 : k))).hom ≫ (deformationIso k).inv := by
   simp [scalingAut]
 
 /-- The scaling automorphism reduces to the identity modulo `ε`. -/
@@ -150,7 +138,7 @@ theorem dualNumberDeformationι_scalingAut :
   -- by definition, so `rw` and `simp` cannot match `Category.assoc` against these composites:
   -- the reassociations below are explicit `Category.assoc` steps.
   have h := comp_scalingBy_eq_self (TrivSqZeroExt.fstHom k k k).toRingHom
-    (by ext; simp) (onePlusEps k) (by simp)
+    (by ext; simp) (dualNumberUnit (1 : k)) (by simp)
     (dualNumberDeformationι (projectiveLineZeroInfinity k).toBase ≫ (deformationIso k).hom :
       projectiveLine k ⟶ _)
     ((Category.assoc _ _ _).trans <| (congrArg _ (deformationIso_hom_baseChangeProjection k)).trans
@@ -168,7 +156,8 @@ theorem scalingAut_ne_one [Nontrivial k] : scalingAut k ≠ 1 := by
   have h' := congr((deformationIso k).inv ≫ ($h).asIso.hom.hom ≫ (deformationIso k).hom)
   simp only [scalingAut_asIso_hom_hom, Iso.inv_hom_id_assoc, Category.assoc,
     Iso.inv_hom_id, Category.comp_id] at h'
-  exact scalingBy_hom_ne_id _ (onePlusEps_ne_one k) (h'.trans (by simp))
+  exact scalingBy_hom_ne_id _
+    (fun h ↦ one_ne_zero (dualNumberUnit_eq_one_iff.1 (Units.ext h))) (h'.trans (by simp))
 
 /-- **The constant map from `(ℙ¹_k; 0, ∞)` has a nontrivial infinitesimal automorphism**: the
 scaling `t ↦ (1 + ε) t`, coming from the vector field `t ∂/∂t`, which vanishes at both
