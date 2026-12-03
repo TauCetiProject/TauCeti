@@ -182,12 +182,19 @@ part is the linear part of the image of an element of the stabilizer of `a`. -/
 theorem range_regularAffineHom :
     (regularAffineHom K N a).range =
       ((stabilizer G a).map (linearHom.comp (regularAffineHom K N a))).comap linearHom := by
-  have h : (N.map (regularAffineHom K N a)).map linearHom = ⊥ :=
+  -- The range contains the translations, the image of `N`, so it is the preimage of its group of
+  -- linear parts.
+  have hT : (constVAddHom K (Additive N)).range ≤ (regularAffineHom K N a).range :=
+    (map_regularAffineHom K N a).ge.trans (map_le_range _ _)
+  -- Taking linear parts kills the image of `N`, and `G = N ⊔ stabilizer G a`, so the linear parts
+  -- of the range are those of the image of the stabilizer.
+  have hN : (N.map (regularAffineHom K N a)).map linearHom = ⊥ :=
     (map_eq_bot_iff _).mpr (by rw [map_regularAffineHom, ker_linearHom])
-  rw [← comap_map_linearHom_eq_self (G := (regularAffineHom K N a).range)
-      (map_regularAffineHom K N a ▸ map_le_range _ _), MonoidHom.range_eq_map,
-    ← (N.isComplement'_stabilizer_of_regular a).sup_eq_top, map_sup, map_sup, h, bot_sup_eq,
-    map_map]
+  have hL : (regularAffineHom K N a).range.map linearHom =
+      (stabilizer G a).map (linearHom.comp (regularAffineHom K N a)) := by
+    rw [MonoidHom.range_eq_map, ← (N.isComplement'_stabilizer_of_regular a).sup_eq_top, map_sup,
+      map_sup, hN, bot_sup_eq, map_map]
+  rw [← hL, comap_map_linearHom_eq_self hT]
 
 /-- Moving the base point from `a` to `n • a`, for `n : N`, conjugates `regularAffineHom K N a` by
 the translation by `-n`. -/
