@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Group.Action.Units
 public import Mathlib.Algebra.Group.Subgroup.Even
+public import Mathlib.Algebra.Group.Subgroup.Actions
 public import Mathlib.GroupTheory.GroupAction.Defs
 public import Mathlib.Order.Setoid.Basic
 
@@ -42,10 +43,10 @@ theorem squareClassLineRel_apply (x y : {x : L // x ≠ 0}) :
   constructor
   · rintro ⟨⟨a, ha⟩, h⟩
     obtain ⟨u, rfl⟩ := (Subgroup.mem_square.mp ha).exists_sq
-    exact ⟨u, h⟩
+    exact ⟨u, by rwa [Subgroup.mk_smul] at h⟩
   · rintro ⟨u, hu⟩
     have hs : u ^ 2 ∈ Subgroup.square Kˣ := Subgroup.mem_square.mpr (IsSquare.sq u)
-    exact ⟨⟨u ^ 2, hs⟩, hu⟩
+    exact ⟨⟨u ^ 2, hs⟩, by rwa [Subgroup.mk_smul]⟩
 
 /-- Nonzero elements of `L` modulo multiplication by square units of `K`. -/
 abbrev SquareClassLine : Type _ :=
