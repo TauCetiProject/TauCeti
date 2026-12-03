@@ -175,6 +175,12 @@ def markovChainLaw (ν : Measure α) (κ : Kernel α α) [IsMarkovKernel κ] : M
 
 variable (ν : Measure α) (κ : Kernel α α) [IsMarkovKernel κ]
 
+/-- The homogeneous chain law is the trajectory measure of the kernels that apply `κ` to
+the last state of each prefix. -/
+theorem _root_.MeasureTheory.Measure.markovChainLaw_eq_trajMeasure :
+    markovChainLaw ν κ = Kernel.trajMeasure (X := fun _ ↦ α) ν
+      (fun n ↦ κ.comap (fun u ↦ u ⟨n, mem_Iic.2 le_rfl⟩) (measurable_pi_apply _)) := (rfl)
+
 instance [IsProbabilityMeasure ν] : IsProbabilityMeasure (markovChainLaw ν κ) :=
   inferInstanceAs (IsProbabilityMeasure (Kernel.trajMeasure _ _))
 
