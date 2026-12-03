@@ -201,7 +201,8 @@ theorem measurePreserving_subtypeVal_relativeIndependentJoiningFiber
       (relativeIndependentJoining π q μ ν) :=
   ⟨measurable_subtypeVal, map_subtypeVal_relativeIndependentJoiningFiber hπ hq⟩
 
-/-- On measurable sets of the fibre product, the measure is that of their image. -/
+/-- The measure of any set of the fibre product is the relatively independent product of its
+image under the inclusion. -/
 theorem relativeIndependentJoiningFiber_apply (hπ : Measurable π) (hq : Measurable q)
     (s : Set {p : X × Y | π p.1 = q p.2}) :
     relativeIndependentJoiningFiber π q μ ν s =
