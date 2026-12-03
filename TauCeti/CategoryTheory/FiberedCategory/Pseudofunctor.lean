@@ -158,6 +158,9 @@ lemma pseudofunctorStrongTransCompIso_inv_as_app (S : LocallyDiscrete 𝒮ᵒᵖ
 /-- The pseudofunctors of two cleavages of a fibred functor are equivalent. The equivalence has
 the strong transformation `pseudofunctorStrongTrans` from `L` to `L'` as its forward component and
 the one from `L'` to `L` as its inverse. -/
+-- The body is exposed so that its unit and counit can be stated: their types mention the
+-- forward and inverse transformations, which are those of the body only by definition.
+@[expose]
 noncomputable def pseudofunctorEquivalence :
     Bicategory.Equivalence L.pseudofunctor L'.pseudofunctor :=
   .mkOfAdjointifyCounit
@@ -172,6 +175,19 @@ lemma pseudofunctorEquivalence_hom :
 @[simp]
 lemma pseudofunctorEquivalence_inv :
     (L.pseudofunctorEquivalence L').inv = L'.pseudofunctorStrongTrans L :=
+  (rfl)
+
+@[simp]
+lemma pseudofunctorEquivalence_unit :
+    (L.pseudofunctorEquivalence L').unit =
+      L.pseudofunctorStrongTransSelfIso.symm ≪≫ L.pseudofunctorStrongTransCompIso L' L :=
+  (rfl)
+
+lemma pseudofunctorEquivalence_counit :
+    (L.pseudofunctorEquivalence L').counit =
+      Bicategory.adjointifyCounit
+        (L.pseudofunctorStrongTransSelfIso.symm ≪≫ L.pseudofunctorStrongTransCompIso L' L)
+        ((L'.pseudofunctorStrongTransCompIso L L').symm ≪≫ L'.pseudofunctorStrongTransSelfIso) :=
   (rfl)
 
 end equivalence
