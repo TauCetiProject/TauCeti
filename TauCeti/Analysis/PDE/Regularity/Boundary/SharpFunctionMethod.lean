@@ -371,8 +371,9 @@ private theorem setAverage_ball_norm_sub_setAverage_rpow_le_of_ball_subset [Comp
       (8 ^ γ * 4 ^ (n + 1)) * (R / 4 / R) ^ γ * (⨍ x in ball c R, ‖g x‖ ^ γ) +
         0 * (R / (R / 4)) ^ (n + 1) * ((⨍ x in ball c R, ‖G x‖ ^ γ) +
           D * (⨍ x in ball c R, ‖g x‖ ^ (γ * q)) ^ q⁻¹) := by
-    refine (setAverage_norm_sub_setAverage_rpow_le_mul (R := R) hgp hγ hγp (by linarith)
-      (by linarith : R / 4 ≤ R)).trans (le_of_eq ?_)
+    refine (setAverage_norm_sub_setAverage_rpow_le_mul hγ
+      ((hgp.restrict (ball c R)).integrableOn_norm_rpow_of_subset hγ0 hγp subset_rfl
+        measure_ball_lt_top.ne) (by linarith) (by linarith : R / 4 ≤ R)).trans (le_of_eq ?_)
     rw [finrank_euclideanSpace_fin, zero_mul, zero_mul, add_zero,
       show R / (R / 4) = 4 by field_simp, show R / 4 / R = 4⁻¹ by field_simp, ← h8]
     ring
@@ -515,8 +516,9 @@ private theorem setAverage_ball_norm_sub_setAverage_rpow_le_of_closedHalfSpace [
       by positivity, ?_⟩
   · rw [← Real.mul_rpow (by norm_num) hκ0.le]
     exact Real.rpow_le_rpow (by positivity) (by linarith) hγ0.le
-  refine (setAverage_norm_sub_setAverage_rpow_le_mul (R := κ * ρ) hgp hγ hγp hρ
-    (le_mul_of_one_le_left hρ.le hκ)).trans (le_of_eq ?_)
+  refine (setAverage_norm_sub_setAverage_rpow_le_mul hγ
+    ((hgp.restrict (ball c (κ * ρ))).integrableOn_norm_rpow_of_subset hγ0 hγp subset_rfl
+      measure_ball_lt_top.ne) hρ.le (le_mul_of_one_le_left hρ.le hκ)).trans (le_of_eq ?_)
   rw [finrank_euclideanSpace_fin, zero_mul, zero_mul, add_zero, show ρ / (κ * ρ) = κ⁻¹ by
     field_simp, show κ * ρ / ρ = κ by field_simp, Real.inv_rpow hκ0.le]
   field_simp

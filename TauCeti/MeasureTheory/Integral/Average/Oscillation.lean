@@ -68,12 +68,13 @@ that of `Hh` and by `(R / t)^d ⨍_{B(c, R)} ‖Hw‖^γ`.
 * `TauCeti.setIntegral_norm_sub_setAverage_sq_le_setIntegral_norm_sq_of_subset`:
   `∫_t ‖f - f_t‖² ≤ ∫_s ‖f‖²` for `t ⊆ s`.
 * `TauCeti.setAverage_norm_sub_setAverage_sq_le_mul`:
-  `⨍_{B(c, t)} ‖g - g_{B(c, t)}‖² ≤ (R / t)^d ⨍_{B(c, R)} ‖g‖²` for `g ∈ Lᵖ`, `2 ≤ p`, `t ≤ R`.
-* `TauCeti.setAverage_norm_sub_setAverage_rpow_le_mul`: for `1 ≤ γ ≤ p`,
-  `⨍_{B(c, t)} ‖g - g_{B(c, t)}‖^γ ≤ 2^γ (R / t)^d ⨍_{B(c, R)} ‖g‖^γ`.
+  `⨍_{B(c, t)} ‖g - g_{B(c, t)}‖² ≤ (R / t)^d ⨍_{B(c, R)} ‖g‖²` for `‖g‖²` integrable on
+  `B(c, R)` and `0 ≤ t ≤ R`.
+* `TauCeti.setAverage_norm_sub_setAverage_rpow_le_mul`: for `1 ≤ γ`, `‖g‖^γ` integrable on
+  `B(c, R)` and `0 ≤ t ≤ R`, `⨍_{B(c, t)} ‖g - g_{B(c, t)}‖^γ ≤ 2^γ (R / t)^d ⨍_{B(c, R)} ‖g‖^γ`.
 * `TauCeti.setAverage_norm_sub_setAverage_rpow_le_of_ae_eq_add`: the `L^γ` mean oscillation of a
   sum `H = Hh + Hw` on `B(c, t)` is at most `2^γ 2^(γ - 1)` times that of `Hh` plus
-  `(R / t)^d ⨍_{B(c, R)} ‖Hw‖^γ`.
+  `(R / t)^d ⨍_{B(c, R)} ‖Hw‖^γ`, for `0 ≤ t ≤ R`.
 -/
 
 public section
@@ -299,62 +300,77 @@ theorem setIntegral_norm_sub_setAverage_sq_le_setIntegral_norm_sq_of_subset {E :
 
 open Metric Module in
 /-- **The trivial bound for the mean oscillation on a smaller ball.** In a finite-dimensional real
-normed space with an additive Haar measure `μ`, the square mean oscillation of `g ∈ Lᵖ(μ)`,
-`2 ≤ p`, with values in a real inner product space, on `B(c, t)` is at most `(R / t)^d` times the
-average of `‖g‖²` over `B(c, R)`, for `0 < t ≤ R` and `d` the dimension. -/
+normed space with an additive Haar measure `μ`, the square mean oscillation of a function `g` with
+values in a real inner product space, with `‖g‖²` integrable on `B(c, R)`, on `B(c, t)` is at most
+`(R / t)^d` times the average of `‖g‖²` over `B(c, R)`, for `0 ≤ t ≤ R` and `d` the dimension. -/
 theorem setAverage_norm_sub_setAverage_sq_le_mul {Y E : Type*} [NormedAddCommGroup Y]
     [NormedSpace ℝ Y] [FiniteDimensional ℝ Y] [MeasurableSpace Y] [BorelSpace Y] {μ : Measure Y}
-    [μ.IsAddHaarMeasure] [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E]
-    {g : Y → E} {p : ENNReal} (hg : MemLp g p μ) (h2p : 2 ≤ p) {c : Y} {t R : ℝ} (ht : 0 < t)
-    (htR : t ≤ R) :
+    [μ.IsAddHaarMeasure] [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    {g : Y → E} {c : Y} {t R : ℝ} (hg : IntegrableOn (fun x ↦ ‖g x‖ ^ 2) (ball c R) μ)
+    (ht : 0 ≤ t) (htR : t ≤ R) :
     ⨍ x in ball c t, ‖g x - ⨍ y in ball c t, g y ∂μ‖ ^ 2 ∂μ ≤
       (R / t) ^ finrank ℝ Y * ⨍ x in ball c R, ‖g x‖ ^ 2 ∂μ := by
-  refine (setAverage_norm_sub_setAverage_sq_le_setAverage_norm_sub_sq measure_ball_lt_top.ne
-    ((hg.restrict (ball c t)).integrableOn_of_subset (one_le_two.trans h2p) subset_rfl
-      measure_ball_lt_top.ne)
-    ((hg.restrict (ball c t)).integrableOn_norm_sub_sq_of_two_le h2p subset_rfl
-      measure_ball_lt_top.ne 0)).trans ?_
-  simp only [sub_zero]
-  exact μ.setAverage_ball_le_div_pow_mul_setAverage_ball (.of_forall fun x => by positivity) ht.le
-    (ball_subset_ball htR)
-    (by simpa using ((hg.restrict (ball c R)).integrableOn_norm_sub_sq_of_two_le h2p subset_rfl
-      measure_ball_lt_top.ne 0))
+  have hsub : ball c t ⊆ ball c R := ball_subset_ball htR
+  have hle : ⨍ x in ball c t, ‖g x - ⨍ y in ball c t, g y ∂μ‖ ^ 2 ∂μ ≤
+      ⨍ x in ball c t, ‖g x‖ ^ 2 ∂μ := by
+    by_cases h : CompleteSpace E ∧ IntegrableOn g (ball c t) μ
+    · obtain ⟨_, hgt⟩ := h
+      simpa only [sub_zero] using
+        setAverage_norm_sub_setAverage_sq_le_setAverage_norm_sub_sq measure_ball_lt_top.ne hgt
+          (c := 0) (by simpa only [sub_zero] using hg.mono_set hsub)
+    · have h0 : ⨍ y in ball c t, g y ∂μ = 0 := by
+        rcases not_and_or.1 h with hC | hgt
+        · rw [average, integral_of_not_completeSpace hC]
+        · rw [setAverage_eq, integral_undef hgt, smul_zero]
+      simp [h0]
+  exact hle.trans (μ.setAverage_ball_le_div_pow_mul_setAverage_ball
+    (.of_forall fun _ ↦ by positivity) ht hsub hg)
 
+omit [CompleteSpace F] in
 open Metric Module in
 /-- **The trivial bound for the `L^γ` mean oscillation on a smaller ball.** In a finite-dimensional
-real normed space with an additive Haar measure `μ`, for `1 ≤ γ` and `g ∈ Lᵖ(μ)` with `γ ≤ p`, the
-`L^γ` mean oscillation of `g` on `B(c, t)` is at most `2^γ (R / t)^d` times the average of `‖g‖^γ`
-over `B(c, R)`, for `0 < t ≤ R` and `d` the dimension. -/
+real normed space with an additive Haar measure `μ`, for `1 ≤ γ` and `‖g‖^γ` integrable on
+`B(c, R)`, the `L^γ` mean oscillation of `g` on `B(c, t)` is at most `2^γ (R / t)^d` times the
+average of `‖g‖^γ` over `B(c, R)`, for `0 ≤ t ≤ R` and `d` the dimension. -/
 theorem setAverage_norm_sub_setAverage_rpow_le_mul {Y : Type*} [NormedAddCommGroup Y]
     [NormedSpace ℝ Y] [FiniteDimensional ℝ Y] [MeasurableSpace Y] [BorelSpace Y] {μ : Measure Y}
-    [μ.IsAddHaarMeasure] {g : Y → F} {p : ENNReal} (hg : MemLp g p μ) {γ : ℝ} (hγ : 1 ≤ γ)
-    (hγp : ENNReal.ofReal γ ≤ p) {c : Y} {t R : ℝ} (ht : 0 < t) (htR : t ≤ R) :
+    [μ.IsAddHaarMeasure] {g : Y → F} {γ : ℝ} (hγ : 1 ≤ γ) {c : Y} {t R : ℝ}
+    (hg : IntegrableOn (fun x ↦ ‖g x‖ ^ γ) (ball c R) μ) (ht : 0 ≤ t) (htR : t ≤ R) :
     ⨍ x in ball c t, ‖g x - ⨍ y in ball c t, g y ∂μ‖ ^ γ ∂μ ≤
       2 ^ γ * (R / t) ^ finrank ℝ Y * ⨍ x in ball c R, ‖g x‖ ^ γ ∂μ := by
-  have hγ0 : 0 < γ := zero_lt_one.trans_le hγ
-  have hrpow (r : ℝ) : IntegrableOn (fun x ↦ ‖g x‖ ^ γ) (ball c r) μ :=
-    (hg.restrict (ball c r)).integrableOn_norm_rpow_of_subset hγ0 hγp subset_rfl
-      measure_ball_lt_top.ne
-  refine (setAverage_norm_sub_setAverage_rpow_le
-    ((hg.restrict (ball c t)).integrableOn_of_subset ((ENNReal.one_le_ofReal.2 hγ).trans hγp)
-      subset_rfl measure_ball_lt_top.ne) hγ (c := 0) (by simpa using hrpow t)).trans ?_
-  simp only [sub_zero, mul_assoc]
+  have hsub : ball c t ⊆ ball c R := ball_subset_ball htR
+  have hle : ⨍ x in ball c t, ‖g x - ⨍ y in ball c t, g y ∂μ‖ ^ γ ∂μ ≤
+      2 ^ γ * ⨍ x in ball c t, ‖g x‖ ^ γ ∂μ := by
+    by_cases h : CompleteSpace F ∧ IntegrableOn g (ball c t) μ
+    · obtain ⟨_, hgt⟩ := h
+      simpa only [sub_zero] using setAverage_norm_sub_setAverage_rpow_le hgt hγ (c := 0)
+        (by simpa only [sub_zero] using hg.mono_set hsub)
+    · have h0 : ⨍ y in ball c t, g y ∂μ = 0 := by
+        rcases not_and_or.1 h with hC | hgt
+        · rw [average, integral_of_not_completeSpace hC]
+        · rw [setAverage_eq, integral_undef hgt, smul_zero]
+      rw [h0]
+      simp only [sub_zero]
+      exact le_mul_of_one_le_left (average_nonneg fun _ ↦ by positivity)
+        (Real.one_le_rpow one_le_two (zero_le_one.trans hγ))
+  refine hle.trans ?_
+  rw [mul_assoc]
   gcongr
-  exact μ.setAverage_ball_le_div_pow_mul_setAverage_ball (.of_forall fun x ↦ by positivity) ht.le
-    (ball_subset_ball htR) (hrpow R)
+  exact μ.setAverage_ball_le_div_pow_mul_setAverage_ball (.of_forall fun _ ↦ by positivity) ht
+    hsub hg
 
+omit [CompleteSpace F] in
 open Metric Module in
 /-- **Comparison of mean oscillations in `L^γ` for a sum.** In a finite-dimensional real normed
-space with an additive Haar measure `μ`, let `H = Hh + Hw` almost everywhere on `B(c, r)`, with all
-three in `L^γ(B(c, r))` and `γ ≥ 1`. Then for `0 < ρ ≤ r` the mean oscillation of `H` in `L^γ` on
-`B(c, ρ)` is at most `2^γ 2^(γ - 1)` times the sum of that of `Hh` and of
+space with an additive Haar measure `μ`, let `H = Hh + Hw` almost everywhere on `B(c, r)`, with
+`Hh` and `Hw` in `L^γ(B(c, r))` and `γ ≥ 1`. Then for `0 ≤ ρ ≤ r` the mean oscillation of `H` in
+`L^γ` on `B(c, ρ)` is at most `2^γ 2^(γ - 1)` times the sum of that of `Hh` and of
 `(r / ρ)^d ⨍_{B(c, r)} ‖Hw‖^γ`, with `d` the dimension, and
 `⨍_{B(c, r)} ‖Hh‖^γ ≤ 2^(γ - 1) (⨍_{B(c, r)} ‖H‖^γ + ⨍_{B(c, r)} ‖Hw‖^γ)`. -/
 theorem setAverage_norm_sub_setAverage_rpow_le_of_ae_eq_add {Y : Type*} [NormedAddCommGroup Y]
     [NormedSpace ℝ Y] [FiniteDimensional ℝ Y] [MeasurableSpace Y] [BorelSpace Y] {μ : Measure Y}
-    [μ.IsAddHaarMeasure] {γ : ℝ} (hγ : 1 ≤ γ) {c : Y} {ρ r : ℝ} (hρ : 0 < ρ) (hρr : ρ ≤ r)
-    {H Hh Hw : Y → F} (hH : MemLp H (ENNReal.ofReal γ) (μ.restrict (ball c r)))
-    (hHh : MemLp Hh (ENNReal.ofReal γ) (μ.restrict (ball c r)))
+    [μ.IsAddHaarMeasure] {γ : ℝ} (hγ : 1 ≤ γ) {c : Y} {ρ r : ℝ} (hρ : 0 ≤ ρ) (hρr : ρ ≤ r)
+    {H Hh Hw : Y → F} (hHh : MemLp Hh (ENNReal.ofReal γ) (μ.restrict (ball c r)))
     (hHw : MemLp Hw (ENNReal.ofReal γ) (μ.restrict (ball c r)))
     (hsplit : ∀ᵐ x ∂μ.restrict (ball c r), H x = Hh x + Hw x) :
     ⨍ y in ball c ρ, ‖H y - ⨍ z in ball c ρ, H z ∂μ‖ ^ γ ∂μ ≤
@@ -363,6 +379,8 @@ theorem setAverage_norm_sub_setAverage_rpow_le_of_ae_eq_add {Y : Type*} [NormedA
       ⨍ y in ball c r, ‖Hh y‖ ^ γ ∂μ ≤
         2 ^ (γ - 1) * ((⨍ y in ball c r, ‖H y‖ ^ γ ∂μ) + ⨍ y in ball c r, ‖Hw y‖ ^ γ ∂μ) := by
   have hγ0 : 0 < γ := zero_lt_one.trans_le hγ
+  have hH : MemLp H (ENNReal.ofReal γ) (μ.restrict (ball c r)) :=
+    (hHh.add hHw).ae_eq (hsplit.mono fun _ h ↦ h.symm)
   have : IsFiniteMeasure (μ.restrict (ball c r)) :=
     isFiniteMeasure_restrict.2 measure_ball_lt_top.ne
   have hrp : ∀ {g : Y → F}, MemLp g (ENNReal.ofReal γ) (μ.restrict (ball c r)) →
@@ -371,9 +389,17 @@ theorem setAverage_norm_sub_setAverage_rpow_le_of_ae_eq_add {Y : Type*} [NormedA
   have hρsub : ball c ρ ⊆ ball c r := ball_subset_ball hρr
   set m := ⨍ y in ball c ρ, Hh y ∂μ
   -- Compare with the constant `m`, then split `H - m = (Hh - m) + Hw`.
-  have hA1 := setAverage_norm_sub_setAverage_rpow_le (μ := μ) (s := ball c ρ)
-    (IntegrableOn.mono_set (hH.integrable (by simpa using hγ)) hρsub) hγ (c := m)
-    ((hrp (hH.sub (memLp_const m))).mono_set hρsub)
+  have hA1 : ⨍ y in ball c ρ, ‖H y - ⨍ z in ball c ρ, H z ∂μ‖ ^ γ ∂μ ≤
+      2 ^ γ * ⨍ y in ball c ρ, ‖H y - m‖ ^ γ ∂μ := by
+    by_cases hC : CompleteSpace F
+    · exact setAverage_norm_sub_setAverage_rpow_le (μ := μ) (s := ball c ρ)
+        (IntegrableOn.mono_set (hH.integrable (by simpa using hγ)) hρsub) hγ (c := m)
+        ((hrp (hH.sub (memLp_const m))).mono_set hρsub)
+    · have h0H : ⨍ z in ball c ρ, H z ∂μ = 0 := by rw [average, integral_of_not_completeSpace hC]
+      have h0m : m = 0 := by simp only [m, average, integral_of_not_completeSpace hC]
+      rw [h0H, h0m]
+      exact le_mul_of_one_le_left (average_nonneg fun _ ↦ by positivity)
+        (Real.one_le_rpow one_le_two hγ0.le)
   have hB1 : ⨍ y in ball c ρ, ‖H y - m‖ ^ γ ∂μ ≤
       2 ^ (γ - 1) * ((⨍ y in ball c ρ, ‖Hh y - m‖ ^ γ ∂μ) + ⨍ y in ball c ρ, ‖Hw y‖ ^ γ ∂μ) :=
     setAverage_le_mul_add_of_ae_le ((hrp (hHh.sub (memLp_const m))).mono_set hρsub)
@@ -386,7 +412,7 @@ theorem setAverage_norm_sub_setAverage_rpow_le_of_ae_eq_add {Y : Type*} [NormedA
         exact (Real.rpow_le_rpow (norm_nonneg _) htri hγ0.le).trans
           (Real.rpow_add_le_mul_rpow_add_rpow (norm_nonneg _) (norm_nonneg _) hγ))
   have hC1 := μ.setAverage_ball_le_div_pow_mul_setAverage_ball (.of_forall fun x => by positivity)
-    hρ.le hρsub (hrp hHw)
+    hρ hρsub (hrp hHw)
   refine ⟨hA1.trans (by gcongr; exact hB1.trans (by gcongr)),
     setAverage_le_mul_add_of_ae_le (hrp hH) (hrp hHw) (ae_of_all _ fun x => by positivity) ?_⟩
   filter_upwards [hsplit] with x hx
