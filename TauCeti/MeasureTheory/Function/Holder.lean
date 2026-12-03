@@ -235,6 +235,26 @@ namespace ContinuousLinearMap
 
 open MeasureTheory
 
+/-- Integrating a continuous linear family of real `Lᵖ` functions against a fixed function of the
+conjugate exponent is continuous. -/
+theorem continuous_integral_apply_mul {α X : Type*} {mα : MeasurableSpace α} {ν : Measure α}
+    {p : ℝ≥0∞} [Fact (1 ≤ p)] [TopologicalSpace X] [AddCommMonoid X] [Module ℝ X]
+    (T : X →L[ℝ] Lp ℝ p ν) {g : α → ℝ} (hg : MemLp g p.conjExponent ν) :
+    Continuous fun w ↦ ∫ x, T w x * g x ∂ν := by
+  let _ : Fact (1 ≤ p.conjExponent) := ⟨ENNReal.HolderConjugate.one_le _ p⟩
+  let P := (mul ℝ ℝ).lpPairing ν p.conjExponent p (hg.toLp _)
+  refine (P.continuous.comp T.continuous).congr fun w ↦ ?_
+  simp only [Function.comp_apply, P, lpPairing_mul_eq_integral]
+  apply integral_congr_ae
+  filter_upwards [hg.coeFn_toLp] with x hx
+  rw [hx, mul_comm]
+
+end ContinuousLinearMap
+
+namespace ContinuousLinearMap
+
+open MeasureTheory
+
 variable {α 𝕜 E F G : Type*} [TopologicalSpace α] [MeasurableSpace α] [OpensMeasurableSpace α]
   [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedAddCommGroup F]
   [NormedAddCommGroup G] [NormedSpace 𝕜 E] [NormedSpace 𝕜 F] [NormedSpace 𝕜 G] {μ : Measure α}
