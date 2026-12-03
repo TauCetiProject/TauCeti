@@ -394,8 +394,9 @@ theorem HopfIdeal.comap_conjugate {k : Type u} [Field k] {H : Type v} {K : Type 
     (J.conjugate g).comap f = (J.comap f).conjugate (BialgHom.mapDomain f g) := by
   ext x
   rw [mem_comap, mem_conjugate, mem_conjugate, mem_comap]
-  exact iff_of_eq (congrArg (· ∈ J)
-    (DFunLike.congr_fun (BialgHom.comp_pointConjugationAlgHom_mapDomain f g) x).symm)
+  have hx := DFunLike.congr_fun (BialgHom.comp_pointConjugationAlgHom_mapDomain f g) x
+  rw [AlgHom.comp_apply, AlgHom.comp_apply, BialgHom.coe_toAlgHom] at hx
+  rw [hx]
 
 /-- If a homomorphism `Spec K → Spec H` maps the closed subgroup cut out by `J` isomorphically onto
 `Spec H`, it maps every conjugate of this subgroup isomorphically onto `Spec H`. In particular, a
@@ -408,11 +409,9 @@ theorem CommHopfAlgCat.isIso_comp_mkQuotient_conjugate {R : Type u} [CommRing R]
     (HopfAlgebra.pointConjugationBialgEquiv (BialgHom.mapDomain f.hom g))
   have h : (f ≫ mkQuotient K (J.conjugate g)) ≫ e.hom = c.hom ≫ f ≫ mkQuotient K J := by
     ext x
-    refine (J.quotientConjugationEquiv_mk _ g rfl (f.hom x)).trans
-      (congrArg (Ideal.Quotient.mk J.toIdeal) ?_)
-    exact (DFunLike.congr_fun (BialgHom.comp_pointConjugationAlgHom_mapDomain f.hom g) x).symm.trans
-      (congrArg f.hom (DFunLike.congr_fun (HopfAlgebra.pointConjugationBialgEquiv_toAlgHom
-        (BialgHom.mapDomain f.hom g)) x).symm)
+    have hx := DFunLike.congr_fun (BialgHom.comp_pointConjugationAlgHom_mapDomain f.hom g) x
+    simpa [e, c, ← HopfAlgebra.pointConjugationBialgEquiv_toAlgHom] using
+      congrArg (Ideal.Quotient.mk J.toIdeal) hx.symm
   have : IsIso ((f ≫ mkQuotient K (J.conjugate g)) ≫ e.hom) := h ▸ inferInstance
   exact IsIso.of_isIso_comp_right _ e.hom
 

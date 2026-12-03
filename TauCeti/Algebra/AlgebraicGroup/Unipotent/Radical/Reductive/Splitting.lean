@@ -86,8 +86,8 @@ theorem exists_comp_eq_id_of_linearlyReductive (G : FiniteTypeCommHopfAlgCat.{u,
     obtain ⟨q, hq, -⟩ :=
       (CommHopfAlgCat.existsUnique_comp_iff_kernelHopfIdeal_le_of_faithfullyFlat p _ hp').mpr hle
     refine ⟨q, _root_.CommHopfAlgCat.hom_ext (BialgHom.ext fun x ↦ hp ?_)⟩
-    exact congr($(hq).hom (p.hom x))
-  · intro Q G _ _ π hπ hN ih p hp hker
+    simpa using congr($(hq).hom (p.hom x))
+  · intro Q G _ _ π _ hπ hN ih p hp hker
     have hcand := hN ▸
       isUnipotentRadicalCandidate_reducedConnectedCenter_unipotentRadicalDefiningIdeal G
     obtain ⟨p₁, rfl, -⟩ :=
@@ -102,7 +102,7 @@ theorem exists_comp_eq_id_of_linearlyReductive (G : FiniteTypeCommHopfAlgCat.{u,
       rw [_root_.CommHopfAlgCat.hom_comp, BialgHom.coe_comp] at hp
       exact hp.of_comp
     obtain ⟨q₁, hq₁⟩ := ih p₁ hp₁ hker₁
-    have hq₁' : Function.Surjective q₁.hom := fun d ↦ ⟨p₁.hom d, congr($(hq₁).hom d)⟩
+    have hq₁' : Function.Surjective q₁.hom := fun d ↦ ⟨p₁.hom d, by simpa using congr($(hq₁).hom d)⟩
     let J := HopfIdeal.kerOfSurjective q₁.hom hq₁'
     let e : CommHopfAlgCat.quotient Q.obj J ≅ D := Hom.quotientKerOfSurjectiveIso q₁ hq₁'
     have he : e.inv = p₁ ≫ CommHopfAlgCat.mkQuotient Q.obj J := by
@@ -135,7 +135,7 @@ theorem exists_isIso_coinvariantsι_unipotentRadical_comp_mkQuotient
   obtain ⟨q, hq⟩ := exists_comp_eq_id_of_linearlyReductive G hD ι
     (CommHopfAlgCat.faithfullyFlat_coinvariantsι _).injective
     (CommHopfAlgCat.kernelHopfIdeal_coinvariantsι_eq _)
-  have hsurj : Function.Surjective q.hom := fun x ↦ ⟨ι.hom x, congr($(hq).hom x)⟩
+  have hsurj : Function.Surjective q.hom := fun x ↦ ⟨ι.hom x, by simpa using congr($(hq).hom x)⟩
   refine ⟨HopfIdeal.kerOfSurjective q.hom hsurj, ?_⟩
   have h : ι ≫ CommHopfAlgCat.mkQuotient G.obj (HopfIdeal.kerOfSurjective q.hom hsurj) =
       (Hom.quotientKerOfSurjectiveIso q hsurj).inv := by

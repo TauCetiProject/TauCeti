@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Center.Functoriality
 public import TauCeti.Algebra.AlgebraicGroup.Isogeny.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Connected.CommHopfAlgCat
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Normal.FiniteEtale
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Preimage
 import TauCeti.Algebra.AlgebraicGroup.Smooth.CharZero
 import TauCeti.RingTheory.Ideal.Quotient.Finite
 
@@ -79,17 +80,9 @@ theorem IsIsogeny.centerDefiningIdeal_eq_augmentation_of_kernel_eq_center
     {f : H ⟶ K} (hf : IsIsogeny f)
     (hK : geometricallyConnectedCommHopfAlgProperty k K)
     (hker : kernelHopfIdeal f = centerDefiningIdeal K) :
-    centerDefiningIdeal H = HopfIdeal.augmentation k H := by
-  let _ := f.hom.toAlgHom.toAlgebra
-  let _ : Module.FaithfullyFlat H K := hf.faithfullyFlat
-  have hmap : (centerDefiningIdeal H).map f.hom =
-      (HopfIdeal.augmentation k H).map f.hom := by
+    centerDefiningIdeal H = HopfIdeal.augmentation k H :=
+  map_injective_of_faithfullyFlat f hf.faithfullyFlat <| by
+    beta_reduce
     rw [hf.map_centerDefiningIdeal_eq hK, ← kernelHopfIdeal_def, hker]
-  have hI : (centerDefiningIdeal H).toIdeal = (HopfIdeal.augmentation k H).toIdeal := by
-    apply Ideal.map_injective_of_faithfullyFlat (B := K)
-    have he := congrArg HopfIdeal.toIdeal hmap
-    rw [HopfIdeal.map_toIdeal, HopfIdeal.map_toIdeal] at he
-    exact he
-  exact HopfIdeal.ext fun x ↦ SetLike.ext_iff.mp hI x
 
 end TauCeti.CommHopfAlgCat

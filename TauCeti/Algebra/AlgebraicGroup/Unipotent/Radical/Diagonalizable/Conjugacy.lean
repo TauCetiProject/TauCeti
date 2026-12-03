@@ -13,7 +13,6 @@ import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.DominantPoints
 import TauCeti.Algebra.AlgebraicGroup.Hopf.KernelPoints
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Kernel
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
-import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Comap
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.ClosedImmersion
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Preimage
 import TauCeti.Algebra.AlgebraicGroup.Smooth.CharZero
@@ -22,6 +21,7 @@ import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.AffineQuotient
 import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.Induction
 import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.Torus.Complement
 import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.Torus.Conjugacy
+import TauCeti.Algebra.Group.Subgroup.Map
 
 /-!
 # Conjugacy of diagonalizable subgroups modulo the unipotent radical
@@ -79,33 +79,9 @@ namespace TauCeti
 
 universe u
 
-/-- Two subgroups with the same product with the preimage of a subgroup have images with the same
-product with that subgroup. -/
-private theorem _root_.Subgroup.sup_map_eq_of_comap_sup_eq {M N : Type*} [Group M] [Group N]
-    (f : M →* N) {V : Subgroup N} {S T : Subgroup M} (h : V.comap f ⊔ S = V.comap f ⊔ T) :
-    V ⊔ S.map f = V ⊔ T.map f := by
-  have key {S T : Subgroup M} (h : V.comap f ⊔ S = V.comap f ⊔ T) : V ⊔ S.map f ≤ V ⊔ T.map f :=
-    sup_le le_sup_left <| (Subgroup.map_mono (le_sup_right.trans h.le)).trans <| by
-      rw [Subgroup.map_sup]
-      exact sup_le_sup_right (Subgroup.map_comap_le f V) _
-  exact le_antisymm (key h) (key h.symm)
-
 namespace FiniteTypeCommHopfAlgCat
 
-variable {k : Type u} [Field k]
-
-/-- The image of a diagonalizable subgroup under a homomorphism that is a closed immersion on it is
-diagonalizable. -/
-private theorem groupLikeSpannedProperty_quotient_comap {Q G : FiniteTypeCommHopfAlgCat.{u, u} k}
-    (π : Q.obj ⟶ G.obj) {J : HopfIdeal k G}
-    (hJ : DiagonalizableGroup.groupLikeSpannedProperty k (quotient G J))
-    (hπJ : Function.Surjective (π ≫ CommHopfAlgCat.mkQuotient G.obj J).hom) :
-    DiagonalizableGroup.groupLikeSpannedProperty k (quotient Q (J.comap π.hom)) := by
-  rw [← CommHopfAlgCat.kerOfSurjective_comp_mkQuotient π J hπJ]
-  exact (DiagonalizableGroup.groupLikeSpannedProperty k).prop_of_iso
-    (ObjectProperty.isoMk _ (Hom.quotientKerOfSurjectiveIso _ hπJ).symm) hJ
-
-variable [IsAlgClosed k] [CharZero k]
+variable {k : Type u} [Field k] [IsAlgClosed k] [CharZero k]
 
 /-- A diagonalizable subgroup maps by a closed immersion to a quotient by a smooth unipotent
 subgroup. -/
@@ -156,8 +132,7 @@ private theorem ConjugateModuloUnipotentRadical.of_quotient
     comp_mkQuotient_surjective_of_groupLikeSpanned π hcand.smoothUnipotent hI
   -- The images of the two subgroups in `Q` are conjugate by a rational point of `R_u(Q)`.
   obtain ⟨y₁, hy₁, hJ₁⟩ := hQ (J.comap π.hom) (J'.comap π.hom)
-    (groupLikeSpannedProperty_quotient_comap π hJ (hsurj hJ))
-    (groupLikeSpannedProperty_quotient_comap π hJ' (hsurj hJ')) fun A ↦ by
+    (hJ.quotient_comap k π) (hJ'.quotient_comap k π) fun A ↦ by
       rw [HopfIdeal.quotientPointsSubgroup_comap_eq_map π J (hsurj hJ),
         HopfIdeal.quotientPointsSubgroup_comap_eq_map π J' (hsurj hJ')]
       exact Subgroup.sup_map_eq_of_comap_sup_eq _ (by simpa only [hU A] using himage A)
@@ -203,7 +178,7 @@ theorem exists_eq_conjugate_of_unipotentRadical_sup_eq (G : FiniteTypeCommHopfAl
   have := HopfAlgebra.isReduced_of_charZero k G
   refine unipotentRadicalCenter_induction (motive := ConjugateModuloUnipotentRadical)
     (fun G _ hU J J' _ _ himage ↦ ?_)
-    (fun _ _ _ _ π hπ hN hQ ↦ hQ.of_quotient π hπ hN) G J J' hJ hJ' himage
+    (fun _ _ _ _ π _ hπ hN hQ ↦ hQ.of_quotient π hπ hN) G J J' hJ hJ' himage
   -- If the unipotent radical is trivial, the two subgroups have the same points.
   refine ⟨1, one_mem _, (HopfIdeal.eq_of_forall_quotientPointsSubgroup_eq
     (H := G.obj) fun A ↦ ?_).trans J.conjugate_one.symm⟩
@@ -254,8 +229,7 @@ theorem exists_conjugate_le_of_isIso (G : FiniteTypeCommHopfAlgCat.{u, u} k) {J 
   refine ⟨y, hy, (HopfIdeal.conjugate_mono y fun x hx ↦ ?_).trans h.ge⟩
   rw [HopfIdeal.mem_kerOfSurjective]
   have hx0 := (CommHopfAlgCat.mkQuotient_eq_zero_iff G.obj J x).mpr hx
-  exact (congrArg (inv (ι ≫ CommHopfAlgCat.mkQuotient G.obj J) ≫
-    ι ≫ CommHopfAlgCat.mkQuotient G.obj J').hom hx0).trans (map_zero _)
+  rw [_root_.CommHopfAlgCat.hom_comp, BialgHom.comp_apply, hx0, map_zero]
 
 end FiniteTypeCommHopfAlgCat
 

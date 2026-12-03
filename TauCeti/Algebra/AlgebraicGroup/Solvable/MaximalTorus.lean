@@ -96,13 +96,15 @@ private theorem isMaximalTorus_of_isIso
   obtain ⟨c, hc⟩ := coinvariantsι_unipotentRadical_comp_mkQuotient_surjective_of_groupLikeSpanned G
     ((torusCommHopfAlgProperty.split k _ hI).groupLikeSpanned k _)
     ((CommHopfAlgCat.mkQuotient G.obj I).hom x)
+  rw [_root_.CommHopfAlgCat.hom_comp, BialgHom.comp_apply] at hc
   have hcx : x - ι.hom c ∈ I := (CommHopfAlgCat.mkQuotient_eq_zero_iff G.obj I _).mp
-    ((map_sub _ _ _).trans (sub_eq_zero.mpr hc.symm))
+    (by rw [map_sub, hc, sub_self])
   have hcJ : ι.hom c ∈ J := by
     simpa using J.toIdeal.sub_mem hx (hIJ hcx)
   have hc0 : c = 0 := (injective_iff_map_eq_zero _).mp
     (ConcreteCategory.bijective_of_isIso (ι ≫ CommHopfAlgCat.mkQuotient G.obj J)).1 c
-    ((CommHopfAlgCat.mkQuotient_eq_zero_iff G.obj J _).mpr hcJ)
+    (by rw [_root_.CommHopfAlgCat.comp_apply]
+        exact (CommHopfAlgCat.mkQuotient_eq_zero_iff G.obj J _).mpr hcJ)
   simpa [hc0] using hcx
 
 /-- **The maximal tori of a connected solvable group are the complements of its unipotent radical**,

@@ -51,6 +51,8 @@ uses it rather than repeating the composition of `MulEquiv.subgroupMap` with
   centreless group.
 * `Subgroup.map_inf_comap`, `AddSubgroup.map_inf_comap`: the image of `H ⊓ f⁻¹(K)` is
   `f(H) ⊓ K`.
+* `Subgroup.sup_map_eq_of_comap_sup_eq`, `AddSubgroup.sup_map_eq_of_comap_sup_eq`: subgroups with
+  the same join with `f⁻¹(V)` have images with the same join with `V`.
 * `Subgroup.normalCore_comap_of_forall_exists_mul_eq`: the normal core of `f⁻¹(B)` is the preimage
   of the normal core of `B` when every element is `f x * b` with `b` in the normalizer of `B`.
 * `Subgroup.normalCore_inf_eq_bot_of_disjoint_map_conj`,
@@ -375,6 +377,19 @@ theorem _root_.Subgroup.map_inf_comap {N : Type*} [Group N]
   apply SetLike.coe_injective
   simp only [Subgroup.coe_map, Subgroup.coe_inf, Subgroup.coe_comap]
   exact Set.image_inter_preimage f H K
+
+/-- Two subgroups with the same join with the preimage of a subgroup `V` have images with the same
+join with `V`. -/
+@[to_additive /-- Two additive subgroups with the same join with the preimage of an additive
+subgroup `V` have images with the same join with `V`. -/]
+theorem _root_.Subgroup.sup_map_eq_of_comap_sup_eq {N : Type*} [Group N] (f : G →* N)
+    {V : Subgroup N} {S T : Subgroup G} (h : V.comap f ⊔ S = V.comap f ⊔ T) :
+    V ⊔ S.map f = V ⊔ T.map f := by
+  have key {S T : Subgroup G} (h : V.comap f ⊔ S = V.comap f ⊔ T) : V ⊔ S.map f ≤ V ⊔ T.map f :=
+    sup_le le_sup_left <| (Subgroup.map_mono (le_sup_right.trans h.le)).trans <| by
+      rw [Subgroup.map_sup]
+      exact sup_le_sup_right (Subgroup.map_comap_le f V) _
+  exact le_antisymm (key h) (key h.symm)
 
 /-- The normal core of `f⁻¹(B)` is the preimage of the normal core of `B` as soon as every element
 of the target is `f x * b` with `b` in the normalizer of `B`. -/

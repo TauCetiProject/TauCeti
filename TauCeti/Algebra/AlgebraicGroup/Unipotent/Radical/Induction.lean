@@ -6,11 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.Center
-import TauCeti.Algebra.AlgebraicGroup.Connected.CommHopfAlgCat
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.ShortExact
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.FormallySmooth
-import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Smooth
-import TauCeti.Algebra.AlgebraicGroup.Tangent.Zero
 import TauCeti.RingTheory.TensorProduct.Reduced
 
 /-!
@@ -26,8 +23,6 @@ about the unipotent radical to questions about vector groups.
 
 ## Main declarations
 
-* `TauCeti.CommHopfAlgCat.finrank_lie_lt_of_kernelHopfIdeal_ne_augmentation`: the Lie algebra of the
-  quotient by a nontrivial smooth connected normal subgroup has smaller dimension.
 * `TauCeti.FiniteTypeCommHopfAlgCat.
     isUnipotentRadicalCandidate_reducedConnectedCenter_unipotentRadicalDefiningIdeal`: the reduced
   connected centre of the unipotent radical is a connected normal smooth unipotent subgroup.
@@ -47,31 +42,9 @@ namespace TauCeti
 
 universe u
 
-variable {k : Type u} [Field k]
-
-/-- **A quotient by a nontrivial smooth connected subgroup has smaller Lie algebra.** If `G → Q` is
-a faithfully flat homomorphism of affine groups, `G` is of finite type, and the kernel is smooth,
-geometrically connected and nontrivial, then `dim Lie(Q) < dim Lie(G)`. -/
-theorem CommHopfAlgCat.finrank_lie_lt_of_kernelHopfIdeal_ne_augmentation
-    {Q G : _root_.CommHopfAlgCat.{u} k} [Algebra.FiniteType k G]
-    (p : Q ⟶ G) (hp : p.hom.toAlgHom.toRingHom.FaithfullyFlat)
-    (hsmooth : Algebra.Smooth k (G ⧸ (CommHopfAlgCat.kernelHopfIdeal p).toIdeal))
-    (hconn : geometricallyConnectedCommHopfAlgProperty k
-      (CommHopfAlgCat.quotient G (CommHopfAlgCat.kernelHopfIdeal p)))
-    (hne : CommHopfAlgCat.kernelHopfIdeal p ≠ HopfIdeal.augmentation k G) :
-    Module.finrank k (Derivation k Q (Bialgebra.CounitAlgebra k Q k)) <
-      Module.finrank k (Derivation k G (Bialgebra.CounitAlgebra k G k)) := by
-  have hformally : p.hom.toAlgHom.toRingHom.FormallySmooth :=
-    ((_root_.CommHopfAlgCat.smooth_iff_algebraSmooth_quotient_kernelHopfIdeal p hp).mpr
-      hsmooth).formallySmooth
-  rw [← CommHopfAlgCat.finrank_kernelLie_add_finrank_lie_of_formallySmooth p hformally]
-  refine Nat.lt_add_of_pos_left (Nat.pos_of_ne_zero fun h0 ↦ hne ?_)
-  exact (HopfIdeal.augmentation_quotient_eq_bot_iff _).mp
-    (hconn.augmentation_eq_bot_of_finrank_lie_eq_zero h0)
+variable {k : Type u} [Field k] [IsAlgClosed k]
 
 namespace FiniteTypeCommHopfAlgCat
-
-variable [IsAlgClosed k]
 
 /-- The reduced connected centre of the unipotent radical of a reduced affine group `G` is a
 connected normal smooth unipotent subgroup of `G`. -/
@@ -92,7 +65,8 @@ theorem unipotentRadicalCenter_induction {motive : FiniteTypeCommHopfAlgCat.{u, 
     (trivial : ∀ (G : FiniteTypeCommHopfAlgCat.{u, u} k) [IsReduced G],
       unipotentRadicalDefiningIdeal G = HopfIdeal.augmentation k G → motive G)
     (extension : ∀ (Q G : FiniteTypeCommHopfAlgCat.{u, u} k) [IsReduced Q] [IsReduced G]
-      (p : Q.obj ⟶ G.obj), p.hom.toAlgHom.toRingHom.FaithfullyFlat →
+      (p : Q.obj ⟶ G.obj), unipotentRadicalDefiningIdeal G ≠ HopfIdeal.augmentation k G →
+      p.hom.toAlgHom.toRingHom.FaithfullyFlat →
       CommHopfAlgCat.kernelHopfIdeal p = (unipotentRadicalDefiningIdeal G).reducedConnectedCenter →
       motive Q → motive G)
     (G : FiniteTypeCommHopfAlgCat.{u, u} k) [IsReduced G] : motive G := by
@@ -111,7 +85,7 @@ theorem unipotentRadicalCenter_induction {motive : FiniteTypeCommHopfAlgCat.{u, 
   have hker : CommHopfAlgCat.kernelHopfIdeal p = _ :=
     CommHopfAlgCat.kernelHopfIdeal_coinvariantsι_eq hN.isNormal
   have : IsReduced Q := isReduced_of_injective p.hom.toAlgHom.toRingHom hp.injective
-  refine extension Q G p hp hker (ih _ ?_ Q rfl)
+  refine extension Q G p hU hp hker (ih _ ?_ Q rfl)
   rw [← hn]
   rw [← hker] at hN
   refine CommHopfAlgCat.finrank_lie_lt_of_kernelHopfIdeal_ne_augmentation p hp
