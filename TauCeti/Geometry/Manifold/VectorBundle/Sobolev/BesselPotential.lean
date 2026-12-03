@@ -487,6 +487,14 @@ theorem reconstruction_localization (T : BundleTest I F V →L_c[ℝ] ℝ) :
   simp only [localization_apply_testLocalization, ofReal_re, ← map_sum,
     TestFunction.sum_postcompCLM_toSpanSingleton_coord, hi]
 
+/-- The reconstruction of `i` times the localizations of a real functional vanishes: the pairing of
+a localization of `T` with the localization of a bundle test in the same slot is real. -/
+@[simp]
+theorem reconstruction_I_smul_localization (T : BundleTest I F V →L_c[ℝ] ℝ) :
+    A.reconstruction (fun k ↦ Complex.I • A.localization k.1 k.2 T) = 0 := by
+  ext s
+  simp [reconstruction_apply, localization_apply_testLocalization]
+
 /-- **Functionals on bundle tests are determined by their localizations.** -/
 theorem ext_localization {T T' : BundleTest I F V →L_c[ℝ] ℝ}
     (h : ∀ i j, A.localization i j T = A.localization i j T') : T = T' := by
@@ -509,6 +517,19 @@ private theorem exists_localization_apply (i : ι) (j : Fin (Module.finrank ℝ 
     rw [localization_apply, Distribution.cutoffTempered_def, Distribution.complexPairing_apply,
       Bundle.Trivialization.chartComponent_apply, Bundle.Trivialization.chartComponent_apply]⟩
 
+/-- A value of the localization of a reconstruction only involves finitely many values of the
+reconstructed tempered distributions, so it depends continuously on them: if every value
+`v x k ψ` depends continuously on `x`, then so does every value of the localizations of the
+reconstruction of `v x`. -/
+theorem continuous_localization_reconstruction_apply {X : Type*} [TopologicalSpace X]
+    (v : X → ι × Fin (Module.finrank ℝ F) → 𝓢'(E, ℂ))
+    (hv : ∀ k (ψ : 𝓢(E, ℂ)), Continuous fun x ↦ v x k ψ) (k : ι × Fin (Module.finrank ℝ F))
+    (ψ : 𝓢(E, ℂ)) : Continuous fun x ↦ A.localization k.1 k.2 (A.reconstruction (v x)) ψ := by
+  obtain ⟨g, g', hg⟩ := A.exists_localization_apply k.1 k.2 ψ
+  simp only [hg, reconstruction_apply]
+  refine ((continuous_ofReal.comp ?_).add (continuous_const.mul (continuous_ofReal.comp ?_))) <;>
+    exact continuous_finsetSum _ fun l _ ↦ continuous_re.comp (hv l _)
+
 /-- **Being a tuple of localizations is a closed condition.** Let `v x` be a tuple of tempered
 distributions depending on a parameter `x` in a topological space, such that each value
 `v x k ψ` on a Schwartz function depends continuously on `x`. Then the parameters for which
@@ -526,11 +547,8 @@ theorem isClosed_setOf_forall_localization_reconstruction_eq {X : Type*} [Topolo
     simp only [mem_iInter, Set.mem_ofPred_eq]
     exact forall_congr' fun k ↦ ⟨fun h ψ ↦ by rw [h], fun h ↦ ContinuousLinearMap.ext h⟩
   rw [h]
-  refine isClosed_iInter fun k ↦ isClosed_iInter fun ψ ↦ isClosed_eq ?_ (hv k ψ)
-  obtain ⟨g, g', hg⟩ := A.exists_localization_apply k.1 k.2 ψ
-  simp only [hg, reconstruction_apply]
-  refine ((continuous_ofReal.comp ?_).add (continuous_const.mul (continuous_ofReal.comp ?_))) <;>
-    exact continuous_finsetSum _ fun l _ ↦ continuous_re.comp (hv l _)
+  exact isClosed_iInter fun k ↦ isClosed_iInter fun ψ ↦
+    isClosed_eq (A.continuous_localization_reconstruction_apply v hv k ψ) (hv k ψ)
 
 /-! ### Sobolev regularity and the Sobolev spaces -/
 
