@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Riemannian.IndexForm.Piecewise
+public import TauCeti.Geometry.Manifold.Riemannian.IndexForm.ShortSegment
 public import TauCeti.Geometry.Manifold.Riemannian.Jacobi.Conjugate.BoundaryValue
 public import TauCeti.LinearAlgebra.BilinearForm.NegativeIndex
 import TauCeti.Geometry.Manifold.Riemannian.Jacobi.Smoothness
@@ -32,12 +33,17 @@ point, and every field splits uniquely as a broken Jacobi field plus such a fiel
 finite-dimensional reduction behind the Morse index theorem: whenever the index form is
 nonnegative on the fixed-endpoint fields vanishing at the subdivision points, the negative index
 of the fixed-endpoint index form is attained on the finite-dimensional space of fixed-endpoint
-broken Jacobi fields, and so is finite.
+broken Jacobi fields. Along a geodesic, the uniform subdivisions of small mesh have no conjugate
+pair of consecutive points, and by the Poincaré inequality along a curve the index form is
+nonnegative on the fields vanishing at their points. So the reduction applies, and the index of
+every geodesic segment is finite.
 
 ## Main definitions and results
 
 * `TauCeti.Manifold.IsNonconjugateSubdivision`: a subdivision of `[a, b]` with no conjugate pair
   of consecutive points.
+* `TauCeti.Manifold.exists_isNonconjugateSubdivision_mesh_lt`: along a geodesic such
+  subdivisions exist with arbitrarily small mesh.
 * `TauCeti.Manifold.brokenJacobiField`, `TauCeti.Manifold.brokenJacobiSection`: the broken Jacobi
   field with prescribed node values, as a linear map into fields and into bundled piecewise smooth
   sections.
@@ -53,8 +59,11 @@ broken Jacobi fields, and so is finite.
   `TauCeti.Manifold.piecewiseIndexForm_brokenJacobiSection_eq_zero`: the index-orthogonal splitting
   into broken Jacobi fields and fields vanishing at the subdivision points.
 * `TauCeti.Manifold.negativeIndex_endpointZeroIndexForm_eq_negativeIndexOn` and
-  `TauCeti.Manifold.negativeIndex_endpointZeroIndexForm_lt_top`: reduction of the fixed-endpoint
-  index to broken Jacobi fields.
+  `TauCeti.Manifold.exists_pos_forall_negativeIndex_endpointZeroIndexForm_eq_negativeIndexOn`:
+  reduction of the fixed-endpoint index to broken Jacobi fields, under the nonnegativity
+  hypothesis and on every sufficiently fine subdivision.
+* `TauCeti.Manifold.negativeIndex_endpointZeroIndexForm_lt_top`: the fixed-endpoint index of a
+  geodesic segment is finite.
 
 ## References
 
@@ -121,6 +130,42 @@ theorem isNonconjugateSubdivision_of_sectionalCurvature_nonpos (hτ : StrictMono
         (γ r) u v ≤ 0) :
     IsNonconjugateSubdivision I γ a b τ :=
   ⟨hτ, hτa, hτb, fun _ ↦ not_isConjugateOn_of_sectionalCurvature_nonpos isPreconnected_Icc hK⟩
+
+/-- Along a geodesic on `[a, b]` with `a < b`, there are subdivisions of `[a, b]` of arbitrarily
+small mesh with no conjugate pair of consecutive points. -/
+theorem exists_isNonconjugateSubdivision_mesh_lt (hγ : IsGeodesicCurveOn I γ (Icc a b))
+    (hab : a < b) {δ : ℝ} (hδ : 0 < δ) :
+    ∃ (k : ℕ) (τ : Fin (k + 2) → ℝ), IsNonconjugateSubdivision I γ a b τ ∧
+      ∀ i : Fin (k + 1), τ i.succ - τ i.castSucc < δ := by
+  obtain ⟨δ', hδ', hconj⟩ := exists_pos_forall_not_isConjugateOn hγ isPreconnected_Icc subset_rfl
+  -- The uniform subdivision with `k + 1` pieces of length `h = (b - a) / (k + 1) < min δ δ'`.
+  obtain ⟨k, hk⟩ := exists_nat_gt ((b - a) / min δ δ')
+  have hk' : (0 : ℝ) < k + 1 := by positivity
+  set h := (b - a) / (k + 1) with h_def
+  have hh : 0 < h := div_pos (sub_pos.2 hab) hk'
+  have hhδ : h < min δ δ' := by
+    rw [h_def, div_lt_iff₀ hk', mul_comm, ← div_lt_iff₀ (lt_min hδ hδ')]
+    linarith
+  let τ : Fin (k + 2) → ℝ := fun j ↦ a + j * h
+  have hτ : StrictMono τ := fun i j hij ↦ by
+    have : (i : ℝ) < j := by exact_mod_cast hij
+    simp only [τ]
+    gcongr
+  have hτa : τ 0 = a := by simp [τ]
+  have hτb : τ (Fin.last (k + 1)) = b := by
+    simp only [τ, Fin.val_last, Nat.cast_add, Nat.cast_one, h_def]
+    field_simp
+    ring
+  have hstep (i : Fin (k + 1)) : τ i.succ - τ i.castSucc = h := by
+    simp only [τ, Fin.val_succ, Fin.val_castSucc, Nat.cast_add, Nat.cast_one]
+    ring
+  have hmem (j : Fin (k + 2)) : τ j ∈ Icc a b :=
+    ⟨hτa ▸ hτ.monotone (Fin.zero_le j), hτb ▸ hτ.monotone (Fin.le_last j)⟩
+  refine ⟨k, τ, ⟨hτ, hτa, hτb, fun i ↦ hconj _ (hmem _) _ (hmem _) ?_⟩, fun i ↦ ?_⟩
+  · rw [hstep, abs_of_pos hh]
+    exact hhδ.trans_le (min_le_right δ δ')
+  · rw [hstep]
+    exact hhδ.trans_le (min_le_left δ δ')
 
 variable [I.Boundaryless] (hγ : IsGeodesicCurveOn I γ (Icc a b))
   (hτ : IsNonconjugateSubdivision I γ a b τ)
@@ -438,15 +483,36 @@ theorem finiteDimensional_comap_range_brokenJacobiSection :
     infer_instance
   infer_instance
 
+/-- **Reduction of the index to broken Jacobi fields on fine subdivisions.** Along a geodesic on
+`[a, b]` there is `δ > 0` such that, for every subdivision of mesh less than `δ` with no conjugate
+pair of consecutive points, the negative index of the fixed-endpoint index form equals its
+negative index on the fixed-endpoint broken Jacobi sections. -/
+theorem exists_pos_forall_negativeIndex_endpointZeroIndexForm_eq_negativeIndexOn (hn : 1 ≤ n) :
+    ∃ δ > 0, ∀ (k : ℕ) (τ : Fin (k + 2) → ℝ) (hτ : IsNonconjugateSubdivision I γ a b τ),
+      (∀ i : Fin (k + 1), τ i.succ - τ i.castSucc < δ) →
+      (endpointZeroIndexForm hγp hn).negativeIndex =
+        (endpointZeroIndexForm hγp hn).negativeIndexOn
+          ((LinearMap.range (brokenJacobiSection hγ hτ hγp)).comap
+            (PiecewiseContMDiffSectionAlong.endpointZero (hγ := hγp)).subtype) := by
+  obtain ⟨δ, hδ, hnonneg⟩ :=
+    exists_pos_forall_indexForm_self_nonneg_of_forall_eq_zero (hγ.contMDiffOn.of_le one_le_two)
+  refine ⟨δ, hδ, fun k τ hτ hmesh ↦ ?_⟩
+  refine negativeIndex_endpointZeroIndexForm_eq_negativeIndexOn hγ hτ hγp hn fun X hX ↦ ?_
+  rw [endpointZeroIndexForm_apply, piecewiseIndexForm_apply]
+  refine hnonneg k τ hτ.strictMono hτ.zero hτ.last hmesh _
+    (X.val.isPiecewiseContMDiffOn_extendByZero.of_le hn) fun j ↦ ?_
+  rw [X.val.extendByZero_apply_of_mem (hτ.mem_Icc j)]
+  simpa using congrFun hX j
+
 include hγ in
-/-- **Finiteness of the index.** If the fixed-endpoint index form is nonnegative on the
-fixed-endpoint sections vanishing at all subdivision points, then its negative index is finite. -/
-theorem negativeIndex_endpointZeroIndexForm_lt_top (hn : 1 ≤ n)
-    (hpos : ∀ X : PiecewiseContMDiffSectionAlong.endpointZero (F := E) (V := TangentSpace I)
-        (hγ := hγp), PiecewiseContMDiffSectionAlong.nodeValues τ hτ.mem_Icc X.val = 0 →
-      0 ≤ endpointZeroIndexForm hγp hn X X) :
+/-- **Finiteness of the index.** Along a geodesic on `[a, b]`, the negative index of the
+fixed-endpoint index form on continuous piecewise smooth sections is finite. -/
+theorem negativeIndex_endpointZeroIndexForm_lt_top (hn : 1 ≤ n) :
     (endpointZeroIndexForm hγp hn).negativeIndex < ⊤ := by
-  rw [negativeIndex_endpointZeroIndexForm_eq_negativeIndexOn hγ hτ hγp hn hpos]
+  obtain ⟨δ, hδ, hred⟩ :=
+    exists_pos_forall_negativeIndex_endpointZeroIndexForm_eq_negativeIndexOn hγ hγp hn
+  obtain ⟨k, τ, hτ, hmesh⟩ := exists_isNonconjugateSubdivision_mesh_lt hγ hγp.lt hδ
+  rw [hred k τ hτ hmesh]
   have := finiteDimensional_comap_range_brokenJacobiSection hγ hτ hγp
   exact (endpointZeroIndexForm hγp hn).negativeIndexOn_le_finrank.trans_lt (ENat.natCast_lt_top _)
 
