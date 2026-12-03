@@ -222,8 +222,8 @@ points.** Under the hypotheses of
 threshold `δ > 0` with the following property. Let `uₖ` be smooth maps from the capped domain
 `S₁ = ℂ ∖ {1}` to `M` solving the Floer equation `(du - X_{K_{cₖ}})^{0,1} = 0` there for
 `J_{cₖ}(z, u)`, with `cₖ ∈ C`, whose loops along the input end at `1` and along the output end
-recentred at `cₖ` converge pointwise to loops `x₁ₖ` and `x_∞ₖ`, with integrable energy and area
-densities over `S = ℂ ∖ {0, 1}` and topological energy at most `A`. Then there are a subsequence
+recentred at `cₖ` converge pointwise to loops `x₁ₖ` and `x_∞ₖ`, with integrable area densities
+over `S = ℂ ∖ {0, 1}` and topological energy at most `A`. Then there are a subsequence
 `φ`, a limit `c₀ ∈ C` of the parameters `c_{φ n}`, a finite set `Z ⊆ S₁`, a map `v` and masses `m`
 such that, along `φ`,
 
