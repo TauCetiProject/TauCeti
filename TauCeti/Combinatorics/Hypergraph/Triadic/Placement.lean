@@ -209,6 +209,11 @@ theorem placementInjectionCount_le_prod (φ : PatternPlacement3 C F) :
   rw [placementInjectionCount_def]
   exact Nat.card_embedding_mem_le_prod _
 
+/-- The placement whose cells are the vertex cells containing the images of an embedding. -/
+private noncomputable def placementOf (f : Fin F.k ↪ V) : PatternPlacement3 C F where
+  vertexCell i := C.skeleton.vertexPart.part (f i)
+  vertexCell_mem _ := C.skeleton.vertexPart.part_mem.2 (mem_univ _)
+
 variable (C F) in
 /-- The injection counts of all placements add up to the number `(|V|)_k` of injections of the
 pattern vertices into `V`, since every injection sends each pattern vertex into exactly one
@@ -217,12 +222,10 @@ theorem sum_placementInjectionCount :
     ∑ φ : PatternPlacement3 C F, placementInjectionCount φ =
       (Fintype.card V).descFactorial F.k := by
   classical
-  -- The placement of an injection assigns to each pattern vertex the cell of its image.
-  let cells (f : Fin F.k ↪ V) : PatternPlacement3 C F :=
-    ⟨fun i ↦ C.skeleton.vertexPart.part (f i),
-      fun _ ↦ C.skeleton.vertexPart.part_mem.2 (mem_univ _)⟩
+  -- Every injection lies in the fiber of the placement assigning each pattern vertex the cell of
+  -- its image.
   rw [← Fintype.card_fin F.k, ← Fintype.card_embedding_eq, ← card_univ,
-    card_eq_sum_card_fiberwise (f := cells) (t := univ) fun _ _ ↦ mem_univ _]
+    card_eq_sum_card_fiberwise (f := placementOf (C := C)) (t := univ) fun _ _ ↦ mem_univ _]
   refine sum_congr rfl fun φ _ ↦ ?_
   rw [placementInjectionCount_def, Nat.card_eq_fintype_card, Fintype.card_subtype]
   refine congrArg card (filter_congr fun f _ ↦ ?_)
@@ -391,11 +394,6 @@ theorem pairwiseDisjoint_placedInducedCopies :
   obtain rfl := PatternPlacement3.eq_of_forall_mem hφ hφ'
   obtain rfl := PairColorPlacement3.eq_of_forall_colorOfPair_eq_some hψ hψ'
   rfl
-
-/-- The placement whose cells are the vertex cells containing the images of an embedding. -/
-private noncomputable def placementOf (f : Fin F.k ↪ V) : PatternPlacement3 C F where
-  vertexCell i := C.skeleton.vertexPart.part (f i)
-  vertexCell_mem _ := C.skeleton.vertexPart.part_mem.2 (mem_univ _)
 
 /-- Over a polyad decomposition, the route recording the pair colors of an embedding. Its polyads
 are the polyads of the images of the pattern triples. -/

@@ -125,6 +125,7 @@ theorem isPolyadDecomposition_ofFinpartition : (ofFinpartition P).IsPolyadDecomp
 /-- An injective triple lies in the support of a polyad of the complex over a partition exactly
 when its three vertices lie in the three cells of the polyad, since every ordered distinct pair has
 the single pair color. -/
+@[simp high]
 theorem mem_support_ofFinpartition_iff {Q : Polyad3 (ofFinpartition P).skeleton}
     {x : {x : Fin 3 → V // Function.Injective x}} :
     x ∈ Q.support ↔ x.val 0 ∈ Q.c₀ ∧ x.val 1 ∈ Q.c₁ ∧ x.val 2 ∈ Q.c₂ := by
