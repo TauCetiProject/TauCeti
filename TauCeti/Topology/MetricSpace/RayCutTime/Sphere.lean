@@ -22,7 +22,7 @@ public section
 open Set Metric
 noncomputable section
 namespace TauCeti
-variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+variable {F : Type*} [SeminormedAddCommGroup F] [NormedSpace ℝ F]
 /-- The cut time of an inward unit radial sphere ray is its sphere radius, provided the cap
 reaches the center and the time domain contains all times up to the center. -/
 theorem rayCutTime_sphere_inward {ρ R : ℝ} (hρ : 0 < ρ) (hR : ρ ≤ R)
