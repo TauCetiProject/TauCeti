@@ -16,6 +16,8 @@ A fixed-point-free involution and a partition into two-element blocks encode the
 matching. `TauCeti.PerfectMatching.pairingEquiv` converts between these encodings on any
 finite type. Its forward map is the orbit partition, with block `{a, D.val a}` at `a`;
 its inverse sends a point to the unique other point of its block.
+`TauCeti.PerfectMatching.toFinpartition_congr` describes how this orbit partition
+pulls back along the inverse of a relabelling equivalence.
 
 The conversion and its characteristic block formulas require no order on the underlying
 finite type. Noncrossing compatibility is developed in
@@ -105,6 +107,16 @@ theorem part_toFinpartition (D : PerfectMatching α) (a : α) :
   · exact Or.inr ((D.apply_eq_comm).mpr h.symm).symm
   · exact Or.inl h.symm
   · exact Or.inr ((D.apply_eq_comm).mp h.symm).symm
+
+/-- Relabelling a perfect matching by `e` pulls its pair partition back along `e.symm`. -/
+theorem toFinpartition_congr {β : Type*} [Fintype β] [DecidableEq β]
+    (e : α ≃ β) (D : PerfectMatching α) :
+    (congr e D).toFinpartition =
+      (D.toFinpartition.copy (image_univ_equiv e.symm).symm).comap e.symm := by
+  apply Finpartition.ext_of_part
+  intro b _
+  simp only [Finpartition.part_comap_copy_equiv, part_toFinpartition, congr_val_apply,
+    Equiv.symm_symm, map_insert, map_singleton, Equiv.toEmbedding_apply, Equiv.apply_symm_apply]
 
 /-- Every block of the orbit partition of a perfect matching has two elements. -/
 theorem isPairing_toFinpartition (D : PerfectMatching α) : D.toFinpartition.IsPairing := by

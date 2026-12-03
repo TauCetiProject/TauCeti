@@ -277,7 +277,8 @@ theorem smoothAverage_subgroup_comp_smoothAverage (H : Subgroup K) [CompactSpace
 
 /-- A linear map that is constant on the orbit of `v` takes the same value at `v` and at its
 average. -/
-theorem map_smoothAverage_of_forall_apply_eq (φ : V →ₗ[A] W) {v : V} (hφ : ∀ k, φ (σ k v) = φ v) :
+theorem map_smoothAverage_of_forall_apply_eq {W' : Type*} [AddCommMonoid W'] [Module A W']
+    (φ : V →ₗ[A] W') {v : V} (hφ : ∀ k, φ (σ k v) = φ v) :
     φ (σ.smoothAverage hK v) = φ v := by
   -- average over the cosets of the stabilizer `H` of `v`: each of the `[K : H]` terms is `φ v`
   have hH := IsSmooth.isOpen_stabilizer (ρ := σ) v
@@ -309,6 +310,18 @@ theorem isSelfAdjoint_smoothAverage [StarRing A] (B : V →ₗ⋆[A] V →ₗ[A]
     rw [hB k x]
   rw [hψ, hψ, star_inj] at h_left
   rw [← h_right, h_left]
+
+/-- Averaging a vector in a subrepresentation `W` over `K` remains in `W`.
+Adapted from grh-lean (`src/Lib/LocalGL/Iwahori/ParahoricStructure.lean`,
+`New.compactMean_mem_cyclicSpan`, Apache 2.0, Copyright 2026 Anthropic PBC). -/
+theorem smoothAverage_apply_mem (W : Subrepresentation σ) {v : V} (hv : v ∈ W) :
+    σ.smoothAverage hK v ∈ W := by
+  have h0 : W.toSubmodule.mkQ (σ.smoothAverage hK v) = 0 := by
+    rw [σ.map_smoothAverage_of_forall_apply_eq hK W.toSubmodule.mkQ fun k ↦ by
+      simp only [Submodule.mkQ_apply, Submodule.Quotient.eq]
+      exact W.toSubmodule.sub_mem (W.apply_mem_toSubmodule k hv) hv]
+    exact (Submodule.Quotient.mk_eq_zero W.toSubmodule).mpr hv
+  exact (Submodule.Quotient.mk_eq_zero W.toSubmodule).mp h0
 
 end Compact
 

@@ -23,8 +23,15 @@ of a subtype is a section of restricting to it (`Finsupp.subtypeDomain_mapDomain
 restricting to a predicate and pushing forward along the inclusion keeps the part of the function
 on the predicate (`Finsupp.mapDomain_subtypeDomain_eq_filter`); for the complement of a pair
 `{x, y}` this subtracts the components at `x` and `y`
-(`Finsupp.mapDomain_subtypeDomain_compl_pair`). The weight of the push-forward along `f` is the
-weight for the pulled-back weights (`Finsupp.weight_mapDomain`).
+(`Finsupp.mapDomain_subtypeDomain_compl_pair`); a function is the push-forward of its restriction
+to a set exactly when it is supported there (`Finsupp.mapDomain_subtypeDomain_eq_self_iff`). The
+weight of the push-forward along `f` is the weight for the pulled-back weights
+(`Finsupp.weight_mapDomain`), and pushing forward does not increase a sum with a subadditive
+summand (`Finsupp.sum_mapDomain_index_le`).
+
+Restricting `Finsupp.single a m` to a predicate gives `Finsupp.single ⟨a, ha⟩ m` when the predicate
+holds at `a` (`Finsupp.subtypeDomain_single_of_pos`), and `0` otherwise
+(`Finsupp.subtypeDomain_single_of_neg`).
 
 Pushing forward along a strictly monotone map of linearly ordered indices preserves and reflects
 the strict and non-strict lexicographic orders, since the relabeled functions vanish off the image
@@ -79,14 +86,6 @@ theorem weight_mapDomain {σ τ M R : Type*} [Semiring R] [AddCommMonoid M] [Mod
     weight w (u.mapDomain f) = weight (w ∘ f) u := by
   simp [weight, linearCombination_mapDomain]
 
-/-- A finitely supported function supported on a set `s` is the push-forward along the inclusion
-of its restriction to `s`. -/
-theorem mapDomain_subtypeDomain_subtype {α M : Type*} [AddCommMonoid M] {s : Set α} {f : α →₀ M}
-    (hf : ↑f.support ⊆ s) : (f.subtypeDomain (· ∈ s)).mapDomain Subtype.val = f := by
-  classical
-  have h := extendDomain_subtypeDomain f (P := (· ∈ s)) fun _ ha ↦ hf ha
-  rwa [extendDomain_eq_embDomain_subtype, embDomain_eq_mapDomain] at h
-
 /-- Restricting to a predicate `p` the push-forward of a function on `Subtype p` along the
 inclusion recovers the function. -/
 @[simp]
@@ -104,6 +103,14 @@ theorem mapDomain_subtypeDomain_eq_filter {α M : Type*} [AddCommMonoid M] (p : 
   by_cases ha : p a
   · simpa [ha] using mapDomain_apply_of_injective Subtype.val_injective (f.subtypeDomain p) ⟨a, ha⟩
   · rw [filter_apply_neg _ _ ha, mapDomain_of_notMem_range _ _ (by simpa using ha)]
+
+/-- A finitely supported function is the push-forward along the inclusion of its restriction to a
+set `s` if and only if it is supported on `s`. -/
+theorem mapDomain_subtypeDomain_eq_self_iff {α M : Type*} [AddCommMonoid M] {s : Set α}
+    {f : α →₀ M} : (f.subtypeDomain (· ∈ s)).mapDomain Subtype.val = f ↔ ↑f.support ⊆ s := by
+  classical
+  rw [mapDomain_subtypeDomain_eq_filter, filter_eq_self_iff]
+  exact ⟨fun h _ ha ↦ h _ (mem_support_iff.1 ha), fun h _ ha ↦ h (mem_support_iff.2 ha)⟩
 
 /-- Restricting to the complement of a pair `{x, y}` of distinct indices and pushing forward along
 the inclusion subtracts the components at `x` and `y`. -/
@@ -126,6 +133,19 @@ theorem mapDomain_subtypeDomain_compl_pair {α M : Type*} [AddCommGroup M] {x y 
     · obtain rfl : i = y := by simpa [hix] using hi
       simp [single_eq_of_ne hix]
 
+/-- Restricting `single a m` to a predicate `p` which holds at `a` gives `single ⟨a, ha⟩ m`. -/
+@[simp]
+theorem subtypeDomain_single_of_pos {α M : Type*} [Zero M] {p : α → Prop} {a : α} (ha : p a)
+    (m : M) : (single a m).subtypeDomain p = single ⟨a, ha⟩ m := by
+  ext x
+  exact single_apply_left Subtype.val_injective ⟨a, ha⟩ x m
+
+/-- Restricting `single a m` to a predicate `p` which fails at `a` gives `0`. -/
+@[simp]
+theorem subtypeDomain_single_of_neg {α M : Type*} [Zero M] {p : α → Prop} {a : α} (ha : ¬p a)
+    (m : M) : (single a m).subtypeDomain p = 0 :=
+  subtypeDomain_eq_zero_iff'.2 fun _ hx ↦ single_eq_of_ne (by rintro rfl; exact ha hx)
+
 /-- If the predicate `p` on the source is the pullback along `f` of the predicate `q` on the
 target, restricting to `p` and then pushing forward along `f` is pushing forward along `f` and
 then restricting to `q`. -/
@@ -140,14 +160,8 @@ theorem mapDomain_subtypeDomain {α β M : Type*} [AddCommMonoid M] {p : α → 
   | single a m =>
     ext ⟨b, hb⟩
     by_cases ha : p a
-    · have h : (single a m).subtypeDomain p = single ⟨a, ha⟩ m := by
-        ext
-        simp [single_apply, Subtype.ext_iff]
-      simp [h, single_apply, Subtype.ext_iff, Subtype.map]
-    · have h : (single a m).subtypeDomain p = 0 := by
-        ext ⟨x, hx⟩
-        simp [show a ≠ x by rintro rfl; exact ha hx]
-      simp [h, show f a ≠ b by rintro rfl; exact ha ((hf a).1 hb)]
+    · simp [subtypeDomain_single_of_pos ha, single_apply, Subtype.ext_iff, Subtype.map]
+    · simp [subtypeDomain_single_of_neg ha, show f a ≠ b by rintro rfl; exact ha ((hf a).1 hb)]
 
 /-- Pushing forward along a strictly monotone map of indices preserves and reflects the strict
 lexicographic order: the first position at which two relabeled functions differ is the image of
@@ -178,5 +192,27 @@ theorem toLex_mapDomain_le_toLex_mapDomain_iff {α β M : Type*} [LinearOrder α
     toLex (mapDomain f x) ≤ toLex (mapDomain f y) ↔ toLex x ≤ toLex y := by
   simp only [le_iff_lt_or_eq, toLex_mapDomain_lt_toLex_mapDomain_iff hf, toLex_inj,
     (mapDomain_injective hf.injective).eq_iff]
+
+/-- Pushing a finitely supported function forward along `f` does not increase a sum whose summand
+`h b` is subadditive and nonnegative at `0`: each pushed-forward coefficient is the sum of the
+original coefficients over its fiber. This is the subadditive counterpart of
+`Finsupp.sum_mapDomain_index`. -/
+theorem sum_mapDomain_index_le {α β M N : Type*} [AddCommMonoid M] [AddCommMonoid N] [Preorder N]
+    [IsOrderedAddMonoid N] {f : α → β} {h : β → M → N} (h_zero : ∀ b, 0 ≤ h b 0)
+    (h_add : ∀ b m₁ m₂, h b (m₁ + m₂) ≤ h b m₁ + h b m₂) (c : α →₀ M) :
+    (c.mapDomain f).sum h ≤ c.sum fun a m ↦ h (f a) m := by
+  classical
+  refine (Finset.sum_le_sum_of_subset_of_nonneg mapDomain_support fun b _ hb ↦ ?_).trans ?_
+  · rw [notMem_support_iff.1 hb]
+    exact h_zero b
+  rw [Finsupp.sum, ← Finset.sum_fiberwise_of_maps_to fun a ha ↦ Finset.mem_image_of_mem f ha]
+  refine Finset.sum_le_sum fun b hb ↦ ?_
+  obtain ⟨a₀, ha₀, rfl⟩ := Finset.mem_image.1 hb
+  calc h (f a₀) (c.mapDomain f (f a₀)) = h (f a₀) (∑ a ∈ c.support with f a = f a₀, c a) := by
+        rw [mapDomain_apply_eq_sum]
+    _ ≤ ∑ a ∈ c.support with f a = f a₀, h (f a₀) (c a) :=
+        Finset.le_sum_nonempty_of_subadditive (h (f a₀)) (h_add (f a₀)) ⟨a₀, by simp [ha₀]⟩ _
+    _ = ∑ a ∈ c.support with f a = f a₀, h (f a) (c a) :=
+        Finset.sum_congr rfl fun a ha ↦ by rw [(Finset.mem_filter.1 ha).2]
 
 end Finsupp

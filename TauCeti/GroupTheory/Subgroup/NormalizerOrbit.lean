@@ -57,7 +57,7 @@ theorem normalizerOrbitMap_injective_iff (H : Subgroup G) :
     obtain ⟨n, hn⟩ := Quotient.eq''.mp (h heq)
     exact ⟨n, n.property, congrArg Subtype.val hn⟩
   · intro h a b
-    refine Quotient.inductionOn₂' a b fun a b hab ↦ ?_
+    refine Quotient.inductionOn₂ a b fun a b hab ↦ ?_
     simp only [normalizerOrbitMap_mk, ConjAct.mk_eq_mk_iff_isConj] at hab
     obtain ⟨n, hn, e⟩ := h a a.property b b.property hab
     exact (Quotient.eq''.mpr (orbitRel_apply.mpr ⟨⟨n, hn⟩, Subtype.ext e⟩)).symm
@@ -71,13 +71,13 @@ theorem normalizerOrbitMap_surjective_iff (H : Subgroup G) :
   · intro h
     refine Set.eq_univ_of_forall fun g ↦ ?_
     obtain ⟨q, hq⟩ := h (Quotient.mk'' g)
-    induction q using Quotient.inductionOn' with
+    induction q using Quotient.inductionOn with
     | h t =>
       rw [normalizerOrbitMap_mk] at hq
       obtain ⟨c, rfl⟩ := isConj_iff.mp (ConjAct.mk_eq_mk_iff_isConj.mp hq)
       exact Set.mem_iUnion.mpr ⟨c, t, t.property, rfl⟩
   · intro h q
-    induction q using Quotient.inductionOn' with
+    induction q using Quotient.inductionOn with
     | h g =>
       obtain ⟨a, t, ht, rfl⟩ := Set.mem_iUnion.mp (h ▸ Set.mem_univ g)
       exact ⟨Quotient.mk'' ⟨t, ht⟩, (H.normalizerOrbitMap_mk _).trans

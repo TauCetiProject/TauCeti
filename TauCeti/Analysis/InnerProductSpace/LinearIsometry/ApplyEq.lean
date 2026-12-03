@@ -17,7 +17,9 @@ reflection in the hyperplane orthogonal to a difference of two vectors of the sa
 (`Submodule.reflection_sub`), such an isometry can be chosen to send any prescribed vector to any
 prescribed vector of the same norm (`TauCeti.exists_linearIsometryEquiv_apply_eq`). For instance,
 a two-dimensional real inner product space is identified with `ℂ` by a linear isometry sending a
-given vector to the negative real axis.
+given vector to the negative real axis. A nonzero real continuous linear functional can likewise
+be made positive on a prescribed nonzero direction after changing coordinates by a linear isometry
+(`ContinuousLinearMap.exists_linearIsometryEquiv_pos_symm_apply`).
 -/
 
 public section
@@ -38,3 +40,31 @@ theorem exists_linearIsometryEquiv_apply_eq (h : finrank ℝ E = finrank ℝ F) 
     Submodule.reflection_sub (by rw [l.norm_map, hvw])⟩
 
 end TauCeti
+
+namespace ContinuousLinearMap
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+
+/-- A nonzero real continuous linear functional becomes positive on any prescribed nonzero
+vector after a linear isometry of the coordinates. -/
+theorem exists_linearIsometryEquiv_pos_symm_apply (f : E →L[ℝ] ℝ) (hf : f ≠ 0)
+    {v : E} (hv : v ≠ 0) : ∃ R : E ≃ₗᵢ[ℝ] E, 0 < f (R.symm v) := by
+  obtain ⟨q, hq⟩ : ∃ q, f q ≠ 0 := by
+    by_contra! h
+    exact hf (ContinuousLinearMap.ext h)
+  obtain ⟨w, hw⟩ : ∃ w, 0 < f w := by
+    rcases hq.lt_or_gt with h | h
+    · exact ⟨-q, by simpa using h⟩
+    · exact ⟨q, h⟩
+  have hw0 : w ≠ 0 := fun h ↦ by simp [h] at hw
+  set w' := (‖v‖ / ‖w‖) • w with hw'
+  have hwn : ‖w'‖ = ‖v‖ := by
+    rw [hw', norm_smul, Real.norm_eq_abs, abs_of_nonneg (by positivity)]
+    field_simp [norm_ne_zero_iff.mpr hw0]
+  have hwpos : 0 < f w' := by
+    rw [hw', map_smul, smul_eq_mul]
+    exact mul_pos (div_pos (norm_pos_iff.mpr hv) (norm_pos_iff.mpr hw0)) hw
+  obtain ⟨R, hR⟩ := TauCeti.exists_linearIsometryEquiv_apply_eq rfl hwn
+  exact ⟨R, by rwa [R.symm_apply_eq.mpr hR.symm]⟩
+
+end ContinuousLinearMap

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMField.Basic
 public import TauCeti.NumberTheory.NumberField.AutomorphismAction
-import Mathlib.NumberTheory.RamificationInertia.Galois
+import Mathlib.RingTheory.Invariant.Basic
 
 /-!
 # Prime orbits over CM subfields

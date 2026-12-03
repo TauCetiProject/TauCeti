@@ -23,8 +23,14 @@ permutation matrices over a possibly noncommutative star semiring are unitary. A
 `Matrix.mem_unitary_iff_conjTranspose` characterizes `unitary (Matrix n n R)` via the conjugate
 transpose over any star semiring, and `Matrix.conjTranspose_mul_mul_mem_unitary` transfers
 unitarity along a possibly rectangular matrix whose conjugate transpose is a two-sided inverse.
+`Matrix.conjTranspose_smul_sub_one_mul_one_add_smul_eq_neg` gives the conjugate-transpose identity
+`Bᴴ * (1 + a • B) = -B` for a rescaled difference `B = v • (γ - 1)` when `γᴴ * γ = 1`,
+`a * v * v = v`, and `star v = v`.
 `Matrix.map_mem_unitary` says that a star-preserving ring homomorphism applied entrywise preserves
 unitary matrices.
+
+`Matrix.UnitaryGroup.detUnitary` is the determinant of a unitary matrix, as a monoid morphism
+to the unitary scalars.
 
 `Matrix.diagonal_update_one_mem_unitary_iff` says that a diagonal matrix with all diagonal entries
 `1` except one is unitary exactly when that entry is. Multiplying one column `j` of a unitary
@@ -40,6 +46,12 @@ For a diagonal with distinct entries, two unitary frames give the same conjugate
 when their relative frame is diagonal. This is the sign ambiguity for orthogonal frames
 and the phase ambiguity for complex unitary frames in Anderson, Guionnet and Zeitouni,
 *An Introduction to Random Matrices* (2010), §4.1.
+
+`Matrix.conjTranspose_smul_sub_one_mul_one_add_smul_eq_neg` is adapted from
+`New.star_smul_sub_one_mul_one_add_smul_eq_neg` in
+`src/Lib/GaloisRep/BaseChange/CongruenceLevelMatching.lean` of
+[grh-lean](https://github.com/lsernau/grh-lean) (commit `647eeedb4f0aad9f7b0068b7d46818b5e505f4fe`,
+Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/
 
 public section
@@ -86,6 +98,19 @@ theorem conjTranspose_mul_mul_mem_unitary
     simp only [conjTranspose_mul, conjTranspose_conjTranspose,
       ← Matrix.mul_assoc Pᴴ Xᴴ P, hcancel, hX.1, hX.2, Matrix.mul_one, hP]
 
+/-- For a matrix `γ` with `γᴴ * γ = 1` over a commutative star ring `R`, and scalars `a, v : R`
+with `a * v * v = v` and `star v = v`, the rescaled difference `B = v • (γ - 1)` satisfies
+`Bᴴ * (1 + a • B) = -B`. -/
+theorem conjTranspose_smul_sub_one_mul_one_add_smul_eq_neg {R n : Type*} [CommRing R] [StarRing R]
+    [Fintype n] [DecidableEq n] {a v : R} (hav : a * v * v = v) (hv_star : star v = v)
+    {γ : Matrix n n R} (hγ : γᴴ * γ = 1) :
+    (v • (γ - 1))ᴴ * (1 + a • (v • (γ - 1))) = -(v • (γ - 1)) := by
+  have hvav : v * (a * v) = v := by rw [← mul_assoc, mul_comm v a, hav]
+  -- Expand `(v • (γᴴ - 1)) * (1 + (a * v) • (γ - 1))` using `γᴴ * γ = 1` and `v * (a * v) = v`.
+  simp only [conjTranspose_smul, conjTranspose_sub, conjTranspose_one, hv_star, smul_smul,
+    mul_add, mul_one, sub_mul, mul_sub, one_mul, smul_mul_smul_comm, hγ, hvav]
+  module
+
 /-- Applying a star-preserving ring homomorphism entrywise preserves unitary matrices. -/
 theorem map_mem_unitary {R S n : Type*} [Semiring R] [StarRing R] [Semiring S] [StarRing S]
     [Fintype n] [DecidableEq n] (f : R →+* S) (hf : ∀ x, f (star x) = star (f x))
@@ -121,6 +146,15 @@ namespace UnitaryGroup
 variable {R : Type u} [CommRing R] [StarRing R]
 variable {n : Type v} [Fintype n] [DecidableEq n]
 
+/-- The determinant of a unitary matrix, as a unitary scalar (`Matrix.det_of_mem_unitary`). -/
+def detUnitary : unitaryGroup n R →* unitary R :=
+  (detMonoidHom.comp (unitaryGroup n R).subtype).codRestrict (unitary R) fun A ↦
+    det_of_mem_unitary A.property
+
+@[simp]
+theorem coe_detUnitary (A : unitaryGroup n R) : (detUnitary A : R) = (A : Matrix n n R).det :=
+  (rfl)
+
 /-- The unitary matrix `A` with its column `j` multiplied by `star (det A)`. It is unitary, and its
 determinant is `det A * star (det A) = 1` since `det A` is a unitary scalar, so it is special
 unitary. Its columns other than `j` are those of `A`
@@ -150,6 +184,23 @@ theorem toSpecialUnitaryAt_of_det_eq_one (j : n) {A : unitaryGroup n R}
   simp [coe_toSpecialUnitaryAt, hA]
 
 end UnitaryGroup
+
+section SpecialUnitary
+
+variable (n : Type*) (R : Type*) [Fintype n] [DecidableEq n] [CommRing R] [StarRing R]
+
+/-- The special unitary group `SU(n)` as a subgroup of `Matrix.unitaryGroup n R`. -/
+def UnitaryGroup.specialUnitarySubgroup : Subgroup (unitaryGroup n R) :=
+  (Matrix.detMonoidHom.comp (Matrix.unitaryGroup n R).subtype).ker
+
+/-- A unitary matrix lies in `specialUnitarySubgroup` iff its determinant is `1`. -/
+@[simp]
+theorem UnitaryGroup.mem_specialUnitarySubgroup_iff {n R : Type*} [Fintype n] [DecidableEq n]
+    [CommRing R] [StarRing R] {U : unitaryGroup n R} :
+    U ∈ UnitaryGroup.specialUnitarySubgroup n R ↔ (U : Matrix n n R).det = 1 :=
+  MonoidHom.mem_ker
+
+end SpecialUnitary
 
 variable {R : Type u} [Semiring R] [StarRing R]
 variable {n : Type v} [Fintype n] [DecidableEq n]

@@ -17,11 +17,11 @@ For an action of a monoid `G` on a manifold `X`, total arrows of the native acti
 `CategoryTheory.ActionCategory G X` carry the product charts of `G × X` in coordinates
 `(label, source)`. Open the scope `TauCeti.ActionGroupoid` to use this atlas.
 
-`arrowDiffeomorph` identifies total arrows with the product. The source and units are `C^n`
-without assumptions on the action, the target is `C^n` when the action is, and composition of
-`C^n` families is `C^n` when multiplication of labels is. For a group, inversion is `C^n` when
-inversion of labels and the action are. The source is a submersion whenever both factors are
-`C^n` manifolds.
+`arrowDiffeomorph` identifies total arrows with the product. The label, the source and the units
+are `C^n` without assumptions on the action, the target is `C^n` when the action is, and
+composition of `C^n` families is `C^n` when multiplication of labels is. For a group, inversion
+is `C^n` when inversion of labels and the action are. The source is a submersion whenever both
+factors are `C^n` manifolds.
 
 The product arrow atlas and transport of the source submersion follow the pair-groupoid
 construction `TauCeti.PairGroupoid.arrowDiffeomorph` and `TauCeti.PairGroupoid.isLieGroupoid` in
@@ -128,6 +128,12 @@ theorem contMDiff_productSource :
   (contMDiff_objects_iff I n).2
     ((contMDiff_snd.comp (arrowDiffeomorph J I n G X).contMDiff).congr fun _ ↦ by
       simp [arrowDiffeomorph_apply])
+
+/-- The label is smooth for the product arrow atlas. -/
+theorem contMDiff_productLabel :
+    ContMDiff (J.prod I) J n fun a : Quiver.Total (ActionCategory G X) ↦ a.hom.hom :=
+  (contMDiff_fst.comp (arrowDiffeomorph J I n G X).contMDiff).congr fun _ ↦ by
+    simp [arrowDiffeomorph_apply]
 
 /-- The unit at an object has label `1` and source the underlying point. -/
 theorem arrowDiffeomorph_unit (x : ActionCategory G X) :
