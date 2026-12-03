@@ -29,8 +29,9 @@ Since the edge graph of `Δ` is connected (`TauCeti.Toric.IsDelzant.connected_ed
 enough to compare the two ends `v` and `w` of an edge. Along the edge leaving `v` off the facet `j`,
 `j` is exchanged for a facet `j'`, and the other facets `s = A(v) \ {j}` through `v` pass through
 `w`. Let `φ` be the coordinate on `u j` in the basis of normals at `v`, a weight `N →+ ℤ`.
-Multiplying its linear relation `∑ l, φ (u l) D l` by `∏_{l ∈ s} D l` leaves, modulo the
-Stanley–Reisner ideal, only the terms `l = j` and `l = j'`:
+Multiplying its linear relation `∑ l, φ (u l) D l` by `∏_{l ∈ s} D l`
+(`TauCeti.Toric.sum_smul_mkₐ_X_mul_eq_zero`) leaves, modulo the Stanley–Reisner ideal, only the
+terms `l = j` and `l = j'`:
 
 * for `l ∈ s`, `φ (u l) = 0`;
 * for `l ∉ A(v) ∪ {j'}`, no point of the segment `[v, w]`, the face cut out by `s`
@@ -48,8 +49,6 @@ So `∏_{A(v)} D - ∏_{A(w)} D = D j ∏_s D - D j' ∏_s D` lies in `I_SR + J`
 
 ## Main results
 
-* `TauCeti.Toric.sum_smul_mkₐ_X_mul_eq_zero`: a linear relation times a polynomial vanishes in
-  the facet ring, term by term.
 * `TauCeti.Toric.IsDelzant.isNonface_insert_of_notMem_activeSet`: a facet missing both ends of an
   edge forms a nonface with the facets containing the edge.
 * `TauCeti.Toric.IsDelzant.mk_activeMonomial_edgeEnd`: the two ends of an edge have the same
@@ -104,21 +103,6 @@ theorem activeMonomial_eq_X_mul_prod {x : StrongDual ℝ V} {j : ι}
   · simp [hl, hj]
   · simp [hl]
 
-variable (i u c) in
-/-- **Linear relations times a polynomial.** For a weight `φ` and a polynomial `p`, the class of
-`p ∑ l, φ (u l) D l` in the facet ring vanishes; written term by term,
-`∑ l, φ (u l) [D l p] = 0`. -/
-theorem sum_smul_mkₐ_X_mul_eq_zero (φ : N →+ k) (p : MvPolynomial ι k) :
-    ∑ l, φ (u l) • Ideal.Quotient.mkₐ k (facetIdeal i u c k) (X l * p) = 0 := by
-  have h : Ideal.Quotient.mkₐ k (facetIdeal i u c k) (p * linearRelation u k φ) = 0 := by
-    rw [Ideal.Quotient.mkₐ_eq_mk, Ideal.Quotient.eq_zero_iff_mem]
-    exact Ideal.mul_mem_left _ _
-      (linearRelationIdeal_le_facetIdeal i u c k (linearRelation_mem_linearRelationIdeal u k φ))
-  rw [linearRelation_def, Finset.mul_sum, map_sum] at h
-  rw [← h]
-  refine Finset.sum_congr rfl fun l _ ↦ ?_
-  rw [mul_left_comm, ← smul_eq_C_mul, map_smul, mul_comm p]
-
 namespace IsDelzant
 
 variable (hΔ : IsDelzant i u c) (hi : IsIntegralLattice i)
@@ -135,9 +119,8 @@ theorem isNonface_insert_of_notMem_activeSet [Finite ι] [DecidableEq ι]
     IsNonface i u c (insert l S) := by
   refine isNonface_def.2 fun x hx hsub ↦ ?_
   have hxF : x ∈ facetFace i u c (activeSet (facetPairing i u) c v \ {(j : ι)}) :=
-    mem_facetFace.2 ⟨hx, fun l' hl' ↦ by
-      simpa only [mem_activeSet, facetPairing_apply] using
-        hsub (Finset.mem_coe.2 (Finset.mem_insert_of_mem (Finset.mem_coe.1 (hS ▸ hl'))))⟩
+    mem_facetFace.2 ⟨hx, fun l' hl' ↦ mem_activeSet_facetPairing.1
+      (hsub (Finset.mem_coe.2 (Finset.mem_insert_of_mem (Finset.mem_coe.1 (hS ▸ hl')))))⟩
   exact (hΔ.activeSet_subset_union_of_mem_facetFace hi hxF
     (hsub (Finset.mem_coe.2 (Finset.mem_insert_self _ _)))).elim hlv hlw
 

@@ -101,40 +101,6 @@ variable {ι N V : Type*} [Finite ι] [AddCommGroup N] [NormedAddCommGroup V] [N
 
 namespace IsSmoothVertex
 
-/-- **Comparing a point with a smooth vertex along a generic direction.** Let `z` be a direction on
-which no edge vector at the smooth vertex `x` vanishes. If a point `y` of the polyhedron lies on
-every facet `j` through `x` whose edge `ε_j` descends, `ε_j(z) < 0`, then `y = x` or
-`⟨x, z⟩ < ⟨y, z⟩`. In particular a vertex at which every edge ascends is the unique minimum of
-`⟨·, z⟩` on the polyhedron. -/
-theorem eq_or_apply_lt_apply (hx : IsSmoothVertex i u c x) (hi : IsIntegralLattice i) {z : V}
-    (hz : ∀ j, hx.edgeBasis hi j z ≠ 0) (hy : y ∈ facetPolyhedron i u c)
-    (hdesc : ∀ j, hx.edgeBasis hi j z < 0 → (j : ι) ∈ activeSet (facetPairing i u) c y) :
-    y = x ∨ x z < y z := by
-  classical
-  have := Fintype.ofFinite (activeSet (facetPairing i u) c x)
-  set b := hx.edgeBasis hi
-  -- The coordinates of `y - x` in the edge basis are `⟨y, u j⟩ - c j ≥ 0`, and vanish on the
-  -- descending edges, so every term of `⟨y - x, z⟩ = ∑ j, (⟨y, u j⟩ - c j) ε_j(z)` is `≥ 0`.
-  have hrepr (j) : b.repr (y - x) j = y (i (u j)) - c j := by
-    rw [hx.edgeBasis_repr, sub_apply, show x (i (u j)) = c j by
-      simpa only [mem_activeSet, facetPairing_apply] using j.property]
-  have hsum : (y - x) z = ∑ j, b.repr (y - x) j * b j z := by
-    conv_lhs => rw [← b.sum_repr (y - x)]
-    simp only [sum_apply, smul_apply, smul_eq_mul]
-  have hterm (j) : 0 ≤ b.repr (y - x) j * b j z := by
-    rcases (hz j).lt_or_gt with hj | hj
-    · rw [hrepr, show y (i (u j)) = c j by
-        simpa only [mem_activeSet, facetPairing_apply] using hdesc j hj, sub_self, zero_mul]
-    · exact mul_nonneg (by rw [hrepr]; exact sub_nonneg.2 (mem_facetPolyhedron.1 hy j)) hj.le
-  rcases (Finset.sum_nonneg fun j _ ↦ hterm j).lt_or_eq with hlt | heq
-  · rw [← hsum, sub_apply, sub_pos] at hlt
-    exact Or.inr hlt
-  · -- If the sum vanishes, so does every coordinate of `y - x`.
-    have hzero := (Finset.sum_eq_zero_iff_of_nonneg fun j _ ↦ hterm j).1 heq.symm
-    refine Or.inl (sub_eq_zero.1 (b.repr.injective (Finsupp.ext fun j ↦ ?_)))
-    rw [map_zero, Finsupp.zero_apply]
-    exact (mul_eq_zero.1 (hzero j (Finset.mem_univ _))).resolve_right (hz j)
-
 /-- **Faces through a smooth vertex lie on its edges.** A point `y` of the face cut out by the
 facets through the smooth vertex `x` other than `j` is the point `x + (⟨y, u j⟩ - c j) ε_j` of the
 edge ray leaving `x` along `ε_j`. -/
@@ -145,8 +111,7 @@ theorem eq_add_smul_edgeBasis_of_mem_facetFace (hx : IsSmoothVertex i u c x)
   classical
   rw [← sub_eq_iff_eq_add']
   refine (hx.edgeBasis hi).repr.injective (Finsupp.ext fun k ↦ ?_)
-  have hxk : x (i (u k)) = c k := by
-    simpa only [mem_activeSet, facetPairing_apply] using k.property
+  have hxk : x (i (u k)) = c k := mem_activeSet_facetPairing.1 k.property
   rw [hx.edgeBasis_repr, map_smul, Module.Basis.repr_self, Finsupp.smul_apply,
     Finsupp.single_apply, sub_apply, hxk]
   by_cases hjk : j = k
@@ -172,9 +137,7 @@ theorem eventually_add_smul_edgeBasis_mem_facetFace (hx : IsSmoothVertex i u c x
     self_mem_nhdsWithin] with t htP ht
   have he (k : activeSet (facetPairing i u) c x) :
       (x + t • hx.edgeBasis hi j) (i (u k)) = c k + if j = k then t else 0 := by
-    rw [add_apply, smul_apply, hx.edgeBasis_apply hi,
-      show x (i (u k)) = c k by
-        simpa only [mem_activeSet, facetPairing_apply] using k.property]
+    rw [add_apply, smul_apply, hx.edgeBasis_apply hi, mem_activeSet_facetPairing.1 k.property]
     split_ifs <;> simp
   refine mem_facetFace.2 ⟨htP.2 ((hx.mem_hull_range_edgeBasis_iff hi _).2 fun k hk ↦ ?_),
     fun k hk ↦ ?_⟩
@@ -195,8 +158,7 @@ private theorem facetFace_eq_segment_of_isMaxOn {x w : StrongDual ℝ V}
     (hjw : c j < w (i (u j))) :
     facetFace i u c (activeSet (facetPairing i u) c x \ {(j : ι)}) = segment ℝ x w := by
   refine Subset.antisymm (fun y hy ↦ ?_) ((convex_facetFace _).segment_subset
-    (mem_facetFace.2 ⟨hxP, fun l hl ↦ by
-      simpa only [mem_activeSet, facetPairing_apply] using hl.1⟩) hwF)
+    (mem_facetFace.2 ⟨hxP, fun l hl ↦ mem_activeSet_facetPairing.1 hl.1⟩) hwF)
   -- A point `x + t ε_j` of the face has `0 ≤ t ≤ ⟨w, u j⟩ - c j`, so lies on the segment.
   set T := w (i (u j)) - c j
   have hT : 0 < T := sub_pos.2 hjw
@@ -281,15 +243,13 @@ private theorem exists_edge (v : (facetPolyhedron i u c).extremePoints ℝ)
   have hjw : c j < w (i (u j)) := by
     have hy := hwmax' _ hyF
     simp only [add_apply, smul_apply, hv.edgeBasis_apply hi, smul_eq_mul, ↓reduceIte, mul_one,
-      show (v : StrongDual ℝ V) (i (u j)) = c j by
-        simpa only [mem_activeSet, facetPairing_apply] using j.property] at hy
+      mem_activeSet_facetPairing.1 j.property] at hy
     linarith [mem_Ioi.1 ht]
   have hwext' := (isExtreme_facetFace s).extremePoints_subset_extremePoints hwext
   refine ⟨⟨w, hwext'⟩, hjw, hv.facetFace_eq_segment_of_isMaxOn hi hvΔ hwF hwmax' hjw,
     hΔ.exists_activeSet_eq_insert_of_subset v.property hwext' j.property
-      (fun l hl ↦ by
-        simpa only [mem_activeSet, facetPairing_apply] using (mem_facetFace.1 hwF).2 l hl)
-      fun h ↦ hjw.ne' (by simpa only [mem_activeSet, facetPairing_apply] using h)⟩
+      (fun l hl ↦ mem_activeSet_facetPairing.2 ((mem_facetFace.1 hwF).2 l hl))
+      fun h ↦ hjw.ne' (mem_activeSet_facetPairing.1 h)⟩
 
 /-- The **other endpoint** of the edge of a Delzant polytope leaving the vertex `v` off the facet
 `j` through `v`, along the edge vector `ε_j`: the second vertex of the face cut out by the other
@@ -330,7 +290,7 @@ theorem diff_singleton_subset_activeSet_edgeEnd :
 
 /-- The endpoint of the edge leaving `v` off `j` is not on the facet `j`. -/
 theorem notMem_activeSet_edgeEnd : (j : ι) ∉ activeSet (facetPairing i u) c (hΔ.edgeEnd hi v j) :=
-  fun h ↦ (hΔ.lt_apply_edgeEnd hi).ne' (by simpa only [mem_activeSet, facetPairing_apply] using h)
+  fun h ↦ (hΔ.lt_apply_edgeEnd hi).ne' (mem_activeSet_facetPairing.1 h)
 
 /-- The two endpoints of an edge are distinct. -/
 theorem edgeEnd_ne : hΔ.edgeEnd hi v j ≠ v := fun h ↦
@@ -355,8 +315,8 @@ theorem eq_edgeEnd_iff {w : (facetPolyhedron i u c).extremePoints ℝ} :
     fun ⟨hne, hsub⟩ ↦ ?_⟩
   have hwF : (w : StrongDual ℝ V) ∈ segment ℝ (v : StrongDual ℝ V) (hΔ.edgeEnd hi v j) := by
     rw [← hΔ.facetFace_diff_singleton_eq_segment hi]
-    exact mem_facetFace.2 ⟨extremePoints_subset w.property, fun l hl ↦ by
-      simpa only [mem_activeSet, facetPairing_apply] using hsub hl⟩
+    exact mem_facetFace.2 ⟨extremePoints_subset w.property, fun l hl ↦
+      mem_activeSet_facetPairing.1 (hsub hl)⟩
   rcases (mem_extremePoints_iff_forall_segment.1 w.property).2 _ (extremePoints_subset v.property)
     _ (extremePoints_subset (hΔ.edgeEnd hi v j).property) hwF with h | h
   · exact absurd (Subtype.ext h.symm) hne
@@ -408,10 +368,9 @@ private theorem edgeBasis_apply_neg_of_mem_activeSet_edgeEnd {j' : ι}
     (hΔ.isSmoothVertex v v.property).edgeBasis hi j (i (u j')) < 0 := by
   have hvΔ : (v : StrongDual ℝ V) ∈ facetPolyhedron i u c := extremePoints_subset v.property
   have hlt : c j' < (v : StrongDual ℝ V) (i (u j')) :=
-    (mem_facetPolyhedron.1 hvΔ j').lt_of_ne fun h ↦ hj'v (by
-      simpa only [mem_activeSet, facetPairing_apply] using h.symm)
-  have hw : (hΔ.edgeEnd hi v j : StrongDual ℝ V) (i (u j')) = c j' := by
-    simpa only [mem_activeSet, facetPairing_apply] using hj'w
+    (mem_facetPolyhedron.1 hvΔ j').lt_of_ne fun h ↦ hj'v (mem_activeSet_facetPairing.2 h.symm)
+  have hw : (hΔ.edgeEnd hi v j : StrongDual ℝ V) (i (u j')) = c j' :=
+    mem_activeSet_facetPairing.1 hj'w
   have ht := sub_pos.2 (hΔ.lt_apply_edgeEnd hi (v := v) (j := j))
   rw [hΔ.coe_edgeEnd_eq_add_smul hi, add_apply, smul_apply, smul_eq_mul] at hw
   nlinarith
@@ -425,6 +384,7 @@ theorem basis_repr_eq_neg_one_of_mem_activeSet_edgeEnd {j' : ι}
     (hΔ.isSmoothVertex v v.property).basis.repr (u j') j = -1 := by
   classical
   set hv := hΔ.isSmoothVertex v v.property
+  obtain ⟨j'', hj''v, hw⟩ := hΔ.exists_activeSet_edgeEnd_eq_insert hi (v := v) (j := j)
   set w := hΔ.edgeEnd hi v j
   set a := hv.basis.repr (u j') j
   -- The coordinate `a` is negative, being the value of `ε_j` on `u j'`.
@@ -441,12 +401,11 @@ theorem basis_repr_eq_neg_one_of_mem_activeSet_edgeEnd {j' : ι}
       Submodule.comap (hv.basis.coord j) (Ideal.span {a}) := by
     refine Submodule.span_le.2 ?_
     rintro _ ⟨k, hk, rfl⟩
-    obtain ⟨j'', hj''v, hw⟩ := hΔ.exists_activeSet_edgeEnd_eq_insert hi (v := v) (j := j)
-    rw [show activeSet (facetPairing i u) c w = _ from hw] at hk
+    rw [hw] at hk
     rcases hk with rfl | hk
     · -- `k` is the facet exchanged for `j`, which is `j'`.
       have hk' : k = j' := by
-        rw [show activeSet (facetPairing i u) c w = _ from hw] at hj'w
+        rw [hw] at hj'w
         exact (hj'w.resolve_right fun h ↦ hj'v h.1).symm
       subst hk'
       exact Ideal.mem_span_singleton_self a
@@ -504,6 +463,7 @@ def edgeGraph : SimpleGraph ((facetPolyhedron i u c).extremePoints ℝ) where
 
 omit [Finite ι] in
 /-- Unfolding `TauCeti.Toric.edgeGraph`. -/
+@[simp]
 theorem edgeGraph_adj {v w : (facetPolyhedron i u c).extremePoints ℝ} :
     (edgeGraph i u c).Adj v w ↔ v ≠ w ∧ facetFace i u c (activeSet (facetPairing i u) c v ∩
       activeSet (facetPairing i u) c w) = segment ℝ (v : StrongDual ℝ V) w :=

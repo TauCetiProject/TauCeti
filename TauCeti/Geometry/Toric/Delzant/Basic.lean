@@ -182,6 +182,11 @@ theorem mem_facetPolyhedron {x : StrongDual ℝ V} :
     x ∈ facetPolyhedron i u c ↔ ∀ j, c j ≤ x (i (u j)) := by
   simp [facetPolyhedron]
 
+/-- The point `x` lies on the facet `j` exactly when `⟨x, u j⟩ = c j`. -/
+theorem mem_activeSet_facetPairing {x : StrongDual ℝ V} {j : ι} :
+    j ∈ activeSet (facetPairing i u) c x ↔ x (i (u j)) = c j := by
+  rw [mem_activeSet, facetPairing_apply]
+
 /-- The pairing with the `j`-th facet normal vanishes exactly when that normal maps to zero in
 `V`. -/
 @[simp]
