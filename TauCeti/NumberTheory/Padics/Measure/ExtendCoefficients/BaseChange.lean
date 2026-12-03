@@ -132,7 +132,7 @@ theorem extendedCharacterRingHom_eq_sum_basis {ι : Type*} [Fintype ι] (b : Mod
       ∑ i : ι, j (b i) *
         χ.extendedCharacterRingHom (j.comp (algebraMap R O))
           (fun r ↦ hj (algebraMap R O r)) (mapScalars (b.coord i) ν) := by
-  have h := congrArg (fun μ : D(G, K) ↦ toCLMEquiv μ χ)
+  have h := congrArg (fun μ : D(G, K) ↦ toCLMEquiv μ χ.toContinuousMap)
     (extendCoefficients_eq_sum_basis b j hj ν)
   rw [map_sum] at h
   simpa using h

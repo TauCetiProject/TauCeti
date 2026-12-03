@@ -201,7 +201,7 @@ private theorem tendsto_apply_poissonRegularization {F : Type*} [NormedAddCommGr
   let L : Compacts ℝ := ⟨tsupport φ + closedBall 0 b.rOut,
     φ.hasCompactSupport.isCompact.add (isCompact_closedBall _ _)⟩
   have hLφ : tsupport φ ⊆ L := fun t ht ↦ ⟨t, ht, 0, by simpa using b.rOut_pos.le, add_zero t⟩
-  obtain ⟨N, C, hC0, hC⟩ := exists_norm_apply_le T (K := L) (subset_univ _)
+  obtain ⟨N, C, -, hC0, hC⟩ := exists_norm_apply_le T (K := L) (subset_univ _)
   -- The derivatives of order at most `N` converge uniformly.
   have hderiv (i : Fin (N + 1)) : TendstoUniformly
       (fun (γ : ℝ≥0) (t : ℝ) ↦ ∫ s, (b s * cauchyPDFReal 0 γ s) • iteratedFDeriv ℝ i φ (t - s))

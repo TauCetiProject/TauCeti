@@ -177,7 +177,7 @@ transporting along `(onePointHomeomorphUnitization ℂ A).symm` recovers
 `gelfandStarTransform A⁺¹ (a : A⁺¹)`. -/
 theorem toOnePoint_nonUnitalGelfandStarTransform_comp_symm (a : A) :
     (nonUnitalGelfandStarTransform A a).toOnePoint.comp
-        (WeakDual.CharacterSpace.onePointHomeomorphUnitization ℂ A).symm =
+        (WeakDual.CharacterSpace.onePointHomeomorphUnitization ℂ A).symm.toContinuousMap =
       gelfandStarTransform A⁺¹ (a : A⁺¹) := by
   ext φ
   by_cases hφ : φ = Unitization.augmentation ℂ A
@@ -214,7 +214,7 @@ theorem inr_nonUnitalGelfandStarTransform_symm (f : C₀(characterSpace ℂ A, �
     (((TauCeti.nonUnitalGelfandStarTransform A).symm f : A) : A⁺¹) =
       (gelfandStarTransform A⁺¹).symm
         (f.toOnePoint.comp
-          (WeakDual.CharacterSpace.onePointHomeomorphUnitization ℂ A).symm) := by
+          (WeakDual.CharacterSpace.onePointHomeomorphUnitization ℂ A).symm.toContinuousMap) := by
   apply EquivLike.injective (gelfandStarTransform A⁺¹)
   rw [← TauCeti.toOnePoint_nonUnitalGelfandStarTransform_comp_symm, StarAlgEquiv.apply_symm_apply,
     StarAlgEquiv.apply_symm_apply]

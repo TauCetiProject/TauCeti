@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Data.Nat.Choose.Central
 public import Mathlib.Analysis.Real.Sqrt
+public import Mathlib.Data.Nat.Factorial.DoubleFactorial
 import Mathlib.Data.Nat.Choose.Vandermonde
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NormNum
@@ -22,7 +23,9 @@ combines the coefficient-to-Mahler and Landau bounds without an extra degree fac
 
 In the other direction, `(4 ^ n) ^ 2 ≤ 4 n C(2n,n) ^ 2`, that is `4 ^ n ≤ 2 √n C(2n,n)`, for
 `n ≠ 0`, so the normalized central binomial coefficient `C(2n,n) / 4 ^ n`, the probability that
-`2n` fair signs sum to `0`, is at least `1 / (2 √n)`.
+`2n` fair signs sum to `0`, is at least `1 / (2 √n)`. Since `(2n)! = 2 ^ n n! (2n - 1)‼`, the
+weaker bound `4 ^ n ≤ 2 n C(2n,n)` also reads `2 ^ n n! ≤ 2 n (2n - 1)‼` for the odd double
+factorial `(2n - 1)‼ = 1 · 3 ⋯ (2n - 1)`.
 
 ## References
 
@@ -77,6 +80,26 @@ theorem four_pow_le_two_mul_sqrt_mul_centralBinom {n : ℕ} (hn : n ≠ 0) :
     exact_mod_cast four_pow_sq_le_four_mul_self_mul_centralBinom_sq hn
   rw [← sq_le_sq₀ (by positivity) (by positivity), mul_pow, mul_pow, Real.sq_sqrt (by positivity)]
   exact h.trans_eq (by norm_num)
+
+/-- The odd double factorial `(2n - 1)‼ = 1 · 3 ⋯ (2n - 1)` satisfies `2 ^ n n! ≤ 2 n (2n - 1)‼`
+for `n ≠ 0`. -/
+theorem two_pow_mul_factorial_le_two_mul_mul_doubleFactorial {n : ℕ} (hn : n ≠ 0) :
+    2 ^ n * n ! ≤ 2 * n * (2 * n - 1)‼ := by
+  obtain ⟨k, rfl⟩ := exists_eq_add_one_of_ne_zero hn
+  have hc := choose_mul_factorial_mul_factorial (Nat.le_mul_of_pos_left (k + 1) two_pos)
+  have hfac : (2 * (k + 1))! = 2 ^ (k + 1) * (k + 1)! * (2 * k + 1)‼ := by
+    rw [show 2 * (k + 1) = 2 * k + 1 + 1 by ring, factorial_eq_mul_doubleFactorial,
+      show 2 * k + 1 + 1 = 2 * (k + 1) by ring, doubleFactorial_two_mul]
+  rw [show 2 * (k + 1) - (k + 1) = k + 1 by omega, ← centralBinom_eq_two_mul_choose, hfac] at hc
+  have h4 := four_pow_le_two_mul_self_mul_centralBinom (k + 1) (succ_pos k)
+  rw [show 4 ^ (k + 1) = 2 ^ (k + 1) * 2 ^ (k + 1) by rw [← mul_pow]; norm_num] at h4
+  rw [show 2 * (k + 1) - 1 = 2 * k + 1 by omega]
+  refine le_of_mul_le_mul_left ?_ (by positivity : 0 < 2 ^ (k + 1) * (k + 1)!)
+  calc 2 ^ (k + 1) * (k + 1)! * (2 ^ (k + 1) * (k + 1)!)
+      = 2 ^ (k + 1) * 2 ^ (k + 1) * (k + 1)! * (k + 1)! := by ring
+    _ ≤ 2 * (k + 1) * (k + 1).centralBinom * (k + 1)! * (k + 1)! := by gcongr
+    _ = 2 * (k + 1) * ((k + 1).centralBinom * (k + 1)! * (k + 1)!) := by ring
+    _ = 2 ^ (k + 1) * (k + 1)! * (2 * (k + 1) * (2 * k + 1)‼) := by rw [hc]; ring
 
 /-- The largest binomial coefficient in row `k`, times `√(k+1)`, is at most `2^k`. -/
 theorem choose_middle_mul_sqrt_le_two_pow (k : ℕ) :

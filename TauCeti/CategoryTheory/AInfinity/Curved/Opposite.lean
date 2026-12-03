@@ -115,9 +115,9 @@ private theorem stasheff_opOperation (n : ℕ) (X : ℕ → Cᵒᵖ) (d : ℕ �
         AInfinity.opOperation (totalGrading R C) 𝒞.m k fun i ↦ e.toLinearMap (y i) :=
     𝒞.symm_opOperation_apply y
   apply e.injective
-  rw [map_add, map_zero, ← LinearEquiv.coe_coe, map_stasheffSum _ _ _ e.toLinearMap _ he,
+  rw [map_add, map_zero, ← LinearEquiv.coe_toLinearMap, map_stasheffSum _ _ _ e.toLinearMap _ he,
     map_curvatureInsertionSum _ _ e.toLinearMap _ he]
-  simp only [LinearEquiv.coe_coe, e, opTotalHomEquiv_symm_homInclusion, map_neg]
+  simp only [LinearEquiv.coe_toLinearMap, e, opTotalHomEquiv_symm_homInclusion, map_neg]
   -- The inputs, on the total module of morphisms of `C`.
   have hy : ∀ i < n, e (x i) ∈ (totalGrading R C).piece (d i) := fun i hi ↦ by
     rw [← opTotalHomEquiv_mem_totalGrading_piece_iff, LinearEquiv.apply_symm_apply]

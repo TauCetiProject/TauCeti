@@ -90,7 +90,7 @@ noncomputable def cochainComplexLid : K ≅
     apply ULift.ext
     apply Subtype.ext
     simp only [ModuleCat.hom_comp, ModuleCat.hom_ofHom, LinearMap.comp_apply,
-      LinearEquiv.toModuleIso_hom, LinearEquiv.coe_coe,
+      LinearEquiv.toModuleIso_hom, LinearEquiv.coe_toLinearMap,
       LinearEquiv.trans_apply]
     -- Evaluate the universe-lift equivalence; the remaining maps are restricted actions.
     simp only [ULift.moduleEquiv, LinearEquiv.symm, LinearMap.inverse,
@@ -110,7 +110,7 @@ theorem cochainComplexLid_hom_f_apply (p : ℤ) (x : (T).piece p) :
     lidDegreeIso, Iso.trans_hom, eqToIso.hom, Iso.symm_hom, eqToIso.inv,
     ← CategoryTheory.comp_apply, Category.assoc, eqToHom_trans_assoc, eqToHom_trans,
     eqToHom_refl, Category.id_comp, Category.comp_id, LinearEquiv.toModuleIso_hom,
-    ModuleCat.hom_ofHom, LinearEquiv.coe_coe, LinearEquiv.trans_apply]
+    ModuleCat.hom_ofHom, LinearEquiv.coe_toLinearMap, LinearEquiv.trans_apply]
   -- The universe lift inserts `ULift.up`, which is cancelled by `down`.
   simp only [ULift.moduleEquiv, LinearEquiv.symm, LinearMap.inverse,
       LinearEquiv.coe_mk, LinearMap.coe_mk, AddHom.coe_mk, ULift.down_up]
@@ -129,7 +129,7 @@ theorem cochainComplexLid_inv_f_apply (p : ℤ) (x : 𝒩 p) :
     lidDegreeIso, Iso.trans_inv, eqToIso.inv, Iso.symm_inv, eqToIso.hom,
     ← CategoryTheory.comp_apply, Category.assoc, eqToHom_trans_assoc, eqToHom_trans,
     eqToHom_refl, Category.id_comp, Category.comp_id, LinearEquiv.toModuleIso_inv,
-    ModuleCat.hom_ofHom, LinearEquiv.coe_coe, LinearEquiv.symm_trans_apply,
+    ModuleCat.hom_ofHom, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_trans_apply,
     LinearEquiv.ofSubmodules_symm_apply, lid_symm_apply, LinearEquiv.symm_symm]
   -- The inverse lift removes `ULift.up`; both sides are then the same pure tensor.
   rfl
@@ -181,7 +181,7 @@ noncomputable def cochainComplexRid : K ≅
     apply ULift.ext
     apply Subtype.ext
     simp only [ModuleCat.hom_comp, ModuleCat.hom_ofHom, LinearMap.comp_apply,
-      LinearEquiv.toModuleIso_hom, LinearEquiv.coe_coe,
+      LinearEquiv.toModuleIso_hom, LinearEquiv.coe_toLinearMap,
       LinearEquiv.trans_apply]
     -- Evaluate the universe-lift equivalence; the remaining maps are restricted actions.
     simp only [ULift.moduleEquiv, LinearEquiv.symm, LinearMap.inverse,
@@ -201,7 +201,7 @@ theorem cochainComplexRid_hom_f_apply (p : ℤ) (x : (T).piece p) :
     ridDegreeIso, Iso.trans_hom, eqToIso.hom, Iso.symm_hom, eqToIso.inv,
     ← CategoryTheory.comp_apply, Category.assoc, eqToHom_trans_assoc, eqToHom_trans,
     eqToHom_refl, Category.id_comp, Category.comp_id, LinearEquiv.toModuleIso_hom,
-    ModuleCat.hom_ofHom, LinearEquiv.coe_coe, LinearEquiv.trans_apply]
+    ModuleCat.hom_ofHom, LinearEquiv.coe_toLinearMap, LinearEquiv.trans_apply]
   -- The universe lift inserts `ULift.up`, which is cancelled by `down`.
   simp only [ULift.moduleEquiv, LinearEquiv.symm, LinearMap.inverse,
       LinearEquiv.coe_mk, LinearMap.coe_mk, AddHom.coe_mk, ULift.down_up]
@@ -220,7 +220,7 @@ theorem cochainComplexRid_inv_f_apply (p : ℤ) (x : ℳ p) :
     ridDegreeIso, Iso.trans_inv, eqToIso.inv, Iso.symm_inv, eqToIso.hom,
     ← CategoryTheory.comp_apply, Category.assoc, eqToHom_trans_assoc, eqToHom_trans,
     eqToHom_refl, Category.id_comp, Category.comp_id, LinearEquiv.toModuleIso_inv,
-    ModuleCat.hom_ofHom, LinearEquiv.coe_coe, LinearEquiv.symm_trans_apply,
+    ModuleCat.hom_ofHom, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_trans_apply,
     LinearEquiv.ofSubmodules_symm_apply, rid_symm_apply, LinearEquiv.symm_symm]
   -- The inverse lift removes `ULift.up`; both sides are then the same pure tensor.
   rfl

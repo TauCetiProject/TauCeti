@@ -53,27 +53,27 @@ local notation "DG" => diagramGraph (DynkinType.cartanMatrix (DynkinType.D n))
 local notation "Π" => signlessPreprojectiveAlgebra k (DoubledQuiver DG)
 local notation "c" => n - 3
 
-/-- The backtrack from the fork of `Dₙ` into one of its two leaves: `true` selects
-the leaf `n - 2` and `false` the leaf `n - 1`. -/
+/-- The backtrack from the fork `2` of `Dₙ`, numbered as in `CartanMatrix.D`, into one of its two
+leaves: `true` selects the leaf `1` and `false` the leaf `0`. -/
 noncomputable def signlessPreprojectiveDForkBacktrack (l : Bool) : Π :=
-  let j := if l then c + 1 else c + 2
-  signlessArrow k DG j c * signlessArrow k DG c j
+  let j := if l then 1 else 0
+  signlessArrow k DG j 2 * signlessArrow k DG 2 j
 
 /-- The backtrack through the first fork leaf. -/
 theorem signlessPreprojectiveDForkBacktrack_true :
     signlessPreprojectiveDForkBacktrack (n := n) k true =
-      signlessArrow k DG (c + 1) c * signlessArrow k DG c (c + 1) := (rfl)
+      signlessArrow k DG 1 2 * signlessArrow k DG 2 1 := (rfl)
 
 /-- The backtrack through the second fork leaf. -/
 theorem signlessPreprojectiveDForkBacktrack_false :
     signlessPreprojectiveDForkBacktrack (n := n) k false =
-      signlessArrow k DG (c + 2) c * signlessArrow k DG c (c + 2) := (rfl)
+      signlessArrow k DG 0 2 * signlessArrow k DG 2 0 := (rfl)
 
 private theorem forkBacktrack_true :
-    signlessPreprojectiveDForkBacktrack (n := n) k true = forkTurn k DG c (c + 1) := (rfl)
+    signlessPreprojectiveDForkBacktrack (n := n) k true = forkTurn k DG 1 := (rfl)
 
 private theorem forkBacktrack_false :
-    signlessPreprojectiveDForkBacktrack (n := n) k false = forkTurn k DG c (c + 2) := (rfl)
+    signlessPreprojectiveDForkBacktrack (n := n) k false = forkTurn k DG 0 := (rfl)
 
 /-- Both leaf backtracks at the fork square to zero. -/
 @[simp] theorem signlessPreprojectiveDForkBacktrack_mul_self (hn : 3 ≤ n) (l : Bool) :
@@ -98,11 +98,11 @@ private theorem forkBacktrack_false :
 /-- The arrow from the fork into the long arm kills the `(n - 3)`-rd power of
     the sum of the two leaf backtracks. -/
 private theorem signlessArrow_mul_DForkBacktrack_add_pow_eq_zero (hn : 3 ≤ n) (hc : 0 < c) :
-    signlessArrow k DG c (c - 1) *
+    signlessArrow k DG 2 3 *
       (signlessPreprojectiveDForkBacktrack (n := n) k true +
         signlessPreprojectiveDForkBacktrack (n := n) k false) ^ c = 0 := by
   rw [forkBacktrack_true, forkBacktrack_false]
-  simpa only [forkUp, Nat.sub_zero] using
+  simpa only [forkUp, zero_add] using
     forkUp_mul_forkTurn_add_pow_eq_zero k (G := DG) (by rw [DynkinType.rank_D]; omega)
       (by simpa only [DynkinType.rank_D] using fun i j => (diagramGraph_D_adj hn i j).1) hc
 
@@ -119,8 +119,8 @@ theorem signlessPreprojectiveDForkTopWord_eq (hn : 3 ≤ n) :
   simp only [signlessPreprojectiveDForkBacktrack, ite_true, ite_false]
   let e : Π := signlessPreprojectiveMk k _
     (vertexIdempotent k (vertex DG (preprojectiveDForkVertex n hn)))
-  let x : Π := signlessArrow k DG (c + 1) c * signlessArrow k DG c (c + 1)
-  let y : Π := signlessArrow k DG (c + 2) c * signlessArrow k DG c (c + 2)
+  let x : Π := signlessArrow k DG 1 2 * signlessArrow k DG 2 1
+  let y : Π := signlessArrow k DG 0 2 * signlessArrow k DG 2 0
   have hex : e * x = x := by
     simp only [e, x, ← mul_assoc, vertexIdempotent_mul_signlessArrow,
       preprojectiveDForkVertex_val, ↓reduceIte]
@@ -211,13 +211,13 @@ local notation "x" => signlessPreprojectiveDForkBacktrack (n := n) k true
 local notation "y" => signlessPreprojectiveDForkBacktrack (n := n) k false
 
 private theorem leafArrow_mul_topWord (hn : 3 ≤ n) (l : Bool) :
-    signlessArrow k DG c (if l then c + 1 else c + 2) *
+    signlessArrow k DG 2 (if l then 1 else 0) *
       signlessPreprojectiveDForkWords k hn (.inr ()) = 0 := by
-  have hleaf : signlessArrow k DG c (if l then c + 1 else c + 2) *
+  have hleaf : signlessArrow k DG 2 (if l then 1 else 0) *
       (if l then x else y) = 0 := by
     have h := signlessArrow_mul_signlessArrow_leaf k (G := DG)
       (by simpa only [DynkinType.rank_D] using fun i j => (diagramGraph_D_adj hn i j).1)
-      (l := if l then c + 1 else c + 2) (by split_ifs <;> omega)
+      (l := if l then 1 else 0) (by split_ifs <;> omega)
     cases l <;> simp only [Bool.false_eq_true, ite_false, ite_true,
       signlessPreprojectiveDForkBacktrack_true,
       signlessPreprojectiveDForkBacktrack_false] at h ⊢ <;>
@@ -233,7 +233,7 @@ private theorem leafArrow_mul_topWord (hn : 3 ≤ n) (l : Bool) :
     rw [← mul_assoc, hleaf, zero_mul]
 
 private theorem armArrow_mul_topWord (hn : 3 ≤ n) (hc : 0 < c) :
-    signlessArrow k DG c (c - 1) * signlessPreprojectiveDForkWords k hn (.inr ()) = 0 := by
+    signlessArrow k DG 2 3 * signlessPreprojectiveDForkWords k hn (.inr ()) = 0 := by
   have hx := signlessPreprojectiveDForkBacktrack_mul_self k hn true
   have hy := signlessPreprojectiveDForkBacktrack_mul_self k hn false
   rw [signlessPreprojectiveDForkTopWord_eq,
@@ -250,12 +250,13 @@ theorem signlessPreprojectiveMk_ofArrow_mul_DForkTopWord_eq_zero (hn : 3 ≤ n)
   simp only [vertexEquiv_symm_vertex, preprojectiveDForkVertex_val]
   have hj := (diagramGraph_D_adj hn _ j).1 ((nonempty_hom_iff DG).1 ⟨b⟩)
   simp only [preprojectiveDForkVertex_val] at hj
+  have _ := j.isLt
+  have hr : (DynkinType.D n).rank = n := rfl
   rcases hj with h | h | h | h
-  · omega
-  · have h' : j.val = c - 1 := by omega
+  · have h' : j.val = 3 := by omega
     simpa only [h'] using armArrow_mul_topWord k hn (by omega)
-  · have _ := j.isLt
-    obtain h' | h' : j.val = c + 1 ∨ j.val = c + 2 := by omega
+  · omega
+  · obtain h' | h' : j.val = 1 ∨ j.val = 0 := by omega
     · simpa only [h', ite_true] using leafArrow_mul_topWord k hn true
     · simpa only [h', Bool.false_eq_true, ite_false] using leafArrow_mul_topWord k hn false
   · omega

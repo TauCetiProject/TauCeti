@@ -157,7 +157,7 @@ private theorem toForm_single (i : Fin (d + 1)) :
     simp only [ite_eq_left_iff, Fin.one_eq_zero_iff, OfNat.ofNat_ne_one, imp_false, not_not]
     rw [Fin.card_filter_val_lt]
     omega
-  simp only [toForm, LinearMap.coe_comp, Function.comp_apply, LinearEquiv.coe_coe,
+  simp only [toForm, LinearMap.coe_comp, Function.comp_apply, LinearEquiv.coe_toLinearMap,
     Submodule.coe_subtype, weightEquiv_symm_single, weightBasis_apply, ← hs,
     Module.Basis.symmetricPower_apply, SymmetricPower.tprodOfSym_ofFn, Pi.basisFun_apply]
   exact coe_symPowerRepEquivPolynomialRep_tprod_ite (Nat.sub_le d i)
@@ -166,7 +166,7 @@ private theorem toForm_single (i : Fin (d + 1)) :
 private theorem toForm_symPowerModel (g : SU2) (x : EuclideanSpace ℂ (Fin (d + 1))) :
     toForm d (symPowerModel d g x) =
       polynomialAction (g : Matrix (Fin 2) (Fin 2) ℂ) (toForm d x) := by
-  simp only [toForm, LinearMap.coe_comp, Function.comp_apply, LinearEquiv.coe_coe,
+  simp only [toForm, LinearMap.coe_comp, Function.comp_apply, LinearEquiv.coe_toLinearMap,
     Submodule.coe_subtype, symPowerModel_apply, LinearEquiv.symm_apply_apply]
   exact coe_symPowerRepEquivPolynomialRep_symPower g _
 

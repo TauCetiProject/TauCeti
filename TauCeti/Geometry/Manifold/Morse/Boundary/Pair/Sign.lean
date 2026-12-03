@@ -283,27 +283,13 @@ include hφp hφq
 /-- **The comparison map of a Morse–Smale pair is onto.** At every point `y` of
 `W^u_{X₀}(p) ∩ W^s_{X₁}(q)`, the comparison map `Vp → Vq` is surjective: every vector of `Vq` is
 the normal coordinates of a tangent vector at `y`, which splits along the transverse sum
-`T W^u_{X₀}(p) + T W^s_{X₁}(q)`, and the normal coordinates vanish on the second summand. -/
+`T W^u_{X₀}(p) + T W^s_{X₁}(q)`, and the normal coordinates vanish on the second summand
+(`TauCeti.IsAdaptedPseudoGradient.surjective_stableNormal_comp_unstableFrame`). -/
 theorem surjective_pairComparison (h : IsMorseSmalePair hX₀ hX₁) (hf₀ : IsMorse 𝓘(ℝ, E) f₀)
     {y : M} (hy : y ∈ hX₀.flow.unstableSet p ∩ hX₁.flow.stableSet q) :
-    Surjective (hX₀.pairComparison hX₁ φp φq y) := by
-  intro w
-  obtain ⟨u, rfl⟩ := hX₁.surjective_stableNormal_of_mem hφq hy.2 w
-  -- Tangent vectors at `y` are read as vectors of the model space `E`.
-  obtain ⟨u', hu'⟩ : ∃ u' : E, u = u' := ⟨_, rfl⟩
-  have hu : u' ∈ Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX₀.flow.unstableSet p) y) ⊔
-      Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX₁.flow.stableSet q) y) := by
-    rw [h.span_mtangentConeAt_sup_eq_top hy]
-    exact Submodule.mem_top
-  obtain ⟨u₁, hu₁, u₂, hu₂, hu₁₂⟩ := Submodule.mem_sup.1 hu
-  obtain ⟨v, hv⟩ := (Set.ext_iff.1 (hX₀.range_unstableFrame hφp hf₀ hy.1) u₁).2 hu₁
-  have hNu₂ : hX₁.stableNormal φq y u₂ = 0 := (stableNormal_eq_zero_iff hφq hy.2 u₂).2 hu₂
-  have hN : hX₁.stableNormal φq y u' = hX₁.stableNormal φq y u₁ := by
-    rw [← hu₁₂]
-    exact ((hX₁.stableNormal φq y).map_add u₁ u₂).trans (by rw [hNu₂, add_zero])
-  refine ⟨v, ?_⟩
-  rw [pairComparison_apply, hv]
-  exact hN.symm.trans (congrArg (hX₁.stableNormal φq y) hu'.symm)
+    Surjective (hX₀.pairComparison hX₁ φp φq y) :=
+  hX₀.surjective_stableNormal_comp_unstableFrame hφp hφq hf₀ hy
+    (h.span_mtangentConeAt_sup_eq_top hy)
 
 /-- **The comparison map is an isomorphism on a rigid intersection.** Let `(X₀, X₁)` be a
 Morse–Smale pair, `f₀` Morse, and `p`, `q` critical points of `f₀` and `f₁` with `ind p = ind q`,
