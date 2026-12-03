@@ -191,6 +191,17 @@ section Rep
 
 variable {k G : Type u} [CommRing k] [Group G] {A : Rep.{w} k G}
 
+@[simp]
+theorem cocycles₁.coe_zero : ((0 : cocycles₁ A) : G → A) = 0 := (rfl)
+
+@[simp]
+theorem cocycles₁.coe_add (f f' : cocycles₁ A) : ((f + f' : cocycles₁ A) : G → A) = f + f' :=
+  (rfl)
+
+@[simp]
+theorem cocycles₁.coe_smul (r : k) (f : cocycles₁ A) : ((r • f : cocycles₁ A) : G → A) = r • f :=
+  (rfl)
+
 /-- The cocycle identity `f (g * h) = ρ g (f h) + f g` of a one-cocycle of a representation. -/
 theorem cocycles₁_map_mul (f : cocycles₁ A) (g h : G) : f (g * h) = A.ρ g (f h) + f g :=
   (mem_cocycles₁_iff (f : G → A)).1 f.property g h
