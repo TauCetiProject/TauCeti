@@ -43,10 +43,15 @@ with counting measure, have integrable scalar tests, but the functional `x' ↦ 
 ## Main declarations
 
 * `TauCeti.pettisLpCLM`: the operator `φ ↦ (P)∫ φ • f` from `L^q(μ)` to `X`.
+* `TauCeti.inclusionInDoubleDual_pettisLpCLM`: its canonical image in the bidual is
+  `TauCeti.dunfordLpCLM f hfp φ`.
 * `TauCeti.strongDual_apply_pettisLpCLM`: its scalar pairing
   `x' (pettisLpCLM f hf hfp hq φ) = ∫ s, φ s * x' (f s) ∂μ`.
 * `TauCeti.pettisLpCLM_apply_eq_iff`: this pairing characterizes its values.
-* `TauCeti.norm_pettisLpCLM_le`: its norm is at most that of `TauCeti.scalarEvalLp`.
+* `TauCeti.strongDual_apply_pettisLpCLM_indicatorConstLp`: its value at the indicator of a set of
+  finite measure is the Pettis integral of `f` over that set.
+* `TauCeti.norm_pettisLpCLM_apply`, `TauCeti.norm_pettisLpCLM_le`: its values have the norms of the
+  corresponding bidual functionals, and its norm is at most that of `TauCeti.scalarEvalLp`.
 * `TauCeti.pettisLpCLM_congr_ae`, `TauCeti.pettisLpCLM_add`,
   `TauCeti.pettisLpCLM_smul`, `TauCeti.pettisLpCLM_zero`: it is invariant under
   almost-everywhere equality and linear in the function.
@@ -153,13 +158,19 @@ def pettisLpCLM [CompleteSpace X] (f : S → X) (hf : AEStronglyMeasurable f μ)
 variable [CompleteSpace X] {f : S → X} {hf : AEStronglyMeasurable f μ}
   {hfp : ∀ x' : StrongDual 𝕜 X, MemLp (fun s ↦ x' (f s)) p μ} {hq : q ≠ ∞}
 
+/-- The canonical image of the Pettis integral `(P)∫ φ • f` in the bidual is the functional
+`x' ↦ ∫ φ * x' ∘ f`. -/
+@[simp]
+theorem inclusionInDoubleDual_pettisLpCLM (φ : Lp 𝕜 q μ) :
+    inclusionInDoubleDual 𝕜 X (pettisLpCLM f hf hfp hq φ) = dunfordLpCLM f hfp φ :=
+  ContinuousLinearMap.inclusionInDoubleDual_liftDoubleDual _ _ φ
+
 /-- The scalar pairing of the Pettis integral `(P)∫ φ • f`: its value at `x' ∈ X*` is
 `∫ s, φ s * x' (f s) ∂μ`. -/
 @[simp]
 theorem strongDual_apply_pettisLpCLM (φ : Lp 𝕜 q μ) (x' : StrongDual 𝕜 X) :
     x' (pettisLpCLM f hf hfp hq φ) = ∫ s, φ s * x' (f s) ∂μ := by
-  rw [← NormedSpace.dual_def 𝕜 X, pettisLpCLM,
-    ContinuousLinearMap.inclusionInDoubleDual_liftDoubleDual, dunfordLpCLM_apply]
+  rw [← dual_def 𝕜 X, inclusionInDoubleDual_pettisLpCLM, dunfordLpCLM_apply]
 
 /-- The Pettis integral `(P)∫ φ • f` is the unique vector whose scalar pairings are the integrals
 `∫ s, φ s * x' (f s) ∂μ`. -/
@@ -170,13 +181,26 @@ theorem pettisLpCLM_apply_eq_iff (φ : Lp 𝕜 q μ) (x : X) :
   refine forall_congr' fun x' ↦ ?_
   rw [strongDual_apply_pettisLpCLM, eq_comm]
 
+/-- The value of the Pettis integration operator at the indicator of a measurable set `A` of
+finite measure is the Pettis integral of `f` over `A`. -/
+theorem strongDual_apply_pettisLpCLM_indicatorConstLp {A : Set S} (hA : MeasurableSet A)
+    (hμA : μ A ≠ ∞) (x' : StrongDual 𝕜 X) :
+    x' (pettisLpCLM f hf hfp hq (indicatorConstLp q hA hμA 1)) = ∫ s in A, x' (f s) ∂μ := by
+  rw [strongDual_apply_pettisLpCLM]
+  simp_rw [← smul_eq_mul (a := indicatorConstLp _ _ _ _ _), integral_indicatorConstLp_one_smul]
+
+/-- The Pettis integral `(P)∫ φ • f` has the norm of the functional `x' ↦ ∫ φ * x' ∘ f`, since the
+canonical embedding of `X` into its bidual is isometric. -/
+theorem norm_pettisLpCLM_apply (φ : Lp 𝕜 q μ) :
+    ‖pettisLpCLM f hf hfp hq φ‖ = ‖dunfordLpCLM f hfp φ‖ :=
+  ContinuousLinearMap.norm_liftDoubleDual_apply _ _ φ
+
 /-- The Pettis integral operator has norm at most the norm of the scalar-evaluation operator
 `x' ↦ [x' ∘ f]` from `X*` to `Lᵖ(μ)`. -/
 theorem norm_pettisLpCLM_le :
     ‖pettisLpCLM f hf hfp hq‖ ≤ ‖scalarEvalLp f (.id 𝕜 (StrongDual 𝕜 X)) hfp‖ :=
   ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg _) fun φ ↦
-    (ContinuousLinearMap.norm_liftDoubleDual_apply _ _ φ).trans_le
-      (norm_dunfordLpCLM_apply_le f hfp φ)
+    (norm_pettisLpCLM_apply φ).trans_le (norm_dunfordLpCLM_apply_le f hfp φ)
 
 section Integrand
 
@@ -274,11 +298,10 @@ theorem exists_forall_strongDual_apply_smul_eq_setIntegral_of_memLp [p.HolderCon
   have : Fact (1 ≤ q) := ⟨ENNReal.HolderConjugate.one_le q p⟩
   have hq : q ≠ ∞ := ((ENNReal.HolderConjugate.lt_top_iff_one_lt q p).2 hp).ne
   refine ⟨pettisLpCLM f hf hfp hq ((hφ.indicator hA.nullMeasurableSet).toLp _), fun x' ↦ ?_⟩
-  rw [strongDual_apply_pettisLpCLM, ← integral_indicator hA]
-  refine integral_congr_ae ?_
-  filter_upwards [(hφ.indicator hA.nullMeasurableSet).coeFn_toLp] with s hs
-  rw [hs]
-  by_cases hsA : s ∈ A <;> simp [hsA]
+  rw [← dual_def 𝕜 X, inclusionInDoubleDual_pettisLpCLM, dunfordLpCLM_toLp,
+    ← integral_indicator hA]
+  refine integral_congr_ae (.of_forall fun s ↦ ?_)
+  simp only [map_smul, smul_eq_mul, indicator_mul_left]
 
 /-- If `f` is almost everywhere strongly measurable and all of its scalar tests lie in `Lᵖ(μ)` for
 some `1 < p ≤ ∞`, then the integral of `f` over every measurable set `A` of finite measure is
@@ -290,9 +313,8 @@ theorem exists_forall_strongDual_apply_eq_setIntegral_of_memLp (hp : 1 < p)
     ∃ x : X, ∀ x' : StrongDual 𝕜 X, x' x = ∫ s in A, x' (f s) ∂μ := by
   have : Fact (1 ≤ p) := ⟨hp.le⟩
   have : Fact (1 ≤ p.conjExponent) := ⟨ENNReal.HolderConjugate.one_le p.conjExponent p⟩
-  refine ⟨pettisLpCLM f hf hfp (ENNReal.conjExponent_ne_top hp)
-    (indicatorConstLp p.conjExponent hA hμA 1), fun x' ↦ ?_⟩
-  rw [strongDual_apply_pettisLpCLM]
-  simp_rw [← smul_eq_mul (a := indicatorConstLp _ _ _ _ _), integral_indicatorConstLp_one_smul]
+  exact ⟨pettisLpCLM f hf hfp (ENNReal.conjExponent_ne_top hp)
+    (indicatorConstLp p.conjExponent hA hμA 1),
+    strongDual_apply_pettisLpCLM_indicatorConstLp hA hμA⟩
 
 end TauCeti

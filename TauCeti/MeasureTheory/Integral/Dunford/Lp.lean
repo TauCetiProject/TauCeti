@@ -15,8 +15,9 @@ import TauCeti.MeasureTheory.Function.Holder
 For conjugate exponents `p` and `q`, a function `f : S → X` whose scalar tests lie in `Lᵖ(μ)`
 defines a bounded operator `TauCeti.dunfordLpCLM` from scalar `L^q(μ)` to the bidual of `X`.
 Its value at `φ` is the functional `x' ↦ ∫ s, φ s * x' (f s) ∂μ`, characterized by
-`TauCeti.dunfordLpCLM_apply`. The estimate `TauCeti.norm_dunfordLpCLM_apply_le` bounds its values
-by the norm of the scalar-evaluation operator times `‖φ‖`.
+`TauCeti.dunfordLpCLM_apply`, or by `TauCeti.dunfordLpCLM_toLp` at the class of a function.
+The estimate `TauCeti.norm_dunfordLpCLM_apply_le` bounds its values by the norm of the
+scalar-evaluation operator times `‖φ‖`.
 
 This construction includes the endpoint `p = 1`, `q = ∞` and does not assume that `X` is
 complete or that the bidual values are represented by vectors of `X`.
@@ -60,6 +61,16 @@ theorem dunfordLpCLM_apply (f : S → X)
   refine integral_congr_ae ?_
   filter_upwards [coeFn_scalarEvalLp (ι := .id 𝕜 _) (hf := hfp) x'] with s hs
   rw [ContinuousLinearMap.mul_apply', hs, ContinuousLinearMap.id_apply]
+
+/-- The functional of the class of a function `φ ∈ L^q(μ)` is `x' ↦ ∫ φ * x' ∘ f`, computed with
+`φ` itself. -/
+theorem dunfordLpCLM_toLp (f : S → X)
+    (hfp : ∀ x' : StrongDual 𝕜 X, MemLp (fun s ↦ x' (f s)) p μ) {φ : S → 𝕜} (hφ : MemLp φ q μ)
+    (x' : StrongDual 𝕜 X) : dunfordLpCLM f hfp (hφ.toLp φ) x' = ∫ s, φ s * x' (f s) ∂μ := by
+  rw [dunfordLpCLM_apply]
+  refine integral_congr_ae ?_
+  filter_upwards [hφ.coeFn_toLp] with s hs
+  rw [hs]
 
 /-- Hölder's inequality for the bidual functional of `φ`: its norm is at most `‖T_f‖ ‖φ‖_q`. -/
 theorem norm_dunfordLpCLM_apply_le (f : S → X)
