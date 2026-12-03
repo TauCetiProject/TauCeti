@@ -61,10 +61,7 @@ theorem definiteRank_mul_halfGap_sq_le (D : AdmissibleData P vacuumBound x) {j :
   calc
     _ ≤ x ^ 7 * (x ^ 41) ^ 2 := Nat.mul_le_mul hn (Nat.pow_le_pow_left hg 2)
     _ = x ^ 89 := by rw [← pow_mul, ← pow_add]
-    _ ≤ x ^ (10 ^ 6) := pow_le_pow_right₀ (by omega) (by decide)
-    _ ≤ D.x₁ := D.pow_x_le_x₁
-    _ ≤ D.x₁ ^ (10 ^ 6) := Nat.le_self_pow (by decide) _
-    _ ≤ D.b := D.pow_x₁_le_b
+    _ ≤ D.b := D.pow_x_le_b (by decide)
 
 /-- On admissible data the base row length plus its allowance bounds the actual length
 and is at most twice the long order `x * b`. The first row has base length `x * b` at

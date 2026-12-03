@@ -163,14 +163,18 @@ theorem sixty_four_le_log_b (D : AdmissibleData P vacuumBound x) : 64 ≤ log (D
   ((le_max_left _ _).trans (P.max_le_constantBound vacuumBound)).trans
     (P.constantBound_le_log vacuumBound D.constant_le)
 
+/-- Powers of the logarithm of the large cutoff, up to exponent `100`, fit in the short cutoff. -/
+theorem log_b_pow_le_cutoff (D : AdmissibleData P vacuumBound x) {k : ℕ} (hk : k ≤ 100) :
+    log (D.b : ℝ) ^ k ≤ x :=
+  (pow_le_pow_right₀ (by linarith [D.sixty_four_le_log_b]) hk).trans D.log_b_pow_le
+
 /-- At admissible scales the short cutoff is at least `3 ^ 8`. -/
 theorem three_pow_eight_le_cutoff (D : AdmissibleData P vacuumBound x) : 3 ^ 8 ≤ x := by
   have hL := D.sixty_four_le_log_b
   have h : (3 : ℝ) ^ 8 ≤ x := calc
     _ ≤ (64 : ℝ) ^ 3 := by norm_num
     _ ≤ log (D.b : ℝ) ^ 3 := by gcongr
-    _ ≤ log (D.b : ℝ) ^ 100 := pow_le_pow_right₀ (by linarith) (by decide)
-    _ ≤ x := D.log_b_pow_le
+    _ ≤ x := D.log_b_pow_le_cutoff (by decide)
   exact_mod_cast h
 
 /-- The square of the dyadic chain length lies between the short cutoff and four times it. -/
