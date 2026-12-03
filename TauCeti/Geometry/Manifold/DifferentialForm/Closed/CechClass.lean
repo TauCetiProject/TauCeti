@@ -139,7 +139,7 @@ private theorem toCechCohomology_toHomology_primitiveCocycle_eq {ι κ : Type u}
         (Topology.CechOne.toHomology _ U (primitiveCocycle Λ hα)) =
       (Topology.toCechCohomology (ModuleCat.{max u v} ℤ) 1 V hV).app (closedFormModPresheaf J Λ)
         (Topology.CechOne.toHomology _ V (primitiveCocycle Λ hβ)) :=
-  Topology.CechOne.toCechCohomology_toHomology_eq_of_cocyclesMap₁_inf hU hV _ _ <| by
+  Topology.CechOne.toCechCohomology_toHomology_eq_of_toHomology_inf_eq hU hV <| by
     rw [cocyclesMap₁_primitiveCocycle, cocyclesMap₁_primitiveCocycle,
       toHomology_primitiveCocycle_eq]
 

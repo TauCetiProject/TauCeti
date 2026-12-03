@@ -186,6 +186,8 @@ with the corresponding integral of `q`-th powers.
   `y a + z b = w ≠ 0`.
 * `Real.le_rpow_mul_rpow_of_le_of_le`: `P ≤ A` and `P ≤ B` give `P ≤ A ^ δ B ^ (1 - δ)` for
   `0 ≤ P` and `0 ≤ δ ≤ 1`.
+* `Real.le_mul_rpow_mul_rpow_of_le_of_le`: `P ≤ K a ^ e` and `P ≤ K a ^ (e - c) r` give
+  `P ≤ K a ^ (e - c θ) r ^ θ` for `0 ≤ P`, `0 ≤ K`, `0 < a`, `0 ≤ r` and `0 ≤ θ ≤ 1`.
 * `Real.rpow_mul_mul_le_rpow_mul_rpow`: `s ^ p u ≤ M` gives `s ^ (p θ) u ≤ M ^ θ u ^ (1 - θ)` for
   `0 ≤ s`, `0 ≤ u` and `0 ≤ θ`.
 * `Real.rpow_le_mul_of_mul_le_of_inv_le`: from `a * b ≤ K` and `t⁻¹ ≤ c * b ^ q`, deduce
@@ -597,6 +599,22 @@ theorem le_rpow_mul_rpow_of_le_of_le {P A B δ : ℝ} (hP : 0 ≤ P) (hA : P ≤
     _ ≤ A ^ δ * B ^ (1 - δ) := mul_le_mul (rpow_le_rpow hP hA hδ0)
         (rpow_le_rpow hP hB (by linarith)) (by positivity)
         (rpow_nonneg (hP.trans hA) _)
+
+/-- **Interpolating a size bound with a Lipschitz-type bound.** If `0 ≤ P ≤ K a ^ e` and
+`P ≤ K a ^ (e - c) r`, then `P ≤ K a ^ (e - c θ) r ^ θ` for every `0 ≤ θ ≤ 1`. -/
+theorem le_mul_rpow_mul_rpow_of_le_of_le {P K a e c r θ : ℝ} (hP : 0 ≤ P) (hK : 0 ≤ K)
+    (ha : 0 < a) (hr : 0 ≤ r) (hθ₀ : 0 ≤ θ) (hθ₁ : θ ≤ 1) (h₁ : P ≤ K * a ^ e)
+    (h₂ : P ≤ K * a ^ (e - c) * r) : P ≤ K * a ^ (e - c * θ) * r ^ θ := by
+  calc P ≤ (K * a ^ e) ^ (1 - θ) * (K * (a ^ (e - c) * r)) ^ θ := by
+        simpa [sub_sub_cancel, mul_assoc] using
+          le_rpow_mul_rpow_of_le_of_le hP h₁ h₂ (sub_nonneg.2 hθ₁) (by linarith)
+    _ = K * ((a ^ e) ^ (1 - θ) * (a ^ (e - c)) ^ θ) * r ^ θ := by
+        rw [mul_rpow_mul_mul_rpow_of_add_eq_one hK (sub_add_cancel 1 θ),
+          mul_rpow (rpow_nonneg ha.le _) hr]
+        ring
+    _ = K * a ^ (e - c * θ) * r ^ θ := by
+        rw [← rpow_mul ha.le, ← rpow_mul ha.le, ← rpow_add ha]
+        ring_nf
 
 /-- **Splitting a power bound.** If `s ^ p u ≤ M` with `s, u ≥ 0`, then
 `s ^ (p θ) u ≤ M ^ θ u ^ (1 - θ)` for every `θ ≥ 0`: write `s ^ (p θ) u` as

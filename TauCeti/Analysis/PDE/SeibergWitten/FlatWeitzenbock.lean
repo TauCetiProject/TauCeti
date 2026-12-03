@@ -19,6 +19,7 @@ import TauCeti.Analysis.Calculus.DifferentialForm.Basic
 import TauCeti.Analysis.InnerProductSpace.HodgeStar.Isometry
 import TauCeti.Analysis.InnerProductSpace.Laplacian.LocalExtr
 import TauCeti.Analysis.InnerProductSpace.SquaredDistance
+import TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.Weitzenbock
 import TauCeti.LinearAlgebra.CliffordAlgebra.Bivector.OrthonormalBasis
 import TauCeti.LinearAlgebra.CliffordAlgebra.Hermitian.Basic
 
@@ -129,12 +130,22 @@ variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
 
 /-! ### The covariant derivative -/
 
+/-- **The Leibniz rule for the covariant derivative**: for a function `α` and a spinor field `u`,
+both differentiable at `x`, `∇_v (α u) = (∇_a α)(v) u + α dᵥu`, where `α` carries the connection
+and `u` is differentiated with the trivial connection. -/
+theorem covariantDeriv_smul {α : V → ℂ} {u : V → W} (hα : DifferentiableAt ℝ α x)
+    (hu : DifferentiableAt ℝ u x) (v : V) :
+    covariantDeriv b (fun y ↦ α y • u y) x v =
+      covariantDeriv b α x v • u x + α x • fderiv ℝ u x v := by
+  rw [covariantDeriv_apply, fderiv_fun_smul hα hu, covariantDeriv_apply]
+  simp only [add_apply, smul_apply, ContinuousLinearMap.smulRight_apply, add_smul, smul_assoc]
+  abel
+
 /-- The covariant derivative of `α u₀` for a constant spinor `u₀` is `(∇_a α) u₀`. -/
 theorem covariantDeriv_smul_const {α : V → ℂ} (hα : DifferentiableAt ℝ α x) (u₀ : W)
     (v : V) :
     covariantDeriv b (fun y ↦ α y • u₀) x v = covariantDeriv b α x v • u₀ := by
-  rw [covariantDeriv_apply, fderiv_smul_const hα, covariantDeriv_apply]
-  simp only [ContinuousLinearMap.smulRight_apply, add_smul, smul_assoc]
+  simpa using covariantDeriv_smul (b := b) hα (differentiableAt_const u₀) v
 
 /-! ### Second covariant derivatives and the curvature -/
 
@@ -571,25 +582,15 @@ theorem sum_covariantDeriv_eq_of_add_hodgeStar_eq (hψ : ContDiffAt ℝ 2 ψ x)
     ∑ k, covariantDeriv b (fun y ↦ covariantDeriv b ψ y (e k)) x (e k) =
       (((r / 4 * (‖χ‖ ^ 2 - 1)) • χ + (r / 2) • cliffordProjection o ρ (-ω) χ +
         (2⁻¹ : ℝ) • cliffordRestriction o ρ η χ : positiveHalfSpinors o ρ) : W) := by
-  rw [sum_covariantDeriv_eq_of_flatDirac_eq_zero hQ hψ hb hD e,
-    alternatingFormEquiv_symm_extDeriv]
-  set F := (alternatingFormEquiv V 2).symm (-extDeriv b x)
-  -- `C` kills the anti-self-dual part `F - ⋆F`, so `C(F + ⋆F) = 2 C(F)`.
-  have hCχ : (2 : ℝ) • cliffordRestriction o ρ F χ = cliffordRestriction o ρ
-      ((r / 4) • ω - r • (quadraticTwoForm o ρ hkl χ : ⋀[ℝ]^2 V) - η) χ := by
-    rw [← hF, map_add, _root_.add_apply, cliffordRestriction_hodgeStar o ρ hQ hkl, two_smul]
-  simp only [map_sub, map_smul, _root_.sub_apply, _root_.smul_apply,
-    cliffordRestriction_quadraticTwoForm_apply_self o hQ hkl hρ h₂,
-    cliffordRestriction_eq_cliffordProjection o ρ ω] at hCχ
-  have hP : cliffordProjection o ρ ω χ = χ - cliffordProjection o ρ (-ω) χ := by
-    rw [cliffordProjection_neg_apply]
+  rw [sum_covariantDeriv_eq_of_flatDirac_eq_zero hQ hψ hb hD e, hχ,
+    ← coe_cliffordRestriction_apply]
+  -- The two-vector `db = -F` satisfies `db + ⋆db = r q(χ) - (r / 4) ω + η`.
+  have hG : (alternatingFormEquiv V 2).symm (extDeriv b x) +
+      o.hodgeStar hkl ((alternatingFormEquiv V 2).symm (extDeriv b x)) =
+        r • (quadraticTwoForm o ρ hkl χ : ⋀[ℝ]^2 V) - (r / 4) • ω + η := by
+    rw [alternatingFormEquiv_symm_extDeriv, map_neg (o.hodgeStar hkl), ← neg_add, hF]
     abel
-  rw [hχ, ← coe_cliffordRestriction_apply, map_neg, _root_.neg_apply]
-  congr 1
-  refine smul_right_injective _ (two_ne_zero (α := ℝ)) ?_
-  simp only [smul_neg, hCχ, hP, one_apply_eq_self, ← Complex.coe_smul]
-  push_cast
-  module
+  rw [cliffordRestriction_apply_of_add_hodgeStar_eq o hQ hkl hρ h₂ χ hG, add_assoc]
 
 include hQ hρ h₂ in
 /-- **Taubes's Weitzenböck identity for the large-parameter equations.** Let `ψ` be a `C²`

@@ -55,8 +55,8 @@ Lagrangian section, hence to `π` being symplectomorphic over `B` to its model `
   (`IsLagrangianTorusFibration.exists_periodTorusBundle_iff_toHomology_torsorCocycle_eq_zero`).
 
 The classes are taken in the Čech cohomology of a fixed cover. Their common image in the Čech
-cohomology `H¹(B; Z¹/Λ)` of `B`, independent of the cover, is the Lagrangian class
-`IsLagrangianTorusFibration.lagrangianClass` of
+cohomology `H¹(B; Z¹/Λ)` of `B`, independent of the cover, is
+`IsLagrangianTorusFibration.lagrangianClass` in
 `TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Period.Lagrangian.CechClass`. The relation with
 the Chern class through the connecting map `H¹(B; Z¹/Λ) → H²(B; Λ)` is not treated here.
 
