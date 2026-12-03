@@ -49,17 +49,6 @@ namespace TauCeti.CommHopfAlgCat
 
 variable {k A : Type*} [Field k]
 
-/-- Being fixed by the absolute Galois group is being fixed by every automorphism of the
-algebraic closure, `Field.absoluteGaloisGroup k` being these automorphisms. -/
-private theorem forall_absoluteGaloisGroup_smul_eq_iff [Semiring A] [Bialgebra k A]
-    (χ : GroupLike (AlgebraicClosure k) (AlgebraicClosure k ⊗[k] A)) :
-    (∀ σ : Field.absoluteGaloisGroup k, σ • χ = χ) ↔
-      ∀ σ : AlgebraicClosure k ≃ₐ[k] AlgebraicClosure k, σ • χ = χ := by
-  refine ⟨fun h σ ↦ ?_, fun h τ ↦ ?_⟩
-  · rw [← AlgEquiv.absoluteGaloisGroup_toAlgEquiv_symm_smul_groupLike, h]
-  · rw [← Field.absoluteGaloisGroup.toAlgEquiv.symm_apply_apply τ,
-      AlgEquiv.absoluteGaloisGroup_toAlgEquiv_symm_smul_groupLike, h]
-
 variable [PerfectField k]
 
 /-- **Rational characters are the Galois-fixed geometric characters.** Over a perfect field `k`,

@@ -50,12 +50,6 @@ open LaurentPolynomial
 
 variable {R H : Type*} [CommSemiring R] [CommSemiring H] [HopfAlgebra R H]
 
-/-- Algebra maps out of `R[T;T⁻¹]` that agree on `T` are equal. -/
-private theorem algHom_ext {B : Type*} [Semiring B] [Algebra R B] {f g : R[T;T⁻¹] →ₐ[R] B}
-    (h : f (T 1) = g (T 1)) : f = g :=
-  (laurentEval_unique _ f (h.trans (laurentEvalEquiv_symm_apply g).symm)).trans
-    (laurentEval_laurentEvalEquiv_symm g)
-
 /-- The algebra map `R[T;T⁻¹] → H` sending `T` to a group-like element `χ` is a bialgebra map. -/
 private noncomputable def bialgHomOfGroupLike (χ : GroupLike R H) : R[T;T⁻¹] →ₐc[R] H :=
   .ofAlgHom (laurentEval (GroupLike.toUnits R χ))
