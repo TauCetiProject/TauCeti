@@ -9,9 +9,7 @@ public import Mathlib.RepresentationTheory.Semisimple
 public import Mathlib.Topology.Instances.Matrix
 public import TauCeti.RepresentationTheory.Character.OfGL
 public import TauCeti.Topology.Algebra.ApproximatingMonoid
-import Mathlib.Topology.Algebra.IsUniformGroup.Basic
 import Mathlib.Topology.Algebra.Module.ModuleTopology
-import Mathlib.Topology.Algebra.UniformMulAction
 import TauCeti.RepresentationTheory.Character.TraceIdentities
 import TauCeti.RepresentationTheory.Continuous.FromCharacter
 
@@ -31,15 +29,6 @@ characters of `r x` inside `N` at every `g : G`.
 
 ## Main results
 
-* `Submonoid.IsApproximating.continuous_fst_comp`: for a family `v : G → K × ((Σ η, ι η) → K)`
-  taking values in `N`, continuity of each coordinate `g ↦ (v g).snd x` implies continuity of
-  `g ↦ (v g).fst`.
-* `Submonoid.IsApproximating.cauchy_map_fst`: if every coordinate `p ↦ p.snd x` is Cauchy along a
-  nontrivial filter `F` eventually in `N`, then `Prod.fst` is Cauchy along `F`.
-* `Submonoid.IsApproximating.exists_tendsto_fst_and_mem`: if `p.fst` eventually lies in a complete
-  set `L` and each `p.snd x` tends to `φ x`, then `p.fst` tends to some `t ∈ L` with `(t, φ) ∈ N`.
-* `Submonoid.IsApproximating.eval_eq_zero_of_forall_eval_eq_zero`: polynomial identities holding on
-  every coordinate `g ↦ (v g).snd x` pass to `g ↦ (v g).fst`.
 * `TauCeti.exists_continuous_isSemisimpleRepresentation_of_tendsto_character`: native
   representation form of the limit-of-traces theorem.
 * `TauCeti.exists_continuous_gl_of_tendsto_trace`: matrix (`GL n K`) form of the limit-of-traces
@@ -64,112 +53,6 @@ Apache 2.0, Copyright 2026 Anthropic, PBC).
 public section
 
 open Filter Topology
-
-namespace Submonoid.IsApproximating
-
-section
-
-variable {K Λ : Type*} {ι : Λ → Type*} [∀ η, Fintype (ι η)] [Semiring K] [UniformSpace K]
-  [IsTopologicalSemiring K] {N : Submonoid (K × ((Σ η, ι η) → K))}
-  {l : Filter Λ} {c : ∀ η, ι η → K}
-
-/-- If a family `v : G → K × ((Σ η, ι η) → K)` takes values in an approximating monoid `N` and
-every coordinate `g ↦ (v g).snd x` is continuous, then `g ↦ (v g).fst` is continuous. -/
-theorem continuous_fst_comp [l.NeBot] (hN : N.IsApproximating l c) {G : Type*}
-    [TopologicalSpace G] {v : G → K × ((Σ η, ι η) → K)} (hv : ∀ g, v g ∈ N)
-    (hcont : ∀ x, Continuous fun g ↦ (v g).snd x) :
-    Continuous fun g ↦ (v g).fst := by
-  have hunif : TendstoUniformly (fun η g ↦ ∑ i, c η i * (v g).snd ⟨η, i⟩)
-      (fun g ↦ (v g).fst) l := by
-    rw [← tendstoUniformlyOn_univ]
-    exact (hN.tendstoUniformlyOn.comp v).mono fun g _ ↦ hv g
-  refine hunif.continuous (.of_forall fun η ↦ ?_)
-  exact continuous_finsetSum _ fun i _ ↦ continuous_const.mul (hcont ⟨η, i⟩)
-
-end
-
-section
-
-variable {K Λ : Type*} {ι : Λ → Type*} [∀ η, Fintype (ι η)] [Ring K] [UniformSpace K]
-  [IsUniformAddGroup K] [IsTopologicalRing K] {N : Submonoid (K × ((Σ η, ι η) → K))}
-  {l : Filter Λ} {c : ∀ η, ι η → K}
-
-/-- If a nontrivial filter `F` is eventually supported in an approximating monoid `N` and every
-coordinate `p ↦ p.snd x` is Cauchy along `F`, then `Prod.fst` is Cauchy along `F`. -/
-theorem cauchy_map_fst [l.NeBot] (hN : N.IsApproximating l c)
-    {F : Filter (K × ((Σ η, ι η) → K))} [F.NeBot] (hFN : ∀ᶠ p in F, p ∈ N)
-    (h_cauchy : ∀ x, Cauchy (F.map fun p ↦ p.snd x)) :
-    Cauchy (F.map Prod.fst) := by
-  let F' : Filter N := F.comap Subtype.val
-  have hmap : F'.map Subtype.val = F := map_comap_of_mem (by rw [Subtype.range_coe]; exact hFN)
-  have hF'_ne : F'.NeBot := by
-    rw [← map_neBot_iff Subtype.val, hmap]
-    infer_instance
-  have hsum_diff (η : Λ) :
-      Tendsto
-        (fun q : N × N ↦ ∑ i, c η i * q.fst.val.snd ⟨η, i⟩ - ∑ i, c η i * q.snd.val.snd ⟨η, i⟩)
-        (F' ×ˢ F') (nhds 0) := by
-    have hterm (i : ι η) :
-        Tendsto (fun q : N × N ↦ c η i * q.fst.val.snd ⟨η, i⟩ - c η i * q.snd.val.snd ⟨η, i⟩)
-          (F' ×ˢ F') (nhds 0) := by
-      have hmul : Cauchy (F'.map fun p : N ↦ c η i * p.val.snd ⟨η, i⟩) := by
-        have hc : Cauchy (F'.map fun p : N ↦ p.val.snd ⟨η, i⟩) := by
-          simpa only [← hmap, Filter.map_map, Function.comp_def] using h_cauchy ⟨η, i⟩
-        simpa only [Filter.map_map, Function.comp_def] using
-          hc.map (uniformContinuous_mul_left' (c η i))
-      exact ((IsUniformAddGroup.cauchy_map_iff_tendsto F' _).mp hmul).right
-    simpa [Finset.sum_sub_distrib] using
-      tendsto_finsetSum (Finset.univ : Finset (ι η)) fun i _ ↦ hterm i
-  have hN' : TendstoUniformly (fun η (p : N) ↦ ∑ i, c η i * p.val.snd ⟨η, i⟩)
-      (fun p : N ↦ p.val.fst) l := by
-    rw [← tendstoUniformlyOn_univ]
-    exact (hN.tendstoUniformlyOn.comp Subtype.val).mono fun p _ ↦ p.property
-  have hdiff : Tendsto (fun q : N × N ↦ q.fst.val.fst - q.snd.val.fst) (F' ×ˢ F') (nhds 0) :=
-    ((hN'.comp Prod.fst).sub (hN'.comp Prod.snd)).tendsto_of_eventually_tendsto
-      (.of_forall hsum_diff) tendsto_const_nhds
-  have hF'_cauchy : Cauchy (F'.map fun p : N ↦ p.val.fst) :=
-    (IsUniformAddGroup.cauchy_map_iff_tendsto F' fun p : N ↦ p.val.fst).mpr ⟨hF'_ne, hdiff⟩
-  simpa only [← hmap, Filter.map_map, Function.comp_def] using hF'_cauchy
-
-/-- If `F` is a nontrivial filter eventually in an approximating monoid `N` whose first component
-eventually lies in a complete set `L` and whose coordinates `p.snd x` tend to `φ x`, then `p.fst`
-converges to some `t ∈ L` with `(t, φ) ∈ N`. -/
-theorem exists_tendsto_fst_and_mem [l.NeBot] (hN : N.IsApproximating l c)
-    {F : Filter (K × ((Σ η, ι η) → K))} [F.NeBot] (hFN : ∀ᶠ p in F, p ∈ N)
-    {L : Set K} (hL : IsComplete L) (hFL : ∀ᶠ p in F, p.fst ∈ L)
-    {φ : (Σ η, ι η) → K} (hφ : ∀ x, Tendsto (fun p ↦ p.snd x) F (nhds (φ x))) :
-    ∃ t ∈ L, Tendsto Prod.fst F (nhds t) ∧ (t, φ) ∈ N := by
-  have hcauchy : Cauchy (F.map Prod.fst) :=
-    hN.cauchy_map_fst hFN fun x ↦ (hφ x).cauchy_map
-  obtain ⟨t, htL, ht⟩ := hL (F.map Prod.fst) hcauchy (tendsto_principal.mpr hFL)
-  refine ⟨t, htL, ht, hN.isClosed.mem_of_tendsto ?_ hFN⟩
-  exact Filter.Tendsto.prodMk_nhds ht (tendsto_pi_nhds.mpr hφ)
-
-end
-
-section
-
-variable {K Λ : Type*} {ι : Λ → Type*} [∀ η, Fintype (ι η)] [CommRing K] [UniformSpace K]
-  [IsUniformAddGroup K] [IsTopologicalRing K] {N : Submonoid (K × ((Σ η, ι η) → K))}
-  {l : Filter Λ} {c : ∀ η, ι η → K}
-
-/-- A polynomial identity satisfied by every coordinate `g ↦ (v g).snd x` of a family taking values
-in an approximating monoid `N` also holds for the first component `g ↦ (v g).fst`. -/
-theorem eval_eq_zero_of_forall_eval_eq_zero [l.NeBot] [T2Space K] (hN : N.IsApproximating l c)
-    {σ : Type*} {v : σ → K × ((Σ η, ι η) → K)} (hv : ∀ g, v g ∈ N)
-    (B : MvPolynomial σ K) (hB : ∀ x, MvPolynomial.eval (fun g ↦ (v g).snd x) B = 0) :
-    MvPolynomial.eval (fun g ↦ (v g).fst) B = 0 := by
-  have hlim : Tendsto (fun η ↦ ∑ i, c η i * MvPolynomial.eval (fun g ↦ (v g).snd ⟨η, i⟩) B) l
-      (nhds (MvPolynomial.eval (fun g ↦ (v g).fst) B)) :=
-    (hN.tendstoUniformlyOn_eval B).tendsto_at (Set.mem_univ_pi.mpr hv)
-  have hzero : Tendsto (fun η ↦ ∑ i, c η i * MvPolynomial.eval (fun g ↦ (v g).snd ⟨η, i⟩) B) l
-      (nhds 0) := by
-    simp [hB]
-  exact tendsto_nhds_unique hlim hzero
-
-end
-
-end Submonoid.IsApproximating
 
 namespace TauCeti
 
