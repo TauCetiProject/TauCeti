@@ -13,16 +13,18 @@ import TauCeti.MeasureTheory.Constructions.Pi.Cond
 /-!
 # Distances of random vectors to subspaces by truncation
 
-For a complex random vector with i.i.d. coordinates, the distance to a fixed subspace `H` is at
-least `(1 - ε) σ √d`, where `d = codim H - (M + 1)` with natural subtraction, outside an event
-of probability at most the probability that more than `M` coordinates are large plus
-`2 exp (-c min (ε² d / K²) (ε d / K))`, with `K = (b / σ) ^ 2` and `c = 1 / 150528`. For fixed
-`0 < ε < 1` and fixed `b / σ` this error is exponentially small in `d`. When `d` is at least a
-fixed positive fraction of `codim H`, the threshold is a fixed fraction of `σ √(codim H)`.
-Here `σ ^ 2` bounds below the variance of the coordinate law conditioned on a set `S` under
-which its deviations from the conditional mean are almost surely bounded by `b`; no moment of
-the law itself is assumed. For coordinates with finite variance one takes for `S` a large ball,
-so that `μ Sᶜ` is small and the conditional variance is close to the variance.
+Let `μ` be a law on `ℂ` and `S` a measurable set such that, under the conditional law `μ[|S]`,
+deviations from the mean are almost surely bounded by `b` and have second moment at least
+`σ ^ 2`; no moment of `μ` itself is assumed. For a random vector with i.i.d. coordinates of law
+`μ`, the distance to a fixed subspace `H` is at least `(1 - ε) σ √d`, where
+`d = codim H - (M + 1)` with natural subtraction, outside an event of probability at most
+`(card ι).choose (M + 1) * μ Sᶜ ^ (M + 1)`, the binomial bound on the probability that more than
+`M` coordinates lie outside `S`, plus `2 exp (-c min (ε² d / K²) (ε d / K))`, with
+`K = (b / σ) ^ 2` and `c = 1 / 150528`. For fixed `0 < ε < 1` and fixed `b / σ` the second term
+is exponentially small in `d`. When `d` is at least a fixed positive fraction of `codim H`, the
+threshold is a fixed fraction of `σ √(codim H)`. For coordinates with finite variance one takes
+for `S` a large ball, so that `μ Sᶜ` is small and the conditional variance is close to the
+variance.
 
 The argument conditions on the set `T` of coordinates outside `S`: given `T`, the other
 coordinates are i.i.d. with the conditional law `μ[|S]`, and the distance to `H` is at least the
@@ -99,10 +101,8 @@ theorem measure_pi_infDist_lt_le {μ : Measure ℂ} [IsProbabilityMeasure μ] {S
   have hsub (T : Finset ι) {v : EuclideanSpace ℂ ι} (hv : v ∈ W T) (x : EuclideanSpace ℂ ι) :
       infDist (x + v) (W T : Set _) ≤ infDist x (W T : Set _) := by
     simpa [infDist_zero_of_mem hv] using AddSubmonoidClass.infDist_add_le (W T) x v
-  refine Measure.pi_le_choose_mul_pow_add_of_forall_card_le μ hS hμS M A
-    (fun T _ ↦ measurableSet_lt (by fun_prop) measurable_const) (fun T _ x y hxy hx ↦ ?_)
-    (fun x hx _ ↦ ?_) (fun T hT ↦ ?_)
-  · -- Changing the coordinates in `T` moves the vector within `W T`.
+  -- Changing the coordinates in `T` moves the vector within `W T`.
+  have hAT (T : Finset ι) (x y : ι → ℂ) (hxy : ∀ j ∉ T, x j = y j) (hx : x ∈ A T) : y ∈ A T := by
     have hmem : (WithLp.toLp 2 fun i ↦ y i - m) - (WithLp.toLp 2 fun i ↦ x i - m) ∈ W T := by
       refine Submodule.mem_sup_right (Submodule.span_mono (s := e '' T) (t := range (v T))
         (by rintro _ ⟨j, hj, rfl⟩; exact ⟨some ⟨j, hj⟩, rfl⟩) ?_)
@@ -110,6 +110,10 @@ theorem measure_pi_infDist_lt_le {μ : Measure ℂ} [IsProbabilityMeasure μ] {S
       exact fun j hj ↦ by_contra fun hjT ↦ by simp [e, hxy j hjT] at hj
     simpa only [A, mem_ofPred_eq, add_sub_cancel] using
       (hsub T hmem (WithLp.toLp 2 fun i ↦ x i - m)).trans_lt hx
+  refine Measure.pi_le_choose_mul_pow_add_of_forall_card_le μ hS hμS M A
+    (fun T _ ↦ measurableSet_lt (by fun_prop) measurable_const)
+    (fun T _ x y hxy ↦ propext ⟨hAT T x y hxy, hAT T y x fun j hj ↦ (hxy j hj).symm⟩)
+    (fun x hx _ ↦ ?_) (fun T hT ↦ ?_)
   · -- The distance to `W T` is at most the distance to `H`.
     have hmem : -c ∈ W (Finset.univ.filter fun j ↦ x j ∉ S) :=
       neg_mem (Submodule.mem_sup_right (Submodule.subset_span ⟨none, rfl⟩))

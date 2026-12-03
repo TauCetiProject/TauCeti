@@ -27,8 +27,10 @@ is controlled by the projection onto `W` and the pairings with the `aᵢ`: there
 ## Main results
 
 * `Submodule.mem_orthogonal_sup_span_iff`: membership in `(W ⊔ span s)ᗮ`.
-* `Submodule.finrank_orthogonal_sub_card_le_finrank_orthogonal_sup_span`: the codimension of
-  `W ⊔ span (range v)` is at least that of `W` minus the number of vectors of `v`.
+* `Submodule.finrank_orthogonal_sub_card_le_finrank_orthogonal_sup_span`:
+  `finrank (W ⊔ span (range v))ᗮ ≥ finrank Wᗮ - card ι` for a finite family `v : ι → E`. In a
+  finite-dimensional space these finranks are codimensions, so adjoining `v` lowers the
+  codimension of `W` by at most `card ι`.
 * `Submodule.exists_sq_norm_starProjection_sup_span_le`: the coercivity bound on
   `W ⊔ span {aᵢ | i ∈ N}`.
 -/

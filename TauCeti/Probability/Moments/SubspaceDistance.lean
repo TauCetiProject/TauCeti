@@ -12,7 +12,6 @@ import TauCeti.Analysis.Convex.Cone.InfDist
 import TauCeti.Analysis.Real.Sqrt
 import TauCeti.LinearAlgebra.Matrix.StarProjection
 import TauCeti.Probability.Independence.Integration
-import TauCeti.Probability.Moments.SubGaussian.ExponentialMoments
 
 /-!
 # Concentration of distances to subspaces
