@@ -52,8 +52,8 @@ have absolute value one.
 * `DirichletCharacter.conductor_changeLevel_quadraticChar`: for odd `p`, with values in a
   nontrivial ring of characteristic other than `2`, the Legendre character lifted to a nonzero
   multiple of `p` has conductor `p`.
-* `DirichletCharacter.isQuadratic_of_forall_im_eq_zero`: a complex Dirichlet character with real
-  values is quadratic.
+* `DirichletCharacter.isReal_iff_isQuadratic`: a complex Dirichlet character has real
+  values exactly when it is quadratic.
 
 ## References
 
@@ -212,19 +212,23 @@ theorem conductor_changeLevel_quadraticChar [Nontrivial R] (hR : ringChar R ≠ 
 
 end Prime
 
-/-- **A real character is quadratic.** A Dirichlet character with complex values whose values are
-all real is quadratic: its values at units have absolute value one. -/
-theorem isQuadratic_of_forall_im_eq_zero {N : ℕ} (χ : DirichletCharacter ℂ N)
-    (hχ : ∀ a, (χ a).im = 0) : χ.IsQuadratic := by
-  intro a
-  by_cases ha : IsUnit a
-  · have hnorm : |(χ a).re| = 1 := by
-      rw [Complex.abs_re_eq_norm.mpr (hχ a), ← ha.unit_spec]
-      exact χ.unit_norm_eq_one ha.unit
-    have hre : χ a = ((χ a).re : ℂ) := Complex.ext rfl (by simp [hχ a])
-    rcases abs_eq (zero_le_one' ℝ) |>.mp hnorm with h | h
-    · exact Or.inr (Or.inl (by rw [hre, h, Complex.ofReal_one]))
-    · exact Or.inr (Or.inr (by rw [hre, h, Complex.ofReal_neg, Complex.ofReal_one]))
-  · exact Or.inl (MulChar.map_nonunit χ ha)
+/-- A complex Dirichlet character `χ` is quadratic if and only if all its values have zero
+imaginary part. At units its values have norm one, and at nonunits they vanish. -/
+theorem isReal_iff_isQuadratic {N : ℕ} (χ : DirichletCharacter ℂ N) :
+    (∀ a, (χ a).im = 0) ↔ χ.IsQuadratic := by
+  constructor
+  · intro hχ a
+    by_cases ha : IsUnit a
+    · have hnorm : |(χ a).re| = 1 := by
+        rw [Complex.abs_re_eq_norm.mpr (hχ a), ← ha.unit_spec]
+        exact χ.unit_norm_eq_one ha.unit
+      have hre : χ a = ((χ a).re : ℂ) := Complex.ext rfl (by simp only [hχ a, Complex.ofReal_im])
+      rcases (abs_eq (zero_le_one' ℝ)).mp hnorm with h | h
+      · exact .inr (.inl (by rw [hre, h, Complex.ofReal_one]))
+      · exact .inr (.inr (by rw [hre, h, Complex.ofReal_neg, Complex.ofReal_one]))
+    · exact .inl (MulChar.map_nonunit χ ha)
+  · intro hχ a
+    rcases hχ a with h | h | h <;> simp only [h, Complex.zero_im, Complex.one_im,
+      Complex.neg_im, neg_zero]
 
 end DirichletCharacter
