@@ -203,8 +203,7 @@ theorem toLaurent_monomial (n : ℕ) (r : R) :
   -- `mapDomainRingHom` has `mapDomain` as its underlying function.
   change SkewMonoidAlgebra.mapDomain (Nat.castAddMonoidHom ℤ).toMultiplicative
       (SkewMonoidAlgebra.single (ofAdd n) r) = _
-  rw [SkewMonoidAlgebra.mapDomain_single, AddMonoidHom.coe_toMultiplicative,
-    Function.comp_apply, Function.comp_apply, toAdd_ofAdd, Nat.coe_castAddMonoidHom]
+  simp [SkewMonoidAlgebra.mapDomain_single]
 
 @[simp]
 theorem toLaurent_C (r : R) :
@@ -255,8 +254,8 @@ theorem skewLaurentExtend_comp_toLaurent (f : SkewPolynomial R →+* B) (u : Bˣ
     (hu : f X = u) : (f.skewLaurentExtend u hu).comp (toLaurent R) = f := by
   have hm (n : ℕ) (r : R) :
       f.skewLaurentExtend u hu (toLaurent R (monomial n r)) = f (monomial n r) := by
-    rw [toLaurent_monomial, skewLaurentExtend_single, toAdd_ofAdd, ← C_mul_X_pow_eq_monomial,
-      map_mul, map_pow, hu, zpow_natCast, Units.val_pow_eq_pow_val]
+    rw [toLaurent_monomial]
+    simp [← C_mul_X_pow_eq_monomial, hu]
   apply RingHom.toAddMonoidHom_injective
   apply SkewMonoidAlgebra.addHom_ext
   intro n r
