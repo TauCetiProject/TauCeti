@@ -56,24 +56,15 @@ theorem omegaUnit_coe_inv (b : R) : (↑((omegaUnit b)⁻¹) : QuadraticAlgebra 
 /-- The Eisenstein coordinate generator as a unit cubes to `-1`. -/
 @[simp] theorem omegaUnit_one_pow_three : omegaUnit (1 : R) ^ 3 = -1 := by
   apply Units.ext
-  have hsub : (ω : QuadraticAlgebra R (-1) 1) ^ 2 - ω = -1 :=
-    eq_neg_iff_add_eq_zero.mpr omega_sq_sub_omega_add_one
-  have hsq : (ω : QuadraticAlgebra R (-1) 1) ^ 2 = ω - 1 := by
-    calc
-      _ = ((ω : QuadraticAlgebra R (-1) 1) ^ 2 - ω) + ω :=
-        (sub_add_cancel _ _).symm
-      _ = _ := by rw [hsub, neg_add_eq_sub]
-  simp only [Units.val_pow_eq_pow_val, omegaUnit_coe, Units.val_neg, Units.val_one]
-  rw [pow_succ, hsq, sub_mul, one_mul, ← pow_two]
-  exact hsub
+  simpa only [Units.val_pow_eq_pow_val, omegaUnit_coe, Units.val_neg, Units.val_one] using
+    (omega_one_pow_three (R := R))
 
 /-- If `2 ≠ 0` in the base ring, the unit `ω` with `ω² = -1` has order four. -/
 theorem isPrimitiveRoot_omegaUnit_zero [NeZero (2 : R)] :
     IsPrimitiveRoot (omegaUnit (0 : R)) 4 := by
   rw [← IsPrimitiveRoot.coe_units_iff, omegaUnit_coe, IsPrimitiveRoot.iff_orderOf]
   let w : QuadraticAlgebra R (-1) 0 := ω
-  have hsq : w ^ 2 = -1 := by
-    simpa [-omegaUnit_zero_sq] using congrArg Units.val (omegaUnit_zero_sq (R := R))
+  have hsq : w ^ 2 = -1 := by simp [w, omega_pow_two_eq_add]
   have hfour : w ^ 4 = 1 := by
     calc
       w ^ 4 = (w ^ 2) ^ 2 := pow_mul w 2 2
@@ -88,9 +79,7 @@ theorem isPrimitiveRoot_omegaUnit_zero [NeZero (2 : R)] :
 theorem isPrimitiveRoot_omegaUnit_one [NeZero (2 : R)] : IsPrimitiveRoot (omegaUnit (1 : R)) 6 := by
   rw [← IsPrimitiveRoot.coe_units_iff, omegaUnit_coe]
   let w : QuadraticAlgebra R (-1) 1 := ω
-  have hcube : w ^ 3 = -1 := by
-    simpa [-omegaUnit_one_pow_three] using
-      congrArg Units.val (omegaUnit_one_pow_three (R := R))
+  have hcube : w ^ 3 = -1 := omega_one_pow_three
   have hodd : Odd (3 : ℕ) := by decide
   have hnegcube : (-w) ^ 3 = 1 := by rw [hodd.neg_pow, hcube, neg_neg]
   have hne : -w ≠ 1 := by
