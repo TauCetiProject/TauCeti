@@ -20,7 +20,8 @@ a saturated finite set, one in which two elements with nothing of the set strict
 related by `⋖`, the grade takes every intermediate value between the grades of two comparable
 elements of the set.
 
-A finite product of naturally graded orders has the coordinate-sum grading `Pi.gradeOrder`.
+A finite product of naturally graded orders has the coordinate-sum grading `Pi.gradeOrder`, and
+a product of two of them has the grading `Prod.gradeOrder` by the sum of the two grades.
 In particular, for a product of finite chains this is the rank used to specify symmetric
 chain decompositions. The bound `TauCeti.grade_piFin_le` gives the sum of the coordinate
 maxima as an upper bound for this rank.
@@ -30,6 +31,7 @@ maxima as an upper bound for this rank.
 * `Finset.exists_mem_grade_eq_of_covBy`: along a saturated finite set in an `ℕ`-graded order, the
   grade takes every value between the grades of two comparable elements.
 * `Pi.gradeOrder`, `Pi.gradeMinOrder`: the coordinate-sum grading of a finite product.
+* `Prod.gradeOrder`: the grading of a product of two graded orders by the sum of the grades.
 * `TauCeti.grade_piFin_le`: the grade of a product of finite chains is at most the sum of the
   coordinate maxima.
 -/
@@ -118,6 +120,30 @@ instance gradeMinOrder [∀ i, GradeMinOrder ℕ (α i)] : GradeMinOrder ℕ (�
     exact isMin_iff_eq_bot.mpr hgrade
 
 end Pi
+
+namespace Prod
+
+variable {α β : Type*} [PartialOrder α] [PartialOrder β] [GradeOrder ℕ α] [GradeOrder ℕ β]
+
+/-- Grade a product of two naturally graded orders by the sum of the coordinate grades. -/
+instance gradeOrder : GradeOrder ℕ (α × β) where
+  grade x := grade ℕ x.1 + grade ℕ x.2
+  grade_strictMono x y h := by
+    rcases Prod.lt_iff.1 h with ⟨h₁, h₂⟩ | ⟨h₁, h₂⟩
+    · exact Nat.add_lt_add_of_lt_of_le (grade_strictMono h₁) (grade_mono h₂)
+    · exact Nat.add_lt_add_of_le_of_lt (grade_mono h₁) (grade_strictMono h₂)
+  covBy_grade x y h := by
+    rw [Nat.covBy_iff_add_one_eq]
+    rcases Prod.covBy_iff.1 h with ⟨h₁, h₂⟩ | ⟨h₁, h₂⟩
+    · rw [h₂, ← Nat.covBy_iff_add_one_eq.1 (h₁.grade ℕ)]
+      omega
+    · rw [h₂, ← Nat.covBy_iff_add_one_eq.1 (h₁.grade ℕ)]
+      omega
+
+/-- The natural grade of a pair is the sum of the grades of its coordinates. -/
+@[simp] theorem grade_eq_add (x : α × β) : grade ℕ x = grade ℕ x.1 + grade ℕ x.2 := rfl
+
+end Prod
 
 namespace TauCeti
 
