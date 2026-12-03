@@ -14,10 +14,10 @@ import TauCeti.Algebra.MvPolynomial.PDeriv
 # Polynomial vector fields
 
 `TauCeti.polyFieldsTotalDegreeLE` uses `MvPolynomial.restrictTotalDegree` to bound the degree of
-each component. The divergence `TauCeti.polyDiv` sums the diagonal partial derivatives, and
+each component. The divergence `TauCeti.polyDivergence` sums the diagonal partial derivatives, and
 `TauCeti.xMul q` has components `X i * q` for any polynomial `q`. These are building blocks for
 the Raviart–Thomas space `P_k^d + x·H_k`, where `H_k` consists of homogeneous polynomials of
-degree `k`. For such a polynomial `q`, `MvPolynomial.IsHomogeneous.polyDiv_xMul` gives
+degree `k`. For such a polynomial `q`, `MvPolynomial.IsHomogeneous.polyDivergence_xMul` gives
 `(k + Fintype.card σ) • q` by `MvPolynomial.IsHomogeneous.sum_X_mul_pderiv` and the product rule.
 This identity is used in the dimension and divergence arguments for Raviart–Thomas spaces.
 -/
@@ -42,7 +42,7 @@ variable {σ R : Type*} [CommSemiring R]
   simp only [Set.mem_univ, mem_restrictTotalDegree, true_implies]
 
 /-- The divergence of a polynomial vector field, the sum of its diagonal partial derivatives. -/
-noncomputable def polyDiv [Fintype σ] : (σ → MvPolynomial σ R) →ₗ[R] MvPolynomial σ R :=
+noncomputable def polyDivergence [Fintype σ] : (σ → MvPolynomial σ R) →ₗ[R] MvPolynomial σ R :=
   ∑ i : σ, (pderiv i).toLinearMap ∘ₗ LinearMap.proj i
 
 /-- Send a polynomial `q` to the vector field whose `i`-th component is `X i * q`. -/
@@ -50,22 +50,23 @@ noncomputable def xMul : MvPolynomial σ R →ₗ[R] (σ → MvPolynomial σ R) 
   LinearMap.pi fun i ↦ LinearMap.mulLeft R (X i)
 
 /-- The divergence of `v` is the sum of the derivatives of `v i` with respect to `i`. -/
-@[simp] theorem polyDiv_apply [Fintype σ] (v : σ → MvPolynomial σ R) :
-    polyDiv v = ∑ i : σ, pderiv i (v i) := by
-  rw [polyDiv, LinearMap.sum_apply]
+@[simp] theorem polyDivergence_apply [Fintype σ] (v : σ → MvPolynomial σ R) :
+    polyDivergence v = ∑ i : σ, pderiv i (v i) := by
+  rw [polyDivergence, LinearMap.sum_apply]
   simp only [LinearMap.comp_apply, LinearMap.proj_apply, Derivation.coeFn_coe]
 
 /-- The `i`-th component of `xMul q` is `X i * q`. -/
-@[simp] theorem xMul_apply (q : MvPolynomial σ R) (i : σ) : xMul q i = X i * q := by
+@[simp] theorem _root_.MvPolynomial.xMul_apply (q : MvPolynomial σ R) (i : σ) :
+    xMul q i = X i * q := by
   rw [xMul, LinearMap.pi_apply, LinearMap.mulLeft_apply]
 
 /-- Divergence takes fields of total degree at most `k + 1` to polynomials of total degree at
 most `k`. -/
-theorem map_polyDiv_polyFieldsTotalDegreeLE [Fintype σ] (k : ℕ) :
-    (polyFieldsTotalDegreeLE σ R (k + 1)).map polyDiv ≤ restrictTotalDegree σ R k := by
+theorem map_polyDivergence_polyFieldsTotalDegreeLE [Fintype σ] (k : ℕ) :
+    (polyFieldsTotalDegreeLE σ R (k + 1)).map polyDivergence ≤ restrictTotalDegree σ R k := by
   rw [Submodule.map_le_iff_le_comap]
   intro v hv
-  rw [Submodule.mem_comap, polyDiv_apply]
+  rw [Submodule.mem_comap, polyDivergence_apply]
   refine Submodule.sum_mem _ fun i _ ↦ (mem_restrictTotalDegree σ k _).mpr ?_
   exact (totalDegree_pderiv_le i (v i)).trans
     (Nat.sub_le_iff_le_add.mpr (mem_polyFieldsTotalDegreeLE.mp hv i))
@@ -91,10 +92,11 @@ theorem _root_.MvPolynomial.IsHomogeneous.xMul {q : MvPolynomial σ R} {k : ℕ}
 
 /-- For a homogeneous polynomial `q` of degree `k`, the divergence of `xMul q` is
 `(k + Fintype.card σ) • q` (Ern–Guermond, *Finite Elements I*, Lemma 14.3). -/
-theorem _root_.MvPolynomial.IsHomogeneous.polyDiv_xMul [Fintype σ] {q : MvPolynomial σ R} {k : ℕ}
-    (hq : q.IsHomogeneous k) : polyDiv (xMul q) = (k + Fintype.card σ) • q := by
-  have hdiv : polyDiv (xMul q) = (∑ _ : σ, q) + ∑ i : σ, X i * pderiv i q := by
-    simp only [polyDiv_apply, xMul_apply, pderiv_mul, pderiv_X_self, one_mul,
+theorem _root_.MvPolynomial.IsHomogeneous.polyDivergence_xMul [Fintype σ]
+    {q : MvPolynomial σ R} {k : ℕ}
+    (hq : q.IsHomogeneous k) : polyDivergence (xMul q) = (k + Fintype.card σ) • q := by
+  have hdiv : polyDivergence (xMul q) = (∑ _ : σ, q) + ∑ i : σ, X i * pderiv i q := by
+    simp only [polyDivergence_apply, xMul_apply, pderiv_mul, pderiv_X_self, one_mul,
       Finset.sum_add_distrib]
   have hconst : (∑ _ : σ, q) = Fintype.card σ • q := by
     rw [Finset.sum_const, Finset.card_univ]
