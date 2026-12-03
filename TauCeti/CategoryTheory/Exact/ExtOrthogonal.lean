@@ -70,7 +70,6 @@ def extLeftOrthogonal (n : ℕ) : ObjectProperty C :=
 
 /-- The `Ext`-right-orthogonal of `P` in degree `n` consists of the objects `Y` with
 `Extⁿ(X, Y) = 0` for every `X` satisfying `P`. -/
-@[expose]
 def extRightOrthogonal (n : ℕ) : ObjectProperty C :=
   fun Y ↦ ∀ ⦃X : C⦄, P X → ∀ x : Ext.{w} X Y n, x = 0
 
@@ -79,6 +78,13 @@ variable {P} in
 extensions by objects satisfying `P`. -/
 theorem extLeftOrthogonal_iff {n : ℕ} {X : C} :
     P.extLeftOrthogonal n X ↔ ∀ ⦃Y : C⦄, P Y → ∀ x : Ext.{w} X Y n, x = 0 :=
+  Iff.rfl
+
+variable {P} in
+/-- An object `Y` lies in the `Ext`-right-orthogonal of `P` in degree `n` exactly when every
+`n`-th extension of an object satisfying `P` by `Y` vanishes. -/
+theorem extRightOrthogonal_iff {n : ℕ} {Y : C} :
+    P.extRightOrthogonal n Y ↔ ∀ ⦃X : C⦄, P X → ∀ x : Ext.{w} X Y n, x = 0 :=
   Iff.rfl
 
 /-- A projective object has no extensions of positive degree, so it lies in every positive
@@ -137,26 +143,36 @@ instance (n : ℕ) : (P.extLeftOrthogonal n).IsClosedUnderBinaryProducts :=
 /-! ### Positive Ext orthogonals -/
 
 /-- The left orthogonal of `P` in all positive `Ext` degrees. -/
-@[expose]
 def positiveExtLeftOrthogonal : ObjectProperty C :=
   ⨅ n : ℕ, P.extLeftOrthogonal (n + 1)
 
 /-- The right orthogonal of `P` in all positive `Ext` degrees. -/
-@[expose]
 def positiveExtRightOrthogonal : ObjectProperty C :=
   ⨅ n : ℕ, P.extRightOrthogonal (n + 1)
 
+variable {P} in
+/-- An object is in the positive `Ext`-left-orthogonal of `P` exactly when it is in the
+degreewise left orthogonal in every positive degree. -/
+theorem positiveExtLeftOrthogonal_iff {X : C} :
+    P.positiveExtLeftOrthogonal X ↔ ∀ n : ℕ, P.extLeftOrthogonal (n + 1) X := by
+  simp only [positiveExtLeftOrthogonal, iInf_apply, iInf_Prop_eq]
+
+variable {P} in
+/-- An object is in the positive `Ext`-right-orthogonal of `P` exactly when it is in the
+degreewise right orthogonal in every positive degree. -/
+theorem positiveExtRightOrthogonal_iff {Y : C} :
+    P.positiveExtRightOrthogonal Y ↔ ∀ n : ℕ, P.extRightOrthogonal (n + 1) Y := by
+  simp only [positiveExtRightOrthogonal, iInf_apply, iInf_Prop_eq]
+
 /-- Every projective object lies in the positive `Ext`-left-orthogonal of `P`. -/
 theorem positiveExtLeftOrthogonal_of_projective (X : C) [Projective X] :
-    P.positiveExtLeftOrthogonal X := by
-  simpa only [positiveExtLeftOrthogonal, iInf_apply, iInf_Prop_eq] using
-    fun n ↦ P.extLeftOrthogonal_of_projective X n
+    P.positiveExtLeftOrthogonal X :=
+  positiveExtLeftOrthogonal_iff.2 fun n ↦ P.extLeftOrthogonal_of_projective X n
 
 /-- Every injective object lies in the positive `Ext`-right-orthogonal of `P`. -/
 theorem positiveExtRightOrthogonal_of_injective (Y : C) [Injective Y] :
-    P.positiveExtRightOrthogonal Y := by
-  simpa only [positiveExtRightOrthogonal, iInf_apply, iInf_Prop_eq] using
-    fun n ↦ P.extRightOrthogonal_of_injective Y n
+    P.positiveExtRightOrthogonal Y :=
+  positiveExtRightOrthogonal_iff.2 fun n ↦ P.extRightOrthogonal_of_injective Y n
 
 instance : P.positiveExtLeftOrthogonal.IsStableUnderRetracts := by
   unfold positiveExtLeftOrthogonal
@@ -167,23 +183,21 @@ instance : P.positiveExtRightOrthogonal.IsStableUnderRetracts := by
   infer_instance
 
 instance : P.positiveExtLeftOrthogonal.ContainsZero where
-  exists_zero := ⟨0, isZero_zero C, by
-    simpa only [positiveExtLeftOrthogonal, iInf_apply, iInf_Prop_eq] using
-      fun n : ℕ ↦ (P.extLeftOrthogonal (n + 1)).prop_zero⟩
+  exists_zero := ⟨0, isZero_zero C,
+    positiveExtLeftOrthogonal_iff.2 fun n ↦ (P.extLeftOrthogonal (n + 1)).prop_zero⟩
 
 instance : P.positiveExtRightOrthogonal.ContainsZero where
-  exists_zero := ⟨0, isZero_zero C, by
-    simpa only [positiveExtRightOrthogonal, iInf_apply, iInf_Prop_eq] using
-      fun n : ℕ ↦ (P.extRightOrthogonal (n + 1)).prop_zero⟩
+  exists_zero := ⟨0, isZero_zero C,
+    positiveExtRightOrthogonal_iff.2 fun n ↦ (P.extRightOrthogonal (n + 1)).prop_zero⟩
 
 instance : P.positiveExtLeftOrthogonal.IsClosedUnderExtensions where
   prop_X₂_of_shortExact hS h₁ h₃ := by
-    simp only [positiveExtLeftOrthogonal, iInf_apply, iInf_Prop_eq] at h₁ h₃ ⊢
+    simp only [positiveExtLeftOrthogonal_iff] at h₁ h₃ ⊢
     exact fun n ↦ (P.extLeftOrthogonal (n + 1)).prop_X₂_of_shortExact hS (h₁ n) (h₃ n)
 
 instance : P.positiveExtRightOrthogonal.IsClosedUnderExtensions where
   prop_X₂_of_shortExact hS h₁ h₃ := by
-    simp only [positiveExtRightOrthogonal, iInf_apply, iInf_Prop_eq] at h₁ h₃ ⊢
+    simp only [positiveExtRightOrthogonal_iff] at h₁ h₃ ⊢
     exact fun n ↦ (P.extRightOrthogonal (n + 1)).prop_X₂_of_shortExact hS (h₁ n) (h₃ n)
 
 variable {P} in
@@ -212,7 +226,7 @@ variable {P} in
 theorem positiveExtLeftOrthogonal_prop_X₁_of_shortExact {S : ShortComplex C} (hS : S.ShortExact)
     (h₂ : P.positiveExtLeftOrthogonal S.X₂) (h₃ : P.positiveExtLeftOrthogonal S.X₃) :
     P.positiveExtLeftOrthogonal S.X₁ := by
-  simp only [positiveExtLeftOrthogonal, iInf_apply, iInf_Prop_eq] at h₂ h₃ ⊢
+  simp only [positiveExtLeftOrthogonal_iff] at h₂ h₃ ⊢
   exact fun n ↦ extLeftOrthogonal_prop_X₁_of_shortExact hS (h₂ n) (h₃ (n + 1))
 
 variable {P} in
@@ -221,7 +235,7 @@ variable {P} in
 theorem positiveExtRightOrthogonal_prop_X₃_of_shortExact {S : ShortComplex C} (hS : S.ShortExact)
     (h₁ : P.positiveExtRightOrthogonal S.X₁) (h₂ : P.positiveExtRightOrthogonal S.X₂) :
     P.positiveExtRightOrthogonal S.X₃ := by
-  simp only [positiveExtRightOrthogonal, iInf_apply, iInf_Prop_eq] at h₁ h₂ ⊢
+  simp only [positiveExtRightOrthogonal_iff] at h₁ h₂ ⊢
   exact fun n ↦ extRightOrthogonal_prop_X₃_of_shortExact hS (h₁ (n + 1)) (h₂ n)
 
 variable {P} in
