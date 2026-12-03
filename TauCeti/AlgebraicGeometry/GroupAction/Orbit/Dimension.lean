@@ -100,29 +100,28 @@ attribute [local instance] Functor.modObjObj
 dimension of the stabilizer over the original field, equals the dimension of the group. -/
 theorem topologicalKrullDim_orbitClosure_baseChange_add_stabilizer
     (K : Type u) [Field K] [Algebra k K] :
-    let f := Spec.map (CommRingCat.ofHom (algebraMap k K))
-    topologicalKrullDim (orbitClosure ((Over.pullback f).obj G)
-      (Functor.LaxMonoidal.ε (Over.pullback f) ≫ (Over.pullback f).map x)) +
+    topologicalKrullDim (orbitClosure
+      ((Over.pullback (Spec.map (CommRingCat.ofHom (algebraMap k K)))).obj G)
+      (Functor.LaxMonoidal.ε (Over.pullback (Spec.map (CommRingCat.ofHom (algebraMap k K)))) ≫
+        (Over.pullback (Spec.map (CommRingCat.ofHom (algebraMap k K)))).map x)) +
       topologicalKrullDim (stabilizer G x).left = topologicalKrullDim G.left := by
-  let f := Spec.map (CommRingCat.ofHom (algebraMap k K))
-  dsimp only
   rw [topologicalKrullDim_orbitClosure, ← range_orbitι,
     TauCeti.AlgebraicGeometry.topologicalKrullDim_range_of_isPreimmersion,
     TauCeti.AlgebraicGeometry.topologicalKrullDim_eq_of_isPullback_Spec_map_of_field
-      (isPullback_orbitToBase_baseChange f G x).flip,
+      (isPullback_orbitToBase_baseChange (Spec.map (CommRingCat.ofHom (algebraMap k K))) G x).flip,
     topologicalKrullDim_orbitScheme_add_stabilizer]
 
 /-- A geometric orbit closure after any extension of the ground field has dimension at most
 the dimension of its acting group. -/
 theorem topologicalKrullDim_orbitClosure_baseChange_le (K : Type u) [Field K] [Algebra k K] :
-    let f := Spec.map (CommRingCat.ofHom (algebraMap k K))
-    topologicalKrullDim (orbitClosure ((Over.pullback f).obj G)
-      (Functor.LaxMonoidal.ε (Over.pullback f) ≫ (Over.pullback f).map x)) ≤
+    topologicalKrullDim (orbitClosure
+      ((Over.pullback (Spec.map (CommRingCat.ofHom (algebraMap k K)))).obj G)
+      (Functor.LaxMonoidal.ε (Over.pullback (Spec.map (CommRingCat.ofHom (algebraMap k K)))) ≫
+        (Over.pullback (Spec.map (CommRingCat.ofHom (algebraMap k K)))).map x)) ≤
       topologicalKrullDim G.left := by
   let z := η[stabilizer G x].left (IsLocalRing.closedPoint k)
   have h : 0 ≤ topologicalKrullDim (stabilizer G x).left :=
     (TauCeti.topologicalKrullDimAt_nonneg z).trans (TauCeti.topologicalKrullDimAt_le z)
-  dsimp only
   rw [← topologicalKrullDim_orbitClosure_baseChange_add_stabilizer G x K]
   exact le_add_of_nonneg_right h
 
