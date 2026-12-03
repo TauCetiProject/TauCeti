@@ -129,6 +129,7 @@ theorem Set.Nonempty.subset_of_forall_starConvex {𝕜 E : Type*} [Semiring 𝕜
 theorem Set.convex_setOf_starConvex {𝕜 E : Type*} [Semifield 𝕜] [LinearOrder 𝕜]
     [IsOrderedRing 𝕜] [AddCommMonoid E] [Module 𝕜 E] (t : Set E) :
     Convex 𝕜 {y | StarConvex 𝕜 y t} := by
+  -- `div_nonneg` needs `PosMulReflectLT 𝕜`, which follows from the linear order.
   have := PosMulMono.toPosMulReflectLT (α := 𝕜)
   intro y₁ h₁ y₂ h₂ a b ha hb hab z hz c d hc hd hcd
   -- Write `c • (a • y₁ + b • y₂) + d • z` as `(c * a) • y₁ + β • w` with `β = c * b + d` and
@@ -143,5 +144,5 @@ theorem Set.convex_setOf_starConvex {𝕜 E : Type*} [Semifield 𝕜] [LinearOrd
     h₂ hz (div_nonneg (mul_nonneg hc hb) hβ.le) (div_nonneg hd hβ.le) (by
       rw [← add_div, div_self hβ.ne'])
   have h := h₁ hw (mul_nonneg hc ha) hβ.le (by rw [← add_assoc, ← mul_add, hab, mul_one, hcd])
-  rwa [smul_add, smul_smul, smul_smul, mul_div_cancel₀ _ hβ.ne', mul_div_cancel₀ _ hβ.ne',
-    ← add_assoc, ← smul_smul, ← smul_smul, ← smul_add] at h
+  convert h using 1
+  match_scalars <;> field_simp
