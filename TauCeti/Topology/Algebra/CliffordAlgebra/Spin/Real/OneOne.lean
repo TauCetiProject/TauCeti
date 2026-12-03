@@ -120,7 +120,7 @@ private theorem spinInv_realCliffordSpinOneOneEquiv (p : rootsOfUnity 2 ℝ × M
 
 private theorem continuous_spinSign : Continuous spinSign := by
   have hneg : (negOneRootsOfUnity : rootsOfUnity 2 ℝ) ≠ 1 :=
-    negOneRootsOfUnity_ne_one (by norm_num)
+    negOneRootsOfUnity_eq_one_iff.not.2 two_ne_zero
   -- `ζ cosh t` never vanishes, so both signs cut out open sets.
   have hne (x : realCliffordSpinGroup 1 1) : coeffOne x ≠ 0 := by
     obtain ⟨⟨ζ, t⟩, rfl⟩ := realCliffordSpinOneOneEquiv.surjective x
