@@ -54,6 +54,9 @@ Hilbert's Theorem 90, and then `x / bⁿ` is fixed by complex conjugation.
   along field extensions.
 * `NumberField.IsCMField.ringOfIntegersComplexConj_apply_apply`: complex conjugation of the ring of
   integers is an involution.
+* `NumberField.IsCMField.unitsComplexConj_apply_apply`: so is its action on units, and
+  `NumberField.IsCMField.units_map_mapRingEquiv_complexConj` identifies that action with the unit
+  map of complex conjugation.
 * `NumberField.IsCMField.complexConj_smul_algebraMap_ringOfIntegers`: complex conjugations of CM
   fields are compatible along the map of rings of integers.
 * `NumberField.IsCMField.complexConj_algebraMap_mem_one`: complex conjugation maps `𝓞 K` into
@@ -173,6 +176,30 @@ theorem ringOfIntegersComplexConj_apply_apply (x : 𝓞 K) :
     ringOfIntegersComplexConj K (ringOfIntegersComplexConj K x) = x := by
   refine RingOfIntegers.ext ?_
   rw [coe_ringOfIntegersComplexConj, coe_ringOfIntegersComplexConj, complexConj_apply_apply]
+
+variable {K} in
+/-- The unit map induced by complex conjugation is `unitsComplexConj K`. -/
+theorem units_map_mapRingEquiv_complexConj :
+    Units.map (RingOfIntegers.mapRingEquiv (complexConj K).toRingEquiv).toMonoidHom =
+      (unitsComplexConj K).toMonoidHom :=
+  -- Mathlib defines `unitsComplexConj K` as `Units.mapEquiv` of this ring isomorphism.
+  rfl
+
+variable {K} in
+/-- The unit map induced by complex conjugation sends `u` to `unitsComplexConj K u`. -/
+@[simp]
+theorem units_map_mapRingEquiv_complexConj_apply (u : (𝓞 K)ˣ) :
+    Units.map ((RingOfIntegers.mapRingEquiv (complexConj K).toRingEquiv : 𝓞 K →+* 𝓞 K) :
+      𝓞 K →* 𝓞 K) u = unitsComplexConj K u :=
+  -- Mathlib defines `unitsComplexConj K` as `Units.mapEquiv` of this ring isomorphism.
+  rfl
+
+variable {K} in
+/-- Complex conjugation on the units of `𝓞 K` is an involution. -/
+@[simp]
+theorem unitsComplexConj_apply_apply (u : (𝓞 K)ˣ) :
+    unitsComplexConj K (unitsComplexConj K u) = u :=
+  Units.ext <| RingOfIntegers.ext <| by simp
 
 section Pow
 

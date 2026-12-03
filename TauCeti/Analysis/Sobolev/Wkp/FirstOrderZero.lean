@@ -122,27 +122,16 @@ theorem existsUnique_firstOrder_mem_w1p0Submodule_and_eq_of_forall_norm_le_lineM
       ‖u‖ ≤ C * ‖AffineMap.lineMap T₀ T₁ t u‖)
     (hT₀ : ∀ g, ∃ u, firstOrder k u ∈ w1p0Submodule mu U p ∧ T₀ u = g) (f : Y) :
     ∃! u, firstOrder k u ∈ w1p0Submodule mu U p ∧ T₁ u = f := by
-  -- The segment `t ↦ (1 - t) T₀ + t T₁` on the Banach space `M`, with a uniform bound below.
-  set M := firstOrderW1p0Submodule mu U p k
-  set T : ℝ → M →L[ℝ] Y := fun t => (AffineMap.lineMap T₀ T₁ t).comp M.subtypeL
-  have hTc : Continuous T := AffineMap.lineMap_continuous.clm_comp continuous_const
-  obtain ⟨C, hC⟩ := isCompact_Icc.exists_forall_norm_le_mul_norm_apply hTc.continuousOn
-    fun t ht => by
-      obtain ⟨C, hC⟩ := hT t ht
-      exact ⟨C, fun u => hC u (mem_firstOrderW1p0Submodule.1 u.property)⟩
-  -- `T 0 = T₀` is onto, and by the method of continuity so is `T 1 = T₁`.
-  have hsurj₀ : Function.Surjective (T 0) := fun g => by
-    obtain ⟨u, hu0, hu⟩ := hT₀ g
-    exact ⟨⟨u, mem_firstOrderW1p0Submodule.2 hu0⟩, by simpa [T] using hu⟩
-  obtain ⟨u, hu⟩ := (isPreconnected_Icc.surjective_iff_of_forall_norm_le hTc.continuousOn hC
-    (left_mem_Icc.2 zero_le_one) (right_mem_Icc.2 zero_le_one)).1 hsurj₀ f
-  have hTu : T₁ u = f := by simpa [T] using hu
-  refine ⟨u, ⟨mem_firstOrderW1p0Submodule.1 u.property, hTu⟩, fun v ⟨hv0, hTv⟩ => ?_⟩
-  -- Uniqueness: `v - u ∈ M` and `T₁ (v - u) = 0`.
-  have h := hC 1 (right_mem_Icc.2 zero_le_one)
-    ⟨v - u, M.sub_mem (mem_firstOrderW1p0Submodule.2 hv0) u.property⟩
-  simp only [T, AffineMap.lineMap_apply_one, ContinuousLinearMap.comp_apply,
-    Submodule.subtypeL_apply, map_sub, hTv, hTu, sub_self, norm_zero, mul_zero] at h
-  exact sub_eq_zero.1 (Subtype.ext_iff.1 (norm_le_zero_iff.1 h))
+  obtain ⟨u, ⟨hu0, hu⟩, huniq⟩ :=
+    ContinuousLinearMap.existsUnique_mem_apply_eq_of_forall_norm_le_lineMap
+      (firstOrderW1p0Submodule mu U p k)
+      (fun t ht => by
+        obtain ⟨C, hC⟩ := hT t ht
+        exact ⟨C, fun u hu => hC u (mem_firstOrderW1p0Submodule.1 hu)⟩)
+      (fun g => by
+        obtain ⟨u, hu0, hu⟩ := hT₀ g
+        exact ⟨u, mem_firstOrderW1p0Submodule.2 hu0, hu⟩) f
+  exact ⟨u, ⟨mem_firstOrderW1p0Submodule.1 hu0, hu⟩, fun v ⟨hv0, hv⟩ =>
+    huniq v ⟨mem_firstOrderW1p0Submodule.2 hv0, hv⟩⟩
 
 end TauCeti.Wkp
