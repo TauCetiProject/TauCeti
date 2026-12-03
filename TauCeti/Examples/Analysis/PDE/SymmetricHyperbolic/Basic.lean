@@ -204,9 +204,11 @@ example (t : ℝ) (x : EuclideanSpace ℝ (Fin 2)) :
   have hx (c : ℝ) : HasFDerivAt (fun y : EuclideanSpace ℝ (Fin 2) ↦ t * y 0 * c)
       (c • t • EuclideanSpace.proj (𝕜 := ℝ) (0 : Fin 2)) x :=
     ((EuclideanSpace.proj (𝕜 := ℝ) (0 : Fin 2)).hasFDerivAt.const_mul t).mul_const c
+  have ht (c : ℝ) : HasDerivAt (fun s ↦ s * x 0 * c) (x 0 * c) t := by
+    simpa using ((hasDerivAt_id t).mul_const (x 0)).mul_const c
   refine ⟨?_, ?_, ?_⟩ <;> ext a b
   · simp only [matDt_apply, Matrix.smul_apply, smul_eq_mul]
-    rw [deriv_mul_const_field, deriv_mul_const_field, deriv_id'', one_mul]
+    rw [(ht _).deriv]
   · simp only [matDx_apply, Matrix.smul_apply, smul_eq_mul]
     rw [(hx _).fderiv]
     simp [mul_comm]
@@ -230,8 +232,7 @@ example (x : EuclideanSpace ℝ (Fin 1)) :
     fin_cases a <;> fin_cases b <;> simp [matDt_apply]
   refine ⟨?_, ?_, ?_⟩
   · ext a b
-    fin_cases a <;> fin_cases b <;> simp [matDt_apply, diagonal_mul_diagonal]
-    norm_num
+    fin_cases a <;> fin_cases b <;> norm_num [matDt_apply, diagonal_mul_diagonal]
   · rw [hP, diagonal_mul_diagonal, diagonal_mul_diagonal, diagonal_add]
     congr 1
     ext i
@@ -255,9 +256,9 @@ example (S : LinearSystem 1 1) (F : ℝ → EuclideanSpace ℝ (Fin 1) → (Fin 
   have hs := (TauCeti.hasDerivAt_slice_left hd).differentiableAt
   have h0 : DifferentiableAt ℝ (fun s ↦ |x₀ 0 - s|) (T / 2) := by
     simpa using differentiableAt_pi.1 hs 0
-  have habs : DifferentiableAt ℝ (fun r : ℝ ↦ |x₀ 0 - (T / 2 - r)|) 0 :=
-    (by simpa using h0 : DifferentiableAt ℝ (fun s ↦ |x₀ 0 - s|) (T / 2 - 0)).comp 0
-      ((differentiableAt_const _).sub differentiableAt_id)
+  -- Change of variable `s = T / 2 - r`, moving the kink at `s = T / 2` to `r = 0`.
+  have habs : DifferentiableAt ℝ (fun r : ℝ ↦ |x₀ 0 - (T / 2 - r)|) 0 := by
+    rwa [differentiableAt_comp_const_sub (f := fun s ↦ |x₀ 0 - s|), sub_zero]
   refine not_differentiableAt_abs_zero ?_
   simpa [x₀] using habs
 
