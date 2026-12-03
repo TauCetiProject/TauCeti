@@ -26,6 +26,9 @@ functions.
 ## Main declarations
 
 * `TauCeti.IsKernelOperator T k`: `T` is the integral operator of `k`.
+* `TauCeti.isKernelOperator_zero`, `TauCeti.IsKernelOperator.smul`, `TauCeti.IsKernelOperator.neg`,
+  `TauCeti.IsKernelOperator.add`: the predicate is compatible with the linear operations, the
+  last for square-integrable functions.
 * `TauCeti.IsKernelOperator.congr_kernel`: the predicate depends on `k` only up to
   `μ ⊗ ν`-null sets.
 * `TauCeti.IsKernelOperator.unique`: an operator is determined by a function of which it is the
@@ -76,6 +79,29 @@ theorem IsKernelOperator.unique {T S : Lp 𝕜 2 ν →L[𝕜] Lp 𝕜 2 μ} {k 
     (hT : IsKernelOperator T k) (hS : IsKernelOperator S k) : T = S :=
   ContinuousLinearMap.ext fun g ↦ Lp.ext ((hT g).trans (hS g).symm)
 
+/-- The zero operator is the integral operator of the zero function. -/
+@[simp]
+theorem isKernelOperator_zero : IsKernelOperator (0 : Lp 𝕜 2 ν →L[𝕜] Lp 𝕜 2 μ) 0 := by
+  intro g
+  filter_upwards [Lp.coeFn_zero 𝕜 2 μ] with x hx
+  rw [zero_apply, hx]
+  simp
+
+/-- `c • T` is the integral operator of `c • k` when `T` is the integral operator of `k`. -/
+theorem IsKernelOperator.smul {T : Lp 𝕜 2 ν →L[𝕜] Lp 𝕜 2 μ} {k : α × β → 𝕜} (c : 𝕜)
+    (h : IsKernelOperator T k) : IsKernelOperator (c • T) (c • k) := by
+  intro g
+  rw [smul_apply]
+  filter_upwards [Lp.coeFn_smul c (T g), h g] with x hx hx'
+  rw [hx, Pi.smul_apply, hx', smul_eq_mul, ← integral_const_mul]
+  simp [mul_assoc]
+
+/-- `-T` is the integral operator of `-k` when `T` is the integral operator of `k`. -/
+theorem IsKernelOperator.neg {T : Lp 𝕜 2 ν →L[𝕜] Lp 𝕜 2 μ} {k : α × β → 𝕜}
+    (h : IsKernelOperator T k) : IsKernelOperator (-T) (-k) := by
+  rw [← neg_one_smul 𝕜 T, ← neg_one_smul 𝕜 k]
+  exact h.smul (-1)
+
 section SFinite
 
 variable [SFinite ν]
@@ -116,6 +142,15 @@ theorem isKernelOperator_iff_of_memLp {T : Lp 𝕜 2 ν →L[𝕜] Lp 𝕜 2 μ}
 theorem isKernelOperator_integralOperatorL2_toLp {k : α × β → 𝕜} (hk : MemLp k 2 (μ.prod ν)) :
     IsKernelOperator (integralOperatorL2 μ ν (hk.toLp k)) k :=
   (isKernelOperator_iff_of_memLp hk).2 rfl
+
+/-- `T + S` is the integral operator of `k + k'` when `T` and `S` are the integral operators of
+the square-integrable functions `k` and `k'`. -/
+theorem IsKernelOperator.add {T S : Lp 𝕜 2 ν →L[𝕜] Lp 𝕜 2 μ} {k k' : α × β → 𝕜}
+    (hT : IsKernelOperator T k) (hS : IsKernelOperator S k') (hk : MemLp k 2 (μ.prod ν))
+    (hk' : MemLp k' 2 (μ.prod ν)) : IsKernelOperator (T + S) (k + k') := by
+  rw [isKernelOperator_iff_of_memLp hk] at hT
+  rw [isKernelOperator_iff_of_memLp hk'] at hS
+  rw [isKernelOperator_iff_of_memLp (hk.add hk'), MemLp.toLp_add, map_add, hT, hS]
 
 end SFinite
 
@@ -169,12 +204,9 @@ kernel of the identity of `L²(ν)` unless `L²(ν) = 0`. -/
 theorem isKernelOperator_zero_indicator_diagonal [MeasurableEq α] {ν : Measure α} [SFinite ν]
     [NullSingletonClass ν] :
     IsKernelOperator (0 : Lp 𝕜 2 ν →L[𝕜] Lp 𝕜 2 μ) ((Set.diagonal α).indicator 1) := by
-  refine IsKernelOperator.congr_kernel (k := 0) (fun g ↦ ?_) ?_
-  · filter_upwards [Lp.coeFn_zero 𝕜 2 μ] with x hx
-    rw [zero_apply, hx]
-    simp
-  · filter_upwards [measure_eq_zero_iff_ae_notMem.1 (Measure.prod_graph_eq_zero (μ := μ)
-      (ν := ν) measurable_id)] with p hp
-    simp [Set.indicator_of_notMem fun h : p ∈ Set.diagonal α ↦ hp h.symm]
+  refine isKernelOperator_zero.congr_kernel ?_
+  filter_upwards [measure_eq_zero_iff_ae_notMem.1 (Measure.prod_graph_eq_zero (μ := μ)
+    (ν := ν) measurable_id)] with p hp
+  simp [Set.indicator_of_notMem fun h : p ∈ Set.diagonal α ↦ hp h.symm]
 
 end TauCeti
