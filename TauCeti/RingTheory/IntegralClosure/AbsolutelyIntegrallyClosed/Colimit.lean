@@ -71,6 +71,7 @@ theorem iSup_val {ι : Type*} [Nonempty ι] (B : ι → absolutelyIntegrallyClos
     (hdir : Directed (· ≤ ·) B) :
     (absolutelyIntegrallyClosedSubrings.iSup B hdir).val = ⨆ i, (B i).val := (rfl)
 
+-- Not `@[simp]`: `iSup_val` simplifies the LHS, so tagging this `@[simp]` violates `simpNF`.
 /-- An element of `K` lies in the directed union `absolutelyIntegrallyClosedSubrings.iSup B hdir`
 iff it lies in some `(B i).val`. -/
 theorem mem_iSup_val {ι : Type*} [Nonempty ι] {B : ι → absolutelyIntegrallyClosedSubrings γ}
@@ -85,6 +86,7 @@ protected theorem le_iSup {ι : Type*} [Nonempty ι] (B : ι → absolutelyInteg
   _root_.le_iSup (fun j ↦ (B j).val) i
 
 /-- A directed union is bounded above by `U` iff each member is bounded above by `U`. -/
+@[simp]
 protected theorem iSup_le_iff {ι : Type*} [Nonempty ι]
     {B : ι → absolutelyIntegrallyClosedSubrings γ} {hdir : Directed (· ≤ ·) B}
     {U : absolutelyIntegrallyClosedSubrings γ} :
