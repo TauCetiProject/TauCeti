@@ -63,8 +63,7 @@ theorem ae_tendsto_frobenius_norm_sq_div_sq_ginibreComplex
   -- Divided by `N`, they have mean one and variance `N⁻¹`, which is summable.
   have hmem (n : ℕ) : MemLp (fun ω ↦ ‖X n ω‖ ^ 2 / ((n : ℝ) + 1) ^ 2) 2 P := by
     have hsq : MemLp (fun ω ↦ ‖X n ω‖ ^ 2) 2 P :=
-      (memLp_two_iff_integrable_sq (hS n).aemeasurable.aestronglyMeasurable).2
-        ((hS n).integrable_pow_gammaMeasure (hN n) one_pos 2)
+      (hS n).memLp (memLp_id_gammaMeasure (hN n) one_pos)
     simpa only [div_eq_mul_inv] using hsq.mul_const (((n : ℝ) + 1) ^ 2)⁻¹
   have hmean (n : ℕ) : ∫ ω, ‖X n ω‖ ^ 2 / ((n : ℝ) + 1) ^ 2 ∂P = 1 := by
     rw [integral_div, (hS n).integral_gammaMeasure (hN n) one_pos, div_one, div_self (hN n).ne']
