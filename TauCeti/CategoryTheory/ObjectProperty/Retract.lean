@@ -45,12 +45,24 @@ namespace CategoryTheory.ObjectProperty
 
 /-- Lift a retract of the underlying object of a full subcategory when the retract satisfies the
 defining property. -/
-@[expose, simps! i_hom r_hom]
 def liftRetract {C : Type*} [Category* C] (P : ObjectProperty C) {X : P.FullSubcategory} {Y : C}
     (r : Retract Y X.obj) (hY : P Y) : Retract (⟨Y, hY⟩ : P.FullSubcategory) X where
   i := homMk r.i
   r := homMk r.r
   retract := hom_ext _ r.retract
+
+section
+
+variable {C : Type*} [Category* C] (P : ObjectProperty C) {X : P.FullSubcategory} {Y : C}
+  (r : Retract Y X.obj) (hY : P Y)
+
+/-- The inclusion of the lifted retract has underlying morphism `r.i`. -/
+@[simp] theorem liftRetract_i_hom : (P.liftRetract r hY).i.hom = r.i := (rfl)
+
+/-- The retraction of the lifted retract has underlying morphism `r.r`. -/
+@[simp] theorem liftRetract_r_hom : (P.liftRetract r hY).r.hom = r.r := (rfl)
+
+end
 
 /-- **A full subcategory stable under retracts of an idempotent-complete category is idempotent
 complete**: an idempotent splits in the ambient category through a retract of its object, which

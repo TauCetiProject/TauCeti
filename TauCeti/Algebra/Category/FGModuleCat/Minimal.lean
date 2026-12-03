@@ -40,7 +40,9 @@ theorem exists_retract_right_minimal (f : X ⟶ M) (hX : IsFiniteLength A X.obj)
   obtain ⟨Y, r, hr, hmin⟩ := ModuleCat.exists_retract_right_minimal f.hom hX
   let s := (ModuleCat.isFG A).liftRetract (X := X) r
     ((ModuleCat.isFG A).prop_of_retract r X.property)
-  exact ⟨_, s, ObjectProperty.hom_ext _ hr, (ObjectProperty.ι _).isRightMinimal_of_map _ hmin⟩
+  refine ⟨_, s, ObjectProperty.hom_ext _ ?_, (ObjectProperty.ι _).isRightMinimal_of_map _ ?_⟩
+  · simpa [s] using hr
+  · simpa [s] using hmin
 
 /-- A map to a finite-length module corestricts to a left minimal map on a summand
 through which the original map factors. -/
@@ -50,6 +52,8 @@ theorem exists_retract_left_minimal (f : M ⟶ X) (hX : IsFiniteLength A X.obj) 
   obtain ⟨Y, r, hr, hmin⟩ := ModuleCat.exists_retract_left_minimal f.hom hX
   let s := (ModuleCat.isFG A).liftRetract (X := X) r
     ((ModuleCat.isFG A).prop_of_retract r X.property)
-  exact ⟨_, s, ObjectProperty.hom_ext _ hr, (ObjectProperty.ι _).isLeftMinimal_of_map _ hmin⟩
+  refine ⟨_, s, ObjectProperty.hom_ext _ ?_, (ObjectProperty.ι _).isLeftMinimal_of_map _ ?_⟩
+  · simpa [s] using hr
+  · simpa [s] using hmin
 
 end FGModuleCat

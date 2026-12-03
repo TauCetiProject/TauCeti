@@ -90,8 +90,8 @@ theorem exists_retract_right_minimal_isRightAlmostSplit
       s.r ≫ s.i ≫ f = f ∧ IsRightAlmostSplit (s.i ≫ f) ∧ IsRightMinimal (s.i ≫ f) := by
   obtain ⟨P, hP, r, hr, hmin⟩ := exists_retract_right_minimal f.hom M.property
   let s := ObjectProperty.liftRetract (IsFinDim k Q) r hP
-  have hs : s.r ≫ s.i ≫ f = f := ObjectProperty.hom_ext _ hr
+  have hs : s.r ≫ s.i ≫ f = f := ObjectProperty.hom_ext _ (by simpa [s] using hr)
   exact ⟨_, s, hs, hf.retract_i_comp s hs,
-    (ObjectProperty.ι _).isRightMinimal_of_map (s.i ≫ f) hmin⟩
+    (ObjectProperty.ι _).isRightMinimal_of_map (s.i ≫ f) (by simpa [s] using hmin)⟩
 
 end TauCeti.QuiverRep
