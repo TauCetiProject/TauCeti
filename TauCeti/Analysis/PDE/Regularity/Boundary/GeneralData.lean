@@ -181,9 +181,11 @@ theorem exists_ae_eq_and_holderOnWith_add_divergence [Nonempty ι]
   exact mul_add_mul_le hC₁.le hC₂.le hP hQ K₀.coe_nonneg K₁.coe_nonneg
 
 /-- **The continuous representative up to the boundary, and its boundary values.** Let `Ω ⊆ ℝⁿ`,
-`n ≥ 1`, be a bounded Lipschitz domain, let `r > 1` with `r > n/2`, and let `q > 2` with `q > n`.
-There are `α ∈ (0, 1]` and `C > 0`, depending only on `Ω`, `λ`, `Λ`, `r`, `q` and the
-normalization of the additive Haar measure `mu`, such that the following holds. Let `a`, `f`, `F`,
+`n ≥ 1`, be a bounded Lipschitz domain. There is an exponent `α₀ > 0`, depending only on `Ω`, `λ`,
+`Λ` and the normalization of the additive Haar measure `mu`, with the following property. Let
+`r > 1` with `r > n/2`, let `q > 2` with `q > n`, and let `α` be any exponent with
+`0 < α < min α₀ (2 - n/r) (1 - n/q)`. There is `C > 0`, depending only on these quantities, such
+that the following holds. Let `a`, `f`, `F`,
 `u`, `g` and `G` be as in `Set.IsLipschitzDomain.exists_ae_eq_and_holderOnWith_add_divergence`, so
 that `u ∈ H¹(Ω)` is a weak solution of `-∂ᵢ(aⁱʲ ∂ⱼu) = f + ∂ᵢFⁱ` with `u - g ∈ H¹₀(Ω)`, and let
 the boundary values `G` be moreover continuous on `closure Ω`. Then `u` agrees almost everywhere on
@@ -196,10 +198,11 @@ classical sense, and its trace on the frontier
 theorem exists_ae_eq_and_holderOnWith_closure_and_eqOn_frontier_add_divergence [Nonempty ι]
     {Omega : Opens (EuclideanSpace ℝ ι)}
     (hΩ : (Omega : Set (EuclideanSpace ℝ ι)).IsLipschitzDomain E)
-    (hb : Bornology.IsBounded (Omega : Set (EuclideanSpace ℝ ι))) {lam Lam : ℝ} {r q : ℝ≥0}
-    (hr : 1 < r) (hrn : (Fintype.card ι : ℝ) < 2 * r) (hq : 2 < (q : ℝ))
-    (hqn : (Fintype.card ι : ℝ) < q) :
-    ∃ (α : ℝ≥0) (C : ℝ), 0 < α ∧ (α : ℝ) ≤ 1 ∧ 0 < C ∧ ∀ {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ}
+    (hb : Bornology.IsBounded (Omega : Set (EuclideanSpace ℝ ι))) {lam Lam : ℝ} :
+    ∃ α₀ : ℝ, 0 < α₀ ∧ ∀ {r q : ℝ≥0}, 1 < r → (Fintype.card ι : ℝ) < 2 * r → 2 < (q : ℝ) →
+    (Fintype.card ι : ℝ) < q → ∀ {α : ℝ≥0}, 0 < α → (α : ℝ) < α₀ →
+    (α : ℝ) < 2 - (Fintype.card ι : ℝ) / r → (α : ℝ) < 1 - (Fintype.card ι : ℝ) / q →
+    ∃ C : ℝ, 0 < C ∧ ∀ {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ}
       {f : EuclideanSpace ℝ ι → ℝ} {F : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι}
       {u g : W1p mu Omega 2} {G : EuclideanSpace ℝ ι → ℝ} {K₀ K₁ : ℝ≥0},
       UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam →
@@ -219,10 +222,11 @@ theorem exists_ae_eq_and_holderOnWith_closure_and_eqOn_frontier_add_divergence [
           (eLpNorm F q (mu.restrict Omega)).toReal / lam + K₀ + K₁)).toNNReal α v
             (closure (Omega : Set (EuclideanSpace ℝ ι))) ∧
         EqOn v G (frontier (Omega : Set (EuclideanSpace ℝ ι))) := by
-  obtain ⟨α, C, hα, hα1, hC, hreg⟩ :=
-    exists_ae_eq_and_holderOnWith_add_divergence (mu := mu) hΩ hb (lam := lam) (Lam := Lam) hr
-      hrn hq hqn
-  refine ⟨α, C, hα, hα1, hC, ?_⟩
+  obtain ⟨α₀, hα₀, hreg⟩ :=
+    exists_ae_eq_and_holderOnWith_add_divergence (mu := mu) hΩ hb (lam := lam) (Lam := Lam)
+  refine ⟨α₀, hα₀, fun {r q} hr hrn hq hqn {α} hα hαα₀ hαr hαq => ?_⟩
+  obtain ⟨C, hC, hreg⟩ := hreg hr hrn hq hqn hα hαα₀ hαr hαq
+  refine ⟨C, hC, ?_⟩
   intro a f F u g G K₀ K₁ h ha hf hF hug hu hgG hG hG0 hGc
   obtain ⟨v, huv, hv⟩ := hreg h ha hf hF hug hu hgG hG hG0
   -- The Hölder representative on `Ω` extends to the closure with the same constant.
