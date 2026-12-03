@@ -83,17 +83,17 @@ where the scalar acts through the inclusion `ℝ → 𝕜`. -/
   rw [traceInner_comm A (-B), traceInner_neg_left, traceInner_comm B A]
 
 /-- The real trace pairing distributes over subtraction in its first argument. -/
-theorem traceInner_sub_left (A B C : E →ₗ[𝕜] F) :
+@[simp] theorem traceInner_sub_left (A B C : E →ₗ[𝕜] F) :
     traceInner (A - B) C = traceInner A C - traceInner B C := by
   simp only [sub_eq_add_neg, traceInner_add_left, traceInner_neg_left]
 
 /-- The real trace pairing distributes over subtraction in its second argument. -/
-theorem traceInner_sub_right (A B C : E →ₗ[𝕜] F) :
+@[simp] theorem traceInner_sub_right (A B C : E →ₗ[𝕜] F) :
     traceInner A (B - C) = traceInner A B - traceInner A C := by
   simp only [sub_eq_add_neg, traceInner_add_right, traceInner_neg_right]
 
 /-- Pairing `A` with itself gives the square of its Frobenius seminorm. -/
-@[simp] theorem traceInner_self_eq_frobenius_sq (A : E →ₗ[𝕜] F) :
+@[simp] theorem traceInner_self_eq_sq_frobenius (A : E →ₗ[𝕜] F) :
     traceInner A A = TauCeti.UnitarilyInvariantSeminorm.frobenius 𝕜 E F A ^ 2 := by
   rw [traceInner_def, ← TauCeti.UnitarilyInvariantSeminorm.sq_frobenius_eq_re_trace]
 
