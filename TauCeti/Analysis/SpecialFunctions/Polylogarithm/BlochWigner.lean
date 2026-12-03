@@ -215,8 +215,8 @@ theorem _root_.HasDerivAt.blochWigner_div_conj {f : ℝ → ℂ} {a : ℝ} {d : 
     (hf : HasDerivAt f d a) (h : (f a).im ≠ 0) :
     HasDerivAt (fun t ↦ blochWigner (f t / conj (f t)))
       (-2 * (d / f a).im * Real.log ‖1 - f a / conj (f a)‖) a := by
-  let z := f a
-  have hz : z ≠ 0 := by intro e; exact h (by simp [z, e])
+  set z := f a with hz_def
+  have hz : z ≠ 0 := by intro e; exact h (by simp [e])
   have hc : conj z ≠ 0 := by simpa using hz
   have hq : z / conj z ≠ 1 := fun e ↦ h (Complex.conj_eq_iff_im.mp
     ((div_eq_one_iff_eq hc).mp e).symm)
@@ -227,7 +227,7 @@ theorem _root_.HasDerivAt.blochWigner_div_conj {f : ℝ → ℂ} {a : ℝ} {d : 
       ((d / z - conj (d / z)) * (z / conj z)) a := by
     refine (hf.fun_div hf.star hc).congr_deriv ?_
     -- Express the quotient rule with complex conjugation so `map_div₀` applies.
-    change (d * conj z - z * conj d) / (conj z) ^ 2 = _
+    rw [← hz_def, Complex.star_def]
     rw [map_div₀]
     field_simp
   have hp := (hasDerivAt_polylog 2 hs (div_ne_zero hz hc)).comp a hquot
@@ -247,8 +247,8 @@ private lemma hasDerivAt_kummer_difference {f : ℝ → ℂ} {a : ℝ} {d : ℂ}
     HasDerivAt (fun t ↦ 2 * blochWigner (f t) - blochWigner (f t / conj (f t)) +
       blochWigner ((1 - f t) / conj (1 - f t)) -
       blochWigner (((f t)⁻¹ - 1) / conj ((f t)⁻¹ - 1))) 0 a := by
-  let z := f a
-  have hz : z ≠ 0 := by intro e; exact h (by simp [z, e])
+  set z := f a with hz_def
+  have hz : z ≠ 0 := by intro e; exact h (by simp [e])
   have hv : 1 - z ≠ 0 := by intro e; exact h (by simpa using congrArg Complex.im e)
   have he : z⁻¹ - 1 = (1 - z) / z := by field_simp
   have hi : (z⁻¹ - 1).im = -z.im / Complex.normSq z := by simp [Complex.inv_im]
@@ -261,10 +261,7 @@ private lemma hasDerivAt_kummer_difference {f : ℝ → ℂ} {a : ℝ} {d : ℂ}
     (((hasDerivAt_const a (1 : ℂ)).sub hf).blochWigner_div_conj (by simpa using h))
   refine (hd.sub (((hf.inv hz).sub_const 1).blochWigner_div_conj hw)).congr_deriv ?_
   -- Display the derivative in terms of `z` so the velocity and logarithm identities match.
-  change 2 * ((d / (z - 1)).im * log ‖z‖ - (d / z).im * log ‖1 - z‖) -
-    -2 * (d / z).im * log ‖1 - z / conj z‖ +
-    -2 * ((0 - d) / (1 - z)).im * log ‖1 - (1 - z) / conj (1 - z)‖ -
-    -2 * (-d / z ^ 2 / (z⁻¹ - 1)).im * log ‖1 - (z⁻¹ - 1) / conj (z⁻¹ - 1)‖ = 0
+  simp only [Pi.sub_apply, Pi.inv_apply, ← hz_def]
   have hvel : -d / z ^ 2 / (z⁻¹ - 1) = d / (z - 1) - d / z := by
     rw [he, ← neg_sub (1 : ℂ) z]
     field
