@@ -14,6 +14,7 @@ import Mathlib.MeasureTheory.Function.AEEqOfLIntegral
 import TauCeti.Geometry.Manifold.ExtChartAt.SelfModel
 import Mathlib.MeasureTheory.Function.Jacobian
 import TauCeti.MeasureTheory.Integral.CompactlySupported
+import TauCeti.MeasureTheory.Integral.ComapSubtype
 import TauCeti.Analysis.Calculus.FDeriv.Equiv
 import TauCeti.Geometry.Manifold.IsManifold.Opens
 
@@ -400,9 +401,9 @@ theorem HasSmoothPositiveDensity.comap_subtypeVal [IsManifold 𝓘(ℝ, E) ∞ M
     hFs
   have hcomp : (fun x : U ↦ F x) = f := Function.extend_comp Subtype.val_injective f 0
   rw [← hcomp]
-  calc ∫ x : U, F x ∂μ.comap Subtype.val = ∫ x in (U : Set M), F x ∂μ :=
-        integral_subtype_comap U.isOpen.measurableSet F
-    _ = ∫ x, F x ∂μ := setIntegral_eq_integral_of_forall_compl_eq_zero hFU
+  calc ∫ x : U, F x ∂μ.comap Subtype.val = ∫ x, F x ∂μ :=
+        (integral_eq_subtype_comap_of_ae_eq_zero U.isOpen.measurableSet
+          (ae_restrict_of_forall_mem U.isOpen.measurableSet.compl hFU)).symm
     _ = ∫ y in e.target, (ρ y : ℂ) * F ((e.lift_openEmbedding hU).symm y) := h
     _ = ∫ y in e.target, (ρ y : ℂ) * F (e.symm y) := by
         simp [OpenPartialHomeomorph.lift_openEmbedding_symm]
