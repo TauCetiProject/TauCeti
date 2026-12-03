@@ -53,7 +53,10 @@ In dimension at least two, every vector `v` is sent to `-v` by a linear isometry
 `1` (`TauCeti.exists_det_eq_one_apply_eq_neg`). For nonzero `v`, this is the composition of the
 reflections in the hyperplanes orthogonal to `v` and to a nonzero vector orthogonal to `v`.
 The second reflection alone is a linear isometry of determinant `-1` fixing `v`
-(`TauCeti.exists_det_eq_neg_one_apply_eq_self`).
+(`TauCeti.exists_det_eq_neg_one_apply_eq_self`). Over `ℝ`, and in every dimension other than one,
+linear isometries of determinant `1` act transitively on each sphere
+(`TauCeti.exists_det_eq_one_apply_eq`): the reflection in the hyperplane orthogonal to `x - y`
+exchanges `x` and `y` of the same norm, and a reflection fixing `y` corrects the determinant.
 In every nonzero finite dimension, the reflection in the hyperplane orthogonal to a nonzero vector
 is a linear isometry of determinant `-1` (`TauCeti.exists_det_eq_neg_one`), so, over `ℝ`, of
 negative determinant as a continuous linear map (`TauCeti.exists_det_neg`).
@@ -321,6 +324,28 @@ theorem exists_det_eq_neg_one [Nontrivial E] [FiniteDimensional 𝕜 E] :
 end RCLike
 
 variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F]
+
+/-- **Linear isometries of determinant `1` act transitively on spheres.** Unless `F` has
+dimension one, a linear isometry of determinant `1` carries any vector `x` to any vector `y` of
+the same norm. For `x ≠ y`, the reflection in the hyperplane orthogonal to `x - y` sends `x` to
+`y`; in dimension at least two it is followed by a reflection fixing `y`, so that the determinant
+is `1`, and otherwise (`finrank ℝ F = 0`, including infinite dimension) every determinant is
+`1`. In dimension one the statement fails: `1` and `-1` have the same norm, but the only linear
+isometry of determinant `1` is the identity. -/
+theorem exists_det_eq_one_apply_eq (hF : Module.finrank ℝ F ≠ 1) {x y : F} (h : ‖x‖ = ‖y‖) :
+    ∃ r : F ≃ₗᵢ[ℝ] F, (LinearEquiv.det r.toLinearEquiv : ℝ) = 1 ∧ r x = y := by
+  rcases eq_or_ne x y with rfl | hxy
+  · exact ⟨LinearIsometryEquiv.refl ℝ F, by simp, rfl⟩
+  rcases Nat.lt_or_ge (Module.finrank ℝ F) 2 with hF₂ | hF₂
+  · refine ⟨(ℝ ∙ (x - y))ᗮ.reflection, ?_, Submodule.reflection_sub h⟩
+    rw [LinearEquiv.coe_det, LinearMap.det_eq_one_of_finrank_eq_zero (by omega)]
+  have : FiniteDimensional ℝ F := Module.finite_of_finrank_pos (by omega)
+  obtain ⟨r, hr, hry⟩ := exists_det_eq_neg_one_apply_eq_self hF₂ y
+  refine ⟨(ℝ ∙ (x - y))ᗮ.reflection.trans r, ?_, by
+    rw [LinearIsometryEquiv.trans_apply, Submodule.reflection_sub h, hry]⟩
+  rw [LinearIsometryEquiv.toLinearEquiv_trans, LinearEquiv.det_trans, Units.val_mul, hr,
+    linearEquiv_det_reflection_orthogonal_singleton (sub_ne_zero.2 hxy)]
+  norm_num
 
 /-- Reflection through the hyperplane perpendicular to an arbitrary normal `u` has this explicit
 formula; for `u = 0` both sides are `x`. -/
