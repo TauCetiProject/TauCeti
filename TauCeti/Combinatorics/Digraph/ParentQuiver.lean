@@ -43,9 +43,32 @@ variable {r : V} {p : V → V}
 
 /-- The arrows of the parent quiver are the proofs that the target is not the root and its
 parent is the source. This identifies the arrow type without unfolding the quiver. -/
-@[simp]
 theorem parentQuiver_hom (a b : V) :
     @Quiver.Hom V (parentQuiver r p) a b = PLift (b ≠ r ∧ p b = a) := (rfl)
+
+/-- Construct an arrow of the parent quiver from its target and parent conditions. -/
+noncomputable def parentQuiver.arrow {a b : V} (hb : b ≠ r) (h : p b = a) :
+    @Quiver.Hom V (parentQuiver r p) a b := ⟨hb, h⟩
+
+/-- An arrow of the parent quiver cannot end at the root. -/
+theorem _root_.Quiver.Hom.ne_root_of_parentQuiver {a b : V}
+    (e : @Quiver.Hom V (parentQuiver r p) a b) : b ≠ r := e.down.1
+
+/-- The parent of an arrow's target in the parent quiver is its source. -/
+theorem _root_.Quiver.Hom.parent_eq_of_parentQuiver {a b : V}
+    (e : @Quiver.Hom V (parentQuiver r p) a b) : p b = a := e.down.2
+
+/-- There is at most one arrow between any two vertices of the parent quiver. -/
+instance parentQuiver.instSubsingletonHom (a b : V) :
+    Subsingleton (@Quiver.Hom V (parentQuiver r p) a b) :=
+  inferInstanceAs (Subsingleton (PLift (b ≠ r ∧ p b = a)))
+
+/-- An arrow exists exactly when its target is not the root and its parent is the source. -/
+@[simp]
+theorem parentQuiver_nonempty_hom_iff (a b : V) :
+    Nonempty (@Quiver.Hom V (parentQuiver r p) a b) ↔ b ≠ r ∧ p b = a :=
+  ⟨fun ⟨e⟩ ↦ ⟨e.ne_root_of_parentQuiver, e.parent_eq_of_parentQuiver⟩,
+    fun ⟨hb, h⟩ ↦ ⟨parentQuiver.arrow hb h⟩⟩
 
 /-- Following the parent map backwards along a path recovers its starting vertex. -/
 theorem _root_.Quiver.Path.iterate_length_eq_of_parentQuiver {a b : V}
