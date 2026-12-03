@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Complex.Trigonometric
+public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.Topology.UniformSpace.Equicontinuity
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
@@ -31,6 +31,8 @@ uniform attainment of initial data by a parabolic flow.
 
 ## Main declarations
 
+* `TauCeti.sin_inner_smul_pi_div_two_div_norm_sq`: for `ξ ≠ 0`, the plane wave of frequency `ξ`
+  equals `1` at the point `(π / 2 / ‖ξ‖²) • ξ`.
 * `TauCeti.lipschitzWith_sin_inner`: the plane wave of frequency `ξ` is `‖ξ‖`-Lipschitz.
 * `TauCeti.uniformEquicontinuous_sin_inner_iff`: a family of plane waves is uniformly
   equicontinuous if and only if its frequencies are bounded.
@@ -53,6 +55,13 @@ theorem lipschitzWith_sin_inner (ξ : E) : LipschitzWith ‖ξ‖₊ fun x ↦ s
     _ = |⟪ξ, x - y⟫| := by rw [inner_sub_right]
     _ ≤ ‖ξ‖ * ‖x - y‖ := abs_real_inner_le_norm ξ (x - y)
 
+/-- For `ξ ≠ 0`, the sine plane wave `sin ⟪ξ, ·⟫` equals `1` at the point `(π / 2 / ‖ξ‖²) • ξ`,
+at distance `π / (2 ‖ξ‖)` from the origin along `ξ`. -/
+theorem sin_inner_smul_pi_div_two_div_norm_sq {ξ : E} (hξ : ξ ≠ 0) :
+    sin ⟪ξ, (π / 2 / ‖ξ‖ ^ 2) • ξ⟫ = 1 := by
+  rw [inner_smul_right, real_inner_self_eq_norm_sq,
+    div_mul_cancel₀ _ (pow_ne_zero 2 (norm_ne_zero_iff.2 hξ)), sin_pi_div_two]
+
 /-- If every plane wave `sin ⟪ξₖ, ·⟫` moves by less than `1` between any two points at distance
 less than `δ`, then every frequency satisfies `‖ξₖ‖ ≤ π / (2 δ)`. -/
 private theorem norm_le_pi_div_of_forall_dist_sin_inner_lt_one {ξ : E} {δ : ℝ} (hδ : 0 < δ)
@@ -64,9 +73,7 @@ private theorem norm_le_pi_div_of_forall_dist_sin_inner_lt_one {ξ : E} {δ : �
   -- Along `ξ`, the wave rises from `sin 0 = 0` to `1` at the point `y` at distance
   -- `π / (2 ‖ξ‖)` from the origin.
   set y : E := (π / 2 / ‖ξ‖ ^ 2) • ξ
-  have hy : sin ⟪ξ, y⟫ = 1 := by
-    rw [inner_smul_right, real_inner_self_eq_norm_sq, div_mul_cancel₀ _ (by positivity),
-      sin_pi_div_two]
+  have hy : sin ⟪ξ, y⟫ = 1 := sin_inner_smul_pi_div_two_div_norm_sq hξ
   have hdist : dist (0 : E) y = π / (2 * ‖ξ‖) := by
     rw [dist_comm, dist_zero_right, norm_smul, Real.norm_of_nonneg (by positivity)]
     field_simp
@@ -94,27 +101,5 @@ theorem uniformEquicontinuous_sin_inner_iff {κ : Type*} {ξ : κ → E} :
       (lipschitzWith_sin_inner (ξ k)).weaken ?_
     rw [← NNReal.coe_le_coe, coe_nnNorm, Real.coe_toNNReal']
     exact (hR (mem_range_self k)).trans (le_max_left _ _)
-
-/-! ### Plane waves on the line -/
-
-/-- **The waves `sin (x / i)` are uniformly equicontinuous.** On `ℝ`, the family
-`x ↦ sin (x / i)`, `i ≥ 1`, is uniformly equicontinuous: each member is `1`-Lipschitz. -/
-theorem uniformEquicontinuous_sin_div_natCast_add_one :
-    UniformEquicontinuous fun (i : ℕ) (x : ℝ) ↦ sin (x / (i + 1)) := by
-  have h := (uniformEquicontinuous_sin_inner_iff (ξ := fun i : ℕ ↦ ((i : ℝ) + 1)⁻¹)).2
-    ⟨1, forall_mem_range.2 fun i ↦ by
-      rw [norm_inv, Real.norm_of_nonneg (by positivity)]
-      exact inv_le_one_of_one_le₀ (by simp)⟩
-  simpa only [RCLike.inner_apply', conj_trivial, inv_mul_eq_div] using h
-
-/-- **The waves `sin (i x)` are not uniformly equicontinuous.** On `ℝ`, the family
-`x ↦ sin (i x)`, `i ≥ 1`, all bounded by `1`, is not uniformly equicontinuous. -/
-theorem not_uniformEquicontinuous_sin_natCast_add_one_mul :
-    ¬UniformEquicontinuous fun (i : ℕ) (x : ℝ) ↦ sin ((i + 1) * x) := by
-  have h := (uniformEquicontinuous_sin_inner_iff (ξ := fun i : ℕ ↦ (i : ℝ) + 1)).not.2 <|
-    not_bddAbove_iff.2 fun M ↦ by
-      obtain ⟨i, hi⟩ := exists_nat_gt M
-      exact ⟨_, mem_range_self i, by rw [Real.norm_of_nonneg (by positivity)]; linarith⟩
-  simpa only [RCLike.inner_apply', conj_trivial] using h
 
 end TauCeti
