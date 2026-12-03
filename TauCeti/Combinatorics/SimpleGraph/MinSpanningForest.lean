@@ -38,9 +38,9 @@ Two criteria decide whether a given spanning forest `F` of `G` is of minimum wei
   are not joined in `F - f`.
 
 The two criteria are equivalent for every spanning forest, and each implies that `F` is a minimum
-spanning forest. Conversely a minimum spanning forest satisfies both when addition of weights is
-strictly monotone, so that for weights in a linearly ordered cancellative commutative monoid each
-criterion characterizes the minimum spanning forests.
+spanning forest. Conversely a minimum spanning forest satisfies both when the weights are linearly
+ordered and addition of weights is strictly monotone, so that for weights in a linearly ordered
+cancellative commutative monoid each criterion characterizes the minimum spanning forests.
 
 All of these rest on exchanging one edge of a minimum spanning forest for another
 (`SimpleGraph.IsSpanningForest.exists_cut_exchange`,
@@ -75,8 +75,9 @@ of its forest path.
 * `SimpleGraph.IsSpanningForest.isMinSpanningForest_of_cycle`,
   `SimpleGraph.IsSpanningForest.isMinSpanningForest_of_cut`: either criterion makes a spanning
   forest a minimum spanning forest.
-* `SimpleGraph.IsMinSpanningForest.le_of_mem_edges`: a minimum spanning forest satisfies the cycle
-  criterion, when addition is strictly monotone.
+* `SimpleGraph.IsMinSpanningForest.le_of_mem_edges`,
+  `SimpleGraph.IsMinSpanningForest.le_of_not_reachable`: a minimum spanning forest satisfies the
+  cycle and cut criteria, when the weights are linearly ordered and addition is strictly monotone.
 * `SimpleGraph.isMinSpanningForest_iff_cycle`, `SimpleGraph.isMinSpanningForest_iff_cut`: the
   optimality criteria, for weights in a linearly ordered cancellative commutative monoid.
 
@@ -341,7 +342,8 @@ theorem IsSpanningForest.isMinSpanningForest_of_cut [Preorder R] [AddLeftMono R]
   hF.isMinSpanningForest_of_cycle (hF.forall_mem_edges_le_iff_forall_not_reachable_le.mpr h)
 
 /-- In a minimum spanning forest `F` of `G`, every edge `uv` of `G` weighs at least as much as each
-edge of the forest path from `u` to `v`, when addition of weights is strictly monotone. -/
+edge of the forest path from `u` to `v`, when the weights are linearly ordered and addition of
+weights is strictly monotone. -/
 theorem IsMinSpanningForest.le_of_mem_edges [LinearOrder R] [AddLeftStrictMono R]
     (hF : IsMinSpanningForest w F G) (huv : G.Adj u v) {p : F.Walk u v} (hp : p.IsPath)
     {f : Sym2 V} (hf : f ∈ p.edges) : w f ≤ w s(u, v) := by
@@ -352,6 +354,15 @@ theorem IsMinSpanningForest.le_of_mem_edges [LinearOrder R] [AddLeftStrictMono R
   exact (hF.totalWeight_le ((isSpanningForest_exchange_iff hF.isSpanningForest huv hfF hp).mpr
     hf)).not_gt (totalWeight_deleteEdges_sup_edge_lt hfF huv.ne (fun h ↦ hnr h.reachable)
     (not_le.mp hlt))
+
+/-- In a minimum spanning forest `F` of `G`, every edge `f` of `F` weighs at most as much as each
+edge of `G` whose ends are not joined in `F - f`, when the weights are linearly ordered and
+addition of weights is strictly monotone. -/
+theorem IsMinSpanningForest.le_of_not_reachable [LinearOrder R] [AddLeftStrictMono R]
+    (hF : IsMinSpanningForest w F G) {f : Sym2 V} (hf : f ∈ F.edgeSet) (huv : G.Adj u v)
+    (hnr : ¬(F.deleteEdges {f}).Reachable u v) : w f ≤ w s(u, v) :=
+  hF.isSpanningForest.forall_mem_edges_le_iff_forall_not_reachable_le.mp
+    (fun _ _ h _ hp _ hf ↦ hF.le_of_mem_edges h hp hf) f hf huv hnr
 
 variable [LinearOrder R] [IsOrderedCancelAddMonoid R]
 
