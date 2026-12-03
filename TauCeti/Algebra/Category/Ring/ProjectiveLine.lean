@@ -68,7 +68,7 @@ namespace TauCeti
 unit classes of unimodular rows `(a, b)` with `a - u * b` a unit for some `u : B` (agreeing with
 `ℙ¹(B)` over local rings and rings of stable rank 1). Each pair `(u, v)` represents the row
 `(1 + u * v, v)`, and two pairs are equivalent when their rows have determinant zero. -/
-def projLineSetoid (B : Type u) [CommRing B] : Setoid (B × B) where
+@[expose] def projLineSetoid (B : Type u) [CommRing B] : Setoid (B × B) where
   r x y := (1 + x.fst * x.snd) * y.snd = x.snd * (1 + y.fst * y.snd)
   iseqv :=
     ⟨fun _ ↦ mul_comm _ _,
@@ -110,7 +110,7 @@ namespace projLine
 variable {B B' B'' : CommRingCat.{u}}
 
 /-- The chosen unimodular row `(1 + u * v, v)` of a point `q ∈ projLine.obj B`. -/
-noncomputable def unimodularRow (q : projLine.obj B) : B × B :=
+@[expose] noncomputable def unimodularRow (q : projLine.obj B) : B × B :=
   (1 + q.out.fst * q.out.snd, q.out.snd)
 
 /-- The chosen row `unimodularRow q` is unimodular: there exists `u : B` such that
@@ -246,7 +246,7 @@ theorem affinePt_inj {x y : B} : affinePt x = affinePt y ↔ x = y :=
 
 /-- The standard affine chart of `projLine`, consisting of points whose chosen unimodular row has
 a unit first coordinate. It contains every affine point `affinePt x = (1 : x)`. -/
-def affineChart : Subfunctor projLine.{u} where
+@[expose] def affineChart : Subfunctor projLine.{u} where
   obj _ := {q | IsUnit (unimodularRow q).fst}
   map f _ hq := (isUnit_unimodularRow_map_fst_iff f _).mpr (hq.map f.hom)
 
