@@ -9,15 +9,18 @@ public import TauCeti.RingTheory.MvPowerSeries.Rename
 public import TauCeti.Topology.Algebra.Group.Profinite.CompletedGroupAlgebra.ContinuousLift
 public import TauCeti.Topology.Algebra.Group.Profinite.CompletedGroupAlgebra.PowerSeries
 public import TauCeti.Topology.Algebra.Group.Profinite.ProP.Product
+import TauCeti.RingTheory.MvPowerSeries.Compact
+import TauCeti.Topology.Algebra.Group.Profinite.CompletedGroupAlgebra.Prod
 
 /-!
 # Two-variable coordinates on completed group algebras
 
-For a product of two infinite procyclic pro-`p` groups, `completedCoordinateEquivProd`
+For a product of two infinite procyclic pro-`p` groups, `powerSeriesCoordinateProd`
 identifies the completed group algebra over `ℤ_[p]` with `ℤ_[p]⟦X₀,X₁⟧`, sending each
 variable to its factor generator minus one. This gives power-series coordinates for
 calculations in the rank-two Iwasawa algebra. The uniqueness principle
-`completedGroupAlgebra.algHom_ext_of_continuous_prod` tests continuous maps on the two generators.
+`completedGroupAlgebra.algHom_ext_of_continuous_prod` tests continuous maps on topological
+generating sets, here the two factor generators.
 
 ## References
 
@@ -33,48 +36,6 @@ public section
 open scoped MvPowerSeries.WithPiTopology
 open TauCeti.completedGroupAlgebra
 
-/-- Power series over the p-adic integers form a compact module in the coefficient topology. -/
-theorem MvPowerSeries.isCompactModule_padicInt (p : ℕ) [Fact p.Prime] (σ : Type*) :
-    TauCeti.IsCompactModule ℤ_[p] (MvPowerSeries σ ℤ_[p]) :=
-  ⟨inferInstance, inferInstance, Pi.compactSpace, Pi.totallyDisconnectedSpace⟩
-
-namespace TauCeti.completedGroupAlgebra
-
-/-- Continuous maps out of a product completed group algebra agree if they agree on the
-two factor generators, provided each generates a dense subgroup of its factor. -/
-theorem algHom_ext_of_continuous_prod {R G H B : Type*} [CommRing R] [TopologicalSpace R]
-    [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
-    [Group H] [TopologicalSpace H] [IsTopologicalGroup H]
-    [Semiring B] [Algebra R B] [TopologicalSpace B] [T2Space B]
-    {a : G} {b : H} (ha : (Subgroup.closure {a}).topologicalClosure = ⊤)
-    (hb : (Subgroup.closure {b}).topologicalClosure = ⊤)
-    {f g : completedGroupAlgebra R (G × H) →ₐ[R] B} (hf : Continuous f) (hg : Continuous g)
-    (hl : f (of R _ (a, 1)) = g (of R _ (a, 1)))
-    (hr : f (of R _ (1, b)) = g (of R _ (1, b))) : f = g := by
-  apply algHom_ext_of_continuous hf hg
-  let F := f.toMonoidHom.comp (of R (G × H))
-  let K := g.toMonoidHom.comp (of R (G × H))
-  have hF : Continuous F := hf.comp (continuous_of _ _)
-  have hK : Continuous K := hg.comp (continuous_of _ _)
-  have el : F.comp (MonoidHom.inl G H) = K.comp (MonoidHom.inl G H) :=
-    MonoidHom.eq_of_eqOn_of_topologicalClosure_closure_eq_top ha
-      (hF.comp (continuous_id.prodMk continuous_const))
-      (hK.comp (continuous_id.prodMk continuous_const)) (Set.eqOn_singleton.mpr hl)
-  have er : F.comp (MonoidHom.inr G H) = K.comp (MonoidHom.inr G H) :=
-    MonoidHom.eq_of_eqOn_of_topologicalClosure_closure_eq_top hb
-      (hF.comp (continuous_const.prodMk continuous_id))
-      (hK.comp (continuous_const.prodMk continuous_id)) (Set.eqOn_singleton.mpr hr)
-  intro x
-  have hx : MonoidHom.inl G H x.1 * MonoidHom.inr G H x.2 = x := by simp
-  have e₁ : F (MonoidHom.inl G H x.1) = K (MonoidHom.inl G H x.1) :=
-    DFunLike.congr_fun el x.1
-  have e₂ : F (MonoidHom.inr G H x.2) = K (MonoidHom.inr G H x.2) :=
-    DFunLike.congr_fun er x.2
-  calc F x = F (MonoidHom.inl G H x.1) * F (MonoidHom.inr G H x.2) := by rw [← map_mul, hx]
-    _ = K x := by rw [e₁, e₂, ← map_mul, hx]
-
-end TauCeti.completedGroupAlgebra
-
 namespace TauCeti.Iwasawa
 
 /-- The factor generators embedded in the product, in variable order. -/
@@ -82,13 +43,11 @@ def prodGenerator {G H : Type*} [One G] [One H] (a : G) (b : H) : Fin 2 → G ×
 
 /-- The first embedded generator is in the left factor. -/
 @[simp] theorem prodGenerator_zero {G H : Type*} [One G] [One H] (a : G) (b : H) :
-    prodGenerator a b 0 = (a, 1) := by
-  simp [prodGenerator]
+    prodGenerator a b 0 = (a, 1) := by simp [prodGenerator]
 
 /-- The second embedded generator is in the right factor. -/
 @[simp] theorem prodGenerator_one {G H : Type*} [One G] [One H] (a : G) (b : H) :
-    prodGenerator a b 1 = (1, b) := by
-  simp [prodGenerator]
+    prodGenerator a b 1 = (1, b) := by simp [prodGenerator]
 
 variable {p : ℕ} [Fact p.Prime]
 variable {G H : Type*} [CommGroup G] [TopologicalSpace G] [IsTopologicalGroup G]
@@ -122,7 +81,7 @@ private noncomputable def prodCoordinateInverse :
   let σ := l.val.coprod r.val
   have hσ : Continuous σ :=
     (l.property.1.comp continuous_fst).mul (r.property.1.comp continuous_snd)
-  let hc := MvPowerSeries.isCompactModule_padicInt p (Fin 2)
+  let hc := isCompactModule_mvPowerSeries ℤ_[p] (Fin 2)
   refine ⟨continuousLift hc σ hσ, continuous_continuousLift hc σ hσ, fun i ↦ ?_⟩
   rw [continuousLift_of]
   fin_cases i <;> simp [σ, l.property.2, r.property.2]
@@ -159,43 +118,68 @@ private noncomputable def prodCoordinate :
         (AlgHom.id ℤ_[p] A) (of ℤ_[p] _ (prodGenerator a b i)) := by
       simp [g.property.2, hfX, x, add_comm]
     exact algHom_ext_of_continuous_prod ha hb (hf.comp g.property.1) continuous_id
-      (by simpa only [prodGenerator_zero] using he 0)
-      (by simpa only [prodGenerator_one] using he 1)
+      (Set.eqOn_singleton.mpr (by simpa only [prodGenerator_zero] using he 0))
+      (Set.eqOn_singleton.mpr (by simpa only [prodGenerator_one] using he 1))
   exact ⟨AlgEquiv.ofAlgHom f g.val hright hleft, hf, g.property.1, hfX⟩
 
 /-- The power series coordinate on a product of two infinite procyclic pro-`p` groups. -/
-noncomputable def completedCoordinateEquivProd :
+noncomputable def powerSeriesCoordinateProd :
     MvPowerSeries (Fin 2) ℤ_[p] ≃ₐ[ℤ_[p]] completedGroupAlgebra ℤ_[p] (G × H) :=
   (prodCoordinate hG hH ha hb).val
 
 /-- The two-variable coordinate is continuous for the coefficient topology. -/
 @[fun_prop]
-theorem continuous_completedCoordinateEquivProd :
-    Continuous (completedCoordinateEquivProd hG hH ha hb) :=
+theorem continuous_powerSeriesCoordinateProd : Continuous (powerSeriesCoordinateProd hG hH ha hb) :=
   (prodCoordinate hG hH ha hb).property.1
 
 /-- The inverse two-variable coordinate is continuous for the coefficient topology. -/
 @[fun_prop]
-theorem continuous_completedCoordinateEquivProd_symm :
-    Continuous (completedCoordinateEquivProd hG hH ha hb).symm :=
+theorem continuous_powerSeriesCoordinateProd_symm :
+    Continuous (powerSeriesCoordinateProd hG hH ha hb).symm :=
   (prodCoordinate hG hH ha hb).property.2.1
 
 /-- A variable maps to its embedded generator minus one. -/
-@[simp] theorem completedCoordinateEquivProd_apply_X (i : Fin 2) :
-    completedCoordinateEquivProd hG hH ha hb (MvPowerSeries.X i) =
+theorem powerSeriesCoordinateProd_X (i : Fin 2) :
+    powerSeriesCoordinateProd hG hH ha hb (MvPowerSeries.X i) =
       of ℤ_[p] _ (prodGenerator a b i) - 1 :=
   (prodCoordinate hG hH ha hb).property.2.2 i
 
 /-- One plus a variable maps to the corresponding group element. -/
-@[simp] theorem completedCoordinateEquivProd_one_add_X (i : Fin 2) :
-    completedCoordinateEquivProd hG hH ha hb (1 + MvPowerSeries.X i) =
+@[simp] theorem powerSeriesCoordinateProd_one_add_X (i : Fin 2) :
+    powerSeriesCoordinateProd hG hH ha hb (1 + MvPowerSeries.X i) =
       of ℤ_[p] _ (prodGenerator a b i) := by
-  rw [map_add, map_one, completedCoordinateEquivProd_apply_X, add_comm, sub_add_cancel]
+  rw [map_add, map_one, powerSeriesCoordinateProd_X, add_comm, sub_add_cancel]
 
 /-- An embedded generator maps back to one plus its corresponding variable. -/
-@[simp↓] theorem completedCoordinateEquivProd_symm_of (i : Fin 2) :
-    (completedCoordinateEquivProd hG hH ha hb).symm (of ℤ_[p] _ (prodGenerator a b i)) =
+theorem powerSeriesCoordinateProd_symm_of (i : Fin 2) :
+    (powerSeriesCoordinateProd hG hH ha hb).symm (of ℤ_[p] _ (prodGenerator a b i)) =
       1 + MvPowerSeries.X i :=
-  (AlgEquiv.symm_apply_eq _).mpr (completedCoordinateEquivProd_one_add_X hG hH ha hb i).symm
+  (AlgEquiv.symm_apply_eq _).mpr (powerSeriesCoordinateProd_one_add_X hG hH ha hb i).symm
+
+/-- The variable for the left factor maps to its generator minus one. -/
+@[simp] theorem powerSeriesCoordinateProd_X_0 :
+    powerSeriesCoordinateProd hG hH ha hb (MvPowerSeries.X 0) =
+      of ℤ_[p] _ (a, 1) - 1 := by
+  simpa only [prodGenerator_zero] using powerSeriesCoordinateProd_X hG hH ha hb 0
+
+/-- The left generator maps back to one plus its variable. -/
+@[simp] theorem powerSeriesCoordinateProd_symm_of_left :
+    (powerSeriesCoordinateProd hG hH ha hb).symm (of ℤ_[p] _ (a, 1)) =
+      1 + MvPowerSeries.X 0 := by
+  simpa only [prodGenerator_zero] using
+    powerSeriesCoordinateProd_symm_of hG hH ha hb 0
+
+/-- The variable for the right factor maps to its generator minus one. -/
+@[simp] theorem powerSeriesCoordinateProd_X_1 :
+    powerSeriesCoordinateProd hG hH ha hb (MvPowerSeries.X 1) =
+      of ℤ_[p] _ (1, b) - 1 := by
+  simpa only [prodGenerator_one] using powerSeriesCoordinateProd_X hG hH ha hb 1
+
+/-- The right generator maps back to one plus its variable. -/
+@[simp] theorem powerSeriesCoordinateProd_symm_of_right :
+    (powerSeriesCoordinateProd hG hH ha hb).symm (of ℤ_[p] _ (1, b)) =
+      1 + MvPowerSeries.X 1 := by
+  simpa only [prodGenerator_one] using
+    powerSeriesCoordinateProd_symm_of hG hH ha hb 1
 
 end TauCeti.Iwasawa

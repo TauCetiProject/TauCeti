@@ -27,7 +27,9 @@ and the coefficients of their product split along the two images; for finitely m
 renamed into the blocks `σ i` of `Σ i, σ i`, the coefficients of the product are the products of
 the coefficients at the blocks `d.split i`. Finally, renaming along an equivalence moves each
 coefficient to the transported exponent, and so reindexes the weighted coefficient norms from
-which Gauss norms and restrictedness are computed.
+which Gauss norms and restrictedness are computed. Renaming along a `TendstoCofinite` map
+is continuous for `WithPiTopology`; this lets one transport continuous power series
+coordinates, as in the two-variable Iwasawa coordinate.
 
 Substituting after renaming is the substitution along the renamed index, and evaluating after
 renaming is the evaluation at the reindexed family: Mathlib has all these operations and the law
@@ -50,6 +52,8 @@ reindexing the three-variable ambient ring as well, along
 
 ## Main results
 
+* `MvPowerSeries.continuous_rename`: renaming along a map with finite fibers is continuous in
+  the coefficient topology.
 * `MvPowerSeries.subst_rename`: substituting into `rename e p` reindexes the family, i.e. it is
   substituting `g ∘ e` into `p`.
 * `MvPowerSeries.coeff_single_rename`: the coefficient of `rename e p` at the single-variable
