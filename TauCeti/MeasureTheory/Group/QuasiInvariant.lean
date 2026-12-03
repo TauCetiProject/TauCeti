@@ -63,6 +63,10 @@ densities, and these densities are unique almost everywhere.
   (1.7.1)–(1.7.3) and Propositions 1.7.1–1.7.2, pp. 85–86.
 * N. Ja. Vilenkin and A. U. Klimyk, *Representation of Lie Groups and Special Functions*, Vol. 1,
   Kluwer, 1991, §1.2.6, pp. 62–64.
+
+The predicate `IsQuasiInvariantWith` and the statement of its cocycle identity follow the names
+and statements of lean-SFVK (<https://github.com/bjbraams/lean-SFVK>, Apache-2.0),
+`SFVKMathlib/MeasureTheory/Group/Multiplier.lean`; the proofs here are written independently.
 -/
 
 public section
