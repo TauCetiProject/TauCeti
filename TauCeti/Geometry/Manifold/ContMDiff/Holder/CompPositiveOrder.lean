@@ -8,9 +8,10 @@ module
 public import TauCeti.Geometry.Manifold.ContMDiff.Holder
 import Mathlib.Analysis.Calculus.ContDiff.Comp
 import TauCeti.Analysis.Holder.FaaDiBruno
+import TauCeti.Geometry.Manifold.ContMDiff.Holder.Comp
 
 /-!
-# Composition of `C^{k,α}` maps between manifolds in positive order
+# Composition of `C^{k,α}` maps between manifolds
 
 For `1 ≤ k` and `α ≤ 1`, if `f` is `C^{k,α}` at `x` and `g` is `C^{k,α}` at `f x`, then `g ∘ f` is
 `C^{k,α}` at `x` (`TauCeti.ContMDiffHolderAt.comp`). In the preferred charts at `x`, `f x` and
@@ -22,6 +23,8 @@ of the composite near the base point. Boundary and corners are allowed.
 Since a `C^{k+1}` map is `C^{k,1}`, pre- and postcomposition with `C^{k+1}` maps, in particular with
 smooth maps, preserve `C^{k,α}` for `1 ≤ k` and `α ≤ 1`
 (`ContMDiffAt.comp_contMDiffHolderAt`, `TauCeti.ContMDiffHolderAt.comp_contMDiffAt`).
+For `α ≤ 1`, simultaneous pre- and postcomposition with `C^{k+1}` maps preserves pointwise
+`C^{k,α}` regularity also at order zero (`TauCeti.ContMDiffHolderAt.comp_contMDiffAt_of_succ`).
 -/
 
 public section
@@ -114,6 +117,22 @@ theorem ContMDiffHolderAt.comp_contMDiffAt (hk : 1 ≤ k) (hα : α ≤ 1)
     (hg : ContMDiffHolderAt J K k α g (f x)) (hf : ContMDiffAt I J (k + 1 : ℕ) f x) :
     ContMDiffHolderAt I K k α (g ∘ f) x :=
   hg.comp hk hα (hf.contMDiffHolderAt_one.of_exponent_le hα)
+
+/-- For `α ≤ 1` and any order `k`, pre- and postcomposition with `C^{k+1}` maps preserves
+pointwise `C^{k,α}` regularity. -/
+theorem ContMDiffHolderAt.comp_contMDiffAt_of_succ
+    {E₀ H₀ L : Type*} [NormedAddCommGroup E₀] [NormedSpace ℝ E₀]
+    [TopologicalSpace H₀] [TopologicalSpace L] [ChartedSpace H₀ L]
+    {I₀ : ModelWithCorners ℝ E₀ H₀} {h : L → M} {y : L}
+    (hf : ContMDiffHolderAt I J k α f (h y)) (hα : α ≤ 1)
+    (hg : ContMDiffAt J K (k + 1 : ℕ) g (f (h y)))
+    (hh : ContMDiffAt I₀ I (k + 1 : ℕ) h y) :
+    ContMDiffHolderAt I₀ K k α (g ∘ f ∘ h) y := by
+  rcases Nat.eq_zero_or_pos k with rfl | hk
+  · simp only [zero_add, Nat.cast_one] at hg hh
+    exact ContMDiffHolderAt.comp_of_order_zero_of_contMDiffAt_left hg
+      (hf.comp_of_order_zero_of_contMDiffAt_right hh)
+  · exact hg.comp_contMDiffHolderAt hk hα (hf.comp_contMDiffAt hk hα hh)
 
 /-- Postcomposition with a `C^{k+1}` map, for instance a smooth map, preserves `C^{k,α}`, for
 `1 ≤ k` and `α ≤ 1`. -/

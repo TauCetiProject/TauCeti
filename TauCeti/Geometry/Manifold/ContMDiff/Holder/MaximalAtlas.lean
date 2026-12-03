@@ -7,15 +7,15 @@ module
 
 public import TauCeti.Geometry.Manifold.ContMDiff.Holder
 import Mathlib.Geometry.Manifold.ContMDiff.Atlas
-import TauCeti.Geometry.Manifold.ContMDiff.Holder.Comp
 import TauCeti.Geometry.Manifold.ContMDiff.Holder.CompPositiveOrder
 
 /-!
 # Local Hölder regularity in atlas charts
 
 `TauCeti.contMDiffHolderAt_iff_of_mem_maximalAtlas` transports local `C^{k,α}`
-regularity into and out of charts of class `C^{k+1}`. It uses the composition
-theorems for order zero and positive order.
+regularity into and out of charts of class `C^{k+1}`. For `α ≤ 1`, a map continuous at the
+point is locally `C^{k,α}` there exactly when its representative in any such pair of charts
+is locally `C^{k,α}` at the corresponding chart point.
 -/
 
 public section
@@ -53,22 +53,13 @@ theorem contMDiffHolderAt_iff_of_mem_maximalAtlas (hα : α ≤ 1)
     have hout' : ContMDiffAt J J (k + 1 : ℕ) e' ((f ∘ e.symm) (e x)) := by
       simpa only [Function.comp_apply, e.left_inv hx] using hout
     have hf' : ContMDiffHolderAt I J k α f (e.symm (e x)) := by
-      rw [e.left_inv hx]
-      exact hf
-    rcases Nat.eq_zero_or_pos k with rfl | hk
-    · simp only [zero_add, Nat.cast_one] at hout' hinv
-      exact ContMDiffHolderAt.comp_of_order_zero_of_contMDiffAt_left hout'
-        (hf'.comp_of_order_zero_of_contMDiffAt_right hinv)
-    · exact hout'.comp_contMDiffHolderAt hk hα (hf'.comp_contMDiffAt hk hα hinv)
+      simpa only [e.left_inv hx] using hf
+    exact hf'.comp_contMDiffAt_of_succ hα hout' hinv
   · rintro ⟨hc, hf⟩
     have houtv' : ContMDiffAt J J (k + 1 : ℕ) e'.symm (((e' ∘ f ∘ e.symm) ∘ e) x) := by
       simpa only [Function.comp_apply, e.left_inv hx] using houtv
-    have hcomp : ContMDiffHolderAt I J k α (e'.symm ∘ ((e' ∘ f ∘ e.symm) ∘ e)) x := by
-      rcases Nat.eq_zero_or_pos k with rfl | hk
-      · simp only [zero_add, Nat.cast_one] at houtv' hin
-        exact ContMDiffHolderAt.comp_of_order_zero_of_contMDiffAt_left houtv'
-          (hf.comp_of_order_zero_of_contMDiffAt_right hin)
-      · exact houtv'.comp_contMDiffHolderAt hk hα (hf.comp_contMDiffAt hk hα hin)
+    have hcomp : ContMDiffHolderAt I J k α (e'.symm ∘ ((e' ∘ f ∘ e.symm) ∘ e)) x :=
+      hf.comp_contMDiffAt_of_succ hα houtv' hin
     apply hcomp.congr_of_eventuallyEq
     have htarget : ∀ᶠ y in 𝓝 x, e'.symm (e' (f y)) = f y :=
       hc (e'.eventually_left_inverse hfx)
