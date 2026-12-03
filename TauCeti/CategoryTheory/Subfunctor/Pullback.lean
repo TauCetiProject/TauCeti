@@ -1,0 +1,50 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.CategoryTheory.Subfunctor.Image
+public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Basic
+public import Mathlib.CategoryTheory.Limits.Types.Pullbacks
+
+/-!
+# Pullbacks from ranges of monomorphisms
+
+For Type-valued functors, a commuting square with monomorphisms on two parallel sides is a
+pullback when one side's range is the inverse image of the other's. This criterion reduces
+pullback squares of inclusions to equalities of subfunctors.
+-/
+
+public section
+
+universe w v u
+
+namespace CategoryTheory
+
+open Limits
+
+/-- A commuting square with monomorphisms on its two parallel sides is a pullback if one
+monomorphism's range is the inverse image of the other's. -/
+lemma NatTrans.isPullback_of_preimage_range {J : Type u} [Category.{v} J]
+    {A B C D : J ⥤ Type w}
+    (t : A ⟶ B) (i : A ⟶ C) (i' : B ⟶ D) (m : C ⟶ D) [Mono i] [Mono i']
+    (hw : t ≫ i' = i ≫ m)
+    (hr : (Subfunctor.range i').preimage m = Subfunctor.range i) : IsPullback t i i' m := by
+  apply IsPullback.of_forall_isPullback_app
+  intro n
+  rw [Types.isPullback_iff]
+  refine ⟨NatTrans.congr_app hw n, ?_, ?_⟩
+  · intro x y h
+    exact ((mono_iff_injective (i.app n)).1 inferInstance) h.2
+  · intro y x h
+    have hx : m.app n x ∈ (Subfunctor.range i').obj n := ⟨y, h⟩
+    have hx' : x ∈ (Subfunctor.range i).obj n := by rwa [← hr]
+    obtain ⟨z, hz⟩ := hx'
+    refine ⟨z, ?_, hz⟩
+    apply (mono_iff_injective (i'.app n)).1 inferInstance
+    exact (ConcreteCategory.congr_hom (NatTrans.congr_app hw n) z).trans
+      ((congrArg (m.app n) hz).trans h.symm)
+
+end CategoryTheory

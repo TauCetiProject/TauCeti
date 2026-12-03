@@ -18,6 +18,7 @@ import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.Analysis.Calculus.FDeriv.RestrictScalars
 import Mathlib.Analysis.Complex.Basic
 import Mathlib.Analysis.InnerProductSpace.Calculus
+import Mathlib.Analysis.InnerProductSpace.Rayleigh
 import Mathlib.Analysis.SpecialFunctions.Sqrt
 import TauCeti.Analysis.Calculus.IteratedFDeriv.CompLinear
 import TauCeti.Analysis.InnerProductSpace.Projection.Basic
@@ -48,6 +49,7 @@ orthogonal complement of `x`, multiplying `x` itself by `s³`. The second is `r`
 On a real inner product space the squared norm `x ↦ ‖x‖²` has constant second derivative
 `2 • innerSL ℝ`, twice the inner product. For a subspace `K` with orthogonal projection `P`, the
 squared norm `x ↦ ‖P x‖²` of the projection has derivative `v ↦ 2 ⟪P x, v⟫` and gradient `2 P x`.
+For a symmetric `A`, the quadratic form `x ↦ ⟪A x, x⟫` has gradient `2 A x`.
 
 ## Scaled squared norms
 
@@ -62,10 +64,14 @@ are bounded by `‖ζ‖` times those of `f`, plus `‖ξ‖`.
 
 ## Main results
 
+* `TauCeti.fderiv_inner_const_left`: the derivative of `y ↦ ⟪v, y⟫` is the constant map
+  `innerSL 𝕜 v`.
 * `TauCeti.fderiv_fderiv_norm_sq`, `TauCeti.fderiv_fderiv_norm_sq_apply`: the second derivative
   of the squared norm is `2 • innerSL ℝ`, so it sends `(u, v)` to `2 ⟪u, v⟫`.
 * `Submodule.hasFDerivAt_norm_sq_starProjection`, `Submodule.hasGradientAt_norm_sq_starProjection`:
   the derivative `v ↦ 2 ⟪P x, v⟫` and the gradient `2 P x` of `x ↦ ‖P x‖²`.
+* `LinearMap.IsSymmetric.hasGradientAt_inner_apply_self`: the gradient `2 A x` of `x ↦ ⟪A x, x⟫`
+  for a symmetric `A`.
 * `TauCeti.hasFDerivAt_one_sub_norm_sq`: the derivative of `1 - ‖·‖²` at `x` is
   `v ↦ -2 ⟪x, v⟫`.
 * `TauCeti.fderiv_fderiv_one_sub_norm_sq_apply`: the second derivative of `1 - ‖·‖²` sends
@@ -104,6 +110,15 @@ theorem HasDerivAt.inner_comp_conj {f g : ℂ → X} {f' g' : X} {z : ℂ}
   refine hasDerivAt_iff_hasFDerivAt.2 (hasFDerivAt_of_restrictScalars ℝ hD ?_)
   ext1 h
   simp [fderivInnerCLM_apply, inner_smul_left, inner_smul_right, mul_add, add_comm]
+
+/-- The derivative of the continuous linear functional `y ↦ ⟪v, y⟫` is the constant map
+`innerSL 𝕜 v`. -/
+@[simp]
+theorem TauCeti.fderiv_inner_const_left {𝕜 F : Type*} [RCLike 𝕜] [NormedAddCommGroup F]
+    [InnerProductSpace 𝕜 F] (v : F) :
+    fderiv 𝕜 (fun y : F ↦ ⟪v, y⟫_𝕜) = fun _ ↦ innerSL 𝕜 v := by
+  rw [← coe_innerSL_apply]
+  exact funext fun _ ↦ (innerSL 𝕜 v).fderiv
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
@@ -154,6 +169,17 @@ theorem Submodule.hasGradientAt_norm_sq_starProjection [CompleteSpace E] (K : Su
   convert K.hasFDerivAt_norm_sq_starProjection x using 1
   ext v
   simp
+
+/-- For a symmetric `A`, the quadratic form `x ↦ ⟪A x, x⟫` has gradient `2 A x`. -/
+theorem LinearMap.IsSymmetric.hasGradientAt_inner_apply_self [CompleteSpace E] {A : E →L[ℝ] E}
+    (hA : (A : E →ₗ[ℝ] E).IsSymmetric) (x : E) :
+    HasGradientAt (fun y : E ↦ ⟪A y, y⟫) ((2 : ℝ) • A x) x := by
+  rw [hasGradientAt_iff_hasFDerivAt]
+  convert (hA.hasStrictFDerivAt_reApplyInnerSelf x).hasFDerivAt using 1
+  · ext y
+    simp [ContinuousLinearMap.reApplyInnerSelf_apply]
+  · ext v
+    simp [two_smul]
 
 section UnitBall
 

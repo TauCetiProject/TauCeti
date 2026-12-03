@@ -42,7 +42,9 @@ of `S` have the same dimension (`Ideal.finrank_tensor_map_of_flat`). Without fla
 commutative `S`, the map `S ⊗[R] I → I S` is still surjective
 (`Ideal.liftBaseChange_idealMap_surjective`), hence bijective when `I` and `I S` are invertible
 (`Ideal.liftBaseChange_idealMap_bijective_of_invertible`), and its kernel
-is killed by `I S` (`Ideal.isTorsionBySet_ker_liftBaseChange_idealMap`). For an `S`-module `M`
+is killed by `I S` (`Ideal.isTorsionBySet_ker_liftBaseChange_idealMap`). For an invertible ideal
+`I` over a commutative ring, `I S` is invertible exactly when `S` has no `I`-torsion
+(`Ideal.invertible_map_iff`). For an `S`-module `M`
 which is flat over `R`, it follows that `I S ⊗[S] M → M` is injective, that is
 `Tor₁ˢ(S ⧸ I S, M) = 0` (`Module.Flat.map_subtype_rTensor_injective`). For an idempotent ideal
 `I`, `I S • (S ⊗[R] I) = S ⊗[R] I` (`Ideal.smul_top_baseChange_eq_top`), and it follows that
@@ -69,7 +71,7 @@ theorem map_eq_baseChange_map_rid (I : Ideal R) :
       (I.baseChange S).map (AlgebraTensorModule.rid R S S).toLinearMap := by
   rw [Submodule.baseChange_eq_span, Submodule.map_span, Submodule.map_coe,
     Set.image_image]
-  simp only [LinearEquiv.coe_coe, TensorProduct.mk_apply,
+  simp only [LinearEquiv.coe_toLinearMap, TensorProduct.mk_apply,
     AlgebraTensorModule.rid_tmul, Algebra.smul_def, mul_one]
   rfl
 
@@ -184,7 +186,8 @@ theorem sup_subtype_rTensor_injective {I J : Ideal R}
       exact ⟨a, rfl⟩
     · rw [eq_neg_of_add_eq_zero_left ht, map_neg, ← subtype_rTensor_range]
       exact neg_mem ⟨b, rfl⟩
-  rw [LinearMap.comp_apply, LinearEquiv.coe_coe, (TensorProduct.lid R M).injective.eq_iff] at hs
+  rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+      (TensorProduct.lid R M).injective.eq_iff] at hs
   -- Since `I ⊗ M → R ⊗ M` and `J ⊗ M → R ⊗ M` are injective, `a` and `-b` both come from `s`.
   have ha : (Submodule.inclusion inf_le_left).rTensor M s = a := hI (by
     rw [← LinearMap.rTensor_comp_apply, Submodule.subtype_comp_inclusion, hs])
@@ -403,6 +406,32 @@ theorem baseChangeTensorSelfEquiv_tmul (hI : IsIdempotentElem I) (s : S) (a b : 
     baseChangeTensorSelfEquiv S hI (s ⊗ₜ (a ⊗ₜ b)) =
       s • (Algebra.idealMap S I a ⊗ₜ[S] Algebra.idealMap S I b) := by
   simp [baseChangeTensorSelfEquiv, TensorProduct.smul_tmul']
+
+/-- For an invertible ideal `I`, if `S` has no `I`-torsion, then `S ⊗[R] I → I S` is injective. -/
+theorem liftBaseChange_idealMap_injective_of_invertible [Module.Invertible R I]
+    (h : ∀ s : S, (∀ a ∈ I, algebraMap R S a * s = 0) → s = 0) :
+    Function.Injective ((Algebra.idealMap S I).liftBaseChange S) := by
+  refine (injective_iff_map_eq_zero _).mpr fun x hx ↦ ?_
+  -- For a linear form `φ` and `a ∈ I`, `a φ(x) = φ(a x) = 0` since `I S` kills the kernel.
+  refine (Module.forall_dual_apply_eq_zero_iff S x).mp fun φ ↦ h _ fun a ha ↦ ?_
+  have key := congrArg (φ ∘ Subtype.val) (isTorsionBySet_ker_liftBaseChange_idealMap S I
+    (x := ⟨x, hx⟩) (a := ⟨algebraMap R S a, mem_map_of_mem _ ha⟩))
+  simpa [Algebra.smul_def] using key
+
+/-- **The extension of an invertible ideal is invertible exactly when there is no torsion**: for an
+invertible ideal `I` of `R`, the extended ideal `I S` is an invertible `S`-module if and only if no
+nonzero `s : S` is killed by `I`. -/
+theorem invertible_map_iff [Module.Invertible R I] :
+    Module.Invertible S (I.map (algebraMap R S)) ↔
+      ∀ s : S, (∀ a ∈ I, algebraMap R S a * s = 0) → s = 0 := by
+  refine ⟨fun _ s hs ↦ ?_, fun h ↦ ?_⟩
+  · have hle : I.map (algebraMap R S) ≤ LinearMap.ker (LinearMap.mulLeft S s) :=
+      Ideal.map_le_iff_le_comap.mpr fun a ha ↦ by simp [mul_comm s, hs a ha]
+    refine FaithfulSMul.eq_of_smul_eq_smul (M := S) (α := I.map (algebraMap R S))
+      (m₂ := 0) fun m ↦ Subtype.ext ?_
+    simpa using hle m.property
+  · exact .congr (.ofBijective _ ⟨liftBaseChange_idealMap_injective_of_invertible S h,
+      liftBaseChange_idealMap_surjective S I⟩)
 
 end Ideal
 

@@ -11,6 +11,7 @@ public import TauCeti.MeasureTheory.Measure.TotalVariation.Basic
 public import TauCeti.Probability.MarkovChain.Invariant
 public import TauCeti.Probability.MarkovChain.Occupation
 public import TauCeti.Probability.MarkovChain.Period
+import TauCeti.Probability.Kernel.Invariance
 
 /-!
 # A deterministic finite-cycle chain
@@ -18,6 +19,11 @@ public import TauCeti.Probability.MarkovChain.Period
 `cycleKernel n` moves from `x : Fin n` to `x + 1`, with addition modulo the positive
 integer `n`. Its transition powers are point masses at `x + k`, every state reaches every
 other state, its period is exactly `n`, and the uniform probability is invariant.
+
+A measure is invariant exactly when all states have the same mass. Detailed balance is stronger:
+for `n ≤ 2` it holds exactly for the invariant measures, but for `n ≥ 3` it holds only for the zero
+measure, because the flux from `x` to `x + 1` is never returned in one step. So for `n ≥ 3` the
+uniform law is stationary without being reversible.
 
 Started at `x`, the path law is the point mass on the periodic trajectory `k ↦ x + k`.
 Consequently the first entrance time to `y` is almost surely `(y - x).val` (in particular `0`
@@ -51,7 +57,7 @@ meet.
 
 ## References
 
-* J. R. Norris, *Markov Chains*, Cambridge University Press, 1997, §§1.5, 1.7–1.8, and 1.10.
+* J. R. Norris, *Markov Chains*, Cambridge University Press, 1997, §§1.5 and 1.7–1.10.
 -/
 
 public section
@@ -137,19 +143,56 @@ instance : Kernel.IsIrreducible Measure.count (cycleKernel n) := by
 @[simp] theorem cycleKernel_isAperiodic_iff : (cycleKernel n).IsAperiodic ↔ n = 1 := by
   simp [Kernel.isAperiodic_iff]
 
+/-- A measure is invariant for the finite cycle exactly when every state has the mass of the
+previous one, that is when all states have the same mass. -/
+@[simp] theorem cycleKernel_invariant_iff (π : Measure (Fin n)) :
+    (cycleKernel n).Invariant π ↔ ∀ x, π {x + 1} = π {x} := by
+  -- The step `x ↦ x + 1` of the cycle is the bijection `Equiv.addRight 1`.
+  have h := Kernel.invariant_deterministic_equiv_iff (π := π) (Equiv.addRight (1 : Fin n))
+    (measurable_of_countable _)
+  simp only [Equiv.coe_addRight] at h
+  rwa [cycleKernel]
+
 /-- The uniform law is stationary for the deterministic finite cycle. -/
 theorem cycleKernel_invariant_uniformOn :
-    (cycleKernel n).Invariant (uniformOn (Set.univ : Set (Fin n))) := by
-  rw [Kernel.Invariant, cycleKernel, Measure.deterministic_comp_eq_map]
-  apply Measure.ext_iff_singleton.mpr
-  intro y
-  rw [Measure.map_apply (measurable_of_countable _) (measurableSet_singleton _)]
-  have hpre : (fun x : Fin n => x + 1) ⁻¹' {y} = {y - 1} := by
-    ext x
-    simp only [Set.mem_preimage, Set.mem_singleton_iff]
-    exact eq_sub_iff_add_eq.symm
-  rw [hpre]
-  simp [uniformOn_univ]
+    (cycleKernel n).Invariant (uniformOn (Set.univ : Set (Fin n))) :=
+  (cycleKernel_invariant_iff n _).2 fun x => by simp [uniformOn_univ]
+
+/-- **Detailed balance for the finite cycle.** For `n ≤ 2` the step `x ↦ x + 1` is an
+involution and a measure is reversible exactly when every state has the mass of the next one; for
+`n ≥ 3` a measure is reversible exactly when every state has mass zero. -/
+@[simp] theorem cycleKernel_isReversible_iff (π : Measure (Fin n)) :
+    (cycleKernel n).IsReversible π ↔ ∀ x, π {x} = if n ≤ 2 then π {x + 1} else 0 := by
+  have h2 (x : Fin n) : x + 1 + 1 = x ↔ n ≤ 2 := by
+    -- Two steps return `x` to itself exactly when `2 = 0` in `Fin n`, that is when `n ∣ 2`.
+    have hdvd : x + 1 + 1 = x ↔ n ∣ 2 := by
+      rw [← Fin.natCast_eq_zero, add_assoc, add_eq_left]
+      norm_num
+    have hn := NeZero.pos n
+    rw [hdvd, Nat.dvd_prime Nat.prime_two]
+    omega
+  simp only [cycleKernel, Kernel.isReversible_deterministic_iff, h2]
+
+/-- For `n ≤ 2` the finite cycle satisfies detailed balance for exactly its invariant measures. -/
+theorem cycleKernel_isReversible_iff_invariant (hn : n ≤ 2) (π : Measure (Fin n)) :
+    (cycleKernel n).IsReversible π ↔ (cycleKernel n).Invariant π := by
+  simp only [cycleKernel_isReversible_iff, cycleKernel_invariant_iff, hn, ↓reduceIte]
+  exact forall_congr' fun x => eq_comm
+
+/-- For `n ≥ 3` the zero measure is the only measure for which the finite cycle satisfies
+detailed balance, although the cycle has invariant probabilities. -/
+theorem cycleKernel_isReversible_iff_eq_zero (hn : 2 < n) (π : Measure (Fin n)) :
+    (cycleKernel n).IsReversible π ↔ π = 0 := by
+  simp [cycleKernel_isReversible_iff, Measure.ext_iff_singleton (μ := π), not_le.2 hn]
+
+/-- **Stationarity without detailed balance.** The uniform invariant law of the finite cycle is
+reversible exactly when `n ≤ 2`. The priority lets `simp` use this closed form before expanding
+the general characterization `cycleKernel_isReversible_iff`. -/
+@[simp high] theorem cycleKernel_isReversible_uniformOn_iff :
+    (cycleKernel n).IsReversible (uniformOn (Set.univ : Set (Fin n))) ↔ n ≤ 2 := by
+  refine ⟨fun h => not_lt.1 fun hn => ?_, fun hn =>
+    (cycleKernel_isReversible_iff_invariant n hn _).2 (cycleKernel_invariant_uniformOn n)⟩
+  exact IsProbabilityMeasure.ne_zero _ ((cycleKernel_isReversible_iff_eq_zero n hn _).1 h)
 
 /-- At every time, the distance from a point-started cycle to its invariant uniform law is
 `2 * (1 - 1 / n)`, with Mathlib's total variation normalization. -/

@@ -242,7 +242,7 @@ theorem exists_sub_mem_vanishingOnFrontierSubmodule_value_ae_eq_extend_of_contDi
   have huU : (⟨_, hd⟩ : W1p0 volume Ω 2) = 0 :=
     (ha.existsUnique_forall_energyFormH1_eq_of_measure_ne_top (c := 0) (gamma := 0) haM
       aestronglyMeasurable_const (fun _ _ => by simp) (fun _ _ => le_rfl) hb.measure_lt_top.ne
-      0).unique (fun w => (hzero w).trans (zero_apply w).symm) fun w => by simp
+      0).unique (fun w => (hzero w).trans (by simp)) fun w => by simp
   refine ⟨v, hv, ?_⟩
   rw [sub_eq_zero.1 (congrArg Subtype.val huU)]
   exact hU.trans (ae_restrict_of_forall_mem hΩm fun x hx => by

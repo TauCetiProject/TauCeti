@@ -165,7 +165,7 @@ theorem _root_.RingEquiv.regularAlgebraMap_adicCompletion {A : Type u} {A' : Typ
     [RegularAlgebraMap A (AdicCompletion I A)] :
     RegularAlgebraMap A' (AdicCompletion I' A') := by
   let : Algebra A A' := e.toRingHom.toAlgebra
-  let e' : A ≃ₐ[A] A' := AlgEquiv.ofRingEquiv (f := e) fun _ ↦ rfl
+  let e' : A ≃ₐ[A] A' := AlgEquiv.ofCommutes (e := e) fun _ ↦ rfl
   have := (AdicCompletion.congrₐ e' he).regularAlgebraMap
   have : IsLocalization (IsUnit.submonoid A) A' :=
     .of_le_isUnit_of_bijective Algebra.algebraMapSubmonoid_isUnit_le e.bijective

@@ -148,12 +148,17 @@ private theorem im_hermitianForm_periods (L : PeriodPair) (a b c d : ℤ) :
     (hermitianForm L.lattice (a * L.ω₁ + b * L.ω₂) (c * L.ω₁ + d * L.ω₂)).im = (a * d - b * c : ℤ) ∨
       (hermitianForm L.lattice (a * L.ω₁ + b * L.ω₂) (c * L.ω₁ + d * L.ω₂)).im =
         (-(a * d - b * c) : ℤ) := by
-  rw [im_hermitianForm, TauCeti.im_mul_conj_eq_neg_im_conj_mul,
-    TauCeti.im_conj_intCast_mul_add_mul_intCast_mul_add, ← mul_neg,
-    ← TauCeti.im_mul_conj_eq_neg_im_conj_mul, mul_div_assoc]
+  have h := TauCeti.im_conj_ofReal_mul_add_mul_ofReal_mul_add (ω₁ := L.ω₁) (ω₂ := L.ω₂) a b c d
+  push_cast at h
+  -- `E` scales by the determinant `a d - b c` under the change of basis.
+  have hscale : (hermitianForm L.lattice (a * L.ω₁ + b * L.ω₂) (c * L.ω₁ + d * L.ω₂)).im =
+      (a * d - b * c : ℤ) * (hermitianForm L.lattice L.ω₁ L.ω₂).im := by
+    rw [im_hermitianForm, im_hermitianForm, TauCeti.im_mul_conj_eq_neg_im_conj_mul,
+      TauCeti.im_mul_conj_eq_neg_im_conj_mul, h]
+    push_cast
+    ring
   rcases im_hermitianForm_basis_eq_one_or_eq_neg_one L.lattice L.latticeBasis with hk | hk <;>
-    rw [PeriodPair.latticeBasis_zero, PeriodPair.latticeBasis_one, im_hermitianForm] at hk <;>
-    rw [hk]
+    rw [PeriodPair.latticeBasis_zero, PeriodPair.latticeBasis_one] at hk <;> rw [hscale, hk]
   · exact Or.inl (mul_one _)
   · exact Or.inr (by push_cast; ring)
 

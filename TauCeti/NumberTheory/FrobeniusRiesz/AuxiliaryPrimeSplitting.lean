@@ -9,6 +9,7 @@ public import Mathlib.NumberTheory.LegendreSymbol.Basic
 public import Mathlib.NumberTheory.NumberField.Cyclotomic.Galois
 public import TauCeti.NumberTheory.DirichletCharacter.FrobeniusCoset
 public import TauCeti.NumberTheory.NumberField.SplitsCompletely.CMField
+import TauCeti.FieldTheory.Galois.Restriction
 import TauCeti.NumberTheory.NumberField.AutomorphismAction
 import TauCeti.NumberTheory.NumberField.Cyclotomic.Frobenius.Coset
 import TauCeti.NumberTheory.NumberField.Cyclotomic.MaximalRealSubfield
@@ -99,8 +100,7 @@ theorem ncard_primesOver_eq_two_of_auxiliary_congruences {N q d m : ℕ} [NeZero
       v = 1 ∨ v = -1) :
     ((P.under (𝓞 (maximalRealSubfield E))).primesOver (𝓞 E)).ncard = 2 := by
   have : IsAbelianGalois ℚ L := IsCyclotomicExtension.isAbelianGalois {N} ℚ L
-  let r := AlgEquiv.restrictNormalHom (F := ℚ) (K₁ := L) E
-  let f := r.comp (galEquivZMod N L).symm.toMonoidHom
+  let f := E.cyclotomicArtin N
   have hq : q ∣ ordCompl[d] N := Nat.dvd_ordCompl_of_dvd_not_dvd hqN fun h ↦ by
     have hdq : d = q := (Nat.dvd_prime (Fact.out : q.Prime)).mp h |>.resolve_left hd.ne_one
     subst hdq
@@ -110,17 +110,10 @@ theorem ncard_primesOver_eq_two_of_auxiliary_congruences {N q d m : ℕ} [NeZero
       using hq4
   have hker (u : (ZMod N)ˣ) (hu : u ∈ f.ker) :
       (galEquivZMod N L).symm u ∈ E.fixingSubgroup := by
-    simpa only [← E.restrictNormalHom_ker, MonoidHom.mem_ker, f, MonoidHom.comp_apply,
-      MulEquiv.coe_toMonoidHom] using hu
+    simpa only [f, E.ker_cyclotomicArtin, Subgroup.mem_comap, MulEquiv.coe_toMonoidHom] using hu
   have hconj : f (-1) = (complexConj E).restrictScalars ℚ := by
-    let φ : L →+* ℂ := Classical.choice inferInstance
-    refine AlgEquiv.ext fun x ↦ (φ.comp E.val.toRingHom).injective ?_
-    rw [AlgEquiv.restrictScalars_apply, complexEmbedding_complexConj]
-    have heq : E.val (f (-1) x) = (galEquivZMod N L).symm (-1) (E.val x) :=
-      AlgEquiv.restrictNormal_commutes ((galEquivZMod N L).symm (-1)) E x
-    exact (congrArg φ heq).trans
-      (TauCeti.IsCyclotomicExtension.Rat.complexEmbedding_galEquivZMod_symm_neg_one_apply
-        N φ (E.val x))
+    simpa only [f, E.cyclotomicArtin_apply] using
+      TauCeti.IsCyclotomicExtension.Rat.restrictNormal_galEquivZMod_symm_neg_one N L E
   rw [P.ncard_primesOver_eq_two_iff_complexConj_notMem_stabilizer]
   intro h
   obtain ⟨Q, hQprime, hQover⟩ := (inferInstance : Nonempty (P.primesOver (𝓞 L))).some

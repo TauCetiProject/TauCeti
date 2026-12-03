@@ -31,8 +31,8 @@ of its residues `h % p` has fewer than `p` elements.
 * `Nat.eq_of_dvd_sub_one_mul_add`: for residues `a, b < p`, `p ∣ (p - 1) * a + b` forces `b = a`.
 * `Nat.modEq_div_two_sub_one_iff`: for even `q ≠ 0`, `d ≡ q / 2 - 1 (mod q)` if and only if
   `q ∣ 2 (d + 1)` and `q ∤ d + 1`.
-* `Nat.coprime_div_two_sub_one_iff`: for a positive even `q`, the class `q / 2 - 1` is reduced
-  exactly when `4 ∣ q`.
+* `Nat.coprime_div_two_sub_one_iff`, `Nat.coprime_div_two_sub_one_of_four_dvd`: for a positive
+  even `q`, the class `q / 2 - 1` is reduced exactly when `4 ∣ q`.
 * `Nat.div_two_sub_one_modEq_of_mul_dvd`: reduce that class modulo a divisor of `q / 2`.
 * `Nat.modEq_sub_one_iff_dvd_add_one`: for `M > 0`, `n ≡ M - 1 (mod M)` if and only if
   `M ∣ n + 1`.
@@ -139,6 +139,11 @@ theorem coprime_div_two_sub_one_iff {q : ℕ} (hq : Even q) (hq₀ : q ≠ 0) :
   have hc : (m - 1).Coprime m := (coprime_self_sub_left hpos).2 (by simp)
   rw [hdiv, ← two_mul, coprime_mul_iff_right, and_iff_left hc, coprime_two_right, odd_iff]
   omega
+
+/-- For a positive multiple `q` of `4`, the residue `q / 2 - 1` is prime to `q`. -/
+theorem coprime_div_two_sub_one_of_four_dvd {q : ℕ} (hq₀ : q ≠ 0) (hq : 4 ∣ q) :
+    (q / 2 - 1).Coprime q :=
+  (coprime_div_two_sub_one_iff (even_iff_two_dvd.mpr ((by decide : 2 ∣ 4).trans hq)) hq₀).mpr hq
 
 /-- If `2m` divides the positive modulus `q`, its residue `q / 2 - 1` reduces to `m - 1`
 modulo `m`. -/

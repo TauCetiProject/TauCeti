@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Isometry
 public import TauCeti.MeasureTheory.Function.Lp.QuotientCovering
+public import TauCeti.RepresentationTheory.Continuous.LpKoopman
 public import TauCeti.Topology.Covering.Quotient
 
 /-!
@@ -55,7 +56,11 @@ pullback along `q` multiplies `Lᵖ` norms by `|G| ^ (1/p)`.
 * `IsQuotientCoveringMap.mem_range_normalizedPullbackLp_iff`: its range is the subspace of
   `G`-invariant elements of `Lᵖ(M)`, and
   `IsQuotientCoveringMap.compMeasurePreserving_normalizedPullbackLp` restates the invariance of its
-  values as an identity in `Lᵖ(M)`.
+  values as an identity in `Lᵖ(M)`; `IsQuotientCoveringMap.range_normalizedPullbackLp_eq_invariants`
+  identifies the range with the fixed vectors of the pullback representation `TauCeti.lpKoopman`
+  of `G`.
+* `IsQuotientCoveringMap.compLp_normalizedPullbackLp`: it commutes with pointwise real-linear maps,
+  such as the real and imaginary parts of complex functions.
 
 ## References
 
@@ -286,6 +291,20 @@ theorem mem_range_normalizedPullbackLp_iff (hq : IsQuotientCoveringMap q G)
   exact hq.mem_range_normalizedCompOfMapEqSmul_iff
     (fun g ↦ (hq.measurePreserving_smul_riemannianVolume hinner g).quasiMeasurePreserving) _ _ _ f
 
+/-- **The normalized pullback is onto the fixed vectors.** The range of the normalized pullback
+`|G| ^ (-1/p) q^*` from `Lᵖ(N)` is the subspace of `Lᵖ(M)` fixed by the pullback representation
+`(g · f)(x) = f (g⁻¹ • x)` of the deck group `G` (`TauCeti.lpKoopman`). -/
+theorem range_normalizedPullbackLp_eq_invariants (hq : IsQuotientCoveringMap q G)
+    (hinner : ∀ x (v w : TangentSpace I x),
+      ⟪mfderiv I I' q x v, mfderiv I I' q x w⟫_ℝ = ⟪v, w⟫_ℝ) :
+    LinearMap.range (normalizedPullbackLp (F := F) 𝕜 p hq hinner).toLinearMap =
+      (lpKoopman 𝕜 F p (riemannianVolume I M)
+        (hq.measurePreserving_smul_riemannianVolume hinner)).invariants := by
+  ext f
+  rw [LinearMap.mem_range, mem_invariants_lpKoopman_iff,
+    ← hq.mem_range_normalizedPullbackLp_iff (𝕜 := 𝕜) hinner, Set.mem_range]
+  simp only [LinearIsometry.coe_toLinearMap]
+
 /-- **Deck invariance in `Lᵖ`.** The normalized pullback of `f ∈ Lᵖ(N)` is invariant under
 composition with the translation by every `g : G`. -/
 @[simp]
@@ -298,6 +317,31 @@ theorem compMeasurePreserving_normalizedPullbackLp (hq : IsQuotientCoveringMap q
       normalizedPullbackLp 𝕜 p hq hinner f :=
   Lp.ext ((Lp.coeFn_compMeasurePreserving _ _).trans
     ((hq.mem_range_normalizedPullbackLp_iff hinner _).1 ⟨f, rfl⟩ g))
+
+/-- **The normalized pullback commutes with pointwise real-linear maps.** For a continuous
+real-linear map `L : F → F'`, applying `L` pointwise to the normalized pullback of `g ∈ Lᵖ(N)` gives
+the normalized pullback of `L ∘ g`. For instance the normalized pullback commutes with taking real
+and imaginary parts of complex functions, and with regarding real functions as complex ones. -/
+theorem compLp_normalizedPullbackLp {𝕜' : Type*} [NormedField 𝕜'] [NormedAlgebra ℝ 𝕜']
+    {F' : Type*} [NormedAddCommGroup F'] [NormedSpace 𝕜' F'] [NormedSpace ℝ F]
+    [IsScalarTower ℝ 𝕜 F] [NormedSpace ℝ F'] [IsScalarTower ℝ 𝕜' F'] (L : F →L[ℝ] F')
+    (hq : IsQuotientCoveringMap q G)
+    (hinner : ∀ x (v w : TangentSpace I x),
+      ⟪mfderiv I I' q x v, mfderiv I I' q x w⟫_ℝ = ⟪v, w⟫_ℝ)
+    (g : Lp F p (riemannianVolume I' N)) :
+    L.compLp (normalizedPullbackLp 𝕜 p hq hinner g) =
+      normalizedPullbackLp 𝕜' p hq hinner (L.compLp g) := by
+  -- `(L ∘ g) ∘ q = L ∘ (g ∘ q)` almost everywhere, since `q_* vol_M = |G| • vol_N`.
+  have hL : (fun y ↦ L.compLp g y) =ᵐ[(riemannianVolume I M).map q] fun y ↦ L (g y) := by
+    rw [hq.map_riemannianVolume hinner]
+    exact Measure.ae_smul_measure (L.coeFn_compLp g) _
+  refine Lp.ext ?_
+  filter_upwards [L.coeFn_compLp (normalizedPullbackLp 𝕜 p hq hinner g),
+    hq.coeFn_normalizedPullbackLp (𝕜 := 𝕜) hinner g,
+    hq.coeFn_normalizedPullbackLp (𝕜 := 𝕜') hinner (L.compLp g),
+    ae_eq_comp hq.continuous.aemeasurable hL] with x h₁ h₂ h₃ h₄
+  simp only [Function.comp_apply] at h₄
+  rw [h₁, h₂, h₃, h₄, algebraMap_smul, algebraMap_smul, L.map_smul]
 
 end Lp
 

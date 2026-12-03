@@ -68,12 +68,15 @@ gives a set of measure one.
   nontrivial space.
 * `MeasureTheory.Measure.addHaar_real_ball_div_addHaar_real_ball`: the ratio of the real measures
   of two balls is the ratio of their radii raised to the dimension.
+* `MeasureTheory.Measure.addHaar_ball_two_mul`: doubling the radius of a ball multiplies its
+  measure by `2ⁿ` in dimension `n`.
 * `MeasureTheory.Measure.setAverage_ball_le_div_pow_mul_setAverage_ball`,
   `MeasureTheory.Measure.rpow_setAverage_ball_le_div_pow_rpow_mul`: the average of a nonnegative
   function over a ball `B(x, r) ⊆ B(y, s)` is at most `(s / r)ⁿ` times its average over `B(y, s)`,
   and the same holds for nonnegative powers of both sides.
 * `MeasureTheory.Measure.addHaar_real_ball_rpow`: `μ (ball x r) ^ e = r ^ (n e) μ (ball 0 1) ^ e` in
-  dimension `n`.
+  dimension `n`, and `MeasureTheory.Measure.addHaar_real_ball_rpow_of_finrank_mul_eq`, the same
+  with the exponent `s = n e` of `r` given.
 * `MeasureTheory.Measure.addHaar_real_ball_div_rpow_le` and
   `MeasureTheory.Measure.addHaar_ball_div_rpow_le`: `μ (ball y (R / κ)) ^ e ≤ κⁿ μ (ball x R) ^ e`
   for `κ ≥ 1` and `e ≥ -1` in dimension `n`.
@@ -150,8 +153,9 @@ gives a set of measure one.
   empty).
 * `MeasureTheory.Measure.rpow_neg_mul_toReal_eLpNorm_ball_le`: the same in scale-invariant form,
   `R^(-n/p₀) ‖f‖_{L^{p₀}(B(x₀, R))} ≤ |B(0, 1)|^(1/p₀ - 1/p) R^(-n/p) ‖f‖_{L^p(B(x₀, R))}`.
-* `MeasureTheory.Measure.rpow_neg_mul_toReal_eLpNorm_ball_le_of_ae_norm_le`: a function bounded by
-  `B` almost everywhere on `B(x₀, R)` has `R^(-n/p) ‖f‖_{L^p(B(x₀, R))} ≤ |B(0, 1)|^(1/p) B`.
+* `MeasureTheory.Measure.rpow_sub_mul_toReal_eLpNorm_ball_le_of_ae_norm_le`: a function bounded by
+  `B` almost everywhere on `B(x₀, R)` has `R^(s - n/p) ‖f‖_{L^p(B(x₀, R))} ≤ |B(0, 1)|^(1/p) R^s B`
+  for every exponent `s`; for `s = 0` this is the scale-invariant `L^p` norm.
 * `MeasureTheory.MemLp.setIntegral_ball_norm_sq_le_eLpNorm_sq_mul_rpow`: Hölder's inequality
   bounding the integral of `‖g‖²` over a ball `B(x, r) ⊆ t` by
   `‖g‖²_{L^q(t)} |B(0, 1)|^{1 - 2/q} r^{n (1 - 2/q)}` in dimension `n`, `2 ≤ q`.
@@ -223,6 +227,15 @@ theorem addHaar_real_ball_div_addHaar_real_ball
   rw [mu.addHaar_real_ball_of_pos y hs, mu.addHaar_real_ball_of_pos x hr,
     mul_div_mul_right _ _ (Metric.measureReal_ball_pos mu 0 one_pos).ne', div_pow]
 
+/-- Doubling the radius of a ball multiplies its measure by `2ⁿ`, in dimension `n`:
+`μ (B(x, 2r)) = 2ⁿ μ (B(x, r))`, for every radius `r`. -/
+theorem addHaar_ball_two_mul
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+    [MeasurableSpace E] [BorelSpace E] (mu : Measure E) [mu.IsAddHaarMeasure] (x : E) (r : ℝ) :
+    mu (ball x (2 * r)) = 2 ^ finrank ℝ E * mu (ball x r) := by
+  rw [mu.addHaar_ball_mul_of_pos x two_pos, mu.addHaar_ball_center x,
+    ENNReal.ofReal_pow zero_le_two, ENNReal.ofReal_ofNat]
+
 /-- The average of a nonnegative function over a ball `B(x, r)` contained in a ball `B(y, s)` is at
 most `(s / r)ⁿ` times its average over `B(y, s)`, in dimension `n`. -/
 theorem setAverage_ball_le_div_pow_mul_setAverage_ball
@@ -280,6 +293,16 @@ theorem addHaar_real_ball_rpow
     mu.real (ball x r) ^ e = r ^ ((finrank ℝ E : ℝ) * e) * mu.real (ball 0 1) ^ e := by
   rw [addHaar_real_ball_of_pos _ _ hr, Real.mul_rpow (by positivity) measureReal_nonneg,
     ← Real.rpow_natCast, ← Real.rpow_mul hr.le]
+
+/-- A real power `e` of the real measure of a ball of radius `r > 0` is `r ^ s` times the same
+power of the real measure of the unit ball, for the exponent `s = n e`, where `n` is the
+dimension. -/
+theorem addHaar_real_ball_rpow_of_finrank_mul_eq
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+    [MeasurableSpace E] [BorelSpace E] (mu : Measure E) [mu.IsAddHaarMeasure]
+    (x : E) {r : ℝ} (hr : 0 < r) {e s : ℝ} (hs : (finrank ℝ E : ℝ) * e = s) :
+    mu.real (ball x r) ^ e = r ^ s * mu.real (ball 0 1) ^ e := by
+  rw [addHaar_real_ball_rpow _ _ hr, hs]
 
 /-- Shrinking the radius of a ball by a factor `κ ≥ 1` divides its real measure by `κⁿ`, where `n`
 is the dimension, so `μ (ball y (R / κ)) ^ e ≤ κⁿ μ (ball x R) ^ e` for every exponent `e ≥ -1`,
@@ -399,17 +422,24 @@ theorem rpow_neg_mul_toReal_eLpNorm_ball_le
     _ = _ := by rw [mul_left_comm, hRpow]; ring
 
 /-- A function bounded by `B` almost everywhere on the ball `B(x₀, R)` of radius `R > 0`, in
-dimension `n`, has scale-invariant `L^p` norm there at most a constant times `B`:
-`R^(-n/p) ‖f‖_{L^p(B(x₀, R))} ≤ |B(0, 1)|^(1/p) B`. For `p ≤ 0` the `L^p` norm vanishes. -/
-theorem rpow_neg_mul_toReal_eLpNorm_ball_le_of_ae_norm_le
+dimension `n`, has `L^p` norm there at most a constant times `R^(n/p) B`: for every exponent `s`,
+`R^(s - n/p) ‖f‖_{L^p(B(x₀, R))} ≤ |B(0, 1)|^(1/p) R^s B`. For `s = 0` the left side is the
+scale-invariant `L^p` norm; for `s = 2` and `p > n/2` it is the Morrey gain of a bounded
+right-hand side of a second-order equation. For `p ≤ 0` the `L^p` norm vanishes. -/
+theorem rpow_sub_mul_toReal_eLpNorm_ball_le_of_ae_norm_le
     {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
     [MeasurableSpace E] [BorelSpace E] (mu : Measure E) [mu.IsAddHaarMeasure]
-    {F : Type*} [NormedAddCommGroup F] {f : E → F} {p R B : ℝ} {x₀ : E} (hR : 0 < R)
+    {F : Type*} [NormedAddCommGroup F] {f : E → F} {p R B : ℝ} {x₀ : E} (s : ℝ) (hR : 0 < R)
     (hf : AEStronglyMeasurable f (mu.restrict (ball x₀ R)))
     (hfB : ∀ᵐ x ∂mu.restrict (ball x₀ R), ‖f x‖ ≤ B) :
-    R ^ (-((finrank ℝ E : ℝ) / p)) *
+    R ^ (s - (finrank ℝ E : ℝ) / p) *
         (eLpNorm f (ENNReal.ofReal p) (mu.restrict (ball x₀ R))).toReal ≤
-      mu.real (ball (0 : E) 1) ^ (1 / p) * B := by
+      mu.real (ball (0 : E) 1) ^ (1 / p) * (R ^ s * B) := by
+  suffices h : R ^ (-((finrank ℝ E : ℝ) / p)) *
+      (eLpNorm f (ENNReal.ofReal p) (mu.restrict (ball x₀ R))).toReal ≤
+        mu.real (ball (0 : E) 1) ^ (1 / p) * B by
+    rw [sub_eq_add_neg, Real.rpow_add hR, mul_assoc, mul_left_comm _ (R ^ s)]
+    exact mul_le_mul_of_nonneg_left h (Real.rpow_nonneg hR.le s)
   have hne : mu.restrict (ball x₀ R) ≠ 0 := by
     rw [Ne, Measure.restrict_eq_zero]
     exact (measure_ball_pos mu x₀ hR).ne'
