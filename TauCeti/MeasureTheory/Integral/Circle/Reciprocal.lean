@@ -123,20 +123,27 @@ end TauCeti
 
 namespace Complex
 
+/-- Translating the pole to `w - c`: the circle average of the Cauchy kernel `z ↦ (z - w)⁻¹` over
+a circle about `c` is minus the angular mean of `θ ↦ ((w - c) - circleMap 0 |R| θ)⁻¹` on the
+centred circle of radius `|R|`. -/
+private theorem circleAverage_sub_inv_eq_neg_integral (c w : ℂ) (R : ℝ) :
+    Real.circleAverage (fun z ↦ (z - w)⁻¹) c R =
+      -((2 * π)⁻¹ • ∫ θ in -π..π, ((w - c) - circleMap 0 |R| θ)⁻¹) := by
+  have hsub (θ : ℝ) : (circleMap c |R| θ - w)⁻¹ = -((w - c) - circleMap 0 |R| θ)⁻¹ := by
+    rw [← circleMap_sub_center, ← inv_neg, neg_sub]
+    ring_nf
+  rw [← Real.circleAverage_abs_radius, TauCeti.circleAverage_eq_integral_neg_pi_pi]
+  simp_rw [hsub, intervalIntegral.integral_neg, smul_neg]
+
 /-- The circle average of the Cauchy kernel `z ↦ (z - w)⁻¹` over a circle about `c` that does not
 enclose `w` is its value `(c - w)⁻¹` at the centre. -/
 theorem circleAverage_sub_inv_of_notMem_closedBall {c w : ℂ} {R : ℝ}
     (hw : w ∉ closedBall c |R|) :
     Real.circleAverage (fun z ↦ (z - w)⁻¹) c R = (c - w)⁻¹ := by
-  rw [← Real.circleAverage_abs_radius]
   rcases (abs_nonneg R).eq_or_lt with hR | hR
-  · rw [← hR, Real.circleAverage_zero]
+  · rw [← Real.circleAverage_abs_radius, ← hR, Real.circleAverage_zero]
   have hwc : |R| < ‖w - c‖ := by simpa [dist_eq_norm] using hw
-  -- Translate the pole to `w - c` and use the angular mean on the centered circle.
-  have hsub (θ : ℝ) : (circleMap c |R| θ - w)⁻¹ = -((w - c) - circleMap 0 |R| θ)⁻¹ := by
-    rw [← circleMap_sub_center, ← inv_neg, neg_sub]
-    ring_nf
-  simp_rw [TauCeti.circleAverage_eq_integral_neg_pi_pi, hsub, intervalIntegral.integral_neg,
+  rw [circleAverage_sub_inv_eq_neg_integral,
     TauCeti.integral_neg_pi_pi_circleMap_sub_inv hR hwc.ne', ite_eq_left hwc, real_smul]
   push_cast
   rw [← neg_sub w c, inv_neg]
@@ -148,13 +155,8 @@ theorem circleAverage_sub_inv_of_mem_ball {c w : ℂ} {R : ℝ} (hw : w ∈ ball
     Real.circleAverage (fun z ↦ (z - w)⁻¹) c R = 0 := by
   have hwc : ‖w - c‖ < |R| := by simpa [dist_eq_norm] using hw
   have hR : 0 < |R| := (norm_nonneg _).trans_lt hwc
-  rw [← Real.circleAverage_abs_radius]
-  -- Translate the pole to `w - c` and use the angular mean on the centered circle.
-  have hsub (θ : ℝ) : (circleMap c |R| θ - w)⁻¹ = -((w - c) - circleMap 0 |R| θ)⁻¹ := by
-    rw [← circleMap_sub_center, ← inv_neg, neg_sub]
-    ring_nf
-  simp_rw [TauCeti.circleAverage_eq_integral_neg_pi_pi, hsub, intervalIntegral.integral_neg,
-    TauCeti.integral_neg_pi_pi_circleMap_sub_inv hR hwc.ne, ite_eq_right hwc.not_gt,
-    neg_zero, smul_zero]
+  rw [circleAverage_sub_inv_eq_neg_integral,
+    TauCeti.integral_neg_pi_pi_circleMap_sub_inv hR hwc.ne, ite_eq_right hwc.not_gt, smul_zero,
+    neg_zero]
 
 end Complex

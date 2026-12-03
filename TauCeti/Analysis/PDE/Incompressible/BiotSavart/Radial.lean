@@ -31,8 +31,8 @@ flow: at every point `x` where its Biot–Savart integral converges, the velocit
 so each circle about the origin turns rigidly, at the angular velocity given by the total vorticity
 it encloses, counterclockwise where that vorticity is positive. The velocity at `x` is that of the
 circulation inside the circle through `x`, placed at the origin; the vorticity outside that circle
-does not contribute. For a radial vorticity `ω(x) = W(‖x‖²)` with `W` of class `C¹`, in the
-notation of
+does not contribute. For a radial vorticity `ω(x) = W(‖x‖²)` with `W` of class `C¹` and `ω`
+bounded and integrable, in the notation of
 `TauCeti/Analysis/PDE/Incompressible/CircularFlow.lean`, `ω ⋆ K` is the circular flow with the
 angular velocity profile `ρ_W(s) = ½ ∫₀¹ W(s t) dt`, whose circulation function is
 `s ρ_W(s) = ½ ∫₀ˢ W`.
@@ -73,9 +73,9 @@ Identify the plane with `ℂ` by an orientation-preserving isometry, under which
 `|y| = r`. The average of the Cauchy kernel `y ↦ (y - x)⁻¹` over such a circle is `-x⁻¹` if
 `r < |x|` and `0` if `r > |x|` (`Complex.circleAverage_sub_inv_of_notMem_closedBall`,
 `Complex.circleAverage_sub_inv_of_mem_ball`), which gives the shell theorem. This is the planar
-analogue of Newton's theorem on the attraction of spherical shells. For a `C¹` profile `W`, the
-circular flow is instead identified with `ω ⋆ K` by the planar Biot–Savart law, which also gives
-its regularity.
+analogue of Newton's theorem on the attraction of spherical shells. For a `C¹` profile `W` with
+`ω` bounded and integrable, the circular flow is instead identified with `ω ⋆ K` by the planar
+Biot–Savart law, which also gives its regularity.
 
 ## References
 
@@ -185,6 +185,15 @@ open scoped ComplexConjugate
 
 attribute [local instance] Complex.finrank_real_complex_fact
 
+/-- The angular integral of the Biot–Savart kernel `y ↦ K (x - y)` of `ℂ` over the circle
+`circleMap 0 r` is `i / (2π)` times the conjugate of minus the angular integral of the Cauchy kernel
+`y ↦ (y - x)⁻¹`. -/
+private theorem intervalIntegral_biotSavartKernel_sub_circleMap (x : ℂ) (r : ℝ) :
+    ∫ θ in -π..π, Complex.orientation.biotSavartKernel (x - circleMap 0 r θ) =
+      I / (2 * π) * conj (-∫ θ in -π..π, (circleMap 0 r θ - x)⁻¹) := by
+  simp_rw [biotSavartKernel_eq_mul_conj_inv, intervalIntegral.integral_const_mul,
+    intervalIntegral.intervalIntegral_conj, ← neg_sub _ x, inv_neg, intervalIntegral.integral_neg]
+
 /-- The angular integral of the Biot–Savart kernel `y ↦ K (x - y)` of `ℂ` over a circle
 `|y| = |r|` with `|r| < |x|` is `2π K x`: the velocity at `x` of a uniform vortex ring that `x`
 lies outside is that of its total circulation placed at the centre. -/
@@ -195,9 +204,7 @@ theorem intervalIntegral_biotSavartKernel_sub_circleMap_of_abs_lt_norm {x : ℂ}
   have hx : x ∉ closedBall 0 |r| := by simpa using h
   have havg := circleAverage_sub_inv_of_notMem_closedBall hx
   rw [TauCeti.circleAverage_eq_integral_neg_pi_pi, inv_smul_eq_iff₀ (by positivity)] at havg
-  simp_rw [biotSavartKernel_eq_mul_conj_inv, intervalIntegral.integral_const_mul,
-    intervalIntegral.intervalIntegral_conj, ← neg_sub _ x, inv_neg, intervalIntegral.integral_neg]
-  rw [havg]
+  rw [intervalIntegral_biotSavartKernel_sub_circleMap, havg, biotSavartKernel_eq_mul_conj_inv x]
   simp only [zero_sub, inv_neg, real_smul, map_mul, map_neg, conj_ofReal]
   ring
 
@@ -209,9 +216,7 @@ theorem intervalIntegral_biotSavartKernel_sub_circleMap_of_norm_lt_abs {x : ℂ}
   have hx : x ∈ ball 0 |r| := by simpa using h
   have havg := circleAverage_sub_inv_of_mem_ball hx
   rw [TauCeti.circleAverage_eq_integral_neg_pi_pi, smul_eq_zero_iff_right (by positivity)] at havg
-  simp_rw [biotSavartKernel_eq_mul_conj_inv, intervalIntegral.integral_const_mul,
-    intervalIntegral.intervalIntegral_conj, ← neg_sub _ x, inv_neg, intervalIntegral.integral_neg,
-    havg, neg_zero, map_zero, mul_zero]
+  rw [intervalIntegral_biotSavartKernel_sub_circleMap, havg, neg_zero, map_zero, mul_zero]
 
 /-- The radial formula on `ℂ`, assuming integrability on the disc. -/
 private theorem integral_smul_biotSavartKernel_sub_of_radial {ω : ℂ → ℝ}
@@ -372,7 +377,7 @@ private theorem integrableOn_closedBall_of_convolutionExistsAt
   -- Off `y = x`, `ω y = (2π ‖x - y‖)² ⟪K (x - y), ω y • K (x - y)⟫`, and on the disc the factor
   -- `(2π ‖x - y‖)² ‖K (x - y)‖ = 2π ‖x - y‖` is at most `4π ‖x‖`.
   set g : E → E := fun y ↦ ω y • o.biotSavartKernel (x - y)
-  have hg : Integrable g := h
+  have hg : Integrable g := by simpa only [lsmul_apply] using h.integrable
   set h₀ : E → ℝ := fun y ↦ (2 * π * ‖x - y‖) ^ 2 * inner ℝ (o.biotSavartKernel (x - y)) (g y)
   have hω : h₀ =ᵐ[volume] ω := by
     filter_upwards [Measure.ae_ne volume x] with y hy
@@ -425,9 +430,11 @@ theorem convolution_biotSavartKernel_apply_eq_setIntegral_closedBall_smul
     rw [← hf, o.biotSavartKernel_map]
   have hmp : MeasurePreserving f.symm := f.symm.measurePreserving
   have hemb : MeasurableEmbedding f.symm := f.symm.toHomeomorph.measurableEmbedding
+  have hxint : Integrable fun y ↦ ω y • o.biotSavartKernel (x - y) := by
+    simpa only [lsmul_apply] using hx.integrable
   have hint : Integrable fun z ↦ ω (f.symm z) • Complex.orientation.biotSavartKernel (f x - z) := by
     refine ((f.integrable_comp_iff (φ := (fun y ↦ ω y • o.biotSavartKernel (x - y)) ∘ f.symm)).2
-      ((hmp.integrable_comp_emb hemb).2 hx)).congr (ae_of_all _ fun z ↦ ?_)
+      ((hmp.integrable_comp_emb hemb).2 hxint)).congr (ae_of_all _ fun z ↦ ?_)
     simp [hK]
   have hpre : f.symm ⁻¹' closedBall 0 ‖x‖ = closedBall 0 ‖f x‖ := by
     rw [f.symm.preimage_closedBall, LinearIsometryEquiv.symm_symm, map_zero, f.norm_map]
