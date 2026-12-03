@@ -7,7 +7,6 @@ module
 
 public import Mathlib.CategoryTheory.EssentiallySmall
 public import Mathlib.GroupTheory.FreeAbelianGroup
-public import Mathlib.GroupTheory.QuotientGroup.Defs
 
 /-!
 # The small presentation of a categorical Grothendieck group
@@ -336,59 +335,79 @@ variable {D : Type u'} [Category.{v'} D] [EssentiallySmall.{w'} D]
 
 variable (rels) in
 /-- A function on pairs of objects whose slices are `AdditiveInvariant`s for the respective
-presentations: it is invariant under isomorphism and kills the relations in each variable. -/
+presentations: it is invariant under isomorphism and kills the relations in each variable.
+See `BiadditiveInvariant.bilift` and `BiadditiveInvariant.bilift_unique` for descent. -/
 @[ext]
 structure BiadditiveInvariant (s : Set (FreeAddCommGroup (ObjectCode D)))
     (G : Type*) [AddCommGroup G] where
-  /-- The value on a pair of objects. -/
+  /-- The object-pair function to be descended. -/
   obj : C → D → G
-  /-- Isomorphic objects in the first variable receive equal values. -/
+  /-- Each slice at a fixed second object respects isomorphisms in `C`. -/
   map_iso₁ : ∀ ⦃X X' : C⦄, (X ≅ X') → ∀ Y : D, obj X Y = obj X' Y
-  /-- Isomorphic objects in the second variable receive equal values. -/
-  map_iso₂ : ∀ (X : C) ⦃Y Y' : D⦄, (Y ≅ Y') → obj X Y = obj X Y'
   /-- The free extension in the first variable annihilates its chosen relations. -/
   map_rel₁ : ∀ r ∈ rels, ∀ Y : D, freeLift (fun X => obj X Y) r = 0
+  /-- Each slice at a fixed first object respects isomorphisms in `D`. -/
+  map_iso₂ : ∀ (X : C) ⦃Y Y' : D⦄, (Y ≅ Y') → obj X Y = obj X Y'
   /-- The free extension in the second variable annihilates its chosen relations. -/
   map_rel₂ : ∀ X : C, ∀ r ∈ s, freeLift (obj X) r = 0
+
+namespace BiadditiveInvariant
 
 variable {s : Set (FreeAddCommGroup (ObjectCode D))} (a : BiadditiveInvariant rels s G)
 
 /-- The `AdditiveInvariant` in the second variable at a fixed first object. -/
-private def BiadditiveInvariant.rightInvariant (X : C) : AdditiveInvariant s G where
+def rightInvariant (X : C) : AdditiveInvariant s G where
   obj := a.obj X
   map_iso := a.map_iso₂ X
   map_rel := a.map_rel₂ X
 
-/-- The right-hand lifts as an `AdditiveInvariant` in the first variable. -/
-private noncomputable def BiadditiveInvariant.leftInvariant :
-    AdditiveInvariant rels (PresentedK0 s →+ G) where
+/-- The second-variable invariant evaluates to the original value on a pair of objects. -/
+@[simp]
+lemma rightInvariant_obj (X : C) (Y : D) : (a.rightInvariant X).obj Y = a.obj X Y := (rfl)
+
+/-- The `AdditiveInvariant` in the first variable obtained by descending the second-variable
+slices to `PresentedK0 s`. -/
+noncomputable def leftInvariant : AdditiveInvariant rels (PresentedK0 s →+ G) where
   obj X := lift (a.rightInvariant X)
   map_iso _ _ e := hom_ext fun Y => by
-    rw [lift_of, lift_of]
-    exact a.map_iso₁ e Y
+    simpa only [lift_of, rightInvariant_obj] using a.map_iso₁ e Y
   map_rel r hr := hom_ext fun Y => by
-    rw [freeLift_eval (fun X => lift (a.rightInvariant X)) r (of Y)]
-    simp only [lift_of]
-    exact a.map_rel₁ r hr Y
+    simpa only [freeLift_eval, lift_of, rightInvariant_obj, AddMonoidHom.zero_apply] using
+      a.map_rel₁ r hr Y
+
+/-- At a first object, `leftInvariant` is the lift of the corresponding `rightInvariant`. -/
+@[simp]
+lemma leftInvariant_obj (X : C) :
+    a.leftInvariant.obj X = PresentedK0.lift (a.rightInvariant X) := (rfl)
 
 /-- Descend a `BiadditiveInvariant` to an additive homomorphism in each variable. -/
-noncomputable def lift₂ (a : BiadditiveInvariant rels s G) :
-    PresentedK0 rels →+ PresentedK0 s →+ G :=
+noncomputable def bilift : PresentedK0 rels →+ PresentedK0 s →+ G :=
   lift a.leftInvariant
 
-/-- On the quotient classes of two free elements, `lift₂` is the iterated free extension. -/
+/-- On quotient classes of free elements, `bilift` is the iterated free extension. -/
 @[simp]
-lemma lift₂_mk (r : FreeAddCommGroup (ObjectCode C)) (t : FreeAddCommGroup (ObjectCode D)) :
-    lift₂ a (mk r) (mk t) = freeLift (fun X => freeLift (a.obj X) t) r := by
-  rw [lift₂, lift_mk]
-  rw [freeLift_eval a.leftInvariant.obj r (mk t)]
-  rfl
+lemma bilift_mk_mk (r : FreeAddCommGroup (ObjectCode C)) (t : FreeAddCommGroup (ObjectCode D)) :
+    a.bilift (PresentedK0.mk r) (PresentedK0.mk t) =
+      freeLift (fun X => freeLift (a.obj X) t) r := by
+  rw [bilift]
+  have hobj (X : C) : (a.rightInvariant X).obj = a.obj X :=
+    funext (a.rightInvariant_obj X)
+  simp only [lift_mk, freeLift_eval, leftInvariant_obj, hobj]
 
-/-- On a pair of object classes, `lift₂` recovers the original invariant. -/
+/-- On a pair of object classes, `bilift` recovers the original invariant. -/
 @[simp]
-lemma lift₂_of (X : C) (Y : D) : lift₂ a (of X) (of Y) = a.obj X Y := by
-  rw [lift₂, lift_of]
-  exact lift_of (a.rightInvariant X) Y
+lemma bilift_of_of (X : C) (Y : D) :
+    a.bilift (PresentedK0.of X) (PresentedK0.of Y) = a.obj X Y := by
+  rw [bilift]
+  simp only [lift_of, leftInvariant_obj, rightInvariant_obj]
+
+/-- The two-variable descent is the unique additive homomorphism in each variable with the
+prescribed values on pairs of object classes. -/
+theorem bilift_unique (b : PresentedK0 rels →+ PresentedK0 s →+ G)
+    (hb : ∀ X Y, b (of X) (of Y) = a.obj X Y) : b = a.bilift :=
+  hom_ext fun X => hom_ext fun Y => by rw [hb, bilift_of_of]
+
+end BiadditiveInvariant
 
 end PresentedK0
 
