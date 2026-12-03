@@ -14,10 +14,11 @@ import TauCeti.Analysis.Sobolev.WeakDeriv.Removable
 
 Let `w : ℂ → V` read, after the substitution `y = x + zᵈ`, as a `C¹` map of `z`: `w (x + zᵈ) = U z`
 on a disc `B(0, ρ')`. Such a `w` is continuous at the branch point `x`
-(`TauCeti.continuousAt_of_forall_add_pow_eq`) and differentiable off it, and its derivative has
-the singularity `‖dw(y)‖ ≤ C ‖y - x‖ ^ (1 / d - 1)` of the branches through a power substitution
+(`TauCeti.continuousAt_of_forall_add_pow_eq`) and differentiable off it
+(`TauCeti.differentiableAt_of_forall_add_pow_eq`), and its derivative has the singularity
+`‖dw(y)‖ ≤ C ‖y - x‖ ^ (1 / d - 1)` of the branches through a power substitution
 (`TauCeti.norm_fderiv_add_pow_eq_mul_rpow`), which is `Lᵖ` near `x` for the exponent
-`p = 2 + 2 / d > 2` (`TauCeti.memLp_norm_fderiv_image_add_pow`). This file shows that a
+`p = 2 + 2 / d > 2` (`TauCeti.memLp_fderiv_ball_of_forall_add_pow_eq`). This file shows that a
 weak solution of the nonlinear Cauchy–Riemann equation `∂ₛw + J(z, w) ∂ₜw = η(z, w)` on the
 punctured disc `B(x, ρᵈ) \ {x}`, for `ρ < ρ'`, is then a weak solution on the whole disc
 `B(x, ρᵈ)`, with the exponent `2 + 2 / d`
@@ -53,45 +54,6 @@ namespace TauCeti
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
   {J : ℂ → V → V →L[ℝ] V} {η : ℂ → V → V} {w U : ℂ → V} {x : ℂ} {d : ℕ} {ρ ρ' : ℝ}
 
-/-- Off the branch point, a branch `w` through the substitution `z ↦ x + zᵈ` of a `C¹` map is
-differentiable, through the local inverses of the substitution. -/
-private theorem hasFDerivAt_fderiv_of_forall_add_pow_eq (hd : d ≠ 0) (hρ : 0 ≤ ρ)
-    (hρρ' : ρ ≤ ρ') (hU : ContDiffOn ℝ 1 U (ball 0 ρ'))
-    (hw : ∀ z ∈ ball 0 ρ', w (x + z ^ d) = U z) :
-    ∀ y ∈ ball x (ρ ^ d) \ {x}, HasFDerivAt w (fderiv ℝ w y) y := by
-  rintro y ⟨hy, hyx⟩
-  rw [← image_add_pow_ball hd x hρ] at hy
-  obtain ⟨z, hz, rfl⟩ := hy
-  have hz' : z ∈ ball (0 : ℂ) ρ' := ball_subset_ball hρρ' hz
-  have hz0 : z ≠ 0 := by
-    rintro rfl
-    simp [zero_pow hd] at hyx
-  exact (hasFDerivAt_of_forall_add_pow_eq hd hw (isOpen_ball.mem_nhds hz') hz0
-    ((hU.differentiableOn one_ne_zero z hz').differentiableAt
-      (isOpen_ball.mem_nhds hz')).hasFDerivAt).differentiableAt.hasFDerivAt
-
-/-- The derivative of a branch `w` through the substitution `z ↦ x + zᵈ` of a `C¹` map is
-`L^{2 + 2 / d}` on the disc `B(x, ρᵈ)`, since the derivative of the `C¹` map is bounded on the
-closed disc of radius `ρ` about `0`, inside its domain. -/
-private theorem memLp_fderiv_of_forall_add_pow_eq [FiniteDimensional ℝ V] (hd : d ≠ 0)
-    (hρ : 0 ≤ ρ) (hρρ' : ρ < ρ') (hU : ContDiffOn ℝ 1 U (ball 0 ρ'))
-    (hw : ∀ z ∈ ball 0 ρ', w (x + z ^ d) = U z) :
-    MemLp (fderiv ℝ w) (ENNReal.ofReal (2 + 2 / d)) (volume.restrict (ball x (ρ ^ d))) := by
-  have hsub : ball (0 : ℂ) ρ ⊆ ball 0 ρ' := ball_subset_ball hρρ'.le
-  obtain ⟨M, hM⟩ := (isCompact_closedBall (0 : ℂ) ρ).exists_bound_of_continuousOn
-    ((hU.continuousOn_fderiv_of_isOpen isOpen_ball le_rfl).mono (closedBall_subset_ball hρρ'))
-  have h := memLp_norm_fderiv_image_add_pow (V := w) isOpen_ball
-    (fun z hz ↦ (hU.differentiableOn one_ne_zero z (hsub hz)).differentiableAt
-      (isOpen_ball.mem_nhds (hsub hz))) (fun z hz ↦ hw z (hsub hz))
-    (fun z hz ↦ hM z (ball_subset_closedBall hz))
-    (by rw [image_add_pow_ball hd x hρ]; exact isBounded_ball) ENNReal.ofReal_ne_top
-    (by
-      rw [ENNReal.toReal_ofReal (by positivity : (0 : ℝ) ≤ 2 + 2 / d)]
-      exact two_add_two_div_mul_one_sub_inv_lt_two (Nat.cast_pos.2 (Nat.pos_of_ne_zero hd))
-        le_rfl)
-  rw [image_add_pow_ball hd x hρ] at h
-  exact (memLp_norm_iff (measurable_fderiv ℝ w).aestronglyMeasurable).1 h
-
 /-- **A weak solution off a branch point is a weak solution across it.** Let `d ≠ 0` and
 `0 < ρ < ρ'`, and let `w (x + zᵈ) = U z` on the disc `B(0, ρ')`, for a map `U` of class `C¹` there.
 If `w` solves `∂ₛw + J(z, w) ∂ₜw = η(z, w)` weakly on the punctured disc `B(x, ρᵈ) \ {x}`, for some
@@ -101,8 +63,18 @@ theorem isWeakCauchyRiemannOn_ball_of_forall_add_pow_eq [FiniteDimensional ℝ V
     (hw : ∀ z ∈ ball 0 ρ', w (x + z ^ d) = U z)
     (hcr : IsWeakCauchyRiemannOn q (ball x (ρ ^ d) \ {x}) J η w) :
     IsWeakCauchyRiemannOn (ENNReal.ofReal (2 + 2 / d)) (ball x (ρ ^ d)) J η w := by
-  have hderiv := hasFDerivAt_fderiv_of_forall_add_pow_eq hd hρ.le hρρ'.le hU hw
-  have hLp := memLp_fderiv_of_forall_add_pow_eq hd hρ.le hρρ' hU hw
+  have hsub : ball x (ρ ^ d) ⊆ (fun z ↦ x + z ^ d) '' ball 0 ρ' := by
+    rw [image_add_pow_ball hd x (hρ.trans hρρ').le]
+    exact ball_subset_ball (pow_le_pow_left₀ hρ.le hρρ'.le d)
+  have hderiv : ∀ y ∈ ball x (ρ ^ d) \ {x}, HasFDerivAt w (fderiv ℝ w y) y := fun y hy ↦
+    (differentiableAt_of_forall_add_pow_eq hd isOpen_ball
+      (fun z hz ↦ (hU.differentiableOn one_ne_zero z hz).differentiableAt
+        (isOpen_ball.mem_nhds hz)) hw (hsub hy.1) hy.2).hasFDerivAt
+  have hLp := memLp_fderiv_ball_of_forall_add_pow_eq hd hρ.le hρρ' hU hw ENNReal.ofReal_ne_top
+    (by
+      rw [ENNReal.toReal_ofReal (by positivity : (0 : ℝ) ≤ 2 + 2 / d)]
+      exact two_add_two_div_mul_one_sub_inv_lt_two (Nat.cast_pos.2 (Nat.pos_of_ne_zero hd))
+        le_rfl)
   have hcont : ContinuousOn w (ball x (ρ ^ d)) := by
     intro y hy
     rcases eq_or_ne y x with rfl | hyx
