@@ -23,7 +23,8 @@ this computes the kernel of `D_f A D_g` for a Hilbert–Schmidt operator `A`:
 
 ## Main declarations
 
-* `TauCeti.mulKernel f g K`, `TauCeti.coeFn_mulKernel`, `TauCeti.norm_mulKernel_le`: the kernel
+* `TauCeti.mulKernel f g K`, `TauCeti.mulKernel_def`, `TauCeti.coeFn_mulKernel`,
+  `TauCeti.norm_mulKernel_le`: the kernel
   `(x, y) ↦ f x * K (x, y) * g y` in `L²(μ ⊗ ν)`.
 * `TauCeti.integralOperatorL2_mulKernel`: `T_{f ⊗ g · K} = D_f T_K D_g`.
 * `TauCeti.SchattenClass.kernel_eq_mulKernel`,
@@ -51,6 +52,10 @@ variable {α β 𝕜 : Type*} [RCLike 𝕜] {mα : MeasurableSpace α} {mβ : Me
 and `K ∈ L²(μ ⊗ ν)`: multiplication of `K` by the bounded function `(x, y) ↦ f x * g y`. -/
 def mulKernel (f : Lp 𝕜 ∞ μ) (g : Lp 𝕜 ∞ ν) (K : Lp 𝕜 2 (μ.prod ν)) : Lp 𝕜 2 (μ.prod ν) :=
   multiplicationOperator (prodMul f g) K
+
+/-- `mulKernel f g K` is `K` multiplied by the bounded function `prodMul f g`. -/
+theorem mulKernel_def (f : Lp 𝕜 ∞ μ) (g : Lp 𝕜 ∞ ν) (K : Lp 𝕜 2 (μ.prod ν)) :
+    mulKernel f g K = multiplicationOperator (prodMul f g) K := (rfl)
 
 /-- The kernel `mulKernel f g K` is almost everywhere `(x, y) ↦ f x * K (x, y) * g y`. -/
 theorem coeFn_mulKernel (f : Lp 𝕜 ∞ μ) (g : Lp 𝕜 ∞ ν) (K : Lp 𝕜 2 (μ.prod ν)) :
