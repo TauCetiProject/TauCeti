@@ -21,7 +21,7 @@ integer, and the parity of `x` is the sign of `exp (π x i)`. Multiplying by an 
 and `τ` off the real axis, this exponential is `1` only when `x = 0` and `y` is an integer.
 For every complex `τ`, `q` is the square of `exp (π i τ)` and has norm `exp (-2 π Im τ)`, from
 which the norm of `exp (2 π i (x τ + y))` follows for real `x`; and `x ↦ exp (2 π i x)` is a
-surjective homomorphism from `ℂ` onto the units of `ℂ`.
+surjective homomorphism from `ℂ` onto the units of `ℂ` with kernel `ℤ`.
 
 Two logarithms of the same number differ by `2 π i k` for an integer `k`, so dividing them by
 `2 π i` and using them as coefficients of a vector `v` changes the result by `k • v`. Near
@@ -70,7 +70,8 @@ Two logarithms of the same number differ by `2 π i k` for an integer `k`, so di
 * `Complex.exp_log_add_inv_mul_log_div_pow`: `exp (log z₀ + (1 / m) log (t / z₀ ^ m))` is an
   `m`-th root of every `t ≠ 0`.
 * `TauCeti.expTwoPiIMulHom`: the exponential `x ↦ exp (2 π i x)` as a homomorphism from `ℂ`
-  onto the units of `ℂ`, written additively (`TauCeti.surjective_expTwoPiIMulHom`).
+  onto the units of `ℂ`, written additively (`TauCeti.surjective_expTwoPiIMulHom`), with kernel
+  `ℤ` (`TauCeti.ker_expTwoPiIMulHom`).
 * `Complex.eq_of_exp_eq_of_abs_im_sub_lt`, `Complex.eq_of_exp_eq_of_norm_sub_lt`: local
   injectivity of `exp` when `|(a - b).im| < 2 π` or `‖a - b‖ < 2 π`.
 -/
@@ -232,8 +233,11 @@ theorem norm_exp_two_pi_mul_I_mul_ofReal_mul_add_ofReal (x y : ℝ) (τ : ℂ) :
 /-- `‖1 - exp (2 π i y)‖ = |2 sin (π y)|` for real `y`. -/
 theorem norm_one_sub_exp_two_pi_mul_I_mul_ofReal (y : ℝ) :
     ‖1 - cexp (2 * π * I * y)‖ = |2 * Real.sin (π * y)| := by
-  rw [norm_sub_rev, show 2 * π * I * y = I * ((2 * π * y : ℝ) : ℂ) by push_cast; ring,
-    norm_exp_I_mul_ofReal_sub_one, Real.norm_eq_abs]
+  -- Express the exponent as `I * ofReal (2 * π * y)` to match `norm_exp_I_mul_ofReal_sub_one`.
+  have harg : (2 : ℂ) * π * I * y = I * ((2 * π * y : ℝ) : ℂ) := by
+    push_cast
+    ring
+  rw [norm_sub_rev, harg, norm_exp_I_mul_ofReal_sub_one, Real.norm_eq_abs]
   ring_nf
 
 /-- `exp (2 π i x) = 1` for real `x` if and only if `x` is an integer. -/
@@ -313,5 +317,13 @@ theorem surjective_expTwoPiIMulHom : Function.Surjective expTwoPiIMulHom := by
   congr 1
   ext
   simp [mul_div_cancel₀ _ two_pi_I_ne_zero, exp_log t.toMul.ne_zero]
+
+/-- The kernel of `TauCeti.expTwoPiIMulHom` is `ℤ`, i.e., `AddSubgroup.zmultiples (1 : ℂ)`. -/
+@[simp]
+theorem ker_expTwoPiIMulHom : expTwoPiIMulHom.ker = AddSubgroup.zmultiples (1 : ℂ) := by
+  ext x
+  rw [AddMonoidHom.mem_ker, expTwoPiIMulHom_apply, ofMul_eq_zero, Units.ext_iff,
+    Units.val_mk0, Units.val_one, exp_two_pi_mul_I_mul_eq_one_iff, AddSubgroup.mem_zmultiples_iff]
+  simp [eq_comm]
 
 end TauCeti
