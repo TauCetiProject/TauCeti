@@ -46,9 +46,9 @@ theorem totalVariationOn_splice_le {a b χ : E → ℝ} {W Wi Wo : Opens E}
       totalVariationOn μ Wi b + totalVariationOn μ Wo a +
         ∫⁻ x in W, ‖fderiv ℝ χ x‖ₑ * ‖b x - a x‖ₑ ∂μ := by
   refine totalVariationOn_le_iff.2 fun φ hφ ↦ ?_
-  obtain ⟨ψi, ηi, _, hψi, hηi, hdivi⟩ := φ.exists_divergence_smul_eq hφ hχ
+  obtain ⟨ψi, ηi, _, hψi, hηi, hdivi⟩ := φ.exists_divergenceCLM_smul_eq hφ hχ
     (fun x ↦ by rw [abs_of_nonneg (hχ₀ x)]; exact hχ₁ x) hWi
-  obtain ⟨ψo, ηo, _, hψo, hηo, hdivo⟩ := φ.exists_divergence_smul_eq hφ
+  obtain ⟨ψo, ηo, _, hψo, hηo, hdivo⟩ := φ.exists_divergenceCLM_smul_eq hφ
     (contDiff_const.sub hχ) (fun x ↦ by
       rw [abs_of_nonneg (sub_nonneg.mpr (hχ₁ x))]
       exact sub_le_self _ (hχ₀ x)) hWo

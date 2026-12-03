@@ -32,7 +32,8 @@ total variation of a function and the perimeter of a set are suprema of the pair
 
 * `TestFunction.divergenceCLM`: the divergence `𝓓(Ω, E) →L[ℝ] 𝓓(Ω, ℝ)`.
 * `TestFunction.divergenceCLM_apply`: pointwise, it is the trace of the Fréchet derivative.
-* `TestFunction.exists_divergence_smul_eq`: the bounded test field for the divergence product rule.
+* `TestFunction.exists_divergenceCLM_smul_eq`: the bounded test field for the divergence
+  product rule.
 * `TestFunction.solenoidalSubmodule`: the kernel of `divergenceCLM` on test vector fields.
 * `TestFunction.mem_solenoidalSubmodule_iff`: membership means that the bundled divergence vanishes.
 * `TestFunction.divergenceCLM_monoCLM`: the divergence commutes with extending a test vector
@@ -308,7 +309,7 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 
 /-- A smooth bounded multiplier sends a test vector field to the specified open region,
 with pointwise value `χ x • φ x`, a controlled norm and the divergence product rule. -/
-theorem exists_divergence_smul_eq {W U : Opens E} (φ : 𝓓(W, E))
+theorem exists_divergenceCLM_smul_eq {W U : Opens E} (φ : 𝓓(W, E))
     (hφ : ∀ x, ‖φ x‖ ≤ 1) {χ : E → ℝ} (hχ : ContDiff ℝ ∞ χ)
     {c : ℝ} (hχc : ∀ x, |χ x| ≤ c) (hU : tsupport χ ∩ W ⊆ U) :
     ∃ (ψ : 𝓓(U, E)) (η : 𝓓(U, ℝ)), (∀ x, ψ x = χ x • φ x) ∧

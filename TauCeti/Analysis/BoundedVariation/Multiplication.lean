@@ -57,7 +57,7 @@ theorem totalVariationOn_mul_le {χ : E → ℝ} (hχ : ContDiff ℝ ∞ χ) {c 
     totalVariationOn μ Ω' (χ * u) ≤
       ENNReal.ofReal c * totalVariationOn μ Ω u + ∫⁻ x in Ω', ‖fderiv ℝ χ x‖ₑ * ‖u x‖ₑ ∂μ := by
   refine totalVariationOn_le_iff.mpr fun φ hφ => ?_
-  obtain ⟨χφ, a, _, hχφ, ha, hdiv⟩ := φ.exists_divergence_smul_eq hφ hχ hχc hΩ'
+  obtain ⟨χφ, a, _, hχφ, ha, hdiv⟩ := φ.exists_divergenceCLM_smul_eq hφ hχ hχc hΩ'
   have hint (ψ : 𝓓(Ω, ℝ)) : Integrable (fun x => ψ x * u x) μ := by
     simpa using ψ.integrable_smul hu
   have hsplit : ∫ x, divergenceCLM φ x * (χ * u) x ∂μ =
