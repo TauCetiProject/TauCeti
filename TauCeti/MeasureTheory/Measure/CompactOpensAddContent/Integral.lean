@@ -268,7 +268,9 @@ private theorem exists_adapted (f : compactlySupported A X M) :
 @[simp]
 theorem integral_zero_measure (f : compactlySupported A X M) :
     (0 : CompactOpensAddContent A X).integral f = 0 := by
-  simp [integral, integralAux, zero_apply]
+  obtain ⟨s, K, hd, hv, hcov⟩ := exists_adapted f
+  rw [integral_eq_sum _ f hd hv hcov]
+  simp
 
 /-- The integral of the indicator `1_K • m` of a compact open set is `μ(K) • m`. -/
 @[simp]

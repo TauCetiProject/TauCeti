@@ -70,7 +70,8 @@ noncomputable def equivDual :
         compactlySupported R X R) =
         m • ⟨compactOpenIndicator K 1, compactOpenIndicator_mem_compactlySupported K 1⟩ :=
       Subtype.ext (by rw [SetLike.val_smul, ← compactOpenIndicator_smul, smul_eq_mul, mul_one])
-    rw [hm, map_smul, coe_mk, smul_eq_mul, smul_eq_mul, mul_comm]).symm
+    rw [hm, map_smul]
+    simp [mul_comm]).symm
 
 variable {R X}
 
