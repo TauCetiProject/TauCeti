@@ -23,7 +23,7 @@ the closed point. The corresponding open inclusion is dominant by
 A set generating an ideal with maximal radical vanishes exactly at the closed point.
 
 A local ring of dimension at most one (`Ring.DimensionLEOne`) whose spectrum has a point other
-than the closed point is a domain (`PrimeSpectrum.isDomain_of_ne_closedPoint`).
+than the closed point is a domain (`TauCeti.IsLocalRing.isDomain_of_ne_closedPoint`).
 
 ## References
 
@@ -83,7 +83,7 @@ theorem zeroLocus_eq_singleton_closedPoint [CommSemiring R] [IsLocalRing R] {s :
 
 /-- A local ring of Krull dimension at most one whose spectrum has a point other than the closed
 point is a domain: that point is a prime ideal that is not maximal, hence the zero ideal. -/
-theorem _root_.PrimeSpectrum.isDomain_of_ne_closedPoint [CommRing R] [IsLocalRing R]
+theorem isDomain_of_ne_closedPoint [CommRing R] [IsLocalRing R]
     [Ring.DimensionLEOne R] {p : PrimeSpectrum R} (hp : p ≠ closedPoint R) : IsDomain R := by
   have hbot : p.asIdeal = ⊥ := by
     by_contra hne
