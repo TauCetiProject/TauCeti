@@ -41,14 +41,12 @@ the fibre (`TauCeti.mem_range_iff_exists_sub_brownModel_fibrationComparison_mem`
 
 This is the Brown-model half of the chain characterization of Barraud, Damian, Humilière and
 Oancea (Proposition 2.5) of the classes of the total space living over the fundamental class of
-the base. The statements here are about cubical chains of `E'`, and their transport to singular
-chains of `E` is not made here. Once it is, they would combine with
-`TauCeti.TopCat.livesOverFundamentalClass_iff_notMem_range`, which says in singular homology of
-`E`, for a Serre fibration over a CW complex `C = B` with a single top cell, that a class lives
-over the fundamental class at the centre of the top cell exactly when it does not come from the
-part of `E` over the `(n - 1)`-skeleton. Together they would identify the classes living over the
-fundamental class with those whose component at the top cell is nonzero in the homology of the
-fibre.
+the base. The statements here are about cubical chains of `E'`. Read in singular homology, and
+combined with `TauCeti.TopCat.livesOverFundamentalClass_iff_singularHomologyπ_ne_zero`, they
+identify the classes living over the fundamental class with those whose component at the top cell
+is nonzero in the homology of the fibre
+(`TauCeti.livesOverFundamentalClass_iff_notMem_range_of_brownModel`, in
+`TauCeti.AlgebraicTopology.DGLocalSystem.Path.BrownModel.LivesOver`).
 
 ## Main results
 

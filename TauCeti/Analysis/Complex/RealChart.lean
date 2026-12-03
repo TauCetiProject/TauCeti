@@ -55,7 +55,9 @@ An affine map `w ↦ c + a w` with `a ≠ 0` is inverted in real coordinates by 
 (`TauCeti.Complex.realChart_add_mul_injective`, `TauCeti.Complex.isOpenMap_realChart_add_mul`);
 affine maps with converging coefficients converge jointly in the point, and so do their inverses
 when the limit scale is nonzero (`TauCeti.Complex.tendsto_realChart_add_mul`,
-`TauCeti.Complex.tendsto_realChart_sub_div`).
+`TauCeti.Complex.tendsto_realChart_sub_div`). The translation `w ↦ c + 1 w` by a real number
+`c` adds `(c, 0)` in real coordinates (`TauCeti.Complex.realChart_ofReal_add_one_mul`), and
+`w ↦ 0 + 1 w` is the identity there (`TauCeti.Complex.realChart_zero_add_one_mul`).
 Adding or subtracting a real number `c` is adding or subtracting `(c, 0)` in real coordinates
 (`TauCeti.Complex.equivRealProdCLM_symm_add_prodMk_zero`,
 `TauCeti.Complex.equivRealProdCLM_symm_sub_prodMk_zero`), and the point reflection `w ↦ c - w`
@@ -361,6 +363,16 @@ theorem tendsto_realChart_sub_div {ι : Type*} {l : Filter ι} {c a : ι → ℂ
   exact Complex.equivRealProdCLM.continuous.continuousAt.tendsto.comp
     ((((Complex.equivRealProdCLM.symm.continuous.tendsto y).comp tendsto_snd).sub
       (hc.comp tendsto_fst)).div (ha.comp tendsto_fst) ha₀)
+
+/-- The translation `w ↦ c + 1 w` by a real `c`, read in real coordinates, adds `(c, 0)`. -/
+theorem realChart_ofReal_add_one_mul (c : ℝ) (z : ℝ × ℝ) :
+    realChart (fun w ↦ c + 1 * w) z = z + (c, 0) := by
+  apply Complex.equivRealProdCLM.symm.injective
+  rw [equivRealProdCLM_symm_realChart, equivRealProdCLM_symm_add_prodMk_zero, one_mul, add_comm]
+
+/-- The identity written as the affine map `w ↦ 0 + 1 w` is the identity in real coordinates. -/
+theorem realChart_zero_add_one_mul (z : ℝ × ℝ) : realChart (fun w ↦ 0 + 1 * w) z = z := by
+  simp [realChart_apply]
 
 /-- An affine map `w ↦ c + a w` with `a ≠ 0` is an open map in real coordinates. -/
 theorem isOpenMap_realChart_add_mul {c a : ℂ} (ha : a ≠ 0) :
