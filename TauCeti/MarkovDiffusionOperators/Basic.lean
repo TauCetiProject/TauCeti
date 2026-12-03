@@ -11,13 +11,16 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Measure.SeparableMeasure
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Calculus.FDeriv.Mul
+import Mathlib.MeasureTheory.Integral.DominatedConvergence
 
 /-!
 # Diffusion triples
 
 A `DiffusionTriple` packages a measure, a dense non-unital test algebra, a carré du champ
-and its generator. Its diffusion axiom uses Mathlib's Fréchet derivative, and its
-integration-by-parts axiom fixes the nonpositive sign convention for the generator.
+and its generator. The convergence theorem `DiffusionTriple.tendsto_integral_mul_exhaustion`
+allows insertion of a test exhaustion under integration. The diffusion axiom uses Mathlib's
+Fréchet derivative, and integration by parts fixes the nonpositive sign convention for the
+generator.
 The diffusion axiom gives the Leibniz rule `DiffusionTriple.gamma_mul_left`. Together with
 integration by parts, this gives the fundamental identity `DiffusionTriple.generator_mul`.
 -/
@@ -126,13 +129,13 @@ noncomputable def L (T : DiffusionTriple E) (f : E → ℝ) : E → ℝ :=
     T.L f = 0 := by simp [L, hf]
 
 /-- The zero-extended carré du champ always takes values in the test algebra. -/
-theorem gamma_mem (T : DiffusionTriple E) (f g : E → ℝ) : T.Γ f g ∈ T.A₀ := by
+theorem Γ_mem (T : DiffusionTriple E) (f g : E → ℝ) : T.Γ f g ∈ T.A₀ := by
   by_cases h : f ∈ T.A₀ ∧ g ∈ T.A₀
   · exact T.Γ_eq_gamma h.1 h.2 ▸ (T.gamma ⟨f, h.1⟩ ⟨g, h.2⟩).property
   · exact T.Γ_eq_zero_of_not_mem h ▸ zero_mem _
 
 /-- The zero-extended generator always takes values in the test algebra. -/
-theorem generator_mem (T : DiffusionTriple E) (f : E → ℝ) : T.L f ∈ T.A₀ := by
+theorem L_mem (T : DiffusionTriple E) (f : E → ℝ) : T.L f ∈ T.A₀ := by
   by_cases hf : f ∈ T.A₀
   · exact T.L_eq_generator hf ▸ (T.generator ⟨f, hf⟩).property
   · exact T.L_eq_zero_of_not_mem hf ▸ zero_mem _
@@ -141,12 +144,101 @@ theorem generator_mem (T : DiffusionTriple E) (f : E → ℝ) : T.L f ∈ T.A₀
 theorem integrable (T : DiffusionTriple E) {f : E → ℝ} (hf : f ∈ T.A₀) : Integrable f T.μ :=
   memLp_one_iff_integrable.mp (T.memLp hf le_rfl ENNReal.one_ne_top)
 
+/-- Multiplication by a test exhaustion tends to the identity under integration. -/
+theorem tendsto_integral_mul_exhaustion (T : DiffusionTriple E) {u : ℕ → E → ℝ}
+    (hu : T.μ.IsExhaustion T.A₀ u) {f : E → ℝ} (hf : Integrable f T.μ) :
+    Tendsto (fun n => ∫ x, u n x * f x ∂T.μ) atTop (𝓝 (∫ x, f x ∂T.μ)) := by
+  obtain ⟨C, hC⟩ := T.bounded (hu.mem 0)
+  refine tendsto_integral_of_dominated_convergence (fun x => max C 1 * ‖f x‖)
+    (fun n => (T.measurable (hu.mem n)).aestronglyMeasurable.mul hf.aestronglyMeasurable)
+    (hf.norm.const_mul _) ?_ ?_
+  · intro n
+    filter_upwards [hu.ae_monotone_tendsto] with x ⟨hm, ht⟩
+    have hlo : -(max C 1) ≤ u n x :=
+      (neg_le_neg (le_max_left C 1)).trans
+        ((abs_le.mp (hC x)).1.trans (hm (Nat.zero_le n)))
+    have hhi : u n x ≤ max C 1 := (hm.ge_of_tendsto ht n).trans (le_max_right C 1)
+    rw [norm_mul, Real.norm_eq_abs (u n x)]
+    exact mul_le_mul_of_nonneg_right (abs_le.mpr ⟨hlo, hhi⟩) (norm_nonneg _)
+  · filter_upwards [hu.ae_monotone_tendsto] with x hx
+    simpa only [one_mul] using hx.2.mul_const (f x)
+
+/-- The zero-extended carré du champ is symmetric. -/
+theorem Γ_comm (T : DiffusionTriple E) (f g : E → ℝ) : T.Γ f g =ᵐ[T.μ] T.Γ g f := by
+  by_cases hf : f ∈ T.A₀
+  · by_cases hg : g ∈ T.A₀
+    · simpa only [T.Γ_eq_gamma hf hg, T.Γ_eq_gamma hg hf] using
+        T.gamma_comm ⟨f, hf⟩ ⟨g, hg⟩
+    · simp [hg]
+  · simp [hf]
+
+/-- The carré du champ is additive in its first argument on test functions. -/
+theorem Γ_add_left (T : DiffusionTriple E) {f f' : E → ℝ} (g : E → ℝ)
+    (hf : f ∈ T.A₀) (hf' : f' ∈ T.A₀) :
+    T.Γ (f + f') g =ᵐ[T.μ] T.Γ f g + T.Γ f' g := by
+  by_cases hg : g ∈ T.A₀
+  · have hadd : (⟨f, hf⟩ : T.A₀) + ⟨f', hf'⟩ = ⟨f + f', add_mem hf hf'⟩ :=
+      Subtype.ext (NonUnitalSubalgebra.coe_add _ _)
+    simpa only [T.Γ_eq_gamma (add_mem hf hf') hg, T.Γ_eq_gamma hf hg, T.Γ_eq_gamma hf' hg,
+      hadd] using T.gamma_add_left ⟨f, hf⟩ ⟨f', hf'⟩ ⟨g, hg⟩
+  · simp [hg]
+
+/-- The zero-extended carré du champ is homogeneous in its first argument. -/
+theorem Γ_smul_left (T : DiffusionTriple E) (c : ℝ) (f g : E → ℝ) :
+    T.Γ (c • f) g =ᵐ[T.μ] c • T.Γ f g := by
+  by_cases hg : g ∈ T.A₀
+  swap
+  · simp [hg]
+  by_cases hf : f ∈ T.A₀
+  · have hsmul : c • (⟨f, hf⟩ : T.A₀) = ⟨c • f, T.A₀.smul_mem c hf⟩ :=
+      Subtype.ext (NonUnitalSubalgebra.coe_smul _ _)
+    simpa only [T.Γ_eq_gamma (T.A₀.smul_mem c hf) hg, T.Γ_eq_gamma hf hg, hsmul] using
+      T.gamma_smul_left c ⟨f, hf⟩ ⟨g, hg⟩
+  by_cases hc : c = 0
+  · subst c
+    have hzero : (0 : T.A₀) = ⟨0, zero_mem T.A₀⟩ :=
+      Subtype.ext NonUnitalSubalgebra.coe_zero
+    simpa only [zero_smul, T.Γ_eq_gamma (zero_mem T.A₀) hg, hzero] using
+      T.gamma_smul_left 0 (0 : T.A₀) ⟨g, hg⟩
+  · have hcf : c • f ∉ T.A₀ := fun h => hf ((T.A₀.toSubmodule.smul_mem_iff hc).mp h)
+    simp [hf, hcf]
+
+/-- The zero-extended carré du champ is nonnegative on the diagonal. -/
+theorem Γ_nonneg (T : DiffusionTriple E) (f : E → ℝ) : 0 ≤ᵐ[T.μ] T.Γ f f := by
+  by_cases hf : f ∈ T.A₀
+  · simpa only [T.Γ_eq_gamma hf hf] using T.gamma_nonneg ⟨f, hf⟩
+  · simpa [hf] using (Filter.EventuallyLE.rfl : (0 : E → ℝ) ≤ᵐ[T.μ] 0)
+
+/-- The carré du champ obeys the diffusion chain rule for smooth test compositions. -/
+theorem Γ_comp (T : DiffusionTriple E) {k : ℕ} {ψ : (Fin k → ℝ) → ℝ}
+    (hψ : ContDiff ℝ (⊤ : ℕ∞) ψ) (h0 : ψ 0 = 0) {f : Fin k → E → ℝ}
+    (hf : ∀ i, f i ∈ T.A₀) (g : E → ℝ) :
+    T.Γ (fun x => ψ (fun i => f i x)) g =ᵐ[T.μ]
+      fun x => ∑ i, fderiv ℝ ψ (fun j => f j x) (Pi.single i 1) * T.Γ (f i) g x := by
+  by_cases hg : g ∈ T.A₀
+  · simpa only [T.Γ_eq_gamma (T.comp_mem hψ h0 hf) hg, fun i => T.Γ_eq_gamma (hf i) hg]
+      using T.diffusion hψ h0 hf ⟨g, hg⟩
+  · filter_upwards with x
+    simp [hg]
+
+/-- Integration by parts against a test function for the zero-extended generator. -/
+theorem integral_mul_L (T : DiffusionTriple E) (f : E → ℝ) {g : E → ℝ} (hg : g ∈ T.A₀) :
+    ∫ x, g x * T.L f x ∂T.μ = -∫ x, T.Γ f g x ∂T.μ := by
+  by_cases hf : f ∈ T.A₀
+  · simpa only [T.L_eq_generator hf, T.Γ_eq_gamma hf hg] using
+      T.integral_mul_generator ⟨f, hf⟩ ⟨g, hg⟩
+  · simp [hf]
+
+/-- The zero-extended generator has integral zero. -/
+theorem integral_L (T : DiffusionTriple E) (f : E → ℝ) : ∫ x, T.L f x ∂T.μ = 0 := by
+  by_cases hf : f ∈ T.A₀
+  · simpa only [T.L_eq_generator hf] using T.integral_generator ⟨f, hf⟩
+  · simp [hf]
+
 /-- The diffusion axiom gives the Leibniz rule for the carré du champ on test functions. -/
 theorem gamma_mul_left (T : DiffusionTriple E)
     {f g : E → ℝ} (h : E → ℝ) (hf : f ∈ T.A₀) (hg : g ∈ T.A₀) :
     T.Γ (f * g) h =ᵐ[T.μ] f * T.Γ g h + g * T.Γ f h := by
-  by_cases hh : h ∈ T.A₀
-  case neg => simp [hh]
   let ψ := (fun v : Fin 2 → ℝ => v 0) * (fun v => v 1)
   let u : Fin 2 → E → ℝ := ![f, g]
   have hu (i : Fin 2) : u i ∈ T.A₀ := by
@@ -161,8 +253,7 @@ theorem gamma_mul_left (T : DiffusionTriple E)
     have h₁ := hasFDerivAt_apply (𝕜 := ℝ) (1 : Fin 2) v
     simpa only [add_apply, smul_apply, ContinuousLinearMap.proj_apply, smul_eq_mul] using
       DFunLike.congr_fun (h₀.mul h₁).fderiv w
-  filter_upwards [T.diffusion hψ (by simp [ψ]) hu ⟨h, hh⟩] with x hx
-  simp only [← T.Γ_eq_gamma] at hx
+  filter_upwards [T.Γ_comp hψ (by simp [ψ]) hu h] with x hx
   have hψu : (fun y => ψ (fun i => u i y)) = f * g := by
     funext y
     simp only [ψ, u, Pi.mul_apply, Matrix.cons_val_zero, Matrix.cons_val_one]
@@ -175,28 +266,19 @@ theorem gamma_mul_left (T : DiffusionTriple E)
 theorem integral_mul_generator_comm (T : DiffusionTriple E)
     {f g : E → ℝ} (hf : f ∈ T.A₀) (hg : g ∈ T.A₀) :
     ∫ x, f x * T.L g x ∂T.μ = ∫ x, g x * T.L f x ∂T.μ := by
-  simp only [T.L_eq_generator hf, T.L_eq_generator hg]
-  rw [T.integral_mul_generator ⟨g, hg⟩ ⟨f, hf⟩, T.integral_mul_generator ⟨f, hf⟩ ⟨g, hg⟩,
-    integral_congr_ae (T.gamma_comm ⟨g, hg⟩ ⟨f, hf⟩)]
+  rw [T.integral_mul_L g hf, T.integral_mul_L f hg, integral_congr_ae (T.Γ_comm g f)]
 
 /-- Integration by parts against a product, with the carré du champ arguments in cyclic order. -/
 theorem integral_mul_mul_generator (T : DiffusionTriple E)
     (a : E → ℝ) {b c : E → ℝ} (hb : b ∈ T.A₀) (hc : c ∈ T.A₀) :
     ∫ x, b x * (c x * T.L a x) ∂T.μ =
       -(∫ x, b x * T.Γ c a x ∂T.μ) - ∫ x, c x * T.Γ a b x ∂T.μ := by
-  by_cases ha : a ∈ T.A₀
-  case neg => simp [ha]
-  have hΓ : T.Γ a (b * c) =ᵐ[T.μ] b * T.Γ c a + c * T.Γ a b := by
-    have h₁ : T.Γ a (b * c) =ᵐ[T.μ] T.Γ (b * c) a := by
-      simpa only [← T.Γ_eq_gamma] using T.gamma_comm ⟨a, ha⟩ ⟨b * c, mul_mem hb hc⟩
-    have h₂ : T.Γ b a =ᵐ[T.μ] T.Γ a b := by
-      simpa only [← T.Γ_eq_gamma] using T.gamma_comm ⟨b, hb⟩ ⟨a, ha⟩
-    exact (h₁.trans (T.gamma_mul_left a hb hc)).trans
-      (Filter.EventuallyEq.rfl.add (Filter.EventuallyEq.rfl.mul h₂))
-  have h := T.integral_mul_generator ⟨a, ha⟩ ⟨b * c, mul_mem hb hc⟩
-  simp only [← T.L_eq_generator, ← T.Γ_eq_gamma] at h
-  rw [integral_congr_ae hΓ, integral_add' (T.integrable (mul_mem hb (T.gamma_mem c a)))
-    (T.integrable (mul_mem hc (T.gamma_mem a b))), neg_add, ← sub_eq_add_neg] at h
+  have hΓ : T.Γ a (b * c) =ᵐ[T.μ] b * T.Γ c a + c * T.Γ a b :=
+    ((T.Γ_comm a (b * c)).trans (T.gamma_mul_left a hb hc)).trans
+      (Filter.EventuallyEq.rfl.add (Filter.EventuallyEq.rfl.mul (T.Γ_comm b a)))
+  have h := T.integral_mul_L a (mul_mem hb hc)
+  rw [integral_congr_ae hΓ, integral_add' (T.integrable (mul_mem hb (T.Γ_mem c a)))
+    (T.integrable (mul_mem hc (T.Γ_mem a b))), neg_add, ← sub_eq_add_neg] at h
   simpa only [Pi.mul_apply, mul_assoc] using h
 
 /-- The generator satisfies the fundamental product identity on test functions
@@ -204,39 +286,33 @@ theorem integral_mul_mul_generator (T : DiffusionTriple E)
 theorem generator_mul (T : DiffusionTriple E)
     {f g : E → ℝ} (hf : f ∈ T.A₀) (hg : g ∈ T.A₀) :
     T.L (f * g) =ᵐ[T.μ] f * T.L g + g * T.L f + (2 : ℝ) • T.Γ f g := by
-  let r := f * T.L g + g * T.L f + (2 : ℝ) • T.Γ f g
-  let d := T.L (f * g) - r
-  have hfg : f * g ∈ T.A₀ := mul_mem hf hg
-  have hd : d ∈ T.A₀ := sub_mem (T.generator_mem (f * g))
-    (add_mem (add_mem (mul_mem hf (T.generator_mem g)) (mul_mem hg (T.generator_mem f)))
-      (T.A₀.smul_mem 2 (T.gamma_mem f g)))
-  have h₀ := (T.integral_mul_generator_comm hd hfg).trans (by
-    simpa only [Pi.mul_apply, mul_assoc] using T.integral_mul_mul_generator d hf hg)
-  have h₁ := T.integral_mul_mul_generator g hd hf
-  have h₂ : ∫ x, d x * (g x * T.L f x) ∂T.μ =
-      -(∫ x, g x * T.Γ d f x ∂T.μ) - ∫ x, d x * T.Γ f g x ∂T.μ := by
-    simpa only [mul_left_comm] using T.integral_mul_mul_generator f hg hd
-  have i₀ := T.integrable (mul_mem hd (T.generator_mem (f * g)))
-  have i₁ := T.integrable (mul_mem hd (mul_mem hf (T.generator_mem g)))
-  have i₂ := T.integrable (mul_mem hd (mul_mem hg (T.generator_mem f)))
-  have iΓ := (T.integrable (mul_mem hd (T.gamma_mem f g))).const_mul 2
+  let d := T.L (f * g) - (f * T.L g + g * T.L f + (2 : ℝ) • T.Γ f g)
+  have hd : d ∈ T.A₀ := sub_mem (T.L_mem _) (add_mem
+    (add_mem (mul_mem hf (T.L_mem g)) (mul_mem hg (T.L_mem f))) (T.A₀.smul_mem 2 (T.Γ_mem f g)))
   have expand (x : E) : d x * d x =
       (d * T.L (f * g) - d * (f * T.L g) - d * (g * T.L f) -
         fun y => 2 * (d * T.Γ f g) y) x := by
-    conv_lhs => arg 2; simp only [d, Pi.sub_apply]
-    simp only [r, Pi.sub_apply, Pi.add_apply, Pi.mul_apply, Pi.smul_apply, smul_eq_mul]
-    ring
+    conv_lhs => arg 2; simp only [d, Pi.sub_apply, Pi.add_apply, Pi.mul_apply,
+      Pi.smul_apply, smul_eq_mul]
+    simp only [Pi.sub_apply, Pi.mul_apply]; ring
+  have i₀ := T.integrable (mul_mem hd (T.L_mem (f * g)))
+  have i₁ := T.integrable (mul_mem hd (mul_mem hf (T.L_mem g)))
+  have i₂ := T.integrable (mul_mem hd (mul_mem hg (T.L_mem f)))
+  have iΓ := (T.integrable (mul_mem hd (T.Γ_mem f g))).const_mul 2
   have hi : ∫ x, d x * d x ∂T.μ = 0 := by
     rw [integral_congr_ae (Filter.Eventually.of_forall expand),
       integral_sub' ((i₀.sub i₁).sub i₂) iΓ, integral_sub' (i₀.sub i₁) i₂, integral_sub' i₀ i₁]
     simp only [Pi.mul_apply, integral_const_mul]
-    -- Subtract the mixed pairings from the product pairing to leave twice the carré du champ.
-    linear_combination h₀ - h₁ - h₂
-  have hz := (integral_eq_zero_iff_of_nonneg_ae
+    rw [T.integral_mul_generator_comm hd (mul_mem hf hg)]
+    simp only [Pi.mul_apply, mul_assoc]
+    have h := T.integral_mul_mul_generator f hg hd
+    simp only [mul_left_comm (g _) (d _)] at h
+    linear_combination T.integral_mul_mul_generator d hf hg -
+      T.integral_mul_mul_generator g hd hf - h
+  filter_upwards [(integral_eq_zero_iff_of_nonneg_ae
     (Filter.Eventually.of_forall fun x => mul_self_nonneg (d x))
-    (T.integrable (mul_mem hd hd))).mp hi
-  filter_upwards [hz] with x hx
-  exact sub_eq_zero.mp (by simpa only [d, Pi.sub_apply] using mul_self_eq_zero.mp hx)
+    (T.integrable (mul_mem hd hd))).mp hi] with x hx
+  exact sub_eq_zero.mp (mul_self_eq_zero.mp hx)
 
 end DiffusionTriple
 
