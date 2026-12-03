@@ -60,8 +60,9 @@ private theorem le_of_exchange (hF : IsMinSpanningForest w F G) {e f : Sym2 V}
       ← totalWeight_deleteEdges_add w hf] at hle
     exact le_of_add_le_add_left hle
 
-/-- A symmetric exchange between minimum spanning forests exchanges edges of equal weight,
-and the two exchanged forests are again minimum spanning forests. -/
+/-- For minimum spanning forests `F`, `F'` and an edge `e` of `F'` not in `F`, there is an edge
+`f` of `F` not in `F'` with `w e = w f` such that replacing `f` by `e` in `F`, and `e` by `f`
+in `F'`, gives minimum spanning forests. -/
 theorem exists_symm_exchange (hF : IsMinSpanningForest w F G)
     (hF' : IsMinSpanningForest w F' G) {e : Sym2 V}
     (he : e ∈ F'.edgeSet) (heF : e ∉ F.edgeSet) :
