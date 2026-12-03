@@ -31,6 +31,8 @@ deleting the entry at `k` from `b` deletes the entry at that position from the r
   the same increasing rearrangement.
 * `Tuple.val_sort_symm_apply`: the position of `b k` in the increasing rearrangement of an
   injective tuple `b` is the number of entries below `b k`.
+* `Fin.exists_perm_apply_lt_of_mem_of_notMem`: reordering the two parts of a partition can
+  change an index’s rank without changing the order within either part.
 * `Tuple.comp_succAbove_comp_sort`: deleting an entry of a tuple commutes with the increasing
   rearrangement.
 -/
@@ -96,6 +98,42 @@ theorem val_sort_symm_apply {b : Fin m → β} (hb : Function.Injective b) (k : 
   rw [← comp_sort_eq_orderEmbOfFin hb, Function.comp_apply, Equiv.apply_symm_apply,
     filter_image, card_image_of_injective _ hb] at h
   exact h.symm
+
+/-- Given a partition of the indices into `S` and its complement, there are two rankings
+that preserve the order within each part but give different ranks to `a` in `S`, provided
+`b` is outside `S`. -/
+theorem _root_.Fin.exists_perm_apply_lt_of_mem_of_notMem {m : ℕ} (a : Fin m) {b : Fin m}
+    {S : Set (Fin m)} (ha : a ∈ S) (hb : b ∉ S) :
+    ∃ σ τ : Equiv.Perm (Fin m), σ a < τ a ∧
+      ∀ i j, (i ∈ S ↔ j ∈ S) → (σ i < σ j ↔ i < j) ∧ (τ i < τ j ↔ i < j) := by
+  classical
+  -- Adding an offset of `m` moves one part past the other without changing its internal order.
+  let score (first : Bool) (i : Fin m) : ℕ :=
+    i.val + if decide (i ∈ S) = first then 0 else m
+  have hinj (first : Bool) : Function.Injective (score first) := by
+    intro i j hij
+    apply Fin.ext
+    dsimp only [score] at hij
+    split at hij <;> split at hij <;> omega
+  have hcmp (first : Bool) i j (hij : i ∈ S ↔ j ∈ S) :
+      (sort (score first)).symm i < (sort (score first)).symm j ↔ i < j := by
+    rw [← (strictMono_comp_sort (hinj first)).lt_iff_lt]
+    simp only [Function.comp_apply, Equiv.apply_symm_apply, score, hij, Nat.add_lt_add_iff_right,
+      Fin.lt_def]
+  refine ⟨(sort (score true)).symm, (sort (score false)).symm, ?_,
+    fun i j hij => ⟨hcmp _ i j hij, hcmp _ i j hij⟩⟩
+  rw [Fin.lt_def, val_sort_symm_apply (hinj true), val_sort_symm_apply (hinj false)]
+  apply Finset.card_lt_card
+  have hsub : (univ.filter fun i => score true i < score true a) ⊆
+      (univ.filter fun i => score false i < score false a) := by
+    intro i hi
+    simp only [mem_filter, mem_univ, true_and] at hi ⊢
+    by_cases h : i ∈ S <;> simp [score, ha, h] at hi ⊢ <;> omega
+  refine (Finset.ssubset_iff_of_subset hsub).mpr ⟨b, ?_, ?_⟩
+  · simp [score, ha, hb]
+    omega
+  · simp [score, ha, hb]
+    omega
 
 /-- Deleting the entry at `k` from a tuple `b` deletes the entry at `(sort b).symm k` from its
 increasing rearrangement. -/
