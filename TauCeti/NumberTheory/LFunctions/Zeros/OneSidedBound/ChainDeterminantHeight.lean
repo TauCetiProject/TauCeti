@@ -8,7 +8,8 @@ module
 public import TauCeti.NumberTheory.Height.RatioProducts
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.AdmissibleData
 
-import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.RamificationBudget
+import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.AuxiliaryDenominator
+import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.RowBudget
 
 /-!
 # The height of the inverse determinant ratio of a theta-lift chain
@@ -33,38 +34,12 @@ namespace TauCeti.OneSidedBound.AdmissibleData
 
 variable {P : Parameters} {vacuumBound : ℝ≥0} {x : ℕ}
 
-/-- With chain length `m` and rank increment `t`, the scalar from the quotient pairs costs
-at most `m² * t * x₁ ≤ b`, whether or not all `m²` pairs contribute. -/
-private theorem quotient_pair_budget_le (D : AdmissibleData P vacuumBound x) :
-    ((2 : ℝ) ^ D.e) ^ 2 * (5 * (3 : ℝ) ^ D.e') * D.x₁ ≤ D.b := by
-  have hx : 60 ≤ (x : ℝ) := calc
-    60 ≤ log (D.b : ℝ) ^ 2 := by nlinarith [D.sixty_four_le_log_b]
-    _ ≤ log (D.b : ℝ) ^ (100 : ℕ) :=
-      pow_le_pow_right₀ (by linarith [D.sixty_four_le_log_b]) (by decide)
-    _ ≤ x := D.log_b_pow_le
-  have hm := pow_le_pow_left₀ (by positivity) D.length_mem.2 2
-  have hm' : ((2 : ℝ) ^ D.e) ^ 2 ≤ 4 * x := by
-    calc
-      _ ≤ (2 * √(x : ℝ)) ^ 2 := hm
-      _ = _ := by rw [mul_pow, sq_sqrt (Nat.cast_nonneg x)]; norm_num
-  have hr : (3 : ℝ) ^ D.e' ≤ 3 * (x : ℝ) ^ 5 := by exact_mod_cast D.rank_mem.2
-  have hcut : x ^ (7 : ℕ) ≤ D.x₁ :=
-    (pow_le_pow_right₀ D.x_pos (by decide)).trans D.pow_x_le_x₁
-  have hb : D.x₁ ^ (2 : ℕ) ≤ D.b :=
-    (pow_le_pow_right₀ D.x₁_pos (by decide)).trans D.pow_x₁_le_b
-  calc
-    _ ≤ (4 * (x : ℝ)) * (5 * (3 * (x : ℝ) ^ 5)) * D.x₁ := by gcongr
-    _ = (60 * (x : ℝ) ^ 6) * D.x₁ := by ring
-    _ ≤ ((x : ℝ) * (x : ℝ) ^ 6) * D.x₁ := by gcongr
-    _ = (x : ℝ) ^ 7 * D.x₁ := by ring
-    _ ≤ (D.x₁ : ℝ) ^ 2 := by rw [sq]; gcongr; exact_mod_cast hcut
-    _ ≤ D.b := by exact_mod_cast hb
-
-/-- The height of `Z₀ / Z` for a factored chain determinant ratio. Each quotient pair
-`i < j` carries one product of `t` special-value ratios. Inverting the factorization and
-summing the `m` single-lift height budgets leaves the rank-scaled direction amount with a
-minus sign. The power of the twist modulus costs no height at the chosen embeddings. -/
-theorem heightLe_chainDeterminant_one_div (D : AdmissibleData P vacuumBound x)
+/-- For a factored chain determinant ratio, suppose each special-value ratio `R p l` for
+`p.1 < p.2` has inverse height at most `x₁`, and each single-lift ratio `Z₀' j / Z' j`
+has height at most `d * (A / m - H)`, where `m` is the chain length. Then `Z₀ / Z`
+has height at most `d * (b + A - m * H)`. The twist-modulus power costs no height
+at embeddings whose prime is coprime to the modulus. -/
+theorem heightLe_div_of_chain_factorization (D : AdmissibleData P vacuumBound x)
     {N : PrimePadicIso → ℕ} (hN : ∀ ι : PrimePadicIso, ι.prime.Coprime (N ι)) (e : ℚ) (d : ℕ)
     {Z₀ : ℝ} {Z : PrimePadicIso → ℝ} (A H : ℝ) :
     let m := 2 ^ D.e
@@ -86,9 +61,22 @@ theorem heightLe_chainDeterminant_one_div (D : AdmissibleData P vacuumBound x)
     (f := fun p l ι ↦ (R p l ι : ℂ)) (Nat.cast_nonneg D.x₁)
     (t := t) (by simp) (fun p hp l _ ↦ by
       simpa only [Complex.ofReal_inv] using hpair p (mem_filter.mp hp).2 l) hN e
-  have hbudget : (pairs.card : ℝ) * t * D.x₁ ≤ D.b := calc
-    _ ≤ ((m : ℝ) ^ 2) * t * D.x₁ := by gcongr; exact_mod_cast hcard
-    _ ≤ _ := by simpa [m, t] using D.quotient_pair_budget_le
+  have hm_sq : m ^ 2 ≤ 4 * x := by
+    have h : ((2 : ℝ) ^ D.e) ^ 2 ≤ 4 * x := calc
+      _ ≤ (2 * √(x : ℝ)) ^ 2 := by gcongr; exact D.length_mem.2
+      _ = _ := by rw [mul_pow, sq_sqrt (Nat.cast_nonneg x)]; norm_num
+    exact_mod_cast h
+  have hxx₁ : x ≤ D.x₁ := (Nat.le_self_pow (by decide) x).trans D.pow_x_le_x₁
+  have hm₂ : 2 ≤ m := le_self_pow₀ (by norm_num) D.e_pos.ne'
+  have hx₁ : 2 ≤ D.x₁ := (hm₂.trans D.chainLength_le_cutoff).trans hxx₁
+  have hcost : 2 * m ^ 2 * t * D.x₁ ≤ D.b :=
+    auxiliaryDenominatorCost_le hx₁ hxx₁
+      ((pow_le_pow_right₀ D.x₁_pos (by decide)).trans D.pow_x₁_le_b) hm_sq D.rank_mem.2
+  have hbudget : (pairs.card : ℝ) * t * D.x₁ ≤ D.b := by
+    exact_mod_cast (calc
+      pairs.card * t * D.x₁ ≤ m ^ 2 * t * D.x₁ := by gcongr
+      _ ≤ 2 * m ^ 2 * t * D.x₁ := by gcongr; omega
+      _ ≤ D.b := hcost)
   have hlifts := HeightLe.prod (s := (univ : Finset (Fin m))) (fun j _ ↦ hlift j)
   refine ((hscalar.pow d).mul hlifts).mono ?_ ?_
   · have hm : (m : ℝ) ≠ 0 := by dsimp [m]; positivity
@@ -97,12 +85,14 @@ theorem heightLe_chainDeterminant_one_div (D : AdmissibleData P vacuumBound x)
       _ ≤ d * D.b + m * (d * (A / m - H)) := by gcongr
       _ = _ := by field_simp; ring
   · intro ι
-    have h := congrArg Inv.inv (hfactor ι)
-    simp only [inv_div, mul_inv_rev] at h
-    rw [h, mul_comm]
-    simp only [Complex.ofReal_mul, Complex.ofReal_pow, Complex.ofReal_inv, Complex.ofReal_prod,
-      Pi.mul_apply, Pi.pow_apply, Finset.prod_apply, Complex.ofReal_div, pairs]
-    rw [inv_pow, ← Finset.prod_inv_distrib]
-    simpa only [inv_div] using le_refl _
+    have hratio : ((Z₀ / Z ι : ℝ) : ℂ) =
+        (((N ι : ℝ) ^ (e : ℝ) : ℝ) * ∏ p ∈ pairs, ∏ l, (R p l ι : ℂ))⁻¹ ^ d *
+          ∏ j, ((Z₀' j / Z' j ι : ℝ) : ℂ) := by
+      have h : Z₀ / Z ι = ((N ι : ℝ) ^ (e : ℝ) * ∏ p ∈ pairs, ∏ l, R p l ι)⁻¹ ^ d *
+          ∏ j, Z₀' j / Z' j ι := by
+        simpa only [inv_div, mul_inv_rev, ← inv_pow, ← Finset.prod_inv_distrib, pairs, mul_comm]
+          using congrArg Inv.inv (hfactor ι)
+      exact_mod_cast h
+    simp only [Pi.mul_apply, Pi.pow_apply, Finset.prod_apply, hratio, le_refl]
 
 end TauCeti.OneSidedBound.AdmissibleData
