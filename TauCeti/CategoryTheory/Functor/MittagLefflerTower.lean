@@ -5,12 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Abelian.Basic
 public import Mathlib.CategoryTheory.Subobject.ArtinianObject
 public import Mathlib.CategoryTheory.Subobject.Limits
 public import TauCeti.CategoryTheory.Functor.InverseSystem
 public import TauCeti.CategoryTheory.Functor.ProZero
 public import TauCeti.CategoryTheory.Subobject.Image
+public import TauCeti.CategoryTheory.Subobject.Limits
 
 /-!
 # The Mittag–Leffler condition for towers in a category with images
@@ -21,19 +21,21 @@ the image of `F m ⟶ F n`: the images of the composite transitions into a fixed
 Mathlib's `CategoryTheory.Functor.IsMittagLeffler` is the same condition for functors to types,
 phrased with ranges; the condition here is named `IsMittagLefflerTower` to keep the two apart.
 
-We prove that towers with epimorphic transitions, pro-zero towers and towers of Artinian objects
-are Mittag–Leffler, and, in an abelian category, that a quotient of a Mittag–Leffler tower (the
-target of a levelwise epimorphic morphism of towers) is Mittag–Leffler.
+We prove that pro-zero towers and towers of Artinian objects are Mittag–Leffler, and, in a
+balanced category with equalizers (for instance an abelian category), that so are towers with
+epimorphic transitions and quotients of Mittag–Leffler towers (targets of levelwise epimorphic
+morphisms of towers).
 
 ## Main declarations
 
-* `CategoryTheory.Functor.IsMittagLefflerTower`: the Mittag–Leffler condition.
+* `CategoryTheory.Functor.IsMittagLefflerTower`: the Mittag–Leffler condition, unfolded by
+  `CategoryTheory.Functor.isMittagLefflerTower_iff`.
 * `CategoryTheory.Functor.isMittagLefflerTower_of_epi`: towers with epimorphic transitions, with
-  `m = n`.
+  `m = n`, in a balanced category with equalizers.
 * `CategoryTheory.Functor.IsProZero.isMittagLefflerTower`: pro-zero towers.
 * `CategoryTheory.Functor.isMittagLefflerTower_of_isArtinianObject`: towers of Artinian objects.
-* `CategoryTheory.Functor.IsMittagLefflerTower.of_epi`: quotients of Mittag–Leffler towers, in an
-  abelian category.
+* `CategoryTheory.Functor.IsMittagLefflerTower.of_epi`: quotients of Mittag–Leffler towers, in a
+  balanced category with equalizers.
 
 ## References
 
@@ -48,16 +50,6 @@ open Limits Opposite
 
 universe v u
 
-namespace Limits
-
-/-- Equal morphisms have equal images, whatever the `HasImage` instances. -/
-theorem imageSubobject_congr {C : Type u} [Category.{v} C] {X Y : C} {f g : X ⟶ Y} [HasImage f]
-    [HasImage g] (h : f = g) : imageSubobject f = imageSubobject g := by
-  subst h
-  rfl
-
-end Limits
-
 namespace Functor
 
 variable {C : Type u} [Category.{v} C] [HasImages C]
@@ -70,6 +62,13 @@ def IsMittagLefflerTower (F : ℕᵒᵖ ⥤ C) : Prop :=
     imageSubobject (F.map (homOfLE (hnm.trans hmk)).op) =
       imageSubobject (F.map (homOfLE hnm).op)
 
+/-- Unfolds `IsMittagLefflerTower`. -/
+theorem isMittagLefflerTower_iff (F : ℕᵒᵖ ⥤ C) :
+    F.IsMittagLefflerTower ↔ ∀ n, ∃ m, ∃ (hnm : n ≤ m), ∀ k (hmk : m ≤ k),
+      imageSubobject (F.map (homOfLE (hnm.trans hmk)).op) =
+        imageSubobject (F.map (homOfLE hnm).op) :=
+  Iff.rfl
+
 variable {F : ℕᵒᵖ ⥤ C}
 
 /-- The images of the composite transitions into `F n` decrease as the source index grows. -/
@@ -79,20 +78,10 @@ theorem imageSubobject_map_homOfLE_le {n k k' : ℕ} (hnk : n ≤ k) (hkk' : k �
   (imageSubobject_congr (F.map_homOfLE_op_comp_map_homOfLE_op hnk hkk').symm).trans_le
     (imageSubobject_comp_le _ _)
 
-omit [HasImages C] in
-/-- The composite transitions of a tower with epimorphic transitions are epimorphisms. -/
-theorem epi_map_homOfLE_op (hF : ∀ n, Epi (F.map (homOfLE (Nat.le_succ n)).op)) {n k : ℕ}
-    (h : n ≤ k) : Epi (F.map (homOfLE h).op) := by
-  induction k, h using Nat.le_induction with
-  | base => simpa using (inferInstance : Epi (𝟙 (F.obj (op n))))
-  | succ k hnk ih =>
-    rw [← F.map_homOfLE_op_comp_map_homOfLE_op hnk (Nat.le_succ k)]
-    have := hF k
-    exact epi_comp _ _
-
-/-- **Towers with epimorphic transitions are Mittag–Leffler**, with `m = n`: in an abelian
-category every composite transition is an epimorphism, whose image is everything. -/
-theorem isMittagLefflerTower_of_epi {C : Type u} [Category.{v} C] [Abelian C] {F : ℕᵒᵖ ⥤ C}
+/-- **Towers with epimorphic transitions are Mittag–Leffler**, with `m = n`: in a balanced
+category with equalizers every composite transition is an epimorphism, whose image is
+everything. -/
+theorem isMittagLefflerTower_of_epi [Balanced C] [HasEqualizers C]
     (hF : ∀ n, Epi (F.map (homOfLE (Nat.le_succ n)).op)) : F.IsMittagLefflerTower := fun n ↦
   ⟨n, le_rfl, fun k hk ↦ by
     have := epi_map_homOfLE_op hF hk
@@ -126,11 +115,15 @@ theorem isMittagLefflerTower_of_isArtinianObject (hF : ∀ n, IsArtinianObject (
   obtain ⟨k₀, hk₀⟩ := antitone_chain_condition_of_isArtinianObject f
   refine ⟨n + k₀, Nat.le_add_right n k₀, fun k hk ↦ ?_⟩
   obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_le (Nat.le_add_right n k₀ |>.trans hk)
-  exact (congrArg OrderDual.ofDual (hk₀ j (by lia))).symm
+  have hj : imageSubobject (F.map (homOfLE (Nat.le_add_right n k₀)).op) =
+      imageSubobject (F.map (homOfLE (Nat.le_add_right n j)).op) :=
+    OrderDual.toDual_inj.1 (hk₀ j (by lia))
+  exact hj.symm
 
 /-- **A quotient of a Mittag–Leffler tower is Mittag–Leffler**: if `α : F ⟶ G` is a levelwise
-epimorphism of towers in an abelian category and `F` is Mittag–Leffler, so is `G`. -/
-theorem IsMittagLefflerTower.of_epi {C : Type u} [Category.{v} C] [Abelian C]
+epimorphism of towers in a balanced category with equalizers and `F` is Mittag–Leffler, so is
+`G`. -/
+theorem IsMittagLefflerTower.of_epi [Balanced C] [HasEqualizers C]
     {F G : ℕᵒᵖ ⥤ C} (hF : F.IsMittagLefflerTower) (α : F ⟶ G) [∀ n, Epi (α.app n)] :
     G.IsMittagLefflerTower := fun n ↦ by
   obtain ⟨m, hnm, hm⟩ := hF n

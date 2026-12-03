@@ -7,10 +7,10 @@ module
 
 public import Mathlib.Algebra.Category.ModuleCat.Abelian
 public import Mathlib.Algebra.Category.ModuleCat.EpiMono
-public import Mathlib.Algebra.Category.ModuleCat.Subobject
 public import Mathlib.CategoryTheory.Functor.OfSequence
 public import Mathlib.Data.ZMod.Basic
-public import TauCeti.CategoryTheory.Abelian.MittagLefflerTower
+public import TauCeti.Algebra.Category.ModuleCat.Artinian
+public import TauCeti.CategoryTheory.Functor.MittagLefflerTower
 
 /-!
 # Mittag–Leffler towers of abelian groups
@@ -31,20 +31,14 @@ namespace TauCeti
 
 namespace MittagLefflerTowerExamples
 
-/-- A finite abelian group is an Artinian object of `ModuleCat ℤ`: its subobjects are its
-subgroups, of which there are finitely many. -/
-theorem isArtinianObject_of_finite (M : ModuleCat.{0} ℤ) [Finite M] : IsArtinianObject M := by
-  have : Finite (Submodule ℤ M) := Finite.of_injective _ SetLike.coe_injective
-  dsimp only [IsArtinianObject]
-  rw [ObjectProperty.is_iff]
-  exact (ModuleCat.subobjectModule M).strictMono.wellFoundedLT
-
-/-- **A tower of finite abelian groups is Mittag–Leffler.** -/
+/-- **A tower of finite abelian groups is Mittag–Leffler**: a finite `ℤ`-module is Artinian, so it
+is an Artinian object of `ModuleCat ℤ`. -/
 theorem isMittagLefflerTower_of_finite (F : ℕᵒᵖ ⥤ ModuleCat.{0} ℤ)
     (hF : ∀ n, Finite (F.obj (op n))) : F.IsMittagLefflerTower :=
   Functor.isMittagLefflerTower_of_isArtinianObject fun n ↦
     have := hF n
-    isArtinianObject_of_finite _
+    isArtinianObject.is_of_prop
+      ((ModuleCat.isArtinianObject_iff _).2 (isArtinian_of_finite (R := ℤ)))
 
 variable (ℓ : ℕ)
 
