@@ -298,7 +298,7 @@ theorem exists_tendstoLocallyUniformlyOn_fderiv_subseq_off_discrete_plumbedPertu
       hHas hHbs hab (hL4 k) (hLR k) (by norm_cast) (hu k) (hfl k) (hE k) (hU k) (hUT k)
   -- `C¹` compactness on the receiving pair of pants, then on the inserted one along the
   -- subsequence.
-  obtain ⟨σ, Z, v, hσ, hZS, hZC, -, -, hvC1, hlim, hpt, hdconv, hvfl⟩ :=
+  obtain ⟨σ, Z, v, hσ, hZS, hZC, -, -, hvC1, hlim, hpt, hdconv, hvfl, -, -⟩ :=
     hω.exists_tendstoLocallyUniformlyOn_fderiv_subseq_off_discrete he he_inj
       isOpen_thricePuncturedSphereReal hJ
       (hω.contDiffOn_hamiltonianVectorFieldInChartAt_pairOfPantsPerturbation hHb hHbs 1)
@@ -306,7 +306,7 @@ theorem exists_tendstoLocallyUniformlyOn_fderiv_subseq_off_discrete_plumbedPertu
       hJt hJc hBb hU hUS hUC (fun k ↦ (hb k).1)
       (fun k z hz ↦ hJΩ k z (hUT k hz) ▸ (hb k).2.1 z hz) (fun k ↦ (hb k).2.2.1)
       fun k ↦ (hb k).2.2.2
-  obtain ⟨σ', Z', v', hσ', hZS', hZC', -, -, hvC1', hlim', hpt', hdconv', hvfl'⟩ :=
+  obtain ⟨σ', Z', v', hσ', hZS', hZC', -, -, hvC1', hlim', hpt', hdconv', hvfl', -, -⟩ :=
     hω.exists_tendstoLocallyUniformlyOn_fderiv_subseq_off_discrete he he_inj
       isOpen_thricePuncturedSphereReal hJ'
       (hω.contDiffOn_hamiltonianVectorFieldInChartAt_pairOfPantsPerturbation hHa hHas 1)
