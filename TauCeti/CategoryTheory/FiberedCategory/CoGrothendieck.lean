@@ -80,17 +80,14 @@ lemma fromCoGrothendieck_map {X Y : ∫ᶜ L.pseudofunctor} (φ : X ⟶ Y) :
         L.hom φ.base Y.fiber :=
   (rfl)
 
--- Instance search cannot see the fibre `Fiber p S` in the type `L.pseudofunctor.obj ⟨op S⟩` of
--- the fibre component of an object of `∫ᶜ L.pseudofunctor`, so the instance below is obtained by
--- unification from this statement about objects of `Fiber p S`.
-private lemma isHomLift_fiberInclusion_map_comp_hom {R S : 𝒮} (f : R ⟶ S) (a : Fiber p R)
-    (b : Fiber p S) (φ : a ⟶ L.obj f b) : IsHomLift p f (fiberInclusion.map φ ≫ L.hom f b) :=
-  inferInstance
-
 /-- The image of a morphism of `∫ᶜ L.pseudofunctor` lies over its base morphism. -/
 instance isHomLift_fromCoGrothendieck_map {X Y : ∫ᶜ L.pseudofunctor} (φ : X ⟶ Y) :
-    IsHomLift p φ.base (L.fromCoGrothendieck.map φ) :=
-  L.isHomLift_fiberInclusion_map_comp_hom φ.base X.fiber Y.fiber φ.fiber
+    IsHomLift p φ.base (L.fromCoGrothendieck.map φ) := by
+  -- `homEquiv` sends a vertical morphism into the chosen pullback to its composite with the
+  -- chosen cartesian lift, which lies over the base morphism.
+  have h := (L.homEquiv φ.base (a := X.fiber) (b := Y.fiber) φ.fiber).property
+  rw [L.homEquiv_apply_coe φ.base (a := X.fiber) (b := Y.fiber) φ.fiber] at h
+  exact h
 
 /-- The comparison functor lies over `𝒮`: composed with `p`, it is the projection of the
 Grothendieck construction. -/
