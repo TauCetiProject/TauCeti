@@ -38,19 +38,25 @@ Fourier-transformed velocity `b = ĝ` in `L²`. The two wave profiles use `s = 1
 def waveProfile (s t : ℝ) (a b : Lp ℂ 2 (volume : Measure E)) : Lp ℂ 2 (volume : Measure E) :=
   𝓕 (halfWavePropagator ℂ (s * t) (𝓕⁻ (a + ((s : ℂ) * Complex.I) • b)))
 
+/-- The wave profile is the Fourier conjugate of the half-wave propagator applied to the
+signed combination of the Fourier data. -/
+theorem waveProfile_def (s t : ℝ) (a b : Lp ℂ 2 (volume : Measure E)) :
+    waveProfile s t a b = 𝓕 (halfWavePropagator ℂ (s * t) (𝓕⁻ (a + ((s : ℂ) * Complex.I) • b))) :=
+  (rfl)
+
 /-- At time zero, the profile is the signed combination of the Fourier data. -/
 @[simp]
 theorem waveProfile_time_zero (s : ℝ) (a b : Lp ℂ 2 (volume : Measure E)) :
     waveProfile s 0 a b = a + ((s : ℂ) * Complex.I) • b := by
   -- The phase is the identity at time zero, leaving only Fourier inversion.
-  rw [waveProfile, mul_zero, halfWavePropagator_def, phasePropagator_zero,
+  rw [waveProfile_def, mul_zero, halfWavePropagator_def, phasePropagator_zero,
     ContinuousLinearMap.id_apply, fourier_fourierInv_eq]
 
 /-- The profile is represented by its pointwise Fourier formula almost everywhere. -/
 theorem coeFn_waveProfile (s t : ℝ) (a b : Lp ℂ 2 (volume : Measure E)) :
     waveProfile s t a b =ᵐ[volume] fun ξ ↦
       phaseSymbol sqrtNegLaplacianSymbol (s * t) ξ * (a ξ + (s : ℂ) * Complex.I * b ξ) := by
-  rw [waveProfile]
+  rw [waveProfile_def]
   set c := (s : ℂ) * Complex.I
   have hp := coeFn_fourier_phasePropagator sqrtNegLaplacianSymbol (s * t) (𝓕⁻ (a + c • b))
   rw [fourier_fourierInv_eq] at hp
@@ -71,7 +77,7 @@ theorem coeFn_waveProfile_schwartz (s t : ℝ) (f g : 𝓢(E, ℂ)) :
 @[simp]
 theorem norm_waveProfile (s t : ℝ) (a b : Lp ℂ 2 (volume : Measure E)) :
     ‖waveProfile s t a b‖ = ‖a + ((s : ℂ) * Complex.I) • b‖ := by
-  rw [waveProfile, Lp.norm_fourier_eq (E := E), norm_phasePropagator_apply,
+  rw [waveProfile_def, Lp.norm_fourier_eq (E := E), norm_phasePropagator_apply,
     ← Lp.norm_fourier_eq (𝓕⁻ (a + ((s : ℂ) * Complex.I) • b)), fourier_fourierInv_eq]
 
 /-- The two wave profiles have combined squared norm twice the squared energy-data norm. -/

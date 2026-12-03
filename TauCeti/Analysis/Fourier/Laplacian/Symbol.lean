@@ -139,7 +139,7 @@ theorem _root_.SchwartzMap.memLp_sqrtNegLaplacianSymbol_smul
 variable [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
 
 /-- The `L²` Fourier displacement coordinate `D f̂` of a Schwartz function. -/
-abbrev _root_.SchwartzMap.sqrtNegLaplacianFourierToLp
+def _root_.SchwartzMap.sqrtNegLaplacianFourierToLp
     {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F] (f : 𝓢(E, F)) :
     Lp F 2 (volume : Measure E) :=
   ((𝓕 f).memLp_sqrtNegLaplacianSymbol_smul volume).toLp _
@@ -167,7 +167,7 @@ theorem _root_.SchwartzMap.norm_sqrtNegLaplacianFourierToLp_sq
       sq_abs, mul_assoc]
   have hnorm (i : ι) : ‖(∂_{e i} f).toLp 2‖ ^ 2 = ∫ ξ, ‖𝓕 (∂_{e i} f) ξ‖ ^ 2 := by
     rw [← SchwartzMap.norm_fourier_toL2_eq (∂_{e i} f), SchwartzMap.norm_toLp_sq]
-  rw [MemLp.norm_toLp_sq]
+  rw [SchwartzMap.sqrtNegLaplacianFourierToLp, MemLp.norm_toLp_sq]
   simp_rw [hnorm]
   rw [← integral_finsetSum Finset.univ
     (fun i _ ↦ ((𝓕 (∂_{e i} f)).memLp 2).integrable_norm_pow two_ne_zero)]
