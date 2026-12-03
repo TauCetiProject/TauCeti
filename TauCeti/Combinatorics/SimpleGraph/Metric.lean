@@ -29,6 +29,14 @@ step further away.
   neighbours of `y` are the vertices at distance `1`, so there are `degree y` of them.
 * `SimpleGraph.card_adj_dist_add_one_eq_card_sub_one`: if `y` is reachable from `x`, the
   neighbours of `y` one step closer to `x` are those at distance `dist x y - 1` from `x`.
+* `SimpleGraph.card_adj_dist_eq_one_eq_card_commonNeighbors`: the neighbours of `y` at distance
+  `1` from `x` are the common neighbours of `x` and `y`.
+* `SimpleGraph.Preconnected.card_adj_dist_eq_zero`: in a preconnected graph, `y` has one neighbour
+  at distance `0` from `x` when `x` and `y` are adjacent, and none otherwise.
+
+The last two counts are adapted from the file
+`ASGT/AssociationSchemesAndDistanceRegularGraphs/DistanceRegular.lean` of the project lean-ASGT
+(https://github.com/bjbraams/lean-ASGT).
 -/
 
 public section
@@ -110,6 +118,26 @@ theorem card_adj_dist_add_one_eq_card_sub_one {x y : V} (hxy : G.Reachable x y) 
     rw [hxy.dist_eq_zero_iff] at hd
     exact absurd (hd ▸ h) hyz.ne
   · omega
+
+/-- The neighbours of `y` at distance `1` from `x` are the common neighbours of `x` and `y`. -/
+theorem card_adj_dist_eq_one_eq_card_commonNeighbors (x y : V) :
+    #{z | G.Adj y z ∧ G.dist x z = 1} = Fintype.card (G.commonNeighbors x y) := by
+  rw [← Fintype.card_subtype]
+  refine Fintype.card_congr (Equiv.subtypeEquiv (Equiv.refl V) fun z ↦ ?_)
+  simp only [Equiv.refl_apply, mem_commonNeighbors, dist_eq_one_iff_adj, and_comm]
+
+/-- In a preconnected graph, the only neighbour of `y` that can be at distance `0` from `x` is `x`
+itself: there is one such neighbour when `x` and `y` are adjacent, and none otherwise. -/
+theorem Preconnected.card_adj_dist_eq_zero (hG : G.Preconnected) (x y : V) :
+    #{z | G.Adj y z ∧ G.dist x z = 0} = if G.Adj x y then 1 else 0 := by
+  split_ifs with hxy
+  · refine card_eq_one.2 ⟨x, ?_⟩
+    ext z
+    simp only [mem_filter, mem_univ, true_and, (hG x z).dist_eq_zero_iff, mem_singleton]
+    exact ⟨fun hz ↦ hz.2.symm, fun hz ↦ ⟨hz ▸ hxy.symm, hz.symm⟩⟩
+  · refine card_eq_zero.2 (filter_eq_empty_iff.2 fun z _ hz ↦ hxy ?_)
+    rw [(hG x z).dist_eq_zero_iff] at hz
+    exact hz.2 ▸ hz.1.symm
 
 end Count
 

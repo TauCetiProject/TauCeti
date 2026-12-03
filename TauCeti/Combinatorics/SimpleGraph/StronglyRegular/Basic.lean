@@ -39,6 +39,12 @@ the parameter bounds exclude them by hypothesis.
   not complete, and `ℓ < k` when `G` has an edge.
 * `SimpleGraph.IsSRGWith.ne_bot`: a strongly regular graph with `0 < μ` that is not complete has
   an edge.
+* `SimpleGraph.IsSRGWith.connected_iff`: a strongly regular graph that is not complete is
+  connected exactly when `0 < μ`.
+
+The connectedness criterion is adapted from `IsSRGWith.connected_iff` in the file
+`ASGT/StronglyRegularGraphsAndDesigns/Basic.lean` of the project lean-ASGT
+(https://github.com/bjbraams/lean-ASGT).
 * `SimpleGraph.IsSRGWith.param_eq_cast`: the parameter relation `k (k - ℓ - 1) = (n - k - 1) μ`
   with subtraction in a commutative ring.
 
@@ -167,5 +173,34 @@ theorem IsSRGWith.param_eq_cast {R : Type*} [CommRing R] (h : G.IsSRGWith n k �
     push_cast [Nat.sub_sub, Nat.cast_sub hℓk]
     ring
   rw [hL, hR, h.param_eq G hn]
+
+/-- **Connectedness of a strongly regular graph.** A strongly regular graph that is not complete
+is connected exactly when `0 < μ`, that is, when two distinct nonadjacent vertices always have a
+common neighbour. -/
+theorem IsSRGWith.connected_iff (h : G.IsSRGWith n k ℓ μ) (htop : G ≠ ⊤) :
+    G.Connected ↔ 0 < μ := by
+  obtain ⟨v, w, hne, hvw⟩ := ne_top_iff_exists_not_adj.1 htop
+  have hcn {a b : V} (hab : a ≠ b) (hna : ¬G.Adj a b) :
+      0 < μ ↔ Nonempty (G.commonNeighbors a b) := by
+    rw [← h.of_not_adj hab hna, Fintype.card_pos_iff]
+  refine ⟨fun hc ↦ ?_, fun hμ ↦ ?_⟩
+  · by_contra hμ
+    have key {a b : V} (p : G.Walk a b) : a = b ∨ G.Adj a b := by
+      induction p with
+      | nil => exact .inl rfl
+      | @cons a u b hau _ ih =>
+        rcases ih with rfl | hub
+        · exact .inr hau
+        by_contra! hab
+        exact hμ ((hcn hab.1 hab.2).2 ⟨⟨u, hau, hub.symm⟩⟩)
+    exact hvw ((key (hc v w).some).resolve_left hne)
+  · have : Nonempty V := ⟨v⟩
+    refine ⟨fun a b ↦ ?_⟩
+    by_cases hab : a = b
+    · exact hab ▸ Reachable.rfl
+    by_cases hadj : G.Adj a b
+    · exact hadj.reachable
+    obtain ⟨⟨u, hau, hbu⟩⟩ := (hcn hab hadj).1 hμ
+    exact hau.reachable.trans hbu.symm.reachable
 
 end SimpleGraph
