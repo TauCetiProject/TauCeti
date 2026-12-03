@@ -137,23 +137,17 @@ namespace FanCat
 
 /-- The toric scheme functor over `Spec ℂ`: a bundled fan with lattice in `Type` goes to its toric
 scheme with its structure morphism, and a fan morphism to the induced morphism over `Spec ℂ`. -/
-@[expose, simps]
-noncomputable def overRealization : FanCat.{0, v} ⥤ Over (Spec (.of ℂ)) where
-  obj X := Over.mk X.fan.algebraicRealizationStructureMap
-  map f := Over.homMk f.hom.algebraicMap
-  map_id X := by
-    ext1
-    simp
-  map_comp f g := by
-    ext1
-    simp
+@[expose, simps! obj_left obj_hom map_left]
+noncomputable def overRealization : FanCat.{0, v} ⥤ Over (Spec (.of ℂ)) :=
+  algebraicRealization.toOver (Spec (.of ℂ)) (fun X ↦ X.fan.algebraicRealizationStructureMap)
+    fun f ↦ f.hom.algebraicMap_comp_algebraicRealizationStructureMap
 
 /-- On a fan morphism bundled with `FanCat.ofHom`, the toric scheme functor over `Spec ℂ` acts by
-its algebraic map. -/
+its algebraic map. The underlying morphism of `overRealization.map g` is
+`g.hom.algebraicMap` by `Functor.toOver`, so this is `FanCat.hom_ofHom`. -/
 theorem overRealization_map_ofHom_left {X Y : FanCat.{0, v}} (f : FanHom X.fan Y.fan) :
-    (overRealization.map (ofHom f)).left = f.algebraicMap := by
-  change (ofHom f).hom.algebraicMap = _
-  rw [hom_ofHom]
+    (overRealization.map (ofHom f)).left = f.algebraicMap :=
+  congrArg FanHom.algebraicMap (hom_ofHom f)
 
 end FanCat
 
