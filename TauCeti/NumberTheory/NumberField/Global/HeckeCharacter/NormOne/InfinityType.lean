@@ -7,8 +7,9 @@ module
 
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.InfinityType
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.Basic
-import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Angular
+import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.CM
 import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Basic
+import TauCeti.NumberTheory.NumberField.TotallyPositive
 
 /-!
 # Infinity type of a Hecke character pulled back from the norm-one torus
@@ -30,10 +31,12 @@ open NumberField NumberField.InfinitePlace NumberField.InfinitePlace.Completion
 namespace TauCeti.GlobalNumberFields.HeckeCharacter
 
 variable {E : Type} [Field E] [NumberField E] [IsCMField E]
-variable {χ : cmNormOneIdeles E →ₜ* ℂˣ}
-variable (hχ : ∀ x : cmNormOneIdeles E, x.val ∈ IdeleGroup.principalSubgroup (𝓞 E) E → χ x = 1)
+variable {χ : normOneIdeles (maximalRealSubfield E) E →ₜ* ℂˣ}
+variable (hχ : ∀ x : normOneIdeles (maximalRealSubfield E) E,
+  x.val ∈ IdeleGroup.principalSubgroup (𝓞 E) E → χ x = 1)
 variable {e : InfinitePlace E → ℤ}
-variable (he : ∀ x : cmNormOneIdeles E, IdeleGroup.toFiniteIdele (𝓞 E) E x.val = 1 →
+variable (he : ∀ x : normOneIdeles (maximalRealSubfield E) E,
+  IdeleGroup.toFiniteIdele (𝓞 E) E x.val = 1 →
   (χ x : ℂ) = ∏ w, extensionEmbedding w (w.ideleInfiniteCoord x.val : w.Completion) ^ e w)
 
 include he in
@@ -59,9 +62,8 @@ theorem complexComponent_ofNormOne (w : {w : InfinitePlace E // w.IsComplex}) :
   let u := c.symm z
   let y := IdeleGroup.ofCompletion (𝓞 E) E w.val u
   have hu : extensionEmbedding w.val (u : w.val.Completion) = (z : ℂ) := by
-    simpa only [c, u, Units.mapContinuousMulEquiv_apply, Units.coe_map, MonoidHom.coe_ofClass,
-      ContinuousMulEquiv.coe_toMulEquiv, continuousMulEquivComplexOfIsComplex_apply] using
-      congrArg (fun a : ℂˣ ↦ (a : ℂ)) (ContinuousMulEquiv.apply_symm_apply c z)
+    rw [← continuousMulEquivComplexOfIsComplex_apply w.property]
+    exact congrArg Units.val (c.apply_symm_apply z)
   rw [complexComponent_apply, infiniteComponent_apply, IdeleClassGroup.ofCompletion_apply,
     ofNormOne_apply_mk_of_toFiniteIdele_eq_one hχ he y
       (IdeleGroup.toFiniteIdele_ofCompletion _ _ _ _), coe_complexUnitsCharacter_apply,
@@ -81,7 +83,7 @@ theorem infinityType_ofNormOne :
         complexExponent := 0
         complexAngularFrequency := fun w ↦ 2 * e w.val } := by
   refine infinityType_eq_iff.mpr ⟨fun w ↦ ?_, complexComponent_ofNormOne hχ he⟩
-  exact ((not_isReal_iff_isComplex.mpr (IsTotallyComplex.isComplex w.val)) w.property).elim
+  exact (not_isReal_of_isTotallyComplex w.val w.property).elim
 
 include he in
 /-- A pullback with a nonzero weight has infinite order. In particular its square is nontrivial. -/
@@ -116,8 +118,8 @@ theorem exists_algebraicInfinityType_ofNormOne :
   refine ⟨n, ?_, h₁, h₂⟩
   rw [infinityType_ofNormOne hχ he]
   ext w
-  · exact ((not_isReal_iff_isComplex.mpr (IsTotallyComplex.isComplex w.val)) w.property).elim
-  · exact ((not_isReal_iff_isComplex.mpr (IsTotallyComplex.isComplex w.val)) w.property).elim
+  · exact (not_isReal_of_isTotallyComplex w.val w.property).elim
+  · exact (not_isReal_of_isTotallyComplex w.val w.property).elim
   · simp [h₁, h₂]
   · simp [h₁, h₂, two_mul, sub_neg_eq_add]
 

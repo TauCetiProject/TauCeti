@@ -48,6 +48,7 @@ statement that norm-one ideles have module `1` is `New.ideleAbs_eq_one_of_mem_un
 public section
 
 open IsDedekindDomain NumberField NumberField.IsCMField
+  NumberField.InfinitePlace NumberField.InfinitePlace.Completion
 open scoped AdeleGaloisAction
 
 namespace TauCeti.GlobalNumberFields
@@ -141,6 +142,25 @@ noncomputable def ideleDivConj :
 theorem coe_ideleDivConj_apply (y : IdeleGroup (𝓞 E) E) :
     (ideleDivConj y : IdeleGroup (𝓞 E) E) = y / (complexConj E • y) :=
   (complexConj E).coe_normOneIdeleDivSmul_apply y
+
+/-- At a complex place, division by conjugation squares the unit-modulus part of the idele
+coordinate. The complex coordinate is oriented by the place's chosen embedding. -/
+theorem _root_.NumberField.InfinitePlace.extensionEmbedding_ideleInfiniteCoord_ideleDivConj
+    (w : InfinitePlace E) (y : IdeleGroup (𝓞 E) E) :
+    extensionEmbedding w (w.ideleInfiniteCoord (ideleDivConj y).val : w.Completion) =
+      (extensionEmbedding w (w.ideleInfiniteCoord y : w.Completion) /
+        ‖extensionEmbedding w (w.ideleInfiniteCoord y : w.Completion)‖) ^ 2 := by
+  have hc : extensionEmbedding w (w.ideleInfiniteCoord (complexConj E • y) : w.Completion) =
+      (starRingEnd ℂ) (extensionEmbedding w (w.ideleInfiniteCoord y : w.Completion)) := by
+    simp only [coe_ideleInfiniteCoord, coe_idele_smul, adeleGaloisAction_fst]
+    rw [infiniteAdeleGaloisAction_apply, ← infiniteAdeleConj_def, infiniteAdeleConj_apply]
+    exact InfiniteAdeleRing.extensionEmbedding_star_apply _ w
+  rw [coe_ideleDivConj_apply, map_div, Units.val_div_eq_div_val,
+    map_div₀, hc]
+  set z := extensionEmbedding w (w.ideleInfiniteCoord y : w.Completion)
+  have hz : z ≠ 0 := (map_ne_zero (extensionEmbedding w)).2 (Units.ne_zero _)
+  rw [div_pow, ← Complex.ofReal_pow, ← Complex.normSq_eq_norm_sq, ← Complex.mul_conj,
+    pow_two, mul_div_mul_left _ _ hz]
 
 /-- Every adelic point of the CM norm-one torus is a quotient by complex conjugation. -/
 theorem ideleDivConj_surjective : Function.Surjective (ideleDivConj (E := E)) := by
