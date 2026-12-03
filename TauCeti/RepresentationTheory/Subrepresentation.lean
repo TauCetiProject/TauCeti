@@ -714,8 +714,9 @@ end Cyclic
 
 /-- For a `C`-invariant linear map `ℓ : V →ₗ[A] W` and `C`-fixed `x ∈ V`, if every `g ∈ G`
 decomposes as `g = u * t * w * k` (`w ∈ P`, `k ∈ C`, eventually `s ^ n * u * (s ^ n)⁻¹ ∈ C` and
-`s ^ n * t ∈ T`) and `ℓ (ρ (t' * w) x) = 0` for all `t' ∈ T`, `w ∈ P`, then `ℓ (ρ (s ^ n) z) = 0`
-for all sufficiently large `n` and every `z` in `ρ.cyclicSubrepresentation x`. -/
+`s ^ n * t ∈ T`) and `ℓ (ρ (t' * w) x) = 0` for all `t' ∈ T`, `w ∈ P`, then for every `z` in
+`ρ.cyclicSubrepresentation x`, `ℓ (ρ (s ^ n) z) = 0` for all sufficiently large `n`
+(depending on `z`). -/
 theorem eventually_map_apply_pow_eq_zero_of_mem_cyclicSubrepresentation
     {A G V W : Type*} [CommSemiring A] [Group G] [AddCommMonoid V] [Module A V]
     [AddCommMonoid W] [Module A W]
