@@ -23,8 +23,10 @@ So the compactified space of trajectories from `p` to `q`, with its broken traje
 closure of the separation matrices `TauCeti.separationMatrix τ` of the time shifts in the compact
 space of `EReal`-valued matrices on the moving coordinates. By
 `TauCeti.closure_range_separationMatrix` this closure is the set of extended separation matrices
-`E` (`TauCeti.IsSeparationMatrix`); it is compact and Hausdorff. This file identifies it with the
-compactified trajectory space.
+`E` (`TauCeti.IsSeparationMatrix`); it is compact (`TauCeti.isCompact_setOf_isSeparationMatrix`)
+and Hausdorff. This file identifies its open stratum with the trajectory space, and shows that each
+of its points is a limit of trajectories converging to a broken trajectory. It does not construct a
+map from the closure to the broken trajectories.
 
 * **The open stratum.** The trajectory space itself, with the quotient topology, is homeomorphic
   to the finite separation matrices, a dense subset of the compactification, by sending a
@@ -35,12 +37,15 @@ compactified trajectory space.
   `TauCeti.exists_strictMono_tendsto_quarticBrokenPiece`, are extended separation matrices
   (`TauCeti.IsSeparationMatrix.of_tendsto_coe_sub`).
 * **Every point is a limit.** Conversely, every extended separation matrix `E` is the limit of the
-  separations of a sequence of trajectories, and these trajectories, translated in time to keep a
-  moving coordinate `b` in view, converge locally uniformly in time to the piece
+  separations of a sequence of time shifts, and the trajectories through
+  `TauCeti.quarticTrajectoryPoint p q (τ n)`, translated in time to keep a moving coordinate `b` in
+  view, converge locally uniformly in time to the piece
   `TauCeti.quarticBrokenPiece p q (fun j ↦ E j b)`
-  (`TauCeti.IsSeparationMatrix.exists_tendstoLocallyUniformly_quarticBrokenPiece`). By the chain
-  theorems of `TauCeti.Analysis.Calculus.Morse.Quartic.Breaking`, applied to this sequence, these
-  pieces form a broken trajectory from `p` to `q`; and they determine `E`
+  (`TauCeti.IsSeparationMatrix.exists_tendstoLocallyUniformly_quarticBrokenPiece`). When `p i = 0`
+  for the moving coordinates, these are trajectories from `p` to `q`
+  (`TauCeti.quarticTrajectoryPoint_mem_quarticConnectingSet`), and by the chain theorems of
+  `TauCeti.Analysis.Calculus.Morse.Quartic.Breaking`, applied to this sequence, the pieces form a
+  broken trajectory from `p` to `q`; and they determine `E`
   (`TauCeti.quarticBrokenPiece_injective`).
 
 The indices at a finite separation in `E` are the coordinates moving together along one piece
@@ -56,7 +61,7 @@ chains of critical points from `p` to `q`, nor the corner charts at the strata.
 ## Main results
 
 * `TauCeti.IsSeparationMatrix.exists_tendstoLocallyUniformly_quarticBrokenPiece`: every point of the
-  compactification is a limit of trajectories, converging to its broken trajectory.
+  compactification is a limit of time shifts whose trajectories converge to its pieces.
 
 ## References
 
@@ -94,12 +99,23 @@ theorem quarticConnectingOrbitSeparationHomeomorph_mk
       ⟨separationMatrix (quarticTimeShift p q y), mem_range_self _⟩ := by
   simp [quarticConnectingOrbitSeparationHomeomorph]
 
+@[simp]
+theorem quarticConnectingOrbitSeparationHomeomorph_symm_mk
+    (hq : ∀ i, q i = -1 ∨ q i = 0 ∨ q i = 1) (hpq : ∀ i, p i ≠ q i → p i = 0)
+    (τ : {i // p i ≠ q i} → ℝ) :
+    (quarticConnectingOrbitSeparationHomeomorph hq hpq).symm
+        ⟨separationMatrix τ, mem_range_self τ⟩ =
+      ⟦⟨_, quarticTrajectoryPoint_mem_quarticConnectingSet hq hpq τ⟩⟧ := by
+  simp [quarticConnectingOrbitSeparationHomeomorph]
+
 /-- **Every point of the compactified trajectory space is a limit of trajectories.** For every
-extended separation matrix `E` of the moving coordinates, there are trajectories from `p` to `q`,
-given by time shifts `τ n`, whose time separations `τ n i - τ n j` converge to `E i j` in `EReal`.
-Along them, for every moving coordinate `b`, the trajectories translated in time to keep `b` in view
-converge locally uniformly in time to the piece `TauCeti.quarticBrokenPiece p q (fun j ↦ E j b)`.
-These pieces form a broken trajectory from `p` to `q` when `p i = 0` for the moving coordinates
+extended separation matrix `E` of the moving coordinates, there are time shifts `τ n` whose time
+separations `τ n i - τ n j` converge to `E i j` in `EReal`. Along them, for every moving coordinate
+`b`, the trajectories through `TauCeti.quarticTrajectoryPoint p q (τ n)`, translated in time to keep
+`b` in view, converge locally uniformly in time to the piece
+`TauCeti.quarticBrokenPiece p q (fun j ↦ E j b)`. When `p i = 0` for the moving coordinates, these
+are trajectories from `p` to `q` (`TauCeti.quarticTrajectoryPoint_mem_quarticConnectingSet`) and
+the pieces form a broken trajectory from `p` to `q`
 (`TauCeti.quarticBrokenPiece_mem_quarticConnectingSet`, `TauCeti.quarticBrokenPiece_trichotomy`,
 `TauCeti.quarticBreakSource_eq_or_exists_quarticBreakTarget_eq`,
 `TauCeti.quarticBreakTarget_eq_or_exists_quarticBreakSource_eq`). This is the converse of the

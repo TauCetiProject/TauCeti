@@ -29,7 +29,7 @@ infinitely far ahead of `j`). Counting the indices behind each index ranks the b
 each block by `n` times its rank gives separations that converge to `D` as `n → ∞`. So, for finite
 `S`, the closure of the separation matrices is exactly the set of extended separation matrices
 (`TauCeti.closure_range_separationMatrix`); it is compact, as a closed subset of the compact space
-`S → S → EReal`.
+`S → S → EReal` (`TauCeti.isCompact_setOf_isSeparationMatrix`).
 
 The separation matrices themselves are the extended separation matrices with no infinite entry
 (`TauCeti.mem_range_separationMatrix_iff`). Two families have the same separation matrix exactly
@@ -55,6 +55,8 @@ trajectories converges to a broken trajectory when the differences of its time s
 * `TauCeti.isClosed_setOf_isSeparationMatrix`, `TauCeti.IsSeparationMatrix.of_tendsto`,
   `TauCeti.IsSeparationMatrix.of_tendsto_coe_sub`: limits of extended separation matrices, and of
   differences of real families, are extended separation matrices.
+* `TauCeti.isCompact_setOf_isSeparationMatrix`: the extended separation matrices form a compact
+  set.
 * `TauCeti.IsSeparationMatrix.exists_tendsto`: every extended separation matrix is a limit of
   separation matrices.
 * `TauCeti.closure_range_separationMatrix`: the closure of the separation matrices is the set of
@@ -215,11 +217,11 @@ private theorem ncard_lt_of_apply_eq_top [Finite S] {i j : S} (h : D i j = ⊤) 
       fun hsub ↦ by simpa [hD.apply_self] using hsub (show j ∈ {k | D i k = ⊤} from h)⟩
     (Set.toFinite _)
 
-/-- **Every extended separation matrix is a limit of separation matrices**, for finite `S`. The
-approximating times move each block of indices at finite separations by `n` times its rank, the
-number of indices it is infinitely far ahead of. -/
+/-- **Every extended separation matrix is a limit of separation matrices**, for finite `S`. -/
 theorem exists_tendsto [Finite S] :
     ∃ τ : ℕ → S → ℝ, Tendsto (fun n ↦ separationMatrix (τ n)) atTop (𝓝 D) := by
+  -- The approximating times move each block of indices at finite separations by `n` times its
+  -- rank, the number of indices it is infinitely far ahead of.
   -- A representative `c i` of the block of `i`, the same for all indices of the block.
   let c : S → S := fun i ↦ @Classical.epsilon S ⟨i⟩ fun k ↦ D i k ≠ ⊤ ∧ D i k ≠ ⊥
   have hc (i : S) : D i (c i) ≠ ⊤ ∧ D i (c i) ≠ ⊥ :=
@@ -266,8 +268,14 @@ theorem isClosed_setOf_isSeparationMatrix :
       (eventually_mem_nhdsWithin (s := {D : S → S → EReal | IsSeparationMatrix D}))
       (tendsto_nhdsWithin_of_tendsto_nhds tendsto_id)
 
+/-- The extended separation matrices form a compact set, as a closed subset of the compact space
+`S → S → EReal`. -/
+theorem isCompact_setOf_isSeparationMatrix :
+    IsCompact {D : S → S → EReal | IsSeparationMatrix D} :=
+  isClosed_setOf_isSeparationMatrix.isCompact
+
 /-- **The closure of the separation matrices** is the set of extended separation matrices, for
-finite `S`. It is compact, as a closed subset of the compact space `S → S → EReal`. -/
+finite `S`. It is compact (`TauCeti.isCompact_setOf_isSeparationMatrix`). -/
 theorem closure_range_separationMatrix [Finite S] :
     closure (range (separationMatrix : (S → ℝ) → S → S → EReal)) =
       {D | IsSeparationMatrix D} :=
@@ -346,6 +354,12 @@ theorem separationMatrixHomeomorph_mk (τ : S → ℝ) :
     separationMatrixHomeomorph (Submodule.Quotient.mk τ) =
       ⟨separationMatrix τ, mem_range_self τ⟩ :=
   (rfl)
+
+@[simp]
+theorem separationMatrixHomeomorph_symm_mk (τ : S → ℝ) :
+    separationMatrixHomeomorph.symm ⟨separationMatrix τ, mem_range_self τ⟩ =
+      Submodule.Quotient.mk τ :=
+  separationMatrixHomeomorph.symm_apply_eq.2 (separationMatrixHomeomorph_mk τ).symm
 
 end Homeomorph
 
