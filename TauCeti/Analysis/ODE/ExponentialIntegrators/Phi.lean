@@ -43,7 +43,7 @@ def phi : ℕ → A → A
 @[simp] theorem phi_zero (X : A) : phi 0 X = exp X := by simp only [phi]
 
 /-- At a successor index, `phi` is the weighted exponential integral over the unit interval. -/
-@[simp] theorem phi_succ (k : ℕ) (X : A) :
+theorem phi_succ (k : ℕ) (X : A) :
     phi (k + 1) X =
       ∫ θ in (0 : ℝ)..1, (θ ^ k / (k.factorial : ℝ)) • exp ((1 - θ) • X) := by simp only [phi]
 
