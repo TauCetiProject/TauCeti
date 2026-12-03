@@ -149,10 +149,11 @@ open set `V ⊆ E'` and `A : E → E'` is a surjective linear map, then `u ∘ A
 `x ↦ U (A x) ∘L A` on `A⁻¹ V`. -/
 theorem HasWeakFDerivOn.comp_surjective {V : Opens E'} {u : E' → F} {U : E' → E' →L[ℝ] F}
     (h : HasWeakFDerivOn ν V u U) (hA : Function.Surjective A) :
-    HasWeakFDerivOn μ (Opens.comap (A : C(E, E')) V) (u ∘ A) fun x => (U (A x)).comp A := by
+    HasWeakFDerivOn μ (Opens.comap (ContinuousMap.ofClass A) V) (u ∘ A)
+      fun x => (U (A x)).comp A := by
   have hp := (h.comp_fst (μ₂ := (Measure.addHaar : Measure (A : E →ₗ[ℝ] E').ker))
     ).comp_continuousLinearEquiv_of_isAddHaarMeasure (μ := μ) (A.linearCoord hA)
-    (U := Opens.comap (A : C(E, E')) V) fun x hx => by
+    (U := Opens.comap (ContinuousMap.ofClass A) V) fun x hx => by
       simpa using hx
   have hfst : (ContinuousLinearMap.fst ℝ E' (A : E →ₗ[ℝ] E').ker).comp
       (A.linearCoord hA : E →L[ℝ] E' × (A : E →ₗ[ℝ] E').ker) = A := by

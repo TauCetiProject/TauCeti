@@ -16,6 +16,7 @@ public import TauCeti.LinearAlgebra.TensorProduct.Basic
 public import TauCeti.LinearAlgebra.TensorProduct.Prod
 public import TauCeti.LinearAlgebra.Quotient.Prod
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
+import TauCeti.LinearAlgebra.LinearMap.Range
 import TauCeti.LinearAlgebra.LinearMap.RestrictScalars
 
 import TauCeti.LinearAlgebra.Prod
@@ -43,6 +44,9 @@ elements of `M`, on which such structure is defined. The image is represented in
 * `LinearMap.homologyEquivOfEqZero`: the homology of the zero endomorphism is the whole module.
 * `LinearMap.finrank_homology_add_two_mul_finrank_range`: over a division ring, the homology of a
   square-zero endomorphism of a finite-dimensional space has dimension `dim V - 2 dim (im d)`.
+* `LinearMap.finrank_homology_add_two_mul_finrank_range_of_conj`: the same count when `d` is
+  conjugate to `f ∘ g ∘ h` with `f` injective and `h` surjective, with `dim (im g)` for
+  `dim (im d)`.
 * `LinearMap.homologyIso`: for `d ∘ d = 0`, Mathlib's homology of the short complex with both maps
   `d` is `d.homology hd`.
 * `LinearMap.homologyMap`: the map on homology induced by a semilinear chain map
@@ -177,6 +181,21 @@ theorem finrank_homology_add_two_mul_finrank_range {K V : Type*} [DivisionRing K
     (Submodule.comapSubtypeEquivOfLe (range_le_ker_iff.mpr hd)).finrank_eq
   have h₃ := d.finrank_range_add_finrank_ker
   omega
+
+/-- **The rank of the homology of a conjugate of a factored map.** Over a division ring, if a
+square-zero endomorphism `d` of `M`, transported along `e : M ≃ N` to a finite-dimensional space,
+is `f ∘ g ∘ h` with `f` injective and `h` surjective, then its homology has dimension
+`dim N - 2 dim (im g)`. -/
+theorem finrank_homology_add_two_mul_finrank_range_of_conj {K M N P Q : Type*} [DivisionRing K]
+    [AddCommGroup M] [Module K M] [AddCommGroup N] [Module K N] [FiniteDimensional K N]
+    [AddCommGroup P] [Module K P] [AddCommGroup Q] [Module K Q] (d : M →ₗ[K] M)
+    (hd : d ∘ₗ d = 0) (e : M ≃ₗ[K] N) (g : P →ₗ[K] Q) {f : Q →ₗ[K] N} {h : N →ₗ[K] P}
+    (hf : Function.Injective f) (hh : Function.Surjective h)
+    (hconj : (e : M →ₗ[K] N) ∘ₗ d ∘ₗ (e.symm : N →ₗ[K] M) = f ∘ₗ g ∘ₗ h) :
+    Module.finrank K (d.homology hd) + 2 * Module.finrank K (range g) = Module.finrank K N := by
+  have : FiniteDimensional K M := e.symm.finiteDimensional
+  rw [← finrank_range_eq_of_conj e d g hf hh hconj, finrank_homology_add_two_mul_finrank_range,
+    e.finrank_eq]
 
 /-- The short complex `M ⟶ M ⟶ M` of `S`-modules whose two maps are a square-zero endomorphism
 `d`. -/
@@ -730,7 +749,7 @@ noncomputable def homologyRestrictScalarsEquiv (hd : d ∘ₗ d = 0) :
   (Submodule.Quotient.equiv _ _ (d.kerRestrictScalarsEquiv R).symm (by
     ext z
     simp only [Submodule.mem_map, Submodule.restrictScalars_mem, mem_boundariesInKer,
-      LinearEquiv.coe_coe, range_restrictScalars]
+      LinearEquiv.coe_toLinearMap, range_restrictScalars]
     exact ⟨fun ⟨w, hw, h⟩ => h ▸ (d.coe_kerRestrictScalarsEquiv_symm_apply R w).symm ▸ hw,
       fun hz => ⟨d.kerRestrictScalarsEquiv R z, by rwa [d.coe_kerRestrictScalarsEquiv_apply R],
         (d.kerRestrictScalarsEquiv R).symm_apply_apply z⟩⟩)).trans
@@ -819,10 +838,10 @@ theorem refl_skewProd_refl_comp_mappingCone {S M N : Type*} [Semiring S]
       mappingCone d e g ∘ₗ
         ((LinearEquiv.refl S M).skewProd (LinearEquiv.refl S N) h).toLinearMap := by
   refine LinearMap.ext fun ⟨a, b⟩ => Prod.ext ?_ ?_
-  · simp only [comp_apply, LinearEquiv.coe_coe, mappingCone_apply,
+  · simp only [comp_apply, LinearEquiv.coe_toLinearMap, mappingCone_apply,
       LinearEquiv.skewProd_apply, LinearEquiv.refl_apply]
   · have ha : e (h a) + h (d a) = f a - g a := congr($hhom a)
-    simp only [comp_apply, LinearEquiv.coe_coe, mappingCone_apply,
+    simp only [comp_apply, LinearEquiv.coe_toLinearMap, mappingCone_apply,
       LinearEquiv.skewProd_apply, LinearEquiv.refl_apply, map_neg, map_add,
       eq_sub_of_add_eq ha]
     abel
@@ -848,7 +867,7 @@ noncomputable def mappingConeHomologyEquivOfHomotopy :
 theorem mappingConeHomologyEquivOfHomotopy_mk (z : ker (mappingCone d e f)) :
     mappingConeHomologyEquivOfHomotopy hd he hf hg hhom (Submodule.Quotient.mk z) =
       Submodule.Quotient.mk ⟨(z.val.1, h z.val.1 + z.val.2), by
-        simpa only [LinearEquiv.coe_coe, LinearEquiv.skewProd_apply, LinearEquiv.refl_apply,
+        simpa only [LinearEquiv.coe_toLinearMap, LinearEquiv.skewProd_apply, LinearEquiv.refl_apply,
           add_comm z.val.2] using
           map_mem_ker_of_comp_eq _ (refl_skewProd_refl_comp_mappingCone hhom) z.property⟩ :=
   (LinearEquiv.homologyEquiv_mk ((LinearEquiv.refl S M).skewProd (LinearEquiv.refl S N) h)
@@ -861,7 +880,7 @@ of `(a, -h a + b)`. -/
 theorem mappingConeHomologyEquivOfHomotopy_symm_mk (z : ker (mappingCone d e g)) :
     (mappingConeHomologyEquivOfHomotopy hd he hf hg hhom).symm (Submodule.Quotient.mk z) =
       Submodule.Quotient.mk ⟨(z.val.1, -h z.val.1 + z.val.2), by
-        simpa only [LinearEquiv.coe_coe, LinearEquiv.skewProd_apply, LinearEquiv.refl_apply,
+        simpa only [LinearEquiv.coe_toLinearMap, LinearEquiv.skewProd_apply, LinearEquiv.refl_apply,
           LinearMap.neg_apply, add_comm z.val.2] using
           map_mem_ker_of_comp_eq _ (refl_skewProd_refl_comp_mappingCone
             (h := -h) (by rw [comp_neg, neg_comp, ← neg_add, hhom, neg_sub])) z.property⟩ := by

@@ -157,7 +157,7 @@ private theorem weilRestriction_ideal_le_ker_iff (I : Y.IdealSheafData) {T : Sch
   have := g.projective_app U
   rw [weilRestriction_ideal, ← RingHom.algebraMap_toAlgebra (t.appLE U V hV).hom,
     IsBaseChange.minorsIdeal_one_le_ker_iff h.out]
-  simp [IsConcreteLE.le_iff, RingHom.algebraMap_toAlgebra]
+  simp [IsMemLE.le_iff_mem_imp_mem, RingHom.algebraMap_toAlgebra]
   -- the two sides agree after unfolding `P`
   rfl
 

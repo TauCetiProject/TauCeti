@@ -118,7 +118,8 @@ private theorem map_direction_bijective (hR : 0 < R)
       ⇑(FundamentalGroup.map (⟨ballHomeomorph hS hsub, (ballHomeomorph hS hsub).continuous⟩ :
           C(S, ↥(ball c R \ {c}))) z) := by
     funext γ
-    simp
+    rw [FundamentalGroup.homeomorphMulEquiv_apply, FundamentalGroup.mapOfEq_rfl]
+    rfl
   exact h.comp (hhome ▸ (FundamentalGroup.homeomorphMulEquiv (ballHomeomorph hS hsub) z).bijective)
 
 /-- A loop running once counterclockwise around a circle about the puncture has direction of

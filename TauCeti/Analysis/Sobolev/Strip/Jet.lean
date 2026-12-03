@@ -14,6 +14,7 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.Analysis.Calculus.FDeriv.Add
 public import Mathlib.MeasureTheory.Function.LocallyIntegrable
 import Mathlib.Analysis.Calculus.FDeriv.Mul
+import Mathlib.Analysis.Calculus.FDeriv.Bilinear
 import Mathlib.Analysis.Calculus.ContDiff.Deriv
 import Mathlib.Analysis.Calculus.Deriv.Add
 import Mathlib.Analysis.Calculus.Deriv.Mul
@@ -24,6 +25,7 @@ import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.Analysis.Normed.Operator.Prod
 import Mathlib.MeasureTheory.Function.StronglyMeasurable.Inner
 import TauCeti.Topology.Compactness.Normed
+import TauCeti.MeasureTheory.Function.Lp.ContinuousRepresentative
 import Mathlib.Analysis.Calculus.FDeriv.Mul
 
 /-!
@@ -68,7 +70,10 @@ fundamental domain is the strip, in `TauCeti.Analysis.Sobolev.Cylinder`.
   cutoff supported in a set `P` multiplies a section into a map whose derivative is bounded in
   `Lᵖ(ℝ²)` by the jet on `P` (`TauCeti.eLpNorm_fderiv_smul_le_of_tsupport_subset`). A map
   whose jet is in `Lᵖ` has its directional derivatives in `Lᵖ`
-  (`MeasureTheory.MemLp.fderiv_apply_of_jet`).
+  (`MeasureTheory.MemLp.fderiv_apply_of_jet`). The jet of a product `z ↦ B (ξ z) (η z)` under a
+  continuous bilinear map `B` is given by the Leibniz rule `TauCeti.StripSobolev.jetBilin`
+  (`TauCeti.StripSobolev.jet_bilin`), and is bounded by `‖B‖` times the value of each factor
+  times the jet of the other (`TauCeti.StripSobolev.norm_jet_bilin_le`).
 * The **restricted value** `TauCeti.StripSobolev.restrictValue p T` takes an `Lᵖ` jet on the
   strip to its value on the compact piece `[-T, T] × [0, 1]`, the operator whose compactness is
   Rellich's theorem on the cylinder and on the strip.
@@ -253,6 +258,72 @@ theorem jet_smul_fst {β : ℝ → ℝ} {β' : ℝ} {z : ℝ × ℝ} (hβ : HasD
     (hβ.hasFDerivAt.comp z hasFDerivAt_fst).smul hξ.hasFDerivAt
   simp only [jet_apply, hd.fderiv]
   ext <;> simp [add_comm]
+
+/-! ### The Leibniz rule on jets -/
+
+section Bilin
+
+variable {V' W : Type*} [NormedAddCommGroup V'] [NormedSpace ℝ V'] [NormedAddCommGroup W]
+  [NormedSpace ℝ W] (B : V →L[ℝ] V' →L[ℝ] W)
+
+/-- The **Leibniz rule on jets**: the jet of `z ↦ B (ξ z) (η z)` in terms of the jets
+`a = (ξ, ξ_s, ξ_t)` and `b = (η, η_s, η_t)`, that is,
+`(B(ξ, η), B(ξ_s, η) + B(ξ, η_s), B(ξ_t, η) + B(ξ, η_t))` (`TauCeti.StripSobolev.jet_bilin`). -/
+def jetBilin (a : V × V × V) (b : V' × V' × V') : W × W × W :=
+  (B a.1 b.1, B a.2.1 b.1 + B a.1 b.2.1, B a.2.2 b.1 + B a.1 b.2.2)
+
+theorem jetBilin_def (a : V × V × V) (b : V' × V' × V') :
+    jetBilin B a b = (B a.1 b.1, B a.2.1 b.1 + B a.1 b.2.1, B a.2.2 b.1 + B a.1 b.2.2) :=
+  (rfl)
+
+/-- The Leibniz rule on jets is jointly continuous. -/
+theorem continuous_jetBilin :
+    Continuous fun ab : (V × V × V) × (V' × V' × V') ↦ jetBilin B ab.1 ab.2 := by
+  simp only [jetBilin_def]
+  fun_prop
+
+/-- Each component of the jet of a product pairs a component of one jet with the value of the
+other factor. -/
+theorem norm_jetBilin_le (a : V × V × V) (b : V' × V' × V') :
+    ‖jetBilin B a b‖ ≤ ‖B‖ * (‖a.1‖ * ‖b‖ + ‖a‖ * ‖b.1‖) := by
+  have hB (x : V) (y : V') : ‖B x y‖ ≤ ‖B‖ * ‖x‖ * ‖y‖ := B.le_opNorm₂ x y
+  have ha₂ : ‖a.2.1‖ ≤ ‖a‖ := (norm_fst_le a.2).trans (norm_snd_le a)
+  have ha₃ : ‖a.2.2‖ ≤ ‖a‖ := (norm_snd_le a.2).trans (norm_snd_le a)
+  have hb₁ : ‖b.1‖ ≤ ‖b‖ := norm_fst_le b
+  have hb₂ : ‖b.2.1‖ ≤ ‖b‖ := (norm_fst_le b.2).trans (norm_snd_le b)
+  have hb₃ : ‖b.2.2‖ ≤ ‖b‖ := (norm_snd_le b.2).trans (norm_snd_le b)
+  have hterm {x : V} {y : V'} (hx : ‖x‖ ≤ ‖a‖) (hy : ‖y‖ ≤ ‖b‖) :
+      ‖B x b.1 + B a.1 y‖ ≤ ‖B‖ * (‖a.1‖ * ‖b‖ + ‖a‖ * ‖b.1‖) :=
+    calc ‖B x b.1 + B a.1 y‖ ≤ ‖B x b.1‖ + ‖B a.1 y‖ := norm_add_le _ _
+      _ ≤ ‖B‖ * ‖x‖ * ‖b.1‖ + ‖B‖ * ‖a.1‖ * ‖y‖ := add_le_add (hB _ _) (hB _ _)
+      _ = ‖B‖ * (‖a.1‖ * ‖y‖ + ‖x‖ * ‖b.1‖) := by ring
+      _ ≤ ‖B‖ * (‖a.1‖ * ‖b‖ + ‖a‖ * ‖b.1‖) := by gcongr
+  refine norm_prod_le_iff.2 ⟨?_, norm_prod_le_iff.2 ⟨?_, ?_⟩⟩
+  · calc ‖B a.1 b.1‖ ≤ ‖B‖ * ‖a.1‖ * ‖b.1‖ := hB _ _
+      _ ≤ ‖B‖ * (‖a.1‖ * ‖b‖ + ‖a‖ * ‖b.1‖) := by
+        rw [mul_assoc]
+        gcongr
+        exact le_add_of_le_of_nonneg (by gcongr) (by positivity)
+  · exact hterm ha₂ hb₂
+  · exact hterm ha₃ hb₃
+
+/-- **The Leibniz rule.** The jet of the product `z ↦ B (ξ z) (η z)` of two maps differentiable at
+`z` is `TauCeti.StripSobolev.jetBilin B` of their jets. -/
+theorem jet_bilin {ξ : ℝ × ℝ → V} {η : ℝ × ℝ → V'} {z : ℝ × ℝ} (hξ : DifferentiableAt ℝ ξ z)
+    (hη : DifferentiableAt ℝ η z) :
+    jet (fun z ↦ B (ξ z) (η z)) z = jetBilin B (jet ξ z) (jet η z) := by
+  simp [jet_apply, jetBilin_def, B.fderiv_of_bilinear hξ hη, add_comm]
+
+/-- **The pointwise product estimate.** The jet of the product `z ↦ B (ξ z) (η z)` of two maps
+differentiable at `z` is bounded by `‖B‖` times the value of each factor times the jet of the
+other. -/
+theorem norm_jet_bilin_le {ξ : ℝ × ℝ → V} {η : ℝ × ℝ → V'} {z : ℝ × ℝ}
+    (hξ : DifferentiableAt ℝ ξ z) (hη : DifferentiableAt ℝ η z) :
+    ‖jet (fun z ↦ B (ξ z) (η z)) z‖ ≤ ‖B‖ * (‖ξ z‖ * ‖jet η z‖ + ‖jet ξ z‖ * ‖η z‖) := by
+  rw [jet_bilin B hξ hη]
+  simpa only [jet_apply] using norm_jetBilin_le B (jet ξ z) (jet η z)
+
+end Bilin
 
 /-- The jet of a section vanishing for `|s| ≥ R` vanishes for `|s| > R`. -/
 theorem jet_eq_zero_of_lt_abs {R : ℝ} (hR : ∀ s t, R ≤ |s| → ξ (s, t) = 0) {z : ℝ × ℝ}
@@ -818,13 +889,15 @@ theorem jetClosure_induction {P : jetClosure p S → Prop} (hP : IsClosed {x | P
     (h : ∀ ξ : S, P (toJetClosure p S ξ)) (x : jetClosure p S) : P x :=
   (denseRange_toJetClosure p S).induction_on x hP h
 
-/-- A closed relation on `jetClosure p S` holding for the jets of all pairs of elements of `S`
-holds for all pairs. -/
-theorem jetClosure_induction₂ {P : jetClosure p S → jetClosure p S → Prop}
-    (hP : IsClosed {x : jetClosure p S × jetClosure p S | P x.1 x.2})
-    (h : ∀ ξ η : S, P (toJetClosure p S ξ) (toJetClosure p S η)) (x y : jetClosure p S) :
-    P x y :=
-  (denseRange_toJetClosure p S).induction_on₂ hP h x y
+/-- A closed relation between `jetClosure p S` and `jetClosure p S'` holding for the jets of all
+pairs of elements of `S` and `S'` holds for all pairs. -/
+theorem jetClosure_induction₂ {V' : Type*} [NormedAddCommGroup V'] [NormedSpace ℝ V']
+    {S' : Submodule ℝ (ℝ × ℝ → V')} [HasLpJets p S'] {P : jetClosure p S → jetClosure p S' → Prop}
+    (hP : IsClosed {x : jetClosure p S × jetClosure p S' | P x.1 x.2})
+    (h : ∀ (ξ : S) (η : S'), P (toJetClosure p S ξ) (toJetClosure p S' η)) (x : jetClosure p S)
+    (y : jetClosure p S') : P x y :=
+  ((denseRange_toJetClosure p S).prodMap (denseRange_toJetClosure p S')).induction_on
+    (p := fun xy ↦ P xy.1 xy.2) (x, y) hP fun ξη ↦ h ξη.1 ξη.2
 
 /-- Every element of `jetClosure p S` is the limit of the jets of a sequence of elements of
 `S`. -/
@@ -856,17 +929,9 @@ theorem fst_ae_eq_of_forall_toJetClosure {X : Type*} [TopologicalSpace X]
     (h : ∀ ξ : S, (fun z ↦ ((toJetClosure p S ξ : Lp (V × V × V) p stripMeasure) z).1)
       =ᵐ[stripMeasure] fun z ↦ T (toJetClosure p S ξ) (φ z))
     (x : jetClosure p S) :
-    (fun z ↦ ((x : Lp (V × V × V) p stripMeasure) z).1) =ᵐ[stripMeasure] fun z ↦ T x (φ z) := by
-  obtain ⟨ξ, hξ⟩ := exists_seq_tendsto_toJetClosure x
-  -- The jets converge in `Lᵖ`, so a subsequence converges almost everywhere.
-  obtain ⟨ns, hmono, hns⟩ := (tendstoInMeasure_of_tendsto_Lp
-    ((continuous_subtypeVal.tendsto x).comp hξ)).exists_seq_tendsto_ae
-  -- The functions `T` of the jets converge uniformly, so pointwise.
-  have hT' := ((hT.tendsto x).comp hξ).comp hmono.tendsto_atTop
-  filter_upwards [hns, ae_all_iff.2 fun n ↦ h (ξ (ns n))] with z hz hzn
-  refine tendsto_nhds_unique ((continuous_fst.tendsto _).comp hz) ?_
-  exact (((continuous_eval_const (φ z)).tendsto _).comp hT').congr
-    fun n ↦ (hzn n).symm
+    (fun z ↦ ((x : Lp (V × V × V) p stripMeasure) z).1) =ᵐ[stripMeasure] fun z ↦ T x (φ z) :=
+  ae_comp_eq_of_denseRange (denseRange_toJetClosure p S) continuous_subtypeVal hT continuous_fst
+    h x
 
 end JetLp
 

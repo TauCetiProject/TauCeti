@@ -55,9 +55,10 @@ those smooth maps into a little Hölder space sends all of `h^{k,α}` there.
   `TauCeti.HolderSpace.littleHolder_ne_top`: the cusp `x ↦ ‖x‖ ^ α`, `0 < α ≤ 1`, is `α`-Hölder
   (`TauCeti.holderWith_norm_rpow`) but has difference quotient `1` between `0` and every other
   point, so no function agreeing with it near `0` is little Hölder. Truncated at height `1`, and
-  taken along a unit vector of any nontrivial target, it is a bounded Hölder function outside
-  `h^{0,α}`. So for `α < 1`, in positive dimension, the smooth Lipschitz functions are not dense in
-  the full Hölder space.
+  taken along a unit vector of any nontrivial target (`TauCeti.HolderSpace.truncatedCusp`), it
+  is a bounded Hölder function with constant `1` (`TauCeti.HolderSpace.holderWith_truncatedCusp`)
+  outside `h^{0,α}`. So for `α < 1`, in positive dimension, the
+  smooth Lipschitz functions are not dense in the full Hölder space.
 * `TauCeti.CkHolderSpace.isClosed_littleHolder`: `h^{k,α}` is closed in the `C^{k,α}` norm, hence
   a Banach space when `F` is complete.
 * `TauCeti.CkHolderSpace.exists_mem_smoothBoundedDerivatives_norm_sub_lt`,
@@ -434,35 +435,55 @@ theorem littleHolder_eq_closure (hα : α < 1) :
 
 end Mollification
 
+section TruncatedCusp
+
+variable {α : ℝ≥0} {E Y : Type*} [NormedAddCommGroup E] [NormedAddCommGroup Y] [NormedSpace ℝ Y]
+
+/-- The **truncated cusp** along a unit vector `v`: the bounded `α`-Hölder function
+`x ↦ min (‖x‖ ^ α) 1 • v`, for `0 < α ≤ 1`. -/
+def truncatedCusp (hα0 : 0 < α) (hα1 : α ≤ 1) {v : Y} (hv : ‖v‖ = 1) : HolderSpace α E Y :=
+  ofBoundedContinuousFunction (.ofNormedAddCommGroup _
+      ((holderWith_min_norm_rpow_smul hα1 hv).continuous hα0) 1 fun x ↦ by
+        rw [norm_smul, hv, mul_one, Real.norm_of_nonneg (le_min (by positivity) zero_le_one)]
+        exact min_le_right _ _)
+    (holderWith_min_norm_rpow_smul hα1 hv).memHolder
+
+@[simp]
+theorem truncatedCusp_apply (hα0 : 0 < α) (hα1 : α ≤ 1) {v : Y} (hv : ‖v‖ = 1) (x : E) :
+    truncatedCusp hα0 hα1 hv x = min (‖x‖ ^ (α : ℝ)) 1 • v :=
+  (ofBoundedContinuousFunction_apply _ _ x).trans (by simp)
+
+/-- The norm of the truncated cusp is the cusp truncated at height `1`. -/
+theorem norm_truncatedCusp_apply (hα0 : 0 < α) (hα1 : α ≤ 1) {v : Y} (hv : ‖v‖ = 1) (x : E) :
+    ‖truncatedCusp hα0 hα1 hv x‖ = min (‖x‖ ^ (α : ℝ)) 1 := by
+  rw [truncatedCusp_apply, norm_smul, hv, mul_one,
+    Real.norm_of_nonneg (le_min (by positivity) zero_le_one)]
+
+/-- Below height `1` the norm of the truncated cusp is the cusp. -/
+theorem eqOn_norm_truncatedCusp (hα0 : 0 < α) (hα1 : α ≤ 1) {v : Y} (hv : ‖v‖ = 1) :
+    EqOn (fun x : E ↦ ‖truncatedCusp hα0 hα1 hv x‖) (fun x ↦ ‖x‖ ^ (α : ℝ)) (ball 0 1) :=
+  fun x hx ↦ (norm_truncatedCusp_apply hα0 hα1 hv x).trans
+    (min_eq_left (Real.rpow_le_one (norm_nonneg x) (mem_ball_zero_iff.1 hx).le α.coe_nonneg))
+
+/-- The truncated cusp is `α`-Hölder with constant `1`. -/
+theorem holderWith_truncatedCusp (hα0 : 0 < α) (hα1 : α ≤ 1) {v : Y} (hv : ‖v‖ = 1) :
+    HolderWith 1 α (truncatedCusp hα0 hα1 hv : E → Y) :=
+  funext (truncatedCusp_apply (E := E) hα0 hα1 hv) ▸ holderWith_min_norm_rpow_smul hα1 hv
+
+end TruncatedCusp
+
 /-- **The little Hölder space is a proper subspace** in positive dimension, for `0 < α ≤ 1` and
-every nontrivial target: for a unit vector `v`, the function `x ↦ min (‖x‖ ^ α) 1 • v`, the cusp
-truncated at height `1` along `v`, is a bounded `α`-Hölder function whose Hölder quotients do not
-tend to zero at small scales. -/
+every nontrivial target: for a unit vector `v`, the cusp truncated at height `1` along `v`
+(`TauCeti.HolderSpace.truncatedCusp`) is a bounded `α`-Hölder function whose Hölder quotients do
+not tend to zero at small scales. -/
 theorem littleHolder_ne_top {α : ℝ≥0} {E Y : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     [Nontrivial E] [NormedAddCommGroup Y] [NormedSpace ℝ Y] [Nontrivial Y] (hα0 : 0 < α)
     (hα1 : α ≤ 1) : littleHolder α E Y ≠ ⊤ := by
   obtain ⟨v, hv⟩ := exists_norm_eq Y zero_le_one
-  let c : E → ℝ := fun x ↦ min (‖x‖ ^ (α : ℝ)) 1
-  have hc0 : ∀ x, 0 ≤ c x := fun x ↦ le_min (by positivity) zero_le_one
-  have hc : HolderWith 1 α c := by
-    have h := (LipschitzWith.id.min_const 1).holderWith.comp (holderWith_norm_rpow (E := E) hα1)
-    rw [NNReal.one_rpow, mul_one, one_mul] at h
-    exact h
-  -- Along the unit vector `v`, the truncated cusp keeps its Hölder bound and its norm.
-  let g : E → Y := LinearIsometry.toSpanSingleton ℝ Y hv ∘ c
-  have hg : HolderWith 1 α g := (LinearIsometry.toSpanSingleton ℝ Y hv).isometry.comp_holderWith hc
-  have hgc : ∀ x, ‖g x‖ = c x := fun x ↦ by
-    simp only [g, Function.comp_apply, LinearIsometry.norm_map, Real.norm_of_nonneg (hc0 x)]
-  let f : HolderSpace α E Y :=
-    ofBoundedContinuousFunction (.ofNormedAddCommGroup g (hg.continuous hα0) 1
-      fun x ↦ (hgc x).trans_le (min_le_right _ _)) hg.memHolder
-  have hfg : ∀ y, f y = g y := fun y ↦ (ofBoundedContinuousFunction_apply _ _ y).trans (by simp)
-  -- Below height `1` the norm of the truncated cusp is the cusp.
-  refine fun htop ↦ not_memLittleHolder_of_eqOn_norm_rpow hα0 one_pos (f := fun x ↦ ‖f x‖)
-    (fun x hx ↦ ?_) (lipschitzWith_one_norm.comp_memLittleHolder
+  set f : HolderSpace α E Y := truncatedCusp hα0 hα1 hv
+  exact fun htop ↦ not_memLittleHolder_of_eqOn_norm_rpow hα0 one_pos
+    (eqOn_norm_truncatedCusp hα0 hα1 hv) (lipschitzWith_one_norm.comp_memLittleHolder
       (mem_littleHolder_iff.1 (htop ▸ Submodule.mem_top (x := f))))
-  simp only [hfg, hgc, c]
-  exact min_eq_left (Real.rpow_le_one (norm_nonneg x) (mem_ball_zero_iff.1 hx).le α.coe_nonneg)
 
 end HolderSpace
 

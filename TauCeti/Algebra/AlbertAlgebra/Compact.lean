@@ -478,7 +478,7 @@ theorem trace_nonneg_of_isSumSq {s : CompactAlbertAlgebra R} (hs : IsSumSq s) : 
 /-- **The compact Albert algebra is formally real**: a sum of squares vanishes only when each of
 its terms does, because the trace of a square is positive unless the square root vanishes. -/
 instance : IsFormallyReal (CompactAlbertAlgebra R) :=
-  .of_eq_zero_of_eq_zero_of_mul_self_add fun {_ a} hs h => by
+  .of_eq_zero_of_mul_self_add fun {_ a} hs h => by
     have h' := congrArg trace h
     rw [map_add, map_zero] at h'
     exact trace_mul_self_eq_zero_iff.mp

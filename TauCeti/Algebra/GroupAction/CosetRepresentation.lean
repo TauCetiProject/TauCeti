@@ -141,13 +141,13 @@ def rightCosetPerm (H : Subgroup G) (g : G) : Equiv.Perm (Quotient (QuotientGrou
 
 /-- Right multiplication by `1` induces the identity permutation on right cosets. -/
 @[simp] theorem rightCosetPerm_one (H : Subgroup G) : H.rightCosetPerm 1 = 1 :=
-  Equiv.ext fun q ↦ Quotient.inductionOn' q fun _ ↦ by simp
+  Equiv.ext fun q ↦ Quotient.inductionOn q fun _ ↦ by simp
 
 /-- Right multiplication on right cosets reverses multiplication order: applying `g₂` on the right
 and then `g₁` on the right is right multiplication by `g₂ * g₁`. -/
 theorem rightCosetPerm_mul (H : Subgroup G) (g₁ g₂ : G) :
     H.rightCosetPerm (g₂ * g₁) = H.rightCosetPerm g₁ * H.rightCosetPerm g₂ :=
-  Equiv.ext fun q ↦ Quotient.inductionOn' q fun _ ↦ by simp [mul_assoc]
+  Equiv.ext fun q ↦ Quotient.inductionOn q fun _ ↦ by simp [mul_assoc]
 
 /-- Right multiplication by `g⁻¹` induces the inverse permutation on right cosets. -/
 @[simp] theorem rightCosetPerm_inv (H : Subgroup G) (g : G) :
@@ -160,7 +160,7 @@ theorem quotientRightRelEquivQuotientLeftRel_rightCosetPerm (H : Subgroup G) (g 
     (q : Quotient (QuotientGroup.rightRel H)) :
     QuotientGroup.quotientRightRelEquivQuotientLeftRel H (H.rightCosetPerm g q) =
       g⁻¹ • QuotientGroup.quotientRightRelEquivQuotientLeftRel H q :=
-  Quotient.inductionOn' q fun x ↦ by
+  Quotient.inductionOn q fun x ↦ by
     rw [rightCosetPerm_mk, QuotientGroup.quotientRightRelEquivQuotientLeftRel_mk,
       QuotientGroup.quotientRightRelEquivQuotientLeftRel_mk, mul_inv_rev,
       MulAction.Quotient.smul_mk, smul_eq_mul]

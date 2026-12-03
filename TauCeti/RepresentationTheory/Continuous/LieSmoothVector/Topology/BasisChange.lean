@@ -99,7 +99,7 @@ theorem continuous_changeFamily {X : ι → LeftInvariantDerivation I G}
   refine WithSeminorms.continuous_of_isBounded (withSeminorms I π X) (withSeminorms I π Y)
     (changeFamily I π X Y).toLinearMap
     (Seminorm.IsBounded.of_real fun k ↦ ⟨{k}, (1 + ∑ j, ∑ i, |c j i|) ^ k, fun v ↦ ?_⟩)
-  simp only [Finset.sup_singleton, LinearEquiv.coe_coe, seminormFamily_apply,
+  simp only [Finset.sup_singleton, LinearEquiv.coe_toLinearMap, seminormFamily_apply,
     toSmooth_changeFamily]
   exact wordSeminorm_le_of_eq_sum X c (fun j ↦ (hc j).symm) k v.toSmooth
 
