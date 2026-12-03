@@ -7,7 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.EssentiallySmall
 public import Mathlib.GroupTheory.FreeAbelianGroup
-public import Mathlib.GroupTheory.QuotientGroup.Defs
+public import Mathlib.GroupTheory.QuotientGroup.Basic
 
 /-!
 # The small presentation of a categorical Grothendieck group
@@ -454,6 +454,28 @@ lemma ofLE_refl :
     ofLE (AddSubgroup.subset_closure : relsC ⊆ AddSubgroup.closure relsC) =
       AddMonoidHom.id (PresentedK0 relsC) :=
   hom_ext fun X => by rw [ofLE_of, AddMonoidHom.id_apply]
+
+/-- Presentations whose relations generate the same subgroup have canonically equivalent
+Grothendieck groups. -/
+noncomputable def ofLEEquiv {rels rels' : Set (FreeAddCommGroup (ObjectCode C))}
+    (h : rels ⊆ AddSubgroup.closure rels') (h' : rels' ⊆ AddSubgroup.closure rels) :
+    PresentedK0 rels ≃+ PresentedK0 rels' :=
+  QuotientAddGroup.quotientAddEquivOfEq
+    (le_antisymm ((AddSubgroup.closure_le _).2 h) ((AddSubgroup.closure_le _).2 h'))
+
+/-- The comparison of presentations with the same relation subgroup preserves object classes. -/
+@[simp]
+lemma ofLEEquiv_of {rels rels' : Set (FreeAddCommGroup (ObjectCode C))}
+    (h : rels ⊆ AddSubgroup.closure rels') (h' : rels' ⊆ AddSubgroup.closure rels) (X : C) :
+    ofLEEquiv h h' (of X) = of X :=
+  QuotientAddGroup.quotientAddEquivOfEq_mk _ _
+
+/-- The inverse comparison also preserves object classes. -/
+@[simp]
+lemma ofLEEquiv_symm_of {rels rels' : Set (FreeAddCommGroup (ObjectCode C))}
+    (h : rels ⊆ AddSubgroup.closure rels') (h' : rels' ⊆ AddSubgroup.closure rels) (X : C) :
+    (ofLEEquiv h h').symm (of X) = of X :=
+  (ofLEEquiv h h').symm_apply_eq.2 (ofLEEquiv_of h h' X).symm
 
 /-- Comparison maps for successive enlargements of relation families compose. -/
 lemma ofLE_comp {rels rels' rels'' : Set (FreeAddCommGroup (ObjectCode C))}

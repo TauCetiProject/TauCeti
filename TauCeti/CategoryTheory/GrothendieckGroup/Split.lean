@@ -155,6 +155,21 @@ lemma ofLE_of {rels : Set (FreeAddCommGroup (ObjectCode C))}
     ofLE h (of X) = (PresentedK0.of X : PresentedK0 rels) :=
   PresentedK0.ofLE_of h X
 
+/-- The split Grothendieck group is the presentation by the biproduct relations. -/
+noncomputable def equivPresented : SplitK0 C ≃+ PresentedK0 (splitRelations C) :=
+  AddEquiv.refl _
+
+/-- The comparison to the split presentation preserves object classes. -/
+@[simp]
+lemma equivPresented_of (X : C) :
+    equivPresented (of X) = (PresentedK0.of X : PresentedK0 (splitRelations C)) := by
+  rfl
+
+/-- The comparison from the split presentation preserves object classes. -/
+@[simp]
+lemma equivPresented_symm_of (X : C) :
+    (equivPresented (C := C)).symm (PresentedK0.of X) = of X := by
+  rfl
 /-- The defining relation of split `K₀`: the class of a biproduct is the sum of the classes. -/
 @[simp]
 theorem of_biprod (X Y : C) : (of (X ⊞ Y) : SplitK0 C) = of X + of Y := by
@@ -299,6 +314,18 @@ noncomputable def ofInvariant : AdditiveInvariant C (SplitK0 C) where
 lemma ofInvariant_obj (X : C) : (ofInvariant C).obj X = of X := (rfl)
 
 end SplitK0
+
+namespace PresentedK0
+
+variable {C}
+
+/-- The zero object has zero class when the relations contain the split relations. -/
+lemma of_zero_of_splitRelations_subset_closure {R : Set (FreeAddCommGroup (ObjectCode.{w} C))}
+    [HasZeroObject C] (hR : splitRelations C ⊆ AddSubgroup.closure R) :
+    (of (0 : C) : PresentedK0 R) = 0 := by
+  simpa only [SplitK0.ofLE_of, map_zero] using congrArg (SplitK0.ofLE hR) SplitK0.of_zero
+
+end PresentedK0
 
 section Functoriality
 
