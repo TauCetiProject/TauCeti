@@ -262,34 +262,24 @@ theorem algebraicConnectivity_le_card_mul_degree_div (v : V) :
     simp [G.algebraicConnectivity_of_lt_two (by omega), h1]
   set n : ℝ := (Fintype.card V : ℝ) with hn_def
   have hn1 : 1 < n := by rw [hn_def]; exact_mod_cast hn
+  have hn0 : 0 < n := by linarith
   -- The test vector `x = e_v - 𝟙 / n` is orthogonal to `𝟙`, with `xᵀx = (n - 1) / n` and
-  -- `xᵀLx = e_vᵀLe_v = d(v)`.
+  -- `xᵀLx = e_vᵀLe_v = L v v = d(v)`.
   let x : V → ℝ := Pi.single v 1 - n⁻¹ • 1
-  have hsum : ∑ w, x w = 0 := by
-    simp only [x, Pi.sub_apply, Pi.smul_apply, Pi.one_apply, smul_eq_mul, mul_one,
-      sum_sub_distrib, sum_pi_single', mem_univ, ↓reduceIte, sum_const, card_univ, nsmul_eq_mul]
-    field_simp
-    simp [n]
+  have hsum : ∑ w, x w = 0 := by simp [x, sum_sub_distrib, ← hn_def, hn0.ne']
   have hxx : x ⬝ᵥ x = (n - 1) / n := by
-    simp only [x, dotProduct_sub, dotProduct_single_one, dotProduct_smul,
-      Pi.sub_apply, Pi.smul_apply, Pi.single_eq_same, Pi.one_apply, smul_eq_mul, dotProduct_one,
-      sum_sub_distrib, sum_pi_single', mem_univ, ↓reduceIte, sum_const, card_univ, nsmul_eq_mul,
-      mul_one]
+    simp [x, dotProduct_sub, ← hn_def]
     field_simp
     ring
   have hLx : x ⬝ᵥ (G.lapMatrix ℝ *ᵥ x) = G.degree v := by
-    have hrow : (G.lapMatrix ℝ *ᵥ Pi.single v 1) v = G.degree v := by
-      rw [lapMatrix_mulVec_apply', ← card_neighborFinset_eq_degree, card_eq_sum_ones,
-        Nat.cast_sum, Nat.cast_one]
-      refine sum_congr rfl fun u hu ↦ ?_
-      rw [Pi.single_eq_same, Pi.single_eq_of_ne ((G.mem_neighborFinset v u).1 hu).ne', sub_zero]
-    simp only [x, mulVec_sub, mulVec_smul, G.lapMatrix_mulVec_one_eq_zero (R := ℝ), smul_zero,
-      sub_zero, sub_dotProduct, smul_dotProduct, G.one_dotProduct_mulVec_lapMatrix,
-      single_one_dotProduct, hrow]
+    -- `L 𝟙 = 0` and `𝟙 ⬝ᵥ L y = 0` leave `e_vᵀLe_v`, the diagonal entry `L v v`.
+    have hmul : G.lapMatrix ℝ *ᵥ x = G.lapMatrix ℝ *ᵥ Pi.single v 1 := by
+      simp [x, mulVec_sub, mulVec_smul, G.lapMatrix_mulVec_one_eq_zero ℝ]
+    rw [hmul, sub_dotProduct, smul_dotProduct, G.one_dotProduct_mulVec_lapMatrix]
+    simp [lapMatrix, degMatrix]
   have h := G.algebraicConnectivity_mul_dotProduct_self_le hsum
   rw [hxx, hLx] at h
   rw [le_div_iff₀ (by linarith)]
-  have hn0 : 0 < n := by linarith
   rw [mul_div_assoc', div_le_iff₀ hn0] at h
   linarith
 
