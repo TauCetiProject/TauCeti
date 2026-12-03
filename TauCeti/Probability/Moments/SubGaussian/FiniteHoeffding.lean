@@ -15,8 +15,10 @@ import Mathlib.Tactic.Ring
 /-!
 # Hoeffding's lemma for finite distributions
 
-`Convexity.StdSimplex.sum_weights_mul_exp_le` bounds a weighted sum of exponentials
-by applying `ProbabilityTheory.hasSubgaussianMGF_of_mem_Icc` to a finite probability measure.
+`Convexity.StdSimplex.sum_weights_mul_exp_le` bounds the weighted sum of `Real.exp (t * f i)`
+for simplex weights `p` and values `f i ∈ Set.Icc a b` on their support by
+`Real.exp (t * (⇑p.weights ⬝ᵥ f) + t ^ 2 * (b - a) ^ 2 / 8)`.
+This bound applies to potential arguments such as the regret analysis of Hedge.
 -/
 
 public section
@@ -40,7 +42,6 @@ theorem sum_weights_mul_exp_le {ι : Type*} [Fintype ι] (p : StdSimplex ℝ ι)
   have hIntegral (g : ι → ℝ) : ∫ i, g i ∂q.toMeasure = ⇑p.weights ⬝ᵥ g := by
     rw [q.integral_eq_sum, dotProduct]
     simp only [q, PMF.ofFintype_apply, ENNReal.toReal_ofReal (p.weights_nonneg _), smul_eq_mul]
-  have hMean : (∫ i, f i ∂q.toMeasure) = ⇑p.weights ⬝ᵥ f := hIntegral f
   have hBounded : ∀ᵐ i ∂q.toMeasure, f i ∈ Set.Icc a b := by
     rw [ae_iff, q.toMeasure_apply_eq_zero_iff MeasurableSpace.measurableSet_top]
     refine Set.disjoint_left.2 fun i hi hbad ↦ hbad (hf i ?_)
@@ -52,17 +53,17 @@ theorem sum_weights_mul_exp_le {ι : Type*} [Fintype ι] (p : StdSimplex ℝ ι)
         Real.exp (t * (∫ j, f j ∂q.toMeasure)) := by
     rw [← ProbabilityTheory.mgf_add_const]
     simp only [sub_add_cancel]
-  have hab : a ≤ b := by
-    obtain ⟨i, hi⟩ := p.support_weights_nonempty
-    exact (hf i hi).1.trans (hf i hi).2
+  have hVariance : (((‖b - a‖₊ / 2) ^ 2 : NNReal) : ℝ) = ((b - a) / 2) ^ 2 := by
+    push_cast
+    simp only [Real.norm_eq_abs, div_pow, sq_abs]
   have hCorrection : ((b - a) / 2) ^ 2 * t ^ 2 / 2 = t ^ 2 * (b - a) ^ 2 / 8 := by ring
   calc
     _ = ProbabilityTheory.mgf f q.toMeasure t := by
       rw [ProbabilityTheory.mgf, hIntegral, dotProduct]
     _ ≤ _ := by
-      rw [hShift, hMean, add_comm, Real.exp_add]
+      rw [hShift, hIntegral f, add_comm, Real.exp_add]
       apply mul_le_mul_of_nonneg_right _ (Real.exp_pos _).le
-      simpa only [hMean, NNReal.coe_pow, NNReal.coe_div, NNReal.coe_ofNat, coe_nnNorm,
-        Real.norm_eq_abs, abs_of_nonneg (sub_nonneg.mpr hab), hCorrection] using hBound.mgf_le t
+      rw [← hCorrection, ← hVariance, ← hIntegral f]
+      exact hBound.mgf_le t
 
 end Convexity.StdSimplex
