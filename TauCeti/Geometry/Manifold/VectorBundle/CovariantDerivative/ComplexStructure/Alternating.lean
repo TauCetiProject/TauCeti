@@ -102,13 +102,14 @@ theorem complexLinearPart_continuousAlternatingMap_apply_update_apply [Decidable
     (v : TangentSpace I x) (u : ι → V x) (i : ι) :
     (cov.complexLinearPart J).continuousAlternatingMap ι (trivial ℂ) A x v
         (update u i (J x (u i))) =
-      Complex.I * (cov.complexLinearPart J).continuousAlternatingMap ι (trivial ℂ) A x v u :=
-  -- The fibres of `M × ℂ` are `ℂ` and `(i • id) z = i * z` by definition, so the general statement
-  -- for `J_W = i • id` applies with the hypothesis and conclusion as stated.
-  continuousAlternatingMap_apply_update_apply (cov.complexLinearPart J) (trivial ℂ)
+      Complex.I * (cov.complexLinearPart J).continuousAlternatingMap ι (trivial ℂ) A x v u := by
+  have h := continuousAlternatingMap_apply_update_apply (cov.complexLinearPart J) (trivial ℂ)
     (JW := fun _ ↦ Complex.I • ContinuousLinearMap.id ℝ ℂ) hA hJ
     (fun hs v ↦ complexLinearPart_apply_comm hJ hJ2 hs v)
-    (fun ht v ↦ trivial_comp_apply ht _ v) hAJ v u i
+    (fun ht v ↦ trivial_comp_apply ht _ v)
+    (by simpa only [smul_apply, ContinuousLinearMap.id_apply, smul_eq_mul]
+      using hAJ) v u i
+  simpa only [smul_apply, ContinuousLinearMap.id_apply, smul_eq_mul] using h
 
 end Complex
 

@@ -82,10 +82,7 @@ theorem trivial_comp_apply {G : Type*} [NormedAddCommGroup G] [NormedSpace 𝕜 
     (L : F →L[𝕜] G) (v : TangentSpace I x) :
     trivial G (L ∘ t) x v = L (trivial F t x v) := by
   rw [Bundle.Trivial.mdifferentiableAt_section_iff] at ht
-  simp only [trivial_apply, mvfderiv]
-  rw [(L.hasMFDerivAt.comp x ht.hasMFDerivAt).mfderiv]
-  -- `NormedSpace.fromTangentSpace` is the identity of the model space, so this holds by definition.
-  rfl
+  simpa only [trivial_apply] using L.mvfderiv_comp_apply ht v
 
 end CovariantDerivative
 
