@@ -54,10 +54,14 @@ scales `t ^ c` by `u ^ c` for every integer `c`. -/
 theorem smul_val_zpow_eq_of_smul_eq {B G : Type*} [CommMonoid B] [Monoid G]
     [MulDistribMulAction G B] {u t : Bˣ} {g : G} (ht : g • (t : B) = (u : B) * t) (c : ℤ) :
     g • ((t ^ c : Bˣ) : B) = ((u ^ c : Bˣ) : B) * ((t ^ c : Bˣ) : B) := by
-  have hpow := congrArg (· ^ c)
-    (Units.ext ht : Units.map (MulDistribMulAction.toMonoidHom B g) t = u * t)
-  rw [← map_zpow, mul_zpow] at hpow
-  exact congrArg Units.val hpow
+  have h1 : Units.map (MulDistribMulAction.toMonoidHom B g) t = u * t :=
+    Units.ext <| by
+      rw [Units.coe_map, MulDistribMulAction.toMonoidHom_apply, Units.val_mul]
+      exact ht
+  have hpow := congrArg Units.val (congrArg (· ^ c) h1)
+  rw [← map_zpow, mul_zpow, Units.coe_map, MulDistribMulAction.toMonoidHom_apply,
+    Units.val_mul] at hpow
+  exact hpow
 
 /-- If a multiplicative distributive action scales a unit `t : Bˣ` by `f u` for a monoid
 homomorphism `f : A →* B` and a unit `u : Aˣ`, then it scales `t ^ c` by `f (u ^ c)` for every

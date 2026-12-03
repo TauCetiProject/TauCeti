@@ -120,7 +120,10 @@ theorem periodComparison_bijective_iff_of_twist (ρ σ : Representation F G V) {
   let e := LinearEquiv.lTensor B (periodInvariantsTwist B E ρ σ hu hσ)
   have hcomp : σ.periodComparison B E ∘ e =
       (MulAction.toPerm (u⁻¹ : Bˣ)) ∘ ρ.periodComparison B E :=
-    funext (periodComparison_lTensor_periodInvariantsTwist ρ σ hu hσ)
+    funext fun z ↦ by
+      dsimp only [e, Function.comp_apply]
+      rw [MulAction.toPerm_apply, ← LinearEquiv.coe_coe, LinearEquiv.coe_lTensor]
+      exact periodComparison_lTensor_periodInvariantsTwist ρ σ hu hσ z
   rw [← Function.Bijective.of_comp_iff _ e.bijective, hcomp,
     Function.Bijective.of_comp_iff' (MulAction.toPerm (u⁻¹ : Bˣ)).bijective]
 
