@@ -400,6 +400,25 @@ theorem mem_pTypicalCurveSubgroup (F : FormalGroup R) [F.IsComm] (p : ℕ) (γ :
     γ ∈ F.pTypicalCurveSubgroup p ↔ γ.IsPTypical p := by
   simp [pTypicalCurveSubgroup, Curve.isPTypical_def]
 
+/-- The defining equation of `F.pTypicalCurveSubgroup p`: the intersection of the kernels of `f_q`
+over all primes `q ≠ p`. -/
+theorem pTypicalCurveSubgroup_def (F : FormalGroup R) [F.IsComm] (p : ℕ) :
+    F.pTypicalCurveSubgroup p =
+      ⨅ (q : ℕ) (hq : q.Prime) (_ : q ≠ p), (F.frobeniusCurve q hq.ne_zero).ker :=
+  (rfl)
+
+/-- The zero curve is `p`-typical. -/
+@[simp]
+theorem Curve.IsPTypical.zero {F : FormalGroup R} [F.IsComm] (p : ℕ) :
+    (0 : F.Curve).IsPTypical p :=
+  (F.mem_pTypicalCurveSubgroup p 0).mp (zero_mem _)
+
+/-- Negation preserves and reflects `p`-typicality of curves. -/
+@[simp]
+theorem Curve.isPTypical_neg_iff {F : FormalGroup R} [F.IsComm] (p : ℕ) (γ : F.Curve) :
+    (-γ).IsPTypical p ↔ γ.IsPTypical p := by
+  simp only [← mem_pTypicalCurveSubgroup, neg_mem_iff]
+
 section Iso
 
 variable {F G : FormalGroup R} [F.IsComm] [G.IsComm]

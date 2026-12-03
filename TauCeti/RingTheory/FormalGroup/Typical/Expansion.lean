@@ -148,10 +148,9 @@ private theorem coeff_sub_expansionPartialSumAlong_pow_eq_zero (hF : F.IsPTypica
         · exact hle (he.le.trans (Nat.pow_le_pow_right hp.pos hj))
         · exact (not_le_of_gt hk)
             ((Nat.pow_le_pow_right hp.pos (Nat.succ_le_of_lt hj)).trans he.ge)
-      have hsub := sub_mem ((F.mem_pTypicalCurveSubgroup p _).mpr hγ)
-        ((F.mem_pTypicalCurveSubgroup p _).mpr (isPTypical_expansionPartialSumAlong_pow hF hp γ
-          (n + 1)))
-      exact IsPTypical.coeff_eq_zero_of_forall_lt ((F.mem_pTypicalCurveSubgroup p _).mp hsub)
+      exact IsPTypical.coeff_eq_zero_of_forall_lt ((F.mem_pTypicalCurveSubgroup p _).mp <|
+        sub_mem (by simpa using hγ)
+          (by simpa using isPTypical_expansionPartialSumAlong_pow hF hp γ (n + 1)))
         hunit hpower fun i hi ↦ ihk i hi (hi.trans hk)
 
 /-- **`p`-typical curves are sums of `p`-power monomials.** On a `p`-typical law over a ring in
@@ -259,10 +258,8 @@ theorem IsPTypical.expansionCoeff_eq_zero (hF : F.IsPTypical p) (hp : p.Prime)
     have hs := isPTypical_sum_monomialCurve hF hp γ.expansionCoeff n
       fun j hj hpow ↦ ih (j + 1) (by omega) hpow
     rw [expansionCoeff_add_one_eq_coeff_sub_sum]
-    have hsub := sub_mem ((F.mem_pTypicalCurveSubgroup p _).mpr hγ)
-      ((F.mem_pTypicalCurveSubgroup p _).mpr hs)
-    refine ((F.mem_pTypicalCurveSubgroup p _).mp hsub).coeff_eq_zero_of_forall_lt hunit hn
-      fun i hi ↦ ?_
+    refine ((F.mem_pTypicalCurveSubgroup p _).mp <| sub_mem (by simpa using hγ)
+      (by simpa using hs)).coeff_eq_zero_of_forall_lt hunit hn fun i hi ↦ ?_
     rw [coeff_sub_congr (fun j hj ↦
         (γ.coeff_sum_expansionCoeff (hj.trans (Nat.lt_succ_iff.mp hi))).symm) (fun _ _ ↦ rfl),
       sub_self, toPowerSeries_zero, map_zero]

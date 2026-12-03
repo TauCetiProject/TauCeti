@@ -130,7 +130,7 @@ theorem IsPTypical.sum_monomialCurve_pow {F : FormalGroup R} [F.IsComm] {p : ℕ
     (hF : F.IsPTypical p) (hp : p.Prime) (s : Finset ℕ) (t : ℕ → R) :
     (∑ j ∈ s, F.monomialCurve (p ^ j) (pow_ne_zero j hp.ne_zero) (t j)).IsPTypical p :=
   (F.mem_pTypicalCurveSubgroup p _).mp <| sum_mem fun j _ ↦
-    (F.mem_pTypicalCurveSubgroup p _).mpr (hF.monomialCurve_pow hp j _)
+    by simpa using hF.monomialCurve_pow hp j _
 
 /-- Base change along a ring homomorphism preserves `p`-typicality of formal group laws. -/
 theorem IsPTypical.map {F : FormalGroup R} [F.IsComm] {p : ℕ} (hF : F.IsPTypical p)
