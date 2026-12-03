@@ -15,7 +15,7 @@ import Mathlib.FieldTheory.IntermediateField.Adjoin.Basic
 import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 import Mathlib.Tactic.Ring
 import TauCeti.Algebra.Algebra.Basic
-import TauCeti.FieldTheory.Finite.PrimitivePolynomial
+import TauCeti.FieldTheory.Finite.MinpolyOrbit
 
 /-!
 # Singer's perfect difference sets
@@ -150,29 +150,15 @@ private theorem singerFactor_eq_of_aeval_mul [Finite k] (hθ : orderOf θ = n)
   apply singerFactor_mul_eq_mul
   simpa [P, Q, ← ht] using he
 
-/-- Raising the generator to the residue modulus gives an element of the base field. -/
-private theorem singer_modulus_pow [Finite k] (hθ : orderOf θ = n) :
-    ∃ t : k, θ ^ m = algebraMap k L t := by
-  have hq : 1 < q := Finite.one_lt_card
-  have : NeZero (q - 1) := ⟨by omega⟩
-  obtain ⟨u, hu⟩ := IsCyclic.exists_generator (α := kˣ)
-  have horder : orderOf (algebraMap k L (u : k)) = q - 1 := by
-    exact (orderOf_injective (algebraMap k L).toMonoidHom (algebraMap k L).injective _).trans
-      (orderOf_units.trans ((orderOf_eq_card_of_forall_mem_zpowers hu).trans (Nat.card_units k)))
-  have hone : (θ ^ m) ^ (q - 1) = 1 := by
-    rw [← pow_mul, ← singer_order_factor k, ← hθ]
-    simp
-  obtain ⟨i, -, hi⟩ := (IsPrimitiveRoot.iff_orderOf.2 horder).eq_pow_of_pow_eq_one hone
-  exact ⟨(u : k) ^ i, hi.symm.trans (map_pow (algebraMap k L) _ _).symm⟩
-
 /-- Two congruent exponents give powers proportional over the base field. -/
 private theorem singer_pow_eq_mul [Finite k] (hθ : orderOf θ = n) {i j : ℕ}
     (hij : (i : ZMod m) = j) : ∃ t : k, θ ^ i = algebraMap k L t * θ ^ j := by
-  obtain ⟨t, ht⟩ := singer_modulus_pow hθ
+  have hdvd : orderOf θ ∣ m * (q - 1) := by rw [hθ, singer_order_factor k]
+  obtain ⟨t, ht⟩ := FiniteField.pow_mem_range_algebraMap_of_orderOf_dvd hdvd
   have ht0 : t ≠ 0 := by
     intro hz
-    exact pow_ne_zero m (singer_ne_zero hθ) (by simpa [hz] using ht)
-  obtain ⟨c, hc⟩ := exists_pow_eq_algebraMap_mul_pow_of_modEq (t := Units.mk0 t ht0) ht
+    exact pow_ne_zero m (singer_ne_zero hθ) (by simpa [hz] using ht.symm)
+  obtain ⟨c, hc⟩ := exists_pow_eq_algebraMap_mul_pow_of_modEq (t := Units.mk0 t ht0) ht.symm
     ((ZMod.natCast_eq_natCast_iff i j m).1 hij)
   exact ⟨c, hc⟩
 
