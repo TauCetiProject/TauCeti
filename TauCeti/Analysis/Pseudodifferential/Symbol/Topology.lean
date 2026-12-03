@@ -10,7 +10,6 @@ public import Mathlib.Topology.Algebra.UniformFilterBasis
 public import Mathlib.Topology.Sets.Compacts
 public import TauCeti.Analysis.Normed.Module.Seminorm.WeightedSup
 public import TauCeti.Analysis.Pseudodifferential.Symbol.Map
-import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import Mathlib.Topology.UniformSpace.HeineCantor
 
 /-!
@@ -47,6 +46,9 @@ The main results are:
 * `TauCeti.Symbol.continuous_of_seminorm_sub_le`: a family of symbols is continuous when the
   seminorms of its differences are dominated by seminorms of the differences of a continuous
   family;
+* `TauCeti.Symbol.tendsto_inclusion_of_eventually_bound`: symbols of order `m` with eventually
+  uniform estimates converge in every larger order `m' > m` once they converge at bounded
+  frequencies;
 * `TauCeti.Symbol.isUniform_iff_bddAbove_seminorm`: a symbol is uniform exactly when its seminorms
   are bounded independently of the compact set.
 * `TauCeti.Symbol.seminorm_comp_le`: the Leibniz estimate bounding the seminorms of a composition
@@ -63,10 +65,10 @@ The main results are:
   composition with a fixed symbol of order `0`, is continuous;
 * `TauCeti.Symbol.continuousOn_inclusion_of_continuousOn_mixedDeriv`: a family of symbols of
   order `m` with jointly continuous mixed derivatives and locally parameter-uniform estimates is
-  continuous into the symbols of every order `m' > m`. At large frequencies the gap `m' - m` makes
-  the difference of two members small, and at bounded frequencies the derivatives are uniformly
-  continuous in the parameter. `TauCeti.ParameterSymbol.continuousOn_inclusion_toSymbol` is an
-  instance of this criterion.
+  continuous into the symbols of every order `m' > m`. It applies
+  `TauCeti.Symbol.tendsto_inclusion_of_eventually_bound`, since at bounded frequencies the
+  derivatives are uniformly continuous in the parameter.
+  `TauCeti.ParameterSymbol.continuousOn_inclusion_toSymbol` is an instance of this criterion.
 
 On a nonempty compact set, the constant symbol `T` has seminorm `‖T‖` without derivatives; with
 any derivative its seminorms vanish (`TauCeti.Symbol.seminorm_const_nil_nil`,
@@ -421,6 +423,59 @@ theorem continuous_of_seminorm_sub_le {V' W' : Type*} [NormedAddCommGroup V'] [N
     squeeze_zero (fun _ ↦ apply_nonneg _ _) (fun t ↦ hC t t₀) hP
   simpa only [seminormFamily_apply] using (tendsto_order.1 key).2 ε hε
 
+open Filter Topology ContDiff in
+/-- **Convergence in a larger order.** For `m < m'`, symbols `f i` of order `m` converge to a
+symbol `a` of order `m` in the topology of `S^{m'}` when, on each compact set `K` of positions,
+
+* eventually along `l` the derivatives `∂ₓ^α ∂_ξ^β (f i)` satisfy the estimates of order `m` with
+  a constant independent of `i`, and
+* for each radius `ρ`, eventually along `l` they are `ε ⟨ξ⟩ ^ (m' - |β|)`-close to those of `a`
+  for the frequencies `‖ξ‖ ≤ ρ`.
+
+At large frequencies the order gap `m < m'` makes the difference small. -/
+theorem tendsto_inclusion_of_eventually_bound (h : m < m') {ι : Type*} {l : Filter ι}
+    {f : ι → Symbol n V W m} {a : Symbol n V W m}
+    (hbound : ∀ (K : Compacts (CoordinateSpace n)) (α β : List (Fin n)), ∃ C : ℝ,
+      ∀ᶠ i in l, ∀ x ∈ K, ∀ ξ : CoordinateSpace n,
+        ‖mixedDeriv α β (f i).coefficient x ξ‖ ≤ C * (1 + ‖ξ‖ ^ 2) ^ ((m - β.length) / 2))
+    (hnear : ∀ (K : Compacts (CoordinateSpace n)) (α β : List (Fin n)) (ρ ε : ℝ), 0 < ε →
+      ∀ᶠ i in l, ∀ x ∈ K, ∀ ξ : CoordinateSpace n, ‖ξ‖ ≤ ρ →
+        ‖mixedDeriv α β (f i).coefficient x ξ - mixedDeriv α β a.coefficient x ξ‖ ≤
+          ε * (1 + ‖ξ‖ ^ 2) ^ ((m' - β.length) / 2)) :
+    Tendsto (fun i ↦ inclusion h.le (f i)) l (𝓝 (inclusion h.le a)) := by
+  rw [withSeminorms.tendsto_nhds]
+  rintro ⟨K, α, β⟩ ε hε
+  rw [seminormFamily_apply]
+  obtain ⟨C, hC⟩ := hbound K α β
+  set D := max C 0 + Symbol.seminorm K α β a
+  -- The factor `D ⟨ξ⟩ ^ (m - m')` tends to `0`.
+  have ht : Tendsto (fun ρ : ℝ ↦ D * (1 + ρ ^ 2) ^ ((m - m') / 2)) atTop (𝓝 0) := by
+    have h1 : Tendsto (fun ρ : ℝ ↦ 1 + ρ ^ 2) atTop atTop :=
+      tendsto_atTop_add_const_left _ _ (tendsto_pow_atTop two_ne_zero)
+    have h2 := (tendsto_rpow_neg_atTop (y := (m' - m) / 2) (by linarith)).comp h1
+    simpa [Function.comp_def, show -((m' - m) / 2) = (m - m') / 2 by ring] using h2.const_mul D
+  -- Split the frequencies at a radius `ρ` beyond which the order gap makes both terms small.
+  obtain ⟨ρ, hρ⟩ := eventually_atTop.1 (ht.eventually (ge_mem_nhds (half_pos hε)))
+  filter_upwards [hC, hnear K α β ρ _ (half_pos hε)] with i hiC hin
+  refine (seminorm_le_bound K α β _ (half_pos hε).le fun x hx ξ ↦ ?_).trans_lt (half_lt_self hε)
+  have hneg : ContDiff ℝ ∞ (-(inclusion h.le a).coefficient) := (contDiff_coefficient _).neg
+  rw [coefficient_sub, sub_eq_add_neg, mixedDeriv_add (contDiff_coefficient _) hneg,
+    mixedDeriv_neg, ← sub_eq_add_neg, coefficient_inclusion, coefficient_inclusion]
+  rcases le_or_gt ρ ‖ξ‖ with hξ | hξ
+  · have hB : 0 < 1 + ‖ξ‖ ^ 2 := by positivity
+    calc _ ≤ ‖mixedDeriv α β (f i).coefficient x ξ‖ + ‖mixedDeriv α β a.coefficient x ξ‖ :=
+          norm_sub_le _ _
+      _ ≤ D * (1 + ‖ξ‖ ^ 2) ^ ((m - β.length) / 2) := by
+          rw [add_mul]
+          exact add_le_add ((hiC x hx ξ).trans (mul_le_mul_of_nonneg_right (le_max_left _ _)
+            (by positivity))) (le_seminorm K α β a hx ξ)
+      _ = D * (1 + ‖ξ‖ ^ 2) ^ ((m - m') / 2) * (1 + ‖ξ‖ ^ 2) ^ ((m' - β.length) / 2) := by
+          rw [mul_assoc, ← Real.rpow_add hB]
+          ring_nf
+      _ ≤ ε / 2 * (1 + ‖ξ‖ ^ 2) ^ ((m' - β.length) / 2) :=
+          mul_le_mul_of_nonneg_right (hρ ‖ξ‖ hξ) (by positivity)
+  · exact hin x hx ξ hξ.le
+
 end Topology
 
 section Comp
@@ -603,45 +658,6 @@ open Filter Topology Set
 
 variable {Y : Type*} [TopologicalSpace Y]
 
-omit [TopologicalSpace Y] in
-/-- **High frequencies.** For `m < m'` and `ε > 0`, if the derivatives `∂ₓ^α ∂_ξ^β` of `a y₀` and,
-eventually along `l`, of `a y` are at most `C ⟨ξ⟩ ^ (m - |β|)` at the positions of `K`, then beyond
-some radius `R` they differ by at most `ε ⟨ξ⟩ ^ (m' - |β|)` there, eventually along `l`. -/
-private theorem exists_eventually_norm_sub_mixedDeriv_le_of_le_norm {a : Y → Symbol n V W m}
-    {l : Filter Y} {y₀ : Y} (h : m < m') {K : Set (CoordinateSpace n)} {α β : List (Fin n)}
-    {C : ℝ} (hC : ∀ᶠ y in l, ∀ x ∈ K, ∀ ξ,
-      ‖mixedDeriv α β (a y).coefficient x ξ‖ ≤ C * (1 + ‖ξ‖ ^ 2) ^ ((m - β.length) / 2))
-    (hC₀ : ∀ x ∈ K, ∀ ξ,
-      ‖mixedDeriv α β (a y₀).coefficient x ξ‖ ≤ C * (1 + ‖ξ‖ ^ 2) ^ ((m - β.length) / 2))
-    {ε : ℝ} (hε : 0 < ε) :
-    ∃ R : ℝ, ∀ᶠ y in l, ∀ x ∈ K, ∀ ξ : CoordinateSpace n, R ≤ ‖ξ‖ →
-      ‖mixedDeriv α β (a y).coefficient x ξ - mixedDeriv α β (a y₀).coefficient x ξ‖ ≤
-        ε * (1 + ‖ξ‖ ^ 2) ^ ((m' - β.length) / 2) := by
-  -- The factor `⟨ξ⟩ ^ (m - m')` tends to `0`.
-  have ht : Tendsto (fun R : ℝ ↦ 2 * C * (1 + R ^ 2) ^ ((m - m') / 2)) atTop (𝓝 0) := by
-    have h1 : Tendsto (fun R : ℝ ↦ 1 + R ^ 2) atTop atTop :=
-      tendsto_atTop_add_const_left _ _ (tendsto_pow_atTop two_ne_zero)
-    have h2 := (tendsto_rpow_neg_atTop (y := (m' - m) / 2) (by linarith)).comp h1
-    simpa [Function.comp_def, show -((m' - m) / 2) = (m - m') / 2 by ring] using
-      h2.const_mul (2 * C)
-  obtain ⟨R, hR⟩ := eventually_atTop.1 (ht.eventually (ge_mem_nhds hε))
-  refine ⟨R, ?_⟩
-  filter_upwards [hC] with y hy x hx ξ hξ
-  have hsplit : (1 + ‖ξ‖ ^ 2) ^ ((m - β.length) / 2) =
-      (1 + ‖ξ‖ ^ 2) ^ ((m - m') / 2) * (1 + ‖ξ‖ ^ 2) ^ ((m' - β.length) / 2) := by
-    rw [← Real.rpow_add (by positivity)]
-    congr 1
-    ring
-  calc _ ≤ ‖mixedDeriv α β (a y).coefficient x ξ‖ + ‖mixedDeriv α β (a y₀).coefficient x ξ‖ :=
-        norm_sub_le _ _
-    _ ≤ C * (1 + ‖ξ‖ ^ 2) ^ ((m - β.length) / 2) + C * (1 + ‖ξ‖ ^ 2) ^ ((m - β.length) / 2) :=
-        add_le_add (hy x hx ξ) (hC₀ x hx ξ)
-    _ = 2 * C * (1 + ‖ξ‖ ^ 2) ^ ((m - m') / 2) * (1 + ‖ξ‖ ^ 2) ^ ((m' - β.length) / 2) := by
-        rw [hsplit]
-        ring
-    _ ≤ ε * (1 + ‖ξ‖ ^ 2) ^ ((m' - β.length) / 2) :=
-        mul_le_mul_of_nonneg_right (hR ‖ξ‖ hξ) (by positivity)
-
 /-- **Bounded frequencies.** If the derivatives `∂ₓ^α ∂_ξ^β (a y)(x, ξ)` are jointly continuous on
 `S × ℝⁿ × ℝⁿ`, then near `y₀ ∈ S` within `S` the derivatives of `a y` and `a y₀` differ by less than
 `ε ⟨ξ⟩ ^ (2 r)` at the positions of a compact set and the frequencies of a ball, by uniform
@@ -685,26 +701,10 @@ theorem continuousOn_inclusion_of_continuousOn_mixedDeriv {a : Y → Symbol n V 
     (hbound : ∀ y₀ ∈ S, ∀ K : Set (CoordinateSpace n), IsCompact K → ∀ α β : List (Fin n),
       ∃ C : ℝ, ∀ᶠ y in 𝓝[S] y₀, ∀ x ∈ K, ∀ ξ,
         ‖mixedDeriv α β (a y).coefficient x ξ‖ ≤ C * (1 + ‖ξ‖ ^ 2) ^ ((m - β.length) / 2)) :
-    ContinuousOn (fun y ↦ inclusion h.le (a y)) S := by
-  intro y₀ hy₀
-  rw [ContinuousWithinAt, withSeminorms.tendsto_nhds]
-  rintro ⟨K, α, β⟩ ε hε
-  rw [seminormFamily_apply]
-  -- Split the frequencies at a radius `R` beyond which the order gap makes both terms small.
-  obtain ⟨C, hC⟩ := hbound y₀ hy₀ K K.isCompact α β
-  obtain ⟨R, hR⟩ := exists_eventually_norm_sub_mixedDeriv_le_of_le_norm h hC
-    (hC.self_of_nhdsWithin hy₀) (half_pos hε)
-  filter_upwards [hR, eventually_norm_sub_mixedDeriv_lt_of_norm_le (hcont α β) hy₀ K.isCompact
-    (half_pos hε) ((m' - β.length) / 2) R] with y hyR hy
-  refine (seminorm_le_bound K α β _ (half_pos hε).le fun x hx ξ ↦ ?_).trans_lt (half_lt_self hε)
-  have hsub : mixedDeriv α β (inclusion h.le (a y) - inclusion h.le (a y₀)).coefficient x ξ =
-      mixedDeriv α β (a y).coefficient x ξ - mixedDeriv α β (a y₀).coefficient x ξ := by
-    simpa using map_sub (mixedDerivCLM n V W m' α β x ξ) (inclusion h.le (a y))
-      (inclusion h.le (a y₀))
-  rw [hsub]
-  rcases le_or_gt R ‖ξ‖ with hξ | hξ
-  · exact hyR x hx ξ hξ
-  · exact (hy x hx ξ hξ.le).le
+    ContinuousOn (fun y ↦ inclusion h.le (a y)) S := fun y₀ hy₀ ↦
+  tendsto_inclusion_of_eventually_bound h (fun K α β ↦ hbound y₀ hy₀ K K.isCompact α β)
+    fun K α β ρ _ hε ↦ (eventually_norm_sub_mixedDeriv_lt_of_norm_le (hcont α β) hy₀ K.isCompact
+      hε ((m' - β.length) / 2) ρ).mono fun _ hy x hx ξ hξ ↦ (hy x hx ξ hξ).le
 
 end FamilyContinuity
 
