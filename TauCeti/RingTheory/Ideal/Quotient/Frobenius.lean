@@ -49,6 +49,8 @@ to `A ⧸ J`. This is how maps from perfect rings into `A ⧸ 𝔡`, for an idea
   monoid, and on ring maps out of a perfect ring of characteristic `p`.
 * `TauCeti.frobeniusModPow_surjective_iff`, `TauCeti.frobeniusModPow_injective_iff`: the same for
   `frobeniusModPow`, as divisibility conditions.
+* `TauCeti.frobeniusModPow_comp_quotientMap`: `frobeniusModPow` is natural in ring homomorphisms
+  `f : A →+* B`, for `ϖ` and its image `f ϖ`.
 * `TauCeti.frobeniusModPow_injective`: `frobeniusModPow` is injective when `A` is integrally closed
   in an algebra in which `ϖ` is a unit.
 * `TauCeti.frobeniusModPow_injective_iff_isPRootClosed`: for a nonzerodivisor `ϖ`,
@@ -191,8 +193,20 @@ variable {p} (h : ϖ ^ p ∣ (p : A))
 /-- `frobeniusModPow` sends the class of `x` to the class of `x ^ p`. -/
 @[simp]
 theorem frobeniusModPow_mk (x : A) :
-    frobeniusModPow p h (Quotient.mk _ x) = Quotient.mk _ (x ^ p) :=
+    frobeniusModPow p h (Ideal.Quotient.mk _ x) = Ideal.Quotient.mk _ (x ^ p) :=
   frobeniusQuot_mk _ _ x
+
+/-- **Naturality of `frobeniusModPow`.** A ring homomorphism `f : A →+* B` induces maps
+`A ⧸ (ϖ) → B ⧸ (f ϖ)` and `A ⧸ (ϖ ^ p) → B ⧸ (f ϖ ^ p)`, and these commute with the two maps
+`[x] ↦ [x ^ p]`. -/
+theorem frobeniusModPow_comp_quotientMap {B : Type*} [CommRing B] (f : A →+* B)
+    (h' : f ϖ ^ p ∣ (p : B)) :
+    (frobeniusModPow p h').comp (quotientMap (span {f ϖ}) f
+        ((span_singleton_le_iff_mem _).mpr (mem_comap.mpr (mem_span_singleton_self _)))) =
+      (quotientMap (span {f ϖ ^ p}) f ((span_singleton_le_iff_mem _).mpr
+        (mem_comap.mpr (by rw [map_pow]; exact mem_span_singleton_self _)))).comp
+        (frobeniusModPow p h) :=
+  Quotient.ringHom_ext <| RingHom.ext fun x ↦ by simp
 
 /-- Frobenius `A ⧸ (ϖ) → A ⧸ (ϖ ^ p)` is surjective exactly when every element is a `p`-th power
 modulo `ϖ ^ p`. -/
