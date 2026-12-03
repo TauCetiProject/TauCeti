@@ -8,8 +8,6 @@ module
 public import TauCeti.Algebra.BigOperators.AlternatingSum
 public import TauCeti.CategoryTheory.Exact.Equivalence
 public import TauCeti.CategoryTheory.Exact.ExtensionClosed
-public import TauCeti.CategoryTheory.Exact.Split
-public import TauCeti.CategoryTheory.GrothendieckGroup.Presentation
 public import TauCeti.CategoryTheory.GrothendieckGroup.Split
 
 /-!
@@ -520,23 +518,30 @@ namespace BiadditiveInvariant
 
 variable [EssentiallySmall.{w} C] [EssentiallySmall.{w'} D] (a : BiadditiveInvariant E E' G)
 
-private noncomputable def leftInvariant : AdditiveInvariant E (ExactK0 E' →+ G) where
-  obj := a.toRightAdditiveInvariant.rightLift
-  map_conflation := by
-    intro S hS
-    refine hom_ext fun Y ↦ ?_
-    simp only [RightAdditiveInvariant.rightLift_of, AddMonoidHom.add_apply]
-    exact a.map_conflation₁ hS Y
+/-- Regard a conflation-additive invariant in two variables as an invariant for the two
+`exactRelations` presentations. -/
+private def toPresented :
+    PresentedK0.BiadditiveInvariant (exactRelations E) (exactRelations E') G where
+  obj := a.obj
+  map_iso₁ _ _ e Y := a.map_iso₁ e Y
+  map_iso₂ X _ _ e := a.toRightAdditiveInvariant.map_iso₂ X e
+  map_rel₁ r hr Y :=
+    ({ obj := fun X => a.obj X Y
+       map_conflation _ hS := a.map_conflation₁ hS Y } : AdditiveInvariant E G).toPresented.map_rel
+      r hr
+  map_rel₂ X := (a.toRightAdditiveInvariant.additiveInvariant X).toPresented.map_rel
 
 /-- Descend an object-level biadditive invariant through both exact Grothendieck groups. -/
 noncomputable def bilift : ExactK0 E →+ ExactK0 E' →+ G :=
-  lift a.leftInvariant
+  a.toPresented.bilift
 
 /-- The two-variable descent at an object class of the first variable is the one-sided descent in
 the second variable. -/
 @[simp]
 lemma bilift_of (X : C) : a.bilift (of X) = a.toRightAdditiveInvariant.rightLift X := by
-  rw [bilift, lift_of, leftInvariant]
+  refine hom_ext fun Y => ?_
+  rw [RightAdditiveInvariant.rightLift_of, bilift]
+  exact a.toPresented.bilift_of_of X Y
 
 /-- The two-variable descent evaluates on object classes as the original invariant. -/
 lemma bilift_of_of (X : C) (Y : D) : a.bilift (of X) (of Y) = a.obj X Y := by
@@ -546,8 +551,8 @@ lemma bilift_of_of (X : C) (Y : D) : a.bilift (of X) (of Y) = a.obj X Y := by
 object classes. -/
 theorem bilift_unique (b : ExactK0 E →+ ExactK0 E' →+ G)
     (hb : ∀ (X : C) (Y : D), b (of X) (of Y) = a.obj X Y) : b = a.bilift := by
-  refine hom_ext fun X ↦ hom_ext fun Y ↦ ?_
-  rw [hb, bilift_of_of]
+  rw [bilift]
+  exact a.toPresented.bilift_unique b hb
 
 end BiadditiveInvariant
 
