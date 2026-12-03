@@ -8,9 +8,11 @@ module
 public import TauCeti.Analysis.InnerProductSpace.RankOne
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
+public import Mathlib.MeasureTheory.Function.L1Space.Integrable
 import Mathlib.Analysis.InnerProductSpace.PiL2
 import Mathlib.MeasureTheory.Function.LpSpace.Basic
 import Mathlib.MeasureTheory.Function.StronglyMeasurable.Lemmas
+import Mathlib.MeasureTheory.Integral.IntegrableOn
 
 /-!
 # Measurable rank-one coefficient reduction
@@ -18,6 +20,9 @@ import Mathlib.MeasureTheory.Function.StronglyMeasurable.Lemmas
 The normalized rank-one operator is strongly measurable when its input and output vectors are.
 This remains true when the input vector vanishes: total scalar inversion is Borel measurable,
 and no regularity or isolation assumption on the zero set is needed.
+On a finite measure space, an almost everywhere norm bound also gives integrability of the
+centered rank-one operator
+(`MeasureTheory.AEStronglyMeasurable.integrable_rankOne_sub_of_ae_norm_le`).
 
 For a strongly measurable family of coefficients `C`, linear over an independent normed field,
 and vectors `u`, the
@@ -68,6 +73,18 @@ theorem AEStronglyMeasurable.rankOne (hy : AEStronglyMeasurable y μ)
   funext t
   ext v
   simp
+
+/-- On a finite measure space, an almost everywhere norm bound on `x` makes its centered
+rank-one operator integrable for every center `m`. -/
+theorem AEStronglyMeasurable.integrable_rankOne_sub_of_ae_norm_le [IsFiniteMeasure μ]
+    (hx : AEStronglyMeasurable x μ) {R : ℝ} (hR : ∀ᵐ t ∂μ, ‖x t‖ ≤ R) (m : E) :
+    Integrable (fun t ↦ InnerProductSpace.rankOne 𝕜 (x t - m) (x t - m)) μ := by
+  have hm := hx.sub (aestronglyMeasurable_const (b := m))
+  refine Integrable.of_bound (hm.rankOne hm) ((R + ‖m‖) ^ 2) ?_
+  exact hR.mono fun t ht ↦ by
+    simp only [norm_rankOne, ← sq]
+    gcongr
+    exact (norm_sub_le (x t) m).trans (add_le_add_left ht _)
 
 /-- Strong measurability of normalized rank-one operators, including zeros of the input vector. -/
 theorem AEStronglyMeasurable.rankOneDivNormSq (hy : AEStronglyMeasurable y μ)

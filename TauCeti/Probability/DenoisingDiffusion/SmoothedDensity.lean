@@ -113,24 +113,6 @@ theorem smoothedDensity_zero_noise
   simp only [multivariateGaussianPDFReal_smul, inv_zero, zero_pow (by decide : 2 ≠ 0),
     zero_mul, zero_div, neg_zero, Real.exp_zero, mul_one]
 
-/-- The isotropic Gaussian likelihood at `y` is bounded below by a positive constant on a
-ball of data points when the noise variance is positive. -/
-theorem exists_pos_le_multivariateGaussianPDFReal_smul_one_of_norm_le {v : ℝ}
-    (hv : 0 < v) (c R : ℝ)
-    (y : EuclideanSpace ℝ ι) :
-    ∃ ε > 0, ∀ x : EuclideanSpace ℝ ι, ‖x‖ ≤ R →
-      ε ≤ multivariateGaussianPDFReal 0 (v • 1) (y - c • x) := by
-  let p (x : EuclideanSpace ℝ ι) := multivariateGaussianPDFReal 0 (v • 1) (y - c • x)
-  obtain ⟨a, _, ha⟩ :=
-    (isCompact_closedBall (0 : EuclideanSpace ℝ ι) (max R 0)).exists_isMinOn
-      (Metric.nonempty_closedBall.mpr (le_max_right R 0))
-      ((contDiff_multivariateGaussianPDFReal_smul_one (n := 0) hv 0).continuous.comp
-        (by fun_prop) |>.continuousOn : ContinuousOn p _)
-  refine ⟨p a, multivariateGaussianPDFReal_pos (Matrix.PosDef.one.smul hv).det_pos _ _, ?_⟩
-  intro x hx
-  exact isMinOn_iff.mp ha x
-    (by simpa only [Metric.mem_closedBall, dist_zero_right] using hx.trans (le_max_left R 0))
-
 /-- A data measure of infinite mass concentrated in a ball has zero totalized
 `smoothedDensity`. -/
 theorem smoothedDensity_eq_zero_of_not_isFiniteMeasure {R : ℝ}
@@ -142,8 +124,8 @@ theorem smoothedDensity_eq_zero_of_not_isFiniteMeasure {R : ℝ}
     rw [hs, smoothedDensity_zero_noise, hmass, zero_mul]
   rw [smoothedDensity_apply]
   refine integral_undef fun hi ↦ hμ ?_
-  obtain ⟨ε, hε, hle⟩ := exists_pos_le_multivariateGaussianPDFReal_smul_one_of_norm_le
-    (v := s ^ 2) (by positivity) c R y
+  obtain ⟨ε, hε, hle⟩ := exists_pos_le_multivariateGaussianPDFReal_of_norm_le
+    (Matrix.PosDef.one.smul (by positivity : 0 < s ^ 2)).det_pos c R 0 y
   apply (integrable_const_iff_isFiniteMeasure hε.ne').mp
   exact hi.mono' aestronglyMeasurable_const
     (hR.mono fun x hx ↦ (Real.norm_of_nonneg hε.le).symm ▸ hle x hx)

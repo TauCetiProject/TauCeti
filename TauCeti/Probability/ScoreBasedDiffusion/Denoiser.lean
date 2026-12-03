@@ -11,7 +11,8 @@ public import TauCeti.Probability.DenoisingDiffusion.SmoothedDensity
 import TauCeti.Analysis.InnerProductSpace.QuadraticForm.OpNorm
 import Mathlib.Probability.Moments.Variance
 import TauCeti.Analysis.InnerProductSpace.Positive.Integral
-import TauCeti.Analysis.InnerProductSpace.RankOne
+import TauCeti.MeasureTheory.Function.RankOne
+import TauCeti.MeasureTheory.OuterMeasure.AE
 
 /-!
 # The denoiser and the pointwise Tweedie formulas
@@ -472,33 +473,12 @@ theorem norm_denoiser_le_of_ae_norm_le [NeZero μ₀] {R : ℝ}
     (hR : ∀ᵐ x ∂μ₀, ‖x‖ ≤ R) (y : EuclideanSpace ℝ ι) :
     ‖denoiser μ₀ c s y‖ ≤ R := by
   rcases (smoothedDensity_nonneg μ₀ c s y).eq_or_lt with hp | hp
-  · obtain ⟨x, hx⟩ := hR.exists
-    simpa [denoiser_def, ← hp] using (norm_nonneg x).trans hx
+  · simpa [denoiser_def, ← hp] using nonneg_of_ae_norm_le hR
   have := isProbabilityMeasure_gaussianPosteriorMeasure hp
   rw [denoiser_eq_integral_gaussianPosteriorMeasure μ₀]
   simpa only [probReal_univ, mul_one] using
     norm_integral_le_of_norm_le_const
       (gaussianPosteriorMeasure_absolutelyContinuous (c := c) (s := s) (y := y) |>.ae_le hR)
-
-/-- The identity is integrable against a finite Gaussian posterior supported in a ball. -/
-theorem integrable_id_gaussianPosteriorMeasure_of_ae_norm_le {R : ℝ}
-    [IsFiniteMeasure (gaussianPosteriorMeasure μ₀ c s y)]
-    (hR : ∀ᵐ x ∂(gaussianPosteriorMeasure μ₀ c s y), ‖x‖ ≤ R) :
-    Integrable id (gaussianPosteriorMeasure μ₀ c s y) :=
-  (integrable_const R).mono' continuous_id.aestronglyMeasurable hR
-
-/-- Under a finite Gaussian posterior supported in a ball, the centered rank-one operator is
-integrable for every center `m`. -/
-theorem integrable_rankOne_sub_gaussianPosteriorMeasure_of_ae_norm_le {R : ℝ}
-    [IsFiniteMeasure (gaussianPosteriorMeasure μ₀ c s y)]
-    (hR : ∀ᵐ x ∂(gaussianPosteriorMeasure μ₀ c s y), ‖x‖ ≤ R)
-    (m : EuclideanSpace ℝ ι) :
-    Integrable (fun x ↦ rankOne ℝ (x - m) (x - m)) (gaussianPosteriorMeasure μ₀ c s y) := by
-  refine (integrable_const ((R + ‖m‖) ^ 2)).mono' (by fun_prop) ?_
-  exact hR.mono fun x hx ↦ by
-    simp only [norm_rankOne, ← sq]
-    gcongr
-    exact (norm_sub_le x m).trans (by gcongr)
 
 /-- The variance of the projection along `w` is the quadratic form of the posterior covariance,
 provided the first moment and centered rank-one operator are integrable. -/
@@ -547,8 +527,9 @@ theorem inner_posteriorCov_le_of_ae_norm_le {R : ℝ}
     hb.mono fun x hx ↦ abs_le.mp (by simpa only [X, real_inner_comm x w] using
       (abs_real_inner_le_norm x w).trans (mul_le_mul_of_nonneg_right hx (norm_nonneg w)))
   rw [← variance_inner_gaussianPosteriorMeasure w
-    (integrable_id_gaussianPosteriorMeasure_of_ae_norm_le hb)
-    (integrable_rankOne_sub_gaussianPosteriorMeasure_of_ae_norm_le hb _)]
+    (Integrable.of_bound continuous_id.aestronglyMeasurable R hb)
+    (continuous_id.aestronglyMeasurable.integrable_rankOne_sub_of_ae_norm_le
+      (𝕜 := ℝ) hb _)]
   calc
     _ ≤ (((R * ‖w‖) - -(R * ‖w‖)) / 2) ^ 2 := variance_le_sq_of_bounded hXb hX
     _ = _ := by ring
@@ -564,8 +545,7 @@ theorem norm_noisyScore_le_of_ae_norm_le [NeZero μ₀] {R : ℝ}
   by_cases hμ : IsFiniteMeasure μ₀
   swap
   · rw [noisyScore_eq_zero_of_not_isFiniteMeasure hR hμ]
-    obtain ⟨x, hx⟩ := hR.exists
-    have hR₀ : 0 ≤ R := (norm_nonneg x).trans hx
+    have hR₀ : 0 ≤ R := nonneg_of_ae_norm_le hR
     simpa using div_nonneg
       (add_nonneg (norm_nonneg y) (mul_nonneg (abs_nonneg c) hR₀)) (sq_nonneg s)
   rw [noisyScore_eq_denoiser hs, norm_smul, Real.norm_of_nonneg (by positivity), div_eq_mul_inv,
