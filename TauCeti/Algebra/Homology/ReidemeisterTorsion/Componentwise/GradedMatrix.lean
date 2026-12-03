@@ -71,6 +71,8 @@ where `f a` does not vanish, and `0` on the others.
   `-D` has the torsion class of `D`.
 * `TauCeti.gradedMatrixTorsionClass_add_one`: exchanging the parities takes the componentwise
   inverse of the class.
+* `TauCeti.componentwiseParityTorsion_gradedMatrixComplex_congr`: equal parities and matrices
+  give equal componentwise torsions.
 * `TauCeti.componentwiseParityTorsion_gradedMatrixComplex_transpose`,
   `TauCeti.gradedMatrixTorsionClass_transpose`: transposing the matrix takes the componentwise
   inverse of the torsion and of its class.
@@ -241,6 +243,18 @@ theorem gradedMatrixTorsionClass_add_one
     gradedMatrixTorsionClass_eq_mk σ,
     componentwiseParityTorsion_eq_of_toMatrix_eq (RingHom.id A) hd, RingHom.comp_id]
   exact TorsionClass.mk_componentwiseParityTorsion_shift_of_odd (c := c) odd_one f
+
+/-- **Congruence.** Two graded matrix complexes with equal parities and equal matrices have the
+same componentwise torsion in their bases of generators. -/
+theorem componentwiseParityTorsion_gradedMatrixComplex_congr {e' : ι → ZMod 2}
+    {D' : Matrix ι ι A} {hD' : ∀ i k, D' i k ≠ 0 → e' k = e' i + 1} {hDD' : D' * D' = 0}
+    (he : e' = e) (hM : D' = D) :
+    (gradedMatrixComplex e' D' hD' hDD').componentwiseParityTorsion
+        (fun a ↦ (gradedMatrixComplexBasis e' D' hD' hDD' a).reindex (Fintype.equivFin _)) f =
+      (gradedMatrixComplex e D hD hDD).componentwiseParityTorsion
+        (fun a ↦ (gradedMatrixComplexBasis e D hD hDD a).reindex (Fintype.equivFin _)) f := by
+  subst he hM
+  rfl
 
 /-- **The transposed graded matrix.** Reversing the arrows of `D`, that is, taking the transpose
 of its image under a ring homomorphism `h : A →+* A'`, with the same parities, takes the
