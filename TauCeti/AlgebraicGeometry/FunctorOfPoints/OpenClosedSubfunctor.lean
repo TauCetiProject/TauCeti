@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.AffineSubfunctor
-public import Mathlib.CategoryTheory.Subfunctor.Sieves
+public import Mathlib.CategoryTheory.Sites.LocallySurjective
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Site.Zariski.Basic
 public import Mathlib.RingTheory.Nilpotent.Defs
 import Mathlib.Algebra.Polynomial.AlgebraMap
@@ -87,14 +87,6 @@ theorem isClosedSubfunctor_iff (G : Subfunctor F) :
         F.map φ.op.op x ∈ G.obj (op (op B)) ↔ ∀ a ∈ I, φ.hom a = 0 :=
   Iff.rfl
 
-/-- Membership of a point `φ : A ⟶ B` in the pullback of `G` along `x : h_A ⟶ F`. Not `@[simp]`:
-simp already proves it from `Subfunctor.preimage_obj` and `yonedaEquiv_symm_app`. -/
-theorem op_mem_preimage_yonedaEquiv_symm_iff (G : Subfunctor F) {A B : CommAlgCat.{u} R}
-    (x : F.obj (op (op A))) (φ : A ⟶ B) :
-    φ.op ∈ (G.preimage (yonedaEquiv.symm x)).obj (op (op B)) ↔
-      F.map φ.op.op x ∈ G.obj (op (op B)) :=
-  Iff.rfl
-
 /-- A subfunctor is open iff its pullback to every point `h_A ⟶ F` is an affine open `D(I)`. -/
 theorem isOpenSubfunctor_iff_preimage (G : Subfunctor F) :
     IsOpenSubfunctor G ↔ ∀ (A : CommAlgCat.{u} R) (x : F.obj (op (op A))),
@@ -102,7 +94,8 @@ theorem isOpenSubfunctor_iff_preimage (G : Subfunctor F) :
   refine forall₂_congr fun A x ↦ exists_congr fun I ↦ ?_
   rw [eq_iff_forall_op_mem]
   exact forall₂_congr fun B φ ↦ by
-    rw [op_mem_preimage_yonedaEquiv_symm_iff, mem_openSubfunctor_iff]
+    simp only [Subfunctor.preimage_obj, Set.mem_preimage, yonedaEquiv_symm_app,
+      TypeCat.hom_ofHom, TypeCat.Fun.coe_mk, mem_openSubfunctor_iff]
 
 /-- A subfunctor is closed iff its pullback to every point `h_A ⟶ F` is an affine closed
 `V(I)`. -/
@@ -112,7 +105,8 @@ theorem isClosedSubfunctor_iff_preimage (G : Subfunctor F) :
   refine forall₂_congr fun A x ↦ exists_congr fun I ↦ ?_
   rw [eq_iff_forall_op_mem]
   exact forall₂_congr fun B φ ↦ by
-    rw [op_mem_preimage_yonedaEquiv_symm_iff, mem_closedSubfunctor_iff]
+    simp only [Subfunctor.preimage_obj, Set.mem_preimage, yonedaEquiv_symm_app,
+      TypeCat.hom_ofHom, TypeCat.Fun.coe_mk, mem_closedSubfunctor_iff]
 
 /-! ### Stability -/
 
@@ -204,18 +198,29 @@ theorem IsClosedSubfunctor.isClosedImmersion_ι {G : Subfunctor F} (hG : IsClose
   isClosedSubfunctor_range := by rwa [Subfunctor.range_ι]
 
 /-- A family of subfunctors is Zariski-jointly surjective when every point `x ∈ F(A)` lies in some
-member after restriction along each map of a Zariski covering sieve of `A`: the sieve of maps along
-which `x` lands in the presheaf union is a covering sieve. At the zero algebra the empty sieve
-covers, so the condition is vacuous there. -/
+member after restriction along each map of a Zariski covering sieve of `A`: the inclusion of the
+presheaf union `⨆ i, U i` is locally surjective for the Zariski topology. At the zero algebra the
+empty sieve covers, so the condition is vacuous there. -/
 def JointlySurjectiveZariski {ι : Type*} (U : ι → Subfunctor F) : Prop :=
-  ∀ (A : CommAlgCat.{u} R) (x : F.obj (op (op A))),
-    (⨆ i, U i).sieveOfSection x ∈ zariskiTopology R (op A)
+  Presheaf.IsLocallySurjective (zariskiTopology R) (⨆ i, U i).ι
 
-/-- Unfolds `TauCeti.FunctorOfPoints.JointlySurjectiveZariski`. -/
+/-- A family is Zariski-jointly surjective iff the Zariski sheafification of its presheaf union is
+the whole functor. -/
+theorem jointlySurjectiveZariski_iff_sheafify_iSup_eq_top {ι : Type*} (U : ι → Subfunctor F) :
+    JointlySurjectiveZariski U ↔ (⨆ i, U i).sheafify (zariskiTopology R) = ⊤ := by
+  rw [JointlySurjectiveZariski, Presheaf.isLocallySurjective_iff_range_sheafify_eq_top',
+    Subfunctor.range_ι]
+
+/-- A family is Zariski-jointly surjective iff, for every point `x ∈ F(A)`, the sieve of maps along
+which `x` lands in the presheaf union is a Zariski covering sieve. -/
 theorem jointlySurjectiveZariski_iff_sieveOfSection {ι : Type*} (U : ι → Subfunctor F) :
     JointlySurjectiveZariski U ↔ ∀ (A : CommAlgCat.{u} R) (x : F.obj (op (op A))),
-      (⨆ i, U i).sieveOfSection x ∈ zariskiTopology R (op A) :=
-  Iff.rfl
+      (⨆ i, U i).sieveOfSection x ∈ zariskiTopology R (op A) := by
+  rw [jointlySurjectiveZariski_iff_sheafify_iSup_eq_top, eq_top_iff, Subfunctor.le_def]
+  refine ⟨fun h A x ↦ h (op (op A)) (Set.mem_univ x), fun h X x _ ↦ ?_⟩
+  induction X using Opposite.rec with | op X => ?_
+  induction X using Opposite.rec with | op A => ?_
+  exact h A x
 
 /-- A family is Zariski-jointly surjective iff every point `x ∈ F(A)` admits a principal
 localization cover `A ⟶ A[1/fₖ]` of `A` along each member of which `x` lands in some `U i`. -/
@@ -224,9 +229,12 @@ theorem jointlySurjectiveZariski_iff {ι : Type*} (U : ι → Subfunctor F) :
       ∃ (n : ℕ) (f : Fin n → A), Ideal.span (Set.range f) = ⊤ ∧
         ∀ k, ∃ i, F.map (principalLocalizationMap A (f k)).op.op x ∈
           (U i).obj (op (op (of R (Localization.Away (f k))))) := by
+  rw [jointlySurjectiveZariski_iff_sieveOfSection]
   refine forall₂_congr fun A x ↦ ?_
   rw [mem_zariskiTopology_iff]
   refine exists₂_congr fun n f ↦ and_congr_right fun _ ↦ forall_congr' fun k ↦ ?_
+  -- Membership in `sieveOfSection` is membership of the restricted point; Mathlib states this
+  -- only as the definition of the sieve's arrows.
   change F.map _ x ∈ (⨆ i, U i).obj _ ↔ _
   rw [Subfunctor.iSup_obj, Set.mem_iUnion]
 
@@ -341,19 +349,15 @@ theorem not_isOpenSubfunctor_nilpotentSubfunctor [Nontrivial R] :
   -- there: `aᵐ Xⁿ = 0` in `R[X]`, which is impossible as `a(0) = 1`.
   have hloc := (hI' _ (principalLocalizationMap A a)).2 <|
     Ideal.eq_top_of_isUnit_mem _ (Ideal.mem_map_of_mem _ haI) <| by
-      -- `Hom.hom` and the concrete coercion of `principalLocalizationMap` agree by definition.
-      change IsUnit (principalLocalizationMap A a a)
-      rw [principalLocalizationMap_apply]
+      rw [principalLocalizationMap_hom_apply]
       exact IsLocalization.Away.algebraMap_isUnit (S := Localization.Away a) a
   obtain ⟨n, hn⟩ := hloc
-  -- `Hom.hom` and the concrete coercion of `principalLocalizationMap` agree by definition.
-  change principalLocalizationMap A a Polynomial.X ^ n = 0 at hn
-  rw [← map_pow, principalLocalizationMap_apply,
+  rw [← map_pow, principalLocalizationMap_hom_apply,
     IsLocalization.map_eq_zero_iff (Submonoid.powers a)] at hn
   obtain ⟨⟨_, m, rfl⟩, hm⟩ := hn
   have ha0 : Polynomial.eval 0 (a : Polynomial R) = 1 := by
-    rw [← Polynomial.coeff_zero_eq_eval_zero, Polynomial.coeff_zero_eq_aeval_zero]
-    exact ha
+    rw [hom_ofHom] at ha
+    rw [← Polynomial.coeff_zero_eq_eval_zero, Polynomial.coeff_zero_eq_aeval_zero, ha]
   have := congrArg (Polynomial.eval 0) (Polynomial.mul_X_pow_eq_zero hm)
   rw [Polynomial.eval_pow, ha0, one_pow, Polynomial.eval_zero] at this
   exact one_ne_zero this
