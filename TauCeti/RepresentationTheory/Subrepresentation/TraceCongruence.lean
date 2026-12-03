@@ -27,9 +27,9 @@ namespace Subrepresentation
 
 open LinearMap Module
 
-variable {R G V : Type*} [CommSemiring R] [Group G] [AddCommMonoid V] [Module R V]
-    {ρ : Representation R G V}
+variable {R G V : Type*} [Group G] [AddCommMonoid V]
 
+variable [Semiring R] [Module R V] {ρ : Representation R G V} in
 /-- Suppose the translates of `s` span `p`. An endomorphism maps `p` into `I • p` if and only
 if every conjugate of the endomorphism takes each generator in `s` into `I • p`. The ideal
 multiple is taken inside `p`; no saturation or invariant complement is required. -/
@@ -52,6 +52,8 @@ theorem mapsTo_smul_iff_forall_conj_apply_mem (p : Subrepresentation ρ) (s : Se
     rintro _ ⟨⟨g, x⟩, rfl⟩
     have hx := hstable g (Submodule.mem_map_of_mem (hf g x x.property))
     exact Submodule.mem_comap.mpr (by simpa only [Representation.self_inv_apply] using hx)
+
+variable [CommSemiring R] [Module R V] {ρ : Representation R G V}
 
 /-- If every conjugate of an endomorphism takes the generators of `p` into `I • p`, the
 endomorphism preserves `p` and its trace there lies in `I`. Over a ring, subtracting this
