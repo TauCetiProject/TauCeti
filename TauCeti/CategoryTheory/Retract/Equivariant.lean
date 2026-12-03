@@ -16,6 +16,12 @@ its inclusion and projection intertwine the operators on the summand and the amb
 `EquivariantRetract.map` transports equivariant retracts along functors, using `Retract.map`.
 For any `Retract`, `Retract.r_comp_i_idempotent` gives the associated idempotent on the ambient
 object. For an `EquivariantRetract`, this idempotent commutes with the ambient operators.
+
+## References
+
+* P. Allen, F. Calegari, A. Caraiani, T. Gee, D. Helm, B. Le Hung, J. Newton, P. Scholze,
+  R. Taylor and J. Thorne, *Potential automorphy over CM fields*, Ann. of Math. 197 (2023),
+  §4.2, p. 969 (after Theorem 4.2.1), for the notion of an `R`-equivariant direct summand.
 -/
 
 public section
