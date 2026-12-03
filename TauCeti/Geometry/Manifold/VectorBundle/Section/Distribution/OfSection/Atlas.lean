@@ -25,6 +25,13 @@ the dual-density bundle at the centre of chart `i`, applied to the reading `A.co
 for the Haar measure of the fixed basis of `E`
 (`TauCeti.FiniteBundleAtlas.ofSection_apply_of_forall_notMem_eq_zero`).
 
+Decomposing a test along chart cutoffs subordinate to the chart domains of `A`, the pairing of a
+test `φ` with the distributional section of a section whose readings in the charts of `A` are
+bounded by `K` is at most `C K`, for a constant `C` depending only on `φ`
+(`TauCeti.FiniteBundleAtlas.exists_abs_ofSection_apply_le`). This is how distributional sections
+depend continuously on sections in norms controlling the supremum of their readings, such as the
+Hölder norms.
+
 This is how distributional sections assembled chart by chart, for instance from the localizations
 of a distribution over a partition of unity, are compared with the distributions they come from.
 For the square chart partition `TauCeti.FiniteBundleAtlas.dualDensitySquareChartPartition` built
@@ -98,6 +105,42 @@ theorem ofSection_apply_of_forall_notMem_eq_zero {i : Fin A.n} {s : ∀ x, V x}
   dsimp only [d]
   rw [RoughDensity.inChartAt_pairing φ s (A.center i) ht (by simpa using hb), A.coord_def]
   simp
+
+/-! ### Sections with bounded readings -/
+
+/-- **The distributional section of a section with bounded readings.** For every test `φ` of the
+dual-density bundle there is a constant `C` such that every locally integrable section whose
+readings in the charts of `A` are bounded by `K` on the chart images pairs with `φ` to at most
+`C * K` in absolute value. -/
+theorem exists_abs_ofSection_apply_le (φ : DualDensityTest 𝓘(ℝ, E) M F V) :
+    ∃ C, ∀ {s : ∀ x, V x} {K : ℝ}, LocallyIntegrableSection 𝓘(ℝ, E) F s →
+      (∀ i, ∀ y ∈ A.image i, ‖A.coord i s y‖ ≤ K) →
+        |BundleDistribution.ofSection 𝓘(ℝ, E) F s φ| ≤ C * K := by
+  obtain ⟨C, -, ht, hcα, htgt⟩ := A.exists_chartCutoffs_dualDensityDomChart
+  set t := fun i : Fin A.n ↦
+    trivializationAt (F →L[ℝ] ℝ) (fun x ↦ V x →L[ℝ] DensityBundle 𝓘(ℝ, E) M x) (A.center i)
+  set ψ := fun i ↦ C.localize t ht i φ
+  refine ⟨∑ i ∈ C.meeting _ (BundleTest.isCompact_tsupport φ),
+    ∫ y, ‖ψ i y‖ ∂(finBasis ℝ E).addHaar, fun {s K} hs hK ↦ ?_⟩
+  -- Decompose `φ` into the chart extensions of its localizations `ψᵢ`.
+  conv_lhs => rw [← C.sum_chartTestCLM_localize t ht (BundleTest.isCompact_tsupport φ) subset_rfl]
+  rw [map_sum, Finset.sum_mul]
+  refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun i _ ↦ ?_)
+  -- Each extension pairs with `s` as the integral of `ψᵢ` against the reading of `s` in chart `i`.
+  have hu := hs.locallyIntegrableOn_target (C.chart i) (ht i) (hcα i)
+  rw [BundleDistribution.ofSection_apply hs,
+    integralDensity_chartTestCLM _ (C.contMDiffOn_chart i) (ht i) (hcα i) hu,
+    TestFunction.integralAgainstBilinCLM_eq_integral hu, ← Real.norm_eq_abs,
+    ← integral_mul_const]
+  refine norm_integral_le_of_norm_le
+    (((ψ i).continuous.integrable_of_hasCompactSupport (ψ i).hasCompactSupport).norm.mul_const K)
+    (Filter.Eventually.of_forall fun y ↦ ?_)
+  by_cases hy : y ∈ (C.chart i).target
+  · rw [ContinuousLinearMap.id_apply, A.localRep_center]
+    exact ((ψ i y).le_opNorm _).trans (mul_le_mul_of_nonneg_left
+      (hK i y (by rwa [htgt i] at hy)) (norm_nonneg _))
+  · rw [(ψ i).zero_on_compl hy]
+    simp
 
 /-! ### Sections reading as localizations in one chart -/
 

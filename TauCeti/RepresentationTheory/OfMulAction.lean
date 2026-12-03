@@ -345,13 +345,13 @@ private noncomputable def invariantsFiniteOrbitEquiv :
       exact coeff_smul_of_forall_ofMulAction_eq v.property g _)
     (((v : k[X]).coeff.support.finite_toSet.image (Quotient.mk (orbitRel I X))).subset
       fun ω hω ↦ by
-        induction ω using Quotient.inductionOn' with
+        induction ω using Quotient.inductionOn with
         | h x => exact ⟨x, Finsupp.mem_support_iff.2 hω, rfl⟩)
   map_add' v w := Finsupp.ext fun ⟨ω, _⟩ ↦ by
-    induction ω using Quotient.inductionOn' with
+    induction ω using Quotient.inductionOn with
     | h x => simp [Finsupp.ofSupportFinite_coe, Quotient.liftOn'_mk'']
   map_smul' r v := Finsupp.ext fun ⟨ω, _⟩ ↦ by
-    induction ω using Quotient.inductionOn' with
+    induction ω using Quotient.inductionOn with
     | h x => simp [Finsupp.ofSupportFinite_coe, Quotient.liftOn'_mk'']
   invFun c := ⟨ofCoeff (Finsupp.ofSupportFinite (fun x ↦ c.extendDomain ⟦x⟧)
       ((c.support.finite_toSet.biUnion fun ω _ ↦ ω.property).subset fun x hx ↦ by
@@ -369,7 +369,7 @@ private noncomputable def invariantsFiniteOrbitEquiv :
     · simp [Finsupp.ofSupportFinite_coe, Quotient.liftOn'_mk'']
     · exact (coeff_eq_zero_of_mem_invariants_of_infinite v.property h).symm
   right_inv c := Finsupp.ext fun ⟨ω, hω⟩ ↦ by
-    induction ω using Quotient.inductionOn' with
+    induction ω using Quotient.inductionOn with
     | h x =>
       have hx : (orbit I x).Finite := hω
       simp [Finsupp.ofSupportFinite_coe, Quotient.liftOn'_mk'', hx]

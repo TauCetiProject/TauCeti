@@ -318,11 +318,12 @@ private theorem inl_comp_eq_inr_comp (x : A) : inl B (e x) = inr B (e x) :=
 /-- Two copies of a homeomorphism that carries `A` onto `B` glue to a homeomorphism of the
 doubles. -/
 noncomputable def congr : DoubleAlong A ≃ₜ DoubleAlong B where
-  toFun := desc A ((inl B).comp e) ((inr B).comp e) (inl_comp_eq_inr_comp e h)
-  invFun := desc B ((inl A).comp e.symm) ((inr A).comp e.symm)
-    fun y ↦ inl_coe_eq_inr A ⟨e.symm y, by
+  toFun := desc A ((inl B).comp e.toContinuousMap) ((inr B).comp e.toContinuousMap)
+    fun x ↦ by simpa using inl_comp_eq_inr_comp e h x
+  invFun := desc B ((inl A).comp e.symm.toContinuousMap) ((inr A).comp e.symm.toContinuousMap)
+    fun y ↦ by simpa using inl_coe_eq_inr A ⟨e.symm y, by
       have hy : (y : Y) ∈ e '' A := by rw [h]; exact y.property
-      obtain ⟨x, hx, hxy⟩ := hy
+      obtain ⟨x, hx, hxy⟩ := (Set.mem_image _ _ _).1 hy
       rwa [← hxy, e.symm_apply_apply]⟩
   left_inv p := by
     induction p using induction_on <;> simp
@@ -333,11 +334,13 @@ noncomputable def congr : DoubleAlong A ≃ₜ DoubleAlong B where
 
 @[simp]
 theorem congr_inl (x : X) : congr e h (inl A x) = inl B (e x) :=
-  desc_inl A ((inl B).comp e) ((inr B).comp e) (inl_comp_eq_inr_comp e h) x
+  desc_inl A ((inl B).comp e.toContinuousMap) ((inr B).comp e.toContinuousMap)
+    (inl_comp_eq_inr_comp e h) x
 
 @[simp]
 theorem congr_inr (x : X) : congr e h (inr A x) = inr B (e x) :=
-  desc_inr A ((inl B).comp e) ((inr B).comp e) (inl_comp_eq_inr_comp e h) x
+  desc_inr A ((inl B).comp e.toContinuousMap) ((inr B).comp e.toContinuousMap)
+    (inl_comp_eq_inr_comp e h) x
 
 /-- The inverse of the glued homeomorphism is the glued inverse. -/
 @[simp]

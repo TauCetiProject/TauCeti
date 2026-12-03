@@ -501,7 +501,7 @@ cofinite filter. -/
 theorem tendsto_toWeakDual_evalCLM_cofinite :
     Tendsto (fun i : I ↦ StrongDual.toWeakDual (evalCLM R i : StrongDual R C₀(I, R))) cofinite
       (𝓝 0) :=
-  tendsto_iff_forall_eval_tendsto_topDualPairing.2 fun f ↦ by
+  WeakDual.tendsto_iff_forall_eval_tendsto.2 fun f ↦ by
     have : Tendsto (fun i ↦ evalCLM R i f) cofinite (𝓝 0) := by simpa using f.tendsto_cofinite
     -- `topDualPairing R _ (StrongDual.toWeakDual g) f` is `g f` by definition of the pairing.
     exact this

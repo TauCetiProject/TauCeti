@@ -220,7 +220,7 @@ theorem sectionZeroCharge_eq_of_homotopy {σ₀ σ₁ : C(𝔻, Y)} (F : σ₀.H
     α.sectionZeroCharge σ₀ = α.sectionZeroCharge σ₁ := by
   -- A frame along the whole homotopy, over the contractible paracompact `[0, 1] × 𝔻`.
   obtain ⟨Φ, C, hΦ, hC⟩ :=
-    exists_continuous_frame_coordinate (𝕜 := ℂ) (α.comp (F : C(unitInterval × 𝔻, Y)))
+    exists_continuous_frame_coordinate (𝕜 := ℂ) (α.comp F.toContinuousMap)
   -- The coordinate `C` is a homotopy between the coordinates of the two ends.
   let j (t : unitInterval) : C(𝔻, unitInterval × 𝔻) := ⟨fun z ↦ (t, z), by fun_prop⟩
   rw [α.sectionZeroCharge_eq_comp hΦ hC (j 0) F.apply_zero,
