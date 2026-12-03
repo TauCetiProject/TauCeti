@@ -32,7 +32,9 @@ Multiplication by `c X - 1` on `B[X]` is injective, since its constant coefficie
 
 Finally, `Ideal.exists_poly_isRoot_mk_of_pow_four_dvd_cubic` bounds the residues modulo a nonzero
 nonunit `ϖ` of the solutions of a cubic congruence modulo `ϖ ^ 4` of the form
-`(ϖ t)³ + a₂ (ϖ t)² + a₄ (ϖ t) + a₆` by the roots of a nonzero polynomial of degree at most `3`.
+`(ϖ t)³ + a₂ (ϖ t)² + a₄ (ϖ t) + a₆` by the roots of a nonzero polynomial of degree at most `3`,
+and `Ideal.mem_span_C_X_pow_iff_dvd_coeff` characterizes membership in `(C a, X ^ k)` by
+divisibility of the first `k` coefficients.
 
 ## References
 
@@ -192,6 +194,31 @@ theorem exists_poly_isRoot_mk_of_pow_four_dvd_cubic [IsDomain R] {ϖ : R} (hϖ0 
     simpa using cancel 1 1 (t ^ 3 + e * t ^ 2 + f * t + g)
       (ϖ * t ^ 3 + ϖ * e * t ^ 2 + ϖ * f * t + ϖ * g) (hH t h) (by ring)
   simpa [IsRoot.def] using hm _ h1
+
+/-- A polynomial over a commutative ring `R` belongs to the ideal `(C a, X ^ k)` if and only if
+`a` divides its coefficients in all degrees `< k`. -/
+theorem mem_span_C_X_pow_iff_dvd_coeff (a : R) (k : ℕ) {p : R[X]} :
+    p ∈ span {C a, X ^ k} ↔ ∀ d < k, a ∣ p.coeff d := by
+  classical
+  constructor
+  · intro hp d hd
+    obtain ⟨u, v, huv⟩ := Ideal.mem_span_pair.mp hp
+    have hcoeff := congrArg (fun q : R[X] ↦ q.coeff d) huv
+    simp only [coeff_add, coeff_mul_C, coeff_mul_X_pow', Nat.not_le.mpr hd, ↓reduceIte,
+      add_zero, mul_comm _ a] at hcoeff
+    exact ⟨u.coeff d, hcoeff.symm⟩
+  · intro hp
+    let q : R[X] := ∑ d ∈ Finset.range k, C (if h : d < k then (hp d h).choose else 0) * X ^ d
+    have hdvd : X ^ k ∣ p - C a * q := by
+      rw [X_pow_dvd_iff]
+      intro d hd
+      have hq : q.coeff d = (hp d hd).choose := by
+        dsimp only [q]
+        rw [← lcoeff_apply, map_sum]
+        simp [lcoeff_apply, hd]
+      rw [coeff_sub, coeff_C_mul, hq, ← (hp d hd).choose_spec, sub_self]
+    obtain ⟨r, hr⟩ := hdvd
+    exact Ideal.mem_span_pair.mpr ⟨q, r, by rw [mul_comm q, mul_comm r, ← hr]; ring⟩
 
 end Ideal
 

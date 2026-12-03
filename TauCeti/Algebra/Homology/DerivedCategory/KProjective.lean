@@ -5,18 +5,41 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Algebra.Subalgebra.Basic
 public import Mathlib.Algebra.Homology.DerivedCategory.KProjective
 public import TauCeti.Algebra.Homology.LinearYoneda
+public import TauCeti.CategoryTheory.Linear.Conj
 
+import TauCeti.Algebra.Homology.DerivedCategory.Endomorphism
 import TauCeti.Algebra.Homology.Homotopy
 
 /-!
-# Chain maps from K-projective complexes
+# Chain maps and endomorphism algebras for K-projective complexes
 
 A morphism in the derived category from a K-projective complex can be represented by a
 chain map. This is the chain-level form of Mathlib's
 `CochainComplex.IsKProjective.Qh_map_bijective`, and lets one form mapping cones of derived
 morphisms using specified projective models.
+
+Over a commutative semiring `R`, the endomorphism and action-range APIs below take explicit
+`[Linear R C]` and `[Linear R (DerivedCategory C)]` instances, together with
+`[(Qh (C := C)).Linear R]` for `homotopyToDerivedEndEquiv`, `homotopyToDerivedEndEquivQ`, and
+`homotopyToDerivedActionRangeEquiv`, `[(Q (C := C)).Linear R]` for `Q_mapEndAlgHom_surjective`,
+and both `[(Qh (C := C)).Linear R]` and `[(Q (C := C)).Linear R]` for
+`homotopyToDerivedActionRangeEquivQ` and the comparison with direct descent through `Q`
+(`CochainComplex.IsKProjective.homotopyToDerivedEndEquivQ_comp_quotient_mapEndAlgHom`). When `R` is
+a commutative ring, importing `Mathlib.Algebra.Homology.DerivedCategory.Linear` supplies the
+standard derived-category and localization linearity instances from `[Linear R C]`. Given these
+instances and a K-projective cochain complex `K`, the localization functor `Qh` induces `R`-algebra
+equivalences from the homotopy endomorphism algebra of `K` to `End (Qh.obj (quotient.obj K))`
+(`CochainComplex.IsKProjective.homotopyToDerivedEndEquiv`) and, via `quotientCompQhIso`, to
+`End (Q.obj K)` (`CochainComplex.IsKProjective.homotopyToDerivedEndEquivQ`), while `Q` induces a
+surjective `R`-algebra homomorphism from chain endomorphisms `End K` onto `End (Q.obj K)`
+(`CochainComplex.IsKProjective.Q_mapEndAlgHom_surjective`). For any chain-level `R`-algebra action
+`α : H →ₐ[R] End K` and K-projective `K`, the homotopy-to-derived equivalences restrict via
+`AlgEquiv.subalgebraMap` to `R`-algebra equivalences on the descended action ranges
+(`CochainComplex.IsKProjective.homotopyToDerivedActionRangeEquiv` and
+`CochainComplex.IsKProjective.homotopyToDerivedActionRangeEquivQ`).
 
 A quasi-isomorphism between `ℕ`-graded chain complexes of projective objects is a chain homotopy
 equivalence (Mathlib's `ChainComplex.quasiIso_iff_of_projective`), with forward map the given
@@ -32,7 +55,11 @@ public section
 
 open CategoryTheory DerivedCategory
 
+universe t' t w v u
+
 namespace CochainComplex.IsKProjective
+
+section Map
 
 variable {C : Type*} [Category* C] [Abelian C] [HasDerivedCategory C]
 
@@ -47,6 +74,159 @@ theorem Q_map_surjective (K L : CochainComplex C ℤ) [K.IsKProjective] :
   rw [← cancel_epi ((quotientCompQhIso C).hom.app K),
     ← quotientCompQhIso_hom_naturality, hg]
   simp
+
+end Map
+
+section Endomorphism
+
+variable (R : Type t) [CommSemiring R] {C : Type u} [Category.{v} C] [Abelian C] [Linear R C]
+  [HasDerivedCategory.{w} C] [Linear R (DerivedCategory C)]
+
+/-- For a K-projective cochain complex `K`, `Qh` induces an `R`-algebra equivalence between
+homotopy endomorphisms and derived endomorphisms of `Qh.obj (quotient.obj K)`. -/
+noncomputable def homotopyToDerivedEndEquiv [(Qh (C := C)).Linear R]
+    (K : CochainComplex C ℤ) [K.IsKProjective] :
+    End ((HomotopyCategory.quotient C (ComplexShape.up ℤ)).obj K) ≃ₐ[R]
+      End (Qh.obj ((HomotopyCategory.quotient C (ComplexShape.up ℤ)).obj K)) :=
+  AlgEquiv.ofBijective _
+    (Qh.mapEndAlgHom_bijective R _
+      (Qh_map_bijective K ((HomotopyCategory.quotient C (ComplexShape.up ℤ)).obj K)))
+
+/-- The underlying morphism `(homotopyToDerivedEndEquiv R K f).asHom` is `Qh.map f.asHom`. -/
+@[simp]
+theorem homotopyToDerivedEndEquiv_apply_asHom [(Qh (C := C)).Linear R]
+    (K : CochainComplex C ℤ) [K.IsKProjective]
+    (f : End ((HomotopyCategory.quotient C (ComplexShape.up ℤ)).obj K)) :
+    (homotopyToDerivedEndEquiv R K f).asHom = Qh.map f.asHom := by
+  simp [homotopyToDerivedEndEquiv]
+
+/-- The underlying `R`-algebra homomorphism of `homotopyToDerivedEndEquiv R K` is
+`Qh.mapEndAlgHom R _`. -/
+@[simp]
+theorem homotopyToDerivedEndEquiv_toAlgHom [(Qh (C := C)).Linear R]
+    (K : CochainComplex C ℤ) [K.IsKProjective] :
+    (homotopyToDerivedEndEquiv R K :
+        End ((HomotopyCategory.quotient C (ComplexShape.up ℤ)).obj K) →ₐ[R]
+          End (Qh.obj ((HomotopyCategory.quotient C (ComplexShape.up ℤ)).obj K))) =
+      Qh.mapEndAlgHom R ((HomotopyCategory.quotient C (ComplexShape.up ℤ)).obj K) :=
+  AlgEquiv.toAlgHom_ofBijective _ _
+
+/-- For a K-projective cochain complex `K`, homotopy endomorphisms of `K` are isomorphic as an
+`R`-algebra to derived endomorphisms of `Q.obj K`. -/
+noncomputable def homotopyToDerivedEndEquivQ [(Qh (C := C)).Linear R]
+    (K : CochainComplex C ℤ) [K.IsKProjective] :
+    End ((HomotopyCategory.quotient C (ComplexShape.up ℤ)).obj K) ≃ₐ[R] End (Q.obj K) :=
+  (homotopyToDerivedEndEquiv R K).trans (((quotientCompQhIso C).app K).conjAlgEquiv R)
+
+/-- The underlying morphism `(homotopyToDerivedEndEquivQ R K f).asHom` applies `Qh.map` to `f.asHom`
+and conjugates by `quotientCompQhIso`. -/
+@[simp]
+theorem homotopyToDerivedEndEquivQ_apply_asHom [(Qh (C := C)).Linear R]
+    (K : CochainComplex C ℤ) [K.IsKProjective]
+    (f : End ((HomotopyCategory.quotient C (ComplexShape.up ℤ)).obj K)) :
+    (homotopyToDerivedEndEquivQ R K f).asHom =
+      ((quotientCompQhIso C).app K).inv ≫ Qh.map f.asHom ≫ ((quotientCompQhIso C).app K).hom := by
+  simp [homotopyToDerivedEndEquivQ, Iso.conjAlgEquiv_apply]
+
+/-- Composing `homotopyToDerivedEndEquivQ` with `HomotopyCategory.quotient.mapEndAlgHom` gives
+`Q.mapEndAlgHom`. -/
+@[simp]
+theorem homotopyToDerivedEndEquivQ_comp_quotient_mapEndAlgHom [(Qh (C := C)).Linear R]
+    [(Q (C := C)).Linear R] (K : CochainComplex C ℤ) [K.IsKProjective] :
+    (homotopyToDerivedEndEquivQ R K :
+        End ((HomotopyCategory.quotient C (ComplexShape.up ℤ)).obj K) →ₐ[R] End (Q.obj K)).comp
+        ((HomotopyCategory.quotient C (ComplexShape.up ℤ)).mapEndAlgHom R K) =
+      Q.mapEndAlgHom R K := by
+  rw [← conjAlgEquiv_comp_Qh_mapEndAlgHom_comp_quotient_mapEndAlgHom R K]
+  ext f
+  simp [homotopyToDerivedEndEquivQ]
+
+/-- For a K-projective cochain complex `K`, `Q` induces a surjective `R`-algebra homomorphism
+from chain endomorphisms to derived endomorphisms. -/
+theorem Q_mapEndAlgHom_surjective [(Q (C := C)).Linear R]
+    (K : CochainComplex C ℤ) [K.IsKProjective] :
+    Function.Surjective (Q.mapEndAlgHom R K) :=
+  (Q (C := C)).mapEndAlgHom_surjective R K (Q_map_surjective K K)
+
+/-- For a K-projective cochain complex `K` and a chain-level `R`-algebra action
+`α : H →ₐ[R] End K`, `Qh` induces an `R`-algebra equivalence from the descended homotopy action
+image onto the descended `Qh`-derived action image. -/
+noncomputable def homotopyToDerivedActionRangeEquiv [(Qh (C := C)).Linear R]
+    (K : CochainComplex C ℤ) [K.IsKProjective] {H : Type t'} [Semiring H] [Algebra R H]
+    (α : H →ₐ[R] End K) :
+    (((HomotopyCategory.quotient C (ComplexShape.up ℤ)).mapEndAlgHom R K).comp α).range ≃ₐ[R]
+      ((Qh.mapEndAlgHom R ((HomotopyCategory.quotient C (ComplexShape.up ℤ)).obj K)).comp
+        (((HomotopyCategory.quotient C (ComplexShape.up ℤ)).mapEndAlgHom R K).comp α)).range :=
+  ((homotopyToDerivedEndEquiv R K).subalgebraMap _).trans
+    (Subalgebra.equivOfEq _ _ (by rw [← AlgHom.range_comp, homotopyToDerivedEndEquiv_toAlgHom]))
+
+/-- The coercion of `homotopyToDerivedActionRangeEquiv R K α x` to the ambient derived endomorphism
+algebra `End (Qh.obj ((HomotopyCategory.quotient C (ComplexShape.up ℤ)).obj K))` is
+`Qh.mapEndAlgHom R _ x.val`. -/
+@[simp]
+theorem homotopyToDerivedActionRangeEquiv_coe [(Qh (C := C)).Linear R]
+    (K : CochainComplex C ℤ) [K.IsKProjective] {H : Type t'} [Semiring H] [Algebra R H]
+    (α : H →ₐ[R] End K)
+    (x : (((HomotopyCategory.quotient C (ComplexShape.up ℤ)).mapEndAlgHom R K).comp α).range) :
+    (homotopyToDerivedActionRangeEquiv R K α x :
+      End (Qh.obj ((HomotopyCategory.quotient C (ComplexShape.up ℤ)).obj K))) =
+      Qh.mapEndAlgHom R ((HomotopyCategory.quotient C (ComplexShape.up ℤ)).obj K) x.val := by
+  exact End.ext (by simp [homotopyToDerivedActionRangeEquiv])
+
+/-- Applying `homotopyToDerivedActionRangeEquiv` to `rangeRestrict h` gives the corresponding
+`rangeRestrict h` in the `Qh`-derived action image. -/
+@[simp]
+theorem homotopyToDerivedActionRangeEquiv_rangeRestrict [(Qh (C := C)).Linear R]
+    (K : CochainComplex C ℤ) [K.IsKProjective] {H : Type t'} [Semiring H] [Algebra R H]
+    (α : H →ₐ[R] End K) (h : H) :
+    homotopyToDerivedActionRangeEquiv R K α
+        ((((HomotopyCategory.quotient C (ComplexShape.up ℤ)).mapEndAlgHom R K).comp
+          α).rangeRestrict h) =
+      ((Qh.mapEndAlgHom R ((HomotopyCategory.quotient C (ComplexShape.up ℤ)).obj K)).comp
+        (((HomotopyCategory.quotient C (ComplexShape.up ℤ)).mapEndAlgHom R K).comp
+          α)).rangeRestrict h := by
+  ext
+  simp
+
+/-- For a K-projective cochain complex `K` and a chain-level `R`-algebra action
+`α : H →ₐ[R] End K`, `homotopyToDerivedEndEquivQ` restricts to an `R`-algebra equivalence from the
+descended homotopy action image onto the descended derived action image on `Q.obj K`. -/
+noncomputable def homotopyToDerivedActionRangeEquivQ [(Qh (C := C)).Linear R]
+    [(Q (C := C)).Linear R] (K : CochainComplex C ℤ) [K.IsKProjective]
+    {H : Type t'} [Semiring H] [Algebra R H] (α : H →ₐ[R] End K) :
+    (((HomotopyCategory.quotient C (ComplexShape.up ℤ)).mapEndAlgHom R K).comp α).range ≃ₐ[R]
+      ((Q.mapEndAlgHom R K).comp α).range :=
+  ((homotopyToDerivedEndEquivQ R K).subalgebraMap _).trans
+    (Subalgebra.equivOfEq _ _ (by
+      rw [← AlgHom.range_comp, ← AlgHom.comp_assoc,
+        homotopyToDerivedEndEquivQ_comp_quotient_mapEndAlgHom]))
+
+/-- The coercion of `homotopyToDerivedActionRangeEquivQ R K α x` to the ambient derived endomorphism
+algebra `End (Q.obj K)` is `homotopyToDerivedEndEquivQ R K x.val`. -/
+@[simp]
+theorem homotopyToDerivedActionRangeEquivQ_coe [(Qh (C := C)).Linear R] [(Q (C := C)).Linear R]
+    (K : CochainComplex C ℤ) [K.IsKProjective] {H : Type t'} [Semiring H] [Algebra R H]
+    (α : H →ₐ[R] End K)
+    (x : (((HomotopyCategory.quotient C (ComplexShape.up ℤ)).mapEndAlgHom R K).comp α).range) :
+    (homotopyToDerivedActionRangeEquivQ R K α x : End (Q.obj K)) =
+      homotopyToDerivedEndEquivQ R K x.val := by
+  simp [homotopyToDerivedActionRangeEquivQ]
+
+/-- Applying `homotopyToDerivedActionRangeEquivQ` to `rangeRestrict h` gives the corresponding
+`rangeRestrict h` in the derived action image on `Q.obj K`. -/
+@[simp]
+theorem homotopyToDerivedActionRangeEquivQ_rangeRestrict [(Qh (C := C)).Linear R]
+    [(Q (C := C)).Linear R] (K : CochainComplex C ℤ) [K.IsKProjective]
+    {H : Type t'} [Semiring H] [Algebra R H] (α : H →ₐ[R] End K) (h : H) :
+    homotopyToDerivedActionRangeEquivQ R K α
+        ((((HomotopyCategory.quotient C (ComplexShape.up ℤ)).mapEndAlgHom R K).comp
+          α).rangeRestrict h) =
+      ((Q.mapEndAlgHom R K).comp α).rangeRestrict h := by
+  refine Subtype.ext ?_
+  rw [homotopyToDerivedActionRangeEquivQ_coe]
+  exact AlgHom.congr_fun (homotopyToDerivedEndEquivQ_comp_quotient_mapEndAlgHom R K) (α h)
+
+end Endomorphism
 
 end CochainComplex.IsKProjective
 
