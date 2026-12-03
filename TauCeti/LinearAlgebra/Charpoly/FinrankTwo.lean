@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Charpoly.ToMatrix
 public import Mathlib.LinearAlgebra.Trace
+import TauCeti.LinearAlgebra.Charpoly.Trace
 
 /-!
 # Endomorphisms of a free module of rank two
@@ -22,6 +23,9 @@ is how a characteristic polynomial is computed from a trace formula.
 
 * `LinearMap.charpoly_of_finrank_eq_two`: `f.charpoly = X ^ 2 - C (tr f) * X + C (det f)`.
 * `LinearMap.trace_mul_self_of_finrank_eq_two`: `tr (f * f) = tr f ^ 2 - 2 * det f`.
+* `LinearMap.charpoly_eq_charpoly_iff_of_finrank_eq_two`: endomorphisms of free modules of rank
+  two have the same characteristic polynomial exactly when they have the same trace and
+  determinant.
 -/
 
 public section
@@ -51,5 +55,15 @@ theorem trace_mul_self_of_finrank_eq_two (h : finrank R M = 2) (f : M →ₗ[R] 
     smul_mul_assoc, one_mul, map_smul, trace_one, h, smul_eq_mul, sq] at hCH
   push_cast at hCH
   linear_combination hCH
+
+/-- **Rank-two characteristic polynomials are trace and determinant.** Endomorphisms of free
+modules of rank two have the same characteristic polynomial exactly when they have the same trace
+and the same determinant; the basis-free form of `Matrix.charpoly_eq_charpoly_iff_fin_two`. -/
+theorem charpoly_eq_charpoly_iff_of_finrank_eq_two {N : Type*} [AddCommGroup N] [Module R N]
+    [Module.Free R N] [Module.Finite R N] (hM : finrank R M = 2) (hN : finrank R N = 2)
+    (f : M →ₗ[R] M) (g : N →ₗ[R] N) :
+    f.charpoly = g.charpoly ↔ trace R M f = trace R N g ∧ LinearMap.det f = LinearMap.det g := by
+  refine ⟨fun h ↦ ⟨trace_eq_of_charpoly_eq h, det_eq_of_charpoly_eq h⟩, fun ⟨ht, hd⟩ ↦ ?_⟩
+  rw [charpoly_of_finrank_eq_two hM, charpoly_of_finrank_eq_two hN, ht, hd]
 
 end LinearMap

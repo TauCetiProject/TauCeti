@@ -32,8 +32,8 @@ Zariski-locally, also after whiskering along any ring-valued functor `g : C ⥤ 
 * `TauCeti.projLineSetoid`: the equivalence relation on `B × B`, with `projLineSetoid_r`.
 * `TauCeti.projLine`: the functor `CommRingCat.{u} ⥤ Type u`, with `projLine_map_mk`.
 * `TauCeti.projLine.unimodularRow`: chosen row `(1 + u * v, v)` of a point, with
-  `exists_sub_mul_unimodularRow_eq_one`, `exists_unit_smul_unimodularRow`, and
-  `eq_and_eq_of_smul_unimodularRow_eq`.
+  `unimodularRow_def`, `exists_sub_mul_unimodularRow_eq_one`, `exists_unit_smul_unimodularRow`,
+  and `eq_and_eq_of_smul_unimodularRow_eq`.
 * `TauCeti.projLine.rowUnit`: the transition unit of `unimodularRow` along `f : B ⟶ B'`, with
   `unimodularRow_map`, `fst_unimodularRow_map`, `snd_unimodularRow_map`,
   `eq_rowUnit_of_map_unimodularRow_eq_smul`, `rowUnit_id`, `rowUnit_comp`,
@@ -112,6 +112,10 @@ variable {B B' B'' : CommRingCat.{u}}
 /-- The chosen unimodular row `(1 + u * v, v)` of a point `q ∈ projLine.obj B`. -/
 noncomputable def unimodularRow (q : projLine.obj B) : B × B :=
   (1 + q.out.fst * q.out.snd, q.out.snd)
+
+/-- Characterizing equation for `unimodularRow` in terms of the chosen quotient representative. -/
+lemma unimodularRow_def (q : projLine.obj B) :
+    unimodularRow q = (1 + q.out.fst * q.out.snd, q.out.snd) := (rfl)
 
 /-- The chosen row `unimodularRow q` is unimodular: there exists `u : B` such that
 `(unimodularRow q).fst - u * (unimodularRow q).snd = 1`. -/
