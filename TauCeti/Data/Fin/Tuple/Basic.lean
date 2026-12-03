@@ -52,6 +52,8 @@ set of the earlier ones.
 * `Fin.tail_tail_comp_swap_zero_one`: exchanging the first two entries leaves
   `Fin.tail (Fin.tail a)` unchanged.
 * `Fin.tail_snoc`: dropping the first entry commutes with appending a last one.
+* `Fin.tail_single_zero`, `Fin.tail_single_succ`: dropping the first entry of `Pi.single i x`
+  gives the zero tuple for `i = 0` and `Pi.single j x` for `i = j.succ`.
 * `Fin.snoc_tail_comp_rev`: appending the first entry to the reversed tail reverses the tuple.
 * `Fin.init_comp_rev`: dropping the last entry of the reversed tuple is reversing the tail.
 * `Fin.init_cons`: dropping the last entry commutes with prepending a first one.
@@ -196,6 +198,20 @@ theorem tail_tail_comp_swap_zero_one {n : ℕ} (a : Fin (n + 2) → α) :
 theorem tail_snoc {n : ℕ} (a : Fin (n + 1) → α) (x : α) :
     tail (snoc a x : Fin (n + 2) → α) = snoc (tail a) x := by
   conv_lhs => rw [← cons_self_tail a, ← cons_snoc_eq_snoc_cons, tail_cons]
+
+/-- Dropping the first entry of `Pi.single 0 x` leaves the zero tuple. -/
+@[simp]
+theorem tail_single_zero {n : ℕ} {β : Fin (n + 1) → Type*} [∀ i, Zero (β i)] (x : β 0) :
+    tail (Pi.single 0 x) = 0 := by
+  rw [Pi.single, tail_update_zero]
+  rfl
+
+/-- Dropping the first entry of `Pi.single j.succ x` gives `Pi.single j x`. -/
+@[simp]
+theorem tail_single_succ {n : ℕ} {β : Fin (n + 1) → Type*} [∀ i, Zero (β i)] (j : Fin n)
+    (x : β j.succ) : tail (Pi.single j.succ x) = Pi.single j x := by
+  rw [Pi.single, tail_update_succ]
+  rfl
 
 /-- Appending the first entry of `a` to its reversed tail is reversing `a`. -/
 theorem snoc_tail_comp_rev {α : Type*} {n : ℕ} (a : Fin (n + 1) → α) :

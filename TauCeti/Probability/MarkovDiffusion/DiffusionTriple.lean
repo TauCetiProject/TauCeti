@@ -13,6 +13,8 @@ public import Mathlib.LinearAlgebra.BilinearForm.Properties
 public import Mathlib.MeasureTheory.Function.L2Space
 public import Mathlib.MeasureTheory.Measure.SeparableMeasure
 public import Mathlib.Topology.Algebra.Order.Archimedean
+public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Pi.FinTail
+import TauCeti.Data.Fin.Tuple.Basic
 
 /-!
 # Diffusion triples
@@ -61,6 +63,11 @@ The proofs never use the density of `A₀`: an element `F` of `A₀` with `∫ h
 * D. Bakry, I. Gentil and M. Ledoux, *Analysis and Geometry of Markov Diffusion Operators*,
   Grundlehren der mathematischen Wissenschaften 348, Springer, 2014: Definitions 3.1.1, 3.1.3
   and 3.1.8, formulas (3.1.1)–(3.1.8), and properties D1–D8 of §3.4.1.
+* D. Chafaï, *MarkovDiffusionOperators*, a Lean formalization of Bakry–Gentil–Ledoux,
+  [github.com/djalilchafai/MarkovDiffusionOperators](https://github.com/djalilchafai/MarkovDiffusionOperators)
+  (Apache-2.0). The structure `TauCeti.DiffusionTriple` follows the design of its diffusion
+  triples: total `Γ` and `L`, equalities holding almost everywhere, literal membership in `A₀`,
+  and a calculus on `A₀` that does not use its density.
 -/
 
 public section
@@ -191,20 +198,14 @@ theorem Γ_add_left (hf : f ∈ T.A₀) (hh : h ∈ T.A₀) (hg : g ∈ T.A₀) 
   have := Γ_comp_clm (T := T)
     (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin 2 ↦ ℝ) 0 + ContinuousLinearMap.proj 1)
     (f := ![f, h]) (fun i ↦ by fin_cases i <;> simpa) hg
-  simp only [add_apply, ContinuousLinearMap.proj_apply, Fin.sum_univ_two,
-    Matrix.cons_val_zero, Matrix.cons_val_one, Pi.single_eq_same, ne_eq, zero_ne_one,
-    not_false_eq_true, Pi.single_eq_of_ne, one_ne_zero, add_zero, zero_add, one_mul] at this
-  exact this
+  simpa [Fin.sum_univ_two, Pi.add_def] using this
 
 /-- `Γ` is homogeneous in its first argument. -/
 theorem Γ_smul_left (c : ℝ) (hf : f ∈ T.A₀) (hg : g ∈ T.A₀) :
     T.Γ (c • f) g =ᵐ[T.μ] c • T.Γ f g := by
   have := Γ_comp_clm (T := T) (c • ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin 1 ↦ ℝ) 0)
     (f := ![f]) (fun i ↦ by fin_cases i; simpa) hg
-  simp only [smul_apply, ContinuousLinearMap.proj_apply, smul_eq_mul,
-    Finset.univ_unique, Fin.default_eq_zero, Matrix.cons_val_fin_one, Pi.single_eq_same,
-    mul_one, Finset.sum_singleton] at this
-  exact this
+  simpa [Pi.smul_def] using this
 
 /-- `Γ(0, g) = 0`. -/
 theorem Γ_zero_left (hg : g ∈ T.A₀) : T.Γ 0 g =ᵐ[T.μ] 0 := by
@@ -254,26 +255,21 @@ theorem Γ_sub_right (hg : g ∈ T.A₀) (hf : f ∈ T.A₀) (hh : h ∈ T.A₀)
 
 /-! ### The Leibniz rule -/
 
-private theorem hasFDerivAt_mul_fin_two (z : Fin 2 → ℝ) :
-    HasFDerivAt (fun z : Fin 2 → ℝ ↦ z 0 * z 1)
-      (z 0 • ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin 2 ↦ ℝ) 1 +
-        z 1 • ContinuousLinearMap.proj 0) z :=
-  (hasFDerivAt_apply 0 z).mul (hasFDerivAt_apply 1 z)
-
-private theorem contDiff_mul_fin_two : ContDiff ℝ (⊤ : ℕ∞) fun z : Fin 2 → ℝ ↦ z 0 * z 1 :=
-  (contDiff_apply ℝ (fun _ : Fin 2 ↦ ℝ) 0).mul (contDiff_apply ℝ (fun _ : Fin 2 ↦ ℝ) 1)
-
 /-- The Leibniz rule `Γ(fg, h) = f Γ(g, h) + g Γ(f, h)` (Bakry–Gentil–Ledoux, (3.1.8)). -/
 theorem Γ_mul_left (hf : f ∈ T.A₀) (hg : g ∈ T.A₀) (hh : h ∈ T.A₀) :
     T.Γ (f * g) h =ᵐ[T.μ] f * T.Γ g h + g * T.Γ f h := by
-  have := T.Γ_comp _ contDiff_mul_fin_two (by simp) ![f, g]
-    (fun i ↦ by fin_cases i <;> simpa) h hh
-  filter_upwards [this] with x hx
-  simp only [Matrix.cons_val_zero, Matrix.cons_val_one, (hasFDerivAt_mul_fin_two _).fderiv,
-    Fin.sum_univ_two] at hx
+  have hd (z : Fin 2 → ℝ) : HasFDerivAt (fun z : Fin 2 → ℝ ↦ z 0 * z 1)
+      (z 0 • ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin 2 ↦ ℝ) 1 +
+        z 1 • ContinuousLinearMap.proj 0) z :=
+    (hasFDerivAt_apply 0 z).mul (hasFDerivAt_apply 1 z)
+  filter_upwards [T.Γ_comp _ ((contDiff_apply ℝ (fun _ : Fin 2 ↦ ℝ) 0).mul
+    (contDiff_apply ℝ (fun _ : Fin 2 ↦ ℝ) 1)) (by simp) ![f, g]
+    (fun i ↦ by fin_cases i <;> simpa) h hh] with x hx
+  simp only [Matrix.cons_val_zero, Matrix.cons_val_one, (hd _).fderiv, Fin.sum_univ_two] at hx
   simp only [Pi.mul_apply, Pi.add_apply]
-  rw [show (f * g) = fun x ↦ f x * g x from rfl, hx]
-  simp
+  rw [Pi.mul_def, hx]
+  simp only [add_apply, smul_apply, ContinuousLinearMap.proj_apply, Pi.single_eq_same,
+    Pi.single_eq_of_ne one_ne_zero, Pi.single_eq_of_ne zero_ne_one, smul_eq_mul]
   ring
 
 /-- The Leibniz rule in the second argument, `Γ(h, fg) = f Γ(h, g) + g Γ(h, f)`. -/
@@ -341,48 +337,17 @@ private theorem sum_fn_mem {ι : Type*} [Fintype ι] {a : ι → E → ℝ} (ha 
   rw [← Finset.sum_fn]
   exact sum_mem fun i _ ↦ ha i
 
-/-- `Fin.tail` as a continuous linear map. -/
-private def tailCLM (k : ℕ) : (Fin (k + 1) → ℝ) →L[ℝ] Fin k → ℝ :=
-  ContinuousLinearMap.pi fun i ↦ ContinuousLinearMap.proj i.succ
-
-private theorem tailCLM_apply {k : ℕ} (z : Fin (k + 1) → ℝ) : tailCLM k z = Fin.tail z :=
-  rfl
-
-private theorem contDiff_mul_apply_zero {k : ℕ} {φ : (Fin k → ℝ) → ℝ}
-    (hφ : ContDiff ℝ (⊤ : ℕ∞) φ) :
-    ContDiff ℝ (⊤ : ℕ∞) fun z : Fin (k + 1) → ℝ ↦ φ (tailCLM k z) * z 0 :=
-  (hφ.comp (tailCLM k).contDiff).mul (contDiff_apply ℝ (fun _ : Fin (k + 1) ↦ ℝ) 0)
-
-private theorem fderiv_mul_apply_zero {k : ℕ} {φ : (Fin k → ℝ) → ℝ} (hφ : Differentiable ℝ φ)
-    (z : Fin (k + 1) → ℝ) :
-    fderiv ℝ (fun z : Fin (k + 1) → ℝ ↦ φ (tailCLM k z) * z 0) z =
-      φ (tailCLM k z) • ContinuousLinearMap.proj 0 +
-        z 0 • (fderiv ℝ φ (tailCLM k z)).comp (tailCLM k) :=
-  (((hφ _).hasFDerivAt.comp z (tailCLM k).hasFDerivAt).mul (hasFDerivAt_apply 0 z)).fderiv
-
-private theorem tailCLM_single_zero {k : ℕ} : tailCLM k (Pi.single 0 1) = 0 := by
-  ext i
-  simp [tailCLM_apply, Fin.tail, Fin.succ_ne_zero]
-
-private theorem tailCLM_single_succ {k : ℕ} (j : Fin k) :
-    tailCLM k (Pi.single j.succ 1) = Pi.single j 1 := by
-  ext i
-  simp [tailCLM_apply, Fin.tail, Pi.single_apply]
-
-omit [MeasurableSpace E] in
-private theorem cons_apply {k : ℕ} (h : E → ℝ) (f : Fin k → E → ℝ) (x : E) :
-    (fun i ↦ (Fin.cons h f : Fin (k + 1) → E → ℝ) i x) = Fin.cons (h x) fun i ↦ f i x := by
-  ext i
-  refine Fin.cases ?_ (fun i ↦ ?_) i <;> simp
-
 /-- `A₀` absorbs smooth functions of its elements: `φ(f₁, …, f_k) h ∈ A₀` for smooth `φ`, with
 no condition on `φ 0`. -/
 theorem comp_mul_mem {k : ℕ} {φ : (Fin k → ℝ) → ℝ} (hφ : ContDiff ℝ (⊤ : ℕ∞) φ)
     {f : Fin k → E → ℝ} (hf : ∀ i, f i ∈ T.A₀) (hh : h ∈ T.A₀) :
     (fun x ↦ φ (fun i ↦ f i x) * h x) ∈ T.A₀ := by
-  simpa [tailCLM_apply, cons_apply] using
-    T.comp_mem _ (contDiff_mul_apply_zero hφ) (by simp) (Fin.cons h f)
-      (Fin.forall_fin_succ.2 ⟨by simpa, fun i ↦ by simpa using hf i⟩)
+  -- `φ(f) h = ψ(h, f₁, …, f_k)` for `ψ z = φ(z₁, …, z_k) z₀`, which vanishes at the origin
+  let τ := ContinuousLinearMap.finTail ℝ fun _ : Fin (k + 1) ↦ ℝ
+  have hψ : ContDiff ℝ (⊤ : ℕ∞) fun z ↦ φ (τ z) * z 0 :=
+    (hφ.comp τ.contDiff).mul (contDiff_apply ℝ _ 0)
+  simpa [τ, Fin.tail_def] using T.comp_mem _ hψ (by simp) (Fin.cons h f)
+    (Fin.forall_fin_succ.2 ⟨by simpa, fun i ↦ by simpa using hf i⟩)
 
 /-- The diffusion property for `φ(f₁, …, f_k) h`, with `φ` smooth but not necessarily vanishing
 at the origin: `Γ(φ(f) h, g) = φ(f) Γ(h, g) + h Σᵢ ∂ᵢφ(f) Γ(fᵢ, g)`. -/
@@ -391,13 +356,25 @@ theorem Γ_comp_mul {k : ℕ} {φ : (Fin k → ℝ) → ℝ} (hφ : ContDiff ℝ
     T.Γ (fun x ↦ φ (fun i ↦ f i x) * h x) g =ᵐ[T.μ] fun x ↦
       φ (fun i ↦ f i x) * T.Γ h g x +
         h x * ∑ i, fderiv ℝ φ (fun j ↦ f j x) (Pi.single i 1) * T.Γ (f i) g x := by
-  have := T.Γ_comp _ (contDiff_mul_apply_zero hφ) (by simp) (Fin.cons h f)
-    (Fin.forall_fin_succ.2 ⟨by simpa, fun i ↦ by simpa using hf i⟩) g hg
-  simp only [fderiv_mul_apply_zero (hφ.differentiable (by simp)), Fin.sum_univ_succ,
-    add_apply, smul_apply,
-    ContinuousLinearMap.comp_apply, ContinuousLinearMap.proj_apply, tailCLM_single_zero,
-    tailCLM_single_succ] at this
-  simpa [tailCLM_apply, cons_apply, Finset.mul_sum, mul_comm, mul_left_comm] using this
+  -- `φ(f) h = ψ(h, f₁, …, f_k)` for `ψ z = φ(z₁, …, z_k) z₀`, which vanishes at the origin
+  let τ := ContinuousLinearMap.finTail ℝ fun _ : Fin (k + 1) ↦ ℝ
+  have hψ : ContDiff ℝ (⊤ : ℕ∞) fun z ↦ φ (τ z) * z 0 :=
+    (hφ.comp τ.contDiff).mul (contDiff_apply ℝ _ 0)
+  have hd (z : Fin (k + 1) → ℝ) : HasFDerivAt (fun z ↦ φ (τ z) * z 0)
+      (φ (τ z) • ContinuousLinearMap.proj 0 + z 0 • (fderiv ℝ φ (τ z)).comp τ) z :=
+    ((hφ.differentiable (by simp) _).hasFDerivAt.comp z τ.hasFDerivAt).mul (hasFDerivAt_apply 0 z)
+  filter_upwards [T.Γ_comp _ hψ (by simp) (Fin.cons h f)
+    (Fin.forall_fin_succ.2 ⟨by simpa, fun i ↦ by simpa using hf i⟩) g hg] with x hx
+  -- evaluate the derivative of `ψ` at the basis vectors, then the tuple `(h, f₁, …, f_k)`
+  rw [(hd _).fderiv] at hx
+  simp only [Fin.sum_univ_succ, add_apply, smul_apply,
+    ContinuousLinearMap.comp_apply, ContinuousLinearMap.proj_apply, τ,
+    ContinuousLinearMap.finTail_apply, Fin.tail_single_zero, Fin.tail_single_succ, map_zero,
+    Pi.single_eq_same, Pi.single_eq_of_ne' (Fin.succ_ne_zero _), smul_eq_mul, mul_one, mul_zero,
+    add_zero, zero_add, Fin.cons_zero] at hx
+  simp only [Fin.tail_def, Fin.cons_succ] at hx
+  rw [hx, Finset.mul_sum]
+  simp only [mul_assoc]
 
 /-! ### The chain rule for `L` -/
 
@@ -478,7 +455,7 @@ theorem L_mul (hf : f ∈ T.A₀) (hg : g ∈ T.A₀) :
   have hfd : fderiv ℝ (fun z : Fin 2 → ℝ ↦ z 0 * z 1) = fun z ↦
       z 0 • ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin 2 ↦ ℝ) 1 +
         z 1 • ContinuousLinearMap.proj 0 :=
-    funext fun z ↦ (hasFDerivAt_mul_fin_two z).fderiv
+    funext fun z ↦ ((hasFDerivAt_apply 0 z).mul (hasFDerivAt_apply 1 z)).fderiv
   have hfdd : ∀ z, fderiv ℝ (fun z : Fin 2 → ℝ ↦
       z 0 • ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin 2 ↦ ℝ) 1 +
         z 1 • ContinuousLinearMap.proj 0) z =
@@ -490,12 +467,15 @@ theorem L_mul (hf : f ∈ T.A₀) (hg : g ∈ T.A₀) :
       (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin 2 ↦ ℝ) 1)).fun_add
         ((hasFDerivAt_apply (𝕜 := ℝ) 1 z).smul_const
           (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin 2 ↦ ℝ) 0))).fderiv
-  filter_upwards [T.L_comp _ contDiff_mul_fin_two (by simp) (f := ![f, g])
+  filter_upwards [T.L_comp _ ((contDiff_apply ℝ (fun _ : Fin 2 ↦ ℝ) 0).mul
+    (contDiff_apply ℝ (fun _ : Fin 2 ↦ ℝ) 1)) (by simp) (f := ![f, g])
     (fun i ↦ by fin_cases i <;> simpa), T.Γ_comm g hg f hf] with x hx hc
   simp only [hfd] at hx
   simp only [Matrix.cons_val_zero, Matrix.cons_val_one, hfdd, Fin.sum_univ_two] at hx
-  rw [show f * g = fun x ↦ f x * g x from rfl, hx, hc]
-  simp
+  rw [Pi.mul_def, hx, hc]
+  simp only [add_apply, smul_apply, ContinuousLinearMap.proj_apply,
+    ContinuousLinearMap.smulRight_apply, Pi.single_eq_same, Pi.single_eq_of_ne one_ne_zero,
+    Pi.single_eq_of_ne zero_ne_one, Pi.add_apply, Pi.mul_apply, Pi.smul_apply, smul_eq_mul]
   ring
 
 /-! ### The Cauchy–Schwarz inequality -/
