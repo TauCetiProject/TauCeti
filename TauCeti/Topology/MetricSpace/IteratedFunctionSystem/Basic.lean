@@ -168,6 +168,7 @@ theorem wordRatio_append (v w : List ι) : F.wordRatio (v ++ w) = F.wordRatio v 
   simp [wordRatio]
 
 /-- The ratio of the word `[v 0, …, v (n - 1)]` is the product of the ratios of its letters. -/
+@[simp]
 theorem wordRatio_ofFn {n : ℕ} (v : Fin n → ι) :
     F.wordRatio (List.ofFn v) = ∏ k, F.ratio (v k) := by
   simp [wordRatio, List.map_ofFn, List.prod_ofFn]

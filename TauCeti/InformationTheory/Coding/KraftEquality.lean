@@ -7,9 +7,9 @@ module
 
 public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
 public import Mathlib.Algebra.Ring.Defs
+public import Mathlib.Data.Finset.Preimage
 import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
 import Mathlib.Algebra.BigOperators.Ring.Finset
-import Mathlib.Data.Finset.Preimage
 import Mathlib.Data.Stream.Init
 
 /-!
@@ -18,7 +18,7 @@ import Mathlib.Data.Stream.Init
 Let `P` be a finite set of words over an alphabet `ι` such that every infinite sequence
 `ω : ℕ → ι` has exactly one prefix in `P`, that is, exactly one word `w ∈ P` with
 `List.ofFn (fun k : Fin w.length ↦ ω k) = w`: a complete prefix code. If weights `p i` in a
-commutative semiring sum to `1`, then the weights `p i₁ * ⋯ * p iₙ` of the words `[i₁, …, iₙ]` of
+semiring sum to `1`, then the weights `p i₁ * ⋯ * p iₙ` of the words `[i₁, …, iₙ]` of
 `P` also sum to `1` (`TauCeti.sum_prod_map_eq_one_of_existsUnique_prefix`).
 
 With the weights `p i = 1 / #ι` this is the case of equality in Kraft's inequality for prefix-free
@@ -29,7 +29,8 @@ the covering and measure estimates for self-similar sets.
 
 The proof is by induction on the length of the longest word of `P`. A code containing the empty
 word is `{[]}`. Otherwise, for each letter `i`, the words of `P` beginning with `i`, with that
-letter removed, form a complete prefix code with shorter words.
+letter removed, form a complete prefix code with shorter words, and a sum over `P` splits along
+these codes (`TauCeti.sum_eq_sum_sum_preimage_cons`).
 
 ## References
 
@@ -59,24 +60,23 @@ private theorem eq_singleton_nil_of_existsUnique_prefix [Nonempty ι] {P : Finse
   refine eq_singleton_iff_unique_mem.2 ⟨hnil, fun w hw ↦ ?_⟩
   exact (hP fun k ↦ w.getD k (Classical.arbitrary ι)).unique ⟨hw, by simp⟩ ⟨hnil, by simp⟩
 
-/-- A sum over a finite set of nonempty words splits according to the first letter of the words. -/
-private theorem sum_eq_sum_sum_preimage_cons {M : Type*} [Fintype ι] [Nonempty ι] [AddCommMonoid M]
+/-- A sum over a finite set of nonempty words splits according to the first letter of the words:
+the words beginning with `i` are the words `i :: v` with `v` in the preimage of the set under
+`List.cons i`. -/
+theorem sum_eq_sum_sum_preimage_cons {M : Type*} [Fintype ι] [AddCommMonoid M]
     {P : Finset (List ι)} (hnil : [] ∉ P) (g : List ι → M) :
     ∑ w ∈ P, g w = ∑ i, ∑ v ∈ P.preimage (List.cons i) List.cons_injective.injOn, g (i :: v) := by
-  classical
-  have hcons {w : List ι} (hw : w ∈ P) : ∃ i v, w = i :: v :=
-    List.exists_cons_of_ne_nil (ne_of_mem_of_not_mem hw hnil)
-  refine Eq.trans ?_ (sum_sigma univ _ fun x : (_ : ι) × List ι ↦ g (x.1 :: x.2))
-  refine sum_nbij' (fun w ↦ ⟨w.headD (Classical.arbitrary ι), w.tail⟩) (fun x ↦ x.1 :: x.2)
-    (fun w hw ↦ ?_) (fun x hx ↦ by simpa using hx) (fun w hw ↦ ?_) (fun _ _ ↦ rfl) (fun w hw ↦ ?_)
-  · obtain ⟨i, v, rfl⟩ := hcons hw
-    simpa using hw
-  all_goals obtain ⟨i, v, rfl⟩ := hcons hw; simp
+  rw [← sum_sigma univ _ fun x : (_ : ι) × List ι ↦ g (x.1 :: x.2)]
+  refine (sum_bij (fun x _ ↦ x.1 :: x.2) (fun x hx ↦ by simpa using hx) (fun x _ y _ h ↦ ?_)
+    (fun w hw ↦ ?_) fun _ _ ↦ rfl).symm
+  · simpa [Sigma.ext_iff] using h
+  · obtain ⟨i, v, rfl⟩ := List.exists_cons_of_ne_nil (ne_of_mem_of_not_mem hw hnil)
+    exact ⟨⟨i, v⟩, by simpa using hw, rfl⟩
 
 /-- **Kraft's equality.** Let `P` be a finite set of words such that every sequence `ω : ℕ → ι` has
 exactly one prefix in `P`. If the weights `p i` sum to `1`, then the products of the weights along
 the words of `P` sum to `1`. -/
-theorem sum_prod_map_eq_one_of_existsUnique_prefix [Fintype ι] [CommSemiring R] {p : ι → R}
+theorem sum_prod_map_eq_one_of_existsUnique_prefix [Fintype ι] [Semiring R] {p : ι → R}
     (hp : ∑ i, p i = 1) {P : Finset (List ι)}
     (hP : ∀ ω : ℕ → ι, ∃! w, w ∈ P ∧ List.ofFn (fun k : Fin w.length ↦ ω k) = w) :
     ∑ w ∈ P, (w.map p).prod = 1 := by

@@ -107,10 +107,13 @@ theorem sum_rpow_eq_one_iff_of_forall_eq [Nonempty ι] {c : ℝ≥0} (hc₀ : 0 
     ∑ i, r i ^ s = 1 ↔ s = Real.log (Fintype.card ι) / Real.log (c : ℝ)⁻¹ := by
   have hN : (0 : ℝ) < Fintype.card ι := mod_cast Fintype.card_pos
   have hc' : (c : ℝ) ≠ 1 := mod_cast hc₁.ne
-  simp_rw [hr]
-  rw [sum_const, card_univ, nsmul_eq_mul, ← NNReal.coe_inj, NNReal.coe_mul, NNReal.coe_rpow,
-    NNReal.coe_natCast, NNReal.coe_one, ← eq_inv_mul_iff_mul_eq₀ hN.ne', mul_one,
-    ← Real.logb_eq_iff_rpow_eq (coe_pos.2 hc₀) hc' (inv_pos.2 hN), eq_comm, Real.logb,
-    Real.log_inv, Real.log_inv, neg_div, div_neg]
+  -- The equation reads `N * c ^ s = 1`, that is `c ^ s = N⁻¹`, that is `s = logb c N⁻¹`.
+  have key : (c : ℝ) ^ s = (Fintype.card ι : ℝ)⁻¹ ↔ s = Real.logb c (Fintype.card ι)⁻¹ := by
+    rw [eq_comm (a := s), Real.logb_eq_iff_rpow_eq (coe_pos.2 hc₀) hc' (inv_pos.2 hN)]
+  suffices (Fintype.card ι : ℝ) * (c : ℝ) ^ s = 1 ↔
+      s = Real.log (Fintype.card ι) / Real.log (c : ℝ)⁻¹ by
+    simpa [hr, ← NNReal.coe_inj] using this
+  rw [← eq_inv_mul_iff_mul_eq₀ hN.ne', mul_one, key]
+  simp [Real.logb, neg_div, div_neg]
 
 end NNReal
