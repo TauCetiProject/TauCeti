@@ -19,6 +19,7 @@ import TauCeti.Algebra.MonoidAlgebra.Exactness
 import Mathlib.RepresentationTheory.Invariants
 import TauCeti.RepresentationTheory.OfModule
 import TauCeti.RepresentationTheory.PGroupInvariants
+import TauCeti.RingTheory.SimpleModule.Basic
 
 /-!
 # Monoid algebras over a local ring
@@ -323,7 +324,7 @@ variable (k G) in
 `k[G] ⧸ ker ε`, the quotient by the augmentation ideal, is simple. -/
 theorem isSimpleModule_quotient_ker_augmentation :
     IsSimpleModule (MonoidAlgebra k G) (MonoidAlgebra k G ⧸ RingHom.ker (augmentation k G)) :=
-  isSimpleModule_iff_isCoatom.mpr (isMaximal_ker_augmentation k G).out
+  (augmentation k G).isSimpleModule_quotient_ker (augmentation_surjective k G)
 
 /-- **The trivial module is the only simple module when the augmentation is local.** Over a
 division ring `k`, if the augmentation `k[G] → k` is a local homomorphism (for instance for a
@@ -332,15 +333,9 @@ every simple `k[G]`-module is isomorphic to the trivial module `k[G] ⧸ ker ε`
 theorem nonempty_linearEquiv_quotient_ker_augmentation [IsLocalHom (augmentation k G)]
     (M : Type*) [AddCommGroup M] [Module (MonoidAlgebra k G) M]
     [IsSimpleModule (MonoidAlgebra k G) M] :
-    Nonempty (M ≃ₗ[MonoidAlgebra k G] MonoidAlgebra k G ⧸ RingHom.ker (augmentation k G)) := by
-  obtain ⟨I, hI, ⟨e⟩⟩ := isSimpleModule_iff_quot_maximal.1 ‹_›
-  -- An element of `I` with nonzero augmentation would be a unit, so `I` lies in `ker ε`.
-  have hle : I ≤ RingHom.ker (augmentation k G) := fun x hx ↦ by
-    by_contra h
-    exact hI.ne_top (I.eq_top_of_isUnit_mem hx
-      (isUnit_of_map_unit (augmentation k G) x (isUnit_iff_ne_zero.2 h)))
-  exact ⟨e.trans (Submodule.quotEquivOfEq _ _
-    (hI.eq_of_le (isMaximal_ker_augmentation k G).ne_top hle))⟩
+    Nonempty (M ≃ₗ[MonoidAlgebra k G] MonoidAlgebra k G ⧸ RingHom.ker (augmentation k G)) :=
+  (augmentation k G).nonempty_linearEquiv_quotient_ker_of_isLocalHom
+    (augmentation_surjective k G) M
 
 end Simple
 

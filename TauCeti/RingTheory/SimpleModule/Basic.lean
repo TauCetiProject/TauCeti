@@ -22,7 +22,9 @@ the same universe, since the family `M : ι → Type u` is universe-monomorphic;
 the binary case with the two factors in unrelated universes.
 
 For a **simple** module it records that a scalar commuting with `R`, such as a natural number,
-either kills no nonzero element or kills every element.
+either kills no nonzero element or kills every element. For a surjective ring map `f` onto a
+division ring, `R ⧸ ker f` is simple, and it is the only simple module up to isomorphism when `f`
+is a local homomorphism.
 
 It also records which elements a linear map from a semisimple module can connect: some
 `R`-linear map sends `w : M` to `x : N` exactly when every scalar killing `w` kills `x`. The target
@@ -40,6 +42,10 @@ finite-generation hypothesis.
 
 * `TauCeti.forall_smul_eq_zero_of_ne_zero_of_smul_eq_zero`: in a simple module, a scalar commuting
   with `R` that kills one nonzero element kills every element.
+* `RingHom.isSimpleModule_quotient_ker`: for a surjection `f` onto a division ring, `R ⧸ ker f`
+  is a simple module.
+* `RingHom.nonempty_linearEquiv_quotient_ker_of_isLocalHom`: if moreover `f` is a local
+  homomorphism, every simple `R`-module is isomorphic to `R ⧸ ker f`.
 * `IsSemisimpleModule.prod`: a product of two semisimple modules is semisimple.
 * `LinearMap.exists_isIdempotentElem_comp_eq_disjoint_ker`: a linear map out of a semisimple
   module is unchanged by an idempotent endomorphism whose range meets the kernel trivially.
@@ -71,6 +77,27 @@ theorem forall_smul_eq_zero_of_ne_zero_of_smul_eq_zero {S : Type*} [SMul S M]
     (m : M) : c • m = 0 := by
   obtain ⟨r, rfl⟩ := _root_.IsSimpleModule.toSpanSingleton_surjective R hm₀ m
   simp only [LinearMap.toSpanSingleton_apply, ← smul_comm r c, h, smul_zero]
+
+/-- **The quotient by the kernel of a map onto a division ring is simple.** If `f : R →+* K` is
+surjective and `K` is a division ring, then `R ⧸ ker f` is a simple `R`-module. -/
+theorem _root_.RingHom.isSimpleModule_quotient_ker {K : Type*} [DivisionRing K] (f : R →+* K)
+    (hf : Function.Surjective f) : IsSimpleModule R (R ⧸ RingHom.ker f) :=
+  isSimpleModule_iff_isCoatom.mpr (RingHom.ker_isMaximal_of_surjective f hf).out
+
+/-- **Simple modules over a ring with a local map onto a division ring.** If `f : R →+* K` is a
+surjective local homomorphism onto a division ring, every simple `R`-module is isomorphic to
+`R ⧸ ker f`: an element of a maximal left ideal with nonzero image would be a unit, so every
+maximal left ideal lies in, and hence equals, `ker f`. -/
+theorem _root_.RingHom.nonempty_linearEquiv_quotient_ker_of_isLocalHom {K : Type*}
+    [DivisionRing K] (f : R →+* K) [IsLocalHom f] (hf : Function.Surjective f) (M : Type*)
+    [AddCommGroup M] [Module R M] [IsSimpleModule R M] :
+    Nonempty (M ≃ₗ[R] R ⧸ RingHom.ker f) := by
+  obtain ⟨I, hI, ⟨e⟩⟩ := isSimpleModule_iff_quot_maximal.1 ‹_›
+  have hle : I ≤ RingHom.ker f := fun x hx ↦ by
+    by_contra h
+    exact hI.ne_top (I.eq_top_of_isUnit_mem hx (isUnit_of_map_unit f x (isUnit_iff_ne_zero.2 h)))
+  exact ⟨e.trans (Submodule.quotEquivOfEq _ _
+    (hI.eq_of_le (RingHom.ker_isMaximal_of_surjective f hf).ne_top hle))⟩
 
 end SimpleModule
 
