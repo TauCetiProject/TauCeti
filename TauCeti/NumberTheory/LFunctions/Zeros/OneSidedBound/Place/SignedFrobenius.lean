@@ -137,7 +137,8 @@ theorem isArithFrobAt_eq_autEquivPow_symm_placeOfInt_mul_complexConj_pow
     rcases hε with h₁ | h₁
     · simp [ρ, h₁]
     · have hc : c (algebraMap P.baseField E P.baseRoot) =
-          -(algebraMap P.baseField E P.baseRoot) := P.complexConj_algebraMap_baseRoot s
+          -(algebraMap P.baseField E P.baseRoot) := by
+        simp [c]
       simp [ρ, h₁, hc]
   · exact hζσ.trans (P.autEquivPow_symm_placeOfInt_mul_complexConj_pow_apply_hostRoot s p ε
       ((Fact.out : p.Prime).coprime_iff_not_dvd.mpr hpq) hε).symm

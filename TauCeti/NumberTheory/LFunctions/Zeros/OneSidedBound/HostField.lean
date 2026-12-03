@@ -155,6 +155,13 @@ instance instIsQuadraticExtensionBaseField : Algebra.IsQuadraticExtension ℚ P.
 /-- The imaginary quadratic base is a CM field. -/
 instance instIsCMFieldBaseField : IsCMField P.baseField := IsCMField.ofCMExtension ℚ _
 
+/-- Complex conjugation negates the quadratic generator. -/
+@[simp] theorem complexConj_baseRoot :
+    IsCMField.complexConj P.baseField P.baseRoot = -P.baseRoot := by
+  apply P.baseField.val.injective
+  rw [IsCMField.complexEmbedding_complexConj _ P.baseField.val.toRingHom, map_neg]
+  exact P.conj_baseRoot
+
 /-- The imaginary quadratic base has a unique infinite place. -/
 instance instSubsingletonInfinitePlaceBaseField : Subsingleton (InfinitePlace P.baseField) := by
   have heq := TauCeti.NumberField.infinitePlace_eq_mk_of_finrank_eq_two P.finrank_baseField
@@ -220,14 +227,6 @@ instance instIsAbelianGaloisHostFieldRat (s : ℕ) : IsAbelianGalois ℚ (P.host
 /-- The host is abelian Galois over its imaginary quadratic base. -/
 instance instIsAbelianGaloisHostField (s : ℕ) : IsAbelianGalois P.baseField (P.hostField s) :=
   IsCyclotomicExtension.isAbelianGalois {P.q₁ s} P.baseField (P.hostField s)
-
-/-- Complex conjugation in the host negates the image of the quadratic generator. -/
-@[simp] theorem complexConj_algebraMap_baseRoot (s : ℕ) :
-    IsCMField.complexConj (P.hostField s) (algebraMap P.baseField (P.hostField s) P.baseRoot) =
-      -(algebraMap P.baseField (P.hostField s) P.baseRoot) := by
-  apply (P.hostField s).val.injective
-  rw [IsCMField.complexEmbedding_complexConj _ (P.hostField s).val.toRingHom, map_neg]
-  exact P.conj_baseRoot
 
 /-- Every number field containing a primitive root of the host order has an even number
 of infinite places, independently of the choice of the base quadratic field. -/
