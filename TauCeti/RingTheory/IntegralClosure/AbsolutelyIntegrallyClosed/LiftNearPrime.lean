@@ -6,11 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.FinitePresentation
+public import Mathlib.RingTheory.LocalRing.ResidueField.Ideal
 public import Mathlib.RingTheory.Localization.AtPrime.Basic
 public import Mathlib.RingTheory.Localization.Away.Basic
 public import TauCeti.RingTheory.IntegralClosure.AbsolutelyIntegrallyClosed
 
-import Mathlib.RingTheory.LocalRing.ResidueField.Ideal
 import Mathlib.RingTheory.Localization.FractionRing
 import TauCeti.RingTheory.IntegralClosure.ExtendAlgHom
 import TauCeti.RingTheory.Localization.FinitePresentation
@@ -26,6 +26,9 @@ for some `a ∉ p`.
 
 ## Main results
 
+* `Localization.Away.exists_algHom_isUnit_of_residueField_ne_zero`: finitely many elements of
+  `Localization.Away a` that are nonzero in `p.ResidueField` simultaneously become units in
+  `Localization.Away a'` for some `a' ∉ p` admitting an `A`-algebra map from `Localization.Away a`.
 * `TauCeti.IsAbsolutelyIntegrallyClosed.exists_ringHom_lift_away`: lifts `g : R →+* A` along an
   integral, finitely presented `f : R →+* B` with `ker f ≤ ker g` to `Localization.Away a`.
 * `TauCeti.IsAbsolutelyIntegrallyClosed.exists_algHom_lift_away`: the `k`-algebra version.
@@ -48,6 +51,44 @@ and the algebraic lifting step of `exists_cover_point_near_prime`).
 -/
 
 public section
+
+namespace Localization.Away
+
+/-- Given a prime ideal `p` of `A`, an `A`-algebra map
+`φ : Localization.Away a →ₐ[A] p.ResidueField`, and finitely many elements
+`y σ : Localization.Away a` whose images under `φ` are nonzero, there exist `a' ∉ p` and an
+`A`-algebra map `ψ : Localization.Away a →ₐ[A] Localization.Away a'` under which every `y σ`
+becomes a unit. -/
+theorem exists_algHom_isUnit_of_residueField_ne_zero {A G : Type*} [CommRing A] [Finite G]
+    (p : Ideal A) [p.IsPrime] {a : A} (φ : Localization.Away a →ₐ[A] p.ResidueField)
+    (y : G → Localization.Away a) (hy : ∀ σ : G, φ (y σ) ≠ 0) :
+    ∃ a' ∉ p, ∃ ψ : Localization.Away a →ₐ[A] Localization.Away a',
+      ∀ σ : G, IsUnit (ψ (y σ)) := by
+  have := Fintype.ofFinite G
+  have ha : a ∉ p := fun h ↦
+    ((IsLocalization.Away.algebraMap_isUnit (S := Localization.Away a) a).map φ).ne_zero
+      (by rw [φ.commutes]; exact Ideal.algebraMap_residueField_eq_zero.mpr h)
+  have h_num (σ : G) : ∃ r ∉ p, ∃ s : Submonoid.powers a,
+      y σ * algebraMap A (Localization.Away a) s = algebraMap A _ r := by
+    obtain ⟨⟨r, s⟩, hrs⟩ := IsLocalization.surj (.powers a) (y σ)
+    refine ⟨r, fun hr ↦ ?_, s, hrs⟩
+    have h_zero : φ (y σ) * φ (algebraMap A _ s) = 0 := by
+      rw [← map_mul, hrs, φ.commutes]
+      exact Ideal.algebraMap_residueField_eq_zero.mpr hr
+    exact hy σ ((mul_eq_zero.mp h_zero).resolve_right
+      ((IsLocalization.map_units (Localization.Away a) s).map φ).ne_zero)
+  choose r hr s hs using h_num
+  let a' : A := a * ∏ σ : G, r σ
+  have h_unit_a' := IsLocalization.Away.algebraMap_isUnit (S := Localization.Away a') a'
+  rw [map_mul, map_prod, IsUnit.mul_iff, IsUnit.prod_univ_iff] at h_unit_a'
+  let ψ : Localization.Away a →ₐ[A] Localization.Away a' :=
+    IsLocalization.Away.liftAlgHom (f := Algebra.ofId A (Localization.Away a')) a h_unit_a'.1
+  refine ⟨a', p.primeCompl.mul_mem ha (p.primeCompl.prod_mem fun σ _ ↦ hr σ), ψ, fun σ ↦ ?_⟩
+  have h_eq : ψ (y σ) * algebraMap A (Localization.Away a') (s σ) = algebraMap A _ (r σ) := by
+    simpa [map_mul, ψ.commutes] using congrArg ψ (hs σ)
+  exact isUnit_of_mul_isUnit_left (h_eq.symm ▸ h_unit_a'.2 σ)
+
+end Localization.Away
 
 namespace TauCeti.IsAbsolutelyIntegrallyClosed
 
@@ -122,46 +163,25 @@ theorem exists_algHom_lift_away_isUnit_coord {k G ι κ : Type*} {R B A : Type u
     ∃ a ∉ p, ∃ i : G → ι, ∃ v : B →ₐ[k] Localization.Away a,
       v.comp f = (IsScalarTower.toAlgHom k A (Localization.Away a)).comp g ∧
         ∀ σ : G, IsUnit (v (b σ (i σ))) := by
-  have := Fintype.ofFinite G
   obtain ⟨a, ha, v₀, hv₀⟩ := exists_algHom_lift_away p f g hf_int hf_fp hker
   have ha_res : IsUnit (algebraMap A p.ResidueField a) :=
     isUnit_iff_ne_zero.mpr (mt Ideal.algebraMap_residueField_eq_zero.mp ha)
-  let φ_res : Localization.Away a →+* p.ResidueField := IsLocalization.Away.lift a ha_res
+  let φ_res : Localization.Away a →ₐ[A] p.ResidueField :=
+    IsLocalization.Away.liftAlgHom (f := Algebra.ofId A p.ResidueField) a ha_res
   have h_ne (σ : G) : ∃ i : ι, φ_res (v₀ (b σ i)) ≠ 0 := by
     by_contra h_all
     push Not at h_all
     refine hp.ne_top (eq_top_mono (span_le.mpr (Set.range_subset_iff.mpr fun j ↦
       Ideal.algebraMap_residueField_eq_zero.mp ?_)) hg_top)
     have h_eq : φ_res (v₀ (f (x j))) = algebraMap A p.ResidueField (g (x j)) := by
-      simpa [φ_res] using congrArg φ_res (AlgHom.congr_fun hv₀ (x j))
+      simpa using congrArg φ_res (AlgHom.congr_fun hv₀ (x j))
     rw [Function.comp_apply, ← h_eq, ← hb σ j, map_sum, map_sum]
     exact Finset.sum_eq_zero fun i _ ↦ by
       rw [map_smul, Algebra.smul_def, map_mul, h_all i, mul_zero]
   choose i hi using h_ne
-  have h_num (σ : G) : ∃ r ∉ p, ∃ s : Submonoid.powers a,
-      algebraMap A (Localization.Away a) s * v₀ (b σ (i σ)) = algebraMap A _ r := by
-    obtain ⟨⟨r, s⟩, hrs⟩ := IsLocalization.surj (.powers a) (v₀ (b σ (i σ)))
-    refine ⟨r, fun hr ↦ ?_, s, by rw [mul_comm]; exact hrs⟩
-    have h_zero : φ_res (v₀ (b σ (i σ))) * φ_res (algebraMap A _ s) = 0 := by
-      rw [← map_mul, hrs]
-      simpa [φ_res] using Ideal.algebraMap_residueField_eq_zero.mpr hr
-    obtain ⟨n, hn⟩ := s.property
-    exact hi σ ((mul_eq_zero.mp h_zero).resolve_right
-      (by simpa [φ_res, ← hn] using (ha_res.pow n).ne_zero))
-  choose r hr s hs using h_num
-  let a' : A := a * ∏ σ : G, r σ
-  have h_unit_a' := IsLocalization.Away.algebraMap_isUnit (S := Localization.Away a') a'
-  rw [map_mul, map_prod, IsUnit.mul_iff, IsUnit.prod_univ_iff] at h_unit_a'
-  let ψ : Localization.Away a →ₐ[k] Localization.Away a' :=
-    IsLocalization.Away.liftAlgHom (f := IsScalarTower.toAlgHom k A (Localization.Away a'))
-      a h_unit_a'.1
-  have hψ_map (y : A) : ψ (algebraMap A (Localization.Away a) y) = algebraMap A _ y :=
-    (IsLocalization.Away.liftAlgHom_apply ..).trans (IsLocalization.Away.lift_eq a h_unit_a'.1 y)
-  refine ⟨a', p.primeCompl.mul_mem ha (p.primeCompl.prod_mem fun σ _ ↦ hr σ), i, ψ.comp v₀,
-    AlgHom.ext fun c ↦ by simpa [hψ_map] using congrArg ψ (AlgHom.congr_fun hv₀ c),
-    fun σ ↦ ?_⟩
-  have h_eq : ψ (algebraMap A _ (s σ)) * ψ (v₀ (b σ (i σ))) = algebraMap A _ (r σ) := by
-    simpa [map_mul, hψ_map] using congrArg ψ (hs σ)
-  exact isUnit_of_mul_isUnit_right (h_eq.symm ▸ h_unit_a'.2 σ)
+  obtain ⟨a', ha', ψ, hψ⟩ := Localization.Away.exists_algHom_isUnit_of_residueField_ne_zero
+    p φ_res (fun σ ↦ v₀ (b σ (i σ))) hi
+  exact ⟨a', ha', i, (ψ.restrictScalars k).comp v₀,
+    AlgHom.ext fun c ↦ by simpa using congrArg ψ (AlgHom.congr_fun hv₀ c), hψ⟩
 
 end TauCeti.IsAbsolutelyIntegrallyClosed
