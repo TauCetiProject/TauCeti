@@ -37,6 +37,8 @@ a finite `p`-group (`TauCeti.MonoidAlgebra.ker_mapDomainRingHom_comp_mapRingHom_
 
 ## Main results
 
+* `TauCeti.completedGroupAlgebra.mapRingHom_comp_proj_surjective`: the reduction
+  `q : R[[Γ]] → k[Γ ⧸ U]` is surjective.
 * `TauCeti.completedGroupAlgebra.ker_mapRingHom_comp_proj_le_jacobson`: the kernel of
   `q : R[[Γ]] → k[Γ ⧸ U]` lies in the Jacobson radical of `R[[Γ]]`.
 * `TauCeti.completedGroupAlgebra.jacobson_eq_comap_mapRingHom_comp_proj`: the Jacobson radical of
@@ -60,14 +62,15 @@ namespace TauCeti.completedGroupAlgebra
 variable {R k : Type*} [CommRing R] [Field k] {p : ℕ} [Fact p.Prime] [CharP k p]
   {Γ : Type*} [Group Γ] [TopologicalSpace Γ] {φ : R →+* k}
 
-/-- Reduction of coefficients followed by the projection to a finite level is surjective. -/
-private theorem mapRingHom_comp_proj_surjective (hφ : Function.Surjective φ)
+/-- **The reduction to a finite level is surjective.** For a surjection `φ : R →+* k`, reducing
+the coefficients of `R[[Γ]]` along `φ` and projecting to the level of an open normal subgroup `U`
+gives a surjective ring homomorphism `R[[Γ]] → k[Γ ⧸ U]`. -/
+theorem mapRingHom_comp_proj_surjective (hφ : Function.Surjective φ)
     (U : OpenNormalSubgroup Γ) :
     Function.Surjective
       ((MonoidAlgebra.mapRingHom (Γ ⧸ U.toSubgroup) φ).comp (proj R Γ U).toRingHom) := by
-  rw [RingHom.coe_comp, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom,
-    MonoidAlgebra.coe_mapRingHom]
-  exact (MonoidAlgebra.map_surjective φ.toAddMonoidHom hφ).comp (proj_surjective R Γ U)
+  simpa [MonoidAlgebra.coe_mapRingHom] using
+    (MonoidAlgebra.map_surjective φ.toAddMonoidHom hφ).comp (proj_surjective R Γ U)
 
 variable [∀ U : OpenNormalSubgroup Γ, Finite (Γ ⧸ U.toSubgroup)]
 
@@ -98,11 +101,9 @@ theorem ker_mapRingHom_comp_proj_le_jacobson (hφ : Function.Surjective φ)
   have hmem : proj R Γ (V ⊓ U) (x * y) ∈ RingHom.ker
       ((MonoidAlgebra.mapDomainRingHom k (QuotientGroup.mapOfLE hWU)).comp
         (MonoidAlgebra.mapRingHom _ φ)) := by
+    have hx' : MonoidAlgebra.mapRingHom _ φ (proj R Γ U x) = 0 := by simpa using hx
     rw [← MonoidAlgebra.mapRingHom_comp_mapDomainRingHom, RingHom.mem_ker, RingHom.comp_apply,
-      MonoidAlgebra.mapDomainRingHom_apply, mapDomain_mapOfLE_proj, map_mul, map_mul]
-    rw [RingHom.mem_ker, RingHom.comp_apply] at hx
-    rw [AlgHom.toRingHom_eq_coe, RingHom.coe_coe] at hx
-    rw [hx, zero_mul]
+      MonoidAlgebra.mapDomainRingHom_apply, mapDomain_mapOfLE_proj, map_mul, map_mul, hx', zero_mul]
   have hJ := MonoidAlgebra.ker_mapDomainRingHom_comp_mapRingHom_le_jacobson hφ hφJ _ hp hmem
   simpa using Ring.mem_jacobson_iff_isUnit_one_add_mul_right.mp hJ 1
 

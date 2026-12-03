@@ -53,8 +53,9 @@ image. -/
 theorem RingHom.quotientJacobsonEquivOfSurjective_mk {R S : Type*} [Ring R] [Ring S]
     (f : R →+* S) (hf : Function.Surjective f) (h : RingHom.ker f ≤ Ring.jacobson R) (r : R) :
     f.quotientJacobsonEquivOfSurjective hf h (Ideal.Quotient.mk _ r) =
-      Ideal.Quotient.mk _ (f r) :=
-  (rfl)
+      Ideal.Quotient.mk _ (f r) := by
+  simp [quotientJacobsonEquivOfSurjective, Ideal.quotEquivOfEq_mk,
+    quotientKerEquivOfSurjective_apply_mk]
 
 /-- If an algebra is isomorphic to a semisimple algebra, its quotient by the Jacobson radical
 has the same dimension over the base as the semisimple algebra. -/
