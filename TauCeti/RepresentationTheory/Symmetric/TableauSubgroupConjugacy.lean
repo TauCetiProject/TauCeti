@@ -217,6 +217,14 @@ theorem relabel_rowYoungConjugator_rowSuperstandard {μ : YoungDiagram} (t : You
   rowYoungConjugator_injective <| by
     rw [rowYoungConjugator_relabel, rowYoungConjugator_rowSuperstandard, mul_one]
 
+/-- The relabeling from the row-superstandard tableau to `t` is its Young conjugator. -/
+@[simp]
+theorem relabelPerm_rowSuperstandard {μ : YoungDiagram} (t : YoungTableau μ) :
+    relabelPerm (StandardYoungTableau.rowSuperstandard μ).toTableau t = rowYoungConjugator t := by
+  have h := congrArg rowYoungConjugator
+    (relabel_relabelPerm (StandardYoungTableau.rowSuperstandard μ).toTableau t)
+  simpa only [rowYoungConjugator_relabel, rowYoungConjugator_rowSuperstandard, mul_one] using h
+
 /-- In the row-superstandard tableau, the row index of each label is its consecutive-block index in
 `shapePartition μ`. -/
 @[simp]

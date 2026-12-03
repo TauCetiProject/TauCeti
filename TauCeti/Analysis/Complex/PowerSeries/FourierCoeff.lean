@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Complex.CauchyIntegral
 public import Mathlib.Analysis.Fourier.AddCircle
+import TauCeti.Analysis.Complex.Laurent.Basic
 import TauCeti.Analysis.Fourier.AddCircle
 import TauCeti.Analysis.Fourier.FourierCoeffOn
 
@@ -86,15 +87,16 @@ end TauCeti
 `∫ θ in 0..2π, (R e^{iθ}) ^ m • f (c + R e^{iθ})` with `m > 0` vanish, by Cauchy's theorem: these
 are the negative-degree Fourier coefficients of the boundary values. -/
 theorem DiffContOnCl.intervalIntegral_circleMap_zpow_smul_eq_zero {f : ℂ → E} {c : ℂ} {R : ℝ}
-    (hf : DiffContOnCl ℂ f (ball c R)) (hR : 0 < R) {m : ℤ} (hm : 0 < m) :
+    (hf : DiffContOnCl ℂ f (ball c R)) (hR : 0 ≤ R) {m : ℤ} (hm : 0 < m) :
     ∫ θ in 0..2 * π, circleMap 0 R θ ^ m • f (circleMap c R θ) = 0 := by
-  obtain ⟨n, rfl⟩ : ∃ n : ℕ, m = n + 1 := ⟨(m - 1).toNat, by omega⟩
-  have h : (∮ z in C(c, R), (z - c) ^ n • f z) = 0 :=
-    (((differentiable_id.sub_const c).pow n).diffContOnCl.smul hf).circleIntegral_eq_zero hR.le
-  have h' := TauCeti.circleIntegral_sub_zpow_sub_one_smul f c hR.ne' (n + 1)
-  simp only [add_sub_cancel_right, zpow_natCast] at h'
-  rw [h] at h'
-  exact (smul_eq_zero.mp h'.symm).resolve_left I_ne_zero
+  rcases hR.eq_or_lt with rfl | hR
+  · simp [zero_zpow _ hm.ne']
+  have h := TauCeti.circleLaurentCoeff_eq_zero_of_differentiable_on_off_countable_of_neg hR.le
+    Set.countable_empty hf.continuousOn_ball (fun z hz ↦ hf.differentiableAt isOpen_ball hz.1)
+    (neg_neg_iff_pos.2 hm)
+  rw [TauCeti.circleLaurentCoeff_def, neg_neg,
+    TauCeti.circleIntegral_sub_zpow_sub_one_smul f c hR.ne', smul_smul] at h
+  exact (smul_eq_zero.mp h).resolve_left (mul_ne_zero (by simp [Real.pi_ne_zero]) I_ne_zero)
 
 local instance diffContOnClFourierCoeffTwoPiPos : Fact (0 < 2 * π) := ⟨Real.two_pi_pos⟩
 
@@ -104,7 +106,7 @@ theorem DiffContOnCl.fourierCoeff_comp_toCircle_eq_zero {f : ℂ → E}
     (hf : DiffContOnCl ℂ f (ball 0 1)) {n : ℤ} (hn : n < 0) :
     AddCircle.fourierCoeff (fun x : AddCircle (2 * π) ↦ f (AddCircle.toCircle x)) n = 0 := by
   rw [AddCircle.fourierCoeff_eq_intervalIntegral (T := 2 * π) _ n 0, zero_add]
-  have := hf.intervalIntegral_circleMap_zpow_smul_eq_zero one_pos (m := -n) (by omega)
+  have := hf.intervalIntegral_circleMap_zpow_smul_eq_zero zero_le_one (m := -n) (by omega)
   simp only [TauCeti.fourier_apply_eq_coe_toCircle_zpow, TauCeti.coe_toCircle_coe_eq_circleMap]
   simpa [zpow_neg] using this
 
