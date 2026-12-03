@@ -91,7 +91,7 @@ omit [DecidableEq Z] [DecidableEq U] in
 /-- The block matrix of `Q ⊗ [I_E]` on pure tensors `aᵢ ⊗ eᵢ`: its entry from `z ⊗ v` to `z' ⊗ v'`
 between the cut points `x ≤ x'` is the entry of the block matrix of `Q`, tensored with
 `ιE v * e_{x+1} ⋯ e_{x'} * ιE v'`. -/
-private theorem blockMatrix_rTensor_tmul_apply {n : ℕ} (a : Fin n → C) (e : Fin n → E)
+theorem blockMatrix_rTensor_tmul_apply {n : ℕ} (a : Fin n → C) (e : Fin n → E)
     (x x' : Fin (n + 1)) (p p' : Z × U) :
     (Q.rTensor ιE hE hι hιι hsum).blockMatrix (fun i => a i ⊗ₜ[R] e i) x x' p p' =
       Q.blockMatrix a x x' p.1 p'.1 ⊗ₜ[R] (ιE p.2 * (List.ofFn fun l : Fin ((x' : ℕ) - x) =>
