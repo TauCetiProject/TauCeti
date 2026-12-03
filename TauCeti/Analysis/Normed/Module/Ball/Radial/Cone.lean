@@ -400,8 +400,8 @@ namespace ContinuousMap
 
 open TauCeti
 
-variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F]
-  [NormedSpace ℝ F]
+variable {E F G : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F]
+  [NormedSpace ℝ F] [NormedAddCommGroup G] [NormedSpace ℝ G]
 
 /-- The **cone over a continuous map of unit spheres**: the continuous, norm-preserving, positively
 homogeneous map `x ↦ ‖x‖ • u (‖x‖⁻¹ • x)` of the ambient spaces, sending the origin to the
@@ -435,6 +435,19 @@ theorem norm_sphereCone_apply (x : E) : ‖u.sphereCone x‖ = ‖x‖ :=
 @[simp]
 theorem sphereCone_apply_eq_zero_iff {x : E} : u.sphereCone x = 0 ↔ x = 0 :=
   sphereCone_eq_zero_iff fun v => norm_eq_of_mem_sphere (u v)
+
+/-- The cone over the identity of the unit sphere is the identity. -/
+@[simp]
+theorem sphereCone_id : (ContinuousMap.id (sphere (0 : E) 1)).sphereCone = ContinuousMap.id E := by
+  ext x
+  simp [coe_sphereCone]
+
+/-- The cone over a composite of continuous maps of unit spheres is the composite of the cones. -/
+theorem sphereCone_comp (v : C(sphere (0 : F) 1, sphere (0 : G) 1)) :
+    (v.comp u).sphereCone = v.sphereCone.comp u.sphereCone := by
+  ext x
+  simp only [coe_sphereCone, comp_apply, TauCeti.sphereCone_sphereCone]
+  rfl
 
 end ContinuousMap
 
@@ -485,6 +498,13 @@ theorem sphereCone_trans (τ : sphere (0 : F) 1 ≃ₜ sphere (0 : G) 1) :
 @[simp]
 theorem sphereCone_apply_zero : σ.sphereCone 0 = 0 :=
   TauCeti.sphereCone_zero _
+
+/-- The cone over a homeomorphism of unit spheres is, as a continuous map, the cone over the
+homeomorphism read as a continuous map. -/
+@[simp]
+theorem toContinuousMap_sphereCone :
+    (σ.sphereCone : C(E, F)) = (σ : C(sphere (0 : E) 1, sphere (0 : F) 1)).sphereCone :=
+  (rfl)
 
 /-- The cone over a homeomorphism of unit spheres restricts to it on the unit sphere. -/
 @[simp]
