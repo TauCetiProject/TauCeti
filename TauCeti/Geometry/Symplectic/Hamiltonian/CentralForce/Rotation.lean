@@ -251,17 +251,16 @@ theorem stdSymplecticForm_linearActionMomentMap_circle_apply_mfderiv_circleExp (
 
 /-- **The rotational moment map.** The rotations of the planar phase space are a Hamiltonian
 circle action whose moment map is the angular momentum: `x ↦ L(x) Im (ι_* ·)`, where `ι_* ξ` is the
-image of `ξ` under the derivative of the inclusion `ι : Circle → ℂ`. -/
+image of `ξ` under the derivative of the inclusion `ι : Circle → ℂ` (`TauCeti.imCircleLieAlgebra`).
+-/
 theorem hamiltonianTorusData_angularMomentum :
     (stdSymplecticForm (V := ℂ)).constSmooth.HamiltonianTorusData fun x ↦
-      angularMomentum 1 I x •
-        (imCLM ∘L mvfderiv (𝓡 1) (fun z : Circle ↦ (z : ℂ)) 1).toLinearMap := by
-  have h : (fun x ↦ angularMomentum 1 I x •
-      (imCLM ∘L mvfderiv (𝓡 1) (fun z : Circle ↦ (z : ℂ)) 1).toLinearMap) =
+      angularMomentum 1 I x • imCircleLieAlgebra := by
+  have h : (fun x ↦ angularMomentum 1 I x • imCircleLieAlgebra) =
       stdSymplecticForm.linearActionMomentMap (𝓡 1) Circle := by
     ext x ξ
     rw [stdSymplecticForm_linearActionMomentMap_circle_apply, LinearMap.smul_apply, smul_eq_mul,
-      mul_comm, ContinuousLinearMap.coe_coe, ContinuousLinearMap.comp_apply, imCLM_apply]
+      mul_comm, imCircleLieAlgebra_apply]
   rw [h]
   exact SymplecticForm.hamiltonianTorusData_linearActionMomentMap (I := 𝓡 1) (T := Circle)
     stdSymplecticForm fun g u w ↦ stdSymplecticForm_smul (V := ℂ) g u w
@@ -275,8 +274,7 @@ theorem hamiltonianTorusData_angularMomentum_puncturedPhaseSpace :
     SmoothTwoForm.HamiltonianTorusData
       (SmoothForm.mpullback (Subtype.val : puncturedPhaseSpace ℂ → ℂ × ℂ) contMDiff_subtypeVal
         (stdSymplecticForm (V := ℂ)).constSmooth) fun x ↦
-      angularMomentum 1 I (x : ℂ × ℂ) •
-        (imCLM ∘L mvfderiv (𝓡 1) (fun z : Circle ↦ (z : ℂ)) 1).toLinearMap :=
+      angularMomentum 1 I (x : ℂ × ℂ) • imCircleLieAlgebra :=
   hamiltonianTorusData_angularMomentum.mpullback contMDiff_subtypeVal
     coe_smul_puncturedPhaseSpace
 
