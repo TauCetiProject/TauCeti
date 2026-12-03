@@ -18,7 +18,7 @@ A presheaf of types `F : Cᵒᵖ ⥤ Type w` defines a category over `C`: the op
 of elements, projecting an element `x : F.obj (op U)` to `U` (Stacks, Section 0040). This
 projection is fibred in groupoids, and its fibre over `U` is discrete with objects the elements
 of `F.obj (op U)`: it is a category fibred in sets. A natural transformation of presheaves induces
-a based functor between these categories, which is automatically cartesian.
+a based functor between these categories.
 
 For a representable presheaf `yoneda.obj U`, the category fibred in sets is `Over U`.
 
@@ -33,8 +33,9 @@ For a representable presheaf `yoneda.obj U`, the category fibred in sets is `Ove
   `V ⟶ U`.
 * `CategoryTheory.Functor.Elements.basedCategory`: the category fibred in sets as a based
   category over `C`.
-* `CategoryTheory.NatTrans.basedMapElements`: the cartesian based functor induced by a natural
-  transformation of presheaves.
+* `CategoryTheory.NatTrans.basedMapElements`: the based functor induced by a natural
+  transformation of presheaves. It is cartesian, as is every based functor into a category fibred
+  in groupoids.
 * `CategoryTheory.Functor.Elements.yonedaOverEquivalence`: the category fibred in sets of
   `yoneda.obj U` is equivalent to `Over U`, compatibly with the projections to `C`.
 
@@ -87,6 +88,19 @@ def homOfRestrict {V U : C} (g : V ⟶ U) (x : F.obj (op U)) :
     op (F.elementsMk (op V) (F.map g.op x)) ⟶ op (F.elementsMk (op U) x) :=
   op ⟨g.op, rfl⟩
 
+@[simp]
+lemma homOfRestrict_unop_hom {V U : C} (g : V ⟶ U) (x : F.obj (op U)) :
+    (homOfRestrict g x).unop.hom = g.op :=
+  (rfl)
+
+lemma πOp_map_homOfRestrict {V U : C} (g : V ⟶ U) (x : F.obj (op U)) :
+    (πOp F).map (homOfRestrict g x) = g :=
+  (rfl)
+
+instance isHomLift_homOfRestrict {V U : C} (g : V ⟶ U) (x : F.obj (op U)) :
+    (πOp F).IsHomLift g (homOfRestrict g x) :=
+  (πOp_map_homOfRestrict g x) ▸ IsHomLift.map (p := πOp F) (homOfRestrict g x)
+
 /-- Every morphism of the category fibred in sets of a presheaf is strongly cartesian. -/
 instance isStronglyCartesian_πOp {R S : C} {a b : F.Elementsᵒᵖ} (f : R ⟶ S) (φ : a ⟶ b)
     [(πOp F).IsHomLift f φ] : (πOp F).IsStronglyCartesian f φ where
@@ -98,8 +112,7 @@ instance isStronglyCartesian_πOp {R S : C} {a b : F.Elementsᵒᵖ} (f : R ⟶ 
       (IsHomLift.eq_of_isHomLift (πOp F) (g ≫ (πOp F).map φ) φ').symm
     have hval : F.map g.op a.unop.val = a'.unop.val := by
       have hhom : φ'.unop.hom = φ.unop.hom ≫ g.op := Quiver.Hom.unop_inj hφ'
-      rw [← φ.unop.map_val, ← φ'.unop.map_val, hhom, F.map_comp]
-      rfl
+      rw [← φ.unop.map_val, ← φ'.unop.map_val, hhom, F.map_comp, types_comp_apply]
     let χ : a' ⟶ a := op ⟨g.op, hval⟩
     have hχ : (πOp F).IsHomLift g χ := IsHomLift.map (p := πOp F) χ
     refine ⟨χ, ⟨hχ, Quiver.Hom.unop_inj (hom_ext (Quiver.Hom.unop_inj hφ'.symm))⟩,
@@ -108,30 +121,29 @@ instance isStronglyCartesian_πOp {R S : C} {a b : F.Elementsᵒᵖ} (f : R ⟶ 
 
 /-- The category fibred in sets of a presheaf is fibred in groupoids. -/
 instance isFiberedInGroupoids_πOp : (πOp F).IsFiberedInGroupoids where
-  exists_isCartesian' {a} R f :=
-    ⟨_, homOfRestrict f a.unop.val, by
-      have : (πOp F).IsHomLift f (homOfRestrict f a.unop.val) :=
-        IsHomLift.map (p := πOp F) (homOfRestrict f a.unop.val)
-      infer_instance⟩
+  exists_isCartesian' {a} _ f :=
+    ⟨_, homOfRestrict f a.unop.val, inferInstance⟩
   isStronglyCartesian _ _ _ := inferInstance
+
+/-- A morphism of the fibre over `U` of the category fibred in sets of a presheaf has underlying
+morphism of `Cᵒᵖ` the identity, transported along the equality of the underlying objects. -/
+lemma fiberInclusion_map_unop_hom {U : C} {a b : Fiber (πOp F) U} (φ : a ⟶ b) :
+    (Fiber.fiberInclusion.map φ).unop.hom =
+      eqToHom (congrArg op (b.property.trans a.property.symm)) := by
+  have : (πOp F).IsHomLift (𝟙 U) (Fiber.fiberInclusion.map φ) := φ.property
+  apply Quiver.Hom.unop_inj
+  have h := IsHomLift.fac' (πOp F) (𝟙 U) (Fiber.fiberInclusion.map φ)
+  simp only [Category.id_comp, eqToHom_trans] at h
+  exact h.trans (eqToHom_unop _).symm
 
 /-- The fibres of the category fibred in sets of a presheaf are discrete. -/
 instance isDiscrete_fiber_πOp (U : C) : IsDiscrete (Fiber (πOp F) U) where
   subsingleton a b := ⟨fun φ ψ ↦ Fiber.hom_ext <| Quiver.Hom.unop_inj <| hom_ext <|
-    Quiver.Hom.unop_inj <| (IsHomLift.fac' (πOp F) (𝟙 U) (Fiber.fiberInclusion.map φ)).trans
-      (IsHomLift.fac' (πOp F) (𝟙 U) (Fiber.fiberInclusion.map ψ)).symm⟩
+    (fiberInclusion_map_unop_hom φ).trans (fiberInclusion_map_unop_hom ψ).symm⟩
   eq_of_hom {a b} φ := by
-    let ψ := Fiber.fiberInclusion.map φ
-    have : (πOp F).IsHomLift (𝟙 U) ψ := φ.property
-    have h₁ : b.val.unop.obj = a.val.unop.obj := congrArg op (b.property.trans a.property.symm)
-    have hhom : ψ.unop.hom = eqToHom h₁ := by
-      apply Quiver.Hom.unop_inj
-      have h₃ := IsHomLift.fac' (πOp F) (𝟙 U) ψ
-      simp only [Category.id_comp, eqToHom_trans] at h₃
-      exact h₃.trans (eqToHom_unop h₁).symm
-    have h₂ := ψ.unop.map_val
-    rw [hhom] at h₂
-    exact Subtype.ext (unop_injective (Functor.Elements.ext _ _ h₁ h₂).symm)
+    have h := (Fiber.fiberInclusion.map φ).unop.map_val
+    rw [fiberInclusion_map_unop_hom] at h
+    exact Subtype.ext (unop_injective (Functor.Elements.ext _ _ _ h).symm)
 
 /-- The objects of the fibre over `U` of the category fibred in sets of a presheaf `F` are the
 elements of `F.obj (op U)`. -/
@@ -140,12 +152,24 @@ def fiberπOpEquiv (U : C) : Fiber (πOp F) U ≃ F.obj (op U) where
   invFun x := Fiber.mk (p := πOp F) (a := op (F.elementsMk (op U) x)) rfl
   left_inv := by
     rintro ⟨⟨@⟨X, x⟩⟩, rfl⟩
-    simp [Fiber.mk]
-    rfl
+    -- Both transports are along proofs of `X = X`.
+    refine Subtype.ext (unop_injective (Functor.Elements.ext _ _ rfl ?_))
+    change F.map (eqToHom rfl) (F.map (eqToHom rfl) x) = x
+    simp
   right_inv x := by
-    dsimp only [Fiber.mk]
-    rw [eqToHom_refl, F.map_id]
-    rfl
+    -- The transport is along a proof of `op U = op U`.
+    change F.map (eqToHom rfl) x = x
+    simp
+
+@[simp]
+lemma fiberπOpEquiv_apply {U : C} (a : Fiber (πOp F) U) :
+    fiberπOpEquiv U a = F.map (eqToHom (congrArg op a.property)) a.val.unop.val :=
+  (rfl)
+
+@[simp]
+lemma fiberπOpEquiv_symm_apply_val {U : C} (x : F.obj (op U)) :
+    ((fiberπOpEquiv U).symm x).val = op (F.elementsMk (op U) x) :=
+  (rfl)
 
 end Functor.Elements
 
@@ -157,17 +181,22 @@ variable {F G : Cᵒᵖ ⥤ Type w}
 
 /-- The based functor between categories fibred in sets induced by a natural transformation of
 presheaves. -/
+-- The body is exposed so that the objects of `basedMapElements φ` are definitionally those of
+-- `φ.mapElements.op`, as needed to state `basedMapElements_map`.
 @[expose]
 def basedMapElements (φ : F ⟶ G) : basedCategory F ⥤ᵇ basedCategory G where
   toFunctor := φ.mapElements.op
   w := rfl
 
-/-- The based functor induced by a natural transformation of presheaves is cartesian. -/
-instance isCartesian_basedMapElements (φ : F ⟶ G) : (basedMapElements φ).IsCartesian where
-  isCartesian_map f ψ _ := by
-    have : (πOp G).IsHomLift f ((basedMapElements φ).map ψ) :=
-      (basedMapElements φ).preserves_isHomLift f ψ
-    exact (inferInstance : (πOp G).IsCartesian f ((basedMapElements φ).map ψ))
+@[simp]
+lemma basedMapElements_obj (φ : F ⟶ G) (x : F.Elementsᵒᵖ) :
+    (basedMapElements φ).obj x = op (φ.mapElements.obj x.unop) :=
+  rfl
+
+@[simp]
+lemma basedMapElements_map (φ : F ⟶ G) {x y : F.Elementsᵒᵖ} (f : x ⟶ y) :
+    (basedMapElements φ).map f = (φ.mapElements.map f.unop).op :=
+  rfl
 
 end NatTrans
 
@@ -175,7 +204,7 @@ namespace Functor.Elements
 
 /-- The category fibred in sets of the representable presheaf `yoneda.obj U` is equivalent to
 `Over U`. -/
-@[expose, simps! functor_obj inverse_obj]
+@[expose, simps! functor_obj functor_map inverse_obj inverse_map]
 def yonedaOverEquivalence (U : C) : (CategoryTheory.yoneda.obj U).Elementsᵒᵖ ≌ Over U where
   functor :=
     { obj x := Over.mk x.unop.val
