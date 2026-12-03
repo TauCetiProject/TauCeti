@@ -210,8 +210,12 @@ variable {R}
 @[simp]
 theorem toLaurent_monomial (n : ℕ) (r : R) :
     toLaurent R (monomial n r) = SkewMonoidAlgebra.single (ofAdd (n : ℤ)) r := by
-  rw [monomial_def]
-  exact SkewMonoidAlgebra.mapDomain_single
+  rw [monomial_def, toLaurent]
+  -- `mapDomainRingHom` has `mapDomain` as its underlying function.
+  change SkewMonoidAlgebra.mapDomain (Nat.castAddMonoidHom ℤ).toMultiplicative
+      (SkewMonoidAlgebra.single (ofAdd n) r) = _
+  rw [SkewMonoidAlgebra.mapDomain_single, AddMonoidHom.coe_toMultiplicative,
+    Function.comp_apply, Function.comp_apply, toAdd_ofAdd, Nat.coe_castAddMonoidHom]
 
 @[simp]
 theorem toLaurent_C (r : R) :
@@ -221,8 +225,7 @@ theorem toLaurent_C (r : R) :
 
 @[simp]
 theorem toLaurent_X : toLaurent R X = SkewMonoidAlgebra.shiftUnit R := by
-  rw [← monomial_one_one_eq_X, toLaurent_monomial, SkewMonoidAlgebra.coe_shiftUnit]
-  rfl
+  rw [← monomial_one_one_eq_X, toLaurent_monomial, SkewMonoidAlgebra.coe_shiftUnit, Nat.cast_one]
 
 /-- The inclusion of skew polynomials into skew Laurent operators is injective. -/
 theorem toLaurent_injective : Function.Injective (toLaurent R) := by
@@ -253,12 +256,19 @@ def skewLaurentExtend (f : SkewPolynomial R →+* B) (u : Bˣ) (hu : f X = u) :
       (congrArg f hrel).symm)
 
 @[simp]
+theorem skewLaurentExtend_single (f : SkewPolynomial R →+* B) (u : Bˣ)
+    (hu : f X = u) (n : ℤ) (r : R) :
+    f.skewLaurentExtend u hu (SkewMonoidAlgebra.single (ofAdd n) r) =
+      f (C r) * ↑(u ^ n) := by
+  rw [skewLaurentExtend, skewLaurentLift_single, RingHom.comp_apply, CRingHom_eq_C]
+
+@[simp]
 theorem skewLaurentExtend_comp_toLaurent (f : SkewPolynomial R →+* B) (u : Bˣ)
     (hu : f X = u) : (f.skewLaurentExtend u hu).comp (toLaurent R) = f := by
   have hm (n : ℕ) (r : R) :
       f.skewLaurentExtend u hu (toLaurent R (monomial n r)) = f (monomial n r) := by
-    rw [← C_mul_X_pow_eq_monomial]
-    simp [skewLaurentExtend, ← hu, CRingHom_eq_C, C_1]
+    rw [toLaurent_monomial, skewLaurentExtend_single, ← C_mul_X_pow_eq_monomial, map_mul,
+      map_pow, hu, zpow_natCast, Units.val_pow_eq_pow_val]
   apply RingHom.toAddMonoidHom_injective
   apply SkewMonoidAlgebra.addHom_ext
   intro n r
