@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.DirectSum.Algebra
 public import Mathlib.LinearAlgebra.Quotient.Bilinear
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
+public import TauCeti.RingTheory.GradedAlgebra.DirectSum
 public import TauCeti.RingTheory.Ideal.Maps
 public import TauCeti.RingTheory.Ideal.Operations
 public import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
@@ -40,6 +41,8 @@ homogeneous polynomial of degree `ν` to the degree-`ν` class of its value at `
 * `Ideal.AssociatedGraded.map f h`: the ring homomorphism `gr_I R →+* gr_J S` they assemble to.
 * `Ideal.AssociatedGraded.mvPolynomialHom`: the map `(R ⧸ I)[Xᵢ] → gr_I R` sending `Xᵢ` to
   the degree-one class of `aᵢ ∈ I`.
+* `Ideal.AssociatedGraded.grade I`: the degree-`n` summands as `R ⧸ I`-submodules, an internal
+  grading of `gr_I R` over `R ⧸ I` (`Ideal.AssociatedGraded.instGradedAlgebraGrade`).
 
 ## Main results
 
@@ -429,6 +432,47 @@ instance : IsScalarTower R (R ⧸ I) I.AssociatedGraded :=
 theorem algebraMap_quotient_injective :
     Function.Injective (algebraMap (R ⧸ I) I.AssociatedGraded) :=
   RingHom.lift_injective_of_ker_le_ideal I _ ker_algebraMap.le
+
+open DirectSum in
+variable (I) in
+/-- The degree-`n` summand of `gr_I R`, as an `R ⧸ I`-submodule. These submodules form the
+internal grading `Ideal.AssociatedGraded.instGradedAlgebraGrade` of `gr_I R` over `R ⧸ I`. -/
+noncomputable def grade (n : ℕ) : Submodule (R ⧸ I) I.AssociatedGraded where
+  __ := (summand R I.GradedPiece n).toAddSubmonoid
+  smul_mem' := by
+    intro c x hx
+    obtain ⟨a, rfl⟩ := mem_summand.mp hx
+    obtain ⟨r, rfl⟩ := Ideal.Quotient.mk_surjective c
+    exact mem_summand.mpr ⟨r • a, (of_smul R n r a).trans
+      (IsScalarTower.algebraMap_smul (R ⧸ I) r _).symm⟩
+
+/-- An element lies in `Ideal.AssociatedGraded.grade I n` exactly when it lies in the image of
+the degree-`n` summand inclusion. -/
+theorem mem_grade_iff {n : ℕ} {x : I.AssociatedGraded} :
+    x ∈ grade I n ↔ x ∈ Set.range (DirectSum.of I.GradedPiece n) :=
+  DirectSum.mem_summand
+
+/-- The degree-`n` summand inclusion lands in `Ideal.AssociatedGraded.grade I n`. -/
+@[simp]
+theorem of_mem_grade (n : ℕ) (x : I.GradedPiece n) :
+    DirectSum.of I.GradedPiece n x ∈ grade I n :=
+  mem_grade_iff.2 ⟨x, rfl⟩
+
+/-- Over `R` and over `R ⧸ I`, the degree-`n` summands of `gr_I R` have the same elements. -/
+@[simp]
+theorem grade_toAddSubmonoid (n : ℕ) :
+    (grade I n).toAddSubmonoid = (DirectSum.summand R I.GradedPiece n).toAddSubmonoid :=
+  (rfl)
+
+/-- **The internal grading of the associated graded ring over `R ⧸ I`.** The degree-`n`
+summands `Ideal.AssociatedGraded.grade I n` grade `gr_I R` as an `R ⧸ I`-algebra, so that
+constructions taking an internal grading, such as the projective spectrum, apply to `gr_I R`. -/
+noncomputable instance instGradedAlgebraGrade : GradedAlgebra (grade I) := by
+  have d : GradedRing (fun n ↦ (grade I n).toAddSubmonoid) := by
+    simp only [grade_toAddSubmonoid]
+    let d₀ : GradedAlgebra (DirectSum.summand R I.GradedPiece) := inferInstance
+    exact { d₀ with }
+  exact { d with }
 
 end AssociatedGraded
 
