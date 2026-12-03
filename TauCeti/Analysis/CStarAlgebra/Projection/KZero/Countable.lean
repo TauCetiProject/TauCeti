@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.LocallyConstant.Lindelof
+public import TauCeti.Topology.Instances.Matrix
 public import TauCeti.Analysis.CStarAlgebra.CStarMatrix
 public import TauCeti.Analysis.CStarAlgebra.Projection.Perturbation
 public import TauCeti.Analysis.Normed.Algebra.Unitization.Separable
@@ -24,10 +25,12 @@ union of these ranges over all `n`. Hence `V(B)` is countable
 `TauCeti.ProjectionKZero B`. Applied to the unitization, the `K₀`-group
 `TauCeti.UnitizationKZero ℂ A` of a separable C⋆-algebra `A` is countable.
 
-This is the countability of `K`-groups of separable C⋆-algebras in OperatorKTheory K2.3.
-
 ## Main declarations
 
+* `TauCeti.ProjectionMonoid.mk_eq_mk_of_norm_sub_lt_one`: matrix projections at distance less
+  than `1` have the same class in `V(B)`.
+* `TauCeti.ProjectionMonoid.isLocallyConstant_mk`: the class map on the projections of `Mₙ(B)`
+  is locally constant.
 * `TauCeti.ProjectionMonoid.instCountableOfSeparableSpace`: `V(B)` is countable for separable
   `B`.
 * `TauCeti.ProjectionKZero.instCountableOfSeparableSpace`: so is its Grothendieck group.
@@ -46,8 +49,9 @@ namespace ProjectionMonoid
 variable {B : Type*} [NonUnitalCStarAlgebra B]
 
 /-- Matrix projections of the same size at distance less than `1`, in the C⋆-norm of
-`CStarMatrix`, have the same class in `V(B)`. -/
-private theorem mk_eq_mk_of_norm_sub_lt_one [PartialOrder B] [StarOrderedRing B] {n : ℕ}
+`CStarMatrix`, have the same class in `V(B)`. The order hypotheses are those under which Mathlib
+puts its norm on `CStarMatrix`; `isLocallyConstant_mk` supplies them by the spectral order. -/
+theorem mk_eq_mk_of_norm_sub_lt_one [PartialOrder B] [StarOrderedRing B] {n : ℕ}
     {p q : Matrix (Fin n) (Fin n) B} (hp : IsStarProjection p) (hq : IsStarProjection q)
     (hpq : ‖CStarMatrix.ofMatrix p - CStarMatrix.ofMatrix q‖ < 1) : mk p hp = mk q hq := by
   have hp' : IsStarProjection (CStarMatrix.ofMatrix p) :=
@@ -59,7 +63,7 @@ private theorem mk_eq_mk_of_norm_sub_lt_one [PartialOrder B] [StarOrderedRing B]
     simpa using CStarMatrix.isMurrayVonNeumannEquivalent_of_star_mul_self_eq hp' hq' hv₁ hv₂)
 
 /-- The class map on the projections of `Mₙ(B)` is locally constant. -/
-private theorem isLocallyConstant_mk (n : ℕ) :
+theorem isLocallyConstant_mk (n : ℕ) :
     IsLocallyConstant fun p : {p : Matrix (Fin n) (Fin n) B // IsStarProjection p} ↦
       mk p.val p.property := by
   let _ : PartialOrder B := CStarAlgebra.spectralOrder B
@@ -78,8 +82,6 @@ variable [SeparableSpace B]
 
 /-- **`V(B)` is countable for separable `B`.** -/
 instance instCountableOfSeparableSpace : Countable (ProjectionMonoid B) := by
-  have (n : ℕ) : SecondCountableTopology (Matrix (Fin n) (Fin n) B) :=
-    inferInstanceAs (SecondCountableTopology (Fin n → Fin n → B))
   refine Set.countable_univ_iff.1 ((Set.countable_iUnion fun n ↦
     (isLocallyConstant_mk n).range_countable).mono ?_)
   intro x _
