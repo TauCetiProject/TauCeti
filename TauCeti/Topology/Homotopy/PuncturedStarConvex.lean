@@ -13,7 +13,7 @@ public import Mathlib.Topology.Homotopy.Equiv
 
 import Mathlib.Analysis.Normed.Module.Convex
 import TauCeti.Analysis.Normed.Module.Normalize
-import TauCeti.Topology.Homotopy.HomotopyEquiv
+import TauCeti.Topology.Homotopy.HomotopyEquiv.Basic
 import TauCeti.Topology.JordanCurve.Basic
 
 /-!
