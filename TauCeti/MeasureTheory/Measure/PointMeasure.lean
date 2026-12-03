@@ -26,7 +26,9 @@ a sequence (`TauCeti.PointMeasure.exists_eq_sum_dirac`).
 
 A marked point measure on `S × E` is an integer-valued measure whose projection to `S` is finite
 on compact sets; its ground measure is a point measure on `S`
-(`TauCeti.MarkedPointMeasure.ground`).
+(`TauCeti.MarkedPointMeasure.ground`). Point measures and marked point measures form additive
+commutative monoids under superposition, and the ground measure and the coercions to locally
+finite measures are additive.
 
 ## Main definitions
 
@@ -121,6 +123,11 @@ theorem toMeasure_toLocallyFinite (ξ : PointMeasure S) :
 theorem toLocallyFinite_injective :
     Function.Injective (toLocallyFinite : PointMeasure S → LocallyFiniteMeasure S) :=
   fun _ _ h ↦ ext (by simpa using congrArg LocallyFiniteMeasure.toMeasure h)
+
+@[simp, norm_cast]
+theorem toLocallyFinite_inj {ξ η : PointMeasure S} :
+    ξ.toLocallyFinite = η.toLocallyFinite ↔ ξ = η :=
+  toLocallyFinite_injective.eq_iff
 
 instance : Zero (PointMeasure S) := ⟨mk 0 Measure.isIntegerValued_zero⟩
 
@@ -261,6 +268,7 @@ theorem isSimple_dirac (x : S) : (PointMeasure.dirac x).IsSimple := fun _ ↦ by
 
 /-- With measurable singletons, two points form a simple point measure exactly when they are
 distinct. -/
+@[simp]
 theorem isSimple_dirac_add_dirac_iff [MeasurableSingletonClass S] {a b : S} :
     (PointMeasure.dirac a + PointMeasure.dirac b).IsSimple ↔ a ≠ b := by
   classical
@@ -344,6 +352,51 @@ theorem toMarkedLocallyFinite_injective :
       (toMarkedLocallyFinite : MarkedPointMeasure S E → MarkedLocallyFiniteMeasure S E) :=
   fun _ _ h ↦ ext (by simpa using congrArg MarkedLocallyFiniteMeasure.toMeasure h)
 
+@[simp, norm_cast]
+theorem toMarkedLocallyFinite_inj {ξ η : MarkedPointMeasure S E} :
+    ξ.toMarkedLocallyFinite = η.toMarkedLocallyFinite ↔ ξ = η :=
+  toMarkedLocallyFinite_injective.eq_iff
+
+instance : Zero (MarkedPointMeasure S E) :=
+  ⟨⟨0, by rw [Measure.fst_zero]; infer_instance, Measure.isIntegerValued_zero⟩⟩
+
+instance : Add (MarkedPointMeasure S E) :=
+  ⟨fun ξ η ↦ ⟨(ξ : Measure (S × E)) + η, by rw [Measure.fst_add]; infer_instance,
+    ξ.isIntegerValued.add η.isIntegerValued⟩⟩
+
+instance : SMul ℕ (MarkedPointMeasure S E) :=
+  ⟨fun n ξ ↦ ⟨n • (ξ : Measure (S × E)), by rw [Measure.fst_smul]; infer_instance,
+    ξ.isIntegerValued.nsmul n⟩⟩
+
+@[simp, norm_cast]
+theorem toMeasure_zero : ((0 : MarkedPointMeasure S E) : Measure (S × E)) = 0 := (rfl)
+
+@[simp, norm_cast]
+theorem toMeasure_add (ξ η : MarkedPointMeasure S E) :
+    ((ξ + η : MarkedPointMeasure S E) : Measure (S × E)) = ξ + η := (rfl)
+
+@[simp, norm_cast]
+theorem toMeasure_nsmul (n : ℕ) (ξ : MarkedPointMeasure S E) :
+    ((n • ξ : MarkedPointMeasure S E) : Measure (S × E)) = n • (ξ : Measure (S × E)) := (rfl)
+
+/-- Marked point measures form an additive commutative monoid under superposition. -/
+instance : AddCommMonoid (MarkedPointMeasure S E) :=
+  toMeasure_injective.addCommMonoid _ toMeasure_zero toMeasure_add fun _ _ ↦ toMeasure_nsmul _ _
+
+@[simp, norm_cast]
+theorem toMarkedLocallyFinite_zero : (0 : MarkedPointMeasure S E).toMarkedLocallyFinite = 0 :=
+  MarkedLocallyFiniteMeasure.ext (by simp)
+
+@[simp, norm_cast]
+theorem toMarkedLocallyFinite_add (ξ η : MarkedPointMeasure S E) :
+    (ξ + η).toMarkedLocallyFinite = ξ.toMarkedLocallyFinite + η.toMarkedLocallyFinite :=
+  MarkedLocallyFiniteMeasure.ext (by simp)
+
+@[simp, norm_cast]
+theorem toMarkedLocallyFinite_nsmul (n : ℕ) (ξ : MarkedPointMeasure S E) :
+    (n • ξ).toMarkedLocallyFinite = n • ξ.toMarkedLocallyFinite :=
+  MarkedLocallyFiniteMeasure.ext (by simp)
+
 /-- The ground point measure of a marked point measure: its projection to `S`, which forgets
 the marks. -/
 def ground (ξ : MarkedPointMeasure S E) : PointMeasure S :=
@@ -362,6 +415,18 @@ theorem toLocallyFinite_ground (ξ : MarkedPointMeasure S E) :
 theorem coe_count_ground (ξ : MarkedPointMeasure S E) {A : Set S} (hA : MeasurableSet A) :
     (ξ.ground.count A : ℝ≥0∞) = (ξ : Measure (S × E)) (A ×ˢ univ) := by
   rw [PointMeasure.coe_count, toMeasure_ground, Measure.fst_apply hA, prod_univ]
+
+@[simp]
+theorem ground_zero : (0 : MarkedPointMeasure S E).ground = 0 :=
+  PointMeasure.ext (by simp)
+
+@[simp]
+theorem ground_add (ξ η : MarkedPointMeasure S E) : (ξ + η).ground = ξ.ground + η.ground :=
+  PointMeasure.ext (by simp)
+
+@[simp]
+theorem ground_nsmul (n : ℕ) (ξ : MarkedPointMeasure S E) : (n • ξ).ground = n • ξ.ground :=
+  PointMeasure.ext (by simp)
 
 end MarkedPointMeasure
 

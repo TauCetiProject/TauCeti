@@ -88,7 +88,8 @@ product of normed groups preserves `μ.prod ν` when the first factor is negatio
 
 A coupling that moves almost every point by less than `r` and is carried in its second marginal
 by a set `s` gives no first-marginal mass to a point at distance at least `r` from every point of
-`s` (`MeasureTheory.measure_fst_singleton_eq_zero_of_ae_edist_lt`). If the first marginal is
+`s` (`MeasureTheory.measure_fst_singleton_eq_zero_of_ae_edist_lt`). Taking the first marginal
+commutes with scalar multiplication (`MeasureTheory.Measure.fst_smul`). If the first marginal is
 finite on compact sets, then so is every cylinder `K ×ˢ univ` over a compact set `K`
 (`MeasureTheory.Measure.measure_prod_univ_lt_top_of_isFiniteMeasureOnCompacts_fst`). On an
 `R1Space` with measurable open sets the converse holds
@@ -601,6 +602,12 @@ theorem measure_fst_singleton_eq_zero_of_ae_edist_lt {α : Type*} [PseudoEMetric
   rw [Measure.fst_apply (MeasurableSet.singleton _), measure_eq_zero_iff_ae_notMem]
   filter_upwards [hdist, hsnd] with z hzdist hzs hz
   exact (not_lt_of_ge (ha _ hzs)) ((Set.mem_singleton_iff.mp hz) ▸ hzdist)
+
+/-- The first marginal of a scalar multiple is the scalar multiple of the first marginal. -/
+@[simp]
+theorem Measure.fst_smul {α β R : Type*} [MeasurableSpace α] [MeasurableSpace β] [SMul R ℝ≥0∞]
+    [IsScalarTower R ℝ≥0∞ ℝ≥0∞] (c : R) (π : Measure (α × β)) : (c • π).fst = c • π.fst :=
+  Measure.map_smul c measurable_fst.aemeasurable
 
 /-- If the first marginal of a measure `π` on `α × β` is finite on compact sets, then `π` gives
 finite mass to the cylinder `K ×ˢ univ` over every compact set `K`. -/

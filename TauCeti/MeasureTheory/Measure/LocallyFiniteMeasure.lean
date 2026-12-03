@@ -14,7 +14,8 @@ public import TauCeti.MeasureTheory.Measure.Typeclasses.Finite
 A locally finite measure on a topological space `S` is a measure that is finite on every compact
 set. Random measures and point processes on a locally compact Polish space take values in the
 type `TauCeti.LocallyFiniteMeasure S` of such measures, as in Kallenberg and Last–Penrose; this
-file sets up the type, its coercion to `Measure S` and its additive structure (superposition).
+file sets up the type, its coercion to `Measure S` and its additive structure (superposition),
+and does the same for the marked measures below.
 
 A marked locally finite measure on `S × E` is a measure whose projection to `S` is finite on
 compact sets, so the marks in `E` need no topology. On an `R1Space` with measurable open sets
@@ -149,8 +150,32 @@ theorem toMeasure_inj {μ ν : MarkedLocallyFiniteMeasure S E} :
 theorem ext {μ ν : MarkedLocallyFiniteMeasure S E} (h : (μ : Measure (S × E)) = ν) : μ = ν :=
   toMeasure_injective h
 
+instance : Zero (MarkedLocallyFiniteMeasure S E) := ⟨⟨0, by rw [Measure.fst_zero]; infer_instance⟩⟩
+
+instance : Add (MarkedLocallyFiniteMeasure S E) :=
+  ⟨fun μ ν ↦ ⟨(μ : Measure (S × E)) + ν, by rw [Measure.fst_add]; infer_instance⟩⟩
+
+instance : SMul ℕ (MarkedLocallyFiniteMeasure S E) :=
+  ⟨fun n μ ↦ ⟨n • (μ : Measure (S × E)), by rw [Measure.fst_smul]; infer_instance⟩⟩
+
+@[simp, norm_cast]
+theorem toMeasure_zero : ((0 : MarkedLocallyFiniteMeasure S E) : Measure (S × E)) = 0 := (rfl)
+
+@[simp, norm_cast]
+theorem toMeasure_add (μ ν : MarkedLocallyFiniteMeasure S E) :
+    ((μ + ν : MarkedLocallyFiniteMeasure S E) : Measure (S × E)) = μ + ν := (rfl)
+
+@[simp, norm_cast]
+theorem toMeasure_nsmul (n : ℕ) (μ : MarkedLocallyFiniteMeasure S E) :
+    ((n • μ : MarkedLocallyFiniteMeasure S E) : Measure (S × E)) = n • (μ : Measure (S × E)) :=
+  (rfl)
+
+/-- Marked locally finite measures form an additive commutative monoid under superposition. -/
+instance : AddCommMonoid (MarkedLocallyFiniteMeasure S E) :=
+  toMeasure_injective.addCommMonoid _ toMeasure_zero toMeasure_add fun _ _ ↦ toMeasure_nsmul _ _
+
 /-- A measure on `S × E` that is finite on every cylinder `K ×ˢ univ` over a compact set `K`, as
-a marked locally finite measure, when compact sets of `S` are measurable. -/
+a marked locally finite measure, on an `R1Space` with measurable open sets. -/
 def mk' [R1Space S] [OpensMeasurableSpace S] (μ : Measure (S × E))
     (hμ : ∀ K : Set S, IsCompact K → μ (K ×ˢ univ) < ∞) : MarkedLocallyFiniteMeasure S E :=
   ⟨μ, Measure.isFiniteMeasureOnCompacts_fst_iff.2 hμ⟩
@@ -178,6 +203,20 @@ theorem toMeasure_ground (μ : MarkedLocallyFiniteMeasure S E) :
 theorem ground_apply (μ : MarkedLocallyFiniteMeasure S E) {A : Set S} (hA : MeasurableSet A) :
     (μ.ground : Measure S) A = (μ : Measure (S × E)) (A ×ˢ univ) := by
   rw [toMeasure_ground, Measure.fst_apply hA, prod_univ]
+
+@[simp]
+theorem ground_zero : (0 : MarkedLocallyFiniteMeasure S E).ground = 0 :=
+  LocallyFiniteMeasure.ext (by simp)
+
+@[simp]
+theorem ground_add (μ ν : MarkedLocallyFiniteMeasure S E) :
+    (μ + ν).ground = μ.ground + ν.ground :=
+  LocallyFiniteMeasure.ext (by simp)
+
+@[simp]
+theorem ground_nsmul (n : ℕ) (μ : MarkedLocallyFiniteMeasure S E) :
+    (n • μ).ground = n • μ.ground :=
+  LocallyFiniteMeasure.ext (by simp)
 
 end MarkedLocallyFiniteMeasure
 

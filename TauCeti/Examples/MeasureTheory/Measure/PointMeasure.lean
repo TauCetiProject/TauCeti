@@ -46,7 +46,7 @@ example (a : S) : (PointMeasure.dirac a + PointMeasure.dirac a).count {a} = 2 :=
 
 -- A double point is not simple.
 example (a : S) : ¬ (PointMeasure.dirac a + PointMeasure.dirac a).IsSimple := by
-  simp [PointMeasure.isSimple_dirac_add_dirac_iff]
+  simp
 
 /-! ### Lebesgue measure -/
 
@@ -127,9 +127,8 @@ noncomputable abbrev diagonalLattice : Measure (ℝ × ℝ) :=
   (Measure.count : Measure ℤ).map fun k : ℤ ↦ ((k : ℝ), (k : ℝ))
 
 theorem fst_diagonalLattice :
-    diagonalLattice.fst = (Measure.count : Measure ℤ).map ((↑) : ℤ → ℝ) := by
-  rw [Measure.fst, Measure.map_map measurable_fst (measurable_of_countable _)]
-  rfl
+    diagonalLattice.fst = (Measure.count : Measure ℤ).map ((↑) : ℤ → ℝ) :=
+  Measure.fst_map_prodMk (measurable_of_countable _) (measurable_of_countable _)
 
 instance : IsFiniteMeasureOnCompacts diagonalLattice.fst := by
   rw [fst_diagonalLattice]
@@ -141,11 +140,10 @@ example : ((MarkedPointMeasure.mk diagonalLattice Measure.isIntegerValued_count.
   have hpre : ((↑) : ℤ → ℝ) ⁻¹' Icc 0 1 = ↑(Finset.Icc (0 : ℤ) 1) := by
     ext k
     simp
-  rw [MarkedPointMeasure.coe_count_ground _ measurableSet_Icc, MarkedPointMeasure.toMeasure_mk,
-    prod_univ, ← Measure.fst_apply measurableSet_Icc, fst_diagonalLattice,
-    Measure.map_apply (measurable_of_countable _) measurableSet_Icc, hpre,
-    Measure.count_apply_finset, Int.card_Icc]
-  norm_num
+  rw [PointMeasure.coe_count, MarkedPointMeasure.toMeasure_ground, MarkedPointMeasure.toMeasure_mk,
+    fst_diagonalLattice, Measure.map_apply (measurable_of_countable _) measurableSet_Icc, hpre,
+    Measure.count_apply_finset]
+  simp
 
 /-- The vertical lattice `∑_{k ∈ ℤ} δ_{(0, k)}` on `ℝ × ℝ`. -/
 noncomputable abbrev verticalLattice : Measure (ℝ × ℝ) :=
