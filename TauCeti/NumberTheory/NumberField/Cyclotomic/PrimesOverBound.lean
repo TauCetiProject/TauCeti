@@ -107,7 +107,7 @@ theorem lt_ncard_primesOver_of_coprime_carmichael_lt_totient {m₁ m₂ k p : �
     (lt_of_le_of_lt (Nat.mul_le_mul_right _ hle) hk₁)
   have h₂ : p ∣ m₂ := hζ₂.dvd_of_ncard_primesOver_mul_carmichael_lt_totient
     (lt_of_le_of_lt (Nat.mul_le_mul_right _ hle) hk₂)
-  exact (Fact.out : p.Prime).not_dvd_one (hcop.gcd_eq_one ▸ Nat.dvd_gcd h₁ h₂)
+  exact Nat.not_coprime_of_dvd_of_dvd (Fact.out : p.Prime).one_lt h₁ h₂ hcop
 
 /-- Under the coprime Carmichael–totient hypothesis of
 `IsPrimitiveRoot.lt_ncard_primesOver_of_coprime_carmichael_lt_totient`, every rational prime `p` has
@@ -118,13 +118,12 @@ theorem exists_mem_primesOver_notMem_of_coprime_carmichael_lt_totient {m₁ m₂
     (hcop : m₁.Coprime m₂) (S : Finset (Ideal (𝓞 E)))
     (hS₁ : S.card * ArithmeticFunction.carmichael m₁ < m₁.totient)
     (hS₂ : S.card * ArithmeticFunction.carmichael m₂ < m₂.totient) :
-    ∃ P ∈ primesOver (span {(p : ℤ)}) (𝓞 E), P ∉ S := by
-  by_contra h
-  push Not at h
-  have h_le : (primesOver (span {(p : ℤ)}) (𝓞 E)).ncard ≤ S.card := by
-    simpa [Set.ncard_coe_finset] using Set.ncard_le_ncard h S.finite_toSet
-  exact not_lt_of_ge h_le
-    (hζ₁.lt_ncard_primesOver_of_coprime_carmichael_lt_totient hζ₂ hcop hS₁ hS₂)
+    ∃ P ∈ primesOver (span {(p : ℤ)}) (𝓞 E), P ∉ S :=
+  Set.exists_mem_notMem_of_ncard_lt_ncard (s := (S : Set (Ideal (𝓞 E))))
+    (by
+      simpa only [Set.ncard_coe_finset] using
+        hζ₁.lt_ncard_primesOver_of_coprime_carmichael_lt_totient hζ₂ hcop hS₁ hS₂)
+    S.finite_toSet
 
 /-- If a number field `E` contains a primitive `5040`-th root of unity, then every rational prime
 `p` has strictly more than `4` primes of `𝓞 E` lying over it. -/
