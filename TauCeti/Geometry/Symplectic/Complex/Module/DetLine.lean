@@ -267,12 +267,7 @@ theorem IsComplexLinearMap.finiteDimensional_ker_coker (hF : IsComplexLinearMap 
     hF.restrictScalars_toComplexLinearMap ▸ inferInstance
   have hcoker : FiniteDimensional ℝ (W ⧸ LinearMap.range (L.restrictScalars ℝ)) :=
     hF.restrictScalars_toComplexLinearMap ▸ inferInstance
-  have : FiniteDimensional ℝ (LinearMap.ker L) :=
-    Module.Finite.equiv (L.kerRestrictScalarsEquiv ℝ).symm
-  have : FiniteDimensional ℝ (W ⧸ LinearMap.range L) :=
-    Module.Finite.equiv (L.cokerRestrictScalarsEquiv ℝ)
-  exact ⟨Module.Finite.of_restrictScalars_finite ℝ ℂ _,
-    Module.Finite.of_restrictScalars_finite ℝ ℂ _⟩
+  exact ⟨L.finite_ker_of_restrictScalars ℝ, L.finite_quotient_range_of_restrictScalars ℝ⟩
 
 /-- The determinant line of a map `F` intertwining almost complex structures, with
 finite-dimensional kernel and cokernel, has a nonzero complex positive element. -/
