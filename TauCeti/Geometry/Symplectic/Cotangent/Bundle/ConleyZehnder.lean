@@ -170,6 +170,19 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
   [NormedAddCommGroup W'] [NormedSpace ℝ W'] [FiniteDimensional ℝ W']
   {ω₀ : SymplecticForm W} {ω' : SymplecticForm W'} {L₀ : Submodule ℝ W} {L₀' : Submodule ℝ W'}
 
+omit [FiniteDimensional ℝ E] [FiniteDimensional ℝ W] in
+/-- A subspace `L₀` of the model that a symplectic frame along a map into `T*M` carries onto the
+vertical tangent space at one point is Lagrangian, since the vertical tangent spaces are. -/
+private theorem isLagrangian_of_map_eq_ker_mfderiv_proj {Y : Type*} [TopologicalSpace Y]
+    {f : Y → CotangentBundle I M}
+    {χ : ∀ y, W ≃L[ℝ] TangentSpace (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) (f y)}
+    (hχ : SmoothTwoForm.IsSymplecticFrame (symplecticForm I M) ω₀ f χ) (y : Y)
+    (hL : L₀.map (χ y : W →ₗ[ℝ] TangentSpace (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) (f y)) =
+      (mfderiv (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) I (TotalSpace.proj : CotangentBundle I M → M) (f y)).ker) :
+    ω₀.IsLagrangian L₀ :=
+  (hχ.isLagrangian_map_iff isSymplectic_symplecticForm.isNondegenerate y).1
+    (hL ▸ isLagrangian_ker_mfderiv_proj (f y))
+
 /-- **The Conley–Zehnder index in vertical frames.** Let `γ` be a path in `T*M` and `Φ` a family
 of linear maps along `γ` preserving the canonical symplectic form. Let `χ` and `χ'` be symplectic
 frames along `γ`, with models `(W, ω₀)` and `(W', ω')`, whose change of frame
@@ -195,13 +208,8 @@ theorem frameConleyZehnderIndex_eq_of_map_eq_ker_mfderiv_proj
       (symplecticForm I M).eval₂ (γ 0) u v) :
     SmoothTwoForm.frameConleyZehnderIndex ω' hχ' hΦ hΦσ =
       SmoothTwoForm.frameConleyZehnderIndex ω₀ hχ hΦ hΦσ := by
-  -- The model subspace `L₀` is Lagrangian, since `χ` carries it onto the vertical tangent spaces,
-  -- which are.
-  have hL₀ : ω₀.IsLagrangian L₀ :=
-    (hχ.isLagrangian_map_iff isSymplectic_symplecticForm.isNondegenerate 0).1
-      (hL 0 ▸ isLagrangian_ker_mfderiv_proj (γ 0))
-  exact SmoothTwoForm.frameConleyZehnderIndex_eq_of_map_eq_of_map_eq hχ hχ' hper hL₀ hL hL' hΦ
-    hΦσ
+  exact SmoothTwoForm.frameConleyZehnderIndex_eq_of_map_eq_of_map_eq hχ hχ' hper
+    (isLagrangian_of_map_eq_ker_mfderiv_proj hχ 0 (hL 0)) hL hL' hΦ hΦσ
 
 /-! ### Existence of vertical frames -/
 
@@ -225,8 +233,8 @@ private theorem isLagrangian_and_finrank_eq_of_map_eq_ker_mfderiv_proj {Y : Type
     (hL : L₀.map (χ y : W →ₗ[ℝ] TangentSpace (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) (f y)) =
       (mfderiv (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) I (TotalSpace.proj : CotangentBundle I M → M) (f y)).ker) :
     ω₀.IsLagrangian L₀ ∧ finrank ℝ W = 2 * finrank ℝ E := by
-  refine ⟨(hχ.isLagrangian_map_iff isSymplectic_symplecticForm.isNondegenerate y).1
-    (hL ▸ isLagrangian_ker_mfderiv_proj (f y)), (χ y).toLinearEquiv.finrank_eq.trans ?_⟩
+  refine ⟨isLagrangian_of_map_eq_ker_mfderiv_proj hχ y hL,
+    (χ y).toLinearEquiv.finrank_eq.trans ?_⟩
   -- The tangent spaces of `T*M` are the model space `E × (E →L[ℝ] ℝ)`.
   exact (by rw [Module.finrank_prod, ContinuousLinearMap.dual_finrank_eq]; ring :
     finrank ℝ (E × (E →L[ℝ] ℝ)) = 2 * finrank ℝ E)
