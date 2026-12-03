@@ -11,6 +11,7 @@ public import Mathlib.Analysis.Matrix.Order
 import TauCeti.Analysis.Convex.DoublyStochasticMatrix
 import TauCeti.Analysis.InnerProductSpace.CourantFischer
 import TauCeti.Analysis.Matrix.FunctionalCalculus
+import TauCeti.Analysis.Matrix.Spectrum
 import TauCeti.Analysis.Matrix.UnitaryGroup.SchurHorn
 
 /-!
@@ -36,10 +37,6 @@ of `A`. This file proves three classical properties of `A ↦ Tr f(A)`.
 
 ## Main results
 
-* `Matrix.IsHermitian.exists_mem_doublyStochastic_re_diag_eq_mulVec`: the diagonal of `Uᴴ A U`
-  is the image of the eigenvalues of `A` under a doubly stochastic matrix;
-  `Matrix.IsHermitian.re_diag_conjTranspose_mul_mul_mem`: it lies in every convex set containing
-  the spectrum of `A`.
 * `TauCeti.re_trace_cfc_le_of_le`: monotone trace functions.
 * `TauCeti.sum_le_re_trace_cfc`: Peierls's inequality.
 * `TauCeti.convexOn_re_trace_cfc`: convex trace functions.
@@ -50,8 +47,9 @@ of `A`. This file proves three classical properties of `A ↦ Tr f(A)`.
   Learn. **8** (2015), Proposition 8.3.3 (p. 181).
 * R. Bhatia, *Matrix Analysis*, Graduate Texts in Mathematics 169, Springer (1997),
   Problem IX.8.14 (p. 281).
-* I. Bengtsson, K. Zyczkowski, *Geometry of Quantum States*, Cambridge University Press (2006),
-  (13.11) (p. 358) and (13.24)–(13.25) (p. 362).
+* I. Bengtsson, K. Zyczkowski, *Geometry of Quantum States: An Introduction to Quantum
+  Entanglement*, 2nd ed., Cambridge University Press (2017), (13.11) (p. 358) and
+  (13.24)–(13.25) (p. 362).
 -/
 
 public section
@@ -60,41 +58,6 @@ open Matrix
 open scoped MatrixOrder
 
 variable {ι 𝕜 : Type*} [RCLike 𝕜] [Fintype ι] [DecidableEq ι]
-
-namespace Matrix.IsHermitian
-
-/-- **Schur's averaging, doubly stochastic form.** For a Hermitian matrix `A` and a unitary `U`,
-the real parts of the diagonal entries of `Uᴴ * A * U` are the image `P *ᵥ λ` of the eigenvalues
-`λ` of `A` under a doubly stochastic matrix `P`. -/
-theorem exists_mem_doublyStochastic_re_diag_eq_mulVec {A : Matrix ι ι 𝕜} (hA : A.IsHermitian)
-    {U : Matrix ι ι 𝕜} (hU : U ∈ unitaryGroup ι 𝕜) :
-    ∃ P ∈ doublyStochastic ℝ ι,
-      (fun i ↦ RCLike.re ((Uᴴ * A * U) i i)) = P *ᵥ hA.eigenvalues := by
-  set V : Matrix ι ι 𝕜 := (hA.eigenvectorUnitary : Matrix ι ι 𝕜)
-  set W := Uᴴ * V
-  have hW : W ∈ unitaryGroup ι 𝕜 :=
-    Submonoid.mul_mem _ (Unitary.star_mem hU) hA.eigenvectorUnitary.property
-  -- By the spectral theorem `A = V diag(λ) Vᴴ`, so `Uᴴ A U = W diag(λ) Wᴴ`.
-  have hconj : Uᴴ * A * U = W * diagonal (fun i ↦ (hA.eigenvalues i : 𝕜)) * star W := by
-    conv_lhs => rw [hA.spectral_theorem]
-    simp [W, V, Unitary.conjStarAlgAut_apply, star_mul, mul_assoc, Function.comp_def,
-      star_eq_conjTranspose]
-  refine ⟨of fun i j ↦ ‖W i j‖ ^ 2, of_norm_sq_mem_doublyStochastic hW, funext fun i ↦ ?_⟩
-  rw [hconj, re_mul_diagonal_mul_star_apply_self]
-  simp [mulVec, dotProduct]
-
-/-- For a Hermitian matrix `A` with spectrum in a convex set `I` and a unitary `U`, the real parts
-of the diagonal entries of `Uᴴ * A * U` lie in `I`. -/
-theorem re_diag_conjTranspose_mul_mul_mem {A : Matrix ι ι 𝕜} (hA : A.IsHermitian) {I : Set ℝ}
-    (hI : Convex ℝ I) (hAI : spectrum ℝ A ⊆ I) {U : Matrix ι ι 𝕜} (hU : U ∈ unitaryGroup ι 𝕜)
-    (i : ι) : RCLike.re ((Uᴴ * A * U) i i) ∈ I := by
-  obtain ⟨P, hP, h⟩ := hA.exists_mem_doublyStochastic_re_diag_eq_mulVec hU
-  rw [congrFun h i]
-  simpa [mulVec, dotProduct] using hI.sum_mem
-    (fun j _ ↦ nonneg_of_mem_doublyStochastic hP) (sum_row_of_mem_doublyStochastic hP i)
-    fun j _ ↦ hAI (hA.eigenvalues_mem_spectrum_real j)
-
-end Matrix.IsHermitian
 
 namespace TauCeti
 
@@ -121,7 +84,7 @@ theorem re_trace_cfc_le_of_le {f : ℝ → ℝ} {I : Set ℝ} (hf : MonotoneOn f
     rwa [map_sub, LinearMap.sub_apply, inner_sub_left, map_sub, sub_nonneg] at h
   have hmem {C : Matrix ι ι 𝕜} (hC : C.IsHermitian) (hCI : spectrum ℝ C ⊆ I)
       (k : Fin (Fintype.card ι)) : hC.eigenvalues₀ k ∈ I :=
-    hCI (by simpa [IsHermitian.eigenvalues] using
+    hCI (by simpa only [hC.eigenvalues_apply_equivOfCardEq] using
       hC.eigenvalues_mem_spectrum_real (Fintype.equivOfCardEq (Fintype.card_fin _) k))
   rw [hA.trace_cfc_eq_sum_eigenvalues₀, hB.trace_cfc_eq_sum_eigenvalues₀, map_sum, map_sum]
   simp only [RCLike.ofReal_re]
