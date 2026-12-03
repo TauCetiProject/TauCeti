@@ -12,7 +12,8 @@ public import Mathlib.Algebra.Group.Units.Equiv
 /-!
 # Units in monoids
 
-This file lifts units in the range of a local monoid homomorphism to units of its source.
+This file lifts units in the range of a local monoid homomorphism to units of its source, and
+units whose inverses also lie in the range of an injective monoid homomorphism.
 It also rewrites a strictly negative integer power of a product `a * b` with `a` a unit as an
 inverse monomial with consecutive natural exponents, which lets the negative half of a bilateral
 sum over integer powers be expressed as a sum over natural numbers without requiring a zero in the
@@ -23,6 +24,8 @@ ambient monoid. The nonnegative half is `TauCeti.mul_pow_mul_eq_pow_succ_mul_pow
 
 * `TauCeti.mem_range_iff_exists_units_map_eq`: a unit lies in the range of a local monoid
   homomorphism exactly when it is the image of a unit under `Units.map`.
+* `TauCeti.exists_units_map_eq_of_mem_range`: a unit which lies, together with its inverse, in the
+  range of an injective monoid homomorphism is the image of a unit under `Units.map`.
 * `TauCeti.isUnit_of_isUnit_mul_of_isUnit_mul`: in any monoid, if `y * x` and `x * y` are both
   units, then `x` is a unit.
 * `Units.mul_mul_inv_eq_iff_eq_of_commute`: for `z` commuting with a unit `u`, the conjugate of
@@ -46,6 +49,16 @@ theorem mem_range_iff_exists_units_map_eq {M N F : Type*} [Monoid M] [Monoid N]
     (u : N) ∈ Set.range f ↔ ∃ a : Mˣ, Units.map (f : M →* N) a = u :=
   ⟨fun ⟨a, ha⟩ ↦ ⟨(IsUnit.of_map f a (ha ▸ u.isUnit)).unit, Units.ext (by simp [ha])⟩,
     fun ⟨a, ha⟩ ↦ ⟨a, by simp [← ha]⟩⟩
+
+/-- A unit which lies, together with its inverse, in the range of an injective monoid
+homomorphism comes from a unit of the source. -/
+theorem exists_units_map_eq_of_mem_range {M N F : Type*} [Monoid M] [Monoid N]
+    [FunLike F M N] [MonoidHomClass F M N] {f : F} (hf : Function.Injective f) {u : Nˣ}
+    (hu : (u : N) ∈ Set.range f) (hu' : ((u⁻¹ : Nˣ) : N) ∈ Set.range f) :
+    ∃ a : Mˣ, Units.map (f : M →* N) a = u := by
+  obtain ⟨a, ha⟩ := hu
+  obtain ⟨b, hb⟩ := hu'
+  exact ⟨⟨a, b, hf (by simp [ha, hb]), hf (by simp [ha, hb])⟩, Units.ext (by simpa using ha)⟩
 
 /-- In any monoid, if both `y * x` and `x * y` are units, then `x` is a unit. -/
 theorem isUnit_of_isUnit_mul_of_isUnit_mul {M : Type*} [Monoid M] {x y : M}
