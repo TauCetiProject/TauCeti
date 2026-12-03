@@ -63,6 +63,8 @@ sets `Z i ⊆ E`, one per chart, on which the chart data are to vanish
   both subspaces are closed, hence complete.
 * `TauCeti.SobolevSection.mem_aeZeroOff_of_ae_eq_coord`: an element given by a section vanishing
   off `L` vanishes off `L`.
+* `TauCeti.SobolevSection.exists_ae_eq_coord_eq_zero_off`: an element vanishing almost everywhere
+  off `L` has a representative that vanishes pointwise off `L`.
 * `TauCeti.SobolevSection.contMDiffSMulL_mem_aeZeroOff`: `φ • w` vanishes off `tsupport φ`.
 * `TauCeti.SobolevSection.chartRestrictL_injective`: an element vanishing off a subset of the
   domain of chart `i` is determined by its chart-`i` components.
@@ -448,6 +450,26 @@ theorem mem_aeZeroOff_of_ae_eq_coord {L : Set M} {w : SobolevSection A μ p k} {
   rw [hy]
   exact A.coord_eq_zero hyi (hsL _ hL)
 
+/-- A Sobolev section vanishing almost everywhere off `L` has a representative that is zero
+pointwise off `L`. Its chart values still agree almost everywhere with the Sobolev section. -/
+theorem exists_ae_eq_coord_eq_zero_off {L : Set M} {w : SobolevSection A μ p k}
+    (hw : w ∈ aeZeroOff A μ p k L) :
+    ∃ s : ∀ x, V x,
+      (∀ i, A.sectionChartData.chartValueL μ p k i w =ᵐ[μ.restrict (A.image i)] A.coord i s) ∧
+      ∀ x ∉ L, s x = 0 := by
+  classical
+  obtain ⟨s, hs⟩ := exists_ae_eq_coord w
+  let t : ∀ x, V x := fun x ↦ if x ∈ L then s x else 0
+  refine ⟨t, fun i ↦ ?_, fun x hx ↦ ite_eq_right hx⟩
+  filter_upwards [hs i, mem_aeZeroOff.1 hw i, ae_restrict_mem (A.image i).isOpen.measurableSet]
+    with y hy hzero hyi
+  by_cases h : (A.chart i).symm y ∈ L
+  · refine hy.trans ?_
+    rw [A.coord_def i s y, A.coord_def i t y]
+    dsimp only [t]
+    rw [ite_eq_left h]
+  · exact (hzero h).trans (A.coord_eq_zero hyi (ite_eq_right h)).symm
+
 /-- The chart-`i` data of an element vanishing off the points read in chart `i` inside a subset `Q`
 of the chart image vanish almost everywhere on the chart image off `Q`. -/
 theorem chartValueL_eq_zero_ae_of_mem_aeZeroOff_image {i : Fin A.n} {Q : Set E}
@@ -484,9 +506,11 @@ theorem chartRestrictL_injective [IsManifold 𝓘(ℝ, E) 1 M] {i : Fin A.n} {L 
 variable (A μ p k) in
 /-- **Extension by zero at order `k`.** For every closed subset `L` of the domain of a chart `i`,
 every tuple of chart-`i` Sobolev functions vanishing almost everywhere off `L` consists of the
-chart-`i` components of an element of `W^{k,p}(V)` vanishing off `L`. Over surfaces this holds for
-`Cⁿ` bundles at orders `k ≤ n` with `k ≤ 1` or `p ≠ ∞` (`TauCeti.SobolevSection.hasExtensionByZero`
-in `TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Density`). -/
+chart-`i` components of an element of `W^{k,p}(V)` vanishing off `L`. This holds for smooth
+bundles over Hausdorff smooth manifolds, with an additive Haar measure, at every order
+(`TauCeti.SobolevSection.hasExtensionByZero`), and over surfaces for `Cⁿ` bundles at orders
+`k ≤ n` (`TauCeti.SobolevSection.hasExtensionByZero_of_le`), both in
+`TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Density`. -/
 def HasExtensionByZero : Prop :=
   ∀ ⦃i : Fin A.n⦄ ⦃L : Set M⦄, IsClosed L → L ⊆ A.dom i →
     Function.Surjective (chartRestrictL A μ p k i L)
@@ -495,6 +519,48 @@ theorem hasExtensionByZero_iff : HasExtensionByZero A μ p k ↔
     ∀ ⦃i : Fin A.n⦄ ⦃L : Set M⦄, IsClosed L → L ⊆ A.dom i →
       Function.Surjective (chartRestrictL A μ p k i L) :=
   Iff.rfl
+
+/-- **Extension by zero from sections.** `W^{k,p}(V)` admits extension by zero from one chart as
+soon as every section `s` vanishing off a closed subset `L` of the domain of a chart `i`, whose
+chart-`i` reading has components `u l ∈ W^{k,p}(A.image i)`, defines an element of `W^{k,p}(V)`
+whose chart data are the readings of `s`. -/
+theorem hasExtensionByZero_of_forall_exists_ae_eq_coord
+    (h : ∀ ⦃i : Fin A.n⦄ ⦃L : Set M⦄, IsClosed L → L ⊆ A.dom i → ∀ ⦃s : ∀ x, V x⦄,
+      (∀ x ∉ L, s x = 0) → ∀ u : Fin (finrank ℝ F) → Wkp μ (A.image i) p k,
+      (∀ l, (Wkp.value k (u l) : E → ℝ) =ᵐ[μ.restrict (A.image i)]
+        fun y ↦ (finBasis ℝ F).repr (A.coord i s y) l) →
+      ∃ w : SobolevSection A μ p k,
+        ∀ j, A.sectionChartData.chartValueL μ p k j w =ᵐ[μ.restrict (A.image j)] A.coord j s) :
+    HasExtensionByZero A μ p k := by
+  refine hasExtensionByZero_iff.2 fun i L hL hLi g ↦ ?_
+  classical
+  -- Apply `h` to the section equal on the chart to the function the components of `g` define,
+  -- and zero off it.
+  obtain ⟨G, hG⟩ : ∃ G : E → F, ∀ y, G y = if (A.chart i).symm y ∈ L then
+      ∑ j, Wkp.value k ((g : Fin (finrank ℝ F) → Wkp μ (A.image i) p k) j) y • finBasis ℝ F j
+      else 0 := ⟨_, fun _ ↦ rfl⟩
+  -- The components of `g` are the coordinates of `G` in the basis `finBasis ℝ F`.
+  have hGj (j : Fin (finrank ℝ F)) :
+      (Wkp.value k ((g : Fin (finrank ℝ F) → Wkp μ (A.image i) p k) j) : E → ℝ)
+        =ᵐ[μ.restrict (A.image i)] fun y ↦ (finBasis ℝ F).repr (G y) j := by
+    filter_upwards [mem_chartAeZeroOff.1 g.property j] with y hy
+    rw [hG]
+    split_ifs with hL'
+    · rw [(finBasis ℝ F).repr_sum_self]
+    · rw [hy hL', map_zero, Finsupp.coe_zero, Pi.zero_apply]
+  -- The section `A.chartSection i G` vanishes off `L`.
+  have ht : ∀ x ∉ L, A.chartSection i G x = 0 := fun x hx ↦ chartSection_eq_zero fun hxi ↦ by
+    rw [hG, ite_eq_right (by rwa [(A.chart i).left_inv (A.dom_subset_chart_source i hxi)])]
+  obtain ⟨w, hw⟩ := h hL hLi ht g fun j ↦ (hGj j).trans <| by
+    filter_upwards [ae_restrict_mem (A.image i).isOpen.measurableSet] with y hy
+    rw [coord_chartSection G hy]
+  refine ⟨⟨w, mem_aeZeroOff_of_ae_eq_coord hw ht⟩,
+    Subtype.ext <| funext fun j ↦ Wkp.ext k <| Lp.ext ?_⟩
+  rw [coe_chartRestrictL_apply]
+  filter_upwards [value_ae_eq_repr_coord (hw i) j, hGj j,
+    ae_restrict_mem (A.image i).isOpen.measurableSet] with y h1 h2 hy
+  refine h1.trans ?_
+  rw [coord_chartSection G hy, h2]
 
 section Extension
 

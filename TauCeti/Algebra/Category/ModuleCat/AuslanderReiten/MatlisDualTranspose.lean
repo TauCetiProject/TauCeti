@@ -45,15 +45,15 @@ namespace ModuleCat
 open CategoryTheory TauCeti
 open scoped ModuleCat.Algebra
 
-universe u v w
+universe u v w t
 
 variable (R : Type u) {A : Type v} (E : Type w) [CommRing R] [Ring A] [Algebra R A]
-  [AddCommGroup E] [Module R E] {X : ModuleCat.{max u v w} A}
+  [AddCommGroup E] [Module R E] {X : ModuleCat.{t} A}
   (P : FiniteProjectivePresentation X)
 
 /-- The **Auslander–Reiten translate** `τX = D Tr X = Hom_R(Tr X, E)` of a module `X` with a
 presentation `P` by finitely generated projectives, as an object of `ModuleCat A`. -/
-@[expose] def matlisDualTranspose : ModuleCat.{max u v w} A :=
+@[expose] def matlisDualTranspose : ModuleCat.{max t v w} A :=
   ModuleCat.of A (MatlisDual R E (AuslanderReitenTranspose P.p))
 
 /-- The carrier of `τX = D Tr X` is `Hom_R(Tr X, E)`, as `A`-modules. Through it, morphisms into
@@ -72,7 +72,7 @@ theorem matlisDualTransposeEquiv_symm_apply (φ : matlisDualTranspose R E P) :
     (matlisDualTransposeEquiv R E P).symm φ = φ :=
   (rfl)
 
-variable {X' : ModuleCat.{max u v w} A} (P' : FiniteProjectivePresentation X')
+variable {X' : ModuleCat.{t} A} (P' : FiniteProjectivePresentation X')
   {t₀ : P.P₀ →ₗ[A] P'.P₀} {t₁ : P.P₁ →ₗ[A] P'.P₁}
 
 /-- The map `D Tr(t) : D Tr X → D Tr X'` induced by a lift `(t₀, t₁)` of a map `X → X'` to the
@@ -110,7 +110,7 @@ theorem matlisDualTransposeMap_id (ht₁ : LinearMap.id ∘ₗ P.p = P.p ∘ₗ 
   rfl
 
 /-- The maps `D Tr(t)` compose along composed lifts. -/
-theorem matlisDualTransposeMap_comp {X'' : ModuleCat.{max u v w} A}
+theorem matlisDualTransposeMap_comp {X'' : ModuleCat.{t} A}
     (P'' : FiniteProjectivePresentation X'') {t₀' : P'.P₀ →ₗ[A] P''.P₀}
     {t₁' : P'.P₁ →ₗ[A] P''.P₁} (ht₁ : t₀ ∘ₗ P.p = P'.p ∘ₗ t₁)
     (ht₁' : t₀' ∘ₗ P'.p = P''.p ∘ₗ t₁') (ht₁'' : (t₀' ∘ₗ t₀) ∘ₗ P.p = P''.p ∘ₗ (t₁' ∘ₗ t₁)) :

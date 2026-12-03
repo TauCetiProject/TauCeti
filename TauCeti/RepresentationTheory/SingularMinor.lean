@@ -41,6 +41,8 @@ an inner product of two vectors of `ℂ^(𝔽_q^d) ⊗ H` whose squared norms ar
 
 * `TauCeti.PositiveType.card_mul_sum_det_eq_zero_le`: the bound on the mass of the singular
   minors.
+* `TauCeti.PositiveType.card_mul_sum_det_submatrix_eq_zero_le`: the corresponding bound for
+  principal submatrices, with stabiliser hypotheses on the full frames.
 
 ## Stabilisers under the contragredient
 
@@ -212,37 +214,35 @@ theorem card_mul_sum_det_eq_zero_le {m : Type*} [Fintype m] [DecidableEq m] (π 
   have := le_of_mul_le_mul_left h_total hQ
   linarith
 
-/-- The singular-minor estimate for a principal submatrix of the pairing matrix of two
-frames. The stabiliser bounds are tested on the full frames, independently of the selected
-columns. -/
-theorem card_mul_sum_det_submatrix_eq_zero_le {m l : Type*} [Fintype m] [Fintype l]
-    [DecidableEq l] (π : G →* GL n k) (A₀ A₁ : Matrix n m k) (e : l ↪ m)
+/-- A principal submatrix of the pairing matrix satisfies the singular-minor inequality with
+its own size in the error exponent. The stabiliser bounds are stated on the full coefficient
+spaces of the two frames. -/
+theorem card_mul_sum_det_submatrix_eq_zero_le {G F ι ν μ H : Type*}
+    [Group G] [Fintype G] [Field F] [Fintype F] [DecidableEq F]
+    [Fintype ι] [DecidableEq ι] [Fintype ν] [Fintype μ] [DecidableEq μ]
+    [NormedAddCommGroup H] [InnerProductSpace ℂ H]
+    (π : G →* GL ι F) (A B : Matrix ι ν F) (e : μ ↪ ν)
     {Θ : G → ℝ} (hΘ : ∀ s, 0 ≤ Θ s) {u : G → H}
     (hu : ∀ a b, ⟪u a, u b⟫_ℂ = Θ (a⁻¹ * b)) {Y : ℝ} (hY : 0 ≤ Y)
-    (hfix₀ : ∀ v : m → k, v ≠ 0 →
-      ∑ s with (π s : Matrix n n k) *ᵥ (A₀ *ᵥ v) = A₀ *ᵥ v, Θ s ≤ Y)
-    (hfix₁ : ∀ v : m → k, v ≠ 0 →
-      ∑ s with (A₁ *ᵥ v) ᵥ* (π s : Matrix n n k) = A₁ *ᵥ v, Θ s ≤ Y) :
-    Fintype.card k * ∑ s with ((A₁ᵀ * (π s : Matrix n n k) * A₀).submatrix e e).det = 0, Θ s ≤
+    (hcol : ∀ v, v ≠ 0 → ∑ s with (π s : Matrix ι ι F) *ᵥ (A *ᵥ v) = A *ᵥ v, Θ s ≤ Y)
+    (hrow : ∀ v, v ≠ 0 → ∑ s with (B *ᵥ v) ᵥ* (π s : Matrix ι ι F) = B *ᵥ v, Θ s ≤ Y) :
+    Fintype.card F * ∑ s with ((Bᵀ * (π s : Matrix ι ι F) * A).submatrix e e).det = 0, Θ s ≤
       2 * ∑ s, Θ s +
-        Fintype.card k ^ Fintype.card l * √((Fintype.card k : ℝ) ^ Fintype.card n) * Y := by
-  have extend_ne_zero (v : l → k) (hv : v ≠ 0) : Function.extend e v 0 ≠ 0 := by
+        Fintype.card F ^ Fintype.card μ * √((Fintype.card F : ℝ) ^ Fintype.card ι) * Y := by
+  classical
+  have he {v : μ → F} (hv : v ≠ 0) : Function.extend e v 0 ≠ 0 := by
     intro h
     apply hv
-    funext i
-    simpa only [e.injective.extend_apply, Pi.zero_apply] using congrFun h (e i)
-  have hminor (s : G) : (A₁ᵀ * (π s : Matrix n n k) * A₀).submatrix e e =
-      (A₁.submatrix id e)ᵀ * (π s : Matrix n n k) * A₀.submatrix id e := by
+    funext j
+    simpa only [e.injective.extend_apply, Pi.zero_apply] using congrFun h (e j)
+  have h := card_mul_sum_det_eq_zero_le π (A.submatrix id e) (B.submatrix id e) hΘ hu hY
+    (fun v hv ↦ by simpa only [Matrix.mulVec_extend_zero e.injective] using hcol _ (he hv))
+    (fun v hv ↦ by simpa only [Matrix.mulVec_extend_zero e.injective] using hrow _ (he hv))
+  have hmatrix (s : G) : (Bᵀ * (π s : Matrix ι ι F) * A).submatrix e e =
+      (B.submatrix id e)ᵀ * (π s : Matrix ι ι F) * A.submatrix id e := by
     rw [Matrix.submatrix_mul _ _ e id e Function.bijective_id,
-      Matrix.submatrix_mul _ _ e id id Function.bijective_id,
-      transpose_submatrix, submatrix_id_id]
-  simp_rw [hminor]
-  apply card_mul_sum_det_eq_zero_le π _ _ hΘ hu hY
-  · intro v hv
-    rw [← mulVec_extend_zero e.injective]
-    exact hfix₀ _ (extend_ne_zero v hv)
-  · intro v hv
-    rw [← mulVec_extend_zero e.injective]
-    exact hfix₁ _ (extend_ne_zero v hv)
+      Matrix.submatrix_mul _ _ e id id Function.bijective_id, Matrix.submatrix_id_id,
+      Matrix.transpose_submatrix]
+  simpa only [hmatrix] using h
 
 end TauCeti.PositiveType

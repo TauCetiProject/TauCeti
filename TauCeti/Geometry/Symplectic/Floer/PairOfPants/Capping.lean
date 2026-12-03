@@ -1081,9 +1081,8 @@ theorem isComplexLinearMap_perturbedMFDeriv_comp_realChart_plumbingMap_single_in
       (fun z x ↦ negativePlanePerturbation (Hb q) (equivRealProdCLM.symm z) x Complex.I)
       (u ∘ realChart (q.plumbingMap L)) w).toLinearMap := by
   have htgt (v : ℂ) := mdifferentiableAt_plumbedPerturbation_single_inf hq hHb hHbs hL
-    (w := equivRealProdCLM.symm (realChart (q.plumbingMap L) w)) (by
-      rw [equivRealProdCLM_symm_realChart]
-      exact plumbingMap_eq_endCenter_or_of_endSign_mul_re_endCoord_le hq (by linarith) hwL)
+    (w := equivRealProdCLM.symm (realChart (q.plumbingMap L) w))
+    (equivRealProdCLM_symm_realChart_plumbingMap_eq_endCenter_or hq (by linarith) hwL)
     v (u (realChart (q.plumbingMap L) w))
   have h' := ω.isComplexLinearMap_perturbedMFDeriv_perturbationPullback
     ((contDiff_realChart_plumbingMap q L (n := 1)).differentiable one_ne_zero w) hu (htgt 1)
@@ -1124,9 +1123,8 @@ theorem integral_floerEnergyDensity_image_plumbingMap_single_inf (ω : SmoothTwo
         (u ∘ realChart (q.plumbingMap L)) w := by
   have htgt {w : ℝ × ℝ} (hw : w ∈ B) (v : ℂ) (x : M) :=
     mdifferentiableAt_plumbedPerturbation_single_inf hq hHb hHbs hL
-      (w := equivRealProdCLM.symm (realChart (q.plumbingMap L) w)) (by
-        rw [equivRealProdCLM_symm_realChart]
-        exact plumbingMap_eq_endCenter_or_of_endSign_mul_re_endCoord_le hq (by linarith) (hB w hw))
+      (w := equivRealProdCLM.symm (realChart (q.plumbingMap L) w))
+      (equivRealProdCLM_symm_realChart_plumbingMap_eq_endCenter_or hq (by linarith) (hB w hw))
       v x
   rw [ω.integral_floerEnergyDensity_image hBm
     (realChart_injective (q.plumbingMap_injective _)).injOn
@@ -1383,9 +1381,8 @@ private theorem differentiableAt_plumbedPerturbation_single_inf_realChart (hq : 
     DifferentiableAt ℝ (fun y ↦ plumbedPerturbation (Pi.single inf (Hb q)) Hb q L
       (equivRealProdCLM.symm (realChart (q.plumbingMap L) w)) y v) x := by
   have h := (contDiffAt_uncurry_plumbedPerturbation_single_inf (n := 1) hq hHb hHbs hL
-    (y := realChart (q.plumbingMap L) w) (by
-      rw [equivRealProdCLM_symm_realChart]
-      exact plumbingMap_eq_endCenter_or_of_endSign_mul_re_endCoord_le hq (by linarith) hwL)
+    (y := realChart (q.plumbingMap L) w)
+    (equivRealProdCLM_symm_realChart_plumbingMap_eq_endCenter_or hq (by linarith) hwL)
     x v).differentiableAt one_ne_zero
   exact h.comp x ((differentiableAt_const _).prodMk differentiableAt_id)
 
@@ -1459,18 +1456,9 @@ theorem integral_floerEnergyDensity_image_plumbingMap_single_inf (ω : Symplecti
         fun x ↦ negativePlanePerturbation (Hb q) (equivRealProdCLM.symm w) x v :=
     funext fun x ↦ by
       rw [perturbationPullback_realChart_plumbedPerturbation_single_inf hq hL (hB w hw), ha]
-  have hψ {w : ℝ × ℝ} (hw : w ∈ B) : realChart (q.plumbingMap L) w ∈ P := by
-    rw [mem_ofPred_eq, equivRealProdCLM_symm_realChart]
-    exact plumbingMap_eq_endCenter_or_of_endSign_mul_re_endCoord_le hq (by linarith) (hB w hw)
-  -- The capped plane is the complement of the finite set `{0, 1} ∖ {c_q}`.
-  have hP : IsOpen P := by
-    have hPc : P = equivRealProdCLM.symm ⁻¹' ({0, 1} \ {q.endCenter} : Set ℂ)ᶜ := by
-      ext z
-      simp only [P, mem_ofPred_eq, mem_preimage, mem_compl_iff, mem_sdiff, mem_insert_iff,
-        mem_singleton_iff]
-      tauto
-    rw [hPc]
-    exact ((toFinite _).isClosed.isOpen_compl).preimage equivRealProdCLM.symm.continuous
+  have hψ {w : ℝ × ℝ} (hw : w ∈ B) : realChart (q.plumbingMap L) w ∈ P :=
+    equivRealProdCLM_symm_realChart_plumbingMap_eq_endCenter_or hq (by linarith) (hB w hw)
+  have hP : IsOpen P := isOpen_setOf_eq_endCenter_or_ne_zero_and_ne_one q
   rw [ω.integral_floerEnergyDensity_image hBm
     (realChart_injective (q.plumbingMap_injective _)).injOn
     (fun w _ ↦ (contDiff_realChart_plumbingMap q L (n := 1)).differentiable one_ne_zero w)

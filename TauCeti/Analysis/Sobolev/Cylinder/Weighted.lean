@@ -26,7 +26,7 @@ the consequence that the inverse decays exponentially away from the support of t
   with `w` and `w'` bounded and `|w'| ≤ δ w`, and every `ξ ∈ W^{1,p}`,
   `‖w ξ‖_{W^{1,p}} ≤ C ‖w D ξ‖_{Lᵖ}`
   (`TauCeti.CylinderSobolev.exists_pos_forall_norm_cutoffL_le`). Multiplication by `w` preserves
-  `W^{1,p}` (`TauCeti.CylinderSobolev.cutoffL`), and it commutes with `D` up to a zeroth-order
+  `W^{1,p}` (`TauCeti.StripSobolev.cutoffL`), and it commutes with `D` up to a zeroth-order
   term: `D (w ξ) = w D ξ + w' M (0, ξ, 0)`. Since `|w'| ≤ δ w`, the error is at most `δ` times the
   norm of `M` times `‖w ξ‖`, and for `δ` small against the norm of `D⁻¹` it is absorbed.
 * **Exponential decay of the inverse.** With the weights `w = e^{δ h}`, where

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.DGLocalSystem.Path.Bimodule
 public import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.CoefficientPairing
-public import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.HomotopyInvariance
+public import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.WeakHomotopyEquivalence
 public import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.ZeroSkeleton
 public import TauCeti.Topology.CWComplex.Classical.Skeleton.Basic
 public import TauCeti.Topology.CWComplex.Classical.Zero
@@ -39,8 +39,9 @@ of the fibres over the points of the zero-cells
 space in `TauCeti.AlgebraicTopology.DGLocalSystem.Path.ZeroCell`.
 Over a single zero-cell, `append_*(σ × [τ q])` is the push-forward of `σ` along appending `τ q`,
 `F'_b → F'_{x_q}`, a homotopy equivalence (`TauCeti.MooreReplacement.Fiber.appendHomotopyEquiv`),
-which is a quasi-isomorphism on chains
-(`ContinuousMap.HomotopyEquiv.exists_cubicalChainModuleDifferential_eq_and_linearMap_add_eq`).
+hence a weak homotopy equivalence and a quasi-isomorphism on chains (in the namespace
+`ContinuousMap.IsWeakHomotopyEquivalence`,
+`exists_cubicalChainModuleDifferential_eq_and_linearMap_add_eq`).
 
 ## Main results
 
@@ -197,9 +198,9 @@ theorem exists_mapRange_eq_and_coefficientPairing_add_differential_sub_mem_preim
   -- Split `w` over the zero-cells, where appending `τ q` is a homotopy equivalence of fibres.
   obtain ⟨W, s, hcs, rfl, heq⟩ := exists_eq_sum_and_forall_cubicalChainModuleLinearMap_eq τ hw hcw
   choose! c' W' hc' hW' using fun q hq ↦
-    ContinuousMap.HomotopyEquiv.exists_cubicalChainModuleDifferential_eq_and_linearMap_add_eq
-      (Fiber.appendHomotopyEquiv (p := p) (τ q)) (by simpa using DFunLike.congr_fun hc q)
-      (heq q hq)
+    (Fiber.appendHomotopyEquiv (p := p) (τ q)).isWeakHomotopyEquivalence
+      |>.exists_cubicalChainModuleDifferential_eq_and_linearMap_add_eq
+        (by simpa using DFunLike.congr_fun hc q) (heq q hq)
   refine ⟨∑ q ∈ s, single q (c' q),
     ∑ q ∈ s, cubicalChainModuleLinearMap (G' := H) R
       (fiberVal (p := p) (zeroCellPoint C q : B)) (W' q),

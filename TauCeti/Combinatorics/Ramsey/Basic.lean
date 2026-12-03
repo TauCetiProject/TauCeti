@@ -33,11 +33,17 @@ definition: for finitely many colours the number is `0` exactly when some demand
 * `TauCeti.RamseyProp.exists_isNClique_subset`: the property on `m` vertices gives a monochromatic
   clique inside every set of at least `m` vertices of a coloured complete graph, on any vertex
   type; in particular the property is upward closed (`TauCeti.RamseyProp.mono`).
+* `TauCeti.RamseyProp.exists_isNClique_of_le_encard_neighborSet`: for a complete-graph colouring,
+  a large enough neighbourhood in colour `k` extends the Ramsey property with the demand for
+  colour `k` lowered by one to a clique for the original demand.
 * `TauCeti.ramseyProp_succ_of_sum_lt`: the recursive step of Greenwood and Gleason, stated for the
   property: if `RamseyProp (f − eₖ) (n k)` for each colour `k`, then `RamseyProp f (N + 1)` as soon
   as `∑ₖ (n k − 1) < N`.
 * `TauCeti.ramseyProp_iff_ramseyNumber_le`: the finite Ramsey theorem. For finitely many colours,
   `RamseyProp f n` holds exactly when `ramseyNumber f ≤ n`.
+* `TauCeti.lt_ramseyNumber_of_forall_cliqueFree`: a colouring without monochromatic cliques of the
+  demanded sizes bounds the Ramsey number from below; for two colours,
+  `TauCeti.lt_ramseyNumber_of_indepSetFree_of_cliqueFree` states this for a graph.
 * `TauCeti.ramseyNumber_comp_equiv`: relabelling the colours by a bijection does not change the
   Ramsey number; in particular `R(s, t) = R(t, s)` (`TauCeti.ramseyNumber_comm`).
 * `TauCeti.ramseyProp_iff_forall_isNIndepSet_or_isNClique`: for two colours, the property says that
@@ -110,6 +116,31 @@ theorem RamseyProp.exists_isNClique {V : Type*} [Fintype V] (h : RamseyProp f m)
   let ⟨k, s, _, hs⟩ := h.exists_isNClique_subset C (A := univ) (by simpa using hV)
   ⟨k, s, hs⟩
 
+/-- In a colouring of a complete graph, suppose the neighbourhood of `v` in colour `k` has at
+least `m` vertices. If the Ramsey property on `m` vertices holds after lowering only the demand
+for colour `k` by one, then the colouring has a monochromatic clique meeting the original
+demand `f`. -/
+theorem RamseyProp.exists_isNClique_of_le_encard_neighborSet {V : Type*} [DecidableEq K]
+    {k : K} (h : RamseyProp (Function.update f k (f k - 1)) m)
+    (C : TopEdgeLabeling V K) {v : V} (hv : (m : ℕ∞) ≤ ((C.labelGraph k).neighborSet v).encard) :
+    ∃ j s, (C.labelGraph j).IsNClique (f j) s := by
+  classical
+  obtain ⟨A, hA, hm⟩ := Set.exists_subset_encard_eq hv
+  have hfinite := Set.finite_of_encard_eq_coe hm
+  have hcard : hfinite.toFinset.card = m := by
+    rw [hfinite.encard_eq_coe_toFinset_card, Nat.cast_inj] at hm
+    exact hm
+  obtain ⟨j, s, hsA, hs⟩ := h.exists_isNClique_subset C hcard.ge
+  obtain rfl | hjk := eq_or_ne j k
+  · obtain hj | hj := eq_or_ne (f j) 0
+    · exact ⟨j, ∅, by simp [hj]⟩
+    rw [Function.update_self] at hs
+    refine ⟨j, insert v s, ?_⟩
+    rw [← Nat.sub_add_cancel (Nat.one_le_iff_ne_zero.2 hj)]
+    exact hs.insert fun w hw ↦ hA (hfinite.mem_toFinset.1 (hsA hw))
+  · rw [Function.update_of_ne hjk] at hs
+    exact ⟨j, s, hs⟩
+
 /-- The Ramsey property is upward closed in the number of vertices. -/
 theorem RamseyProp.mono (h : RamseyProp f m) (hmn : m ≤ n) : RamseyProp f n := fun C ↦
   h.exists_isNClique C (by simpa using hmn)
@@ -145,29 +176,11 @@ theorem ramseyProp_succ_of_sum_lt [Fintype K] [DecidableEq K] {n : K → ℕ} {N
     (h : ∀ k, RamseyProp (Function.update f k (f k - 1)) (n k)) (hN : ∑ k, (n k - 1) < N) :
     RamseyProp f (N + 1) := by
   intro C
-  -- The vertex `0` has `N` neighbours, so by the pigeonhole principle at least `n k` of them along
-  -- edges of some colour `k`. Among those there is a set of `f j` vertices of a colour `j ≠ k`, or
-  -- a set of `f k - 1` vertices of colour `k`, which the vertex `0` extends.
-  set A : K → Finset (Fin (N + 1)) := fun k ↦ {w | (C.labelGraph k).Adj 0 w} with hA
-  have hunion : univ.biUnion A = univ.erase 0 := by
-    ext w
-    simp [hA, eq_comm]
-  have hcard : ∑ k, #(A k) = N := by
-    rw [← card_biUnion (t := A) fun k _ l _ hkl ↦ disjoint_filter.2 fun w _ hk hl ↦
-      SimpleGraph.disjoint_left.1 (EdgeLabeling.pairwise_disjoint_labelGraph hkl) _ _ hk hl,
-      hunion]
-    simp
+  have hcard : ∑ k, (C.labelGraph k).degree 0 = N := by simp
   obtain ⟨k, -, hk⟩ := exists_lt_of_sum_lt (hN.trans_eq hcard.symm)
-  obtain ⟨j, s, hsA, hs⟩ := (h k).exists_isNClique_subset C (A := A k) (by omega)
-  obtain rfl | hjk := eq_or_ne j k
-  · obtain hj | hj := eq_or_ne (f j) 0
-    · exact ⟨j, ∅, by simp [hj]⟩
-    rw [Function.update_self] at hs
-    refine ⟨j, insert 0 s, ?_⟩
-    rw [← Nat.sub_add_cancel (Nat.one_le_iff_ne_zero.2 hj)]
-    exact hs.insert fun w hw ↦ by simpa [hA] using hsA hw
-  · rw [Function.update_of_ne hjk] at hs
-    exact ⟨j, s, hs⟩
+  refine (h k).exists_isNClique_of_le_encard_neighborSet (v := 0) C ?_
+  rw [encard_neighborSet, ENat.natCast_le_natCast]
+  omega
 
 /-- **Ramsey's theorem** for complete graphs, in finitely many colours: for every demand, the
 Ramsey property holds on some number of vertices. -/
@@ -213,9 +226,25 @@ theorem exists_isNClique_of_ramseyNumber_le [Finite K] {V : Type*} [Fintype V]
     ∃ k, ∃ s : Finset V, (C.labelGraph k).IsNClique (f k) s :=
   (ramseyProp_ramseyNumber f).exists_isNClique C hV
 
+/-- For finitely many colours, a colouring of the edges of a complete graph on a finite vertex type
+with no set of `f k` vertices all of whose edges have colour `k`, for any colour `k`, shows that
+the number of vertices is less than `ramseyNumber f`. -/
+theorem lt_ramseyNumber_of_forall_cliqueFree [Finite K] {V : Type*} [Fintype V]
+    (C : TopEdgeLabeling V K) (hC : ∀ k, (C.labelGraph k).CliqueFree (f k)) :
+    Fintype.card V < ramseyNumber f := by
+  by_contra! h
+  obtain ⟨k, s, hs⟩ := exists_isNClique_of_ramseyNumber_le C h
+  exact hC k s hs
+
 /-- For finitely many colours, the Ramsey number is `0` exactly when some demand is `0`. -/
 theorem ramseyNumber_eq_zero_iff [Finite K] : ramseyNumber f = 0 ↔ ∃ k, f k = 0 := by
   rw [← Nat.le_zero, ← ramseyProp_iff_ramseyNumber_le, ramseyProp_zero_iff]
+
+/-- For finitely many colours, the Ramsey number is positive exactly when every demand is
+positive. -/
+theorem ramseyNumber_pos_iff [Finite K] : 0 < ramseyNumber f ↔ ∀ k, 0 < f k := by
+  rw [Nat.pos_iff_ne_zero, ne_eq, ramseyNumber_eq_zero_iff]
+  simp only [not_exists, Nat.pos_iff_ne_zero]
 
 /-- For finitely many colours, the Ramsey number is at most `1` exactly when some demand is at
 most `1`. -/
@@ -307,6 +336,17 @@ theorem ramseyProp_iff_forall_isNIndepSet_or_isNClique {s t : ℕ} :
     obtain ⟨u, hu⟩ | ⟨u, hu⟩ := h (C.labelGraph 1)
     · exact ⟨0, u, by simpa [hC] using hu⟩
     · exact ⟨1, u, by simpa using hu⟩
+
+/-- A graph on a finite vertex type with no independent set of `s` vertices and no clique of `t`
+vertices shows that the number of vertices is less than `R(s, t)`: colour its non-edges `0` and
+its edges `1`. -/
+theorem lt_ramseyNumber_of_indepSetFree_of_cliqueFree {V : Type*} [Fintype V]
+    {G : SimpleGraph V} {s t : ℕ} (hs : G.IndepSetFree s) (ht : G.CliqueFree t) :
+    Fintype.card V < ramseyNumber ![s, t] := by
+  classical
+  refine lt_ramseyNumber_of_forall_cliqueFree G.toTopEdgeLabeling (Fin.forall_fin_two.2 ⟨?_, ?_⟩)
+  · exact fun u hu ↦ hs u (by simpa using hu)
+  · exact fun u hu ↦ ht u (by simpa using hu)
 
 /-- The Ramsey property for the two-colour demand `(2, t)` holds exactly on at least `t`
 vertices. -/

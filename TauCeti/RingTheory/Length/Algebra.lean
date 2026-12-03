@@ -83,13 +83,8 @@ theorem isFiniteLength_of_isSimpleModule [IsSimpleModule A M] : IsFiniteLength R
   have h𝔪 := isMaximal_annihilator_of_isSimpleModule (R := R) (A := A) (M := M)
   let 𝔪 := Module.annihilator R M
   have ht : Module.IsTorsionBySet R M 𝔪 := fun x r ↦ Module.mem_annihilator.mp r.property x
-  let := ht.module
   let : Field (R ⧸ 𝔪) := Ideal.Quotient.field 𝔪
-  have : IsScalarTower R (R ⧸ 𝔪) M := ht.isScalarTower (S := R)
-  have : Module.Finite (R ⧸ 𝔪) M := Module.Finite.of_restrictScalars_finite R _ M
-  have hfl : IsFiniteLength (R ⧸ 𝔪) M := isFiniteLength_of_finite _ M
-  rw [← Module.length_ne_top_iff] at hfl ⊢
-  rwa [Module.length_eq_of_surjective (S := R) (Ideal.Quotient.mk_surjective (I := 𝔪))]
+  exact isFiniteLength_of_isTorsionBySet ht
 
 /-- The induction behind `isFiniteLength_iff_of_finite`, with the `R`-module structure quantified
 so that it follows the module along the composition series. -/

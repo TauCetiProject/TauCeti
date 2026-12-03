@@ -57,7 +57,7 @@ theorem resolutionSplitMap_resolutionMergeMap (hs : #(D.circlesAt s c) = 2)
       (fiberwiseMul (A := fun _ ↦ R[ε]) _ x), Khovanov.fiberwiseSplit_fiberwiseMul_mul]
   rw [hproj, resolutionSplitMap_one, Khovanov.circleX_apply, Khovanov.circleX_apply,
     mul_comm x]
-  exact NonUnitalNonAssocSemiring.right_distrib _ _ x
+  exact right_distrib _ _ x
 
 /-- Splitting a resolution circle and merging the two outputs back gives `2X` on the
 original circle, with the identity on all other factors. -/
@@ -91,7 +91,7 @@ theorem resolutionMergeMap_resolutionSplitMap (ht : #(D.circlesAt t c) = 2)
         (g := D.saddleResolvedCircleMap hts hs) (h := id) rfl x
   rw [hproj, hhandle]
   simp only [two_smul, Khovanov.circleX_apply, mul_comm x]
-  exact NonUnitalNonAssocSemiring.right_distrib _ _ x
+  exact right_distrib _ _ x
 
 variable (h : #(D.circlesAt s c) = 2 ∨ #(D.circlesAt t c) = 2)
 

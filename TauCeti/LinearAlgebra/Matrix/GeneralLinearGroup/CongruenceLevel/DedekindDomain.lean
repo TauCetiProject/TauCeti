@@ -10,10 +10,12 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.CongruenceLevel
 -- `IsDedekindDomain.HeightOneSpectrum` and `Ideal.absNorm` occur in the statements below.
 public import Mathlib.RingTheory.DedekindDomain.Factorization
 public import Mathlib.RingTheory.Ideal.Norm.AbsNorm
--- Non-public: coprime pairs lift modulo `I`, and the counts of units and of unimodular rows of
--- `A ⧸ I` are used only in the proofs.
-import TauCeti.RingTheory.Ideal.Quotient.DedekindDomain
+import Mathlib.Algebra.BigOperators.Group.Finset.Preimage
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.CongruenceLevel.Index
 import TauCeti.RingTheory.DedekindDomain.Totient
+import TauCeti.RingTheory.Ideal.Norm.AbsNorm
+-- Non-public: coprime pairs lift modulo `I` in the proof of the bottom-row lift.
+import TauCeti.RingTheory.Ideal.Quotient.DedekindDomain
 
 /-!
 # The indices of the congruence levels `K₀(I)` and `K₁(I)` over a Dedekind domain
@@ -22,12 +24,14 @@ Let `A` be a Dedekind domain and `I` an ideal of `A`. Over a Dedekind domain eve
 of `(A ⧸ I)²` is the bottom row modulo `I` of an element of `SL₂(A)`
 (`TauCeti.exists_bottomRowMod_eq_of_isDedekindDomain`): coprime residues lift to coprime elements
 of `A` (`IsCoprime.exists_quotientMk_lifts`), and a coprime pair is the bottom row of a matrix of
-determinant one. So the bottom row modulo `I` identifies the right cosets of `K₁(I)` with the
-unimodular rows of `(A ⧸ I)²` and those of `K₀(I)` with the projective line `ℙ¹(A ⧸ I)`
-(`TauCeti.GL2K1.index_eq_card`, `TauCeti.GL2K0.index_eq_card`), as over a local ring.
+determinant one. The coset counts in `CongruenceLevel/Index.lean` apply over any commutative ring.
+For finite quotients they use stable range at most one to count the right cosets of `K₁(I)` by
+unimodular rows and those of `K₀(I)` by points of the projective line `ℙ¹(A ⧸ I)`
+(`TauCeti.GL2K1.index_eq_card`, `TauCeti.GL2K0.index_eq_card`).
 
-When `A` is infinite, with `N = Ideal.absNorm` and the products running over the height-one
-primes `𝔭 ∣ I`, counting unimodular rows and units through the Chinese remainder theorem gives
+For a nonzero level with finite quotient, the Dedekind totient formulas count the unimodular rows
+and the units of the quotient. Using the relative index of `K₁(I)` in `K₀(I)` and writing
+`N = Ideal.absNorm`, this gives
 
 * `[GL₂(A) : K₁(I)] = N I ^ 2 · ∏_{𝔭 ∣ I} (1 - N 𝔭 ^ (-2))`, Jordan's totient `J₂(I)`, and
 * `[GL₂(A) : K₀(I)] = N I · ∏_{𝔭 ∣ I} (1 + (N 𝔭)⁻¹) = #ℙ¹(A ⧸ I)`,
@@ -35,11 +39,11 @@ primes `𝔭 ∣ I`, counting unimodular rows and units through the Chinese rema
 since `[K₀(I) : K₁(I)] = #(A ⧸ I)ˣ = N I · ∏_{𝔭 ∣ I} (1 - (N 𝔭)⁻¹)`. For `A = ℤ` and `I = (N)` these
 are the classical indices `N ∏_{p ∣ N} (1 + 1/p)` of `Γ₀(N)` and `N² ∏_{p ∣ N} (1 - 1/p²)` of
 `Γ₁(N)`; for the ring of integers of an imaginary quadratic field they are the indices of the
-Bianchi congruence subgroups `Γ₀(𝔫)` and `Γ₁(𝔫)` of `GL₂(𝓞_K)`. As in
-`Ideal.card_units_quotient_mul_prod_absNorm`, the set of primes dividing `I` is passed as a
-`Finset` `S` with `∀ v, v ∈ S ↔ v.asIdeal ∣ I`. When `A ⧸ I` is infinite both sides vanish:
-`N I = 0`, and the points `(1 : t)` of `ℙ¹(A ⧸ I)` for `t : A ⧸ I` are distinct, so the indices
-are `0`.
+Bianchi congruence subgroups `Γ₀(𝔫)` and `Γ₁(𝔫)` of `GL₂(𝓞_K)`. When `A ⧸ I` is infinite,
+the norm and both natural-number indices are zero.
+
+The products are indexed by `S = (factors I).toFinset`, the distinct prime factors of the level.
+The cleared-denominator and semifield formulas apply when `I ≠ 0` or `A ⧸ I` is infinite.
 
 ## Main results
 
@@ -49,8 +53,11 @@ are `0`.
   `[GL₂(A) : K₁(I)] · ∏_{𝔭 ∈ S} N 𝔭 ^ 2 = N I ^ 2 · ∏_{𝔭 ∈ S} (N 𝔭 ^ 2 - 1)` in `ℕ`.
 * `TauCeti.GL2K0.index_mul_prod_absNorm`:
   `[GL₂(A) : K₀(I)] · ∏_{𝔭 ∈ S} N 𝔭 = N I · ∏_{𝔭 ∈ S} (N 𝔭 + 1)` in `ℕ`.
-* `TauCeti.GL2K0.index_eq_absNorm_mul_prod`: `[GL₂(A) : K₀(I)] = N I · ∏_{𝔭 ∈ S} (1 + (N 𝔭)⁻¹)`
-  in any field of characteristic zero.
+* `TauCeti.GL2K0.index_eq_prod_absNorm_pow_mul`, `TauCeti.GL2K1.index_eq_prod_absNorm_pow_mul`:
+  at a nonzero finite-index level, `Pᵉ` exactly dividing the level contributes
+  `N(P)^(e-1) (N(P)+1)` to the index of `K₀` and `N(P)^(2e-2) (N(P)^2-1)` to that of `K₁`.
+* `TauCeti.GL2K0.index_eq_absNorm_mul_prod`: `[GL₂(A) : K₀(I)] = N I · ∏_{𝔭 ∣ I} (1 + (N 𝔭)⁻¹)`
+  in any semifield of characteristic zero, for `I ≠ 0` or infinite `A ⧸ I`.
 
 ## References
 
@@ -84,99 +91,144 @@ theorem exists_bottomRowMod_eq_of_isDedekindDomain {v : Fin 2 → A ⧸ I}
   refine ⟨g, funext fun j ↦ ?_⟩
   fin_cases j <;> simp [hg0, hg1, hx, hy]
 
-/-- When `A ⧸ I` is infinite, the index of `K₀(I)` is `0`: the points `(1 : t)` of `ℙ¹(A ⧸ I)`
-for `t : A ⧸ I` are distinct, since a unit fixing the first coordinate `1` is `1`. -/
-private theorem GL2K0.index_eq_zero_of_infinite [Infinite (A ⧸ I)] : (GL2K0 I).index = 0 := by
-  rw [GL2K0.index_eq_card I fun v hv ↦
-    let ⟨g, hg⟩ := exists_bottomRowMod_eq_of_isDedekindDomain I hv
-    ⟨_, hg⟩]
-  let f (t : A ⧸ I) : MulAction.orbitRel.Quotient (A ⧸ I)ˣ
-      (TauCeti.Module.unimodularSubMulAction (A ⧸ I) (Fin 2 → A ⧸ I)) :=
-    Quotient.mk _ ⟨![1, t], TauCeti.Module.mem_unimodularSubMulAction.mpr
-      (TauCeti.Module.isUnimodular_pi_iff.mpr ⟨![1, 0], by simp [Fin.sum_univ_two]⟩)⟩
-  have hf : Function.Injective f := by
-    intro t t' h
-    obtain ⟨u, hu⟩ := MulAction.orbitRel_apply.mp (Quotient.exact h)
-    have hu' : u • ![1, t'] = ![1, t] := congrArg Subtype.val hu
-    have h0 : (u : A ⧸ I) = 1 := by simpa [Units.smul_def] using congrFun hu' 0
-    simpa [Units.smul_def, h0] using (congrFun hu' 1).symm
-  have := Infinite.of_injective f hf
-  exact Nat.card_eq_zero_of_infinite
+open UniqueFactorizationMonoid
 
-variable [Infinite A] {S : Finset (HeightOneSpectrum A)}
-
-/-- **The index of `K₁(I)`** over an infinite Dedekind domain: if `S` is the set of height-one
-primes dividing `I`, then
-`[GL₂(A) : K₁(I)] · ∏_{𝔭 ∈ S} N 𝔭 ^ 2 = N I ^ 2 · ∏_{𝔭 ∈ S} (N 𝔭 ^ 2 - 1)`, where
-`N = Ideal.absNorm`. The index is the number of unimodular rows of `(A ⧸ I)²`; both sides vanish
-when `A ⧸ I` is infinite. -/
-theorem GL2K1.index_mul_prod_absNorm_sq (hS : ∀ v, v ∈ S ↔ v.asIdeal ∣ I) :
-    (GL2K1 I).index * ∏ v ∈ S, absNorm v.asIdeal ^ 2 =
-      absNorm I ^ 2 * ∏ v ∈ S, (absNorm v.asIdeal ^ 2 - 1) := by
-  rcases finite_or_infinite (A ⧸ I) with hI | hI
-  swap
-  · rw [← Subgroup.relIndex_mul_index (GL2K1.le_GL2K0 I), GL2K0.index_eq_zero_of_infinite,
-      absNorm_eq_natCard, Nat.card_eq_zero_of_infinite]
+open Classical in
+/-- The cleared-denominator indices for finite quotients follow from Jordan's and Euler's
+totient formulas. -/
+private theorem level_indices_mul_prod_absNorm [Finite (A ⧸ I)] (hI : I ≠ 0) :
+    ((GL2K0 I).index * ∏ P ∈ (factors I).toFinset, absNorm P =
+      absNorm I * ∏ P ∈ (factors I).toFinset, (absNorm P + 1)) ∧
+    ((GL2K1 I).index * ∏ P ∈ (factors I).toFinset, absNorm P ^ 2 =
+      absNorm I ^ 2 * ∏ P ∈ (factors I).toFinset, (absNorm P ^ 2 - 1)) := by
+  obtain rfl | htop := eq_or_ne I ⊤
+  · simp only [GL2K0_top, GL2K1_top, Subgroup.index_top, absNorm_top]
+    rw [← Ideal.one_eq_top, factors_one]
     simp
-  rw [GL2K1.index_eq_card I fun v hv ↦
-    let ⟨g, hg⟩ := exists_bottomRowMod_eq_of_isDedekindDomain I hv
-    ⟨_, hg⟩]
-  simpa only [Fintype.card_fin] using
-    Ideal.card_isUnimodular_quotient_mul_prod_absNorm_pow I hS (Fin 2)
+  have : Infinite A := not_finite_iff_infinite.mp fun hfin ↦ by
+    let := (Finite.isField_of_domain A).toField
+    exact htop ((Ideal.eq_bot_or_top I).resolve_left hI)
+  let T := (factors I).toFinset
+  let S := T.preimage HeightOneSpectrum.asIdeal HeightOneSpectrum.asIdeal_injective.injOn
+  have hS (v : HeightOneSpectrum A) : v ∈ S ↔ v.asIdeal ∣ I := by
+    rw [Finset.mem_preimage, Multiset.mem_toFinset]
+    refine ⟨dvd_of_mem_factors, fun hd ↦ ?_⟩
+    obtain ⟨P, hP, hassoc⟩ := exists_mem_factors_of_dvd hI v.irreducible hd
+    exact (associated_iff_eq.mp hassoc).symm ▸ hP
+  have hprod (f : Ideal A → ℕ) : (∏ v ∈ S, f v.asIdeal) = ∏ P ∈ T, f P :=
+    Finset.prod_preimage _ T _ f fun P hP hn ↦ by
+      have hp := prime_of_factor P (Multiset.mem_toFinset.mp hP)
+      exact (hn ⟨⟨P, Ideal.isPrime_of_prime hp, hp.ne_zero⟩, rfl⟩).elim
+  have h1 : (GL2K1 I).index * ∏ P ∈ T, absNorm P ^ 2 =
+      absNorm I ^ 2 * ∏ P ∈ T, (absNorm P ^ 2 - 1) := by
+    rw [GL2K1.index_eq_card]
+    simpa only [Fintype.card_fin, hprod (fun P ↦ absNorm P ^ 2),
+      hprod (fun P ↦ absNorm P ^ 2 - 1)] using
+      (Ideal.card_isUnimodular_quotient_mul_prod_absNorm_pow I hS (Fin 2))
+  have hu : Nat.card (A ⧸ I)ˣ * ∏ P ∈ T, absNorm P =
+      absNorm I * ∏ P ∈ T, (absNorm P - 1) := by
+    simpa only [hprod absNorm, hprod (fun P ↦ absNorm P - 1)] using
+      Ideal.card_units_quotient_mul_prod_absNorm I hS
+  refine ⟨?_, h1⟩
+  have hpos : 0 < ∏ P ∈ T, absNorm P := Finset.prod_pos fun P hP ↦
+    Nat.pos_of_ne_zero (I.absNorm_ne_zero_of_mem_factors (Multiset.mem_toFinset.mp hP))
+  refine Nat.eq_of_mul_eq_mul_right (Nat.mul_pos (Nat.card_pos (α := (A ⧸ I)ˣ)) hpos) ?_
+  calc
+    _ = (GL2K1 I).index * ∏ P ∈ T, absNorm P ^ 2 := by
+      rw [GL2K1.index_eq_card_units_mul_index_GL2K0, Finset.prod_pow]
+      ring
+    _ = _ := by
+      have hsq (n : ℕ) : n ^ 2 - 1 = (n + 1) * (n - 1) := by simpa using Nat.sq_sub_sq n 1
+      rw [h1, Finset.prod_congr rfl fun P _ ↦ hsq (absNorm P), Finset.prod_mul_distrib, hu]
+      ring
 
-/-- **The index of `K₀(I)`** over an infinite Dedekind domain: if `S` is the set of height-one
-primes dividing `I`, then
-`[GL₂(A) : K₀(I)] · ∏_{𝔭 ∈ S} N 𝔭 = N I · ∏_{𝔭 ∈ S} (N 𝔭 + 1)`, where `N = Ideal.absNorm`. This
-is the number of points of `ℙ¹(A ⧸ I)`; both sides vanish when `A ⧸ I` is infinite. For the form
-with the factors `1 + (N 𝔭)⁻¹` in a field, see `TauCeti.GL2K0.index_eq_absNorm_mul_prod`. -/
-theorem GL2K0.index_mul_prod_absNorm (hS : ∀ v, v ∈ S ↔ v.asIdeal ∣ I) :
-    (GL2K0 I).index * ∏ v ∈ S, absNorm v.asIdeal =
-      absNorm I * ∏ v ∈ S, (absNorm v.asIdeal + 1) := by
-  rcases finite_or_infinite (A ⧸ I) with hI | hI
-  swap
-  · simp [GL2K0.index_eq_zero_of_infinite, absNorm_eq_natCard]
-  -- `[GL₂(A) : K₁(I)] = #(A ⧸ I)ˣ · [GL₂(A) : K₀(I)]`; divide the count for `K₁(I)` by the
-  -- totient `#(A ⧸ I)ˣ · ∏ N 𝔭 = N I · ∏ (N 𝔭 - 1)`, which is nonzero.
-  have h1 := GL2K1.index_mul_prod_absNorm_sq I hS
-  rw [← Subgroup.relIndex_mul_index (GL2K1.le_GL2K0 I), GL2K1.relIndex_GL2K0_eq_card_units] at h1
-  have hN : absNorm I ≠ 0 := (absNorm_ne_zero_iff I).mpr ‹_›
-  have hNv (v) (hv : v ∈ S) : 2 ≤ absNorm v.asIdeal := by
-    have h0 := ne_zero_of_dvd_ne_zero hN (map_dvd absNorm ((hS v).mp hv))
-    have h1 : absNorm v.asIdeal ≠ 1 := absNorm_eq_one_iff.not.mpr v.isPrime.ne_top
-    omega
-  have hsq (n : ℕ) : n ^ 2 - 1 = (n + 1) * (n - 1) := by simpa using Nat.sq_sub_sq n 1
-  have hX : 0 < absNorm I * ∏ v ∈ S, (absNorm v.asIdeal - 1) :=
-    Nat.mul_pos (Nat.pos_of_ne_zero hN) (Finset.prod_pos fun v hv ↦ by have := hNv v hv; omega)
-  refine Nat.eq_of_mul_eq_mul_right hX ?_
-  calc (GL2K0 I).index * (∏ v ∈ S, absNorm v.asIdeal) *
-        (absNorm I * ∏ v ∈ S, (absNorm v.asIdeal - 1))
-      = Nat.card (A ⧸ I)ˣ * (GL2K0 I).index * ∏ v ∈ S, absNorm v.asIdeal ^ 2 := by
-        rw [← Ideal.card_units_quotient_mul_prod_absNorm I hS, Finset.prod_pow]
-        ring
-    _ = absNorm I * (∏ v ∈ S, (absNorm v.asIdeal + 1)) *
-        (absNorm I * ∏ v ∈ S, (absNorm v.asIdeal - 1)) := by
-        rw [h1, Finset.prod_congr rfl fun v _ ↦ hsq (absNorm v.asIdeal), Finset.prod_mul_distrib]
-        ring
+open Classical in
+/-- **The index of `K₁(I)`** in cleared-denominator form, for a nonzero level or an infinite
+quotient. The product runs over the distinct prime factors of the level. Both sides vanish
+when `A ⧸ I` is infinite. -/
+theorem GL2K1.index_mul_prod_absNorm_sq (hI : I ≠ 0 ∨ Infinite (A ⧸ I)) :
+    (GL2K1 I).index * ∏ P ∈ (factors I).toFinset, absNorm P ^ 2 =
+      absNorm I ^ 2 * ∏ P ∈ (factors I).toFinset, (absNorm P ^ 2 - 1) := by
+  rcases finite_or_infinite (A ⧸ I) with hfin | hinf
+  · have hne := hI.resolve_right (fun h ↦ h.not_finite hfin)
+    exact (level_indices_mul_prod_absNorm I hne).2
+  · have : Infinite A := Infinite.of_surjective _ (Ideal.Quotient.mk_surjective (I := I))
+    simp [GL2K1.index_eq_zero_of_infinite, absNorm_eq_natCard]
 
-/-- **The index of `K₀(I)`** over an infinite Dedekind domain: if `S` is the set of height-one
-primes dividing `I`, then
-`[GL₂(A) : K₀(I)] = N I · ∏_{𝔭 ∈ S} (1 + (N 𝔭)⁻¹)` in any field of characteristic zero, where
-`N = Ideal.absNorm`; both sides vanish when `A ⧸ I` is infinite. For `A = ℤ` this is the index
-`N ∏_{p ∣ N} (1 + 1/p)` of `Γ₀(N)`; the identity in `ℕ`, free of inverses, is
-`TauCeti.GL2K0.index_mul_prod_absNorm`. -/
-theorem GL2K0.index_eq_absNorm_mul_prod {F : Type*} [Field F] [CharZero F]
-    (hS : ∀ v, v ∈ S ↔ v.asIdeal ∣ I) :
-    ((GL2K0 I).index : F) = absNorm I * ∏ v ∈ S, (1 + (absNorm v.asIdeal : F)⁻¹) := by
-  rcases finite_or_infinite (A ⧸ I) with hI | hI
+open Classical in
+/-- **The index of `K₀(I)`** in cleared-denominator form, for a nonzero level or an infinite
+quotient. The product runs over the distinct prime factors of the level. Both sides vanish
+when `A ⧸ I` is infinite. See
+`TauCeti.GL2K0.index_eq_absNorm_mul_prod` for the semifield form with factors `1 + 1/N(P)`. -/
+theorem GL2K0.index_mul_prod_absNorm (hI : I ≠ 0 ∨ Infinite (A ⧸ I)) :
+    (GL2K0 I).index * ∏ P ∈ (factors I).toFinset, absNorm P =
+      absNorm I * ∏ P ∈ (factors I).toFinset, (absNorm P + 1) := by
+  rcases finite_or_infinite (A ⧸ I) with hfin | hinf
+  · have hne := hI.resolve_right (fun h ↦ h.not_finite hfin)
+    exact (level_indices_mul_prod_absNorm I hne).1
+  · have : Infinite A := Infinite.of_surjective _ (Ideal.Quotient.mk_surjective (I := I))
+    simp [GL2K0.index_eq_zero_of_infinite, absNorm_eq_natCard]
+
+open Classical in
+private theorem eq_prod_absNorm_pow_sub_one_mul [Finite (A ⧸ I)] (hI : I ≠ 0)
+    (d x : ℕ) (f : Ideal A → ℕ)
+    (hx : x * (∏ P ∈ (factors I).toFinset, absNorm P ^ d) =
+      absNorm I ^ d * ∏ P ∈ (factors I).toFinset, f P) :
+    x = ∏ P ∈ (factors I).toFinset, (absNorm P ^ ((factors I).count P - 1)) ^ d * f P := by
+  refine Nat.eq_of_mul_eq_mul_right (Finset.prod_pos fun P hP ↦
+    pow_pos (Nat.pos_of_ne_zero
+      (I.absNorm_ne_zero_of_mem_factors (Multiset.mem_toFinset.mp hP))) d) ?_
+  have hnorm : ∏ P ∈ (factors I).toFinset, absNorm P ^ (factors I).count P = absNorm I := by
+    rw [← Finset.prod_multiset_map_count, ← map_multiset_prod,
+      associated_iff_eq.mp (factors_prod hI)]
+  calc
+    _ = absNorm I ^ d * ∏ P ∈ (factors I).toFinset, f P := hx
+    _ = (∏ P ∈ (factors I).toFinset, (absNorm P ^ ((factors I).count P - 1) * absNorm P) ^ d) *
+        ∏ P ∈ (factors I).toFinset, f P := by
+      rw [← hnorm, ← Finset.prod_pow]
+      congr 1
+      refine Finset.prod_congr rfl fun P hP ↦ ?_
+      rw [pow_sub_one_mul (Multiset.count_pos.mpr (Multiset.mem_toFinset.mp hP)).ne']
+    _ = _ := by
+      simp only [mul_pow, Finset.prod_mul_distrib]
+      ring
+
+open Classical in
+/-- Integral form of the `K₀` level index. A prime power `Pᵉ` exactly dividing the level
+contributes `N(P)^(e-1) (N(P)+1)`. At the unit ideal the product is empty. -/
+theorem GL2K0.index_eq_prod_absNorm_pow_mul [Finite (A ⧸ I)] (hI : I ≠ 0) :
+    (GL2K0 I).index = ∏ P ∈ (factors I).toFinset,
+      absNorm P ^ ((factors I).count P - 1) * (absNorm P + 1) := by
+  simpa only [pow_one] using eq_prod_absNorm_pow_sub_one_mul I hI 1 _ (fun P ↦ absNorm P + 1)
+    (by simpa only [pow_one] using (level_indices_mul_prod_absNorm I hI).1)
+
+open Classical in
+/-- Integral form of the `K₁` level index. A prime power `Pᵉ` exactly dividing the level
+contributes `N(P)^(2e-2) (N(P)^2-1)`. At the unit ideal the product is empty. -/
+theorem GL2K1.index_eq_prod_absNorm_pow_mul [Finite (A ⧸ I)] (hI : I ≠ 0) :
+    (GL2K1 I).index = ∏ P ∈ (factors I).toFinset,
+      (absNorm P ^ ((factors I).count P - 1)) ^ 2 * (absNorm P ^ 2 - 1) :=
+  eq_prod_absNorm_pow_sub_one_mul I hI 2 _ _ (level_indices_mul_prod_absNorm I hI).2
+
+open Classical in
+/-- The index of `Γ₀(I)` is the norm of its level times `∏_{P ∣ I} (1 + 1/N(P))`, where the
+product runs over the distinct prime ideal divisors of `I`. Both sides are zero for an infinite
+quotient, including the zero ideal of an infinite Dedekind domain. -/
+theorem GL2K0.index_eq_absNorm_mul_prod {F : Type*} [Semifield F] [CharZero F]
+    (hI : I ≠ 0 ∨ Infinite (A ⧸ I)) :
+    ((GL2K0 I).index : F) =
+      Ideal.absNorm I * ∏ P ∈ (factors I).toFinset, (1 + (Ideal.absNorm P : F)⁻¹) := by
+  rcases finite_or_infinite (A ⧸ I) with hfin | hinf
   swap
-  · simp [GL2K0.index_eq_zero_of_infinite, absNorm_eq_natCard]
-  have hN' (v) (hv : v ∈ S) : (absNorm v.asIdeal : F) ≠ 0 := Nat.cast_ne_zero.mpr
-    (ne_zero_of_dvd_ne_zero ((absNorm_ne_zero_iff I).mpr ‹_›) (map_dvd absNorm ((hS v).mp hv)))
-  have key (v) (hv : v ∈ S) :
-      (1 + (absNorm v.asIdeal : F)⁻¹) * absNorm v.asIdeal = (absNorm v.asIdeal + 1 : ℕ) := by
-    rw [add_mul, one_mul, inv_mul_cancel₀ (hN' v hv), Nat.cast_add, Nat.cast_one]
-  refine mul_right_cancel₀ (Finset.prod_ne_zero_iff.mpr hN') ?_
-  rw [mul_assoc, ← Finset.prod_mul_distrib, Finset.prod_congr rfl key]
-  exact_mod_cast GL2K0.index_mul_prod_absNorm I hS
+  · have : Infinite A := Infinite.of_surjective _ (Ideal.Quotient.mk_surjective (I := I))
+    simp [GL2K0.index_eq_zero_of_infinite, Ideal.absNorm_eq_natCard]
+  have hNP (P) (hP : P ∈ (factors I).toFinset) : (absNorm P : F) ≠ 0 := Nat.cast_ne_zero.mpr
+    (I.absNorm_ne_zero_of_mem_factors (Multiset.mem_toFinset.mp hP))
+  have hfactor (P) (hP : P ∈ (factors I).toFinset) :
+      (1 + (absNorm P : F)⁻¹) * absNorm P = (absNorm P + 1 : ℕ) := by
+    rw [add_mul, one_mul, inv_mul_cancel₀ (hNP P hP), Nat.cast_add, Nat.cast_one]
+  refine mul_right_cancel₀ (Finset.prod_ne_zero_iff.mpr hNP) ?_
+  rw [mul_assoc, ← Finset.prod_mul_distrib, Finset.prod_congr rfl hfactor]
+  exact_mod_cast GL2K0.index_mul_prod_absNorm I hI
 
 end TauCeti
