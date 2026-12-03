@@ -123,6 +123,16 @@ theorem smoothedDensity_nonneg (μ₀ : Measure (EuclideanSpace ℝ ι)) (c s : 
     (y : EuclideanSpace ℝ ι) : 0 ≤ smoothedDensity μ₀ c s y :=
   integral_nonneg fun _ ↦ multivariateGaussianPDFReal_nonneg _ _ _
 
+/-- The smoothed density is measurable, for every `s`. -/
+@[fun_prop]
+theorem measurable_smoothedDensity (μ₀ : Measure (EuclideanSpace ℝ ι)) [SFinite μ₀] (c s : ℝ) :
+    Measurable (smoothedDensity μ₀ c s) := by
+  rw [funext (smoothedDensity_apply μ₀ c s)]
+  have h : Measurable fun q : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι ↦
+      multivariateGaussianPDFReal 0 (s ^ 2 • 1) (q.1 - c • q.2) := by
+    fun_prop
+  exact (h.stronglyMeasurable.integral_prod_right' (ν := μ₀)).measurable
+
 /-- The smoothed density of a nonzero finite measure is positive. -/
 theorem smoothedDensity_pos [IsFiniteMeasure μ₀] [NeZero μ₀] (hs : s ≠ 0)
     (y : EuclideanSpace ℝ ι) : 0 < smoothedDensity μ₀ c s y := by
@@ -139,14 +149,8 @@ theorem bind_multivariateGaussian_eq_withDensity_smoothedDensity [IsFiniteMeasur
     μ₀.bind (fun x ↦ multivariateGaussian (c • x) (s ^ 2 • 1)) =
       volume.withDensity fun y ↦ ENNReal.ofReal (smoothedDensity μ₀ c s y) := by
   have hs2 : 0 < s ^ 2 := by positivity
-  have hdens (x : EuclideanSpace ℝ ι) : multivariateGaussian (c • x) (s ^ 2 • 1) =
-      volume.withDensity fun y ↦
-        ENNReal.ofReal (multivariateGaussianPDFReal 0 (s ^ 2 • 1) (y - c • x)) := by
-    rw [multivariateGaussian_smul_one_eq_withDensity_heatKernel hs2,
-      multivariateGaussianPDFReal_zero_smul_one hs2]
-  simp_rw [hdens]
-  rw [Measure.bind_withDensity μ₀ volume
-    ((measurable_multivariateGaussianPDFReal _ _).comp (by fun_prop)).ennreal_ofReal.aemeasurable]
+  simp_rw [multivariateGaussian_smul_one_eq_withDensity_sub hs2]
+  rw [Measure.bind_withDensity μ₀ volume (by fun_prop)]
   congr 1
   funext y
   rw [smoothedDensity_apply, multivariateGaussianPDFReal_zero_smul_one hs2,

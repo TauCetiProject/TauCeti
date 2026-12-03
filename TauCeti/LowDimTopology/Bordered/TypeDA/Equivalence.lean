@@ -9,7 +9,7 @@ public import TauCeti.LowDimTopology.Bordered.TypeDA.Hom
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.BigOperators.Fin
 import TauCeti.Algebra.BigOperators.Finset.Range
-import TauCeti.LinearAlgebra.Multilinear.CompSplit
+import TauCeti.LinearAlgebra.Multilinear.Comp.Split
 import TauCeti.LinearAlgebra.Multilinear.Family
 
 /-!

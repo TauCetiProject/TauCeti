@@ -33,7 +33,8 @@ It also records the degree-zero component of Mathlib's identification of the sin
 a totally disconnected space with an alternating constant complex
 (`TauCeti.ιChainComplex_singularChainComplexFunctorIsoOfTotallyDisconnectedSpace_hom_f_zero`),
 and the vanishing of the singular homology of the empty space
-(`TauCeti.isZero_singularHomology_of_isEmpty`).
+(`TauCeti.isZero_singularHomology_of_isEmpty`), so that a space with nonzero singular homology is
+nonempty (`TauCeti.nonempty_of_not_isZero_singularHomology`).
 Applied to a class, the homology map induced by a composite of continuous maps is the composite of
 the homology maps (`ContinuousMap.homologyMap_comp_apply`).
 A commuting square of continuous maps gives a commuting square of homology maps
@@ -198,6 +199,14 @@ theorem isZero_singularHomology_of_isEmpty [CategoryWithHomology C] (X : TopCat.
       isEmptyElim (TopCat.toSSetObj₀Equiv σ)
   exact (HomologicalComplex.homologyFunctor _ _ n).map_isZero
     ((TopCat.toSSet.obj X).isZero_chainComplex R)
+
+variable {R} in
+/-- **A space with nonzero singular homology is nonempty**, for arbitrary coefficients and in any
+degree, since the singular homology of the empty space vanishes
+(`TauCeti.isZero_singularHomology_of_isEmpty`). -/
+theorem nonempty_of_not_isZero_singularHomology [CategoryWithHomology C] {X : TopCat.{w}} {n : ℕ}
+    (h : ¬IsZero (((AlgebraicTopology.singularHomologyFunctor C n).obj R).obj X)) : Nonempty X :=
+  not_isEmpty_iff.1 fun _ ↦ h (isZero_singularHomology_of_isEmpty R X n)
 
 section ModuleCat
 

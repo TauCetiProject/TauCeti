@@ -9,6 +9,8 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Analysis.Real.Pi.Bounds
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
+import TauCeti.Analysis.SpecialFunctions.Exp.RpowMul
+import TauCeti.Analysis.SpecialFunctions.Log.MulLog
 import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
 
 /-!
@@ -30,6 +32,7 @@ is bounded on `x ≥ 0`.
 ## Main results
 
 * `TauCeti.mul_exp_one_sub_lt_one`: `x exp (1 - x) < 1` for `x ≠ 1`.
+* `TauCeti.mul_exp_neg_sq_div_two_le`: `s exp (-(s² / 2)) ≤ exp (-(1 / 2))` for every real `s`.
 * `Real.one_add_le_exp_sub_sq_div_four`: `1 + v ≤ exp (v - v² / 4)` for `0 ≤ v ≤ 1 / 8`.
 * `TauCeti.eventually_mul_add_lt_exp_mul`: `A x + B < exp (a x)` eventually, for `0 < a`.
 * `TauCeti.tendsto_mul_add_mul_exp_neg_mul_atTop_nhds_zero`: `(A x + B) exp (-(a x)) → 0` as
@@ -58,6 +61,10 @@ is bounded on `x ≥ 0`.
 * `TauCeti.abs_exp_sub_one_le_mul_exp_abs`: `|exp t - 1| ≤ |t| exp |t|` for every real `t`.
 * `TauCeti.exp_neg_mul_abs_sub_le_abs_exp_sub_exp`: `exp (-M) |a - b| ≤ |exp a - exp b|` for
   `a, b ≥ -M`.
+* `TauCeti.exists_le_and_mul_sub_eq_mul_exp_sub_exp`: the difference quotient of `κ exp` is at
+  least `c²` when `κ exp a, κ exp b ≥ c²`.
+* `TauCeti.exists_forall_le_and_mul_sub_eq_mul_exp_sub_exp`: the same, for the values of two
+  functions on a set, with the quotient chosen as a function.
 * `TauCeti.abs_exp_sub_one_le_mul_exp`: `|exp t - 1| ≤ a exp b` when `|t| ≤ a` and `|t| ≤ b`.
 * `TauCeti.exp_sub_one_sq_le_two_mul_sq_mul_cosh`: `(exp t - 1)² ≤ 2 t² cosh (2t)` for every real
   `t`.
@@ -119,6 +126,15 @@ theorem mul_exp_one_sub_lt_one {x : ℝ} (hx : x ≠ 1) : x * exp (1 - x) < 1 :=
   rw [sub_add_cancel] at h
   calc x * exp (1 - x) < exp (x - 1) * exp (1 - x) := by gcongr
     _ = 1 := by rw [← exp_add, sub_add_sub_cancel, sub_self, exp_zero]
+
+/-- `s exp (-(s² / 2)) ≤ exp (-(1 / 2))` for every real `s`, with equality at `s = 1`: the
+maximum of `s ↦ s exp (-(s² / 2))`. -/
+theorem mul_exp_neg_sq_div_two_le (s : ℝ) : s * exp (-(s ^ 2 / 2)) ≤ exp (-(1 / 2)) := by
+  -- `s ≤ (s² + 1) / 2 ≤ exp ((s² - 1) / 2)`.
+  have h : s ≤ exp ((s ^ 2 - 1) / 2) := by
+    nlinarith [add_one_le_exp ((s ^ 2 - 1) / 2), sq_nonneg (s - 1)]
+  calc s * exp (-(s ^ 2 / 2)) ≤ exp ((s ^ 2 - 1) / 2) * exp (-(s ^ 2 / 2)) := by gcongr
+    _ = exp (-(1 / 2)) := by rw [← exp_add]; ring_nf
 
 /-- For `0 ≤ v ≤ 1 / 8`, `1 + v ≤ exp (v - v² / 4)`, from the alternating series of
 `log (1 + v)` (`Real.abs_log_sub_add_sum_range_le`). -/
@@ -317,17 +333,11 @@ theorem abs_mul_exp_add_mul_le {a b t t₀ δ : ℝ} (hδ : 0 < δ) (ht : |t - t
       rw [mul_add, ← exp_add, ← exp_add]
       ring_nf
 
-/-- For `0 ≤ σ` and `0 < c`, the function `x ↦ x ^ σ exp (-c x)` is bounded on `x ≥ 0`: it tends
-to `0` at infinity, and on a bounded interval `x ^ σ` is bounded. -/
+/-- For `0 ≤ σ` and `0 < c`, the function `x ↦ x ^ σ exp (-c x)` is bounded on `x ≥ 0`. Its maximum
+is computed in `TauCeti.isGreatest_rpow_mul_exp_neg_mul`. -/
 theorem exists_rpow_mul_exp_neg_mul_le {σ c : ℝ} (hσ : 0 ≤ σ) (hc : 0 < c) :
-    ∃ M, 0 ≤ M ∧ ∀ x, 0 ≤ x → x ^ σ * exp (-(c * x)) ≤ M := by
-  obtain ⟨X, hX⟩ := eventually_atTop.1 ((tendsto_rpow_mul_exp_neg_mul_atTop_nhds_zero σ c
-    hc).eventually (ge_mem_nhds zero_lt_one))
-  refine ⟨max 1 (max X 0 ^ σ), zero_le_one.trans (le_max_left _ _), fun x hx ↦ ?_⟩
-  rcases le_total X x with h | h
-  · exact (neg_mul c x ▸ hX x h).trans (le_max_left _ _)
-  · exact (mul_le_of_le_one_right (by positivity) (exp_le_one_iff.2 (by nlinarith))).trans
-      ((rpow_le_rpow hx (h.trans (le_max_left _ _)) hσ).trans (le_max_right _ _))
+    ∃ M, 0 ≤ M ∧ ∀ x, 0 ≤ x → x ^ σ * exp (-(c * x)) ≤ M :=
+  ⟨(σ / (exp 1 * c)) ^ σ, by positivity, fun _ hx ↦ rpow_mul_exp_neg_mul_le hc hσ hx⟩
 
 /-- `|exp t - 1| ≤ |t| exp |t|` for every real `t`, a global form of the mean value inequality for
 the exponential. -/
@@ -355,6 +365,41 @@ theorem exp_neg_mul_abs_sub_le_abs_exp_sub_exp {M a b : ℝ} (ha : -M ≤ a) (hb
   rw [abs_of_nonneg (by linarith : 0 ≤ a - b),
     abs_of_nonneg (by linarith [mul_nonneg (exp_pos (-M)).le (by linarith : 0 ≤ a - b)])]
   linarith
+
+/-- **The difference quotient of `κ exp`.** If `c² ≤ κ exp a` and `c² ≤ κ exp b`, then
+`κ (exp a - exp b) = V (a - b)` for some `V ≥ c²`. -/
+theorem exists_le_and_mul_sub_eq_mul_exp_sub_exp {κ c a b : ℝ} (ha : c ^ 2 ≤ κ * exp a)
+    (hb : c ^ 2 ≤ κ * exp b) :
+    ∃ V, c ^ 2 ≤ V ∧ V * (a - b) = κ * (exp a - exp b) := by
+  rcases eq_or_ne a b with rfl | hab
+  · exact ⟨c ^ 2, le_rfl, by simp⟩
+  refine ⟨κ * ((exp a - exp b) / (a - b)), ?_, by field_simp [sub_ne_zero.2 hab]⟩
+  have hκ : 0 ≤ κ := nonneg_of_mul_nonneg_left ((sq_nonneg c).trans ha) (exp_pos _)
+  -- The quotient lies above the smaller of `exp a` and `exp b`.
+  have hq := Real.le_sub_div_log_sub_log (exp_pos a) (exp_pos b)
+    (min_le_left (exp a) (exp b)) (min_le_right _ _)
+    (by rwa [log_exp, log_exp, sub_ne_zero])
+  rw [log_exp, log_exp] at hq
+  calc c ^ 2 ≤ κ * min (exp a) (exp b) := by
+        rw [mul_min_of_nonneg _ _ hκ]
+        exact le_min ha hb
+    _ ≤ _ := mul_le_mul_of_nonneg_left hq hκ
+
+/-- **The difference quotient of `κ exp` along two functions.** If `c² ≤ κ exp (ℓ₁ x)` and
+`c² ≤ κ exp (ℓ₂ x)` on a set `S`, then some function `V` satisfies `c² ≤ V x` and
+`κ (exp (ℓ₁ x) - exp (ℓ₂ x)) = V x (ℓ₁ x - ℓ₂ x)` on `S`. This is the pointwise
+`TauCeti.exists_le_and_mul_sub_eq_mul_exp_sub_exp`, chosen at every point of `S`. -/
+theorem exists_forall_le_and_mul_sub_eq_mul_exp_sub_exp {α : Type*} {S : Set α} {ℓ₁ ℓ₂ : α → ℝ}
+    {κ c : ℝ} (hc₁ : ∀ x ∈ S, c ^ 2 ≤ κ * exp (ℓ₁ x)) (hc₂ : ∀ x ∈ S, c ^ 2 ≤ κ * exp (ℓ₂ x)) :
+    ∃ V : α → ℝ, ∀ x ∈ S, c ^ 2 ≤ V x ∧ V x * (ℓ₁ x - ℓ₂ x) = κ * (exp (ℓ₁ x) - exp (ℓ₂ x)) := by
+  have hV (x : α) : ∃ V, x ∈ S → c ^ 2 ≤ V ∧
+      V * (ℓ₁ x - ℓ₂ x) = κ * (exp (ℓ₁ x) - exp (ℓ₂ x)) := by
+    by_cases hx : x ∈ S
+    · obtain ⟨V, hV⟩ := exists_le_and_mul_sub_eq_mul_exp_sub_exp (hc₁ x hx) (hc₂ x hx)
+      exact ⟨V, fun _ ↦ hV⟩
+    · exact ⟨0, fun h ↦ (hx h).elim⟩
+  choose V hV using hV
+  exact ⟨V, hV⟩
 
 /-- If `|t| ≤ a` and `|t| ≤ b`, then `|exp t - 1| ≤ a exp b`. This decouples the linear error scale
 `a` from a coarser uniform bound `b` inside the exponential factor. -/

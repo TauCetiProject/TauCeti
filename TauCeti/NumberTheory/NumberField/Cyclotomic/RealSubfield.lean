@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.NumberTheory.NumberField.Cyclotomic.Frobenius.Subfield
 public import TauCeti.NumberTheory.NumberField.Cyclotomic.MaximalRealSubfield
 import TauCeti.Algebra.Group.Subgroup.ZPowers
 import TauCeti.Algebra.GroupWithZero.Divisibility
@@ -86,7 +87,7 @@ theorem realCyclotomicSubfield_le_iff (h : m ∣ N) (E : IntermediateField ℚ L
   have := _root_.IsCyclotomicExtension.isGalois {N} ℚ L
   rw [← IsGalois.fixedField_fixingSubgroup (realCyclotomicSubfield h),
     IsGalois.fixedField_le_iff_fixingSubgroup_le]
-  simp only [IsConcreteLE.le_iff, mem_fixingSubgroup_realCyclotomicSubfield_iff]
+  simp only [IsMemLE.le_iff_mem_imp_mem, mem_fixingSubgroup_realCyclotomicSubfield_iff]
 
 /-- The real subfield of level `m` is the image of the maximal real subfield of an embedded
 `m`-th cyclotomic field. -/
@@ -161,11 +162,12 @@ theorem unitsMap_eq_one_or_neg_one_of_odd_orderOf_restrictNormal {n : ℕ} (h : 
 /-- If the Artin image of `-p` in `E` has odd order and `E` contains the real subfield of level
 `2 ^ (n + 2)`, then `p` is `±1` at that level. For a prime `p` coprime to `N`, this Artin image is
 complex conjugation times arithmetic Frobenius. -/
-theorem natCast_eq_one_or_neg_one_of_odd_orderOf_restrictNormal {n p : ℕ} (h : 2 ^ (n + 2) ∣ N)
-    (hp : p.Coprime N) (E : IntermediateField ℚ L) [Normal ℚ E]
-    (hE : realCyclotomicSubfield h ≤ E)
-    (hodd : Odd (orderOf (((galEquivZMod N L).symm (-ZMod.unitOfCoprime p hp)).restrictNormal E))) :
+theorem natCast_eq_one_or_neg_one_of_odd_orderOf_cyclotomicArtin {n p : ℕ} (h : 2 ^ (n + 2) ∣ N)
+    (hp : p.Coprime N) (E : IntermediateField ℚ L) (hE : realCyclotomicSubfield h ≤ E)
+    (hodd : Odd (orderOf (E.cyclotomicArtin N (-ZMod.unitOfCoprime p hp)))) :
     (p : ZMod (2 ^ (n + 2))) = 1 ∨ (p : ZMod (2 ^ (n + 2))) = -1 := by
+  have := _root_.IsCyclotomicExtension.isAbelianGalois {N} ℚ L
+  rw [cyclotomicArtin_apply] at hodd
   have hs := unitsMap_eq_one_or_neg_one_of_odd_orderOf_restrictNormal h E hE _ hodd
   rw [MulEquiv.apply_symm_apply, ZMod.unitsMap_neg, ZMod.unitsMap_unitOfCoprime, Units.ext_iff,
     Units.ext_iff] at hs

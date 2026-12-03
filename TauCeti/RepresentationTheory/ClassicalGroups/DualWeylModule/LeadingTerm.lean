@@ -404,11 +404,11 @@ theorem degree_lastRowEquiv_add_le (hf : f ∈ dualWeylModule R (N + 1) d) (hf0 
   have h := eval₂_columnOperation_lastRowEquiv j i z f
   have hv : (fun l => MvPolynomial.map Polynomial.C (z l) +
       if l = i then C Polynomial.X * MvPolynomial.map Polynomial.C (z j) else 0) =
-      fun l => if l = i then C Polynomial.X * X j else X l := by
+      fun l => if l = i then monomial (Finsupp.single j 1) Polynomial.X else X l := by
     funext l
-    by_cases hl : l = i <;> simp [z, hl, hij'.ne']
+    by_cases hl : l = i <;> simp [z, hl, hij'.ne', C_mul_X_eq_monomial]
   rw [hv, eval₂_eq'] at h
-  simp only [prod_pow_ite_C_mul_X j] at h
+  simp only [prod_pow_ite_monomial, Finsupp.smul_single_one] at h
   -- Compare the coefficients of `y ^ δ * T ^ γ i`, where `δ` moves `γ i` from `y_i` to `y_j`.
   set δ : Fin n →₀ ℕ := γ.erase i + Finsupp.single j (γ i)
   have h_coeff := congrArg (fun p => (p.coeff δ).coeff (γ i)) h

@@ -10,6 +10,7 @@ public import TauCeti.Analysis.InnerProductSpace.HilbertSchmidt.Basic
 public import TauCeti.Analysis.PDE.Incompressible.Solenoidal
 public import TauCeti.Analysis.Sobolev.GraphStep.WholeSpace
 public import TauCeti.Topology.Algebra.Module.ClosedSubmodule
+import Mathlib.MeasureTheory.Measure.SeparableMeasure
 import TauCeti.Analysis.Calculus.BumpFunction.Convolution
 import TauCeti.Analysis.PDE.Incompressible.Convolution
 import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.GradientEnergy
@@ -49,6 +50,13 @@ identity for functions in `L²(a, b; H¹_σ(E))` whose time derivative lies in
 * `TauCeti.SolenoidalW1p.toLpL`: the embedding into `Lᵖ_σ(E)`, which is injective
   (`TauCeti.SolenoidalW1p.toLpL_injective`) and has dense range for `p < ∞`
   (`TauCeti.SolenoidalW1p.denseRange_toLpL`).
+* `TauCeti.SolenoidalW1p.exists_toLpL_eq_and_weakFDerivL_eq`: every solenoidal field in `Lᵖ` with a
+  weak derivative in `Lᵖ` is the field of an element of `W^{1,p}_σ(E)`.
+* `TauCeti.SolenoidalW1p.weakFDerivL`: the weak derivative as a class in `Lᵖ(μ; E →L[ℝ] E)`. The
+  squared norm of `W^{1,p}_σ(E)` is the sum of the squared `Lᵖ` norms of the field and of its weak
+  derivative (`TauCeti.SolenoidalW1p.norm_sq_eq_norm_toLpL_sq_add_norm_weakFDerivL_sq`). For
+  finite-dimensional `E` and `p < ∞`, it follows that `W^{1,p}_σ(E)` is separable
+  (`TauCeti.SolenoidalW1p.separableSpace`).
 * `TauCeti.SolenoidalW1p.gelfandDual_toLpL_apply` and
   `TauCeti.SolenoidalW1p.gelfandDual_toLpL_injective`: the second embedding of the Gelfand triple.
 * `TauCeti.SolenoidalW1p.integral_sq_hilbertSchmidtNorm_weakFDeriv_eq_sub_adjoint_div_two`: on
@@ -180,6 +188,59 @@ theorem norm_toLpL_le : ‖toLpL E p μ‖ ≤ 1 :=
       ← (subtypeₗᵢ E p μ).norm_map u]
     exact WeakDerivStep.norm_prev_le _ _
 
+variable (E p μ) in
+/-- The weak derivative of a field in `W^{1,p}_σ(E)`, as a class in `Lᵖ(μ; E →L[ℝ] E)`. -/
+def weakFDerivL : SolenoidalW1p E p μ →L[ℝ] Lp (E →L[ℝ] E) p μ :=
+  (WeakDerivStep.topWeakFDerivL _).comp (subtypeₗᵢ E p μ).toContinuousLinearMap
+
+/-- The weak derivative on `W^{1,p}_σ(E)` is that of `W^{1,p}(E; E)`. -/
+@[simp]
+theorem weakFDerivL_apply (u : SolenoidalW1p E p μ) :
+    weakFDerivL E p μ u = WeakDerivStep.topWeakFDerivL _ (subtypeₗᵢ E p μ u) :=
+  (rfl)
+
+/-- A field of `W^{1,p}_σ(E)` has the weak derivative `TauCeti.SolenoidalW1p.weakFDerivL` on the
+whole space. -/
+theorem hasWeakFDerivOn [IsLocallyFiniteMeasure μ] (u : SolenoidalW1p E p μ) :
+    HasWeakFDerivOn μ ⊤ (toLpL E p μ u : Lp E p μ) (weakFDerivL E p μ u) := by
+  rw [coe_toLpL_apply, weakFDerivL_apply, WeakDerivStep.coeFn_topBaseL,
+    WeakDerivStep.coeFn_topWeakFDerivL, ContinuousLinearMap.id_apply]
+  exact WeakDerivStep.hasWeakFDerivOn_base_prev _ (subtypeₗᵢ E p μ u)
+
+/-- **Elements of `W^{1,p}_σ(E)` from solenoidal fields.** A solenoidal field `g ∈ Lᵖ` with a weak
+derivative `D ∈ Lᵖ` on the whole space is the field of an element of `W^{1,p}_σ(E)` whose weak
+derivative is `D`. -/
+theorem exists_toLpL_eq_and_weakFDerivL_eq {g : Lp E p μ}
+    (hg : g ∈ solenoidalLp E p μ) {D : Lp (E →L[ℝ] E) p μ} (h : HasWeakFDerivOn μ ⊤ g D) :
+    ∃ v : SolenoidalW1p E p μ, (toLpL E p μ v : Lp E p μ) = g ∧ weakFDerivL E p μ v = D := by
+  -- Transport `g` and `D` from `μ` to `μ.restrict ⊤`, where the graph space lives.
+  set c := castLpₗᵢ (𝕜 := ℝ) (E := E) (p := p) (Measure.restrict_coe_opens_top μ)
+  set c' := castLpₗᵢ (𝕜 := ℝ) (E := E →L[ℝ] E) (p := p) (Measure.restrict_coe_opens_top μ)
+  have hxD : HasWeakFDerivOn μ ⊤
+      (ContinuousLinearMap.id ℝ (Lp E p (μ.restrict (⊤ : Opens E))) (c.symm g)) (c'.symm D) := by
+    have hx : ⇑(c.symm g) = ⇑g := funext fun _ ↦ by simp only [c, castLpₗᵢ_symm, coeFn_castLpₗᵢ]
+    have hD : ⇑(c'.symm D) = ⇑D := funext fun _ ↦ by simp only [c', castLpₗᵢ_symm, coeFn_castLpₗᵢ]
+    rw [ContinuousLinearMap.id_apply, hx, hD]
+    exact h
+  have hw : WeakDerivStep.topBaseL _
+      (WeakDerivStep.mk (ContinuousLinearMap.id ℝ _) (c.symm g) (c'.symm D) hxD) = g := by
+    rw [WeakDerivStep.topBaseL_apply, WeakDerivStep.prev_mk, ContinuousLinearMap.id_apply,
+      LinearIsometryEquiv.apply_symm_apply]
+  refine ⟨mk (WeakDerivStep.mk _ (c.symm g) (c'.symm D) hxD)
+    (mem_solenoidalW1pSubmodule_iff.2 (by rw [hw]; exact hg)), ?_, ?_⟩
+  · rw [coe_toLpL_apply, subtypeₗᵢ_mk, hw]
+  · rw [weakFDerivL_apply, subtypeₗᵢ_mk, WeakDerivStep.topWeakFDerivL_apply,
+      WeakDerivStep.weakFDeriv_mk, LinearIsometryEquiv.apply_symm_apply]
+
+/-- The squared norm of `W^{1,p}_σ(E)` is the sum of the squared `Lᵖ` norms of the field and of its
+weak derivative, the latter with pointwise operator norms. -/
+theorem norm_sq_eq_norm_toLpL_sq_add_norm_weakFDerivL_sq (u : SolenoidalW1p E p μ) :
+    ‖u‖ ^ 2 = ‖toLpL E p μ u‖ ^ 2 + ‖weakFDerivL E p μ u‖ ^ 2 := by
+  rw [← (subtypeₗᵢ E p μ).norm_map u,
+    WeakDerivStep.norm_sq_eq_norm_prev_sq_add_norm_weakFDeriv_sq, ← Submodule.norm_coe,
+    coe_toLpL_apply, WeakDerivStep.norm_topBaseL, weakFDerivL_apply,
+    WeakDerivStep.norm_topWeakFDerivL, ContinuousLinearMap.id_apply]
+
 /-- In the Gelfand triple `H¹_σ(E) ↪ L²_σ(E) ↪ (H¹_σ(E))*`, a field `u ∈ L²_σ(E)` acts on
 `v ∈ H¹_σ(E)` by `∫ ⟪u, v⟫`. -/
 theorem gelfandDual_toLpL_apply
@@ -217,6 +278,26 @@ theorem toLpL_injective [IsFiniteMeasureOnCompacts μ] :
     Function.Injective (toLpL E p μ) := fun u v h ↦
   ext <| WeakDerivStep.topBaseL_injective Function.injective_id <| by
     simpa only [coe_toLpL_apply] using congrArg Subtype.val h
+
+/-- `W^{1,p}_σ(E)` is separable for `p < ∞`: the field and its weak derivative embed it into a
+product of two separable `Lᵖ` spaces. -/
+theorem separableSpace [IsFiniteMeasureOnCompacts μ] (hp : p ≠ ∞) :
+    SeparableSpace (SolenoidalW1p E p μ) := by
+  have : Fact (p ≠ ∞) := ⟨hp⟩
+  let L := (toLpL E p μ).prod (weakFDerivL E p μ)
+  have hL : AntilipschitzWith 2 L := AddMonoidHomClass.antilipschitz_of_bound L fun u ↦ by
+    have h₁ : ‖toLpL E p μ u‖ ≤ ‖L u‖ := norm_fst_le (L u)
+    have h₂ : ‖weakFDerivL E p μ u‖ ≤ ‖L u‖ := norm_snd_le (L u)
+    refine abs_le_of_sq_le_sq' ?_ (by positivity) |>.2
+    rw [norm_sq_eq_norm_toLpL_sq_add_norm_weakFDerivL_sq, NNReal.coe_ofNat]
+    nlinarith [norm_nonneg (toLpL E p μ u), norm_nonneg (weakFDerivL E p μ u)]
+  have : SecondCountableTopology (SolenoidalW1p E p μ) :=
+    (hL.isUniformInducing L.uniformContinuous).isInducing.secondCountableTopology
+  infer_instance
+
+/-- `H¹_σ(E)` is separable. -/
+instance [IsFiniteMeasureOnCompacts μ] : SeparableSpace (SolenoidalW1p E 2 μ) :=
+  separableSpace ENNReal.ofNat_ne_top
 
 /-- **`W^{1,p}_σ(E)` is dense in `Lᵖ_σ(E)`.** For `1 ≤ p < ∞`, every solenoidal field in `Lᵖ` is
 an `Lᵖ` limit of solenoidal fields with a weak derivative in `Lᵖ`. -/

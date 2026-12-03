@@ -126,12 +126,12 @@ equivalences `e : K ≃+* K'` and `eL : L ≃+* L'` commuting with `algebraMap`,
 def algAutCongr (e : K ≃+* K') (eL : L ≃+* L')
     (heL : ∀ c : K, eL (algebraMap K L c) = algebraMap K' L' (e c)) :
     (L ≃ₐ[K] L) ≃* (L' ≃ₐ[K'] L') where
-  toFun σ := AlgEquiv.ofRingEquiv (f := eL.symm.trans (σ.toRingEquiv.trans eL)) fun c' ↦ by
+  toFun σ := AlgEquiv.ofCommutes (e := eL.symm.trans (σ.toRingEquiv.trans eL)) fun c' ↦ by
     have hc : eL.symm (algebraMap K' L' c') = algebraMap K L (e.symm c') :=
       eL.symm_apply_eq.2 (by rw [heL, e.apply_symm_apply])
     rw [RingEquiv.trans_apply, RingEquiv.trans_apply, hc, AlgEquiv.coe_toRingEquiv,
       AlgEquiv.commutes, heL, e.apply_symm_apply]
-  invFun σ' := AlgEquiv.ofRingEquiv (f := eL.trans (σ'.toRingEquiv.trans eL.symm)) fun c ↦ by
+  invFun σ' := AlgEquiv.ofCommutes (e := eL.trans (σ'.toRingEquiv.trans eL.symm)) fun c ↦ by
     rw [RingEquiv.trans_apply, RingEquiv.trans_apply, heL, AlgEquiv.coe_toRingEquiv,
       AlgEquiv.commutes]
     exact eL.symm_apply_eq.2 (heL c).symm

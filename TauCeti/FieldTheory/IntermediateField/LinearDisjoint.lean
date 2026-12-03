@@ -13,6 +13,7 @@ public import TauCeti.RingTheory.AlgebraTower
 public import TauCeti.RingTheory.Algebraic.LinearIndependent
 
 import TauCeti.Algebra.Algebra.Subalgebra.Adjoin
+import TauCeti.FieldTheory.IntermediateField.Adjoin.Finrank
 import TauCeti.FieldTheory.IntermediateField.FieldRange
 import TauCeti.FieldTheory.IntermediateField.ScalarTower
 
@@ -82,15 +83,6 @@ namespace TauCeti
 universe u v w
 
 variable {k : Type u} {L : Type v} [Field k] [Field L] [Algebra k L]
-
-/-- Extending scalars from `D` to its compositum with `A` amounts to adjoining `A` to `D`. -/
-theorem _root_.IntermediateField.extendScalars_sup_right_eq_adjoin (A D : IntermediateField k L) :
-    IntermediateField.extendScalars (le_sup_right : D ≤ A ⊔ D) =
-      IntermediateField.adjoin D (A : Set L) := by
-  apply IntermediateField.restrictScalars_injective k
-  rw [IntermediateField.extendScalars_restrictScalars,
-    IntermediateField.restrictScalars_adjoin_eq_sup, sup_comm,
-    IntermediateField.adjoin_self]
 
 open IntermediateField in
 /-- If `A` is linearly disjoint from a field `D` over `k`, the rank of `A` over `k` is at most the
