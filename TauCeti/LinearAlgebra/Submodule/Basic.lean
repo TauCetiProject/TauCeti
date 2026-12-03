@@ -7,8 +7,7 @@ module
 
 public import Mathlib.Algebra.Module.Submodule.Defs
 public import Mathlib.Basic.Finite.Defs
-import Mathlib.Data.Set.Finite.Basic
-import Mathlib.LinearAlgebra.Span.Basic
+import Mathlib.RingTheory.Noetherian.Basic
 
 /-!
 # Basic submodule lemmas
@@ -36,15 +35,7 @@ namespace TauCeti
 /-- A module with finitely many submodules over a finite semiring is finite. -/
 theorem finite_of_finite_submodule {K V : Type*} [Semiring K] [Finite K]
     [AddCommMonoid V] [Module K V] [Finite (Submodule K V)] : Finite V := by
-  have hfin : (Set.univ : Set V).Finite := by
-    refine (Set.finite_iUnion (f := fun U : Set.range (fun v : V ↦ Submodule.span K {v}) ↦
-        (U.val : Set V)) fun U ↦ ?_).subset fun v _ ↦
-      Set.mem_iUnion.2 ⟨⟨Submodule.span K {v}, v, rfl⟩,
-        Submodule.subset_span (Set.mem_singleton v)⟩
-    rcases U.property with ⟨v, hv⟩
-    rw [← hv]
-    exact (Set.finite_range fun c : K ↦ c • v).subset fun x hx ↦
-      Submodule.mem_span_singleton.1 hx
-  exact Set.finite_univ_iff.1 hfin
+  have : IsNoetherian K V := isNoetherian_mk Finite.to_wellFoundedGT
+  exact Module.finite_of_finite K
 
 end TauCeti
