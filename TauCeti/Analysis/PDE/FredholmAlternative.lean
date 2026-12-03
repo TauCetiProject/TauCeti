@@ -405,130 +405,6 @@ theorem existsUnique_sub_mem_w1p0Submodule_forall_energyFormH1_eq_of_garding
 
 end Garding
 
-namespace UniformlyEllipticOn
-
-variable [DecidableEq ι] {lam Lam beta gamma : ℝ}
-
-/-- Gårding's inequality for the bundled energy form of a uniformly elliptic operator with bounded
-measurable coefficients, in the form consumed by the compatibility theorems. -/
-private theorem garding_energyFormH1L0
-    (h : UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam)
-    (ha : AEStronglyMeasurable a (mu.restrict Omega))
-    (hb : AEStronglyMeasurable b (mu.restrict Omega))
-    (hc : AEStronglyMeasurable c (mu.restrict Omega))
-    (hb_bound : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ‖b x‖ ≤ beta)
-    (hc_bound : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ‖c x‖ ≤ gamma)
-    (hcoeff : MemLp (fun x => energyIntegrand (a x) (b x) (c x)) ⊤ (mu.restrict Omega))
-    (w : W1p0 mu Omega 2) :
-    lam / 2 * ‖w‖ ^ 2 ≤ energyFormH1L0 hcoeff w w +
-      (lam / 2 + gamma + beta ^ 2 / (2 * lam)) * ‖W1p0.valueL w‖ ^ 2 := by
-  rw [energyFormH1L0_apply, W1p0.valueL_apply]
-  exact sub_le_iff_le_add.mp (h.garding_energyFormH1_self_norm_of_norm_le ha hb hc hb_bound
-    hc_bound w)
-
-/-- **The Fredholm compatibility condition for uniformly elliptic operators.** On a bounded open
-set, let `a` be uniformly elliptic and let `b` and `c` be bounded and measurable, with no sign
-condition on `c` and no smallness of `b`. For `ℓ ∈ H⁻¹(Ω)` the weak problem `B(u, ·) = ℓ` for
-`-∂ᵢ(aⁱʲ ∂ⱼu) + bⁱ ∂ᵢu + c u` has a solution `u ∈ H¹₀(Ω)` exactly when `ℓ` vanishes on the weak
-adjoint kernel `{w | ∀ v, B(v, w) = 0}`. -/
-theorem exists_forall_energyFormH1_eq_iff
-    (h : UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam)
-    (ha : AEStronglyMeasurable a (mu.restrict Omega))
-    (hb : AEStronglyMeasurable b (mu.restrict Omega))
-    (hc : AEStronglyMeasurable c (mu.restrict Omega))
-    (hb_bound : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ‖b x‖ ≤ beta)
-    (hc_bound : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ‖c x‖ ≤ gamma)
-    (hOmega : IsBounded (Omega : Set (EuclideanSpace ℝ ι)))
-    (ℓ : StrongDual ℝ (W1p0 mu Omega 2)) :
-    (∃ u : W1p0 mu Omega 2, ∀ v : W1p0 mu Omega 2,
-        energyFormH1 a b c (u : W1p mu Omega 2) (v : W1p mu Omega 2) = ℓ v) ↔
-      ∀ w : W1p0 mu Omega 2,
-        (∀ v : W1p0 mu Omega 2,
-          energyFormH1 a b c (v : W1p mu Omega 2) (w : W1p mu Omega 2) = 0) → ℓ w = 0 := by
-  have hcoeff := memLp_energyIntegrand_of_bounds h.upper_nonneg ha hb hc
-    (fun _x hx eta xi => h.upper_bound hx eta xi) hb_bound hc_bound
-  simpa only [energyFormH1L0_apply] using
-    exists_forall_energyFormH1L0_eq_iff_of_garding hOmega hcoeff (half_pos h.pos)
-      (h.garding_energyFormH1L0 ha hb hc hb_bound hc_bound hcoeff) ℓ
-
-/-- **Uniqueness implies existence for uniformly elliptic operators.** On a bounded open set, let
-`a` be uniformly elliptic and let `b` and `c` be bounded and measurable. If the homogeneous
-Dirichlet problem for `-∂ᵢ(aⁱʲ ∂ⱼu) + bⁱ ∂ᵢu + c u` has only the trivial weak solution, then for
-every `ℓ ∈ H⁻¹(Ω)` the weak problem `B(u, ·) = ℓ` has exactly one solution `u ∈ H¹₀(Ω)`. -/
-theorem existsUnique_forall_energyFormH1_eq
-    (h : UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam)
-    (ha : AEStronglyMeasurable a (mu.restrict Omega))
-    (hb : AEStronglyMeasurable b (mu.restrict Omega))
-    (hc : AEStronglyMeasurable c (mu.restrict Omega))
-    (hb_bound : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ‖b x‖ ≤ beta)
-    (hc_bound : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ‖c x‖ ≤ gamma)
-    (hOmega : IsBounded (Omega : Set (EuclideanSpace ℝ ι)))
-    (hker : ∀ u : W1p0 mu Omega 2,
-      (∀ v : W1p0 mu Omega 2, energyFormH1 a b c (u : W1p mu Omega 2) (v : W1p mu Omega 2) = 0) →
-        u = 0)
-    (ℓ : StrongDual ℝ (W1p0 mu Omega 2)) :
-    ∃! u : W1p0 mu Omega 2, ∀ v : W1p0 mu Omega 2,
-      energyFormH1 a b c (u : W1p mu Omega 2) (v : W1p mu Omega 2) = ℓ v := by
-  have hcoeff := memLp_energyIntegrand_of_bounds h.upper_nonneg ha hb hc
-    (fun _x hx eta xi => h.upper_bound hx eta xi) hb_bound hc_bound
-  simpa only [energyFormH1L0_apply] using
-    existsUnique_forall_energyFormH1L0_eq_of_garding hOmega hcoeff (half_pos h.pos)
-      (h.garding_energyFormH1L0 ha hb hc hb_bound hc_bound hcoeff)
-      (by simpa only [energyFormH1L0_apply] using hker) ℓ
-
-/-- **The compatibility condition with boundary values for uniformly elliptic operators.** On a
-bounded open set, let `a` be uniformly elliptic and let `b` and `c` be bounded and measurable,
-with no sign condition on `c` and no smallness of `b`. For `g ∈ H¹(Ω)` and `ℓ ∈ H⁻¹(Ω)` the
-weak problem `L u = ℓ` in `Ω`, `u = g` on `∂Ω`, for `L u = -∂ᵢ(aⁱʲ ∂ⱼu) + bⁱ ∂ᵢu + c u`, has a
-solution exactly when `ℓ w = B(g, w)` for every `w` in the weak adjoint kernel
-`{w | ∀ v, B(v, w) = 0}`. -/
-theorem exists_sub_mem_w1p0Submodule_forall_energyFormH1_eq_iff
-    (h : UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam)
-    (ha : AEStronglyMeasurable a (mu.restrict Omega))
-    (hb : AEStronglyMeasurable b (mu.restrict Omega))
-    (hc : AEStronglyMeasurable c (mu.restrict Omega))
-    (hb_bound : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ‖b x‖ ≤ beta)
-    (hc_bound : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ‖c x‖ ≤ gamma)
-    (hOmega : IsBounded (Omega : Set (EuclideanSpace ℝ ι)))
-    (g : W1p mu Omega 2) (ℓ : StrongDual ℝ (W1p0 mu Omega 2)) :
-    (∃ u : W1p mu Omega 2, u - g ∈ w1p0Submodule mu Omega 2 ∧
-        ∀ v : W1p0 mu Omega 2, energyFormH1 a b c u (v : W1p mu Omega 2) = ℓ v) ↔
-      ∀ w : W1p0 mu Omega 2,
-        (∀ v : W1p0 mu Omega 2,
-          energyFormH1 a b c (v : W1p mu Omega 2) (w : W1p mu Omega 2) = 0) →
-        ℓ w = energyFormH1 a b c g (w : W1p mu Omega 2) := by
-  have hcoeff := memLp_energyIntegrand_of_bounds h.upper_nonneg ha hb hc
-    (fun _x hx eta xi => h.upper_bound hx eta xi) hb_bound hc_bound
-  exact exists_sub_mem_w1p0Submodule_forall_energyFormH1_eq_iff_of_garding hOmega hcoeff
-    (half_pos h.pos) (h.garding_energyFormH1L0 ha hb hc hb_bound hc_bound hcoeff) g ℓ
-
-/-- **Uniqueness implies existence for uniformly elliptic operators, with boundary values.** On a
-bounded open set, let `a` be uniformly elliptic and let `b` and `c` be bounded and measurable. If
-the homogeneous Dirichlet problem for `-∂ᵢ(aⁱʲ ∂ⱼu) + bⁱ ∂ᵢu + c u` has only the trivial weak
-solution, then for every `g ∈ H¹(Ω)` and `ℓ ∈ H⁻¹(Ω)` there is exactly one `u ∈ H¹(Ω)` with
-`u - g ∈ H¹₀(Ω)` and `B(u, v) = ℓ v` for every `v ∈ H¹₀(Ω)`. -/
-theorem existsUnique_sub_mem_w1p0Submodule_forall_energyFormH1_eq
-    (h : UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam)
-    (ha : AEStronglyMeasurable a (mu.restrict Omega))
-    (hb : AEStronglyMeasurable b (mu.restrict Omega))
-    (hc : AEStronglyMeasurable c (mu.restrict Omega))
-    (hb_bound : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ‖b x‖ ≤ beta)
-    (hc_bound : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ‖c x‖ ≤ gamma)
-    (hOmega : IsBounded (Omega : Set (EuclideanSpace ℝ ι)))
-    (hker : ∀ u : W1p0 mu Omega 2,
-      (∀ v : W1p0 mu Omega 2, energyFormH1 a b c (u : W1p mu Omega 2) (v : W1p mu Omega 2) = 0) →
-        u = 0)
-    (g : W1p mu Omega 2) (ℓ : StrongDual ℝ (W1p0 mu Omega 2)) :
-    ∃! u : W1p mu Omega 2, u - g ∈ w1p0Submodule mu Omega 2 ∧
-      ∀ v : W1p0 mu Omega 2, energyFormH1 a b c u (v : W1p mu Omega 2) = ℓ v := by
-  have hcoeff := memLp_energyIntegrand_of_bounds h.upper_nonneg ha hb hc
-    (fun _x hx eta xi => h.upper_bound hx eta xi) hb_bound hc_bound
-  exact existsUnique_sub_mem_w1p0Submodule_forall_energyFormH1_eq_of_garding hOmega hcoeff
-    (half_pos h.pos) (h.garding_energyFormH1L0 ha hb hc hb_bound hc_bound hcoeff)
-    (by simpa only [energyFormH1L0_apply] using hker) g ℓ
-
-end UniformlyEllipticOn
-
 namespace IsUniformlyEllipticAE
 
 variable [DecidableEq ι] {lam Lam beta gamma : ℝ}
@@ -651,6 +527,110 @@ theorem existsUnique_sub_mem_w1p0Submodule_forall_energyFormH1_eq
     (by simpa only [energyFormH1L0_apply] using hker) g ℓ
 
 end IsUniformlyEllipticAE
+
+namespace UniformlyEllipticOn
+
+variable [DecidableEq ι] {lam Lam beta gamma : ℝ}
+
+/-- **The Fredholm compatibility condition for uniformly elliptic operators.** On a bounded open
+set, let `a` be uniformly elliptic and let `b` and `c` be bounded and measurable, with no sign
+condition on `c` and no smallness of `b`. For `ℓ ∈ H⁻¹(Ω)` the weak problem `B(u, ·) = ℓ` for
+`-∂ᵢ(aⁱʲ ∂ⱼu) + bⁱ ∂ᵢu + c u` has a solution `u ∈ H¹₀(Ω)` exactly when `ℓ` vanishes on the weak
+adjoint kernel `{w | ∀ v, B(v, w) = 0}`. -/
+theorem exists_forall_energyFormH1_eq_iff
+    (h : UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam)
+    (ha : AEStronglyMeasurable a (mu.restrict Omega))
+    (hb : AEStronglyMeasurable b (mu.restrict Omega))
+    (hc : AEStronglyMeasurable c (mu.restrict Omega))
+    (hb_bound : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ‖b x‖ ≤ beta)
+    (hc_bound : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ‖c x‖ ≤ gamma)
+    (hOmega : IsBounded (Omega : Set (EuclideanSpace ℝ ι)))
+    (ℓ : StrongDual ℝ (W1p0 mu Omega 2)) :
+    (∃ u : W1p0 mu Omega 2, ∀ v : W1p0 mu Omega 2,
+        energyFormH1 a b c (u : W1p mu Omega 2) (v : W1p mu Omega 2) = ℓ v) ↔
+      ∀ w : W1p0 mu Omega 2,
+        (∀ v : W1p0 mu Omega 2,
+          energyFormH1 a b c (v : W1p mu Omega 2) (w : W1p mu Omega 2) = 0) → ℓ w = 0 := by
+  have hΩ := Omega.isOpen.measurableSet
+  have hAE := h.isUniformlyEllipticAE (mu := mu) hΩ.nullMeasurableSet
+  exact hAE.exists_forall_energyFormH1_eq_iff ha hb hc
+    ((ae_restrict_mem hΩ).mono hb_bound) ((ae_restrict_mem hΩ).mono hc_bound) hOmega ℓ
+
+/-- **Uniqueness implies existence for uniformly elliptic operators.** On a bounded open set, let
+`a` be uniformly elliptic and let `b` and `c` be bounded and measurable. If the homogeneous
+Dirichlet problem for `-∂ᵢ(aⁱʲ ∂ⱼu) + bⁱ ∂ᵢu + c u` has only the trivial weak solution, then for
+every `ℓ ∈ H⁻¹(Ω)` the weak problem `B(u, ·) = ℓ` has exactly one solution `u ∈ H¹₀(Ω)`. -/
+theorem existsUnique_forall_energyFormH1_eq
+    (h : UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam)
+    (ha : AEStronglyMeasurable a (mu.restrict Omega))
+    (hb : AEStronglyMeasurable b (mu.restrict Omega))
+    (hc : AEStronglyMeasurable c (mu.restrict Omega))
+    (hb_bound : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ‖b x‖ ≤ beta)
+    (hc_bound : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ‖c x‖ ≤ gamma)
+    (hOmega : IsBounded (Omega : Set (EuclideanSpace ℝ ι)))
+    (hker : ∀ u : W1p0 mu Omega 2,
+      (∀ v : W1p0 mu Omega 2, energyFormH1 a b c (u : W1p mu Omega 2) (v : W1p mu Omega 2) = 0) →
+        u = 0)
+    (ℓ : StrongDual ℝ (W1p0 mu Omega 2)) :
+    ∃! u : W1p0 mu Omega 2, ∀ v : W1p0 mu Omega 2,
+      energyFormH1 a b c (u : W1p mu Omega 2) (v : W1p mu Omega 2) = ℓ v := by
+  have hΩ := Omega.isOpen.measurableSet
+  have hAE := h.isUniformlyEllipticAE (mu := mu) hΩ.nullMeasurableSet
+  exact hAE.existsUnique_forall_energyFormH1_eq ha hb hc
+    ((ae_restrict_mem hΩ).mono hb_bound) ((ae_restrict_mem hΩ).mono hc_bound) hOmega hker ℓ
+
+/-- **The compatibility condition with boundary values for uniformly elliptic operators.** On a
+bounded open set, let `a` be uniformly elliptic and let `b` and `c` be bounded and measurable,
+with no sign condition on `c` and no smallness of `b`. For `g ∈ H¹(Ω)` and `ℓ ∈ H⁻¹(Ω)` the
+weak problem `L u = ℓ` in `Ω`, `u = g` on `∂Ω`, for `L u = -∂ᵢ(aⁱʲ ∂ⱼu) + bⁱ ∂ᵢu + c u`, has a
+solution exactly when `ℓ w = B(g, w)` for every `w` in the weak adjoint kernel
+`{w | ∀ v, B(v, w) = 0}`. -/
+theorem exists_sub_mem_w1p0Submodule_forall_energyFormH1_eq_iff
+    (h : UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam)
+    (ha : AEStronglyMeasurable a (mu.restrict Omega))
+    (hb : AEStronglyMeasurable b (mu.restrict Omega))
+    (hc : AEStronglyMeasurable c (mu.restrict Omega))
+    (hb_bound : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ‖b x‖ ≤ beta)
+    (hc_bound : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ‖c x‖ ≤ gamma)
+    (hOmega : IsBounded (Omega : Set (EuclideanSpace ℝ ι)))
+    (g : W1p mu Omega 2) (ℓ : StrongDual ℝ (W1p0 mu Omega 2)) :
+    (∃ u : W1p mu Omega 2, u - g ∈ w1p0Submodule mu Omega 2 ∧
+        ∀ v : W1p0 mu Omega 2, energyFormH1 a b c u (v : W1p mu Omega 2) = ℓ v) ↔
+      ∀ w : W1p0 mu Omega 2,
+        (∀ v : W1p0 mu Omega 2,
+          energyFormH1 a b c (v : W1p mu Omega 2) (w : W1p mu Omega 2) = 0) →
+        ℓ w = energyFormH1 a b c g (w : W1p mu Omega 2) := by
+  have hΩ := Omega.isOpen.measurableSet
+  have hAE := h.isUniformlyEllipticAE (mu := mu) hΩ.nullMeasurableSet
+  exact hAE.exists_sub_mem_w1p0Submodule_forall_energyFormH1_eq_iff ha hb hc
+    ((ae_restrict_mem hΩ).mono hb_bound) ((ae_restrict_mem hΩ).mono hc_bound) hOmega g ℓ
+
+/-- **Uniqueness implies existence for uniformly elliptic operators, with boundary values.** On a
+bounded open set, let `a` be uniformly elliptic and let `b` and `c` be bounded and measurable. If
+the homogeneous Dirichlet problem for `-∂ᵢ(aⁱʲ ∂ⱼu) + bⁱ ∂ᵢu + c u` has only the trivial weak
+solution, then for every `g ∈ H¹(Ω)` and `ℓ ∈ H⁻¹(Ω)` there is exactly one `u ∈ H¹(Ω)` with
+`u - g ∈ H¹₀(Ω)` and `B(u, v) = ℓ v` for every `v ∈ H¹₀(Ω)`. -/
+theorem existsUnique_sub_mem_w1p0Submodule_forall_energyFormH1_eq
+    (h : UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam)
+    (ha : AEStronglyMeasurable a (mu.restrict Omega))
+    (hb : AEStronglyMeasurable b (mu.restrict Omega))
+    (hc : AEStronglyMeasurable c (mu.restrict Omega))
+    (hb_bound : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ‖b x‖ ≤ beta)
+    (hc_bound : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ‖c x‖ ≤ gamma)
+    (hOmega : IsBounded (Omega : Set (EuclideanSpace ℝ ι)))
+    (hker : ∀ u : W1p0 mu Omega 2,
+      (∀ v : W1p0 mu Omega 2, energyFormH1 a b c (u : W1p mu Omega 2) (v : W1p mu Omega 2) = 0) →
+        u = 0)
+    (g : W1p mu Omega 2) (ℓ : StrongDual ℝ (W1p0 mu Omega 2)) :
+    ∃! u : W1p mu Omega 2, u - g ∈ w1p0Submodule mu Omega 2 ∧
+      ∀ v : W1p0 mu Omega 2, energyFormH1 a b c u (v : W1p mu Omega 2) = ℓ v := by
+  have hΩ := Omega.isOpen.measurableSet
+  have hAE := h.isUniformlyEllipticAE (mu := mu) hΩ.nullMeasurableSet
+  exact hAE.existsUnique_sub_mem_w1p0Submodule_forall_energyFormH1_eq ha hb hc
+    ((ae_restrict_mem hΩ).mono hb_bound) ((ae_restrict_mem hΩ).mono hc_bound) hOmega hker g ℓ
+
+end UniformlyEllipticOn
+
 
 end PDE
 

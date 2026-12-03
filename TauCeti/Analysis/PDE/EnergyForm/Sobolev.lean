@@ -137,8 +137,9 @@ estimates do not see the boundary.
 * `TauCeti.PDE.UniformlyEllipticOn.garding_energyFormH1_self`: Gårding's inequality on `H¹(Ω)`.
 * `TauCeti.PDE.UniformlyEllipticOn.garding_energyFormH1_self_norm`: the equivalent form with an
   `H¹` norm and a negative `L²` term.
-* `TauCeti.PDE.UniformlyEllipticOn.garding_energyFormH1_self_norm_of_norm_le`: the same form
-  with no sign condition on the mass coefficient, only a bound `‖c‖ ≤ γ`.
+* `TauCeti.PDE.UniformlyEllipticOn.garding_energyFormH1_self_norm_of_norm_le`, in
+  `TauCeti/Analysis/PDE/EnergyForm/InverseCoercive.lean`: the same form with no sign condition on
+  the mass coefficient, only a bound `‖c‖ ≤ γ`.
 * `TauCeti.PDE.UniformlyEllipticOn.garding_energyFormH1_self_of_mass_lower_bound`: the bound
   retaining an arbitrary mass floor `δ` with the half split.
 * `TauCeti.PDE.UniformlyEllipticOn.garding_energyFormH1_self_of_mass_lower_bound_with_parameter`:
@@ -259,6 +260,24 @@ variable {ι : Type*} [Fintype ι] {mu : Measure (EuclideanSpace ℝ ι)}
   {b : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι} {c : EuclideanSpace ℝ ι → ℝ}
   {lam Lam beta gamma P : ℝ}
 
+/-- Measurable coefficients bounded almost everywhere on `Ω` define an essentially bounded field
+of pointwise energy forms. Only the displayed upper bound on the principal part is needed;
+ellipticity is not. -/
+theorem memLp_energyIntegrand_of_ae_bounds
+    (hLam : 0 ≤ Lam) (ha : AEStronglyMeasurable a (mu.restrict Omega))
+    (hb : AEStronglyMeasurable b (mu.restrict Omega))
+    (hc : AEStronglyMeasurable c (mu.restrict Omega))
+    (ha_bound : ∀ᵐ x ∂mu.restrict Omega,
+      ∀ eta xi : EuclideanSpace ℝ ι,
+        |dotProduct eta (Matrix.mulVec (a x) xi)| ≤ Lam * ‖eta‖ * ‖xi‖)
+    (hb_bound : ∀ᵐ x ∂mu.restrict Omega, ‖b x‖ ≤ beta)
+    (hc_bound : ∀ᵐ x ∂mu.restrict Omega, ‖c x‖ ≤ gamma) :
+    MemLp (fun x => energyIntegrand (a x) (b x) (c x)) ⊤ (mu.restrict Omega) := by
+  refine memLp_top_of_bound (f := fun x => energyIntegrand (a x) (b x) (c x))
+    (aestronglyMeasurable_energyIntegrand ha hb hc) (Lam + beta + gamma) ?_
+  filter_upwards [ha_bound, hb_bound, hc_bound] with x hax hbx hcx
+  exact opNorm_energyIntegrand_le_of_bounds hLam hax hbx hcx
+
 /-- Bounded measurable coefficients define an essentially bounded field of pointwise energy
 forms. Only the displayed upper bound on the principal part is needed; ellipticity is not. -/
 theorem memLp_energyIntegrand_of_bounds
@@ -270,11 +289,9 @@ theorem memLp_energyIntegrand_of_bounds
         |dotProduct eta (Matrix.mulVec (a x) xi)| ≤ Lam * ‖eta‖ * ‖xi‖)
     (hb_bound : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ‖b x‖ ≤ beta)
     (hc_bound : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ‖c x‖ ≤ gamma) :
-    MemLp (fun x => energyIntegrand (a x) (b x) (c x)) ⊤ (mu.restrict Omega) := by
-  refine memLp_top_of_bound (f := fun x => energyIntegrand (a x) (b x) (c x))
-    (aestronglyMeasurable_energyIntegrand ha hb hc) (Lam + beta + gamma) ?_
-  exact (ae_mem_restrict (mu := mu) (Omega := Omega)).mono fun x hx =>
-    opNorm_energyIntegrand_le_of_bounds hLam (ha_bound x hx) (hb_bound x hx) (hc_bound x hx)
+    MemLp (fun x => energyIntegrand (a x) (b x) (c x)) ⊤ (mu.restrict Omega) :=
+  memLp_energyIntegrand_of_ae_bounds hLam ha hb hc (ae_mem_restrict.mono ha_bound)
+    (ae_mem_restrict.mono hb_bound) (ae_mem_restrict.mono hc_bound)
 
 /-- An essentially bounded field of pointwise energy forms has an essentially bounded principal
 part: almost everywhere on `Ω`, `|ηᵀ a(x) ξ| ≤ K ‖η‖ ‖ξ‖` for some `K ≥ 0`, whatever the drift
@@ -1358,25 +1375,6 @@ theorem garding_energyFormH1_self_norm
   rw [W1p.norm_sq_eq_norm_value_sq_add_norm_gradient_sq]
   convert garding_energyFormH1_self h ha hb hc hb_bound hc_bound hc_nonneg u using 1
   ring
-
-/-- **Gårding's inequality in `H¹`-norm form, without a sign condition on `c`.** For a mass
-coefficient bounded by `γ`, of either sign,
-
-`(λ/2)‖u‖²_{H¹} - (λ/2 + γ + β²/2λ)‖u‖²_{L²} ≤ a(u,u)`. -/
-theorem garding_energyFormH1_self_norm_of_norm_le
-    (h : UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam)
-    (ha : AEStronglyMeasurable a (mu.restrict Omega))
-    (hb : AEStronglyMeasurable b (mu.restrict Omega))
-    (hc : AEStronglyMeasurable c (mu.restrict Omega))
-    (hb_bound : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ‖b x‖ ≤ beta)
-    (hc_bound : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ‖c x‖ ≤ gamma) (u : W1p mu Omega 2) :
-    lam / 2 * ‖u‖ ^ 2 - (lam / 2 + gamma + beta ^ 2 / (2 * lam)) * ‖W1p.value u‖ ^ 2
-      ≤ energyFormH1 a b c u u := by
-  have key := h.garding_energyFormH1_self_of_mass_lower_bound (delta := -gamma) ha hb hc
-    hb_bound hc_bound
-    (fun x hx => neg_le_of_abs_le ((Real.norm_eq_abs _).symm.trans_le (hc_bound x hx))) u
-  rw [W1p.norm_sq_eq_norm_value_sq_add_norm_gradient_sq]
-  linarith
 
 /-- A lower bound in the full Sobolev norm with constant `min (λ - ε) (δ - β²/(4ε))`.
 Positive coefficients give coercivity on all of `H¹(Ω)`, independently of the domain. -/

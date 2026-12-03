@@ -50,7 +50,9 @@ the energy form is bounded and satisfies Gårding's inequality with the constant
 * `TauCeti.PDE.IsUniformlyEllipticAE.norm_energyFormH1_le`:
   `|a(u, v)| ≤ (Λ + β + γ) ‖u‖_{H¹} ‖v‖_{H¹}`, with the inverse-coercive `Λ`;
 * `TauCeti.PDE.IsUniformlyEllipticAE.garding_energyFormH1_self_norm_of_norm_le`:
-  `(λ/2)‖u‖²_{H¹} - (λ/2 + γ + β²/(2λ))‖u‖²_{L²} ≤ a(u, u)`.
+  `(λ/2)‖u‖²_{H¹} - (λ/2 + γ + β²/(2λ))‖u‖²_{L²} ≤ a(u, u)`, and
+  `TauCeti.PDE.UniformlyEllipticOn.garding_energyFormH1_self_norm_of_norm_le`, the same bound for
+  pointwise operator-bound ellipticity, derived from it.
 -/
 
 public section
@@ -282,11 +284,9 @@ theorem memLp_energyIntegrand
     (hc : AEStronglyMeasurable c (mu.restrict Omega))
     (hb_bound : ∀ᵐ x ∂mu.restrict Omega, ‖b x‖ ≤ beta)
     (hc_bound : ∀ᵐ x ∂mu.restrict Omega, ‖c x‖ ≤ gamma) :
-    MemLp (fun x => energyIntegrand (a x) (b x) (c x)) ⊤ (mu.restrict Omega) := by
-  refine memLp_top_of_bound (f := fun x => energyIntegrand (a x) (b x) (c x))
-    (aestronglyMeasurable_energyIntegrand ha hb hc) (Lam + beta + gamma) ?_
-  filter_upwards [h.ae_upper_bound, hb_bound, hc_bound] with x hax hbx hcx
-  exact opNorm_energyIntegrand_le_of_bounds (h.pos.le.trans h.le) hax hbx hcx
+    MemLp (fun x => energyIntegrand (a x) (b x) (c x)) ⊤ (mu.restrict Omega) :=
+  memLp_energyIntegrand_of_ae_bounds (h.pos.le.trans h.le) ha hb hc h.ae_upper_bound hb_bound
+    hc_bound
 
 /-- **Boundedness of the energy form for inverse-coercive coefficients.** For an inverse-coercive
 principal coefficient with upper constant `Λ` and lower-order coefficients with `‖b‖ ≤ β` and
@@ -330,5 +330,29 @@ theorem garding_energyFormH1_self_norm_of_norm_le
   linarith
 
 end IsUniformlyEllipticAE
+
+/-- **Gårding's inequality in `H¹`-norm form, without a sign condition on `c`.** For a uniformly
+elliptic principal coefficient with lower constant `λ` and a mass coefficient bounded by `γ`, of
+either sign,
+
+`(λ/2)‖u‖²_{H¹} - (λ/2 + γ + β²/2λ)‖u‖²_{L²} ≤ a(u,u)`.
+
+This is the inverse-coercive version
+`TauCeti.PDE.IsUniformlyEllipticAE.garding_energyFormH1_self_norm_of_norm_le`, whose constants do
+not involve the upper ellipticity constant. -/
+theorem UniformlyEllipticOn.garding_energyFormH1_self_norm_of_norm_le
+    {b : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι} {c : EuclideanSpace ℝ ι → ℝ} {beta gamma : ℝ}
+    (h : UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam)
+    (ha : AEStronglyMeasurable a (mu.restrict Omega))
+    (hb : AEStronglyMeasurable b (mu.restrict Omega))
+    (hc : AEStronglyMeasurable c (mu.restrict Omega))
+    (hb_bound : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ‖b x‖ ≤ beta)
+    (hc_bound : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ‖c x‖ ≤ gamma) (u : W1p mu Omega 2) :
+    lam / 2 * ‖u‖ ^ 2 - (lam / 2 + gamma + beta ^ 2 / (2 * lam)) * ‖W1p.value u‖ ^ 2
+      ≤ energyFormH1 a b c u u := by
+  have hΩ := Omega.isOpen.measurableSet
+  have hAE := h.isUniformlyEllipticAE (mu := mu) hΩ.nullMeasurableSet
+  exact hAE.garding_energyFormH1_self_norm_of_norm_le ha hb hc
+    ((ae_restrict_mem hΩ).mono hb_bound) ((ae_restrict_mem hΩ).mono hc_bound) u
 
 end TauCeti.PDE

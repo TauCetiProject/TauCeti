@@ -269,102 +269,6 @@ theorem existsUnique_sub_mem_w1pVanishingOnSubmodule_forall_energyFormH1_eq_of_g
 
 end Garding
 
-/-! ### Uniformly elliptic operators -/
-
-namespace UniformlyEllipticOn
-
-variable [DecidableEq ι] {lam Lam beta gamma : ℝ}
-
-/-- Gårding's inequality on `H¹_Γ(Ω)` for a uniformly elliptic operator with bounded measurable
-coefficients, in the form consumed by the compatibility theorems: it is the inequality on all of
-`H¹(Ω)`, applied to the elements of `H¹_Γ(Ω)`. -/
-private theorem garding_w1pVanishingOn
-    (h : UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam)
-    (ha : AEStronglyMeasurable a (mu.restrict Omega))
-    (hb : AEStronglyMeasurable b (mu.restrict Omega))
-    (hc : AEStronglyMeasurable c (mu.restrict Omega))
-    (hb_bound : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ‖b x‖ ≤ beta)
-    (hc_bound : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ‖c x‖ ≤ gamma)
-    (w : W1pVanishingOn mu Omega 2 Γ) :
-    lam / 2 * ‖w‖ ^ 2 ≤ energyFormH1 a b c (w : W1p mu Omega 2) (w : W1p mu Omega 2) +
-      (lam / 2 + gamma + beta ^ 2 / (2 * lam)) * ‖W1p.value (w : W1p mu Omega 2)‖ ^ 2 :=
-  sub_le_iff_le_add.mp (h.garding_energyFormH1_self_norm_of_norm_le ha hb hc hb_bound hc_bound
-    (w : W1p mu Omega 2))
-
-/-- **The Fredholm compatibility condition for the mixed problem of a uniformly elliptic
-operator.** Let the value map `H¹_Γ(Ω) → L²(Ω)` be compact, as it is when `Ω` has the Rellich
-property. Let `a` be uniformly elliptic and let `b` and `c` be bounded and measurable, with no sign
-condition on `c` and no smallness of `b`. For `g ∈ H¹(Ω)` and `ℓ ∈ (H¹_Γ(Ω))*` the weak problem
-`L u = ℓ` in `Ω`, `u = g` on `Γ`, with the natural boundary condition on the rest of the boundary,
-for `L u = -∂ᵢ(aⁱʲ ∂ⱼu) + bⁱ ∂ᵢu + c u`, has a solution exactly when `ℓ w = B(g, w)` for every
-`w` in the weak adjoint kernel
-`{w ∈ H¹_Γ(Ω) | ∀ v ∈ H¹_Γ(Ω), B(v, w) = 0}`. -/
-theorem exists_sub_mem_w1pVanishingOnSubmodule_forall_energyFormH1_eq_iff
-    (h : UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam)
-    (ha : AEStronglyMeasurable a (mu.restrict Omega))
-    (hb : AEStronglyMeasurable b (mu.restrict Omega))
-    (hc : AEStronglyMeasurable c (mu.restrict Omega))
-    (hb_bound : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ‖b x‖ ≤ beta)
-    (hc_bound : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ‖c x‖ ≤ gamma)
-    (hJ : IsCompactOperator ((W1p.valueL (mu := mu) (Omega := Omega) (p := 2)).comp
-      (W1pVanishingOn mu Omega 2 Γ).subtypeL))
-    (g : W1p mu Omega 2) (ℓ : StrongDual ℝ (W1pVanishingOn mu Omega 2 Γ)) :
-    (∃ u : W1p mu Omega 2, u - g ∈ w1pVanishingOnSubmodule mu Omega 2 Γ ∧
-        ∀ v : W1pVanishingOn mu Omega 2 Γ, energyFormH1 a b c u v = ℓ v) ↔
-      ∀ w : W1pVanishingOn mu Omega 2 Γ,
-        (∀ v : W1pVanishingOn mu Omega 2 Γ,
-          energyFormH1 a b c (v : W1p mu Omega 2) (w : W1p mu Omega 2) = 0) →
-        ℓ w = energyFormH1 a b c g (w : W1p mu Omega 2) :=
-  exists_sub_mem_w1pVanishingOnSubmodule_forall_energyFormH1_eq_iff_of_garding hJ
-    (memLp_energyIntegrand_of_bounds h.upper_nonneg ha hb hc
-      (fun _x hx eta xi => h.upper_bound hx eta xi) hb_bound hc_bound)
-    (half_pos h.pos) (h.garding_w1pVanishingOn ha hb hc hb_bound hc_bound) g ℓ
-
-/-- For a uniformly elliptic operator with bounded measurable coefficients and a compact value
-map `H¹_Γ(Ω) → L²(Ω)`, the weak solutions in `H¹_Γ(Ω)` of the homogeneous mixed problem form a
-finite-dimensional space. -/
-theorem finiteDimensional_ker_energyFormH1LVanishingOn
-    (h : UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam)
-    (ha : AEStronglyMeasurable a (mu.restrict Omega))
-    (hb : AEStronglyMeasurable b (mu.restrict Omega))
-    (hc : AEStronglyMeasurable c (mu.restrict Omega))
-    (hb_bound : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ‖b x‖ ≤ beta)
-    (hc_bound : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ‖c x‖ ≤ gamma)
-    (hcoeff : MemLp (fun x => energyIntegrand (a x) (b x) (c x)) ⊤ (mu.restrict Omega))
-    (hJ : IsCompactOperator ((W1p.valueL (mu := mu) (Omega := Omega) (p := 2)).comp
-      (W1pVanishingOn mu Omega 2 Γ).subtypeL)) :
-    FiniteDimensional ℝ (energyFormH1LVanishingOn hcoeff Γ).ker :=
-  finiteDimensional_ker_energyFormH1LVanishingOn_of_garding hJ hcoeff (half_pos h.pos)
-    (h.garding_w1pVanishingOn ha hb hc hb_bound hc_bound)
-
-/-- **Uniqueness implies existence for the mixed problem of a uniformly elliptic operator.** Let
-the value map `H¹_Γ(Ω) → L²(Ω)` be compact, as it is when `Ω` has the Rellich property. Let `a`
-be uniformly elliptic and let `b` and `c` be bounded and measurable. If the homogeneous mixed
-problem for `-∂ᵢ(aⁱʲ ∂ⱼu) + bⁱ ∂ᵢu + c u` has only the trivial weak solution in `H¹_Γ(Ω)`, then
-for every `g ∈ H¹(Ω)` and `ℓ ∈ (H¹_Γ(Ω))*` there is exactly one `u ∈ H¹(Ω)` with
-`u - g ∈ H¹_Γ(Ω)` and `B(u, v) = ℓ v` for every `v ∈ H¹_Γ(Ω)`. -/
-theorem existsUnique_sub_mem_w1pVanishingOnSubmodule_forall_energyFormH1_eq
-    (h : UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam)
-    (ha : AEStronglyMeasurable a (mu.restrict Omega))
-    (hb : AEStronglyMeasurable b (mu.restrict Omega))
-    (hc : AEStronglyMeasurable c (mu.restrict Omega))
-    (hb_bound : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ‖b x‖ ≤ beta)
-    (hc_bound : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ‖c x‖ ≤ gamma)
-    (hJ : IsCompactOperator ((W1p.valueL (mu := mu) (Omega := Omega) (p := 2)).comp
-      (W1pVanishingOn mu Omega 2 Γ).subtypeL))
-    (hker : ∀ u : W1pVanishingOn mu Omega 2 Γ,
-      (∀ v : W1pVanishingOn mu Omega 2 Γ,
-        energyFormH1 a b c (u : W1p mu Omega 2) (v : W1p mu Omega 2) = 0) → u = 0)
-    (g : W1p mu Omega 2) (ℓ : StrongDual ℝ (W1pVanishingOn mu Omega 2 Γ)) :
-    ∃! u : W1p mu Omega 2, u - g ∈ w1pVanishingOnSubmodule mu Omega 2 Γ ∧
-      ∀ v : W1pVanishingOn mu Omega 2 Γ, energyFormH1 a b c u v = ℓ v :=
-  existsUnique_sub_mem_w1pVanishingOnSubmodule_forall_energyFormH1_eq_of_garding hJ
-    (memLp_energyIntegrand_of_bounds h.upper_nonneg ha hb hc
-      (fun _x hx eta xi => h.upper_bound hx eta xi) hb_bound hc_bound)
-    (half_pos h.pos) (h.garding_w1pVanishingOn ha hb hc hb_bound hc_bound) hker g ℓ
-
-end UniformlyEllipticOn
-
 /-! ### Inverse-coercive operators -/
 
 namespace IsUniformlyEllipticAE
@@ -458,6 +362,89 @@ theorem existsUnique_sub_mem_w1pVanishingOnSubmodule_forall_energyFormH1_eq
     (h.garding_w1pVanishingOn ha hb hc hb_bound hc_bound) hker g ℓ
 
 end IsUniformlyEllipticAE
+
+/-! ### Uniformly elliptic operators -/
+
+namespace UniformlyEllipticOn
+
+variable [DecidableEq ι] {lam Lam beta gamma : ℝ}
+
+/-- **The Fredholm compatibility condition for the mixed problem of a uniformly elliptic
+operator.** Let the value map `H¹_Γ(Ω) → L²(Ω)` be compact, as it is when `Ω` has the Rellich
+property. Let `a` be uniformly elliptic and let `b` and `c` be bounded and measurable, with no sign
+condition on `c` and no smallness of `b`. For `g ∈ H¹(Ω)` and `ℓ ∈ (H¹_Γ(Ω))*` the weak problem
+`L u = ℓ` in `Ω`, `u = g` on `Γ`, with the natural boundary condition on the rest of the boundary,
+for `L u = -∂ᵢ(aⁱʲ ∂ⱼu) + bⁱ ∂ᵢu + c u`, has a solution exactly when `ℓ w = B(g, w)` for every
+`w` in the weak adjoint kernel
+`{w ∈ H¹_Γ(Ω) | ∀ v ∈ H¹_Γ(Ω), B(v, w) = 0}`. -/
+theorem exists_sub_mem_w1pVanishingOnSubmodule_forall_energyFormH1_eq_iff
+    (h : UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam)
+    (ha : AEStronglyMeasurable a (mu.restrict Omega))
+    (hb : AEStronglyMeasurable b (mu.restrict Omega))
+    (hc : AEStronglyMeasurable c (mu.restrict Omega))
+    (hb_bound : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ‖b x‖ ≤ beta)
+    (hc_bound : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ‖c x‖ ≤ gamma)
+    (hJ : IsCompactOperator ((W1p.valueL (mu := mu) (Omega := Omega) (p := 2)).comp
+      (W1pVanishingOn mu Omega 2 Γ).subtypeL))
+    (g : W1p mu Omega 2) (ℓ : StrongDual ℝ (W1pVanishingOn mu Omega 2 Γ)) :
+    (∃ u : W1p mu Omega 2, u - g ∈ w1pVanishingOnSubmodule mu Omega 2 Γ ∧
+        ∀ v : W1pVanishingOn mu Omega 2 Γ, energyFormH1 a b c u v = ℓ v) ↔
+      ∀ w : W1pVanishingOn mu Omega 2 Γ,
+        (∀ v : W1pVanishingOn mu Omega 2 Γ,
+          energyFormH1 a b c (v : W1p mu Omega 2) (w : W1p mu Omega 2) = 0) →
+        ℓ w = energyFormH1 a b c g (w : W1p mu Omega 2) := by
+  have hΩ := Omega.isOpen.measurableSet
+  have hAE := h.isUniformlyEllipticAE (mu := mu) hΩ.nullMeasurableSet
+  exact hAE.exists_sub_mem_w1pVanishingOnSubmodule_forall_energyFormH1_eq_iff ha hb hc
+    ((ae_restrict_mem hΩ).mono hb_bound) ((ae_restrict_mem hΩ).mono hc_bound) hJ g ℓ
+
+/-- For a uniformly elliptic operator with bounded measurable coefficients and a compact value
+map `H¹_Γ(Ω) → L²(Ω)`, the weak solutions in `H¹_Γ(Ω)` of the homogeneous mixed problem form a
+finite-dimensional space. -/
+theorem finiteDimensional_ker_energyFormH1LVanishingOn
+    (h : UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam)
+    (ha : AEStronglyMeasurable a (mu.restrict Omega))
+    (hb : AEStronglyMeasurable b (mu.restrict Omega))
+    (hc : AEStronglyMeasurable c (mu.restrict Omega))
+    (hb_bound : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ‖b x‖ ≤ beta)
+    (hc_bound : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ‖c x‖ ≤ gamma)
+    (hcoeff : MemLp (fun x => energyIntegrand (a x) (b x) (c x)) ⊤ (mu.restrict Omega))
+    (hJ : IsCompactOperator ((W1p.valueL (mu := mu) (Omega := Omega) (p := 2)).comp
+      (W1pVanishingOn mu Omega 2 Γ).subtypeL)) :
+    FiniteDimensional ℝ (energyFormH1LVanishingOn hcoeff Γ).ker := by
+  have hΩ := Omega.isOpen.measurableSet
+  have hAE := h.isUniformlyEllipticAE (mu := mu) hΩ.nullMeasurableSet
+  exact hAE.finiteDimensional_ker_energyFormH1LVanishingOn ha hb hc
+    ((ae_restrict_mem hΩ).mono hb_bound) ((ae_restrict_mem hΩ).mono hc_bound) hcoeff hJ
+
+/-- **Uniqueness implies existence for the mixed problem of a uniformly elliptic operator.** Let
+the value map `H¹_Γ(Ω) → L²(Ω)` be compact, as it is when `Ω` has the Rellich property. Let `a`
+be uniformly elliptic and let `b` and `c` be bounded and measurable. If the homogeneous mixed
+problem for `-∂ᵢ(aⁱʲ ∂ⱼu) + bⁱ ∂ᵢu + c u` has only the trivial weak solution in `H¹_Γ(Ω)`, then
+for every `g ∈ H¹(Ω)` and `ℓ ∈ (H¹_Γ(Ω))*` there is exactly one `u ∈ H¹(Ω)` with
+`u - g ∈ H¹_Γ(Ω)` and `B(u, v) = ℓ v` for every `v ∈ H¹_Γ(Ω)`. -/
+theorem existsUnique_sub_mem_w1pVanishingOnSubmodule_forall_energyFormH1_eq
+    (h : UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam)
+    (ha : AEStronglyMeasurable a (mu.restrict Omega))
+    (hb : AEStronglyMeasurable b (mu.restrict Omega))
+    (hc : AEStronglyMeasurable c (mu.restrict Omega))
+    (hb_bound : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ‖b x‖ ≤ beta)
+    (hc_bound : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ‖c x‖ ≤ gamma)
+    (hJ : IsCompactOperator ((W1p.valueL (mu := mu) (Omega := Omega) (p := 2)).comp
+      (W1pVanishingOn mu Omega 2 Γ).subtypeL))
+    (hker : ∀ u : W1pVanishingOn mu Omega 2 Γ,
+      (∀ v : W1pVanishingOn mu Omega 2 Γ,
+        energyFormH1 a b c (u : W1p mu Omega 2) (v : W1p mu Omega 2) = 0) → u = 0)
+    (g : W1p mu Omega 2) (ℓ : StrongDual ℝ (W1pVanishingOn mu Omega 2 Γ)) :
+    ∃! u : W1p mu Omega 2, u - g ∈ w1pVanishingOnSubmodule mu Omega 2 Γ ∧
+      ∀ v : W1pVanishingOn mu Omega 2 Γ, energyFormH1 a b c u v = ℓ v := by
+  have hΩ := Omega.isOpen.measurableSet
+  have hAE := h.isUniformlyEllipticAE (mu := mu) hΩ.nullMeasurableSet
+  exact hAE.existsUnique_sub_mem_w1pVanishingOnSubmodule_forall_energyFormH1_eq ha hb hc
+    ((ae_restrict_mem hΩ).mono hb_bound) ((ae_restrict_mem hΩ).mono hc_bound) hJ hker g ℓ
+
+end UniformlyEllipticOn
+
 
 end Domain
 
