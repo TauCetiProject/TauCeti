@@ -509,16 +509,21 @@ theorem unitaryAntiunitary.rayTransitionProbability_smul (g : unitaryAntiunitary
 
 namespace ProjectiveUnitaryAntiunitary
 
+/-- The projective unitary–antiunitary group preserves the transition probability between rays. -/
+@[simp]
+theorem rayTransitionProbability_smul (g : ProjectiveUnitaryAntiunitary H) (p q : ℙ ℂ H) :
+    (g • p).rayTransitionProbability (g • q) = p.rayTransitionProbability q := by
+  induction g using QuotientGroup.induction_on with | H g =>
+  rw [mk_smul, mk_smul, unitaryAntiunitary.rayTransitionProbability_smul]
+
 /-- The image of the projective unitary–antiunitary group in the permutations of the rays is the
 group of transition-probability-preserving bijections; the inclusion `⊇` is Wigner's theorem. -/
 theorem range_toPermHom : (toPermHom H).range = rayTransitionAut ℂ H := by
   ext Φ
   refine ⟨?_, fun hΦ ↦ ?_⟩
   · rintro ⟨g, rfl⟩
-    induction g using QuotientGroup.induction_on with | H g => ?_
-    rw [mem_rayTransitionAut_iff]
-    intro p q
-    rw [toPermHom_mk_apply, toPermHom_mk_apply, unitaryAntiunitary.rayTransitionProbability_smul]
+    -- The action of `PUA(H)` is defined by `MulAction.compHom` through `toPermHom H`.
+    exact mem_rayTransitionAut_iff.2 (rayTransitionProbability_smul g)
   · obtain ⟨g, hg⟩ := wigner_reconstruction Φ.surjective (mem_rayTransitionAut_iff.1 hΦ)
     exact ⟨g, Equiv.ext fun p ↦ by rw [toPermHom_mk_apply, hg]⟩
 
@@ -536,6 +541,11 @@ theorem mulEquivRayTransitionAut_apply_apply (h : 1 < Module.rank ℂ H)
   induction g using QuotientGroup.induction_on with | H g =>
   rw [mulEquivRayTransitionAut, MulEquiv.trans_apply, MulEquiv.subgroupCongr_apply,
     MonoidHom.ofInjective_apply, toPermHom_mk_apply, mk_smul]
+
+@[simp]
+theorem mulEquivRayTransitionAut_symm_smul (h : 1 < Module.rank ℂ H) (Φ : rayTransitionAut ℂ H)
+    (p : ℙ ℂ H) : (mulEquivRayTransitionAut h).symm Φ • p = (Φ : Equiv.Perm (ℙ ℂ H)) p := by
+  rw [← mulEquivRayTransitionAut_apply_apply h, MulEquiv.apply_symm_apply]
 
 end ProjectiveUnitaryAntiunitary
 
