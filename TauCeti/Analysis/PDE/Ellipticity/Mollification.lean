@@ -23,12 +23,12 @@ The mollification `TauCeti.PDE.mollifiedCoeff φ a` of a measurable coefficient 
 `ℝ^{n+1}` by a normalized bump `φ` is taken in the operators on `ℝ^{n+1}` and read back as a
 matrix. Since the operators of uniformly elliptic matrices with constants `λ, Λ` form a closed
 convex set, mollification keeps a uniformly elliptic field uniformly elliptic with the same
-constants (`TauCeti.PDE.uniformlyEllipticOn_mollifiedCoeff`). A mollified field is measurable and
-Hölder on bounded sets, and along bumps of radii tending to zero the mollified fields converge to
-the field almost everywhere (`TauCeti.PDE.ae_tendsto_mollifiedCoeff`).
+constants (`TauCeti.PDE.uniformlyEllipticOn_mollifiedCoeff`). A mollified field is measurable,
+continuous and Hölder on bounded sets, and along bumps of radii tending to zero the mollified
+fields converge to the field almost everywhere (`TauCeti.PDE.ae_tendsto_mollifiedCoeff`).
 
-These are the smooth approximating coefficients of the interior `W^{1,p}` regularity theorem for
-divergence-form equations.
+These are the smooth approximating coefficients of the interior and global `W^{1,p}` regularity
+theorems for divergence-form equations.
 -/
 
 public section
@@ -102,6 +102,14 @@ theorem aestronglyMeasurable_mollifiedCoeff (ha : AEStronglyMeasurable a volume)
     ((φ.contDiff_normed_convolution (hell.locallyIntegrable_toEuclideanCLM ha)
       (n := 0)).continuous.aestronglyMeasurable.congr
         (ae_of_all _ fun x => (toEuclideanCLM_mollifiedCoeff φ x).symm))
+
+/-- A mollified coefficient field is continuous. -/
+theorem continuous_mollifiedCoeff (ha : AEStronglyMeasurable a volume)
+    (hell : UniformlyEllipticOn univ a lam Lam)
+    (φ : ContDiffBump (0 : EuclideanSpace ℝ (Fin (n + 1)))) :
+    Continuous (mollifiedCoeff φ a) :=
+  Matrix.continuous_toEuclideanCLM_symm.comp
+    (φ.contDiff_normed_convolution (hell.locallyIntegrable_toEuclideanCLM ha) (n := 0)).continuous
 
 /-- Along bumps whose radii tend to zero, the mollified coefficient fields converge to the field
 almost everywhere. -/

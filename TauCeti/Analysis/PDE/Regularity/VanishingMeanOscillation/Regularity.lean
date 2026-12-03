@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.PDE.Ellipticity.Mollification
 public import TauCeti.Analysis.PDE.Regularity.VanishingMeanOscillation.Basic
 public import TauCeti.MeasureTheory.Function.BoundedMeanOscillation
 import TauCeti.Analysis.Calculus.BumpFunction.Convolution
@@ -12,7 +13,6 @@ import TauCeti.Analysis.Matrix.EuclideanLin.Measurable
 import TauCeti.Analysis.PDE.DirichletProblem
 import TauCeti.Analysis.PDE.DirichletProblem.Approximation
 import TauCeti.Analysis.PDE.Ellipticity.Integral
-import TauCeti.Analysis.PDE.Ellipticity.Mollification
 import TauCeti.Analysis.PDE.Ellipticity.Perturbation
 import TauCeti.Analysis.PDE.EnergyForm.Restriction
 import TauCeti.Analysis.PDE.Regularity.DivergenceFormSchauder.Basic
@@ -114,7 +114,7 @@ scale `r₀` is at most `δ`, then on every ball of radius at most `r₀` a moll
 scale at most `r₀` deviates in mean from an elliptic constant matrix by at most a dimensional
 multiple of `δ`: the BMO distance from `a` to its mollification is controlled by Sarason's
 estimate `TauCeti.bmoSeminorm_sub_normed_convolution_le`. -/
-private theorem exists_setAverage_norm_mollifiedCoeff_sub_le (ha : AEStronglyMeasurable a volume)
+theorem exists_setAverage_norm_mollifiedCoeff_sub_le (ha : AEStronglyMeasurable a volume)
     (hell : UniformlyEllipticOn univ a lam Lam) {r₀ δ : ℝ} (hδ : 0 ≤ δ)
     (hη : vmoModulus (fun x => toEuclideanCLM (𝕜 := ℝ) (a x)) volume r₀ ≤ ENNReal.ofReal δ)
     (φ : ContDiffBump (0 : EuclideanSpace ℝ (Fin (n + 1)))) (hφ : φ.rOut ≤ 2 * φ.rIn)
