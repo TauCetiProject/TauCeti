@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.DoubleCategory.WalkingAdjunction.Simplex
+public import TauCeti.CategoryTheory.DoubleCategory.WalkingAdjunction.Full
 public import TauCeti.CategoryTheory.DoubleCategory.WalkingAdjunction.Duality
 
 /-!
@@ -21,8 +21,9 @@ case is the generating counit up to boundary transports. Cofaces remove a
 
 The object map is bijective, including the empty ordinal and empty path.
 The map formulas give the duals of every resolution operator and identify the
-images of all opposite simplex generators. This constructs one direction
-of the negative hom-category comparison; no full or faithful instance is asserted.
+images of all opposite simplex generators. Fullness transfers from the positive
+realization through cell reversal, so every negative cell is realized by an
+opposite augmented simplex map.
 
 ## References
 
@@ -48,9 +49,29 @@ def minusSimplex : AugmentedSimplexCategoryᵒᵖ ⥤ (minus ⟶ minus) :=
     (fun X ↦ swapPath (plusSimplex.obj X.unop))
     (fun X ↦ eqToIso (by simp [Functor.comp_obj]))
 
+/-- The object-copy comparison between the reversed positive realization and `minusSimplex`. -/
+def minusSimplexIso : plusSimplex.op ⋙ (dualHom plus plus).leftOp ≅ minusSimplex :=
+  Functor.isoCopyObj _ _ _
+
+/-- Every cell between negative endopaths is realized by an opposite augmented simplex map. -/
+instance : minusSimplex.Full :=
+  Functor.Full.of_iso (F := plusSimplex.op ⋙ (dualHom plus plus).leftOp) minusSimplexIso
+
 /-- The negative realization exchanges the arrows of the positive realization. -/
 theorem minusSimplex_obj (X : AugmentedSimplexCategoryᵒᵖ) :
     minusSimplex.obj X = swapPath (plusSimplex.obj X.unop) := (rfl)
+
+/-- The forward comparison component is the transport along the object formula. -/
+@[simp]
+theorem minusSimplexIso_hom_app (X : AugmentedSimplexCategoryᵒᵖ) :
+    minusSimplexIso.hom.app X =
+      eqToHom (by simp [Functor.comp_obj, minusSimplex_obj]) := (rfl)
+
+/-- The inverse comparison component is the reverse transport along the object formula. -/
+@[simp]
+theorem minusSimplexIso_inv_app (X : AugmentedSimplexCategoryᵒᵖ) :
+    minusSimplexIso.inv.app X =
+      eqToHom (by simp [Functor.comp_obj, minusSimplex_obj]) := (rfl)
 
 /-- A negative realized cell is the reversed positive realized cell. -/
 theorem minusSimplex_map {X Y : AugmentedSimplexCategoryᵒᵖ} (α : X ⟶ Y) :
