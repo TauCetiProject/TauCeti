@@ -103,19 +103,6 @@ theorem dirichletNormalize_const_mul {c : ℝ} (hc : c ≠ 0) (x : ι → ℝ) :
   ext i
   simp only [dirichletNormalize_apply, ← Finset.mul_sum, mul_div_mul_left _ _ hc]
 
-/-- The coordinates of a normalized vector with nonzero total sum to one. -/
-theorem sum_dirichletNormalize {x : ι → ℝ} (hx : ∑ i, x i ≠ 0) :
-    ∑ i, dirichletNormalize x i = 1 := by
-  exact sum_normalizeWeights hx
-
-/-- Normalizing a nonnegative vector with nonzero total gives a point of the standard simplex. -/
-theorem dirichletNormalize_mem_stdSimplex {x : ι → ℝ} (hx : ∀ i, 0 ≤ x i)
-    (hsum : ∑ i, x i ≠ 0) :
-    (EuclideanSpace.equiv ι ℝ) (dirichletNormalize x) ∈
-      Set.range (fun p : StdSimplex ℝ ι ↦ (p.weights : ι → ℝ)) := by
-  rw [dirichletNormalize, ContinuousLinearEquiv.apply_symm_apply, ← simplex_def]
-  exact normalizeWeights_mem_simplex hx hsum
-
 /-! ### The measure and its support -/
 
 open Classical in
@@ -225,7 +212,8 @@ theorem ae_mem_stdSimplex_dirichletMeasure {a : ι → ℝ} :
   rw [ae_map_iff measurable_dirichletNormalize.aemeasurable]
   · filter_upwards [ae_pos_pi_gammaMeasure a (fun _ ↦ 1),
       ae_pos_sum_pi_gammaMeasure a (fun _ ↦ 1)] with x hx hsum
-    exact dirichletNormalize_mem_stdSimplex (fun i ↦ (hx i).le) hsum.ne'
+    rw [dirichletNormalize, ContinuousLinearEquiv.apply_symm_apply, ← simplex_def]
+    exact normalizeWeights_mem_simplex (fun i ↦ (hx i).le) hsum.ne'
   · exact
       (StdSimplex.isClosedEmbedding_toFun_comp_weights ℝ ι).isClosed_range.measurableSet.preimage
         (EuclideanSpace.equiv ι ℝ).continuous.measurable

@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GameTheory.Regret.Basic
-import TauCeti.Analysis.Convex.StdSimplex.ProbabilitySimplex
 import Mathlib.Geometry.Convex.ConvexSpace.Barycenter
 
 /-!
