@@ -48,7 +48,7 @@ countably carried, which hold under weaker hypotheses.
   for `μ_ξ` with zero singleton masses and `μ_η` carried by a countable set, the atomic and
   diffuse parts of `μ_{ξ + η}` are `μ_η` and `μ_ξ`.
 * `TauCeti.ProjValMeasure.exists_diag_eq_withDensity_rnDeriv`: the absolutely continuous part of
-  every diagonal measure is the diagonal measure of a spectral projection of the vector.
+  every diagonal measure is the diagonal measure of some vector.
 * `TauCeti.ProjValMeasure.exists_diag_absolutelyContinuous_forall_diag_ne_zero`: vectors charging
   pairwise disjoint sets glue to a single vector charging all of them, keeping absolute
   continuity.
@@ -140,11 +140,13 @@ theorem singularPart_diag_add (P : ProjValMeasure X H) {ν : Measure X} [SigmaFi
   rw [P.diag_add_of_mutuallySingular (hη.mono_ac .rfl hξ).symm,
     (P.diag ξ).withDensity_rnDeriv_eq ν hξ, add_comm]
 
-/-- The absolutely continuous part of every diagonal measure is itself a diagonal measure: it is
-the diagonal measure of the projection of `f` onto a `ν`-conull set not charged by the singular
-part of `P.diag f`. -/
+/-- The absolutely continuous part of every diagonal measure is itself a diagonal measure: some
+vector `g` has diagonal measure `ν.withDensity ((P.diag f).rnDeriv ν)`. -/
 theorem exists_diag_eq_withDensity_rnDeriv (P : ProjValMeasure X H) (ν : Measure X) (f : H) :
     ∃ g : H, P.diag g = ν.withDensity ((P.diag f).rnDeriv ν) := by
+  -- With a Lebesgue decomposition, `g` is the projection of `f` onto the null set `S` of the
+  -- singular part: `S` is `ν`-conull and not charged by the singular part. Otherwise the
+  -- Radon-Nikodym derivative vanishes and `g = 0`.
   by_cases hdec : (P.diag f).HaveLebesgueDecomposition ν
   · let S := (mutuallySingular_singularPart (P.diag f) ν).nullSet
     have hS : MeasurableSet S := (mutuallySingular_singularPart (P.diag f) ν).measurableSet_nullSet
