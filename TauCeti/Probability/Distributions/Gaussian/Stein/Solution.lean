@@ -8,6 +8,8 @@ module
 public import Mathlib.Probability.Distributions.Gaussian.Real
 import TauCeti.Analysis.SpecialFunctions.Gaussian.Basic
 import TauCeti.Probability.Distributions.Gaussian.Basic
+import Mathlib.Analysis.SpecialFunctions.Gaussian.PoissonSummation
+import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.LebesgueDifferentiationThm
@@ -52,6 +54,7 @@ reflection `w ↦ -w` up to sign.
 * `TauCeti.Probability.contDiff_steinSolution`: for continuous integrable `h`, `f_h` is `C¹`.
 * `TauCeti.Probability.steinSolution_add`, `TauCeti.Probability.steinSolution_sub`,
   `TauCeti.Probability.steinSolution_smul`: linearity of `h ↦ f_h`.
+* `TauCeti.Probability.steinSolution_id`: the identity test function has solution `-1`.
 * `TauCeti.Probability.steinSolution_comp_neg`: `f_{h(-·)}(w) = -f_h(-w)`.
 * `TauCeti.Probability.steinSolution_eq_neg_integral_Ioi`: the form
   `f_h(w) = -e^{w²/2} ∫_{t > w} (h(t) - ∫ h dγ) e^{-t²/2} dt`.
@@ -70,7 +73,8 @@ reflection `w ↦ -w` up to sign.
 
 public section
 
-open MeasureTheory ProbabilityTheory Real Set
+open MeasureTheory ProbabilityTheory Real Set Filter
+open scoped Topology
 
 namespace TauCeti.Probability
 
@@ -343,5 +347,26 @@ theorem forall_hasDerivAt_iff_eq_steinSolution_add {h : ℝ → ℝ}
     convert (hasDerivAt_steinSolution hh hc.continuousAt).add
       ((hasDerivAt_exp_sq_div_two w).const_mul a) using 1
     ring
+
+/-- The Stein solution of the identity test function is the constant `-1`. -/
+@[simp] theorem steinSolution_id : steinSolution id = (-1 : ℝ → ℝ) := by
+  ext w
+  have hderiv : ∀ t, HasDerivAt (fun t : ℝ => -exp (-(t ^ 2 / 2))) (t * exp (-(t ^ 2 / 2))) t :=
+    fun t => by
+      convert (hasDerivAt_exp_neg_sq_div_two t).fun_neg using 1; ring
+  have hint : Integrable fun t : ℝ => t * exp (-(t ^ 2 / 2)) := by
+    have hi : Integrable (id : ℝ → ℝ) (gaussianReal 0 1) :=
+      memLp_one_iff_integrable.mp (memLp_id_gaussianReal 1)
+    simpa only [id_eq, integral_id_gaussianReal, sub_zero] using
+      integrable_steinSolution_integrand hi
+  have hlim : Tendsto (fun t : ℝ => -exp (-(t ^ 2 / 2))) atBot (𝓝 (-0)) := by
+    simpa only [Real.rpow_zero, one_mul, neg_mul, ← div_eq_inv_mul] using
+      ((tendsto_rpow_abs_mul_exp_neg_mul_sq_cocompact (inv_pos.mpr two_pos) 0).mono_left
+        atBot_le_cocompact).neg
+  have hI : ∫ t in Iic w, t * exp (-(t ^ 2 / 2)) = -exp (-(w ^ 2 / 2)) - -0 :=
+    integral_Iic_of_hasDerivAt_of_tendsto' (fun t _ => hderiv t) hint.integrableOn hlim
+  rw [steinSolution_def]
+  simp only [id_eq, integral_id_gaussianReal, sub_zero, hI, neg_zero, Pi.neg_apply, Pi.one_apply]
+  rw [mul_neg, exp_neg, mul_inv_cancel₀ (exp_ne_zero _)]
 
 end TauCeti.Probability
