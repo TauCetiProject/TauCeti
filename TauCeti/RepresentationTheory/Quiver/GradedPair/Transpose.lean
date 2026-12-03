@@ -111,6 +111,18 @@ theorem transposeLinearEquiv_toLinearMap (S T : GradedCoordSpace)
     (e : S.Carrier ≃ₗ[ℂ] T.Carrier) :
     (transposeLinearEquiv S T e).toLinearMap = transposeEquiv S T e.toLinearMap := (rfl)
 
+/-- The transposed equivalence acts by the transposed linear map. -/
+@[simp]
+theorem transposeLinearEquiv_apply (S T : GradedCoordSpace)
+    (e : S.Carrier ≃ₗ[ℂ] T.Carrier) (v : T.Carrier) :
+    transposeLinearEquiv S T e v = transposeEquiv S T e.toLinearMap v := (rfl)
+
+/-- The inverse of the transposed equivalence acts by the transpose of the inverse. -/
+@[simp]
+theorem transposeLinearEquiv_symm_apply (S T : GradedCoordSpace)
+    (e : S.Carrier ≃ₗ[ℂ] T.Carrier) (v : S.Carrier) :
+    (transposeLinearEquiv S T e).symm v = transposeEquiv T S e.symm.toLinearMap v := (rfl)
+
 /-- Transposition preserves and reflects commutation of coordinate endomorphisms. -/
 @[simp]
 theorem commute_transposeEquiv_iff (S : GradedCoordSpace) (f g : Module.End ℂ S.Carrier) :
