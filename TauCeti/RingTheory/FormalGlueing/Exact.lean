@@ -88,6 +88,19 @@ theorem formalGlueingDifferential_snd_apply (G : Set R)
         (1 : Localization.Away g.val) ⊗ₜ[R] z h := by
   rfl
 
+/-- The overlap differential vanishes exactly when the inputs agree on every mixed and pairwise
+overlap. -/
+@[simp]
+theorem formalGlueingDifferential_apply_eq_zero_iff (G : Set R)
+    (y : S ⊗[R] M) (z : (g : G) → Localization.Away g.val ⊗[R] M) :
+    formalGlueingDifferential G (y, z) = 0 ↔
+      (∀ g : G, (TensorProduct.mk R (Localization.Away g.val) M 1).lTensor S y =
+        (1 : S) ⊗ₜ[R] z g) ∧
+      (∀ g h : G, (TensorProduct.mk R (Localization.Away h.val) M 1).lTensor
+        (Localization.Away g.val) (z g) = (1 : Localization.Away g.val) ⊗ₜ[R] z h) := by
+  simp only [Prod.ext_iff, funext_iff, Prod.fst_zero, Prod.snd_zero, Pi.zero_apply,
+    formalGlueingDifferential_fst_apply, formalGlueingDifferential_snd_apply, sub_eq_zero]
+
 /-- The overlap differential vanishes on the image of the augmentation. -/
 @[simp]
 theorem formalGlueingDifferential_comp_augmentation (G : Set R) :
@@ -95,11 +108,8 @@ theorem formalGlueingDifferential_comp_augmentation (G : Set R) :
   apply LinearMap.ext
   intro m
   rw [LinearMap.comp_apply, LinearMap.zero_apply, formalGlueingAugmentation_apply]
-  refine Prod.ext (funext fun g ↦ ?_) (funext fun g ↦ funext fun h ↦ ?_)
-  · simp only [formalGlueingDifferential_fst_apply, LinearMap.lTensor_tmul,
-      TensorProduct.mk_apply, sub_self, Prod.fst_zero, Pi.zero_apply]
-  · simp only [formalGlueingDifferential_snd_apply, LinearMap.lTensor_tmul,
-      TensorProduct.mk_apply, sub_self, Prod.snd_zero, Pi.zero_apply]
+  simp only [formalGlueingDifferential_apply_eq_zero_iff, LinearMap.lTensor_tmul,
+    TensorProduct.mk_apply, implies_true, and_self]
 
 end Set
 
@@ -134,14 +144,9 @@ theorem formalGlueingAugmentation_injective_and_exact [Module.Flat R S] (G : Fin
   · refine LinearMap.exact_of_comp_of_mem_range
       (formalGlueingDifferential_comp_augmentation (G : Set R)) ?_
     rintro ⟨y, z⟩ hp
+    obtain ⟨hS, hoverlap⟩ := (formalGlueingDifferential_apply_eq_zero_iff (G : Set R) y z).mp hp
     obtain ⟨m, hm, _⟩ :=
-      TensorProduct.existsUnique_formalGlueing_lift_of_compatible y z hI
-        (fun g ↦ by
-          simpa only [formalGlueingDifferential_fst_apply, Prod.fst_zero, Pi.zero_apply,
-            sub_eq_zero] using congrFun (congrArg Prod.fst hp) g)
-        (fun g h ↦ by
-          simpa only [formalGlueingDifferential_snd_apply, Prod.snd_zero, Pi.zero_apply,
-            sub_eq_zero] using congrFun (congrFun (congrArg Prod.snd hp) g) h)
+      TensorProduct.existsUnique_formalGlueing_lift_of_compatible y z hI hS hoverlap
     exact ⟨m, (formalGlueingAugmentation_apply (G : Set R) m).trans (Prod.ext hm.1 (funext hm.2))⟩
 
 end Finset
