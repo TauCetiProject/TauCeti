@@ -12,6 +12,11 @@ import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.ReducedForm
 import TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.Stages.Normal
 import TauCeti.Topology.Algebra.ProperAction.Quotient
 import TauCeti.GroupTheory.GroupAction.Free
+-- Elaboration performance: the statements below are about smooth forms on manifolds with long
+-- instance-laden presentations, and checking that two such form types agree needs the bodies of
+-- `smoothBundleForms` and `SmoothForm.mpullback`. Without them the proofs take many minutes.
+import all TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Smooth
+import all TauCeti.Geometry.Manifold.DifferentialForm.Smooth
 
 /-!
 # Reduction in stages by a closed normal subgroup

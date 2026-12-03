@@ -45,6 +45,10 @@ diffeomorphisms.
 ## Main definitions
 
 * `TauCeti.orthogonalLineIsometry` and `TauCeti.orthogonalLineEquiv`: orthogonal line coordinates.
+* `TauCeti.lineOrthogonalIsometry`: isometric orthogonal line coordinates with the factors swapped,
+  the scalar line first.
+* `TauCeti.prodEuclideanIsometry`: a linear isometry of the `L²` product `ℝ × E` onto the Euclidean
+  space of dimension `dim E + 1`.
 * `LinearIsometry.prodOrthogonalRangeEquiv`: the continuous linear equivalence
   `E × (range f)ᗮ ≃L[𝕜] F` given by `(u, w) ↦ f u + w`.
 * `LinearIsometry.orthogonalComplementSingletonMap`: the restriction of a linear isometry to a map
@@ -412,6 +416,28 @@ theorem inner_add_smul (e : E) (he : ‖e‖ = 1) (y : (ℝ ∙ e)ᗮ) (t : ℝ)
   rw [← orthogonalLineEquiv_apply e he, ← orthogonalLineEquiv_symm_snd e he,
     ContinuousLinearEquiv.symm_apply_apply]
 
+/-- Isometric orthogonal line coordinates with the factors swapped, the scalar line first:
+`(t, y) ↦ t • e + y`. This is `TauCeti.orthogonalLineIsometry` precomposed with the swap of the
+factors. -/
+def lineOrthogonalIsometry (e : E) (he : ‖e‖ = 1) :
+    WithLp 2 (ℝ × (ℝ ∙ e)ᗮ) ≃ₗᵢ[ℝ] E :=
+  (LinearIsometryEquiv.withLpProdComm 2 ℝ _ _).trans (orthogonalLineIsometry e he)
+
+@[simp]
+theorem lineOrthogonalIsometry_apply (e : E) (he : ‖e‖ = 1) (t : ℝ) (y : (ℝ ∙ e)ᗮ) :
+    lineOrthogonalIsometry e he (WithLp.toLp 2 (t, y)) = t • e + (y : E) := by
+  simp [lineOrthogonalIsometry, add_comm]
+
+/-- The first inverse coordinate of the swapped orthogonal line coordinates is the inner product
+with the unit direction. -/
+@[simp]
+theorem lineOrthogonalIsometry_symm_fst (e : E) (he : ‖e‖ = 1) (x : E) :
+    ((lineOrthogonalIsometry e he).symm x).fst = ⟪e, x⟫ := by
+  conv_rhs => rw [← (lineOrthogonalIsometry e he).apply_symm_apply x]
+  generalize (lineOrthogonalIsometry e he).symm x = z
+  obtain ⟨⟨t, y⟩⟩ := z
+  rw [lineOrthogonalIsometry_apply, add_comm, inner_add_smul e he, WithLp.toLp_fst]
+
 /-- A unit vector in dimension `n + 1` admits orthogonal coordinates with Euclidean
 transverse factor and with height along the given vector as the last coordinate. -/
 theorem exists_orthogonalLineEuclideanIsometry {n : ℕ}
@@ -429,6 +455,15 @@ theorem exists_orthogonalLineEuclideanIsometry {n : ℕ}
   simp only [f, LinearIsometryEquiv.trans_apply, LinearIsometryEquiv.withLpProdCongr_apply,
     WithLp.toLp_fst, WithLp.toLp_snd, LinearIsometryEquiv.coe_refl, id_eq]
   rw [orthogonalLineIsometry_apply e he, inner_add_smul e he]
+
+/-- A linear isometry of the `L²` product `ℝ × E` onto the Euclidean space `ℝᵐ`, for
+`m = dim E + 1`: the coordinates in an orthonormal basis of the product. This identifies the model
+space `ℝ × E` of Lipschitz domains with a Euclidean space. -/
+def prodEuclideanIsometry [FiniteDimensional ℝ E] {m : ℕ} (hm : Module.finrank ℝ E + 1 = m) :
+    WithLp 2 (ℝ × E) ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin m) :=
+  ((stdOrthonormalBasis ℝ (WithLp 2 (ℝ × E))).reindex (finCongr (by
+    rw [(WithLp.linearEquiv 2 ℝ (ℝ × E)).finrank_eq, Module.finrank_prod, Module.finrank_self,
+      add_comm, hm]))).repr
 
 end TauCeti
 

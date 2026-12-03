@@ -34,7 +34,10 @@ In finite dimension, every point `x ∉ interior C` outside the interior of a no
 supporting hyperplane (Rockafellar's Theorem 11.6). When `interior C` is nonempty this comes from
 separating `x` from `interior C`, and when `interior C` is empty `affineSpan ℝ C` is a proper
 closed affine subspace whose orthogonal complement supplies a nonzero normal, along which every
-point of `closure C` has the same height.
+point of `closure C` has the same height. The same holds with a nonzero continuous linear
+functional in place of a nonzero normal in any finite-dimensional real Hausdorff topological
+vector space (`Convex.exists_strongDual_ne_zero_forall_le_of_notMem_interior`), by a Euclidean
+model.
 
 A point `x` outside the intrinsic interior of a nonempty convex set `C` even admits a
 *nontrivial* such hyperplane, one that does not contain `C`: it separates `{x}` and `C` properly
@@ -64,6 +67,9 @@ relative-frontier points reduce the dimension in the Minkowski–Carathéodory t
   `c ∈ C`.
 * `Convex.exists_strongDual_forall_le_and_exists_lt_of_notMem_intrinsicInterior`: the same with a
   continuous linear functional, in a finite-dimensional real Hausdorff topological vector space.
+* `Convex.exists_strongDual_ne_zero_forall_le_of_notMem_interior`: at every point `x` outside the
+  interior of a nonempty convex set `C` in a finite-dimensional real Hausdorff topological vector
+  space, some nonzero continuous linear functional `l` has `l c ≤ l x` for all `c ∈ C`.
 
 ## References
 
@@ -214,3 +220,28 @@ theorem Convex.exists_strongDual_forall_le_and_exists_lt_of_notMem_intrinsicInte
   refine ⟨(innerSL ℝ y).comp e.toContinuousLinearMap, fun c' hc' => ?_, c, hc, ?_⟩
   · simpa [real_inner_comm] using hle _ (mem_image_of_mem e hc')
   · simpa [real_inner_comm] using hlt
+
+/-- **A hyperplane through a point off the interior, by a continuous linear functional.** At a
+point `x` outside the interior of a nonempty convex set `C` in a finite-dimensional real Hausdorff
+topological vector space, some nonzero continuous linear functional `l` has `l c ≤ l x` for all
+`c ∈ C`. -/
+theorem Convex.exists_strongDual_ne_zero_forall_le_of_notMem_interior {V : Type*}
+    [AddCommGroup V] [Module ℝ V] [TopologicalSpace V] [IsTopologicalAddGroup V]
+    [ContinuousSMul ℝ V] [T2Space V] [FiniteDimensional ℝ V] {C : Set V}
+    (hC : Convex ℝ C) (hCne : C.Nonempty) {x : V} (hxi : x ∉ interior C) :
+    ∃ l : StrongDual ℝ V, l ≠ 0 ∧ ∀ c ∈ C, l c ≤ l x := by
+  -- transport `C` to a Euclidean space and pull back the inner-product normal
+  let e : V ≃L[ℝ] EuclideanSpace ℝ (Fin (Module.finrank ℝ V)) :=
+    ContinuousLinearEquiv.ofFinrankEq finrank_euclideanSpace_fin.symm
+  have hxi' : e x ∉ interior (e '' C) := by
+    rw [← e.coe_toHomeomorph, ← e.toHomeomorph.image_interior]
+    rintro ⟨z, hz, hze⟩
+    exact hxi (e.injective hze ▸ hz)
+  obtain ⟨y, hy0, hle⟩ :=
+    (hC.linear_image e.toLinearMap).exists_ne_zero_forall_closure_inner_sub_nonpos
+      (hCne.image e) hxi'
+  refine ⟨(innerSL ℝ y).comp e.toContinuousLinearMap, fun hl => hy0 ?_, fun c hc => ?_⟩
+  · simpa using congrArg (fun l : StrongDual ℝ V => l (e.symm y)) hl
+  · have := hle _ (subset_closure (mem_image_of_mem e hc))
+    simp only [inner_sub_left, sub_nonpos] at this
+    simpa [real_inner_comm] using this

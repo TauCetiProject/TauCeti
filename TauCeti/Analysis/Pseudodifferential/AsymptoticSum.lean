@@ -793,7 +793,7 @@ theorem exists_asymptoticSum {m : ℕ → ℝ} (hm : Antitone m) (hm' : Tendsto 
 sum `b` of order `μ`. -/
 theorem exists_asymptoticSum_sub_natCast {μ : ℝ} (a : ∀ j : ℕ, Symbol n V W (μ - j)) :
     ∃ b : Symbol n V W μ, IsAsymptoticSum (m := fun j : ℕ => μ - j) (inclusion (by simp) b) a := by
-  obtain ⟨b, hb⟩ := exists_asymptoticSum (fun _ _ hij => sub_le_sub_left (Nat.cast_le.2 hij) μ)
+  obtain ⟨b, hb⟩ := exists_asymptoticSum (antitone_const_tsub.comp_monotone Nat.mono_cast)
     (tendsto_atBot_add_const_left atTop μ <|
       tendsto_neg_atTop_atBot.comp tendsto_natCast_atTop_atTop) a
   exact ⟨inclusion (by simp) b, fun N => by simpa using hb N⟩
@@ -990,10 +990,10 @@ theorem exists_isUniform_forall_of_exists_add {μ : ℝ} (P : ℕ → Symbol n V
   obtain ⟨c, hcu, hc⟩ := exists_corrections_of_exists_add (fun N b ↦ b.IsUniform ∧ P N b)
     (fun _ d ↦ d.IsUniform) ⟨hb₀, h₀⟩ fun N b hb ↦
       (hsucc N b hb.1 hb.2).imp fun _ hd ↦ ⟨hd.1, hb.1.add (hd.1.inclusion _), hd.2⟩
-  have hm : Antitone fun j : ℕ => μ - j := fun _ _ hij => sub_le_sub_left (Nat.cast_le.2 hij) μ
   have hm' : Tendsto (fun j : ℕ => μ - j) atTop atBot :=
     tendsto_atBot_add_const_left atTop μ <| tendsto_neg_atTop_atBot.comp tendsto_natCast_atTop_atTop
-  obtain ⟨B, hB⟩ := exists_isUniformAsymptoticSum hm hm' hcu
+  obtain ⟨B, hB⟩ :=
+    exists_isUniformAsymptoticSum (antitone_const_tsub.comp_monotone Nat.mono_cast) hm' hcu
   refine ⟨b₀ + inclusion (by simp) B, hb₀.add (hB.isUniform.inclusion _), fun N ↦ ?_⟩
   obtain ⟨r, hr, hBr⟩ := hB N
   obtain ⟨b, hb, hbc⟩ := hc N

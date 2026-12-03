@@ -44,19 +44,11 @@ namespace TauCeti.OneSidedBound
 
 /-- The main inequality on a datum bounds its total remainder times the chain length
 by `f * (x * b) * (log b)^5`, where `f` is the number of cyclotomic place labels. -/
-def AdmissibleData.MainInequality {P : Parameters} {vacuumBound : ℝ≥0} {x : ℕ}
+abbrev AdmissibleData.MainInequality {P : Parameters} {vacuumBound : ℝ≥0} {x : ℕ}
     (D : AdmissibleData P vacuumBound x) : Prop :=
   (2 : ℝ) ^ D.e *
       P.totalRemainder (22 * D.e) D.bPlaces (x * D.b) ((x : ℝ) * D.b) x D.x₁ ≤
     (Fintype.card (ZMod (P.q₁ (22 * D.e)))ˣ : ℝ) * ((x : ℝ) * D.b) * log D.b ^ 5
-
-/-- The main inequality in terms of the aggregate prime sum at the two cutoffs. -/
-theorem AdmissibleData.mainInequality_iff {P : Parameters} {vacuumBound : ℝ≥0} {x : ℕ}
-    (D : AdmissibleData P vacuumBound x) :
-    D.MainInequality ↔ (2 : ℝ) ^ D.e *
-        P.totalRemainder (22 * D.e) D.bPlaces (x * D.b) ((x : ℝ) * D.b) x D.x₁ ≤
-      (Fintype.card (ZMod (P.q₁ (22 * D.e)))ˣ : ℝ) * ((x : ℝ) * D.b) * log D.b ^ 5 :=
-  (Iff.rfl)
 
 /-- At order `x * D.b`, the total remainder of admissible data is the sum of the signed
 `q₀`-progression difference at `x` and `D.x₁` over the `b`-places and the modulus-one
@@ -92,7 +84,7 @@ theorem AdmissibleData.primeRemainder_le_of_mainInequality {P : Parameters}
     exact D.towerDeg_le
   exact P.primeRemainder_le_of_totalRemainder_bound
     (mul_pos (Nat.cast_pos.mpr D.x_pos) (Nat.cast_pos.mpr D.b_pos))
-    (by positivity) hsize D.totalRemainder_eq_primeRemainder (D.mainInequality_iff.mp hmain)
+    (by positivity) hsize D.totalRemainder_eq_primeRemainder hmain
 
 /-- One suitable datum at each large integer cutoff suffices for the signed prime remainder
 bound. The second cutoff must grow fast enough to use the logarithmic decay there, and the

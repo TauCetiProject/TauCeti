@@ -35,6 +35,10 @@ convex.
 
 ## Main statements
 
+* `TauCeti.add_legendreTransformToReal_eq_inner_iff_mem_subdifferential` is the Fenchel–Young
+  equality in the real representative, and `IsMaxOn.legendreTransformToReal_eq` computes that
+  representative at a maximizer of the tilted objective.
+
 * `TauCeti.mem_subdifferential_iff_forall_sub_le` — a subgradient at `x` is a `y` for which `x`
   maximises `x' ↦ B x' y - f x'`, and `TauCeti.mem_subdifferential_iff_add_fenchelConjugate_eq` —
   **the Fenchel–Young equality characterisation** `y ∈ ∂f(x) ↔ f x + f⋆ y = B x y`;
@@ -280,6 +284,14 @@ theorem fenchelConjugate_eq_of_mem_subdifferential (h : y ∈ subdifferential B 
   refine le_antisymm (fenchelConjugate_le B fun x' => ?_) (sub_le_fenchelConjugate B f x y)
   rw [hr, ← EReal.coe_sub]
   exact (mem_subdifferential_iff_forall_sub_le B hr).1 h x'
+
+/-- A minimizer of a linearly tilted real function computes its extended-real conjugate. -/
+theorem _root_.IsMinOn.fenchelConjugate_coe_eq {h : E → ℝ} {A : E →ₗ[ℝ] F →ₗ[ℝ] ℝ}
+    (hx : IsMinOn (fun z ↦ h z - A z y) Set.univ x) :
+    fenchelConjugate A (fun z ↦ (h z : EReal)) y = ((A x y - h x : ℝ) : EReal) := by
+  rw [EReal.coe_sub]
+  exact fenchelConjugate_eq_of_mem_subdifferential A
+    ((mem_subdifferential_coe_iff_isMinOn_sub A h).2 hx)
 
 /-- **The Fenchel–Young equality characterisation of subgradients**: `y ∈ ∂f(x)` exactly when
 `f x + f⋆ y = B x y`. The equality forces both `f x` and `f⋆ y` to be finite. -/
@@ -551,6 +563,33 @@ theorem mem_subdifferential_fenchelConjugate_flip_of_le {g : F → EReal}
   simpa using mem_subdifferential_fenchelConjugate_of_mem_subdifferential B.flip hx
 
 end
+
+section InnerProduct
+
+open Set
+open scoped InnerProductSpace
+
+variable {E : Type*} [SeminormedAddCommGroup E] [InnerProductSpace ℝ E] {H : E → ℝ}
+
+/-- At any point of finite conjugate value, equality in real Fenchel–Young is equivalent to
+membership in the convex subdifferential of the original function. -/
+theorem add_legendreTransformToReal_eq_inner_iff_mem_subdifferential {p q : E}
+    (hq : fenchelConjugate (innerₗ E) (fun p ↦ (H p : EReal)) q ≠ ⊤) :
+    H p + legendreTransformToReal H q = ⟪p, q⟫_ℝ ↔
+      q ∈ subdifferential (innerₗ E) (fun x ↦ (H x : EReal)) p := by
+  rw [mem_subdifferential_iff_add_fenchelConjugate_eq, ← coe_legendreTransformToReal hq,
+    ← EReal.coe_add, innerₗ_apply_apply, EReal.coe_eq_coe_iff]
+
+/-- A maximizer of the tilted objective computes the real Legendre transform. -/
+theorem _root_.IsMaxOn.legendreTransformToReal_eq {p q : E}
+    (hp : IsMaxOn (fun x ↦ ⟪x, q⟫_ℝ - H x) univ p) :
+    legendreTransformToReal H q = ⟪p, q⟫_ℝ - H p := by
+  have hp' : IsMinOn (fun x ↦ H x - innerₗ E x q) univ p := by
+    simpa only [innerₗ_apply_apply, neg_sub] using hp.neg
+  rw [legendreTransformToReal_apply, hp'.fenchelConjugate_coe_eq, innerₗ_apply_apply,
+    EReal.toReal_coe]
+
+end InnerProduct
 
 end TauCeti
 

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Distribution.SmulLeft
+import TauCeti.Analysis.Distribution.TestFunction.Postcomp
 
 /-!
 # Restriction of distributions to open subsets
@@ -22,6 +23,8 @@ property is `Distribution.existsUnique_gluing`.
 * `Distribution.restrictCLM`: the restriction `T|_{Ω'}`, with `Distribution.restrictCLM_apply`.
 * `Distribution.restrictCLM_self`, `Distribution.restrictCLM_restrictCLM`: restriction to `Ω`
   itself is the identity, and restrictions compose.
+* `Distribution.restrictCLM_smul`: restriction commutes with scalars acting on the values, such
+  as complex scalars on complex-valued distributions.
 * `Distribution.restrictCLM_smulLeftCLM`, `Distribution.restrictCLM_smulLeftCLMOfContDiffOn`,
   `Distribution.mapCLM_restrictCLM`: restriction commutes with multiplication by smooth functions,
   also by functions smooth on `Ω` only, and with continuous linear maps of the values.
@@ -75,6 +78,14 @@ theorem restrictCLM_restrictCLM (h₁ : Ω'' ≤ Ω') (h₂ : Ω' ≤ Ω) (T : �
   ext x
   simp [h₁, h₂, h₁.trans h₂]
 
+/-- Restriction commutes with multiplication by scalars acting on the values. -/
+@[simp]
+theorem restrictCLM_smul {𝕜 : Type*} [Monoid 𝕜] [DistribMulAction 𝕜 F] [SMulCommClass ℝ 𝕜 F]
+    [ContinuousConstSMul 𝕜 F] (c : 𝕜) (T : 𝓓'^{n}(Ω, F)) :
+    (restrictCLM (c • T) : 𝓓'^{n}(Ω', F)) = c • restrictCLM T := by
+  ext φ
+  simp
+
 /-- Restriction commutes with multiplication by a smooth function. -/
 @[simp]
 theorem restrictCLM_smulLeftCLM {g : E → ℝ} (hg : ContDiff ℝ n g) (T : 𝓓'^{n}(Ω, F)) :
@@ -104,12 +115,7 @@ as `T` with the extension of `ψ` by zero. -/
 @[simp]
 theorem complexPairing_restrictCLM (T : 𝓓'^{n}(Ω, ℂ)) (ψ : 𝓓^{n}(Ω', ℂ)) :
     (restrictCLM T).complexPairing ψ = T.complexPairing (TestFunction.monoCLM ℝ ψ) := by
-  have hpart (L : ℂ →L[ℝ] ℝ) :
-      TestFunction.postcompCLM (𝕜 := ℝ) L (TestFunction.monoCLM ℝ ψ : 𝓓^{n}(Ω, ℂ)) =
-        TestFunction.monoCLM ℝ (TestFunction.postcompCLM (𝕜 := ℝ) L ψ) := by
-    ext x
-    by_cases h : Ω' ≤ Ω <;> simp [h]
-  simp [complexPairing_apply, hpart]
+  simp [complexPairing_apply, TestFunction.postcompCLM_monoCLM]
 
 /-- A distribution restricts to zero on an open neighbourhood `Ω' ≤ Ω` of each point of `Ω`
 outside its support. -/
