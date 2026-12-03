@@ -219,6 +219,6 @@ variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpa
 product `⟪χ, h⟫`. -/
 theorem integral_inner_eq_inner_toLp (χ : 𝓢(E, F)) (h : Lp F 2 μ) :
     ∫ x, ⟪χ x, h x⟫ ∂μ = ⟪χ.toLp 2 μ, h⟫ :=
-  (L2.toLp_inner_of_ae_eq (χ.memLp 2 μ) (EventuallyEq.refl _ _)).symm
+  (L2.toLp_inner_of_ae_eq (χ.memLp 2 two_ne_zero μ) (EventuallyEq.refl _ _)).symm
 
 end SchwartzMap

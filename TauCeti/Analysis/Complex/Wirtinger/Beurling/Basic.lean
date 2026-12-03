@@ -143,7 +143,7 @@ theorem memLp_beurlingL2 {p : ℝ≥0∞} (hp : 1 < p) (hp_top : p ≠ (∞ : �
 
 private theorem memLp_beurlingL2_schwartz {p : ℝ≥0∞} (hp : 1 < p) (hp_top : p ≠ (∞ : ℝ≥0∞))
     (u : 𝓢(ℂ, F)) : MemLp (beurlingL2 F (u.toLp 2 (volume : Measure ℂ))) p volume :=
-  memLp_beurlingL2 hp hp_top _ ((u.memLp p).ae_eq (u.coeFn_toLp 2 volume).symm)
+  memLp_beurlingL2 hp hp_top _ ((u.memLp p).ae_eq (u.coeFn_toLp two_ne_zero volume).symm)
 
 variable {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
@@ -179,7 +179,7 @@ private theorem norm_beurlingSchwartzToLp_le_of_bound (hp : 1 < p)
       eLpNorm (beurlingL2 F u) p volume ≤ C * eLpNorm u p volume) (u : 𝓢(ℂ, F)) :
     ‖beurlingSchwartzToLp hp hp_top u‖ ≤ C * ‖u.toLp p (volume : Measure ℂ)‖ := by
   have h := hC (u.toLp 2 (volume : Measure ℂ))
-  rw [eLpNorm_congr_ae (u.coeFn_toLp 2 volume)] at h
+  rw [eLpNorm_congr_ae (u.coeFn_toLp two_ne_zero volume)] at h
   rw [Lp.norm_def, Lp.norm_def,
     eLpNorm_congr_ae (coeFn_beurlingSchwartzToLp hp hp_top u),
     eLpNorm_congr_ae (u.coeFn_toLp p volume)]

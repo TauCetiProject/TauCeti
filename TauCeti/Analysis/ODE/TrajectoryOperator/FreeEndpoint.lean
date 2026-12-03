@@ -184,23 +184,23 @@ theorem norm_endTail_le {A₀ : D →L[ℝ] H} {v : D} (hv : A₀ v = 0) {s b : 
         (add_le_add_iff_left _).2 (mul_le_mul_of_nonneg_right htail (norm_nonneg v))
     _ = _ := by ring
 
-/-- The bound of `TauCeti.norm_endTail_le` lies in every `Lᵖ`. -/
+/-- The bound of `TauCeti.norm_endTail_le` lies in every `Lᵖ` with `p ≠ 0`. -/
 theorem memLp_endTail_bound (hw : Continuous w) (hχ : ContDiff ℝ 1 χ)
-    (hχ' : HasCompactSupport (deriv χ)) {C ε : ℝ} (hε : 0 < ε) (p : ℝ≥0∞) :
+    (hχ' : HasCompactSupport (deriv χ)) {C ε : ℝ} (hε : 0 < ε) (p : ℝ≥0∞) (hp : p ≠ 0) :
     MemLp (fun s ↦ Real.exp (w s) * |deriv χ s| * ‖ι‖ + C * Real.exp (-(ε * |s|))) p :=
   (((hw.rexp.mul (hχ.continuous_deriv le_rfl).abs).mul continuous_const)
     |>.memLp_of_hasCompactSupport (hχ'.comp_left abs_zero).mul_left.mul_right).add
-    ((memLp_exp_neg_mul_abs hε p).const_mul C)
+    ((memLp_exp_neg_mul_abs hε p hp).const_mul C)
 
 /-- **The weighted-tail condition.** Let `A₀` be the limit of `A` at an end and `v ∈ ker A₀`. If
 the cutoff `χ` has compactly supported derivative and `exp w * |χ| * ‖A - A₀‖` is bounded by a
 two-sided exponential, then the end tail of `v` lies in `Lᵖ`. -/
-theorem memLp_endTail {p : ℝ≥0∞} (hw : Continuous w) (hχ : ContDiff ℝ 1 χ)
+theorem memLp_endTail {p : ℝ≥0∞} (hp : p ≠ 0) (hw : Continuous w) (hχ : ContDiff ℝ 1 χ)
     (hχ' : HasCompactSupport (deriv χ)) (hA : Continuous A) {A₀ : D →L[ℝ] H} {v : D}
     (hv : A₀ v = 0) {C ε : ℝ} (hε : 0 < ε)
     (htail : ∀ s, Real.exp (w s) * |χ s| * ‖A s - A₀‖ ≤ C * Real.exp (-(ε * |s|))) :
     MemLp (endTail w χ ι A v) p :=
-  ((memLp_endTail_bound (C := |C|) hw hχ hχ' hε p).mul_const ‖v‖).of_le
+  ((memLp_endTail_bound (C := |C|) hw hχ hχ' hε p hp).mul_const ‖v‖).of_le
     (continuous_endTail hw hχ hA v).aestronglyMeasurable (.of_forall fun s ↦
       (norm_endTail_le hv ((htail s).trans (by gcongr; exact le_abs_self C))).trans
         (Real.le_norm_self _))
@@ -234,10 +234,10 @@ theorem exp_mul_abs_mul_norm_sub_le {G : Type*} [SeminormedAddCommGroup G] {A : 
 
 /-- For the zero coefficient and any continuous weight `w`, the end tail `exp w • χ' • v` of every
 free variable lies in `Lᵖ`, whatever the cutoff, as long as its derivative has compact support. -/
-theorem memLp_endTail_zero {p : ℝ≥0∞} (hw : Continuous w) (hχ : ContDiff ℝ 1 χ)
+theorem memLp_endTail_zero {p : ℝ≥0∞} (hp : p ≠ 0) (hw : Continuous w) (hχ : ContDiff ℝ 1 χ)
     (hχ' : HasCompactSupport (deriv χ)) (v : D) :
     MemLp (endTail w χ ι (fun _ ↦ 0) v) p :=
-  memLp_endTail (A₀ := 0) (C := 0) hw hχ hχ' continuous_const rfl one_pos fun s ↦ by simp
+  memLp_endTail hp (A₀ := 0) (C := 0) hw hχ hχ' continuous_const rfl one_pos fun s ↦ by simp
 
 end EndTail
 
@@ -837,7 +837,7 @@ theorem index_coprod_endTailL_neg_tanh_smul_id {χ : ι → ℝ → ℝ} (hχ : 
       fun s ↦ (-Real.tanh s) • ContinuousLinearMap.id ℝ E) :
     ((trajectoryOperator (p := 2) AL).coprod (endTailL (K := fun _ ↦ ⊤)
       (fun s ↦ Real.log (Real.cosh s)) χ (.id ℝ E) (fun _ ↦ 0)
-      fun i v _ ↦ TauCeti.memLp_endTail_zero
+      fun i v _ ↦ TauCeti.memLp_endTail_zero two_ne_zero
         (Real.continuous_cosh.log fun s ↦ (Real.cosh_pos s).ne') (hχ i) (hχ' i) v)).index =
       (Fintype.card ι - 1 : ℤ) * Module.finrank ℝ E := by
   rw [index_coprod_endTailL (isFredholm_trajectoryOperator_neg_tanh_smul_id hAL),

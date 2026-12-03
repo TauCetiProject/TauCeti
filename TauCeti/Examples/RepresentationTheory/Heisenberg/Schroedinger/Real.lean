@@ -88,7 +88,7 @@ theorem G_apply (u : ℝ) : G u = (Real.exp (-π * u ^ 2) : ℂ) := by
 /-- Each translate `u ↦ exp (-π (u + x)²)` of the Gaussian lies in `L²(ℝ)`. -/
 theorem memLp_gaussian (x : ℝ) :
     MemLp (fun u : ℝ ↦ (Real.exp (-π * (u + x) ^ 2) : ℂ)) 2 volume := by
-  have := (G.memLp 2).comp_measurePreserving (measurePreserving_add_right volume x)
+  have := (G.memLp 2 two_ne_zero).comp_measurePreserving (measurePreserving_add_right volume x)
   simpa only [Function.comp_def, G_apply] using this
 
 /-- The class of `u ↦ exp (-π (u + x)²)` in `L²(ℝ)`. -/
@@ -129,7 +129,7 @@ in the character. -/
 example : ρ (⟨1, ofAdd (0, 1)⟩ : H) (G.toLp 2) =ᵐ[volume]
     fun u ↦ ψ u * Real.exp (-π * u ^ 2) := by
   filter_upwards [LinearMap.coeFn_schroedingerLp norm_ψ aestronglyMeasurable_modulation
-    (⟨1, ofAdd (0, 1)⟩ : H) (G.toLp 2), G.coeFn_toLp 2] with u h1 h2
+    (⟨1, ofAdd (0, 1)⟩ : H) (G.toLp 2), G.coeFn_toLp two_ne_zero] with u h1 h2
   rw [h1, LinearMap.schroedinger_apply]
   simp only [toAdd_ofAdd, add_zero, h2, G_apply]
   simp

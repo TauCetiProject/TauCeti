@@ -80,7 +80,8 @@ with constants `C` and `ε` that do not depend on `x ∈ S`, and let `A x s` be 
 within `S` at `x₀ ∈ S` for every `s`. If the free variables `u x i ∈ ker A₀ x i` are continuous in
 `x` within `S` at `x₀`, the sums of their end tails tend to that at `x₀` in `Lᵖ` for every finite
 `p`. -/
-theorem tendsto_eLpNorm_sum_endTail_sub [(𝓝[S] x₀).IsCountablyGenerated] {p : ℝ≥0∞} (hp : p ≠ ∞)
+theorem tendsto_eLpNorm_sum_endTail_sub [(𝓝[S] x₀).IsCountablyGenerated] {p : ℝ≥0∞} (hp0 : p ≠ 0)
+    (hp : p ≠ ∞)
     (hw : Continuous w) (hχ : ∀ i, ContDiff ℝ 1 (χ i))
     (hχ' : ∀ i, HasCompactSupport (deriv (χ i))) (hA : ∀ x ∈ S, Continuous (A x))
     (hAx : ∀ s, ContinuousWithinAt (fun x ↦ A x s) S x₀) {u : X → κ → D}
@@ -95,7 +96,7 @@ theorem tendsto_eLpNorm_sum_endTail_sub [(𝓝[S] x₀).IsCountablyGenerated] {p
   set g : ℝ → ℝ := fun s ↦ ∑ i, (Real.exp (w s) * |deriv (χ i) s| * ‖ι‖ +
     |C| * Real.exp (-(ε * |s|)))
   have hg : MemLp g p := memLp_finsetSum _ fun i _ ↦
-    memLp_endTail_bound (ι := ι) (C := |C|) hw (hχ i) (hχ' i) hε p
+    memLp_endTail_bound (ι := ι) (C := |C|) hw (hχ i) (hχ' i) hε p hp0
   have hg0 (s : ℝ) : 0 ≤ g s := Finset.sum_nonneg fun i _ ↦ by positivity
   set B : ℝ := ∑ i, (‖u x₀ i‖ + 1)
   have hB (i : κ) : ‖u x₀ i‖ + 1 ≤ B :=
@@ -158,7 +159,8 @@ theorem continuous_endTailL_comp_piMap_rangeRestrict [FirstCountableTopology X] 
   rw [ContinuousAt, Lp.tendsto_Lp_iff_tendsto_eLpNorm']
   -- Read the classes through their representatives, the sums of end tails, and apply
   -- `tendsto_eLpNorm_sum_endTail_sub` within `S`.
-  have hlim := tendsto_eLpNorm_sum_endTail_sub (ι := ι) (u := fun x i ↦ P x i (v i)) hp hw hχ hχ'
+  have hlim := tendsto_eLpNorm_sum_endTail_sub (ι := ι) (u := fun x i ↦ P x i (v i))
+    (zero_lt_one.trans_le Fact.out).ne' hp hw hχ hχ'
     hA (fun s ↦ hAs s x₀ x₀.property)
     (fun i ↦ (hP i x₀ x₀.property).clm_apply continuousWithinAt_const) x₀.property
     (fun x hx i ↦ by simpa using congr($(hAP x hx i) (v i))) hε htail

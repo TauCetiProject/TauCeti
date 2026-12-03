@@ -40,12 +40,12 @@ representative.
   in a proper normed group.
 * `MeasureTheory.SimpleFunc.memLp_of_support_subset` — a simple function supported in a set of
   finite measure lies in every `Lᵖ`.
-* `MeasureTheory.SimpleFunc.integrable_toLp` — the class in `Lᵖ`, `0 < p < ∞`, of a simple
+* `MeasureTheory.SimpleFunc.integrable_toLp` — the class in `Lᵖ`, `p < ∞`, of a simple
   function is integrable.
 * `MeasureTheory.SimpleFunc.eLpNorm_eq_top_of_not_memLp` — a simple function outside `Lᵖ` for one
   exponent `p` has infinite `L^q` norm for every `0 < q < ∞`.
 * `MeasureTheory.Lp.simpleFunc.memLp_toSimpleFunc_of_ne_top` — a simple function of `Lᵖ`,
-  `0 < p < ∞`, lies in every `Lʳ`.
+  `p < ∞`, lies in every `Lʳ`.
 * `MeasureTheory.Lp.simpleFunc.memLp_of_ne_top` — the same statement for the function itself.
 * `MeasureTheory.Lp.dense_setOf_memLp` — for `1 ≤ p < ∞`, the functions of `Lᵖ` that also lie in
   `Lʳ` are dense in `Lᵖ`.
@@ -182,11 +182,11 @@ theorem memLp_of_support_subset {p : ℝ≥0∞} {f : SimpleFunc α E} {T : Set 
     have hwT : f ⁻¹' {w} ⊆ T := fun x hx ↦ hfT fun h ↦ hw ((mem_singleton_iff.1 hx).symm.trans h)
     exact (measure_mono hwT).trans_lt hμT.lt_top
 
-/-- The class in `Lᵖ`, `0 < p < ∞`, of a simple function is integrable: a simple function in `Lᵖ`
+/-- The class in `Lᵖ`, `p < ∞`, of a simple function is integrable: a simple function in `Lᵖ`
 has support of finite measure. -/
-theorem integrable_toLp {p : ℝ≥0∞} {f : SimpleFunc α E} (hp0 : p ≠ 0) (hp : p ≠ ∞)
+theorem integrable_toLp {p : ℝ≥0∞} {f : SimpleFunc α E} (hp : p ≠ ∞)
     (hf : MemLp f p μ) : Integrable (hf.toLp f) μ :=
-  ((memLp_iff_integrable hp0 hp).1 hf).congr hf.coeFn_toLp.symm
+  ((memLp_iff_integrable hp).1 hf).congr hf.coeFn_toLp.symm
 
 /-- A simple function outside `Lᵖ` for one exponent `p` has infinite `L^q` norm for every
 `0 < q < ∞`. -/
@@ -194,35 +194,33 @@ theorem eLpNorm_eq_top_of_not_memLp {p q : ℝ≥0∞} {f : SimpleFunc α E} (hq
     (hq : q ≠ ∞) (hf : ¬MemLp f p μ) : eLpNorm f q μ = ∞ := by
   by_contra h
   refine hf ?_
-  rcases eq_or_ne p 0 with rfl | hp0
-  · exact memLp_zero_iff_aestronglyMeasurable.2 f.aestronglyMeasurable
   rcases eq_or_ne p ∞ with rfl | hp
   · exact f.memLp_top μ
-  exact (SimpleFunc.memLp_iff hp0 hp).2
-    ((SimpleFunc.memLp_iff hq0 hq).1 (MeasureTheory.memLp_iff.2 (Ne.lt_top h)))
+  exact (SimpleFunc.memLp_iff hp).2
+    ((SimpleFunc.memLp_iff hq).1 ((memLp_iff_eLpNorm_of_ne_zero hq0).2 (Ne.lt_top h)))
 
 end SimpleFunc
 
-/-- A simple function of `Lᵖ`, `0 < p < ∞`, has support of finite measure, so it lies in every
+/-- A simple function of `Lᵖ`, `p < ∞`, has support of finite measure, so it lies in every
 `Lʳ`. -/
 theorem Lp.simpleFunc.memLp_toSimpleFunc_of_ne_top {E : Type*} [NormedAddCommGroup E]
-    {p : ℝ≥0∞} (hp0 : p ≠ 0) (hp : p ≠ ∞) (r : ℝ≥0∞) (f : Lp.simpleFunc E p μ) :
+    {p : ℝ≥0∞} (hp : p ≠ ∞) (r : ℝ≥0∞) (f : Lp.simpleFunc E p μ) :
     MemLp (Lp.simpleFunc.toSimpleFunc f) r μ :=
   SimpleFunc.memLp_of_finite_measure_preimage r <|
-    SimpleFunc.measure_preimage_lt_top_of_memLp hp0 hp _ (Lp.simpleFunc.memLp f)
+    SimpleFunc.measure_preimage_lt_top_of_memLp hp _ (Lp.simpleFunc.memLp f)
 
-/-- A simple function of `Lᵖ`, `0 < p < ∞`, lies in every `Lʳ` as a function. -/
+/-- A simple function of `Lᵖ`, `p < ∞`, lies in every `Lʳ` as a function. -/
 theorem Lp.simpleFunc.memLp_of_ne_top {E : Type*} [NormedAddCommGroup E] {p : ℝ≥0∞}
-    (hp0 : p ≠ 0) (hp : p ≠ ∞) (r : ℝ≥0∞) (f : Lp.simpleFunc E p μ) :
+    (hp : p ≠ ∞) (r : ℝ≥0∞) (f : Lp.simpleFunc E p μ) :
     MemLp (f : α → E) r μ :=
-  (memLp_toSimpleFunc_of_ne_top hp0 hp r f).ae_eq (toSimpleFunc_eq_toFun f)
+  (memLp_toSimpleFunc_of_ne_top hp r f).ae_eq (toSimpleFunc_eq_toFun f)
 
 /-- For `1 ≤ p < ∞`, the functions of `Lᵖ` that also lie in `Lʳ` are dense in `Lᵖ`: they contain
 the simple functions. -/
 theorem Lp.dense_setOf_memLp {E : Type*} [NormedAddCommGroup E] {p : ℝ≥0∞} [Fact (1 ≤ p)]
     (hp : p ≠ ∞) (r : ℝ≥0∞) : Dense {f : Lp E p μ | MemLp f r μ} :=
   (Lp.simpleFunc.denseRange hp).mono <| range_subset_iff.2 <|
-    Lp.simpleFunc.memLp_of_ne_top (zero_lt_one.trans_le Fact.out).ne' hp r
+    Lp.simpleFunc.memLp_of_ne_top hp r
 
 /-- Two continuous semilinear maps out of `Lᵖ`, `1 ≤ p < ∞`, that agree on `Lᵖ ∩ Lʳ` are
 equal, because the simple functions of `Lᵖ` lie in `Lʳ` and are dense in `Lᵖ`. -/

@@ -659,7 +659,7 @@ theorem exists_quantizeUniformOrderZeroLp (a : Symbol n V W 0) (ha : a.IsUniform
       (hK := (continuous_pieceKernel a ν).aestronglyMeasurable) ((𝓕 u).toLp 2)] with x hx
     rw [pieceOp, hx]
     exact integral_congr_ae (by
-      filter_upwards [(𝓕 u).coeFn_toLp 2] with ζ hζ
+      filter_upwards [(𝓕 u).coeFn_toLp two_ne_zero] with ζ hζ
       rw [hζ])
   filter_upwards [h1] with x hx
   simpa only [hx] using hasSum_integral_pieceKernel a hC u x

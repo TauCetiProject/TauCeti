@@ -221,10 +221,11 @@ theorem exists_tendsto_toLp_and_tendsto_toLp_laplacian {ψ χ : Lp G 2 (volume :
     have hφ' : (x : Lp G 2 (volume : Measure E)) =ᵐ[volume] φ' := by
       rw [← hφ, TestFunction.coe_toSchwartzMapCLM]
       exact TestFunction.coeFn_ambientToLp φ
-    refine ⟨φ', Prod.ext (Lp.ext (φ'.coeFn_toLp 2 volume |>.trans hφ'.symm)) ?_⟩
+    refine ⟨φ', Prod.ext (Lp.ext (φ'.coeFn_toLp two_ne_zero volume |>.trans hφ'.symm)) ?_⟩
     refine (weakLaplacianLp E G 2).mem_graph_snd_inj
       (mem_graph_weakLaplacianLp_of_contDiff (φ'.smooth 2) hφ'
-        (((Δ φ').coeFn_toLp 2 volume).trans (ae_of_all _ (SchwartzMap.laplacian_apply φ'))))
+        (((Δ φ').coeFn_toLp two_ne_zero volume).trans
+          (ae_of_all _ (SchwartzMap.laplacian_apply φ'))))
       ((weakLaplacianLp E G 2).mem_graph ⟨x, hx⟩) rfl |>.trans ?_
     exact (LinearPMap.domRestrict_apply rfl).symm
   have hmem := (weakLaplacianLp_hasCore_range_ambientToLp (p := 2)

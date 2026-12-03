@@ -649,7 +649,7 @@ theorem inner_toLp_schrodingerPropagator_sub_smul_schrodingerRetardedL (hq₁ : 
     filter_upwards [ae_restrict_of_ae_restrict_of_subset inter_subset_right hΨF] with s hs
     rw [L2.inner_def]
     refine integral_congr_ae ?_
-    filter_upwards [φ.coeFn_toLp 2, hs] with x h₁ h₂
+    filter_upwards [φ.coeFn_toLp two_ne_zero, hs] with x h₁ h₂
     rw [h₁, h₂]
 
 /-- **Uniqueness for the Schrödinger equation with forcing in a dual Strichartz space.** Under the

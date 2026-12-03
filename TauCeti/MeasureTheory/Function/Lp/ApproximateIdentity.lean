@@ -429,7 +429,9 @@ theorem exists_holderOnWith_eLpNorm_le_tendsto_eLpNorm_sub [CompleteSpace F] (hp
   refine ⟨fun k ↦ (φ k).normed mu ⋆[lsmul ℝ ℝ, mu] g, fun k ↦ ?_,
     fun k ↦ (eLpNorm_normed_convolution_le hp_top (φ k) hgp).trans_eq
       (eLpNorm_indicator_eq_eLpNorm_restrict hs.nullMeasurableSet),
-    fun k ↦ (eLpNorm_normed_convolution_le ENNReal.ofNat_ne_top (φ k) hg2).trans_lt hg2, ?_⟩
+    fun k ↦ (memLp_iff_eLpNorm_of_ne_zero two_ne_zero).2
+      ((eLpNorm_normed_convolution_le ENNReal.ofNat_ne_top (φ k) hg2).trans_lt hg2.eLpNorm_lt_top),
+    ?_⟩
   · -- The mollifications are smooth, hence Hölder on the ball.
     have hsmooth : ContDiff ℝ 1 ((φ k).normed mu ⋆[lsmul ℝ ℝ, mu] g) :=
       (φ k).contDiff_normed_convolution (hg2.locallyIntegrable one_le_two)

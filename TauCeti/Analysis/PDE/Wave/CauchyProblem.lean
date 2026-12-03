@@ -640,7 +640,8 @@ private theorem aestronglyMeasurable_integral_inner_of_tendsto_sum_waveDuhamelSo
   refine aestronglyMeasurable_integral_inner_of_tendsto_eLpNorm_sub (l := atTop)
     (u := fun s t ↦ ⇑(∑ j ∈ s, waveDuhamelSolution ℂ (f.block j) (g.block j) (G j) t))
     (U := fun t ↦ ⇑(U t)) (ψ.memLp (1 - r⁻¹)⁻¹ volume) (ae_of_all _ fun t ↦ Lp.memLp (U t))
-    (ae_of_all _ fun t s ↦ (ψ.memLp 2 volume).integrable_inner_of_holderConjugate (Lp.memLp _))
+    (ae_of_all _ fun t s ↦
+      (ψ.memLp 2 two_ne_zero volume).integrable_inner_of_holderConjugate (Lp.memLp _))
     (fun s ↦ ?_) hae
   -- The partial sums are continuous on `[0, T]` with values in `L²`.
   have hc : ContinuousOn (fun t ↦ ∑ j ∈ s, waveDuhamelSolution ℂ (f.block j) (g.block j) (G j) t)

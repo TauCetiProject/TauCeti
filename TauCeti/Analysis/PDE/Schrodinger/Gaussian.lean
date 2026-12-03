@@ -189,7 +189,7 @@ theorem coeFn_schrodingerPropagator_toLp_gaussian {c : ℝ} (hc : 0 < c) (t : �
   have h := SchwartzMap.toLp_eq_fourierMultiplierCLM_of_fourier_eq_smul _
     (memLp_phaseSymbol (E := E) laplacianSymbol t).coeFn_toLp hfourier
   rw [schrodingerPropagator_def, phasePropagator_def, ← h]
-  filter_upwards [(𝓕⁻ (a • SchwartzMap.gaussian hb : 𝓢(E, ℂ))).coeFn_toLp 2] with x hx
+  filter_upwards [(𝓕⁻ (a • SchwartzMap.gaussian hb : 𝓢(E, ℂ))).coeFn_toLp two_ne_zero] with x hx
   rw [hx, FourierTransform.fourierInv_smul, smul_apply,
     SchwartzMap.fourierInv_gaussian, smul_eq_mul, ← mul_assoc]
   have hw : w.arg ≠ π := (mem_slitPlane_iff_arg.1 (mem_slitPlane_iff.2 (Or.inl (by simp [w])))).1
@@ -367,10 +367,10 @@ theorem four_mul_pi_rpow_le_of_eLpNorm_schrodingerPropagator_le {A : ℝ}
   set n : ℝ := (finrank ℝ E : ℝ)
   set g : 𝓢(E, ℂ) := SchwartzMap.gaussian (b := π) (by simpa using pi_pos)
   have hg : Integrable (g.toLp 2 (μ := volume)) volume :=
-    (g.integrable (μ := volume)).congr (g.coeFn_toLp 2 volume).symm
+    (g.integrable (μ := volume)).congr (g.coeFn_toLp two_ne_zero volume).symm
   -- `g_π` has unit mass.
   have hg1 : eLpNorm (g.toLp 2 (μ := volume)) 1 volume = 1 := by
-    rw [eLpNorm_congr_ae (g.coeFn_toLp 2 volume),
+    rw [eLpNorm_congr_ae (g.coeFn_toLp two_ne_zero volume),
       SchwartzMap.eLpNorm_gaussian _ one_ne_zero ENNReal.one_ne_top]
     simp [pi_ne_zero]
   -- For `u > 0`, testing at `t = u⁻¹` gives `(u² + 16π²)^(-n/4) ≤ A`.

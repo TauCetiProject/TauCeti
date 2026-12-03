@@ -330,7 +330,7 @@ private theorem ofSection_chartTest (i : Fin A.n) (g : Fin (finrank ℝ (F →L[
         (finBasis ℝ (F →L[ℝ] ℝ)).sumReSmulPredualVector (haarFactor E)⁻¹
           (fun j ↦ ⇑((g j).toLp 2 (volume : Measure E))) y := by
     have hae : ∀ᵐ y ∂(volume : Measure E), ∀ j, (g j).toLp 2 volume y = g j y :=
-      ae_all_iff.2 fun j ↦ (g j).coeFn_toLp 2 volume
+      ae_all_iff.2 fun j ↦ (g j).coeFn_toLp two_ne_zero volume
     filter_upwards [ae_restrict_mem (A.image i).isOpen.measurableSet, ae_restrict_of_ae hae]
       with y hyi hy
     obtain ⟨x, hx, rfl⟩ := A.mem_image.1 hyi

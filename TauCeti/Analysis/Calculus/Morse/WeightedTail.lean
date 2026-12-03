@@ -83,7 +83,7 @@ private theorem memLp_endTail_hessianOperator_of_forall_le
     (hχ₁ : ∀ s, |χ s| ≤ 1) (hwδ : ∀ s ∈ Function.support χ, w s ≤ δ * |s| + c) (hδ : δ < κ)
     (hC : ∀ s ∈ Function.support χ,
       ‖hessianOperator f (γ s) - hessianOperator f p‖ ≤ C * Real.exp (-(κ * |s|)))
-    {v : E} (hv : hessianOperator f p v = 0) (r : ℝ≥0∞) :
+    {v : E} (hv : hessianOperator f p v = 0) (r : ℝ≥0∞) (hr : r ≠ 0) :
     MemLp (endTail w χ (.id ℝ E) (fun s ↦ hessianOperator f (γ s)) v) r := by
   have hA : Continuous fun s ↦ hessianOperator f (γ s) :=
     (hf.contDiff_hessianOperator (m := 0) (by norm_num)).continuous.comp hγ.continuous
@@ -96,7 +96,7 @@ private theorem memLp_endTail_hessianOperator_of_forall_le
     exact MemLp.zero
   have hC₀ : 0 ≤ C :=
     nonneg_of_mul_nonneg_left ((norm_nonneg _).trans (hC s₀ hs₀)) (Real.exp_pos _)
-  exact memLp_endTail hw hχ hχ' hA hv (sub_pos.2 hδ)
+  exact memLp_endTail hr hw hχ hχ' hA hv (sub_pos.2 hδ)
     (exp_mul_abs_mul_norm_sub_le hχ₁ hC₀ hwδ hC)
 
 /-- **The weighted-tail condition at the negative end of a negative gradient trajectory.** Let
@@ -113,17 +113,17 @@ theorem exists_forall_memLp_endTail_hessianOperator_atBot
     ∃ κ > 0, ∀ {w χ : ℝ → ℝ} {b c δ : ℝ}, Continuous w → ContDiff ℝ 1 χ →
       HasCompactSupport (deriv χ) → (∀ s, |χ s| ≤ 1) → Function.support χ ⊆ Iic b →
       (∀ s ∈ Function.support χ, w s ≤ δ * |s| + c) → δ < κ →
-      ∀ {v : E}, hessianOperator f p v = 0 → ∀ r : ℝ≥0∞,
+      ∀ {v : E}, hessianOperator f p v = 0 → ∀ r : ℝ≥0∞, r ≠ 0 →
         MemLp (endTail w χ (.id ℝ E) (fun s ↦ hessianOperator f (γ s)) v) r := by
   obtain ⟨κ, hκ, C, -, hdecay⟩ :=
     (hγ.isIntegralCurveOn (Iic 0)).exists_norm_hessianOperator_sub_le_mul_exp_atBot hp hloj hbot
   have hA : Continuous fun s ↦ ‖hessianOperator f (γ s) - hessianOperator f p‖ :=
     (((hf.contDiff_hessianOperator (m := 0) (by norm_num)).continuous.comp hγ.continuous).sub
       continuous_const).norm
-  refine ⟨κ, hκ, fun {w χ b c δ} hw hχ hχ' hχ₁ hsupp hwδ hδ v hv r ↦ ?_⟩
+  refine ⟨κ, hκ, fun {w χ b c δ} hw hχ hχ' hχ₁ hsupp hwδ hδ v hv r hr ↦ ?_⟩
   obtain ⟨C', hC'⟩ := hA.exists_forall_le_mul_exp_neg_mul_abs_of_eventually_atBot hκ.le hdecay b
   exact memLp_endTail_hessianOperator_of_forall_le hγ hf hw hχ hχ' hχ₁ hwδ hδ
-    (fun s hs ↦ hC' s (hsupp hs)) hv r
+    (fun s hs ↦ hC' s (hsupp hs)) hv r hr
 
 /-- **The weighted-tail condition at the positive end of a negative gradient trajectory.** Let
 `γ` be a negative gradient trajectory of a `C²` function `f`, converging at `+∞` to a point `q`
@@ -140,16 +140,16 @@ theorem exists_forall_memLp_endTail_hessianOperator_atTop
     ∃ κ > 0, ∀ {w χ : ℝ → ℝ} {b c δ : ℝ}, Continuous w → ContDiff ℝ 1 χ →
       HasCompactSupport (deriv χ) → (∀ s, |χ s| ≤ 1) → Function.support χ ⊆ Ici b →
       (∀ s ∈ Function.support χ, w s ≤ δ * |s| + c) → δ < κ →
-      ∀ {v : E}, hessianOperator f q v = 0 → ∀ r : ℝ≥0∞,
+      ∀ {v : E}, hessianOperator f q v = 0 → ∀ r : ℝ≥0∞, r ≠ 0 →
         MemLp (endTail w χ (.id ℝ E) (fun s ↦ hessianOperator f (γ s)) v) r := by
   obtain ⟨κ, hκ, C, -, hdecay⟩ :=
     (hγ.isIntegralCurveOn (Ici 0)).exists_norm_hessianOperator_sub_le_mul_exp_atTop hq hloj htop
   have hA : Continuous fun s ↦ ‖hessianOperator f (γ s) - hessianOperator f q‖ :=
     (((hf.contDiff_hessianOperator (m := 0) (by norm_num)).continuous.comp hγ.continuous).sub
       continuous_const).norm
-  refine ⟨κ, hκ, fun {w χ b c δ} hw hχ hχ' hχ₁ hsupp hwδ hδ v hv r ↦ ?_⟩
+  refine ⟨κ, hκ, fun {w χ b c δ} hw hχ hχ' hχ₁ hsupp hwδ hδ v hv r hr ↦ ?_⟩
   obtain ⟨C', hC'⟩ := hA.exists_forall_le_mul_exp_neg_mul_abs_of_eventually_atTop hκ.le hdecay b
   exact memLp_endTail_hessianOperator_of_forall_le hγ hf hw hχ hχ' hχ₁ hwδ hδ
-    (fun s hs ↦ hC' s (hsupp hs)) hv r
+    (fun s hs ↦ hC' s (hsupp hs)) hv r hr
 
 end IsIntegralCurve

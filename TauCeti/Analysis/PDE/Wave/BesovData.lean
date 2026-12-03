@@ -467,7 +467,7 @@ theorem hasDerivAt_integral_inner_of_tendsto_sum_waveSinPropagator_block
     rw [← inner_sum, ← ψ.integral_inner_eq_inner_toLp, edist_comm, eDist_eq_eNorm_sub,
       ← integral_sub ((ψ.memLp (ENNReal.conjExponent r) volume).integrable_inner_of_holderConjugate
         (Lp.memLp (U τ)))
-      ((ψ.memLp 2 volume).integrable_inner_of_holderConjugate (Lp.memLp _))]
+      ((ψ.memLp 2 two_ne_zero volume).integrable_inner_of_holderConjugate (Lp.memLp _))]
     simp_rw [← inner_sub_right]
     exact enorm_integral_inner_le (u := ψ)
   obtain ⟨u, hu, hK⟩ := φ.exists_summable_norm_inner_waveCosPropagator_block_le hσ ψ g

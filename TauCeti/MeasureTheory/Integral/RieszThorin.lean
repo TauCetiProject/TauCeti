@@ -603,7 +603,7 @@ private theorem eLpNorm_apply_toLp_le (T : Lp ℂ 2 μ →L[ℂ] Lp ℂ 2 ν) {M
       simp
   rcases eq_or_ne M₀ 0 with rfl | hM₀
   · exact hzero ENNReal.top_ne_zero (nonpos_iff_eq_zero.1
-      ((h₀ _ (SimpleFunc.integrable_toLp two_ne_zero ENNReal.ofNat_ne_top hs)).trans_eq
+      ((h₀ _ (SimpleFunc.integrable_toLp ENNReal.ofNat_ne_top hs)).trans_eq
         (by simp)))
   rcases eq_or_ne M₁ 0 with rfl | hM₁
   · exact hzero two_ne_zero (nonpos_iff_eq_zero.1
@@ -616,7 +616,7 @@ private theorem eLpNorm_apply_toLp_le (T : Lp ℂ 2 μ →L[ℂ] Lp ℂ 2 ν) {M
   · rwa [hU s hs] at key
   · by_cases hg : MemLp g 2 μ
     · rw [hU g hg]
-      exact (h₀ _ (SimpleFunc.integrable_toLp two_ne_zero ENNReal.ofNat_ne_top hg)).trans_eq
+      exact (h₀ _ (SimpleFunc.integrable_toLp ENNReal.ofNat_ne_top hg)).trans_eq
         (by rw [eLpNorm_congr_ae hg.coeFn_toLp])
     · rw [SimpleFunc.eLpNorm_eq_top_of_not_memLp one_ne_zero ENNReal.one_ne_top hg,
         ENNReal.mul_top (by exact_mod_cast hM₀)]

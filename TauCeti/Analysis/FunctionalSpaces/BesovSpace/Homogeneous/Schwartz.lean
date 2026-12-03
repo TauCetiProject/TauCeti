@@ -105,11 +105,11 @@ theorem exists_two_rpow_mul_norm_fourierMultiplierCLM_littlewoodPaley_le (f : �
       simp only [ENNReal.toReal_one, ENNReal.toReal_ofNat]
       ring
     have h := hC j m hm (f.toLp 2)
-    rw [eLpNorm_congr_ae (f.coeFn_toLp 2 volume), hexp, mul_right_comm] at h
+    rw [eLpNorm_congr_ae (f.coeFn_toLp two_ne_zero volume), hexp, mul_right_comm] at h
     rw [Lp.norm_def, ← ENNReal.toReal_ofReal (by positivity : (0 : ℝ) ≤ 2 ^ (n / 2 * j)),
       ← ENNReal.toReal_mul]
     exact ENNReal.toReal_mono (ENNReal.mul_ne_top (ENNReal.mul_ne_top ENNReal.coe_ne_top
-      (f.memLp 1 volume).eLpNorm_ne_top) ENNReal.ofReal_ne_top) h
+      (f.memLp 1 one_ne_zero volume).eLpNorm_ne_top) ENNReal.ofReal_ne_top) h
   refine ⟨max K A.toReal, fun j m hm ↦ ?_⟩
   rcases le_or_gt 0 j with hj | hj
   · -- For `j ≥ 0`, `2^{js} ≤ 2^{js'}`.
