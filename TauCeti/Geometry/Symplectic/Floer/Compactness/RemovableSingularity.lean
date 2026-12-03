@@ -54,9 +54,13 @@ The proof localizes the map in a single chart and then applies the vector-space 
 
 * **A chart in which `J₀` is tamed by a constant form.** Around a limit point `q` of `u` at the
   puncture, read `J₀` in the chart of `M` at `q` and then in linear coordinates `L` on a Euclidean
-  space `W` in which its value at `q` is an orthogonal complex structure `J_c`. Then the constant
-  form `ω₀ = ⟪J_c ·, ·⟫` satisfies `ω₀(v, J_c w) = ⟪v, w⟫`, and it tames the structure read in
-  the chart, with constant `1 / 2`, on a closed ball `K` about the image of `q`.
+  space `W` in which its value at `q` is an orthogonal complex structure `J_c`
+  (`TauCeti.SmoothAlmostComplexStructure.chartStructure`). Then the constant form
+  `ω₀ = ⟪J_c ·, ·⟫` satisfies `ω₀(v, J_c w) = ⟪v, w⟫`, and it tames the structure read in the
+  chart, with constant `1 / 2`, on a closed ball `K` about the image of `q`
+  (`TauCeti.SmoothAlmostComplexStructure.exists_chartStructure_tames`). A `J₀`-holomorphic map
+  read in this chart solves `∂ₜv = J(v) ∂ₛv` for the structure read in the chart
+  (`TauCeti.SmoothTwoForm.contDiffAt_and_fderiv_I_eq_chartStructure`).
 * **Decay.** By `IsNondegenerate.tendsto_norm_sub_sq_mul_floerEnergyDensity_nhdsNE`,
   `|z - z₀|² ρ(z) → 0` for the energy density `ρ`. Where the map lies in the chart, `ρ` controls the
   derivative of its coordinate expression `v`, so `|w - w₀| ‖dv(w)‖ → 0` there, in the complex
@@ -82,15 +86,15 @@ noncomputable section
 open Complex Filter Function MeasureTheory Metric Set Topology
 open scoped Manifold Real RealInnerProductSpace
 
-namespace TauCeti.SmoothTwoForm
+namespace TauCeti.SmoothAlmostComplexStructure
 
-variable {E G M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+variable {E G M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace G] {I : ModelWithCorners ℝ E G} [TopologicalSpace M] [ChartedSpace G M]
-  [IsManifold I (⊤ : ℕ∞) M] {ω : SmoothTwoForm I M}
+  [IsManifold I (⊤ : ℕ∞) M]
 
 /-- The structure `J₀` read in the chart of `M` at `q`, at the chart coordinate `L⁻¹ y`, and
 written in the linear coordinates `L : E ≃L[ℝ] W`. -/
-private def chartStructure (J₀ : SmoothAlmostComplexStructure I M) (q : M) {W : Type*}
+def chartStructure (J₀ : SmoothAlmostComplexStructure I M) (q : M) {W : Type*}
     [NormedAddCommGroup W] [NormedSpace ℝ W] (L : E ≃L[ℝ] W) (y : W) : W →L[ℝ] W :=
   (L : E →L[ℝ] W) ∘L Floer.almostComplexInChartAt I q
     (fun (_ : ℝ × ℝ) x ↦ J₀.almostComplexStructureAt x) (0, L.symm y) ∘L (L.symm : W →L[ℝ] E)
@@ -100,18 +104,21 @@ section ChartStructure
 variable {W : Type*} [NormedAddCommGroup W] [NormedSpace ℝ W]
   (J₀ : SmoothAlmostComplexStructure I M) (q : M) (L : E ≃L[ℝ] W)
 
-private theorem chartStructure_apply (y v : W) :
-    chartStructure J₀ q L y v = L (Floer.almostComplexInChartAt I q
+/-- The structure read in the chart, applied to a vector. -/
+theorem chartStructure_apply (y v : W) :
+    J₀.chartStructure q L y v = L (Floer.almostComplexInChartAt I q
       (fun (_ : ℝ × ℝ) x ↦ J₀.almostComplexStructureAt x) (0, L.symm y) (L.symm v)) :=
   (rfl)
 
-private theorem chartStructure_apply_apply {y : W} (hy : L.symm y ∈ (extChartAt I q).target)
-    (v : W) : chartStructure J₀ q L y (chartStructure J₀ q L y v) = -v := by
+/-- Inside the chart, the structure read in the chart squares to `-1`. -/
+theorem chartStructure_apply_apply {y : W} (hy : L.symm y ∈ (extChartAt I q).target) (v : W) :
+    J₀.chartStructure q L y (J₀.chartStructure q L y v) = -v := by
   simp only [chartStructure_apply, L.symm_apply_apply,
     Floer.almostComplexInChartAt_apply_apply hy, map_neg, L.apply_symm_apply]
 
-private theorem contDiffOn_chartStructure {n : ℕ∞} :
-    ContDiffOn ℝ n (chartStructure J₀ q L) (L.symm ⁻¹' (extChartAt I q).target) :=
+/-- The structure read in the chart is smooth on the chart target. -/
+theorem contDiffOn_chartStructure {n : ℕ∞} :
+    ContDiffOn ℝ n (J₀.chartStructure q L) (L.symm ⁻¹' (extChartAt I q).target) :=
   (contDiffOn_const.clm_comp (((Floer.contDiffOn_almostComplexInChartAt_const J₀ q
     (Q := ℝ × ℝ) (n := n)).comp ((contDiff_const.prodMk contDiff_id).comp
       L.symm.contDiff).contDiffOn fun _ hy ↦ ⟨mem_univ _, hy⟩))).clm_comp contDiffOn_const
@@ -123,15 +130,15 @@ the structure `J₀`, read in the chart at `q` and in suitable linear coordinate
 space, is at the image of `q` an orthogonal complex structure `J_c`. On a closed ball about that
 point, inside the chart, it is bounded and tamed with constant `1 / 2` by the constant form
 `⟪J_c ·, ·⟫`. -/
-private theorem exists_chartStructure_tames [I.Boundaryless]
+theorem exists_chartStructure_tames [I.Boundaryless]
     (J₀ : SmoothAlmostComplexStructure I M) (q : M) :
     ∃ (Jc : AlmostComplexStructure (EuclideanSpace ℝ (Fin (Module.finrank ℝ E))))
       (hJc : ∀ v w, ⟪Jc v, Jc w⟫ = ⟪v, w⟫)
       (L : E ≃L[ℝ] EuclideanSpace ℝ (Fin (Module.finrank ℝ E))) (r B : ℝ), 0 < r ∧
       closedBall (L (extChartAt I q q)) r ⊆ L.symm ⁻¹' (extChartAt I q).target ∧
-      (∀ y ∈ closedBall (L (extChartAt I q q)) r, ‖chartStructure J₀ q L y‖ ≤ B) ∧
+      (∀ y ∈ closedBall (L (extChartAt I q q)) r, ‖J₀.chartStructure q L y‖ ≤ B) ∧
       ∀ y ∈ closedBall (L (extChartAt I q q)) r, ∀ v,
-        1 / 2 * ‖v‖ ^ 2 ≤ Jc.symplecticForm hJc v (chartStructure J₀ q L y v) := by
+        1 / 2 * ‖v‖ ^ 2 ≤ Jc.symplecticForm hJc v (J₀.chartStructure q L y v) := by
   set φ := extChartAt I q
   have hq : φ q ∈ φ.target := mem_extChartAt_target q
   let A : AlmostComplexStructure E :=
@@ -140,7 +147,7 @@ private theorem exists_chartStructure_tames [I.Boundaryless]
         simpa only [LinearMap.comp_apply, ContinuousLinearMap.coe_coe, LinearMap.neg_apply,
           LinearMap.id_apply] using Floer.almostComplexInChartAt_apply_apply hq (0 : ℝ × ℝ) v⟩
   obtain ⟨Jc, hJc, L, hL⟩ := A.exists_continuousLinearEquiv_euclideanSpace_conj
-  set f := chartStructure J₀ q L
+  set f := J₀.chartStructure q L
   set y₀ := L (φ q)
   -- At `y₀` the structure in the chart is `J_c`.
   have hcenter (v) : f y₀ v = Jc v := by
@@ -178,13 +185,23 @@ private theorem exists_chartStructure_tames [I.Boundaryless]
     rw [hsplit]
     nlinarith [neg_abs_le ⟪Jc v, (f y - f y₀) v⟫]
 
+end TauCeti.SmoothAlmostComplexStructure
+
+namespace TauCeti.SmoothTwoForm
+
+variable {E G M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [TopologicalSpace G] {I : ModelWithCorners ℝ E G} [TopologicalSpace M] [ChartedSpace G M]
+  [IsManifold I (⊤ : ℕ∞) M] {ω : SmoothTwoForm I M}
+
+open SmoothAlmostComplexStructure
+
 omit [FiniteDimensional ℝ E] in
 /-- **A pseudoholomorphic map read in a chart, in the complex coordinate.** Let `u` be `C³` and
 `J₀`-holomorphic on an open set `U` of `ℝ × ℝ`, and let `w ∈ ℂ` have real coordinates in `U`, with
 `u` there in the source of the chart at `q`. Then the coordinate expression
 `v = L ∘ φ ∘ u ∘ equivRealProdCLM` of `u`, for the chart `φ` at `q` and linear coordinates `L`, is
 `C³` at `w` and solves `∂ₜv = J(v) ∂ₛv` there, for the structure `J = chartStructure J₀ q L`. -/
-private theorem contDiffAt_and_fderiv_I_eq_chartStructure [FiniteDimensional ℝ E] {W : Type*}
+theorem contDiffAt_and_fderiv_I_eq_chartStructure [FiniteDimensional ℝ E] {W : Type*}
     [NormedAddCommGroup W] [NormedSpace ℝ W] (ω : SmoothTwoForm I M)
     (J₀ : SmoothAlmostComplexStructure I M) (q : M) (L : E ≃L[ℝ] W) {u : ℝ × ℝ → M}
     {U : Set (ℝ × ℝ)} (hU : IsOpen U) (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 3 u U)
