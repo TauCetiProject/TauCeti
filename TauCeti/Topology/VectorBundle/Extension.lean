@@ -9,7 +9,9 @@ public import Mathlib.Analysis.Complex.Tietze
 public import Mathlib.Topology.PartitionOfUnity
 public import TauCeti.Topology.VectorBundle.Hom
 
+import TauCeti.Analysis.Normed.Module.Ball.Retraction
 import TauCeti.Topology.FiberBundle.Extension
+import TauCeti.Topology.VectorBundle.Ball
 
 /-!
 # Extending sections and bundle maps from closed subsets
@@ -28,7 +30,9 @@ invertible at every point of `s`, the extension is invertible on an open neighbo
 condition along a continuous Hom-bundle section
 (`Continuous.isOpen_setOf_clm_bundle_isInvertible`). This is the classical statement that an
 isomorphism of vector bundles over a closed subset extends to an isomorphism over a neighbourhood,
-which underlies clutching constructions and relative K-theory.
+which underlies clutching constructions and relative K-theory. If the fibre operator norm is
+continuous, radial retraction preserves a given uniform norm bound on the extension
+(`TauCeti.exists_continuous_clm_bundle_extension_isInvertible_norm_le`).
 
 ## References
 
@@ -152,5 +156,50 @@ theorem exists_continuous_clm_bundle_extension_isInvertible {s : Set B} (hs : Is
     fun x hx ↦ by simpa [hψϕ x hx] using hinv x hx, fun _ hx ↦ hx⟩
 
 end Hom
+
+section BoundedHom
+
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] [NormedAlgebra ℝ 𝕜]
+  {B : Type u} [TopologicalSpace B] [NormalSpace B] [ParacompactSpace B]
+  {F₁ F₂ : Type*} [NormedAddCommGroup F₁] [NormedSpace 𝕜 F₁] [CompleteSpace F₁]
+  [NormedAddCommGroup F₂] [NormedSpace 𝕜 F₂] [TietzeExtension.{u} (F₁ →L[𝕜] F₂)]
+  {E₁ E₂ : B → Type*} [∀ x, NormedAddCommGroup (E₁ x)] [∀ x, NormedSpace 𝕜 (E₁ x)]
+  [∀ x, NormedAddCommGroup (E₂ x)] [∀ x, NormedSpace 𝕜 (E₂ x)]
+  [TopologicalSpace (TotalSpace F₁ E₁)] [TopologicalSpace (TotalSpace F₂ E₂)]
+  [FiberBundle F₁ E₁] [VectorBundle 𝕜 F₁ E₁]
+  [FiberBundle F₂ E₂] [VectorBundle 𝕜 F₂ E₂]
+
+/-- A continuous Hom-bundle section `ϕ` on a closed set `s` extends with the same uniform
+operator-norm bound `R` when the fibre operator norm is continuous on the total space.
+If `ϕ` is invertible on `s`, the extension is invertible on an open neighbourhood of `s`. -/
+theorem exists_continuous_clm_bundle_extension_isInvertible_norm_le {s : Set B} (hs : IsClosed s)
+    (hnorm : Continuous (fun z : TotalSpace (F₁ →L[𝕜] F₂) (fun x ↦ E₁ x →L[𝕜] E₂ x) ↦ ‖z.snd‖))
+    {ϕ : ∀ x, E₁ x →L[𝕜] E₂ x}
+    (hϕ : ContinuousOn (fun x ↦ TotalSpace.mk' (F₁ →L[𝕜] F₂)
+      (E := fun y ↦ E₁ y →L[𝕜] E₂ y) x (ϕ x)) s)
+    (hinv : ∀ x ∈ s, (ϕ x).IsInvertible) {R : NNReal} (hR : ∀ x ∈ s, ‖ϕ x‖ ≤ (R : ℝ)) :
+    ∃ ψ : ∀ x, E₁ x →L[𝕜] E₂ x,
+      Continuous (fun x ↦ TotalSpace.mk' (F₁ →L[𝕜] F₂) (E := fun y ↦ E₁ y →L[𝕜] E₂ y) x (ψ x)) ∧
+      (∀ x ∈ s, ψ x = ϕ x) ∧ (∀ x, ‖ψ x‖ ≤ (R : ℝ)) ∧
+      ∃ U, IsOpen U ∧ s ⊆ U ∧ ∀ x ∈ U, (ψ x).IsInvertible := by
+  obtain ⟨ψ, hψ, hagree⟩ := exists_continuous_section_extension 𝕜 hs hϕ
+  let : ∀ x, NormedSpace ℝ (E₁ x →L[𝕜] E₂ x) :=
+    fun x ↦ NormedSpace.restrictScalars ℝ 𝕜 (E₁ x →L[𝕜] E₂ x)
+  let ψR (x : B) := radialRetraction (R : ℝ) (ψ x)
+  have hscale (x : B) :
+      ψR x = algebraMap ℝ 𝕜 (min 1 ((R : ℝ) / ‖ψ x‖)) • ψ x := radialRetraction_def _ _
+  have hψR : Continuous (fun x ↦ TotalSpace.mk' (F₁ →L[𝕜] F₂)
+      (E := fun y ↦ E₁ y →L[𝕜] E₂ y) x (ψR x)) := by
+    have hψnorm : Continuous fun x ↦ ‖ψ x‖ := hnorm.comp hψ
+    simpa only [hscale] using
+      hψ.radialRetraction_totalSpace (fun x _ ↦ hψnorm.continuousAt (x := x)) R
+  have hψRϕ (x : B) (hx : x ∈ s) : ψR x = ϕ x := by
+    simpa only [ψR, hagree x hx] using radialRetraction_of_norm_le (hR x hx)
+  have hψRnorm (x : B) : ‖ψR x‖ ≤ (R : ℝ) :=
+    (norm_radialRetraction R.coe_nonneg (ψ x)).trans_le (min_le_right _ _)
+  exact ⟨ψR, hψR, hψRϕ, hψRnorm, _, hψR.isOpen_setOf_clm_bundle_isInvertible,
+    fun x hx ↦ by simpa only [mem_ofPred_eq, hψRϕ x hx] using hinv x hx, fun _ hx ↦ hx⟩
+
+end BoundedHom
 
 end TauCeti
