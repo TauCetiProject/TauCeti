@@ -9,6 +9,7 @@ public import TauCeti.LinearAlgebra.Determinant.Complement
 public import TauCeti.LinearAlgebra.Determinant.Complex.LinearMap
 import TauCeti.LinearAlgebra.Complex.Module
 import TauCeti.LinearAlgebra.LinearEquiv.Basic
+import TauCeti.LinearAlgebra.Projection.SplittingEquiv
 
 /-!
 # The complex orientation of a determinant line read through a complement of the range
@@ -55,27 +56,6 @@ variable {M N K K' : Type*} [AddCommGroup M] [Module ℂ M] [Module ℝ M] [IsSc
   [AddCommGroup K'] [Module ℂ K'] [Module ℝ K'] [IsScalarTower ℝ ℂ K']
   {f : M →ₗ[ℂ] N} {H : Submodule ℝ N}
 
-/-- The projection of `N ⧸ range f` onto a complement `H` of the range stable under `i` commutes
-with `i`. -/
-private theorem quotientEquivOfIsCompl_I_smul (hH : IsCompl (range (f.restrictScalars ℝ)) H)
-    (hHI : ∀ y ∈ H, I • y ∈ H) (y : N) :
-    ((Submodule.quotientEquivOfIsCompl _ H hH (Submodule.Quotient.mk (I • y)) : H) : N) =
-      I • (Submodule.quotientEquivOfIsCompl _ H hH (Submodule.Quotient.mk y) : N) := by
-  set q := Submodule.quotientEquivOfIsCompl _ H hH
-  set p : H := q (Submodule.Quotient.mk y)
-  -- `y - p` lies in the range of `f`, hence so does `i • y - i • p`.
-  have hyp : y - p ∈ range (f.restrictScalars ℝ) := by
-    rw [← Submodule.Quotient.eq]
-    exact (Submodule.mk_quotientEquivOfIsCompl_apply hH _).symm
-  have hIyp : I • y - I • (p : N) ∈ range (f.restrictScalars ℝ) := by
-    obtain ⟨m, hm⟩ := hyp
-    exact ⟨I • m, by rw [restrictScalars_apply, map_smul, ← restrictScalars_apply ℝ, hm,
-      smul_sub]⟩
-  have hmk : (Submodule.Quotient.mk (I • y) : N ⧸ range (f.restrictScalars ℝ)) =
-      Submodule.Quotient.mk ((⟨I • (p : N), hHI _ p.property⟩ : H) : N) :=
-    Submodule.Quotient.eq _ |>.2 hIyp
-  rw [hmk, Submodule.quotientEquivOfIsCompl_apply_mk_right]
-
 /-- **The complex orientation read through a complement of the range.** Let `f` be complex
 linear, `H` a complement of the range of `f` stable under multiplication by `i`, and let `eK` and
 `eH` be real isomorphisms from the kernel of `f` and from `H` to complex vector spaces `K` and `K'`
@@ -93,17 +73,29 @@ theorem isComplexPositiveDetLine_iff_of_isCompl (hH : IsCompl (range (f.restrict
         ((f.restrictScalars ℝ).detLineEquivOfIsCompl hH z)) := by
   -- The complex isomorphisms of the complex kernel and cokernel with `K` and `K'`.
   let e₁ : ker f ≃ₗ[ℝ] K := (f.kerRestrictScalarsEquiv ℝ).trans eK
-  have he₁ (v : ker f) : e₁ (I • v) = I • e₁ v :=
-    hK _ _ ((f.coe_kerRestrictScalarsEquiv_apply ℝ (I • v)).trans ((Submodule.coe_smul I v).trans
-      (congrArg (I • ·) (f.coe_kerRestrictScalarsEquiv_apply ℝ v).symm)))
+  have he₁ (v : ker f) : e₁ (I • v) = I • e₁ v := hK _ _ <| calc
+    (f.kerRestrictScalarsEquiv ℝ (I • v) : M) = I • (v : M) :=
+      f.coe_kerRestrictScalarsEquiv_apply ℝ _
+    _ = I • (f.kerRestrictScalarsEquiv ℝ v : M) := by rw [f.coe_kerRestrictScalarsEquiv_apply ℝ]
   let e₂ : (N ⧸ range f) ≃ₗ[ℝ] K' := (f.cokerRestrictScalarsEquiv ℝ).symm.trans
     ((Submodule.quotientEquivOfIsCompl _ H hH).trans eH)
+  -- The projection onto `H` along the range conjugates multiplication by `i` on `N ⧸ range f`
+  -- to multiplication by `i` on `H`.
+  let fI : Module.End ℝ N := (I • LinearMap.id : N →ₗ[ℂ] N).restrictScalars ℝ
+  have hrange : range (f.restrictScalars ℝ) ≤ (range (f.restrictScalars ℝ)).comap fI := by
+    rintro _ ⟨m, rfl⟩
+    exact ⟨I • m, by simp [fI]⟩
+  have hconj := Submodule.quotientEquivOfIsCompl_conj_mapQ hH.symm hrange
+    (g := fI.restrict hHI) fun _ ↦ rfl
   have he₂ (y : N ⧸ range f) : e₂ (I • y) = I • e₂ y := by
     induction y using Submodule.Quotient.induction_on with
     | H y =>
       simp only [e₂, ← Submodule.Quotient.mk_smul, LinearEquiv.trans_apply,
         cokerRestrictScalarsEquiv_symm_mk]
-      exact hHe _ _ (quotientEquivOfIsCompl_I_smul hH hHI y)
+      have h := LinearMap.congr_fun hconj
+        (Submodule.quotientEquivOfIsCompl _ H hH (Submodule.Quotient.mk y))
+      rw [LinearEquiv.conj_apply_apply, LinearEquiv.symm_apply_apply, Submodule.mapQ_apply] at h
+      exact hHe _ _ (congrArg Subtype.val h)
   let E₁ : ker f ≃ₗ[ℂ] K := .ofBijective (e₁.toLinearMap.complexOfMapISmul he₁)
     (by simpa using e₁.bijective)
   let E₂ : (N ⧸ range f) ≃ₗ[ℂ] K' := .ofBijective (e₂.toLinearMap.complexOfMapISmul he₂)
@@ -124,17 +116,8 @@ theorem isComplexPositiveDetLine_iff_of_isCompl (hH : IsCompl (range (f.restrict
     congr 1
     · rw [← LinearEquiv.trans_apply, ← LinearEquiv.detLineCongr_trans]
       congr 2
-      exact LinearEquiv.ext fun _ ↦ by
-        simp only [e₁, LinearEquiv.trans_apply, LinearEquiv.apply_symm_apply]
-    · refine LinearMap.ext fun w ↦ ?_
-      simp only [LinearEquiv.dualMap_apply, comp_apply, LinearEquiv.coe_toLinearMap]
-      congr 1
-      rw [← LinearEquiv.trans_apply, ← LinearEquiv.trans_apply, LinearEquiv.detLineCongr_symm,
-        LinearEquiv.detLineCongr_symm, ← LinearEquiv.detLineCongr_trans,
-        ← LinearEquiv.detLineCongr_trans]
-      congr 2
-      exact LinearEquiv.ext fun _ ↦ by
-        simp only [e₂, LinearEquiv.trans_symm, LinearEquiv.symm_symm, LinearEquiv.trans_apply,
-          LinearEquiv.symm_apply_apply]
+      exact LinearEquiv.ext fun _ ↦ congrArg eK ((f.kerRestrictScalarsEquiv ℝ).apply_symm_apply _)
+    · ext w
+      simp [e₂, Function.comp_def, LinearEquiv.trans_apply]
 
 end LinearMap

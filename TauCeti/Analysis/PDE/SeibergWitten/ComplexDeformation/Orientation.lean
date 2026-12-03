@@ -32,7 +32,7 @@ containing `(g, 0)`, and suppose the kernel of `δ_ω` is a plane. Then for ever
 kernel, the element of the determinant line corresponding to `(a ∧ J₁ a) ⊗ φ` under
 `LinearMap.detLineEquivOfIsCompl`, for any functional `φ` positive on `(g, 0) ∧ (0, (√2 / 2) g ω)`,
 lies in the complex orientation of `δ_ω`
-(`TauCeti.SeibergWitten.isComplexPositiveDetLine_complexDeformationOperator_symm_tmul`). This is
+(`isComplexPositiveDetLine_complexDeformationOperator_detLineEquivOfIsCompl_symm_tmul`). This is
 the Kähler calibration of the product orientation: for `S¹ × S¹ × S²` with its product Kähler
 structure and `J ∂_s = ∂_t`, `H¹` has the frame `(ds, dt)` with `J₁ ds = dt` and `H⁰ ⊕ H⁺` the
 frame `(1, ω_u)`. The identification of the kernel and the cokernel with harmonic forms (Hodge
@@ -43,9 +43,9 @@ theory) is not done here; the statement takes the complement `C` as a hypothesis
 
 * `TauCeti.SeibergWitten.deformationTargetComplexStructure_mk_zero_eq`: `J′(g, 0) = (0, η)` for
   the self-dual form `η = (√2 / 2) g ω`.
-* `TauCeti.SeibergWitten.isComplexPositiveDetLine_complexDeformationOperator_symm_tmul`: the frames
-  `(a, J₁ a)` of the kernel and `(g, 0), (0, (√2 / 2) g ω)` of a complement are complex positive
-  for the complex orientation of `δ_ω`.
+* `isComplexPositiveDetLine_complexDeformationOperator_detLineEquivOfIsCompl_symm_tmul`: the
+  frames `(a, J₁ a)` of the kernel and `(g, 0), (0, (√2 / 2) g ω)` of a complement are complex
+  positive for the complex orientation of `δ_ω`.
 
 ## References
 
@@ -90,7 +90,7 @@ the kernel of `δ_ω` be a plane. For nonzero `a` in the kernel, and `η = (√2
 of the determinant line corresponding under `LinearMap.detLineEquivOfIsCompl` to
 `(a ∧ J₁ a) ⊗ φ`, for a functional `φ` positive on `(g, 0) ∧ (0, η)`, lies in the complex
 orientation of `δ_ω`. For `g = 1` the frame of `C` is `(1, ω_u)`. -/
-theorem isComplexPositiveDetLine_complexDeformationOperator_symm_tmul
+theorem isComplexPositiveDetLine_complexDeformationOperator_detLineEquivOfIsCompl_symm_tmul
     {C : Submodule ℝ (SmoothForm I M ℝ 0 × SmoothForm.selfDualForms (I := I) (M := M) o)}
     (hC : IsCompl (LinearMap.range (complexDeformationOperator o J hJo)) C)
     (hCJ : ∀ y ∈ C, deformationTargetComplexStructure o J hJo y ∈ C)
@@ -102,7 +102,7 @@ theorem isComplexPositiveDetLine_complexDeformationOperator_symm_tmul
       (√2 / 2 : ℝ) • SmoothForm.wedge (J.kahlerTwoForm hJo.inner_apply_apply) g)
     {φ : Dual ℝ (detLine ℝ C)}
     (hφ : 0 < φ (ιMulti ℝ _ (![⟨(g, 0), hg⟩,
-      ⟨(0, η), deformationTargetComplexStructure_mk_zero_eq o J hJo hη ▸ hCJ _ hg⟩] ∘
+      ⟨(0, η), by rw [← deformationTargetComplexStructure_mk_zero_eq o J hJo hη]; exact hCJ _ hg⟩] ∘
         Fin.cast hC2))) :
     (isComplexLinearMap_complexDeformationOperator o J hJo).IsComplexPositiveDetLine
       ((LinearMap.detLineEquivOfIsCompl hC).symm
@@ -110,12 +110,14 @@ theorem isComplexPositiveDetLine_complexDeformationOperator_symm_tmul
           (fun _ hx ↦ (isComplexLinearMap_complexDeformationOperator o J hJo
             ).apply_apply_eq_zero_of_apply_eq_zero hx) a] ∘ Fin.cast hK2) ⊗ₜ φ)) := by
   -- The second vector of the frame of `C` is `J′` of the first.
-  have hc : (⟨(0, η), deformationTargetComplexStructure_mk_zero_eq o J hJo hη ▸ hCJ _ hg⟩ : C) =
-      (deformationTargetComplexStructure o J hJo).restrict C hCJ ⟨(g, 0), hg⟩ :=
-    Subtype.ext (by
-      rw [AlmostComplexStructure.coe_restrict_apply]
-      exact (deformationTargetComplexStructure_mk_zero_eq o J hJo hη).symm)
-  rw [hc] at hφ
+  have hmem : ((0, η) : SmoothForm I M ℝ 0 × SmoothForm.selfDualForms (I := I) (M := M) o) ∈ C := by
+    rw [← deformationTargetComplexStructure_mk_zero_eq o J hJo hη]
+    exact hCJ _ hg
+  have hc : (deformationTargetComplexStructure o J hJo).restrict C hCJ ⟨(g, 0), hg⟩ =
+      ⟨(0, η), hmem⟩ :=
+    Subtype.ext ((AlmostComplexStructure.coe_restrict_apply _ _ _ _).trans
+      (deformationTargetComplexStructure_mk_zero_eq o J hJo hη))
+  rw [← hc] at hφ
   exact (isComplexLinearMap_complexDeformationOperator o J hJo
     ).isComplexPositiveDetLine_detLineEquivOfIsCompl_symm_tmul hC hCJ hK2 hC2 ha
     (by simpa using hg0) hφ

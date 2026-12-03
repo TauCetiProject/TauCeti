@@ -58,8 +58,8 @@ A complement `H` of the range of `F` stable under `J'` identifies the determinan
 complex orientation of the kernel tensored with the dual of that of `H`
 (`TauCeti.IsComplexLinearMap.isComplexPositiveDetLine_iff_of_isCompl`). On a complex line the
 frame `(v, J v)` of a nonzero `v` is complex positive
-(`TauCeti.AlmostComplexStructure.isComplexPositive_ιMulti_pair`), so when the kernel and `H` are
-complex lines, frames `(a, J a)` and `(c, J' c)` orient the determinant line complexly
+(`TauCeti.AlmostComplexStructure.isComplexPositive_ιMulti_self_apply`), so when the kernel and
+`H` are complex lines, frames `(a, J a)` and `(c, J' c)` orient the determinant line complexly
 (`TauCeti.IsComplexLinearMap.isComplexPositiveDetLine_detLineEquivOfIsCompl_symm_tmul`). This is
 how the complex orientation of an elliptic operator is read through harmonic representatives of
 its cokernel.
@@ -419,7 +419,7 @@ variable {K' : Type*} [AddCommGroup K'] [Module ℂ K'] [Module ℝ K'] [IsScala
 /-- **A complex frame of a complex line is complex positive.** On a real plane with an almost
 complex structure `J`, for every nonzero `v` the frame `(v, J v)` is positive for the complex
 orientation: `v ∧ J v` is complex positive in the real determinant line of the complex line. -/
-theorem AlmostComplexStructure.isComplexPositive_ιMulti_pair (J : AlmostComplexStructure V)
+theorem AlmostComplexStructure.isComplexPositive_ιMulti_self_apply (J : AlmostComplexStructure V)
     (hV : Module.finrank ℝ V = 2) {v : V} (hv : v ≠ 0) :
     letI := J.complexModule
     letI := J.complexModule_isScalarTower
@@ -435,17 +435,13 @@ theorem AlmostComplexStructure.isComplexPositive_ιMulti_pair (J : AlmostComplex
   have hb : ⇑b = ![v] := by simp [b]
   have h := isComplexPositive_ιMulti_complexToRealFamily b (hV.trans (by norm_num))
   -- The real family underlying the complex basis `(v)` is `(v, i • v) = (v, J v)`.
+  have hk (k : Fin 2) : complexToRealFamily ![v] k = Complex.basisOneI k • v := by
+    have hkk : complexRealIndexEquiv 1 (0, k) = k :=
+      Fin.ext (by rw [complexRealIndexEquiv_apply_val]; simp)
+    simpa [hkk] using complexToRealFamily_complexRealIndexEquiv ![v] 0 k
   convert h using 3
   ext j
-  obtain ⟨j, hj⟩ := j
-  interval_cases j
-  · have h0 : complexRealIndexEquiv 1 (0, 0) = 0 := by
-      rw [complexRealIndexEquiv_apply]; rfl
-    simpa [hb, h0] using (complexToRealFamily_complexRealIndexEquiv ![v] 0 0).symm
-  · have h1 : complexRealIndexEquiv 1 (0, 1) = 1 := by
-      rw [complexRealIndexEquiv_apply]; rfl
-    simpa [hb, h1, J.complexModule_I_smul] using
-      (complexToRealFamily_complexRealIndexEquiv ![v] 0 1).symm
+  fin_cases j <;> simp [hb, hk, J.complexModule_I_smul]
 
 /-- **The complex orientation read through a complement of the range.** Let `F` intertwine the
 almost complex structures `J` and `J'`, let `H` be a complement of the range of `F` stable under
@@ -499,17 +495,18 @@ theorem IsComplexLinearMap.isComplexPositiveDetLine_detLineEquivOfIsCompl_symm_t
   let := JH.complexModule
   let := JH.complexModule_isScalarTower
   -- Read the kernel and `H` as complex lines for the restricted structures.
+  have hK (v w : LinearMap.ker F) (h : (w : V) = J v) : w = I • v := by
+    rw [JK.complexModule_I_smul]
+    exact Subtype.ext (h.trans (J.coe_restrict_apply _ _ v).symm)
+  have hHe (v w : H) (h : (w : W) = J' v) : w = I • v := by
+    rw [JH.complexModule_I_smul]
+    exact Subtype.ext (h.trans (J'.coe_restrict_apply _ _ v).symm)
   rw [hF.isComplexPositiveDetLine_iff_of_isCompl hH hHJ (LinearEquiv.refl ℝ _)
-    (LinearEquiv.refl ℝ _)
-    (fun v w h ↦ by rw [LinearEquiv.refl_apply, LinearEquiv.refl_apply, JK.complexModule_I_smul]
-                    exact Subtype.ext (h.trans (J.coe_restrict_apply _ _ v).symm))
-    (fun v w h ↦ by rw [LinearEquiv.refl_apply, LinearEquiv.refl_apply, JH.complexModule_I_smul]
-                    exact Subtype.ext (h.trans (J'.coe_restrict_apply _ _ v).symm)),
-    LinearEquiv.apply_symm_apply, LinearEquiv.detLineCongr_refl, LinearEquiv.detLineCongr_refl,
-    LinearEquiv.refl_symm, LinearEquiv.dualMap_refl, TensorProduct.congr_refl_refl,
-    LinearEquiv.refl_apply]
-  have hcH := JH.isComplexPositive_ιMulti_pair hH2 hc
-  exact (JK.isComplexPositive_ιMulti_pair hK2 ha).isComplexPositiveTMulDual_tmul
+    (LinearEquiv.refl ℝ _) hK hHe]
+  simp only [LinearEquiv.apply_symm_apply, LinearEquiv.detLineCongr_refl, LinearEquiv.refl_symm,
+    LinearEquiv.dualMap_refl, TensorProduct.congr_refl_refl, LinearEquiv.refl_apply]
+  have hcH := JH.isComplexPositive_ιMulti_self_apply hH2 hc
+  exact (JK.isComplexPositive_ιMulti_self_apply hK2 ha).isComplexPositiveTMulDual_tmul
     ((hcH.isComplexPositiveDual_iff).2 hφ)
 
 end Complement
