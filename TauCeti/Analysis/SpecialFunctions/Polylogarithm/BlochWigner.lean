@@ -9,8 +9,9 @@ public import TauCeti.Analysis.SpecialFunctions.Polylogarithm.ClosedDisc
 public import TauCeti.Analysis.SpecialFunctions.Polylogarithm.Lobachevsky
 import Mathlib.Analysis.SpecificLimits.Normed
 import Mathlib.Analysis.Calculus.Deriv.Star
+import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
 import TauCeti.Analysis.Complex.Basic
-import TauCeti.Analysis.SpecialFunctions.Complex.Log.Deriv
+import TauCeti.Analysis.InnerProductSpace.NormPow
 import TauCeti.Analysis.SpecialFunctions.Polylogarithm.Boundary
 import TauCeti.Analysis.SpecialFunctions.Polylogarithm.Conj
 import TauCeti.Analysis.SpecialFunctions.Polylogarithm.Continuity
@@ -195,9 +196,10 @@ theorem _root_.HasDerivAt.blochWigner {f : ℝ → ℂ} {a : ℝ} {d : ℂ}
       (((hasDerivAt_const a (1 : ℂ)).sub hf).clog_real ht)
   have hp := (hasDerivAt_polylog 2 ht hs).comp a hf
   have hn : HasDerivAt (fun t ↦ Real.log ‖f t‖) (d / f a).re a := by
-    refine ((Complex.hasFDerivAt_log_norm hs).comp_hasDerivAt a hf).congr_deriv ?_
-    rw [ContinuousLinearMap.comp_apply, Complex.reCLM_apply, ContinuousLinearMap.mul_apply',
-      mul_comm (f a)⁻¹ d, ← div_eq_mul_inv]
+    refine ((TauCeti.hasFDerivAt_log_norm_of_ne hs).comp_hasDerivAt a hf).congr_deriv ?_
+    simp only [smul_apply, smul_eq_mul, innerSL_apply_apply, Complex.inner, Complex.sq_norm,
+      Complex.div_re, Complex.mul_re, Complex.conj_re, Complex.conj_im]
+    ring
   have hd := (Complex.imCLM.hasFDerivAt.comp_hasDerivAt a hp).add
     ((Complex.imCLM.hasFDerivAt.comp_hasDerivAt a ha).mul hn)
   refine (hd.congr_of_eventuallyEq (Eventually.of_forall fun t ↦

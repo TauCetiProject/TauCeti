@@ -9,9 +9,7 @@ public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
 import Mathlib.Analysis.Calculus.ContDiff.RestrictScalars
 import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
-import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.Analysis.SpecialFunctions.Complex.Analytic
-import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import TauCeti.Analysis.Complex.IteratedDeriv
 
 /-!
@@ -32,8 +30,6 @@ derivatives along the real parameter `t : ℝ` of the shifted principal complex 
   at `u : ℝ` when `(u : ℂ) + z ∈ Complex.slitPlane`.
 * `Complex.iteratedDeriv_log_ofReal_add`: for `k ≥ 1` and `(u : ℂ) + z ∈ Complex.slitPlane`,
   `iteratedDeriv k (fun t : ℝ ↦ Complex.log ((t : ℂ) + z)) u = (-1)^(k - 1) * (k - 1)! / (u + z)^k`.
-* `Complex.hasFDerivAt_log_norm`: at nonzero `z`, the real derivative of the log norm
-  sends `v` to `(v / z).re`.
 -/
 
 public section
@@ -95,23 +91,5 @@ theorem iteratedDeriv_log_ofReal_add {k : ℕ} (hk : 1 ≤ k) {u : ℝ} {z : ℂ
     _root_.iteratedDeriv_succ_log h, Nat.add_sub_cancel]
   have hexp : -(m : ℤ) - 1 = -((m + 1 : ℕ) : ℤ) := by omega
   rw [hexp, zpow_neg, zpow_natCast, div_eq_mul_inv]
-
-/-- At a nonzero complex number `z`, the real derivative of the log norm sends `v` to
-`(v / z).re`. -/
-theorem hasFDerivAt_log_norm {z : ℂ} (hz : z ≠ 0) :
-    HasFDerivAt (fun w : ℂ ↦ Real.log ‖w‖)
-      (reCLM.comp (ContinuousLinearMap.mul ℝ ℂ z⁻¹)) z := by
-  have hn : ‖z‖ ^ 2 ≠ 0 := pow_ne_zero _ (norm_ne_zero_iff.mpr hz)
-  have hd := ((hasStrictFDerivAt_norm_sq z).hasFDerivAt.log hn).const_smul (1 / 2 : ℝ)
-  refine (hd.congr_of_eventuallyEq (Eventually.of_forall fun w ↦ ?_)).congr_fderiv ?_
-  · simp only [Pi.smul_apply, Real.log_pow, smul_eq_mul]
-    ring
-  · ext v
-    simp only [smul_apply, ContinuousLinearMap.comp_apply, reCLM_apply,
-      ContinuousLinearMap.mul_apply', innerSL_apply_apply, Complex.inner, Complex.sq_norm,
-      smul_eq_mul]
-    rw [mul_comm z⁻¹ v, ← div_eq_mul_inv, div_re]
-    simp only [mul_re, conj_re, conj_im]
-    ring
 
 end Complex
