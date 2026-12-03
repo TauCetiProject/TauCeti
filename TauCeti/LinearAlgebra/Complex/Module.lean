@@ -47,12 +47,13 @@ Multiplication by `I` squares to `-1` as a real-linear endomorphism of a complex
 
 A real-linear map between complex modules that commutes with multiplication by `I` is complex
 linear (`LinearMap.map_smul_of_map_I_smul`, `LinearMap.complexOfMapISmul`), and one that
-anticommutes with it is conjugate-linear (`LinearMap.map_smul_eq_conj_smul_of_map_I_smul`). A
-real-linear map which at each vector either commutes or anticommutes with `I` does one of the two
-everywhere (`LinearMap.forall_map_I_smul_eq_or_forall_map_I_smul_eq_neg`), so it is semilinear for
-the identity or for complex conjugation (`LinearMap.exists_algHom_map_smul_of_map_I_smul`). The
-non-instance `RestrictScalars.realModule` normalizes the restricted real module at the
-additive-group parent for use in constructions on real modules.
+anticommutes with it is conjugate-linear (`LinearMap.map_smul_eq_conj_smul_of_map_I_smul`). An
+additive map which at each vector either commutes or anticommutes with `I` does one of the two
+everywhere (`AddMonoidHom.forall_map_I_smul_eq_or_forall_map_I_smul_eq_neg`), so a real-linear
+such map is semilinear for the identity or for complex conjugation
+(`LinearMap.exists_algHom_map_smul_of_map_I_smul`). The non-instance `RestrictScalars.realModule`
+normalizes the restricted real module at the additive-group parent for use in constructions on real
+modules.
 
 Likewise an `ℝ`-algebra map out of the complex plane is determined by its value at `I`, so a
 conjugacy `g z = w * f z * w⁻¹` by a unit `w` between two such maps holds everywhere once it holds
@@ -415,6 +416,29 @@ theorem Complex.val_mk0_I_mem_skewAdjoint :
 
 section ComplexOfMapISmul
 
+namespace AddMonoidHom
+
+variable {V W : Type*} [AddCommGroup V] [Module ℂ V] [AddCommGroup W] [Module ℂ W]
+
+/-- An additive map between complex modules which sends each `I • v` either to `I • u v` or to
+`-(I • u v)` does so with one common sign. For a real-linear map this makes it complex linear
+(`LinearMap.map_smul_of_map_I_smul`) or conjugate linear
+(`LinearMap.map_smul_eq_conj_smul_of_map_I_smul`). -/
+theorem forall_map_I_smul_eq_or_forall_map_I_smul_eq_neg (u : V →+ W)
+    (h : ∀ v, u (Complex.I • v) = Complex.I • u v ∨ u (Complex.I • v) = -(Complex.I • u v)) :
+    (∀ v, u (Complex.I • v) = Complex.I • u v) ∨ ∀ v, u (Complex.I • v) = -(Complex.I • u v) := by
+  -- If the signs at `v` and `w` differ, the sign at `v + w` forces `u v = 0` or `u w = 0`, and at
+  -- a vector with `u v = 0` both signs hold.
+  by_contra! hne
+  obtain ⟨⟨v, hv⟩, w, hw⟩ := hne
+  have hv' := (h v).resolve_left hv
+  have hw' := (h w).resolve_right hw
+  rcases h (v + w) with h' | h' <;> rw [smul_add, map_add, map_add, hv', hw'] at h'
+  · exact hv (by rw [hv']; linear_combination (norm := module) h')
+  · exact hw (by rw [hw']; linear_combination (norm := module) h')
+
+end AddMonoidHom
+
 variable {V W : Type*} [AddCommGroup V] [Module ℝ V] [Module ℂ V] [IsScalarTower ℝ ℂ V]
   [AddCommGroup W] [Module ℝ W] [Module ℂ W] [IsScalarTower ℝ ℂ W]
 
@@ -456,30 +480,12 @@ theorem map_smul_eq_conj_smul_of_map_I_smul (u : V →ₗ[ℝ] W)
   rw [← Complex.re_smul_add_im_smul z v, map_add, map_smul, map_smul, h, Complex.conj_re,
     Complex.conj_im, smul_neg, neg_smul]
 
-omit [IsScalarTower ℝ ℂ V] [IsScalarTower ℝ ℂ W] in
-/-- A real-linear map between complex modules which sends each `I • v` either to `I • u v` or to
-`-(I • u v)` does so with one common sign, so it is complex linear
-(`LinearMap.map_smul_of_map_I_smul`) or conjugate linear
-(`LinearMap.map_smul_eq_conj_smul_of_map_I_smul`). -/
-theorem forall_map_I_smul_eq_or_forall_map_I_smul_eq_neg (u : V →ₗ[ℝ] W)
-    (h : ∀ v, u (Complex.I • v) = Complex.I • u v ∨ u (Complex.I • v) = -(Complex.I • u v)) :
-    (∀ v, u (Complex.I • v) = Complex.I • u v) ∨ ∀ v, u (Complex.I • v) = -(Complex.I • u v) := by
-  -- If the signs at `v` and `w` differ, the sign at `v + w` forces `u v = 0` or `u w = 0`, and at
-  -- a vector with `u v = 0` both signs hold.
-  by_contra! hne
-  obtain ⟨⟨v, hv⟩, w, hw⟩ := hne
-  have hv' := (h v).resolve_left hv
-  have hw' := (h w).resolve_right hw
-  rcases h (v + w) with h' | h' <;> rw [smul_add, map_add, map_add, hv', hw'] at h'
-  · exact hv (by rw [hv']; linear_combination (norm := module) h')
-  · exact hw (by rw [hw']; linear_combination (norm := module) h')
-
 /-- A real-linear map between complex modules which sends each `I • v` either to `I • u v` or to
 `-(I • u v)` is semilinear for the identity or for complex conjugation. -/
 theorem exists_algHom_map_smul_of_map_I_smul (u : V →ₗ[ℝ] W)
     (h : ∀ v, u (Complex.I • v) = Complex.I • u v ∨ u (Complex.I • v) = -(Complex.I • u v)) :
     ∃ σ : ℂ →ₐ[ℝ] ℂ, ∀ (z : ℂ) (v : V), u (z • v) = σ z • u v := by
-  rcases u.forall_map_I_smul_eq_or_forall_map_I_smul_eq_neg h with h | h
+  rcases u.toAddMonoidHom.forall_map_I_smul_eq_or_forall_map_I_smul_eq_neg h with h | h
   · exact ⟨AlgHom.id ℝ ℂ, u.map_smul_of_map_I_smul h⟩
   · exact ⟨Complex.conjAe.toAlgHom, u.map_smul_eq_conj_smul_of_map_I_smul h⟩
 

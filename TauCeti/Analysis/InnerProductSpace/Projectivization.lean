@@ -198,4 +198,12 @@ theorem mem_rayTransitionAut_iff {Φ : Equiv.Perm (ℙ 𝕜 E)} :
       ∀ p q, (Φ p).rayTransitionProbability (Φ q) = p.rayTransitionProbability q :=
   Iff.rfl
 
+/-- An element of `rayTransitionAut 𝕜 E` preserves the transition probability. -/
+@[simp]
+theorem rayTransitionAut.rayTransitionProbability_apply (Φ : rayTransitionAut 𝕜 E)
+    (p q : ℙ 𝕜 E) :
+    ((Φ : Equiv.Perm (ℙ 𝕜 E)) p).rayTransitionProbability ((Φ : Equiv.Perm (ℙ 𝕜 E)) q) =
+      p.rayTransitionProbability q :=
+  Φ.property p q
+
 end TauCeti

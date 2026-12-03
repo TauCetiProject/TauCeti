@@ -238,32 +238,31 @@ private theorem norm_one_add_inner_gauge {y z : H} (hy : ⟪u, y⟫_ℂ = 0) (hz
 variable (hsurj : Function.Surjective Φ)
 include hsurj
 
-/-- `g y` lies on the ray of `φ y`. -/
+/-- `g y` is a unimodular multiple of `φ y`. -/
 private theorem exists_gauge_eq_smul {y : H} (hy : ⟪u, y⟫_ℂ = 0) :
-    ∃ c : ℂ, gauge Φ u y = c • rayLift Φ y := by
+    ∃ c : ℂ, ‖c‖ = 1 ∧ gauge Φ u y = c • rayLift Φ y := by
+  rcases eq_or_ne y 0 with rfl | hy0
+  · exact ⟨1, norm_one, by rw [gauge_zero hΦ hu, rayLift_zero, smul_zero]⟩
   obtain ⟨a, b, hab⟩ := Submodule.mem_span_pair.1 (rayLift_add_mem_span hΦ hsurj u y)
   have hinner : ⟪rayLift Φ u, rayLift Φ (u + y)⟫_ℂ = a := by
     rw [← hab, inner_add_right, inner_smul_right, inner_smul_right, inner_self_rayLift hu,
       (inner_rayLift_eq_zero_iff hΦ).2 hy]
     simp
   have ha : a ≠ 0 := hinner ▸ inner_rayLift_add_ne_zero hΦ hu hy
-  refine ⟨a⁻¹ * b, ?_⟩
-  rw [gauge, hinner, ← hab, smul_add, smul_smul, inv_mul_cancel₀ ha, one_smul,
-    add_sub_cancel_left, smul_smul]
+  have hc : gauge Φ u y = (a⁻¹ * b) • rayLift Φ y := by
+    rw [gauge, hinner, ← hab, smul_add, smul_smul, inv_mul_cancel₀ ha, one_smul,
+      add_sub_cancel_left, smul_smul]
+  refine ⟨a⁻¹ * b, ?_, hc⟩
+  have h := norm_gauge hΦ hu hy
+  rw [hc, norm_smul, norm_rayLift] at h
+  exact (mul_eq_right₀ (norm_ne_zero_iff.2 hy0)).1 h
 
 private theorem norm_inner_gauge {y z : H} (hy : ⟪u, y⟫_ℂ = 0) (hz : ⟪u, z⟫_ℂ = 0) :
     ‖⟪gauge Φ u y, gauge Φ u z⟫_ℂ‖ = ‖⟪y, z⟫_ℂ‖ := by
-  obtain ⟨c, hc⟩ := exists_gauge_eq_smul hΦ hu hsurj hy
-  obtain ⟨d, hd⟩ := exists_gauge_eq_smul hΦ hu hsurj hz
-  -- `g y = c • φ y` with `‖g y‖ = ‖φ y‖`, so the factor `c` does not change moduli.
-  have key {c : ℂ} {v : K} (h : ‖c • v‖ = ‖v‖) (w : K) : ‖⟪c • v, w⟫_ℂ‖ = ‖⟪v, w⟫_ℂ‖ := by
-    rcases eq_or_ne v 0 with rfl | hv
-    · simp
-    rw [norm_smul] at h
-    rw [inner_smul_left, norm_mul, RCLike.norm_conj, (mul_eq_right₀ (norm_ne_zero_iff.2 hv)).1 h,
-      one_mul]
-  rw [hc, hd, key (by rw [← hc, norm_gauge hΦ hu hy, norm_rayLift]), norm_inner_symm,
-    key (by rw [← hd, norm_gauge hΦ hu hz, norm_rayLift]), norm_inner_symm, norm_inner_rayLift hΦ]
+  obtain ⟨c, hc1, hc⟩ := exists_gauge_eq_smul hΦ hu hsurj hy
+  obtain ⟨d, hd1, hd⟩ := exists_gauge_eq_smul hΦ hu hsurj hz
+  rw [hc, hd, inner_smul_left, inner_smul_right]
+  simp [hc1, hd1, norm_inner_rayLift hΦ]
 
 /-- `g` preserves the real parts of inner products on the orthogonal complement of `u`. -/
 private theorem re_inner_gauge {y z : H} (hy : ⟪u, y⟫_ℂ = 0) (hz : ⟪u, z⟫_ℂ = 0) :
@@ -281,20 +280,13 @@ private theorem gauge_I_smul {y : H} (hy : ⟪u, y⟫_ℂ = 0) :
   have hIy : ⟪u, I • y⟫_ℂ = 0 := by rw [inner_smul_right, hy, mul_zero]
   rcases eq_or_ne y 0 with rfl | hy0
   · simp [gauge_zero hΦ hu]
-  obtain ⟨c, hc⟩ := exists_gauge_eq_smul hΦ hu hsurj hy
-  obtain ⟨d, hd⟩ := exists_gauge_eq_smul hΦ hu hsurj hIy
+  obtain ⟨c, hc1, hc⟩ := exists_gauge_eq_smul hΦ hu hsurj hy
+  obtain ⟨d, hd1, hd⟩ := exists_gauge_eq_smul hΦ hu hsurj hIy
   rw [rayLift_smul, Complex.norm_I, Complex.ofReal_one, one_smul] at hd
-  have hc0 : c ≠ 0 := by
-    rintro rfl
-    rw [zero_smul, ← norm_eq_zero, norm_gauge hΦ hu hy] at hc
-    exact hy0 (norm_eq_zero.1 hc)
+  have hc0 : c ≠ 0 := norm_ne_zero_iff.1 (hc1.trans_ne one_ne_zero)
   have hl : gauge Φ u (I • y) = (d / c) • gauge Φ u y := by
     rw [hd, hc, smul_smul, div_mul_cancel₀ _ hc0]
-  have hy' : ‖y‖ ≠ 0 := norm_ne_zero_iff.2 hy0
-  have hnorm : ‖d / c‖ = 1 := by
-    have h := norm_gauge hΦ hu hIy
-    rw [hl, norm_smul, norm_gauge hΦ hu hy, norm_smul, Complex.norm_I, one_mul] at h
-    exact (mul_eq_right₀ hy').1 h
+  have hnorm : ‖d / c‖ = 1 := by rw [norm_div, hc1, hd1, div_one]
   have hre : (d / c).re = 0 := by
     have h := re_inner_gauge hΦ hu hsurj hIy hy
     rw [hl, inner_smul_left, inner_smul_left, inner_self_eq_norm_sq_to_K,
@@ -302,14 +294,16 @@ private theorem gauge_I_smul {y : H} (hy : ⟪u, y⟫_ℂ = 0) :
       ← Complex.ofReal_pow, Complex.re_mul_ofReal, Complex.re_mul_ofReal, Complex.conj_re] at h
     simpa [hy0] using h
   -- A complex number of modulus one with vanishing real part is `I` or `-I`.
-  have him : (d / c).im * (d / c).im = 1 := by
-    have h := congrArg (· ^ 2) hnorm
-    simp only [Complex.sq_norm, Complex.normSq_apply, hre] at h
-    linarith
-  rcases mul_self_eq_one_iff.1 him with h | h
-  · exact Or.inl (by rw [hl, show d / c = I from Complex.ext (by simp [hre]) (by simp [h])])
-  · exact Or.inr (by rw [hl, show d / c = -I from Complex.ext (by simp [hre]) (by simp [h]),
-      neg_smul])
+  have hI : d / c = I ∨ d / c = -I := by
+    have him : (d / c).im * (d / c).im = 1 := by
+      have h := congrArg (· ^ 2) hnorm
+      simp only [Complex.sq_norm, Complex.normSq_apply, hre] at h
+      linarith
+    refine (mul_self_eq_one_iff.1 him).imp (fun h ↦ ?_) fun h ↦ ?_ <;>
+      exact Complex.ext (by simp [hre]) (by simp [h])
+  rcases hI with h | h
+  · exact Or.inl (by rw [hl, h])
+  · exact Or.inr (by rw [hl, h, neg_smul])
 
 /-- `g` is an isometry of the orthogonal complement of `u`. -/
 private theorem isometry_gauge : Isometry fun y : (ℂ ∙ u)ᗮ ↦ gauge Φ u y := by
@@ -364,8 +358,7 @@ private def wignerOp (σ : ℂ →ₐ[ℝ] ℂ) : H →ₗ[ℝ] K :=
 private theorem wignerOp_apply (σ : ℂ →ₐ[ℝ] ℂ) (x : H) :
     wignerOp hΦ hu hsurj σ x =
       σ ⟪u, x⟫_ℂ • rayLift Φ u + gauge Φ u ((ℂ ∙ u)ᗮ.starProjection x) := by
-  rw [← gaugeLinear_apply hΦ hu hsurj]
-  rfl
+  simp [wignerOp, gaugeLinear_apply]
 
 variable {σ : ℂ →ₐ[ℝ] ℂ}
 
@@ -400,7 +393,7 @@ private theorem exists_smul_rayLift_eq_wignerOp
   by_cases hα : α = 0
   · have hPx : (ℂ ∙ u)ᗮ.starProjection x = x := Submodule.starProjection_eq_self_iff.2
       (Submodule.mem_orthogonal_singleton_iff_inner_right.2 hα)
-    obtain ⟨c, hc⟩ := exists_gauge_eq_smul hΦ hu hsurj hα
+    obtain ⟨c, -, hc⟩ := exists_gauge_eq_smul hΦ hu hsurj hα
     exact ⟨c, by rw [wignerOp_apply, ← hα_def, hα, map_zero, zero_smul, zero_add, hPx, hc]⟩
   set y := α⁻¹ • (ℂ ∙ u)ᗮ.starProjection x
   have hdecomp : α • u + (ℂ ∙ u)ᗮ.starProjection x = x := by
