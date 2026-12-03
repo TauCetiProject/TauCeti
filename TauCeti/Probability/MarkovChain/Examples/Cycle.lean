@@ -225,17 +225,8 @@ theorem cycleKernel_tvToStationary_uniformOn (t : ℕ) :
 state. -/
 theorem cycleKernel_tvBetweenStarts (hn : 1 < n) (t : ℕ) :
     (cycleKernel n).tvBetweenStarts t = 1 := by
-  have h10 : (1 : Fin n) ≠ 0 := by
-    intro h
-    have hv := congrArg Fin.val h
-    rw [Fin.val_one', Nat.mod_eq_of_lt hn, Fin.val_zero] at hv
-    omega
-  have hne : (1 : Fin n) + (t : Fin n) ≠ 0 + (t : Fin n) :=
-    fun h => h10 (add_right_cancel h)
   have distance : tvDist ((cycleKernel n ^ t) 0) ((cycleKernel n ^ t) 1) / 2 = 1 := by
-    rw [cycleKernel_pow_apply n t 0, tvDist_dirac_left, Measure.real,
-      cycleKernel_pow_apply_singleton, ite_eq_right hne]
-    norm_num
+    simp [Measure.real, hn.ne']
   refine le_antisymm (Kernel.tvBetweenStarts_le_one (κ := cycleKernel n)) ?_
   rw [← distance]
   exact (cycleKernel n).tvDist_pow_apply_div_two_le_tvBetweenStarts (t := t) 0 1
