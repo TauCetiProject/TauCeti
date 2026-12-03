@@ -84,7 +84,8 @@ private theorem range_lerayProjection_comp_topBaseL_le :
   refine ⟨mk (lerayProjectionAux u) ?_, ?_⟩
   · rw [mem_solenoidalW1pSubmodule_iff, topBaseL_lerayProjectionAux]
     exact lerayProjection_apply_mem _
-  · change (toLpL E 2 μ _ : Lp E 2 μ) = lerayProjection μ (WeakDerivStep.topBaseL _ u)
+  · simp only [ContinuousLinearMap.coe_coe, ContinuousLinearMap.comp_apply,
+      Submodule.subtypeL_apply]
     rw [coe_toLpL_apply, subtypeₗᵢ_mk, topBaseL_lerayProjectionAux]
 
 variable (μ) in
