@@ -200,7 +200,8 @@ private theorem ae_norm_heatSemigroup_le {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp :
     ∀ᵐ x ∂volume, ‖heatSemigroup hp t f x‖ ≤
       (eLpNorm (heatSemigroup hp t f : E → F) ∞ volume).toReal := by
   have hg : MemLp (heatSemigroup hp t f : E → F) ∞ volume :=
-    (eLpNorm_heatSemigroup_top_le hp ht f).trans_lt (by finiteness)
+    (memLp_iff_eLpNorm_of_ne_zero ENNReal.top_ne_zero).2
+      ((eLpNorm_heatSemigroup_top_le hp ht f).trans_lt (by finiteness))
   simpa only [toReal_eLpNorm] using ae_le_lpNorm_exponent_top hg
 
 /-- **Instantaneous smoothness for `Lᵖ` data.** At every positive time the heat semigroup
