@@ -44,14 +44,14 @@ noncomputable def dynamicalDistance (T : X → X) (n : ℕ) (x y : X) : ℝ :=
   NNReal.coe_nonneg _
 
 /-- Extending the horizon can only increase the dynamical distance. -/
-theorem dynamicalDistance_mono (T : X → X) (x y : X) :
+theorem dynamicalDistance_monotone (T : X → X) (x y : X) :
     Monotone (fun n ↦ dynamicalDistance T n x y) :=
   fun _ _ hmn ↦ NNReal.coe_le_coe.mpr (Finset.sup_mono (Finset.range_subset_range.mpr hmn))
 
 /-- The dynamical distance at time `n` is bounded by the distance at time `n + 1`. -/
 theorem dynamicalDistance_le_succ (T : X → X) (n : ℕ) (x y : X) :
     dynamicalDistance T n x y ≤ dynamicalDistance T (n + 1) x y :=
-  dynamicalDistance_mono T x y (Nat.le_succ n)
+  dynamicalDistance_monotone T x y (Nat.le_succ n)
 
 end NNDist
 
