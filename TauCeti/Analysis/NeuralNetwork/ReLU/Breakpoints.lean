@@ -17,6 +17,7 @@ import Mathlib.Topology.Order.IntermediateValue
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
 import TauCeti.Order.Interval.Finset.Basic
+import TauCeti.Topology.Order.Interval.Basic
 
 /-!
 # Finite breakpoint sets for real functions
@@ -140,19 +141,15 @@ theorem AffineOffFinset.exists_eqOn_Icc {g : ℝ → ℝ} {s : Finset ℝ} (hg :
     ∃ c e : ℝ, EqOn g (fun x => c * x + e) (Icc a b) := by
   by_cases hab_le : a ≤ b
   · have hopen : IsOpen ((s : Set ℝ)ᶜ) := s.finite_toSet.isClosed.isOpen_compl
-    have ha : a ∈ (s : Set ℝ)ᶜ := fun h => disjoint_left.mp hab ⟨le_rfl, hab_le⟩ h
-    have hb : b ∈ (s : Set ℝ)ᶜ := fun h => disjoint_left.mp hab ⟨hab_le, le_rfl⟩ h
-    obtain ⟨l, u, ⟨hal, hau⟩, hleft⟩ := mem_nhds_iff_exists_Ioo_subset.mp (hopen.mem_nhds ha)
-    obtain ⟨v, r, ⟨hbv, hbr⟩, hright⟩ := mem_nhds_iff_exists_Ioo_subset.mp (hopen.mem_nhds hb)
-    have hd : Disjoint (Ioo l r) (s : Set ℝ) := by
-      refine disjoint_left.mpr fun x hx hxs => ?_
-      by_cases hxa : x < a
-      · exact hleft ⟨hx.1, hxa.trans hau⟩ hxs
-      by_cases hbx : b < x
-      · exact hright ⟨hbv.trans hbx, hx.2⟩ hxs
-      exact disjoint_left.mp hab ⟨le_of_not_gt hxa, le_of_not_gt hbx⟩ hxs
+    have hsub : uIcc a b ⊆ (s : Set ℝ)ᶜ := by
+      rw [uIcc_of_le hab_le]
+      exact disjoint_left.mp hab
+    obtain ⟨l, r, hinterval, hcomplement⟩ := hopen.exists_Ioo_subset_of_uIcc_subset hsub
+    have hd : Disjoint (Ioo l r) (s : Set ℝ) :=
+      disjoint_left.mpr fun _ hx => hcomplement hx
     obtain ⟨c, e, heq⟩ := affineOffFinset_iff.mp hg hd
-    exact ⟨c, e, fun x hx => heq ⟨hal.trans_le hx.1, hx.2.trans_lt hbr⟩⟩
+    rw [uIcc_of_le hab_le] at hinterval
+    exact ⟨c, e, heq.mono hinterval⟩
   · exact ⟨0, 0, fun x hx => (hab_le (hx.1.trans hx.2)).elim⟩
 
 /-- An `AffineOffFinset` function agrees with one affine map on each order-connected
