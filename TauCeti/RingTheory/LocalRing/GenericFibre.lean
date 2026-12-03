@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.AdicCompletion.Basic
-public import Mathlib.RingTheory.Artinian.Defs
 public import Mathlib.RingTheory.Ideal.Over
 public import Mathlib.RingTheory.IntegralClosure.IsIntegral.Defs
 public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
@@ -19,7 +18,9 @@ import Mathlib.RingTheory.HopkinsLevitzki
 import Mathlib.RingTheory.Ideal.Quotient.Noetherian
 import Mathlib.RingTheory.KrullDimension.Basic
 import TauCeti.RingTheory.AdicCompletion.Finite
+import TauCeti.RingTheory.Artinian.Finite
 import TauCeti.RingTheory.Ideal.Height
+import TauCeti.RingTheory.Ideal.Quotient.DedekindDomain
 import TauCeti.RingTheory.Ideal.Quotient.Operations
 import TauCeti.RingTheory.Localization.Ideal
 
@@ -51,15 +52,13 @@ finite over `O`, and Nakayama's lemma over the precomplete ring `O`
 
 ## Main results
 
-* `Module.Finite.of_isArtinianRing_of_surjective`: an Artinian quotient of a local `O`-algebra with
-  residue field finite over `O` is finite over `O`.
 * `TauCeti.finite_quotient_of_forall_lt_mem`: a quotient of `A` by a prime `q` not containing `x`,
   such that every prime strictly containing `q` contains `x`, is finite over `O`.
-* `TauCeti.finite_quotient_under_of_isMaximal`: for a maximal ideal `𝔪` of the generic fibre,
+* `Ideal.finite_quotient_under_of_isMaximal`: for a maximal ideal `𝔪` of the generic fibre,
   `A ⧸ (𝔪 ∩ A)` is finite over `O`.
-* `TauCeti.isIntegral_algebraMap_quotient_of_isMaximal`: the image of `A` in the residue field
+* `Ideal.isIntegral_algebraMap_quotient_of_isMaximal`: the image of `A` in the residue field
   `C ⧸ 𝔪` is integral over `O`.
-* `TauCeti.finite_quotient_of_isMaximal`: the residue field `C ⧸ 𝔪` is finite over every
+* `Ideal.finite_quotient_of_isMaximal`: the residue field `C ⧸ 𝔪` is finite over every
   `O`-algebra `K` in which `ϖ` is a unit and over which `C` is an algebra compatibly.
 * `TauCeti.exists_isMaximal_under_eq_ker`: conversely, for a field `K` which is a localization of
   `O` inverting `ϖ`, such as its fraction field, the kernel of an `O`-algebra map from `A` to a
@@ -74,28 +73,6 @@ finite over `O`, and Nakayama's lemma over the precomplete ring `O`
 public section
 
 open IsLocalRing
-
-section Artinian
-
-variable {O A R : Type*} [CommRing O] [CommRing A] [IsLocalRing A] [Algebra O A]
-  [Module.Finite O (ResidueField A)] [CommRing R] [IsArtinianRing R] [Algebra O R]
-
-/-- An Artinian ring `R` which is a quotient of a local `O`-algebra `A` with residue field finite
-over `O` is finite over `O`. -/
-theorem Module.Finite.of_isArtinianRing_of_surjective (e : A →ₐ[O] R)
-    (he : Function.Surjective e) : Module.Finite O R := by
-  nontriviality R
-  have : IsLocalRing R := .of_surjective' e.toRingHom he
-  have : IsLocalHom e := ⟨(IsLocalHom.of_surjective e.toRingHom he).map_nonunit⟩
-  have : Module.Finite O (R ⧸ Ring.jacobson R) := by
-    rw [ringJacobson_eq_maximalIdeal]
-    refine .of_surjective (ResidueField.mapAlgHom e).toLinearMap fun y ↦ ?_
-    obtain ⟨y, rfl⟩ := residue_surjective y
-    obtain ⟨a, rfl⟩ := he y
-    exact ⟨residue A a, ResidueField.mapAlgHom_residue e a⟩
-  exact IsSemiprimaryRing.finite_of_isNoetherian O R R
-
-end Artinian
 
 namespace TauCeti
 
@@ -130,17 +107,12 @@ theorem finite_quotient_of_forall_lt_mem (hϖ : ϖ ∈ maximalIdeal O) {q : Idea
       ← IsScalarTower.algebraMap_apply] at this
   -- Hence `B ⧸ 𝔪_O B` has dimension zero: it is an Artinian ring, finite over `O`.
   set J := (maximalIdeal O).map (algebraMap O B)
-  have : IsArtinianRing (B ⧸ J) := by
-    refine isArtinianRing_iff_isNoetherianRing_krullDimLE_zero.mpr
-      ⟨inferInstance, .mk₀ fun P hP ↦ ?_⟩
-    have hP0 : P.comap (Ideal.Quotient.mk J) ≠ ⊥ := fun h0 ↦ hx <| by
-      rw [← Submodule.mem_bot B, ← h0, Ideal.mem_comap,
-        Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.mem_map_of_mem _ hϖ)]
-      exact P.zero_mem
-    have := (P.comap _).isMaximal_of_isPrime_of_ne_bot hP0
-    exact ((Ideal.map_comap_of_surjective _ Ideal.Quotient.mk_surjective P) ▸
-      Ideal.map_eq_top_or_isMaximal_of_surjective _ Ideal.Quotient.mk_surjective this).resolve_left
-        hP.ne_top
+  have : Ring.DimensionLEOne B := ⟨fun h0 _ ↦ Ideal.isMaximal_of_isPrime_of_ne_bot _ h0⟩
+  have hJ : J ≠ ⊥ := fun h0 ↦ hx <| by
+    rw [← Ideal.mem_bot, ← h0]
+    exact Ideal.mem_map_of_mem _ hϖ
+  have : Ring.KrullDimLE 0 (B ⧸ J) := J.krullDimLE_zero_quotient_of_ne_bot hJ
+  have : IsArtinianRing (B ⧸ J) := IsNoetherianRing.isArtinianRing_of_krullDimLE_zero
   have : Module.Finite O (B ⧸ J) := .of_isArtinianRing_of_surjective
     ((Ideal.Quotient.mkₐ O J).comp (Ideal.Quotient.mkₐ O q))
     (Ideal.Quotient.mk_surjective.comp Ideal.Quotient.mk_surjective)
@@ -157,7 +129,7 @@ variable {C : Type*} [CommRing C] [Algebra A C] [IsLocalization.Away (algebraMap
 its maximal ideal, with residue field finite over `O`, and let `ϖ` lie in the maximal ideal of `O`.
 For every maximal ideal `𝔪` of the generic fibre `C = A[1/ϖ]`, the quotient `A ⧸ (𝔪 ∩ A)` is
 finite over `O`. -/
-theorem finite_quotient_under_of_isMaximal (hϖ : ϖ ∈ maximalIdeal O) :
+theorem _root_.Ideal.finite_quotient_under_of_isMaximal (hϖ : ϖ ∈ maximalIdeal O) :
     Module.Finite O (A ⧸ 𝔪.under A) := by
   refine finite_quotient_of_forall_lt_mem hϖ (fun h ↦ ‹𝔪.IsMaximal›.ne_top ?_)
     fun Q _ h ↦ IsLocalization.Away.mem_of_under_lt _ h
@@ -166,24 +138,25 @@ theorem finite_quotient_under_of_isMaximal (hϖ : ϖ ∈ maximalIdeal O) :
 
 variable [Algebra O C] [IsScalarTower O A C]
 
-/-- In the setting of `TauCeti.finite_quotient_under_of_isMaximal`, the image of every element of
+/-- In the setting of `Ideal.finite_quotient_under_of_isMaximal`, the image of every element of
 `A` in the residue field `C ⧸ 𝔪` of a closed point of the generic fibre is integral over `O`: the
 point `A → C ⧸ 𝔪` lands in the integral closure of `O`. -/
-theorem isIntegral_algebraMap_quotient_of_isMaximal (hϖ : ϖ ∈ maximalIdeal O) (a : A) :
+theorem _root_.Ideal.isIntegral_algebraMap_quotient_of_isMaximal (hϖ : ϖ ∈ maximalIdeal O) (a : A) :
     IsIntegral O (algebraMap A (C ⧸ 𝔪) a) := by
-  have := finite_quotient_under_of_isMaximal (O := O) (A := A) 𝔪 hϖ
+  have := 𝔪.finite_quotient_under_of_isMaximal (A := A) hϖ
   rw [IsScalarTower.algebraMap_apply A (A ⧸ 𝔪.under A) (C ⧸ 𝔪)]
   exact (Algebra.IsIntegral.isIntegral _).algebraMap
 
+variable (A) in
 include A in
-/-- In the setting of `TauCeti.finite_quotient_under_of_isMaximal`, the residue field `C ⧸ 𝔪` of a
+/-- In the setting of `Ideal.finite_quotient_under_of_isMaximal`, the residue field `C ⧸ 𝔪` of a
 closed point of the generic fibre `C = A[1/ϖ]` is finite over every `O`-algebra `K` in which `ϖ`
 is a unit and over which `C` is an algebra compatibly with `O`, for instance the fraction field of
 a discrete valuation ring `O` with uniformizer `ϖ`, when `C = K ⊗[O] A`. -/
-theorem finite_quotient_of_isMaximal (hϖ : ϖ ∈ maximalIdeal O) {K : Type*} [CommRing K]
+theorem _root_.Ideal.finite_quotient_of_isMaximal (hϖ : ϖ ∈ maximalIdeal O) {K : Type*} [CommRing K]
     [Algebra O K] [Algebra K C] [IsScalarTower O K C] (hK : IsUnit (algebraMap O K ϖ)) :
     Module.Finite K (C ⧸ 𝔪) := by
-  have := finite_quotient_under_of_isMaximal (O := O) (A := A) 𝔪 hϖ
+  have := 𝔪.finite_quotient_under_of_isMaximal (A := A) hϖ
   -- The `K`-span of the image of `A ⧸ (𝔪 ∩ A)` is everything, as `C` is generated by `A` and
   -- the inverse of `ϖ`.
   let f := (IsScalarTower.toAlgHom O (A ⧸ 𝔪.under A) (C ⧸ 𝔪)).toLinearMap
@@ -193,9 +166,10 @@ theorem finite_quotient_of_isMaximal (hϖ : ϖ ∈ maximalIdeal O) {K : Type*} [
   obtain ⟨n, hn⟩ := s.property
   refine ⟨(hK.unit⁻¹ ^ n : Kˣ).val ⊗ₜ Ideal.Quotient.mk _ a, ?_⟩
   have key : c = algebraMap K C (hK.unit⁻¹ ^ n : Kˣ).val * algebraMap A C a := by
-    rw [← hc, ← hn, map_pow, ← IsScalarTower.algebraMap_apply, IsScalarTower.algebraMap_apply O K C,
-      ← map_pow, mul_left_comm, ← map_mul, Units.val_pow_eq_pow_val, ← mul_pow, hK.val_inv_mul,
-      one_pow, map_one, mul_one]
+    have hs : algebraMap A C s = algebraMap K C (algebraMap O K ϖ ^ n) := by
+      simp [← hn, ← IsScalarTower.algebraMap_apply]
+    rw [← hc, hs, mul_left_comm, ← map_mul]
+    simp [← mul_pow]
   rw [LinearMap.liftBaseChange_tmul, key, Algebra.smul_def]
   simp [f]
 
@@ -207,6 +181,7 @@ variable {O A C K L : Type*} [CommRing O] [CommRing A] [Algebra O A] {ϖ : O}
   [CommRing C] [Algebra A C] [IsLocalization.Away (algebraMap O A ϖ) C] [Algebra O C]
   [IsScalarTower O A C] [Field K] [Algebra O K] [Algebra K C] [IsScalarTower O K C]
 
+variable (C) in
 /-- Let `C = A[1/ϖ]` be the generic fibre of an `O`-algebra `A`, which is an algebra over a field
 `K` that is a localization of `O` in which `ϖ` is a unit, such as the fraction field of a discrete
 valuation ring `O` with uniformizer `ϖ`. The kernel of an `O`-algebra map from `A` to a field `L`
@@ -224,10 +199,7 @@ theorem exists_isMaximal_under_eq_ker (M : Submonoid O) [IsLocalization M K]
   -- `g` is `K`-linear: both maps `K → L` agree on `O`, of which `K` is a localization.
   have hgK : g.comp (algebraMap K C) = algebraMap K L := IsLocalization.ringHom_ext M <| by
     ext o
-    simp only [RingHom.comp_apply]
-    rw [← IsScalarTower.algebraMap_apply O K C, IsScalarTower.algebraMap_apply O A C,
-      ← RingHom.comp_apply g, hg, AlgHom.coe_toRingHom, AlgHom.commutes,
-      IsScalarTower.algebraMap_apply O K L]
+    simpa [← IsScalarTower.algebraMap_apply] using congr($hg (algebraMap O A o))
   let gK : C →ₐ[K] L := { g with commutes' := fun k ↦ congr($hgK k) }
   -- Its range is a domain algebraic over the field `K`, hence a field, so its kernel is maximal.
   refine ⟨RingHom.ker gK, Ideal.Quotient.maximal_of_isField _
