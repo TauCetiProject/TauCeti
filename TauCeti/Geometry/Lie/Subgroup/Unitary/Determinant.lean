@@ -11,6 +11,7 @@ public import TauCeti.Analysis.Matrix.L2OpNorm
 public import TauCeti.Analysis.Matrix.UnitaryGroup.Torus
 public import TauCeti.Geometry.Lie.AutomaticSmoothness
 public import TauCeti.Geometry.Lie.Subgroup.NormalQuotient
+public import TauCeti.Geometry.Lie.Submersion
 public import TauCeti.Geometry.Lie.Subgroup.Unitary.UnitaryGroup
 public import TauCeti.Geometry.Manifold.Instances.Unitary
 public import TauCeti.Geometry.Manifold.Instances.Unitary.Special
@@ -61,8 +62,8 @@ unitary group of the matrices with the `ℓ²` operator norm. This file identifi
   smoothly, freely and properly, and the fibres of the determinant are its orbits
   (`Matrix.UnitaryGroup.detCircle_eq_detCircle_iff`). For a nonempty index type the determinant is
   a surjective submersion (`Matrix.UnitaryGroup.isSubmersion_detCircle`, by
-  `ContMDiffMonoidMorphism.isSubmersion_of_surjective`), so it presents `U(1)` as the orbit space
-  `SU(n) \ U(n)`.
+  `ContMDiffMonoidMorphism.isSubmersion_of_surjective_lieMap`), so it presents `U(1)` as the orbit
+  space `SU(n) \ U(n)`.
 
 These identify the residual group `U(n) ⧸ SU(n)`, acting on spaces reduced by `SU(n)`, with the
 circle, through the determinant.
@@ -190,6 +191,12 @@ theorem specialUnitaryGroup_smul_def (k : specialUnitaryGroup n ℂ) (g : unitar
     k • g = Submonoid.inclusion specialUnitaryGroup_le_unitaryGroup k * g :=
   (rfl)
 
+/-- The matrix of `k • g` for `SU(n)` acting on `U(n)` by left multiplication is `k * g`. -/
+@[simp]
+theorem coe_specialUnitaryGroup_smul (k : specialUnitaryGroup n ℂ) (g : unitaryGroup n ℂ) :
+    ((k • g : unitaryGroup n ℂ) : Matrix n n ℂ) = (k : Matrix n n ℂ) * g :=
+  (rfl)
+
 /-- The action of `SU(n)` on `U(n)` by left multiplication is smooth. -/
 instance instContMDiffSMulSpecialUnitaryGroup : ContMDiffSMul (specialUnitaryGroup.model n ℂ)
     (Unitary.model (Matrix n n ℂ)) ∞ (specialUnitaryGroup n ℂ) (unitaryGroup n ℂ) :=
@@ -227,10 +234,8 @@ theorem detCircle_eq_detCircle_iff {g g' : unitaryGroup n ℂ} :
       rw [MonoidHom.mem_ker, map_mul, map_inv, ← h, mul_inv_cancel]
     refine ⟨⟨((g' * g⁻¹ : unitaryGroup n ℂ) : Matrix n n ℂ),
       mem_ker_detCircle_iff_mem_specialUnitaryGroup.1 hu⟩, ?_⟩
-    rw [specialUnitaryGroup_smul_def]
-    exact (congrArg (· * g) (Subtype.ext rfl :
-      Submonoid.inclusion specialUnitaryGroup_le_unitaryGroup _ = g' * g⁻¹)).trans
-      (inv_mul_cancel_right g' g)
+    ext : 1
+    rw [coe_specialUnitaryGroup_smul, Subtype.coe_mk, ← Submonoid.coe_mul, inv_mul_cancel_right]
   · rintro ⟨k, rfl⟩
     have hk : detCircle (Submonoid.inclusion specialUnitaryGroup_le_unitaryGroup k) = 1 :=
       mem_ker_detCircle_iff_mem_specialUnitaryGroup.2 k.property
@@ -243,8 +248,8 @@ acting on `U(n)`. -/
 theorem isSubmersion_detCircle [Nonempty n] :
     IsSubmersion (Unitary.model (Matrix n n ℂ)) (𝓡 1) ∞
       (detCircle : unitaryGroup n ℂ → Circle) := by
-  simpa using detCircleSmoothHom.isSubmersion_of_surjective
-    (by simpa using detCircle_surjective) surjective_lieMap_detCircleSmoothHom
+  simpa using detCircleSmoothHom.isSubmersion_of_surjective_lieMap
+    surjective_lieMap_detCircleSmoothHom
 
 end Orbit
 

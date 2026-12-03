@@ -95,18 +95,9 @@ scoped instance (priority := high) : MulAction ((Lie.coadjointRepresentation ℝ
 /-- The coadjoint stabilizer of `0` acts freely on the zero level. -/
 scoped instance : IsCancelSMul ((Lie.coadjointRepresentation ℝ (specialUnitaryGroup.model n ℂ)
       (specialUnitaryGroup n ℂ)).stabilizer 0)
-    ((isEquivariantMomentMap_specialUnitaryGroup n).levelSubMulAction 0) where
-  left_cancel' a z z' h := Subtype.ext (IsCancelSMul.left_cancel (a : specialUnitaryGroup n ℂ)
-    (z : CotangentBundle (Unitary.model (Matrix n n ℂ)) (unitaryGroup n ℂ)) z'
-    ((@SubMulAction.val_smul _ _ Subgroup.instMulActionSubtypeMem.toSMul _ a z).symm.trans
-      ((congrArg Subtype.val h).trans
-        (@SubMulAction.val_smul _ _ Subgroup.instMulActionSubtypeMem.toSMul _ a z'))))
-  right_cancel' a b z h := Subtype.ext (IsCancelSMul.right_cancel (a : specialUnitaryGroup n ℂ)
-    (b : specialUnitaryGroup n ℂ)
-    (z : CotangentBundle (Unitary.model (Matrix n n ℂ)) (unitaryGroup n ℂ))
-    ((@SubMulAction.val_smul _ _ Subgroup.instMulActionSubtypeMem.toSMul _ a z).symm.trans
-      ((congrArg Subtype.val h).trans
-        (@SubMulAction.val_smul _ _ Subgroup.instMulActionSubtypeMem.toSMul _ b z))))
+    ((isEquivariantMomentMap_specialUnitaryGroup n).levelSubMulAction 0) :=
+  (isEquivariantMomentMap_specialUnitaryGroup n).isCancelSMul_levelSubMulAction
+    fun x _ ↦ IsCancelSMul.stabilizer_eq_bot x
 
 /-! ### The first stage -/
 

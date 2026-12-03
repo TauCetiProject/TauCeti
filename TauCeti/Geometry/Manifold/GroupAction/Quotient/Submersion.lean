@@ -76,8 +76,7 @@ theorem finrank_eq_add_of_isSubmersion [Nonempty Q]
   rw [LinearMap.range_eq_top.2 ((hρ.isSubmersionAt q).surjective_mfderiv (by simp)),
     finrank_top] at hrank
   have hker : finrank ℝ (LinearMap.ker (mfderiv I' IB ρ q).toLinearMap) = finrank ℝ E := by
-    rw [show LinearMap.ker (mfderiv I' IB ρ q).toLinearMap = (mfderiv I' IB ρ q).ker from rfl,
-      ker_mfderiv_eq_orbitTangent_of_isSubmersion I hρ hfib q]
+    rw [ker_mfderiv_eq_orbitTangent_of_isSubmersion I hρ hfib q]
     exact (InfinitesimalAction.fundamental I G I' Q).finrank_orbitTangent_of_isotropy_eq_bot q
       (Lie.isotropy_eq_bot_of_stabilizer_eq_bot (I := I) (I' := I')
         (IsCancelSMul.stabilizer_eq_bot q))
