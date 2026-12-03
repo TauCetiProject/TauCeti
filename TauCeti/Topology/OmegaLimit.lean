@@ -33,9 +33,9 @@ Both hypotheses on the curve are needed for the two substantive statements. `u t
 empty ω-limit set, so confinement to a compact set is what makes it nonempty. Preconnectedness is
 where continuity enters: `u t = ⌊t⌋ % 2` is confined to `{0, 1}` and has ω-limit set `{0, 1}`.
 
-The substantive statements are proved by writing the ω-limit set as the intersection of the closed
-tails `closure (u '' Ici T)`, `T ≥ a`, which is a downward directed family of compact preconnected
-sets, and applying `TauCeti.isPreconnected_iInter_of_directed`.
+Preconnectedness is the case of the half-lines `Ici T`, `T ≥ a`, a basis of `atTop`, of
+`TauCeti.isPreconnected_setOf_mapClusterPt_of_hasBasis`: the cluster points of a map along a filter
+with a basis of preconnected sets form a preconnected set.
 
 This file is written for the Morse-theoretic
 `TauCeti/Analysis/Calculus/Morse/Convergence.lean`, where the ω-limit set of a negative gradient
@@ -87,18 +87,9 @@ is continuous on the half-line carrying that tail. Together with
 -/
 theorem isPreconnected_setOf_mapClusterPt_atTop [T2Space X] (hK : IsCompact K)
     (hu : ContinuousOn u (Ici a)) (hmaps : MapsTo u (Ici a) K) :
-    IsPreconnected {x | MapClusterPt x atTop u} := by
-  have : Nonempty ↥(Ici a) := ⟨⟨a, mem_Ici.mpr le_rfl⟩⟩
-  rw [setOf_mapClusterPt_atTop_eq_iInter u a]
-  refine isPreconnected_iInter_of_directed (fun T₁ T₂ => ?_) (fun T => ?_) (fun T => ?_)
-  · refine ⟨⟨max (T₁ : ℝ) (T₂ : ℝ),
-      mem_Ici.mpr ((mem_Ici.mp T₁.property).trans (le_max_left _ _))⟩, ?_, ?_⟩ <;>
-      exact closure_mono (image_mono (Ici_subset_Ici.mpr (by simp)))
-  · exact hK.of_isClosed_subset isClosed_closure (closure_minimal
-      ((image_mono (Ici_subset_Ici.mpr (mem_Ici.mp T.property))).trans hmaps.image_subset)
-      hK.isClosed)
-  · exact ((isPreconnected_Ici (a := (T : ℝ))).image u
-      (hu.mono (Ici_subset_Ici.mpr (mem_Ici.mp T.property)))).closure
+    IsPreconnected {x | MapClusterPt x atTop u} :=
+  isPreconnected_setOf_mapClusterPt_of_hasBasis (atTop_basis' a) (fun _ _ ↦ isPreconnected_Ici)
+    (Ici_mem_atTop a) hK hu hmaps
 
 /-- **A curve whose ω-limit points lie in a totally disconnected set converges.** If a curve,
 continuous on a half-line `[a, ∞)`, maps it into a compact set and its ω-limit set lies in a totally

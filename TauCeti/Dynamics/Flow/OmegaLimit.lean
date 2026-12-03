@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Dynamics.OmegaLimit
-
+public import Mathlib.Topology.Connected.Basic
+import Mathlib.Topology.Ultrafilter
 import TauCeti.Dynamics.OmegaLimit
+import TauCeti.Topology.Continuum
 
 /-!
 # ω-limit sets of flows and maximal invariant subsets
@@ -20,6 +22,29 @@ invariant subset `Inv(P) = {x | ∀ t, ϕ t x ∈ P}`
 Hausdorff, Mathlib's ω-limit absorption theorem then shows that such a set is eventually carried
 into every open neighbourhood of `Inv(P)` (`Flow.eventually_mapsTo_of_isCompact_of_isOpen`).
 
+For a point `x`, the limit set `ω f ϕ {x}` is the set of cluster points of the trajectory
+`t ↦ ϕ t x` along `f`; with `f = atTop` it is the ω-limit set of `x`, and for a flow of a group with
+`f = atBot` it is the α-limit set. The second part of the file develops the limit set of a point for
+a flow of an arbitrary topological additive monoid, with two conditions on `f`, each assumed where
+it is needed:
+
+* *translation invariance*, `∀ t, Tendsto (t + ·) f f`, under which Mathlib's
+  `Flow.isInvariant_omegaLimit` makes limit sets invariant;
+* *translation surjectivity*, `∀ t, f ≤ map (t + ·) f`: a set `A` of times belongs to `f` as soon
+  as `t + s ∈ A` for `f`-eventually all `s`.
+
+The filters `atTop` on `ℝ`, `ℤ`, `ℕ` and on the nonnegative reals, and `atBot` on `ℝ` and `ℤ`, are
+fixed by every translation `(· + t)` of their monoid of times (Mathlib's `Filter.map_add_atTop_eq`
+and `Filter.map_add_atTop_eq_nat`, Tau Ceti's `TauCeti.map_add_atBot_eq` and
+`TauCeti.map_add_atTop_nonneg_eq`), and so satisfy both conditions. Mathlib's
+`omegaLimit_omegaLimit` needs a commutative group of times; for a monoid of times the same statement
+holds for every subset of a limit set (`Flow.omegaLimit_subset_of_subset_omegaLimit`).
+
+These results, with the compactness of limit sets in `TauCeti/Dynamics/OmegaLimit.lean`, are the
+basic properties of ω-limit sets used in the Poincaré–Bendixson theory of flows on surfaces, where
+the limit set of a trajectory confined to a compact set is a nonempty compact connected set on
+which the flow acts by surjections.
+
 ## Main results
 
 * `Flow.isClosed_setOf_forall_apply_mem`: the maximal invariant subset of a closed set is closed.
@@ -29,17 +54,31 @@ into every open neighbourhood of `Inv(P)` (`Flow.eventually_mapsTo_of_isCompact_
   closed set `P` lie in the maximal invariant subset of `P`.
 * `Flow.eventually_mapsTo_of_isCompact_of_isOpen`: for compact `P`, such sets are eventually
   carried into every open neighbourhood of the maximal invariant subset of `P`.
+* `Flow.omegaLimit_subset_of_subset_omegaLimit`: the limit set of a subset of a limit set lies in
+  that limit set.
+* `Flow.image_omegaLimit_eq_of_eventually_mem`: for a translation invariant and translation
+  surjective filter, every time map carries the limit set of a trajectory that eventually lies in a
+  compact set onto itself.
+* `Flow.fixed_of_tendsto`: the limit of a convergent trajectory along a translation invariant
+  nontrivial filter is a fixed point.
+* `Flow.isConnected_omegaLimit_of_hasBasis`: for a nontrivial filter with a basis of preconnected
+  sets of times, the limit set of a trajectory that eventually lies in a compact set is connected.
+
+## References
+
+* G. Teschl, *Ordinary Differential Equations and Dynamical Systems*, Graduate Studies in
+  Mathematics 140, American Mathematical Society, 2012, §6.3, Lemmas 6.5, 6.6 and 6.7.
 -/
 
 public section
 
-open Filter Set
+open Filter Set Topology
 open scoped omegaLimit
 
 namespace Flow
 
 variable {τ : Type*} [TopologicalSpace τ] [AddMonoid τ] {α : Type*} [TopologicalSpace α]
-  {ϕ : Flow τ α} {f : Filter τ} {P s : Set α}
+  {ϕ : Flow τ α} {f : Filter τ} {P s : Set α} {x : α} {K : Set α}
 
 /-- The maximal invariant subset `{x | ∀ t, ϕ t x ∈ P}` of a closed set `P` is closed. -/
 theorem isClosed_setOf_forall_apply_mem (hP : IsClosed P) : IsClosed {x | ∀ t, ϕ t x ∈ P} := by
@@ -72,5 +111,59 @@ theorem eventually_mapsTo_of_isCompact_of_isOpen [T2Space α] (hf : ∀ t, Tends
     (hPU : {x | ∀ t, ϕ t x ∈ P} ⊆ U) : ∀ᶠ t in f, MapsTo (ϕ t) s U :=
   eventually_mapsTo_of_isCompact_absorbing_of_isOpen_of_omegaLimit_subset _ _ _ hP hs hU
     ((omegaLimit_subset_setOf_forall_apply_mem hf hP.isClosed hs).trans hPU)
+
+/-- **Limit sets of subsets of a limit set.** For a translation invariant filter, the limit set of
+any subset `A` of the limit set `ω f ϕ s` lies in `ω f ϕ s`; in particular so does the limit set of
+each of its points. Mathlib's `Flow.omegaLimit_omegaLimit` is the case `A = ω f ϕ s` for a
+commutative group of times. -/
+theorem omegaLimit_subset_of_subset_omegaLimit (hf : ∀ t, Tendsto (t + ·) f f) {s A : Set α}
+    (hA : A ⊆ ω f ϕ s) : ω f ϕ A ⊆ ω f ϕ s :=
+  TauCeti.omegaLimit_subset_of_isClosed_absorbing (isClosed_omegaLimit f ϕ s)
+    (Eventually.of_forall fun t ↦ (isInvariant_omegaLimit f ϕ s hf t).mono_left hA)
+
+/-- **Time maps carry a limit set onto itself.** Let `f` be translation invariant and translation
+surjective, and let the trajectory of `x` eventually lie in a compact subset of a Hausdorff space.
+Then every time map `ϕ t` carries the limit set of `x` onto itself. For a commutative group of
+times this also follows from Mathlib's `Flow.isInvariant_iff_image_eq`; the point is that it holds
+for a monoid of times, such as the nonnegative reals of a semiflow or the natural numbers of the
+iterates of a map. -/
+theorem image_omegaLimit_eq_of_eventually_mem [T2Space α] (hK : IsCompact K)
+    (hx : ∀ᶠ t in f, ϕ t x ∈ K) (hf : ∀ t, Tendsto (t + ·) f f)
+    (hsurj : ∀ t, f ≤ map (t + ·) f) (t : τ) : ϕ t '' ω f ϕ {x} = ω f ϕ {x} := by
+  refine Subset.antisymm (isInvariant_omegaLimit f ϕ {x} hf t).image_subset fun y hy ↦ ?_
+  rw [mem_omegaLimit_singleton_iff_mapClusterPt] at hy
+  -- Since `f ≤ map (t + ·) f`, the point `y` is a cluster point of `s ↦ ϕ t (ϕ s x)`.
+  have hy' : MapClusterPt y f fun s ↦ ϕ t (ϕ s x) := by
+    simpa only [Function.comp_def, ϕ.map_add] using mapClusterPt_comp.2 (hy.mono (hsurj t))
+  -- Along an ultrafilter witnessing this, the trajectory converges in `K`, to a limit point `z`.
+  obtain ⟨U, hUf, hU⟩ := mapClusterPt_iff_ultrafilter.1 hy'
+  obtain ⟨z, -, hz⟩ := hK.ultrafilter_le_nhds (U.map fun s ↦ ϕ s x)
+    (by rw [Ultrafilter.coe_map]; exact le_principal_iff.2 (hUf hx))
+  refine ⟨z, (mem_omegaLimit_singleton_iff_mapClusterPt f ϕ x z).2
+    (mapClusterPt_iff_ultrafilter.2 ⟨U, hUf, hz⟩), ?_⟩
+  exact tendsto_nhds_unique (((ϕ.continuous_toFun t).tendsto z).comp hz) hU
+
+/-- **The limit of a convergent trajectory is a fixed point.** If `ϕ t x` converges to `p` along a
+nontrivial translation invariant filter in a Hausdorff space, then every time map fixes `p`. -/
+theorem fixed_of_tendsto [T2Space α] [f.NeBot] (hf : ∀ t, Tendsto (t + ·) f f) {p : α}
+    (h : Tendsto (fun t ↦ ϕ t x) f (𝓝 p)) (t : τ) : ϕ t p = p := by
+  have hω := TauCeti.omegaLimit_singleton_eq_of_tendsto h
+  simpa [hω] using isInvariant_omegaLimit f ϕ {x} hf t (hω ▸ mem_singleton p)
+
+/-- **Connectedness of limit sets.** Let `f` be a nontrivial filter on the times with a basis of
+preconnected sets, as `atTop` and `atBot` on `ℝ` have. If the trajectory of `x` eventually lies in
+a compact subset of a Hausdorff space, its limit set is connected. -/
+theorem isConnected_omegaLimit_of_hasBasis [T2Space α] [f.NeBot] (hK : IsCompact K)
+    (hx : ∀ᶠ t in f, ϕ t x ∈ K) {ι : Type*} {p : ι → Prop} {u : ι → Set τ}
+    (hf : f.HasBasis p u) (hu : ∀ i, p i → IsPreconnected (u i)) :
+    IsConnected (ω f ϕ {x}) := by
+  refine ⟨nonempty_omegaLimit_of_isCompact_absorbing f ϕ {x} hK ⟨_, hx, ?_⟩ (singleton_nonempty x),
+    ?_⟩
+  · simpa only [image2_singleton_right] using
+      closure_minimal (image_subset_iff.2 (subset_refl {t | ϕ t x ∈ K})) hK.isClosed
+  · rw [show ω f ϕ {x} = {y | MapClusterPt y f fun t ↦ ϕ t x} from
+      Set.ext (mem_omegaLimit_singleton_iff_mapClusterPt f ϕ x)]
+    exact TauCeti.isPreconnected_setOf_mapClusterPt_of_hasBasis hf hu hx hK
+      (continuous_id.flow ϕ continuous_const).continuousOn fun _ ht ↦ ht
 
 end Flow

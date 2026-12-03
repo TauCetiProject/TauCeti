@@ -87,9 +87,10 @@ theorem map_add_atTop_nonneg_eq (k : AddSubmonoid.nonneg α) :
     map (fun a ↦ a + k) (atTop : Filter (AddSubmonoid.nonneg α)) = atTop :=
   map_atTop_eq_of_gc (fun c ↦ ⟨max ((c : α) - k) 0, le_max_right _ _⟩) k
     add_left_mono
-    (fun a c (hkc : (k : α) ≤ c) ↦ by
-      simp [← Subtype.coe_le_coe, max_eq_left (sub_nonneg.2 hkc), le_sub_iff_add_le])
-    (fun c (hkc : (k : α) ≤ c) ↦ by
-      simp [← Subtype.coe_le_coe, max_eq_left (sub_nonneg.2 hkc)])
+    (fun a c hkc ↦ by
+      simp [← Subtype.coe_le_coe, max_eq_left (sub_nonneg.2 (Subtype.coe_le_coe.2 hkc)),
+        le_sub_iff_add_le])
+    (fun c hkc ↦ by
+      simp [← Subtype.coe_le_coe, max_eq_left (sub_nonneg.2 (Subtype.coe_le_coe.2 hkc))])
 
 end TauCeti
