@@ -34,7 +34,7 @@ vector of the conditional mean. The sub-Gaussian concentration of distances to s
 in the form `ProbabilityTheory.measureReal_pi_infDist_sub_const_lt_le` for bounded i.i.d.
 coordinates, applies to the centred coordinates.
 
-A deterministic shift costs one dimension. For `a ≠ 0` the distance from `u + a • x` to a
+A deterministic shift costs at most one dimension. For `a ≠ 0` the distance from `u + a • x` to a
 subspace `U` is `‖a‖` times the distance from `x + a⁻¹ • u` to `U`, which is at least `‖a‖`
 times the distance from `x` to the span of `U` and `a⁻¹ • u`. For every `a`, `‖a‖` times this
 last distance is at most the distance from `u + a • x` to `U`
@@ -49,10 +49,11 @@ last distance is at most the distance from `u + a • x` to `U`
   `σ` describe the conditional law `μ[|S]`. For fixed `0 < ε < 1` and fixed `b / σ` the second
   term is exponentially small in `d`.
 * `ProbabilityTheory.measureReal_pi_infDist_lt_le`: the same bound for the real-valued measure.
-* `ProbabilityTheory.HasLaw.measureReal_infDist_add_smul_lt_le_of_pi`: for a shifted and
-  rescaled random vector `u + a • Y` with i.i.d. coordinates, a fixed subspace `U` and any
-  `d' ≤ codim U - 1`, the probability that the distance to `U` is strictly less than
-  `‖a‖ (1 - ε) σ √(d' - (M + 1))` is at most the bound above with `d' - (M + 1)` in place of `d`.
+* `ProbabilityTheory.HasLaw.measureReal_infDist_add_smul_lt_le_of_pi`: for a fixed subspace `U`
+  and any `d' ≤ codim U - 1`, the probability that the distance from `u + a • Y` to `U` is
+  strictly less than `‖a‖ (1 - ε) σ √(d' - (M + 1))` is at most the bound above with
+  `d' - (M + 1)` in place of `d`. Here `Y` has i.i.d. coordinates of law `μ`, the shift `u` and
+  the scalar `a` are deterministic, and both subtractions are natural subtractions.
 
 ## References
 
@@ -174,7 +175,8 @@ the mean are almost surely bounded by `b` and have second moment at least `σ ^ 
 subspace `U`, a shift `u` and a scalar `a`, and any `d` at most `codim U - 1`, the distance from
 `u + a • Y` to `U` falls below `‖a‖ (1 - ε) σ √(d - (M + 1))` with probability at most
 `(card ι).choose (M + 1) * μ Sᶜ ^ (M + 1) + 2 exp (-c min (ε² d' / K²) (ε d' / K))`, where
-`d' = d - (M + 1)`, `K = (b / σ) ^ 2` and `c = 1 / 150528`. -/
+`d' = d - (M + 1)`, `K = (b / σ) ^ 2` and `c = 1 / 150528`. Both `codim U - 1` and `d'` use
+natural subtraction. -/
 theorem measureReal_infDist_add_smul_lt_le_of_pi {Y : Ω → ι → ℂ}
     (hY : HasLaw Y (Measure.pi fun _ ↦ μ) P) (hS : MeasurableSet S)
     (hb : ∀ᵐ w ∂μ[|S], ‖w - ∫ v, v ∂μ[|S]‖ ≤ b)

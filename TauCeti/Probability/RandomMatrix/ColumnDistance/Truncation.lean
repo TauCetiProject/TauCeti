@@ -16,31 +16,37 @@ import TauCeti.Probability.HasLaw
 
 Let the entries of a random matrix `X` be independent with a common law `μ` on `ℂ`, of which no
 moment is assumed, and let `A = D + a • X` for a deterministic matrix `D` and a scalar `a`.
-This file bounds the probability that some row of `A`, among a chosen family of `card r` rows,
-has distance strictly less than `‖a‖ (1 - ε) σ √(d - (M + 1))` to the span of the other chosen
-rows, where `d` is the number of columns minus the number of chosen rows. As in
+This file bounds the probability that some row of `A`, among `card r` distinct chosen rows, has
+distance strictly less than `‖a‖ (1 - ε) σ √(d - (M + 1))` to the span of the other chosen rows,
+where `d` is the number of columns minus the number of chosen rows. As in
 `ProbabilityTheory.measure_pi_infDist_lt_le`, a measurable set `S` describes the truncation:
 under `μ[|S]` deviations from the mean are bounded by `b` and have second moment at least
 `σ ^ 2`. The bound is `card r * (β + γ)`: the number of chosen rows times the sum of the binomial
 term `β = (card n).choose (M + 1) * μ Sᶜ ^ (M + 1)` and the exponential term
 `γ = 2 exp (-c min (ε² d' / K²) (ε d' / K))`, with `d' = d - (M + 1)`, `K = (b / σ) ^ 2` and
-`c = 1 / 150528`.
+`c = 1 / 150528`. Both `d` and `d'` use natural subtraction, so they are zero when the subtracted
+count is at least the dimension.
 
-Lower bounds on these distances for square matrices, with the rows of all large minors and a
-truncation level growing with the dimension, bound the intermediate singular values from below
-through `Matrix.le_singularValues_rev_of_le_infDist_row_span`. This is the input that
-`Matrix.log_tail_zero_of_row_distances` needs from the entries to control the logarithmic tails
-of singular-value measures at zero in Girko's hermitization.
+For square matrices, lower bounds on these distances, with a truncation level growing with the
+dimension, give the row-distance hypothesis of `Matrix.log_tail_zero_of_row_distances`: for each
+number `k` of deleted rows between a cutoff and half the dimension, one family of all but `k`
+rows, with all columns kept, whose distances to the spans of the other rows of the family are
+bounded below. That theorem turns these bounds into lower bounds on the intermediate singular
+values through `Matrix.le_singularValues_rev_of_le_infDist_row_span` and, together with a
+separate lower bound on the least singular value, controls the logarithmic tails of
+singular-value measures at zero in Girko's hermitization.
 
-Given the other chosen rows, each chosen row is a shifted and rescaled vector with i.i.d.
-coordinates, to which `ProbabilityTheory.HasLaw.measureReal_infDist_add_smul_lt_le_of_pi`
-applies; the deterministic shift costs one dimension.
+The rows of `X` are independent, so given the other chosen rows of `A`, the row `Y` of `X` behind
+a chosen row still has i.i.d. coordinates of law `μ`; that row of `A` is `u + a • Y`, where `u` is
+the corresponding deterministic row of `D`.
+`ProbabilityTheory.HasLaw.measureReal_infDist_add_smul_lt_le_of_pi` applies to it; absorbing the
+shift costs at most one dimension.
 
 ## Main results
 
 * `ProbabilityTheory.HasLaw.measureReal_exists_infDist_row_span_add_smul_lt_le_of_pi`: an upper
-  bound on the probability that some chosen row of `D + a • X` has distance strictly less than
-  the threshold to the span of the other chosen rows.
+  bound on the probability that some row of `D + a • X`, among an injective family of chosen
+  rows, has distance strictly less than the threshold to the span of the other chosen rows.
 
 ## References
 
@@ -65,12 +71,12 @@ variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {μ : Measure ℂ} [
 /-- **Row distances of a shifted matrix with i.i.d. entries.** Let `X` have i.i.d. entries of
 law `μ`, let `S`, `b` and `σ` describe the truncation as in
 `ProbabilityTheory.HasLaw.measureReal_infDist_add_smul_lt_le_of_pi`, and let `A = D + a • X`
-for a deterministic matrix `D` and a scalar `a`. For a family `e` of rows, the probability that
-some row `e j` has distance strictly less than `‖a‖ (1 - ε) σ √(d - (M + 1))` to the span of the
-other rows of the family, where `d = card n - card r`, is at most `card r * (β + γ)`, with the
-binomial term `β = (card n).choose (M + 1) * μ Sᶜ ^ (M + 1)`, the exponential term
-`γ = 2 exp (-c min (ε² d' / K²) (ε d' / K))`, `d' = d - (M + 1)`, `K = (b / σ) ^ 2` and
-`c = 1 / 150528`. -/
+for a deterministic matrix `D` and a scalar `a`. For an injective family `e` of rows, the
+probability that some row `e j` has distance strictly less than `‖a‖ (1 - ε) σ √(d - (M + 1))` to
+the span of the other rows of the family, where `d = card n - card r`, is at most
+`card r * (β + γ)`, with the binomial term `β = (card n).choose (M + 1) * μ Sᶜ ^ (M + 1)`, the
+exponential term `γ = 2 exp (-c min (ε² d' / K²) (ε d' / K))`, `d' = d - (M + 1)`,
+`K = (b / σ) ^ 2` and `c = 1 / 150528`. Both `d` and `d'` use natural subtraction. -/
 theorem measureReal_exists_infDist_row_span_add_smul_lt_le_of_pi {m n r : Type*} [Fintype m]
     [Fintype n] [Fintype r] {X : Ω → m × n → ℂ} (hX : HasLaw X (Measure.pi fun _ ↦ μ) P)
     (hS : MeasurableSet S) (hb : ∀ᵐ w ∂μ[|S], ‖w - ∫ v, v ∂μ[|S]‖ ≤ b)
