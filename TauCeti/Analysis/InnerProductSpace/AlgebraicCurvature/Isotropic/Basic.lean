@@ -291,27 +291,68 @@ private theorem complexify_update_smul_add_smul (r : FourTensor V)
   rw [r.complexify.map_update_add, r.complexify.map_update_smul, r.complexify.map_update_smul,
     smul_eq_mul, smul_eq_mul]
 
+/-- A symmetry `r (m ∘ σ) = c r m` of `r` under a permutation `σ` of its slots, with `c` real,
+passes to `r_ℂ`. -/
+private theorem complexify_comp_perm {r : FourTensor V} {σ : Equiv.Perm (Fin 4)} {c : ℝ}
+    (h : ∀ u v z w : V, r (![u, v, z, w] ∘ σ) = c * r ![u, v, z, w])
+    (m : Fin 4 → Complexification V) : r.complexify (m ∘ σ) = c * r.complexify m := by
+  have hreal (g : Fin 4 → V) :
+      r.complexify (fun i ↦ Complexification.ofReal (g i)) = (r g : ℂ) := by
+    have hg : g = ![g 0, g 1, g 2, g 3] := by funext i; fin_cases i <;> rfl
+    have hm : (fun i ↦ Complexification.ofReal (g i)) = ![Complexification.ofReal (g 0),
+        Complexification.ofReal (g 1), Complexification.ofReal (g 2),
+        Complexification.ofReal (g 3)] := by
+      funext i; fin_cases i <;> rfl
+    rw [hm, complexify_ofReal, ← hg]
+  have key : r.complexify.domDomCongr σ = (c • r).complexify := by
+    refine (eq_complexify_iff _ _).2 fun u v z w ↦ ?_
+    have hv (j : Fin 4) : ![Complexification.ofReal u, Complexification.ofReal v,
+        Complexification.ofReal z, Complexification.ofReal w] j =
+          Complexification.ofReal (![u, v, z, w] j) := by
+      fin_cases j <;> rfl
+    simp only [ContinuousMultilinearMap.domDomCongr_apply, hv]
+    exact (hreal (![u, v, z, w] ∘ σ)).trans (by simp [h])
+  simpa [Function.comp_def] using DFunLike.congr_fun key m
+
+private theorem vec_comp_swap_zero_one {X : Type*} (a b c d : X) :
+    ![a, b, c, d] ∘ Equiv.swap (0 : Fin 4) 1 = ![b, a, c, d] := by
+  funext i; fin_cases i <;> rfl
+
+private theorem vec_comp_swap_pairs {X : Type*} (a b c d : X) :
+    ![a, b, c, d] ∘ ⇑(Equiv.swap (0 : Fin 4) 2 * Equiv.swap (1 : Fin 4) 3) = ![c, d, a, b] := by
+  funext i; fin_cases i <;> rfl
+
 private theorem complexify_swap_first {r : FourTensor V}
     (h : ∀ u v z w, r ![u, v, z, w] = -r ![v, u, z, w]) (p q s t : Complexification V) :
     r.complexify ![p, q, s, t] = -r.complexify ![q, p, s, t] := by
-  have hσ (a b c d : Complexification V) :
-      (fun i ↦ ![a, b, c, d] (Equiv.swap (0 : Fin 4) 1 i)) = ![b, a, c, d] := by
-    funext i; fin_cases i <;> rfl
-  have key : -r.complexify.domDomCongr (Equiv.swap (0 : Fin 4) 1) = r.complexify :=
-    (eq_complexify_iff r _).2 fun u v z w ↦ by simp [hσ, h u v z w]
-  conv_lhs => rw [← key]
-  simp [hσ]
+  have := complexify_comp_perm (c := -1) (fun u v z w ↦ by
+    rw [vec_comp_swap_zero_one, h v u z w]; ring) ![q, p, s, t]
+  rw [vec_comp_swap_zero_one] at this
+  simpa using this
 
-private theorem complexify_swap_last {r : FourTensor V}
-    (h : ∀ u v z w, r ![u, v, z, w] = -r ![u, v, w, z]) (p q s t : Complexification V) :
-    r.complexify ![p, q, s, t] = -r.complexify ![p, q, t, s] := by
-  have hσ (a b c d : Complexification V) :
-      (fun i ↦ ![a, b, c, d] (Equiv.swap (2 : Fin 4) 3 i)) = ![a, b, d, c] := by
-    funext i; fin_cases i <;> rfl
-  have key : -r.complexify.domDomCongr (Equiv.swap (2 : Fin 4) 3) = r.complexify :=
-    (eq_complexify_iff r _).2 fun u v z w ↦ by simp [hσ, h u v z w]
-  conv_lhs => rw [← key]
-  simp [hσ]
+private theorem complexify_swap_pairs {r : FourTensor V}
+    (h : ∀ u v z w, r ![u, v, z, w] = r ![z, w, u, v]) (p q s t : Complexification V) :
+    r.complexify ![p, q, s, t] = r.complexify ![s, t, p, q] := by
+  have := complexify_comp_perm (c := 1) (fun u v z w ↦ by
+    rw [vec_comp_swap_pairs, h z w u v]; ring) ![s, t, p, q]
+  rw [vec_comp_swap_pairs] at this
+  simpa using this
+
+/-- In its first two slots, `r_ℂ` is alternating, so it only sees the determinant of a change of
+basis. -/
+private theorem IsBivectorSymmetric.complexify_smul_add_smul_first {r : FourTensor V}
+    (hr : IsBivectorSymmetric r) (a b c d : ℂ) (z w s t : Complexification V) :
+    r.complexify ![a • z + b • w, c • z + d • w, s, t] =
+      (a * d - b * c) * r.complexify ![z, w, s, t] := by
+  have h₀ := complexify_update_smul_add_smul r ![z, c • z + d • w, s, t] 0 a b z w
+  have h₁ := complexify_update_smul_add_smul r ![z, z, s, t] 1 c d z w
+  have h₂ := complexify_update_smul_add_smul r ![w, z, s, t] 1 c d z w
+  simp only [Matrix.update_vec4_zero, Matrix.update_vec4_one] at h₀ h₁ h₂
+  have hzz := complexify_swap_first hr.antisymm_first z z s t
+  have hww := complexify_swap_first hr.antisymm_first w w s t
+  have hwz := complexify_swap_first hr.antisymm_first w z s t
+  rw [h₀, h₁, h₂]
+  linear_combination (a * c / 2) * hzz + (b * d / 2) * hww + b * c * hwz
 
 /-- **Complex sectional curvature of a plane.** For a bivector-symmetric four-tensor `r`, the value
 `r_ℂ(ζ, η, conj ζ, conj η)` changes under a change of basis `(ζ, η) ↦ (a ζ + b η, c ζ + d η)` of
@@ -322,34 +363,10 @@ theorem IsBivectorSymmetric.complexify_smul_add_smul_conj {r : FourTensor V}
         Complexification.conj V (c • z + d • w)] =
       (Complex.normSq (a * d - b * c) : ℂ) *
         r.complexify ![z, w, Complexification.conj V z, Complexification.conj V w] := by
-  -- In each pair of slots `r_ℂ` is alternating, so it only sees the determinant of the
-  -- change of basis.
-  have hfirst (a b c d : ℂ) (z w s t : Complexification V) :
-      r.complexify ![a • z + b • w, c • z + d • w, s, t] =
-        (a * d - b * c) * r.complexify ![z, w, s, t] := by
-    have h₀ := complexify_update_smul_add_smul r ![z, c • z + d • w, s, t] 0 a b z w
-    have h₁ := complexify_update_smul_add_smul r ![z, z, s, t] 1 c d z w
-    have h₂ := complexify_update_smul_add_smul r ![w, z, s, t] 1 c d z w
-    simp only [Matrix.update_vec4_zero, Matrix.update_vec4_one] at h₀ h₁ h₂
-    have hzz := complexify_swap_first hr.antisymm_first z z s t
-    have hww := complexify_swap_first hr.antisymm_first w w s t
-    have hwz := complexify_swap_first hr.antisymm_first w z s t
-    rw [h₀, h₁, h₂]
-    linear_combination (a * c / 2) * hzz + (b * d / 2) * hww + b * c * hwz
-  have hlast (a b c d : ℂ) (p q z w : Complexification V) :
-      r.complexify ![p, q, a • z + b • w, c • z + d • w] =
-        (a * d - b * c) * r.complexify ![p, q, z, w] := by
-    have h₀ := complexify_update_smul_add_smul r ![p, q, z, c • z + d • w] 2 a b z w
-    have h₁ := complexify_update_smul_add_smul r ![p, q, z, z] 3 c d z w
-    have h₂ := complexify_update_smul_add_smul r ![p, q, w, z] 3 c d z w
-    simp only [Matrix.update_vec4_two, Matrix.update_vec4_three] at h₀ h₁ h₂
-    have hzz := complexify_swap_last hr.antisymm_last p q z z
-    have hww := complexify_swap_last hr.antisymm_last p q w w
-    have hwz := complexify_swap_last hr.antisymm_last p q w z
-    rw [h₀, h₁, h₂]
-    linear_combination (a * c / 2) * hzz + (b * d / 2) * hww + b * c * hwz
+  -- The last two slots are handled by the first two after interchanging the pairs.
   simp only [map_add, map_smulₛₗ]
-  rw [hfirst, hlast, ← Complex.mul_conj]
+  rw [hr.complexify_smul_add_smul_first, complexify_swap_pairs hr.swap_pairs,
+    hr.complexify_smul_add_smul_first, complexify_swap_pairs hr.swap_pairs, ← Complex.mul_conj]
   simp only [map_sub, map_mul]
   ring
 
@@ -370,10 +387,10 @@ private theorem IsAlgebraicCurvature.complexify_conj_eq {r : FourTensor V}
   -- `⟨z.re, z.im⟩ = z` and `⟨w.re, w.im⟩ = w` by structure eta.
   hr.complexify_apply_conj_one ![z.re, z.im, w.re, w.im]
 
-/-- **Complex sectional curvature only depends on the plane.** For an algebraic curvature tensor
-`r` and complex vectors `ζ = x + i y`, `η = u + i v`, the isotropic expression of `(x, y, u, v)` is
-`r_ℂ(ζ, η, conj ζ, conj η)`; under the change of basis `(ζ, η) ↦ (a ζ + b η, c ζ + d η)` it is
-multiplied by `|a d - b c|²`. -/
+/-- **Complex sectional curvature depends only on the plane, up to scale.** For an algebraic
+curvature tensor `r` and complex vectors `ζ = x + i y`, `η = u + i v`, the isotropic expression of
+`(x, y, u, v)` is `r_ℂ(ζ, η, conj ζ, conj η)`; under the change of basis
+`(ζ, η) ↦ (a ζ + b η, c ζ + d η)` it is multiplied by `|a d - b c|²`. -/
 theorem IsAlgebraicCurvature.isotropicExpression_smul_add_smul {r : FourTensor V}
     (hr : IsAlgebraicCurvature r) (a b c d : ℂ) (z w : Complexification V) :
     isotropicExpression r ![(a • z + b • w).re, (a • z + b • w).im, (c • z + d • w).re,
