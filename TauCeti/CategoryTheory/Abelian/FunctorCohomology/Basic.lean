@@ -40,16 +40,20 @@ general notion of a morphism inducing bijections on `Extⁿ(-, F)`
   projective, so its cohomology vanishes in positive degrees (`Ext.eq_zero_of_projective`).
 * `CategoryTheory.extFreeCoproductAddEquiv`: the cohomology of a disjoint union of functors is
   the product of the cohomology groups of its pieces, by restriction to the summands.
+* `CategoryTheory.pointsSum` and `CategoryTheory.oneSub`: the disjoint union of representable
+  point functors `c ↦ ⊔ i, Hom(B i, F c)` along a functor `F`, and the `1 - Δ` endomorphism on
+  its free abelian functor `ℤ[pointsSum F B]` induced by endomorphisms `Δ i : B i ⟶ B i`.
 
 ## References
 
 * [ShortProof]: `grh-lean`, https://github.com/lsernau/grh-lean, file
   `src/Lib/Cohomology/Etale/Basic.lean` (declarations `New.Variety.IsCohomDense`,
-  `New.Variety.homReprEquiv`, `New.Variety.relFreeAb`) and
-  `src/Lib/Cohomology/Etale/BijectiveComparisons.lean` (`New.Variety.IsCover`), and
-  `src/Lib/General/Algebra/LongExactSequences.lean` (`New.Variety.H.sigma_bijective`); Apache 2.0,
-  Copyright 2026 Anthropic, PBC. The statements here are adapted from these declarations and
-  restated with Mathlib's Ext groups, subfunctors and corepresentable functors.
+  `New.Variety.homReprEquiv`, `New.Variety.relFreeAb`),
+  `src/Lib/Cohomology/Etale/BijectiveComparisons.lean` (`New.Variety.IsCover`),
+  `src/Lib/General/Algebra/LongExactSequences.lean` (`New.Variety.H.sigma_bijective`), and
+  `src/Lib/Cohomology/ProjectiveLine/PerfectLine.lean` (`New.Variety.PerfectLine.oneSub`);
+  Apache 2.0, Copyright 2026 Anthropic, PBC. The statements here are adapted from these
+  declarations and restated with Mathlib's Ext groups, subfunctors and corepresentable functors.
 -/
 
 public section
@@ -173,6 +177,51 @@ lemma mk₀_comp_extFreeCoproductAddEquiv_symm {J : Type*} {X : J → C ⥤ Type
   rw [← extFreeCoproductAddEquiv_apply, AddEquiv.apply_symm_apply]
 
 end Free
+
+/-! ### Disjoint unions of representable point functors -/
+
+section PointsSum
+
+universe u' v'
+
+variable {C : Type u} [Category.{v} C] {D : Type u'} [Category.{w} D] {ι : Type v'}
+
+/-- The disjoint union of the point functors `c ↦ Hom(B i, F c)` over an index type `ι`. -/
+abbrev pointsSum (F : C ⥤ D) (B : ι → D) : C ⥤ Type (max v' w) where
+  obj c := Σ i : ι, (B i ⟶ F.obj c)
+  map f := TypeCat.ofHom fun x ↦ ⟨x.fst, x.snd ≫ F.map f⟩
+  map_id _ := ConcreteCategory.hom_ext _ _ fun ⟨_, _⟩ ↦ by simp
+  map_comp _ _ := ConcreteCategory.hom_ext _ _ fun ⟨_, _⟩ ↦ by simp
+
+/-- Action of `(pointsSum F B).map f` on a pair `⟨i, t⟩`. -/
+@[simp]
+theorem pointsSum_map_apply (F : C ⥤ D) (B : ι → D) {c c' : C} (f : c ⟶ c')
+    (x : (pointsSum F B).obj c) :
+    (pointsSum F B).map f x = ⟨x.fst, x.snd ≫ F.map f⟩ :=
+  rfl
+
+/-- For endomorphisms `Δ i : B i ⟶ B i`, the endomorphism `1 - Δ` of `ℤ[⊔_i Hom(B i, F -)]`
+sending `[i, t]` to `[i, t] - [i, Δ i ≫ t]`. -/
+noncomputable def oneSub (F : C ⥤ D) {B : ι → D} (Δ : ∀ i : ι, B i ⟶ B i) :
+    pointsSum F B ⋙ AddCommGrpCat.free ⟶ pointsSum F B ⋙ AddCommGrpCat.free :=
+  𝟙 _ - Functor.whiskerRight
+    ({ app _ := TypeCat.ofHom fun x ↦ ⟨x.fst, Δ x.fst ≫ x.snd⟩
+       naturality _ _ _ := ConcreteCategory.hom_ext _ _ fun ⟨_, _⟩ ↦ by
+         simp [Category.assoc] } : pointsSum F B ⟶ pointsSum F B)
+    AddCommGrpCat.free
+
+/-- Action of `oneSub` on a generator. Not a `simp` lemma: its left-hand side is not in `simp`
+normal form, since `simp` rewrites the domain type via `Functor.comp_obj` and
+`AddCommGrpCat.free_obj_coe`. -/
+theorem oneSub_app_of (F : C ⥤ D) {B : ι → D} (Δ : ∀ i : ι, B i ⟶ B i) (c : C)
+    (i : ι) (t : B i ⟶ F.obj c) :
+    (oneSub F Δ).app c (FreeAddCommGroup.of (⟨i, t⟩ : (pointsSum F B).obj c)) =
+      FreeAddCommGroup.of (⟨i, t⟩ : (pointsSum F B).obj c) -
+        FreeAddCommGroup.of (⟨i, Δ i ≫ t⟩ : (pointsSum F B).obj c) :=
+  congrArg (FreeAddCommGroup.of (⟨i, t⟩ : (pointsSum F B).obj c) - ·)
+    (FreeAddCommGroup.map_of_apply _)
+
+end PointsSum
 
 /-! ### Density and covers -/
 
