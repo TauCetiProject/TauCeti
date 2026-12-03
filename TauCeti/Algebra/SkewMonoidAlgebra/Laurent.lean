@@ -93,7 +93,7 @@ variable {R B : Type*} [Semiring R] [Semiring B]
   [MulSemiringAction (Multiplicative ℤ) R]
 
 /-- The skew relation for an invertible shift implies the relation for its inverse. -/
-theorem map_smul_mul_inv (f : R →+* B) (u : Bˣ)
+theorem skewLaurent_rel_inv (f : R →+* B) (u : Bˣ)
     (h : ∀ r, f (ofAdd (1 : ℤ) • r) * u = u * f r) (r : R) :
     f (ofAdd (-1 : ℤ) • r) * ↑u⁻¹ = ↑u⁻¹ * f r := by
   have hs := h (ofAdd (-1 : ℤ) • r)
@@ -101,7 +101,7 @@ theorem map_smul_mul_inv (f : R →+* B) (u : Bˣ)
   exact (SemiconjBy.units_inv_symm_left (a := u) hs.symm).eq.symm
 
 /-- The skew relation for one invertible shift implies the relation for every integer power. -/
-theorem map_smul_mul_zpow (f : R →+* B) (u : Bˣ)
+theorem skewLaurent_rel_zpow (f : R →+* B) (u : Bˣ)
     (h : ∀ r, f (ofAdd (1 : ℤ) • r) * u = u * f r) (n : ℤ) (r : R) :
     f (ofAdd n • r) * ↑(u ^ n) = ↑(u ^ n) * f r := by
   induction n using Int.induction_on generalizing r with
@@ -117,7 +117,7 @@ theorem map_smul_mul_zpow (f : R →+* B) (u : Bˣ)
     calc
       _ = ↑(u ^ (-(n : ℤ))) * (f (ofAdd (-1 : ℤ) • r) * ↑u⁻¹) := by
         rw [← mul_assoc, ih, mul_assoc]
-      _ = _ := by simp only [f.map_smul_mul_inv u h, mul_assoc]
+      _ = _ := by simp only [f.skewLaurent_rel_inv u h, mul_assoc]
 
 /-- Extend a coefficient homomorphism to skew Laurent operators by sending the shift to `u`.
 Only the skew relation for the generator is required. -/
@@ -128,23 +128,17 @@ def skewLaurentLift (f : R →+* B) (u : Bˣ)
     ((Units.coeHom B).comp (zpowersHom Bˣ u))
     (by
       intro r n
-      exact f.map_smul_mul_zpow u h n.toAdd r)
+      exact f.skewLaurent_rel_zpow u h n.toAdd r)
 
 @[simp]
-theorem skewLaurentLift_single (f : R →+* B) (u : Bˣ) (h) (n : ℤ) (r : R) :
-    f.skewLaurentLift u h (SkewMonoidAlgebra.single (ofAdd n) r) =
-      f r * ↑(u ^ n) := by
+theorem skewLaurentLift_single (f : R →+* B) (u : Bˣ) (h) (n : Multiplicative ℤ) (r : R) :
+    f.skewLaurentLift u h (SkewMonoidAlgebra.single n r) =
+      f r * ↑(u ^ n.toAdd) := by
   -- The lift proof is typed using the integer-power formula for the monoid homomorphism.
   -- Applying the evaluation lemma directly permits that definitional identification.
   exact SkewMonoidAlgebra.liftNCRingHom_single f
     ((Units.coeHom B).comp (zpowersHom Bˣ u))
-    (fun {r n} ↦ f.map_smul_mul_zpow u h n.toAdd r) (ofAdd n) r
-
-@[simp]
-theorem skewLaurentLift_singleOneRingHom (f : R →+* B) (u : Bˣ) (h) (r : R) :
-    f.skewLaurentLift u h (SkewMonoidAlgebra.singleOneRingHom r) = f r := by
-  simpa [SkewMonoidAlgebra.singleOneRingHom] using f.skewLaurentLift_single u h 0 r
-
+    (fun {r n} ↦ f.skewLaurent_rel_zpow u h n.toAdd r) n r
 
 end RingHom
 
@@ -180,14 +174,13 @@ satisfying the skew relation with the coefficient homomorphism. -/
 theorem existsUnique_skewLaurentLift (f : R →+* B) (u : Bˣ)
     (h : ∀ r, f (ofAdd (1 : ℤ) • r) * u = u * f r) :
     ∃! F : SkewMonoidAlgebra R (Multiplicative ℤ) →+* B,
-      (∀ r, F (singleOneRingHom r) = f r) ∧ F (shiftUnit R) = u := by
+      (∀ r, F (single 1 r) = f r) ∧ F (shiftUnit R) = u := by
   refine ⟨f.skewLaurentLift u h, ⟨fun r ↦ by simp, by simp⟩, ?_⟩
   intro F hF
   apply laurent_ringHom_ext
-  · intro r
-    exact (hF.1 r).trans (f.skewLaurentLift_singleOneRingHom u h r).symm
+  · simpa using hF.1
   · simpa only [SkewMonoidAlgebra.coe_shiftUnit, skewLaurentLift_single,
-      map_one, zpow_one, one_mul] using hF.2
+      toAdd_ofAdd, map_one, zpow_one, one_mul] using hF.2
 
 end RingHom
 
@@ -215,9 +208,8 @@ theorem toLaurent_monomial (n : ℕ) (r : R) :
 
 @[simp]
 theorem toLaurent_C (r : R) :
-    toLaurent R (C r) = SkewMonoidAlgebra.singleOneRingHom r := by
-  rw [← monomial_zero_left, toLaurent_monomial]
-  simp [SkewMonoidAlgebra.singleOneRingHom]
+    toLaurent R (C r) = SkewMonoidAlgebra.single 1 r := by
+  rw [← monomial_zero_left, toLaurent_monomial, Nat.cast_zero, ofAdd_zero]
 
 @[simp]
 theorem toLaurent_X : toLaurent R X = SkewMonoidAlgebra.shiftUnit R := by
@@ -253,9 +245,9 @@ def skewLaurentExtend (f : SkewPolynomial R →+* B) (u : Bˣ) (hu : f X = u) :
 
 @[simp]
 theorem skewLaurentExtend_single (f : SkewPolynomial R →+* B) (u : Bˣ)
-    (hu : f X = u) (n : ℤ) (r : R) :
-    f.skewLaurentExtend u hu (SkewMonoidAlgebra.single (ofAdd n) r) =
-      f (C r) * ↑(u ^ n) := by
+    (hu : f X = u) (n : Multiplicative ℤ) (r : R) :
+    f.skewLaurentExtend u hu (SkewMonoidAlgebra.single n r) =
+      f (C r) * ↑(u ^ n.toAdd) := by
   rw [skewLaurentExtend, skewLaurentLift_single, RingHom.comp_apply, CRingHom_eq_C]
 
 @[simp]
@@ -263,8 +255,8 @@ theorem skewLaurentExtend_comp_toLaurent (f : SkewPolynomial R →+* B) (u : Bˣ
     (hu : f X = u) : (f.skewLaurentExtend u hu).comp (toLaurent R) = f := by
   have hm (n : ℕ) (r : R) :
       f.skewLaurentExtend u hu (toLaurent R (monomial n r)) = f (monomial n r) := by
-    rw [toLaurent_monomial, skewLaurentExtend_single, ← C_mul_X_pow_eq_monomial, map_mul,
-      map_pow, hu, zpow_natCast, Units.val_pow_eq_pow_val]
+    rw [toLaurent_monomial, skewLaurentExtend_single, toAdd_ofAdd, ← C_mul_X_pow_eq_monomial,
+      map_mul, map_pow, hu, zpow_natCast, Units.val_pow_eq_pow_val]
   apply RingHom.toAddMonoidHom_injective
   apply SkewMonoidAlgebra.addHom_ext
   intro n r
@@ -272,7 +264,8 @@ theorem skewLaurentExtend_comp_toLaurent (f : SkewPolynomial R →+* B) (u : Bˣ
   simpa only [monomial_def, ofAdd_toAdd, RingHom.comp_apply,
     AddMonoidHom.coe_ofClass] using hm n.toAdd r
 
-@[simp]
+/-- Evaluate the extension on an included polynomial before simplifying the inclusion. -/
+@[simp↓]
 theorem skewLaurentExtend_toLaurent (f : SkewPolynomial R →+* B) (u : Bˣ)
     (hu : f X = u) (p : SkewPolynomial R) :
     f.skewLaurentExtend u hu (toLaurent R p) = f p :=
