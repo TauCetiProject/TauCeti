@@ -92,34 +92,37 @@ private theorem exists_mem_inf_mulVec_eq_single (hR : HasStableRangeLE R s) {T :
   -- `T`, then `e⁻¹` moves what remains to `e_i₀`
   let X : Matrix T (Tᶜ : Set n) R := of fun t u ↦ -(v t * b u)
   let M : GL (T ⊕ (Tᶜ : Set n)) R := fromBlocksGL (1, e⁻¹) * upperBlockGL X
-  have hM (w : T ⊕ (Tᶜ : Set n) → R) : (M : Matrix _ _ R) *ᵥ w =
-      Sum.elim (w ∘ Sum.inl + X *ᵥ (w ∘ Sum.inr))
-        (((e⁻¹ : GL (Tᶜ : Set n) R) : Matrix (Tᶜ : Set n) (Tᶜ : Set n) R) *ᵥ (w ∘ Sum.inr)) := by
-    simp [M, coe_fromBlocksGL, coe_upperBlockGL, fromBlocks_multiply, fromBlocks_mulVec]
+  have hM (w : n → R) : (σ.reindexGL R M : Matrix n n R) *ᵥ w = fun i ↦
+      if hi : i ∈ T then w i + (X *ᵥ fun u ↦ w u) ⟨i, hi⟩
+      else (((e⁻¹ : GL (Tᶜ : Set n) R) : Matrix (Tᶜ : Set n) (Tᶜ : Set n) R) *ᵥ
+        fun u ↦ w u) ⟨i, hi⟩ := by
+    ext i
+    by_cases hi : i ∈ T <;>
+      simp [σ, hi, M, coe_fromBlocksGL, coe_upperBlockGL, fromBlocks_multiply, fromBlocks_mulVec,
+        submatrix_mulVec_equiv, Function.comp_def, Equiv.Set.sumCompl_symm_apply_of_mem,
+        Equiv.Set.sumCompl_symm_apply_of_notMem]
   refine ⟨σ.reindexGL R M, Subgroup.mem_inf.2 ⟨?_, ?_⟩, ?_⟩
   · refine (σ.reindexGL_mem_elementarySubgroup_iff).2
       (mul_mem ?_ (upperBlockGL_mem_elementarySubgroup X))
     exact map_elementarySubgroup_le_elementarySubgroup_inr ⟨e⁻¹, inv_mem he, rfl⟩
   · refine mem_vanDerKallenSubgroup_iff.2 ⟨fun t ht ↦ ?_, by simp⟩
-    have h0 : (Pi.single t (1 : R) ∘ σ) ∘ Sum.inr = 0 := funext fun u ↦
-      Pi.single_eq_of_ne (ne_of_mem_of_not_mem ht u.property).symm _
-    rw [Equiv.coe_reindexGL, submatrix_mulVec_equiv, Equiv.symm_symm, hM, h0, mulVec_zero,
-      mulVec_zero, add_zero]
+    have h0 : (fun u : (Tᶜ : Set n) ↦ (Pi.single t 1 : n → R) u) = 0 := by
+      ext u
+      exact Pi.single_eq_of_ne (ne_of_mem_of_not_mem ht u.property).symm _
+    rw [hM, h0]
     ext i
     by_cases hi : i ∈ T
-    · simp [σ, Equiv.Set.sumCompl_symm_apply_of_mem hi, Pi.single_apply]
-    · simp [σ, Equiv.Set.sumCompl_symm_apply_of_notMem hi, (ne_of_mem_of_not_mem ht hi).symm]
-  · have hvU : (v ∘ σ) ∘ Sum.inr = fun u : (Tᶜ : Set n) ↦ v u := funext fun u ↦ by simp [σ]
-    have hX : X *ᵥ (fun u : (Tᶜ : Set n) ↦ v u) = -((v ∘ σ) ∘ Sum.inl) := by
+    · simp [hi, Pi.single_apply]
+    · simp [hi, (ne_of_mem_of_not_mem ht hi).symm]
+  · have hX : X *ᵥ (fun u : (Tᶜ : Set n) ↦ v u) = fun t : T ↦ -v t := by
       ext t
-      simpa [X, mulVec, dotProduct, σ, mul_assoc, ← Finset.mul_sum] using
+      simpa [X, mulVec, dotProduct, mul_assoc, ← Finset.mul_sum] using
         congrArg (fun r ↦ -(v t * r)) hU
-    rw [Equiv.coe_reindexGL, submatrix_mulVec_equiv, Equiv.symm_symm, hM, hvU, hX, hev,
-      add_neg_cancel]
+    rw [hM]
     ext i
     by_cases hi : i ∈ T
-    · simp [σ, Equiv.Set.sumCompl_symm_apply_of_mem hi, ne_of_mem_of_not_mem hi hi₀]
-    · simp [σ, Equiv.Set.sumCompl_symm_apply_of_notMem hi, Pi.single_apply, Subtype.ext_iff]
+    · simp [hi, hX, ne_of_mem_of_not_mem hi hi₀]
+    · simp [hi, hev, Pi.single_apply, Subtype.ext_iff]
 
 omit [DecidableEq n] [DecidableEq k] in
 /-- The count in the inductive step: once the columns indexed by `S ∌ j₀` are standard, at least
@@ -162,11 +165,9 @@ private theorem exists_mem_inf_mul_eq_submatrix_one (hR : HasStableRangeLE R s) 
     have hbcol (j : k) : b ⬝ᵥ (((g : Matrix n n R) * C) *ᵥ Pi.single j 1) =
         (1 : Matrix k k R) j₀ j := by
       have hBgC : B * ((g⁻¹ : GL n R) : Matrix n n R) * ((g : Matrix n n R) * C) = 1 := by
-        rw [Matrix.mul_assoc, ← Matrix.mul_assoc _ (g : Matrix n n R), ← Units.val_mul,
-          inv_mul_cancel, Units.val_one, Matrix.one_mul, hBC]
-      rw [dotProduct_mulVec, vecMul_vecMul, hBgC, vecMul_one, dotProduct_single_one,
-        Pi.single_apply, Matrix.one_apply]
-      exact if_congr eq_comm rfl rfl
+        simp [Matrix.mul_assoc, ← Matrix.mul_assoc _ (g : Matrix n n R), hBC]
+      rw [dotProduct_mulVec, vecMul_vecMul, hBgC]
+      simp [Pi.single_apply, Matrix.one_apply, eq_comm]
     let T' := T ∪ f '' S
     have hb : ∀ t ∈ T', b t = 0 := by
       rintro t (ht | ⟨j, hj, rfl⟩)
