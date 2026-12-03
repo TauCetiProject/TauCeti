@@ -85,6 +85,8 @@ invariant form on weights that it is phrased in are available.
   the Killing form is the case of the adjoint representation.
 -/
 
+universe w
+
 public section
 
 open Finset LieAlgebra LieModule UniversalEnvelopingAlgebra

@@ -101,6 +101,8 @@ D. Gilbarg and N. Trudinger, *Elliptic Partial Differential Equations of Second 
 Section 4.1.
 -/
 
+universe uP uV
+
 public section
 
 noncomputable section

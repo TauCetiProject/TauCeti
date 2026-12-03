@@ -57,6 +57,8 @@ characteristic zero, `Centralizer.GradeTwoOrbit` uses this to prove openness of 
 * J. S. Milne, *Algebraic Groups* (2017), Chapter 10.
 -/
 
+universe u
+
 public section
 
 open scoped TensorProduct
@@ -64,7 +66,6 @@ open WithConv
 
 namespace TauCeti
 
-universe u
 
 variable {k : Type u} [Field k] {H : Type u} [CommRing H] [HopfAlgebra k H]
   [Module.Finite k (Bialgebra.CotangentSpace k H)]

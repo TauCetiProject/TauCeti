@@ -604,7 +604,8 @@ theorem isQuotientMap_sigma_faceInclusion (K : AbstractSimplicialComplex ι) :
     simp only [preimage_preimage]
 
 /-- Every weak realization is compactly generated as a quotient of its closed simplices. -/
-instance : CompactlyGeneratedSpace (Realization K) := by
+instance {ι : Type*} {K : AbstractSimplicialComplex ι} : CompactlyGeneratedSpace
+    (Realization K) := by
   have h := isQuotientMap_sigma_faceInclusion K
   exact compactlyGeneratedSpace_of_coinduced h.continuous h.isCoinducing.eq_coinduced
 

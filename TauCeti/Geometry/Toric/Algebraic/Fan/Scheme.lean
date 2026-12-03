@@ -63,13 +63,14 @@ morphism of the associated toric schemes.
 * D. Cox, J. Little and H. Schenck, *Toric Varieties*, §§3.1 and 3.3.
 -/
 
+universe u
+
 public section
 
 open AlgebraicGeometry CategoryTheory Limits Multiplicative
 
 namespace TauCeti.Toric.Fan
 
-universe u
 
 variable {N : Type u} {V : Type*} [AddCommGroup N] [AddCommGroup V] [Module ℝ V] {i : N →+ V}
   (Φ : Fan i)

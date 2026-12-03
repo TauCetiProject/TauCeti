@@ -130,7 +130,7 @@ theorem mem_link_nonempty {ρ : Finset ι} :
   Iff.rfl
 
 /-- A fresh vertex of a complex is absent from every vertex link. -/
-theorem notMem_link_of_notMem (hv : ({v} : Finset ι) ∉ K) {w : ι} :
+theorem notMem_link_of_notMem {v : ι} (hv : ({v} : Finset ι) ∉ K) {w : ι} :
     ({v} : Finset ι) ∉ link K {w} := by
   intro h
   obtain ⟨-, -, hface⟩ := mem_link_nonempty.mp h

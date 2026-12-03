@@ -82,7 +82,7 @@ theorem _root_.BoxIntegral.Box.eq_intervalBox_lower_upper (J : Box (Fin 1)) :
   Box.ext fun x => by simp [Box.mem_def, Fin.forall_fin_one]
 
 /-- Splitting at an interior point gives the lower interval box. -/
-theorem splitLower_intervalBox (hac : a < c) (hcb : c < b) :
+theorem splitLower_intervalBox {a : ℝ} {c : ℝ} {b : ℝ} (hac : a < c) (hcb : c < b) :
     (intervalBox a b (hac.trans hcb)).splitLower 0 c =
       (intervalBox a c hac : WithBot (Box (Fin 1))) := by
   rw [← Box.withBotCoe_inj]
@@ -92,7 +92,7 @@ theorem splitLower_intervalBox (hac : a < c) (hcb : c < b) :
   grind
 
 /-- Splitting at an interior point gives the upper interval box. -/
-theorem splitUpper_intervalBox (hac : a < c) (hcb : c < b) :
+theorem splitUpper_intervalBox {a : ℝ} {c : ℝ} {b : ℝ} (hac : a < c) (hcb : c < b) :
     (intervalBox a b (hac.trans hcb)).splitUpper 0 c =
       (intervalBox c b hcb : WithBot (Box (Fin 1))) := by
   rw [← Box.withBotCoe_inj]

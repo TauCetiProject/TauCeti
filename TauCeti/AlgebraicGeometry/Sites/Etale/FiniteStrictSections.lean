@@ -24,13 +24,14 @@ identifies these sections with the closed geometric stalk of direct image.
 See [Stacks Project, Proposition 59.55.2](https://stacks.math.columbia.edu/tag/03QP).
 -/
 
+universe u v
+
 public noncomputable section
 
 open AlgebraicGeometry Scheme CategoryTheory Limits Opposite
 
 namespace AlgebraicGeometry.Scheme.Etale
 
-universe u
 
 variable {ι : Type u} [Finite ι] (R : ι → CommRingCat.{u})
 variable [∀ i, TauCeti.IsStrictlyHenselianLocalRing (R i)]
@@ -59,7 +60,6 @@ end AlgebraicGeometry.Scheme.Etale
 
 namespace CommRingCat
 
-universe u v
 
 private abbrev terminalSections (S : Scheme.{u}) (A : Type*) [Category* A] :=
   (sheafSections (smallEtaleTopology S) A).obj (op (Etale.mk (𝟙 S)))

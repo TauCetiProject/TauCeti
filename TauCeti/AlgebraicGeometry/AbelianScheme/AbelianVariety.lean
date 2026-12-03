@@ -45,6 +45,8 @@ local rings is irreducible.
 * G. Faltings and C.-L. Chai, *Degeneration of abelian varieties*, Chapter I, §1.
 -/
 
+universe u
+
 public section
 
 open CategoryTheory MonoidalCategory AlgebraicGeometry MonObj
@@ -55,7 +57,6 @@ namespace AlgebraicGeometry
 
 namespace AbelianScheme
 
-universe u
 
 variable {K : Type u} [Field K]
 

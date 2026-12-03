@@ -83,13 +83,14 @@ the images of two maps `f`, `g` with the image of `biprod.desc f g`
 (`CategoryTheory.Functor.biprod_lift_map_op_comp_mapIso_biprod_opIso_trans_mapBiprod_inv`).
 -/
 
+universe v w u u' w'
+
 public section
 
 namespace CategoryTheory.CommSq
 
 open Limits
 
-universe v w u u'
 
 /-- Mapping the short complex of a commutative square agrees, up to the canonical biproduct
 comparison, with the short complex of the mapped square. -/
@@ -119,7 +120,6 @@ namespace TauCeti
 
 open CategoryTheory CategoryTheory.Limits
 
-universe v w w' u u'
 
 variable {C : Type u} [Category.{v} C] [HasZeroMorphisms C]
 
@@ -404,7 +404,6 @@ namespace TauCeti
 
 open CategoryTheory CategoryTheory.Limits
 
-universe v w u
 
 section IsEmpty
 
@@ -523,7 +522,6 @@ end SubtypeZero
 
 section Reindex
 
-universe w'
 
 variable {C : Type u} [Category.{v} C] [HasZeroMorphisms C] {J : Type w} {K : Type w'}
   (e : J ≃ K) {M : K → C} [HasBiproduct M] [HasBiproduct fun a ↦ M (e a)]

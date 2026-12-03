@@ -171,7 +171,7 @@ theorem integral_pow_two_mul_semicircleMeasure (hX : HasLaw X semicircleMeasure 
     TauCeti.Probability.integral_pow_two_mul_semicircleMeasure]
 
 /-- The even moments about the centre of a semicircle random variable are Catalan moments. -/
-theorem integral_sub_pow_two_mul_semicircleReal
+theorem integral_sub_pow_two_mul_semicircleReal {a : ℝ} {v : NNReal}
     (hX : HasLaw X (semicircleReal a v) P) (n : ℕ) :
     ∫ ω, (X ω - a) ^ (2 * n) ∂P = (v : ℝ) ^ n * catalan n := by
   rw [← Function.comp_def (f := fun x : ℝ ↦ (x - a) ^ (2 * n)),
@@ -179,7 +179,7 @@ theorem integral_sub_pow_two_mul_semicircleReal
     TauCeti.Probability.integral_sub_pow_two_mul_semicircleReal]
 
 /-- Every odd moment about the centre of a semicircle random variable vanishes. -/
-theorem integral_sub_pow_two_mul_add_one_semicircleReal
+theorem integral_sub_pow_two_mul_add_one_semicircleReal {a : ℝ} {v : NNReal}
     (hX : HasLaw X (semicircleReal a v) P) (n : ℕ) :
     ∫ ω, (X ω - a) ^ (2 * n + 1) ∂P = 0 := by
   rw [← Function.comp_def (f := fun x : ℝ ↦ (x - a) ^ (2 * n + 1)),
@@ -187,14 +187,14 @@ theorem integral_sub_pow_two_mul_add_one_semicircleReal
     TauCeti.Probability.integral_sub_pow_two_mul_add_one_semicircleReal]
 
 /-- The even central moments of a semicircle random variable are Catalan moments. -/
-theorem centralMoment_two_mul_semicircleReal
+theorem centralMoment_two_mul_semicircleReal {a : ℝ} {v : NNReal}
     (hX : HasLaw X (semicircleReal a v) P) (n : ℕ) :
     centralMoment X (2 * n) P = (v : ℝ) ^ n * catalan n :=
   (centralMoment_eq_integral_sub_pow (X := X) (hX.integral_semicircleReal) _).trans
     (hX.integral_sub_pow_two_mul_semicircleReal n)
 
 /-- Every odd central moment of a semicircle random variable vanishes. -/
-theorem centralMoment_two_mul_add_one_semicircleReal
+theorem centralMoment_two_mul_add_one_semicircleReal {a : ℝ} {v : NNReal}
     (hX : HasLaw X (semicircleReal a v) P) (n : ℕ) :
     centralMoment X (2 * n + 1) P = 0 :=
   (centralMoment_eq_integral_sub_pow (X := X) (hX.integral_semicircleReal) _).trans

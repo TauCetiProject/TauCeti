@@ -150,7 +150,7 @@ theorem integrable_rpow_det_nonsingularWishartMeasure_iff (hp : 0 < p) (hS : S.P
     linarith
 
 /-- The real-power determinant moment of a nonsingular Wishart law on the stated domain. -/
-theorem integral_rpow_det_nonsingularWishartMeasure (hS : S.PosDef)
+theorem integral_rpow_det_nonsingularWishartMeasure {q : ℝ} (hS : S.PosDef)
     (hn : (p : ℝ) - 1 < n) (hq : -((n - p + 1) / 2) < q) :
     ∫ A : selfAdjoint.submodule ℝ (Matrix (Fin p) (Fin p) ℝ),
         (A : Matrix (Fin p) (Fin p) ℝ).det ^ q ∂nonsingularWishartMeasure n S =

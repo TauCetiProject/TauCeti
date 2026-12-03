@@ -143,7 +143,7 @@ variable {R : QuadraticForm ℝ V}
 /-- A form Poisson-commuting with the block on the plane `k < m` pairs that plane trivially with
 every other plane: the block's Hamiltonian endomorphism kills the other planes and is invertible on
 its own. -/
-private theorem IsDarbouxBasis.polar_castAdd_of_ne (hb : ω.IsDarbouxBasis b)
+private theorem IsDarbouxBasis.polar_castAdd_of_ne {k : Fin m} (hb : ω.IsDarbouxBasis b)
     (hR : ω.quadraticPoissonBracket R (williamsonBlocks b t (.inl k)) = 0) {P : Fin (m + f * 2)}
     (hP : P ≠ Fin.castAdd _ k) (a a' : Fin 2) :
     QuadraticMap.polar R (b (Fin.castAdd _ k, a)) (b (P, a')) = 0 := by
@@ -173,7 +173,7 @@ private theorem IsDarbouxBasis.polar_natAdd_of_ne (hb : ω.IsDarbouxBasis b) {j 
 
 /-- On the plane `k < m`, a form Poisson-commuting with the block of that plane has polar form a
 multiple of `x² + y²` if the block is elliptic, and of `x y` if it is hyperbolic. -/
-private theorem IsDarbouxBasis.polar_castAdd (hb : ω.IsDarbouxBasis b)
+private theorem IsDarbouxBasis.polar_castAdd {k : Fin m} (hb : ω.IsDarbouxBasis b)
     (hR : ω.quadraticPoissonBracket R (williamsonBlocks b t (.inl k)) = 0) :
     (k ∈ t → QuadraticMap.polar R (b (Fin.castAdd _ k, 0)) (b (Fin.castAdd _ k, 1)) = 0 ∧
       QuadraticMap.polar R (b (Fin.castAdd _ k, 1)) (b (Fin.castAdd _ k, 1)) =
@@ -243,7 +243,7 @@ private def williamsonCoeff : Fin m ⊕ Fin f × Fin 2 → ℝ :=
 
 /-- On the plane `k < m`, the Hamiltonian endomorphism of a form Poisson-commuting with the block
 of that plane agrees with that of `∑ₗ dₗ Bₗ`, `d` the coefficients `williamsonCoeff`. -/
-private theorem IsDarbouxBasis.hamiltonianEnd_apply_castAdd (hb : ω.IsDarbouxBasis b)
+private theorem IsDarbouxBasis.hamiltonianEnd_apply_castAdd {k : Fin m} (hb : ω.IsDarbouxBasis b)
     (hR : ω.quadraticPoissonBracket R (williamsonBlocks b t (.inl k)) = 0) (a : Fin 2) :
     ω.hamiltonianEnd R (b (Fin.castAdd _ k, a)) =
       ω.hamiltonianEnd (∑ l, williamsonCoeff b t R l • williamsonBlocks b t l)

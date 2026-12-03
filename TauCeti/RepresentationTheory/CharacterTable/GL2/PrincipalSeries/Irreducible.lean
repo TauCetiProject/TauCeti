@@ -117,6 +117,8 @@ torus.
 * W. Fulton and J. Harris, *Representation Theory: A First Course*, GTM 129, Lecture 5.2.
 -/
 
+universe u v
+
 public section
 
 open CategoryTheory Matrix

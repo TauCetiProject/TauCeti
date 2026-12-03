@@ -34,6 +34,8 @@ empty oracle) without mentioning the Turing jump.
 * R. I. Soare, *Recursively Enumerable Sets and Degrees*, Springer, 1987, Chapter IV.1.
 -/
 
+universe u
+
 public section
 
 namespace TauCeti.ArithmeticalHierarchy

@@ -58,6 +58,8 @@ in particular `H⁰(ℙ⁰_R, 𝒪(-1)) ≠ 0`.
 * [Stacks, Lemma 30.8.1 (01XS)](https://stacks.math.columbia.edu/tag/01XS)
 -/
 
+universe u
+
 public section
 
 noncomputable section
@@ -66,7 +68,6 @@ open CategoryTheory AlgebraicGeometry Scheme.Modules TauCeti.AlgebraicGeometry.S
 
 namespace TauCeti.SymmetricAlgebra
 
-universe u
 
 variable {R : Type u} {M : Type u} [CommRing R] [AddCommMonoid M] [Module R M] {κ : Type*}
 

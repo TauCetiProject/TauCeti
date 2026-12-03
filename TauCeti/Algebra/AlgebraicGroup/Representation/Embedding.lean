@@ -51,13 +51,15 @@ This is the coordinate-algebra form of the affine-group embedding theorem; see J
 *Algebraic Groups* (2017), Proposition 4.7 and Theorem 4.9.
 -/
 
+universe u
+
 public section
 
 open Module
 
 namespace TauCeti.Comodule
 
-universe u v w
+universe v w
 
 noncomputable section
 
@@ -203,7 +205,6 @@ namespace TauCeti.AffineGroupSchemeCat
 
 open CategoryTheory AlgebraicGeometry
 
-universe u
 
 variable {k : Type u} [Field k]
 

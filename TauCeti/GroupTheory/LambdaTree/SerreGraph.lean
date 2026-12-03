@@ -66,6 +66,8 @@ The path metric of the line, whose vertices are the integers, is the metric `|a 
 * J.-P. Serre, *Trees*, Chapter I, §2.2.
 -/
 
+universe u
+
 public section
 
 namespace TauCeti

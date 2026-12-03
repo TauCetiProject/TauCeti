@@ -384,7 +384,7 @@ private theorem exists_permutationGL_swap_mul_mem_doubleCoset {m : ℕ} {a b : F
 
 /-- **Bruhat decomposition** of `GLₘ(k)` over any field: every invertible matrix lies in a
 double coset `B τ B` of the upper-triangular subgroup represented by a permutation matrix. -/
-theorem exists_mem_doubleCoset_permutationGL (g : GL (Fin m) k) :
+theorem exists_mem_doubleCoset_permutationGL {m : ℕ} (g : GL (Fin m) k) :
     ∃ τ : Equiv.Perm (Fin m), g ∈ DoubleCoset.doubleCoset (permutationGL (k := k) τ)
       (upperTriangularGroup (Fin m) k) (upperTriangularGroup (Fin m) k) := by
   obtain _ | n := m

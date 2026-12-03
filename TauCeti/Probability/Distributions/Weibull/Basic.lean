@@ -267,7 +267,7 @@ private lemma weibullPDFReal_mul_rpow_of_notMem (hx : x ∉ Ioi 0) (k lam q : �
 
 /-- Below the singularity threshold at zero, the density weighted by a real power is not
 integrable. -/
-private lemma not_integrable_weibullPDFReal_mul_rpow_of_le
+private lemma not_integrable_weibullPDFReal_mul_rpow_of_le {q : ℝ}
     (hk : 0 < k) (hlam : 0 < lam) (hq : q ≤ -k) :
     ¬ Integrable (fun y ↦ weibullPDFReal k lam y * y ^ q) := by
   intro hint
@@ -322,7 +322,7 @@ private lemma integrable_weibullPDFReal_mul_rpow_iff (hk : 0 < k) (hlam : 0 < la
     exact hy (weibullPDFReal_mul_rpow_of_notMem hy' k lam q)
 
 /-- The density weighted by `y ^ q` integrates to the `q`th Weibull moment. -/
-private lemma integral_weibullPDFReal_mul_rpow (hk : 0 < k) (hlam : 0 < lam) (hq : -k < q) :
+private lemma integral_weibullPDFReal_mul_rpow {q : ℝ} (hk : 0 < k) (hlam : 0 < lam) (hq : -k < q) :
     ∫ y, weibullPDFReal k lam y * y ^ q = lam ^ q * Real.Gamma (1 + q / k) := by
   have hexp : (k - 1 + q + 1) / k = 1 + q / k := by
     field_simp
@@ -478,7 +478,7 @@ theorem cdf_weibullMeasure_eq (hk : 0 < k) (hlam : 0 < lam) (x : ℝ) :
     simp
 
 /-- A valid Weibull law has positive survival at every finite point. -/
-theorem cdf_weibullMeasure_lt_one (hk : 0 < k) (hs : 0 < s) (x : ℝ) :
+theorem cdf_weibullMeasure_lt_one {s : ℝ} (hk : 0 < k) (hs : 0 < s) (x : ℝ) :
     cdf (weibullMeasure k s) x < 1 := by
   rw [cdf_weibullMeasure_eq hk hs]
   split_ifs <;> linarith [Real.exp_pos (-(x / s) ^ k)]
@@ -521,7 +521,7 @@ theorem integrable_rpow_weibullMeasure_iff (hk : 0 < k) (hlam : 0 < lam) (q : �
   exact integrable_weibullPDFReal_mul_rpow_iff hk hlam q
 
 /-- The `q`th real-power moment of a valid Weibull law, on its exact integrability domain. -/
-theorem integral_rpow_weibullMeasure (hk : 0 < k) (hlam : 0 < lam) (hq : -k < q) :
+theorem integral_rpow_weibullMeasure {q : ℝ} (hk : 0 < k) (hlam : 0 < lam) (hq : -k < q) :
     ∫ y : ℝ, y ^ q ∂weibullMeasure k lam = lam ^ q * Real.Gamma (1 + q / k) := by
   rw [integral_weibullMeasure_eq]
   simp_rw [smul_eq_mul]

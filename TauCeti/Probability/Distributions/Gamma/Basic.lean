@@ -273,7 +273,7 @@ theorem integrable_rpow_gammaMeasure_iff (ha : 0 < a) (hr : 0 < r) (q : ℝ) :
     exact hkernel.const_mul _
 
 /-- The `q`-th real-power moment of a Gamma law, on its exact integrability domain. -/
-theorem integral_rpow_gammaMeasure (ha : 0 < a) (hr : 0 < r) (hq : -a < q) :
+theorem integral_rpow_gammaMeasure {q : ℝ} (ha : 0 < a) (hr : 0 < r) (hq : -a < q) :
     ∫ x : ℝ, x ^ q ∂gammaMeasure a r =
       r ^ (-q) * Real.Gamma (a + q) / Real.Gamma a := by
   have haq : 0 < a + q := by linarith

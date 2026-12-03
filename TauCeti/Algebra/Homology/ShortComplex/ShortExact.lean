@@ -68,13 +68,14 @@ simultaneously.
   is short exact.
 -/
 
+universe v u
+
 public section
 
 namespace TauCeti
 
 open CategoryTheory CategoryTheory.Limits
 
-universe v u
 
 variable {C : Type u} [Category.{v} C] [Abelian C]
 

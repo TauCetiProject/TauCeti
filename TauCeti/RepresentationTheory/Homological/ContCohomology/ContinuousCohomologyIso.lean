@@ -83,13 +83,15 @@ canonical object.
   built in this file is the degree-zero case of that identification.
 -/
 
+universe u
+
 public section
 
 open CategoryTheory
 
 namespace TauCeti.ContCohomology
 
-universe u v
+universe v
 
 section Carriers
 

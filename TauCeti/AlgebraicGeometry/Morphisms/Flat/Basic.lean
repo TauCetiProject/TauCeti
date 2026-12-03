@@ -54,13 +54,14 @@ the generic fibre.
   morphisms are generalizing.
 -/
 
+universe u
+
 public section
 
 open AlgebraicGeometry
 
 namespace TauCeti
 
-universe u
 
 open CategoryTheory in
 /-- Flat morphisms of schemes respect isomorphisms. -/

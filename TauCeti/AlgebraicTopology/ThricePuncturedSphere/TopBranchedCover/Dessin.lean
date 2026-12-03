@@ -16,6 +16,8 @@ Identifies `deck X.π` with the automorphism group of the monodromy triple's rib
 
 public noncomputable section
 
+universe u
+
 namespace TauCeti.TopBranchedCover
 
 open ThricePuncturedSphere

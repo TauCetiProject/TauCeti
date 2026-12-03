@@ -107,7 +107,7 @@ theorem coe_evenVectorProduct (Q : QuadraticForm R M) (l : List M)
 
 /-- The even Clifford product of the empty list is the identity. -/
 @[simp]
-theorem evenVectorProduct_nil (Q : QuadraticForm R M) : evenVectorProduct Q [] even_zero = 1 := by
+theorem evenVectorProduct_nil (Q : QuadraticForm R M) : evenVectorProduct Q [] Even.zero = 1 := by
   apply Subtype.ext
   simp only [coe_evenVectorProduct, List.map_nil, List.prod_nil, Subalgebra.coe_one]
 

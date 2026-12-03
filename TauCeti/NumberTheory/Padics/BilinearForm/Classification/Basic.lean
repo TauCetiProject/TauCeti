@@ -357,7 +357,7 @@ private theorem exists_isJordanSplitting_matching_below
 symmetric forms `B` and `B'` over `ℤ_[2]` have the same constituent ranks, parity types, and
 partial invariants at every scale followed by a type-II constituent, then `B` admits a Jordan
 splitting `N''` whose constituent signs and oddities match those of `N'` at every scale. -/
-theorem IsJordanSplitting.exists_constituentSign_and_oddity_eq
+theorem IsJordanSplitting.exists_constituentSign_and_oddity_eq {N : ℕ → Submodule ℤ_[2] M}
     {M' : Type*} [AddCommGroup M'] [Module ℤ_[2] M'] [Module.Free ℤ_[2] M']
     [Module.Finite ℤ_[2] M'] {B' : BilinForm ℤ_[2] M'} {N' : ℕ → Submodule ℤ_[2] M'}
     (h : B.IsJordanSplitting 2 N) (h' : B'.IsJordanSplitting 2 N')

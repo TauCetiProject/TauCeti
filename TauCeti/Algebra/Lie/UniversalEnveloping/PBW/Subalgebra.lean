@@ -23,13 +23,15 @@ the filtration inherited from the ambient enveloping algebra.
 * J. E. Humphreys, *Introduction to Lie Algebras and Representation Theory*, §17.2.
 -/
 
+universe u v
+
 public section
 
 namespace TauCeti.UniversalEnvelopingAlgebra
 
 open TauCeti.Algebra.wordFiltration
 
-universe u v w
+universe w
 
 variable (K : Type u) [Field K] {L : Type v} {M : Type w}
   [LieRing L] [LieAlgebra K L] [LieRing M] [LieAlgebra K M]

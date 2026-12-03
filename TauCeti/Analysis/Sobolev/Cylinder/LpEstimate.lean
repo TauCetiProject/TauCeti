@@ -813,7 +813,7 @@ private theorem memLp_top_of_forall_eq_add (hMc : Continuous M)
   rw [hMz]
   exact (norm_firstOrderJetCoeff_le A (B z)).trans (by gcongr; exact hBK z hz)
 
-variable [Fact (1 ≤ (p : ℝ≥0∞))]
+variable {p : ℝ≥0} [Fact (1 ≤ (p : ℝ≥0∞))]
 
 /-- **The `W^{1,p}` estimate on `W^{1,p}(ℝ × S¹, F)`.** Under the hypotheses of
 `TauCeti.CylinderSobolev.exists_eLpNorm_jet_le_mul_eLpNorm_of_two_lt`, the realization of

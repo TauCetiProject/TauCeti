@@ -202,7 +202,8 @@ namespace TauCeti
 /-- **Wirtinger's inequality with one Dirichlet endpoint, for lower integrals.** A `C¹` function
 `f` vanishing at `a < b` satisfies `∫⁻_{(a, b)} k² f² ≤ ∫⁻_{(a, b)} f'²` with
 `k = π / (2 (b - a))`. -/
-theorem setLIntegral_Ioo_mul_sq_le_deriv_sq_of_eq_zero_left (hab : a < b)
+theorem setLIntegral_Ioo_mul_sq_le_deriv_sq_of_eq_zero_left {a : ℝ} {b : ℝ} {f : ℝ → ℝ}
+    (hab : a < b)
     (hf : ContDiff ℝ 1 f) (hfa : f a = 0) :
     ∫⁻ t in Ioo a b, ENNReal.ofReal ((π / (2 * (b - a))) ^ 2 * f t ^ 2) ≤
       ∫⁻ t in Ioo a b, ENNReal.ofReal (deriv f t ^ 2) := by

@@ -283,7 +283,8 @@ namespace Graph
 /-- Any two distinct edges joining the same two vertices have a common end, so the line graph of a
 banana graph is complete. -/
 @[simp]
-theorem lineGraph_banana (u v : α) (F : Set β) : (banana u v F).lineGraph = ⊤ := by
+theorem lineGraph_banana {α : Type*} {β : Type*} (u v : α) (F : Set β) :
+    (banana u v F).lineGraph = ⊤ := by
   ext e f
   have he : (e : β) ∈ F := by simpa using e.property
   have hf : (f : β) ∈ F := by simpa using f.property
@@ -292,7 +293,7 @@ theorem lineGraph_banana (u v : α) (F : Set β) : (banana u v F).lineGraph = �
 
 /-- Two vertices joined by a set `F` of parallel edges need exactly `F.encard` colours in a proper
 edge-colouring. -/
-theorem chromaticNumber_lineGraph_banana (u v : α) (F : Set β) :
+theorem chromaticNumber_lineGraph_banana {α : Type*} {β : Type*} (u v : α) (F : Set β) :
     (banana u v F).lineGraph.chromaticNumber = F.encard := by
   rw [lineGraph_banana, SimpleGraph.chromaticNumber_top_eq_enat_card, ENat.card_coe_set_eq,
     edgeSet_banana]

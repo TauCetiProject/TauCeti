@@ -153,7 +153,7 @@ theorem isNilpotent_differential (n : ℕ) {X : Module.End R M} (hX : IsNilpoten
 module over a `ℚ`-algebra, `Symⁿ(exp N) = exp (d Symⁿ(N))`. The `ℚ`-module structures on `M` and
 on `Sym[R]^n M` are arguments; each is unique, and one is given by restriction of scalars along
 `ℚ → R`. -/
-theorem map_exp [Algebra ℚ R] [Module ℚ M] [Module ℚ (Sym[R]^n M)]
+theorem map_exp {n : ℕ} [Algebra ℚ R] [Module ℚ M] [Module ℚ (Sym[R]^n M)]
     {N : Module.End R M} (hN : IsNilpotent N) :
     map (ι := Fin n) (IsNilpotent.exp N) = IsNilpotent.exp (differential R M n N) := by
   obtain ⟨k, hk⟩ := hN

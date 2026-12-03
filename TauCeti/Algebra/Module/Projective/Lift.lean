@@ -67,6 +67,8 @@ it is finite free over `R`, by `IsAdicComplete.of_finite_projective`.
 * [Stacks Project, Lemma 15.13.1](https://stacks.math.columbia.edu/tag/0D4A).
 -/
 
+universe u
+
 public section
 
 namespace TauCeti

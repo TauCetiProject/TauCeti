@@ -337,13 +337,13 @@ theorem spechtSubrepresentation_toSubmodule (μ : YoungDiagram) :
   (rfl)
 
 /-- Every polytabloid lies in the Specht module. -/
-theorem polytabloid_mem_spechtSubrepresentation (t : YoungTableau μ) :
+theorem polytabloid_mem_spechtSubrepresentation {μ : YoungDiagram} (t : YoungTableau μ) :
     polytabloid (R := R) t ∈ spechtSubrepresentation (R := R) μ :=
   Submodule.subset_span ⟨t, rfl⟩
 
 /-- **The Specht module is cyclic.** It is the span of the orbit of a single polytabloid, because
 the symmetric group permutes the `μ`-tableaux transitively. -/
-theorem spechtSubrepresentation_eq_span_orbit (t : YoungTableau μ) :
+theorem spechtSubrepresentation_eq_span_orbit {μ : YoungDiagram} (t : YoungTableau μ) :
     (spechtSubrepresentation (R := R) μ).toSubmodule =
       Submodule.span R
         (Set.range fun σ : Equiv.Perm (Fin μ.card) =>
@@ -361,7 +361,8 @@ theorem spechtSubrepresentation_eq_span_orbit (t : YoungTableau μ) :
 `e_t` under the symmetric group, taken inside the Specht module `S^μ` itself, spans it. This is
 `spechtSubrepresentation_eq_span_orbit` read in the subrepresentation rather than in the permutation
 module. -/
-theorem spechtSubrepresentation_span_orbit_polytabloid_eq_top (t : YoungTableau μ) :
+theorem spechtSubrepresentation_span_orbit_polytabloid_eq_top {μ : YoungDiagram}
+    (t : YoungTableau μ) :
     Submodule.span R
       (Set.range fun σ : Equiv.Perm (Fin μ.card) =>
         (spechtSubrepresentation (R := R) μ).toRepresentation σ

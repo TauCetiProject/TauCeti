@@ -271,19 +271,19 @@ theorem constantSupport_iInf (φs : ι → L[[γ]].BoundedFormulaInf ι α n) :
   simp [constantSupport]
 
 @[simp]
-theorem constantSupport_iInfAlong (c : TauCeti.IndexCoding ι κ)
+theorem constantSupport_iInfAlong {κ : Type*} (c : TauCeti.IndexCoding ι κ)
     (φs : ι → L[[γ]].BoundedFormulaInf κ α n) :
     (iInfAlong c φs).constantSupport = ⋃ i, (φs i).constantSupport := by
   ext; simp [constantSupport]
 
 @[simp]
-theorem constantSupport_iSupAlong (c : TauCeti.IndexCoding ι κ)
+theorem constantSupport_iSupAlong {κ : Type*} (c : TauCeti.IndexCoding ι κ)
     (φs : ι → L[[γ]].BoundedFormulaInf κ α n) :
     (iSupAlong c φs).constantSupport = ⋃ i, (φs i).constantSupport := by
   ext; simp [constantSupport]
 
 @[simp]
-theorem constantSupport_reindex (c : TauCeti.IndexCoding ι κ)
+theorem constantSupport_reindex {κ : Type*} (c : TauCeti.IndexCoding ι κ)
     (φ : L[[γ]].BoundedFormulaInf ι α n) :
     (reindex c φ).constantSupport = φ.constantSupport := by simp [constantSupport]
 

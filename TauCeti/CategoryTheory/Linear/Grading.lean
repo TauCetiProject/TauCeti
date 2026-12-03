@@ -23,13 +23,14 @@ and linearity. A graded algebra gives a one-object example. These data also allo
 shifts of objects, whose degree-zero morphisms may have nonzero degree in the original category.
 -/
 
+universe v u v' u' w
+
 public section
 
 namespace TauCeti
 
 open CategoryTheory
 
-universe v u v' u' w
 
 variable (k : Type w) [CommRing k] (C : Type u) [Category.{v} C] [Preadditive C] [Linear k C]
 

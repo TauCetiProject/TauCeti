@@ -343,7 +343,7 @@ private lemma arcExcisionHalfWidth_spec (ht₀ : t₀ ∈ Ioo (1 : ℝ) 3) (hε 
 
 /-- Left of the excised window, the contour keeps distance more than `ε` from the arc
 point. -/
-private lemma lt_norm_sub_arc_of_far_left (ht₀ : t₀ ∈ Ioo (1 : ℝ) 3)
+private lemma lt_norm_sub_arc_of_far_left {s : ℝ} (ht₀ : t₀ ∈ Ioo (1 : ℝ) 3)
     (hw : fdBoundary H t₀ = w) (hδ : 0 < δ)
     (h2sin : 2 * Real.sin (δ * (Real.pi / 12)) = ε) (hε₁ : ε < 1 / 2 - w.re)
     (hs : s ∈ Ioo (0 : ℝ) (t₀ - δ)) : ε < ‖fdBoundary H s - w‖ := by
@@ -361,7 +361,7 @@ private lemma lt_norm_sub_arc_of_far_left (ht₀ : t₀ ∈ Ioo (1 : ℝ) 3)
 
 /-- Right of the excised window, the contour keeps distance more than `ε` from the arc
 point. -/
-private lemma lt_norm_sub_arc_of_far_right (ht₀ : t₀ ∈ Ioo (1 : ℝ) 3)
+private lemma lt_norm_sub_arc_of_far_right {s : ℝ} (ht₀ : t₀ ∈ Ioo (1 : ℝ) 3)
     (hw : fdBoundary H t₀ = w) (hδ : 0 < δ)
     (h2sin : 2 * Real.sin (δ * (Real.pi / 12)) = ε)
     (hε₂ : ε < w.re + 1 / 2) (hεc : ε < H - 1) (hs : t₀ + δ < s) :

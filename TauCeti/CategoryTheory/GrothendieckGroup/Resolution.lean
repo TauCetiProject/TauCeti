@@ -236,7 +236,7 @@ variable [EssentiallySmall.{w} C]
 
 /-- Mapping the Euler class of a finite resolution along the full-subcategory inclusion gives its
 Euler class in the ambient exact Grothendieck group. -/
-@[simp] theorem map_eulerClassFullSubcategory (r : E.FiniteResolution P X) :
+@[simp] theorem map_eulerClassFullSubcategory {X : C} (r : E.FiniteResolution P X) :
     ExactK0.map P.ι (E.isConflationExact_ι hP) (r.eulerClassFullSubcategory hP) = r.eulerClass := by
   induction r with
   | base hX => rw [eulerClassFullSubcategory_base, ExactK0.map_of, eulerClass_base]; rfl

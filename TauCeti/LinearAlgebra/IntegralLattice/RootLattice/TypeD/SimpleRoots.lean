@@ -216,7 +216,7 @@ For `4 ≤ n` the argument is lattice-theoretic rather than a direct expansion: 
 the Gram matrix of the checkerboard lattice in its simple-root basis, so its determinant is a
 square, and its absolute value is the order of the checkerboard discriminant group, which is four.
 The two smaller ranks follow from Mathlib's explicit matrices. -/
-theorem D_det (hn : 2 ≤ n) : (D n).det = 4 := by
+theorem D_det {n : ℕ} (hn : 2 ≤ n) : (D n).det = 4 := by
   by_cases hn4 : 4 ≤ n
   swap
   · have hn_small : n = 2 ∨ n = 3 := by omega
@@ -245,7 +245,7 @@ namespace IntegralLattice
 
 /-- **The signed determinant of the checkerboard lattice is `4`.** -/
 @[simp]
-theorem determinant_checkerboardLattice (hn : 4 ≤ n) :
+theorem determinant_checkerboardLattice {n : ℕ} (hn : 4 ≤ n) :
     (checkerboardLattice n).determinant = 4 := by
   rw [determinant_checkerboardLattice_eq_det_cartanMatrixD hn, CartanMatrix.D_det (by omega)]
 

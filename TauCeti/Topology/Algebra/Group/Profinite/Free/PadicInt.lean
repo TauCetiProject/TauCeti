@@ -47,6 +47,8 @@ of `freeProP p X` only produces homomorphisms into pro-`p` groups of the univers
 * L. Ribes and P. Zalesskii, *Profinite Groups*, Sections 3.3 and 4.3.
 -/
 
+universe u
+
 public section
 
 namespace TauCeti

@@ -23,11 +23,12 @@ The Nielsen move replacing one free generator `a` by `a b ^ n` for a distinct ge
 `b` and any `n : ℤ` shows that `a b ^ n`, in particular `a b`, is primitive.
 -/
 
+universe u v
+
 public section
 
 namespace Group
 
-universe u v
 open scoped commutatorElement
 
 /-- An element of a group is primitive when it belongs to some free basis of the group. -/

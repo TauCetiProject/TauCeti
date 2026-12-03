@@ -161,6 +161,7 @@ to the Euclidean closed `n`-ball, providing the local closed-ball model for its 
 The statement uses the weak realization topology and allows an arbitrary ambient vertex type;
 unused ambient vertices contribute no points. -/
 theorem IsCombinatorialManifold.nonempty_homeomorph_closedStar_closedBall
+    {K : AbstractSimplicialComplex ι}
     [DecidableEq ι] (h : IsCombinatorialManifold K.toPreAbstractSimplicialComplex n)
     {v : ι} (hv : ({v} : Finset ι) ∈ K) :
     Nonempty (closedStarRealization K {v} ≃ₜ

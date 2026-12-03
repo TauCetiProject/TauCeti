@@ -91,7 +91,7 @@ of level `0 < Q ≠ 1` with forms independent at the infinite places and at `S�
 `A ^ e · C ^ (M · [K : ℚ]) · (μ (k - 1) / μ k) ^ [K : ℚ]`, where `A = approxUpperConst S₀ L` is
 the constant of Minkowski's second theorem for the domain, `e = (card ι - 1).choose (p - 1)` and
 `M = (card ι).choose p`. -/
-theorem rpow_approxWeight_wedgeExponent_le {S₀ : Finset (FinitePlace K)}
+theorem rpow_approxWeight_wedgeExponent_le {C : ℝ} {Q : ℝ} {S₀ : Finset (FinitePlace K)}
     {L : AbsoluteValue K ℝ → ι → Dual K (ι → K)}
     (hLinf : ∀ v : InfinitePlace K, LinearIndependent K (L v.val))
     (hLfin : ∀ v ∈ S₀, LinearIndependent K (L v.val)) (c : AbsoluteValue K ℝ → ι → ℝ)
@@ -139,7 +139,7 @@ independent at the infinite places and at `S₀`. For `0 < p`, `k + p = card ι`
 `Q ^ approxWeight` of the exponents `wedgeExponentAt c p k w₀ σ μ C Q` is at most
 `A ^ e · C ^ (M · [K : ℚ]) · (μ (k - 1) / μ k) ^ [K : ℚ]`, with the constants of
 `rpow_approxWeight_wedgeExponent_le`. -/
-theorem rpow_approxWeight_wedgeExponentAt_le {S₀ : Finset (FinitePlace K)}
+theorem rpow_approxWeight_wedgeExponentAt_le {C Q : ℝ} {S₀ : Finset (FinitePlace K)}
     {L : AbsoluteValue K ℝ → ι → Dual K (ι → K)}
     (hLinf : ∀ v : InfinitePlace K, LinearIndependent K (L v.val))
     (hLfin : ∀ v ∈ S₀, LinearIndependent K (L v.val)) (c : AbsoluteValue K ℝ → ι → ℝ)

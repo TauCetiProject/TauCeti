@@ -32,13 +32,14 @@ An immersion which is both open and closed has a bundled clopen range
 (`AlgebraicGeometry.Scheme.Hom.clopensRange`).
 -/
 
+universe u
+
 public section
 
 open CategoryTheory AlgebraicGeometry
 
 namespace TauCeti
 
-universe u
 
 variable {S : Scheme.{u}} {X Y Z : Over S}
 

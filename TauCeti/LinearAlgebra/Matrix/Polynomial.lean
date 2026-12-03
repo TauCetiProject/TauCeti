@@ -45,6 +45,8 @@ valid at unit parameters extend to all parameters by polynomial specialization
 (`Matrix.identity_of_units`).
 -/
 
+universe u
+
 public section
 
 namespace Matrix

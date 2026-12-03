@@ -534,7 +534,8 @@ namespace TauCeti.Probability
 /-- **The tail of `F` integrates to one against the renewal measure**:
 `∫_{[0, t]} F((t - s, ∞)) U(ds) = 1` for a probability measure `F` on `ℝ≥0` other than the point
 mass at zero. Probabilistically, exactly one index `n ≥ 0` has `S n ≤ t < S (n + 1)`. -/
-theorem renewalConv_measureReal_Ioi_renewalMeasure [IsProbabilityMeasure μ] (hμ : μ {0} < 1)
+theorem renewalConv_measureReal_Ioi_renewalMeasure {μ : MeasureTheory.Measure NNReal}
+    [IsProbabilityMeasure μ] (hμ : μ {0} < 1)
     (t : ℝ≥0) : renewalConv (fun u ↦ μ.real (Ioi u)) μ.renewalMeasure t = 1 := by
   have hU := (Measure.renewalMeasure_Iic_lt_top μ hμ t).ne
   have hm := (Measure.renewalFunction_lt_top μ hμ t).ne

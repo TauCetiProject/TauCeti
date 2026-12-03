@@ -856,7 +856,7 @@ skeleton `S` admits a palette refinement `C` with the vertex cells of `S`, all i
 `topRegularApproximationPaletteBound (Nat.card κ) #S.vertexPart.parts ε δ μ r (Fintype.card κ₂)`,
 together with an `ε`-close coloring `H'` that is `(δ C.complexity, r C.complexity)`-top-regular
 off a `μ C.complexity`-proportion of the injective triples. -/
-theorem exists_approximates3_topRegularOverMostPolyads [Finite κ] [Fintype κ₂]
+theorem exists_approximates3_topRegularOverMostPolyads {κ₂ : Type*} [Finite κ] [Fintype κ₂]
     (H : Colored3Graph κ V) (S : PairSkeleton3 κ₂ V) {ε : ℝ} (hε : 0 < ε)
     {δ μ : ℕ → ℝ} (hδ : ∀ n, 0 < δ n) (hμ : ∀ n, 0 < μ n) (r : ℕ → ℕ) :
     ∃ (C : TriadicComplex3 V) (π : Fin C.pairColorCount → κ₂) (H' : Colored3Graph κ V),

@@ -90,6 +90,7 @@ def diagonalRationalFunctionsToRepartitions (hF : IsFunctionField k X.functionFi
 
 @[simp]
 lemma diagonalRationalFunctionsToRepartitions_apply
+    {hF : IsFunctionField k X.functionField}
     (f : Γ(Scheme.rationalFunctions X, ⊤)) :
     ((diagonalRationalFunctionsToRepartitions (X := X) hF f : repartitionSpace k X.functionField) :
       Place k X.functionField → X.functionField) =
@@ -140,6 +141,7 @@ variable (hex : ValuativeCriterion.Existence (X ↘ Spec (.of k)))
 /-- Taking principal parts of the diagonal repartition of a global rational function recovers
 the usual global principal-parts map. -/
 lemma repartitionToPrincipalParts_diagonalRationalFunctionsToRepartitions
+    {hF : IsFunctionField k X.functionField}
     (D : SchemeWeilDivisor X) (f : Γ(Scheme.rationalFunctions X, ⊤)) :
     repartitionToPrincipalParts hex hdim D
         (diagonalRationalFunctionsToRepartitions hF f) =
@@ -276,6 +278,7 @@ theorem repartitionToCohomologyOne_surjective (D : SchemeWeilDivisor X) :
 /-- The cohomology class of the diagonal repartition of a global rational function vanishes. -/
 @[simp]
 lemma principalPartsBoundary_repartitionToPrincipalParts_diagonalRationalFunctionsToRepartitions
+    {hF : IsFunctionField k X.functionField}
     (D : SchemeWeilDivisor X) (f : Γ(Scheme.rationalFunctions X, ⊤)) :
     principalPartsBoundary k
       (fun x ↦ isClosed_singleton_of_forall_coheight_le_one_of_coheight_eq_one hdim x.property) D

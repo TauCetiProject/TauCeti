@@ -99,7 +99,7 @@ theorem integrableExpSet_id_map_cast_geometricMeasure (hp : p ≠ 0) :
     (unitInterval.coe_pos.mpr (unitInterval.pos_iff_ne_zero.mpr hp))
 
 /-- The moment-generating function of the real cast of a nonzero-parameter geometric law. -/
-theorem mgf_id_map_cast_geometricMeasure (hp : p ≠ 0)
+theorem mgf_id_map_cast_geometricMeasure {t : ℝ} (hp : p ≠ 0)
     (ht : (1 - (p : ℝ)) * exp t < 1) :
     mgf id ((geometricMeasure p).map (Nat.cast : ℕ → ℝ)) t =
       (p : ℝ) / (1 - (1 - (p : ℝ)) * exp t) := by
@@ -109,7 +109,7 @@ theorem mgf_id_map_cast_geometricMeasure (hp : p ≠ 0)
   exact Real.rpow_one _
 
 /-- The cumulant-generating function of the real cast of a nonzero-parameter geometric law. -/
-theorem cgf_id_map_cast_geometricMeasure (hp : p ≠ 0)
+theorem cgf_id_map_cast_geometricMeasure {t : ℝ} (hp : p ≠ 0)
     (ht : (1 - (p : ℝ)) * exp t < 1) :
     cgf id ((geometricMeasure p).map (Nat.cast : ℕ → ℝ)) t =
       log ((p : ℝ) / (1 - (1 - (p : ℝ)) * exp t)) := by

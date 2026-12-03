@@ -22,6 +22,8 @@ initial seed to every point at the terminal time.
 * https://github.com/frenzymath/PoincareConjecture
 -/
 
+universe u
+
 public section
 open Set Topology Filter
 

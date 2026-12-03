@@ -28,13 +28,14 @@ These dimension constraints detect necessary multipliers in induction theorems.
 * J.-P. Serre, *Linear Representations of Finite Groups*, §7.1 and §14.1.
 -/
 
+universe u
+
 public section
 
 open scoped MonoidAlgebra
 
 namespace TauCeti
 
-universe u
 
 section Monoid
 

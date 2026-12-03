@@ -107,13 +107,14 @@ induced virtual characters with coefficients in a ring such as `ℤ[ζ]`. The co
 * C. W. Curtis, I. Reiner, *Methods of Representation Theory, Vol. I*, Wiley (1981), Section 15.
 -/
 
+universe u v
+
 public section
 
 namespace TauCeti
 
 namespace ClassFunction
 
-universe u v
 
 open scoped TensorProduct
 

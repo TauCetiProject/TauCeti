@@ -80,13 +80,14 @@ Krull-Schmidt category by chains of non-isomorphisms
   Associative Algebras, Vol. 1*, Lemma IV.5.2.
 -/
 
+universe v u
+
 public section
 
 namespace TauCeti
 
 open CategoryTheory CategoryTheory.Limits
 
-universe v u
 
 variable {C : Type u} [Category.{v} C] [Abelian C]
 

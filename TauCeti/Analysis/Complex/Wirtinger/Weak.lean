@@ -409,7 +409,7 @@ locally uniformly on `Ω` to `w`, and let `gᵢ`, continuous on `Ω`, converge l
 `Ω` to `g₀`. If the defects `\bar∂ uᵢ - gᵢ` tend to `0` in `L¹` on each compact subset of `Ω`, then
 `\bar∂ w = g₀` weakly on `Ω`. This is how an equation `\bar∂ u = g(u)` with a zeroth-order term
 depending continuously on `u`, satisfied up to vanishing remainders, passes to the limit. -/
-theorem hasWeakConjWirtingerDerivOn_of_tendstoLocallyUniformlyOn [CompleteSpace F]
+theorem hasWeakConjWirtingerDerivOn_of_tendstoLocallyUniformlyOn {g₀ : ℂ → F} [CompleteSpace F]
     [μ.IsAddHaarMeasure] {ι : Type*} {l : Filter ι} [l.NeBot] {u g : ι → ℂ → F} {w : ℂ → F}
     (hu : ∀ i, ContDiffOn ℝ 1 (u i) Ω) (huw : TendstoLocallyUniformlyOn u w l Ω)
     (hg : ∀ i, ContinuousOn (g i) Ω) (hgg : TendstoLocallyUniformlyOn g g₀ l Ω)

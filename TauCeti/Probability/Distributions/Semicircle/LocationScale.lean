@@ -228,27 +228,30 @@ open MeasureTheory TauCeti.Probability
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X : Ω → ℝ}
 
 /-- A centre/variance semicircle random variable lies almost everywhere between its two edges. -/
-theorem ae_mem_Icc_semicircleReal (hX : HasLaw X (semicircleReal a v) P) :
+theorem ae_mem_Icc_semicircleReal {a : ℝ} {v : NNReal} (hX : HasLaw X (semicircleReal a v) P) :
     ∀ᵐ ω ∂P, X ω ∈ Set.Icc (a - 2 * Real.sqrt v) (a + 2 * Real.sqrt v) :=
   hX.ae_iff measurableSet_Icc.mem |>.2
     (TauCeti.Probability.ae_mem_Icc_semicircleReal a v)
 
 /-- Every natural power of a centre/variance semicircle random variable is integrable. -/
-theorem integrable_pow_semicircleReal (hX : HasLaw X (semicircleReal a v) P) (n : ℕ) :
+theorem integrable_pow_semicircleReal {a : ℝ} {v : NNReal} (hX : HasLaw X (semicircleReal a v) P)
+    (n : ℕ) :
     Integrable (fun ω ↦ X ω ^ n) P :=
   hX.integrable_fun_comp (TauCeti.Probability.integrable_pow_semicircleReal a v n)
 
 /-- The expectation of a centre/variance semicircle random variable is its centre. -/
-theorem integral_semicircleReal (hX : HasLaw X (semicircleReal a v) P) : ∫ ω, X ω ∂P = a := by
+theorem integral_semicircleReal {a : ℝ} {v : NNReal}
+    (hX : HasLaw X (semicircleReal a v) P) : ∫ ω, X ω ∂P = a := by
   rw [hX.integral_eq, TauCeti.Probability.integral_id_semicircleReal]
 
 /-- The variance of a centre/variance semicircle random variable is its variance parameter. -/
-theorem variance_semicircleReal (hX : HasLaw X (semicircleReal a v) P) :
+theorem variance_semicircleReal {a : ℝ} {v : NNReal} (hX : HasLaw X (semicircleReal a v) P) :
     variance X P = v := by
   rw [hX.variance_eq, TauCeti.Probability.variance_id_semicircleReal]
 
 /-- Every real exponential moment of a centre/variance semicircle random variable is integrable. -/
-theorem integrable_exp_mul_semicircleReal (hX : HasLaw X (semicircleReal a v) P) (t : ℝ) :
+theorem integrable_exp_mul_semicircleReal {a : ℝ} {v : NNReal}
+    (hX : HasLaw X (semicircleReal a v) P) (t : ℝ) :
     Integrable (fun ω ↦ Real.exp (t * X ω)) P := by
   refine hX.integrable_fun_comp (f := fun x : ℝ ↦ Real.exp (t * x)) ?_
   have ht : t ∈ integrableExpSet id (semicircleReal a v) := by simp

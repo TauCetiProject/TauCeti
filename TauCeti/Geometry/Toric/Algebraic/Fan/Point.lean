@@ -63,7 +63,7 @@ theorem Fan.toPoint_latticeMap (Φ : Fan i) : Φ.toPoint.latticeMap = 0 := by
   rw [Fan.toPoint, FanHom.ofLatticeMap_latticeMap]
 
 /-- Every fan morphism to the fan of a point is the canonical one. -/
-theorem FanHom.eq_toPoint
+theorem FanHom.eq_toPoint {Φ : TauCeti.Toric.Fan i}
     (f : FanHom Φ (pointFan : Fan
       ((Int.castAddHom ℝ).compLeft (Fin 0) : (Fin 0 → ℤ) →+ (Fin 0 → ℝ)))) :
     f = Fan.toPoint (i := i) Φ := by

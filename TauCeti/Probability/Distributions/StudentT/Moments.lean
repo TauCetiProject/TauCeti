@@ -397,7 +397,7 @@ variable {ν : ℝ} {Ω : Type*} [MeasurableSpace Ω]
 
 /-- For positive degrees of freedom, an absolute real power above degree `-1` of a Student t random
 variable is integrable exactly when its degree is below the number of degrees of freedom. -/
-theorem integrable_abs_rpow_studentTMeasure_iff
+theorem integrable_abs_rpow_studentTMeasure_iff {q : ℝ}
     (hX : HasLaw X (studentTMeasure ν) P) (hν : 0 < ν) (hq : -1 < q) :
     Integrable (fun ω ↦ |X ω| ^ q) P ↔ q < ν := by
   have hmeas : AEStronglyMeasurable (fun x : ℝ ↦ |x| ^ q) (studentTMeasure ν) :=

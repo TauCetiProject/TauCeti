@@ -60,6 +60,8 @@ particular when `A` is of finite type over `R` (`isFinite_projection_of_finiteTy
   Proposition 3.2, and Proposition 3.2).
 -/
 
+universe u
+
 public section
 
 open CategoryTheory AlgebraicGeometry
@@ -67,7 +69,6 @@ open scoped TensorProduct
 
 namespace TauCeti.ComoduleAlgebra.AffineQuotient
 
-universe u
 
 variable (R : Type*) (H A : Type u) [CommRing R] [CommRing H] [Bialgebra R H]
   [CommRing A] [Algebra R A] [ComoduleAlgebra R H A]

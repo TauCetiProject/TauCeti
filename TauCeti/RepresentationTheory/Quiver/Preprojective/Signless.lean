@@ -165,7 +165,8 @@ variable (k : Type w) {R : Type u} [CommSemiring k] [Quiver.{v} R] [HasReverse R
 
 /-- A reversal-preserving prefunctor that is bijective on vertices and on the star at `v` carries
 the signless relator at `v` to the signless relator at its image. -/
-theorem mapAlgHom_signlessPreprojectiveRelator {S : Type*} [Quiver S] [HasReverse S] [Finite S]
+theorem mapAlgHom_signlessPreprojectiveRelator {v : R} {S : Type*} [Quiver S] [HasReverse S]
+    [Finite S]
     (φ : R ⥤q S) [φ.MapReverse] (hφobj : Function.Bijective φ.obj)
     (hφstar : Function.Bijective (φ.star v)) [Fintype (Quiver.Star v)]
     [Fintype (Quiver.Star (φ.obj v))] :

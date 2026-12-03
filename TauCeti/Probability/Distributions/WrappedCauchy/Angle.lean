@@ -104,13 +104,13 @@ theorem wrappedCauchyAnglePDF_def (m : AddCircle (2 * π)) (γ : ℝ≥0) (t : �
 
 /-- The value of the real wrapped Cauchy angle density inside the fixed chart. -/
 @[simp]
-theorem wrappedCauchyAnglePDFReal_of_mem (ht : t ∈ Ico (-π) π) :
+theorem wrappedCauchyAnglePDFReal_of_mem {t : ℝ} (ht : t ∈ Ico (-π) π) :
     wrappedCauchyAnglePDFReal m γ t = wrappedCauchyPDFReal m γ t / (2 * π) := by
   simp [wrappedCauchyAnglePDFReal, ht]
 
 /-- The real wrapped Cauchy angle density vanishes outside the fixed chart. -/
 @[simp]
-theorem wrappedCauchyAnglePDFReal_of_notMem (ht : t ∉ Ico (-π) π) :
+theorem wrappedCauchyAnglePDFReal_of_notMem {t : ℝ} (ht : t ∉ Ico (-π) π) :
     wrappedCauchyAnglePDFReal m γ t = 0 := by
   simp [wrappedCauchyAnglePDFReal, ht]
 

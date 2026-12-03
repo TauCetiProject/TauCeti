@@ -30,6 +30,8 @@ has constant truth as the rank increases.
   `InfinitaryLogic/Descriptive/FragmentTail.lean` (commit `518a366`, Apache-2.0).
 -/
 
+universe u v w o
+
 public section
 
 open FirstOrder FirstOrder.Language Ordinal Set

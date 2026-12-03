@@ -26,6 +26,8 @@ isomorphism class, which is Borel (`measurableSet_setOf_isoSetoid_left`). So the
 well-orders are not Borel complete.
 -/
 
+universe u v
+
 public section
 
 open FirstOrder FirstOrder.Language MeasureTheory Ordinal TauCeti RelationalConfiguration Set

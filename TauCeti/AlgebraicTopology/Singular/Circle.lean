@@ -40,6 +40,8 @@ through the standard generator of the homology of `TopCat.sphere 1`.
   `Circle.singularHomologyOneIso_inv`: its inverse is the standard generator of the sphere.
 -/
 
+universe w u v
+
 public section
 
 noncomputable section
@@ -48,7 +50,6 @@ open CategoryTheory Limits Metric
 
 namespace TauCeti
 
-universe u v
 
 variable {C : Type u} [Category.{v} C] [HasCoproducts.{0} C] [Abelian C] (A : C)
 
@@ -95,8 +96,6 @@ namespace TauCeti
 section ULift
 
 open scoped Topology.Homotopy
-
-universe w
 
 /-- The standard loop `t ↦ (cos 2πt, sin 2πt)` as a generalized loop in the universe-lifted circle
 `ULift.{w} Sphere1`, at the lift of `(1, 0)`. -/

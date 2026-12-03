@@ -87,13 +87,14 @@ The shift closure is the home of the matrix entries of one-sided twisted complex
 * B. Keller, *Deriving DG categories*, Section 1.
 -/
 
+universe v u
+
 public section
 
 open CategoryTheory HomologicalComplex
 
 namespace TauCeti
 
-universe v u
 
 /-- The objects of the **shift closure** of a differential graded category on the objects `C`:
 an object `X` of `C` together with an integer `r`, standing for the formal shift `X[r]`.  The

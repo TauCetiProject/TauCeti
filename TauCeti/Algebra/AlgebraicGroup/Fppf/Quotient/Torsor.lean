@@ -50,6 +50,8 @@ No representability of `G / V(I)` is asserted.
 * W. C. Waterhouse, *Introduction to Affine Group Schemes*, Section 14.
 -/
 
+universe u
+
 public section
 
 open _root_.CommHopfAlgCat _root_.CommHopfAlgCat.Hom
@@ -61,7 +63,6 @@ open scoped CategoryTheory.MonObj CategoryTheory.Obj
 
 namespace TauCeti.CommHopfAlgCat
 
-universe u
 
 variable {R : Type u} [CommRing R]
 

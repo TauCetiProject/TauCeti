@@ -40,13 +40,14 @@ and additivity under ideal-sheaf multiplication (`ofEffectiveCartier_mul`).
 * The Stacks Project, *Divisors*, Tag 01WQ.
 -/
 
+universe u
+
 public section
 
 open CategoryTheory AlgebraicGeometry Opposite TopologicalSpace
 
 namespace TauCeti.AlgebraicGeometry.Scheme.CartierDivisor
 
-universe u
 
 noncomputable section
 

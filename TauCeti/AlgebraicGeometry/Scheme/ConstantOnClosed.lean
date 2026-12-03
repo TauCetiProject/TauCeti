@@ -65,13 +65,14 @@ the fibre product of `σ` with that projection, which is `Spec K ×_K T ≅ T`. 
   of finite type into a Jacobson scheme preserve closed points.
 -/
 
+universe u
+
 public section
 
 open CategoryTheory Limits TopologicalSpace AlgebraicGeometry
 
 namespace AlgebraicGeometry.Scheme.Hom
 
-universe u
 
 variable {X Y : Scheme.{u}} (f : X ⟶ Y)
 

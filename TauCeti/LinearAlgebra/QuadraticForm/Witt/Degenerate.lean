@@ -33,13 +33,14 @@ are the Witt index and the anisotropic part of the class of the regular part
   summands of a decomposition of a possibly degenerate form.
 -/
 
+universe u v
+
 public section
 
 namespace QuadraticForm
 
 open TauCeti
 
-universe u v
 
 variable {K : Type u} [Field K] [Invertible (2 : K)]
   {V : Type v} [AddCommGroup V] [Module K V] [FiniteDimensional K V]

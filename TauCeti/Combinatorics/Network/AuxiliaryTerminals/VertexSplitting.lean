@@ -142,7 +142,7 @@ theorem capacity_sink {K : Type w} (cap : Assignment Q K) (c cσ cτ : V → K)
 
 /-- Combined capacities are nonnegative when all capacities that occur on their arrows are
 nonnegative. -/
-theorem capacity_nonneg [Zero K] [Preorder K] {cap : Assignment Q K} {c cσ cτ : V → K}
+theorem capacity_nonneg {K : Type*} [Zero K] [Preorder K] {cap : Assignment Q K} {c cσ cτ : V → K}
     (hcap : 0 ≤ cap) (hc : 0 ≤ c) (hσ : ∀ a ∈ A, 0 ≤ cσ a)
     (hτ : ∀ b ∈ B, 0 ≤ cτ b) :
     0 ≤ capacity (Q := Q) (A := A) (B := B) cap c cσ cτ := by
@@ -157,7 +157,7 @@ theorem capacity_nonneg [Zero K] [Preorder K] {cap : Assignment Q K} {c cσ cτ 
 /-- **Cuts after splitting and adjoining auxiliary terminals.** A source-to-sink cut pays for the
 source arrows to omitted entrances, the sink arrows from included exits, the split arrows crossing
 the cut, and the original arrows crossing the cut. -/
-theorem arrowSum_capacity [AddCommMonoid K] [Fintype V] [DecidableEq V]
+theorem arrowSum_capacity {K : Type*} [AddCommMonoid K] [Fintype V] [DecidableEq V]
     [∀ x y, Fintype (Q x y)] (cap : Assignment Q K) (c cσ cτ : V → K)
     {S : Finset ((V × Bool) ⊕ Bool)} (hσ : inr false ∈ S) (hτ : inr true ∉ S) :
     arrowSum (capacity (A := A) (B := B) cap c cσ cτ) S Sᶜ =

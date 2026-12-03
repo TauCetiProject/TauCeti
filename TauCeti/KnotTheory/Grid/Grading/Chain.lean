@@ -50,6 +50,8 @@ characteristic with the grid determinant. The grading conventions follow Ozsvát
 *Grid Homology for Knots and Links*, Chapter 4.
 -/
 
+universe u
+
 public section
 
 open scoped DirectSum

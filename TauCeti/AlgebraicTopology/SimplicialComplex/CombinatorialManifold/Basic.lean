@@ -110,7 +110,7 @@ theorem isCombinatorialSphere_simplexBoundary (hV : V.card = n + 2) :
 
 /-- The link of a face in a standard simplex is a combinatorial ball of the complementary
 dimension. -/
-theorem isCombinatorialBall_link_simplex (hV : V.card = n + 1) (hσ : σ ⊆ V)
+theorem isCombinatorialBall_link_simplex {σ : Finset ι} (hV : V.card = n + 1) (hσ : σ ⊆ V)
     (hσcard : σ.card ≤ n) :
     IsCombinatorialBall (link (simplex V) σ) (n - σ.card) := by
   rw [link_simplex hσ]
@@ -120,7 +120,7 @@ theorem isCombinatorialBall_link_simplex (hV : V.card = n + 1) (hσ : σ ⊆ V)
 
 /-- The link of a face in a standard simplex boundary is a combinatorial sphere of the
 complementary dimension. -/
-theorem isCombinatorialSphere_link_simplexBoundary (hV : V.card = n + 2) (hσ : σ ⊆ V)
+theorem isCombinatorialSphere_link_simplexBoundary {σ : Finset ι} (hV : V.card = n + 2) (hσ : σ ⊆ V)
     (hσcard : σ.card ≤ n) :
     IsCombinatorialSphere (link (simplexBoundary V) σ) (n - σ.card) := by
   rw [link_simplexBoundary hσ]
@@ -167,14 +167,16 @@ theorem StellarEquivalent.isCombinatorialSphere_iff (h : StellarEquivalent K L) 
   h.stellarEquivalentUpToRelabeling.isCombinatorialSphere_iff
 
 /-- Starring a face of a combinatorial ball at a fresh vertex gives another combinatorial ball. -/
-theorem IsCombinatorialBall.stellarSubdivision (h : IsCombinatorialBall K n) (hσ : σ ∈ K)
+theorem IsCombinatorialBall.stellarSubdivision {σ : Finset ι} (h : IsCombinatorialBall K n)
+    (hσ : σ ∈ K)
     (hv : ({v} : Finset ι) ∉ K) :
     IsCombinatorialBall (stellarSubdivision K σ v) n :=
   (stellarEquivalent_stellarSubdivision hσ hv).isCombinatorialBall_iff.mp h
 
 /-- Starring a face of a combinatorial sphere at a fresh vertex gives another combinatorial
 sphere. -/
-theorem IsCombinatorialSphere.stellarSubdivision (h : IsCombinatorialSphere K n) (hσ : σ ∈ K)
+theorem IsCombinatorialSphere.stellarSubdivision {σ : Finset ι} (h : IsCombinatorialSphere K n)
+    (hσ : σ ∈ K)
     (hv : ({v} : Finset ι) ∉ K) :
     IsCombinatorialSphere (stellarSubdivision K σ v) n :=
   (stellarEquivalent_stellarSubdivision hσ hv).isCombinatorialSphere_iff.mp h

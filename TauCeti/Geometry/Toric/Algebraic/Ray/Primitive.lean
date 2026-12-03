@@ -171,7 +171,8 @@ theorem primitiveGenerator_ne_zero (hi : IsIntegralLattice i) (hσ : IsToricCone
   (isPrimitiveGenerator_primitiveGenerator hi hσ ρ).ne_zero
 
 /-- Every primitive generator of a ray is its canonical primitive generator. -/
-theorem IsPrimitiveGenerator.eq_primitiveGenerator {v : N} (hv : IsPrimitiveGenerator i ρ v)
+theorem IsPrimitiveGenerator.eq_primitiveGenerator {ρ : TauCeti.Toric.ToricRay σ} {v : N}
+    (hv : IsPrimitiveGenerator i ρ v)
     (hi : IsIntegralLattice i) (hσ : IsToricCone i σ) :
     v = primitiveGenerator hi hσ ρ :=
   ((hσ.face ρ.val).existsUnique_primitiveGenerator hi).choose_spec.2 v hv

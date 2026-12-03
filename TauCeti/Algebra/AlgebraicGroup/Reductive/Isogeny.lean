@@ -36,13 +36,14 @@ smooth. Geometric connectedness of the source is still necessary: a nontrivial f
 * A. Borel, *Linear Algebraic Groups*, §§11 and 14.
 -/
 
+universe u
+
 public section
 
 open CategoryTheory
 
 namespace TauCeti.reductiveCommHopfAlgProperty
 
-universe u
 
 variable {k : Type u} [Field k] {G Q : FiniteTypeCommHopfAlgCat.{u, u} k}
 

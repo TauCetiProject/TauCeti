@@ -195,7 +195,7 @@ universe u v
 successor depth consists of two argument trees of the preceding depth. -/
 inductive DerivedWordArgs (G : Type u) : ℕ → Type u
   | leaf : G → DerivedWordArgs G 0
-  | node : DerivedWordArgs G n → DerivedWordArgs G n → DerivedWordArgs G (n + 1)
+  | node {n : ℕ} : DerivedWordArgs G n → DerivedWordArgs G n → DerivedWordArgs G (n + 1)
 
 namespace DerivedWordArgs
 

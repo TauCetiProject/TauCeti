@@ -51,7 +51,7 @@ universe u v w
 variable {X : Type u} [TopologicalSpace X]
 
 /-- A combinatorial triangulation is, in particular, a triangulation. -/
-theorem IsCombinatoriallyTriangulable.isTriangulable
+theorem IsCombinatoriallyTriangulable.isTriangulable {n : ℕ}
     (h : IsCombinatoriallyTriangulable.{v} X n) : IsTriangulable.{v} X := by
   rcases h with ⟨ι, K, _, ⟨e⟩⟩
   exact (Homeomorph.isTriangulable_iff e).mp
@@ -59,14 +59,14 @@ theorem IsCombinatoriallyTriangulable.isTriangulable
 
 
 /-- Characterization of combinatorial triangulability by its defining witness. -/
-theorem isCombinatoriallyTriangulable_iff :
+theorem isCombinatoriallyTriangulable_iff {n : ℕ} :
     IsCombinatoriallyTriangulable.{v} X n ↔
       ∃ (ι : Type v) (K : AbstractSimplicialComplex ι),
         K.toPreAbstractSimplicialComplex.IsCombinatorialManifold n ∧
           Nonempty (AbstractSimplicialComplex.Realization K ≃ₜ X) := Iff.rfl
 
 /-- The realization of a combinatorial manifold is combinatorially triangulable. -/
-theorem _root_.AbstractSimplicialComplex.isCombinatoriallyTriangulable_realization
+theorem _root_.AbstractSimplicialComplex.isCombinatoriallyTriangulable_realization {n : ℕ}
     {ι : Type v}
     (K : AbstractSimplicialComplex ι)
     (hK : @PreAbstractSimplicialComplex.IsCombinatorialManifold ι (Classical.decEq ι)
@@ -83,8 +83,10 @@ end TauCeti
 
 open TauCeti
 
-variable {X : Type u} [TopologicalSpace X]
+universe u v w
 
+variable {X : Type u} [TopologicalSpace X]
+ {n : ℕ}
 /-- Combinatorial triangulability is invariant under homeomorphism of the ambient space. -/
 theorem Homeomorph.isCombinatoriallyTriangulable_iff
     {Y : Type w} [TopologicalSpace Y] (e : X ≃ₜ Y) :

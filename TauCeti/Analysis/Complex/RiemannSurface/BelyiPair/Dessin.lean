@@ -16,6 +16,8 @@ Relates automorphism/deck groups and regularity of `P` to its monodromy ribbon g
 
 public noncomputable section
 
+universe u
+
 namespace TauCeti.AnalyticBelyiPair
 
 open ThricePuncturedSphere RiemannSurface BipartiteRibbonGraph

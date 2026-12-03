@@ -57,7 +57,7 @@ section General
 
 variable {K σ κ ι : Type*} [Field K] [AdmissibleAbsValues K]
 
-private theorem logHeight_le_of_mulHeight_matrix_le [Fintype ι]
+private theorem logHeight_le_of_mulHeight_matrix_le {τ : Type*} [Fintype ι]
     {P : MvPolynomial σ K} {Q : MvPolynomial τ K} (hEmpty : IsEmpty ι → IsEmpty τ)
     (A : Matrix ι ι K) {D : ℕ} {a : ℝ} (ha : 1 ≤ a)
     (hmul : Nonempty ι →

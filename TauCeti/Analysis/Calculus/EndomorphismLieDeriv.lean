@@ -385,7 +385,7 @@ theorem lieDerivEndomorphism_fderiv_sub_fderiv {n : ℕ∞ω} (hn : minSmoothnes
 /-- **Nijenhuis–Lie-derivative identity**: if `A x` squares to `-1`, then for every differentiable
 vector field `X`, the derivative `DX(x)` cancels out of `(L_{A X} A)(x) w - A x ((L_X A)(x) w)`,
 leaving the pointwise Nijenhuis expression of `A` on `(X x, w)`. -/
-theorem lieDerivEndomorphism_apply_sub_apply (hA : DifferentiableAt 𝕜 A x)
+theorem lieDerivEndomorphism_apply_sub_apply {X : E → E} (hA : DifferentiableAt 𝕜 A x)
     (hX : DifferentiableAt 𝕜 X x) (hsq : ∀ u, A x (A x u) = -u) (w : E) :
     lieDerivEndomorphism (fun y ↦ A y (X y)) A x w - A x (lieDerivEndomorphism X A x w) =
       fderiv 𝕜 A x (A x (X x)) w - fderiv 𝕜 A x (A x w) (X x) +

@@ -43,6 +43,8 @@ Component membership is described by the walk-based `Graph.Reachable`, which agr
 reachability in the underlying simple graph.
 -/
 
+universe u
+
 public section
 
 open Set

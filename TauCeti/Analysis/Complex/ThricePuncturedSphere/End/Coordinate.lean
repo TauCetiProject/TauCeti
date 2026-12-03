@@ -763,7 +763,8 @@ theorem endSign_mul_re_endCoord_nonpos {q r : Puncture} (hqr : q ≠ r) {w : ℂ
     ((q.cylindricalEndLift_endCoord hq).trans (r.cylindricalEndLift_endCoord hr).symm)
 
 /-- The finite puncture other than `c_q` lies on the part `s < 0` of the end `q`. -/
-theorem re_endCoord_lt_zero (hq : q ≠ inf) {v : ℂ} (hv : v = 0 ∨ v = 1)
+theorem re_endCoord_lt_zero {q : TauCeti.ThricePuncturedSphere.Puncture} (hq : q ≠ inf) {v : ℂ}
+    (hv : v = 0 ∨ v = 1)
     (hvq : v ≠ q.endCenter) : (q.endCoord v).re < 0 := by
   have hlog : 0 < Real.log 2 := Real.log_pos one_lt_two
   cases q

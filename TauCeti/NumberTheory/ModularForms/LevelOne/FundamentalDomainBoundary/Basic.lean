@@ -481,7 +481,7 @@ lemma contDiffOn_fdBoundary (H : ℝ) {c d : ℝ}
   · exact (fdBoundary_piece5 H).mono h
 
 /-- The left vertical ascends affinely from the corner row to the ceiling. -/
-lemma im_fdBoundary_of_le_four (h3 : 3 < t) (h4 : t ≤ 4) :
+lemma im_fdBoundary_of_le_four {t : ℝ} {H : ℝ} (h3 : 3 < t) (h4 : t ≤ 4) :
     (fdBoundary H t).im = Real.sqrt 3 / 2 + (t - 3) * (H - Real.sqrt 3 / 2) := by
   rw [fdBoundary_of_le_four h3 h4, fdBoundarySegment4_apply, AffineMap.lineMap_apply_module']
   have hchord : ((-1 / 2 + H * Complex.I : ℂ) - (ρ : ℂ)).im = H - Real.sqrt 3 / 2 := by

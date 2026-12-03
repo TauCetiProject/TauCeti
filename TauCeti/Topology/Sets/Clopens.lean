@@ -22,7 +22,8 @@ open TopologicalSpace
 namespace TopologicalSpace.Clopens
 
 /-- A clopen subset of a compact space is compact. -/
-instance instCompactSpace [TopologicalSpace X] [CompactSpace X] (s : Clopens X) : CompactSpace s :=
+instance instCompactSpace {X : Type*} [TopologicalSpace X] [CompactSpace X]
+    (s : Clopens X) : CompactSpace s :=
   isCompact_iff_compactSpace.mp s.isClosed.isCompact
 
 /-- The preimage of a clopen subset along a continuous map, as a clopen subset. -/

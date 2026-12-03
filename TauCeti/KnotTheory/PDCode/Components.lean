@@ -322,25 +322,25 @@ end PDCode
 namespace OrientedPDCode
 
 /-- The crossing turn reverses the orientation of a half-edge. -/
-@[simp] theorem orientation_crossingTurn (D : OrientedPDCode n) (h : Fin (4 * n)) :
+@[simp] theorem orientation_crossingTurn {n : ℕ} (D : OrientedPDCode n) (h : Fin (4 * n)) :
     D.orientation (D.crossingTurn h) = !D.orientation h := by
   obtain ⟨x, rfl⟩ := D.halfEdge.surjective h
   obtain ⟨i, slot, rfl⟩ := (PDCode.crossingSlotEquiv n).surjective x
   simp [PDCode.crossingTurn, Prod.map, D.orientation_oppositeCrossingSlot]
 
 /-- The component traversal preserves the orientation of a half-edge. -/
-theorem orientation_componentPerm (D : OrientedPDCode n) (h : Fin (4 * n)) :
+theorem orientation_componentPerm {n : ℕ} (D : OrientedPDCode n) (h : Fin (4 * n)) :
     D.orientation (D.toPDCode.componentPerm h) = D.orientation h := by
   rw [PDCode.componentPerm_apply, orientation_crossingTurn, D.orientation_edgePair, Bool.not_not]
 
 /-- The component traversal permutation restricted to half-edges pointing away from crossings. -/
-noncomputable def componentPermOutgoing (D : OrientedPDCode n) :
+noncomputable def componentPermOutgoing {n : ℕ} (D : OrientedPDCode n) :
     Equiv.Perm {h : Fin (4 * n) // D.orientation h = true} :=
     D.toPDCode.componentPerm.subtypePerm (fun h => by
       simp only [orientation_componentPerm])
 
 /-- There are two outgoing half-edges at every crossing. -/
-theorem card_outgoingHalfEdges (D : OrientedPDCode n) :
+theorem card_outgoingHalfEdges {n : ℕ} (D : OrientedPDCode n) :
     Fintype.card {h : Fin (4 * n) // D.orientation h = true} = 2 * n := by
   classical
   let p := fun h ↦ D.orientation h = true
@@ -353,25 +353,25 @@ theorem card_outgoingHalfEdges (D : OrientedPDCode n) :
   omega
 
 /-- The identity on half-edge labels identifies outgoing half-edges before and after mirroring. -/
-def mirrorOutgoingEquiv (D : OrientedPDCode n) :
+def mirrorOutgoingEquiv {n : ℕ} (D : OrientedPDCode n) :
     {h : Fin (4 * n) // D.orientation h = true} ≃
       {h : Fin (4 * n) // D.mirror.orientation h = true} :=
   (Equiv.refl _).subtypeEquiv fun _ => by simp
 
 /-- The outgoing mirror equivalence preserves the underlying half-edge label. -/
-@[simp] theorem mirrorOutgoingEquiv_apply (D : OrientedPDCode n)
+@[simp] theorem mirrorOutgoingEquiv_apply {n : ℕ} (D : OrientedPDCode n)
     (h : {h : Fin (4 * n) // D.orientation h = true}) :
     (D.mirrorOutgoingEquiv h).val = h := by
   simp [mirrorOutgoingEquiv, Equiv.subtypeEquiv]
 
 /-- The inverse outgoing mirror equivalence preserves the underlying half-edge label. -/
-@[simp] theorem mirrorOutgoingEquiv_symm_apply (D : OrientedPDCode n)
+@[simp] theorem mirrorOutgoingEquiv_symm_apply {n : ℕ} (D : OrientedPDCode n)
     (h : {h : Fin (4 * n) // D.mirror.orientation h = true}) :
     (D.mirrorOutgoingEquiv.symm h).val = h := by
   simp [mirrorOutgoingEquiv, Equiv.subtypeEquiv]
 
 /-- Mirroring transports the outgoing traversal along the outgoing half-edge equivalence. -/
-@[simp] theorem componentPermOutgoing_mirror (D : OrientedPDCode n) :
+@[simp] theorem componentPermOutgoing_mirror {n : ℕ} (D : OrientedPDCode n) :
     D.mirror.componentPermOutgoing =
       D.mirrorOutgoingEquiv.permCongr D.componentPermOutgoing := by
   apply Equiv.ext
@@ -380,26 +380,26 @@ def mirrorOutgoingEquiv (D : OrientedPDCode n) :
   simp [mirrorOutgoingEquiv, componentPermOutgoing, Equiv.subtypeEquiv]
 
 /-- Arc pairing identifies outgoing half-edges with outgoing half-edges after reversal. -/
-def reverseOutgoingEquiv (D : OrientedPDCode n) :
+def reverseOutgoingEquiv {n : ℕ} (D : OrientedPDCode n) :
     {h : Fin (4 * n) // D.orientation h = true} ≃
       {h : Fin (4 * n) // D.reverse.orientation h = true} :=
   D.edgePair.val.subtypeEquiv fun _ => by simp
 
 /-- The outgoing reversal equivalence acts by arc pairing on half-edge labels. -/
-@[simp] theorem reverseOutgoingEquiv_apply (D : OrientedPDCode n)
+@[simp] theorem reverseOutgoingEquiv_apply {n : ℕ} (D : OrientedPDCode n)
     (h : {h : Fin (4 * n) // D.orientation h = true}) :
     (D.reverseOutgoingEquiv h).val = D.edgePair.val h := by
   simp [reverseOutgoingEquiv, Equiv.subtypeEquiv]
 
 /-- The inverse outgoing reversal equivalence acts by arc pairing. -/
-@[simp] theorem reverseOutgoingEquiv_symm_apply (D : OrientedPDCode n)
+@[simp] theorem reverseOutgoingEquiv_symm_apply {n : ℕ} (D : OrientedPDCode n)
     (h : {h : Fin (4 * n) // D.reverse.orientation h = true}) :
     (D.reverseOutgoingEquiv.symm h).val = D.edgePair.val h := by
   apply D.edgePair.val.injective
   simp [reverseOutgoingEquiv, Equiv.subtypeEquiv, D.edgePair.apply_apply]
 
 /-- Inverse outgoing traversal has the same half-edge value as inverse unrestricted traversal. -/
-@[simp] theorem componentPermOutgoing_symm_apply_val (D : OrientedPDCode n)
+@[simp] theorem componentPermOutgoing_symm_apply_val {n : ℕ} (D : OrientedPDCode n)
     (h : {h : Fin (4 * n) // D.orientation h = true}) :
     (D.componentPermOutgoing.symm h).val = D.toPDCode.componentPerm.symm h := by
   apply D.toPDCode.componentPerm.injective
@@ -409,7 +409,7 @@ def reverseOutgoingEquiv (D : OrientedPDCode n) :
   exact hx
 
 /-- Reversal transports inverse outgoing traversal along the arc-pairing equivalence. -/
-@[simp] theorem componentPermOutgoing_reverse (D : OrientedPDCode n) :
+@[simp] theorem componentPermOutgoing_reverse {n : ℕ} (D : OrientedPDCode n) :
     D.reverse.componentPermOutgoing =
       D.reverseOutgoingEquiv.permCongr D.componentPermOutgoing⁻¹ := by
   apply Equiv.ext
@@ -429,14 +429,14 @@ def reverseOutgoingEquiv (D : OrientedPDCode n) :
   exact hbase.trans (componentPermOutgoing_symm_apply_val D h).symm
 
 /-- Outgoing traversal has the same half-edge value as unrestricted traversal. -/
-@[simp] theorem componentPermOutgoing_apply (D : OrientedPDCode n)
+@[simp] theorem componentPermOutgoing_apply {n : ℕ} (D : OrientedPDCode n)
     (h : {h : Fin (4 * n) // D.orientation h = true}) :
     D.componentPermOutgoing h = ⟨D.toPDCode.componentPerm h, by
       exact (orientation_componentPerm D h).trans h.property⟩ := by
   simp only [componentPermOutgoing, Equiv.Perm.subtypePerm_apply]
 
 /-- Counting outgoing traversal orbits gives the crossing-bearing component count. -/
-@[simp] theorem orbitCount_componentPermOutgoing (D : OrientedPDCode n) :
+@[simp] theorem orbitCount_componentPermOutgoing {n : ℕ} (D : OrientedPDCode n) :
     orbitCount D.componentPermOutgoing = D.toPDCode.crossingComponentCount := by
   classical
   let p := fun h => D.orientation h = true
@@ -469,28 +469,28 @@ def reverseOutgoingEquiv (D : OrientedPDCode n) :
   omega
 
 /-- Relabelling restricts to an equivalence of outgoing half-edges. -/
-def relabelOutgoingEquiv {m : ℕ} (D : OrientedPDCode n) (half : Fin (4 * n) ≃ Fin (4 * m))
+def relabelOutgoingEquiv {n : ℕ} {m : ℕ} (D : OrientedPDCode n) (half : Fin (4 * n) ≃ Fin (4 * m))
     (cross : Fin n ≃ Fin m) :
     {h : Fin (4 * n) // D.orientation h = true} ≃
       {h : Fin (4 * m) // (D.relabel half cross).orientation h = true} :=
   half.subtypeEquiv (fun h => by simp)
 
 /-- The outgoing relabelling equivalence acts by the original half-edge permutation. -/
-@[simp] theorem relabelOutgoingEquiv_apply {m : ℕ} (D : OrientedPDCode n)
+@[simp] theorem relabelOutgoingEquiv_apply {n : ℕ} {m : ℕ} (D : OrientedPDCode n)
     (half : Fin (4 * n) ≃ Fin (4 * m)) (cross : Fin n ≃ Fin m)
     (h : {h : Fin (4 * n) // D.orientation h = true}) :
     (D.relabelOutgoingEquiv half cross h).val = half h := by
   simp [relabelOutgoingEquiv, Equiv.subtypeEquiv]
 
 /-- The inverse outgoing relabelling equivalence acts by the inverse permutation. -/
-@[simp] theorem relabelOutgoingEquiv_symm_apply {m : ℕ} (D : OrientedPDCode n)
+@[simp] theorem relabelOutgoingEquiv_symm_apply {n : ℕ} {m : ℕ} (D : OrientedPDCode n)
     (half : Fin (4 * n) ≃ Fin (4 * m)) (cross : Fin n ≃ Fin m)
     (h : {h : Fin (4 * m) // (D.relabel half cross).orientation h = true}) :
     ((D.relabelOutgoingEquiv half cross).symm h).val = half.symm h.val := by
   simp [relabelOutgoingEquiv, Equiv.subtypeEquiv]
 
 /-- Relabelling transports outgoing traversal along the outgoing half-edge equivalence. -/
-@[simp] theorem componentPermOutgoing_relabel {m : ℕ} (D : OrientedPDCode n)
+@[simp] theorem componentPermOutgoing_relabel {n : ℕ} {m : ℕ} (D : OrientedPDCode n)
     (half : Fin (4 * n) ≃ Fin (4 * m)) (cross : Fin n ≃ Fin m) :
     (D.relabel half cross).componentPermOutgoing =
       (D.relabelOutgoingEquiv half cross).permCongr D.componentPermOutgoing := by

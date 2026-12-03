@@ -172,7 +172,7 @@ variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X : Ω → ℕ}
 
 /-- The real cast of a Zipf random variable has a finite natural moment exactly below the exponent
 threshold. -/
-theorem integrable_pow_zipfMeasure_iff
+theorem integrable_pow_zipfMeasure_iff {s : ℝ}
     (hX : HasLaw X (zipfMeasure s) P) (hs : 1 < s) (m : ℕ) :
     Integrable (fun ω ↦ (X ω : ℝ) ^ m) P ↔ (m : ℝ) < s - 1 := by
   have hcast : HasLaw (fun ω ↦ (X ω : ℝ))
@@ -183,7 +183,7 @@ theorem integrable_pow_zipfMeasure_iff
   rfl
 
 /-- The natural moments of the real cast of a Zipf random variable. -/
-theorem integral_pow_zipfMeasure
+theorem integral_pow_zipfMeasure {s : ℝ}
     (hX : HasLaw X (zipfMeasure s) P) {m : ℕ}
     (hm : (m : ℝ) < s - 1) :
     ∫ ω, (X ω : ℝ) ^ m ∂P = (riemannZeta (s - m : ℝ)).re / (riemannZeta s).re := by
@@ -196,7 +196,7 @@ theorem integral_pow_zipfMeasure
     _ = _ := integral_pow_map_cast_zipfMeasure hm
 
 /-- The expectation of the real cast of a Zipf random variable above exponent two. -/
-theorem integral_zipfMeasure
+theorem integral_zipfMeasure {s : ℝ}
     (hX : HasLaw X (zipfMeasure s) P) (hs : 2 < s) :
     ∫ ω, (X ω : ℝ) ∂P = (riemannZeta (s - 1 : ℝ)).re / (riemannZeta s).re := by
   have hcast : HasLaw (fun ω ↦ (X ω : ℝ))
@@ -205,7 +205,7 @@ theorem integral_zipfMeasure
   rw [hcast.integral_eq, integral_id_map_cast_zipfMeasure hs]
 
 /-- The variance of the real cast of a Zipf random variable above exponent three. -/
-theorem variance_zipfMeasure
+theorem variance_zipfMeasure {s : ℝ}
     (hX : HasLaw X (zipfMeasure s) P) (hs : 3 < s) :
     variance (fun ω ↦ (X ω : ℝ)) P =
       (riemannZeta (s - 2 : ℝ)).re / (riemannZeta s).re -
@@ -217,7 +217,7 @@ theorem variance_zipfMeasure
 
 /-- The real cast of a Zipf random variable has a finite exponential moment exactly at nonpositive
 arguments. -/
-theorem integrable_exp_mul_zipfMeasure_iff
+theorem integrable_exp_mul_zipfMeasure_iff {s : ℝ}
     (hX : HasLaw X (zipfMeasure s) P) (hs : 1 < s) (t : ℝ) :
     Integrable (fun ω ↦ exp (t * (X ω : ℝ))) P ↔ t ≤ 0 := by
   have hcast : HasLaw (fun ω ↦ (X ω : ℝ))

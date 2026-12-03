@@ -57,7 +57,7 @@ private lemma affine_apply_preimage (hc : c ≠ 0) (z d : ℂ) :
 `z ↦ c * z + d` to both the curve and the distinguished point transports the single-point Cauchy
 principal value of the winding kernel without changing its value. This is the composed
 translation/scaling form of `hasCauchyPVAt_inv_sub_const_mul`. -/
-theorem hasCauchyPVAt_inv_sub_affine (h : HasCauchyPVAt γ a b κ[z₀] z₀ L) (hc : c ≠ 0) :
+theorem hasCauchyPVAt_inv_sub_affine {L : ℂ} (h : HasCauchyPVAt γ a b κ[z₀] z₀ L) (hc : c ≠ 0) :
     HasCauchyPVAt (fun t => c * γ t + d) a b κ[c * z₀ + d] (c * z₀ + d) L := by
   refine ((hasCauchyPVAt_inv_sub_const_mul (c := c) h hc).translate d).congr_along_curve ?_
   intro t _ht

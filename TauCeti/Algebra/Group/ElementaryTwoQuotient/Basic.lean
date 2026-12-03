@@ -146,19 +146,21 @@ private theorem mem_range_lsmul_two_iff (a : Additive G) :
 
 /-- The universal property of `G/G²` for additive homomorphisms: maps out of the quotient are
 additive homomorphisms from `Additive G` whose values are killed by `2`. -/
-protected def elementaryTwoQuotientLiftEquiv [AddMonoid M] : (ElementaryTwoQuotient G →+ M) ≃
+protected def elementaryTwoQuotientLiftEquiv {M : Type*} [AddMonoid M] :
+    (ElementaryTwoQuotient G →+ M) ≃
       {φ : Additive G →+ M // ∀ g, 2 • φ g = 0} :=
   ModN.liftEquiv
 
 /-- The universal property of `G/G²` for `ZMod 2`-linear maps: linear maps out of the quotient are
 additive homomorphisms from `Additive G` whose values are killed by `2`. -/
-protected def elementaryTwoQuotientLinearLiftEquiv [AddCommGroup H] [Module (ZMod 2) H] :
+protected def elementaryTwoQuotientLinearLiftEquiv {H : Type*} [AddCommGroup H]
+    [Module (ZMod 2) H] :
     (ElementaryTwoQuotient G →ₗ[ZMod 2] H) ≃ {φ : Additive G →+ H // ∀ g, 2 • φ g = 0} :=
   ModN.liftEquiv'
 
 /-- The linear map obtained from the universal property of `G/G²` evaluates on the class of `g`
 as the original additive homomorphism evaluates on `Additive.ofMul g`. -/
-@[simp] theorem elementaryTwoQuotientLinearLiftEquiv_symm_mk [AddCommGroup H]
+@[simp] theorem elementaryTwoQuotientLinearLiftEquiv_symm_mk {H : Type*} [AddCommGroup H]
     [Module (ZMod 2) H] (φ : Additive G →+ H) (hφ : ∀ g, 2 • φ g = 0) (g : G) :
     (TauCeti.elementaryTwoQuotientLinearLiftEquiv.symm ⟨φ, hφ⟩)
         (elementaryTwoQuotientMk g) = φ (Additive.ofMul g) := by

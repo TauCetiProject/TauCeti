@@ -364,7 +364,7 @@ theorem integral_det_rpow_mul_exp_neg_trace_inv_mul_div_two (hS : S.PosDef) (a :
 integrable in the classical range of the shape parameter; this is the converse of
 `TauCeti.not_integrableOn_posDef_det_rpow_mul_exp_neg_trace_mul`. Weighting by `B` amounts to the
 scale `B⁻¹`, so the integral is finite for the same reason the unweighted one is. -/
-theorem integrableOn_posDef_det_rpow_mul_exp_neg_trace_mul (hB : B.PosDef)
+theorem integrableOn_posDef_det_rpow_mul_exp_neg_trace_mul {a : ℝ} (hB : B.PosDef)
     (ha : ((p : ℝ) - 1) / 2 < a) :
     IntegrableOn (fun A : selfAdjoint.submodule ℝ (Matrix (Fin p) (Fin p) ℝ) =>
         (A : Matrix (Fin p) (Fin p) ℝ).det ^ (a - ((p : ℝ) + 1) / 2) *

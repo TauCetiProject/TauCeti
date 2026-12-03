@@ -550,7 +550,7 @@ variable [Fintype X]
 /-- For `τ ∈ gr_m(X)` and `a ≠ i₁, i₂`, the bracket `[τ, ξ_a]` is `δ_ρ` of a family of classes of
 `gr_m(X)`, when `ξ_a` is a combination of the derivatives `∂_k ρ` with `k ≠ i₀` and `x_{i₀}` is the
 only generator with a `p`-power coefficient in `ρ`. -/
-private theorem gradedBracket_gradedMkZero_mem_map_basisModificationDelta_pi (hm : 1 ≤ m)
+private theorem gradedBracket_gradedMkZero_mem_map_basisModificationDelta_pi {i₂ : X} (hm : 1 ≤ m)
     (hc : ∀ j, j ≠ i₀ → (degreeOneBasis p X).repr ρ (Sum.inl j) = 0)
     (hd : ∀ j, j ≠ i₁ → j ≠ i₂ → ∃ b : X → ZMod p, b i₀ = 0 ∧
       ∑ k, b k • degreeOneDeriv p X k ρ = gradedMkZero p (freeProP p X) (of j))
@@ -644,7 +644,7 @@ private theorem gradedPow_gradedBracket_mem_of_ne_of_mem
 
 /-- The degree-one case of the `p`-power step of the constrained span statement: for
 `τ ∈ gr_1(X)`, `π τ` lies in `δ_ρ(gr_1(X)^X) + T_2 + 𝔽_p π [ξ_{i₂}, ξ_{i₁}]`. -/
-private theorem gradedPow_mem_map_basisModificationDelta_pi_sup_span_gradedPowIter_one
+private theorem gradedPow_mem_map_basisModificationDelta_pi_sup_span_gradedPowIter_one {i₂ : X}
     (hρ : span (ZMod p) (Set.range fun j ↦ degreeOneDeriv p X j ρ) = ⊤)
     (hc : ∀ j, j ≠ i₀ → (degreeOneBasis p X).repr ρ (Sum.inl j) = 0)
     (hd : ∀ j, j ≠ i₁ → j ≠ i₂ → ∃ b : X → ZMod p, b i₀ = 0 ∧
@@ -725,7 +725,7 @@ vector `π^m [ξ_{i₂}, ξ_{i₁}]`, which for `p = 2` need not lie in the othe
 even-rank dyadic Demushkin relators `x₁^{2+2^f} (x₁, x₂)(x₃, x₄) ⋯` and
 `x₁² (x₁, x₂) x₃^{2^f} (x₃, x₄) ⋯` have `i₀ = x₁`, and respectively `i₂ = i₁ = x₂` and
 `i₁ = x₄`, `i₂ = x₂`. -/
-theorem gradedPieceOf_exponentSumKer_eq_map_basisModificationDelta_sup_gradedPowIterBracket
+theorem gradedPieceOf_exponentSumKer_eq_map_basisModificationDelta_sup_gradedPowIterBracket {i₂ : X}
     (hm : 1 ≤ m) (hρ : span (ZMod p) (Set.range fun j ↦ degreeOneDeriv p X j ρ) = ⊤)
     (hc : ∀ j, j ≠ i₀ → (degreeOneBasis p X).repr ρ (Sum.inl j) = 0)
     (hd : ∀ j, j ≠ i₁ → j ≠ i₂ → ∃ b : X → ZMod p, b i₀ = 0 ∧
@@ -817,7 +817,7 @@ a combination `Σ_k b_k ∂_k ρ` of the derivatives in which the coefficient `b
 `p`-power term `π` is nonzero, then `π^{m+1} ξ_{i₂} ∈ δ_ρ(gr_m(X)^X)` for `m ≥ 1` and `i₂ ≠ i₁`,
 since `δ_ρ(b • π^m ξ_{i₂}) = (b_{i₀} c_{i₀}) • π^{m+1} ξ_{i₂} + [π^m ξ_{i₂}, ξ_{i₂}]` and the
 bracket vanishes. -/
-theorem gradedPowIter_gradedMkZero_mem_map_basisModificationDelta_pi (hm : 1 ≤ m)
+theorem gradedPowIter_gradedMkZero_mem_map_basisModificationDelta_pi {i₂ : X} (hm : 1 ≤ m)
     (hc : ∀ j, j ≠ i₀ → (degreeOneBasis p X).repr ρ (Sum.inl j) = 0)
     (hb : ∃ b : X → ZMod p,
       ∑ k, b k • degreeOneDeriv p X k ρ = gradedMkZero p (freeProP p X) (of i₂) ∧
@@ -854,6 +854,7 @@ with `T'_{m+1}` spanned by the `π^{m+1} ξ_a` for `a ≠ i₁, i₂`. For the r
 `x₁² (x₁, x₂) x₃^{2^f} (x₃, x₄) ⋯` these are Labute's spanning vectors `π^{m+1} ξ_a` (`a ≠ x₂, x₄`)
 and `π^m [ξ₂, ξ₄]`. -/
 theorem gradedPieceOf_exponentSumKer_eq_map_basisModificationDelta_sup_gradedPowIterBracket_of_ne
+    {i₂ : X}
     (hm : 1 ≤ m) (hρ : span (ZMod p) (Set.range fun j ↦ degreeOneDeriv p X j ρ) = ⊤)
     (hc : ∀ j, j ≠ i₀ → (degreeOneBasis p X).repr ρ (Sum.inl j) = 0)
     (hd : ∀ j, j ≠ i₁ → j ≠ i₂ → ∃ b : X → ZMod p, b i₀ = 0 ∧

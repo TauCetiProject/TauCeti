@@ -88,7 +88,7 @@ end Definition
 
 section Transport
 
-variable {Γ' : Type*} [Group Γ] [Preorder Γ] [Group Γ'] [Preorder Γ']
+variable {Γ Γ' : Type*} [Group Γ] [Preorder Γ] [Group Γ'] [Preorder Γ']
 
 /-- Cofinality transports backwards through an ordered monoid isomorphism, with the subgroup
 pulled back along the same isomorphism. -/

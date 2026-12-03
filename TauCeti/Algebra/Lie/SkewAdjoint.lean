@@ -111,13 +111,14 @@ here; only from `ad_mem_skewAdjointSubmodule` on, where the adjoint action enter
 `L` itself.
 -/
 
+universe u v w
+
 public section
 
 open LinearMap (BilinForm)
 
 namespace TauCeti
 
-universe u v w
 
 section Basis
 

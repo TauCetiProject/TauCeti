@@ -56,6 +56,8 @@ between the cohomology of the terminal open subset and the cohomology of the sit
 `Scheme.Modules.cohomologyOnTopIso`.
 -/
 
+universe u
+
 public section
 
 open CategoryTheory Limits TopologicalSpace AlgebraicGeometry
@@ -64,7 +66,6 @@ namespace TauCeti
 
 namespace AlgebraicGeometry
 
-universe u
 
 noncomputable section
 

@@ -27,6 +27,8 @@ generation nor completeness of the original ring.
 Reference: Grothendieck–Dieudonné, EGA I, Ch. 0, §7.2 and 7.7.1.
 -/
 
+universe u
+
 public section
 
 open CategoryTheory Limits Opposite

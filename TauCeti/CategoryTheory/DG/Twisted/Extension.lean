@@ -116,13 +116,14 @@ projections and inclusions of one extension and the inclusions and projections o
 * V. Drinfeld, *DG quotients of DG categories*, Section 2.4.
 -/
 
+universe v u
+
 public section
 
 open CategoryTheory
 
 namespace TauCeti
 
-universe v u
 
 namespace DGTwistedObject
 

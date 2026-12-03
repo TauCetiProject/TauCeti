@@ -50,7 +50,7 @@ namespace BraidWord
 
 open PDCode
 
-private theorem crossingsAt_rotate_isRotated (w : BraidWord n) (k : ℕ) (p : Fin n) :
+private theorem crossingsAt_rotate_isRotated {n : ℕ} (w : BraidWord n) (k : ℕ) (p : Fin n) :
     (crossingsAt (w.rotate k) p).map (w.rotateIndexEquiv k) ~r w.crossingsAt p := by
   have hfin :
       (List.finRange (w.rotate k).length).map (w.rotateIndexEquiv k) ~r
@@ -68,7 +68,7 @@ private theorem crossingsAt_rotate_isRotated (w : BraidWord n) (k : ℕ) (p : Fi
 half-edges. The inverse of `rotateIndexEquiv` sends each old crossing name to its name in the
 rotated word, and `PDCode.crossingBlockEquiv` applies the same renaming to all four crossing
 slots. -/
-theorem closure_rotate (w : BraidWord n) (k : ℕ) :
+theorem closure_rotate {n : ℕ} (w : BraidWord n) (k : ℕ) :
     closure (w.rotate k) =
       w.closure.relabel
         (PDCode.crossingBlockEquiv (w.rotateIndexEquiv k).symm)
@@ -77,7 +77,7 @@ theorem closure_rotate (w : BraidWord n) (k : ℕ) :
     (crossingsAt_rotate_isRotated w k)
 
 /-- Rotating a braid word gives a Reidemeister equivalent closure. -/
-theorem reidemeisterEquiv_closure_rotate (w : BraidWord n) (k : ℕ) :
+theorem reidemeisterEquiv_closure_rotate {n : ℕ} (w : BraidWord n) (k : ℕ) :
     OrientedPDCode.ReidemeisterEquiv w.closure (closure (w.rotate k)) := by
   rw [closure_rotate]
   exact OrientedPDCode.reidemeisterEquiv_relabel _ _ _

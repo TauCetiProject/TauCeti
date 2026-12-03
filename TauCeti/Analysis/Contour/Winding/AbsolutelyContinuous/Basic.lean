@@ -84,7 +84,8 @@ theorem _root_.AbsolutelyContinuousOnInterval.exists_int_windingNumber
 
 /-- A closed absolutely continuous curve whose winding numbers about two points off the curve differ
 by less than `1` from an integer `k` has winding numbers differing by exactly `k`. -/
-theorem _root_.AbsolutelyContinuousOnInterval.windingNumber_eq_add_intCast_of_dist_lt
+theorem _root_.AbsolutelyContinuousOnInterval.windingNumber_eq_add_intCast_of_dist_lt {a : ℝ}
+    {c : ℝ}
     {Γ : ℝ → ℂ} {w₁ w₂ : ℂ} (hΓ : AbsolutelyContinuousOnInterval Γ a c) (hclosed : Γ a = Γ c)
     (h₁ : w₁ ∉ Γ '' uIcc a c) (h₂ : w₂ ∉ Γ '' uIcc a c) {k : ℤ}
     (hdist : dist (windingNumber Γ a c w₁ - windingNumber Γ a c w₂) (k : ℂ) < 1) :

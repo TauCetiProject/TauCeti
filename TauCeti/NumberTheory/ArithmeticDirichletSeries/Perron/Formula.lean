@@ -306,7 +306,7 @@ theorem norm_truncatedPerron_LSeries_sub_sum_le (hx : 0 < x) (hc : 0 < c) (hT : 
 the smoothed-step error at `y`, together with `1` once `y` exceeds `1 / 2`.  Above `1 / 2` the sharp
 step may be nonzero and contributes that `1`; below it the step vanishes and the error alone
 suffices, and at the excluded ratio `y = 1` the kernel is `π⁻¹ arctan (T / c)`. -/
-private theorem norm_truncatedPerronKernel_le_bound (hy : 0 < y) (hc : 0 < c) (hT : 1 ≤ T) :
+private theorem norm_truncatedPerronKernel_le_bound {y : ℝ} (hy : 0 < y) (hc : 0 < c) (hT : 1 ≤ T) :
     ‖truncatedPerronKernel y c T‖
       ≤ y ^ c / (π * 1 * |Real.log y|) + (if 1 / 2 < y then 1 else 0) := by
   rcases eq_or_ne y 1 with rfl | hne

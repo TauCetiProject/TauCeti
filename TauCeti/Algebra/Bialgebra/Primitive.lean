@@ -49,13 +49,15 @@ taking value one on `d` detects their sum without a choice of basis.
   and its relation to complexes.
 -/
 
+universe w
+
 public section
 
 open scoped TensorProduct
 
 namespace TauCeti.Bialgebra
 
-universe u w
+universe u
 
 /-- The comultiplication of a power of a primitive element is its binomial expansion. -/
 theorem comul_pow_of_primitive

@@ -138,6 +138,9 @@ def fatClassifyingSpaceHomotopyEquivOfContraction (x : X)
 /-- The homotopy equivalence `B(G ⋉ X) ≃ₕ B(G ⋉ *)` of a contraction onto a fixed point keeps the
 labels of each string of composable arrows and forgets its points. -/
 theorem fatClassifyingSpaceHomotopyEquivOfContraction_apply_ι
+    {n : SemiSimplexCategory} {x : X} {H : Homotopy (ContinuousMap.id X) (ContinuousMap.const X x)}
+    {hH : ∀ (s : unitInterval) (g : G) (y : X), H (s, g • y) = g • H (s, y)}
+    {t : SemiSimplexCategory.toTop.obj n}
     (F : ComposableArrows (ActionCategory G X) (SemiSimplexCategory.toSimplexCategory.obj n).len) :
     fatClassifyingSpaceHomotopyEquivOfContraction G x H hH (fatRealization.ι _ n (F, t)) =
       fatRealization.ι _ n
@@ -149,6 +152,9 @@ theorem fatClassifyingSpaceHomotopyEquivOfContraction_apply_ι
 point `x` sends a string of composable arrows of `G ⋉ *` to the string at `x` with the same
 labels. -/
 theorem fatClassifyingSpaceHomotopyEquivOfContraction_symm_apply_ι
+    {n : SemiSimplexCategory} {x : X} {H : Homotopy (ContinuousMap.id X) (ContinuousMap.const X x)}
+    {hH : ∀ (s : unitInterval) (g : G) (y : X), H (s, g • y) = g • H (s, y)}
+    {t : SemiSimplexCategory.toTop.obj n}
     (F : ComposableArrows (ActionCategory G PUnit.{u + 1})
       (SemiSimplexCategory.toSimplexCategory.obj n).len) :
     (fatClassifyingSpaceHomotopyEquivOfContraction G x H hH).symm

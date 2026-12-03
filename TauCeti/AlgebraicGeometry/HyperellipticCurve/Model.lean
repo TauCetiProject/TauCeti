@@ -402,7 +402,7 @@ theorem two_pow_mul_universalΔ (g : ℕ) :
 
 /-- `universalΔ g` is the only polynomial whose product with `2 ^ (4(g + 1))` is the binary-form
 discriminant of the universal Weierstrass form. -/
-theorem eq_universalΔ_iff {P : MvPolynomial (Fin (2 * g + 3) ⊕ Fin (g + 2)) ℤ} :
+theorem eq_universalΔ_iff {g : ℕ} {P : MvPolynomial (Fin (2 * g + 3) ⊕ Fin (g + 2)) ℤ} :
     P = universalΔ g ↔
       2 ^ (4 * (g + 1)) * P = (Model.universal g).weierstrassForm.formDiscr (2 * g + 2) := by
   rw [← two_pow_mul_universalΔ]

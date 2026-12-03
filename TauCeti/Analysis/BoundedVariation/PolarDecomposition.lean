@@ -329,7 +329,7 @@ omit hu hfin
 
 /-- **Locality of the polar density.** If `u = v` almost everywhere on `Ω`, then `σ_u = σ_v` at
 `|Du|`-almost every point. -/
-theorem polarDensity_congr_ae (h : u =ᵐ[μ.restrict Ω] v) :
+theorem polarDensity_congr_ae {v : E → ℝ} (h : u =ᵐ[μ.restrict Ω] v) :
     polarDensity μ Ω u =ᵐ[variationMeasure μ Ω u] polarDensity μ Ω v := by
   by_cases hu : LocallyIntegrableOn u Ω μ ∧
       ∀ K, IsCompact K → K ⊆ Ω → ∃ U : Opens E, K ⊆ (U : Set E) ∧ totalVariationOn μ U u ≠ ∞

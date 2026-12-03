@@ -58,13 +58,15 @@ For the torus character-module viewpoint motivating this construction, see J. S.
 bialgebra facts.
 -/
 
+universe u
+
 public section
 
 open TensorProduct
 
 namespace TauCeti
 
-universe u v
+universe v
 
 namespace CommHopfAlgCat
 

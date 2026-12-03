@@ -102,13 +102,14 @@ opposed-filtration formulation that consumes this conjugation is Deligne's, *Th�
 §1.2.1.
 -/
 
+universe u v
+
 public section
 
 namespace TauCeti.Hodge
 
 open scoped TensorProduct
 
-universe u v
 
 /-- A conjugation on a complex vector space: a conjugate-linear involution. -/
 @[ext]
@@ -146,7 +147,6 @@ namespace LinearMap
 open TauCeti
 open scoped TensorProduct
 
-universe u
 
 variable {V : Type u} [AddCommGroup V] [Module ℝ V]
 
@@ -185,7 +185,6 @@ namespace Module.Basis
 open TauCeti
 open scoped TensorProduct
 
-universe u
 
 variable {V : Type u} [AddCommGroup V] [Module ℝ V] {ι : Type*}
 

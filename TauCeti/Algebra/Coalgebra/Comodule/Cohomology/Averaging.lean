@@ -31,6 +31,8 @@ and splitting extensions by vector groups.
 * M. Sweedler, *Hopf Algebras*, Chapter XIV, for the invariant integral.
 -/
 
+universe u v
+
 public noncomputable section
 
 open CategoryTheory
@@ -38,7 +40,6 @@ open scoped TensorProduct
 
 namespace TauCeti.Comodule.Cohomology
 
-universe u v
 
 variable {R : Type u} [CommRing R] {H : Type v} [Ring H] [Bialgebra R H]
 variable (M : Type v) [AddCommGroup M] [Module R M]

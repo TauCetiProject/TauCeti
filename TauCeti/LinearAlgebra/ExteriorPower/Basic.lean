@@ -134,6 +134,8 @@ The results use Mathlib's exterior-power basis and dimension formula from
 `Mathlib.LinearAlgebra.ExteriorPower.Basis`, by Sophie Morel and Daniel Morrison.
 -/
 
+universe w₁ w₂
+
 public section
 
 open scoped BigOperators TensorProduct

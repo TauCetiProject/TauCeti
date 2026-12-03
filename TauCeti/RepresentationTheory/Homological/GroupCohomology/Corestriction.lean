@@ -90,6 +90,8 @@ restrictions.
   der mathematischen Wissenschaften 323, Springer (2008), Chapter I, §5.
 -/
 
+universe u
+
 public section
 
 open CategoryTheory Rep
@@ -98,7 +100,6 @@ namespace TauCeti.groupCohomology
 
 open _root_.groupCohomology
 
-universe u
 
 variable (k : Type u) {G : Type u} [CommRing k] [Group G] (S : Subgroup G) [S.FiniteIndex]
 
@@ -565,7 +566,6 @@ end groupCohomology
 
 namespace Rep
 
-universe u
 
 variable {k G : Type u} [CommRing k] [Group G]
 

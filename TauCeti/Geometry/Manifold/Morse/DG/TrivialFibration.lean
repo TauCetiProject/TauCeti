@@ -131,6 +131,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 * C. Weibel, *An Introduction to Homological Algebra*, Theorem 3.6.3, the Künneth formula.
 -/
 
+universe u
+
 public section
 
 noncomputable section
@@ -140,7 +142,7 @@ open scoped ContDiff Manifold
 
 namespace TauCeti
 
-universe u uM
+universe uM
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {M : Type*} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℝ, E) ∞ M]
@@ -439,7 +441,6 @@ namespace IsAdaptedPseudoGradient
 
 open CategoryTheory
 
-universe u
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {M : Type u} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℝ, E) ∞ M]

@@ -32,13 +32,14 @@ For module sheaves, native derived restriction commutes with the top and nested 
 the chosen-resolution formula uses the original module section carriers.
 -/
 
+universe u
+
 public noncomputable section
 
 open CategoryTheory Limits Opposite
 
 namespace TopologicalSpace.Opens
 
-universe u
 
 variable {X : TopCat.{u}}
 

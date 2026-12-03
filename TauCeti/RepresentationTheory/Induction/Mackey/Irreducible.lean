@@ -79,6 +79,8 @@ an isomorphism from the conjugate to `A`.
 * I. M. Isaacs, *Character Theory of Finite Groups*, Chapter 5, Theorem 5.6 and Corollary 5.7.
 -/
 
+universe u
+
 public section
 
 open scoped Pointwise
@@ -87,7 +89,6 @@ open CategoryTheory Limits
 
 namespace TauCeti
 
-universe u
 
 section Disjoint
 

@@ -286,7 +286,7 @@ theorem equivMaxTropical_symm_apply [Add A] [LinearOrder A] (a : MaxTropical A) 
 
 /-- For finite `J`, finitely supported exponents are arbitrary tuples of tropical exponents.
 Both operations are componentwise. -/
-noncomputable def equivFun [AddZeroClass A] [SemilatticeInf A] [Finite J] :
+noncomputable def equivFun {J : Type*} [AddZeroClass A] [SemilatticeInf A] [Finite J] :
     InfTropical (J →₀ A) ≃+* (J → InfTropical A) where
   toEquiv := toAddEquiv.trans Finsupp.equivFunOnFinite
   map_mul' a b := by
@@ -297,15 +297,15 @@ noncomputable def equivFun [AddZeroClass A] [SemilatticeInf A] [Finite J] :
     exact congrArg (fun x : J →₀ A => x j) (toAdd_add a b)
 
 @[simp]
-theorem equivFun_apply [AddZeroClass A] [SemilatticeInf A] [Finite J]
+theorem equivFun_apply {J : Type*} [AddZeroClass A] [SemilatticeInf A] [Finite J]
     (a : InfTropical (J →₀ A)) (j : J) : equivFun a j = ofAdd (toAdd a j) := (rfl)
 
 @[simp]
-theorem toAdd_equivFun_symm [AddZeroClass A] [SemilatticeInf A] [Finite J]
+theorem toAdd_equivFun_symm {J : Type*} [AddZeroClass A] [SemilatticeInf A] [Finite J]
     (a : J → InfTropical A) (j : J) : toAdd (equivFun.symm a) j = toAdd (a j) := (rfl)
 
 /-- For finite `J`, finitely supported exponents are also arbitrary tuples in `MinTropical A`. -/
-noncomputable def equivMinTropicalFun [AddZeroClass A] [LinearOrder A] [Finite J] :
+noncomputable def equivMinTropicalFun {J : Type*} [AddZeroClass A] [LinearOrder A] [Finite J] :
     InfTropical (J →₀ A) ≃+* (J → MinTropical A) where
   toEquiv := equivFun.toEquiv.trans
     ((MulEquiv.piCongrRight fun _ : J => equivMinTropical.toMulEquiv).toEquiv)
@@ -315,12 +315,12 @@ noncomputable def equivMinTropicalFun [AddZeroClass A] [LinearOrder A] [Finite J
     (MulEquiv.piCongrRight fun _ : J => equivMinTropical.toMulEquiv)).map_mul
 
 @[simp]
-theorem equivMinTropicalFun_apply [AddZeroClass A] [LinearOrder A] [Finite J]
+theorem equivMinTropicalFun_apply {J : Type*} [AddZeroClass A] [LinearOrder A] [Finite J]
     (a : InfTropical (J →₀ A)) (j : J) :
     equivMinTropicalFun a j = MinTropical.trop (toAdd a j) := (rfl)
 
 @[simp]
-theorem toAdd_equivMinTropicalFun_symm [AddZeroClass A] [LinearOrder A] [Finite J]
+theorem toAdd_equivMinTropicalFun_symm {J : Type*} [AddZeroClass A] [LinearOrder A] [Finite J]
     (a : J → MinTropical A) (j : J) : toAdd (equivMinTropicalFun.symm a) j = (a j).untrop :=
   (rfl)
 

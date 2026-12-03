@@ -96,7 +96,7 @@ universe u v w
 
 namespace TauCeti
 
-variable {k : Type u} {G : Type v} [Group G]
+variable {V : Type*} {k : Type u} {G : Type v} [Group G]
 
 /-- The canonical multiplicative equivalence `sHs⁻¹ ≃* H`, given by `x ↦ s⁻¹xs`. -/
 def conjSubgroupEquiv (s : G) (H : Subgroup G) : (MulAut.conj s • H : Subgroup G) ≃* H :=

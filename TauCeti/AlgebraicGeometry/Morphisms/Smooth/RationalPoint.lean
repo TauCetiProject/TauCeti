@@ -48,13 +48,14 @@ and keeping the component through `y` gives a curve over `k` through `y`.
   of a connected scheme smooth over a field.
 -/
 
+universe u
+
 public section
 
 open CategoryTheory Limits AlgebraicGeometry
 
 namespace AlgebraicGeometry.Scheme.Hom
 
-universe u
 
 /-- Rational sections of a smooth scheme over a separably closed field have dense image. -/
 theorem denseRange_rationalSections {k : Type u} [Field k] [IsSepClosed k]
@@ -76,7 +77,6 @@ end AlgebraicGeometry.Scheme.Hom
 
 namespace AlgebraicGeometry
 
-universe u
 
 /-- **Integral affine neighbourhood of a rational point on a smooth scheme.** Let `y` be a
 rational point of a scheme `X` smooth over a field `k`, lying in an open set `U ⊆ X`. Then `y`

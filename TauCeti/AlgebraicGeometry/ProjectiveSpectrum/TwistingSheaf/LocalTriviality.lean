@@ -27,6 +27,8 @@ multiplication from `TwistingSheaf.Basic`. The standard chart trivialization is 
 Hartshorne, *Algebraic Geometry*, II.5, in the discussion of the sheaves `𝒪(n)`.
 -/
 
+universe u
+
 public section
 
 noncomputable section
@@ -35,7 +37,6 @@ open CategoryTheory HomogeneousLocalization Opposite TopologicalSpace
 
 namespace AlgebraicGeometry.Proj
 
-universe u
 
 variable {A : Type u} {σ : Type*} [CommRing A] [SetLike σ A] [AddSubgroupClass σ A]
 variable {𝒜 : ℕ → σ} [GradedRing 𝒜]

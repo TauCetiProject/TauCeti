@@ -30,6 +30,8 @@ at level two. Thus every vertex has orbit rank two and the graph has internal Sc
 * `TauCeti.internalScottRank_rigidSixGraph`: the graph has internal Scott rank three.
 -/
 
+universe o
+
 public section
 
 namespace TauCeti

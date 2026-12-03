@@ -26,6 +26,8 @@ implies `Setoid.IsThinOn`, since a nonempty perfect antichain would contain a Ca
   `InfinitaryLogic/Descriptive/RankedThinness.lean` (commit `518a366`, Apache-2.0).
 -/
 
+universe o
+
 public section
 
 open Cardinal Function Ordinal Set

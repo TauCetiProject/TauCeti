@@ -48,7 +48,8 @@ variable {n : ℕ} (G : GridDiagram n) (C : ColumnCommutationData G)
 open scoped Classical in
 /-- The off-diagonal hexagon--rectangle overlap sum is the sum of its same-side and mixed-side
 parts. -/
-theorem sum_hexagonRectangle_overlap_eq_sameSide_add_mixedSide
+theorem sum_hexagonRectangle_overlap_eq_sameSide_add_mixedSide {x : TauCeti.GridState n}
+    {z : TauCeti.GridState n}
     {M : Type*} [AddCommMonoid M] (S : Finset
       (GridHexagonRectangleDecomposition C.column C.turnRow C.oppositeTurnRow x z))
     (w : GridHexagonRectangleDecomposition C.column C.turnRow C.oppositeTurnRow x z → M)
@@ -62,7 +63,8 @@ theorem sum_hexagonRectangle_overlap_eq_sameSide_add_mixedSide
 open scoped Classical in
 /-- The off-diagonal rectangle--hexagon overlap sum is the sum of its same-side and mixed-side
 parts. -/
-theorem sum_rectangleHexagon_overlap_eq_sameSide_add_mixedSide
+theorem sum_rectangleHexagon_overlap_eq_sameSide_add_mixedSide {x : TauCeti.GridState n}
+    {z : TauCeti.GridState n}
     {M : Type*} [AddCommMonoid M] (S : Finset
       (GridRectangleHexagonDecomposition C.column C.turnRow C.oppositeTurnRow x z))
     (w : GridRectangleHexagonDecomposition C.column C.turnRow C.oppositeTurnRow x z → M)

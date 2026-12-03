@@ -406,26 +406,27 @@ def BasedUnorientedGaussCode (n : ℕ) :=
 namespace BasedOrientedGaussCode
 
 /-- The quotient map forgetting the orientation of a based oriented Gauss code. -/
-def forgetOrientation (D : BasedOrientedGaussCode n) : BasedUnorientedGaussCode n :=
+def forgetOrientation {n : ℕ} (D : BasedOrientedGaussCode n) : BasedUnorientedGaussCode n :=
   Quotient.mk'' D
 
 /-- Two oriented Gauss codes have the same unoriented class exactly when they agree up to
 orientation reversal. -/
-@[simp] theorem forgetOrientation_eq_iff {D E : BasedOrientedGaussCode n} :
+@[simp] theorem forgetOrientation_eq_iff {n : ℕ} {D E : BasedOrientedGaussCode n} :
     D.forgetOrientation = E.forgetOrientation ↔ D = E ∨ D = E.reverse := by
   simp only [forgetOrientation, BasedUnorientedGaussCode]
   rw [Quotient.eq_iff_equiv]
   exact unorientedSetoid_apply D E
 
 /-- Reversing orientation does not change the unoriented Gauss code. -/
-@[simp] theorem forgetOrientation_reverse (D : BasedOrientedGaussCode n) :
+@[simp] theorem forgetOrientation_reverse {n : ℕ} (D : BasedOrientedGaussCode n) :
     D.reverse.forgetOrientation = D.forgetOrientation := by
   apply forgetOrientation_eq_iff.2
   exact Or.inr rfl
 
 /-- Relabel crossings by `e`. The visit sequence is composed with `e`, while the partner pairing
 and over/under data are unchanged; signs are transported along `e.symm`. -/
-def relabel (D : BasedOrientedGaussCode n) (e : Fin n ≃ Fin n) : BasedOrientedGaussCode n where
+def relabel {n : ℕ} (D : BasedOrientedGaussCode n)
+    (e : Fin n ≃ Fin n) : BasedOrientedGaussCode n where
   visit := e ∘ D.visit
   over := D.over
   sign := D.sign ∘ e.symm
@@ -436,52 +437,53 @@ def relabel (D : BasedOrientedGaussCode n) (e : Fin n ≃ Fin n) : BasedOriented
   over_partner := D.over_partner
 
 /-- Relabelling composes the visit labels with the given equivalence. -/
-@[simp] theorem visit_relabel (D : BasedOrientedGaussCode n) (e : Fin n ≃ Fin n)
+@[simp] theorem visit_relabel {n : ℕ} (D : BasedOrientedGaussCode n) (e : Fin n ≃ Fin n)
     (i : Fin (2 * n)) : (D.relabel e).visit i = e (D.visit i) := (rfl)
 
 /-- Relabelling preserves the over/under data. -/
-@[simp] theorem over_relabel (D : BasedOrientedGaussCode n) (e : Fin n ≃ Fin n) :
+@[simp] theorem over_relabel {n : ℕ} (D : BasedOrientedGaussCode n) (e : Fin n ≃ Fin n) :
     (D.relabel e).over = D.over := (rfl)
 
 /-- Relabelling transports signs along the inverse equivalence. -/
-@[simp] theorem sign_relabel (D : BasedOrientedGaussCode n) (e : Fin n ≃ Fin n) (c : Fin n) :
+@[simp] theorem sign_relabel {n : ℕ} (D : BasedOrientedGaussCode n) (e : Fin n ≃ Fin n)
+    (c : Fin n) :
     (D.relabel e).sign c = D.sign (e.symm c) := (rfl)
 
 /-- Relabelling preserves the partner matching. -/
-@[simp] theorem partner_relabel (D : BasedOrientedGaussCode n) (e : Fin n ≃ Fin n) :
+@[simp] theorem partner_relabel {n : ℕ} (D : BasedOrientedGaussCode n) (e : Fin n ≃ Fin n) :
     (D.relabel e).partner = D.partner := (rfl)
 
 /-- Relabelling preserves the writhe. -/
-@[simp] theorem writhe_relabel (D : BasedOrientedGaussCode n) (e : Fin n ≃ Fin n) :
+@[simp] theorem writhe_relabel {n : ℕ} (D : BasedOrientedGaussCode n) (e : Fin n ≃ Fin n) :
     (D.relabel e).writhe = D.writhe := by
   rw [writhe_def, writhe_def]
   simpa only [sign_relabel] using
     e.symm.sum_comp (fun c : Fin n => ((D.sign c : ℤˣ) : ℤ))
 
 /-- Successive relabellings compose. -/
-@[simp] theorem relabel_relabel (D : BasedOrientedGaussCode n) (e f : Fin n ≃ Fin n) :
+@[simp] theorem relabel_relabel {n : ℕ} (D : BasedOrientedGaussCode n) (e f : Fin n ≃ Fin n) :
     (D.relabel e).relabel f = D.relabel (e.trans f) := by
   apply ext <;> funext i <;> simp
 
 /-- Mirroring commutes with relabelling crossings. -/
-@[simp] theorem mirror_relabel (D : BasedOrientedGaussCode n) (e : Fin n ≃ Fin n) :
+@[simp] theorem mirror_relabel {n : ℕ} (D : BasedOrientedGaussCode n) (e : Fin n ≃ Fin n) :
     (D.relabel e).mirror = D.mirror.relabel e := by
   apply ext <;> funext i <;> simp
 
 /-- Reversing orientation commutes with relabelling crossings. -/
-@[simp] theorem reverse_relabel (D : BasedOrientedGaussCode n) (e : Fin n ≃ Fin n) :
+@[simp] theorem reverse_relabel {n : ℕ} (D : BasedOrientedGaussCode n) (e : Fin n ≃ Fin n) :
     (D.relabel e).reverse = D.reverse.relabel e := by
   apply ext <;> funext i <;> simp
 
 /-- Relabelling by the identity equivalence has no effect. -/
-@[simp] theorem relabel_refl (D : BasedOrientedGaussCode n) :
+@[simp] theorem relabel_refl {n : ℕ} (D : BasedOrientedGaussCode n) :
     D.relabel (Equiv.refl (Fin n)) = D := by
   apply ext <;> funext i <;> simp
 
 /-- Two Gauss codes differ only by a relabelling of their crossings when the same pairs of visits
 belong to a common crossing, and the codes have the same over/under data and the same signs of the
 crossings met at each over visit. -/
-theorem exists_relabel_eq_of_visit_eq_visit_iff {D E : BasedOrientedGaussCode n}
+theorem exists_relabel_eq_of_visit_eq_visit_iff {n : ℕ} {D E : BasedOrientedGaussCode n}
     (hvisit : ∀ i j, D.visit i = D.visit j ↔ E.visit i = E.visit j) (hover : D.over = E.over)
     (hsign : ∀ i, D.over i = true → D.sign (D.visit i) = E.sign (E.visit i)) :
     ∃ e, D.relabel e = E := by
@@ -505,7 +507,7 @@ theorem exists_relabel_eq_of_visit_eq_visit_iff {D E : BasedOrientedGaussCode n}
 whose numbers of crossings are equal but not definitionally so: after identifying their visits by
 `Fin.cast`, the codes, paired with their numbers of crossings, differ only by a relabelling of the
 crossings. -/
-theorem exists_sigma_mk_eq_relabel_of_visit_eq_visit_iff {m : ℕ} (h : n = m)
+theorem exists_sigma_mk_eq_relabel_of_visit_eq_visit_iff {n : ℕ} {m : ℕ} (h : n = m)
     {D : BasedOrientedGaussCode n} {E : BasedOrientedGaussCode m}
     (hvisit : ∀ i j, D.visit i = D.visit j ↔
       E.visit (Fin.cast (congrArg (2 * ·) h) i) = E.visit (Fin.cast (congrArg (2 * ·) h) j))
@@ -521,7 +523,7 @@ theorem exists_sigma_mk_eq_relabel_of_visit_eq_visit_iff {m : ℕ} (h : n = m)
 /-- A Gauss code is determined by the relative order of the crossing labels of its visits, its
 over/under data, and the signs of the crossings met at its over visits: two codes whose labels
 compare in the same way at every pair of visits have the same labels. -/
-theorem ext_of_visit_lt_visit_iff {D E : BasedOrientedGaussCode n}
+theorem ext_of_visit_lt_visit_iff {n : ℕ} {D E : BasedOrientedGaussCode n}
     (hvisit : ∀ i j, D.visit i < D.visit j ↔ E.visit i < E.visit j) (hover : D.over = E.over)
     (hsign : ∀ i, D.over i = true → D.sign (D.visit i) = E.sign (E.visit i)) : D = E := by
   have heq (i j : Fin (2 * n)) : D.visit i = D.visit j ↔ E.visit i = E.visit j := by
@@ -545,7 +547,7 @@ theorem ext_of_visit_lt_visit_iff {D E : BasedOrientedGaussCode n}
 numbers of crossings are equal but not definitionally so, such as codes read off from two
 presentations of one diagram: the codes, paired with their numbers of crossings, are equal when
 they satisfy its hypotheses after identifying their visits by `Fin.cast`. -/
-theorem sigma_mk_eq_of_visit_lt_visit_iff {m : ℕ} (h : n = m) {D : BasedOrientedGaussCode n}
+theorem sigma_mk_eq_of_visit_lt_visit_iff {n : ℕ} {m : ℕ} (h : n = m) {D : BasedOrientedGaussCode n}
     {E : BasedOrientedGaussCode m}
     (hvisit : ∀ i j, D.visit i < D.visit j ↔
       E.visit (Fin.cast (congrArg (2 * ·) h) i) < E.visit (Fin.cast (congrArg (2 * ·) h) j))

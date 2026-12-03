@@ -607,7 +607,7 @@ theorem eval_sumElim_wordMap {Y : Type*} (w : Y → GX G X) (v : X → H) (u : G
   rw [← MonoidHom.comp_apply, eval_comp_eval, wordMap_sumElim, wordMap_id]
 
 /-- Evaluation after a word map is composition with the word homomorphism. -/
-theorem eval_wordMap (σ : GHom (inl : G →* GX G Y) (inl : G →* GX G X)) (v : X → H) :
+theorem eval_wordMap {Y : Type*} (σ : GHom (inl : G →* GX G Y) (inl : G →* GX G X)) (v : X → H) :
     eval ι (wordMap ι (fun y => σ (inr (FreeGroup.of y))) v) =
       (eval ι v).comp σ.toMonoidHom := by
   rw [← eval_comp_eval]
@@ -645,7 +645,7 @@ theorem wordMap_update {Y : Type*} [DecidableEq Y] (w : Y → GX G X) (y : Y) (c
   Function.comp_update (eval ι v) w y c
 
 /-- Word maps compose in the opposite order to word homomorphisms. -/
-theorem wordMap_comp (σ : GHom (inl : G →* GX G Z) (inl : G →* GX G Y))
+theorem wordMap_comp {Z : Type*} {Y : Type*} (σ : GHom (inl : G →* GX G Z) (inl : G →* GX G Y))
     (τ : GHom (inl : G →* GX G Y) (inl : G →* GX G X)) (v : X → H) :
     wordMap ι (fun z => (τ.comp σ) (inr (FreeGroup.of z))) v =
       wordMap ι (fun y => σ (inr (FreeGroup.of y)))

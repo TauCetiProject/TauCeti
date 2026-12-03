@@ -45,7 +45,7 @@ def gromovWassersteinSize (p : ℝ≥0∞) (μ : Measure X) (ω : X × X → Z) 
 
 /-- Kernel size is `1`-Lipschitz with respect to Gromov–Wasserstein distance. The target point
 is shared by the two sizes, and the estimate includes `p = ∞`. -/
-theorem edist_gromovWassersteinSize_le_gromovWassersteinEDist
+theorem edist_gromovWassersteinSize_le_gromovWassersteinEDist {p : ENNReal}
     [IsProbabilityMeasure μ] (hp : 1 ≤ p)
     (hωX : AEStronglyMeasurable ωX (μ.prod μ)) (hωY : AEStronglyMeasurable ωY (ν.prod ν))
     (z₀ : Z) :

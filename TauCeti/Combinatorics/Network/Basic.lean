@@ -26,17 +26,18 @@ namespace TauCeti
 /-- An assignment gives a value to every arrow in an explicitly supplied arrow family. The
 endpoints are strict-implicit so that applying an assignment to an arrow infers them from the
 arrow. -/
-abbrev Assignment (Hom : V → V → Type v) (K : Type w) := ∀ ⦃x y : V⦄, Hom x y → K
+abbrev Assignment {V : Sort*} (Hom : V → V → Type v) (K : Type w) := ∀ ⦃x y : V⦄, Hom x y → K
 
 namespace Assignment
 
-variable {Hom : V → V → Type v} {K L M : Type*}
-
 /-- Assignment evaluation is invariant under transport of the arrow endpoints. -/
-theorem apply_homOfEq (f : Assignment Hom K) {x y x' y' : V} (a : Hom x y) (hx : x = x')
-    (hy : y = y') : f (@Quiver.homOfEq V ⟨Hom⟩ x y x' y' a hx hy) = f a := by
+theorem apply_homOfEq {V : Type*} {Hom : V → V → Type v} {K : Type*} (f : Assignment Hom K)
+    {x y x' y' : V} (a : Hom x y) (hx : x = x') (hy : y = y') :
+    f (@Quiver.homOfEq V ⟨Hom⟩ x y x' y' a hx hy) = f a := by
   subst x' y'
   rfl
+
+variable {V : Sort*} {Hom : V → V → Type v} {K L M : Type*}
 
 /-- Change the coefficients of an assignment by applying `φ` to its value on every arrow.
 

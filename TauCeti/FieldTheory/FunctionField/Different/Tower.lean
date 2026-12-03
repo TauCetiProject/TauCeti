@@ -42,6 +42,8 @@ This is Stichtenoth, *Algebraic Function Fields and Codes*, 2nd ed., Corollary 3
 * `TauCeti.Divisor.different_eq_conorm_add`: transitivity of different divisors.
 -/
 
+universe u₀ u₁ u₂ v₀ v₁ v₂
+
 public section
 
 open IsDedekindDomain Module
@@ -54,7 +56,6 @@ namespace TauCeti
 
 namespace Place
 
-universe u₀ u₁ u₂ v₀ v₁ v₂
 
 variable {k₀ : Type u₀} {k₁ : Type u₁} {k₂ : Type u₂}
 variable {F₀ : Type v₀} {F₁ : Type v₁} {F₂ : Type v₂}

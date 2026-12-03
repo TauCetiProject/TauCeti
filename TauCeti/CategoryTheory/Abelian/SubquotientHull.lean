@@ -175,7 +175,7 @@ namespace CategoryTheory
 
 open Limits TauCeti
 
-universe v' u'
+universe v' u' u v
 
 section
 

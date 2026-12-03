@@ -102,7 +102,7 @@ theorem lkjNormalizer_succ (p : ℕ) (η : ℝ) :
   · exact Finset.prod_Ico_succ_top (Nat.succ_pos p) _
 
 /-- Every beta parameter in the LKJ normalizer is positive when the shape is positive. -/
-private theorem lkj_betaParameter_pos {η : ℝ} (hη : 0 < η) {k : ℕ}
+private theorem lkj_betaParameter_pos {p : ℕ} {η : ℝ} (hη : 0 < η) {k : ℕ}
     (hk : k ∈ Finset.Ico 1 p) :
     0 < η + ((k : ℝ) - 1) / 2 := by
   have hk1 : (1 : ℝ) ≤ k := by exact_mod_cast (Finset.mem_Ico.mp hk).1

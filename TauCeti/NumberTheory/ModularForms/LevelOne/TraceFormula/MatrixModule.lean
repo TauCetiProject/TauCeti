@@ -70,12 +70,12 @@ namespace TauCeti
 abbrev TraceFormulaMatrix (n : ℤ) := FixedDetMatrix (Fin 2) ℤ n
 
 /-- The diagonal matrix `diag(d₀, d₁)`, as a matrix of determinant `n = d₀ d₁`. -/
-def TraceFormulaMatrix.diagonal (d₀ d₁ : ℤ) (h : d₀ * d₁ = n) : TraceFormulaMatrix n :=
+def TraceFormulaMatrix.diagonal {n : ℤ} (d₀ d₁ : ℤ) (h : d₀ * d₁ = n) : TraceFormulaMatrix n :=
   ⟨!![d₀, 0; 0, d₁], by simp [Matrix.det_fin_two_of, h]⟩
 
 /-- The underlying matrix of `TraceFormulaMatrix.diagonal d₀ d₁ h` is `diag(d₀, d₁)`. -/
 @[simp]
-theorem TraceFormulaMatrix.val_diagonal (d₀ d₁ : ℤ) (h : d₀ * d₁ = n) :
+theorem TraceFormulaMatrix.val_diagonal {n : ℤ} (d₀ d₁ : ℤ) (h : d₀ * d₁ = n) :
     (TraceFormulaMatrix.diagonal d₀ d₁ h).val = !![d₀, 0; 0, d₁] := (rfl)
 
 instance (n : ℤ) : Neg (TraceFormulaMatrix n) where
@@ -83,7 +83,7 @@ instance (n : ℤ) : Neg (TraceFormulaMatrix n) where
 
 /-- Negation of a determinant fibre is computed on its underlying matrix. -/
 @[simp]
-theorem TraceFormulaMatrix.val_neg (A : TraceFormulaMatrix n) : (-A).val = -A.val := rfl
+theorem TraceFormulaMatrix.val_neg {n : ℤ} (A : TraceFormulaMatrix n) : (-A).val = -A.val := rfl
 
 instance (n : ℤ) : InvolutiveNeg (TraceFormulaMatrix n) where
   neg_neg A := by
@@ -113,25 +113,25 @@ abbrev TraceFormulaMatrixModule (n : ℤ) :=
   Quotient (inferInstance : Setoid (TraceFormulaMatrix n))
 
 /-- The projective class of a determinant-`n` matrix. -/
-def TraceFormulaMatrixModule.mk (A : TraceFormulaMatrix n) : TraceFormulaMatrixModule n :=
+def TraceFormulaMatrixModule.mk {n : ℤ} (A : TraceFormulaMatrix n) : TraceFormulaMatrixModule n :=
   Quotient.mk'' A
 
 /-- Passing to the projective matrix module identifies a matrix with its negative. -/
 @[simp]
-theorem TraceFormulaMatrixModule.mk_neg (A : TraceFormulaMatrix n) :
+theorem TraceFormulaMatrixModule.mk_neg {n : ℤ} (A : TraceFormulaMatrix n) :
     TraceFormulaMatrixModule.mk (-A) = TraceFormulaMatrixModule.mk A :=
   Quotient.sound (Or.inr rfl)
 
 /-- A sign-invariant function of determinant-`n` matrices, descended to `ℳₙ`, takes the class of
 `A` to its value at `A`. -/
 @[simp]
-theorem TraceFormulaMatrixModule.lift_mk {β : Sort*} (f : TraceFormulaMatrix n → β)
+theorem TraceFormulaMatrixModule.lift_mk {n : ℤ} {β : Sort*} (f : TraceFormulaMatrix n → β)
     (h : ∀ A B, A ≈ B → f A = f B) (A : TraceFormulaMatrix n) :
     Quotient.lift f h (TraceFormulaMatrixModule.mk A) = f A := (rfl)
 
 /-- Two representatives of `ℳₙ` agree exactly when they are equal up to simultaneous sign. -/
 @[simp]
-theorem TraceFormulaMatrixModule.mk_eq_iff {A B : TraceFormulaMatrix n} :
+theorem TraceFormulaMatrixModule.mk_eq_iff {n : ℤ} {A B : TraceFormulaMatrix n} :
     TraceFormulaMatrixModule.mk A = TraceFormulaMatrixModule.mk B ↔ A = B ∨ A = -B := by
   constructor
   · exact Quotient.exact
@@ -142,13 +142,13 @@ theorem TraceFormulaMatrixModule.mk_eq_iff {A B : TraceFormulaMatrix n} :
 /-- To prove a property of every projective determinant matrix, it suffices to prove it on
 representatives. -/
 @[elab_as_elim]
-theorem TraceFormulaMatrixModule.induction {p : TraceFormulaMatrixModule n → Prop}
+theorem TraceFormulaMatrixModule.induction {n : ℤ} {p : TraceFormulaMatrixModule n → Prop}
     (h : ∀ A, p (TraceFormulaMatrixModule.mk A)) (x) : p x := by
   refine Quotient.inductionOn x fun A ↦ ?_
   exact h A
 
 /-- Every projective determinant matrix has a determinant-fibre representative. -/
-theorem TraceFormulaMatrixModule.mk_surjective :
+theorem TraceFormulaMatrixModule.mk_surjective {n : ℤ} :
     Function.Surjective (TraceFormulaMatrixModule.mk : TraceFormulaMatrix n →
       TraceFormulaMatrixModule n) :=
   fun x ↦ TraceFormulaMatrixModule.induction (fun A ↦ ⟨A, rfl⟩) x
@@ -156,20 +156,21 @@ theorem TraceFormulaMatrixModule.mk_surjective :
 /-! ### The three modular-group actions -/
 
 /-- Right multiplication by the inverse of an integral determinant-one matrix. -/
-public def traceFormulaMatrixRight (g : SL(2, ℤ)) (A : TraceFormulaMatrix n) :
+public def traceFormulaMatrixRight {n : ℤ} (g : SL(2, ℤ)) (A : TraceFormulaMatrix n) :
     TraceFormulaMatrix n :=
   ⟨A.val * ((g⁻¹ : SL(2, ℤ)) : Matrix (Fin 2) (Fin 2) ℤ), by
     rw [Matrix.det_mul, Matrix.SpecialLinearGroup.det_coe, A.property, mul_one]⟩
 
 /-- Inverse right multiplication is computed on the underlying matrix. -/
 @[simp]
-theorem val_traceFormulaMatrixRight (g : SL(2, ℤ)) (A : TraceFormulaMatrix n) :
+theorem val_traceFormulaMatrixRight {n : ℤ} (g : SL(2, ℤ)) (A : TraceFormulaMatrix n) :
     (traceFormulaMatrixRight g A).val =
       A.val * ((g⁻¹ : SL(2, ℤ)) : Matrix (Fin 2) (Fin 2) ℤ) := (rfl)
 
 /-- For `n ≠ 0`, inverse right multiplication becomes right multiplication by the image of `g⁻¹`
 in `GL(2, ℚ)`. -/
-theorem toGL_traceFormulaMatrixRight (hn : n ≠ 0) (g : SL(2, ℤ)) (A : TraceFormulaMatrix n) :
+theorem toGL_traceFormulaMatrixRight {n : ℤ} (hn : n ≠ 0) (g : SL(2, ℤ))
+    (A : TraceFormulaMatrix n) :
     FixedDetMatrices.toGL hn (traceFormulaMatrixRight g A) =
       FixedDetMatrices.toGL hn A * Matrix.SpecialLinearGroup.mapGL ℚ g⁻¹ := by
   ext : 1
@@ -179,7 +180,7 @@ theorem toGL_traceFormulaMatrixRight (hn : n ≠ 0) (g : SL(2, ℤ)) (A : TraceF
 
 /-- For `n ≠ 0`, inverse right multiplication becomes right multiplication by the image of `g⁻¹`
 in `GL(2, ℝ)`. -/
-theorem toGLReal_traceFormulaMatrixRight (hn : n ≠ 0) (g : SL(2, ℤ))
+theorem toGLReal_traceFormulaMatrixRight {n : ℤ} (hn : n ≠ 0) (g : SL(2, ℤ))
     (A : TraceFormulaMatrix n) :
     FixedDetMatrices.toGLReal hn (traceFormulaMatrixRight g A) =
       FixedDetMatrices.toGLReal hn A * Matrix.SpecialLinearGroup.mapGL ℝ g⁻¹ := by
@@ -187,7 +188,7 @@ theorem toGLReal_traceFormulaMatrixRight (hn : n ≠ 0) (g : SL(2, ℤ))
     Matrix.SpecialLinearGroup.map_mapGL, FixedDetMatrices.toGLReal_eq_map_toGL]
 
 /-- Inverse right multiplication preserves and reflects primitivity. -/
-theorem isPrimitive_traceFormulaMatrixRight_iff (g : SL(2, ℤ)) (A : TraceFormulaMatrix n) :
+theorem isPrimitive_traceFormulaMatrixRight_iff {n : ℤ} (g : SL(2, ℤ)) (A : TraceFormulaMatrix n) :
     IsPrimitive (traceFormulaMatrixRight g A).val ↔ IsPrimitive A.val := by
   rw [val_traceFormulaMatrixRight, ← Matrix.SpecialLinearGroup.coe_GL_coe_matrix,
     Units.isPrimitive_mul_units_iff]
@@ -196,29 +197,30 @@ theorem isPrimitive_traceFormulaMatrixRight_iff (g : SL(2, ℤ)) (A : TraceFormu
 
 /-- A matrix of `SL(2, ℤ)` moving the right translate `A g⁻¹` back into
 `FixedDetMatrices.reps n`. -/
-noncomputable def repsRightMulFactor (hn : n ≠ 0) (g : SL(2, ℤ)) (A : TraceFormulaMatrix n) :
+noncomputable def repsRightMulFactor {n : ℤ} (hn : n ≠ 0) (g : SL(2, ℤ))
+    (A : TraceFormulaMatrix n) :
     SL(2, ℤ) :=
   (FixedDetMatrices.exists_smul_mem_reps hn (traceFormulaMatrixRight g A)).choose
 
 /-- **Right multiplication by `g⁻¹` on `SL(2, ℤ) \ ℳₙ`**, read on the representatives
 `FixedDetMatrices.reps n`: the representative of the coset `SL(2, ℤ) A g⁻¹`. -/
-noncomputable def repsRightMul (hn : n ≠ 0) (g : SL(2, ℤ)) (A : TraceFormulaMatrix n) :
+noncomputable def repsRightMul {n : ℤ} (hn : n ≠ 0) (g : SL(2, ℤ)) (A : TraceFormulaMatrix n) :
     TraceFormulaMatrix n :=
   repsRightMulFactor hn g A • traceFormulaMatrixRight g A
 
 /-- The defining equation of `repsRightMul`: the right translate `A g⁻¹` moved by
 `repsRightMulFactor`. -/
-theorem repsRightMul_def (hn : n ≠ 0) (g : SL(2, ℤ)) (A : TraceFormulaMatrix n) :
+theorem repsRightMul_def {n : ℤ} (hn : n ≠ 0) (g : SL(2, ℤ)) (A : TraceFormulaMatrix n) :
     repsRightMul hn g A = repsRightMulFactor hn g A • traceFormulaMatrixRight g A := (rfl)
 
 /-- The right translate `repsRightMul hn g A` is a representative. -/
-theorem repsRightMul_mem_reps (hn : n ≠ 0) (g : SL(2, ℤ)) (A : TraceFormulaMatrix n) :
+theorem repsRightMul_mem_reps {n : ℤ} (hn : n ≠ 0) (g : SL(2, ℤ)) (A : TraceFormulaMatrix n) :
     repsRightMul hn g A ∈ FixedDetMatrices.reps n :=
   (FixedDetMatrices.exists_smul_mem_reps hn (traceFormulaMatrixRight g A)).choose_spec
 
 /-- In `GL(2, ℚ)`, `repsRightMul hn g A` is `A g⁻¹` moved on the left by
 `repsRightMulFactor hn g A`. -/
-theorem toGL_repsRightMul (hn : n ≠ 0) (g : SL(2, ℤ)) (A : TraceFormulaMatrix n) :
+theorem toGL_repsRightMul {n : ℤ} (hn : n ≠ 0) (g : SL(2, ℤ)) (A : TraceFormulaMatrix n) :
     FixedDetMatrices.toGL hn (repsRightMul hn g A) =
       Matrix.SpecialLinearGroup.mapGL ℚ (repsRightMulFactor hn g A) *
         (FixedDetMatrices.toGL hn A * Matrix.SpecialLinearGroup.mapGL ℚ g⁻¹) := by
@@ -226,7 +228,7 @@ theorem toGL_repsRightMul (hn : n ≠ 0) (g : SL(2, ℤ)) (A : TraceFormulaMatri
 
 /-- In `GL(2, ℝ)`, `repsRightMul hn g A` is `A g⁻¹` moved on the left by
 `repsRightMulFactor hn g A`. -/
-theorem toGLReal_repsRightMul (hn : n ≠ 0) (g : SL(2, ℤ)) (A : TraceFormulaMatrix n) :
+theorem toGLReal_repsRightMul {n : ℤ} (hn : n ≠ 0) (g : SL(2, ℤ)) (A : TraceFormulaMatrix n) :
     FixedDetMatrices.toGLReal hn (repsRightMul hn g A) =
       Matrix.SpecialLinearGroup.mapGL ℝ (repsRightMulFactor hn g A) *
         (FixedDetMatrices.toGLReal hn A * Matrix.SpecialLinearGroup.mapGL ℝ g⁻¹) := by
@@ -234,7 +236,7 @@ theorem toGLReal_repsRightMul (hn : n ≠ 0) (g : SL(2, ℤ)) (A : TraceFormulaM
 
 /-- Right multiplication by `g⁻¹` permutes `SL(2, ℤ) \ ℳₙ`: distinct cosets have distinct right
 translates. -/
-theorem repsRightMul_injOn (hn : n ≠ 0) (g : SL(2, ℤ)) :
+theorem repsRightMul_injOn {n : ℤ} (hn : n ≠ 0) (g : SL(2, ℤ)) :
     Set.InjOn (repsRightMul hn g) (FixedDetMatrices.reps n) := by
   intro A hA B hB h
   have hGL := congrArg (FixedDetMatrices.toGL hn) h
@@ -251,7 +253,8 @@ theorem repsRightMul_injOn (hn : n ≠ 0) (g : SL(2, ℤ)) :
     (FixedDetMatrices.toGL_injective hn hAB).symm).symm
 
 /-- Right multiplication by `g⁻¹` preserves the primitive representatives. -/
-theorem repsRightMul_mem_primitiveReps (hn : n ≠ 0) (g : SL(2, ℤ)) {A : TraceFormulaMatrix n}
+theorem repsRightMul_mem_primitiveReps {n : ℤ} (hn : n ≠ 0) (g : SL(2, ℤ))
+    {A : TraceFormulaMatrix n}
     (hA : A ∈ FixedDetMatrices.primitiveReps n) :
     repsRightMul hn g A ∈ FixedDetMatrices.primitiveReps n := by
   refine FixedDetMatrices.mem_primitiveReps.2 ⟨repsRightMul_mem_reps hn g A, ?_⟩
@@ -260,7 +263,7 @@ theorem repsRightMul_mem_primitiveReps (hn : n ≠ 0) (g : SL(2, ℤ)) {A : Trac
   exact (FixedDetMatrices.mem_primitiveReps.1 hA).2
 
 /-- Right multiplication by `g⁻¹` is injective on the primitive representatives. -/
-theorem repsRightMul_injOn_primitiveReps (hn : n ≠ 0) (g : SL(2, ℤ)) :
+theorem repsRightMul_injOn_primitiveReps {n : ℤ} (hn : n ≠ 0) (g : SL(2, ℤ)) :
     Set.InjOn (repsRightMul hn g)
       (FixedDetMatrices.primitiveReps n : Set (TraceFormulaMatrix n)) :=
   (repsRightMul_injOn hn g).mono fun _ hA ↦ (FixedDetMatrices.mem_primitiveReps.1 hA).1
@@ -269,7 +272,7 @@ open scoped Classical in
 /-- Right multiplication by `g⁻¹` permutes the `SL(2, ℤ)`-orbits of primitive matrices: the
 representatives of the right translates of `FixedDetMatrices.primitiveReps n` are again all of
 `FixedDetMatrices.primitiveReps n`. -/
-theorem image_repsRightMul_primitiveReps (hn : n ≠ 0) (g : SL(2, ℤ)) :
+theorem image_repsRightMul_primitiveReps {n : ℤ} (hn : n ≠ 0) (g : SL(2, ℤ)) :
     (FixedDetMatrices.primitiveReps n).image (repsRightMul hn g) =
       FixedDetMatrices.primitiveReps n := by
   refine Finset.eq_of_subset_of_card_le ?_
@@ -280,7 +283,7 @@ theorem image_repsRightMul_primitiveReps (hn : n ≠ 0) (g : SL(2, ℤ)) :
 
 /-- For `n ≠ 0`, a determinant-`n` matrix and its negative act in the same way on the cusps
 `ℙ¹(ℚ)`. -/
-theorem toGL_neg_smul (hn : n ≠ 0) (A : TraceFormulaMatrix n) (α : OnePoint ℚ) :
+theorem toGL_neg_smul {n : ℤ} (hn : n ≠ 0) (A : TraceFormulaMatrix n) (α : OnePoint ℚ) :
     FixedDetMatrices.toGL hn (-A) • α = FixedDetMatrices.toGL hn A • α := by
   cases α with
   | infty => simp [OnePoint.smul_infty_eq_ite, neg_div_neg_eq]
@@ -309,13 +312,13 @@ instance (n : ℤ) : MulAction SL(2, ℤ) (TraceFormulaMatrixModule n) where
 
 /-- Left multiplication on a projective class is computed on any representative. -/
 @[simp]
-theorem TraceFormulaMatrixModule.smul_mk (g : SL(2, ℤ)) (A : TraceFormulaMatrix n) :
+theorem TraceFormulaMatrixModule.smul_mk {n : ℤ} (g : SL(2, ℤ)) (A : TraceFormulaMatrix n) :
     g • TraceFormulaMatrixModule.mk A = TraceFormulaMatrixModule.mk (g • A) :=
   (rfl)
 
 /-- The central sign acts trivially on the projective determinant fibre. -/
 @[simp]
-theorem TraceFormulaMatrixModule.neg_one_smul (x : TraceFormulaMatrixModule n) :
+theorem TraceFormulaMatrixModule.neg_one_smul {n : ℤ} (x : TraceFormulaMatrixModule n) :
     (-1 : SL(2, ℤ)) • x = x := by
   induction x using TraceFormulaMatrixModule.induction with | h A => ?_
   rw [TraceFormulaMatrixModule.smul_mk]
@@ -340,13 +343,13 @@ instance (n : ℤ) : MulAction PSL(2, ℤ) (TraceFormulaMatrixModule n) :=
 
 /-- A projective modular-group element represented by `g` acts as `g`. -/
 @[simp]
-theorem TraceFormulaMatrixModule.coe_smul (g : SL(2, ℤ))
+theorem TraceFormulaMatrixModule.coe_smul {n : ℤ} (g : SL(2, ℤ))
     (x : TraceFormulaMatrixModule n) : (g : PSL(2, ℤ)) • x = g • x := by
   rw [MulAction.compHom_smul_def, QuotientGroup.lift_mk, Equiv.Perm.smul_def,
     MulAction.toPermHom_apply, MulAction.toPerm_apply]
 
 /-- For `n ≠ 0`, only `±1` in `SL(2, ℤ)` fixes an element of `ℳₙ`. -/
-theorem TraceFormulaMatrixModule.eq_one_or_eq_neg_one_of_smul_eq (hn : n ≠ 0) {g : SL(2, ℤ)}
+theorem TraceFormulaMatrixModule.eq_one_or_eq_neg_one_of_smul_eq {n : ℤ} (hn : n ≠ 0) {g : SL(2, ℤ)}
     {x : TraceFormulaMatrixModule n} (h : g • x = x) : g = 1 ∨ g = -1 := by
   induction x using TraceFormulaMatrixModule.induction with | h A => ?_
   -- `A` is cancellable on the right, as its determinant `n` is nonzero
@@ -356,7 +359,7 @@ theorem TraceFormulaMatrixModule.eq_one_or_eq_neg_one_of_smul_eq (hn : n ≠ 0) 
     exact Subtype.ext <| hA <| by simpa [FixedDetMatrices.smul_coe] using congrArg Subtype.val h
 
 /-- For `n ≠ 0`, `PSL(2, ℤ)` acts freely on `ℳₙ`. -/
-theorem TraceFormulaMatrixModule.isCancelSMul (hn : n ≠ 0) :
+theorem TraceFormulaMatrixModule.isCancelSMul {n : ℤ} (hn : n ≠ 0) :
     IsCancelSMul PSL(2, ℤ) (TraceFormulaMatrixModule n) := by
   refine isCancelSMul_iff_eq_one_of_smul_eq.mpr fun g x h ↦ ?_
   induction g using QuotientGroup.induction_on with | H g => ?_
@@ -365,7 +368,7 @@ theorem TraceFormulaMatrixModule.isCancelSMul (hn : n ≠ 0) :
     ((TraceFormulaMatrixModule.coe_smul g x).symm.trans h)
 
 /-- The right multiplication action on `ℳₙ`, expressed as a left action through inversion. -/
-public def TraceFormulaMatrixModule.right (x : TraceFormulaMatrixModule n) (g : SL(2, ℤ)) :
+public def TraceFormulaMatrixModule.right {n : ℤ} (x : TraceFormulaMatrixModule n) (g : SL(2, ℤ)) :
     TraceFormulaMatrixModule n :=
   Quotient.map' (traceFormulaMatrixRight g) (fun A B h ↦ by
     rcases h with h | h
@@ -378,23 +381,24 @@ public def TraceFormulaMatrixModule.right (x : TraceFormulaMatrixModule n) (g : 
 
 /-- Inverse right multiplication on a projective class is computed on any representative. -/
 @[simp]
-theorem TraceFormulaMatrixModule.right_mk (g : SL(2, ℤ)) (A : TraceFormulaMatrix n) :
+theorem TraceFormulaMatrixModule.right_mk {n : ℤ} (g : SL(2, ℤ)) (A : TraceFormulaMatrix n) :
     (TraceFormulaMatrixModule.mk A).right g =
       TraceFormulaMatrixModule.mk (traceFormulaMatrixRight g A) := (rfl)
 
 /-- The conjugation action on `ℳₙ`, expressed as a left action by `A ↦ g A g⁻¹`. -/
-public def TraceFormulaMatrixModule.conj (x : TraceFormulaMatrixModule n) (g : SL(2, ℤ)) :
+public def TraceFormulaMatrixModule.conj {n : ℤ} (x : TraceFormulaMatrixModule n) (g : SL(2, ℤ)) :
     TraceFormulaMatrixModule n := g • x.right g
 
 /-- Conjugation on a projective class is computed on any representative. -/
 @[simp]
-theorem TraceFormulaMatrixModule.conj_mk (g : SL(2, ℤ)) (A : TraceFormulaMatrix n) :
+theorem TraceFormulaMatrixModule.conj_mk {n : ℤ} (g : SL(2, ℤ)) (A : TraceFormulaMatrix n) :
     (TraceFormulaMatrixModule.mk A).conj g =
       TraceFormulaMatrixModule.mk (g • traceFormulaMatrixRight g A) := (rfl)
 
 /-- Inverse right multiplication fixes `ℳₙ` at the identity. -/
 @[simp]
-theorem TraceFormulaMatrixModule.right_one (x : TraceFormulaMatrixModule n) : x.right 1 = x := by
+theorem TraceFormulaMatrixModule.right_one {n : ℤ}
+    (x : TraceFormulaMatrixModule n) : x.right 1 = x := by
   induction x using TraceFormulaMatrixModule.induction with | h A => ?_
   rw [TraceFormulaMatrixModule.right_mk]
   congr 1
@@ -403,7 +407,7 @@ theorem TraceFormulaMatrixModule.right_one (x : TraceFormulaMatrixModule n) : x.
 
 /-- Inverse right multiplication defines a left action. -/
 @[simp]
-theorem TraceFormulaMatrixModule.right_mul (g h : SL(2, ℤ))
+theorem TraceFormulaMatrixModule.right_mul {n : ℤ} (g h : SL(2, ℤ))
     (x : TraceFormulaMatrixModule n) :
     x.right (g * h) = (x.right h).right g := by
   induction x using TraceFormulaMatrixModule.induction with | h A => ?_
@@ -415,21 +419,23 @@ theorem TraceFormulaMatrixModule.right_mul (g h : SL(2, ℤ))
 
 /-- Inverse right multiplication by `g` is cancelled by its inverse. -/
 @[simp]
-theorem TraceFormulaMatrixModule.right_inv_right (g : SL(2, ℤ)) (x : TraceFormulaMatrixModule n) :
+theorem TraceFormulaMatrixModule.right_inv_right {n : ℤ} (g : SL(2, ℤ))
+    (x : TraceFormulaMatrixModule n) :
     (x.right g).right g⁻¹ = x := by
   rw [← TraceFormulaMatrixModule.right_mul]
   simp
 
 /-- Inverse right multiplication by the inverse of `g` is cancelled by `g`. -/
 @[simp]
-theorem TraceFormulaMatrixModule.right_right_inv (g : SL(2, ℤ)) (x : TraceFormulaMatrixModule n) :
+theorem TraceFormulaMatrixModule.right_right_inv {n : ℤ} (g : SL(2, ℤ))
+    (x : TraceFormulaMatrixModule n) :
     (x.right g⁻¹).right g = x := by
   rw [← TraceFormulaMatrixModule.right_mul]
   simp
 
 /-- The central sign also acts trivially by inverse right multiplication. -/
 @[simp]
-theorem TraceFormulaMatrixModule.right_neg_one (x : TraceFormulaMatrixModule n) :
+theorem TraceFormulaMatrixModule.right_neg_one {n : ℤ} (x : TraceFormulaMatrixModule n) :
     x.right (-1 : SL(2, ℤ)) = x := by
   induction x using TraceFormulaMatrixModule.induction with | h A => ?_
   rw [TraceFormulaMatrixModule.right_mk]
@@ -464,12 +470,13 @@ public def TraceFormulaMatrixModule.rightPSLHom (n : ℤ) :
       · exact Equiv.ext fun x ↦ TraceFormulaMatrixModule.right_neg_one x
 
 /-- Inverse right multiplication by a projective modular-group element. -/
-public def TraceFormulaMatrixModule.rightPSL (x : TraceFormulaMatrixModule n) (g : PSL(2, ℤ)) :
+public def TraceFormulaMatrixModule.rightPSL {n : ℤ} (x : TraceFormulaMatrixModule n)
+    (g : PSL(2, ℤ)) :
     TraceFormulaMatrixModule n := TraceFormulaMatrixModule.rightPSLHom n g x
 
 /-- The packaged permutation action agrees with inverse right multiplication. -/
 @[simp]
-theorem TraceFormulaMatrixModule.rightPSLHom_apply (g : PSL(2, ℤ))
+theorem TraceFormulaMatrixModule.rightPSLHom_apply {n : ℤ} (g : PSL(2, ℤ))
     (x : TraceFormulaMatrixModule n) :
     TraceFormulaMatrixModule.rightPSLHom n g x = x.rightPSL g := by
   unfold TraceFormulaMatrixModule.rightPSL
@@ -477,7 +484,7 @@ theorem TraceFormulaMatrixModule.rightPSLHom_apply (g : PSL(2, ℤ))
 
 /-- A representative acts by inverse right multiplication. -/
 @[simp]
-theorem TraceFormulaMatrixModule.rightPSL_coe (g : SL(2, ℤ))
+theorem TraceFormulaMatrixModule.rightPSL_coe {n : ℤ} (g : SL(2, ℤ))
     (x : TraceFormulaMatrixModule n) : x.rightPSL (g : PSL(2, ℤ)) = x.right g := by
   rw [TraceFormulaMatrixModule.rightPSL, TraceFormulaMatrixModule.rightPSLHom,
     QuotientGroup.lift_mk, traceFormulaMatrixRightHom, MonoidHom.coe_mk, OneHom.coe_mk,
@@ -485,7 +492,7 @@ theorem TraceFormulaMatrixModule.rightPSL_coe (g : SL(2, ℤ))
 
 /-- The identity acts trivially by inverse right multiplication. -/
 @[simp]
-theorem TraceFormulaMatrixModule.rightPSL_one (x : TraceFormulaMatrixModule n) :
+theorem TraceFormulaMatrixModule.rightPSL_one {n : ℤ} (x : TraceFormulaMatrixModule n) :
     x.rightPSL 1 = x := by
   unfold TraceFormulaMatrixModule.rightPSL
   rw [map_one]
@@ -493,7 +500,7 @@ theorem TraceFormulaMatrixModule.rightPSL_one (x : TraceFormulaMatrixModule n) :
 
 /-- Inverse right multiplication gives a left action of `PSL(2, ℤ)`. -/
 @[simp]
-theorem TraceFormulaMatrixModule.rightPSL_mul (g h : PSL(2, ℤ))
+theorem TraceFormulaMatrixModule.rightPSL_mul {n : ℤ} (g h : PSL(2, ℤ))
     (x : TraceFormulaMatrixModule n) :
     x.rightPSL (g * h) = (x.rightPSL h).rightPSL g := by
   unfold TraceFormulaMatrixModule.rightPSL
@@ -502,7 +509,7 @@ theorem TraceFormulaMatrixModule.rightPSL_mul (g h : PSL(2, ℤ))
 
 /-- Projective inverse right multiplication by `g` is cancelled by its inverse. -/
 @[simp]
-theorem TraceFormulaMatrixModule.rightPSL_inv_rightPSL (g : PSL(2, ℤ))
+theorem TraceFormulaMatrixModule.rightPSL_inv_rightPSL {n : ℤ} (g : PSL(2, ℤ))
     (x : TraceFormulaMatrixModule n) :
     (x.rightPSL g).rightPSL g⁻¹ = x := by
   rw [← TraceFormulaMatrixModule.rightPSL_mul]
@@ -510,7 +517,7 @@ theorem TraceFormulaMatrixModule.rightPSL_inv_rightPSL (g : PSL(2, ℤ))
 
 /-- Projective inverse right multiplication by the inverse of `g` is cancelled by `g`. -/
 @[simp]
-theorem TraceFormulaMatrixModule.rightPSL_rightPSL_inv (g : PSL(2, ℤ))
+theorem TraceFormulaMatrixModule.rightPSL_rightPSL_inv {n : ℤ} (g : PSL(2, ℤ))
     (x : TraceFormulaMatrixModule n) :
     (x.rightPSL g⁻¹).rightPSL g = x := by
   rw [← TraceFormulaMatrixModule.rightPSL_mul]
@@ -518,7 +525,8 @@ theorem TraceFormulaMatrixModule.rightPSL_rightPSL_inv (g : PSL(2, ℤ))
 
 /-- Left multiplication commutes with the right modular-group action on `ℳₙ`. -/
 @[simp]
-theorem TraceFormulaMatrixModule.right_smul (g h : SL(2, ℤ)) (x : TraceFormulaMatrixModule n) :
+theorem TraceFormulaMatrixModule.right_smul {n : ℤ} (g h : SL(2, ℤ))
+    (x : TraceFormulaMatrixModule n) :
     (g • x).right h = g • x.right h := by
   induction x using TraceFormulaMatrixModule.induction with | h A => ?_
   simp only [TraceFormulaMatrixModule.smul_mk, TraceFormulaMatrixModule.right_mk]
@@ -528,7 +536,7 @@ theorem TraceFormulaMatrixModule.right_smul (g h : SL(2, ℤ)) (x : TraceFormula
 
 /-- Left multiplication commutes with inverse right multiplication on projective classes. -/
 @[simp]
-theorem TraceFormulaMatrixModule.rightPSL_smul (g h : PSL(2, ℤ))
+theorem TraceFormulaMatrixModule.rightPSL_smul {n : ℤ} (g h : PSL(2, ℤ))
     (x : TraceFormulaMatrixModule n) :
     (g • x).rightPSL h = g • x.rightPSL h := by
   induction g using QuotientGroup.induction_on with | H a => ?_
@@ -536,25 +544,26 @@ theorem TraceFormulaMatrixModule.rightPSL_smul (g h : PSL(2, ℤ))
   simpa only [coe_smul, rightPSL_coe] using TraceFormulaMatrixModule.right_smul a b x
 
 /-- Conjugation of projective determinant-`n` matrices by `PSL(2, ℤ)`. -/
-public def TraceFormulaMatrixModule.conjPSL (x : TraceFormulaMatrixModule n) (g : PSL(2, ℤ)) :
+public def TraceFormulaMatrixModule.conjPSL {n : ℤ} (x : TraceFormulaMatrixModule n)
+    (g : PSL(2, ℤ)) :
     TraceFormulaMatrixModule n := g • x.rightPSL g
 
 /-- A representative conjugates by `A ↦ g A g⁻¹`. -/
 @[simp]
-theorem TraceFormulaMatrixModule.conjPSL_coe (g : SL(2, ℤ))
+theorem TraceFormulaMatrixModule.conjPSL_coe {n : ℤ} (g : SL(2, ℤ))
     (x : TraceFormulaMatrixModule n) : x.conjPSL (g : PSL(2, ℤ)) = x.conj g := by
   rw [TraceFormulaMatrixModule.conjPSL, TraceFormulaMatrixModule.coe_smul,
     TraceFormulaMatrixModule.rightPSL_coe, TraceFormulaMatrixModule.conj]
 
 /-- Conjugation fixes every class at the identity. -/
 @[simp]
-theorem TraceFormulaMatrixModule.conjPSL_one (x : TraceFormulaMatrixModule n) :
+theorem TraceFormulaMatrixModule.conjPSL_one {n : ℤ} (x : TraceFormulaMatrixModule n) :
     x.conjPSL 1 = x := by
   simp [TraceFormulaMatrixModule.conjPSL]
 
 /-- Conjugation by a product composes in left-action order. -/
 @[simp]
-theorem TraceFormulaMatrixModule.conjPSL_mul (g h : PSL(2, ℤ))
+theorem TraceFormulaMatrixModule.conjPSL_mul {n : ℤ} (g h : PSL(2, ℤ))
     (x : TraceFormulaMatrixModule n) :
     x.conjPSL (g * h) = (x.conjPSL h).conjPSL g := by
   simp only [TraceFormulaMatrixModule.conjPSL, rightPSL_mul, mul_smul,
@@ -562,7 +571,7 @@ theorem TraceFormulaMatrixModule.conjPSL_mul (g h : PSL(2, ℤ))
 
 /-- Projective conjugation by `g` is cancelled by conjugation by its inverse. -/
 @[simp]
-theorem TraceFormulaMatrixModule.conjPSL_inv_conjPSL (g : PSL(2, ℤ))
+theorem TraceFormulaMatrixModule.conjPSL_inv_conjPSL {n : ℤ} (g : PSL(2, ℤ))
     (x : TraceFormulaMatrixModule n) :
     (x.conjPSL g).conjPSL g⁻¹ = x := by
   rw [← TraceFormulaMatrixModule.conjPSL_mul]
@@ -570,7 +579,7 @@ theorem TraceFormulaMatrixModule.conjPSL_inv_conjPSL (g : PSL(2, ℤ))
 
 /-- Projective conjugation by the inverse of `g` is cancelled by conjugation by `g`. -/
 @[simp]
-theorem TraceFormulaMatrixModule.conjPSL_conjPSL_inv (g : PSL(2, ℤ))
+theorem TraceFormulaMatrixModule.conjPSL_conjPSL_inv {n : ℤ} (g : PSL(2, ℤ))
     (x : TraceFormulaMatrixModule n) :
     (x.conjPSL g⁻¹).conjPSL g = x := by
   rw [← TraceFormulaMatrixModule.conjPSL_mul]
@@ -578,27 +587,30 @@ theorem TraceFormulaMatrixModule.conjPSL_conjPSL_inv (g : PSL(2, ℤ))
 
 /-- Conjugation fixes `ℳₙ` at the identity. -/
 @[simp]
-theorem TraceFormulaMatrixModule.conj_one (x : TraceFormulaMatrixModule n) : x.conj 1 = x := by
+theorem TraceFormulaMatrixModule.conj_one {n : ℤ}
+    (x : TraceFormulaMatrixModule n) : x.conj 1 = x := by
   simpa only [← QuotientGroup.mk_one, conjPSL_coe] using
     TraceFormulaMatrixModule.conjPSL_one x
 
 /-- Conjugation by a product composes in the usual left-action order. -/
 @[simp]
-theorem TraceFormulaMatrixModule.conj_mul (g h : SL(2, ℤ))
+theorem TraceFormulaMatrixModule.conj_mul {n : ℤ} (g h : SL(2, ℤ))
     (x : TraceFormulaMatrixModule n) : x.conj (g * h) = (x.conj h).conj g := by
   simpa only [← QuotientGroup.mk_mul, conjPSL_coe] using
     TraceFormulaMatrixModule.conjPSL_mul g h x
 
 /-- Conjugation by `g` is cancelled by conjugation by its inverse. -/
 @[simp]
-theorem TraceFormulaMatrixModule.conj_inv_conj (g : SL(2, ℤ)) (x : TraceFormulaMatrixModule n) :
+theorem TraceFormulaMatrixModule.conj_inv_conj {n : ℤ} (g : SL(2, ℤ))
+    (x : TraceFormulaMatrixModule n) :
     (x.conj g).conj g⁻¹ = x := by
   simpa only [← QuotientGroup.mk_inv, conjPSL_coe] using
     TraceFormulaMatrixModule.conjPSL_inv_conjPSL g x
 
 /-- Conjugation by the inverse of `g` is cancelled by conjugation by `g`. -/
 @[simp]
-theorem TraceFormulaMatrixModule.conj_conj_inv (g : SL(2, ℤ)) (x : TraceFormulaMatrixModule n) :
+theorem TraceFormulaMatrixModule.conj_conj_inv {n : ℤ} (g : SL(2, ℤ))
+    (x : TraceFormulaMatrixModule n) :
     (x.conj g⁻¹).conj g = x := by
   simpa only [← QuotientGroup.mk_inv, conjPSL_coe] using
     TraceFormulaMatrixModule.conjPSL_conjPSL_inv g x
@@ -617,7 +629,7 @@ public def TraceFormulaMatrixModule.conjPSLHom (n : ℤ) :
 
 /-- The packaged conjugation permutation acts by `conjPSL`. -/
 @[simp]
-theorem TraceFormulaMatrixModule.conjPSLHom_apply (g : PSL(2, ℤ))
+theorem TraceFormulaMatrixModule.conjPSLHom_apply {n : ℤ} (g : PSL(2, ℤ))
     (x : TraceFormulaMatrixModule n) :
     TraceFormulaMatrixModule.conjPSLHom n g x = x.conjPSL g := by
   unfold TraceFormulaMatrixModule.conjPSLHom
@@ -637,13 +649,13 @@ instance TraceFormulaMatrixModule.instMulActionMulOppositePSL (n : ℤ) :
     (MulEquiv.inv' PSL(2, ℤ)).symm.toMonoidHom)
 
 /-- Right multiplication by `g` is inverse right multiplication by `g⁻¹`. -/
-theorem TraceFormulaMatrixModule.op_smul_eq_rightPSL_inv (g : PSL(2, ℤ))
+theorem TraceFormulaMatrixModule.op_smul_eq_rightPSL_inv {n : ℤ} (g : PSL(2, ℤ))
     (x : TraceFormulaMatrixModule n) : x <• g = x.rightPSL g⁻¹ := (rfl)
 
 /-- Right multiplication by a projective class is computed on any representatives: the class of
 `A` times the class of `g` is the class of `A * g`. -/
 @[simp]
-theorem TraceFormulaMatrixModule.op_smul_mk (g : SL(2, ℤ)) (A : TraceFormulaMatrix n) :
+theorem TraceFormulaMatrixModule.op_smul_mk {n : ℤ} (g : SL(2, ℤ)) (A : TraceFormulaMatrix n) :
     TraceFormulaMatrixModule.mk A <• (g : PSL(2, ℤ)) =
       TraceFormulaMatrixModule.mk (traceFormulaMatrixRight g⁻¹ A) := by
   rw [op_smul_eq_rightPSL_inv, ← QuotientGroup.mk_inv, rightPSL_coe, right_mk]
@@ -652,7 +664,7 @@ theorem TraceFormulaMatrixModule.op_smul_mk (g : SL(2, ℤ)) (A : TraceFormulaMa
 the class of `A` times the inverse of the class of `g` is the class of `A * g⁻¹`. This is the form
 in which `simp` leaves `x <• g⁻¹`, via `MulOpposite.op_inv`. -/
 @[simp]
-theorem TraceFormulaMatrixModule.inv_op_smul_mk (g : SL(2, ℤ)) (A : TraceFormulaMatrix n) :
+theorem TraceFormulaMatrixModule.inv_op_smul_mk {n : ℤ} (g : SL(2, ℤ)) (A : TraceFormulaMatrix n) :
     (MulOpposite.op (g : PSL(2, ℤ)))⁻¹ • TraceFormulaMatrixModule.mk A =
       TraceFormulaMatrixModule.mk (traceFormulaMatrixRight g A) := by
   simpa using op_smul_mk g⁻¹ A
@@ -660,7 +672,7 @@ theorem TraceFormulaMatrixModule.inv_op_smul_mk (g : SL(2, ℤ)) (A : TraceFormu
 /-- The class of `A` lies in the right coset of the class of `B` exactly when `A = B g` for some
 `g ∈ SL(2, ℤ)`; the sign ambiguity of the classes is absorbed into `g`. -/
 @[simp low]
-theorem TraceFormulaMatrixModule.mk_mem_orbit_op_mk_iff {A B : TraceFormulaMatrix n} :
+theorem TraceFormulaMatrixModule.mk_mem_orbit_op_mk_iff {n : ℤ} {A B : TraceFormulaMatrix n} :
     TraceFormulaMatrixModule.mk A ∈ MulAction.orbit PSL(2, ℤ)ᵐᵒᵖ (TraceFormulaMatrixModule.mk B) ↔
       ∃ g : SL(2, ℤ), A.val = B.val * (g : Matrix (Fin 2) (Fin 2) ℤ) := by
   simp only [MulAction.mem_orbit_iff, MulOpposite.exists, QuotientGroup.exists_mk, op_smul_mk,
@@ -674,7 +686,8 @@ theorem TraceFormulaMatrixModule.mk_mem_orbit_op_mk_iff {A B : TraceFormulaMatri
     exact ⟨g, .inl <| FixedDetMatrices.ext' _ _ <| by simp [hg]⟩
 
 /-- For `n ≠ 0`, only `±1` in `SL(2, ℤ)` fixes an element of `ℳₙ` under right multiplication. -/
-theorem TraceFormulaMatrixModule.eq_one_or_eq_neg_one_of_op_smul_eq (hn : n ≠ 0) {g : SL(2, ℤ)}
+theorem TraceFormulaMatrixModule.eq_one_or_eq_neg_one_of_op_smul_eq {n : ℤ} (hn : n ≠ 0)
+    {g : SL(2, ℤ)}
     {x : TraceFormulaMatrixModule n} (h : x <• (g : PSL(2, ℤ)) = x) : g = 1 ∨ g = -1 := by
   induction x using TraceFormulaMatrixModule.induction with | h A => ?_
   -- `A` is cancellable on the left, as its determinant `n` is nonzero
@@ -684,7 +697,7 @@ theorem TraceFormulaMatrixModule.eq_one_or_eq_neg_one_of_op_smul_eq (hn : n ≠ 
     exact Subtype.ext <| hA <| by simpa using congrArg Subtype.val h
 
 /-- For `n ≠ 0`, `PSL(2, ℤ)` acts freely on `ℳₙ` by right multiplication. -/
-theorem TraceFormulaMatrixModule.isCancelSMul_mulOpposite (hn : n ≠ 0) :
+theorem TraceFormulaMatrixModule.isCancelSMul_mulOpposite {n : ℤ} (hn : n ≠ 0) :
     IsCancelSMul PSL(2, ℤ)ᵐᵒᵖ (TraceFormulaMatrixModule n) := by
   simp only [isCancelSMul_iff_eq_one_of_smul_eq, MulOpposite.forall, QuotientGroup.forall_mk,
     MulOpposite.op_eq_one_iff, QuotientGroup.eq_one_iff,
@@ -709,13 +722,14 @@ instance TraceFormulaMatrixModule.instMulActionConjActPSL (n : ℤ) :
     ConjAct.ofConjAct.toMonoidHom)
 
 /-- The conjugation action of `ConjAct PSL(2, ℤ)` is `conjPSL`. -/
-theorem TraceFormulaMatrixModule.toConjAct_smul_eq_conjPSL (g : PSL(2, ℤ))
+theorem TraceFormulaMatrixModule.toConjAct_smul_eq_conjPSL {n : ℤ} (g : PSL(2, ℤ))
     (x : TraceFormulaMatrixModule n) : ConjAct.toConjAct g • x = x.conjPSL g :=
   TraceFormulaMatrixModule.conjPSLHom_apply g x
 
 /-- Conjugation by `g` is left multiplication by `g` and right multiplication by `g⁻¹`. -/
 @[simp]
-theorem TraceFormulaMatrixModule.toConjAct_smul (g : PSL(2, ℤ)) (x : TraceFormulaMatrixModule n) :
+theorem TraceFormulaMatrixModule.toConjAct_smul {n : ℤ} (g : PSL(2, ℤ))
+    (x : TraceFormulaMatrixModule n) :
     ConjAct.toConjAct g • x = g • x <• g⁻¹ := by
   rw [op_smul_eq_rightPSL_inv, inv_inv]
   exact toConjAct_smul_eq_conjPSL g x

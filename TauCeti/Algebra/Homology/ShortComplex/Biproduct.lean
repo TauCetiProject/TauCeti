@@ -35,13 +35,14 @@ with a heterogeneous equality. The indexed sum and its bicone likewise expose th
 their projections and inclusions have the expected component types.
 -/
 
+universe v u
+
 public section
 
 namespace CategoryTheory.ShortComplex
 
 open Limits
 
-universe v u
 
 variable {C : Type u} [Category.{v} C] [HasZeroMorphisms C]
 

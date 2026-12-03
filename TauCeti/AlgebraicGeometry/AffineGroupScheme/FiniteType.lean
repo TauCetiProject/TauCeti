@@ -91,7 +91,7 @@ abbrev FiniteTypeAffineGroupSchemeCat (S : CommRingCat.{u}) : Type _ :=
 
 /-- An object of `FiniteTypeAffineGroupSchemeCat S` has a locally finite-type structural
 morphism by construction. -/
-instance (G : FiniteTypeAffineGroupSchemeCat S) :
+instance {S : CommRingCat} (G : FiniteTypeAffineGroupSchemeCat S) :
     LocallyOfFiniteType G.obj.obj.X.hom :=
   G.property
 

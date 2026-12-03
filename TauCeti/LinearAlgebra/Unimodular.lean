@@ -71,6 +71,8 @@ and, since the rows of an invertible matrix are unimodular, it gives every such 
 
 public section
 
+universe u v
+
 open scoped TensorProduct
 
 namespace Module.IsUnimodular

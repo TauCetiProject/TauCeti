@@ -73,6 +73,8 @@ here use finite support directly and apply to arbitrary coefficient rings and th
 possibly noncommutative monoids.
 -/
 
+universe u v
+
 public section
 
 namespace MonoidAlgebra
@@ -119,7 +121,7 @@ end MonoidAlgebra
 
 namespace TauCeti
 
-universe u v w x
+universe w x
 
 open _root_.MonoidAlgebra
 

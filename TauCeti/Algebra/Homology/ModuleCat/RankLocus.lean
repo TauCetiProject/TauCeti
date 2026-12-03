@@ -41,9 +41,9 @@ public section
 
 open CategoryTheory Module Set
 
-namespace HomologicalComplex
-
 universe u
+
+namespace HomologicalComplex
 
 variable {R : Type u} [CommRing R] {ι : Type*} {c : ComplexShape ι}
   (K : HomologicalComplex (ModuleCat.{u} R) c)
@@ -138,8 +138,6 @@ theorem mem_singleDegreeHomologyRankLocus_iff_rank_extendScalars {F : Type u} [F
 end HomologicalComplex
 
 namespace CochainComplex
-
-universe u
 
 variable {R S : Type u} [CommRing R] [CommRing S] (K : CochainComplex (ModuleCat.{u} R) ℤ)
 

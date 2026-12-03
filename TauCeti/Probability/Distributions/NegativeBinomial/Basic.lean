@@ -110,12 +110,12 @@ theorem negativeBinomialMeasure_zero {p : ℝ} (hp : 0 < p) (hp1 : p ≤ 1) :
 
 /-- At nonzero shape, the real negative-binomial weight has its defining Gamma-quotient form. -/
 @[simp]
-theorem negativeBinomialWeightReal_eq_gamma (hr : r ≠ 0) (k : ℕ) :
+theorem negativeBinomialWeightReal_eq_gamma {r : ℝ} {p : ℝ} (hr : r ≠ 0) (k : ℕ) :
     negativeBinomialWeightReal r p k =
       Real.Gamma (k + r) / (k.factorial * Real.Gamma r) * Real.rpow p r * (1 - p) ^ k := by
   rw [negativeBinomialWeightReal, ite_eq_right hr]
 
-private theorem gamma_ratio_eq_multichoose (hr : 0 < r) (k : ℕ) :
+private theorem gamma_ratio_eq_multichoose {r : ℝ} (hr : 0 < r) (k : ℕ) :
     Real.Gamma (k + r) / (k.factorial * Real.Gamma r) = Ring.multichoose r k := by
   have hpoch : ∀ n : ℕ,
       (ascPochhammer ℕ n).smeval r = Real.Gamma (n + r) / Real.Gamma r := by
@@ -147,7 +147,7 @@ private theorem gamma_ratio_eq_multichoose (hr : 0 < r) (k : ℕ) :
     _ = Ring.multichoose r k := by field_simp
 
 /-- The real negative-binomial mass in its multichoose coefficient form, including shape zero. -/
-theorem negativeBinomialWeightReal_eq_coeff (hr : 0 ≤ r) (k : ℕ) :
+theorem negativeBinomialWeightReal_eq_coeff {r : ℝ} {p : ℝ} (hr : 0 ≤ r) (k : ℕ) :
     negativeBinomialWeightReal r p k =
       (Ring.multichoose r k : ℝ) * Real.rpow p r * (1 - p) ^ k := by
   rcases hr.eq_or_lt with rfl | hr
@@ -169,7 +169,8 @@ theorem negativeBinomialMeasure_eq_dirac_of_successProbability_eq_one {r : ℝ} 
     simp [negativeBinomialWeight, negativeBinomialWeightReal_eq_coeff hr.le]
   · simp [negativeBinomialWeight, negativeBinomialWeightReal_eq_coeff hr.le, hk, zero_pow hk]
 
-private theorem negativeBinomialWeightReal_nonneg (hr : 0 ≤ r) (hp : 0 ≤ p) (hp1 : p ≤ 1)
+private theorem negativeBinomialWeightReal_nonneg {r : ℝ} {p : ℝ} (hr : 0 ≤ r) (hp : 0 ≤ p)
+    (hp1 : p ≤ 1)
     (k : ℕ) : 0 ≤ negativeBinomialWeightReal r p k := by
   rcases hr.eq_or_lt with rfl | hr
   · simp only [negativeBinomialWeightReal]
@@ -185,13 +186,14 @@ private theorem negativeBinomialWeightReal_nonneg (hr : 0 ≤ r) (hp : 0 ≤ p) 
     (pow_nonneg (by linarith) k)
 
 /-- The real-valued mass agrees with the `toReal` of the nonnegative mass, including boundaries. -/
-theorem negativeBinomialWeight_toReal (hr : 0 ≤ r) (hp : 0 ≤ p) (hp1 : p ≤ 1) (k : ℕ) :
+theorem negativeBinomialWeight_toReal {r : ℝ} {p : ℝ} (hr : 0 ≤ r) (hp : 0 ≤ p) (hp1 : p ≤ 1)
+    (k : ℕ) :
     (negativeBinomialWeight r p k).toReal =
       negativeBinomialWeightReal r p k := by
   rw [negativeBinomialWeight, ENNReal.toReal_ofReal]
   exact negativeBinomialWeightReal_nonneg hr hp hp1 k
 
-private theorem hasSum_negativeBinomialWeightReal_mul_pow (hr : 0 < r) (hp : 0 < p)
+private theorem hasSum_negativeBinomialWeightReal_mul_pow {r : ℝ} {p : ℝ} (hr : 0 < r) (hp : 0 < p)
     {t : ℝ} (ht : |(1 - p) * t| < 1) :
     HasSum (fun k => negativeBinomialWeightReal r p k * t ^ k)
       (Real.rpow (p / (1 - (1 - p) * t)) r) := by
@@ -219,7 +221,8 @@ private theorem hasSum_negativeBinomialWeightReal_mul_pow (hr : 0 < r) (hp : 0 <
   rw [hvalue] at hsum'
   exact HasSum.congr_fun hsum' hweight
 
-private theorem hasSum_negativeBinomialWeightReal (hr : 0 < r) (hp : 0 < p) (hp1 : p ≤ 1) :
+private theorem hasSum_negativeBinomialWeightReal {r : ℝ} {p : ℝ} (hr : 0 < r) (hp : 0 < p)
+    (hp1 : p ≤ 1) :
     HasSum (fun k => negativeBinomialWeightReal r p k) 1 := by
   have ht : |(1 - p) * (1 : ℝ)| < 1 := by
     rw [mul_one, abs_of_nonneg (by linarith)]
@@ -227,7 +230,8 @@ private theorem hasSum_negativeBinomialWeightReal (hr : 0 < r) (hp : 0 < p) (hp1
   simpa [hp.ne'] using (hasSum_negativeBinomialWeightReal_mul_pow hr hp ht)
 
 /-- The negative-binomial measure is a probability measure in its classical parameter range. -/
-theorem isProbabilityMeasure_negativeBinomialMeasure (hr : 0 ≤ r) (hp : 0 < p) (hp1 : p ≤ 1) :
+theorem isProbabilityMeasure_negativeBinomialMeasure {r : ℝ} {p : ℝ} (hr : 0 ≤ r) (hp : 0 < p)
+    (hp1 : p ≤ 1) :
     IsProbabilityMeasure (negativeBinomialMeasure r p) := by
   rcases hr.eq_or_lt with rfl | hr
   · rw [negativeBinomialMeasure_zero hp hp1]
@@ -296,7 +300,7 @@ theorem negativeBinomialMeasure_singleton_zero_eq_one_iff {r p : ℝ} (hr : 0 �
 
 /-- A negative-binomial law of positive shape and success probability below one is not the point
 mass at zero. -/
-theorem negativeBinomialMeasure_singleton_zero_ne_one (hr : 0 < r) (hp : 0 < p)
+theorem negativeBinomialMeasure_singleton_zero_ne_one {r : ℝ} {p : ℝ} (hr : 0 < r) (hp : 0 < p)
     (hp1 : p < 1) : negativeBinomialMeasure r p {0} ≠ 1 := by
   rw [Ne, negativeBinomialMeasure_singleton_zero_eq_one_iff hr.le hp hp1.le]
   exact fun h => h.elim hr.ne' hp1.ne

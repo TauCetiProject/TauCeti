@@ -37,6 +37,8 @@ target is joined by an equivalence to a vertex of the image
 * J. Lurie, *Higher Topos Theory*, §1.2.3 and §1.2.4.
 -/
 
+universe u
+
 public section
 
 open CategoryTheory SimplicialObject.Truncated
@@ -44,7 +46,6 @@ open scoped Simplicial
 
 namespace SSet.Truncated
 
-universe u
 
 variable (X : Truncated.{u} 2) [Quasicategory₂ X]
 

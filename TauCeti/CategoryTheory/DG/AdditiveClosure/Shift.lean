@@ -54,13 +54,14 @@ comparison morphisms, since it is applied entrywise and preserves identities.
 * V. Drinfeld, *DG quotients of DG categories*, Section 2.4.
 -/
 
+universe v u
+
 public section
 
 open CategoryTheory
 
 namespace TauCeti
 
-universe v u
 
 namespace DGAdditiveClosure
 

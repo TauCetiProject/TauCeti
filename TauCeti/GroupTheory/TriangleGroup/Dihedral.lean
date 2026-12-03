@@ -77,12 +77,12 @@ private theorem toDihedral_y_mul_x (m : ℕ) :
   simp [toDihedral, DihedralGroup.sr_mul_sr]
 
 /-- The two distinguished involutions are nonidentity. -/
-private theorem x_ne_one_two_two : x 2 2 m ≠ 1 := by
+private theorem x_ne_one_two_two {m : ℕ} : x 2 2 m ≠ 1 := by
   intro h
   apply dihedralSr_ne_one
   simpa only [toDihedral_x, map_one] using congrArg (toDihedral m) h
 
-private theorem y_ne_one_two_two : y 2 2 m ≠ 1 := by
+private theorem y_ne_one_two_two {m : ℕ} : y 2 2 m ≠ 1 := by
   intro h
   apply dihedralSr_ne_one
   simpa only [toDihedral_y, map_one] using congrArg (toDihedral m) h

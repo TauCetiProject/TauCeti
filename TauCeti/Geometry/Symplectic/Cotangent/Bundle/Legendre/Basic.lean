@@ -304,7 +304,7 @@ theorem fiberHessian_sub_comp_proj (L : TangentBundle I M → 𝕜) (V : M → �
 
 /-- **The fibre Hessian is symmetric**: `∂²L/∂v∂v (u, w) = ∂²L/∂v∂v (w, u)` for a Lagrangian of
 class `minSmoothness 𝕜 2`, that is `C²` over `ℝ` or `ℂ`, by symmetry of second derivatives. -/
-theorem fiberHessian_apply_comm [IsManifold I 1 M] {n : WithTop ℕ∞}
+theorem fiberHessian_apply_comm {L : TangentBundle I M → 𝕜} [IsManifold I 1 M] {n : WithTop ℕ∞}
     (hL : ContMDiff I.tangent 𝓘(𝕜, 𝕜) n L) (hn : minSmoothness 𝕜 2 ≤ n)
     (v : TangentBundle I M) (u w : TangentSpace I v.proj) :
     fiberHessian L v u w = fiberHessian L v w u :=

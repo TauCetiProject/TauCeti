@@ -267,7 +267,8 @@ theorem IsStronglyAmbiguousClass.intro (hmin : minpoly ℤ θ = X ^ 2 - C d)
   ⟨I, hI, rfl⟩
 
 /-- A strongly ambiguous class has a representative fixed by quadratic conjugation. -/
-theorem IsStronglyAmbiguousClass.elim {C : ClassGroup (𝓞 K)}
+theorem IsStronglyAmbiguousClass.elim {hmin : minpoly ℤ θ = X ^ 2 - C d}
+    {hgen : Algebra.adjoin ℚ {(θ : K)} = ⊤} {C : ClassGroup (𝓞 K)}
     (hC : IsStronglyAmbiguousClass hmin hgen C) :
     ∃ I : (Ideal (𝓞 K))⁰,
       Ideal.map (ringOfIntegersQuadraticConj hmin hgen) (I : Ideal (𝓞 K)) =
@@ -278,6 +279,8 @@ theorem IsStronglyAmbiguousClass.elim {C : ClassGroup (𝓞 K)}
 /-- Every strongly ambiguous class is fixed by quadratic conjugation. -/
 @[aesop safe apply]
 theorem IsStronglyAmbiguousClass.mulEquiv_ringOfIntegersQuadraticConj_eq_self
+    {hmin : minpoly ℤ θ = X ^ 2 - C d}
+    {hgen : Algebra.adjoin ℚ {(θ : K)} = ⊤}
     {C : ClassGroup (𝓞 K)} (hC : IsStronglyAmbiguousClass hmin hgen C) :
     ClassGroup.mulEquiv (ringOfIntegersQuadraticConj hmin hgen) C = C := by
   obtain ⟨I, hI, rfl⟩ := hC.elim
@@ -310,7 +313,9 @@ noncomputable def stronglyAmbiguousClassSubgroup
 
 /-- Membership in the strongly ambiguous class subgroup means having a representative fixed by
 quadratic conjugation. -/
-@[simp] theorem mem_stronglyAmbiguousClassSubgroup {C : ClassGroup (𝓞 K)} :
+@[simp] theorem mem_stronglyAmbiguousClassSubgroup {hmin : minpoly ℤ θ = X ^ 2 - C d}
+    {hgen : Algebra.adjoin ℚ {(θ : K)} = ⊤}
+    {C : ClassGroup (𝓞 K)} :
     C ∈ stronglyAmbiguousClassSubgroup hmin hgen ↔
       IsStronglyAmbiguousClass hmin hgen C :=
   Iff.rfl

@@ -77,7 +77,7 @@ theorem typeDRootWeight_apply_cartanGenerator (n : ℕ) (hn : 4 ≤ n)
     typeDDiagonalValue_inl, eq_self, ite_true]
   norm_cast
 
-private theorem typeDRoot_value_mem (x : DynkinType.TypeDRoot n) (a : Fin n) :
+private theorem typeDRoot_value_mem {n : ℕ} (x : DynkinType.TypeDRoot n) (a : Fin n) :
     x.val a ∈ ({0, 1, -1} : Set ℤ) := by
   obtain ⟨i, j, hij, hx | hx | hx⟩ :=
     DynkinType.TypeDRoot.exists_eq_single_sub_or_add_or_neg_add x

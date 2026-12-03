@@ -60,6 +60,8 @@ closed embedding.
   meeting it only along `A i`, is injective (resp. a closed embedding).
 -/
 
+universe u
+
 public section
 
 noncomputable section
@@ -68,7 +70,6 @@ open unitInterval ContinuousMap
 
 namespace CategoryTheory.IsPushout
 
-universe u
 
 variable {B Y Z P : TopCat.{u}} {i : B ⟶ Y} {a : B ⟶ Z} {j : Y ⟶ P} {k : Z ⟶ P}
   {W : Type u} [TopologicalSpace W]
@@ -155,7 +156,6 @@ namespace TopCat
 
 open CategoryTheory Set Topology
 
-universe u
 
 section Sigma
 
@@ -241,7 +241,6 @@ section ClosedCover
 
 open Set Topology Limits
 
-universe u
 
 variable {ι : Type u} [Finite ι] {S B : ι → TopCat.{u}} {A X : TopCat.{u}} {g : ∀ k, S k ⟶ A}
   {m : ∀ k, S k ⟶ B k} {i : A ⟶ X} {j : ∀ k, B k ⟶ X}
@@ -338,7 +337,6 @@ section PushoutSigma
 
 open CategoryTheory Limits Topology
 
-universe u
 
 variable {ι : Type u} {A D : ι → TopCat.{u}} {L X P : TopCat.{u}} {α : ∀ i, A i ⟶ L}
   {j : ∀ i, A i ⟶ D i} {g : L ⟶ X} {χ : ∀ i, D i ⟶ X} {inl : L ⟶ P} {inr : (∐ D) ⟶ P}

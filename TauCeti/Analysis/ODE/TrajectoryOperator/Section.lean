@@ -549,7 +549,7 @@ theorem hasStrictFDerivAt_trajectorySection_of_isBounded_range (hV : LipschitzWi
 
 /-- For a continuous reference path `γ` with bounded range, `ξ ↦ γ + ξ` is a smooth map from
 `W^{1,p}(ℝ, F)` into bounded continuous paths: the sum of a constant and the Sobolev embedding. -/
-private theorem exists_contDiff_add_toZeroAtInfty (hγ : Continuous γ)
+private theorem exists_contDiff_add_toZeroAtInfty {ω : WithTop ℕ∞} (hγ : Continuous γ)
     (hb : Bornology.IsBounded (range γ)) (hp : p ≠ ∞) :
     ∃ ι : WeakDerivStep volume ⊤ p
         (ContinuousLinearMap.id ℝ (Lp F p (volume.restrict ((⊤ : Opens ℝ) : Set ℝ)))) → ℝ →ᵇ F,

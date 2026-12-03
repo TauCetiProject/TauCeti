@@ -109,13 +109,14 @@ of `L`.
 * See N. Bourbaki, *Commutative Algebra*, Chapter VII, §4 for lattice theory over Dedekind domains.
 -/
 
+universe u v w
+
 public section
 
 open Module TensorProduct
 
 namespace TauCeti
 
-universe u v w
 
 section
 
@@ -834,7 +835,6 @@ end TensorProduct
 
 namespace Submodule.IsLattice
 
-universe u v w
 
 variable {R : Type u} {K : Type v} {V' : Type w}
 variable [CommRing R] [IsDomain R]

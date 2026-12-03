@@ -332,7 +332,7 @@ theorem Gamma1_map_le_conjAct_scaleGL_of_mem_primeFactors {M l q : ℕ} [NeZero 
 
 /-- The `n`-th coefficient of the sum of the level-raised peeled pieces: `a_{n/q}(F_q)` summed
 over the primes `q ∣ l` dividing `n`. -/
-private theorem qExpansion_coeff_sum_levelRaise {l : ℕ}
+private theorem qExpansion_coeff_sum_levelRaise {M : ℕ} {l : ℕ}
     (F : ∀ q ∈ l.primeFactors, CuspForm ((Gamma1 (M * l ^ 2 / q)).map (mapGL ℝ)) k) (n : ℕ) :
     (qExpansion 1 ⇑(∑ q ∈ l.primeFactors.attach,
         haveI : NeZero q.val := ⟨(Nat.prime_of_mem_primeFactors q.property).ne_zero⟩
@@ -358,7 +358,7 @@ private theorem qExpansion_coeff_sum_levelRaise {l : ℕ}
 `a_n(Δ) = 0` at the indices coprime to a squarefree `l`, the peeled pieces `F_q` of level
 `M l² / q` (Lemma 4.6.7) satisfy `Δ = ∑_{q ∣ l} V_q F_q` as functions on `ℍ`: both sides are
 cusp forms of level `Γ₁(M l²)` with the same `q`-expansion. -/
-theorem exists_coe_eq_sum_coe_levelRaise_of_squarefree [NeZero M] {l : ℕ}
+theorem exists_coe_eq_sum_coe_levelRaise_of_squarefree {M : ℕ} [NeZero M] {l : ℕ}
     (hsq : Squarefree l) {χ : (ZMod M)ˣ →* ℂˣ} {Δ : CuspForm ((Gamma1 M).map (mapGL ℝ)) k}
     (hΔ : Δ ∈ cuspFormCharSpace k χ)
     (hvan : ∀ n, Nat.Coprime n l → (qExpansion 1 Δ).coeff n = 0) :

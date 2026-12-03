@@ -49,13 +49,15 @@ determinant-one matrices, by `TauCeti.hyperbolicSixSpinEquivSpecialLinear`.
   `TauCeti.SpinPolarizationData.evenCliffordEquivProdMatrix`.
 -/
 
+universe u v
+
 public section
 
 namespace TauCeti
 
 open _root_.CliffordAlgebra Module
 
-universe u v w
+universe w
 
 variable {K : Type u} [Field K] {V : Type v} [AddCommGroup V] [Module K V]
   {Q : QuadraticForm K V} {n : Type w} [Fintype n] [DecidableEq n]
@@ -248,7 +250,7 @@ namespace AlgEquiv
 
 open CliffordAlgebra Module
 
-universe u v w
+universe w
 
 variable {K : Type u} [Field K] {V : Type v} [AddCommGroup V] [Module K V]
   {Q : QuadraticForm K V} {n : Type w} [Fintype n] [DecidableEq n] [Nonempty n]

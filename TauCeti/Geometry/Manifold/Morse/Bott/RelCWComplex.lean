@@ -93,6 +93,8 @@ In the namespace `TauCeti.IsMorseBottFamily`:
   Theorem 3.2 and Remark 3.3.
 -/
 
+universe u
+
 public section
 
 noncomputable section
@@ -102,7 +104,6 @@ open scoped ContDiff Manifold
 
 namespace TauCeti.SmoothEmbedding
 
-universe u
 
 section FamilyAttachment
 

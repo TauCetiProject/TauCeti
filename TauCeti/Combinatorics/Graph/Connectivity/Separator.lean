@@ -144,7 +144,7 @@ theorem isEdgeSetSeparator_edgeCut (G : Graph α β) (S : Set α) :
 
 namespace IsVertexSetSeparator
 
-theorem not_reachable (h : G.IsVertexSetSeparator X A B) (ha : a ∈ A) (hb : b ∈ B) :
+theorem not_reachable {a : α} {b : α} (h : G.IsVertexSetSeparator X A B) (ha : a ∈ A) (hb : b ∈ B) :
     ¬(G.deleteVerts X).Reachable a b :=
   h a ha b hb
 
@@ -187,7 +187,7 @@ end IsVertexSetSeparator
 
 namespace IsEdgeSetSeparator
 
-theorem not_reachable (h : G.IsEdgeSetSeparator F A B) (ha : a ∈ A) (hb : b ∈ B) :
+theorem not_reachable {a : α} {b : α} (h : G.IsEdgeSetSeparator F A B) (ha : a ∈ A) (hb : b ∈ B) :
     ¬(G.deleteEdges F).Reachable a b :=
   h a ha b hb
 

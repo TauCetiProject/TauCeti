@@ -315,7 +315,7 @@ namespace GroupAxiom
 attribute [local instance] Group.structureOfGroup
 
 /-- A group axiom holds in the canonical interpretation exactly when its group law holds. -/
-theorem realize_toSentence_iff_toProp [One G] [Inv G] [Mul G] (a : GroupAxiom) :
+theorem realize_toSentence_iff_toProp {G : Type*} [One G] [Inv G] [Mul G] (a : GroupAxiom) :
     (G ⊨ a.toSentence) ↔ a.toProp G := by
   cases a <;> simp [GroupAxiom.toSentence, GroupAxiom.toProp,
     Sentence.Realize, Formula.Realize, Fin.snoc]

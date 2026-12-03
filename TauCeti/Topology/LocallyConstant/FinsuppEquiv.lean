@@ -28,6 +28,8 @@ quotients of a profinite set is how the free solid module on a profinite set is 
 for condensed modules.
 -/
 
+universe u'
+
 public section
 
 namespace TauCeti

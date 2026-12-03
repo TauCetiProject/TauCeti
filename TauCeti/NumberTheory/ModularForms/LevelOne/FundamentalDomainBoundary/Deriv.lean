@@ -215,26 +215,26 @@ section DerivRewrites
 
 /-- The derivative below the first breakpoint, in rewrite form. -/
 @[simp]
-lemma deriv_fdBoundary_of_lt_one (ht : t < 1) :
+lemma deriv_fdBoundary_of_lt_one {t : ℝ} {H : ℝ} (ht : t < 1) :
     deriv (fdBoundary H) t = (ρ : ℂ) + 1 - (1 / 2 + H * Complex.I) :=
   (hasDerivAt_fdBoundary_of_lt_one ht).deriv
 
 /-- The derivative on the unified arc, in rewrite form. -/
 @[simp]
-lemma deriv_fdBoundary_of_mem_Ioo_one_three (ht : t ∈ Set.Ioo (1 : ℝ) 3) :
+lemma deriv_fdBoundary_of_mem_Ioo_one_three {t : ℝ} {H : ℝ} (ht : t ∈ Set.Ioo (1 : ℝ) 3) :
     deriv (fdBoundary H) t =
       (Real.pi / 6) • (circleMap 0 1 ((t + 1) * (Real.pi / 6)) * Complex.I) :=
   (hasDerivAt_fdBoundary_of_mem_Ioo_one_three ht).deriv
 
 /-- The derivative on the left vertical, in rewrite form. -/
 @[simp]
-lemma deriv_fdBoundary_of_mem_Ioo_three_four (ht : t ∈ Set.Ioo (3 : ℝ) 4) :
+lemma deriv_fdBoundary_of_mem_Ioo_three_four {t : ℝ} {H : ℝ} (ht : t ∈ Set.Ioo (3 : ℝ) 4) :
     deriv (fdBoundary H) t = -1 / 2 + H * Complex.I - (ρ : ℂ) :=
   (hasDerivAt_fdBoundary_of_mem_Ioo_three_four ht).deriv
 
 /-- The derivative above the fourth breakpoint, in rewrite form. -/
 @[simp]
-lemma deriv_fdBoundary_of_gt_four (ht : 4 < t) : deriv (fdBoundary H) t = 1 :=
+lemma deriv_fdBoundary_of_gt_four {t : ℝ} {H : ℝ} (ht : 4 < t) : deriv (fdBoundary H) t = 1 :=
   (hasDerivAt_fdBoundary_of_gt_four ht).deriv
 
 end DerivRewrites

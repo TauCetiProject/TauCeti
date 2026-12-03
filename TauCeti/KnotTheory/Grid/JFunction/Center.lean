@@ -149,36 +149,36 @@ namespace GridPoint
 
 /-- The numerator of the pairing of a set of grid points against a set of marked squares: the
 grid points southwest of a marking, plus the markings southwest of a grid point. -/
-def JNumCenter (s t : Finset (Fin n × Fin n)) : ℕ :=
+def JNumCenter {n : ℕ} (s t : Finset (Fin n × Fin n)) : ℕ :=
   JNumMixed (· ≤ ·) s t
 
 /-- The numerator of the marking pairing is the relation-parametric numerator at the weak product
 order. -/
-theorem JNumCenter_eq_JNumMixed (s t : Finset (Fin n × Fin n)) :
+theorem JNumCenter_eq_JNumMixed {n : ℕ} (s t : Finset (Fin n × Fin n)) :
     JNumCenter s t = JNumMixed (· ≤ ·) s t :=
   by simp only [JNumCenter]
 
 /-- The numerator of the marking pairing as a sum of its two directed counts. -/
-theorem JNumCenter_def (s t : Finset (Fin n × Fin n)) :
+theorem JNumCenter_def {n : ℕ} (s t : Finset (Fin n × Fin n)) :
     JNumCenter s t = ICenter s t + I t s :=
   by rw [JNumCenter, JNumMixed_def, ICenter]
 
 /-- The numerator of the marking pairing is the sum, over the left point set, of its
 singleton-left contributions. -/
-theorem JNumCenter_eq_sum_singleton_left (s t : Finset (Fin n × Fin n)) :
+theorem JNumCenter_eq_sum_singleton_left {n : ℕ} (s t : Finset (Fin n × Fin n)) :
     JNumCenter s t = ∑ p ∈ s, JNumCenter {p} t := by
   simp only [JNumCenter_eq_JNumMixed]
   exact JNumMixed_eq_sum_singleton_left _ s t
 
 /-- The numerator of the marking pairing of a single grid point against marked squares is the
 sum of the numbers of markings weakly northeast and strictly southwest of the point. -/
-theorem JNumCenter_singleton_left (p : Fin n × Fin n) (t : Finset (Fin n × Fin n)) :
+theorem JNumCenter_singleton_left {n : ℕ} (p : Fin n × Fin n) (t : Finset (Fin n × Fin n)) :
     JNumCenter {p} t =
       (t.filter fun q => p ≤ q).card + (t.filter fun q => IsSouthWest q p).card := by
   rw [JNumCenter_def, ICenter_singleton_left, I_singleton_right]
 
 /-- The two directed fibers in the numerator of the singleton marking pairing are disjoint. -/
-private theorem disjoint_filter_le_isSouthWest (p : Fin n × Fin n)
+private theorem disjoint_filter_le_isSouthWest {n : ℕ} (p : Fin n × Fin n)
     (t : Finset (Fin n × Fin n)) :
     Disjoint (t.filter fun q => p ≤ q) (t.filter fun q => IsSouthWest q p) := by
   rw [Finset.disjoint_left]
@@ -188,7 +188,7 @@ private theorem disjoint_filter_le_isSouthWest (p : Fin n × Fin n)
 
 /-- The numerator of the singleton marking pairing counts the marked squares weakly northeast or
 strictly southwest of the grid point. -/
-theorem JNumCenter_singleton_left_eq_card (p : Fin n × Fin n)
+theorem JNumCenter_singleton_left_eq_card {n : ℕ} (p : Fin n × Fin n)
     (t : Finset (Fin n × Fin n)) :
     JNumCenter {p} t = (t.filter fun q => p ≤ q ∨ IsSouthWest q p).card := by
   rw [JNumCenter_singleton_left,
@@ -196,14 +196,14 @@ theorem JNumCenter_singleton_left_eq_card (p : Fin n × Fin n)
 
 /-- The numerator of the marking pairing against a single marked square is the sum of the
 numbers of grid points weakly southwest and strictly northeast of the marking. -/
-theorem JNumCenter_singleton_right (s : Finset (Fin n × Fin n)) (p : Fin n × Fin n) :
+theorem JNumCenter_singleton_right {n : ℕ} (s : Finset (Fin n × Fin n)) (p : Fin n × Fin n) :
     JNumCenter s {p} =
       (s.filter fun q => q ≤ p).card + (s.filter fun q => IsSouthWest p q).card := by
   rw [JNumCenter_def, ICenter_singleton_right, I_singleton_left]
 
 /-- The numerator of the marking pairing on singleton sets records its two comparisons. -/
 @[simp]
-theorem JNumCenter_singleton_singleton (p q : Fin n × Fin n) :
+theorem JNumCenter_singleton_singleton {n : ℕ} (p q : Fin n × Fin n) :
     JNumCenter {p} {q} =
       (if p ≤ q then 1 else 0) + (if IsSouthWest q p then 1 else 0) := by
   rw [JNumCenter, JNumMixed_def, I, ICount_singleton_singleton,
@@ -211,67 +211,67 @@ theorem JNumCenter_singleton_singleton (p q : Fin n × Fin n) :
 
 /-- The numerator of the marking pairing is invariant under reflecting both point sets across
 the diagonal. -/
-theorem JNumCenter_image_swap (s t : Finset (Fin n × Fin n)) :
+theorem JNumCenter_image_swap {n : ℕ} (s t : Finset (Fin n × Fin n)) :
     JNumCenter (s.image Prod.swap) (t.image Prod.swap) = JNumCenter s t :=
   JNumMixed_image_swap _ (fun _ _ => Prod.swap_le_swap) s t
 
 /-- The rational-valued pairing of a set of grid points against a set of marked squares. This is
 the `J`-function of the grid, corrected for the half-unit offset of the markings. -/
-def JCenter (s t : Finset (Fin n × Fin n)) : ℚ :=
+def JCenter {n : ℕ} (s t : Finset (Fin n × Fin n)) : ℚ :=
   JMixed (· ≤ ·) s t
 
 /-- The marking pairing is the relation-parametric rational pairing at the weak product order. -/
-theorem JCenter_eq_JMixed (s t : Finset (Fin n × Fin n)) :
+theorem JCenter_eq_JMixed {n : ℕ} (s t : Finset (Fin n × Fin n)) :
     JCenter s t = JMixed (· ≤ ·) s t :=
   by simp only [JCenter]
 
 /-- The marking pairing is half its numerator. -/
-theorem JCenter_def (s t : Finset (Fin n × Fin n)) :
+theorem JCenter_def {n : ℕ} (s t : Finset (Fin n × Fin n)) :
     JCenter s t = ((JNumCenter s t : ℕ) : ℚ) / 2 :=
   by rw [JCenter, JMixed_def, JNumCenter]
 
 /-- Twice the marking pairing is its integer numerator. -/
-theorem two_mul_JCenter (s t : Finset (Fin n × Fin n)) :
+theorem two_mul_JCenter {n : ℕ} (s t : Finset (Fin n × Fin n)) :
     2 * JCenter s t = ((JNumCenter s t : ℕ) : ℚ) := by
   rw [JCenter_def, mul_div_cancel₀ _ (by simp)]
 
 /-- The marking pairing of a single grid point against marked squares is half the number of
 markings weakly northeast or strictly southwest of the point. -/
-theorem JCenter_singleton_left (p : Fin n × Fin n) (t : Finset (Fin n × Fin n)) :
+theorem JCenter_singleton_left {n : ℕ} (p : Fin n × Fin n) (t : Finset (Fin n × Fin n)) :
     JCenter {p} t =
       (((t.filter fun q => p ≤ q ∨ IsSouthWest q p).card : ℕ) : ℚ) / 2 := by
   rw [JCenter_def, JNumCenter_singleton_left_eq_card]
 
 /-- Twice the singleton marking pairing is the number of marked squares weakly northeast or
 strictly southwest of the grid point. -/
-theorem two_mul_JCenter_singleton_left (p : Fin n × Fin n)
+theorem two_mul_JCenter_singleton_left {n : ℕ} (p : Fin n × Fin n)
     (t : Finset (Fin n × Fin n)) :
     2 * JCenter {p} t = ((t.filter fun q => p ≤ q ∨ IsSouthWest q p).card : ℚ) := by
   rw [JCenter_singleton_left, mul_div_cancel₀ _ (by simp)]
 
 /-- The marking pairing against a single marked square is half the sum of the numbers of grid
 points weakly southwest and strictly northeast of the marking. -/
-theorem JCenter_singleton_right (s : Finset (Fin n × Fin n)) (p : Fin n × Fin n) :
+theorem JCenter_singleton_right {n : ℕ} (s : Finset (Fin n × Fin n)) (p : Fin n × Fin n) :
     JCenter s {p} =
       (((s.filter fun q => q ≤ p).card +
         (s.filter fun q => IsSouthWest p q).card : ℕ) : ℚ) / 2 := by
   rw [JCenter_def, JNumCenter_singleton_right]
 
 /-- The marking pairing is the sum of the pairings with the single marked squares. -/
-theorem JCenter_eq_sum_singleton_right (s t : Finset (Fin n × Fin n)) :
+theorem JCenter_eq_sum_singleton_right {n : ℕ} (s t : Finset (Fin n × Fin n)) :
     JCenter s t = ∑ p ∈ t, JCenter s {p} := by
   simp only [JCenter_eq_JMixed]
   exact JMixed_eq_sum_singleton_right _ s t
 
 /-- The marking pairing on singleton sets is half its two-comparison numerator. -/
 @[simp]
-theorem JCenter_singleton_singleton (p q : Fin n × Fin n) :
+theorem JCenter_singleton_singleton {n : ℕ} (p q : Fin n × Fin n) :
     JCenter {p} {q} =
       (((if p ≤ q then 1 else 0) + (if IsSouthWest q p then 1 else 0) : ℕ) : ℚ) / 2 := by
   rw [JCenter_def, JNumCenter_singleton_singleton]
 
 /-- Splitting a two-point insertion out of the grid points of the marking pairing. -/
-theorem JCenter_insert_pair_left {S P : Finset (Fin n × Fin n)} {a b : Fin n × Fin n}
+theorem JCenter_insert_pair_left {n : ℕ} {S P : Finset (Fin n × Fin n)} {a b : Fin n × Fin n}
     (hab : a ∉ insert b S) (hb : b ∉ S) :
     JCenter (insert a (insert b S)) P =
       JCenter {a} P + JCenter {b} P + JCenter S P := by
@@ -279,13 +279,13 @@ theorem JCenter_insert_pair_left {S P : Finset (Fin n × Fin n)} {a b : Fin n ×
   exact JMixed_insert_pair_left (· ≤ ·) hab hb
 
 /-- The marking pairing is invariant under reflecting both point sets across the diagonal. -/
-theorem JCenter_image_swap (s t : Finset (Fin n × Fin n)) :
+theorem JCenter_image_swap {n : ℕ} (s t : Finset (Fin n × Fin n)) :
     JCenter (s.image Prod.swap) (t.image Prod.swap) = JCenter s t :=
   JMixed_image_swap _ (fun _ _ => Prod.swap_le_swap) s t
 
 /-- The combination of the strict self-pairings and the doubled marking pairing is the cast of an
 integer expression on arbitrary point sets. -/
-theorem J_sub_two_mul_JCenter_add_J_eq_intCast (s t : Finset (Fin n × Fin n)) :
+theorem J_sub_two_mul_JCenter_add_J_eq_intCast {n : ℕ} (s t : Finset (Fin n × Fin n)) :
     GridPoint.J s s - 2 * JCenter s t + GridPoint.J t t =
       (((I s s : ℤ) - (JNumCenter s t : ℤ) + (I t t : ℤ) : ℤ) : ℚ) := by
   rw [J_self, two_mul_JCenter, J_self]

@@ -63,6 +63,8 @@ effective descent for affine schemes.
 * The Stacks Project, Chapter *Descent*, Section *Descent data for schemes over schemes*.
 -/
 
+universe u
+
 public section
 
 open CategoryTheory Limits AlgebraicGeometry TensorProduct
@@ -73,7 +75,6 @@ namespace Algebra
 
 namespace DescentDatum
 
-universe u
 
 variable {R S B : Type u} [CommRing R] [CommRing S] [Algebra R S]
   [CommRing B] [Algebra R B] [Algebra S B] [IsScalarTower R S B]

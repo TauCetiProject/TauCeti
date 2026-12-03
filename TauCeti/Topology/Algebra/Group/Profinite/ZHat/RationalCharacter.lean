@@ -26,6 +26,8 @@ calculate `H²(zHat, ℤ)`.
 * J.-P. Serre, *Local Fields*, Chapter XIII, §1, Propositions 1–2.
 -/
 
+universe v
+
 public noncomputable section
 
 namespace TauCeti.zHat

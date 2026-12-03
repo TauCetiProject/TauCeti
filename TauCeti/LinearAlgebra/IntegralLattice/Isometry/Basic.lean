@@ -313,11 +313,11 @@ noncomputable def carrierBasisEquiv (e : Isometry L M) (ι : Type*) :
   right_inv b := by ext i; simp
 
 @[simp]
-theorem carrierBasisEquiv_apply (e : Isometry L M) (b : Basis ι ℤ L) :
+theorem carrierBasisEquiv_apply {ι : Type*} (e : Isometry L M) (b : Basis ι ℤ L) :
     e.carrierBasisEquiv ι b = b.map e.carrierEquiv := (rfl)
 
 @[simp]
-theorem carrierBasisEquiv_symm_apply (e : Isometry L M) (b : Basis ι ℤ M) :
+theorem carrierBasisEquiv_symm_apply {ι : Type*} (e : Isometry L M) (b : Basis ι ℤ M) :
     (e.carrierBasisEquiv ι).symm b = b.map e.carrierEquiv.symm := (rfl)
 
 /-- The carrier restriction of the identity isometry is the identity linear equivalence. -/

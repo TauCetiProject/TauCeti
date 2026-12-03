@@ -100,6 +100,8 @@ these degree-one comparisons with the integers, which are for `S : Type`.
 * J. Milnor, *Construction of universal bundles, II*, Ann. of Math. 63 (1956), 430--436.
 -/
 
+universe w v
+
 public section
 
 noncomputable section

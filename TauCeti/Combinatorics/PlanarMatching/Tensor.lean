@@ -811,7 +811,7 @@ theorem insertAdjacentArcEquiv_symm_apply
 
 /-- Every nonempty planar matching is obtained from a smaller matching by inserting a single
 arc. This is the adjacent-cup reduction for the Temperley–Lieb diagram presentation. -/
-theorem exists_eq_insertBlock_nested_one (x : PlanarMatching k) (hk : k ≠ 0) :
+theorem exists_eq_insertBlock_nested_one {k : ℕ} (x : PlanarMatching k) (hk : k ≠ 0) :
     ∃ (a b : ℕ) (h : a + 2 + b = k) (y : PlanarMatching (a + b)),
       x = (y.insertBlock (nested 1)).cast h := by
   obtain ⟨i, hi⟩ := x.exists_val_apply_eq_val_add_one hk

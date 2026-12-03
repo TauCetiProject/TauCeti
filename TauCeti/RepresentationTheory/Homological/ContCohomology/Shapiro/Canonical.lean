@@ -83,6 +83,8 @@ carried out in `TauCeti.RepresentationTheory.Homological.ContCohomology.Shapiro.
 * L. Ribes, P. Zalesskii, *Profinite Groups*, Thm. 6.10.5.
 -/
 
+universe u
+
 public section
 
 open CategoryTheory
@@ -91,7 +93,6 @@ namespace TauCeti.ContinuousCohomology
 
 open TauCeti.ContCohomology
 
-universe u
 
 section CanonicalMap
 

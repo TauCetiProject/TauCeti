@@ -351,7 +351,7 @@ end InverseExactness
 
 end ExactStructure
 
-variable {K : Type u₃}
+variable {C : Type u₁} {D : Type u₂} {K : Type u₃}
 variable [Category.{v₁} C] [Preadditive C] [HasZeroObject C] [HasBinaryBiproducts C]
 variable [Category.{v₂} D] [Preadditive D] [HasZeroObject D] [HasBinaryBiproducts D]
 variable [Category.{v₃} K] [Preadditive K] [HasZeroObject K] [HasBinaryBiproducts K]

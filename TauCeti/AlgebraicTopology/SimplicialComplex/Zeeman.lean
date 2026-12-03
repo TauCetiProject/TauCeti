@@ -133,6 +133,8 @@ def ZeemanConjecture.{u} : Prop :=
       PreAbstractSimplicialComplex.HasCollapsibleTriangulation.{u}
         K.orderedCylinder.toPreAbstractSimplicialComplex
 
+universe u
+
 namespace ZeemanConjecture
 
 /-- A proof of Zeeman's conjecture supplies a collapsible PL triangulation of the cylinder

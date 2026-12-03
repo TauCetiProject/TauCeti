@@ -143,7 +143,7 @@ variable {N Q : ℕ} [NeZero N] {W : Matrix (Fin 2) (Fin 2) ℤ}
 
 /-- **An Atkin–Lehner operator on `S_k(Γ₁(N))` scales the Petersson product by
 `Q ^ (k - 2)`.** -/
-theorem peterssonInnerCosets_atkinLehnerOperatorGamma1Cusp
+theorem peterssonInnerCosets_atkinLehnerOperatorGamma1Cusp {k : ℤ}
     (hQ : 0 < Q) (hQN : Q ∣ N) (hW : IsAtkinLehnerMatrix N Q W)
     (f g : CuspForm ((Gamma1 N).map (mapGL ℝ)) k) :
     CuspForm.peterssonInnerCosets (atkinLehnerOperatorGamma1Cusp hQ hQN hW k f)
@@ -159,7 +159,7 @@ theorem peterssonInnerCosets_atkinLehnerOperatorGamma1Cusp
 /-- **The normalized Atkin–Lehner operator on `S_k(Γ₁(N))` is Petersson-unitary**:
 `⟪𝒲_Q f, 𝒲_Q g⟫ = ⟪f, g⟫` for `𝒲_Q = (√Q) ^ (2 - k) • W_Q`, whatever the Atkin–Lehner matrix. The
 real normalizer cancels the factor `Q ^ (k - 2)` of the raw operator. -/
-theorem peterssonInnerCosets_atkinLehnerNormalizer_smul_atkinLehnerOperatorGamma1Cusp
+theorem peterssonInnerCosets_atkinLehnerNormalizer_smul_atkinLehnerOperatorGamma1Cusp {k : ℤ}
     (hQ : 0 < Q) (hQN : Q ∣ N) (hW : IsAtkinLehnerMatrix N Q W)
     (f g : CuspForm ((Gamma1 N).map (mapGL ℝ)) k) :
     CuspForm.peterssonInnerCosets

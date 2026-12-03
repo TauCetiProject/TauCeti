@@ -57,6 +57,8 @@ a corestriction satisfying `cor ∘ res = [G : S]`.
   Chapter III, §6 (Shapiro's lemma) and Chapter III, §8.
 -/
 
+universe u
+
 public section
 
 open CategoryTheory Finsupp Rep
@@ -65,7 +67,6 @@ namespace TauCeti.groupCohomology
 
 open _root_.groupCohomology
 
-universe u
 
 variable {k G : Type u} [CommRing k] [Group G] (S : Subgroup G) (A : Rep.{u} k S)
 

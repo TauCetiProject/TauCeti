@@ -261,7 +261,7 @@ theorem coeff_diagramDivisionEnd_symm_inr {D : Set (σ →₀ ℕ)} (hD_up : IsU
 open scoped Classical in
 /-- Matrix entry of `D.diagramDivisionEnd H hH ℓ` in the monomial basis at row `s` and supported
 quotient column `(v, β)`: `(H v).coeff (s - β)` when `β ≤ s`, and `0` otherwise. -/
-theorem toMatrix_diagramDivisionEnd_symm_inl [Fintype {δ : σ →₀ ℕ // δ.degree = ℓ}]
+theorem toMatrix_diagramDivisionEnd_symm_inl {ℓ : ℕ} [Fintype {δ : σ →₀ ℕ // δ.degree = ℓ}]
     {D : Set (σ →₀ ℕ)} (hD_up : IsUpperSet D)
     {H : D.diagramVertices → MvPolynomial σ A} (hH : ∀ v, (H v).IsHomogeneous v.val.degree)
     (s : {δ : σ →₀ ℕ // δ.degree = ℓ}) (v : D.diagramVertices)
@@ -275,7 +275,7 @@ theorem toMatrix_diagramDivisionEnd_symm_inl [Fintype {δ : σ →₀ ℕ // δ.
 
 /-- Matrix entry of `D.diagramDivisionEnd H hH ℓ` in the monomial basis at row `s` and any
 column `t` outside `D`: `1` if `t.val = s.val` and `0` otherwise. -/
-theorem toMatrix_diagramDivisionEnd_of_notMem [Fintype {δ : σ →₀ ℕ // δ.degree = ℓ}]
+theorem toMatrix_diagramDivisionEnd_of_notMem {ℓ : ℕ} [Fintype {δ : σ →₀ ℕ // δ.degree = ℓ}]
     {D : Set (σ →₀ ℕ)} (hD_up : IsUpperSet D)
     {H : D.diagramVertices → MvPolynomial σ A} (hH : ∀ v, (H v).IsHomogeneous v.val.degree)
     (s t : {δ : σ →₀ ℕ // δ.degree = ℓ}) (ht : t.val ∉ D) :

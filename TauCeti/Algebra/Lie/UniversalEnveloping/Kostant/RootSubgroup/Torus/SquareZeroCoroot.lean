@@ -211,7 +211,8 @@ variable [Fintype κ] [DecidableEq κ]
 /-- **A square-zero `sl₂` pair puts every coroot value in the elementary group.** The rank-one
 identity `x_α(u) x_{-α}(-u⁻¹) x_α(u) = h_α(u) n_α` exhibits the coroot value at an arbitrary unit as
 a product of root subgroup elements, with no coprimality condition on the coordinates of `α`. -/
-theorem kostantCoordinateCocharacter_mem_kostantElementarySubgroup_of_sq_eq_zero
+theorem kostantCoordinateCocharacter_mem_kostantElementarySubgroup_of_sq_eq_zero {c : κ} {i : ι}
+    {j : ι}
     (hwt : ∀ x, IsCartanWeightVector h ρ (wt x) ((b x : M) : V))
     (hT : IsSl2Triple (ρ (_root_.UniversalEnvelopingAlgebra.ι ℚ (h c)))
       (ρ (_root_.UniversalEnvelopingAlgebra.ι ℚ (e i)))

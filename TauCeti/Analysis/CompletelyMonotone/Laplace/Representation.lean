@@ -592,7 +592,8 @@ namespace RepresentsLaplace
 
 /-- A representing measure's extended-real Laplace transform is obtained by applying
 `ENNReal.ofReal` to the represented function on `ℝ≥0`. -/
-theorem laplaceTransformENN_eq (h : RepresentsLaplace μ f) (t : ℝ≥0) :
+theorem laplaceTransformENN_eq {μ : MeasureTheory.Measure NNReal} {f : ℝ → ℝ}
+    (h : RepresentsLaplace μ f) (t : ℝ≥0) :
     laplaceTransformENN μ t = ENNReal.ofReal (f t) := by
   have := h.isFiniteMeasure
   rw [h.eq_laplaceTransform t.coe_nonneg, ← toReal_laplaceTransformENN]

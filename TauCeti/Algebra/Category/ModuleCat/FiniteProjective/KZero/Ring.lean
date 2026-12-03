@@ -46,6 +46,8 @@ particular, over any commutative principal ideal domain), this upgrades to a rin
   pp. 69–70.
 -/
 
+universe u
+
 public section
 
 open CategoryTheory
@@ -55,7 +57,6 @@ namespace TauCeti
 
 namespace FiniteProjectiveModules
 
-universe u
 
 variable (R : Type u) [CommRing R]
 

@@ -554,7 +554,8 @@ theorem quantile_le_upperQuantile (μ : Measure ℝ) (h0 : 0 < t) (h1 : t < 1) :
 /-- For a level strictly between `0` and `1`, a point lies between the lower and the upper
 quantile at that level exactly when the closed ray to its left carries mass at least the level and
 the closed ray to its right carries mass at least one minus the level. -/
-theorem mem_Icc_quantile_upperQuantile_iff [IsProbabilityMeasure μ] (h0 : 0 < t) (h1 : t < 1) :
+theorem mem_Icc_quantile_upperQuantile_iff {μ : MeasureTheory.Measure ℝ} [IsProbabilityMeasure μ]
+    (h0 : 0 < t) (h1 : t < 1) :
     x ∈ Icc (μ.quantile t) (μ.upperQuantile t) ↔
       t ≤ μ.real (Iic x) ∧ 1 - t ≤ μ.real (Ici x) := by
   rw [mem_Icc, quantile_le_iff μ h0 h1, le_upperQuantile_iff μ h0 h1, cdf_eq_real, ← compl_Iio,
@@ -787,7 +788,8 @@ theorem tendsto_quantile_nhdsLT_one (μ : Measure ℝ) [IsProbabilityMeasure μ]
 
 /-- The cumulative distribution function at the upper quantile is exactly the level when the law
 has no atom at the upper quantile. -/
-theorem cdf_upperQuantile' (μ : Measure ℝ) [IsProbabilityMeasure μ] (h0 : 0 < t) (h1 : t < 1)
+theorem cdf_upperQuantile' {t : ℝ} (μ : Measure ℝ) [IsProbabilityMeasure μ] (h0 : 0 < t)
+    (h1 : t < 1)
     (h : μ {μ.upperQuantile t} = 0) : cdf μ (μ.upperQuantile t) = t := by
   refine le_antisymm ?_ (le_cdf_upperQuantile μ h1)
   rw [cdf_eq_real, ← measureReal_congr (Iio_ae_eq_Iic' h)]
@@ -796,13 +798,13 @@ theorem cdf_upperQuantile' (μ : Measure ℝ) [IsProbabilityMeasure μ] (h0 : 0 
 /-- For an atomless law the cumulative distribution function at the upper quantile is exactly the
 level. -/
 @[simp]
-theorem cdf_upperQuantile (μ : Measure ℝ) [IsProbabilityMeasure μ] [NullSingletonClass μ]
+theorem cdf_upperQuantile {t : ℝ} (μ : Measure ℝ) [IsProbabilityMeasure μ] [NullSingletonClass μ]
     (h0 : 0 < t) (h1 : t < 1) : cdf μ (μ.upperQuantile t) = t :=
   cdf_upperQuantile' μ h0 h1 (measure_singleton _)
 
 /-- The upper quantile function is right continuous at every positive level: at levels `t ≥ 1` it is
 the constant junk value `0` to the right of `t`. -/
-theorem continuousWithinAt_Ioi_upperQuantile (μ : Measure ℝ) (h0 : 0 < t) :
+theorem continuousWithinAt_Ioi_upperQuantile {t : ℝ} (μ : Measure ℝ) (h0 : 0 < t) :
     ContinuousWithinAt μ.upperQuantile (Ioi t) t := by
   rcases lt_or_ge t 1 with h1 | h1
   swap

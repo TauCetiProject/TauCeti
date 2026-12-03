@@ -223,8 +223,9 @@ end AdicBasis
 `I = (p, z)`, and let `M` be an `S`-module on which `p` is zero or regular (`hp`) and `z` is
 regular on `M / p M` (`hz`). Then every set `t ⊆ M` whose images in `M / I M` are linearly
 independent over `S ⧸ I` is contained in the range of an `I`-adic topological basis of `M`. -/
-theorem exists_adicBasis {S : Type*} {M : Type v} [CommRing S] [AddCommGroup M] [Module S M]
-    {I : Ideal S} {p z : S} (hI : I = Ideal.span {p, z}) [I.IsMaximal] [IsAdicComplete I S]
+theorem exists_adicBasis.{u, v} {S : Type u} {M : Type v} [CommRing S] [AddCommGroup M]
+    [Module S M] {I : Ideal S} {p z : S} (hI : I = Ideal.span {p, z}) [I.IsMaximal]
+    [IsAdicComplete I S]
     (hp : p = 0 ∨ IsSMulRegular M p) (hz : IsSMulRegular (QuotSMulTop p M) z)
     (t : Set M) (ht : LinearIndepOn (S ⧸ I) (I • ⊤ : Submodule S M).mkQ t) :
     ∃ (ι : Type v) (c : AdicBasis ι I M), t ⊆ Set.range c.b := by

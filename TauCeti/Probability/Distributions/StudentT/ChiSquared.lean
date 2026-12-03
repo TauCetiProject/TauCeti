@@ -189,7 +189,7 @@ variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} {Z V : Ω → 
 
 /-- If `Z` is standard Gaussian and `V` is an independent chi-squared variable with `ν > 0`
 degrees of freedom, then `Z / √(V / ν)` has the Student t law with `ν` degrees of freedom. -/
-theorem hasLaw_studentT_of_gaussian_chiSquared (hν : 0 < ν) (hZV : IndepFun Z V P)
+theorem hasLaw_studentT_of_gaussian_chiSquared {ν : ℝ} (hν : 0 < ν) (hZV : IndepFun Z V P)
     (hZ : HasLaw Z (gaussianReal 0 1) P) (hV : HasLaw V (chiSquaredMeasure ν) P) :
     HasLaw (fun ω ↦ Z ω / √(V ω / ν)) (studentTMeasure ν) P := by
   let _ : IsProbabilityMeasure P := hZ.isProbabilityMeasure

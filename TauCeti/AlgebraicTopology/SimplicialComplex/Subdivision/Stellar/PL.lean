@@ -59,7 +59,7 @@ def stellarSubdivisionCoordinateMap (σ : Finset ι) (v : ι) :
 
 /-- Coordinate formula for the barycentric map of a stellar subdivision. -/
 @[simp]
-theorem stellarSubdivisionCoordinateMap_apply (x : ι → ℝ) (i : ι) :
+theorem stellarSubdivisionCoordinateMap_apply {σ : Finset ι} {v : ι} (x : ι → ℝ) (i : ι) :
     stellarSubdivisionCoordinateMap σ v x i =
       x i + x v * ((if i ∈ σ then (σ.card : ℝ)⁻¹ else 0) - if i = v then 1 else 0) := by
   classical
@@ -76,7 +76,7 @@ theorem stellarSubdivisionCoordinateMap_coe (σ : Finset ι) (v : ι) (x : ι �
 
 /-- The coordinate-space map agrees with the finitely supported stellar linear map. -/
 @[simp]
-theorem stellarSubdivisionCoordinateMap_on_equiv [Finite ι] (x : ι →₀ ℝ) :
+theorem stellarSubdivisionCoordinateMap_on_equiv {σ : Finset ι} {v : ι} [Finite ι] (x : ι →₀ ℝ) :
     stellarSubdivisionCoordinateMap σ v (Finsupp.equivFunOnFinite x) =
       Finsupp.equivFunOnFinite (Finset.stellarSubdivisionLinearMap σ v x) := by
   classical

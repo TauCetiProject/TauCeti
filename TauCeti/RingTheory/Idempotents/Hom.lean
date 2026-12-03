@@ -221,7 +221,7 @@ theorem coe_unop_endSpanSingletonRingEquiv_symm_apply (he : IsIdempotentElem e) 
 /-- An isomorphism of left ideals `Ae ≅ Af` between idempotent generators is right multiplication
 by some `a ∈ eAf`, with inverse right multiplication by some `b ∈ fAe`; then `a b = e` and
 `b a = f`. -/
-theorem exists_mul_eq_of_linearEquiv (he : IsIdempotentElem e) (hf : IsIdempotentElem f)
+theorem exists_mul_eq_of_linearEquiv {f : A} (he : IsIdempotentElem e) (hf : IsIdempotentElem f)
     (φ : (Ideal.span {e} : Ideal A) ≃ₗ[A] (Ideal.span {f} : Ideal A)) :
     ∃ a b : A, e * a = a ∧ a * f = a ∧ f * b = b ∧ b * e = b ∧ a * b = e ∧ b * a = f := by
   -- `a` and `b` are the values of `φ` and `φ⁻¹` at the generators `e` and `f`.

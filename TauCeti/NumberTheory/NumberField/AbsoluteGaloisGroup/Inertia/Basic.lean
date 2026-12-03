@@ -94,7 +94,8 @@ theorem ringOfIntegersToIntegralClosure_smul (E : IntermediateField F (Algebraic
 /-- **Restriction of a Frobenius lift.** If `σ ∈ G_F` is an arithmetic Frobenius at an ideal `Q`
 of `O`, its restriction to a normal subextension `E` of `F^alg / F` is an arithmetic Frobenius
 at `Q ∩ 𝓞 E`. -/
-theorem IsArithFrobAtIntegralPrime.restrictNormalHom (E : IntermediateField F (AlgebraicClosure F))
+theorem IsArithFrobAtIntegralPrime.restrictNormalHom {σ : Field.absoluteGaloisGroup F}
+    (E : IntermediateField F (AlgebraicClosure F))
     [Normal F E] {Q : Ideal (integralClosure (𝓞 F) (AlgebraicClosure F))}
     (hσ : IsArithFrobAtIntegralPrime σ Q) :
     IsArithFrobAt (𝓞 F) (AlgEquiv.restrictNormalHom E σ)

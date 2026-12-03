@@ -116,7 +116,8 @@ variable {G} {ε ε' : ℝ}
 
 /-- A regular pair of disjoint sets for the graph coloring is uniform in Mathlib's sense at every
 strictly larger parameter. -/
-theorem IsRegularPair.isUniform (h : G.toPairColorSystem.IsRegularPair ε s t) (hst : Disjoint s t)
+theorem IsRegularPair.isUniform {s : Finset V} {t : Finset V}
+    (h : G.toPairColorSystem.IsRegularPair ε s t) (hst : Disjoint s t)
     (hε : ε < ε') : G.IsUniform ε' s t := by
   intro s' hs' t' ht' hs ht
   have hs₀ : ε * #s ≤ #s' := (mul_le_mul_of_nonneg_right hε.le (Nat.cast_nonneg _)).trans

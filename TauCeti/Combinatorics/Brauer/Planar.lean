@@ -159,6 +159,8 @@ end PlanarMatching
 
 namespace BrauerDiagram
 
+variable {k : ℕ}
+
 /-- **There are `catalan k` planar Brauer diagrams on `k` strands**, as many as planar
 matchings of `2k` points. -/
 theorem card_isPlanar (k : ℕ) : Fintype.card {D : BrauerDiagram k // D.IsPlanar} = catalan k := by
@@ -255,6 +257,8 @@ end TLDiagram
 
 namespace BrauerDiagram
 
+variable {k : ℕ}
+
 /-- **The only planar permutation diagram is the identity**: if `σ` moves some point then it
 reverses the order of two points `i < i'`, and the through strands from `i` and `i'` cross. -/
 @[simp]
@@ -350,6 +354,8 @@ at `y'`. -/
 namespace BrauerDiagram
 
 open Finset Relation
+
+variable {k : ℕ}
 
 /-- The number of points of `s` preceding the boundary point `z` in the counterclockwise
 numbering. -/

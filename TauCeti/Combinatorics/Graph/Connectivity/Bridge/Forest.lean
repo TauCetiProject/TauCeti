@@ -205,7 +205,7 @@ theorem Walk.toBridgeForest_nil (hx : x ∈ V(G)) :
 
 /-- Projecting a bridge traversal retains that traversal. -/
 @[simp]
-theorem Walk.toBridgeForest_cons_of_isBridge (h : G.IsLink e x y) (p : G.Walk y z)
+theorem Walk.toBridgeForest_cons_of_isBridge {z : α} (h : G.IsLink e x y) (p : G.Walk y z)
     (he : G.IsBridge e) (hx : x ∈ V(G)) (hz : z ∈ V(G)) :
     (Walk.cons e h p).toBridgeForest hx hz =
       Walk.cons e (he.isLink_bridgeForest h) (p.toBridgeForest h.right_mem hz) := by
@@ -213,7 +213,7 @@ theorem Walk.toBridgeForest_cons_of_isBridge (h : G.IsLink e x y) (p : G.Walk y 
 
 /-- A nonbridge traversal is omitted; only the identification of its end components remains. -/
 @[simp]
-theorem Walk.toBridgeForest_cons_of_not_isBridge (h : G.IsLink e x y)
+theorem Walk.toBridgeForest_cons_of_not_isBridge {z : α} (h : G.IsLink e x y)
     (p : G.Walk y z) (he : ¬ G.IsBridge e) (hx : x ∈ V(G)) (hz : z ∈ V(G)) :
     (Walk.cons e h p).toBridgeForest hx hz =
       (p.toBridgeForest h.right_mem hz).copy

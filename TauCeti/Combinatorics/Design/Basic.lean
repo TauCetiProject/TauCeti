@@ -226,7 +226,7 @@ def incMatrix (R : Type*) [Zero R] [One R] (inc : P → L → Prop) [DecidableRe
 
 /-- Entries of the incidence matrix. -/
 @[simp]
-theorem incMatrix_apply [Zero R] [One R] [DecidableRel inc] (p : P) (l : L) :
+theorem incMatrix_apply {R : Type*} [Zero R] [One R] [DecidableRel inc] (p : P) (l : L) :
     incMatrix R inc p l = if inc p l then 1 else 0 := (rfl)
 
 /-- Mapping entrywise preserves the incidence matrix. -/

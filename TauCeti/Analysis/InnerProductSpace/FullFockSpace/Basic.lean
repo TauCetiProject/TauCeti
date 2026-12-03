@@ -76,6 +76,8 @@ Free (left) gauge (conservation) operators `Λ(T)`, acting on the first tensor f
 * K. R. Parthasarathy, *An Introduction to Quantum Stochastic Calculus*, Birkhäuser, 1992, §II.19.
 -/
 
+universe u v
+
 public section
 
 noncomputable section
@@ -85,7 +87,6 @@ open scoped ComplexOrder InnerProductSpace TensorProduct Topology ENNReal NNReal
 
 namespace TauCeti
 
-universe u v
 
 namespace FullFockSpace
 

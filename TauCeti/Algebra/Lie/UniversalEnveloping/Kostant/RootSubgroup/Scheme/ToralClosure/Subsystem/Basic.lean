@@ -166,7 +166,8 @@ theorem kostantToralDefiningIdeal_le_kostantTorusSubsystemDefiningIdeal
 
 /-- Selecting every root subgroup recovers the defining ideal of the full toral closure. -/
 @[simp]
-theorem kostantTorusSubsystemDefiningIdeal_univ :
+theorem kostantTorusSubsystemDefiningIdeal_univ
+    {hnil : ∀ i, IsNilpotent (ρ (_root_.UniversalEnvelopingAlgebra.ι ℚ (e i)))} :
     kostantTorusSubsystemDefiningIdeal e h ρ M hM b wt Set.univ
         (fun i => hnil i.val) =
       kostantToralDefiningIdeal e h ρ M hM hnil b wt := by
