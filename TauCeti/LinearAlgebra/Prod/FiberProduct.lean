@@ -18,10 +18,16 @@ and `w ∈ S` with `ξ.2 = δ w`. It is the kernel of `A ∘ (id × δ) : V × S
 lies in this kernel exactly when `(v, δ w)` lies in `ker A`. When `A` is onto and the source map
 is transverse to `δ`, the map `A ∘ (id × δ)` is onto as well.
 
+Over a surjection `α : X → T` with kernel `U`, the fibre product of `α` with any `β : Y → T` is an
+extension of `Y` by `U`: the pairs `(f u, 0)` form the kernel of its projection to `Y`, which is
+onto because every `β η` lifts along `α`.
+
 ## Main definitions
 
 * `LinearMap.fiberProductEquivKerCompProdMap`: the fibre product `ker A ×_T S` of the source map
   and `δ` is the kernel of `A ∘ (id × δ)`.
+* `LinearMap.fiberProductInlOfComp`: for `f : U → X` with `α ∘ f = 0`, the map `u ↦ (f u, 0)`
+  into the fibre product of `α` and `β`.
 
 ## Main results
 
@@ -29,6 +35,11 @@ is transverse to `δ`, the map `A ∘ (id × δ)` is onto as well.
   transverse to `δ`, then `A ∘ (id × δ)` is onto.
 * `LinearMap.finrank_ker_comp_prodMap`: under transversality the kernel of `A ∘ (id × δ)` has
   dimension `dim (ker A) + dim S - dim T`.
+* `LinearMap.exact_fiberProductInlOfComp`,
+  `LinearMap.surjective_snd_comp_subtype_ker_coprod_neg`: over a surjection `α` with kernel `U`,
+  the fibre product `X ×_T Y` of `α` and any `β` sits in the short exact sequence
+  `0 → U → X ×_T Y → Y → 0`; `LinearMap.surjective_coprod_neg_of_surjective_left`: a surjection
+  is transverse to every map.
 -/
 
 public section
@@ -129,5 +140,62 @@ theorem finrank_ker_comp_prodMap
   omega
 
 end DivisionRing
+
+/-! ### The fibre product over a surjection -/
+
+section Surjection
+
+variable {K U X Y T : Type*} [Ring K] [AddCommGroup U] [Module K U] [AddCommGroup X]
+  [Module K X] [AddCommGroup Y] [Module K Y] [AddCommGroup T] [Module K T]
+  {f : U →ₗ[K] X} {α : X →ₗ[K] T}
+
+/-- For `f : U → X` with `α ∘ f = 0`, the map `u ↦ (f u, 0)` from `U` into the fibre product
+`{(ξ, η) | α ξ = β η}` of `α` and `β`. -/
+def fiberProductInlOfComp (β : Y →ₗ[K] T) (h : α ∘ₗ f = 0) : U →ₗ[K] ker (α.coprod (-β)) :=
+  (inl K X Y ∘ₗ f).codRestrict _ fun u ↦ by
+    simpa using LinearMap.congr_fun h u
+
+@[simp]
+theorem coe_fiberProductInlOfComp_apply (β : Y →ₗ[K] T) (h : α ∘ₗ f = 0) (u : U) :
+    (fiberProductInlOfComp β h u : X × Y) = (f u, 0) :=
+  (rfl)
+
+theorem fiberProductInlOfComp_injective (β : Y →ₗ[K] T) (h : α ∘ₗ f = 0)
+    (hf : Function.Injective f) : Function.Injective (fiberProductInlOfComp β h) :=
+  fun _ _ huv ↦ hf (congrArg (fun z : ker (α.coprod (-β)) ↦ (z : X × Y).1) huv)
+
+/-- If `0 → U → X → T` is exact, so is `0 → U → X ×_T Y → Y`, with the second map the projection
+of the fibre product to `Y`. -/
+theorem exact_fiberProductInlOfComp (β : Y →ₗ[K] T) (hfα : Function.Exact f α) :
+    Function.Exact (fiberProductInlOfComp β hfα.linearMap_comp_eq_zero)
+      (snd K X Y ∘ₗ (ker (α.coprod (-β))).subtype) := by
+  intro z
+  constructor
+  · intro hz
+    have hz₂ : (z : X × Y).2 = 0 := hz
+    have hz₁ : α (z : X × Y).1 = 0 := by
+      have := mem_ker.1 z.property
+      rw [coprod_apply, hz₂, map_zero, add_zero] at this
+      exact this
+    obtain ⟨u, hu⟩ := (hfα _).1 hz₁
+    exact ⟨u, Subtype.ext (Prod.ext hu hz₂.symm)⟩
+  · rintro ⟨u, rfl⟩
+    rfl
+
+/-- If `α` is onto, the projection of the fibre product of `α` and `β` to `Y` is onto. -/
+theorem surjective_snd_comp_subtype_ker_coprod_neg (β : Y →ₗ[K] T) (hα : Function.Surjective α) :
+    Function.Surjective (snd K X Y ∘ₗ (ker (α.coprod (-β))).subtype) := by
+  intro y
+  obtain ⟨x, hx⟩ := hα (β y)
+  exact ⟨⟨(x, y), by simp [hx]⟩, rfl⟩
+
+/-- If `α` is onto, it is transverse to every `β`. -/
+theorem surjective_coprod_neg_of_surjective_left (β : Y →ₗ[K] T) (hα : Function.Surjective α) :
+    Function.Surjective (α.coprod (-β)) := by
+  intro t
+  obtain ⟨x, rfl⟩ := hα t
+  exact ⟨(x, 0), by simp⟩
+
+end Surjection
 
 end LinearMap
