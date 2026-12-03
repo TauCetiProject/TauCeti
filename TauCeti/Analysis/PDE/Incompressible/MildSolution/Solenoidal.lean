@@ -37,17 +37,6 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
   [MeasurableSpace E] [BorelSpace E] {p q r : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)] [Fact (1 ≤ r)]
   [ENNReal.HolderTriple r r p] {ν T t : ℝ}
 
-omit [Fact (1 ≤ r)] [ENNReal.HolderTriple r r p] in
-/-- Convolution with the Oseen kernel takes values in the solenoidal fields. -/
-theorem oseenConvolutionL_mem_solenoidalLp (hpq : p ≤ q) (t : ℝ)
-    (F : Lp (E →L[ℝ] E) p (volume : Measure E)) :
-    oseenConvolutionL hpq t F ∈ solenoidalLp E q volume := by
-  rcases le_or_gt t 0 with ht | ht
-  · rw [oseenConvolutionL_of_nonpos hpq ht, zero_apply]
-    exact zero_mem _
-  · exact mem_solenoidalLp_iff.2 ((isSolenoidalOn_oseenKernel_convolution ht Fact.out
-      (Lp.memLp F)).congr_ae (ae_restrict_of_ae (coeFn_oseenConvolutionL hpq ht F).symm))
-
 /-- **The Duhamel term is solenoidal.** -/
 theorem oseenDuhamel_mem_solenoidalLp (hpq : p ≤ q) (ν : ℝ)
     (u v : ℝ → Lp E r (volume : Measure E)) (t : ℝ) :

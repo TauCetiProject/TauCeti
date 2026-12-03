@@ -280,7 +280,9 @@ theorem exists_add_apply_apply_eq_of_seminorm {p : Seminorm 𝕜 X} (hp : Contin
         _ = 4 * η * p a * ‖x - y‖ := by ring
   have hK : ContractingWith (Real.toNNReal (4 * η * p a)) (hmaps.restrict _ _ _) :=
     ⟨Real.toNNReal_lt_one.2 ha, hlip.mapsToRestrict hmaps⟩
-  have has : a ∈ s := show p a ≤ 2 * p a by linarith
+  have has : a ∈ s := by
+    simp only [s, Set.mem_ofPred_eq]
+    linarith
   obtain ⟨x, hxs, hfix, -⟩ := hK.exists_fixedPoint' hs.isComplete hmaps has (edist_ne_top _ _)
   have hfix' : a + B x x = x := hfix
   have hxs' : p x ≤ 2 * p a := hxs
