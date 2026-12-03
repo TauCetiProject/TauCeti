@@ -29,6 +29,9 @@ the direct sum `DirectSum.lmap` of the underlying linear maps.
   sends the summand inclusion of index `i` to `Finsupp.single i`.
 * `ModuleCat.coprodIsoDirectSum_hom_naturality`: `ModuleCat.coprodIsoDirectSum` carries
   `Sigma.map φ` to `DirectSum.lmap`.
+* `ModuleCat.piIsoPi_hom_apply`, `ModuleCat.piIsoPi_hom_naturality`: dually, the coordinates of
+  `ModuleCat.piIsoPi` are the product projections, and it carries `Pi.map φ` to
+  `LinearMap.piMap`.
 -/
 
 public section
@@ -77,5 +80,27 @@ theorem coprodIsoDirectSum_hom_naturality [DecidableEq ι] {Z Z' : ι → Module
       (coprodIsoDirectSum Z).hom ≫ ofHom (DirectSum.lmap fun i ↦ (φ i).hom) := by
   ext i x : 3
   simp [ι_coprodIsoDirectSum_hom_apply]
+
+section product
+
+/-- The `i`-th coordinate of the image under `ModuleCat.piIsoPi` of an element of the categorical
+product is its `i`-th projection. -/
+theorem piIsoPi_hom_apply (Z : ι → ModuleCat.{max v w} R) [HasProduct Z] (x : ↑(∏ᶜ Z)) (i : ι) :
+    (piIsoPi Z).hom x i = Pi.π Z i x := by
+  simpa using piIsoPi_hom_ker_subtype_apply Z i x
+
+/-- Under `piIsoPi`, the product `Pi.map φ` of a family of morphisms is the product
+`LinearMap.piMap` of the underlying linear maps. -/
+@[reassoc]
+theorem piIsoPi_hom_naturality {Z Z' : ι → ModuleCat.{max v w} R} [HasProduct Z] [HasProduct Z']
+    (φ : ∀ i, Z i ⟶ Z' i) :
+    Limits.Pi.map φ ≫ (piIsoPi Z').hom =
+      (piIsoPi Z).hom ≫ ofHom (LinearMap.piMap fun i ↦ (φ i).hom) := by
+  ext x i
+  rw [ConcreteCategory.comp_apply, piIsoPi_hom_apply, ← ConcreteCategory.comp_apply,
+    Limits.Pi.map_π, ConcreteCategory.comp_apply, ConcreteCategory.comp_apply]
+  exact congrArg (φ i) (piIsoPi_hom_apply Z x i).symm
+
+end product
 
 end ModuleCat

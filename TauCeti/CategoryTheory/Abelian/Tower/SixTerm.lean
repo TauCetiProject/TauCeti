@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Homology.ShortComplex.ConcreteCategory
 public import Mathlib.Algebra.Homology.ShortComplex.Limits
 public import Mathlib.Algebra.Homology.ShortComplex.SnakeLemma
 public import Mathlib.CategoryTheory.Abelian.GrothendieckAxioms.Basic
@@ -34,7 +35,8 @@ kernel and the cokernel of `1 - s` (`CategoryTheory.Functor.towerLim`,
   product–difference maps, with the short complexes of `lim` and `lim¹` as its kernel and
   cokernel rows.
 * `CategoryTheory.ShortComplex.ShortExact.towerLimδ`: the connecting morphism `lim F₃ ⟶ lim¹ F₁`,
-  computed through lifts by `CategoryTheory.ShortComplex.ShortExact.towerLimδ_eq`.
+  computed through lifts by `CategoryTheory.ShortComplex.ShortExact.towerLimδ_eq`, and
+  elementwise in a concrete category by `CategoryTheory.ShortComplex.ShortExact.towerLimδ_apply`.
 * `CategoryTheory.ShortComplex.ShortExact.towerLim_sixTerm_exact`: the sequence
   `lim F₁ ⟶ lim F₂ ⟶ lim F₃ ⟶ lim¹ F₁ ⟶ lim¹ F₂ ⟶ lim¹ F₃` is exact; with
   `CategoryTheory.ShortComplex.ShortExact.mono_towerLimMap` and
@@ -218,6 +220,26 @@ lemma towerLimδ_eq {A : C} (x₃ : A ⟶ S.X₃.towerLim)
     x₃ ≫ hS.towerLimδ = x₁ ≫ cokernel.π S.X₁.towerDifference :=
   hS.towerLimSnakeInput.δ_eq x₃ x₂ x₁ h₂ h₁
 
+section Concrete
+
+variable {FC : C → C → Type*} {CC : C → Type v} [∀ X Y, FunLike (FC X Y) (CC X) (CC Y)]
+  [ConcreteCategory.{v} C FC] [HasForget₂ C Ab] [(forget₂ C Ab).Additive]
+  [(forget₂ C Ab).PreservesHomology]
+
+/-- **The connecting morphism through lifts, elementwise.** In a concrete abelian category, if
+`x₂ : ∏ₙ F₂ₙ` lifts `x₃ : lim F₃` and `x₁ : ∏ₙ F₁ₙ` lifts `(1 - s) x₂`, then the connecting
+morphism sends `x₃` to the class of `x₁` in `lim¹ F₁`. -/
+lemma towerLimδ_apply (x₃ : ToType S.X₃.towerLim)
+    (x₂ : ToType (∏ᶜ fun n : ℕ ↦ S.X₂.obj (Opposite.op n)))
+    (x₁ : ToType (∏ᶜ fun n : ℕ ↦ S.X₁.obj (Opposite.op n)))
+    (h₂ : Limits.Pi.map (fun n ↦ S.g.app (Opposite.op n)) x₂ =
+      kernel.ι S.X₃.towerDifference x₃)
+    (h₁ : Limits.Pi.map (fun n ↦ S.f.app (Opposite.op n)) x₁ = S.X₂.towerDifference x₂) :
+    hS.towerLimδ x₃ = cokernel.π S.X₁.towerDifference x₁ :=
+  hS.towerLimSnakeInput.δ_apply x₃ x₂ x₁ h₂ h₁
+
+end Concrete
+
 /-- The composite `lim F₂ ⟶ lim F₃ ⟶ lim¹ F₁` vanishes. -/
 @[reassoc (attr := simp)]
 lemma towerLimMap_comp_towerLimδ : towerLimMap S.g ≫ hS.towerLimδ = 0 :=
@@ -265,16 +287,18 @@ theorem towerLimOne_exact : S.towerLimOne.Exact :=
   hS.towerLimSnakeInput.L₃_exact
 
 /-- If `lim¹ F₁ = 0`, then `lim F₂ ⟶ lim F₃` is an epimorphism. -/
-theorem epi_towerLimMap_of_isZero (h : IsZero S.X₁.towerLimOne) : Epi (towerLimMap S.g) :=
+theorem epi_towerLimMap_of_isZero_towerLimOne (h : IsZero S.X₁.towerLimOne) :
+    Epi (towerLimMap S.g) :=
   hS.towerLimMap_towerLimδ_exact.epi_f (h.eq_of_tgt _ _)
 
 /-- If `lim¹ F₁ = 0` and `lim¹ F₃ = 0`, then `lim¹ F₂ = 0`. -/
-theorem isZero_towerLimOne_of_isZero (h₁ : IsZero S.X₁.towerLimOne)
-    (h₃ : IsZero S.X₃.towerLimOne) : IsZero S.X₂.towerLimOne :=
+theorem isZero_towerLimOne_of_isZero_towerLimOne_of_isZero_towerLimOne
+    (h₁ : IsZero S.X₁.towerLimOne) (h₃ : IsZero S.X₃.towerLimOne) : IsZero S.X₂.towerLimOne :=
   hS.towerLimOne_exact.isZero_X₂ (h₁.eq_of_src _ _) (h₃.eq_of_tgt _ _)
 
 /-- If `lim F₃ = 0`, then `lim¹ F₁ ⟶ lim¹ F₂` is a monomorphism. -/
-theorem mono_towerLimOneMap_of_isZero (h : IsZero S.X₃.towerLim) : Mono (towerLimOneMap S.f) :=
+theorem mono_towerLimOneMap_of_isZero_towerLim (h : IsZero S.X₃.towerLim) :
+    Mono (towerLimOneMap S.f) :=
   hS.towerLimδ_towerLimOneMap_exact.mono_g (h.eq_of_src _ _)
 
 end ShortExact

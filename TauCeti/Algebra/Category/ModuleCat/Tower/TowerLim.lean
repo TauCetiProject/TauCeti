@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Category.ModuleCat.Abelian
 public import Mathlib.Algebra.Category.ModuleCat.Kernels
 public import Mathlib.Algebra.Category.ModuleCat.Limits
 public import Mathlib.Algebra.Category.ModuleCat.Products
+public import TauCeti.Algebra.Category.ModuleCat.Products
 public import TauCeti.Algebra.Category.ModuleCat.Tower.Basic
 public import TauCeti.CategoryTheory.Preadditive.Tower.Lim
 
@@ -52,12 +53,9 @@ variable {R : Type u} [Ring R] (F : ModuleTower.{v} R)
 theorem towerDifference_comp_piIsoPi_hom :
     F.towerDifference ≫ (ModuleCat.piIsoPi fun n : ℕ ↦ F.obj (op n)).hom =
       (ModuleCat.piIsoPi fun n : ℕ ↦ F.obj (op n)).hom ≫ ModuleCat.ofHom F.shift := by
-  have h (y : ↑(∏ᶜ fun n : ℕ ↦ F.obj (op n))) (k : ℕ) :
-      (ModuleCat.piIsoPi fun n : ℕ ↦ F.obj (op n)).hom y k =
-        Pi.π (fun n : ℕ ↦ F.obj (op n)) k y := by
-    simpa using ModuleCat.piIsoPi_hom_ker_subtype_apply (fun n : ℕ ↦ F.obj (op n)) k y
   ext x n
-  simp only [ModuleCat.hom_comp, LinearMap.comp_apply, ModuleCat.hom_ofHom, h, shift_apply]
+  simp only [ModuleCat.hom_comp, LinearMap.comp_apply, ModuleCat.hom_ofHom, shift_apply]
+  rw [ModuleCat.piIsoPi_hom_apply, ModuleCat.piIsoPi_hom_apply, ModuleCat.piIsoPi_hom_apply]
   rw [← ModuleCat.comp_apply, Functor.towerDifference_π]
   simp
 

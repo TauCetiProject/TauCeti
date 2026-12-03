@@ -20,7 +20,7 @@ categorical connecting morphism `CategoryTheory.ShortComplex.ShortExact.towerLim
 `TauCeti.CategoryTheory.Abelian.Tower.SixTerm`, besides the concrete connecting map
 `TauCeti.ModuleTower.connecting` of `TauCeti.Algebra.Category.ModuleCat.Tower.Exact`. Through the
 isomorphisms `TauCeti.ModuleTower.towerLimIso` and `TauCeti.ModuleTower.towerLimOneIso` the two
-agree, so the categorical six-term sequence is the concrete one.
+connecting maps agree.
 
 ## Main declarations
 
@@ -49,11 +49,6 @@ theorem towerLimδ_comp_towerLimOneIso_hom (hS : S.ShortExact)
     (hg : ∀ n, Function.Surjective (S.g.app (op n)).hom) :
     hS.towerLimδ ≫ S.X₁.towerLimOneIso.hom =
       S.X₃.towerLimIso.hom ≫ ModuleCat.ofHom (connecting S.f S.g hf hfg hg) := by
-  -- The coordinates of the image under `ModuleCat.piIsoPi` are the categorical projections.
-  have π_eq {F : ModuleTower.{v} R} (y : ↑(∏ᶜ fun n : ℕ ↦ F.obj (op n))) (k : ℕ) :
-      (ModuleCat.piIsoPi fun n : ℕ ↦ F.obj (op n)).hom y k =
-        Pi.π (fun n : ℕ ↦ F.obj (op n)) k y := by
-    simpa using ModuleCat.piIsoPi_hom_ker_subtype_apply (fun n : ℕ ↦ F.obj (op n)) k y
   refine ConcreteCategory.hom_ext _ _ fun c ↦ ?_
   obtain ⟨b, hb⟩ := productMap_surjective hg (S.X₃.towerLimIso.hom c : S.X₃.Product)
   obtain ⟨a, ha⟩ := (exact_productMap hfg (S.X₂.shift b)).1 (by
@@ -62,21 +57,21 @@ theorem towerLimδ_comp_towerLimOneIso_hom (hS : S.ShortExact)
   have h₂ : (Limits.Pi.map fun n ↦ S.g.app (op n)) ((ModuleCat.piIsoPi _).inv b) =
       kernel.ι S.X₃.towerDifference c := by
     apply (ConcreteCategory.bijective_of_isIso (ModuleCat.piIsoPi _).hom).1
+    rw [← ConcreteCategory.comp_apply, ModuleCat.piIsoPi_hom_naturality,
+      ConcreteCategory.comp_apply, Iso.inv_hom_id_apply]
     funext k
-    rw [π_eq, π_eq, ← towerLimIso_hom_apply_coe, ← hb, productMap_apply,
-      ← ConcreteCategory.comp_apply, Limits.Pi.map_π, ConcreteCategory.comp_apply,
-      ModuleCat.piIsoPi_inv_kernel_ι_apply]
+    rw [ModuleCat.piIsoPi_hom_apply, ← towerLimIso_hom_apply_coe, ← hb, ModuleCat.ofHom_apply,
+      LinearMap.coe_piMap, coe_productMap]
   have h₁ : (Limits.Pi.map fun n ↦ S.f.app (op n)) ((ModuleCat.piIsoPi _).inv a) =
       S.X₂.towerDifference ((ModuleCat.piIsoPi _).inv b) := by
     apply (ConcreteCategory.bijective_of_isIso (ModuleCat.piIsoPi _).hom).1
-    rw [← ConcreteCategory.comp_apply S.X₂.towerDifference, towerDifference_comp_piIsoPi_hom,
-      ConcreteCategory.comp_apply, Iso.inv_hom_id_apply, ModuleCat.ofHom_apply, ← ha]
-    funext k
-    rw [π_eq, productMap_apply, ← ConcreteCategory.comp_apply, Limits.Pi.map_π,
-      ConcreteCategory.comp_apply, ModuleCat.piIsoPi_inv_kernel_ι_apply]
-  have key : hS.towerLimδ c = cokernel.π S.X₁.towerDifference ((ModuleCat.piIsoPi _).inv a) := by
-    rw [hS.towerLimδ_eq_δ]
-    exact hS.towerLimSnakeInput.δ_apply c _ _ h₂ h₁
+    rw [← ConcreteCategory.comp_apply, ModuleCat.piIsoPi_hom_naturality,
+      ← ConcreteCategory.comp_apply S.X₂.towerDifference, towerDifference_comp_piIsoPi_hom,
+      ConcreteCategory.comp_apply, ConcreteCategory.comp_apply, Iso.inv_hom_id_apply,
+      Iso.inv_hom_id_apply, ModuleCat.ofHom_apply, ModuleCat.ofHom_apply, ← ha,
+      LinearMap.coe_piMap, coe_productMap]
+  have key : hS.towerLimδ c = cokernel.π S.X₁.towerDifference ((ModuleCat.piIsoPi _).inv a) :=
+    hS.towerLimδ_apply c _ _ h₂ h₁
   rw [ConcreteCategory.comp_apply, ConcreteCategory.comp_apply, key, ← ConcreteCategory.comp_apply,
     π_towerLimOneIso_hom]
   simp only [ModuleCat.hom_comp, ConcreteCategory.hom_ofHom, LinearMap.coe_comp,
