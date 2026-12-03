@@ -319,7 +319,7 @@ private theorem projDualValueEquiv_map_app_apply {P Q : (proj C).FullSubcategory
 
 /-- The right module action on the dual postcomposes with Yoneda. -/
 @[simp]
-theorem projDualValueEquiv_map (P : (proj C).FullSubcategory) {X Y : C} (g : X ⟶ Y)
+theorem projDualValueEquiv_obj_map (P : (proj C).FullSubcategory) {X Y : C} (g : X ⟶ Y)
     (a : ((projDualFunctor C).obj (op P)).obj.obj.obj (op (op X))) :
     projDualValueEquiv P Y (((projDualFunctor C).obj (op P)).obj.obj.map g.op.op a) =
       projDualValueEquiv P X a ≫ (yoneda C).map g := by
@@ -384,7 +384,7 @@ private def tensorEvaluation (P : (proj C).FullSubcategory) (M : ModCat.{v} C) :
   tensorDesc (tensorEvaluationPairing P M) (by
     intro X Y f a x
     apply (homGroupEquiv P M).injective
-    simp only [tensorEvaluationPairing_apply, projDualValueEquiv_map, Category.assoc,
+    simp only [tensorEvaluationPairing_apply, projDualValueEquiv_obj_map, Category.assoc,
       yonedaHomEquiv_symm_naturality_left])
 
 @[simp]
@@ -490,8 +490,10 @@ theorem tensorObjProjDualAddEquiv_tmul (P : (proj C).FullSubcategory)
     (M : ModCat.{v} C) (X : C)
     (a : ((projDualFunctor C).obj (op P)).obj.obj.obj (op (op X))) (x : M.obj.obj (op X)) :
     tensorObjProjDualAddEquiv P M (tmul X a x) =
-      projDualValueEquiv P X a ≫ yonedaHomEquiv.symm x :=
-  tensorEvaluation_tmul P M X a x
+      projDualValueEquiv P X a ≫ yonedaHomEquiv.symm x := by
+  simp only [tensorObjProjDualAddEquiv, AddEquiv.trans_apply, Iso.addCommGroupIsoToAddEquiv_apply,
+    asIso_hom]
+  exact tensorEvaluation_tmul P M X a x
 
 /-- The tensor–Hom equivalence intertwines dualizing a projective map with precomposition. -/
 @[simp]
