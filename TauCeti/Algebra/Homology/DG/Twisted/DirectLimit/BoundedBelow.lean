@@ -7,8 +7,8 @@ module
 
 public import TauCeti.Algebra.Homology.DG.Twisted.SpectralSequence.DirectLimit
 
+import TauCeti.Algebra.Category.ModuleCat.Colimits
 import TauCeti.Algebra.Homology.ModuleCat.Basic
-import TauCeti.CategoryTheory.Functor.ProZero
 
 /-!
 # Direct limits of continuation systems with coefficients or indices bounded below
@@ -550,7 +550,7 @@ theorem isZero_of_isColimit_homologyFunctor_of_cohomologyGrading_eq_bot {k₀ n 
     (hcl : ∀ q, k₀ ≤ n + q → ∀ i (c : (S.indexClassicalHomologyFunctor hM h𝒜 (n + q) q).obj i),
       ∃ j, ∃ g : i ⟶ j, (S.indexClassicalHomologyFunctor hM h𝒜 (n + q) q).map g c = 0)
     {c : Cocone (S.homologyFunctor hM n)} (hc : IsColimit c) : IsZero c.pt :=
-  Functor.isZero_of_isColimit_of_forall_exists_apply_eq_zero
+  ModuleCat.isZero_of_isColimit_of_forall_exists_apply_eq_zero
     (S.exists_homologyFunctor_map_eq_zero_of_cohomologyGrading_eq_bot hM h𝒜 hk₀ hcl) hc
 
 include h𝒜 in
@@ -585,7 +585,7 @@ theorem isZero_of_isColimit_homologyFunctor_of_le_ind {p₀ n : ℤ} (hind : ∀
     (hcl : ∀ q, p₀ ≤ q → ∀ i (c : (S.indexClassicalHomologyFunctor hM h𝒜 (n + q) q).obj i),
       ∃ j, ∃ g : i ⟶ j, (S.indexClassicalHomologyFunctor hM h𝒜 (n + q) q).map g c = 0)
     {c : Cocone (S.homologyFunctor hM n)} (hc : IsColimit c) : IsZero c.pt :=
-  Functor.isZero_of_isColimit_of_forall_exists_apply_eq_zero
+  ModuleCat.isZero_of_isColimit_of_forall_exists_apply_eq_zero
     (S.exists_homologyFunctor_map_eq_zero_of_le_ind hM h𝒜 hind hcl) hc
 
 end ContinuationSystem
