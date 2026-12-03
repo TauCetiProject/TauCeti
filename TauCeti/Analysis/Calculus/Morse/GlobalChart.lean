@@ -11,6 +11,7 @@ public import TauCeti.Analysis.Calculus.Morse.Stable
 -- Private: the gradient and the Fréchet derivative have the same norm.
 import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.Calculus.ContDiff.Translation
+import TauCeti.Dynamics.Flow.Chart
 
 /-!
 # Global stable and unstable sets are embedded `C^n` submanifolds
