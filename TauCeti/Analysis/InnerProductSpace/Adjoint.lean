@@ -120,8 +120,8 @@ The range of the adjoint consists of coefficients of functionals represented by 
 product against the image (`LinearMap.mem_range_adjoint_iff_exists_inner_apply_eq`).
 For a specified representing vector, its adjoint image is the coefficient of the functional
 (`LinearMap.forall_inner_apply_eq_iff_eq_adjoint_apply`).
-Every coefficient lies in the adjoint range exactly when the original map is injective
-(`LinearMap.forall_mem_range_adjoint_iff_injective`).
+The adjoint is surjective exactly when the original map is injective
+(`LinearMap.surjective_adjoint_iff_injective`).
 
 Passing a finite-dimensional operator to continuous linear maps and back preserves its adjoint
 (`LinearMap.toContinuousLinearMap_star`, `ContinuousLinearMap.toLinearMap_star`) and the first
@@ -938,10 +938,10 @@ theorem mem_range_adjoint_iff_exists_inner_apply_eq (X : E →ₗ[𝕜] F) (c : 
   simp only [LinearMap.mem_range, X.forall_inner_apply_eq_iff_eq_adjoint_apply]
   exact exists_congr fun _ ↦ eq_comm
 
-/-- Every coefficient lies in the adjoint range precisely when the original map is injective. -/
-theorem forall_mem_range_adjoint_iff_injective (X : E →ₗ[𝕜] F) :
-    (∀ c : E, c ∈ X.adjoint.range) ↔ Function.Injective X := by
-  rw [← Submodule.eq_top_iff', ← X.orthogonal_ker, Submodule.orthogonal_eq_top_iff,
+/-- The adjoint of a linear map is surjective precisely when the map is injective. -/
+theorem surjective_adjoint_iff_injective (X : E →ₗ[𝕜] F) :
+    Function.Surjective X.adjoint ↔ Function.Injective X := by
+  rw [← LinearMap.range_eq_top, ← X.orthogonal_ker, Submodule.orthogonal_eq_top_iff,
     LinearMap.ker_eq_bot]
 
 omit [FiniteDimensional 𝕜 F] in
