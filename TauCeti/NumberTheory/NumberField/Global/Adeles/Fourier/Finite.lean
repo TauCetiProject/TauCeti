@@ -53,8 +53,6 @@ that `𝓕_f` maps `C_c^∞(𝔸_f)` to itself and give Fourier inversion
 
 * `TauCeti.GlobalNumberFields.characterAnnihilator_finiteAdelicIdeal`: the annihilator of `I Ô` is
   `𝔇⁻¹ I⁻¹ Ô`.
-* `TauCeti.GlobalNumberFields.finiteAdeleFourier_mul`: dilation by a global scalar, via
-  `VectorFourier.fourierIntegral_comp_smul` and the finite adelic Haar character.
 * `TauCeti.GlobalNumberFields.finiteAdeleFourier_indicator_sub`: the transform of the indicator
   of a coset `a + I Ô` is `ψ_f (-a ·) μ_f(I Ô) 1_{𝔇⁻¹ I⁻¹ Ô}`.
 * `TauCeti.GlobalNumberFields.isLocallyConstant_finiteAdeleFourier`,
@@ -149,27 +147,6 @@ def finiteAdeleFourier (g : 𝔸f → ℂ) : 𝔸f → ℂ :=
 theorem finiteAdeleFourier_apply (g : 𝔸f → ℂ) (y : 𝔸f) :
     finiteAdeleFourier K g y = ∫ x, finiteAdeleAddChar K (-(x * y)) • g x ∂finiteAdeleHaar K :=
   (rfl)
-
-/-- Dilation by a nonzero global scalar `a : Kˣ` scales the finite adelic Fourier transform by
-the inverse of its finite Haar module (the product of the local norms of `a`) and evaluates
-it at the frequency multiplied by `a⁻¹`. No integrability hypothesis is needed. -/
-theorem finiteAdeleFourier_mul (a : Kˣ) (g : 𝔸f → ℂ) (y : 𝔸f) :
-    finiteAdeleFourier K (fun x ↦ g (algebraMap K 𝔸f (a : K) * x)) y =
-      (↑(∏ᶠ v : HeightOneSpectrum (𝓞 K), ‖(algebraMap K 𝔸f (a : K)) v‖₊) : ℝ)⁻¹ •
-        finiteAdeleFourier K g (algebraMap K 𝔸f (↑a⁻¹ : K) * y) := by
-  let b : 𝔸fˣ := Units.map (algebraMap K 𝔸f).toMonoidHom a
-  have hd :
-      finiteAdeleFourier K (fun x ↦ g (b • x)) y =
-        ((distribHaarChar 𝔸f b : ℝ))⁻¹ • finiteAdeleFourier K g (b⁻¹ • y) :=
-    by
-      simpa only [finiteAdeleFourier] using
-        VectorFourier.fourierIntegral_comp_smul (finiteAdeleAddChar K) (finiteAdeleHaar K)
-          (LinearMap.mul 𝔸f 𝔸f) g b y
-  have hb : (b : 𝔸f) = algebraMap K 𝔸f (a : K) :=
-    Units.coe_map (algebraMap K 𝔸f).toMonoidHom a
-  have hbinv : (↑b⁻¹ : 𝔸f) = algebraMap K 𝔸f (↑a⁻¹ : K) :=
-    Units.coe_map_inv (algebraMap K 𝔸f).toMonoidHom a
-  simpa only [distribHaarChar_finiteAdeleRing, Units.smul_def, smul_eq_mul, hb, hbinv] using hd
 
 /-- The finite adelic transform is additive on integrable functions. -/
 theorem finiteAdeleFourier_add {f g : 𝔸f → ℂ} (hf : Integrable f (finiteAdeleHaar K))
