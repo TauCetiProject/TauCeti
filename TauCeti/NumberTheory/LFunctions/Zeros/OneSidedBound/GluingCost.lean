@@ -8,7 +8,7 @@ module
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.LevelPrime
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.RamificationBudget
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.RankBounds
-import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.RowBudget
+import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Row.Budget
 
 /-!
 # The archimedean cost of residue choices in a theta-lift chain
@@ -50,8 +50,7 @@ theorem log_gluingMultiplicityCap_le :
       D.chainLength_le_cutoff D.rank_mem.2 (m := m)
   have hm : ((m / 2 : ℕ) : ℝ) ≤ x := by
     exact_mod_cast (Nat.div_le_self m 2).trans D.chainLength_le_cutoff
-  have hb : log (D.b : ℝ) ≤ x := by
-    simpa only [pow_one] using D.log_b_pow_le_cutoff (k := 1) (by decide)
+  have hb := D.log_b_le_cutoff
   have hN : log (D.N : ℝ) ≤ (x : ℝ) ^ 3 := calc
     _ ≤ 30 * (2 : ℝ) ^ D.e * log (D.b : ℝ) := D.log_levelPrime_le
     _ ≤ 30 * (x : ℝ) * x := by gcongr; exact_mod_cast D.chainLength_le_cutoff
