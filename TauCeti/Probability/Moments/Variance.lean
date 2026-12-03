@@ -22,6 +22,7 @@ import TauCeti.MeasureTheory.Integral.Average
 import TauCeti.MeasureTheory.Integral.MinkowskiIntegral
 import TauCeti.MeasureTheory.OuterMeasure.BorelCantelli
 import TauCeti.Probability.Moments.Covariance
+import TauCeti.Probability.Quantile.Median
 
 /-!
 # The mean squared distance between two independent copies and nonzero-variance bounds
@@ -70,6 +71,8 @@ measure is a probability measure) tends to zero in measure when the variances te
   every state bounds the variance under a probability measure `μ` by `c` times that under `ν`.
 * `TauCeti.variance_indicator_one`: the indicator of a measurable set `s` has variance
   `μ s (1 - μ s)` under a probability measure.
+* `TauCeti.variance_eq_zero_of_forall_half_lt_measureReal`: if every measurable set of positive
+  mass carries more than half of the mass, every measurable function has variance `0`.
 * `TauCeti.integral_eq_zero_of_evariance_ne_top` and `TauCeti.lintegral_enorm_sq_le_evariance`:
   under a measure of infinite mass, a function of finite extended variance has integral `0`, and
   the lower integral of `‖X‖ₑ ^ 2` is at most the extended variance of `X`.
@@ -324,6 +327,23 @@ theorem variance_indicator_one {Ω : Type*} [MeasurableSpace Ω] {μ : Measure �
     (memLp_const (1 : ℝ)).indicator hs.nullMeasurableSet
   rw [variance_eq_sub hX, hsq, integral_indicator_one hs]
   ring
+
+/-- If every measurable set of positive mass carries more than half of the mass of a probability
+measure `μ`, every measurable `X` has variance `0`: it is almost surely equal to a median. -/
+theorem variance_eq_zero_of_forall_half_lt_measureReal {Ω : Type*} [MeasurableSpace Ω]
+    {μ : Measure Ω} [IsProbabilityMeasure μ]
+    (h : ∀ s, MeasurableSet s → 0 < μ.real s → 2⁻¹ < μ.real s) {X : Ω → ℝ} (hX : Measurable X) :
+    variance X μ = 0 := by
+  obtain ⟨m, h₁, h₂⟩ := μ.exists_measureReal_lt_le_half hX.aemeasurable
+  have hnull {s : Set Ω} (hs : MeasurableSet s) (hle : μ.real s ≤ 2⁻¹) : μ s = 0 := by
+    by_contra hne
+    exact (h s hs (ENNReal.toReal_pos hne (measure_ne_top μ s))).not_ge hle
+  have hae : X =ᵐ[μ] fun _ => m :=
+    measure_mono_null (fun x (hx : X x ≠ m) => hx.lt_or_gt.symm)
+      (measure_union_null (hnull (measurableSet_lt measurable_const hX) h₁)
+        (hnull (measurableSet_lt hX measurable_const) h₂))
+  rw [variance_congr hae]
+  simp [variance, evariance]
 
 section EVarianceNeTop
 

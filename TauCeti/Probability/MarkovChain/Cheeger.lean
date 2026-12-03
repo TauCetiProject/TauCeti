@@ -9,6 +9,8 @@ public import TauCeti.Probability.MarkovChain.Bottleneck
 public import TauCeti.Probability.MarkovChain.DirichletForm
 import Mathlib.MeasureTheory.Integral.Bochner.Set
 import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
+import TauCeti.MeasureTheory.Measure.Real
+import TauCeti.Probability.Kernel.Composition.MeasureCompProd
 import TauCeti.Probability.Kernel.Invariance
 import TauCeti.Probability.Moments.Variance
 import TauCeti.Probability.Quantile.Median
@@ -45,8 +47,6 @@ The lower bound on the mixing time `t_mix(1/4) ≥ 1/(4 Φ⋆)` is
 
 ## Main declarations
 
-* `MeasureTheory.Measure.measureReal_compProd_prod`: on a finite state space, the edge mass
-  `(π ⊗ₘ κ) (A ×ˢ B)` is the sum of `π {x} κ x {y}` over `x ∈ A` and `y ∈ B`.
 * `ProbabilityTheory.Kernel.Invariant.dirichletForm_indicator_one`: for an invariant `π`, the
   Dirichlet form of the indicator of `A` is `Q(A, Aᶜ)`.
 * `ProbabilityTheory.Kernel.Invariant.bottleneckRatio_sq_mul_variance_le`: the Poincaré-type
@@ -68,77 +68,9 @@ open scoped ENNReal
 
 variable {S : Type*} [MeasurableSpace S] [MeasurableSingletonClass S]
 
-namespace MeasureTheory.Measure
-
-/-- The measure `π ⊗ₘ κ` gives the pair `(x, y)` the mass `π {x} κ x {y}`. -/
-theorem measureReal_compProd_singleton {π : Measure S} [SFinite π] {κ : Kernel S S}
-    [IsSFiniteKernel κ] (x y : S) :
-    (π ⊗ₘ κ).real {(x, y)} = π.real {x} * (κ x).real {y} := by
-  rw [← singleton_prod_singleton, measureReal_def,
-    compProd_apply_prod (measurableSet_singleton x) (measurableSet_singleton y),
-    lintegral_singleton, ENNReal.toReal_mul, mul_comm, measureReal_def, measureReal_def]
-
-/-- On a finite state space, the mass of a rectangle `A ×ˢ B` under `π ⊗ₘ κ` is the sum of the
-masses `π {x} κ x {y}` over the pairs with `x ∈ A` and `y ∈ B`. -/
-theorem measureReal_compProd_prod [Fintype S] {π : Measure S} [IsFiniteMeasure π]
-    {κ : Kernel S S} [IsFiniteKernel κ] (A B : Set S) :
-    (π ⊗ₘ κ).real (A ×ˢ B) =
-      ∑ x, ∑ y, A.indicator 1 x * B.indicator 1 y * (π.real {x} * (κ x).real {y}) := by
-  classical
-  have hAB : A ×ˢ B = ((Finset.univ.filter (· ∈ A ×ˢ B) : Finset (S × S)) : Set (S × S)) := by
-    ext
-    simp
-  rw [hAB, ← sum_measureReal_singleton, Finset.sum_filter, Fintype.sum_prod_type]
-  refine Finset.sum_congr rfl fun x _ => Finset.sum_congr rfl fun y _ => ?_
-  by_cases hx : x ∈ A <;> by_cases hy : y ∈ B <;> simp [hx, hy, measureReal_compProd_singleton]
-
-end MeasureTheory.Measure
-
 namespace ProbabilityTheory.Kernel
 
 variable {κ : Kernel S S} {π : Measure S}
-
-section Median
-
-variable [Finite S] [IsProbabilityMeasure π]
-
-/-- A real function on a finite probability space has a median: at most half of the mass lies
-strictly above it, and at most half strictly below it. -/
-private theorem exists_median (f : S → ℝ) :
-    ∃ m, π.real {x | m < f x} ≤ 1 / 2 ∧ π.real {x | f x < m} ≤ 1 / 2 := by
-  have hf : Measurable f := Measurable.of_discrete
-  have h := (π.map f).isMedian_quantile_half
-  refine ⟨(π.map f).quantile 2⁻¹, ?_, ?_⟩
-  · have he : {x | (π.map f).quantile 2⁻¹ < f x} = f ⁻¹' Ioi ((π.map f).quantile 2⁻¹) := by
-      ext
-      simp
-    simpa [he, ← map_measureReal_apply hf measurableSet_Ioi] using h.measureReal_Ioi_le
-  · have he : {x | f x < (π.map f).quantile 2⁻¹} = f ⁻¹' Iio ((π.map f).quantile 2⁻¹) := by
-      ext
-      simp
-    simpa [he, ← map_measureReal_apply hf measurableSet_Iio] using h.measureReal_Iio_le
-
-/-- If every set of positive `π`-mass carries more than half of the mass, every function has
-variance `0`: it is almost surely equal to its median. -/
-private theorem variance_eq_zero_of_forall
-    (h : ∀ A, MeasurableSet A → 0 < π.real A → 1 / 2 < π.real A) (f : S → ℝ) :
-    Var[f; π] = 0 := by
-  obtain ⟨m, h₁, h₂⟩ := exists_median (π := π) f
-  have hnull (s : Set S) (hs : π.real s ≤ 1 / 2) : π s = 0 := by
-    by_contra hne
-    have := h s MeasurableSet.of_discrete
-      (ENNReal.toReal_pos hne (measure_ne_top π s))
-    linarith
-  have hae : f =ᵐ[π] fun _ => m := by
-    refine measure_mono_null (fun x (hx : f x ≠ m) => ?_)
-      (measure_union_null (hnull _ h₁) (hnull _ h₂))
-    rcases hx.lt_or_gt with hlt | hgt
-    · exact Or.inr hlt
-    · exact Or.inl hgt
-  rw [variance_congr hae]
-  simp [variance, evariance]
-
-end Median
 
 variable [Fintype S]
 
@@ -189,7 +121,9 @@ theorem Invariant.spectralGap_le_two_mul_bottleneckRatio (hπ : κ.Invariant π)
     nlinarith [mul_nonneg (mul_nonneg (spectralGap_nonneg (κ := κ) (π := π)) h₀.le)
       (show 0 ≤ 1 / 2 - π.real A by linarith)]
   · push Not at hA
-    rw [spectralGap_eq_zero_of_forall_variance_eq_zero (variance_eq_zero_of_forall hA)]
+    rw [spectralGap_eq_zero_of_forall_variance_eq_zero fun f =>
+      TauCeti.variance_eq_zero_of_forall_half_lt_measureReal (by simpa only [one_div] using hA)
+        Measurable.of_discrete]
     exact mul_nonneg zero_le_two bottleneckRatio_nonneg
 
 /-- **Co-area inequality.** Let `a ≥ 0`. If every superlevel set `L = {a > t}` with `t ≥ 0`
@@ -231,11 +165,7 @@ private theorem mul_sum_le_sum_sum_max_sub {a : S → ℝ} (ha : ∀ x, 0 ≤ a 
   · -- At level `t ≥ 0` the two sides are `c π(L)` and `Q(L, Lᶜ)` for `L = {a > t}`.
     set L := {x | t < a x}
     have hL : π.real L = ∑ x, π.real {x} * (Ico 0 (a x)).indicator 1 t := by
-      classical
-      have hL' : L = ((Finset.univ.filter (· ∈ L) : Finset S) : Set S) := by
-        ext
-        simp
-      rw [hL', ← sum_measureReal_singleton, Finset.sum_filter]
+      rw [Measure.measureReal_eq_sum_indicator_one_mul]
       refine Finset.sum_congr rfl fun x _ => ?_
       by_cases hx : t < a x <;> simp [L, hx, ht]
     have hQ : (π ⊗ₘ κ).real (L ×ˢ Lᶜ) = G t := by
@@ -251,17 +181,8 @@ private theorem sum_sum_max_sq_sub_sq_eq (hπ : κ.Invariant π) {h : S → ℝ}
       (∑ x, ∑ y, π.real {x} * (κ x).real {y} * (|h x - h y| * (h x + h y))) / 2 := by
   -- By invariance the transitions carry as much `h ²` in as out.
   have hbal : ∑ x, ∑ y, π.real {x} * (κ x).real {y} * (h x ^ 2 - h y ^ 2) = 0 := by
-    have e₁ := sum_sum_mul_measureReal_left κ (fun x => h x ^ 2 * π.real {x})
-    have e₂ := hπ.sum_sum_mul_measureReal_right (fun y => h y ^ 2)
-    simp only [mul_sub, Finset.sum_sub_distrib]
-    rw [sub_eq_zero]
-    calc ∑ x, ∑ y, π.real {x} * (κ x).real {y} * h x ^ 2
-        = ∑ x, ∑ y, h x ^ 2 * π.real {x} * (κ x).real {y} :=
-          Finset.sum_congr rfl fun x _ => Finset.sum_congr rfl fun y _ => by ring
-      _ = ∑ y, h y ^ 2 * π.real {y} := e₁
-      _ = ∑ x, ∑ y, h y ^ 2 * π.real {x} * (κ x).real {y} := e₂.symm
-      _ = ∑ x, ∑ y, π.real {x} * (κ x).real {y} * h y ^ 2 :=
-          Finset.sum_congr rfl fun x _ => Finset.sum_congr rfl fun y _ => by ring
+    simp only [mul_sub, Finset.sum_sub_distrib, sum_sum_measureReal_mul_measureReal_mul_left,
+      hπ.sum_sum_measureReal_mul_measureReal_mul_right, sub_self]
   have hpt (x y : S) : π.real {x} * (κ x).real {y} * max (h x ^ 2 - h y ^ 2) 0 =
       (π.real {x} * (κ x).real {y} * (|h x - h y| * (h x + h y)) +
         π.real {x} * (κ x).real {y} * (h x ^ 2 - h y ^ 2)) / 2 := by
@@ -288,23 +209,19 @@ private theorem sq_sum_sum_abs_sub_mul_add_le (hπ : κ.Invariant π) (h : S →
     exact Finset.sum_congr rfl fun x _ => Finset.sum_congr rfl fun y _ => by ring
   -- Bound `(h x + h y) ² ≤ 2 h x ² + 2 h y ²` and sum using the row sums and the invariance of `π`.
   have hsum : ∑ x, ∑ y, w x y * (h x + h y) ^ 2 ≤ 4 * ∑ x, π.real {x} * h x ^ 2 := by
-    have e₁ := sum_sum_mul_measureReal_left κ (fun x => h x ^ 2 * π.real {x})
-    have e₂ := hπ.sum_sum_mul_measureReal_right (fun y => h y ^ 2)
     calc ∑ x, ∑ y, w x y * (h x + h y) ^ 2
-        ≤ ∑ x, ∑ y, (2 * (h x ^ 2 * π.real {x} * (κ x).real {y}) +
-            2 * (h y ^ 2 * π.real {x} * (κ x).real {y})) :=
+        ≤ ∑ x, ∑ y, (2 * (π.real {x} * (κ x).real {y} * h x ^ 2) +
+            2 * (π.real {x} * (κ x).real {y} * h y ^ 2)) :=
           Finset.sum_le_sum fun x _ => Finset.sum_le_sum fun y _ => by
             have h2 : (h x + h y) ^ 2 ≤ 2 * h x ^ 2 + 2 * h y ^ 2 := by
               nlinarith [sq_nonneg (h x - h y)]
             refine (mul_le_mul_of_nonneg_left h2 (hw x y)).trans (le_of_eq ?_)
             simp only [w]
             ring
-      _ = 2 * ∑ x, ∑ y, h x ^ 2 * π.real {x} * (κ x).real {y} +
-            2 * ∑ x, ∑ y, h y ^ 2 * π.real {x} * (κ x).real {y} := by
-          simp only [Finset.mul_sum, Finset.sum_add_distrib]
       _ = 4 * ∑ x, π.real {x} * h x ^ 2 := by
-          rw [e₁, e₂]
-          simp only [mul_comm (h _ ^ 2)]
+          simp only [Finset.sum_add_distrib, ← Finset.mul_sum,
+            sum_sum_measureReal_mul_measureReal_mul_left,
+            hπ.sum_sum_measureReal_mul_measureReal_mul_right]
           ring
   rw [← hE]
   refine le_trans ?_ (mul_le_mul_of_nonneg_left hsum
@@ -352,7 +269,8 @@ private theorem bottleneckRatio_sq_mul_sum_le (hπ : κ.Invariant π) {h : S →
 `π` on a finite state space, every function satisfies `Φ⋆² Var_π f ≤ 2 E(f)`. -/
 theorem Invariant.bottleneckRatio_sq_mul_variance_le (hπ : κ.Invariant π) (f : S → ℝ) :
     κ.bottleneckRatio π ^ 2 * Var[f; π] ≤ 2 * κ.dirichletForm π f := by
-  obtain ⟨m, h₁, h₂⟩ := exists_median (π := π) f
+  obtain ⟨m, h₁, h₂⟩ := π.exists_measureReal_lt_le_half (f := f) Measurable.of_discrete.aemeasurable
+  rw [← one_div] at h₁ h₂
   set g : S → ℝ := fun x => f x - m
   -- The variance is at most the mean square deviation from the median.
   have hvar : Var[f; π] ≤ ∑ x, π.real {x} * g⁺ x ^ 2 + ∑ x, π.real {x} * g⁻ x ^ 2 := by
@@ -363,10 +281,9 @@ theorem Invariant.bottleneckRatio_sq_mul_variance_le (hπ : κ.Invariant π) (f 
           rw [integral_fintype Integrable.of_finite, ← Finset.sum_add_distrib]
           refine Finset.sum_congr rfl fun x _ => ?_
           simp only [smul_eq_mul, Pi.posPart_apply, Pi.negPart_apply]
-          rcases le_total (g x) 0 with hx | hx
-          · rw [posPart_eq_zero.2 hx, negPart_eq_neg.2 hx]
-            ring
-          · rw [posPart_eq_self.2 hx, negPart_eq_zero.2 hx]
+          rcases le_total (g x) 0 with hx | hx <;>
+            simp only [posPart_of_nonpos, posPart_of_nonneg, negPart_of_nonpos, negPart_of_nonneg,
+              hx] <;>
             ring
   -- Each part is supported on a set of mass at most `1/2`.
   have hsp : {x | 0 < g⁺ x} ⊆ {x | m < f x} := fun x hx => by

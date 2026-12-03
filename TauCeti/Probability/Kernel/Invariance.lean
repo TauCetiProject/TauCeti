@@ -56,9 +56,11 @@ row-vector and symmetric-matrix forms are in `TauCeti.Probability.Kernel.Matrix.
   each state.
 * `ProbabilityTheory.Kernel.Invariant.sum_measureReal_mul_measureReal`: on a finite space, the
   balance equation of a finite invariant measure in real masses.
-* `ProbabilityTheory.Kernel.Invariant.sum_sum_mul_measureReal_right` and
-  `ProbabilityTheory.Kernel.sum_sum_mul_measureReal_left`: weighted sums over the transitions
-  of an invariant measure and of a Markov kernel.
+* `ProbabilityTheory.Kernel.Invariant.sum_sum_mul_measureReal_right`,
+  `ProbabilityTheory.Kernel.sum_sum_mul_measureReal_left`,
+  `ProbabilityTheory.Kernel.Invariant.sum_sum_measureReal_mul_measureReal_mul_right` and
+  `ProbabilityTheory.Kernel.sum_sum_measureReal_mul_measureReal_mul_left`: weighted sums over the
+  transitions of an invariant measure and of a Markov kernel.
 * `ProbabilityTheory.Kernel.isReversible_iff_on_disjoint`: detailed balance can be checked on
   disjoint measurable sets.
 * `ProbabilityTheory.Kernel.Invariant.compProd_prod_compl_comm`: for an invariant finite measure
@@ -327,6 +329,24 @@ theorem sum_sum_mul_measureReal_left {T : Type*} [Fintype T] [MeasurableSpace T]
     (κ : Kernel T S) [IsMarkovKernel κ] (w : T → ℝ) :
     ∑ x, ∑ y, w x * (κ x).real {y} = ∑ x, w x := by
   simp [← Finset.mul_sum]
+
+/-- For a Markov kernel into a finite space, weighting each transition by `π {x} κ x {y}`, a
+function of the starting state sums to its `π`-weighted total:
+`∑ x, ∑ y, π {x} κ x {y} g x = ∑ x, π {x} g x`. -/
+theorem sum_sum_measureReal_mul_measureReal_mul_left {T : Type*} [Fintype T] [MeasurableSpace T]
+    (κ : Kernel T S) [IsMarkovKernel κ] (π : Measure T) (g : T → ℝ) :
+    ∑ x, ∑ y, π.real {x} * (κ x).real {y} * g x = ∑ x, π.real {x} * g x := by
+  simp_rw [mul_right_comm _ _ (g _), ← Finset.mul_sum]
+  simp
+
+/-- For a finite invariant measure `π`, weighting each transition by `π {x} κ x {y}`, a function
+of the target state sums to its `π`-weighted total:
+`∑ x, ∑ y, π {x} κ x {y} g y = ∑ y, π {y} g y`. -/
+theorem Invariant.sum_sum_measureReal_mul_measureReal_mul_right {κ : Kernel S S} {π : Measure S}
+    [IsFiniteMeasure π] (hπ : κ.Invariant π) (g : S → ℝ) :
+    ∑ x, ∑ y, π.real {x} * (κ x).real {y} * g y = ∑ y, π.real {y} * g y := by
+  rw [Finset.sum_comm]
+  simp_rw [← Finset.sum_mul, hπ.sum_measureReal_mul_measureReal]
 
 end Fintype
 

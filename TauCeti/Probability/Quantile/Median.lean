@@ -35,7 +35,10 @@ greatest. None of these statements assumes the law to be atomless.
 * `MeasureTheory.Measure.isMedian_quantile_half` — the quantile at level `1 / 2` is a median;
 * `MeasureTheory.Measure.isLeast_setOf_isMedian` and
   `MeasureTheory.Measure.isGreatest_setOf_isMedian` — the lower and upper quantile at level
-  `1 / 2` are the least and the greatest median.
+  `1 / 2` are the least and the greatest median;
+* `MeasureTheory.Measure.exists_measureReal_lt_le_half` — a real random variable on a probability
+  space has a value with at most half of the mass strictly above it and at most half strictly
+  below it.
 -/
 
 public section
@@ -108,5 +111,15 @@ theorem isGreatest_setOf_isMedian (μ : Measure ℝ) [IsProbabilityMeasure μ] :
     IsGreatest {m | μ.IsMedian m} (μ.upperQuantile 2⁻¹) := by
   rw [setOf_isMedian_eq_Icc]
   exact isGreatest_Icc (quantile_le_upperQuantile μ (by norm_num) (by norm_num))
+
+/-- A real random variable `f` on a probability space has a median: a value `m` such that at most
+half of the mass lies where `f > m`, and at most half where `f < m`. -/
+theorem exists_measureReal_lt_le_half {Ω : Type*} [MeasurableSpace Ω] (ν : Measure Ω)
+    [IsProbabilityMeasure ν] {f : Ω → ℝ} (hf : AEMeasurable f ν) :
+    ∃ m, ν.real {x | m < f x} ≤ 2⁻¹ ∧ ν.real {x | f x < m} ≤ 2⁻¹ := by
+  have h := (ν.map f).isMedian_quantile_half
+  exact ⟨(ν.map f).quantile 2⁻¹,
+    map_measureReal_apply_of_aemeasurable hf measurableSet_Ioi ▸ h.measureReal_Ioi_le,
+    map_measureReal_apply_of_aemeasurable hf measurableSet_Iio ▸ h.measureReal_Iio_le⟩
 
 end MeasureTheory.Measure

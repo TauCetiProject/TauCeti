@@ -138,14 +138,9 @@ theorem dirichletForm_posPart_add_dirichletForm_negPart_le :
   refine mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right ?_ measureReal_nonneg)
     measureReal_nonneg
   simp only [Pi.posPart_apply, Pi.negPart_apply]
-  rcases le_total (f x) 0 with hx | hx <;> rcases le_total (f y) 0 with hy | hy
-  · rw [posPart_eq_zero.2 hx, posPart_eq_zero.2 hy, negPart_eq_neg.2 hx, negPart_eq_neg.2 hy]
-    nlinarith
-  · rw [posPart_eq_zero.2 hx, posPart_eq_self.2 hy, negPart_eq_neg.2 hx, negPart_eq_zero.2 hy]
-    nlinarith
-  · rw [posPart_eq_self.2 hx, posPart_eq_zero.2 hy, negPart_eq_zero.2 hx, negPart_eq_neg.2 hy]
-    nlinarith
-  · rw [posPart_eq_self.2 hx, posPart_eq_self.2 hy, negPart_eq_zero.2 hx, negPart_eq_zero.2 hy]
+  rcases le_total (f x) 0 with hx | hx <;> rcases le_total (f y) 0 with hy | hy <;>
+    simp only [posPart_of_nonpos, posPart_of_nonneg, negPart_of_nonpos, negPart_of_nonneg, hx,
+      hy] <;>
     nlinarith
 
 /-- The Dirichlet form is continuous in the function. -/
