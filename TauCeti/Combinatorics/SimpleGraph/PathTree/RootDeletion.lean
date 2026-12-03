@@ -57,7 +57,7 @@ theorem pathTreePrepend_val (w : G.neighborSet u) {v : ({u}ᶜ : Set V)}
         (p.val.map (Embedding.induce _).toHom) := (rfl)
 
 /-- The first neighbour and the remaining path are uniquely determined by a nonempty path. -/
-theorem pathTreePrepend_sigma_injective : Function.Injective
+private theorem pathTreePrepend_sigma_injective : Function.Injective
     (fun p : Σ w : G.neighborSet u,
       Σ v, (G.induce ({u}ᶜ : Set V)).Path
         ⟨w, G.neighborSet_subset_compl u w.property⟩ v ↦
@@ -78,7 +78,7 @@ theorem pathTreePrepend_sigma_injective : Function.Injective
   rfl
 
 /-- Every vertex other than the root has a first edge and a tail in `G - u`. -/
-theorem exists_pathTreePrepend {p : Σ v, G.Path u v} (hp : p ≠ G.pathTreeRoot u) :
+private theorem exists_pathTreePrepend {p : Σ v, G.Path u v} (hp : p ≠ G.pathTreeRoot u) :
     ∃ (w : G.neighborSet u)
       (q : Σ v, (G.induce ({u}ᶜ : Set V)).Path
         ⟨w, G.neighborSet_subset_compl u w.property⟩ v),
@@ -129,7 +129,7 @@ theorem pathTreePrepend_adj (w : G.neighborSet u)
   exact or_congr (extension p q) (extension q p)
 
 /-- Adjacent nonroot paths have the same first neighbour of the root. -/
-theorem neighbor_eq_of_pathTreePrepend_adj (w w' : G.neighborSet u)
+private theorem neighbor_eq_of_pathTreePrepend_adj (w w' : G.neighborSet u)
     (p : Σ v, (G.induce ({u}ᶜ : Set V)).Path
       ⟨w, G.neighborSet_subset_compl u w.property⟩ v)
     (q : Σ v, (G.induce ({u}ᶜ : Set V)).Path
