@@ -55,13 +55,13 @@ constant paths, whose tori lie over circles of `M`
 
 The same area is the integral `∫_v σ`, in the orientation `ds ∧ dt`, of the reflected map
 `v (s, t) = u (-s, t)`
-(`areaTransgression_torusClassHom_eq_rectangleIntegral_comp_neg_fst`, in the namespace
+(`areaTransgression_torusClassHom_eq_rectangleIntegral_comp_prodMap_neg_id`, in the namespace
 `TauCeti.SmoothMappingTorus`): the densities satisfy `σ(∂_s v, ∂_t v) = σ(∂_t u, ∂_s u)` at the
-reflected point (`TauCeti.mpullback_comp_neg_fst_apply_eq_mpullback_apply_swap`). So the torus
-swept by a loop of sections, read in the order `(t, s)` with the orientation `dt ∧ ds`, and the
-reflected family, read in the order `(s, t)` with the orientation `ds ∧ dt`, have the same area:
-the two readings of Floer–Novikov theory, related by the reflection `s ↦ -s`, assign the same
-period to a loop of sections.
+reflected point (`TauCeti.mpullback_comp_prodMap_neg_id_apply_eq_mpullback_apply_swap`). So the
+torus swept by a loop of sections, read in the order `(t, s)` with the orientation `dt ∧ ds`, and
+the reflected family, read in the order `(s, t)` with the orientation `ds ∧ dt`, have the same
+area: the two readings of Floer–Novikov theory, related by the reflection `s ↦ -s`, assign the same
+area transgression to a loop of sections.
 
 For a symplectomorphism `φ` and its symplectic form `σ`, this is the area transgression of the
 Floer theory of `φ⁻¹`: with the Chern transgression it defines the period homomorphism of loops of
@@ -87,7 +87,7 @@ transgression `1`.
   swept out by a smooth loop of seamed paths is its area.
 * `TauCeti.SmoothMappingTorus.areaTransgression_torusClassHom_eq_zero_of_const`: a loop of
   constant seamed paths has area transgression zero.
-* `areaTransgression_torusClassHom_eq_rectangleIntegral_comp_neg_fst`, in the namespace
+* `areaTransgression_torusClassHom_eq_rectangleIntegral_comp_prodMap_neg_id`, in the namespace
   `TauCeti.SmoothMappingTorus`: the area transgression is also the area of the reflected family in
   the orientation `ds ∧ dt`.
 
@@ -342,13 +342,13 @@ theorem areaTransgression_torusClassHom_eq_zero_of_const {x : ℝ → M}
 class of `p`, its area `∫₀¹ ∫₀¹ σ(∂_t u, ∂_s u) dt ds` in the orientation `dt ∧ ds`, is the integral
 `∫_v σ` over the unit square, in the orientation `ds ∧ dt`, of the reflected map
 `v (s, t) = u (-s, t)`. -/
-theorem areaTransgression_torusClassHom_eq_rectangleIntegral_comp_neg_fst
+theorem areaTransgression_torusClassHom_eq_rectangleIntegral_comp_prodMap_neg_id
     (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I ∞ u) (hseam : ∀ s t, u (s, t + 1) = φ.symm (u (s, t)))
     (hper : ∀ s t, u (s + 1, t) = u (s, t)) {γ : SeamedPath φ.toHomeomorph.symm}
     (p : Ω^ (Fin 1) (SeamedPath φ.toHomeomorph.symm) γ)
     (hp : ∀ s t : unitInterval, (p fun _ ↦ s).val t = u (s, t)) :
     areaTransgression hσ hσc (SeamedPath.torusClassHom _ γ (Additive.ofMul ⟦p⟧)) =
-      rectangleIntegral σ.val (fun z ↦ u (-z.1, z.2)) (0, 0) (1, 1) := by
+      rectangleIntegral σ.val (u ∘ Prod.map Neg.neg id) (0, 0) (1, 1) := by
   have hdu : MDifferentiable 𝓘(ℝ, ℝ × ℝ) I u := hu.mdifferentiable (by simp)
   -- By periodicity in `s`, the integral of `u` over `[-1, 0] × [0, 1]` is that over the unit
   -- square.
@@ -358,7 +358,7 @@ theorem areaTransgression_torusClassHom_eq_rectangleIntegral_comp_neg_fst
   rw [hu1] at hshift
   norm_num at hshift
   rw [areaTransgression_torusClassHom hσ hσc hu hseam hper p hp,
-    rectangleIntegral_comp_neg_fst σ.val hdu, neg_zero, rectangleIntegral_symm_fst σ.val u (-1),
-    hshift]
+    rectangleIntegral_comp_prodMap_neg_id σ.val hdu, neg_zero,
+    rectangleIntegral_symm_fst σ.val u (-1), hshift]
 
 end TauCeti.SmoothMappingTorus
