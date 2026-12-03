@@ -64,12 +64,6 @@ private def idx (i : LineQuiver n) : ℕ :=
 private theorem idx_lt (i : LineQuiver n) : idx i < n :=
   ((OrientedQuiver.vertexEquiv _ _).symm i).isLt
 
-private theorem le_iff_idx {i j : LineQuiver n} : i ≤ j ↔ idx i ≤ idx j :=
-  Iff.rfl
-
-private theorem lt_iff_idx {i j : LineQuiver n} : i < j ↔ idx i < idx j :=
-  Iff.rfl
-
 /-- The vertex of the line quiver at a given position. -/
 private def ofIdx (i : ℕ) (hi : i < n) : LineQuiver n :=
   OrientedQuiver.vertexEquiv _ _ ⟨i, hi⟩
@@ -81,16 +75,6 @@ private theorem eq_ofIdx_iff {j : LineQuiver n} {i : ℕ} (hi : i < n) :
     j = ofIdx i hi ↔ idx j = i := by
   rw [ofIdx, ← Equiv.symm_apply_eq, Fin.ext_iff]
   rfl
-
-/-- There is one arrow from `i` to `j` when `j` is the successor of `i`, and none otherwise. -/
-private theorem card_hom (i j : LineQuiver n) :
-    Fintype.card (i ⟶ j) = if idx i + 1 = idx j then 1 else 0 := by
-  rw [Fintype.card_eq_nat_card]
-  split_ifs with h
-  · obtain ⟨e⟩ := (nonempty_hom_iff i j).mpr h
-    exact Nat.card_eq_one_iff_unique.mpr ⟨inferInstance, ⟨e⟩⟩
-  · have : IsEmpty (i ⟶ j) := ⟨fun e ↦ h ((nonempty_hom_iff i j).mp ⟨e⟩)⟩
-    exact Nat.card_of_isEmpty
 
 /-- **The Tits form of the linearly oriented `Aₙ` quiver is positive definite.** Twice the Tits
 form is the form of the matrix `2I - A` of the underlying path graph, the Cartan matrix of `Aₙ`. -/
@@ -108,23 +92,24 @@ theorem titsForm_posDef (n : ℕ) : (titsForm (LineQuiver n)).PosDef := by
 `v = b`. -/
 private theorem sum_card_hom_from_mul_indicator {a b v : LineQuiver n} (hav : a ≤ v) (hvb : v ≤ b) :
     ∑ w, (Fintype.card (v ⟶ w) : ℤ) * (Set.Icc a b).indicator 1 w = if v < b then 1 else 0 := by
-  rw [le_iff_idx] at hav hvb
-  simp only [card_hom, Nat.cast_ite, Nat.cast_one, Nat.cast_zero, ite_mul, one_mul, zero_mul]
+  simp only [le_iff, Fin.le_def, ← idx.eq_def] at hav hvb
+  simp only [card_hom, ← idx.eq_def, Nat.cast_ite, Nat.cast_one, Nat.cast_zero, ite_mul, one_mul,
+    zero_mul]
   split_ifs with hlt
-  · rw [lt_iff_idx] at hlt
+  · simp only [lt_iff, Fin.lt_def, ← idx.eq_def] at hlt
     have hn : idx v + 1 < n := by have := idx_lt b; omega
     rw [Finset.sum_eq_single (ofIdx (idx v + 1) hn)]
     · rw [Set.indicator_of_mem, Pi.one_apply, idx_ofIdx, ite_eq_left rfl]
-      simp only [Set.mem_Icc, le_iff_idx, idx_ofIdx]
+      simp only [Set.mem_Icc, le_iff, Fin.le_def, ← idx.eq_def, idx_ofIdx]
       omega
     · intro w _ hw
       exact ite_eq_right fun h ↦ hw ((eq_ofIdx_iff hn).mpr h.symm)
     · simp
-  · rw [lt_iff_idx] at hlt
+  · simp only [lt_iff, Fin.lt_def, ← idx.eq_def] at hlt
     refine Finset.sum_eq_zero fun w _ ↦ ?_
     split_ifs with h
     · rw [Set.indicator_of_notMem]
-      simp only [Set.mem_Icc, le_iff_idx, not_and, not_le]
+      simp only [Set.mem_Icc, le_iff, Fin.le_def, ← idx.eq_def, not_and, not_le]
       omega
     · rfl
 
@@ -132,23 +117,24 @@ private theorem sum_card_hom_from_mul_indicator {a b v : LineQuiver n} (hav : a 
 `v = a`. -/
 private theorem sum_card_hom_to_mul_indicator {a b v : LineQuiver n} (hav : a ≤ v) (hvb : v ≤ b) :
     ∑ w, (Fintype.card (w ⟶ v) : ℤ) * (Set.Icc a b).indicator 1 w = if a < v then 1 else 0 := by
-  rw [le_iff_idx] at hav hvb
-  simp only [card_hom, Nat.cast_ite, Nat.cast_one, Nat.cast_zero, ite_mul, one_mul, zero_mul]
+  simp only [le_iff, Fin.le_def, ← idx.eq_def] at hav hvb
+  simp only [card_hom, ← idx.eq_def, Nat.cast_ite, Nat.cast_one, Nat.cast_zero, ite_mul, one_mul,
+    zero_mul]
   split_ifs with hlt
-  · rw [lt_iff_idx] at hlt
+  · simp only [lt_iff, Fin.lt_def, ← idx.eq_def] at hlt
     have hn : idx v - 1 < n := by have := idx_lt v; omega
     rw [Finset.sum_eq_single (ofIdx (idx v - 1) hn)]
     · rw [Set.indicator_of_mem, Pi.one_apply, idx_ofIdx, ite_eq_left (by omega)]
-      simp only [Set.mem_Icc, le_iff_idx, idx_ofIdx]
+      simp only [Set.mem_Icc, le_iff, Fin.le_def, ← idx.eq_def, idx_ofIdx]
       omega
     · intro w _ hw
       exact ite_eq_right fun h ↦ hw ((eq_ofIdx_iff hn).mpr (by omega))
     · simp
-  · rw [lt_iff_idx] at hlt
+  · simp only [lt_iff, Fin.lt_def, ← idx.eq_def] at hlt
     refine Finset.sum_eq_zero fun w _ ↦ ?_
     split_ifs with h
     · rw [Set.indicator_of_notMem]
-      simp only [Set.mem_Icc, le_iff_idx, not_and, not_le]
+      simp only [Set.mem_Icc, le_iff, Fin.le_def, ← idx.eq_def, not_and, not_le]
       omega
     · rfl
 
@@ -255,10 +241,9 @@ theorem exists_iso_intervalRep {M : QuiverRep k (LineQuiver n)} (hM : Indecompos
   refine ⟨a, b, hab, nonempty_iso_of_dimVector_eq_of_indecomposable (titsForm_posDef n) M _ hM
     (indecomposable_intervalRep hab) hfd (isFinDim_intervalRep k a b) ?_⟩
   funext j
-  have hj := congrFun hd j
-  simp only [Set.indicator_apply, Set.mem_Icc, Pi.one_apply] at hj
-  simp only [dimVector_apply, finrank_intervalRep_obj] at hj ⊢
-  split_ifs at hj ⊢ <;> simp_all
+  have hj := congrFun (hd.trans (cast_dimVector_intervalRep k a b).symm) j
+  simp only [Function.comp_apply] at hj
+  exact_mod_cast hj
 
 /-- **The finite-dimensional indecomposable representations of the linearly oriented `Aₙ` quiver
 are exactly the nonempty interval representations**, up to isomorphism. -/

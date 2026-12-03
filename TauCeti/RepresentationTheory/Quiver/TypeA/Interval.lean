@@ -279,6 +279,19 @@ theorem finrank_intervalRep_obj (i : LineQuiver n) :
     exact Module.finrank_zero_of_subsingleton (R := k)
       (M := (intervalRep k a b).obj ((Paths.of (LineQuiver n)).obj i))
 
+/-- The dimension vector of an interval representation is its support indicator. -/
+@[simp]
+theorem dimVector_intervalRep :
+    dimVector (intervalRep k a b) = fun i ↦ if a ≤ i ∧ i ≤ b then 1 else 0 := by
+  funext i
+  simp only [dimVector_apply, finrank_intervalRep_obj]
+
+/-- The integral dimension vector of an interval representation is its support indicator. -/
+theorem cast_dimVector_intervalRep :
+    ((↑) ∘ dimVector (intervalRep k a b) : LineQuiver n → ℤ) = (Set.Icc a b).indicator 1 := by
+  funext i
+  simp [dimVector_intervalRep, Set.indicator_apply]
+
 variable {k a b}
 
 /-- A nonempty interval is a brick: its endomorphism space has dimension one over `k`. -/
