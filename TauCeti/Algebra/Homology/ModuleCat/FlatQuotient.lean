@@ -108,7 +108,7 @@ theorem homologyBaseChange_tmul_moduleCatKerHomologyClass
       moduleCatKerHomologyClass
         (((ModuleCat.extendScalars (algebraMap R S)).mapHomologicalComplex c).obj K)
         hij (K.extendScalarsTmulCycle S s z) := by
-  simp only [homologyBaseChange, LinearMap.comp_apply, LinearEquiv.coe_coe,
+  simp only [homologyBaseChange, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     LinearEquiv.baseChange_tmul]
   apply K.homologyExtendScalarsLinearEquiv_symm_apply
   simp only [LinearMap.coe_homologyBaseChange_tmul,

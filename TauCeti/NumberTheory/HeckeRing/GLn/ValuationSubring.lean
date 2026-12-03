@@ -7,7 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Cartan.ValuationSubring
 public import TauCeti.NumberTheory.HeckeRing.GLn.FractionRing
-public import TauCeti.RepresentationTheory.HeckeAlgebra.GelfandTrick
+public import TauCeti.RepresentationTheory.HeckeAlgebra.FunctionAlgebra
 
 /-!
 # Gelfand's trick for `GL_n` over a valuation subring
@@ -29,6 +29,8 @@ inverse transpose (`Matrix.GeneralLinearGroup.inverseTranspose`), we establish:
   `(GL n F, integralGL O F n)`.
 * `Subgroup.IsHeckeFunction.heckeOp_comm_integralGL`: commutativity of spherical Hecke operators
   on `integralGL O F n`-fixed vectors.
+* `Subgroup.HeckeFunctionAlgebra.instCommSemiringIntegralGL`: the algebra of Hecke functions of
+  `(GL n F, integralGL O F n)` over a commutative semiring is commutative.
 
 ## References
 
@@ -128,6 +130,15 @@ theorem Subgroup.IsHeckeFunction.heckeOp_comm_integralGL {A W F : Type*} [CommSe
     π.heckeOp (integralGL O F n) f (π.heckeOp (integralGL O F n) f' v) =
       π.heckeOp (integralGL O F n) f' (π.heckeOp (integralGL O F n) f v) :=
   hf.heckeOp_comm hf' hv inverseTranspose O.exists_inverseTranspose_inv_mem_doubleCoset
+
+/-- **Gelfand's trick (commutativity of the Hecke algebra) for `GL_n(F)` over a valuation subring
+`O`.** The algebra of Hecke functions of `(GL n F, integralGL O F n)` over a commutative semiring
+`A` is commutative. -/
+instance Subgroup.HeckeFunctionAlgebra.instCommSemiringIntegralGL {A F : Type*} [CommSemiring A]
+    [Field F] (O : ValuationSubring F) :
+    CommSemiring ((integralGL O F n).HeckeFunctionAlgebra A) where
+  mul_comm :=
+    commute_of_inv_mem_doubleCoset inverseTranspose O.exists_inverseTranspose_inv_mem_doubleCoset
 
 end GLnValuation
 

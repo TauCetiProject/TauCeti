@@ -202,7 +202,7 @@ private theorem exists_pos_forall_closedBall_basepointDivisor {f : ℂ → Sym �
       {t | t ≠ w → f t ∉ Sym.basepointDivisor z} ∈ 𝓝 w := fun w hw => by
     have hiso := eventually_nhdsWithin_iff.1 <|
       eventually_notMem_basepointDivisor_of_isPreconnected z hU hfc (fun w hw _ => ha w hw)
-        (exists_mem_notMem_basepointDivisor_of_frontier ⟨w, hw.1⟩ hUc hf hfr) hw.1 hw.2
+        (exists_mem_notMem_basepointDivisor_of_frontier ⟨w, hw.1⟩ hUc hf hfr) hw.1
     exact inter_mem (inter_mem (hUo.mem_nhds hw.1) ((hfc w hw.1).preimage_mem_nhds
       ((symChartAt (K := ℂ) (f w)).open_source.mem_nhds (mem_symChartAt_source _)))) hiso
   obtain ⟨r, hr, hrS, hsep⟩ := (eventually_mem_nhdsWithin.and
