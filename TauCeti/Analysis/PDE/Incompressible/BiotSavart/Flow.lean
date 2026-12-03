@@ -79,6 +79,21 @@ private theorem logLipschitzWith_convolution_biotSavartKernel_of_mem_Icc
   (o.logLipschitzWith_convolution_biotSavartKernel (hω s hs) (hM s hs)).weaken
     (Real.toNNReal_le_toNNReal (by gcongr; exact hA s hs))
 
+variable {φ : ℝ → E → E} {t : ℝ}
+
+/-- Every flow on `[a, b]` of the velocity of a vorticity bounded in `L¹ ∩ L^∞` preserves area.
+Unlike `Orientation.exists_isFlowOn_convolution_biotSavartKernel`, this applies to a given flow
+`φ`. -/
+theorem measurePreserving_of_isFlowOn_convolution_biotSavartKernel
+    (hω : ∀ s ∈ Icc a b, Integrable (ω s)) (hA : ∀ s ∈ Icc a b, ∫ y, ‖ω s y‖ ≤ A)
+    (hM : ∀ s ∈ Icc a b, ∀ᵐ y, ‖ω s y‖ ≤ M)
+    (hcont : ∀ x, ContinuousOn (fun s ↦ (ω s ⋆[lsmul ℝ ℝ] o.biotSavartKernel) x) (Icc a b))
+    (hφ : IsFlowOn (fun s ↦ ω s ⋆[lsmul ℝ ℝ] o.biotSavartKernel) φ a b) (ht : t ∈ Icc a b) :
+    MeasurePreserving (φ t) :=
+  hφ.measurePreserving_of_isSolenoidalOn hcont
+    (o.logLipschitzWith_convolution_biotSavartKernel_of_mem_Icc hω hA hM)
+    (fun s hs ↦ o.isSolenoidalOn_convolution_biotSavartKernel (hω s hs)) ht
+
 /-- **The flow of a planar velocity with bounded integrable vorticity.** For `s ∈ [a, b]` let
 `∫ |ω s| ≤ A` and `|ω s| ≤ M` almost everywhere, and let the velocity `u s = ω s ⋆ K` be continuous
 in `s` at every point. Then `u` has a flow `φ` on `[a, b]`. It is unique on `[a, b]` and jointly
@@ -111,29 +126,13 @@ theorem exists_isFlowOn_convolution_biotSavartKernel (hω : ∀ s ∈ Icc a b, I
     have hM₀ : 0 ≤ M := (norm_nonneg _).trans hy
     exact Real.coe_toNNReal _ (by positivity)
   obtain ⟨e, he, hsymm⟩ := hφ.exists_homeomorph_of_logLipschitzWith hcont hLL ht
-  refine ⟨e, he, he ▸ hφ.measurePreserving_of_isSolenoidalOn hcont hLL
-    (fun s hs ↦ o.isSolenoidalOn_convolution_biotSavartKernel (hω s hs)) ht, fun x ↦ ?_⟩
+  refine ⟨e, he, he ▸ o.measurePreserving_of_isFlowOn_convolution_biotSavartKernel hω hA hM hcont
+    hφ ht, fun x ↦ ?_⟩
   have h := hφ.holderOnWith_ball hLL ht x
   rw [hC, ← he] at h
   exact ⟨h, by simpa only [hC] using hsymm x⟩
 
-
 /-! ### Vorticity transported by the flow -/
-
-variable {φ : ℝ → E → E} {t : ℝ}
-
-/-- Every flow on `[a, b]` of the velocity of a vorticity bounded in `L¹ ∩ L^∞` preserves area.
-Unlike `Orientation.exists_isFlowOn_convolution_biotSavartKernel`, this applies to a given flow
-`φ`. -/
-theorem measurePreserving_of_isFlowOn_convolution_biotSavartKernel
-    (hω : ∀ s ∈ Icc a b, Integrable (ω s)) (hA : ∀ s ∈ Icc a b, ∫ y, ‖ω s y‖ ≤ A)
-    (hM : ∀ s ∈ Icc a b, ∀ᵐ y, ‖ω s y‖ ≤ M)
-    (hcont : ∀ x, ContinuousOn (fun s ↦ (ω s ⋆[lsmul ℝ ℝ] o.biotSavartKernel) x) (Icc a b))
-    (hφ : IsFlowOn (fun s ↦ ω s ⋆[lsmul ℝ ℝ] o.biotSavartKernel) φ a b) (ht : t ∈ Icc a b) :
-    MeasurePreserving (φ t) :=
-  hφ.measurePreserving_of_isSolenoidalOn hcont
-    (o.logLipschitzWith_convolution_biotSavartKernel_of_mem_Icc hω hA hM)
-    (fun s hs ↦ o.isSolenoidalOn_convolution_biotSavartKernel (hω s hs)) ht
 
 /-- **Conservation of the distribution of the vorticity.** Let `ω` be transported by the flow `φ`
 of its own velocity on `[a, b]`, that is `ω s (φ s x) = ω a x`, as for Yudovich's solutions
