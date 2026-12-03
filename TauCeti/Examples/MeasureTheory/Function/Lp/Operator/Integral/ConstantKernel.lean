@@ -5,8 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.MeasureTheory.Function.L2Space.MeanZero
 public import TauCeti.MeasureTheory.Function.Lp.Operator.Integral.Kernel.Unitary
 public import TauCeti.MeasureTheory.Measure.Lebesgue.Basic
+import TauCeti.MeasureTheory.Function.L2Space
+import TauCeti.MeasureTheory.Function.Lp.Const
 import TauCeti.MeasureTheory.Function.Lp.Star
 
 /-!
@@ -34,11 +37,6 @@ namespace TauCeti.Examples
 
 variable {α 𝕜 : Type*} [RCLike 𝕜] [MeasurableSpace α] (μ : Measure α) [IsProbabilityMeasure μ]
 
-/-- For a probability measure, the constant function `1` is a unit vector of `L²(μ)`. -/
-private theorem norm_Lp_const_one : ‖Lp.const 2 μ (1 : 𝕜)‖ = 1 := by
-  rw [Lp.norm_const' 2 μ (1 : 𝕜) two_ne_zero ENNReal.ofNat_ne_top, norm_one, one_mul,
-    probReal_univ, Real.one_rpow]
-
 variable (𝕜) in
 /-- The constant kernel `(x, y) ↦ 1 · conj 1` in `L²(μ ⊗ μ)`. -/
 def constKernel : Lp 𝕜 2 (μ.prod μ) := Lp.prodMul (Lp.const 2 μ 1) (star (Lp.const 2 μ 1))
@@ -51,14 +49,17 @@ theorem constKernel_eq_const : constKernel 𝕜 μ = Lp.const 2 (μ.prod μ) 1 :
 
 /-- `‖1‖_{L²(μ ⊗ μ)} = 1`. -/
 theorem norm_constKernel : ‖constKernel 𝕜 μ‖ = 1 := by
-  rw [constKernel, Lp.norm_prodMul, norm_star, norm_Lp_const_one, one_mul]
+  rw [constKernel, Lp.norm_prodMul, norm_star, Lp.norm_const_of_isProbabilityMeasure two_ne_zero,
+    norm_one, one_mul]
 
 /-- **The constant kernel is the projection onto the constants.** -/
 theorem integralOperatorL2_constKernel :
-    integralOperatorL2 μ μ (constKernel 𝕜 μ) = (𝕜 ∙ Lp.const 2 μ (1 : 𝕜)).starProjection := by
+    integralOperatorL2 μ μ (constKernel 𝕜 μ) =
+      (LinearMap.range (Lp.constₗ 2 μ 𝕜 : 𝕜 →ₗ[𝕜] Lp 𝕜 2 μ)).starProjection := by
   ext1 f
   rw [constKernel, integralOperatorL2_prodMul_star, InnerProductSpace.rankOne_apply,
-    Submodule.starProjection_unit_singleton 𝕜 (norm_Lp_const_one μ)]
+    Measure.starProjection_range_constₗ, L2.inner_const_one, average_eq_integral,
+    ← Lp.constₗ_apply 2 μ 𝕜, ← Lp.constₗ_apply 2 μ 𝕜, ← map_smul, smul_eq_mul, mul_one]
 
 /-- **Hilbert–Schmidt norm of the constant kernel.** `‖T_1‖₂ = 1 = ‖1‖_{L²(μ ⊗ μ)}`. -/
 theorem schattenGauge_two_integralOperatorL2_constKernel :
@@ -69,7 +70,8 @@ theorem schattenGauge_two_integralOperatorL2_constKernel :
 of the constant kernel `1` is the projection onto the constants. -/
 theorem integralOperatorL2_constKernel_volume_restrict_Icc_zero_one :
     integralOperatorL2 _ _ (constKernel 𝕜 (volume.restrict (Icc (0 : ℝ) 1))) =
-      (𝕜 ∙ Lp.const 2 (volume.restrict (Icc (0 : ℝ) 1)) (1 : 𝕜)).starProjection :=
+      (LinearMap.range
+        (Lp.constₗ 2 (volume.restrict (Icc (0 : ℝ) 1)) 𝕜 : 𝕜 →ₗ[𝕜] Lp 𝕜 2 _)).starProjection :=
   integralOperatorL2_constKernel _
 
 /-- **Hilbert–Schmidt norm of the constant kernel on `[0, 1]`.** For Lebesgue measure on
