@@ -36,7 +36,10 @@ import Mathlib.Topology.Maps.Strict.Group
 Every algebra homomorphism of affinoid algebras induces a `𝓀[K]`-algebra homomorphism on their
 canonical reductions `A° / A°°`. Its kernel consists of the classes of power-bounded elements
 whose images have supremum seminorm less than one. These maps preserve identities and
-composition. No continuity or contractivity for the chosen complete algebra norms is assumed.
+composition. No continuity or contractivity for the chosen complete algebra norms is assumed;
+as affinoid homomorphisms are continuous anyway, the reduction map is the map of canonical
+reductions `TauCeti.Huber.CanonicalReduction.map` of the underlying continuous ring homomorphism
+(`AlgHom.toRingHom_reductionMap`).
 
 Injectivity on canonical reductions is equivalent to preservation of the supremum seminorm.
 The forward implication uses the value-group exponent to rescale a power of an element to
@@ -232,6 +235,18 @@ theorem reductionMap_comp (g : B →ₐ[K] C) (f : A →ₐ[K] B)
   apply Ideal.Quotient.ringHom_ext
   ext a
   simp [powerBoundedMap_comp g f hA hB hC]
+
+/-- The reduction map of an affinoid algebra homomorphism is the map of canonical reductions
+induced by the homomorphism as a continuous ring homomorphism (every homomorphism of affinoid
+algebras is continuous, `TauCeti.IsAffinoidAlgebra.continuous_algHom`). -/
+theorem toRingHom_reductionMap (f : A →ₐ[K] B) (hA : IsAffinoidAlgebra K A)
+    (hB : IsAffinoidAlgebra K B) (hf : Continuous f) :
+    (f.reductionMap hA hB).toRingHom = CanonicalReduction.map f.toRingHom hf
+      fun a ha ↦ coe_powerBoundedMap f hA hB ⟨a, ha⟩ ▸ (f.powerBoundedMap hA hB ⟨a, ha⟩).property :=
+  Ideal.Quotient.ringHom_ext <| RingHom.ext fun a ↦ by
+    simp only [RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, reductionMap_mk,
+      CanonicalReduction.map_mk]
+    exact congrArg (Ideal.Quotient.mk _) (Subtype.ext (coe_powerBoundedMap f hA hB a))
 
 /-- A class lies in the kernel precisely when its image has supremum seminorm less than one. -/
 @[simp↓]

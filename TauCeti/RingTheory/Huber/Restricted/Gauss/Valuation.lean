@@ -9,6 +9,8 @@ public import TauCeti.RingTheory.Huber.Restricted.Gauss.Norm
 public import TauCeti.RingTheory.Huber.WeightedRestrictedSeries.GaussValuation
 public import TauCeti.RingTheory.Valuation.Continuous.Valued
 
+import TauCeti.RingTheory.MvPowerSeries.TateAlgebra.UnitBall
+
 /-!
 # The unit Gauss valuation on the Tate algebra and comparison with the Gauss norm
 
@@ -44,6 +46,9 @@ valuation at most `1` via `TauCeti.Huber.weightedSubring_powerBoundedSubring_eq`
 * `TauCeti.Huber.unitGaussValuation_le_one_iff_mem_weightedSubring` and
   `TauCeti.Huber.unitGaussValuation_le_one_of_mem_powerBoundedSubring`: elements of unit Gauss
   valuation at most `1` and power-bounded elements.
+* `TauCeti.Huber.isTopologicallyNilpotent_iff_unitGaussValuation_lt_one`: over a nontrivially
+  normed field, the topologically nilpotent elements are those of unit Gauss valuation less than
+  `1`.
 
 ## References
 
@@ -230,5 +235,22 @@ theorem unitGaussValuation_le_one_of_mem_powerBoundedSubring
     (weightedSubring_powerBoundedSubring_eq (K := K) n ▸ hf)
 
 end UnitGaussValuation
+
+section Nontrivial
+
+variable {n : ℕ} {K : Type*} [NontriviallyNormedField K] [IsUltrametricDist K]
+
+/-- **The topologically nilpotent elements of `K⟨T₁, …, Tₙ⟩` are the series of unit Gauss
+valuation less than `1`**, over a nontrivially normed ultrametric field `K`. -/
+theorem isTopologicallyNilpotent_iff_unitGaussValuation_lt_one
+    {f : weightedRestrictedSubring (fun _ : Fin n ↦ ({1} : Set K)) isWeightFamily_one_weight} :
+    IsTopologicallyNilpotent f ↔ unitGaussValuation n K f < 1 := by
+  rw [← isTopologicallyNilpotent_ringEquiv_iff restrictedMvPowerSeriesGaussEquiv
+      continuous_restrictedMvPowerSeriesGaussEquiv
+      continuous_restrictedMvPowerSeriesGaussEquiv_symm,
+    TauCeti.MvPowerSeries.isTopologicallyNilpotent_iff_norm_lt_one, ← NNReal.coe_lt_coe,
+    coe_unitGaussValuation_eq_norm, NNReal.coe_one]
+
+end Nontrivial
 
 end TauCeti.Huber
