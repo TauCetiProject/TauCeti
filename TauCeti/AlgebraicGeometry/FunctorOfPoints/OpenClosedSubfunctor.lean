@@ -71,6 +71,20 @@ def IsClosedSubfunctor (G : Subfunctor F) : Prop :=
     ∀ (B : CommAlgCat.{u} R) (φ : A ⟶ B),
       F.map φ.op.op x ∈ G.obj (op (op B)) ↔ ∀ a ∈ I, φ.hom a = 0
 
+/-- Unfolds `TauCeti.FunctorOfPoints.IsOpenSubfunctor`. -/
+theorem isOpenSubfunctor_iff (G : Subfunctor F) :
+    IsOpenSubfunctor G ↔ ∀ (A : CommAlgCat.{u} R) (x : F.obj (op (op A))), ∃ I : Ideal A,
+      ∀ (B : CommAlgCat.{u} R) (φ : A ⟶ B),
+        F.map φ.op.op x ∈ G.obj (op (op B)) ↔ I.map φ.hom = ⊤ :=
+  Iff.rfl
+
+/-- Unfolds `TauCeti.FunctorOfPoints.IsClosedSubfunctor`. -/
+theorem isClosedSubfunctor_iff (G : Subfunctor F) :
+    IsClosedSubfunctor G ↔ ∀ (A : CommAlgCat.{u} R) (x : F.obj (op (op A))), ∃ I : Ideal A,
+      ∀ (B : CommAlgCat.{u} R) (φ : A ⟶ B),
+        F.map φ.op.op x ∈ G.obj (op (op B)) ↔ ∀ a ∈ I, φ.hom a = 0 :=
+  Iff.rfl
+
 /-- The point `h_A ⟶ F` given by `x ∈ F(A)` sends `φ : A ⟶ B` to the image of `x` along `φ`. -/
 theorem yonedaEquiv_symm_app_op {A B : CommAlgCat.{u} R} (x : F.obj (op (op A))) (φ : A ⟶ B) :
     (yonedaEquiv.symm x).app (op (op B)) φ.op = F.map φ.op.op x :=
