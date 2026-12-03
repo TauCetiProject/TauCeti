@@ -444,7 +444,7 @@ theorem contMDiff_ofFnNodup :
 omit [IsManifold 𝓘(ℂ) 1 α] in
 /-- The real differential of `ofFnNodup` at a tuple of distinct points is the real differential
 of `Sym.ofFn` there. -/
-private theorem mfderiv_ofFnNodup_apply (p : injectiveTupleOpens α n)
+theorem mfderiv_ofFnNodup_apply (p : injectiveTupleOpens α n)
     (v : TangentSpace (ModelWithCorners.pi fun _ : Fin n => 𝓘(ℝ, ℂ)) p) :
     mfderiv (ModelWithCorners.pi fun _ : Fin n => 𝓘(ℝ, ℂ)) 𝓘(ℝ, Fin n → ℂ) ofFnNodup p v =
       mfderiv (ModelWithCorners.pi fun _ : Fin n => 𝓘(ℝ, ℂ)) 𝓘(ℝ, Fin n → ℂ)
