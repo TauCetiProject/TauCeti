@@ -166,6 +166,30 @@ open scoped TauCeti.ManifoldWeakWhitney
 
 variable {n : ℕ∞ω} [IsManifold I n M]
 
+omit [FiniteDimensional ℝ E] in
+/-- On a compact coordinate set `K` of a boundaryless manifold, every map in the ball of radius `δ`
+about `f` for the compact chart `C²` seminorm of `K` has first and second coordinate derivatives
+within `δ` of those of `f` on `K`. -/
+private theorem norm_fderiv_sub_le_of_mem_ball_chartCkSeminorm {f g : C^n⟮I, M; 𝓘(ℝ), ℝ⟯}
+    (hn : ((2 : ℕ) : ℕ∞ω) ≤ n) {K : TopologicalSpace.Compacts (extChartAt I x).target} {δ : ℝ}
+    (hg : g ∈ (ContMDiffMap.chartCkSeminorm x K 2 hn).ball f δ) {z : (extChartAt I x).target}
+    (hz : z ∈ K) :
+    ‖fderiv ℝ (g ∘ (extChartAt I x).symm) z - fderiv ℝ (f ∘ (extChartAt I x).symm) z‖ ≤ δ ∧
+      ‖fderiv ℝ (fderiv ℝ (g ∘ (extChartAt I x).symm)) z -
+        fderiv ℝ (fderiv ℝ (f ∘ (extChartAt I x).symm)) z‖ ≤ δ := by
+  have hT : IsOpen (extChartAt I x).target := isOpen_extChartAt_target x
+  have hgδ := ((Seminorm.mem_ball _).1 hg).le
+  have h₁ : ((1 : ℕ) : ℕ∞ω) ≤ n := le_trans (by norm_num) hn
+  -- On the open chart target, derivatives within the target are ordinary derivatives.
+  rw [← fderivWithin_of_isOpen hT z.property, ← fderivWithin_of_isOpen hT z.property,
+    ← fderivWithin_fderivWithin_eq_of_mem_nhds (hT.mem_nhds z.property),
+    ← fderivWithin_fderivWithin_eq_of_mem_nhds (hT.mem_nhds z.property)]
+  exact ⟨((ContMDiffMap.norm_fderivWithin_sub_le_chartDerivativeSeminorm K h₁ f g hz).trans
+      (ContMDiffMap.chartDerivativeSeminorm_le_chartCkSeminorm x K h₁ hn one_le_two _)).trans hgδ,
+    ((ContMDiffMap.norm_fderivWithin_fderivWithin_sub_le_chartDerivativeSeminorm K hn f g
+      hz).trans (ContMDiffMap.chartDerivativeSeminorm_le_chartCkSeminorm x K hn hn le_rfl
+        _)).trans hgδ⟩
+
 /-- On a closed coordinate ball in the preferred chart target, the first and second coordinate
 derivatives of every map near a `C^n` function `f`, `n ≥ 2`, in the weak Whitney topology are
 within `δ` of those of `f`. -/
@@ -176,28 +200,13 @@ private theorem eventually_forall_norm_fderiv_sub_le {f : C^n⟮I, M; 𝓘(ℝ),
       ‖fderiv ℝ (g ∘ (extChartAt I x).symm) z - fderiv ℝ (f ∘ (extChartAt I x).symm) z‖ ≤ δ ∧
       ‖fderiv ℝ (fderiv ℝ (g ∘ (extChartAt I x).symm)) z -
         fderiv ℝ (fderiv ℝ (f ∘ (extChartAt I x).symm)) z‖ ≤ δ := by
-  have hT : IsOpen (extChartAt I x).target := isOpen_extChartAt_target x
-  -- On the compact ball, coordinate derivatives of nearby maps converge uniformly.
-  have h₀ : ∀ w ∈ closedBall (extChartAt I x x) r,
-      f ((extChartAt I x).symm w) ∈ (extChartAt 𝓘(ℝ) (0 : ℝ)).source := by
-    simp
-  have h₁ := tendstoUniformlyOn_fderivWithin_extChartAt (one_le_two.trans hn)
-    (isCompact_closedBall _ r) hr h₀
-  have h₂ := tendstoUniformlyOn_fderivWithin_fderivWithin_extChartAt hn
-    (isCompact_closedBall _ r) hr h₀
-  simp only [extChartAt_model_space_eq_id, PartialEquiv.refl_coe, Function.id_comp] at h₁ h₂
-  filter_upwards [(Metric.tendstoUniformlyOn_iff (α := E →L[ℝ] ℝ)).1 h₁ δ hδ,
-    (Metric.tendstoUniformlyOn_iff (α := E →L[ℝ] E →L[ℝ] ℝ)).1 h₂ δ hδ] with g hg₁ hg₂ z hz
-  have h₁z := hg₁ z hz
-  have h₂z := hg₂ z hz
-  -- On the open chart target, derivatives within the target are ordinary derivatives.
-  rw [fderivWithin_of_isOpen hT (hr hz), fderivWithin_of_isOpen hT (hr hz), dist_comm] at h₁z
-  rw [fderivWithin_fderivWithin_eq_of_mem_nhds (hT.mem_nhds (hr hz)),
-    fderivWithin_fderivWithin_eq_of_mem_nhds (hT.mem_nhds (hr hz)), dist_comm] at h₂z
-  exact ⟨((dist_eq_norm (fderiv ℝ (g ∘ (extChartAt I x).symm) z)
-      (fderiv ℝ (f ∘ (extChartAt I x).symm) z)).symm.trans_lt h₁z).le,
-    ((dist_eq_norm (fderiv ℝ (fderiv ℝ (g ∘ (extChartAt I x).symm)) z)
-      (fderiv ℝ (fderiv ℝ (f ∘ (extChartAt I x).symm)) z)).symm.trans_lt h₂z).le⟩
+  have hn' : ((2 : ℕ) : ℕ∞ω) ≤ n := by exact_mod_cast hn
+  let K : TopologicalSpace.Compacts (extChartAt I x).target :=
+    ⟨Subtype.val ⁻¹' closedBall (extChartAt I x x) r,
+      Topology.IsInducing.subtypeVal.isCompact_preimage' (isCompact_closedBall _ r)
+        (by simpa only [Subtype.range_coe] using hr)⟩
+  filter_upwards [ContMDiffMap.ball_chartCkSeminorm_mem_nhds x K 2 hn' f hδ] with g hg z hz
+  exact norm_fderiv_sub_le_of_mem_ball_chartCkSeminorm hn' hg (z := ⟨z, hr hz⟩) hz
 
 /-- For a `C^n` function `f` with `n ≥ 2` whose coordinate differential vanishes at the chart
 image of `x` in the preferred chart, every map near `f` in the weak Whitney topology satisfies the
@@ -282,30 +291,6 @@ theorem IsManifoldNondegenerateCriticalPoint.exists_mem_nhds_eventually_critical
   obtain rfl := huniq y' (image_mono hr'r hy'K) hy'.mem_criticalPoints
   obtain ⟨z, hz, rfl⟩ := hy'K
   exact ⟨_, ⟨hyK, (hr'U hz).1⟩, hpab hga (hr'U hz).2, hy, hyind, huniq⟩
-
-omit [FiniteDimensional ℝ E] in
-/-- On a compact coordinate set `K` of a boundaryless manifold, every map in the ball of radius `δ`
-about `f` for the compact chart `C²` seminorm of `K` has first and second coordinate derivatives
-within `δ` of those of `f` on `K`. -/
-private theorem norm_fderiv_sub_le_of_mem_ball_chartCkSeminorm {f g : C^n⟮I, M; 𝓘(ℝ), ℝ⟯}
-    (hn : ((2 : ℕ) : ℕ∞ω) ≤ n) {K : TopologicalSpace.Compacts (extChartAt I x).target} {δ : ℝ}
-    (hg : g ∈ (ContMDiffMap.chartCkSeminorm x K 2 hn).ball f δ) {z : (extChartAt I x).target}
-    (hz : z ∈ K) :
-    ‖fderiv ℝ (g ∘ (extChartAt I x).symm) z - fderiv ℝ (f ∘ (extChartAt I x).symm) z‖ ≤ δ ∧
-      ‖fderiv ℝ (fderiv ℝ (g ∘ (extChartAt I x).symm)) z -
-        fderiv ℝ (fderiv ℝ (f ∘ (extChartAt I x).symm)) z‖ ≤ δ := by
-  have hT : IsOpen (extChartAt I x).target := isOpen_extChartAt_target x
-  have hgδ := ((Seminorm.mem_ball _).1 hg).le
-  have h₁ : ((1 : ℕ) : ℕ∞ω) ≤ n := le_trans (by norm_num) hn
-  -- On the open chart target, derivatives within the target are ordinary derivatives.
-  rw [← fderivWithin_of_isOpen hT z.property, ← fderivWithin_of_isOpen hT z.property,
-    ← fderivWithin_fderivWithin_eq_of_mem_nhds (hT.mem_nhds z.property),
-    ← fderivWithin_fderivWithin_eq_of_mem_nhds (hT.mem_nhds z.property)]
-  exact ⟨((ContMDiffMap.norm_fderivWithin_sub_le_chartDerivativeSeminorm K h₁ f g hz).trans
-      (ContMDiffMap.chartDerivativeSeminorm_le_chartCkSeminorm x K h₁ hn one_le_two _)).trans hgδ,
-    ((ContMDiffMap.norm_fderivWithin_fderivWithin_sub_le_chartDerivativeSeminorm K hn f g
-      hz).trans (ContMDiffMap.chartDerivativeSeminorm_le_chartCkSeminorm x K hn hn le_rfl
-        _)).trans hgδ⟩
 
 /-- **Nondegeneracy on a compact coordinate set persists under small `C²` control.**
 
