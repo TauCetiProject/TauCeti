@@ -64,12 +64,6 @@ theorem IsNormalizedCubicParametrization.map {S : Type*} [CommRing S] {a : R} {x
   derivative_y := by
     simpa [derivative_map, map_ofNat] using congrArg (PowerSeries.map φ) h.derivative_y
 
-/-- Substituting into a series in the `y` coordinate changes the right side of the invariant
-parameter equation to `1 + 3x² - ay`, with `x = F(y)`. -/
-private theorem subst_cubic_derivative {a : R} {F y : R⟦X⟧} (hy : HasSubst y) :
-    (1 + 3 * F ^ 2 - C a * X).subst y = 1 + 3 * (F.subst y) ^ 2 - C a * y := by
-  simp [← coe_substAlgHom hy, substAlgHom_X, map_ofNat, C_eq_algebraMap]
-
 /-- The normalized cubic parametrization is unique over an additively torsion-free ring. -/
 theorem IsNormalizedCubicParametrization.eq [HasUniqueDiv R] {a : R} {x y u v : R⟦X⟧}
     (h : IsNormalizedCubicParametrization a x y) (h' : IsNormalizedCubicParametrization a u v) :
@@ -88,11 +82,11 @@ theorem IsNormalizedCubicParametrization.eq [HasUniqueDiv R] {a : R} {x y u v : 
 
 /-- Over any commutative `ℚ`-algebra, the normalized cubic has a unique formal parametrization
 through `(0, 0)` in the invariant parameter. -/
-theorem existsUnique_normalizedCubicParametrization [Algebra ℚ R] (a : R) :
+theorem existsUnique_isNormalizedCubicParametrization [Algebra ℚ R] (a : R) :
     ∃! p : R⟦X⟧ × R⟦X⟧, IsNormalizedCubicParametrization a p.1 p.2 := by
   obtain ⟨F, ⟨hF₀, hF⟩, _⟩ := existsUnique_cubic_series a
-  obtain ⟨y, ⟨hy₀, hy⟩, _⟩ := existsUnique_zero_constant_derivative_eq_subst
-    (1 + 3 * F ^ 2 - C a * X)
+  obtain ⟨y, ⟨hy₀, hy⟩, _⟩ :=
+    existsUnique_constantCoeff_eq_zero_and_derivative_eq_subst (1 + 3 * F ^ 2 - C a * X)
   have hs := HasSubst.of_constantCoeff_zero' hy₀
   have H : IsNormalizedCubicParametrization a (F.subst y) y :=
     ⟨by simp [constantCoeff_subst_of_constantCoeff_zero' hy₀, hF₀], hy₀,

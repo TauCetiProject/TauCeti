@@ -73,6 +73,12 @@ theorem cubic_equation_subst {a : R} {F y : R⟦X⟧} (hy : HasSubst y)
   simpa only [subst_add hy, subst_mul hy, subst_pow hy, subst_X hy, subst_C, ← C_apply] using
     congrArg (fun f : R⟦X⟧ ↦ f.subst y) hF
 
+/-- Substituting `y` into the right-hand side of the normalized cubic's differential equation
+replaces the coordinates `F` and `X` by `F.subst y` and `y`, respectively. -/
+theorem subst_cubic_derivative {a : R} {F y : R⟦X⟧} (hy : HasSubst y) :
+    (1 + 3 * F ^ 2 - C a * X).subst y = 1 + 3 * (F.subst y) ^ 2 - C a * y := by
+  simp [← coe_substAlgHom hy, substAlgHom_X, map_ofNat, C_eq_algebraMap]
+
 /-- Every solution of the normalized cubic with zero constant coordinates is obtained by
 substituting `y` into a series over the ring containing `a`. This expresses integrality
 in the parameter `y` without requiring that `y` itself have integral coefficients. -/
@@ -137,9 +143,8 @@ theorem _root_.RingHom.exists_map_subst_derivative_of_cubic_series {S : Type*} [
   refine ⟨derivative f * (1 + 3 * F ^ 2 - C a * X), ?_⟩
   rw [map_mul, subst_mul hs, derivative_subst hs, derivative_map]
   congr 1
-  simp only [map_sub, map_add, map_one, map_ofNat, map_mul, map_pow, map_C, map_X,
-    ← coe_substAlgHom hs, map_sub, map_add, map_one, map_ofNat, map_mul, map_pow,
-    substAlgHom_X] at hF ⊢
-  simpa [hF, C_eq_algebraMap] using hd.symm
+  simp only [map_sub, map_add, map_one, map_ofNat, map_mul, map_pow, map_C, map_X]
+  rw [subst_cubic_derivative hs, hF]
+  exact hd.symm
 
 end TauCeti

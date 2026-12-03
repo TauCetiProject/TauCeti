@@ -13,9 +13,9 @@ import TauCeti.RingTheory.PowerSeries.Trunc
 /-!
 # Autonomous differential equations for formal power series
 
-For an autonomous equation `y' = g(y)` with `y(0) = 0`, each successive coefficient of `y`
-is determined by the lower ones. Over a `ℚ`-algebra the recurrence also gives existence,
-without requiring the constant coefficient of `g` to be a unit.
+For an autonomous equation `y' = g(y)` with `y(0) = 0` over an additively torsion-free ring,
+each successive coefficient of `y` is determined by the lower ones. Over a `ℚ`-algebra the
+recurrence also gives existence, without requiring the constant coefficient of `g` to be a unit.
 -/
 
 public section
@@ -50,7 +50,7 @@ termination_by n => n
 
 /-- The autonomous differential equation `y' = g(y)` has a unique formal solution
 with `y(0) = 0` over a commutative `ℚ`-algebra. -/
-theorem existsUnique_zero_constant_derivative_eq_subst [Algebra ℚ R] (g : R⟦X⟧) :
+theorem existsUnique_constantCoeff_eq_zero_and_derivative_eq_subst [Algebra ℚ R] (g : R⟦X⟧) :
     ∃! y : R⟦X⟧, constantCoeff y = 0 ∧ derivative y = g.subst y := by
   let y : R⟦X⟧ := mk (odeCoeff g)
   have hy : constantCoeff y = 0 := by simp [y, ← coeff_zero_eq_constantCoeff_apply, odeCoeff]
