@@ -56,15 +56,11 @@ is absolutely continuous with respect to `q`, so a density of `p` itself when mo
 Without a Lebesgue decomposition, Mathlib's `p.rnDeriv q` is `0`. -/
 noncomputable def isWeight (p q : Measure α) (x : α) : ℝ := (p.rnDeriv q x).toReal
 
-/-- Evaluating the importance weight at `x` gives the real Radon–Nikodym derivative there. -/
--- Not `@[simp]`: unfolding would erase the named weight from downstream formulas.
 theorem isWeight_def (p q : Measure α) (x : α) : isWeight p q x = (p.rnDeriv q x).toReal := (rfl)
 
-/-- The importance weight is nonnegative at every sample point. -/
-@[simp] theorem isWeight_nonneg (p q : Measure α) (x : α) : 0 ≤ isWeight p q x :=
+theorem isWeight_nonneg (p q : Measure α) (x : α) : 0 ≤ isWeight p q x :=
   ENNReal.toReal_nonneg
 
-/-- The importance weight is measurable as a function of its sample point. -/
 @[fun_prop]
 theorem measurable_isWeight (p q : Measure α) : Measurable (isWeight p q) :=
   (Measure.measurable_rnDeriv p q).ennreal_toReal

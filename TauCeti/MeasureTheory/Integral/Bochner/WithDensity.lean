@@ -57,17 +57,14 @@ theorem MeasureTheory.Integrable.integral_withDensity_eq_integral_toReal_smul
   let s : Set α := {x | w x < ∞}
   have hs : MeasurableSet s := measurableSet_lt hm measurable_const
   have eq_top_of_not_mem (x : α) (hx : x ∉ s) : w x = ∞ := top_unique (not_lt.mp hx)
-  have htop : (μ.restrict sᶜ).withDensity w = ∞ • μ.restrict sᶜ := by
-    rw [← withDensity_const]
-    exact withDensity_congr_ae ((ae_restrict_mem hs.compl).mono fun x ↦ eq_top_of_not_mem x)
   have hzero : (∫ x in sᶜ, g x ∂(μ.withDensity w)) = 0 := by
-    rw [restrict_withDensity hs.compl, htop, integral_smul_measure, ENNReal.toReal_top, zero_smul]
+    rw [restrict_withDensity hs.compl,
+      withDensity_congr_ae ((ae_restrict_mem hs.compl).mono eq_top_of_not_mem), withDensity_const]
+    simp only [integral_smul_measure, ENNReal.toReal_top, zero_smul]
+  rw [← integral_add_compl hs hg, hzero, add_zero]
   calc
-    _ = ∫ x in s, g x ∂(μ.withDensity w) := by
-      simpa only [hzero, add_zero] using (integral_add_compl hs hg).symm
-    _ = ∫ x in s, (w x).toReal • g x ∂μ := by
-      rw [restrict_withDensity hs]
-      exact _root_.integral_withDensity_eq_integral_toReal_smul hm (ae_restrict_mem hs) g
+    _ = ∫ x in s, (w x).toReal • g x ∂μ :=
+      setIntegral_withDensity_eq_setIntegral_toReal_smul hm (ae_restrict_mem hs) g hs
     _ = _ := setIntegral_eq_integral_of_forall_compl_eq_zero fun x hx ↦ by
       rw [eq_top_of_not_mem x hx, ENNReal.toReal_top, zero_smul]
 
