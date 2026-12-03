@@ -19,6 +19,9 @@ isometry `g` does not change the `Lᵖ` norm of `Dⁿ f`
 `LinearIsometry.lpNorm_iteratedFDeriv_comp_left`).
 These are the `Lᵖ` forms of `LinearIsometry.norm_iteratedFDeriv_comp_left`; they compare Sobolev
 type norms of a function and of its image in a larger space, such as a factor of a product.
+Postcomposition with a continuous linear map `g` multiplies these norms by at most `‖g‖`
+(`ContinuousLinearMap.eLpNorm_iteratedFDeriv_comp_left_le`,
+`ContinuousLinearMap.lpNorm_iteratedFDeriv_comp_left_le`).
 -/
 
 public section
@@ -47,3 +50,32 @@ theorem LinearIsometry.lpNorm_iteratedFDeriv_comp_left (g : F →ₗᵢ[𝕜] G)
     (hn : n ≤ N) (p : ENNReal) (μ : Measure E) :
     lpNorm (iteratedFDeriv 𝕜 n (g ∘ f)) p μ = lpNorm (iteratedFDeriv 𝕜 n f) p μ := by
   rw [← toReal_eLpNorm, ← toReal_eLpNorm, g.eLpNorm_iteratedFDeriv_comp_left hf hn]
+
+/-- Postcomposition with a continuous linear map `g` multiplies the `eLpNorm` of the derivatives of
+order at most the smoothness of a function by at most `‖g‖`. -/
+theorem ContinuousLinearMap.eLpNorm_iteratedFDeriv_comp_left_le (g : F →L[𝕜] G)
+    (hf : ContDiff 𝕜 N f) (hn : n ≤ N) {μ : Measure E}
+    (hfm : AEStronglyMeasurable (iteratedFDeriv 𝕜 n f) μ) (p : ENNReal) :
+    eLpNorm (iteratedFDeriv 𝕜 n (g ∘ f)) p μ ≤ ‖g‖₊ • eLpNorm (iteratedFDeriv 𝕜 n f) p μ := by
+  let Φ := ContinuousLinearMap.compContinuousMultilinearMapL 𝕜 (fun _ : Fin n ↦ E) F G g
+  rw [show iteratedFDeriv 𝕜 n (g ∘ f) = fun x ↦ Φ (iteratedFDeriv 𝕜 n f x) from
+    funext fun x ↦ g.iteratedFDeriv_comp_left hf.contDiffAt hn]
+  refine eLpNorm_le_nnreal_smul_eLpNorm_of_ae_le_mul (Φ.continuous.comp_aestronglyMeasurable hfm)
+    (ae_of_all _ fun x ↦ ?_) p
+  rw [← NNReal.coe_le_coe, coe_nnNorm, NNReal.coe_mul, coe_nnNorm, coe_nnNorm]
+  exact g.norm_compContinuousMultilinearMap_le _
+
+/-- Postcomposition with a continuous linear map `g` multiplies the `Lᵖ` norm of the derivatives of
+order at most the smoothness of a function by at most `‖g‖`, when that derivative is in `Lᵖ`. -/
+theorem ContinuousLinearMap.lpNorm_iteratedFDeriv_comp_left_le (g : F →L[𝕜] G)
+    (hf : ContDiff 𝕜 N f) (hn : n ≤ N) {p : ENNReal} {μ : Measure E}
+    (hfm : MemLp (iteratedFDeriv 𝕜 n f) p μ) :
+    lpNorm (iteratedFDeriv 𝕜 n (g ∘ f)) p μ ≤ ‖g‖ * lpNorm (iteratedFDeriv 𝕜 n f) p μ := by
+  rw [← toReal_eLpNorm, ← toReal_eLpNorm]
+  calc _ ≤ (‖g‖₊ • eLpNorm (iteratedFDeriv 𝕜 n f) p μ).toReal :=
+        ENNReal.toReal_mono (by
+            rw [ENNReal.smul_def, smul_eq_mul]
+            exact ENNReal.mul_ne_top ENNReal.coe_ne_top hfm.eLpNorm_ne_top)
+          (g.eLpNorm_iteratedFDeriv_comp_left_le hf hn hfm.aestronglyMeasurable p)
+    _ = _ := by
+      rw [ENNReal.smul_def, smul_eq_mul, ENNReal.toReal_mul, ENNReal.coe_toReal, coe_nnNorm]
