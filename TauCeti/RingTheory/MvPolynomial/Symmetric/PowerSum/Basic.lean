@@ -92,10 +92,10 @@ theorem isHomogeneous_psumPart [Fintype σ] {n : ℕ} (μ : n.Partition) :
     (psumPart σ R μ).IsHomogeneous n := by
   rw [psumPart]
   have h := (mem_symmetricHomogeneousSubmodule.mp
-    (prod_map_mem_symmetricHomogeneousSubmodule (psum σ R)
-      (fun k => mem_symmetricHomogeneousSubmodule.mpr
-        ⟨psum_isSymmetric σ R k, isHomogeneous_psum R k⟩) μ.parts)).2
-  simpa only [μ.parts_sum] using h
+    (μ.parts.prod_map_mem_symmetricHomogeneousSubmodule id (psum σ R)
+      fun k _ => mem_symmetricHomogeneousSubmodule.mpr
+        ⟨psum_isSymmetric σ R k, isHomogeneous_psum R k⟩)).2
+  simpa only [Multiset.map_id, μ.parts_sum] using h
 
 /-- **A product of power sums is symmetric and homogeneous**, of degree the number its partition
 partitions. -/

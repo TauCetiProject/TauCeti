@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Idempotent
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Basic
 import TauCeti.Data.Set.Image
+import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.UnitaryTransvection
 import TauCeti.Topology.Compactness.Compact
 
 /-!
@@ -46,6 +47,10 @@ By compactness of `K₀`, every open subgroup of `G_f`, such as a level, contain
 
 ## Main results
 
+* `TauCeti.finiteAdelicUnitaryGroup.exists_mem_supportedOn_mulVec_eq`: for `u` vanishing outside
+  a set `S` of places and `c + conj c = conj c * c * (u* u)`, the quasi-reflection
+  `z ↦ z - c (u* z) u`, a unitary transvection (`Matrix.unitaryGroupOf.unitaryTransvection`), is
+  an element of `G_f` supported on `S`.
 * `TauCeti.finiteAdelicUnitaryGroup.proj_cut`: the components of a cut.
 * `TauCeti.finiteAdelicUnitaryGroup.range_cut`, `TauCeti.finiteAdelicUnitaryGroup.ker_cut`: the
   cut along `S` has image the elements supported on `S` and kernel the elements trivial on `S`;
@@ -90,6 +95,10 @@ on open subgroups,
 `New.exists_inf_trivialOn_le` and `New.eventually_maxCompactAt_le` in the file
 `src/Lib/Adelic/AutomorphicForms/HeckeEigenforms.lean` of grh-lean, proved by compactness of `K₀`
 and a minimal choice of `S`. The formalization here is independent of that code.
+The quasi-reflection `TauCeti.finiteAdelicUnitaryGroup.exists_mem_supportedOn_mulVec_eq` follows
+`New.SiegelWeil.exists_quasiReflection` in `src/Lib/SiegelWeil/NeighbourLattices.lean` of
+grh-lean (commit `72fead102f663d5c7a407964a13dc0cf9d977207`); here it is obtained as a unitary
+transvection.
 -/
 
 public section
@@ -138,6 +147,34 @@ theorem supportedOn_empty : supportedOn E ι ∅ = ⊥ :=
 theorem supportedOn_inter (S T : Set (HeightOneSpectrum (𝓞 E))) :
     supportedOn E ι (S ∩ T) = supportedOn E ι S ⊓ supportedOn E ι T := by
   rw [supportedOn, supportedOn, supportedOn, Set.compl_inter, iInf_union]
+
+/-- **Quasi-reflections.** Let `u` be a vector of finite adeles vanishing at the places outside
+a set `S`, and let `c` satisfy `c + conj c = conj c * c * (u* u)`. Then the map
+`z ↦ z - c (u* z) u` is given by an element of `G_f` supported on `S`, the unitary transvection
+`Matrix.unitaryGroupOf.unitaryTransvection` along `u` with parameter `-c`. -/
+theorem exists_mem_supportedOn_mulVec_eq {S : Set (HeightOneSpectrum (𝓞 E))} {u : ι → 𝔸ᶠ[E]}
+    (hu : ∀ v ∉ S, ∀ i, u i v = 0) {c : 𝔸ᶠ[E]} (hc : c + star c = star c * c * (star u ⬝ᵥ u)) :
+    ∃ ρ ∈ supportedOn E ι S, ∀ z : ι → 𝔸ᶠ[E],
+      ((ρ : GL ι 𝔸ᶠ[E]) : Matrix ι ι 𝔸ᶠ[E]) *ᵥ z = z - (c * (star u ⬝ᵥ z)) • u := by
+  -- The unitary transvection `x ↦ x + a (u* x) u` with `a = -c`, which is admissible.
+  have ha : -c + star (-c) + -c * star (-c) * (star u ⬝ᵥ (1 : Matrix ι ι 𝔸ᶠ[E]) *ᵥ u) = 0 := by
+    rw [one_mulVec, star_neg]
+    linear_combination -hc
+  set τ := unitaryGroupOf.unitaryTransvection isHermitian_one u (-c) ha
+  have hτz (z : ι → 𝔸ᶠ[E]) :
+      ((τ : GL ι 𝔸ᶠ[E]) : Matrix ι ι 𝔸ᶠ[E]) *ᵥ z = z - (c * (star u ⬝ᵥ z)) • u := by
+    rw [unitaryGroupOf.unitaryTransvection_mulVec, one_mulVec, neg_mul, neg_smul,
+      sub_eq_add_neg]
+  have hτ : (τ : GL ι 𝔸ᶠ[E]) ∈ finiteAdelicUnitaryGroup E ι :=
+    (unitaryGroupOf_one (n := ι) (R := 𝔸ᶠ[E])).le τ.prop
+  refine ⟨⟨τ, hτ⟩, mem_supportedOn_iff.2 fun v hv ↦ Units.ext (Matrix.ext fun i j ↦ ?_), hτz⟩
+  have hij : ((τ : GL ι 𝔸ᶠ[E]) : Matrix ι ι 𝔸ᶠ[E]) i j =
+      ((Pi.single j 1 : ι → 𝔸ᶠ[E]) - (c * (star u ⬝ᵥ Pi.single j 1)) • u) i := by
+    rw [← hτz, mulVec_single_one, col_apply]
+  rw [proj_apply, hij, Pi.sub_apply, FiniteAdeleRing.sub_apply]
+  rcases eq_or_ne i j with rfl | hij
+  · simp [hu v hv i]
+  · simp [hu v hv i, hij]
 
 /-! ### Cutting along a set of places stable under conjugation -/
 

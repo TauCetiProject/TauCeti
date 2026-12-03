@@ -11,15 +11,8 @@ public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.ConstantBound
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.HostField
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Sparsity
 public import TauCeti.NumberTheory.ModularForms.ThetaLift.Level
-import Mathlib.Analysis.Real.Pi.Bounds
-import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
-import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.AuxiliaryPrimes
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.LargeScale
-import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Level.Basic
-import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.LogarithmicWindow
-import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.PrincipalLevel
-import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.RootDiscriminant
-import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.WindowSupply
+import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Level.Host
 import TauCeti.NumberTheory.NumberField.CMField.QuadraticNorm
 
 /-!
@@ -30,9 +23,12 @@ auxiliary primes and the level prime. The level window uses the weights of the v
 sparse set and the product of the chosen auxiliary primes. Its integral norm witness lives
 in that tower's CM field, while the auxiliary norm witness lives in the quadratic base.
 
+`AdmissibleData.four_mul_log_x₁_le_log_b` compares the logarithmic cutoff scales.
+
 The data and the choice by logarithmic prime windows follow `New.Data` and
 `New.eventually_exists_data` in `grh/src/New/Reduction/Data/{AdmissibleData,Existence}.lean`
-of [lsernau/grh-lean](https://github.com/lsernau/grh-lean/tree/72fead1).
+of [grh-lean](https://github.com/lsernau/grh-lean/tree/72fead1)
+(Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/
 
 public noncomputable section
@@ -137,81 +133,25 @@ theorem AdmissibleData.norm_πM {P : Parameters} {vacuumBound : ℝ≥0} {x : �
   simpa only [Int.cast_mul, Int.cast_natCast] using
     D.πM.intCast_norm_eq_mul_complexConj.trans D.πM_mul_conj
 
+namespace AdmissibleData
+
+/-- The separation of the two larger cutoffs gives `4 * Real.log x₁ ≤ Real.log b`. -/
+theorem four_mul_log_x₁_le_log_b {P : Parameters} {vacuumBound : ℝ≥0} {x : ℕ}
+    (D : AdmissibleData P vacuumBound x) : 4 * Real.log D.x₁ ≤ Real.log D.b := by
+  have hx₁ : (0 : ℝ) < D.x₁ := Nat.cast_pos.mpr D.x₁_pos
+  have hpow : (D.x₁ : ℝ) ^ 4 ≤ D.b := by
+    exact_mod_cast (pow_le_pow_right₀ D.x₁_pos (by decide : 4 ≤ 10 ^ 6)).trans D.pow_x₁_le_b
+  exact Real.le_log_of_pow_le hx₁ hpow
+
+end AdmissibleData
+
+/-- Powers of the initial cutoff up to the separation exponent are bounded by the large cutoff. -/
+theorem AdmissibleData.pow_x_le_b {P : Parameters} {vacuumBound : ℝ≥0} {x : ℕ}
+    (D : AdmissibleData P vacuumBound x) {n : ℕ} (hn : n ≤ 10 ^ 6) : x ^ n ≤ D.b := calc
+  _ ≤ D.x₁ := (pow_le_pow_right₀ D.x_pos hn).trans D.pow_x_le_x₁
+  _ ≤ D.b := (Nat.le_self_pow (by decide) D.x₁).trans D.pow_x₁_le_b
+
 namespace Parameters
-
-/-- At the rounded cutoffs, the root discriminant of this host fits in the scale `b`.
-The exponential lower bound for `b` dominates the polynomial bound for the cyclotomic order. -/
-private theorem eventually_rootDiscr_mem_Icc_cutoff (P : Parameters) {ε : ℝ} (hε : 0 < ε) :
-    ∀ᶠ x : ℕ in atTop, ∀ s b : ℕ, P.q₁ s ≤ x ^ 12 → exp ((x : ℝ) ^ ε) ≤ b →
-      rootDiscr (P.hostField s) ∈ Icc 1 (b : ℝ) := by
-  have htop := (tendsto_rpow_atTop hε).comp (tendsto_natCast_atTop_atTop (R := ℝ))
-  have hdecay := ((isLittleO_rpow_exp_atTop (12 / ε)).const_mul_left (P.d : ℝ)).eventuallyLE
-  filter_upwards [htop.eventually hdecay] with x hx s b hs hb
-  have hxn : 0 ≤ (x : ℝ) := Nat.cast_nonneg x
-  have hexponent : ε * (12 / ε) = 12 := by field_simp
-  have hle : (P.d : ℝ) * (x : ℝ) ^ (12 : ℕ) ≤ exp ((x : ℝ) ^ ε) := by
-    simpa only [Function.comp_apply, ← rpow_mul hxn, hexponent, rpow_ofNat,
-      Real.norm_of_nonneg (by positivity : 0 ≤ (P.d : ℝ) * (x : ℝ) ^ (12 : ℕ)),
-      Real.norm_of_nonneg (exp_pos _).le] using hx
-  have hs' : (P.q₁ s : ℝ) ≤ (x : ℝ) ^ (12 : ℕ) := by exact_mod_cast hs
-  have hd := P.rootDiscr_mem_Icc s (P.hostField s) P.discr_baseField
-  refine ⟨hd.1, hd.2.trans ((mul_le_mul_of_nonneg_right hs' (Nat.cast_nonneg P.d)).trans ?_)⟩
-  simpa only [mul_comm] using hle.trans hb
-
-/-- Construct both auxiliary primes and the level prime on the same tower, for the sparse
-labels and cutoffs already chosen. -/
-private theorem eventually_exists_admissible_levels (P : Parameters) {ε : ℝ} (hε : 0 < ε) :
-    ∀ᶠ x : ℕ in atTop, ∀ (s m x₁ b : ℕ) (B : Finset (ZMod (P.q₁ s))ˣ),
-      P.q₁ s ≤ x ^ 12 → P.q₂ s ≤ x ^ (33 * (P.q₀ * P.d)) → x ≤ x₁ →
-      2 ≤ m → (m : ℝ) ≤ 2 * √(x : ℝ) → exp ((x : ℝ) ^ ε) ≤ b →
-      log (b : ℝ) ≤ (x : ℝ) ^ ε + 1 →
-      ∃ p₀ p₁ N : ℕ, ∃ πM : 𝓞 P.baseField, ∃ πN : 𝓞 (P.hostField s),
-        p₀ ≠ p₁ ∧ p₀.Prime ∧ p₁.Prime ∧ N.Prime ∧
-        p₀ ≡ 1 [MOD P.q₂ s ^ 2] ∧ p₁ ≡ 1 [MOD P.q₂ s ^ 2] ∧ N ≡ 1 [MOD P.q₂ s ^ 2] ∧
-        p₀ ∈ Icc (b ^ 10) (b ^ 11) ∧ p₁ ∈ Icc (b ^ 10) (b ^ 11) ∧
-        πM * ringOfIntegersComplexConj P.baseField πM = (p₀ : 𝓞 P.baseField) * p₁ ∧
-        πN * ringOfIntegersComplexConj (P.hostField s) πN = N ∧
-        let U := ThetaLift.logLevelMin m
-          (𝔼 v : (ZMod (P.q₁ s))ˣ, log (if v ∈ B then b else x * b / x₁ : ℕ))
-          ((p₀ : ℝ) * p₁) (rootDiscr (P.hostField s)) (log b)
-        log (N : ℝ) ∈ Icc U (U + √(log b)) := by
-  obtain ⟨A, hA⟩ := exists_nat_ge ((66 : ℝ) * P.q₀ * P.d / (ε / 6))
-  have hA' : (66 : ℝ) * P.q₀ * P.d ≤ (ε / 6) * A := by
-    simpa only [mul_comm (ε / 6)] using (div_le_iff₀ (by positivity : 0 < ε / 6)).mp hA
-  have hWtop := (tendsto_rpow_atTop (by positivity : 0 < ε / 6)).comp tendsto_natCast_atTop_atTop
-  have hEtop := (tendsto_exp_atTop.comp (tendsto_rpow_atTop hε)).comp
-    (tendsto_natCast_atTop_atTop (R := ℝ))
-  filter_upwards [P.eventually_rootDiscr_mem_Icc_cutoff hε,
-    P.eventually_exists_prime_log_mem_Icc_modEq_one hε 7,
-    P.eventually_exists_prime_log_mem_Icc_modEq_one hε (A + 7),
-    P.eventually_level_prime_window_bounds hA', hEtop.eventually_ge_atTop (2 * π),
-    hWtop.eventually (eventually_log_window_bounds 0),
-    hWtop.eventually (eventually_exists_auxiliary_prime_pair_norm P.baseField)] with
-    x hdisc hwin₀ hwin₁ hwidth hbπ hroom hpair s m x₁ b B hq₁ hq₂ hxx₁ hm hm' hb hb'
-  let W := (x : ℝ) ^ (ε / 6)
-  have hW₆ : W ^ 6 = (x : ℝ) ^ ε := by
-    rw [← rpow_mul_natCast (Nat.cast_nonneg x)]
-    congr 1
-    norm_num
-  have hlo : W ^ 6 ≤ log b := hW₆.trans_le ((le_log_iff_exp_le ((exp_pos _).trans_le hb)).2 hb)
-  have hhi : log b ≤ W ^ 6 + 1 := hW₆ ▸ hb'
-  have ⟨hW, _, _, hend⟩ := hroom _ hlo hhi
-  have hQ := (P.q₁_mul_d_dvd_q₂ s).trans (dvd_pow_self _ two_ne_zero)
-  have hdQ := (dvd_mul_left P.d (P.q₁ s)).trans hQ
-  have h₄ := (by decide : 4 ∣ 1680).trans (P.dvd_q₀.trans (P.q₀_dvd_q₁ s))
-  obtain ⟨p, q, hpq, hp, hq, hpQ, hqQ, hpI, hqI, z, hz⟩ := hpair b _ hlo hend
-    (by simpa using hdQ) fun U hU ↦ hwin₀ s hq₂ U ⟨(zero_le_one.trans hW).trans hU.1, hU.2⟩
-  have hcast {p : ℕ} (hp : p ∈ Icc (b ^ 10) (b ^ 11)) :
-      (p : ℝ) ∈ Icc ((b : ℝ) ^ 10) ((b : ℝ) ^ 11) :=
-    ⟨by exact_mod_cast hp.1, by exact_mod_cast hp.2⟩
-  have hU := logLevelMin_twoCutoff_weights_mem_Icc Finset.univ B hm hxx₁
-    (hbπ.trans hb) (hdisc s b hq₁ hb) (hcast hpI) (hcast hqI)
-  obtain ⟨hU', hw, _⟩ := hwidth s m (log b) _ hq₂ (by omega) hm' hlo hhi hU.1 hU.2
-  have h₄Q := h₄.trans ((dvd_mul_right (P.q₁ s) P.d).trans hQ)
-  obtain ⟨N, hN, hNQ, hNI, w, hwN⟩ := ThetaLift.exists_prime_log_mem_Icc_mul_complexConj_eq
-    (P.isPrimitiveRoot_hostRoot s) (P.q₁_pos s) h₄ h₄Q hU' hw fun U hU ↦
-      hwin₁ s hq₂ U ⟨(zero_le_one.trans hW).trans hU.1, hU.2⟩
-  exact ⟨p, q, N, z, w, hpq, hp, hq, hN, hpQ, hqQ, hNQ, hpI, hqI, hz, hwN, hNI⟩
 
 /-- At every sufficiently large cutoff, admissible data exist with the prescribed rounded
 scales and the least dyadic and ternary ranks. The choices give the logarithmic control at
@@ -227,15 +167,17 @@ theorem eventually_exists_admissible_data (P : Parameters) (vacuumBound : ℝ≥
       (x : ℝ) ^ ε ≤ log D.b ∧ log D.b ≤ (x : ℝ) ^ ε + 1 := by
   have hscales := P.eventually_exists_admissible_sparse_labels
     (10 ^ 12 * P.constantBound vacuumBound) hε hε'
-  filter_upwards [hscales, P.eventually_exists_admissible_levels hε,
-    eventually_gt_atTop (0 : ℕ)] with x h hx hxpos
-  obtain ⟨e, e', x₁, b, B, he, he', hm, hr, hm', hr', hs, hq₁, hq₂, hx₁, hx₁pos, hbpos,
+  have hlevels := P.eventually_exists_auxiliary_prime_pair_and_host_level_prime_with_norms hε
+  filter_upwards [hscales, hlevels, eventually_gt_atTop (0 : ℕ)] with x h hx hxpos
+  obtain ⟨e, e', x₁, b, B, he, he', hm, hr, hm', hr', hs, _, hq₂, hx₁, hx₁pos, hbpos,
     hb, hlogx₁, hlogb, hlogb', hC, hlogbpow, hxx₁, hx₁b, hlogs, hSparse, hclass, hcard⟩ := h
   have hm₂ : 2 ≤ (2 : ℕ) ^ e := by simpa using pow_le_pow_right₀ (by decide : 1 ≤ (2 : ℕ)) he
   have hm'' : ((2 ^ e : ℕ) : ℝ) ≤ 2 * √(x : ℝ) := by simpa using hm'.le
   have hxx₁' := (Nat.le_self_pow (by decide : (10 ^ 6 : ℕ) ≠ 0) x).trans hxx₁
-  obtain ⟨p₀, p₁, N, z, w, hpq, hp, hq, hN, hpQ, hqQ, hNQ, hpI, hqI, hz, hw, hNI⟩ :=
-    hx (22 * e) (2 ^ e) x₁ b B hq₁ hq₂ hxx₁' hm₂ hm'' hb.1.2.le hlogb'
+  have hL : 1 ≤ log (b : ℝ) := (one_le_rpow (by exact_mod_cast hxpos) hε.le).trans hlogb
+  have hL₂ : log (b : ℝ) ^ 2 ≤ x := (pow_le_pow_right₀ hL (by decide : 2 ≤ 100)).trans hlogbpow
+  obtain ⟨p₀, p₁, hpq, hp, hq, hpQ, hqQ, hpI, hqI, ⟨z, hz⟩, N, hN, hNQ, hNI, hwidth, w, hw⟩ :=
+    hx (22 * e) (2 ^ e) b x₁ B hq₂ hm₂ hm'' hxx₁' hlogb hlogb' hL₂
   exact ⟨{
     x₁ := x₁, b := b, e := e, e' := e', bPlaces := B, p₀ := p₀, p₁ := p₁, N := N,
     πM := z, πN := w, x_pos := hxpos, x₁_pos := hx₁pos, b_pos := hbpos, constant_le := hC,
@@ -244,7 +186,8 @@ theorem eventually_exists_admissible_data (P : Parameters) (vacuumBound : ℝ≥
     rank_mem := ⟨hr.1.2, hr'.le⟩, exponent_le := hs, order_mul_dvd_b := hb.1.1, isSparse := hSparse,
     bPlaces_class := hclass, towerDeg_le := hcard, p₀_ne_p₁ := hpq, prime_p₀ := hp, prime_p₁ := hq,
     prime_N := hN, p₀_modEq := hpQ, p₁_modEq := hqQ, N_modEq := hNQ, p₀_mem := hpI, p₁_mem := hqI,
-    πM_mul_conj := hz, πN_mul_conj := hw, log_N_mem := hNI },
+    πM_mul_conj := hz, πN_mul_conj := hw,
+    log_N_mem := ⟨hNI.1, hNI.2.trans (add_le_add_right hwidth _)⟩ },
     hx₁, hb, hm, hr, hlogx₁, hlogb, hlogb'⟩
 
 end Parameters

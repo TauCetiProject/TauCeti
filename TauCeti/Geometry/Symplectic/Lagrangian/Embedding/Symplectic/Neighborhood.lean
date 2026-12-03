@@ -66,8 +66,8 @@ ambient extension intertwines the differentials of the action
 (`TauCeti.SmoothEmbedding.symplecticNormalExtension_mfderiv_smul`), because the differentials fix
 the tangent spaces of the submanifolds and act on symplectic representatives through the isotropy
 representations. For a compact Lie group `Γ`, the equivariant tubular construction
-`TauCeti.SmoothEmbedding.exists_equivariant_partialDiffeomorph_mfderiv_eq` and the equivariant
-relative Moser theorem
+`TauCeti.SmoothEmbedding.exists_equivariant_partialDiffeomorph_mfderiv_eq_of_smul_eq_self` and the
+equivariant relative Moser theorem
 (`TauCeti.SmoothTwoForm.exists_equivariant_diffeomorph_opens_mfderiv_eq_of_eval₂_eq`) then give
 the **equivariant symplectic neighbourhood theorem**
 (`exists_equivariant_diffeomorph_opens_mfderiv_eq_symplecticNormalExtension`, in the namespace
@@ -610,10 +610,11 @@ theorem exists_equivariant_diffeomorph_opens_mfderiv_eq_symplecticNormalExtensio
     C hCΓ
   -- Realize `A` as the differential of an equivariant partial diffeomorphism, then correct it by
   -- the equivariant Moser theorem.
-  obtain ⟨Ψ, hsrc, -, -, -, hΨΓ, hval, hd⟩ := i.exists_equivariant_partialDiffeomorph_mfderiv_eq IΓ
-    hiΓ (j.contMDiff.comp f.contMDiff) (j.isEmbedding.isInducing.comp f.toHomeomorph.isInducing)
-    (fun a q ↦ hjΓ a (f q)) hA hAinv hAi hAΓ isOpen_univ (subset_univ _) isOpen_univ
-    (subset_univ _)
+  obtain ⟨Ψ, hsrc, -, -, -, hΨΓ, hval, hd⟩ :=
+    i.exists_equivariant_partialDiffeomorph_mfderiv_eq_of_smul_eq_self IΓ hiΓ
+      (j.contMDiff.comp f.contMDiff) (j.isEmbedding.isInducing.comp f.toHomeomorph.isInducing)
+      (fun a q ↦ hjΓ a (f q)) hA hAinv hAi hAΓ isOpen_univ (subset_univ _) isOpen_univ
+      (subset_univ _)
   obtain ⟨U₀, U₁, φ, hφ, hφΓ, hpull⟩ :=
     SmoothTwoForm.exists_equivariant_diffeomorph_opens_mfderiv_eq_of_eval₂_eq Γ IΓ i
       (fun a q ↦ ⟨q, (hiΓ a q).symm⟩) hθc hθΓ (fun q ↦ hθ.nondegenerate_bilinFormAt (i q)) hσc

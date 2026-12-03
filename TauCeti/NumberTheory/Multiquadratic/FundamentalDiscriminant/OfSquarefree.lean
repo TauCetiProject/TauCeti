@@ -139,10 +139,7 @@ theorem fundamentalDiscriminant_ne_zero {d : ℤ} (hd : d ≠ 0) :
 `4 * d`. -/
 theorem isFundamentalDiscr_fundamentalDiscriminant {d : ℤ} (hd : Squarefree d) :
     Int.IsFundamentalDiscr (fundamentalDiscriminant d) := by
-  have h4 : d % 4 ≠ 0 := by
-    intro h
-    obtain ⟨q, hq⟩ : (4 : ℤ) ∣ d := by omega
-    exact absurd (hd 2 ⟨q, by rw [hq]; ring⟩) (by norm_num [Int.isUnit_iff])
+  have h4 := TauCeti.Int.not_four_dvd_of_squarefree hd
   by_cases hmod : d % 4 = 1
   · rw [fundamentalDiscriminant_of_mod_four_eq_one hmod]
     exact Int.isFundamentalDiscr_iff_squarefree.mpr (Or.inl ⟨hmod, hd⟩)

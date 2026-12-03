@@ -13,7 +13,7 @@ public import TauCeti.LinearAlgebra.ExteriorPower.BaseChange
 # Extension of scalars and exterior powers
 
 Exterior powers commute with extension of scalars along an arbitrary map of commutative rings.
-This file packages `TauCeti.exteriorPower.equivBaseChange` as a natural isomorphism of module
+This file packages Mathlib's `exteriorPower.baseChangeEquiv` as a natural isomorphism of module
 functors. Its forward map sends a scalar tensored with a wedge to the scalar multiple of the
 wedge of the base-changed vectors. This is the module calculation for pullback of exterior
 powers of quasicoherent sheaves on affine schemes.
@@ -42,7 +42,7 @@ def extendScalarsExteriorPowerIso (n : ℕ) (M : ModuleCat.{max u₁ v} R) :
     (ModuleCat.extendScalars f).obj (M.exteriorPower n) ≅
       ((ModuleCat.extendScalars f).obj M).exteriorPower n := by
   let _ := f.toAlgebra
-  exact (exteriorPower.equivBaseChange S n (M := M)).symm.toModuleIso
+  exact (_root_.exteriorPower.baseChangeEquiv R M S n).toModuleIso
 
 /-- The forward comparison on a pure tensor with a decomposable wedge. -/
 @[simp]
@@ -54,9 +54,9 @@ theorem extendScalarsExteriorPowerIso_hom_tmul_mk (n : ℕ) (M : ModuleCat.{max 
   let _ := f.toAlgebra
   -- Identify the category's pure tensors with the tensors for `f.toAlgebra` before
   -- applying the underlying linear-equivalence formula.
-  change (exteriorPower.equivBaseChange S n (M := M)).symm
+  change _root_.exteriorPower.baseChangeEquiv R M S n
     (s ⊗ₜ[R] _root_.exteriorPower.ιMulti R n m) = _
-  exact exteriorPower.equivBaseChange_symm_tmul_ιMulti S s m
+  exact _root_.exteriorPower.baseChangeEquiv_tmul_ιMulti s m
 
 /-- The inverse comparison on a wedge of pure tensors. -/
 @[simp]
@@ -68,9 +68,9 @@ theorem extendScalarsExteriorPowerIso_inv_mk_tmul (n : ℕ) (M : ModuleCat.{max 
       (∏ i, s i) ⊗ₜ[R,f] ModuleCat.exteriorPower.mk m := by
   let _ := f.toAlgebra
   -- Unwrap the categorical isomorphism to use the underlying wedge formula.
-  change exteriorPower.equivBaseChange S n (M := M)
+  change (_root_.exteriorPower.baseChangeEquiv R M S n).symm
     (_root_.exteriorPower.ιMulti S n (fun i ↦ s i ⊗ₜ[R] m i)) = _
-  exact exteriorPower.equivBaseChange_ιMulti_tmul S s m
+  exact _root_.exteriorPower.baseChangeEquiv_symm_ιMulti_tmul s m
 
 /-- The scalar-extension comparison is natural in the module. -/
 @[reassoc]
@@ -90,7 +90,7 @@ theorem extendScalarsExteriorPowerIso_hom_naturality (n : ℕ)
     ModuleCat.exteriorPower.map_mk]
   -- Compute the exterior-power maps on wedges before applying linear naturality.
   -- `erw` identifies the categorical tensor object with the underlying tensor product.
-  have h := (exteriorPower.equivBaseChange_map S n g.hom
+  have h := (exteriorPower.baseChangeEquiv_symm_map S n g.hom
     (_root_.exteriorPower.ιMulti S n m)).symm
   erw [_root_.exteriorPower.map_apply_ιMulti] at h
   exact h

@@ -69,7 +69,8 @@ The three results, in the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`, are
   the case of Floer trajectories, `K = H_t dt` with `J_t` depending on `t` only, both of period
   one; it is the case `a = b = 0` of the previous result.
 
-The data `J_t` and `H_t dt` of a Floer cylinder are `C²` in the charts of `M`
+The data `J_t` and `H_t dt` of a Floer cylinder are `C^n` in the charts of `M` when `J_t` is `C^n`
+and `H` is `C^{n+1}`
 (`contDiffOn_almostComplexInChartAt_and_hamiltonianVectorFieldInChartAt_cylindrical`,
 in the same namespace).
 
@@ -77,8 +78,8 @@ The convergence is locally uniform. Energy may escape along the cylinder as `s �
 broken trajectories arise; that is not treated here. For smooth Floer cylinders, the regularity of
 the limit (it is a `C¹` Floer cylinder off the translates of `Z`, and the solutions converge to it
 in `C¹`) and the energy accounting at the points of `Z` are in
-`TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.Regularity`; the bubbles at the points of
-`Z` are not treated.
+`TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.Regularity`, and the bubbles at the points
+of `Z` are in `TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.Bubble`.
 
 ## References
 
@@ -429,23 +430,22 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_of_pe
 
 omit [I.Boundaryless] [CompactSpace M] in
 /-- The data `J_t` and `H_t dt` of a Floer cylinder, read in the chart at `α` as functions of
-`(s, t)`, are `C²`. -/
+`(s, t)`, are `C^n` when the structures `J_t` read in that chart are `C^n` and `H` is `C^{n+1}`. -/
 theorem contDiffOn_almostComplexInChartAt_and_hamiltonianVectorFieldInChartAt_cylindrical
     (hω : ω.IsNondegenerate) {H : ℝ → M → ℝ}
-    {J : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
-    (hH : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry H))
-    (hJ : ∀ α, ContDiffOn ℝ 2 (Floer.almostComplexInChartAt I α J)
+    {J : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)} {n : ℕ∞}
+    (hH : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) (n + 1) (uncurry H))
+    (hJ : ∀ α, ContDiffOn ℝ n (Floer.almostComplexInChartAt I α J)
       (univ ×ˢ (extChartAt I α).target)) (α : M) :
-    ContDiffOn ℝ 2 (Floer.almostComplexInChartAt I α fun z : ℝ × ℝ ↦ J z.2)
+    ContDiffOn ℝ n (Floer.almostComplexInChartAt I α fun z : ℝ × ℝ ↦ J z.2)
       (univ ×ˢ (extChartAt I α).target) ∧
-    ContDiffOn ℝ 2 (ω.hamiltonianVectorFieldInChartAt α fun z : ℝ × ℝ ↦ H z.2)
+    ContDiffOn ℝ n (ω.hamiltonianVectorFieldInChartAt α fun z : ℝ × ℝ ↦ H z.2)
       (univ ×ˢ (extChartAt I α).target) := by
-  have hp : ContDiff ℝ 2 fun p : (ℝ × ℝ) × E ↦ (p.1.2, p.2) :=
-    (contDiff_snd.comp contDiff_fst).prodMk contDiff_snd
-  refine ⟨?_, hω.contDiffOn_hamiltonianVectorFieldInChartAt (n := 2) (fun _ _ _ ↦ (hH.comp
+  refine ⟨?_, hω.contDiffOn_hamiltonianVectorFieldInChartAt (fun _ _ _ ↦ (hH.comp
     ((contDiff_snd.contMDiff.comp contMDiff_fst).prodMk contMDiff_snd)).contMDiffAt) α⟩
   rw [funext (Floer.almostComplexInChartAt_comp (I := I) (α := α) (J := J) Prod.snd)]
-  exact (hJ α).comp hp.contDiffOn fun p hp ↦ ⟨mem_univ _, hp.2⟩
+  exact (hJ α).comp ((contDiff_snd.comp contDiff_fst).prodMk contDiff_snd).contDiffOn
+    fun _ hp ↦ ⟨mem_univ _, hp.2⟩
 
 /-- The integer point of the real axis about which the data of a cylinder, independent of `s` for
 `s ≤ a` and for `s ≥ b`, are read on the unit disc about `(m, n)`: `m` itself, moved to the end
@@ -609,7 +609,7 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_trans
     (Ks := fun _ _ ↦ 0) (Kt := fun z ↦ H z.2) (J := fun z ↦ J z.2) contMDiff_const
     (hH.comp ((contDiff_snd.contMDiff.comp contMDiff_fst).prodMk contMDiff_snd))
     (fun α ↦ (hω.contDiffOn_almostComplexInChartAt_and_hamiltonianVectorFieldInChartAt_cylindrical
-      hH hJ α).1) (fun z ↦ hJt z.2) (fun _ _ ↦ rfl) (fun _ t ↦ hHper t) (fun _ t ↦ hJper t)
+      (n := 2) hH hJ α).1) (fun z ↦ hJt z.2) (fun _ _ ↦ rfl) (fun _ t ↦ hHper t) (fun _ t ↦ hJper t)
     (a := 0) (b := 0) (fun _ _ _ ↦ rfl) (fun _ _ _ ↦ rfl) (fun _ _ _ ↦ rfl) (fun _ _ _ ↦ rfl)
     (fun _ _ _ ↦ rfl) (fun _ _ _ ↦ rfl) he he_inj
 

@@ -71,10 +71,10 @@ variable {E H : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteD
 with the `L²` Fourier multipliers. -/
 private theorem ae_littlewoodPaleyBlockLp_toLp_eq (g : 𝓢(E, H)) :
     ∀ᵐ x ∂(volume : Measure E), ∀ j, littlewoodPaleyBlockLp H φ p j (g.toLp p) x =
-      Lp.fourierMultiplierCLM H ((φ.memLp_top_ofReal_inhomogeneousLittlewoodPaley volume j).toLp _)
+      Lp.fourierMultiplierCLM H ((φ.memLp_top_ofReal_inhomogeneousLittlewoodPaley j volume).toLp _)
         (g.toLp 2) x :=
   ae_all_iff.2 fun j ↦ littlewoodPaleyBlockLp_ae_eq_fourierMultiplierCLM φ j
-    (φ.memLp_top_ofReal_inhomogeneousLittlewoodPaley volume j).coeFn_toLp
+    (φ.memLp_top_ofReal_inhomogeneousLittlewoodPaley j volume).coeFn_toLp
     ((g.coeFn_toLp p volume).trans (g.coeFn_toLp 2 volume).symm)
 
 /-- The square function inequality for finitely many blocks of a Schwartz function. -/
@@ -85,8 +85,8 @@ private theorem exists_eLpNorm_sum_toLp_le (hp : 1 < p) (hp_top : p ≠ ∞) :
   obtain ⟨C, hC⟩ :=
     TauCeti.exists_eLpNorm_tsum_enorm_fourierMultiplierCLM_sq_rpow_le (F := H) φ hp hp_top
   refine ⟨C, fun s g ↦ ?_⟩
-  have hM := hC (fun j ↦ (φ.memLp_top_ofReal_inhomogeneousLittlewoodPaley volume j).toLp _)
-    (fun j ↦ (φ.memLp_top_ofReal_inhomogeneousLittlewoodPaley volume j).coeFn_toLp) (g.toLp 2)
+  have hM := hC (fun j ↦ (φ.memLp_top_ofReal_inhomogeneousLittlewoodPaley j volume).toLp _)
+    (fun j ↦ (φ.memLp_top_ofReal_inhomogeneousLittlewoodPaley j volume).coeFn_toLp) (g.toLp 2)
   rw [eLpNorm_congr_ae (g.coeFn_toLp 2 volume)] at hM
   refine le_trans (eLpNorm_mono_eNorm_ae ((Finset.aemeasurable_fun_sum _ fun j _ ↦
     (Lp.aestronglyMeasurable _).eNorm.pow_const 2).pow_const _).aestronglyMeasurable ?_) hM
@@ -179,8 +179,8 @@ private theorem exists_eLpNorm_le_add_mul_eNorm_sub (hp : 1 < p) (hp_top : p ≠
   set G := g.toLp p (volume : Measure E)
   -- The reverse inequality for `g`, from the one in `L²`.
   have hg : ‖G‖ₑ ≤ C₂ * eLpNorm (S G) p volume := by
-    have h := hC₂ (fun j ↦ (φ.memLp_top_ofReal_inhomogeneousLittlewoodPaley volume j).toLp _)
-      (fun j ↦ (φ.memLp_top_ofReal_inhomogeneousLittlewoodPaley volume j).coeFn_toLp) (g.toLp 2)
+    have h := hC₂ (fun j ↦ (φ.memLp_top_ofReal_inhomogeneousLittlewoodPaley j volume).toLp _)
+      (fun j ↦ (φ.memLp_top_ofReal_inhomogeneousLittlewoodPaley j volume).coeFn_toLp) (g.toLp 2)
     rw [eLpNorm_congr_ae ((g.coeFn_toLp 2 volume).trans (g.coeFn_toLp p volume).symm),
       ← Lp.eNorm_def] at h
     refine h.trans_eq ?_

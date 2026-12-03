@@ -16,6 +16,7 @@ public import TauCeti.RingTheory.RootsOfUnity.Basic
 import Mathlib.NumberTheory.SumTwoSquares
 import TauCeti.NumberTheory.NumberField.RingOfIntegers.IntCast
 import TauCeti.NumberTheory.NumberField.TotallyPositive
+import Mathlib.RingTheory.Polynomial.Cyclotomic.Expand
 
 /-!
 # Basic facts about the Gaussian integers as a ring of integers
