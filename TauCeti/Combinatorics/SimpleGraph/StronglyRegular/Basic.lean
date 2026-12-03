@@ -37,6 +37,8 @@ the parameter bounds exclude them by hypothesis.
   characteristic zero.
 * `SimpleGraph.IsSRGWith.le_of_ne_top`, `SimpleGraph.IsSRGWith.lt_of_ne_bot`: `μ ≤ k` when `G` is
   not complete, and `ℓ < k` when `G` has an edge.
+* `SimpleGraph.IsSRGWith.two_mul_sub_add_two_le_of_ne_top`: the complement's adjacent
+  common-neighbour parameter does not truncate when the graph is not complete.
 * `SimpleGraph.IsSRGWith.ne_bot`: a strongly regular graph with `0 < μ` that is not complete has
   an edge.
 * `SimpleGraph.IsSRGWith.param_eq_cast`: the parameter relation `k (k - ℓ - 1) = (n - k - 1) μ`
@@ -139,6 +141,32 @@ theorem IsSRGWith.lt_of_ne_bot (h : G.IsSRGWith n k ℓ μ) (hbot : G ≠ ⊥) :
   obtain ⟨v, w, hvw⟩ := ne_bot_iff_exists_adj.1 hbot
   rw [← h.of_adj v w hvw, ← h.regular v]
   exact hvw.card_commonNeighbors_lt_degree
+
+/-- If a strongly regular graph is not complete, then `2 * k - μ + 2 ≤ n`: a nonadjacent pair
+and the union of their neighborhoods are disjoint. This ensures that the adjacent common-neighbor
+parameter in `SimpleGraph.IsSRGWith.compl` does not truncate. -/
+theorem IsSRGWith.two_mul_sub_add_two_le_of_ne_top (h : G.IsSRGWith n k ℓ μ) (htop : G ≠ ⊤) :
+    2 * k - μ + 2 ≤ n := by
+  classical
+  obtain ⟨a, b, hab, hnab⟩ := ne_top_iff_exists_not_adj.1 htop
+  have ha : a ∉ G.neighborFinset a ∪ G.neighborFinset b := by
+    simp [hnab, adj_comm]
+  have hb : b ∉ insert a (G.neighborFinset a ∪ G.neighborFinset b) := by
+    simp [hab.symm, hnab]
+  have hcard := Finset.card_lt_univ_of_notMem hb
+  rw [Finset.card_insert_of_notMem ha, h.card_neighborFinset_union_of_not_adj hab hnab,
+    h.card] at hcard
+  omega
+
+/-- If a strongly regular graph has an edge, then `2 * k - ℓ ≤ n`: the union of the
+neighborhoods of an adjacent pair has at most `n` vertices. This ensures that the nonadjacent
+common-neighbor parameter in `SimpleGraph.IsSRGWith.compl` does not truncate. -/
+theorem IsSRGWith.two_mul_sub_le_of_ne_bot (h : G.IsSRGWith n k ℓ μ) (hbot : G ≠ ⊥) :
+    2 * k - ℓ ≤ n := by
+  classical
+  obtain ⟨a, b, hab⟩ := ne_bot_iff_exists_adj.1 hbot
+  rw [← h.card_neighborFinset_union_of_adj hab, ← h.card]
+  exact Finset.card_le_univ _
 
 /-- A strongly regular graph with `0 < μ` that is not complete has an edge. -/
 theorem IsSRGWith.ne_bot (h : G.IsSRGWith n k ℓ μ) (hμ : 0 < μ) (htop : G ≠ ⊤) : G ≠ ⊥ := by
