@@ -1,0 +1,302 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Algebra.MvPolynomial.Equiv
+public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
+public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
+public import Mathlib.RingTheory.IntegralClosure.IntegrallyClosed
+public import Mathlib.RingTheory.MvPolynomial.Homogeneous
+public import TauCeti.LinearAlgebra.Matrix.Rank.PowMinor
+import Mathlib.Algebra.MonoidAlgebra.MapDomain
+import Mathlib.Algebra.MvPolynomial.NoZeroDivisors
+import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
+import TauCeti.LinearAlgebra.Matrix.Charpoly.Minpoly
+
+/-!
+# Power minors of diagonal-variable matrix products
+
+For a matrix `x : Matrix N N R` over a commutative ring `R` and a labelling `c : N → ι`, consider
+`y = diagonal (X ∘ c) * x.map C` over `MvPolynomial ι R`. Each `m`-th power minor `y.powMinor m a`
+is homogeneous of degree `∑ i : Fin m, (i : ℕ)`. Thus if `e : ι → M` has `Finsupp.weight e`
+injective on degree `∑ i : Fin m, (i : ℕ)`, the vanishing of `powMinor` for the specialized matrix
+over `AddMonoidAlgebra R M` (in particular `LaurentPolynomial R = AddMonoidAlgebra R ℤ`) forces
+`y.powMinor m a = 0`.
+
+When `R` is an integral domain with `MvPolynomial ι R` integrally closed, `c : N → ι` is
+surjective, `x ∈ GL N R`, and `m ≤ Fintype.card ι + 1`, the vanishing of all `y.powMinor m a`
+forces `Fintype.card ι < m` and forces `x⁻¹` to be scalar on each fiber of `c`.
+
+## Main results
+
+* `Matrix.isHomogeneous_powMinor_diagonal_X_mul`: each `powMinor` of `diagonal (X ∘ c) * x.map C`
+  is homogeneous of degree `∑ i : Fin m, (i : ℕ)`.
+* `Matrix.powMinor_diagonal_X_mul_eq_zero_of_mapDomain`: specialization along an injective weight
+  map `Finsupp.weight e` reflects the vanishing of `powMinor`.
+* `Matrix.totalDegree_charpoly_diagonal_X_mul_le`: the characteristic polynomial of
+  `diagonal (X ∘ c) * x.map C`, viewed in `MvPolynomial (Option ι) R`, has total degree at most
+  `Fintype.card N`.
+* `Matrix.natDegree_and_coeff_one_ne_zero_of_dvd_charpoly_diagonal_X_mul`: a factor `p` of
+  `(diagonal (X ∘ c) * x.map C).charpoly` of degree at most `Fintype.card ι` killing
+  `diagonal (X ∘ c) * x.map C` (with `c` surjective and `x ∈ GL N R`) has degree `Fintype.card ι`
+  and nonzero squarefree monomial `∏ i, X i` in `p.coeff 0`.
+* `Matrix.card_lt_and_inv_scalar_on_blocks_of_powMinor_diagonal_X_mul_eq_zero`: vanishing of all
+  `m`-th power minors for `m ≤ Fintype.card ι + 1` forces `Fintype.card ι < m` and `x⁻¹` scalar on
+  each fiber of `c`.
+* `Matrix.card_lt_and_inv_scalar_on_blocks_of_powMinor_diagonal_single_eq_zero`: the corresponding
+  criterion over `AddMonoidAlgebra R M` under weight injectivity in degree `∑ i : Fin m, (i : ℕ)`.
+
+## References
+
+* N. Boston, H. W. Lenstra, Jr., and K. A. Ribet, *Quotients of group rings arising from
+  two-dimensional representations*, C. R. Acad. Sci. Paris Sér. I Math. 312 (1991), 323–328.
+* M. Harris and R. Taylor, *The Geometry and Cohomology of Some Simple Shimura Varieties*,
+  Annals of Mathematics Studies 151, Princeton University Press, 2001, §VII.1.8.
+
+## Provenance
+
+Adapted from `grh-lean` (<https://github.com/lsernau/grh-lean> at commit
+`cf8d57980d503952316f62ee86a46790e7d60e8c`, Apache 2.0, Copyright 2026 Anthropic, PBC), file
+`src/Lib/GaloisRep/KillingPolynomials.lean` (`New.isHomogeneous_powMinor_diagonal_X_mul`,
+`New.powMinor_diagonal_X_mul_eq_zero`, `New.HasNoSmallRelations.inv_scalar_on_blocks`).
+Generalized from `Fin n → ℤ` over a normed field to an arbitrary index type `ι`, arbitrary additive
+commutative monoid `M` of weights, and any integral domain `R` with `MvPolynomial ι R` integrally
+closed.
+-/
+
+public section
+
+open Finset MvPolynomial
+
+namespace Matrix
+
+section CommRing
+
+variable {N ι R M : Type*} [Fintype N] [DecidableEq N] [CommRing R]
+
+/-- Each minor `powMinor` of order `m` of `diagonal (X ∘ c) * x.map C` over `MvPolynomial ι R` is
+homogeneous of degree `∑ i : Fin m, (i : ℕ)`. -/
+theorem isHomogeneous_powMinor_diagonal_X_mul (c : N → ι) (x : Matrix N N R) (m : ℕ)
+    (a : Fin m → N × N) :
+    ((diagonal (X ∘ c) * x.map C).powMinor m a).IsHomogeneous (∑ i : Fin m, (i : ℕ)) := by
+  set y : Matrix N N (MvPolynomial ι R) := diagonal (X ∘ c) * x.map C
+  have hy (j : ℕ) : ∀ p q : N, ((y ^ j) p q).IsHomogeneous j := by
+    induction j with
+    | zero =>
+      intro p q
+      simp [← totalDegree_zero_iff_isHomogeneous, Matrix.one_apply, apply_ite]
+    | succ j ih =>
+      intro p q
+      rw [pow_succ', Matrix.mul_apply]
+      refine IsHomogeneous.sum (h := fun r _ ↦ ?_)
+      have h_entry : y p r = C (x p r) * X (c p) := by simp [y, diagonal_mul, mul_comm]
+      rw [h_entry]
+      simpa [add_comm] using (isHomogeneous_C_mul_X (x p r) (c p)).mul (ih r q)
+  rw [powMinor_def, det_apply']
+  refine IsHomogeneous.sum (h := fun σ _ ↦ ?_)
+  rw [← map_intCast (C : R →+* MvPolynomial ι R), ← Equiv.sum_comp σ]
+  simp only [submatrix_apply, id_eq, powRows_apply]
+  exact (IsHomogeneous.prod (h := fun (i : Fin m) _ ↦ hy (σ i) (a i).fst (a i).snd)).C_mul _
+
+/-- If `Finsupp.weight e` is injective on exponent vectors of degree `∑ i : Fin m, (i : ℕ)` and the
+`m`-th power minor `powMinor` of `diagonal (fun p ↦ single (e (c p)) 1) * x.map singleZeroRingHom`
+over `AddMonoidAlgebra R M` vanishes at `a`, then the corresponding minor of
+`diagonal (X ∘ c) * x.map C` over `MvPolynomial ι R` vanishes as well. -/
+theorem powMinor_diagonal_X_mul_eq_zero_of_mapDomain [AddCommMonoid M] {c : N → ι} {e : ι → M}
+    {x : Matrix N N R} {m : ℕ} {a : Fin m → N × N}
+    (he : {α : ι →₀ ℕ | α.degree = ∑ i : Fin m, (i : ℕ)}.InjOn (Finsupp.weight e))
+    (h_vanish : (diagonal (fun p ↦ AddMonoidAlgebra.single (e (c p)) (1 : R)) *
+      x.map AddMonoidAlgebra.singleZeroRingHom).powMinor m a = 0) :
+    (diagonal (X ∘ c) * x.map C).powMinor m a = 0 := by
+  let _ := Classical.decEq M
+  set y : Matrix N N (MvPolynomial ι R) := diagonal (X ∘ c) * x.map C
+  let ψ : MvPolynomial ι R →ₐ[R] AddMonoidAlgebra R M :=
+    AddMonoidAlgebra.mapDomainAlgHom R R (Finsupp.weight e)
+  have hψ_X (i : ι) : ψ (X i) = AddMonoidAlgebra.single (e i) 1 := by
+    simp [ψ, MvPolynomial.X, ← MvPolynomial.single_eq_monomial, Finsupp.weight_single]
+  have hψ_C (r : R) : ψ (C r) = AddMonoidAlgebra.singleZeroRingHom r := by
+    rw [← MvPolynomial.monomial_zero', ← MvPolynomial.single_eq_monomial]
+    simp [ψ, AddMonoidAlgebra.singleZeroRingHom]
+  have h_subst : y.map ψ.toRingHom =
+      diagonal (fun p ↦ AddMonoidAlgebra.single (e (c p)) (1 : R)) *
+        x.map AddMonoidAlgebra.singleZeroRingHom := by
+    ext p q
+    simp [y, diagonal_mul, hψ_X, hψ_C]
+  have h_zero : ψ (y.powMinor m a) = 0 :=
+    (powMinor_map y ψ.toRingHom m a).symm.trans (by rw [h_subst, h_vanish])
+  have h_inj : Set.InjOn (Finsupp.weight e) (y.powMinor m a).support :=
+    he.mono ((homogeneousSubmodule_eq_finsupp_supported ι R (∑ i : Fin m, (i : ℕ))).le
+      (isHomogeneous_powMinor_diagonal_X_mul c x m a))
+  have h_support : (ψ (y.powMinor m a)).coeff.support =
+      (y.powMinor m a).support.image (Finsupp.weight e) :=
+    Finsupp.mapDomain_support_of_injOn _ h_inj
+  rw [h_zero] at h_support
+  simpa using h_support.symm
+
+/-- Viewed in `MvPolynomial (Option ι) R` via `(optionEquivLeft R ι).symm`, the characteristic
+polynomial of `diagonal (X ∘ c) * x.map C` has total degree at most `Fintype.card N`. -/
+theorem totalDegree_charpoly_diagonal_X_mul_le (c : N → ι) (x : Matrix N N R) :
+    ((optionEquivLeft R ι).symm (diagonal (X ∘ c) * x.map C).charpoly).totalDegree ≤
+      Fintype.card N := by
+  classical
+  rcases subsingleton_or_nontrivial R with hR | hR
+  · simp [Subsingleton.elim ((optionEquivLeft R ι).symm _) 0]
+  set y : Matrix N N (MvPolynomial ι R) := diagonal (X ∘ c) * x.map C
+  suffices h : MvPolynomial.totalDegree (∑ σ : Equiv.Perm N, Equiv.Perm.sign σ • ∏ i : N,
+      ((if σ i = i then X (none : Option ι) else 0) -
+        X (some (c (σ i))) * C (x (σ i) i))) ≤ Fintype.card N by
+    simpa [charpoly, det_apply, y, charmatrix, diagonal_apply, apply_ite] using h
+  refine (totalDegree_finsetSum _ _).trans (Finset.sup_le fun σ _ ↦ ?_)
+  refine (totalDegree_smul_le _ _).trans ((totalDegree_finsetProd _ _).trans ?_)
+  calc ∑ i : N, totalDegree ((if σ i = i then X (none : Option ι) else 0) -
+        X (some (c (σ i))) * C (x (σ i) i))
+    _ ≤ ∑ _i : N, 1 := Finset.sum_le_sum fun i _ ↦ by
+        refine (totalDegree_sub _ _).trans (max_le ?_ ?_)
+        · split_ifs <;> simp
+        · exact (totalDegree_mul _ _).trans (by simp [totalDegree_C])
+    _ = Fintype.card N := by simp
+
+end CommRing
+
+section Domain
+
+variable {N ι R M : Type*} [Fintype N] [DecidableEq N] [Fintype ι] [CommRing R] [IsDomain R]
+
+/-- Let `R` be an integral domain, `c : N → ι` surjective, and `x ∈ GL N R`. If a factor `p` of
+`(diagonal (X ∘ c) * x.map C).charpoly` of degree at most `Fintype.card ι` kills
+`diagonal (X ∘ c) * x.map C`, then `p.natDegree = Fintype.card ι` and the squarefree monomial
+`∏ i, X i` has nonzero coefficient in `p.coeff 0`. -/
+theorem natDegree_and_coeff_one_ne_zero_of_dvd_charpoly_diagonal_X_mul {c : N → ι}
+    (hc : Function.Surjective c) {x : GL N R} {p : Polynomial (MvPolynomial ι R)}
+    (hdvd : p ∣ (diagonal (X ∘ c) * (x : Matrix N N R).map C).charpoly)
+    (hp_deg : p.natDegree ≤ Fintype.card ι)
+    (hp_root : Polynomial.aeval (diagonal (X ∘ c) * (x : Matrix N N R).map C) p = 0) :
+    p.natDegree = Fintype.card ι ∧
+      (p.coeff 0).coeff (Finsupp.equivFunOnFinite.symm 1) ≠ 0 := by
+  let _ := Classical.decEq ι
+  set y : Matrix N N (MvPolynomial ι R) := diagonal (X ∘ c) * (x : Matrix N N R).map C with hy
+  obtain ⟨q, hq⟩ := hdvd
+  have h_det : y.det ≠ 0 := by simpa [y, prod_eq_zero_iff] using (x.map C).det_ne_zero
+  obtain ⟨hp_const, hq_const⟩ : p.coeff 0 ≠ 0 ∧ q.coeff 0 ≠ 0 := by
+    simpa [det_eq_sign_charpoly_coeff, hq] using h_det
+  obtain ⟨α, hα⟩ := MvPolynomial.ne_zero_iff.mp hp_const
+  set Φ : Polynomial (MvPolynomial ι R) ≃ₐ[R] MvPolynomial (Option ι) R :=
+    (optionEquivLeft R ι).symm with hΦ
+  have hα_le : ∑ i, α i ≤ p.natDegree := by
+    have hp_ne : Φ p ≠ 0 := mt (map_eq_zero_iff Φ Φ.injective).mp fun h ↦ hp_const (by simp [h])
+    have hq_ne : Φ q ≠ 0 := mt (map_eq_zero_iff Φ Φ.injective).mp fun h ↦ hq_const (by simp [h])
+    have hα_p : ∑ i, α i ≤ (Φ p).totalDegree :=
+      (by simpa [α.sum_fintype] using le_totalDegree (mem_support_iff.mpr hα) :
+        ∑ i, α i ≤ (p.coeff 0).totalDegree).trans
+        (by simpa [hΦ] using totalDegree_coeff_optionEquivLeft_le (p := Φ p) (i := 0))
+    have hq_le : q.natDegree ≤ (Φ q).totalDegree := by
+      simpa [hΦ, ← natDegree_optionEquivLeft] using degreeOf_le_totalDegree (Φ q) none
+    have h_add : (Φ p).totalDegree + (Φ q).totalDegree ≤ p.natDegree + q.natDegree := by
+      rw [← totalDegree_mul_of_isDomain hp_ne hq_ne, ← map_mul, ← hq]
+      refine (by rw [hΦ, hy]; exact totalDegree_charpoly_diagonal_X_mul_le c (x : Matrix N N R) :
+        (Φ y.charpoly).totalDegree ≤ Fintype.card N).trans ?_
+      rw [← y.charpoly_natDegree_eq_dim, hq]
+      exact Polynomial.natDegree_mul_le
+    omega
+  have hα_pos : 1 ≤ ⇑α := by
+    refine hc.forall.mpr fun a ↦ Nat.pos_of_ne_zero fun hα_zero ↦ hα ?_
+    have h_aeval : Polynomial.aeval y p =
+        y * Polynomial.aeval y p.divX + (p.coeff 0) • (1 : Matrix N N _) := by
+      conv_lhs => rw [← p.X_mul_divX_add]
+      simp only [map_add, map_mul, Polynomial.aeval_X, Polynomial.aeval_C,
+        Algebra.algebraMap_eq_smul_one]
+    have h_coeff : ((y * Polynomial.aeval y p.divX +
+        (p.coeff 0) • (1 : Matrix N N (MvPolynomial ι R))) a a).coeff α = 0 := by
+      rw [← h_aeval, hp_root]; simp
+    simpa [y, Function.comp_def, mul_assoc, coeff_X_mul', hα_zero] using h_coeff
+  have h_card : Fintype.card ι ≤ ∑ i, α i := by
+    simpa using Finset.sum_le_sum (s := Finset.univ) fun i _ ↦ hα_pos i
+  have hα_one : α = Finsupp.equivFunOnFinite.symm 1 := by
+    ext i; by_contra h_ne
+    have : Fintype.card ι < ∑ j, α j := by
+      simpa using Finset.sum_lt_sum (fun j _ ↦ hα_pos j)
+        ⟨i, Finset.mem_univ i, lt_of_le_of_ne (hα_pos i) (Ne.symm h_ne)⟩
+    omega
+  exact ⟨by omega, hα_one ▸ hα⟩
+
+variable [IsIntegrallyClosed (MvPolynomial ι R)]
+
+/-- Let `R` be an integral domain with `MvPolynomial ι R` integrally closed, `c : N → ι`
+surjective, `x ∈ GL N R`, and `m ≤ Fintype.card ι + 1`. If every `m`-th power minor `powMinor` of
+`diagonal (X ∘ c) * x.map C` vanishes, then `Fintype.card ι < m`, and `x⁻¹` is scalar on each
+fiber of `c`: for `a ≠ b` with `c a = c b`, `x⁻¹ a b = 0` and `x⁻¹ a a = x⁻¹ b b`. -/
+theorem card_lt_and_inv_scalar_on_blocks_of_powMinor_diagonal_X_mul_eq_zero {c : N → ι}
+    (hc : Function.Surjective c) {x : GL N R} {m : ℕ} (hm : m ≤ Fintype.card ι + 1)
+    (h_vanish : ∀ a : Fin m → N × N,
+      (diagonal (X ∘ c) * (x : Matrix N N R).map C).powMinor m a = 0) :
+    Fintype.card ι < m ∧
+      ∀ {a b : N}, c a = c b → a ≠ b → x⁻¹ a b = 0 ∧ x⁻¹ a a = x⁻¹ b b := by
+  let _ := Classical.decEq ι
+  set y : Matrix N N (MvPolynomial ι R) := diagonal (X ∘ c) * (x : Matrix N N R).map C with hy
+  obtain ⟨p, _, hdvd, hp_deg, hp_root⟩ :=
+    exists_monic_dvd_charpoly_natDegree_lt_and_aeval_eq_zero
+      (forall_powMinor_eq_zero_iff.mp h_vanish)
+  obtain ⟨hp_card, hα⟩ :=
+    natDegree_and_coeff_one_ne_zero_of_dvd_charpoly_diagonal_X_mul hc hdvd (by omega) hp_root
+  refine ⟨by omega, fun {a b} hab hne ↦ ?_⟩
+  set α : ι →₀ ℕ := Finsupp.equivFunOnFinite.symm 1
+  have hα_one : ⇑α = 1 := by ext i; simp [α]
+  have h_aeval : Polynomial.aeval y p =
+      y * (Polynomial.aeval y p.divX.divX * y + (p.divX.coeff 0) • (1 : Matrix N N _)) +
+        (p.coeff 0) • (1 : Matrix N N _) := by
+    conv_lhs => rw [← p.X_mul_divX_add, ← p.divX.divX_mul_X_add]
+    simp only [map_add, map_mul, Polynomial.aeval_X, Polynomial.aeval_C,
+      Algebra.algebraMap_eq_smul_one]
+  have h_yx : y * (x : Matrix N N R)⁻¹.map C = diagonal (X ∘ c) := by
+    rw [hy, mul_assoc, ← Matrix.map_mul, ← Matrix.coe_units_inv, ← Units.val_mul, mul_inv_cancel,
+      Units.val_one, Matrix.map_one C (map_zero _) (map_one _), mul_one]
+  have h_prod : Polynomial.aeval y p * (x : Matrix N N R)⁻¹.map C =
+      diagonal (X ∘ c) * ((x : Matrix N N R).map C * Polynomial.aeval y p.divX.divX) *
+        diagonal (X ∘ c) +
+      (p.divX.coeff 0) • diagonal (X ∘ c) + (p.coeff 0) • (x : Matrix N N R)⁻¹.map C := by
+    rw [h_aeval, add_mul, mul_add, add_mul, mul_assoc y, mul_assoc (Polynomial.aeval y p.divX.divX),
+      h_yx, mul_smul_comm, smul_mul_assoc, mul_one, h_yx, smul_mul_assoc, one_mul, hy]
+    simp only [mul_assoc]
+  have h_entry (u v : N) :
+      (X (c u) * (((x : Matrix N N R).map C * Polynomial.aeval y p.divX.divX :
+          Matrix N N (MvPolynomial ι R)) u v) * X (c v)).coeff α +
+        (if u = v then (X (c u) * p.coeff 1).coeff α else 0) +
+        (x : Matrix N N R)⁻¹ u v * (p.coeff 0).coeff α = 0 := by
+    have h0 : ((Polynomial.aeval y p * (x : Matrix N N R)⁻¹.map C :
+        Matrix N N (MvPolynomial ι R)) u v).coeff α = 0 := by simp [hp_root]
+    rw [h_prod] at h0
+    by_cases huv : u = v <;>
+      simpa [huv, diagonal_mul, mul_diagonal, diagonal_apply, Function.comp_def,
+        Polynomial.coeff_divX, mul_comm (p.coeff 1), mul_comm (p.coeff 0)] using h0
+  have h_ab : (x : Matrix N N R)⁻¹ a b = 0 ∨ (p.coeff 0).coeff α = 0 := by
+    simpa [hab, hne, coeff_X_mul', coeff_mul_X', hα_one] using h_entry a b
+  have h_diag (a' : N) (ha' : c a' = c b) : (X (c b) * p.coeff 1).coeff α +
+      (x : Matrix N N R)⁻¹ a' a' * (p.coeff 0).coeff α = 0 := by
+    simpa [ha', coeff_X_mul', coeff_mul_X', hα_one] using h_entry a' a'
+  rw [Matrix.coe_units_inv]
+  exact ⟨h_ab.resolve_right hα,
+    mul_right_cancel₀ hα (by linear_combination h_diag a hab - h_diag b rfl)⟩
+
+/-- Over `AddMonoidAlgebra R M` (including `LaurentPolynomial R = AddMonoidAlgebra R ℤ`), if
+`Finsupp.weight e` is injective on exponent vectors of degree `∑ i : Fin m, (i : ℕ)`, `c : N → ι`
+is surjective, `x ∈ GL N R`, and `m ≤ Fintype.card ι + 1`, then the vanishing of all `m`-th power
+minors `powMinor` of `diagonal (fun p ↦ single (e (c p)) 1) * x.map singleZeroRingHom` forces
+`Fintype.card ι < m` and forces `x⁻¹` to be scalar on each fiber of `c`. -/
+theorem card_lt_and_inv_scalar_on_blocks_of_powMinor_diagonal_single_eq_zero [AddCommMonoid M]
+    {c : N → ι} (hc : Function.Surjective c) {e : ι → M} {x : GL N R} {m : ℕ}
+    (hm : m ≤ Fintype.card ι + 1)
+    (he : {α : ι →₀ ℕ | α.degree = ∑ i : Fin m, (i : ℕ)}.InjOn (Finsupp.weight e))
+    (h_vanish : ∀ a : Fin m → N × N,
+      (diagonal (fun p ↦ AddMonoidAlgebra.single (e (c p)) (1 : R)) *
+        (x : Matrix N N R).map AddMonoidAlgebra.singleZeroRingHom).powMinor m a = 0) :
+    Fintype.card ι < m ∧
+      ∀ {a b : N}, c a = c b → a ≠ b → x⁻¹ a b = 0 ∧ x⁻¹ a a = x⁻¹ b b :=
+  card_lt_and_inv_scalar_on_blocks_of_powMinor_diagonal_X_mul_eq_zero hc hm fun a ↦
+    powMinor_diagonal_X_mul_eq_zero_of_mapDomain he (h_vanish a)
+
+end Domain
+
+end Matrix
