@@ -8,7 +8,10 @@ module
 public import TauCeti.Algebra.BigOperators.Group.List
 public import TauCeti.LowDimTopology.Bordered.Grading.Basic
 public import TauCeti.LowDimTopology.Bordered.TypeA.Homotopy
+public import TauCeti.LowDimTopology.Bordered.TypeA.TypeDD
+public import TauCeti.RingTheory.TensorProduct.Grading
 import Mathlib.Tactic.Group
+import TauCeti.LinearAlgebra.Multilinear.Span
 
 /-!
 # Gradings of type `A` modules and of their box tensor products
@@ -17,7 +20,8 @@ The bordered algebras of Lipshitz, Ozsváth and Thurston are graded by a nonabel
 a distinguished central element `λ`, and their modules are graded by `G`-sets. This file grades
 the `A∞` right modules of `TauCeti.LowDimTopology.Bordered.TypeA.Basic`, the type `A` modules, and
 shows that their box tensor products with graded type `D` structures are graded by the balanced
-product of the two grading sets, with differential of degree `λ⁻¹`. It extends the gradings of
+product of the two grading sets, with differential of degree `λ⁻¹`, and that their box tensor
+products with graded type `DD` structures are graded type `D` structures. It extends the gradings of
 `TauCeti.LowDimTopology.Bordered.Grading.Basic`, which treat differential modules, to modules with
 higher operations.
 
@@ -69,6 +73,26 @@ differentials, `λ⁻¹` in the bordered algebras.
   induces maps of box tensor products of degree `1` and homotopies of degree `l⁻¹`. Since only the
   components of `f` and `h` enter `T_f` and `T_H`, neither statement needs the operations of the
   modules to be graded.
+* **Box tensor products with type `DD` structures.** Let `B` be a second differential algebra,
+  graded by `Bg` over a group `G_B` with differential of central degree `l_B`, and write `l_A` for
+  the degree `l` of the differentials of `M`. The box tensor product `M ⊠ N` with a type `DD`
+  structure `N` over `A` and `B` is realized through the `A∞` module `B ⊗ M` over `A ⊗ B`
+  (`TauCeti.UngradedAInfinityRightModule.lTensor`). A map
+  `ρ : S → G_B → W` into a `G × G_B`-set, equivariant, `ρ (g • s) (h * k⁻¹) = (g, k) • ρ s h`,
+  and with `ρ (l_A • s) (h * l_B) = ρ s h`, grades `B ⊗ M`: the pure tensor `b ⊗ m` has degree
+  `ρ s h` for `b` of degree `h` and `m` of degree `s` (`TauCeti.lTensorGradedPart`). With these
+  parts `B ⊗ M` is graded over the grading of `A ⊗ B` identifying `(l_A, 1)` with `(1, l_B)`
+  (`TauCeti.tensorGradedPart`), with differentials of degree `(l_A, 1)`
+  (`TauCeti.UngradedAInfinityRightModule.IsGraded.lTensor`). An input of degree `g` is a sum of
+  pure tensors of degrees `(l_A ^ m, l_B ^ (-m)) g`, which move the output degree by a power of
+  `(l_A, l_B⁻¹)`, and the term `d_B b ⊗ m` of `m₁` moves it by `(1, l_B)` instead of `(l_A, 1)`; the
+  second hypothesis on `ρ` makes both invisible. If `M` has a basis `(e_x)` adapted to the
+  idempotents, with `e_x` of degree `gr_M x`, and the structure map of `N` has degree `(l_A, 1)` for
+  a grading `gr_N` by a `G × G_B`-set `T`, then the structure map of the type `D` structure
+  `M ⊠ N` over `B` (`TauCeti.TypeDStructure.typeABoxTypeD`) has degree `l_B` for the grading
+  `e_x ⊗ y ↦ π (ρ (gr_M x) 1) (gr_N y)`, for any map `π : W → T → V` into a `G_B`-set that is
+  balanced for `G × G_B` and `G_B`-equivariant in `T`
+  (`TauCeti.TypeDStructure.typeABoxTypeD_coeff_mem_homogeneousMatrices`).
 
 ## Main definitions
 
@@ -78,6 +102,7 @@ differentials, `λ⁻¹` in the bordered algebras.
   homogeneous of degree `c`, with `f_{n+1}` of degree `c λ^n`.
 * `TauCeti.UngradedAInfinityRightModuleHom.Homotopy.IsHomogeneous`: a homotopy with `h_{n+1}` of
   degree `l⁻¹ c λ^n`.
+* `TauCeti.lTensorGradedPart`: the grading of `B ⊗ M` induced by gradings of `B` and `M`.
 
 ## Main results
 
@@ -97,6 +122,12 @@ differentials, `λ⁻¹` in the bordered algebras.
 * `TauCeti.TypeDStructure.typeABoxMapOfHom_mem_boxGradedPart` and
   `TauCeti.TypeDStructure.typeABoxHomotopy_mem_boxGradedPart`: homogeneous morphisms and
   homotopies of type `A` modules induce homogeneous maps and homotopies of box tensor products.
+* `TauCeti.UngradedAInfinityRightModule.IsGraded.lTensor`: the `A∞` module `B ⊗ M` over `A ⊗ B`
+  is graded.
+* `TauCeti.basis_repr_mem_of_mem_lTensorGradedPart`: the coordinates of homogeneous elements of
+  `B ⊗ M` in a homogeneous basis of `M`.
+* `TauCeti.TypeDStructure.typeABoxTypeD_coeff_mem_homogeneousMatrices`: the box tensor product of
+  a graded type `A` module with a graded type `DD` structure is a graded type `D` structure.
 
 ## References
 
@@ -104,11 +135,16 @@ differentials, `λ⁻¹` in the bordered algebras.
   Math. Soc. **254** (2018), no. 1216, [arXiv:0810.0687](https://arxiv.org/abs/0810.0687), §2.5
   (gradings of `A∞` modules by `G`-sets, with `m_{n+1}` of degree `λ^{n-1}`, and of the box
   tensor product by the balanced product of the grading sets).
+* R. Lipshitz, P. S. Ozsváth and D. P. Thurston, *Bimodules in bordered Heegaard Floer homology*,
+  Geom. Topol. **19** (2015), 525–724, [arXiv:1003.0598](https://arxiv.org/abs/1003.0598), §2.3
+  (box tensor products of modules with type `DD` bimodules) and §2.5 (gradings of bimodules by
+  `G_1 ×_λ G_2`-sets).
 -/
 
 public section
 
 open MulOpposite
+open scoped TensorProduct
 
 namespace TauCeti
 
@@ -617,6 +653,269 @@ theorem typeABoxHomotopy_mem_boxGradedPart [CharP R 2] {l c : Subgroup.center G}
     simp only [mul_smul]
 
 end ModuleHom
+
+end TypeDStructure
+
+/-! ### The box tensor product with a type `DD` structure -/
+
+section LTensor
+
+variable {B : Type*} [Ring B] [Algebra R B] {GB : Type*} {Bg : GB → Submodule R B} {W : Type*}
+
+/-- The part of degree `w` of the grading of `B ⊗ M` induced by a map `ρ : S → G_B → W` into a
+`G × G_B`-set: the span of the pure tensors `b ⊗ m` with `b ∈ Bg h`, `m ∈ Mg s` and
+`ρ s h = w`. -/
+def lTensorGradedPart (Bg : GB → Submodule R B) (Mg : S → Submodule R M) (ρ : S → GB → W)
+    (w : W) : Submodule R (B ⊗[R] M) :=
+  ⨆ p : {p : S × GB // ρ p.1 p.2 = w},
+    Submodule.map₂ (TensorProduct.mk R B M) (Bg p.val.2) (Mg p.val.1)
+
+/-- A pure tensor `b ⊗ m` with `b ∈ Bg h` and `m ∈ Mg s` has degree `ρ s h`. -/
+theorem tmul_mem_lTensorGradedPart {ρ : S → GB → W} {s : S} {h : GB} {b : B} {m : M}
+    (hb : b ∈ Bg h) (hm : m ∈ Mg s) : b ⊗ₜ[R] m ∈ lTensorGradedPart Bg Mg ρ (ρ s h) :=
+  Submodule.mem_iSup_of_mem ⟨(s, h), rfl⟩ (Submodule.apply_mem_map₂ _ hb hm)
+
+/-- A submodule contains the part of degree `w` exactly when it contains the pure tensors spanning
+it. -/
+theorem lTensorGradedPart_le_iff {ρ : S → GB → W} {w : W} {p : Submodule R (B ⊗[R] M)} :
+    lTensorGradedPart Bg Mg ρ w ≤ p ↔
+      ∀ s h, ρ s h = w → ∀ b ∈ Bg h, ∀ m ∈ Mg s, b ⊗ₜ[R] m ∈ p := by
+  simp only [lTensorGradedPart, iSup_le_iff, Submodule.map₂_le, TensorProduct.mk_apply,
+    Subtype.forall, Prod.forall]
+
+/-- **Coordinates of homogeneous elements of `B ⊗ M`.** Let `M` have a basis `(e_x)` and be graded
+by the spans of the basis vectors of each degree, `e_x` having degree `gr_M x`. Then the
+coordinate at `e_x`, in the basis `1 ⊗ e_x` of `B ⊗ M` over `B`, of an element of degree `w` lies
+in the sum of the parts `Bg h` with `ρ (gr_M x) h = w`. -/
+theorem basis_repr_mem_of_mem_lTensorGradedPart {X : Type*} {bM : Module.Basis X R M}
+    {grM : X → S} {ρ : S → GB → W} {w : W} {y : B ⊗[R] M}
+    (hy : y ∈ lTensorGradedPart Bg (fun s ↦ Submodule.span R (bM '' (grM ⁻¹' {s}))) ρ w)
+    (x : X) :
+    (Algebra.TensorProduct.basis B bM).repr y x ∈ ⨆ h : {h : GB // ρ (grM x) h = w}, Bg h := by
+  refine Submodule.mem_comap.mp ((lTensorGradedPart_le_iff (p := Submodule.comap
+    (((Algebra.TensorProduct.basis B bM).coord x).restrictScalars R) _)).2
+    (fun s h hsh b hb m hm ↦ ?_) hy)
+  rw [Submodule.mem_comap, LinearMap.restrictScalars_apply, Module.Basis.coord_apply,
+    Algebra.TensorProduct.basis_repr_tmul, Finsupp.smul_apply, Finsupp.mapRange_apply,
+    smul_eq_mul]
+  by_cases hs : grM x = s
+  · subst hs
+    refine Submodule.mem_iSup_of_mem ⟨h, hsh⟩ ?_
+    rw [← Algebra.commutes, ← Algebra.smul_def]
+    exact Submodule.smul_mem _ _ hb
+  · -- The coordinates of `m` vanish away from the basis vectors of degree `s`.
+    rw [Finsupp.notMem_support_iff.mp fun hmem ↦ hs ((bM.mem_span_image.mp hm) hmem), map_zero,
+      mul_zero]
+    exact zero_mem _
+
+variable [Group GB] [MulAction (G × GB) W]
+
+/-- In a multiplicatively graded algebra, `b₀ * b₁ ⋯ bₙ` has degree `h * k₁ ⋯ kₙ` for `b₀` of
+degree `h` and `bᵢ` of degree `kᵢ`. -/
+private theorem mul_prod_ofFn_mem
+    (hBg : ∀ {g h : GB} {b b' : B}, b ∈ Bg g → b' ∈ Bg h → b * b' ∈ Bg (g * h)) {n : ℕ}
+    {k : Fin n → GB} {b : Fin n → B} (hb : ∀ i, b i ∈ Bg (k i)) {h : GB} {b₀ : B}
+    (hb₀ : b₀ ∈ Bg h) : b₀ * (List.ofFn b).prod ∈ Bg (h * (List.ofFn k).prod) := by
+  induction n generalizing h b₀ with
+  | zero => simpa using hb₀
+  | succ n ih =>
+    simp only [List.ofFn_succ, List.prod_cons, ← mul_assoc]
+    exact ih (fun i ↦ hb i.succ) (hBg hb₀ (hb 0))
+
+/-- If `ρ` is equivariant and `ρ (l_A • s) (h * l_B) = ρ s h`, the powers of `(l_A, l_B⁻¹)` fix
+the values of `ρ`. -/
+private theorem smul_eq_of_mem_zpowers {lA : G} {lB : GB} {ρ : S → GB → W}
+    (hρ : ∀ (g : G) (k : GB) s h, ρ (g • s) (h * k⁻¹) = (g, k) • ρ s h)
+    (hρl : ∀ s h, ρ (lA • s) (h * lB) = ρ s h) {z : G × GB}
+    (hz : z ∈ Subgroup.zpowers ((lA, lB⁻¹) : G × GB)) (s : S) (h : GB) : z • ρ s h = ρ s h := by
+  have h₁ : ((lA, lB⁻¹) : G × GB) ∈ MulAction.stabilizer (G × GB) (ρ s h) := by
+    rw [MulAction.mem_stabilizer_iff, ← hρ, inv_inv, hρl]
+  exact (Subgroup.zpowers_le.mpr h₁) hz
+
+/-- The product of the degrees `(l_A ^ mᵢ gᵢ, l_B ^ (-mᵢ) kᵢ)` is the product of the `(gᵢ, kᵢ)`
+times a power of the central element `(l_A, l_B⁻¹)`. -/
+private theorem exists_mem_zpowers_prod_eq {lA : G} {lB : GB} (hlA : lA ∈ Subgroup.center G)
+    (hlB : lB ∈ Subgroup.center GB) {n : ℕ} (g : Fin n → G × GB) (m : Fin n → ℤ) :
+    ∃ z ∈ Subgroup.zpowers ((lA, lB⁻¹) : G × GB),
+      ((List.ofFn fun i ↦ lA ^ m i * (g i).1).prod,
+        (List.ofFn fun i ↦ lB ^ (-m i) * (g i).2).prod) = z * (List.ofFn g).prod := by
+  have hc : ((lA, lB⁻¹) : G × GB) ∈ Subgroup.center (G × GB) := by
+    rw [Subgroup.center_prod]
+    exact ⟨hlA, (Subgroup.center GB).inv_mem hlB⟩
+  induction n with
+  | zero => exact ⟨1, one_mem _, by simp⟩
+  | succ n ih =>
+    obtain ⟨z, hz, hprod⟩ := ih (fun i ↦ g i.succ) (fun i ↦ m i.succ)
+    have hzc := Subgroup.mem_center_iff.mp ((Subgroup.zpowers_le.mpr hc) hz) (g 0)
+    refine ⟨(lA, lB⁻¹) ^ m 0 * z, mul_mem (Subgroup.zpow_mem_zpowers _ _) hz, ?_⟩
+    simp only [List.ofFn_succ, List.prod_cons]
+    calc (_, _) = ((lA, lB⁻¹) ^ m 0 * g 0) *
+          ((List.ofFn fun i : Fin n ↦ lA ^ m i.succ * (g i.succ).1).prod,
+            (List.ofFn fun i : Fin n ↦ lB ^ (-m i.succ) * (g i.succ).2).prod) := by
+          ext <;> simp [mul_assoc, inv_zpow']
+      _ = _ := by rw [hprod, mul_assoc, ← mul_assoc (g 0), hzc, mul_assoc, mul_assoc]
+
+/-- **The `A∞` module `B ⊗ M` over `A ⊗ B` is graded.** Let `M` be graded by `Mg` over a `G`-set
+`S`, with differentials of central degree `l_A`, and let `B` be graded multiplicatively by `Bg`,
+with differential of central degree `l_B`. Let `ρ : S → G_B → W` map into a `G × G_B`-set,
+equivariantly, `ρ (g • s) (h * k⁻¹) = (g, k) • ρ s h`, and with `ρ (l_A • s) (h * l_B) = ρ s h`.
+Then `B ⊗ M` (`TauCeti.UngradedAInfinityRightModule.lTensor`) is graded by the parts
+`TauCeti.lTensorGradedPart Bg Mg ρ`, the pure tensor `b ⊗ m` having degree `ρ s h` for `b` of
+degree `h` and `m` of degree `s`, over the grading of `A ⊗ B` in which `(l_A, 1)` and `(1, l_B)`
+are identified (`TauCeti.tensorGradedPart`), with differentials of degree `(l_A, 1)`. -/
+theorem UngradedAInfinityRightModule.IsGraded.lTensor [CharP R 2]
+    {Mm : UngradedAInfinityRightModule d M} {lA : G} (hMm : Mm.IsGraded Ag Mg lA)
+    {dB : B →ₗ[R] B} (hB : IsUngradedDGAlgebra dB)
+    (hBg : ∀ {g h : GB} {b b' : B}, b ∈ Bg g → b' ∈ Bg h → b * b' ∈ Bg (g * h)) {lB : GB}
+    (hdB : ∀ {h : GB} {b : B}, b ∈ Bg h → dB b ∈ Bg (lB * h)) (hlA : lA ∈ Subgroup.center G)
+    (hlB : lB ∈ Subgroup.center GB) {ρ : S → GB → W}
+    (hρ : ∀ (g : G) (k : GB) s h, ρ (g • s) (h * k⁻¹) = (g, k) • ρ s h)
+    (hρl : ∀ s h, ρ (lA • s) (h * lB) = ρ s h) :
+    (Mm.lTensor hB).IsGraded (tensorGradedPart Ag Bg lA lB) (lTensorGradedPart Bg Mg ρ)
+      ((lA, 1) : G × GB) := by
+  intro n g a w x ha hx
+  -- It suffices to treat a pure tensor `b₀ ⊗ m₀` spanning the part of degree `w`.
+  refine Submodule.mem_comap.mp ((lTensorGradedPart_le_iff
+    (p := Submodule.comap ((Mm.lTensor hB).act n a) _)).2 (fun s h hsh b₀ hb₀ m₀ hm₀ ↦ ?_) hx)
+  subst hsh
+  rw [Submodule.mem_comap]
+  -- The parts of `A ⊗ B` are spanned by pure tensors of homogeneous elements; by multilinearity it
+  -- suffices to treat inputs which are such pure tensors.
+  let D (i : Fin n) : Set (A ⊗[R] B) := {y | ∃ (m : ℤ) (a' : A) (b' : B),
+    a' ∈ Ag (lA ^ m * (g i).1) ∧ b' ∈ Bg (lB ^ (-m) * (g i).2) ∧ a' ⊗ₜ[R] b' = y}
+  have hspan (i : Fin n) : a i ∈ Submodule.span R (D i) :=
+    (tensorGradedPart_le_iff (p := Submodule.span R (D i))).2
+      (fun m a' ha' b' hb' ↦ Submodule.subset_span ⟨m, a', b', ha', hb', rfl⟩) (ha i)
+  refine Submodule.span_le.mpr ?_ (((LinearMap.applyₗ (b₀ ⊗ₜ[R] m₀)).compMultilinearMap
+    ((Mm.lTensor hB).act n)).map_mem_span_image_pi D hspan)
+  rintro _ ⟨y, hy, rfl⟩
+  simp only [Set.mem_pi, Set.mem_univ, true_implies, D, Set.mem_ofPred_eq] at hy
+  choose e a' b' ha' hb' hy using hy
+  obtain rfl : y = fun i ↦ a' i ⊗ₜ[R] b' i := funext fun i ↦ (hy i).symm
+  rw [SetLike.mem_coe, LinearMap.compMultilinearMap_apply, LinearMap.applyₗ_apply_apply,
+    lTensor_act_tmul_tmul]
+  refine add_mem ?_ ?_
+  · -- The degrees of the factors multiply to the allowed degree up to a power of
+    -- `(l_A, l_B⁻¹)`, which fixes the values of `ρ`.
+    obtain ⟨z, hz, hprod⟩ := exists_mem_zpowers_prod_eq hlA hlB g e
+    have hzc := Subgroup.mem_center_iff.mp ((Subgroup.zpowers_le.mpr (by
+      rw [Subgroup.center_prod]; exact ⟨hlA, (Subgroup.center GB).inv_mem hlB⟩)) (inv_mem hz))
+    convert tmul_mem_lTensorGradedPart (ρ := ρ) (mul_prod_ofFn_mem hBg hb' hb₀)
+      (hMm.act_mem ha' hm₀) using 2
+    set Pa := (List.ofFn fun i ↦ lA ^ e i * (g i).1).prod
+    set Pb := (List.ofFn fun i ↦ lB ^ (-e i) * (g i).2).prod
+    have key : ((Pa⁻¹ * lA ^ ((n : ℤ) - 1), Pb⁻¹) : G × GB) =
+        (List.ofFn g).prod⁻¹ * ((lA, 1) : G × GB) ^ ((n : ℤ) - 1) * z⁻¹ := by
+      calc _ = ((Pa, Pb) : G × GB)⁻¹ * ((lA, 1) : G × GB) ^ ((n : ℤ) - 1) := by
+            ext <;> simp [Prod.pow_mk]
+        _ = _ := by rw [hprod, mul_inv_rev, mul_assoc, mul_assoc, hzc]
+    rw [smul_smul, smul_smul, ← inv_inv Pb, hρ, key, mul_smul _ z⁻¹,
+      smul_eq_of_mem_zpowers hρ hρl (inv_mem hz)]
+  · split_ifs with hn
+    · subst hn
+      -- `m₁(b₀ ⊗ m₀)` also has the term `d_B b₀ ⊗ m₀`, of degree `ρ s (l_B h)`.
+      convert tmul_mem_lTensorGradedPart (ρ := ρ) (hdB hb₀) hm₀ using 2
+      have h₁ : ρ s (lB * h) = ((lA⁻¹, 1) : G × GB) • ρ s h := by
+        rw [← Subgroup.mem_center_iff.mp hlB h, ← hρ, inv_one, mul_one, ← hρl (lA⁻¹ • s) h,
+          smul_inv_smul]
+      rw [h₁]
+      simp
+    · exact zero_mem _
+
+end LTensor
+
+namespace TypeDStructure
+
+section LTensorBasis
+
+variable {B : Type*} [Ring B] [Algebra R B] {GB : Type*} [Group GB] {Bg : GB → Submodule R B}
+  {W : Type*} [MulAction (G × GB) W] [CharP R 2] {dB : B →ₗ[R] B} {K K' : Type*}
+  [DecidableEq K] {ιA : K → A} {ιB : K' → B} {Y : Type*} [Fintype Y] [DecidableEq Y]
+  {N : TypeDDStructure d dB ιA ιB Y} {X : Type*} [Fintype X] [DecidableEq X] {σ : X → K}
+  {bM : Module.Basis X R M} {Mm : UngradedAInfinityRightModule d M}
+  (hB : IsUngradedDGAlgebra dB) (hMu : Mm.IsStrictlyUnital ιA)
+  (hbd : N.IsBounded ∨ ∃ K, ∀ n, K ≤ n → Mm.act n = 0) (hιA : ∀ s, d (ιA s) = 0)
+  (hidemB : ∀ t, IsIdempotentElem (ιB t)) (hιB : ∀ t, dB (ιB t) = 0)
+  (hbM : ∀ x s, Mm.act 1 (fun _ => ιA s) (bM x) = if σ x = s then bM x else 0)
+
+/-- **The box tensor product `M ⊠ N` of a graded type `A` module with a graded type `DD` structure
+is a graded type `D` structure.** Let `M` have a basis `(e_x)` adapted to the idempotents, with
+`e_x` of degree `gr_M x` in a `G`-set `S`, and let `M` be graded by the spans of these basis
+vectors, with differentials of central degree `l_A`. Let `B` be graded multiplicatively by `Bg`,
+with differential of central degree `l_B` and idempotents of degree `1`, and let the structure map
+of the type `DD` structure `N` over `A` and `B` have degree `(l_A, 1)` for a grading `gr_N` of its
+generators by a `G × G_B`-set `T`, over the grading of `A ⊗ B` identifying `(l_A, 1)` with
+`(1, l_B)`. Let `ρ : S → G_B → W` be as in
+`TauCeti.UngradedAInfinityRightModule.IsGraded.lTensor`, and let `π : W → T → V` into a
+`G_B`-set be balanced, `π (k • w) t = π w (k⁻¹ • t)`, and `G_B`-equivariant in `T`,
+`π w ((1, k) • t) = k • π w t`. Then the structure map of `M ⊠ N`
+(`TauCeti.TypeDStructure.typeABoxTypeD`) has degree `l_B` for the grading
+`e_x ⊗ y ↦ π (ρ (gr_M x) 1) (gr_N y)` of its generators. -/
+theorem typeABoxTypeD_coeff_mem_homogeneousMatrices {grM : X → S} {lA : G}
+    (hMm : Mm.IsGraded Ag (fun s ↦ Submodule.span R (bM '' (grM ⁻¹' {s}))) lA)
+    (hBg : ∀ {g h : GB} {b b' : B}, b ∈ Bg g → b' ∈ Bg h → b * b' ∈ Bg (g * h)) {lB : GB}
+    (hdB : ∀ {h : GB} {b : B}, b ∈ Bg h → dB b ∈ Bg (lB * h)) (hlA : lA ∈ Subgroup.center G)
+    (hlB : lB ∈ Subgroup.center GB) (hιBg : ∀ t, ιB t ∈ Bg 1) {ρ : S → GB → W}
+    (hρ : ∀ (g : G) (k : GB) s h, ρ (g • s) (h * k⁻¹) = (g, k) • ρ s h)
+    (hρl : ∀ s h, ρ (lA • s) (h * lB) = ρ s h) {T : Type*} [MulAction (G × GB) T]
+    {grN : Y → T}
+    (hN : N.coeff ∈ homogeneousMatrices (tensorGradedPart Ag Bg lA lB) grN grN
+      ((lA, 1) : G × GB))
+    {V : Type*} [MulAction GB V] {π : W → T → V}
+    (hπ : ∀ (k : G × GB) w t, π (k • w) t = π w (k⁻¹ • t))
+    (hπB : ∀ (k : GB) w t, π w (((1 : G), k) • t) = k • π w t) :
+    (N.typeABoxTypeD hB hMu hbd hιA hidemB hιB hbM).coeff ∈ homogeneousMatrices Bg
+      (fun p ↦ π (ρ (grM p.val.1) 1) (grN p.val.2))
+      (fun p ↦ π (ρ (grM p.val.1) 1) (grN p.val.2)) lB := by
+  set Mg : S → Submodule R M := fun s ↦ Submodule.span R (bM '' (grM ⁻¹' {s}))
+  have hcen : ((lA, 1) : G × GB) ∈ Subgroup.center (G × GB) := by
+    rw [Subgroup.center_prod]
+    exact ⟨hlA, one_mem _⟩
+  refine mem_homogeneousMatrices_iff.mpr fun p q ↦ ?_
+  rw [typeABoxTypeD_coeff]
+  -- The generator `ιB t ⊗ e_x ⊗ y` has degree `⟦ρ (gr_M x) 1, gr_N y⟧`.
+  have hφ : Pi.single p.val.2 (ιB (N.idem p.val.2).2 ⊗ₜ[R] bM p.val.1) ∈
+      boxGradedPart (lTensorGradedPart Bg Mg ρ) grN
+        (BalancedProduct.mk (G × GB) (ρ (grM p.val.1) 1) (grN p.val.2)) := by
+    refine mem_boxGradedPart_iff.2 fun y ↦ ?_
+    by_cases hy : y = p.val.2
+    · subst hy
+      rw [Pi.single_eq_same]
+      exact Submodule.mem_iSup_of_mem ⟨ρ (grM p.val.1) 1, rfl⟩
+        (tmul_mem_lTensorGradedPart (hιBg _) (Submodule.subset_span ⟨p.val.1, rfl, rfl⟩))
+    · rw [Pi.single_eq_of_ne hy]
+      exact zero_mem _
+  have hD := typeABoxDifferential_mem_boxGradedPart (l := ⟨_, hcen⟩)
+    (hMm.lTensor (Bg := Bg) hB hBg hdB hlA hlB hρ hρl) hN hφ
+  rw [mem_boxGradedPart_iff] at hD
+  replace hD := hD q.val.2
+  -- The coordinate at `e_x'` of an element of degree `w` is a sum of elements of the degrees `h`
+  -- with `ρ (gr_M x') h = w` (`TauCeti.basis_repr_mem_of_mem_lTensorGradedPart`).
+  refine Submodule.iSup_induction _ (motive := fun y ↦
+    (Algebra.TensorProduct.basis B bM).repr y q.val.1 ∈ _) hD ?_ (by simp)
+    fun x y hx hy ↦ by simpa using add_mem hx hy
+  rintro ⟨w, hw⟩ y hy
+  refine (iSup_le fun hh ↦ ?_ : (⨆ hh : {h : GB // ρ (grM q.val.1) h = w}, Bg hh.val) ≤ _)
+    (basis_repr_mem_of_mem_lTensorGradedPart hy q.val.1)
+  obtain ⟨h, hsh⟩ := hh
+  refine le_iSup_of_le ⟨h, ?_⟩ le_rfl
+  -- `π` turns the balanced product into the grading of the generators.
+  rw [BalancedProduct.center_smul_mk, BalancedProduct.mk_eq_mk_iff] at hw
+  obtain ⟨k, hk, hkt⟩ := hw
+  have hρh : ρ (grM q.val.1) h = ((1 : G), h⁻¹) • ρ (grM q.val.1) 1 := by
+    rw [← hρ, one_smul, one_mul, inv_inv]
+  have hl : ((lA, 1) : G × GB) = ((lA, lB⁻¹) : G × GB) * ((1 : G), lB) := by
+    ext <;> simp
+  calc h • π (ρ (grM q.val.1) 1) (grN q.val.2)
+      = π (ρ (grM q.val.1) h) (grN q.val.2) := by
+        rw [hρh, hπ, ← hπB, Prod.inv_mk, inv_one, inv_inv]
+    _ = π (ρ (grM p.val.1) 1) (((lA, 1) : G × GB) • grN p.val.2) := by
+        rw [hsh, ← hk, ← hkt, hπ, inv_smul_smul]
+    _ = lB • π (ρ (grM p.val.1) 1) (grN p.val.2) := by
+        rw [hl, mul_smul, ← inv_inv ((lA, lB⁻¹) : G × GB), ← hπ, smul_eq_of_mem_zpowers hρ hρl
+          (inv_mem (Subgroup.mem_zpowers _)), hπB]
+
+end LTensorBasis
 
 end TypeDStructure
 
