@@ -64,7 +64,9 @@ theorem eq_top_or_exists_surjective_lieHom_graph (S : LieSubalgebra R (L₁ × L
     have hsurj := (fst.prod_surjective_iff snd).mpr ⟨h₁surj, h₂surj, hfull⟩
     refine eq_top_iff.mpr fun z _ ↦ ?_
     obtain ⟨x, hx⟩ := hsurj z
-    have he : x.val = z := by simpa only [LieHom.prod_apply, hfst, hsnd] using hx
+    rw [LieHom.prod_apply] at hx
+    have he : x.val = z := Prod.ext
+      ((hfst x).symm.trans (congrArg Prod.fst hx)) ((hsnd x).symm.trans (congrArg Prod.snd hx))
     exact he ▸ x.property
 
 /-- **Two-factor Goursat dichotomy**. If each factor has only trivial Lie ideals, every
