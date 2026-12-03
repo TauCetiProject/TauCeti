@@ -26,8 +26,10 @@ off the entries of a reindexed matrix: `A.reindex eₘ eₙ = A'` gives `A' (e�
 `f : m ↪ n` has a left inverse, its transpose (`Matrix.submatrix_one_mul_submatrix_one`), and
 therefore has injective `mulVec` (`Matrix.mulVec_submatrix_one_injective`). A left
 inverse of a matrix restricts to a left inverse of any injectively indexed family of its columns
-(`Matrix.submatrix_mul_submatrix_eq_one`). Restricting to fixed rows and columns is linear
-(`Matrix.submatrixLinearMap`).
+(`Matrix.submatrix_mul_submatrix_eq_one`). It also gives the corank-one left-kernel criterion
+`Matrix.vecMul_eq_zero_iff_of_null` for a matrix indexed by `Option α` whose `some × some`
+submatrix has trivial left kernel, and packages restricting to fixed rows and columns as a linear
+map (`Matrix.submatrixLinearMap`).
 
 For the Cartan matrix of a Dynkin diagram these permutations are the diagram symmetries.
 
@@ -185,6 +187,28 @@ theorem submatrix_mul_submatrix_eq_one {l m n α : Type*} [Fintype n] [Decidable
     [DecidableEq m] [NonAssocSemiring α] {T : Matrix m n α} {v : Matrix n m α} {e : l → m}
     (he : Function.Injective e) (hT : T * v = 1) : T.submatrix e id * v.submatrix id e = 1 := by
   rw [← submatrix_mul _ _ _ _ _ Function.bijective_id, hT, submatrix_one _ he]
+
+/-- A left null vector `v` of an `Option α`-indexed matrix `A` is `v none • n` whenever `n` is a
+left null vector with `n none = 1` and `A.submatrix some some` has trivial left kernel. -/
+theorem vecMul_eq_zero_iff_of_null {α R : Type*} [Fintype α] [Ring R]
+    {A : Matrix (Option α) (Option α) R} {n v : Option α → R}
+    (hsub : ∀ u : α → R, u ᵥ* A.submatrix some some = 0 → u = 0)
+    (hn0 : n none = 1) (hnA : n ᵥ* A = 0) :
+    v ᵥ* A = 0 ↔ v = v none • n := by
+  refine ⟨fun hv ↦ ?_, fun hv ↦ by rw [hv, smul_vecMul, hnA, smul_zero]⟩
+  set w := v - v none • n with hw
+  have hw0 : w none = 0 := by simp [hw, hn0]
+  have hwA : w ᵥ* A = 0 := by rw [hw, sub_vecMul, smul_vecMul, hnA, hv, smul_zero, sub_zero]
+  have hfin : (w ∘ some) ᵥ* A.submatrix some some = 0 := by
+    ext j
+    have := congrFun hwA (some j)
+    simpa [vecMul, dotProduct, Fintype.sum_option, hw0] using this
+  have hsome := hsub _ hfin
+  rw [← sub_eq_zero]
+  ext k
+  rcases k with _ | i
+  · exact hw0
+  · exact congrFun hsome i
 
 /-- `Matrix.submatrix` with fixed reindexings `r` of the rows and `c` of the columns, as an
 `R`-linear map. -/
