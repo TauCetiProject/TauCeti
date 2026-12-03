@@ -25,7 +25,11 @@ band, where `p + q = -n`. Such a function has finitely many critical values
 (`TauCeti.exists_isCriticalBandCut_of_finite_image_criticalPoints`): a sequence `a` whose bands
 each contain at most one critical value, starting below and ending above all values of `f`, so
 that the filtration is finite and its spectral sequence converges to the singular homology of `M`
-(`TauCeti.filteredSpaceSpectralSequencePageXIsoGradedOfFinite`).
+(`TauCeti.filteredSpaceSpectralSequencePageXIsoGradedOfFinite`). Over any ring `K`, in the
+homological indexing, the objects of every late page are the graded pieces
+`F_p Hₙ(M; K) / F_{p-1} Hₙ(M; K)` of the filtration of the homology of `M` by the images of the
+homologies of the sublevels `{f ≤ a p}`
+(`TauCeti.nonempty_filteredSpaceHomologicalSpectralSequence_page_X_iso_quotient_sublevel`).
 
 This file identifies the first page with the attachments of Bott's theorem. If every critical value
 of `f` in `[a q, a (q + 1)]` equals `c`, with `a q < c < a (q + 1)`, then crossing the level `c`
