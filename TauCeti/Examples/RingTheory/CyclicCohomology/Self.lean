@@ -47,4 +47,12 @@ noncomputable def homologyZeroIso : (chainComplex R R).homology 0 ≅ ModuleCat.
     (chainComplex R R).iCyclesIso 0 0 (by simp) ((chainComplex R R).shape _ _ (by simp)) ≪≫
     chainComplexXIso R R 0 ≪≫ (zeroEquiv R R).toModuleIso
 
+/-- `homologyZeroIso` sends the class of a degree-zero cycle to its image under `zeroEquiv`. -/
+@[reassoc (attr := simp)]
+theorem homologyπ_homologyZeroIso_hom :
+    (chainComplex R R).homologyπ 0 ≫ (homologyZeroIso R).hom =
+      (chainComplex R R).iCycles 0 ≫ (chainComplexXIso R R 0).hom ≫
+        (zeroEquiv R R).toModuleIso.hom := by
+  simp [homologyZeroIso]
+
 end TauCeti.Examples.HochschildSelf

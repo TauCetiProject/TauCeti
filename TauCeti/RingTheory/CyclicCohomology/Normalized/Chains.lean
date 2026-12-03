@@ -243,8 +243,8 @@ section GroundRing
 
 variable (R : Type*) [CommRing R]
 
-/-- On the ground ring the normalized chains vanish in positive degrees: their linear
-endomorphisms are normalized cochains of positive degree, so the identity is zero. -/
+/-- On the ground ring the normalized chains vanish in positive degrees: for `n ≥ 1`,
+`a₀ ⊗ a₁ ⊗ ⋯ ⊗ aₙ = a₁ • (a₀ ⊗ 1 ⊗ a₂ ⊗ ⋯ ⊗ aₙ)` is degenerate. -/
 instance (n : ℕ) : Subsingleton (normalizedHochschildChains R R (n + 1)) :=
   have h : (LinearMap.id : normalizedHochschildChains R R (n + 1) →ₗ[R] _) = 0 :=
     (normalizedHochschildChains.cochainEquiv R R _ (n + 1)).injective (Subsingleton.elim _ _)
