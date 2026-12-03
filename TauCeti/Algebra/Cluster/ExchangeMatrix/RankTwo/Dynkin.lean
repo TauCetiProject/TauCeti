@@ -43,24 +43,11 @@ theorem dynkinType_cases_of_cartanCompanion_eq_transpose_of_card_eq_two
     {x y : K} (hxy : x ≠ y) :
     (t = .A 2 ∧ |B x y * B y x| = 1) ∨ (t = .B 2 ∧ |B x y * B y x| = 2) ∨
       (t = .G2 ∧ |B x y * B y x| = 3) := by
-  have hrank : t.rank = 2 := by rw [← Nat.card_fin t.rank, ← Nat.card_congr e, hK]
-  rw [← B.cartanCompanion_apply_mul_apply_of_ne hxy]
-  rcases DynkinType.valid_and_rank_eq_two_iff.mp ⟨ht, hrank⟩ with rfl | rfl | rfl
-  · have hp := TauCeti.Matrix.mul_apply_mul_apply_eq_of_equiv_fin_two e he hxy
-    refine Or.inl ⟨rfl, ?_⟩
-    rw [hp]
-    simp only [DynkinType.cartanMatrix_A_two_eq]
-    decide
-  · have hp := TauCeti.Matrix.mul_apply_mul_apply_eq_of_equiv_fin_two e he hxy
-    refine Or.inr (Or.inl ⟨rfl, ?_⟩)
-    rw [hp]
-    simp only [DynkinType.cartanMatrix_B_two_eq]
-    decide
-  · have hp := TauCeti.Matrix.mul_apply_mul_apply_eq_of_equiv_fin_two e he hxy
-    refine Or.inr (Or.inr ⟨rfl, ?_⟩)
-    rw [hp]
-    simp only [DynkinType.cartanMatrix_G2_eq]
-    decide
+  have hmatch (i j : K) : B.cartanCompanionᵀ i j = t.cartanMatrix (e i) (e j) := by
+    simpa only [transpose_apply] using he j i
+  simpa only [transpose_apply, B.cartanCompanion_apply_mul_apply_of_ne hxy.symm,
+    mul_comm (B y x) (B x y)] using
+    (B.cartanCompanionᵀ).dynkinType_cases_of_equiv ht hK e hmatch hxy
 
 namespace IsSkewSymmetrizer
 

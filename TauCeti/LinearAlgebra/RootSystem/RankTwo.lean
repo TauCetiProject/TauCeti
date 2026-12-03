@@ -43,6 +43,8 @@ the Cartan matrix of `A₁ × A₁`, of finite type but not irreducible.
 
 * `TauCeti.DynkinType.valid_and_rank_eq_two_iff`: the valid Dynkin types of rank two are exactly
   `A 2`, `B 2` and `G2`.
+* `Matrix.dynkinType_cases_of_equiv`: a matrix matching a valid rank-two Cartan matrix
+  has Cartan product one, two or three according to its type.
 * `TauCeti.IsFiniteType.existsUnique_dynkinType_of_card_eq_two`: **an indecomposable finite-type
   matrix on two indices has exactly one valid Dynkin type.**
 * `TauCeti.cartanMatrix_ne_zero_of_card_support_eq_two`: the Cartan matrix of a base of an
@@ -144,6 +146,35 @@ theorem mul_apply_mul_apply_eq_of_equiv_fin_two {C : Matrix (Fin 2) (Fin 2) ℤ}
   generalize e y = b
   intro hne
   fin_cases a <;> fin_cases b <;> simp_all [mul_comm]
+
+/-- On two indices, a simultaneous relabelling to a valid Dynkin Cartan matrix identifies the
+type by the product of the two off-diagonal entries. -/
+theorem _root_.Matrix.dynkinType_cases_of_equiv (A : Matrix B B ℤ) {t : DynkinType} (ht : t.Valid)
+    (hB : Nat.card B = 2) (e : B ≃ Fin t.rank)
+    (he : ∀ i j, A i j = t.cartanMatrix (e i) (e j)) {x y : B} (hxy : x ≠ y) :
+    (t = .A 2 ∧ A x y * A y x = 1) ∨ (t = .B 2 ∧ A x y * A y x = 2) ∨
+      (t = .G2 ∧ A x y * A y x = 3) := by
+  have hrank : t.rank = 2 := by rw [← Nat.card_fin t.rank, ← Nat.card_congr e, hB]
+  let f := finCongr hrank
+  have hmatch (i j : B) : A i j =
+      (t.cartanMatrix.submatrix f.symm f.symm) ((e.trans f) i) ((e.trans f) j) := by
+    simpa only [_root_.Matrix.submatrix_apply, Equiv.trans_apply, Equiv.symm_apply_apply]
+      using he i j
+  rw [TauCeti.Matrix.mul_apply_mul_apply_eq_of_equiv_fin_two (e.trans f) hmatch hxy]
+  simp only [_root_.Matrix.submatrix_apply]
+  rcases DynkinType.valid_and_rank_eq_two_iff.mp ⟨ht, hrank⟩ with rfl | rfl | rfl
+  all_goals
+    have hzero : f.symm 0 = (0 : Fin 2) := Fin.ext rfl
+    have hone : f.symm 1 = (1 : Fin 2) := Fin.ext rfl
+    simp only [hzero, hone]
+    first
+    | refine Or.inl ⟨True.intro, ?_⟩
+      rw [DynkinType.cartanMatrix_A_two_eq]
+    | refine Or.inr (Or.inl ⟨True.intro, ?_⟩)
+      rw [DynkinType.cartanMatrix_B_two_eq]
+    | refine Or.inr (Or.inr ⟨True.intro, ?_⟩)
+      rw [DynkinType.cartanMatrix_G2_eq]
+    decide
 
 end Matrix
 
