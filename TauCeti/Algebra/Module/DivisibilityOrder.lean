@@ -265,9 +265,8 @@ theorem annihilatingExponent_le_iff_le_divisibilityOrder (hϖ : maximalIdeal R =
   rw [annihilatingExponent_le_iff, natCast_le_divisibilityOrder_iff_mem]
   refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
   · -- flatness puts `x` in `ann(ϖ ^ d) • M`, and `ann(ϖ ^ d) = (ϖ ^ (n - d))` in `R`
-    have hx : x ∈ Submodule.torsionBy R M (ϖ ^ d) := h
-    rw [Module.Flat.torsionBy_eq_annihilator_smul_top] at hx
-    refine Submodule.smul_mono_left (fun a ha ↦ ?_) hx
+    rw [← Submodule.mem_torsionBy_iff, Module.Flat.torsionBy_eq_annihilator_smul_top] at h
+    refine Submodule.smul_mono_left (fun a ha ↦ ?_) h
     rw [Submodule.mem_annihilator_span_singleton, smul_eq_mul,
       TauCeti.IsLocalRing.mul_pow_eq_zero_iff_dvd hϖ hn] at ha
     rwa [Ideal.span_singleton_pow, Ideal.mem_span_singleton]

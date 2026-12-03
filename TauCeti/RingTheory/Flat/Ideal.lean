@@ -246,16 +246,16 @@ theorem mem_annihilator_smul_top_of_smul_eq_zero {m : ℕ} [CharP A m] [Module (
   -- The two actions of `ℤ ⧸ m` on `M` agree.
   have hφ (z : ZMod m) (y : M) : z • y = φ z • y := by
     rw [← ZMod.intCast_zmod_cast z, map_intCast, Int.cast_smul_eq_zsmul, Int.cast_smul_eq_zsmul]
-  obtain ⟨l, a, y, hxy, hrel⟩ := isTrivialRelation_of_sum_smul_eq_zero (ι := Unit)
-    (f := fun _ ↦ (k : ZMod m)) (x := fun _ ↦ x) (by simpa [hφ] using hx)
-  have hx' : x = ∑ j, a () j • y j := hxy ()
-  rw [hx']
-  refine Submodule.sum_mem _ fun j _ ↦ ?_
+  -- Over `ℤ ⧸ m`, flatness puts `x` in `ann(k) • M`; move each generator to `A` along `φ`.
+  have hx' : x ∈ (Ideal.span {(k : ZMod m)}).annihilator • (⊤ : Submodule (ZMod m) M) := by
+    rw [← torsionBy_eq_annihilator_smul_top, Submodule.mem_torsionBy_iff, hφ, map_natCast]
+    exact hx
+  refine Submodule.smul_induction_on hx' (fun a ha y _ ↦ ?_) (fun _ _ ↦ Submodule.add_mem _)
+  rw [Submodule.mem_annihilator_span_singleton, smul_eq_mul] at ha
   rw [hφ]
   refine Submodule.smul_mem_smul ((Submodule.mem_annihilator_span_singleton _ _).mpr ?_)
     Submodule.mem_top
-  have hj : (k : ZMod m) * a () j = 0 := by simpa using hrel j
-  rw [smul_eq_mul, mul_comm, ← map_natCast φ, ← map_mul, hj, map_zero]
+  rw [smul_eq_mul, ← map_natCast φ, ← map_mul, ha, map_zero]
 
 end CharP
 
