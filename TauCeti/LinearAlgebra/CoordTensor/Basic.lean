@@ -16,9 +16,9 @@ public import TauCeti.LinearAlgebra.Matrix.Kronecker.Pi
 
 A coordinate tensor `t : CoordTensor F ι` over a commutative semiring `F`, with a finite type `ι`
 of parties, has a dimension `t.dim p : ℕ` at each party and coordinates
-`t.coeff : (∀ p, Fin (t.dim p)) → F`, indexed as in Mathlib's holors. Tensors of all formats are
-collected in one type so that they can be added, multiplied and compared, which is how Strassen
-organises them into a preordered semiring up to equivalence.
+`t.coeff : (∀ p, Fin (t.dim p)) → F`, indexed by one `Fin (t.dim p)` for each party. Tensors
+of all formats are collected in one type so that they can be added, multiplied and compared,
+which is how Strassen organises them into a preordered semiring up to equivalence.
 
 * `0` has every dimension `0`, and `1` is the unit tensor of dimension `1` with coordinate `1`.
 * `s + t` is the direct sum: dimensions add, an index `i < s.dim p` of
@@ -31,9 +31,9 @@ organises them into a preordered semiring up to equivalence.
 * `s.restrictLE t`, restriction, says that the coordinates of `s` are the image of those of `t`
   under the Kronecker product `Matrix.kroneckerPi A` of a family of matrices `A p`, one for each
   party.
-* `t.tensorRank`, the tensor rank (CP rank), is the least `r` such that `t` is a sum of `r`
-  products of vectors, one for each party: `t x = ∑ i, ∏ p, A p (x p) i` for factor matrices
-  `A p` with `r` columns.
+* `t.HasDecomposition r` says that `t` is a sum of `r` products of vectors, one for each party:
+  `t x = ∑ i, ∏ p, A p (x p) i` for factor matrices `A p` with `r` columns.
+* `t.tensorRank`, the tensor rank (CP rank), is the least `r` such that `t.HasDecomposition r`.
 
 Restriction is a preorder compatible with the direct sum and the Kronecker product, and
 relabelling the indices of a tensor by bijections gives a tensor equivalent to it. The natural
@@ -46,6 +46,7 @@ restriction of `Nat.unaryCast r`, and it is monotone under restriction.
 
 * `TauCeti.CoordTensor`: coordinate tensors with parties `ι`.
 * `TauCeti.CoordTensor.restrictLE`: restriction of tensors.
+* `TauCeti.CoordTensor.HasDecomposition`: decompositions into sums of products of vectors.
 * `TauCeti.CoordTensor.tensorRank`: the tensor rank.
 
 ## Main results
@@ -88,8 +89,8 @@ open scoped Kronecker
 namespace TauCeti
 
 /-- A coordinate tensor over `F` with parties `ι`: a format `dim`, giving the dimension of the
-space of each party, and the array of coordinates, indexed as in Mathlib's holors by one
-`Fin (dim p)` for each party. A dimension may be `0`; the array is then empty. -/
+space of each party, and the array of coordinates, indexed by one `Fin (dim p)` for each
+party. A dimension may be `0`; the array is then empty. -/
 structure CoordTensor (F : Type*) (ι : Type*) where
   /-- The dimension of the space of each party. -/
   dim : ι → ℕ
@@ -99,6 +100,17 @@ structure CoordTensor (F : Type*) (ι : Type*) where
 namespace CoordTensor
 
 variable {F ι : Type*}
+
+/-- Two tensors are equal when they have the same format and the same coordinates, read through
+the identification `Fin.cast` of the indices given by the equality of formats. -/
+@[ext (iff := false)]
+theorem ext {s t : CoordTensor F ι} (hd : s.dim = t.dim)
+    (hc : ∀ x, s.coeff x = t.coeff fun p => Fin.cast (congrFun hd p) (x p)) : s = t := by
+  obtain ⟨d, c⟩ := s
+  obtain ⟨d', c'⟩ := t
+  dsimp only at hd hc
+  subst hd
+  exact congrArg _ (funext hc)
 
 section Operations
 
@@ -196,6 +208,24 @@ theorem coeff_unaryCast [CommSemiring F] [Fintype ι] (r : ℕ)
 
 end Operations
 
+section Decomposition
+
+variable [CommSemiring F] [Fintype ι]
+
+/-- `t.HasDecomposition r`: `t` is a sum of `r` products of vectors, one for each party, that is,
+there are factor matrices `A p` with `r` columns with `t x = ∑ i, ∏ p, A p (x p) i` for every
+index `x`. -/
+def HasDecomposition (t : CoordTensor F ι) (r : ℕ) : Prop :=
+  ∃ A : ∀ p, Matrix (Fin (t.dim p)) (Fin r) F, t.coeff = fun x => ∑ i, ∏ p, A p (x p) i
+
+/-- Having a decomposition with `r` terms, unfolded. -/
+theorem hasDecomposition_iff {t : CoordTensor F ι} {r : ℕ} :
+    t.HasDecomposition r ↔
+      ∃ A : ∀ p, Matrix (Fin (t.dim p)) (Fin r) F, t.coeff = fun x => ∑ i, ∏ p, A p (x p) i :=
+  Iff.rfl
+
+end Decomposition
+
 section Restriction
 
 variable [CommSemiring F] [Fintype ι] [DecidableEq ι]
@@ -220,11 +250,16 @@ theorem restrictLE_refl (t : CoordTensor F ι) : t.restrictLE t :=
   ⟨fun _ => 1, by rw [kroneckerPi_one, one_mulVec]⟩
 
 /-- Restriction is transitive, by the products of the matrices. -/
+@[trans]
 theorem restrictLE.trans {s t u : CoordTensor F ι} (h₁ : s.restrictLE t) (h₂ : t.restrictLE u) :
     s.restrictLE u := by
   obtain ⟨A, hA⟩ := h₁
   obtain ⟨B, hB⟩ := h₂
   exact ⟨fun p => A p * B p, by rw [hA, hB, mulVec_mulVec, kroneckerPi_mul]⟩
+
+instance : IsPreorder (CoordTensor F ι) restrictLE where
+  refl := restrictLE_refl
+  trans _ _ _ := restrictLE.trans
 
 /-- Reading the coordinates of `t` through maps `f p` of the indices of each party gives a
 restriction of `t`. -/
@@ -316,10 +351,13 @@ theorem restrictLE.mul {s s' t t' : CoordTensor F ι} (h : s.restrictLE t)
   simp only [mulVec, dotProduct, Finset.sum_mul_sum, ← Fintype.sum_prod_type']
   refine Fintype.sum_equiv ((Equiv.arrowProdEquivProdArrow _ _ _).symm.trans
     (Equiv.piCongrRight fun p => finProdFinEquiv)) _ _ fun y => ?_
-  have hdiv (p : ι) : (finProdFinEquiv (y.1 p, y.2 p)).divNat = y.1 p :=
-    congrArg Prod.fst (finProdFinEquiv.symm_apply_apply (y.1 p, y.2 p))
-  have hmod (p : ι) : (finProdFinEquiv (y.1 p, y.2 p)).modNat = y.2 p :=
-    congrArg Prod.snd (finProdFinEquiv.symm_apply_apply (y.1 p, y.2 p))
+  -- `Fin.divNat` and `Fin.modNat` are the components of `finProdFinEquiv.symm`.
+  have hdiv (p : ι) : (finProdFinEquiv (y.1 p, y.2 p)).divNat = y.1 p := by
+    simpa only [finProdFinEquiv_symm_apply] using
+      congrArg Prod.fst (finProdFinEquiv.symm_apply_apply (y.1 p, y.2 p))
+  have hmod (p : ι) : (finProdFinEquiv (y.1 p, y.2 p)).modNat = y.2 p := by
+    simpa only [finProdFinEquiv_symm_apply] using
+      congrArg Prod.snd (finProdFinEquiv.symm_apply_apply (y.1 p, y.2 p))
   simp only [kroneckerPi_apply, dim_mul, reindex_apply, Equiv.trans_apply, Equiv.piCongrRight_apply,
     Pi.map_apply, Equiv.arrowProdEquivProdArrow_symm_apply, submatrix_apply,
     finProdFinEquiv_symm_apply, Equiv.symm_apply_apply, kroneckerMap_apply,
@@ -348,8 +386,7 @@ private theorem kroneckerPi_mulVec_coeff_unaryCast {t : CoordTensor F ι} {r : �
 /-- A tensor is a restriction of the natural number `Nat.unaryCast r`, the unit tensor `⟨r⟩`,
 exactly when it is a sum of `r` products of vectors, one for each party. -/
 theorem restrictLE_unaryCast_iff {t : CoordTensor F ι} {r : ℕ} :
-    t.restrictLE (Nat.unaryCast r) ↔
-      ∃ A : ∀ p, Matrix (Fin (t.dim p)) (Fin r) F, t.coeff = fun x => ∑ i, ∏ p, A p (x p) i := by
+    t.restrictLE (Nat.unaryCast r) ↔ t.HasDecomposition r := by
   refine ⟨fun ⟨B, hB⟩ => ⟨fun p x i => B p x (Fin.cast (dim_unaryCast r p).symm i), ?_⟩,
     fun ⟨A, hA⟩ => ⟨fun p => Matrix.of fun x j => A p x (Fin.cast (dim_unaryCast r p) j), ?_⟩⟩
   · rw [hB, kroneckerPi_mulVec_coeff_unaryCast]
@@ -368,14 +405,17 @@ is the sum of the `r` products of the `i`-th columns of the `A p`. With no party
 scalar `c`, a decomposition with `r` terms says `c = r`, and the tensor rank of a scalar which is
 not a natural number is the junk value `0`. -/
 noncomputable def tensorRank (t : CoordTensor F ι) : ℕ :=
-  sInf {r | ∃ A : ∀ p, Matrix (Fin (t.dim p)) (Fin r) F, t.coeff = fun x => ∑ i, ∏ p, A p (x p) i}
+  sInf {r | t.HasDecomposition r}
+
+/-- The tensor rank is the least `r` for which `t` has a decomposition with `r` terms. -/
+theorem tensorRank_def (t : CoordTensor F ι) : t.tensorRank = sInf {r | t.HasDecomposition r} := by
+  rw [tensorRank]
 
 /-- A decomposition whose terms are indexed by a finite type `κ` is one with `Fintype.card κ`
 terms. -/
 private theorem exists_coeff_eq_sum_prod_fin_card {κ : Type*} [Fintype κ] {t : CoordTensor F ι}
     (A : ∀ p, Matrix (Fin (t.dim p)) κ F) (h : t.coeff = fun x => ∑ i, ∏ p, A p (x p) i) :
-    ∃ B : ∀ p, Matrix (Fin (t.dim p)) (Fin (Fintype.card κ)) F,
-      t.coeff = fun x => ∑ i, ∏ p, B p (x p) i := by
+    t.HasDecomposition (Fintype.card κ) := by
   refine ⟨fun p x i => A p x ((Fintype.equivFin κ).symm i), ?_⟩
   rw [h]
   exact funext fun x => (Equiv.sum_comp (Fintype.equivFin κ).symm _).symm
@@ -389,7 +429,8 @@ theorem tensorRank_le_card {κ : Type*} [Fintype κ] {t : CoordTensor F ι}
 
 /-- With at least one party, every tensor is the sum of one product of vectors for each of its
 index tuples. -/
-private theorem exists_coeff_eq_sum_prod_pi [DecidableEq ι] [Nonempty ι] (t : CoordTensor F ι) :
+private theorem exists_coeff_eq_sum_prod_pi [DecidableEq ι] [Nonempty ι]
+    (t : CoordTensor F ι) :
     ∃ A : ∀ p, Matrix (Fin (t.dim p)) (∀ q, Fin (t.dim q)) F,
       t.coeff = fun x => ∑ y, ∏ p, A p (x p) y := by
   obtain ⟨p₀⟩ := ‹Nonempty ι›
@@ -406,16 +447,14 @@ theorem tensorRank_le_prod_dim [Nonempty ι] (t : CoordTensor F ι) :
 /-- With at least one party, `tensorRank t ≤ r` exactly when `t` is a sum of `r` products of
 vectors, one for each party. -/
 theorem tensorRank_le_iff [Nonempty ι] {t : CoordTensor F ι} {r : ℕ} :
-    t.tensorRank ≤ r ↔
-      ∃ A : ∀ p, Matrix (Fin (t.dim p)) (Fin r) F, t.coeff = fun x => ∑ i, ∏ p, A p (x p) i := by
+    t.tensorRank ≤ r ↔ t.HasDecomposition r := by
   classical
   refine ⟨fun h => ?_, fun ⟨A, hA⟩ => by simpa using tensorRank_le_card A hA⟩
   obtain ⟨B, hB⟩ := exists_coeff_eq_sum_prod_pi t
-  have hne : {r | ∃ A : ∀ p, Matrix (Fin (t.dim p)) (Fin r) F,
-      t.coeff = fun x => ∑ i, ∏ p, A p (x p) i}.Nonempty :=
-    ⟨_, exists_coeff_eq_sum_prod_fin_card B hB⟩
-  obtain ⟨A, hA⟩ : ∃ A : ∀ p, Matrix (Fin (t.dim p)) (Fin t.tensorRank) F,
-      t.coeff = fun x => ∑ i, ∏ p, A p (x p) i := Nat.sInf_mem hne
+  obtain ⟨A, hA⟩ : t.HasDecomposition t.tensorRank := by
+    rw [tensorRank_def]
+    exact Nat.sInf_mem (s := {r | t.HasDecomposition r})
+      ⟨_, exists_coeff_eq_sum_prod_fin_card B hB⟩
   obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le h
   -- pad the decomposition with `k` zero columns
   refine ⟨fun p x => Fin.append (A p x) 0, ?_⟩
@@ -428,7 +467,7 @@ theorem tensorRank_le_iff [Nonempty ι] {t : CoordTensor F ι} {r : ℕ} :
 restriction. -/
 theorem tensorRank_eq_sInf_restrictLE_unaryCast [DecidableEq ι] (t : CoordTensor F ι) :
     t.tensorRank = sInf {r : ℕ | t.restrictLE (Nat.unaryCast r)} := by
-  simp only [tensorRank, restrictLE_unaryCast_iff]
+  simp only [tensorRank_def, restrictLE_unaryCast_iff]
 
 /-- With no party, a restriction is an equality of scalars. -/
 private theorem coeff_eq_of_restrictLE_of_isEmpty [DecidableEq ι] [IsEmpty ι]
@@ -437,28 +476,28 @@ private theorem coeff_eq_of_restrictLE_of_isEmpty [DecidableEq ι] [IsEmpty ι]
   obtain ⟨A, hA⟩ := h
   simp [hA, mulVec, dotProduct, Subsingleton.elim _ y]
 
+/-- With no party, a tensor and a restriction of it have decompositions with the same numbers of
+terms: a decomposition with `r` terms says that the scalar is `r`, and the two tensors are the
+same scalar. -/
+theorem hasDecomposition_iff_of_restrictLE_of_isEmpty [DecidableEq ι] [IsEmpty ι]
+    {s t : CoordTensor F ι} (h : s.restrictLE t) {r : ℕ} :
+    s.HasDecomposition r ↔ t.HasDecomposition r := by
+  refine ⟨fun ⟨A, hA⟩ => ⟨fun p => isEmptyElim p, ?_⟩,
+    fun ⟨A, hA⟩ => ⟨fun p => isEmptyElim p, ?_⟩⟩
+  · funext y
+    rw [← coeff_eq_of_restrictLE_of_isEmpty h (fun p => isEmptyElim p), hA]
+    simp
+  · funext x
+    rw [coeff_eq_of_restrictLE_of_isEmpty h x (fun p => isEmptyElim p), hA]
+    simp
+
 /-- The tensor rank is monotone under restriction. -/
 theorem tensorRank_le_of_restrictLE [DecidableEq ι] {s t : CoordTensor F ι}
     (h : s.restrictLE t) : s.tensorRank ≤ t.tensorRank := by
   rcases isEmpty_or_nonempty ι with hι | hι
-  · -- With no party, a decomposition with `r` terms says that the scalar is `r`, and `s` and `t`
-    -- are the same scalar.
-    suffices hst : {r | ∃ A : ∀ p, Matrix (Fin (s.dim p)) (Fin r) F,
-        s.coeff = fun x => ∑ i, ∏ p, A p (x p) i} =
-        {r | ∃ A : ∀ p, Matrix (Fin (t.dim p)) (Fin r) F,
-          t.coeff = fun x => ∑ i, ∏ p, A p (x p) i} by
-      rw [tensorRank, tensorRank, hst]
-    refine Set.ext fun r => ⟨fun ⟨A, hA⟩ => ⟨fun p => isEmptyElim p, ?_⟩,
-      fun ⟨A, hA⟩ => ⟨fun p => isEmptyElim p, ?_⟩⟩
-    · funext y
-      rw [← coeff_eq_of_restrictLE_of_isEmpty h (fun p => isEmptyElim p), hA]
-      simp
-    · funext x
-      rw [coeff_eq_of_restrictLE_of_isEmpty h x (fun p => isEmptyElim p), hA]
-      simp
-  · obtain ⟨A, hA⟩ := tensorRank_le_iff.1 (le_refl t.tensorRank)
-    exact tensorRank_le_iff.2
-      (restrictLE_unaryCast_iff.1 (h.trans (restrictLE_unaryCast_iff.2 ⟨A, hA⟩)))
+  · simp only [tensorRank_def, hasDecomposition_iff_of_restrictLE_of_isEmpty h, le_refl]
+  · exact tensorRank_le_iff.2 (restrictLE_unaryCast_iff.1
+      (h.trans (restrictLE_unaryCast_iff.2 (tensorRank_le_iff.1 le_rfl))))
 
 end Rank
 
