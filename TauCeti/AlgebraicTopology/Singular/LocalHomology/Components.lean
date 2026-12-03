@@ -16,7 +16,7 @@ public import TauCeti.Topology.ConnectedComponents
 Let `M` be a manifold that is the union of finitely many pairwise disjoint open subsets `s i`, for
 instance of its connected components. A fundamental class of each piece, pushed forward along the
 inclusion, sums to a fundamental class of `M`
-(`TauCeti.IsFundamentalClass.sum_singularHomologyFunctor_map_subtypeVal`): at a point of `s i` the
+(`TauCeti.isFundamentalClass_sum_singularHomologyFunctor_map_subtypeVal`): at a point of `s i` the
 classes of the other pieces vanish, and the class of `s i` is a generator by excision. With
 coefficients in a ring `K` whose only unit is `1`, such as `ZMod 2`, the fundamental class of a
 compact manifold is unique, so it is this sum, and the image of the fundamental class under a map
@@ -50,12 +50,10 @@ zero.
 
 ## Main results
 
-* `TauCeti.IsFundamentalClass.sum_singularHomologyFunctor_map_subtypeVal`: the fundamental classes
+* `TauCeti.isFundamentalClass_sum_singularHomologyFunctor_map_subtypeVal`: the fundamental classes
   of the pieces of a finite disjoint open partition sum to a fundamental class.
 * `TauCeti.IsFundamentalClass.singularHomologyFunctor_map_eq_sum`: with coefficients whose only
   unit is `1`, `f_*[M]` is the sum of the images of the fundamental classes of the pieces.
-* `TauCeti.singularHomologyFunctor_map_eq_zero_iff_of_iSup_eq_top`: a map induces zero on
-  homology exactly when it does on every piece of a disjoint open partition.
 * `TauCeti.singularHomologyFunctor_map_eq_zero_iff_forall_connectedComponents`: a map induces zero
   on top homology exactly when it kills the fundamental class of every connected component.
 * `TauCeti.singularHomologyFunctor_map_ne_zero_iff_exists_connectedComponents`: over `ZMod 2`, a
@@ -91,7 +89,7 @@ variable {M : Type w} [TopologicalSpace M] {R : Type u} [Ring R] {N : ModuleCat.
 open subset `U` of a `T₁` space `M` and a fundamental class `μ` of `U`, the image of `μ` in
 `Hₙ(M; N)` generates the local homology `Hₙ(M, M ∖ {x}; N)` at every point `x` of `U`: by
 excision this local homology is that of `U` at `x`. -/
-theorem IsFundamentalClass.span_singularHomologyToLocalHomology_map_subtypeVal [T1Space M]
+theorem IsFundamentalClass.span_singularHomologyToLocalHomology_map_subtypeVal_eq_top [T1Space M]
     {U : Set M} (hU : IsOpen U)
     {μ : ((TopCat.toSSet.obj (TopCat.of U)).homology N n : ModuleCat.{w} R)}
     (hμ : IsFundamentalClass μ) (x : U) :
@@ -117,7 +115,7 @@ theorem IsFundamentalClass.span_singularHomologyToLocalHomology_map_subtypeVal [
 /-- **The fundamental class of a disjoint union of open pieces.** Let `M` be a `T₁` space covered
 by finitely many pairwise disjoint open subsets `s i`. If `μ i` is a fundamental class of `s i` for
 every `i`, then the sum of their images in `Hₙ(M; N)` is a fundamental class of `M`. -/
-theorem IsFundamentalClass.sum_singularHomologyFunctor_map_subtypeVal [T1Space M] {ι : Type*}
+theorem isFundamentalClass_sum_singularHomologyFunctor_map_subtypeVal [T1Space M] {ι : Type*}
     [Fintype ι] {s : ι → Set M} (hso : ∀ i, IsOpen (s i)) (hs : Pairwise (Disjoint on s))
     (hM : ⋃ i, s i = univ)
     {μ : ∀ i, ((TopCat.toSSet.obj (TopCat.of (s i))).homology N n : ModuleCat.{w} R)}
@@ -133,7 +131,7 @@ theorem IsFundamentalClass.sum_singularHomologyFunctor_map_subtypeVal [T1Space M
   -- has to be matched up to that unfolding.
   erw [map_sum]
   rw [Finset.sum_eq_single i]
-  · exact (hμ i).span_singularHomologyToLocalHomology_map_subtypeVal (hso i) ⟨x, hi⟩
+  · exact (hμ i).span_singularHomologyToLocalHomology_map_subtypeVal_eq_top (hso i) ⟨x, hi⟩
   · -- The other pieces miss `x`, so their classes vanish in the local homology at `x`.
     intro j _ hji
     exact singularHomologyToLocalHomology_map_subtypeVal_eq_zero_of_notMem N
@@ -165,44 +163,12 @@ theorem IsFundamentalClass.singularHomologyFunctor_map_eq_sum [CompactSpace M]
       ∑ i, (((singularHomologyFunctor (ModuleCat.{w} K) n).obj (ModuleCat.of K K)).map
         (TopCat.ofHom (f.comp (ContinuousMap.subtypeVal (s i))))).hom (μs i) := by
   obtain rfl := hμ.eq_of_subsingleton_units hn
-    (IsFundamentalClass.sum_singularHomologyFunctor_map_subtypeVal hso hs hM hμs)
+    (isFundamentalClass_sum_singularHomologyFunctor_map_subtypeVal hso hs hM hμs)
   refine (map_sum _ _ _).trans (Finset.sum_congr rfl fun i _ ↦ ?_)
   rw [TopCat.ofHom_comp, Functor.map_comp, ModuleCat.hom_comp]
-  rfl
+  exact (LinearMap.comp_apply _ _ (μs i)).symm
 
 end SubsingletonUnits
-
-section Additivity
-
-variable {M : Type w} [TopologicalSpace M] {R : Type u} [Ring R] (N : ModuleCat.{w} R) {n : ℕ}
-
-/-- **A map vanishes on homology when it vanishes on every piece.** Let `M` be the union of
-pairwise disjoint open subsets `s i`. A continuous map `f` out of `M` induces the
-zero map on `Hₙ(−; N)` exactly when each of its restrictions to the `s i` does. -/
-theorem singularHomologyFunctor_map_eq_zero_iff_of_iSup_eq_top {ι : Type w}
-    {s : ι → Opens M} (hs : Pairwise (Disjoint on s)) (hM : ⨆ i, s i = ⊤) {X : Type w}
-    [TopologicalSpace X] (f : C(M, X)) :
-    ((singularHomologyFunctor (ModuleCat.{w} R) n).obj N).map
-        (TopCat.ofHom f) = 0 ↔
-      ∀ i, ((singularHomologyFunctor (ModuleCat.{w} R) n).obj N).map
-        (TopCat.ofHom (f.comp (ContinuousMap.subtypeVal (s i : Set M)))) = 0 := by
-  let F := (singularHomologyFunctor (ModuleCat.{w} R) n).obj N
-  refine ⟨fun h i ↦ ?_, fun h ↦ ?_⟩
-  · rw [TopCat.ofHom_comp, F.map_comp, h, comp_zero]
-  · -- `M` is the union `⨆ i, s i`, whose homology is the coproduct of the homologies of the `s i`.
-    let e : TopCat.of M ≅ TopCat.of ↥(⨆ i, s i) := TopCat.isoOfHomeo
-      ((Homeomorph.Set.univ M).symm.trans (Homeomorph.setCongr (by rw [hM, Opens.coe_top])))
-    rw [← cancel_epi (F.map e.inv)]
-    refine (isColimitCofanSingularHomologyOpens s (ModuleCat.{w} R) N n
-      hs).hom_ext fun ⟨i⟩ ↦ ?_
-    -- The leg at `i` followed by `e.inv` and `f` is the map induced by the restriction of `f`.
-    have hleg : TopCat.ofHom ⟨Opens.inclusion (le_iSup s i), continuous_inclusion _⟩ ≫ e.inv ≫
-        TopCat.ofHom f = TopCat.ofHom (f.comp (ContinuousMap.subtypeVal (s i : Set M))) := rfl
-    have hF := congrArg F.map hleg
-    rw [F.map_comp, F.map_comp, h i] at hF
-    exact hF.trans comp_zero.symm
-
-end Additivity
 
 section Components
 
@@ -227,10 +193,12 @@ theorem singularHomologyFunctor_map_eq_zero_iff_forall_connectedComponents
           (TopCat.ofHom (f.comp (ContinuousMap.subtypeVal (C.opens : Set M))))).hom (μ C) = 0 := by
   rw [singularHomologyFunctor_map_eq_zero_iff_of_iSup_eq_top (ModuleCat.of K K)
     ConnectedComponents.pairwise_disjoint_opens ConnectedComponents.iSup_opens]
-  refine forall_congr' fun C ↦ ⟨fun h ↦ by rw [h]; rfl, fun h ↦ ?_⟩
+  refine forall_congr' fun C ↦ ⟨fun h ↦ by rw [h]; exact LinearMap.zero_apply (μ C), fun h ↦ ?_⟩
   -- Every top class of the connected component `C` is a multiple of `μ C`.
   ext γ
   obtain ⟨c, rfl, -⟩ := (hμ C).existsUnique_eq_smul hn γ
+  -- `μ C` is typed as a class of the homology object `Hₙ(C; K)` rather than of the functor's object
+  -- at `C`, so `rw [map_smul, h]` finds no occurrence; the equations are chained as terms instead.
   exact (map_smul _ c (μ C)).trans ((congrArg (c • ·) h).trans (smul_zero c))
 
 end Components
@@ -276,6 +244,25 @@ theorem singularHomologyFunctor_map_ne_zero_iff_exists_connectedComponents
   · exact absurd (zero_smul _ ν) h
   · exact one_smul _ ν
 
+omit [T2Space M] in
+/-- The fold map `M ⊕ M → M` undoes every map `g : M → M ⊕ M` that it retracts, such as the
+inclusion of either summand, on `Hₙ(−; ℤ/2)`. -/
+private theorem singularHomologyFunctor_map_sumElim_id_id_map_hom_apply {g : C(M, M ⊕ M)}
+    (hg : ∀ x, Sum.elim id id (g x) = x)
+    (ν : (((singularHomologyFunctor (ModuleCat.{0} (ZMod 2)) n).obj
+      (ModuleCat.of (ZMod 2) (ZMod 2))).obj (TopCat.of M))) :
+    (((singularHomologyFunctor (ModuleCat.{0} (ZMod 2)) n).obj (ModuleCat.of (ZMod 2) (ZMod 2))).map
+        (TopCat.ofHom (⟨Sum.elim id id, continuous_id.sumElim continuous_id⟩ : C(M ⊕ M, M)))).hom
+      ((((singularHomologyFunctor (ModuleCat.{0} (ZMod 2)) n).obj
+        (ModuleCat.of (ZMod 2) (ZMod 2))).map (TopCat.ofHom g)).hom ν) = ν := by
+  let G := (singularHomologyFunctor (ModuleCat.{0} (ZMod 2)) n).obj (ModuleCat.of (ZMod 2) (ZMod 2))
+  have hid : TopCat.ofHom g ≫
+      TopCat.ofHom (⟨Sum.elim id id, continuous_id.sumElim continuous_id⟩ : C(M ⊕ M, M)) =
+        𝟙 (TopCat.of M) := by
+    ext x
+    exact hg x
+  rw [← ModuleCat.comp_apply, ← G.map_comp, hid, G.map_id, ModuleCat.id_apply]
+
 /-- **The fold map is nonzero on top homology mod `2`.** For a nonempty compact `n`-manifold `M`,
 the fold map `M ⊕ M → M` induces a nonzero map `Hₙ(M ⊕ M; ℤ/2) → Hₙ(M; ℤ/2)`: the inclusion of
 either summand is a section of it, and `Hₙ(M; ℤ/2)` is nonzero. -/
@@ -284,19 +271,15 @@ theorem singularHomologyFunctor_map_sumElim_id_id_ne_zero [CompactSpace M] [None
     ((singularHomologyFunctor (ModuleCat.{0} (ZMod 2)) n).obj (ModuleCat.of (ZMod 2) (ZMod 2))).map
         (TopCat.ofHom (⟨Sum.elim id id, continuous_id.sumElim continuous_id⟩ : C(M ⊕ M, M))) ≠
       0 := by
-  let G := (singularHomologyFunctor (ModuleCat.{0} (ZMod 2)) n).obj (ModuleCat.of (ZMod 2) (ZMod 2))
   obtain ⟨ν, hν, -⟩ := existsUnique_isFundamentalClass_of_subsingleton_units (M := M) (ZMod 2) hE
   have hν0 : ν ≠ 0 := fun h ↦ not_isFundamentalClass_zero hE (ModuleCat.of (ZMod 2) (ZMod 2))
     (h ▸ hν)
   intro h
   -- The inclusion of the first summand is a section of the fold map.
-  have hid : G.map (TopCat.ofHom (⟨Sum.inl, continuous_inl⟩ : C(M, M ⊕ M))) ≫
-      G.map (TopCat.ofHom (⟨Sum.elim id id, continuous_id.sumElim continuous_id⟩ :
-        C(M ⊕ M, M))) = 𝟙 _ := by
-    rw [← G.map_comp, ← G.map_id]
-    rfl
-  rw [h, comp_zero] at hid
-  exact hν0 (congrArg (fun φ ↦ φ.hom ν) hid.symm)
+  have hid := singularHomologyFunctor_map_sumElim_id_id_map_hom_apply
+    (g := ⟨Sum.inl, continuous_inl⟩) (fun _ ↦ rfl) ν
+  rw [h, ModuleCat.hom_zero, LinearMap.zero_apply] at hid
+  exact hν0 hid.symm
 
 /-- **The fold map has mod `2` degree zero.** For a compact `n`-manifold `M`, the fold map
 `M ⊕ M → M` carries the mod `2` fundamental class of `M ⊕ M` to zero: it carries the fundamental
@@ -310,6 +293,7 @@ theorem singularHomologyFunctor_map_sumElim_id_id_eq_zero [CompactSpace M] (hE :
         (TopCat.ofHom (⟨Sum.elim id id, continuous_id.sumElim continuous_id⟩ :
           C(M ⊕ M, M)))).hom μ = 0 := by
   let G := (singularHomologyFunctor (ModuleCat.{0} (ZMod 2)) n).obj (ModuleCat.of (ZMod 2) (ZMod 2))
+  let fold : C(M ⊕ M, M) := ⟨Sum.elim id id, continuous_id.sumElim continuous_id⟩
   obtain ⟨ν, hν, -⟩ := existsUnique_isFundamentalClass_of_subsingleton_units (M := M) (ZMod 2) hE
   -- The two summands, as the images of the two inclusions `g b`, each a copy of `M`.
   let g : Bool → M → M ⊕ M := fun b ↦ bif b then Sum.inl else Sum.inr
@@ -327,22 +311,21 @@ theorem singularHomologyFunctor_map_sumElim_id_id_eq_zero [CompactSpace M] (hE :
     exact iUnion_congr fun b ↦ by cases b <;> rfl
   -- On each summand, the fold map undoes the identification with `M`, so it carries the
   -- fundamental class of the summand to `ν`.
-  have hterm (b : Bool) : (G.map (TopCat.ofHom
-      ((⟨Sum.elim id id, continuous_id.sumElim continuous_id⟩ : C(M ⊕ M, M)).comp
-        (ContinuousMap.subtypeVal (s b))))).hom
+  have hterm (b : Bool) : (G.map (TopCat.ofHom (fold.comp (ContinuousMap.subtypeVal (s b))))).hom
       ((G.map (TopCat.ofHom (e b).toContinuousMap)).hom ν) = ν := by
-    have hid : TopCat.ofHom (e b).toContinuousMap ≫ TopCat.ofHom
-        ((⟨Sum.elim id id, continuous_id.sumElim continuous_id⟩ : C(M ⊕ M, M)).comp
-          (ContinuousMap.subtypeVal (s b))) = 𝟙 (TopCat.of M) := by
-      ext x
-      cases b <;> rfl
-    have h := congrArg (fun φ ↦ (G.map φ).hom ν) hid
-    rw [G.map_comp, G.map_id] at h
-    exact h
+    have hcomp : TopCat.ofHom (e b).toContinuousMap ≫
+        TopCat.ofHom (fold.comp (ContinuousMap.subtypeVal (s b))) =
+          TopCat.ofHom ((ContinuousMap.subtypeVal (s b)).comp (e b).toContinuousMap) ≫
+            TopCat.ofHom fold := by
+      ext; rfl
+    have h := congrArg (fun φ ↦ (G.map φ).hom ν) hcomp
+    rw [G.map_comp, G.map_comp] at h
+    exact h.trans (singularHomologyFunctor_map_sumElim_id_id_map_hom_apply
+      (fun x ↦ by cases b <;> rfl) ν)
+  change (G.map (TopCat.ofHom fold)).hom μ = 0
   rw [hμ.singularHomologyFunctor_map_eq_sum hE (fun b ↦ (hg b).isOpen_range) hs hU
     (fun b ↦ hν.map_homeomorph (e b)), Fintype.sum_bool, hterm, hterm]
-  exact (two_smul (ZMod 2) ν).symm.trans
-    ((congrArg (· • ν) (show (2 : ZMod 2) = 0 from rfl)).trans (zero_smul _ ν))
+  exact ZModModule.add_self ν
 
 end ZModTwo
 
