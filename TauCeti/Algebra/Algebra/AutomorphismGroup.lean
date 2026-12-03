@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Algebra.NonUnitalSubalgebra
-public import Mathlib.RepresentationTheory.Intertwining
 
 /-!
 # The automorphism group of a non-associative algebra
@@ -23,10 +22,6 @@ linear automorphisms of `A`. It is the group counterpart of the derivation Lie a
 
 * `TauCeti.automorphismGroup R A`: the `R`-linear equivalences of `A` that fix `1` and preserve
   multiplication.
-* `TauCeti.automorphismGroup.representation`: the linear action induced by a monoid homomorphism
-  into the automorphism group.
-* `TauCeti.automorphismGroup.representationConj`: the intertwining equivalence for conjugate
-  homomorphisms.
 
 ## Main results
 
@@ -86,46 +81,6 @@ theorem mem_automorphismGroup_iff_map_mul :
   rwa [one_mul, LinearEquiv.apply_symm_apply, mul_one, eq_comm] at this
 
 end Defs
-
-namespace automorphismGroup
-
-section Representation
-
-variable {R A Γ : Type*} [CommSemiring R] [NonAssocSemiring A] [Module R A] [Monoid Γ]
-
-/-- An automorphism-valued parameter acts linearly by evaluating its automorphisms. -/
-def representation (ρ : Γ →* automorphismGroup R A) : Representation R Γ A :=
-  LinearEquiv.automorphismGroup.toLinearMapMonoidHom.comp
-    ((automorphismGroup R A).subtype.comp ρ)
-
-/-- The action of `representation ρ` at `γ` evaluates the automorphism `ρ γ`. -/
-@[simp] theorem representation_apply (ρ : Γ →* automorphismGroup R A) (γ : Γ) (x : A) :
-    representation ρ γ x = (ρ γ).val x := by
-  rw [representation]
-  simp only [MonoidHom.comp_apply, Subgroup.subtype_apply,
-    LinearEquiv.automorphismGroup.toLinearMapMonoidHom_apply, LinearEquiv.coe_toLinearMap]
-
-/-- The automorphism `a` intertwines the action of `ρ` with that of the conjugate of `ρ` by `a`. -/
-def representationConj (ρ : Γ →* automorphismGroup R A) (a : automorphismGroup R A) :
-    (representation ρ).Equiv
-      (representation ((MulAut.conj a).toMonoidHom.comp ρ)) :=
-  Representation.Equiv.mk a.val fun γ ↦ by
-    have hγ : a * ρ γ = MulAut.conj a (ρ γ) * a := by
-      simp [MulAut.conj_apply, mul_assoc]
-    apply LinearMap.ext
-    intro x
-    simpa only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, representation_apply,
-      MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, Subgroup.coe_mul, mul_apply_eq_comp]
-      using congrArg (fun u : automorphismGroup R A ↦ u.val x) hγ
-
-/-- The linear equivalence underlying `representationConj ρ a` is `a`. -/
-@[simp] theorem representationConj_toLinearEquiv (ρ : Γ →* automorphismGroup R A)
-    (a : automorphismGroup R A) : (representationConj ρ a).toLinearEquiv = a.val := by
-  rw [representationConj, Representation.Equiv.toLinearEquiv_mk']
-
-end Representation
-
-end automorphismGroup
 
 section Adjoin
 

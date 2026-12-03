@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Matrix.SpecialLinearGroup
 public import TauCeti.Algebra.Algebra.AutomorphismGroup
 public import TauCeti.Algebra.Octonion.Basic
+public import TauCeti.RepresentationTheory.Intertwining.Transport
 import Mathlib.Tactic.LinearCombination
 import TauCeti.LinearAlgebra.Matrix.CrossProduct
 
@@ -45,8 +46,8 @@ the product, giving an injective homomorphism `SL₃(R) → Aut(𝕆)`, the long
 The corresponding action of `𝔰𝔩₃` by derivations is `TauCeti.Octonion.slDerivation`.
 
 An automorphism-valued parameter acts on the split octonions via
-`TauCeti.automorphismGroup.representation`; conjugate parameters give equivalent actions via
-`TauCeti.automorphismGroup.representationConj`.
+`Representation.ofLinearAut` after composing with the inclusion into the linear automorphism
+group. Conjugate parameters give equivalent actions via `Representation.ofLinearAutConj`.
 
 ## Main definitions
 
