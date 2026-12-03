@@ -19,8 +19,6 @@ Smoke tests for logarithmic growth, the zero-density fallback, the Gaussian and 
 specializations, and the two-particle normalization.
 -/
 
-set_option linter.privateModule false
-
 namespace TauCeti.Probability
 
 open _root_.MeasureTheory _root_.Real
@@ -32,20 +30,9 @@ variable (hliminf :
     Filter.liminf (fun x : ℝ => ((V x / log |x| : ℝ) : EReal))
       (Filter.comap (fun x : ℝ => |x|) Filter.atTop))
 
-private theorem tendsto_quadratic_div_log_abs :
-    Filter.Tendsto (fun x : ℝ => (x ^ 2 / 2) / log |x|)
-      (Filter.comap (fun x : ℝ => |x|) Filter.atTop) Filter.atTop := by
-  have h := (TauCeti.Real.tendsto_rpow_div_log_atTop (r := 2) (by norm_num)).comp
-    (Filter.tendsto_comap (f := fun x : ℝ => |x|))
-  have h' := h.const_mul_atTop (by norm_num : (0 : ℝ) < 1 / 2)
-  convert h' using 1
-  funext x
-  simp only [Function.comp_apply, Real.rpow_two, sq_abs]
-  ring
-
 example : ∀ᶠ x in Filter.comap (fun x : ℝ => |x|) Filter.atTop,
     (-1 : ℝ) < (x ^ 2 / 2) / log |x| :=
-  tendsto_quadratic_div_log_abs.eventually_gt_atTop (-1)
+  TauCeti.Real.tendsto_quadratic_div_log_abs_atTop.eventually_gt_atTop (-1)
 
 example : Integrable (fun x : ℝ => (1 + |x|) ^ (-2 : ℝ) * exp (-0 * (0 : ℝ))) :=
   TauCeti.integrable_one_add_abs_rpow_mul_exp_neg_of_log_growth
@@ -161,7 +148,8 @@ example : Integrable (betaGasWeight n β (fun t => t ^ 2 / 2))
   let β' : ℝ := max β 2
   have hβ' : 1 < β' := lt_of_lt_of_le one_lt_two (le_max_right _ _)
   have hββ' : β ≤ β' := le_max_left _ _
-  have hRatio := tendsto_quadratic_div_log_abs.eventually_gt_atTop (2 * β' / β)
+  have hRatio := TauCeti.Real.tendsto_quadratic_div_log_abs_atTop.eventually_gt_atTop
+    (2 * β' / β)
   apply integrable_betaGasWeight_of_eventually_le_div_log n hβ hβ' hββ' (by fun_prop)
   filter_upwards [hRatio] with x hx
   exact hx.le

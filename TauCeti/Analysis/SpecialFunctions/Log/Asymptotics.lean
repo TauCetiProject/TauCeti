@@ -55,6 +55,18 @@ theorem tendsto_rpow_div_log_atTop {r : ℝ} (hr : 0 < r) :
       exact div_pos (Real.log_pos hx) (Real.rpow_pos_of_pos (zero_lt_one.trans hx) r)
   exact hpos.inv_tendsto_nhdsGT_zero.congr fun x ↦ inv_div _ _
 
+/-- The quadratic potential grows faster than `log |x|` at infinity. -/
+theorem tendsto_quadratic_div_log_abs_atTop :
+    Tendsto (fun x : ℝ ↦ (x ^ 2 / 2) / Real.log |x|)
+      (Filter.comap (fun x : ℝ ↦ |x|) atTop) atTop := by
+  have h := (tendsto_rpow_div_log_atTop (r := 2) (by norm_num)).comp
+    (Filter.tendsto_comap (f := fun x : ℝ ↦ |x|))
+  have h' := h.const_mul_atTop (by norm_num : (0 : ℝ) < 1 / 2)
+  convert h' using 1
+  funext x
+  simp only [Function.comp_apply, Real.rpow_two, sq_abs]
+  ring
+
 /-- For any real constants `C` and `c` and any natural exponent `n`,
 `C * (c * log x) ^ n` is eventually at most `x` as `x → +∞`. -/
 theorem eventually_const_mul_log_pow_le (C c : ℝ) (n : ℕ) :
