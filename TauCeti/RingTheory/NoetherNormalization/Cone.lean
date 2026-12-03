@@ -54,8 +54,14 @@ unit (`TauCeti.liesOnCone_smul_left_iff`, `TauCeti.isNoetherNormalization_smul_i
   by a unit does not change whether `v` lies on the cone of `g`.
 * `TauCeti.isNoetherNormalization_smul_iff`: scaling `g` by a unit does not change its Noether
   normalizations.
+* `TauCeti.IsNoetherNormalization.liesOnCone_X`: the polynomial variables `X` lie on the cone of
+  the linear-form values of `g`.
+* `TauCeti.IsNoetherNormalization.injective_aeval_smul`: evaluating polynomials at the
+  transcendentally scaled linear-form values of `g` is injective.
 * `TauCeti.IsNoetherNormalization.isIntegral_of_mem_range`: integrality of a tuple on the cone
   over a `k`-algebra whose image in `K` contains the values `Λ j (v)`.
+* `TauCeti.IsNoetherNormalization.isIntegral_inv_mul_of_eval_forms`: integrality of `t⁻¹ * v i`
+  over `L` when `Λ` sends `v` to `t` times its values at `g`.
 * `TauCeti.exists_isNoetherNormalization`: over an infinite field, a nonzero `g` has a
   Noether normalization `Λ 0, …, Λ d` with `Λ 0 (g) ≠ 0` that is one for every `u • g`, `u ≠ 0`.
 * `TauCeti.exists_isNoetherNormalization_of_charZero`: the same in characteristic zero.
@@ -201,6 +207,24 @@ theorem isNoetherNormalization_smul_iff {Λ : κ → ι → k} {g : ι → L} {u
   · rw [hP.aeval_smul_of_algebra, smul_eq_mul, (hu.pow n).mul_right_eq_zero]
   · simp only [liesOnCone_smul_left_iff hu]
 
+/-- For a Noether normalization `Λ` of `g`, the polynomial variables `X` lie on the cone of
+`fun j ↦ ∑ i, Λ j i • g i`. -/
+theorem IsNoetherNormalization.liesOnCone_X {Λ : κ → ι → k} {g : ι → L}
+    (hΛ : IsNoetherNormalization.{w} k Λ g) :
+    LiesOnCone k (fun j ↦ ∑ i, Λ j i • g i) (X : κ → MvPolynomial κ k) :=
+  liesOnCone_iff.mpr fun P n hP h ↦ by
+    rw [aeval_X_left_apply]
+    exact (isNoetherNormalization_iff.mp hΛ).left P n hP h
+
+/-- If `Λ` is a Noether normalization of `g` and `t` is transcendental over `L`, then evaluating
+`MvPolynomial κ k` at `t • (fun j ↦ ∑ i, Λ j i • g i)` is injective. -/
+theorem IsNoetherNormalization.injective_aeval_smul {Ω : Type*} [CommRing Ω] [Algebra k Ω]
+    [Algebra L Ω] [IsScalarTower k L Ω] {Λ : κ → ι → k} {g : ι → L}
+    (hΛ : IsNoetherNormalization.{w} k Λ g) {t : Ω} (ht : Transcendental L t) :
+    Function.Injective (aeval (R := k) (t • algebraMap L Ω ∘ fun j ↦ ∑ i, Λ j i • g i)) :=
+  (injective_iff_map_eq_zero _).mpr fun _ hF ↦ by
+    simpa [aeval_X_left_apply] using hΛ.liesOnCone_X.aeval_eq_zero_of_transcendental ht hF
+
 /-- If `Λ` is a Noether normalization of `g`, `v` lies on the cone of `g` in a field `K` over a
 `k`-algebra `R`, and every `∑ i, Λ j i • v i` lies in the range of `IsScalarTower.toAlgHom k R K`,
 then each `v i` is integral over `R`. -/
@@ -209,17 +233,29 @@ theorem IsNoetherNormalization.isIntegral_of_mem_range {R : Type*} {K : Type w} 
     {g : ι → L} (hΛ : IsNoetherNormalization.{w} k Λ g) {v : ι → K} (hv : LiesOnCone k g v)
     (hmem : ∀ j, ∑ i, Λ j i • v i ∈ (IsScalarTower.toAlgHom k R K).range) (i : ι) :
     IsIntegral R (v i) := by
-  let φ := IsScalarTower.toAlgHom k R K
-  let : Algebra R φ.range := φ.rangeRestrict.toAlgebra
-  have : IsScalarTower R φ.range K := IsScalarTower.of_algebraMap_eq' <| by
-    ext r
-    simp [φ, RingHom.algebraMap_toAlgebra]
-  have : Algebra.IsIntegral R φ.range := ⟨fun x ↦ x.property.elim fun r hr ↦ by
-    have hx : algebraMap R φ.range r = x := Subtype.ext <| by
-      rw [RingHom.algebraMap_toAlgebra]
-      exact hr
-    exact hx ▸ isIntegral_algebraMap⟩
-  exact isIntegral_trans _ ((isNoetherNormalization_iff.mp hΛ).right K v hv φ.range hmem i)
+  have hmem' : ∀ j, ∑ i, Λ j i • v i ∈ (⊥ : Subalgebra R K).restrictScalars k := fun j ↦ by
+    obtain ⟨r, hr⟩ := hmem j
+    exact Algebra.mem_bot.mpr ⟨r, hr⟩
+  have hv_bot : IsIntegral (⊥ : Subalgebra R K) (v i) :=
+    (isNoetherNormalization_iff.mp hΛ).right K v hv ((⊥ : Subalgebra R K).restrictScalars k) hmem' i
+  have : Algebra.IsIntegral R (⊥ : Subalgebra R K) :=
+    Algebra.isIntegral_of_surjective fun ⟨_, hx⟩ ↦
+      (Algebra.mem_bot.mp hx).imp fun _ hr ↦ Subtype.ext hr
+  exact isIntegral_trans _ hv_bot
+
+/-- If `Λ` is a Noether normalization of `g`, `v` lies on the cone of `g` in a field `Ω` over `L`,
+and `Λ` sends `v` to `t` times its values at `g` for a nonzero `t : Ω`, then each `t⁻¹ * v i` is
+integral over `L`. -/
+theorem IsNoetherNormalization.isIntegral_inv_mul_of_eval_forms {Ω : Type w} [Field Ω]
+    [Algebra k Ω] [Algebra L Ω] [IsScalarTower k L Ω] {Λ : κ → ι → k} {g : ι → L}
+    (hΛ : IsNoetherNormalization.{w} k Λ g) {v : ι → Ω} (hv : LiesOnCone k g v) {t : Ω}
+    (ht : t ≠ 0) (hlin : ∀ j, ∑ i, Λ j i • v i = t * algebraMap L Ω (∑ i, Λ j i • g i)) (i : ι) :
+    IsIntegral L (t⁻¹ * v i) := by
+  refine hΛ.isIntegral_of_mem_range (hv.smul_right t⁻¹) (fun j ↦ ⟨∑ i, Λ j i • g i, ?_⟩) i
+  have hsum : ∑ i, Λ j i • (t⁻¹ • v) i = t⁻¹ * ∑ i, Λ j i • v i := by
+    rw [Finset.mul_sum]; simp [Algebra.smul_def, mul_left_comm]
+  rw [AlgHom.toRingHom_eq_coe, RingHom.coe_coe, hsum, hlin j, inv_mul_cancel_left₀ ht]
+  rfl
 
 end NoetherNormalization
 
