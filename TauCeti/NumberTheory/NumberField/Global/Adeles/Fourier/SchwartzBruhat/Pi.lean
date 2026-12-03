@@ -11,6 +11,7 @@ public import TauCeti.NumberTheory.NumberField.Global.Adeles.Fourier.SelfDual
 
 import Mathlib.MeasureTheory.Integral.Pi
 import Mathlib.Topology.Instances.RealVectorSpace
+import TauCeti.Analysis.Distribution.SchwartzSpace.Prod
 import TauCeti.Algebra.Group.AddChar.Basic
 import TauCeti.Analysis.Complex.Circle.BigOperators
 import TauCeti.MeasureTheory.MeasurableSpace.Embedding
@@ -59,6 +60,8 @@ transform `mixedPiFourier` of `(ℝ^{r₁} × ℂ^{r₂})^ι` for the trace pair
 
 * `TauCeti.GlobalNumberFields.mem_adelePiSchwartzBruhat_iff`: the functions in `S(𝔸_K^ι)` are the
   finite sums of tensors `φ ⊗ ∏ᵢ gᵢ`.
+* `TauCeti.GlobalNumberFields.prod_mem_adelePiSchwartzBruhat`: for `gᵢ ∈ S(𝔸_K)`, the coordinate
+  product `x ↦ ∏ᵢ gᵢ (xᵢ)` lies in `S(𝔸_K^ι)`.
 * `TauCeti.GlobalNumberFields.continuous_of_mem_adelePiSchwartzBruhat`,
   `TauCeti.GlobalNumberFields.integrable_of_mem_adelePiSchwartzBruhat`: functions in `S(𝔸_K^ι)`
   are continuous and integrable for the product of the self-dual measures.
@@ -224,6 +227,24 @@ theorem mem_adelePiSchwartzBruhat_iff {f : (ι → 𝔸[K]) → ℂ} :
       exact ⟨n, c • φ, g, hg, hgc, by simp [Finset.smul_sum]⟩
   · rintro ⟨n, φ, g, hg, hgc, rfl⟩
     exact sum_mem fun j _ ↦ adelePiTensor_prod_mem_adelePiSchwartzBruhat (φ j) (hg j) (hgc j)
+
+open scoped Classical in
+/-- **Coordinate products of Schwartz–Bruhat functions**: for `gᵢ ∈ S(𝔸_K)`, the function
+`x ↦ ∏ᵢ gᵢ (xᵢ)` lies in `S(𝔸_K^ι)`. -/
+theorem prod_mem_adelePiSchwartzBruhat {g : ι → 𝔸[K] → ℂ}
+    (hg : ∀ i, g i ∈ adeleSchwartzBruhat K) :
+    (fun x : ι → 𝔸[K] ↦ ∏ i, g i (x i)) ∈ adelePiSchwartzBruhat K ι := by
+  -- Expand each `gᵢ = ∑ⱼ φᵢⱼ ⊗ hᵢⱼ`; the product is a finite sum of tensors
+  -- `(∏ᵢ φᵢ,σ(i)) ⊗ ∏ᵢ hᵢ,σ(i)`, whose Schwartz factor is `SchwartzMap.piProd`.
+  choose n φ h hh hhc hg using fun i ↦ mem_adeleSchwartzBruhat_iff.1 (hg i)
+  have heq : (fun x : ι → 𝔸[K] ↦ ∏ i, g i (x i)) = ∑ σ : (i : ι) → Fin (n i),
+      adelePiTensor K (piProd fun i ↦ φ i (σ i)) fun b ↦ ∏ i, h i (σ i) (b i) := by
+    funext x
+    simp only [hg, Finset.sum_apply, adeleTensor_apply, Fintype.prod_sum, adelePiTensor_apply,
+      piProd_apply, Finset.prod_mul_distrib]
+  rw [heq]
+  exact sum_mem fun σ _ ↦ adelePiTensor_prod_mem_adelePiSchwartzBruhat _ (fun i ↦ hh i (σ i))
+    fun i ↦ hhc i (σ i)
 
 open scoped Classical in
 /-- Schwartz–Bruhat functions on `𝔸_K^ι` are continuous. -/

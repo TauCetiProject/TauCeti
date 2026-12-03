@@ -54,6 +54,8 @@ pullback along `φ⁻¹` inverts it.
 * `TauCeti.SobolevSection.compDiffeomorphL_refl_eq_changeAtlas`,
   `TauCeti.SobolevSection.changeAtlas_comp_compDiffeomorphL`,
   `TauCeti.SobolevSection.compDiffeomorphL_comp_changeAtlas`: compatibility with changes of atlas.
+* `TauCeti.FiniteBundleAtlas.closure_image_subset_source_map`: the closure of each chart image of
+  an atlas lies in the domain of the coordinate expression of a diffeomorphism.
 
 ## References
 
@@ -75,6 +77,30 @@ namespace TauCeti
 variable {E : Type u} [NormedAddCommGroup E]
   {M N : Type*} [TopologicalSpace M] [ChartedSpace E M] [TopologicalSpace N] [ChartedSpace E N]
   {F : Type*} [NormedAddCommGroup F]
+
+namespace FiniteBundleAtlas
+
+/-! ### The coordinate expressions of a diffeomorphism -/
+
+variable [NormedSpace ℝ E] [T2Space N] (A : FiniteBundleAtlas E M F (Trivial M F))
+  (φ : M ≃ₘ⟮𝓘(ℝ, E), 𝓘(ℝ, E)⟯ N)
+  (hφ : ∀ i, closure (φ '' A.dom i) ⊆ (chartAt E (φ (A.center i))).source)
+
+/-- The closure of the image of chart `i` of `A` lies in the domain of the coordinate expression
+of `φ` from chart `i` of `A` to chart `i` of its image atlas. -/
+theorem closure_image_subset_source_map (i : Fin A.n) :
+    closure (A.image i : Set E) ⊆ ((A.chart i).symm ≫ₕ φ.toHomeomorph.transOpenPartialHomeomorph
+      ((A.map φ φ.continuous φ.isLocalDiffeomorph.isOpenMap φ.surjective hφ).chart i)).source := by
+  intro y hy
+  obtain ⟨x, hx, rfl⟩ := A.closure_image_subset_chart_image_closure_dom i hy
+  have hxs : x ∈ (A.chart i).source := A.closure_dom_subset_source i hx
+  have hφx : φ x ∈
+      ((A.map φ φ.continuous φ.isLocalDiffeomorph.isOpenMap φ.surjective hφ).chart i).source :=
+    hφ i (image_closure_subset_closure_image φ.continuous (mem_image_of_mem φ hx))
+  refine ⟨(A.chart i).map_source hxs, ?_⟩
+  simpa [(A.chart i).left_inv hxs] using hφx
+
+end FiniteBundleAtlas
 
 /-! ### Precomposition with a diffeomorphism -/
 

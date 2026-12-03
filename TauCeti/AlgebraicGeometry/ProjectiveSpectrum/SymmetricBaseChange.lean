@@ -88,6 +88,18 @@ theorem symmetricAlgebraScalarTensorIso_hom_toSpecZero :
           scalarTensorGradedAlgHom.toGradedRingHom.gradedZeroRingHom) := by
   rw [symmetricAlgebraScalarTensorIso_hom, map_toSpecZero]
 
+open TauCeti.GradedAlgebra HomogeneousIdeal in
+/-- In symmetric-algebra coordinates, the projective base-change projection is induced by
+extension of coefficients followed by the graded scalar-tensor comparison. -/
+theorem symmetricAlgebraScalarTensorIso_hom_comp_baseChangeProjection :
+    (symmetricAlgebraScalarTensorIso R S M).hom ≫
+      baseChangeProjection (homogeneousSubmodule R M) S =
+    map (scalarTensorGradedAlgHom.toGradedRingHom.comp (baseChangeMap S
+      (homogeneousSubmodule R M)))
+      (irrelevant_le_map_comp (irrelevant_le_map_baseChangeMap S (homogeneousSubmodule R M))
+        (irrelevant_le_map_of_surjective _ scalarTensorGradedAlgHom_rightInverse.surjective)) := by
+  rw [symmetricAlgebraScalarTensorIso_hom, baseChangeProjection_def, map_comp]
+
 /-- The scalar-extended symmetric-algebra presentation identifies projective space with
 its scheme fiber product after arbitrary extension of coefficients. -/
 noncomputable def symmetricAlgebraBaseChangeIso :

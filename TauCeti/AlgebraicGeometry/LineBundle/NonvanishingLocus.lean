@@ -583,6 +583,20 @@ theorem nonvanishingLocus_tmulRight
   let e := TauCeti.SheafOfModules.tensorStalkEquivMonoidal X.sheaf M N x
   exact e.span_singleton_apply_eq_top_iff.symm
 
+/-- Tensoring with a global section of an invertible sheaf is bijective on the sections
+over every open contained in its nonvanishing locus. -/
+theorem bijective_tensorWithSection_app {L : X.Modules}
+    [TauCeti.AlgebraicGeometry.SheafOfModules.isInvertible X L] (F : X.Modules)
+    (s : Γ(L, ⊤)) {V : X.Opens} (hV : V ≤ L.nonvanishingLocus s) :
+    Function.Bijective ((tensorWithSection F s).app V) := by
+  have hmul := (L.le_nonvanishingLocus_iff s V.leTop).mp hV
+  have hb := F.bijective_tmulRight (L.presheaf.map V.leTop.op s) (fun W i ↦ by
+    rw [← Functor.map_comp_apply, ← op_comp]
+    exact hmul W i)
+  convert hb using 1
+  ext t
+  exact tensorWithSection_app_apply F s V t
+
 end TensorProduct
 
 section TensorPow
