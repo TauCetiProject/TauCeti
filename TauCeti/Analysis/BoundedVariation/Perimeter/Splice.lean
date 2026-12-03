@@ -6,17 +6,17 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.BoundedVariation.Coarea
-import TauCeti.Analysis.Distribution.TestFunction.NormDuality
+import TauCeti.Analysis.BoundedVariation.Multiplication
 import TauCeti.MeasureTheory.Integral.Lebesgue.Indicator
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 
 /-!
 # Splicing sets of finite perimeter
 
-The variation of a smooth interpolation is bounded by the variations on the two open
-regions of contribution and an error involving the difference of the functions. Coarea
-then selects a level of the interpolated indicators that controls the relative perimeter
-and gives exact agreement with each input wherever the corresponding cutoff is one.
+A smooth interpolation of indicators has variation bounded by the regional variations
+and a cutoff-gradient error involving their difference. Coarea selects a level of the
+interpolated indicators that controls the relative perimeter and gives exact agreement
+with each input wherever the corresponding cutoff is one.
 
 ## References
 
@@ -34,62 +34,6 @@ namespace TauCeti
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] {μ : Measure E}
-
-/-- The variation of a smooth splice is at most the sum of the variations of the two functions
-on their respective open regions, plus the derivative of the cutoff weighted by their difference.
-The open regions need only cover the respective contributions inside the test domain. -/
-theorem totalVariationOn_splice_le {a b χ : E → ℝ} {W Wi Wo : Opens E}
-    (hχ : ContDiff ℝ ∞ χ) (hχ₀ : ∀ x, 0 ≤ χ x) (hχ₁ : ∀ x, χ x ≤ 1)
-    (hWi : tsupport χ ∩ W ⊆ Wi) (hWo : tsupport (fun x ↦ 1 - χ x) ∩ W ⊆ Wo)
-    (ha : LocallyIntegrableOn a Wo μ) (hb : LocallyIntegrableOn b Wi μ) :
-    totalVariationOn μ W (fun x ↦ χ x * b x + (1 - χ x) * a x) ≤
-      totalVariationOn μ Wi b + totalVariationOn μ Wo a +
-        ∫⁻ x in W, ‖fderiv ℝ χ x‖ₑ * ‖b x - a x‖ₑ ∂μ := by
-  refine totalVariationOn_le_iff.2 fun φ hφ ↦ ?_
-  obtain ⟨ψi, ηi, _, hψi, hηi, hdivi⟩ := φ.exists_divergenceCLM_smul_eq hφ hχ
-    (fun x ↦ by rw [abs_of_nonneg (hχ₀ x)]; exact hχ₁ x) hWi
-  obtain ⟨ψo, ηo, _, hψo, hηo, hdivo⟩ := φ.exists_divergenceCLM_smul_eq hφ
-    (contDiff_const.sub hχ) (fun x ↦ by
-      rw [abs_of_nonneg (sub_nonneg.mpr (hχ₁ x))]
-      exact sub_le_self _ (hχ₀ x)) hWo
-  have hηneg (x : E) : ηo x = -ηi x := by
-    rw [hηo, fderiv_const_sub, neg_apply, hηi]
-  have hintb (ψ : 𝓓(Wi, ℝ)) : Integrable (fun x ↦ ψ x * b x) μ := by
-    simpa using ψ.integrable_smul hb
-  have hinta (ψ : 𝓓(Wo, ℝ)) : Integrable (fun x ↦ ψ x * a x) μ := by
-    simpa using ψ.integrable_smul ha
-  have hremi : Integrable (fun x ↦ ηi x * (b x - a x)) μ := by
-    convert (hintb ηi).add (hinta ηo) using 1
-    ext x
-    rw [Pi.add_apply, hηneg, mul_sub, neg_mul, sub_eq_add_neg]
-  set B := ∫ x, divergenceCLM ψi x * b x ∂μ
-  set A := ∫ x, divergenceCLM ψo x * a x ∂μ
-  set R := ∫ x, ηi x * (b x - a x) ∂μ
-  have hsplit : (∫ x, divergenceCLM φ x * (χ x * b x + (1 - χ x) * a x) ∂μ) = B + A - R := by
-    dsimp only [B, A, R]
-    have hi := hintb (divergenceCLM ψi)
-    have ho := hinta (divergenceCLM ψo)
-    have h := integral_sub (hi.add ho) hremi
-    simp only [Pi.add_apply] at h
-    rw [integral_add hi ho] at h
-    rw [← h]
-    apply integral_congr_ae (ae_of_all _ fun x ↦ ?_)
-    rw [hdivi, hdivo, hηneg]
-    ring
-  have hrem : ENNReal.ofReal |R| ≤ ∫⁻ x in W, ‖fderiv ℝ χ x‖ₑ * ‖b x - a x‖ₑ ∂μ := by
-    dsimp only [R]
-    rw [← Real.eNorm_eq_ofReal_abs]
-    simpa only [smul_apply, smul_eq_mul, eNorm_smul, hηi, mul_comm] using
-      φ.enorm_integral_apply_le_setLIntegral_enorm hφ (μ := μ)
-        (fun x ↦ (b x - a x) • fderiv ℝ χ x)
-  rw [hsplit]
-  calc
-    ENNReal.ofReal (B + A - R) ≤ ENNReal.ofReal ((B + A) + |R|) :=
-      ENNReal.ofReal_le_ofReal (by linarith [neg_abs_le R])
-    _ ≤ _ := ENNReal.ofReal_add_le.trans (add_le_add
-      (ENNReal.ofReal_add_le.trans (add_le_add
-        (ofReal_integral_le_totalVariationOn ψi hψi)
-        (ofReal_integral_le_totalVariationOn ψo hψo))) hrem)
 
 variable [μ.IsAddHaarMeasure] {W : Opens E}
 
