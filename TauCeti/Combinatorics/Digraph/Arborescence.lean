@@ -95,20 +95,6 @@ theorem IsArborescence.exists_iterate_eq (h : IsArborescence r p) (v : V) :
     ∃ k : ℕ, p^[k] v = r :=
   h.2 v
 
-/-- If every vertex reaches `r` by iterating `p`, there is a natural-valued height that
-strictly decreases under `p` away from `r`. The root need not be fixed by `p`. -/
-theorem exists_height_of_forall_exists_iterate_eq (h : ∀ v : V, ∃ n : ℕ, p^[n] v = r) :
-    ∃ d : V → ℕ, ∀ v, v ≠ r → d (p v) < d v := by
-  classical
-  let d (v : V) := Nat.find (h v)
-  refine ⟨d, fun v hv ↦ ?_⟩
-  have hpos : 0 < d v := by
-    refine Nat.pos_of_ne_zero fun hzero ↦ hv ?_
-    simpa only [d, hzero, iterate_zero, id_eq] using Nat.find_spec (h v)
-  refine lt_of_le_of_lt (Nat.find_min' (h (p v)) ?_) (Nat.sub_one_lt_of_lt hpos)
-  rw [← iterate_succ_apply, Nat.succ_eq_add_one, Nat.sub_add_cancel hpos]
-  exact Nat.find_spec (h v)
-
 /-- The constant function with value `r` is an arborescence converging to `r`: the star with
 centre `r`. -/
 @[simp]

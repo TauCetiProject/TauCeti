@@ -127,7 +127,7 @@ private theorem det_of_not_isArborescence {r : V} {p : V → V} (hp : p r = r)
 determinant `1`: it is block triangular for the distance to the root, with identity blocks. -/
 private theorem det_of_isArborescence {r : V} {p : V → V} (h : IsArborescence r p) :
     (of fun v : {v // v ≠ r} ↦ coordVec R r v - coordVec R r (p v)).det = 1 := by
-  obtain ⟨d, hd⟩ := exists_height_of_forall_exists_iterate_eq h.exists_iterate_eq
+  obtain ⟨d, hd⟩ := Function.exists_height_of_forall_exists_iterate_eq h.exists_iterate_eq
   set M := of fun v : {v // v ≠ r} ↦ coordVec R r v - coordVec R r (p v)
   have hM : M.BlockTriangular fun v ↦ OrderDual.toDual (d v) := by
     intro i j hij

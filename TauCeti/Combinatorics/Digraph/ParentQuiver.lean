@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Combinatorics.Digraph.Arborescence
 public import Mathlib.Combinatorics.Quiver.Arborescence
+import TauCeti.Dynamics.ForwardOrbit
 
 /-!
 # Parent functions and rooted quivers
@@ -111,8 +112,8 @@ noncomputable def parentQuiver.arborescence (h : ∀ v : V, ∃ n : ℕ, p^[n] v
     @_root_.Quiver.Arborescence V (parentQuiver r p) := by
   classical
   let : _root_.Quiver V := parentQuiver r p
-  let d := (exists_height_of_forall_exists_iterate_eq h).choose
-  have hd := (exists_height_of_forall_exists_iterate_eq h).choose_spec
+  let d := (Function.exists_height_of_forall_exists_iterate_eq h).choose
+  have hd := (Function.exists_height_of_forall_exists_iterate_eq h).choose_spec
   refine _root_.Quiver.arborescenceMk r d ?_ ?_ ?_
   · intro a b e
     rw [← e.parent_eq_of_parentQuiver]
