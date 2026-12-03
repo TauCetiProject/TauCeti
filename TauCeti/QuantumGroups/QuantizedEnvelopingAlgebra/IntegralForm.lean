@@ -221,7 +221,7 @@ theorem toralBinomial_simpleTorus_mem_integralForm (i : ι) (c m : ℕ) :
 theorem toralBinomial_neg_simpleTorus_mem_integralForm (i : ι) (m : ℕ) :
     toralBinomial D (laurentParameter K) (laurentParameter K ^ D.symmetrizer i)
       (-D.simpleTorus i) 0 m ∈ integralForm D K := by
-  rw [toralBinomial_neg_zero]
+  rw [toralBinomial_neg, sub_zero]
   refine mul_mem (pow_mem (neg_mem (one_mem _)) m) ?_
   cases m with
   | zero => simp

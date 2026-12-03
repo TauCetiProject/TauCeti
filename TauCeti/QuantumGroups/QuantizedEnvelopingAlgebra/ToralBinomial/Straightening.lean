@@ -36,8 +36,8 @@ binomials of Lusztig's integral form.
 * `toralBinomialPolynomial_mul_mem_toralBinomialSpan`: integral straightening, and
   `T_neg_one_mem_toralBinomialSpan`, `toralBinomialPolynomial_mem_toralBinomialSpan'`: `T⁻¹` and
   every `[T; c' choose n]` lie in `toralBinomialSpan K c`.
-* `TauCeti.one_notMem_span_T_zpow_mul_toralBinomialPolynomial`: with `ε = ±1` in place of
-  `ε ∈ {0, 1}` the family no longer spans over the one-dimensional torus.
+* `TauCeti.one_notMem_span_T_one_mul_union_T_neg_one_mul_toralBinomialPolynomial`: with
+  `ε = ±1` in place of `ε ∈ {0, 1}` the family no longer spans over the one-dimensional torus.
 
 ## References
 
@@ -167,7 +167,7 @@ section SignedFamily
 
 /-- `1` is not in the `ℤ[v, v⁻¹]`-span of the `T^(±1) [T; 0 choose n]`: with `ε = ±1` in place of
 `ε ∈ {0, 1}`, the family `T^ε [T; 0 choose n]` does not span over the one-dimensional torus. -/
-theorem one_notMem_span_T_zpow_mul_toralBinomialPolynomial :
+theorem one_notMem_span_T_one_mul_union_T_neg_one_mul_toralBinomialPolynomial :
     (1 : K[T;T⁻¹]) ∉ Submodule.span ℤ[T;T⁻¹]
       (Set.range (fun n => T 1 * toralBinomialPolynomial (laurentParameter K) 0 n) ∪
         Set.range fun n => T (-1) * toralBinomialPolynomial (laurentParameter K) 0 n) := by

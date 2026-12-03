@@ -43,7 +43,7 @@ theorem groupAlgebraUnit_add (y z : Y) :
     groupAlgebraUnit R (y + z) = groupAlgebraUnit R y * groupAlgebraUnit R z :=
   Units.ext (by simp [AddMonoidAlgebra.single_mul_single])
 
-theorem groupAlgebraUnit_zero : groupAlgebraUnit R (0 : Y) = 1 :=
+@[simp] theorem groupAlgebraUnit_zero : groupAlgebraUnit R (0 : Y) = 1 :=
   Units.ext (by simp [AddMonoidAlgebra.one_def])
 
 theorem groupAlgebraUnit_neg (y : Y) : groupAlgebraUnit R (-y) = (groupAlgebraUnit R y)⁻¹ :=
