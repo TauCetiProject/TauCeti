@@ -41,7 +41,7 @@ lifts them to `c : ∏ₙ F^n X ⟶ X`. Each `c - σₙ` vanishes in `X / F^n X`
   systems*, Documenta Math. 24 (2019), Lemma 2.6.
 -/
 
-@[expose] public section
+public section
 
 noncomputable section
 
@@ -53,17 +53,28 @@ variable {C : Type*} [Category* C]
 
 /-- The *step tower* `n ↦ F^n X` (`n : ℕ`) of a decreasing filtration, with the inclusions of steps
 as transitions. -/
+@[expose]
 def stepTower (F : FilteredObject C ℤᵒᵖ) : ℕᵒᵖ ⥤ C :=
   (Monotone.functor (Nat.mono_cast (α := ℤ))).op ⋙ F.filtrationDiagram
 
 @[simp]
 lemma stepTower_obj (F : FilteredObject C ℤᵒᵖ) (n : ℕ) :
     F.stepTower.obj (op n) = F.filtration.obj (op (n : ℤ)) :=
-  rfl
+  (rfl)
+
+/-- The transitions of the step tower are the step maps of the filtration. -/
+lemma stepTower_map (F : FilteredObject C ℤᵒᵖ) {m n : ℕ} (f : op n ⟶ op m) :
+    F.stepTower.map f = F.stepMap (homOfLE (Nat.cast_le.2 (leOfHom f.unop))).op :=
+  F.filtrationDiagram_map _
 
 /-- The inclusion `F^n X ⟶ X` of the `n`-th term of the step tower. -/
 def stepTowerι (F : FilteredObject C ℤᵒᵖ) (n : ℕ) : F.stepTower.obj (op n) ⟶ F.X :=
   F.stepι (op (n : ℤ))
+
+/-- The inclusion of the `n`-th term of the step tower is the inclusion of the step `F^n X`. -/
+lemma stepTowerι_eq (F : FilteredObject C ℤᵒᵖ) (n : ℕ) :
+    F.stepTowerι n = F.stepι (op (n : ℤ)) :=
+  (rfl)
 
 instance (F : FilteredObject C ℤᵒᵖ) (n : ℕ) : Mono (F.stepTowerι n) :=
   inferInstanceAs (Mono (F.stepι _))
@@ -71,8 +82,9 @@ instance (F : FilteredObject C ℤᵒᵖ) (n : ℕ) : Mono (F.stepTowerι n) :=
 /-- The transitions of the step tower are inclusions of steps. -/
 @[reassoc (attr := simp)]
 lemma stepTower_map_stepTowerι (F : FilteredObject C ℤᵒᵖ) {m n : ℕ} (h : m ≤ n) :
-    F.stepTower.map (homOfLE h).op ≫ F.stepTowerι m = F.stepTowerι n :=
-  (congrArg (· ≫ F.stepι _) (F.filtrationDiagram_map _)).trans (F.stepMap_stepι _)
+    F.stepTower.map (homOfLE h).op ≫ F.stepTowerι m = F.stepTowerι n := by
+  rw [stepTower_map, stepTowerι_eq, stepTowerι_eq]
+  exact F.stepMap_stepι _
 
 namespace IsComplete
 
@@ -94,15 +106,18 @@ private def partialSumCone (F : FilteredObject C ℤᵒᵖ) :
   pt := ∏ᶜ fun k : ℕ ↦ F.stepTower.obj (op k)
   π := NatTrans.ofOpSequence (fun n ↦ partialSum F n ≫ cokernel.π (F.stepι (op (n : ℤ))))
     fun n ↦ by
+      have h : F.stepTowerι n ≫ cokernel.π (F.stepι (op (n : ℤ))) = 0 := by
+        rw [stepTowerι_eq]
+        exact cokernel.condition _
       have h₁ : (partialSum F (n + 1) ≫ cokernel.π (F.stepι (op ((n + 1 : ℕ) : ℤ)))) ≫
           F.quotientDiagram.map (homOfLE (Int.ofNat_le.2 (Nat.le_succ n))).op =
             partialSum F (n + 1) ≫ cokernel.π (F.stepι (op (n : ℤ))) :=
         (Category.assoc _ _ _).trans (congrArg _ (F.cokernel_π_quotientDiagram_map _))
       have h₂ : partialSum F (n + 1) ≫ cokernel.π (F.stepι (op (n : ℤ))) =
           partialSum F n ≫ cokernel.π (F.stepι (op (n : ℤ))) := by
-        rw [partialSum_succ, Preadditive.add_comp, Category.assoc,
-          show F.stepTowerι n ≫ cokernel.π (F.stepι (op (n : ℤ))) = 0 from cokernel.condition _,
-          comp_zero, add_zero]
+        rw [partialSum_succ, Preadditive.add_comp, Category.assoc, h, comp_zero, add_zero]
+      -- The map of `(Monotone.functor _).op ⋙ F.quotientDiagram` at `(homOfLE _).op` is
+      -- `F.quotientDiagram.map (homOfLE _).op` by `Functor.comp_map`, so this is `h₁` and `h₂`.
       exact (Category.id_comp _).trans (h₁.trans h₂).symm
 
 /-- For a complete filtration, the lift `c : ∏ₖ F^k X ⟶ X` of the partial sums. -/
