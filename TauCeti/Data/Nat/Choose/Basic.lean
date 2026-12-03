@@ -116,6 +116,10 @@ theorem add_choose_two (m n : ℕ) : (m + n).choose 2 = m.choose 2 + n.choose 2 
       rw [h1, h2, ih, choose_one_right, choose_one_right]
       ring
 
+/-- `C(r + 1, 2) = C(r, 2) + r`. -/
+theorem succ_choose_two (r : ℕ) : (r + 1).choose 2 = r.choose 2 + r := by
+  simpa using add_choose_two r 1
+
 /-- Raising the upper index of `C(·, 3)` by two adds a square:
 `C(n + 3, 3) = C(n + 1, 3) + (n + 1)²`, that is `C(n + 3, 3) - C(n + 1, 3) = (n + 1)²`. -/
 theorem add_three_choose_three (n : ℕ) : (n + 3).choose 3 = (n + 1).choose 3 + (n + 1) ^ 2 := by

@@ -381,14 +381,14 @@ variable {R : Type*} [NonAssocSemiring R] {ϱ : ℕ} {μ : Type*} [Fintype μ] (
 /-- The entry `e_a` of `J w` is the entry `e*_a` of `w`, for the Gram matrix `J` of the split
 form. -/
 @[simp]
-theorem splitGram_mulVec_apply_inl (w : SplitIndex ϱ μ → R) (a : Fin ϱ) :
+theorem splitGram_mulVec_apply_inl (a : Fin ϱ) (w : SplitIndex ϱ μ → R) :
     (splitGram ϱ T *ᵥ w) (.inl a) = w (.inr (.inr a)) := by
   simp [mulVec, dotProduct, Fintype.sum_sum_type, Matrix.one_apply]
 
 /-- The entry `e*_a` of `J w` is the entry `e_a` of `w`, for the Gram matrix `J` of the split
 form. -/
 @[simp]
-theorem splitGram_mulVec_apply_eStar (w : SplitIndex ϱ μ → R) (a : Fin ϱ) :
+theorem splitGram_mulVec_apply_eStar (a : Fin ϱ) (w : SplitIndex ϱ μ → R) :
     (splitGram ϱ T *ᵥ w) (.inr (.inr a)) = w (.inl a) := by
   simp [mulVec, dotProduct, Fintype.sum_sum_type, Matrix.one_apply]
 
