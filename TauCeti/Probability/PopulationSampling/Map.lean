@@ -109,7 +109,8 @@ theorem iSup_samplePopulation_map_sub_eq [Countable ι] (σ₁ σ₂ : Measure (
       ⨆ (A : Set (ι → α)) (_ : MeasurableSet A),
         samplePopulation σ₁ ρ A - samplePopulation σ₂ ρ A := by
   rw [samplePopulation_map σ₁ ρ hg.measurable, samplePopulation_map σ₂ ρ hg.measurable]
-  exact (MeasurableEmbedding.piMap fun _ : ι => hg).iSup_measure_map_sub _ _
+  exact (MeasurableEmbedding.piMap (fun _ : ι => hg) (Set.to_countable _)).iSup_measure_map_sub
+    _ _
 
 /-- Over a countable sample index, observing population values through a measurable embedding
 preserves the extended total variation distance between `samplePopulation` along any two selection
@@ -120,7 +121,7 @@ theorem etvDist_samplePopulation_map_eq [Countable ι] (σ₁ σ₂ : Measure (�
         (samplePopulation σ₂ (ρ.map fun x i => g (x i))) =
       etvDist (samplePopulation σ₁ ρ) (samplePopulation σ₂ ρ) := by
   rw [samplePopulation_map σ₁ ρ hg.measurable, samplePopulation_map σ₂ ρ hg.measurable]
-  exact (MeasurableEmbedding.piMap fun _ : ι => hg).etvDist_map _ _
+  exact (MeasurableEmbedding.piMap (fun _ : ι => hg) (Set.to_countable _)).etvDist_map _ _
 
 /-- Composing a deterministic population with a measurable map contracts the largest eventwise
 excess between `samplePopulation` along any two selection laws, without s-finiteness assumptions
@@ -157,7 +158,8 @@ theorem iSup_samplePopulation_dirac_comp_sub_eq [Countable ι] (σ₁ σ₂ : Me
         samplePopulation σ₁ (Measure.dirac x) A - samplePopulation σ₂ (Measure.dirac x) A := by
   rw [samplePopulation_dirac_comp σ₁ x hg.measurable,
     samplePopulation_dirac_comp σ₂ x hg.measurable]
-  exact (MeasurableEmbedding.piMap fun _ : ι => hg).iSup_measure_map_sub _ _
+  exact (MeasurableEmbedding.piMap (fun _ : ι => hg) (Set.to_countable _)).iSup_measure_map_sub
+    _ _
 
 /-- Over a countable sample index, composing a deterministic population with a measurable
 embedding preserves the extended total variation distance between `samplePopulation` along any two
@@ -169,7 +171,7 @@ theorem etvDist_samplePopulation_dirac_comp_eq [Countable ι] (σ₁ σ₂ : Mea
       etvDist (samplePopulation σ₁ (Measure.dirac x)) (samplePopulation σ₂ (Measure.dirac x)) := by
   rw [samplePopulation_dirac_comp σ₁ x hg.measurable,
     samplePopulation_dirac_comp σ₂ x hg.measurable]
-  exact (MeasurableEmbedding.piMap fun _ : ι => hg).etvDist_map _ _
+  exact (MeasurableEmbedding.piMap (fun _ : ι => hg) (Set.to_countable _)).etvDist_map _ _
 
 /-- Over a countable sample index and a value space with measurable singletons, an injective
 deterministic population has the same largest eventwise excess along any two selection laws as the

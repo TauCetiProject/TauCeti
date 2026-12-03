@@ -165,10 +165,11 @@ theorem skewProd_comp_mappingCone :
   apply LinearMap.ext
   intro x
   apply Prod.ext
-  · simp only [comp_apply, LinearEquiv.coe_coe, mappingCone_apply, LinearEquiv.skewProd_apply,
+  · simp only [comp_apply, LinearEquiv.coe_toLinearMap, mappingCone_apply,
+      LinearEquiv.skewProd_apply,
       LinearEquiv.refl_apply]
   · have hx : f x.1 - g x.1 = e (h x.1) + h (d x.1) := congr($hh x.1)
-    simp only [comp_apply, LinearEquiv.coe_coe, LinearEquiv.skewProd_apply,
+    simp only [comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.skewProd_apply,
       LinearEquiv.refl_apply, mappingCone_apply, map_add, map_neg]
     have hfx : f x.1 = g x.1 + e (h x.1) + h (d x.1) := by
       rw [sub_eq_iff_eq_add] at hx

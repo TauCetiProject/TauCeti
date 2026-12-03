@@ -13,10 +13,12 @@ import TauCeti.MeasureTheory.Function.Jacobian.Plane
 
 The positive end chart `φ'_q` (`TauCeti.Floer.positiveEndChart`) of the end `q` of the pair of
 pants `S = ℂ ∖ {0, 1}` is injective on the band `ℝ × [0, 1)` with positive Jacobian determinant.
-This file records the two facts used to move integral estimates from the half-cylinder to `S`.
+This file records the facts used to move integral estimates from the half-cylinder to `S`.
 
 ## Main results
 
+* `TauCeti.Floer.injOn_positiveEndChart_add`: the positive end chart translated along the end is
+  injective on every band `ℝ × [t₀, t₀ + 1)` of angular width one.
 * `TauCeti.Floer.setIntegral_det_mul_comp_positiveEndChart_le_integral`: changing variables along
   `φ'_q`, the integral of `det (dφ'_q) · g ∘ φ'_q` over a finite band `[a, b] × [0, 1]` is at most
   the integral of a nonnegative integrable `g` over the plane.
@@ -31,6 +33,13 @@ open Function Set MeasureTheory TauCeti.ThricePuncturedSphere
 namespace TauCeti.Floer
 
 variable {V : Type*} [NormedAddCommGroup V]
+
+/-- The positive end chart translated by `c` along the end, `z ↦ φ'_q(z + (c, 0))`, is injective on
+every band `ℝ × [t₀, t₀ + 1)` of angular width one. -/
+theorem injOn_positiveEndChart_add (q : Puncture) (c t₀ : ℝ) :
+    InjOn (fun z ↦ positiveEndChart q (z + (c, 0))) (univ ×ˢ Ico t₀ (t₀ + 1)) :=
+  fun a ha b hb hab ↦ add_right_cancel (injOn_positiveEndChart q t₀
+    ⟨mem_univ _, by simpa using ha.2⟩ ⟨mem_univ _, by simpa using hb.2⟩ hab)
 
 /-- **Changing variables along an end chart.** For a nonnegative integrable function `g`, the
 integral of `det (dφ'_q) · g ∘ φ'_q` over a finite band `[a, b] × [0, 1]` is at most the integral

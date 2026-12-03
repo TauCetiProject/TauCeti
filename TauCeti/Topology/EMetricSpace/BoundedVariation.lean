@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Normed.Group.Uniform
+public import Mathlib.Topology.MetricSpace.IsometricSMul
 public import Mathlib.Topology.EMetricSpace.BoundedVariation
 public import Mathlib.Order.Interval.Set.ProjIcc
 public import Mathlib.Topology.CompactOpen
@@ -18,9 +18,10 @@ import Mathlib.Topology.Order.IsLUB
 This file transfers eventual upper bounds on the total variations of a family of maps to a
 `liminf` bound on the total variation of a pointwise limit. It also computes the variation of a
 composition with an antitone map on an interval, proves stability of bounded variation under
-addition and subtraction, shows that the variation is unchanged by postcomposition with a map
-that preserves the distances between the values of the function, and proves bounded variation of
-constant extensions from closed intervals.
+addition and subtraction when translations on both sides preserve the extended distance, shows
+that the variation is unchanged by postcomposition with a map that preserves the distances between
+the values of the function, and computes the variation of constant extensions from closed
+intervals.
 Total variation on continuous maps is lower semicontinuous for the compact-open topology,
 allowing measurable path-space applications. Nested finite subsets recover the full extended
 variation, while containing any prescribed sequence of finite subsets.
@@ -36,11 +37,11 @@ variation, while containing any prescribed sequence of finite subsets.
   `eVariationOn.comp_inter_Icc_eq_of_monotoneOn`.
 * `eVariationOn.comp_eq_of_edist_eq`: postcomposition with a map preserving the distances between
   the values of a function does not change its variation.
-* `BoundedVariationOn.IccExtend`: constant extension from a closed interval preserves bounded
-  variation.
-* `TauCeti.eVariationOn_id_unitInterval` and `LipschitzWith.eVariationOn_unitInterval_le`: the
-  identity of the unit interval has total variation `1`, so a `C`-Lipschitz map on the unit
-  interval has total variation at most `C`.
+* `TauCeti.eVariationOn_IccExtend` and `TauCeti.boundedVariationOn_IccExtend_iff`: constant
+  extension from a closed interval does not change the variation.
+* `TauCeti.eVariationOn_id_unitInterval` and `LipschitzOnWith.eVariationOn_unitInterval_le`: the
+  identity of the unit interval has total variation `1`, so a map that is `C`-Lipschitz on a
+  subset of the unit interval has total variation at most `C` there.
 -/
 
 public section
@@ -104,11 +105,13 @@ theorem eVariationOn_id_unitInterval : eVariationOn (id : I → I) univ = 1 := b
 end TauCeti
 
 open scoped NNReal unitInterval in
-/-- A `C`-Lipschitz map on the unit interval has total variation at most `C`. -/
-theorem LipschitzWith.eVariationOn_unitInterval_le {X : Type*} [PseudoEMetricSpace X]
-    {f : I → X} {C : ℝ≥0} (hf : LipschitzWith C f) : eVariationOn f univ ≤ C := by
-  simpa only [Function.comp_id, TauCeti.eVariationOn_id_unitInterval, mul_one] using
-    hf.lipschitzOnWith.comp_eVariationOn_le (mapsTo_id univ)
+/-- A map that is `C`-Lipschitz on a subset `s` of the unit interval has total variation at most
+`C` on `s`. -/
+theorem LipschitzOnWith.eVariationOn_unitInterval_le {X : Type*} [PseudoEMetricSpace X]
+    {f : I → X} {C : ℝ≥0} {s : Set I} (hf : LipschitzOnWith C f s) : eVariationOn f s ≤ C := by
+  calc eVariationOn f s ≤ C * eVariationOn id s := hf.comp_eVariationOn_le (mapsTo_id s)
+    _ ≤ C * eVariationOn (id : I → I) univ := by grw [eVariationOn.mono id (subset_univ s)]
+    _ = C := by rw [TauCeti.eVariationOn_id_unitInterval, mul_one]
 
 namespace eVariationOn
 
@@ -136,15 +139,32 @@ theorem comp_inter_Icc_eq_of_antitoneOn (f : α → E) {t : Set β} (φ : β →
 
 end eVariationOn
 
-/-- Constant extension of a path outside a closed interval preserves bounded variation. -/
-theorem BoundedVariationOn.IccExtend {α E : Type*} [LinearOrder α]
-    [TopologicalSpace E] [WeakPseudoEMetricSpace E] {f : α → E} {a b : α}
-    (hf : BoundedVariationOn f (Icc a b)) (hab : a ≤ b) :
-    BoundedVariationOn (IccExtend hab (f ∘ Subtype.val)) univ := by
-  exact ne_top_of_le_ne_top hf (eVariationOn.comp_le_of_monotoneOn f
-    (fun x : α ↦ (projIcc a b hab x : α))
-    (fun _ _ _ _ h ↦ (monotone_projIcc hab h : _ ≤ _))
-    (fun x _ ↦ (projIcc a b hab x).property))
+namespace TauCeti
+
+section IccExtend
+
+variable {α E : Type*} [LinearOrder α] [TopologicalSpace E] [WeakPseudoEMetricSpace E]
+  {a b : α}
+
+/-- Constant extension of a path outside a closed interval does not change its variation. -/
+@[simp] theorem eVariationOn_IccExtend (f : α → E) (hab : a ≤ b) :
+    eVariationOn (IccExtend hab (f ∘ Subtype.val)) univ = eVariationOn f (Icc a b) := by
+  have h := eVariationOn.comp_eq_of_monotoneOn f (IccExtend hab Subtype.val)
+    (((Subtype.mono_coe _).IccExtend hab).monotoneOn univ)
+  rw [image_univ, IccExtend_range, Subtype.range_coe] at h
+  -- `IccExtend hab g` unfolds to `g ∘ projIcc a b hab`.
+  exact h
+
+/-- A path has bounded variation on a closed interval if and only if its constant extension
+outside the interval has bounded variation. -/
+@[simp] theorem boundedVariationOn_IccExtend_iff {f : α → E} (hab : a ≤ b) :
+    BoundedVariationOn (IccExtend hab (f ∘ Subtype.val)) univ ↔
+      BoundedVariationOn f (Icc a b) := by
+  rw [BoundedVariationOn, BoundedVariationOn, eVariationOn_IccExtend]
+
+end IccExtend
+
+end TauCeti
 
 section Congruence
 
@@ -166,8 +186,11 @@ end Congruence
 
 section AdditionSubtraction
 
-variable {α E : Type*} [LinearOrder α] [SeminormedAddCommGroup E]
-  {f g : α → E} {s : Set α}
+variable {α E : Type*} [LinearOrder α] [PseudoEMetricSpace E] {f g : α → E} {s : Set α}
+
+section Add
+
+variable [Add E] [IsIsometricVAdd E E] [IsIsometricVAdd Eᵃᵒᵖ E]
 
 /-- The variation of a sum is at most the sum of the variations. -/
 theorem eVariationOn.add_le :
@@ -177,23 +200,12 @@ theorem eVariationOn.add_le :
   calc
     _ ≤ ∑ i ∈ Finset.range n,
         (edist (f (u (i + 1))) (f (u i)) + edist (g (u (i + 1))) (g (u i))) := by
-      apply Finset.sum_le_sum
-      intro i _
-      exact edist_add_add_le (f (u (i + 1))) (g (u (i + 1))) (f (u i)) (g (u i))
+      refine Finset.sum_le_sum fun i _ ↦
+        (edist_triangle _ (f (u i) + g (u (i + 1))) _).trans_eq ?_
+      rw [Pi.add_apply, Pi.add_apply, edist_add_right, edist_add_left]
     _ ≤ _ := by
       rw [Finset.sum_add_distrib]
       exact add_le_add (eVariationOn.sum_le hu hus) (eVariationOn.sum_le hu hus)
-
-/-- Negation does not change the variation of a function. -/
-@[simp] theorem eVariationOn.neg : eVariationOn (-f) s = eVariationOn f s := by
-  exact eVariationOn.comp_eq_of_edist_eq (g := fun x : E ↦ -x)
-    (fun _ _ _ _ ↦ edist_neg_neg _ _)
-
-/-- The variation of a difference is at most the sum of the variations. -/
-theorem eVariationOn.sub_le :
-    eVariationOn (f - g) s ≤ eVariationOn f s + eVariationOn g s := by
-  simpa only [sub_eq_add_neg, eVariationOn.neg] using
-    (eVariationOn.add_le (f := f) (g := -g) (s := s))
 
 /-- The sum of two bounded-variation functions has bounded variation. -/
 theorem BoundedVariationOn.add (hf : BoundedVariationOn f s) (hg : BoundedVariationOn g s) :
@@ -206,6 +218,22 @@ theorem LocallyBoundedVariationOn.add
     LocallyBoundedVariationOn (f + g) s :=
   fun a b ha hb ↦ (hf a b ha hb).add (hg a b ha hb)
 
+end Add
+
+section AddGroup
+
+variable [AddGroup E] [IsIsometricVAdd E E] [IsIsometricVAdd Eᵃᵒᵖ E]
+
+/-- Negation does not change the variation of a function. -/
+@[simp] theorem eVariationOn.neg : eVariationOn (-f) s = eVariationOn f s :=
+  eVariationOn.comp_eq_of_edist_eq (g := fun x : E ↦ -x) fun _ _ _ _ ↦ edist_neg_neg _ _
+
+/-- The variation of a difference is at most the sum of the variations. -/
+theorem eVariationOn.sub_le :
+    eVariationOn (f - g) s ≤ eVariationOn f s + eVariationOn g s := by
+  simpa only [sub_eq_add_neg, eVariationOn.neg] using
+    (eVariationOn.add_le (f := f) (g := -g) (s := s))
+
 /-- The difference of two bounded-variation functions has bounded variation. -/
 theorem BoundedVariationOn.sub (hf : BoundedVariationOn f s) (hg : BoundedVariationOn g s) :
     BoundedVariationOn (f - g) s :=
@@ -216,6 +244,8 @@ theorem LocallyBoundedVariationOn.sub
     (hf : LocallyBoundedVariationOn f s) (hg : LocallyBoundedVariationOn g s) :
     LocallyBoundedVariationOn (f - g) s :=
   fun a b ha hb ↦ (hf a b ha hb).sub (hg a b ha hb)
+
+end AddGroup
 
 end AdditionSubtraction
 

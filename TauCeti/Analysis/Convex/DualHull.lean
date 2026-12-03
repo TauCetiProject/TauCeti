@@ -86,7 +86,7 @@ theorem IsCompact.mem_convexHull_image_iff_forall_exists_apply_le (hs : IsCompac
   obtain ⟨x, hx, hle⟩ := hp ((evalEquiv ℝ V).symm (l.toLinearMap ∘ₗ e.toLinearMap))
   refine ⟨e (ν x), subset_convexHull ℝ _ (mem_image_of_mem e (mem_image_of_mem ν hx)), ?_⟩
   simpa only [apply_evalEquiv_symm_apply, LinearMap.coe_comp, Function.comp_apply,
-    ContinuousLinearMap.coe_coe, LinearEquiv.coe_coe] using hle
+    ContinuousLinearMap.coe_coe, LinearEquiv.coe_toLinearMap] using hle
 
 /-- **Domination in a dense set of directions.** If `V` is a finite-dimensional Hausdorff real
 topological vector space, `ν` a family of linear functionals on `V` with evaluations continuous

@@ -61,7 +61,7 @@ theorem energyForm_prod_apply [FiniteDimensional ℝ E] [FiniteDimensional ℝ F
     (σ.prod τ).energyForm (SmoothAlmostComplexStructure.prod J L) j u c =
       σ.energyForm J j (Prod.fst ∘ u) c + τ.energyForm L j (Prod.snd ∘ u) c := by
   ext v
-  rw [show v = ![v 0, v 1] from (FinVec.etaExpand_eq v).symm, ContinuousAlternatingMap.add_apply,
+  rw [show v = ![v 0, v 1] from (FinVec.etaExpand_eq v).symm, _root_.add_apply,
     energyForm_apply, energyForm_apply, energyForm_apply, eval₂_prod, eval₂_prod]
   simp only [SmoothAlmostComplexStructure.prod_apply, ContinuousLinearEquiv.apply_symm_apply,
     Manifold.tangentSpaceProdEquiv_apply, Function.comp_def, ← hu.mfderiv_fst_apply,

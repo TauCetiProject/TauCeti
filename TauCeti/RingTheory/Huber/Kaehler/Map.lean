@@ -79,7 +79,7 @@ private theorem mapCotangent_fromIdeal (x : ideal A B) :
       fromIdeal A' B' ⟨CompletedTensor.map α φ φ hφ hφ hφc hφc x,
         ideal_le_comap_map α φ hφ hφc x.property⟩ := by
   simp only [mapCotangent, LinearMap.comp_apply, LinearMap.restrictScalars_apply,
-    LinearEquiv.coe_coe, cotangentEquiv_fromIdeal]
+    LinearEquiv.coe_toLinearMap, cotangentEquiv_fromIdeal]
   exact (congrArg (cotangentEquiv A' B').symm
     (Ideal.mapCotangent_toCotangent (ideal A B) (ideal A' B')
       (CompletedTensor.map α φ φ hφ hφ hφc hφc).toIntAlgHom
