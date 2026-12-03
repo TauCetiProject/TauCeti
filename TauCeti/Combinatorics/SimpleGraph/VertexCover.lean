@@ -41,6 +41,9 @@ cover).
   if its `Set.ncard` is at most that of every finite vertex cover (and at most that of every vertex
   cover on a finite vertex type via `SimpleGraph.isMinimumVertexCover_iff_ncard_le_of_finite`).
 
+* `SimpleGraph.indepNum_add_vertexCoverNum_eq_card`: Gallai’s identity for finite vertex types,
+  from the complement correspondence between independent sets and vertex covers.
+
 ## References
 
 * [Mathlib PR #33032](https://github.com/leanprover-community/mathlib4/pull/33032) for the design
@@ -190,5 +193,36 @@ theorem IsMinimumVertexCover.isLeast_ncard_of_finite [Finite V] (hc : G.IsMinimu
     IsLeast {n : ℕ | ∃ s : Set V, G.IsVertexCover s ∧ s.ncard = n} c.ncard :=
   let ⟨_, hmin⟩ := hc.isLeast_ncard c.toFinite
   ⟨⟨c, hc.1, rfl⟩, fun _ ⟨s, hs, hsn⟩ ↦ hmin ⟨s, hs, s.toFinite, hsn⟩⟩
+
+/-- The extended cardinality of an independent set on a finite vertex type is at most
+`G.indepNum`. -/
+theorem IsIndepSet.encard_le_indepNum [Finite V] {s : Set V} (hs : G.IsIndepSet s) :
+    s.encard ≤ (G.indepNum : ℕ∞) := by
+  have hfin : s.Finite := Set.toFinite _
+  have hi : G.IsIndepSet (hfin.toFinset : Set V) := by
+    simpa only [hfin.coe_toFinset] using hs
+  rw [hfin.encard_eq_coe_toFinset_card, ENat.natCast_le_natCast]
+  exact hi.card_le_indepNum
+
+theorem indepNum_add_vertexCoverNum_eq_card [Finite V] (G : SimpleGraph V) :
+    (G.indepNum : ℕ∞) + G.vertexCoverNum = ENat.card V := by
+  obtain ⟨s, hs⟩ := G.exists_isNIndepSet_indepNum
+  obtain ⟨c, hc, hcover⟩ := G.vertexCoverNum_exists
+  have hscover : G.IsVertexCover (s : Set V)ᶜ := isVertexCover_compl.mpr hs.isIndepSet
+  have hscard : (s : Set V).encard = (G.indepNum : ℕ∞) := by
+    simp only [Set.encard_coe_eq_coe_finsetCard, hs.card_eq]
+  have hcIndep : G.IsIndepSet cᶜ := isIndepSet_compl_iff_isVertexCover.mpr hcover
+  have hcard : cᶜ.encard ≤ (G.indepNum : ℕ∞) := hcIndep.encard_le_indepNum
+  apply le_antisymm
+  · calc
+      (G.indepNum : ℕ∞) + G.vertexCoverNum ≤ (s : Set V).encard + (s : Set V)ᶜ.encard := by
+        rw [hscard]
+        exact add_le_add le_rfl hscover.vertexCoverNum_le
+      _ = ENat.card V := Set.encard_add_encard_compl _
+  · calc
+      ENat.card V = c.encard + cᶜ.encard := (Set.encard_add_encard_compl c).symm
+      _ ≤ (G.indepNum : ℕ∞) + G.vertexCoverNum := by
+        rw [← hc, add_comm c.encard]
+        exact add_le_add hcard le_rfl
 
 end SimpleGraph
