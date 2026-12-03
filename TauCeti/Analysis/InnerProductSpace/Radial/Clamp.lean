@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.InnerProductSpace.Radial.Rescale
+public import TauCeti.Analysis.SpecialFunctions.SmoothLowerTruncation
 public import TauCeti.Analysis.SpecialFunctions.SmoothTransition
 
 /-!

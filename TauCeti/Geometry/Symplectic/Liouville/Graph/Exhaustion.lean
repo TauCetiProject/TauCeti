@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.SpecialFunctions.SmoothLowerTruncation
 public import TauCeti.Analysis.SpecialFunctions.SmoothTransition
 public import TauCeti.Geometry.Manifold.Exhaustion
 public import TauCeti.Geometry.Symplectic.Liouville.ClosedCharacteristic

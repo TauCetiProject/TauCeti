@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.CoreChart
 import TauCeti.MeasureTheory.Function.Jacobian.Plane
+import TauCeti.Analysis.SpecialFunctions.SmoothLowerTruncation
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition
 import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Analysis.Real.Pi.Bounds
