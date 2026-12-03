@@ -25,7 +25,9 @@ neighbourhood meeting `s`, so no neighbourhood of it is evenly covered by a surj
 Mathlib's `IsCoveringMap` allows empty fibres, which is exactly what makes the clopen statement
 work without assuming `p` surjective or `s = X`. In particular the inclusion of a clopen subset is
 a covering map, so a covering map with finite fibres restricts to a covering map on every clopen
-subset of its domain, such as a connected component of a locally connected total space.
+subset of its domain, such as a connected component of a locally connected total space. Likewise a
+covering map into one summand of a disjoint union is a covering map into the union, with empty
+fibres over the other summand.
 
 The number of points in a fibre of a covering map is locally constant: an evenly covered
 neighbourhood identifies the fibres over all of its points. So for any type `α`, the set of points
@@ -37,6 +39,8 @@ whose fibre is in bijection with `α` is clopen.
   subspace with the subspace inclusion is a covering map.
 * `IsCoveringMap.domRestrict_of_isClopen`: the restriction of a covering map with finite fibres to a
   clopen subset of its domain is a covering map.
+* `IsCoveringMap.sumInl_comp`, `IsCoveringMap.sumInr_comp`: a covering map into one summand of a
+  disjoint union is a covering map into the union.
 * `IsCoveringMap.isClopen_setOf_nonempty_fiber_equiv`: the points whose fibre is in bijection
   with a given type form a clopen set.
 * `IsCoveringMap.nonempty_fiber_equiv`: over a preconnected base all fibres are in bijection, and
@@ -69,6 +73,18 @@ theorem domRestrict_of_isClopen {p : E → X} (hp : IsCoveringMap p)
     (hfin : ∀ x, (p ⁻¹' {x}).Finite) {t : Set E} (ht : IsClopen t) :
     IsCoveringMap (t.domRestrict p) :=
   hp.comp (IsCoveringMap.id.subtypeVal_comp ht) hfin
+
+/-- **A covering map into the left summand of a disjoint union is a covering map into the union.**
+The summand is clopen, and it is homeomorphic to its image. -/
+theorem sumInl_comp {Y : Type*} [TopologicalSpace Y] {p : E → X} (hp : IsCoveringMap p) :
+    IsCoveringMap (Sum.inl ∘ p : E → X ⊕ Y) :=
+  (hp.homeomorph_comp Topology.IsEmbedding.inl.toHomeomorph).subtypeVal_comp isClopen_range_inl
+
+/-- **A covering map into the right summand of a disjoint union is a covering map into the
+union.** The summand is clopen, and it is homeomorphic to its image. -/
+theorem sumInr_comp {Y : Type*} [TopologicalSpace Y] {p : E → Y} (hp : IsCoveringMap p) :
+    IsCoveringMap (Sum.inr ∘ p : E → X ⊕ Y) :=
+  (hp.homeomorph_comp Topology.IsEmbedding.inr.toHomeomorph).subtypeVal_comp isClopen_range_inr
 
 /-- **The number of points in a fibre of a covering map is locally constant.** Over an evenly
 covered neighbourhood all fibres are in bijection, so both the points whose fibre is in bijection
