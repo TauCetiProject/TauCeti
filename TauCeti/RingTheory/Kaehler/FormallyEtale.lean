@@ -49,7 +49,7 @@ the common zero locus `T ⧸ (aᵢ)` of such elements is then étale over `R`
   is formally smooth over `R`;
 * `TauCeti.bijective_mapBaseChange_of_basis`: `T ⊗[S] Ω[S⁄R] → Ω[T⁄R]` is bijective when it
   carries a basis to a basis;
-* `TauCeti.finitePresentation_mvPolynomial_of_basis`: a finitely presented `R`-algebra over
+* `Module.Basis.finitePresentation_mvPolynomial`: a finitely presented `R`-algebra over
   `R[Xᵢ]` whose Kähler differentials admit an `ι`-indexed basis is finitely presented over `R[Xᵢ]`;
 * `TauCeti.etale_aeval_of_basis`: a smooth algebra is étale over the polynomial ring on elements
   whose differentials form a basis of its differentials;
@@ -151,8 +151,9 @@ theorem bijective_mapBaseChange_of_basis {ι : Type*} (bS : Basis ι S Ω[S⁄R]
 
 /-- A finitely presented `R`-algebra `T` over `R[Xᵢ]` whose Kähler differentials admit an
 `ι`-indexed basis is finitely presented over `R[Xᵢ]`. -/
-theorem finitePresentation_mvPolynomial_of_basis {ι : Type*} [Algebra (MvPolynomial ι R) T]
-    [IsScalarTower R (MvPolynomial ι R) T] [Algebra.FinitePresentation R T]
+theorem _root_.Module.Basis.finitePresentation_mvPolynomial {ι : Type*}
+    [Algebra (MvPolynomial ι R) T] [IsScalarTower R (MvPolynomial ι R) T]
+    [Algebra.FinitePresentation R T]
     (b : Basis ι T Ω[T⁄R]) : Algebra.FinitePresentation (MvPolynomial ι R) T := by
   by_cases hT : Subsingleton T
   · -- the zero ring is the quotient of `R[Xᵢ]` by the unit ideal
@@ -178,7 +179,7 @@ theorem etale_aeval_of_basis [Algebra.Smooth R T] {ι : Type*} (a : ι → T)
       bijective_mapBaseChange_of_basis (mvPolynomialBasis R ι) b fun i ↦ by
         rw [mvPolynomialBasis_apply, map_D, hb, RingHom.algebraMap_toAlgebra]
         simp
-  have := finitePresentation_mvPolynomial_of_basis b
+  have := b.finitePresentation_mvPolynomial
   exact RingHom.etale_algebraMap.mpr ⟨inferInstance, inferInstance⟩
 
 end TauCeti

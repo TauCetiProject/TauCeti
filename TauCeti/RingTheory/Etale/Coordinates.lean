@@ -61,13 +61,6 @@ private theorem liftToMvPolynomial_apply {B : Type*} [CommRing B] [Algebra k B]
     liftToMvPolynomial (x := x) u hu r = u r :=
   rfl
 
-private theorem aeval_add_algebraMap_eq_comp (c : ι → k) :
-    (aeval (R := k) fun i ↦ x i + algebraMap k R (c i)).toRingHom =
-      (aeval (R := k) x).toRingHom.comp (taylor c).toRingHom :=
-  congrArg AlgHom.toRingHom <|
-    MvPolynomial.algHom_ext (g := (aeval (R := k) x).comp (taylor c))
-      fun i ↦ by simp [taylor_X]
-
 /-- If `MvPolynomial.aeval x` is formally unramified, two `k`-algebra maps `R →ₐ[k] B` agreeing
 modulo a nilpotent kernel and on every `x i` are equal. -/
 theorem RingHom.FormallyUnramified.algHom_ext_aeval
@@ -154,7 +147,7 @@ theorem TauCeti.etale_aeval_iff [Algebra.FinitePresentation k R] :
   rw [← TauCeti.formallyEtale_aeval_iff]
   refine ⟨fun hx ↦ formallyEtale_algebraMap.2 (etale_algebraMap.1 hx).formallyEtale, fun hx ↦ ?_⟩
   have : Algebra.FormallyEtale (MvPolynomial ι k) R := formallyEtale_algebraMap.1 hx
-  have := TauCeti.finitePresentation_mvPolynomial_of_basis <|
+  have := Module.Basis.finitePresentation_mvPolynomial <|
     ((KaehlerDifferential.mvPolynomialBasis k ι).baseChange R).map
       (KaehlerDifferential.tensorKaehlerEquivOfFormallyEtale k (MvPolynomial ι k) R)
   exact etale_algebraMap.2 ⟨inferInstance, inferInstance⟩
@@ -164,27 +157,25 @@ coordinates. -/
 theorem RingHom.FormallyEtale.aeval_add_algebraMap
     (hx : (aeval (R := k) x).toRingHom.FormallyEtale) (c : ι → k) :
     (aeval (R := k) fun i ↦ x i + algebraMap k R (c i)).toRingHom.FormallyEtale := by
-  rw [aeval_add_algebraMap_eq_comp]
+  rw [← aeval_comp_taylor]
   have hbij : Function.Bijective (taylor c).toRingHom :=
     coe_taylorEquiv c ▸ (taylorEquiv c).bijective
   -- `RingHom.FormallyEtale f` is by definition `Algebra.FormallyEtale` for `f.toAlgebra`, so we
   -- pass that instance explicitly. Here `algebraize` cannot be used: `MvPolynomial ι k` is already
   -- an algebra over itself via `Algebra.id`, which `algebraMap` would pick up instead.
   have he : (taylor c).toRingHom.FormallyEtale :=
-    (@Algebra.FormallyEtale.iff_formallyUnramified_and_formallySmooth _ _ _ _
-      (taylor c).toRingHom.toAlgebra).2
-      ⟨(RingHom.Etale.of_bijective hbij).formallyUnramified,
-        RingHom.FormallySmooth.of_bijective hbij⟩
+    @Algebra.Etale.formallyEtale _ _ _ _ (taylor c).toRingHom.toAlgebra
+      (RingHom.Etale.of_bijective hbij)
   exact he.comp hx
 
 /-- Shifting étale coordinates `x : ι → R` by scalars `c : ι → k` yields étale coordinates. -/
 theorem RingHom.Etale.aeval_add_algebraMap
     (hx : (aeval (R := k) x).toRingHom.Etale) (c : ι → k) :
     (aeval (R := k) fun i ↦ x i + algebraMap k R (c i)).toRingHom.Etale := by
-  rw [aeval_add_algebraMap_eq_comp, etale_iff_formallyUnramified_and_smooth]
-  rw [etale_iff_formallyUnramified_and_smooth] at hx
+  rw [← aeval_comp_taylor]
   have hbij : Function.Bijective (taylor c).toRingHom :=
     coe_taylorEquiv c ▸ (taylorEquiv c).bijective
+  rw [etale_iff_formallyUnramified_and_smooth] at hx ⊢
   exact ⟨(RingHom.Etale.of_bijective hbij).formallyUnramified.comp hx.1,
     (RingHom.Smooth.of_bijective hbij).comp hx.2⟩
 
