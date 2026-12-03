@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Restriction
+public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Restriction.Basic
 public import TauCeti.Algebra.Homology.HomotopyCategory.Functor
 public import TauCeti.Algebra.Homology.HomotopyCategory.KInjective
 public import TauCeti.AlgebraicGeometry.Modules.Derived.Restrict
