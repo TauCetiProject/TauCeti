@@ -44,6 +44,9 @@ measurable structure of `Ω` (standard Borel, countably generated) is needed.
 * `TauCeti.labelEntropy_comp_of_injective`: relabeling by an injection, in particular enlarging
   the alphabet by unused values, leaves the entropy unchanged.
 * `TauCeti.condLabelEntropy_self`: a label conditioned on itself has entropy zero.
+ * `TauCeti.labelEntropy_restrict_union_add_inter_le`: entropy of the joint label
+  `Finset.restrict` is submodular on finite index sets, by injective relabelling,
+  the chain rule, and monotonicity under conditioning.
 
 Writing `p_ab`, `P_a`, `Q_b` for the masses of the cells `X ⁻¹' {a} ∩ Y ⁻¹' {b}` and of the
 atoms `X ⁻¹' {a}`, `Y ⁻¹' {b}`, the gap `H(X) + H(Y) - H((X, Y))` is the sum over the cells of
@@ -368,5 +371,82 @@ theorem labelEntropy_pair_eq_add_iff_indepFun [IsZeroOrProbabilityMeasure μ] [M
   · exact labelEntropy_pair_of_indepFun hX hY hXY
 
 end Additivity
+
+section JointLabels
+
+variable {ι : Type*} {L : ι → Type*}
+
+/-- Restricting to two subsets that cover `R` determines a dependent function on `R`. -/
+theorem Finset.restrict₂_pair_injective {ι : Type*} [DecidableEq ι] {L : ι → Type*}
+    {P Q R : Finset ι} (hP : P ⊆ R) (hQ : Q ⊆ R) (hR : R ⊆ P ∪ Q) :
+    Function.Injective (fun f : (i : R) → L i =>
+      (Finset.restrict₂ hP f, Finset.restrict₂ hQ f)) := by
+  intro f g h
+  funext i
+  rcases Finset.mem_union.mp (hR i.property) with hi | hi
+  · exact congrFun (congrArg Prod.fst h) ⟨i, hi⟩
+  · exact congrFun (congrArg Prod.snd h) ⟨i, hi⟩
+/-- Entropy is submodular on the finite subfamilies of `X` under a finite measure.
+Only the joint labels of `S \ T` and `T \ S` need measurable fibres.
+See Polyanskiy and Wu, *Information Theory*, Theorem 1.6. -/
+theorem labelEntropy_restrict_union_add_inter_le [DecidableEq ι] [∀ i, Fintype (L i)]
+    [IsFiniteMeasure μ] (X : (i : ι) → Ω → L i) (S T : Finset ι)
+    (hS : ∀ a, MeasurableSet ((fun ω ↦ (S \ T).restrict (fun i ↦ X i ω)) ⁻¹' {a}))
+    (hT : ∀ a, MeasurableSet ((fun ω ↦ (T \ S).restrict (fun i ↦ X i ω)) ⁻¹' {a})) :
+    labelEntropy μ (fun ω ↦ (S ∪ T).restrict (fun i ↦ X i ω)) +
+      labelEntropy μ (fun ω ↦ (S ∩ T).restrict (fun i ↦ X i ω)) ≤
+      labelEntropy μ (fun ω ↦ S.restrict (fun i ↦ X i ω)) +
+        labelEntropy μ (fun ω ↦ T.restrict (fun i ↦ X i ω)) := by
+  let A := fun ω ↦ (S \ T).restrict (fun i ↦ X i ω)
+  let B := fun ω ↦ (S ∩ T).restrict (fun i ↦ X i ω)
+  let C := fun ω ↦ (T \ S).restrict (fun i ↦ X i ω)
+  let split {P Q R : Finset ι} (hP : P ⊆ R) (hQ : Q ⊆ R) (f : (i : R) → L i) :=
+    (Finset.restrict₂ hP f, Finset.restrict₂ hQ f)
+  have splitLabel {P Q R : Finset ι} (hP : P ⊆ R) (hQ : Q ⊆ R) :
+      split hP hQ ∘ (fun ω ↦ R.restrict (fun i ↦ X i ω)) =
+        fun ω ↦ (P.restrict (fun i ↦ X i ω), Q.restrict (fun i ↦ X i ω)) := by
+    funext ω
+    apply Prod.ext <;> funext i <;>
+      simp only [Function.comp_apply, split, Finset.restrict₂_def, Finset.restrict_def]
+  let splitT := split (Finset.inter_subset_right : S ∩ T ⊆ T)
+    (Finset.sdiff_subset : T \ S ⊆ T)
+  have heT : Function.Injective splitT :=
+    Finset.restrict₂_pair_injective Finset.inter_subset_right Finset.sdiff_subset (by
+      rw [Finset.union_comm, Finset.inter_comm, Finset.sdiff_union_inter])
+  have hTSplit : labelEntropy μ (fun ω ↦ (B ω, C ω)) =
+      labelEntropy μ (fun ω ↦ T.restrict (fun i ↦ X i ω)) := by
+    rw [← splitLabel (Finset.inter_subset_right : S ∩ T ⊆ T) (Finset.sdiff_subset : T \ S ⊆ T)]
+    exact labelEntropy_comp_of_injective (fun ω ↦ T.restrict (fun i ↦ X i ω)) (e := splitT) heT
+  let splitS := split (Finset.sdiff_subset : S \ T ⊆ S) (Finset.inter_subset_left : S ∩ T ⊆ S)
+  have hSSplit : labelEntropy μ (fun ω ↦ (A ω, B ω)) =
+      labelEntropy μ (fun ω ↦ S.restrict (fun i ↦ X i ω)) := by
+    rw [← splitLabel (Finset.sdiff_subset : S \ T ⊆ S) (Finset.inter_subset_left : S ∩ T ⊆ S)]
+    exact labelEntropy_comp_of_injective (fun ω ↦ S.restrict (fun i ↦ X i ω)) (e := splitS)
+      (Finset.restrict₂_pair_injective Finset.sdiff_subset Finset.inter_subset_left
+        (Finset.sdiff_union_inter S T).ge)
+  have hAT : S \ T ⊆ S ∪ T := Finset.sdiff_subset.trans Finset.subset_union_left
+  have hTU : T ⊆ S ∪ T := Finset.subset_union_right
+  have heU : Function.Injective (split hAT hTU) :=
+    Finset.restrict₂_pair_injective hAT hTU (Finset.sdiff_union_self_eq_union (s := S) (t := T)).ge
+  have hUnionSplit : labelEntropy μ (fun ω ↦ (A ω, (B ω, C ω))) =
+      labelEntropy μ (fun ω ↦ (S ∪ T).restrict (fun i ↦ X i ω)) := by
+    have hSplit : (Prod.map id splitT ∘ split hAT hTU) ∘
+        (fun ω ↦ (S ∪ T).restrict (fun i ↦ X i ω)) = fun ω ↦ (A ω, (B ω, C ω)) := by
+      funext ω
+      rfl
+    rw [← hSplit]
+    exact labelEntropy_comp_of_injective (fun ω ↦ (S ∪ T).restrict (fun i ↦ X i ω))
+      ((Function.injective_id.prodMap heT).comp heU)
+  let : MeasurableSpace ((i : (S \ T : Finset ι)) → L i) := ⊤
+  let : MeasurableSingletonClass ((i : (S \ T : Finset ι)) → L i) :=
+    ⟨fun _ ↦ MeasurableSpace.measurableSet_top⟩
+  have hA : Measurable A := measurable_to_countable' hS
+  have hCond : condLabelEntropy μ A (fun ω ↦ (B ω, C ω)) ≤ condLabelEntropy μ A B :=
+    condLabelEntropy_pair_le_left A B hT
+  rw [← hUnionSplit, ← hSSplit, ← hTSplit,
+    labelEntropy_pair_eq_add hA (fun ω ↦ (B ω, C ω)), labelEntropy_pair_eq_add hA B]
+  linarith only [hCond]
+
+end JointLabels
 
 end TauCeti
