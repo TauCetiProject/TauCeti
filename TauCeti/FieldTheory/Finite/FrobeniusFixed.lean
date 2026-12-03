@@ -354,10 +354,9 @@ theorem FiniteField.exists_natCast_eq_of_pow_eq {L : Type*} [CommRing L] [IsDoma
     [CharP L p] (hp : p ≠ 0) {z : L} (hz : z ^ p = z) : ∃ m : ℕ, m < p ∧ (m : L) = z := by
   have : Fact p.Prime := ⟨(CharP.char_is_prime_or_zero L p).resolve_right hp⟩
   let _ : Algebra (ZMod p) L := ZMod.algebra L p
-  have hcard : Nat.card (ZMod p) = p := by rw [Nat.card_eq_fintype_card, ZMod.card]
   obtain ⟨m, hm⟩ :=
     (FiniteField.pow_natCard_eq_self_iff_mem_range_algebraMap (K := ZMod p) z).mp
-      (by rwa [hcard])
+      (by rwa [Nat.card_zmod])
   refine ⟨m.val, m.val_lt, ?_⟩
   rw [← map_natCast (algebraMap (ZMod p) L), ZMod.natCast_zmod_val, hm]
 

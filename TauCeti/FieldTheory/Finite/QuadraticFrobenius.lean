@@ -51,6 +51,12 @@ namespace TauCeti.FiniteField
 
 section General
 
+/-- In a domain, a nonzero `x` with `x ^ k = x` and `2 ≤ k` is inverted by `x ^ (k - 2)`. -/
+private theorem mul_pow_sub_two_eq_one {L : Type*} [CommRing L] [IsDomain L] {x : L}
+    (hx : x ≠ 0) {k : ℕ} (hk : 2 ≤ k) (h : x ^ k = x) : x * x ^ (k - 2) = 1 :=
+  mul_left_cancel₀ hx <| by
+    rw [← mul_assoc, ← sq, ← pow_add, Nat.add_sub_cancel' hk, h, mul_one]
+
 variable {K L : Type*} [Field K] [Finite K] [CommRing L] [Algebra K L]
 
 /-- In a commutative domain `L` over a finite field `K` of cardinality `q`, any `e ∈ L` with
@@ -68,10 +74,7 @@ theorem existsUnique_add_mul_of_pow_sq_eq [IsDomain L] {e z : L}
   have hδ_sq : δ ^ q ^ 2 = δ := by rw [← hsq, hδ_pow, neg_pow_natCard K L, hδ_pow, neg_neg]
   have hq2 : 2 ≤ q ^ 2 := by have : 2 ≤ q := Finite.one_lt_card; nlinarith
   set u : L := δ ^ (q ^ 2 - 2)
-  have hδu : δ * u = 1 := by
-    have h1 : δ * (δ * u - 1) = 0 := by
-      rw [mul_sub, mul_one, ← mul_assoc, ← sq, ← pow_add, Nat.add_sub_cancel' hq2, hδ_sq, sub_self]
-    exact sub_eq_zero.mp ((mul_eq_zero.mp h1).resolve_left hδ_ne)
+  have hδu : δ * u = 1 := mul_pow_sub_two_eq_one hδ_ne hq2 hδ_sq
   have hu_pow : u ^ q = -u := mul_left_cancel₀ (neg_ne_zero.mpr hδ_ne) <|
     calc (-δ) * u ^ q = (δ * u) ^ q := by rw [mul_pow, hδ_pow]
       _ = 1 := by rw [hδu, one_pow]
@@ -110,17 +113,13 @@ theorem exists_natCast_add_natCast_mul_eq_of_pow_sq_eq {e z : L}
   · exact (he (by simpa only [zero_pow (by decide : 2 ≠ 0)] using he₂)).elim
   have : Fact p.Prime := ⟨(CharP.char_is_prime_or_zero L p).resolve_right hp⟩
   let _ : Algebra (ZMod p) L := ZMod.algebra L p
-  have hcard : Nat.card (ZMod p) = p := by rw [Nat.card_eq_fintype_card, ZMod.card]
   obtain ⟨⟨m, n⟩, h1, -⟩ := existsUnique_add_mul_of_pow_sq_eq (K := ZMod p) (e := e)
-    (z := z) (by rwa [hcard]) (by rwa [hcard]) (by rwa [hcard])
+    (z := z) (by rwa [Nat.card_zmod]) (by rwa [Nat.card_zmod]) (by rwa [Nat.card_zmod])
   have h2 : algebraMap (ZMod p) L m + algebraMap (ZMod p) L n * e ^ p = z ^ p := by
-    simpa only [hcard] using
+    simpa only [Nat.card_zmod] using
       (add_mul_pow_natCard (K := ZMod p) m n e).symm.trans (congrArg (· ^ Nat.card (ZMod p)) h1)
-  obtain ⟨m', hm', hm⟩ := exists_natCast_eq_of_pow_eq hp
-    (by simpa only [hcard] using algebraMap_pow_natCard (ZMod p) L m)
-  obtain ⟨n', hn', hn⟩ := exists_natCast_eq_of_pow_eq hp
-    (by simpa only [hcard] using algebraMap_pow_natCard (ZMod p) L n)
-  exact ⟨m', n', hm', hn', by rwa [hm, hn], by rwa [hm, hn]⟩
+  refine ⟨m.val, n.val, m.val_lt, n.val_lt, ?_, ?_⟩ <;>
+    simpa only [← map_natCast (algebraMap (ZMod p) L), ZMod.natCast_zmod_val]
 
 end CharP
 
@@ -140,7 +139,6 @@ theorem exists_map_eq_and_map_star_eq_pow_of_pow_sq_eq (φ : R →+* L) {β : R}
   obtain ⟨m, n, -, -, h1, h2⟩ :=
     TauCeti.FiniteField.exists_natCast_add_natCast_mul_eq_of_pow_sq_eq hβ₂ hβ hz
   refine ⟨(m : R) + (n : R) * β, by simp [h1], ?_⟩
-  rw [star_add, star_mul, star_natCast, star_natCast, (Nat.commute_cast (star β) n).eq,
-    map_add, map_mul, map_natCast, map_natCast, hβ_star, h2]
+  simp [star_natCast, hβ_star, ← h2, mul_comm]
 
 end RingHom
