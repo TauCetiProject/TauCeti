@@ -16,6 +16,18 @@ The four one-sided Dini derivatives are the `limsup` and `liminf` of the
 The one-sided characterizations `hasDerivWithinAt_Ioi_iff_dini` and
 `hasDerivWithinAt_Iio_iff_dini` combine to give `hasDerivAt_iff_dini`:
 the ordinary derivative exists with value `d` exactly when all four Dini derivatives agree at `d`.
+
+The four definitions adapt the Dini derivatives in `CKMA/Analysis/Real/Dini/Basic.lean` from
+[lean-CKMA](https://github.com/bjbraams/lean-CKMA) (commit `f4bd822`, Apache 2.0).
+Where CKMA uses increments approaching zero from one side,
+these definitions use `slope` with the second point approaching `x` from that side.
+
+## References
+
+- E. Hewitt and K. Stromberg, *Real and Abstract Analysis*, Springer-Verlag, 1965,
+  §17, (17.1)–(17.2).
+- A. M. Bruckner, *Differentiation of Real Functions*, 2nd ed., CRM Monograph Series 5,
+  American Mathematical Society, 1994, Chapter IV, Theorem 1.1.
 -/
 
 public section
