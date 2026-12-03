@@ -54,6 +54,7 @@ many points, such as the vertices of a tessellation, therefore keeps `ℍ` conne
 ## Main declarations
 
 * `TauCeti.add_mul_I_mem_upperHalfPlaneSet`: `x + y i ∈ ℂ₊` for `y > 0`.
+* `TauCeti.reProdIm_univ_Ioi_zero`: `ℂ₊ = univ ×ℂ Ioi 0`.
 * `Real.nhdsWithin_upperHalfPlaneSet_neBot`.
 * `Real.tendsto_im_nhdsWithin_upperHalfPlaneSet`,
   `Real.tendsto_re_nhdsWithin_upperHalfPlaneSet`: the coordinates along the half-plane at a
@@ -100,6 +101,12 @@ open Bornology Complex Filter Metric Set Topology UpperHalfPlane
 theorem TauCeti.add_mul_I_mem_upperHalfPlaneSet (x : ℝ) {y : ℝ} (hy : 0 < y) :
     (x : ℂ) + y * Complex.I ∈ upperHalfPlaneSet := by
   simpa using hy
+
+/-- The upper half-plane is the product `univ ×ℂ Ioi 0` of the real line and the positive
+half-line. -/
+theorem TauCeti.reProdIm_univ_Ioi_zero :
+    (univ : Set ℝ) ×ℂ Ioi (0 : ℝ) = upperHalfPlaneSet := by
+  ext; simp [upperHalfPlaneSet, mem_reProdIm]
 
 /-- Restrict a continuous function on the upper half-plane to a horizontal line of positive
 height. -/

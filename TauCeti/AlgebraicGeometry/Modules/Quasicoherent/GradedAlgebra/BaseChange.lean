@@ -447,8 +447,10 @@ theorem isBaseChange_pullbackGradedSections (hU : IsAffineOpen U) (hV : IsAffine
     let := algebraPullbackGradedSections f A hVU
     have := isScalarTower_pullbackGradedSections f A hVU
     IsBaseChange Γ(Y, V)
-      (AlgHom.mk (R := Γ(X, U)) (pullbackGradedSectionsGradedHom f A hVU).toRingHom
-        (pullbackGradedSectionsGradedHom_algebraMap f A hVU)).toLinearMap := by
+      ({ toRingHom := (pullbackGradedSectionsGradedHom f A hVU).toRingHom
+         commutes' := pullbackGradedSectionsGradedHom_algebraMap f A hVU } :
+        (⨁ n, Γ(A.obj.X n, U)) →ₐ[Γ(X, U)]
+          ⨁ n, Γ(((pullback f).obj A).obj.X n, V)).toLinearMap := by
   intro _ _ _
   let := (pullbackGradedSections f A hVU).toAlgebra
   have : IsScalarTower Γ(X, U) (⨁ n, Γ(A.obj.X n, U))

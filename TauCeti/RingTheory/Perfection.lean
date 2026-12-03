@@ -36,7 +36,7 @@ terms is, since the inverses of its terms are again compatible.
   `φ` at the `p ^ n`-th roots of `x`.
 * `Perfection.coeff_eq_zero_iff`: in the perfection of a reduced ring of characteristic `p`, an
   element vanishes as soon as one of its coordinates does.
-* `ModP.mk_bijective`: in characteristic `p`, reduction `O → O ⧸ p` is bijective.
+* `ModP.mk_bijective`: if `p = 0` in `O`, reduction `O → O ⧸ p` is bijective.
 * `ModP.isReduced`: in characteristic `p`, `O ⧸ p` is reduced when `O` is.
 * `PreTilt.ext`, `PreTilt.coeff_equivPerfection`, `PreTilt.coeff_equivPerfection_symm`: coordinate
   extensionality and coordinate formulas for `PreTilt.equivPerfection`.
@@ -85,6 +85,7 @@ theorem coeffMonoidHom_eq_coeffMonoidHom_zero_of_isIdempotentElem {e : Perfectio
     · -- for `p = 0` every coordinate is `x ^ 0 = 1`
       rw [pow_zero, ← coeffMonoidHom_pow_p' e (n + 1), pow_zero]
     · exact ((he.map (coeffMonoidHom M p (n + 1))).pow_eq hp).symm
+
 /-- **An element of the perfection is a unit as soon as one of its coordinates is.** Every
 coordinate of `x` is a `p`-power root of its zeroth coordinate, hence a unit, and the inverses of
 the coordinates form a compatible system, which is the inverse of `x`. -/
@@ -146,18 +147,19 @@ end Perfection
 
 namespace ModP
 
-variable {O : Type*} [CommRing O] {p : ℕ} [CharP O p]
+variable {O : Type*} [CommRing O] {p : ℕ}
 
-/-- **In characteristic `p`, reduction modulo `p` is bijective**, since `p = 0` and so
-`O ⧸ p = O ⧸ ⊥`. -/
-theorem mk_bijective : Function.Bijective (Ideal.Quotient.mk (Ideal.span {(p : O)})) :=
-  (Ideal.Quotient.mk_bijective_iff_eq_bot _).mpr (by simp)
+/-- **If `p = 0` in `O`, reduction modulo `p` is bijective**, since then `O ⧸ p = O ⧸ ⊥`. This
+applies for instance in characteristic `p`, through `CharP.cast_eq_zero`. -/
+theorem mk_bijective (hp : (p : O) = 0) :
+    Function.Bijective (Ideal.Quotient.mk (Ideal.span {(p : O)})) :=
+  (Ideal.Quotient.mk_bijective_iff_eq_bot _).mpr (by simp [hp])
 
 /-- **In characteristic `p`, `O ⧸ p` is reduced when `O` is**, since reduction modulo `p` is an
 isomorphism `O ≃+* O ⧸ p`. -/
-instance isReduced [IsReduced O] : IsReduced (ModP O p) :=
+instance isReduced [CharP O p] [IsReduced O] : IsReduced (ModP O p) :=
   isReduced_of_injective
-    (RingEquiv.ofBijective _ mk_bijective).symm
+    (RingEquiv.ofBijective _ (mk_bijective (CharP.cast_eq_zero O p))).symm
     (RingEquiv.injective _)
 
 end ModP
@@ -210,6 +212,7 @@ theorem coeff_eq_coeff_zero_of_isIdempotentElem {e : PreTilt O p} (he : IsIdempo
     (n : ℕ) : coeff n e = coeff 0 e :=
   -- `PreTilt O p` is by definition `Perfection (ModP O p) p`, with `coeff` its coordinate maps
   Perfection.coeffMonoidHom_eq_coeffMonoidHom_zero_of_isIdempotentElem (M := ModP O p) he n
+
 /-- **An element of the tilt is a unit as soon as one of its coordinates in `O ⧸ p` is.** -/
 instance isLocalHom_coeff (n : ℕ) : IsLocalHom (coeff (O := O) (p := p) n) :=
   ⟨fun x hx ↦ (isUnit_map_iff equivPerfection x).mp <|
@@ -227,13 +230,9 @@ theorem pow_pow_of_succ_pow_eq {M : Type*} [Monoid M] {p : ℕ} {t : ℕ → M}
   | zero => simp
   | succ k ih => rw [← ih, ← add_assoc, ← ht (j + k), ← pow_mul, pow_succ']
 
-section CommMonoid
-
-variable {R : Type*} [CommMonoid R] {p : ℕ} {r : ℕ → R}
-
 /-- In a compatible root sequence, every later root divides every earlier root. -/
-theorem dvd_of_compatible_roots (hr : ∀ n, r (n + 1) ^ p = r n)
-    {m n : ℕ} (hmn : m ≤ n) : r n ∣ r m := by
+theorem dvd_of_compatible_roots {M : Type*} [Monoid M] {p : ℕ} {r : ℕ → M}
+    (hr : ∀ n, r (n + 1) ^ p = r n) {m n : ℕ} (hmn : m ≤ n) : r n ∣ r m := by
   by_cases hp : p = 0
   · have hone (n : ℕ) : r n = 1 := by
       simpa only [hp, pow_zero] using (hr n).symm
@@ -241,7 +240,5 @@ theorem dvd_of_compatible_roots (hr : ∀ n, r (n + 1) ^ p = r n)
   obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hmn
   rw [← pow_pow_of_succ_pow_eq hr m k]
   exact dvd_pow_self _ (pow_ne_zero k hp)
-
-end CommMonoid
 
 end TauCeti

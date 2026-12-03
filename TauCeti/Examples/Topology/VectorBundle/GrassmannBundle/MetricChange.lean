@@ -150,7 +150,7 @@ theorem metricChangeHomeomorph_P :
   rw [ContinuousLinearEquiv.range_coe_grassmannianMap_apply, P, P,
     Euclidean.grassmannian.coe_spanLine, Euclidean.grassmannian.coe_spanLine,
     Submodule.range_starProjection, Submodule.range_starProjection, Submodule.map_span,
-    Set.image_singleton, LinearEquiv.coe_coe, ContinuousLinearEquiv.coe_toLinearEquiv,
+    Set.image_singleton, LinearEquiv.coe_toLinearMap, ContinuousLinearEquiv.coe_toLinearEquiv,
     metricChange_apply, vec, vec, toWithFiberMetric_apply, toWithFiberMetric_apply]
 
 /-- **Check.** The canonical homeomorphism is not the identity on projections: at `e₀`, the image

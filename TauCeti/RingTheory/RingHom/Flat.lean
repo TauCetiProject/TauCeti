@@ -22,6 +22,10 @@ The file also states the equational criterion for flatness for a ring homomorphi
 as Frobenius, where `B = A` already carries its own `A`-module structure. It is deduced from
 `Module.Flat.isTrivialRelation_of_sum_smul_eq_zero`.
 
+Since a relation involves only finitely many elements, the equational criterion also shows that
+flatness of `f : A →+* B` is detected on subrings `A' ⊆ A` and `B' ⊆ B` with `f(A') ⊆ B'`
+containing any prescribed finite sets (`RingHom.Flat.of_forall_finite_exists_restrict`).
+
 ## References
 
 * [Stacks: Equational criterion for flatness](https://stacks.math.columbia.edu/tag/00HK)
@@ -64,5 +68,27 @@ theorem Flat.exists_eq_sum_mul_of_sum_mul_eq_zero {A B : Type*} [CommRing A] [Co
   obtain ⟨k, a, y, hxy, ha⟩ := Module.Flat.isTrivialRelation_of_sum_smul_eq_zero (R := A)
     (M := B) (f := f) (x := x) (by simpa [Algebra.smul_def, RingHom.algebraMap_toAlgebra] using h)
   exact ⟨k, a, y, fun j ↦ by simpa [Algebra.smul_def, RingHom.algebraMap_toAlgebra] using hxy j, ha⟩
+
+/-- **Flatness is detected on finitely generated pieces.** Let `f : A →+* B` be a ring
+homomorphism such that any finite subsets `s ⊆ A` and `t ⊆ B` lie in subrings `A' ⊇ s` and
+`B' ⊇ t` with `f(A') ⊆ B'` and the restriction `A' →+* B'` flat. Then `f` is flat. -/
+theorem Flat.of_forall_finite_exists_restrict {A B σA σB : Type*} [CommRing A] [CommRing B]
+    [SetLike σA A] [SubringClass σA A] [SetLike σB B] [SubringClass σB B] {f : A →+* B}
+    (h : ∀ s : Set A, s.Finite → ∀ t : Set B, t.Finite → ∃ (A' : σA) (B' : σB)
+      (hf : ∀ x ∈ A', f x ∈ B'), s ⊆ A' ∧ t ⊆ B' ∧ (f.restrict A' B' hf).Flat) :
+    f.Flat := by
+  algebraize [f]
+  rw [← RingHom.algebraMap_toAlgebra f, RingHom.flat_algebraMap_iff]
+  -- A relation `∑ f(aᵢ) xᵢ = 0` in `B` is trivial in a flat stage `A' → B'` containing its data.
+  refine Module.Flat.of_forall_isTrivialRelation fun {l a x} hax ↦ ?_
+  obtain ⟨A', B', hAB, hs, ht, hflat⟩ := h _ (Set.finite_range a) _ (Set.finite_range x)
+  let a' : Fin l → A' := fun i ↦ ⟨a i, hs ⟨i, rfl⟩⟩
+  let x' : Fin l → B' := fun i ↦ ⟨x i, ht ⟨i, rfl⟩⟩
+  have h0 : ∑ i, f.restrict A' B' hAB (a' i) * x' i = 0 :=
+    Subtype.ext (by simpa [Algebra.smul_def, RingHom.algebraMap_toAlgebra, a', x'] using hax)
+  obtain ⟨k, c, y, hxy, hc⟩ := hflat.exists_eq_sum_mul_of_sum_mul_eq_zero h0
+  refine ⟨k, fun i j ↦ c i j, fun j ↦ y j, fun i ↦ ?_, fun j ↦ ?_⟩
+  · simpa [Algebra.smul_def, RingHom.algebraMap_toAlgebra, x'] using congrArg Subtype.val (hxy i)
+  · simpa [a'] using congrArg Subtype.val (hc j)
 
 end RingHom

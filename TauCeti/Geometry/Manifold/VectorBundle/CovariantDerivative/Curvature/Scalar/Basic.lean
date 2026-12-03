@@ -274,6 +274,17 @@ theorem scalarCurvature_eq_scalarCurvature_leviCivitaConnection
   subst hg
   rfl
 
+/-- Scalar curvature is the sum of the diagonal Ricci curvatures in any orthonormal basis
+for the metric. -/
+theorem scalarCurvature_eq_sum_ricciTensor {ι : Type*} [Fintype ι] (x : M)
+    (b : letI : RiemannianBundle (fun y : M ↦ TangentSpace I y) := ⟨g.toRiemannianMetric⟩;
+      OrthonormalBasis ι ℝ (TangentSpace I x)) :
+    g.scalarCurvature x = ∑ i, g.ricciTensor x (b i) (b i) := by
+  let : RiemannianBundle (fun y : M ↦ TangentSpace I y) := ⟨g.toRiemannianMetric⟩
+  rw [g.scalarCurvature_eq_scalarCurvature_leviCivitaConnection rfl,
+    CovariantDerivative.scalarCurvature_eq_sum _ x b,
+    g.ricciTensor_eq_ricciTensor_leviCivitaConnection rfl x]
+
 /-- The scalar curvature of a rescaled metric `f g` at `x`, computed in an orthonormal basis `b` of
 `T_x M` for `g`: it is `(f x)⁻¹ ∑ⱼ Ric^(f g)_x (b j) (b j)`, since dividing `b` by `√(f x)` gives a
 basis orthonormal for `f g`. -/

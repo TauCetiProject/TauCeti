@@ -8,7 +8,6 @@ module
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.AdmissibleData
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.Borel
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
-import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.RamificationBudget
 import TauCeti.NumberTheory.LocalField.Haar.Pi
 import TauCeti.NumberTheory.NumberField.ResidueDegree
 
@@ -70,9 +69,8 @@ private theorem card_le_b_of_forall_mem_auxiliary_modulus
       _ ≤ _ := by
         simp only [Finset.sum_const, nsmul_eq_mul]
         exact Nat.mul_le_mul_right _ (by simp [S, D.p₀_ne_p₁])
-  have hx₁ : 4 ≤ D.x₁ := (Nat.cast_le.mp (calc
-    (4 : ℝ) ≤ Real.log (D.b : ℝ) := by linarith only [D.sixty_four_le_log_b]
-    _ ≤ x := D.log_b_le_x)).trans D.x_le_x₁
+  have hx₁ : 4 ≤ D.x₁ := (by decide : 4 ≤ 3 ^ 8).trans
+    (D.three_pow_eight_le_cutoff.trans D.x_le_x₁_and_x₁_le_b.1)
   calc
     T.card ≤ 2 * finrank ℚ E := hcard
     _ = 4 * (P.q₁ (22 * D.e)).totient := by rw [P.finrank_hostField]; omega

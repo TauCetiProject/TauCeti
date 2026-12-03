@@ -41,7 +41,7 @@ theorem comap_mk (c : CrossedCocycle α) (f : Δ →* Γ) :
 
 @[simp]
 theorem comap_id (x : GaugeClass α) : x.comap (MonoidHom.id Γ) = x := by
-  refine Quotient.inductionOn' x fun c ↦ ?_
+  refine Quotient.inductionOn x fun c ↦ ?_
   simp only [comap_mk, CrossedCocycle.comap_id]
   -- The quotient indices agree by definitional reduction of composition with the identity.
   rfl
@@ -49,7 +49,7 @@ theorem comap_id (x : GaugeClass α) : x.comap (MonoidHom.id Γ) = x := by
 @[simp]
 theorem comap_comap (x : GaugeClass α) (f : Δ →* Γ) (g : Θ →* Δ) :
     (x.comap f).comap g = x.comap (f.comp g) := by
-  refine Quotient.inductionOn' x fun c ↦ ?_
+  refine Quotient.inductionOn x fun c ↦ ?_
   simp only [comap_mk, CrossedCocycle.comap_comap]
   -- Composition of the action homomorphisms in the quotient indices is definitionally associative.
   rfl
