@@ -38,4 +38,16 @@ theorem integrable_of_norm_le_quadratic {g : E → F} (hg : AEStronglyMeasurable
   exact Integrable.mono' (((integrable_const a).add (h₁.const_mul b)).add (h₂.const_mul c))
     hg (ae_of_all _ h)
 
+/-- A real-valued Lipschitz function is integrable under a Gaussian measure. -/
+theorem integrable_of_lipschitzWith {g : E → ℝ} (hg : LipschitzWith K g) : Integrable g μ := by
+  have hbound : ∀ x, ‖g x‖ ≤ ‖g 0‖ + (K : ℝ) * ‖x‖ := by
+    intro x
+    calc
+      ‖g x‖ ≤ ‖g x - g 0‖ + ‖g 0‖ := by
+        simpa only [sub_add_cancel] using norm_add_le (g x - g 0) (g 0)
+      _ ≤ (K : ℝ) * ‖x - 0‖ + ‖g 0‖ := by gcongr; exact hg.norm_sub_le x 0
+      _ = ‖g 0‖ + (K : ℝ) * ‖x‖ := by simp [add_comm]
+  exact IsGaussian.integrable_of_norm_le_quadratic hg.continuous.aestronglyMeasurable _ _ 0
+    (fun x => by simpa using hbound x)
+
 end ProbabilityTheory.IsGaussian
