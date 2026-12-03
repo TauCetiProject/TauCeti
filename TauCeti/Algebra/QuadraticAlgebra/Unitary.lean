@@ -25,16 +25,10 @@ norm-one element over `S` comes from `R` exactly when its two coordinates lie in
 
 ## Main definitions
 
-* `QuadraticAlgebra.unitsOmega`: the coordinate generator as a unit when the constant
-  parameter is `-1`.
 * `QuadraticAlgebra.unitaryMap`: the coefficientwise map on norm-one elements.
 
 ## Main results
 
-* `QuadraticAlgebra.val_unitsOmega` and `QuadraticAlgebra.coe_inv_unitsOmega`: the values of the
-  coordinate generator and its inverse.
-* `QuadraticAlgebra.unitsOmega_zero_sq` and `QuadraticAlgebra.unitsOmega_one_pow_three`: the
-  square and cube formulas for the Gaussian and Eisenstein parameters.
 * `QuadraticAlgebra.unitaryMap_injective`: the map is injective for injective `f`.
 * `QuadraticAlgebra.mem_range_unitaryMap_iff`: for injective `f`, its range consists of the
   norm-one elements whose coordinates lie in the range of `f`.
@@ -43,31 +37,6 @@ norm-one element over `S` comes from `R` exactly when its two coordinates lie in
 public section
 
 namespace QuadraticAlgebra
-
-/-- The coordinate generator `ω` of `QuadraticAlgebra R (-1) b` as a unit. -/
-def unitsOmega {R : Type*} [CommRing R] (b : R) : (QuadraticAlgebra R (-1) b)ˣ :=
-  Unitary.toUnits ⟨ω, mem_unitary (by simp [norm_def])⟩
-
-/-- The underlying element of `unitsOmega b` is the coordinate generator `ω`. -/
-@[simp] theorem val_unitsOmega {R : Type*} [CommRing R] (b : R) :
-    (↑(unitsOmega b) : QuadraticAlgebra R (-1) b) = ω := by
-  rw [unitsOmega, Unitary.val_toUnits_apply]
-
-/-- The inverse of `unitsOmega b` has underlying element `star ω`. -/
-@[simp] theorem coe_inv_unitsOmega {R : Type*} [CommRing R] (b : R) :
-    (↑(unitsOmega b)⁻¹ : QuadraticAlgebra R (-1) b) = star ω := by
-  rw [unitsOmega, Unitary.val_inv_toUnits_apply, ← Unitary.star_eq_inv, Unitary.coe_star]
-
-/-- The square of the coordinate generator as a unit for parameters `-1` and `0` is `-1`. -/
-@[simp] theorem unitsOmega_zero_sq {R : Type*} [CommRing R] : unitsOmega (0 : R) ^ 2 = -1 := by
-  apply Units.ext
-  simp [omega_pow_two_eq_add]
-
-/-- The cube of the coordinate generator as a unit for parameters `-1` and `1` is `-1`. -/
-@[simp] theorem unitsOmega_one_pow_three {R : Type*} [CommRing R] :
-    unitsOmega (1 : R) ^ 3 = -1 := by
-  apply Units.ext
-  ext <;> simp [pow_succ, re_mul, im_mul]
 
 variable {R S : Type*} [CommRing R] [CommRing S] (f : R →+* S) {a b : R} {a' b' : S}
 
