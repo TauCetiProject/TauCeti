@@ -7,8 +7,8 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Tangent.Weights
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Smooth.LieAlgebra
-public import TauCeti.Algebra.AlgebraicGroup.Smooth.CharZero
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.FiniteType
+import TauCeti.Algebra.AlgebraicGroup.Connected.AlgebraicallyClosed
 
 /-!
 # Dynamic parabolics in characteristic zero
@@ -54,7 +54,7 @@ theorem parabolicDefiningHopfIdeal_eq_bot_of_adjointWeightSpace_neg_eq_bot
   set π := (AddMonoidAlgebra.toMultiplicativeBialgEquiv k k ℤ).toBialgHom.comp l
   -- The weight decomposition was stated with classical decidable equality on the characters.
   let : DecidableEq (Multiplicative ℤ) := Classical.decEq _
-  apply HopfIdeal.eq_bot_of_lieSubalgebra_eq_top_of_geometricallyConnected
+  apply HopfIdeal.eq_bot_of_lieSubalgebra_eq_top_of_charZero
     ((geometricallyConnectedCommHopfAlgProperty_iff_connectedSpace k H.obj).mpr inferInstance)
   apply LieSubalgebra.toSubmodule_injective
   rw [lieSubalgebra_parabolicDefiningHopfIdeal_toSubmodule,

@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Smooth.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Connected.CommHopfAlgCat
-public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Cotangent
-public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Smooth.Containment
-public import TauCeti.Algebra.AlgebraicGroup.Smooth.IdentityComponent
+public import TauCeti.Algebra.AlgebraicGroup.Connected.Comultiplication
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Tangent
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Dimension
 import TauCeti.Algebra.AlgebraicGroup.Smooth.CharZero
 import TauCeti.RingTheory.Derivation.Idempotent
@@ -30,7 +30,7 @@ the group, because tangent vectors at the identity kill its defining idempotent.
   has the same Lie algebra as the group.
 * `TauCeti.HopfIdeal.eq_bot_of_lieSubalgebra_eq_top`: a smooth closed subgroup of a
   geometrically connected finite-type affine group with the full Lie algebra is the whole group.
-* `TauCeti.HopfIdeal.eq_bot_of_lieSubalgebra_eq_top_of_geometricallyConnected`: over any
+* `TauCeti.HopfIdeal.eq_bot_of_lieSubalgebra_eq_top_of_charZero`: over any
   characteristic-zero field, a closed subgroup scheme of a geometrically connected finite-type
   affine group with the full Lie algebra is the whole group.
 
@@ -84,7 +84,7 @@ theorem eq_bot_of_lieSubalgebra_eq_top (hH : geometricallyConnectedCommHopfAlgPr
 
 /-- Over any field of characteristic zero, a closed subgroup scheme of a geometrically connected
 finite-type affine group with the full ambient Lie algebra is the whole group (`I = ⊥`). -/
-theorem eq_bot_of_lieSubalgebra_eq_top_of_geometricallyConnected
+theorem eq_bot_of_lieSubalgebra_eq_top_of_charZero
     {k : Type u} [Field k] [CharZero k] {K : _root_.CommHopfAlgCat.{v} k} [Algebra.FiniteType k K]
     (hK : geometricallyConnectedCommHopfAlgProperty k K) (I : HopfIdeal k K)
     (hI : I.lieSubalgebra (B := k) = ⊤) : I = ⊥ := by
