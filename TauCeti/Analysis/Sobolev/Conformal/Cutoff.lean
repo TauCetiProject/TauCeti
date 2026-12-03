@@ -70,6 +70,7 @@ def cutoffCoeff (ρ β : ℝ × ℝ → ℝ) (z : ℝ × ℝ) : V × V × V →L
           (ContinuousLinearMap.fst ℝ V (V × V)))
 
 /-- The coefficient field of a cutoff on a jet `(a, b, c)`. -/
+@[simp]
 theorem cutoffCoeff_apply (ρ β : ℝ × ℝ → ℝ) (z : ℝ × ℝ) (x : V × V × V) :
     cutoffCoeff V ρ β z x =
       (β z • x.1, β z • x.2.1 + (fderiv ℝ β z (1, 0) / √(ρ z)) • x.1,
@@ -141,7 +142,7 @@ theorem cutoffCoeff_add_cutoffCoeff {β₁ β₂ : ℝ × ℝ → ℝ} {z : ℝ 
 theorem cutoffCoeff_one (z : ℝ × ℝ) :
     cutoffCoeff V ρ 1 z = ContinuousLinearMap.id ℝ (V × V × V) := by
   refine ContinuousLinearMap.ext fun x ↦ ?_
-  simp [cutoffCoeff_apply, show (1 : ℝ × ℝ → ℝ) = fun _ ↦ 1 from rfl]
+  simp [cutoffCoeff_apply, Pi.one_def]
 
 /-- Near a point where the cutoff equals a constant `b`, its coefficient field is `b` times the
 identity. -/

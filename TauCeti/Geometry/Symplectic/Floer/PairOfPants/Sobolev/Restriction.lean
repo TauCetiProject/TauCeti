@@ -36,13 +36,15 @@ map in the other direction: a section `ξ` of `S` is read in the positive end ch
   `|w - c_q|⁻²` and `r = 2π |w - c_q|`, the first entry is at most `1 / (2π)`, and `(a, b) / r` is a
   unit vector, so the coefficient field is bounded by `3`
   (`TauCeti.Floer.norm_endRestrictCoeff_le`).
-* **The restriction.** The `L²` isometry along the end chart
-  (`TauCeti.Floer.positiveEndChartLp`) reads an `L²` function on `S` in the chart and multiplies it
-  by `r`. Followed by the operator of this coefficient field it is the bounded operator
-  `TauCeti.Floer.endRestrict`, which sends the conformal jet of a test section `ξ` of `S` to the jet
-  of `ξ ∘ φ'_q` (`TauCeti.Floer.endRestrict_jet_ae_eq`). Hence it maps `W^{1,2}_0(S, V)` into
-  `W^{1,2}(ℝ × S¹, V)` (`TauCeti.Floer.endRestrict_mem_H1`), which gives the bounded operator
-  `TauCeti.Floer.endRestrictL`, of norm at most `3` (`TauCeti.Floer.norm_endRestrictL_apply_le`).
+* **The restriction.** The inverse of the `L²` isometry along the end chart
+  (`(TauCeti.Floer.positiveEndChartLp q).symm`,
+  `TauCeti.Floer.coeFn_positiveEndChartLp_symm`) reads an `L²` function on `S` in the chart and
+  multiplies it by `r`. Followed by the operator of this coefficient field it is the bounded
+  operator `TauCeti.Floer.endRestrict`, which sends the conformal jet of a test section `ξ` of `S`
+  to the jet of `ξ ∘ φ'_q` (`TauCeti.Floer.endRestrict_jet_ae_eq`). Hence it maps
+  `W^{1,2}_0(S, V)` into `W^{1,2}(ℝ × S¹, V)` (`TauCeti.Floer.endRestrict_mem_H1`), which gives
+  the bounded operator `TauCeti.Floer.endRestrictL`, of norm at most `3`
+  (`TauCeti.Floer.norm_endRestrictL_apply_le`).
 * **Transfer after restriction.** Reading a section along the chart and transferring it back with a
   cutoff `β` is multiplication by `β`: on a test section, `β · ((ξ ∘ φ'_q) ∘ ψ) = β ξ` for the
   inverse `ψ` of the chart. So for the cutoffs accepted by the transfer
@@ -107,6 +109,7 @@ def endRestrictCoeff (q : Puncture) (ζ : ℝ × ℝ) : V × V × V →L[ℝ] V 
     ((-b / r) • I₂.comp P₁ + (a / r) • I₂.comp P₂)
 
 /-- The coefficient field of the restriction on a jet `(x, y, z)`. -/
+@[simp]
 theorem endRestrictCoeff_apply (q : Puncture) (ζ : ℝ × ℝ) (v : V × V × V) :
     endRestrictCoeff q ζ v =
       ((positiveEndChartScale q ζ * √(cylindricalWeight (positiveEndChart q ζ)))⁻¹ • v.1,
@@ -117,17 +120,17 @@ theorem endRestrictCoeff_apply (q : Puncture) (ζ : ℝ × ℝ) (v : V × V × V
   refine Prod.ext ?_ (Prod.ext ?_ ?_) <;> simp [endRestrictCoeff]
 
 /-- **Jets read along an end chart.** For a section `ξ` of the plane differentiable at
-`w = φ'_q(ζ)`, with `ρ(w) > 0`, the jet of `ξ ∘ φ'_q` at `ζ` is the coefficient field of the
+`w = φ'_q(ζ)`, the jet of `ξ ∘ φ'_q` at `ζ` is the coefficient field of the
 restriction applied to `r` times the conformal jet of `ξ` at `w`, for the conformal scale `r` of
 the chart at `ζ`. -/
 theorem jet_comp_positiveEndChart (q : Puncture) {ξ : ℝ × ℝ → V} {ζ : ℝ × ℝ}
-    (hξ : DifferentiableAt ℝ ξ (positiveEndChart q ζ))
-    (hρ : 0 < cylindricalWeight (positiveEndChart q ζ)) :
+    (hξ : DifferentiableAt ℝ ξ (positiveEndChart q ζ)) :
     StripSobolev.jet (ξ ∘ positiveEndChart q) ζ =
       endRestrictCoeff q ζ (positiveEndChartScale q ζ •
         ConformalSobolev.jet cylindricalWeight ξ (positiveEndChart q ζ)) := by
   have hr : positiveEndChartScale q ζ ≠ 0 := (positiveEndChartScale_pos q ζ).ne'
-  have hs : √(cylindricalWeight (positiveEndChart q ζ)) ≠ 0 := (Real.sqrt_pos.2 hρ).ne'
+  have hs : √(cylindricalWeight (positiveEndChart q ζ)) ≠ 0 :=
+    (sqrt_cylindricalWeight_positiveEndChart_pos q ζ).ne'
   set L := fderiv ℝ ξ (positiveEndChart q ζ)
   set a := (fderiv ℝ (positiveEndChart q) ζ (1, 0)).1
   set b := (fderiv ℝ (positiveEndChart q) ζ (1, 0)).2
@@ -160,10 +163,11 @@ theorem two_mul_pi_le_positiveEndChartScale_mul_sqrt (q : Puncture) (ζ : ℝ ×
   set d := ‖Complex.equivRealProdCLM.symm (positiveEndChart q ζ) - q.endCenter‖
   have hd : 0 < d := norm_pos_iff.2 (sub_ne_zero.2
     (equivRealProdCLM_symm_positiveEndChart_ne_endCenter q ζ))
-  -- `ρ(w) ≥ d⁻²`, so `√ρ(w) ≥ d⁻¹`.
-  have hρ : d⁻¹ ≤ √(cylindricalWeight (positiveEndChart q ζ)) := by
-    rw [Real.le_sqrt' (inv_pos.2 hd), inv_pow]
-    exact inv_norm_sub_endCenter_sq_le_cylindricalWeight q (positiveEndChart q ζ)
+  -- `(√ρ(w))⁻¹ ≤ d`, so `√ρ(w) ≥ d⁻¹`.
+  have hρ : d⁻¹ ≤ √(cylindricalWeight (positiveEndChart q ζ)) :=
+    (inv_le_comm₀ hd (sqrt_cylindricalWeight_positiveEndChart_pos q ζ)).2
+      (inv_sqrt_cylindricalWeight_le_norm_sub_endCenter q
+        (equivRealProdCLM_symm_positiveEndChart_ne_endCenter q ζ))
   rw [positiveEndChartScale_apply]
   calc 2 * π = 2 * π * d * d⁻¹ := by field_simp
     _ ≤ 2 * π * d * √(cylindricalWeight (positiveEndChart q ζ)) :=
@@ -176,14 +180,13 @@ theorem norm_endRestrictCoeff_le (q : Puncture) (ζ : ℝ × ℝ) :
   set a := (fderiv ℝ (positiveEndChart q) ζ (1, 0)).1
   set b := (fderiv ℝ (positiveEndChart q) ζ (1, 0)).2
   have hr : 0 < r := positiveEndChartScale_pos q ζ
-  have hr2 : r ^ 2 = a ^ 2 + b ^ 2 := sq_positiveEndChartScale_eq_sq_add_sq q ζ
   -- `(a, b) / r` is a unit vector, and `1 / (r √ρ) ≤ 1 / (2π) ≤ 1`.
   have ha : |a / r| ≤ 1 := by
     rw [abs_div, abs_of_pos hr, div_le_one hr]
-    exact abs_le.2 (abs_le_of_sq_le_sq' (by nlinarith) hr.le)
+    exact abs_fst_fderiv_positiveEndChart_le q ζ
   have hb : |b / r| ≤ 1 := by
     rw [abs_div, abs_of_pos hr, div_le_one hr]
-    exact abs_le.2 (abs_le_of_sq_le_sq' (by nlinarith) hr.le)
+    exact abs_snd_fderiv_positiveEndChart_le q ζ
   have hb' : |-b / r| ≤ 1 := by rwa [neg_div, abs_neg]
   have h0 : |(r * √(cylindricalWeight (positiveEndChart q ζ)))⁻¹| ≤ 1 := by
     have h := two_mul_pi_le_positiveEndChartScale_mul_sqrt q ζ
@@ -246,52 +249,14 @@ theorem comp_positiveEndChart_mem_testSection (q : Puncture) {ξ : ℝ × ℝ �
   obtain ⟨hξ2, hξc, hξS⟩ := ConformalSobolev.mem_testSection_iff.1 hξ
   refine CylinderSobolev.mem_testSection_iff.2 ⟨hξ2.comp (contDiff_positiveEndChart q 2),
     fun s t ↦ by simp only [comp_apply, positiveEndChart_add_one], ?_⟩
-  set f : ℝ × ℝ → ℝ := fun w ↦ ‖Complex.equivRealProdCLM.symm w - q.endCenter‖
-  have hf : Continuous f := by fun_prop
-  have hfK : ∀ w ∈ tsupport ξ, 0 < f w := fun w hw ↦ norm_pos_iff.2 (sub_ne_zero.2
-    (ne_endCenter (mem_thricePuncturedSphereReal_iff.1 (hξS hw)) q))
-  rcases (tsupport ξ).eq_empty_or_nonempty with hK | hK
-  · refine ⟨0, fun s t _ ↦ ?_⟩
-    exact image_eq_zero_of_notMem_tsupport (f := ξ) (by rw [hK]; exact notMem_empty _)
-  -- The distance to the center of the end is bounded between `m > 0` and `M` on the support.
-  obtain ⟨w₀, hw₀, hmin⟩ := hξc.isCompact.exists_isMinOn hK hf.continuousOn
-  obtain ⟨w₁, -, hmax⟩ := hξc.isCompact.exists_isMaxOn hK hf.continuousOn
-  set m := f w₀
-  set M := f w₁
-  have hm : 0 < m := hfK w₀ hw₀
-  set c := ‖q.endScale‖
-  have hc : 0 < c := by
-    have h := norm_equivRealProdCLM_symm_positiveEndChart_sub_endCenter q 0
-    have h0 : 0 < ‖Complex.equivRealProdCLM.symm (positiveEndChart q 0) - q.endCenter‖ :=
-      norm_pos_iff.2 (sub_ne_zero.2 (equivRealProdCLM_symm_positiveEndChart_ne_endCenter q 0))
-    rw [h] at h0
-    exact pos_of_mul_pos_left h0 (exp_pos _).le
-  have hM : 0 ≤ M := (hfK w₀ hw₀).le.trans (hmax hw₀)
-  -- Beyond `R`, the end chart is closer to the center than `m` or farther from it than `M`.
-  refine ⟨(M / c + c / m) / (2 * π), fun s t hs ↦ ?_⟩
-  by_contra hne
-  have hmem : positiveEndChart q (s, t) ∈ tsupport ξ := subset_tsupport _ hne
-  have hd := norm_equivRealProdCLM_symm_positiveEndChart_sub_endCenter q (s, t)
-  have h1 : m ≤ c * exp (-(2 * π * (q.endSign * s))) := hd ▸ hmin hmem
-  have h2 : c * exp (-(2 * π * (q.endSign * s))) ≤ M := hd ▸ hmax hmem
-  have hσ : |q.endSign * s| = |s| := by rw [abs_mul, abs_endSign, one_mul]
-  have hR : M / c + c / m ≤ 2 * π * |q.endSign * s| := by
-    rw [hσ]; rwa [div_le_iff₀' (by positivity)] at hs
-  have hexp (x : ℝ) (hx : M / c + c / m ≤ x) : M / c < exp x ∧ c / m < exp x := by
-    have := add_one_le_exp x
-    constructor <;> nlinarith [div_nonneg hM hc.le, div_pos hc hm]
-  rcases le_total 0 (q.endSign * s) with hpos | hneg
-  · -- Close to the center: `c exp (-2π |s|) < m`.
-    rw [abs_of_nonneg hpos] at hR
-    have h := (hexp _ hR).2
-    rw [div_lt_iff₀ hm] at h
-    have h3 : c * exp (-(2 * π * (q.endSign * s))) * exp (2 * π * (q.endSign * s)) = c := by
-      rw [mul_assoc, ← exp_add, neg_add_cancel, exp_zero, mul_one]
-    nlinarith [exp_pos (2 * π * (q.endSign * s))]
-  · -- Far from the center: `c exp (2π |s|) > M`.
-    rw [abs_of_nonpos hneg, mul_neg] at hR
-    have h := (div_lt_iff₀' hc).1 (hexp _ hR).1
-    linarith
+  -- The coordinate `s` of the end is bounded on the compact support of `ξ`.
+  obtain ⟨N, hN⟩ := hξc.isCompact.exists_bound_of_continuousOn fun z hz ↦
+    (continuousAt_fst_positiveEndCoord q
+      (ne_endCenter (mem_thricePuncturedSphereReal_iff.1 (hξS hz)) q)).continuousWithinAt
+  refine ⟨N + 1, fun s t hs ↦ image_eq_zero_of_notMem_tsupport (f := ξ) fun hmem ↦ ?_⟩
+  have h := hN _ hmem
+  rw [fst_positiveEndCoord_positiveEndChart, Real.norm_eq_abs] at h
+  linarith
 
 end TestSection
 
@@ -300,10 +265,10 @@ end TestSection
 section Restriction
 
 /-- The **restriction along an end chart**: an `L²` jet on `S` is read in the positive end chart
-of `q` and multiplied by the conformal scale (`TauCeti.Floer.positiveEndChartLp`), then sent by the
-coefficient field `TauCeti.Floer.endRestrictCoeff` to an `L²` jet on the strip. On the conformal
-jet of a test section `ξ` of `S` it is the jet of `ξ ∘ φ'_q` (`endRestrict_jet_ae_eq`), so it maps
-`W^{1,2}_0(S, V)` into `W^{1,2}(ℝ × S¹, V)` (`endRestrict_mem_H1`). -/
+of `q` and multiplied by the conformal scale (`(TauCeti.Floer.positiveEndChartLp q).symm`), then
+sent by the coefficient field `TauCeti.Floer.endRestrictCoeff` to an `L²` jet on the strip. On the
+conformal jet of a test section `ξ` of `S` it is the jet of `ξ ∘ φ'_q` (`endRestrict_jet_ae_eq`), so
+it maps `W^{1,2}_0(S, V)` into `W^{1,2}(ℝ × S¹, V)` (`endRestrict_mem_H1`). -/
 def endRestrict (q : Puncture) :
     Lp (V × V × V) 2 (volume.restrict thricePuncturedSphereReal) →L[ℝ]
       Lp (V × V × V) 2 StripSobolev.stripMeasure :=
@@ -327,11 +292,21 @@ theorem endRestrict_jet_ae_eq (q : Puncture) {ξ : ℝ × ℝ → V}
     endRestrict q f =ᵐ[StripSobolev.stripMeasure] StripSobolev.jet (ξ ∘ positiveEndChart q) := by
   have hξd := (ConformalSobolev.mem_testSection_iff.1 hξ).1.differentiable (by norm_num)
   filter_upwards [coeFn_jetOperator (memLp_endRestrictCoeff q) ((positiveEndChartLp q).symm f),
-    coeFn_positiveEndChartLp_symm q f, (quasiMeasurePreserving_positiveEndChart q).ae hf,
-    (quasiMeasurePreserving_positiveEndChart q).ae
-      (ae_restrict_mem isOpen_thricePuncturedSphereReal.measurableSet)] with ζ h₁ h₂ h₃ hζ
-  rw [endRestrict_apply, h₁, h₂, h₃,
-    jet_comp_positiveEndChart q (hξd _) (isWeight_cylindricalWeight.pos _ hζ)]
+    coeFn_positiveEndChartLp_symm q f, (quasiMeasurePreserving_positiveEndChart q).ae hf]
+    with ζ h₁ h₂ h₃
+  rw [endRestrict_apply, h₁, h₂, h₃, jet_comp_positiveEndChart q (hξd _)]
+
+/-- The restriction of the jet of a test section `ξ` of `S` is the `L²` jet of the test section
+`ξ ∘ φ'_q` of the cylinder. -/
+theorem endRestrict_eq_jetLp (q : Puncture) {ξ : ℝ × ℝ → V}
+    (hξ : ξ ∈ ConformalSobolev.testSection V thricePuncturedSphereReal)
+    {f : Lp (V × V × V) 2 (volume.restrict thricePuncturedSphereReal)}
+    (hf : f =ᵐ[volume.restrict thricePuncturedSphereReal]
+      ConformalSobolev.jet cylindricalWeight ξ) :
+    endRestrict q f = StripSobolev.jetLp 2 (CylinderSobolev.testSection V)
+      ⟨_, comp_positiveEndChart_mem_testSection q hξ⟩ :=
+  Lp.ext ((endRestrict_jet_ae_eq q hξ hf).trans (StripSobolev.coeFn_jetLp 2
+    (S := CylinderSobolev.testSection V) ⟨_, comp_positiveEndChart_mem_testSection q hξ⟩).symm)
 
 /-- **The restriction along an end chart maps `W^{1,2}_0(S)` into `W^{1,2}` of the cylinder.** -/
 theorem endRestrict_mem_H1 (q : Puncture)
@@ -343,11 +318,7 @@ theorem endRestrict_mem_H1 (q : Puncture)
     ((StripSobolev.isClosed_jetClosure 2 _).preimage (endRestrict q).continuous) ?_ hf
   intro g hg
   obtain ⟨ξ, hξ, hg⟩ := ConformalSobolev.mem_jetSubmodule_iff.1 hg
-  have heq : endRestrict q g = StripSobolev.jetLp 2 (CylinderSobolev.testSection V)
-      ⟨_, comp_positiveEndChart_mem_testSection q hξ⟩ :=
-    Lp.ext ((endRestrict_jet_ae_eq q hξ hg).trans (StripSobolev.coeFn_jetLp 2
-      (S := CylinderSobolev.testSection V) ⟨_, comp_positiveEndChart_mem_testSection q hξ⟩).symm)
-  rw [mem_preimage, SetLike.mem_coe, heq]
+  rw [mem_preimage, SetLike.mem_coe, endRestrict_eq_jetLp q hξ hg]
   exact StripSobolev.jetLp_mem_jetClosure _
 
 /-- **The restriction along an end chart** as a bounded operator from `W^{1,2}_0(S, V)` to
@@ -375,6 +346,7 @@ theorem norm_endRestrictL_apply_le (q : Puncture)
     (ae_of_all _ (norm_endRestrictCoeff_le q))
     ((positiveEndChartLp q).symm (x : Lp (V × V × V) 2 (volume.restrict thricePuncturedSphereReal)))
   rw [LinearIsometryEquiv.norm_map] at h
+  rw [← Submodule.norm_coe, coe_endRestrictL, endRestrict_apply, ← Submodule.norm_coe x]
   exact h
 
 end Restriction
@@ -400,9 +372,9 @@ theorem abs_le_and_norm_fderiv_le_of_endTransfer_bound (q : Puncture) {β : ℝ 
   set d := ‖Complex.equivRealProdCLM.symm z - q.endCenter‖
   have hd : 0 < d := norm_pos_iff.2 (sub_ne_zero.2 hzc)
   have hB0 : 0 ≤ B := (abs_nonneg _).trans h₁
-  have hρ : d⁻¹ ≤ √(cylindricalWeight z) := by
-    rw [Real.le_sqrt' (inv_pos.2 hd), inv_pow]
-    exact inv_norm_sub_endCenter_sq_le_cylindricalWeight q z
+  have hρ : d⁻¹ ≤ √(cylindricalWeight z) :=
+    (inv_le_comm₀ hd (Real.sqrt_pos.2 (isWeight_cylindricalWeight.pos _ hz))).2
+      (inv_sqrt_cylindricalWeight_le_norm_sub_endCenter q hzc)
   calc ‖fderiv ℝ β z‖ = d⁻¹ * (d * ‖fderiv ℝ β z‖) := by field_simp
     _ ≤ d⁻¹ * B := mul_le_mul_of_nonneg_left h₃ (inv_nonneg.2 hd.le)
     _ ≤ √(cylindricalWeight z) * B := mul_le_mul_of_nonneg_right hρ hB0
@@ -451,15 +423,11 @@ theorem endTransfer_endRestrict (q : Puncture) {β : ℝ × ℝ → ℝ} (hβ : 
       (jetOperator 2 _ _).continuous) ?_ x.property
   intro g hg
   obtain ⟨ξ, hξ, hg⟩ := ConformalSobolev.mem_jetSubmodule_iff.1 hg
-  have heq : endRestrict q g = StripSobolev.jetLp 2 (CylinderSobolev.testSection V)
-      ⟨_, comp_positiveEndChart_mem_testSection q hξ⟩ :=
-    Lp.ext ((endRestrict_jet_ae_eq q hξ hg).trans (StripSobolev.coeFn_jetLp 2
-      (S := CylinderSobolev.testSection V) ⟨_, comp_positiveEndChart_mem_testSection q hξ⟩).symm)
   refine Lp.ext ?_
   have h₁ := endTransfer_jetLp_ae_eq q (hβ.of_le one_le_two) hN
     ⟨_, comp_positiveEndChart_mem_testSection q hξ⟩
   rw [Subtype.coe_mk, endTransferSection_comp_positiveEndChart q β hξ] at h₁
-  rw [heq]
+  rw [endRestrict_eq_jetLp q hξ hg]
   exact h₁.trans (ConformalSobolev.jetOperator_cutoffCoeff_ae_eq isWeight_cylindricalWeight hβ
     (fun z hz ↦ (hcut z hz).1) (fun z hz ↦ (hcut z hz).2) hξ hg).symm
 
