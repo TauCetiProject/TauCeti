@@ -147,6 +147,13 @@ theorem hasLaw (hW : IsIsonormal W P) (h : H) :
     rw [← NNReal.coe_inj, Real.coe_toNNReal _ (by positivity)]
     simp
 
+/-- The value of an isonormal process at zero is almost surely zero. -/
+theorem ae_zero (hW : IsIsonormal W P) : W 0 =ᵐ[P] fun _ ↦ 0 := by
+  have hLaw : HasLaw (W 0) (Measure.dirac 0) P := by
+    simpa only [nnNorm_zero, zero_pow two_ne_zero, gaussianReal_zero_var]
+      using hW.hasLaw 0
+  exact hLaw.ae_eq_of_dirac
+
 /-- The `L²` classes of the coordinates of an isonormal process preserve inner products. -/
 theorem inner_toLp (hW : IsIsonormal W P) (h g : H) :
     ⟪(hW.memLp_two h).toLp (W h), (hW.memLp_two g).toLp (W g)⟫ = ⟪h, g⟫ := by
