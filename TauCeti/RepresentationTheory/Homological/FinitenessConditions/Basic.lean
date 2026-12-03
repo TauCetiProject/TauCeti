@@ -9,6 +9,7 @@ public import Mathlib.RepresentationTheory.Basic
 public import TauCeti.Algebra.Module.FiniteFreeResolution.Basic
 import TauCeti.Algebra.MonoidAlgebra.Eigenvector
 import TauCeti.Algebra.MonoidAlgebra.Exactness
+import TauCeti.RepresentationTheory.AsAlgebraHom
 import TauCeti.RepresentationTheory.GroupAlgebra.Average
 import TauCeti.RepresentationTheory.Homological.Augmentation.Basic
 
@@ -197,9 +198,9 @@ variable (R G)
 /-- **The trivial group is of type `FL`**: the trivial module is the group ring itself. -/
 theorem isOfTypeFL_of_subsingleton [Subsingleton G] : IsOfTypeFL R G := by
   have hker : ker (Representation.augmentationToTrivial R G) = ⊥ := by
-    rw [Representation.ker_augmentationToTrivial,
-      TauCeti.MonoidAlgebra.ker_augmentation_eq_span_single_sub_one R (g := 1)
-        (Subsingleton.elim _ _), ← MonoidAlgebra.one_def, sub_self, Ideal.span_singleton_eq_bot]
+    simp [Representation.ker_augmentationToTrivial,
+      TauCeti.MonoidAlgebra.ker_augmentation_eq_span_single_sub_one R (g := (1 : G))
+        (Subsingleton.elim _ _), ← MonoidAlgebra.one_def]
   let e := LinearEquiv.ofBijective (Representation.augmentationToTrivial R G)
     ⟨ker_eq_bot.mp hker, Representation.augmentationToTrivial_surjective R G⟩
   exact (Module.hasFiniteFreeResolution_iff).mpr

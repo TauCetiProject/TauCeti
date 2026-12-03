@@ -108,7 +108,7 @@ theorem of_ringEquiv {S : Type*} [Ring S] [Module S N] (σ : R ≃+* S)
     LinearEquiv.piCongrRightₛₗ fun _ ↦ σ.toSemilinearEquiv
   let d' (i : ℕ) := (c (n i)).toLinearMap ∘ₛₗ d i ∘ₛₗ (c (n (i + 1))).symm.toLinearMap
   have hrange (i : ℕ) : (range (d i)).map (c (n i)).toLinearMap = range (d' i) := by
-    rw [range_comp, range_comp, LinearEquiv.range, ← range_eq_map]
+    simp [d', range_comp]
   refine ⟨n, d', e.toLinearMap ∘ₛₗ ε ∘ₛₗ (c (n 0)).symm.toLinearMap, ?_,
     h₀.conj_semilinearEquiv _ _ _, fun i ↦ (hd i).conj_semilinearEquiv _ _ _,
     fun hm ↦ have := hM hm; .of_equiv e, fun k hk' ↦ ?_⟩

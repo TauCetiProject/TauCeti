@@ -134,10 +134,8 @@ theorem of_ringEquiv {S N : Type u} [Ring S] [AddCommGroup N] [Module S N] (σ :
   induction n generalizing M N with
   | zero =>
     obtain ⟨_, _⟩ := hasFiniteFreeResolutionLE_zero_iff.mp h
-    let b := Module.Free.chooseBasis R M
-    exact hasFiniteFreeResolutionLE_zero_iff.mpr ⟨.of_surjective e.toLinearMap e.surjective,
-      .of_basis (.ofRepr (e.symm.trans (b.repr.trans
-        (Finsupp.mapRange.linearEquiv σ.toSemilinearEquiv))))⟩
+    exact hasFiniteFreeResolutionLE_zero_iff.mpr
+      ⟨.of_surjective e.toLinearMap e.surjective, .of_equiv e⟩
   | succ n ih =>
     obtain ⟨k, f, hf, hK⟩ := hasFiniteFreeResolutionLE_succ_iff.mp h
     -- Apply `σ` coordinatewise to the free module `Fin k → R`.
@@ -145,7 +143,7 @@ theorem of_ringEquiv {S N : Type u} [Ring S] [AddCommGroup N] [Module S N] (σ :
       LinearEquiv.piCongrRightₛₗ fun _ ↦ σ.toSemilinearEquiv
     let f' := e.toLinearMap ∘ₛₗ f ∘ₛₗ c.symm.toLinearMap
     have hker : (ker f).map c.toLinearMap = ker f' := by
-      rw [LinearEquiv.ker_comp, ker_comp, Submodule.comap_equiv_eq_map_symm, LinearEquiv.symm_symm]
+      simp [f', ker_comp, Submodule.comap_equiv_eq_map_symm]
     have hf' : Function.Surjective f' := by
       simpa [f'] using e.surjective.comp (hf.comp c.symm.surjective)
     exact hasFiniteFreeResolutionLE_succ_iff.mpr ⟨k, f', hf', ih (c.ofSubmodules _ _ hker) hK⟩
