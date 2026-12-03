@@ -9,6 +9,7 @@ public import TauCeti.LinearAlgebra.FixedSubmodule.WeaklySemisimple
 public import Mathlib.RingTheory.DiscreteValuationRing.Basic
 public import Mathlib.RingTheory.LocalRing.Module
 import TauCeti.LinearAlgebra.FixedSubmodule.BaseChange
+import Mathlib.LinearAlgebra.TensorProduct.RightExactness
 import Mathlib.RingTheory.Flat.Basic
 import Mathlib.LinearAlgebra.FreeModule.PID
 import Mathlib.RingTheory.Flat.Localization
@@ -36,37 +37,43 @@ namespace Module.End
 
 open LinearMap
 
-/-- Over a local ring, an endomorphism `σ` of a finite free module is weakly
+/-- Over a local ring, an endomorphism `σ` of a finite module is weakly
 semisimple if `σ - 1` on its image is injective after reduction into the ambient module. -/
 theorem isWeaklySemisimple_of_residueField_injective
     {R N : Type*} [CommRing R] [IsLocalRing R]
-    [AddCommGroup N] [Module R N] [Module.Free R N] [Module.Finite R N]
+    [AddCommGroup N] [Module R N] [Module.Finite R N]
     (σ : Module.End R N)
     (h : Function.Injective
-      (((σ - 1).domRestrict (range (σ - 1))).baseChange (ResidueField R))) :
+      (((σ - 1).comp (range (σ - 1)).subtype).baseChange (ResidueField R))) :
     IsWeaklySemisimple σ := by
   let f := σ - 1
   let i := (range f).subtype
-  obtain ⟨r, hr⟩ :=
-    (IsLocalRing.split_injective_iff_lTensor_residueField_injective (f.comp i)).mpr h
-  apply (Module.End.isWeaklySemisimple_iff_surjective σ).mpr
-  rw [surjective_invariantCoinvariantMap_iff, fixedSubmodule_eq_ker,
-    Submodule.codisjoint_iff_exists_add_eq]
   let g : Module.End R (range f) := f.rangeRestrict.comp i
-  have hcoe (x : N) : i (f.rangeRestrict x) = f x :=
-    LinearMap.congr_fun f.subtype_comp_rangeRestrict x
-  have hleft : Function.LeftInverse (r.comp i) g := by
-    intro x
-    simpa only [g, comp_apply, hcoe, id_apply] using LinearMap.congr_fun hr x
-  have hright := hleft.rightInverse_of_injective
-    (OrzechProperty.injective_of_surjective_endomorphism (r.comp i) hleft.surjective)
+  let k := ResidueField R
+  have hcomp : i.comp g = f.comp i := by
+    rw [← comp_assoc, f.subtype_comp_rangeRestrict]
+  have hinj : Function.Injective (g.baseChange k) := by
+    rw [← hcomp, baseChange_comp, coe_comp] at h
+    exact h.of_comp
+  have hsurj := LinearMap.surjective_of_injective hinj
+  have hg : Function.Surjective g := by
+    rw [← range_eq_top, ← IsLocalRing.map_tensorProduct_mk_eq_top, ← range_comp, range_eq_top]
+    have hn : (TensorProduct.mk R k (range f) 1).comp g =
+        ((g.baseChange k).restrictScalars R).comp (TensorProduct.mk R k (range f) 1) := by
+      ext x
+      simp only [comp_apply, TensorProduct.mk_apply, restrictScalars_apply, baseChange_tmul]
+    rw [hn, coe_comp]
+    exact hsurj.comp (TensorProduct.mk_surjective R _ k Ideal.Quotient.mk_surjective)
+  apply (Module.End.isWeaklySemisimple_iff_surjective σ).mpr
+  rw [surjective_invariantCoinvariantMap_iff, fixedSubmodule_eq_ker, ← one_eq_id,
+    Submodule.codisjoint_iff_exists_add_eq]
   intro x
-  let y := i (r (f x))
-  have hy : f y = f x := by
-    simpa only [g, comp_apply, hcoe, y] using congrArg i (hright (f.rangeRestrict x))
-  have hxy : f (x - y) = 0 := by rw [map_sub, hy, sub_self]
-  exact ⟨x - y, y, mem_ker.mpr hxy, (r (f x)).property,
-    sub_add_cancel x y⟩
+  obtain ⟨y, hy⟩ := hg (f.rangeRestrict x)
+  have hyx : f (i y) = f x := by
+    rw [← comp_apply, ← hcomp, comp_apply, hy]
+    exact LinearMap.congr_fun f.subtype_comp_rangeRestrict x
+  exact ⟨x - i y, i y, mem_ker.mpr (by rw [map_sub, hyx, sub_self]), y.property,
+    sub_add_cancel _ _⟩
 
 variable {O K M : Type*} [CommRing O] [IsDomain O] [IsDiscreteValuationRing O]
   [Field K] [Algebra O K] [IsFractionRing O K] [AddCommGroup M] [Module O M]
@@ -82,21 +89,23 @@ theorem isWeaklySemisimple_and_finrank_eq_of_residueField (σ : Module.End O M)
     IsWeaklySemisimple σ ∧ IsWeaklySemisimple (σ.baseChange K) ∧
       finrank K (σ.baseChange K).fixedSubmodule =
         finrank (ResidueField O) (σ.baseChange (ResidueField O)).fixedSubmodule := by
-  let f : Module.End O M := σ - .id
+  let f : Module.End O M := σ - 1
   let i := (range f).subtype
-  have hrk : range (i.baseChange (ResidueField O)) = range (f.baseChange (ResidueField O)) := by
-    rw [range_baseChange f, Submodule.baseChange_eq_range]
-  have hfixed : (σ.baseChange (ResidueField O)).fixedSubmodule =
-      ker (f.baseChange (ResidueField O)) ∧ (σ.baseChange K).fixedSubmodule =
-      ker (f.baseChange K) := by
-    constructor <;> simp only [fixedSubmodule_eq_ker, f, baseChange_sub, baseChange_id]
-  rw [hfixed.1, hfixed.2] at hdim ⊢
+  have hrk : range (i.baseChange (ResidueField O)) = range (f.baseChange (ResidueField O)) :=
+    (range_baseChange f).symm
+  have hfixedk : (σ.baseChange (ResidueField O)).fixedSubmodule =
+      ker (f.baseChange (ResidueField O)) := by
+    rw [fixedSubmodule_eq_ker, ← one_eq_id, baseChange_sub, baseChange_one]
+  have hfixedK : (σ.baseChange K).fixedSubmodule = ker (f.baseChange K) := by
+    rw [fixedSubmodule_eq_ker, ← one_eq_id, baseChange_sub, baseChange_one]
+  rw [hfixedk, hfixedK] at hdim ⊢
   have : Module.Flat O K := IsLocalization.flat K (nonZeroDivisors O)
-  have hiK : Function.Injective (i.baseChange K) :=
-    Module.Flat.lTensor_preserves_injective_linearMap i Subtype.val_injective
+  have hiK : Function.Injective (i.baseChange K) := by
+    rw [baseChange_eq_lTensor]
+    exact Module.Flat.lTensor_preserves_injective_linearMap i Subtype.val_injective
   have hK : finrank K (range (f.baseChange K)) = finrank O (range f) := by
-    rw [range_baseChange, Submodule.baseChange_eq_range, finrank_range_of_inj hiK,
-      Module.finrank_baseChange]
+    have hrange : range (f.baseChange K) = range (i.baseChange K) := range_baseChange f
+    rw [hrange, finrank_range_of_inj hiK, Module.finrank_baseChange]
   have hk := (f.baseChange (ResidueField O)).finrank_range_add_finrank_ker
   have hK' := (f.baseChange K).finrank_range_add_finrank_ker
   rw [Module.finrank_baseChange] at hk hK'
@@ -104,11 +113,8 @@ theorem isWeaklySemisimple_and_finrank_eq_of_residueField (σ : Module.End O M)
     have h := (i.baseChange (ResidueField O)).finrank_range_add_finrank_ker
     rw [Module.finrank_baseChange, hrk] at h
     exact ker_eq_bot.mp (Submodule.finrank_eq_zero.mp (by omega))
-  have hd : Disjoint (ker (f.baseChange (ResidueField O)))
-      (range (f.baseChange (ResidueField O))) := by
-    rw [← hfixed.1]
-    simpa only [f, baseChange_sub, baseChange_id, one_eq_id] using
-      ((Module.End.isWeaklySemisimple_iff_isCompl _).mp hres).disjoint
+  have hd := ((Module.End.isWeaklySemisimple_iff_isCompl _).mp hres).disjoint
+  rw [hfixedk, ← baseChange_one, ← baseChange_sub] at hd
   have hinj : Function.Injective ((f.comp i).baseChange (ResidueField O)) := by
     rw [baseChange_comp, ← ker_eq_bot, Submodule.eq_bot_iff]
     intro x hx
