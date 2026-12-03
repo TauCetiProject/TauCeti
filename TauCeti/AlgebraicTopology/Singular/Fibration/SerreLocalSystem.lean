@@ -704,6 +704,9 @@ theorem serreFiberLocalSystemOnMap_app (hf : f ≫ p' = p) (q : ℕ)
   rw [serreFiberLocalSystemOnMap, LocalCoefficientSystem.pullback_map_app, NatTrans.comp_app,
     CommSq.serreFiberLocalSystemMap_app, LocalCoefficientSystem.pullbackIdIso_hom_app_app,
     CommSq.fiberMap_eq_preimageMap _ hf]
+  -- The trailing identity is on the fibre of the pullback of the local system of `p'` along
+  -- `𝟙 B`, which is the fibre of `p'` over the same point only up to unfolding the pullback, so
+  -- `rw [Category.comp_id]` does not see it and the identity is removed definitionally.
   exact Category.comp_id _
 
 end TauCeti.TopCat
