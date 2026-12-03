@@ -326,6 +326,7 @@ theorem mapCLM_congr {B : ∀ x, V x →L[ℝ] W x}
       (fun x ↦ TotalSpace.mk' (F →L[ℝ] G) (E := fun x ↦ V x →L[ℝ] W x) x (B x)))
     (hAB : ∀ x, A x = B x) (T : BundleDistribution I M F V) : mapCLM hA T = mapCLM hB T := by
   obtain rfl : A = B := funext hAB
+  -- Once `A = B`, the smoothness proofs `hA` and `hB` are equal by proof irrelevance.
   rfl
 
 /-- **Linearity over the smooth functions.** If `A = ∑ᵢ gᵢ Bᵢ` for smooth functions `gᵢ` and smooth
