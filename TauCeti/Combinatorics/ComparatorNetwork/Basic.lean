@@ -107,6 +107,22 @@ theorem comparator_apply_of_ne {p : Fin n × Fin n} {k : Fin n} (h₁ : k ≠ p.
 theorem comparator_self (i : Fin n) (x : Fin n → β) : comparator (i, i) x = x := by
   simp [comparator]
 
+/-- A comparator `(i, j)` that finds its two values in order changes nothing. -/
+theorem comparator_eq_self_of_le {i j : Fin n} {x : Fin n → β} (h : x i ≤ x j) :
+    comparator (i, j) x = x := by
+  funext k
+  simp only [comparator_apply, min_eq_left h, max_eq_right h]
+  split_ifs <;> simp_all
+
+/-- A comparator `(i, j)` that finds a strictly larger value on the wire `i` than on the wire `j`
+exchanges the two values. -/
+theorem comparator_eq_comp_swap_of_lt {i j : Fin n} {x : Fin n → β} (h : x j < x i) :
+    comparator (i, j) x = x ∘ Equiv.swap i j := by
+  funext k
+  simp only [comparator_apply, min_eq_right h.le, max_eq_left h.le, Function.comp_apply,
+    Equiv.swap_apply_def]
+  split_ifs <;> simp_all
+
 /-- A monotone map commutes with every comparator. -/
 theorem comparator_comp_of_monotone {f : β → γ} (hf : Monotone f) (p : Fin n × Fin n)
     (x : Fin n → β) : comparator p (f ∘ x) = f ∘ comparator p x := by
