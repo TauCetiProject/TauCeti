@@ -8,7 +8,6 @@ module
 public import Mathlib.Analysis.Convex.Basic
 public import Mathlib.Topology.Instances.Real.Lemmas
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
-import Mathlib.Topology.Algebra.Monoid.FunOnFinite
 import Mathlib.Topology.Order.Compact
 import Mathlib.Tactic.Linarith
 
