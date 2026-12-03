@@ -315,6 +315,17 @@ theorem exists_mem_ne_zero_mul_norm_sq_le_energy (b : HilbertBasis ℕ 𝕜 H) {
   rw [re_shiftedForm_toLinearMap₁₂_self, ContinuousLinearMap.coe_coe] at hv
   linarith
 
+/-- If the images `j u₀, j u₁, …` are orthonormal, then `u₀, …, uₙ` span an `(n + 1)`-dimensional
+submodule of `V`. -/
+theorem finrank_span_eq_of_orthonormal {u : ℕ → V} (hu : Orthonormal 𝕜 fun k ↦ P.inclusion (u k))
+    (n : ℕ) :
+    Module.finrank 𝕜 (Submodule.span 𝕜 (Set.range fun i : Fin (n + 1) ↦ u i)) = n + 1 := by
+  have hli : LinearIndependent 𝕜 fun i : Fin (n + 1) ↦ u i :=
+    LinearIndependent.of_comp (P.inclusion : V →ₗ[𝕜] H) (by
+      simpa only [Function.comp_def, ContinuousLinearMap.coe_coe] using
+        (hu.comp _ Fin.val_injective).linearIndependent)
+  rw [finrank_span_eq_card hli, Fintype.card_fin]
+
 /-- **Attainment of the min–max value.** For variational eigenvectors `u₀, u₁, …` with orthonormal
 images and eigenvalues `λᵢ ≤ λₙ` for `i ≤ n`, the supremum of the Rayleigh quotient over the
 nonzero vectors of the span of `u₀, …, uₙ` is `λₙ`, attained at `uₙ`. -/
@@ -350,14 +361,7 @@ theorem eigenvalue_eq_rayleighMinMax (b : HilbertBasis ℕ 𝕜 H) {u : ℕ → 
     (heq : ∀ k, u k ∈ P.formEigenspace (lam k)) (n : ℕ) :
     lam n = P.rayleighMinMax ⊤ n := by
   have hu : Orthonormal 𝕜 fun k ↦ P.inclusion (u k) := by simpa only [hb] using b.orthonormal
-  -- The span of `u₀, …, uₙ` has dimension `n + 1`, since the images `j uᵢ` are orthonormal.
-  have hli : LinearIndependent 𝕜 fun i : Fin (n + 1) ↦ u i :=
-    LinearIndependent.of_comp (P.inclusion : V →ₗ[𝕜] H) (by
-      simpa only [Function.comp_def, ContinuousLinearMap.coe_coe] using
-        (hu.comp _ Fin.val_injective).linearIndependent)
-  have hspan : Module.finrank 𝕜 (Submodule.span 𝕜 (Set.range fun i : Fin (n + 1) ↦ u i)) =
-      n + 1 := by
-    rw [finrank_span_eq_card hli, Fintype.card_fin]
+  have hspan := finrank_span_eq_of_orthonormal hu n
   refine le_antisymm (le_rayleighMinMax ⟨_, le_top, hspan⟩ fun M _ hM ↦ ?_) ?_
   · obtain ⟨v, hvM, hv0, hv⟩ :=
       exists_mem_ne_zero_mul_norm_sq_le_energy b hb (fun _ hk ↦ hlam hk) heq (M := M) hM.ge

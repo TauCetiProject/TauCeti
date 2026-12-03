@@ -44,7 +44,10 @@ approximated.
 
 * I. Babuška and J. Osborn, *Eigenvalue problems*, in *Handbook of Numerical Analysis*, Vol. II,
   North-Holland, 1991, pp. 641–787, §8 (the Rayleigh–Ritz method).
-* V. Ivrii, *Partial Differential Equations*, Chapter 13, §13.1, Corollary 1.
+* V. Ivrii, *Partial Differential Equations*, Chapter 13, §13.1, Corollary 1, for the min–max
+  principle behind the lower estimate. As printed it imposes `n` obstacle conditions on an
+  `n`-dimensional subspace, which may leave only `0`; the count used here is `n` conditions on an
+  `(n + 1)`-dimensional subspace.
 -/
 
 public section
@@ -61,16 +64,19 @@ variable {𝕜 V H : Type*} [RCLike 𝕜] [NormedAddCommGroup V] [InnerProductSp
 
 /-! ### Upper bounds from test families -/
 
-/-- A finite family on whose nontrivial combinations the energy is strictly below `C ‖j ·‖²` is
-linearly independent: a vanishing combination would give `0 < 0`. -/
-private theorem linearIndependent_of_forall_energy_sum_lt {ι : Type*} [Fintype ι] {w : ι → V}
-    {C : ℝ} (h : ∀ c : ι → 𝕜, c ≠ 0 →
+/-- A family `w₀, …, wₙ` on whose nontrivial combinations the energy is strictly below
+`C ‖j ·‖²` spans an `(n + 1)`-dimensional submodule: it is linearly independent, since a vanishing
+combination would give `0 < 0`. -/
+private theorem finrank_span_eq_of_forall_energy_sum_lt {n : ℕ} {w : Fin (n + 1) → V} {C : ℝ}
+    (h : ∀ c : Fin (n + 1) → 𝕜, c ≠ 0 →
       P.energy (∑ i, c i • w i) < C * ‖P.inclusion (∑ i, c i • w i)‖ ^ 2) :
-    LinearIndependent 𝕜 w := by
-  refine Fintype.linearIndependent_iff.2 fun g hg i ↦ ?_
-  by_contra hgi
-  have := h g fun h0 ↦ hgi (congrFun h0 i)
-  simp [hg] at this
+    Module.finrank 𝕜 (Submodule.span 𝕜 (Set.range w)) = n + 1 := by
+  have hli : LinearIndependent 𝕜 w := by
+    refine Fintype.linearIndependent_iff.2 fun g hg i ↦ ?_
+    by_contra hgi
+    have := h g fun h0 ↦ hgi (congrFun h0 i)
+    simp [hg] at this
+  rw [finrank_span_eq_card hli, Fintype.card_fin]
 
 /-- **Upper bound by a test family.** If `w₀, …, wₙ` lie in `L` and `q(v) < C ‖j v‖²` for every
 nontrivial combination `v = ∑ cᵢ wᵢ`, then the min–max value of `L` is at most `C`. -/
@@ -79,9 +85,8 @@ theorem rayleighMinMax_le_of_forall_energy_sum_lt {L : Submodule 𝕜 V} {n : �
     (h : ∀ c : Fin (n + 1) → 𝕜, c ≠ 0 →
       P.energy (∑ i, c i • w i) < C * ‖P.inclusion (∑ i, c i • w i)‖ ^ 2) :
     P.rayleighMinMax L n ≤ C := by
-  have hli := linearIndependent_of_forall_energy_sum_lt h
   refine rayleighMinMax_le_of_forall_mem (Submodule.span_le.2 (Set.range_subset_iff.2 hwL))
-    (by rw [finrank_span_eq_card hli, Fintype.card_fin]) fun v hv ↦ ?_
+    (finrank_span_eq_of_forall_energy_sum_lt h) fun v hv ↦ ?_
   obtain ⟨c, rfl⟩ := (Submodule.mem_span_range_iff_exists_fun 𝕜).1 hv
   rcases eq_or_ne c 0 with rfl | hc
   · simp
@@ -183,13 +188,7 @@ theorem eigenvalue_eq_rayleighMinMax_of_forall_mem (hb : ∀ k, P.inclusion (u k
     {n : ℕ} (hL : ∀ i ≤ n, u i ∈ L) :
     lam n = P.rayleighMinMax L n := by
   have hu : Orthonormal 𝕜 fun k ↦ P.inclusion (u k) := by simpa only [hb] using b.orthonormal
-  have hli : LinearIndependent 𝕜 fun i : Fin (n + 1) ↦ u i :=
-    LinearIndependent.of_comp (P.inclusion : V →ₗ[𝕜] H) (by
-      simpa only [Function.comp_def, ContinuousLinearMap.coe_coe] using
-        (hu.comp _ Fin.val_injective).linearIndependent)
-  have hspan : Module.finrank 𝕜 (Submodule.span 𝕜 (Set.range fun i : Fin (n + 1) ↦ u i)) =
-      n + 1 := by
-    rw [finrank_span_eq_card hli, Fintype.card_fin]
+  have hspan := finrank_span_eq_of_orthonormal hu n
   have hspanL : Submodule.span 𝕜 (Set.range fun i : Fin (n + 1) ↦ u i) ≤ L :=
     Submodule.span_le.2 (Set.range_subset_iff.2 fun i ↦ hL i i.is_le)
   exact le_antisymm (eigenvalue_le_rayleighMinMax b hb hlam heq ⟨_, hspanL, hspan⟩)
@@ -211,10 +210,9 @@ theorem tendsto_rayleighMinMax_of_tendsto_infDist {α : Type*} {l : Filter α}
   refine tendsto_order.2 ⟨fun a ha ↦ ?_, fun a ha ↦ ?_⟩
   · -- Eventually `Lₘ` has an `(n + 1)`-dimensional submodule, so `λₙ` is a lower bound.
     filter_upwards [key one_pos] with m ⟨w, hwL, hw⟩
-    have hli := linearIndependent_of_forall_energy_sum_lt hw
     exact ha.trans_le (eigenvalue_le_rayleighMinMax b hb hlam heq
       ⟨_, Submodule.span_le.2 (Set.range_subset_iff.2 hwL),
-        by rw [finrank_span_eq_card hli, Fintype.card_fin]⟩)
+        finrank_span_eq_of_forall_energy_sum_lt hw⟩)
   · -- Eventually `Lₘ` contains a test family with Rayleigh quotients below `(λₙ + a) / 2`.
     filter_upwards [key (half_pos (sub_pos.2 ha))] with m ⟨w, hwL, hw⟩
     exact (rayleighMinMax_le_of_forall_energy_sum_lt hwL hw).trans_lt (by linarith)
