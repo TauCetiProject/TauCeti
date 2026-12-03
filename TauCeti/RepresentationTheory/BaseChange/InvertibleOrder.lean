@@ -9,6 +9,7 @@ public import Mathlib.RepresentationTheory.Maschke
 public import TauCeti.RepresentationTheory.BaseChange
 public import TauCeti.RepresentationTheory.Invariants
 public import TauCeti.RepresentationTheory.Irreducible
+import TauCeti.Algebra.Algebra.NatCast
 import TauCeti.GroupTheory.Index.Basic
 import TauCeti.LinearAlgebra.Submodule.Compl
 
@@ -86,10 +87,6 @@ variable {V : Type*} [AddCommGroup V] [Module R V]
 
 section Comparison
 
-/-- A natural number which is a unit of `R` is a unit of every `R`-algebra. -/
-private theorem isUnit_natCast_algebraMap {n : ℕ} (hn : IsUnit (n : R)) : IsUnit (n : A) := by
-  simpa using hn.map (algebraMap R A)
-
 /-- The averaging projection onto the invariants, as a linear map with values in them. -/
 private noncomputable def averageInvariants [Fintype G] [Invertible (Fintype.card G : R)]
     (ρ : Representation R G V) : V →ₗ[R] ρ.invariants :=
@@ -113,7 +110,7 @@ theorem invariantsBaseChangeMap_bijective_of_isUnit (hG : IsUnit (Nat.card G : R
   let _ := Fintype.ofFinite G
   rw [Nat.card_eq_fintype_card] at hG
   let _ : Invertible (Fintype.card G : R) := hG.invertible
-  let _ : Invertible (Fintype.card G : A) := (isUnit_natCast_algebraMap (A := A) hG).invertible
+  let _ : Invertible (Fintype.card G : A) := (hG.natCast_of_algebra (L := A)).invertible
   -- The scalar extension of the averaging projection is a retraction of the comparison map.
   have hret (x : A ⊗[R] ρ.invariants) :
       ρ.averageInvariants.lTensor A (ρ.invariantsBaseChangeMap x : A ⊗[R] V) = x := by
@@ -244,7 +241,7 @@ theorem isIrreducible_baseChange_of_isUnit (hG : IsUnit (Nat.card G : R))
     (ρ : Representation R G V) {K : Type*} [Field K] [IsAlgClosed K] [Algebra R K]
     [(baseChange K ρ).IsIrreducible] (k : Type*) [Field k] [Algebra R k] :
     (baseChange k ρ).IsIrreducible := by
-  have : NeZero (Nat.card G : k) := ⟨(isUnit_natCast_algebraMap (A := k) hG).ne_zero⟩
+  have : NeZero (Nat.card G : k) := ⟨hG.natCast_ne_zero_of_algebra⟩
   refine isIrreducible_of_finrank_intertwiningMap_self_eq_one ?_
   rw [finrank_intertwiningMap_baseChange_of_isUnit hG,
     ← finrank_intertwiningMap_baseChange_of_isUnit (A := K) hG]

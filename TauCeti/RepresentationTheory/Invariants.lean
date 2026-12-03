@@ -94,10 +94,10 @@ first variable: its invariants are `Tor'ₙ(N, M^G)`.
 * `Representation.IntertwiningMap.map_averageMap`: intertwining maps commute with averaging.
 * `Convex.averageMap_mem`: an invariant convex set contains the average of the orbit of each of
   its points, which is a fixed point.
-* `Representation.range_norm_eq_invariants`: the group sum `Representation.norm ρ` has the
-  invariants as its range.
 * `Representation.isComplemented_invariants_of_isUnit`: when `#G` is invertible, the invariants
   are a direct summand.
+* `Representation.range_norm_eq_invariants`: the group sum `Representation.norm ρ` has the
+  invariants as its range.
 * `Representation.range_norm_eq_invariants_of_projective`: the same conclusion without
   inverting the group order, when the underlying group-algebra module is projective.
 * `Representation.range_norm_trivial`: for trivial coefficients, the range of the norm is the ideal
