@@ -54,6 +54,11 @@ commutes with the truncation of symmetric jets to lower order.
   (`TauCeti.SymmetricJet.ker_truncate`), and truncation is onto
   (`TauCeti.SymmetricJet.truncate_surjective`): this is the exact sequence
   `0 → Sym^(r+1)(E, F) → J^(r+1) → J^r → 0` of symmetric jets.
+* `TauCeti.SymmetricJet.symmetricJetCoordChange_ofTop`: coordinate changes preserve the jets with
+  only a top component and act on them tensorially, `A ↦ g x ∘ A ∘ (Dh(x) × ⋯ × Dh(x))`. Its
+  form for tuples is `TauCeti.linearJetCoordChange_single_last`, proved through the comparison
+  `TauCeti.linearJetCoordChange_eq_jetCoordChange` with the higher-order chain rule
+  `TauCeti.jetCoordChange`, whose top-order terms are affine in the top component.
 * `TauCeti.SymmetricJet.oneEquiv`: a symmetric jet of order one is a value and a derivative, and
   its coordinate changes are the first-jet transformations
   `ContinuousLinearMap.firstJetPullback` (`TauCeti.SymmetricJet.oneEquiv_symmetricJetCoordChange`).
@@ -276,6 +281,91 @@ theorem symmetrizeJets_eq_of_forall_apply_const_eq {A B : (i : Fin (r + 1)) → 
     funext y
     simp only [finiteJetPolynomial_apply, hAB]
   rw [hpoly]
+
+/-! ### Linear and nonlinear coordinate changes of jets -/
+
+/-- **Linear coordinate changes are the higher-order chain rule.** On a symmetric tuple, the
+coordinate change of jets along `h` and a linear change of fibre coordinates `g`
+(`TauCeti.linearJetCoordChange`) is the coordinate change `TauCeti.jetCoordChange` along `h` and
+the fibre map `(z, v) ↦ g z v`, as soon as `h` and `g` are `C^r` at `x`. -/
+theorem linearJetCoordChange_eq_jetCoordChange [CharZero 𝕜] {h : E' → E} {g : E' → F →L[𝕜] G}
+    {x : E'} (hh : ContDiffAt 𝕜 r h x) (hg : ContDiffAt 𝕜 r g x)
+    {A : (i : Fin (r + 1)) → E [×i.val]→L[𝕜] F} (hA : A ∈ symmetricJets 𝕜 E F r) :
+    linearJetCoordChange r h g x A = jetCoordChange r h (fun p : E' × F ↦ g p.1 p.2) x A := by
+  -- Both sides are the jet at `x` of `z ↦ g z (P (h z))` for the Taylor polynomial `P` of `A`,
+  -- whose jet at `h x` is `A` itself since `A` is symmetric.
+  have hP := contDiff_finiteJetPolynomial (n := ω) r A (h x)
+  have hA' : (fun i : Fin (r + 1) ↦ iteratedFDeriv 𝕜 i.val (finiteJetPolynomial r A (h x)) (h x)) =
+      A :=
+    funext fun i ↦ iteratedFDeriv_finiteJetPolynomial_self r A (h x) i (mem_symmetricJets.1 hA i)
+  have hg' : ContDiffAt 𝕜 r (fun p : E' × F ↦ g p.1 p.2)
+      (x, finiteJetPolynomial r A (h x) (h x)) :=
+    (hg.comp _ contDiffAt_fst).clm_apply contDiffAt_snd
+  have hL := linearJetCoordChange_iteratedFDeriv hP.contDiffAt le_top hh hg
+  have hN := jetCoordChange_iteratedFDeriv hh (hP.contDiffAt.of_le le_top) hg'
+  rw [hA'] at hL hN
+  exact hL.trans hN.symm
+
+/-- **Coordinate changes of top-order jets are tensorial.** If `h` and `g` are `C^r` at `x`, the
+coordinate change of jets takes the tuple whose only component is a symmetric map `A` of top
+order `r` to the tuple whose only component is `g x ∘ A ∘ (Dh(x) × ⋯ × Dh(x))`: no lower-order
+terms appear, and the top component transforms by the derivatives at `x` alone. -/
+theorem linearJetCoordChange_single_last [CharZero 𝕜] {h : E' → E} {g : E' → F →L[𝕜] G}
+    {x : E'} (hh : ContDiffAt 𝕜 r h x) (hg : ContDiffAt 𝕜 r g x) {A : E [×r]→L[𝕜] F}
+    (hA : ∀ (v : Fin r → E) (σ : Perm (Fin r)), A (v ∘ σ) = A v) :
+    linearJetCoordChange r h g x
+        (Pi.single (M := fun i : Fin (r + 1) ↦ E [×i.val]→L[𝕜] F) (Fin.last r) A) =
+      Pi.single (M := fun i : Fin (r + 1) ↦ E' [×i.val]→L[𝕜] G) (Fin.last r)
+        ((g x).compContinuousMultilinearMap (A.compContinuousLinearMap fun _ ↦ fderiv 𝕜 h x)) := by
+  set T := Pi.single (M := fun i : Fin (r + 1) ↦ E [×i.val]→L[𝕜] F) (Fin.last r) A
+  have hT : T ∈ symmetricJets 𝕜 E F r := (single_mem_symmetricJets_iff (Fin.last r)).2 hA
+  funext i
+  rcases Nat.eq_zero_or_pos i.val with hi | hi
+  · -- In order zero only the value `g x (T 0 0)` remains.
+    obtain rfl : i = 0 := Fin.ext hi
+    ext v
+    refine (linearJetCoordChange_apply_zero r h g x T v).trans ?_
+    rcases Nat.eq_zero_or_pos r with rfl | hr
+    · -- For `r = 0` the order zero is the top order and both sides are `g x (A 0)`.
+      exact congrArg (fun w ↦ g x (A w)) (Subsingleton.elim _ _)
+    · have h0 : (0 : Fin (r + 1)) ≠ Fin.last r := Fin.ne_of_val_ne (by simp; omega)
+      simp only [T, Pi.single_eq_of_ne h0]
+      exact (g x).map_zero
+  · -- In positive order the nonlinear terms of the chain rule cancel against the zero jet.
+    have hr : (r : ℕ∞ω) ≠ 0 := by exact_mod_cast (hi.trans_le (Nat.lt_succ_iff.1 i.isLt)).ne'
+    have hzero : jetCoordChange r h (fun p : E' × F ↦ g p.1 p.2) x
+        (0 : (i : Fin (r + 1)) → E [×i.val]→L[𝕜] F) = 0 := by
+      rw [← linearJetCoordChange_eq_jetCoordChange hh hg (symmetricJets 𝕜 E F r).zero_mem]
+      exact (linearJetCoordChange r h g x).map_zero
+    have hsub := jetCoordChange_sub_of_eq_lt h (fun p : E' × F ↦ g p.1 p.2) x (j₁ := T)
+      (j₂ := 0) hi fun k hk ↦ Pi.single_eq_of_ne (Fin.ne_of_lt (hk.trans_le i.is_le)) _
+    have h0 : (0 : Fin (r + 1)) ≠ Fin.last r := Fin.ne_of_val_ne (by simp; omega)
+    have hT0 : T 0 0 = 0 := by
+      simp only [T, Pi.single_eq_of_ne h0]
+      -- The zero of the family `fun i ↦ E [×i]→L[𝕜] F` at `0` is the zero multilinear map.
+      rfl
+    -- The vertical derivative of `(z, v) ↦ g z v` at `(x, 0)` is `g x`.
+    have hD : (fderiv 𝕜 (fun p : E' × F ↦ g p.1 p.2) (x, 0)).comp
+        (ContinuousLinearMap.inr 𝕜 E' F) = g x := by
+      have hd : HasFDerivAt (fun p : E' × F ↦ g p.1 p.2)
+          ((g x).comp (ContinuousLinearMap.snd 𝕜 E' F) +
+            ((fderiv 𝕜 g x).comp (ContinuousLinearMap.fst 𝕜 E' F)).flip 0) (x, 0) :=
+        ((hg.differentiableAt hr).hasFDerivAt.comp (x, (0 : F))
+          (hasFDerivAt_fst (𝕜 := 𝕜) (p := (x, (0 : F))))).clm_apply
+            (hasFDerivAt_snd (𝕜 := 𝕜) (p := (x, (0 : F))))
+      rw [hd.fderiv]
+      ext v
+      simp
+    rw [hzero, Pi.zero_apply, Pi.zero_apply, sub_zero, sub_zero, hT0, hD] at hsub
+    rw [linearJetCoordChange_eq_jetCoordChange hh hg hT, hsub]
+    by_cases hil : i = Fin.last r
+    · subst hil
+      simp only [T, Pi.single_eq_same]
+      -- The two sides only differ in the index type `Fin (Fin.last r).val`, which is `Fin r`.
+      rfl
+    · simp only [T, Pi.single_eq_of_ne hil]
+      ext v
+      simp
 
 /-! ### Coordinate changes of symmetric jets -/
 
@@ -503,6 +593,39 @@ theorem ker_truncate [CharZero 𝕜] :
       exact hj'.symm
   · rintro ⟨A, rfl⟩
     exact truncate_ofTop (Nat.lt_succ_self r) A
+
+/-- The tuple of `ofTop A` has the symmetrization of `A` in the top order and zero below. -/
+theorem toJets_ofTop [CharZero 𝕜] (A : E [×r]→L[𝕜] F) :
+    toJets 𝕜 E F r (ofTop 𝕜 E F r A) = Pi.single (M := fun i : Fin (r + 1) ↦ E [×i.val]→L[𝕜] F)
+      (Fin.last r) (ContinuousMultilinearMap.symmetrize 𝕜 (Fin r) E F A) := by
+  funext i
+  by_cases hi : i = Fin.last r
+  · subst hi
+    rw [Pi.single_eq_same]
+    exact toJets_ofTop_last A
+  · rw [Pi.single_eq_of_ne hi]
+    exact toJets_ofTop_of_ne_last A hi
+
+/-- **Coordinate changes of top-order jets are tensorial.** If the coordinate maps `h` and `g` are
+`C^r` at `x`, the coordinate change of symmetric `r`-jets takes `ofTop A` to
+`ofTop (g x ∘ A ∘ (Dh(x) × ⋯ × Dh(x)))`: the jets with only a top component are preserved, and
+on them the coordinate change is the tensorial transformation by the derivatives at `x`. -/
+theorem symmetricJetCoordChange_ofTop [CharZero 𝕜] {h : E' → E} {g : E' → F →L[𝕜] G} {x : E'}
+    (hh : ContDiffAt 𝕜 r h x) (hg : ContDiffAt 𝕜 r g x) (A : E [×r]→L[𝕜] F) :
+    symmetricJetCoordChange r h g x (ofTop 𝕜 E F r A) =
+      ofTop 𝕜 E' G r
+        ((g x).compContinuousMultilinearMap (A.compContinuousLinearMap fun _ ↦ fderiv 𝕜 h x)) := by
+  rw [symmetricJetCoordChange_apply, toJets_ofTop,
+    linearJetCoordChange_single_last hh hg (ContinuousMultilinearMap.symmetrize_apply_comp_perm A),
+    ofTop_apply]
+  -- Both sides are symmetrizations; their tuples agree on the diagonals.
+  refine symmetrizeJets_eq_of_forall_apply_const_eq fun i v ↦ ?_
+  by_cases hi : i = Fin.last r
+  · subst hi
+    simp only [Pi.single_eq_same, ContinuousLinearMap.compContinuousMultilinearMap_coe,
+      Function.comp_apply, ContinuousMultilinearMap.compContinuousLinearMap_apply]
+    rw [ContinuousMultilinearMap.symmetrize_apply_const]
+  · simp only [Pi.single_eq_of_ne hi]
 
 /-! ### Symmetric jets of order one -/
 
