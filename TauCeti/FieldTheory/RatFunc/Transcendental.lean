@@ -167,9 +167,10 @@ theorem map_algebraMap_ratFuncAlgebraOfTranscendental {F' G : Type*} [Field F'] 
     [FunLike G F F'] [AlgHomClass G k F F'] (f : G)
     (hx : Transcendental k x) (r : RatFunc k) :
     f (letI := ratFuncAlgebraOfTranscendental hx; algebraMap (RatFunc k) F r) =
-      letI := ratFuncAlgebraOfTranscendental (hx.algHom f (AlgHom.ofClass f).injective)
+      letI := ratFuncAlgebraOfTranscendental
+        ((transcendental_algHom_iff f (AlgHom.ofClass f).injective).2 hx)
       algebraMap (RatFunc k) F' r := by
-  have hy := hx.algHom f (AlgHom.ofClass f).injective
+  have hy := (transcendental_algHom_iff f (AlgHom.ofClass f).injective).2 hx
   -- Both sides are `k`-algebra maps out of `k(X)` sending `X` to `f x`.
   have h : (AlgHom.ofClass f).comp
         (k⟮x⟯.val.comp (RatFunc.algEquivOfTranscendental x hx).toAlgHom) =

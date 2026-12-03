@@ -33,10 +33,20 @@ Nonlinear operations on Sobolev sections, such as products, are local, and their
 regularity in a chart is a Euclidean statement; this result turns such statements into
 statements about `W^{k,p}(V)`.
 
+In particular, a section `s` vanishing off a closed subset `L` of the domain of chart `i`, whose
+chart-`i` reading has Sobolev components, defines an element of `W^{k,p}(V)`
+(`TauCeti.SobolevSection.exists_ae_eq_coord_of_forall_notMem_eq_zero`). In chart `j` its reading is
+the transfer of its chart-`i` reading on the piece of
+`TauCeti.FiniteBundleAtlas.exists_transfer_piece` and zero on the open set lying over the
+complement of `L`; the two glue (`TauCeti.Wkp.exists_glue`).
+
 ## Main results
 
 * `TauCeti.SobolevSection.exists_ae_eq_coord_of_forall_isCompact_closure`: interior regularity in
   every chart gives an element of `W^{k,p}(V)`.
+* `TauCeti.SobolevSection.exists_ae_eq_coord_of_forall_notMem_eq_zero`: a section vanishing off a
+  closed subset of the domain of one chart, with Sobolev reading in that chart, gives an element of
+  `W^{k,p}(V)`.
 -/
 
 public section
@@ -99,6 +109,42 @@ theorem exists_ae_eq_coord_of_forall_isCompact_closure [T2Space M] {s : ∀ x, V
     A.sectionChartData.chartValueL_ae_eq_coord μ p k (hv i)
   exact ⟨⟨v, (A.sectionChartData.mem_sobolevSections_iff μ p k).2 ⟨s, hcoord⟩⟩,
     fun i ↦ (hcoord i).trans (A.sectionChartData_coord_ae_eq μ i s)⟩
+
+/-- **Sections supported in one chart are Sobolev sections.** On a compact Hausdorff manifold
+given by a finite bundle atlas, with an additive Haar measure `μ`, let `L` be a closed subset of the
+domain of chart `i`, and `s` a section vanishing off `L` whose chart-`i` reading has components
+`u l ∈ W^{k,p}(A.image i)` in the basis `Module.finBasis ℝ F`. Then `s` defines an element of
+`W^{k,p}(V)`: there is an element whose chart data are the readings of `s` in every chart. -/
+theorem exists_ae_eq_coord_of_forall_notMem_eq_zero [T2Space M] {i : Fin A.n} {L : Set M}
+    (hL : IsClosed L) (hLi : L ⊆ A.dom i) {s : ∀ x, V x} (hs : ∀ x ∉ L, s x = 0)
+    (u : Fin (finrank ℝ F) → Wkp μ (A.image i) p k)
+    (hu : ∀ l, (Wkp.value k (u l) : E → ℝ) =ᵐ[μ.restrict (A.image i)]
+      fun y ↦ (finBasis ℝ F).repr (A.coord i s y) l) :
+    ∃ w : SobolevSection A μ p k,
+      ∀ j, A.sectionChartData.chartValueL μ p k j w =ᵐ[μ.restrict (A.image j)] A.coord j s := by
+  have := A.compactSpace
+  have := ChartedSpace.locallyCompactSpace E M
+  obtain ⟨U, hU, hLU, hUi, -⟩ :=
+    exists_open_between_and_isCompact_closure hL.isCompact (A.isOpen_dom i) hLi
+  refine exists_ae_eq_coord_of_forall_isCompact_closure fun j Q _ hQj m ↦ ?_
+  obtain ⟨P, R, hP, hPc, hPD, hPQ, hR, hcov, hRL⟩ :=
+    A.exists_transfer_piece hLU hU hUi hL.isCompact j
+  have hPj : P ≤ A.image j := SetLike.coe_subset_coe.1 (hP.trans (A.overlap_subset_image i j))
+  -- On `P` the reading of `s` is the transfer of its chart-`i` reading; on `R` it vanishes.
+  let W : Bool → Opens E := fun b ↦ cond b P R
+  let w : ∀ b, Wkp μ (W b) p k := fun b ↦
+    Bool.rec (motive := fun b ↦ Wkp μ (W b) p k) 0 (A.transferL μ p k i j hPc hPD hPQ u m) b
+  have hR0 : (Wkp.value k (0 : Wkp μ R p k) : E → ℝ) =ᵐ[μ.restrict R]
+      fun y ↦ (finBasis ℝ F).repr (A.coord j s y) m := by
+    filter_upwards [Lp.coeFn_zero ℝ p (μ.restrict (R : Set E)),
+      ae_restrict_mem R.isOpen.measurableSet] with y h0 hy
+    simpa [← Wkp.valueL_apply, A.coord_eq_zero (hR hy) (hs _ (hRL y hy))] using h0
+  obtain ⟨v, hv, -, -⟩ := Wkp.exists_glue (V := W) (Bool.forall_bool.2 ⟨hR, hPj⟩)
+    (hcov.trans (iSup_bool_eq (f := W)).ge) k w (Bool.forall_bool.2
+      ⟨hR0, A.value_transferL_ae_of_coord μ p k hP hPc hPD hPQ s u hu m⟩)
+  have hQ : Q ≤ A.image j := SetLike.coe_subset_coe.1 (subset_closure.trans hQj)
+  exact ⟨Wkp.restrictL hQ k v, (Wkp.value_restrictL_ae hQ k v).trans
+    (ae_restrict_of_ae_restrict_of_subset (SetLike.coe_subset_coe.2 hQ) hv)⟩
 
 end SobolevSection
 

@@ -7,13 +7,16 @@ module
 
 public import TauCeti.Algebra.Ring.Subgroup
 public import Mathlib.Algebra.Algebra.Subalgebra.Basic
+public import Mathlib.Data.Nat.Factorial.Basic
 public import Mathlib.LinearAlgebra.Basis.Defs
 public import Mathlib.RingTheory.Ideal.Operations
 
+import TauCeti.RingTheory.Ideal.Maps
 import TauCeti.RingTheory.Regular.Pair
 import Mathlib.Algebra.Ring.Regular
 import Mathlib.Tactic.Nontriviality
 import Mathlib.Algebra.Ring.GeomSum
+import Mathlib.LinearAlgebra.SModEq.Pow
 import Mathlib.LinearAlgebra.Finsupp.Span
 import Mathlib.LinearAlgebra.Pi
 import Mathlib.Tactic.LinearCombination
@@ -99,8 +102,8 @@ of an ideal on a module, complementing `Mathlib/RingTheory/Ideal/Operations.lean
   `I ⊔ J` are controlled by the corresponding power of the left ideal `J`.
 * `Ideal.span_pair_pow_eq_span_singleton`: if `z (1 - t) = x ^ n` with `t ∈ (x, z)` and
   the left ideals `(x, z)` and `(z)` are two-sided, then `(x, z) ^ n = (z)`.
-* `Ideal.pow_pow_sub_pow_pow_mem_pow_succ`: if `n ∈ I` and `a ≡ b` modulo `I`, then
-  `a ^ n ^ k ≡ b ^ n ^ k` modulo `I ^ (k + 1)`.
+* `Ideal.pow_pow_sub_pow_pow_mem_pow_succ`: if `(n : R) ∈ I` for a natural number `n` and
+  `a ≡ b` modulo `I` for commuting `a` and `b`, then `a ^ n ^ k ≡ b ^ n ^ k` modulo `I ^ (k + 1)`.
 * `Ideal.isTwoSided_span_of_subset_center`: a left ideal spanned by central elements is two-sided.
 * `Ideal.coe_span_subset_of_forall_mul_mem`: a left ideal lies in an additive submonoid containing
   every left multiple of its generators.
@@ -263,6 +266,14 @@ end CommSemiring
 section CommRing
 
 variable {R : Type*} [CommRing R]
+
+/-- If `I` contains a nonzero natural number `q`, then it contains `n!` to depth `k` as soon as
+`q^k ≤ n`. No primality assumption on `q` is needed. -/
+theorem natCast_factorial_mem_pow (I : Ideal R) {q : ℕ} (hq : q ≠ 0) (hI : (q : R) ∈ I)
+    {k n : ℕ} (hn : q ^ k ≤ n) : (n.factorial : R) ∈ I ^ k := by
+  obtain ⟨c, hc⟩ := Nat.dvd_factorial (pow_pos (Nat.pos_of_ne_zero hq) k) hn
+  rw [hc, Nat.cast_mul, Nat.cast_pow]
+  exact (I ^ k).mul_mem_right _ (Ideal.pow_mem_pow hI k)
 
 /-- **A square root of `1` congruent to `1` modulo a square-zero ideal is `1`** when `2` is a
 unit: `2 (x - 1) = (x ^ 2 - 1) - (x - 1) ^ 2` vanishes. -/
@@ -749,6 +760,24 @@ theorem Ideal.span_pair_pow_eq_span_singleton {R : Type*} [Ring R] {x z t : R} {
     exact add_mem (Ideal.mul_mem_right _ _ (Ideal.pow_mem_pow hxm n))
       (Ideal.mul_mem_left _ _ (Ideal.pow_mem_pow ht n))
 
+/-- If the natural number `n` has its image `(n : R)` in a left ideal `I` and `a ≡ b` modulo `I`
+for commuting `a` and `b`, then `a ^ n ^ k ≡ b ^ n ^ k` modulo `I ^ (k + 1)`. Over a commutative
+ring this is `SModEq.pow_pow_add_one`; its case `I = (n)` is `dvd_sub_pow_of_dvd_sub`. -/
+theorem Ideal.pow_pow_sub_pow_pow_mem_pow_succ {R : Type*} [Ring R] {I : Ideal R} {n : ℕ}
+    (hn : (n : R) ∈ I) {a b : R} (hab : Commute a b) (h : a - b ∈ I) (k : ℕ) :
+    a ^ n ^ k - b ^ n ^ k ∈ I ^ (k + 1) := by
+  -- `a` and `b` generate a commutative subring `S`, where this is `SModEq.pow_pow_add_one` for
+  -- the ideal `I ∩ S` of `S`; its powers lie in those of `I`.
+  let S := Subring.closure {a, b}
+  have hS : IsMulCommutative S :=
+    Subring.isMulCommutative_closure (Set.pairwise_pair.mpr fun _ ↦ ⟨hab, hab.symm⟩)
+  let _ : CommRing S := { S.toRing with mul_comm := hS.is_comm.comm }
+  let a' : S := ⟨a, Subring.subset_closure (by simp)⟩
+  let b' : S := ⟨b, Subring.subset_closure (by simp)⟩
+  have h' : a' ≡ b' [SMOD I.comap S.subtype] := SModEq.sub_mem.mpr h
+  simpa [a', b'] using Ideal.map_mem_pow_of_le_comap S.subtype le_rfl
+    (SModEq.sub_mem.mp (h'.pow_pow_add_one (p := n) (by simpa using hn) k))
+
 /-- **A pair whose square is principal.** In a commutative semiring, if `x ^ 2 = z m` with `z`
 and `m` coprime, then `(z, x) ^ 2 = (z)`. For a squarefree integer `d = p m` with `p` prime,
 applied to a square root `x` of `d`, this is the ramified factorization `(p) = (p, √d) ^ 2`. -/
@@ -874,21 +903,6 @@ theorem span_singleton_pow_inf_span_singleton_pow_eq_span_singleton_mul [NoZeroD
   exact span_singleton_pow_inf_span_singleton_pow_eq_span_singleton_mul_of_isSMulRegular
     (IsRegular.of_ne_zero' hp).left.isSMulRegular
     (IsRegular.of_ne_zero' hq).left.isSMulRegular h r s
-
-/-- If `n` lies in an ideal `I` and `a ≡ b` modulo `I`, then `a ^ n ^ k ≡ b ^ n ^ k` modulo
-`I ^ (k + 1)`. This is the ideal form of `dvd_sub_pow_of_dvd_sub`, which is the case `I = (n)`. -/
-theorem pow_pow_sub_pow_pow_mem_pow_succ {I : Ideal A} {n : ℕ} (hn : (n : A) ∈ I) {a b : A}
-    (h : a - b ∈ I) (k : ℕ) : a ^ n ^ k - b ^ n ^ k ∈ I ^ (k + 1) := by
-  induction k with
-  | zero => simpa using h
-  | succ k ih =>
-    rw [pow_succ n k, pow_mul, pow_mul, ← geom_sum₂_mul, pow_succ']
-    refine mul_mem_mul ?_ ih
-    -- Modulo `I`, the geometric sum is `n * b ^ (n ^ k * (n - 1))`, and `n ∈ I`.
-    have hk : Ideal.Quotient.mk I (a ^ n ^ k) = Ideal.Quotient.mk I (b ^ n ^ k) := by
-      rw [map_pow, map_pow, Ideal.Quotient.eq.mpr h]
-    rw [← Ideal.Quotient.eq_zero_iff_mem, RingHom.map_geom_sum₂, hk, geom_sum₂_self,
-      ← map_natCast (Ideal.Quotient.mk I), Ideal.Quotient.eq_zero_iff_mem.mpr hn, zero_mul]
 
 open Function in
 /-- For a finite pairwise coprime family of ideals in a commutative semiring, `(⨅ i, I i) ^ n`

@@ -281,10 +281,7 @@ theorem gradedExtForget_bijective [GradedAlgebra 𝒜] [IsNoetherianRing A]
     have : Module.Finite A (kernelObj π) :=
       inferInstanceAs (Module.Finite A (LinearMap.ker π.hom))
     let S := ShortComplex.mk (kernelι π) π (kernelι_comp π)
-    have hS : S.ShortExact :=
-      { exact := exact_iff.2 (by simpa [S, hom_kernelι] using LinearMap.exact_subtype_ker_map π.hom)
-        mono_f := (mono_iff_injective _).2 (by simp [S, hom_kernelι])
-        epi_g := (epi_iff_surjective _).2 hπ }
+    have hS : S.ShortExact := shortExact_kernelι π hπ
     have : Module.Projective A (free 𝒜 d) := inferInstanceAs (Module.Projective A (⨁ _ : I, A))
     have : Projective S.X₂ := projective_of_module_projective _
     have : Projective (S.map toModuleCat).X₂ :=

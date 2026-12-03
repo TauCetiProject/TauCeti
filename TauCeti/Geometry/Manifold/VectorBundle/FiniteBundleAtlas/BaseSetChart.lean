@@ -34,7 +34,8 @@ the chart domains gives chart cutoffs along these restricted charts
 
 A smooth partition of unity subordinate to the chart domains of `A` gives a square chart partition
 of the dual-density bundle in these charts and preferred frames
-(`TauCeti.FiniteBundleAtlas.dualDensitySquareChartPartition`).
+(`TauCeti.FiniteBundleAtlas.dualDensitySquareChartPartition`), and one of `V` itself in the same
+charts and the preferred frames of `V` (`TauCeti.FiniteBundleAtlas.squareChartPartition`).
 -/
 
 public section
@@ -196,6 +197,27 @@ noncomputable def dualDensitySquareChartPartition [IsManifold 𝓘(ℝ, E) ∞ M
         source_subset := baseSetChart_source_subset _ _ })
     (fun _ ↦ contMDiffOn_baseSetChart_symm _ _) A.dom_subset_baseSetChart_source
 
+/-- The source of the dual-density center chart lies in the base set of the preferred
+trivialization of `V` at the centre. -/
+theorem dualDensityCenterChart_source_subset_baseSet (i : Fin A.n) :
+    (A.dualDensityCenterChart i).source ⊆ (trivializationAt F V (A.center i)).baseSet :=
+  fun _ hx ↦ (baseSetChart_source_subset _ _ hx).1
+
+/-- The square chart partition of `V` with the charts and cutoffs of
+`A.dualDensitySquareChartPartition ρ hρ` and the preferred frames of `V` at the centres of `A`.
+Its localizations of the tests of `V` pair with the localizations, along
+`A.dualDensitySquareChartPartition ρ hρ`, of the distributional sections of `V`. -/
+noncomputable def squareChartPartition [IsManifold 𝓘(ℝ, E) ∞ M]
+    (ρ : SmoothPartitionOfUnity (Fin A.n) 𝓘(ℝ, E) M univ) (hρ : ρ.IsSubordinate A.dom) :
+    SquareChartPartition (Fin A.n) 𝓘(ℝ, E) F V :=
+  SquareChartPartition.ofIsSubordinate A ρ hρ
+    (fun i ↦
+      { chart := A.dualDensityCenterChart i
+        trivialization := trivializationAt F V (A.center i)
+        contMDiffOn_chart := contMDiffOn_baseSetChart _ _
+        source_subset := A.dualDensityCenterChart_source_subset_baseSet i })
+    (fun _ ↦ contMDiffOn_baseSetChart_symm _ _) A.dom_subset_baseSetChart_source
+
 section DualDensitySquareChartPartition
 
 variable [IsManifold 𝓘(ℝ, E) ∞ M]
@@ -233,6 +255,34 @@ theorem dualDensitySquareChartPartition_cutoff_symm_eq_zero {y : E}
     (A.dualDensityCenterChart_apply_eq_chart i _).symm.trans
       ((A.dualDensityCenterChart i).right_inv hyc)
   exact hy (A.mem_image.2 ⟨_, hx, hc⟩)
+
+@[simp]
+theorem squareChartPartition_chartData_chart :
+    ((A.squareChartPartition ρ hρ).chartData i).chart = A.dualDensityCenterChart i := by
+  rw [squareChartPartition, SquareChartPartition.ofIsSubordinate_chartData]
+
+@[simp]
+theorem squareChartPartition_chartData_trivialization :
+    ((A.squareChartPartition ρ hρ).chartData i).trivialization =
+      trivializationAt F V (A.center i) := by
+  rw [squareChartPartition, SquareChartPartition.ofIsSubordinate_chartData]
+
+@[simp]
+theorem squareChartPartition_cutoff :
+    (A.squareChartPartition ρ hρ).cutoff = ρ.sqrtNormalized := by
+  rw [squareChartPartition, SquareChartPartition.ofIsSubordinate_cutoff]
+
+/-- The partitions `A.squareChartPartition ρ hρ` and `A.dualDensitySquareChartPartition ρ hρ`
+read their cutoffs in the same charts. -/
+theorem chartCutoff_squareChartPartition_apply (y : E) :
+    (A.squareChartPartition ρ hρ).chartCutoff i y =
+      (A.dualDensitySquareChartPartition ρ hρ).chartCutoff i y := by
+  by_cases hy : y ∈ (A.dualDensityCenterChart i).target
+  · rw [SquareChartPartition.chartCutoff_apply_of_mem _ (by simpa using hy),
+      SquareChartPartition.chartCutoff_apply_of_mem _ (by simpa using hy)]
+    simp
+  · rw [SquareChartPartition.chartCutoff_apply_of_notMem _ (by simpa using hy),
+      SquareChartPartition.chartCutoff_apply_of_notMem _ (by simpa using hy)]
 
 end DualDensitySquareChartPartition
 

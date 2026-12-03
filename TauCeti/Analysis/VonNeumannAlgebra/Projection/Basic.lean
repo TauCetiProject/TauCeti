@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Order.CompleteSublattice
 public import Mathlib.Topology.Algebra.Module.ClosedSubmodule
-public import TauCeti.Analysis.VonNeumannAlgebra.Basic
+public import TauCeti.Analysis.VonNeumannAlgebra.Lattice
 import Mathlib.Algebra.Order.Star.Projection
 import TauCeti.Analysis.InnerProductSpace.Projection.Basic
 import TauCeti.Topology.Algebra.Module.ClosedSubmodule
@@ -38,8 +38,16 @@ Loewner order — equivalently by inclusion of ranges:
 * unitaries `u ∈ M` act as order automorphisms `VonNeumannAlgebra.Projection.unitaryConjOrderIso`
   preserving complements.
 
+A central projection lies in the center `M ⊓ M.commutant`; equivalently, it is a star projection
+in `M` that commutes with every member of `M`.
+
 ## Main declarations
 
+* `VonNeumannAlgebra.IsCentralProjection`,
+  `VonNeumannAlgebra.isCentralProjection_iff_forall_commute`: star projections in the center,
+  characterized by commutation with every member of `M`.
+* `VonNeumannAlgebra.isCentralProjection_iff_exists_projection`: the correspondence with bundled
+  projections of `M ⊓ M.commutant`.
 * `VonNeumannAlgebra.starProjection_iInf_mem`,
   `VonNeumannAlgebra.starProjection_topologicalClosure_iSup_mem`: lattice closure of orthogonal
   projections in `M`.
@@ -68,6 +76,65 @@ open scoped InnerProduct
 namespace VonNeumannAlgebra
 
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
+
+/-- A central projection of `M` is a star projection `z` in both `M` and `M.commutant`. -/
+def IsCentralProjection (M : VonNeumannAlgebra H) (z : H →L[ℂ] H) : Prop :=
+  IsStarProjection z ∧ z ∈ M ∧ z ∈ M.commutant
+
+/-- Central projections of `M` are exactly the star projections in its center. -/
+theorem isCentralProjection_iff_mem_inf_commutant (M : VonNeumannAlgebra H) (z : H →L[ℂ] H) :
+    M.IsCentralProjection z ↔ IsStarProjection z ∧ z ∈ M ⊓ M.commutant :=
+  and_congr Iff.rfl mem_inf.symm
+
+namespace IsCentralProjection
+
+variable {M : VonNeumannAlgebra H} {z w : H →L[ℂ] H}
+
+/-- A central projection is a star projection. -/
+theorem isStarProjection (hz : M.IsCentralProjection z) : IsStarProjection z :=
+  hz.1
+
+/-- A central projection of `M` belongs to `M`. -/
+theorem mem (hz : M.IsCentralProjection z) : z ∈ M :=
+  hz.2.1
+
+/-- A central projection of `M` belongs to the commutant of `M`. -/
+theorem mem_commutant (hz : M.IsCentralProjection z) : z ∈ M.commutant :=
+  hz.2.2
+
+/-- A central projection of `M` commutes with every operator in `M`. -/
+theorem commute (hz : M.IsCentralProjection z) {x : H →L[ℂ] H} (hx : x ∈ M) : Commute z x :=
+  ((commute_iff_eq x z).2 (mem_commutant_iff.1 hz.mem_commutant x hx)).symm
+
+/-- The orthocomplement `1 - z` of a central projection is central. -/
+theorem one_sub (hz : M.IsCentralProjection z) : M.IsCentralProjection (1 - z) :=
+  ⟨hz.isStarProjection.one_sub, sub_mem (one_mem M) hz.mem,
+    sub_mem (one_mem M.commutant) hz.mem_commutant⟩
+
+/-- The product of two central projections of `M` is central. -/
+protected theorem mul (hz : M.IsCentralProjection z) (hw : M.IsCentralProjection w) :
+    M.IsCentralProjection (z * w) :=
+  ⟨hz.isStarProjection.mul hw.isStarProjection (hz.commute hw.mem), mul_mem hz.mem hw.mem,
+    mul_mem hz.mem_commutant hw.mem_commutant⟩
+
+end IsCentralProjection
+
+/-- The zero operator is a central projection. -/
+@[simp]
+theorem isCentralProjection_zero (M : VonNeumannAlgebra H) : M.IsCentralProjection 0 :=
+  ⟨IsStarProjection.zero _, zero_mem M, zero_mem M.commutant⟩
+
+/-- The identity operator is a central projection. -/
+@[simp]
+theorem isCentralProjection_one (M : VonNeumannAlgebra H) : M.IsCentralProjection 1 :=
+  ⟨IsStarProjection.one _, one_mem M, one_mem M.commutant⟩
+
+/-- An operator `z` is a central projection of `M` exactly when it is a star projection in `M`
+that commutes with every member of `M`. -/
+theorem isCentralProjection_iff_forall_commute (M : VonNeumannAlgebra H) (z : H →L[ℂ] H) :
+    M.IsCentralProjection z ↔ IsStarProjection z ∧ z ∈ M ∧ ∀ x ∈ M, Commute z x :=
+  ⟨fun hz ↦ ⟨hz.isStarProjection, hz.mem, fun _ hx ↦ hz.commute hx⟩,
+    fun ⟨hz, hzM, h⟩ ↦ ⟨hz, hzM, mem_commutant_iff.2 fun x hx ↦ (h x hx).symm.eq⟩⟩
 
 /-! ### Invariant closed subspaces and orthogonal projections in `M` -/
 
@@ -688,5 +755,22 @@ theorem unitaryConjOrderIso_compl {u : H →L[ℂ] H} (huM : u ∈ M)
     simp only [coe_unitaryConjOrderIso, coe_compl, mul_sub, sub_mul, mul_one, hu.2]
 
 end Projection
+
+/-- A bundled projection in the center coerces to a central projection of `M`. -/
+@[simp]
+theorem Projection.isCentralProjection {M : VonNeumannAlgebra H}
+    (p : (M ⊓ M.commutant).Projection) : M.IsCentralProjection (p : H →L[ℂ] H) :=
+  (isCentralProjection_iff_mem_inf_commutant M _).2 ⟨p.isStarProjection, p.coe_mem⟩
+
+/-- An operator is a central projection exactly when it underlies a bundled projection in the
+center. -/
+theorem isCentralProjection_iff_exists_projection {M : VonNeumannAlgebra H} {z : H →L[ℂ] H} :
+    M.IsCentralProjection z ↔ ∃ p : (M ⊓ M.commutant).Projection, (p : H →L[ℂ] H) = z := by
+  constructor
+  · intro hz
+    obtain ⟨hp, hm⟩ := (isCentralProjection_iff_mem_inf_commutant M z).1 hz
+    exact ⟨⟨z, hp, hm⟩, Projection.coe_mk z hp hm⟩
+  · rintro ⟨p, rfl⟩
+    exact p.isCentralProjection
 
 end VonNeumannAlgebra

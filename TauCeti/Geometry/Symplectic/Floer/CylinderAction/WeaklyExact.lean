@@ -74,6 +74,36 @@ variable {E HM M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDime
   [ChartedSpace HM M] [IsManifold I (⊤ : ℕ∞) M] [T2Space M] {ω : SmoothTwoForm I M}
   {H : ℝ → M → ℝ} {u : ℝ × ℝ → M}
 
+omit [I.Boundaryless] [T2Space M] in
+/-- Along a solution of the Floer equation for almost complex structures tamed by `ω`, the Floer
+energy over `[-n, n] × [0, 1]` is nonnegative, and it is also the Lebesgue integral of the
+energy density. -/
+private theorem IsNondegenerate.integral_floerEnergyDensity_Icc_neg_nonneg_and_lintegral_eq
+    (hω : ω.IsNondegenerate) (hH : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) 1 (uncurry H))
+    (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 u)
+    (J : ∀ z, AlmostComplexStructure (TangentSpace I (u z)))
+    (hJ : ∀ z ∈ (univ : Set ℝ) ×ˢ Icc 0 1, (hω.symplecticFormAt (u z)).Tames (J z))
+    (hfloer : ∀ z ∈ (univ : Set ℝ) ×ˢ Icc 0 1, mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal +
+      J z (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag -
+        ω.hamiltonianVectorField (H z.2) (u z)) = 0) (n : ℕ) :
+    0 ≤ ∫ z in Icc (-(n : ℝ)) n ×ˢ Icc 0 1,
+        ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z ∧
+      ∫⁻ z in Icc (-(n : ℝ)) n ×ˢ Icc 0 1,
+          ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z) =
+        ENNReal.ofReal (∫ z in Icc (-(n : ℝ)) n ×ˢ Icc 0 1,
+          ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z) := by
+  have hsub : Icc (-(n : ℝ)) n ×ˢ Icc (0 : ℝ) 1 ⊆ (univ : Set ℝ) ×ˢ Icc 0 1 :=
+    prod_mono (subset_univ _) le_rfl
+  have hnonneg : ∀ z ∈ Icc (-(n : ℝ)) n ×ˢ Icc (0 : ℝ) 1,
+      0 ≤ ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z :=
+    fun z hz ↦ hω.floerEnergyDensity_zero_left_nonneg (hJ z (hsub hz)) (hfloer z (hsub hz))
+  refine ⟨setIntegral_nonneg (measurableSet_Icc.prod measurableSet_Icc) hnonneg, ?_⟩
+  exact (ofReal_integral_eq_lintegral_ofReal
+    ((hω.continuous_floerEnergyDensity_zero_left
+      (Floer.contMDiff_uncurry_comp_snd hH) hu).continuousOn
+      |>.integrableOn_compact (isCompact_Icc.prod isCompact_Icc))
+    (ae_restrict_of_forall_mem (measurableSet_Icc.prod measurableSet_Icc) hnonneg)).symm
+
 /-- The loops of a `C²` map `u`, `1`-periodic in its second coordinate, are `C²` and
 `1`-periodic, and if the loops converge in `C¹` to a loop with a cap as `s → ∞`, each of them has a
 cap. -/

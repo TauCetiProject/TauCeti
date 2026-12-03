@@ -202,6 +202,19 @@ theorem _root_.ContMDiffAt.mpullback_form_apply
   (Trivial.contMDiffAt_mk_iff.mp
     ((hω.mpullback_form hf hmn).continuousAlternatingMap_bundle_apply hX)).2
 
+/-- Pointwise differentiability of a pulled-back form evaluated on tangent fields: if `ω` is `C¹`
+at `f x`, `f` is `C^n` at `x` with `1 + 1 ≤ n`, and the tangent fields `X i` are differentiable at
+`x`, then `y ↦ (f^* ω)_y (X · y)` is differentiable at `x`. -/
+theorem _root_.MDifferentiableAt.mpullback_form_apply
+    (hω : ContMDiffAt I' (I'.prod 𝓘(ℝ, E' [⋀^Fin k]→L[ℝ] F)) 1
+      (fun y ↦ TotalSpace.mk' (E' [⋀^Fin k]→L[ℝ] F) y (ω y)) (f x))
+    (hf : ContMDiffAt I I' n f x) (hn : 1 + 1 ≤ n) {X : Fin k → Π y : M, TangentSpace I y}
+    (hX : ∀ i, MDifferentiableAt I I.tangent (fun y ↦ TotalSpace.mk' E y (X i y)) x) :
+    MDifferentiableAt I 𝓘(ℝ, F) (fun y ↦ mpullback I I' f ω y fun i ↦ X i y) x :=
+  (Trivial.mdifferentiableAt_mk_iff.mp
+    (((hω.mpullback_form hf hn).mdifferentiableAt one_ne_zero)
+      |>.continuousAlternatingMap_bundle_apply hX)).2
+
 /-- Let `f` be `C^n` at `x`, `m + 1 ≤ n`, and let `s` be a `C^n` local section of `f` through `x`
 over an open neighbourhood `U` of `f x`. Then a form is a `C^m` section near `f x` exactly when its
 pullback along `f` is a `C^m` section near `x`: near `f x`, the form is the pullback of its
