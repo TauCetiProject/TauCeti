@@ -56,7 +56,8 @@ which contradicts the choice of `a` and `b`.
 
 * T. Gallai, *Neuer Beweis eines Tutte'schen Satzes*, Magyar Tud. Akad. Mat. Kutató Int. Közl. 8
   (1963), 135–139.
-* R. Diestel, *Graph Theory*, 5th ed., Springer, 2017, Chapter 2, p. 45.
+* R. Diestel, *Graph Theory*, 6th ed., Springer, 2025, Chapter 2, p. 45 (definition of
+  factor-critical graphs).
 * A. Schrijver, *A Course in Combinatorial Optimization*, lecture notes (2017), second half of the
   proof of Theorem 5.1, p. 79.
 -/
@@ -64,8 +65,6 @@ which contradicts the choice of `a` and `b`.
 public section
 
 open Set
-
-open scoped symmDiff
 
 namespace SimpleGraph
 
@@ -107,6 +106,7 @@ theorem isFactorCriticalOn_singleton (v : V) : G.IsFactorCriticalOn {v} :=
 
 /-- A set `S` is factor-critical in `G` if and only if the graph `G.induce S` induced on it is
 factor-critical. -/
+@[simp]
 theorem isFactorCriticalOn_univ_induce_iff :
     (G.induce S).IsFactorCriticalOn univ ↔ G.IsFactorCriticalOn S := by
   refine ⟨fun ⟨⟨v, _⟩, h⟩ ↦ ⟨⟨v, v.property⟩, fun v hv ↦ ?_⟩, fun ⟨⟨v, hv⟩, h⟩ ↦
@@ -175,74 +175,6 @@ namespace Subgraph
 
 variable [Finite V] {M N : G.Subgraph}
 
-/-- In a maximum matching `N` of a finite graph, let `x` be a vertex missed by `N`, adjacent to a
-vertex `y` that `N` matches to `z`. Trading the edge `yz` for `xy` gives a maximum matching, whose
-vertices are those of `N` with `z` replaced by `x`. -/
-private lemma IsMaximumMatching.exists_exchange (hN : N.IsMaximumMatching) {x y z : V}
-    (hxN : x ∉ N.verts) (hxy : G.Adj x y) (hyz : N.Adj y z) :
-    ∃ N' : G.Subgraph, N'.IsMaximumMatching ∧ N'.verts = insert x (N.verts \ {z}) ∧
-      N'.edgeSet = N.edgeSet ∆ {s(x, y), s(y, z)} := by
-  have hxz : x ≠ z := fun h ↦ hxN (h ▸ hyz.snd_mem)
-  have hNx (w : V) : ¬N.Adj x w := fun h ↦ hxN h.fst_mem
-  let p : G.Walk x z := .cons hxy (.cons (N.adj_sub hyz) .nil)
-  have hp : p.IsPath := by
-    simp [p, Walk.cons_isPath_iff, hxy.ne, (N.adj_sub hyz).ne, hxz]
-  -- The path `x y z` alternates with respect to `N`: its edge `yz` lies in `N` and `xy` does not.
-  have halt : p.toSubgraph.spanningCoe.IsAlternating N.spanningCoe := by
-    intro v w w' hww' hw hw'
-    simp only [spanningCoe_adj, Walk.adj_toSubgraph_iff_mem_edges, p, Walk.edges_cons,
-      Walk.edges_nil, List.mem_cons, List.not_mem_nil, or_false, Sym2.eq_iff] at hw hw' ⊢
-    grind [N.adj_comm]
-  have hzy : N.Adj z p.penultimate := by simpa [p] using hyz.symm
-  have hN' := hN.isMatching.symmDiffEdges_toSubgraph hp halt (absurd · hxN) fun _ ↦ hzy
-  have hverts := hN.isMatching.verts_symmDiffEdges_toSubgraph hp hxz halt hxN hzy
-  refine ⟨_, ?_, hverts, ?_⟩
-  · -- The exchange keeps the number of vertices, so the number of edges.
-    refine (isMaximumMatching_iff_ncard_edgeSet_eq (toFinite _)).mpr ⟨hN', ?_⟩
-    rw [← hN.encard_edgeSet_eq, ← (toFinite N.edgeSet).cast_ncard_eq, Nat.cast_inj]
-    have h1 := hN'.ncard_verts
-    have h2 := hN.isMatching.ncard_verts
-    rw [hverts, ncard_insert_of_notMem (show x ∉ N.verts \ {z} from fun h ↦ hxN h.1),
-      ncard_sdiff_singleton_add_one hyz.snd_mem] at h1
-    omega
-  · rw [edgeSet_symmDiffEdges, Walk.edgeSet_toSubgraph]
-    congr 1
-    ext e
-    simp [p, Walk.edgeSet]
-
-/-- Let `M` and `N` be maximum matchings of a finite graph, and `t` a vertex missed by `N`. Some
-maximum matching misses `t` and matches every vertex of `M` other than `t`. -/
-private lemma IsMaximumMatching.exists_sdiff_subset (hM : M.IsMaximumMatching)
-    (hN : N.IsMaximumMatching) {t : V} (ht : t ∉ N.verts) :
-    ∃ N' : G.Subgraph, N'.IsMaximumMatching ∧ t ∉ N'.verts ∧ M.verts \ {t} ⊆ N'.verts := by
-  induction hn : (M.edgeSet \ N.edgeSet).ncard using Nat.strong_induction_on generalizing N with
-  | _ n ih =>
-  by_cases hsub : M.verts \ {t} ⊆ N.verts
-  · exact ⟨N, hN, ht, hsub⟩
-  obtain ⟨x, ⟨hxM, hxt⟩, hxN⟩ := not_subset.mp hsub
-  obtain ⟨y, hxy, -⟩ := hM.isMatching hxM
-  -- The `M`-partner `y` of `x` is matched by `N`, since `N` is a maximal matching.
-  have hyN : y ∈ N.verts :=
-    ((maximal_isMatching_iff.mp (hN.maximal (toFinite _))).2 (M.adj_sub hxy)).resolve_left hxN
-  obtain ⟨z, hyz, -⟩ := hN.isMatching hyN
-  obtain ⟨N', hN', hverts, hedges⟩ := hN.exists_exchange hxN (M.adj_sub hxy) hyz
-  have htx : t ≠ x := fun h ↦ hxt (h ▸ rfl)
-  refine ih _ ?_ hN' (by simp [hverts, ht, htx]) rfl
-  -- The exchange adds the edge `xy` of `M` and removes the edge `yz`, which is not in `M`.
-  have hxyN : s(x, y) ∉ N.edgeSet := fun h ↦ hxN (Subgraph.mem_edgeSet.mp h).fst_mem
-  have hyzM : s(y, z) ∉ M.edgeSet := fun h ↦ hxN <|
-    (hM.isMatching.eq_of_adj_left hxy.symm (Subgraph.mem_edgeSet.mp h)) ▸ hyz.snd_mem
-  rw [← hn]
-  refine ncard_lt_ncard ⟨fun e ⟨heM, heN'⟩ ↦ ⟨heM, fun heN ↦ ?_⟩, fun h ↦ ?_⟩
-  · have he : e ∈ ({s(x, y), s(y, z)} : Set (Sym2 V)) := by
-      by_contra he
-      exact heN' (hedges ▸ Or.inl ⟨heN, he⟩)
-    rcases he with rfl | rfl
-    exacts [hxyN heN, hyzM heM]
-  · have := (h ⟨Subgraph.mem_edgeSet.mpr hxy, hxyN⟩).2
-    rw [hedges, mem_symmDiff] at this
-    simp [hxyN] at this
-
 /-- In a finite connected graph in which every vertex is missed by some maximum matching, every
 maximum matching misses at most one vertex. -/
 theorem IsMaximumMatching.eq_of_notMem_verts (hconn : G.Connected)
@@ -269,9 +201,7 @@ theorem IsMaximumMatching.eq_of_notMem_verts (hconn : G.Connected)
   -- `N'` has as many vertices as `M` and contains `M.verts \ {t}`, so it misses `a` or `b`.
   by_cases haN' : a ∈ N'.verts
   · by_cases hbN' : b ∈ N'.verts
-    · have hcard : N'.verts.ncard = M.verts.ncard := by
-        rw [hN'.isMatching.ncard_verts, hM.isMatching.ncard_verts, hN'.ncard_edgeSet_eq_toNat,
-          hM.ncard_edgeSet_eq_toNat]
+    · have hcard := hN'.ncard_verts_eq hM
       have h1 := ncard_le_ncard (insert_subset haN' (insert_subset hbN' hsub))
       rw [ncard_insert_of_notMem (by simp [hab, ha]), ncard_insert_of_notMem (by simp [hb])] at h1
       have h2 := ncard_le_ncard_sdiff_add_ncard M.verts {p.snd}
@@ -289,16 +219,16 @@ theorem isFactorCriticalOn_univ_iff [Finite V] :
       G.Connected ∧ ∀ v, ∃ M : G.Subgraph, M.IsMaximumMatching ∧ v ∉ M.verts := by
   refine ⟨fun h ↦ ⟨(induceUnivIso G).connected_iff.mp (h.connected_induce (toFinite _)),
     fun v ↦ ?_⟩, fun ⟨hconn, hD⟩ ↦ ⟨@univ_nonempty _ hconn.nonempty, fun v _ ↦ ?_⟩⟩
-  · -- A matching missing only `v` is maximum, as `Nat.card V` is odd.
+  · -- A matching missing only `v` is maximum: as `Nat.card V` is odd, a maximum matching `M₀`
+    -- has at most `Nat.card V - 1` vertices.
     obtain ⟨M, hM, hMv⟩ := h.exists_isMatching (mem_univ v)
-    refine ⟨M, (Subgraph.isMaximumMatching_iff_ncard_edgeSet_le matchingNum_ne_top_of_finite).mpr
-      ⟨hM, fun M' hM' ↦ ?_⟩, by simp [hMv]⟩
+    obtain ⟨M₀, hM₀⟩ := G.exists_isMaximumMatching matchingNum_ne_top_of_finite
+    refine ⟨M, hM.isMaximumMatching_of_ncard_verts_le hM₀ (toFinite _) ?_, by simp [hMv]⟩
     obtain ⟨k, hk⟩ := h.odd_ncard (toFinite _)
-    have h1 := hM.ncard_verts
-    rw [hMv] at h1
-    have h2 := ncard_sdiff_singleton_add_one (mem_univ v) (toFinite univ)
-    have h3 := hM'.ncard_verts
-    have h4 := ncard_le_ncard (subset_univ M'.verts)
+    have h1 := ncard_sdiff_singleton_add_one (mem_univ v) (toFinite univ)
+    have h2 := hM₀.isMatching.ncard_verts
+    have h3 := ncard_le_ncard (subset_univ M₀.verts)
+    rw [hMv]
     omega
   · obtain ⟨M, hM, hv⟩ := hD v
     refine ⟨M, hM.isMatching, ext fun w ↦ ⟨fun hw ↦ ⟨mem_univ w, fun h ↦ hv (h ▸ hw)⟩,
