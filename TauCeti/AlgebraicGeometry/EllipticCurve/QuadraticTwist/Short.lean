@@ -47,7 +47,8 @@ indexed by square classes and ordered by the square-class height.
 * `WeierstrassCurve.twistClass_squareClass` and `WeierstrassCurve.twistClass_zero`: the value of
   the twist map at the class of `u`, and at the trivial class;
   `WeierstrassCurve.twistClass_squareClass_eq_iff` reads equality of values as a change of
-  variables between the short models.
+  variables between the short models, and
+  `WeierstrassCurve.exists_scale_of_twistClass_squareClass_eq` as a scaling of their coefficients.
 * `WeierstrassCurve.twistClass_injective`: in characteristic other than `2` and `3`, the twist map
   is injective when `B ≠ 0`.
 * `WeierstrassCurve.twistClass_eq_twistClass_iff_of_a₆_eq_zero`: in characteristic other than `2`,
@@ -77,12 +78,12 @@ theorem smul_shortCurve_mul_sq (u : R) (s : Rˣ) :
     (⟨s, 0, 0, 0⟩ : VariableChange R) •
         shortCurve ((u * (s : R) ^ 2) ^ 2 * A) ((u * (s : R) ^ 2) ^ 3 * B) =
       shortCurve (u ^ 2 * A) (u ^ 3 * B) := by
-  have hs : ((s⁻¹ : Rˣ) : R) * s = 1 := s.inv_mul
-  set x : R := ((s⁻¹ : Rˣ) : R) * s
+  have h4 : ((s⁻¹ : Rˣ) : R) ^ 4 * (s : R) ^ 4 = 1 := by rw [← mul_pow, s.inv_mul, one_pow]
+  have h6 : ((s⁻¹ : Rˣ) : R) ^ 6 * (s : R) ^ 6 = 1 := by rw [← mul_pow, s.inv_mul, one_pow]
   rw [smul_shortCurve]
   congr 1
-  · linear_combination (u ^ 2 * A * (1 + x + x ^ 2 + x ^ 3)) * hs
-  · linear_combination (u ^ 3 * B * (1 + x + x ^ 2 + x ^ 3 + x ^ 4 + x ^ 5)) * hs
+  · linear_combination u ^ 2 * A * h4
+  · linear_combination u ^ 3 * B * h6
 
 /-- The discriminant of the short model `y² = x³ + u²Ax + u³B` of the twist by `u` is `u⁶` times
 the discriminant of `y² = x³ + Ax + B`. -/
@@ -184,7 +185,10 @@ noncomputable def twistClass :
 theorem twistClass_squareClass (u : Kˣ) :
     twistClass A B (squareClass u) =
       Quotient.mk'' (shortCurve ((u : K) ^ 2 * A) ((u : K) ^ 3 * B)) := by
-  rw [squareClass_def, twistClass, QuotientAddGroup.mk, Quotient.lift_mk, toMul_ofMul]
+  -- `squareClass u` is the quotient class of `Additive.ofMul u`, on which `Quotient.lift`
+  -- computes by definition.
+  rw [squareClass_def]
+  rfl
 
 /-- The twist map sends the trivial class to the class of `y² = x³ + Ax + B` itself. -/
 @[simp]
@@ -201,28 +205,40 @@ theorem twistClass_squareClass_eq_iff (u v : Kˣ) :
   rw [twistClass_squareClass, twistClass_squareClass, Quotient.eq'', MulAction.orbitRel_apply,
     MulAction.mem_orbit_iff]
 
+/-- **Isomorphic twists differ by a scaling.** If the twists by `u` and `v` are isomorphic, then
+in characteristic other than `2` some unit `c` satisfies `c⁴v²A = u²A`, and when also `3 ≠ 0`,
+`c⁶v³B = u³B`. -/
+theorem exists_scale_of_twistClass_squareClass_eq (h2 : (2 : K) ≠ 0) {u v : Kˣ}
+    (h : twistClass A B (squareClass u) = twistClass A B (squareClass v)) :
+    ∃ c : Kˣ, (c : K) ^ 4 * v ^ 2 * A = u ^ 2 * A ∧
+      ((3 : K) ≠ 0 → (c : K) ^ 6 * v ^ 3 * B = u ^ 3 * B) := by
+  obtain ⟨C, hC⟩ := (twistClass_squareClass_eq_iff A B u v).mp h
+  have : (C • shortCurve ((v : K) ^ 2 * A) ((v : K) ^ 3 * B)).IsShortNF := hC ▸ inferInstance
+  have h2 := isRegular_iff_ne_zero.mpr h2
+  refine ⟨C.u⁻¹, ?_, fun h3 ↦ ?_⟩
+  · have h4 := congrArg a₄ hC
+    rw [variableChange_a₄_of_isShortNF _ _ h2, shortCurve_a₄, shortCurve_a₄] at h4
+    linear_combination h4
+  · have h6 := congrArg a₆ hC
+    rw [variableChange_a₆_of_isShortNF _ _ h2 (isRegular_iff_ne_zero.mpr h3), shortCurve_a₆,
+      shortCurve_a₆] at h6
+    linear_combination h6
+
 /-- **The twist map is injective when `B ≠ 0`**, in characteristic other than `2` and `3`: if
-`j ≠ 1728`, twists by distinct square classes are not isomorphic over `K`. Indeed a change of
-variables between short models is a scaling by some `w`, so `u³B = w⁶v³B` and `uv` is a cube
-root of the square `(wv)⁶`, hence itself a square. -/
+`j ≠ 1728`, twists by distinct square classes are not isomorphic over `K`. -/
 theorem twistClass_injective (h2 : (2 : K) ≠ 0) (h3 : (3 : K) ≠ 0) (hB : B ≠ 0) :
     Function.Injective (twistClass A B) := by
   intro s t hst
-  rw [← squareClass_toMul_out s, ← squareClass_toMul_out t] at hst ⊢
-  generalize Additive.toMul (Quotient.out s) = u at hst ⊢
-  generalize Additive.toMul (Quotient.out t) = v at hst ⊢
-  obtain ⟨C, hC⟩ := (twistClass_squareClass_eq_iff A B u v).mp hst
-  have : (C • shortCurve ((v : K) ^ 2 * A) ((v : K) ^ 3 * B)).IsShortNF := hC ▸ inferInstance
-  have h6 := congrArg a₆ hC
-  rw [variableChange_a₆_of_isShortNF _ _ (isRegular_iff_ne_zero.mpr h2)
-    (isRegular_iff_ne_zero.mpr h3), shortCurve_a₆, shortCurve_a₆] at h6
-  set c : K := ((C.u⁻¹ : Kˣ) : K)
-  have hc : c ≠ 0 := Units.ne_zero _
+  obtain ⟨u, rfl⟩ : ∃ u, squareClass u = s := ⟨_, squareClass_toMul_out s⟩
+  obtain ⟨v, rfl⟩ : ∃ v, squareClass v = t := ⟨_, squareClass_toMul_out t⟩
+  obtain ⟨c, -, h6⟩ := exists_scale_of_twistClass_squareClass_eq A B h2 hst
+  have hc : (c : K) ≠ 0 := c.ne_zero
   have hu : (u : K) ≠ 0 := u.ne_zero
   have hv : (v : K) ≠ 0 := v.ne_zero
-  -- `(uv)³ = (cv)⁶`, so `x = (uv)² / (cv)³` is a square root of `uv`.
+  -- The scaling gives `c⁶v³B = u³B`, so `(uv)³ = (cv)⁶`, and `x = (uv)² / (cv)³` is a square
+  -- root of `uv`.
   have key : ((u : K) * v) ^ 3 = (c * v) ^ 6 := by
-    have := mul_right_cancel₀ hB (by linear_combination h6 : c ^ 6 * (v : K) ^ 3 * B = u ^ 3 * B)
+    have := mul_right_cancel₀ hB (h6 h3)
     linear_combination (-(v : K) ^ 3) * this
   have hx : ((u : K) * v) ^ 2 / (c * v) ^ 3 ≠ 0 := by positivity
   rw [squareClass_eq_iff_isSquare_mul]
@@ -249,20 +265,14 @@ theorem twistClass_eq_twistClass_iff_of_a₆_eq_zero (h2 : (2 : K) ≠ 0) (hA : 
     twistClass A B s = twistClass A B t ↔ s = t ∨ s = t + squareClass (-1) := by
   subst hB
   refine ⟨fun hst ↦ ?_, ?_⟩
-  · rw [← squareClass_toMul_out s, ← squareClass_toMul_out t] at hst ⊢
-    generalize Additive.toMul (Quotient.out s) = u at hst ⊢
-    generalize Additive.toMul (Quotient.out t) = v at hst ⊢
-    obtain ⟨C, hC⟩ := (twistClass_squareClass_eq_iff A 0 u v).mp hst
-    have : (C • shortCurve ((v : K) ^ 2 * A) ((v : K) ^ 3 * 0)).IsShortNF := hC ▸ inferInstance
-    have h4 := congrArg a₄ hC
-    rw [variableChange_a₄_of_isShortNF _ _ (isRegular_iff_ne_zero.mpr h2), shortCurve_a₄,
-      shortCurve_a₄] at h4
-    set c : K := ((C.u⁻¹ : Kˣ) : K)
+  · obtain ⟨u, rfl⟩ : ∃ u, squareClass u = s := ⟨_, squareClass_toMul_out s⟩
+    obtain ⟨v, rfl⟩ : ∃ v, squareClass v = t := ⟨_, squareClass_toMul_out t⟩
+    obtain ⟨c, h4, -⟩ := exists_scale_of_twistClass_squareClass_eq A 0 h2 hst
     -- `(uv)² = ((cv)²)²`, so `uv = ±(cv)²`.
-    have key : ((u : K) * v) ^ 2 = ((c * v) ^ 2) ^ 2 := by
-      have := mul_right_cancel₀ hA (by linear_combination h4 : c ^ 4 * (v : K) ^ 2 * A = u ^ 2 * A)
+    have key : ((u : K) * v) ^ 2 = (((c : K) * v) ^ 2) ^ 2 := by
+      have := mul_right_cancel₀ hA h4
       linear_combination (-(v : K) ^ 2) * this
-    have hcv : c * v ≠ 0 := mul_ne_zero (Units.ne_zero _) v.ne_zero
+    have hcv : (c : K) * v ≠ 0 := mul_ne_zero c.ne_zero v.ne_zero
     rcases sq_eq_sq_iff_eq_or_eq_neg.mp key with h | h
     · refine .inl ((squareClass_eq_iff_isSquare_mul u v).mpr ⟨Units.mk0 _ hcv, Units.ext ?_⟩)
       simp only [Units.val_mul, Units.val_mk0, h]

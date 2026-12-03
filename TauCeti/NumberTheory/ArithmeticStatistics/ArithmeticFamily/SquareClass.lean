@@ -21,13 +21,13 @@ so this is the ordering of quadratic twists by `|n|`.
 
 ## Main definitions
 
-* `TauCeti.SquareClassGroup.heightFamily F`: the square classes of `F` ordered by height.
+* `TauCeti.ArithmeticFamily.ofSquareClassHeight F`: the square classes of `F` ordered by height.
 
 ## Main results
 
-* `TauCeti.SquareClassGroup.height_heightFamily`: its height is the square-class height.
-* `TauCeti.SquareClassGroup.count_heightFamily_eq_zero_of_lt_one`: below `1` every count vanishes,
-  since every square class has height at least `1`.
+* `TauCeti.ArithmeticFamily.height_ofSquareClassHeight`: its height is the square-class height.
+* `TauCeti.ArithmeticFamily.count_ofSquareClassHeight_eq_zero_of_lt_one`: below `1` every count
+  vanishes, since every square class has height at least `1`.
 
 ## References
 
@@ -40,7 +40,7 @@ public section
 
 namespace TauCeti
 
-namespace SquareClassGroup
+namespace ArithmeticFamily
 
 open NumberField
 
@@ -49,23 +49,24 @@ variable (F : Type*) [Field F] [NumberField F]
 /-- **The square classes of a number field ordered by height**, the arithmetic family indexing the
 quadratic twists of an elliptic curve over `F`: its members are the classes `t ∈ Fˣ ⧸ (Fˣ)²`, each
 counted once, and its height is `H(t) = ∏_{v : ord_v t odd} N v`. -/
-noncomputable def heightFamily : ArithmeticFamily (SquareClassGroup F) :=
-  ArithmeticFamily.ofNat (height (𝓞 F))
+noncomputable def ofSquareClassHeight : ArithmeticFamily (SquareClassGroup F) :=
+  ofNat (SquareClassGroup.height (𝓞 F))
 
 /-- The height of the square-class family is the square-class height. -/
 @[simp]
-theorem height_heightFamily (t : SquareClassGroup F) :
-    (heightFamily F).height t = (height (𝓞 F) t : ℝ) :=
-  ArithmeticFamily.height_ofNat _ t
+theorem height_ofSquareClassHeight (t : SquareClassGroup F) :
+    (ofSquareClassHeight F).height t = (SquareClassGroup.height (𝓞 F) t : ℝ) :=
+  height_ofNat _ t
 
 /-- Every square class has height at least `1`, so below `1` every count in the square-class family
 vanishes. -/
-theorem count_heightFamily_eq_zero_of_lt_one {X : ℝ} (hX : X < 1) (S : Set (SquareClassGroup F)) :
-    (heightFamily F).count S X = 0 :=
-  (heightFamily F).count_eq_zero_of_lt (fun t ↦ by
-    rw [height_heightFamily, Nat.one_le_cast]
-    exact height_pos t) hX S
+theorem count_ofSquareClassHeight_eq_zero_of_lt_one {X : ℝ} (hX : X < 1)
+    (S : Set (SquareClassGroup F)) :
+    (ofSquareClassHeight F).count S X = 0 :=
+  (ofSquareClassHeight F).count_eq_zero_of_lt (fun t ↦ by
+    rw [height_ofSquareClassHeight, Nat.one_le_cast]
+    exact SquareClassGroup.height_pos t) hX S
 
-end SquareClassGroup
+end ArithmeticFamily
 
 end TauCeti
