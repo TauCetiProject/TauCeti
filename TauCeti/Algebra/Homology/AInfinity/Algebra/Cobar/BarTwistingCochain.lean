@@ -8,6 +8,8 @@ module
 public import TauCeti.Algebra.Homology.AInfinity.Algebra.DG
 public import TauCeti.Algebra.Homology.DG.Coalgebra.Cobar.TwistingCochain
 public import TauCeti.LinearAlgebra.TensorCoalgebra.Cofree
+public import TauCeti.LinearAlgebra.TensorCoalgebra.GradedCoalgHom
+public import TauCeti.LinearAlgebra.TensorCoalgebra.Grading
 
 /-!
 # Twisting cochains as DG coalgebra maps into the bar construction
@@ -59,6 +61,9 @@ commutative ring: conilpotence of `Δ` is the only finiteness hypothesis.
 * `TauCeti.IsNonCounitalDGCoalgebra.barTwistingCochainEquiv_symm_comp` and
   `TauCeti.IsNonCounitalDGCoalgebra.map_comp_barTwistingCochainEquiv_symm`: naturality in the
   coalgebra and in the algebra.
+* `TauCeti.IsNonCounitalDGCoalgebra.cobarHomEquivBarHom_comp_cobarMap` and
+  `TauCeti.IsNonCounitalDGCoalgebra.cobarHomEquivBarHom_comp`: naturality of the bar–cobar
+  adjunction bijection in the coalgebra and in the algebra.
 
 ## References
 
@@ -77,7 +82,7 @@ namespace TauCeti.IsNonCounitalDGCoalgebra
 
 open ReducedTensorWords
 
-universe uR uC uC' uD uE uA
+universe uR uC uC' uD uE uA uB
 
 section NonUnital
 
@@ -97,9 +102,10 @@ private theorem letter_barDifferential_apply (hD : IsNonUnitalDGAlgebra 𝒟 d)
         ((InternalGrading.ofDecomposition 𝒟).koszulTwist 1 ∘ₗ letter R D ∘ₗ F)
         (letter R D ∘ₗ F) (Δ c)) := by
   rw [← LinearMap.comp_apply (letter R D), AInfinityAlgebra.letter_comp_barDifferential,
-    IsNonUnitalDGAlgebra.toAInfinityAlgebra_taylor, LinearMap.add_apply, LinearMap.comp_apply,
-    LinearMap.comp_apply, LinearMap.comp_apply, ← LinearMap.comp_apply (deconcatenation R D), hF,
-    LinearMap.comp_apply, TensorProduct.map_map, LinearMap.comp_assoc]
+    IsNonUnitalDGAlgebra.toAInfinityAlgebra_taylor]
+  have hFc : deconcatenation R D (F c) = TensorProduct.map F F (Δ c) := LinearMap.congr_fun hF c
+  simp only [LinearMap.add_apply, LinearMap.comp_apply, hFc, TensorProduct.map_map,
+    LinearMap.comp_assoc]
 
 /-- The Koszul twist of the twisting-cochain expression of `σ ∘ π ∘ F` is minus the defect of the
 letter equation `π ∘ b ∘ F = π ∘ F ∘ d_C`. -/
@@ -175,8 +181,13 @@ theorem isTwistingCochain_koszulTwist_comp_letter_comp_iff (hC : IsNonCounitalDG
   have key := koszulTwist_twistingSum (dC := dC) hD hF <| (isHomogeneous_shift_iff hD _).1 <| by
     rw [grading_piece, isHomogeneous_iff_isHomogeneous_letter_comp hC.isHomogeneous_comul hF] at hF₀
     exact hF₀
-  rw [grading_piece] at hF₀
-  rw [comp_eq_comp_iff_letter_comp_eq hF hF₀ hC.comul_differential
+  -- A map of degree zero commutes with the Koszul twists.
+  have hτ : ReducedTensorWords.map (R := R)
+      ((hD.toAInfinityAlgebra.grading.shift 1).koszulTwist 1) ∘ₗ F = F ∘ₗ G.koszulTwist 1 :=
+    LinearMap.ext fun c ↦ by
+      rw [LinearMap.comp_apply, LinearMap.comp_apply, ← koszulTwist_grading]
+      exact hF₀.koszulTwist_apply_zero 1 c
+  rw [comp_eq_comp_iff_letter_comp_eq hF hτ hC.comul_differential
     hD.toAInfinityAlgebra.isGradedCoderivation_barDifferential]
   constructor
   · refine fun hτ ↦ LinearMap.ext fun c ↦ ?_
@@ -269,14 +280,11 @@ theorem map_comp_barTwistingCochainEquiv_symm {E : Type uE} [NonUnitalRing E] [M
   -- `ψ` preserves degrees, so it commutes with the Koszul twists.
   have hψ : (ψ : D →ₗ[R] E) ∘ₗ (InternalGrading.ofDecomposition 𝒟).koszulTwist 1 =
       (InternalGrading.ofDecomposition ℰ).koszulTwist 1 ∘ₗ (ψ : D →ₗ[R] E) :=
-    LinearMap.ext fun a ↦ by
-      have h := LinearMap.IsHomogeneous.koszulTwist_apply
-        (G := InternalGrading.ofDecomposition 𝒟) (H := InternalGrading.ofDecomposition ℰ)
-        (f := (ψ : D →ₗ[R] E)) (r := 0) (LinearMap.isHomogeneous_def.2 fun _ _ hx ↦ by
-          rw [InternalGrading.ofDecomposition_piece] at hx ⊢
-          simpa only [add_zero, LinearMap.coe_ofClass] using GradedFunLike.map_mem ψ hx) 1 a
-      simpa only [mul_zero, Int.negOnePow_zero, Units.val_one, Int.cast_one, one_smul,
-        LinearMap.comp_apply] using h.symm
+    LinearMap.ext fun a ↦ (LinearMap.IsHomogeneous.koszulTwist_apply_zero
+      (G := InternalGrading.ofDecomposition 𝒟) (H := InternalGrading.ofDecomposition ℰ)
+      (f := (ψ : D →ₗ[R] E)) (LinearMap.isHomogeneous_def.2 fun _ _ hx ↦ by
+        rw [InternalGrading.ofDecomposition_piece] at hx ⊢
+        simpa only [add_zero, LinearMap.coe_ofClass] using GradedFunLike.map_mem ψ hx) 1 a).symm
   simp only [barTwistingCochainEquiv_symm_apply, hΔ.map_comp_cofreeLift, ← LinearMap.comp_assoc,
     hψ]
 
@@ -327,6 +335,38 @@ theorem cobarHomEquivBarHom_symm_apply_ι
       -(InternalGrading.ofDecomposition 𝒜).koszulTwist 1 (letter R A (F.val c)) := by
   rw [cobarHomEquivBarHom, Equiv.symm_trans_apply, Equiv.symm_symm,
     cobarTwistingCochainEquiv_symm_apply_ι, barTwistingCochainEquiv_apply]
+
+/-- **Naturality in the coalgebra.** Precomposing `φ : Ω C ⟶ A` with the cobar map of a
+degree-zero map `g : C' ⟶ C` intertwining coproducts and differentials precomposes its DG
+coalgebra map with `g`. -/
+theorem cobarHomEquivBarHom_comp_cobarMap {C' : Type uC'} [AddCommGroup C'] [Module R C']
+    {G' : InternalGrading R C' ℤ} {Δ' : C' →ₗ[R] C' ⊗[R] C'} {dC' : C' →ₗ[R] C'}
+    (hC' : IsNonCounitalDGCoalgebra G' Δ' dC') (hΔ' : Δ'.IsConilpotent)
+    (φ : DGAlgHom hC.isDGAlgebra_cobarDifferential hA) (g : C' →ₗ[R] C)
+    (hg_hom : LinearMap.IsHomogeneous g G'.piece G.piece 0)
+    (hg_comul : Δ ∘ₗ g = TensorProduct.map g g ∘ₗ Δ') (hg_d : dC ∘ₗ g = g ∘ₗ dC') :
+    (hC'.cobarHomEquivBarHom hΔ' hA (φ.comp (hC'.cobarMap hC g hg_hom hg_comul hg_d))).val =
+      (hC.cobarHomEquivBarHom hΔ hA φ).val ∘ₗ g := by
+  simp only [cobarHomEquivBarHom, Equiv.trans_apply]
+  rw [← barTwistingCochainEquiv_symm_comp hC hΔ hA.toIsNonUnitalDGAlgebra hC' hΔ' _ g hg_hom
+    hg_comul hg_d]
+  congr 2
+  exact Subtype.ext (cobarTwistingCochainEquiv_comp_cobarMap hC hA hC' φ g hg_hom hg_comul hg_d)
+
+/-- **Naturality in the algebra.** Postcomposing `φ : Ω C ⟶ A` with a DG algebra map
+`ψ : A ⟶ B` applies `ψ` letterwise to its DG coalgebra map. -/
+theorem cobarHomEquivBarHom_comp {B : Type uB} [Ring B] [Algebra R B] {ℬ : ℤ → Submodule R B}
+    [GradedAlgebra ℬ] {dB : B →ₗ[R] B} {hB : IsDGAlgebra ℬ dB} (ψ : DGAlgHom hA hB)
+    (φ : DGAlgHom hC.isDGAlgebra_cobarDifferential hA) :
+    (hC.cobarHomEquivBarHom hΔ hB (ψ.comp φ)).val =
+      ReducedTensorWords.map R (ψ : A →ₗ[R] B) ∘ₗ (hC.cobarHomEquivBarHom hΔ hA φ).val := by
+  have hψ : (ψ.toNonUnitalDGAlgHom : A →ₗ[R] B) = ψ :=
+    LinearMap.ext (DGAlgHom.toNonUnitalDGAlgHom_apply ψ)
+  simp only [cobarHomEquivBarHom, Equiv.trans_apply]
+  rw [← hψ, map_comp_barTwistingCochainEquiv_symm hC hΔ hA.toIsNonUnitalDGAlgebra]
+  congr 2
+  exact Subtype.ext
+    ((cobarTwistingCochainEquiv_comp hC hA φ ψ).trans (congrArg (· ∘ₗ _) hψ.symm))
 
 end Unital
 
