@@ -111,8 +111,10 @@ private lemma sum_posRootsFinset_eq_sum (s : ι' ≃ posRootsFinset P b) (f : ι
     ∑ i ∈ posRootsFinset P b, f i = ∑ p, f (s p) :=
   ((posRootsFinset P b).sum_coe_sort f).symm.trans (s.sum_comp fun i ↦ f i).symm
 
-/-- The defining sum of a Kostant partition, in the simple-root coordinates of `A`. -/
-private lemma sum_posRootsFinset_smul_root_eq
+/-- If the columns of `A` are the simple-root coefficients of the positive roots labelled by `s`,
+then the sum with natural-number multiplicities `d` has simple-root coordinates
+`A *ᵥ (fun p ↦ (d (s p) : ℤ))`, with the simple roots labelled by `r`. -/
+theorem sum_posRootsFinset_smul_root_eq
     (hA : ∀ k p, A k p = b.rootCoefficients (s p) (r k)) (d : ι → ℕ) :
     ∑ i ∈ posRootsFinset P b, d i • P.root i =
       ∑ k, (A *ᵥ fun p ↦ (d (s p) : ℤ)) k • P.root (r k) := by
