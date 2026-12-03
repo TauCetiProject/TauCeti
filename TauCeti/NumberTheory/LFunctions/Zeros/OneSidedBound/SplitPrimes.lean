@@ -36,18 +36,17 @@ theorem ncard_primesOver_eq_finrank_of_level_modEq_one (P : Parameters) (s : ℕ
     ((span {(p : ℤ)}).primesOver (𝓞 E)).ncard = finrank ℚ E :=
   e.ncard_primesOver_eq_finrank_of_modEq_one_cyclotomic (hp.of_dvd (P.q₁_mul_d_dvd_q₂ s))
 
-/-- The actual host embeds into the cyclotomic field of order `q₁(s) d`. -/
-theorem nonempty_hostField_cyclotomicEmbedding (P : Parameters) (s : ℕ) :
-    Nonempty (P.hostField s →ₐ[ℚ] CyclotomicField (P.q₁ s * P.d) ℚ) := by
+/-- A prime congruent to one modulo `q₂(s)` has as many primes above it in the cyclotomic
+host as the absolute degree of the host. -/
+theorem ncard_primesOver_hostField_eq_finrank (P : Parameters) (s : ℕ)
+    {p : ℕ} [Fact p.Prime] (hp : p ≡ 1 [MOD P.q₂ s]) :
+    ((span {(p : ℤ)}).primesOver (𝓞 (P.hostField s))).ncard = finrank ℚ (P.hostField s) := by
   let n := P.q₁ s * P.d
   let ξ := Complex.exp (2 * Real.pi * Complex.I / (n : ℂ))
   have hξ : IsPrimitiveRoot ξ n :=
     Complex.isPrimitiveRoot_exp n (Nat.mul_ne_zero (P.q₁_pos s).ne' P.prime_d.ne_zero)
   let : IsCyclotomicExtension {n} ℚ ℚ⟮ξ⟯ := hξ.intermediateField_adjoin_isCyclotomicExtension ℚ
-  let : NeZero (n : ℚ) := ⟨by exact_mod_cast Nat.mul_ne_zero (P.q₁_pos s).ne' P.prime_d.ne_zero⟩
-  let : IsCyclotomicExtension {n} ℚ (CyclotomicField n ℚ) :=
-    CyclotomicField.isCyclotomicExtension n ℚ
-  exact ⟨(IsCyclotomicExtension.algEquiv {n} ℚ ℚ⟮ξ⟯ (CyclotomicField n ℚ)).toAlgHom.comp
-    (IntermediateField.inclusion (P.hostField_le_cyclotomic s hξ))⟩
+  exact P.ncard_primesOver_eq_finrank_of_level_modEq_one s
+    (IntermediateField.inclusion (P.hostField_le_cyclotomic s hξ)) hp
 
 end TauCeti.OneSidedBound.Parameters

@@ -10,7 +10,7 @@ public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.AdmissibleData
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.SplitPrimes
 import TauCeti.NumberTheory.NumberField.PrimeIdeal
 import TauCeti.NumberTheory.NumberField.SplitsCompletely.Basic
-import TauCeti.RingTheory.RamificationInertia.ConjugateFactors
+import TauCeti.NumberTheory.NumberField.CMField.ConjugateFactor
 
 /-!
 # Places of the level factor in a cyclotomic host
@@ -69,31 +69,19 @@ theorem liesOver_of_mem_levelPrimePlaces {w : HeightOneSpectrum (𝓞 E)}
 theorem ncard_primesOver_levelPrime : ((span {(D.N : ℤ)}).primesOver (𝓞 E)).ncard =
     finrank ℚ E := by
   let : Fact D.N.Prime := ⟨D.prime_N⟩
-  let : NeZero ((P.q₁ (22 * D.e) * P.d : ℕ) : ℚ) :=
-    ⟨by exact_mod_cast Nat.mul_ne_zero (P.q₁_pos _).ne' P.prime_d.ne_zero⟩
-  let : IsCyclotomicExtension {P.q₁ (22 * D.e) * P.d} ℚ
-      (CyclotomicField (P.q₁ (22 * D.e) * P.d) ℚ) :=
-    CyclotomicField.isCyclotomicExtension _ ℚ
-  obtain ⟨e⟩ := P.nonempty_hostField_cyclotomicEmbedding (22 * D.e)
-  exact P.ncard_primesOver_eq_finrank_of_level_modEq_one (22 * D.e) e
-    (D.N_modEq.of_dvd (dvd_pow_self _ two_ne_zero))
+  exact P.ncard_primesOver_hostField_eq_finrank (22 * D.e) D.N_modEq_one_q₂
 
 /-- Reduction of integers identifies the prime field with the residue field at each place
 of the level factor. -/
 def levelPrimeResidueEquiv (w : D.levelPrimePlaces) : ZMod D.N ≃+* (𝓞 E ⧸ w.val.asIdeal) := by
-  letI : Fact D.N.Prime := ⟨D.prime_N⟩
   haveI := D.liesOver_of_mem_levelPrimePlaces w.property
-  exact (Int.quotientSpanNatEquivZMod D.N).symm.trans
-    (RingEquiv.ofBijective (algebraMap _ _)
-      (Ideal.bijective_algebraMap_int_quotient_of_ncard_primesOver_eq_finrank w.val.asIdeal
-        D.ncard_primesOver_levelPrime))
+  exact w.val.asIdeal.zmodEquivQuotientOfNcardPrimesOverEqFinrank D.ncard_primesOver_levelPrime
 
 /-- Each place of the level factor has residue-field cardinality `N`. -/
 theorem absNorm_eq_of_mem_levelPrimePlaces {w : HeightOneSpectrum (𝓞 E)}
     (hw : w ∈ D.levelPrimePlaces) : absNorm w.asIdeal = D.N := by
-  let : NeZero D.N := ⟨D.prime_N.ne_zero⟩
-  rw [Ideal.absNorm_eq_natCard, ← Nat.card_congr (D.levelPrimeResidueEquiv ⟨w, hw⟩).toEquiv,
-    Nat.card_eq_fintype_card, ZMod.card]
+  have := D.liesOver_of_mem_levelPrimePlaces hw
+  exact w.asIdeal.absNorm_eq_of_ncard_primesOver_eq_finrank D.ncard_primesOver_levelPrime
 
 /-- The rational level prime is a uniformizer in each completion above it. -/
 theorem valued_levelPrime_eq_exp_neg_one (w : HeightOneSpectrum (𝓞 E))
@@ -107,35 +95,12 @@ infinite places, not the absolute degree of the host. -/
 theorem card_levelPrimePlaces : D.levelPrimePlaces.card = Fintype.card (InfinitePlace E) := by
   classical
   let : Fact D.N.Prime := ⟨D.prime_N⟩
-  let p : Ideal ℤ := span {(D.N : ℤ)}
-  have : Finite (p.primesOver (𝓞 E)) := (Algebra.QuasiFinite.finite_primesOver p).to_subtype
-  have he (w : p.primesOver (𝓞 E)) : w.val.ramificationIdx ℤ = 1 := by
-    exact (ramificationIdx_eq_one_and_inertiaDeg_eq_one_of_ncard_primesOver_eq_finrank p w.val
-      (by rw [NumberField.RingOfIntegers.rank]; exact D.ncard_primesOver_levelPrime)).1
-  let e : D.levelPrimePlaces ≃ {w : p.primesOver (𝓞 E) // D.πN ∈ w.val} :=
-    { toFun := fun w ↦
-        ⟨⟨w.val.asIdeal, w.val.isPrime, D.liesOver_of_mem_levelPrimePlaces w.property⟩,
-          D.mem_levelPrimePlaces_iff.mp w.property⟩
-      invFun := fun w ↦ ⟨heightOneSpectrumOfLiesOver D.N w.val.val,
-        D.mem_levelPrimePlaces_iff.mpr (by simpa using w.property)⟩
-      left_inv := fun w ↦ Subtype.ext (HeightOneSpectrum.ext (by simp))
-      right_inv := fun w ↦ Subtype.ext (Subtype.ext (by simp)) }
   let : IsCMField E := IsCMField.of_isAbelianGalois E
-  have h := Ideal.card_primesOver_eq_two_mul_of_mul_eq_algebraMap
-    ((ringOfIntegersComplexConj E).restrictScalars ℤ) (r := (D.N : ℤ)) (c := 1)
-    (by simpa using (Nat.cast_ne_zero.mpr D.prime_N.ne_zero : (D.N : 𝓞 E) ≠ 0))
-    (fun h ↦ D.prime_N.not_dvd_one (Int.natCast_dvd_natCast.mp (Ideal.mem_span_singleton.mp h))) he
+  apply card_conjugateFactor_places D.ncard_primesOver_levelPrime (c := 1) (a := D.πN)
+    (fun h ↦ D.prime_N.not_dvd_one (Int.natCast_dvd_natCast.mp (Ideal.mem_span_singleton.mp h)))
     (by simpa using D.πN_mul_conj)
-  rw [← ENat.card_congr e] at h
-  simp only [ENat.card_eq_coe_natCard] at h
-  have hcard : Nat.card (p.primesOver (𝓞 E)) = 2 * Nat.card D.levelPrimePlaces := by
-    exact_mod_cast h
-  have h' : (p.primesOver (𝓞 E)).ncard = 2 * D.levelPrimePlaces.card := by
-    simpa only [Nat.card_coe_set_eq, Nat.card_eq_fintype_card (α := D.levelPrimePlaces),
-      Fintype.card_coe] using hcard
-  rw [D.ncard_primesOver_levelPrime, IsTotallyComplex.finrank] at h'
-  rw [InfinitePlace.card_eq_nrRealPlaces_add_nrComplexPlaces, IsTotallyComplex.nrRealPlaces_eq_zero,
-    zero_add]
-  omega
+  intro w
+  exact ⟨fun h ↦ ⟨D.liesOver_of_mem_levelPrimePlaces h, D.mem_levelPrimePlaces_iff.mp h⟩,
+    fun h ↦ D.mem_levelPrimePlaces_iff.mpr h.2⟩
 
 end TauCeti.OneSidedBound.AdmissibleData

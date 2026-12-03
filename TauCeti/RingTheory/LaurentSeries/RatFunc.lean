@@ -126,9 +126,9 @@ variable {K : Type*} [Field K]
 @[simp]
 theorem rescale_algebraMap_ratFunc (q : Kˣ) (f : RatFunc K) :
     rescale q (algebraMap (RatFunc K) K⸨X⸩ f) =
-      algebraMap (RatFunc K) K⸨X⸩ (_root_.RatFunc.rescale q f) := by
+      algebraMap (RatFunc K) K⸨X⸩ (TauCeti.RatFunc.rescale q f) := by
   have h : (rescale q).toRingEquiv.toRingHom.comp (algebraMap (RatFunc K) K⸨X⸩) =
-      (algebraMap (RatFunc K) K⸨X⸩).comp (_root_.RatFunc.rescale q).toRingEquiv.toRingHom := by
+      (algebraMap (RatFunc K) K⸨X⸩).comp (TauCeti.RatFunc.rescale q).toRingEquiv.toRingHom := by
     refine IsLocalization.ringHom_ext (nonZeroDivisors (Polynomial K))
       (Polynomial.ringHom_ext' ?_ ?_)
     · refine RingHom.ext fun a ↦ ?_
@@ -144,7 +144,7 @@ variable {K : Type*} [Field K]
 
 /-- An infinite-order rescaling fixes exactly the constant rational functions. -/
 theorem rescale_eq_self_iff_mem_range_C {q : Kˣ} (hq : ¬ IsOfFinOrder q) (f : RatFunc K) :
-    rescale q f = f ↔ f ∈ Set.range C := by
+    TauCeti.RatFunc.rescale q f = f ↔ f ∈ Set.range C := by
   constructor
   · intro hf
     obtain ⟨c, hc⟩ := (TauCeti.LaurentSeries.rescale_eq_self_iff_mem_range_C hq

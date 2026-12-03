@@ -7,10 +7,9 @@ module
 
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Auxiliary.ReductionOrder
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.SplitPrimes
-import TauCeti.NumberTheory.NumberField.CMField.Basic
+import TauCeti.NumberTheory.NumberField.CMField.ConjugateFactor
 import TauCeti.NumberTheory.NumberField.PrimeIdeal
 import TauCeti.NumberTheory.NumberField.SplitsCompletely.Basic
-import TauCeti.RingTheory.RamificationInertia.ConjugateFactors
 
 /-!
 # Residue sizes at the chosen auxiliary places
@@ -38,7 +37,7 @@ variable {P : Parameters} {C : ℝ≥0} {x : ℕ} (D : AdmissibleData P C x)
 
 local notation "E" => P.hostField (22 * D.e)
 local notation "ι" => algebraMap (𝓞 P.baseField) (𝓞 E)
-local notation "z" => ι (ringOfIntegersComplexConj P.baseField D.πM)
+local notation "z" => D.auxiliaryLevelFactor
 
 /-- In the host, the product of the selected auxiliary factor with its conjugate is
 `p₀ * p₁`. -/
@@ -47,25 +46,18 @@ private theorem chosen_mul_complexConj [IsCMField E] :
   have hz : ringOfIntegersComplexConj E z = ι D.πM := by
     have h := complexConj_smul_algebraMap_ringOfIntegers E
       (ringOfIntegersComplexConj P.baseField D.πM)
-    change ringOfIntegersComplexConj E z =
+    rw [D.auxiliaryLevelFactor_def]
+    change ringOfIntegersComplexConj E (ι (ringOfIntegersComplexConj P.baseField D.πM)) =
       ι (ringOfIntegersComplexConj P.baseField (ringOfIntegersComplexConj P.baseField D.πM)) at h
     rwa [ringOfIntegersComplexConj_apply_apply] at h
-  rw [hz, mul_comm z (ι D.πM)]
-  simpa only [map_mul, map_natCast, Nat.cast_mul] using congrArg ι D.πM_mul_conj
+  rw [hz, D.auxiliaryLevelFactor_mul, Nat.cast_mul]
 
 /-- Both rational auxiliary primes split completely in the host. -/
 private theorem auxiliary_split {p : ℕ} (hp : p = D.p₀ ∨ p = D.p₁) :
     ((span {(p : ℤ)}).primesOver (𝓞 E)).ncard = finrank ℚ E := by
   let : Fact p.Prime := ⟨hp.elim (· ▸ D.prime_p₀) (· ▸ D.prime_p₁)⟩
-  have hmod : p ≡ 1 [MOD P.q₂ (22 * D.e) ^ 2] := hp.elim (· ▸ D.p₀_modEq) (· ▸ D.p₁_modEq)
-  let : NeZero ((P.q₁ (22 * D.e) * P.d : ℕ) : ℚ) :=
-    ⟨by exact_mod_cast Nat.mul_ne_zero (P.q₁_pos _).ne' P.prime_d.ne_zero⟩
-  let : IsCyclotomicExtension {P.q₁ (22 * D.e) * P.d} ℚ
-      (CyclotomicField (P.q₁ (22 * D.e) * P.d) ℚ) :=
-    CyclotomicField.isCyclotomicExtension _ ℚ
-  obtain ⟨e⟩ := P.nonempty_hostField_cyclotomicEmbedding (22 * D.e)
-  exact P.ncard_primesOver_eq_finrank_of_level_modEq_one (22 * D.e) e
-    (hmod.of_dvd (dvd_pow_self _ two_ne_zero))
+  exact P.ncard_primesOver_hostField_eq_finrank (22 * D.e)
+    (hp.elim (· ▸ D.p₀_modEq_one_q₂) (· ▸ D.p₁_modEq_one_q₂))
 
 open scoped Classical in
 /-- Over a completely split auxiliary prime `p`, the places selected by the quadratic
@@ -76,20 +68,7 @@ theorem card_filter_auxiliaryPrimePlaces_liesOver {p : ℕ} (hp : p = D.p₀ ∨
   classical
   let : Fact p.Prime := ⟨hp.elim (· ▸ D.prime_p₀) (· ▸ D.prime_p₁)⟩
   let pI : Ideal ℤ := span {(p : ℤ)}
-  let S := D.auxiliaryPrimePlaces.filter fun w ↦ w.asIdeal.LiesOver pI
   let : IsCMField E := IsCMField.of_isAbelianGalois E
-  have : Finite (pI.primesOver (𝓞 E)) := (Algebra.QuasiFinite.finite_primesOver pI).to_subtype
-  have he (w : pI.primesOver (𝓞 E)) : w.val.ramificationIdx ℤ = 1 :=
-    (ramificationIdx_eq_one_and_inertiaDeg_eq_one_of_ncard_primesOver_eq_finrank pI w.val
-      (by rw [NumberField.RingOfIntegers.rank]; exact D.auxiliary_split hp)).1
-  let e : S ≃ {w : pI.primesOver (𝓞 E) // z ∈ w.val} :=
-    { toFun := fun w ↦ ⟨⟨w.val.asIdeal, w.val.isPrime, (Finset.mem_filter.mp w.property).2⟩,
-        D.mem_auxiliaryPrimePlaces_iff.mp (Finset.mem_filter.mp w.property).1⟩
-      invFun := fun w ↦ ⟨heightOneSpectrumOfLiesOver p w.val.val, Finset.mem_filter.mpr
-        ⟨D.mem_auxiliaryPrimePlaces_iff.mpr (by simpa using w.property),
-          by simpa using w.val.property.2⟩⟩
-      left_inv := fun w ↦ Subtype.ext (HeightOneSpectrum.ext (by simp))
-      right_inv := fun w ↦ Subtype.ext (Subtype.ext (by simp)) }
   obtain ⟨q, hq, hpq, hM⟩ : ∃ q : ℕ, q.Prime ∧ p ≠ q ∧ D.p₀ * D.p₁ = p * q := by
     rcases hp with rfl | rfl
     · exact ⟨D.p₁, D.prime_p₁, D.p₀_ne_p₁, rfl⟩
@@ -99,19 +78,9 @@ theorem card_filter_auxiliaryPrimePlaces_liesOver {p : ℕ} (hp : p = D.p₀ ∨
     exact fun hd ↦ hpq ((Nat.dvd_prime hq).mp hd |>.resolve_left (Fact.out : p.Prime).ne_one)
   have hmul : z * ringOfIntegersComplexConj E z = algebraMap ℤ (𝓞 E) ((p : ℤ) * q) := by
     simp [D.chosen_mul_complexConj, hM]
-  have h := Ideal.card_primesOver_eq_two_mul_of_mul_eq_algebraMap
-    ((ringOfIntegersComplexConj E).restrictScalars ℤ) (a := z) (r := (p : ℤ)) (c := (q : ℤ))
-    (by simpa using (Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero : (p : 𝓞 E) ≠ 0))
-    hc he hmul
-  rw [← ENat.card_congr e] at h
-  simp only [ENat.card_eq_coe_natCard] at h
-  have hcard : (pI.primesOver (𝓞 E)).ncard = 2 * S.card := by
-    simpa only [Nat.card_coe_set_eq, Nat.card_eq_fintype_card (α := S), Fintype.card_coe] using
-      (by exact_mod_cast h : Nat.card (pI.primesOver (𝓞 E)) = 2 * Nat.card S)
-  rw [D.auxiliary_split hp, IsTotallyComplex.finrank] at hcard
-  rw [InfinitePlace.card_eq_nrRealPlaces_add_nrComplexPlaces, IsTotallyComplex.nrRealPlaces_eq_zero,
-    zero_add]
-  exact Nat.eq_of_mul_eq_mul_left (by decide : 0 < 2) hcard.symm
+  apply card_conjugateFactor_places (D.auxiliary_split hp) hc hmul
+  intro w
+  rw [Finset.mem_filter, D.mem_auxiliaryPrimePlaces_iff, and_comm]
 
 /-- The product of residue-field sizes at the chosen auxiliary places is `(p₀ * p₁) ^ f`,
 where `f` is the number of infinite places of the host. -/
@@ -121,15 +90,13 @@ theorem prod_absNorm_auxiliaryPrimePlaces :
   classical
   let : Fact D.p₀.Prime := ⟨D.prime_p₀⟩
   let : Fact D.p₁.Prime := ⟨D.prime_p₁⟩
-  let : IsCMField E := IsCMField.of_isAbelianGalois E
   let above (p : ℕ) (w : HeightOneSpectrum (𝓞 E)) := w.asIdeal.LiesOver (span {(p : ℤ)})
   have hpart (w : HeightOneSpectrum (𝓞 E)) (hw : w ∈ D.auxiliaryPrimePlaces) :
       ¬ above D.p₀ w ↔ above D.p₁ w := by
     dsimp only [above]
     rw [liesOver_span_natCast_iff w.isPrime.ne_top, liesOver_span_natCast_iff w.isPrime.ne_top]
-    have hM := w.asIdeal.mul_mem_right (ringOfIntegersComplexConj E z)
-      (D.mem_auxiliaryPrimePlaces_iff.mp hw)
-    rw [D.chosen_mul_complexConj, Nat.cast_mul] at hM
+    have hM := D.natCast_mem_of_mem_auxiliaryPrimePlaces hw
+    rw [Nat.cast_mul] at hM
     have h₀₁ : IsCoprime (D.p₀ : ℤ) (D.p₁ : ℤ) := by
       simpa only [Int.isCoprime_iff_nat_coprime, Int.natAbs_natCast] using
         (Nat.coprime_primes D.prime_p₀ D.prime_p₁).2 D.p₀_ne_p₁
