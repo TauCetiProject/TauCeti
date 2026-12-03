@@ -8,8 +8,8 @@ module
 public import Mathlib.Algebra.Algebra.NonUnitalSubalgebra
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
-import Mathlib.MeasureTheory.MeasurableSpace.CountablyGenerated
-import Mathlib.Probability.UniformOn
+import Mathlib.Analysis.Calculus.ContDiff.Operations
+import Mathlib.Analysis.Calculus.FDeriv.Mul
 
 /-!
 # Diffusion triples
@@ -17,6 +17,8 @@ import Mathlib.Probability.UniformOn
 A `DiffusionTriple` packages a measure, a dense non-unital test algebra, a carré du champ
 and its generator. Its diffusion axiom uses Mathlib's Fréchet derivative, and its
 integration-by-parts axiom fixes the nonpositive sign convention for the generator.
+The diffusion axiom gives the Leibniz rule `DiffusionTriple.gamma_mul`. Together with
+integration by parts, this gives the fundamental identity `DiffusionTriple.generator_mul`.
 -/
 
 public section
@@ -84,52 +86,99 @@ structure DiffusionTriple (E : Type*) [MeasurableSpace E] where
   /-- The reference measure is infinitesimally invariant under `L`. -/
   integral_generator : ∀ {f}, f ∈ A₀ → ∫ x, L f x ∂μ = 0
 
--- The uniform measure on `Bool` admits a diffusion triple with zero carré du champ and generator.
-noncomputable example : DiffusionTriple Bool := by
-  have hbound (f : Bool → ℝ) : ∀ x, |f x| ≤ max |f false| |f true| := by
-    intro x
-    cases x
-    · exact le_max_left _ _
-    · exact le_max_right _ _
-  refine {
-    μ := ProbabilityTheory.uniformOn Set.univ
-    sigmaFinite := inferInstance
-    isProbabilityMeasure_of_isFiniteMeasure := fun _ => inferInstance
-    countablyGenerated_ae := ?_
-    A₀ := ⊤
-    measurable := fun {f} _ => measurable_of_finite f
-    bounded := fun {f} _ => ⟨_, hbound f⟩
-    memLp := ?_
-    dense := ?_
-    comp_mem := fun _ _ _ _ => NonUnitalAlgebra.mem_top
-    exhaustion := ?_
-    Γ := fun _ _ => 0
-    L := fun _ => 0
-    gamma_mem := fun _ _ => NonUnitalAlgebra.mem_top
-    generator_mem := fun _ => NonUnitalAlgebra.mem_top
-    gamma_comm := fun _ _ => Filter.EventuallyEq.rfl
-    gamma_add := by intros; simp only [add_zero]; exact Filter.EventuallyEq.rfl
-    gamma_smul := by intros; simp only [smul_zero]; exact Filter.EventuallyEq.rfl
-    gamma_nonneg := fun _ => Filter.EventuallyLE.rfl
-    diffusion := by intros; exact Filter.Eventually.of_forall (fun x => by simp)
-    integral_mul_generator := by intros; simp
-    integral_generator := by intros; simp }
-  · refine ⟨countableGeneratingSet Bool, countable_countableGeneratingSet,
-      fun s hs => measurableSet_countableGeneratingSet hs, ?_⟩
-    intro s hs
-    refine ⟨s, ?_, by simp⟩
-    rwa [generateFrom_countableGeneratingSet]
-  · intro f _ p _ _
-    have hf : Measurable f := measurable_of_finite f
-    have hb : ∀ᵐ x ∂ProbabilityTheory.uniformOn (Set.univ : Set Bool),
-        ‖f x‖ ≤ max |f false| |f true| :=
-      Filter.Eventually.of_forall fun x => by
-        simpa only [Real.norm_eq_abs] using hbound f x
-    exact MemLp.of_bound hf.aestronglyMeasurable _ hb
-  · intro p _ _
-    refine dense_univ.mono fun u _ => ?_
-    exact ⟨u, NonUnitalAlgebra.mem_top, Filter.EventuallyEq.rfl⟩
-  · refine ⟨fun _ _ => 1, fun _ => NonUnitalAlgebra.mem_top, ?_⟩
-    exact Filter.Eventually.of_forall fun _ => ⟨monotone_const, tendsto_const_nhds⟩
+namespace DiffusionTriple
+
+/-- The diffusion axiom gives the Leibniz rule for the carré du champ on test functions. -/
+theorem gamma_mul {E : Type*} [MeasurableSpace E] (T : DiffusionTriple E)
+    {f g h : E → ℝ} (hf : f ∈ T.A₀) (hg : g ∈ T.A₀) (hh : h ∈ T.A₀) :
+    T.Γ (f * g) h =ᵐ[T.μ] f * T.Γ g h + g * T.Γ f h := by
+  let ψ := (fun v : Fin 2 → ℝ => v 0) * (fun v => v 1)
+  let u : Fin 2 → E → ℝ := ![f, g]
+  have hu (i : Fin 2) : u i ∈ T.A₀ := by
+    fin_cases i
+    · exact hf
+    · exact hg
+  have hψ : ContDiff ℝ (⊤ : ℕ∞) ψ :=
+    (contDiff_apply ℝ (fun _ : Fin 2 => ℝ) 0).mul
+      (contDiff_apply ℝ (fun _ : Fin 2 => ℝ) 1)
+  have hderiv (v w : Fin 2 → ℝ) : fderiv ℝ ψ v w = v 0 * w 1 + v 1 * w 0 := by
+    have h₀ := hasFDerivAt_apply (𝕜 := ℝ) (0 : Fin 2) v
+    have h₁ := hasFDerivAt_apply (𝕜 := ℝ) (1 : Fin 2) v
+    simpa only [add_apply, smul_apply,
+      ContinuousLinearMap.proj_apply, smul_eq_mul] using
+      DFunLike.congr_fun (h₀.mul h₁).fderiv w
+  filter_upwards [T.diffusion hψ (by simp [ψ]) hu hh] with x hx
+  simp only [hderiv] at hx
+  simpa [ψ, u, Fin.sum_univ_two, Pi.mul_def, add_comm] using hx
+
+/-- The fundamental product identity for the generator, integrated against a test function. -/
+theorem integral_mul_generator_mul {E : Type*} [MeasurableSpace E] (T : DiffusionTriple E)
+    {f g a : E → ℝ} (hf : f ∈ T.A₀) (hg : g ∈ T.A₀) (ha : a ∈ T.A₀) :
+    ∫ x, a x * T.L (f * g) x ∂T.μ =
+      ∫ x, a x * (f x * T.L g x + g x * T.L f x + 2 * T.Γ f g x) ∂T.μ := by
+  have hint {b : E → ℝ} (hb : b ∈ T.A₀) : Integrable b T.μ :=
+    memLp_one_iff_integrable.mp (T.memLp hb le_rfl ENNReal.one_ne_top)
+  have pair {b c : E → ℝ} (hb : b ∈ T.A₀) (hc : c ∈ T.A₀) :
+      ∫ x, a x * (b x * T.L c x) ∂T.μ =
+        -(∫ x, a x * T.Γ b c x ∂T.μ) - ∫ x, b x * T.Γ a c x ∂T.μ := by
+    have hab := T.integral_mul_generator hc (mul_mem ha hb)
+    rw [integral_congr_ae ((T.gamma_comm hc (mul_mem ha hb)).trans (T.gamma_mul ha hb hc))]
+      at hab
+    rw [integral_add' (hint (mul_mem ha (T.gamma_mem hb hc)))
+      (hint (mul_mem hb (T.gamma_mem ha hc))), neg_add, ← sub_eq_add_neg] at hab
+    simpa only [Pi.mul_apply, mul_assoc] using hab
+  have hsymm {b c d : E → ℝ} (hc : c ∈ T.A₀) (hd : d ∈ T.A₀) :
+      ∫ x, b x * T.Γ c d x ∂T.μ = ∫ x, b x * T.Γ d c x ∂T.μ :=
+    integral_congr_ae (Filter.EventuallyEq.rfl.mul (T.gamma_comm hc hd))
+  have h₀ : ∫ x, a x * T.L (f * g) x ∂T.μ =
+      -(∫ x, f x * T.Γ g a x ∂T.μ) - ∫ x, g x * T.Γ f a x ∂T.μ := by
+    rw [T.integral_mul_generator (mul_mem hf hg) ha, integral_congr_ae (T.gamma_mul hf hg ha)]
+    simp only [integral_add' (hint (mul_mem hf (T.gamma_mem hg ha)))
+      (hint (mul_mem hg (T.gamma_mem hf ha))), neg_add, ← sub_eq_add_neg, Pi.mul_apply]
+  have h₁ := pair hf hg
+  rw [hsymm (b := f) ha hg] at h₁
+  have h₂ := pair hg hf
+  rw [hsymm (b := a) hg hf, hsymm (b := g) ha hf] at h₂
+  have i₁ := hint (mul_mem ha (mul_mem hf (T.generator_mem hg)))
+  have i₂ := hint (mul_mem ha (mul_mem hg (T.generator_mem hf)))
+  have iΓ := (hint (mul_mem ha (T.gamma_mem hf hg))).const_mul 2
+  have expand (x : E) :
+      a x * (f x * T.L g x + g x * T.L f x + 2 * T.Γ f g x) =
+        (a * (f * T.L g) + a * (g * T.L f) + fun y => 2 * (a * T.Γ f g) y) x := by
+    simp only [Pi.add_apply, Pi.mul_apply]
+    ring
+  rw [integral_congr_ae (Filter.Eventually.of_forall expand), integral_add' (i₁.add i₂) iΓ,
+    integral_add' i₁ i₂]
+  simp only [Pi.mul_apply, integral_const_mul]
+  linear_combination h₀ - h₁ - h₂
+
+/-- The generator satisfies the fundamental product identity on test functions
+(Bakry–Gentil–Ledoux, §3.1.4). -/
+theorem generator_mul {E : Type*} [MeasurableSpace E] (T : DiffusionTriple E)
+    {f g : E → ℝ} (hf : f ∈ T.A₀) (hg : g ∈ T.A₀) :
+    T.L (f * g) =ᵐ[T.μ] f * T.L g + g * T.L f + (2 : ℝ) • T.Γ f g := by
+  let r := f * T.L g + g * T.L f + (2 : ℝ) • T.Γ f g
+  let d := T.L (f * g) - r
+  have hint {a : E → ℝ} (ha : a ∈ T.A₀) : Integrable a T.μ :=
+    memLp_one_iff_integrable.mp (T.memLp ha le_rfl ENNReal.one_ne_top)
+  have hr : r ∈ T.A₀ := add_mem (add_mem (mul_mem hf (T.generator_mem hg))
+    (mul_mem hg (T.generator_mem hf))) (T.A₀.smul_mem 2 (T.gamma_mem hf hg))
+  have hd : d ∈ T.A₀ := sub_mem (T.generator_mem (mul_mem hf hg)) hr
+  have hsub : (fun x => d x * d x) = d * T.L (f * g) - d * r := by
+    funext x
+    simp only [Pi.sub_apply, Pi.mul_apply, d, mul_sub]
+  have hibp : ∫ x, (d * T.L (f * g)) x ∂T.μ = ∫ x, (d * r) x ∂T.μ := by
+    simpa only [r, Pi.mul_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul] using
+      T.integral_mul_generator_mul hf hg hd
+  have hi : ∫ x, d x * d x ∂T.μ = 0 := by
+    rw [hsub, integral_sub' (hint (mul_mem hd (T.generator_mem (mul_mem hf hg))))
+      (hint (mul_mem hd hr)), hibp, sub_self]
+  have hn : 0 ≤ᵐ[T.μ] fun x => d x * d x :=
+    Filter.Eventually.of_forall fun x => mul_self_nonneg (d x)
+  have hz := (integral_eq_zero_iff_of_nonneg_ae hn (hint (mul_mem hd hd))).mp hi
+  filter_upwards [hz] with x hx
+  exact sub_eq_zero.mp ((mul_self_eq_zero.mp hx) : T.L (f * g) x - r x = 0)
+
+end DiffusionTriple
 
 end TauCeti.MarkovDiffusionOperators
