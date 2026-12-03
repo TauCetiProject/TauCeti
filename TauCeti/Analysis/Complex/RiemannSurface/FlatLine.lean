@@ -54,6 +54,7 @@ the zero section.
 
 * `TauCeti.FlatLine ψ`: the total space of the flat line of holonomy `ψ` over `ℂ / L`.
 * `TauCeti.FlatLine.proj`: its projection to the torus.
+* `TauCeti.FlatLine.fiberCoord`: the fibre coordinate of a point over a lift of its base point.
 
 ## Main results
 
@@ -206,11 +207,13 @@ theorem contMDiff_proj (n : WithTop ℕ∞) : ContMDiff 𝓘(ℂ, ℂ × ℂ) �
 open Classical in
 /-- The fibre coordinate of a point `x` of the flat line over a lift `z ∈ ℂ` of its base point: the
 unique `v` with `x = [(z, v)]`, and `0` if `x` does not lie over `[z]`. -/
-private def fiberCoord (z : ℂ) (x : FlatLine ψ) : ℂ :=
+def fiberCoord (z : ℂ) (x : FlatLine ψ) : ℂ :=
   if h : ∃ v, x = Quotient.mk _ (z, v) then h.choose else 0
 
 omit [DiscreteTopology L] in
-private theorem fiberCoord_mk (z v : ℂ) :
+/-- The fibre coordinate of `[(z, v)]` over the lift `z` of its base point is `v`. -/
+@[simp]
+theorem fiberCoord_mk (z v : ℂ) :
     fiberCoord z (Quotient.mk _ (z, v) : FlatLine ψ) = v := by
   have h : ∃ v', (Quotient.mk _ (z, v) : FlatLine ψ) = Quotient.mk _ (z, v') := ⟨v, rfl⟩
   rw [fiberCoord, dite_eq_left h]
@@ -219,7 +222,8 @@ private theorem fiberCoord_mk (z v : ℂ) :
   simpa [hω] using h₂
 
 omit [DiscreteTopology L] in
-private theorem mk_fiberCoord {z : ℂ} {x : FlatLine ψ}
+/-- A point `x` lying over `[z]` is `[(z, v)]` for its fibre coordinate `v` over the lift `z`. -/
+theorem mk_fiberCoord {z : ℂ} {x : FlatLine ψ}
     (hx : proj x = Quotient.mk (AddAction.orbitRel L ℂ) z) :
     Quotient.mk _ (z, fiberCoord z x) = x := by
   obtain ⟨⟨z', v'⟩, rfl⟩ := Quotient.mk_surjective x
