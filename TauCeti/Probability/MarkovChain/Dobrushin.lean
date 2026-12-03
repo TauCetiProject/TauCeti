@@ -13,9 +13,10 @@ import TauCeti.MeasureTheory.Measure.TotalVariation.Countable
 
 `Kernel.dobrushinCoeff` is the one-step instance of `Kernel.tvBetweenStarts`, a conditional
 supremum that is zero for unbounded row distances.
-`Kernel.dobrushinCoeff_eq_zero_iff` characterizes finite kernels with identical rows, and
-`Kernel.dobrushinCoeff_le_one_sub_sum_columnMinima` bounds the coefficient by
+`Kernel.tvBetweenStarts_one_eq_zero_iff` characterizes finite kernels with identical rows.
+`Kernel.dobrushinCoeff_le_one_sub_sum_iInf` bounds the coefficient by
 one minus the sum of the common singleton masses on a finite state space.
+`Kernel.dobrushinCoeff_eq_iSup` gives the supremum directly in terms of the one-step rows.
 -/
 
 public section
@@ -29,20 +30,16 @@ variable {α : Type*} [MeasurableSpace α]
 /-- The real conditional supremum of half the pairwise `tvDist` distances between
 one-step row laws. See Mitra, Romeo, and Sangiovanni-Vincentelli,
 *Convergence and finite-time behavior of simulated annealing*, Definition 4.2. -/
-noncomputable def dobrushinCoeff (κ : Kernel α α) : ℝ := κ.tvBetweenStarts 1
+noncomputable abbrev dobrushinCoeff (κ : Kernel α α) : ℝ := κ.tvBetweenStarts 1
 
-/-- The Dobrushin coefficient is `Kernel.tvBetweenStarts` at time one. -/
-theorem dobrushinCoeff_eq_tvBetweenStarts (κ : Kernel α α) :
-    κ.dobrushinCoeff = κ.tvBetweenStarts 1 := by rw [dobrushinCoeff]
-
-/-- The Dobrushin coefficient of a finite kernel vanishes exactly when all its rows agree. -/
-@[simp] theorem dobrushinCoeff_eq_zero_iff (κ : Kernel α α) [IsFiniteKernel κ] :
-    κ.dobrushinCoeff = 0 ↔ ∀ x y, κ x = κ y := by
-  rw [dobrushinCoeff_eq_tvBetweenStarts, tvBetweenStarts_one_eq_zero_iff]
+/-- The Dobrushin coefficient is the supremum of half the distances between pairs of rows. -/
+theorem dobrushinCoeff_eq_iSup (κ : Kernel α α) :
+    κ.dobrushinCoeff = ⨆ z : α × α, tvDist (κ z.1) (κ z.2) / 2 := by
+  simpa only [pow_one] using κ.tvBetweenStarts_def 1
 
 /-- On a finite space with measurable singletons, if each row has mass at most one, the
 Dobrushin coefficient is at most one minus the sum of the least singleton mass in each column. -/
-theorem dobrushinCoeff_le_one_sub_sum_columnMinima [Fintype α] [MeasurableSingletonClass α]
+theorem dobrushinCoeff_le_one_sub_sum_iInf [Fintype α] [MeasurableSingletonClass α]
     (κ : Kernel α α) (hκ : ∀ x, κ x Set.univ ≤ 1) :
     κ.dobrushinCoeff ≤ 1 - ∑ z : α, ⨅ x : α, (κ x).real {z} := by
   have (x : α) : IsFiniteMeasure (κ x) := ⟨(hκ x).trans_lt ENNReal.one_lt_top⟩
@@ -51,7 +48,7 @@ theorem dobrushinCoeff_le_one_sub_sum_columnMinima [Fintype α] [MeasurableSingl
   have hsum (x : α) : ∑ z : α, (κ x).real {z} ≤ 1 := by
     rw [sum_measureReal_singleton, Finset.coe_univ]
     exact (ENNReal.toReal_le_toReal (measure_ne_top (κ x) _) ENNReal.one_ne_top).2 (hκ x)
-  rw [dobrushinCoeff_eq_tvBetweenStarts, tvBetweenStarts_def, pow_one]
+  rw [dobrushinCoeff_eq_iSup]
   refine Real.iSup_le (fun ⟨x, y⟩ ↦ ?_) ?_
   · have hrow :
         (∑ z : α, |(κ x).real {z} - (κ y).real {z}|) ≤
