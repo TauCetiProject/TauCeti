@@ -154,11 +154,9 @@ theorem hasDirichletDensity_setOf_forall_apply_eq (hφ : Continuous φ)
     rw [← he, MulEquiv.card_carrier_mk_apply, Nat.card_congr e.toEquiv]
   rw [hcard] at hD
   refine hD.of_finite_symmDiff ((Chebotarev.ramifiedPrimes F E).finite_toSet.subset ?_)
-  simp only [hφE]
-  rintro v (⟨⟨hv, hQ⟩, hn⟩ | ⟨⟨hv, -, hQ⟩, hn⟩)
-  · by_contra hr
-    exact hn ⟨hv, hr, hQ⟩
-  · exact (hn ⟨hv, hQ⟩).elim
+  intro v hv
+  simp only [Set.mem_symmDiff, Set.mem_ofPred_eq, Finset.mem_coe, hφE] at hv ⊢
+  grind
 
 /-- **Every element of the image is a Frobenius image infinitely often.** For a continuous
 homomorphism `φ : G_F → H` to a discrete group, a set `Pl` of finite places of Dirichlet density
