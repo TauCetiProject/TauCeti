@@ -148,15 +148,7 @@ private theorem prod_arcKernel {n : ℕ} (A : Matrix (Fin n) (Fin n) R)
       _ = _ := by rw [← prod_filter, filter_filter]
   have hw (i : Fin n) : (∏ j ∈ Ioi i, if D.val i = j then A i j else 1) =
       if i < D.val i then A i (D.val i) else 1 := by
-    by_cases h : i < D.val i
-    · rw [ite_eq_left h, prod_eq_single_of_mem (D.val i) (mem_Ioi.mpr h)]
-      · simp
-      · intro j _ hj
-        simp [Ne.symm hj]
-    · rw [ite_eq_right h]
-      refine prod_eq_one fun j hj ↦ ?_
-      have hne : D.val i ≠ j := fun e ↦ h (e.symm ▸ mem_Ioi.mp hj)
-      simp only [hne, ite_false]
+    simp only [Finset.prod_ite_eq, mem_Ioi]
   rw [← hsign, PerfectMatching.weight_def, ← prod_mul_distrib]
   refine prod_congr rfl fun i _ ↦ ?_
   simp only [filter_lt_eq_Ioi]
