@@ -19,6 +19,8 @@ subring `A` of a field `Ω`, as well as the inertia specialization `q = 1`.
 
 ## Main results
 
+* `TauCeti.eq_pow_of_valuation_sub_pow_lt_one`: a Frobenius lift acts as `ζ ↦ ζ ^ q` on `m`-th
+  roots of unity when `A.valuation m = 1`.
 * `TauCeti.coe_modularCyclotomicCharacter_eq_of_valuation_sub_pow_lt_one`,
   `TauCeti.modularCyclotomicCharacter_eq_one_of_valuation_sub_lt_one`,
   `TauCeti.mem_ker_modularCyclotomicCharacter_iff_of_valuation_sub_pow_lt_one`: values and kernel
@@ -46,6 +48,16 @@ namespace TauCeti
 variable {Ω : Type*} [Field Ω] {A : ValuationSubring Ω} {σ : Ω ≃+* Ω}
 
 /-- If `σ : Ω ≃+* Ω` satisfies the Frobenius congruence `A.valuation (σ x - x ^ q) < 1` on a
+valuation subring `A` and `A.valuation m = 1`, then `σ ζ = ζ ^ q` for every `m`-th root of unity
+`ζ`. -/
+theorem eq_pow_of_valuation_sub_pow_lt_one {m q : ℕ} {ζ : Ω} (hm : A.valuation m = 1)
+    (hζ : ζ ^ m = 1) (hfrob : ∀ x ∈ A, A.valuation (σ x - x ^ q) < 1) : σ ζ = ζ ^ q := by
+  have hm0 : m ≠ 0 := by rintro rfl; simp at hm
+  exact A.valuation.eq_of_pow_eq_one_of_sub_lt_one (by rw [← map_pow, hζ, map_one])
+    (by rw [pow_right_comm, hζ, one_pow]) hm
+    (hfrob ζ ((A.valuation_le_one_iff _).1 (A.valuation.map_eq_one_of_pow_eq_one hm0 hζ).le))
+
+/-- If `σ : Ω ≃+* Ω` satisfies the Frobenius congruence `A.valuation (σ x - x ^ q) < 1` on a
 valuation subring `A` and `A.valuation n = 1`, then `modularCyclotomicCharacter Ω hn σ = q`. -/
 theorem coe_modularCyclotomicCharacter_eq_of_valuation_sub_pow_lt_one {n q : ℕ} [NeZero n]
     (hn : Nat.card (rootsOfUnity n Ω) = n) (hAn : A.valuation n = 1)
@@ -54,10 +66,7 @@ theorem coe_modularCyclotomicCharacter_eq_of_valuation_sub_pow_lt_one {n q : ℕ
   refine (modularCyclotomicCharacter.unique Ω hn σ (c := (q : ZMod n)) fun t ht ↦ ?_).symm
   have ht' : (t : Ω) ^ n = 1 := (mem_rootsOfUnity' n t).1 ht
   rw [ZMod.val_natCast, ← pow_eq_pow_mod q ht']
-  exact A.valuation.eq_of_pow_eq_one_of_sub_lt_one (by rw [← map_pow, ht', map_one])
-    (by rw [pow_right_comm, ht', one_pow]) hAn
-    (hfrob t ((A.valuation_le_one_iff _).1
-      (A.valuation.map_eq_one_of_pow_eq_one (NeZero.ne n) ht').le))
+  exact eq_pow_of_valuation_sub_pow_lt_one hAn ht' hfrob
 
 /-- An automorphism acting trivially modulo the maximal ideal of `A` lies in the kernel of
 `modularCyclotomicCharacter` at any level `n` with `A.valuation n = 1`. -/
@@ -86,11 +95,8 @@ theorem coe_cyclotomicCharacter_eq_of_valuation_sub_pow_lt_one {l q : ℕ} [Fact
     [∀ i, HasEnoughRootsOfUnity Ω (l ^ i)] (hAl : A.valuation l = 1)
     (hfrob : ∀ x ∈ A, A.valuation (σ x - x ^ q) < 1) :
     (cyclotomicCharacter Ω l σ : ℤ_[l]) = q :=
-  coe_cyclotomicCharacter_eq_natCast l (c := q) fun r ζ hζ ↦
-    A.valuation.eq_of_pow_eq_one_of_sub_lt_one (m := l ^ r) (by rw [← map_pow, hζ, map_one])
-      (by rw [pow_right_comm, hζ, one_pow]) (by rw [Nat.cast_pow, map_pow, hAl, one_pow])
-      (hfrob ζ ((A.valuation_le_one_iff _).1
-        (A.valuation.map_eq_one_of_pow_eq_one (pow_ne_zero r (Fact.out : l.Prime).ne_zero) hζ).le))
+  coe_cyclotomicCharacter_eq_natCast l (c := q) fun r _ hζ ↦
+    eq_pow_of_valuation_sub_pow_lt_one (by rw [Nat.cast_pow, map_pow, hAl, one_pow]) hζ hfrob
 
 /-- An automorphism acting trivially modulo the maximal ideal of `A` lies in the kernel of the
 `l`-adic cyclotomic character whenever `A.valuation l = 1`. -/
