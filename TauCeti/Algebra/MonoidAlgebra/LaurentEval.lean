@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Polynomial.Laurent.Basic
-public import Mathlib.Algebra.BigOperators.Finsupp.Basic
 public import Mathlib.Algebra.MonoidAlgebra.Basic
 public import Mathlib.LinearAlgebra.Basis.Defs
 
@@ -82,24 +81,20 @@ namespace Module.Basis
 variable {R : Type*} [CommSemiring R] {Y : Type*} [AddCommGroup Y] {κ : Type*}
 
 /-- The algebra map `R[Y] → R` sending `e_(b_j)` to the unit `t_j`, for a `ℤ`-basis `b` of `Y`:
-it sends `e_y` to `∏_j t_j ^ (b.repr y j)`. -/
+it sends `e_y` to the value at `y` of the extension `b.constr ℤ t` of `t` along `b`. -/
 noncomputable def addMonoidAlgebraLift (b : Module.Basis κ ℤ Y) (t : κ → Rˣ) :
     AddMonoidAlgebra R Y →ₐ[R] R :=
   AddMonoidAlgebra.lift R R Y <| (Units.coeHom R).comp
-    { toFun := fun y => (b.repr (Multiplicative.toAdd y)).prod fun j c => t j ^ c
-      map_one' := by simp
-      map_mul' := fun y z => by
-        simp only [toAdd_mul, map_add]
-        exact Finsupp.prod_add_index' (by simp) fun _ _ _ => zpow_add _ _ _ }
+    (AddMonoidHom.toMultiplicativeLeft (b.constr ℤ fun j => Additive.ofMul (t j)).toAddMonoidHom)
 
 @[simp] theorem addMonoidAlgebraLift_single (b : Module.Basis κ ℤ Y) (t : κ → Rˣ) (y : Y) :
     b.addMonoidAlgebraLift t (AddMonoidAlgebra.single y 1) =
-      (((b.repr y).prod fun j c => t j ^ c : Rˣ) : R) := by
+      ((Additive.toMul (b.constr ℤ (fun j => Additive.ofMul (t j)) y) : Rˣ) : R) := by
   simp [addMonoidAlgebraLift]
 
 theorem addMonoidAlgebraLift_single_basis (b : Module.Basis κ ℤ Y) (t : κ → Rˣ) (j : κ) :
     b.addMonoidAlgebraLift t (AddMonoidAlgebra.single (b j) 1) = t j := by
-  simp
+  rw [addMonoidAlgebraLift_single, Module.Basis.constr_basis, toMul_ofMul]
 
 @[simp] theorem addMonoidAlgebraLift_groupAlgebraEval (b : Module.Basis κ ℤ Y) (t : κ → Rˣ)
     (j : κ) (p : R[T;T⁻¹]) :
