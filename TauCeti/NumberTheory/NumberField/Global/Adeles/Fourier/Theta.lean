@@ -13,6 +13,7 @@ public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.One
 public import TauCeti.Topology.Algebra.InfiniteSum.Group
 import TauCeti.Algebra.Module.Equiv.Basic
 import TauCeti.NumberTheory.NumberField.Global.Adeles.Fourier.AdeleTensor.UniformConvergence
+import TauCeti.Topology.Algebra.Module.Equiv.SMul
 
 /-!
 # Dilated Poisson summation and the adelic theta function
@@ -221,13 +222,9 @@ theorem exists_summable_forall_norm_comp_mul_add_algebraMap_le {f : 𝔸[K] → 
     (hf : f ∈ adeleSchwartzBruhat K) {S : Set (IdeleGroup (𝓞 K) K × 𝔸[K])} (hS : IsCompact S) :
     ∃ u : K → ℝ, Summable u ∧ ∀ ξ : K, ∀ p ∈ S,
       ‖f ((p.1 : 𝔸[K]) * (p.2 + algebraMap K 𝔸[K] ξ))‖ ≤ u ξ := by
-  have hT (y : Unit → 𝔸[K]) :
-      Continuous fun a : IdeleGroup (𝓞 K) K ↦ (LinearEquiv.smulOfUnit a).symm y := by
-    refine (Units.continuous_coe_inv.smul (continuous_const (y := y))).congr fun a ↦ ?_
-    rw [eq_comm, LinearEquiv.symm_apply_eq, LinearEquiv.smulOfUnit_apply, Pi.smul_apply',
-      smul_smul, Units.mul_inv, one_smul]
   obtain ⟨u, hu, hfu⟩ := exists_summable_forall_norm_comp_linearEquiv_add_algebraMap_le
-    (fun a ↦ LinearEquiv.smulOfUnit a) hT (comp_eval_mem_adelePiSchwartzBruhat_iff.2 hf)
+    (fun a ↦ LinearEquiv.smulOfUnit a) LinearEquiv.continuous_smulOfUnit_symm_apply
+    (comp_eval_mem_adelePiSchwartzBruhat_iff.2 hf)
     (hS.image (continuous_fst.prodMk (continuous_pi fun _ : Unit ↦ continuous_snd)))
   refine ⟨fun ξ ↦ u fun _ ↦ ξ, hu.comp_injective fun _ _ h ↦ congrFun h (),
     fun ξ p hp ↦ ?_⟩

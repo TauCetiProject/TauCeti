@@ -16,6 +16,7 @@ import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.IdealLattice
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CompletedIdeal
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.FractionalIdeal
 import TauCeti.Topology.Algebra.InfiniteSum.PiProd
+import TauCeti.Topology.Algebra.Module.Equiv.SMul
 import TauCeti.Topology.Algebra.Module.ModuleTopology
 
 /-!
@@ -318,14 +319,9 @@ theorem tendstoUniformlyOn_tsum_norm_comp_smul_add_one_tmul {f : 𝔸[K] ⊗[K] 
     (hS : IsCompact S) :
     TendstoUniformlyOn (fun s p ↦ ∑ v ∈ s, ‖f ((p.1 : 𝔸[K]) • (p.2 + 1 ⊗ₜ v))‖)
       (fun p ↦ ∑' v : V, ‖f ((p.1 : 𝔸[K]) • (p.2 + 1 ⊗ₜ v))‖) Filter.atTop S := by
-  have hG (y : 𝔸[K] ⊗[K] V) :
-      Continuous fun a : IdeleGroup (𝓞 K) K ↦ (LinearEquiv.smulOfUnit a).symm y := by
-    refine (Units.continuous_coe_inv.smul (continuous_const (y := y))).congr fun a ↦ ?_
-    rw [eq_comm, LinearEquiv.symm_apply_eq, LinearEquiv.smulOfUnit_apply, Pi.smul_apply',
-      smul_smul, Units.mul_inv, one_smul]
   simpa only [LinearEquiv.smulOfUnit_apply] using
     tendstoUniformlyOn_tsum_norm_comp_linearEquiv_add_one_tmul (fun a ↦ LinearEquiv.smulOfUnit a)
-      hG hf hS
+      LinearEquiv.continuous_smulOfUnit_symm_apply hf hS
 
 variable [MeasurableSpace (𝔸[K] ⊗[K] V)] [BorelSpace (𝔸[K] ⊗[K] V)]
 
