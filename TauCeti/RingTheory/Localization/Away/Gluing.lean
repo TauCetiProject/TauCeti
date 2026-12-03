@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Localization.Away.Basic
+import Mathlib.RingTheory.Localization.Ideal
 
 /-!
 # Gluing elements of localizations along a family generating the unit ideal
@@ -38,6 +39,10 @@ subsets of an adic spectrum arise for a discrete Huber ring.
 * `IsLocalization.Away.existsUnique_forall_eq_of_span_eq_top`: if the `σᵢ` generate the unit
   ideal of `R[1/s]`, compatible elements of the localizations `R[1/σᵢ]` come from a unique element
   of `R[1/s]`.
+
+The same localness holds for ideals and elements: an ideal whose images in all the `B[1/gᵢ]` are
+the unit ideal is the unit ideal (`Ideal.eq_top_of_map_algebraMap_away_eq_top`), and an element
+whose images all vanish is zero (`IsLocalization.Away.eq_zero_of_span_eq_top`).
 
 ## References
 
@@ -217,3 +222,32 @@ theorem existsUnique_forall_eq_of_span_eq_top (s : R) [IsLocalization.Away s S]
 end BasicOpen
 
 end IsLocalization.Away
+
+/-- An ideal whose images in the localizations `A[1/fₖ]` at a family generating the unit ideal
+are all the unit ideal is the unit ideal. -/
+theorem Ideal.eq_top_of_map_algebraMap_away_eq_top {A : Type*} [CommRing A] {ι : Type*}
+    {f : ι → A} (hf : Ideal.span (Set.range f) = ⊤) {I : Ideal A}
+    (hI : ∀ k, I.map (algebraMap A (Localization.Away (f k))) = ⊤) : I = ⊤ := by
+  rw [← Ideal.radical_eq_top, eq_top_iff, ← hf, Ideal.span_le]
+  rintro _ ⟨k, rfl⟩
+  have := mt (IsLocalization.map_algebraMap_ne_top_iff_disjoint (Submonoid.powers (f k))
+    (S := Localization.Away (f k)) I).2 (not_not.2 (hI k))
+  obtain ⟨_, ⟨n, rfl⟩, hn⟩ := Set.not_disjoint_iff.1 this
+  exact ⟨n, hn⟩
+
+/-- An element whose images in the localizations `A[1/fₖ]` at a family generating the unit ideal
+all vanish is zero. -/
+theorem IsLocalization.Away.eq_zero_of_span_eq_top {A : Type*} [CommRing A] {ι : Type*}
+    {f : ι → A} (hf : Ideal.span (Set.range f) = ⊤) {a : A}
+    (ha : ∀ k, algebraMap A (Localization.Away (f k)) a = 0) : a = 0 := by
+  -- The annihilator of `a` contains a power of every `fₖ`, so it is the unit ideal.
+  let I : Ideal A := LinearMap.ker (LinearMap.toSpanSingleton A A a)
+  have hmem (b : A) : b ∈ I ↔ b * a = 0 := by
+    simp [I, LinearMap.toSpanSingleton_apply, smul_eq_mul]
+  have hI : I = ⊤ := by
+    rw [← Ideal.radical_eq_top, eq_top_iff, ← hf, Ideal.span_le]
+    rintro _ ⟨k, rfl⟩
+    obtain ⟨⟨_, n, rfl⟩, hn⟩ :=
+      (IsLocalization.map_eq_zero_iff (Submonoid.powers (f k)) (Localization.Away (f k)) a).1 (ha k)
+    exact ⟨n, (hmem _).2 hn⟩
+  simpa using (hmem 1).1 (hI ▸ Submodule.mem_top)
