@@ -115,7 +115,7 @@ variable {a : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n 
 
 /-- The coefficients `t a + (1 - t) I`, `0 ≤ t ≤ 1`, are uniformly elliptic with the constants
 `min λ 1` and `max Λ 1`. -/
-private theorem uniformlyEllipticOn_smul_add_one_sub_smul_one {lam Lam t : ℝ}
+theorem uniformlyEllipticOn_smul_add_one_sub_smul_one {lam Lam t : ℝ}
     (hell : UniformlyEllipticOn univ a lam Lam) (ht : t ∈ Icc (0 : ℝ) 1) :
     UniformlyEllipticOn univ (fun x => t • a x + (1 - t) • 1) (min lam 1) (max Lam 1) := by
   have hone : UniformlyEllipticOn univ (fun _ : EuclideanSpace ℝ (Fin (n + 1)) =>
@@ -127,7 +127,7 @@ private theorem uniformlyEllipticOn_smul_add_one_sub_smul_one {lam Lam t : ℝ}
     (fun x hx => absurd (mem_univ x) hx)
 
 /-- The coefficients `t a + (1 - t) I` have vanishing mean oscillation when `a` has. -/
-private theorem memVMO_smul_add_one_sub_smul_one
+theorem memVMO_smul_add_one_sub_smul_one
     (hvmo : MemVMO (fun x => toEuclideanCLM (𝕜 := ℝ) (a x)) volume) (t : ℝ) :
     MemVMO (fun x => toEuclideanCLM (𝕜 := ℝ)
       (t • a x + (1 - t) • 1 : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ)) volume := by
@@ -220,53 +220,15 @@ private theorem exists_forall_mul_norm_add_le_of_forall_mem_Icc {C K : ℝ} (hC 
         μ * ‖Wkp.value 2 u‖ + √μ * ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u)‖ +
           ‖Wkp.iteratedGradient 1 u‖ ≤
             2 * C * ‖T t (Wkp.iteratedGradient 1 u) - μ • Wkp.value 2 u‖ := by
-  refine isCompact_Icc.induction_on (p := fun S => ∃ lam₀ : ℝ, ∀ t ∈ S, ∀ μ : ℝ, lam₀ ≤ μ →
-      ∀ u : Wkp (volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))) ⊤ p 2,
-        μ * ‖Wkp.value 2 u‖ + √μ * ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u)‖ +
-          ‖Wkp.iteratedGradient 1 u‖ ≤
-            2 * C * ‖T t (Wkp.iteratedGradient 1 u) - μ • Wkp.value 2 u‖)
-    ⟨0, fun _ h => h.elim⟩ (fun _ _ hST ⟨lam₀, h⟩ => ⟨lam₀, fun t ht => h t (hST ht)⟩)
-    (fun _ _ ⟨lam₁, h₁⟩ ⟨lam₂, h₂⟩ => ⟨max lam₁ lam₂, fun t ht μ hμ => ht.elim
-      (fun ht => h₁ t ht μ ((le_max_left _ _).trans hμ))
-      (fun ht => h₂ t ht μ ((le_max_right _ _).trans hμ))⟩) fun t ht => ?_
-  obtain ⟨lam₀, hlam₀⟩ := h t ht
-  -- Within `1 / (2 (C K + 1))` of `t`, the change of operator is absorbed by the Hessian term.
-  set ε := (2 * (C * K + 1))⁻¹ with hε
-  have hε0 : 0 < ε := by positivity
-  have hCKε : C * K * ε ≤ 1 / 2 := by
-    rw [hε, ← div_eq_mul_inv, div_le_iff₀ (by positivity)]
-    nlinarith [mul_nonneg hC hK]
-  refine ⟨Metric.ball t ε, mem_nhdsWithin_of_mem_nhds (Metric.ball_mem_nhds t hε0), max lam₀ 0,
-    fun s hs μ hμ u => ?_⟩
-  have hμ0 : 0 ≤ μ := (le_max_right _ _).trans hμ
-  set X := μ * ‖Wkp.value 2 u‖ + √μ * ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u)‖ +
-    ‖Wkp.iteratedGradient 1 u‖
-  have hDX : ‖Wkp.iteratedGradient 1 u‖ ≤ X := by
-    have := mul_nonneg hμ0 (norm_nonneg (Wkp.value 2 u))
-    have := mul_nonneg (Real.sqrt_nonneg μ)
-      (norm_nonneg (Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u)))
-    linarith
-  have hst : |t - s| ≤ ε := by
-    rw [abs_sub_comm]
-    exact (Metric.mem_ball.1 hs).le
+  refine exists_forall_mem_Icc_le_two_mul_of_forall_mem_Icc hC hK (fun u => norm_nonneg _)
+    (fun μ hμ u => le_add_of_nonneg_left (add_nonneg (by positivity) (by positivity)))
+    (fun s t μ u => ?_) h
   -- `‖T t D²u - μ u‖ ≤ ‖T s D²u - μ u‖ + K |t - s| ‖D²u‖`.
-  have htri : ‖T t (Wkp.iteratedGradient 1 u) - μ • Wkp.value 2 u‖ ≤
-      ‖T s (Wkp.iteratedGradient 1 u) - μ • Wkp.value 2 u‖ +
-        K * |t - s| * ‖Wkp.iteratedGradient 1 u‖ := by
-    refine (norm_le_norm_add_norm_sub' _ (T s (Wkp.iteratedGradient 1 u) -
-      μ • Wkp.value 2 u)).trans ?_
-    rw [sub_sub_sub_cancel_right]
-    gcongr
-    exact hT t s _
-  have hX := (hlam₀ μ ((le_max_left _ _).trans hμ) u).trans
-    (mul_le_mul_of_nonneg_left htri hC)
-  have hsmall : C * (K * |t - s| * ‖Wkp.iteratedGradient 1 u‖) ≤ X / 2 := by
-    calc C * (K * |t - s| * ‖Wkp.iteratedGradient 1 u‖)
-        ≤ C * (K * ε * X) := by gcongr
-      _ = C * K * ε * X := by ring
-      _ ≤ 1 / 2 * X := mul_le_mul_of_nonneg_right hCKε ((norm_nonneg _).trans hDX)
-      _ = X / 2 := by ring
-  linarith
+  refine (norm_le_norm_add_norm_sub' _ (T s (Wkp.iteratedGradient 1 u) -
+    μ • Wkp.value 2 u)).trans ?_
+  rw [sub_sub_sub_cancel_right]
+  gcongr
+  exact hT t s _
 
 /-! ### The operators `T (D²u) - μ u` -/
 
@@ -329,9 +291,10 @@ private theorem ae_sum_mul_inner_sub_mul_eq_shiftedL
   filter_upwards [hTa t (Wkp.iteratedGradient 1 u), coeFn_shiftedL (T t) μ u] with x h₁ h₂
   rw [h₂, h₁, contraction_apply]
 
-/-- For `μ ≥ 1`, `μ ‖u‖ + √μ ‖∇u‖ + ‖D²u‖` bounds the `W^{2,p}` norm of `u`. -/
-private theorem norm_le_mul_norm_add {μ : ℝ} (hμ : 1 ≤ μ)
-    (u : Wkp (volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))) ⊤ p 2) :
+/-- For `μ ≥ 1`, `μ ‖u‖ + √μ ‖∇u‖ + ‖D²u‖` bounds the `W^{2,p}` norm of `u`, on every open set. -/
+theorem norm_le_mul_norm_add_sqrt_mul_norm_add_norm
+    {Omega : Opens (EuclideanSpace ℝ (Fin (n + 1)))} {μ : ℝ} (hμ : 1 ≤ μ)
+    (u : Wkp (volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))) Omega p 2) :
     ‖u‖ ≤ μ * ‖Wkp.value 2 u‖ + √μ * ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u)‖ +
       ‖Wkp.iteratedGradient 1 u‖ := by
   have h₁ := Wkp.norm_le_norm_lowerOrder_add_norm_iteratedGradient 1 u
@@ -467,7 +430,7 @@ private theorem exists_shiftedL_segment (hp : 1 < p) (hp_top : p ≠ ⊤) {lam L
   refine ⟨T, K, 2 * C, max lam₀ 1, hK, by positivity, le_max_right _ _, hTc, hT, hTa,
     fun μ hμ t ht u => ?_⟩
   rw [shiftedL_apply]
-  exact (norm_le_mul_norm_add ((le_max_right _ _).trans hμ) u).trans
+  exact (norm_le_mul_norm_add_sqrt_mul_norm_add_norm ((le_max_right _ _).trans hμ) u).trans
     (hest t ht μ ((le_max_left _ _).trans hμ) u)
 
 /-! ### Solvability -/
