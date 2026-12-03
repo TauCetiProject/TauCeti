@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Homology.DG.Twisted.Invertible
 public import TauCeti.AlgebraicTopology.DGLocalSystem.Basic
-public import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.ChainSystemHomotopy
+public import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.ChainSystem.Homotopy
 public import TauCeti.Geometry.Manifold.Morse.DG.BarraudCornea
 
 /-!
