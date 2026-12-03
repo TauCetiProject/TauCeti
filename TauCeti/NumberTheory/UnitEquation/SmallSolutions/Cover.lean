@@ -44,7 +44,7 @@ variable {K : Type*} [Field K] [NumberField K]
 subspaces. For `q₀ = exp ((4 n) ^ (3 n))`, the size is bounded by `2 ^ n` plus
 `⌊(16 n³ q₀) ^ r⌋` times the supremum, over `b ∈ Γ`, of the nondegenerate solution counts for
 `∑ aᵢ bᵢ wᵢ = 1` with scalar-sum height below `1 / q₀`. -/
-theorem exists_finset_submodule_of_small_height {n r : ℕ} (hn : 2 ≤ n)
+theorem exists_finset_submodule_of_absoluteLogHeightAff_le {n r : ℕ} (hn : 2 ≤ n)
     {Γ : Subgroup (Fin n → Kˣ)}
     (hr : Module.rank ℤ (Additive Γ) ≤ r) {a : Fin n → K} (ha : ∀ i, a i ≠ 0) :
     let q := Real.exp ((4 * n : ℝ) ^ (3 * n))
