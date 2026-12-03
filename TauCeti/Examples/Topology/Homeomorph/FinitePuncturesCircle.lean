@@ -20,7 +20,8 @@ hypothesis is needed. Remove `P = {1, -1}` from the circle: the complement is th
 `Im z > 0` and `Im z < 0`. The map that is the identity on the upper arc and reverses the lower
 arc by `z ↦ -z⁻¹ = -conj z` is a homeomorphism of the complement, but it has no continuous
 extension to the circle: approaching `1` along the upper arc its values tend to `1`, along the
-lower arc they tend to `-1`. Hence the deleted neighbourhoods of `1` and `-1` are not connected.
+lower arc they tend to `-1`. Hence `{1, -1}` has no connected puncture basis: not every puncture
+has arbitrarily small compact neighbourhoods with connected deleted neighbourhoods.
 
 ## Main results
 
@@ -49,7 +50,7 @@ theorem im_reflect (z : Circle) : (reflect z : ℂ).im = (z : ℂ).im := by
   simp [reflect]
 
 /-- The map on the complement: the identity on the upper arc, the reflection on the lower arc. -/
-noncomputable def arcReversalFun (y : (Pᶜ : Set Circle)) : (Pᶜ : Set Circle) :=
+private noncomputable def arcReversalFun (y : (Pᶜ : Set Circle)) : (Pᶜ : Set Circle) :=
   if ((y : Circle) : ℂ).im < 0 then
     ⟨reflect y, by
       rw [mem_compl_iff, mem_insert_iff, mem_singleton_iff, ← Circle.im_coe_eq_zero_iff,
@@ -58,28 +59,22 @@ noncomputable def arcReversalFun (y : (Pᶜ : Set Circle)) : (Pᶜ : Set Circle)
   else y
 
 /-- The map reflects the lower arc and fixes the upper arc. -/
-theorem coe_arcReversalFun (y : (Pᶜ : Set Circle)) :
+private theorem coe_arcReversalFun (y : (Pᶜ : Set Circle)) :
     (arcReversalFun y : Circle) = if ((y : Circle) : ℂ).im < 0 then reflect y else y := by
   unfold arcReversalFun
-  split_ifs <;> rfl
+  split_ifs <;> simp
 
 /-- The map is an involution. -/
-theorem arcReversalFun_involutive : Function.Involutive arcReversalFun := by
+private theorem arcReversalFun_involutive : Function.Involutive arcReversalFun := by
   intro y
   apply Subtype.ext
   by_cases hy : ((y : Circle) : ℂ).im < 0
-  · have h' : ((arcReversalFun y : Circle) : ℂ).im < 0 := by
-      rw [coe_arcReversalFun]
-      simp only [hy, ↓reduceIte, im_reflect]
-    rw [coe_arcReversalFun]
-    simp only [h', ↓reduceIte]
-    rw [coe_arcReversalFun]
-    simp only [hy, ↓reduceIte, reflect, inv_neg, inv_inv, neg_neg]
-  · rw [coe_arcReversalFun, coe_arcReversalFun]
-    simp only [hy, ↓reduceIte]
+  · simp [coe_arcReversalFun, hy, reflect]
+  · simp [coe_arcReversalFun, hy]
 
 /-- The lower arc is clopen in the twice-punctured circle. -/
-theorem isClopen_lowerArc : IsClopen {y : (Pᶜ : Set Circle) | ((y : Circle) : ℂ).im < 0} := by
+private theorem isClopen_lowerArc :
+    IsClopen {y : (Pᶜ : Set Circle) | ((y : Circle) : ℂ).im < 0} := by
   have hc : Continuous fun y : (Pᶜ : Set Circle) ↦ ((y : Circle) : ℂ).im := by fun_prop
   refine ⟨?_, isOpen_lt hc continuous_const⟩
   have : {y : (Pᶜ : Set Circle) | ((y : Circle) : ℂ).im < 0} =
@@ -92,7 +87,7 @@ theorem isClopen_lowerArc : IsClopen {y : (Pᶜ : Set Circle) | ((y : Circle) : 
   exact isClosed_le hc continuous_const
 
 /-- The map is continuous, the two arcs being clopen. -/
-theorem continuous_arcReversalFun : Continuous arcReversalFun := by
+private theorem continuous_arcReversalFun : Continuous arcReversalFun := by
   unfold arcReversalFun
   refine continuous_if (fun a ha ↦ ?_) (by fun_prop) continuous_id.continuousOn
   rw [isClopen_lowerArc.frontier_eq] at ha
@@ -110,6 +105,11 @@ theorem coe_arcReversal_apply (y : (Pᶜ : Set Circle)) :
     (arcReversal y : Circle) = if ((y : Circle) : ℂ).im < 0 then reflect y else y :=
   coe_arcReversalFun y
 
+/-- `arcReversal` is an involution: its inverse is itself. -/
+@[simp]
+theorem arcReversal_symm : arcReversal.symm = arcReversal :=
+  Homeomorph.toEquiv_injective arcReversalFun_involutive.toPerm_symm
+
 /-- **The hypothesis of the extension theorem is needed.** `arcReversal` has no continuous
 extension to the circle. -/
 theorem not_exists_continuous_extension :
@@ -117,18 +117,21 @@ theorem not_exists_continuous_extension :
   rintro ⟨F, hF, hext⟩
   have hlim : Tendsto (fun t ↦ F (Circle.exp t)) (𝓝 0) (𝓝 (F 1)) := by
     simpa [Function.comp_def] using (hF.comp Circle.exp.continuous).tendsto 0
-  have him : ∀ t : ℝ, ((Circle.exp t : Circle) : ℂ).im = Real.sin t := fun t ↦
-    exp_ofReal_mul_I_im t
+  have him : ∀ t : ℝ, ((Circle.exp t : Circle) : ℂ).im = Real.sin t := fun t ↦ by
+    rw [Circle.coe_exp]
+    exact exp_ofReal_mul_I_im t
   have hmem : ∀ t : ℝ, Real.sin t ≠ 0 → Circle.exp t ∈ (Pᶜ : Set Circle) := fun t ht h ↦
     ht (by rw [← him]; exact (Circle.im_coe_eq_zero_iff _).mpr h)
+  -- off the two punctures, `F` agrees with `arcReversal`
+  have key : ∀ t : ℝ, Real.sin t ≠ 0 →
+      F (Circle.exp t) = if Real.sin t < 0 then reflect (Circle.exp t) else Circle.exp t :=
+    fun t ht ↦ by simpa [coe_arcReversal_apply, him] using hext ⟨Circle.exp t, hmem t ht⟩
   -- along the upper arc
   have hup : F 1 = 1 := by
     have hev : (fun t ↦ F (Circle.exp t)) =ᶠ[𝓝[>] 0] fun t ↦ Circle.exp t := by
       filter_upwards [Ioo_mem_nhdsGT Real.pi_pos] with t ht
       have hs := Real.sin_pos_of_pos_of_lt_pi ht.1 ht.2
-      rw [show Circle.exp t = ((⟨Circle.exp t, hmem t hs.ne'⟩ : (Pᶜ : Set Circle)) : Circle)
-        from rfl, hext, coe_arcReversal_apply]
-      simp only [him, hs.not_gt, ↓reduceIte]
+      simp [key t hs.ne', hs.not_gt]
     have h1 : Tendsto (fun t ↦ Circle.exp t) (𝓝[>] 0) (𝓝 1) := by
       simpa using (Circle.exp.continuous.tendsto 0).mono_left nhdsWithin_le_nhds
     exact tendsto_nhds_unique ((hlim.mono_left nhdsWithin_le_nhds).congr' hev) h1
@@ -137,9 +140,7 @@ theorem not_exists_continuous_extension :
     have hev : (fun t ↦ F (Circle.exp t)) =ᶠ[𝓝[<] 0] fun t ↦ reflect (Circle.exp t) := by
       filter_upwards [Ioo_mem_nhdsLT (neg_lt_zero.mpr Real.pi_pos)] with t ht
       have hs := Real.sin_neg_of_neg_of_neg_pi_lt ht.2 ht.1
-      rw [show Circle.exp t = ((⟨Circle.exp t, hmem t hs.ne⟩ : (Pᶜ : Set Circle)) : Circle)
-        from rfl, hext, coe_arcReversal_apply]
-      simp only [him, hs, ↓reduceIte]
+      simp [key t hs.ne, hs]
     have h1 : Tendsto (fun t ↦ reflect (Circle.exp t)) (𝓝[<] 0) (𝓝 (-1)) := by
       have := ((continuous_neg.comp continuous_inv).comp
         Circle.exp.continuous).tendsto 0
@@ -148,9 +149,10 @@ theorem not_exists_continuous_extension :
   have h1 := congrArg (fun z : Circle ↦ (z : ℂ).re) (hup.symm.trans hdown)
   norm_num at h1
 
-/-- **The punctured neighbourhoods are disconnected.** The two points `1` and `-1` of the circle
-have no basis of compact neighbourhoods with connected deleted neighbourhoods: otherwise
-`arcReversal` would extend by `TauCeti.existsUnique_homeomorph_extension`. -/
+/-- **No connected puncture basis.** `{1, -1}` is not a set with a connected puncture basis in
+the circle (some puncture lacks a basis of compact neighbourhoods with connected deleted
+neighbourhoods): otherwise `arcReversal` would extend by
+`TauCeti.existsUnique_homeomorph_extension`. -/
 theorem not_hasConnectedPunctureBasis : ¬ HasConnectedPunctureBasis P := by
   intro h
   obtain ⟨e, he, -⟩ := existsUnique_homeomorph_extension (Set.toFinite P) h arcReversal
