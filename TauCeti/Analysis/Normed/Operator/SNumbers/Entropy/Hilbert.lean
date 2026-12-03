@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Normed.Operator.SNumbers.Entropy.Basic
 public import TauCeti.Analysis.Normed.Operator.SNumbers.Hilbert
+
 import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.Factorization
 
 /-!
@@ -85,3 +86,10 @@ theorem hilbertNumber_le_two_mul_entropyNumber {E F : Type*}
       (mul_le_mul_right (entropyNumber_comp_comp_le_of_norm_le_one hB hA T n) 2)
 
 end ContinuousLinearMap
+
+namespace TauCeti.SNumbers
+
+open scoped BigOperators
+
+
+end TauCeti.SNumbers

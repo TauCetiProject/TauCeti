@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.Basic
+import Mathlib.Analysis.InnerProductSpace.Completion
 public import Mathlib.Analysis.Normed.Group.SeparationQuotient
 public import TauCeti.Analysis.Normed.Module.RademacherSum.Moment
 
@@ -204,6 +205,37 @@ theorem rademacherSecondMoment_eq_norm_toLp_two (y : ι → H) :
   rw [rademacherSecondMoment, expect_norm_sum_units_smul_sq 𝕜, PiLp.norm_eq_of_L2]
 
 end InnerProductSpace
+
+namespace SNumbers
+
+open scoped BigOperators
+
+/-- If all signed sums of the vectors `w i` over `s` have norm at most `M`, then the sum of
+their squared norms is at most `M ^ 2`. The signs are the units of `ℤ`. -/
+theorem sum_norm_sq_le_of_sign_sum_norm_le {𝕜 ι H : Type*} [RCLike 𝕜]
+    [SeminormedAddCommGroup H] [InnerProductSpace 𝕜 H] {s : Finset ι} (w : ι → H) {M : ℝ}
+    (h : ∀ ε : ι → ℤˣ, ‖∑ i ∈ s, ε i • w i‖ ≤ M) :
+    ∑ i ∈ s, ‖w i‖ ^ 2 ≤ M ^ 2 := by
+  classical
+  let q := SeparationQuotient.mkAddMonoidHom (M := H)
+  have hsum : ∑ i : s, ‖q (w i)‖ ^ 2 = ∑ i ∈ s, ‖w i‖ ^ 2 := by
+    simpa only [q, SeparationQuotient.mkAddMonoidHom_apply, SeparationQuotient.norm_mk] using
+      (Finset.sum_subtype s (fun _ ↦ Iff.rfl) (fun i ↦ ‖w i‖ ^ 2)).symm
+  have hsigned (ε : s → ℤˣ) : ‖∑ i : s, ε i • q (w i)‖ ≤ M := by
+    let δ (i : ι) : ℤˣ := if hi : i ∈ s then ε ⟨i, hi⟩ else 1
+    have hδ (i : s) : δ i = ε i := dite_eq_left i.property
+    have hmap : q (∑ i ∈ s, δ i • w i) = ∑ i : s, ε i • q (w i) := by
+      rw [Finset.sum_subtype s (fun _ ↦ Iff.rfl) (fun i ↦ δ i • w i), map_sum]
+      exact Finset.sum_congr rfl fun i _ ↦ by
+        simp only [hδ, Units.smul_def, map_zsmul]
+    rw [← hmap]
+    simpa only [q, SeparationQuotient.mkAddMonoidHom_apply, SeparationQuotient.norm_mk] using h δ
+  have havg : (𝔼 ε : s → ℤˣ, ‖∑ i : s, ε i • q (w i)‖ ^ 2) ≤ M ^ 2 :=
+    Finset.expect_le Finset.univ_nonempty fun ε _ ↦
+      pow_le_pow_left₀ (norm_nonneg _) (hsigned ε) _
+  rwa [TauCeti.expect_norm_sum_units_smul_sq 𝕜, hsum] at havg
+
+end SNumbers
 
 /-- In a real normed space the Rademacher second moment of `card ι` copies of a vector `y` is
 `√(card ι) ‖y‖`. -/
