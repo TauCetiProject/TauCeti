@@ -9,7 +9,7 @@ public import Mathlib.LinearAlgebra.Charpoly.ToMatrix
 public import TauCeti.NumberTheory.ModularForms.Newforms.BadPrime.Stability
 public import TauCeti.NumberTheory.ModularForms.Newforms.NumberField
 public import TauCeti.NumberTheory.ModularForms.SturmBound
-import TauCeti.LinearAlgebra.Matrix.Diagonal
+import TauCeti.LinearAlgebra.Matrix.Diagonal.Basic
 
 /-!
 # Hecke characteristic polynomials on the new part of `S_k(N, χ)`

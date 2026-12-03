@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.SymbolAlgebra.MatrixCorner
 public import TauCeti.RingTheory.Idempotents.Matrix
-import TauCeti.LinearAlgebra.Matrix.Diagonal
+import TauCeti.LinearAlgebra.Matrix.Diagonal.Basic
 
 /-!
 # The selected corner of a symbol algebra

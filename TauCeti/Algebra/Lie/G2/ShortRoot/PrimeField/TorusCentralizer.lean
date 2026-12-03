@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.Lie.G2.ShortRoot.PrimeField.PreservesTensors
 public import TauCeti.Algebra.Lie.G2.ShortRoot.CrossProduct.Diagonal
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
-import TauCeti.LinearAlgebra.Matrix.Diagonal
+import TauCeti.LinearAlgebra.Matrix.Diagonal.Basic
 
 /-!
 # The centralizer of the short-root G₂ weight torus

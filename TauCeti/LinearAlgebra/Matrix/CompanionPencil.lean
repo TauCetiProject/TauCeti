@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Topology.Instances.Matrix
 public import TauCeti.Algebra.Polynomial.DivX
-public import TauCeti.LinearAlgebra.Matrix.Diagonal
+public import TauCeti.LinearAlgebra.Matrix.Diagonal.Basic
 public import TauCeti.LinearAlgebra.Matrix.LastRowTransvection
 public import TauCeti.LinearAlgebra.Matrix.SuperdiagonalShift
 import Mathlib.Topology.Algebra.Polynomial

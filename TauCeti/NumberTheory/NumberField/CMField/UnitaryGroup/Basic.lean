@@ -12,7 +12,7 @@ public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Place
 public import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.Basic
 import Mathlib.Topology.Algebra.Group.Matrix
 import TauCeti.Algebra.Star.Unitary.Basic
-import TauCeti.LinearAlgebra.Matrix.Diagonal
+import TauCeti.LinearAlgebra.Matrix.Diagonal.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
 

@@ -24,7 +24,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ScalarUnipotent
 -- proofs, so downstream importers do not pay for it.
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Card
 import TauCeti.GroupTheory.Index.Basic
-import TauCeti.LinearAlgebra.Matrix.Diagonal
+import TauCeti.LinearAlgebra.Matrix.Diagonal.Basic
 -- Non-public: `Algebra.leftMulMatrix_algebraMap` is used only inside a proof.
 import TauCeti.LinearAlgebra.Matrix.ToLin
 

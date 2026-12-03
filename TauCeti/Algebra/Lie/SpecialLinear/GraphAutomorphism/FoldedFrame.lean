@@ -9,7 +9,7 @@ import TauCeti.Algebra.Lie.Matrix.Single
 public import TauCeti.Algebra.Lie.SpecialLinear.GraphAutomorphism.SkewAdjoint
 public import TauCeti.Algebra.Lie.SpecialLinear.GraphAutomorphism.Symplectic
 public import TauCeti.Algebra.Lie.Symplectic.StandardCarrier.Basic
-import TauCeti.LinearAlgebra.Matrix.Diagonal
+import TauCeti.LinearAlgebra.Matrix.Diagonal.Basic
 
 /-!
 # The symplectic frame in the type-A fixed Lie algebra

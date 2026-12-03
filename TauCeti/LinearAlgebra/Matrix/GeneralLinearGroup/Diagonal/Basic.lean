@@ -20,7 +20,7 @@ public import Mathlib.LinearAlgebra.Matrix.IsDiag
 public import Mathlib.SetTheory.Cardinal.Finite
 -- `Nat.card_units`, the number of units of a `GroupWithZero`.
 import Mathlib.Algebra.GroupWithZero.Units.Fintype
-import TauCeti.LinearAlgebra.Matrix.Diagonal
+import TauCeti.LinearAlgebra.Matrix.Diagonal.Basic
 
 /-!
 # Diagonal elements of the general linear group, and the diagonal torus

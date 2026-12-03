@@ -13,7 +13,7 @@ public import TauCeti.LinearAlgebra.Basis.Diagonal
 public import Mathlib.LinearAlgebra.Charpoly.Basic
 import Mathlib.LinearAlgebra.Charpoly.ToMatrix
 import TauCeti.LinearAlgebra.End.Aeval
-import TauCeti.LinearAlgebra.Matrix.Diagonal
+import TauCeti.LinearAlgebra.Matrix.Diagonal.Basic
 import TauCeti.RingTheory.Polynomial.Roots
 
 /-!

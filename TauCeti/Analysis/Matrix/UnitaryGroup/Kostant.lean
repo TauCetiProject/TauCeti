@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.Lie.Unitary
 public import TauCeti.Analysis.Matrix.UnitaryGroup.SchurHorn
 public import TauCeti.Analysis.Matrix.UnitaryGroup.Weyl
-import TauCeti.LinearAlgebra.Matrix.Diagonal
+import TauCeti.LinearAlgebra.Matrix.Diagonal.Basic
 
 /-!
 # Kostant's convexity theorem for the coadjoint orbits of `U(n)`
