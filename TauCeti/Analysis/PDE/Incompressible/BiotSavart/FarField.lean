@@ -141,14 +141,13 @@ private lemma exists_norm_convolution_biotSavartKernel_sub_integral_smul_le (hω
 /-- **A point vortex has infinite energy near infinity.** For `c ≠ 0`, the velocity `c K` of a
 point vortex of strength `c` is not square integrable outside any closed ball about the origin, for
 any additive Haar measure: its energy density `c² / (4π² ‖x‖²)` is not integrable at infinity in
-the plane.
-
-The proof is adapted from that of `Orientation.not_memLp_lambOseenVelocity` in
-`TauCeti.Analysis.PDE.Incompressible.LambOseen`, comparing with the Japanese bracket
-`(1 + ‖x‖²)⁻¹`. -/
+the plane. -/
 theorem not_memLp_restrict_compl_closedBall_smul_biotSavartKernel {μ : Measure E}
     [μ.IsAddHaarMeasure] {c : ℝ} (hc : c ≠ 0) (ρ : ℝ) :
     ¬ MemLp (fun x ↦ c • o.biotSavartKernel x) 2 (μ.restrict (closedBall 0 ρ)ᶜ) := by
+  -- The proof is adapted from that of `Orientation.not_memLp_lambOseenVelocity` in
+  -- `TauCeti.Analysis.PDE.Incompressible.LambOseen`: compare the energy density with the
+  -- Japanese bracket `(1 + ‖x‖²)⁻¹`, which is not integrable in the plane.
   intro hK
   have : Nontrivial E := Module.nontrivial_of_finrank_eq_succ (Fact.out : Module.finrank ℝ E = 2)
   -- Shrink the region to the complement of a ball of nonnegative radius, which avoids the pole.
