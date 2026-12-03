@@ -47,7 +47,7 @@ quasi-excellent local domain (SGA 4, Exposé X, Corollaire 2.4).
   `cd_p L = cd_p K` for `L/K` purely inseparable.
 * `TauCeti.cohomologicalDimensionAt_absoluteGaloisGroup_le_of_isAlgebraic`: `cd_p L ≤ cd_p K` for
   `L/K` algebraic.
-* `TauCeti.cohomologicalDimensionAt_absoluteGaloisGroup_eq_of_finiteDimensional`:
+* `TauCeti.cohomologicalDimensionAt_absoluteGaloisGroup_eq_of_finiteDimensional_of_ne_top`:
   `cd_p L = cd_p K` for `L/K` finite and `cd_p K < ∞`.
 
 ## References
@@ -106,7 +106,7 @@ theorem cohomologicalDimensionAt_absoluteGaloisGroup_le_of_isAlgebraic [Algebra.
 the separable closure `Lₛ` of `K` in `L`, which is an open subgroup of the absolute Galois group of
 `K` because `Lₛ/K` is finite. The finiteness of `cd_p K` is needed: `cd₂ ℂ = 0` while
 `cd₂ ℝ = ∞`. -/
-theorem cohomologicalDimensionAt_absoluteGaloisGroup_eq_of_finiteDimensional
+theorem cohomologicalDimensionAt_absoluteGaloisGroup_eq_of_finiteDimensional_of_ne_top
     [FiniteDimensional K L]
     (h : cohomologicalDimensionAt.{u} p (Field.absoluteGaloisGroup K) ≠ ⊤) :
     cohomologicalDimensionAt.{u} p (Field.absoluteGaloisGroup L) =

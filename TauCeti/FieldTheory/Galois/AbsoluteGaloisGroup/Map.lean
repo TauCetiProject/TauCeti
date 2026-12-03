@@ -224,12 +224,9 @@ theorem algebraMap_algebraicClosure_bijective [Algebra.IsAlgebraic K L] :
     Algebra.IsIntegral.tower_top K
   exact IsAlgClosed.algebraMap_bijective_of_isIntegral
 
-/-- **Along a purely inseparable extension the map of absolute Galois groups is bijective.** If
-`L/K` is purely inseparable, the embedding `φ : Kᵃˡᵍ → Lᵃˡᵍ` is onto, since `Lᵃˡᵍ` is algebraic
-over `K` and `Kᵃˡᵍ` is algebraically closed, which gives injectivity. Conjugating
-`τ : Gal(Kᵃˡᵍ/K)` by `φ` gives an automorphism of `Lᵃˡᵍ` over `K`; it fixes `L`, because there is
-only one `K`-algebra map from the purely inseparable extension `L` to the field `Lᵃˡᵍ`, so it is a
-preimage of `τ`. -/
+/-- **Along a purely inseparable extension the map of absolute Galois groups is bijective**: for
+`L/K` purely inseparable, `Field.absoluteGaloisGroup.mapOfAlgebra K L : G_L → G_K` is a bijection,
+so a purely inseparable extension does not change the absolute Galois group. -/
 theorem bijective_absoluteGaloisGroup_mapOfAlgebra [IsPurelyInseparable K L] :
     Function.Bijective (Field.absoluteGaloisGroup.mapOfAlgebra K L) := by
   let φ := algebraMap (AlgebraicClosure K) (AlgebraicClosure L)
