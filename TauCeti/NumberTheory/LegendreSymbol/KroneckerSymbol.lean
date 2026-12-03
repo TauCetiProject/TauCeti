@@ -334,6 +334,13 @@ theorem kroneckerSym_mul_sq {a u b : ℤ} (hu : u ≠ 0) (hub : u.gcd b = 1) :
   · rw [zero_mul]
   · rw [kroneckerSym_mul_left ha (pow_ne_zero 2 hu), kroneckerSym_sq_one hub, mul_one]
 
+/-- Removing a nonzero square `u²` from a numerator `a * u²` coprime to `b` leaves `(a / b)`
+unchanged: `u` is then coprime to `b`. -/
+theorem kroneckerSym_mul_sq_of_isCoprime {a u b : ℤ} (hu : u ≠ 0) (h : IsCoprime (a * u ^ 2) b) :
+    kroneckerSym (a * u ^ 2) b = kroneckerSym a b :=
+  kroneckerSym_mul_sq hu (Int.isCoprime_iff_gcd_eq_one.mp
+    (h.of_isCoprime_of_dvd_left (dvd_mul_of_dvd_right (dvd_pow_self u two_ne_zero) a)))
+
 /-- Simultaneous negation for a negative numerator: for `a < 0` and every integer `b`,
 `(-a / -b) = (-1 / b) * (a / b)`. -/
 theorem kroneckerSym_neg_neg_of_left_neg {a : ℤ} (ha : a < 0) (b : ℤ) :

@@ -100,7 +100,7 @@ open TauCeti.Complex (realChart)
 open scoped Manifold NNReal Real
 open TauCeti.MeasureTheory
 
-namespace TauCeti.SmoothTwoForm.IsNondegenerate
+namespace TauCeti.SmoothTwoForm
 
 open Floer
 
@@ -109,6 +109,95 @@ variable {E G M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDim
   [ChartedSpace G M] [IsManifold I ⊤ M] [CompactSpace M] [NormedAddCommGroup F]
   [NormedSpace ℝ F] {ω : SmoothTwoForm I M} {q : Puncture} {Hb : Puncture → ℝ → M → ℝ}
   {e : M → F}
+
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] in
+/-- **The Floer equation on the plane piece of a capping datum.** Let `u` be a `C³` solution of the
+Floer equation of the capping datum `K_L`, `L > 4`, on the capped cylinder for structures `Jk`. On
+a set `Ω'` of the plane lying outside the circle `s_∞ = -L/2`, on which `Jk ∘ ψ_L = J'`, the map
+`u ∘ ψ_L` is `C³` and solves the Floer equation of the negative plane datum of `Hb q` for `J'`. -/
+theorem contMDiffOn_and_isComplexLinearMap_comp_realChart_plumbingMap_single_inf (hq : q ≠ inf)
+    (hHb : ∀ r, Periodic (Hb r) 1)
+    (hHbs : ∀ r, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry (Hb r))) {L : ℝ} (hL : 4 < L)
+    {u : ℝ × ℝ → M}
+    (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 3 u {z | equivRealProdCLM.symm z = q.endCenter ∨
+      equivRealProdCLM.symm z ≠ 0 ∧ equivRealProdCLM.symm z ≠ 1})
+    {Jk J' : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
+    (hfl : ∀ z, equivRealProdCLM.symm z = q.endCenter ∨
+        equivRealProdCLM.symm z ≠ 0 ∧ equivRealProdCLM.symm z ≠ 1 →
+      IsComplexLinearMap (AlmostComplexStructure.product ℝ) (Jk z (u z))
+        (ω.perturbedMFDeriv
+          (fun z x ↦ plumbedPerturbation (Pi.single inf (Hb q)) Hb q L
+            (equivRealProdCLM.symm z) x 1)
+          (fun z x ↦ plumbedPerturbation (Pi.single inf (Hb q)) Hb q L
+            (equivRealProdCLM.symm z) x Complex.I) u z).toLinearMap)
+    {Ω' : Set (ℝ × ℝ)}
+    (hwL : ∀ w ∈ Ω', inf.endSign * (inf.endCoord (equivRealProdCLM.symm w)).re ≤ L / 2)
+    (hJΩ' : ∀ w ∈ Ω', Jk (realChart (q.plumbingMap L) w) = J' w) :
+    ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 3 (u ∘ realChart (q.plumbingMap L)) Ω' ∧
+      ∀ w ∈ Ω', IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+        (J' w ((u ∘ realChart (q.plumbingMap L)) w))
+        (ω.perturbedMFDeriv
+          (fun z x ↦ negativePlanePerturbation (Hb q) (equivRealProdCLM.symm z) x 1)
+          (fun z x ↦ negativePlanePerturbation (Hb q) (equivRealProdCLM.symm z) x Complex.I)
+          (u ∘ realChart (q.plumbingMap L)) w).toLinearMap := by
+  -- `ψ_L` carries `Ω'` into the capped cylinder.
+  have hψP {w : ℝ × ℝ} (hw : w ∈ Ω') :=
+    equivRealProdCLM_symm_realChart_plumbingMap_eq_endCenter_or hq (by linarith) (hwL w hw)
+  have hPo := isOpen_setOf_eq_endCenter_or_ne_zero_and_ne_one q
+  refine ⟨hu.comp (contDiff_realChart_plumbingMap q L).contMDiff.contMDiffOn fun _ ↦ hψP,
+    fun w hw ↦ ?_⟩
+  -- `u ∘ ψ_L` solves the Floer equation of the plane datum.
+  have h := hfl _ (hψP hw)
+  rw [hJΩ' w hw] at h
+  exact ω.isComplexLinearMap_perturbedMFDeriv_comp_realChart_plumbingMap_single_inf hq hHb
+    (fun r ↦ (hHbs r).of_le (by norm_num)) hL (hwL w hw)
+    ((hu.contMDiffAt (hPo.mem_nhds (hψP hw))).mdifferentiableAt (by norm_num)) h
+
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] in
+/-- **The Floer equation on the pair-of-pants piece of a capping datum.** Let `u` solve the Floer
+equation of the capping datum `K_L` on the capped cylinder for structures `Jk`, with `L ≥ R + 2`. On
+a subset `Ω` of the truncation `S_R`, on which `Jk = J`, the map `u` solves the Floer equation of
+the pair-of-pants datum of `Hb` for `J`. -/
+theorem isComplexLinearMap_perturbedMFDeriv_pairOfPantsPerturbation_of_subset_truncation
+    (hq : q ≠ inf) {R L : ℝ} (hLR : R + 2 ≤ L) {u : ℝ × ℝ → M}
+    {Jk J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
+    (hfl : ∀ z, equivRealProdCLM.symm z = q.endCenter ∨
+        equivRealProdCLM.symm z ≠ 0 ∧ equivRealProdCLM.symm z ≠ 1 →
+      IsComplexLinearMap (AlmostComplexStructure.product ℝ) (Jk z (u z))
+        (ω.perturbedMFDeriv
+          (fun z x ↦ plumbedPerturbation (Pi.single inf (Hb q)) Hb q L
+            (equivRealProdCLM.symm z) x 1)
+          (fun z x ↦ plumbedPerturbation (Pi.single inf (Hb q)) Hb q L
+            (equivRealProdCLM.symm z) x Complex.I) u z).toLinearMap)
+    {Ω : Set (ℝ × ℝ)} (hΩT : Ω ⊆ equivRealProdCLM.symm ⁻¹' truncation R)
+    (hJΩ : ∀ z ∈ Ω, Jk z = J z) :
+    ∀ z ∈ Ω, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z (u z))
+      (ω.perturbedMFDeriv
+        (fun z x ↦ pairOfPantsPerturbation Hb (equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ pairOfPantsPerturbation Hb (equivRealProdCLM.symm z) x Complex.I)
+        u z).toLinearMap := by
+  intro z hz
+  -- On the truncation `S_R` the capping datum is the pair-of-pants datum of `Hb`.
+  have h := hfl z (Or.inr (preimage_truncation_subset_thricePuncturedSphereReal R (hΩT hz)))
+  rw [hJΩ z hz, ω.perturbedMFDeriv_plumbedPerturbation_of_mem_truncation
+    (Ha := Pi.single inf (Hb q)) (Hb := Hb) (q := q) hq (by simp) hLR u (hΩT hz)] at h
+  exact h
+
+namespace IsNondegenerate
+
+omit [I.Boundaryless] [CompactSpace M] in
+/-- **The Hamiltonian vector fields of the negative plane datum are `C²` in every chart.** For a
+period-one `C³` Hamiltonian `H`, the Hamiltonian vector field of each component `z ↦ K_z(w)` of the
+negative plane perturbation of `H`, read in the real coordinates of the plane and in the chart of
+`M` at `α`, is `C²` on the whole plane, its pole included, times the chart target. -/
+theorem contDiffOn_hamiltonianVectorFieldInChartAt_negativePlanePerturbation
+    (hω : ω.IsNondegenerate) {H : ℝ → M → ℝ} (hH : Periodic H 1)
+    (hHs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry H)) (w : ℂ) (α : M) :
+    ContDiffOn ℝ 2 (ω.hamiltonianVectorFieldInChartAt α
+        fun z x ↦ negativePlanePerturbation H (equivRealProdCLM.symm z) x w)
+      (univ ×ˢ (extChartAt I α).target) :=
+  hω.contDiffOn_hamiltonianVectorFieldInChartAt (n := 2)
+    (fun _ _ _ ↦ (contMDiff_negativePlanePerturbation_apply hH hHs w).contMDiffAt) α
 
 omit [I.Boundaryless] [CompactSpace M] in
 /-- **The energy of the plane piece of a capping datum.** For a `C¹` map `u` on the capped
@@ -269,37 +358,24 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_cappi
               (𝓝 (v' z)) := by
   -- The plane datum is smooth on the whole plane, including the pole, so its Hamiltonian vector
   -- fields are `C²` in every chart.
-  have hK (v : ℂ) : ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) ((2 : ℕ∞) + 1)
-      (uncurry fun z x ↦ negativePlanePerturbation (Hb q) (equivRealProdCLM.symm z) x v) :=
-    contMDiff_negativePlanePerturbation_apply (hHb q) (hHbs q) v
+  have hX (v : ℂ) (α : M) :=
+    (hω.contDiffOn_hamiltonianVectorFieldInChartAt_negativePlanePerturbation (hHb q) (hHbs q) v
+      α).mono (prod_mono (subset_univ U') subset_rfl)
   obtain ⟨δ, hδ, hconv⟩ := hω.exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset
-    he he_inj hU' hD' hD'U' hJ'
-    (hω.contDiffOn_hamiltonianVectorFieldInChartAt (n := 2) fun _ _ _ ↦ (hK 1).contMDiffAt)
-    (hω.contDiffOn_hamiltonianVectorFieldInChartAt (n := 2) fun _ _ _ ↦
-      (hK Complex.I).contMDiffAt) hJ't hc hJ'c hBs hBt
+    he he_inj hU' hD' hD'U' hJ' (hX 1) (hX Complex.I) hJ't hc hJ'c hBs hBt
   refine ⟨δ, hδ, fun Ω' L u Jk E₀ hΩ' hΩ'D hL4 hLρ hu hfl hJΩ' hE ↦ ?_⟩
-  have hPo := isOpen_setOf_eq_endCenter_or_ne_zero_and_ne_one q
-  -- The window `D'` lies outside the circle `s_∞ = -Lₖ/2`, and `ψₖ` carries it into the capped
-  -- cylinder.
+  -- The window `D'` lies outside the circle `s_∞ = -Lₖ/2`.
   have hwL (k : ℕ) (w : ℝ × ℝ) (hw : w ∈ D') :
       inf.endSign * (inf.endCoord (equivRealProdCLM.symm w)).re ≤ L k / 2 :=
     endSign_mul_re_endCoord_inf_le (by linarith [hL4 k]) (hLρ k) (hD'ρ w hw)
-  have hψP (k : ℕ) {w : ℝ × ℝ} (hw : w ∈ D') :=
-    equivRealProdCLM_symm_realChart_plumbingMap_eq_endCenter_or hq (by linarith [hL4 k])
-      (hwL k w hw)
   have h (k : ℕ) :=
     integrableOn_and_setIntegral_floerEnergyDensity_comp_realChart_plumbingMap_le hω hq hHb
     (fun r ↦ (hHbs r).of_le (by norm_num)) (hL4 k) hD' hΩ'.measurableSet hΩ'D
     (hwL k) ((hu k).of_le (by norm_num)) (hE k)
-  refine hconv hΩ' hΩ'D (fun k ↦ (hu k).comp
-    (contDiff_realChart_plumbingMap q (L k)).contMDiff.contMDiffOn fun w hw ↦ hψP k (hΩ'D hw))
-    (fun k w hw ↦ ?_) (fun k ↦ (h k).1) fun k ↦ (h k).2
-  -- `uₖ ∘ ψₖ` solves the Floer equation of the plane datum.
-  have h := hfl k _ (hψP k (hΩ'D hw))
-  rw [hJΩ' k w hw] at h
-  exact ω.isComplexLinearMap_perturbedMFDeriv_comp_realChart_plumbingMap_single_inf hq hHb
-    (fun r ↦ (hHbs r).of_le (by norm_num)) (hL4 k) (hwL k w (hΩ'D hw))
-    (((hu k).contMDiffAt (hPo.mem_nhds (hψP k (hΩ'D hw)))).mdifferentiableAt (by norm_num)) h
+  -- `uₖ ∘ ψₖ` solves the Floer equation of the plane datum on `Ω'`.
+  have hf (k : ℕ) := contMDiffOn_and_isComplexLinearMap_comp_realChart_plumbingMap_single_inf hq
+    hHb hHbs (hL4 k) (hu k) (hfl k) (fun w hw ↦ hwL k w (hΩ'D hw)) (hJΩ' k)
+  exact hconv hΩ' hΩ'D (fun k ↦ (hf k).1) (fun k ↦ (hf k).2) (fun k ↦ (h k).1) fun k ↦ (h k).2
 
 /-- **The pair-of-pants piece at the long-neck end of a capping family, in a closed manifold.**
 Let `ω` be a nondegenerate two-form on a closed manifold `M`, let `Hb` be period-one `C³`
@@ -383,10 +459,9 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_cappi
     ((hu k).of_le (by norm_num)) (hE k)
   -- On the truncation `S_R` the capping datum is the pair-of-pants datum of `Hb`, so `uₖ` solves
   -- the Floer equation of the pair-of-pants datum on `Ω`, with energy at most `E` there.
-  refine hconv hΩ hΩD (fun k ↦ (hu k).mono fun z hz ↦ Or.inr (hΩS hz))
-    (fun k z hz ↦ hJΩ k z hz ▸ ω.perturbedMFDeriv_plumbedPerturbation_of_mem_truncation
-      (Ha := Pi.single inf (Hb q)) (Hb := Hb) (q := q) hq (by simp) (hLR k) (u k)
-      (hDT (hΩD hz)) ▸ hfl k z (Or.inr (hΩS hz)))
+  exact hconv hΩ hΩD (fun k ↦ (hu k).mono fun z hz ↦ Or.inr (hΩS hz))
+    (fun k ↦ isComplexLinearMap_perturbedMFDeriv_pairOfPantsPerturbation_of_subset_truncation hq
+      (hLR k) (hfl k) (hΩD.trans hDT) (hJΩ k))
     (fun k ↦ (h k).1) fun k ↦ (h k).2
 
 /-- **Compactness at the long-neck end of a capping family, in a closed manifold.** Combine
@@ -480,4 +555,6 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_cappi
     v, v', hvc, hlim.comp_tendsto hφ'.tendsto_atTop,
     fun z hz ↦ (hpt z hz).comp hφ'.tendsto_atTop, hvc', hlim', hpt'⟩
 
-end TauCeti.SmoothTwoForm.IsNondegenerate
+end IsNondegenerate
+
+end TauCeti.SmoothTwoForm
