@@ -68,13 +68,17 @@ theorem ae_mem_ascConv {σ : ℕ → Measure M} {C : Set M} (hC : MeasurableSet 
 
 /-- If an s-finite measure `ρ` commutes with each factor `σ l` (`l < j`), then `ρ` commutes with
 `ascConv σ j`. -/
-theorem mconv_ascConv_comm {σ : ℕ → Measure M} [∀ k, SFinite (σ k)] {ρ : Measure M} [SFinite ρ]
-    {j : ℕ} (h : ∀ l < j, ρ ∗ₘ σ l = σ l ∗ₘ ρ) :
+theorem mconv_ascConv_comm {σ : ℕ → Measure M} {ρ : Measure M} [SFinite ρ] {j : ℕ}
+    (hσ : ∀ k < j, SFinite (σ k)) (h : ∀ l < j, ρ ∗ₘ σ l = σ l ∗ₘ ρ) :
     ρ ∗ₘ ascConv σ j = ascConv σ j ∗ₘ ρ := by
+  suffices SFinite (ascConv σ j) ∧ ρ ∗ₘ ascConv σ j = ascConv σ j ∗ₘ ρ from this.2
   induction j with
-  | zero => rw [ascConv_zero, mconv_dirac_one, dirac_one_mconv]
+  | zero => exact ⟨by rw [ascConv_zero]; infer_instance,
+      by rw [ascConv_zero, mconv_dirac_one, dirac_one_mconv]⟩
   | succ j ih =>
-    rw [ascConv_succ, ← mconv_assoc, ih fun l hl ↦ h l (by omega),
-      mconv_assoc, h j (by omega), ← mconv_assoc]
+    obtain ⟨h_sf, h_comm⟩ := ih (fun k hk ↦ hσ k (by omega)) (fun l hl ↦ h l (by omega))
+    have : SFinite (σ j) := hσ j (by omega)
+    exact ⟨by rw [ascConv_succ]; infer_instance, by
+      rw [ascConv_succ, ← mconv_assoc, h_comm, mconv_assoc, h j (by omega), ← mconv_assoc]⟩
 
 end TauCeti
