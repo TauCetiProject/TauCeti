@@ -7,8 +7,7 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.Projection.Basic
 public import TauCeti.NumberTheory.Height.FamilyOverPairs.Basic
-import Mathlib.Analysis.Normed.Ring.Ultra
-import TauCeti.Analysis.InnerProductSpace.Projection.Line
+import TauCeti.Analysis.InnerProductSpace.Projection.Basic
 
 /-!
 # Inverse squared norms from test pairings
@@ -30,9 +29,9 @@ open scoped InnerProductSpace
 
 namespace TauCeti.PrimePadicIso
 
-/-- Lower bounds on the pairings with `v` at `ι` and `ι.conj`, together with an upper bound on the
-pairing of the projections onto its line, bound the inverse squared norm at `ι`. Each test
-costs `e` and the projected pairing costs `b` in the exponent. -/
+/-- Lower bounds on the pairings with `v` at `ι` and `ι.conj`, relative to the norm of `z`
+at the respective embedding times `exp (-e)`, and a projected-pairing bound of `exp b` give
+`‖ι.iso (z * star z / ⟪v, v⟫_ℂ)‖ ≤ exp (b + 2 * e)`. -/
 theorem norm_div_inner_self_le_of_test_pairings (ι : PrimePadicIso)
     {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℂ E]
     {v x y : E} {z : ℂ} {e b : ℝ}
@@ -62,8 +61,9 @@ theorem norm_div_inner_self_le_of_test_pairings (ι : PrimePadicIso)
   rw [← le_div_iff₀ (exp_pos _), exp_neg, div_inv_eq_mul, mul_assoc, ← exp_add] at hscaled
   simpa only [mul_comm (exp (b + 2 * e))] using hscaled
 
-/-- A fixed clearing scalar for the test pairings costs twice its archimedean bound. At each
-prime the local budget is the sum of the two test losses and the projected pairing bound. -/
+/-- The family `a_ι ^ 2 / ⟪v_ι, v_ι⟫` has height at most `2 * α + B` under the two tests
+with clearing scalar `c`. The scalar costs twice its archimedean bound `α`; the total local
+budget `B` bounds the sum of the two test losses and the projected pairing bound over primes. -/
 theorem heightLe_sq_div_inner_self_of_test_pairings
     {E : PrimePadicIso → Type*} [∀ ι, NormedAddCommGroup (E ι)] [∀ ι, InnerProductSpace ℂ (E ι)]
     {v : ∀ ι, E ι} {a : PrimePadicIso → ℝ} {c : ℂ} {α B : ℝ} {e b : ℕ → ℝ}
@@ -105,14 +105,15 @@ theorem heightLe_normalized_inner_self_ratio_of_test_pairings
     (ha : ∀ ι, v ι ≠ 0 → a ι ≠ 0) :
     HeightLe (fun ι ↦ (N ι : ℂ) ^ d * (n₀ / ⟪v ι, v ι⟫_ℂ)) (C + 2 * A + 2 * α + B) := by
   have hq := heightLe_sq_div_inner_self_of_test_pairings hc hσ htest hbudget
-  refine (href.mul ((haux.pow 2).mul hq)).mono (by push_cast; linarith) fun ι ↦ ?_
-  by_cases hv : v ι = 0
-  · simp [hv]
-  have hann : (a ι : ℂ) ≠ 0 := by exact_mod_cast ha ι hv
-  simp only [Pi.mul_apply, Pi.pow_apply, div_eq_mul_inv]
-  rw [← mul_assoc ((a ι : ℂ)⁻¹ ^ 2), ← mul_pow, inv_mul_cancel₀ hann, one_pow, one_mul,
-    map_mul, norm_mul, map_pow, norm_pow, map_natCast]
-  exact mul_le_of_le_one_left (norm_nonneg _) <|
-    pow_le_one₀ (norm_nonneg _) (IsUltrametricDist.norm_natCast_le_one _ _)
+  have hr : HeightLe (fun ι ↦ n₀ / ⟪v ι, v ι⟫_ℂ) (C + 2 * A + 2 * α + B) := by
+    refine (href.mul ((haux.pow 2).mul hq)).mono (by push_cast; linarith) fun ι ↦ ?_
+    by_cases hv : v ι = 0
+    · simp [hv]
+    have hann : (a ι : ℂ) ≠ 0 := by exact_mod_cast ha ι hv
+    have heq : n₀ * ((a ι : ℂ)⁻¹ ^ 2 * ((a ι : ℂ) ^ 2 / ⟪v ι, v ι⟫_ℂ)) =
+        n₀ / ⟪v ι, v ι⟫_ℂ := by
+      field_simp [hann]
+    simp only [Pi.mul_apply, Pi.pow_apply, heq, le_refl]
+  simpa only [Nat.cast_pow] using hr.natCast_mul (fun ι ↦ N ι ^ d)
 
 end TauCeti.PrimePadicIso
