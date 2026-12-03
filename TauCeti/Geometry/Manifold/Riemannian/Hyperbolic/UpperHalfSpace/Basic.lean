@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Calculus.Deriv.Inv
 public import Mathlib.Analysis.Convex.Contractible
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
 public import TauCeti.Analysis.InnerProductSpace.ProdL2
@@ -292,11 +291,6 @@ theorem mvfderiv_height_apply (x : UpperHalfSpace E)
     ← (tangentSpaceCastModel 𝓘(ℝ, WithLp 2 (E × ℝ)) x).symm_apply_apply v,
     mvfderiv_comp_coe_apply,
     ContinuousLinearMap.fderiv, ContinuousLinearEquiv.apply_symm_apply, WithLp.sndL_apply]
-
-/-- The derivative of the reciprocal height `p ↦ p.snd⁻¹` on `E × ℝ`, away from `p.snd = 0`. -/
-theorem hasFDerivAt_inv_snd {p : WithLp 2 (E × ℝ)} (hp : p.snd ≠ 0) :
-    HasFDerivAt (fun q : WithLp 2 (E × ℝ) ↦ (q.snd)⁻¹) (-(p.snd ^ 2)⁻¹ • WithLp.sndL 2 ℝ E ℝ) p :=
-  (hasDerivAt_inv hp).comp_hasFDerivAt p (WithLp.sndL 2 ℝ E ℝ).hasFDerivAt
 
 /-- The conformal factor `t⁻²` of the hyperbolic metric is analytic on the upper half-space. -/
 theorem contMDiff_inv_height_sq :

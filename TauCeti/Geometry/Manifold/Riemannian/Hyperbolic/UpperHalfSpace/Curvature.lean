@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.Riemannian.Hyperbolic.UpperHalfSpace.Con
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Sectional.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Ricci
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Scalar.Basic
+import TauCeti.Analysis.Calculus.FDeriv.WithLp
 import TauCeti.Geometry.Manifold.IsManifold.Basic
 import all TauCeti.Geometry.Manifold.Riemannian.Hyperbolic.UpperHalfSpace.Basic
 import all TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
@@ -46,7 +47,7 @@ omit [FiniteDimensional ℝ E] in
 private theorem mvfderiv_inv_height (x : UpperHalfSpace E) (u : P) :
     mvfderiv J (fun y : UpperHalfSpace E => (height y)⁻¹) x (constantField u x) =
       -(height x)⁻¹ ^ 2 * u.snd := by
-  have hs := hasFDerivAt_inv_snd (snd_coe_ne_zero x)
+  have hs := WithLp.hasFDerivAt_inv_snd (snd_coe_ne_zero x)
   have heq : (fun y : UpperHalfSpace E => (height y)⁻¹) =
       (fun p : P => p.snd⁻¹) ∘ coe := by
     funext y

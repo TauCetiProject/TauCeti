@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Riemannian.Hyperbolic.UpperHalfSpace.Connection
 public import TauCeti.Geometry.Manifold.Riemannian.Hyperbolic.UpperHalfSpace.Distance
 public import TauCeti.Geometry.Manifold.Riemannian.Laplacian
+import TauCeti.Analysis.Calculus.FDeriv.WithLp
 
 /-!
 # The hyperbolic cosine of the distance to a base point
@@ -134,7 +135,7 @@ private theorem hasFDerivAt_model {p : P} (hp : p.snd ≠ 0) :
   have hc : HasFDerivAt (fun q : P ↦ (‖q‖ ^ 2 + 1) / 2) ((2 : ℝ)⁻¹ • 2 • innerSL ℝ p) p := by
     simpa [div_eq_mul_inv, mul_comm] using
       (((hasFDerivAt_id p).norm_sq).add_const 1).mul_const (2 : ℝ)⁻¹
-  have h := hc.mul (hasFDerivAt_inv_snd hp)
+  have h := hc.mul (WithLp.hasFDerivAt_inv_snd hp)
   convert h using 1
   · funext q
     simp only [model, Pi.mul_apply]
@@ -165,7 +166,7 @@ private theorem hasFDerivAt_modelDeriv_apply {p : P} (hp : p.snd ≠ 0) (w : P) 
   have hnum : HasFDerivAt (fun q : P ↦ inner ℝ q w - model q * w.snd)
       (innerSL ℝ w - w.snd • modelDeriv p) p := by
     convert h1.sub ((hasFDerivAt_model hp).mul_const w.snd) using 1
-  have h := (hasFDerivAt_inv_snd hp).mul hnum
+  have h := (WithLp.hasFDerivAt_inv_snd hp).mul hnum
   convert h using 1
   · funext q
     rw [Pi.mul_apply, modelDeriv_apply, div_eq_inv_mul]
