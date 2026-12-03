@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Perfectoid.PrimitiveUntilt.Basic
-public import TauCeti.RingTheory.Perfectoid.UniformTilt.Pair
-public import TauCeti.RingTheory.Perfectoid.UniformTilt.Theta
+public import TauCeti.RingTheory.Perfectoid.UniformTilt.PairTheta
 
 /-!
 # The untilt of the tilt along the kernel of `θ`
@@ -61,30 +60,6 @@ variable {p : ℕ} [Fact p.Prime] {B : Type*} [CommRing B] [UniformSpace B]
   [IsUniform B] [Fact (IsTopologicallyNilpotent (p : B))] [IsTateRing (uniformTilt p B)]
   [Nontrivial B] (P : Pair B)
 
-variable (p) in
-/-- **Fontaine's map of a Huber pair** `θ : W(B♭⁺) → B⁺`, on the plus ring of the tilted pair
-`(B♭, B♭⁺)`: it is `TauCeti.Perfectoid.uniformTilt.theta` read through the equality
-`TauCeti.Huber.Pair.tilt_plus` of `B♭⁺` with the integral tilt, so that its kernel is an ideal of
-the Witt vectors of the plus ring of `P.tilt`. It is characterised by `θ [x] = x♯`
-(`coe_tiltTheta_teichmuller`). -/
-noncomputable def tiltTheta : WittVector p (P.tilt (p := p)).plus →+* P.plus :=
-  (uniformTilt.theta p P.isRingOfIntegralElements).comp
-    (WittVector.map (RingEquiv.subringCongr P.tilt_plus).toRingHom)
-
-/-- **`θ [x] = x♯`**: Fontaine's map sends the Teichmüller representative of `x ∈ B♭⁺` to its
-sharp, the zeroth coordinate `x⁽⁰⁾`. -/
-@[simp]
-theorem coe_tiltTheta_teichmuller (x : (P.tilt (p := p)).plus) :
-    (P.tiltTheta p (teichmuller p x) : B) = uniformTilt.coeff p B 0 x := by
-  simp [tiltTheta, WittVector.map_teichmuller]
-
-/-- Fontaine's map of a Huber pair is surjective when Frobenius is surjective on `B⁺ ⧸ p`, for
-instance when `B` is perfectoid. -/
-theorem surjective_tiltTheta (hF : ∀ x : P.plus, ∃ y, (p : P.plus) ∣ x - y ^ p) :
-    Function.Surjective (P.tiltTheta p) :=
-  (uniformTilt.surjective_theta _ hF).comp
-    (WittVector.map_surjective _ (RingEquiv.subringCongr P.tilt_plus).surjective)
-
 /-- `B` is the localisation of `B⁺` at the sharps `θ [a] = a♯` of the elements `a ∈ B♭⁺` which
 are units of `B♭`: these sharps are units of `B`, and every element of `B⁺` which is a unit of `B`
 divides a power of `ϖ♯` for a pseudouniformiser `ϖ ∈ B♭⁺`. -/
@@ -132,6 +107,14 @@ theorem untiltTiltEquiv_algebraMap (w : WittVector p (P.tilt (p := p)).plus) :
   rw [untilt.algebraMap_apply, untiltTiltEquiv, IsLocalization.ringEquivOfRingEquiv_eq,
     RingHom.quotientKerEquivOfSurjective_apply_mk, Algebra.algebraMap_ofSubsemiring_apply]
 
+/-- `untiltTiltEquiv` sends the image of the class of a Witt vector `w ∈ W(B♭⁺)` modulo `ker θ`
+to `θ w`. -/
+@[simp]
+theorem untiltTiltEquiv_algebraMap_mk (w : WittVector p (P.tilt (p := p)).plus) :
+    P.untiltTiltEquiv hF (algebraMap (_ ⧸ RingHom.ker (P.tiltTheta p)) _
+      (Ideal.Quotient.mk (RingHom.ker (P.tiltTheta p)) w)) = (P.tiltTheta p w : B) := by
+  rw [← untilt.algebraMap_apply, untiltTiltEquiv_algebraMap]
+
 /-- **`untiltTiltEquiv` intertwines the two sharp maps**: it sends the sharp `♯_J x` of
 `x ∈ B♭` computed in the untilt to the sharp `x♯ = x⁽⁰⁾` computed in `B`. -/
 @[simp]
@@ -145,7 +128,7 @@ theorem untiltTiltEquiv_sharp (x : uniformTilt p B) :
   have heq : f = (untilt.sharp p (P.tilt (p := p)) (RingHom.ker (P.tiltTheta p)) :
       uniformTilt p B →* _) :=
     untilt.sharp_unique fun a ↦ e.injective <| by
-      rw [← untilt.algebraMap_apply, untiltTiltEquiv_algebraMap, coe_tiltTheta_teichmuller]
+      rw [untiltTiltEquiv_algebraMap_mk, coe_tiltTheta_teichmuller]
       exact e.apply_symm_apply _
   have hx : f x = untilt.sharp p (P.tilt (p := p)) (RingHom.ker (P.tiltTheta p)) x :=
     DFunLike.congr_fun heq x
@@ -177,7 +160,7 @@ theorem mem_untiltPlus_iff_untiltTiltEquiv_mem
   · intro hx
     obtain ⟨a, rfl⟩ := mem_untiltPlus.mp hx
     obtain ⟨w, rfl⟩ := Ideal.Quotient.mk_surjective a
-    rw [← untilt.algebraMap_apply, untiltTiltEquiv_algebraMap]
+    rw [untiltTiltEquiv_algebraMap_mk]
     exact (P.tiltTheta p w).property
   · intro hx
     obtain ⟨w, hw⟩ := P.surjective_tiltTheta hF ⟨_, hx⟩
@@ -195,8 +178,7 @@ theorem isHomeomorph_untiltTiltEquiv : IsHomeomorph (P.untiltTiltEquiv hF) := by
   -- the sharp `ϖ♯ = θ [ϖ] ∈ B⁺` is a pseudouniformiser of `B`
   have hϖ' : IsPseudoUniformizer ((P.tiltTheta p (teichmuller p ϖ) : P.plus) : B) := by
     rw [coe_tiltTheta_teichmuller]
-    exact isPseudoUniformizer_iff.mpr ⟨uniformTilt.isUnit_iff_coeff_zero.mp hϖ.isUnit,
-      uniformTilt.isTopologicallyNilpotent_iff_coeff_zero.mp hϖ.isTopologicallyNilpotent⟩
+    exact uniformTilt.isPseudoUniformizer_iff_coeff_zero.mp hϖ
   have hA := untilt.hasBasis_nhds_zero (J := J) hϖ
   have hB := hϖ'.hasBasis_nhds_zero (PairOfDefinition.ofIsPseudoUniformizer P.plus
     P.isRingOfIntegralElements.isOpen P.isRingOfIntegralElements.isBounded hϖ'
@@ -209,9 +191,7 @@ theorem isHomeomorph_untiltTiltEquiv : IsHomeomorph (P.untiltTiltEquiv hF) := by
     obtain ⟨a, rfl⟩ := mem_awayNhd.mp hx
     obtain ⟨w, rfl⟩ := Ideal.Quotient.mk_surjective a
     refine ⟨(P.tiltTheta p w : B), (P.tiltTheta p w).property, ?_⟩
-    rw [← map_pow, ← map_mul, ← untilt.algebraMap_apply, untiltTiltEquiv_algebraMap, map_mul,
-      map_pow, Subring.coe_mul, Subring.coe_pow]
-    simp only [smul_eq_mul]
+    simp [e, J]
   have hcont_symm : Continuous e.symm := by
     refine continuous_of_continuousAt_zero e.symm ?_
     rw [ContinuousAt, map_zero, hB.tendsto_iff hA]
@@ -219,10 +199,7 @@ theorem isHomeomorph_untiltTiltEquiv : IsHomeomorph (P.untiltTiltEquiv hF) := by
     obtain ⟨z, hz, rfl⟩ := hy
     obtain ⟨w, hw⟩ := P.surjective_tiltTheta hF ⟨z, hz⟩
     refine mem_awayNhd.mpr ⟨Ideal.Quotient.mk J w, e.injective ?_⟩
-    rw [RingEquiv.apply_symm_apply, ← map_pow, ← map_mul,
-      ← untilt.algebraMap_apply, untiltTiltEquiv_algebraMap, map_mul, map_pow, hw,
-      Subring.coe_mul, Subring.coe_pow]
-    simp only [smul_eq_mul]
+    simp [e, J, hw]
   exact (Homeomorph.mk e.toEquiv hcont hcont_symm).isHomeomorph
 
 /-- **`θ` extends to `W(B♭⁺)[1/[ϖ]] → B` with kernel generated by `ker θ`**: for a
@@ -234,9 +211,7 @@ theorem ker_untiltTiltEquiv_comp_theta {ϖ : (P.tilt (p := p)).plus}
     [Algebra (WittVector p (P.tilt (p := p)).plus) L] [IsLocalization.Away (teichmuller p ϖ) L] :
     RingHom.ker ((P.untiltTiltEquiv hF : _ →+* B).comp
         (untilt.theta (RingHom.ker (P.tiltTheta p)) hϖ L)) =
-      (RingHom.ker (P.tiltTheta p)).map (algebraMap _ L) := by
-  rw [← untilt.ker_theta _ hϖ L]
-  ext x
-  simp [RingHom.mem_ker]
+      (RingHom.ker (P.tiltTheta p)).map (algebraMap _ L) :=
+  (RingHom.ker_equiv_comp _ (P.untiltTiltEquiv hF)).trans (untilt.ker_theta _ hϖ L)
 
 end TauCeti.Huber.Pair
