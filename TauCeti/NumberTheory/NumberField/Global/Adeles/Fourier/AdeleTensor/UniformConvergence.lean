@@ -10,6 +10,7 @@ import Mathlib.NumberTheory.NumberField.CanonicalEmbedding.Basic
 import TauCeti.Algebra.Module.Equiv.Basic
 import TauCeti.Analysis.Distribution.SchwartzSpace.Decay
 import TauCeti.Analysis.Normed.Group.Pi
+import TauCeti.LinearAlgebra.Matrix.ToLin
 import TauCeti.LinearAlgebra.TensorProduct.Basis
 import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.IdealLattice
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CompletedIdeal
@@ -92,14 +93,6 @@ local notation "eMixed" => InfiniteAdeleRing.continuousAddEquivMixedSpace K
 
 /-! ### Lattice sums on `𝔸^ι` -/
 
-/-- The finite component of a finite sum of adeles is the sum of the finite components. -/
-private theorem snd_sum (a : ι → 𝔸[K]) : (∑ j, a j).2 = ∑ j, (a j).2 :=
-  Prod.snd_sum ..
-
-/-- The infinite component of a finite sum of adeles is the sum of the infinite components. -/
-private theorem fst_sum (a : ι → 𝔸[K]) : (∑ j, a j).1 = ∑ j, (a j).1 :=
-  Prod.fst_sum ..
-
 omit [Fintype ι] in
 /-- For a family `T` of automorphisms of `𝔸^ι` whose inverses vary continuously, a compact set `S`
 of pairs `(p, x)` and compact sets `Cⱼ ⊆ 𝔸_f`, the `γ ∈ K^ι` with `(T p (x + γ))ⱼ` in `Cⱼ` at the
@@ -126,12 +119,9 @@ private theorem exists_forall_mem_fractionalIdeal [Finite ι]
   rw [← algebraMap_mem_finiteAdelicIdeal_iff]
   refine ht (mem_iUnion.2 ⟨i, ⟨(p, fun j ↦ (T p.1 (p.2 + fun i ↦ algebraMap K 𝔸[K] (γ i)) j).2),
     ⟨hp, fun j _ ↦ hγ j⟩, ?_⟩⟩)
-  have h := congrFun ((T p.1).symm_apply_apply (p.2 + fun i ↦ algebraMap K 𝔸[K] (γ i))) i
-  rw [← LinearEquiv.coe_toLinearMap, ← LinearMap.toMatrix'_mulVec] at h
-  simp only [Matrix.mulVec, dotProduct, LinearMap.toMatrix'_apply,
-    LinearEquiv.coe_toLinearMap] at h
-  simp only [F, ← AdeleRing.snd_mul, ← snd_sum]
-  rw [h, Pi.add_apply, AdeleRing.snd_add, AdeleRing.algebraMap_snd_def, add_sub_cancel_left]
+  simp only [F, ← AdeleRing.snd_mul, ← AdeleRing.snd_sum]
+  rw [LinearEquiv.sum_symm_apply_single_one_mul_apply, Pi.add_apply, AdeleRing.snd_add,
+    AdeleRing.algebraMap_snd_def, add_sub_cancel_left]
 
 open scoped Classical in
 /-- For a family `T` of automorphisms of `𝔸^ι` whose inverses vary continuously and a compact set
@@ -157,18 +147,15 @@ private theorem exists_one_add_norm_le (T : X → (ι → 𝔸[K]) ≃ₗ[𝔸[K
     fun p hp γ i ↦ ?_⟩
   set z := T p.1 (p.2 + fun i ↦ algebraMap K 𝔸[K] (γ i))
   set w : ι → mixedSpace K := fun j ↦ eMixed (z j).1
-  have h : (T p.1).symm z i = (p.2 + fun i ↦ algebraMap K 𝔸[K] (γ i)) i :=
-    congrFun ((T p.1).symm_apply_apply _) i
+  have h : ∑ j, (T p.1).symm (Pi.single j 1) i * z j = (p.2 + fun i ↦ algebraMap K 𝔸[K] (γ i)) i :=
+    (T p.1).sum_symm_apply_single_one_mul_apply _ i
   clear_value z
-  rw [← LinearEquiv.coe_toLinearMap, ← LinearMap.toMatrix'_mulVec] at h
-  simp only [Matrix.mulVec, dotProduct, LinearMap.toMatrix'_apply,
-    LinearEquiv.coe_toLinearMap] at h
   -- Infinite part of `x + γ = T⁻¹ z`: `σ γᵢ + xᵢ,∞ = ∑ⱼ R (mᵢⱼ) wⱼ`.
   have hσ : mixedEmbedding K (γ i) = ∑ j, R ((T p.1).symm (Pi.single j 1) i).1 * w j -
       eMixed (p.2 i).1 := by
     have h' := congrArg (fun a : 𝔸[K] ↦ eMixed a.1) h
-    simp only [fst_sum, AdeleRing.fst_mul, Pi.add_apply, AdeleRing.fst_add, map_add, map_sum,
-      AdeleRing.continuousAddEquivMixedSpace_algebraMap_fst] at h'
+    simp only [AdeleRing.fst_sum, AdeleRing.fst_mul, Pi.add_apply, AdeleRing.fst_add, map_add,
+      map_sum, AdeleRing.continuousAddEquivMixedSpace_algebraMap_fst] at h'
     simp only [w, R, InfiniteAdeleRing.continuousAddEquivMixedSpace_apply, map_mul] at h' ⊢
     rw [h', add_sub_cancel_left]
   have hsum : ‖∑ j, R ((T p.1).symm (Pi.single j 1) i).1 * w j‖ ≤ max M 0 * ‖w‖ := by
