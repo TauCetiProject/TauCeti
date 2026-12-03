@@ -39,8 +39,16 @@ relative to a fixed family of objects; here no covering is chosen.
   sheaves, so the category of `G`-torsors is a groupoid.
 * `CategoryTheory.Sheaf.Torsor.trivial G`: the trivial torsor, `G` acting on itself by left
   multiplication.
+* `CategoryTheory.Sheaf.Torsor.toSheaf` and `CategoryTheory.Sheaf.Torsor.isoMk`: the faithful
+  forgetful functor to sheaves of sets, and isomorphisms of torsors from equivariant isomorphisms
+  of sheaves.
 * `CategoryTheory.Sheaf.Torsor.trivialHomEquiv`: morphisms from the trivial torsor to `P` are
   the global sections of `P`.
+* `CategoryTheory.Sheaf.Torsor.sdiv`: the difference of two sections of a torsor, the unique
+  section of `G` taking the second to the first.
+* `CategoryTheory.Sheaf.Torsor.nonempty_sections_of_isTerminal_of_section` and
+  `CategoryTheory.Sheaf.Torsor.nonempty_trivial_iso_of_isTerminal_of_section`: a torsor with a
+  section over a terminal object has a global section, and is trivial.
 * `CategoryTheory.Sheaf.Torsor.isoOfSection`: a section of `P` along a functor `u` identifies
   the restrictions of `G` and of `P` along `u`.
 * `CategoryTheory.Sheaf.Torsor.exists_sections_eq_of_smul_invariant`: a `G`-invariant morphism
@@ -113,6 +121,51 @@ lemma smul_left_injective (p : P.sheaf.obj.obj U) :
     Function.Injective fun g : G.obj.obj U ↦ g • p := fun g h hgh ↦
   (Prod.ext_iff.1 (@(P.bijective U).1 (g, p) (h, p) (Prod.ext hgh rfl))).1
 
+variable {U} in
+/-- The difference of two sections `p` and `q` of a torsor over `U`: the unique section `g` of
+`G` over `U` with `g • q = p` (`sdiv_smul`, `eq_sdiv_of_smul_eq`). It is trivial on the
+diagonal (`sdiv_self`), multiplicative (`sdiv_mul_sdiv_cancel`) and compatible with restriction
+(`map_sdiv`). -/
+noncomputable def sdiv (p q : P.sheaf.obj.obj U) : G.obj.obj U :=
+  (MulAction.exists_smul_eq (G.obj.obj U) q p).choose
+
+variable {U} in
+/-- The difference of `p` and `q` takes `q` to `p`. -/
+@[simp]
+lemma sdiv_smul (p q : P.sheaf.obj.obj U) : P.sdiv p q • q = p :=
+  (MulAction.exists_smul_eq (G.obj.obj U) q p).choose_spec
+
+variable {U} in
+/-- A section of `G` taking `q` to `p` is the difference of `p` and `q`. -/
+lemma eq_sdiv_of_smul_eq {p q : P.sheaf.obj.obj U} {g : G.obj.obj U} (hg : g • q = p) :
+    g = P.sdiv p q :=
+  P.smul_left_injective q (hg.trans (P.sdiv_smul p q).symm)
+
+variable {U} in
+/-- Scalar division cancels the action on the first argument. -/
+@[simp]
+lemma smul_sdiv (g : G.obj.obj U) (q : P.sheaf.obj.obj U) : P.sdiv (g • q) q = g :=
+  (P.eq_sdiv_of_smul_eq rfl).symm
+
+variable {U} in
+/-- The difference of a section with itself is trivial. -/
+@[simp]
+lemma sdiv_self (p : P.sheaf.obj.obj U) : P.sdiv p p = 1 :=
+  (P.eq_sdiv_of_smul_eq (one_smul _ p)).symm
+
+variable {U} in
+/-- Differences compose: the difference of `p` and `q` times that of `q` and `r` is the
+difference of `p` and `r`. -/
+@[simp]
+lemma sdiv_mul_sdiv_cancel (p q r : P.sheaf.obj.obj U) : P.sdiv p q * P.sdiv q r = P.sdiv p r :=
+  P.eq_sdiv_of_smul_eq (by rw [mul_smul, sdiv_smul, sdiv_smul])
+
+/-- Differences are compatible with restriction. -/
+@[simp]
+lemma map_sdiv {U V : Cᵒᵖ} (f : U ⟶ V) (p q : P.sheaf.obj.obj U) :
+    G.obj.map f (P.sdiv p q) = P.sdiv (P.sheaf.obj.map f p) (P.sheaf.obj.map f q) :=
+  P.eq_sdiv_of_smul_eq (by rw [← P.map_smul, sdiv_smul])
+
 end Action
 
 /-- A morphism of `G`-torsors: a `G`-equivariant morphism of the underlying sheaves. -/
@@ -177,13 +230,70 @@ instance isIso_hom (f : P ⟶ Q) : IsIso f.hom :=
     ⟨Presheaf.isLocallyInjective_of_injective _ _ (injective_app f),
       isLocallySurjective_of_exists_eq_smul f.hom fun U p g ↦ ⟨g • p, f.map_smul U g p⟩⟩
 
+/-- Equivariant morphisms preserve scalar division. -/
+@[simp]
+lemma Hom.sdiv_map (f : P ⟶ Q) {U : Cᵒᵖ} (p q : P.sheaf.obj.obj U) :
+    Q.sdiv (f.hom.hom.app U p) (f.hom.hom.app U q) = P.sdiv p q :=
+  (Q.eq_sdiv_of_smul_eq (by rw [← f.map_smul, sdiv_smul])).symm
+
+variable (G) in
+/-- The forgetful functor from `G`-torsors to sheaves of types. -/
+@[expose, simps]
+def toSheaf : Torsor G ⥤ Sheaf J (Type w) where
+  obj P := P.sheaf
+  map φ := φ.hom
+
+/-- The forgetful functor from torsors to sheaves is faithful: morphisms of torsors are
+determined by their underlying morphisms of sheaves. -/
+instance : (toSheaf G).Faithful where
+  map_injective h := hom_ext h
+
+/-- An isomorphism of `G`-torsors from an isomorphism of the underlying sheaves whose forward
+morphism is `G`-equivariant. -/
+def isoMk {P Q : Torsor G} (e : P.sheaf ≅ Q.sheaf)
+    (he : ∀ (U : Cᵒᵖ) (g : G.obj.obj U) (p : P.sheaf.obj.obj U),
+      e.hom.hom.app U (g • p) = g • e.hom.hom.app U p) : P ≅ Q where
+  hom := ⟨e.hom, he⟩
+  inv := ⟨e.inv, fun U g q ↦ by
+    have h₁ (p : P.sheaf.obj.obj U) : e.inv.hom.app U (e.hom.hom.app U p) = p :=
+      congrArg (fun k : P.sheaf ⟶ P.sheaf ↦ k.hom.app U p) e.hom_inv_id
+    have h₂ (q : Q.sheaf.obj.obj U) : e.hom.hom.app U (e.inv.hom.app U q) = q :=
+      congrArg (fun k : Q.sheaf ⟶ Q.sheaf ↦ k.hom.app U q) e.inv_hom_id
+    rw [← h₂ q, ← he, h₁, h₁]⟩
+  hom_inv_id := by ext1; exact e.hom_inv_id
+  inv_hom_id := by ext1; exact e.inv_hom_id
+
+/-- The underlying isomorphism of sheaves of `isoMk e he` is `e`. -/
+@[simp]
+lemma isoMk_hom_hom {P Q : Torsor G} (e : P.sheaf ≅ Q.sheaf)
+    (he : ∀ (U : Cᵒᵖ) (g : G.obj.obj U) (p : P.sheaf.obj.obj U),
+      e.hom.hom.app U (g • p) = g • e.hom.hom.app U p) : (isoMk e he).hom.hom = e.hom :=
+  (rfl)
+
+/-- The inverse of `isoMk e he` lies over the inverse of `e`. -/
+@[simp]
+lemma isoMk_inv_hom {P Q : Torsor G} (e : P.sheaf ≅ Q.sheaf)
+    (he : ∀ (U : Cᵒᵖ) (g : G.obj.obj U) (p : P.sheaf.obj.obj U),
+      e.hom.hom.app U (g • p) = g • e.hom.hom.app U p) : (isoMk e he).inv.hom = e.inv :=
+  (rfl)
+
+/-- A square of torsors with horizontal isomorphisms built by `isoMk` commutes if the underlying
+square of sheaves does. This is the naturality condition of a family of isomorphisms `isoMk`. -/
+lemma isoMk_hom_naturality {P P' Q Q' : Torsor G} {e : P.sheaf ≅ Q.sheaf} {e' : P'.sheaf ≅ Q'.sheaf}
+    (he : ∀ (U : Cᵒᵖ) (g : G.obj.obj U) (p : P.sheaf.obj.obj U),
+      e.hom.hom.app U (g • p) = g • e.hom.hom.app U p)
+    (he' : ∀ (U : Cᵒᵖ) (g : G.obj.obj U) (p : P'.sheaf.obj.obj U),
+      e'.hom.hom.app U (g • p) = g • e'.hom.hom.app U p)
+    (φ : P ⟶ P') (ψ : Q ⟶ Q') (h : φ.hom ≫ e'.hom = e.hom ≫ ψ.hom) :
+    φ ≫ (isoMk e' he').hom = (isoMk e he).hom ≫ ψ :=
+  hom_ext (by simpa only [comp_hom, isoMk_hom_hom] using h)
+
 /-- Every morphism of torsors is an isomorphism. -/
 instance : IsGroupoid (Torsor G) where
   all_isIso f := by
-    refine ⟨⟨⟨inv f.hom, fun U g q ↦ injective_app f U ?_⟩, ?_, ?_⟩⟩
-    · simp [f.map_smul]
-    · ext1; simp
-    · ext1; simp
+    have h : (isoMk (asIso f.hom) f.map_smul).hom = f := hom_ext rfl
+    rw [← h]
+    infer_instance
 
 variable (G) in
 /-- The trivial `G`-torsor: `G` acting on itself by left multiplication.
@@ -240,6 +350,25 @@ lemma trivialHomEquiv_symm_apply_hom_app (P : Torsor G) (s : P.sheaf.obj.section
     ((trivialHomEquiv P).symm s).hom.hom.app U g = g • s.val U := by
   rfl
 
+/-- A torsor is isomorphic to the trivial torsor exactly when it has a global section. -/
+lemma nonempty_trivial_iso_iff (P : Torsor G) :
+    Nonempty (trivial G ≅ P) ↔ P.sheaf.obj.sections.Nonempty :=
+  ⟨fun ⟨e⟩ ↦ ⟨_, (trivialHomEquiv P e.hom).property⟩,
+    fun ⟨s, hs⟩ ↦ ⟨asIso ((trivialHomEquiv P).symm ⟨s, hs⟩)⟩⟩
+
+/-- A torsor with a section over a terminal object has a global section: the restrictions of the
+section, the section of the cone of restrictions from the initial object `op T` of `Cᵒᵖ`. -/
+lemma nonempty_sections_of_isTerminal_of_section (P : Torsor G) {T : C} (hT : IsTerminal T)
+    (p : P.sheaf.obj.obj (op T)) : P.sheaf.obj.sections.Nonempty :=
+  ⟨_, (Limits.Types.sectionOfCone
+    (Limits.coneOfDiagramInitial (Limits.initialOpOfTerminal hT) P.sheaf.obj) p).property⟩
+
+/-- A torsor with a section over a terminal object is isomorphic to the trivial torsor
+(`nonempty_sections_of_isTerminal_of_section`). -/
+lemma nonempty_trivial_iso_of_isTerminal_of_section (P : Torsor G) {T : C} (hT : IsTerminal T)
+    (p : P.sheaf.obj.obj (op T)) : Nonempty (trivial G ≅ P) :=
+  P.nonempty_trivial_iso_iff.mpr (P.nonempty_sections_of_isTerminal_of_section hT p)
+
 /-- A section `s` of a `G`-torsor `P` along a functor `u : D ⥤ C`, that is a family of sections
 `s d` of `P` over `u d` compatible with restriction, identifies `u.op ⋙ G` with `u.op ⋙ P`: a
 section `g` of `G` over `u d` goes to `g • s d`. For `u` the forgetful functor from a slice
@@ -281,9 +410,7 @@ section: some object over which it has a section receives a map from `T`. -/
 lemma nonempty_sections_of_isTerminal_of_id_mem (P : Torsor G) {T : C} (hT : IsTerminal T)
     (hJ : ∀ S ∈ J T, S (𝟙 T)) : P.sheaf.obj.sections.Nonempty := by
   obtain ⟨⟨i, ⟨p⟩⟩, ⟨f⟩⟩ := hJ _ (P.coversTop T)
-  refine ⟨fun U ↦ P.sheaf.obj.map (hT.from U.unop ≫ f).op p, fun {U V} g ↦ ?_⟩
-  have : g.unop ≫ hT.from U.unop = hT.from V.unop := hT.hom_ext _ _
-  simp [← this, -IsTerminal.comp_from]
+  exact P.nonempty_sections_of_isTerminal_of_section hT (P.sheaf.obj.map f.op p)
 
 /-- A `G`-invariant morphism from a torsor `P` to a sheaf of sets `F` is constant: its values
 are those of a global section of `F`. -/
@@ -439,8 +566,7 @@ lemma lift_mk {α : Sort*} (f : Torsor G → α) (hf : ∀ P Q : Torsor G, (P �
 (Stacks, Lemma 21.4.2 (03AI)). -/
 lemma mk_eq_one_iff (P : Torsor G) : mk P = 1 ↔ P.sheaf.obj.sections.Nonempty := by
   rw [one_def, eq_comm, mk_eq_mk_iff]
-  refine ⟨fun ⟨e⟩ ↦ ⟨_, (Torsor.trivialHomEquiv P e.hom).property⟩, fun ⟨s, hs⟩ ↦ ?_⟩
-  exact ⟨asIso ((Torsor.trivialHomEquiv P).symm ⟨s, hs⟩)⟩
+  exact P.nonempty_trivial_iso_iff
 
 /-- If every `G`-torsor has a global section, every `G`-torsor is trivial. -/
 lemma subsingleton_of_forall_nonempty_sections

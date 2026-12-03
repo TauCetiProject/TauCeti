@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Sites.CoverLifting
+public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Torsor.Restrict
 public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Pullback
 
 /-!
@@ -48,51 +48,6 @@ namespace CategoryTheory.Sheaf
 variable {C : Type u₁} [Category.{v₁} C] (J : GrothendieckTopology C)
   {D : Type u₂} [Category.{v₂} D] {K : GrothendieckTopology D}
   (u : C ⥤ D) [u.IsContinuous J K] [u.IsCocontinuous J K] {G : Sheaf K GrpCat.{w}}
-
-namespace Torsor
-
-/-- The restriction `u_* Q` of a `G`-torsor `Q` along a continuous and cocontinuous functor `u`,
-a torsor under `u_* G`: over `U` its sections are those of `Q` over `u(U)`, with the action of
-`G(u(U))`. It is locally nonempty because `u` is cocontinuous.
-
-The body is exposed because the sheaf of `u_* Q` is, by definition, the pushforward of the sheaf of
-`Q`: the statement of `restrictMap_hom` and the action in `restrict_smul` rely on it. Use
-`restrict_sheaf` and `restrict_smul` rather than unfolding it. -/
-@[expose]
-def restrict (Q : Torsor G) : Torsor ((u.sheafPushforwardContinuous GrpCat.{w} J K).obj G) where
-  sheaf := (u.sheafPushforwardContinuous (Type w) J K).obj Q.sheaf
-  mulAction U := Q.mulAction (u.op.obj U)
-  map_smul _ _ f g p := Q.map_smul (u.op.map f) g p
-  coversTop X := by
-    refine J.superset_covering ?_ (u.cover_lift J K (Q.coversTop (u.obj X)))
-    rintro Y f ⟨⟨W, ⟨q⟩⟩, ⟨a⟩⟩
-    exact ⟨⟨Y, ⟨Q.sheaf.obj.map a.op q⟩⟩, ⟨𝟙 Y⟩⟩
-  bijective U := Q.bijective (u.op.obj U)
-
-@[simp]
-lemma restrict_sheaf (Q : Torsor G) :
-    (Q.restrict J u).sheaf = (u.sheafPushforwardContinuous (Type w) J K).obj Q.sheaf :=
-  rfl
-
-/-- The action of `u_* G` on `u_* Q` over `U` is the action of `G` on `Q` over `u(U)`. -/
-@[simp]
-lemma restrict_smul (Q : Torsor G) {U : Cᵒᵖ}
-    (g : ((u.sheafPushforwardContinuous GrpCat.{w} J K).obj G).obj.obj U)
-    (p : (Q.restrict J u).sheaf.obj.obj U) :
-    g • p = (show G.obj.obj (u.op.obj U) from g) • (show Q.sheaf.obj.obj (u.op.obj U) from p) :=
-  (rfl)
-
-/-- The restriction of a morphism of `G`-torsors. -/
-def restrictMap {Q R : Torsor G} (f : Q ⟶ R) : Q.restrict J u ⟶ R.restrict J u where
-  hom := (u.sheafPushforwardContinuous (Type w) J K).map f.hom
-  map_smul U g p := f.map_smul (u.op.obj U) g p
-
-@[simp]
-lemma restrictMap_hom {Q R : Torsor G} (f : Q ⟶ R) :
-    (Torsor.restrictMap J u f).hom = (u.sheafPushforwardContinuous (Type w) J K).map f.hom :=
-  (rfl)
-
-end Torsor
 
 namespace NonabelianH1
 
