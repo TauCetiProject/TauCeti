@@ -5,10 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Dynamics.Ergodic.EmpiricalMeasure
 public import Mathlib.Topology.Algebra.Group.SubmonoidClosure
 public import Mathlib.Topology.Instances.AddCircle.DenseSubgroup
 public import Mathlib.Topology.Instances.AddCircle.Real
+public import TauCeti.Probability.Process.EmpiricalMeasure
 
+import all Mathlib.Dynamics.Ergodic.EmpiricalMeasure -- for the definition of empiricalMeasure
 /-!
 # The orbit of a rotation of the circle
 
@@ -42,6 +45,9 @@ point are dense exactly when all of its integer multiples are.
   both.
 * `Irrational.exists_int_sub_nat_mul_mem_Ioo`: for irrational `α`, some positive multiple `q α`
   lies within any `ε > 0` below an integer.
+* `Rotation.empiricalMeasure_nsmul_eq_empiricalMeasure_iterate_add`: identifies the sequence
+  empirical measure from `TauCeti.Probability.empiricalMeasure` with the map empirical measure
+  from `MeasureTheory.empiricalMeasure`.
 
 ## References
 
@@ -103,6 +109,25 @@ theorem denseRange_nsmul_xor_finite_range (a : AddCircle p) :
 end Real
 
 end AddCircle
+
+namespace Rotation
+
+open scoped Function
+
+/-- The measure underlying `TauCeti.Probability.empiricalMeasure` of the first `N + 1` points
+`x₀ + n • a` is `MeasureTheory.empiricalMeasure` for the translation `(a + ·)` at `x₀`. -/
+theorem empiricalMeasure_nsmul_eq_empiricalMeasure_iterate_add {T : ℝ}
+    [MeasurableSpace (AddCircle T)] (x₀ a : AddCircle T) (N : ℕ) :
+    (TauCeti.Probability.empiricalMeasure (fun n : ℕ ↦ x₀ + n • a) N :
+      MeasureTheory.Measure (AddCircle T)) = MeasureTheory.empiricalMeasure (a + ·) x₀ N := by
+  have horbit (n : ℕ) : ((a + ·)^[n]) x₀ = x₀ + n • a := by
+    rw [add_left_iterate_apply, add_comm]
+  rw [TauCeti.Probability.empiricalMeasure_toMeasure, MeasureTheory.empiricalMeasure,
+    birkhoffAverage, birkhoffSum, Finset.smul_sum]
+  have hN : ((N + 1 : ℕ) : NNReal) ≠ 0 := by positivity
+  simp only [horbit, ENNReal.smul_def, ENNReal.coe_inv hN, ENNReal.coe_natCast]
+
+end Rotation
 
 /-- For irrational `α` and `ε > 0`, some positive multiple `q α` lies less than `ε` below an
 integer `p`: `0 < p - q α < ε`. -/
