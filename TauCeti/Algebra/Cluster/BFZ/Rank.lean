@@ -29,49 +29,42 @@ namespace List
 
 variable {r : ℕ}
 
-private theorem exists_bfzSuccessor_eq_of_le (w : List (Fin r × Bool))
-    {l : Fin (r + w.length)} (hl : r ≤ (l : ℕ)) :
-    ∃ k, bfzSuccessor w k = l := by
-  let i := (bfzLetter w l).1
-  obtain ⟨n, hn⟩ := exists_bfzOccurrence_eq_of_bfzLetter_fst_eq w i rfl
-  have hnPos : 0 < (n : ℕ) := by
-    apply Nat.pos_of_ne_zero
-    intro hnZero
-    have hn0 : n = ⟨0, Nat.zero_lt_of_lt n.isLt⟩ := Fin.ext hnZero
-    rw [← hn, hn0, bfzOccurrence_zero, Fin.val_castAdd] at hl
-    exact (not_le_of_gt i.rev.isLt) hl
-  let p : Fin (bfzOccurrencePositions w i).card := ⟨(n : ℕ) - 1, by omega⟩
-  have hp : (p : ℕ) + 1 = (n : ℕ) := by
-    dsimp [p]
-    omega
-  have hpLt : (p : ℕ) + 1 < (bfzOccurrencePositions w i).card := by
-    simpa only [hp] using n.isLt
-  have hpSucc : (⟨(p : ℕ) + 1, hpLt⟩ : Fin (bfzOccurrencePositions w i).card) = n :=
-    Fin.ext hp
-  refine ⟨bfzOccurrence w i p, ?_⟩
-  rw [bfzSuccessor_bfzOccurrence_succ w i p hpLt, hpSucc, hn]
+private noncomputable def bfzPredecessorRow (w : List (Fin r × Bool))
+    (l : {l : Fin (r + w.length) // IsBfzExchangeable w l}) : Fin (r + w.length) :=
+  (exists_bfzSuccessor_eq_of_le w ((isBfzExchangeable_iff w l).mp l.property).1).choose
+
+private theorem bfzSuccessor_bfzPredecessorRow (w : List (Fin r × Bool))
+    (l : {l : Fin (r + w.length) // IsBfzExchangeable w l}) :
+    bfzSuccessor w (bfzPredecessorRow w l) = l.val :=
+  (exists_bfzSuccessor_eq_of_le w ((isBfzExchangeable_iff w l).mp l.property).1).choose_spec
 
 /-- Select the predecessor row of every exchangeable column. Distinct columns have distinct
 predecessor rows because each row has a single successor. -/
 noncomputable def bfzPredecessorRows (w : List (Fin r × Bool)) :
     {l : Fin (r + w.length) // IsBfzExchangeable w l} ↪ Fin (r + w.length) where
-  toFun l := (exists_bfzSuccessor_eq_of_le w ((isBfzExchangeable_iff w l).mp l.property).1).choose
+  toFun := bfzPredecessorRow w
   inj' := by
     intro l l' h
     apply Subtype.ext
     apply WithTop.coe_injective
-    have hl := (exists_bfzSuccessor_eq_of_le w
-      ((isBfzExchangeable_iff w l).mp l.property).1).choose_spec
-    have hl' := (exists_bfzSuccessor_eq_of_le w
-      ((isBfzExchangeable_iff w l').mp l'.property).1).choose_spec
-    exact hl.symm.trans ((congrArg (bfzSuccessor w) h).trans hl')
+    simpa only [bfzSuccessor_bfzPredecessorRow] using congrArg (bfzSuccessor w) h
 
 /-- The selected row has the corresponding column position as its successor. -/
 @[simp]
 theorem bfzSuccessor_bfzPredecessorRows (w : List (Fin r × Bool))
     (l : {l : Fin (r + w.length) // IsBfzExchangeable w l}) :
     bfzSuccessor w (bfzPredecessorRows w l) = l.val :=
-  (exists_bfzSuccessor_eq_of_le w ((isBfzExchangeable_iff w l).mp l.property).1).choose_spec
+  bfzSuccessor_bfzPredecessorRow w l
+
+/-- The row selected for a column is the unique position whose successor is that column. -/
+@[simp]
+theorem bfzPredecessorRows_eq_iff (w : List (Fin r × Bool))
+    (l : {l : Fin (r + w.length) // IsBfzExchangeable w l}) (k : Fin (r + w.length)) :
+    bfzPredecessorRows w l = k ↔ bfzSuccessor w k = l.val := by
+  constructor
+  · intro h
+    simpa only [h] using bfzSuccessor_bfzPredecessorRows w l
+  · exact eq_of_bfzSuccessor_eq_coe w (bfzSuccessor_bfzPredecessorRows w l)
 
 /-- The square minor obtained from all the predecessor rows, indexed by the exchangeable
 columns in both coordinates. -/
@@ -81,6 +74,7 @@ noncomputable def bfzPredecessorMinor (w : List (Fin r × Bool)) (A : Matrix (Fi
   (bfzExchangeMatrix w A).submatrix (bfzPredecessorRows w) id
 
 /-- A predecessor minor entry is the exchange matrix entry at the selected predecessor row. -/
+@[simp]
 theorem bfzPredecessorMinor_apply (w : List (Fin r × Bool)) (A : Matrix (Fin r) (Fin r) ℤ)
     (i j : {l : Fin (r + w.length) // IsBfzExchangeable w l}) :
     bfzPredecessorMinor w A i j = bfzExchangeMatrix w A (bfzPredecessorRows w i) j := by
@@ -95,7 +89,7 @@ theorem isLowerTriangular_bfzPredecessorMinor (w : List (Fin r × Bool))
   rw [bfzSuccessor_bfzPredecessorRows, WithTop.coe_lt_coe]
   exact hij
 
-/-- The predecessor minor has a unit determinant, given by the product of column signs. -/
+/-- The predecessor minor has a unit determinant. -/
 theorem isUnit_det_bfzPredecessorMinor (w : List (Fin r × Bool)) (A : Matrix (Fin r) (Fin r) ℤ) :
     IsUnit (bfzPredecessorMinor w A).det := by
   rw [Matrix.det_of_isLowerTriangular _ (isLowerTriangular_bfzPredecessorMinor w A)]
@@ -105,7 +99,7 @@ theorem isUnit_det_bfzPredecessorMinor (w : List (Fin r × Bool)) (A : Matrix (F
   split <;> simp
 
 /-- The BFZ exchange matrix has full column rank after mapping the entries into a nontrivial
-commutative ring. The unit minor works in every characteristic. -/
+commutative ring of any characteristic. -/
 theorem rank_map_bfzExchangeMatrix (w : List (Fin r × Bool)) (A : Matrix (Fin r) (Fin r) ℤ)
     {R : Type*} [CommRing R] [Nontrivial R] :
     ((bfzExchangeMatrix w A).map (Int.castRingHom R)).rank =
