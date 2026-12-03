@@ -12,6 +12,7 @@ public import TauCeti.Algebra.Homology.HomotopyCategory.ShiftSequence
 public import TauCeti.Algebra.Homology.Monoidal.Homology.Connecting
 public import TauCeti.Algebra.Homology.ShortComplex.Colimit
 public import TauCeti.Algebra.Homology.Single.Coproduct
+public import TauCeti.Algebra.Homology.HomologicalComplex.ZeroDifferential
 public import Mathlib.Algebra.Homology.HomotopyCategory.MappingCone
 public import Mathlib.CategoryTheory.Monoidal.Braided.Basic
 import Mathlib.Algebra.Homology.HomotopyCategory.DegreewiseSplit
@@ -322,6 +323,18 @@ theorem isKFlat_of_d_eq_zero (K : CochainComplex C ℤ) (hK : ∀ i j, K.d i j =
     isKFlat_single_of_flat _ n.as
   exact isKFlat_of_isColimit (G := Discrete.functor fun n ↦ (single C (.up ℤ) n).obj (K.X n))
     (HomologicalComplex.isColimitCofanSingleOfDEqZero K hK)
+
+/-- A functor preserving zero morphisms maps a zero-differential complex to a K-flat complex when
+its terms have flat images, provided countable coproducts in the target are exact and commute with
+tensoring on the right. -/
+theorem _root_.CategoryTheory.Functor.isKFlat_map_graded
+    {B : Type*} [Category* B] [HasZeroMorphisms B] (F : B ⥤ C) [F.PreservesZeroMorphisms]
+    (A : ℤ → B)
+    [∀ n, PreservesFiniteLimits (tensorLeft (F.obj (A n)))]
+    [∀ n, PreservesFiniteColimits (tensorLeft (F.obj (A n)))] :
+    IsKFlat ((F.mapHomologicalComplex (.up ℤ)).obj (HomologicalComplex.graded (.up ℤ) A)) := by
+  rw [F.mapHomologicalComplex_obj_graded]
+  exact isKFlat_of_d_eq_zero _ fun _ _ ↦ rfl
 
 end ZeroDifferential
 

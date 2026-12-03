@@ -8,6 +8,7 @@ module
 public import Mathlib.Probability.HasLaw
 public import Mathlib.Probability.Moments.Variance
 public import Mathlib.MeasureTheory.Measure.Decomposition.RadonNikodym
+import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.MeasureTheory.Measure.Decomposition.RNDeriv
 import TauCeti.MeasureTheory.Measure.Decomposition.SingularPart
 
@@ -135,15 +136,20 @@ theorem integrable_isEstimator [SigmaFinite p] {P : Measure Ω} {X : ℕ → Ω 
 
 /-- The integral of `f w` against the proposal `q` is the integral of `f` against the target `p`,
 minus its integral against the singular part of `p` with respect to `q`: importance sampling
-misses exactly the part of `p` that `q` cannot see. -/
-theorem integral_mul_isWeight [SigmaFinite p] [p.HaveLebesgueDecomposition q]
-    (hf : Integrable f p) :
+misses exactly the part of `p` that `q` cannot see. Only a Lebesgue decomposition and integrability
+of `f` for `p` are needed; the density need not be finite almost everywhere. -/
+theorem integral_mul_isWeight [p.HaveLebesgueDecomposition q] (hf : Integrable f p) :
     ∫ x, f x * isWeight p q x ∂q = ∫ x, f x ∂p - ∫ x, f x ∂p.singularPart q := by
-  have h := integral_add_measure (hf.mono_measure (Measure.withDensity_rnDeriv_le p q))
-    (hf.mono_measure (Measure.singularPart_le p q))
-  rw [Measure.rnDeriv_add_singularPart,
-    integral_withDensity_rnDeriv_eq_integral_mul_isWeight] at h
-  rw [h, add_sub_cancel_right]
+  have hd : Integrable f (q.withDensity (p.rnDeriv q)) :=
+    hf.mono_measure (Measure.withDensity_rnDeriv_le p q)
+  have hw : (∫ x, f x ∂q.withDensity (p.rnDeriv q)) = ∫ x, f x * isWeight p q x ∂q := by
+    rw [hd.integral_withDensity_eq_integral_toReal_smul (p.measurable_rnDeriv q).aemeasurable]
+    simp only [smul_eq_mul, isWeight_def, mul_comm (f _)]
+  have hs : (∫ x, f x ∂p) =
+      (∫ x, f x ∂q.withDensity (p.rnDeriv q)) + ∫ x, f x ∂p.singularPart q := by
+    have h := integral_add_measure hd (hf.mono_measure (Measure.singularPart_le p q))
+    rwa [p.rnDeriv_add_singularPart q] at h
+  rw [hs, hw, add_sub_cancel_right]
 
 /-- Under the support condition `p.withDensity (‖f ·‖ₑ) ≪ q`, the weighted integrand `f w` is
 integrable for the proposal `q` exactly when `f` is integrable for the target `p`. -/
@@ -160,7 +166,7 @@ theorem integrable_mul_isWeight_iff [SigmaFinite p] [p.HaveLebesgueDecomposition
 /-- Under the support condition `p.withDensity (‖f ·‖ₑ) ≪ q`, that every `q`-null set is
 `|f| p`-null, the integral of `f w` against the proposal `q` is the integral of `f` against the
 target `p`. The condition is weaker than `p ≪ q`. -/
-theorem integral_mul_isWeight_of_withDensity_absolutelyContinuous [SigmaFinite p]
+theorem integral_mul_isWeight_of_withDensity_absolutelyContinuous
     [p.HaveLebesgueDecomposition q] (hf : Integrable f p) (hfq : p.withDensity (‖f ·‖ₑ) ≪ q) :
     ∫ x, f x * isWeight p q x ∂q = ∫ x, f x ∂p := by
   rw [integral_mul_isWeight hf, integral_singularPart_eq_zero hfq, sub_zero]

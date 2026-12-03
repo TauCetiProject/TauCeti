@@ -36,6 +36,7 @@ polynomial of degree `m` to its Hasse derivatives, by `(1 + m A) ^ m`.
 
 * `Nat.add_two_le_add_choose`: `n + 2 ≤ C(n + d, d)` for `d ≥ 2` and `n ≥ 1`, so there are at
   least `n + 2` monomials of degree `d` in `n + 1` variables.
+* `Nat.mul_succ_div_two_add_one_le_two_pow`: `n (n + 1) / 2 + 1 ≤ 2 ^ n`.
 * `Nat.sum_Icc_choose_mul_pow_le`: `∑_{j = k}^{d} choose j k · A ^ (j - k) ≤
   (d + 1) 2 ^ d max(1, A) ^ d` for `0 ≤ A` in a linearly ordered semiring.
 * `Nat.multichoose_le_pow`: `n.multichoose k ≤ n ^ k`.
@@ -66,6 +67,18 @@ theorem Nat.add_two_le_add_choose {n d : ℕ} (hd : 2 ≤ d) (hn : 1 ≤ n) :
     _ = (n + 2).choose n := Nat.choose_symm_add.symm
     _ ≤ (n + d).choose n := Nat.choose_le_choose n (by omega)
     _ = (n + d).choose d := Nat.choose_symm_add
+
+/-- `n (n + 1) / 2 + 1 ≤ 2 ^ n`: the triangular number `n (n + 1) / 2 = C(n + 1, 2)` plus one is
+at most `2 ^ n`. -/
+theorem Nat.mul_succ_div_two_add_one_le_two_pow (n : ℕ) : n * (n + 1) / 2 + 1 ≤ 2 ^ n := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    -- The left side grows by `n + 1 ≤ 2 ^ n`, the right side by `2 ^ n`.
+    have hn : n < 2 ^ n := Nat.lt_two_pow_self
+    have hsucc : (n + 1) * (n + 1 + 1) = n * (n + 1) + 2 * (n + 1) := by ring
+    rw [hsucc, pow_succ]
+    omega
 
 /-- The binomial-weighted power sum `∑_{j = k}^{d} choose j k · A ^ (j - k)` is at most
 `(d + 1) 2 ^ d max(1, A) ^ d` when `0 ≤ A`. -/

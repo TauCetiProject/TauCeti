@@ -13,6 +13,7 @@ public import TauCeti.RingTheory.MvPolynomial.LinearSubst
 import Mathlib.Data.Finsupp.Multiset
 import Mathlib.Data.Sym.NatCard
 import TauCeti.RingTheory.MvPolynomial.GaussFiltration
+import TauCeti.RingTheory.MvPolynomial.WeightedHomogeneous
 
 /-!
 # The twisted action of a Frobenius cycle on forms, and conditions on translates
@@ -49,6 +50,8 @@ forms are two instances.
 * `TauCeti.FrobeniusCycle.card_exponent`: the number of exponents of degree `n` in each letter.
 * `TauCeti.FrobeniusCycle.isWeightedHomogeneous_twistedAction`: the action preserves the degree
   in each letter.
+* `TauCeti.FrobeniusCycle.isWeightedHomogeneous_twistedAction_of_mem_leviSubgroup`: the two-block
+  Levi action preserves homogeneity for the depth weight.
 * `TauCeti.FrobeniusCycle.isWeightedHomogeneous_formToMvPolynomial`,
   `TauCeti.FrobeniusCycle.eq_formToMvPolynomial_of_isWeightedHomogeneous`: the polynomials of
   forms are exactly the polynomials of degree `n` in each letter.
@@ -61,7 +64,6 @@ forms are two instances.
 * `TauCeti.FrobeniusCycle.translatesIn_mono`, `TauCeti.FrobeniusCycle.defectConditions_mono`,
   `TauCeti.FrobeniusCycle.deepForms_anti`: monotonicity in the ideal, the set of exponents, the
   defect bound and the depth.
-
 * `TauCeti.FrobeniusCycle.mem_deepForms_iff_forall_coset_representatives`: in characteristic
   `p`, testing depth of translates needs only one test per right parahoric coset.
 
@@ -322,6 +324,30 @@ theorem isWeightedHomogeneous_twistedAction (g : GL (Fin k) W)
     map_smul, smul_eq_C_mul]
   exact (T.isWeightedHomogeneous_twistedAction_monomial g β).C_mul _
 
+/-- Translating a polynomial by the two-block Levi preserves homogeneity for the depth weight. -/
+theorem isWeightedHomogeneous_twistedAction_of_mem_leviSubgroup {r m : ℕ}
+    {g : GL (Fin k) W} (hg : g ∈ leviSubgroup (twoBlockLabel r) W)
+    {f : MvPolynomial (Fin k × ZMod N) R}
+    (hf : IsWeightedHomogeneous (fun x ↦ if T.IsDeep r x then (1 : ℕ) else 0) f m) :
+    IsWeightedHomogeneous (fun x ↦ if T.IsDeep r x then (1 : ℕ) else 0)
+      (T.twistedAction g f) m := by
+  let ω : Fin k × ZMod N → ℕ := fun x ↦ if T.IsDeep r x then 1 else 0
+  rw [aeval_unique (T.twistedAction g)]
+  apply hf.aeval
+  rintro ⟨c, s⟩
+  rw [Function.comp_apply, T.twistedAction_X]
+  refine IsWeightedHomogeneous.sum _ _ _ fun b _ ↦ ?_
+  by_cases hb : twoBlockLabel r b = twoBlockLabel r c
+  · have hw : ω (b, s) = ω (c, s) :=
+      if_congr ((T.twoBlockLabel_eq_iff_isDeep_iff r b c s).mp hb) rfl rfl
+    rw [smul_eq_C_mul]
+    have hterm : IsWeightedHomogeneous ω (C (T.letterMatrix s g b c) * X (b, s)) (ω (c, s)) := by
+      rw [← hw]
+      exact (isWeightedHomogeneous_X R ω (b, s)).C_mul _
+    exact hterm
+  · rw [T.letterMatrix_apply_eq_zero_of_mem_leviSubgroup hg s hb, zero_smul]
+    exact isWeightedHomogeneous_zero R _ _
+
 /-- The matrix of the twisted action on forms of degree `n` in each letter: its entry at
 `(α, β)` is the coefficient of `x ^ α` in `g • x ^ β`. -/
 private noncomputable def actionMatrix (n : ℕ) (g : GL (Fin k) W) :
@@ -531,18 +557,13 @@ private theorem twistedAction_X_mem_depthFiltration {r : ℕ} {g : GL (Fin k) W}
   intro hne
   rw [Finsupp.weight_single, one_smul]
   by_contra! h
-  have hi : T.IsDeep r (i, s) := by
-    by_contra hi
-    rw [depthWeight, ite_eq_right hi] at h
-    by_cases hj : T.IsDeep r (j, s)
-    · rw [depthWeight, ite_eq_left hj] at h
-      norm_num at h
-    · rw [depthWeight, ite_eq_right hj] at h
-      norm_num at h
-  have hj : ¬T.IsDeep r (j, s) := by
-    intro hj
-    rw [depthWeight, ite_eq_left hi, depthWeight, ite_eq_left hj] at h
-    norm_num at h
+  have hdeep : T.IsDeep r (i, s) ∧ ¬T.IsDeep r (j, s) := by
+    by_cases hi : T.IsDeep r (i, s) <;> by_cases hj : T.IsDeep r (j, s)
+    all_goals
+      first
+      | exact ⟨hi, hj⟩
+      | simp only [depthWeight, hi, hj, ite_true, ite_false] at h; norm_num at h
+  obtain ⟨hi, hj⟩ := hdeep
   apply hne
   have hdiv := T.p_dvd_letterMatrix_of_mem_parahoricSubgroup hg (s := s) (i := j) (j := i) (by
     cases hs : T.isEven s
@@ -568,15 +589,12 @@ theorem letterRep_mulVec_apply_eq_zero_of_depth_lt {r : ℕ} {g : GL (Fin k) W}
     obtain ⟨γ, rfl, hγ⟩ := exists_of_mem_support_formToMvPolynomial (mem_support_iff.mpr hα)
     rw [T.weight_depthWeight]
     exact sub_nonpos.mpr (by exact_mod_cast le_of_not_gt fun h ↦ hγ (hF γ h))
-  have hdiff (x : Fin k × ZMod N) :
-      T.twistedAction g (X x) - T.twistedAction g (X x) ∈ G (T.depthWeight r x + 0) := by simp
   have hconst {s : ℝ} {x : R} (hx : x ∈ adicFiltration (0 : R) s) :
       algebraMap R (MvPolynomial (Fin k × ZMod N) R) x ∈ G s := by
     simpa only [MvPolynomial.algebraMap_eq] using C_mem_gaussFiltration (c := T.depthWeight r) hx
-  have h := (algHom_sub_mem_of_mem_gaussFiltration (F := adicFiltration (0 : R))
+  have h := algHom_mem_of_mem_gaussFiltration (F := adicFiltration (0 : R))
     (T.twistedAction g) G (antitone_gaussFiltration (antitone_adicFiltration _)) hpoly
-    (T.twistedAction_X_mem_depthFiltration hg hp) (T.twistedAction g) (ε := 0)
-    le_rfl hdiff hconst).1
+    (T.twistedAction_X_mem_depthFiltration hg hp) hconst
   rw [T.twistedAction_formToMvPolynomial] at h
   have hm := (mem_gaussFiltration_iff.mp h) β.val
   rw [T.weight_depthWeight, coeff_formToMvPolynomial] at hm

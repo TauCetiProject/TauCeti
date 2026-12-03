@@ -60,7 +60,8 @@ irreducibility of the specializations: `Y² − T` is regular of degree two at e
 * `TauCeti.RationalSpecialization.natDegree_specialize_of_eval_specializationGuard_ne_zero` and
   `TauCeti.RationalSpecialization.finite_setOf_exists_eval_denom_coeff_eq_zero_or_natDegree_ne`:
   away from the finitely many roots of the guard, specialization has regular coefficients and
-  preserves the degree.
+  preserves the degree; it is then also nonzero
+  (`TauCeti.RationalSpecialization.specialize_ne_zero_of_eval_specializationGuard_ne_zero`).
 * `TauCeti.RationalSpecialization.exists_notMem_forall_eval_denom_coeff_ne_zero_and_natDegree_eq`:
   over an infinite field, a finite family of polynomials has a common such parameter
   outside a prescribed finite set.
@@ -124,6 +125,13 @@ of its coefficients does not vanish at `t`. -/
 theorem mem_lifts_subtype_regularSubring_iff {t : K} {p : (RatFunc K)[X]} :
     p ∈ lifts (regularSubring t).subtype ↔ ∀ n, (p.coeff n).denom.eval t ≠ 0 := by
   simp [lifts_iff_coeff_lifts]
+
+/-- A polynomial over `K(T)` whose coefficients are regular at `t` lifts to a polynomial over
+`Rₜ`. -/
+theorem exists_map_subtype_eq_of_eval_denom_coeff_ne_zero {t : K} {p : (RatFunc K)[X]}
+    (hp : ∀ n, (p.coeff n).denom.eval t ≠ 0) :
+    ∃ q : (regularSubring t)[X], q.map (regularSubring t).subtype = p :=
+  (mem_lifts _).mp (mem_lifts_subtype_regularSubring_iff.mpr hp)
 
 /-! ### Evaluation on the regular subring -/
 
@@ -250,14 +258,20 @@ theorem specialize_map_subtype (t : K) (q : (regularSubring t)[X]) :
   ext n
   simp
 
+/-- The specialization of a lift `q` over `Rₜ` of `p` is the coefficient map of `q` along
+`regularEval t`. -/
+theorem specialize_eq_map_regularEval {t : K} {p : (RatFunc K)[X]} {q : (regularSubring t)[X]}
+    (hq : q.map (regularSubring t).subtype = p) : specialize t p = q.map (regularEval t) := by
+  rw [← hq, specialize_map_subtype]
+
 /-- **Specialization preserves addition** of polynomials whose coefficients are regular at `t`.
 The hypotheses cannot be dropped: at `t = 0`, `C T⁻¹ + C (1 - T⁻¹) = 1` specializes to `1`, while
 both summands specialize to `0`. -/
 theorem specialize_add {t : K} {p q : (RatFunc K)[X]}
     (hp : ∀ n, (p.coeff n).denom.eval t ≠ 0) (hq : ∀ n, (q.coeff n).denom.eval t ≠ 0) :
     specialize t (p + q) = specialize t p + specialize t q := by
-  obtain ⟨p, rfl⟩ := (mem_lifts _).mp (mem_lifts_subtype_regularSubring_iff.mpr hp)
-  obtain ⟨q, rfl⟩ := (mem_lifts _).mp (mem_lifts_subtype_regularSubring_iff.mpr hq)
+  obtain ⟨p, rfl⟩ := exists_map_subtype_eq_of_eval_denom_coeff_ne_zero hp
+  obtain ⟨q, rfl⟩ := exists_map_subtype_eq_of_eval_denom_coeff_ne_zero hq
   simp only [← Polynomial.map_add, specialize_map_subtype]
 
 /-- **Specialization preserves multiplication** of polynomials whose coefficients are regular at
@@ -266,8 +280,8 @@ theorem specialize_add {t : K} {p q : (RatFunc K)[X]}
 theorem specialize_mul {t : K} {p q : (RatFunc K)[X]}
     (hp : ∀ n, (p.coeff n).denom.eval t ≠ 0) (hq : ∀ n, (q.coeff n).denom.eval t ≠ 0) :
     specialize t (p * q) = specialize t p * specialize t q := by
-  obtain ⟨p, rfl⟩ := (mem_lifts _).mp (mem_lifts_subtype_regularSubring_iff.mpr hp)
-  obtain ⟨q, rfl⟩ := (mem_lifts _).mp (mem_lifts_subtype_regularSubring_iff.mpr hq)
+  obtain ⟨p, rfl⟩ := exists_map_subtype_eq_of_eval_denom_coeff_ne_zero hp
+  obtain ⟨q, rfl⟩ := exists_map_subtype_eq_of_eval_denom_coeff_ne_zero hq
   simp only [← Polynomial.map_mul, specialize_map_subtype]
 
 /-! ### Denominators and the specialization guard -/
@@ -354,16 +368,30 @@ theorem eval_denom_coeff_ne_zero_of_eval_specializationGuard_ne_zero {t : K}
   rw [specializationGuard_def, eval_mul] at h
   exact eval_denomProduct_ne_zero_iff.mp (left_ne_zero_of_mul h) n
 
-/-- **The specialization guard.** Away from the roots of the guard, specialization preserves the
-degree. -/
-theorem natDegree_specialize_of_eval_specializationGuard_ne_zero {t : K}
+/-- Away from the roots of the guard, the leading coefficient has a nonzero value. -/
+theorem eval_leadingCoeff_ne_zero_of_eval_specializationGuard_ne_zero {t : K}
     {p : (RatFunc K)[X]} (h : (specializationGuard p).eval t ≠ 0) :
-    (specialize t p).natDegree = p.natDegree := by
-  apply natDegree_specialize_of_eval_leadingCoeff_ne_zero
+    RatFunc.eval (RingHom.id K) t p.leadingCoeff ≠ 0 := by
   have hden := eval_denom_coeff_ne_zero_of_eval_specializationGuard_ne_zero h p.natDegree
   rw [specializationGuard_def, eval_mul] at h
   rw [RatFunc.eval_id_eq_div]
   exact div_ne_zero (right_ne_zero_of_mul h) hden
+
+/-- **The specialization guard.** Away from the roots of the guard, specialization preserves the
+degree. -/
+theorem natDegree_specialize_of_eval_specializationGuard_ne_zero {t : K}
+    {p : (RatFunc K)[X]} (h : (specializationGuard p).eval t ≠ 0) :
+    (specialize t p).natDegree = p.natDegree :=
+  natDegree_specialize_of_eval_leadingCoeff_ne_zero
+    (eval_leadingCoeff_ne_zero_of_eval_specializationGuard_ne_zero h)
+
+/-- Away from the roots of the guard, the specialization is nonzero. Preservation of the degree
+alone does not give this: `C T` keeps degree `0` at `t = 0`, where it specializes to `0`. -/
+theorem specialize_ne_zero_of_eval_specializationGuard_ne_zero {t : K}
+    {p : (RatFunc K)[X]} (h : (specializationGuard p).eval t ≠ 0) : specialize t p ≠ 0 := by
+  intro h0
+  apply eval_leadingCoeff_ne_zero_of_eval_specializationGuard_ne_zero h
+  rw [leadingCoeff, ← coeff_specialize, h0, coeff_zero]
 
 /-- **Finiteness of bad specialization parameters.** For every `p ∈ K(T)[Y]`, the parameters
 `t` at which some coefficient of `p` has a pole, or specialization changes the degree, form a
@@ -420,8 +448,8 @@ theorem specialize_map_ratFunc {L : Type*} [Field L] [Algebra K L]
 theorem specialize_comp {t : K} {p q : (RatFunc K)[X]}
     (hp : ∀ n, (p.coeff n).denom.eval t ≠ 0) (hq : ∀ n, (q.coeff n).denom.eval t ≠ 0) :
     specialize t (p.comp q) = (specialize t p).comp (specialize t q) := by
-  obtain ⟨p, rfl⟩ := (mem_lifts _).mp (mem_lifts_subtype_regularSubring_iff.mpr hp)
-  obtain ⟨q, rfl⟩ := (mem_lifts _).mp (mem_lifts_subtype_regularSubring_iff.mpr hq)
+  obtain ⟨p, rfl⟩ := exists_map_subtype_eq_of_eval_denom_coeff_ne_zero hp
+  obtain ⟨q, rfl⟩ := exists_map_subtype_eq_of_eval_denom_coeff_ne_zero hq
   simp only [← map_comp, specialize_map_subtype]
 
 end TauCeti.RationalSpecialization
