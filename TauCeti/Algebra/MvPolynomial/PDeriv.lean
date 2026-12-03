@@ -65,6 +65,8 @@ its iterated partial derivatives in `Xᵢ` vanishing there too.
   the variables of `p`.
 * `Derivation.map_aeval_eq_aeval_pderiv`: a derivation dual to `x` along the index `i` acts on
   `p(x)` as the partial derivative `∂/∂Xᵢ`.
+* `Derivation.map_aeval_eq_sum`: the chain rule `D (q(x)) = ∑ᵢ (∂q/∂Xᵢ)(x) • D xᵢ` for an
+  arbitrary derivation `D`.
 * `MvPolynomial.vars_pderiv_subset`: partial differentiation introduces no new variables.
 * `MvPolynomial.hasFiniteSupport_pderiv`: only finitely many partial derivatives of a polynomial
   are nonzero.
@@ -556,5 +558,21 @@ theorem map_aeval_eq_aeval_pderiv (D : Derivation k R R) {x : σ → R} {i : σ}
   | add p q hp hq => simp [hp, hq]
   | mul_X p j hp =>
     by_cases h : i = j <;> simp [leibniz, hp, hx, h, mul_comm, add_comm]
+
+omit [DecidableEq σ] in
+/-- **The chain rule for a derivation**: for an `R`-derivation `D` out of a `k`-algebra `A` and a
+polynomial `q` in finitely many variables over a subring `k` of `R`,
+`D (q(x)) = ∑ᵢ (∂q/∂Xᵢ)(x) • D xᵢ`. -/
+theorem map_aeval_eq_sum {A M : Type*} [CommSemiring A] [Algebra k A] [Algebra R A]
+    [IsScalarTower k R A] [AddCommMonoid M] [Module A M] [Module R M] [Fintype σ]
+    (D : Derivation R A M) (x : σ → A) (q : MvPolynomial σ k) :
+    D (aeval x q) = ∑ i, aeval x (pderiv i q) • D (x i) := by
+  classical
+  induction q using MvPolynomial.induction_on with
+  | C c => simp [IsScalarTower.algebraMap_apply k R A]
+  | add q r hq hr => simp [hq, hr, add_smul, Finset.sum_add_distrib]
+  | mul_X q j hq =>
+    simp [leibniz, hq, add_smul, Finset.sum_add_distrib, Finset.smul_sum, Pi.single_apply,
+      mul_smul, apply_ite, ite_smul]
 
 end Derivation
