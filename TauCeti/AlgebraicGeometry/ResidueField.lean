@@ -161,6 +161,18 @@ section residueFieldCongr
 
 variable {X Y Z : Scheme.{u}}
 
+/-- Transporting a residue class along an equality of points sends it to the residue
+of the stalk element transported by `stalkCongr`. -/
+theorem Scheme.residue_cast (X : Scheme) {x y : X} (h : x = y)
+    (a : X.presheaf.stalk x) :
+    (h ▸ IsLocalRing.residue _ a : X.residueField y) =
+      X.residue y ((X.presheaf.stalkCongr (.of_eq h)).hom a) := by
+  subst y
+  simp only [Scheme.residue, TopCat.Presheaf.stalkCongr_hom,
+    TopCat.Presheaf.stalkSpecializes_refl, ConcreteCategory.id_apply]
+  rfl
+
+
 /-- The residue field map of a composite, with sources identified along `f x = y` and `g y = z`,
 is the composite of the residue field maps. -/
 theorem Scheme.Hom.residueFieldCongr_inv_residueFieldMap_comp (f : X ⟶ Y) (g : Y ⟶ Z) {x : X}

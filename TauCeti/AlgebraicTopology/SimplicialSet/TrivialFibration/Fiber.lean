@@ -81,6 +81,16 @@ open modelCategoryQuillen
 
 variable {X Y : SSet.{u}}
 
+/-- The fibres of the restriction `A.fromPreimage q` of `q` over a subcomplex `A` are weakly
+contractible exactly when the corresponding fibres of `q` are, since they are isomorphic
+(`SSet.fiber.fromPreimageIso`). -/
+lemma isWeaklyContractible_fiber_fromPreimage_iff {X Y : SSet.{u}} (q : X ⟶ Y)
+    (A : Y.Subcomplex) (y : (A : SSet.{u}) _⦋0⦌) :
+    IsWeaklyContractible (fiber (A.fromPreimage q) y : SSet.{u}) ↔
+      IsWeaklyContractible (fiber q y.val : SSet.{u}) :=
+  ⟨fun _ ↦ .of_iso (fiber.fromPreimageIso q A y),
+    fun _ ↦ .of_iso (fiber.fromPreimageIso q A y).symm⟩
+
 /-- A map `p : K ⟶ T` to a terminal simplicial set has the right lifting property with respect to
 all monomorphisms (it is a trivial fibration) if and only if `K` is a weakly contractible Kan
 complex. -/

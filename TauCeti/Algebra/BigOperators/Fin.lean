@@ -253,7 +253,16 @@ theorem prod_filter_univ_succ {M : Type*} [CommMonoid M] {n : ℕ} (P : Fin (n +
     ∏ i with P i, f i = (if P 0 then f 0 else 1) * ∏ i : Fin n with P i.succ, f i.succ := by
   rw [Finset.prod_filter, prod_univ_succ, Finset.prod_filter]
 
-/-- A product over the indices of `Fin (n + 1)` below `k.succ` splits off the first index. -/
+/-- The number of entries of `Fin.append x y` satisfying `p` is the sum of the
+corresponding counts for `x` and `y`. -/
+theorem card_filter_append {α : Type*} {m n : ℕ} (x : Fin m → α) (y : Fin n → α)
+    (p : α → Prop) [DecidablePred p] :
+    (Finset.univ.filter fun i : Fin (m + n) ↦ p (Fin.append x y i)).card =
+      (Finset.univ.filter fun i : Fin m ↦ p (x i)).card +
+        (Finset.univ.filter fun i : Fin n ↦ p (y i)).card := by
+  simp only [Finset.card_filter, Fin.sum_univ_add, Fin.append_left, Fin.append_right]
+
+/-- A product over the indices of `Fin (n + 1)` below `k.succ` splits off its first index. -/
 @[to_additive /-- A sum over the indices of `Fin (n + 1)` below `k.succ` splits off the first
 index. -/]
 theorem prod_Iio_succ {M : Type*} [CommMonoid M] {n : ℕ} (f : Fin (n + 1) → M) (k : Fin n) :

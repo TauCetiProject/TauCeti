@@ -528,6 +528,29 @@ theorem HasHenstockIntervalIntegral.trans (h₁ : HasHenstockIntervalIntegral f 
   rwa [← map_add, e.hasHenstockIntervalIntegral_comp_iff] at h
 
 
+omit [CompleteSpace E] in
+/-- The increments of a primitive are integrals on the corresponding intervals. -/
+theorem hasHenstockIntervalIntegral_sub_of_primitive {F : ℝ → E}
+    (hF : ∀ x ∈ Icc a b, HasHenstockIntervalIntegral f a x (F x)) {u v : ℝ} (hu : u ∈ Icc a b)
+    (hv : v ∈ Icc a b) : HasHenstockIntervalIntegral f u v (F v - F u) := by
+  simpa only [neg_add_eq_sub] using (hF u hu).symm.trans (hF v hv)
+
+omit [CompleteSpace E] in
+/-- If `F x` is the integral of `f` on `[a, x]` for every `x ∈ [a, b]`, then on every subbox
+`(c, d]` of `(a, b]` the box integral of `f` is `F d - F c`. -/
+theorem hasIntegral_of_le_intervalBox {F : ℝ → E} (hab : a < b)
+    (hF : ∀ x ∈ Icc a b, HasHenstockIntervalIntegral f a x (F x)) {J : Box (Fin 1)}
+    (hJ : J ≤ intervalBox a b hab) :
+    HasIntegral J IntegrationParams.Henstock (fun x ↦ f (x 0)) BoxAdditiveMap.volume
+      (F (J.upper 0) - F (J.lower 0)) := by
+  have hcd := J.lower_lt_upper 0
+  rw [J.eq_intervalBox_lower_upper, intervalBox_le_intervalBox_iff] at hJ
+  have h := hasHenstockIntervalIntegral_sub_of_primitive hF
+    ⟨hJ.1, hcd.le.trans hJ.2⟩ ⟨hJ.1.trans hcd.le, hJ.2⟩
+  rw [J.eq_intervalBox_lower_upper]
+  simpa only [intervalBox_upper, intervalBox_lower] using
+    (hasHenstockIntervalIntegral_iff_of_lt hcd).1 h
+
 /-- Any finite subdivision whose nodes lie in the endpoint interval admits actual gauge values
 on its pieces whose sum is the value on the whole interval. Nodes may repeat and backtrack. -/
 theorem HasHenstockIntervalIntegral.split_fin {N : ℕ} {s : Fin (N + 1) → ℝ}
