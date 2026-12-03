@@ -144,8 +144,7 @@ theorem shiftedTorusChar_comp_equiv (ν : G →* H) (θ : m → G →* H) (σ : 
     exact Fintype.prod_equiv σ.symm _ _ fun j ↦ by simp [Function.comp_apply]
   rw [shiftedTorusChar_apply, hshift, ← prod_mul_distrib]
   refine prod_congr rfl fun i _ ↦ ?_
-  rw [Function.comp_apply, mul_assoc, ← zpow_natCast (ν (t i)) #{k : m | σ i < k},
-    ← zpow_add, add_sub_cancel, zpow_natCast]
+  simp [zpow_sub, mul_assoc]
 
 end CommGroup
 
@@ -224,7 +223,8 @@ noncomputable def shiftedDominantChar (v : Valuation R Γ₀) (ν : Rˣ →* H) 
 @[simp]
 theorem shiftedDominantChar_diagGL (v : Valuation R Γ₀) (ν : Rˣ →* H) (θ : m → Rˣ →* H)
     {t : m → Rˣ} (ht : TauCeti.diagGL t ∈ v.dominantDiagSubmonoid m) :
-    v.shiftedDominantChar ν θ ⟨TauCeti.diagGL t, ht⟩ = TauCeti.shiftedTorusChar ν θ t :=
-  TauCeti.shiftedDiagChar_diagGL ν θ t
+    v.shiftedDominantChar ν θ ⟨TauCeti.diagGL t, ht⟩ = TauCeti.shiftedTorusChar ν θ t := by
+  rw [shiftedDominantChar, MonoidHom.comp_apply, ← TauCeti.shiftedDiagChar_diagGL ν θ t]
+  exact congrArg (TauCeti.shiftedDiagChar ν θ) (Subtype.ext (Submonoid.coe_inclusion _ _))
 
 end Valuation
