@@ -68,7 +68,7 @@ theorem exists_mem_forall_exists_app_eq [Sheaf.IsLocallySurjective φ] (L M : Li
     M.hom.hom.hom.app Y ((M.left.toMap φ).hom.app Y r)
   -- The images of the two sections differ by a section of `D`, which lifts locally to `B`.
   refine ⟨Sieve.bind _ fun Y f hf ↦
-    Presheaf.imageSieve φ.hom (P.difference (α (x Y f hf).1) (β (x Y f hf).2)),
+    Presheaf.imageSieve φ.hom (P.sdiv (α (x Y f hf).1) (β (x Y f hf).2)),
     J.bind_covering (T.coversTop X) fun Y f hf ↦ Presheaf.imageSieve_mem J φ.hom _, ?_⟩
   rintro Z _ ⟨Y, g, f, hf, ⟨b, hb⟩, rfl⟩
   refine ⟨L.left.sheaf.obj.map g.op (x Y f hf).1, b • M.left.sheaf.obj.map g.op (x Y f hf).2, ?_⟩
@@ -80,7 +80,7 @@ theorem exists_mem_forall_exists_app_eq [Sheaf.IsLocallySurjective φ] (L M : Li
     (congrArg (M.hom.hom.hom.app (op Z)) (M.left.toMap_smul φ b r)).trans
       (M.hom.map_smul (op Z) _ _)
   refine hα.trans (Eq.trans ?_ (hb' _).symm)
-  rw [hβ, hb, ← P.map_smul, P.difference_smul]
+  rw [hβ, hb, ← P.map_smul, P.sdiv_smul]
 
 end Site
 

@@ -298,11 +298,8 @@ semi-free, and the row-finite theorem
 `TauCeti.RowFiniteTwistingCocycle.quasiIso_coefficientCochainComplexMap` applies. -/
 theorem quasiIso_twistedCochainComplexMap {f : DGRightModuleHom hM hN} (hf : f.IsQuasiIso) :
     QuasiIso (m.twistedCochainComplexMap hM hN f) := by
-  obtain ⟨p₀, hp₀⟩ : ∃ p₀ : ℤ, ∀ x, p₀ ≤ ind x :=
-    (Set.finite_range ind).bddBelow.imp fun _ h x ↦ h ⟨x, rfl⟩
   have hrf := m.toRowFinite.quasiIso_coefficientCochainComplexMap hM hN
-    (m.toRowFinite.wellFounded_mem_support (fun x y hxy ↦ by simpa using m.one_sided x y hxy)
-      hp₀) hf
+    m.wellFounded_mem_support_toRowFinite hf
   exact (quasiIso_iff_of_arrow_mk_iso (m.twistedCochainComplexMap hM hN f)
     (m.toRowFinite.coefficientCochainComplexMap hM hN f)
     (Arrow.isoMk (m.twistedCochainComplexIsoToRowFinite hM)

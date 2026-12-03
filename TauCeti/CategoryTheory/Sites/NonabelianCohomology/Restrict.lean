@@ -5,18 +5,18 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Sites.CoverLifting
+public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Torsor.Restrict
 public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Pullback
 public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Torsor.Automorphisms
 
 /-!
-# Restriction of torsors along a cocontinuous functor
+# Restriction of classes of torsors along a cocontinuous functor
 
 Let `u : C ⥤ D` be a functor between sites `(C, J)` and `(D, K)` that is continuous and
-cocontinuous, and let `G` be a sheaf of groups on `D`. The restriction `u_* Q` of a `G`-torsor
-`Q`, with the action of the restricted sheaf of groups `u_* G`, is a `u_* G`-torsor
-(`CategoryTheory.Sheaf.Torsor.restrict J u Q`): it is locally nonempty because `u` is cocontinuous.
-This gives a map `NonabelianH1.restrict J u : H¹(G) → H¹(u_* G)`.
+cocontinuous, and let `G` be a sheaf of groups on `D`. The restriction of `G`-torsors to
+`u_* G`-torsors, `CategoryTheory.Sheaf.Torsor.restrict J u`, is defined in
+`TauCeti.CategoryTheory.Sites.NonabelianCohomology.Torsor.Restrict`. This file studies the map
+`NonabelianH1.restrict J u : H¹(G) → H¹(u_* G)` that it induces on classes of torsors.
 
 When `u` is moreover representably flat, so that it defines a morphism of sites, restriction is
 inverse to the pullback of torsors along the identity of `u_* G`
@@ -27,7 +27,6 @@ finite limits, such as `TauCeti.FiniteEtaleScheme.toEtale`), and to an equivalen
 
 ## Main declarations
 
-* `CategoryTheory.Sheaf.Torsor.restrict J u Q`: the restriction of the `G`-torsor `Q`.
 * `CategoryTheory.Sheaf.Torsor.restrictTrivialIso J u G`: the restriction of the trivial torsor is
   trivial.
 * `CategoryTheory.Sheaf.Torsor.restrictMap_translationHom`: the restriction of a translation is the
@@ -62,47 +61,6 @@ instance isMulCommutative_sheafPushforwardContinuous_obj
 
 namespace Torsor
 
-/-- The restriction `u_* Q` of a `G`-torsor `Q` along a continuous and cocontinuous functor `u`,
-a torsor under `u_* G`: over `U` its sections are those of `Q` over `u(U)`, with the action of
-`G(u(U))`. It is locally nonempty because `u` is cocontinuous.
-
-The body is exposed because the sheaf of `u_* Q` is, by definition, the pushforward of the sheaf of
-`Q`: the statement of `restrictMap_hom` and the action in `restrict_smul` rely on it. Use
-`restrict_sheaf` and `restrict_smul` rather than unfolding it. -/
-@[expose]
-def restrict (Q : Torsor G) : Torsor ((u.sheafPushforwardContinuous GrpCat.{w} J K).obj G) where
-  sheaf := (u.sheafPushforwardContinuous (Type w) J K).obj Q.sheaf
-  mulAction U := Q.mulAction (u.op.obj U)
-  map_smul _ _ f g p := Q.map_smul (u.op.map f) g p
-  coversTop X := by
-    refine J.superset_covering ?_ (u.cover_lift J K (Q.coversTop (u.obj X)))
-    rintro Y f ⟨⟨W, ⟨q⟩⟩, ⟨a⟩⟩
-    exact ⟨⟨Y, ⟨Q.sheaf.obj.map a.op q⟩⟩, ⟨𝟙 Y⟩⟩
-  bijective U := Q.bijective (u.op.obj U)
-
-@[simp]
-lemma restrict_sheaf (Q : Torsor G) :
-    (Q.restrict J u).sheaf = (u.sheafPushforwardContinuous (Type w) J K).obj Q.sheaf :=
-  rfl
-
-/-- The action of `u_* G` on `u_* Q` over `U` is the action of `G` on `Q` over `u(U)`. -/
-@[simp]
-lemma restrict_smul (Q : Torsor G) {U : Cᵒᵖ}
-    (g : ((u.sheafPushforwardContinuous GrpCat.{w} J K).obj G).obj.obj U)
-    (p : (Q.restrict J u).sheaf.obj.obj U) :
-    g • p = (show G.obj.obj (u.op.obj U) from g) • (show Q.sheaf.obj.obj (u.op.obj U) from p) :=
-  (rfl)
-
-/-- The restriction of a morphism of `G`-torsors. -/
-def restrictMap {Q R : Torsor G} (f : Q ⟶ R) : Q.restrict J u ⟶ R.restrict J u where
-  hom := (u.sheafPushforwardContinuous (Type w) J K).map f.hom
-  map_smul U g p := f.map_smul (u.op.obj U) g p
-
-@[simp]
-lemma restrictMap_hom {Q R : Torsor G} (f : Q ⟶ R) :
-    (Torsor.restrictMap J u f).hom = (u.sheafPushforwardContinuous (Type w) J K).map f.hom :=
-  (rfl)
-
 variable (G) in
 /-- The restriction of the trivial torsor is the trivial torsor of the restricted sheaf of
 groups. -/
@@ -126,6 +84,7 @@ lemma restrictMap_translationHom (Q : Torsor G) (s : (G.obj ⋙ forget GrpCat).s
     Torsor.restrictMap J u (Q.translationHom s) =
       (Q.restrict J u).translationHom (GrpCat.sectionsPrecomp u.op s) := by
   ext U p
+  rw [restrictMap_hom]
   refine (Q.translationHom_hom_app s (u.op.obj U) p).trans (Eq.trans ?_
     ((Q.restrict J u).translationHom_hom_app (GrpCat.sectionsPrecomp u.op s) U p).symm)
   exact congrArg (fun g : G.obj.obj (u.op.obj U) ↦ (Q.mulAction (u.op.obj U)).smul g p)

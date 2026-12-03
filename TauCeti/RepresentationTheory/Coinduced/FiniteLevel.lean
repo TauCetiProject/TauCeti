@@ -7,6 +7,8 @@ module
 
 public import TauCeti.RepresentationTheory.Coinduced.Level
 public import Mathlib.LinearAlgebra.Dimension.Constructions
+public import Mathlib.RingTheory.Noetherian.Defs
+import Mathlib.RingTheory.Noetherian.Basic
 
 /-!
 # Finite character levels in coinduced representations
@@ -15,8 +17,9 @@ Let `φ : H →* G` and let `ρ` be a representation of `H` on `V`. A coinduced 
 `f (φ h * g) = ρ h (f g)`. In the character weight space for a subgroup `K` it also satisfies
 `f (g * k) = χ k • f g`. Thus its values at representatives of `φ(H) \ G / K` determine it.
 Evaluation gives a linear injection into one copy of `V` for each double coset. When the class
-set and the coefficient dimension are finite, so is this weight space, with dimension at most
-the number of classes times the coefficient dimension.
+set is finite and `V` is a noetherian module over a commutative ring `A`, the character weight
+space and `K`-invariants are noetherian (and hence finitely generated) over `A`. Over a field
+with finite-dimensional `V`, the dimension is at most the number of classes times `dim V`.
 
 No topology, finiteness of stabilizers, or injectivity of `φ` is required. In particular the
 result applies before imposing smoothness on coinduced functions, and hence to spaces of smooth
@@ -36,20 +39,37 @@ public section
 
 namespace Representation
 
+section Noetherian
+
+variable {A H G V : Type*} [CommRing A] [Group H] [Group G] [AddCommGroup V] [Module A V]
+  (ρ : Representation A H V) (φ : H →* G)
+
+/-- A character weight space of `coind φ ρ` at level `K` is noetherian (hence finitely generated)
+whenever `φ(H) \ G / K` is finite and `V` is a noetherian `A`-module. -/
+instance isNoetherian_weightSpace_coind (K : Subgroup G) (χ : K →* A)
+    [Finite (DoubleCoset.Quotient (φ.range : Set G) K)] [IsNoetherian A V] :
+    IsNoetherian A (weightSpace ((coind φ ρ).comp K.subtype) χ) := by
+  classical
+  have : Fintype (DoubleCoset.Quotient (φ.range : Set G) K) := Fintype.ofFinite _
+  exact isNoetherian_of_injective
+    (weightSpaceCoindEval ρ φ χ (fun q ↦ q.out))
+    (weightSpaceCoindEval_injective ρ φ χ (fun q ↦ q.out) DoubleCoset.out_eq')
+
+/-- The `K`-invariants of `coind φ ρ` are noetherian (hence finitely generated) whenever
+`φ(H) \ G / K` is finite and `V` is a noetherian `A`-module. -/
+instance isNoetherian_invariants_coind (K : Subgroup G)
+    [Finite (DoubleCoset.Quotient (φ.range : Set G) K)] [IsNoetherian A V] :
+    IsNoetherian A (invariants ((coind φ ρ).comp K.subtype)) := by
+  rw [← weightSpace_one]
+  infer_instance
+
+end Noetherian
+
 section Dimension
 
 variable {k H G V : Type*} [Field k] [Group H] [Group G] [AddCommGroup V] [Module k V]
   (ρ : Representation k H V) (φ : H →* G) (K : Subgroup G) (χ : K →* k)
   [Finite (DoubleCoset.Quotient (φ.range : Set G) K)] [FiniteDimensional k V]
-
-/-- A character level in a coinduced representation is finite-dimensional if the double coset
-class set and the coefficient dimension are finite. -/
-instance finiteDimensional_weightSpace_coind :
-    FiniteDimensional k (weightSpace ((coind φ ρ).comp K.subtype) χ) := by
-  classical
-  exact FiniteDimensional.of_injective
-    (weightSpaceCoindEval ρ φ χ (fun q ↦ q.out))
-    (weightSpaceCoindEval_injective ρ φ χ (fun q ↦ q.out) DoubleCoset.out_eq')
 
 /-- The dimension of a character level is at most the number of double cosets times the
 coefficient dimension. -/
