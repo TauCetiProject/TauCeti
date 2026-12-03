@@ -115,7 +115,9 @@ private theorem mfderiv_smul_sphere_fundamentalVectorField (x : S²) (g : SO₃)
     mfderiv I₃ (𝓡 2) (fun g : SO₃ ↦ g • x) g (fundamentalVectorField I₃ ξ g) =
       sphereRotationAction (specialOrthogonalLieAlgebraEquiv (Fin 3) ξ) (g • x) := by
   apply injective_mvfderiv_subtypeVal_sphere (n := 2) (g • x)
-  have hrot := (specialUnitaryGroup.contMDiff_smul_unitSphere (m := 2) x).mdifferentiable (by simp)
+  have hrot :=
+    (ContMDiffSMul.contMDiff_smul_const (I := I₃) (I' := 𝓡 2) (n := ∞) (G := SO₃) x).mdifferentiable
+      (by simp)
   have hι : MDifferentiable (𝓡 2) 𝓘(ℝ, ℝ³) ((↑) : S² → ℝ³) :=
     (contMDiff_coe_sphere (m := 1)).mdifferentiable one_ne_zero
   have hmul : MDifferentiable I₃ I₃ (fun h : SO₃ ↦ h • g) :=
@@ -140,7 +142,7 @@ On the generators `ξ_G, η_G` of left multiplication at `g`, both forms take th
 `ν_(r g x₀)(⁅ξ, η⁆)`: the left-hand side because `r σ` is the KKS form on rotations, the right-hand
 side because `g ↦ Ad*_g ν` is an equivariant moment map of the Kirillov form. -/
 private theorem mpullback_smul_sphere_smul_sphereAreaForm (r : ℝ) (x₀ : S²) :
-    SmoothForm.mpullback (fun g : SO₃ ↦ g • x₀) (specialUnitaryGroup.contMDiff_smul_unitSphere x₀)
+    SmoothForm.mpullback (fun g : SO₃ ↦ g • x₀) (ContMDiffSMul.contMDiff_smul_const x₀)
         (r • sphereAreaForm) =
       (specialOrthogonalThreeDualEquiv (r • ofLp (x₀ : ℝ³))).leftInvariantKirillovForm := by
   refine SmoothBundleForm.ext_eval₂ fun g v w ↦ ?_
@@ -158,7 +160,7 @@ private theorem mpullback_smul_sphere_smul_sphereAreaForm (r : ℝ) (x₀ : S²)
     coadjointRepresentation_specialOrthogonalThreeDualEquiv, mulVec_smul] at hK
   -- The sphere side: the generators go to rotation fields, on which `r σ` is the KKS form.
   have hσ : SmoothBundleForm.eval₂ (SmoothForm.mpullback (fun g : SO₃ ↦ g • x₀)
-      (specialUnitaryGroup.contMDiff_smul_unitSphere x₀) (r • sphereAreaForm)) g
+      (ContMDiffSMul.contMDiff_smul_const x₀) (r • sphereAreaForm)) g
         (mulRightInvariantVectorField ξ g) (mulRightInvariantVectorField η g) =
       (soThreeDualEquiv ℝ (r • ((g : Matrix (Fin 3) (Fin 3) ℝ) *ᵥ ofLp (x₀ : ℝ³))))
         ⁅specialOrthogonalLieAlgebraEquiv (Fin 3) ξ,
@@ -230,7 +232,7 @@ def coadjointOrbitSphereDiffeomorph :
         (Stab (specialOrthogonalThreeDualEquiv (r • ofLp (x₀ : ℝ³))))) (𝓡 2)
       (SO₃ ⧸ Stab (specialOrthogonalThreeDualEquiv (r • ofLp (x₀ : ℝ³)))) S² ∞ :=
   (specialOrthogonalThreeDualEquiv (r • ofLp (x₀ : ℝ³))).coadjointOrbitDiffeomorph
-    (specialUnitaryGroup.contMDiff_smul_unitSphere x₀)
+    (ContMDiffSMul.contMDiff_smul_const x₀)
     (stabilizer_specialOrthogonalThreeDualEquiv_smul hr x₀)
     (mpullback_smul_sphere_smul_sphereAreaForm r x₀) (surjective_smul_sphere hr x₀)
     (finrank_quotientModelSpace_stabilizer_specialOrthogonalThreeDualEquiv_smul hr x₀)
