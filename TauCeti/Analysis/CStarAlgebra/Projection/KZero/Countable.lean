@@ -9,8 +9,7 @@ public import TauCeti.Topology.LocallyConstant.Lindelof
 public import TauCeti.Topology.Instances.Matrix
 public import TauCeti.Analysis.CStarAlgebra.CStarMatrix
 public import TauCeti.Analysis.CStarAlgebra.Projection.Perturbation
-public import TauCeti.Analysis.Normed.Algebra.Unitization.Separable
-public import TauCeti.LinearAlgebra.Matrix.ProjectionMonoid.Unitization.Basic
+public import TauCeti.LinearAlgebra.Matrix.ProjectionMonoid.KZero
 
 /-!
 # `K₀` of a separable C⋆-algebra is countable
@@ -23,10 +22,9 @@ projections in `Mₙ(B)` form a separable space, so this map has countable range
 union of these ranges over all `n`. Hence `V(B)` is countable
 (`TauCeti.ProjectionMonoid.instCountableOfSeparableSpace`), and so is its Grothendieck group
 `TauCeti.ProjectionKZero B`. Applied to the unitization, which is separable by
-`Unitization.instSeparableSpace`, instance search then shows that the `K₀`-group
-`TauCeti.UnitizationKZero ℂ A` of a separable C⋆-algebra `A`, a subgroup of
-`TauCeti.ProjectionKZero (Unitization ℂ A)`, is countable; the example at the end of this file
-records this.
+`Unitization.instSeparableSpace`, this makes the `K₀`-group `TauCeti.UnitizationKZero ℂ A` of a
+separable C⋆-algebra `A`, a subgroup of `TauCeti.ProjectionKZero (Unitization ℂ A)`, countable;
+instance search finds this, as checked in `TauCeti.Examples.Analysis.CStarAlgebra.KGroup.Countable`.
 
 ## Main declarations
 
@@ -105,10 +103,5 @@ instance instCountableOfSeparableSpace : Countable (ProjectionKZero B) :=
       exact ⟨(a, b), rfl⟩
 
 end ProjectionKZero
-
-/- `K₀` of a separable C⋆-algebra is countable, by instance search. -/
-example {A : Type*} [NonUnitalCStarAlgebra A] [SeparableSpace A] :
-    Countable (UnitizationKZero ℂ A) :=
-  inferInstance
 
 end TauCeti
