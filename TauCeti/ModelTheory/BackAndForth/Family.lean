@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.ModelTheory.ElementaryMaps
-public import TauCeti.ModelTheory.PartialEquiv
+public import TauCeti.ModelTheory.BackAndForth.PotentialIso
 
 /-!
 # Back-and-forth families
@@ -41,6 +41,8 @@ every language.
 
 * `TauCeti.IsBackAndForth.realize_boundedFormula`, `TauCeti.IsBackAndForth.realize_iff`:
   every member of a back-and-forth family preserves all formulas with parameters in its domain.
+* `TauCeti.IsBackAndForth.potentialIso`: finitely generated restrictions of a back-and-forth
+  family witness `TauCeti.PotentialIso`.
 * `TauCeti.IsBackAndForth.elementarilyEquivalent`: structures linked by a back-and-forth family
   are elementarily equivalent.
 * `TauCeti.IsBackAndForth.elementarilyEquivalent_withConstants`: the relative form, for the
@@ -99,6 +101,36 @@ one. -/
 theorem symm_iff : IsBackAndForth (PartialEquiv.symm ⁻¹' F) ↔ IsBackAndForth F := by
   refine ⟨fun h => ?_, symm⟩
   simpa [Set.preimage_preimage] using h.symm
+
+/-- Restricting the members of a back-and-forth family to finitely generated substructures
+witnesses potential isomorphism. -/
+theorem potentialIso (hF : IsBackAndForth F) : PotentialIso (L := L) M N := by
+  refine potentialIso_def.mpr ⟨{f | ∃ e ∈ F, f.val ≤ e}, ?_, ?_, ?_⟩
+  · obtain ⟨e, he⟩ := hF.nonempty
+    exact ⟨⟨e.domRestrict bot_le, Substructure.fg_bot⟩, e, he, e.domRestrict_le bot_le⟩
+  · rintro f ⟨e, he, hfe⟩ m
+    obtain ⟨e', he', hee', hm⟩ := hF.forth e he m
+    have hfe' : f.val ≤ e' := hfe.trans hee'
+    have hA : Substructure.closure L {m} ⊔ f.val.dom ≤ e'.dom :=
+      sup_le (Substructure.closure_le.2 (Set.singleton_subset_iff.2 hm))
+        (PartialEquiv.dom_le_dom hfe')
+    let g : L.FGEquiv M N :=
+      ⟨e'.domRestrict hA, (Substructure.fg_closure_singleton m).sup f.property⟩
+    refine ⟨g, ⟨e', he', e'.domRestrict_le hA⟩, ?_,
+      PartialEquiv.le_domRestrict f.val e' le_sup_right hA hfe'⟩
+    exact mem_of_le_of_mem le_sup_left (Substructure.subset_closure (Set.mem_singleton m))
+  · rintro f ⟨e, he, hfe⟩ n
+    obtain ⟨e', he', hee', hn⟩ := hF.back e he n
+    have hfe' : f.val ≤ e' := hfe.trans hee'
+    have hA : Substructure.closure L {n} ⊔ f.val.cod ≤ e'.cod :=
+      sup_le (Substructure.closure_le.2 (Set.singleton_subset_iff.2 hn))
+        (PartialEquiv.cod_le_cod hfe')
+    let g : L.FGEquiv M N :=
+      ⟨e'.codRestrict hA, (e'.codRestrict hA).dom_fg_iff_cod_fg.mpr
+        ((Substructure.fg_closure_singleton n).sup (f.val.dom_fg_iff_cod_fg.mp f.property))⟩
+    refine ⟨g, ⟨e', he', e'.codRestrict_le hA⟩, ?_,
+      PartialEquiv.le_codRestrict f.val e' le_sup_right hA hfe'⟩
+    exact mem_of_le_of_mem le_sup_left (Substructure.subset_closure (Set.mem_singleton n))
 
 /-- **Preservation of formulas.** Every member `f` of a back-and-forth family preserves every
 bounded formula: for parameters and bound values taken in the domain of `f`, the formula holds in
