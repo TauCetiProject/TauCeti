@@ -9,7 +9,7 @@ public import TauCeti.MeasureTheory.Integral.MaximalFunction
 -- `TauCeti.MeasureTheory.Integral.Average.Indicator`,
 -- `TauCeti.MeasureTheory.Measure.Lebesgue.Basic` and `TauCeti.MeasureTheory.OuterMeasure.Basic`
 -- are imported privately: they supply
--- `TauCeti.setLAverage_enorm_indicator_one`, `TauCeti.volume_Icc_inter_ball_le` and
+-- `TauCeti.setLAverage_enorm_indicator_one`, `TauCeti.volume_Icc_inter_ball` and
 -- `MeasureTheory.measure_inter_div_le_one`, used only inside proofs.
 import TauCeti.MeasureTheory.Integral.Average.Indicator
 import TauCeti.MeasureTheory.Measure.Lebesgue.Basic
@@ -112,7 +112,8 @@ theorem maximalFunction_indicator_Icc_of_right_le (hab : a ≤ b) {x : ℝ} (hx 
   · rw [setLAverage_enorm_indicator_one measurableSet_Icc, Real.volume_ball]
     refine ENNReal.div_le_of_le_mul ?_
     rw [← ENNReal.ofReal_mul (by positivity)]
-    refine volume_Icc_inter_ball_le.trans (ENNReal.ofReal_le_ofReal ?_)
+    refine volume_Icc_inter_ball.trans_le
+      (ENNReal.ofReal_le_ofReal ((sub_le_sub_right (min_le_left _ _) _).trans ?_))
     rw [div_mul_eq_mul_div, le_div_iff₀ (by positivity)]
     rcases le_total (x - r) a with h | h
     · rw [max_eq_left h]

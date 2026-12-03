@@ -43,10 +43,14 @@ isomorphism of groups, and under translation:
 * `QuotientGroup.apply_out_mk`: a function invariant under right multiplication by `H` takes the
   same value at `g` and at the chosen representative of `g H` (and
   `QuotientGroup.apply_out_mk_rightRel` is the analogue for right cosets `H g`), and
-  `QuotientGroup.finite_support_comp_inv_mul`: a left translate of such a function supported on
-  finitely many cosets is again supported on finitely many cosets;
-  `QuotientGroup.sum_ite_out_inv_mul_mem`: a function vanishing off finitely many cosets is the sum
-  of its restrictions to them.
+  `QuotientGroup.apply_out_smul`: such a function takes the same value at `a * q.out` and at the
+  chosen representative of `a • q`. Consequently `QuotientGroup.finite_support_comp_inv_mul` shows
+  that a left translate `g ↦ f (x⁻¹ * g)` of a right `H`-invariant `f` supported on finitely many
+  cosets is again supported on finitely many cosets, and `QuotientGroup.finsum_mulLeft_eq` that,
+  for every right `H`-invariant `F`, with no assumption on its support, the `finsum` of
+  `F (a * q.out)` over `q ∈ G ⧸ H` equals that of `F q.out`.
+  `QuotientGroup.sum_ite_out_inv_mul_mem` writes a function vanishing off finitely many cosets as
+  the sum of its restrictions to them.
 * `QuotientGroup.mk_out_smul` and `QuotientGroup.mk_mul_out_smul`: the representative of a
   translated coset `g • q` lies in the coset of `g * q.out`, and `QuotientGroup.inv_smul_of_mk_eq`
   and `QuotientGroup.out_inv_smul`: the inverse of a representative of `q`, for instance
@@ -90,10 +94,26 @@ cosets of a subgroup fixed pointwise by `σ`. For coset representatives,
 `QuotientGroup.eq_of_out_inv_mul_out_mem`, `QuotientGroup.exists_out_inv_mul_mem`, and
 `QuotientGroup.apply_eq_apply_of_inv_mul_mem` (all with additive versions) record coset equality
 in `U ⧸ K.subgroupOf U`, membership in `U * K`, and equality of values of a right-`K`-invariant
-function on a left coset of `K`.
+function on a left coset of `K`. Last, `Subgroup.map_mem_iff_of_inv_mem_doubleCoset`
+shows that any map `τ : G → G` sending every `g⁻¹` into `K * g * K` satisfies
+`τ g ∈ K ↔ g ∈ K` for every `g`, and `Subgroup.quotientEquivOfInvMemDoubleCoset` is the induced
+permutation of `G ⧸ K` when `τ` is an automorphism.
 -/
 
 public section
+
+namespace QuotientGroup
+
+/-- A function invariant under right multiplication by `H` takes the same value at `g` and at the
+chosen representative of the coset `g H`. -/
+@[to_additive /-- A function invariant under right addition of `H` takes the same value at `g` and
+at the chosen representative of the coset `g + H`. -/]
+theorem apply_out_mk {G : Type*} [Group G] {H : Subgroup G} {X : Type*} {f : G → X}
+    (hf : ∀ g, ∀ h ∈ H, f (g * h) = f g) (g : G) : f (g : G ⧸ H).out = f g := by
+  obtain ⟨h, hh⟩ := QuotientGroup.mk_out_eq_mul H g
+  rw [hh, hf g h h.property]
+
+end QuotientGroup
 
 namespace Subgroup
 
@@ -265,29 +285,22 @@ theorem mk_out_mul_out_bijective {G : Type*} [Group G] {H K : Subgroup G} (hKH :
   -- The inverse of `quotientEquivProdOfLE` sends `(p, ⟦k.out⟧)` to `⟦p.out * k.out⟧`.
   conv_rhs => rw [quotientEquivProdOfLE_symm_apply, ← QuotientGroup.out_eq' k, Quotient.map'_mk'']
 
-attribute [local instance] Subgroup.fintypeQuotientOfFiniteIndex in
-/-- **Summing an `H`-invariant orbit map along a tower.** For subgroups `K ≤ H` of finite index in
-`G` and an element `m` of an additive commutative monoid on which `G` acts that is fixed by `H`,
-the sum of `q.out • m` over the cosets of `K` is `[H : K]` times the sum over the cosets of
+/-- **Summing an `H`-invariant orbit map along a tower.** For subgroups `K ≤ H` of `G` with finitely
+many cosets and an element `m` of an additive commutative monoid on which `G` acts that is fixed by
+`H`, the sum of `q.out • m` over the cosets of `K` is `[H : K]` times the sum over the cosets of
 `H`: each coset of `H` is the union of `[H : K]` cosets of `K`, and `q.out • m` depends only on the
 coset of `H` containing `q.out`. The action need only respect multiplication in `G`; it need not
 preserve addition or zero in the monoid. -/
-theorem sum_out_smul_eq_relIndex_nsmul {G : Type*} [Group G] {H K : Subgroup G} [K.FiniteIndex]
-    [H.FiniteIndex] (hKH : K ≤ H) {M : Type*} [AddCommMonoid M] [SemigroupAction G M] {m : M}
-    (hm : ∀ h ∈ H, h • m = m) :
+theorem sum_out_smul_eq_relIndex_nsmul {G : Type*} [Group G] {H K : Subgroup G}
+    [Fintype (G ⧸ K)] [Fintype (G ⧸ H)] (hKH : K ≤ H) {M : Type*} [AddCommMonoid M]
+    [SemigroupAction G M] {m : M} (hm : ∀ h ∈ H, h • m = m) :
     ∑ q : G ⧸ K, q.out • m = K.relIndex H • ∑ q : G ⧸ H, q.out • m := by
-  classical
-  -- Re-index the sum over `G ⧸ K` by the tower transversal `(p, k) ↦ p.out * k.out`.
-  rw [← (mk_out_mul_out_bijective hKH).sum_comp (fun q : G ⧸ K ↦ q.out • m), Fintype.sum_prod_type]
-  -- Each summand equals `p.out • m`, since `k.out ∈ H` and the representative of the coset of
-  -- `p.out * k.out` differs from it by an element of `K ≤ H`.
-  have key : ∀ (p : G ⧸ H) (k : H ⧸ K.subgroupOf H),
-      ((p.out * (k.out : G) : G) : G ⧸ K).out • m = p.out • m := by
-    intro p k
-    obtain ⟨z, hz⟩ := QuotientGroup.mk_out_eq_mul K (p.out * (k.out : G))
-    rw [hz, mul_smul, mul_smul, hm _ (hKH z.property), hm _ k.out.property]
-  simp only [key, Finset.sum_const, Finset.card_univ, Finset.sum_nsmul, relIndex, index_eq_card,
-    Nat.card_eq_fintype_card]
+  rw [← sum_comp_quotientMapOfLE hKH fun p : G ⧸ H ↦ p.out • m]
+  refine Finset.sum_congr rfl fun q _ ↦ ?_
+  -- The image of `q` in `G ⧸ H` is the coset of `q.out`, and `g ↦ g • m` is right `H`-invariant.
+  conv_rhs => rw [← QuotientGroup.out_eq' q, quotientMapOfLE_apply_mk]
+  exact (QuotientGroup.apply_out_mk (f := fun g : G ↦ g • m)
+    (fun g h hh ↦ by rw [mul_smul, hm h hh]) q.out).symm
 
 /-- **Reindexing a `σ`-twisted sum over right cosets.** For a group endomorphism `σ : G →* G` and
 a subgroup `H ≤ G` fixed pointwise by `σ`, the function `g ↦ f ((σ g)⁻¹ * g)` is constant on
@@ -447,14 +460,13 @@ theorem quotientRightRelEquivQuotientLeftRel_symm_smul (g : G) (q : G ⧸ H) :
   rw [Equiv.symm_apply_eq, quotientRightRelEquivQuotientLeftRel_mk, mul_inv_rev, ← smul_eq_mul,
     ← MulAction.Quotient.smul_coe, mk_inv_out_quotientRightRelEquivQuotientLeftRel_symm]
 
-/-- A function invariant under right multiplication by `H` takes the same value at `g` and at the
-chosen representative of the coset `g H`. -/
-@[to_additive /-- A function invariant under right addition of `H` takes the same value at `g` and
-at the chosen representative of the coset `g + H`. -/]
-theorem apply_out_mk {X : Type*} {f : G → X} (hf : ∀ g, ∀ h ∈ H, f (g * h) = f g) (g : G) :
-    f (g : G ⧸ H).out = f g := by
-  obtain ⟨h, hh⟩ := QuotientGroup.mk_out_eq_mul H g
-  rw [hh, hf g h h.property]
+/-- A function invariant under right multiplication by `H` takes the same value at `a * q.out` and
+at the chosen representative of the translated coset `a • q`. -/
+@[to_additive /-- A function invariant under right addition of `H` takes the same value at
+`a + q.out` and at the chosen representative of the translated coset `a +ᵥ q`. -/]
+theorem apply_out_smul {X : Type*} {f : G → X} (hf : ∀ g, ∀ h ∈ H, f (g * h) = f g) (a : G)
+    (q : G ⧸ H) : f (a • q).out = f (a * q.out) := by
+  rw [← MulAction.Quotient.mk_smul_out, smul_eq_mul, apply_out_mk hf]
 
 /-- A function invariant under left multiplication by `H` takes the same value at `x` and at the
 chosen representative of the right coset `H x`. -/
@@ -498,14 +510,14 @@ theorem exists_out_inv_mul_mem {U : Subgroup G} {y : G} (hy : y ∈ (U : Set G) 
 
 /-- A left translate `g ↦ f (x⁻¹ g)` of a right `K`-invariant `f` supported on finitely many cosets
 is again supported on finitely many cosets. -/
+@[to_additive /-- A left translate `g ↦ f (-x + g)` of a right `K`-invariant `f` supported on
+finitely many cosets is again supported on finitely many cosets. -/]
 theorem finite_support_comp_inv_mul {A : Type*} [Zero A] {K : Subgroup G} {f : G → A}
     (hf : ∀ g, ∀ k ∈ K, f (g * k) = f g)
     (hf_fin : (Function.support fun q : G ⧸ K ↦ f q.out).Finite) (x : G) :
     (Function.support fun q : G ⧸ K ↦ f (x⁻¹ * q.out)).Finite := by
-  have h_value (q : G ⧸ K) : f (x⁻¹ * q.out) = f (x⁻¹ • q).out := by
-    rw [← MulAction.Quotient.mk_smul_out, smul_eq_mul, QuotientGroup.apply_out_mk hf]
   refine (hf_fin.preimage (MulAction.injective x⁻¹).injOn).subset fun q hq ↦ ?_
-  simpa [h_value] using hq
+  simpa [apply_out_smul hf] using hq
 
 open scoped Classical in
 /-- If `f` vanishes off the cosets in a finite set `T`, then `f` is the sum over `q ∈ T` of its
@@ -698,39 +710,28 @@ theorem pairwise_disjoint_out_smul_subgroupOf :
 end Action
 
 /-- Reindex a `finsum` over `G ⧸ K` along left multiplication by `a : G` when the summand is
-right `K`-invariant. -/
+right `K`-invariant. No finiteness of the support of the summand is needed. -/
+@[to_additive /-- Reindex a `finsum` over `G ⧸ K` along left addition of `a : G` when the summand
+is right `K`-invariant. No finiteness of the support of the summand is needed. -/]
 theorem finsum_mulLeft_eq {G M : Type*} [Group G] [AddCommMonoid M] {K : Subgroup G}
     (a : G) (F : G → M) (hF : ∀ g : G, ∀ k ∈ K, F (g * k) = F g) :
     (∑ᶠ q : G ⧸ K, F (a * q.out)) = ∑ᶠ q : G ⧸ K, F q.out := by
   refine (finsum_congr fun q ↦ ?_).trans (finsum_comp_equiv (MulAction.toPerm a))
-  have hk : (a * q.out)⁻¹ * (a • q).out ∈ K :=
-    QuotientGroup.eq.1 (mk_out_smul a q).symm
-  have heq : (a • q).out = a * q.out * ((a * q.out)⁻¹ * (a • q).out) := by
-    rw [mul_inv_cancel_left]
-  rw [MulAction.toPerm_apply, heq, hF _ _ hk]
+  rw [MulAction.toPerm_apply, apply_out_smul hF]
 
 end QuotientGroup
 
 namespace Subgroup
 
-/-- If a monoid homomorphism `τ : G →* G` sends every `g⁻¹` into the double coset `K * g * K`,
-then `τ` preserves `K`. -/
-theorem map_mem_iff_of_inv_mem_doubleCoset {G F : Type*} [Group G] {K : Subgroup G}
-    [FunLike F G G] [MonoidHomClass F G G] {τ : F}
+/-- If a map `τ : G → G` sends every `g⁻¹` into the double coset `K * g * K`, then
+`τ g ∈ K ↔ g ∈ K` for every `g : G`. No compatibility of `τ` with the group structure is needed. -/
+theorem map_mem_iff_of_inv_mem_doubleCoset {G : Type*} [Group G] {K : Subgroup G} {τ : G → G}
     (hτg : ∀ g : G, ∃ a ∈ K, ∃ b ∈ K, τ g⁻¹ = a * g * b) (g : G) :
     τ g ∈ K ↔ g ∈ K := by
-  constructor
-  · intro h
-    obtain ⟨a, ha, b, hb, hg⟩ := hτg g
-    have hτinv : τ g⁻¹ ∈ K := by simpa [map_inv] using K.inv_mem h
-    have heq : g = a⁻¹ * τ g⁻¹ * b⁻¹ := by simp [hg, mul_assoc]
-    rw [heq]
-    exact K.mul_mem (K.mul_mem (K.inv_mem ha) hτinv) (K.inv_mem hb)
-  · intro h
-    obtain ⟨a, ha, b, hb, hg⟩ := hτg g⁻¹
-    rw [inv_inv] at hg
-    rw [hg]
-    exact K.mul_mem (K.mul_mem ha (K.inv_mem h)) hb
+  -- `τ g = a * g⁻¹ * b` with `a, b ∈ K`, so `τ g ∈ K` exactly when `g⁻¹ ∈ K`.
+  obtain ⟨a, ha, b, hb, hg⟩ := hτg g⁻¹
+  rw [inv_inv] at hg
+  rw [hg, K.mul_mem_cancel_right hb, K.mul_mem_cancel_left ha, K.inv_mem_iff]
 
 /-- The equivalence on left cosets `G ⧸ K ≃ G ⧸ K` induced by a group automorphism `τ : G ≃* G`
 sending every `g⁻¹` into the double coset `K * g * K`. -/
