@@ -14,7 +14,9 @@ public import Mathlib.LinearAlgebra.FiniteDimensional.Basic
 public import Mathlib.LinearAlgebra.TensorProduct.Associator
 public import Mathlib.Order.Setoid.Basic
 public import TauCeti.FieldTheory.SquareClassGroup.Multiplicative
+public import TauCeti.LinearAlgebra.Dimension.FactFinrank
 public import TauCeti.LinearAlgebra.TensorProduct.Separation
+import TauCeti.LinearAlgebra.Dimension.FinrankOne
 
 /-!
 # Square classes of a line
@@ -168,6 +170,7 @@ theorem squareClassHom_smul_mk_eq_mk_iff (u : Kˣ) (x : {x : L // x ≠ 0}) :
     exact ⟨t, by rw [sq]⟩
 
 /-- The multiplicative square-class group acts freely on the square classes of nonzero vectors. -/
+@[simp]
 theorem smul_eq_self_iff (q : MultiplicativeSquareClassGroup K) (c : SquareClassLine K L) :
     q • c = c ↔ q = 1 := by
   induction q using QuotientGroup.induction_on with | H u =>
@@ -186,16 +189,6 @@ section Line
 
 variable [Fact (finrank K L = 1)]
 
-variable (K) in
-/-- In a line, every nonzero vector is a unit multiple of every other one. -/
-theorem exists_units_smul_eq (x y : {x : L // x ≠ 0}) : ∃ u : Kˣ, u • (y : L) = x := by
-  obtain ⟨c, hc⟩ :=
-    (finrank_eq_one_iff_of_ne_zero' (y : L) y.property).mp (Fact.out : finrank K L = 1) (x : L)
-  have hc₀ : c ≠ 0 := by
-    rintro rfl
-    exact x.property (by rw [← hc, zero_smul])
-  exact ⟨Units.mk0 c hc₀, hc⟩
-
 /-- A line has a nonzero vector, hence a square class. -/
 instance : Nonempty (SquareClassLine K L) :=
   have : Nontrivial L := nontrivial_of_finrank_eq_succ (Fact.out : finrank K L = 1)
@@ -207,7 +200,8 @@ instance : MulAction.IsPretransitive (MultiplicativeSquareClassGroup K) (SquareC
   exists_smul_eq c₁ c₂ := by
     induction c₁ using Quotient.inductionOn with | h x =>
     induction c₂ using Quotient.inductionOn with | h y =>
-    obtain ⟨u, hu⟩ := exists_units_smul_eq K y x
+    obtain ⟨u, hu⟩ := exists_units_smul_eq_of_finrank_eq_one (Fact.out : finrank K L = 1)
+      y.property x.property
     refine ⟨squareClassHom u, ?_⟩
     rw [squareClassHom_smul_mk]
     exact congrArg (mk K) (Subtype.ext hu)
@@ -260,8 +254,10 @@ theorem map_refl : map (LinearEquiv.refl K L) = Equiv.refl _ := by
 
 /-- Transport along the inverse is the inverse of transport. -/
 @[simp]
-theorem map_symm (f : L ≃ₗ[K] L') : (map f).symm = map f.symm :=
-  (rfl)
+theorem map_symm (f : L ≃ₗ[K] L') : (map f).symm = map f.symm := by
+  ext c
+  induction c using Quotient.inductionOn with | h x =>
+  simp only [Equiv.symm_apply_eq, map_mk, LinearEquiv.apply_symm_apply]
 
 /-- Transport along a composite is the composite of the transports. -/
 @[simp]
@@ -369,11 +365,6 @@ section TensorSquare
 
 variable {M : Type*} [AddCommGroup M] [Module K M] [Fact (finrank K L = 1)]
 
-/-- The tensor product of two lines is a line. -/
-instance [Fact (finrank K M = 1)] : Fact (finrank K (L ⊗[K] M) = 1) :=
-  ⟨by
-    rw [finrank_tensorProduct, Fact.out (p := finrank K L = 1), Fact.out (p := finrank K M = 1)]⟩
-
 variable (K L) in
 /-- The canonical square class of `L ⊗ L` for a line `L`: the class of `x ⊗ x` for any nonzero
 vector `x` of `L` (`SquareClassLine.tmulSelf_eq_mk`). -/
@@ -387,7 +378,8 @@ theorem tmul_self (c : SquareClassLine K L) : tmul c c = tmulSelf K L := by
   induction c using Quotient.inductionOn with | h x =>
   induction c₀ using Quotient.inductionOn with | h y =>
   -- `x = u • y`, so `x ⊗ x = u² • (y ⊗ y)`.
-  obtain ⟨u, hu⟩ := exists_units_smul_eq K x y
+  obtain ⟨u, hu⟩ := exists_units_smul_eq_of_finrank_eq_one (Fact.out : finrank K L = 1)
+    x.property y.property
   rw [mk_tmul_mk, mk_tmul_mk, mk_eq_mk_iff]
   exact ⟨u, by
     simp only [← hu, Units.smul_def, TensorProduct.smul_tmul_smul, Units.val_mul, sq]⟩
