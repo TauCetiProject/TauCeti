@@ -101,8 +101,8 @@ of an iterated weighted derivative as a factorial-scaled coefficient after subst
   over any commutative ring.
 * `PowerSeries.signedUnitDerivCoeff`: signed coefficients of `u′ * u⁻¹` for unit power series
   over any commutative ring, without rational logarithms.
-* `PowerSeries.signedUnitDerivCoeff_mul`: additivity of these signed coefficients on products,
-  using the multiplicative law for `PowerSeries.xLogDeriv`.
+* `PowerSeries.signedUnitDerivCoeff_mul`: the signed coefficient of a product of units equals
+  the sum of the signed coefficients of the factors.
 * `PowerSeries.eq_of_mul_derivative_eq_mul`: over a commutative ring with `HasUniqueDiv`, a series
   `P` solving `u * d⁄dX P = w * P` for `u` with non-zero-divisor constant coefficient is uniquely
   determined by `constantCoeff P`.
@@ -387,9 +387,10 @@ theorem toAdd_xLogDeriv (u : R⟦X⟧ˣ) :
     (xLogDeriv u).toAdd = X * d⁄dX (u : R⟦X⟧) * (↑u⁻¹ : R⟦X⟧) := by
   simp only [xLogDeriv, MonoidHom.coe_mk, OneHom.coe_mk, toAdd_ofAdd]
 
-/-- The signed coefficient of degree `n` in the logarithmic derivative `u′ * u⁻¹` of
-a unit power series. The sign `(-1) ^ n` matches the Newton power-sum indexing, and
-the definition does not require division by integers. -/
+/-- The coefficient of degree `n` in the logarithmic derivative `u′ * u⁻¹` of a unit power series,
+multiplied by `(-1) ^ n`. For a finite product `u = ∏ (1 + xᵢ X)`, this is the Newton power sum
+`p_{n+1} = ∑ xᵢ^(n+1)`: degree `n` corresponds to power-sum index `n + 1`.
+The definition does not require division by integers. -/
 noncomputable def signedUnitDerivCoeff (n : ℕ) (u : R⟦X⟧ˣ) : R :=
   (-1) ^ n * coeff n (d⁄dX (u : R⟦X⟧) * (↑u⁻¹ : R⟦X⟧))
 
