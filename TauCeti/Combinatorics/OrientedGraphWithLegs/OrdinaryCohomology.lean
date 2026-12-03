@@ -6,15 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Quotient.Basic
+public import TauCeti.Combinatorics.OrientedGraphWithLegs.Defs
 
 /-!
 # Ordinary cohomology of oriented graphs with legs
 
-An `OrientedGraphWithLegs` distinguishes relatively compact edges from legs. Its ordinary cochains
-are all functions on the vertices or on the relatively compact edges. The
-`OrientedGraphWithLegs.coboundary` uses `LinearMap.funLeft` to take the difference of the two
-endpoint evaluations. Its kernel is `OrientedGraphWithLegs.H0`, and the quotient by its range is
-`OrientedGraphWithLegs.H1`. Neither construction requires local finiteness.
+The ordinary cochains of an `OrientedGraphWithLegs` are all functions on the vertices or on the
+relatively compact edges. The `OrientedGraphWithLegs.coboundary` uses `LinearMap.funLeft` to take
+the difference of the two endpoint evaluations. Its kernel is `OrientedGraphWithLegs.H0`, and the
+quotient by its range is `OrientedGraphWithLegs.H1`. Neither construction requires local finiteness.
 
 See Colmez, Dospinescu and Nizioł, *Cohomologie des courbes analytiques p-adiques*, §§1.1–1.2.
 -/
@@ -22,24 +22,6 @@ See Colmez, Dospinescu and Nizioł, *Cohomologie des courbes analytiques p-adiqu
 public section
 
 namespace TauCeti
-
-universe u v
-
-/-- An oriented graph with legs. Each relatively compact edge has two endpoints (possibly
-equal), and each leg has just one, marked as origin or end. Parallel edges are allowed. -/
-structure OrientedGraphWithLegs where
-  /-- The type of vertices. -/
-  Vertex : Type u
-  /-- The type of all edges, including legs. -/
-  Edge : Type v
-  /-- The set of relatively compact edges; its complement consists of the legs. -/
-  compactEdges : Set Edge
-  /-- The origin of each relatively compact edge. -/
-  src : compactEdges → Vertex
-  /-- The end of each relatively compact edge. -/
-  tgt : compactEdges → Vertex
-  /-- The endpoint of each leg: `Sum.inl` for an origin, `Sum.inr` for an end. -/
-  legEndpoint : (↑compactEdgesᶜ : Type v) → Vertex ⊕ Vertex
 
 namespace OrientedGraphWithLegs
 
