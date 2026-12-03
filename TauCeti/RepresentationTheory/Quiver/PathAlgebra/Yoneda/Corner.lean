@@ -22,38 +22,32 @@ namespace TauCeti.PathAlgebra
 
 open CategoryTheory CategoryTheory.Abelian CategoryTheory.Limits
 
-universe u v w
+universe t t' t'' u v w
 
 variable (k : Type w) [CommRing k] {Q : Type u} [Quiver.{v} Q] [Finite Q]
 
-attribute [local instance] integerGradedAlgebra HasExt.standard
-attribute [local instance] HasBiproduct.of_hasCoproduct
-
--- Supply the carrier universe to the standard graded coproduct construction.
-local instance : HasCoproduct (gradedVertexSimple k Q) :=
-  ⟨⟨_, GradedModuleCat.coproductCofanIsColimit.{w, max u v w, max u v w, u}
-    (gradedVertexSimple k Q)⟩⟩
-
-local instance : HasCoproduct (gradedRightVertexSimple (Q := Q) k) :=
-  ⟨⟨_, GradedModuleCat.coproductCofanIsColimit.{w, max u v w, max u v w, u}
-    (gradedRightVertexSimple (Q := Q) k)⟩⟩
+attribute [local instance] integerGradedAlgebra
 
 local notation "G" => InternalGrading.ofDecomposition (integerGrade k Q)
 local notation "R" => Equivalence.functor
   (GradedModuleCat.shift (InternalGrading.piece (InternalGrading.opposite G)))
 local notation "L" => Equivalence.functor (GradedModuleCat.shift (integerGrade k Q))
 
+section Right
+
+variable [HasExt.{t'} (GradedModuleCat.{max u v w} (integerGrade k Qᵒᵖ))]
+  [HasExt.{t''} (GradedModuleCat.{max u v w}
+    (InternalGrading.piece (InternalGrading.opposite
+      (InternalGrading.ofDecomposition (integerGrade k Q)))))]
+  [HasBiproduct (gradedRightVertexSimple (Q := Q) k)]
+
 /-- The right whole-sum class from a named arrow, with the target vertex of the arrow
 as the source of the extension. -/
 abbrev wholeRightArrow {i j : Q} [Finite ((l : Qᵒᵖ) × (Opposite.op j ⟶ l))] (a : i ⟶ j) :=
   ExtCorner.insert (gradedRightVertexSimple (Q := Q) k) R (gradedRightArrowExtClass k a)
 
-/-- The left whole-sum class from a named arrow. -/
-abbrev wholeLeftArrow {i j : Q} [Finite ((l : Q) × (i ⟶ l))] (a : i ⟶ j) :=
-  ExtCorner.insert (gradedVertexSimple k Q) L (gradedArrowExtClass k a)
-
 /-- Free paths have vanishing shifted right Yoneda products also in the whole vertex sum. -/
-theorem wholeRightArrow_comp_shift {i j l : Q}
+theorem wholeRightArrow_comp_mapExactFunctor_eq_zero {i j l : Q}
     [Finite ((m : Qᵒᵖ) × (Opposite.op j ⟶ m))]
     [Finite ((m : Qᵒᵖ) × (Opposite.op l ⟶ m))]
     (a : i ⟶ j) (b : j ⟶ l) :
@@ -62,11 +56,22 @@ theorem wholeRightArrow_comp_shift {i j l : Q}
   refine (ExtCorner.insert_comp_map (gradedRightVertexSimple (Q := Q) k) R R
     (gradedRightArrowExtClass k b) (gradedRightArrowExtClass k a)).trans ?_
   exact (ExtCorner.insert_eq_zero_iff (gradedRightVertexSimple (Q := Q) k) (R ⋙ R)
-    (i := l) (j := i) _).2 (gradedRightArrowExtClass_comp_shift k a b)
+    (i := l) (j := i) _).2 (gradedRightArrowExtClass_comp_mapExactFunctor_eq_zero k a b)
+
+end Right
+
+section Left
+
+variable [HasExt.{t} (GradedModuleCat.{max u v w} (integerGrade k Q))]
+  [HasBiproduct (gradedVertexSimple k Q)]
+
+/-- The left whole-sum class from a named arrow. -/
+abbrev wholeLeftArrow {i j : Q} [Finite ((l : Q) × (i ⟶ l))] (a : i ⟶ j) :=
+  ExtCorner.insert (gradedVertexSimple k Q) L (gradedArrowExtClass k a)
 
 /-- In the left whole vertex sum the chronological first arrow is applied first,
 and the shifted product for consecutive arrows vanishes. -/
-theorem wholeLeftArrow_comp_shift {i j l : Q}
+theorem wholeLeftArrow_comp_mapExactFunctor_eq_zero {i j l : Q}
     [Finite ((m : Q) × (i ⟶ m))] [Finite ((m : Q) × (j ⟶ m))]
     (a : i ⟶ j) (b : j ⟶ l) :
     (wholeLeftArrow k a).comp ((wholeLeftArrow k b).mapExactFunctor L)
@@ -74,6 +79,8 @@ theorem wholeLeftArrow_comp_shift {i j l : Q}
   refine (ExtCorner.insert_comp_map (gradedVertexSimple k Q) L L
     (gradedArrowExtClass k a) (gradedArrowExtClass k b)).trans ?_
   exact (ExtCorner.insert_eq_zero_iff (gradedVertexSimple k Q) (L ⋙ L)
-    (i := i) (j := l) _).2 (gradedArrowExtClass_comp_shift k a b)
+    (i := i) (j := l) _).2 (gradedArrowExtClass_comp_mapExactFunctor_eq_zero k a b)
+
+end Left
 
 end TauCeti.PathAlgebra

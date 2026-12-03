@@ -33,36 +33,69 @@ variable (k : Type w) [CommRing k] {Q : Type u} [Quiver.{v} Q] [Finite Q]
 attribute [local instance] integerGradedAlgebra
 
 /-- Projection onto the summand of the specified arrow, followed by the shifted vertex quotient. -/
-def namedArrowProjection {i j : Q} (a : i ⟶ j) :
+def arrowSummandProjection {i j : Q} (a : i ⟶ j) :
     gradedArrowSum k Q i ⟶ (gradedVertexSimple k Q j).shiftObj 1 :=
-  let M := fun b : (l : Q) × (i ⟶ l) => (gradedVertexProjective k Q b.1).shiftObj 1
-  let p : gradedArrowSum k Q i ⟶ M ⟨j, a⟩ :=
-    GradedModuleCat.ofHom (DirectSum.component (pathAlgebra k Q) _ (fun b => M b) ⟨j, a⟩) <|
+  let projection : gradedArrowSum k Q i ⟶ gradedArrowSummand k Q i ⟨j, a⟩ :=
+    GradedModuleCat.ofHom
+      (DirectSum.component (pathAlgebra k Q) _ (fun b => gradedArrowSummand k Q i b) ⟨j, a⟩) <|
       LinearMap.isHomogeneous_def.2 fun _ _ hx => by
-        rw [add_zero]
-        exact (GradedModuleCat.mem_coproductCofan_pt_piece_iff M).mp hx ⟨j, a⟩
-  p ≫ (GradedModuleCat.shiftFunctor 1).map (gradedVertexProjectiveToSimple k Q j)
+        rw [add_zero, ← DirectSum.apply_eq_component]
+        exact (GradedModuleCat.mem_coproductCofan_pt_piece_iff (gradedArrowSummand k Q i)).mp hx
+          ⟨j, a⟩
+  projection ≫ (GradedModuleCat.shiftFunctor 1).map (gradedVertexProjectiveToSimple k Q j)
+
+/-- The projection followed by the vertex quotient applies the quotient map to the arrow
+coordinate. -/
+@[simp]
+theorem arrowSummandProjection_hom_apply {i j : Q} (a : i ⟶ j) (x : gradedArrowSum k Q i) :
+    (arrowSummandProjection k a).hom x = (gradedVertexProjectiveToSimple k Q j).hom (x ⟨j, a⟩) := by
+  simp only [arrowSummandProjection, GradedModuleCat.hom_comp, LinearMap.comp_apply,
+    GradedModuleCat.hom_shiftFunctor_map, ← DirectSum.apply_eq_component]
+
+/-- On the summand indexed by the chosen arrow, the projection is the shifted vertex quotient. -/
+theorem arrowSummandProjection_hom_apply_of {i j : Q} [DecidableEq ((l : Q) × (i ⟶ l))]
+    (a : i ⟶ j) (x : gradedArrowSummand k Q i ⟨j, a⟩) :
+    (arrowSummandProjection k a).hom
+      (DirectSum.of (fun b => (gradedArrowSummand k Q i b : Type (max u v w))) ⟨j, a⟩ x) =
+        (gradedVertexProjectiveToSimple k Q j).hom x := by
+  rw [arrowSummandProjection_hom_apply, DirectSum.of_eq_same]
+
+/-- Every element of the shifted vertex head is the image of an element of the arrow summand. -/
+theorem arrowSummandProjection_surjective {i j : Q} (a : i ⟶ j) :
+    Function.Surjective (arrowSummandProjection k a).hom := by
+  classical
+  intro y
+  obtain ⟨x, hx⟩ := (GradedModuleCat.epi_iff_surjective
+    (gradedVertexProjectiveToSimple k Q j)).mp inferInstance y
+  exact ⟨DirectSum.of (fun b => (gradedArrowSummand k Q i b : Type (max u v w))) ⟨j, a⟩ x,
+    (arrowSummandProjection_hom_apply_of k a x).trans hx⟩
 
 variable [HasExt.{t} (GradedModuleCat.{max u v w} (integerGrade k Q))]
 
 /-- The degree-one class extracted from the first-arrow resolution by projecting onto
 the shifted summand corresponding to `a` and then taking its head. -/
-@[expose]
 def gradedArrowExtClass {i j : Q} [Finite ((l : Q) × (i ⟶ l))] (a : i ⟶ j) :
     Ext.{t} (gradedVertexSimple k Q i) ((gradedVertexSimple k Q j).shiftObj 1) 1 :=
-  let r := gradedVertexSimpleProjectiveResolution k Q i
-  let first := (r.toProjectiveResolutionXIso 1).hom ≫
-    eqToHom (gradedVertexSimpleProjectiveResolution_termObj_one k Q i)
-  r.toProjectiveResolution.extMk (first ≫ namedArrowProjection k a) 2 rfl (by
-    rw [r.toProjectiveResolution_complex_d 1,
-      gradedVertexSimpleProjectiveResolution_differential_succ]
-    simp)
+  (gradedVertexSimpleProjectiveResolution k Q i).toProjectiveResolution.extMk
+    (gradedVertexResolutionFirst k Q i ≫ arrowSummandProjection k a) 2 rfl (by
+      rw [GradedProjectiveResolution.toProjectiveResolution_complex_d,
+        gradedVertexSimpleProjectiveResolution_differential_succ]
+      simp)
+
+/-- The arrow class is represented by the arrow projection on the first resolution term. -/
+theorem gradedArrowExtClass_eq_extMk {i j : Q} [Finite ((l : Q) × (i ⟶ l))] (a : i ⟶ j) :
+    gradedArrowExtClass k a =
+      (gradedVertexSimpleProjectiveResolution k Q i).toProjectiveResolution.extMk
+        (gradedVertexResolutionFirst k Q i ≫ arrowSummandProjection k a) 2 rfl (by
+          rw [GradedProjectiveResolution.toProjectiveResolution_complex_d,
+            gradedVertexSimpleProjectiveResolution_differential_succ]
+          simp) :=
+  (rfl)
 
 /-- An arrow determines a nonzero homogeneous Yoneda class over a nontrivial coefficient ring. -/
 theorem gradedArrowExtClass_ne_zero [Nontrivial k] {i j : Q}
     [Finite ((l : Q) × (i ⟶ l))] (a : i ⟶ j) :
     gradedArrowExtClass k a ≠ 0 := by
-  classical
   intro h
   have hconc (p : ℤ) (hp : p ≠ 0) : (gradedVertexSimple k Q j).grading.piece p = ⊥ := by
     rw [gradedVertexSimple_def]
@@ -70,39 +103,21 @@ theorem gradedArrowExtClass_ne_zero [Nontrivial k] {i j : Q}
       (vertexIdempotent_mul_self j) (vertexIdempotent_mem_integerGrade_zero k Q j) hp
   let l := isLinear_gradedVertexSimpleProjectiveResolution k Q i
   let f := eqToHom (gradedVertexSimpleProjectiveResolution_termObj_one k Q i)
-  have hf : l.extLinearEquivShiftObj hconc 0 (f ≫ namedArrowProjection k a) =
-      gradedArrowExtClass k a :=
-    l.extLinearEquivShiftObj_apply hconc 0 (f ≫ namedArrowProjection k a)
+  have hf : l.extLinearEquivShiftObj hconc 0 (f ≫ arrowSummandProjection k a) =
+      gradedArrowExtClass k a := by
+    simp only [l.extLinearEquivShiftObj_apply, gradedArrowExtClass_eq_extMk,
+      gradedVertexResolutionFirst_eq, f, Category.assoc]
   have hcomp := (l.extLinearEquivShiftObj hconc 0).map_eq_zero_iff.mp (hf.trans h)
-  have hc : namedArrowProjection k a = 0 := by
+  have hc : arrowSummandProjection k a = 0 := by
     apply (cancel_epi f).1
     simpa only [Limits.comp_zero] using hcomp
-  have hs : Function.Surjective (namedArrowProjection k a).hom := by
-    intro y
-    obtain ⟨x, hx⟩ := (GradedModuleCat.epi_iff_surjective
-      (gradedVertexProjectiveToSimple k Q j)).mp inferInstance y
-    let M := fun b : (l : Q) × (i ⟶ l) => (gradedVertexProjective k Q b.1).shiftObj 1
-    refine ⟨DirectSum.of (fun b => (M b : Type (max u v w))) ⟨j, a⟩ x, ?_⟩
-    change (gradedVertexProjectiveToSimple k Q j).hom
-      ((DirectSum.of (fun b => (M b : Type (max u v w))) ⟨j, a⟩ x) ⟨j, a⟩) = y
-    rwa [DirectSum.of_eq_same]
-  have : Nontrivial (gradedVertexSimple k Q j) := by
-    rw [gradedVertexSimple_def]
-    let he := vertexIdempotent_mem_integerGrade_zero k Q j
-    refine ⟨gradedPositiveMulQuotientMk he (spanSingletonGenerator _), 0, ?_⟩
-    rw [Ne, gradedPositiveMulQuotientMk_eq_zero_iff, coe_spanSingletonGenerator,
-      gradedPositiveMulIdeal_vertexIdempotent_eq_span_range_ofArrow]
-    refine fun hm => vertexIdempotent_notMem_arrowIdeal (k := k) j
-      ((Ideal.span_le.mpr ?_) hm)
-    rintro _ ⟨b, rfl⟩
-    exact ofArrow_mem_arrowIdeal b.2
   obtain ⟨y, hy⟩ := exists_ne (0 : gradedVertexSimple k Q j)
-  obtain ⟨x, hx⟩ := hs y
-  exact hy (by simpa [hc] using hx.symm)
+  obtain ⟨x, hx⟩ := arrowSummandProjection_surjective k a y
+  exact hy (by simpa only [hc, GradedModuleCat.hom_zero, LinearMap.zero_apply] using hx.symm)
 
 /-- In the full path algebra the Yoneda product for `i ⟶ j ⟶ l` is zero. In composition order
 the factor for `a` is applied first and the factor for `b` is shifted to start at `Sⱼ{1}`. -/
-theorem gradedArrowExtClass_comp_shift {i j l : Q}
+theorem gradedArrowExtClass_comp_mapExactFunctor_eq_zero {i j l : Q}
     [Finite ((m : Q) × (i ⟶ m))] [Finite ((m : Q) × (j ⟶ m))]
     (a : i ⟶ j) (b : j ⟶ l) :
     (gradedArrowExtClass k a).comp ((gradedArrowExtClass k b).mapExactFunctor

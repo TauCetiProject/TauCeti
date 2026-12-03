@@ -9,7 +9,7 @@ public import TauCeti.Algebra.Homology.Ext.ProjectiveFirstBoundary
 public import TauCeti.RepresentationTheory.Quiver.PathAlgebra.Yoneda.Basic
 
 /-!
-# The sign of the named degree-one cocycle of a free path algebra
+# The sign of the degree-one arrow cocycle of a free path algebra
 
 The cocycle of a left arrow class and the short exact sequence pushed out along the
 arrow projection differ by a sign in the mapping-cone convention.
@@ -29,14 +29,19 @@ attribute [local instance] integerGradedAlgebra
 
 variable [HasExt.{t} (GradedModuleCat.{max u v w} (integerGrade k Q))]
 
-/-- The resolution cocycle for a named arrow is the negative of the pushout of the
+/-- The resolution cocycle for an arrow is the negative of the pushout of the
 canonical vertex short exact sequence along the corresponding projection. -/
-theorem gradedArrowExtClass_eq_neg_boundary {i j : Q} [Finite ((l : Q) × (i ⟶ l))]
-    (arr : i ⟶ j) :
+theorem gradedArrowExtClass_eq_neg_extClass_comp_mk₀ {i j : Q}
+    [Finite ((l : Q) × (i ⟶ l))] (arr : i ⟶ j) :
     gradedArrowExtClass k arr =
-      -(((congrArg ShortComplex.ShortExact (gradedVertexSimpleResolution_def k Q i)).mp
-        (shortExact_gradedVertexSimpleResolution k Q i)).extClass.comp
-          (Ext.mk₀ (namedArrowProjection k arr)) (add_zero 1)) := by
+      -((show (ShortComplex.mk (gradedArrowSumToVertexProjective k Q i)
+          (gradedVertexProjectiveToSimple k Q i)
+          (gradedArrowSumToVertexProjective_comp_gradedVertexProjectiveToSimple k Q i)).ShortExact
+        from by
+          -- Present the exact sequence with endpoints matching the class and projection.
+          simpa only [gradedVertexSimpleResolution_def] using
+            shortExact_gradedVertexSimpleResolution k Q i).extClass.comp
+        (Ext.mk₀ (arrowSummandProjection k arr)) (add_zero 1)) := by
   let S := ShortComplex.mk (gradedArrowSumToVertexProjective k Q i)
     (gradedVertexProjectiveToSimple k Q i)
     (gradedArrowSumToVertexProjective_comp_gradedVertexProjectiveToSimple k Q i)
@@ -45,19 +50,17 @@ theorem gradedArrowExtClass_eq_neg_boundary {i j : Q} [Finite ((l : Q) × (i ⟶
       shortExact_gradedVertexSimpleResolution k Q i
   let r := gradedVertexSimpleProjectiveResolution k Q i
   let R := r.toProjectiveResolution
-  let a := (r.toProjectiveResolutionXIso 1).hom ≫
-    eqToHom (gradedVertexSimpleProjectiveResolution_termObj_one k Q i)
+  let a := gradedVertexResolutionFirst k Q i
   let b := (r.toProjectiveResolutionXIso 0).hom ≫
     eqToHom (gradedVertexSimpleProjectiveResolution_termObj_zero k Q i)
   have hab : R.complex.d 1 0 ≫ b = a ≫ S.f := by
     rw [r.toProjectiveResolution_complex_d 0,
       gradedVertexSimpleProjectiveResolution_differential_zero]
-    simp [S, a, b]
+    simp [S, a, b, r, gradedVertexResolutionFirst_eq]
   have hb : b ≫ S.g = R.π.f 0 := by
     rw [r.toProjectiveResolution_π_f_zero, gradedVertexSimpleProjectiveResolution_augmentation]
     simp [S, b]
-  change _ = -(hS.extClass.comp (Ext.mk₀ (namedArrowProjection k arr)) (add_zero 1))
-  rw [gradedArrowExtClass, extClass_eq_neg_projective_extMk hS R a b hab hb,
+  rw [gradedArrowExtClass_eq_extMk, hS.extClass_eq_neg_extMk R a b hab hb,
     Ext.neg_comp, neg_neg, R.extMk_comp_mk₀]
 
 end TauCeti.PathAlgebra

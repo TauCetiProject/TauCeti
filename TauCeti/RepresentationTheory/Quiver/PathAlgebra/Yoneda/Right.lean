@@ -24,11 +24,11 @@ namespace TauCeti.PathAlgebra
 
 open CategoryTheory CategoryTheory.Abelian _root_.Quiver
 
-universe u v w
+universe t t' u v w
 
 variable (k : Type w) [CommRing k] {Q : Type u} [Quiver.{v} Q] [Finite Q]
 
-attribute [local instance] finiteOppositeVertices integerGradedAlgebra HasExt.standard
+attribute [local instance] integerGradedAlgebra
 
 local notation "G" => InternalGrading.ofDecomposition (integerGrade k Q)
 
@@ -38,24 +38,34 @@ abbrev gradedRightVertexSimple (i : Q) :
     GradedModuleCat.{max u v w} (InternalGrading.opposite G).piece :=
   (gradedRightPathEquivalence k Q).functor.obj (gradedVertexSimple k Qᵒᵖ (Opposite.op i))
 
+variable [HasExt.{t} (GradedModuleCat.{max u v w} (integerGrade k Qᵒᵖ))]
+  [HasExt.{t'} (GradedModuleCat.{max u v w}
+    (InternalGrading.piece (InternalGrading.opposite
+      (InternalGrading.ofDecomposition (integerGrade k Q)))))]
+
 private def transportRightArrow (i j : Q) :
-    Ext (gradedVertexSimple k Qᵒᵖ (Opposite.op j))
+    Ext.{t} (gradedVertexSimple k Qᵒᵖ (Opposite.op j))
       ((gradedVertexSimple k Qᵒᵖ (Opposite.op i)).shiftObj 1) 1 ≃+
-    Ext (gradedRightVertexSimple k j) ((gradedRightVertexSimple k i).shiftObj 1) 1 := by
+    Ext.{t'} (gradedRightVertexSimple k j) ((gradedRightVertexSimple k i).shiftObj 1) 1 := by
   let F : GradedModuleCat.{max u v w} (integerGrade k Qᵒᵖ) ≌ _ := gradedRightPathEquivalence k Q
-  letI : F.functor.Additive := by
-    change (GradedModuleCat.restrictScalarsEquivalenceOfAlgEquiv (oppositeQuiverAlgEquiv k Q)
-      (fun {j x} => oppositeQuiverAlgEquiv_mem k Q j x)).inverse.Additive
-    rw [GradedModuleCat.restrictScalarsEquivalenceOfAlgEquiv_inverse]
-    infer_instance
   exact (F.extAddEquiv _ _ 1).trans (extAddEquivOfIso (Iso.refl _)
     (gradedRightPathShift k Q (gradedVertexSimple k Qᵒᵖ (Opposite.op i))) 1)
 
 /-- An original arrow induces a class of internal and homological degree one on right modules. -/
 def gradedRightArrowExtClass {i j : Q} [Finite ((l : Qᵒᵖ) × (Opposite.op j ⟶ l))]
     (a : i ⟶ j) :
-    Ext (gradedRightVertexSimple k j) ((gradedRightVertexSimple k i).shiftObj 1) 1 :=
+    Ext.{t'} (gradedRightVertexSimple k j) ((gradedRightVertexSimple k i).shiftObj 1) 1 :=
   transportRightArrow k i j (gradedArrowExtClass k a.op)
+
+/-- The right arrow class is the opposite-arrow class transported by the graded equivalence,
+then identified with the shifted right vertex head. -/
+theorem gradedRightArrowExtClass_eq_extAddEquiv {i j : Q}
+    [Finite ((l : Qᵒᵖ) × (Opposite.op j ⟶ l))] (a : i ⟶ j) :
+    gradedRightArrowExtClass k a =
+      extAddEquivOfIso (Iso.refl _)
+        (gradedRightPathShift k Q (gradedVertexSimple k Qᵒᵖ (Opposite.op i))) 1
+          ((gradedRightPathEquivalence k Q).extAddEquiv _ _ 1 (gradedArrowExtClass k a.op)) :=
+  (rfl)
 
 /-- Each transferred right arrow class is nonzero over a nontrivial coefficient ring. -/
 theorem gradedRightArrowExtClass_ne_zero [Nontrivial k] {i j : Q}
@@ -65,7 +75,7 @@ theorem gradedRightArrowExtClass_ne_zero [Nontrivial k] {i j : Q}
 
 /-- For the full path algebra, the right class for the later arrow acts first. The shifted
 class of the earlier arrow then gives a zero Yoneda product in degree two. -/
-theorem gradedRightArrowExtClass_comp_shift {i j l : Q}
+theorem gradedRightArrowExtClass_comp_mapExactFunctor_eq_zero {i j l : Q}
     [Finite ((m : Qᵒᵖ) × (Opposite.op j ⟶ m))]
     [Finite ((m : Qᵒᵖ) × (Opposite.op l ⟶ m))]
     (a : i ⟶ j) (b : j ⟶ l) :

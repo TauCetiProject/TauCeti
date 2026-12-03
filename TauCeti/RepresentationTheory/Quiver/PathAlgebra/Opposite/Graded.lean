@@ -22,12 +22,11 @@ public noncomputable section
 
 namespace TauCeti.PathAlgebra
 
-open CategoryTheory _root_.Quiver MulOpposite
+open CategoryTheory _root_.Quiver MulOpposite TauCeti.Quiver
 
 universe w u v m
 
 variable (k : Type w) (Q : Type u) [Quiver.{v} Q] [Finite Q]
-attribute [local instance] finiteOppositeVertices
 
 attribute [local instance] integerGradedAlgebra
 local notation "G₀" => InternalGrading.ofDecomposition (integerGrade k Q)
@@ -50,8 +49,8 @@ private theorem oppositeQuiverAlgEquiv_map_grade (n : ℕ) :
     exact (oppositeQuiverAlgEquiv_ofPath k Q p.val).symm
   · rintro ⟨p, rfl⟩
     refine ⟨⟨oppositePaths.symm p.val, (oppositePaths_symm_length p.val).trans p.prop⟩, ?_⟩
-    change pEquiv (ofPath (oppositePaths.symm p.val)) = op (ofPath p.val)
-    rw [oppositeQuiverAlgEquiv_ofPath, Equiv.apply_symm_apply]
+    simp only [Function.comp_apply, AlgEquiv.toLinearMap_apply, coe_opLinearEquiv_toLinearMap,
+      oppositeQuiverAlgEquiv_ofPath, Equiv.apply_symm_apply]
 
 /-- Reversal between opposite quivers identifies the integer path-length gradings. -/
 theorem oppositeQuiverAlgEquiv_mem (j : ℤ) (x : pathAlgebra k Qᵒᵖ) :
@@ -73,22 +72,64 @@ variable [CommRing k]
 
 /-- Interpret graded left modules over the opposite quiver as graded right modules over the
 original path algebra. -/
-@[expose] def gradedRightPathEquivalence : GradedModuleCat.{m} (integerGrade k Qᵒᵖ) ≌
+def gradedRightPathEquivalence : GradedModuleCat.{m} (integerGrade k Qᵒᵖ) ≌
     GradedModuleCat.{m} (G₀).opposite.piece :=
-  (GradedModuleCat.restrictScalarsEquivalenceOfAlgEquiv (oppositeQuiverAlgEquiv k Q)
+  (GradedModuleCat.restrictScalarsEquivalenceOfAlgEquiv (pEquiv)
     (fun {j x} => oppositeQuiverAlgEquiv_mem k Q j x)).symm
 
-/-- Transport from the opposite quiver commutes with the positive unit internal shift. -/
-def gradedRightPathShift (M : GradedModuleCat.{m} (integerGrade k Qᵒᵖ)) :
-    (gradedRightPathEquivalence k Q).functor.obj (M.shiftObj 1) ≅
-      ((gradedRightPathEquivalence k Q).functor.obj M).shiftObj 1 := by
-  let he := fun {i : ℤ} {a : pathAlgebra k Qᵒᵖ} => oppositeQuiverAlgEquiv_mem k Q i a
-  have hf : (gradedRightPathEquivalence k Q).functor =
+/-- Transport to graded right modules is restriction along the inverse path-algebra isomorphism. -/
+@[simp]
+theorem gradedRightPathEquivalence_functor :
+    (gradedRightPathEquivalence k Q).functor =
       GradedModuleCat.restrictScalars.{m} (pEquiv).symm.toAlgHom
         (GradedModuleCat.symm_map_mem_of_algEquiv
-          (fun {i a} => oppositeQuiverAlgEquiv_mem k Q i a)) :=
-    GradedModuleCat.restrictScalarsEquivalenceOfAlgEquiv_inverse (pEquiv) @he
-  rw [hf]
-  exact (GradedModuleCat.restrictScalarsShiftIso _ _).app M
+          (fun {j x} => oppositeQuiverAlgEquiv_mem k Q j x)) :=
+  GradedModuleCat.restrictScalarsEquivalenceOfAlgEquiv_inverse (pEquiv)
+    (fun {j x} => oppositeQuiverAlgEquiv_mem k Q j x)
+
+/-- Transport from the opposite quiver is additive. -/
+instance gradedRightPathEquivalence_additive :
+    (gradedRightPathEquivalence.{w, u, v, m} k Q).functor.Additive := by
+  rw [gradedRightPathEquivalence_functor]
+  infer_instance
+
+/-- Transport from the opposite quiver commutes naturally with the positive unit internal shift. -/
+def gradedRightPathShiftIso :
+    (GradedModuleCat.shift (integerGrade k Qᵒᵖ)).functor ⋙
+        (gradedRightPathEquivalence.{w, u, v, m} k Q).functor ≅
+      (gradedRightPathEquivalence k Q).functor ⋙
+        (GradedModuleCat.shift (G₀).opposite.piece).functor :=
+  GradedModuleCat.restrictScalarsEquivalenceOfAlgEquivInverseShiftIso (pEquiv)
+    (fun {j x} => oppositeQuiverAlgEquiv_mem k Q j x)
+
+/-- Transport from the opposite quiver commutes with the positive unit internal shift. -/
+abbrev gradedRightPathShift (M : GradedModuleCat.{m} (integerGrade k Qᵒᵖ)) :
+    (gradedRightPathEquivalence k Q).functor.obj (M.shiftObj 1) ≅
+      ((gradedRightPathEquivalence k Q).functor.obj M).shiftObj 1 :=
+  (gradedRightPathShiftIso k Q).app M
+
+/-- Shifting an opposite-quiver module and then transporting gives the same graded module as
+transporting and then shifting. -/
+theorem gradedRightPathEquivalence_obj_shiftObj (M : GradedModuleCat.{m} (integerGrade k Qᵒᵖ)) :
+    (gradedRightPathEquivalence k Q).functor.obj (M.shiftObj 1) =
+      ((gradedRightPathEquivalence k Q).functor.obj M).shiftObj 1 :=
+  GradedModuleCat.restrictScalarsEquivalenceOfAlgEquiv_inverse_obj_shiftObj (pEquiv)
+    (fun {j x} => oppositeQuiverAlgEquiv_mem k Q j x) M
+
+/-- The shift comparison is the identity under the equality of the shifted modules. -/
+@[simp]
+theorem gradedRightPathShiftIso_hom_app (M : GradedModuleCat.{m} (integerGrade k Qᵒᵖ)) :
+    (gradedRightPathShiftIso k Q).hom.app M =
+      eqToHom (gradedRightPathEquivalence_obj_shiftObj k Q M) :=
+  GradedModuleCat.restrictScalarsEquivalenceOfAlgEquivInverseShiftIso_hom_app (pEquiv)
+    (fun {j x} => oppositeQuiverAlgEquiv_mem k Q j x) M
+
+/-- The inverse shift comparison is the identity under the reverse equality of shifted modules. -/
+@[simp]
+theorem gradedRightPathShiftIso_inv_app (M : GradedModuleCat.{m} (integerGrade k Qᵒᵖ)) :
+    (gradedRightPathShiftIso k Q).inv.app M =
+      eqToHom (gradedRightPathEquivalence_obj_shiftObj k Q M).symm :=
+  GradedModuleCat.restrictScalarsEquivalenceOfAlgEquivInverseShiftIso_inv_app (pEquiv)
+    (fun {j x} => oppositeQuiverAlgEquiv_mem k Q j x) M
 
 end TauCeti.PathAlgebra

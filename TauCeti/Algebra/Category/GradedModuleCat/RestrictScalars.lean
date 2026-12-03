@@ -227,6 +227,32 @@ theorem restrictScalarsEquivalenceOfAlgEquiv_inverse :
       restrictScalars e.symm.toAlgHom (symm_map_mem_of_algEquiv he) :=
   (rfl)
 
+/-- Restriction along the inverse graded algebra isomorphism commutes with the grading shift. -/
+def restrictScalarsEquivalenceOfAlgEquivInverseShiftIso :
+    (shift 𝒜).functor ⋙ (restrictScalarsEquivalenceOfAlgEquiv.{v} e he).inverse ≅
+      (restrictScalarsEquivalenceOfAlgEquiv.{v} e he).inverse ⋙ (shift ℬ).functor :=
+  restrictScalarsShiftIso e.symm.toAlgHom (symm_map_mem_of_algEquiv he)
+
+/-- Restriction along the inverse graded algebra isomorphism preserves the shifted object. -/
+theorem restrictScalarsEquivalenceOfAlgEquiv_inverse_obj_shiftObj (M : GradedModuleCat.{v} 𝒜) :
+    (restrictScalarsEquivalenceOfAlgEquiv e he).inverse.obj (M.shiftObj 1) =
+      ((restrictScalarsEquivalenceOfAlgEquiv e he).inverse.obj M).shiftObj 1 :=
+  (rfl)
+
+/-- On each object, the shift comparison is the identity under the equality of shifted objects. -/
+@[simp]
+theorem restrictScalarsEquivalenceOfAlgEquivInverseShiftIso_hom_app (M : GradedModuleCat.{v} 𝒜) :
+    (restrictScalarsEquivalenceOfAlgEquivInverseShiftIso e he).hom.app M =
+      eqToHom (restrictScalarsEquivalenceOfAlgEquiv_inverse_obj_shiftObj e he M) :=
+  (rfl)
+
+/-- On each object, the inverse shift comparison is the identity under the reverse equality. -/
+@[simp]
+theorem restrictScalarsEquivalenceOfAlgEquivInverseShiftIso_inv_app (M : GradedModuleCat.{v} 𝒜) :
+    (restrictScalarsEquivalenceOfAlgEquivInverseShiftIso e he).inv.app M =
+      eqToHom (restrictScalarsEquivalenceOfAlgEquiv_inverse_obj_shiftObj e he M).symm :=
+  (rfl)
+
 /-- Restriction of scalars along a graded algebra isomorphism preserves and reflects projectivity
 of the underlying module. -/
 theorem projective_restrictScalarsObj_iff (M : GradedModuleCat.{v} ℬ) :

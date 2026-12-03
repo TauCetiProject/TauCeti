@@ -30,27 +30,55 @@ variable {C : Type u} [Category.{v} C] [Abelian C] [HasExt.{w} C]
 
 /-- Insert an extension into the biproduct by projecting to its source and including its
 shifted target. The first index is its source. -/
-@[expose]
 def insert {i j : I} {n : ℕ} (x : Ext.{w} (H i) (F.obj (H j)) n) :
     Ext.{w} (⨁ H) (F.obj (⨁ H)) n :=
   (Ext.mk₀ (biproduct.π H i)).comp
     (x.comp (Ext.mk₀ (F.map (biproduct.ι H j))) (add_zero _)) (zero_add _)
 
 /-- Read the specified source and target from a whole-sum extension. -/
-@[expose]
 def entry (i j : I) {n : ℕ} (x : Ext.{w} (⨁ H) (F.obj (⨁ H)) n) :
     Ext.{w} (H i) (F.obj (H j)) n :=
   (Ext.mk₀ (biproduct.ι H i)).comp
     (x.comp (Ext.mk₀ (F.map (biproduct.π H j))) (add_zero _)) (zero_add _)
 
 /-- Extracting an inserted corner recovers its original extension class. -/
+@[simp]
 theorem entry_insert {i j : I} {n : ℕ} (x : Ext.{w} (H i) (F.obj (H j)) n) :
     entry H F i j (insert H F x) = x := by
   simp only [entry, insert, Ext.comp_assoc_of_third_deg_zero, Ext.mk₀_comp_mk₀_assoc,
     biproduct.ι_π_self, Ext.mk₀_id_comp, Ext.mk₀_comp_mk₀, ← F.map_comp, F.map_id,
     Ext.comp_mk₀_id]
 
+/-- Extracting an inserted corner at a different source index gives zero. -/
+@[simp]
+theorem entry_insert_of_ne_left {i i' j j' : I} {n : ℕ} (x : Ext.{w} (H i) (F.obj (H j)) n)
+    (h : i' ≠ i) : entry H F i' j' (insert H F x) = 0 := by
+  simp only [entry, insert, Ext.comp_assoc_of_third_deg_zero, Ext.mk₀_comp_mk₀_assoc,
+    biproduct.ι_π_ne H h, Ext.mk₀_zero, Ext.zero_comp]
+
+/-- Extracting an inserted corner at a different target index gives zero if `F` preserves zero
+morphisms. -/
+@[simp]
+theorem entry_insert_of_ne_right [F.PreservesZeroMorphisms] {i i' j j' : I} {n : ℕ}
+    (x : Ext.{w} (H i) (F.obj (H j)) n) (h : j ≠ j') :
+    entry H F i' j' (insert H F x) = 0 := by
+  simp only [entry, insert, Ext.comp_assoc_of_third_deg_zero, Ext.mk₀_comp_mk₀, ← F.map_comp,
+    biproduct.ι_π_ne H h, F.map_zero, Ext.mk₀_zero, Ext.comp_zero]
+
+/-- Corner insertion preserves addition. -/
+@[simp]
+theorem insert_add {i j : I} {n : ℕ} (x y : Ext.{w} (H i) (F.obj (H j)) n) :
+    insert H F (x + y) = insert H F x + insert H F y := by
+  simp only [insert, Ext.add_comp, Ext.comp_add]
+
+/-- Corner insertion preserves negation. -/
+@[simp]
+theorem insert_neg {i j : I} {n : ℕ} (x : Ext.{w} (H i) (F.obj (H j)) n) :
+    insert H F (-x) = -insert H F x := by
+  simp only [insert, Ext.neg_comp, Ext.comp_neg]
+
 /-- Corner insertion reflects vanishing for every shift and degree. -/
+@[simp]
 theorem insert_eq_zero_iff {i j : I} {n : ℕ} (x : Ext.{w} (H i) (F.obj (H j)) n) :
     insert H F x = 0 ↔ x = 0 := by
   constructor
