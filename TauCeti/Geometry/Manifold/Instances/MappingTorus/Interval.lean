@@ -36,6 +36,14 @@ of `t` (`TauCeti.SmoothMappingTorus.proj_mk`).
 * `TauCeti.SmoothMappingTorus.intervalHomeomorph ψ`: the homeomorphism `T_{ψ⁻¹} ≃ₜ Y_ψ`,
   `[x, t] ↦ [t, x]`.
 
+## Main results
+
+* `TauCeti.SmoothMappingTorus.intervalHomeomorph_mk`,
+  `TauCeti.SmoothMappingTorus.intervalHomeomorph_symm_mk`: the homeomorphism and its inverse are
+  `[x, t] ↦ [t, x]` on times in `[0, 1]`.
+* `TauCeti.SmoothMappingTorus.intervalHomeomorph_symm_mk_real`: the inverse sends `[t, x]`,
+  `t ∈ ℝ`, to `[ψ^⌊t⌋ x, fract t]`.
+
 ## References
 
 * A. Hatcher, *Algebraic Topology*, Section 2.2, for the mapping torus.
@@ -75,6 +83,16 @@ time `t` in `[0, 1]`, to `[x, t]`. -/
 theorem intervalHomeomorph_symm_mk (x : M) (t : unitInterval) :
     (intervalHomeomorph ψ).symm (mk ψ t x) = IntervalMappingTorus.mk _ x t :=
   (intervalHomeomorph ψ).symm_apply_eq.2 (intervalHomeomorph_mk ψ x t).symm
+
+/-- The inverse of the closed-interval model of the smooth mapping torus sends `[t, x]`, for any
+real time `t`, to `[ψ^⌊t⌋ x, fract t]`. -/
+theorem intervalHomeomorph_symm_mk_real (x : M) (t : ℝ) :
+    (intervalHomeomorph ψ).symm (mk ψ t x) =
+      IntervalMappingTorus.mk _ ((ψ ^ ⌊t⌋) x)
+        ⟨Int.fract t, Int.fract_nonneg _, (Int.fract_lt_one _).le⟩ := by
+  rw [intervalHomeomorph, Homeomorph.symm_trans_apply, Homeomorph.symm_symm,
+    homeomorphMappingTorus_mk, IntervalMappingTorus.homeomorphMappingTorus_symm_mk_real,
+    Diffeomorph.toHomeomorph_symm_zpow_apply, neg_neg]
 
 end SmoothMappingTorus
 
