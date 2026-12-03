@@ -5,10 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.DoubleCategory.WalkingAdjunction.Universal
+public import TauCeti.CategoryTheory.DoubleCategory.WalkingAdjunction.Cat
 public import TauCeti.CategoryTheory.DoubleCategory.WalkingAdjunction.Simplex
 public import TauCeti.AlgebraicTopology.SimplexCategory.EndpointPreserving.Adjunction
-public import Mathlib.CategoryTheory.Bicategory.Adjunction.Cat
 
 /-!
 # Walking adjunction cells as finite ordinal maps
@@ -104,22 +103,8 @@ theorem plusOrdinal_obj_id : plusOrdinal.obj (𝟙 plus) = .star := by
 /-- Each pair `f,g` acts by adjoining one bottom vertex, at any starting ordinal. -/
 theorem ordinalInterpretation_map_loopPow_obj (n : ℕ) (X : AugmentedSimplexCategory) :
     (ordinalInterpretation.map ((f ≫ g).loopPow n)).toFunctor.obj X =
-      ((adjoinBot ⋙ forgetBot).obj)^[n] X := by
-  -- Path.loopPow is defined on the generating quiver, whereas map_id/map_comp
-  -- use the category on WalkingAdjunction. The endpoint and category instances
-  -- agree after unfolding these wrappers; erw permits that matching.
-  induction n with
-  | zero =>
-    erw [Quiver.Path.loopPow_zero, ordinalInterpretation.map_id]
-    -- The identity functor fixes X, and the zeroth iterate is the identity function.
-    rfl
-  | succ n ih =>
-    rw [Quiver.Path.loopPow_succ]
-    erw [ordinalInterpretation.map_comp, Cat.Hom.comp_obj, ih]
-    erw [ordinalInterpretation.map_comp, ordinalInterpretation_map_f,
-      ordinalInterpretation_map_g, Function.iterate_succ_apply']
-    -- The Cat composite is the functor composite, whose object map is function composition.
-    rfl
+      ((adjoinBot ⋙ forgetBot).obj)^[n] X :=
+  adjoinBotAdjunction.toCat_walkingExtension_map_loopPow_f_comp_g_obj n X
 
 /-- An alternating endopath with `n` pairs becomes the ordinal with `n` elements. -/
 @[simp]
@@ -150,31 +135,14 @@ theorem plusOrdinal_map_unit :
 /-- Evaluating the interpreted unit gives the unit of the bottom-vertex adjunction. -/
 @[simp]
 theorem ordinalInterpretation_map₂_unit_app (X : AugmentedSimplexCategory) :
-    (ordinalInterpretation.map₂ unit).toNatTrans.app X = adjoinBotAdjunction.unit.app X := by
-  -- Fix the Cat endpoint instances before applying the universal-extension formula.
-  change (adjoinBotAdjunction.toCat.walkingExtension.map₂ unit).toNatTrans.app X = _
-  rw [Bicategory.Adjunction.walkingExtension_map₂_unit]
-  -- Cat evaluation needs the concrete endpoints unfolded to match its dependent
-  -- hom-category instances, so use erw rather than rw for these component formulas.
-  erw [Cat.Hom₂.comp_app, Cat.Hom₂.comp_app, Cat.eqToHom_app, Cat.eqToHom_app]
-  -- The identity path and f ≫ g evaluate to the identity and the bottom monad;
-  -- Adjunction.toCat retains the ordinary unit as its natural transformation.
-  change 𝟙 _ ≫ adjoinBotAdjunction.unit.app X ≫ 𝟙 _ = _
-  simp only [Category.id_comp, Category.comp_id]
+    (ordinalInterpretation.map₂ unit).toNatTrans.app X = adjoinBotAdjunction.unit.app X :=
+  adjoinBotAdjunction.toCat_walkingExtension_map₂_unit_app X
 
 /-- Evaluating the interpreted counit gives the counit of the bottom-vertex adjunction. -/
 @[simp]
 theorem ordinalInterpretation_map₂_counit_app (Y : TauCeti.SimplexCategory.BotPreserving) :
-    (ordinalInterpretation.map₂ counit).toNatTrans.app Y = adjoinBotAdjunction.counit.app Y := by
-  -- Fix the Cat endpoint instances before applying the universal-extension formula.
-  change (adjoinBotAdjunction.toCat.walkingExtension.map₂ counit).toNatTrans.app Y = _
-  rw [Bicategory.Adjunction.walkingExtension_map₂_counit]
-  -- Unfold the concrete endpoints to match Cat's dependent component formulas.
-  erw [Cat.Hom₂.comp_app, Cat.Hom₂.comp_app, Cat.eqToHom_app, Cat.eqToHom_app]
-  -- The path g ≫ f and the identity evaluate to the comonad and identity functors;
-  -- Adjunction.toCat retains the ordinary counit as its natural transformation.
-  change 𝟙 _ ≫ adjoinBotAdjunction.counit.app Y ≫ 𝟙 _ = _
-  simp only [Category.id_comp, Category.comp_id]
+    (ordinalInterpretation.map₂ counit).toNatTrans.app Y = adjoinBotAdjunction.counit.app Y :=
+  adjoinBotAdjunction.toCat_walkingExtension_map₂_counit_app Y
 
 /-- Inserting the unit after one pair is the coface taking the old vertex to `1`. -/
 -- Use explicitly: bicategory simp rules expand these pastings into coherence factors.
