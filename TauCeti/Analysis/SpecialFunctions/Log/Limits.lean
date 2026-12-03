@@ -64,8 +64,7 @@ theorem tendsto_log_mul_log_one_sub_nhdsGT_zero :
   have h1 : |log (1 - x)| ≤ 2 * x := by
     rw [abs_of_nonpos (log_nonpos (by linarith [hx.2]) (by linarith [hx.1]))]
     exact neg_log_one_sub_le_two_mul hx.1.le hx.2.le
-  rw [norm_mul, Real.norm_eq_abs, Real.norm_eq_abs, rpow_one, abs_mul, abs_mul, abs_two,
-    abs_of_pos hx.1]
+  simp only [norm_mul, Real.norm_eq_abs, rpow_one, abs_mul, abs_two, abs_of_pos hx.1]
   calc |log x| * |log (1 - x)| ≤ |log x| * (2 * x) :=
         mul_le_mul_of_nonneg_left h1 (abs_nonneg _)
     _ = 2 * (|log x| * x) := by ring

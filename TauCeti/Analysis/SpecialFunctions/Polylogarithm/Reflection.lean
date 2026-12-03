@@ -124,8 +124,7 @@ private lemma polylog_reflection_of_mem {z : ℂ} (hz : z.im ≠ 0 ∨ z.re ∈ 
       refine ((Complex.continuous_ofReal.tendsto 0).comp
         Real.tendsto_log_mul_log_one_sub_nhdsGT_zero).congr' ?_
       filter_upwards [Ioo_mem_nhdsGT (by norm_num : (0 : ℝ) < 1)] with x hx
-      rw [Function.comp_apply, Complex.ofReal_mul, Complex.ofReal_log hx.1.le,
-        Complex.ofReal_log (by linarith [hx.2]), Complex.ofReal_sub, Complex.ofReal_one]
+      simp [Complex.ofReal_log hx.1.le, Complex.ofReal_log (by linarith [hx.2] : (0 : ℝ) ≤ 1 - x)]
     simpa [reflectionDefect] using (h0.add h1).add h2
   have hc_val : reflectionDefect ((1 / 2 : ℝ) : ℂ) = (Real.pi : ℂ) ^ 2 / 6 := by
     refine tendsto_nhds_unique (tendsto_const_nhds.congr' ?_) hlim
