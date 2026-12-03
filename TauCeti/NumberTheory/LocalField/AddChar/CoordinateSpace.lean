@@ -26,7 +26,9 @@ or the entries of a matrix. Fourier transform for this explicit measure squares 
 on locally constant compactly supported functions, both for the dot product and for the trace
 pairing `(X, Y) ↦ trace (X * Y)`. Mathlib’s `VectorFourier.fourierIntegral` uses the negative
 kernel. Applying the inversion theorems to `ψ⁻¹` gives the positive kernel with the same
-measure by `AddChar.inv_apply` and `AddChar.selfDualMeasure_inv`.
+measure by `AddChar.inv_apply` and `AddChar.selfDualMeasure_inv`; for the dot product over any
+commutative ring, the transform for `ψ⁻¹` has kernel `ψ (x · y)`
+(`VectorFourier.fourierIntegral_inv_dotProductBilin`).
 
 Writing `q` for the residue cardinality and `ν` for the conductor exponent, the integral vectors
 have volume `q^(-nν/2)` and the integral square matrices have volume `q^(-n²ν/2)`. These are the
@@ -43,6 +45,19 @@ public section
 
 open MeasureTheory Measure Filter Topology ValuativeRel TauCeti Function Set LocallyConstant
 open scoped ENNReal
+
+namespace VectorFourier
+
+/-- **The positive Fourier kernel on `R^ι`.** For the character `ψ⁻¹` and the dot product, the
+Fourier transform has kernel `ψ (x · y)`: `f^ (x) = ∫ ψ (x · y) f y dy`. -/
+theorem fourierIntegral_inv_dotProductBilin {R ι E : Type*} [CommRing R] [Fintype ι]
+    [MeasurableSpace R] [NormedAddCommGroup E] [NormedSpace ℂ E] (ψ : AddChar R Circle)
+    (μ : Measure (ι → R)) (f : (ι → R) → E) (x : ι → R) :
+    fourierIntegral ψ⁻¹ μ (dotProductBilin R R) f x = ∫ y, ψ (x ⬝ᵥ y) • f y ∂μ := by
+  simp only [fourierIntegral, dotProductBilin_apply_apply, AddChar.inv_apply, neg_neg,
+    dotProduct_comm x]
+
+end VectorFourier
 
 namespace AddChar
 

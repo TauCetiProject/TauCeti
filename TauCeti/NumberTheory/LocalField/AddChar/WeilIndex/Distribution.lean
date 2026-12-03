@@ -30,23 +30,22 @@ that is, for every Schwartz–Bruhat function `f` with transform `f^ (x) = ∫ �
 
 (`AddChar.integral_mul_fourierIntegral_eq_weilIndex_mul`). Here `f^` is Mathlib's
 `VectorFourier.fourierIntegral` for the character `ψ⁻¹` and the dot product, whose kernel
-`ψ⁻¹ (-(y · x))` is `ψ (x · y)` (`VectorFourier.fourierIntegral_inv_dotProductBilin`).
+`ψ⁻¹ (-(y · x))` is `ψ (x · y)` (`VectorFourier.fourierIntegral_inv_dotProductBilin` in
+`TauCeti/NumberTheory/LocalField/AddChar/CoordinateSpace.lean`).
 
 The proof completes the square. The transform `f^` has compact support
 (`VectorFourier.hasCompactSupport_fourierIntegral_of_isLocallyConstant`), so the left side is an
 integral over a large box `L = (P ^ m)^ι`, and Mathlib's swap of a Fourier transform across a
 product integral (`VectorFourier.integral_fourierIntegral_smul_eq_flip`) moves the `y` integral
 outside. For `z = A⁻¹ y` the dot product `x · y` is `B_Q (x, z)`
-(`LinearMap.BilinForm.apply_inv_toMatrix'_mulVec`), so `Q x + x · y = Q (x + z) - Q z`, and when
-`z ∈ L` translation invariance gives `∫_L ψ (Q x + x · y) dx = ψ (-Q z) ∫_L ψ (Q x) dx`. Taking
-`L` large enough to contain `A⁻¹` of the support of `f` and for `∫_L ψ ∘ Q` to be the stable Gauss
-integral `γ_ψ(Q) |det A|^{-1/2}` (`AddChar.exists_quadraticGaussIntegral_eq_weilIndex_mul`) gives
-the formula.
+(`LinearMap.BilinForm.apply_inv_toMatrix'_mulVec`), so `Q x + x · y = Q (x + z) - Q z`
+(`QuadraticMap.map_add_inv_toMatrix'_mulVec`), and when `z ∈ L` translation invariance gives
+`∫_L ψ (Q x + x · y) dx = ψ (-Q z) ∫_L ψ (Q x) dx`. Taking `L` large enough to contain `A⁻¹` of
+the support of `f` and for `∫_L ψ ∘ Q` to be the stable Gauss integral `γ_ψ(Q) |det A|^{-1/2}`
+(`AddChar.exists_quadraticGaussIntegral_eq_weilIndex_mul`) gives the formula.
 
 ## Main results
 
-* `VectorFourier.fourierIntegral_inv_dotProductBilin`: the Fourier transform for `ψ⁻¹` and the
-  dot product has the positive kernel `ψ (x · y)`.
 * `AddChar.integral_mul_fourierIntegral_eq_weilIndex_mul`: the Fourier transform of the
   distribution `ψ ∘ Q` is `γ_ψ(Q) |det A|^{-1/2} ψ (-Q (A⁻¹ y))`.
 
@@ -60,19 +59,6 @@ public section
 
 open MeasureTheory Measure Topology ValuativeRel TauCeti Set Function Matrix
 open scoped ENNReal
-
-namespace VectorFourier
-
-/-- **The positive Fourier kernel on `R^ι`.** For the character `ψ⁻¹` and the dot product, the
-Fourier transform has kernel `ψ (x · y)`: `f^ (x) = ∫ ψ (x · y) f y dy`. -/
-theorem fourierIntegral_inv_dotProductBilin {R ι E : Type*} [CommRing R] [Fintype ι]
-    [MeasurableSpace R] [NormedAddCommGroup E] [NormedSpace ℂ E] (ψ : AddChar R Circle)
-    (μ : Measure (ι → R)) (f : (ι → R) → E) (x : ι → R) :
-    fourierIntegral ψ⁻¹ μ (dotProductBilin R R) f x = ∫ y, ψ (x ⬝ᵥ y) • f y ∂μ := by
-  simp only [fourierIntegral, dotProductBilin_apply_apply, AddChar.inv_apply, neg_neg,
-    dotProduct_comm x]
-
-end VectorFourier
 
 namespace AddChar
 
@@ -88,9 +74,8 @@ private theorem char_mul_char_dotProduct_eq (hQ : (QuadraticMap.polarBilin Q).No
         ψ (-Q ((LinearMap.BilinForm.toMatrix' (QuadraticMap.polarBilin Q))⁻¹ *ᵥ y)) := by
   have hA := isUnit_iff_ne_zero.mpr
     (LinearMap.BilinForm.nondegenerate_iff_det_toMatrix'_ne_zero.mp hQ)
-  rw [← LinearMap.BilinForm.apply_inv_toMatrix'_mulVec hA, QuadraticMap.polarBilin_apply_apply,
-    ← Circle.coe_mul, ← Circle.coe_mul, ← AddChar.map_add_eq_mul, ← AddChar.map_add_eq_mul,
-    QuadraticMap.map_add Q x]
+  rw [QuadraticMap.map_add_inv_toMatrix'_mulVec hA, ← Circle.coe_mul, ← Circle.coe_mul,
+    ← AddChar.map_add_eq_mul, ← AddChar.map_add_eq_mul]
   congr 2
   abel
 
