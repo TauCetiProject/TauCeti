@@ -13,8 +13,9 @@ public import TauCeti.NumberTheory.LFunctions.Grossencharacter.Conjugate
 Besides the product of squared L-values at `1, …, n`, the normalization used in comparing theta
 integrals includes the product of the selected prime norms to the power `n²`. When a second
 character enlarges the selected set, its additional norm factor counts each new prime once.
-For unitary characters, the remaining change is the square of the product of ratios of real
-L-value moduli. Neither this factorization nor invariance under inversion omits the point `1`.
+The remaining change is the square of the product of ratios of real L-value moduli; for
+unitary characters the ratios can be read on the inverse characters. Neither formula omits the
+point `1` when `n ≥ 1`.
 
 The normalization is that of `New.Data.CriticalPair.isTameFor_mul_and_lValueProd_eq` in
 [lsernau/grh-lean, New/Determinant/Chain/Moduli.lean][short-proof].
@@ -69,29 +70,39 @@ theorem lValueProd_pos_iff (χ : Grossencharacter K 𝔪) (S : Finset (HeightOne
   exact_mod_cast χ.norm_lFunctionC_inverse_of_idealShift_eq_zero hχ (j : ℝ)
 
 open scoped Classical in
-/-- Compare the normalized products for two unitary presentations. The additional norm factor
-comes from the primes of `T` outside `S`. In the twisting application `S` is the set of chosen
-places, `T` the twist support and `ψ` the presentation of the twisted character, so the two
-sets are disjoint. The ratio is read on the inverse characters, as in the exchange constants. -/
+/-- Compare two normalized products by the squared product of L-value ratios. The additional
+norm factor comes from the primes of `T` outside `S`. -/
 theorem lValueProd_union_eq_mul_prod_div (χ : Grossencharacter K 𝔪) (ψ : Grossencharacter K 𝔫)
-    (S T : Finset (HeightOneSpectrum (𝓞 K))) (n : ℕ) (hχ : χ.idealShift = 0)
-    (hψ : ψ.idealShift = 0) (hnz : ∀ j ∈ Icc 1 n, χ.lFunctionC (j : ℂ) ≠ 0) :
+    (S T : Finset (HeightOneSpectrum (𝓞 K))) (n : ℕ)
+    (hnz : ∀ j ∈ Icc 1 n, χ.lFunctionC (j : ℂ) ≠ 0) :
     ψ.lValueProd (S ∪ T) n = χ.lValueProd S n *
       (∏ v ∈ T \ S, (v.asIdeal.absNorm : ℝ)) ^ (n ^ 2) *
-      (∏ j ∈ Icc 1 n, ‖ψ.inverse.lFunctionC (j : ℂ)‖ / ‖χ.inverse.lFunctionC (j : ℂ)‖) ^ 2 := by
-  have hpos := (χ.lValueProd_pos_iff S n).mpr hnz
-  have hinv := (χ.inverse.lValueProd_pos_iff S n).mp (by rwa [χ.lValueProd_inverse S n hχ])
+      (∏ j ∈ Icc 1 n, ‖ψ.lFunctionC (j : ℂ)‖ / ‖χ.lFunctionC (j : ℂ)‖) ^ 2 := by
   have hp := prod_union (f := fun v : HeightOneSpectrum (𝓞 K) ↦ (v.asIdeal.absNorm : ℝ))
     (sdiff_disjoint.symm : Disjoint S (T \ S))
   rw [union_sdiff_self_eq_union] at hp
-  have hprod : (∏ j ∈ Icc 1 n, ‖ψ.inverse.lFunctionC (j : ℂ)‖ ^ 2) =
-      (∏ j ∈ Icc 1 n, ‖χ.inverse.lFunctionC (j : ℂ)‖ ^ 2) *
-      (∏ j ∈ Icc 1 n, ‖ψ.inverse.lFunctionC (j : ℂ)‖ / ‖χ.inverse.lFunctionC (j : ℂ)‖) ^ 2 := by
+  have hprod : (∏ j ∈ Icc 1 n, ‖ψ.lFunctionC (j : ℂ)‖ ^ 2) =
+      (∏ j ∈ Icc 1 n, ‖χ.lFunctionC (j : ℂ)‖ ^ 2) *
+      (∏ j ∈ Icc 1 n, ‖ψ.lFunctionC (j : ℂ)‖ / ‖χ.lFunctionC (j : ℂ)‖) ^ 2 := by
     rw [← prod_pow, ← prod_mul_distrib]
     refine prod_congr rfl fun j hj ↦ ?_
-    rw [← mul_pow, mul_div_cancel₀ _ (norm_ne_zero_iff.mpr (hinv j hj))]
-  rw [← ψ.lValueProd_inverse (S ∪ T) n hψ, ← χ.lValueProd_inverse S n hχ,
-    lValueProd_def, lValueProd_def, hp, mul_pow, hprod]
+    rw [← mul_pow, mul_div_cancel₀ _ (norm_ne_zero_iff.mpr (hnz j hj))]
+  rw [lValueProd_def, lValueProd_def, hp, mul_pow, hprod]
   ring
+
+open scoped Classical in
+/-- For unitary presentations the ratio in the normalized product comparison can be read on
+inverse characters, as in the theta-lift exchange constants. In the twisting application, `S`
+is the set of chosen places, `T` is the twist support, and `ψ` presents the twisted character. -/
+theorem lValueProd_union_eq_mul_prod_div_inverse (χ : Grossencharacter K 𝔪)
+    (ψ : Grossencharacter K 𝔫) (S T : Finset (HeightOneSpectrum (𝓞 K))) (n : ℕ)
+    (hχ : χ.idealShift = 0) (hψ : ψ.idealShift = 0)
+    (hnz : ∀ j ∈ Icc 1 n, χ.lFunctionC (j : ℂ) ≠ 0) :
+    ψ.lValueProd (S ∪ T) n = χ.lValueProd S n *
+      (∏ v ∈ T \ S, (v.asIdeal.absNorm : ℝ)) ^ (n ^ 2) *
+      (∏ j ∈ Icc 1 n, ‖ψ.inverse.lFunctionC (j : ℂ)‖ / ‖χ.inverse.lFunctionC (j : ℂ)‖) ^ 2 := by
+  simpa only [← Complex.ofReal_natCast, χ.norm_lFunctionC_inverse_of_idealShift_eq_zero hχ,
+    ψ.norm_lFunctionC_inverse_of_idealShift_eq_zero hψ] using
+    χ.lValueProd_union_eq_mul_prod_div ψ S T n hnz
 
 end TauCeti.LFunctions.Grossencharacter
