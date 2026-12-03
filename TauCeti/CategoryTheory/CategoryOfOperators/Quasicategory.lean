@@ -34,7 +34,7 @@ product of `n` copies of the fiber over `⟨1⟩`.
   category of operators is a coCartesian fibration over the nerve of `Fin_*`.
 * `TauCeti.CategoryOfOperators.symmetricMonoidal_nerveMap_toFinPointed`: it is a symmetric monoidal
   quasicategory.
-* `TauCeti.CategoryOfOperators.segalMap_nerveFiberProjectionTransport_comp_map`: under the
+* `TauCeti.CategoryOfOperators.piFunctor_nerveFiberProjectionTransport_comp_map`: under the
   identification of the fiber over `⟨1⟩` with the nerve of `C`, the Segal map of these transports is
   the coordinate isomorphism `nerveFiberPiIso`.
 * `TauCeti.CategoryOfOperators.isIso_nerveMap_toFinPointed`: for the symmetric monoidal category
@@ -51,6 +51,7 @@ public section
 universe v u
 
 open CategoryTheory Limits MonoidalCategory Simplicial SSet
+open CoCartesianTransport (piFunctor)
 
 namespace TauCeti.CategoryOfOperators
 
@@ -92,18 +93,20 @@ lemma nerveFiberProjectionTransport_homotopy (b : FinPointed.{max u v}) (i : Fin
 /-- The Segal map of the projection transports is the strict Segal isomorphism, whose components
 send a family to the singleton families of its members. -/
 @[simp]
-lemma segalMap_nerveFiberProjectionTransport (b : FinPointed.{max u v}) :
-    segalMap (nerveFiberProjectionTransport C b) = Pi.lift (nerveFiberProjection C b) :=
-  Pi.hom_ext _ _ fun i ↦ by simp
+lemma piFunctor_nerveFiberProjectionTransport (b : FinPointed.{max u v}) :
+    piFunctor (nerveFiberProjectionTransport C b) = Pi.lift (nerveFiberProjection C b) :=
+  Pi.hom_ext _ _ fun i ↦
+    (CoCartesianTransport.piFunctor_π (nerveFiberProjectionTransport C b) i).trans <|
+      (nerveFiberProjectionTransport_functor C b i).trans (Pi.lift_comp_π _ i).symm
 
 /-- Under the identification of the fiber over `⟨1⟩` with the nerve of `C`, the Segal map of the
 projection transports is the coordinate isomorphism from the fiber over `⟨n⟩` to the product of
 `n` copies of the nerve of `C`. -/
 @[reassoc]
-lemma segalMap_nerveFiberProjectionTransport_comp_map (b : FinPointed.{max u v}) :
-    segalMap (nerveFiberProjectionTransport C b) ≫
+lemma piFunctor_nerveFiberProjectionTransport_comp_map (b : FinPointed.{max u v}) :
+    piFunctor (nerveFiberProjectionTransport C b) ≫
       Limits.Pi.map (fun _ ↦ (nerveFiberOneIso C).hom) = (nerveFiberPiIso C b).hom := by
-  rw [segalMap_nerveFiberProjectionTransport, ← pi_lift_nerveFiberProjection]
+  rw [piFunctor_nerveFiberProjectionTransport, ← pi_lift_nerveFiberProjection]
   exact Pi.hom_ext _ _ fun i ↦ by simp [-nerveFiberOneIso_hom]
 
 /-- **The symmetric monoidal quasicategory of a symmetric monoidal category.** For a symmetric
@@ -113,8 +116,8 @@ over the nerve of the category of finite pointed sets. Its underlying quasicateg
 instance symmetricMonoidal_nerveMap_toFinPointed :
     SymmetricMonoidal.{max u v} (nerveMap (toFinPointed.{max u v} C)) where
   isSegal := (isSegal_iff _).2 fun b ↦ ⟨nerveFiberProjectionTransport C b, by
-    have : IsIso (segalMap (nerveFiberProjectionTransport C b)) :=
-      segalMap_nerveFiberProjectionTransport C b ▸ isIso_pi_lift_nerveFiberProjection C b
+    have : IsIso (piFunctor (nerveFiberProjectionTransport C b)) :=
+      piFunctor_nerveFiberProjectionTransport C b ▸ isIso_pi_lift_nerveFiberProjection C b
     exact @QCat.IsCategoricalEquivalence.of_isIso ⟨_, inferInstance⟩ ⟨_, inferInstance⟩ _
       ((ObjectProperty.isIso_hom_iff _).1 this)⟩
 
