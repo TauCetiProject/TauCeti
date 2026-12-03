@@ -58,7 +58,7 @@ complexes the continuation map of `Q''` is the composite of those of `Q` and `Q'
 
 ## Main results
 
-* `TauCeti.BottChainData.Continuation.comp_correspondence`: the correspondences of the composite
+* `TauCeti.BottChainData.Continuation.correspondence_comp`: the correspondences of the composite
   are the composites of the correspondences.
 * `TauCeti.BottChainData.Continuation.map_comp`, `TauCeti.BottChainData.Continuation.chainMap_comp`:
   the continuation map of the composite is the composite of the continuation maps.
@@ -120,7 +120,7 @@ private theorem boundary_comp_sum_correspondence_add (C : ι) (D : ι'') :
 /-- **The composite continuation** of `Q` from `B` to `B'` and `Q'` from `B'` to `B''`: the
 pushforwards along the broken continuation trajectories, oriented so that the signed
 correspondence from `C` to `D` is the composite `∑_E Ψ'_ED Ψ_CE` of the correspondences
-(`TauCeti.BottChainData.Continuation.comp_correspondence`). -/
+(`TauCeti.BottChainData.Continuation.correspondence_comp`). -/
 def comp : Continuation B B'' :=
   ofCorrespondence (fun C D ↦ ∑ E, Q'.correspondence E D ∘ₗ Q.correspondence C E)
     (boundary_comp_sum_correspondence_add Q Q')
@@ -133,7 +133,7 @@ theorem comp_pushforward (C : ι) (D : ι'') :
 /-- The correspondences of the composite continuation are the composites of the
 correspondences. -/
 @[simp]
-theorem comp_correspondence (C : ι) (D : ι'') :
+theorem correspondence_comp (C : ι) (D : ι'') :
     (Q.comp Q').correspondence C D = ∑ E, Q'.correspondence E D ∘ₗ Q.correspondence C E :=
   correspondence_ofCorrespondence _ _ C D
 
@@ -141,13 +141,13 @@ theorem comp_correspondence (C : ι) (D : ι'') :
 @[simp]
 theorem map_comp : (Q.comp Q').map = Q'.map ∘ₗ Q.map := by
   refine LinearMap.ext fun x ↦ funext fun D ↦ ?_
-  simp only [map_apply, comp_correspondence, LinearMap.comp_apply, LinearMap.sum_apply, map_sum]
+  simp only [map_apply, correspondence_comp, LinearMap.comp_apply, LinearMap.sum_apply, map_sum]
   exact Finset.sum_comm
 
 /-- **Composition of continuations is associative.** -/
 theorem comp_assoc (Q'' : Continuation B'' B''') : (Q.comp Q').comp Q'' = Q.comp (Q'.comp Q'') :=
   ext_correspondence fun C D ↦ LinearMap.ext fun x ↦ by
-    simp only [comp_correspondence, LinearMap.comp_apply, LinearMap.sum_apply,
+    simp only [correspondence_comp, LinearMap.comp_apply, LinearMap.sum_apply,
       map_sum]
     exact Finset.sum_comm
 
@@ -155,7 +155,7 @@ theorem comp_assoc (Q'' : Continuation B'' B''') : (Q.comp Q').comp Q'' = Q.comp
 @[simp]
 theorem refl_comp [DecidableEq ι] : (refl B).comp Q = Q :=
   ext_correspondence fun C D ↦ LinearMap.ext fun x ↦ by
-    simp only [comp_correspondence, refl_correspondence, LinearMap.sum_apply,
+    simp only [correspondence_comp, correspondence_refl, LinearMap.sum_apply,
       LinearMap.comp_apply, LinearMap.coe_proj, LinearMap.coe_single, Function.eval]
     rw [Finset.sum_eq_single C (fun E _ hE ↦ by rw [Pi.single_eq_of_ne hE, map_zero]) (by simp),
       Pi.single_eq_same]
@@ -164,7 +164,7 @@ theorem refl_comp [DecidableEq ι] : (refl B).comp Q = Q :=
 @[simp]
 theorem comp_refl [DecidableEq ι'] : Q.comp (refl B') = Q :=
   ext_correspondence fun C D ↦ LinearMap.ext fun x ↦ by
-    simp only [comp_correspondence, refl_correspondence, LinearMap.sum_apply,
+    simp only [correspondence_comp, correspondence_refl, LinearMap.sum_apply,
       LinearMap.comp_apply, LinearMap.coe_proj, LinearMap.coe_single, Function.eval]
     rw [Finset.sum_eq_single D (fun E _ hE ↦ by rw [Pi.single_eq_of_ne' hE]) (by simp),
       Pi.single_eq_same]

@@ -634,7 +634,7 @@ theorem refl_pushforward_of_ne {C D : ι} (h : C ≠ D) : (refl B).pushforward C
 /-- **The correspondences of the identity continuation** are the identity of `M C` from `C` to
 `C` and vanish between distinct components. -/
 @[simp]
-theorem refl_correspondence (C D : ι) :
+theorem correspondence_refl (C D : ι) :
     (refl B).correspondence C D = LinearMap.proj D ∘ₗ LinearMap.single R M C := by
   ext x : 1
   rw [correspondence_apply, refl_pushforward_apply, smul_smul]
