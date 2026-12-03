@@ -30,7 +30,9 @@ records them on the model:
   (`TauCeti.FiniteCartanMatrixModel.eq_cartanInvolution`);
 * `TauCeti.FiniteCartanMatrixModel.coverExp`: the lift `exp~` of the exponential of `𝔭_H` along
   `π`, the only continuous one with `exp~ 0 = 1` (`TauCeti.FiniteCartanMatrixModel.eq_coverExp`),
-  so that `exp~ (-X) = (exp~ X)⁻¹` (`TauCeti.FiniteCartanMatrixModel.coverExp_neg`);
+  so that `exp~ (-X) = (exp~ X)⁻¹` (`TauCeti.FiniteCartanMatrixModel.coverExp_neg`) and
+  `exp~ ((s + t) X) = exp~ (s X) * exp~ (t X)`
+  (`TauCeti.FiniteCartanMatrixModel.coverExp_add_smul`);
 * `TauCeti.FiniteCartanMatrixModel.cartanHomeomorph`: the global Cartan decomposition
   `K × 𝔭_H ≃ₜ G`, `(k, X) ↦ k * exp~ X`, on which the Cartan automorphism is
   `k * exp~ X ↦ k * (exp~ X)⁻¹` (`TauCeti.FiniteCartanMatrixModel.cartanInvolution_mul_coverExp`);
@@ -166,6 +168,43 @@ theorem eq_coverExp {ε : M.H.hermitianLieSubmodule → G} (hεc : Continuous ε
       NormedSpace.exp (X : Matrix (Fin M.N) (Fin M.N) ℝ)) :
     ε = M.coverExp :=
   Subgroup.eq_coverExpOfIsClosed _ _ _ _ hεc hε₀ hε
+
+/-- **The lifted exponential is a one-parameter subgroup on each line**:
+`exp~ ((s + t) X) = exp~ (s X) * exp~ (t X)`. -/
+theorem coverExp_add_smul [ContinuousMul G] (s t : ℝ) (X : M.H.hermitianLieSubmodule) :
+    M.coverExp ((s + t) • X) = M.coverExp (s • X) * M.coverExp (t • X) := by
+  -- for `s + t ≠ 0`, `Y ↦ exp~ (a Y) * exp~ (b Y)` with `a + b = 1` is another continuous lift of
+  -- the exponential with value `1` at `0`
+  have hc (c : ℝ) : Continuous fun Y : M.H.hermitianLieSubmodule ↦ M.coverExp (c • Y) :=
+    M.continuous_coverExp.comp (continuous_const_smul _)
+  have key {s t : ℝ} (hst : s + t ≠ 0) :
+      M.coverExp ((s + t) • X) = M.coverExp (s • X) * M.coverExp (t • X) := by
+    have h := M.eq_coverExp
+      (ε := fun Y ↦ M.coverExp ((s / (s + t)) • Y) * M.coverExp ((t / (s + t)) • Y))
+      ((hc _).mul (hc _)) (by simp) fun Y ↦ by
+        rw [map_mul, Subgroup.coe_mul, Units.val_mul, val_map_coverExp, val_map_coverExp,
+          SetLike.val_smul, SetLike.val_smul,
+          ← Matrix.exp_add_of_commute _ _ ((Commute.refl _).smul_left _ |>.smul_right _),
+          ← add_smul, ← add_div, div_self hst, one_smul]
+    have hX := congrFun h ((s + t) • X)
+    simp only [smul_smul, div_mul_cancel₀ _ hst] at hX
+    exact hX.symm
+  rcases eq_or_ne (s + t) 0 with hst | hst
+  · -- `t = -s`: cancel `exp~ (s X)` in `exp~ (s X) = exp~ (2 s X) * exp~ (-s X)`, where
+    -- `exp~ (2 s X) = exp~ (s X) * exp~ (s X)`
+    obtain rfl := eq_neg_of_add_eq_zero_right hst
+    rcases eq_or_ne s 0 with rfl | hs
+    · simp
+    have h₁ : M.coverExp (s • X) = M.coverExp ((2 * s) • X) * M.coverExp ((-s) • X) := by
+      have h := key (s := 2 * s) (t := -s) (by rwa [two_mul, add_neg_cancel_right])
+      rwa [two_mul, add_neg_cancel_right, ← two_mul] at h
+    have h₂ : M.coverExp ((2 * s) • X) = M.coverExp (s • X) * M.coverExp (s • X) := by
+      rw [two_mul]
+      exact key (by rw [← two_mul]; exact mul_ne_zero two_ne_zero hs)
+    rw [h₂, mul_assoc] at h₁
+    rw [add_neg_cancel, zero_smul, coverExp_zero]
+    exact (mul_eq_left.1 h₁.symm).symm
+  · exact key hst
 
 variable [IsTopologicalGroup G]
 
