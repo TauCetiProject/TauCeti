@@ -287,28 +287,20 @@ theorem curvedBarDifferential_comp_self_eq_zero_iff
     exact h _
   -- The letter component of the square is linear, so it suffices to test it on the words of
   -- homogeneous letters, which span the tensor coalgebra.
-  have hw : w ∈ ⨆ D : ℤ, gradedPiece (G.shift 1) D := by
-    rw [iSup_gradedPiece_eq_top]
-    exact Submodule.mem_top
-  refine Submodule.iSup_induction _ (motive := fun w ↦ ReducedTensorWords.letter R A
-      (reducedProjection R A ((curvedBarDifferential G m ∘ₗ curvedBarDifferential G m) w)) = 0)
-    hw (fun D w hw ↦ ?_) (by simp) fun u v hu hv ↦ by simp only [map_add, hu, hv, add_zero]
-  refine gradedPiece_induction (motive := fun w ↦ ReducedTensorWords.letter R A
-      (reducedProjection R A ((curvedBarDifferential G m ∘ₗ curvedBarDifferential G m) w)) = 0)
-    hw (fun n 𝒟 x hx _ ↦ ?_) (by simp)
-    (fun u v _ _ hu hv ↦ by simp only [map_add, hu, hv, add_zero])
-    fun a u _ hu ↦ by simp only [map_smul, hu, smul_zero]
-  -- Record the letters and their unsuspended degrees as families indexed by `ℕ`.
-  let y : ℕ → A := fun i ↦ if h : i < n then x ⟨i, h⟩ else 0
-  let e : ℕ → ℤ := fun i ↦ if h : i < n then 𝒟 ⟨i, h⟩ + 1 else 0
-  have hy : ∀ i < n, y i ∈ G.piece (e i) := fun i hi ↦ by
-    simpa only [y, e, hi, dite_true, InternalGrading.shift_piece] using hx ⟨i, hi⟩
-  have hxy : of R A n (PiTensorProduct.tprod R x) =
-      of R A n (PiTensorProduct.tprod R fun i : Fin n ↦ y i) :=
-    of_tprod_congr R A fun i ↦ by simp [y]
-  rw [hxy, letter_reducedProjection_curvedBarDifferential_comp_self_of_tprod hm n e y hy,
-    curvedSuspendedStasheffSum_eq_zero_iff]
-  exact h n e y hy
+  have hz : ReducedTensorWords.letter R A ∘ₗ reducedProjection R A ∘ₗ
+      (curvedBarDifferential G m ∘ₗ curvedBarDifferential G m) = 0 := by
+    refine DirectSum.linearMap_ext R fun n ↦
+      InternalGrading.piTensorProduct_ext (fun _ ↦ G) fun q ↦ ?_
+    -- Record the letters and their degrees as families indexed by `ℕ`.
+    let x : ℕ → A := fun i ↦ if h : i < n then (q ⟨i, h⟩).2 else 0
+    let d : ℕ → ℤ := fun i ↦ if h : i < n then (q ⟨i, h⟩).1 else 0
+    have hx : ∀ i < n, x i ∈ G.piece (d i) := fun i hi ↦ by
+      simpa only [x, d, hi, dite_true] using (q ⟨i, hi⟩).2.property
+    have hq := letter_reducedProjection_curvedBarDifferential_comp_self_of_tprod hm n d x hx
+    rw [(curvedSuspendedStasheffSum_eq_zero_iff m d x n).2 (h n d x hx)] at hq
+    simpa only [x, Fin.isLt, dite_true, LinearMap.comp_apply, LinearMap.zero_apply,
+      ← of_def] using hq
+  exact LinearMap.congr_fun hz w
 
 end AInfinity
 
