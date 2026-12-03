@@ -35,7 +35,8 @@ is entire in `(κ, μ, w)`.
 
 * `Complex.whittakerM_eq_Gamma_mul_regularizedWhittakerM`: `M_{κ,μ}(z) = Γ(1 + 2μ) 𝐌_{κ,μ}(z)`;
 * `Complex.regularizedWhittakerM_ode`: Whittaker's equation (DLMF 13.14.1) for `𝐌_{κ,μ}`, for all
-  `κ`, `μ`;
+  `κ`, `μ`; `Complex.whittakerM_ode`: the equation for `M_{κ,μ}`;
+* `Complex.hasDerivAt_regularizedWhittakerM`: the derivative on the slit plane;
 * `Complex.differentiable_regularizedWhittakerMLog`: `(κ, μ, w) ↦ 𝐌_{κ,μ}(e^w)` is entire;
   `Complex.differentiable_regularizedWhittakerM_left`: `(κ, μ) ↦ 𝐌_{κ,μ}(z)` is entire;
   `Complex.differentiableAt_regularizedWhittakerM`: `𝐌_{κ,μ}` is holomorphic on the slit plane;
@@ -48,8 +49,8 @@ is entire in `(κ, μ, w)`.
 * `Complex.regularizedWhittakerM_neg_natCast_add_one_div_two`: DLMF 13.14.7,
   `𝐌_{κ,−(n+1)/2}(z) = (−n/2 − κ)_{n+1} 𝐌_{κ,(n+1)/2}(z)`;
 * `Complex.regularizedWhittakerMLog_add_pi_mul_I`, `Complex.regularizedWhittakerMLog_sub_pi_mul_I`,
-  `Complex.regularizedWhittakerMLog_add_two_pi_mul_I`: the continuation formulas DLMF 13.14.10 and
-  13.14.11.
+  `Complex.regularizedWhittakerMLog_add_int_mul_two_pi_mul_I`: the continuation formulas
+  DLMF 13.14.10 and 13.14.11.
 
 ## References
 
@@ -103,6 +104,26 @@ theorem whittakerM_eq_Gamma_mul_regularizedWhittakerM (κ μ z : ℂ) :
 
 /-! ### Whittaker's equation -/
 
+/-- The derivative of the regularized Whittaker function on the slit plane:
+`𝐌_{κ,μ}'(z) = ((1/2 + μ) / z - 1/2) 𝐌_{κ,μ}(z)
+  + e^{-z/2} z^{1/2 + μ} (1/2 + μ - κ) 𝐌(3/2 + μ - κ, 2 + 2μ, z)`. -/
+theorem hasDerivAt_regularizedWhittakerM (κ μ : ℂ) {z : ℂ} (hz : z ∈ slitPlane) :
+    HasDerivAt (regularizedWhittakerM κ μ)
+      (((1 / 2 + μ) / z - 1 / 2) * regularizedWhittakerM κ μ z +
+        exp (-(z / 2)) * z ^ (1 / 2 + μ) *
+          ((1 / 2 + μ - κ) * regularizedHGFun {1 / 2 + μ - κ + 1} {1 + 2 * μ + 1} z)) z := by
+  convert hasDerivAt_exp_mul_cpow_mul
+    (hasDerivAt_regularizedHGFun_singleton (1 / 2 + μ - κ) (1 + 2 * μ) z) hz using 1
+  · funext w
+    rw [regularizedWhittakerM_def, neg_div]
+  · rw [regularizedWhittakerM_def, neg_div]
+    ring
+
+/-- `𝐌_{κ,μ}` is complex differentiable on the slit plane. -/
+theorem differentiableAt_regularizedWhittakerM (κ μ : ℂ) {z : ℂ} (hz : z ∈ slitPlane) :
+    DifferentiableAt ℂ (regularizedWhittakerM κ μ) z :=
+  (hasDerivAt_regularizedWhittakerM κ μ hz).differentiableAt
+
 /-- **Whittaker's equation** (DLMF 13.14.1) for the regularized function: on the slit plane,
 `w = 𝐌_{κ,μ}` satisfies `w'' + (-1/4 + κ / z + (1/4 - μ²) / z²) w = 0`, for all complex `κ` and
 `μ`. -/
@@ -115,15 +136,13 @@ theorem regularizedWhittakerM_ode (κ μ : ℂ) {z : ℂ} (hz : z ∈ slitPlane)
   have hF' : Differentiable ℂ (deriv F) := by
     rw [hFdef, deriv_regularizedHGFun_singleton]
     exact (differentiable_regularizedHGFun_of_card_le (by simp)).const_mul _
-  have hM : regularizedWhittakerM κ μ = fun w => exp (-(w / 2)) * w ^ (1 / 2 + μ) * F w := by
-    funext w
-    rw [regularizedWhittakerM_def, neg_div]
   -- `𝐌_{κ,μ} = e^{-w/2} w^{1/2 + μ} H₀` and `𝐌_{κ,μ}' = e^{-w/2} w^{1/2 + μ} H₁`.
   have hD : deriv (regularizedWhittakerM κ μ) =ᶠ[𝓝 z] fun w =>
       exp (-(w / 2)) * w ^ (1 / 2 + μ) * (((1 / 2 + μ) / w - 1 / 2) * F w + deriv F w) := by
     filter_upwards [isOpen_slitPlane.mem_nhds hz] with w hw
-    rw [hM]
-    exact (hasDerivAt_exp_mul_cpow_mul (hF w).hasDerivAt hw).deriv
+    rw [(hasDerivAt_regularizedWhittakerM κ μ hw).deriv]
+    simp only [hFdef, deriv_regularizedHGFun_singleton, regularizedWhittakerM_def, neg_div]
+    ring
   have hH : HasDerivAt (fun w => ((1 / 2 + μ) / w - 1 / 2) * F w + deriv F w)
       (-((1 / 2 + μ) / z ^ 2) * F z + ((1 / 2 + μ) / z - 1 / 2) * deriv F z +
         deriv (deriv F) z) z := by
@@ -141,9 +160,20 @@ theorem regularizedWhittakerM_ode (κ μ : ℂ) {z : ℂ} (hz : z ∈ slitPlane)
   have hK := regularizedHGFun_singleton_ode (1 / 2 + μ - κ) (1 + 2 * μ) z
   rw [Function.iterate_succ_apply', Function.iterate_one, ← hFdef] at hK
   rw [h2]
-  simp only [hM]
+  simp only [regularizedWhittakerM_def, neg_div, ← hFdef]
   linear_combination (exp (-(z / 2)) * z ^ (1 / 2 + μ) * z⁻¹) * hK +
     exp (-(z / 2)) * z ^ (1 / 2 + μ) * (deriv F z - deriv (deriv F) z) * mul_inv_cancel₀ hz0
+
+/-- **Whittaker's equation** (DLMF 13.14.1): on the slit plane, `w = M_{κ,μ}` satisfies
+`w'' + (-1/4 + κ / z + (1/4 - μ²) / z²) w = 0`, for all complex `κ` and `μ`. -/
+theorem whittakerM_ode (κ μ : ℂ) {z : ℂ} (hz : z ∈ slitPlane) :
+    deriv^[2] (whittakerM κ μ) z +
+      (-1 / 4 + κ / z + (1 / 4 - μ ^ 2) / z ^ 2) * whittakerM κ μ z = 0 := by
+  have hM : whittakerM κ μ = fun w => Gamma (1 + 2 * μ) * regularizedWhittakerM κ μ w :=
+    funext (whittakerM_eq_Gamma_mul_regularizedWhittakerM κ μ)
+  rw [Function.iterate_succ_apply', Function.iterate_one, hM,
+    deriv_const_mul_field', deriv_const_mul_field]
+  linear_combination Gamma (1 + 2 * μ) * regularizedWhittakerM_ode κ μ hz
 
 /-! ### The logarithmic plane and analyticity -/
 
@@ -189,16 +219,6 @@ theorem differentiable_regularizedWhittakerM_left (z : ℂ) :
     funext fun p => (regularizedWhittakerMLog_log p.1 p.2 hz).symm
   rw [h]
   exact differentiable_regularizedWhittakerMLog.comp (by fun_prop)
-
-/-- `𝐌_{κ,μ}` is complex differentiable on the slit plane. -/
-theorem differentiableAt_regularizedWhittakerM (κ μ : ℂ) {z : ℂ} (hz : z ∈ slitPlane) :
-    DifferentiableAt ℂ (regularizedWhittakerM κ μ) z := by
-  have h : regularizedWhittakerM κ μ = fun w => exp (-(w / 2)) * w ^ (1 / 2 + μ) *
-      regularizedHGFun {1 / 2 + μ - κ} {1 + 2 * μ} w :=
-    funext fun w => by rw [regularizedWhittakerM_def, neg_div]
-  rw [h]
-  exact (hasDerivAt_exp_mul_cpow_mul
-    (hasDerivAt_regularizedHGFun_singleton (1 / 2 + μ - κ) (1 + 2 * μ) z) hz).differentiableAt
 
 /-! ### Kummer's function in Whittaker's form, and the power series -/
 
@@ -247,7 +267,7 @@ theorem regularizedWhittakerM_neg_natCast_add_one_div_two (κ z : ℂ) (n : ℕ)
   · have hne : (2⁻¹ : ℂ) + ((n : ℂ) + 1) / 2 ≠ 0 := by
       intro h
       have h' := congrArg re h
-      simp at h'
+      simp only [← one_div, add_re, div_ofNat_re, natCast_re, one_re, zero_re] at h'
       linarith [(n.cast_nonneg : (0 : ℝ) ≤ n)]
     simp [hne]
   have hpow : z ^ (1 / 2 + -((n : ℂ) + 1) / 2) * z ^ (n + 1) = z ^ (1 / 2 + ((n : ℂ) + 1) / 2) := by
@@ -288,32 +308,23 @@ theorem regularizedWhittakerMLog_add_pi_mul_I (κ μ w : ℂ) :
 theorem regularizedWhittakerMLog_sub_pi_mul_I (κ μ w : ℂ) :
     regularizedWhittakerMLog κ μ (w - π * I) =
       -I * cexp (-(μ * π * I)) * regularizedWhittakerMLog (-κ) μ w := by
-  have he : cexp (w - π * I) = -cexp w := by
-    rw [Complex.exp_sub, exp_pi_mul_I]
-    ring
-  have hc : cexp ((1 / 2 + μ) * -(π * I)) = -I * cexp (-(μ * π * I)) := by
-    rw [show (1 / 2 + μ) * -(π * I) = -(π / 2 * I) + -(μ * π * I) by ring, Complex.exp_add,
-      show (π : ℂ) / 2 * I = ((π / 2 : ℝ) : ℂ) * I by push_cast; ring, ← neg_mul, ← ofReal_neg,
-      exp_mul_I]
+  have h := regularizedWhittakerMLog_add_pi_mul_I (-κ) μ (w - π * I)
+  simp only [sub_add_cancel, neg_neg] at h
+  have hc : (-I * cexp (-(μ * π * I))) * (I * cexp (μ * π * I)) = 1 := by
+    rw [exp_neg]
+    field_simp
     simp
-  have hk : (1 + 2 * μ) - (1 / 2 + μ - κ) = 1 / 2 + μ - -κ := by ring
-  have hexp : cexp (cexp w / 2) * cexp (-cexp w) = cexp (-cexp w / 2) := by
-    rw [← Complex.exp_add]
-    congr 1
-    ring
-  rw [regularizedWhittakerMLog_def, regularizedWhittakerMLog_def, he, sub_eq_add_neg, exp_mul_add,
-    hc, regularizedHGFun_singleton_eq_exp_mul, neg_neg, hk, ← hexp]
-  ring
+  rw [h, ← mul_assoc, hc, one_mul]
 
 /-- **DLMF 13.14.11** on the logarithmic plane:
 `𝐌_{κ,μ}(e^{w+2mπi}) = (−1)^m e^{2mμπi} 𝐌_{κ,μ}(e^w)`, for all `κ`, `μ`, `w` and `m ∈ ℤ`. -/
-theorem regularizedWhittakerMLog_add_two_pi_mul_I (κ μ w : ℂ) (m : ℤ) :
-    regularizedWhittakerMLog κ μ (w + 2 * π * I * m) =
+theorem regularizedWhittakerMLog_add_int_mul_two_pi_mul_I (κ μ w : ℂ) (m : ℤ) :
+    regularizedWhittakerMLog κ μ (w + m * (2 * π * I)) =
       (-1 : ℂ) ^ m * cexp (2 * m * μ * π * I) * regularizedWhittakerMLog κ μ w := by
-  have he : cexp (w + 2 * π * I * m) = cexp w := by
-    rw [Complex.exp_add, mul_comm (2 * π * I : ℂ), exp_int_mul_two_pi_mul_I, mul_one]
-  have hc : cexp ((1 / 2 + μ) * (2 * π * I * m)) = (-1 : ℂ) ^ m * cexp (2 * m * μ * π * I) := by
-    rw [show (1 / 2 + μ) * (2 * π * I * m) = m * (π * I) + 2 * m * μ * π * I by ring,
+  have he : cexp (w + m * (2 * π * I)) = cexp w := by
+    rw [Complex.exp_add, exp_int_mul_two_pi_mul_I, mul_one]
+  have hc : cexp ((1 / 2 + μ) * (m * (2 * π * I))) = (-1 : ℂ) ^ m * cexp (2 * m * μ * π * I) := by
+    rw [show (1 / 2 + μ) * (m * (2 * π * I)) = m * (π * I) + 2 * m * μ * π * I by ring,
       Complex.exp_add, exp_intCast_mul, exp_pi_mul_I]
   rw [regularizedWhittakerMLog_def, regularizedWhittakerMLog_def, he, exp_mul_add, hc]
   ring
