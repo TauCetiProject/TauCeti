@@ -104,6 +104,9 @@ between equivalent finite measures.
 * `TauCeti.tendsto_measure_dist_ge_of_tendsto`: for a fixed threshold `ε > 0`, a vanishing
   concentration tail at `ε / 2` around centers `a i` converging to `c` yields a vanishing tail
   around `c` at `ε` on possibly varying measure spaces.
+* `TauCeti.TendstoInProbability`: convergence to a constant in probability on varying measure
+  spaces, characterized by vanishing positive-threshold deviation tails in
+  `TauCeti.tendstoInProbability_iff_dist`.
 * `TauCeti.TendstoInProbability.of_tendsto_center`: vanishing tails at every positive threshold
   around convergent centers give convergence in probability to the limit.
   `TauCeti.tendstoInProbability_iff_tendstoInMeasure` identifies it with convergence in measure
