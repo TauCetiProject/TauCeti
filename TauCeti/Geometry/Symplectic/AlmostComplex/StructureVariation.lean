@@ -181,6 +181,13 @@ theorem isSymplectomorphism_expEquiv {B : V →L[ℝ] V} (hB : ω.toBilinForm.Is
     IsSymplectomorphism ω ω B.expEquiv.toLinearEquiv :=
   isSymplectomorphism_iff.2 fun v w => by simpa using hB.apply_exp_apply_exp v w
 
+/-- Conjugating an `ω`-invariant structure by the exponential of an infinitesimally symplectic
+endomorphism gives an `ω`-invariant structure. -/
+theorem Invariant.expConj (hJ : ω.Invariant J) {B : V →L[ℝ] V}
+    (hB : ω.toBilinForm.IsSkewAdjoint B) : ω.Invariant (J.expConj B) := by
+  have h := hJ.transport B.expEquiv.toLinearEquiv
+  rwa [isSymplectomorphism_iff_transport_eq.1 (isSymplectomorphism_expEquiv hB)] at h
+
 /-- Conjugating an `ω`-compatible structure by the exponential of an infinitesimally symplectic
 endomorphism gives an `ω`-compatible structure. -/
 theorem Compatible.expConj (hJ : ω.Compatible J) {B : V →L[ℝ] V}

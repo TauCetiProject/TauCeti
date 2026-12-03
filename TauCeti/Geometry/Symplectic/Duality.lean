@@ -34,6 +34,8 @@ the continuous bilinear map minus its transpose is twice the form.
 * `TauCeti.SymplecticForm.leftAdjointL`: the `ω`-transpose `L ↦ Lᵀ` of endomorphisms,
   `ω (Lᵀ v) w = ω v (L w)`, Mathlib's `LinearMap.BilinForm.leftAdjointOfNondegenerate` for `ω`
   as a continuous linear map in `L`.
+* `TauCeti.SymplecticForm.leftAdjointL_mul`, `TauCeti.SymplecticForm.leftAdjointL_one`: the
+  `ω`-transpose reverses products and fixes the identity.
 * `TauCeti.SymplecticForm.Invariant.leftAdjointL_eq_neg`: a complex structure preserving `ω` has
   `ω`-transpose `-J`.
 
@@ -234,6 +236,16 @@ theorem apply_leftAdjointL_apply (ω : SymplecticForm V) (L : V →L[ℝ] V) (v 
     ω (ω.leftAdjointL L v) w = ω v (L w) := by
   rw [leftAdjointL_apply, LinearMap.coe_toContinuousLinearMap',
     apply_leftAdjointOfNondegenerate_apply]
+
+/-- The `ω`-transpose reverses products: `(L M)ᵀ = Mᵀ Lᵀ`. -/
+theorem leftAdjointL_mul (ω : SymplecticForm V) (L M : V →L[ℝ] V) :
+    ω.leftAdjointL (L * M) = ω.leftAdjointL M * ω.leftAdjointL L :=
+  ω.continuousLinearMap_ext_of_apply_eq fun v w ↦ by simp
+
+/-- The `ω`-transpose of the identity is the identity. -/
+@[simp]
+theorem leftAdjointL_one (ω : SymplecticForm V) : ω.leftAdjointL 1 = 1 :=
+  ω.continuousLinearMap_ext_of_apply_eq fun v w ↦ by simp
 
 /-- For a complex structure `J` preserving `ω`, the `ω`-transpose of `J` is `-J`. -/
 theorem Invariant.leftAdjointL_eq_neg {ω : SymplecticForm V} {J : AlmostComplexStructure V}
