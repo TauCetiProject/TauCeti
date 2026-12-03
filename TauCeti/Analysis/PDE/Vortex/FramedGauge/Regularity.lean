@@ -104,7 +104,7 @@ theorem memLp_coe_sub_one_of_mem_framedFieldSpace {s : ℝ}
     simp [sectionValue_sub]
   simp only [Pi.add_apply, Pi.sub_apply]
   rw [hdiff, hxr, ← add_assoc]
-  exact norm_sub_one_le_norm_sub_one_mul_add (Circle.norm_coe _)
+  exact norm_sub_one_le_norm_sub_one_mul_add (Circle.norm_coe _).le
     (norm_referenceSection_le_one f m z)
 
 /-- With `|c| ≤ 1` and `dc = c' ω` for some `|c'| ≤ 1`, the product of `c` with a coefficient of

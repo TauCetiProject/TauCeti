@@ -216,7 +216,7 @@ theorem exists_pos_forall_exists_rescale_lintegral_eval₂_le_off_finset_capping
   -- The open set of neck lengths `L > 4` and points of `S₀` in `W`, on which the data are defined.
   set W' := W ∩ Ioi 4 ×ˢ S₀
   have hW' : IsOpen W' := hW.inter (isOpen_Ioi.prod hS₀)
-  have hX := contDiffOn_hamiltonianVectorFieldInChartAt_capping hω hHb hHbs
+  have hX := contDiffOn_hamiltonianVectorFieldInChartAt_capping (n := 2) hω hHb hHbs
   -- The energy theorem, whose tameness hypotheses on `C × S₀` are those on `W`.
   obtain ⟨δ, hδ, hacc⟩ :=
     hω.exists_pos_forall_tendsto_setIntegral_floerEnergyDensity_ball_off_finset_capping_ne_zero
@@ -235,7 +235,7 @@ theorem exists_pos_forall_exists_rescale_lintegral_eval₂_le_off_finset_capping
       (fun α ↦ ((hJ α).of_le one_le_two).mono (prod_mono inter_subset_left subset_rfl))
       (fun α ↦ ((hX 1 α).of_le one_le_two).mono (prod_mono inter_subset_right subset_rfl))
       (fun α ↦ ((hX Complex.I α).of_le one_le_two).mono (prod_mono inter_subset_right subset_rfl))
-      (fun q hq ↦ hJt q hq.1) (fun q hq ↦ hJ₀ q hq.1)
+      (fun q hq ↦ hJt q hq.1) subset_rfl (fun q hq ↦ hJ₀ q hq.1)
       (fun D hD hDW ↦ hJc D hD (hDW.trans inter_subset_left))
       (fun D hD hDW ↦ exists_forall_norm_mvfderiv_hamiltonianVectorField_capping_le hω hHb hHbs hD
         (hDW.trans inter_subset_right) he) he he_inj
