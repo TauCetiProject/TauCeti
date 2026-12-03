@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.MvPolynomial.Degrees
-public import TauCeti.Algebra.BigOperators.ProperFace
+public import TauCeti.Algebra.Order.BigOperators.ProperFace
 public import TauCeti.Data.Finsupp.Multiset
 
 /-!
@@ -33,6 +33,9 @@ subsets `s`, so the top monomial `∏_i X_i` is missing.
   monomial has coefficient zero.
 * `TauCeti.totalDegree_properFacePolynomial_le`, `TauCeti.degreeOf_properFacePolynomial_le`:
   total degree at most `|ι| - 1` and degree at most one in each variable.
+ * `eval_properFacePolynomial_le_mul_prod_div`, `eval_properFacePolynomial_const_le`:
+   evaluation bounds obtained from `TauCeti.properFaceSum_le_div`, including a one-power
+   saving on the diagonal.
 
 ## References
 
@@ -46,7 +49,11 @@ namespace TauCeti
 
 open Finset MvPolynomial
 
-variable {ι R : Type*} [Fintype ι] [DecidableEq ι] [CommSemiring R]
+variable {ι R : Type*} [Fintype ι] [DecidableEq ι]
+
+section CommSemiring
+
+variable [CommSemiring R]
 
 /-- The `MvPolynomial` `∑_{s ⊊ ι} C(c_s) ∏_{i ∈ s} X_i` whose evaluation is the proper-face sum
 `properFaceSum c`. -/
@@ -162,5 +169,46 @@ theorem degreeOf_properFacePolynomial_le (c : Finset ι → R) (i : ι) :
   simp only [degreeOf_X]
   rw [sum_ite_eq]
   split_ifs <;> omega
+
+end CommSemiring
+
+section Semifield
+
+variable [Semifield R] [LinearOrder R] [IsStrictOrderedRing R]
+
+/-- At coordinates `x i ≥ 1`, evaluating a proper-face polynomial with nonnegative
+coefficients saves a factor of any positive common lower bound `a` on the coordinates. -/
+theorem eval_properFacePolynomial_le_mul_prod_div {c : Finset ι → R} {x : ι → R}
+    (hc : ∀ s ⊂ univ, 0 ≤ c s) (hx : ∀ i, 1 ≤ x i) {a : R}
+    (ha₀ : 0 < a) (ha : ∀ i, a ≤ x i) :
+    eval x (properFacePolynomial c) ≤
+      (∑ s ∈ (univ : Finset ι).ssubsets, c s) * (∏ i, x i) / a := by
+  rw [eval_properFacePolynomial]
+  exact properFaceSum_le_div hc hx ha₀ ha
+
+/-- On the diagonal `x i = t ≥ 1`, a proper-face polynomial with nonnegative
+coefficients is bounded by the coefficient sum times `t ^ (Fintype.card ι - 1)`. -/
+theorem eval_properFacePolynomial_const_le {c : Finset ι → R}
+    (hc : ∀ s ⊂ univ, 0 ≤ c s) {t : R} (ht : 1 ≤ t) :
+    eval (fun _ ↦ t) (properFacePolynomial c) ≤
+      (∑ s ∈ (univ : Finset ι).ssubsets, c s) * t ^ (Fintype.card ι - 1) := by
+  cases isEmpty_or_nonempty ι
+  · have hfaces : (univ : Finset ι).ssubsets = ∅ :=
+      eq_empty_iff_forall_notMem.2 fun s hs ↦
+        (mem_ssubsets.1 hs).ne (Subsingleton.elim s univ)
+    simp only [eval_properFacePolynomial, properFaceSum_def, hfaces, sum_empty, zero_mul, le_refl]
+  · have ht₀ : 0 < t := zero_lt_one.trans_le ht
+    have hbound := eval_properFacePolynomial_le_mul_prod_div
+      (x := fun _ ↦ t) hc (fun _ ↦ ht) ht₀ (fun _ ↦ le_rfl)
+    have hcard : Fintype.card ι = (Fintype.card ι - 1) + 1 :=
+      (Nat.sub_add_cancel (Nat.succ_le_of_lt Fintype.card_pos)).symm
+    have hprod : (∏ _ : ι, t) = t ^ (Fintype.card ι - 1) * t := calc
+      (∏ _ : ι, t) = t ^ Fintype.card ι := by rw [prod_const, card_univ]
+      _ = t ^ ((Fintype.card ι - 1) + 1) := congrArg (t ^ ·) hcard
+      _ = _ := pow_succ _ _
+    rw [hprod, ← mul_assoc, mul_div_cancel_right₀ _ ht₀.ne'] at hbound
+    exact hbound
+
+end Semifield
 
 end TauCeti
