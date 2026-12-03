@@ -19,6 +19,11 @@ by the network is piecewise affine and hence continuous by `IsPiecewiseAffineOn.
 
 This is the forward direction of Theorem 2.1 of Arora, Basu, Mianjy and Mukherjee,
 *Understanding Deep Neural Networks with Rectified Linear Units*.
+
+For functions of one real variable, `AffineOffFinset` records a finite set outside which
+the function is affine on each open interval. These sets can be enlarged by
+`AffineOffFinset.mono` and combined under linear combinations by
+`AffineOffFinset.linearCombination`, using `Set.Ioo` and unions of `Finset`s.
 -/
 
 public section
@@ -64,5 +69,43 @@ theorem isPiecewiseAffineOn_of_reluNetComputes {f : (Fin n → ℝ) → ℝ}
     -- After substituting the input width, the input cast reduces to the identity.
     f x = (reluSpec d).realize θ x (Fin.cast hout.symm 0) := (hθ x).symm
     _ = output.toContinuousAffineMap ((reluSpec d).realize θ x) := (houtput _).symm
+
+/-- `AffineOffFinset g s` means that on each open interval disjoint from `s`,
+the function `g` agrees with a map of the form `fun x => c * x + e`. -/
+def AffineOffFinset (g : ℝ → ℝ) (s : Finset ℝ) : Prop :=
+  ∀ ⦃a b : ℝ⦄, Disjoint (Ioo a b) (s : Set ℝ) →
+    ∃ c e : ℝ, EqOn g (fun x => c * x + e) (Ioo a b)
+
+/-- AffineOffFinset is exactly the affine interval condition away from the finite set. -/
+theorem affineOffFinset_iff {g : ℝ → ℝ} {s : Finset ℝ} :
+    AffineOffFinset g s ↔
+      ∀ ⦃a b : ℝ⦄, Disjoint (Ioo a b) (s : Set ℝ) →
+        ∃ c e : ℝ, EqOn g (fun x => c * x + e) (Ioo a b) :=
+  Iff.rfl
+
+/-- Enlarging the allowed breakpoint set from `s` to `t` preserves `AffineOffFinset`. -/
+theorem AffineOffFinset.mono {g : ℝ → ℝ} {s t : Finset ℝ}
+    (hg : AffineOffFinset g s) (hst : s ⊆ t) : AffineOffFinset g t := by
+  apply affineOffFinset_iff.mpr
+  intro a b hab
+  have hsub : (s : Set ℝ) ⊆ (t : Set ℝ) := Finset.coe_subset.mpr hst
+  exact (affineOffFinset_iff.mp hg) (hab.mono_right hsub)
+
+/-- A linear combination of `g` and `h` is affine off the union of their allowed
+breakpoint sets `s` and `t`. -/
+theorem AffineOffFinset.linearCombination {g h : ℝ → ℝ} {s t : Finset ℝ}
+    (hg : AffineOffFinset g s) (hh : AffineOffFinset h t) (u v : ℝ) :
+    AffineOffFinset (fun x => u * g x + v * h x) (s ∪ t) := by
+  have hg_union : AffineOffFinset g (s ∪ t) := hg.mono Finset.subset_union_left
+  have hh_union : AffineOffFinset h (s ∪ t) := hh.mono Finset.subset_union_right
+  intro a b hab
+  obtain ⟨c, e, hg_eq⟩ := hg_union hab
+  obtain ⟨d, f, hh_eq⟩ := hh_union hab
+  refine ⟨u * c + v * d, u * e + v * f, ?_⟩
+  intro x hx
+  calc
+    u * g x + v * h x = u * (c * x + e) + v * (d * x + f) := by
+      rw [hg_eq hx, hh_eq hx]
+    _ = (u * c + v * d) * x + (u * e + v * f) := by ring
 
 end TauCeti
