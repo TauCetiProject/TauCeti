@@ -36,10 +36,10 @@ noncomputable def localDiscrepancy (P : Fin n → Fin s → ℝ) (x : Fin s → 
   ((Finset.univ.filter fun i ↦ P i ∈ Set.Icc 0 x).card : ℝ) / n - ∏ j, x j
 
 open Classical in
-/-- The formula for `localDiscrepancy P x` counts indices of `P` in the closed box
-`Set.Icc 0 x` and subtracts the coordinate product from the resulting fraction. -/
-@[simp]
-theorem localDiscrepancy_apply (P : Fin n → Fin s → ℝ) (x : Fin s → ℝ) :
+/-- The defining formula for `localDiscrepancy P x` as the fraction of indices in
+`Set.Icc 0 x` minus the coordinate product of `x`. This is not a simp rule: it would expand
+every occurrence of `localDiscrepancy` into a classical count. -/
+theorem localDiscrepancy_def (P : Fin n → Fin s → ℝ) (x : Fin s → ℝ) :
     localDiscrepancy P x =
       ((Finset.univ.filter fun i ↦ P i ∈ Set.Icc 0 x).card : ℝ) / n - ∏ j, x j :=
   (rfl)
@@ -56,16 +56,31 @@ theorem starDiscrepancy_eq_iSup (P : Fin n → Fin s → ℝ) :
       ⨆ x ∈ Set.Icc (0 : Fin s → ℝ) 1, ENNReal.ofReal |localDiscrepancy P x| :=
   (rfl)
 
+/-- Each corner value in the closed unit cube is bounded by the star discrepancy. -/
+theorem ofReal_abs_localDiscrepancy_le_starDiscrepancy (P : Fin n → Fin s → ℝ)
+    {x : Fin s → ℝ} (hx : x ∈ Set.Icc 0 1) :
+    ENNReal.ofReal |localDiscrepancy P x| ≤ starDiscrepancy P := by
+  rw [starDiscrepancy_eq_iSup]
+  exact le_iSup_of_le x (le_iSup_of_le hx le_rfl)
+
+/-- An upper bound for the absolute local discrepancy at every corner of the closed unit cube
+also bounds the star discrepancy. -/
+theorem starDiscrepancy_le (P : Fin n → Fin s → ℝ) {c : ℝ≥0∞}
+    (h : ∀ x ∈ Set.Icc (0 : Fin s → ℝ) 1, ENNReal.ofReal |localDiscrepancy P x| ≤ c) :
+    starDiscrepancy P ≤ c := by
+  rw [starDiscrepancy_eq_iSup]
+  exact iSup_le fun x ↦ iSup_le (h x)
+
 /-- The star discrepancy of any indexed family of points is at most `1`. -/
 @[simp]
-theorem starDiscrepancy_le_one (P : Fin n → Fin s → ℝ) : starDiscrepancy P ≤ 1  := by
+theorem starDiscrepancy_le_one (P : Fin n → Fin s → ℝ) : starDiscrepancy P ≤ 1 := by
   classical
-  rw [starDiscrepancy_eq_iSup]
-  refine iSup_le fun x ↦ iSup_le fun hx ↦ ENNReal.ofReal_le_one.mpr ?_
-  rw [localDiscrepancy_apply]
-  let count := (Finset.univ.filter fun i ↦ P i ∈ Set.Icc 0 x).card
-  have hcount : count ≤ n :=
-    (Finset.card_filter_le _ _).trans_eq (Fintype.card_fin n)
+  refine starDiscrepancy_le P fun x hx ↦ ENNReal.ofReal_le_one.mpr ?_
+  rw [localDiscrepancy_def]
+  set count := (Finset.univ.filter fun i ↦ P i ∈ Set.Icc 0 x).card with hcount_def
+  have hcount : count ≤ n := by
+    rw [hcount_def]
+    exact (Finset.card_filter_le _ _).trans_eq (Fintype.card_fin n)
   have hfrac₀ : 0 ≤ (count : ℝ) / n :=
     div_nonneg (Nat.cast_nonneg _) (Nat.cast_nonneg _)
   have hfrac₁ : (count : ℝ) / n ≤ 1 :=
@@ -74,8 +89,22 @@ theorem starDiscrepancy_le_one (P : Fin n → Fin s → ℝ) : starDiscrepancy P
   have hx₁ (j : Fin s) : x j ≤ 1 := hx.2 j
   have hvol₀ : 0 ≤ ∏ j, x j := Finset.prod_nonneg fun j _ ↦ hx₀ j
   have hvol₁ : ∏ j, x j ≤ 1 := Finset.prod_le_one₀ (fun j _ ↦ hx₀ j) (fun j _ ↦ hx₁ j)
-  have habs : |(count : ℝ) / n - ∏ j, x j| ≤ 1 :=
-    abs_le.mpr ⟨by linarith, by linarith⟩
-  exact habs
+  exact abs_le.mpr ⟨by linarith, by linarith⟩
+
+/-- Star discrepancy is strictly less than infinity, since it is at most one. -/
+theorem starDiscrepancy_lt_top (P : Fin n → Fin s → ℝ) : starDiscrepancy P < ∞ :=
+  (starDiscrepancy_le_one P).trans_lt ENNReal.one_lt_top
+
+/-- Star discrepancy is finite. -/
+theorem starDiscrepancy_ne_top (P : Fin n → Fin s → ℝ) : starDiscrepancy P ≠ ∞ :=
+  (starDiscrepancy_lt_top P).ne
+
+/-- Each local discrepancy is bounded by the real value of star discrepancy in the closed unit
+cube. -/
+theorem abs_localDiscrepancy_le_starDiscrepancy_toReal (P : Fin n → Fin s → ℝ)
+    {x : Fin s → ℝ} (hx : x ∈ Set.Icc 0 1) :
+    |localDiscrepancy P x| ≤ (starDiscrepancy P).toReal := by
+  apply (ENNReal.ofReal_le_iff_le_toReal (starDiscrepancy_ne_top P)).mp
+  exact ofReal_abs_localDiscrepancy_le_starDiscrepancy P hx
 
 end TauCeti.Probability
