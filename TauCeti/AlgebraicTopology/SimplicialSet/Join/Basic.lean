@@ -55,6 +55,7 @@ on standard simplices, and `SSet.join.homEquiv` identifies its maps from `X` wit
 * `SSet.join.hom_ext_joinFiber`: maps to a join are equal when they agree on the parts over the two
   vertices of `Δ[1]`; `SSet.join.hom_ext_of_comp_π`: maps of joins over `Δ[1]` are determined by
   their restrictions to the two factors.
+* `SSet.join.exists_eq_map`: every map of joins over `Δ[1]` is the join of two maps.
 * `SSet.join.homEquiv`: maps `X ⟶ K ⋆ L` correspond to join data on `X`, naturally in `X`
   (`SSet.join.homEquiv_comp`); this is the representability `SSet.join.representableBy`.
 * `SSet.join.edge_mem_joinFiber_zero`, `SSet.join.edge_mem_joinFiber_one`: an edge of `K ⋆ L`
@@ -979,6 +980,13 @@ lemma hom_ext_of_comp_π {F G : join K L ⟶ join K' L'} (hF : F ≫ π K' L' = 
     rw [← ha, Category.assoc, hl, Category.assoc]
   · obtain ⟨a, ha⟩ := exists_comp_inr_eq_iff.2 (joinFiber_ι_comp (π K L) 1)
     rw [← ha, Category.assoc, hr, Category.assoc]
+
+/-- A map of joins over `Δ[1]` is the join of two maps. -/
+lemma exists_eq_map {F : join K L ⟶ join K' L'} (hF : F ≫ π K' L' = π K L) :
+    ∃ (u : K ⟶ K') (v : L ⟶ L'), F = map u v := by
+  obtain ⟨u, hu⟩ := exists_comp_inl_eq_iff.2 (by simp [hF] : (inl K L ≫ F) ≫ π K' L' = _)
+  obtain ⟨v, hv⟩ := exists_comp_inr_eq_iff.2 (by simp [hF] : (inr K L ≫ F) ≫ π K' L' = _)
+  exact ⟨u, v, hom_ext_of_comp_π hF (by simp [hu]) (by simp [hv])⟩
 
 /-- The join of two terminal simplicial sets, such as `Δ[0] ⋆ Δ[0]`, is `Δ[1]`, through the
 projection `π K L`. -/

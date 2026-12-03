@@ -41,6 +41,7 @@ structure.
 
 * `SSet.Shrinking p`: a section of `p` together with a homotopy over `Y` from `p ≫ s` to `𝟙 X`.
 * `SSet.isSplitEpi_of_rlp_monomorphisms`: a trivial fibration is a split epimorphism.
+* `SSet.rlp_monomorphisms_of_precomp`: if `p` and `p ≫ q` are trivial fibrations, so is `q`.
 * `SSet.exists_homotopy_of_rlp_monomorphisms`: maps into the source of a trivial fibration which
   agree after composing with it are homotopic over its target.
 * `SSet.Shrinking.ofRLP`: every section of a trivial fibration extends to a shrinking.
@@ -84,6 +85,20 @@ lemma isSplitEpi_of_rlp_monomorphisms {p : X ⟶ Y} (hp : (monomorphisms SSet.{u
   have sq : CommSq (Subcomplex.isInitialBot.to X) (⊥ : Y.Subcomplex).ι p (𝟙 Y) :=
     ⟨Subcomplex.isInitialBot.hom_ext _ _⟩
   exact ⟨⟨sq.lift, sq.fac_right⟩⟩
+
+/-- If `p` and `p ≫ q` are trivial fibrations, so is `q`: lift the top map of a lifting problem for
+`q` along `p`, and solve the resulting lifting problem for `p ≫ q`. -/
+lemma rlp_monomorphisms_of_precomp {Z : SSet.{u}} {p : X ⟶ Y} {q : Y ⟶ Z}
+    (hp : (monomorphisms SSet.{u}).rlp p) (hpq : (monomorphisms SSet.{u}).rlp (p ≫ q)) :
+    (monomorphisms SSet.{u}).rlp q := by
+  intro A B i hi
+  have := isSplitEpi_of_rlp_monomorphisms hp
+  refine ⟨fun {a b} sq ↦ ?_⟩
+  have sq' : CommSq (a ≫ section_ p) i (p ≫ q) b := ⟨by simp [sq.w]⟩
+  have := hpq i hi
+  exact ⟨⟨{ l := sq'.lift ≫ p
+            fac_left := by rw [sq'.fac_left_assoc]; simp
+            fac_right := by rw [Category.assoc, sq'.fac_right] }⟩⟩
 
 /-- Two morphisms `f g : Z ⟶ X` which agree after composing with a morphism `p : X ⟶ Y` having
 the right lifting property with respect to all monomorphisms are homotopic over `Y`. -/

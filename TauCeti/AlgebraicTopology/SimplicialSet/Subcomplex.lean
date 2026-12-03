@@ -43,6 +43,8 @@ coslices over a diagram restricted to `⊥` are the whole simplicial set.
   holds for the inclusion of the range of `i ≫ f` into the range of `f`.
 * `SSet.Subcomplex.preimage_eq_subfunctor_preimage`: the preimage of a subcomplex is its preimage
   as a subfunctor.
+* `SSet.Subcomplex.exists_desc_iSup_range`: compatible maps out of a family of simplicial sets over
+  `X` glue to a map out of the union of their ranges in `X`.
 * `SSet.Subcomplex.not_nonempty_bot`: the empty subcomplex `⊥` is not nonempty.
 -/
 
@@ -163,6 +165,38 @@ subfunctor. -/
 lemma preimage_eq_subfunctor_preimage (A : X.Subcomplex) (p : Y ⟶ X) :
     A.preimage p = Subfunctor.preimage A p :=
   Subfunctor.ext (funext fun n ↦ by rw [preimage_obj, Subfunctor.preimage_obj])
+
+/-- **Gluing maps along a jointly surjective family.** Maps `g i : Z i ⟶ Y` glue to the union of
+the ranges of maps `f i : Z i ⟶ X` as soon as `g i` and `g j` agree on all simplices of `Z i` and
+`Z j` with the same image in `X`. The maps `f i` need not be monomorphisms. -/
+lemma exists_desc_iSup_range {ι : Type*} {Z : ι → SSet.{u}} (f : ∀ i, Z i ⟶ X) (g : ∀ i, Z i ⟶ Y)
+    (h : ∀ i j n (z : (Z i).obj n) (w : (Z j).obj n), (f i).app n z = (f j).app n w →
+      (g i).app n z = (g j).app n w) :
+    ∃ φ : ((⨆ i, range (f i) : X.Subcomplex) : SSet) ⟶ Y,
+      ∀ i, lift (f i) (le_iSup (fun i ↦ range (f i)) i) ≫ φ = g i := by
+  have hx {n : SimplexCategoryᵒᵖ} (x : ((⨆ i, range (f i) : X.Subcomplex) : SSet).obj n) :
+      ∃ (i : ι) (z : (Z i).obj n), (f i).app n z = x.val := by
+    simpa using x.property
+  choose i z hz using @hx
+  refine ⟨{ app n := ↾fun x ↦ (g (i x)).app n (z x), naturality n m a := ?_ }, fun j ↦ ?_⟩
+  · ext x
+    have e : ((⨆ i, range (f i) : X.Subcomplex) : SSet).map a x =
+      ⟨X.map a x.val, Subfunctor.map _ a x.property⟩ := rfl
+    simp only [ConcreteCategory.comp_apply, TypeCat.ofHom_apply, TypeCat.Fun.toFun_apply,
+      ← NatTrans.naturality_apply]
+    exact h _ _ _ _ _ (by rw [hz, NatTrans.naturality_apply, hz, e])
+  · ext n x
+    exact h _ _ _ _ _ (hz _)
+
+/-- Maps out of the union of the ranges of maps `f i : Z i ⟶ X` are equal when their restrictions
+to every `Z i` are. -/
+lemma hom_ext_iSup_range {ι : Type*} {Z : ι → SSet.{u}} {f : ∀ i, Z i ⟶ X}
+    {φ ψ : ((⨆ i, range (f i) : X.Subcomplex) : SSet) ⟶ Y}
+    (h : ∀ i, lift (f i) (le_iSup (fun i ↦ range (f i)) i) ≫ φ =
+      lift (f i) (le_iSup (fun i ↦ range (f i)) i) ≫ ψ) : φ = ψ := by
+  ext n ⟨x, hx⟩
+  obtain ⟨i, z, rfl⟩ : ∃ (i : ι) (z : (Z i).obj n), (f i).app n z = x := by simpa using hx
+  exact congr($(h i).app n z)
 
 /-- The empty subcomplex has no simplices: it has dimension `< 0`. -/
 @[simp]
