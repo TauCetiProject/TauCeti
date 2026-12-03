@@ -227,16 +227,15 @@ theorem none_notMem_activeSet_simplex_zero {a : ℝ} (ha : a ≠ 0) :
     none ∉ activeSet (facetPairing ((Int.castAddHom ℝ).compLeft κ) (simplexNormal κ))
       (simplexSupport a) 0 := by
   rw [← weightedSimplexNormal_one, activeSet_weightedSimplex_zero ha]
-  exact not_not_intro rfl
+  simp
 
 /-- The facets of the simplex active at the vertex `a e p*`: all of them except the coordinate
 facet `x (e p) = 0`. -/
 theorem mem_activeSet_simplex_smul_proj_iff {a : ℝ} (ha : a ≠ 0) {p : κ} {o : Option κ} :
     o ∈ activeSet (facetPairing ((Int.castAddHom ℝ).compLeft κ) (simplexNormal κ))
       (simplexSupport a) (a • ContinuousLinearMap.proj p) ↔ o ≠ some p := by
-  have h := activeSet_weightedSimplex_smul_proj (w := 1) ha (p := p) one_ne_zero
-  rw [weightedSimplexNormal_one, Pi.one_apply, Nat.cast_one, div_one] at h
-  rw [h, mem_compl_singleton_iff]
+  simpa using
+    congrArg (o ∈ ·) (activeSet_weightedSimplex_smul_proj (w := 1) ha (p := p) one_ne_zero)
 
 /-- At the vertex `0` of the standard simplex, the edge vector indexed by (leaving) the facet
 `x (e k) ≥ 0` is the coordinate functional `e k*`, the edge towards `a e k*`. -/
