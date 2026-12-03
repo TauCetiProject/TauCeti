@@ -11,12 +11,13 @@ public import TauCeti.Analysis.Distribution.WaveFrontSet.TensorProduct
 import TauCeti.Algebra.Module.ZLattice.Scaling
 import TauCeti.Algebra.Module.ZLattice.Summable
 import TauCeti.Analysis.Convex.Cone.InfDist
-import TauCeti.Analysis.Distribution.BanachSteinhaus
+import TauCeti.Analysis.Distribution.Order
 import TauCeti.Analysis.Distribution.TestFunction.Compact
 import TauCeti.Analysis.Distribution.TestFunction.FourierSeries
 import TauCeti.Analysis.Distribution.TestFunction.Frechet
 import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
 import TauCeti.Analysis.Distribution.TestFunction.Prod
+import TauCeti.Analysis.Distribution.TestFunction.Schwartz
 import TauCeti.Analysis.Distribution.WaveFrontSet.Localization
 import TauCeti.Analysis.LocallyConvex.Bounded
 import TauCeti.Analysis.Fourier.Continuous
