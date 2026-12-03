@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.CyclicCohomology.Normalized.HKR.Connes
+import TauCeti.Algebra.Algebra.NatCast
 import TauCeti.Algebra.Homology.ModuleCat.Basic
 
 /-!
@@ -57,37 +58,22 @@ namespace TauCeti.normalizedHochschildChains
 
 variable (R A : Type*) [CommRing R] [CommRing A] [Algebra R A] [Algebra ℚ R]
 
-/-- The scalar `1 / n!` in a `ℚ`-algebra `R`. -/
-private abbrev factorialInv (n : ℕ) : R :=
-  algebraMap ℚ R (n.factorial : ℚ)⁻¹
-
-private theorem factorialInv_mul_factorial (n : ℕ) :
-    factorialInv R n * (n.factorial : R) = 1 := by
-  rw [factorialInv, ← map_natCast (algebraMap ℚ R), ← map_mul,
-    inv_mul_cancel₀ (Nat.cast_ne_zero.2 n.factorial_ne_zero), map_one]
-
-private theorem factorialInv_succ_mul (n : ℕ) :
-    factorialInv R (n + 1) * ((n + 1 : ℕ) : R) = factorialInv R n := by
-  rw [factorialInv, factorialInv, ← map_natCast (algebraMap ℚ R), ← map_mul, Nat.factorial_succ,
-    Nat.cast_mul, mul_inv, mul_comm ((n + 1 : ℕ) : ℚ)⁻¹, mul_assoc,
-    inv_mul_cancel₀ (Nat.cast_ne_zero.2 n.succ_ne_zero), mul_one]
-
 /-- **The scaled HKR projection** `μ_n = π_n / n!` on normalized Hochschild chains, sending
 `a₀ ⊗ a₁ ⊗ ⋯ ⊗ aₙ` to `(1 / n!) a₀ da₁ ∧ ⋯ ∧ daₙ`. -/
-@[expose] def hkrScaledProjection (n : ℕ) :
+def hkrScaledProjection (n : ℕ) :
     normalizedHochschildChains R A n →ₗ[R] ⋀[A]^n (Ω[A⁄R]) :=
   algebraMap ℚ R (n.factorial : ℚ)⁻¹ • hkrProjection R A n
 
 /-- `μ_n x` is `1 / n!` times the HKR projection `π_n x`. -/
 theorem hkrScaledProjection_apply (n : ℕ) (x : normalizedHochschildChains R A n) :
-    hkrScaledProjection R A n x = algebraMap ℚ R (n.factorial : ℚ)⁻¹ • hkrProjection R A n x :=
-  rfl
+    hkrScaledProjection R A n x = algebraMap ℚ R (n.factorial : ℚ)⁻¹ • hkrProjection R A n x := by
+  rw [hkrScaledProjection, LinearMap.smul_apply]
 
 /-- `n! • μ_n = π_n`. -/
 theorem factorial_smul_hkrScaledProjection (n : ℕ) (x : normalizedHochschildChains R A n) :
     n.factorial • hkrScaledProjection R A n x = hkrProjection R A n x := by
-  rw [hkrScaledProjection_apply, ← Nat.cast_smul_eq_nsmul R, smul_smul, mul_comm,
-    ← factorialInv, factorialInv_mul_factorial, one_smul]
+  rw [hkrScaledProjection_apply,
+    TauCeti.nsmul_algebraMap_inv_natCast_smul (Nat.cast_ne_zero.2 n.factorial_ne_zero)]
 
 /-- `μ_0` is the HKR projection `π_0`, the identification of zero-chains with `A`. -/
 @[simp]
@@ -102,6 +88,7 @@ theorem hkrScaledProjection_one (x : normalizedHochschildChains R A 1) :
   rw [← factorial_smul_hkrScaledProjection, Nat.factorial_one, one_smul]
 
 /-- `μ_n` sends `a₀ ⊗ a₁ ⊗ ⋯ ⊗ aₙ` to `(1 / n!) a₀ da₁ ∧ ⋯ ∧ daₙ`. -/
+@[simp]
 theorem hkrScaledProjection_tensor (n : ℕ) (a : Fin (n + 1) → A) :
     hkrScaledProjection R A n (tensor R A n a) =
       algebraMap ℚ R (n.factorial : ℚ)⁻¹ •
@@ -114,8 +101,8 @@ theorem hkrScaledProjection_tensor (n : ℕ) (a : Fin (n + 1) → A) :
 theorem hkrScaledProjection_antisymmetrizedChain (n : ℕ) (a₀ : A) (a : Fin n → A) :
     hkrScaledProjection R A n (antisymmetrizedChain R A n a₀ a) =
       a₀ • exteriorPower.ιMulti A n (fun i ↦ KaehlerDifferential.D R A (a i)) := by
-  rw [hkrScaledProjection_apply, hkrProjection_antisymmetrizedChain, ← Nat.cast_smul_eq_nsmul R,
-    smul_smul, ← factorialInv, factorialInv_mul_factorial, one_smul]
+  rw [hkrScaledProjection_apply, hkrProjection_antisymmetrizedChain,
+    TauCeti.algebraMap_inv_natCast_smul_nsmul (Nat.cast_ne_zero.2 n.factorial_ne_zero)]
 
 /-- **`μ_n` kills Hochschild boundaries**: `μ_n ∘ b = 0`. -/
 @[simp]
@@ -124,12 +111,15 @@ theorem hkrScaledProjection_comp_b (n : ℕ) : hkrScaledProjection R A n ∘ₗ 
 
 /-- **`μ` intertwines Connes' operator with the de Rham differential**:
 `μ_{n+1} ∘ B = d ∘ μ_n` on normalized chains. -/
+@[simp]
 theorem hkrScaledProjection_B (n : ℕ) (x : normalizedHochschildChains R A n) :
     hkrScaledProjection R A (n + 1) (B R A n x) =
       TauCeti.DeRham.d R A n (hkrScaledProjection R A n x) := by
-  rw [hkrScaledProjection_apply, hkrProjection_B, ← Nat.cast_smul_eq_nsmul R, smul_smul,
-    ← factorialInv, factorialInv_succ_mul, hkrScaledProjection, LinearMap.smul_apply,
-    LinearMap.map_smul_of_tower]
+  -- `1 / (n + 1)! = (1 / n!) (1 / (n + 1))`, and `1 / (n + 1)` cancels the factor `n + 1`.
+  rw [hkrScaledProjection_apply, hkrProjection_B, Nat.factorial_succ, Nat.cast_mul, mul_inv,
+    mul_comm, map_mul, mul_smul,
+    TauCeti.algebraMap_inv_natCast_smul_nsmul (Nat.cast_ne_zero.2 n.succ_ne_zero),
+    hkrScaledProjection_apply, LinearMap.map_smul_of_tower]
 
 /-- `μ_{n+1} ∘ B = d ∘ μ_n`, as an equality of linear maps. -/
 theorem hkrScaledProjection_comp_B (n : ℕ) :
@@ -140,9 +130,22 @@ theorem hkrScaledProjection_comp_B (n : ℕ) :
 section Homology
 
 /-- The scaled HKR projection `μ_n = π_n / n!` on normalized Hochschild homology. -/
-@[expose] def hkrHomologyScaledProjection (n : ℕ) :
+def hkrHomologyScaledProjection (n : ℕ) :
     (chainComplex R A).homology n →ₗ[R] ⋀[A]^n (Ω[A⁄R]) :=
   algebraMap ℚ R (n.factorial : ℚ)⁻¹ • hkrHomologyProjection R A n
+
+/-- On homology, `μ_n x` is `1 / n!` times the HKR projection `π_n x`. -/
+theorem hkrHomologyScaledProjection_apply (n : ℕ) (x : (chainComplex R A).homology n) :
+    hkrHomologyScaledProjection R A n x =
+      algebraMap ℚ R (n.factorial : ℚ)⁻¹ • hkrHomologyProjection R A n x := by
+  rw [hkrHomologyScaledProjection, LinearMap.smul_apply]
+
+/-- `n! • μ_n = π_n` on homology. -/
+theorem factorial_smul_hkrHomologyScaledProjection (n : ℕ)
+    (x : (chainComplex R A).homology n) :
+    n.factorial • hkrHomologyScaledProjection R A n x = hkrHomologyProjection R A n x := by
+  rw [hkrHomologyScaledProjection_apply,
+    TauCeti.nsmul_algebraMap_inv_natCast_smul (Nat.cast_ne_zero.2 n.factorial_ne_zero)]
 
 /-- `μ_n` on the class of a cycle is `μ_n` of the cycle. -/
 @[simp]
@@ -150,16 +153,24 @@ theorem hkrHomologyScaledProjection_homologyπ (n : ℕ) (z : (chainComplex R A)
     hkrHomologyScaledProjection R A n ((chainComplex R A).homologyπ n z) =
       hkrScaledProjection R A n
         ((chainComplexXIso R A n).hom ((chainComplex R A).iCycles n z)) := by
-  rw [hkrHomologyScaledProjection, LinearMap.smul_apply, hkrHomologyProjection_homologyπ]
-  rfl
+  rw [hkrHomologyScaledProjection_apply, hkrHomologyProjection_homologyπ,
+    hkrScaledProjection_apply]
+
+/-- `μ_n` of an antisymmetrized class is the corresponding form:
+`μ_n [∑_σ sgn σ • a₀ ⊗ a_σ(1) ⊗ ⋯ ⊗ a_σ(n)] = a₀ da₁ ∧ ⋯ ∧ daₙ`. -/
+@[simp]
+theorem hkrHomologyScaledProjection_antisymmetrizedClass (n : ℕ) (a₀ : A) (a : Fin n → A) :
+    hkrHomologyScaledProjection R A n (antisymmetrizedClass R A n a₀ a) =
+      a₀ • exteriorPower.ιMulti A n (fun i ↦ KaehlerDifferential.D R A (a i)) := by
+  rw [hkrHomologyScaledProjection_apply, hkrHomologyProjection_antisymmetrizedClass,
+    TauCeti.algebraMap_inv_natCast_smul_nsmul (Nat.cast_ne_zero.2 n.factorial_ne_zero)]
 
 /-- **`μ_n` is a retraction of the antisymmetrization map**: `μ_n ∘ ε_n = id`. -/
 @[simp]
 theorem hkrHomologyScaledProjection_hkrAntisymmetrization (n : ℕ) (ω : ⋀[A]^n (Ω[A⁄R])) :
     hkrHomologyScaledProjection R A n (hkrAntisymmetrization R A n ω) = ω := by
-  rw [hkrHomologyScaledProjection, LinearMap.smul_apply,
-    hkrHomologyProjection_hkrAntisymmetrization, ← Nat.cast_smul_eq_nsmul R, smul_smul,
-    factorialInv_mul_factorial, one_smul]
+  rw [hkrHomologyScaledProjection_apply, hkrHomologyProjection_hkrAntisymmetrization,
+    TauCeti.algebraMap_inv_natCast_smul_nsmul (Nat.cast_ne_zero.2 n.factorial_ne_zero)]
 
 /-- `μ_n` is a left inverse of the antisymmetrization map `ε_n`. -/
 theorem leftInverse_hkrHomologyScaledProjection (n : ℕ) :
@@ -173,6 +184,7 @@ theorem hkrHomologyScaledProjection_surjective (n : ℕ) :
 
 /-- **`μ` intertwines Connes' operator with the de Rham differential on homology**:
 `μ_{n+1} ∘ B = d ∘ μ_n` on normalized Hochschild homology. -/
+@[simp]
 theorem hkrHomologyScaledProjection_homologyB (n : ℕ) (x : (chainComplex R A).homology n) :
     hkrHomologyScaledProjection R A (n + 1) (homologyB R A n x) =
       TauCeti.DeRham.d R A n (hkrHomologyScaledProjection R A n x) := by
