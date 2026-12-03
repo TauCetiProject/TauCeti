@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Constructions.HaarToSphere
 import TauCeti.Analysis.InnerProductSpace.Harmonic.MeanValue.Basic
 import TauCeti.Analysis.PDE.FundamentalSolution.Euclidean.Distribution
 import TauCeti.MeasureTheory.Constructions.HaarToSphere
+import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Group.Integral
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
@@ -154,13 +155,9 @@ section Ball
 
 /-- The kernel `y ↦ Gₙ(x - y)` with pole `x` is integrable on every ball. -/
 private theorem integrableOn_ball_newtonianKernel_sub (x c : EuclideanSpace ℝ (Fin n)) (R : ℝ) :
-    IntegrableOn (fun y ↦ newtonianKernel n (x - y)) (ball c R) := by
-  have h := (locallyIntegrable_newtonianKernel n).integrableOn_isCompact
-    (isCompact_closedBall (x - c) R)
-  refine (((volume.measurePreserving_sub_left x).integrableOn_comp_preimage
-    (MeasurableEquiv.subLeft x).measurableEmbedding).2 h).mono_set fun y hy ↦ ?_
-  rw [mem_preimage, mem_closedBall, dist_eq_norm, sub_sub_sub_cancel_left, ← dist_eq_norm]
-  exact (mem_ball'.1 hy).le
+    IntegrableOn (fun y ↦ newtonianKernel n (x - y)) (ball c R) :=
+  ((locallyIntegrable_newtonianKernel n).comp_sub_left x).integrableOn_isCompact
+    (isCompact_closedBall c R) |>.mono_set ball_subset_closedBall
 
 /-- The Newtonian potential of a ball centred at the origin, in polar coordinates: the integral
 over the radii `s ∈ (r, R)` of the potentials of the spheres of radius `s`. -/
