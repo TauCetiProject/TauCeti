@@ -46,32 +46,24 @@ theorem isSquare_classGroup_of_card_primeFactors_discr_eq_one (hK : Module.finra
 
 /-- In a quadratic field of prime discriminant, a nonzero fractional ideal is a
 principal multiple of the square of a nonzero integral ideal. -/
-theorem exists_eq_spanSingleton_mul_sq_of_prime_discriminant (hK : Module.finrank ℚ K = 2)
+theorem exists_eq_spanSingleton_mul_sq_of_isPrimeDiscriminant (hK : Module.finrank ℚ K = 2)
     (hD : IsPrimeDiscriminant (discr K)) (I : (FractionalIdeal (𝓞 K)⁰ K)ˣ) :
     ∃ (x : Kˣ) (J : (Ideal (𝓞 K))⁰), (I : FractionalIdeal (𝓞 K)⁰ K) =
       FractionalIdeal.spanSingleton (𝓞 K)⁰ (x : K) * (J : FractionalIdeal (𝓞 K)⁰ K) ^ 2 := by
   apply (ClassGroup.isSquare_mk_iff I).mp
   refine isSquare_classGroup_of_card_primeFactors_discr_eq_one hK ?_ _
-  have hset : (discr K).natAbs.primeFactors = {primeDiscriminantPrime (discr K)} := by
-    ext p
-    rw [Finset.mem_singleton, Nat.mem_primeFactors, ← Int.natCast_dvd]
-    refine ⟨fun hp ↦ (natCast_dvd_primeDiscriminant_iff hD hp.1).mp hp.2.1, ?_⟩
-    rintro rfl
-    have hp := prime_primeDiscriminantPrime hD
-    exact ⟨hp, (natCast_dvd_primeDiscriminant_iff hD hp).mpr rfl,
-      Int.natAbs_ne_zero.mpr (discr_ne_zero K)⟩
-  simp [hset]
+  rw [hD.natAbs_primeFactors, Finset.card_singleton]
 
 /-- A complex rescaling of the image of a nonzero fractional ideal in a quadratic field
 of prime discriminant is a complex rescaling of the image of the square of an integral ideal.
 For an imaginary quadratic field these images are lattices in `ℂ`. -/
-theorem exists_scaled_image_ideal_sq_of_prime_discriminant (hK : Module.finrank ℚ K = 2)
+theorem exists_image_mul_eq_image_mul_sq_of_isPrimeDiscriminant (hK : Module.finrank ℚ K = 2)
     (hD : IsPrimeDiscriminant (discr K)) (σ : K →+* ℂ) (c : ℂˣ)
     (I : (FractionalIdeal (𝓞 K)⁰ K)ˣ) :
     ∃ (w : ℂˣ) (J : (Ideal (𝓞 K))⁰),
       ((c : ℂ) * σ ·) '' ((I : FractionalIdeal (𝓞 K)⁰ K) : Set K) =
         ((w : ℂ) * σ ·) '' (↑((J : FractionalIdeal (𝓞 K)⁰ K) ^ 2) : Set K) := by
-  obtain ⟨x, J, hJ⟩ := exists_eq_spanSingleton_mul_sq_of_prime_discriminant hK hD I
+  obtain ⟨x, J, hJ⟩ := exists_eq_spanSingleton_mul_sq_of_isPrimeDiscriminant hK hD I
   refine ⟨c * Units.map σ.toMonoidHom x, J, ?_⟩
   rw [hJ]
   ext z
