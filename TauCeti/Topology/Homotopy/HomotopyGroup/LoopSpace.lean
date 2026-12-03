@@ -518,6 +518,27 @@ theorem HomotopyGroup.fundamentalGroupLoopSpaceMulEquiv_fromPath_mk_surjective :
   exact fundamentalGroupLoopSpaceMulEquiv.surjective.comp
     (hfrom.comp Path.Homotopic.Quotient.mk_surjective)
 
+/-- **Reversing the loops of a double loop inverts its class in `π₂`.** The map induced on
+`π₁(Ω X x, refl x)` by reversing loops, `Path.symm`, which fixes the constant loop, corresponds
+under `fundamentalGroupLoopSpaceMulEquiv` to inversion in `π₂(X, x)`: it reverses the second
+coordinate of the square `(s, t) ↦ β s t`. -/
+theorem HomotopyGroup.fundamentalGroupLoopSpaceMulEquiv_mapOfEq_symm
+    (a : FundamentalGroup (Ω X x) (Path.refl x)) :
+    fundamentalGroupLoopSpaceMulEquiv
+        (FundamentalGroup.mapOfEq ⟨Path.symm, Path.continuous_symm⟩ Path.refl_symm a) =
+      (fundamentalGroupLoopSpaceMulEquiv a)⁻¹ := by
+  obtain ⟨β, hβ⟩ := Path.Homotopic.Quotient.mk_surjective (FundamentalGroup.toPath a)
+  -- An element of the fundamental group is `FundamentalGroup.fromPath` of its `toPath`.
+  obtain rfl : FundamentalGroup.fromPath (.mk β) = a := congrArg FundamentalGroup.fromPath hβ
+  rw [FundamentalGroup.mapOfEq_apply, ← Path.Homotopic.Quotient.mk_map,
+    ← Path.Homotopic.Quotient.mk_cast, fundamentalGroupLoopSpaceMulEquiv_fromPath_mk,
+    fundamentalGroupLoopSpaceMulEquiv_fromPath_mk, HomotopyGroup.inv_spec (i := 1)]
+  refine congrArg _ (GenLoop.ext _ _ fun z => ?_)
+  rw [GenLoop.fromDoubleLoop_apply, GenLoop.symmAt, GenLoop.coe_copy]
+  simp only [GenLoop.fromDoubleLoop_apply, Fin.isValue, ↓reduceIte]
+  -- Casting and mapping a path keep its values, and `Path.symm` precomposes with `σ`.
+  rfl
+
 section Natural
 
 variable {Y : Type*} [TopologicalSpace Y] {y : Y}

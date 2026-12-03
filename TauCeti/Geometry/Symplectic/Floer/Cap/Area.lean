@@ -306,6 +306,17 @@ theorem toPath_comp_prodMap_neg_apply (hw : IsSmoothBasedHomotopy I γ₁ γ₂ 
     simp only [toPath_apply, Path.symm_apply, Function.comp_apply, Prod.map_apply, id_eq,
       hw.apply_neg, unitInterval.coe_symm_eq]
 
+/-- **Reversing the loop direction negates the integral.** Reversing the loop direction of a
+smooth based homotopy `w` changes the sign of the integral of a two-form over the unit square. -/
+theorem rectangleIntegral_comp_prodMap_neg (φ : RoughForm I M F 2)
+    (hw : IsSmoothBasedHomotopy I γ₁ γ₂ w) :
+    rectangleIntegral φ (w ∘ Prod.map id Neg.neg) (0, 0) (1, 1) =
+      -rectangleIntegral φ w (0, 0) (1, 1) := by
+  -- By periodicity, `w (s, -t) = w (s, 1 - t)`.
+  have h : w ∘ Prod.map id Neg.neg = w ∘ Prod.map id (fun t ↦ 1 - t) :=
+    funext fun z ↦ hw.apply_neg z.1 z.2
+  rw [h, rectangleIntegral_comp_prodMap_id_one_sub φ (hw.contMDiff.mdifferentiable (by simp))]
+
 /-- The concatenation of the paths in the loop space of two smooth based homotopies `w` and `v`,
 reparametrized by `concatReparamI`, is the path of their concatenation `rectangleTrans w v`. -/
 private theorem trans_reparam_apply (hw : IsSmoothBasedHomotopy I γ₁ γ₂ w)
