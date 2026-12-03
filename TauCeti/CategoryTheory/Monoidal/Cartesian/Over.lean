@@ -28,7 +28,9 @@ projection in `Over R`, then the restriction of `f.left` to the fibre of
 `pullback.snd X.hom Y.hom` over `y : R ⟶ Y.left` factors through the projection to `R`.
 
 `CategoryTheory.Over.mapPullbackAdj_homEquiv_symm_smul` identifies the transpose of an action
-on base-changed points with the action on their transposes.
+on base-changed points with the action on their transposes, and
+`CategoryTheory.Over.mapPullbackAdjHomMulEquiv` shows that transposition is multiplicative on
+points of a group object.
 
 Finally, `CategoryTheory.Over.mapGrpPullbackComp` lifts Mathlib's `Over.pullbackComp` to group
 objects: base change of group objects along `f ≫ g` is base change along `g` followed by base change
@@ -95,6 +97,19 @@ lemma mapPullbackAdj_homEquiv_symm_smul
         Functor.Monoidal.μ_snd, lift_snd]
   rw [Hom.smul_def, Hom.smul_def, Functor.modObjObj_smul, ← Category.assoc,
     Adjunction.homEquiv_naturality_right_symm, h]
+
+/-- Transposition along `Over.map p ⊣ Over.pullback p` is multiplicative on points of a group
+object `M`: it identifies the group of points of `M` with values in `(Over.map p).obj T` with the
+group of points of the base change of `M` with values in `T`. -/
+@[expose, simps! apply symm_apply]
+noncomputable def mapPullbackAdjHomMulEquiv {S' : C} (p : S' ⟶ S) (M : Grp (Over S))
+    (T : Over S') :
+    ((Over.map p).obj T ⟶ M.X) ≃* (T ⟶ ((Over.pullback p).mapGrp.obj M).X) where
+  __ := (Over.mapPullbackAdj p).homEquiv T M.X
+  map_mul' f g := by
+    simp only [Equiv.toFun_as_coe, Adjunction.homEquiv_unit]
+    exact ((congrArg _ (Functor.map_mul (Over.pullback p) f g)).trans
+      (MonObj.comp_mul _ _ _) :)
 
 /-! ### Multiplicative morphisms between slices over different bases -/
 

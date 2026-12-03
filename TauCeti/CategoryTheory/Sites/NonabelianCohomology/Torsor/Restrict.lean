@@ -11,7 +11,8 @@ public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Torsor.Basic
 /-!
 # Restriction of torsors along a cocontinuous functor
 
-A continuous and cocontinuous functor of sites restricts torsors and their morphisms.
+A continuous and cocontinuous functor of sites restricts torsors and their morphisms
+(`CategoryTheory.Sheaf.Torsor.restrictFunctor`).
 Local nonemptiness is preserved by cocontinuity, and the action is the original action
 on the sections over the image object.
 -/
@@ -78,6 +79,14 @@ lemma restrictMap_id (Q : Torsor G) : restrictMap J u (𝟙 Q) = 𝟙 (Q.restric
 lemma restrictMap_comp {P Q R : Torsor G} (f : P ⟶ Q) (g : Q ⟶ R) :
     restrictMap J u (f ≫ g) = restrictMap J u f ≫ restrictMap J u g :=
   hom_ext ((u.sheafPushforwardContinuous (Type w) J K).map_comp f.hom g.hom)
+
+variable (G) in
+/-- The restriction of torsors `Torsor.restrict` along a continuous and cocontinuous functor `u`,
+as a functor from `G`-torsors to torsors under the restriction `u_* G`. -/
+@[expose, simps]
+def restrictFunctor : Torsor G ⥤ Torsor ((u.sheafPushforwardContinuous GrpCat.{w} J K).obj G) where
+  obj Q := Q.restrict J u
+  map f := restrictMap J u f
 
 end Torsor
 
