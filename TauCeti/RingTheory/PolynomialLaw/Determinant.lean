@@ -66,8 +66,9 @@ to be a ring.
   and the signed characteristic polynomial over rings. Splitting a word into the products on
   either side of a cut and exchanging those factors shows that its characteristic coefficients
   are independent of the cut.
-* `TauCeti.Determinant.map_one_add_mul_comm`: at `X = 1`, the unsigned cyclic identity gives
-  `D(1 + xy) = D(1 + yx)`.
+* `TauCeti.Determinant.toFun_one_add_mul_comm`, `TauCeti.Determinant.map_one_add_mul_comm`: at
+  `X = 1`, the unsigned cyclic identity gives `D(1 + uv) = D(1 + vu)`, after scalar extension
+  and on `R`.
 * `TauCeti.Determinant.charCoeff_inv_mul_apply`: `Λ_(d - i)(u⁻¹) D(u) = Λᵢ(u)` for a unit `u`.
 * `TauCeti.Determinant.charpoly`: the characteristic polynomial, monic of degree `d`, with
   `χ(x, 0) = (-1)ᵈ D x` and `χ(1, X) = (X - 1)ᵈ`.
@@ -455,6 +456,28 @@ theorem rid_toFun_rTensor_C_mul_add_X_tmul_one_comm
     Algebra.TensorProduct.map_tmul, AlgHom.id_apply, ψ, AlgHom.restrictScalars_apply,
     aeval_X, zero_tmul, add_zero, aeval_C, Algebra.algebraMap_self_apply] at hspec
   simpa only [lift, _root_.map_mul] using congrArg (Algebra.TensorProduct.rid A A S[X]) hspec
+
+/-- Over an additively cancellative commutative coefficient algebra `S`,
+`D_S(1 + u v) = D_S(1 + v u)` for all `u, v ∈ S ⊗[A] R`
+([Chenevier, Lemma 1.12(i)](https://arxiv.org/abs/0809.0415)). -/
+theorem toFun_one_add_mul_comm {S : Type*} [CommSemiring S] [Algebra A S] [IsCancelAdd S]
+    (u v : S ⊗[A] R) :
+    D.toLaw.toFun S (1 + u * v) = D.toLaw.toFun S (1 + v * u) := by
+  -- Evaluate the unsigned polynomials `D(X + u v)` and `D(X + v u)` at `X = 1`.
+  let ev : S[X] →ₐ[A] S := (aeval (R := S) (1 : S)).restrictScalars A
+  have hev (w : S ⊗[A] R) : ev.toLinearMap.rTensor R
+      (Algebra.TensorProduct.rTensor R (IsScalarTower.toAlgHom A S S[X]) w + X ⊗ₜ 1) =
+        1 + w := by
+    have hc : ev.comp (IsScalarTower.toAlgHom A S S[X]) = AlgHom.id A S := by ext; simp [ev]
+    rw [AlgHom.rTensor_toLinearMap_apply, map_add, add_comm]
+    simp only [Algebra.TensorProduct.rTensor, ← AlgHom.comp_apply,
+      ← Algebra.TensorProduct.map_comp, hc, AlgHom.id_comp, Algebra.TensorProduct.map_id,
+      AlgHom.id_apply]
+    simp [ev, Algebra.TensorProduct.one_def]
+  have h := congrArg ev (D.rid_toFun_rTensor_C_mul_add_X_tmul_one_comm u v)
+  rw [AlgHom.apply_tensorProduct_rid, AlgHom.apply_tensorProduct_rid, PolynomialLaw.isCompat_apply,
+    PolynomialLaw.isCompat_apply, hev, hev] at h
+  exact (Algebra.TensorProduct.rid A A S).injective h
 
 section IsCancelAdd
 
