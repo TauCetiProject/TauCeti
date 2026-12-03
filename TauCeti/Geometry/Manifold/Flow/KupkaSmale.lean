@@ -388,15 +388,13 @@ private theorem surjective_fderiv_chartOrbitEquation_of_comp {Λ' : Type*}
   set G : (ℝ × E) × Λ' →L[ℝ] (ℝ × E) × Λ := (ContinuousLinearMap.id ℝ (ℝ × E)).prodMap L
   have hG : chartOrbitEquation (fun u ↦ V (L u)) p = chartOrbitEquation V p ∘ G := by
     funext z
-    rfl
+    simp [chartOrbitEquation, G]
   have hG0 : G ((t, extChartAt I p x), 0) = ((t, extChartAt I p x), 0) := by simp [G]
   have hd : DifferentiableAt ℝ (chartOrbitEquation V p) (G ((t, extChartAt I p x), 0)) := by
     rw [hG0]
     exact (contDiffAt_chartOrbitEquation hV hx hdom hfx).differentiableAt (by simp)
   rw [hG, fderiv_comp _ hd G.differentiableAt, G.fderiv, hG0] at hsurj
-  intro y
-  obtain ⟨a, ha⟩ := hsurj y
-  exact ⟨G a, ha⟩
+  exact Function.Surjective.of_comp (g := G) hsurj
 
 /-- **Generic parameters make a closed orbit nondegenerate.** Let `V` be a smooth family of
 vector fields indexed by a finite-dimensional space `Λ`, and let `p` lie on a closed orbit of
