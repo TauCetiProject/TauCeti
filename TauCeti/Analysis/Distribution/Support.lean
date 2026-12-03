@@ -180,7 +180,7 @@ theorem dsupport_comp_evalCLM_comp_toBoundedContinuousFunctionCLM_subset
       (TestFunction.toBoundedContinuousFunctionCLM ℝ : 𝓓^{n}(Ω, F) →L[ℝ] _)) =
       fun φ ↦ ℓ.toAddMonoidHom (φ x) := by
     ext φ
-    simp
+    simp [TestFunction.coe_toBoundedContinuousFunction]
   rw [h]
   exact dsupport_apply_apply_subset ℓ.toAddMonoidHom
 
@@ -597,7 +597,7 @@ theorem augmentation_comp_evalCLM_comp_toBoundedContinuousFunctionCLM
       (TestFunction.toBoundedContinuousFunctionCLM ℝ : 𝓓^{n}(Ω, F) →L[ℝ] _)) =
       fun φ ↦ ℓ.toAddMonoidHom (φ x) := by
     ext φ
-    simp
+    simp [TestFunction.coe_toBoundedContinuousFunction]
   rw [h]
   simpa using augmentation_apply_apply hx ℓ.toAddMonoidHom c
 

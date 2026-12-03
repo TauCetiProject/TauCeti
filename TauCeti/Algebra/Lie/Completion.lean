@@ -68,7 +68,7 @@ private noncomputable def projectionLinear (k : ℕ) : completion I hI →ₗ[R]
 
 private theorem factor_projectionLinear {k l : ℕ} (h : k ≤ l) (x : completion I hI) :
     LieIdeal.factor (hI h) (projectionLinear I hI l x) = projectionLinear I hI k x := by
-  simpa only [projectionLinear, LinearMap.comp_apply, LinearEquiv.coe_coe,
+  simpa only [projectionLinear, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     ModuleTower.limπ_apply, ModuleTower.transitionOfLE_coe_lim] using
     (quotientEquiv_transition I hI h
       (((ModuleTower.quotients _ hs).limπ l) x)).symm
@@ -102,7 +102,7 @@ noncomputable instance completionBracket : Bracket (completion I hI) (completion
 private theorem projectionLinear_bracket (k : ℕ) (x y : completion I hI) :
     projectionLinear I hI k ⁅x, y⁆ =
       ⁅projectionLinear I hI k x, projectionLinear I hI k y⁆ := by
-  simp only [projectionLinear, LinearMap.comp_apply, LinearEquiv.coe_coe,
+  simp only [projectionLinear, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     ModuleTower.limπ_apply]
   -- The bracket instance stores the quotient-wise family as a subtype value.
   change quotientEquiv I hI k ((quotientEquiv I hI k).symm _) = _
@@ -153,10 +153,10 @@ theorem limπ_bracket_of_representatives (k : ℕ) (x y : completion I hI) (a b 
   apply (quotientEquiv I hI k).injective
   rw [quotientEquiv_π, LieSubmodule.Quotient.mk_bracket]
   have hx : projectionLinear I hI k x = LieSubmodule.Quotient.mk a := by
-    simp only [projectionLinear, LinearMap.comp_apply, LinearEquiv.coe_coe, ← ha,
+    simp only [projectionLinear, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, ← ha,
       quotientEquiv_π]
   have hy : projectionLinear I hI k y = LieSubmodule.Quotient.mk b := by
-    simp only [projectionLinear, LinearMap.comp_apply, LinearEquiv.coe_coe, ← hb,
+    simp only [projectionLinear, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, ← hb,
       quotientEquiv_π]
   exact (projectionLinear_bracket I hI k x y).trans (congrArg₂ Bracket.bracket hx hy)
 
@@ -189,7 +189,7 @@ noncomputable def completionLift (f : ∀ k, M →ₗ⁅R⁆ L ⧸ I k)
     rw [projectionLinear_bracket]
     simp only [projectionLinear, LinearMap.comp_apply,
       ModuleTower.limπ_apply, ModuleTower.coe_limLift_apply, LinearMap.toFun_eq_coe,
-      LinearEquiv.coe_coe,
+      LinearEquiv.coe_toLinearMap,
       LinearEquiv.apply_symm_apply, LieHom.coe_toLinearMap, LieHom.map_lie]
 
 /-- The universal lift has the prescribed quotient coordinates. -/
@@ -239,7 +239,7 @@ theorem toCompletion_toLinearMap :
   refine hx.trans ?_
   -- The Lie homomorphism stores the linear projection to the quotient.
   change (I k).mkQ x = projectionLinear I hI k (ModuleTower.toLimQuotients Js hs x)
-  simp only [projectionLinear, LinearMap.comp_apply, LinearEquiv.coe_coe,
+  simp only [projectionLinear, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     ModuleTower.limπ_apply, LieIdeal.mkQ_apply]
   rw [ModuleTower.coe_toLimQuotients_apply Js hs x k, quotientEquiv_π]
 

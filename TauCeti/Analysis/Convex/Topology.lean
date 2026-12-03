@@ -23,7 +23,7 @@ so a convex set with empty interior lies in a closed proper affine subspace. Hen
 its closure have the same frontier (`Convex.frontier_closure`), so measurements of the frontier of a
 bounded convex set, such as its surface area, may be computed on its compact closure.
 
-A convex set symmetric about the origin has `0` in its interior as soon as its interior is
+A convex set symmetric about the origin has `0` in its interior if and only if its interior is
 nonempty. This lets volume arguments obtain the neighbourhood of the origin needed to use the
 gauge of a symmetric convex set.
 
@@ -117,17 +117,25 @@ theorem Convex.interior_add {𝕜 E : Type*} [Field 𝕜] [LinearOrder 𝕜] [Is
       rw [(hs.interior.add ht.interior).interior_closure_eq_interior_of_nonempty_interior hne,
         hopen.interior_eq]
 
-/-- A convex set symmetric about the origin with nonempty interior has the origin in its
-interior. -/
-theorem Convex.zero_mem_interior_of_symmetric {𝕜 E : Type*} [Field 𝕜] [LinearOrder 𝕜]
-    [IsStrictOrderedRing 𝕜] [AddCommGroup E] [Module 𝕜 E] [TopologicalSpace E]
-    [IsTopologicalAddGroup E] [ContinuousConstSMul 𝕜 E] {s : Set E} (hs : Convex 𝕜 s)
-    (hsymm : ∀ x ∈ s, -x ∈ s) (hi : (interior s).Nonempty) :
-    (0 : E) ∈ interior s := by
-  obtain ⟨x, hx⟩ := hi
-  have hx' : -x ∈ interior s := (Homeomorph.neg E).isOpenMap.mapsTo_interior hsymm hx
-  simpa using hs.interior hx hx' (by norm_num : (0 : 𝕜) ≤ 1 / 2)
-    (by norm_num : (0 : 𝕜) ≤ 1 / 2) (by norm_num)
+/-- A convex set symmetric about the origin has the origin in its interior if and only if its
+interior is nonempty. Only continuity of addition on `E` is assumed: neither negation nor scalar
+multiplication need be continuous. -/
+theorem Convex.zero_mem_interior_iff_interior_nonempty {𝕜 E : Type*} [DivisionSemiring 𝕜]
+    [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜] [AddCommGroup E] [Module 𝕜 E] [TopologicalSpace E]
+    [ContinuousAdd E] {s : Set E} (hs : Convex 𝕜 s) (hsymm : ∀ x ∈ s, -x ∈ s) :
+    (0 : E) ∈ interior s ↔ (interior s).Nonempty := by
+  refine ⟨fun h ↦ ⟨0, h⟩, fun ⟨x, hx⟩ ↦ ?_⟩
+  -- Every `v` near `0` has `v + v + x ∈ s`, and is the midpoint of `-x ∈ s` and `v + v + x`.
+  have hU : (fun v : E ↦ v + v + x) ⁻¹' interior s ∈ 𝓝 (0 : E) :=
+    (by fun_prop : Continuous fun v : E ↦ v + v + x).continuousAt.preimage_mem_nhds
+      (by simpa using isOpen_interior.mem_nhds hx)
+  rw [mem_interior_iff_mem_nhds]
+  refine Filter.mem_of_superset hU fun v hv ↦ ?_
+  have h2 : (0 : 𝕜) ≤ 1 / 2 := by positivity
+  have hv' : (1 / 2 : 𝕜) • -x + (1 / 2 : 𝕜) • (v + v + x) = v := by
+    rw [← smul_add, neg_add_cancel_comm_assoc]
+    simp [← two_smul 𝕜]
+  exact hv' ▸ hs (hsymm x (interior_subset hx)) (interior_subset hv) h2 h2 (add_halves 1)
 
 namespace TauCeti
 
@@ -257,7 +265,7 @@ theorem IsCompact.closure_convexHull_insert_subset_of_forall_starConvex {𝕜 E 
       rw [Set.insert_eq]
       exact (TauCeti.isCompact_convexHull_union (by simp)
         (by rwa [hKc.convexHull_eq])).isClosed)).trans
-    (hKc.convexHull_insert_subset_of_forall_starConvex hx h)
+    (TauCeti.convexHull_insert_subset_of_forall_starConvex hx h)
 
 namespace TopologicalSpace.Compacts
 

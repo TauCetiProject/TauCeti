@@ -10,7 +10,7 @@ public import Mathlib.Algebra.Category.ModuleCat.Products
 public import Mathlib.Algebra.DirectSum.Finsupp
 
 /-!
-# Coproducts of copies of a module
+# Coproducts of modules as direct sums
 
 The categorical coproduct `∐_ι M` of copies of a module `M` in `ModuleCat R` is the module
 `ι →₀ M` of finitely supported families: Mathlib identifies the coproduct with the direct sum
@@ -18,11 +18,17 @@ The categorical coproduct `∐_ι M` of copies of a module `M` in `ModuleCat R` 
 (`finsuppLEquivDirectSum`). The resulting linear equivalence sends the summand inclusion of index
 `i` to `Finsupp.single i`.
 
+For an arbitrary family, Mathlib's identification `ModuleCat.coprodIsoDirectSum` of the coproduct
+with the direct sum is natural: it carries the coproduct `Sigma.map φ` of a family of morphisms to
+the direct sum `DirectSum.lmap` of the underlying linear maps.
+
 ## Main declarations
 
 * `ModuleCat.coprodLinearEquivFinsupp`: the linear equivalence `∐_ι M ≃ₗ[R] (ι →₀ M)`.
 * `ModuleCat.coprodLinearEquivFinsupp_ι_apply`, `ModuleCat.coprodLinearEquivFinsupp_symm_single`: it
   sends the summand inclusion of index `i` to `Finsupp.single i`.
+* `ModuleCat.coprodIsoDirectSum_hom_naturality`: `ModuleCat.coprodIsoDirectSum` carries
+  `Sigma.map φ` to `DirectSum.lmap`.
 -/
 
 public section
@@ -61,5 +67,15 @@ value `x` to `x` in the summand of index `i`. -/
 theorem coprodLinearEquivFinsupp_symm_single (i : ι) (x : M) :
     (coprodLinearEquivFinsupp M ι).symm (Finsupp.single i x) = Sigma.ι (fun _ : ι ↦ M) i x := by
   rw [LinearEquiv.symm_apply_eq, coprodLinearEquivFinsupp_ι_apply]
+
+/-- Under `coprodIsoDirectSum`, the coproduct of a family of morphisms is the direct sum
+`DirectSum.lmap` of the underlying linear maps. -/
+@[reassoc]
+theorem coprodIsoDirectSum_hom_naturality [DecidableEq ι] {Z Z' : ι → ModuleCat.{max v w} R}
+    (φ : ∀ i, Z i ⟶ Z' i) :
+    Limits.Sigma.map φ ≫ (coprodIsoDirectSum Z').hom =
+      (coprodIsoDirectSum Z).hom ≫ ofHom (DirectSum.lmap fun i ↦ (φ i).hom) := by
+  ext i x : 3
+  simp [ι_coprodIsoDirectSum_hom_apply]
 
 end ModuleCat

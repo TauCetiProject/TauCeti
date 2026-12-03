@@ -393,8 +393,8 @@ theorem newtonSlopes_reflect {N : ℕ} (hN : f.natDegree ≤ N) :
   refine newtonSlopes_eq_map (φ := (N - 1 - ·))
     (fun m hm n hn hmn => by have := hlt m hm; have := hlt n hn; dsimp only at hmn; omega)
     ?_ fun n hn => ?_
-  · rw [f.newtonPolygon_reflect v hN, finiteEdges_reflect fun n hn =>
-      f.newtonPolygon_eq_top_of_natDegree_lt v (hN.trans_lt hn)]
+  · rw [f.newtonPolygon_reflect v hN, finiteEdges_reflect,
+      (Set.inter_eq_left (t := Set.Iio N)).2 hlt]
   · have := hlt n hn
     rw [f.newtonPolygon_reflect v hN, unitSlope_reflect _ (by omega),
       show N - 1 - (N - 1 - n) = n by omega]

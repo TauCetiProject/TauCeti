@@ -356,6 +356,11 @@ theorem coe_souriau (U : unitaryGroup n α) :
     (souriau U : Matrix n n α) = (U : Matrix n n α) * (U : Matrix n n α)ᵀ :=
   (rfl)
 
+/-- The Souriau map `U Uᵀ` is a symmetric matrix. -/
+theorem transpose_coe_souriau (U : unitaryGroup n α) :
+    (souriau U : Matrix n n α)ᵀ = souriau U := by
+  rw [coe_souriau, transpose_mul, transpose_transpose]
+
 /-- The Souriau map is continuous. -/
 theorem continuous_souriau [TopologicalSpace α] [IsTopologicalRing α] :
     Continuous (souriau : unitaryGroup n α → unitaryGroup n α) :=

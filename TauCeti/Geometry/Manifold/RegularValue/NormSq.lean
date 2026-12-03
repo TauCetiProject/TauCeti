@@ -115,4 +115,14 @@ theorem isRegularValue_neg_norm_sq {c : ℝ} (hc : c ≠ 0) :
     IsRegularValue 𝓘(ℝ, E) 𝓘(ℝ) (fun x : E ↦ -‖x‖ ^ 2) c :=
   isRegularValue_neg_iff.2 (isRegularValue_norm_sq (neg_ne_zero.2 hc))
 
+/-- The negated squared distance to `c` is smooth. -/
+theorem contMDiff_neg_norm_sub_sq (c : E) :
+    ContMDiff 𝓘(ℝ, E) 𝓘(ℝ) ∞ (fun x : E ↦ -‖x - c‖ ^ (2 : ℕ)) :=
+  ((contDiff_norm_sq ℝ).comp (contDiff_id.sub contDiff_const)).neg.contMDiff
+
+/-- Every nonzero value of the negated squared distance to `c` is a regular value. -/
+theorem isRegularValue_neg_norm_sub_sq (c : E) {a : ℝ} (ha : a ≠ 0) :
+    IsRegularValue 𝓘(ℝ, E) 𝓘(ℝ) (fun x : E ↦ -‖x - c‖ ^ (2 : ℕ)) a :=
+  isRegularValue_neg_iff.2 (isRegularValue_norm_sub_sq c (neg_ne_zero.2 ha))
+
 end TauCeti

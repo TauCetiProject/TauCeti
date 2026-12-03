@@ -185,7 +185,7 @@ theorem wedge_standardContactForm_wedgePow_mextDerivₗ_apply_coordFrame (p : �
         ((mextDerivₗ 𝓘(ℝ, ℝ × ℝ × ℝ) 1 standardContactForm).wedgePow 1)).val p
       ![((1, 0, 0) : ℝ × ℝ × ℝ), ((0, 1, 0) : ℝ × ℝ × ℝ), ((0, 0, 1) : ℝ × ℝ × ℝ)] = -1 := by
   rw [wedge_standardContactForm_wedgePow_mextDerivₗ, SmoothForm.neg_toRoughForm, Pi.neg_apply,
-    ContinuousAlternatingMap.neg_apply, SmoothForm.wedgeFamily_apply, Matrix.det_fin_three]
+    _root_.neg_apply, SmoothForm.wedgeFamily_apply, Matrix.det_fin_three]
   simp
 
 /-! ### A nowhere contact form on `ℝ⁵` -/
@@ -398,7 +398,7 @@ private theorem wedge_contactElementForm_apply_elementFrame (p : (ℝ × ℝ) ×
 /-- The form `-dx ∧ dy ∧ dτ` takes the value `-1` on the frame `(R, e, ∂_τ)`. -/
 private theorem neg_wedgeFamily_elementCoordForm_apply_elementFrame (p : (ℝ × ℝ) × ℝ) :
     (-SmoothForm.wedgeFamily elementCoordForm).val p (elementFrame p) = -1 := by
-  rw [SmoothForm.neg_toRoughForm, Pi.neg_apply, ContinuousAlternatingMap.neg_apply,
+  rw [SmoothForm.neg_toRoughForm, Pi.neg_apply, _root_.neg_apply,
     SmoothForm.wedgeFamily_apply, Matrix.det_fin_three]
   simp only [Matrix.of_apply, elementCoordForm_apply]
   simp [elementFrame, elementVectors]
@@ -433,7 +433,7 @@ theorem wedge_contactElementForm_wedgePow_mextDerivₗ_apply_coordFrame (p : (�
       ![(((1, 0), 0) : (ℝ × ℝ) × ℝ), (((0, 1), 0) : (ℝ × ℝ) × ℝ), (((0, 0), 1) : (ℝ × ℝ) × ℝ)] =
       -1 := by
   rw [wedge_contactElementForm_wedgePow_mextDerivₗ, SmoothForm.neg_toRoughForm, Pi.neg_apply,
-    ContinuousAlternatingMap.neg_apply, SmoothForm.wedgeFamily_apply, Matrix.det_fin_three]
+    _root_.neg_apply, SmoothForm.wedgeFamily_apply, Matrix.det_fin_three]
   simp
 
 end TauCeti.Examples.ContactVolume

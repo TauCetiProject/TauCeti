@@ -54,6 +54,9 @@ bounded domain are the Dirichlet problem with boundary values in `H¹(Ω)`,
 * `TauCeti.PDE.UniformlyEllipticOn.eLpNorm_gradient_two_le_of_mem_w1p0Submodule`: the same
   estimate `‖∇u‖_{L²(Ω)} ≤ ‖G‖_{L²(Ω)} / λ` for `u ∈ H¹₀(Ω)` solving `-∂ᵢ(aⁱʲ ∂ⱼu) = -div G`
   against test functions.
+* `TauCeti.PDE.UniformlyEllipticOn.eLpNorm_gradient_two_le_mul_eLpNorm_of_mem_w1p0Submodule`: the
+  same estimate with `G ∈ Lᵖ(Ω)`, `p ≥ 2`, on `Ω` of finite measure:
+  `‖∇u‖_{L²(Ω)} ≤ |Ω|^(1/2 - 1/p) λ⁻¹ ‖G‖_{Lᵖ(Ω)}`.
 * `TauCeti.PDE.exists_harmonicOnNhd_ae_eq_of_forall_energyFormH1_eq_zero`: a function of `H¹(Ω)`
   that solves `Δw = 0` weakly agrees almost everywhere with a harmonic function.
 * `TauCeti.PDE.W1p.exists_harmonicOnNhd_ae_eq_gradient`: so does its weak gradient, since the
@@ -222,6 +225,33 @@ theorem UniformlyEllipticOn.eLpNorm_gradient_two_le_of_mem_w1p0Submodule [Decida
   rwa [hsq (Lp.aestronglyMeasurable _).eNorm, hsq (hG.neg.aestronglyMeasurable.eNorm.div_const _),
     ENNReal.rpow_le_rpow_iff two_pos, eLpNorm_eNorm _ (Lp.aestronglyMeasurable _),
     eLpNorm_enorm_div_const two_ne_zero hG.neg.aestronglyMeasurable, eLpNorm_neg] at hE
+
+/-- **The energy estimate with an `Lᵖ` datum.** On `Ω` of finite measure, with `a` uniformly
+elliptic with lower constant `λ` on `Ω` and `2 ≤ p`, every `u ∈ H¹₀(Ω)` solving
+`-∂ᵢ(aⁱʲ ∂ⱼu) = -div G` weakly in `Ω`, that is `∫_Ω ⟨a ∇u, ∇φ⟩ = ∫_Ω ⟨G, ∇φ⟩` for every test
+function `φ`, with `G ∈ Lᵖ(Ω)`, satisfies `‖∇u‖_{L²(Ω)} ≤ |Ω|^(1/2 - 1/p) λ⁻¹ ‖G‖_{Lᵖ(Ω)}`. -/
+theorem UniformlyEllipticOn.eLpNorm_gradient_two_le_mul_eLpNorm_of_mem_w1p0Submodule
+    [DecidableEq ι] {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {lam Lam : ℝ}
+    (h : UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam)
+    (ha : AEStronglyMeasurable a (mu.restrict Omega)) (hOmega : mu Omega ≠ ⊤)
+    {u : W1p mu Omega 2} {G : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι}
+    (hu0 : u ∈ w1p0Submodule mu Omega 2)
+    (hu : ∀ φ : 𝓓(Omega, ℝ), energyFormH1 a 0 0 u (W1p.ofTestFunctionₗ mu Omega 2 φ) =
+      ∫ x in Omega, ⟪G x, ∇ (φ : EuclideanSpace ℝ ι → ℝ) x⟫_ℝ ∂mu)
+    {p : ENNReal} (hp : 2 ≤ p) (hG : MemLp G p (mu.restrict Omega)) :
+    eLpNorm (W1p.gradient u) 2 (mu.restrict Omega) ≤
+      mu Omega ^ (2⁻¹ - p.toReal⁻¹) * (ENNReal.ofReal lam)⁻¹ * eLpNorm G p (mu.restrict Omega) := by
+  have : IsFiniteMeasure (mu.restrict (Omega : Set (EuclideanSpace ℝ ι))) :=
+    isFiniteMeasure_restrict.2 hOmega
+  calc eLpNorm (W1p.gradient u) 2 (mu.restrict Omega)
+      ≤ eLpNorm G 2 (mu.restrict Omega) / ENNReal.ofReal lam :=
+        h.eLpNorm_gradient_two_le_of_mem_w1p0Submodule ha hu0 hu (hG.mono_exponent hp)
+    _ ≤ eLpNorm G p (mu.restrict Omega) * mu Omega ^ (2⁻¹ - p.toReal⁻¹) / ENNReal.ofReal lam := by
+        gcongr
+        simpa [Measure.restrict_apply_univ, one_div] using
+          eLpNorm_le_eLpNorm_mul_rpow_measure_univ (μ := mu.restrict Omega) hp
+            hG.aestronglyMeasurable
+    _ = _ := by rw [div_eq_mul_inv]; ring
 
 /-- **Weakly harmonic Sobolev functions are harmonic.** If `w ∈ H¹(Ω)` solves `Δw = 0` weakly,
 in the sense that `∫_Ω ⟨∇w, ∇φ⟩ = 0` for every test function `φ` on `Ω`, then `w` agrees almost

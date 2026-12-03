@@ -150,7 +150,7 @@ theorem eulerianFluxForm_eq_neg_fluxForm_symm {σ : SmoothForm J M ℝ 2}
   rw [Pi.neg_apply, fluxForm_apply, eulerianFluxForm_apply]
   refine (intervalIntegral.integral_congr fun t _ ↦ ContinuousAlternatingMap.ext fun v ↦ ?_).trans
     intervalIntegral.integral_neg
-  rw [ContinuousAlternatingMap.neg_apply, curryLeft_mfderiv_cylinderMap_apply,
+  rw [_root_.neg_apply, curryLeft_mfderiv_cylinderMap_apply,
     Φ.apply_vecCons_mfderiv_cylinderMap_symm hΦ, neg_neg]
   exact RoughForm.interior_apply _ _ x v
 

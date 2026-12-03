@@ -59,7 +59,12 @@ a module `M C` with a square-zero boundary for each component of a finite set, a
 Its total differential `D` on `∏_C M C` has component `(-1)^λ_D ∂ + ∑_C F_CD` in `D`, so its
 diagonal entry is `(-1)^λ_D ∂ + F_DD` (with `F_DD = 0` for geometric data, since `𝓜(D, D)` is
 empty) and `F_CD` off it (`TauCeti.BottChainData.differential`), and `D² = 0`
-(`TauCeti.BottChainData.differential_comp_differential`). If each `M C` is graded so that `∂`
+(`TauCeti.BottChainData.differential_comp_differential`). Conversely, the two sign identities
+can be solved for the degree-shift and broken-face signs, so a square-zero endomorphism of this
+shape satisfies the face relation and defines Bott data
+(`TauCeti.BottChainData.boundary_comp_pushforward_of_comp_eq_zero`,
+`TauCeti.BottChainData.ofDifferential`); this is how a differential transferred to smaller chains
+is recognised as a Bott differential. If each `M C` is graded so that `∂`
 lowers degree by one and `P_CD` shifts it by `d_CD`, then `D` lowers the total degree
 `chain degree + λ_C` by one (`TauCeti.BottChainData.differential_mem_totalDegree`), and the
 total-degree pieces form a chain complex (`TauCeti.BottChainData.chainComplex`). In finite models,
@@ -98,6 +103,9 @@ isomorphism of Bott chain complexes (`TauCeti.BottChainData.chainComplexReorient
 * `TauCeti.BottChainData.ofBoundary`: components without trajectories between them, as for a
   constant function, whose Bott differential is the internal boundary
   (`TauCeti.BottChainData.differential_ofBoundary_apply`).
+* `TauCeti.BottChainData.ofDifferential`: the Bott data of a square-zero endomorphism of
+  `∏_C M C` of the shape of a Bott differential, whose Bott differential it is
+  (`TauCeti.BottChainData.differential_ofDifferential`).
 * `TauCeti.BottChainData.reorient`: the Bott data after reversing some negative-normal
   orientations.
 
@@ -105,9 +113,14 @@ isomorphism of Bott chain complexes (`TauCeti.BottChainData.chainComplexReorient
 
 * `TauCeti.negOnePow_rank_mul_negOnePow_bottDegreeShift`: the cross-term coefficient vanishes.
 * `TauCeti.bottCorrespondenceExponent_add_modEq`: the broken-face parity identity.
+* `TauCeti.negOnePow_rank_mul_negOnePow_rank`,
+  `TauCeti.negOnePow_rank_mul_negOnePow_bottCorrespondenceExponent_mul`: the two sign identities
+  solved for the degree-shift and broken-face signs.
 * `TauCeti.BottChainData.boundary_comp_correspondence_add_eq_zero`: the component identity of
   `D² = 0`.
 * `TauCeti.BottChainData.differential_comp_differential`: `D² = 0`.
+* `TauCeti.BottChainData.boundary_comp_pushforward_of_comp_eq_zero`: conversely, a square-zero
+  endomorphism of the shape of a Bott differential satisfies the face relation.
 * `TauCeti.BottChainData.differential_mem_totalDegree`: `D` has total degree `-1`.
 * `TauCeti.BottChainData.differential_reorient_apply`,
   `TauCeti.BottChainData.chainComplexReorientIso`: the Bott complex does not depend on the
@@ -249,6 +262,25 @@ theorem negOnePow_bottCorrespondenceExponent_mul (C E D : ι) :
   convert h using 1
   simp only [bottBrokenFaceExponent]
   ring
+
+/-- The cross-term coefficient identity solved for the degree-shift sign:
+`(-1)^λ_D (-1)^λ_C = -(-1)^d_CD`. -/
+theorem negOnePow_rank_mul_negOnePow_rank (C D : ι) :
+    (rank D : ℤ).negOnePow * (rank C : ℤ).negOnePow = -(bottDegreeShift rank C D).negOnePow := by
+  -- every unit of `ℤ` is its own inverse, so writing products as quotients lets `simp` cancel
+  rw [← neg_eq_iff_eq_neg.2 (negOnePow_rank_mul_negOnePow_bottDegreeShift rank C D)]
+  simp [← Int.units_div_eq_mul]
+
+/-- The broken-face identity solved for the broken-face sign:
+`(-1)^λ_D (-1)^g_CD (-1)^g_CE (-1)^g_ED = -(-1)^s_CED`. -/
+theorem negOnePow_rank_mul_negOnePow_bottCorrespondenceExponent_mul (C E D : ι) :
+    (rank D : ℤ).negOnePow * (bottCorrespondenceExponent rank dim C D).negOnePow *
+        ((bottCorrespondenceExponent rank dim C E).negOnePow *
+          (bottCorrespondenceExponent rank dim E D).negOnePow) =
+      -(bottBrokenFaceExponent rank dim C E D).negOnePow := by
+  -- every unit of `ℤ` is its own inverse, so writing products as quotients lets `simp` cancel
+  rw [← neg_eq_iff_eq_neg.2 (negOnePow_bottCorrespondenceExponent_mul rank dim C E D)]
+  simp [mul_comm, ← Int.units_div_eq_mul]
 
 /-- The chain-degree shift of a correspondence between components whose negative-normal ranks
 differ by one vanishes. -/
@@ -430,6 +462,11 @@ variable {R : Type*} [Semiring R] [Fintype ι] {M : ι → Type*} [∀ C, AddCom
 /-- **The signed Bott correspondence** `F_CD = (-1)^g_CD P_CD` from `C` to `D`. -/
 def correspondence (C D : ι) : M C →ₗ[R] M D :=
   (bottCorrespondenceExponent B.rank B.dim C D).negOnePow • B.pushforward C D
+
+theorem correspondence_def (C D : ι) :
+    B.correspondence C D =
+      (bottCorrespondenceExponent B.rank B.dim C D).negOnePow • B.pushforward C D :=
+  (rfl)
 
 theorem correspondence_apply (C D : ι) (x : M C) :
     B.correspondence C D x =
@@ -851,6 +888,146 @@ theorem correspondence_ofBoundary (C D : ι) :
   simp [correspondence]
 
 end ofBoundary
+
+/-! ### Bott data from a square-zero differential -/
+
+section OfDifferential
+
+variable {rank dim : ι → ℕ} {boundary : ∀ C, M C →ₗ[R] M C}
+  {pushforward : ∀ C D, M C →ₗ[R] M D} {d : Module.End R (∀ C, M C)}
+
+/-- A differential of the shape of the Bott differential, evaluated on a chain supported on the
+single component `C`. -/
+private theorem apply_single_of_forall_apply_eq [DecidableEq ι]
+    (hd : ∀ x D, d x D = (rank D : ℤ).negOnePow • boundary D (x D) +
+      ∑ C, (bottCorrespondenceExponent rank dim C D).negOnePow • pushforward C D (x C))
+    (C D : ι) (y : M C) :
+    d (Pi.single C y) D = (rank D : ℤ).negOnePow • boundary D (Pi.single C y D) +
+      (bottCorrespondenceExponent rank dim C D).negOnePow • pushforward C D y := by
+  rw [hd, Fintype.sum_eq_single C fun C' hC' ↦ by rw [Pi.single_eq_of_ne hC', map_zero,
+    smul_zero], Pi.single_eq_same]
+
+/-- For a square-zero differential `d` of the shape of the Bott differential and `y` supported
+on `C`, the component in `D` of `d (d y) = 0` reads
+`(-1)^λ_D (-1)^g_CD ∂ P_CD y + (-1)^g_CD (-1)^λ_C P_CD ∂ y`
+`+ ∑_E (-1)^g_ED (-1)^g_CE P_ED P_CE y = 0`. -/
+private theorem component_eq_zero_of_comp_eq_zero
+    (hboundary : ∀ C, boundary C ∘ₗ boundary C = 0)
+    (hd : ∀ x D, d x D = (rank D : ℤ).negOnePow • boundary D (x D) +
+      ∑ C, (bottCorrespondenceExponent rank dim C D).negOnePow • pushforward C D (x C))
+    (hdd : d ∘ₗ d = 0) (C D : ι) (y : M C) :
+    ((rank D : ℤ).negOnePow * (bottCorrespondenceExponent rank dim C D).negOnePow) •
+        boundary D (pushforward C D y) +
+      ((bottCorrespondenceExponent rank dim C D).negOnePow * (rank C : ℤ).negOnePow) •
+        pushforward C D (boundary C y) +
+      ∑ E, ((bottCorrespondenceExponent rank dim E D).negOnePow *
+        (bottCorrespondenceExponent rank dim C E).negOnePow) •
+          pushforward E D (pushforward C E y) = 0 := by
+  classical
+  have hbb (E : ι) (z : M E) : boundary E (boundary E z) = 0 := LinearMap.congr_fun (hboundary E) z
+  -- `d` applied to `y` supported on `C` is `(-1)^λ_C ∂ y` on `C` plus `(-1)^g_CE P_CE y` on `E`.
+  have hs : d (Pi.single C y) = Pi.single C ((rank C : ℤ).negOnePow • boundary C y) +
+      fun E ↦ (bottCorrespondenceExponent rank dim C E).negOnePow • pushforward C E y := by
+    funext E
+    rw [apply_single_of_forall_apply_eq hd, Pi.add_apply]
+    exact congrArg (· + _) (Pi.apply_single (fun E z ↦ (rank E : ℤ).negOnePow • boundary E z)
+      (fun E ↦ by rw [map_zero, smul_zero]) C y E)
+  have h := congr_fun (LinearMap.congr_fun hdd (Pi.single C y)) D
+  rw [LinearMap.comp_apply, hs, map_add, Pi.add_apply, apply_single_of_forall_apply_eq hd, hd] at h
+  simp only [Pi.apply_single (fun E ↦ ⇑(boundary E)) (fun _ ↦ map_zero _),
+    LinearMapClass.map_smul_of_tower, hbb, smul_zero, Pi.single_zero, Pi.zero_apply, zero_add,
+    smul_smul, LinearMap.zero_apply] at h
+  refine Eq.trans ?_ h
+  abel
+
+/-- **The face relation from a square-zero differential.** If a square-zero endomorphism `d` of
+`∏_C M C` has the shape of the Bott differential, `d x` having component
+`(-1)^λ_D ∂ (x D) + ∑_C (-1)^g_CD P_CD (x C)` in `D`, and the boundaries square to zero, then the
+maps `P_CD` satisfy the face relation of Bott data. This is the converse of
+`TauCeti.BottChainData.differential_comp_differential`. -/
+theorem boundary_comp_pushforward_of_comp_eq_zero
+    (hboundary : ∀ C, boundary C ∘ₗ boundary C = 0)
+    (hd : ∀ x D, d x D = (rank D : ℤ).negOnePow • boundary D (x D) +
+      ∑ C, (bottCorrespondenceExponent rank dim C D).negOnePow • pushforward C D (x C))
+    (hdd : d ∘ₗ d = 0) (C D : ι) :
+    boundary D ∘ₗ pushforward C D =
+      (bottDegreeShift rank C D).negOnePow • (pushforward C D ∘ₗ boundary C) +
+        ∑ E, (bottBrokenFaceExponent rank dim C E D).negOnePow •
+          (pushforward E D ∘ₗ pushforward C E) := by
+  refine LinearMap.ext fun y ↦ ?_
+  -- Multiply the component identity by the sign `(-1)^λ_D (-1)^g_CD` and use the two sign
+  -- identities.
+  have h := congr_arg
+    (((rank D : ℤ).negOnePow * (bottCorrespondenceExponent rank dim C D).negOnePow) • ·)
+    (component_eq_zero_of_comp_eq_zero hboundary hd hdd C D y)
+  have e₂ : (rank D : ℤ).negOnePow * (bottCorrespondenceExponent rank dim C D).negOnePow *
+      ((bottCorrespondenceExponent rank dim C D).negOnePow * (rank C : ℤ).negOnePow) =
+        -(bottDegreeShift rank C D).negOnePow := by
+    rw [← negOnePow_rank_mul_negOnePow_rank]
+    simp [← Int.units_div_eq_mul]
+  have e₃ (E : ι) : (rank D : ℤ).negOnePow * (bottCorrespondenceExponent rank dim C D).negOnePow *
+      ((bottCorrespondenceExponent rank dim E D).negOnePow *
+        (bottCorrespondenceExponent rank dim C E).negOnePow) =
+        -(bottBrokenFaceExponent rank dim C E D).negOnePow := by
+    rw [← negOnePow_rank_mul_negOnePow_bottCorrespondenceExponent_mul]
+    simp [mul_comm]
+  simp only [smul_add, Finset.smul_sum, smul_smul, smul_zero, Int.units_mul_self, one_smul, e₂,
+    e₃, Units.neg_smul, Finset.sum_neg_distrib] at h
+  simp only [LinearMap.add_apply, LinearMap.smul_apply, LinearMap.comp_apply, LinearMap.sum_apply]
+  rw [← sub_eq_zero, ← h]
+  abel
+
+variable (rank dim boundary pushforward d)
+
+/-- **Bott data from a square-zero differential.** Square-zero boundaries `∂_C` and maps
+`P_CD : M C → M D` whose Bott-shaped total differential, with component
+`(-1)^λ_D ∂ (x D) + ∑_C (-1)^g_CD P_CD (x C)` in `D`, squares to zero satisfy the face relation, so
+they are Bott data (`TauCeti.BottChainData.boundary_comp_pushforward_of_comp_eq_zero`), with that
+total differential (`TauCeti.BottChainData.differential_ofDifferential`). -/
+def ofDifferential (hboundary : ∀ C, boundary C ∘ₗ boundary C = 0)
+    (hd : ∀ x D, d x D = (rank D : ℤ).negOnePow • boundary D (x D) +
+      ∑ C, (bottCorrespondenceExponent rank dim C D).negOnePow • pushforward C D (x C))
+    (hdd : d ∘ₗ d = 0) : BottChainData R ι M where
+  rank := rank
+  dim := dim
+  boundary := boundary
+  boundary_comp_boundary := hboundary
+  pushforward := pushforward
+  boundary_comp_pushforward := boundary_comp_pushforward_of_comp_eq_zero hboundary hd hdd
+
+variable (hboundary : ∀ C, boundary C ∘ₗ boundary C = 0)
+  (hd : ∀ x D, d x D = (rank D : ℤ).negOnePow • boundary D (x D) +
+    ∑ C, (bottCorrespondenceExponent rank dim C D).negOnePow • pushforward C D (x C))
+  (hdd : d ∘ₗ d = 0)
+
+@[simp]
+theorem ofDifferential_rank :
+    (ofDifferential rank dim boundary pushforward d hboundary hd hdd).rank = rank :=
+  (rfl)
+
+@[simp]
+theorem ofDifferential_dim :
+    (ofDifferential rank dim boundary pushforward d hboundary hd hdd).dim = dim :=
+  (rfl)
+
+@[simp]
+theorem ofDifferential_boundary :
+    (ofDifferential rank dim boundary pushforward d hboundary hd hdd).boundary = boundary :=
+  (rfl)
+
+@[simp]
+theorem ofDifferential_pushforward :
+    (ofDifferential rank dim boundary pushforward d hboundary hd hdd).pushforward = pushforward :=
+  (rfl)
+
+/-- The Bott differential of the Bott data of a square-zero differential is that differential. -/
+@[simp]
+theorem differential_ofDifferential :
+    (ofDifferential rank dim boundary pushforward d hboundary hd hdd).differential = d := by
+  refine LinearMap.ext fun x ↦ funext fun D ↦ ?_
+  simp [hd, correspondence_apply]
+
+end OfDifferential
 
 /-- Without trajectories, the Bott differential is the internal boundary `(-1)^λ_C ∂` of each
 component. -/
