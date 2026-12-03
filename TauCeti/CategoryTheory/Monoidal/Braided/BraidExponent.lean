@@ -204,6 +204,26 @@ theorem eqToHom_exponent_monoidalSingleObj {a b : MonoidalSingleObj BraidExponen
   subst h
   rfl
 
+/-- Vertical composition of 2-morphisms of the one-object bicategory adds exponents. -/
+@[simp]
+theorem comp_exponent_monoidalSingleObj {a b : MonoidalSingleObj BraidExponent} {f g h : a ⟶ b}
+    (η : f ⟶ g) (θ : g ⟶ h) : Hom.exponent (η ≫ θ) = Hom.exponent η + Hom.exponent θ :=
+  (rfl)
+
+/-- Left whiskering in the one-object bicategory preserves exponents. -/
+@[simp]
+theorem whiskerLeft_exponent_monoidalSingleObj {a b c : MonoidalSingleObj BraidExponent}
+    (f : a ⟶ b) {g h : b ⟶ c} (η : g ⟶ h) :
+    Hom.exponent (Bicategory.whiskerLeft f η) = Hom.exponent η :=
+  (rfl)
+
+/-- Right whiskering in the one-object bicategory preserves exponents. -/
+@[simp]
+theorem whiskerRight_exponent_monoidalSingleObj {a b c : MonoidalSingleObj BraidExponent}
+    {f g : a ⟶ b} (η : f ⟶ g) (h : b ⟶ c) :
+    Hom.exponent (Bicategory.whiskerRight η h) = Hom.exponent η :=
+  (rfl)
+
 private theorem iso_eqToIso_of_exponent_eq_zero
     {a b : MonoidalSingleObj BraidExponent} {f g : a ⟶ b} (e : f ≅ g) (h : f = g)
     (he : Hom.exponent e.hom = 0) : e = eqToIso h :=
