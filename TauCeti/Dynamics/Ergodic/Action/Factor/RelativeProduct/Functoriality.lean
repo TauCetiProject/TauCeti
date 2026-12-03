@@ -16,8 +16,8 @@ independent product of the image measures over `π'` and `q'` is the image of
 `relativeIndependentJoining π q μ ν` under `Prod.map e f`
 (`TauCeti.relativeIndependentJoining_map_map`). The disintegration of `μ.map e` over `π'` is the
 image of the disintegration of `μ` over `π` (`TauCeti.factorDisintegration_map_ae_eq`), by
-uniqueness of disintegrations. In particular this applies to measurable equivalences over the
-base, the isomorphisms of factors.
+Mathlib's `ProbabilityTheory.condDistrib_map` and `ProbabilityTheory.condDistrib_comp`. In
+particular this applies to measurable equivalences over the base, the isomorphisms of factors.
 
 ## Main results
 
@@ -38,10 +38,6 @@ variable {X Y Z X' Y' : Type*} [MeasurableSpace X] [StandardBorelSpace X] [Nonem
   {μ : Measure X} [IsFiniteMeasure μ] {ν : Measure Y} [IsFiniteMeasure ν] {ρ : Measure Z}
   {π : X → Z} {q : Y → Z} {π' : X' → Z} {q' : Y' → Z}
 
-section Functoriality
-
-variable [MeasurableEq Z]
-
 /-- **Functoriality over the base.** Let `π` and `q` carry `μ` and `ν` to `ρ`, and let `e` and `f`
 be measurable maps over the base, `π' ∘ e = π` and `q' ∘ f = q`. Then the relatively independent
 product of `μ.map e` and `ν.map f` over `π'` and `q'` is the image of the relatively independent
@@ -61,7 +57,5 @@ theorem relativeIndependentJoining_map_map (hπ : MeasurePreserving π μ ρ)
   filter_upwards [factorDisintegration_map_ae_eq hπ he hπ' hπe,
     factorDisintegration_map_ae_eq hq hf hq' hqf] with z h₁ h₂
   rw [Kernel.prod_apply, Kernel.prod_apply, h₁, h₂]
-
-end Functoriality
 
 end TauCeti

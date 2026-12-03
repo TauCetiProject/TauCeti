@@ -97,6 +97,17 @@ theorem factorDisintegration_const_apply [MeasurableSingletonClass Z] [IsProbabi
   rw [factorDisintegration_def, condDistrib_const_right_apply aemeasurable_id c]
   simp
 
+/-- **Transport of disintegrations.** If `e` is a measurable map over the base, `π' ∘ e = π`, and
+`π` carries `μ` to `ρ`, then the disintegration of `μ.map e` over `π'` is, `ρ`-almost everywhere,
+the image under `e` of the disintegration of `μ` over `π`. -/
+theorem factorDisintegration_map_ae_eq {X' : Type*} [MeasurableSpace X'] [StandardBorelSpace X']
+    [Nonempty X'] {π' : X' → Z} (hπ : MeasurePreserving π μ ρ) {e : X → X'}
+    (he : Measurable e) (hπ' : Measurable π') (hcomp : π' ∘ e = π) :
+    factorDisintegration π' (μ.map e) =ᵐ[ρ] (factorDisintegration π μ).map e := by
+  rw [factorDisintegration_def, factorDisintegration_def, ← hπ.map_eq, ← hcomp]
+  exact (condDistrib_map hπ'.aemeasurable aemeasurable_id he.aemeasurable).trans
+    (condDistrib_comp (hπ'.comp he).aemeasurable aemeasurable_id he)
+
 variable [MeasurableEq Z]
 
 /-- **Concentration on the fibres.** If `π` carries `μ` to `ρ`, then for `ρ`-almost every `z`, the
@@ -115,21 +126,6 @@ theorem ae_eq_factorDisintegration (hπ : MeasurePreserving π μ ρ) {η : Kern
   obtain ⟨hm, rfl⟩ := hπ
   rw [factorDisintegration_def]
   exact (condDistrib_id_ae_eq_of_ae_ae hm hfib hcomp).symm
-
-/-- **Transport of disintegrations.** If `e` is a measurable map over the base, `π' ∘ e = π`, and
-`π` carries `μ` to `ρ`, then the disintegration of `μ.map e` over `π'` is, `ρ`-almost everywhere,
-the image under `e` of the disintegration of `μ` over `π`. -/
-theorem factorDisintegration_map_ae_eq {X' : Type*} [MeasurableSpace X'] [StandardBorelSpace X']
-    [Nonempty X'] {π' : X' → Z} (hπ : MeasurePreserving π μ ρ) {e : X → X'}
-    (he : Measurable e) (hπ' : Measurable π') (hcomp : π' ∘ e = π) :
-    factorDisintegration π' (μ.map e) =ᵐ[ρ] (factorDisintegration π μ).map e := by
-  refine (ae_eq_factorDisintegration ((hcomp ▸ hπ).map_of_comp hπ' he) ?_ ?_).symm
-  · filter_upwards [ae_ae_factorDisintegration hπ] with z hz
-    rw [Kernel.map_apply _ he,
-      ae_map_iff he.aemeasurable (measurableSet_eq_fun hπ' measurable_const)]
-    filter_upwards [hz] with x hx
-    rw [← hx, ← hcomp, Function.comp_apply]
-  · rw [← Measure.map_comp _ _ he, factorDisintegration_comp hπ]
 
 section Action
 
