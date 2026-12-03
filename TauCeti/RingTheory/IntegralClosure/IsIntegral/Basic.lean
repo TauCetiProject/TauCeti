@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.IntegralClosure.IsIntegral.Basic
 -- Proof-only: supplies integral-closure constructions and integrality transitivity.
 -- The statements only need the public imports above.
 import Mathlib.RingTheory.Adjoin.Basic
+import Mathlib.RingTheory.Ideal.GoingUp
 import Mathlib.RingTheory.IntegralClosure.IsIntegralClosure.Basic
 import Mathlib.RingTheory.Polynomial.ScaleRoots
 import Mathlib.Tactic.ComputeDegree
@@ -74,6 +75,8 @@ into the ring `L` where the element lives, which is what happens when `R` and `P
 * `Algebra.exists_finset_subset_span_of_isIntegral`: any finite set `G` of elements integral over
   `R` sits inside the `R`-span of a finite set `S` whose pairwise products `S * S` also lie in
   `Submodule.span R S`.
+* `AlgHom.injective_of_isIntegral`: any `R₀`-algebra homomorphism from an integral domain integral
+  over `R₀` into a faithful `R₀`-algebra is injective.
 
 ## Integrality from a monic quadratic relation
 
@@ -486,3 +489,15 @@ theorem Submodule.isIntegral_of_mem {R B : Type*} [CommRing R] [Ring B] [Algebra
     rw [aeval_algHom_apply, hpf] at h
     simpa using h.symm
   exact ⟨p * X, hp.mul monic_X, by rwa [← aeval_def, map_mul, aeval_X]⟩
+
+/-- Every `R₀`-algebra homomorphism from an integral domain `R` integral over `R₀` into a faithful
+`R₀`-algebra `S` is injective. -/
+theorem AlgHom.injective_of_isIntegral {R₀ R S : Type*} [CommRing R₀] [CommRing R] [IsDomain R]
+    [Algebra R₀ R] [Algebra.IsIntegral R₀ R] [Ring S] [Algebra R₀ S] [FaithfulSMul R₀ S]
+    (φ : R →ₐ[R₀] S) : Function.Injective φ := by
+  have : Nontrivial R₀ := RingHom.domain_nontrivial (algebraMap R₀ R)
+  have hker : (RingHom.ker φ.toRingHom).LiesOver (⊥ : Ideal R₀) := by
+    refine ⟨le_antisymm bot_le fun r hr ↦ ?_⟩
+    exact FaithfulSMul.algebraMap_injective R₀ S (by simpa [φ.commutes] using hr)
+  exact (injective_iff_map_eq_zero φ).mpr fun x hx ↦
+    (Ideal.eq_bot_of_liesOver_bot R₀ (RingHom.ker φ.toRingHom)).le hx
