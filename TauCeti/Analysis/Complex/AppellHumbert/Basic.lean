@@ -184,7 +184,8 @@ theorem riemannForm_swap (B : V →L[ℝ] V →L[ℂ] ℂ) (u v : V) :
 /-! `simp` does not rewrite `riemannForm (B - B')`, `riemannForm (-B)` or `riemannForm (n • B)` by
 `map_sub`, `map_neg` or `map_nsmul`: the subtraction, negation and `ℕ`-action on
 `V →L[ℝ] V →L[ℂ] ℂ` are not reducibly the ones of its additive group, so these three are stated
-separately. -/
+separately. `riemannForm_nsmul` is not `simp`: on `riemannForm (n • B)` the simplifier times out
+synthesizing `AddCommMonoid (V →L[ℝ] V →L[ℂ] ℂ)`, so the lemma is for `rw` and `simp only`. -/
 
 /-- The Riemann form of a negative form is the negative Riemann form. -/
 @[simp]
@@ -198,7 +199,6 @@ theorem riemannForm_sub (B B' : V →L[ℝ] V →L[ℂ] ℂ) :
   map_sub riemannForm B B'
 
 /-- The Riemann form of a natural multiple of a form is the same multiple of the Riemann form. -/
-@[simp]
 theorem riemannForm_nsmul (n : ℕ) (B : V →L[ℝ] V →L[ℂ] ℂ) :
     (n • B).riemannForm = n • B.riemannForm :=
   map_nsmul riemannForm n B
