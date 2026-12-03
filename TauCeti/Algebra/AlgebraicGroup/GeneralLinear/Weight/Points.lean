@@ -29,6 +29,7 @@ with weights `w i * m`.
 public section
 
 open CategoryTheory WithConv
+open scoped Matrix
 
 namespace TauCeti.GeneralLinear
 
@@ -61,6 +62,15 @@ theorem pointsMulEquiv_pointsHom_weightCocharacter_const (k : ℤ) (t : Aˣ) :
       (Matrix.diagonal (fun _ ↦ (↑(t ^ k) : A)) : Matrix (Fin N) (Fin N) A) := by
   rw [pointsMulEquiv_pointsHom_weightCocharacter, diagGL_coe]
   simp only [weightDiagonalUnits_apply]
+
+/-- In the basis `b`, a point of the constant-weight cocharacter acts on coordinates by
+scaling the vector by `t ^ k`. -/
+theorem _root_.Module.Basis.pointsMulEquiv_pointsHom_weightCocharacter_const_mulVec
+    {M : Type*} [AddCommMonoid M] [Module A M] (b : Module.Basis (Fin N) A M)
+    (k : ℤ) (t : Aˣ) (x : M) :
+    (pointsMulEquiv N (Cocharacter.pointsHom A (weightCocharacter (R := R) (fun _ ↦ k)) t) :
+      Matrix (Fin N) (Fin N) A) *ᵥ b.equivFun x = b.equivFun ((↑(t ^ k) : A) • x) := by
+  rw [pointsMulEquiv_pointsHom_weightCocharacter_const, Matrix.diagonal_const_mulVec, map_smul]
 
 end Points
 
