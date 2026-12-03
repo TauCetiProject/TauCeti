@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.Adjunction
-public import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.GreenTau
 
 import TauCeti.RingTheory.Derivation.Basic
 
@@ -21,21 +20,12 @@ cuspidal element `c` in positive rank `d` is a `ℂ`-derivation (`mulAdjointDeri
 cuspidal functions supported in positive ranks are orthogonal, with squared norm equal to the
 product of the individual squared norms (`rankInner_prod_of_isCuspidal`).
 
-Specializing to Green's cuspidal functions `τ_P = greenTau T P` attached to monic irreducible
-polynomials with nonzero constant terms yields the vanishing of `∂_{deg P, τ_P} (∏ Q ∈ s, τ_Q)` for
-`P ∉ s` (`mulAdjoint_greenTau_prod_eq_zero`) and the orthonormality of parabolic products
-`∏ P ∈ s, τ_P` (`rankInner_prod_greenTau`).
-
 ## Main results
 
 * `TauCeti.HallAlgebra.mulAdjoint_prod_of_isCuspidal`: Leibniz rule for `∂_{d, c}` on a finite
   product of cuspidal functions.
 * `TauCeti.HallAlgebra.rankInner_prod_of_isCuspidal`: orthogonality and norm formula for finite
   products of pairwise orthogonal cuspidal functions.
-* `TauCeti.HallAlgebra.mulAdjoint_greenTau_prod_eq_zero`: `∂_{deg P, τ_P} (∏ Q ∈ s, τ_Q) = 0` when
-  `P ∉ s`.
-* `TauCeti.HallAlgebra.rankInner_prod_greenTau`: orthonormality
-  `⟨∏ P ∈ s, τ_P, ∏ Q ∈ t, τ_Q⟩_{∑ P ∈ s, deg P} = if s = t then 1 else 0`.
 
 ## References
 
@@ -44,20 +34,18 @@ polynomials with nonzero constant terms yields the vanishing of `∂_{deg P, τ_
 
 ## Provenance
 
-* Adapted from `src/Lib/LocalGL/Green/LabelCharacters.lean` in grh-lean
-  (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic PBC):
-  `New.skew_greenTau_labelChar_eq_zero` and `New.rankInner_labelChar`, generalized to finite
+* Generalized from `New.skew_greenTau_labelChar_eq_zero` and `New.rankInner_labelChar` in
+  `src/Lib/LocalGL/Green/LabelCharacters.lean` of grh-lean
+  (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic PBC) to finite
   products of arbitrary pairwise orthogonal cuspidal functions in `TauCeti.HallAlgebra`.
 -/
 
 public section
 
-open Polynomial TauCeti.SimilarityClass
+open TauCeti.SimilarityClass
 open scoped BigOperators
 
 namespace TauCeti.HallAlgebra
-
-section General
 
 variable {k : Type*} [Field k] [Fintype k] [DecidableEq k]
 
@@ -121,53 +109,5 @@ theorem rankInner_prod_of_isCuspidal {ι : Type*} [DecidableEq ι] (s t : Finset
           rw [h_orth i (Finset.mem_insert_self i s) j hj (fun h ↦ hit (h ▸ hj)), zero_smul]
       rw [h_sum, ite_eq_right (fun h : insert i s = t ↦ hit (h ▸ Finset.mem_insert_self i s))]
       exact rankInner_eq_zero_of_right _ fun a _ ↦ zero_apply a
-
-end General
-
-section GreenTau
-
-variable {k K : Type*} [Field k] [Fintype k] [DecidableEq k] [Field K] [Algebra k K]
-
-/-- If `P` is monic irreducible with `P(0) ≠ 0`, a root in `K`, and `P ∉ s` for a finite set `s` of
-monic irreducibles with nonzero constant terms, then `∂_{deg P, τ_P} (∏ Q ∈ s, τ_Q) = 0` whenever
-`T` is injective on the `(|k| ^ deg P - 1)`-th roots of unity. -/
-theorem mulAdjoint_greenTau_prod_eq_zero {T : MulChar K ℂ} {P : k[X]}
-    (hT : Set.InjOn T {x | x ^ (Nat.card k ^ P.natDegree - 1) = 1})
-    (hP : Irreducible P) (hPm : P.Monic) (hP0 : P.coeff 0 ≠ 0) (hPK : ∃ x : K, aeval x P = 0)
-    {s : Finset k[X]} (hs : ∀ Q ∈ s, Irreducible Q ∧ Q.Monic ∧ Q.coeff 0 ≠ 0) (hPs : P ∉ s) :
-    mulAdjoint P.natDegree (greenTau T P) (∏ Q ∈ s, greenTau T Q) = 0 := by
-  rw [mulAdjoint_prod_of_isCuspidal ((isCuspidal_greenTau T P).rankPart _) hP.natDegree_pos.ne' s
-    fun Q _ ↦ isCuspidal_greenTau T Q]
-  refine Finset.sum_eq_zero fun Q hQ ↦ ?_
-  obtain ⟨hQ_irred, hQ_monic, hQ0⟩ := hs Q hQ
-  rw [rankInner_greenTau hT hP hPm hP0 hPK hQ_irred hQ_monic hQ0,
-    ite_eq_right (fun h : P = Q ↦ hPs (h ▸ hQ)), zero_smul]
-
-/-- **Orthonormality of parabolic products of Green's cuspidal functions.** For finite sets `s, t`
-of monic irreducibles over `k` with nonzero constant terms, such that every `P ∈ s` has a root in
-`K` and `T` is injective on the `(|k| ^ deg P - 1)`-th roots of unity,
-`⟨∏ P ∈ s, τ_P, ∏ Q ∈ t, τ_Q⟩_{∑ P ∈ s, deg P} = if s = t then 1 else 0`. -/
-theorem rankInner_prod_greenTau {T : MulChar K ℂ} {s t : Finset k[X]}
-    (hT : ∀ P ∈ s, Set.InjOn T {x | x ^ (Nat.card k ^ P.natDegree - 1) = 1})
-    (hs : ∀ P ∈ s, Irreducible P ∧ P.Monic ∧ P.coeff 0 ≠ 0 ∧ ∃ x : K, aeval x P = 0)
-    (ht : ∀ Q ∈ t, Irreducible Q ∧ Q.Monic ∧ Q.coeff 0 ≠ 0) :
-    rankInner (∑ P ∈ s, P.natDegree) (∏ P ∈ s, greenTau T P) (∏ Q ∈ t, greenTau T Q) =
-      if s = t then 1 else 0 := by
-  rw [rankInner_prod_of_isCuspidal s t (f := greenTau T) (d := Polynomial.natDegree)
-    (fun P _ ↦ isCuspidal_greenTau T P) (fun P _ _ ha ↦ greenTau_eq_zero_of_dim_ne T P ha)
-    (fun P hP ↦ (Finset.mem_union.mp hP).elim (fun h ↦ (hs P h).left) (fun h ↦ (ht P h).left)
-      |>.natDegree_pos.ne')
-    (fun P hP Q hQ hPQ ↦ by
-      obtain ⟨hPi, hPm, hP0, hPK⟩ := hs P hP
-      obtain ⟨hQi, hQm, hQ0⟩ := ht Q hQ
-      rw [rankInner_greenTau (hT P hP) hPi hPm hP0 hPK hQi hQm hQ0, ite_eq_right hPQ])]
-  by_cases hst : s = t
-  · rw [ite_eq_left hst, ite_eq_left hst]
-    refine Finset.prod_eq_one fun P hP ↦ ?_
-    obtain ⟨hPi, hPm, hP0, hPK⟩ := hs P hP
-    rw [rankInner_greenTau (hT P hP) hPi hPm hP0 hPK hPi hPm hP0, ite_eq_left rfl]
-  · rw [ite_eq_right hst, ite_eq_right hst]
-
-end GreenTau
 
 end TauCeti.HallAlgebra

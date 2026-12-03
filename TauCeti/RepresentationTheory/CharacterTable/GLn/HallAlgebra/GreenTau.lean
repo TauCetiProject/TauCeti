@@ -10,6 +10,7 @@ public import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.Torus
 
 import TauCeti.Algebra.GroupWithZero.Basic
 import TauCeti.FieldTheory.Finite.Irreducible
+import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.Cuspidal.Product
 
 /-!
 # Green's cuspidal functions `τ_P` attached to irreducible polynomials
@@ -58,6 +59,10 @@ needs a separate character argument.
   same function `τ_P`.
 * `TauCeti.HallAlgebra.rankInner_greenTau`: orthonormality,
   `⟨τ_P, τ_S⟩_{deg P} = if P = S then 1 else 0`.
+* `TauCeti.HallAlgebra.mulAdjoint_greenTau_prod_eq_zero`: `∂_{deg P, τ_P} (∏ Q ∈ s, τ_Q) = 0` when
+  `P ∉ s`.
+* `TauCeti.HallAlgebra.rankInner_prod_greenTau`: orthonormality
+  `⟨∏ P ∈ s, τ_P, ∏ Q ∈ t, τ_Q⟩_{∑ P ∈ s, deg P} = if s = t then 1 else 0`.
 * `TauCeti.HallAlgebra.mulAdjoint_greenTau_constOne_eq_zero`: if `P(1) ≠ 0`, then
   `∂_{deg P, τ_P} 𝟙 = 0`.
 
@@ -73,6 +78,9 @@ needs a separate character argument.
   `New.greenTau`, `New.isCuspidal_greenTau`, `New.greenTau_eq_zero_of_dim_ne`,
   `New.rankInner_greenTau`,
   `New.rankPart_greenCuspidal_pow`, and `New.greenTau_eq`.
+* Adapted from `src/Lib/LocalGL/Green/LabelCharacters.lean` in grh-lean
+  (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic PBC):
+  `New.skew_greenTau_labelChar_eq_zero` and `New.rankInner_labelChar`.
 -/
 
 public section
@@ -271,6 +279,46 @@ theorem rankInner_greenTau (hT : Set.InjOn T {x | x ^ (Nat.card k ^ P.natDegree 
     simp only [Finset.sum_boole, Finset.card_def, Finset.filter_val, Finset.range_val,
       Multiset.count_map, Nat.card_eq_fintype_card]
   rw [← h_count, TauCeti.FiniteField.aroots_eq_map_pow_card_pow hS hy, ← h_sum, hdeg]
+
+/-- If `P` is monic irreducible with `P(0) ≠ 0`, a root in `K`, and `P ∉ s` for a finite set `s` of
+monic irreducibles with nonzero constant terms, then `∂_{deg P, τ_P} (∏ Q ∈ s, τ_Q) = 0` whenever
+`T` is injective on the `(|k| ^ deg P - 1)`-th roots of unity. -/
+theorem mulAdjoint_greenTau_prod_eq_zero
+    (hT : Set.InjOn T {x | x ^ (Nat.card k ^ P.natDegree - 1) = 1})
+    (hP : Irreducible P) (hPm : P.Monic) (hP0 : P.coeff 0 ≠ 0) (hPK : ∃ x : K, aeval x P = 0)
+    {s : Finset k[X]} (hs : ∀ Q ∈ s, Irreducible Q ∧ Q.Monic ∧ Q.coeff 0 ≠ 0) (hPs : P ∉ s) :
+    mulAdjoint P.natDegree (greenTau T P) (∏ Q ∈ s, greenTau T Q) = 0 := by
+  rw [mulAdjoint_prod_of_isCuspidal ((isCuspidal_greenTau T P).rankPart _) hP.natDegree_pos.ne' s
+    fun Q _ ↦ isCuspidal_greenTau T Q]
+  refine Finset.sum_eq_zero fun Q hQ ↦ ?_
+  obtain ⟨hQ_irred, hQ_monic, hQ0⟩ := hs Q hQ
+  rw [rankInner_greenTau hT hP hPm hP0 hPK hQ_irred hQ_monic hQ0,
+    ite_eq_right (fun h : P = Q ↦ hPs (h ▸ hQ)), zero_smul]
+
+/-- **Orthonormality of parabolic products of Green's cuspidal functions.** For finite sets `s, t`
+of monic irreducibles over `k` with nonzero constant terms, such that every `P ∈ s` has a root in
+`K` and `T` is injective on the `(|k| ^ deg P - 1)`-th roots of unity,
+`⟨∏ P ∈ s, τ_P, ∏ Q ∈ t, τ_Q⟩_{∑ P ∈ s, deg P} = if s = t then 1 else 0`. -/
+theorem rankInner_prod_greenTau {s t : Finset k[X]}
+    (hT : ∀ P ∈ s, Set.InjOn T {x | x ^ (Nat.card k ^ P.natDegree - 1) = 1})
+    (hs : ∀ P ∈ s, Irreducible P ∧ P.Monic ∧ P.coeff 0 ≠ 0 ∧ ∃ x : K, aeval x P = 0)
+    (ht : ∀ Q ∈ t, Irreducible Q ∧ Q.Monic ∧ Q.coeff 0 ≠ 0) :
+    rankInner (∑ P ∈ s, P.natDegree) (∏ P ∈ s, greenTau T P) (∏ Q ∈ t, greenTau T Q) =
+      if s = t then 1 else 0 := by
+  rw [rankInner_prod_of_isCuspidal s t (f := greenTau T) (d := Polynomial.natDegree)
+    (fun P _ ↦ isCuspidal_greenTau T P) (fun P _ _ ha ↦ greenTau_eq_zero_of_dim_ne T P ha)
+    (fun P hP ↦ (Finset.mem_union.mp hP).elim (fun h ↦ (hs P h).left) (fun h ↦ (ht P h).left)
+      |>.natDegree_pos.ne')
+    (fun P hP Q hQ hPQ ↦ by
+      obtain ⟨hPi, hPm, hP0, hPK⟩ := hs P hP
+      obtain ⟨hQi, hQm, hQ0⟩ := ht Q hQ
+      rw [rankInner_greenTau (hT P hP) hPi hPm hP0 hPK hQi hQm hQ0, ite_eq_right hPQ])]
+  by_cases hst : s = t
+  · rw [ite_eq_left hst, ite_eq_left hst]
+    refine Finset.prod_eq_one fun P hP ↦ ?_
+    obtain ⟨hPi, hPm, hP0, hPK⟩ := hs P hP
+    rw [rankInner_greenTau (hT P hP) hPi hPm hP0 hPK hPi hPm hP0, ite_eq_left rfl]
+  · rw [ite_eq_right hst, ite_eq_right hst]
 
 /-- Let `K` be an extension of the finite field `k` and `T` a multiplicative character of `K`,
 injective on the `(|k| ^ deg P - 1)`-th roots of unity. For irreducible `P` with `P(0) ≠ 0` and
