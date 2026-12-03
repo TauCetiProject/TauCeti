@@ -67,6 +67,9 @@ function transported along a homeomorphism, next to Mathlib's `mulTSupport_comp_
   `HasCompactMulSupport.mono_of_eq_one`.
 * `HasCompactSupport.of_forall_mem_support_eq_one`: a function is compactly supported when a
   compactly supported function is equal to `1` on its support.
+* `TauCeti.tsupport_subset_tsupport_of_forall_eq_one`: the topological support of `f` lies in that
+  of `g` when `g` is equal to `1` on the topological support of `f`; likewise for their images
+  under a map (`TauCeti.image_tsupport_subset_of_forall_eq_one`).
 * `IsCompact.hasCompactSupport_indicator_sub`: a translate `x ↦ s.indicator f (x - a)` of the
   indicator of a compact set in a topological additive group is compactly supported.
 * `TauCeti.hasCompactSupport_pi_iff`: a function with values in a finite product is compactly
@@ -297,6 +300,22 @@ theorem HasCompactSupport.of_forall_mem_support_eq_one {X β γ : Type*} [Topolo
   hf.mono fun x hx ↦ by
     rw [Function.mem_support, hfg x hx]
     exact one_ne_zero
+
+/-- The topological support of `f` lies in that of `g` when `g` is equal to `1` on the topological
+support of `f`. -/
+theorem TauCeti.tsupport_subset_tsupport_of_forall_eq_one {X β γ : Type*} [TopologicalSpace X]
+    [Zero β] [Zero γ] [One γ] [NeZero (1 : γ)] {f : X → β} {g : X → γ}
+    (hfg : ∀ x ∈ tsupport f, g x = 1) : tsupport f ⊆ tsupport g :=
+  fun x hx ↦ subset_tsupport g <| by
+    rw [Function.mem_support, hfg x hx]
+    exact one_ne_zero
+
+/-- The image of the topological support of `f` under a map `h` lies in a set `U` when the image of
+the topological support of `g` does and `g` is equal to `1` on the topological support of `f`. -/
+theorem TauCeti.image_tsupport_subset_of_forall_eq_one {X Y β γ : Type*} [TopologicalSpace X]
+    [Zero β] [Zero γ] [One γ] [NeZero (1 : γ)] {f : X → β} {g : X → γ} {h : X → Y} {U : Set Y}
+    (hfg : ∀ x ∈ tsupport f, g x = 1) (hg : h '' tsupport g ⊆ U) : h '' tsupport f ⊆ U :=
+  (Set.image_mono (tsupport_subset_tsupport_of_forall_eq_one hfg)).trans hg
 
 /-- The indicator of a compact set `s`, translated by `a`, has compact support: the support of
 `x ↦ s.indicator f (x - a)` lies in the compact set `s + a`. -/
