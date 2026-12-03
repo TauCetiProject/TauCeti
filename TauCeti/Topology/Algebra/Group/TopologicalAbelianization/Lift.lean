@@ -28,9 +28,8 @@ with an abelian profinite group given by its universal property.
 * `TopologicalAbelianization.liftOfIsClosedKer`: the homomorphism
   `TopologicalAbelianization G →* A` induced by a homomorphism `G →* A` into a commutative group
   with closed kernel.
-* `TopologicalAbelianization.lift`: the continuous homomorphism
-  `TopologicalAbelianization G →ₜ* A` induced by a continuous homomorphism `G →ₜ* A` into a
-  commutative `T1` group.
+* `TopologicalAbelianization.lift`: the equivalence between continuous homomorphisms `G →ₜ* A`
+  into a commutative `T1` group and continuous homomorphisms `TopologicalAbelianization G →ₜ* A`.
 
 ## Main results
 
@@ -43,8 +42,8 @@ with an abelian profinite group given by its universal property.
   of the kernel of `liftOfIsClosedKer`.
 * `TopologicalAbelianization.liftOfIsClosedKer_toMonoidHom`: compatibility of `liftOfIsClosedKer`
   with `lift`.
-* `TopologicalAbelianization.lift_mk`, `TopologicalAbelianization.lift_unique`:
-  the continuous factorisation and its uniqueness.
+* `TopologicalAbelianization.lift_mk`, `TopologicalAbelianization.lift_symm_apply`:
+  the continuous factorisation and its inverse.
 * `TopologicalAbelianization.hom_ext`: a continuous homomorphism out of the topological
   abelianization is determined by its values on the classes of elements of `G`.
 -/
@@ -98,6 +97,16 @@ theorem isOpen_ker_liftOfIsClosedKer (χ : G →* A) (hχ : IsOpen (χ.ker : Set
 
 end LiftOfIsClosedKer
 
+/-- Two continuous homomorphisms out of the topological abelianization that agree on the classes
+of elements of `G` are equal. -/
+@[ext]
+theorem hom_ext {B : Type*} [Monoid B] [TopologicalSpace B]
+    {g g' : TopologicalAbelianization G →ₜ* B}
+    (h : ∀ x : G, g (x : TopologicalAbelianization G) = g' x) : g = g' :=
+  ContinuousMonoidHom.ext fun q ↦ by
+    obtain ⟨x, rfl⟩ := QuotientGroup.mk_surjective q
+    exact h x
+
 section Lift
 
 variable {A : Type*} [CommGroup A] [TopologicalSpace A] [T1Space A]
@@ -109,10 +118,27 @@ theorem topologicalClosure_commutator_le_ker (f : G →ₜ* A) :
   topologicalClosure_commutator_le_ker_of_isClosed f.toMonoidHom
     (isClosed_singleton.preimage f.continuous)
 
-/-- **The universal property of the topological abelianization.** A continuous homomorphism from
-`G` to a commutative `T1` group factors through `TopologicalAbelianization G`. -/
-noncomputable def lift (f : G →ₜ* A) : TopologicalAbelianization G →ₜ* A :=
-  ContinuousMonoidHom.quotientLift f _ (topologicalClosure_commutator_le_ker f)
+/-- **The universal property of the topological abelianization.** Continuous homomorphisms from
+`G` to a commutative `T1` group correspond to continuous homomorphisms out of
+`TopologicalAbelianization G`: `lift f` factors `f` through the quotient, and the inverse
+composes with the quotient projection. -/
+noncomputable def lift : (G →ₜ* A) ≃ (TopologicalAbelianization G →ₜ* A) where
+  toFun f := ContinuousMonoidHom.quotientLift f _ (topologicalClosure_commutator_le_ker f)
+  invFun F := F.comp (Subgroup.quotientMkContinuousMonoidHom (commutator G).topologicalClosure)
+  left_inv f := ContinuousMonoidHom.quotientLift_comp_quotientMk f _ _
+  right_inv F := (ContinuousMonoidHom.quotientLift_unique _ _ _ F fun _ ↦ by simp).symm
+
+/-- The lift of `f` evaluates as `f` on the class of an element. -/
+@[simp]
+theorem lift_mk (f : G →ₜ* A) (x : G) : lift f (x : TopologicalAbelianization G) = f x :=
+  ContinuousMonoidHom.quotientLift_mk f _ (topologicalClosure_commutator_le_ker f) x
+
+/-- The inverse of `lift` composes with the quotient projection. -/
+@[simp]
+theorem lift_symm_apply (F : TopologicalAbelianization G →ₜ* A) :
+    lift.symm F =
+      F.comp (Subgroup.quotientMkContinuousMonoidHom (commutator G).topologicalClosure) :=
+  lift.symm_apply_eq.2 <| hom_ext fun x ↦ by simp
 
 /-- `liftOfIsClosedKer` agrees with the underlying homomorphism of `lift` on continuous
 homomorphisms into a commutative `T1` group. -/
@@ -120,35 +146,8 @@ homomorphisms into a commutative `T1` group. -/
 theorem liftOfIsClosedKer_toMonoidHom (f : G →ₜ* A) (hf : IsClosed ((f : G →* A).ker : Set G)) :
     liftOfIsClosedKer (f : G →* A) hf = (lift f : TopologicalAbelianization G →* A) := by
   ext g
-  simp [lift]
-
-/-- The lift of `f` evaluates as `f` on the class of an element. -/
-@[simp]
-theorem lift_mk (f : G →ₜ* A) (x : G) : lift f (x : TopologicalAbelianization G) = f x :=
-  ContinuousMonoidHom.quotientLift_mk f _ _ x
-
-/-- The lift of `f` composed with the projection is `f`. -/
-@[simp]
-theorem lift_comp_quotientMk (f : G →ₜ* A) :
-    (lift f).comp (Subgroup.quotientMkContinuousMonoidHom (commutator G).topologicalClosure) = f :=
-  ContinuousMonoidHom.quotientLift_comp_quotientMk f _ _
-
-/-- A continuous homomorphism out of the topological abelianization that agrees with `f` on
-classes is the lift of `f`. -/
-theorem lift_unique (f : G →ₜ* A) (g : TopologicalAbelianization G →ₜ* A)
-    (hg : ∀ x : G, g (x : TopologicalAbelianization G) = f x) : g = lift f :=
-  ContinuousMonoidHom.quotientLift_unique f _ _ g hg
+  simp
 
 end Lift
-
-/-- Two continuous homomorphisms out of the topological abelianization that agree on the classes
-of elements of `G` are equal. -/
-@[ext]
-theorem hom_ext {B : Type*} [Monoid B] [TopologicalSpace B]
-    {g g' : TopologicalAbelianization G →ₜ* B}
-    (h : ∀ x : G, g (x : TopologicalAbelianization G) = g' x) : g = g' :=
-  ContinuousMonoidHom.ext fun q ↦ by
-    obtain ⟨x, rfl⟩ := QuotientGroup.mk_surjective q
-    exact h x
 
 end TopologicalAbelianization
