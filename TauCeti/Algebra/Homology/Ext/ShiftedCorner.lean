@@ -90,7 +90,7 @@ theorem insert_eq_zero_iff {i j : I} {n : ℕ} (x : Ext.{w} (H i) (F.obj (H j)) 
 
 /-- The shifted product of inserted classes with a common middle summand is the insertion of
 their shifted product. The second class is mapped by `F` before composition. -/
-theorem insert_comp_map (G : C ⥤ C) [PreservesFiniteLimits F]
+theorem insert_comp_mapExactFunctor (G : C ⥤ C) [PreservesFiniteLimits F]
     [PreservesFiniteColimits F] {i j l : I} {p q : ℕ}
     (x : Ext.{w} (H i) (F.obj (H j)) p) (y : Ext.{w} (H j) (G.obj (H l)) q) :
     letI : F.Additive := Functor.additive_of_preserves_binary_products F

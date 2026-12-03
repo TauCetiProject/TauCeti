@@ -365,12 +365,21 @@ private theorem exact_gradedArrowSumToVertexProjective :
     exact ⟨fun a => gradedVertexProjectiveSubtype k Q a.1 (y a),
       (gradedVertexProjectiveSubtype_gradedArrowSumToVertexProjective_hom_apply k Q i y).symm⟩
 
-/-- **The first-arrow sequence of a graded vertex simple is short exact.** -/
-theorem shortExact_gradedVertexSimpleResolution :
-    (gradedVertexSimpleResolution k Q i).ShortExact :=
+/-- The arrow-prefix map and the quotient onto the graded vertex simple form a short exact
+sequence. -/
+theorem shortExact_gradedArrowSumToVertexProjective :
+    (ShortComplex.mk (gradedArrowSumToVertexProjective k Q i)
+      (gradedVertexProjectiveToSimple k Q i)
+      (gradedArrowSumToVertexProjective_comp_gradedVertexProjectiveToSimple k Q i)).ShortExact :=
   ShortComplex.ShortExact.mk' (GradedModuleCat.exact_iff.2
       (exact_gradedArrowSumToVertexProjective k Q i))
     (mono_gradedArrowSumToVertexProjective k Q i) (epi_gradedVertexProjectiveToSimple k Q i)
+
+/-- **The first-arrow sequence of a graded vertex simple is short exact.** -/
+theorem shortExact_gradedVertexSimpleResolution :
+    (gradedVertexSimpleResolution k Q i).ShortExact := by
+  simpa only [gradedVertexSimpleResolution_def] using
+    shortExact_gradedArrowSumToVertexProjective k Q i
 
 /-- **A graded vertex simple has projective dimension at most one**: its first-arrow sequence is a
 projective resolution of length one. -/
@@ -473,7 +482,7 @@ def gradedVertexResolutionFirst (i : Q) [Finite ((j : Q) × (i ⟶ j))] :
 
 attribute [local instance] integerGradedAlgebra in
 /-- The identification factors through the first term of the graded projective resolution. -/
-theorem gradedVertexResolutionFirst_eq (i : Q) [Finite ((j : Q) × (i ⟶ j))] :
+theorem gradedVertexResolutionFirst_def (i : Q) [Finite ((j : Q) × (i ⟶ j))] :
     gradedVertexResolutionFirst k Q i =
       ((gradedVertexSimpleProjectiveResolution k Q i).toProjectiveResolutionXIso 1).hom ≫
         eqToHom (gradedVertexSimpleProjectiveResolution_termObj_one k Q i) :=

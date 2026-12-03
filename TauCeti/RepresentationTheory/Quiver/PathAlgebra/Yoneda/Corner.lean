@@ -53,7 +53,7 @@ theorem wholeRightArrow_comp_mapExactFunctor_eq_zero {i j l : Q}
     (a : i ⟶ j) (b : j ⟶ l) :
     (wholeRightArrow k b).comp ((wholeRightArrow k a).mapExactFunctor R)
         (show 1 + 1 = 2 by rfl) = 0 := by
-  refine (ExtCorner.insert_comp_map (gradedRightVertexSimple (Q := Q) k) R R
+  refine (ExtCorner.insert_comp_mapExactFunctor (gradedRightVertexSimple (Q := Q) k) R R
     (gradedRightArrowExtClass k b) (gradedRightArrowExtClass k a)).trans ?_
   exact (ExtCorner.insert_eq_zero_iff (gradedRightVertexSimple (Q := Q) k) (R ⋙ R)
     (i := l) (j := i) _).2 (gradedRightArrowExtClass_comp_mapExactFunctor_eq_zero k a b)
@@ -76,7 +76,7 @@ theorem wholeLeftArrow_comp_mapExactFunctor_eq_zero {i j l : Q}
     (a : i ⟶ j) (b : j ⟶ l) :
     (wholeLeftArrow k a).comp ((wholeLeftArrow k b).mapExactFunctor L)
         (show 1 + 1 = 2 by rfl) = 0 := by
-  refine (ExtCorner.insert_comp_map (gradedVertexSimple k Q) L L
+  refine (ExtCorner.insert_comp_mapExactFunctor (gradedVertexSimple k Q) L L
     (gradedArrowExtClass k a) (gradedArrowExtClass k b)).trans ?_
   exact (ExtCorner.insert_eq_zero_iff (gradedVertexSimple k Q) (L ⋙ L)
     (i := i) (j := l) _).2 (gradedArrowExtClass_comp_mapExactFunctor_eq_zero k a b)

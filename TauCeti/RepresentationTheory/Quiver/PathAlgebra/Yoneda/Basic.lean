@@ -70,6 +70,15 @@ theorem arrowSummandProjection_surjective {i j : Q} (a : i ⟶ j) :
   exact ⟨DirectSum.of (fun b => (gradedArrowSummand k Q i b : Type (max u v w))) ⟨j, a⟩ x,
     (arrowSummandProjection_hom_apply_of k a x).trans hx⟩
 
+/-- The arrow projection on the first resolution term is a cocycle. -/
+theorem d_comp_gradedVertexResolutionFirst_comp_arrowSummandProjection {i j : Q}
+    [Finite ((l : Q) × (i ⟶ l))] (a : i ⟶ j) :
+    (gradedVertexSimpleProjectiveResolution k Q i).toProjectiveResolution.complex.d 2 1 ≫
+      (gradedVertexResolutionFirst k Q i ≫ arrowSummandProjection k a) = 0 := by
+  rw [GradedProjectiveResolution.toProjectiveResolution_complex_d,
+    gradedVertexSimpleProjectiveResolution_differential_succ]
+  simp
+
 variable [HasExt.{t} (GradedModuleCat.{max u v w} (integerGrade k Q))]
 
 /-- The degree-one class extracted from the first-arrow resolution by projecting onto
@@ -77,19 +86,15 @@ the shifted summand corresponding to `a` and then taking its head. -/
 def gradedArrowExtClass {i j : Q} [Finite ((l : Q) × (i ⟶ l))] (a : i ⟶ j) :
     Ext.{t} (gradedVertexSimple k Q i) ((gradedVertexSimple k Q j).shiftObj 1) 1 :=
   (gradedVertexSimpleProjectiveResolution k Q i).toProjectiveResolution.extMk
-    (gradedVertexResolutionFirst k Q i ≫ arrowSummandProjection k a) 2 rfl (by
-      rw [GradedProjectiveResolution.toProjectiveResolution_complex_d,
-        gradedVertexSimpleProjectiveResolution_differential_succ]
-      simp)
+    (gradedVertexResolutionFirst k Q i ≫ arrowSummandProjection k a) 2 rfl
+    (d_comp_gradedVertexResolutionFirst_comp_arrowSummandProjection k a)
 
 /-- The arrow class is represented by the arrow projection on the first resolution term. -/
 theorem gradedArrowExtClass_eq_extMk {i j : Q} [Finite ((l : Q) × (i ⟶ l))] (a : i ⟶ j) :
     gradedArrowExtClass k a =
       (gradedVertexSimpleProjectiveResolution k Q i).toProjectiveResolution.extMk
-        (gradedVertexResolutionFirst k Q i ≫ arrowSummandProjection k a) 2 rfl (by
-          rw [GradedProjectiveResolution.toProjectiveResolution_complex_d,
-            gradedVertexSimpleProjectiveResolution_differential_succ]
-          simp) :=
+        (gradedVertexResolutionFirst k Q i ≫ arrowSummandProjection k a) 2 rfl
+        (d_comp_gradedVertexResolutionFirst_comp_arrowSummandProjection k a) :=
   (rfl)
 
 /-- An arrow determines a nonzero homogeneous Yoneda class over a nontrivial coefficient ring. -/
@@ -106,7 +111,7 @@ theorem gradedArrowExtClass_ne_zero [Nontrivial k] {i j : Q}
   have hf : l.extLinearEquivShiftObj hconc 0 (f ≫ arrowSummandProjection k a) =
       gradedArrowExtClass k a := by
     simp only [l.extLinearEquivShiftObj_apply, gradedArrowExtClass_eq_extMk,
-      gradedVertexResolutionFirst_eq, f, Category.assoc]
+      gradedVertexResolutionFirst_def, f, Category.assoc]
   have hcomp := (l.extLinearEquivShiftObj hconc 0).map_eq_zero_iff.mp (hf.trans h)
   have hc : arrowSummandProjection k a = 0 := by
     apply (cancel_epi f).1

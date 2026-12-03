@@ -34,20 +34,12 @@ canonical vertex short exact sequence along the corresponding projection. -/
 theorem gradedArrowExtClass_eq_neg_extClass_comp_mk₀ {i j : Q}
     [Finite ((l : Q) × (i ⟶ l))] (arr : i ⟶ j) :
     gradedArrowExtClass k arr =
-      -((show (ShortComplex.mk (gradedArrowSumToVertexProjective k Q i)
-          (gradedVertexProjectiveToSimple k Q i)
-          (gradedArrowSumToVertexProjective_comp_gradedVertexProjectiveToSimple k Q i)).ShortExact
-        from by
-          -- Present the exact sequence with endpoints matching the class and projection.
-          simpa only [gradedVertexSimpleResolution_def] using
-            shortExact_gradedVertexSimpleResolution k Q i).extClass.comp
+      -((shortExact_gradedArrowSumToVertexProjective k Q i).extClass.comp
         (Ext.mk₀ (arrowSummandProjection k arr)) (add_zero 1)) := by
   let S := ShortComplex.mk (gradedArrowSumToVertexProjective k Q i)
     (gradedVertexProjectiveToSimple k Q i)
     (gradedArrowSumToVertexProjective_comp_gradedVertexProjectiveToSimple k Q i)
-  have hS : S.ShortExact := by
-    simpa only [gradedVertexSimpleResolution_def] using
-      shortExact_gradedVertexSimpleResolution k Q i
+  have hS : S.ShortExact := shortExact_gradedArrowSumToVertexProjective k Q i
   let r := gradedVertexSimpleProjectiveResolution k Q i
   let R := r.toProjectiveResolution
   let a := gradedVertexResolutionFirst k Q i
@@ -56,7 +48,7 @@ theorem gradedArrowExtClass_eq_neg_extClass_comp_mk₀ {i j : Q}
   have hab : R.complex.d 1 0 ≫ b = a ≫ S.f := by
     rw [r.toProjectiveResolution_complex_d 0,
       gradedVertexSimpleProjectiveResolution_differential_zero]
-    simp [S, a, b, r, gradedVertexResolutionFirst_eq]
+    simp [S, a, b, r, gradedVertexResolutionFirst_def]
   have hb : b ≫ S.g = R.π.f 0 := by
     rw [r.toProjectiveResolution_π_f_zero, gradedVertexSimpleProjectiveResolution_augmentation]
     simp [S, b]
