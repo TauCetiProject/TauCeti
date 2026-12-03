@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Calculus.Morse.FlowExistence
+public import TauCeti.Analysis.Calculus.Morse.Linearization
 public import TauCeti.Dynamics.Flow.Stable
 public import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
 import TauCeti.Analysis.Calculus.Gradient
@@ -31,8 +32,8 @@ for parameters in the closed unit ball.
   the critical points of `f`; `ContDiffBump.isAdmissiblePerturbation_mul`: a bump times a
   `C²` function is admissible when the bump's support avoids the critical points.
 * `TauCeti.perturb f h s`: the perturbed function, with `TauCeti.fderiv_perturb`,
-  `TauCeti.gradient_perturb` and `TauCeti.contDiff_perturb`; `TauCeti.perturb_perturb`: perturbing
-  by the same family adds the parameters.
+  `TauCeti.gradient_perturb`, `TauCeti.hessianOperator_perturb` and `TauCeti.contDiff_perturb`;
+  `TauCeti.perturb_perturb`: perturbing by the same family adds the parameters.
 * `TauCeti.perturb_eventuallyEq_of_fderiv_eq_zero`: near each critical point of `f` the
   perturbation agrees with `f`.
 * `TauCeti.exists_pos_forall_fderiv_perturb_eq_zero_iff`: for small parameters the critical
@@ -259,6 +260,21 @@ theorem gradient_perturb {x : E} (hf : DifferentiableAt ℝ f x)
     (hh : ∀ i, DifferentiableAt ℝ (h i) x) (s : EuclideanSpace ℝ ι) :
     ∇ (perturb f h s) x = ∇ f x + ∑ i, s i • ∇ (h i) x := by
   simp only [gradient, fderiv_perturb hf hh, map_add, map_sum, map_smul]
+
+/-- The Hessian of a perturbation of `C²` functions is the perturbed Hessian. -/
+theorem hessianOperator_perturb {x : E} (hf : ContDiffAt ℝ 2 f x)
+    (hh : ∀ i, ContDiffAt ℝ 2 (h i) x) (s : EuclideanSpace ℝ ι) :
+    hessianOperator (perturb f h s) x =
+      hessianOperator f x + ∑ i, s i • hessianOperator (h i) x := by
+  -- Near `x` the gradient of the perturbation is the perturbed gradient.
+  have he : ∇ (perturb f h s) =ᶠ[𝓝 x] fun y ↦ ∇ f y + ∑ i, s i • ∇ (h i) y := by
+    filter_upwards [hf.eventually (by simp), eventually_all.2 fun i ↦ (hh i).eventually (by simp)]
+      with y hfy hhy
+    exact gradient_perturb (hfy.differentiableAt (by simp))
+      (fun i ↦ (hhy i).differentiableAt (by simp)) s
+  rw [← fderiv_gradient, he.fderiv_eq]
+  exact (hf.hasFDerivAt_gradient.add
+    (HasFDerivAt.fun_sum fun i _ ↦ (hh i).hasFDerivAt_gradient.const_smul (s i))).fderiv
 
 end Gradient
 

@@ -153,7 +153,7 @@ theorem laplacian_apply_eq_of_extDeriv_eq_zero (hJ : ∀ v w, ⟪J v, J w⟫ = �
   have e₂ : J (J (J (J v))) = v := by rw [J.apply_apply (J (J v)), J.apply_apply v, neg_neg]
   have h₂ := hdiv (J v) (J (J (J v)))
   rw [e₂, e₁] at h₂
-  simp only [map_neg, ContinuousAlternatingMap.neg_apply, Finset.sum_neg_distrib] at h₂
+  simp only [map_neg, _root_.neg_apply, Finset.sum_neg_distrib] at h₂
   rw [hLap, htr, htr, Finset.sum_congr rfl fun k _ ↦ hk k, Finset.sum_sub_distrib]
   linear_combination (-1 / 2 : ℝ) * h₁ + (1 / 2 : ℝ) * h₂
 

@@ -11,6 +11,8 @@ public import Mathlib.Analysis.SpecialFunctions.Complex.Circle
 public import TauCeti.Geometry.Sphere.Circle
 public import TauCeti.Geometry.Diffeomorphism.Sphere
 public import TauCeti.LinearAlgebra.Matrix.OrthogonalGroup.Basic
+public import TauCeti.Topology.Instances.AddCircle.Cover
+import TauCeti.Geometry.Manifold.Instances.AddCircle.Cover
 import TauCeti.Geometry.Manifold.Instances.Sphere
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 
@@ -35,6 +37,11 @@ parametrization is analytic and its differential never vanishes, because its vel
 local diffeomorphism, and since the quotient map is a local diffeomorphism, so is `toCircle`.
 Being bijective, it is a diffeomorphism.
 
+Through this identification, the power map `z ↦ z ^ k` of the circle, `k ≠ 0`, is the covering
+`AddCircle k → AddCircle 1` of the circle of length `k` onto the circle of length `1`
+(`AddCircle.coverMap`) read through `toCircle` on both sides. It is therefore an analytic local
+diffeomorphism (`Circle.isLocalDiffeomorph_pow`).
+
 This identification lets the time form `dt_p` of `AddCircle p` and the angular form `dθ` of the unit
 circle be compared, which is done in `TauCeti.Geometry.Manifold.DeRham.Circle`.
 
@@ -47,6 +54,10 @@ circle be compared, which is done in `TauCeti.Geometry.Manifold.DeRham.Circle`.
   of `ℝ²` sending the class of `t` to `(cos (2π t / p), sin (2π t / p))`.
 * `AddCircle.diffeomorphSphere_neg`: `diffeomorphSphere p n` carries `θ ↦ -θ` to the reflection
   `(x, y) ↦ (x, -y)`.
+* `AddCircle.toCircle_coverMap`: through `toCircle`, the covering `AddCircle k → AddCircle 1` is the
+  power map `z ↦ z ^ k`.
+* `Circle.isLocalDiffeomorph_pow`: for `k ≠ 0`, the power map `z ↦ z ^ k` of the circle is a
+  `C^n` local diffeomorphism.
 
 ## References
 
@@ -221,4 +232,38 @@ theorem diffeomorphSphere_symm_apply (n : ℕ∞ω)
   rw [← Diffeomorph.coe_toHomeomorph, Diffeomorph.symm_toHomeomorph,
     toHomeomorph_diffeomorphSphere, Homeomorph.symm_trans_apply, Homeomorph.symm_symm]
 
+/-- Read through `toCircle` on both circles, the covering `AddCircle k → AddCircle 1` of the circle
+of length `k` onto the circle of length `1` is the power map `z ↦ z ^ k` of `Circle`. -/
+theorem toCircle_coverMap {k : ℕ} (hk : k ≠ 0) (h : (k : ℝ) ∈ AddSubgroup.zmultiples (1 : ℝ))
+    (x : AddCircle (k : ℝ)) : toCircle (coverMap h x) = toCircle x ^ k := by
+  obtain ⟨t, rfl⟩ := QuotientAddGroup.mk_surjective x
+  have hk : (k : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr hk
+  rw [← toCircle_nsmul, coverMap_coe, ← coe_nsmul, toCircle_apply_mk, toCircle_apply_mk,
+    nsmul_eq_mul]
+  congr 1
+  field_simp
+
 end AddCircle
+
+namespace Circle
+
+/-- **The power maps of the circle are local diffeomorphisms.** For `k ≠ 0`, the map
+`z ↦ z ^ k` of the unit circle `S¹ ⊆ ℂ` is a `C^n` local diffeomorphism. -/
+theorem isLocalDiffeomorph_pow {k : ℕ} (hk : k ≠ 0) (n : ℕ∞ω) :
+    IsLocalDiffeomorph (𝓡 1) (𝓡 1) n fun z : Circle ↦ z ^ k := by
+  have : Fact (0 < (k : ℝ)) := ⟨Nat.cast_pos.mpr (Nat.pos_of_ne_zero hk)⟩
+  have h : (k : ℝ) ∈ AddSubgroup.zmultiples (1 : ℝ) := ⟨k, by simp⟩
+  have hpow : (fun z : Circle ↦ z ^ k) = AddCircle.diffeomorphCircle 1 n ∘
+      AddCircle.coverMap h ∘ (AddCircle.diffeomorphCircle (k : ℝ) n).symm := by
+    funext z
+    obtain ⟨x, rfl⟩ : ∃ x, AddCircle.diffeomorphCircle (k : ℝ) n x = z :=
+      ⟨_, (AddCircle.diffeomorphCircle (k : ℝ) n).apply_symm_apply z⟩
+    rw [Function.comp_apply, Function.comp_apply, Diffeomorph.symm_apply_apply,
+      AddCircle.coe_diffeomorphCircle, AddCircle.coe_diffeomorphCircle,
+      AddCircle.toCircle_coverMap hk]
+  rw [hpow]
+  exact fun z ↦ ((AddCircle.diffeomorphCircle (k : ℝ) n).symm.isLocalDiffeomorph z).comp
+    (hg := (AddCircle.isLocalDiffeomorph_coverMap h n _).comp
+      (hg := (AddCircle.diffeomorphCircle 1 n).isLocalDiffeomorph _))
+
+end Circle

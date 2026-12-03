@@ -92,6 +92,7 @@ of which vanishes because `Δ = (E₄³ - E₆²) / 1728` has no zeros.
 public noncomputable section
 
 open UpperHalfPlane MatrixGroups ModularForm Matrix.SpecialLinearGroup Filter Topology Function Set
+open _root_.UpperHalfPlane (I)
 open scoped Manifold MatrixGroups
 
 namespace TauCeti.ModularForm
