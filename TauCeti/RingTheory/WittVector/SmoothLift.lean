@@ -258,8 +258,8 @@ theorem exists_algHom_addMonoidAlgebra_bijective_adicCompletion {p : ℕ} [Fact 
       algebraMap W B w := fun w ↦ by
     simp [W, B, RingHom.algebraMap_toAlgebra, ← hAG, Algebra.TensorProduct.algebraMap_apply]
   have h_surj_AG : Function.Surjective (algebraMap W (AddMonoidAlgebra A G)) := by
-    rw [hAG]
-    exact AddMonoidAlgebra.mapRingHom_surjective (WittVector.constantCoeff_surjective p)
+    rw [hAG, AddMonoidAlgebra.coe_mapRingHom]
+    exact AddMonoidAlgebra.map_surjective _ (WittVector.constantCoeff_surjective p)
   have h_ker_AG : RingHom.ker (algebraMap W (AddMonoidAlgebra A G)) = Ideal.span {(p : W)} := by
     rw [hAG]
     exact ker_mapRingHom_constantCoeff (p := p) (A := A) (G := G)
