@@ -52,7 +52,7 @@ noncomputable def dedekindAntichainEquiv (n : ℕ) :
   ((monotoneBoolEquivUpperSet _).trans (upperSetEquivAntichains _)).trans
     (Fintype.finsetEquivSet.subtypeEquiv
       (p := fun A : Finset (Finset (Fin n)) ↦ IsAntichain (· ⊆ ·) (A : Set (Finset (Fin n))))
-      (q := fun A : Set (Finset (Fin n)) ↦ IsAntichain (· ≤ ·) A)
+      (q := fun A : Set (Finset (Fin n)) ↦ IsAntichain (· ⊆ ·) A)
       (fun A ↦ by rw [Fintype.finsetEquivSet_apply])).symm
 
 /-- The minimal true sets are exactly the members of the corresponding antichain. -/
@@ -60,9 +60,7 @@ noncomputable def dedekindAntichainEquiv (n : ℕ) :
     (f : {f : Finset (Fin n) → Bool // Monotone f}) (s : Finset (Fin n)) :
     s ∈ (dedekindAntichainEquiv n f).val ↔ Minimal (fun s ↦ f.val s = true) s := by
   classical
-  rw [dedekindAntichainEquiv, Equiv.trans_apply, Equiv.subtypeEquiv_symm,
-    Equiv.subtypeEquiv_apply]
-  simp
+  simp [dedekindAntichainEquiv]
 
 /-- The function associated to an antichain is true exactly above that antichain. -/
 @[simp] theorem dedekindAntichainEquiv_symm_apply (n : ℕ)
@@ -70,9 +68,7 @@ noncomputable def dedekindAntichainEquiv (n : ℕ) :
     (s : Finset (Fin n)) :
     ((dedekindAntichainEquiv n).symm A).val s = true ↔ ∃ a ∈ A.val, a ⊆ s := by
   classical
-  rw [dedekindAntichainEquiv, Equiv.symm_trans_apply, Equiv.symm_symm,
-    Equiv.subtypeEquiv_apply]
-  simp
+  simp [dedekindAntichainEquiv]
 
 /-- Dedekind numbers count antichains of subsets. -/
 theorem dedekind_eq_card_antichains (n : ℕ) :
@@ -115,7 +111,7 @@ theorem two_pow_middle_choose_le_dedekind (n : ℕ) :
 local instance decidableAntichainFinsetFin (n : ℕ) (A : Finset (Finset (Fin n))) :
     Decidable (IsAntichain (· ⊆ ·) (A : Set (Finset (Fin n)))) :=
   decidable_of_iff (∀ a ∈ A, ∀ b ∈ A, a ≠ b → ¬ a ⊆ b)
-    (by simp only [IsAntichain, Set.Pairwise, mem_coe, Pi.compl_apply]; rfl)
+    (by simp [IsAntichain, Set.Pairwise])
 
 /-- The Dedekind number on zero variables is `2`. -/
 @[simp] theorem dedekind_zero : dedekind 0 = 2 := by

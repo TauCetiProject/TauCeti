@@ -61,7 +61,7 @@ noncomputable def monotoneBoolEquivUpperSet (α : Type*) [Preorder α] :
     exact s.upper hxy⟩
   left_inv f := by
     ext x
-    exact Bool.eq_iff_iff.mpr decide_eq_true_iff
+    exact Bool.eq_iff_iff.mpr (decide_eq_true_iff.trans (UpperSet.mem_mk _))
   right_inv s := by
     ext x
     simp
