@@ -28,6 +28,8 @@ avoidance for `AffineMap.lineMap`.
   `0`.
 * `AffineMap.apply_eq_add_mul_sub`: an affine function on the line is
   `s ↦ f 0 + s * (f 1 - f 0)`.
+* `AffineMap.apply_apply_eq_self_of_apply_eq_sub_smul`: an affine map `x ↦ x - ℓ x • v` with
+  `ℓ.linear v = 2`, such as an affine reflection, is an involution.
 * `AffineMap.exists_mvPolynomial_eval_eq`: every affine map out of a finite-dimensional
   coordinate space `σ → R` is given coordinatewise by evaluation of polynomials.
 * `AffineMap.lineMap_vsub_lineMap_eq_vsub_add_smul_sub_smul`: the difference of points on two
@@ -58,6 +60,17 @@ theorem ext_of_ne {k V P : Type*} [DivisionRing k] [AddCommGroup V] [Module k V]
 theorem apply_eq_linear_add_apply_zero {k V W : Type*} [Ring k] [AddCommGroup V] [Module k V]
     [AddCommGroup W] [Module k W] (f : V →ᵃ[k] W) (x : V) : f x = f.linear x + f 0 := by
   simpa using congrFun f.decomp x
+
+/-- An affine map `x ↦ x - ℓ x • v` with `ℓ.linear v = 2`, such as an affine reflection with
+equation `ℓ`, is an involution. -/
+theorem apply_apply_eq_self_of_apply_eq_sub_smul {k V : Type*} [CommRing k] [AddCommGroup V]
+    [Module k V] {ℓ : V →ᵃ[k] k} {v : V} (hv : ℓ.linear v = 2) {g : V →ᵃ[k] V}
+    (hg : ∀ x, g x = x - ℓ x • v) (x : V) : g (g x) = x := by
+  have h : ℓ (g x) = -ℓ x := by
+    rw [hg, ℓ.apply_eq_linear_add_apply_zero, map_sub, map_smul, hv,
+      ℓ.apply_eq_linear_add_apply_zero x, smul_eq_mul]
+    ring
+  rw [hg (g x), h, hg x, neg_smul, sub_neg_eq_add, sub_add_cancel]
 
 /-- An affine function on the line is determined by its values at `0` and `1`. -/
 theorem apply_eq_add_mul_sub {k : Type*} [CommRing k] (f : k →ᵃ[k] k) (s : k) :
