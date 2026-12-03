@@ -520,6 +520,19 @@ theorem mul_self (x : Octonion R) : x * x = trace x • x - norm x • 1 := by
   refine Octonion.ext ?_ ?_ ?_ ?_ <;> simp [norm_def, dotProduct_comm, add_smul]
   ring
 
+/-- A trace-zero octonion has square zero if and only if its norm vanishes. -/
+theorem mul_self_eq_zero_iff_norm_eq_zero_of_trace_eq_zero {x : Octonion R}
+    (htrace : trace x = 0) : x * x = 0 ↔ norm x = 0 := by
+  have hsq : x * x = -(norm x • (1 : Octonion R)) := by
+    simpa only [htrace, zero_smul, zero_sub] using mul_self x
+  constructor
+  · intro hmul
+    rw [hmul] at hsq
+    simpa only [zero_a, neg_a, smul_a, one_a, smul_eq_mul, mul_one, zero_eq_neg] using
+      congrArg Octonion.a hsq
+  · intro hnorm
+    simp only [hsq, hnorm, zero_smul, neg_zero]
+
 /-- **The norm of a split octonion is multiplicative**, so `𝕆` is a composition algebra. -/
 @[simp, grind =]
 theorem norm_mul (x y : Octonion R) : norm (x * y) = norm x * norm y := by

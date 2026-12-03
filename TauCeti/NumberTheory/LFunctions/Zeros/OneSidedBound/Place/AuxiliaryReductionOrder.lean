@@ -67,6 +67,12 @@ def auxiliaryPrimePlaces : Finset (HeightOneSpectrum (𝓞 E)) := by
   simp only [auxiliaryPrimePlaces, Set.Finite.mem_toFinset, Set.mem_ofPred_eq,
     span_singleton_le_iff_mem]
 
+/-- The rational auxiliary modulus belongs to the prime ideal at every chosen auxiliary place. -/
+theorem natCast_mem_of_mem_auxiliaryPrimePlaces {w : HeightOneSpectrum (𝓞 E)}
+    (hw : w ∈ D.auxiliaryPrimePlaces) : ((D.p₀ * D.p₁ : ℕ) : 𝓞 E) ∈ w.asIdeal := by
+  rw [← D.auxiliaryFactor_mul]
+  exact w.asIdeal.mul_mem_left _ (D.mem_auxiliaryPrimePlaces_iff.mp hw)
+
 private theorem prod_natCard_auxiliaryResidue_le :
     (∏ w : D.auxiliaryPrimePlaces, Nat.card (𝓞 E ⧸ w.val.asIdeal)) ≤
       (D.p₀ * D.p₁) ^ finrank ℚ E := by
@@ -83,8 +89,8 @@ private theorem prod_natCard_auxiliaryResidue_le :
   have hdvd : ∀ J ∈ S.map e, J ∣ I := by
     intro J hJ
     obtain ⟨w, hw, rfl⟩ := Finset.mem_map.mp hJ
-    rw [Ideal.dvd_iff_le, span_singleton_le_iff_mem, ← D.auxiliaryFactor_mul]
-    exact w.asIdeal.mul_mem_left _ (D.mem_auxiliaryPrimePlaces_iff.mp hw)
+    rw [Ideal.dvd_iff_le, span_singleton_le_iff_mem]
+    exact D.natCast_mem_of_mem_auxiliaryPrimePlaces hw
   calc
     _ = ∏ J ∈ S.map e, absNorm J := by
       simp only [Finset.prod_map, ← absNorm_eq_natCard, e, Function.Embedding.coeFn_mk]
@@ -120,10 +126,7 @@ private theorem twiceTowerDeg_le :
     (pow_le_pow_left₀ (log_natCast_nonneg x)
       (log_le_log (Nat.cast_pos.mpr D.x_pos) (Nat.cast_le.mpr hxx₁)) 6).trans D.log_x₁_pow_le
   have hdyadic : (2 : ℝ) ^ (22 * D.e) ≤ (4 * (x : ℝ)) ^ 11 := by
-    have hsq : ((2 : ℝ) ^ D.e) ^ 2 ≤ 4 * x := by
-      calc
-        _ ≤ (2 * √(x : ℝ)) ^ 2 := by gcongr; exact D.length_mem.2
-        _ = _ := by rw [mul_pow, sq_sqrt (by positivity)]; norm_num
+    have hsq : ((2 : ℝ) ^ D.e) ^ 2 ≤ 4 * x := by exact_mod_cast D.chainLength_sq_mem.2
     calc
       _ = (((2 : ℝ) ^ D.e) ^ 2) ^ 11 := by
         rw [← pow_mul, ← pow_mul, Nat.mul_comm 22 D.e]

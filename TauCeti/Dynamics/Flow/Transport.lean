@@ -6,193 +6,173 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Dynamics.Ergodic.MeasurePreserving
-public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
+public import Mathlib.MeasureTheory.Integral.Prod
 public import TauCeti.Dynamics.Flow.Interval
-import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
-import Mathlib.MeasureTheory.Integral.Prod
 
 /-!
-# Densities transported by a flow solve the transport equation
+# Transport along a measure-preserving flow
 
-Let `v : ℝ → E → E` be a time-dependent field on a second-countable real normed space, for
-instance a finite-dimensional one, jointly continuous on `[a, b] × E`, and let `φ` be a jointly
-continuous flow of `v` on `[a, b]` (`TauCeti.IsFlowOn`). A density `ω₀` carried along the
-trajectories, so that the density at time `t` takes the value `ω₀ x` at the point `φ t x`, solves
-the transport equation `∂ₜω + v · ∇ω = 0` in the weak sense whenever the time maps `φ t` preserve
-the reference measure `μ`. This is the Lagrangian construction of solutions of transport
-equations, and of the vorticity equation of the two-dimensional Euler equations, where the
-velocity is itself determined by the transported vorticity.
+Let `φ` be a flow on `[a, b]` of a time-dependent vector field `v` on `E` (`TauCeti.IsFlowOn`),
+whose time maps preserve a measure `μ`, and let `ω` be carried along by the flow:
+`ω t (φ t x) = ω a x`, so that `ω t = ω a ∘ (φ t)⁻¹`. Then `ω` is a weak solution of the transport
+equation `∂ₜω + v · ∇ω = 0` on `[a, b)` with initial value `ω a`: for every `C¹` test function
+`ψ` on `ℝ × E` with compact support in `(-∞, b) × E`,
 
-The identity comes in two forms. For every `C¹` test function `ψ : ℝ × E → ℝ` with compact
-support and every integrable `ω₀`, differentiating `ψ` along each trajectory and integrating
-against `ω₀ μ` gives the *Lagrangian form*
-(`TauCeti.IsFlowOn.intervalIntegral_integral_mul_fderiv_comp_eq_sub`)
+`∫_{t > a} ∫ (∂ₜψ + v · ∇ψ)(t, x) ω(t, x) dμ(x) dt = -∫ ψ(a, x) ω(a, x) dμ(x)`,
 
-`∫_a^b ∫ ω₀ x (∂ₜψ + v · ∇ₓψ)(t, φ t x) dμ(x) dt = ∫ ω₀ x ψ (b, φ b x) dμ(x) - ∫ ω₀ ψ (a, ·) dμ`,
+where `∂ₜψ + v · ∇ψ` at `(t, x)` is `fderiv ℝ ψ (t, x) (1, v t x)`. Thus Lagrangian solutions of
+the transport equation by a measure-preserving flow, such as the flow of a divergence-free field
+for Lebesgue measure, are solutions in the sense of distributions. No differentiability of `v` or
+of `ω` is assumed: `v` need only be continuous, and `ω a` integrable. This is the form in which
+the vorticity of Yudovich's solutions of the two-dimensional Euler equations is transported by
+the flow of its velocity.
 
-which needs no invariance of the measure, only that `μ` is s-finite. If each `φ t` preserves `μ`
-and `ω t` satisfies `ω t (φ t x) = ω₀ x` for `μ`-almost every `x`, the change of variables
-`y = φ t x` turns it into the *Eulerian form*
-(`TauCeti.IsFlowOn.intervalIntegral_integral_mul_fderiv_eq_sub`)
+For a nonnegative density and test functions supported in `(a, b) × E`, the Lagrangian form of
+this identity is the statement that the pushforwards of a finite measure along the trajectories
+solve the continuity equation (`TauCeti.isContinuityEquation_map`,
+`TauCeti.IsFlowOn.isContinuityEquation_map`). Here the density may change sign or take values in
+a Banach space, as a vorticity does, and the identity keeps the term at the initial time `a`,
+which carries the initial value.
 
-`∫_a^b ∫ ω t y (∂ₜψ + v · ∇ₓψ)(t, y) dμ(y) dt = ∫ ω b ψ (b, ·) dμ - ∫ ω₀ ψ (a, ·) dμ`,
+## Main declarations
 
-the weak formulation of `∂ₜω + v · ∇ω = 0` with initial value `ω₀`. As in
-`TauCeti.IsContinuityEquation`, the space-time derivative of `ψ` applied to the space-time velocity
-`(1, v t y)` stands for `∂ₜψ + v · ∇ₓψ`.
+* `IsIntegralCurveOn.integral_fderiv_eq_sub`: the fundamental theorem of calculus for a function
+  of time and space along an integral curve.
+* `TauCeti.IsFlowOn.integral_integral_fderiv_comp_smul_eq_neg_integral`: the weak transport
+  equation in Lagrangian coordinates, for any flow and any s-finite measure.
+* `TauCeti.IsFlowOn.integral_integral_fderiv_smul_eq_neg_integral`: the weak transport equation
+  for a density carried along by a measure-preserving flow.
 
 ## References
 
+* L. Ambrosio, G. Crippa, *Continuity equations and ODE flows with non-smooth velocity*,
+  Proc. Roy. Soc. Edinburgh Sect. A 144 (2014), 1191–1244 (Lagrangian and distributional
+  solutions of the transport equation).
 * A. J. Majda, A. L. Bertozzi, *Vorticity and Incompressible Flow*, Cambridge University Press,
-  2002, Chapter 8, §8.2.
-* G. Crippa, G. Stefani, *An elementary proof of existence and uniqueness for the Euler flow in
-  localized Yudovich spaces*, Calc. Var. Partial Differential Equations 63 (2024).
+  2002, Chapter 8, §8.2 (the particle-trajectory form of Yudovich's solutions).
 -/
 
 public section
 
 open Function MeasureTheory Set
 
+variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F]
+  [NormedSpace ℝ F] [CompleteSpace F] {v : ℝ → E → E} {a b : ℝ}
+
+/-- **The fundamental theorem of calculus along an integral curve.** If `γ` is an integral curve
+of `v` on `[a, b]` with `t ↦ v t (γ t)` continuous there, and `ψ` is a `C¹` function of time and
+space, then `∫ₐᵇ (∂ₜψ + v · ∇ψ)(t, γ t) dt = ψ (b, γ b) - ψ (a, γ a)`, where `∂ₜψ + v · ∇ψ` at
+`(t, γ t)` is `fderiv ℝ ψ (t, γ t) (1, v t (γ t))`. -/
+theorem IsIntegralCurveOn.integral_fderiv_eq_sub {γ : ℝ → E} {ψ : ℝ × E → F}
+    (hγ : IsIntegralCurveOn γ v (Icc a b)) (hab : a ≤ b) (hψ : ContDiff ℝ 1 ψ)
+    (hv : ContinuousOn (fun t ↦ v t (γ t)) (Icc a b)) :
+    ∫ t in a..b, fderiv ℝ ψ (t, γ t) (1, v t (γ t)) = ψ (b, γ b) - ψ (a, γ a) := by
+  have hd (t : ℝ) (ht : t ∈ Icc a b) : HasDerivWithinAt (fun s ↦ ψ (s, γ s))
+      (fderiv ℝ ψ (t, γ t) (1, v t (γ t))) (Icc a b) t :=
+    (hψ.differentiable one_ne_zero (t, γ t)).hasFDerivAt.comp_hasDerivWithinAt t
+      ((hasDerivWithinAt_id t _).prodMk (hγ t ht))
+  have hc : ContinuousOn (fun t ↦ fderiv ℝ ψ (t, γ t) (1, v t (γ t))) (Icc a b) :=
+    ((hψ.continuous_fderiv one_ne_zero).comp_continuousOn
+      (continuousOn_id.prodMk hγ.continuousOn)).clm_apply (continuousOn_const.prodMk hv)
+  exact intervalIntegral.integral_eq_sub_of_hasDerivAt_of_le hab
+    (fun t ht ↦ (hd t ht).continuousWithinAt)
+    (fun t ht ↦ (hd t (Ioo_subset_Icc_self ht)).hasDerivAt (Icc_mem_nhds ht.1 ht.2))
+    (hc.intervalIntegrable_of_Icc hab)
+
 namespace TauCeti
 
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [SecondCountableTopology E]
-  [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [SFinite μ]
-  {v φ : ℝ → E → E} {a b : ℝ} {ω₀ : E → ℝ} {ψ : ℝ × E → ℝ}
+variable [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [SFinite μ] {φ : ℝ → E → E}
+  {ψ : ℝ × E → ℝ}
 
 namespace IsFlowOn
 
-omit [SecondCountableTopology E] [MeasurableSpace E] [BorelSpace E] in
-/-- The integrand `∂ₜψ + v · ∇ₓψ` of the transport equation is continuous on `[a, b] × E` and
-bounded there, since it vanishes outside the compact support of `ψ`. -/
-private lemma continuousOn_fderiv_apply_and_exists_bound
-    (hv : ContinuousOn (uncurry v) (Icc a b ×ˢ univ)) (hψ : ContDiff ℝ 1 ψ)
-    (hψc : HasCompactSupport ψ) :
-    ContinuousOn (fun q : ℝ × E ↦ fderiv ℝ ψ q (1, v q.1 q.2)) (Icc a b ×ˢ univ) ∧
-      ∃ B, ∀ q ∈ Icc a b ×ˢ (univ : Set E), ‖fderiv ℝ ψ q (1, v q.1 q.2)‖ ≤ B := by
-  have hc : ContinuousOn (fun q : ℝ × E ↦ fderiv ℝ ψ q (1, v q.1 q.2)) (Icc a b ×ˢ univ) :=
-    (hψ.continuous_fderiv one_ne_zero).continuousOn.clm_apply (continuousOn_const.prodMk hv)
-  refine ⟨hc, ?_⟩
-  obtain ⟨B, hB⟩ := (hψc.isCompact.inter_left
-    (isClosed_Icc.prod isClosed_univ)).exists_bound_of_continuousOn (hc.mono inter_subset_left)
-  refine ⟨max B 0, fun q hq ↦ ?_⟩
-  by_cases hqψ : q ∈ tsupport ψ
-  · exact (hB q ⟨hq, hqψ⟩).trans (le_max_left _ _)
-  · simp [fderiv_of_notMem_tsupport ℝ hqψ]
+/-- **The weak transport equation in Lagrangian coordinates.** Let `φ` be a flow of `v` on
+`[a, b]`, with `v` and `φ` jointly continuous on `[a, b] × E`, and let `ω₀` be integrable. Then for
+every `C¹` test function `ψ` on `ℝ × E` with compact support in `(-∞, b) × E`,
 
-omit [SecondCountableTopology E] [MeasurableSpace E] [BorelSpace E] in
-/-- Along each trajectory, `ψ (b, φ b x) - ψ (a, x)` is the time integral of
-`∂ₜψ + v · ∇ₓψ` along the trajectory. -/
-private lemma intervalIntegral_fderiv_comp_eq_sub (hφ : IsFlowOn v φ a b) (hab : a ≤ b)
-    (hv : ContinuousOn (uncurry v) (Icc a b ×ˢ univ)) (hψ : ContDiff ℝ 1 ψ)
-    (hψc : HasCompactSupport ψ) (x : E) :
-    ∫ t in a..b, fderiv ℝ ψ (t, φ t x) (1, v t (φ t x)) = ψ (b, φ b x) - ψ (a, x) := by
-  have hγ : ContinuousOn (fun t ↦ (t, φ t x)) (Icc a b) :=
-    continuousOn_id.prodMk (hφ.isIntegralCurveOn x).continuousOn
-  have hmaps : MapsTo (fun t ↦ (t, φ t x)) (Icc a b) (Icc a b ×ˢ univ) :=
-    fun t ht ↦ ⟨ht, mem_univ _⟩
-  -- the chain rule along the trajectory
-  have hderiv (t : ℝ) (ht : t ∈ Icc a b) : HasDerivWithinAt (fun t ↦ ψ (t, φ t x))
-      (fderiv ℝ ψ (t, φ t x) (1, v t (φ t x))) (Icc a b) t :=
-    ((hψ.differentiable one_ne_zero) (t, φ t x)).hasFDerivAt.comp_hasDerivWithinAt t
-      ((hasDerivWithinAt_id t _).prodMk (hφ.isIntegralCurveOn x t ht))
-  have h := intervalIntegral.integral_eq_sub_of_hasDeriv_right_of_le hab
-    (hψ.continuous.comp_continuousOn hγ)
-    (fun t ht ↦ ((hderiv t (Ioo_subset_Icc_self ht)).hasDerivAt
-      (Icc_mem_nhds ht.1 ht.2)).hasDerivWithinAt)
-    (((continuousOn_fderiv_apply_and_exists_bound hv hψ hψc).1.comp hγ
-      hmaps).intervalIntegrable_of_Icc hab)
-  rw [h]
-  simp only [comp_apply, hφ.initial]
+`∫_{a < t ≤ b} ∫ (∂ₜψ + v · ∇ψ)(t, φ t x) • ω₀ x dμ dt = -∫ ψ (a, x) • ω₀ x dμ`,
 
-/-- **Transport along a flow, Lagrangian form.** Let `φ` be a jointly continuous flow on `[a, b]`
-of a field `v` that is jointly continuous on `[a, b] × E`, let `ω₀` be integrable and let `ψ` be a
-compactly supported `C¹` function on `ℝ × E`. Then
-
-`∫_a^b ∫ ω₀ x (∂ₜψ + v · ∇ₓψ)(t, φ t x) dμ(x) dt = ∫ ω₀ x ψ (b, φ b x) dμ(x) - ∫ ω₀ ψ (a, ·) dμ`,
-
-where `∂ₜψ + v · ∇ₓψ` at `(t, y)` is written `fderiv ℝ ψ (t, y) (1, v t y)`. -/
-theorem intervalIntegral_integral_mul_fderiv_comp_eq_sub (hφ : IsFlowOn v φ a b) (hab : a ≤ b)
+where `∂ₜψ + v · ∇ψ` is `fderiv ℝ ψ (t, y) (1, v t y)`. No measure preservation is needed. -/
+theorem integral_integral_fderiv_comp_smul_eq_neg_integral (hφ : IsFlowOn v φ a b)
     (hv : ContinuousOn (uncurry v) (Icc a b ×ˢ univ))
-    (hφc : ContinuousOn (uncurry φ) (Icc a b ×ˢ univ)) (hω₀ : Integrable ω₀ μ)
-    (hψ : ContDiff ℝ 1 ψ) (hψc : HasCompactSupport ψ) :
-    ∫ t in a..b, ∫ x, ω₀ x * fderiv ℝ ψ (t, φ t x) (1, v t (φ t x)) ∂μ =
-      ∫ x, ω₀ x * ψ (b, φ b x) ∂μ - ∫ x, ω₀ x * ψ (a, x) ∂μ := by
-  obtain ⟨hgc, B, hB⟩ := continuousOn_fderiv_apply_and_exists_bound hv hψ hψc
-  set G : ℝ → E → ℝ := fun t x ↦ fderiv ℝ ψ (t, φ t x) (1, v t (φ t x))
-  have hGc : ContinuousOn (uncurry G) (Icc a b ×ˢ univ) :=
-    hgc.comp (continuousOn_fst.prodMk hφc) fun q hq ↦ ⟨hq.1, mem_univ _⟩
-  -- the integrand is integrable on `(a, b] × E`
-  have hint : Integrable (uncurry fun t x ↦ ω₀ x * G t x)
+    (hφc : ContinuousOn (uncurry φ) (Icc a b ×ˢ univ)) {ω₀ : E → F} (hω₀ : Integrable ω₀ μ)
+    (hψ : ContDiff ℝ 1 ψ) (hψc : HasCompactSupport ψ) (hψb : tsupport ψ ⊆ Iio b ×ˢ univ) :
+    ∫ t in Ioc a b, ∫ x, fderiv ℝ ψ (t, φ t x) (1, v t (φ t x)) • ω₀ x ∂μ =
+      -∫ x, ψ (a, x) • ω₀ x ∂μ := by
+  have hnot (t : ℝ) (ht : b ≤ t) (x : E) : (t, x) ∉ tsupport ψ := fun h ↦ (hψb h).1.not_ge ht
+  rcases lt_or_ge b a with hba | hab
+  · simp [Ioc_eq_empty_of_le hba.le, image_eq_zero_of_notMem_tsupport (hnot a hba.le _)]
+  -- `G p` is `(∂ₜψ + v · ∇ψ)(p)`, and `Φ` maps `(t, x)` to `(t, φ t x)`.
+  set G : ℝ × E → ℝ := fun p ↦ fderiv ℝ ψ p (1, v p.1 p.2)
+  set Φ : ℝ × E → ℝ × E := fun p ↦ (p.1, φ p.1 p.2)
+  have hΦmaps : MapsTo Φ (Icc a b ×ˢ univ) (Icc a b ×ˢ univ) := fun p hp ↦ ⟨hp.1, mem_univ _⟩
+  have hG : ContinuousOn G (Icc a b ×ˢ univ) :=
+    ((hψ.continuous_fderiv one_ne_zero).comp_continuousOn continuousOn_id).clm_apply
+      (continuousOn_const.prodMk hv)
+  have hGΦ : ContinuousOn (G ∘ Φ) (Icc a b ×ˢ univ) :=
+    hG.comp (continuousOn_fst.prodMk hφc) hΦmaps
+  -- `G` is bounded on `[a, b] × E`, as it vanishes outside the compact support of `ψ`.
+  obtain ⟨C, hC⟩ : ∃ C, ∀ p ∈ Icc a b ×ˢ (univ : Set E), ‖G p‖ ≤ C := by
+    obtain ⟨C, hC⟩ := (hψc.isCompact.inter_left (isClosed_Icc.prod isClosed_univ))
+      |>.exists_bound_of_continuousOn (hG.mono inter_subset_left)
+    refine ⟨max C 0, fun p hp ↦ ?_⟩
+    by_cases hps : p ∈ tsupport ψ
+    · exact (hC p ⟨hp, hps⟩).trans (le_max_left _ _)
+    · simp [G, fderiv_of_notMem_tsupport ℝ hps]
+  -- So the integrand is integrable on `(a, b] × E`, and Fubini's theorem applies.
+  have hprod :
+      (volume.restrict (Ioc a b)).prod μ = (volume.prod μ).restrict (Ioc a b ×ˢ univ) := by
+    rw [← Measure.prod_restrict, Measure.restrict_univ]
+  have hint : Integrable (fun p : ℝ × E ↦ G (Φ p) • ω₀ p.2)
       ((volume.restrict (Ioc a b)).prod μ) := by
-    have hprod : (volume.restrict (Ioc a b)).prod μ =
-        (volume.prod μ).restrict (Ioc a b ×ˢ univ) := by
-      rw [← Measure.prod_restrict, Measure.restrict_univ]
-    refine Integrable.mono' ((integrable_const B).mul_prod hω₀.norm) ?_ ?_
-    · refine (hω₀.aestronglyMeasurable.comp_snd).mul ?_
-      rw [hprod]
-      exact (hGc.mono (prod_mono Ioc_subset_Icc_self subset_rfl)).aestronglyMeasurable
-        (measurableSet_Ioc.prod MeasurableSet.univ)
+    refine Integrable.mono' ((integrable_const C).mul_prod hω₀.norm) ?_ ?_
     · rw [hprod]
-      refine ae_restrict_of_forall_mem (measurableSet_Ioc.prod MeasurableSet.univ) fun q hq ↦ ?_
-      simp only [uncurry_def, norm_mul]
-      rw [mul_comm]
-      exact mul_le_mul_of_nonneg_right (hB _ ⟨Ioc_subset_Icc_self hq.1, mem_univ _⟩)
-        (norm_nonneg _)
-  -- `ψ` is bounded, so the boundary terms are integrable
-  obtain ⟨C, hC⟩ := hψc.exists_bound_of_continuous hψ.continuous
-  have hbdd (f : E → E) (hf : Continuous f) (t : ℝ) :
-      Integrable (fun x ↦ ω₀ x * ψ (t, f x)) μ :=
-    hω₀.mul_bdd (hψ.continuous.comp (continuous_const.prodMk hf)).aestronglyMeasurable
-      (.of_forall fun _ ↦ hC _)
-  have hφb : Continuous (φ b) :=
-    hφc.comp_continuous (continuous_const.prodMk continuous_id) fun _ ↦
-      ⟨right_mem_Icc.2 hab, mem_univ _⟩
-  have h₀ : Integrable (fun x ↦ ω₀ x * ψ (a, x)) μ := hbdd id continuous_id a
-  rw [← integral_sub (hbdd _ hφb b) h₀]
-  simp_rw [← mul_sub, ← intervalIntegral_fderiv_comp_eq_sub hφ hab hv hψ hψc,
-    ← intervalIntegral.integral_const_mul, intervalIntegral.integral_of_le hab]
-  exact integral_integral_swap hint
+      exact ((hGΦ.mono (prod_mono Ioc_subset_Icc_self subset_rfl)).aestronglyMeasurable
+        (measurableSet_Ioc.prod MeasurableSet.univ)).smul
+        (hprod ▸ hω₀.aestronglyMeasurable.comp_snd)
+    · rw [hprod]
+      filter_upwards [ae_restrict_mem (measurableSet_Ioc.prod MeasurableSet.univ)] with p hp
+      rw [norm_smul]
+      exact mul_le_mul_of_nonneg_right
+        (hC _ (hΦmaps (prod_mono Ioc_subset_Icc_self subset_rfl hp))) (norm_nonneg _)
+  rw [integral_integral_swap hint, ← integral_neg]
+  -- Along each trajectory, the time integral is `ψ (b, φ b x) - ψ (a, x) = -ψ (a, x)`.
+  congr 1 with x
+  rw [integral_smul_const, ← intervalIntegral.integral_of_le hab,
+    (hφ.isIntegralCurveOn x).integral_fderiv_eq_sub hab hψ
+      (hv.comp (continuousOn_id.prodMk (hφ.isIntegralCurveOn x).continuousOn)
+        fun t ht ↦ ⟨ht, mem_univ _⟩),
+    image_eq_zero_of_notMem_tsupport (hnot b le_rfl _), hφ.initial, zero_sub, neg_smul]
 
-/-- **Transport along a measure-preserving flow, Eulerian form.** Let `φ` be a jointly continuous
-flow on `[a, b]` of a field `v` that is jointly continuous on `[a, b] × E`, and let each time map
-`φ t` preserve `μ`. Let `ω₀` be integrable, and let `ω t` be carried by the flow:
-`ω t (φ t x) = ω₀ x` for `μ`-almost every `x` and every `t ∈ [a, b]`. Then `ω` solves the
-transport equation `∂ₜω + v · ∇ω = 0` with initial value `ω₀` in the weak sense: for every
-compactly supported `C¹` function `ψ` on `ℝ × E`,
+/-- **A density carried by a measure-preserving flow solves the transport equation weakly.** Let
+`φ` be a flow of `v` on `[a, b]`, with `v` and `φ` jointly continuous on `[a, b] × E`, whose time
+maps are measurable embeddings preserving `μ`, and let `ω t (φ t x) = ω a x` for `t ∈ [a, b]`, with
+`ω a` integrable. Then for every `C¹` test function `ψ` on `ℝ × E` with compact support in
+`(-∞, b) × E`,
 
-`∫_a^b ∫ ω t y (∂ₜψ + v · ∇ₓψ)(t, y) dμ(y) dt = ∫ ω b ψ (b, ·) dμ - ∫ ω₀ ψ (a, ·) dμ`,
+`∫_{t > a} ∫ (∂ₜψ + v · ∇ψ)(t, x) • ω t x dμ dt = -∫ ψ (a, x) • ω a x dμ`,
 
-where `∂ₜψ + v · ∇ₓψ` at `(t, y)` is written `fderiv ℝ ψ (t, y) (1, v t y)`. -/
-theorem intervalIntegral_integral_mul_fderiv_eq_sub (hφ : IsFlowOn v φ a b) (hab : a ≤ b)
+where `∂ₜψ + v · ∇ψ` is `fderiv ℝ ψ (t, x) (1, v t x)`. -/
+theorem integral_integral_fderiv_smul_eq_neg_integral (hφ : IsFlowOn v φ a b)
     (hv : ContinuousOn (uncurry v) (Icc a b ×ˢ univ))
     (hφc : ContinuousOn (uncurry φ) (Icc a b ×ˢ univ))
-    (hmp : ∀ t ∈ Icc a b, MeasurePreserving (φ t) μ μ) (hω₀ : Integrable ω₀ μ)
-    {ω : ℝ → E → ℝ} (hωm : ∀ t ∈ Icc a b, AEStronglyMeasurable (ω t) μ)
-    (hω : ∀ t ∈ Icc a b, ω t ∘ φ t =ᵐ[μ] ω₀) (hψ : ContDiff ℝ 1 ψ) (hψc : HasCompactSupport ψ) :
-    ∫ t in a..b, ∫ y, ω t y * fderiv ℝ ψ (t, y) (1, v t y) ∂μ =
-      ∫ y, ω b y * ψ (b, y) ∂μ - ∫ x, ω₀ x * ψ (a, x) ∂μ := by
-  -- the change of variables `y = φ t x`
-  have hcomp (t : ℝ) (ht : t ∈ Icc a b) {f : E → ℝ} (hf : AEStronglyMeasurable f μ) :
-      ∫ x, ω₀ x * f (φ t x) ∂μ = ∫ y, ω t y * f y ∂μ := by
-    have hφm : AEMeasurable (φ t) μ := (hmp t ht).aemeasurable
-    calc ∫ x, ω₀ x * f (φ t x) ∂μ = ∫ x, ω t (φ t x) * f (φ t x) ∂μ :=
-          integral_congr_ae ((hω t ht).mono fun x hx ↦ by simp only [← hx, comp_apply])
-      _ = ∫ y, ω t y * f y ∂μ := by
-          have h := integral_map (f := fun y ↦ ω t y * f y) hφm
-            (by rw [(hmp t ht).map_eq]; exact (hωm t ht).mul hf)
-          rwa [(hmp t ht).map_eq, eq_comm] at h
-  obtain ⟨hgc, -⟩ := continuousOn_fderiv_apply_and_exists_bound hv hψ hψc
-  have hgt (t : ℝ) (ht : t ∈ Icc a b) :
-      AEStronglyMeasurable (fun y ↦ fderiv ℝ ψ (t, y) (1, v t y)) μ :=
-    (hgc.comp_continuous (continuous_const.prodMk continuous_id) fun _ ↦
-      ⟨ht, mem_univ _⟩).aestronglyMeasurable
-  rw [← hcomp b (right_mem_Icc.2 hab) (f := fun y ↦ ψ (b, y))
-      (hψ.continuous.comp (continuous_const.prodMk continuous_id)).aestronglyMeasurable,
-    ← intervalIntegral_integral_mul_fderiv_comp_eq_sub hφ hab hv hφc hω₀ hψ hψc]
-  refine intervalIntegral.integral_congr fun t ht ↦ ?_
-  rw [uIcc_of_le hab] at ht
-  exact (hcomp t ht (hgt t ht)).symm
+    (hmp : ∀ t ∈ Icc a b, MeasurePreserving (φ t) μ μ)
+    (hme : ∀ t ∈ Icc a b, MeasurableEmbedding (φ t)) {ω : ℝ → E → F}
+    (hω : ∀ t ∈ Icc a b, ∀ x, ω t (φ t x) = ω a x) (hωa : Integrable (ω a) μ)
+    (hψ : ContDiff ℝ 1 ψ) (hψc : HasCompactSupport ψ) (hψb : tsupport ψ ⊆ Iio b ×ˢ univ) :
+    ∫ t in Ioi a, ∫ x, fderiv ℝ ψ (t, x) (1, v t x) • ω t x ∂μ =
+      -∫ x, ψ (a, x) • ω a x ∂μ := by
+  -- After time `b` the derivative of `ψ` vanishes, so only `(a, b]` contributes.
+  rw [setIntegral_eq_of_subset_of_forall_sdiff_eq_zero measurableSet_Ioi Ioc_subset_Ioi_self
+    fun t ht ↦ ?_, ← hφ.integral_integral_fderiv_comp_smul_eq_neg_integral hv hφc hωa hψ hψc hψb]
+  · -- On `(a, b]`, change variables by the measure-preserving time map `φ t`.
+    refine setIntegral_congr_fun measurableSet_Ioc fun t ht ↦ ?_
+    rw [← (hmp t (Ioc_subset_Icc_self ht)).integral_comp (hme t (Ioc_subset_Icc_self ht))]
+    simp only [hω t (Ioc_subset_Icc_self ht)]
+  · have hbt : b ≤ t := (not_le.1 fun h ↦ ht.2 ⟨ht.1, h⟩).le
+    have hnot (x : E) : (t, x) ∉ tsupport ψ := fun h ↦ (hψb h).1.not_ge hbt
+    simp [fderiv_of_notMem_tsupport ℝ (hnot _)]
 
 end IsFlowOn
 
