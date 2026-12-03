@@ -30,19 +30,34 @@ corrections. Given contractions of the chains on the components onto their homol
 the pushforwards of `B` compress to those of the model (`hcomp`), the transferred Bott data are
 exactly the finite model (`TauCeti.BottChainData.transfer_eq_fourComponentSphere`), and the total
 Bott differential of `B` on `∏_C M C` has a special contraction onto the Bott differential of the
-finite model (`TauCeti.BottChainData.fourComponentSphereReduction`). This is a contraction of
-ungraded endomorphisms: its compatibility with the total-degree grading of the Bott complexes is
-not established here.
+finite model (`TauCeti.BottChainData.fourComponentSphereReduction`).
+
+For gradings of the chains in which the boundaries lower the chain degree by one and the
+pushforwards shift it by `d_CD`, and contractions onto the homology of the components, graded by
+coordinates, with inclusion and projection of degree zero and homotopy of degree one, the
+reduction is a homotopy equivalence from the Bott chain complex of `B` to the Bott complex of the
+finite model (`TauCeti.BottChainData.fourComponentSphereReductionHomotopyEquiv`). So the homology
+of the Bott chain complex of `B` is that of the finite model: `R` in total degrees `0` and `2`
+(`TauCeti.BottChainData.fourComponentSphereReductionHomologyZeroEquiv`,
+`TauCeti.BottChainData.fourComponentSphereReductionHomologyTwoEquiv`) and zero in every other
+degree (`TauCeti.BottChainData.isZero_homology_chainComplex_of_fourComponentSphere`).
 
 ## Main definitions
 
 * `TauCeti.BottChainData.fourComponentSphereReduction`: the special contraction of the Bott
   differential of `B` onto that of the finite model.
+* `TauCeti.BottChainData.fourComponentSphereReductionHomotopyEquiv`: the homotopy equivalence of
+  the Bott chain complex of `B` with that of the finite model.
+* `TauCeti.BottChainData.fourComponentSphereReductionHomologyTwoEquiv`,
+  `TauCeti.BottChainData.fourComponentSphereReductionHomologyZeroEquiv`: the identifications of
+  `H₂` and `H₀` of the Bott chain complex of `B` with `R`.
 
 ## Main results
 
 * `TauCeti.BottChainData.transfer_eq_fourComponentSphere`: the transferred Bott data are the
   finite model.
+* `TauCeti.BottChainData.isZero_homology_chainComplex_of_fourComponentSphere`: the homology of
+  the Bott chain complex of `B` vanishes outside total degrees `0` and `2`.
 -/
 
 public section
@@ -89,8 +104,8 @@ theorem transfer_eq_fourComponentSphere : B.transfer c = fourComponentSphere R :
 /-- **The reduction of the four-component sphere to its finite model**: under the hypotheses of
 `TauCeti.BottChainData.transfer_eq_fourComponentSphere`, a special contraction of the total Bott
 differential of `B` on `∏_C M C` onto the Bott differential of the finite model. It is a
-contraction of ungraded endomorphisms; compatibility with the total-degree grading is not
-established here. -/
+contraction of ungraded endomorphisms; for graded chains and contractions it is the homotopy
+equivalence `TauCeti.BottChainData.fourComponentSphereReductionHomotopyEquiv`. -/
 noncomputable def fourComponentSphereReduction :
     LinearSpecialContraction B.differential (fourComponentSphere R).differential :=
   (B.reduction c B.emitValue
@@ -124,5 +139,87 @@ theorem fourComponentSphereReduction_homotopy :
         (B.diagonalContraction c).perturbationSeries B.trajectoryDifferential ∘ₗ
           (B.diagonalContraction c).homotopy :=
   by rw [fourComponentSphereReduction, LinearSpecialContraction.copy_homotopy, reduction_homotopy]
+
+end TauCeti.BottChainData
+
+/-! ### The homology of the Bott complex of the four-component sphere -/
+
+namespace TauCeti.BottChainData
+
+open CategoryTheory CategoryTheory.Limits FourComponentSphereComponent
+
+universe u
+
+variable {R : Type u} [Ring R] {M : FourComponentSphereComponent → Type u}
+  [∀ C, AddCommGroup (M C)] [∀ C, Module R (M C)]
+  (B : BottChainData R FourComponentSphereComponent M)
+  (c : ∀ C, LinearSpecialContraction (B.boundary C)
+    (0 : Module.End R (Fin (FourComponentSphereComponent.dim C + 1) → R)))
+  (hrank : B.rank = FourComponentSphereComponent.rank)
+  (hdim : B.dim = FourComponentSphereComponent.dim)
+  (hreceive : ∀ C, B.pushforward C southPole = 0 ∧ B.pushforward C highCircle = 0)
+  (hemit : ∀ D, B.pushforward lowCircle D = 0 ∧ B.pushforward northPole D = 0)
+  (hcomp : ∀ C D, (c D).proj ∘ₗ B.pushforward C D ∘ₗ (c C).incl =
+    (fourComponentSphere R).pushforward C D)
+  {S : ∀ C, ℤ → Submodule R (M C)}
+  (hboundary : ∀ C j, ∀ x ∈ S C j, B.boundary C x ∈ S C (j - 1))
+  (hpushforward : ∀ C D j, ∀ x ∈ S C j,
+    B.pushforward C D x ∈ S D (j + bottDegreeShift B.rank C D))
+  (hincl : ∀ C j, ∀ y ∈ coordinateGrading R (FourComponentSphereComponent.dim C) j,
+    (c C).incl y ∈ S C j)
+  (hproj : ∀ C j, ∀ x ∈ S C j,
+    (c C).proj x ∈ coordinateGrading R (FourComponentSphereComponent.dim C) j)
+  (hhomotopy : ∀ C j, ∀ x ∈ S C j, (c C).homotopy x ∈ S C (j + 1))
+
+/-- **The Bott chain complex of the four-component sphere is homotopy equivalent to its finite
+model.** Under the hypotheses of `TauCeti.BottChainData.transfer_eq_fourComponentSphere`, for
+gradings of the chains `M C` in which the boundaries lower the chain degree by one and the
+pushforwards shift it by `d_CD`, and contractions onto the homology `Fin (dim C + 1) → R`, graded by
+coordinates, with inclusion and projection of degree zero and homotopy of degree one, the Bott
+chain complex of `B` is homotopy equivalent to the Bott complex
+`TauCeti.BottChainData.fourComponentSphereComplex` of the finite model. -/
+noncomputable def fourComponentSphereReductionHomotopyEquiv :
+    HomotopyEquiv (B.chainComplex hboundary hpushforward) (fourComponentSphereComplex R) :=
+  (B.reductionHomotopyEquiv c B.emitValue
+    (B.pushforward_eq_zero_of_emitValue_le (B.receive_or_emit_eq_zero hreceive hemit))
+    hboundary hpushforward hincl hproj hhomotopy).trans <|
+  HomotopyEquiv.ofIso <|
+    (B.transfer c).chainComplexIsoOfLinearEquiv (fourComponentSphere R)
+      (S := fun C ↦ coordinateGrading R (FourComponentSphereComponent.dim C))
+      (S' := fun C ↦ coordinateGrading R (FourComponentSphereComponent.dim C)) _ _ _ _
+      (LinearEquiv.refl R _)
+      (fun k ↦ by
+        ext x
+        simp [mem_totalDegree_iff, hrank])
+      (fun x ↦ by rw [B.transfer_eq_fourComponentSphere c hrank hdim hreceive hemit hcomp]; rfl) ≪≫
+    eqToIso (fourComponentSphereComplex_def (R := R)).symm
+
+/-- **`H₂ = R` for the Bott chain complex of the four-component sphere**, through its homotopy
+equivalence with the finite model, in which the class of a cycle goes to its coefficient of
+`[C₃]`. -/
+noncomputable def fourComponentSphereReductionHomologyTwoEquiv :
+    (B.chainComplex hboundary hpushforward).homology 2 ≃ₗ[R] R :=
+  ((B.fourComponentSphereReductionHomotopyEquiv c hrank hdim hreceive hemit hcomp hboundary
+    hpushforward hincl hproj hhomotopy).toHomologyIso 2).toLinearEquiv ≪≫ₗ
+    fourComponentSphereHomologyTwoEquiv R
+
+/-- **`H₀ = R` for the Bott chain complex of the four-component sphere**, through its homotopy
+equivalence with the finite model, in which the class of a cycle goes to the sum of its
+coefficients of the point class of `C₀` and of `N`. -/
+noncomputable def fourComponentSphereReductionHomologyZeroEquiv :
+    (B.chainComplex hboundary hpushforward).homology 0 ≃ₗ[R] R :=
+  ((B.fourComponentSphereReductionHomotopyEquiv c hrank hdim hreceive hemit hcomp hboundary
+    hpushforward hincl hproj hhomotopy).toHomologyIso 0).toLinearEquiv ≪≫ₗ
+    fourComponentSphereHomologyZeroEquiv R
+
+include hrank hdim hreceive hemit hcomp hincl hproj hhomotopy in
+/-- **The other homology groups of the Bott chain complex of the four-component sphere vanish**:
+the Bott chain complex is homotopy equivalent to the finite model, whose homology vanishes outside
+total degrees `0` and `2`. -/
+theorem isZero_homology_chainComplex_of_fourComponentSphere {k : ℤ} (h0 : k ≠ 0) (h2 : k ≠ 2) :
+    IsZero ((B.chainComplex hboundary hpushforward).homology k) :=
+  (isZero_homology_fourComponentSphereComplex h0 h2).of_iso
+    ((B.fourComponentSphereReductionHomotopyEquiv c hrank hdim hreceive hemit hcomp hboundary
+      hpushforward hincl hproj hhomotopy).toHomologyIso k)
 
 end TauCeti.BottChainData
