@@ -12,8 +12,8 @@ public import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Frob
 
 For finite-dimensional inner product spaces over an `RCLike` field, `LinearMap.traceInner A B`
 is the real part of the trace of `A.adjoint ∘ₗ B`. It is symmetric and real bilinear, and its
-diagonal is the square of `TauCeti.UnitarilyInvariantSeminorm.frobenius`. Symmetry gives
-additivity and real homogeneity in either argument from the corresponding left laws.
+diagonal is the square of `TauCeti.UnitarilyInvariantSeminorm.frobenius`. This is the real
+Frobenius (Hilbert–Schmidt) inner product on `E →ₗ[𝕜] F` viewed as a real vector space.
 -/
 
 public section
@@ -31,42 +31,68 @@ noncomputable def traceInner (A B : E →ₗ[𝕜] F) : ℝ :=
   RCLike.re (trace 𝕜 E (A.adjoint ∘ₗ B))
 
 /-- The value of `traceInner` is the real part of the trace of the adjoint composition. -/
-@[simp]
-theorem traceInner_apply (A B : E →ₗ[𝕜] F) :
-    traceInner A B = RCLike.re (trace 𝕜 E (A.adjoint ∘ₗ B)) :=
-  (rfl)
+theorem traceInner_def (A B : E →ₗ[𝕜] F) :
+    traceInner A B = RCLike.re (trace 𝕜 E (A.adjoint ∘ₗ B)) := by
+  rw [traceInner]
 
-/-- The real trace pairing `traceInner` is symmetric. -/
-theorem traceInner_symmetric (A B : E →ₗ[𝕜] F) : traceInner A B = traceInner B A := by
+/-- The real trace pairing `traceInner` is commutative. -/
+theorem traceInner_comm (A B : E →ₗ[𝕜] F) : traceInner A B = traceInner B A := by
   have hadj : (B.adjoint ∘ₗ A).adjoint = A.adjoint ∘ₗ B := by
     rw [adjoint_comp, adjoint_adjoint]
-  rw [traceInner_apply, traceInner_apply, ← hadj, trace_adjoint, RCLike.conj_re]
+  rw [traceInner_def, traceInner_def, ← hadj, trace_adjoint, RCLike.conj_re]
 
 /-- The real trace pairing `traceInner` is additive in its first argument. -/
-theorem traceInner_add_left (A B C : E →ₗ[𝕜] F) :
+@[simp] theorem traceInner_add_left (A B C : E →ₗ[𝕜] F) :
     traceInner (A + B) C = traceInner A C + traceInner B C := by
-  simp only [traceInner_apply, map_add, add_comp]
+  simp only [traceInner_def, map_add, add_comp]
 
 /-- The real trace pairing `traceInner` respects real scaling in its first argument,
 where the scalar acts through the inclusion `ℝ → 𝕜`. -/
-theorem traceInner_smul_left (A B : E →ₗ[𝕜] F) (r : ℝ) :
+@[simp] theorem traceInner_smul_left (A B : E →ₗ[𝕜] F) (r : ℝ) :
     traceInner ((r : 𝕜) • A) B = r * traceInner A B := by
-  simp only [traceInner_apply, map_smulₛₗ, RCLike.conj_ofReal, smul_comp, RingHom.id_apply,
+  simp only [traceInner_def, map_smulₛₗ, RCLike.conj_ofReal, smul_comp, RingHom.id_apply,
     smul_eq_mul, RCLike.re_ofReal_mul]
 
 /-- The real trace pairing is additive in its second argument. -/
-theorem traceInner_add_right (A B C : E →ₗ[𝕜] F) :
+@[simp] theorem traceInner_add_right (A B C : E →ₗ[𝕜] F) :
     traceInner A (B + C) = traceInner A B + traceInner A C := by
-  rw [traceInner_symmetric A (B + C), traceInner_add_left, traceInner_symmetric B A,
-    traceInner_symmetric C A]
+  rw [traceInner_comm A (B + C), traceInner_add_left, traceInner_comm B A,
+    traceInner_comm C A]
 
 /-- The real trace pairing respects real scaling in its second argument. -/
-theorem traceInner_smul_right (A B : E →ₗ[𝕜] F) (r : ℝ) :
+@[simp] theorem traceInner_smul_right (A B : E →ₗ[𝕜] F) (r : ℝ) :
     traceInner A ((r : 𝕜) • B) = r * traceInner A B := by
-  rw [traceInner_symmetric A ((r : 𝕜) • B), traceInner_smul_left, traceInner_symmetric B A]
+  rw [traceInner_comm A ((r : 𝕜) • B), traceInner_smul_left, traceInner_comm B A]
+
+/-- The real trace pairing with zero in its first argument vanishes. -/
+@[simp] theorem traceInner_zero_left (A : E →ₗ[𝕜] F) : traceInner 0 A = 0 := by
+  simp only [traceInner_def, map_zero, zero_comp]
+
+/-- The real trace pairing with zero in its second argument vanishes. -/
+@[simp] theorem traceInner_zero_right (A : E →ₗ[𝕜] F) : traceInner A 0 = 0 := by
+  rw [traceInner_comm, traceInner_zero_left]
+
+/-- Negating the first argument negates the real trace pairing. -/
+theorem traceInner_neg_left (A B : E →ₗ[𝕜] F) : traceInner (-A) B = -traceInner A B := by
+  simp only [traceInner_def, map_neg, neg_comp]
+
+/-- Negating the second argument negates the real trace pairing. -/
+theorem traceInner_neg_right (A B : E →ₗ[𝕜] F) : traceInner A (-B) = -traceInner A B := by
+  rw [traceInner_comm A (-B), traceInner_neg_left, traceInner_comm B A]
+
+/-- The real trace pairing distributes over subtraction in its first argument. -/
+theorem traceInner_sub_left (A B C : E →ₗ[𝕜] F) :
+    traceInner (A - B) C = traceInner A C - traceInner B C := by
+  simp only [sub_eq_add_neg, traceInner_add_left, traceInner_neg_left]
+
+/-- The real trace pairing distributes over subtraction in its second argument. -/
+theorem traceInner_sub_right (A B C : E →ₗ[𝕜] F) :
+    traceInner A (B - C) = traceInner A B - traceInner A C := by
+  simp only [sub_eq_add_neg, traceInner_add_right, traceInner_neg_right]
+
 /-- Pairing `A` with itself gives the square of its Frobenius seminorm. -/
-theorem traceInner_self_eq_frobenius_sq (A : E →ₗ[𝕜] F) :
+@[simp] theorem traceInner_self_eq_frobenius_sq (A : E →ₗ[𝕜] F) :
     traceInner A A = TauCeti.UnitarilyInvariantSeminorm.frobenius 𝕜 E F A ^ 2 := by
-  rw [traceInner_apply, ← TauCeti.UnitarilyInvariantSeminorm.sq_frobenius_eq_re_trace]
+  rw [traceInner_def, ← TauCeti.UnitarilyInvariantSeminorm.sq_frobenius_eq_re_trace]
 
 end LinearMap
