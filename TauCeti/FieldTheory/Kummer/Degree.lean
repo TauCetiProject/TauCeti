@@ -8,6 +8,7 @@ module
 public import Mathlib.FieldTheory.Galois.Abelian
 public import Mathlib.RingTheory.RootsOfUnity.EnoughRootsOfUnity
 
+import Mathlib.Algebra.Ring.Hom.InjSurj
 import Mathlib.FieldTheory.KummerExtension
 import TauCeti.RingTheory.RootsOfUnity.PowFiber
 import TauCeti.Algebra.Polynomial.XPow.SubC

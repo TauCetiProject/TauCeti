@@ -5,10 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Normed.Module.Basic
+public import Mathlib.Analysis.Normed.Group.Basic
 public import Mathlib.Topology.Algebra.Group.Basic
 public import Mathlib.Topology.Algebra.Support
 public import Mathlib.Topology.MetricSpace.ProperSpace
+import Mathlib.Algebra.BigOperators.GroupWithZero.Finset
 import Mathlib.Topology.Algebra.Group.Pointwise
 import Mathlib.Topology.Order.Compact
 import Mathlib.Topology.Order.ProjIcc
@@ -43,9 +44,8 @@ function transported along a homeomorphism, next to Mathlib's `mulTSupport_comp_
   with `x ∈ s` and `y ∈ tsupport f`.
 * `TauCeti.tsupport_snd_smul_fst_subset`: the topological support of `(x, y) ↦ f y • g x` lies in
   `tsupport g ×ˢ tsupport f`.
-* `TauCeti.tsupport_subset_of_forall_notMem_eq_zero`: a function vanishing off a closed set `s`
-  has topological support in `s`, with multiplicative version
-  `TauCeti.mulTSupport_subset_of_forall_notMem_eq_one`.
+* `IsClosed.tsupport_subset_iff`: a function has topological support in a closed set `s` exactly
+  when it vanishes off `s`, with multiplicative version `IsClosed.mulTSupport_subset_iff`.
 * `TauCeti.disjoint_tsupport_iff_eventuallyEq`: a set is disjoint from the topological support of
   `f` exactly when `f` vanishes near it, with multiplicative version
   `TauCeti.disjoint_mulTSupport_iff_eventuallyEq`.
@@ -72,6 +72,8 @@ function transported along a homeomorphism, next to Mathlib's `mulTSupport_comp_
 * `TauCeti.hasCompactSupport_pi_iff`: a function with values in a finite product is compactly
   supported exactly when every coordinate is, with multiplicative version
   `TauCeti.hasCompactMulSupport_pi_iff`.
+* `HasCompactSupport.fintype_prod`: a product `x ↦ ∏ᵢ gᵢ (xᵢ)` of compactly supported functions
+  of the coordinates is compactly supported on the product space.
 * `TauCeti.sum_eventuallyEq_of_notMem_tsupport`: near a point outside the topological supports
   of all summands but one, a finite sum agrees with that summand, with multiplicative version
   `TauCeti.prod_eventuallyEq_of_notMem_mulTSupport`.
@@ -125,12 +127,6 @@ theorem tsupport_snd_smul_fst_subset [TopologicalSpace Y] (f : Y → R) (g : X �
 
 end Prod
 
-/-- A function equal to `1` off a closed set `s` has topological multiplicative support in `s`. -/
-@[to_additive /-- A function vanishing off a closed set `s` has topological support in `s`. -/]
-theorem mulTSupport_subset_of_forall_notMem_eq_one {Y M : Type*} [TopologicalSpace Y] [One M]
-    {f : Y → M} {s : Set Y} (hf : ∀ x ∉ s, f x = 1) (hs : IsClosed s) : mulTSupport f ⊆ s :=
-  hs.closure_subset_iff.2 (Function.mulSupport_subset_iff'.2 hf)
-
 open scoped Topology in
 /-- A set `s` is disjoint from the topological multiplicative support of `f` exactly when `f` is
 equal to `1` near `s`. -/
@@ -150,20 +146,27 @@ theorem eventuallyEq_zero_of_tsupport_subset_Ioi {Y M : Type*} [TopologicalSpace
 
 /-- A section of a family of normed groups vanishes off the closed support of its fibre norm. -/
 theorem eq_zero_of_notMem_tsupport_norm {B : Type*} [TopologicalSpace B] {E : B → Type*}
-    [∀ x, NormedAddCommGroup (E x)] {X : ∀ x, E x} {x : B}
+    [∀ x, NormedAddGroup (E x)] {X : ∀ x, E x} {x : B}
     (hx : x ∉ tsupport fun x ↦ ‖X x‖) : X x = 0 :=
   norm_eq_zero.1 (image_eq_zero_of_notMem_tsupport (f := fun x ↦ ‖X x‖) hx)
 
-/-- The closed support of the fibre norm of `c • X`, for a section `X` of a family of real normed
-spaces, lies in the closed support of `c`. -/
-theorem tsupport_norm_smul_subset_left {B : Type*} [TopologicalSpace B] {E : B → Type*}
-    [∀ x, NormedAddCommGroup (E x)] [∀ x, NormedSpace ℝ (E x)] (c : B → ℝ) (X : ∀ x, E x) :
-    tsupport (fun x ↦ ‖c x • X x‖) ⊆ tsupport c :=
-  closure_mono fun x hx ↦ by
-    simp only [Function.mem_support, ne_eq, norm_smul, mul_eq_zero, not_or, norm_eq_zero] at hx ⊢
-    exact hx.1
+/-- The closed support of the fibre norm of `c • X`, for a section `X` of a family of seminormed
+groups with a scalar action, lies in the closed support of `c`. -/
+theorem tsupport_norm_smul_subset_left {B R : Type*} [TopologicalSpace B] [Zero R]
+    {E : B → Type*} [∀ x, SeminormedAddGroup (E x)] [∀ x, SMulWithZero R (E x)] (c : B → R)
+    (X : ∀ x, E x) : tsupport (fun x ↦ ‖c x • X x‖) ⊆ tsupport c :=
+  closure_mono <| Function.support_subset_iff'.2 fun x hx ↦ by
+    simp [Function.notMem_support.1 hx]
 
 end TauCeti
+
+/-- A function has topological multiplicative support in a closed set `s` exactly when it is equal
+to `1` off `s`. -/
+@[to_additive /-- A function has topological support in a closed set `s` exactly when it vanishes
+off `s`. -/]
+theorem IsClosed.mulTSupport_subset_iff {Y M : Type*} [TopologicalSpace Y] [One M] {f : Y → M}
+    {s : Set Y} (hs : IsClosed s) : mulTSupport f ⊆ s ↔ ∀ x ∉ s, f x = 1 :=
+  hs.closure_subset_iff.trans Function.mulSupport_subset_iff'
 
 namespace Continuous
 
@@ -306,6 +309,17 @@ theorem IsCompact.hasCompactSupport_indicator_sub {G M : Type*} [AddGroup G] [To
   by_contra h
   exact hx (Set.indicator_of_notMem h _)
 
+/-- A product `x ↦ ∏ᵢ gᵢ (xᵢ)` of compactly supported functions of the coordinates is compactly
+supported on the product space: it vanishes off the compact set `∏ᵢ tsupport gᵢ`. -/
+theorem HasCompactSupport.fintype_prod {ι : Type*} [Fintype ι] {X : ι → Type*}
+    [∀ i, TopologicalSpace (X i)] {M : Type*} [CommMonoidWithZero M] {g : ∀ i, X i → M}
+    (hg : ∀ i, HasCompactSupport (g i)) :
+    HasCompactSupport fun x : ∀ i, X i ↦ ∏ i, g i (x i) := by
+  refine .intro' (isCompact_univ_pi hg) (isClosed_set_pi fun i _ ↦ isClosed_tsupport (g i))
+    fun x hx ↦ ?_
+  obtain ⟨i, hi⟩ := not_forall.1 fun h ↦ hx (Set.mem_univ_pi.2 h)
+  exact Finset.prod_eq_zero (Finset.mem_univ i) (image_eq_zero_of_notMem_tsupport hi)
+
 namespace TauCeti
 
 /-- A function with values in a finite product has compact multiplicative support exactly when
@@ -337,15 +351,15 @@ open scoped Topology in
 `Q (a • φ) = a ^ 2 * Q φ`. If `x` lies in the topological support of at most one `v j`, then
 `Q (∑ j, c j • v j) = ∑ j, c j ^ 2 * Q (v j)`. -/
 theorem apply_sum_smul_eq_sum_sq_mul_of_notMem_tsupport {X R M κ : Type*} [TopologicalSpace X]
-    [Semiring R] [AddCommMonoid M] [Module R M] [Fintype κ] {v : κ → X → M} {x : X}
+    [Semiring R] [AddCommMonoid M] [SMulZeroClass R M] [Fintype κ] {v : κ → X → M} {x : X}
     (Q : (X → M) → R) (hQ : ∀ (a : R) φ, Q (a • φ) = a ^ 2 * Q φ)
     (hQx : ∀ φ ψ, φ =ᶠ[𝓝 x] ψ → Q φ = Q ψ) (c : κ → R)
     (hv : ∀ i j, i ≠ j → x ∈ tsupport (v i) → x ∉ tsupport (v j)) :
     Q (∑ j, c j • v j) = ∑ j, c j ^ 2 * Q (v j) := by
   classical
-  -- `Q` vanishes on functions vanishing near `x`, since such a function is `0 • φ` near `x`.
+  -- `Q` vanishes on functions vanishing near `x`, since such a function is `0 • 0` near `x`.
   have hzero : ∀ φ : X → M, φ =ᶠ[𝓝 x] 0 → Q φ = 0 := fun φ hφ ↦ by
-    rw [hQx φ ((0 : R) • φ) (hφ.trans (.of_eq (by ext; simp))), hQ, zero_pow two_ne_zero,
+    rw [hQx φ ((0 : R) • 0) (hφ.trans (.of_eq (smul_zero _).symm)), hQ, zero_pow two_ne_zero,
       zero_mul]
   have hzero' : ∀ j, x ∉ tsupport (v j) → c j ^ 2 * Q (v j) = 0 := fun j hj ↦ by
     rw [hzero _ (notMem_tsupport_iff_eventuallyEq.1 hj), mul_zero]
@@ -365,7 +379,7 @@ theorem apply_sum_smul_eq_sum_sq_mul_of_notMem_tsupport {X R M κ : Type*} [Topo
 there exists a globally bounded continuous function `g'` (with `0 ≤ C` and `∀ x, |g' x| ≤ C`) such
 that `(fun x ↦ g' x • f x) = fun x ↦ g x • f x`, obtained by clamping `g` with `Set.projIcc`. -/
 theorem exists_continuous_abs_le_fun_smul_eq {X V : Type*} [TopologicalSpace X]
-    [AddCommMonoid V] [Module ℝ V] {f : X → V} (hf : IsCompact (tsupport f))
+    [Zero V] [SMulZeroClass ℝ V] {f : X → V} (hf : IsCompact (tsupport f))
     {g : X → ℝ} (hg : Continuous g) :
     ∃ C : ℝ, 0 ≤ C ∧ ∃ g' : X → ℝ, Continuous g' ∧ (∀ x, |g' x| ≤ C) ∧
       (fun x ↦ g' x • f x) = fun x ↦ g x • f x := by

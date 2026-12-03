@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Calculus.ContDiff.Pi
+public import TauCeti.Analysis.Calculus.IteratedFDeriv.CompLinear
 public import TauCeti.Analysis.Calculus.IteratedFDeriv.Prod
 public import TauCeti.Analysis.Calculus.IteratedFDeriv.Reciprocal
 public import TauCeti.Geometry.Manifold.Instances.CircleFamily.Pullback
@@ -50,6 +51,21 @@ single Leibniz estimate
 consequences
 `TauCeti.norm_iteratedFDeriv_fst_prodMk_snd_mul_comp_fst_le_of_factorial_sq_mul_pow_div_pow` and
 `TauCeti.norm_iteratedFDeriv_fst_prodMk_snd_mul_comp_fst_le_of_le`.
+
+A single normalized time `(b, t) ↦ t i / p i b` needs only the hypotheses on its own coordinate
+and period: `|t i| ≤ R` and the bounds on `p i` give the same bound
+`(k!)^2 C^k (R + 1) / ε^(k+1)` (`TauCeti.TorusFamily.norm_iteratedFDeriv_snd_apply_div_period_le`),
+since it is the time coordinate of the real normalization of the family of circles of `p i`,
+read through the projection `(b, t) ↦ (b, t i)` of norm at most one.
+
+Two real representatives of a point of the family of tori differ by a deck translation
+`(b, t) ↦ (b, t + (m j * p j b)ⱼ)` with `m : ι → ℤ`
+(`TauCeti.TorusFamily.representative_eq_representative_iff`), so these translations are the
+transition maps between real lifts. If `‖D^k p_j b‖ ≤ C` for every `j`, their `k`-th iterated
+derivatives, `k ≥ 1`, are bounded by `1 + ‖m‖ C` for the supremum norm of `m`
+(`TauCeti.TorusFamily.norm_iteratedFDeriv_add_intCast_mul_le`). This is uniform over any bounded
+set of deck indices, as for the transitions within a finite cover by bounded windows, but there is
+no bound uniform over all integer deck indices.
 
 The estimates are carried through base change. For a `C^n` map `f : E' → E` with
 `‖D^i f b'‖ ≤ D^i` for `1 ≤ i ≤ k`, `1 ≤ D`, and periods with `‖D^i p_j (f b')‖ ≤ C` for `i ≤ k`,
@@ -189,6 +205,102 @@ theorem norm_iteratedFDeriv_realNormalization_symm_le
   exact norm_iteratedFDeriv_pi_le (zero_le_one.trans hC)
     (fun i ↦ ((contDiff_coe_period (hp i)).of_le hkn).contDiffAt.of_le (by exact_mod_cast hj))
     fun i ↦ hD i j hj
+
+/-- **Uniform derivative bounds for one normalized time.** Let the period `p i` be `C^n` and
+`k ≤ n`. At a point `(b, t)` with `|t i| ≤ R`, `ε ≤ p i b` for some `0 < ε ≤ 1`, and
+`‖D^j (p i) b‖ ≤ C` for `1 ≤ j ≤ k` with `1 ≤ C`, the `k`-th iterated derivative of the `i`-th
+normalized time `(b, t) ↦ t i / p i b` has norm at most `(k!)^2 C^k (R + 1) / ε^(k+1)`; for
+`k = 0` this bounds the value `|t i| / p i b` by `(R + 1) / ε`. Only the `i`-th time coordinate
+and the `i`-th period enter. -/
+theorem norm_iteratedFDeriv_snd_apply_div_period_le {i : ι}
+    (hp : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ) n (p i)) {k : ℕ} (hkn : k ≤ n)
+    {z : E × (ι → ℝ)} {R ε C : ℝ} (hz : |z.2 i| ≤ R) (hε : 0 < ε) (hε₁ : ε ≤ 1)
+    (hpz : ε ≤ p i z.1) (hC : 1 ≤ C)
+    (hD : ∀ j, 1 ≤ j → j ≤ k → ‖iteratedFDeriv ℝ j (fun x ↦ (p i x : ℝ)) z.1‖ ≤ C) :
+    ‖iteratedFDeriv ℝ k (fun w : E × (ι → ℝ) ↦ w.2 i / (p i w.1 : ℝ)) z‖ ≤
+      (k ! : ℝ) ^ 2 * C ^ k * (R + 1) / ε ^ (k + 1) := by
+  rcases eq_or_ne k 0 with rfl | hk
+  · -- At order zero the bound reads `|t i| / p i b ≤ (R + 1) / ε`.
+    simp only [norm_iteratedFDeriv_zero, Real.norm_eq_abs, abs_div, abs_of_pos (hε.trans_le hpz),
+      Nat.factorial_zero, Nat.cast_one, one_pow, pow_zero, one_mul, zero_add, pow_one]
+    exact div_le_div₀ (by linarith [(abs_nonneg _).trans hz]) (hz.trans (by linarith)) hε hpz
+  -- The normalized time is the time coordinate of the real normalization `T` of the family of
+  -- circles of `p i`, read through the projection `L (b, t) = (b, t i)`, of norm at most one.
+  let L : E × (ι → ℝ) →L[ℝ] E × ℝ := (ContinuousLinearMap.fst ℝ E (ι → ℝ)).prod
+    ((ContinuousLinearMap.proj i).comp (ContinuousLinearMap.snd ℝ E (ι → ℝ)))
+  have hL : ‖L‖ ≤ 1 := ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun w ↦ by
+    rw [one_mul]
+    exact norm_prod_le_iff.2 ⟨norm_fst_le w, (norm_le_pi_norm w.2 i).trans (norm_snd_le w)⟩
+  have hTcoe : ⇑(CircleFamily.Pullback.realNormalization (p i) 𝓘(ℝ, E) hp) =
+      fun w : E × ℝ ↦ (w.1, w.2 / (p i w.1 : ℝ)) := by
+    funext w
+    rw [CircleFamily.Pullback.realNormalization_apply]
+  have hT : ContDiff ℝ n ⇑(CircleFamily.Pullback.realNormalization (p i) 𝓘(ℝ, E) hp) := by
+    rw [hTcoe]
+    exact contDiff_fst.prodMk (contDiff_snd.div ((contDiff_coe_period hp).comp contDiff_fst)
+      fun w ↦ (p i w.1).property.ne')
+  have hcomp : (fun w : E × (ι → ℝ) ↦ w.2 i / (p i w.1 : ℝ)) = ContinuousLinearMap.snd ℝ E ℝ ∘
+      (⇑(CircleFamily.Pullback.realNormalization (p i) 𝓘(ℝ, E) hp) ∘ L) := by
+    rw [hTcoe]
+    funext w
+    simp [L]
+  rw [hcomp]
+  calc _ ≤ ‖ContinuousLinearMap.snd ℝ E ℝ‖ * ‖iteratedFDeriv ℝ k
+        (⇑(CircleFamily.Pullback.realNormalization (p i) 𝓘(ℝ, E) hp) ∘ L) z‖ :=
+        ContinuousLinearMap.norm_iteratedFDeriv_comp_left _ (hT.comp L.contDiff).contDiffAt hkn
+    _ ≤ 1 * (‖iteratedFDeriv ℝ k
+          (CircleFamily.Pullback.realNormalization (p i) 𝓘(ℝ, E) hp) (L z)‖ * 1) := by
+        gcongr
+        · exact ContinuousLinearMap.norm_snd_le ℝ E ℝ
+        · exact (L.norm_iteratedFDeriv_comp_right_le hT z hkn).trans
+            (mul_le_mul_of_nonneg_left (pow_le_one₀ (norm_nonneg _) hL) (norm_nonneg _))
+    _ ≤ _ := by
+        rw [one_mul, mul_one]
+        exact CircleFamily.Pullback.norm_iteratedFDeriv_realNormalization_le (p i) hp
+          (Nat.one_le_iff_ne_zero.2 hk) hkn hz hε hε₁ hpz hC hD
+
+/-- **Uniform derivative bounds for the deck translations.** Two real representatives of a point
+of the family of tori differ by a deck translation `(b, t) ↦ (b, t + (m j * p j b)ⱼ)` with
+`m : ι → ℤ` (`TauCeti.TorusFamily.representative_eq_representative_iff`). Let the periods be `C^n`
+and `1 ≤ k ≤ n`. If `‖D^k (p j) b‖ ≤ C` for every `j`, then the `k`-th iterated derivative of this
+translation at `(b, t)` has norm at most `1 + ‖m‖ C`, for the supremum norm of `m`. -/
+theorem norm_iteratedFDeriv_add_intCast_mul_le (hp : ∀ i, ContMDiff 𝓘(ℝ, E) 𝓘(ℝ) n (p i))
+    (m : ι → ℤ) {k : ℕ} (hk : 1 ≤ k) (hkn : k ≤ n) (z : E × (ι → ℝ)) {C : ℝ}
+    (hD : ∀ j, ‖iteratedFDeriv ℝ k (fun x ↦ (p j x : ℝ)) z.1‖ ≤ C) :
+    ‖iteratedFDeriv ℝ k (fun w : E × (ι → ℝ) ↦ (w.1, w.2 + fun j ↦ (m j : ℝ) * p j w.1)) z‖ ≤
+      1 + ‖fun j ↦ (m j : ℝ)‖ * C := by
+  -- The translation is `(b, t) ↦ (b, t + G b)` for the smooth shift `G b = (m j * p j b)ⱼ`.
+  set G : E → ι → ℝ := fun x j ↦ (m j : ℝ) * p j x
+  have hpj (j : ι) : ContDiff ℝ k (fun x ↦ (p j x : ℝ)) := (contDiff_coe_period (hp j)).of_le hkn
+  have hG : ContDiff ℝ k G := contDiff_pi.2 fun j ↦ contDiff_const.mul (hpj j)
+  have hshift : ContDiff ℝ k (Prod.snd + G ∘ Prod.fst : E × (ι → ℝ) → ι → ℝ) :=
+    contDiff_snd.add (hG.comp contDiff_fst)
+  -- The bound `‖m‖ C` is nonnegative: `C ≥ 0` if there is a period, and `m = 0` otherwise.
+  have hmC : 0 ≤ ‖fun j ↦ (m j : ℝ)‖ * C := by
+    rcases isEmpty_or_nonempty ι with hι | ⟨⟨j⟩⟩
+    · rw [norm_eq_zero.2 (Subsingleton.elim _ 0), zero_mul]
+    · exact mul_nonneg (norm_nonneg _) ((norm_nonneg _).trans (hD j))
+  have hGb : ‖iteratedFDeriv ℝ k G z.1‖ ≤ ‖fun j ↦ (m j : ℝ)‖ * C :=
+    norm_iteratedFDeriv_pi_le hmC (fun j ↦ (contDiff_const.mul (hpj j)).contDiffAt)
+      fun j ↦ by
+        have hsmul : (fun x ↦ (m j : ℝ) * p j x) = (m j : ℝ) • fun x ↦ (p j x : ℝ) := by
+          funext x
+          rw [Pi.smul_apply, smul_eq_mul]
+        rw [hsmul, iteratedFDeriv_const_smul_apply (hpj j).contDiffAt, norm_smul]
+        gcongr
+        · exact norm_le_pi_norm (fun j ↦ (m j : ℝ)) j
+        · exact hD j
+  have hfun : (fun w : E × (ι → ℝ) ↦ (w.1, w.2 + fun j ↦ (m j : ℝ) * p j w.1)) =
+      fun w ↦ (w.1, (Prod.snd + G ∘ Prod.fst : E × (ι → ℝ) → ι → ℝ) w) := by
+    funext w
+    simp [G]
+  rw [hfun, iteratedFDeriv_prodMk (f := Prod.fst) contDiff_fst.contDiffAt hshift.contDiffAt le_rfl,
+    ContinuousMultilinearMap.opNorm_prod]
+  refine max_le ((norm_iteratedFDeriv_fst_le_one hk z).trans (le_add_of_nonneg_right hmC)) ?_
+  rw [iteratedFDeriv_add_apply contDiff_snd.contDiffAt (hG.comp contDiff_fst).contDiffAt]
+  refine (norm_add_le _ _).trans (add_le_add (norm_iteratedFDeriv_snd_le_one hk z) ?_)
+  rw [Prod.norm_iteratedFDeriv_comp_fst]
+  exact hGb
 
 section BaseChange
 

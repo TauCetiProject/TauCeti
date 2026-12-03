@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Group.AddCircle
 public import Mathlib.Analysis.Normed.Group.Constructions
 import TauCeti.Analysis.Normed.Group.AddCircle
+import TauCeti.Analysis.Normed.Group.Basic
 
 /-!
 # Metric bounds and circular packing on `UnitAddCircle`
@@ -20,6 +21,8 @@ This file records elementary metric and geometric estimates on the unit additive
 * `UnitAddTorus.norm_coe_pi_of_abs_le`: on vectors with coordinates in `[-1/2, 1/2]`, the
   quotient map to the torus `UnitAddTorus ι = (ℝ / ℤ)^ι` preserves the sup norm, and
   `UnitAddTorus.exists_coe_pi_eq`: every point of the torus lifts to such a vector.
+* `UnitAddTorus.exists_nsmul_eq_and_norm_eq_div`: every point `x` of the torus is `n • y` with
+  `‖y‖ = ‖x‖ / n`, so a step of length at most `n t` is `n` times a step of length at most `t`.
 * `TauCeti.card_filter_floor_norm_unitAddCircle_div_le_two`: circular radial bin-packing bound
   showing that at most two points of a `δ`-separated finite family lie in each shell
   `m δ ≤ ‖(c - x j : UnitAddCircle)‖ < (m + 1) δ`.
@@ -76,6 +79,17 @@ theorem exists_coe_pi_eq (d : UnitAddTorus ι) :
     simpa [hn i] using AddCircle.norm_le_half_period (p := (1 : ℝ)) one_ne_zero (x := d i)
   have hcoe : (fun i ↦ (t i : UnitAddCircle)) = d := funext ht
   exact ⟨t, hcoe, habs, by rw [← norm_coe_pi_of_abs_le habs, hcoe]⟩
+
+/-- Every point `x` of the torus `(ℝ / ℤ)^ι` is `n` times a point of sup norm `‖x‖ / n`, for
+`n ≠ 0`. -/
+theorem exists_nsmul_eq_and_norm_eq_div (x : UnitAddTorus ι) {n : ℕ} (hn : n ≠ 0) :
+    ∃ y : UnitAddTorus ι, n • y = x ∧ ‖y‖ = ‖x‖ / n := by
+  choose y hy hny using fun i ↦ (x i).exists_nsmul_eq_and_norm_eq_div hn
+  have hmul : n • (y : UnitAddTorus ι) = x := funext hy
+  refine ⟨y, hmul, le_antisymm ?_ (TauCeti.norm_div_le_of_nsmul_eq hmul)⟩
+  refine (pi_norm_le_iff_of_nonneg (by positivity)).2 fun i ↦ ?_
+  rw [hny]
+  exact div_le_div_of_nonneg_right (norm_le_pi_norm x i) n.cast_nonneg
 
 end UnitAddTorus
 

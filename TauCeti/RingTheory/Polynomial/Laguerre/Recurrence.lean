@@ -27,11 +27,11 @@ parameters:
   `(n + 2) Lₙ₊₂^{(α)} = (2n + α + 3 - X) Lₙ₊₁^{(α)} - (n + α + 1) Lₙ^{(α)}`;
 * `Polynomial.X_mul_derivative_laguerre_add_one`, the raising relation
   `X (Lₙ^{(α+1)})' = (n + 1) Lₙ₊₁^{(α)} - (α + 1 - X) Lₙ^{(α+1)}`, the inductive step of
-  the Rodrigues formula.
-
-The first three are proved by comparing coefficients; the three-term recurrence and the raising
-relation are linear combinations of them. Every identity involving the index `n - 1` is stated
-at successor indices, since the `n`-indexed forms are false at `n = 0` under truncated
+  the Rodrigues formula;
+* `Polynomial.X_mul_derivative_derivative_laguerre` is the Laguerre differential equation, valid
+  for arbitrary parameter `α`.
+Every identity involving the index `n - 1` is stated at successor indices, since the
+`n`-indexed forms are false at `n = 0` under truncated
 subtraction (for instance `(L₀^{(α)})' = 0`, while `-L₀^{(α+1)} = -1`).
 
 ## References
@@ -151,5 +151,16 @@ theorem X_mul_derivative_laguerre_add_one (α : R) (n : ℕ) :
     rw [derivative_laguerre]
     simp only [nsmul_eq_mul, Nat.cast_add, Nat.cast_one, map_add, map_natCast, map_one] at h₁ h₂ ⊢
     linear_combination -h₁ - h₂ - (C α + m + 2) * h₃
+
+/-- The Laguerre differential equation (DLMF Table 18.8.1), valid for arbitrary parameter `α`. -/
+theorem X_mul_derivative_derivative_laguerre (α : R) (n : ℕ) :
+    X * derivative (derivative (laguerre α n)) +
+      (C (α + 1) - X) * derivative (laguerre α n) + C (n : R) * laguerre α n = 0 := by
+  rcases n with _ | n
+  · simp [laguerre_zero]
+  · have h := X_mul_derivative_laguerre_add_one α n
+    rw [derivative_laguerre, derivative_neg]
+    simp only [nsmul_eq_mul, map_natCast] at h ⊢
+    linear_combination -h
 
 end Polynomial

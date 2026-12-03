@@ -330,6 +330,12 @@ theorem exists_endCoord_realChart_positive (s t : ℝ) :
   refine ⟨k, ?_, ?_⟩ <;> rw [TauCeti.Complex.equivRealProdCLM_symm_realChart, hk] <;>
     simp [Complex.equivRealProdCLM_symm_apply]
 
+/-- The image of `ζ` under the end lift of a PSS plane has height `ζ.1`. -/
+theorem re_endCoord_realChart_cylindricalEndLift (p : PSSPlane) (ζ : ℝ × ℝ) :
+    (p.endCoord (Complex.equivRealProdCLM.symm (realChart p.cylindricalEndLift ζ))).re = ζ.1 := by
+  rw [TauCeti.Complex.equivRealProdCLM_symm_realChart, re_endCoord_cylindricalEndLift]
+  simp [Complex.equivRealProdCLM_symm_apply]
+
 /-- The end lift of the positive plane has period one in the angular coordinate. -/
 theorem realChart_positive_add_one (s t : ℝ) :
     realChart positive.cylindricalEndLift (s, t + 1) =

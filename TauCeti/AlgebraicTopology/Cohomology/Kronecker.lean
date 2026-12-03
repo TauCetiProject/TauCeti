@@ -204,7 +204,8 @@ lemma singularKronecker_constSingularCocycle (X : TopCat.{w}) (k : Type*) [Ring 
   SSet.homology₀_hom_ext R fun x ↦ by
     rw [SSet.ιHomology₀_def]
     refine (Category.assoc _ _ _).trans ?_
-    simp only [singularKronecker_homologyπ, HomologicalComplex.liftCycles_i_assoc,
+    simp only [singularKronecker_homologyπ, HomologicalComplex.liftCycles_i_assoc]
+    simp only [ChainComplex.linearYonedaObj_X, CategoryTheory.linearYoneda_obj_obj_carrier,
       iCycles_constSingularCocycle, SSet.ιChainComplex_constCochain]
     exact ((Category.assoc _ _ _).trans
       (SSet.liftCycles_ιChainComplex_homologyπ_homology₀ε_assoc (X := toSSet.obj X) R x e)).symm
