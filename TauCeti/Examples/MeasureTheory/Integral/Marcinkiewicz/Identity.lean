@@ -8,6 +8,7 @@ module
 public import Mathlib.Order.Filter.AtTopBot.Basic
 public import TauCeti.MeasureTheory.Integral.Marcinkiewicz.InfiniteEndpoint
 import Mathlib.Analysis.MeanInequalities
+import TauCeti.Analysis.SpecialFunctions.Pow.Real
 
 /-!
 # The identity operator: Marcinkiewicz interpolation loses a constant
@@ -92,10 +93,6 @@ end Engine
 
 /-! ### The best constant of the engine -/
 
-/-- Peeling one factor off a real power: `x ^ p = x ^ (p - 1) · x` for `x ≠ 0`. -/
-private theorem rpow_eq_rpow_sub_one_mul {x : ℝ} (hx : x ≠ 0) : x ^ p = x ^ (p - 1) * x := by
-  rw [← Real.rpow_add_one hx, sub_add_cancel]
-
 /-- A negative exponent as an inverse: `x ^ (1 - p) = (x ^ (p - 1))⁻¹` for `0 ≤ x`. -/
 private theorem rpow_one_sub {x : ℝ} (hx : 0 ≤ x) : x ^ (1 - p) = (x ^ (p - 1))⁻¹ := by
   rw [← Real.rpow_neg hx, neg_sub]
@@ -124,13 +121,13 @@ theorem isLeast_mul_rpow_one_sub_div_sub_one_mul_inv (hp : 1 < p) :
   refine ⟨⟨(p - 1) / p, 1 / p, div_pos hp1 hp0, one_div_pos.2 hp0, ?_, ?_⟩, ?_⟩
   · rw [← add_div, sub_add_cancel, div_self hp0.ne']
   · rw [rpow_one_sub (div_pos hp1 hp0).le, ← Real.inv_rpow (div_pos hp1 hp0).le, inv_div,
-      rpow_eq_rpow_sub_one_mul (p := p) hq.ne']
+      Real.rpow_eq_rpow_sub_one_mul hq.le hp0.ne']
     field_simp
   · rintro _ ⟨c, d, hc, hd, hcd, rfl⟩
     -- Young's inequality at `x = p c / (p - 1)` gives `p A (1 - c) ≤ 1` for
     -- `A = (p / (p - 1)) ^ (p - 1) c ^ (p - 1)`, and `d ≤ 1 - c`.
     have hx := mul_rpow_sub_one_le hp (mul_pos hq hc).le
-    rw [rpow_eq_rpow_sub_one_mul (p := p) (mul_pos hq hc).ne', Real.mul_rpow hq.le hc.le] at hx
+    rw [Real.rpow_eq_rpow_sub_one_mul (mul_pos hq hc).le hp0.ne', Real.mul_rpow hq.le hc.le] at hx
     have hpq : (p - 1) * (p / (p - 1)) = p := mul_div_cancel₀ _ hp1.ne'
     have hle : p * ((p / (p - 1)) ^ (p - 1) * c ^ (p - 1)) * d ≤ 1 := by
       calc _ ≤ p * ((p / (p - 1)) ^ (p - 1) * c ^ (p - 1)) * (1 - c) := by gcongr; linarith
@@ -138,7 +135,7 @@ theorem isLeast_mul_rpow_one_sub_div_sub_one_mul_inv (hp : 1 < p) :
               (p - 1) * ((p / (p - 1)) ^ (p - 1) * c ^ (p - 1) * (p / (p - 1) * c)) := by
             linear_combination ((p / (p - 1)) ^ (p - 1) * c ^ (p - 1) * c) * hpq
         _ ≤ 1 := by linarith
-    rw [rpow_one_sub hc.le, rpow_eq_rpow_sub_one_mul (p := p) hq.ne', ← sub_nonneg]
+    rw [rpow_one_sub hc.le, Real.rpow_eq_rpow_sub_one_mul hq.le hp0.ne', ← sub_nonneg]
     calc (0 : ℝ) ≤ p * (1 - p * ((p / (p - 1)) ^ (p - 1) * c ^ (p - 1)) * d) /
           ((p - 1) * c ^ (p - 1) * d) :=
           div_nonneg (mul_nonneg hp0.le (sub_nonneg.2 hle)) (by positivity)
