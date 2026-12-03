@@ -860,7 +860,7 @@ private theorem contMDiffOn_and_isComplexLinearMap_and_integral_le_window_some
     ((contMDiff_uncurry_positiveEndHamiltonian (hHs q)).comp
       ((contDiff_snd.contMDiff.comp contMDiff_fst).prodMk contMDiff_snd)).of_le (by norm_num)
   obtain ⟨hint', hE'⟩ := ω.integrableOn_and_setIntegral_floerEnergyDensity_le
-    (isOpen_endWindow 2 b) (isOpen_endWindow 2 b).measurableSet subset_rfl
+    (isOpen_endWindow 2 b) subset_rfl
     (hwC.of_le (by norm_num)) (hX contMDiff_const) (hX hH')
     (fun z hz ↦ floerEnergyDensity_nonneg hω (hω.tames_iff.1 (hJ q _) _) (hfl' z hz)) hE.2.1 hlin
   exact ⟨hwC, hfl', hint', hE'⟩

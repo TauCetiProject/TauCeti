@@ -63,8 +63,8 @@ axis.
 If `c * a = conj c * b` for every complex `c`, then `a = b = 0`
 (`Complex.eq_zero_of_forall_mul_eq_conj_mul`).
 
-The real part of `exp (θ * I) ^ j` is `cos (j θ)` (`Complex.re_exp_ofReal_mul_I_pow`), the real
-part of de Moivre's formula.
+The real and imaginary parts of `exp (θ * I) ^ j` are `cos (j θ)` and `sin (j θ)`
+(`Complex.re_exp_ofReal_mul_I_pow`, `Complex.im_exp_ofReal_mul_I_pow`): de Moivre's formula.
 
 Inversion preserves both the open and closed right half-planes: `z⁻¹` has positive
 (respectively nonnegative) real part exactly when `z` does (`Complex.inv_re_pos`,
@@ -431,6 +431,15 @@ namespace Complex
 
 open ComplexConjugate
 
+/-- A nonzero complex number divided by its conjugate has norm one. -/
+theorem norm_div_conj {z : ℂ} (hz : z ≠ 0) : ‖z / conj z‖ = 1 := by
+  rw [norm_div, norm_conj, div_self (norm_ne_zero_iff.mpr hz)]
+
+/-- The distance from `z / conj z` to `1` is twice the absolute imaginary part over `‖z‖`. -/
+theorem norm_one_sub_div_conj {z : ℂ} (hz : z ≠ 0) : ‖1 - z / conj z‖ = 2 * |z.im| / ‖z‖ := by
+  conv_lhs => rw [← div_self (by simpa using hz : conj z ≠ 0), ← sub_div]
+  rw [norm_div, ← dist_eq_norm, dist_conj_self, norm_conj]
+
 /-- The imaginary part of a quotient is the imaginary part of the conjugate product divided
 by the squared norm of the denominator. -/
 theorem div_im_eq_im_mul_conj_div_normSq (z w : ℂ) :
@@ -442,6 +451,12 @@ theorem div_im_eq_im_mul_conj_div_normSq (z w : ℂ) :
 @[simp]
 theorem re_exp_ofReal_mul_I_pow (θ : ℝ) (j : ℕ) : (exp (θ * I) ^ j).re = Real.cos (j * θ) := by
   rw [← exp_natCast_mul, ← mul_assoc, ← ofReal_natCast, ← ofReal_mul, exp_ofReal_mul_I_re]
+
+/-- The imaginary part of `exp (θ * I) ^ j` is `sin (j θ)`: the imaginary part of de Moivre's
+formula. -/
+@[simp]
+theorem im_exp_ofReal_mul_I_pow (θ : ℝ) (j : ℕ) : (exp (θ * I) ^ j).im = Real.sin (j * θ) := by
+  rw [← exp_natCast_mul, ← mul_assoc, ← ofReal_natCast, ← ofReal_mul, exp_ofReal_mul_I_im]
 
 /-- Complex conjugation, as a continuous real-linear equivalence, is its own inverse. -/
 @[simp]

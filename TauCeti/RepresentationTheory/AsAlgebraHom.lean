@@ -61,6 +61,9 @@ the group algebra to the vanishing of the norm map.
 * `Representation.asAlgebraHom_apply` and `Representation.apply_asAlgebraHom_apply`: over any
   monoid, `a` sends `x` to the finite sum `Σ_g a_g ρ(g) x`, and the translate by `g` of this
   vector is `Σ_{g'} a_{g'} ρ(g g') x`.
+* `Representation.asAlgebraHom_mem_of_coeff_mem`: this action preserves membership in a
+  submodule over a smaller scalar semiring when the coefficients and translates on the support
+  belong to that semiring and submodule, respectively.
 * `Representation.asAlgebraHom_directSum`: the monoid algebra acts on a direct sum summand by
   summand.
 * `Representation.asAlgebraHom_trivial`: an element of the monoid algebra acts on the trivial
@@ -187,6 +190,16 @@ theorem asAlgebraHom_apply (ρ : Representation k G V) (a : MonoidAlgebra k G) (
 theorem apply_asAlgebraHom_apply (ρ : Representation k G V) (a : MonoidAlgebra k G) (g : G)
     (x : V) : ρ g (ρ.asAlgebraHom a x) = a.coeff.sum fun g' c ↦ c • ρ (g * g') x := by
   simp [asAlgebraHom_apply, Finsupp.sum, map_mul]
+
+/-- The action of an element of the monoid algebra lands in `L` if each translate on its
+support belongs to `L` and the corresponding coefficient lies in the scalar subsemiring `S`. -/
+theorem asAlgebraHom_mem_of_coeff_mem {A G V : Type*} [CommSemiring A] [Monoid G]
+    [AddCommMonoid V] [Module A V] (ρ : Representation A G V) {S : Subsemiring A}
+    (L : Submodule S V) {a : MonoidAlgebra A G} {v : V}
+    (ha : ∀ g ∈ a.coeff.support, a.coeff g ∈ S)
+    (hv : ∀ g ∈ a.coeff.support, ρ g v ∈ L) : ρ.asAlgebraHom a v ∈ L := by
+  rw [ρ.asAlgebraHom_apply]
+  exact L.sum_mem fun g hg ↦ L.smul_mem (⟨a.coeff g, ha g hg⟩ : S) (hv g hg)
 
 /-- **The monoid algebra acts on a direct sum summand by summand.** The linear extension of the
 direct-sum representation to `k[G]` is the direct sum of the linear extensions of the

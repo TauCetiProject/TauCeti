@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Normed.Operator.Prod
 import Mathlib.Analysis.Normed.Operator.NormedSpace
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Coprod
 
 /-!
 # Operator norms of maps into and out of a product
@@ -16,8 +17,10 @@ operator norm at most `‖f‖ + ‖g‖` (`ContinuousLinearMap.opNorm_coprod_le
 `‖g‖` (`ContinuousLinearMap.opNorm_le_opNorm_coprod_left`,
 `ContinuousLinearMap.opNorm_le_opNorm_coprod_right`). The upper bound bounds solution
 operators assembled from separate operators for each component of the data, for instance the
-forcing and the initial datum of an evolution equation. A continuous linear map out of `𝕜 × 𝕜`
-is determined by its values on the coordinate vectors
+forcing and the initial datum of an evolution equation. Changing the first component from `f'`
+to `f` moves the map by at most `‖f - f'‖` (`ContinuousLinearMap.opNorm_coprod_sub_coprod_le`), as
+when a stabilized operator `(x, σ) ↦ T x + B σ` is perturbed through `T`. A continuous linear map
+out of `𝕜 × 𝕜` is determined by its values on the coordinate vectors
 (`ContinuousLinearMap.apply_mk_eq_smul_add_smul`), so it vanishes once it vanishes on them
 (`ContinuousLinearMap.eq_zero_of_apply_one_zero_of_apply_zero_one`); a vector `(a, b)` is in the
 kernel of a functional `f` exactly when `a f(1, 0) + b f(0, 1) = 0`
@@ -50,6 +53,13 @@ theorem opNorm_coprod_le (f : E →L[𝕜] G) (g : F →L[𝕜] G) : ‖f.coprod
   exact (opNorm_add_le _ _).trans (add_le_add
     ((f.opNorm_comp_le _).trans (mul_le_of_le_one_right (norm_nonneg _) (norm_fst_le _ _ _)))
     ((g.opNorm_comp_le _).trans (mul_le_of_le_one_right (norm_nonneg _) (norm_snd_le _ _ _))))
+
+/-- Two coproducts with the same second component are within the operator norm of the difference
+of their first components. -/
+theorem opNorm_coprod_sub_coprod_le (f f' : E →L[𝕜] G) (g : F →L[𝕜] G) :
+    ‖f.coprod g - f'.coprod g‖ ≤ ‖f - f'‖ := by
+  rw [← coprod_sub, sub_self, coprod_zero_right]
+  exact (opNorm_comp_le _ _).trans (mul_le_of_le_one_right (norm_nonneg _) (norm_fst_le _ _ _))
 
 /-- The operator norm of `f` is at most that of `(x, y) ↦ f x + g y`, its restriction to the
 first factor. -/

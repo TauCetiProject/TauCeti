@@ -70,6 +70,8 @@ charts `φ i` not depending on `p` has jointly continuous inverses
 * `OpenPartialHomeomorph.morseCharacteristicMap`: the characteristic map `D^k ⟶ M_{c+ε}` of the
   cell.
 * `OpenPartialHomeomorph.morseAttachingMap`: the attaching map `∂D^k ⟶ M_{c-ε}` of the cell.
+* `OpenPartialHomeomorph.morseCharacteristicPairMap`: the characteristic map as a map of pairs
+  `(D^k, ∂D^k) ⟶ (M_{c+ε}, M_{c-ε})`.
 * `TauCeti.morseFamilyCharacteristicMap`, `TauCeti.morseFamilyAttachingMap`: the characteristic
   and attaching maps of the cells of a family of charts `ψ p i`, as families over `P`.
 
@@ -89,6 +91,8 @@ charts `φ i` not depending on `p` has jointly continuous inverses
   restriction of the characteristic map to the boundary sphere.
 * `TauCeti.continuousOn_morseCellMap_family`: for a family of charts whose inverses are jointly
   continuous, the cells depend continuously on the parameter.
+* `TauCeti.sublevel_union_cells_subset_sublevel`: the lower sublevel with the cells attached lies in
+  the upper sublevel.
 * `TauCeti.mapsTo_range_diskBoundaryInclusion_of_morseCharacteristicMap_le`,
   `TauCeti.mapsTo_range_diskBoundaryInclusion_of_homotopy_morseCharacteristicMap`: for `0 < ε`, a
   self-map `h` of the disc such that `χ ∘ h` sends the boundary sphere into the lower sublevel, for
@@ -353,6 +357,32 @@ theorem morseAttachingMap_comp_sublevelInclusion (hk : k ≤ n) (hε : 0 ≤ ε)
   exact congrArg (morseCellMap ψ hk ε)
     (TauCeti.TopCat.coe_diskBoundaryInclusion_apply_down k w).symm
 
+/-- The characteristic map of the cell as a map of pairs `(D^k, ∂D^k) ⟶ (M_{c+ε}, M_{c-ε})` from
+the Euclidean disc pair to the sublevel pair: on the disc it is
+`OpenPartialHomeomorph.morseCharacteristicMap` and on the boundary sphere the attaching map
+`OpenPartialHomeomorph.morseAttachingMap`. -/
+def morseCharacteristicPairMap (hk : k ≤ n) (hε : 0 ≤ ε) :
+    diskBoundaryPair.{u} k ⟶ sublevelPair f (a := c - ε) (b := c + ε) (by linarith) :=
+  TopPair.ofHom (morseCharacteristicMap ψ hk hε hball hf) (morseAttachingMap ψ hk hε hball hf)
+    (by
+      ext w
+      exact Subtype.ext (coe_morseCharacteristicMap_diskBoundaryInclusion hball hf hk hε w).symm)
+
+/-- On the disc, `OpenPartialHomeomorph.morseCharacteristicPairMap` is the characteristic map. -/
+@[simp]
+theorem morseCharacteristicPairMap_fst (hk : k ≤ n) (hε : 0 ≤ ε) :
+    TopPair.Hom.fst (morseCharacteristicPairMap hball hf hk hε) =
+      morseCharacteristicMap ψ hk hε hball hf :=
+  (rfl)
+
+/-- On the boundary sphere, `OpenPartialHomeomorph.morseCharacteristicPairMap` is the attaching
+map. -/
+@[simp]
+theorem morseCharacteristicPairMap_snd (hk : k ≤ n) (hε : 0 ≤ ε) :
+    TopPair.Hom.snd (morseCharacteristicPairMap hball hf hk hε) =
+      morseAttachingMap ψ hk hε hball hf :=
+  (rfl)
+
 /-- The characteristic map of the cell is injective. -/
 theorem morseCharacteristicMap_injective (hk : k ≤ n) (hε : 0 < ε) :
     Injective (morseCharacteristicMap ψ hk hε.le hball hf) := fun v w hvw ↦
@@ -441,6 +471,31 @@ theorem continuousOn_morseCellMap_family
     fun q _ ↦ OpenPartialHomeomorph.morseCellMap_def hk q.2
 
 end Family
+
+section Sublevel
+
+variable {M : Type u} [TopologicalSpace M] {n : ℕ} {ι : Type*} {f : M → ℝ} {c ε : ℝ}
+
+/-- The lower sublevel `{f ≤ c - ε}` with the cells of normal-form charts attached lies in the
+sublevel `{f ≤ c + ε}`: on the cell of `φ i`, `f = c - ε ‖w‖² ≤ c`. -/
+theorem sublevel_union_cells_subset_sublevel
+    (φ : ι → OpenPartialHomeomorph M (EuclideanSpace ℝ (Fin n))) {k : ι → ℕ}
+    (hk : ∀ i, k i ≤ n) (hε : 0 < ε) (hball : ∀ i, closedBall 0 √ε ⊆ (φ i).target)
+    (hf : ∀ i, ∀ y ∈ (φ i).source, f y = c + ∑ j, (if j.val < k i then -1 else 1) * φ i y j ^ 2) :
+    {x | f x ≤ c - ε} ∪
+        ⋃ i, (φ i).source ∩ φ i ⁻¹' {y | ‖y‖ ^ 2 ≤ ε ∧ ∀ j : Fin n, k i ≤ j.val → y j = 0} ⊆
+      {x | f x ≤ c + ε} := by
+  rintro x (hx | hx)
+  · rw [mem_ofPred_eq] at hx ⊢
+    linarith
+  obtain ⟨i, hx⟩ := mem_iUnion.1 hx
+  rw [← OpenPartialHomeomorph.morseCellMap_image_closedBall (hball i) (hk i) hε] at hx
+  obtain ⟨w, hw, rfl⟩ := hx
+  rw [mem_ofPred_eq, OpenPartialHomeomorph.apply_morseCellMap_eq_sub_mul_norm_sq (f := f)
+    (hball i) (hf i) (hk i) hε.le (mem_closedBall_zero_iff.1 hw)]
+  nlinarith [sq_nonneg ‖w‖]
+
+end Sublevel
 
 section Boundary
 

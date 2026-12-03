@@ -13,7 +13,7 @@ public import TauCeti.Analysis.Convex.Star
 public import TauCeti.AlgebraicTopology.Singular.Empty
 public import TauCeti.AlgebraicTopology.Singular.Homotopy.Invariance
 public import TauCeti.AlgebraicTopology.Singular.MayerVietoris.SubspaceCompl
-public import TauCeti.Topology.Homotopy.HomotopyEquiv
+public import TauCeti.Topology.Homotopy.HomotopyEquiv.Basic
 
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.Basic
 public import TauCeti.AlgebraicTopology.Singular.Reduced

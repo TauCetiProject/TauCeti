@@ -251,6 +251,14 @@ theorem Subgroup.mem_of_pow_mem_of_coprime_index {G : Type*} [Group G] {K : Subg
       ((QuotientGroup.orderOf_mk_dvd_iff_pow_mem K g n).mpr hg)
   exact (QuotientGroup.eq_one_iff g).mp (orderOf_eq_one_iff.mp horder)
 
+/-- An element of a subgroup whose underlying element is conjugate to `g` has the order of `g`. -/
+@[to_additive /-- An element of an additive subgroup whose underlying element is additively
+conjugate to `g` has the additive order of `g`. -/]
+theorem Subgroup.orderOf_eq_of_coe_eq_conj {G : Type*} [Group G] {K : Subgroup G} {s : K}
+    {x g : G} (hs : (s : G) = x * g * x⁻¹) : orderOf s = orderOf g := by
+  rw [← Subgroup.orderOf_coe, hs]
+  exact ((SemiconjBy.conj_mk x g).orderOf_eq x).symm
+
 namespace Subgroup
 
 variable {G : Type*} [Group G] (K : Subgroup G) [K.Normal]

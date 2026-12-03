@@ -25,7 +25,9 @@ compact group a homomorphism with open kernel has finite range
 finite order (`MonoidHom.isOfFinOrder_of_isOpen_ker`). Conversely, a continuous homomorphism to a
 `T₁` space with finite range has open kernel (`MonoidHom.isOpen_ker_of_finite_range`), so on a
 compact group the kernel is open exactly when the range is finite
-(`MonoidHom.isOpen_ker_iff_finite_range`). These criteria also have additive forms.
+(`MonoidHom.isOpen_ker_iff_finite_range`). These criteria also have additive forms. The pointwise
+inverse of a locally constant homomorphism to a commutative group is locally constant
+(`IsLocallyConstant.monoidHom_inv`).
 
 A locally constant function `f : G → A` on a topological group is constant near each point, but
 the neighbourhood on which it is constant depends on the point. On a *compact* group the
@@ -140,6 +142,12 @@ theorem isOpen_ker_zsmul [AddCommGroup A] (χ : G →+ A)
   AddSubgroup.isOpen_mono (fun x hx ↦ by simp_all) hχ
 
 end AddMonoidHom
+
+/-- The inverse of a locally constant homomorphism to a commutative group is locally constant. -/
+theorem IsLocallyConstant.monoidHom_inv {G M : Type*} [Monoid G] [TopologicalSpace G]
+    [CommGroup M] {μ : G →* M} (hμ : IsLocallyConstant μ) : IsLocallyConstant ⇑(μ⁻¹) := by
+  rw [show ⇑μ⁻¹ = (⇑μ)⁻¹ from funext μ.inv_apply]
+  exact hμ.inv
 
 namespace IsLocallyConstant
 

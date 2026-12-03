@@ -78,6 +78,8 @@ self-adjoint for the Hermitian form making the basis orthonormal.
 * `Matrix.rank_conjAct_smul` and `Matrix.rank_neg`: conjugation by an invertible matrix and
   negation preserve the rank.
 * `Matrix.rank_add_le`: over a field, the rank of a sum is at most the sum of the ranks.
+* `Matrix.rank_vecMulVec_eq_one_of_isUnit`: a rank-one product `vecMulVec w v` with a unit entry
+  has rank exactly one.
 * `Matrix.IsIdempotentElem.rank_one_sub_add_rank`, `Matrix.IsIdempotentElem.rank_add` and
   `Matrix.OrthogonalIdempotents.rank_sum`: over a field, the ranks of `e` and `1 - e` add up to
   the size of the matrix, and the rank of a sum of orthogonal idempotent matrices is the sum of
@@ -193,6 +195,15 @@ theorem rank_sub_le_one_of_row_eq {R m n : Type*} [CommRing R] [StrongRankCondit
       simp [vecMulVec_apply, hk, heq]
   rw [hsub]
   exact rank_vecMulVec_le _ _
+
+/-- A rank-one product `vecMulVec w v` with a unit entry has rank exactly one. -/
+theorem rank_vecMulVec_eq_one_of_isUnit {R m n : Type*} [CommRing R] [StrongRankCondition R]
+    [Finite n] {w : m → R} {v : n → R} {i : m} {j : n} (h : IsUnit (vecMulVec w v i j)) :
+    (vecMulVec w v).rank = 1 := by
+  refine le_antisymm (rank_vecMulVec_le w v) ?_
+  have hsub := rank_submatrix_le (vecMulVec w v) (fun _ : Unit ↦ i) fun _ : Unit ↦ j
+  rwa [rank_of_isUnit _ ((isUnit_iff_isUnit_det _).2 (by simpa [det_unique] using h)),
+    Fintype.card_unit] at hsub
 
 section LinearIndependent
 

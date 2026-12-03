@@ -25,7 +25,11 @@ suspension flow of a diffeomorphism with this property are finite in number belo
 Finitely many periodic points lie on finitely many orbits, and a finite family of points `p i`,
 one on each orbit, represents them
 (`Function.exists_orbit_representatives`): this is the indexing needed to perturb a map at one
-point of each orbit.
+point of each orbit. When every point of `α` is periodic, each point `a` can be paired with an
+orbit representative `r a` and a step index `j a < Function.minimalPeriod f (r a)` satisfying
+`a = f^[j a] (r a)` and advancing by `1` modulo the minimal period under `f`
+(`Function.exists_periodicOrbit_representative_index`), which is used to transport local
+conditions step-by-step around each orbit.
 
 ## Factorial iterates of a self-map of a finite type
 
@@ -48,6 +52,13 @@ used. Applied to a linear endomorphism of a finite module, this gives Hida's ord
   (4) 19 (1986), §1.
 * C. Khare, J. Thorne, *Potential automorphy and the Leopoldt conjecture*, Amer. J. Math. 139
   (2017), §2.4, Lemma 2.10.
+
+## Attribution
+
+`Function.exists_periodicOrbit_representative_index` is adapted and generalized from
+`New.exists_orbit_representatives` in `src/Lib/GaloisRep/BaseChange/GlobalRoot.lean` of
+grh-lean (https://github.com/lsernau/grh-lean at commit
+`647eeedb4f0aad9f7b0068b7d46818b5e505f4fe`, Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/
 
 public section
@@ -99,6 +110,40 @@ theorem exists_orbit_representatives {α : Type u} {f : α → α} {S : Set α}
     fun x hx ↦ ⟨Quotient.mk s ⟨x, hx⟩, Quotient.mk_out (s := s) ⟨x, hx⟩⟩, fun {i i' j} h ↦ ?_⟩
   rw [← Quotient.out_eq i', ← Quotient.out_eq i]
   exact Quotient.sound ⟨j, h⟩
+
+/-- For a self-map `f : α → α` whose points are all periodic, every orbit has a representative
+`r a` and a position `j a < minimalPeriod f (r a)` with `a = f^[j a] (r a)` that advances
+by one modulo the minimal period under `f`. -/
+theorem exists_periodicOrbit_representative_index {α : Type*} {f : α → α}
+    (hf : ∀ a : α, a ∈ periodicPts f) :
+    ∃ (r : α → α) (j : α → ℕ),
+      (∀ a : α, r (f a) = r a) ∧
+      (∀ a : α, j a < minimalPeriod f (r a)) ∧
+      (∀ a : α, a = f^[j a] (r a)) ∧
+      ∀ a : α, j (f a) = (j a + 1) % minimalPeriod f (r a) := by
+  let r (a : α) : α :=
+    have : Nonempty α := ⟨a⟩
+    invFun (periodicOrbit f) (periodicOrbit f a)
+  have h_orbit (a : α) :
+      r (f a) = r a ∧ ∃ j < minimalPeriod f (r a), a = f^[j] (r a) := by
+    have : Nonempty α := ⟨a⟩
+    have h_eq : periodicOrbit f (r a) = periodicOrbit f a :=
+      invFun_eq (f := periodicOrbit f) ⟨a, rfl⟩
+    have hr_f : r (f a) = r a := by
+      simp [r, periodicOrbit_apply_eq (hf a)]
+    have hmem : a ∈ periodicOrbit f (r a) := h_eq.symm ▸ self_mem_periodicOrbit (hf a)
+    obtain ⟨n, hn⟩ := (mem_periodicOrbit_iff (hf (r a))).mp hmem
+    refine ⟨hr_f, n % minimalPeriod f (r a),
+      Nat.mod_lt _ (minimalPeriod_pos_of_mem_periodicPts (hf (r a))), ?_⟩
+    rw [iterate_mod_minimalPeriod_eq, hn]
+  choose r_f j j_lt hr using h_orbit
+  refine ⟨r, j, r_f, j_lt, hr, fun a ↦ ?_⟩
+  rw [← r_f a]
+  have h_iter : f^[j (f a)] (r (f a)) =
+      f^[(j a + 1) % minimalPeriod f (r (f a))] (r (f a)) := by
+    rw [← hr (f a), iterate_mod_minimalPeriod_eq, r_f, iterate_succ_apply', ← hr a]
+  exact iterate_injOn_Iio_minimalPeriod (j_lt (f a))
+    (Nat.mod_lt _ (Nat.zero_lt_of_lt (j_lt (f a)))) h_iter
 
 section Finite
 

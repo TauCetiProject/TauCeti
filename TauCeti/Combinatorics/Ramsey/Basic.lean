@@ -41,8 +41,13 @@ definition: for finitely many colours the number is `0` exactly when some demand
   as `∑ₖ (n k − 1) < N`.
 * `TauCeti.ramseyProp_iff_ramseyNumber_le`: the finite Ramsey theorem. For finitely many colours,
   `RamseyProp f n` holds exactly when `ramseyNumber f ≤ n`.
+* `TauCeti.lt_ramseyNumber_of_forall_cliqueFree`: a colouring without monochromatic cliques of the
+  demanded sizes bounds the Ramsey number from below; for two colours,
+  `TauCeti.lt_ramseyNumber_of_indepSetFree_of_cliqueFree` states this for a graph.
 * `TauCeti.ramseyNumber_comp_equiv`: relabelling the colours by a bijection does not change the
   Ramsey number; in particular `R(s, t) = R(t, s)` (`TauCeti.ramseyNumber_comm`).
+* `TauCeti.ramseyNumber_subtype_ne_of_eq_two`: a colour with demand `2` can be dropped without
+  changing the Ramsey number.
 * `TauCeti.ramseyProp_iff_forall_isNIndepSet_or_isNClique`: for two colours, the property says that
   every graph on `n` vertices has an independent set of `s` vertices or a clique of `t` vertices.
 
@@ -223,6 +228,16 @@ theorem exists_isNClique_of_ramseyNumber_le [Finite K] {V : Type*} [Fintype V]
     ∃ k, ∃ s : Finset V, (C.labelGraph k).IsNClique (f k) s :=
   (ramseyProp_ramseyNumber f).exists_isNClique C hV
 
+/-- For finitely many colours, a colouring of the edges of a complete graph on a finite vertex type
+with no set of `f k` vertices all of whose edges have colour `k`, for any colour `k`, shows that
+the number of vertices is less than `ramseyNumber f`. -/
+theorem lt_ramseyNumber_of_forall_cliqueFree [Finite K] {V : Type*} [Fintype V]
+    (C : TopEdgeLabeling V K) (hC : ∀ k, (C.labelGraph k).CliqueFree (f k)) :
+    Fintype.card V < ramseyNumber f := by
+  by_contra! h
+  obtain ⟨k, s, hs⟩ := exists_isNClique_of_ramseyNumber_le C h
+  exact hC k s hs
+
 /-- For finitely many colours, the Ramsey number is `0` exactly when some demand is `0`. -/
 theorem ramseyNumber_eq_zero_iff [Finite K] : ramseyNumber f = 0 ↔ ∃ k, f k = 0 := by
   rw [← Nat.le_zero, ← ramseyProp_iff_ramseyNumber_le, ramseyProp_zero_iff]
@@ -304,6 +319,43 @@ theorem ramseyNumber_comm (s t : ℕ) : ramseyNumber ![s, t] = ramseyNumber ![t,
   ext i
   fin_cases i <;> simp
 
+/-- A colour with demand `2` can be dropped from the Ramsey property: the property for the remaining
+colours, with their demands, holds on the same numbers of vertices. -/
+theorem ramseyProp_subtype_ne_iff_of_eq_two {k : K} (hk : f k = 2) :
+    RamseyProp (fun j : {j // j ≠ k} ↦ f j) n ↔ RamseyProp f n := by
+  constructor
+  · intro h C
+    by_cases hC : ∃ x y H, C.get x y H = k
+    · obtain ⟨x, y, H, hxy⟩ := hC
+      refine ⟨k, {x, y}, ⟨?_, by rw [hk, card_pair H]⟩⟩
+      rw [coe_pair, isClique_pair]
+      exact fun _ ↦ (TopEdgeLabeling.labelGraph_adj x y).2 ⟨H, hxy⟩
+    push Not at hC
+    let C' : TopEdgeLabeling (Fin n) {j // j ≠ k} :=
+      EdgeLabeling.mk (fun x y H ↦ ⟨C.get x y H, hC x y H⟩)
+        fun x y H ↦ Subtype.ext (EdgeLabeling.get_comm x y _)
+    obtain ⟨j, s, hs⟩ := h C'
+    have hC' : C'.labelGraph j = C.labelGraph j := by
+      ext x y
+      simp [C', EdgeLabeling.get_mk, Subtype.ext_iff]
+    exact ⟨j, s, hC' ▸ hs⟩
+  · intro h C
+    obtain ⟨j, s, hs⟩ := h (C.compRight Subtype.val)
+    by_cases hj : j = k
+    · subst hj
+      obtain ⟨x, y, hxy, rfl⟩ := card_eq_two.1 (hk ▸ hs.card_eq)
+      obtain ⟨H, hH⟩ := (TopEdgeLabeling.labelGraph_adj x y).1
+        (hs.isClique (by simp) (by simp) hxy)
+      exact absurd hH (C.get x y H).property
+    · refine ⟨⟨j, hj⟩, s, ?_⟩
+      rwa [← C.labelGraph_compRight_of_injective Subtype.val_injective]
+
+/-- A colour with demand `2` can be dropped without changing the Ramsey number; for instance
+`R(2, s, t) = R(s, t)`. -/
+theorem ramseyNumber_subtype_ne_of_eq_two {k : K} (hk : f k = 2) :
+    ramseyNumber (fun j : {j // j ≠ k} ↦ f j) = ramseyNumber f := by
+  simp only [ramseyNumber, ramseyProp_subtype_ne_iff_of_eq_two hk]
+
 /-- For two colours, the Ramsey property says that every simple graph on `n` vertices has an
 independent set of `s` vertices or a clique of `t` vertices: colour `0` is a non-edge and colour
 `1` an edge. -/
@@ -318,11 +370,20 @@ theorem ramseyProp_iff_forall_isNIndepSet_or_isNClique {s t : ℕ} :
     · exact .inl ⟨u, by simpa using hu⟩
     · exact .inr ⟨u, by simpa using hu⟩
   · intro h C
-    have hC := toTopEdgeLabeling_labelGraph_compl (C.labelGraph 1)
-    rw [C.labelGraph_toTopEdgeLabeling] at hC
     obtain ⟨u, hu⟩ | ⟨u, hu⟩ := h (C.labelGraph 1)
-    · exact ⟨0, u, by simpa [hC] using hu⟩
+    · exact ⟨0, u, by simpa [C.labelGraph_zero_eq_compl] using hu⟩
     · exact ⟨1, u, by simpa using hu⟩
+
+/-- A graph on a finite vertex type with no independent set of `s` vertices and no clique of `t`
+vertices shows that the number of vertices is less than `R(s, t)`: colour its non-edges `0` and
+its edges `1`. -/
+theorem lt_ramseyNumber_of_indepSetFree_of_cliqueFree {V : Type*} [Fintype V]
+    {G : SimpleGraph V} {s t : ℕ} (hs : G.IndepSetFree s) (ht : G.CliqueFree t) :
+    Fintype.card V < ramseyNumber ![s, t] := by
+  classical
+  refine lt_ramseyNumber_of_forall_cliqueFree G.toTopEdgeLabeling (Fin.forall_fin_two.2 ⟨?_, ?_⟩)
+  · exact fun u hu ↦ hs u (by simpa using hu)
+  · exact fun u hu ↦ ht u (by simpa using hu)
 
 /-- The Ramsey property for the two-colour demand `(2, t)` holds exactly on at least `t`
 vertices. -/

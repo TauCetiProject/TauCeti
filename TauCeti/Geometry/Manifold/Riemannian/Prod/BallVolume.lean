@@ -1,0 +1,114 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Axel Delaval, Zhiyuan Zhang, Leheng Chen
+-/
+module
+
+public import TauCeti.Geometry.Manifold.Riemannian.Prod.Distance
+public import TauCeti.Geometry.Manifold.Riemannian.Prod.Volume
+public import TauCeti.Geometry.Manifold.Riemannian.WithMetric.Basic
+import TauCeti.Geometry.Manifold.Riemannian.Isometry.BallVolume
+import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.InnerProductSpace
+import TauCeti.Geometry.Manifold.Riemannian.WithMetric.Prod
+
+/-!
+# Intrinsic ball volumes for Riemannian products
+
+An intrinsic ball in a Riemannian product is contained in the rectangle of the
+factor balls. Its volume is therefore bounded above by the product of their volumes.
+The rectangle of two balls with radii summing to the given radius gives a lower bound.
+
+## References
+
+* [LeanEval submissions](https://github.com/frenzymath/lean-eval-submissions)
+* [Poincaré conjecture formalization](https://github.com/frenzymath/PoincareConjecture)
+-/
+
+public section
+
+open Bundle Manifold MeasureTheory Set
+open scoped ContDiff ENNReal Manifold TauCeti
+
+namespace TauCeti
+
+section Product
+
+variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+  {H K : Type*} [TopologicalSpace H] [TopologicalSpace K]
+  {I : ModelWithCorners ℝ E H} {J : ModelWithCorners ℝ F K}
+  {M N : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I 1 M]
+  [TopologicalSpace N] [ChartedSpace K N] [IsManifold J 1 N]
+  [MeasurableSpace M] [BorelSpace M] [SecondCountableTopology M]
+  [MeasurableSpace N] [BorelSpace N] [SecondCountableTopology N]
+  [RiemannianBundle (TangentSpace I : M → Type _)]
+  [IsContinuousRiemannianBundle E (TangentSpace I : M → Type _)]
+  [RiemannianBundle (TangentSpace J : N → Type _)]
+  [IsContinuousRiemannianBundle F (TangentSpace J : N → Type _)]
+
+/-- The volume of a product ball is bounded by the product of the factor ball volumes
+at the same radius. -/
+theorem riemannianVolume_riemannianEDist_lt_prod_le (p : M × N) (r : ℝ≥0∞) :
+    riemannianVolume (I.prod J) (M × N) {q | riemannianEDist (I.prod J) q p < r} ≤
+      riemannianVolume I M {x | riemannianEDist I x p.1 < r} *
+        riemannianVolume J N {y | riemannianEDist J y p.2 < r} := by
+  rw [riemannianVolume_prod, ← Measure.prod_prod]
+  exact measure_mono fun q hq ↦
+    ⟨(Manifold.riemannianEDist_fst_le_prod q p).trans_lt hq,
+      (Manifold.riemannianEDist_snd_le_prod q p).trans_lt hq⟩
+
+/-- Factor balls with radii summing to the product radius give a lower bound on the
+volume of the product ball. -/
+theorem le_riemannianVolume_riemannianEDist_lt_prod (p : M × N) (r s : ℝ≥0∞) :
+    riemannianVolume I M {x | riemannianEDist I x p.1 < r} *
+        riemannianVolume J N {y | riemannianEDist J y p.2 < s} ≤
+      riemannianVolume (I.prod J) (M × N) {q | riemannianEDist (I.prod J) q p < r + s} := by
+  rw [riemannianVolume_prod, ← Measure.prod_prod]
+  exact measure_mono fun q hq ↦
+    (Manifold.riemannianEDist_prod_le_add q p).trans_lt (ENNReal.add_lt_add hq.1 hq.2)
+
+end Product
+
+section Real
+
+open WithMetric
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
+  [IsManifold I 1 M] [T3Space M] [SecondCountableTopology M] {n : ℕ∞ω}
+
+local notation "gℝ" => ContMDiffRiemannianMetric.ofIsContMDiffRiemannianBundle
+  (IB := 𝓘(ℝ)) (n := n) (F := ℝ) (V := (TangentSpace 𝓘(ℝ) : ℝ → Type _))
+
+local instance : IsContinuousRiemannianBundle ℝ (TangentSpace 𝓘(ℝ) : ℝ → Type _) :=
+  IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := 𝓘(ℝ)) (n := ∞)
+
+/-- The volume of an intrinsic ball in the product with the standard real line is at most
+`2r` times the volume of the factor ball of the same radius `r`. -/
+theorem riemannianVolume_eball_real_prodTangentSpace_le
+    (g : ContMDiffRiemannianMetric I n E (TangentSpace I : M → Type _)) (a : ℝ) (x : M) (r : ℝ) :
+    letI : EMetricSpace (WithMetric ((gℝ).prodTangentSpace g)) :=
+      .ofRiemannianMetric (𝓘(ℝ).prod I) _
+    letI : EMetricSpace (WithMetric g) := .ofRiemannianMetric I _
+    riemannianVolume (𝓘(ℝ).prod I) _
+        (Metric.eball (toWithMetric ((gℝ).prodTangentSpace g) (a, x)) (ENNReal.ofReal r)) ≤
+      ENNReal.ofReal (2 * r) *
+        riemannianVolume I _ (Metric.eball (toWithMetric g x) (ENNReal.ofReal r)) := by
+  let _ : EMetricSpace (WithMetric ((gℝ).prodTangentSpace g)) :=
+    .ofRiemannianMetric (𝓘(ℝ).prod I) _
+  let _ : EMetricSpace (WithMetric g) := .ofRiemannianMetric I _
+  let Φ := realProdTangentSpaceIsometry g
+  have hΦ := Φ.riemannianVolume_riemannianEDist_lt (toWithMetric _ (a, x)) (ENNReal.ofReal r)
+  have hle := riemannianVolume_riemannianEDist_lt_prod_le
+    (I := 𝓘(ℝ)) (J := I) (a, toWithMetric g x) (ENNReal.ofReal r)
+  rw [riemannianVolume_riemannianEDist_lt_real] at hle
+  simp only [Φ, realProdTangentSpaceIsometry_apply] at hΦ
+  rw [hΦ] at hle
+  simpa only [Metric.eball, IsRiemannianManifold.out (I := 𝓘(ℝ).prod I),
+    IsRiemannianManifold.out (I := I)] using hle
+
+end Real
+
+end TauCeti

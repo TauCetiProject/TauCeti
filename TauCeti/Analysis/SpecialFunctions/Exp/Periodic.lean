@@ -15,7 +15,9 @@ Mathlib characterises equality of complex exponentials by `Complex.exp_eq_exp_if
 condition used for the factors `exp (π i x)` of theta series and modular forms, where the
 period is `2` in the variable `x`, and for the additive character `e(x) = exp (2 π i x)`, where
 the period is `1`. Conversely, if `exp (π x i)` is real for a real number `x`, then `x` is an
-integer, and the parity of `x` is the sign of `exp (π x i)`.
+integer, and the parity of `x` is the sign of `exp (π x i)`. Multiplying by an integer power of
+`q = exp (2 π i τ)` shifts the coefficient of `τ` in `exp (2 π i (x τ + y))`; for real `x` and `y`
+and `τ` off the real axis, this exponential is `1` only when `x = 0` and `y` is an integer.
 
 Two logarithms of the same number differ by `2 π i k` for an integer `k`, so dividing them by
 `2 π i` and using them as coefficients of a vector `v` changes the result by `k • v`. Near
@@ -42,10 +44,15 @@ Two logarithms of the same number differ by `2 π i k` for an integer `k`, so di
   `Complex.exp_neg_two_pi_mul_I_mul_intCast_add_ne_one_of_abs_re_lt_one`: pole-exclusion lemmas
   for `exp (-2 π i z) - 1` off the real axis, strictly between integers, and near an integer.
 * `Complex.exp_two_pi_mul_I_mul_pow`: `(exp (2π i a)) ^ n = exp (2π i n a)` for `a : ℂ` and `n : ℕ`.
+* `Complex.exp_two_pi_mul_I_mul_zpow_mul_exp`:
+  `exp (2 π i τ) ^ k * exp (2 π i (x τ + y)) = exp (2 π i ((k + x) τ + y))` for an integer `k`
+  and arbitrary complex `x`, `y` and `τ`.
 * `Complex.norm_exp_two_pi_mul_I_mul_ofReal`: `‖exp (2 π i x)‖ = 1` for real `x`.
 * `Complex.norm_exp_two_pi_mul_ofReal_mul_I`: the same with the factors ordered `2 π x i`.
 * `Complex.exp_two_pi_mul_I_mul_ofReal_eq_one_iff`: `exp (2 π i x) = 1` for real `x` if and
   only if `x` is an integer.
+* `Complex.exp_two_pi_mul_I_mul_ofReal_mul_add_ofReal_eq_one_iff`: for real `x` and `y` and
+  `Im τ ≠ 0`, `exp (2 π i (x τ + y)) = 1` if and only if `x = 0` and `y` is an integer.
 * `Complex.exists_div_two_pi_I_smul_eq_add_zsmul`: if `exp a = exp b`, then
   `(a / 2πi) • v = (b / 2πi) • v + k • v` for an integer `k`.
 * `Complex.exp_log_add_inv_mul_log_div_pow`: `exp (log z₀ + (1 / m) log (t / z₀ ^ m))` is an
@@ -160,6 +167,15 @@ theorem exp_two_pi_mul_I_mul_pow (a : ℂ) (n : ℕ) :
   congr 1
   ring
 
+/-- `qᵏ e^{2π i (x τ + y)} = e^{2π i ((k + x) τ + y)}` for `q = e^{2π i τ}`, an integer `k` and
+arbitrary complex `x`, `y` and `τ`: multiplying by an integer power of `q` shifts the coefficient
+of `τ`. -/
+theorem exp_two_pi_mul_I_mul_zpow_mul_exp (k : ℤ) (x y τ : ℂ) :
+    cexp (2 * π * I * τ) ^ k * cexp (2 * π * I * (x * τ + y)) =
+      cexp (2 * π * I * ((k + x) * τ + y)) := by
+  rw [← exp_intCast_mul, ← exp_add]
+  ring_nf
+
 /-- `‖e(x)‖ = 1` for `e(x) = exp (2 π i x)` and real `x`. -/
 @[simp]
 theorem norm_exp_two_pi_mul_I_mul_ofReal (x : ℝ) : ‖cexp (2 * π * I * x)‖ = 1 := by
@@ -175,6 +191,16 @@ theorem exp_two_pi_mul_I_mul_ofReal_eq_one_iff (x : ℝ) :
     cexp (2 * π * I * x) = 1 ↔ ∃ n : ℤ, x = n := by
   rw [exp_two_pi_mul_I_mul_eq_one_iff (z := (x : ℂ))]
   exact_mod_cast Iff.rfl
+
+/-- Off the real axis, `exp (2 π i (x τ + y)) = 1` for real `x` and `y` if and only if `x = 0` and
+`y` is an integer: the imaginary part `x Im τ` of `x τ + y` must vanish. This holds in both the
+upper and the lower half-plane. -/
+theorem exp_two_pi_mul_I_mul_ofReal_mul_add_ofReal_eq_one_iff {x y : ℝ} {τ : ℂ}
+    (hτ : τ.im ≠ 0) : cexp (2 * π * I * (x * τ + y)) = 1 ↔ x = 0 ∧ ∃ k : ℤ, y = k := by
+  rw [exp_two_pi_mul_I_mul_eq_one_iff]
+  refine ⟨fun ⟨k, hk⟩ ↦ ?_, fun ⟨hx, k, hy⟩ ↦ ⟨k, by simp [hx, hy]⟩⟩
+  have hx : x = 0 := by simpa [hτ] using congrArg im hk
+  exact ⟨hx, k, by simpa [hx] using congrArg re hk⟩
 
 /-- Two logarithms of the same number, divided by `2πi`, differ by an integer; so the vectors
 `(a / 2πi) • v` and `(b / 2πi) • v` differ by an integer multiple of `v`. -/

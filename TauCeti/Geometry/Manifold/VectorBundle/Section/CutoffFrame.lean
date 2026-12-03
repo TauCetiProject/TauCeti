@@ -291,8 +291,7 @@ theorem ofReal_mul_cutoffFrameCoeff_of_eq_one (Ψ : C^n⟮I, M; ℝ⟯) (hΨ : t
 theorem cutoffFrameSection_apply_eq_symmL (g : C^n⟮I, M; ℝ⟯) (hg : tsupport g ⊆ t.baseSet) (v : W)
     {x : M} (hx : x ∈ t.baseSet) :
     t.cutoffFrameSection g hg v x = t.symmL ℂ x ((g x : ℂ) • v) := by
-  rw [cutoffFrameSection_apply, ← t.symmL_apply (R := ℝ) hx, ← map_smul, ← Complex.coe_smul,
-    t.symmL_apply (R := ℝ) hx, t.symmL_apply (R := ℂ) hx]
+  rw [cutoffFrameSection_apply, Complex.coe_smul, t.symmL_apply_smul hx, t.symmL_apply (R := ℂ) hx]
 
 /-- A complex-linear functional `φ` on a fibre takes the value `g(x) φ(tₓ⁻¹ v)` on the real cut-off
 frame section `g t⁻¹ v`, also off the base set of `t`, where both sides vanish. -/
@@ -551,6 +550,23 @@ theorem chartCutoffSection_eq_val_chartTestSection {χ φ : 𝓓(⟨e.target, e.
     · rw [hχφ _ (subset_tsupport _ hφ), one_smul]
   · rw [t.chartCutoffSection_apply_of_notMem he hE _ _ hx,
       t.chartTestSection_apply_of_notMem (n := ⊤) e _ hE _ hx]
+
+omit [∀ x, Module ℂ (V x)] [VectorBundle ℂ F V] in
+/-- **Changing the cutoff of a chart cut-off section.** If `χ = 1` on the support of `φ`, the chart
+cut-off section by `χ` of `φ u` is the chart cut-off section by `φ` of `u`. -/
+theorem chartCutoffSection_smulLeftCLM {χ φ : 𝓓(⟨e.target, e.open_target⟩, ℝ)}
+    (hχφ : ∀ y ∈ tsupport φ, χ y = 1) (u : 𝓢(EM, F)) :
+    t.chartCutoffSection he hE χ (SchwartzMap.smulLeftCLM F ⇑φ u) =
+      t.chartCutoffSection he hE φ u := by
+  have hφt : (⇑φ : EM → ℝ).HasTemperateGrowth := φ.hasCompactSupport.hasTemperateGrowth φ.contDiff
+  ext x
+  by_cases hx : x ∈ e.source
+  · rw [t.chartCutoffSection_apply_of_mem he hE _ _ hx,
+      t.chartCutoffSection_apply_of_mem he hE _ _ hx, SchwartzMap.smulLeftCLM_apply_apply hφt]
+    by_cases hφ : φ (e x) = 0
+    · simp [hφ]
+    · rw [hχφ _ (subset_tsupport _ hφ), one_smul]
+  · simp [t.chartCutoffSection_apply_of_notMem he hE _ _ hx]
 
 /-- **A chart cut-off section in a frame.** Let `ρ` be a real smooth function on `M`, supported in
 the base set of `t`, which equals `1` on `e⁻¹(supp ψ)`, and `(bᵢ)` a basis of the model fibre `F`

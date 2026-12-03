@@ -58,6 +58,9 @@ presentation of the elementary subgroup; that injectivity is not proved here.
 * `TauCeti.DynkinType.commutatorElement_eq_of_isSteinbergRelator`: a commutator relator gives the
   corresponding equation between root generators in the presented group;
   `TauCeti.DynkinType.commutatorElement_eq_one_of_root_add_notMem_range` is its commuting case.
+* `TauCeti.DynkinType.steinbergWeylElement_conj_steinbergRootSubgroup_self` and
+  `TauCeti.DynkinType.steinbergWeylElement_conj_steinbergRootSubgroup_reflectionPerm_self`: the
+  rank-one relation as equations of the presented group, at `γ` and at `-γ`.
 * `TauCeti.DynkinType.ChevalleyDatum.lift_eq_one_of_isSteinbergRelator`: every relator holds among
   the root elements of every Chevalley datum over every commutative ring.
 * `TauCeti.DynkinType.ChevalleyDatum.range_steinbergLift`: the range of `steinbergLift` is the
@@ -161,9 +164,9 @@ inductive IsSteinbergRelator (A : Type u) [CommRing A] :
           steinbergRoot δ
             ((-(t.structureConstant ht β α * t.structureConstant ht β γ / 2) : ℤ) *
               (u * v ^ 2)))⁻¹)
-  /-- The three-factor commutator formula of type `G₂` for two short roots with short sum. -/
+  /-- The three-factor commutator formula of type `G₂` for roots `i`, `j` such that `i + j`,
+  `2i + j` and `i + 2j` are roots (equivalently, short roots with short sum). -/
   | g2_short_pair {ht : G2.Valid} {i j k l m : Fin G2.numRoots}
-      (hi : g2Length i = 1) (hj : g2Length j = 1) (hk : g2Length k = 1)
       (hij : (G2.simplyConnectedRootDatum ht).root k =
         (G2.simplyConnectedRootDatum ht).root i + (G2.simplyConnectedRootDatum ht).root j)
       (hik : (G2.simplyConnectedRootDatum ht).root l =
@@ -286,6 +289,42 @@ theorem steinbergWeylElement_eq (γ : Fin t.numRoots) (s : Aˣ) :
   rw [steinbergWeylElement, steinbergWeylWord_def, map_mul, map_mul]
   simp only [steinbergRootSubgroup_ofAdd]
 
+/-- The inverse of Steinberg's Weyl element is `W_γ(s)⁻¹ = W_γ(-s)`. -/
+theorem steinbergWeylElement_inv (γ : Fin t.numRoots) (s : Aˣ) :
+    (t.steinbergWeylElement ht A γ s)⁻¹ = t.steinbergWeylElement ht A γ (-s) := by
+  simp only [steinbergWeylElement_eq, mul_inv_rev, ← map_inv, ← ofAdd_neg, Units.val_neg,
+    inv_neg, neg_neg, mul_assoc]
+
+/-- **Steinberg's rank-one relation** in the presented group:
+`W_γ(s) X_γ(u) W_γ(s)⁻¹ = X_{-γ}(-s⁻² u)` for every root `γ` and unit `s`. -/
+theorem steinbergWeylElement_conj_steinbergRootSubgroup_self (γ : Fin t.numRoots) (s : Aˣ)
+    (u : A) :
+    t.steinbergWeylElement ht A γ s * t.steinbergRootSubgroup ht A γ (ofAdd u) *
+        (t.steinbergWeylElement ht A γ s)⁻¹ =
+      t.steinbergRootSubgroup ht A ((t.simplyConnectedRootDatum ht).reflectionPerm γ γ)
+        (ofAdd (-(((s⁻¹ : Aˣ) : A) ^ 2 * u))) := by
+  have h := PresentedGroup.mk_eq_mk_of_mul_inv_mem
+    ((t.mem_steinbergRelators ht A).mpr (IsSteinbergRelator.weyl_conj γ s u))
+  rw [map_mul, map_mul, map_inv, ← steinbergWeylElement, ← steinbergRootSubgroup_ofAdd,
+    ← steinbergRootSubgroup_ofAdd] at h
+  exact h
+
+/-- **Steinberg's rank-one relation at the opposite root**:
+`W_γ(s) X_{-γ}(u) W_γ(s)⁻¹ = X_γ(-s² u)` for every root `γ` and unit `s`. It is the relation at
+`γ` and the unit `-s`, read backwards through `W_γ(-s) = W_γ(s)⁻¹`. -/
+theorem steinbergWeylElement_conj_steinbergRootSubgroup_reflectionPerm_self (γ : Fin t.numRoots)
+    (s : Aˣ) (u : A) :
+    t.steinbergWeylElement ht A γ s *
+        t.steinbergRootSubgroup ht A ((t.simplyConnectedRootDatum ht).reflectionPerm γ γ)
+          (ofAdd u) * (t.steinbergWeylElement ht A γ s)⁻¹ =
+      t.steinbergRootSubgroup ht A γ (ofAdd (-((s : A) ^ 2 * u))) := by
+  have h := steinbergWeylElement_conj_steinbergRootSubgroup_self t ht A γ (-s) (-((s : A) ^ 2 * u))
+  have hu : -((((-s)⁻¹ : Aˣ) : A) ^ 2 * -((s : A) ^ 2 * u)) = u := by
+    simp [← mul_assoc, ← mul_pow]
+  rw [← steinbergWeylElement_inv, hu, inv_inv] at h
+  rw [← h]
+  group
+
 variable {t ht A}
 
 /-- A relator `⁅X_α(u), X_β(v)⁆ w⁻¹` of the presentation gives the equation
@@ -349,9 +388,9 @@ theorem lift_eq_one_of_isSteinbergRelator {r : FreeGroup (Fin t.numRoots × A)}
     simp only [map_mul, map_inv, map_commutatorElement, FreeGroup.lift_apply_of]
     rw [D.commutatorElement_rootSubgroup_of_root_eq_add_two_nsmul hγ hδ hα hβ A u v,
       mul_inv_cancel]
-  | g2_short_pair hi hj hk hij hik hkj u v =>
+  | g2_short_pair hij hik hkj u v =>
     simp only [map_mul, map_inv, map_commutatorElement, FreeGroup.lift_apply_of]
-    rw [D.commutatorElement_rootSubgroup_of_g2_short_pair hi hj hk hij hik hkj A u v,
+    rw [D.commutatorElement_rootSubgroup_of_g2_short_pair hij hik hkj A u v,
       mul_inv_cancel]
   | g2_short_long hγ hδ hε hζ u v =>
     simp only [map_mul, map_inv, map_commutatorElement, FreeGroup.lift_apply_of]

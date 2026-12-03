@@ -8,12 +8,15 @@ module
 public import TauCeti.NumberTheory.NumberField.Global.Orders.IntAddMulOrder
 public import TauCeti.NumberTheory.NumberField.Quadratic.Units
 import Mathlib.NumberTheory.NumberField.Norm
+import Mathlib.RingTheory.Polynomial.Cyclotomic.Expand
 import TauCeti.RingTheory.Norm.Quadratic
 import TauCeti.RingTheory.RootsOfUnity.Basic
-import TauCeti.RingTheory.RootsOfUnity.FourthAndSixth
 
 /-!
 # Units of the order of conductor `f` in an imaginary quadratic field
+
+For the distinguished units of the Gaussian and Eisenstein quadratic algebras, see
+`TauCeti.Algebra.QuadraticAlgebra.Units`.
 
 Let `K` be a quadratic field and `O_f = ℤ + f 𝓞 K` its order of conductor `f`. For `f > 1` the
 only roots of unity of `K` lying in `O_f` are `±1`. Write a root of unity `ζ ∉ {±1}` of `K` as
@@ -146,8 +149,11 @@ theorem eq_one_or_eq_neg_one_of_mem_intAddMulOrder (hK : finrank ℚ K = 2) (hf 
       rw [h'] at hdvd <;> norm_num at hdvd
   · refine absurd (eq_one_of_mem_intAddMulOrder_of_sq_add_mul_add_one hK huf (t := -1)
       (by norm_num) ?_) hf'
+    have h := hζ.isRoot_cyclotomic (by norm_num)
+    simp only [Polynomial.cyclotomic_six, Polynomial.IsRoot.def, Polynomial.eval_add,
+      Polynomial.eval_sub, Polynomial.eval_pow, Polynomial.eval_X, Polynomial.eval_one] at h
     push_cast
-    linear_combination TauCeti.isPrimitiveRoot_six_iff.mp hζ
+    linear_combination h
 
 /-- **The units of `ℤ + f 𝓞 K` are `±1`.** In an imaginary quadratic field, the image of the units
 of the order of conductor `f > 1` in `(𝓞 K)ˣ` is `{1, -1}`. -/

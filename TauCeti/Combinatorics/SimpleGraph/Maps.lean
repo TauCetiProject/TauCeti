@@ -31,6 +31,7 @@ reflects adjacency, so a bijective one is an automorphism (`SimpleGraph.Hom.isoO
 * `SimpleGraph.adjArray` — the Boolean adjacency array of a graph;
 * `SimpleGraph.Hom.isoOfBijective` — a bijective endomorphism of a graph with finitely many edges,
   as an automorphism;
+* `SimpleGraph.Iso.compl` — a graph isomorphism as an isomorphism of the complements;
 * `SimpleGraph.Iso.instMulActionEdgeSet` — the action of `G ≃g G` on `G.edgeSet`, with
   `SimpleGraph.Iso.smul_eq_mapEdgeSet` evaluating it.
 
@@ -201,6 +202,21 @@ theorem coe_mapEdgeSet {G : SimpleGraph V} {G' : SimpleGraph W} (φ : G ≃g G')
 isomorphism. -/
 theorem coe_mapEdgeSet_symm {G : SimpleGraph V} {G' : SimpleGraph W} (φ : G ≃g G')
     (e : G'.edgeSet) : ((φ.mapEdgeSet.symm e : G.edgeSet) : Sym2 V) = Sym2.map φ.symm e :=
+  (rfl)
+
+/-- A graph isomorphism is also an isomorphism of the complements. -/
+protected def compl {G : SimpleGraph V} {G' : SimpleGraph W} (ψ : G ≃g G') : Gᶜ ≃g G'ᶜ where
+  toEquiv := ψ.toEquiv
+  map_rel_iff' := and_congr ψ.injective.ne_iff (not_congr ψ.map_adj_iff)
+
+@[simp]
+theorem compl_apply {G : SimpleGraph V} {G' : SimpleGraph W} (ψ : G ≃g G') (v : V) :
+    ψ.compl v = ψ v :=
+  (rfl)
+
+@[simp]
+theorem compl_symm {G : SimpleGraph V} {G' : SimpleGraph W} (ψ : G ≃g G') :
+    ψ.compl.symm = ψ.symm.compl :=
   (rfl)
 
 variable {G : SimpleGraph V}
