@@ -103,14 +103,8 @@ theorem cycleWeight_fin_one (A : Matrix α α R) (c : Fin 1 → α) :
 /-- Closing a word by appending its first vertex gives its closed-walk weight. -/
 theorem cycleWeight_eq_walkWeight (A : Matrix α α R) {k : ℕ} (c : Fin (k + 1) → α) :
     A.cycleWeight c = A.walkWeight (Fin.snoc c (c 0)) := by
-  rw [cycleWeight_def, Fin.sum_univ_castSucc, walkWeight_snoc, walkWeight_def]
-  simp only [Fin.last_add_one]
-  congr 1
-  apply Finset.sum_congr rfl
-  intro t _
-  congr 2
-  apply Fin.ext
-  simp
+  rw [walkWeight_snoc]
+  simp [cycleWeight_def, walkWeight_def, Fin.sum_univ_castSucc]
 
 /-- Adding a constant to every arc adds the length times that constant to a closed-walk weight. -/
 theorem cycleWeight_map_add (A : Matrix α α R) (a : R) {k : ℕ} (c : Fin (k + 1) → α) :

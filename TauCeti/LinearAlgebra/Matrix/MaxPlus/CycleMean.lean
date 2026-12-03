@@ -53,8 +53,8 @@ section Saturated
 
 variable [AddCancelCommMonoid R]
 
-/-- Summing saturated equations around a closed walk gives its weight.
-Only the coordinates on that walk need to be finite. -/
+/-- If `A (c t) (c (t + 1)) + x (c (t + 1)) = μ + x (c t)` along a closed walk `c`
+and the coordinates of `x` on that walk are finite, its weight is `(k + 1) • μ`. -/
 theorem cycleWeight_eq_of_saturated (A : Matrix n n (WithBot R)) {μ : R} {x : n → WithBot R}
     {k : ℕ} (c : Fin (k + 1) → n) (hx : ∀ t, x (c t) ≠ ⊥)
     (hc : ∀ t, A (c t) (c (t + 1)) + x (c (t + 1)) = μ + x (c t)) :
@@ -72,7 +72,8 @@ section Means
 
 variable [AddCommMonoid R]
 
-/-- The means of nonempty closed walks of finite weight in a max-plus matrix. -/
+/-- The elements `μ` such that some nonempty closed walk of length `k + 1` has finite weight
+`(k + 1) • μ`. Over `ℝ`, these are the means of the finite-weight closed walks. -/
 def cycleMeans (A : Matrix n n (WithBot R)) : Set R :=
   {μ | ∃ k : ℕ, ∃ c : Fin (k + 1) → n, A.cycleWeight c = ↑((k + 1) • μ)}
 
@@ -102,16 +103,17 @@ variable [AddCommGroup R]
 /-- Translating finite arc weights translates all cycle means by the same amount. -/
 theorem cycleMeans_map_add (A : Matrix n n (WithBot R)) (a : R) :
     (A.map (· + (a : WithBot R))).cycleMeans = (· + a) '' A.cycleMeans := by
+  have htranslate {k : ℕ} (c : Fin (k + 1) → n) (ν : R) :
+      (A.map (· + (a : WithBot R))).cycleWeight c = ↑((k + 1) • (ν + a)) ↔
+        A.cycleWeight c = ↑((k + 1) • ν) := by
+    simp only [cycleWeight_map_add, ← WithBot.coe_nsmul, nsmul_add, WithBot.coe_add,
+      WithBot.add_right_inj WithBot.coe_ne_bot]
   ext μ
   constructor
   · rintro ⟨k, c, hc⟩
     refine ⟨μ - a, ⟨k, c, ?_⟩, sub_add_cancel μ a⟩
-    rw [cycleWeight_map_add, ← WithBot.coe_nsmul] at hc
-    apply WithBot.add_right_cancel (z := ↑((k + 1) • a)) WithBot.coe_ne_bot
-    rw [← WithBot.coe_add, ← nsmul_add]
-    simpa only [sub_add_cancel] using hc
+    exact (htranslate c (μ - a)).mp (by simpa using hc)
   · rintro ⟨ν, ⟨k, c, hc⟩, rfl⟩
-    refine ⟨k, c, ?_⟩
-    rw [cycleWeight_map_add, hc, ← WithBot.coe_nsmul, ← WithBot.coe_add, ← nsmul_add]
+    exact ⟨k, c, (htranslate c ν).mpr hc⟩
 
 end Matrix
