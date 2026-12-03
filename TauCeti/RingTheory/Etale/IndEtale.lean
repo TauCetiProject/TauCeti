@@ -147,10 +147,9 @@ variable (R S) in
 /-- **Ind-étale algebras over a domain are algebraic.** Every element of an ind-étale algebra over
 a domain `R` comes from an étale `R`-algebra, which is quasi-finite and hence algebraic over `R`
 (`Algebra.QuasiFinite.isAlgebraic`). -/
-theorem isAlgebraic [IsDomain R] [IndEtale R S] : _root_.Algebra.IsAlgebraic R S where
+instance isAlgebraic [IsDomain R] [IndEtale R S] : _root_.Algebra.IsAlgebraic R S where
   isAlgebraic x := by
     obtain ⟨D, _, _, _, g, y, hy, -⟩ := exists_etale_aeval_eq_zero (R := R) ![x] 0 (map_zero _)
-    have := _root_.Algebra.QuasiFinite.isAlgebraic R D
     rw [← show g (y 0) = x from congrFun hy 0]
     exact (_root_.Algebra.IsAlgebraic.isAlgebraic (y 0)).algHom g
 

@@ -40,18 +40,11 @@ namespace TauCeti.Henselization
 
 variable {R : Type u} [CommRing R] [IsDomain R] [IsIntegrallyClosed R] (I : Ideal R) [I.IsMaximal]
 
-/-- The localization of `R` at the prime under the maximal ideal of the henselization along `I` is
-integrally closed, as a localization of the integrally closed domain `R`. -/
-private theorem isIntegrallyClosed_localization_under :
-    IsIntegrallyClosed (Localization.AtPrime ((maximalIdeal (algebra I)).under R)) :=
-  isIntegrallyClosed_of_isLocalization _ _
-    ((maximalIdeal (algebra I)).under R).primeCompl_le_nonZeroDivisors
-
 /-- **The henselization of a normal domain is a domain.** For an integrally closed domain `R` and
 a maximal ideal `I`, the henselization of the pair `(R, I)` is a domain. -/
 @[stacks 06DI "henselization, domain part"]
 instance isDomain_algebra : IsDomain (algebra I) :=
-  have := isIntegrallyClosed_localization_under I
+  have := Algebra.IndEtale.isIntegrallyClosed_localization_under R (algebra I)
   Algebra.IndEtale.isDomain_of_isLocalRing R (algebra I)
 
 /-- **The henselization of a normal domain is integrally closed.** For an integrally closed domain
@@ -59,7 +52,7 @@ instance isDomain_algebra : IsDomain (algebra I) :=
 domain. -/
 @[stacks 06DI "henselization"]
 instance isIntegrallyClosed_algebra : IsIntegrallyClosed (algebra I) :=
-  have := isIntegrallyClosed_localization_under I
+  have := Algebra.IndEtale.isIntegrallyClosed_localization_under R (algebra I)
   Algebra.IndEtale.isIntegrallyClosed_of_isLocalRing R (algebra I)
 
 end TauCeti.Henselization

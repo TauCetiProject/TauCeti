@@ -116,7 +116,7 @@ variable (R S) in
 /-- **Quasi-finite algebras over a domain are algebraic.** If `R` is a domain and `S` is
 quasi-finite over `R`, every element of `S` is a root of a nonzero polynomial over `R`. Neither
 flatness nor finite type is assumed, and `R → S` need not be injective. -/
-theorem isAlgebraic [IsDomain R] [QuasiFinite R S] : Algebra.IsAlgebraic R S := by
+instance isAlgebraic [IsDomain R] [QuasiFinite R S] : Algebra.IsAlgebraic R S := by
   let K := FractionRing R
   -- The generic fibre `K ⊗[R] S` is quasi-finite over the field `K`, hence finite.
   have : Module.Finite K (K ⊗[R] S) := .of_quasiFinite
@@ -126,14 +126,12 @@ theorem isAlgebraic [IsDomain R] [QuasiFinite R S] : Algebra.IsAlgebraic R S := 
   -- `1 ⊗ p(s) = p(1 ⊗ s) = 0` in the localization `K ⊗[R] S` of `S`, so some nonzero `r ∈ R`
   -- kills `p(s)`, and `s` is a root of `r p`.
   have h0 : TensorProduct.mk R K S 1 (aeval s p) = 0 := by
-    rw [TensorProduct.mk_apply, ← Algebra.TensorProduct.includeRight_apply, ← aeval_algHom_apply,
-      Algebra.TensorProduct.includeRight_apply]
-    exact hps
-  obtain ⟨⟨r, hr⟩, hrs⟩ :=
+    simpa using (aeval_algHom_apply Algebra.TensorProduct.includeRight s p).symm.trans hps
+  obtain ⟨r, hrs⟩ :=
     (IsLocalizedModule.eq_zero_iff (nonZeroDivisors R) (TensorProduct.mk R K S 1)).mp h0
-  refine ⟨C r * p, mul_ne_zero (C_ne_zero.mpr (nonZeroDivisors.ne_zero hr)) hp, ?_⟩
+  refine ⟨C (r : R) * p, mul_ne_zero (C_ne_zero.mpr (nonZeroDivisors.coe_ne_zero r)) hp, ?_⟩
   rw [map_mul, aeval_C, ← Algebra.smul_def]
-  exact hrs
+  rwa [Submonoid.smul_def] at hrs
 
 end Algebra.QuasiFinite
 

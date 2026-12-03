@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.GCDMonoid.IntegrallyClosed
 public import Mathlib.RingTheory.PrincipalIdealDomain
 public import TauCeti.RingTheory.Henselization.Normal
-import TauCeti.RingTheory.Etale.ValuationRing
+import TauCeti.RingTheory.Etale.IndEtale.ValuationRing
 
 /-!
 # The henselization of a valuation ring
@@ -25,7 +25,8 @@ The comparison of the value groups of `R` and `Rʰ` is not made here.
 
 ## Main results
 
-* `TauCeti.Henselization.valuationRing`: the henselization of a valuation ring is a valuation ring.
+* `TauCeti.Henselization.valuationRing_algebra`: the henselization of a valuation ring is a
+  valuation ring.
 
 ## References
 
@@ -44,7 +45,7 @@ variable (R : Type u) [CommRing R] [IsDomain R] [ValuationRing R]
 
 /-- **The henselization of a valuation ring is a valuation ring.** -/
 @[stacks 0ASK "valuation ring part"]
-instance valuationRing : ValuationRing (algebra (maximalIdeal R)) :=
+instance valuationRing_algebra : ValuationRing (algebra (maximalIdeal R)) :=
   Algebra.IndEtale.valuationRing_of_isLocalRing R (algebra (maximalIdeal R))
 
 -- The henselization of a valuation ring contains it: being flat and nonzero over the domain `R`,
