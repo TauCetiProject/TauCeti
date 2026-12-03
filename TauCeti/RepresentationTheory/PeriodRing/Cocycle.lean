@@ -96,10 +96,11 @@ theorem comp_mem_periodCocycles {W : Type*} [AddCommGroup W] [Module F W]
     (hc : c ∈ ρ.periodCocycles B) (f : V →ₗ[F] W) (hf : ∀ g v, f (ρ g v) = σ g (f v)) :
     f ∘ c ∈ σ.periodCocycles B := by
   obtain ⟨y, hy⟩ := hc
-  refine ⟨f.baseChange B y, fun g ↦ ?_⟩
-  have h := congrArg (f.baseChange B) (hy g)
+  let f' : ρ.IntertwiningMap σ := ⟨f, fun g ↦ LinearMap.ext (hf g)⟩
+  refine ⟨f'.toLinearMap.baseChange B y, fun g ↦ ?_⟩
+  have h := congrArg (f'.toLinearMap.baseChange B) (hy g)
   simpa only [Function.comp_apply, LinearMap.baseChange_tmul, map_sub,
-    periodAction_baseChange f hf] using h
+    ← periodAction_baseChange f'] using h
 
 section Nontrivial
 
@@ -153,7 +154,9 @@ theorem periodComparison_surjective_cocycleExtension {E : Type*} [CommSemiring E
   let i : B ⊗[F] V →ₗ[B] B ⊗[F] (V × W) := (LinearMap.inl F V W).baseChange B
   have hi (g : G) (z : B ⊗[F] V) :
       (ρ.cocycleExtension a).periodAction B g (i z) = i (ρ.periodAction B g z) :=
-    (periodAction_baseChange (LinearMap.inl F V W) (fun g v ↦ by simp) g z).symm
+    periodAction_baseChange
+      (⟨LinearMap.inl F V W, fun g ↦ LinearMap.ext fun v ↦ by simp⟩ :
+        ρ.IntertwiningMap (ρ.cocycleExtension a)) g z
   have himg (x : B ⊗[F] V) :
       i x ∈ LinearMap.range ((ρ.cocycleExtension a).periodComparison B E) := by
     obtain ⟨u, rfl⟩ := hρ x

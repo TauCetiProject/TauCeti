@@ -232,7 +232,7 @@ theorem trivializationAt_untwistSection_ne_zero {x z : X} {s : Bool} {σ : ∀ z
   set u := chartAt ℂ x z - chartAt ℂ x x
   have hu₀ : u ≠ 0 := norm_pos_iff.1 hu
   -- With weights `1 - f z` and `f z`, the value lies on the segment from the reading to `c`.
-  refine fun h ↦ zero_notMem_segment_of_norm_sub_smul_lt (pow_pos hu (if s then 2 else 0)) ?_
+  refine fun h ↦ zero_notMem_segment_of_norm_sub_smul_lt (μ := ‖u‖ ^ (if s then 2 else 0)) ?_
     ⟨1 - f z, f z, by linarith, hf₀, by ring, h⟩
   cases s
   · -- In `L(-x)` the twist of `σ` reads `u⁻¹ g`, in the disc of radius `‖c‖` about `c`.
