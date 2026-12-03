@@ -77,20 +77,6 @@ theorem epi (hp : IsPureEpi p) : Epi p := by
 theorem of_isSplitEpi [IsSplitEpi p] : IsPureEpi p :=
   ⟨fun _ _ φ ↦ ⟨φ ≫ section_ p, by simp⟩⟩
 
-/-- A composite of pure epimorphisms is a pure epimorphism. -/
-theorem comp {N : ModCat.{v} C} {q : M ⟶ N} (hp : IsPureEpi p) (hq : IsPureEpi q) :
-    IsPureEpi (p ≫ q) :=
-  ⟨fun _ hP φ ↦ by
-    obtain ⟨ψ, rfl⟩ := hq.exists_lift hP φ
-    obtain ⟨χ, rfl⟩ := hp.exists_lift hP ψ
-    exact ⟨χ, by simp⟩⟩
-
-/-- If a composite is a pure epimorphism, so is its second factor. -/
-theorem of_comp {N : ModCat.{v} C} {q : M ⟶ N} (h : IsPureEpi (p ≫ q)) : IsPureEpi q :=
-  ⟨fun _ hP φ ↦ by
-    obtain ⟨ψ, rfl⟩ := h.exists_lift hP φ
-    exact ⟨ψ ≫ p, by simp⟩⟩
-
 /-- A morphism `φ` from a finitely presented module that vanishes on a morphism `t` from a
 finitely generated module lifts along a pure epimorphism to a morphism that still vanishes on
 `t`. -/
