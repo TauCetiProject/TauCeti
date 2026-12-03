@@ -6,16 +6,21 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Group.Hom.Defs
+public import Mathlib.Algebra.Group.IsApply
 public import Mathlib.Algebra.Group.Semiconj.Defs
 import Mathlib.Tactic.Group
 
 /-!
-# Iterated semiconjugation onto a power
+# Semiconjugation lemmas
 
 If `F * T ^ q = T * F` in a monoid (so `F` conjugates `T ^ q` to `T` when `F` is invertible), then
 iterating gives `F ^ k * T ^ q ^ k = T * F ^ k`. In a group with `F = φ⁻¹` this is the familiar
 consequence `φ ^ k τ φ⁻ᵏ = τ ^ q ^ k` of the relation `φ τ φ⁻¹ = τ ^ q` between a Frobenius
 element and a tame inertia generator.
+
+For endomorphism-like maps whose multiplication is composition (`IsMulApplyEqComp`) and that
+preserve `0` (`ZeroHomClass`), a semiconjugation `g * A = B * g` maps the kernel of `A` into the
+kernel of `B` (`SemiconjBy.apply_eq_zero`).
 
 ## Main results
 
@@ -23,6 +28,7 @@ element and a tame inertia generator.
   semiconjugates `T ^ q ^ k` to `T`.
 * `MonoidHom.semiconjBy_map_inv_of_map_conj_eq_pow`: if `u (φ τ φ⁻¹) = u τ ^ q` for a monoid
   hom `u` out of a group, then `u φ⁻¹` semiconjugates `u τ ^ q` to `u τ`.
+* `SemiconjBy.apply_eq_zero`: if `g * A = B * g` and `A v = 0`, then `B (g v) = 0`.
 -/
 
 public section
@@ -46,3 +52,10 @@ theorem MonoidHom.semiconjBy_map_inv_of_map_conj_eq_pow {G M : Type*} [Group G] 
   rw [SemiconjBy, ← h, ← map_mul, ← map_mul]
   congr 1
   group
+
+/-- If `g * A = B * g` for endomorphism-like maps preserving `0` and `A v = 0`, then
+`B (g v) = 0`. -/
+theorem SemiconjBy.apply_eq_zero {F M : Type*} [Mul F] [Zero M] [FunLike F M M]
+    [IsMulApplyEqComp F] [ZeroHomClass F M M] {g A B : F} (h : SemiconjBy g A B) {v : M}
+    (hv : A v = 0) : B (g v) = 0 := by
+  rw [← mul_apply_eq_comp, ← h.eq, mul_apply_eq_comp, hv, map_zero]
