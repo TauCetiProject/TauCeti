@@ -10,6 +10,7 @@ public import Mathlib.Geometry.Manifold.ContMDiff.Defs
 public import TauCeti.Topology.OpenPartialHomeomorph.Constructions
 import Mathlib.Geometry.Manifold.ContMDiff.Atlas
 import Mathlib.Geometry.Manifold.ContMDiff.NormedSpace
+import TauCeti.Geometry.Manifold.ContMDiff.Atlas
 
 /-!
 # Charts of a subset cut out by the range of a model with corners
@@ -20,7 +21,7 @@ lies in `s` exactly when `e` reads it in the range of `J`. Then `e` restricts to
 `OpenPartialHomeomorph.rangeChart` of `s` with values in `H'`. For the quadrant model `𝓡c n`, whose
 range is `{z | ∀ i, 0 ≤ z i}`, this is how a domain cut out by finitely many transverse inequalities
 becomes a manifold with corners. The half-space charts `OpenPartialHomeomorph.halfSpaceChart` of
-regular domains are the analogous construction for the half-space model `𝓡∂ (n + 1)`.
+regular domains are the special case of the half-space model `𝓡∂ (n + 1)`.
 
 The transition maps between such charts are the transition maps of the ambient charts, restricted
 to the range of `J` (`OpenPartialHomeomorph.contDiffOn_rangeChart_symm_trans`). So if the ambient
@@ -126,12 +127,12 @@ theorem contDiffOn_rangeChart_symm_trans {m : ℕ∞ω} {e₁ e₂ : OpenPartial
     have hv' : J (J.symm v) = v := J.right_inv hv
     simp only [symm_symm] at hv₁ hv₂
     rw [rangeChart_target, mem_preimage, hv'] at hv₁
-    rw [mem_preimage, rangeChart_source, mem_preimage,
-      coe_rangeChart_symm_apply he₁ x₁ (by rwa [hv']), hv'] at hv₂
+    have hsymm : ((e₁.rangeChart J he₁ x₁).symm (J.symm v) : M) = e₁.symm v := by
+      rw [coe_rangeChart_symm_apply he₁ x₁ (by rwa [hv']), hv']
+    rw [mem_preimage, rangeChart_source, mem_preimage, hsymm] at hv₂
     refine ⟨⟨hv₁, hv₂⟩, ?_⟩
     simp only [comp_apply, coe_trans]
-    rw [rangeChart_apply he₂ x₂ (by rwa [coe_rangeChart_symm_apply he₁ x₁ (by rwa [hv']), hv']),
-      coe_rangeChart_symm_apply he₁ x₁ (by rwa [hv']), hv']
+    rw [rangeChart_apply he₂ x₂ (by rwa [hsymm]), hsymm]
   exact (h.mono fun v hv ↦ (key v hv).1).congr fun v hv ↦ (key v hv).2
 
 end OpenPartialHomeomorph
@@ -144,14 +145,6 @@ variable {𝕜 E H E' H' M : Type*} [NontriviallyNormedField 𝕜] [NormedAddCom
   [NormedSpace 𝕜 E] [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H} [NormedAddCommGroup E']
   [NormedSpace 𝕜 E'] [TopologicalSpace H'] {J : ModelWithCorners 𝕜 E' H'} [TopologicalSpace M]
   [ChartedSpace H M] {m : ℕ∞ω} {s : Set M} [ChartedSpace H' s]
-
-/-- The transition map between two charts of `M` with values in `E'` that are `C^m`, with `C^m`
-inverses, is `C^m`. -/
-private theorem contDiffOn_comp_symm_of_contMDiffOn {e₁ e₂ : OpenPartialHomeomorph M E'}
-    (h₁ : ContMDiffOn 𝓘(𝕜, E') I m e₁.symm e₁.target) (h₂ : ContMDiffOn I 𝓘(𝕜, E') m e₂ e₂.source) :
-    ContDiffOn 𝕜 m (e₂ ∘ e₁.symm) (e₁.symm ≫ₕ e₂).source := by
-  rw [trans_source, symm_source]
-  exact contMDiffOn_iff_contDiffOn.1 (h₂.comp (h₁.mono inter_subset_left) fun _ hv ↦ hv.2)
 
 /-- **Manifolds cut out by the range of a model.** A charted space on a subset `s` of a `C^m`
 manifold `M`, modelled on a model with corners `J` on `E'`, all of whose charts are range

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Geometry.Manifold.Instances.Real
 public import TauCeti.Geometry.Manifold.Boundary.Model
+public import TauCeti.Geometry.Manifold.Corners.RangeChart
 public import TauCeti.Geometry.Manifold.ExtChartAt
 public import TauCeti.Topology.OpenPartialHomeomorph.Constructions
 import TauCeti.Geometry.Manifold.ContMDiff.Atlas
@@ -19,8 +20,10 @@ import TauCeti.Geometry.Manifold.MFDeriv.IsInvertible
 Let `e` be a chart of a space `M` with values in `ℝⁿ⁺¹`, and let `s` be a subset of `M` such that,
 on the source of `e`, a point lies in `s` exactly when its zeroth coordinate is nonnegative. Then
 `e` restricts to a chart `OpenPartialHomeomorph.halfSpaceChart` of `s`, modelled on the half-space
-`EuclideanHalfSpace (n + 1)`. The transition maps between such charts are the transition maps of
-the ambient charts, restricted to the half-space
+`EuclideanHalfSpace (n + 1)`: the half-space is the range of the model `𝓡∂ (n + 1)`, and
+`halfSpaceChart` is the range chart `OpenPartialHomeomorph.rangeChart` of this model. The
+transition maps between such charts are the transition maps of the ambient charts, restricted to
+the half-space
 (`OpenPartialHomeomorph.contDiffOn_halfSpaceChart_symm_trans`), so smooth ambient transitions give
 a smooth atlas on `s`. This is how regular domains, such as the sublevels of a function at a
 regular value, become manifolds with boundary.
@@ -72,62 +75,46 @@ section HalfSpaceChart
 variable {M : Type*} [TopologicalSpace M] {n : ℕ}
   {e : OpenPartialHomeomorph M (EuclideanSpace ℝ (Fin (n + 1)))} {s : Set M}
 
-/-- Points of the target of `e` in the half-space come from `s`. -/
-private theorem symm_mem_of_halfSpace (he : ∀ w ∈ e.source, w ∈ s ↔ 0 ≤ e w 0)
-    {z : EuclideanHalfSpace (n + 1)} (hz : (𝓡∂ (n + 1)) z ∈ e.target) :
-    e.symm ((𝓡∂ (n + 1)) z) ∈ s :=
-  (he _ (e.map_target hz)).2 (by rw [e.right_inv hz]; exact z.property)
-
-/-- Points of `s` are read by `e` in the half-space. -/
-private theorem apply_symm_apply_halfSpace (he : ∀ w ∈ e.source, w ∈ s ↔ 0 ≤ e w 0) {w : M}
-    (hw : w ∈ e.source) (hws : w ∈ s) :
-    (𝓡∂ (n + 1)) ((𝓡∂ (n + 1)).symm (e w)) = e w :=
-  (𝓡∂ (n + 1)).right_inv <| by
-    rw [range_modelWithCornersEuclideanHalfSpace]; exact (he w hw).1 hws
-
-private theorem leftInvOn_halfSpace_symm (t : Set (EuclideanSpace ℝ (Fin (n + 1)))) :
-    LeftInvOn (𝓡∂ (n + 1)).symm (𝓡∂ (n + 1)) ((𝓡∂ (n + 1)) ⁻¹' t) :=
-  fun z _ ↦ (𝓡∂ (n + 1)).left_inv z
+/-- On the source of `e`, a point lies in `s` exactly when `e` reads it in the half-space, the range
+of `𝓡∂ (n + 1)`. -/
+private theorem mem_iff_mem_range_of_halfSpace (he : ∀ w ∈ e.source, w ∈ s ↔ 0 ≤ e w 0) :
+    ∀ w ∈ e.source, w ∈ s ↔ e w ∈ range (𝓡∂ (n + 1)) := by
+  rw [range_modelWithCornersEuclideanHalfSpace]
+  exact he
 
 variable (e) in
 /-- An `ℝⁿ⁺¹`-valued chart `e` restricts to a half-space chart of a set `s` when, on the source of
-`e`, a point lies in `s` exactly when its zeroth coordinate is nonnegative. The base point `x` only
+`e`, a point lies in `s` exactly when its zeroth coordinate is nonnegative. This is the range chart
+`OpenPartialHomeomorph.rangeChart` of the half-space model `𝓡∂ (n + 1)`. The base point `x` only
 witnesses that `s` is nonempty. -/
 noncomputable def halfSpaceChart (he : ∀ w ∈ e.source, w ∈ s ↔ 0 ≤ e w 0) (x : s) :
     OpenPartialHomeomorph s (EuclideanHalfSpace (n + 1)) :=
-  e.subtypeCoord s ⟨x⟩ (𝓡∂ (n + 1)) (𝓡∂ (n + 1)).symm (symm_mem_of_halfSpace he)
-    (apply_symm_apply_halfSpace he) (leftInvOn_halfSpace_symm _) (𝓡∂ (n + 1)).continuous
-    (𝓡∂ (n + 1)).continuous_symm.continuousOn
+  e.rangeChart (𝓡∂ (n + 1)) (mem_iff_mem_range_of_halfSpace he) x
 
 variable (he : ∀ w ∈ e.source, w ∈ s ↔ 0 ≤ e w 0)
 
 /-- The source of the half-space chart is the part of `s` in the source of `e`. -/
 @[simp]
 theorem halfSpaceChart_source (x : s) :
-    (e.halfSpaceChart he x).source = Subtype.val ⁻¹' e.source := by
-  unfold halfSpaceChart
-  exact OpenPartialHomeomorph.subtypeCoord_source ..
+    (e.halfSpaceChart he x).source = Subtype.val ⁻¹' e.source :=
+  rangeChart_source ..
 
 /-- The target of the half-space chart is the part of the half-space in the target of `e`. -/
 @[simp]
 theorem halfSpaceChart_target (x : s) :
-    (e.halfSpaceChart he x).target = (𝓡∂ (n + 1)) ⁻¹' e.target := by
-  unfold halfSpaceChart
-  exact OpenPartialHomeomorph.subtypeCoord_target ..
+    (e.halfSpaceChart he x).target = (𝓡∂ (n + 1)) ⁻¹' e.target :=
+  rangeChart_target ..
 
 /-- On its source, the half-space chart reads a point through `e`. -/
 theorem coe_halfSpaceChart_apply (x : s) {w : s} (hw : (w : M) ∈ e.source) :
     (e.halfSpaceChart he x w).val = e w := by
-  unfold halfSpaceChart
-  rw [OpenPartialHomeomorph.subtypeCoord_apply]
-  exact apply_symm_apply_halfSpace he hw w.property
+  rw [← modelWithCornersEuclideanHalfSpace_toFun]
+  exact rangeChart_apply _ x hw
 
 /-- On its target, the inverse half-space chart is the inverse of `e`. -/
 theorem coe_halfSpaceChart_symm_apply (x : s) {z : EuclideanHalfSpace (n + 1)}
-    (hz : z.val ∈ e.target) : ((e.halfSpaceChart he x).symm z : M) = e.symm z.val := by
-  unfold halfSpaceChart
-  exact OpenPartialHomeomorph.coe_subtypeCoord_symm_apply _ _ _ _ _ (symm_mem_of_halfSpace he)
-    (apply_symm_apply_halfSpace he) _ _ _ hz
+    (hz : z.val ∈ e.target) : ((e.halfSpaceChart he x).symm z : M) = e.symm z.val :=
+  coe_rangeChart_symm_apply _ x hz
 
 /-- The transition maps between half-space charts are those of the ambient charts, restricted to
 the half-space. In particular they are `C^m` when the ambient transition maps are. -/
@@ -138,25 +125,8 @@ theorem contDiffOn_halfSpaceChart_symm_trans {m : ℕ∞ω}
     ContDiffOn ℝ m ((𝓡∂ (n + 1)) ∘ (e₁.halfSpaceChart he₁ x₁).symm ≫ₕ
         e₂.halfSpaceChart he₂ x₂ ∘ (𝓡∂ (n + 1)).symm)
       ((𝓡∂ (n + 1)).symm ⁻¹' ((e₁.halfSpaceChart he₁ x₁).symm ≫ₕ
-        e₂.halfSpaceChart he₂ x₂).source ∩ range (𝓡∂ (n + 1))) := by
-  -- On the half-space, the transition map is the ambient one.
-  have key : ∀ v ∈ (𝓡∂ (n + 1)).symm ⁻¹' ((e₁.halfSpaceChart he₁ x₁).symm ≫ₕ
-      e₂.halfSpaceChart he₂ x₂).source ∩ range (𝓡∂ (n + 1)),
-      v ∈ (e₁.symm ≫ₕ e₂).source ∧ ((𝓡∂ (n + 1)) ∘ (e₁.halfSpaceChart he₁ x₁).symm ≫ₕ
-        e₂.halfSpaceChart he₂ x₂ ∘ (𝓡∂ (n + 1)).symm) v = (e₂ ∘ e₁.symm) v := by
-    rintro v ⟨⟨hv₁, hv₂⟩, hv⟩
-    have hv' : ((𝓡∂ (n + 1)).symm v).val = v := (𝓡∂ (n + 1)).right_inv hv
-    simp only [OpenPartialHomeomorph.symm_symm] at hv₁ hv₂
-    rw [halfSpaceChart_target, mem_preimage, modelWithCornersEuclideanHalfSpace_toFun, hv'] at hv₁
-    rw [mem_preimage, halfSpaceChart_source, mem_preimage,
-      coe_halfSpaceChart_symm_apply he₁ x₁ (by rwa [hv']), hv'] at hv₂
-    refine ⟨⟨hv₁, hv₂⟩, ?_⟩
-    simp only [comp_apply, OpenPartialHomeomorph.coe_trans,
-      modelWithCornersEuclideanHalfSpace_toFun]
-    rw [coe_halfSpaceChart_apply he₂ x₂ (by
-      rwa [coe_halfSpaceChart_symm_apply he₁ x₁ (by rwa [hv']), hv']),
-      coe_halfSpaceChart_symm_apply he₁ x₁ (by rwa [hv']), hv']
-  exact (h.mono fun v hv ↦ (key v hv).1).congr fun v hv ↦ (key v hv).2
+        e₂.halfSpaceChart he₂ x₂).source ∩ range (𝓡∂ (n + 1))) :=
+  contDiffOn_rangeChart_symm_trans _ _ x₁ x₂ h
 
 end HalfSpaceChart
 
@@ -244,6 +214,26 @@ section IsManifold
 variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
   {I : ModelWithCorners ℝ E H} [I.Boundaryless] [TopologicalSpace M] [ChartedSpace H M]
 
+/-- An atlas of half-space restrictions of charts satisfying
+`OpenPartialHomeomorph.IsExtendTransChart` is an atlas of range restrictions of charts that are
+`C^m` with `C^m` inverses. -/
+private theorem forall_mem_atlas_rangeChart_of_halfSpaceChart {m : ℕ∞ω} {n : ℕ} {s : Set M}
+    [ChartedSpace (EuclideanHalfSpace (n + 1)) s]
+    (h : ∀ e ∈ atlas (EuclideanHalfSpace (n + 1)) s,
+      ∃ (e' : OpenPartialHomeomorph M (EuclideanSpace ℝ (Fin (n + 1))))
+        (he' : ∀ w ∈ e'.source, w ∈ s ↔ 0 ≤ e' w 0) (x : s),
+        e'.IsExtendTransChart I m ∧ e = e'.halfSpaceChart he' x) :
+    ∀ e ∈ atlas (EuclideanHalfSpace (n + 1)) s,
+      ∃ (e' : OpenPartialHomeomorph M (EuclideanSpace ℝ (Fin (n + 1))))
+        (he' : ∀ w ∈ e'.source, w ∈ s ↔ e' w ∈ range (𝓡∂ (n + 1))) (x : s),
+        ContMDiffOn I 𝓘(ℝ, EuclideanSpace ℝ (Fin (n + 1))) m e' e'.source ∧
+          ContMDiffOn 𝓘(ℝ, EuclideanSpace ℝ (Fin (n + 1))) I m e'.symm e'.target ∧
+            e = e'.rangeChart (𝓡∂ (n + 1)) he' x := by
+  intro e he
+  obtain ⟨e', he', x, hce, rfl⟩ := h e he
+  obtain ⟨c, Ψ, hc, hΨ, hΨ', rfl⟩ := isExtendTransChart_iff.1 hce
+  exact ⟨_, _, x, contMDiffOn_extendTrans c hc hΨ, contMDiffOn_extendTrans_symm c hc hΨ', rfl⟩
+
 /-- **Regular domains from half-space charts.** A charted space on a subset `s` of `M`, modelled on
 the half-space `EuclideanHalfSpace (n + 1)`, all of whose charts are half-space restrictions
 `OpenPartialHomeomorph.halfSpaceChart` of charts satisfying
@@ -254,11 +244,8 @@ theorem isManifold_of_forall_mem_atlas_halfSpaceChart {m : ℕ∞ω} {n : ℕ} {
       ∃ (e' : OpenPartialHomeomorph M (EuclideanSpace ℝ (Fin (n + 1))))
         (he' : ∀ w ∈ e'.source, w ∈ s ↔ 0 ≤ e' w 0) (x : s),
         e'.IsExtendTransChart I m ∧ e = e'.halfSpaceChart he' x) :
-    IsManifold (𝓡∂ (n + 1)) m s := by
-  refine isManifold_of_contDiffOn _ _ _ fun e₁ e₂ h₁ h₂ ↦ ?_
-  obtain ⟨_, he₁, x₁, hc₁, rfl⟩ := h e₁ h₁
-  obtain ⟨_, he₂, x₂, hc₂, rfl⟩ := h e₂ h₂
-  exact contDiffOn_halfSpaceChart_symm_trans he₁ he₂ x₁ x₂ (hc₁.contDiffOn_comp_symm hc₂)
+    IsManifold (𝓡∂ (n + 1)) m s :=
+  isManifold_of_forall_mem_atlas_rangeChart (forall_mem_atlas_rangeChart_of_halfSpaceChart h)
 
 variable {m : ℕ∞ω} {n : ℕ} {s : Set M} [ChartedSpace (EuclideanHalfSpace (n + 1)) s]
 
@@ -293,19 +280,9 @@ theorem contMDiff_subtypeVal_of_forall_mem_atlas_halfSpaceChart
       ∃ (e' : OpenPartialHomeomorph M (EuclideanSpace ℝ (Fin (n + 1))))
         (he' : ∀ w ∈ e'.source, w ∈ s ↔ 0 ≤ e' w 0) (x : s),
         e'.IsExtendTransChart I m ∧ e = e'.halfSpaceChart he' x) :
-    ContMDiff (𝓡∂ (n + 1)) I m (Subtype.val : s → M) := by
-  intro x
-  obtain ⟨e, hce, hx, heq⟩ := exists_eventuallyEq_extChartAt_of_forall_mem_atlas_halfSpaceChart h x
-  obtain ⟨c, Ψ, hc, -, hΨ, rfl⟩ := isExtendTransChart_iff.1 hce
-  -- Near `x`, the inclusion is the inverse of `e` after the extended chart.
-  have hval : (Subtype.val : s → M) =ᶠ[nhds x]
-      (c.extendTrans I Ψ).symm ∘ extChartAt (𝓡∂ (n + 1)) x := by
-    filter_upwards [heq, (continuous_subtypeVal.continuousAt (x := x)).preimage_mem_nhds
-      ((c.extendTrans I Ψ).open_source.mem_nhds hx)] with w hw hws
-    rw [Function.comp_apply, ← hw, Function.comp_apply, (c.extendTrans I Ψ).left_inv hws]
-  exact ((((contMDiffOn_extendTrans_symm c hc hΨ).contMDiffAt
-    ((c.extendTrans I Ψ).open_target.mem_nhds ((c.extendTrans I Ψ).map_source hx))).comp_of_eq
-      contMDiffAt_extChartAt heq.eq_of_nhds.symm).congr_of_eventuallyEq hval)
+    ContMDiff (𝓡∂ (n + 1)) I m (Subtype.val : s → M) :=
+  contMDiff_subtypeVal_of_forall_mem_atlas_rangeChart
+    (forall_mem_atlas_rangeChart_of_halfSpaceChart h)
 
 /-- **The inclusion of a regular domain has invertible derivative.** Under the hypotheses of
 `TauCeti.contMDiff_subtypeVal_of_forall_mem_atlas_halfSpaceChart` with `m ≠ 0`, and when `M` is

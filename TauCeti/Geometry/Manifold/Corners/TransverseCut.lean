@@ -35,8 +35,8 @@ cut of the space of cyclic tuples of points of a Riemannian manifold by bounds o
 consecutive distances, at generic bounds below the injectivity radius, is of this kind, although
 the squared distance is not smooth at the cut locus.
 
-At a point `x` of `X` the chart is built in three steps
-(`TauCeti.exists_transverseCutChart`).
+At a point `x` of `X` the chart, a chart satisfying `TauCeti.IsTransverseCutChart`, is built in
+three steps (`TauCeti.exists_transverseCutChart`).
 
 * The linearly independent differentials `D i` of the active constraints are among the coordinates
   of a linear isomorphism `A : E ≃ ℝⁿ`, placed injectively by some `σ`
@@ -44,9 +44,11 @@ At a point `x` of `X` the chart is built in three steps
 * In the preferred chart of `M` at `x`, the active constraints form a submersion to `ℝ^S`, which
   agrees near `x` with its derivative after a local diffeomorphism `Θ`
   (`ContDiffOn.exists_openPartialHomeomorph_eqOn_fderiv_comp`). So in the coordinates `A ∘ Θ`, the
-  coordinate `σ i` is the constraint `f i` itself.
-* The other coordinates are translated so that they are positive at `x`, and the chart is
-  restricted to where they stay positive and the inactive constraints stay positive.
+  coordinate `σ i` is the constraint `f i` itself, and the other coordinates can be translated so
+  that they are positive at `x`
+  (`ContDiffOn.exists_openPartialHomeomorph_apply_eq_of_linearIndependent`).
+* The chart is restricted to where the other coordinates stay positive and the inactive
+  constraints stay positive.
 
 On the source of such a chart a point lies in `X` exactly when all its coordinates are nonnegative,
 so the chart restricts to a chart of `X` with values in the quadrant
@@ -55,7 +57,8 @@ exactly those of the active constraints (`TauCeti.exists_transverseCutChartAt_ap
 
 ## Main declarations
 
-* `TauCeti.exists_transverseCutChart`: the local chart adapted to the active constraints.
+* `TauCeti.IsTransverseCutChart` and `TauCeti.exists_transverseCutChart`: the local charts adapted
+  to the active constraints, and their existence.
 * `TauCeti.transverseCutChartAt` and `TauCeti.transverseCutChartedSpace`: the preferred charts
   and the atlas of `X`, modelled on `EuclideanQuadrant n`, with the coordinate law
   `TauCeti.exists_transverseCutChartAt_apply`.
@@ -77,63 +80,26 @@ open scoped ContDiff Manifold
 
 namespace TauCeti
 
-section NormalForm
+section Chart
 
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  {S : Type*} [Fintype S] {n : ℕ} {m : ℕ∞ω}
+variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
+  [TopologicalSpace M] [ChartedSpace H M] {ι : Type*} {n : ℕ}
 
-/-- **Normal form of transverse constraints in a vector space.** Let `F : E → ℝ^S` be `C^m`,
-`m ≥ 1`, on an open set `s` containing `a`, with derivative at `a` given by linearly
-independent forms `D i`. Then near `a` there are coordinates `Θ'` with values in `ℝⁿ`, `n = dim E`,
-that are `C^m` with `C^m` inverse, in which the components of `F` are coordinates: `Θ' v (σ i)` is
-`F v i` for an injective `σ`, and the other coordinates are `1` at `a`. -/
-private theorem exists_normalForm {F : E → S → ℝ} {s : Set E} (hF : ContDiffOn ℝ m F s)
-    (hs : IsOpen s) {a : E} (ha : a ∈ s) (hm : 1 ≤ m) {D : S → E →L[ℝ] ℝ}
-    (hD : HasFDerivAt F (ContinuousLinearMap.pi D) a)
-    (hli : LinearIndependent ℝ fun i ↦ (D i : Module.Dual ℝ E)) (hn : finrank ℝ E = n) :
-    ∃ Θ' : OpenPartialHomeomorph E (EuclideanSpace ℝ (Fin n)), a ∈ Θ'.source ∧
-      ContDiffOn ℝ m Θ' Θ'.source ∧ ContDiffOn ℝ m Θ'.symm Θ'.target ∧
-      ∃ σ : S → Fin n, Injective σ ∧ (∀ v ∈ Θ'.source, ∀ i, Θ' v (σ i) = F v i) ∧
-        ∀ j, j ∉ range σ → Θ' a j = 1 := by
-  classical
-  obtain ⟨σ, A, hσ, hA⟩ := hli.exists_linearEquiv_apply_eq hn
-  -- The derivative of `F` is surjective, since the `D i` are coordinates of `A`.
-  have hsurj : (fderiv ℝ F a).range = ⊤ := by
-    rw [hD.fderiv, LinearMap.range_eq_top]
-    intro y
-    refine ⟨A.symm (Function.extend σ y 0), funext fun i ↦ ?_⟩
-    simp only [ContinuousLinearMap.coe_coe, ContinuousLinearMap.pi_apply]
-    rw [← ContinuousLinearMap.coe_coe (D i), ← hA, A.apply_symm_apply, hσ.extend_apply]
-  obtain ⟨Θ, haΘ, -, hΘ, hΘsymm, hFΘ⟩ := hF.exists_openPartialHomeomorph_eqOn_fderiv_comp hs ha
-    hm hsurj ((fderiv ℝ F a).ker_closedComplemented_of_finiteDimensional_range)
-  -- Translate the coordinates outside the image of `σ` so that they are `1` at `a`.
-  let c : Fin n → ℝ := fun j ↦ if j ∈ range σ then 0 else 1 - A (Θ a) j
-  let Ψ : E ≃ₜ EuclideanSpace ℝ (Fin n) :=
-    (A.toContinuousLinearEquiv.toHomeomorph.trans (Homeomorph.addRight c)).trans
-      (EuclideanSpace.equiv (Fin n) ℝ).symm.toHomeomorph
-  have hΨ (v : E) (j : Fin n) : Ψ v j = A v j + c j := rfl
-  have hcσ (i : S) : c (σ i) = 0 := by simp [c]
-  have hcj {j : Fin n} (hj : j ∉ range σ) : c j = 1 - A (Θ a) j :=
-    ite_eq_right_of_eq_false _ _ (eq_false hj)
-  have hΨc : ContDiff ℝ m Ψ :=
-    (EuclideanSpace.equiv (Fin n) ℝ).symm.contDiff.comp
-      (A.toContinuousLinearEquiv.contDiff.add contDiff_const)
-  have hΨsymm : ContDiff ℝ m Ψ.symm :=
-    A.toContinuousLinearEquiv.symm.contDiff.comp
-      (((EuclideanSpace.equiv (Fin n) ℝ).contDiff).sub contDiff_const)
-  refine ⟨Θ.trans Ψ.toOpenPartialHomeomorph, by simpa using haΘ,
-    by simpa using hΨc.comp_contDiffOn hΘ, ?_, σ, hσ, fun v hv i ↦ ?_, fun j hj ↦ ?_⟩
-  · have h := hΘsymm.comp (s := Ψ.symm ⁻¹' Θ.target) hΨsymm.contDiffOn fun _ hv ↦ hv
-    simpa [OpenPartialHomeomorph.trans_target] using h
-  · have hvΘ : v ∈ Θ.source := by simpa using hv
-    rw [OpenPartialHomeomorph.coe_trans, comp_apply, Homeomorph.toOpenPartialHomeomorph_apply,
-      hΨ, hcσ, add_zero, hA, hFΘ hvΘ, comp_apply, hD.fderiv,
-      ContinuousLinearMap.pi_apply, ContinuousLinearMap.coe_coe]
-  · rw [OpenPartialHomeomorph.coe_trans, comp_apply, Homeomorph.toOpenPartialHomeomorph_apply,
-      hΨ, hcj hj]
-    ring
+/-- A chart `e` of `M` with values in `ℝⁿ` is *adapted to the transverse cut* by `f` at `x` inside
+`U` if `x` lies in its source, `e` is `C^m` with `C^m` inverse, its source lies in `U`, and for an
+injective placement `σ` of the constraints active at `x` among the coordinates, on the source of
+`e` the coordinate `σ i` is the constraint `f i`, the other coordinates are positive, and so are
+the constraints inactive at `x`. -/
+structure IsTransverseCutChart (I : ModelWithCorners ℝ E H) (m : ℕ∞ω) (f : ι → M → ℝ)
+    (U : Set M) (x : M) (e : OpenPartialHomeomorph M (EuclideanSpace ℝ (Fin n))) : Prop where
+  mem_source : x ∈ e.source
+  contMDiffOn : ContMDiffOn I 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) m e e.source
+  contMDiffOn_symm : ContMDiffOn 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) I m e.symm e.target
+  source_subset : e.source ⊆ U
+  exists_apply_eq : ∃ σ : {i // f i x = 0} → Fin n, Injective σ ∧ ∀ w ∈ e.source,
+    (∀ i, e w (σ i) = f i w) ∧ (∀ j, j ∉ range σ → 0 < e w j) ∧ ∀ i, f i x ≠ 0 → 0 < f i w
 
-end NormalForm
+end Chart
 
 variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless] [TopologicalSpace M]
@@ -151,12 +117,7 @@ private theorem exists_restr_transverseCutChart {U : Set M} (hU : IsOpen U)
     (hPs : ContMDiffOn 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) I m P.symm P.target)
     {σ : {i // f i x = 0} → Fin n} (hσ : Injective σ)
     (hPσ : ∀ w ∈ P.source, ∀ i, P w (σ i) = f i w) (hP1 : ∀ j, j ∉ range σ → 0 < P x j) :
-    ∃ e : OpenPartialHomeomorph M (EuclideanSpace ℝ (Fin n)), x ∈ e.source ∧
-      ContMDiffOn I 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) m e e.source ∧
-      ContMDiffOn 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) I m e.symm e.target ∧
-      e.source ⊆ U ∧ ∃ σ : {i // f i x = 0} → Fin n, Injective σ ∧ ∀ w ∈ e.source,
-        (∀ i, e w (σ i) = f i w) ∧ (∀ j, j ∉ range σ → 0 < e w j) ∧
-          ∀ i, f i x ≠ 0 → 0 < f i w := by
+    ∃ e : OpenPartialHomeomorph M (EuclideanSpace ℝ (Fin n)), IsTransverseCutChart I m f U x e := by
   let T : Set (EuclideanSpace ℝ (Fin n)) := ⋂ j ∈ (range σ)ᶜ, {z | 0 < z j}
   let V : Set M := ⋂ i ∈ {i | f i x ≠ 0}, U ∩ f i ⁻¹' Ioi 0
   have hT : IsOpen T := (toFinite _).isOpen_biInter fun j _ ↦
@@ -179,17 +140,13 @@ point with `f i x ≥ 0` for every `i`, at which the differentials of the active
 with `f i x = 0`) are linearly independent. Then there is a chart `e` of `M` around `x` inside `U`
 with values in `ℝⁿ`, `C^m` with `C^m` inverse, and an injective placement `σ` of the active
 constraints among the coordinates, such that on the source of `e` the coordinate `σ i` is the
-constraint `f i`, the other coordinates are positive, and so are the inactive constraints. -/
+constraint `f i`, the other coordinates are positive, and so are the inactive constraints
+(`TauCeti.IsTransverseCutChart`). -/
 theorem exists_transverseCutChart [IsManifold I m M] (hm : 1 ≤ m) (hn : finrank ℝ E = n)
     {U : Set M} (hU : IsOpen U) (hf : ∀ i, ContMDiffOn I 𝓘(ℝ) m (f i) U) {x : M} (hxU : x ∈ U)
     (hx : ∀ i, 0 ≤ f i x)
     (hreg : LinearIndependent ℝ fun i : {i // f i x = 0} ↦ mvfderiv I (f i) x) :
-    ∃ e : OpenPartialHomeomorph M (EuclideanSpace ℝ (Fin n)), x ∈ e.source ∧
-      ContMDiffOn I 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) m e e.source ∧
-      ContMDiffOn 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) I m e.symm e.target ∧
-      e.source ⊆ U ∧ ∃ σ : {i // f i x = 0} → Fin n, Injective σ ∧ ∀ w ∈ e.source,
-        (∀ i, e w (σ i) = f i w) ∧ (∀ j, j ∉ range σ → 0 < e w j) ∧
-          ∀ i, f i x ≠ 0 → 0 < f i w := by
+    ∃ e : OpenPartialHomeomorph M (EuclideanSpace ℝ (Fin n)), IsTransverseCutChart I m f U x e := by
   classical
   -- The preferred chart at `x`, read in `E`.
   set φ := (chartAt H x).extendTrans I (Homeomorph.refl E)
@@ -215,9 +172,10 @@ theorem exists_transverseCutChart [IsManifold I m M] (hm : 1 ≤ m) (hn : finran
     rw [mvfderiv_eq_fderiv_comp_extChartAt_symm, hφ, hφsymm]
     exact (((hf i).contMDiffAt (hU.mem_nhds hxU)).of_le hm |>.contDiffAt_comp_extChartAt_symm
       |>.differentiableAt one_ne_zero).hasFDerivAt
-  obtain ⟨Θ, haΘ, hΘ, hΘsymm, σ, hσ, hΘF, hΘ1⟩ := exists_normalForm hF
-    (φ.isOpen_inter_preimage_symm hU) ha hm hD (hreg.map' (ContinuousLinearMap.coeLM ℝ)
-      (LinearMap.ker_eq_bot.2 ContinuousLinearMap.coe_injective)) hn
+  obtain ⟨Θ, haΘ, hΘ, hΘsymm, σ, hσ, hΘF, hΘ1⟩ :=
+    hF.exists_openPartialHomeomorph_apply_eq_of_linearIndependent
+      (φ.isOpen_inter_preimage_symm hU) ha hm hD (hreg.map' (ContinuousLinearMap.coeLM ℝ)
+        (LinearMap.ker_eq_bot.2 ContinuousLinearMap.coe_injective)) hn 1
   -- The chart `Θ ∘ φ`, in which the active constraints are coordinates.
   refine exists_restr_transverseCutChart hU (fun i ↦ (hf i).continuousOn) hxU hx (P := φ.trans Θ)
     ⟨hxφ, haΘ⟩ ?_ ?_ hσ (fun w hw i ↦ ?_) fun j hj ↦ by simp [hΘ1 j hj]
@@ -240,16 +198,7 @@ private noncomputable def ambientChart (x : {x | ∀ i, 0 ≤ f i x}) :
     (exists_transverseCutChart hm hn hU hf (hXU x x.property) x.property (hreg x x.property))
 
 private theorem ambientChart_spec (x : {x | ∀ i, 0 ≤ f i x}) :
-    (x : M) ∈ (ambientChart hm hn hU hf hXU hreg x).source ∧
-      ContMDiffOn I 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) m (ambientChart hm hn hU hf hXU hreg x)
-        (ambientChart hm hn hU hf hXU hreg x).source ∧
-      ContMDiffOn 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) I m (ambientChart hm hn hU hf hXU hreg x).symm
-        (ambientChart hm hn hU hf hXU hreg x).target ∧
-      (ambientChart hm hn hU hf hXU hreg x).source ⊆ U ∧ ∃ σ : {i // f i x = 0} → Fin n,
-        Injective σ ∧ ∀ w ∈ (ambientChart hm hn hU hf hXU hreg x).source,
-        (∀ i, ambientChart hm hn hU hf hXU hreg x w (σ i) = f i w) ∧
-          (∀ j, j ∉ range σ → 0 < ambientChart hm hn hU hf hXU hreg x w j) ∧
-            ∀ i, f i x ≠ 0 → 0 < f i w :=
+    IsTransverseCutChart I m f U x (ambientChart hm hn hU hf hXU hreg x) :=
   Classical.choose_spec
     (exists_transverseCutChart hm hn hU hf (hXU x x.property) x.property (hreg x x.property))
 
@@ -258,7 +207,7 @@ are nonnegative. -/
 private theorem mem_iff_ambientChart_mem_range (x : {x | ∀ i, 0 ≤ f i x}) :
     ∀ w ∈ (ambientChart hm hn hU hf hXU hreg x).source,
       w ∈ {x | ∀ i, 0 ≤ f i x} ↔ ambientChart hm hn hU hf hXU hreg x w ∈ range (𝓡c n) := by
-  obtain ⟨-, -, -, -, σ, -, hσ⟩ := ambientChart_spec hm hn hU hf hXU hreg x
+  obtain ⟨σ, -, hσ⟩ := (ambientChart_spec hm hn hU hf hXU hreg x).exists_apply_eq
   intro w hw
   obtain ⟨h₁, h₂, h₃⟩ := hσ w hw
   rw [range_modelWithCornersEuclideanQuadrant, mem_ofPred_eq, mem_ofPred_eq]
@@ -290,7 +239,7 @@ theorem exists_transverseCutChartAt_apply (x : {x | ∀ i, 0 ≤ f i x}) :
       ∀ w ∈ (transverseCutChartAt hm hn hU hf hXU hreg x).source,
         (∀ i, (transverseCutChartAt hm hn hU hf hXU hreg x w).val (σ i) = f i w) ∧
           ∀ j, j ∉ range σ → 0 < (transverseCutChartAt hm hn hU hf hXU hreg x w).val j := by
-  obtain ⟨-, -, -, -, σ, hσi, hσ⟩ := ambientChart_spec hm hn hU hf hXU hreg x
+  obtain ⟨σ, hσi, hσ⟩ := (ambientChart_spec hm hn hU hf hXU hreg x).exists_apply_eq
   refine ⟨σ, hσi, fun w hw ↦ ?_⟩
   rw [transverseCutChartAt, OpenPartialHomeomorph.rangeChart_source] at hw
   have hval : (transverseCutChartAt hm hn hU hf hXU hreg x w).val =
@@ -304,7 +253,7 @@ theorem exists_transverseCutChartAt_apply (x : {x | ∀ i, 0 ≤ f i x}) :
 theorem mem_transverseCutChartAt_source (x : {x | ∀ i, 0 ≤ f i x}) :
     x ∈ (transverseCutChartAt hm hn hU hf hXU hreg x).source := by
   rw [transverseCutChartAt, OpenPartialHomeomorph.rangeChart_source]
-  exact (ambientChart_spec hm hn hU hf hXU hreg x).1
+  exact (ambientChart_spec hm hn hU hf hXU hreg x).mem_source
 
 /-- The atlas of the domain `{x | ∀ i, 0 ≤ f i x}` cut out by finitely many inequalities, `C^m`,
 `m ≥ 1`, on an open set containing the domain, whose active differentials are linearly independent
@@ -351,7 +300,8 @@ private theorem forall_mem_atlas_transverseCut :
   rw [transverseCutChartedSpace_atlas] at he
   obtain ⟨x, rfl⟩ := he
   have h := ambientChart_spec hm hn hU hf hXU hreg x
-  exact ⟨_, mem_iff_ambientChart_mem_range hm hn hU hf hXU hreg x, x, h.2.1, h.2.2.1, rfl⟩
+  exact ⟨_, mem_iff_ambientChart_mem_range hm hn hU hf hXU hreg x, x, h.contMDiffOn,
+    h.contMDiffOn_symm, rfl⟩
 
 /-- **A domain cut out by transverse inequalities is a manifold with corners.** Let `f` be a finite
 family of functions on a boundaryless `C^m` manifold modelled on a space of dimension `n`, `C^m`,
