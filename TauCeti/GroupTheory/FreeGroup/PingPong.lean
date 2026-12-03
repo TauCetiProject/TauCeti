@@ -5,11 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Group.Conj
 public import Mathlib.Data.Fin.VecNotation
 public import Mathlib.GroupTheory.CoprodI
 public import Mathlib.Tactic.FinCases
-public import Mathlib.Tactic.Group
 
 /-!
 # The ping-pong lemma for cyclic subgroups
@@ -24,18 +22,10 @@ here from Mathlib's ping-pong lemma for free products,
 `Monoid.CoprodI.lift_injective_of_ping_pong`, through `freeGroupEquivCoprodI`, following
 Mathlib's own proof of `FreeGroup.injective_lift_of_ping_pong`.
 
-A second statement turns one ping-pong pair into infinitely many: if `a` and `b` play ping-pong
-on two disjoint sets, then the conjugates `bᵏ a b⁻ᵏ`, for distinct integers `k`, freely generate
-a free group. This is how free groups of every countable rank are found inside a free group of
-rank two, and inside `SL(2, ℤ)`.
-
 ## Main results
 
 * `FreeGroup.injective_lift_of_ping_pong_zpow`: the cyclic ping-pong lemma.
 * `FreeGroup.injective_lift_of_ping_pong_pair`: its two-generator form.
-* `FreeGroup.injective_lift_conj_zpow_iff_of_ping_pong`: conjugates of a ping-pong partner by
-  powers of the other one are a free basis of the subgroup they generate exactly when the
-  exponents are distinct.
 
 ## References
 
@@ -94,46 +84,11 @@ theorem injective_lift_of_ping_pong_pair {a b : G} {X Y : Set α} (hX : X.Nonemp
     (hXY : Disjoint X Y) (ha : ∀ n : ℤ, n ≠ 0 → a ^ n • Y ⊆ X)
     (hb : ∀ n : ℤ, n ≠ 0 → b ^ n • X ⊆ Y) :
     Function.Injective (FreeGroup.lift ![a, b]) := by
-  refine injective_lift_of_ping_pong_zpow _ ![X, Y] ⟨0, hX⟩ (fun i j hij => ?_)
-    (fun i j hij => ?_)
+  refine injective_lift_of_ping_pong_zpow _ ![X, Y]
+    ⟨0, by simpa only [Matrix.cons_val_zero] using hX⟩ (fun i j hij => ?_) (fun i j hij => ?_)
   · fin_cases i <;> fin_cases j
     exacts [absurd rfl hij, hXY, hXY.symm, absurd rfl hij]
   · fin_cases i <;> fin_cases j
     exacts [absurd rfl hij, ha, hb, absurd rfl hij]
-
-/-- **Free subgroups from conjugates.** Let `a` and `b` play ping-pong on disjoint sets `X` and
-`Y` with `X` nonempty: every nonzero power of `a` maps `Y` into `X`, and every nonzero power of
-`b` maps `X` into `Y`. Then for a family of exponents `k : ι → ℤ`, the conjugates
-`b ^ k i * a * (b ^ k i)⁻¹` freely generate a free subgroup if and only if the exponents `k i`
-are distinct. -/
-theorem injective_lift_conj_zpow_iff_of_ping_pong {a b : G} {X Y : Set α} (hX : X.Nonempty)
-    (hXY : Disjoint X Y) (ha : ∀ n : ℤ, n ≠ 0 → a ^ n • Y ⊆ X)
-    (hb : ∀ n : ℤ, n ≠ 0 → b ^ n • X ⊆ Y) {k : ι → ℤ} :
-    Function.Injective (FreeGroup.lift fun i => b ^ k i * a * (b ^ k i)⁻¹) ↔
-      Function.Injective k := by
-  -- Equal exponents give equal generators, so injectivity of the lift forces distinct exponents.
-  refine ⟨fun h i j hij => FreeGroup.of_injective (h (by simp [hij])), fun hk => ?_⟩
-  -- The integer-indexed family plays cyclic ping-pong on the translates `b ^ m • X`.
-  have hsub : ∀ m m' : ℤ, m ≠ m' → b ^ (m' - m) • X ⊆ Y := fun m m' hmm' =>
-    hb _ (sub_ne_zero.mpr hmm'.symm)
-  have hℤ : Function.Injective (FreeGroup.lift fun m : ℤ => b ^ m * a * (b ^ m)⁻¹) := by
-    refine injective_lift_of_ping_pong_zpow _ (fun m : ℤ => b ^ m • X) ⟨0, hX.smul_set⟩
-      (fun m m' hmm' => ?_) (fun m m' hmm' n hn => ?_)
-    · rw [Function.onFun, show b ^ m' = b ^ m * b ^ (m' - m) by rw [← zpow_add, add_sub_cancel],
-        mul_smul, Set.disjoint_smul_set]
-      exact hXY.mono_right (hsub m m' hmm')
-    · calc (b ^ m * a * (b ^ m)⁻¹) ^ n • b ^ m' • X
-          = b ^ m • a ^ n • b ^ (m' - m) • X := by
-            rw [conj_zpow, smul_smul, smul_smul, smul_smul]
-            congr 1
-            group
-        _ ⊆ b ^ m • X :=
-          Set.smul_set_mono ((Set.smul_set_mono (hsub m m' hmm')).trans (ha n hn))
-  have hcomp : (FreeGroup.lift fun i => b ^ k i * a * (b ^ k i)⁻¹) =
-      (FreeGroup.lift fun m : ℤ => b ^ m * a * (b ^ m)⁻¹).comp (FreeGroup.map k) := by
-    ext i
-    simp
-  rw [hcomp, MonoidHom.coe_comp]
-  exact hℤ.comp (FreeGroup.map_injective hk)
 
 end FreeGroup
