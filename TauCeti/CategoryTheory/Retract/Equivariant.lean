@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Retract
+public import TauCeti.CategoryTheory.Retract.Basic
 
 /-!
 # Equivariant retracts
@@ -22,11 +22,6 @@ public section
 
 open CategoryTheory
 
-/-- The projection followed by the inclusion of a `Retract` is idempotent. -/
-theorem CategoryTheory.Retract.r_comp_i_idempotent {C : Type*} [Category* C] {X Y : C}
-    (e : Retract X Y) : (e.r ≫ e.i) ≫ (e.r ≫ e.i) = e.r ≫ e.i := by
-  simp only [Category.assoc, Retract.retract_assoc]
-
 namespace TauCeti
 
 variable {C : Type*} [Category* C] {ι : Type*} {X Y : C}
@@ -35,13 +30,13 @@ variable {C : Type*} [Category* C] {ι : Type*} {X Y : C}
 for every index `j`. No algebraic laws on the families are required. -/
 structure EquivariantRetract (a : ι → (X ⟶ X)) (b : ι → (Y ⟶ Y)) extends Retract X Y where
   /-- The inclusion intertwines each pair of operators. -/
-  i_comm (j : ι) : a j ≫ i = i ≫ b j
+  i_w (j : ι) : a j ≫ i = i ≫ b j
   /-- The projection intertwines each pair of operators. -/
-  r_comm (j : ι) : b j ≫ r = r ≫ a j
+  r_w (j : ι) : b j ≫ r = r ≫ a j
 
 namespace EquivariantRetract
 
-attribute [reassoc] i_comm r_comm
+attribute [reassoc] i_w r_w
 
 variable {a : ι → (X ⟶ X)} {b : ι → (Y ⟶ Y)}
 
@@ -57,8 +52,8 @@ theorem ext {e e' : EquivariantRetract a b} (hi : e.i = e'.i) (hr : e.r = e'.r) 
 /-- The identity inclusion and projection give an `EquivariantRetract` for `a`. -/
 def refl (a : ι → (X ⟶ X)) : EquivariantRetract a a where
   toRetract := Retract.refl X
-  i_comm j := by simp
-  r_comm j := by simp
+  i_w j := by simp
+  r_w j := by simp
 
 /-- The underlying retract of `EquivariantRetract.refl` is `Retract.refl`. -/
 @[simp]
@@ -68,12 +63,12 @@ theorem toRetract_refl (a : ι → (X ⟶ X)) : (refl a).toRetract = Retract.ref
 def map {D : Type*} [Category* D] (e : EquivariantRetract a b) (F : C ⥤ D) :
     EquivariantRetract (F.map ∘ a) (F.map ∘ b) where
   toRetract := e.toRetract.map F
-  i_comm j := by
+  i_w j := by
     simpa only [Function.comp_apply, Retract.map_i, Functor.map_comp] using
-      congrArg F.map (e.i_comm j)
-  r_comm j := by
+      congrArg F.map (e.i_w j)
+  r_w j := by
     simpa only [Function.comp_apply, Retract.map_r, Functor.map_comp] using
-      congrArg F.map (e.r_comm j)
+      congrArg F.map (e.r_w j)
 
 /-- The underlying retract of a mapped equivariant retract is the mapped underlying retract. -/
 @[simp]
@@ -84,7 +79,7 @@ theorem toRetract_map {D : Type*} [Category* D] (e : EquivariantRetract a b) (F 
 @[reassoc]
 theorem r_comp_i_comm (e : EquivariantRetract a b) (j : ι) :
     b j ≫ (e.r ≫ e.i) = (e.r ≫ e.i) ≫ b j := by
-  rw [← Category.assoc, e.r_comm, Category.assoc, e.i_comm, ← Category.assoc]
+  simp only [Category.assoc, e.r_w_assoc j, e.i_w j]
 
 end EquivariantRetract
 
