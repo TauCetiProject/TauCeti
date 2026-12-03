@@ -126,8 +126,7 @@ theorem uniformMixture_apply (s : Set X) :
 theorem uniformMixture_const [NeZero M] (μ : Measure X) :
     uniformMixture (fun _ : Fin M ↦ μ) = μ := by
   ext s -
-  rw [uniformMixture_apply, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul,
-    ENNReal.inv_mul_cancel_left (by exact_mod_cast NeZero.ne M) (ENNReal.natCast_ne_top M)]
+  simp [uniformMixture_apply, nsmul_eq_mul, ENNReal.inv_mul_cancel_left, NeZero.ne M]
 
 /-- A uniform mixture of finite measures is a finite measure. -/
 instance [∀ j, IsFiniteMeasure (P j)] : IsFiniteMeasure (uniformMixture P) := by
@@ -147,10 +146,9 @@ instance [NeZero M] [∀ j, IsProbabilityMeasure (P j)] :
 theorem le_smul_uniformMixture (j : Fin M) : P j ≤ (M : ℝ≥0) • uniformMixture P := by
   intro s
   have hM : (M : ℝ≥0∞) ≠ 0 := by simpa using (Fin.pos j).ne'
-  rw [smul_apply, ENNReal.smul_def, smul_eq_mul, uniformMixture_apply, ENNReal.coe_natCast,
-    ← mul_assoc,
-    ENNReal.mul_inv_cancel hM (ENNReal.natCast_ne_top M), one_mul]
-  exact Finset.single_le_sum (f := fun i ↦ P i s) (fun _ _ ↦ zero_le) (Finset.mem_univ j)
+  simpa [smul_apply, ENNReal.smul_def, uniformMixture_apply, ← mul_assoc,
+    ENNReal.mul_inv_cancel, hM] using
+    Finset.single_le_sum (f := fun i ↦ P i s) (fun _ _ ↦ zero_le) (Finset.mem_univ j)
 
 /-- Each component of a uniform mixture is absolutely continuous with respect to it. -/
 theorem absolutelyContinuous_uniformMixture (j : Fin M) : P j ≪ uniformMixture P :=
@@ -225,8 +223,7 @@ theorem mutualInfoUniform_le_ofReal_log : mutualInfoUniform P ≤ ENNReal.ofReal
         gcongr with j
         exact klDiv_uniformMixture_le_ofReal_log P j
     _ = ENNReal.ofReal (log M) := by
-        rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul,
-          ENNReal.inv_mul_cancel_left (by exact_mod_cast hM.ne') (ENNReal.natCast_ne_top M)]
+        simp [nsmul_eq_mul, ENNReal.inv_mul_cancel_left, hM.ne']
 
 /-- Copies of one σ-finite measure carry no information about the index. -/
 @[simp]
