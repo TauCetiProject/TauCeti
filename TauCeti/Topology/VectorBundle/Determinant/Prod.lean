@@ -169,12 +169,12 @@ theorem chartCoord_prodEquiv_tmul
       (LinearMap.inl K F₁ F₂).comp (e₁.linearEquivAt K x hx₁).toLinearMap := by
     rw [he]
     ext v <;> simp only [LinearMap.comp_apply, LinearMap.inl_apply,
-      LinearEquiv.coe_coe, LinearEquiv.prodCongr_apply, map_zero]
+      LinearEquiv.coe_toLinearMap, LinearEquiv.prodCongr_apply, map_zero]
   have h₂ : e.toLinearMap.comp (LinearMap.inr K (E₁ x) (E₂ x)) =
       (LinearMap.inr K F₁ F₂).comp (e₂.linearEquivAt K x hx₂).toLinearMap := by
     rw [he]
     ext v <;> simp only [LinearMap.comp_apply, LinearMap.inr_apply,
-      LinearEquiv.coe_coe, LinearEquiv.prodCongr_apply, map_zero]
+      LinearEquiv.coe_toLinearMap, LinearEquiv.prodCongr_apply, map_zero]
   dsimp only [e] at h₁ h₂
   simp only [map_mul, ← AlgHom.comp_apply, ExteriorAlgebra.map_comp_map, h₁, h₂]
 
@@ -480,7 +480,7 @@ theorem prodAssocEquiv_prodEquiv (x : B)
         fiberDetLineEquiv_prodEquiv]
       simpa only [TensorProduct.congr_tmul, fiberDetLineEquiv_prodEquiv,
         LinearMap.rTensor_tmul, LinearMap.lTensor_tmul, TensorProduct.assoc_tmul,
-        LinearEquiv.coe_coe] using
+        LinearEquiv.coe_toLinearMap] using
         detLineCongr_prodAssoc_detLineProdEquiv
           ((fiberDetLineEquiv (K := K) (F₁ := F₁) (E₁ := E₁) x a ⊗ₜ
             fiberDetLineEquiv (K := K) (F₁ := F₂) (E₁ := E₂) x b) ⊗ₜ

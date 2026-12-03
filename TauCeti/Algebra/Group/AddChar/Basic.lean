@@ -22,8 +22,15 @@ import TauCeti.RingTheory.RootsOfUnity.Endomorphism
 * `AddChar.map_sum_eq_prod`: an additive character turns finite sums into products.
 * `AddChar.apply_eq_prod_single`: an additive character of a finite product of additive monoids is
   the product of its values on the components.
+* `AddChar.map_mul_map_neg`, `AddChar.map_neg_mul_map`: `ψ a * ψ (-a) = 1` for a character of an
+  additive group with values in any monoid, where Mathlib's `AddChar.map_neg_eq_inv` needs a
+  division monoid.
 * `AddChar.map_eq_one_of_add_eq_zero`: an additive character trivial at `x` is trivial at every
   additive left inverse of `x`, even over a monoid.
+* `AddChar.map_neg_apply`: evaluating a character-valued character `χ : AddChar I (AddChar G M)` at
+  `-i` and `x` yields `(χ i x)⁻¹`.
+* `AddChar.exists_ne_of_separates`: a family of characters on an additive group whose common kernel
+  is trivial separates distinct points.
 * `AddChar.pow_char_eq_one`: every additive character on a ring of characteristic `p`, such as
   `ZMod p`, takes values in the `p`-th roots of unity.
 * `AddChar.pow_ringChar_eq_one`: the order of an additive character of a ring divides the
@@ -102,6 +109,42 @@ theorem AddChar.map_eq_one_of_add_eq_zero {A M : Type*} [AddMonoid A] [Monoid M]
   calc ψ y = ψ y * ψ x := by rw [hx, mul_one]
     _ = 1 := by rw [← AddChar.map_add_eq_mul, hxy, AddChar.map_zero_eq_one]
 
+/-- The values of an additive character at `a` and `-a` multiply to `1`, in any monoid. -/
+@[simp]
+theorem AddChar.map_mul_map_neg {A M : Type*} [AddGroup A] [Monoid M] (ψ : AddChar A M) (a : A) :
+    ψ a * ψ (-a) = 1 := by
+  rw [← AddChar.map_add_eq_mul, add_neg_cancel, AddChar.map_zero_eq_one]
+
+/-- The values of an additive character at `-a` and `a` multiply to `1`, in any monoid. -/
+@[simp]
+theorem AddChar.map_neg_mul_map {A M : Type*} [AddGroup A] [Monoid M] (ψ : AddChar A M) (a : A) :
+    ψ (-a) * ψ a = 1 := by
+  rw [← AddChar.map_add_eq_mul, neg_add_cancel, AddChar.map_zero_eq_one]
+
+/-- Evaluating a character-valued additive character `χ : AddChar I (AddChar G M)` at `-i` and `x`
+yields `(χ i x)⁻¹`. -/
+@[simp]
+theorem AddChar.map_neg_apply {I G M : Type*} [AddGroup I] [AddMonoid G] [DivisionCommMonoid M]
+    (χ : AddChar I (AddChar G M)) (i : I) (x : G) : χ (-i) x = (χ i x)⁻¹ :=
+  eq_inv_of_mul_eq_one_left <| by
+    simpa only [_root_.mul_apply, _root_.one_apply] using
+      congrArg (fun f : AddChar G M ↦ f x) (χ.map_neg_mul_map i)
+
+/-- A family of additive characters with trivial common kernel induces an injective evaluation
+homomorphism. -/
+theorem AddChar.injective_pi_toAddMonoidHom_of_separates {I G M : Type*} [AddGroup G] [Monoid M]
+    {χ : I → AddChar G M} (hsep : ∀ x : G, (∀ i : I, χ i x = 1) → x = 0) :
+    Function.Injective (AddMonoidHom.pi fun i ↦ (χ i).toAddMonoidHom) :=
+  (injective_iff_map_eq_zero _).mpr fun x hx ↦
+    hsep x fun i ↦ Additive.ofMul.injective (congrFun hx i)
+
+/-- A family of additive characters on an additive group whose common kernel is trivial separates
+distinct points. -/
+theorem AddChar.exists_ne_of_separates {I G M : Type*} [AddGroup G] [Monoid M]
+    {χ : I → AddChar G M} (hsep : ∀ x : G, (∀ i : I, χ i x = 1) → x = 0) {x y : G}
+    (hxy : x ≠ y) : ∃ i : I, χ i x ≠ χ i y := by
+  simpa [Function.ne_iff] using (injective_pi_toAddMonoidHom_of_separates hsep).ne hxy
+
 /-- **The Galois action on an additive character.** If `ψ ^ n = 1` and a monoid endomorphism `σ`
 of a domain sends a primitive `n`-th root of unity `ζ` to `ζ ^ c`, then `σ ∘ ψ = ψ ^ c`: every
 value of `ψ` is a power of `ζ`. -/
@@ -117,6 +160,6 @@ theorem MonoidHom.orderOf_compAddChar {A M N : Type*} [AddMonoid A] [CommMonoid 
     {f : M →* N} (hf : Function.Injective f) (ψ : AddChar A M) :
     orderOf (f.compAddChar ψ) = orderOf ψ := by
   refine orderOf_eq_orderOf_iff.2 fun n ↦ ?_
-  simp only [AddChar.ext_iff, _root_.pow_apply, _root_.one_apply, MonoidHom.compAddChar_apply,
+  simp only [AddChar.ext_iff, _root_.pow_apply, _root_.one_apply, MonoidHom.coe_compAddChar,
     Function.comp_apply, ← map_pow]
   exact forall_congr' fun x ↦ map_eq_one_iff f hf

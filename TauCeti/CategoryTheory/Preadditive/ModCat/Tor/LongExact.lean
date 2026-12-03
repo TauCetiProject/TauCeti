@@ -10,8 +10,10 @@ public import Mathlib.Algebra.Homology.HomologySequence
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Tor.Basic
 
 import Mathlib.Algebra.Homology.HomologySequenceLemmas
+import TauCeti.CategoryTheory.Abelian.Projective.Dimension
 import TauCeti.CategoryTheory.Preadditive.ModCat.Tensor.Adjunction
 import TauCeti.CategoryTheory.Preadditive.ModCat.Tensor.Projective
+import TauCeti.CategoryTheory.Preadditive.ModCat.Tor.Balance
 
 /-!
 # The long exact sequence for Tor in the right module
@@ -21,7 +23,9 @@ module gives a degreewise short exact sequence of complexes. Its homology sequen
 `CategoryTheory.ShortComplex.ShortExact.torConnecting`, natural in the short exact sequence
 and the left module. The degree-zero comparison with tensor identifies the end of the sequence,
 which gives the usual kernel description of `Tor₁` when `Tor₁(S.X₂, F)` vanishes for the
-middle right module `S.X₂` and the left module `F`.
+middle right module `S.X₂` and the left module `F`. Dimension shifting along projective
+presentations gives `TauCeti.ModCat.isZero_tor_succ_of_le`: if `Tor_{n+1}(-, F)` vanishes, so does
+`Tor_{m+1}(-, F)` for every `m ≥ n`.
 
 ## References
 
@@ -96,7 +100,7 @@ private def torConnectingOfResolution (hS : S.ShortExact) (P : ProjectiveResolut
 right modules. Its value can be computed with any projective resolution of the left module. -/
 def torConnecting (hS : S.ShortExact) (F : ModCat.{w} C) (n : ℕ) :
     ((tor (n + 1)).obj S.X₃).obj F ⟶ ((tor n).obj S.X₁).obj F :=
-  torConnectingOfResolution hS (projectiveResolution F) n
+  torConnectingOfResolution hS (CategoryTheory.projectiveResolution F) n
 
 private theorem torConnecting_resolution_naturality (hS : S.ShortExact)
     (P : ProjectiveResolution F) (Q : ProjectiveResolution F') (f : F ⟶ F') (n : ℕ) :
@@ -144,7 +148,7 @@ theorem torConnecting_eq (hS : S.ShortExact) (P : ProjectiveResolution F) (n : �
       (P.isoLeftDerivedObj (tensor.obj S.X₃) (n + 1)).hom ≫
         (shortExact_map_tensorChainComplex P.complex P.projective hS).δ (n + 1) n rfl ≫
         (P.isoLeftDerivedObj (tensor.obj S.X₁) n).inv := by
-  have h := torConnecting_resolution_naturality hS P (projectiveResolution F) (𝟙 F) n
+  have h := torConnecting_resolution_naturality hS P (CategoryTheory.projectiveResolution F) (𝟙 F) n
   rw [((tor (n + 1)).obj S.X₃).map_id, ((tor n).obj S.X₁).map_id,
     Category.id_comp, Category.comp_id] at h
   exact h
@@ -171,7 +175,7 @@ theorem torConnecting_naturality_shortComplex (hS : S.ShortExact) (hS' : S'.Shor
     (φ : S ⟶ S') (F : ModCat.{w} C) (n : ℕ) :
     ((tor (n + 1)).map φ.τ₃).app F ≫ torConnecting hS' F n =
       torConnecting hS F n ≫ ((tor n).map φ.τ₁).app F := by
-  let P := projectiveResolution F
+  let P := CategoryTheory.projectiveResolution F
   rw [← cancel_mono ((torResolutionIso P n).hom.app S'.X₁), Category.assoc,
     Category.assoc, torConnecting_comp_resolutionIso_hom]
   have h₁ := (torResolutionIso P n).hom.naturality φ.τ₁
@@ -188,7 +192,7 @@ open ComposableArrows in
 theorem tor_exact (hS : S.ShortExact) (F : ModCat.{w} C) (n : ℕ) :
     (mk₅ (((tor (n + 1)).map S.f).app F) (((tor (n + 1)).map S.g).app F)
       (torConnecting hS F n) (((tor n).map S.f).app F) (((tor n).map S.g).app F)).Exact := by
-  let P := projectiveResolution F
+  let P := CategoryTheory.projectiveResolution F
   let e := torResolutionIso P (n + 1)
   let e' := torResolutionIso P n
   have hT := shortExact_map_tensorChainComplex P.complex P.projective hS
@@ -252,6 +256,11 @@ theorem torConnectingToTensor_exact (hS : S.ShortExact) (F : ModCat.{w} C) :
     simp only [NatTrans.comp_app] at h
     exact h.symm
 
+/-- If `Tor₁(S.X₃, F)` vanishes, then tensoring with `F` preserves the monomorphism `S.f`. -/
+theorem mono_tensor_map_app_of_isZero_tor_one (hS : S.ShortExact) (F : ModCat.{w} C)
+    (h₃ : IsZero (((tor 1).obj S.X₃).obj F)) : Mono ((tensor.map S.f).app F) :=
+  (torConnectingToTensor_exact hS F).mono_g (h₃.eq_of_src _ _)
+
 private theorem mono_torConnectingToTensor (hS : S.ShortExact) (F : ModCat.{w} C)
     (h₂ : IsZero (((tor 1).obj S.X₂).obj F)) : Mono (torConnectingToTensor hS F) := by
   have h := tor_exact hS F 0
@@ -306,3 +315,23 @@ theorem torOneIsoTensorKernel_hom_naturality_shortComplex (hS : S.ShortExact) (h
     hS.torConnectingToTensor_naturality_shortComplex hS' φ F
 
 end CategoryTheory.ShortComplex.ShortExact
+
+namespace TauCeti.ModCat
+
+variable {C : Type u} [Category.{v} C] [Preadditive C] [EssentiallySmall.{w} C]
+
+/-- Dimension shifting: if `Tor_{n+1}(G, F)` vanishes for every right module `G`, then so does
+`Tor_{m+1}(G, F)` for every `m ≥ n`. -/
+theorem isZero_tor_succ_of_le {F : ModCat.{w} C} {n : ℕ}
+    (h : ∀ G : ModCat.{w} Cᵒᵖ, IsZero (((tor (n + 1)).obj G).obj F)) {m : ℕ} (hnm : n ≤ m)
+    (G : ModCat.{w} Cᵒᵖ) : IsZero (((tor (m + 1)).obj G).obj F) := by
+  induction m, hnm using Nat.le_induction generalizing G with
+  | base => exact h G
+  | succ m _ ih =>
+    have hS := Projective.kernelShortComplex_shortExact G
+    -- `Tor_{m+2}(P, F) → Tor_{m+2}(G, F) → Tor_{m+1}(K, F)` is exact.
+    exact ((hS.tor_exact F (m + 1)).exact 1).isZero_X₂
+      ((isZero_tor_succ_of_projective_right _ F (m + 1)).eq_of_src _ _)
+      ((ih _).eq_of_tgt _ _)
+
+end TauCeti.ModCat

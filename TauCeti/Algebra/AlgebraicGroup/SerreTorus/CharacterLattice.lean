@@ -55,7 +55,9 @@ satisfying the Serre relation.
   `X^*(S^L)` is the whole permutation lattice `ℤ[E]`, the character lattice of `Res_{L/ℚ} 𝔾ₘ`.
 * `TauCeti.SerreTorus.universalCocharacter_add_dual_eq_weight`: `μ^L + τ μ^L` is the weight.
 * `TauCeti.SerreTorus.universalCocharacter_comp_lift` and `TauCeti.SerreTorus.eq_lift`: the
-  universal property of `μ^L`; `TauCeti.SerreTorus.dual_universalCocharacter_comp_of_smul_eq` and
+  universal property of `μ^L`; `TauCeti.SerreTorus.eq_of_universalCocharacter_comp_eq` is its
+  uniqueness half, with no hypothesis on the cocharacter;
+  `TauCeti.SerreTorus.dual_universalCocharacter_comp_of_smul_eq` and
   `TauCeti.SerreTorus.dual_universalCocharacter_comp_add_dual` show that its hypotheses are
   necessary.
 
@@ -384,14 +386,24 @@ theorem universalCocharacter_comp_lift :
   simpa using coeff_lift ρ hτ hstab hrel 1 m
 
 /-- **The universal property, uniqueness.** An equivariant map to the Serre character lattice is
-determined by its composite with the universal cocharacter. -/
-theorem eq_lift (f : ρ.IntertwiningMap (characterSubrep L).toRepresentation)
-    (hf : universalCocharacter L ι₀ ∘ₗ f.toLinearMap = μ) :
-    f = lift ρ ι₀ τ μ hτ hstab hrel := by
+determined by its composite with the universal cocharacter, since `Gal(ℚ^al/ℚ)` acts transitively
+on the embeddings. -/
+theorem eq_of_universalCocharacter_comp_eq
+    {f g : ρ.IntertwiningMap (characterSubrep L).toRepresentation}
+    (h : universalCocharacter L ι₀ ∘ₗ f.toLinearMap = universalCocharacter L ι₀ ∘ₗ g.toLinearMap) :
+    f = g := by
   refine Representation.IntertwiningMap.ext (LinearMap.ext fun m ↦ Subtype.ext ?_)
   ext φ
   obtain ⟨σ, rfl⟩ := MulAction.exists_smul_eq (Field.absoluteGaloisGroup ℚ) ι₀ φ
-  simp [coeff_lift, ← hf, Representation.IntertwiningMap.isIntertwining]
+  simpa [Representation.IntertwiningMap.isIntertwining] using LinearMap.congr_fun h (ρ σ⁻¹ m)
+
+/-- The equivariant map `lift` is the only one whose composite with the universal cocharacter is
+`μ`. -/
+theorem eq_lift (f : ρ.IntertwiningMap (characterSubrep L).toRepresentation)
+    (hf : universalCocharacter L ι₀ ∘ₗ f.toLinearMap = μ) :
+    f = lift ρ ι₀ τ μ hτ hstab hrel :=
+  eq_of_universalCocharacter_comp_eq ρ <|
+    hf.trans (universalCocharacter_comp_lift ρ hτ hstab hrel).symm
 
 /-- **The universal property, necessity.** The composite of the universal cocharacter with an
 equivariant map is fixed by the stabilizer of `ι₀`. -/

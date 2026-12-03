@@ -112,7 +112,7 @@ theorem mem_support_fittingIdeal_iff {x : X}
   have := hM U
   rw [Scheme.IdealSheafData.mem_support_iff_of_mem hx, Scheme.Modules.fittingIdeal_ideal,
     ← fittingIdeal_map_eq_bot_iff_lt_finrank, Ideal.map_eq_bot_iff_le_ker, Scheme.mem_zeroLocus_iff]
-  simp [IsConcreteLE.le_iff, RingHom.algebraMap_toAlgebra]
+  simp [IsMemLE.le_iff_mem_imp_mem, RingHom.algebraMap_toAlgebra]
 
 end
 

@@ -91,7 +91,7 @@ theorem bundleInterior_add_field [∀ x, ContinuousAdd (V x)]
     (X Y : (x : M) → TangentSpace I x) (ω : RoughBundleForm I M V (k + 1)) :
     bundleInterior (X + Y) ω = bundleInterior X ω + bundleInterior Y ω := by
   ext x v
-  simp only [bundleInterior_apply, Pi.add_apply, ContinuousAlternatingMap.add_apply]
+  simp only [bundleInterior_apply, Pi.add_apply, add_apply]
   exact (ω x).toAlternatingMap.map_vecCons_add v (X x) (Y x)
 
 /-- Interior product respects pointwise scalar multiplication of the vector field. -/
@@ -100,7 +100,7 @@ theorem bundleInterior_smul_field [∀ x, ContinuousConstSMul ℝ (V x)]
     (a : M → ℝ) (X : (x : M) → TangentSpace I x) (ω : RoughBundleForm I M V (k + 1)) :
     bundleInterior (fun x ↦ a x • X x) ω = fun x ↦ a x • bundleInterior X ω x := by
   ext x v
-  simp only [bundleInterior_apply, ContinuousAlternatingMap.smul_apply]
+  simp only [bundleInterior_apply, smul_apply]
   exact (ω x).toAlternatingMap.map_vecCons_smul v (a x) (X x)
 
 /-- Interior product is additive in the form. -/
@@ -133,7 +133,7 @@ theorem bundleInterior_swap [∀ x, IsTopologicalAddGroup (V x)]
     (X Y : (x : M) → TangentSpace I x) (ω : RoughBundleForm I M V (k + 2)) :
     bundleInterior X (bundleInterior Y ω) = -bundleInterior Y (bundleInterior X ω) := by
   ext x v
-  simpa only [bundleInterior_apply, Pi.neg_apply, ContinuousAlternatingMap.neg_apply,
+  simpa only [bundleInterior_apply, Pi.neg_apply, neg_apply,
     Matrix.cons_cons_comp_swap_zero_one, ContinuousAlternatingMap.coe_toAlternatingMap] using
     (ω x).map_swap (Matrix.vecCons (X x) (Matrix.vecCons (Y x) v)) Fin.zero_ne_one
 
@@ -302,7 +302,7 @@ theorem RoughForm.apply_eq_zero_of_interior_eq {ω : RoughForm I M F 2} {α : Ro
     {X : (x : M) → TangentSpace I x} (h : ω.interior X = α) (y : M) : α y ![X y] = 0 := by
   have h0 := congrArg (fun β : RoughForm I M F 0 ↦ β y ![])
     (RoughForm.interior_eq_zero_of_interior_eq h)
-  simpa only [RoughForm.interior_apply, Pi.zero_apply, ContinuousAlternatingMap.coe_zero] using h0
+  simpa only [RoughForm.interior_apply, Pi.zero_apply, FunLike.coe_zero] using h0
 
 /-- The interior product of a vector field `X` with a two-form `ω` vanishes exactly when
 `ω_x(X_x, w) = 0` for every point `x` and every tangent vector `w`. -/

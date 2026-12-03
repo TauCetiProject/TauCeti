@@ -6,20 +6,28 @@ Authors: Yangyang Li, The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.Basic
+public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.Geometry.Manifold.Algebra.SMul
 public import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
 public import TauCeti.Geometry.Manifold.MFDeriv.Prod
+import TauCeti.Analysis.Normed.Module.Ball.Radial.Cone
+import TauCeti.Analysis.Normed.MulAction
 import TauCeti.Geometry.Manifold.MFDeriv.Inner
+import Mathlib.Analysis.SpecialFunctions.Log.Deriv
+import TauCeti.Geometry.Manifold.ContMDiff.Subtype
 
 /-!
 # The positive-radius parametrization of a cone
 
-This file constructs the open radial domain `radiusDomain`, its unit coordinate vector
+This file constructs the open radial domain `radiusDomain`, its logarithmic coordinate
+`radiusLogDiffeomorph`, its unit coordinate vector
 `radialVector`, and the cone parametrization `(r, x) ↦ r • f x`, with smoothness and
 differential formulas. For a link of locally constant unit length, the cone
 differential pairs the radial and link components orthogonally. These formulas apply to the
 regular part of a cone over
 an immersion.
+For the unit sphere inclusion, the norm of the parametrized point is its radius and the image
+is the punctured space.
 The intrinsic metric is constructed separately in `TauCeti.Geometry.Manifold.Riemannian.Cone`.
 
 Adapted from Yangyang Li's formalization, ported by Riccardo Brasca.
@@ -48,6 +56,30 @@ theorem coe_radiusDomain : (radiusDomain : Set ℝ) = Ioi 0 :=
 /-- Every radius in the regular cone domain is positive. -/
 theorem coe_radiusDomain_pos (r : radiusDomain) : 0 < (r : ℝ) :=
   r.property
+
+/-- The logarithm identifies the positive radial domain with the real line. -/
+def radiusLogDiffeomorph : radiusDomain ≃ₘ⟮𝓘(ℝ), 𝓘(ℝ)⟯ ℝ where
+  toEquiv := (Equiv.subtypeEquivRight (fun _ ↦ mem_radiusDomain)).trans
+    Real.expOrderIso.symm.toEquiv
+  contMDiff_toFun := by
+    have hlog : ContMDiff 𝓘(ℝ) 𝓘(ℝ) ∞ (fun r : radiusDomain ↦ Real.log (r : ℝ)) :=
+      fun r ↦ contMDiffAt_subtype_iff.mpr
+        ((Real.contDiffAt_log.mpr (coe_radiusDomain_pos r).ne').contMDiffAt)
+    exact hlog.congr fun r ↦ (Real.log_of_pos (coe_radiusDomain_pos r)).symm
+  contMDiff_invFun := (ContMDiff.subtypeVal_comp_iff radiusDomain _).1
+    Real.contDiff_exp.contMDiff
+
+/-- The logarithmic radial coordinate is the logarithm of the radius. -/
+@[simp]
+theorem radiusLogDiffeomorph_apply (r : radiusDomain) :
+    radiusLogDiffeomorph r = Real.log (r : ℝ) :=
+  (Real.log_of_pos (coe_radiusDomain_pos r)).symm
+
+/-- The inverse logarithmic radial coordinate is the exponential. -/
+@[simp]
+theorem coe_radiusLogDiffeomorph_symm_apply (t : ℝ) :
+    (radiusLogDiffeomorph.symm t : ℝ) = Real.exp t :=
+  Real.coe_expOrderIso_apply t
 
 /-- The outward radial tangent vector with coordinate velocity one. -/
 def radialVector (r : radiusDomain) : TangentSpace 𝓘(ℝ) r :=
@@ -94,6 +126,40 @@ theorem parametrization_def {M F : Type*} [SMul ℝ F] (f : M → F)
     (p : radiusDomain × M) :
     parametrization f p = (p.1 : ℝ) • f p.2 :=
   (rfl)
+
+/-- The radius-one slice of a cone parametrization is its link map. -/
+@[simp]
+theorem parametrization_one {M F : Type*} [MulAction ℝ F] (f : M → F) (x : M) :
+    parametrization f (⟨1, by simp⟩, x) = f x := by
+  simp [parametrization_def]
+
+section Sphere
+
+open Metric (sphere)
+
+variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+
+/-- On the cone over the unit sphere, the norm of the parametrized point is its radius. -/
+@[simp]
+theorem norm_parametrization_coe_sphere (p : radiusDomain × sphere (0 : F) 1) :
+    ‖parametrization ((↑) : sphere (0 : F) 1 → F) p‖ = (p.1 : ℝ) :=
+  norm_smul_of_mem_sphere (coe_radiusDomain_pos p.1).le p.2
+
+/-- The positive-radius cone over the unit sphere parametrizes the nonzero vectors. -/
+theorem range_parametrization_coe_sphere :
+    range (parametrization ((↑) : sphere (0 : F) 1 → F)) = {0}ᶜ := by
+  ext x
+  rw [mem_compl_singleton_iff]
+  constructor
+  · rintro ⟨p, rfl⟩
+    apply norm_ne_zero_iff.mp
+    rw [norm_parametrization_coe_sphere]
+    exact (coe_radiusDomain_pos p.1).ne'
+  · intro hx
+    obtain ⟨r, hr, u, rfl⟩ := (eq_zero_or_exists_eq_smul_coe_sphere x).resolve_left hx
+    exact ⟨(⟨r, mem_radiusDomain.mpr hr⟩, u), rfl⟩
+
+end Sphere
 
 variable
   {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]

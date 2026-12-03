@@ -48,6 +48,7 @@ those with `p > y`, of which there are at most `log n / log y` when `y > 1`, by
   `Re s ≥ 0`.
 * `Nat.sum_primeFactors_log_le`, `Nat.sum_primeFactors_log_div_le`: elementary bounds
   `∑_{p ∣ n} log p ≤ log n` and `∑_{p ∣ n} log p / p ≤ log n / 2`.
+* `Nat.card_primeFactors_mul_log_two_le`: `ω(n) * log 2 ≤ log n`.
 * `Nat.sum_primeFactors_filter_ge_log_div_le`, `Nat.sum_primeFactors_filter_lt_log_div_le`:
   bounds above and below a threshold `X`.
 * `Nat.card_primeFactors_filter_gt_mul_log_le`: `#{p ∣ n : y < p} * log y ≤ log n` for `y ≥ 0`,
@@ -158,6 +159,15 @@ theorem sum_primeFactors_log_le (n : ℕ) :
         (le_of_dvd (pos_of_ne_zero hn) (prod_primeFactors_dvd n))
     rw [← Real.log_prod fun p hp ↦ mod_cast (prime_of_mem_primeFactors hp).ne_zero]
     exact Real.log_le_log hpos hprod
+
+/-- Since every prime divisor is at least `2`, `n` has at most `log n / log 2` distinct prime
+divisors: `#n.primeFactors * log 2 ≤ log n`. -/
+theorem card_primeFactors_mul_log_two_le (n : ℕ) :
+    (#n.primeFactors : ℝ) * Real.log 2 ≤ Real.log n := calc
+  _ = ∑ _p ∈ n.primeFactors, Real.log 2 := by rw [sum_const, nsmul_eq_mul]
+  _ ≤ ∑ p ∈ n.primeFactors, Real.log p := sum_le_sum fun p hp ↦
+    Real.log_le_log zero_lt_two (mod_cast (prime_of_mem_primeFactors hp).two_le)
+  _ ≤ _ := sum_primeFactors_log_le n
 
 /-- Prime divisors `p ≥ X` of `n` contribute at most `log n / X` to `∑_{p ∣ n} log p / p` for
 `X > 0`. -/

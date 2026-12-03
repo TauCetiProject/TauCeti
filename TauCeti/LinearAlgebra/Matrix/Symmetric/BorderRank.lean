@@ -67,8 +67,7 @@ variable {K n : Type*} [Field K] [Fintype n] {S : Matrix n n K}
 for the dot product, to the kernel. -/
 theorem IsSymm.mem_range_mulVecLin_iff (hS : S.IsSymm) (v : n → K) :
     v ∈ LinearMap.range S.mulVecLin ↔ ∀ z ∈ LinearMap.ker S.mulVecLin, v ⬝ᵥ z = 0 := by
-  simp_rw [mem_range_mulVecLin_iff_forall_vecMul_eq_zero, LinearMap.mem_ker, mulVecLin_apply,
-    ← mulVec_transpose, hS.eq, dotProduct_comm v]
+  rw [← mem_range_mulVecLin_transpose_iff, hS.eq]
 
 /-- The splitting of a vector on `n ⊕ Unit` into its restriction to `n` and its last coordinate. -/
 private def sumUnitSplit : (n ⊕ Unit → K) ≃ₗ[K] (n → K) × K :=
