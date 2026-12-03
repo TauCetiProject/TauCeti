@@ -47,6 +47,10 @@ for fractional covers then gives the bound.
 * `TauCeti.isGreedy_append_singleton_iff`: `l ++ [i]` is greedy exactly when `l` is and `i` is a
   greedy choice after `l`.
 * `TauCeti.IsGreedy.nodup`: a greedy list has no repeated entry.
+* `TauCeti.IsGreedy.exists_append_singleton_of_gain_pos`: if some set has positive gain and
+  zero-gain sets have nonnegative costs, the greedy list admits a further greedy step.
+* `TauCeti.IsGreedy.exists_extension_cover`: for finitely many sets with nonnegative costs,
+  a greedy list extends to a greedy list after which every gain is zero.
 * `TauCeti.IsGreedy.exists_price`: the prices of a greedy list.
 * `TauCeti.IsGreedy.sum_cost_le_harmonic_mul`: the harmonic bound against fractional covers.
 * `TauCeti.IsGreedy.sum_cost_le_harmonic_mul_finsum`: the harmonic bound against covers.
@@ -168,6 +172,48 @@ theorem IsGreedy.nodup (hl : IsGreedy c S l) : l.Nodup := by
     obtain ⟨hl, hi, -⟩ := isGreedy_append_singleton_iff.1 hl
     rw [← List.concat_eq_append, List.nodup_concat]
     exact ⟨fun h ↦ (gain_eq_zero_of_mem h).not_gt hi, ih hl⟩
+
+/-- For a finite index type, if some set has positive gain and the sets with zero gain have
+nonnegative costs, a greedy list `l` can make another greedy step. -/
+theorem IsGreedy.exists_append_singleton_of_gain_pos [Finite ι] (hl : IsGreedy c S l)
+    (hc : ∀ j, gain S l j = 0 → 0 ≤ c j) (hpos : ∃ j, 0 < gain S l j) :
+    ∃ i, IsGreedy c S (l ++ [i]) := by
+  classical
+  let _ : Fintype ι := Fintype.ofFinite ι
+  let choices : Finset ι := univ.filter (fun j ↦ 0 < gain S l j)
+  have hchoices : choices.Nonempty := by
+    obtain ⟨j, hj⟩ := hpos
+    exact ⟨j, mem_filter.mpr ⟨mem_univ _, hj⟩⟩
+  obtain ⟨i, hi, hmin⟩ := choices.exists_min_image (fun j ↦ c j / gain S l j) hchoices
+  have hiPos : 0 < gain S l i := (mem_filter.mp hi).2
+  refine ⟨i, isGreedy_append_singleton_iff.mpr ⟨hl, hiPos, fun j ↦ ?_⟩⟩
+  by_cases hj : 0 < gain S l j
+  · have hjmem : j ∈ choices := mem_filter.mpr ⟨mem_univ _, hj⟩
+    exact (div_le_div_iff₀ (Nat.cast_pos.mpr hiPos) (Nat.cast_pos.mpr hj)).mp (hmin j hjmem)
+  · have hjzero : gain S l j = 0 := Nat.eq_zero_of_not_pos hj
+    rw [hjzero, Nat.cast_zero, mul_zero]
+    exact mul_nonneg (hc j hjzero) (Nat.cast_nonneg _)
+
+/-- For a finite index type and nonnegative costs `c`, a greedy list `l` is a prefix of a greedy
+list after which every gain is zero, so its entries cover every element of the family `S`. -/
+theorem IsGreedy.exists_extension_cover [Finite ι] (hl : IsGreedy c S l) (hc : ∀ j, 0 ≤ c j) :
+    ∃ L : List ι, l <+: L ∧ IsGreedy c S L ∧ ∀ j, gain S L j = 0 := by
+  classical
+  let _ : Fintype ι := Fintype.ofFinite ι
+  generalize hn : Fintype.card ι - l.length = n
+  induction n using Nat.strong_induction_on generalizing l with
+  | ind n ih =>
+    by_cases hzero : ∀ j, gain S l j = 0
+    · exact ⟨l, ⟨[], by simp⟩, hl, hzero⟩
+    obtain ⟨j, hj⟩ := not_forall.mp hzero
+    have hpos : ∃ j, 0 < gain S l j := ⟨j, Nat.pos_of_ne_zero hj⟩
+    obtain ⟨i, hi⟩ := hl.exists_append_singleton_of_gain_pos (fun j _ ↦ hc j) hpos
+    have hlt : Fintype.card ι - (l ++ [i]).length < n := by
+      have hle : (l ++ [i]).length ≤ Fintype.card ι := hi.nodup.length_le_card
+      simp only [List.length_append, List.length_singleton] at hle ⊢
+      omega
+    obtain ⟨L, hprefix, hL, hgain⟩ := ih _ hlt hi rfl
+    exact ⟨L, (List.prefix_append l [i]).trans hprefix, hL, hgain⟩
 
 /-- The price of the elements newly covered at a greedy step, compared with the cost of the set
 `S j`. If the entry has cost `a` and gain `g`, and `S j` loses `r - r'` of its `r` uncovered
