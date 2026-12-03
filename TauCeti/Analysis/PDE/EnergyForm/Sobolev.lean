@@ -66,11 +66,10 @@ domain trapped in a slab. The resulting bound
 
 holds outright (`TauCeti.PDE.UniformlyEllipticOn.mul_norm_sq_le_energyFormH1_self_of_poincare`),
 and it *is* coercivity once its constant is positive, for which
-`TauCeti.PDE.energyFormH1_poincare_constant_pos`
-supplies the sufficient smallness condition `βP < λ` relating the drift to the ellipticity and
-the domain; with no drift there is no smallness condition at all. The
-condition is what this estimate needs, not a proof that coercivity fails without it; when
-coercivity is genuinely unavailable, the Fredholm alternative
+`TauCeti.PDE.energyFormH1_poincare_constant_pos` supplies the sufficient smallness condition
+`βP < λ` relating the drift to the ellipticity and the domain; with no drift there is no
+smallness condition at all. The condition is what this estimate needs, not a proof that
+coercivity fails without it; when coercivity is genuinely unavailable, the Fredholm alternative
 (`TauCeti/Analysis/PDE/FredholmAlternative.lean`) takes the place of Lax--Milgram.
 
 Boundedness is the other half of the pair the energy method needs, and it comes from the
@@ -156,9 +155,10 @@ estimates do not see the boundary.
   lower bound `λ‖∇u‖²_{L²} ≤ a(u, u)` when the drift vanishes, and
   `TauCeti.PDE.UniformlyEllipticOn.div_mul_norm_sq_le_energyFormH1_self_of_zero_drift`: the
   corresponding `H¹`-norm lower bound for any function satisfying a Poincaré inequality.
-* `TauCeti.PDE.mul_norm_gradient_sq_le_energyFormH1_self` and
-  `TauCeti.PDE.garding_energyFormH1_self_of_mass_lower_bound_with_parameter`: the last bound and
-  Gårding's inequality from a.e. coefficient bounds; the uniformly elliptic versions follow.
+* `TauCeti.PDE.mul_norm_gradient_sq_le_energyFormH1_self`: `λ‖∇u‖² ≤ a(u, u)` if `b = 0` a.e., and
+  `TauCeti.PDE.garding_energyFormH1_self_of_mass_lower_bound_with_parameter`: the Gårding bound
+  `(λ - ε)‖∇u‖² + (δ - β²/(4ε))‖u‖² ≤ a(u, u)`, `ε > 0`, from a.e. bounds `λ‖ξ‖² ≤ ξ ⬝ a ξ`,
+  `‖b‖ ≤ β`, `δ ≤ c` (`0 ≤ c` in the first); the uniformly elliptic versions follow.
 * `TauCeti.PDE.abs_energyFormH1_sub_energyFormH1_le`: `|B(u, v) - B'(u, v)| ≤ (Λ + β + γ) ‖u‖ ‖v‖`
   when the coefficient differences are bounded by `Λ, β, γ`.
 * `TauCeti.PDE.norm_energyFormH1L_le_of_bounds`: the bundled form's operator-norm bound, stated
