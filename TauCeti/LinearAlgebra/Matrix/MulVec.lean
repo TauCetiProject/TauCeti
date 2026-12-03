@@ -62,6 +62,9 @@ reproduce every product `A *ᵥ x`.
 A `2 × 2` matrix acts linearly on pairs `K × K` by `Matrix.toLinProd` via
 `LinearEquiv.finTwoArrow`.
 
+When `C = ρ * M.map g` for a ring homomorphism `g`, any right kernel vector `a` of `M` transports
+to a right kernel vector `g ∘ a` of `C` (`Matrix.mulVec_comp_eq_zero_of_eq_mul_map`).
+
 ## Main definitions
 
 * `Matrix.toLinProd`: the linear action of a `2 × 2` matrix on `K × K`.
@@ -104,6 +107,16 @@ A `2 × 2` matrix acts linearly on pairs `K × K` by `Matrix.toLinProd` via
 * `Matrix.toLinProd_apply`: explicit coordinate formula for `Matrix.toLinProd M q`.
 * `Matrix.toLinProd_finTwoArrowEquiv`: transport of `Matrix.toLinProd` along
   `finTwoArrowEquiv`.
+* `Matrix.mulVec_comp_eq_zero_of_eq_mul_map`: if `C = ρ * M.map g` and `M *ᵥ a = 0`, then
+  `C *ᵥ (g ∘ a) = 0`.
+
+## Provenance
+
+`Matrix.mulVec_comp_eq_zero_of_eq_mul_map` is adapted from `grh-lean`
+(https://github.com/lsernau/grh-lean at commit `647eeedb4f0aad9f7b0068b7d46818b5e505f4fe`,
+Apache 2.0, Copyright 2026 Anthropic, PBC), file `src/Lib/PadicHodge/Kisin/PeriodMatrixFrame.lean`
+(`New.Lift.Chart.map_mulVec_comp_eq_zero_of_eq_mul_smul`), generalized to arbitrary semirings and
+rectangular matrices.
 -/
 
 public section
@@ -368,5 +381,15 @@ theorem toLinProd_finTwoArrowEquiv {K : Type*} [CommSemiring K]
   simp [toLinProd, LinearEquiv.conj_apply_apply, hv]
 
 end ToLinProd
+
+/-- If `C = ρ * M.map g` for a ring homomorphism `g : R →+* S` and `M *ᵥ a = 0`, then
+`C *ᵥ (g ∘ a) = 0`. -/
+theorem mulVec_comp_eq_zero_of_eq_mul_map {l R S : Type*} [Fintype m] [Semiring R] [Semiring S]
+    {g : R →+* S} {M : Matrix m n R} {ρ : Matrix l m S} {C : Matrix l n S} {a : n → R}
+    (hC : C = ρ * M.map g) (ha : M *ᵥ a = 0) :
+    C *ᵥ (g ∘ a) = 0 := by
+  have hma : M.map g *ᵥ (g ∘ a) = 0 :=
+    funext fun i ↦ by simp [← g.map_mulVec, ha]
+  rw [hC, ← mulVec_mulVec, hma, mulVec_zero]
 
 end Matrix
