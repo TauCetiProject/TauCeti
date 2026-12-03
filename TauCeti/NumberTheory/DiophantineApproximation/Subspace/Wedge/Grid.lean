@@ -392,7 +392,7 @@ theorem exists_finset_forall_plucker_mem_approxDomain [LinearOrder ι]
     field_simp
     ring
 
-/-- **Domains above a level are recovered from finitely many wedge hyperplanes**
+/-- **Domains above a level are recovered from hyperplanes of finitely many wedge systems**
 (Bombieri–Gubler 7.5.30–7.5.33; Evertse 1996, Lemma 18). Let the forms `L` be linearly
 independent at the infinite places and at `S₀`, and let `approxWeight S₀ c < 0`. There are a level
 `Q₀` and, for each exterior degree `p`, a finite set `𝒞 p` of exponent systems of negative weight
