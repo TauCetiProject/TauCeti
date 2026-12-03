@@ -92,7 +92,7 @@ theorem ContMDiff.exists_apply_mk_eq_mul_add [IsZLattice ℝ L]
   have hπ' := TauCeti.isLocalDiffeomorph_addQuotientMk (G := L') (M := ℂ) (I := 𝓘(ℂ)) (n := n)
   have hFd : Differentiable ℂ F := by
     refine (contMDiff_iff_contDiff.mp ?_).differentiable hn
-    refine ContMDiff.of_comp_isLocalDiffeomorph hπ' F.continuous ?_
+    refine (hπ'.comp_contMDiff_iff F.continuous).1 ?_
     rw [show Quotient.mk (AddAction.orbitRel L' ℂ) ∘ F = f ∘ Quotient.mk _ from funext hFπ]
     exact hf.comp TauCeti.isLocalDiffeomorph_addQuotientMk.contMDiff
   -- Translating by a period of `L` changes the lift by a constant of `L'`.
