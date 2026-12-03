@@ -255,8 +255,8 @@ theorem exists_contMDiff_pseudodifferentialKernel_eq_integral_of_ne [NeZero n]
   have hPQ := pseudodifferentialKernel_comp_smulLeftCLM_eq (μ := μ) hP hQ hff₁ hgg₁
   refine ⟨{p | f p.1 = 1 ∧ g p.2 = 1}, prod_mem_nhds hf hg, k, hk, fun Φ hΦ ↦ ?_⟩
   -- On tests supported where `f ⊗ g = 1`, multiplication by `f ⊗ g` is the identity.
-  have hΦ' : smulLeftCLM fg Φ = Φ := smulLeftCLM_eq_self fun p hp ↦ by
-    obtain ⟨h₁, h₂⟩ := hΦ hp
+  have hΦ' : smulLeftCLM fg Φ = Φ := smulLeftCLM_eq_self_of_forall_ne_zero fun p hp ↦ by
+    obtain ⟨h₁, h₂⟩ := hΦ (subset_closure hp)
     simp [fg, h₁, h₂]
   rw [← hΦ', ← ContinuousLinearMap.comp_apply, hPQ, ContinuousLinearMap.comp_apply, hΦ', hQk]
 

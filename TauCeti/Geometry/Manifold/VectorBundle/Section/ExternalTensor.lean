@@ -170,7 +170,7 @@ over `(x, y)`, form a smooth map of total spaces. -/
 private theorem contMDiff_totalSpace_tmul_right (t : BundleTest J G W) :
     ContMDiff ((I.prod J).prod 𝓘(ℝ, F)) ((I.prod J).prod 𝓘(ℝ, ProjectiveTensor ℝ F G)) ∞
       (fun p : TotalSpace F
-          (((ContMDiffMap.fst : C^∞⟮I.prod J, M × N; I, M⟯) : C(M × N, M)) *ᵖ V) ↦
+          (ContinuousMap.ofClass (ContMDiffMap.fst : C^∞⟮I.prod J, M × N; I, M⟯) *ᵖ V) ↦
         (⟨p.proj, (p.snd ⊗ₜ[ℝ] (t p.proj.2 : W p.proj.2) : ExternalTensor ℝ V W p.proj)⟩ :
           TotalSpace (ProjectiveTensor ℝ F G) (ExternalTensor ℝ V W))) := by
   refine ContMDiff.tmul_section (b := TotalSpace.proj) contMDiff_id ?_
@@ -185,7 +185,7 @@ omit [IsManifold I ∞ M] [IsManifold J ∞ N] [ContMDiffVectorBundle ∞ F V I]
 private theorem contMDiff_totalSpace_tmul_left (s : BundleTest I F V) :
     ContMDiff ((I.prod J).prod 𝓘(ℝ, G)) ((I.prod J).prod 𝓘(ℝ, ProjectiveTensor ℝ F G)) ∞
       (fun p : TotalSpace G
-          (((ContMDiffMap.snd : C^∞⟮I.prod J, M × N; J, N⟯) : C(M × N, N)) *ᵖ W) ↦
+          (ContinuousMap.ofClass (ContMDiffMap.snd : C^∞⟮I.prod J, M × N; J, N⟯) *ᵖ W) ↦
         (⟨p.proj, ((s p.proj.1 : V p.proj.1) ⊗ₜ[ℝ] p.snd : ExternalTensor ℝ V W p.proj)⟩ :
           TotalSpace (ProjectiveTensor ℝ F G) (ExternalTensor ℝ V W))) := by
   refine ContMDiff.tmul_section (b := TotalSpace.proj) ?_ contMDiff_id

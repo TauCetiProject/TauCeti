@@ -111,7 +111,7 @@ theorem exists_norm_le_norm_sub_inclusionInDoubleDual_le_of_uniformConvexSpace
       StrongDual.toWeakDual_apply, dual_def]
   set U : Set (WeakDual 𝕜 (StrongDual 𝕜 E)) := {ψ | r - δ / 2 < re (ψ f)}
   have hU : IsOpen U := isOpen_lt continuous_const
-    (continuous_re.comp (WeakDual.eval_continuous f))
+    (continuous_re.comp (WeakDual.continuous_eval continuous_id f))
   set B := inclusionInDoubleDualWeak 𝕜 E '' (toWeakSpace 𝕜 E '' closedBall 0 r)
   have hφB : StrongDual.toWeakDual φ ∈ U ∩ closure B := by
     refine ⟨hφf, ?_⟩

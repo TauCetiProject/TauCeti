@@ -39,7 +39,7 @@ private def conjugateAlternating (n : ℕ) :
   map_eq_zero_of_eq' a i j hij hne := by
     simpa only [MultilinearMap.toFun_eq_coe, LinearMap.compMultilinearMap_apply,
       MultilinearMap.compLinearMap_apply,
-      LinearEquiv.coe_coe, coe_toConjₗ, coe_toConjₗ_symm, toConj_zero,
+      LinearEquiv.coe_toLinearMap, coe_toConjₗ, coe_toConjₗ_symm, toConj_zero,
       AlternatingMap.coe_multilinearMap] using
       congrArg (toConj : (⋀[ℂ]^n V) ≃ Conjugate (⋀[ℂ]^n V))
         ((ιMulti ℂ n (M := V)).map_eq_zero_of_eq (fun k => ofConj (a k))
@@ -54,7 +54,7 @@ def conjugateMap (n : ℕ) : ⋀[ℂ]^n (Conjugate V) →ₗ[ℂ] Conjugate (⋀
   rw [conjugateMap, alternatingMapLinearEquiv_apply_ιMulti]
   simp only [conjugateAlternating, AlternatingMap.coe_mk,
     LinearMap.compMultilinearMap_apply, MultilinearMap.compLinearMap_apply,
-    LinearEquiv.coe_coe, coe_toConjₗ, coe_toConjₗ_symm, Function.comp_def,
+    LinearEquiv.coe_toLinearMap, coe_toConjₗ, coe_toConjₗ_symm, Function.comp_def,
     AlternatingMap.coe_multilinearMap]
 
 /-- The inverse map is obtained by applying the same construction to the conjugate module
@@ -79,7 +79,7 @@ private theorem conjugateMapInv_ιMulti (n : ℕ) (a : Fin n → V) :
     ext a
     simpa using congrArg toConj (h a)
   ext a
-  simpa only [LinearMap.comp_apply, LinearMap.conjugateMap_apply, LinearEquiv.coe_coe,
+  simpa only [LinearMap.comp_apply, LinearMap.conjugateMap_apply, LinearEquiv.coe_toLinearMap,
     doubleConjugateLinearEquiv_symm_apply, ofConj_toConj, toConj_ofConj] using
     congrArg (fun k => ofConj (k (ofConj a))) h'
 

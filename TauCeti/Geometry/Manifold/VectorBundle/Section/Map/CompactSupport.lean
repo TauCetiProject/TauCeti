@@ -262,17 +262,18 @@ A linear map `T` from the bundle tests of `V` to those of `V'` given by `(T s)(x
 is continuous for the test topologies, provided it sends the tests supported in each compact set
 to tests supported in a fixed compact set. -/
 theorem continuous_of_apply_eq_pullback (g : C^∞⟮IX, X; I, M⟯)
-    (ϕ : ∀ x, ((g : C(X, M)) *ᵖ V) x → V' x)
+    (ϕ : ∀ x, ((ContinuousMap.ofClass g) *ᵖ V) x → V' x)
     (hϕ : ContMDiff (IX.prod 𝓘(ℝ, F)) (IX.prod 𝓘(ℝ, F')) ∞
-      (fun p : TotalSpace F ((g : C(X, M)) *ᵖ V) ↦ (⟨p.proj, ϕ p.proj p.snd⟩ : TotalSpace F' V')))
+      (fun p : TotalSpace F ((ContinuousMap.ofClass g) *ᵖ V) ↦
+        (⟨p.proj, ϕ p.proj p.snd⟩ : TotalSpace F' V')))
     (T : BundleTest I F V →ₗ[ℝ] BundleTest IX F' V') (hT : ∀ s x, T s x = ϕ x (s (g x)))
     (hsupp : ∀ K : Compacts M, ∃ L : Compacts X, ∀ s : BundleTest I F V,
       closure {x | s x ≠ 0} ⊆ K → closure {x | T s x ≠ 0} ⊆ L) :
     Continuous T := by
   let e : M → Trivialization F (π F V) := fun x ↦ trivializationAt F V x
   let U : M → Opens M := fun x ↦ ⟨_, (e x).open_baseSet⟩
-  let eX := fun x ↦ (e x).pullback (g : C(X, M))
-  let UX := fun x ↦ Opens.comap (g : C(X, M)) (U x)
+  let eX := fun x ↦ (e x).pullback (ContinuousMap.ofClass g)
+  let UX := fun x ↦ Opens.comap (ContinuousMap.ofClass g) (U x)
   have hUX : ∀ x, (UX x : Set X) ⊆ (eX x).baseSet := fun _ _ hx ↦ hx
   let e' := fun x : X ↦ trivializationAt F' V' x
   let U' : X → Opens X := fun x ↦ ⟨_, (e' x).open_baseSet⟩
@@ -297,7 +298,11 @@ theorem continuous_of_apply_eq_pullback (g : C^∞⟮IX, X; I, M⟯)
     rw [Set.mem_ofPred_eq, ContMDiffSection.map_apply] at hx
     simpa [hT, pullback_apply] using hx
   · ext x
-    simp [hT, pullback_apply]
+    refine Eq.trans ?_ (hT _ x).symm
+    simp only [Function.comp_apply, LinearEquiv.symm_apply_apply, ofSupportedIn_apply,
+      ContMDiffSection.map_apply]
+    -- The fibre of `g*V` at `x` is `V (g x)`.
+    erw [pullback_apply]
 
 end Pullback
 
