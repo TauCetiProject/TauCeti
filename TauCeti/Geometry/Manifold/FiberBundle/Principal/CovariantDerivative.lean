@@ -90,7 +90,13 @@ variable {B G : Type*}
   {P : B → Type*} [TopologicalSpace (TotalSpace G P)] [∀ b, TopologicalSpace (P b)]
   [FiberBundle G P] [∀ b, MulAction Gᵐᵒᵖ (P b)]
   [IsManifold IB ∞ B] [LieGroup IG ∞ G] [ContMDiffFiberBundle ∞ G P IB IG] [PrincipalBundle G P]
-  [FiniteDimensional ℝ EG] {β : EG →L[ℝ] EG →L[ℝ] EG}
+  {β : EG →L[ℝ] EG →L[ℝ] EG}
+
+/-! ### The bracket of tensorial forms -/
+
+section Bracket
+
+variable [CompleteSpace EG]
 
 namespace IsAdTensorialForm
 
@@ -109,6 +115,35 @@ theorem wedgeWith (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆)
   · rw [SmoothForm.mpullback_wedgeWith, hη.mpullback_op_smul, hη'.mpullback_op_smul,
       SmoothForm.mapCoeff_wedgeWith β β _ _ _
         (Lie.adjointContinuousLinearMap_apply_of_eq_lie hβ g⁻¹)]
+
+end IsAdTensorialForm
+
+variable (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆) {k l : ℕ}
+
+/-- The **bracket of tensorial forms** `(η, η') ↦ [η ∧ η']`, the paired wedge by the bracket of the
+Lie algebra, as a bilinear map of the spaces of tensorial forms. -/
+def adBracket :
+    adTensorialForms G P IB IG k →ₗ[ℝ] adTensorialForms G P IB IG l →ₗ[ℝ]
+      adTensorialForms G P IB IG (k + l) :=
+  LinearMap.mk₂ ℝ (fun η η' ↦ ⟨SmoothForm.wedgeWith β (η : SmoothForm _ _ EG k) η',
+      mem_adTensorialForms.2 ((mem_adTensorialForms.1 η.property).wedgeWith hβ
+        (mem_adTensorialForms.1 η'.property))⟩)
+    (fun _ _ _ ↦ Subtype.ext (LinearMap.map_add₂ _ _ _ _))
+    (fun _ _ _ ↦ Subtype.ext (LinearMap.map_smul₂ _ _ _ _))
+    (fun _ _ _ ↦ Subtype.ext (map_add _ _ _))
+    (fun _ _ _ ↦ Subtype.ext (map_smul _ _ _))
+
+@[simp]
+theorem coe_adBracket (η : adTensorialForms G P IB IG k) (η' : adTensorialForms G P IB IG l) :
+    (adBracket hβ η η' : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG (k + l)) =
+      SmoothForm.wedgeWith β (η : SmoothForm _ _ EG k) η' :=
+  (rfl)
+
+end Bracket
+
+variable [FiniteDimensional ℝ EG]
+
+namespace IsAdTensorialForm
 
 variable [IB.Boundaryless] [IG.Boundaryless]
 
@@ -201,30 +236,11 @@ theorem isAdTensorialForm_gaugeCovariantExtDeriv
 
 end IsConnectionForm
 
-/-! ### The covariant derivatives and the bracket on tensorial forms -/
+/-! ### The covariant derivatives on tensorial forms -/
 
 section Bundled
 
-variable (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆) {k l : ℕ}
-
-/-- The **bracket of tensorial forms** `(η, η') ↦ [η ∧ η']`, the paired wedge by the bracket of the
-Lie algebra, as a bilinear map of the spaces of tensorial forms. -/
-def adBracket :
-    adTensorialForms G P IB IG k →ₗ[ℝ] adTensorialForms G P IB IG l →ₗ[ℝ]
-      adTensorialForms G P IB IG (k + l) :=
-  LinearMap.mk₂ ℝ (fun η η' ↦ ⟨SmoothForm.wedgeWith β (η : SmoothForm _ _ EG k) η',
-      mem_adTensorialForms.2 ((mem_adTensorialForms.1 η.property).wedgeWith hβ
-        (mem_adTensorialForms.1 η'.property))⟩)
-    (fun _ _ _ ↦ Subtype.ext (LinearMap.map_add₂ _ _ _ _))
-    (fun _ _ _ ↦ Subtype.ext (LinearMap.map_smul₂ _ _ _ _))
-    (fun _ _ _ ↦ Subtype.ext (map_add _ _ _))
-    (fun _ _ _ ↦ Subtype.ext (map_smul _ _ _))
-
-@[simp]
-theorem coe_adBracket (η : adTensorialForms G P IB IG k) (η' : adTensorialForms G P IB IG l) :
-    (adBracket hβ η η' : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG (k + l)) =
-      SmoothForm.wedgeWith β (η : SmoothForm _ _ EG k) η' :=
-  (rfl)
+variable (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆)
 
 variable [IB.Boundaryless] [IG.Boundaryless]
   {A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1}
