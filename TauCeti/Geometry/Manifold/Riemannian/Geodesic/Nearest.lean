@@ -44,7 +44,7 @@ In the namespace `TauCeti.Manifold`:
   `γ a`.
 * `IsGeodesicCurve.inner_curveVelocity_eq_zero_of_pathELength_le_infEDist`: the same for a
   geodesic defined for all time.
-* `inner_mfderiv_curveVelocity_eq_zero_of_pathELength_le_infEDist`: such a geodesic is orthogonal
+* `inner_curveVelocity_mfderiv_eq_zero_of_pathELength_le_infEDist`: such a geodesic is orthogonal
   to the range of the differential at an interior point of any `C²` map whose values near that
   point lie in `N`.
 * `exists_isGeodesicCurve_pathELength_eq_infEDist`: in a complete Riemannian manifold, the
@@ -153,7 +153,7 @@ variable {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
 `infEDist (γ b) N` from its endpoint to a set `N`. If `f` is `C²` at an interior point `x` with
 `f x = γ a` and `f y ∈ N` for `y` near `x`, then the initial velocity of `γ` is orthogonal to the
 range of `mfderiv I' I f x`. -/
-theorem inner_mfderiv_curveVelocity_eq_zero_of_pathELength_le_infEDist (hab : a < b)
+theorem inner_curveVelocity_mfderiv_eq_zero_of_pathELength_le_infEDist (hab : a < b)
     (hγ : ∀ t ∈ Icc a b, ContMDiffAt 𝓘(ℝ, ℝ) I 2 γ t) (hgeo : IsGeodesicCurveOn I γ (Ioo a b))
     (hmin : Manifold.pathELength I γ a b ≤ infEDist (γ b) N) {f : P → M} {x : P}
     (hx : I'.IsInteriorPoint x) (hf : ContMDiffAt I' I 2 f x) (hfx : f x = γ a)
@@ -193,12 +193,11 @@ theorem exists_isGeodesicCurve_pathELength_eq_infEDist {N : Set M} (hN : IsClose
     IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := ∞)
   have := properSpace_of_completeSpace I (M := M)
   obtain ⟨q, hqN, hq⟩ := hN.exists_infDist_eq_dist hne p
-  obtain ⟨γ, hγ, hγ2, hγ0, hγ1, hspeed⟩ :=
+  obtain ⟨γ, hγ, _, hγ0, hγ1, hspeed⟩ :=
     exists_isGeodesicCurve_norm_curveVelocity_eq_dist_div (I := I) zero_lt_one q p
   refine ⟨γ, hγ, hγ0 ▸ hqN, hγ1, ?_⟩
-  rw [(hγ2.of_le one_le_two).contMDiffOn.pathELength_eq_ofReal_integral_norm_curveVelocity
-      isOpen_univ (subset_univ _)]
-  simp only [hspeed, sub_zero, div_one, intervalIntegral.integral_const, smul_eq_mul, one_mul]
-  rw [dist_comm, ← hq, infDist, ENNReal.ofReal_toReal (infEDist_ne_top hne)]
+  rw [pathELength_eq_of_norm_curveVelocity_eq (C := dist q p) fun t _ ↦ by
+      rw [hspeed, sub_zero, div_one], sub_zero, ENNReal.ofReal_one, mul_one,
+    dist_comm, ← hq, infDist, ENNReal.ofReal_toReal (infEDist_ne_top hne)]
 
 end TauCeti.Manifold
