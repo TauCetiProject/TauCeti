@@ -583,7 +583,7 @@ theorem twistedTranslate_mul_twistedTranslate_sub_mem_thetaSpace
   have h_char : D'.riemannChar (u₀ - t) * (D - D').riemannChar u₀ = 1 := by
     ext l
     simp only [mul_apply, riemannChar_apply, one_apply, ← Circle.exp_add, ← mul_add, map_sub,
-      LinearMap.sub_apply, riemannForm_sub]
+      LinearMap.sub_apply]
     have h0 : D'.riemannForm u₀ l - D'.riemannForm t l +
         (D.riemannForm u₀ l - D'.riemannForm u₀ l) = 0 := by
       linarith [hu₀ l]
