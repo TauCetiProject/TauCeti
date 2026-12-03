@@ -193,11 +193,11 @@ instance isFiniteMeasure_sum_map_dirac (s : Multiset X) :
   | empty => simp only [map_zero, sum_zero]; infer_instance
   | cons a s ih => simp only [map_cons, sum_cons]; infer_instance
 
-open Classical in
 /-- The counting measure of a multiset gives a set the number of entries it contains,
 with multiplicity. -/
 @[simp]
-theorem measure_apply_sum_map_dirac [MeasurableSingletonClass X] (t : Multiset X) (s : Set X) :
+theorem measure_apply_sum_map_dirac [MeasurableSingletonClass X] (t : Multiset X) (s : Set X)
+    [DecidablePred (· ∈ s)] :
     (t.map Measure.dirac).sum s = (t.filter (· ∈ s)).card := by
   induction t using Multiset.induction_on with
   | empty => simp
