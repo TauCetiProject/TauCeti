@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Basic
+public import TauCeti.LinearAlgebra.Dual.BaseChange
 public import Mathlib.LinearAlgebra.Contraction
 
 /-!
@@ -16,7 +17,9 @@ canonically `A ⊗ P*`. The identification preserves the additive group law and 
 in `A`. The dual here is essential: `Spec (Sym P)` represents linear forms on `P`.
 
 The construction combines `AdditiveGroup.pointsMulEquiv` with Mathlib's finite-projective
-tensor–Hom equivalence `dualTensorHomEquiv`.
+tensor–Hom equivalence `dualTensorHomEquiv`. The linear map `P →ₗ[R] A` of the
+point with coordinates `x` is the one attached to `x` by
+`TauCeti.Module.Dual.baseChangeLinearMapEquiv`.
 
 ## References
 
@@ -53,6 +56,20 @@ theorem tensorPointsMulEquiv_tmul_apply_ι (a : A) (φ : Module.Dual R P) (p : P
         (SymmetricAlgebra.ι R P p) = φ p • a := by
   rw [tensorPointsMulEquiv_apply_ι]
   simp
+
+/-- The linear map `P →ₗ[R] A` of the point with tensor coordinates `x` is the one attached to
+`x` by `Module.Dual.baseChangeLinearMapEquiv`. -/
+@[simp]
+theorem toLinearMap_tensorPointsMulEquiv_comp_ι (x : A ⊗[R] Module.Dual R P) :
+    (tensorPointsMulEquiv P A (Multiplicative.ofAdd x)).ofConv.toLinearMap ∘ₗ
+        SymmetricAlgebra.ι R P = Module.Dual.baseChangeLinearMapEquiv x := by
+  ext p
+  rw [LinearMap.comp_apply, AlgHom.toLinearMap_apply]
+  induction x using TensorProduct.inductionOn with
+  | tmul a φ => simp [Algebra.smul_def, mul_comm]
+  | add x y hx hy =>
+    simp only [tensorPointsMulEquiv_apply_ι, map_add, LinearMap.add_apply] at hx hy ⊢
+    rw [hx, hy]
 
 /-- Tensor coordinates commute with changes of the value algebra. -/
 theorem mapValue_tensorPointsMulEquiv {B : Type*} [CommSemiring B] [Algebra R B]

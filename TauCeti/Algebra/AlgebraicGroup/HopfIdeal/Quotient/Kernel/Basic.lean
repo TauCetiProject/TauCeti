@@ -31,6 +31,8 @@ Hopf-algebra morphisms, and for Hopf-ideal quotients; the coordinate-ring triang
 * `TauCeti.CommHopfAlgCat.kernelHopfIdeal`: the kernel Hopf ideal of a morphism.
 * `TauCeti.CommHopfAlgCat.kernelHopfIdeal_toIdeal_le_ker_iff` and
   `TauCeti.CommHopfAlgCat.comp_eq_unit_comp_counit_iff`: the trivialization criterion.
+* `TauCeti.CommHopfAlgCat.kernelHopfIdeal_comp_mkQuotient_eq_augmentation_iff`: the kernel of the
+  restriction to a closed subgroup is trivial exactly when the subgroup meets the kernel trivially.
 * `TauCeti.CommHopfAlgCat.comp_mkQuotient_kernelHopfIdeal`: the coordinate-ring triangle.
 * `TauCeti.CommHopfAlgCat.kernelHopfIdeal_le_iff`: the Hopf-ideal-quotient form.
 
@@ -125,6 +127,16 @@ theorem kernelHopfIdeal_comp_of_surjective (f : H ⟶ K)
     kernelHopfIdeal (f ≫ g) = kernelHopfIdeal g := by
   rw [kernelHopfIdeal_comp, kernelHopfIdeal_eq_augmentation_of_surjective f hf,
     ← kernelHopfIdeal_def]
+
+/-- The restriction of a homomorphism to the closed subgroup cut out by `J` has trivial
+scheme-theoretic kernel exactly when the subgroup meets the kernel trivially. -/
+theorem kernelHopfIdeal_comp_mkQuotient_eq_augmentation_iff (f : H ⟶ K) (J : HopfIdeal R K) :
+    kernelHopfIdeal (f ≫ mkQuotient K J) = HopfIdeal.augmentation R (quotient K J) ↔
+      J ⊔ kernelHopfIdeal f = HopfIdeal.augmentation R K := by
+  rw [kernelHopfIdeal_comp, ← HopfIdeal.comapOfSurjective_eq_comapOfSurjective_iff
+      (mkQuotient K J).hom (mkQuotient_surjective K J),
+    HopfIdeal.comapOfSurjective_map, HopfIdeal.comapOfSurjective_augmentation, sup_comm]
+  simp only [hom_mkQuotient, HopfIdeal.kerOfSurjective_mkBialgHom]
 
 /-- The difference between a morphism value and the counit-unit value lies in the kernel
 Hopf ideal. -/

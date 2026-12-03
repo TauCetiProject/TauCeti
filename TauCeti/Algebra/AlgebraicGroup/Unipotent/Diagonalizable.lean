@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Bialgebra.Equiv
 public import TauCeti.Algebra.Coalgebra.Subcoalgebra.GroupLike
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.EssentialImage
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Basic
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.ClosedImmersion
 public import TauCeti.Algebra.HopfAlgebra.HopfIdeal.Augmentation
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.ClosedSubgroup
 import TauCeti.RingTheory.Smooth.GeometricallyReduced
@@ -56,6 +57,8 @@ In the `TauCeti.FiniteTypeCommHopfAlgCat` namespace:
 * `sup_eq_augmentation_of_groupLikeSpanned_of_smoothUnipotent`: a diagonalizable closed subgroup
   meets a smooth unipotent closed subgroup trivially, in the Hopf-ideal form
   `I ⊔ U = augmentation`.
+* `comp_mkQuotient_surjective_of_groupLikeSpanned`: a geometrically reduced diagonalizable closed
+  subgroup maps by a closed immersion to the quotient by a smooth unipotent subgroup.
 
 ## References
 
@@ -190,5 +193,21 @@ theorem sup_eq_augmentation_of_groupLikeSpanned_of_smoothUnipotent {I U : HopfId
   rw [BialgHom.comp_apply, Bialgebra.counitBialgHom_apply]
   -- The counit of the class of `x` is the counit of `x`, which is zero on the augmentation ideal.
   rw [CoalgHomClass.counit_comp_apply, (HopfIdeal.mem_augmentation k G).mp hx, map_zero]
+
+variable {G} in
+/-- **A diagonalizable closed subgroup maps by a closed immersion to the quotient by a smooth
+unipotent subgroup**, over an algebraically closed field. Let `π : O(Q) ⟶ O(G)` represent a
+homomorphism `G → Q` whose kernel is smooth and unipotent, and let `J` cut out a geometrically
+reduced closed subgroup `D` of `G` whose coordinate algebra is spanned by its group-like elements.
+Then the coordinate map of the composite `D → G → Q` is surjective. -/
+theorem comp_mkQuotient_surjective_of_groupLikeSpanned
+    {Q : FiniteTypeCommHopfAlgCat.{u, u} k} (π : Q.obj ⟶ G.obj)
+    (hπ : smoothUnipotentCommHopfAlgProperty k (quotient G (CommHopfAlgCat.kernelHopfIdeal π)))
+    {J : HopfIdeal k G} (hJ : DiagonalizableGroup.groupLikeSpannedProperty k (quotient G J))
+    [Algebra.IsGeometricallyReduced k (CommHopfAlgCat.quotient G.obj J)] :
+    Function.Surjective (π ≫ CommHopfAlgCat.mkQuotient G.obj J).hom :=
+  CommHopfAlgCat.surjective_of_kernelHopfIdeal_eq_augmentation _
+    ((CommHopfAlgCat.kernelHopfIdeal_comp_mkQuotient_eq_augmentation_iff π J).mpr
+      (sup_eq_augmentation_of_groupLikeSpanned_of_smoothUnipotent G hJ hπ))
 
 end TauCeti.FiniteTypeCommHopfAlgCat
