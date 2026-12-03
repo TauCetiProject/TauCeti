@@ -169,7 +169,8 @@ noncomputable abbrev pullbackMapActionsJoint :
 /-- The component of the fiber isomorphism of `L.pullbackMapActionsHom α` at `l`: the unit of the
 fiber comparison of `L` at `ψ l`, whiskered by `F (α.hom.app l, 1)` and the fiber comparison of `L`
 at `ψ' l`. -/
-noncomputable def pullbackMapActionsFiberIsoApp (l : Λ) (a : LocallyDiscrete (SingleObj H)) :
+private noncomputable def pullbackMapActionsFiberIsoApp (l : Λ)
+    (a : LocallyDiscrete (SingleObj H)) :
     ((Prod.sectR l (SingleObj H)).toPseudofunctor.whiskerLeft (L.pullbackMapActionsJoint α) ≫
       (L.pullback ψ').comparison l).app a ≅ ((L.pullbackMapActions α).comparison l).app a :=
   Cat.Hom.isoMk (Functor.isoWhiskerRight (L.fiberEquivalence (ψ.obj l)).unitIso
@@ -200,7 +201,7 @@ private lemma whiskerLeft_pullbackMapActionsJoint_naturality_hom_app (l : Λ)
 /-- The components `pullbackMapActionsFiberIsoApp` are compatible with the actions of `H`, so that
 they form an invertible modification between the two strong transformations from the restriction
 of the joint pseudofunctor of `L.pullbackMapActions α` to the fiber over `l` to `actions (ψ' l)`. -/
-lemma pullbackMapActionsFiberIsoApp_naturality (l : Λ) {a b : LocallyDiscrete (SingleObj H)}
+private lemma pullbackMapActionsFiberIsoApp_naturality (l : Λ) {a b : LocallyDiscrete (SingleObj H)}
     (f : a ⟶ b) :
     ((Prod.sectR l (SingleObj H)).toPseudofunctor.comp (L.pullbackMapActions α).joint).map f ◁
         (L.pullbackMapActionsFiberIsoApp α l b).hom ≫
@@ -239,8 +240,12 @@ equivalent in the bicategory of lifts of `actions (ψ' l)`. -/
 @[expose] noncomputable def pullbackMapActionsHom :
     (L.pullbackMapActions α).Hom (L.pullback ψ') where
   joint := L.pullbackMapActionsJoint α
+  -- The components are spelled out since this exposed body cannot mention the private
+  -- `pullbackMapActionsFiberIsoApp`; the tactic proof may still use its private naturality lemma.
   fiberIso l :=
-    isoMk (L.pullbackMapActionsFiberIsoApp α l) (L.pullbackMapActionsFiberIsoApp_naturality α l)
+    isoMk (fun _ ↦ Cat.Hom.isoMk (Functor.isoWhiskerRight (L.fiberEquivalence (ψ.obj l)).unitIso
+      (L.jointMap (α.hom.app l) ⋙ (L.fiberEquivalence (ψ'.obj l)).functor)))
+      (by exact L.pullbackMapActionsFiberIsoApp_naturality α l)
 
 @[simp]
 lemma pullbackMapActionsHom_joint :
