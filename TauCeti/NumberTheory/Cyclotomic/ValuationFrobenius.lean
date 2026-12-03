@@ -95,13 +95,10 @@ theorem coe_cyclotomicCharacter_eq_of_valuation_sub_pow_lt_one {l q : ℕ} [Fact
 on `Ω`). -/
 theorem cyclotomicCharacter_eq_one_of_valuation_sub_lt_one {l : ℕ} [Fact l.Prime]
     (hAl : A.valuation l = 1) (hinertia : ∀ x ∈ A, A.valuation (σ x - x) < 1) :
-    cyclotomicCharacter Ω l σ = 1 := by
-  by_cases H : ∀ i : ℕ, ∃ ζ : Ω, IsPrimitiveRoot ζ (l ^ i)
-  · have _ (i : ℕ) : HasEnoughRootsOfUnity Ω (l ^ i) := ⟨H i, rootsOfUnity.isCyclic _ _⟩
-    exact Units.ext <| by
-      simpa only [Units.val_one, Nat.cast_one] using
-        coe_cyclotomicCharacter_eq_of_valuation_sub_pow_lt_one (q := 1) hAl
-          (fun x hx ↦ by simpa only [pow_one] using hinertia x hx)
-  · exact cyclotomicCharacter_eq_one_of_not_forall_isPrimitiveRoot l H σ
+    cyclotomicCharacter Ω l σ = 1 :=
+  (cyclotomicCharacter_eq_of_forall_pow_eq_one l (h := 1) fun _ _ ht ↦ by
+    simpa only [pow_one, RingAut.one_apply] using eq_pow_of_valuation_sub_pow_lt_one (q := 1)
+      (by rw [Nat.cast_pow, map_pow, hAl, one_pow]) ht
+      fun x hx ↦ by simpa only [pow_one] using hinertia x hx).trans (map_one _)
 
 end TauCeti
