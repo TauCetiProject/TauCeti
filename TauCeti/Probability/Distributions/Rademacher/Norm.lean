@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Module.Seminorm.Basic
-public import TauCeti.Probability.Distributions.Rademacher.CoordinateProducts
+public import Mathlib.Probability.Independence.Integration
+public import TauCeti.Probability.Distributions.Rademacher.Basic
 import Mathlib.Analysis.LocallyConvex.WithSeminorms
 import Mathlib.Analysis.Normed.Group.SeparationQuotient
 import Mathlib.Analysis.Normed.Module.HahnBanach
@@ -63,16 +64,22 @@ private theorem norm_le_integral_norm_sum_smul_rademacher_of_normed (s : Finset 
     apply ((hε i hi).ae_iff (by fun_prop : Measurable fun t : ℝ ↦ |t| = 1)).2
     simp [rademacherMeasure_eq]
   have hint (i : ι) (hi : i ∈ s) : Integrable (fun ω ↦ ε j ω * ε i ω) P := by
-    exact (hε j hj).integrable_mul_of_hasLaw_rademacherMeasure (hε i hi)
+    refine ⟨((hε j hj).aemeasurable.mul (hε i hi).aemeasurable).aestronglyMeasurable,
+      HasFiniteIntegral.of_bounded (C := 1) ?_⟩
+    filter_upwards [habs j hj, habs i hi] with ω hjω hiω
+    simp [Real.norm_eq_abs, hjω, hiω]
   have hmoment (i : ι) (hi : i ∈ s) :
       (∫ ω, ε j ω * ε i ω ∂P) = if i = j then 1 else 0 := by
     by_cases hij : i = j
-    · rw [ite_eq_left hij]
-      subst i
-      exact (hε j hj).integral_mul_self_eq_one_of_hasLaw_rademacherMeasure
-    · rw [ite_eq_right hij]
-      exact (hε j hj).integral_mul_eq_zero_of_hasLaw_rademacherMeasure (hε i hi)
-        (hind hj hi (Ne.symm hij))
+    · subst i
+      have hsquare : (fun ω ↦ ε j ω * ε j ω) =ᵐ[P] fun _ ↦ (1 : ℝ) := by
+        filter_upwards [habs j hj] with ω hω
+        nlinarith [sq_abs (ε j ω)]
+      simp [integral_congr_ae hsquare]
+    · rw [(hind hj hi (Ne.symm hij)).integral_fun_mul_eq_mul_integral
+        (hε j hj).aemeasurable.aestronglyMeasurable (hε i hi).aemeasurable.aestronglyMeasurable,
+        (hε j hj).integral_eq, (hε i hi).integral_eq, integral_id_rademacherMeasure]
+      simp [hij]
   obtain ⟨f, hf, hfv⟩ := exists_dual_vector'' ℝ (v j)
   have heval : (∫ ω, ε j ω * f (∑ i ∈ s, ε i ω • v i) ∂P) = ‖v j‖ := by
     simp_rw [map_sum, map_smul, smul_eq_mul, Finset.mul_sum, ← mul_assoc]

@@ -51,8 +51,8 @@ theorem integral_hutchinson {Ω ι : Type*} [MeasurableSpace Ω] [Fintype ι]
     calc
       _ = ∫ x : ℝ, ‖x‖ ^ 2 ∂rademacherMeasure := (hz i).integral_comp hsq.1
       _ = 1 := by
-        simp only [Real.norm_eq_abs, sq_abs, integral_pow_rademacherMeasure,
-          ite_eq_left (by decide : Even (2 : ℕ))]
+        simpa only [Real.norm_eq_abs, sq_abs, ite_eq_left (by decide : Even (2 : ℕ))] using
+          (integral_pow_rademacherMeasure 2)
   simpa only [star_trivial, RCLike.ofReal_real_eq_id, id_eq, hsecond, mul_one, Matrix.trace,
     Matrix.diag_apply] using
     (TauCeti.integral_star_dotProduct_mulVec_eq_sum_diag_of_pairwise_indepFun
