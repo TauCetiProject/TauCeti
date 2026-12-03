@@ -126,7 +126,7 @@ theorem minTensorNorm_rTensor_le (φ : A →CP A') (x : A ⊗[ℂ] B) :
       ‖φ.toContinuousLinearMap‖ * minTensorNorm A B x := by
   obtain ⟨H, _, _, _, ι, hι, -⟩ := CStarAlgebra.exists_faithful_nondegenerate_representation A'
   obtain ⟨F, _, _, _, ρ, hρ, -⟩ := CStarAlgebra.exists_faithful_nondegenerate_representation B
-  let ψ : A →CP (H →L[ℂ] H) := (ι : A' →CP (H →L[ℂ] H)).comp φ
+  let ψ : A →CP (H →L[ℂ] H) := (CompletelyPositiveMap.ofClass ι).comp φ
   have hψ : ‖ψ.toContinuousLinearMap‖ ≤ ‖φ.toContinuousLinearMap‖ :=
     ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg _) fun a ↦ by
       rw [CompletelyPositiveMap.toContinuousLinearMap_apply, CompletelyPositiveMap.comp_apply]
@@ -254,9 +254,9 @@ tensor product map `π ⊗ id`. -/
 @[simp]
 theorem rTensorCP_toCompletelyPositiveLinearMap_apply (π : A →⋆ₙₐ[ℂ] A')
     (x : MinTensorProduct A B) :
-    rTensorCP B (CompletelyPositiveMapClass.toCompletelyPositiveLinearMap π) x =
+    rTensorCP B (CompletelyPositiveMap.ofClass π) x =
       map π (.id ℂ B) x := by
-  have h : rTensorCP B (CompletelyPositiveMapClass.toCompletelyPositiveLinearMap π) =
+  have h : rTensorCP B (CompletelyPositiveMap.ofClass π) =
       (map π (.id ℂ B)).toContinuousLinearMap :=
     continuousLinearMap_ext fun a b ↦ by simp
   simpa using congrArg (fun F : MinTensorProduct A B →L[ℂ] _ ↦ F x) h
@@ -361,7 +361,7 @@ theorem mapCP_comp (φ' : A' →CP A'') (ψ' : B' →CP B'') (φ : A →CP A') (
 @[simp]
 theorem mapCP_toCompletelyPositiveLinearMap_apply (φ : A →⋆ₙₐ[ℂ] A') (ψ : B →⋆ₙₐ[ℂ] B')
     (u : MinTensorProduct A B) :
-    mapCP (φ : A →CP A') (ψ : B →CP B') u = map φ ψ u := by
+    mapCP (CompletelyPositiveMap.ofClass φ) (CompletelyPositiveMap.ofClass ψ) u = map φ ψ u := by
   refine induction_on u (isClosed_eq (map_continuous _) (map_continuous _)) fun x ↦ ?_
   rw [mapCP_of, map_of]
   congr 1
