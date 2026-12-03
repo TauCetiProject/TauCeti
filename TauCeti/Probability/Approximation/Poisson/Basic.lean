@@ -15,10 +15,10 @@ public import TauCeti.MeasureTheory.OptimalTransport.Coupling
 The measure `bernoulliPoissonCoupling` transfers mass from the zero atom of
 `ProbabilityTheory.poissonMeasure` to `(0, 0)` and pairs the remaining Poisson mass with `1`.
 The theorem `isCoupling_bernoulliPoissonCoupling` identifies its marginals, and
-`bernoulliPoissonCoupling_setOf_ne` computes the mass of the unequal pairs. This mass,
-`p * (1 - exp (-p)) ≤ p ^ 2`, bounds the total variation distance between the two laws,
-giving the one-summand step of Le Cam's inequality. The subtraction is justified by
-`smul_dirac_zero_le_poissonMeasure`.
+`bernoulliPoissonCoupling_setOf_ne` computes the mass of the unequal pairs. Twice this mass,
+`2 * p * (1 - exp (-p)) ≤ 2 * p ^ 2`, bounds `tvDist` between the two laws in the
+library normalization, giving the one-summand step of Le Cam’s inequality. The subtraction is
+justified by `smul_dirac_zero_le_poissonMeasure`.
 -/
 
 public section
