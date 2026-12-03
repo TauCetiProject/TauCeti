@@ -159,18 +159,6 @@ end Eval
 variable [MeasurableSpace E] [BorelSpace E] [MeasurableSpace E'] [BorelSpace E']
   (f : C^∞⟮I, X; J, Y⟯)
 
-/-- The cut-off frame data at a point `y`: a smooth cutoff supported in the base set of the
-preferred trivialization of `V` at `y`. -/
-private structure FrameCutoff (F : Type*) [NormedAddCommGroup F] [NormedSpace ℝ F]
-    (V : Y → Type*) [TopologicalSpace (TotalSpace F V)] [∀ y, TopologicalSpace (V y)]
-    [FiberBundle F V] (J : ModelWithCorners ℝ E' H') where
-  /-- The point at whose preferred trivialization the frame is taken. -/
-  base : Y
-  /-- The cutoff. -/
-  cutoff : C^∞⟮J, Y; ℝ⟯
-  /-- The cutoff is supported in the base set of the trivialization. -/
-  tsupport_subset : tsupport cutoff ⊆ (trivializationAt F V base).baseSet
-
 variable {T : BundleDistribution J Y F V}
   (h : ∀ p ∈ BundleTest.waveFrontSet J T, ∀ x, f x = p.proj → p.snd ∘L mfderiv I J f x ≠ 0)
 
@@ -189,7 +177,7 @@ private theorem waveFrontSet_mapCLM_cond {ε : ∀ y, V y →L[ℝ] Trivial Y �
 
 /-- The pullback over the domain of a cut-off frame: `∑ⱼ (f^* ⟨T, εʲ⟩) f^* eⱼ`, for the cut-off
 frame `eⱼ` and dual frame `εʲ` of the cutoff `ψ`. -/
-private def localPullback (d : FrameCutoff F V J) :
+private def localPullback (d : FrameCutoff J F V) :
     BundleDistribution I X F ((ContinuousMap.ofClass f) *ᵖ V) :=
   ∑ j, mapCLM (contMDiff_toSpanSingletonSection
       (((trivializationAt F V d.base).cutoffFrameSection d.cutoff d.tsupport_subset
@@ -234,32 +222,32 @@ private theorem precompCLM_toSpanSingletonSection_precompCLM {ε : ∀ y, V y �
 
 omit [MeasurableSpace E'] [BorelSpace E'] [∀ y, IsTopologicalAddGroup (V y)]
   [∀ y, ContinuousSMul ℝ (V y)] in
-/-- Contracting with the cut-off frame and dual frame of a cutoff `ψ`: summing the contractions
-of `T` with the dual frame, weighted by the contractions of a covector field `ε` with the frame,
-gives `ψ²` times the contraction of `T` with `ε`. -/
-private theorem sum_smulLeftDualCLM_mapCLM_cutoffDualFrame (d : FrameCutoff F V J)
+/-- **Contraction in a cut-off frame.** For a cutoff `ψ` supported in the base set of a
+trivialization `t` of `V`, summing the contractions of `T` with the cut-off dual frame of `ψ`,
+weighted by the contractions of a covector field `ε` with the cut-off frame, gives `ψ²` times the
+contraction of `T` with `ε`. -/
+theorem sum_smulLeftDualCLM_mapCLM_cutoffDualFrame (t : Trivialization F (π F V))
+    [MemTrivializationAtlas t] {ψ : C^∞⟮J, Y; ℝ⟯} (hψ : tsupport ψ ⊆ t.baseSet)
     {ε : ∀ y, V y →L[ℝ] Trivial Y ℝ y}
     (hε : ContMDiff J (J.prod 𝓘(ℝ, F →L[ℝ] ℝ)) ∞
       (fun y ↦ TotalSpace.mk' (F →L[ℝ] ℝ) (E := fun y ↦ V y →L[ℝ] Trivial Y ℝ y) y (ε y)))
     (T : BundleDistribution J Y F V) :
     ∑ j, BundleTest.smulLeftDualCLM
-        (contractSection hε ((trivializationAt F V d.base).cutoffFrameSection d.cutoff
-          d.tsupport_subset (Module.finBasis ℝ F j)))
-        (mapCLM ((trivializationAt F V d.base).contMDiff_cutoffDualFrame d.tsupport_subset
+        (contractSection hε (t.cutoffFrameSection ψ hψ (Module.finBasis ℝ F j)))
+        (mapCLM (t.contMDiff_cutoffDualFrame hψ
           (LinearMap.toContinuousLinearMap ((Module.finBasis ℝ F).coord j))) T) =
-      BundleTest.smulLeftDualCLM (d.cutoff * d.cutoff) (mapCLM hε T) := by
+      BundleTest.smulLeftDualCLM (ψ * ψ) (mapCLM hε T) := by
   have hA : ContMDiff J (J.prod 𝓘(ℝ, F →L[ℝ] ℝ)) ∞
       (fun y ↦ TotalSpace.mk' (F →L[ℝ] ℝ) (E := fun y ↦ V y →L[ℝ] Trivial Y ℝ y) y
-        ((d.cutoff * d.cutoff : C^∞⟮J, Y; ℝ⟯) y • ε y)) :=
-    (d.cutoff * d.cutoff).contMDiff.smul_section hε
+        ((ψ * ψ : C^∞⟮J, Y; ℝ⟯) y • ε y)) :=
+    (ψ * ψ).contMDiff.smul_section hε
   rw [← mapCLM_eq_sum_smulLeftDualCLM hA _ _ _ fun y ↦ ?_]
-  · rw [mapCLM_eq_sum_smulLeftDualCLM hA (Finset.univ : Finset Unit) (fun _ ↦ d.cutoff * d.cutoff)
+  · rw [mapCLM_eq_sum_smulLeftDualCLM hA (Finset.univ : Finset Unit) (fun _ ↦ ψ * ψ)
       (fun _ ↦ hε) fun y ↦ by simp, Finset.sum_const, Finset.card_univ, Fintype.card_unit, one_smul]
   · -- The frame and the dual frame reproduce `ψ² v`.
     refine ContinuousLinearMap.ext fun v ↦ ?_
-    have hv := congrArg (ε y)
-      ((trivializationAt F V d.base).sum_cutoffDualFrame_smul_cutoffFrameSection
-        (Module.finBasis ℝ F) d.tsupport_subset y v)
+    have hv := congrArg (ε y) (t.sum_cutoffDualFrame_smul_cutoffFrameSection
+      (Module.finBasis ℝ F) hψ y v)
     simp only [map_sum, map_smul, smul_eq_mul] at hv
     simp only [ContMDiffMap.coe_mul, Pi.mul_apply, _root_.smul_apply, FunLike.coe_sum,
       Finset.sum_apply, contractSection_apply, smul_eq_mul]
@@ -270,7 +258,7 @@ include h in
 /-- **The local pullback on contracted tests.** Over the set where the cutoff `ψ` of a cut-off frame
 is `1`, the local pullback contracted with the pullback `f^* ε` of a covector field is the scalar
 pullback of the contraction of `T` with `ε`. -/
-private theorem localPullback_precompCLM (d : FrameCutoff F V J) {ε : ∀ y, V y →L[ℝ] Trivial Y ℝ y}
+private theorem localPullback_precompCLM (d : FrameCutoff J F V) {ε : ∀ y, V y →L[ℝ] Trivial Y ℝ y}
     (hε : ContMDiff J (J.prod 𝓘(ℝ, F →L[ℝ] ℝ)) ∞
       (fun y ↦ TotalSpace.mk' (F →L[ℝ] ℝ) (E := fun y ↦ V y →L[ℝ] Trivial Y ℝ y) y (ε y)))
     (φ : DualDensityTest I X ℝ (Trivial X ℝ)) (hφ : ∀ x, φ x ≠ 0 → d.cutoff (f x) = 1) :
@@ -299,7 +287,7 @@ private theorem localPullback_precompCLM (d : FrameCutoff F V J) {ε : ∀ y, V 
         rw [pullback_sum _ _ hS, _root_.sum_apply]
     _ = BundleDistribution.pullback
           (BundleTest.smulLeftDualCLM (d.cutoff * d.cutoff) (mapCLM hε T)) f hψ φ := by
-        rw [pullback_congr f (sum_smulLeftDualCLM_mapCLM_cutoffDualFrame d hε T)]
+        rw [pullback_congr f (sum_smulLeftDualCLM_mapCLM_cutoffDualFrame _ d.tsupport_subset hε T)]
     _ = _ := by
         rw [pullback_smulLeftDualCLM _ (waveFrontSet_mapCLM_cond f h hε),
           BundleTest.smulLeftDualCLM_apply]
@@ -315,7 +303,7 @@ omit [MeasurableSpace E] [BorelSpace E] [MeasurableSpace E'] [BorelSpace E'] [J.
 /-- **Expansion in a cut-off frame.** Where the cutoff of a cut-off frame is `1` along `f`, a
 dual-density test of `f*V` is the sum over the frame of its contractions with the pulled-back
 frame, spread back along the pulled-back dual frame. -/
-private theorem sum_precompCLM_dual_comp_toSpanSingletonSection (d : FrameCutoff F V J)
+private theorem sum_precompCLM_dual_comp_toSpanSingletonSection (d : FrameCutoff J F V)
     (τ : DualDensityTest I X F ((ContinuousMap.ofClass f) *ᵖ V))
     (hτ : ∀ x, τ x ≠ 0 → d.cutoff (f x) = 1) :
     ∑ j, BundleTest.precompCLM (V := (ContinuousMap.ofClass f) *ᵖ V) (W := Trivial X ℝ)
@@ -357,7 +345,7 @@ private theorem sum_precompCLM_dual_comp_toSpanSingletonSection (d : FrameCutoff
 include h in
 /-- **Compatibility of local pullbacks.** On the tests supported where the cutoffs of two cut-off
 frames are both `1` along `f`, their local pullbacks agree. -/
-private theorem localPullback_eq_localPullback (d d' : FrameCutoff F V J)
+private theorem localPullback_eq_localPullback (d d' : FrameCutoff J F V)
     (τ : DualDensityTest I X F ((ContinuousMap.ofClass f) *ᵖ V))
     (hτ : ∀ x, τ x ≠ 0 → d.cutoff (f x) = 1 ∧ d'.cutoff (f x) = 1) :
     localPullback f h d τ = localPullback f h d' τ := by
@@ -370,34 +358,26 @@ private theorem localPullback_eq_localPullback (d d' : FrameCutoff F V J)
 
 /-- The open set of points of `X` mapped by `f` into the interior of the set where the cutoff of a
 cut-off frame is `1`. -/
-private def frameSet (d : FrameCutoff F V J) : Opens X :=
+private def frameSet (d : FrameCutoff J F V) : Opens X :=
   ⟨f ⁻¹' interior {y | d.cutoff y = 1}, isOpen_interior.preimage f.contMDiff.continuous⟩
 
 omit [MeasurableSpace E] [BorelSpace E] [MeasurableSpace E'] [BorelSpace E']
   [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space X] [IsManifold I ∞ X] [LindelofSpace X]
   [J.Boundaryless] [LindelofSpace Y] [FiniteDimensional ℝ F] [∀ y, IsTopologicalAddGroup (V y)]
   [∀ y, ContinuousSMul ℝ (V y)] [VectorBundle ℝ F V] [ContMDiffVectorBundle ∞ F V J]
-  [∀ y, Module ℝ (V y)] [∀ y, AddCommGroup (V y)] in
+  [∀ y, Module ℝ (V y)] [∀ y, AddCommGroup (V y)] [NormedSpace ℝ F] in
 /-- The sets of the cut-off frames cover `X`. -/
-private theorem iSup_frameSet : ⨆ d : FrameCutoff F V J, frameSet f d = ⊤ := by
-  refine top_le_iff.1 fun x _ ↦ ?_
-  have ht : (trivializationAt F V (f x)).baseSet ∈ 𝓝 (f x) :=
-    (trivializationAt F V (f x)).open_baseSet.mem_nhds (mem_baseSet_trivializationAt F V (f x))
-  obtain ⟨ρ, -, hρ⟩ := (SmoothBumpFunction.nhds_basis_tsupport (I := J) (f x)).mem_iff.1 ht
-  let ψ : C^∞⟮J, Y; ℝ⟯ := ⟨ρ, ρ.contMDiff⟩
-  have hψ : ⇑ψ = ρ := ContMDiffMap.coeFn_mk _ _
-  refine Opens.mem_iSup.2 ⟨⟨f x, ψ, hψ ▸ hρ⟩, ?_⟩
-  refine mem_interior_iff_mem_nhds.2 (ρ.eventuallyEq_one.mono fun y hy ↦ ?_)
-  simpa [hψ] using hy
+private theorem iSup_frameSet : ⨆ d : FrameCutoff J F V, frameSet f d = ⊤ :=
+  top_le_iff.1 fun x _ ↦ Opens.mem_iSup.2 (FrameCutoff.exists_mem_interior F V (f x))
 
 omit [MeasurableSpace E] [BorelSpace E] [MeasurableSpace E'] [BorelSpace E']
   [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space X] [IsManifold I ∞ X] [LindelofSpace X]
   [FiniteDimensional ℝ E'] [J.Boundaryless] [T2Space Y] [IsManifold J ∞ Y] [LindelofSpace Y]
   [FiniteDimensional ℝ F] [∀ y, IsTopologicalAddGroup (V y)] [∀ y, ContinuousSMul ℝ (V y)]
   [VectorBundle ℝ F V] [ContMDiffVectorBundle ∞ F V J] [∀ y, Module ℝ (V y)]
-  [∀ y, AddCommGroup (V y)] in
+  [∀ y, AddCommGroup (V y)] [NormedSpace ℝ F] in
 /-- A test supported in the set of a cut-off frame sits where its cutoff is `1` along `f`. -/
-private theorem eq_one_of_tsupport_subset {d : FrameCutoff F V J} {W : X → Type*}
+private theorem eq_one_of_tsupport_subset {d : FrameCutoff J F V} {W : X → Type*}
     [∀ x, Zero (W x)] {τ : (x : X) → W x} (hτ : closure {x | τ x ≠ 0} ⊆ frameSet f d) {x : X}
     (hx : τ x ≠ 0) :
     d.cutoff (f x) = 1 :=
@@ -406,7 +386,7 @@ private theorem eq_one_of_tsupport_subset {d : FrameCutoff F V J} {W : X → Typ
 include h in
 /-- The local pullbacks agree on the tests supported in the overlaps of the sets of their cut-off
 frames. -/
-private theorem localPullback_compatible (d d' : FrameCutoff F V J)
+private theorem localPullback_compatible (d d' : FrameCutoff J F V)
     (τ : DualDensityTest I X F ((ContinuousMap.ofClass f) *ᵖ V))
     (hτ : closure {x | τ x ≠ 0} ⊆ (frameSet f d : Set X) ∩ frameSet f d') :
     localPullback f h d τ = localPullback f h d' τ :=
@@ -558,7 +538,7 @@ theorem bundlePullback_sum {ι : Type*} (s : Finset ι) (S : ι → BundleDistri
 
 include h in
 /-- Near a point of the set of a cut-off frame, the pullback is the local pullback of that frame. -/
-private theorem smulLeftDualCLM_bundlePullback (d : FrameCutoff F V J) (χ : C^∞⟮I, X; ℝ⟯)
+private theorem smulLeftDualCLM_bundlePullback (d : FrameCutoff J F V) (χ : C^∞⟮I, X; ℝ⟯)
     (hχ : tsupport χ ⊆ frameSet f d) :
     BundleTest.smulLeftDualCLM χ (T.bundlePullback f h) =
       BundleTest.smulLeftDualCLM χ (localPullback f h d) := by

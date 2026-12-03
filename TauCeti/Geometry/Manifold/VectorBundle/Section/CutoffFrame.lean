@@ -914,4 +914,43 @@ theorem exists_eLpNorm_le_sum_eLpNorm_cutoffFrameCoeff [T2Space M]
 
 end FiberNorm
 
+section FrameCutoff
+
+variable {EM : Type*} [NormedAddCommGroup EM] [NormedSpace ℝ EM] {HM : Type*} [TopologicalSpace HM]
+  {I : ModelWithCorners ℝ EM HM} {M : Type*} [TopologicalSpace M] [ChartedSpace HM M]
+  {F : Type*} [NormedAddCommGroup F]
+  {V : M → Type*} [TopologicalSpace (TotalSpace F V)] [∀ x, TopologicalSpace (V x)]
+  [FiberBundle F V]
+
+variable (F V I) in
+/-- A **frame cutoff** of a vector bundle `V`: a smooth cutoff `ψ` supported in the base set of the
+preferred trivialization `t` of `V` at a point. For a basis `(bᵢ)` of the model fibre it gives the
+cut-off frame sections `ψ t⁻¹ bᵢ` (`Bundle.Trivialization.cutoffFrameSection`) and the cut-off
+dual frame `ψ bᵢ* ∘ t` (`Bundle.Trivialization.cutoffDualFrame`) on all of `M`, which reproduce
+the vectors of `V` up to the factor `ψ²`
+(`Bundle.Trivialization.sum_cutoffDualFrame_smul_cutoffFrameSection`). The sets where these
+cutoffs are `1` cover `M` (`TauCeti.FrameCutoff.exists_mem_interior`), so constructions made with
+one frame near each point can be glued. -/
+structure FrameCutoff where
+  /-- The point at whose preferred trivialization the frame is taken. -/
+  base : M
+  /-- The cutoff. -/
+  cutoff : C^∞⟮I, M; ℝ⟯
+  /-- The cutoff is supported in the base set of the trivialization. -/
+  tsupport_subset : tsupport cutoff ⊆ (trivializationAt F V base).baseSet
+
+variable (F V) in
+/-- Every point lies in the interior of the set where the cutoff of some frame cutoff is `1`. -/
+theorem FrameCutoff.exists_mem_interior [FiniteDimensional ℝ EM] [IsManifold I ∞ M] [T2Space M]
+    (x : M) : ∃ d : FrameCutoff I F V, x ∈ interior {y | d.cutoff y = 1} := by
+  have ht : (trivializationAt F V x).baseSet ∈ 𝓝 x :=
+    (trivializationAt F V x).open_baseSet.mem_nhds (FiberBundle.mem_baseSet_trivializationAt F V x)
+  obtain ⟨ρ, -, hρ⟩ := (SmoothBumpFunction.nhds_basis_tsupport (I := I) x).mem_iff.1 ht
+  let ψ : C^∞⟮I, M; ℝ⟯ := ⟨ρ, ρ.contMDiff⟩
+  have hψ : ⇑ψ = ρ := ContMDiffMap.coeFn_mk _ _
+  refine ⟨⟨x, ψ, hψ ▸ hρ⟩, mem_interior_iff_mem_nhds.2 (ρ.eventuallyEq_one.mono fun y hy ↦ ?_)⟩
+  simpa [hψ] using hy
+
+end FrameCutoff
+
 end TauCeti

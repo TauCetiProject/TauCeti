@@ -8,6 +8,7 @@ module
 public import Mathlib.Geometry.Manifold.VectorBundle.ContMDiffSection
 public import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 public import TauCeti.Topology.VectorBundle.TensorProduct.Operations
+import TauCeti.Geometry.Manifold.VectorBundle.Trivial
 
 /-!
 # Smooth tensor products of finite-rank vector bundles
@@ -23,6 +24,9 @@ diffeomorphisms (`TauCeti.bundleTensorCongrDiffeomorph`, `TauCeti.bundleTensorCo
 `TauCeti.bundleTensorAssocDiffeomorph`), and the dual-tensor-Hom diffeomorphism
 (`TauCeti.bundleDualTensorHomDiffeomorph`) together with the induced `𝕜`-linear equivalence
 `ContMDiffSection.dualTensorHomEquiv` on bundled `C^n` sections.
+For real bundles, smooth covector fields `ε` of `E₁` and `φ` of `E₂` have a smooth tensor product
+`ε ⊗ φ : v ⊗ w ↦ ε v * φ w`, a covector field of `E₁ ⊗ E₂` (`TauCeti.bundleTensorCovector`,
+`TauCeti.contMDiff_bundleTensorCovector`).
 
 The coordinate-change smoothness proof and `IsContMDiff` construction follow Mathlib's
 `Mathlib.Geometry.Manifold.VectorBundle.Hom` by Floris van Doorn and Heather Macbeth.
@@ -195,6 +199,15 @@ theorem TauCeti.contMDiff_bundleTmul :
     (c := fun _ ↦ TauCeti.ProjectiveTensor.tmulL 𝕜 F₁ F₂)
     fun a x hx₁ hx₂ ↦ TauCeti.bundleTmul_inCoordinates a x hx₁
       (by rw [hom_trivializationAt_baseSet] at hx₂; exact hx₂.1)
+
+/-- For a `C^n` section `v` of `E₁`, the maps `w ↦ v x ⊗ w` form a `C^n` section of the Hom bundle
+`E₂ →L (E₁ ⊗ E₂)`. -/
+theorem TauCeti.contMDiff_bundleTmul_apply {v : ∀ x, E₁ x}
+    (hv : ContMDiff IB (IB.prod 𝓘(𝕜, F₁)) n (fun x ↦ TotalSpace.mk' F₁ x (v x))) :
+    ContMDiff IB (IB.prod 𝓘(𝕜, F₂ →L[𝕜] PF₁F₂)) n
+      (fun x ↦ TotalSpace.mk' (F₂ →L[𝕜] PF₁F₂) (E := fun y ↦ E₂ y →L[𝕜] TE₁E₂ y) x
+        (TauCeti.bundleTmul F₁ F₂ x (v x))) :=
+  TauCeti.contMDiff_bundleTmul.clm_bundle_apply hv
 
 variable {b : M → B} {v : ∀ m, E₁ (b m)} {w : ∀ m, E₂ (b m)} {s : Set M} {x : M}
 
@@ -614,4 +627,55 @@ theorem dualTensorHomEquiv_tmul_apply
     dualTensorHomEquiv IB n F₁ E₁ F₂ E₂ (tmul α s) x v = α x v • s x := by simp
 end DualTensorHom
 end ContMDiffSection
+
+namespace TauCeti
+
+section Covector
+
+variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
+  {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+  {V : M → Type*} [TopologicalSpace (TotalSpace F V)]
+  [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)] [∀ x, TopologicalSpace (V x)]
+  [FiberBundle F V] [VectorBundle ℝ F V]
+  {F' : Type*} [NormedAddCommGroup F'] [NormedSpace ℝ F'] [FiniteDimensional ℝ F']
+  {W : M → Type*} [TopologicalSpace (TotalSpace F' W)]
+  [∀ x, AddCommGroup (W x)] [∀ x, Module ℝ (W x)] [∀ x, TopologicalSpace (W x)]
+  [FiberBundle F' W] [VectorBundle ℝ F' W]
+  [∀ x, TopologicalSpace (V x ⊗[ℝ] W x)] [∀ x, IsModuleTopology ℝ (V x ⊗[ℝ] W x)]
+
+/-- The **tensor product of covector fields** `ε` of `V` and `φ` of `W`: the covector field of
+`V ⊗ W` sending `v ⊗ w` to `ε v * φ w`. -/
+def bundleTensorCovector (ε : ∀ x, V x →L[ℝ] Trivial M ℝ x) (φ : ∀ x, W x →L[ℝ] Trivial M ℝ x)
+    (x : M) : V x ⊗[ℝ] W x →L[ℝ] Trivial M ℝ x :=
+  bundleTensorLift (fun x ↦ (ε x : V x →L[ℝ] ℝ).smulRight (φ x)) x
+
+omit [TopologicalSpace M] [FiniteDimensional ℝ F] [FiniteDimensional ℝ F'] in
+@[simp]
+theorem bundleTensorCovector_tmul (ε : ∀ x, V x →L[ℝ] Trivial M ℝ x)
+    (φ : ∀ x, W x →L[ℝ] Trivial M ℝ x) (x : M) (v : V x) (w : W x) :
+    bundleTensorCovector ε φ x (v ⊗ₜ w) = ε x v * φ x w := by
+  simp [bundleTensorCovector]
+
+/-- The tensor product of smooth covector fields is a smooth covector field of `V ⊗ W`. -/
+theorem contMDiff_bundleTensorCovector [FiniteDimensional ℝ E] [IsManifold I ∞ M] [T2Space M]
+    [ContMDiffVectorBundle ∞ F V I] [ContMDiffVectorBundle ∞ F' W I]
+    {ε : ∀ x, V x →L[ℝ] Trivial M ℝ x} {φ : ∀ x, W x →L[ℝ] Trivial M ℝ x}
+    (hε : ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] ℝ)) ∞
+      (fun x ↦ TotalSpace.mk' (F →L[ℝ] ℝ) (E := fun x ↦ V x →L[ℝ] Trivial M ℝ x) x (ε x)))
+    (hφ : ContMDiff I (I.prod 𝓘(ℝ, F' →L[ℝ] ℝ)) ∞
+      (fun x ↦ TotalSpace.mk' (F' →L[ℝ] ℝ) (E := fun x ↦ W x →L[ℝ] Trivial M ℝ x) x (φ x))) :
+    ContMDiff I (I.prod 𝓘(ℝ, ProjectiveTensor ℝ F F' →L[ℝ] ℝ)) ∞
+      (fun x ↦ TotalSpace.mk' (ProjectiveTensor ℝ F F' →L[ℝ] ℝ)
+        (E := fun x ↦ V x ⊗[ℝ] W x →L[ℝ] Trivial M ℝ x) x (bundleTensorCovector ε φ x)) := by
+  refine (contMDiff_bundleTensorLift_iff _).2 ?_
+  refine (Manifold.contMDiff_hom_iff _).2 fun s hs ↦ ?_
+  have hεs : ContMDiff I 𝓘(ℝ, ℝ) ∞ fun x ↦ (ε x (s x) : ℝ) :=
+    (Bundle.Trivial.contMDiff_mk_iff.1 (hε.clm_bundle_apply hs)).2
+  exact (hεs.smul_section hφ).congr fun x ↦ by simp
+
+end Covector
+
+end TauCeti
+
 end
