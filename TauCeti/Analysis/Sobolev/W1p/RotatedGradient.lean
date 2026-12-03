@@ -58,9 +58,9 @@ private theorem inner_gradient_compLpL_I_smul_gradient_test (u : W1p mu Ω 2)
     change _ = ⟪a, W1p.gradient u z⟫_ℝ * ⟪b, W1p.gradient v z⟫_ℝ
     rw [real_inner_comm a, real_inner_comm b]
   have htest (a b : ℂ) :
-      ∫ z in Ω, ⟪W1p.gradient u z, a⟫_ℝ * ⟪W1p.gradient v z, b⟫_ℝ =
+      ∫ z in Ω, ⟪W1p.gradient u z, a⟫_ℝ * ⟪W1p.gradient v z, b⟫_ℝ ∂mu =
         -(∫ z in Ω, lineDeriv ℝ (TestFunction.lineDerivCLM ℝ (k := ⊤) b φ) z a *
-          W1p.value u z) := by
+          W1p.value u z ∂mu) := by
     let ψ : 𝓓(Ω, ℝ) := TestFunction.lineDerivCLM ℝ (k := ⊤) b φ
     obtain ⟨K, hK⟩ := ContDiff.lipschitzWith_of_hasCompactSupport ψ.hasCompactSupport
       (ψ.contDiff.of_le (by simp) : ContDiff ℝ 1 ψ) one_ne_zero
@@ -73,19 +73,20 @@ private theorem inner_gradient_compLpL_I_smul_gradient_test (u : W1p mu Ω 2)
       simpa only [v, W1p.gradient_ofTestFunctionₗ] using hz
     rw [hgrad, TestFunction.lineDerivCLM_apply_of_le le_top, TestFunction.lineDeriv_eq_fderiv,
       ← inner_gradient_left, mul_comm]
+    exact le_top
   rw [MeasureTheory.L2.inner_def]
   calc
-    _ = ∫ z in Ω, ⟪W1p.gradient u z, ρ (W1p.gradient v z)⟫_ℝ := by
+    _ = ∫ z in Ω, ⟪W1p.gradient u z, ρ (W1p.gradient v z)⟫_ℝ ∂mu := by
       apply integral_congr_ae
       filter_upwards [ρ.coeFn_compLpL (W1p.gradient v)] with z hz
       rw [hz]
-    _ = (∫ z in Ω, ⟪W1p.gradient u z, Complex.I⟫_ℝ * ⟪W1p.gradient v z, 1⟫_ℝ) -
-        ∫ z in Ω, ⟪W1p.gradient u z, 1⟫_ℝ * ⟪W1p.gradient v z, Complex.I⟫_ℝ := by
+    _ = (∫ z in Ω, ⟪W1p.gradient u z, Complex.I⟫_ℝ * ⟪W1p.gradient v z, 1⟫_ℝ ∂mu) -
+        ∫ z in Ω, ⟪W1p.gradient u z, 1⟫_ℝ * ⟪W1p.gradient v z, Complex.I⟫_ℝ ∂mu := by
       simp_rw [ρ, real_inner_I_smul]
       exact integral_sub (hpair Complex.I 1) (hpair 1 Complex.I)
     _ = 0 := by
       rw [htest, htest]
-      exact sub_eq_zero.mpr (congrArg (fun g : ℂ → ℝ ↦ - ∫ z in Ω, g z * W1p.value u z)
+      exact sub_eq_zero.mpr (congrArg (fun g : ℂ → ℝ ↦ - ∫ z in Ω, g z * W1p.value u z ∂mu)
         (funext fun z ↦ by
           simpa only [TestFunction.lineDerivOp_eq_lineDerivCLM ℝ] using
             TestFunction.lineDeriv_lineDerivOp_comm φ (1 : ℂ) Complex.I z))
