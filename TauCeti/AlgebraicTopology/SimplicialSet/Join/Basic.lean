@@ -955,6 +955,20 @@ lemma exists_comp_inr_eq_iff {F : X ⟶ join K L} :
     (∃ a : X ⟶ L, a ≫ inr K L = F) ↔ F ≫ π K L = const (stdSimplex.const 1 1 _) := by
   rw [← range_le_joinFiber_iff, ← range_inr, Subcomplex.exists_comp_eq_iff_range_le]
 
+/-- A map to `Δ[0] ⋆ L` over the vertex `0` is constant at the cone point. -/
+lemma eq_from_comp_inl {F : X ⟶ join Δ[0] L} (hF : F ≫ π _ _ = const (stdSimplex.const 1 0 _)) :
+    F = stdSimplex.isTerminalObj₀.from X ≫ inl _ _ := by
+  obtain ⟨a, rfl⟩ := exists_comp_inl_eq_iff.2 hF
+  rw [stdSimplex.isTerminalObj₀.hom_ext a]
+
+/-- Maps to `Δ[0] ⋆ L` are equal when they have the same projection to `Δ[1]` and agree on the part
+over the vertex `1`. -/
+lemma hom_ext_joinFiber_one {F G : X ⟶ join Δ[0] L} (h : F ≫ π _ _ = G ≫ π _ _)
+    (h₁ : (joinFiber (F ≫ π _ _) 1).ι ≫ F = (joinFiber (F ≫ π _ _) 1).ι ≫ G) : F = G := by
+  refine hom_ext_joinFiber (Fin.forall_fin_two.2 ⟨?_, h₁⟩)
+  rw [eq_from_comp_inl (F := (joinFiber (F ≫ π _ _) 0).ι ≫ F) (by simp),
+    eq_from_comp_inl (F := (joinFiber (F ≫ π _ _) 0).ι ≫ G) (by rw [Category.assoc, ← h]; simp)]
+
 @[reassoc (attr := simp)]
 lemma inl_map (f : K ⟶ K') (g : L ⟶ L') : inl K L ≫ map f g = f ≫ inl K' L' := by
   apply homEquiv.injective

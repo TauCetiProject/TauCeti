@@ -12,6 +12,9 @@ import TauCeti.AlgebraicTopology.Quasicategory.RightFibration.Fiberwise
 import TauCeti.AlgebraicTopology.SimplicialSet.AnodyneExtensions.LeftRight.DeformationRetract
 import TauCeti.AlgebraicTopology.SimplicialSet.WeakHomotopyEquivalence.TrivialFibration
 import TauCeti.CategoryTheory.Subfunctor.Basic
+import TauCeti.Order.SupClosed
+import TauCeti.CategoryTheory.MorphismProperty.LiftingProperty
+import TauCeti.CategoryTheory.Idempotents.FiniteFamily
 
 /-!
 # Extending families of cones
@@ -69,13 +72,7 @@ lemma rlp_map_of_retraction_over {U : SSet.{u}} {t : P ⟶ Q} (ht : (monomorphis
     {j : U ⟶ P} {r : P ⟶ U} (hr : j ≫ r = 𝟙 U) (hrt : r ≫ j ≫ t = t) {p : P ⟶ C} {q : U ⟶ C}
     (h : j ≫ p ≫ 𝟙 C = q) : (monomorphisms SSet.{u}).rlp (map j (𝟙 C) h) := by
   obtain rfl : j ≫ p = q := by simpa using h
-  -- The restriction of cones is the relative slice map of `C ⟶ ⊤_`, followed by an isomorphism.
-  have : IsIso (map j (𝟙 _) (by simp) :
-      slice (p ≫ terminal.from C) ⟶ slice (j ≫ p ≫ terminal.from C)) :=
-    isIso_of_isTerminal (isTerminal _ terminalIsTerminal) (isTerminal _ terminalIsTerminal) _
-  rw [← restrictionMap_fst j (terminal.from C) p]
-  exact (cancel_right_of_respectsIso _ _ _).2
-    (rlp_restrictionMap j (leftAnodyneExtensions_of_retraction_over ht hr hrt) _ p)
+  exact rlp_map_of_leftAnodyneExtensions p (leftAnodyneExtensions_of_retraction_over ht hr hrt)
 
 /-- If the restrictions of cones to the subcomplexes `V`, `W` and `V ⊓ W` are trivial fibrations,
 then so is the restriction of cones to `V ⊔ W`. -/
@@ -90,7 +87,12 @@ lemma rlp_map_ι_sup {q : P ⟶ C} {V W : P.Subcomplex}
   -- The restriction from `W` to `V ⊓ W` is a trivial fibration, hence so is its base change.
   have h₁ : (monomorphisms SSet.{u}).rlp (map (Subcomplex.homOfLE inf_le_right) (𝟙 C) (by simp) :
       slice (W.ι ≫ q) ⟶ slice ((V ⊓ W).ι ≫ q)) :=
-    rlp_monomorphisms_of_precomp hW (by simpa using hVW)
+    by
+      let p : slice q ⟶ slice (W.ι ≫ q) := map W.ι (𝟙 C) (by simp)
+      have hp : (monomorphisms SSet.{u}).rlp p := hW
+      have := isSplitEpi_of_rlp_monomorphisms hp
+      exact (monomorphisms SSet.{u}).rlp_of_precomp_of_isSplitEpi (p := p)
+        (by simpa [p] using hVW)
   have h₂ : (monomorphisms SSet.{u}).rlp (map (Subcomplex.homOfLE le_sup_left) (𝟙 C) (by simp) :
       slice ((V ⊔ W).ι ≫ q) ⟶ slice (V.ι ≫ q)) :=
     (monomorphisms SSet.{u}).rlp.of_isPullback
@@ -152,8 +154,8 @@ lemma IsLimit.exists_map_boundary_ι_comp_eq {t : P ⟶ Q} (ht : (monomorphisms 
       map_comp, ← isLimit_iff]
     simpa using hc
   have hℓ' : stdSimplex.map (SimplexCategory.const ⦋0⦌ ⦋n⦌ (Fin.last n)) ≫ boundary.ι 0 = ℓ := by
-    rw [← cancel_mono ∂Δ[n + 1].ι, hℓ, Category.assoc, boundary.ι_ι]
-    exact (stdSimplex.map_comp _ _).symm.trans (congrArg stdSimplex.map (by ext; rfl))
+    rw [← cancel_mono ∂Δ[n + 1].ι]
+    exact (boundary.lastVertex_ι n).trans hℓ.symm
   obtain ⟨τ, hτ⟩ := (isTerminalVertex_iff _).1 ((isLimit_iff _).1 hc')
     (homEquiv.symm ⟨g, hinr⟩) (by
     rw [yonedaEquiv_naturality, reassoc_of% hℓ']
@@ -166,54 +168,9 @@ lemma IsLimit.exists_map_boundary_ι_comp_eq {t : P ⟶ Q} (ht : (monomorphisms 
 
 end slice
 
-/-- If `𝓡` is closed under the joins `V ⊔ W` for which `V ⊓ W` is in `𝓡`, and contains a set `𝓥`
-closed under meets, then it contains the finite nonempty joins of elements of `𝓥`. -/
-private lemma finsetSup_mem {α : Type*} [DistribLattice α] [OrderBot α] {𝓡 𝓥 : Set α}
-    (h𝓡 : ∀ V ∈ 𝓡, ∀ W ∈ 𝓡, V ⊓ W ∈ 𝓡 → V ⊔ W ∈ 𝓡) (h𝓥 : 𝓥 ⊆ 𝓡)
-    (hinf : ∀ V ∈ 𝓥, ∀ W ∈ 𝓥, V ⊓ W ∈ 𝓥) {ι : Type*} {S : Finset ι} (hS : S.Nonempty) :
-    ∀ V : ι → α, (∀ j ∈ S, V j ∈ 𝓥) → S.sup V ∈ 𝓡 := by
-  induction hS using Finset.Nonempty.cons_induction with
-  | singleton a =>
-    intro V hV
-    simpa using h𝓥 (hV a (by simp))
-  | cons a S ha _ ih =>
-    intro V hV
-    rw [Finset.sup_cons]
-    refine h𝓡 _ (h𝓥 (hV a (by simp))) _ (ih V fun j hj ↦ hV j (by simp [hj])) ?_
-    rw [Finset.sup_inf_distrib_left]
-    exact ih _ fun j hj ↦ hinf _ (hV a (by simp)) _ (hV j (by simp [hj]))
-
 section retractions
 
 variable {ι : Type*} [LinearOrder ι] {t : P ⟶ Q} {r : ι → (P ⟶ P)}
-
-/-- The composite of the idempotents `r j` for `j ∈ S`, in decreasing order, retracts `P` onto the
-intersection of their images. -/
-private lemma exists_retraction (hr : ∀ j, r j ≫ r j = r j)
-    (hcomm : ∀ j l, j < l → r l ≫ r j ≫ r l = r l ≫ r j) (hrt : ∀ j, r j ≫ t = t) (S : Finset ι) :
-    ∃ ρ : P ⟶ P, ρ ≫ t = t ∧ (∀ j ∈ S, ρ ≫ r j = ρ) ∧
-      ∀ (Z : SSet.{u}) (z : Z ⟶ P), (∀ j ∈ S, z ≫ r j = z) → z ≫ ρ = z := by
-  induction S using Finset.induction_on_min with
-  | empty => exact ⟨𝟙 P, by simp⟩
-  | insert a S ha ih =>
-    obtain ⟨ρ, hρt, hρ, hρ'⟩ := ih
-    refine ⟨ρ ≫ r a, by rw [Category.assoc, hrt, hρt], fun j hj ↦ ?_, fun Z z hz ↦ ?_⟩
-    · obtain rfl | hj := Finset.mem_insert.1 hj
-      · rw [Category.assoc, hr]
-      · rw [← hρ j hj]
-        simp only [Category.assoc, hcomm a j (ha j hj)]
-    · rw [← Category.assoc, hρ' Z z fun j hj ↦ hz j (by simp [hj]), hz a (by simp)]
-
-/-- A map lands in the image of an idempotent iff it is fixed by it. -/
-private lemma range_le_range_iff {Z : SSet.{u}} {s : P ⟶ P} (hs : s ≫ s = s) (z : Z ⟶ P) :
-    Subcomplex.range z ≤ Subcomplex.range s ↔ z ≫ s = z := by
-  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-  · have hι : (Subcomplex.range s).ι ≫ s = (Subcomplex.range s).ι := by
-      rw [← cancel_epi (Subcomplex.toRange s), Subcomplex.toRange_ι_assoc, hs,
-        Subcomplex.toRange_ι]
-    rw [← Subcomplex.lift_ι z h, Category.assoc, hι]
-  · rw [← h]
-    exact Subfunctor.range_comp_le _ _
 
 /-- Let `t : P ⟶ Q` be a trivial fibration, and let `r j` be a finite nonempty family of idempotents
 of `P` over `Q` with `r l ≫ r j ≫ r l = r l ≫ r j` for `j < l`. For a diagram `q : P ⟶ C` in a
@@ -231,15 +188,16 @@ theorem slice.rlp_map_ι_iSup_range [Finite ι] [Nonempty ι] (ht : (monomorphis
   let 𝓥 : Set P.Subcomplex :=
     {V | ∃ S : Finset ι, V = S.inf fun j ↦ Subcomplex.range (r j)}
   have h : Finset.univ.sup (fun j ↦ Subcomplex.range (r j)) ∈ 𝓡 := by
-    refine finsetSup_mem (𝓥 := 𝓥) (fun V hV W hW hVW ↦ slice.rlp_map_ι_sup hV hW hVW) ?_ ?_
+    refine TauCeti.finset_sup_mem_of_inf_closed (𝓥 := 𝓥)
+      (fun V hV W hW hVW ↦ slice.rlp_map_ι_sup hV hW hVW) ?_ ?_
       Finset.univ_nonempty _ fun j _ ↦ ⟨{j}, by simp⟩
     · rintro _ ⟨S, rfl⟩
-      obtain ⟨ρ, hρt, hρ, hρ'⟩ := exists_retraction hr hcomm hrt S
+      obtain ⟨ρ, hρt, hρ, hρ'⟩ := TauCeti.exists_common_retraction_of_idempotents hr hcomm hrt S
       have hle : Subcomplex.range ρ ≤ S.inf fun j ↦ Subcomplex.range (r j) :=
-        Finset.le_inf fun j hj ↦ (range_le_range_iff (hr j) ρ).2 (hρ j hj)
+        Finset.le_inf fun j hj ↦ (Subfunctor.range_le_range_iff_of_idempotent (hr j) ρ).2 (hρ j hj)
       have hι : (S.inf fun j ↦ Subcomplex.range (r j)).ι ≫ ρ =
           (S.inf fun j ↦ Subcomplex.range (r j)).ι := hρ' _ _ fun j hj ↦
-        (range_le_range_iff (hr j) _).1 (by
+        (Subfunctor.range_le_range_iff_of_idempotent (hr j) _).1 (by
           simpa using Finset.inf_le hj)
       refine slice.rlp_map_of_retraction_over ht (r := Subcomplex.lift ρ hle) ?_ ?_ _
       · rw [← cancel_mono (Subcomplex.ι _), Category.assoc, Subcomplex.lift_ι, hι, Category.id_comp]

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.AlgebraicTopology.SimplexCategory.Basic
+public import TauCeti.AlgebraicTopology.SimplexCategory.Basic
 
 /-!
 # The operators raising a vertex
@@ -21,8 +21,6 @@ if it is the degeneracy of a `(k - 1)`-simplex identifying the vertices `j` and 
 
 ## Main results
 
-* `SimplexCategory.exists_section_apply_eq`: a surjective operator has a section through every
-  element.
 * `SimplexCategory.exists_bump_comp_eq`: an operator `⦋k⦌ ⟶ ⦋m⦌` with `m < k` absorbs some `bump j`.
 * `SimplexCategory.bump_comp_bump_self`, `SimplexCategory.bump_comp_bump_comp_bump`: the operators
   `bump j` are idempotent, and they satisfy `bump l ≫ bump j ≫ bump l = bump j ≫ bump l` for
@@ -35,35 +33,24 @@ open CategoryTheory Simplicial
 
 namespace SimplexCategory
 
-variable {a k m : ℕ}
-
-/-- A surjective map has a section through every element. -/
-lemma exists_section_apply_eq (u : ⦋a⦌ ⟶ ⦋k⦌) (hu : Function.Surjective u) (x : Fin (a + 1)) :
-    ∃ s : ⦋k⦌ ⟶ ⦋a⦌, s ≫ u = 𝟙 _ ∧ s (u x) = x := by
-  classical
-  let f : Fin (k + 1) → Fin (a + 1) := Function.update (Function.surjInv hu) (u x) x
-  have hf (y) : u (f y) = y := by
-    by_cases h : y = u x
-    · subst h; simp [f]
-    · simp [f, h, Function.surjInv_eq hu]
-  have hm : Monotone f := fun y z hyz ↦ by
-    by_contra h
-    have h' := u.toOrderHom.monotone (not_le.1 h).le
-    have : z ≤ y := (hf z).symm.trans_le (h'.trans_eq (hf y))
-    exact h (by rw [le_antisymm hyz this])
-  refine ⟨mkHom ⟨f, hm⟩, ?_, ?_⟩
-  · ext y : 3
-    exact hf y
-  · exact Function.update_self _ _ _
+variable {k m : ℕ}
 
 /-- The operator `⦋k⦌ ⟶ ⦋k⦌` sending the vertex `j` to `j + 1` and fixing the other vertices. -/
-def bump (j : Fin k) : ⦋k⦌ ⟶ ⦋k⦌ :=
-  mkHom ⟨fun x ↦ if x = j.castSucc then j.succ else x, fun x y h ↦ by
-    simp only [Fin.ext_iff, Fin.le_def] at h ⊢
-    split_ifs <;> simp_all <;> omega⟩
+def bump : {k : ℕ} → Fin k → (⦋k⦌ ⟶ ⦋k⦌)
+  | 0, j => j.elim0
+  | _ + 1, j => σ j ≫ δ j.castSucc
 
 lemma bump_apply (j : Fin k) (x : Fin (k + 1)) :
-    bump j x = if x = j.castSucc then j.succ else x := (rfl)
+    bump j x = if x = j.castSucc then j.succ else x := by
+  cases k with
+  | zero => exact j.elim0
+  | succ n =>
+    -- Evaluate the standard face and degeneracy on vertices.
+    change j.castSucc.succAbove (j.predAbove x) = _
+    split_ifs with h
+    · subst x
+      simp
+    · exact Fin.succAbove_predAbove h
 
 /-- The vertex `j` is not a value of `bump j`. -/
 lemma not_surjective_bump (j : Fin k) : ¬ Function.Surjective (bump j) := fun h ↦ by
@@ -76,28 +63,22 @@ lemma not_surjective_bump (j : Fin k) : ¬ Function.Surjective (bump j) := fun h
 /-- An operator `⦋k⦌ ⟶ ⦋m⦌` with `m < k` identifies two consecutive vertices `j` and `j + 1`, so
 that it is unchanged by `bump j`. -/
 lemma exists_bump_comp_eq (h : m < k) (v : ⦋k⦌ ⟶ ⦋m⦌) : ∃ j, bump j ≫ v = v := by
-  by_contra! hv
-  have hm : StrictMono v := Fin.strictMono_iff_lt_succ.2 fun j ↦
-    lt_of_le_of_ne (v.toOrderHom.monotone Fin.castSucc_lt_succ.le) fun hj ↦ hv j (by
-      ext x : 3
-      -- unfold the composition in `SimplexCategory` to the composition of functions
-      change v (bump j x) = v x
-      rw [bump_apply]
-      split_ifs with hx
-      · rw [hx, hj]
-      · rfl)
-  have := Fintype.card_le_of_injective _ hm.injective
-  simp at this
-  omega
+  obtain _ | k := k
+  · omega
+  have hv : ¬ Function.Injective v.toOrderHom := by
+    intro hv
+    have := Fintype.card_le_of_injective _ hv
+    simp at this
+    omega
+  obtain ⟨j, v', rfl⟩ := eq_σ_comp_of_not_injective v hv
+  exact ⟨j, by simp [bump, Category.assoc, δ_comp_σ_self_assoc]⟩
 
 /-- The operator `bump j` is idempotent. -/
 @[simp]
 lemma bump_comp_bump_self (j : Fin k) : bump j ≫ bump j = bump j := by
-  ext x : 3
-  -- unfold the composition in `SimplexCategory` to the composition of functions
-  change bump j (bump j x) = bump j x
-  simp only [bump_apply]
-  split_ifs <;> simp_all [Fin.ext_iff]
+  cases k with
+  | zero => exact j.elim0
+  | succ n => simp [bump, Category.assoc, δ_comp_σ_self_assoc]
 
 /-- The relation between the operators raising two different vertices. -/
 lemma bump_comp_bump_comp_bump {j l : Fin k} (h : j < l) :

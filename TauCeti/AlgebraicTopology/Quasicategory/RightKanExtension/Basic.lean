@@ -9,7 +9,6 @@ public import TauCeti.AlgebraicTopology.Quasicategory.HasLimits
 public import TauCeti.AlgebraicTopology.Quasicategory.RightKanExtension.Comma
 public import TauCeti.AlgebraicTopology.SimplicialSet.Homotopy
 import TauCeti.AlgebraicTopology.Quasicategory.EquivalenceCartesian
-import TauCeti.AlgebraicTopology.Quasicategory.RightFibration.KanComplex
 import TauCeti.AlgebraicTopology.Quasicategory.RightKanExtension.JoinCylinder
 
 /-!
@@ -120,20 +119,12 @@ lemma isRightKanExtension_iff {α : Homotopy (i ≫ G) F} :
 trivial fibration. -/
 lemma comma.rlp_restrictStart [Quasicategory C] (α : Homotopy (i ≫ G) F) (b : B _⦋0⦌) :
     (MorphismProperty.monomorphisms SSet.{u}).rlp (comma.restrictStart i α b) := by
-  -- The initial end is left anodyne, and the restriction of cones is a relative slice map for
-  -- `C ⟶ ⊤_`, followed by an isomorphism.
-  have (q : comma i b ⟶ C) (hq : ι₀ ≫ comma.cylinderDiagram i α b ≫ 𝟙 C = q) :
+  have h (q : comma i b ⟶ C) (hq : ι₀ ≫ comma.cylinderDiagram i α b ≫ 𝟙 C = q) :
       (MorphismProperty.monomorphisms SSet.{u}).rlp (slice.map ι₀ (𝟙 C) hq) := by
-    obtain rfl : ι₀ ≫ comma.cylinderDiagram i α b = q := by rwa [Category.comp_id] at hq
-    have : IsIso (slice.map ι₀ (𝟙 _) (by simp) :
-        slice (comma.cylinderDiagram i α b ≫ terminal.from C) ⟶
-          slice (ι₀ ≫ comma.cylinderDiagram i α b ≫ terminal.from C)) :=
-      isIso_of_isTerminal (slice.isTerminal _ terminalIsTerminal)
-        (slice.isTerminal _ terminalIsTerminal) _
-    rw [← slice.restrictionMap_fst ι₀ (terminal.from C)]
-    exact (MorphismProperty.cancel_right_of_respectsIso _ _ _).2
-      (slice.rlp_restrictionMap ι₀ (leftAnodyneExtensions_ι₀ _) _ _)
-  exact this _ _
+    obtain rfl : ι₀ ≫ comma.cylinderDiagram i α b = q := by simpa using hq
+    exact slice.rlp_map_of_leftAnodyneExtensions (comma.cylinderDiagram i α b)
+      (leftAnodyneExtensions_ι₀ _)
+  exact h _ _
 
 /-- For a quasicategory `C`, every cone over the initial end of the cylinder of the comma diagram
 extends to the cylinder. -/
@@ -142,22 +133,6 @@ lemma comma.exists_restrictStart_eq [Quasicategory C] (α : Homotopy (i ≫ G) F
     ∃ c', (comma.restrictStart i α b).app _ c' = c := by
   have := isSplitEpi_of_rlp_monomorphisms (comma.rlp_restrictStart α b)
   exact surjective_of_epi ((comma.restrictStart i α b).app _) c
-
-/-- Two vertices with the same image under a trivial fibration are connected by an equivalence, an
-edge of their fibre, which is a contractible Kan complex. -/
-private lemma exists_edge_isEquivalence_of_rlp_monomorphisms {X Y : SSet.{u}} {p : X ⟶ Y}
-    (hp : (MorphismProperty.monomorphisms SSet.{u}).rlp p) {x x' : X _⦋0⦌}
-    (h : p.app _ x = p.app _ x') : ∃ e : Edge x x', e.IsEquivalence := by
-  have hK := (MorphismProperty.monomorphisms SSet.{u}).rlp.of_isPullback
-    (fiber.isPullback p (p.app _ x')) hp
-  have := ((rlp_monomorphisms_iff_kanComplex_and_isWeaklyContractible_of_isTerminal
-    stdSimplex.isTerminalObj₀ _).1 hK).1
-  let z : (fiber p (p.app _ x') : SSet.{u}) _⦋0⦌ := ⟨x, by simp [h, SimplexCategory.const_eq_id]⟩
-  let z' : (fiber p (p.app _ x') : SSet.{u}) _⦋0⦌ := ⟨x', by simp [SimplexCategory.const_eq_id]⟩
-  have hz' : IsTerminalVertex z' := (isTerminalVertex_iff_of_rlp_monomorphisms hK z').1
-    (isTerminalVertex_of_isTerminal stdSimplex.isTerminalObj₀ _)
-  obtain ⟨e⟩ := hz'.nonempty_edge z
-  exact ⟨e.map (fiber p (p.app _ x')).ι, (Edge.isEquivalence_of_kanComplex e).map _⟩
 
 /-- For a quasicategory `C`, the pointwise condition defining right Kan extensions may be tested on
 any cone over the cylinder of the comma diagram which extends the pointwise cone. -/
@@ -210,7 +185,8 @@ theorem IsRightKanExtension.exists_edge_isEquivalence {G' : B ⟶ C}
   exact ⟨(e.map (slice.π _)).ofEq (hπ α c hc) (hπ α' c' hc'),
     (Edge.isEquivalence_ofEq_iff _ _).2 ((hlim.isEquivalence hlim' e).map _)⟩
 
-/-- **Existence of right Kan extensions** (HTT Lemma 4.3.2.13 for full subcategories). Let
+/-- **Existence of right Kan extensions**, generalizing HTT Lemma 4.3.2.13, stated there for full
+subcategories. Let
 `i : A ⟶ B` and `F : A ⟶ C` be maps to quasicategories. If the diagram `A ×_B B_{b/} ⟶ A ⟶ C` has a
 limit for every vertex `b` of `B`, then `F` has a right Kan extension along `i`. -/
 theorem exists_isRightKanExtension [Quasicategory B] [Quasicategory C] (i : A ⟶ B) (F : A ⟶ C)

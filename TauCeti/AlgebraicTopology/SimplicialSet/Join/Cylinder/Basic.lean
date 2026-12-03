@@ -80,12 +80,6 @@ variable (Y) in
 lemma ofCylinder_π : ofCylinder Y ≫ π _ _ = snd _ _ := by
   simp [ofCylinder]
 
-/-- A map to `Δ[0] ⋆ Y` over the vertex `0` is constant at the cone point. -/
-lemma eq_from_comp_inl {F : X ⟶ join Δ[0] Y} (hF : F ≫ π _ _ = const (stdSimplex.const 1 0 _)) :
-    F = stdSimplex.isTerminalObj₀.from X ≫ inl _ _ := by
-  obtain ⟨a, rfl⟩ := exists_comp_inl_eq_iff.2 hF
-  rw [stdSimplex.isTerminalObj₀.hom_ext a]
-
 /-- The collapse `Y ⊗ Δ[1] ⟶ Δ[0] ⋆ Y` is constant at the cone point over the vertex `0`. -/
 @[reassoc]
 lemma lift_const_zero_ofCylinder (g : X ⟶ Y) :
@@ -102,26 +96,18 @@ lemma lift_const_one_ofCylinder (g : X ⟶ Y) :
 
 variable (Y) in
 /-- The collapse `Y ⊗ Δ[1] ⟶ Δ[0] ⋆ Y` sends the initial end to the cone point. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 lemma ι₀_ofCylinder :
     ι₀ ≫ ofCylinder Y = stdSimplex.isTerminalObj₀.from Y ≫ inl _ _ :=
   eq_from_comp_inl (by simp)
 
 variable (Y) in
 /-- The collapse `Y ⊗ Δ[1] ⟶ Δ[0] ⋆ Y` restricts to the inclusion of `Y` on the final end. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 lemma ι₁_ofCylinder : ι₁ ≫ ofCylinder Y = inr _ _ := by
   have h : (ι₁ : Y ⟶ _) = lift (𝟙 Y) (const (stdSimplex.const 1 1 _)) := by
     ext : 1 <;> simp
   rw [h, lift_const_one_ofCylinder, Category.id_comp]
-
-/-- Maps to `Δ[0] ⋆ Y` are equal when they have the same projection to `Δ[1]` and agree on the part
-over the vertex `1`. -/
-lemma hom_ext_joinFiber_one {F G : X ⟶ join Δ[0] Y} (h : F ≫ π _ _ = G ≫ π _ _)
-    (h₁ : (joinFiber (F ≫ π _ _) 1).ι ≫ F = (joinFiber (F ≫ π _ _) 1).ι ≫ G) : F = G := by
-  refine hom_ext_joinFiber (Fin.forall_fin_two.2 ⟨?_, h₁⟩)
-  rw [eq_from_comp_inl (F := (joinFiber (F ≫ π _ _) 0).ι ≫ F) (by simp),
-    eq_from_comp_inl (F := (joinFiber (F ≫ π _ _) 0).ι ≫ G) (by rw [Category.assoc, ← h]; simp)]
 
 /-- The collapse `Y ⊗ Δ[1] ⟶ Δ[0] ⋆ Y` is natural in `Y`. -/
 @[reassoc]
@@ -235,16 +221,28 @@ noncomputable def inr : A ⟶ joinCylinder i :=
   homMk (join.inr _ _) i (by rw [inr_π, inr_map, lift_const_one_ofCylinder])
 
 @[reassoc (attr := simp)]
+lemma cyl_toBase : cyl i ≫ toBase i = fst _ _ ≫ i := by simp [cyl]
+
+@[reassoc (attr := simp)]
+lemma cyl_π : cyl i ≫ π i = snd _ _ := by simp [cyl]
+
+@[reassoc (attr := simp)]
+lemma cyl_toCone : cyl i ≫ toCone i = ofCylinder A := by simp [cyl]
+
+@[reassoc (attr := simp)]
+lemma inl_toCone : inl i ≫ toCone i = stdSimplex.isTerminalObj₀.from _ ≫ join.inl _ _ := by
+  simp [inl]
+
+@[reassoc (attr := simp)]
 lemma ι₁_cyl : ι₁ ≫ cyl i = inr i := by
-  refine hom_ext ?_ (by simp [cyl, inr])
-  rw [cyl, inr, Category.assoc, homMk_toCone, homMk_toCone, ι₁_ofCylinder]
+  exact hom_ext (by simp [inr]) (by simp [inr])
 
 @[reassoc (attr := simp)]
 lemma ι₀_cyl : ι₀ ≫ cyl i = i ≫ inl i := by
-  refine hom_ext ?_ (by simp [cyl, inl])
-  rw [cyl, inl, Category.assoc, Category.assoc, homMk_toCone, homMk_toCone, ι₀_ofCylinder,
-    ← Category.assoc]
-  congr 1
+  refine hom_ext ?_ (by simp [inl])
+  simp only [Category.assoc, cyl_toCone, ι₀_ofCylinder, inl_toCone]
+  rw [← Category.assoc]
+  exact congrArg (fun f ↦ f ≫ join.inl Δ[0] A) (stdSimplex.isTerminalObj₀.hom_ext _ _)
 
 @[reassoc (attr := simp)]
 lemma inr_toCone : inr i ≫ toCone i = join.inr _ _ := by simp [inr]
@@ -388,6 +386,12 @@ lemma inr_commaCylinder :
   refine hom_ext ?_ (by simp [cyl])
   simp [commaCylinder, cyl, ofCylinder_naturality, join.inr_associator_inv_assoc,
     ← join.map_comp]
+
+@[reassoc (attr := simp)]
+lemma commaCylinder_π : commaCylinder i b ≫ π i =
+    join.map (𝟙 _) (ofCylinder (comma i b)) ≫ (join.associator Δ[0] Δ[0] (comma i b)).inv ≫
+      join.π _ _ := by
+  simp [commaCylinder]
 
 /-- On the initial end, the cone over the cylinder is the tautological cone in `B`. -/
 @[reassoc (attr := simp)]

@@ -9,6 +9,8 @@ public import TauCeti.AlgebraicTopology.SimplicialSet.AnodyneExtensions.Cylinder
 public import TauCeti.AlgebraicTopology.SimplicialSet.Subcomplex
 public import TauCeti.AlgebraicTopology.SimplicialSet.StdSimplex
 
+import TauCeti.CategoryTheory.Subfunctor.Basic
+
 /-!
 # Strong deformation retracts are left or right anodyne
 
@@ -77,8 +79,7 @@ theorem rightAnodyneExtensions_of_homotopy (hr : j ≫ r = 𝟙 U) (H : Homotopy
             fac_left := by rw [← ι₀_comp_assoc, hL]; simp
             fac_right := by simp [hLp] }⟩⟩
 
-/-- The inclusion of the last vertex of `Δ[n]` is right anodyne: `Δ[n]` is deformed onto its last
-vertex by a homotopy starting at the identity. -/
+/-- The inclusion of the last vertex of `Δ[n]` is right anodyne. -/
 theorem rightAnodyneExtensions_const_last (n : ℕ) :
     rightAnodyneExtensions
       (const (stdSimplex.obj₀Equiv.symm (Fin.last n)) : Δ[0] ⟶ (Δ[n] : SSet.{u})) := by
@@ -112,7 +113,7 @@ theorem leftAnodyneExtensions_of_retraction_over {t : V ⟶ W} (ht : (monomorphi
       rw [← range_ι₀_inf_range_ι₁]
       exact ⟨⟨v, rfl⟩, ⟨w, h.symm⟩⟩
     exact this
-  obtain ⟨φ, hφ⟩ := Subcomplex.exists_desc_iSup_range f g fun o o' n z w hzw ↦ by
+  obtain ⟨φ, hφ⟩ := Subfunctor.exists_desc_iSup_range f g fun o o' n z w hzw ↦ by
     -- Away from the start of the cylinder, `g` is the projection to `V`.
     have h₁ := congr((fst V Δ[1]).app n $hzw)
     match o, o' with
@@ -123,8 +124,8 @@ theorem leftAnodyneExtensions_of_retraction_over {t : V ⟶ W} (ht : (monomorphi
     | some false, some true => exact (hends _ _ hzw).elim
     | some true, some false => exact (hends _ _ hzw.symm).elim
   let S := ⨆ o, Subcomplex.range (f o)
-  have hφt : φ ≫ t = S.ι ≫ fst _ _ ≫ t := Subcomplex.hom_ext_iSup_range fun o ↦ by
-    rw [← Category.assoc, hφ, Subcomplex.lift_ι_assoc]
+  have hφt : φ ≫ t = S.ι ≫ fst _ _ ≫ t := Subfunctor.hom_ext_iSup_range fun o ↦ by
+    rw [← Category.assoc, hφ, Subfunctor.lift_ι_assoc]
     rcases o with _ | _ | _
     · exact (by simp : (fst U Δ[1] ≫ j) ≫ t = j ▷ Δ[1] ≫ fst V Δ[1] ≫ t)
     · exact (by simpa using hrt : (r ≫ j) ≫ t = ι₀ ≫ fst V Δ[1] ≫ t)
@@ -132,9 +133,9 @@ theorem leftAnodyneExtensions_of_retraction_over {t : V ⟶ W} (ht : (monomorphi
   have sq : CommSq φ S.ι t (fst _ _ ≫ t) := ⟨hφt⟩
   have := ht _ (monomorphisms.infer_property S.ι)
   have hf (o : Option Bool) : f o ≫ sq.lift = g o := by
-    have h := congr(Subcomplex.lift (f o) (le_iSup (fun o ↦ Subcomplex.range (f o)) o) ≫
+    have h := congr(Subfunctor.lift (f o) (le_iSup (fun o ↦ Subcomplex.range (f o)) o) ≫
       $sq.fac_left)
-    rwa [hφ o, Subcomplex.lift_ι_assoc] at h
+    rwa [hφ o, Subfunctor.lift_ι_assoc] at h
   exact leftAnodyneExtensions_of_homotopy hr (.mk' sq.lift (hf (some false)) (hf (some true)))
     (hf none)
 

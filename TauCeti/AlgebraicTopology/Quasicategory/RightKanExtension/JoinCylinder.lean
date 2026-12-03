@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicTopology.SimplicialSet.Join.Cylinder.Basic
 import TauCeti.AlgebraicTopology.Quasicategory.Limit.ConeExtension
 import TauCeti.AlgebraicTopology.SimplicialSet.AnodyneExtensions.LeftRight.DeformationRetract
 import TauCeti.AlgebraicTopology.SimplicialSet.Join.Cylinder.Cells
+import TauCeti.CategoryTheory.Subfunctor.Basic
 
 /-!
 # Extending limit cones over the join cylinder
@@ -70,16 +71,10 @@ private lemma rlp_toComma_last [Quasicategory B] :
       (stdSimplex.{u}.map (SimplexCategory.const ⦋0⦌ ⦋k⦌ (Fin.last k))) := by
     convert rightAnodyneExtensions_const_last.{u} k using 1
     exact yonedaEquiv.injective (stdSimplex.ext _ _ fun j ↦ rfl)
-  -- The restriction of coslices is a relative coslice map for `B ⟶ ⊤_`, followed by an isomorphism.
-  have h (j : Δ[0] ⟶ Δ[k]) (hj : rightAnodyneExtensions j) (τ : Δ[0] ⟶ B) (hτ : j ≫ σ ≫ 𝟙 B = τ) :
-      (monomorphisms SSet.{u}).rlp (coslice.map j (𝟙 B) hτ) := by
-    obtain rfl : j ≫ σ = τ := by rwa [Category.comp_id] at hτ
-    have : IsIso (coslice.map j (𝟙 _) (by simp) :
-        coslice (σ ≫ terminal.from B) ⟶ coslice (j ≫ σ ≫ terminal.from B)) :=
-      isIso_of_isTerminal (coslice.isTerminal _ terminalIsTerminal)
-        (coslice.isTerminal _ terminalIsTerminal) _
-    rw [← coslice.restrictionMap_fst j (terminal.from B) σ]
-    exact (cancel_right_of_respectsIso _ _ _).2 (coslice.rlp_restrictionMap j hj _ σ)
+  have h (j : Δ[0] ⟶ Δ[k]) (hj : rightAnodyneExtensions j) (τ : Δ[0] ⟶ B)
+      (hτ : j ≫ σ ≫ 𝟙 B = τ) : (monomorphisms SSet.{u}).rlp (coslice.map j (𝟙 B) hτ) := by
+    obtain rfl : j ≫ σ = τ := by simpa using hτ
+    exact coslice.rlp_map_of_rightAnodyneExtensions σ hj
   exact (monomorphisms SSet.{u}).rlp.of_isPullback
     (link.isPullback_toComma _ (last_comp σ)).flip (h _ hj _ _)
 
@@ -89,16 +84,16 @@ private lemma exists_cell_extension [Quasicategory B] [Quasicategory C] {k : ℕ
     (σ : Δ[k + 1] ⟶ B) {F : A ⟶ C}
     {c : ∀ b, (slice (comma.π i b ≫ F)) _⦋0⦌} (hc : ∀ b, slice.IsLimit _ (c b))
     (H : (skel i (k + 1) : SSet) ⟶ C)
-    (hcone : ∀ b, Subcomplex.lift (commaCone i b) (range_commaCone_le_skel b (Nat.succ_pos k)) ≫ H =
+    (hcone : ∀ b, Subfunctor.lift (commaCone i b) (range_commaCone_le_skel b (Nat.succ_pos k)) ≫ H =
       (slice.objEquiv (c b)).val) :
     ∃ ψ : join Δ[k + 1] (link i σ) ⟶ C, ∀ n z (hz : (cell i σ).app n z ∈ (skel i (k + 1)).obj n),
       ψ.app n z = H.app n ⟨_, hz⟩ := by
   let g₁ : join ∂Δ[k + 1] (link i σ) ⟶ C :=
-    Subcomplex.lift _ (range_map_boundary_comp_cell_le_skel σ) ≫ H
+    Subfunctor.lift _ (range_map_boundary_comp_cell_le_skel σ) ≫ H
   by_cases hJ : ∃ j, stdSimplex.map (SimplexCategory.bump j) ≫ σ = σ
   · obtain ⟨j₀, hj₀⟩ := hJ
     let g₂ : join Δ[k + 1] (degeneratePart (i := i) σ) ⟶ C :=
-      Subcomplex.lift _ (range_map_degeneratePart_comp_cell_le_skel hj₀) ≫ H
+      Subfunctor.lift _ (range_map_degeneratePart_comp_cell_le_skel hj₀) ≫ H
     have hD : ∀ D : (link i σ).Subcomplex, D = degeneratePart σ → ∀ q : link i σ ⟶ C,
         (monomorphisms SSet.{u}).rlp
           (slice.map D.ι (𝟙 C) (by simp) : slice q ⟶ slice (D.ι ≫ q)) := by
@@ -119,16 +114,14 @@ private lemma exists_cell_extension [Quasicategory B] [Quasicategory C] {k : ℕ
     obtain ⟨z, rfl⟩ | ⟨-, z, rfl⟩ := mem_range_or_of_cell_app_mem_skel hz
     · exact congr($(hψ₁).app n z)
     · exact congr($(hψ₂).app n z)
-  · obtain ⟨ℓ, hℓ⟩ : ∃ ℓ : Δ[0] ⟶ (∂Δ[k + 1] : SSet.{u}), ℓ ≫ ∂Δ[k + 1].ι =
-        stdSimplex.map (SimplexCategory.const ⦋0⦌ ⦋k + 1⦌ (Fin.last _)) := by
-      refine ⟨stdSimplex.map (SimplexCategory.const ⦋0⦌ ⦋k⦌ (Fin.last k)) ≫ boundary.ι 0, ?_⟩
-      rw [Category.assoc, boundary.ι_ι]
-      exact (stdSimplex.map_comp _ _).symm.trans (congrArg stdSimplex.map (by ext; rfl))
+  · let ℓ := stdSimplex.{u}.map (SimplexCategory.const ⦋0⦌ ⦋k⦌ (Fin.last k)) ≫ boundary.ι 0
+    have hℓ : ℓ ≫ ∂Δ[k + 1].ι =
+        stdSimplex.map (SimplexCategory.const ⦋0⦌ ⦋k + 1⦌ (Fin.last _)) := boundary.lastVertex_ι k
     obtain ⟨ψ, hψ⟩ := (hc _).exists_map_boundary_ι_comp_eq (rlp_toComma_last σ) g₁ ℓ hℓ (by
       rw [← hcone _, ← Category.assoc, ← Category.assoc]
       congr 1
       rw [← cancel_mono (Subcomplex.ι _)]
-      simp [← join.map_comp_assoc, hℓ, link.map_toComma])
+      simp [← join.map_comp_assoc, hℓ, map_toComma_commaCone])
     refine ⟨ψ, fun n z hz ↦ ?_⟩
     obtain ⟨z, rfl⟩ | ⟨h, -⟩ := mem_range_or_of_cell_app_mem_skel hz
     · exact congr($(hψ).app n z)
@@ -138,7 +131,7 @@ private lemma exists_cell_extension [Quasicategory B] [Quasicategory C] {k : ℕ
 there. -/
 private lemma exists_cell_extension_zero (σ : Δ[0] ⟶ B) {F : A ⟶ C}
     (c : ∀ b, (slice (comma.π i b ≫ F)) _⦋0⦌) (H : (skel i 0 : SSet) ⟶ C)
-    (hF : Subcomplex.lift (inr i) (range_inr_le_skel 0) ≫ H = F) :
+    (hF : Subfunctor.lift (inr i) (range_inr_le_skel 0) ≫ H = F) :
     ∃ ψ : join Δ[0] (link i σ) ⟶ C,
       (∀ n z (hz : (cell i σ).app n z ∈ (skel i 0).obj n), ψ.app n z = H.app n ⟨_, hz⟩) ∧
       ∀ (b : B _⦋0⦌) (ρ : comma i b ⟶ link i σ), join.map (𝟙 _) ρ ≫ cell i σ = commaCone i b →
@@ -149,12 +142,12 @@ private lemma exists_cell_extension_zero (σ : Δ[0] ⟶ B) {F : A ⟶ C}
   · obtain ⟨z, rfl⟩ | ⟨⟨j, -⟩, -⟩ := mem_range_or_of_cell_app_mem_skel hz
     · -- The boundary of `Δ[0]` is empty, so this part of the cell lies in `A`.
       have h : join.map ∂Δ[0].ι (𝟙 _) ≫ join.map (𝟙 _) t ≫ (slice.objEquiv (c b)).val =
-          Subcomplex.lift _ (range_map_boundary_comp_cell_le_skel (const b)) ≫ H := by
+          Subfunctor.lift _ (range_map_boundary_comp_cell_le_skel (const b)) ≫ H := by
         have := join.isIso_inr (L := link i (const b : Δ[0] ⟶ B)) not_nonempty_boundary_zero.{u}
         rw [← cancel_epi (join.inr _ _)]
         have hl : join.inr ∂Δ[0] (link i (const b)) ≫
-            Subcomplex.lift _ (range_map_boundary_comp_cell_le_skel (const b)) =
-            link.π i (const b) ≫ Subcomplex.lift (inr i) (range_inr_le_skel 0) := by
+            Subfunctor.lift _ (range_map_boundary_comp_cell_le_skel (const b)) =
+            link.π i (const b) ≫ Subfunctor.lift (inr i) (range_inr_le_skel 0) := by
           rw [← cancel_mono (Subcomplex.ι _)]
           simp
         rw [reassoc_of% hl, hF]
@@ -167,7 +160,7 @@ private lemma exists_cell_extension_zero (σ : Δ[0] ⟶ B) {F : A ⟶ C}
       simpa only [Category.assoc, cell_toBase, join.inl_map_assoc, Category.id_comp,
         link.inl_coneMap, commaCone_toBase, comma.inl_coneMap, yonedaEquiv_const, eq_comm] using h
     have : ρ ≫ t = 𝟙 _ := map_comp_commaCone_injective (by
-      have h := link.map_toComma (i := i) (σ := const b') (𝟙 _) (Category.id_comp _)
+      have h := map_toComma_commaCone (i := i) (σ := const b') (𝟙 _) (Category.id_comp _)
       rw [← Category.comp_id (𝟙 (Δ[0] : SSet.{u})), join.map_comp_assoc, h]
       simp [hρ])
     rw [← join.map_comp_assoc, this]
@@ -178,8 +171,8 @@ private lemma exists_cell_extension_zero (σ : Δ[0] ⟶ B) {F : A ⟶ C}
 private lemma exists_skel_extension {k : ℕ} (H : (skel i k : SSet) ⟶ C)
     (ψ : ∀ σ : Δ[k] ⟶ B, join Δ[k] (link i σ) ⟶ C)
     (hψ : ∀ σ n z (hz : (cell i σ).app n z ∈ (skel i k).obj n), (ψ σ).app n z = H.app n ⟨_, hz⟩) :
-    ∃ H' : (skel i (k + 1) : SSet) ⟶ C, Subcomplex.homOfLE (skel_mono k.le_succ) ≫ H' = H ∧
-      ∀ σ, Subcomplex.lift (cell i σ) (range_cell_le_skel k.lt_succ_self σ) ≫ H' = ψ σ := by
+    ∃ H' : (skel i (k + 1) : SSet) ⟶ C, Subfunctor.homOfLe (skel_mono k.le_succ) ≫ H' = H ∧
+      ∀ σ, Subfunctor.lift (cell i σ) (range_cell_le_skel k.lt_succ_self σ) ≫ H' = ψ σ := by
   let Z : Option (Δ[k] ⟶ B) → SSet.{u} := fun o ↦ o.elim (skel i k) fun σ ↦ join Δ[k] (link i σ)
   let f : ∀ o, Z o ⟶ joinCylinder i
     | none => (skel i k).ι
@@ -187,7 +180,7 @@ private lemma exists_skel_extension {k : ℕ} (H : (skel i k : SSet) ⟶ C)
   let g : ∀ o, Z o ⟶ C
     | none => H
     | some σ => ψ σ
-  obtain ⟨φ, hφ⟩ := Subcomplex.exists_desc_iSup_range f g fun o o' n z w hzw ↦ by
+  obtain ⟨φ, hφ⟩ := Subfunctor.exists_desc_iSup_range f g fun o o' n z w hzw ↦ by
     match o, o' with
     | none, none => exact congrArg (H.app n) (Subtype.ext hzw)
     | none, some σ =>
@@ -210,9 +203,15 @@ private lemma exists_skel_extension {k : ℕ} (H : (skel i k : SSet) ⟶ C)
     · obtain hm | rfl := Nat.lt_succ_iff_lt_or_eq.1 hm
       · exact ⟨none, ⟨x, range_cell_le_skel hm σ _ hσ⟩, rfl⟩
       · exact ⟨some σ, hσ⟩
-  refine ⟨Subcomplex.homOfLE hle ≫ φ, ?_, fun σ ↦ ?_⟩
-  · exact hφ none
-  · exact hφ (some σ)
+  refine ⟨Subfunctor.homOfLe hle ≫ φ, ?_, fun σ ↦ ?_⟩
+  · have hmap : Subfunctor.homOfLe (skel_mono k.le_succ) ≫ Subfunctor.homOfLe hle =
+        Subfunctor.lift (f none) (le_iSup (fun o ↦ Subcomplex.range (f o)) none) := by
+      apply (cancel_mono (Subfunctor.ι _)).1
+      simp only [Category.assoc, Subfunctor.homOfLe_ι]
+      exact (Subfunctor.lift_ι (f none) _).symm
+    exact (Category.assoc _ _ _).symm.trans ((congrArg (fun e ↦ e ≫ φ) hmap).trans (hφ none))
+  · rw [← Category.assoc, Subfunctor.lift_homOfLe]
+    exact hφ (some σ)
 
 end cells
 
@@ -222,22 +221,21 @@ variable (c) in
 /-- The maps from `skel i k` to `C` which restrict to `F` and to the cones `c b`, the latter if
 `0 < k`. -/
 private def Stage (k : ℕ) : Type u :=
-  {H : (skel i k : SSet) ⟶ C // Subcomplex.lift (inr i) (range_inr_le_skel k) ≫ H = F ∧
+  {H : (skel i k : SSet) ⟶ C // Subfunctor.lift (inr i) (range_inr_le_skel k) ≫ H = F ∧
     ∀ (hk : 0 < k) (b : B _⦋0⦌),
-      Subcomplex.lift (commaCone i b) (range_commaCone_le_skel b hk) ≫ H =
+      Subfunctor.lift (commaCone i b) (range_commaCone_le_skel b hk) ≫ H =
         (slice.objEquiv (c b)).val}
 
 variable [Quasicategory B] [Quasicategory C]
 
 /-- If the cones `c b` are limit cones, every stage extends to the next one. -/
 private lemma exists_stage_succ (hc : ∀ b, slice.IsLimit _ (c b)) {k : ℕ} (H : Stage c k) :
-    ∃ H' : Stage c (k + 1), Subcomplex.homOfLE (skel_mono k.le_succ) ≫ H'.val = H.val := by
+    ∃ H' : Stage c (k + 1), Subfunctor.homOfLe (skel_mono k.le_succ) ≫ H'.val = H.val := by
   obtain ⟨H, hF, hcone⟩ := H
   have hinr (H' : (skel i (k + 1) : SSet) ⟶ C)
-      (h : Subcomplex.homOfLE (skel_mono k.le_succ) ≫ H' = H) :
-      Subcomplex.lift (inr i) (range_inr_le_skel (k + 1)) ≫ H' = F := by
-    rw [← hF, ← h]
-    rfl
+      (h : Subfunctor.homOfLe (skel_mono k.le_succ) ≫ H' = H) :
+      Subfunctor.lift (inr i) (range_inr_le_skel (k + 1)) ≫ H' = F := by
+    rw [← hF, ← h, ← Category.assoc, Subfunctor.lift_homOfLe]
   obtain _ | k := k
   · choose ψ hψ hψ' using fun σ ↦ exists_cell_extension_zero σ c H hF
     obtain ⟨H', hH', hσ⟩ := exists_skel_extension H ψ hψ
@@ -250,8 +248,7 @@ private lemma exists_stage_succ (hc : ∀ b, slice.IsLimit _ (c b)) {k : ℕ} (H
   · choose ψ hψ using fun σ ↦ exists_cell_extension σ hc H (hcone k.succ_pos)
     obtain ⟨H', hH', -⟩ := exists_skel_extension H ψ hψ
     refine ⟨⟨H', hinr H' hH', fun _ b ↦ ?_⟩, hH'⟩
-    rw [← hcone k.succ_pos, ← hH']
-    rfl
+    rw [← hcone k.succ_pos, ← hH', ← Category.assoc, Subfunctor.lift_homOfLe]
 
 /-- **Extension of limit cones to the join cylinder.** Let `i : A ⟶ B` and `F : A ⟶ C` be maps to
 quasicategories, and `c b` a limit cone over the comma diagram `A ×_B B_{b/} ⟶ A ⟶ C` for every
@@ -264,9 +261,12 @@ theorem exists_extension (hc : ∀ b, slice.IsLimit _ (c b)) :
     obtain hx | ⟨m, hm, -⟩ := (mem_skel_iff x).1 hx
     · exact hx
     · exact (Nat.not_lt_zero m hm).elim
-  let H₀ : Stage c 0 := ⟨Subcomplex.homOfLE hle ≫ inv (Subcomplex.toRange (inr i)) ≫ F, by
-    have : Subcomplex.lift (inr i) (range_inr_le_skel 0) ≫ Subcomplex.homOfLE hle =
-      Subcomplex.toRange (inr i) := rfl
+  let H₀ : Stage c 0 := ⟨Subfunctor.homOfLe hle ≫ inv (Subfunctor.toRange (inr i)) ≫ F, by
+    have : Subfunctor.lift (inr i) (range_inr_le_skel 0) ≫ Subfunctor.homOfLe hle =
+      Subfunctor.toRange (inr i) := by
+      rw [Subfunctor.lift_homOfLe]
+      rw [← cancel_mono (Subcomplex.ι _)]
+      simp
     simp [reassoc_of% this], fun h ↦ (lt_irrefl 0 h).elim⟩
   choose next hnext using fun k ↦ exists_stage_succ (k := k) hc
   let H (k : ℕ) : Stage c k := Nat.rec H₀ next k
@@ -278,7 +278,7 @@ theorem exists_extension (hc : ∀ b, slice.IsLimit _ (c b)) :
     | @step l hkl ih =>
       rw [← ih]
       exact congr($(hnext l (H l)).app n ⟨x, skel_mono hkl _ hx⟩)
-  obtain ⟨φ, hφ⟩ := Subcomplex.exists_desc_iSup_range (fun k ↦ (skel i k).ι) (fun k ↦ (H k).val)
+  obtain ⟨φ, hφ⟩ := Subfunctor.exists_desc_iSup_range (fun k ↦ (skel i k).ι) (fun k ↦ (H k).val)
     fun k l n z w hzw ↦ by
       obtain ⟨z, hz⟩ := z
       obtain ⟨w, hw⟩ := w
@@ -288,10 +288,16 @@ theorem exists_extension (hc : ∀ b, slice.IsLimit _ (c b)) :
       · exact hH h z hw
   have htop : ⊤ ≤ ⨆ k, Subcomplex.range (skel i k).ι := by
     simp [iSup_skel]
-  let ψ : joinCylinder i ⟶ C := Subcomplex.lift (𝟙 _) (le_top.trans htop) ≫ φ
-  have hψ (k : ℕ) : (skel i k).ι ≫ ψ = (H k).val := (hφ k)
+  let ψ : joinCylinder i ⟶ C := Subfunctor.lift (𝟙 _) (le_top.trans htop) ≫ φ
+  have hψ (k : ℕ) : (skel i k).ι ≫ ψ = (H k).val := by
+    have hmap : (skel i k).ι ≫ Subfunctor.lift (𝟙 _) (le_top.trans htop) =
+        Subfunctor.lift (skel i k).ι (le_iSup (fun k ↦ Subcomplex.range (skel i k).ι) k) := by
+      rw [← cancel_mono (Subfunctor.ι _)]
+      simp
+    rw [← Category.assoc, hmap]
+    exact hφ k
   refine ⟨ψ, ?_, fun b ↦ ?_⟩
-  · rw [← (H 0).property.1, ← hψ, Subcomplex.lift_ι_assoc]
-  · rw [← (H 1).property.2 one_pos, ← hψ, Subcomplex.lift_ι_assoc]
+  · rw [← (H 0).property.1, ← hψ, Subfunctor.lift_ι_assoc]
+  · rw [← (H 1).property.2 one_pos, ← hψ, Subfunctor.lift_ι_assoc]
 
 end SSet.joinCylinder

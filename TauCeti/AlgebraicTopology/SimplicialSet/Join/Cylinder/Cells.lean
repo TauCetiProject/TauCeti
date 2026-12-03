@@ -144,6 +144,12 @@ lemma map_linkMap_cell (θ : K' ⟶ K) (h : θ ≫ σ = σ') :
   (exists_map_comp_cell_eq (F := join.map θ (𝟙 _) ≫ cell i σ) (by simp)
     (by simpa using h)).choose_spec
 
+/-- Restricting a link along the identity gives the identity. -/
+@[simp]
+lemma link.map_id : link.map (i := i) (σ := σ) (𝟙 K) (Category.id_comp _) = 𝟙 _ := by
+  apply map_comp_cell_injective
+  simp
+
 /-- The restriction maps of links are functorial. -/
 @[reassoc (attr := simp)]
 lemma link.map_comp_map (θ : K' ⟶ K) (h : θ ≫ σ = σ') (θ' : K'' ⟶ K') (h' : θ' ≫ σ' = σ'') :
@@ -169,7 +175,7 @@ lemma link.toComma_π (θ : Δ[0] ⟶ K) {b : B _⦋0⦌} (h : θ ≫ σ = const
 /-- The restriction of the link to a comma simplicial set is characterized by its compatibility with
 the cell and the comma cone. -/
 @[reassoc]
-lemma link.map_toComma (θ : Δ[0] ⟶ K) {b : B _⦋0⦌} (h : θ ≫ σ = const b) :
+lemma map_toComma_commaCone (θ : Δ[0] ⟶ K) {b : B _⦋0⦌} (h : θ ≫ σ = const b) :
     join.map (𝟙 _) (link.toComma θ h) ≫ commaCone i b = join.map θ (𝟙 _) ≫ cell i σ :=
   hom_ext_of_comp_π (by simp) (by simp) (by simp [link.toComma]) (by simp [link.toComma])
 
@@ -180,9 +186,9 @@ lemma link.map_comp_toComma (θ : Δ[0] ⟶ K') (φ : K' ⟶ K) (h : φ ≫ σ =
       link.toComma (θ ≫ φ) (by rw [Category.assoc, h, h']) := by
   apply map_comp_commaCone_injective
   have h₁ := congr(join.map θ (𝟙 _) ≫ $(map_linkMap_cell (i := i) φ h))
-  have h₂ := congr(join.map (𝟙 _) (link.map (i := i) φ h) ≫ $(link.map_toComma θ h'))
+  have h₂ := congr(join.map (𝟙 _) (link.map (i := i) φ h) ≫ $(map_toComma_commaCone θ h'))
   simp only [← join.map_comp_assoc, Category.comp_id, Category.id_comp] at h₁ h₂
-  rw [h₂, h₁, link.map_toComma]
+  rw [h₂, h₁, map_toComma_commaCone]
 
 /-- The restriction of the link of `σ` to the comma simplicial set of a vertex of `σ` is a base
 change of the restriction of coslices. -/
@@ -299,19 +305,6 @@ private lemma comp_eq_of_map_comp_cell {k m : ℕ} {σ : Δ[k] ⟶ B} {σ' : Δ[
     (h : join.map (𝟙 _) ρ ≫ cell i σ = join.map v ρ' ≫ cell i σ') : v ≫ σ' = σ := by
   simpa using congr(join.inl _ _ ≫ $h ≫ toBase i).symm
 
-/-- A map of standard simplices lands in the boundary iff it is not surjective. -/
-private lemma range_map_le_boundary_iff {a k : ℕ} (u : ⦋a⦌ ⟶ ⦋k⦌) :
-    Subcomplex.range (stdSimplex.{u}.map u) ≤ ∂Δ[k] ↔ ¬ Function.Surjective u := by
-  rw [Subcomplex.range_eq_ofSimplex, Subcomplex.ofSimplex_le_iff, mem_boundary_iff_notMem_range]
-  simp only [Function.Surjective, not_forall]
-  rfl
-
-private lemma exists_comp_boundary_ι_eq_iff {a k : ℕ} (u : ⦋a⦌ ⟶ ⦋k⦌) :
-    (∃ w, w ≫ ∂Δ[k].ι = stdSimplex.{u}.map u) ↔ ¬ Function.Surjective u := by
-  rw [← range_map_le_boundary_iff]
-  exact ⟨fun ⟨w, hw⟩ ↦ hw ▸ (Subfunctor.range_comp_le _ _).trans (by simp),
-    fun h ↦ ⟨Subcomplex.lift _ h, Subcomplex.lift_ι _ _⟩⟩
-
 /-- The part `∂Δ[k] ⋆ link σ` of the cell of a `k`-simplex `σ` lies in `skel i k`. -/
 lemma range_map_boundary_comp_cell_le_skel {k : ℕ} (σ : Δ[k] ⟶ B) :
     Subcomplex.range (join.map ∂Δ[k].ι (𝟙 _) ≫ cell i σ) ≤ skel i k := by
@@ -329,7 +322,7 @@ lemma range_map_boundary_comp_cell_le_skel {k : ℕ} (σ : Δ[k] ⟶ B) :
         e.hom ≫ join.map (stdSimplex.map u) ρ ≫ cell i σ := by
       rw [hu, ← Iso.inv_comp_eq, reassoc_of% hw, ← join.map_comp_assoc, Category.comp_id]
     rw [hz]
-    refine range_map_comp_cell_le_skel σ u ((exists_comp_boundary_ι_eq_iff u).1 ⟨w, hu.symm⟩) ρ _
+    refine range_map_comp_cell_le_skel σ u ((boundary.exists_comp_ι_eq_iff u).1 ⟨w, hu.symm⟩) ρ _
       ⟨yonedaEquiv e.hom, (yonedaEquiv_comp _ _).symm⟩
 
 /-- If a `k`-simplex `σ` is fixed by some operator `bump j₀`, then the part
@@ -412,7 +405,7 @@ lemma mem_range_or_of_cell_app_mem_skel {k : ℕ} {σ : Δ[k] ⟶ B} {n : Simple
     refine .inr ⟨⟨j, hσ⟩, yonedaEquiv (e.hom ≫ join.map (stdSimplex.map u)
       (Subcomplex.lift ρ hD)), ?_⟩
     rw [← yonedaEquiv_comp, Category.assoc, ← join.map_comp, Subcomplex.lift_ι, Category.comp_id]
-  · obtain ⟨w, hw⟩ := (exists_comp_boundary_ι_eq_iff u).2 hu
+  · obtain ⟨w, hw⟩ := (boundary.exists_comp_ι_eq_iff u).2 hu
     refine .inl ⟨yonedaEquiv (e.hom ≫ join.map w ρ), ?_⟩
     rw [← yonedaEquiv_comp, Category.assoc, ← join.map_comp, hw, Category.comp_id]
 
