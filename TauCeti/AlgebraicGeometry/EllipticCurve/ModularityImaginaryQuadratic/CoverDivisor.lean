@@ -11,8 +11,14 @@ public import TauCeti.AlgebraicGeometry.WeilDivisor.Basic
 # Degree and Abel sum of the formal cover divisor
 
 Using `WeilDivisor.pointDifference`, this file defines `WeilDivisor.coverDivisor`.
-It computes the degree via `WeilDivisor.degree` and the Abel sum via
-`Finsupp.linearCombination`, before any geometric principality argument.
+The divisor comes from the proof of Lemma 3.1, p. 5, of the OpenAI preprint *Modularity of
+elliptic curves over imaginary quadratic fields* (October 2026).
+
+This file computes the degree via `WeilDivisor.degree` and the Abel sum via
+`Finsupp.linearCombination`. When `n • R = S`, their vanishing supplies the hypotheses of
+Abel’s criterion for principality on a genus-one curve with a chosen origin. The divisor has
+zero coefficient at the origin, so the resulting function can be normalized to have value
+`1` there; this file proves only the formal identities.
 -/
 
 public section
@@ -26,35 +32,30 @@ noncomputable def coverDivisor [Neg G] (n : ℤ) (R S : G) : WeilDivisor G :=
   pointDifference S (-S) - n • pointDifference R (-R)
 
 /-- The cover divisor as a difference of point differences. -/
-@[simp]
-theorem coverDivisor_def [Neg G] (n : ℤ) (R S : G) :
+theorem coverDivisor_eq_sub [Neg G] (n : ℤ) (R S : G) :
     coverDivisor n R S = pointDifference S (-S) - n • pointDifference R (-R) := by
-  simp only [coverDivisor]
+  rw [coverDivisor]
 
 /-- The formal cover divisor has unweighted degree zero. -/
-theorem coverDivisor_degree [Neg G] (n : ℤ) (R S : G) : degree (coverDivisor n R S) = 0 := by
-  rw [coverDivisor_def, degree_sub, map_zsmul]
+@[simp]
+theorem degree_coverDivisor [Neg G] (n : ℤ) (R S : G) : degree (coverDivisor n R S) = 0 := by
+  rw [coverDivisor_eq_sub, degree_sub, map_zsmul]
   simp only [degree_pointDifference, smul_zero, sub_zero]
 
 /-- The Abel sum (the sum of points with their integer coefficients) of `coverDivisor n R S`
 is `2 • S - 2 • (n • R)`. -/
-theorem coverDivisor_sum [AddCommGroup G] (n : ℤ) (R S : G) :
+@[simp]
+theorem linearCombination_coverDivisor [AddCommGroup G] (n : ℤ) (R S : G) :
     Finsupp.linearCombination ℤ (id : G → G) (coverDivisor n R S) =
       (2 : ℤ) • S - (2 : ℤ) • (n • R) := by
-  have hpoint (P : G) :
-      Finsupp.linearCombination ℤ (id : G → G) (pointDifference P (-P)) = (2 : ℤ) • P := by
-    simp only [pointDifference, map_sub, linearCombination_ofPoint, sub_neg_eq_add, two_zsmul]
-  calc
-    Finsupp.linearCombination ℤ (id : G → G) (coverDivisor n R S) =
-        (2 : ℤ) • S - n • ((2 : ℤ) • R) := by
-      rw [coverDivisor_def, map_sub, map_zsmul]
-      simp only [hpoint]
-    _ = (2 : ℤ) • S - (2 : ℤ) • (n • R) := by rw [smul_comm n (2 : ℤ)]
+  rw [coverDivisor_eq_sub, map_sub, map_zsmul]
+  simp only [linearCombination_pointDifference, sub_neg_eq_add, ← two_zsmul]
+  rw [smul_comm n (2 : ℤ)]
 
 /-- The Abel sum of `coverDivisor n R S` vanishes when `n • R = S`. -/
-theorem coverDivisor_sum_eq_zero_of_smul_eq [AddCommGroup G] (n : ℤ) (R : G) {S : G}
-    (h : n • R = S) :
+theorem linearCombination_coverDivisor_eq_zero_of_smul_eq [AddCommGroup G] (n : ℤ) (R : G)
+    {S : G} (h : n • R = S) :
     Finsupp.linearCombination ℤ (id : G → G) (coverDivisor n R S) = 0 := by
-  rw [coverDivisor_sum, h, sub_self]
+  rw [linearCombination_coverDivisor, h, sub_self]
 
 end TauCeti.AlgebraicGeometry.WeilDivisor

@@ -535,6 +535,12 @@ lemma support_pointDifference_subset [DecidableEq X] (x y : X) :
 lemma degree_pointDifference (x y : X) : degree (pointDifference x y) = 0 := by
   simp [pointDifference]
 
+/-- The Abel sum of `pointDifference x y` is the group difference `x - y`. -/
+@[simp]
+lemma linearCombination_pointDifference [AddCommGroup X] (x y : X) :
+    Finsupp.linearCombination ℤ (id : X → X) (pointDifference x y) = x - y := by
+  rw [pointDifference, map_sub, linearCombination_ofPoint, linearCombination_ofPoint]
+
 @[simp]
 lemma weightedDegree_pointDifference (w : X → ℤ) (x y : X) :
     weightedDegree w (pointDifference x y) = w x - w y := by
