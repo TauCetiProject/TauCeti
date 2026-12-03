@@ -25,14 +25,12 @@ has trivial kernel on `W ∩ V^C`, `χ` lifts to a unit-valued character `ξ : H
 
 ## Main results
 
-* `Representation.invariantsUOperator_mem_submoduleOf`: `invariantsUOperator` preserves
-  `W.toSubmodule.submoduleOf V^C` for any subrepresentation `W`.
 * `Representation.exists_eigencharacter_uOperator_of_mem_subrepresentation`: extracts a joint
   `U_T`-eigencharacter `χ : T →* K` and nonzero `y ∈ W ∩ V^C` with `χ (u i) = τ i`.
 * `Representation.exists_units_eigencharacter_uOperator_of_injective`: lifts the eigencharacter to
   `ξ : H →* Kˣ` along an `AwayMap s H` when `U_{φ s}` has trivial kernel on `W ∩ V^C`.
 * `Representation.exists_units_eigencharacter_uOperator_of_apply_eq_smul`: specialization when
-  `φ (u i)` conjugates `C` into `C` and satisfies `ρ (φ (u i)) x = τ i • x`.
+  `φ (u i)` acts directly on `x` by `ρ (φ (u i)) x = τ i • x`.
 
 ## Provenance
 
@@ -47,24 +45,6 @@ has trivial kernel on `W ∩ V^C`, `χ` lifts to a unit-valued character `ξ : H
 public section
 
 namespace Representation
-
-section Subrepresentation
-
-variable {A G V : Type*} [CommRing A] [Group G] [TopologicalSpace G]
-  [SeparatelyContinuousMul G] [AddCommGroup V] [Module A V]
-  (ρ : Representation A G V) [IsSmooth ρ]
-  (C : Subgroup G) [CompactSpace C] (hC : TauCeti.HasUnitProOrder A C)
-
-/-- The `U`-operator `invariantsUOperator C hC t` preserves the `C`-invariants
-`W.toSubmodule.submoduleOf V^C` of every subrepresentation `W`. -/
-theorem invariantsUOperator_mem_submoduleOf (W : Subrepresentation ρ) (t : G)
-    {v : invariants (ρ.comp C.subtype)}
-    (hv : v ∈ W.toSubmodule.submoduleOf (invariants (ρ.comp C.subtype))) :
-    ρ.invariantsUOperator C hC t v ∈ W.toSubmodule.submoduleOf (invariants (ρ.comp C.subtype)) := by
-  rw [Submodule.submoduleOf, Submodule.mem_comap] at hv ⊢
-  simpa [coe_invariantsUOperator_apply] using ρ.uOperator_apply_mem_subrepresentation C hC W t hv
-
-end Subrepresentation
 
 section Eigencharacter
 
@@ -103,7 +83,8 @@ theorem exists_eigencharacter_uOperator_of_mem_subrepresentation
     ⟨⟨⟨⟨x, hxC⟩, hxM⟩, 0, fun h ↦ hx_ne (congrArg (fun z : M ↦ (z.val : V)) h)⟩⟩
   have hM_maps (t : T) : Set.MapsTo (ρ.uOperatorHom C hC T hT t) M M := by
     rintro v ⟨hvS, hvE⟩
-    refine ⟨by simpa [uOperatorHom_apply] using ρ.invariantsUOperator_mem_submoduleOf C hC W t hvS,
+    refine ⟨by simpa [uOperatorHom_apply] using
+        ρ.invariantsUOperator_apply_mem_submoduleOf C hC W t hvS,
       (Submodule.mem_iInf _).mpr fun i ↦ Module.End.mem_eigenspace_iff.mpr ?_⟩
     have hvi : ρ.uOperatorHom C hC T hT (u i) v = τ i • v :=
       Module.End.mem_eigenspace_iff.mp ((Submodule.mem_iInf _).mp hvE i)
@@ -119,13 +100,14 @@ theorem exists_eigencharacter_uOperator_of_mem_subrepresentation
   have hv_apply (t : T) : ρ.uOperatorHom C hC T hT t v.val = χ₀ t • v.val :=
     congrArg Subtype.val (Module.End.mem_eigenspace_iff.mp (hv_eig t))
   have hv_val_ne : v.val ≠ 0 := Submodule.coe_eq_zero.not.mpr hv_ne
+  have hv_mem (t : T) : v.val ∈ (ρ.uOperatorHom C hC T hT t).eigenspace (χ₀ t) :=
+    Module.End.mem_eigenspace_iff.mpr (hv_apply t)
   let χ : T →* K :=
     { toFun := χ₀
-      map_one' := smul_left_injective K hv_val_ne (by simpa using (hv_apply 1).symm)
-      map_mul' := fun t t' ↦ smul_left_injective K hv_val_ne (by
-        dsimp only
-        rw [← hv_apply (t * t'), map_mul, mul_apply_eq_comp, hv_apply t', map_smul,
-          hv_apply t, smul_smul, mul_comm]) }
+      map_one' := (ρ.uOperatorHom C hC T hT).eigenvalue_one_of_jointEigenvector χ₀ v.val
+        hv_val_ne hv_mem
+      map_mul' := (ρ.uOperatorHom C hC T hT).eigenvalue_mul_of_jointEigenvector χ₀ v.val
+        hv_val_ne hv_mem }
   refine ⟨χ, v.val.val, v.property.left, v.val.property, Subtype.coe_ne_coe.mpr hv_val_ne,
     fun t ↦ ?_, fun i ↦ ?_⟩
   · simpa [uOperatorHom_apply, coe_invariantsUOperator_apply, χ] using
@@ -183,7 +165,7 @@ theorem exists_units_eigencharacter_uOperator_of_injective
     simpa [hlift, χM, u'] using hy_τ i
 
 /-- Specialization of `exists_units_eigencharacter_uOperator_of_injective` when each `φ (u i)`
-conjugates `C` into `C` and acts on `x` directly by `ρ (φ (u i)) x = τ i • x`. -/
+acts on `x` directly by `ρ (φ (u i)) x = τ i • x`. -/
 theorem exists_units_eigencharacter_uOperator_of_apply_eq_smul
     {M H : Type*} [CommMonoid M] [CommGroup H]
     (φ : M →* G)
@@ -195,13 +177,12 @@ theorem exists_units_eigencharacter_uOperator_of_apply_eq_smul
     (hs : ∀ v ∈ W, v ∈ invariants (ρ.comp C.subtype) → ρ.uOperator C hC (φ s) v = 0 → v = 0)
     (u : ι → M) (τ : ι → K) {x : V} (hxW : x ∈ W) (hxC : x ∈ invariants (ρ.comp C.subtype))
     (hx_ne : x ≠ 0)
-    (hnorm : ∀ i : ι, ∀ c ∈ C, (φ (u i))⁻¹ * c * φ (u i) ∈ C)
     (hτ : ∀ i : ι, ρ (φ (u i)) x = τ i • x) :
     ∃ (ξ : H →* Kˣ) (y : V), y ∈ W ∧ y ∈ invariants (ρ.comp C.subtype) ∧ y ≠ 0 ∧
       (∀ m : M, ρ.uOperator C hC (φ m) y = (ξ (F m) : K) • y) ∧
       ∀ i : ι, (ξ (F (u i)) : K) = τ i :=
   ρ.exists_units_eigencharacter_uOperator_of_injective C hC φ hφ s F W hs u τ hxW hxC hx_ne
-    fun i ↦ (ρ.uOperator_apply_of_forall_mem C hC (hnorm i) hxC).trans (hτ i)
+    fun i ↦ by rw [uOperator_apply, hτ i, map_smul, smoothAverage_apply_of_mem_invariants _ hC hxC]
 
 end Eigencharacter
 
