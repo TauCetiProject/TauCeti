@@ -84,6 +84,22 @@ section Crossing
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {n : ℕ∞ω}
 
+/-- A `C^n` curve through a subset of `ℝ × ℝ` whose inclusion is a `C^n` immersion, `n ≠ 0`, lifts
+to a `C^n` curve in the subset. So the velocity `D 1` of the curve at `0` is in the image of the
+differential of the inclusion. -/
+private theorem exists_mfderiv_coe_eq {P : ℝ × ℝ → Prop} [ChartedSpace E {p // P p}] (hn : n ≠ 0)
+    (hi : Manifold.IsImmersion 𝓘(ℝ, E) (𝓘(ℝ).prod 𝓘(ℝ)) n (Subtype.val : {p // P p} → ℝ × ℝ))
+    {γ : ℝ → {p // P p}} (hγ : Continuous γ)
+    (hγs : ContMDiff 𝓘(ℝ) (𝓘(ℝ).prod 𝓘(ℝ)) n (Subtype.val ∘ γ)) {D : ℝ →L[ℝ] ℝ × ℝ}
+    (hD : HasMFDerivAt 𝓘(ℝ) (𝓘(ℝ).prod 𝓘(ℝ)) (Subtype.val ∘ γ) 0 D) :
+    ∃ u : E, mfderiv 𝓘(ℝ, E) (𝓘(ℝ).prod 𝓘(ℝ)) Subtype.val (γ 0) u = D 1 := by
+  have hc : ContMDiff 𝓘(ℝ) 𝓘(ℝ, E) n γ := (ContMDiff.iff_comp_isImmersion hi).2 ⟨hγ, hγs⟩
+  refine ⟨mfderiv 𝓘(ℝ) 𝓘(ℝ, E) γ 0 (1 : ℝ), ?_⟩
+  have := (((hi.contMDiff _).mdifferentiableAt hn).hasMFDerivAt.comp 0
+    ((hc 0).mdifferentiableAt hn).hasMFDerivAt).mfderiv
+  rw [hD.mfderiv] at this
+  exact (congrArg (fun L : ℝ →L[ℝ] ℝ × ℝ ↦ L 1) this).symm
+
 /-- **Crossing lines are not an immersed submanifold.** Let a subset of `ℝ × ℝ` contain the
 diagonal `y = x` and the antidiagonal `y = -x` but no point `(t, 0)` with `t ≠ 0`. For no atlas
 on it, modelled on a real normed space, is its inclusion a `C^n` immersion, `n ≠ 0`, into
@@ -93,40 +109,18 @@ theorem not_isImmersion_coe_of_crossing {P : ℝ × ℝ → Prop} (hdiag : ∀ t
     (hn : n ≠ 0) :
     ¬ Manifold.IsImmersion 𝓘(ℝ, E) (𝓘(ℝ).prod 𝓘(ℝ)) n (Subtype.val : {p // P p} → ℝ × ℝ) := by
   intro hi
-  -- The two lines are curves in the subset, both passing through the origin `o`.
+  -- The two lines are curves in the subset, both passing through the origin.
   let γ₁ : ℝ → {p // P p} := fun t ↦ ⟨(t, t), hdiag t⟩
   let γ₂ : ℝ → {p // P p} := fun t ↦ ⟨(t, -t), hanti t⟩
   have hγ₂ : γ₂ 0 = γ₁ 0 := Subtype.ext (by simp [γ₁, γ₂])
-  -- Their composites with the inclusion have derivatives `(1, 1)` and `(1, -1)` at `0`.
-  have hd₁ : HasMFDerivAt 𝓘(ℝ) (𝓘(ℝ).prod 𝓘(ℝ)) (Subtype.val ∘ γ₁) 0
-      ((ContinuousLinearMap.id ℝ ℝ).prod (ContinuousLinearMap.id ℝ ℝ)) :=
-    (hasMFDerivAt_id 0).prodMk (hasMFDerivAt_id 0)
-  have hd₂ : HasMFDerivAt 𝓘(ℝ) (𝓘(ℝ).prod 𝓘(ℝ)) (Subtype.val ∘ γ₂) 0
-      ((ContinuousLinearMap.id ℝ ℝ).prod (-ContinuousLinearMap.id ℝ ℝ)) :=
-    (hasMFDerivAt_id 0).prodMk (-ContinuousLinearMap.id ℝ ℝ).hasFDerivAt.hasMFDerivAt
-  -- By the lifting property of immersions, both curves are `C^n` into the subset.
-  have hc₁ : ContMDiff 𝓘(ℝ) 𝓘(ℝ, E) n γ₁ := (ContMDiff.iff_comp_isImmersion hi).2
-    ⟨by fun_prop, contMDiff_id.prodMk contMDiff_id⟩
-  have hc₂ : ContMDiff 𝓘(ℝ) 𝓘(ℝ, E) n γ₂ := (ContMDiff.iff_comp_isImmersion hi).2
-    ⟨by fun_prop, contMDiff_id.prodMk contDiff_neg.contMDiff⟩
-  -- So the differential of the inclusion at the origin `γ₁ 0 = γ₂ 0` hits `(1, 1)` and `(1, -1)`.
-  have hval (q : {p // P p}) : MDifferentiableAt 𝓘(ℝ, E) (𝓘(ℝ).prod 𝓘(ℝ)) Subtype.val q :=
-    (hi.contMDiff q).mdifferentiableAt hn
-  have hu₁ : ∃ u : E,
-      mfderiv 𝓘(ℝ, E) (𝓘(ℝ).prod 𝓘(ℝ)) Subtype.val (γ₁ 0) u = ((1 : ℝ), (1 : ℝ)) := by
-    refine ⟨mfderiv 𝓘(ℝ) 𝓘(ℝ, E) γ₁ 0 (1 : ℝ), ?_⟩
-    have := ((hval _).hasMFDerivAt.comp 0 ((hc₁ 0).mdifferentiableAt hn).hasMFDerivAt).mfderiv
-    rw [hd₁.mfderiv] at this
-    exact (congrArg (fun L : ℝ →L[ℝ] ℝ × ℝ ↦ L 1) this).symm
-  have hu₂ : ∃ u : E,
-      mfderiv 𝓘(ℝ, E) (𝓘(ℝ).prod 𝓘(ℝ)) Subtype.val (γ₂ 0) u = ((1 : ℝ), (-1 : ℝ)) := by
-    refine ⟨mfderiv 𝓘(ℝ) 𝓘(ℝ, E) γ₂ 0 (1 : ℝ), ?_⟩
-    have := ((hval _).hasMFDerivAt.comp 0 ((hc₂ 0).mdifferentiableAt hn).hasMFDerivAt).mfderiv
-    rw [hd₂.mfderiv] at this
-    exact (congrArg (fun L : ℝ →L[ℝ] ℝ × ℝ ↦ L 1) this).symm
+  -- Lifting both curves, the differential of the inclusion at the origin `γ₁ 0 = γ₂ 0` hits
+  -- their velocities `(1, 1)` and `(1, -1)`.
+  obtain ⟨u₁, hu₁⟩ := exists_mfderiv_coe_eq hn hi (γ := γ₁) (by fun_prop)
+    (contMDiff_id.prodMk contMDiff_id) ((hasMFDerivAt_id 0).prodMk (hasMFDerivAt_id 0))
+  obtain ⟨u₂, hu₂⟩ := exists_mfderiv_coe_eq hn hi (γ := γ₂) (by fun_prop)
+    (contMDiff_id.prodMk contDiff_neg.contMDiff)
+    ((hasMFDerivAt_id 0).prodMk (-ContinuousLinearMap.id ℝ ℝ).hasFDerivAt.hasMFDerivAt)
   rw [hγ₂] at hu₂
-  obtain ⟨u₁, hu₁⟩ := hu₁
-  obtain ⟨u₂, hu₂⟩ := hu₂
   -- Hence the differential `L` of the inclusion at the origin is onto `ℝ × ℝ`.
   let L : E →L[ℝ] ℝ × ℝ := mfderiv 𝓘(ℝ, E) (𝓘(ℝ).prod 𝓘(ℝ)) Subtype.val (γ₁ 0)
   have hL₁ : L u₁ = (1, 1) := hu₁
