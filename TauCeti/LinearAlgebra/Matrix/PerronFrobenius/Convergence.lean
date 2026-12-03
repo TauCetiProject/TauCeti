@@ -9,7 +9,7 @@ public import TauCeti.LinearAlgebra.Matrix.PerronFrobenius.Primitive
 public import Mathlib.Topology.Instances.Matrix
 import Mathlib.Analysis.Matrix.Normed
 import Mathlib.Analysis.Normed.Algebra.GelfandFormula
-import TauCeti.Algebra.Ring.Idempotent.Basic
+import TauCeti.Algebra.Ring.Commute
 import TauCeti.Analysis.Matrix.SpectralPower
 import TauCeti.LinearAlgebra.Eigenspace.Matrix
 import TauCeti.LinearAlgebra.Matrix.OfReal
@@ -144,12 +144,16 @@ theorem IsPrimitive.tendsto_inv_pow_smul_pow (hA : A.IsPrimitive) (hv : ∀ i, 0
   have hA1 : A = r • P + R := by rw [hR]; abel
   have hPR : P * R = 0 := by rw [hR, mul_sub, hPA, mul_smul_comm, hPP, sub_self]
   have hRP : R * P = 0 := by rw [hR, sub_mul, hAP, smul_mul_assoc, hPP, sub_self]
+  have hrPR : r • P * R = 0 := by rw [smul_mul_assoc, hPR, smul_zero]
+  have hc : Commute (r • P) R := by
+    rw [Commute, SemiconjBy, hrPR, mul_smul_comm, hRP, smul_zero]
   have hnil := hA.isTopologicallyNilpotent_of_perron_mul_eq_zero hv hAv huv hr hA1 hPR
   have hlim : Tendsto (fun k : ℕ ↦ P + (r⁻¹ • R) ^ (k + 1)) atTop (𝓝 P) := by
     simpa using tendsto_const_nhds.add ((tendsto_add_atTop_iff_nat 1).2 hnil)
   rw [← tendsto_add_atTop_iff_nat 1]
   refine hlim.congr fun k ↦ ?_
-  rw [hA1, IsIdempotentElem.smul_add_pow_succ hPP hPR hRP r, smul_add, smul_smul,
+  rw [hA1, hc.add_pow_eq_pow_add_pow_of_mul_eq_zero hrPR k.add_one_ne_zero, smul_pow r P,
+    IsIdempotentElem.pow_eq hPP k.add_one_ne_zero, smul_add, smul_smul,
     inv_mul_cancel₀ (pow_ne_zero _ hr.ne'), one_smul, smul_pow, inv_pow]
 
 end Matrix
