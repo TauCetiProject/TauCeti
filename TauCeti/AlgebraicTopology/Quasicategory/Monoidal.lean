@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.Quasicategory.InfinityOperad.Assoc
 public import TauCeti.AlgebraicTopology.Quasicategory.InfinityOperad.CoCartesianFibration
-import TauCeti.AlgebraicTopology.Quasicategory.SegalRestriction
+import TauCeti.CategoryTheory.CategoryOfOperators.Nerve.Projection
 
 /-!
 # Monoidal quasicategories
@@ -90,13 +90,8 @@ of a symmetric monoidal quasicategory along the forgetful map `N(Assoc^⊗) ⟶ 
 quasicategory. -/
 theorem SymmetricMonoidal.monoidalQuasicategory_of_isPullback {p : X ⟶ nerve FinPointed.{u}}
     [SymmetricMonoidal p] {t : X' ⟶ X} {p' : X' ⟶ nerve Assoc.{u}}
-    (sq : IsPullback t p' p (nerveMap Assoc.toFinPointed.{u})) : MonoidalQuasicategory p' := by
-  have := CoCartesianFibration.of_isPullback sq
-  refine (monoidalQuasicategory_iff p').2 fun a ↦ ?_
-  obtain ⟨T, hT⟩ := (isSegal_iff p).1 SymmetricMonoidal.isSegal (FinPointed.mk a.len)
-  refine (isSegalAlong_iff _ _).2 ⟨fun i ↦
-    ((T i).ofEdgeEq (Assoc.edgeMk_ρ_map_toFinPointed a i).symm).baseChange sq, ?_⟩
-  exact (Assoc.isCategoricalEquivalence_piFunctor_baseChange_iff a sq T).2 hT
+    (sq : IsPullback t p' p (nerveMap Assoc.toFinPointed.{u})) : MonoidalQuasicategory p' :=
+  SymmetricMonoidal.operadicCoCartesianFibration_of_isPullback sq
 
 namespace MonoidalQuasicategory
 
