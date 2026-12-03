@@ -19,7 +19,11 @@ and this file proves that the sequence of pointed sets
 
 `1 → Aᴳ → Bᴳ → (B ⧸ i(A))ᴳ → H¹(G, A) → H¹(G, B)`
 
-is exact, and describes the fibres of the connecting map `(B ⧸ i(A))ᴳ → H¹(G, A)`.
+is exact at `Bᴳ`, at `(B ⧸ i(A))ᴳ` and at `H¹(G, A)`, and describes the fibres of the connecting
+map `(B ⧸ i(A))ᴳ → H¹(G, A)`. Exactness at `Aᴳ`, injectivity of `Aᴳ → Bᴳ`, is immediate from
+injectivity of `i` and is not stated as a lemma. The invariant cosets and the coset map are
+defined for any equivariant homomorphism `f : A →* B` of groups with an action of a monoid `G`,
+with no topology; the connecting map uses `f = i`.
 
 A coset `[b]` is fixed by `G` exactly when `b⁻¹ * g • b` lies in `i(A)` for every `g`
 (`TauCeti.NonabelianH1.mk_mem_invariantCosets_iff`). Then `g ↦ b⁻¹ * g • b` lifts uniquely to a
@@ -29,9 +33,10 @@ Changing `b` to `b * i a` twists `c_b` by `a`, so its class depends only on the 
 this defines the connecting map. No continuous section of `B → B ⧸ i(A)` is needed: continuity of
 `c_b` comes from the embedding `i`.
 
-* At `Aᴳ`: the map `Aᴳ → Bᴳ` is injective because `i` is.
-* At `Bᴳ`: two fixed points of `B` have the same coset exactly when they differ by a fixed point
-  of `A` (`TauCeti.NonabelianH1.invariantCoset_eq_invariantCoset_iff`).
+* At `Bᴳ`: a fixed point of `B` has the base coset exactly when it comes from a fixed point of
+  `A` (`TauCeti.NonabelianH1.invariantCoset_eq_invariantCoset_one_iff`); more generally two fixed
+  points of `B` have the same coset exactly when they differ by a fixed point of `A`
+  (`TauCeti.NonabelianH1.invariantCoset_eq_invariantCoset_iff`).
 * At `(B ⧸ i(A))ᴳ`: the class `δ q` is the base point exactly when the coset `q` has a fixed
   representative; more generally the fibres of `δ` are the orbits of `Bᴳ` acting on the cosets by
   left multiplication (`TauCeti.NonabelianH1.connecting_eq_connecting_iff`).
@@ -47,8 +52,9 @@ Unlike the normal case, `(B ⧸ i(A))ᴳ` carries no group structure, and only `
 
 * `TauCeti.NonabelianH1.Cocycle.connecting`: the connecting cocycle `c_b` of an element `b` whose
   coset is invariant, with `i (c_b g) = b⁻¹ * g • b`.
-* `TauCeti.NonabelianH1.invariantCosets`: the `G`-invariant left cosets `(B ⧸ i(A))ᴳ`.
-* `TauCeti.NonabelianH1.invariantCoset`: the coset map `Bᴳ → (B ⧸ i(A))ᴳ`.
+* `TauCeti.NonabelianH1.invariantCosets`: the `G`-invariant left cosets `(B ⧸ f(A))ᴳ` of the
+  range of an equivariant homomorphism `f`.
+* `TauCeti.NonabelianH1.invariantCoset`: the coset map `Bᴳ → (B ⧸ f(A))ᴳ`.
 * `TauCeti.NonabelianH1.connecting`: the connecting map `(B ⧸ i(A))ᴳ → H¹(G, A)`.
 
 ## Main results
@@ -59,7 +65,9 @@ Unlike the normal case, `(B ⧸ i(A))ᴳ` carries no group structure, and only `
   when the coset `b i(A)` contains a fixed point of `B`.
 * `TauCeti.NonabelianH1.map_eq_one_iff_exists_connecting`: a class of `H¹(G, A)` is killed in
   `H¹(G, B)` exactly when it is the class of a connecting cocycle.
-* `TauCeti.NonabelianH1.invariantCoset_eq_invariantCoset_iff`: exactness at `Bᴳ`.
+* `TauCeti.NonabelianH1.invariantCoset_eq_invariantCoset_one_iff`: exactness at `Bᴳ`.
+* `TauCeti.NonabelianH1.invariantCoset_eq_invariantCoset_iff`: the fibres of the coset map
+  `Bᴳ → (B ⧸ f(A))ᴳ` are the `Aᴳ`-orbits.
 * `TauCeti.NonabelianH1.connecting_eq_one_iff`: exactness at `(B ⧸ i(A))ᴳ`.
 * `TauCeti.NonabelianH1.connecting_eq_connecting_iff`: the fibres of the connecting map are the
   orbits of `Bᴳ`.
@@ -83,68 +91,83 @@ namespace TauCeti
 
 namespace NonabelianH1
 
+section InvariantCosets
+
+variable {G A B : Type*} [Monoid G] [Group A] [MulDistribMulAction G A]
+  [Group B] [MulDistribMulAction G B] (f : A →* B) (hf : ∀ (g : G) (a : A), f (g • a) = g • f a)
+
+/-- The **`G`-invariant left cosets** `(B ⧸ f(A))ᴳ` of the range of an equivariant homomorphism
+`f`, for the action `g • [b] = [g • b]` of `MonoidHom.quotientAction_range`. The range need not be
+normal. -/
+def invariantCosets : Set (B ⧸ f.range) :=
+  haveI := MonoidHom.quotientAction_range f hf
+  MulAction.fixedPoints G (B ⧸ f.range)
+
+/-- The invariant cosets are the fixed points of the action of `G` on the cosets. -/
+theorem invariantCosets_def :
+    haveI := MonoidHom.quotientAction_range f hf
+    invariantCosets f hf = MulAction.fixedPoints G (B ⧸ f.range) :=
+  (rfl)
+
+/-- The coset `[b]` is invariant exactly when `b⁻¹ * g • b` lies in `f(A)` for every `g`. -/
+theorem mk_mem_invariantCosets_iff {b : B} :
+    (b : B ⧸ f.range) ∈ invariantCosets f hf ↔ ∀ g : G, b⁻¹ * g • b ∈ f.range := by
+  have := MonoidHom.quotientAction_range f hf
+  simp only [invariantCosets_def, MulAction.mem_fixedPoints, MulAction.Quotient.smul_mk]
+  exact forall_congr' fun g ↦ by rw [eq_comm, QuotientGroup.eq]
+
+/-- The **coset map** `Bᴳ → (B ⧸ f(A))ᴳ`, sending a fixed point of `B` to its left coset. -/
+def invariantCoset (b : FixedPoints.subgroup G B) : invariantCosets f hf :=
+  ⟨(b : B), (mk_mem_invariantCosets_iff f hf).mpr fun g ↦ by
+    rw [(FixedPoints.mem_subgroup G B _).mp b.property g, inv_mul_cancel]
+    exact one_mem _⟩
+
+/-- The coset map sends a fixed point `b` to its coset `[b]`. -/
+@[simp]
+theorem coe_invariantCoset (b : FixedPoints.subgroup G B) :
+    (invariantCoset f hf b : B ⧸ f.range) = ((b : B) : B ⧸ f.range) :=
+  (rfl)
+
+/-- **The fibres of the coset map `Bᴳ → (B ⧸ f(A))ᴳ`** are the orbits of `Aᴳ` acting by right
+multiplication through `f`. -/
+theorem invariantCoset_eq_invariantCoset_iff (hinj : Function.Injective f)
+    {b b' : FixedPoints.subgroup G B} :
+    invariantCoset f hf b = invariantCoset f hf b' ↔
+      ∃ a ∈ FixedPoints.subgroup G A, (b : B) * f a = b' := by
+  have hb := (FixedPoints.mem_subgroup G B _).mp b.property
+  have hb' := (FixedPoints.mem_subgroup G B _).mp b'.property
+  rw [Subtype.ext_iff, coe_invariantCoset, coe_invariantCoset, QuotientGroup.eq,
+    MonoidHom.mem_range]
+  refine ⟨fun ⟨a, ha⟩ ↦ ⟨a, (FixedPoints.mem_subgroup G A a).mpr fun g ↦ hinj ?_,
+      by rw [ha, mul_inv_cancel_left]⟩,
+    fun ⟨a, _, ha⟩ ↦ ⟨a, by rw [← ha, inv_mul_cancel_left]⟩⟩
+  rw [hf, ha, smul_mul', smul_inv', hb, hb']
+
+/-- **Exactness at `Bᴳ`**: a fixed point of `B` has the base coset `[1]` exactly when it comes from
+a fixed point of `A`. -/
+theorem invariantCoset_eq_invariantCoset_one_iff (hinj : Function.Injective f)
+    {b : FixedPoints.subgroup G B} :
+    invariantCoset f hf b = invariantCoset f hf 1 ↔ ∃ a ∈ FixedPoints.subgroup G A, f a = b := by
+  rw [eq_comm, invariantCoset_eq_invariantCoset_iff f hf hinj]
+  simp
+
+end InvariantCosets
+
 variable {G A B : Type*} [Group G] [TopologicalSpace G]
   [Group A] [TopologicalSpace A] [MulDistribMulAction G A]
   [Group B] [TopologicalSpace B] [MulDistribMulAction G B]
   {i : A →ₜ* B} (h : ∀ (g : G) (a : A), i (ContinuousMonoidHom.id G g • a) = g • i a)
 
-section InvariantCosets
+/-! From here on the invariant cosets are those of `(i : A →* B)`. The compatibility `h` of the
+pair `(ContinuousMonoidHom.id G, i)` taken by `TauCeti.NonabelianH1.map` is passed to
+`TauCeti.NonabelianH1.invariantCosets` as the equivariance of `(i : A →* B)`: the two agree by
+definition, since `ContinuousMonoidHom.id G g` is `g` and `(i : A →* B)` has the same underlying
+function as `i`. -/
 
-/-- The **`G`-invariant left cosets** `(B ⧸ i(A))ᴳ` of the range of an equivariant homomorphism
-`i`, for the action `g • [b] = [g • b]` of `MonoidHom.quotientAction_range`. The range need not be
-normal. -/
-def invariantCosets : Set (B ⧸ (i : A →* B).range) :=
-  haveI := MonoidHom.quotientAction_range (i : A →* B) h
-  MulAction.fixedPoints G (B ⧸ (i : A →* B).range)
-
-/-- The invariant cosets are the fixed points of the action of `G` on the cosets. -/
-theorem invariantCosets_def :
-    haveI := MonoidHom.quotientAction_range (i : A →* B) h
-    invariantCosets h = MulAction.fixedPoints G (B ⧸ (i : A →* B).range) :=
-  (rfl)
-
-/-- The coset `[b]` is invariant exactly when `b⁻¹ * g • b` lies in `i(A)` for every `g`. -/
-theorem mk_mem_invariantCosets_iff {b : B} :
-    (b : B ⧸ (i : A →* B).range) ∈ invariantCosets h ↔ ∀ g : G, b⁻¹ * g • b ∈ Set.range i := by
-  have := MonoidHom.quotientAction_range (i : A →* B) h
-  simp only [invariantCosets_def, MulAction.mem_fixedPoints, MulAction.Quotient.smul_mk]
-  refine forall_congr' fun g ↦ ?_
-  rw [eq_comm, QuotientGroup.eq, MonoidHom.mem_range, MonoidHom.coe_ofClass, Set.mem_range]
-
-/-- The **coset map** `Bᴳ → (B ⧸ i(A))ᴳ`, sending a fixed point of `B` to its left coset. -/
-def invariantCoset (b : FixedPoints.subgroup G B) : invariantCosets h :=
-  ⟨(b : B), (mk_mem_invariantCosets_iff h).mpr fun g ↦ ⟨1, by simp [b.property g]⟩⟩
-
-/-- The coset map sends a fixed point `b` to its coset `[b]`. -/
-@[simp]
-theorem coe_invariantCoset (b : FixedPoints.subgroup G B) :
-    (invariantCoset h b : B ⧸ (i : A →* B).range) = ((b : B) : B ⧸ (i : A →* B).range) :=
-  (rfl)
-
-/-- **The fibres of the coset map `Bᴳ → (B ⧸ i(A))ᴳ`** are the orbits of `Aᴳ` acting by right
-multiplication through `i`. -/
-theorem invariantCoset_eq_invariantCoset_iff (hinj : Function.Injective i)
-    {b b' : FixedPoints.subgroup G B} :
-    invariantCoset h b = invariantCoset h b' ↔
-      ∃ a ∈ FixedPoints.subgroup G A, (b : B) * i a = b' := by
-  have h' : ∀ (g : G) (a : A), i (g • a) = g • i a := h
-  have hb : ∀ g : G, g • (b : B) = b := b.property
-  have hb' : ∀ g : G, g • (b' : B) = b' := b'.property
-  rw [Subtype.ext_iff, coe_invariantCoset, coe_invariantCoset, QuotientGroup.eq,
-    MonoidHom.mem_range, MonoidHom.coe_ofClass]
-  refine ⟨fun ⟨a, ha⟩ ↦ ⟨a, fun g ↦ hinj ?_, by rw [ha, mul_inv_cancel_left]⟩,
-    fun ⟨a, _, ha⟩ ↦ ⟨a, by rw [← ha, inv_mul_cancel_left]⟩⟩
-  rw [h', ha, smul_mul', smul_inv', hb, hb']
-
-/-- **Exactness at `Bᴳ`**: a fixed point of `B` has the base coset `[1]` exactly when it comes from
-a fixed point of `A`. -/
-theorem invariantCoset_eq_invariantCoset_one_iff (hinj : Function.Injective i)
-    {b : FixedPoints.subgroup G B} :
-    invariantCoset h b = invariantCoset h 1 ↔ ∃ a ∈ FixedPoints.subgroup G A, i a = b := by
-  rw [eq_comm, invariantCoset_eq_invariantCoset_iff h hinj]
-  simp
-
-end InvariantCosets
+include h in
+/-- The equivariance of `i`, from the compatibility `h`. -/
+private theorem map_smul (g : G) (a : A) : i (g • a) = g • i a := by
+  simpa using h g a
 
 variable [ContinuousMul B] [ContinuousSMul G B]
 
@@ -175,7 +198,7 @@ theorem eq_connecting_iff {c : Cocycle G A} :
 
 /-- The connecting cocycle of a fixed point of `B` is trivial. -/
 theorem connecting_eq_one (hfix : b ∈ FixedPoints.subgroup G B) : connecting h hi b hb = 1 := by
-  have hfix' : ∀ g : G, g • b = b := hfix
+  have hfix' := (FixedPoints.mem_subgroup G B b).mp hfix
   exact ((eq_connecting_iff h hi hb).mpr fun g ↦ by simp [hfix']).symm
 
 /-- The image in `B` of the connecting cocycle of `b` is the twist of the trivial cocycle by `b`,
@@ -187,9 +210,8 @@ theorem map_connecting :
 
 /-- **Change of lift**: replacing `b` by `b * i a` twists the connecting cocycle by `a`. -/
 theorem connecting_mul_apply (a : A) (hba : ∀ g : G, (b * i a)⁻¹ * g • (b * i a) ∈ Set.range i)
-    (g : G) : connecting h hi (b * i a) hba g = a⁻¹ * connecting h hi b hb g * g • a := by
-  have h' : ∀ (g : G) (a : A), i (g • a) = g • i a := h
-  exact hi.injective <| by simp [h', smul_mul', mul_assoc]
+    (g : G) : connecting h hi (b * i a) hba g = a⁻¹ * connecting h hi b hb g * g • a :=
+  hi.injective <| by simp [map_smul h, smul_mul', mul_assoc]
 
 end Cocycle
 
@@ -206,56 +228,41 @@ theorem map_mk_connecting :
     map (ContinuousMonoidHom.id G) i h (mk (Cocycle.connecting h hi b hb)) = 1 := by
   simp
 
-/-- **Trivial connecting classes**: the connecting class of `b` is the base point exactly when the
-coset `b i(A)` contains a fixed point of `B`. -/
-theorem mk_connecting_eq_one_iff :
-    mk (Cocycle.connecting h hi b hb) = 1 ↔ ∃ a : A, b * i a ∈ FixedPoints.subgroup G B := by
-  have h' : ∀ (g : G) (a : A), i (g • a) = g • i a := h
-  rw [mk_eq_one_iff]
-  constructor
-  · -- From `b⁻¹ * g • b = (i a)⁻¹ * g • i a`, the element `b * (i a)⁻¹` is fixed.
-    rintro ⟨a, ha⟩
-    refine ⟨a⁻¹, fun g ↦ ?_⟩
-    have hg := congrArg i (ha g)
-    rw [Cocycle.apply_connecting, map_mul, map_inv, h'] at hg
-    have hgb : g • b = b * ((i a)⁻¹ * g • i a) := by
-      rw [← hg]
-      group
-    rw [smul_mul', map_inv, smul_inv', hgb]
-    group
-  · -- If `b * i a` is fixed, the connecting cocycle is the coboundary of `a⁻¹`.
-    rintro ⟨a, ha⟩
-    refine ⟨a⁻¹, fun g ↦ hi.injective ?_⟩
-    have hgb : g • b = b * i a * (g • i a)⁻¹ := by
-      rw [eq_mul_inv_iff_mul_eq, ← smul_mul']
-      exact ha g
-    rw [Cocycle.apply_connecting, inv_inv, map_mul, h', map_inv, smul_inv', hgb]
-    group
-
 /-- **Fibres of the connecting class**: the connecting classes of `b` and `b'` agree exactly when
 `b' = t * b * i a` for a fixed point `t` of `B` and some `a : A`. -/
 theorem mk_connecting_eq_mk_connecting_iff {b' : B}
     (hb' : ∀ g : G, b'⁻¹ * g • b' ∈ Set.range i) :
     mk (Cocycle.connecting h hi b hb) = mk (Cocycle.connecting h hi b' hb') ↔
       ∃ t ∈ FixedPoints.subgroup G B, ∃ a : A, b' = t * b * i a := by
-  have h' : ∀ (g : G) (a : A), i (g • a) = g • i a := h
   rw [mk_eq_mk_iff]
   constructor
   · -- From `b'⁻¹ * g • b' = (i a)⁻¹ * b⁻¹ * g • b * g • i a`, `t = b' * (i a)⁻¹ * b⁻¹` is fixed.
     rintro ⟨a, ha⟩
-    refine ⟨b' * (i a)⁻¹ * b⁻¹, fun g ↦ ?_, a, by group⟩
+    refine ⟨b' * (i a)⁻¹ * b⁻¹, (FixedPoints.mem_subgroup G B _).mpr fun g ↦ ?_, a, by group⟩
     have hg := congrArg i (ha g)
-    rw [Cocycle.apply_connecting, map_mul, map_mul, map_inv, h', Cocycle.apply_connecting] at hg
+    rw [Cocycle.apply_connecting, map_mul, map_mul, map_inv, map_smul h,
+      Cocycle.apply_connecting] at hg
     have hgb' : g • b' = b' * ((i a)⁻¹ * (b⁻¹ * g • b) * g • i a) := by
       rw [← hg]
       group
     rw [smul_mul', smul_mul', smul_inv', smul_inv', hgb']
     group
   · rintro ⟨t, ht, a, rfl⟩
-    have ht' : ∀ g : G, g • t = t := ht
+    have ht' := (FixedPoints.mem_subgroup G B t).mp ht
     refine ⟨a, fun g ↦ hi.injective ?_⟩
-    simp only [Cocycle.apply_connecting, map_mul, map_inv, h', smul_mul', ht']
+    simp only [Cocycle.apply_connecting, map_mul, map_inv, map_smul h, smul_mul', ht']
     group
+
+/-- **Trivial connecting classes**: the connecting class of `b` is the base point exactly when the
+coset `b i(A)` contains a fixed point of `B`. -/
+theorem mk_connecting_eq_one_iff :
+    mk (Cocycle.connecting h hi b hb) = 1 ↔ ∃ a : A, b * i a ∈ FixedPoints.subgroup G B := by
+  -- The base point is the connecting class of `1`, so this is the fibre of the class of `1`.
+  have h1 : ∀ g : G, (1 : B)⁻¹ * g • (1 : B) ∈ Set.range i := fun g ↦ ⟨1, by simp⟩
+  rw [← mk_one, ← Cocycle.connecting_eq_one h hi h1 (one_mem _), eq_comm,
+    mk_connecting_eq_mk_connecting_iff]
+  refine ⟨fun ⟨t, ht, a, hb⟩ ↦ ⟨a⁻¹, by simpa [hb, mul_assoc] using ht⟩,
+    fun ⟨a, ha⟩ ↦ ⟨_, ha, a⁻¹, by simp [mul_assoc]⟩⟩
 
 /-- **The kernel of `H¹(G, A) → H¹(G, B)`**: a class is killed in `H¹(G, B)` exactly when it is the
 class of a connecting cocycle. -/
@@ -281,29 +288,31 @@ private theorem mk_connecting_eq_of_mk_eq {b' : B}
   exact (mk_connecting_mul h hi hb a hb').symm
 
 /-- The **connecting map** `(B ⧸ i(A))ᴳ → H¹(G, A)`, sending an invariant coset `[b]` to the class
-of the connecting cocycle `g ↦ b⁻¹ * g • b` (`TauCeti.NonabelianH1.connecting_eq`). -/
-noncomputable def connecting (q : invariantCosets h) : NonabelianH1 G A :=
-  mk (Cocycle.connecting h hi (q : B ⧸ (i : A →* B).range).out
-    ((mk_mem_invariantCosets_iff h).mp (by rw [QuotientGroup.out_eq']; exact q.property)))
+of the connecting cocycle `g ↦ b⁻¹ * g • b` (`TauCeti.NonabelianH1.connecting_eq_mk`). -/
+noncomputable def connecting (q : invariantCosets (i : A →* B) h) : NonabelianH1 G A :=
+  mk (Cocycle.connecting h hi (q : B ⧸ (i : A →* B).range).out fun g ↦ by
+    simpa using (mk_mem_invariantCosets_iff _ h).mp
+      (by rw [QuotientGroup.out_eq']; exact q.property) g)
 
 /-- The connecting map on a representative: `δ [b]` is the class of the connecting cocycle of any
 representative `b`. -/
-theorem connecting_eq {q : invariantCosets h} (hbq : (b : B ⧸ (i : A →* B).range) = q) :
+theorem connecting_eq_mk {q : invariantCosets (i : A →* B) h}
+    (hbq : (b : B ⧸ (i : A →* B).range) = q) :
     connecting h hi q = mk (Cocycle.connecting h hi b hb) :=
   mk_connecting_eq_of_mk_eq h hi _ hb (by rw [QuotientGroup.out_eq', hbq])
 
 /-- The connecting map sends the coset of a fixed point of `B` to the base point. -/
 @[simp]
 theorem connecting_invariantCoset (t : FixedPoints.subgroup G B) :
-    connecting h hi (invariantCoset h t) = 1 := by
-  have ht : ∀ g : G, g • (t : B) = t := t.property
-  rw [connecting_eq h hi (b := t) (fun g ↦ ⟨1, by simp [ht]⟩) rfl]
+    connecting h hi (invariantCoset (i : A →* B) h t) = 1 := by
+  have ht := (FixedPoints.mem_subgroup G B _).mp t.property
+  rw [connecting_eq_mk h hi (b := t) (fun g ↦ ⟨1, by simp [ht]⟩) rfl]
   exact (congrArg mk (Cocycle.connecting_eq_one h hi _ t.property)).trans mk_one
 
 /-- **Exactness at `(B ⧸ i(A))ᴳ`**: the connecting map sends an invariant coset to the base point
 exactly when the coset has a representative fixed by `G`. -/
-theorem connecting_eq_one_iff {q : invariantCosets h} :
-    connecting h hi q = 1 ↔ q ∈ Set.range (invariantCoset h) := by
+theorem connecting_eq_one_iff {q : invariantCosets (i : A →* B) h} :
+    connecting h hi q = 1 ↔ q ∈ Set.range (invariantCoset (i : A →* B) h) := by
   refine ⟨fun hq ↦ ?_, fun ⟨t, ht⟩ ↦ ht ▸ connecting_invariantCoset h hi t⟩
   rw [connecting, mk_connecting_eq_one_iff] at hq
   obtain ⟨a, ha⟩ := hq
@@ -313,7 +322,7 @@ theorem connecting_eq_one_iff {q : invariantCosets h} :
 
 /-- **The fibres of the connecting map** are the orbits of `Bᴳ` acting on the invariant cosets by
 left multiplication. -/
-theorem connecting_eq_connecting_iff {q q' : invariantCosets h} :
+theorem connecting_eq_connecting_iff {q q' : invariantCosets (i : A →* B) h} :
     connecting h hi q = connecting h hi q' ↔
       ∃ t ∈ FixedPoints.subgroup G B,
         t • (q : B ⧸ (i : A →* B).range) = (q' : B ⧸ (i : A →* B).range) := by
@@ -332,7 +341,8 @@ theorem map_eq_one_iff_mem_range_connecting {x : NonabelianH1 G A} :
   rw [map_eq_one_iff_exists_connecting h hi]
   constructor
   · rintro ⟨b, hb, rfl⟩
-    exact ⟨⟨_, (mk_mem_invariantCosets_iff h).mpr hb⟩, connecting_eq h hi hb rfl⟩
+    exact ⟨⟨_, (mk_mem_invariantCosets_iff _ h).mpr fun g ↦ by simpa using hb g⟩,
+      connecting_eq_mk h hi hb rfl⟩
   · rintro ⟨q, rfl⟩
     exact ⟨_, _, rfl⟩
 
