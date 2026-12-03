@@ -59,10 +59,12 @@ theorem exists_injective_of_isAlgebraic (k K L : Type*) [Field k] [Finite k]
       map_nonunit' := by simp [Subtype.ext_iff] }
   let emb : R →ₐ[ℤ] L := IsAlgClosed.lift
   have hemb : Function.Injective emb :=
-    (RingHom.injective_iff_ker_eq_bot emb).mpr
-      (Ideal.eq_bot_of_liesOver_bot ℤ (Ideal.comap emb ⊥))
+    (RingHom.injective_iff_ker_eq_bot emb).mpr <|
+      (RingHom.ker_eq_comap_bot emb).trans (Ideal.eq_bot_of_liesOver_bot ℤ _)
   refine ⟨lift.ringHomComp emb.toRingHom, fun x y h ↦ ?_⟩
-  have hlift : lift x = lift y := hemb h
+  have hlift : lift x = lift y :=
+    hemb (by simpa only [MulChar.ringHomComp_apply, AlgHom.toRingHom_eq_coe,
+      AlgHom.coe_toRingHom] using h)
   have hcoeff :
       (WittVector.teichmuller p x).coeff 0 = (WittVector.teichmuller p y).coeff 0 :=
     congrArg (fun w : R ↦ (w : WittVector p K).coeff 0) hlift
