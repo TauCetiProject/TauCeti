@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.Regularity.Hessian.Sobolev
 public import TauCeti.Analysis.Sobolev.Trace.OddReflection
+import TauCeti.Analysis.InnerProductSpace.LinearIsometry
 import TauCeti.Analysis.InnerProductSpace.Positive.Definite
 import TauCeti.Analysis.InnerProductSpace.Trace.Free
 import TauCeti.Analysis.Sobolev.Wkp.ChangeOfVariables
@@ -41,6 +42,11 @@ satisfies `‖D²u‖_{Lᵖ(H)} ≤ (C / λ) ‖f‖_{Lᵖ(H)}`, with the consta
 (`TauCeti.exists_norm_iteratedGradient_le_mul_norm_of_traceCLM_comp_eq_of_normalHalfSpace`).
 For an orthonormal basis `eᵢ`, `tr (A D²u) = ∑ᵢⱼ ⟪A eⱼ, eᵢ⟫ ∂ᵢ∂ⱼu`. The constant does not depend
 on `A` beyond `λ`, which is what freezing variable coefficients near the boundary requires.
+
+A half-space `{x | c₀ < ⟪x, ν⟫}`, `ν ≠ 0`, of any real inner product space `F` is the preimage of
+a normal half-space of `ℝ × (ℝ ∙ ν₁)ᗮ`, `ν₁ = ν / ‖ν‖`, under a linear isometry
+(`TauCeti.exists_linearIsometryEquiv_preimage_normalHalfSpace`), so results on `{x | a < x.fst}`
+transfer to every half-space.
 
 The estimate extends to strong solutions of the non-divergence-form equation `tr (A ∘ D²u) = f`
 whose coefficient field `A` is uniformly close to a constant operator `A₀` with
@@ -325,6 +331,30 @@ theorem exists_continuousLinearEquiv_preimage_normalHalfSpace
   ext y
   simp only [mem_preimage, SetLike.mem_coe, mem_normalHalfSpace, ← WithLp.ofLp_fst, hfst,
     div_lt_iff₀' hc]
+
+/-- A half-space `{x | c₀ < ⟪x, ν⟫}` of a real inner product space `F`, `ν ≠ 0`, is the preimage
+of a normal half-space of `ℝ × (ℝ ∙ ν₁)ᗮ`, `ν₁ = ν / ‖ν‖`, under the linear isometry
+`x ↦ (⟪x, ν₁⟫, x - ⟪x, ν₁⟫ ν₁)`, the inverse of `TauCeti.lineOrthogonalIsometry`. -/
+theorem exists_linearIsometryEquiv_preimage_normalHalfSpace {F : Type*} [NormedAddCommGroup F]
+    [InnerProductSpace ℝ F] {H : Opens F} {ν : F} {c₀ : ℝ} (hν : ν ≠ 0)
+    (hH : ∀ x, x ∈ H ↔ c₀ < ⟪x, ν⟫_ℝ) :
+    ∃ (e : F ≃ₗᵢ[ℝ] WithLp 2 (ℝ × (ℝ ∙ (‖ν‖⁻¹ • ν))ᗮ)) (a : ℝ),
+      (H : Set F) = e ⁻¹' (normalHalfSpace (E := (ℝ ∙ (‖ν‖⁻¹ • ν))ᗮ) a) ∧
+        (normalHalfSpace (E := (ℝ ∙ (‖ν‖⁻¹ • ν))ᗮ) a : Set _) = e.symm ⁻¹' (H : Set F) := by
+  set ν₁ := ‖ν‖⁻¹ • ν
+  have hk : 0 < ‖ν‖⁻¹ := inv_pos.2 (norm_pos_iff.2 hν)
+  have hν₁ : ‖ν₁‖ = 1 := by
+    rw [norm_smul, norm_inv, norm_norm, inv_mul_cancel₀ (norm_ne_zero_iff.2 hν)]
+  set e := (lineOrthogonalIsometry ν₁ hν₁).symm
+  have hpre : (H : Set F) = e ⁻¹' (normalHalfSpace (E := (ℝ ∙ ν₁)ᗮ) (c₀ * ‖ν‖⁻¹)) :=
+    Set.ext fun x => by
+      rw [SetLike.mem_coe, hH, mem_preimage, SetLike.mem_coe, mem_normalHalfSpace,
+        lineOrthogonalIsometry_symm_fst, real_inner_smul_left, real_inner_comm,
+        mul_comm (‖ν‖⁻¹)]
+      exact (mul_lt_mul_iff_of_pos_right hk).symm
+  refine ⟨e, c₀ * ‖ν‖⁻¹, hpre, ?_⟩
+  rw [hpre]
+  exact (e.toEquiv.symm_preimage_preimage _).symm
 
 /-- **The Calderón–Zygmund estimate on a half-space, for constant coefficients.** Let
 `1 < p < ∞`. There is a constant `C` such that for every operator `A` on `ℝ × E` with

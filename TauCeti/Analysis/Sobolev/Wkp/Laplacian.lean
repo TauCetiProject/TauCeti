@@ -63,6 +63,8 @@ No boundedness or boundary regularity of `Ω` is used.
   test functions (`TauCeti.Wkp.ext_of_forall_integral_smul_value_eq`).
 * `TauCeti.Wkp.value_laplacianL_zero_ae_eq_trace`: on `W^{2,p}(Ω)` the weak Laplacian is the trace
   of the weak Hessian.
+* `TauCeti.Wkp.exists_lp_ae_eq_smul_value_sub_trace`: for `u ∈ W^{2,p}(Ω)`, `c u - tr D²u` is an
+  element of `Lᵖ(Ω)`.
 
 ## References
 
@@ -320,5 +322,16 @@ theorem value_laplacianL_zero_ae_eq_trace (u : Wkp mu Omega p 2) :
       fun x ↦ LinearMap.trace ℝ E (iteratedGradient 1 u x) :=
   ((forall_integral_laplacian_smul_value_eq_iff u (locallyIntegrableOn_value 0 _)).1
     (integral_laplacian_smul_value_eq_laplacianL 0 u)).symm
+
+/-- For `u ∈ W^{2,p}(Ω)` and `c : ℝ`, the function `c u - tr D²u` is an element of `Lᵖ(Ω)`. -/
+theorem exists_lp_ae_eq_smul_value_sub_trace (c : ℝ) (u : Wkp mu Omega p 2) :
+    ∃ f : Lp ℝ p (mu.restrict Omega),
+      (fun x ↦ c * value 2 u x - LinearMap.trace ℝ E (iteratedGradient 1 u x))
+        =ᵐ[mu.restrict Omega] f := by
+  have hm : MemLp (fun x ↦ c * value 2 u x - LinearMap.trace ℝ E (iteratedGradient 1 u x)) p
+      (mu.restrict Omega) :=
+    ((Lp.memLp (value 2 u)).const_mul c).sub
+      ((Lp.memLp (value 0 (laplacianL 0 u))).ae_eq (value_laplacianL_zero_ae_eq_trace u))
+  exact ⟨hm.toLp _, hm.coeFn_toLp.symm⟩
 
 end TauCeti.Wkp
