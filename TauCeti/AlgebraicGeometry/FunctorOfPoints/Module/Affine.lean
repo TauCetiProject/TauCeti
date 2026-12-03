@@ -213,6 +213,10 @@ open TauCeti.FunctorOfPoints.Module in
 noncomputable def moduleCorepresentablePullbackIso {B' : CommAlgCat.{u} R} (g : B ⟶ B') :
     pullback (yoneda.map g.op) ⋙ (moduleCorepresentableEquiv B').functor ≅
       (moduleCorepresentableEquiv B).functor ⋙ ModuleCat.extendScalars (g.hom : B →+* B') :=
+  -- The left side at `M` is `M.obj ((yoneda.map g.op).app _ (𝟙 (op B')))` after unfolding
+  -- `pullbackObj`, and that point is `𝟙 (op B') ≫ g.op`, which is `g.op` by definition
+  -- (`Category.id_comp` holds by `rfl` in `CommAlgCat` and its opposite). So the components are
+  -- the inverses of `universalBaseChange` at the point `g.op`.
   NatIso.ofComponents (fun M ↦ (universalBaseChange M g.op).symm)
     (fun f ↦ universalBaseChange_inv_naturality f g.op)
 
