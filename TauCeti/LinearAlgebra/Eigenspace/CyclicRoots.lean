@@ -5,19 +5,56 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Ring.Idempotent
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
+public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 
 import Mathlib.Algebra.Ring.GeomSum
 import Mathlib.RingTheory.IntegralDomain
+import TauCeti.Algebra.Ring.GeomSum
+import TauCeti.LinearAlgebra.End.Basic
+import TauCeti.RingTheory.Idempotents.RootOfOne
 
 /-!
 # Eigenspace projectors for finite-order endomorphisms over roots of unity
 
-Given a finite group `ι` whose cardinality is invertible in a commutative ring `R`, a homomorphism
-`χ : ι →* Rˣ`, and an endomorphism `T : Module.End R M`, `T.cyclicEigenProj χ i` is the averaging
-operator `(|ι| : R)⁻¹ • ∑ k < |ι|, ((χ i⁻¹ : R) • T) ^ k`. When `T ^ |ι| = 1`, it is an idempotent
-projector onto `T.eigenspace (χ i)`. Over an integral domain with injective `χ`, `ι` is cyclic, the
-projectors are pairwise orthogonal and sum to `1`, and the eigenspaces span `M`.
+Given a natural number `n` invertible in a commutative ring `R`, a unit `ζ : Rˣ`, and an
+endomorphism `T : Module.End R M`, `T.cyclicEigenProj n ζ` is the averaging operator
+`(n : R)⁻¹ • ∑ k < n, (↑ζ⁻¹ • T) ^ k`. When `T ^ n = 1` and `ζ ^ n = 1`, it is an idempotent
+projector with range `T.eigenspace (ζ : R)`, and over a ring without zero divisors it annihilates
+`T.eigenspace (μ : R)` for every other `n`-th root of unity `μ ≠ ζ` (so distinct projectors are
+pairwise orthogonal). Over an integral domain, if `ζ` is a primitive `n`-th root of unity then the
+projectors `T.cyclicEigenProj n (ζ ^ j)` for `j < n` sum to `1`; if moreover `T ^ n = 1`, the
+eigenspaces `T.eigenspace (ζ ^ j)` span `M`.
+
+As corollaries, for a finite group `ι` with `|ι|` invertible in an integral domain `R` and an
+injective homomorphism `χ : ι →* Rˣ`, `ι` is cyclic and the projectors
+`T.cyclicEigenProj |ι| (χ i)` sum to `1`; if moreover `T ^ |ι| = 1`, the eigenspaces
+`T.eigenspace (χ i)` span `M`.
+
+## Main definitions
+
+* `Module.End.cyclicEigenProj`: the averaging operator `(n : R)⁻¹ • ∑ k < n, (↑ζ⁻¹ • T) ^ k`.
+
+## Main results
+
+* `Module.End.cyclicEigenProj_def`: unfolding formula for `cyclicEigenProj`.
+* `Module.End.cyclicEigenProj_apply_mem_eigenspace`,
+  `Module.End.cyclicEigenProj_apply_of_mem_eigenspace`,
+  `Module.End.cyclicEigenProj_apply_eq_self_iff`,
+  `Module.End.range_cyclicEigenProj`,
+  `Module.End.isIdempotentElem_cyclicEigenProj`,
+  `Module.End.cyclicEigenProj_mul_self`: when `T ^ n = 1` and `ζ ^ n = 1`,
+  `T.cyclicEigenProj n ζ` is an idempotent projector onto `T.eigenspace (ζ : R)`.
+* `Module.End.cyclicEigenProj_apply_of_mem_eigenspace_ne`,
+  `Module.End.cyclicEigenProj_mul_eq_zero`: over a ring without zero divisors, distinct `n`-th
+  root projectors annihilate each other's eigenspaces and (when `T ^ n = 1`) multiply to `0`.
+* `Module.End.sum_cyclicEigenProj`, `Module.End.iSup_eigenspace_pow_eq_top_of_pow_eq_one`:
+  partition of unity and spanning of eigenspaces for a primitive `n`-th root of unity.
+* `Module.End.map_cyclicEigenProj`: semilinear equivariance under an intertwining semilinear map.
+* `Module.End.sum_cyclicEigenProj_units`,
+  `Module.End.iSup_eigenspace_units_eq_top_of_pow_eq_one`: corollaries indexed by an injective
+  homomorphism `χ : ι →* Rˣ` from a finite group `ι`.
 
 ## Attribution
 
@@ -33,144 +70,228 @@ public section
 
 namespace Module.End
 
-variable {R M ι : Type*} [CommRing R] [AddCommGroup M] [Module R M]
-  [Fintype ι] [Group ι] [Invertible (Fintype.card ι : R)]
+variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
 
-/-- The averaging operator `(|ι| : R)⁻¹ • ∑ k < |ι|, ((χ i⁻¹ : R) • T) ^ k` associated to
-`χ : ι →* Rˣ` and `i : ι`. When `T ^ |ι| = 1`, this projects `M` onto `T.eigenspace (χ i)`. -/
-def cyclicEigenProj (T : Module.End R M) (χ : ι →* Rˣ) (i : ι) : Module.End R M :=
-  (⅟(Fintype.card ι : R)) • ∑ k ∈ Finset.range (Fintype.card ι), ((χ i⁻¹ : R) • T) ^ k
+/-- The averaging operator `(n : R)⁻¹ • ∑ k < n, (↑ζ⁻¹ • T) ^ k` associated to a natural
+number `n` invertible in `R` and a unit `ζ : Rˣ`. When `T ^ n = 1` and `ζ ^ n = 1`, this projects
+`M` onto `T.eigenspace (ζ : R)`. -/
+def cyclicEigenProj (T : Module.End R M) (n : ℕ) [Invertible (n : R)] (ζ : Rˣ) :
+    Module.End R M :=
+  (⅟(n : R)) • ∑ k ∈ Finset.range n, ((↑ζ⁻¹ : R) • T) ^ k
 
-/-- When `T ^ |ι| = 1`, `T.cyclicEigenProj χ i` maps every vector into `T.eigenspace (χ i)`. -/
-theorem cyclicEigenProj_apply_mem_eigenspace {T : Module.End R M} (hT : T ^ Fintype.card ι = 1)
-    (χ : ι →* Rˣ) (i : ι) (x : M) :
-    T.cyclicEigenProj χ i x ∈ T.eigenspace (χ i : R) := by
-  have hpow : (((χ i⁻¹ : R) • T) ^ Fintype.card ι) = 1 := by
-    rw [smul_pow, hT, ← Units.val_pow_eq_pow_val, ← map_pow, pow_card_eq_one, map_one,
-      Units.val_one, one_smul]
-  have hmul : (((χ i⁻¹ : R) • T) - 1) * T.cyclicEigenProj χ i = 0 := by
-    rw [cyclicEigenProj, mul_smul_comm, mul_geom_sum, hpow, sub_self, smul_zero]
-  have hfix : (χ i⁻¹ : R) • T (T.cyclicEigenProj χ i x) = T.cyclicEigenProj χ i x :=
+/-- Unfolding formula for `Module.End.cyclicEigenProj`. -/
+theorem cyclicEigenProj_def (T : Module.End R M) (n : ℕ) [Invertible (n : R)] (ζ : Rˣ) :
+    T.cyclicEigenProj n ζ = (⅟(n : R)) • ∑ k ∈ Finset.range n, ((↑ζ⁻¹ : R) • T) ^ k :=
+  (rfl)
+
+private theorem inv_smul_pow_eq_one {T : Module.End R M} {n : ℕ} {ζ : Rˣ}
+    (hT : T ^ n = 1) (hζ : ζ ^ n = 1) : ((↑ζ⁻¹ : R) • T) ^ n = 1 := by
+  rw [smul_pow, hT, ← Units.val_pow_eq_pow_val, inv_pow, hζ, inv_one, Units.val_one, one_smul]
+
+private theorem pow_apply_of_apply_eq_smul {S : Module.End R M} {c : R} {x : M}
+    (h : S x = c • x) (k : ℕ) : (S ^ k) x = c ^ k • x := by
+  induction k with
+  | zero => simp
+  | succ k ih => rw [pow_succ, mul_apply_eq_comp, h, map_smul, ih, smul_smul, pow_succ']
+
+/-- When `T ^ n = 1` and `ζ ^ n = 1`, `T.cyclicEigenProj n ζ` maps every vector into
+`T.eigenspace (ζ : R)`. -/
+theorem cyclicEigenProj_apply_mem_eigenspace {T : Module.End R M} {n : ℕ} [Invertible (n : R)]
+    {ζ : Rˣ} (hT : T ^ n = 1) (hζ : ζ ^ n = 1) (x : M) :
+    T.cyclicEigenProj n ζ x ∈ T.eigenspace (ζ : R) := by
+  have hmul : (((↑ζ⁻¹ : R) • T) - 1) * T.cyclicEigenProj n ζ = 0 := by
+    rw [cyclicEigenProj_def, mul_smul_comm, mul_geom_sum, inv_smul_pow_eq_one hT hζ,
+      sub_self, smul_zero]
+  have hfix : (↑ζ⁻¹ : R) • T (T.cyclicEigenProj n ζ x) = T.cyclicEigenProj n ζ x :=
     sub_eq_zero.mp (LinearMap.congr_fun hmul x)
   rw [mem_eigenspace_iff]
   calc
-    T (T.cyclicEigenProj χ i x) = (χ i : R) • ((χ i⁻¹ : R) • T (T.cyclicEigenProj χ i x)) := by
-      rw [smul_smul, ← Units.val_mul, ← map_mul, mul_inv_cancel, map_one, Units.val_one, one_smul]
-    _ = (χ i : R) • T.cyclicEigenProj χ i x := by rw [hfix]
+    T (T.cyclicEigenProj n ζ x) = (ζ : R) • ((↑ζ⁻¹ : R) • T (T.cyclicEigenProj n ζ x)) := by
+      rw [smul_smul, Units.mul_inv, one_smul]
+    _ = (ζ : R) • T.cyclicEigenProj n ζ x := by rw [hfix]
 
-/-- When `T ^ |ι| = 1`, `x ∈ T.eigenspace (χ i)` iff `T.cyclicEigenProj χ i x = x`. -/
-theorem mem_eigenspace_iff_cyclicEigenProj_eq {T : Module.End R M} (hT : T ^ Fintype.card ι = 1)
-    (χ : ι →* Rˣ) (i : ι) {x : M} :
-    x ∈ T.eigenspace (χ i : R) ↔ T.cyclicEigenProj χ i x = x := by
-  constructor
-  · intro hx
-    have hstep : ((χ i⁻¹ : R) • T) x = x := by
-      rw [LinearMap.smul_apply, mem_eigenspace_iff.mp hx, smul_smul, ← Units.val_mul, ← map_mul,
-        inv_mul_cancel, map_one, Units.val_one, one_smul]
-    have hpow (k : ℕ) : (((χ i⁻¹ : R) • T) ^ k) x = x := by
-      rw [pow_apply_eq_iterate]
-      exact Function.iterate_fixed hstep k
-    simp only [cyclicEigenProj, LinearMap.smul_apply, LinearMap.sum_apply, hpow, Finset.sum_const,
-      Finset.card_range, ← Nat.cast_smul_eq_nsmul R, invOf_smul_smul]
-  · intro hfix
-    simpa [hfix] using cyclicEigenProj_apply_mem_eigenspace hT χ i x
+/-- `T.cyclicEigenProj n ζ` fixes every vector in `T.eigenspace (ζ : R)`. -/
+@[simp]
+theorem cyclicEigenProj_apply_of_mem_eigenspace {T : Module.End R M} {n : ℕ} [Invertible (n : R)]
+    {ζ : Rˣ} {x : M} (hx : x ∈ T.eigenspace (ζ : R)) :
+    T.cyclicEigenProj n ζ x = x := by
+  have hstep : ((↑ζ⁻¹ : R) • T) x = (1 : R) • x := by
+    rw [LinearMap.smul_apply, mem_eigenspace_iff.mp hx, smul_smul, Units.inv_mul]
+  have hpow (k : ℕ) : (((↑ζ⁻¹ : R) • T) ^ k) x = x := by
+    simpa using pow_apply_of_apply_eq_smul hstep k
+  simp only [cyclicEigenProj_def, LinearMap.smul_apply, LinearMap.sum_apply, hpow,
+    Finset.sum_const, Finset.card_range, ← Nat.cast_smul_eq_nsmul R, invOf_smul_smul]
 
-/-- When `T ^ |ι| = 1`, `T.cyclicEigenProj χ i` is idempotent. -/
-theorem cyclicEigenProj_mul_self {T : Module.End R M} (hT : T ^ Fintype.card ι = 1)
-    (χ : ι →* Rˣ) (i : ι) :
-    T.cyclicEigenProj χ i * T.cyclicEigenProj χ i = T.cyclicEigenProj χ i :=
+/-- When `T ^ n = 1` and `ζ ^ n = 1`, `T.cyclicEigenProj n ζ x = x` iff
+`x ∈ T.eigenspace (ζ : R)`. -/
+theorem cyclicEigenProj_apply_eq_self_iff {T : Module.End R M} {n : ℕ} [Invertible (n : R)]
+    {ζ : Rˣ} (hT : T ^ n = 1) (hζ : ζ ^ n = 1) {x : M} :
+    T.cyclicEigenProj n ζ x = x ↔ x ∈ T.eigenspace (ζ : R) :=
+  ⟨fun hfix ↦ hfix ▸ cyclicEigenProj_apply_mem_eigenspace hT hζ x,
+    cyclicEigenProj_apply_of_mem_eigenspace⟩
+
+/-- When `T ^ n = 1` and `ζ ^ n = 1`, the range of `T.cyclicEigenProj n ζ` is
+`T.eigenspace (ζ : R)`. -/
+theorem range_cyclicEigenProj {T : Module.End R M} {n : ℕ} [Invertible (n : R)]
+    {ζ : Rˣ} (hT : T ^ n = 1) (hζ : ζ ^ n = 1) :
+    LinearMap.range (T.cyclicEigenProj n ζ) = T.eigenspace (ζ : R) := by
+  ext x
+  exact ⟨fun ⟨y, hy⟩ ↦ hy ▸ cyclicEigenProj_apply_mem_eigenspace hT hζ y,
+    fun hx ↦ ⟨x, cyclicEigenProj_apply_of_mem_eigenspace hx⟩⟩
+
+/-- When `T ^ n = 1` and `ζ ^ n = 1`, `T.cyclicEigenProj n ζ` is idempotent. -/
+theorem isIdempotentElem_cyclicEigenProj {T : Module.End R M} {n : ℕ} [Invertible (n : R)]
+    {ζ : Rˣ} (hT : T ^ n = 1) (hζ : ζ ^ n = 1) :
+    IsIdempotentElem (T.cyclicEigenProj n ζ) :=
+  TauCeti.isIdempotentElem_invOf_smul_geom_sum R (inv_smul_pow_eq_one hT hζ)
+
+/-- When `T ^ n = 1` and `ζ ^ n = 1`, `T.cyclicEigenProj n ζ` satisfies `e * e = e`. -/
+theorem cyclicEigenProj_mul_self {T : Module.End R M} {n : ℕ} [Invertible (n : R)]
+    {ζ : Rˣ} (hT : T ^ n = 1) (hζ : ζ ^ n = 1) :
+    T.cyclicEigenProj n ζ * T.cyclicEigenProj n ζ = T.cyclicEigenProj n ζ :=
+  (isIdempotentElem_cyclicEigenProj hT hζ).eq
+
+/-- Over a ring without zero divisors, if `ζ` and `μ` are distinct `n`-th roots of unity in `Rˣ`,
+then `T.cyclicEigenProj n ζ` annihilates `T.eigenspace (μ : R)`. -/
+@[simp]
+theorem cyclicEigenProj_apply_of_mem_eigenspace_ne [NoZeroDivisors R] {T : Module.End R M}
+    {n : ℕ} [Invertible (n : R)] {ζ μ : Rˣ} (hζ : ζ ^ n = 1) (hμ : μ ^ n = 1) (hne : ζ ≠ μ)
+    (x : T.eigenspace (μ : R)) :
+    T.cyclicEigenProj n ζ x = 0 := by
+  have hstep : ((↑ζ⁻¹ : R) • T) x = ((ζ⁻¹ * μ : Rˣ) : R) • (x : M) := by
+    rw [LinearMap.smul_apply, mem_eigenspace_iff.mp x.property, smul_smul, Units.val_mul]
+  have hpow (k : ℕ) : (((↑ζ⁻¹ : R) • T) ^ k) x = ((ζ⁻¹ * μ : Rˣ) : R) ^ k • (x : M) :=
+    pow_apply_of_apply_eq_smul hstep k
+  have hne1 : ((ζ⁻¹ * μ : Rˣ) : R) ≠ 1 := fun h1 ↦
+    hne (inv_mul_eq_one.mp (Units.ext (by simpa using h1)))
+  have hpow1 : ((ζ⁻¹ * μ : Rˣ) : R) ^ n = 1 := by
+    rw [← Units.val_pow_eq_pow_val, mul_pow, inv_pow, hζ, hμ, inv_one, one_mul, Units.val_one]
+  have hgeom : ∑ k ∈ Finset.range n, ((ζ⁻¹ * μ : Rˣ) : R) ^ k = 0 :=
+    (TauCeti.geom_sum_eq_zero_iff_pow_eq_one hne1 n).mpr hpow1
+  simp only [cyclicEigenProj_def, LinearMap.smul_apply, LinearMap.sum_apply, hpow,
+    ← Finset.sum_smul, hgeom, zero_smul, smul_zero]
+
+/-- Over a ring without zero divisors, if `T ^ n = 1` and `ζ, μ` are distinct `n`-th roots of unity
+in `Rˣ`, then `T.cyclicEigenProj n ζ` and `T.cyclicEigenProj n μ` are orthogonal. -/
+theorem cyclicEigenProj_mul_eq_zero [NoZeroDivisors R] {T : Module.End R M} {n : ℕ}
+    [Invertible (n : R)] {ζ μ : Rˣ} (hT : T ^ n = 1) (hζ : ζ ^ n = 1) (hμ : μ ^ n = 1)
+    (hne : ζ ≠ μ) :
+    T.cyclicEigenProj n ζ * T.cyclicEigenProj n μ = 0 :=
   LinearMap.ext fun x ↦
-    (mem_eigenspace_iff_cyclicEigenProj_eq hT χ i).mp
-      (cyclicEigenProj_apply_mem_eigenspace hT χ i x)
+    cyclicEigenProj_apply_of_mem_eigenspace_ne hζ hμ hne
+      ⟨T.cyclicEigenProj n μ x, cyclicEigenProj_apply_mem_eigenspace hT hμ x⟩
 
-/-- Over an integral domain with injective `χ : ι →* Rˣ`, `T.cyclicEigenProj χ i` annihilates
-`T.eigenspace (χ j)` for `j ≠ i`. -/
-theorem cyclicEigenProj_apply_of_mem_eigenspace_ne [IsDomain R] {T : Module.End R M}
-    {χ : ι →* Rˣ} (hχ : Function.Injective χ) {i j : ι} (hij : i ≠ j) {x : M}
-    (hx : x ∈ T.eigenspace (χ j : R)) :
-    T.cyclicEigenProj χ i x = 0 := by
-  have hstep : ((χ i⁻¹ : R) • T) x = (χ (i⁻¹ * j) : R) • x := by
-    rw [LinearMap.smul_apply, mem_eigenspace_iff.mp hx, smul_smul, ← Units.val_mul, ← map_mul]
-  have hpow (k : ℕ) : (((χ i⁻¹ : R) • T) ^ k) x = (χ (i⁻¹ * j) : R) ^ k • x := by
-    induction k with
-    | zero => simp
-    | succ k ih =>
-      rw [pow_succ, mul_apply_eq_comp, hstep, LinearMap.map_smul, ih, smul_smul, pow_succ']
-  have hgeom : (∑ k ∈ Finset.range (Fintype.card ι), (χ (i⁻¹ * j) : R) ^ k) = 0 := by
-    have hne : (χ (i⁻¹ * j) : R) - 1 ≠ 0 := by
-      rw [sub_ne_zero]
-      exact fun h1 ↦ hij (inv_mul_eq_one.mp (hχ (Units.ext (by simpa using h1))))
-    apply mul_left_cancel₀ hne
-    rw [mul_zero, mul_geom_sum, ← Units.val_pow_eq_pow_val, ← map_pow, pow_card_eq_one, map_one,
-      Units.val_one, sub_self]
-  simp only [cyclicEigenProj, LinearMap.smul_apply, LinearMap.sum_apply, hpow, ← Finset.sum_smul,
-    hgeom, zero_smul, smul_zero]
-
-/-- Over an integral domain with injective `χ : ι →* Rˣ` and `T ^ |ι| = 1`, distinct projectors
-are orthogonal. -/
-theorem cyclicEigenProj_mul_eq_zero [IsDomain R] {T : Module.End R M}
-    (hT : T ^ Fintype.card ι = 1) {χ : ι →* Rˣ} (hχ : Function.Injective χ) {i j : ι}
-    (hij : i ≠ j) :
-    T.cyclicEigenProj χ i * T.cyclicEigenProj χ j = 0 :=
-  LinearMap.ext fun x ↦
-    cyclicEigenProj_apply_of_mem_eigenspace_ne hχ hij
-      (cyclicEigenProj_apply_mem_eigenspace hT χ j x)
-
-/-- Over an integral domain with injective `χ : ι →* Rˣ`, the projectors `T.cyclicEigenProj χ i`
-sum to `1`. -/
-theorem sum_cyclicEigenProj [IsDomain R] (T : Module.End R M) {χ : ι →* Rˣ}
-    (hχ : Function.Injective χ) :
-    ∑ i : ι, T.cyclicEigenProj χ i = 1 := by
-  have : IsCyclic ι :=
-    isCyclic_of_injective_ringHom ((Units.coeHom R).comp χ) (Units.val_injective.comp hχ)
-  have h_orth (k : ℕ) (hk0 : k ≠ 0) (hk : k < Fintype.card ι) :
-      ∑ i : ι, (χ i⁻¹ : R) ^ k = 0 := by
-    rw [Fintype.sum_equiv (Equiv.inv ι) (fun i ↦ (χ i⁻¹ : R) ^ k) (fun i ↦ (χ i : R) ^ k)
-      (fun _ ↦ by simp)]
-    let ψ : ι →* R := ((Units.coeHom R).comp χ) ^ k
-    have hψ : ψ ≠ 1 := by
-      obtain ⟨g, hg⟩ := IsCyclic.exists_generator (α := ι)
-      have hgk : g ^ k ≠ 1 :=
-        pow_ne_one_of_lt_orderOf hk0 (by simpa [orderOf_eq_card_of_forall_mem_zpowers hg] using hk)
-      exact fun h1 ↦ hgk (hχ (Units.ext (by simpa [ψ, map_pow] using DFunLike.congr_fun h1 g)))
-    simpa [ψ] using sum_hom_units_eq_zero ψ hψ
-  simp_rw [cyclicEigenProj, smul_pow]
+/-- Over an integral domain with a primitive `n`-th root of unity `ζ : Rˣ` and `n` invertible,
+the projectors `T.cyclicEigenProj n (ζ ^ j)` for `j < n` sum to `1`. -/
+theorem sum_cyclicEigenProj [IsDomain R] (T : Module.End R M) {n : ℕ} [Invertible (n : R)]
+    {ζ : Rˣ} (hζ : IsPrimitiveRoot (ζ : R) n) :
+    ∑ j ∈ Finset.range n, T.cyclicEigenProj n (ζ ^ j) = 1 := by
+  have hn : 0 < n := Nat.pos_of_ne_zero fun hn0 ↦
+    Invertible.ne_zero (n : R) (by simp [hn0])
+  have hinv_pow : (↑ζ⁻¹ : R) ^ n = 1 := by
+    have hmul : (ζ : R) ^ n * (↑ζ⁻¹ : R) ^ n = 1 := by
+      rw [← mul_pow, Units.mul_inv, one_pow]
+    rwa [hζ.pow_eq_one, one_mul] at hmul
+  have h_orth (k : ℕ) (hk0 : k ≠ 0) (hk : k < n) :
+      ∑ j ∈ Finset.range n, (↑(ζ ^ j)⁻¹ : R) ^ k = 0 := by
+    have hterm (j : ℕ) : (↑(ζ ^ j)⁻¹ : R) ^ k = ((↑ζ⁻¹ : R) ^ k) ^ j := by
+      rw [← inv_pow, Units.val_pow_eq_pow_val, ← pow_mul, mul_comm, pow_mul]
+    simp_rw [hterm]
+    have hne1 : (↑ζ⁻¹ : R) ^ k ≠ 1 := by
+      intro h1
+      have hζk : (ζ : R) ^ k = 1 := by
+        have := congrArg ((ζ : R) ^ k * ·) h1
+        rw [← mul_pow, Units.mul_inv, one_pow, mul_one] at this
+        exact this.symm
+      exact hζ.pow_ne_one_of_pos_of_lt hk0 hk hζk
+    have hpow1 : ((↑ζ⁻¹ : R) ^ k) ^ n = 1 := by
+      rw [← pow_mul, mul_comm, pow_mul, hinv_pow, one_pow]
+    exact (TauCeti.geom_sum_eq_zero_iff_pow_eq_one hne1 n).mpr hpow1
+  simp_rw [cyclicEigenProj_def, smul_pow]
   rw [← Finset.smul_sum, Finset.sum_comm, Finset.sum_eq_single 0]
   · simp [← Nat.cast_smul_eq_nsmul R]
   · intro k hk hk0
     rw [← Finset.sum_smul, h_orth k hk0 (Finset.mem_range.mp hk), zero_smul]
-  · exact fun h0 ↦ absurd (Finset.mem_range.mpr Fintype.card_pos) h0
+  · exact fun h0 ↦ absurd (Finset.mem_range.mpr hn) h0
 
-/-- Over an integral domain with injective `χ : ι →* Rˣ`, if `T ^ |ι| = 1` then the eigenspaces
-`T.eigenspace (χ i)` span `M`. -/
-theorem iSup_eigenspace_eq_top_of_pow_eq_one [IsDomain R] {T : Module.End R M}
+/-- Over an integral domain with a primitive `n`-th root of unity `ζ : Rˣ` and `n` invertible,
+if `T ^ n = 1` then the eigenspaces `T.eigenspace (ζ ^ j)` for `j < n` span `M`.
+See also `Module.End.iSup_eigenspace_eq_top_of_pow_eq_one` in
+`TauCeti/LinearAlgebra/Eigenspace/Split.lean` for the field version over all scalars. -/
+theorem iSup_eigenspace_pow_eq_top_of_pow_eq_one [IsDomain R] {T : Module.End R M} {n : ℕ}
+    [Invertible (n : R)] {ζ : Rˣ} (hζ : IsPrimitiveRoot (ζ : R) n) (hT : T ^ n = 1) :
+    ⨆ j : Fin n, T.eigenspace ((ζ : R) ^ (j : ℕ)) = ⊤ := by
+  refine eq_top_iff.mpr fun x _ ↦ ?_
+  have hsum : ∑ j ∈ Finset.range n, T.cyclicEigenProj n (ζ ^ j) x = x := by
+    simpa using LinearMap.congr_fun (sum_cyclicEigenProj T hζ) x
+  rw [← hsum, ← Fin.sum_univ_eq_sum_range]
+  refine Submodule.sum_mem _ fun j _ ↦ Submodule.mem_iSup_of_mem j ?_
+  have hpow : (ζ ^ (j : ℕ)) ^ n = 1 := Units.ext <| by
+    rw [Units.val_pow_eq_pow_val, Units.val_pow_eq_pow_val, ← pow_mul, mul_comm, pow_mul,
+      hζ.pow_eq_one, one_pow, Units.val_one]
+  simpa [Units.val_pow_eq_pow_val] using cyclicEigenProj_apply_mem_eigenspace hT hpow x
+
+/-- Semilinear equivariance of `cyclicEigenProj`: if `f : M →ₛₗ[σ] M'` intertwines `T` and `T'`
+and `σ (ζ : R) = (ζ' : R')`, then `f` intertwines `T.cyclicEigenProj n ζ` and
+`T'.cyclicEigenProj n ζ'`. -/
+theorem map_cyclicEigenProj {R' M' : Type*} [CommRing R'] [AddCommGroup M'] [Module R' M']
+    {n : ℕ} [Invertible (n : R)] [Invertible (n : R')] {σ : R →+* R'} (f : M →ₛₗ[σ] M')
+    {T : Module.End R M} {T' : Module.End R' M'} (hcomm : ∀ x, f (T x) = T' (f x))
+    {ζ : Rˣ} {ζ' : R'ˣ} (hσ : σ (ζ : R) = (ζ' : R')) (x : M) :
+    f (T.cyclicEigenProj n ζ x) = T'.cyclicEigenProj n ζ' (f x) := by
+  have hσinv : σ (↑ζ⁻¹ : R) = (↑ζ'⁻¹ : R') := by
+    have h1 : (ζ' : R') * σ (↑ζ⁻¹ : R) = 1 := by
+      rw [← hσ, ← map_mul, Units.mul_inv, map_one]
+    calc
+      σ (↑ζ⁻¹ : R) = (↑ζ'⁻¹ : R') * ((ζ' : R') * σ (↑ζ⁻¹ : R)) := by
+        rw [← mul_assoc, Units.inv_mul, one_mul]
+      _ = (↑ζ'⁻¹ : R') := by rw [h1, mul_one]
+  have hcomp : f.comp ((↑ζ⁻¹ : R) • T) = ((↑ζ'⁻¹ : R') • T').comp f :=
+    LinearMap.ext fun y ↦ by
+      simp [LinearMap.comp_apply, map_smulₛₗ, hσinv, hcomm]
+  have hinv : σ (⅟(n : R)) = ⅟(n : R') :=
+    (invOf_eq_left_inv (by rw [← map_natCast σ, ← map_mul, invOf_mul_self, map_one])).symm
+  simp only [cyclicEigenProj_def, LinearMap.smul_apply, LinearMap.sum_apply, map_smulₛₗ,
+    map_sum, ← pow_apply_of_comp_eq hcomp, hinv]
+
+/-- Over an integral domain with injective `χ : ι →* Rˣ` and `|ι|` invertible, the projectors
+`T.cyclicEigenProj |ι| (χ i)` sum to `1`. -/
+theorem sum_cyclicEigenProj_units [IsDomain R] {ι : Type*} [Fintype ι] [Group ι]
+    [Invertible (Fintype.card ι : R)] (T : Module.End R M) {χ : ι →* Rˣ}
+    (hχ : Function.Injective χ) :
+    ∑ i : ι, T.cyclicEigenProj (Fintype.card ι) (χ i) = 1 := by
+  have : IsCyclic ι :=
+    isCyclic_of_injective_ringHom ((Units.coeHom R).comp χ) (Units.val_injective.comp hχ)
+  obtain ⟨g, hg⟩ := IsCyclic.exists_generator (α := ι)
+  have hord : orderOf g = Fintype.card ι := by
+    rw [orderOf_eq_card_of_forall_mem_zpowers hg, Nat.card_eq_fintype_card]
+  have hζ : IsPrimitiveRoot (χ g : R) (Fintype.card ι) := by
+    rw [← hord, ← orderOf_injective χ hχ g,
+      ← orderOf_injective (Units.coeHom R) Units.val_injective]
+    exact IsPrimitiveRoot.orderOf (χ g : R)
+  have hinj : Function.Injective (fun j : Fin (Fintype.card ι) ↦ g ^ (j : ℕ)) := by
+    intro j₁ j₂ hj
+    exact Fin.ext (pow_injOn_Iio_orderOf (by rw [Set.mem_Iio, hord]; exact j₁.isLt)
+      (by rw [Set.mem_Iio, hord]; exact j₂.isLt) hj)
+  let e : Fin (Fintype.card ι) ≃ ι :=
+    Equiv.ofBijective _ ((Fintype.bijective_iff_injective_and_card _).mpr ⟨hinj, by simp⟩)
+  rw [← Equiv.sum_comp e]
+  simpa [e, map_pow, ← Fin.sum_univ_eq_sum_range] using sum_cyclicEigenProj T hζ
+
+/-- Over an integral domain with injective `χ : ι →* Rˣ` and `|ι|` invertible, if `T ^ |ι| = 1`
+then the eigenspaces `T.eigenspace (χ i)` span `M`.
+See also `Module.End.iSup_eigenspace_eq_top_of_pow_eq_one` in
+`TauCeti/LinearAlgebra/Eigenspace/Split.lean` for the field version over all scalars. -/
+theorem iSup_eigenspace_units_eq_top_of_pow_eq_one [IsDomain R] {ι : Type*} [Fintype ι]
+    [Group ι] [Invertible (Fintype.card ι : R)] {T : Module.End R M}
     (hT : T ^ Fintype.card ι = 1) {χ : ι →* Rˣ} (hχ : Function.Injective χ) :
     ⨆ i : ι, T.eigenspace (χ i : R) = ⊤ := by
   refine eq_top_iff.mpr fun x _ ↦ ?_
-  have hsum : ∑ i : ι, T.cyclicEigenProj χ i x = x := by
-    simpa using LinearMap.congr_fun (sum_cyclicEigenProj T hχ) x
+  have hsum : ∑ i : ι, T.cyclicEigenProj (Fintype.card ι) (χ i) x = x := by
+    simpa using LinearMap.congr_fun (sum_cyclicEigenProj_units T hχ) x
   rw [← hsum]
-  exact Submodule.sum_mem _ fun i _ ↦
-    Submodule.mem_iSup_of_mem i (cyclicEigenProj_apply_mem_eigenspace hT χ i x)
-
-/-- Semilinear equivariance of `cyclicEigenProj`: if `f : M →ₛₗ[σ] M'` intertwines `T` and `T'`
-and `σ (χ i⁻¹) = χ' i'⁻¹`, then `f` intertwines `T.cyclicEigenProj χ i` and
-`T'.cyclicEigenProj χ' i'`. -/
-theorem map_cyclicEigenProj {R' M' : Type*} [CommRing R'] [AddCommGroup M'] [Module R' M']
-    [Invertible (Fintype.card ι : R')] {σ : R →+* R'} (f : M →ₛₗ[σ] M')
-    {T : Module.End R M} {T' : Module.End R' M'} (hcomm : ∀ x, f (T x) = T' (f x))
-    {χ : ι →* Rˣ} {χ' : ι →* R'ˣ} {i i' : ι} (hσ : σ (χ i⁻¹ : R) = (χ' i'⁻¹ : R')) (x : M) :
-    f (T.cyclicEigenProj χ i x) = T'.cyclicEigenProj χ' i' (f x) := by
-  have hstep (y : M) : f (((χ i⁻¹ : R) • T) y) = ((χ' i'⁻¹ : R') • T') (f y) := by
-    rw [LinearMap.smul_apply, map_smulₛₗ, hσ, hcomm, LinearMap.smul_apply]
-  have hpow (k : ℕ) (y : M) :
-      f ((((χ i⁻¹ : R) • T) ^ k) y) = (((χ' i'⁻¹ : R') • T') ^ k) (f y) := by
-    induction k with
-    | zero => simp
-    | succ k ih => rw [pow_succ', mul_apply_eq_comp, hstep, ih, pow_succ', mul_apply_eq_comp]
-  have hinv : σ (⅟(Fintype.card ι : R)) = ⅟(Fintype.card ι : R') :=
-    (invOf_eq_left_inv (by rw [← map_natCast σ, ← map_mul, invOf_mul_self, map_one])).symm
-  simp only [cyclicEigenProj, LinearMap.smul_apply, LinearMap.sum_apply, map_smulₛₗ, map_sum,
-    hpow, hinv]
+  refine Submodule.sum_mem _ fun i _ ↦ Submodule.mem_iSup_of_mem i ?_
+  exact cyclicEigenProj_apply_mem_eigenspace hT
+    (by rw [← map_pow, pow_card_eq_one, map_one]) x
 
 end Module.End
