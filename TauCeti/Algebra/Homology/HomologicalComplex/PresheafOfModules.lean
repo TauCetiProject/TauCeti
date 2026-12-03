@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Category.ModuleCat.Presheaf.Abelian
 public import Mathlib.Algebra.Homology.HomologicalComplexAbelian
 public import Mathlib.Algebra.Homology.ShortComplex.HomologicalComplex
 
+import TauCeti.Algebra.Category.ModuleCat.Basic
 import TauCeti.Algebra.Homology.ModuleCat.Basic
 
 /-!
@@ -37,21 +38,8 @@ lemma homologyMap_app_eq_smul (K : HomologicalComplex (PresheafOfModules.{w'} R)
     (φ : K ⟶ K) (n : ι) (U : Cᵒᵖ) (r : R.obj U)
     (hφ : ∀ x, (φ.f n).app U x = r • x) (x : (K.homology n).obj U) :
     (homologyMap φ n).app U x = r • x := by
-  let E := PresheafOfModules.evaluation.{w'} R U
-  let e : ((E.mapHomologicalComplex c).obj K).homology n ≅ (K.homology n).obj U :=
-    (E.mapHomologicalComplexCompHomologyFunctorIso c n).app K
-  have hcomm : e.hom ≫ (homologyMap φ n).app U =
-      homologyMap ((E.mapHomologicalComplex c).map φ) n ≫ e.hom :=
-    ((E.mapHomologicalComplexCompHomologyFunctorIso c n).hom.naturality φ).symm
-  have hy : homologyMap ((E.mapHomologicalComplex c).map φ) n (e.inv x) = r • e.inv x :=
-    homologyMap_apply_eq_smul _ n _ r hφ (e.inv x)
-  calc
-    (homologyMap φ n).app U x = (homologyMap φ n).app U (e.hom (e.inv x)) := by
-      rw [Iso.inv_hom_id_apply]
-    _ = (e.hom ≫ (homologyMap φ n).app U) (e.inv x) := (ModuleCat.comp_apply _ _ _).symm
-    _ = e.hom (homologyMap ((E.mapHomologicalComplex c).map φ) n (e.inv x)) := by
-      rw [hcomm, ModuleCat.comp_apply]
-    _ = e.hom (r • e.inv x) := congrArg e.hom hy
-    _ = r • x := by rw [map_smul, Iso.inv_hom_id_apply]
+  let e := (PresheafOfModules.evaluation.{w'} R U).mapHomologicalComplexCompHomologyFunctorIso c n
+  exact ModuleCat.apply_eq_smul_of_iso (e.app K).symm (e.inv.naturality φ)
+    (homologyMap_apply_eq_smul _ n _ r hφ) x
 
 end HomologicalComplex

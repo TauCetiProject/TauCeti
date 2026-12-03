@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.CategoryTheory.Linear.FunctorCategory
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Linear
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Tensor.Basic
 
@@ -220,20 +221,9 @@ instance (F : ModCat.{w} C) : ((linearTensor S).flip.obj F).Linear S :=
     exact (linearTensor_smul S G F r z).symm
 
 /-- The curried tensor bifunctor is linear for the scalar action induced by `C` on its
-right modules. -/
-instance : (linearTensor S (C := C)).Linear S where
-  map_smul α r := by
-    apply NatTrans.ext
-    funext F
-    exact ((linearTensor S).flip.obj F).map_smul r α
-
-/-- The flipped curried tensor bifunctor is linear for the scalar action induced by `C` on its
-left modules. -/
-instance : (linearTensor S (C := C)).flip.Linear S where
-  map_smul f r := by
-    apply NatTrans.ext
-    funext G
-    exact ((linearTensor S).obj G).map_smul r f
+right modules. The flipped bifunctor is linear by `Functor.flip_linear`. -/
+instance : (linearTensor S (C := C)).Linear S :=
+  Functor.flip_linear S (linearTensor S).flip
 
 variable {G : ModCat.{w} Cᵒᵖ} {F : ModCat.{w} C} {M : ModuleCat.{w} S}
 

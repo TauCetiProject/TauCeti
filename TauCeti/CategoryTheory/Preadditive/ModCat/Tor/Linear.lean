@@ -193,7 +193,7 @@ instance (n : ℕ) : (linearTorRight (C := C) R n).Additive := by
   rw [linearTorRight_eq_leftDerivedLeft]
   infer_instance
 
--- Specializing the polymorphic `leftDerivedBalanceNatIso` / `leftDerivedLeftIsoHomologyRight`
+-- Specializing the polymorphic `leftDerivedBalanceNatIso` / `leftDerivedLeftIsoHomologyFst`
 -- API at opaque bifunctors on `ModCat` keeps the kernel from unfolding the exposed `linearTensor`.
 omit [Linear R C] in
 private def modCatLeftDerivedBalanceNatIso
@@ -237,7 +237,7 @@ private def modCatLeftDerivedIsoHomologyRight
     (hL : L = T.leftDerivedLeft n) :
     (L.obj G).obj F ≅
       (((T.flip.obj F).mapHomologicalComplex (.down ℕ)).obj P.complex).homology n :=
-  hL ▸ P.leftDerivedLeftIsoHomologyRight T h₁ h₂ F n
+  hL ▸ P.leftDerivedLeftIsoHomologyFst T h₁ h₂ F n
 
 omit [Linear R C] in
 private theorem modCatLeftDerivedIsoHomologyRight_hom
@@ -255,7 +255,7 @@ private theorem modCatLeftDerivedIsoHomologyRight_hom
         eqToHom (congrArg (Functor.obj · G) hF) ≫
         (P.isoLeftDerivedObj (T.flip.obj F) n).hom := by
   subst hL hL'
-  exact P.leftDerivedLeftIsoHomologyRight_hom T h₁ h₂ F n
+  exact P.leftDerivedLeftIsoHomologyFst_hom T h₁ h₂ F n
 
 omit [Linear R C] in
 private theorem modCatLeftDerivedIsoHomologyRight_hom_naturality_left
@@ -272,7 +272,7 @@ private theorem modCatLeftDerivedIsoHomologyRight_hom_naturality_left
         HomologicalComplex.homologyMap
           ((NatTrans.mapHomologicalComplex (T.flip.map f) (.down ℕ)).app P.complex) n := by
   subst hL
-  exact P.leftDerivedLeftIsoHomologyRight_hom_naturality_left T h₁ h₂ f n
+  exact P.leftDerivedLeftIsoHomologyFst_hom_naturality_snd T h₁ h₂ f n
 
 omit [Linear R C] in
 private theorem modCatLeftDerivedIsoHomologyRight_hom_naturality_right
@@ -291,7 +291,7 @@ private theorem modCatLeftDerivedIsoHomologyRight_hom_naturality_right
         HomologicalComplex.homologyMap
           (((T.flip.obj F).mapHomologicalComplex (.down ℕ)).map φ) n := by
   subst hL
-  exact P.leftDerivedLeftIsoHomologyRight_hom_naturality_right g P' φ hφ T h₁ h₂ F n
+  exact P.leftDerivedLeftIsoHomologyFst_hom_naturality_fst g P' φ hφ T h₁ h₂ F n
 
 /-- The two partial derived functors of `linearTensor` agree naturally in both modules. -/
 def linearTorIsoLinearTorRightFlip (n : ℕ) :
@@ -373,7 +373,7 @@ theorem isZero_linearTor_succ_of_projective (G : ModCat.{w} Cᵒᵖ) (F : ModCat
 /-- Positive-degree `linearTor` vanishes when the right module is projective. -/
 theorem isZero_linearTor_succ_of_projective_right (G : ModCat.{w} Cᵒᵖ) (F : ModCat.{w} C)
     [Projective G] (n : ℕ) : IsZero (((linearTor (C := C) R (n + 1)).obj G).obj F) :=
-  (linearTensor (C := C) R).isZero_leftDerivedLeft_succ_of_projective_right
+  (linearTensor (C := C) R).isZero_leftDerivedLeft_succ_of_projective_fst
     (fun _ _ ↦ inferInstance) (fun _ _ ↦ inferInstance) G F n
 
 section ScalarAction

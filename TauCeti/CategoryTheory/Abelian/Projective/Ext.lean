@@ -17,7 +17,6 @@ public import TauCeti.CategoryTheory.Abelian.Injective.Ext
 
 import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
 import Mathlib.CategoryTheory.Abelian.Exact
-import Mathlib.LinearAlgebra.Isomorphisms
 
 /-!
 # Computing Ext from projective resolutions
@@ -101,47 +100,28 @@ private lemma linearYonedaCycleExt_surjective (n : ℕ) :
 
 private lemma linearYonedaCycleExt_eq_zero_iff (n : ℕ)
     (z : LinearMap.ker ((R.linearYonedaComplex k Y).d n (n + 1)).hom) :
-    R.linearYonedaCycleExt n z = 0 ↔
-      (R.linearYonedaComplex k Y).moduleCatKerHomologyClass
-        (n := n) (m := n + 1) (CochainComplex.next ℕ n) z = 0 := by
-  rw [HomologicalComplex.moduleCatKerHomologyClass_eq_moduleCatHomologyClass,
-    linearYonedaCycleExt_apply,
-    (R.linearYonedaComplex k Y).moduleCatHomologyClass_eq_zero_iff
-      (CochainComplex.next ℕ n) (Submodule.subtype _) (fun z ↦ z.property) rfl z]
+    R.linearYonedaCycleExt n z = 0 ↔ (z : (R.linearYonedaComplex k Y).X n) ∈ LinearMap.range
+      ((R.linearYonedaComplex k Y).d ((ComplexShape.down ℕ).symm.prev n) n).hom := by
+  rw [linearYonedaCycleExt_apply]
   cases n with
   | zero =>
-    have h := R.extMk_eq_zero_iff_eq_zero z.val 1 rfl z.property
     have hd : (R.linearYonedaComplex k Y).d ((ComplexShape.down ℕ).symm.prev 0) 0 = 0 :=
       (R.linearYonedaComplex k Y).shape _ _ (fun hrel ↦ by
         simp [ComplexShape.down_Rel] at hrel)
-    rw [hd]
-    refine h.trans ?_
-    simp only [ModuleCat.hom_zero, LinearMap.zero_apply, exists_const, Submodule.subtype_apply]
-    exact eq_comm
+    rw [hd, ModuleCat.hom_zero, LinearMap.range_zero, Submodule.mem_bot]
+    exact R.extMk_eq_zero_iff_eq_zero z.val 1 rfl z.property
   | succ n =>
     have hprev : (ComplexShape.down ℕ).symm.prev (n + 1) = n := CochainComplex.prev_nat_succ n
-    rw [hprev]
+    rw [hprev, LinearMap.mem_range]
     exact R.extMk_eq_zero_iff z.val (n + 1 + 1) rfl z.property n rfl
 
 /-- The cohomology of `Hom(P, Y)` for a projective resolution `P` of `X` is `Extⁿ(X, Y)`,
 linearly over any ring making the category linear. -/
 noncomputable def homologyLinearYonedaEquiv (n : ℕ) :
-    (R.linearYonedaComplex k Y).homology n ≃ₗ[k] Ext.{w} X Y n := by
-  let a := (R.linearYonedaComplex k Y).moduleCatKerHomologyClass
-    (n := n) (m := n + 1) (CochainComplex.next ℕ n)
-  let b := R.linearYonedaCycleExt (k := k) (Y := Y) n
-  have ha : Function.Surjective a := by
-    dsimp only [a]
-    rw [HomologicalComplex.moduleCatKerHomologyClass_eq_moduleCatHomologyClass]
-    exact (R.linearYonedaComplex k Y).moduleCatHomologyClass_surjective
-      (CochainComplex.next ℕ n) (Submodule.subtype _) (fun z ↦ z.property)
-      (fun x hx ↦ ⟨⟨x, hx⟩, rfl⟩)
-  have hab : LinearMap.ker a = LinearMap.ker b := by
-    ext z
-    exact (R.linearYonedaCycleExt_eq_zero_iff n z).symm
-  exact (a.quotKerEquivOfSurjective ha).symm ≪≫ₗ
-    Submodule.quotEquivOfEq _ _ hab ≪≫ₗ
-      b.quotKerEquivOfSurjective (R.linearYonedaCycleExt_surjective n)
+    (R.linearYonedaComplex k Y).homology n ≃ₗ[k] Ext.{w} X Y n :=
+  (R.linearYonedaComplex k Y).homologyLinearEquivOfSurjective (CochainComplex.next ℕ n) rfl
+    (R.linearYonedaCycleExt n) (R.linearYonedaCycleExt_surjective n)
+    (R.linearYonedaCycleExt_eq_zero_iff n)
 
 /-- The equivalence is characterized by sending a cocycle's homology class to `extMk`. -/
 @[simp↓]
@@ -151,11 +131,9 @@ lemma homologyLinearYonedaEquiv_moduleCatKerHomologyClass (n : ℕ)
         ((R.linearYonedaComplex k Y).moduleCatKerHomologyClass
           (n := n) (m := n + 1)
           (ComplexShape.next_eq' (c := (ComplexShape.down ℕ).symm) (i := n) (j := n + 1) rfl) z) =
-      R.extMk z.val (n + 1) rfl z.property := by
-  dsimp only [homologyLinearYonedaEquiv, LinearEquiv.trans_apply]
-  rw [LinearMap.quotKerEquivOfSurjective_symm_apply]
-  simp only [Submodule.quotEquivOfEq_mk, LinearMap.quotKerEquivOfSurjective_apply_mk]
-  exact linearYonedaCycleExt_apply R n z
+      R.extMk z.val (n + 1) rfl z.property :=
+  (R.linearYonedaComplex k Y).homologyLinearEquivOfSurjective_moduleCatKerHomologyClass _ rfl _
+    (R.linearYonedaCycleExt_surjective n) (R.linearYonedaCycleExt_eq_zero_iff n) z
 
 /-- Computing Ext by projective resolutions commutes with a morphism of resolutions. -/
 lemma homologyLinearYonedaEquiv_naturality {X' : C} (R' : ProjectiveResolution X')
@@ -282,7 +260,7 @@ private lemma homologyDualEquiv_precomp {R : Type*} [CommRing R] (E : ModuleCat.
 
 /-- Naturality of `homologyDualEquiv` in a compatible natural transformation `M₁ ⟶ M₂` and
 morphism `Y₂ ⟶ Y₁`. -/
-lemma homologyDualEquiv_naturality_left {R : Type*} [CommRing R] (E : ModuleCat.{w} R)
+lemma homologyDualEquiv_naturality_functor {R : Type*} [CommRing R] (E : ModuleCat.{w} R)
     [Injective E] {A : Type*} [Category.{max u w} A] [Abelian A] [Linear R A] [HasExt.{w} A]
     {G Y₁ Y₂ : A} (P : ProjectiveResolution G)
     {M₁ M₂ : A ⥤ ModuleCat.{w} R} [M₁.Additive] [M₂.Additive]
@@ -307,7 +285,7 @@ lemma homologyDualEquiv_naturality_left {R : Type*} [CommRing R] (E : ModuleCat.
     P.homologyLinearYonedaEquiv_naturality_right d n _, ← homologyDualEquiv_apply]
 
 /-- Naturality of `homologyDualEquiv` in a morphism `G' ⟶ G` lifted to projective resolutions. -/
-lemma homologyDualEquiv_naturality_right {R : Type*} [CommRing R] (E : ModuleCat.{w} R)
+lemma homologyDualEquiv_naturality_resolution {R : Type*} [CommRing R] (E : ModuleCat.{w} R)
     [Injective E] {A : Type*} [Category.{max u w} A] [Abelian A] [Linear R A] [HasExt.{w} A]
     {G G' Y : A} (g : G' ⟶ G) (P' : ProjectiveResolution G') (P : ProjectiveResolution G)
     (M : A ⥤ ModuleCat.{w} R) [M.Additive] {T' T : ModuleCat.{w} R} (n : ℕ)
@@ -364,7 +342,7 @@ noncomputable def homologyDualNatIso {R : Type*} [CommRing R] (E : ModuleCat.{w}
           (isoTor P F.unop) (e F)).toModuleIso)
         fun {F₁ F₂} f ↦ by
           ext h
-          exact P.homologyDualEquiv_naturality_left E n (isoTor P F₂.unop) (isoTor P F₁.unop)
+          exact P.homologyDualEquiv_naturality_functor E n (isoTor P F₂.unop) (isoTor P F₁.unop)
             (e F₂) (e F₁) (M.map f.unop) ((T.obj G.unop).map f.unop) (D.map f)
             (isoTor_nat_left P f.unop) (e_nat f) h)
     fun {G₁ G₂} g ↦ by
@@ -373,7 +351,7 @@ noncomputable def homologyDualNatIso {R : Type*} [CommRing R] (E : ModuleCat.{w}
       apply NatTrans.ext
       funext F
       ext h
-      exact homologyDualEquiv_naturality_right E g.unop P₂ P₁ (M.obj F.unop) n
+      exact homologyDualEquiv_naturality_resolution E g.unop P₂ P₁ (M.obj F.unop) n
         (isoTor P₂ F.unop) (isoTor P₁ F.unop) (e F) ((T.map g.unop).app F.unop)
         (lift g.unop P₂ P₁) (lift_commutes_zero g.unop P₂ P₁)
         (isoTor_nat_right g.unop P₂ P₁ _ (lift_commutes_zero g.unop P₂ P₁) F.unop) h

@@ -22,6 +22,13 @@ It is what lets a morphism of chain complexes of projectives, read through the c
 functor `Hom(-, Y)`, be compared with the induced map on the cohomology of the `Hom`-complexes:
 Mathlib's computation of `Ext` from a projective resolution passes through `homologyUnop`.
 
+The file also compares homology across an exact contravariant functor. Given functors
+`M : A ⥤ B`, `L : Aᵒᵖ ⥤ D` and an exact functor `H : Bᵒᵖ ⥤ D` with `e : M.op ⋙ H ≅ L`,
+applying `H` to the homology of the complex `M(K)` computes the homology of the complex `L(K.op)`,
+naturally in the complex `K` and in compatible natural transformations of `M` and `L`. For
+instance, with `H = Hom(-, E)` for an injective `E`, this identifies the dual of the homology of a
+complex with the cohomology of its dual complex.
+
 ## Main results
 
 * `TauCeti.HomologicalComplex.homologyUnop_inv_naturality`: the inverse of `homologyUnop` is
@@ -29,6 +36,14 @@ Mathlib's computation of `Ext` from a projective resolution passes through `homo
 * `HomologicalComplex.cyclesOpIso_inv_op_iCycles`: the identification of the cycles of
   `K.op` with the opposite of the opcycles of `K` turns the inclusion of the cycles into the
   opposite of the projection onto the opcycles.
+* `HomologicalComplex.opMapHomologicalComplexIso`: for `e : M.op ⋙ H ≅ L`, the complexes
+  obtained by applying `H` to the opposite of `M(K)` and `L` to `K.op` are isomorphic.
+* `HomologicalComplex.opHomologyCompIso`: for an exact `H`, applying `H` to the homology of
+  `M(K)` computes the homology of `L(K.op)`.
+* `HomologicalComplex.opHomologyCompIso_naturality`, with the special cases
+  `opHomologyCompIso_naturality_complex` and `opHomologyCompIso_naturality_functor`:
+  `opHomologyCompIso` is natural in compatible chain maps, in particular in the complex and in
+  compatible natural transformations of the functors.
 -/
 
 public section
@@ -69,12 +84,13 @@ theorem cyclesOpIso_inv_op_iCycles (K : HomologicalComplex V c) (i : ι) [K.HasH
 
 section OpHomologyComp
 
-open CategoryTheory.Category Opposite
+open CategoryTheory.Category CategoryTheory.Limits Opposite
 
 /-- Given `e : M.op ⋙ H ≅ L`, applying `H` to the opposite of `M(K)` agrees degreewise with
 applying `L` to `K.op`. -/
 noncomputable def opMapHomologicalComplexIso {A B D : Type*}
-    [Category* A] [Category* B] [Category* D] [Preadditive A] [Preadditive B] [Preadditive D]
+    [Category* A] [Category* B] [Category* D]
+    [HasZeroMorphisms A] [HasZeroMorphisms B] [HasZeroMorphisms D]
     {M : A ⥤ B} {H : Bᵒᵖ ⥤ D} {L : Aᵒᵖ ⥤ D}
     [M.PreservesZeroMorphisms] [H.PreservesZeroMorphisms] [L.PreservesZeroMorphisms]
     (e : M.op ⋙ H ≅ L) {ι : Type*} {c : ComplexShape ι} (K : HomologicalComplex A c) :
@@ -87,7 +103,8 @@ noncomputable def opMapHomologicalComplexIso {A B D : Type*}
 /-- The components of `opMapHomologicalComplexIso e K` are the components of `e`. -/
 @[simp]
 theorem opMapHomologicalComplexIso_hom_f {A B D : Type*}
-    [Category* A] [Category* B] [Category* D] [Preadditive A] [Preadditive B] [Preadditive D]
+    [Category* A] [Category* B] [Category* D]
+    [HasZeroMorphisms A] [HasZeroMorphisms B] [HasZeroMorphisms D]
     {M : A ⥤ B} {H : Bᵒᵖ ⥤ D} {L : Aᵒᵖ ⥤ D}
     [M.PreservesZeroMorphisms] [H.PreservesZeroMorphisms] [L.PreservesZeroMorphisms]
     (e : M.op ⋙ H ≅ L) {ι : Type*} {c : ComplexShape ι} (K : HomologicalComplex A c) (i : ι) :
@@ -98,7 +115,8 @@ theorem opMapHomologicalComplexIso_hom_f {A B D : Type*}
 inverse of `e`. -/
 @[simp]
 theorem opMapHomologicalComplexIso_inv_f {A B D : Type*}
-    [Category* A] [Category* B] [Category* D] [Preadditive A] [Preadditive B] [Preadditive D]
+    [Category* A] [Category* B] [Category* D]
+    [HasZeroMorphisms A] [HasZeroMorphisms B] [HasZeroMorphisms D]
     {M : A ⥤ B} {H : Bᵒᵖ ⥤ D} {L : Aᵒᵖ ⥤ D}
     [M.PreservesZeroMorphisms] [H.PreservesZeroMorphisms] [L.PreservesZeroMorphisms]
     (e : M.op ⋙ H ≅ L) {ι : Type*} {c : ComplexShape ι} (K : HomologicalComplex A c) (i : ι) :
@@ -108,7 +126,7 @@ theorem opMapHomologicalComplexIso_inv_f {A B D : Type*}
 /-- For an exact contravariant functor `H : Bᵒᵖ ⥤ D` and `e : M.op ⋙ H ≅ L`, applying `H` to the
 homology of `M(K)` computes the homology of `L(K.op)`. -/
 noncomputable def opHomologyCompIso {A B D : Type*} [Category* A] [Category* B] [Category* D]
-    [Preadditive A] [Abelian B] [Abelian D] {M : A ⥤ B} {H : Bᵒᵖ ⥤ D} {L : Aᵒᵖ ⥤ D}
+    [HasZeroMorphisms A] [Abelian B] [Abelian D] {M : A ⥤ B} {H : Bᵒᵖ ⥤ D} {L : Aᵒᵖ ⥤ D}
     [M.PreservesZeroMorphisms] [H.Additive] [H.PreservesHomology] [L.PreservesZeroMorphisms]
     (e : M.op ⋙ H ≅ L) {ι : Type*} {c : ComplexShape ι} (K : HomologicalComplex A c) (n : ι) :
     H.obj (op (((M.mapHomologicalComplex c).obj K).homology n)) ≅
@@ -121,7 +139,7 @@ noncomputable def opHomologyCompIso {A B D : Type*} [Category* A] [Category* B] 
 /-- General naturality of `opHomologyCompIso`: any compatible pair of chain maps between the
 `M`-mapped and `L`-mapped complexes commutes with `opHomologyCompIso`. -/
 theorem opHomologyCompIso_naturality {A B D : Type*} [Category* A] [Category* B] [Category* D]
-    [Preadditive A] [Abelian B] [Abelian D]
+    [HasZeroMorphisms A] [Abelian B] [Abelian D]
     {M₁ M₂ : A ⥤ B} {H : Bᵒᵖ ⥤ D} {L₁ L₂ : Aᵒᵖ ⥤ D}
     [M₁.PreservesZeroMorphisms] [M₂.PreservesZeroMorphisms] [H.Additive] [H.PreservesHomology]
     [L₁.PreservesZeroMorphisms] [L₂.PreservesZeroMorphisms]
@@ -156,7 +174,8 @@ theorem opHomologyCompIso_naturality {A B D : Type*} [Category* A] [Category* B]
 
 /-- Naturality of `opHomologyCompIso` in a morphism of complexes. -/
 theorem opHomologyCompIso_naturality_complex {A B D : Type*} [Category* A] [Category* B]
-    [Category* D] [Preadditive A] [Abelian B] [Abelian D] {M : A ⥤ B} {H : Bᵒᵖ ⥤ D} {L : Aᵒᵖ ⥤ D}
+    [Category* D] [HasZeroMorphisms A] [Abelian B] [Abelian D]
+    {M : A ⥤ B} {H : Bᵒᵖ ⥤ D} {L : Aᵒᵖ ⥤ D}
     [M.PreservesZeroMorphisms] [H.Additive] [H.PreservesHomology] [L.PreservesZeroMorphisms]
     (e : M.op ⋙ H ≅ L) {ι : Type*} {c : ComplexShape ι}
     {K K' : HomologicalComplex A c} (φ : K' ⟶ K) (n : ι) :
@@ -173,7 +192,7 @@ theorem opHomologyCompIso_naturality_complex {A B D : Type*} [Category* A] [Cate
 
 /-- Naturality of `opHomologyCompIso` in compatible natural transformations of functors. -/
 theorem opHomologyCompIso_naturality_functor {A B D : Type*} [Category* A] [Category* B]
-    [Category* D] [Preadditive A] [Abelian B] [Abelian D]
+    [Category* D] [HasZeroMorphisms A] [Abelian B] [Abelian D]
     {M₁ M₂ : A ⥤ B} {H : Bᵒᵖ ⥤ D} {L₁ L₂ : Aᵒᵖ ⥤ D}
     [M₁.PreservesZeroMorphisms] [M₂.PreservesZeroMorphisms] [H.Additive] [H.PreservesHomology]
     [L₁.PreservesZeroMorphisms] [L₂.PreservesZeroMorphisms]

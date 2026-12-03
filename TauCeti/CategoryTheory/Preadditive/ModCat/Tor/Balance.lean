@@ -95,7 +95,7 @@ def torIsoHomologyRight {G : ModCat.{w} Cᵒᵖ} (P : ProjectiveResolution G) (F
     (n : ℕ) :
     ((tor n).obj G).obj F ≅ (((tensor.flip.obj F).mapHomologicalComplex
       (.down ℕ)).obj P.complex).homology n :=
-  P.leftDerivedLeftIsoHomologyRight (tensor (C := C)) (fun _ _ ↦ inferInstance)
+  P.leftDerivedLeftIsoHomologyFst (tensor (C := C)) (fun _ _ ↦ inferInstance)
     (fun _ _ ↦ inferInstance) F n
 
 /-- The right-resolution computation of Tor first applies balance and then computes the
@@ -106,7 +106,7 @@ theorem torIsoHomologyRight_hom {G : ModCat.{w} Cᵒᵖ} (P : ProjectiveResoluti
       ((torIsoTorRightFlip n).hom.app G).app F ≫
         eqToHom (congrArg (Functor.obj · G) (torRight_obj n F)) ≫
         (P.isoLeftDerivedObj (tensor.flip.obj F) n).hom :=
-  P.leftDerivedLeftIsoHomologyRight_hom (tensor (C := C)) (fun _ _ ↦ inferInstance)
+  P.leftDerivedLeftIsoHomologyFst_hom (tensor (C := C)) (fun _ _ ↦ inferInstance)
     (fun _ _ ↦ inferInstance) F n
 
 /-- A morphism of left modules acts on the right-resolution computation of Tor by the induced
@@ -117,7 +117,7 @@ theorem torIsoHomologyRight_hom_naturality_left {G : ModCat.{w} Cᵒᵖ}
     ((tor n).obj G).map f ≫ (torIsoHomologyRight P F' n).hom =
       (torIsoHomologyRight P F n).hom ≫ HomologicalComplex.homologyMap
         ((NatTrans.mapHomologicalComplex (tensor.flip.map f) (.down ℕ)).app P.complex) n :=
-  P.leftDerivedLeftIsoHomologyRight_hom_naturality_left (tensor (C := C))
+  P.leftDerivedLeftIsoHomologyFst_hom_naturality_snd (tensor (C := C))
     (fun _ _ ↦ inferInstance) (fun _ _ ↦ inferInstance) f n
 
 /-- Compute `Tor_n(G, -)` with a projective resolution `P` of the right module `G`: the left
@@ -138,13 +138,13 @@ theorem torIsoHomologyRight_hom_naturality_right {G G' : ModCat.{w} Cᵒᵖ} (g 
     ((tor n).map g).app F ≫ (torIsoHomologyRight P' F n).hom =
       (torIsoHomologyRight P F n).hom ≫ HomologicalComplex.homologyMap
         (((tensor.flip.obj F).mapHomologicalComplex (.down ℕ)).map φ) n :=
-  P.leftDerivedLeftIsoHomologyRight_hom_naturality_right g P' φ hφ
+  P.leftDerivedLeftIsoHomologyFst_hom_naturality_fst g P' φ hφ
     (tensor (C := C)) (fun _ _ ↦ inferInstance) (fun _ _ ↦ inferInstance) F n
 
 /-- Positive-degree Tor vanishes when the right module is projective. -/
 theorem isZero_tor_succ_of_projective_right (G : ModCat.{w} Cᵒᵖ) (F : ModCat.{w} C)
     [Projective G] (n : ℕ) : IsZero (((tor (n + 1)).obj G).obj F) :=
-  (tensor (C := C)).isZero_leftDerivedLeft_succ_of_projective_right
+  (tensor (C := C)).isZero_leftDerivedLeft_succ_of_projective_fst
     (fun _ _ ↦ inferInstance) (fun _ _ ↦ inferInstance) G F n
 
 end TauCeti.ModCat

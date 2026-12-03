@@ -201,7 +201,7 @@ theorem leftDerivedBalanceNatIso_app_app [HasProjectiveResolutions A] [HasProjec
 
 /-- Positive-degree `leftDerivedLeft` vanishes when the first argument is projective, via
 bifunctor balance. -/
-theorem isZero_leftDerivedLeft_succ_of_projective_right [HasProjectiveResolutions A]
+theorem isZero_leftDerivedLeft_succ_of_projective_fst [HasProjectiveResolutions A]
     [HasProjectiveResolutions B] (T : A ⥤ B ⥤ D) [∀ X, (T.obj X).Additive]
     [∀ Y, (T.flip.obj Y).Additive]
     (h₁ : ∀ Y : B, Projective Y → (T.flip.obj Y).PreservesHomology)
@@ -222,7 +222,7 @@ variable {A B D : Type*} [Category* A] [Category* B] [Category* D]
   [Abelian A] [Abelian B] [Abelian D] [HasProjectiveResolutions A] [HasProjectiveResolutions B]
 
 /-- Compute `T.leftDerivedLeft n` using any projective resolution `P` of the first argument. -/
-def leftDerivedLeftIsoHomologyRight {X : A} (P : ProjectiveResolution X)
+def leftDerivedLeftIsoHomologyFst {X : A} (P : ProjectiveResolution X)
     (T : A ⥤ B ⥤ D) [∀ X, (T.obj X).Additive] [∀ Y, (T.flip.obj Y).Additive]
     (h₁ : ∀ Y : B, Projective Y → (T.flip.obj Y).PreservesHomology)
     (h₂ : ∀ X : A, Projective X → (T.obj X).PreservesHomology) (Y : B) (n : ℕ) :
@@ -230,13 +230,13 @@ def leftDerivedLeftIsoHomologyRight {X : A} (P : ProjectiveResolution X)
       (((T.flip.obj Y).mapHomologicalComplex (.down ℕ)).obj P.complex).homology n :=
   ((T.leftDerivedBalanceNatIso h₁ h₂ n).app X).app Y ≪≫ P.isoLeftDerivedObj (T.flip.obj Y) n
 
-/-- `leftDerivedLeftIsoHomologyRight` first applies balance and then computes the derived functor
+/-- `leftDerivedLeftIsoHomologyFst` first applies balance and then computes the derived functor
 on `P`. -/
-theorem leftDerivedLeftIsoHomologyRight_hom {X : A} (P : ProjectiveResolution X)
+theorem leftDerivedLeftIsoHomologyFst_hom {X : A} (P : ProjectiveResolution X)
     (T : A ⥤ B ⥤ D) [∀ X, (T.obj X).Additive] [∀ Y, (T.flip.obj Y).Additive]
     (h₁ : ∀ Y : B, Projective Y → (T.flip.obj Y).PreservesHomology)
     (h₂ : ∀ X : A, Projective X → (T.obj X).PreservesHomology) (Y : B) (n : ℕ) :
-    (P.leftDerivedLeftIsoHomologyRight T h₁ h₂ Y n).hom =
+    (P.leftDerivedLeftIsoHomologyFst T h₁ h₂ Y n).hom =
       ((T.leftDerivedBalanceNatIso h₁ h₂ n).hom.app X).app Y ≫
         eqToHom (congrArg (Functor.obj · X) (T.flip.leftDerivedLeft_obj n Y)) ≫
         (P.isoLeftDerivedObj (T.flip.obj Y) n).hom := by
@@ -247,15 +247,15 @@ theorem leftDerivedLeftIsoHomologyRight_hom {X : A} (P : ProjectiveResolution X)
     f ≫ eqToHom rfl ≫ (P.isoLeftDerivedObj (T.flip.obj Y) n).hom
   rw [eqToHom_refl, id_comp]
 
-/-- Naturality of `leftDerivedLeftIsoHomologyRight` in the second argument. -/
+/-- Naturality of `leftDerivedLeftIsoHomologyFst` in the second argument. -/
 @[reassoc]
-theorem leftDerivedLeftIsoHomologyRight_hom_naturality_left {X : A} (P : ProjectiveResolution X)
+theorem leftDerivedLeftIsoHomologyFst_hom_naturality_snd {X : A} (P : ProjectiveResolution X)
     (T : A ⥤ B ⥤ D) [∀ X, (T.obj X).Additive] [∀ Y, (T.flip.obj Y).Additive]
     (h₁ : ∀ Y : B, Projective Y → (T.flip.obj Y).PreservesHomology)
     (h₂ : ∀ X : A, Projective X → (T.obj X).PreservesHomology)
     {Y Y' : B} (f : Y ⟶ Y') (n : ℕ) :
-    ((T.leftDerivedLeft n).obj X).map f ≫ (P.leftDerivedLeftIsoHomologyRight T h₁ h₂ Y' n).hom =
-      (P.leftDerivedLeftIsoHomologyRight T h₁ h₂ Y n).hom ≫ homologyMap
+    ((T.leftDerivedLeft n).obj X).map f ≫ (P.leftDerivedLeftIsoHomologyFst T h₁ h₂ Y' n).hom =
+      (P.leftDerivedLeftIsoHomologyFst T h₁ h₂ Y n).hom ≫ homologyMap
         ((NatTrans.mapHomologicalComplex (T.flip.map f) (.down ℕ)).app P.complex) n := by
   let e := ((T.leftDerivedBalanceNatIso h₁ h₂ n).app X).hom
   let i := P.isoLeftDerivedObj (T.flip.obj Y) n
@@ -268,17 +268,17 @@ theorem leftDerivedLeftIsoHomologyRight_hom_naturality_left {X : A} (P : Project
       congrArg (e.app Y ≫ ·) (P.leftDerived_app_comp_isoLeftDerivedObj_hom (T.flip.map f) n)
     _ = _ := (assoc _ _ _).symm
 
-/-- Naturality of `leftDerivedLeftIsoHomologyRight` in the first argument for any lift to a map of
+/-- Naturality of `leftDerivedLeftIsoHomologyFst` in the first argument for any lift to a map of
 projective resolutions. -/
 @[reassoc]
-theorem leftDerivedLeftIsoHomologyRight_hom_naturality_right {X X' : A} (g : X ⟶ X')
+theorem leftDerivedLeftIsoHomologyFst_hom_naturality_fst {X X' : A} (g : X ⟶ X')
     (P : ProjectiveResolution X) (P' : ProjectiveResolution X') (φ : P.complex ⟶ P'.complex)
     (hφ : φ.f 0 ≫ P'.π.f 0 = P.π.f 0 ≫ g)
     (T : A ⥤ B ⥤ D) [∀ X, (T.obj X).Additive] [∀ Y, (T.flip.obj Y).Additive]
     (h₁ : ∀ Y : B, Projective Y → (T.flip.obj Y).PreservesHomology)
     (h₂ : ∀ X : A, Projective X → (T.obj X).PreservesHomology) (Y : B) (n : ℕ) :
-    ((T.leftDerivedLeft n).map g).app Y ≫ (P'.leftDerivedLeftIsoHomologyRight T h₁ h₂ Y n).hom =
-      (P.leftDerivedLeftIsoHomologyRight T h₁ h₂ Y n).hom ≫ homologyMap
+    ((T.leftDerivedLeft n).map g).app Y ≫ (P'.leftDerivedLeftIsoHomologyFst T h₁ h₂ Y n).hom =
+      (P.leftDerivedLeftIsoHomologyFst T h₁ h₂ Y n).hom ≫ homologyMap
         (((T.flip.obj Y).mapHomologicalComplex (.down ℕ)).map φ) n := by
   let e := (T.leftDerivedBalanceNatIso h₁ h₂ n).hom
   let i := P.isoLeftDerivedObj (T.flip.obj Y) n
