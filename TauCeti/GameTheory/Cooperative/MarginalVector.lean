@@ -8,6 +8,7 @@ module
 public import Mathlib.Data.Fintype.Card
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
+import Mathlib.Data.Fintype.Fin
 import Mathlib.Tactic.Ring
 
 /-!
@@ -78,26 +79,45 @@ theorem orderPrefix_succ [DecidableEq ι] (σ : ι ≃ Fin (Fintype.card ι)) {k
   simp only [mem_orderPrefix, mem_insert, Equiv.eq_symm_apply, Fin.ext_iff]
   omega
 
+/-- A prefix has its stated length, capped at the number of players. -/
+@[simp]
+theorem card_orderPrefix (σ : ι ≃ Fin (Fintype.card ι)) (k : ℕ) :
+    #(orderPrefix σ k) = min k (Fintype.card ι) := by
+  calc
+    #(orderPrefix σ k) = #{j : Fin (Fintype.card ι) | j.val < k} :=
+      card_equiv σ (by simp)
+    _ = min k (Fintype.card ι) := by rw [Fin.card_filter_val_lt, min_comm]
+
 /-- The predecessors of a player in an order, excluding that player. -/
 def predecessors (σ : ι ≃ Fin (Fintype.card ι)) (i : ι) : Finset ι :=
   orderPrefix σ (σ i).val
+
+/-- The predecessor coalition is the prefix ending just before the player. -/
+theorem predecessors_eq_orderPrefix (σ : ι ≃ Fin (Fintype.card ι)) (i : ι) :
+    predecessors σ i = orderPrefix σ (σ i).val := (rfl)
+
+/-- The number of predecessors is the player's position. -/
+@[simp]
+theorem card_predecessors (σ : ι ≃ Fin (Fintype.card ι)) (i : ι) :
+    #(predecessors σ i) = (σ i).val := by
+  rw [predecessors_eq_orderPrefix, card_orderPrefix, min_eq_left (σ i).isLt.le]
 
 /-- Predecessors are exactly the players in strictly earlier positions. -/
 @[simp]
 theorem mem_predecessors (σ : ι ≃ Fin (Fintype.card ι)) (i j : ι) :
     j ∈ predecessors σ i ↔ σ j < σ i := by
-  simp [predecessors]
+  simp [predecessors_eq_orderPrefix]
 
 /-- The predecessors of the player in position `k` form the prefix of length `k`. -/
 @[simp]
-theorem predecessors_symm (σ : ι ≃ Fin (Fintype.card ι)) (k : Fin (Fintype.card ι)) :
+theorem predecessors_symm_apply (σ : ι ≃ Fin (Fintype.card ι)) (k : Fin (Fintype.card ι)) :
     predecessors σ (σ.symm k) = orderPrefix σ k.val := by
-  simp [predecessors]
+  simp [predecessors_eq_orderPrefix]
 
 /-- Inserting a player into its predecessors gives the prefix ending at that player. -/
 theorem insert_predecessors [DecidableEq ι] (σ : ι ≃ Fin (Fintype.card ι)) (i : ι) :
     insert i (predecessors σ i) = orderPrefix σ ((σ i).val + 1) := by
-  simpa [predecessors] using (orderPrefix_succ σ (σ i).isLt).symm
+  simpa [predecessors_eq_orderPrefix] using (orderPrefix_succ σ (σ i).isLt).symm
 
 /-- The marginal payoff to a player is its contribution to the coalition of its predecessors. -/
 def marginalVector [DecidableEq ι] (v : Finset ι → ℝ)
@@ -111,10 +131,10 @@ theorem marginalVector_apply (v : Finset ι → ℝ) (σ : ι ≃ Fin (Fintype.c
     marginalVector v σ i = v (insert i (predecessors σ i)) - v (predecessors σ i) := (rfl)
 
 /-- Consecutive prefix worths differ by the marginal payoff of the newly inserted player. -/
-theorem marginalVector_symm (v : Finset ι → ℝ) (σ : ι ≃ Fin (Fintype.card ι))
+theorem marginalVector_symm_apply (v : Finset ι → ℝ) (σ : ι ≃ Fin (Fintype.card ι))
     (k : Fin (Fintype.card ι)) :
     marginalVector v σ (σ.symm k) = v (orderPrefix σ (k.val + 1)) - v (orderPrefix σ k.val) := by
-  rw [marginalVector_apply, insert_predecessors, predecessors_symm]
+  rw [marginalVector_apply, insert_predecessors, predecessors_symm_apply]
   simp
 
 /-- Marginal payoffs telescope over every prefix, without normalizing the empty worth. -/
@@ -126,7 +146,7 @@ theorem sum_orderPrefix_marginalVector (v : Finset ι → ℝ)
   | succ k ih =>
     by_cases hkn : k < Fintype.card ι
     · have hnot : σ.symm ⟨k, hkn⟩ ∉ orderPrefix σ k := by simp
-      rw [orderPrefix_succ σ hkn, sum_insert hnot, marginalVector_symm,
+      rw [orderPrefix_succ σ hkn, sum_insert hnot, marginalVector_symm_apply,
         ih, ← orderPrefix_succ σ hkn]
       ring
     · have hk : Fintype.card ι ≤ k := by omega
@@ -141,8 +161,9 @@ theorem sum_marginalVector (v : Finset ι → ℝ) (σ : ι ≃ Fin (Fintype.car
 /-- A predecessor coalition receives its worth minus the empty worth from the marginal vector. -/
 theorem sum_predecessors_marginalVector (v : Finset ι → ℝ)
     (σ : ι ≃ Fin (Fintype.card ι)) (i : ι) :
-    ∑ j ∈ predecessors σ i, marginalVector v σ j = v (predecessors σ i) - v ∅ :=
-  sum_orderPrefix_marginalVector v σ (σ i).val
+    ∑ j ∈ predecessors σ i, marginalVector v σ j = v (predecessors σ i) - v ∅ := by
+  simpa only [predecessors_eq_orderPrefix] using
+    sum_orderPrefix_marginalVector v σ (σ i).val
 
 /-- The marginal vector of the zero worth function is zero. -/
 @[simp]
@@ -167,7 +188,7 @@ theorem marginalVector_smul (c : ℝ) (v : Finset ι → ℝ) (σ : ι ≃ Fin (
 
 /-- An additive worth function has the same marginal vector in every order. -/
 @[simp]
-theorem marginalVector_finsetSum (a : ι → ℝ) (σ : ι ≃ Fin (Fintype.card ι)) :
+theorem marginalVector_fun_sum_eq_self (a : ι → ℝ) (σ : ι ≃ Fin (Fintype.card ι)) :
     marginalVector (fun S ↦ ∑ i ∈ S, a i) σ = a := by
   ext i
   simp [marginalVector_apply]
