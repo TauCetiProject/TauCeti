@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Twist.Descent
+import TauCeti.Algebra.GroupAction.OrbitRelQuotient
 
 /-!
 # Pointed twists and nonabelian Galois cohomology
@@ -66,6 +67,14 @@ private def pointedTwistSetoid (W : WeierstrassCurve K) (L : Type*) [Field L] [A
   (MulAction.orbitRel (VariableChange K) (WeierstrassCurve K)).comap
     PointedTwistPresentation.curve
 
+/-- Two presentations are related exactly when a change of variables over the base field carries
+the first curve to the second. -/
+private theorem pointedTwistSetoid_iff {W : WeierstrassCurve K}
+    {P Q : PointedTwistPresentation W L} :
+    pointedTwistSetoid W L P Q ↔ ∃ B : VariableChange K, B • P.curve = Q.curve :=
+  (Setoid.comap_rel _ _ _ _).trans
+    (Quotient.eq.symm.trans TauCeti.MulAction.quotientMk_eq_quotientMk_iff_exists_smul_eq)
+
 /-- The pointed twists of `W` over `K` which split over `L`, up to pointed isomorphism over `K`.
 
 A representative is a curve `V/K` together with a change of variables `C` carrying `V_L` to
@@ -91,7 +100,7 @@ theorem mk_eq_mk_iff {V U : WeierstrassCurve K} {C D : VariableChange L}
     {hC : C • V.baseChange L = W.baseChange L}
     {hD : D • U.baseChange L = W.baseChange L} :
     mk W L V C hC = mk W L U D hD ↔ ∃ B : VariableChange K, B • V = U :=
-  Quotient.eq.trans (MulAction.mem_orbit_symm.trans MulAction.mem_orbit_iff)
+  Quotient.eq.trans pointedTwistSetoid_iff
 
 /-- Every pointed twist may be proved about using a representing curve and trivialisation. -/
 @[elab_as_elim]
@@ -116,7 +125,7 @@ def lift (f : ∀ (V : WeierstrassCurve K) (C : VariableChange L),
         f V C hC = f U D hD) :
     PointedTwist W L → β :=
   Quotient.lift (fun P ↦ f P.curve P.trivialisation P.isTrivialisation)
-    fun _ _ h ↦ hf _ _ _ _ _ _ (MulAction.mem_orbit_iff.1 (MulAction.mem_orbit_symm.1 h))
+    fun _ _ h ↦ hf _ _ _ _ _ _ (pointedTwistSetoid_iff.1 h)
 
 /-- A lifted function computes on a represented twist by evaluating on the representative. -/
 @[simp]
