@@ -212,13 +212,28 @@ theorem peirceSpaces_two (c : J) : peirceSpaces R c 2 = peirceSpace R c 0 := (rf
 
 /-- The three Peirce spaces form an independent family of submodules, even without idempotence. -/
 theorem peirceSpaces_iSupIndep (c : J) : iSupIndep (peirceSpaces R c) := by
-  simp only [peirceSpaces, iSupIndep_fin_three, Matrix.cons_val_zero, Matrix.cons_val_one,
-    Matrix.cons_val_two, Matrix.head_cons, Matrix.tail_cons, Submodule.disjoint_def]
-  refine ⟨?_, ?_, ?_⟩ <;> rintro _ hx hx' <;>
-    obtain ⟨y, hy, z, hz, rfl⟩ := Submodule.mem_sup.mp hx'
-  · simpa [hy, hz] using (peirceOne_of_mem_peirceSpace_one hx).symm
-  · simpa [hy, hz] using (peirceHalf_of_mem_peirceSpace_invOf_two hx).symm
-  · simpa [hy, hz] using (peirceZero_of_mem_peirceSpace_zero hx).symm
+  classical
+  rw [iSupIndep_iff_finsetSum_eq_zero_imp_eq_zero]
+  intro s v hv hsum
+  -- Extend `v` by zero to all of `Fin 3` and apply the three-term uniqueness.
+  let w : Fin 3 → J := fun i ↦ if i ∈ s then v i else 0
+  have hw (i : Fin 3) : w i ∈ peirceSpaces R c i := by
+    by_cases hi : i ∈ s
+    · simpa [w, hi] using hv i hi
+    · simp [w, hi]
+  have hw0 : w 0 + w 1 + w 2 = 0 := by
+    rw [← Fin.sum_univ_three, ← hsum]
+    simp [w, Finset.sum_ite_mem]
+  have h0 := hw 0
+  have h1 := hw 1
+  have h2 := hw 2
+  rw [peirceSpaces_zero] at h0
+  rw [peirceSpaces_one] at h1
+  rw [peirceSpaces_two] at h2
+  obtain ⟨h0, h1, h2⟩ := eq_zero_of_mem_peirceSpace_of_add_add_eq_zero h0 h1 h2 hw0
+  have hw' (i : Fin 3) : w i = 0 := by fin_cases i <;> assumption
+  intro i hi
+  simpa [w, hi] using hw' i
 
 variable [IsCommJordan J]
 
@@ -303,22 +318,27 @@ theorem range_peirceZero {c : J} (hc : c * c = c) :
   · intro hx
     exact ⟨x, peirceZero_of_mem_peirceSpace_zero hx⟩
 
+/-- Each Peirce projection takes values in its Peirce space. -/
+theorem apply_mem_peirceSpaces {c : J} (hc : c * c = c) (y : J) (i : Fin 3) :
+    ![peirceOne R c, peirceHalf R c, peirceZero R c] i y ∈ peirceSpaces R c i := by
+  fin_cases i
+  · simpa [-mem_peirceSpace] using peirceOne_mem_peirceSpace (R := R) hc y
+  · simpa [-mem_peirceSpace] using peirceHalf_mem_peirceSpace (R := R) hc y
+  · simpa [-mem_peirceSpace] using peirceZero_mem_peirceSpace (R := R) hc y
+
+omit [Invertible (2 : R)] [IsCommJordan J] in
+/-- The Peirce projections sum to the identity, as a sum over `Fin 3`. -/
+theorem sum_apply_peirceProjections (c y : J) :
+    ∑ i, ![peirceOne R c, peirceHalf R c, peirceZero R c] i y = y := by
+  simp [Fin.sum_univ_three]
+
 /-- At an idempotent the three Peirce spaces form an internal direct sum. -/
 theorem isInternal_peirceSpaces {c : J} (hc : c * c = c) :
     DirectSum.IsInternal (peirceSpaces R c) := by
   refine DirectSum.isInternal_submodule_of_iSupIndep_of_iSup_eq_top (peirceSpaces_iSupIndep c) ?_
   refine top_unique fun y _ ↦ ?_
-  rw [← peirceOne_add_peirceHalf_add_peirceZero (R := R) c y]
-  refine add_mem (add_mem ?_ ?_) ?_
-  · refine Submodule.mem_iSup_of_mem 0 ?_
-    rw [peirceSpaces_zero]
-    exact peirceOne_mem_peirceSpace hc y
-  · refine Submodule.mem_iSup_of_mem 1 ?_
-    rw [peirceSpaces_one]
-    exact peirceHalf_mem_peirceSpace hc y
-  · refine Submodule.mem_iSup_of_mem 2 ?_
-    rw [peirceSpaces_two]
-    exact peirceZero_mem_peirceSpace hc y
+  rw [← sum_apply_peirceProjections (R := R) c y]
+  exact Submodule.sum_mem_iSup (apply_mem_peirceSpaces hc y)
 
 /-- The Peirce decomposition at an idempotent `c`, as an internal grading by `Fin 3`. -/
 noncomputable def peirceGrading {c : J} (hc : c * c = c) : InternalGrading R J (Fin 3) :=
@@ -333,35 +353,19 @@ theorem peirceGrading_piece {c : J} (hc : c * c = c) :
 @[simp]
 theorem coe_decompose_peirceGrading {c : J} (hc : c * c = c) (y : J) (i : Fin 3) :
     (DirectSum.decompose (peirceGrading (R := R) hc).piece y i : J) =
-      ![peirceOne R c y, peirceHalf R c y, peirceZero R c y] i := by
-  have h0 : peirceOne R c y ∈ (peirceGrading (R := R) hc).piece 0 := by
-    rw [peirceGrading_piece, peirceSpaces_zero]; exact peirceOne_mem_peirceSpace hc y
-  have h1 : peirceHalf R c y ∈ (peirceGrading (R := R) hc).piece 1 := by
-    rw [peirceGrading_piece, peirceSpaces_one]; exact peirceHalf_mem_peirceSpace hc y
-  have h2 : peirceZero R c y ∈ (peirceGrading (R := R) hc).piece 2 := by
-    rw [peirceGrading_piece, peirceSpaces_two]; exact peirceZero_mem_peirceSpace hc y
-  conv_lhs => rw [← peirceOne_add_peirceHalf_add_peirceZero (R := R) c y]
-  simp only [DirectSum.decompose_add, DirectSum.add_apply, Submodule.coe_add]
-  fin_cases i <;>
-    simp [DirectSum.decompose_of_mem_same _ h0, DirectSum.decompose_of_mem_same _ h1,
-      DirectSum.decompose_of_mem_same _ h2, DirectSum.decompose_of_mem_ne _ h0,
-      DirectSum.decompose_of_mem_ne _ h1, DirectSum.decompose_of_mem_ne _ h2]
+      ![peirceOne R c, peirceHalf R c, peirceZero R c] i y := by
+  have hmem (j : Fin 3) :
+      ![peirceOne R c, peirceHalf R c, peirceZero R c] j y ∈ (peirceGrading (R := R) hc).piece j :=
+    (peirceGrading_piece (R := R) hc).symm ▸ apply_mem_peirceSpaces hc y j
+  conv_lhs => rw [← sum_apply_peirceProjections (R := R) c y]
+  rw [DirectSum.decompose_sum, DFinsupp.finsetSum_apply, Submodule.coe_sum,
+    Finset.sum_eq_single i (fun j _ hj ↦ DirectSum.decompose_of_mem_ne _ (hmem j) hj)
+      (by simp), DirectSum.decompose_of_mem_same _ (hmem i)]
 
-/-- The `1`-space component of the Peirce grading is the `one` projection. -/
-theorem homogeneousComponent_peirceGrading_zero {c : J} (hc : c * c = c) :
-    homogeneousComponent (peirceGrading (R := R) hc).piece 0 = peirceOne R c := by
-  ext y
-  simp
-
-/-- The half-space component of the Peirce grading is the `half` projection. -/
-theorem homogeneousComponent_peirceGrading_one {c : J} (hc : c * c = c) :
-    homogeneousComponent (peirceGrading (R := R) hc).piece 1 = peirceHalf R c := by
-  ext y
-  simp
-
-/-- The `0`-space component of the Peirce grading is the `zero` projection. -/
-theorem homogeneousComponent_peirceGrading_two {c : J} (hc : c * c = c) :
-    homogeneousComponent (peirceGrading (R := R) hc).piece 2 = peirceZero R c := by
+/-- The homogeneous components of the Peirce grading are the Peirce projections. -/
+theorem homogeneousComponent_peirceGrading {c : J} (hc : c * c = c) (i : Fin 3) :
+    homogeneousComponent (peirceGrading (R := R) hc).piece i =
+      ![peirceOne R c, peirceHalf R c, peirceZero R c] i := by
   ext y
   simp
 
