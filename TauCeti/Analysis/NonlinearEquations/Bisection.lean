@@ -43,8 +43,7 @@ theorem bisectStep_of_neg (f : K → β) {p : K × K} (h : f (midpoint K p.1 p.2
     bisectStep f p = (midpoint K p.1 p.2, p.2) :=
   ite_eq_left h
 
-/-- If the midpoint value is not negative, including when it is zero, `bisectStep` keeps the
-left half. -/
+/-- If the midpoint value is not negative, `bisectStep` keeps the left half. -/
 @[simp]
 theorem bisectStep_of_not_neg (f : K → β) {p : K × K} (h : ¬ f (midpoint K p.1 p.2) < 0) :
     bisectStep f p = (p.1, midpoint K p.1 p.2) :=
