@@ -893,30 +893,22 @@ centred at `x` tend to `‖f x‖ₑ`, and each of them is at most `M f x`. No i
 needed. -/
 theorem ae_enorm_le_maximalFunction {f : E → F} (hf : AEMeasurable (fun x => ‖f x‖ₑ) μ) :
     ∀ᵐ x ∂μ, ‖f x‖ₑ ≤ maximalFunction μ f x := by
-  -- Lebesgue's differentiation theorem needs a finite integral, so it is applied to the
-  -- truncations `min ‖f‖ₑ k` restricted to the balls `ball 0 N`.
-  have hkN (k N : ℕ) :
-      ∀ᵐ x ∂μ, x ∈ ball (0 : E) N → min ‖f x‖ₑ k ≤ maximalFunction μ f x := by
-    set g : E → ℝ≥0∞ := (ball (0 : E) N).indicator fun y => min ‖f y‖ₑ k
-    have hg_le (y : E) : g y ≤ ‖f y‖ₑ := (indicator_le_self _ _ y).trans (min_le_left _ _)
-    have hg_int : ∫⁻ y, g y ∂μ ≠ ∞ := by
-      refine ne_top_of_le_ne_top (b := ∫⁻ _ in ball (0 : E) N, (k : ℝ≥0∞) ∂μ) ?_ ?_
-      · rw [setLIntegral_const]
-        exact ENNReal.mul_ne_top (ENNReal.natCast_ne_top k) measure_ball_lt_top.ne
-      · rw [lintegral_indicator measurableSet_ball]
-        exact setLIntegral_mono measurable_const fun _ _ => min_le_right _ _
-    have := isFiniteMeasure_withDensity hg_int
-    filter_upwards [IsUnifLocDoublingMeasure.ae_tendsto_setLAverage_ball μ (f := g)
-      ((hf.min aemeasurable_const).indicator measurableSet_ball)] with x hx hxN
-    rw [← indicator_of_mem hxN fun y => min ‖f y‖ₑ (k : ℝ≥0∞)]
+  -- Lebesgue's differentiation theorem is applied to the truncations `min ‖f‖ₑ k`: they are
+  -- bounded by `k`, so their integrals are finite near every point.
+  have htrunc (k : ℕ) : ∀ᵐ x ∂μ, min ‖f x‖ₑ k ≤ maximalFunction μ f x := by
+    have := μ.isLocallyFiniteMeasure_smul (ENNReal.natCast_ne_top k)
+    have : IsLocallyFiniteMeasure (μ.withDensity fun y => min ‖f y‖ₑ k) :=
+      Measure.isLocallyFiniteMeasure_of_le
+        ((withDensity_mono (.of_forall fun _ => min_le_right _ _)).trans (withDensity_const _).le)
+    filter_upwards [IsUnifLocDoublingMeasure.ae_tendsto_setLAverage_ball μ
+      (f := fun y => min ‖f y‖ₑ k) (hf.min aemeasurable_const)] with x hx
     refine le_of_tendsto hx (eventually_nhdsWithin_of_forall fun r (hr : 0 < r) => ?_)
-    exact (setLAverage_mono_ae _ (.of_forall hg_le)).trans
+    exact (setLAverage_mono_ae _ (.of_forall fun _ => min_le_left _ _)).trans
       (setLAverage_le_maximalFunction μ f x hr)
-  filter_upwards [ae_all_iff.2 fun k => ae_all_iff.2 (hkN k)] with x hx
-  obtain ⟨N, hN⟩ := exists_nat_gt ‖x‖
+  filter_upwards [ae_all_iff.2 htrunc] with x hx
   by_contra! hlt
   obtain ⟨k, hk⟩ := ENNReal.exists_nat_gt hlt.ne_top
-  exact (lt_min hlt hk).not_ge (hx k N (mem_ball_zero_iff.2 hN))
+  exact (lt_min hlt hk).not_ge (hx k)
 
 section Weighted
 
