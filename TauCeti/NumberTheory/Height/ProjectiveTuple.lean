@@ -338,6 +338,16 @@ theorem absoluteLogHeightAff_comp (f : F →+* F') (x : Fin n → F) :
     cases i using Fin.cases <;> simp
   rw [absoluteLogHeightAff_def, absoluteLogHeightAff_def, h, absoluteProjectiveTupleHeight_comp]
 
+/-- The absolute affine logarithmic height of a coordinatewise power is the exponent times
+the absolute affine logarithmic height of the original tuple. -/
+@[simp]
+theorem absoluteLogHeightAff_pow (x : Fin n → F) (m : ℕ) :
+    absoluteLogHeightAff (x ^ m) = m * absoluteLogHeightAff x := by
+  have h : (Fin.cons 1 (x ^ m) : Fin (n + 1) → F) = (Fin.cons 1 x) ^ m := by
+    ext i
+    cases i using Fin.cases <;> simp
+  simp only [absoluteLogHeightAff_def, h, absoluteProjectiveTupleHeight_pow, Real.log_pow]
+
 /-- **Computation in a number field.** For a tuple `x` in a number field `K`, the absolute affine
 logarithmic height is the logarithmic height of `(1, x)` relative to `K` divided by `[K : ℚ]`.
 With `TauCeti.absoluteLogHeightAff_comp` this computes `absoluteLogHeightAff (f ∘ x)` for every

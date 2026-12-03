@@ -167,7 +167,7 @@ theorem exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_subseq_off_finset_ex
       (ha₁ 0) (ha 0)]
   -- The energy over `Ω` is at most the energy over `S`, hence at most `A + B_0 + B_1 + B_∞`.
   have hE (k : ℕ) := ω.integrableOn_and_setIntegral_floerEnergyDensity_le
-    isOpen_thricePuncturedSphereReal hΩ.measurableSet hΩS ((hu k).of_le (by norm_num)) (hKc k 1)
+    isOpen_thricePuncturedSphereReal hΩS ((hu k).of_le (by norm_num)) (hKc k 1)
     (hKc k I) (fun z hz ↦ ω.floerEnergyDensity_nonneg (hJk k z (hΩS hz)) (hfl k z (hΩS hz)))
     hE0 <| (lintegral_floerEnergyDensity_exchangePerturbation_le ω hH hHs₁ hB (hC₀₁ (hcC k)).1
       (hC₀₁ (hcC k)).2 ((hu k).of_le (by norm_num)) (hJk k) (hfl k) (ha₀ k) (ha₁ k)

@@ -235,7 +235,7 @@ theorem exists_pos_forall_exists_rescale_lintegral_eval₂_le_off_finset_capping
       (fun α ↦ ((hJ α).of_le one_le_two).mono (prod_mono inter_subset_left subset_rfl))
       (fun α ↦ ((hX 1 α).of_le one_le_two).mono (prod_mono inter_subset_right subset_rfl))
       (fun α ↦ ((hX Complex.I α).of_le one_le_two).mono (prod_mono inter_subset_right subset_rfl))
-      (fun q hq ↦ hJt q hq.1) (fun q hq ↦ hJ₀ q hq.1)
+      (fun q hq ↦ hJt q hq.1) subset_rfl (fun q hq ↦ hJ₀ q hq.1)
       (fun D hD hDW ↦ hJc D hD (hDW.trans inter_subset_left))
       (fun D hD hDW ↦ exists_forall_norm_mvfderiv_hamiltonianVectorField_capping_le hω hHb hHbs hD
         (hDW.trans inter_subset_right) he) he he_inj

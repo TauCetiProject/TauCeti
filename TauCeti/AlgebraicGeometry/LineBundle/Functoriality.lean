@@ -517,6 +517,14 @@ lemma pullback_comp (f : X ⟶ Y) (g : Y ⟶ Z) (a : LineBundleClass Z) :
   exact mk_eq_mk_iff.mpr ⟨(SheafOfModules.isInvertible X).ι.mapIso
     ((InvertibleSheaf.pullbackComp f g).app L)⟩
 
+/-- Pullback along a morphism followed by pullback along its section recovers the original
+line-bundle class. -/
+@[simp↓]
+lemma pullback_pullback_of_comp_eq_id {s : X ⟶ Y} {p : Y ⟶ X} (h : s ≫ p = 𝟙 X)
+    (a : LineBundleClass X) :
+    pullback s (pullback p a) = a := by
+  rw [pullback_comp, h, pullback_id]
+
 /-- Pullback preserves the class of the trivial line bundle. -/
 @[simp]
 lemma pullback_one (f : X ⟶ Y) : pullback f 1 = 1 := by
@@ -549,6 +557,12 @@ lemma pullbackHom_apply (f : X ⟶ Y) (a : LineBundleClass Y) : pullbackHom f a 
 @[simp]
 lemma pullback_inv (f : X ⟶ Y) (a : LineBundleClass Y) : pullback f a⁻¹ = (pullback f a)⁻¹ := by
   simpa only [pullbackHom_apply] using map_inv (pullbackHom f) a
+
+/-- Pullback of line-bundle classes preserves division. -/
+@[simp↓]
+lemma pullback_div (f : X ⟶ Y) (a b : LineBundleClass Y) :
+    pullback f (a / b) = pullback f a / pullback f b := by
+  simpa only [pullbackHom_apply] using map_div (pullbackHom f) a b
 
 /-- Pullback of line-bundle classes is compatible with natural powers: `[f^*(L^n)] = [f^*L]^n`. -/
 @[simp]

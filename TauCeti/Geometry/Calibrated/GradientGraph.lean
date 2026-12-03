@@ -150,9 +150,9 @@ omit [DecidableEq ι] in
 /-- The real parts of `v + i A v` recover `v`, so the map `v ↦ v + i A v` is injective. -/
 theorem realGraphMap_injective (A : Matrix ι ι ℝ) :
     Function.Injective (realGraphMap A) := by
-  intro v w h
-  ext k
-  simpa using congrArg Complex.re (congrFun (congrArg WithLp.ofLp h) k)
+  classical
+  exact fun v w h ↦ WithLp.ofLp_injective 2 (complexFrame_one_injective A (by
+    simpa only [realGraphMap_apply_eq_complexFrame] using h))
 
 /-- The images `eⱼ + i A eⱼ` of the standard basis vectors are `ℝ`-linearly independent. -/
 theorem linearIndependent_realGraphMap_single (A : Matrix ι ι ℝ) :

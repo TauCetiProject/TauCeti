@@ -19,7 +19,8 @@ scalar equivalence `ContinuousLinearEquiv.smulLeft (Units.mk0 c hc)`, so results
 composition with equivalences apply to scalar multiples. As a continuous linear map, the scalar
 equivalence of a group element `g` is `g • id`, and its inverse is `g⁻¹ • id`
 (`ContinuousLinearEquiv.coe_smulLeft`, `ContinuousLinearEquiv.coe_smulLeft_symm`), for any group
-acting as `smulLeft` requires.
+acting as `smulLeft` requires; pointwise, the inverse acts as `g⁻¹`
+(`ContinuousLinearEquiv.smulLeft_symm_apply`).
 -/
 
 public section
@@ -66,13 +67,17 @@ theorem coe_smulLeft (g : G) :
   ext v
   rw [coe_coe, smulLeft_apply_apply, _root_.smul_apply, ContinuousLinearMap.id_apply]
 
+/-- The inverse of the scalar equivalence `smulLeft g` acts as `g⁻¹`. -/
+@[simp]
+theorem smulLeft_symm_apply (g : G) (v : M) : (smulLeft g : M ≃L[R] M).symm v = g⁻¹ • v := by
+  rw [symm_apply_eq, smulLeft_apply_apply, smul_inv_smul]
+
 /-- The inverse of the scalar equivalence `smulLeft g` is `g⁻¹ • id` as a continuous linear map. -/
 theorem coe_smulLeft_symm (g : G) :
     haveI := SMulCommClass.symm G R M
     (((smulLeft g : M ≃L[R] M).symm : M ≃L[R] M) : M →L[R] M) =
       g⁻¹ • ContinuousLinearMap.id R M := by
   ext v
-  rw [_root_.smul_apply, ContinuousLinearMap.id_apply, coe_coe, symm_apply_eq,
-    smulLeft_apply_apply, smul_inv_smul]
+  rw [_root_.smul_apply, ContinuousLinearMap.id_apply, coe_coe, smulLeft_symm_apply]
 
 end ContinuousLinearEquiv
