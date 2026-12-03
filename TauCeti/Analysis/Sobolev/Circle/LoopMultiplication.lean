@@ -227,14 +227,9 @@ theorem norm_mulLoopL2_apply {S : C(AddCircle T, F →L[ℝ] F)} (hS : ∀ t x, 
     (a : CircleSobolev 0 F) : ‖mulLoopL2 T S a‖ = ‖a‖ := by
   refine (denseRange_ofContinuousMap T).induction_on a
     (isClosed_eq (by fun_prop) continuous_norm) fun f ↦ ?_
-  rw [mulLoopL2_ofContinuousMap]
-  have h x : ‖applyContinuousLinearMap S f x‖ = ‖f x‖ := by
-    rw [applyContinuousLinearMap_apply, hS]
-  refine le_antisymm ?_ ?_
-  · simpa only [one_mul] using norm_ofContinuousMap_le_of_forall_norm_le T
-      (f := applyContinuousLinearMap S f) (g := f) zero_le_one fun x ↦ by rw [h, one_mul]
-  · simpa only [one_mul] using norm_ofContinuousMap_le_of_forall_norm_le T
-      (f := f) (g := applyContinuousLinearMap S f) zero_le_one fun x ↦ by rw [h, one_mul]
+  rw [mulLoopL2_ofContinuousMap, ← sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _),
+    norm_ofContinuousMap_sq, norm_ofContinuousMap_sq]
+  simp only [applyContinuousLinearMap_apply, hS]
 
 end CircleSobolev
 
