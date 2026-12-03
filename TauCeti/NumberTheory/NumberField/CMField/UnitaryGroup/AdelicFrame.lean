@@ -6,8 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.PosDef
+public import Mathlib.LinearAlgebra.SesquilinearForm.Orthogonal
 public import TauCeti.LinearAlgebra.SesquilinearForm.Dual.Submodule
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Basic
+import Mathlib.LinearAlgebra.BilinearForm.Orthogonal
+import Mathlib.LinearAlgebra.Matrix.BilinearForm
+import TauCeti.LinearAlgebra.Basis.Semilinear
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 
@@ -171,6 +175,46 @@ def gramForm : (ι → E) →ₛₗ[((complexConj E).restrictScalars ℚ).toRing
     (star_eq_complexConj a).symm
   simp only [gramForm, Matrix.toLinearMapₛₗ₂'_apply, dotProduct, mulVec, Finset.mul_sum,
     hconj, RingHom.id_apply, smul_eq_mul, Pi.star_apply, mul_comm, mul_left_comm]
+
+/-- Swapping the two vectors conjugates the pairing. -/
+theorem star_gramForm (x y : ι → E) : star (V.gramForm x y) = V.gramForm y x := by
+  simp only [gramForm_apply]
+  exact V.isHermitian_gram.star_dotProduct_mulVec_comm x y
+
+/-- Orthogonality for the rational Gram pairing is symmetric. -/
+theorem isRefl_gramForm : V.gramForm.IsRefl := by
+  intro x y h
+  rw [← V.star_gramForm, h, star_zero]
+
+/-- The rational Gram pairing is nondegenerate. -/
+theorem nondegenerate_gramForm : V.gramForm.Nondegenerate := by
+  have hleft : V.gramForm.SeparatingLeft := by
+    intro x hx
+    have h : star x = 0 := dotProduct_eq_zero _ fun y ↦ by
+      obtain ⟨z, rfl⟩ := Matrix.mulVec_surjective_iff_isUnit.mpr V.isUnit_gram y
+      exact V.gramForm_apply x z ▸ hx z
+    simpa using h
+  refine ⟨hleft, fun y hy ↦ hleft y fun x ↦ ?_⟩
+  exact V.isRefl_gramForm x y (hy x)
+
+/-- The orthogonal complement for the rational Gram pairing has complementary dimension. -/
+theorem finrank_orthogonalBilin_gramForm (A : Submodule E (ι → E)) :
+    Module.finrank E (A.orthogonalBilin V.gramForm) = Fintype.card ι - Module.finrank E A := by
+  let e : (ι → E) ≃ₗ⋆[E] (ι → E) := starLinearEquiv E
+  have heq : A.orthogonalBilin V.gramForm = V.gram.toBilin'.orthogonal (A.map e.toLinearMap) := by
+    ext z
+    rw [Submodule.mem_orthogonalBilin, LinearMap.BilinForm.mem_orthogonal_iff]
+    simp only [Matrix.toBilin'_apply', gramForm_apply]
+    constructor
+    · rintro h _ ⟨x, hx, rfl⟩
+      exact h x hx
+    · intro h x hx
+      exact h (e x) (Submodule.mem_map_of_mem hx)
+  have hdim := (Submodule.equivMapOfInjective e.toLinearMap e.injective A).finrank_eqₛₗ
+  have hnd : V.gram.toBilin'.Nondegenerate :=
+    LinearMap.BilinForm.nondegenerate_toBilin'_iff_det_ne_zero.mpr
+      ((V.gram.isUnit_iff_isUnit_det.mp V.isUnit_gram).ne_zero)
+  rw [heq, LinearMap.BilinForm.finrank_orthogonal hnd, ← hdim, Module.finrank_fintype_fun_eq_card]
 
 /-- The Hermitian dual over the ring of integers of an `𝓞 E`-submodule `L` of `E^n`, with respect
 to the Gram pairing: the vectors whose pairings with all of `L` are integral. -/

@@ -11,8 +11,7 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.FirstMinimum
 import Mathlib.Algebra.Module.LinearMap.Rat
 import Mathlib.Analysis.InnerProductSpace.GramMatrix
 import TauCeti.Algebra.Module.Lattice
-import TauCeti.LinearAlgebra.Matrix.DotProduct
-import TauCeti.NumberTheory.NumberField.Global.Adeles.AddChar
+import TauCeti.NumberTheory.NumberField.InfinitePlace.Trace
 
 /-!
 # The trace pairing in definite archimedean frames
@@ -36,7 +35,6 @@ The trace normalization is the one used in `New.Space.exists_short_basis_stdSpac
 public section
 
 open Matrix Module NumberField
-open TauCeti.GlobalNumberFields
 open scoped RealInnerProductSpace
 
 namespace TauCeti.FramedHermitianSpace
@@ -49,38 +47,18 @@ theorem trace_gram_eq_two_mul_inner_archCoords (V : FramedHermitianSpace E (1 : 
     (x y : ι → E) :
     (Algebra.trace ℚ E (star x ⬝ᵥ V.gram *ᵥ y) : ℝ) =
       2 * ⟪V.archCoords x, V.archCoords y⟫ := by
-  let f := algebraMap E (InfiniteAdeleRing E)
-  let A := V.frame.1
-  let u := (↑A⁻¹ : Matrix ι ι (InfiniteAdeleRing E)) *ᵥ (f ∘ x)
-  let v := (↑A⁻¹ : Matrix ι ι (InfiniteAdeleRing E)) *ᵥ (f ∘ y)
-  have hA : (A : Matrix ι ι (InfiniteAdeleRing E))ᴴ * V.gram.map f * A = 1 := by
-    simpa [A, f, star_eq_conjTranspose] using V.star_mul_gram_mul_fst
-  have hcoord (z : ι → E) : (A : Matrix ι ι (InfiniteAdeleRing E)) *ᵥ
-      ((↑A⁻¹ : Matrix ι ι (InfiniteAdeleRing E)) *ᵥ (f ∘ z)) = f ∘ z := by
-    rw [mulVec_mulVec, Units.mul_inv, one_mulVec]
-  have hpair : f (star x ⬝ᵥ V.gram *ᵥ y) = star u ⬝ᵥ v := by
-    have hstar : f ∘ star x = star (f ∘ x) :=
-      funext fun i ↦ algebraMap_star_comm (x i)
-    have hmap : f ∘ (V.gram *ᵥ y) = V.gram.map f *ᵥ (f ∘ y) :=
-      funext fun i ↦ f.map_mulVec V.gram y i
-    rw [RingHom.map_dotProduct, hstar, hmap, ← hcoord x, ← hcoord y,
-      ← star_dotProduct_conjTranspose_mul_mul_mulVec, hA, one_mulVec]
   have hinner : ⟪V.archCoords x, V.archCoords y⟫ =
       ∑ w : InfinitePlace E, ∑ i : ι, ⟪V.archCoords x (i, w), V.archCoords y (i, w)⟫ := by
     rw [PiLp.inner_apply, Fintype.sum_prod_type_right]
-  rw [← infiniteAdeleTrace_algebraMap, hpair, infiniteAdeleTrace_apply, hinner, Finset.mul_sum]
+  rw [← TauCeti.NumberField.InfinitePlace.sum_mult_mul_re_embedding_eq_trace, hinner,
+    Finset.mul_sum]
   refine Finset.sum_congr rfl fun w _ ↦ ?_
-  rw [((inferInstance : IsTotallyComplex E).isComplex w).mult_eq_two, Nat.cast_ofNat]
+  rw [((inferInstance : IsTotallyComplex E).isComplex w).mult_eq_two, Nat.cast_ofNat,
+    V.embedding_star_dotProduct_gram_mulVec, Complex.re_sum]
   congr 1
-  let φ := (InfinitePlace.Completion.extensionEmbedding w).comp (Pi.evalRingHom _ w)
-  have hφ (a : InfiniteAdeleRing E) :
-      φ a = InfinitePlace.Completion.extensionEmbedding w (a w) := by
-    simp [φ]
-  rw [← hφ, RingHom.map_dotProduct, dotProduct, Complex.re_sum]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
-  simp only [Function.comp_apply, Pi.star_apply, hφ,
-    InfiniteAdeleRing.extensionEmbedding_star_apply, archCoords_apply,
-    real_inner_eq_re_inner ℂ, RCLike.inner_apply, RCLike.re_to_complex]
+  simp only [Pi.one_apply, Units.val_one, Int.cast_one, mul_one,
+    real_inner_eq_re_inner ℂ, RCLike.inner_apply, RCLike.re_to_complex, starRingEnd_apply]
   rw [mul_comm]
 
 /-- The square of the archimedean length is half the trace of the Hermitian self-pairing. -/
