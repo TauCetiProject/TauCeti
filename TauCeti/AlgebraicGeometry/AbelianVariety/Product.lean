@@ -22,10 +22,11 @@ and pairing operation exhibit this construction as the categorical binary produc
 (`TauCeti.AlgebraicGeometry.AbelianVariety.dim_prod`), since a product of smooth schemes of
 relative dimensions `m` and `n` is smooth of relative dimension `m + n`.
 
-For a finite index type `J`, `TauCeti.AlgebraicGeometry.AbelianVariety.dim_piObj` computes
-the dimension of the categorical power of `A` as `Nat.card J * A.dim`. It reuses the decomposition
-`CategoryTheory.CartesianMonoidalCategory.piFinSuccIso` and the terminality of the trivial
-abelian variety.
+For a finite family of abelian varieties, `TauCeti.AlgebraicGeometry.AbelianVariety.dim_piObj`
+computes the dimension of the categorical product as the sum of the dimensions of its factors.
+It uses `CategoryTheory.CartesianMonoidalCategory.piFinSuccIso` and the terminality of the trivial
+abelian variety. The power formula `TauCeti.AlgebraicGeometry.AbelianVariety.dim_piObj_const`
+specializes the sum to a constant family.
 
 Powers of an abelian variety appear, for example, in the theorem of the cube and in the theory of
 duality and polarizations, none of which is formalized here. No external formalization is
@@ -264,33 +265,47 @@ instance hasBinaryProducts : HasBinaryProducts (AbelianVariety K) :=
 instance hasFiniteProducts : HasFiniteProducts (AbelianVariety K) :=
   CategoryTheory.hasFiniteProducts_of_has_binary_and_terminal
 
-/-- The categorical product of finitely many copies of `A` has dimension
-`Nat.card J * A.dim`, including dimension zero for an empty index type. -/
+/-- The categorical binary product has the sum of the dimensions of its factors. -/
 @[simp]
-lemma dim_piObj (A : AbelianVariety K) (J : Type v) [Finite J] :
-    (∏ᶜ fun _ : J ↦ A).dim = Nat.card J * A.dim := by
-  have e : (∏ᶜ fun _ : J ↦ A) ≅ (∏ᶜ fun _ : Fin (Nat.card J) ↦ A) :=
-    Pi.reindex (Finite.equivFin J) (fun _ ↦ A)
-  have h (n : ℕ) : (∏ᶜ fun _ : Fin n ↦ A).dim = n * A.dim := by
+lemma dim_prod' (A B : AbelianVariety K) : (A ⨯ B).dim = A.dim + B.dim := by
+  have e : (A ⨯ B) ≅ prod A B :=
+    (prod.binaryFanIsLimit A B).conePointUniqueUpToIso (limit.isLimit (pair A B)) |>.symm
+  exact (dim_eq_of_iso e).trans (dim_prod A B)
+
+/-- The dimension of a finite categorical product is the sum of the dimensions of its factors. -/
+@[simp]
+lemma dim_piObj {J : Type v} [Fintype J] (f : J → AbelianVariety K) :
+    (∏ᶜ f).dim = ∑ j, (f j).dim := by
+  have e : (∏ᶜ f) ≅ ∏ᶜ fun i : Fin (Fintype.card J) ↦ f ((Fintype.equivFin J).symm i) :=
+    (Pi.reindex (Fintype.equivFin J).symm f).symm
+  have h (n : ℕ) (g : Fin n → AbelianVariety K) :
+      (∏ᶜ g).dim = ∑ i, (g i).dim := by
     induction n with
     | zero =>
-      have ht : IsTerminal (∏ᶜ fun _ : Fin 0 ↦ A) :=
+      have ht : IsTerminal (∏ᶜ g) :=
         (isLimitEquivIsTerminalOfIsEmpty (AbelianVariety K) (limit.cone _)) (limit.isLimit _)
       rw [dim_eq_of_iso (ht.uniqueUpToIso (isTerminalTrivial K)), dim_trivial]
       simp
     | succ n ih =>
-      let : CartesianMonoidalCategory (AbelianVariety K) :=
-        .ofChosenFiniteProducts (getLimitCone (Functor.empty _))
-          (fun X Y ↦ ⟨prod.binaryFan X Y, prod.binaryFanIsLimit X Y⟩)
-      have es : (∏ᶜ fun _ : Fin (n + 1) ↦ A) ≅ prod A (∏ᶜ fun _ : Fin n ↦ A) :=
-        CartesianMonoidalCategory.piFinSuccIso (fun _ : Fin (n + 1) ↦ A)
+      let : CartesianMonoidalCategory (AbelianVariety K) := .ofHasFiniteProducts
+      have es : (∏ᶜ g) ≅ g 0 ⨯ ∏ᶜ fun i : Fin n ↦ g i.succ :=
+        (CartesianMonoidalCategory.piFinSuccIso g) ≪≫
+          (tensorLeftIsoProd (g 0)).app (∏ᶜ fun i : Fin n ↦ g i.succ)
       calc
-        (∏ᶜ fun _ : Fin (n + 1) ↦ A).dim = A.dim + (∏ᶜ fun _ : Fin n ↦ A).dim :=
-          (dim_eq_of_iso es).trans (dim_prod _ _)
-        _ = A.dim + n * A.dim := by rw [ih]
-        _ = (↑(n + 1) : WithBot ℕ∞) * A.dim := by
-          simp only [Nat.cast_succ, add_mul, _root_.one_mul, add_comm]
-  exact (dim_eq_of_iso e).trans (h (Nat.card J))
+        (∏ᶜ g).dim = (g 0).dim + (∏ᶜ fun i : Fin n ↦ g i.succ).dim :=
+          (dim_eq_of_iso es).trans (dim_prod' _ _)
+        _ = (g 0).dim + ∑ i : Fin n, (g i.succ).dim := by rw [ih]
+        _ = ∑ i : Fin (n + 1), (g i).dim := (Fin.sum_univ_succ (fun i ↦ (g i).dim)).symm
+  rw [dim_eq_of_iso e, h]
+  exact Equiv.sum_comp (Fintype.equivFin J).symm (fun j ↦ (f j).dim)
+
+/-- The categorical product of finitely many copies of `A` has dimension
+`Nat.card J * A.dim`, including dimension zero for an empty index type. -/
+@[simp]
+lemma dim_piObj_const (A : AbelianVariety K) (J : Type v) [Finite J] :
+    (∏ᶜ fun _ : J ↦ A).dim = Nat.card J * A.dim := by
+  let := Fintype.ofFinite J
+  rw [dim_piObj, Finset.sum_const, Finset.card_univ, Nat.card_eq_fintype_card, nsmul_eq_mul]
 
 end
 
