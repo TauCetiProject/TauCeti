@@ -32,6 +32,13 @@ vanishing on `∂Ω`: it agrees almost everywhere on `Ω` with such an element
 `∂Ω` (`TauCeti.PDE.exists_mem_vanishingOnFrontierSubmodule_value_ae_eq_extend_of_contDiffOn`).
 The coefficients and the data are only asked to be regular on `Ω` itself, not on a neighbourhood
 of `closure Ω`.
+
+The problem is also uniquely solvable
+(`TauCeti.PDE.existsUnique_sub_mem_w1p0Submodule_forall_energyFormH1_eq_and_value_ae_eq_extend`):
+it has exactly one weak solution `u`, and the element `v` of `C^{2,α}(Ω)` it agrees with solves the
+equation in non-divergence form, `∑ᵢⱼ (∂ᵢaⁱʲ ∂ⱼv + aⁱʲ ∂ᵢ∂ⱼv) = d - f`, at every point of `Ω`, with
+`d` the weak divergence of `G`. So the weak solution of the energy method and the classical
+solution of the Schauder theory are the same function.
 This is the linear step of the regularity bootstrap for quasilinear equations
 `-∂ᵢ(Aⁱʲ(x, u) ∂ⱼu) = f - div G`, whose frozen coefficient `x ↦ A(x, u(x))` is `C^{1,α}` on `Ω` once
 `∇u` is `α`-Hölder on `closure Ω`.
@@ -167,6 +174,91 @@ private theorem exists_sub_mem_vanishingOnFrontierSubmodule_and_sum_sum_eq_neg
       (EuclideanSpace.single i 1) * fderiv ℝ w x (EuclideanSpace.single j 1))]
   rw [hsum, hLx]
 
+/-- **A classical solution is a weak solution.** Under the hypotheses of
+`TauCeti.PDE.exists_sub_mem_vanishingOnFrontierSubmodule_value_ae_eq_extend_of_contDiffOn`, with
+the single `α`-Hölder datum `f`, there are `U ∈ H¹(Ω)` and `v ∈ C^{2,α}(Ω)` such that
+`U - g ∈ H¹₀(Ω)` and `∫_Ω ⟨a ∇U, ∇ψ⟩ = ∫_Ω f ψ` for every test function `ψ`, `v - φ` vanishes on
+`∂Ω`, `U` agrees almost everywhere on `Ω` with `v`, and `∑ᵢⱼ (∂ᵢaⁱʲ ∂ⱼv + aⁱʲ ∂ᵢ∂ⱼv) = -f` on
+`Ω`. -/
+private theorem exists_sub_mem_w1p0Submodule_and_value_ae_eq_extend
+    (hb : Bornology.IsBounded (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))))
+    (hbdry : (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))).HasC2HolderBoundary α) (hα : 0 < α)
+    (hα1 : α < 1) {a : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
+    {lam Lam : ℝ} (ha : UniformlyEllipticOn (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))) a lam Lam)
+    (haC : ∀ i j, ContDiffOn ℝ 1 (fun x => a x i j) Ω) {Ka : ℝ≥0}
+    (hda : ∀ i j, HolderOnWith Ka α (fderiv ℝ fun x => a x i j) Ω)
+    {f : EuclideanSpace ℝ (Fin (n + 1)) → ℝ} {Kf : ℝ≥0} (hf : HolderOnWith Kf α f Ω)
+    (φ : CkHolderSpaceOn 2 α Ω ℝ) {g : W1p volume Ω 2}
+    (hg : W1p.value g =ᵐ[volume.restrict Ω] φ.extend) :
+    ∃ (U : W1p volume Ω 2) (v : CkHolderSpaceOn 2 α Ω ℝ), U - g ∈ w1p0Submodule volume Ω 2 ∧
+      (∀ ψ : 𝓓(Ω, ℝ), energyFormH1 a 0 0 U (W1p.ofTestFunctionₗ volume Ω 2 ψ) =
+        ∫ x in Ω, f x * ψ x) ∧
+      v - φ ∈ CkHolderSpaceOn.vanishingOnFrontierSubmodule 2 α Ω ℝ ∧
+      W1p.value U =ᵐ[volume.restrict Ω] v.extend ∧
+      ∀ x ∈ (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))), ∑ i, ∑ j,
+        (fderiv ℝ (fun y => a y i j) x (EuclideanSpace.basisFun (Fin (n + 1)) ℝ i) *
+            fderiv ℝ v.extend x (EuclideanSpace.basisFun (Fin (n + 1)) ℝ j) +
+          a x i j * fderiv ℝ (fderiv ℝ v.extend) x (EuclideanSpace.basisFun (Fin (n + 1)) ℝ i)
+            (EuclideanSpace.basisFun (Fin (n + 1)) ℝ j)) = -f x := by
+  have hΩm : MeasurableSet (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))) := Ω.isOpen.measurableSet
+  -- **A classical solution** `v`. It is the restriction of the `C²` function `w₀ + w₁`, where `w₀`
+  -- extends `v - φ` and vanishes on `∂Ω`, and `w₁` extends `φ`.
+  obtain ⟨v, hv, hwf⟩ :=
+    exists_sub_mem_vanishingOnFrontierSubmodule_and_sum_sum_eq_neg hb hbdry hα hα1 ha haC hda hf φ
+  obtain ⟨w₀, hw₀, hw₀v, hw₀0, -⟩ :=
+    CkHolderSpaceOn.exists_contDiff_eq_of_mem_vanishingOnFrontierSubmodule hbdry hb hα hv
+  obtain ⟨w₁, hw₁, hw₁φ⟩ := CkHolderSpaceOn.exists_contDiff_eq hbdry hb hα φ
+  have hwv : ∀ x : Ω, (w₀ + w₁) x = v x := fun x => by
+    rw [Pi.add_apply, hw₀v x, hw₁φ x, CkHolderSpaceOn.coe_sub, Pi.sub_apply, sub_add_cancel]
+  -- It is represented by `U = U₀ + g` with `U₀ ∈ H¹₀(Ω)`, a weak solution by Green's identity.
+  obtain ⟨U₀, hU₀⟩ := exists_w1p0_value_ae_eq_of_contDiff (mu := volume) hb hw₀ hw₀0
+  have hU : W1p.value ((U₀ : W1p volume Ω 2) + g) =ᵐ[volume.restrict Ω] w₀ + w₁ := by
+    filter_upwards [W1p.value_add_ae (U₀ : W1p volume Ω 2) g, hU₀, hg, ae_restrict_mem hΩm]
+      with x h1 h2 h3 hx
+    rw [h1, Pi.add_apply, h2, h3, Pi.add_apply, CkHolderSpaceOn.extend_apply_of_mem _ hx,
+      ← hw₁φ ⟨x, hx⟩]
+  refine ⟨(U₀ : W1p volume Ω 2) + g, v, by rw [add_sub_cancel_right]; exact U₀.property,
+    energyFormH1_ofTestFunctionₗ_eq_setIntegral_of_contDiff hb haC (hw₀.add hw₁) hU (hwf _ hwv),
+    hv, hU.trans (ae_restrict_of_forall_mem hΩm fun x hx => by
+      rw [hwv ⟨x, hx⟩, CkHolderSpaceOn.extend_apply_of_mem _ hx]),
+    hwf _ v.extend_apply⟩
+
+/-- **Uniqueness of weak solutions.** On a bounded `Ω`, two weak solutions `u, U ∈ H¹(Ω)` of
+`-∂ᵢ(aⁱʲ ∂ⱼ·) = f`, tested against the test functions, with `u - g` and `U - g` in `H¹₀(Ω)`, are
+equal. -/
+private theorem eq_of_sub_mem_w1p0Submodule_of_forall_energyFormH1_eq
+    (hb : Bornology.IsBounded (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))))
+    {a : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
+    {lam Lam : ℝ} (ha : UniformlyEllipticOn (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))) a lam Lam)
+    (haC : ∀ i j, ContDiffOn ℝ 1 (fun x => a x i j) Ω) {f : EuclideanSpace ℝ (Fin (n + 1)) → ℝ}
+    {u U g : W1p volume Ω 2} (hug : u - g ∈ w1p0Submodule volume Ω 2)
+    (hUg : U - g ∈ w1p0Submodule volume Ω 2)
+    (hu : ∀ ψ : 𝓓(Ω, ℝ), energyFormH1 a 0 0 u (W1p.ofTestFunctionₗ volume Ω 2 ψ) =
+      ∫ x in Ω, f x * ψ x)
+    (hU : ∀ ψ : 𝓓(Ω, ℝ), energyFormH1 a 0 0 U (W1p.ofTestFunctionₗ volume Ω 2 ψ) =
+      ∫ x in Ω, f x * ψ x) :
+    u = U := by
+  have hΩm : MeasurableSet (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))) := Ω.isOpen.measurableSet
+  have hd : u - U ∈ w1p0Submodule volume Ω 2 := by
+    rw [show u - U = (u - g) - (U - g) by abel]
+    exact (w1p0Submodule volume Ω 2).sub_mem hug hUg
+  have haM : AEStronglyMeasurable a (volume.restrict Ω) :=
+    (continuousOn_pi.2 fun i => continuousOn_pi.2 fun j =>
+      (haC i j).continuousOn).aestronglyMeasurable hΩm
+  have hcoeff : MemLp (fun x => energyIntegrand (a x) 0 0) ⊤ (volume.restrict Ω) :=
+    memLp_energyIntegrand_of_bounds (b := 0) (c := 0) (beta := 0) (gamma := 0) ha.upper_nonneg
+      haM aestronglyMeasurable_const aestronglyMeasurable_const
+      (fun _ hx η ξ => ha.upper_bound hx η ξ) (fun _ _ => by simp) (fun _ _ => by simp)
+  -- `u - U ∈ H¹₀(Ω)` solves the homogeneous problem, so it vanishes by Lax–Milgram.
+  have hzero := forall_energyFormH1_eq_zero_of_forall_testFunction (b := 0) (c := 0) hcoeff
+    (u := u - U) fun ψ => by
+      rw [energyFormH1_sub_left (b := 0) (c := 0) hcoeff, hu, hU, sub_self]
+  have huU : (⟨_, hd⟩ : W1p0 volume Ω 2) = 0 :=
+    (ha.existsUnique_forall_energyFormH1_eq_of_measure_ne_top (c := 0) (gamma := 0) haM
+      aestronglyMeasurable_const (fun _ _ => by simp) (fun _ _ => le_rfl) hb.measure_lt_top.ne
+      0).unique (fun w => (hzero w).trans (by simp)) fun w => by simp
+  exact sub_eq_zero.1 (congrArg Subtype.val huU)
+
 /-- **`C^{2,α}` regularity of the divergence-form Dirichlet problem with `C^{2,α}` boundary
 values.** Let `0 < α < 1`, let `Ω ⊆ ℝ^{n+1}` be a bounded open set with `C^{2,α}` boundary, let `a`
 be uniformly elliptic on `Ω`, not necessarily symmetric, with entries `C¹` on `Ω` whose derivatives
@@ -199,54 +291,75 @@ theorem exists_sub_mem_vanishingOnFrontierSubmodule_value_ae_eq_extend_of_contDi
     ∃ v : CkHolderSpaceOn 2 α Ω ℝ, v - φ ∈ CkHolderSpaceOn.vanishingOnFrontierSubmodule 2 α Ω ℝ ∧
       W1p.value u =ᵐ[volume.restrict Ω] v.extend := by
   have hΩm : MeasurableSet (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))) := Ω.isOpen.measurableSet
-  -- The divergence datum is absorbed into the zeroth-order datum `F = f - d`, `α`-Hölder on `Ω`.
-  obtain ⟨F, hF, hFu⟩ : ∃ F : EuclideanSpace ℝ (Fin (n + 1)) → ℝ, HolderOnWith (Kf + Kd) α F Ω ∧
-      ∀ ψ : 𝓓(Ω, ℝ), energyFormH1 a 0 0 u (W1p.ofTestFunctionₗ volume Ω 2 ψ) =
-        ∫ x in Ω, F x * ψ x :=
-    ⟨fun x => f x - d x, hf.sub hdH, fun ψ => by
-      rw [hu ψ, hG.setIntegral_inner_gradient_add_setIntegral_mul_eq
-        ((hf.continuousOn hα).locallyIntegrableOn hΩm) ψ]⟩
-  -- **A classical solution** `v` of the same problem. It is the restriction of the `C²` function
-  -- `w₀ + w₁`, where `w₀` extends `v - φ` and vanishes on `∂Ω`, and `w₁` extends `φ`.
-  obtain ⟨v, hv, hwf⟩ :=
-    exists_sub_mem_vanishingOnFrontierSubmodule_and_sum_sum_eq_neg hb hbdry hα hα1 ha haC hda hF φ
-  obtain ⟨w₀, hw₀, hw₀v, hw₀0, -⟩ :=
-    CkHolderSpaceOn.exists_contDiff_eq_of_mem_vanishingOnFrontierSubmodule hbdry hb hα hv
-  obtain ⟨w₁, hw₁, hw₁φ⟩ := CkHolderSpaceOn.exists_contDiff_eq hbdry hb hα φ
-  have hwv : ∀ x : Ω, (w₀ + w₁) x = v x := fun x => by
-    rw [Pi.add_apply, hw₀v x, hw₁φ x, CkHolderSpaceOn.coe_sub, Pi.sub_apply, sub_add_cancel]
-  -- It is represented by `U = U₀ + g` with `U₀ ∈ H¹₀(Ω)`, a weak solution by Green's identity.
-  obtain ⟨U₀, hU₀⟩ := exists_w1p0_value_ae_eq_of_contDiff (mu := volume) hb hw₀ hw₀0
-  have hU : W1p.value ((U₀ : W1p volume Ω 2) + g) =ᵐ[volume.restrict Ω] w₀ + w₁ := by
-    filter_upwards [W1p.value_add_ae (U₀ : W1p volume Ω 2) g, hU₀, hg, ae_restrict_mem hΩm]
-      with x h1 h2 h3 hx
-    rw [h1, Pi.add_apply, h2, h3, Pi.add_apply, CkHolderSpaceOn.extend_apply_of_mem _ hx,
-      ← hw₁φ ⟨x, hx⟩]
-  have hUeq : ∀ ψ : 𝓓(Ω, ℝ), energyFormH1 a 0 0 ((U₀ : W1p volume Ω 2) + g)
-      (W1p.ofTestFunctionₗ volume Ω 2 ψ) = ∫ x in Ω, F x * ψ x :=
-    energyFormH1_ofTestFunctionₗ_eq_setIntegral_of_contDiff hb haC (hw₀.add hw₁) hU (hwf _ hwv)
-  -- **Uniqueness** of weak solutions: `u - U ∈ H¹₀(Ω)` solves the homogeneous problem.
-  have hd : u - ((U₀ : W1p volume Ω 2) + g) ∈ w1p0Submodule volume Ω 2 := by
-    rw [show u - ((U₀ : W1p volume Ω 2) + g) = (u - g) - U₀ by abel]
-    exact (w1p0Submodule volume Ω 2).sub_mem hug U₀.property
-  have haM : AEStronglyMeasurable a (volume.restrict Ω) :=
-    (continuousOn_pi.2 fun i => continuousOn_pi.2 fun j =>
-      (haC i j).continuousOn).aestronglyMeasurable hΩm
-  have hcoeff : MemLp (fun x => energyIntegrand (a x) 0 0) ⊤ (volume.restrict Ω) :=
-    memLp_energyIntegrand_of_bounds (b := 0) (c := 0) (beta := 0) (gamma := 0) ha.upper_nonneg
-      haM aestronglyMeasurable_const aestronglyMeasurable_const
-      (fun _ hx η ξ => ha.upper_bound hx η ξ) (fun _ _ => by simp) (fun _ _ => by simp)
-  have hzero := forall_energyFormH1_eq_zero_of_forall_testFunction (b := 0) (c := 0) hcoeff
-    (u := u - ((U₀ : W1p volume Ω 2) + g)) fun ψ => by
-      rw [energyFormH1_sub_left (b := 0) (c := 0) hcoeff, hFu, hUeq, sub_self]
-  have huU : (⟨_, hd⟩ : W1p0 volume Ω 2) = 0 :=
-    (ha.existsUnique_forall_energyFormH1_eq_of_measure_ne_top (c := 0) (gamma := 0) haM
-      aestronglyMeasurable_const (fun _ _ => by simp) (fun _ _ => le_rfl) hb.measure_lt_top.ne
-      0).unique (fun w => (hzero w).trans (by simp)) fun w => by simp
+  -- The divergence datum is absorbed into the zeroth-order datum `f - d`, `α`-Hölder on `Ω`.
+  have hfd : ∀ ψ : 𝓓(Ω, ℝ), (∫ x in Ω, ⟪G x, ∇ (ψ : EuclideanSpace ℝ (Fin (n + 1)) → ℝ) x⟫_ℝ) +
+      ∫ x in Ω, f x * ψ x = ∫ x in Ω, (f x - d x) * ψ x := fun ψ =>
+    hG.setIntegral_inner_gradient_add_setIntegral_mul_eq
+      ((hf.continuousOn hα).locallyIntegrableOn hΩm) ψ
+  -- The classical solution `v` is a weak solution `U` with the boundary values of `u`, so `u = U`.
+  obtain ⟨U, v, hUg, hU, hv, hUv, -⟩ :=
+    exists_sub_mem_w1p0Submodule_and_value_ae_eq_extend hb hbdry hα hα1 ha haC hda (hf.sub hdH) φ hg
   refine ⟨v, hv, ?_⟩
-  rw [sub_eq_zero.1 (congrArg Subtype.val huU)]
-  exact hU.trans (ae_restrict_of_forall_mem hΩm fun x hx => by
-    rw [hwv ⟨x, hx⟩, CkHolderSpaceOn.extend_apply_of_mem _ hx])
+  rw [eq_of_sub_mem_w1p0Submodule_of_forall_energyFormH1_eq hb ha haC hug hUg
+    (fun ψ => (hu ψ).trans (hfd ψ)) hU]
+  exact hUv
+
+/-- **The divergence-form Dirichlet problem is uniquely solvable in `C^{2,α}`.** Let `0 < α < 1`,
+let `Ω ⊆ ℝ^{n+1}` be a bounded open set with `C^{2,α}` boundary, let `a` be uniformly elliptic on
+`Ω`, not necessarily symmetric, with entries `C¹` on `Ω` whose derivatives are `α`-Hölder on `Ω`,
+let `f` be `α`-Hölder on `Ω`, let the vector field `G` have a weak divergence `d` on `Ω` which is
+`α`-Hölder on `Ω`, and let `φ ∈ C^{2,α}(Ω)` be represented by `g ∈ H¹(Ω)`. Then the Dirichlet
+problem
+
+`-∂ᵢ(aⁱʲ ∂ⱼu) = f - div G` in `Ω`, `u = φ` on `∂Ω`,
+
+has exactly one weak solution: exactly one `u ∈ H¹(Ω)` with `u - g ∈ H¹₀(Ω)` and
+`∫_Ω ⟨a ∇u, ∇ψ⟩ = ∫_Ω ⟨G, ∇ψ⟩ + ∫_Ω f ψ` for every test function `ψ`. It agrees almost everywhere
+on `Ω` with an element `v` of `C^{2,α}(Ω)` such that `v - φ` vanishes on `∂Ω` and `v` solves the
+equation in non-divergence form at every point of `Ω`,
+
+`∑ᵢⱼ (∂ᵢaⁱʲ ∂ⱼv + aⁱʲ ∂ᵢ∂ⱼv) = d - f`.
+
+So the weak solution is the classical solution of the Dirichlet problem for the non-divergence
+operator `∑ᵢⱼ aⁱʲ ∂ᵢ∂ⱼ + ∑ⱼ (∑ᵢ ∂ᵢaⁱʲ) ∂ⱼ` in `C^{2,α}(Ω)`, the one given by the method of
+continuity (in the `TauCeti.CkHolderSpaceOn` namespace,
+`existsUnique_sub_mem_vanishingOnFrontierSubmodule_and_nonDivergenceOperatorL_eq`). The field `G`
+itself need not be square integrable: it enters only through `d`. -/
+theorem existsUnique_sub_mem_w1p0Submodule_forall_energyFormH1_eq_and_value_ae_eq_extend
+    (hb : Bornology.IsBounded (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))))
+    (hbdry : (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))).HasC2HolderBoundary α) (hα : 0 < α)
+    (hα1 : α < 1) {a : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
+    {lam Lam : ℝ} (ha : UniformlyEllipticOn (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))) a lam Lam)
+    (haC : ∀ i j, ContDiffOn ℝ 1 (fun x => a x i j) Ω) {Ka : ℝ≥0}
+    (hda : ∀ i j, HolderOnWith Ka α (fderiv ℝ fun x => a x i j) Ω)
+    {f : EuclideanSpace ℝ (Fin (n + 1)) → ℝ} {Kf : ℝ≥0} (hf : HolderOnWith Kf α f Ω)
+    {G : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1))}
+    {d : EuclideanSpace ℝ (Fin (n + 1)) → ℝ} {Kd : ℝ≥0} (hG : HasWeakDivergenceOn volume Ω G d)
+    (hdH : HolderOnWith Kd α d Ω) (φ : CkHolderSpaceOn 2 α Ω ℝ) {g : W1p volume Ω 2}
+    (hg : W1p.value g =ᵐ[volume.restrict Ω] φ.extend) :
+    ∃! u : W1p volume Ω 2, (u - g ∈ w1p0Submodule volume Ω 2 ∧
+        ∀ ψ : 𝓓(Ω, ℝ), energyFormH1 a 0 0 u (W1p.ofTestFunctionₗ volume Ω 2 ψ) =
+          (∫ x in Ω, ⟪G x, ∇ (ψ : EuclideanSpace ℝ (Fin (n + 1)) → ℝ) x⟫_ℝ) +
+            ∫ x in Ω, f x * ψ x) ∧
+      ∃ v : CkHolderSpaceOn 2 α Ω ℝ,
+        v - φ ∈ CkHolderSpaceOn.vanishingOnFrontierSubmodule 2 α Ω ℝ ∧
+        W1p.value u =ᵐ[volume.restrict Ω] v.extend ∧
+        ∀ x ∈ (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))), ∑ i, ∑ j,
+          (fderiv ℝ (fun y => a y i j) x (EuclideanSpace.basisFun (Fin (n + 1)) ℝ i) *
+              fderiv ℝ v.extend x (EuclideanSpace.basisFun (Fin (n + 1)) ℝ j) +
+            a x i j * fderiv ℝ (fderiv ℝ v.extend) x (EuclideanSpace.basisFun (Fin (n + 1)) ℝ i)
+              (EuclideanSpace.basisFun (Fin (n + 1)) ℝ j)) = d x - f x := by
+  have hΩm : MeasurableSet (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))) := Ω.isOpen.measurableSet
+  have hfd : ∀ ψ : 𝓓(Ω, ℝ), (∫ x in Ω, ⟪G x, ∇ (ψ : EuclideanSpace ℝ (Fin (n + 1)) → ℝ) x⟫_ℝ) +
+      ∫ x in Ω, f x * ψ x = ∫ x in Ω, (f x - d x) * ψ x := fun ψ =>
+    hG.setIntegral_inner_gradient_add_setIntegral_mul_eq
+      ((hf.continuousOn hα).locallyIntegrableOn hΩm) ψ
+  obtain ⟨U, v, hUg, hU, hv, hUv, hLv⟩ :=
+    exists_sub_mem_w1p0Submodule_and_value_ae_eq_extend hb hbdry hα hα1 ha haC hda (hf.sub hdH) φ hg
+  refine ⟨U, ⟨⟨hUg, fun ψ => (hU ψ).trans (hfd ψ).symm⟩, v, hv, hUv, fun x hx => ?_⟩,
+    fun u hu => eq_of_sub_mem_w1p0Submodule_of_forall_energyFormH1_eq hb ha haC hu.1.1 hUg
+      (fun ψ => (hu.1.2 ψ).trans (hfd ψ)) hU⟩
+  rw [hLv x hx, Pi.sub_apply, neg_sub]
 
 /-- **`C^{2,α}` regularity of the divergence-form Dirichlet problem on a `C^{2,α}` domain.** Let
 `0 < α < 1`, let `Ω ⊆ ℝ^{n+1}` be a bounded open set with `C^{2,α}` boundary, let `a` be uniformly

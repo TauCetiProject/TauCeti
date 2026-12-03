@@ -49,6 +49,14 @@ problem in `C^{2,α}`: under the same hypotheses it has a weak solution `u ∈ H
 divergence datum enters the existence theorem through `f - d`, which is bounded on `Ω`, so `G`
 itself need not lie in `L²(Ω)`. No uniqueness is claimed.
 
+When the coefficient does not depend on the solution, `A(x, s) = a(x)`, the problem is linear and
+the solution set is a single point
+(`existsUnique_sub_mem_w1p0Submodule_forall_energyFormH1_quasilinear_eq_and_value_ae_eq_extend`, in
+the `TauCeti.PDE` namespace): there is exactly one weak solution, and it agrees almost everywhere
+with the solution in `C^{2,α}(Ω)` of the equation in non-divergence form,
+`∑ᵢⱼ (∂ᵢaⁱʲ ∂ⱼv + aⁱʲ ∂ᵢ∂ⱼv) = d - f`, with `d` the weak divergence of `G`. This is the linear
+`C^{2,α}` theory that the bootstrap below reduces to.
+
 ## The bootstrap
 
 * **The divergence datum.** If `G` has weak divergence `d`, then
@@ -424,6 +432,51 @@ theorem exists_forall_energyFormH1_quasilinear_eq_and_value_ae_eq_extend
       hbdry hα hα1 hA hAx hAs hAC hdA hf hG hg 0 (g := 0)
       (by rw [W1p.value_zero, CkHolderSpaceOn.extend_zero]; exact Lp.coeFn_zero ..)
   exact ⟨⟨u, by simpa using hu0⟩, hu, v, by simpa using hv, huv⟩
+
+/-- **A coefficient that does not depend on the solution.** If `A(x, s) = a(x)` for all `x` and
+`s`, the quasilinear Dirichlet problem
+
+`-∂ᵢ(Aⁱʲ(x, u) ∂ⱼu) = f - div G` in `Ω`, `u = φ` on `∂Ω`
+
+is the linear problem for `a`, and its weak solutions form a single point. Let `0 < α < 1`, let
+`Ω ⊆ ℝ^{n+1}` be a bounded open set with `C^{2,α}` boundary, let `a` be uniformly elliptic on `Ω`
+with entries `C¹` on `Ω` whose derivatives are `α`-Hölder on `Ω`, let `f` be `α`-Hölder on `Ω`, let
+`G` have a weak divergence `d` which is `α`-Hölder on `Ω`, and let `φ ∈ C^{2,α}(Ω)` be represented
+by `g ∈ H¹(Ω)`. Then there is exactly one `u ∈ H¹(Ω)` with `u - g ∈ H¹₀(Ω)` solving the problem
+weakly, and the regularity bootstrap ends in the linear `C^{2,α}` theory: `u` agrees almost
+everywhere on `Ω` with an element `v` of `C^{2,α}(Ω)` with `v - φ` vanishing on `∂Ω` which solves
+`∑ᵢⱼ (∂ᵢaⁱʲ ∂ⱼv + aⁱʲ ∂ᵢ∂ⱼv) = d - f` at every point of `Ω`. For coefficients that depend on `u`
+no uniqueness is claimed. -/
+theorem existsUnique_sub_mem_w1p0Submodule_forall_energyFormH1_quasilinear_eq_and_value_ae_eq_extend
+    {a : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
+    (hA : ∀ x s, A x s = a x)
+    (hb : Bornology.IsBounded (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))))
+    (hbdry : (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))).HasC2HolderBoundary α) (hα : 0 < α)
+    (hα1 : α < 1) {lam Lam : ℝ}
+    (ha : UniformlyEllipticOn (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))) a lam Lam)
+    (haC : ∀ i j, ContDiffOn ℝ 1 (fun x => a x i j) Ω) {Ka : ℝ≥0}
+    (hda : ∀ i j, HolderOnWith Ka α (fderiv ℝ fun x => a x i j) Ω)
+    {f : EuclideanSpace ℝ (Fin (n + 1)) → ℝ} {Kf : ℝ≥0} (hf : HolderOnWith Kf α f Ω)
+    {G : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1))}
+    {d : EuclideanSpace ℝ (Fin (n + 1)) → ℝ} {Kd : ℝ≥0} (hG : HasWeakDivergenceOn volume Ω G d)
+    (hdH : HolderOnWith Kd α d Ω) (φ : CkHolderSpaceOn 2 α Ω ℝ) {g : W1p volume Ω 2}
+    (hg : W1p.value g =ᵐ[volume.restrict Ω] φ.extend) :
+    ∃! u : W1p volume Ω 2, (u - g ∈ w1p0Submodule volume Ω 2 ∧
+        ∀ ψ : 𝓓(Ω, ℝ), energyFormH1 (fun x => A x (W1p.value u x)) 0 0 u
+          (W1p.ofTestFunctionₗ volume Ω 2 ψ) =
+            (∫ x in Ω, ⟪G x, ∇ (ψ : EuclideanSpace ℝ (Fin (n + 1)) → ℝ) x⟫_ℝ) +
+              ∫ x in Ω, f x * ψ x) ∧
+      ∃ v : CkHolderSpaceOn 2 α Ω ℝ,
+        v - φ ∈ CkHolderSpaceOn.vanishingOnFrontierSubmodule 2 α Ω ℝ ∧
+        W1p.value u =ᵐ[volume.restrict Ω] v.extend ∧
+        ∀ x ∈ (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))), ∑ i, ∑ j,
+          (fderiv ℝ (fun y => a y i j) x (EuclideanSpace.basisFun (Fin (n + 1)) ℝ i) *
+              fderiv ℝ v.extend x (EuclideanSpace.basisFun (Fin (n + 1)) ℝ j) +
+            a x i j * fderiv ℝ (fderiv ℝ v.extend) x (EuclideanSpace.basisFun (Fin (n + 1)) ℝ i)
+              (EuclideanSpace.basisFun (Fin (n + 1)) ℝ j)) = d x - f x := by
+  obtain rfl : A = fun x _ => a x := funext₂ hA
+  exact existsUnique_sub_mem_w1p0Submodule_forall_energyFormH1_eq_and_value_ae_eq_extend hb hbdry
+    hα hα1 ha haC hda hf hG hdH φ hg
 
 end PDE
 
