@@ -10,7 +10,7 @@ public import Mathlib.RingTheory.Valuation.Discrete.IsDiscreteValuationRing
 public import TauCeti.RingTheory.Localization.AtPrime.FractionRing
 
 /-!
-# The localisation of a Dedekind domain at a height-one prime, inside its fraction field
+# The localisation of a Dedekind domain at a height-one prime
 
 Let `O` be a Dedekind domain with fraction field `K` and let `v` be a height-one prime of `O`.
 Mathlib's `IsLocalization.AtPrime.isDiscreteValuationRing_of_dedekind_domain` says that the
@@ -22,7 +22,7 @@ every result Mathlib states over a discrete valuation ring `R` with fraction fie
 particular its theory of integral and minimal Weierstrass equations — now applies to `Oᵥ ⊆ K` by
 instance search, for arbitrary `O` and `K`.
 
-The remaining results are the two bridges between `v` and `Oᵥ`. Downwards: an element of `K` that
+Two bridges between `v` and `Oᵥ` inside `K` follow. Downwards: an element of `K` that
 comes from `Oᵥ` has `v`-adic valuation at most one; hence, by Mathlib's
 `IsDedekindDomain.HeightOneSpectrum.mem_integers_of_valuation_le_one`, an element that comes from
 every `Oᵥ` comes from `O`. The latter is `O = ⋂ᵥ Oᵥ` inside `K`, and is what lets a property that
@@ -35,6 +35,10 @@ valuation `Oᵥ` carries as a discrete valuation ring — Mathlib's
 `IsDiscreteValuationRing.maximalIdeal Oᵥ`, the phrasing of every statement it makes over a discrete
 valuation ring — is the `v`-adic valuation itself. Without that identification a result proved at
 `Oᵥ` cannot be compared with the `v`-adic factorisation of an element of `O`.
+
+The final result localises a product `∏ₖ vₖ ^ aₖ` of powers of distinct height-one primes at one
+of them, retaining only that prime's power. The general comparison of prime-power quotients and
+the corresponding tensor products is in `TauCeti.RingTheory.Localization.AtPrime.Quotient`.
 
 ## Main declarations
 
@@ -53,7 +57,9 @@ valuation ring — is the `v`-adic valuation itself. Without that identification
 * `IsDedekindDomain.HeightOneSpectrum.irreducible_natCast_localizationAtPrime`:
   in particular, a prime number lying in a height-one prime `v` of `ℤ` is irreducible in `ℤ_(v)`;
 * `IsDedekindDomain.HeightOneSpectrum.valuation_maximalIdeal_localizationAtPrime`:
-  the valuation of `Oᵥ` as a discrete valuation ring is the `v`-adic valuation.
+  the valuation of `Oᵥ` as a discrete valuation ring is the `v`-adic valuation;
+* `Ideal.map_algebraMap_localizationAtPrime_prod_asIdeal_pow`: localising a product of powers of
+  distinct height-one primes at one of them retains only that prime's power.
 -/
 
 public section
@@ -199,6 +205,26 @@ theorem valuation_maximalIdeal_localizationAtPrime (x : K) :
     hleft, hu, one_mul, hright,
     (v.integers_valuation_of_isLocalizationAtPrime
       (Localization.AtPrime v.asIdeal) (K := K)).valuation_unit u]
+
+open Function IsLocalRing
+
+/-- Localizing a product of distinct height-one prime powers at one of the primes
+retains just that prime's power. -/
+theorem _root_.Ideal.map_algebraMap_localizationAtPrime_prod_asIdeal_pow {R : Type*} [CommRing R]
+    [IsDedekindDomain R] {ι : Type*} [Fintype ι]
+    (P : ι → HeightOneSpectrum R) (a : ι → ℕ) (hP : Injective P) (k : ι) :
+    (∏ l, (P l).asIdeal ^ a l).map (algebraMap R (Localization.AtPrime (P k).asIdeal)) =
+      maximalIdeal (Localization.AtPrime (P k).asIdeal) ^ a k := by
+  classical
+  rw [← Ideal.mapHom_apply, map_prod, Finset.prod_eq_single k, Ideal.mapHom_apply, Ideal.map_pow,
+    IsLocalization.AtPrime.map_eq_maximalIdeal]
+  · intro l _ hl
+    have hle : ¬ (P l).asIdeal ≤ (P k).asIdeal := fun h ↦
+      hl (hP (HeightOneSpectrum.ext ((P l).isMaximal.eq_of_le (P k).isPrime.ne_top h)))
+    rw [Ideal.mapHom_apply, Ideal.map_pow,
+      IsLocalization.AtPrime.map_eq_top_of_not_le (Localization.AtPrime (P k).asIdeal) hle,
+      ← Ideal.one_eq_top, one_pow]
+  · simp
 
 end IsDedekindDomain.HeightOneSpectrum
 

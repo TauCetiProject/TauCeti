@@ -41,7 +41,8 @@ is meaningful for `i ≤ d`. So Edmonds's order `m = j, …, -j` is `i = d, …,
 
 * `TauCeti.SU2.clebschGordan_eq_zero_of_not_isTriad`, `TauCeti.SU2.clebschGordan_eq_zero_of_ne`:
   the selection rules: the coefficient vanishes for an inadmissible triple and unless
-  `m = m₁ + m₂`.
+  `m = m₁ + m₂`; `TauCeti.SU2.clebschGordan_eq_zero_of_notMem_support` combines them with the
+  ranges of the indices.
 * `TauCeti.SU2.clebschGordanPrefactor_eq_mul_sq_triangleCoefficient`: the factor under the square
   root is `(2j + 1) Δ(j₁ j₂ j)² Π_r (j_r + m_r)! (j_r - m_r)!`.
 * `TauCeti.SU2.triangleCoefficient_comm`, `TauCeti.SU2.triangleCoefficient_rotate`: `Δ(j₁ j₂ j₃)`
@@ -156,6 +157,17 @@ theorem clebschGordanTerm_eq_zero {d₁ d₂ d i₁ i₂ z : ℕ}
     clebschGordanTerm d₁ d₂ d i₁ i₂ z = 0 :=
   ite_eq_right h
 
+/-- The summand of Racah's formula is nonzero exactly at the indices `z` where all arguments
+`z + i₁ - L`, `z + (d₂ - i₂) - L`, `d₁ - i₁ - z` and `i₂ - z` of its factorials are
+nonnegative, `L = (d₁ + d₂ - d) / 2`. -/
+theorem clebschGordanTerm_ne_zero_iff {d₁ d₂ d i₁ i₂ z : ℕ} :
+    clebschGordanTerm d₁ d₂ d i₁ i₂ z ≠ 0 ↔
+      (d₁ + d₂ - d) / 2 ≤ z + i₁ ∧ (d₁ + d₂ - d) / 2 ≤ z + (d₂ - i₂) ∧ z ≤ d₁ - i₁ ∧
+        z ≤ i₂ := by
+  refine ⟨fun hz ↦ not_not.1 (mt clebschGordanTerm_eq_zero hz), fun h ↦ ?_⟩
+  rw [clebschGordanTerm_eq rfl rfl rfl rfl rfl h]
+  exact div_ne_zero (pow_ne_zero _ (by norm_num)) (by positivity)
+
 /-- The factor under the square root in Racah's formula, with the arguments
 `a = (d₁ + d₂ - d) / 2`, `b = (d₁ + d - d₂) / 2`, `c = (d₂ + d - d₁) / 2` and
 `s = (d₁ + d₂ + d) / 2` of its factorials evaluated. -/
@@ -262,5 +274,13 @@ theorem clebschGordan_eq_zero_of_lt_right {d₁ d₂ d i₂ : ℕ} (h : d₂ < i
 theorem clebschGordan_eq_zero_of_lt {d₁ d₂ d i : ℕ} (h : d < i) (i₁ i₂ : ℕ) :
     clebschGordan d₁ d₂ d i₁ i₂ i = 0 :=
   ite_eq_right fun h' ↦ (h.not_ge h'.2.2.2.1).elim
+
+/-- The coefficient vanishes off its support: unless `(j₁, j₂, j)` is an admissible triple, every
+index is in range and `m = m₁ + m₂`. -/
+theorem clebschGordan_eq_zero_of_notMem_support {d₁ d₂ d i₁ i₂ i : ℕ}
+    (h : ¬(IsTriad d₁ d₂ d ∧ i₁ ≤ d₁ ∧ i₂ ≤ d₂ ∧ i ≤ d ∧
+      2 * i + d₁ + d₂ = 2 * i₁ + 2 * i₂ + d)) :
+    clebschGordan d₁ d₂ d i₁ i₂ i = 0 :=
+  ite_eq_right h
 
 end TauCeti.SU2

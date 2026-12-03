@@ -38,7 +38,7 @@ private theorem exists_sparseBase_dyadic : ∃ v u : ℕ,
   have hq := Nat.ordProj_mul_ordCompl_eq_self P.q₀ 2
   have hv : 2 ≤ P.q₀.factorization 2 :=
     (Nat.Prime.pow_dvd_iff_le_factorization Nat.prime_two P.q₀_ne_zero).mp
-      ((by norm_num : 2 ^ 2 ∣ 18480).trans P.dvd_q₀)
+      ((by norm_num : 2 ^ 2 ∣ 1680).trans P.dvd_q₀)
   let v := P.q₀.factorization 2 - 2
   have he : v + 2 = P.q₀.factorization 2 := by dsimp [v]; omega
   have hu : Odd (ordCompl[2] P.q₀) := by

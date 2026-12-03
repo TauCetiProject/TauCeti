@@ -41,7 +41,7 @@ Over a commutative base ring `k`, both residue actions are compatible with the s
   both residue division rings. This is the case for finitely generated modules over an Artin
   algebra, whose morphism spaces are finitely generated over the commutative Artinian base, and
   `Irr(X, Y)` inherits that by the Noetherian instance of
-  `TauCeti/CategoryTheory/Preadditive/Radical/Quotient.lean`;
+  `TauCeti/CategoryTheory/Preadditive/Radical/Quotient/Basic.lean`;
 * **positivity**: in that case both entries of the valuation are positive exactly when an
   irreducible morphism `X ⟶ Y` exists, so a nonzero `Irr(X, Y)` is valued by a pair of positive
   integers;
@@ -71,6 +71,8 @@ Over a commutative base ring `k`, both residue actions are compatible with the s
 * `TauCeti.finrank_residue_mul_irreducibleMorphismValuation_fst` and
   `TauCeti.finrank_residueOp_mul_irreducibleMorphismValuation_snd`: **the tower law**
   `dim_k F_Y · a = dim_k Irr(X, Y) = dim_k F_X · b` over a field.
+* `TauCeti.irreducibleMorphismValuation_eq_one_one_of_finrank_eq_one`: over a field, when `X`
+  and `Y` have local endomorphism rings, a one-dimensional `Irr(X, Y)` has valuation `(1, 1)`.
 * `TauCeti.toNat_length_irreducibleMorphismSpace_eq_fst_mul` and
   `TauCeti.toNat_length_irreducibleMorphismSpace_eq_snd_mul`: the corresponding tower laws for
   module lengths converted to natural numbers over a commutative base ring.
@@ -320,6 +322,19 @@ theorem finrank_residueOp_mul_irreducibleMorphismValuation_snd [IsLocalRing (End
     finrank k ((End X)ᵐᵒᵖ ⧸ Ring.jacobson (End X)ᵐᵒᵖ) * (irreducibleMorphismValuation k X Y).2 =
       finrank k (irreducibleMorphismSpace k X Y) :=
   finrank_mul_finrank _ _ _
+
+variable {k X Y} in
+/-- **A one-dimensional space of irreducible morphisms has valuation `(1, 1)`**: over a field `k`,
+when `X` and `Y` have local endomorphism rings, each entry of the valuation divides the dimension
+over `k` by the two tower laws. -/
+theorem irreducibleMorphismValuation_eq_one_one_of_finrank_eq_one [IsLocalRing (End X)]
+    [IsLocalRing (End Y)] (h : finrank k (irreducibleMorphismSpace k X Y) = 1) :
+    irreducibleMorphismValuation k X Y = (1, 1) :=
+  Prod.ext
+    (Nat.eq_one_of_dvd_one <| Dvd.intro_left _ <|
+      (finrank_residue_mul_irreducibleMorphismValuation_fst k X Y).trans h)
+    (Nat.eq_one_of_dvd_one <| Dvd.intro_left _ <|
+      (finrank_residueOp_mul_irreducibleMorphismValuation_snd k X Y).trans h)
 
 variable [IsAlgClosed k]
 

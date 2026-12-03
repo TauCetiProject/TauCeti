@@ -222,7 +222,7 @@ theorem sq_dvd_aeval_cyclotomic_prime_pow_comp_X_add_one_sub (hF : F.IsDistingui
     (ht : aeval t F = 0) {n : ℕ} (hn : F.natDegree * e < n) :
     (p : S) ^ 2 ∣ aeval t ((cyclotomic (p ^ (n + 1)) O).comp (X + 1)) - p := by
   have hdvd : (p : S) ∣ t ^ p ^ (F.natDegree * e) :=
-    (hF.natCast_dvd_pow_of_aeval_eq_zero hI ht).trans
+    (map_natCast (algebraMap O S) p ▸ hF.algebraMap_dvd_pow_of_aeval_eq_zero hI ht).trans
       (pow_dvd_pow _ (Nat.lt_pow_self hp.out.one_lt).le)
   rw [aeval_def, eval₂_eq_eval_map, Polynomial.map_comp, map_cyclotomic, Polynomial.map_add,
     map_X, Polynomial.map_one]

@@ -1,0 +1,265 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Dynamics.Flow.ExitTime.CupLength
+public import TauCeti.Geometry.Symplectic.Annulus.Block.ClosingBlock
+public import TauCeti.Geometry.Symplectic.Annulus.Block.QuotientFlow
+
+/-!
+# Two critical points of the cyclic action in the block of a chain of twist maps
+
+Let `F_0, …, F_(n-1)` be maps of the strip `ℝ × [0, 1]` whose first components commute with the deck
+translation and are strictly increasing in the position, strictly increasing in the momentum for the
+positive factors `k ∈ P` and strictly decreasing for the negative ones, whose chain displaces the
+lower boundary line to the left and the upper one to the right. Let `S_k` generate `F_k` in the
+convention `y = -∂₁ S_k(x, X)`, `Y = ∂₂ S_k(x, X)` (`TauCeti.IsStripGenerating`), and let
+`W(q) = Σ_k S_k(q_k, q_(k+1))` be their cyclic action, descended to the quotient of the
+configuration space `ℤ/n → ℝ` by the diagonal integers (`TauCeti.quotientCyclicAction`). The block
+`K` of configurations whose every edge lies in the band of its factor
+(`TauCeti.quotientCyclicBlock`) is compact.
+
+This file proves the count of the generating-function proof of the Poincaré–Birkhoff theorem:
+**`W` has at least two critical points in `K`**
+(`TauCeti.two_le_encard_setOf_mem_quotientCyclicBlock_and_mvfderiv_eq_zero`). Consequently the
+chain has two periodic orbits whose initial points are distinct points of the annulus
+`(ℝ / ℤ) × [0, 1]` (`TauCeti.exists_periodic_prodMap_coe_ne_of_stripClosingDefect`), that is, two
+fixed points of the composite `F_(n-1) ∘ ⋯ ∘ F_0` which are not deck translates of each other.
+
+The proof applies the Conley–Zehnder count of rest points
+(`Flow.two_le_encard_setOf_mem_and_forall_apply_eq_of_angleClass_ne_zero`) to the cut-off negative
+gradient flow `ϕ` of `W` on the diagonal quotient
+(`TauCeti.exists_isCompleteVectorField_eventuallyEq_neg_mgradient_quotientCyclicAction`), which is
+the negative gradient flow near `K`. Its four inputs are assembled from earlier files.
+
+* **The exit time.** The exit time of `ϕ` from `K` is continuous on `K` and vanishes exactly when
+  the momentum of some negative factor is on a face (`TauCeti.continuousOn_exitTime_globalFlow`,
+  `TauCeti.exitTime_globalFlow_coe_eq_zero_iff`), computed through the lift of `ϕ` to the
+  configuration space.
+* **The shifted cup module.** The exit set is the preimage of `(ℝ / ℤ) × ∂[0, 1]^(n ∖ P)` under the
+  fibre homotopy equivalence of `K` with `(ℝ / ℤ) × [0, 1]^(n ∖ P)`
+  (`TauCeti.annulusQuotientCyclicBlockProj_mem_iff`,
+  `TauCeti.annulusQuotientCyclicBlockFiberHomotopyEquiv`), so cup product with the pulled-back
+  class of the cube pair is injective on the cohomology of `K`
+  (`TauCeti.exists_bijective_relativeCohomologyCup_quotientCyclicBlock`).
+* **The circle class.** The starting point `q_0 mod 1` maps `K` to the circle with a continuous
+  section, so it has nonzero angle class
+  (`TauCeti.angleClass_fst_comp_annulusQuotientCyclicBlockProj_ne_zero`).
+* **The Lyapunov function.** `W` strictly decreases along every nonconstant trajectory of `ϕ`
+  (`TauCeti.quotientCyclicAction_globalFlow_lt`).
+
+The rest points of `ϕ` in `K` are the zeros of the cut-off field there, which are the critical
+points of `W`. The pointwise hypotheses on the momenta and second derivatives of the `S_k` along the
+block are those under which the block is an isolating block for the negative gradient flow, as in
+`TauCeti.Geometry.Symplectic.Annulus.Block.ExitTime`.
+
+## Main results
+
+* `TauCeti.two_le_encard_setOf_mem_quotientCyclicBlock_and_mvfderiv_eq_zero`: the descended cyclic
+  action has at least two critical points in the block.
+* `TauCeti.exists_periodic_prodMap_coe_ne_of_stripClosingDefect`: the chain has two periodic orbits
+  with distinct initial points of the annulus.
+
+## References
+
+* C. Conley and E. Zehnder, *The Birkhoff–Lewis fixed point theorem and a conjecture of
+  V. I. Arnold*, Invent. Math. 73 (1983), 33–49.
+* P. Le Calvez and J. Wang, *Some remarks on the Poincaré–Birkhoff theorem*, Proc. Amer. Math.
+  Soc. 138 (2010), 703–715.
+-/
+
+public section
+
+open Set Filter Topology Function
+open scoped Manifold ContDiff
+
+namespace TauCeti
+
+variable {F : ℕ → ℝ × ℝ → ℝ × ℝ} {n : ℕ} [NeZero n] {P : Set ℕ} [DecidablePred (· ∈ P)]
+  {S : ZMod n → ℝ × ℝ → ℝ} {U : ZMod n → Set (ℝ × ℝ)}
+
+/-! ### The count -/
+
+section Count
+
+variable (hc : ∀ k < n, ContinuousOn (fun q ↦ (F k q).1) (univ ×ˢ Icc 0 1))
+  (hF : ∀ k < n, ∀ x, ∀ t ∈ Icc (0 : ℝ) 1, (F k (x + 1, t)).1 = (F k (x, t)).1 + 1)
+  (hx : ∀ k < n, ∀ t ∈ Icc (0 : ℝ) 1, StrictMono fun x ↦ (F k (x, t)).1)
+  (hP : ∀ k < n, k ∈ P → ∀ x, StrictMonoOn (fun t ↦ (F k (x, t)).1) (Icc 0 1))
+  (hN : ∀ k < n, k ∉ P → ∀ x, StrictAntiOn (fun t ↦ (F k (x, t)).1) (Icc 0 1))
+  (h₀ : ∀ x, stripClosingDefect F n x 0 ≤ 0) (h₁ : ∀ x, 0 ≤ stripClosingDefect F n x 1)
+  (hS : ∀ k, Function.Periodic (S k) (1, 1)) (hU : ∀ k, IsOpen (U k))
+  (hSU : ∀ k, ContDiffOn ℝ 2 (S k) (U k))
+  (hWU : ∀ k : ZMod n, stripTwistCoord (F k.val) '' (Prod.snd ⁻¹' Icc 0 1) ⊆ U k)
+  (hgen : ∀ k : ZMod n, IsStripGenerating (S k) (F k.val) (Prod.snd ⁻¹' Icc 0 1)
+    (stripTwistCoord (F k.val) '' (Prod.snd ⁻¹' Icc 0 1)))
+  (hUW : ∀ k, ∀ z ∈ U k, (stripGeneratingSource (S k) z).2 ∈ Icc (0 : ℝ) 1 →
+    z ∈ stripTwistCoord (F k.val) '' (Prod.snd ⁻¹' Icc 0 1))
+  (htgt : ∀ q ∈ cyclicBlock fun k : ZMod n ↦ stripTwistCoord (F k.val) '' (Prod.snd ⁻¹' Icc 0 1),
+    ∀ k, (stripGeneratingTarget (S k) (q k, q (k + 1))).2 ∈ Icc (0 : ℝ) 1)
+  (hiff : ∀ q ∈ cyclicBlock fun k : ZMod n ↦ stripTwistCoord (F k.val) '' (Prod.snd ⁻¹' Icc 0 1),
+    ∀ k, ∀ c ∈ ({0, 1} : Set ℝ), (stripGeneratingTarget (S k) (q k, q (k + 1))).2 = c ↔
+      (stripGeneratingSource (S k) (q k, q (k + 1))).2 = c)
+  (hface : ∀ q ∈ cyclicBlock fun k : ZMod n ↦ stripTwistCoord (F k.val) '' (Prod.snd ⁻¹' Icc 0 1),
+    ∀ k, (stripGeneratingSource (S k) (q k, q (k + 1))).2 ∈ ({0, 1} : Set ℝ) →
+      ∃ B, 0 < B ∧ ∀ v, B * fderiv ℝ (fderiv ℝ (S k)) (q k, q (k + 1)) v (0, 1) =
+        -fderiv ℝ (fderiv ℝ (S k)) (q k, q (k + 1)) v (1, 0))
+  (hpos : ∀ q ∈ cyclicBlock fun k : ZMod n ↦ stripTwistCoord (F k.val) '' (Prod.snd ⁻¹' Icc 0 1),
+    ∀ k : ZMod n, k.val ∈ P →
+      (stripGeneratingSource (S k) (q k, q (k + 1))).2 ∈ ({0, 1} : Set ℝ) →
+        fderiv ℝ (fderiv ℝ (S k)) (q k, q (k + 1)) (0, 1) (1, 0) < 0)
+  (hneg : ∀ q ∈ cyclicBlock fun k : ZMod n ↦ stripTwistCoord (F k.val) '' (Prod.snd ⁻¹' Icc 0 1),
+    ∀ k : ZMod n, k.val ∉ P →
+      (stripGeneratingSource (S k) (q k, q (k + 1))).2 ∈ ({0, 1} : Set ℝ) →
+        0 < fderiv ℝ (fderiv ℝ (S k)) (q k, q (k + 1)) (0, 1) (1, 0))
+  (hPP : ∀ k : ZMod n, k.val ∈ P → (k + 1).val ∉ P)
+  (hfull : ∀ q ∈ cyclicBlock fun k : ZMod n ↦ stripTwistCoord (F k.val) '' (Prod.snd ⁻¹' Icc 0 1),
+    ∀ c ∈ ({0, 1} : Set ℝ), ∃ k, (stripGeneratingSource (S k) (q k, q (k + 1))).2 ≠ c)
+
+include hc hF hP hN hU hSU hWU hgen hUW htgt hiff hface hpos hneg hPP hfull in
+/-- **The exit time of the cut-off flow from the block.** Let `V` be a complete `C¹` vector field
+on the diagonal quotient, equal to the negative gradient of the descended cyclic action on an
+open set `O` containing the block `K`. Then the exit time of its flow from `K` is continuous on
+`K`, and it vanishes exactly on the preimage of `(ℝ / ℤ) × ∂[0, 1]^(n ∖ P)` under the projection
+of `K` recording the starting point and the negative momenta. -/
+private theorem continuousOn_exitTime_and_exitTime_eq_zero_iff
+    {V : (y : (ZMod n → ℝ) ⧸ AddSubgroup.zmultiples (1 : ZMod n → ℝ)) →
+      TangentSpace 𝓘(ℝ, ZMod n → ℝ) y}
+    (hV : ContMDiff 𝓘(ℝ, ZMod n → ℝ) 𝓘(ℝ, ZMod n → ℝ).tangent 1
+      (fun y ↦ (⟨y, V y⟩ : TangentBundle 𝓘(ℝ, ZMod n → ℝ) _)))
+    (hVc : IsCompleteVectorField V)
+    {O : Set ((ZMod n → ℝ) ⧸ AddSubgroup.zmultiples (1 : ZMod n → ℝ))} (hO : IsOpen O)
+    (hKO : quotientCyclicBlock (fun k : ZMod n ↦
+      stripTwistCoord (F k.val) '' (Prod.snd ⁻¹' Icc 0 1)) ⊆ O)
+    (hVO : letI := diagonalQuotientRiemannianBundle (ZMod n)
+      ∀ y ∈ O, V y = -Manifold.mgradient 𝓘(ℝ, ZMod n → ℝ) (quotientCyclicAction hS) y) :
+    ContinuousOn ((globalFlow V hV hVc).exitTime (quotientCyclicBlock fun k : ZMod n ↦
+        stripTwistCoord (F k.val) '' (Prod.snd ⁻¹' Icc 0 1)))
+      (quotientCyclicBlock fun k : ZMod n ↦ stripTwistCoord (F k.val) '' (Prod.snd ⁻¹' Icc 0 1)) ∧
+      ∀ x, x ∈ annulusQuotientCyclicBlockProj P hc hF
+          (injOn_fst_of_strictMonoOn_of_strictAntiOn hP hN) ⁻¹' (univ ×ˢ Cube.boundary _) ↔
+        (globalFlow V hV hVc).exitTime (quotientCyclicBlock fun k : ZMod n ↦
+          stripTwistCoord (F k.val) '' (Prod.snd ⁻¹' Icc 0 1)) x = 0 := by
+  set W : ZMod n → Set (ℝ × ℝ) := fun k ↦ stripTwistCoord (F k.val) '' (Prod.snd ⁻¹' Icc 0 1)
+  have hinj := injOn_fst_of_strictMonoOn_of_strictAntiOn hP hN
+  have hKc : IsCompact (quotientCyclicBlock W) :=
+    isCompact_quotientCyclicBlock_image_stripTwistCoord_Icc hc hF
+  have hmk : QuotientAddGroup.mk ⁻¹' quotientCyclicBlock W = cyclicBlock W :=
+    Set.ext (coe_mem_quotientCyclicBlock_iff (add_mem_image_stripTwistCoord_Icc_iff hF))
+  have hmem (q : ZMod n → ℝ) : (q : (ZMod n → ℝ) ⧸ AddSubgroup.zmultiples (1 : ZMod n → ℝ)) ∈
+      quotientCyclicBlock W ↔ q ∈ cyclicBlock W := Set.ext_iff.1 hmk q
+  -- the open set of configurations near the block on which the lifted field is `-grad W`
+  set Uc : Set (ZMod n → ℝ) := cyclicBlock U ∩ QuotientAddGroup.mk ⁻¹' O
+  have hUc : IsOpen Uc := (isOpen_cyclicBlock hU).inter (hO.preimage continuous_quotient_mk')
+  have hKUc : QuotientAddGroup.mk ⁻¹' quotientCyclicBlock W ⊆ Uc := hmk.trans_subset
+    fun q hq ↦ ⟨cyclicBlock_mono hWU hq,
+      hKO (by rw [← Set.mem_preimage (f := QuotientAddGroup.mk), hmk]; exact hq)⟩
+  have hK (q) (hq : q ∈ Uc) : (q : (ZMod n → ℝ) ⧸ AddSubgroup.zmultiples (1 : ZMod n → ℝ)) ∈
+      quotientCyclicBlock W ↔
+        ∀ k, (stripGeneratingSource (S k) (q k, q (k + 1))).2 ∈ Icc (0 : ℝ) 1 :=
+    (hmem q).trans ⟨fun hqW k ↦ ((hgen k).mem_image_stripTwistCoord_iff
+        (hinj k.val (ZMod.val_lt k)) (mem_cyclicBlock.1 hqW k) subset_rfl).1
+          (mem_cyclicBlock.1 hqW k),
+      fun h ↦ mem_cyclicBlock.2 fun k ↦ hUW k _ (mem_cyclicBlock.1 hq.1 k) (h k)⟩
+  have hSc (q) (hq : q ∈ Uc) (k) : ContDiffAt ℝ 2 (S k) (q k, q (k + 1)) :=
+    (hSU k).contDiffAt ((hU k).mem_nhds (mem_cyclicBlock.1 hq.1 k))
+  have h := continuousOn_exitTime_globalFlow (P := {k | k.val ∈ P}) hS hV hVc hUc hKUc hK hSc
+    (fun q hq ↦ hVO _ hq.2) (fun q hq ↦ htgt q ((hmem q).1 hq)) (fun q hq ↦ hiff q ((hmem q).1 hq))
+    (fun q hq ↦ hface q ((hmem q).1 hq)) (fun q hq ↦ hpos q ((hmem q).1 hq))
+    (fun q hq ↦ hneg q ((hmem q).1 hq)) hPP (fun q hq ↦ hfull q ((hmem q).1 hq))
+  refine ⟨h hKc.isClosed, ?_⟩
+  rintro ⟨y, hy⟩
+  rw [quotientCyclicBlock_def] at hy
+  obtain ⟨q, hq, rfl⟩ := hy
+  rw [exitTime_globalFlow_coe_eq_zero_iff (P := {k | k.val ∈ P}) hS hV hVc hUc hKUc hK hSc
+    (fun q hq ↦ hVO _ hq.2) (fun q hq ↦ htgt q ((hmem q).1 hq)) (fun q hq ↦ hiff q ((hmem q).1 hq))
+    (fun q hq ↦ hface q ((hmem q).1 hq)) (fun q hq ↦ hpos q ((hmem q).1 hq))
+    (fun q hq ↦ hneg q ((hmem q).1 hq)) hPP (fun q hq ↦ hfull q ((hmem q).1 hq)) ((hmem q).2 hq)]
+  simp only [mem_ofPred_eq]
+  rw [exists_stripGeneratingSource_snd_mem_iff_annulusClosingBlockHomeomorph_symm_mem hc hF hinj
+      hgen hq]
+  simp only [mem_preimage, annulusQuotientCyclicBlockProj_apply, mem_prod, mem_univ, true_and]
+
+omit [DecidablePred (· ∈ P)] in
+include hc hF hx hP hN h₀ h₁ hU hSU hWU hgen hUW htgt hiff hface hpos hneg hPP hfull in
+/-- **The cyclic action has two critical points in the block.** For a chain of twist maps of the
+strip, increasing in the momentum for the positive factors `k ∈ P` and decreasing for the others,
+whose first components commute with the deck translation, displacing the lower boundary line to the
+left and the upper one to the right, generated by functions `S_k` along which the block of
+configurations is an isolating block for the negative gradient flow, the descended cyclic action
+has at least two critical points in the block. -/
+theorem two_le_encard_setOf_mem_quotientCyclicBlock_and_mvfderiv_eq_zero :
+    2 ≤ {y ∈ quotientCyclicBlock fun k : ZMod n ↦
+        stripTwistCoord (F k.val) '' (Prod.snd ⁻¹' Icc 0 1) |
+      mvfderiv 𝓘(ℝ, ZMod n → ℝ) (quotientCyclicAction hS) y = 0}.encard := by
+  classical
+  let := diagonalQuotientRiemannianBundle (ZMod n)
+  set W : ZMod n → Set (ℝ × ℝ) := fun k ↦ stripTwistCoord (F k.val) '' (Prod.snd ⁻¹' Icc 0 1)
+  have hKc := isCompact_quotientCyclicBlock_image_stripTwistCoord_Icc hc hF
+  -- the cut-off negative gradient field and its open set of agreement
+  obtain ⟨V, hV, hVc, hVeq, hVmul, C, -, hCU, hV0⟩ :=
+    exists_isCompleteVectorField_eventuallyEq_neg_mgradient_quotientCyclicAction hS (n := 1) le_rfl
+      hU (fun k ↦ (hSU k).of_le (by norm_num)) hKc (quotientCyclicBlock_mono hWU)
+  obtain ⟨O, hO, hKO, hVO⟩ := mem_nhdsSet_iff_exists.1 hVeq
+  replace hVO : ∀ y ∈ O, V y = -Manifold.mgradient 𝓘(ℝ, ZMod n → ℝ) (quotientCyclicAction hS) y :=
+    fun y hy ↦ hVO hy
+  set ϕ := globalFlow V hV hVc
+  obtain ⟨hτ, hL⟩ := continuousOn_exitTime_and_exitTime_eq_zero_iff hc hF hP hN hS hU hSU hWU hgen
+    hUW htgt hiff hface hpos hneg hPP hfull hV hVc hO hKO hVO
+  obtain ⟨u, hu⟩ := exists_bijective_relativeCohomologyCup_quotientCyclicBlock (R := ℝ) (Λ := ℝ)
+    hc hF hx hP hN h₀ h₁
+  have hne : (quotientCyclicBlock W).Nonempty := ⟨_,
+    ((annulusQuotientCyclicBlockFiberHomotopyEquiv hc hF hx hP hN h₀ h₁).invFun (0, 0)).property⟩
+  -- the descended action is a Lyapunov function for the cut-off flow
+  have hWc : ContinuousOn (quotientCyclicAction hS) {x | ∀ t, ϕ t x ∈ quotientCyclicBlock W} := by
+    rintro x hx
+    have hxU := quotientCyclicBlock_mono hWU (Flow.map_zero_apply ϕ x ▸ hx 0)
+    rw [quotientCyclicBlock_def] at hxU
+    obtain ⟨q, hq, rfl⟩ := hxU
+    exact (contMDiffAt_quotientCyclicAction hS (n := 0) fun k ↦ ((hSU k).contDiffAt
+      ((hU k).mem_nhds (mem_cyclicBlock.1 hq k))).of_le (by norm_num)).continuousAt
+      |>.continuousWithinAt
+  have hW (x) (_ : ∀ t, ϕ t x ∈ quotientCyclicBlock W) (t : ℝ) (ht : 0 < t) (hxt : ϕ t x ≠ x) :
+      quotientCyclicAction hS (ϕ t x) < quotientCyclicAction hS x :=
+    quotientCyclicAction_globalFlow_lt hS hV hVc hU (fun k ↦ (hSU k).of_le (by norm_num))
+      (fun y ↦ (hVmul y).imp fun c hc ↦ ⟨hc.1.1, hc.2⟩) (fun y hy ↦ hV0 y fun hyC ↦ hy (hCU hyC))
+      ht hxt
+  -- the rest points of the flow in the block are critical points of the descended action
+  refine (Flow.two_le_encard_setOf_mem_and_forall_apply_eq_of_angleClass_ne_zero (R := ℝ) hKc hne
+    hτ hL u (fun j ↦ (hu j).2.injective) hWc hW
+    (angleClass_fst_comp_annulusQuotientCyclicBlockProj_ne_zero hc hF hx hP hN h₀ h₁ ℝ)).trans
+    (encard_le_encard fun x ⟨hxK, hx⟩ ↦ ⟨hxK, ?_⟩)
+  have h0 := (forall_globalFlow_eq_self_iff hV hVc x).1 hx
+  rwa [hVO x (hKO hxK), neg_eq_zero, Manifold.mgradient_eq_zero_iff] at h0
+
+omit [DecidablePred (· ∈ P)] in
+include hc hF hx hP hN h₀ h₁ hS hU hSU hWU hgen hUW htgt hiff hface hpos hneg hPP hfull in
+/-- **Two periodic orbits of the chain.** Under the hypotheses of
+`TauCeti.two_le_encard_setOf_mem_quotientCyclicBlock_and_mvfderiv_eq_zero`, the chain of twist maps
+has two periodic orbits `z`, `z'` in the strip, `F_k(z_k) = z_(k+1)`, whose initial points are
+distinct points of the annulus `(ℝ / ℤ) × [0, 1]`. Their initial points are fixed points of the
+composite `F_(n-1) ∘ ⋯ ∘ F_0` which are not deck translates of each other. -/
+theorem exists_periodic_prodMap_coe_ne_of_stripClosingDefect :
+    ∃ z z' : ZMod n → ℝ × ℝ,
+      (∀ k, z k ∈ Prod.snd ⁻¹' Icc 0 1 ∧ F k.val (z k) = z (k + 1)) ∧
+      (∀ k, z' k ∈ Prod.snd ⁻¹' Icc 0 1 ∧ F k.val (z' k) = z' (k + 1)) ∧
+      Prod.map ((↑) : ℝ → AddCircle (1 : ℝ)) id (z 0) ≠ Prod.map (↑) id (z' 0) := by
+  have h := two_le_encard_setOf_mem_quotientCyclicBlock_and_mvfderiv_eq_zero hc hF hx hP hN h₀ h₁
+    hS hU hSU hWU hgen hUW htgt hiff hface hpos hneg hPP hfull
+  obtain ⟨y, y', ⟨hy, hcq⟩, ⟨hy', hcq'⟩, hne⟩ :=
+    one_lt_encard_iff.1 (lt_of_lt_of_le (by norm_num) h)
+  rw [quotientCyclicBlock_def] at hy hy'
+  obtain ⟨q, hq, rfl⟩ := hy
+  obtain ⟨q', hq', rfl⟩ := hy'
+  obtain ⟨z, z', hz, hz', -, -, hzz'⟩ := exists_periodic_prodMap_coe_ne_of_isStripGenerating hgen hS
+    (add_mem_image_stripTwistCoord_Icc_iff hF)
+    ⟨hq, (mvfderiv_quotientCyclicAction_eq_zero_iff hS q).1 hcq⟩
+    ⟨hq', (mvfderiv_quotientCyclicAction_eq_zero_iff hS q').1 hcq'⟩ hne
+  exact ⟨z, z', hz, hz', hzz'⟩
+
+end Count
+
+end TauCeti

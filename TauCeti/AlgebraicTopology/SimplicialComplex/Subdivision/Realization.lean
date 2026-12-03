@@ -215,6 +215,30 @@ theorem support_barycentricSubdivisionRealizationMap_subset (K : AbstractSimplic
   have hvτ : v ∉ τ.val := fun h => hvσ (hρσ τ hτ h)
   simp [hvτ]
 
+/-- A vertex `v` of `K` carries positive weight in the image in `|K|` of a point `x` of `|sd K|`
+exactly when it lies in one of the faces of `K` carrying positive weight in `x`: the support of
+the image is the union of the faces in the support of `x`. -/
+theorem mem_support_barycentricSubdivisionRealizationMap (K : AbstractSimplicialComplex ι)
+    (x : Realization (TauCeti.PreAbstractSimplicialComplex.barycentricSubdivision
+      K.toPreAbstractSimplicialComplex)) {v : ι} :
+    v ∈ (barycentricSubdivisionRealizationMap K x : ι →₀ ℝ).support ↔
+      ∃ τ ∈ x.val.support, v ∈ τ.val := by
+  constructor
+  · intro hv
+    by_contra! h
+    exact Finsupp.mem_support_iff.mp hv
+      ((barycentricSubdivisionRealizationMap_apply_eq_sum K subset_rfl v).trans
+        (Finset.sum_eq_zero fun τ hτ => by simp [h τ hτ]))
+  · rintro ⟨τ, hτ, hvτ⟩
+    rw [Finsupp.mem_support_iff, barycentricSubdivisionRealizationMap_apply_eq_sum K subset_rfl]
+    refine (lt_of_lt_of_le ?_ (Finset.single_le_sum (fun σ _ =>
+      mul_nonneg (Realization.nonneg _ x σ) ?_) hτ)).ne'
+    · simp only [faceBarycenter_apply, hvτ, ↓reduceIte]
+      exact mul_pos (Realization.pos_of_mem_support _ x hτ)
+        (inv_pos.2 (Nat.cast_pos.2 (Finset.card_pos.2 ⟨v, hvτ⟩)))
+    · rw [faceBarycenter_apply]
+      split_ifs <;> positivity
+
 /-- Restriction of the barycentric-subdivision realization map to a simplex `ρ` of the
 subdivision, a family of faces of `σ`, is the barycentric-subdivision face map followed by the
 face inclusion of `σ`. -/

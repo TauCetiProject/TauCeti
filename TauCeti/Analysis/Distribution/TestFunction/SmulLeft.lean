@@ -206,7 +206,7 @@ theorem exists_sum_mul_eq_ite_of_forall_det_ne_zero {ι : Type*} [Fintype ι] [D
   choose φ' hφ' using fun j ↦ exists_coe_eq_of_tsupport_subset
     (f := fun z ↦ (A z).adjugate j k * φ z)
     ((ContinuousLinearMap.mul ℝ ℂ).contDiff_of_tsupport_subset_right (hadj j)
-      φ.contDiff.contDiffOn hW (hφK.trans hKW))
+      φ.contDiff.contDiffOn hW (hφK.trans hKW)).contDiffOn
     (tsupport_mul_subset_right (f := fun z ↦ (A z).adjugate j k))
   have hφ'K (j : ι) : tsupport (φ' j) ⊆ K := by
     rw [hφ' j]

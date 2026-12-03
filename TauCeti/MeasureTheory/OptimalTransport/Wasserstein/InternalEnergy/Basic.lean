@@ -37,11 +37,11 @@ domain. For other measures Mathlib's `Measure.rnDeriv` and `Measure.singularPart
 and so is the internal energy.
 
 The *Boltzmann entropy* `Ent_m(μ)` is the internal energy for `U(r) = r log r`
-(`TauCeti.boltzmannEntropy`). Its recession constant is `⊤`, so the entropy is `⊤` as soon as `μ`
-is not absolutely continuous with respect to `m`, and otherwise it is `∫ ρ log ρ dm` with the
-conventions above. The reference measure may be infinite, as Lebesgue measure is, and then the
-entropy may be `⊥`. Against a finite reference measure it is never `⊥`, and for finite measures it
-is Mathlib's Kullback–Leibler divergence up to the mass correction:
+(`TauCeti.boltzmannEntropy`). Its recession constant is `⊤`. If `μ` has a Lebesgue decomposition
+with respect to `m`, a nonzero singular part gives entropy `⊤`. For an absolutely continuous input
+the entropy is `∫ ρ log ρ dm` with the conventions above. An infinite reference measure such as
+Lebesgue measure allows entropy `⊥`. Against a finite reference measure it is never `⊥`. For finite
+measures it is Mathlib's Kullback–Leibler divergence up to the mass correction:
 `klDiv μ m = Ent_m(μ) + m(X) - μ(X)` (`TauCeti.klDiv_eq_boltzmannEntropy_add_sub`).
 
 Changing the reference measure to a Gibbs measure `m.tilted f = Z⁻¹ exp(f) m`, with
@@ -211,10 +211,12 @@ end InternalEnergy
 section BoltzmannEntropy
 
 /-- The *signed Boltzmann entropy* `Ent_m(μ)` of a measure `μ` relative to a reference measure `m`:
-the internal energy for `U(r) = r log r`. It is `⊤` when `μ` is not absolutely continuous with
-respect to `m` (`TauCeti.boltzmannEntropy_of_not_absolutelyContinuous`), and otherwise
-`∫ ρ log ρ dm` for the density `ρ` of `μ`, with the extended-real conventions of
-`TauCeti.potentialEnergy` (`TauCeti.boltzmannEntropy_of_absolutelyContinuous`). -/
+the internal energy for `U(r) = r log r`. If `μ` has a Lebesgue decomposition relative to `m`
+and is not absolutely continuous, its entropy is `⊤`
+(`TauCeti.boltzmannEntropy_of_not_absolutelyContinuous`). For absolutely continuous input it is
+`∫ ρ log ρ dm` with `ρ = μ.rnDeriv m` and the extended-real conventions of `TauCeti.potentialEnergy`
+(`TauCeti.boltzmannEntropy_of_absolutelyContinuous`). Without a Lebesgue decomposition Mathlib
+sets both the derivative and singular part to zero, giving entropy zero. -/
 def boltzmannEntropy (m μ : Measure X) : EReal :=
   internalEnergy (fun r ↦ r * Real.log r) m μ
 
@@ -229,7 +231,8 @@ theorem boltzmannEntropy_of_absolutelyContinuous (h : μ ≪ m) :
       (fun x ↦ (μ.rnDeriv m x).toReal * Real.log (μ.rnDeriv m x).toReal) m :=
   internalEnergy_of_absolutelyContinuous h
 
-/-- A measure that is not absolutely continuous with respect to `m` has Boltzmann entropy `⊤`. -/
+/-- A measure with a Lebesgue decomposition relative to `m` and a nonzero singular part has
+Boltzmann entropy `⊤`. -/
 theorem boltzmannEntropy_of_not_absolutelyContinuous [μ.HaveLebesgueDecomposition m]
     (h : ¬ μ ≪ m) : boltzmannEntropy m μ = ⊤ :=
   internalEnergy_eq_top_of_recessionConstant_eq_top recessionConstant_mul_log

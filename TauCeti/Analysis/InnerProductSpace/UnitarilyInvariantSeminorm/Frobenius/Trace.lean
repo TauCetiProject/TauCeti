@@ -27,6 +27,7 @@ linear maps.
   `‖tr (A† B)‖ ≤ ‖A‖_F ‖B‖_F`.
 * `TauCeti.UnitarilyInvariantSeminorm.sq_frobenius_starProjection`: the orthogonal projection onto
   `U` has `‖pr_U‖_F² = dim U`.
+* `Submodule.norm_trace_starProjection_comp_le`: `‖tr (pr_U Q)‖ ≤ √(dim U) ‖Q‖_F`.
 * `TauCeti.UnitarilyInvariantSeminorm.sq_frobenius_comp_starProjection` and
   `TauCeti.UnitarilyInvariantSeminorm.sq_frobenius_starProjection_comp`: `‖A pr_U‖_F²` and
   `‖pr_U Y‖_F²` as the Hilbert–Schmidt inner products `tr (pr_U† (A† A))` and `tr (pr_U† (Y Y†))`.
@@ -76,6 +77,14 @@ theorem norm_trace_adjoint_comp_le (A B : E →ₗ[𝕜] F) :
         (norm_sum_le _ _).trans (Finset.sum_le_sum fun i _ ↦ norm_inner_le_norm _ _)
     _ ≤ _ := Real.sum_mul_le_sqrt_mul_sqrt _ _ _
 
+/-- The absolute trace of an endomorphism is bounded by its Frobenius seminorm times the
+square root of the dimension. -/
+theorem _root_.LinearMap.norm_trace_le_sqrt_finrank_mul_frobenius (A : End 𝕜 E) :
+    ‖trace 𝕜 E A‖ ≤ √(finrank 𝕜 E : ℝ) * frobenius 𝕜 E E A := by
+  have hid : frobenius 𝕜 E E (.id : End 𝕜 E) = √(finrank 𝕜 E : ℝ) := by
+    simp [frobenius_apply (stdOrthonormalBasis 𝕜 E)]
+  simpa only [adjoint_id, id_comp, hid] using norm_trace_adjoint_comp_le (.id : End 𝕜 E) A
+
 /-- The real part of the Hilbert–Schmidt inner product is at most `‖A‖_F ‖B‖_F`. -/
 theorem re_trace_adjoint_comp_le (A B : E →ₗ[𝕜] F) :
     RCLike.re (trace 𝕜 E (A.adjoint ∘ₗ B)) ≤ frobenius 𝕜 E F A * frobenius 𝕜 E F B :=
@@ -88,6 +97,16 @@ theorem sq_frobenius_starProjection (U : Submodule 𝕜 E) :
   apply RCLike.ofReal_injective (K := 𝕜)
   rw [sq_frobenius_eq_trace, U.isSymmetricProjection_starProjection.isSymmetric.adjoint_eq,
     U.starProjection_toLinearMap_comp_self, U.trace_starProjection, RCLike.ofReal_natCast]
+
+/-- The trace pairing with the orthogonal projection onto `U` has norm at most
+`√(dim U)` times the Frobenius seminorm of the paired operator. -/
+theorem _root_.Submodule.norm_trace_starProjection_comp_le (U : Submodule 𝕜 E) (Q : E →ₗ[𝕜] E) :
+    ‖trace 𝕜 E (U.starProjection.toLinearMap ∘ₗ Q)‖ ≤
+      √(finrank 𝕜 U : ℝ) * frobenius 𝕜 E E Q := by
+  have hnorm : frobenius 𝕜 E E U.starProjection.toLinearMap = √(finrank 𝕜 U : ℝ) := by
+    rw [← sq_frobenius_starProjection U, Real.sqrt_sq (apply_nonneg ..)]
+  simpa only [U.starProjection_isSymmetric.adjoint_eq, hnorm] using
+    norm_trace_adjoint_comp_le U.starProjection.toLinearMap Q
 
 /-- The squared Frobenius seminorm of `A pr_U` is the Hilbert–Schmidt inner product of `pr_U` with
 `A† A`: `‖A pr_U‖_F² = tr (pr_U† (A† A))`. -/

@@ -7,17 +7,21 @@ module
 
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
+public import Mathlib.Analysis.Calculus.Gradient.Basic
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.Analysis.InnerProductSpace.LinearMap
+public import Mathlib.Analysis.InnerProductSpace.Projection.Basic
 public import Mathlib.Analysis.Normed.Module.Ball.Homeomorph
 import Mathlib.Analysis.Calculus.ContDiff.Bounds
 import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.Analysis.Calculus.FDeriv.RestrictScalars
 import Mathlib.Analysis.Complex.Basic
 import Mathlib.Analysis.InnerProductSpace.Calculus
+import Mathlib.Analysis.InnerProductSpace.Rayleigh
 import Mathlib.Analysis.SpecialFunctions.Sqrt
 import TauCeti.Analysis.Calculus.IteratedFDeriv.CompLinear
+import TauCeti.Analysis.InnerProductSpace.Projection.Basic
 import TauCeti.Analysis.Normed.Module.Ball.Homeomorph
 
 /-!
@@ -43,7 +47,14 @@ orthogonal complement of `x`, multiplying `x` itself by `s³`. The second is `r`
 ## The second derivative of the squared norm
 
 On a real inner product space the squared norm `x ↦ ‖x‖²` has constant second derivative
-`2 • innerSL ℝ`, twice the inner product.
+`2 • innerSL ℝ`, twice the inner product. For a subspace `K` with orthogonal projection `P`, the
+squared norm `x ↦ ‖P x‖²` of the projection has derivative `v ↦ 2 ⟪P x, v⟫` and gradient `2 P x`.
+For a symmetric `A`, the quadratic form `x ↦ ⟪A x, x⟫` has gradient `2 A x`.
+
+## Scaled squared norms
+
+On an inner product space over `ℝ` or `ℂ`, the functions `y ↦ (c / 2) ‖y‖²` are smooth, jointly in
+`y` and a smooth coefficient `c`. They are the quadratic Hamiltonians of symplectic geometry.
 
 ## Phases of Fourier integrals under a change of variables
 
@@ -53,12 +64,20 @@ are bounded by `‖ζ‖` times those of `f`, plus `‖ξ‖`.
 
 ## Main results
 
+* `TauCeti.fderiv_inner_const_left`: the derivative of `y ↦ ⟪v, y⟫` is the constant map
+  `innerSL 𝕜 v`.
 * `TauCeti.fderiv_fderiv_norm_sq`, `TauCeti.fderiv_fderiv_norm_sq_apply`: the second derivative
   of the squared norm is `2 • innerSL ℝ`, so it sends `(u, v)` to `2 ⟪u, v⟫`.
+* `Submodule.hasFDerivAt_norm_sq_starProjection`, `Submodule.hasGradientAt_norm_sq_starProjection`:
+  the derivative `v ↦ 2 ⟪P x, v⟫` and the gradient `2 P x` of `x ↦ ‖P x‖²`.
+* `LinearMap.IsSymmetric.hasGradientAt_inner_apply_self`: the gradient `2 A x` of `x ↦ ⟪A x, x⟫`
+  for a symmetric `A`.
 * `TauCeti.hasFDerivAt_one_sub_norm_sq`: the derivative of `1 - ‖·‖²` at `x` is
   `v ↦ -2 ⟪x, v⟫`.
 * `TauCeti.fderiv_fderiv_one_sub_norm_sq_apply`: the second derivative of `1 - ‖·‖²` sends
   `(u, v)` to `-2 ⟪u, v⟫`.
+* `TauCeti.contDiff_div_two_mul_norm_sq`, `TauCeti.contDiff_uncurry_div_two_mul_norm_sq`: the
+  scaled squared norms `(c / 2) ‖y‖²` are smooth, jointly in `y` and a smooth coefficient `c`.
 * `TauCeti.fderiv_inner_sub_inner_apply`: the derivative of `y ↦ ⟪f y, ζ⟫ - ⟪y, ξ⟫` in the
   direction `v` is `⟪v, (Df(x))† ζ - ξ⟫`.
 * `TauCeti.norm_iteratedFDeriv_succ_inner_sub_inner_le`: the bound on the derivatives of order at
@@ -92,6 +111,15 @@ theorem HasDerivAt.inner_comp_conj {f g : ℂ → X} {f' g' : X} {z : ℂ}
   ext1 h
   simp [fderivInnerCLM_apply, inner_smul_left, inner_smul_right, mul_add, add_comm]
 
+/-- The derivative of the continuous linear functional `y ↦ ⟪v, y⟫` is the constant map
+`innerSL 𝕜 v`. -/
+@[simp]
+theorem TauCeti.fderiv_inner_const_left {𝕜 F : Type*} [RCLike 𝕜] [NormedAddCommGroup F]
+    [InnerProductSpace 𝕜 F] (v : F) :
+    fderiv 𝕜 (fun y : F ↦ ⟪v, y⟫_𝕜) = fun _ ↦ innerSL 𝕜 v := by
+  rw [← coe_innerSL_apply]
+  exact funext fun _ ↦ (innerSL 𝕜 v).fderiv
+
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
 /-- The second derivative of the squared norm is twice the inner product:
@@ -122,6 +150,36 @@ theorem TauCeti.fderiv_fderiv_one_sub_norm_sq_apply (y u v : E) :
   have hf : fderiv ℝ (fun z : E ↦ 1 - ‖z‖ ^ 2) = -fderiv ℝ (fun z : E ↦ ‖z‖ ^ 2) :=
     funext fun _ ↦ fderiv_const_sub 1
   rw [hf, fderiv_neg, neg_apply, neg_apply, TauCeti.fderiv_fderiv_norm_sq_apply]
+
+/-- The squared norm of the orthogonal projection onto `K` has derivative `v ↦ 2 ⟪P x, v⟫`. -/
+theorem Submodule.hasFDerivAt_norm_sq_starProjection (K : Submodule ℝ E)
+    [K.HasOrthogonalProjection] (x : E) :
+    HasFDerivAt (fun y : E ↦ ‖K.starProjection y‖ ^ (2 : ℕ))
+      ((2 : ℝ) • innerSL ℝ (K.starProjection x)) x := by
+  convert (K.starProjection.hasFDerivAt (x := x)).norm_sq using 1
+  ext v
+  simp [K.inner_starProjection_left_eq_right, K.starProjection_starProjection_apply, two_mul]
+
+/-- The squared norm of the orthogonal projection onto `K` has gradient `2 P x`. -/
+theorem Submodule.hasGradientAt_norm_sq_starProjection [CompleteSpace E] (K : Submodule ℝ E)
+    [K.HasOrthogonalProjection] (x : E) :
+    HasGradientAt (fun y : E ↦ ‖K.starProjection y‖ ^ (2 : ℕ)) ((2 : ℝ) • K.starProjection x)
+      x := by
+  rw [hasGradientAt_iff_hasFDerivAt]
+  convert K.hasFDerivAt_norm_sq_starProjection x using 1
+  ext v
+  simp
+
+/-- For a symmetric `A`, the quadratic form `x ↦ ⟪A x, x⟫` has gradient `2 A x`. -/
+theorem LinearMap.IsSymmetric.hasGradientAt_inner_apply_self [CompleteSpace E] {A : E →L[ℝ] E}
+    (hA : (A : E →ₗ[ℝ] E).IsSymmetric) (x : E) :
+    HasGradientAt (fun y : E ↦ ⟪A y, y⟫) ((2 : ℝ) • A x) x := by
+  rw [hasGradientAt_iff_hasFDerivAt]
+  convert (hA.hasStrictFDerivAt_reApplyInnerSelf x).hasFDerivAt using 1
+  · ext y
+    simp [ContinuousLinearMap.reApplyInnerSelf_apply]
+  · ext v
+    simp [two_smul]
 
 section UnitBall
 
@@ -163,6 +221,29 @@ theorem OpenPartialHomeomorph.hasFDerivAt_univBall {r : ℝ} (hr : 0 < r) (c x :
   · rw [smul_sub, smul_smul, smul_smul, div_eq_mul_inv, div_eq_mul_inv, inv_pow]
 
 end UnitBall
+
+section NormSq
+
+namespace TauCeti
+
+variable (𝕜 : Type*) {G X : Type*} [RCLike 𝕜] [NormedAddCommGroup G] [InnerProductSpace 𝕜 G]
+  [NormedSpace ℝ G] [NormedAddCommGroup X] [NormedSpace ℝ X] {n : WithTop ℕ∞}
+
+include 𝕜
+
+/-- The scaled squared norm `y ↦ (c / 2) ‖y‖²` on an inner product space is smooth. -/
+theorem contDiff_div_two_mul_norm_sq (c : ℝ) : ContDiff ℝ n fun y : G ↦ c / 2 * ‖y‖ ^ 2 :=
+  contDiff_const.mul (contDiff_norm_sq 𝕜)
+
+/-- For a `Cⁿ` coefficient `c`, the scaled squared norms `(x, y) ↦ (c(x) / 2) ‖y‖²` are jointly
+`Cⁿ`. -/
+theorem contDiff_uncurry_div_two_mul_norm_sq {c : X → ℝ} (hc : ContDiff ℝ n c) :
+    ContDiff ℝ n (Function.uncurry fun x (y : G) ↦ c x / 2 * ‖y‖ ^ 2) :=
+  ((hc.comp contDiff_fst).div_const 2).mul ((contDiff_norm_sq 𝕜).comp contDiff_snd)
+
+end TauCeti
+
+end NormSq
 
 section Phase
 
