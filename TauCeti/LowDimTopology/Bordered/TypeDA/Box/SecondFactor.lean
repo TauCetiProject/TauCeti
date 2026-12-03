@@ -7,7 +7,6 @@ module
 
 public import TauCeti.LowDimTopology.Bordered.TypeDA.Box.TypeDA
 public import TauCeti.LowDimTopology.Bordered.TypeDA.Hom
-import TauCeti.Data.Fin.Crossing
 import TauCeti.Data.Fin.Tuple.Basic
 
 /-!
@@ -176,43 +175,6 @@ end IdentityBlock
 
 end TypeDAHom
 
-/-! ### Paths of generators of a mapping cone -/
-
-/-- A path of generators of a mapping cone either steps back from the target block to the source
-block, or never leaves the target block once it has entered it. -/
-private theorem exists_isRight_castSucc_and_isLeft_succ_or_monotone {k : ℕ}
-    (w : Fin (k + 1) → Z ⊕ Z') :
-    (∃ t : Fin k, (w t.castSucc).isRight ∧ (w t.succ).isLeft) ∨
-      Monotone fun m => (w m).isRight := by
-  by_cases h : ∃ t : Fin k, (w t.castSucc).isRight ∧ (w t.succ).isLeft
-  · exact Or.inl h
-  · refine Or.inr (Fin.monotone_iff_le_succ.mpr fun t => ?_)
-    push Not at h
-    have ht := h t
-    revert ht
-    cases (w t.castSucc).isRight <;> cases hs : (w t.succ).isRight <;>
-      simp [← Sum.not_isRight, hs]
-
-/-- A path of generators of a mapping cone from the source block to the target block has a step
-from the source block to the target block. -/
-private theorem exists_isLeft_castSucc_and_isRight_succ {k : ℕ} (w : Fin (k + 1) → Z ⊕ Z')
-    (h₀ : (w 0).isLeft) (hk : (w (Fin.last k)).isRight) :
-    ∃ t : Fin k, (w t.castSucc).isLeft ∧ (w t.succ).isRight := by
-  obtain ⟨t, h₁, h₂⟩ := Fin.exists_castSucc_le_and_lt_succ (fun m => (w m).isRight) (c := false)
-    (Bool.le_iff_imp.mpr fun h => absurd h (Sum.not_isRight.mpr h₀)) (Bool.lt_iff.mpr ⟨rfl, hk⟩)
-  exact ⟨t, Sum.not_isRight.mp fun h => Bool.false_ne_true (Bool.le_iff_imp.mp h₁ h),
-    (Bool.lt_iff.mp h₂).2⟩
-
-/-- A generator of a mapping cone that is not in the target block is in the source block. -/
-private theorem exists_eq_inl_of_isRight_le_false {u : Z ⊕ Z'} (h : u.isRight ≤ false) :
-    ∃ a, u = .inl a := by
-  rcases u with a | a <;> simp_all [Bool.le_iff_imp]
-
-/-- A generator of a mapping cone that is in the target block is a generator of the target. -/
-private theorem exists_eq_inr_of_true_le_isRight {u : Z ⊕ Z'} (h : true ≤ u.isRight) :
-    ∃ b, u = .inr b := by
-  rcases u with a | a <;> simp_all [Bool.le_iff_imp]
-
 namespace TypeDAStructure
 
 variable [Fintype Y] [DecidableEq Y] [Fintype Z] [DecidableEq Z] [Fintype Z'] [DecidableEq Z']
@@ -237,32 +199,48 @@ private theorem coeff_blockMatrix_cone_eq_zero_of_isRight_of_isLeft {n k : ℕ} 
   exact MultilinearMap.map_coord_zero _ t (by simp [ha, hb])
 
 include hP in
+/-- The block of `P ⊠ cone g` on the generators in the image of an injective map
+`e : Z₀ → Z ⊕ Z'` is `P ⊠ Q₀`, if the block matrix of the cone restricts along `e` to that of `Q₀`
+and the paths of generators of the cone between two points of the image that never step back from
+`Z'` to `Z` stay in the image: the other paths step back from `Z'` to `Z`, where the block matrix
+of the cone vanishes. -/
+private theorem boxTypeDACoeff_cone_eq_of_injective {Z₀ : Type*} [Fintype Z₀] [DecidableEq Z₀]
+    {Q₀ : TypeDAStructure dC dA ιA Z₀} {e : Z₀ → Z ⊕ Z'} (he : Function.Injective e)
+    (hQ₀ : ∀ {n : ℕ} (c : Fin n → C) (x x' : Fin (n + 1)) (z z₁ : Z₀),
+      g.cone.blockMatrix c x x' (e z) (e z₁) = Q₀.blockMatrix c x x' z z₁)
+    (hstay : ∀ {k : ℕ} (w : Fin (k + 1) → Z ⊕ Z') (z z₁ : Z₀),
+      Monotone (fun m => (w m).isRight) → w 0 = e z → w (Fin.last k) = e z₁ →
+        ∀ m, ∃ a, w m = e a)
+    (n : ℕ) (c : Fin n → C) (y y₁ : Y) (z z₁ : Z₀) :
+    P.boxTypeDACoeff g.cone hdB n c (y, e z) (y₁, e z₁) =
+      P.boxTypeDACoeff Q₀ hdB n c (y, z) (y₁, z₁) := by
+  obtain ⟨K, hK⟩ := hP
+  rw [boxTypeDACoeff_eq_sum P _ hdB hK, boxTypeDACoeff_eq_sum P _ hdB hK]
+  refine sum_congr rfl fun k _ => sum_congr rfl fun x _ => ?_
+  -- Reindex the paths in `Z₀` as the paths in `Z ⊕ Z'` through the image of `Z₀` alone.
+  refine (Fintype.sum_of_injective (fun v => e ∘ v)
+    (fun v v' h => funext fun m => he (congrFun h m)) _ _ (fun w hw => ?_)
+    (fun v => by simp [he.eq_iff, hQ₀])).symm
+  split_ifs with hc
+  · rcases Fin.exists_isRight_castSucc_and_isLeft_succ_or_monotone w with ⟨t, ht₁, ht₂⟩ | hmono
+    · rw [P.coeff_blockMatrix_cone_eq_zero_of_isRight_of_isLeft g c x w t ht₁ ht₂,
+        Matrix.zero_apply]
+    · refine absurd ?_ hw
+      choose v hv using hstay w z z₁ hmono hc.2.2.1 hc.2.2.2
+      exact ⟨v, funext fun m => (hv m).symm⟩
+  · rfl
+
+include hP in
 /-- **The block of `P ⊠ cone g` on the generators of `P ⊠ Q` is `P ⊠ Q`**: a path of generators of
 the cone from `Z` to `Z` either stays in `Z` or steps back from `Z'` to `Z`, where the block matrix
 of the cone vanishes. -/
 theorem boxTypeDACoeff_cone_inl_inl (n : ℕ) (c : Fin n → C) (y y₁ : Y) (z z₁ : Z) :
     P.boxTypeDACoeff g.cone hdB n c (y, .inl z) (y₁, .inl z₁) =
-      P.boxTypeDACoeff Q hdB n c (y, z) (y₁, z₁) := by
-  obtain ⟨K, hK⟩ := hP
-  rw [boxTypeDACoeff_eq_sum P _ hdB hK, boxTypeDACoeff_eq_sum P _ hdB hK]
-  refine sum_congr rfl fun k _ => sum_congr rfl fun x _ => ?_
-  -- Reindex the paths in `Z` as the paths in `Z ⊕ Z'` through `Z` alone.
-  refine (Fintype.sum_of_injective (fun v => Sum.inl ∘ v)
-    (fun v v' h => funext fun m => Sum.inl_injective (congrFun h m)) _ _ (fun w hw => ?_)
-    (fun v => by simp)).symm
-  split_ifs with hc
-  · rcases exists_isRight_castSucc_and_isLeft_succ_or_monotone w with ⟨t, ht₁, ht₂⟩ | hmono
-    · rw [P.coeff_blockMatrix_cone_eq_zero_of_isRight_of_isLeft g c x w t ht₁ ht₂,
-        Matrix.zero_apply]
-    · -- A path that never steps back and ends in `Z` stays in `Z`.
-      refine absurd ?_ hw
-      have hleft (m : Fin (k + 1)) : ∃ a, w m = .inl a := by
-        have := hmono (Fin.le_last m)
-        simp only [hc.2.2.2, Sum.isRight_inl] at this
-        exact exists_eq_inl_of_isRight_le_false this
-      choose v hv using hleft
-      exact ⟨v, funext fun m => (hv m).symm⟩
-  · rfl
+      P.boxTypeDACoeff Q hdB n c (y, z) (y₁, z₁) :=
+  P.boxTypeDACoeff_cone_eq_of_injective hdB hP g Sum.inl_injective
+    (TypeDAHom.blockMatrix_cone_inl_inl g)
+    (fun w _ _ hmono _ hk m => Sum.isLeft_iff.mp <| Sum.not_isRight.mp fun h => by
+      simpa [hk, h, Bool.le_iff_imp] using hmono (Fin.le_last m)) n c y y₁ z z₁
 
 include hP in
 /-- **The block of `P ⊠ cone g` on the generators of `P ⊠ Q'` is `P ⊠ Q'`**: a path of generators
@@ -270,27 +248,11 @@ of the cone from `Z'` to `Z'` either stays in `Z'` or steps back from `Z'` to `Z
 matrix of the cone vanishes. -/
 theorem boxTypeDACoeff_cone_inr_inr (n : ℕ) (c : Fin n → C) (y y₁ : Y) (z' z₁' : Z') :
     P.boxTypeDACoeff g.cone hdB n c (y, .inr z') (y₁, .inr z₁') =
-      P.boxTypeDACoeff Q' hdB n c (y, z') (y₁, z₁') := by
-  obtain ⟨K, hK⟩ := hP
-  rw [boxTypeDACoeff_eq_sum P _ hdB hK, boxTypeDACoeff_eq_sum P _ hdB hK]
-  refine sum_congr rfl fun k _ => sum_congr rfl fun x _ => ?_
-  -- Reindex the paths in `Z'` as the paths in `Z ⊕ Z'` through `Z'` alone.
-  refine (Fintype.sum_of_injective (fun v => Sum.inr ∘ v)
-    (fun v v' h => funext fun m => Sum.inr_injective (congrFun h m)) _ _ (fun w hw => ?_)
-    (fun v => by simp)).symm
-  split_ifs with hc
-  · rcases exists_isRight_castSucc_and_isLeft_succ_or_monotone w with ⟨t, ht₁, ht₂⟩ | hmono
-    · rw [P.coeff_blockMatrix_cone_eq_zero_of_isRight_of_isLeft g c x w t ht₁ ht₂,
-        Matrix.zero_apply]
-    · -- A path that never steps back and starts in `Z'` stays in `Z'`.
-      refine absurd ?_ hw
-      have hright (m : Fin (k + 1)) : ∃ a, w m = .inr a := by
-        have := hmono (Fin.zero_le m)
-        simp only [hc.2.2.1, Sum.isRight_inr] at this
-        exact exists_eq_inr_of_true_le_isRight this
-      choose v hv using hright
-      exact ⟨v, funext fun m => (hv m).symm⟩
-  · rfl
+      P.boxTypeDACoeff Q' hdB n c (y, z') (y₁, z₁') :=
+  P.boxTypeDACoeff_cone_eq_of_injective hdB hP g Sum.inr_injective
+    (TypeDAHom.blockMatrix_cone_inr_inr g)
+    (fun w _ _ hmono h0 _ m => Sum.isRight_iff.mp <| by
+      simpa [h0, Bool.le_iff_imp] using hmono (Fin.zero_le m)) n c y y₁ z' z₁'
 
 include hP in
 /-- **`P ⊠ cone g` has no coefficients from the generators of `P ⊠ Q'` to those of `P ⊠ Q`**: a
@@ -302,7 +264,7 @@ theorem boxTypeDACoeff_cone_inr_inl (n : ℕ) (c : Fin n → C) (y y₁ : Y) (z'
   rw [boxTypeDACoeff_eq_sum P _ hdB hK]
   refine sum_eq_zero fun k _ => sum_eq_zero fun x _ => sum_eq_zero fun w _ => ?_
   split_ifs with hc
-  · rcases exists_isRight_castSucc_and_isLeft_succ_or_monotone w with ⟨t, ht₁, ht₂⟩ | hmono
+  · rcases Fin.exists_isRight_castSucc_and_isLeft_succ_or_monotone w with ⟨t, ht₁, ht₂⟩ | hmono
     · rw [P.coeff_blockMatrix_cone_eq_zero_of_isRight_of_isLeft g c x w t ht₁ ht₂,
         Matrix.zero_apply]
     · have := hmono (Fin.zero_le (Fin.last k))
@@ -422,6 +384,7 @@ private theorem coeff_blockMatrix_cone_add (g₁ g₂ : TypeDAHom Q Q') {n k : �
 
 include hP in
 /-- **`P ⊠ –` is additive**: `P ⊠ (g₁ + g₂) = P ⊠ g₁ + P ⊠ g₂`. -/
+@[simp]
 theorem boxTypeDAHom_add (g₁ g₂ : TypeDAHom Q Q') :
     P.boxTypeDAHom hdB hP (g₁ + g₂) = P.boxTypeDAHom hdB hP g₁ + P.boxTypeDAHom hdB hP g₂ := by
   obtain ⟨K, hK⟩ := hP
@@ -449,7 +412,7 @@ theorem boxTypeDAHom_zero : P.boxTypeDAHom hdB hP (0 : TypeDAHom Q Q') = 0 := by
   rw [TypeDAHom.zero_coeff, zero_apply, Matrix.zero_apply, boxTypeDAHom_coeff_eq_sum P _ _ _ hK]
   refine sum_eq_zero fun k _ => sum_eq_zero fun x _ => sum_eq_zero fun w _ => ?_
   split_ifs with hc
-  · obtain ⟨t, ht₁, ht₂⟩ := exists_isLeft_castSucc_and_isRight_succ w (by simp [hc.2.2.1])
+  · obtain ⟨t, ht₁, ht₂⟩ := Fin.exists_isLeft_castSucc_and_isRight_succ w (by simp [hc.2.2.1])
       (by simp [hc.2.2.2])
     obtain ⟨a, ha⟩ := Sum.isLeft_iff.mp ht₁
     obtain ⟨b, hb⟩ := Sum.isRight_iff.mp ht₂
@@ -513,7 +476,7 @@ theorem IsStrictlyUnital.boxTypeDAHom_id_coeff_apply (hPu : P.IsStrictlyUnital �
   · -- Paths of length `0` do not reach the target, and longer ones cross to it in a step whose
     -- entry is `0` or an idempotent input of `δ¹_{k+1}` with `k ≥ 2`.
     refine sum_eq_zero fun x _ => sum_eq_zero fun w _ => ite_eq_right_iff.mpr fun hc => ?_
-    obtain ⟨t, ht₁, ht₂⟩ := exists_isLeft_castSucc_and_isRight_succ w (by simp [hc.2.2.1])
+    obtain ⟨t, ht₁, ht₂⟩ := Fin.exists_isLeft_castSucc_and_isRight_succ w (by simp [hc.2.2.1])
       (by simp [hc.2.2.2])
     obtain ⟨a, ha⟩ := Sum.isLeft_iff.mp ht₁
     obtain ⟨b, hb⟩ := Sum.isRight_iff.mp ht₂
