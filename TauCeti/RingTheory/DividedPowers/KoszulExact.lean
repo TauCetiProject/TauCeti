@@ -30,30 +30,30 @@ proves that after base change to any `A`-algebra `K` in which `q` is a unit, the
 
 The argument has three parts:
 
-1. **Taylor expansion for divided powers** (`TauCeti.exists_dividedPower_taylor`): since `p` and
-   `t - v` lie in `TauCeti.factorialDvdPowIdeal`, the polynomial `((t - v) + p X) ^ (n + 1)` is
+1. **Taylor expansion for divided powers** (`IsSMulRegular.exists_dividedPower_taylor`): since `p`
+   and `t - v` lie in `TauCeti.factorialDvdPowIdeal`, the polynomial `((t - v) + p X) ^ (n + 1)` is
    divisible by `(n + 1)!` in `E[X]`. Evaluating the quotient polynomial at `0` and at `-q v / p`
    via `Polynomial.binomExpansion` yields `γ (y (n + 1)) = y (n + 1) - q v (y n + p w)`.
-2. **Shift and homotopy operators** (`TauCeti.exists_dividedPowerLine_operators`): extending linear
-   maps from the free `B`-module `T` along the completion bijection `j : T →ₗ[B] E` constructs a
-   retraction `κ : E →ₗ[B] B` and endomorphisms `S, W, G : Module.End B E` satisfying
+2. **Shift and homotopy operators** (`IsSMulRegular.exists_dividedPowerLine_operators`): extending
+   linear maps from the free `B`-module `T` along the completion bijection `j : T →ₗ[B] E`
+   constructs a retraction `κ : E →ₗ[B] B` and endomorphisms `S, W, G : Module.End B E` satisfying
    `κ ∘ m = 1`, `γ ∘ S - S = q v (1 - p W)`, and `m ∘ (q t κ) - q v = S ∘ G`.
-3. **Koszul exactness after inverting `q`** (`TauCeti.exact_baseChange_dividedPowerLine`): derived
-   completeness makes `1 - r W` bijective on `E` (`IsDerivedComplete.bijective_one_sub_smul`);
-   since `v` is a unit in `E` and `q` is a unit in `K`, the base-changed operators
-   `q v (1 - r W)` and `q v` are bijective on `K ⊗[A] E`, yielding exactness of
-   `0 → K ⊗[A] B → K ⊗[A] E →^{γ - 1} K ⊗[A] E → 0`.
+3. **Koszul exactness after inverting `q`** (`IsSMulRegular.exact_baseChange_dividedPowerLine`):
+   derived completeness makes `1 - r W` bijective on `E`
+   (`IsDerivedComplete.bijective_one_sub_smul`); since `v` is a unit in `E` and `q` is a unit in
+   `K`, the base-changed operators `q v (1 - r W)` and `q v` are bijective on `K ⊗[A] E`, yielding
+   exactness of `0 → K ⊗[A] B → K ⊗[A] E →^{γ - 1} K ⊗[A] E → 0`.
 
 ## Main results
 
-* `TauCeti.exists_dividedPower_taylor`: first-order Taylor expansion of divided powers under a
+* `IsSMulRegular.exists_dividedPower_taylor`: first-order Taylor expansion of divided powers under a
   ring endomorphism fixing `t` and scaling `v` by `1 + q` with `p ^ 3 ∣ q`.
-* `TauCeti.exists_dividedPowerLine_operators`: constructs the retraction `κ` and shift/homotopy
-  endomorphisms `S, W, G` on a `p`-adically complete divided power line.
+* `IsSMulRegular.exists_dividedPowerLine_operators`: constructs the retraction `κ` and
+  shift/homotopy endomorphisms `S, W, G` on a `p`-adically complete divided power line.
 * `TauCeti.exact_baseChange_of_dividedPowerLine_operators`: deduces Koszul exactness of the
   base-changed sequence from the retraction and shift/homotopy operator identities on a derived
   `r`-complete `B`-algebra `E`.
-* `TauCeti.exact_baseChange_dividedPowerLine`: exactness of the Koszul sequence
+* `IsSMulRegular.exact_baseChange_dividedPowerLine`: exactness of the Koszul sequence
   `0 → K ⊗[A] B → K ⊗[A] E →^{γ - 1} K ⊗[A] E → 0` after inverting `q`.
 
 ## References
@@ -78,7 +78,7 @@ namespace TauCeti
 `(t - v) ^ n = n ! * y n`, where `p` is regular on `E` and lies in `factorialDvdPowIdeal E`. If a
 ring endomorphism `γ` of `E` fixes `t` and satisfies `γ v = (q + 1) * v` with `p ^ 3 ∣ q`, then
 `γ (y (n + 1)) = y (n + 1) - q * v * (y n + p * w)` for some `w : E`. -/
-theorem exists_dividedPower_taylor {E : Type*} [CommRing E] {p : ℕ}
+theorem _root_.IsSMulRegular.exists_dividedPower_taylor {E : Type*} [CommRing E] {p : ℕ}
     (hp_reg : IsSMulRegular E p) (hp_dp : (p : E) ∈ factorialDvdPowIdeal E)
     (γ : E →+* E) {t v q : E} {y : ℕ → E}
     (hy : ∀ n, (t - v) ^ n = (n ! : E) * y n)
@@ -95,7 +95,7 @@ theorem exists_dividedPower_taylor {E : Type*} [CommRing E] {p : ℕ}
   obtain ⟨P, hP⟩ := mem_factorialDvdPowIdeal.mp h_mem_pd (n + 1)
   have hreg : IsSMulRegular E ((n + 1)! : E) := by
     simpa [IsSMulRegular, ← nsmul_eq_mul] using
-      isSMulRegular_factorial_of_mem_factorialDvdPowIdeal
+      IsSMulRegular.factorial_of_mem_factorialDvdPowIdeal
         (by simpa [IsSMulRegular, ← nsmul_eq_mul] using hp_reg) hp_dp (n + 1)
   have h_eval_zero : P.eval 0 = y (n + 1) :=
     hreg (by simpa [x, hy] using (congrArg (Polynomial.eval 0) hP).symm)
@@ -165,7 +165,7 @@ private theorem shift_apply_basis {A B E T I : Type*} [DecidableEq I]
         (γ v * γ (u a) * hw n + γ (u a) * y (n + 1) * hγv' + v * y (n + 1) * hγu' ha) -
         v * u a * y (n + 1) * hq_fac ha
 
-private theorem homotopy_apply_basis {A B E T I : Type*} [DecidableEq I]
+private theorem _root_.IsSMulRegular.homotopy_apply_basis {A B E T I : Type*} [DecidableEq I]
     [CommRing A] [CommRing B] [CommRing E] [Algebra A B] [Algebra A E] [Algebra B E]
     [IsScalarTower A B E] [AddCommGroup T] [Module B T] {p : ℕ}
     (hp_reg : IsSMulRegular E p) (hp_dp : (p : E) ∈ factorialDvdPowIdeal E)
@@ -182,7 +182,7 @@ private theorem homotopy_apply_basis {A B E T I : Type*} [DecidableEq I]
       else -η a • j (b (a, n))) (a : I) (n : ℕ) :
     (Algebra.linearMap B E ∘ₗ (q • t • κ) - q • v • (1 : Module.End B E)) (j (b (a, n))) =
       (S ∘ₗ G) (j (b (a, n))) := by
-  refine isSMulRegular_factorial_of_mem_factorialDvdPowIdeal
+  refine IsSMulRegular.factorial_of_mem_factorialDvdPowIdeal
     (by simpa [IsSMulRegular, ← nsmul_eq_mul] using hp_reg) hp_dp n ?_
   simp only [LinearMap.comp_apply, LinearMap.sub_apply, LinearMap.smul_apply,
     one_apply_eq_self, hκ, b.repr_self, Algebra.linearMap_apply, hG]
@@ -217,7 +217,7 @@ private theorem homotopy_apply_basis {A B E T I : Type*} [DecidableEq I]
 `γ` scaling `v` by `q + 1` (`p ^ 3 ∣ q`) and `u a` (`a ≠ i₀`) by `η + 1` (`p * η ∣ q`), there
 exist a `B`-linear retraction `κ : E →ₗ[B] B` and `S, W, G : Module.End B E` satisfying
 `κ ∘ m = 1`, `γ ∘ S - S = q • v • (1 - p • W)`, and `m ∘ (q • t • κ) - q • v • 1 = S ∘ G`. -/
-theorem exists_dividedPowerLine_operators {A B E T I : Type*}
+theorem _root_.IsSMulRegular.exists_dividedPowerLine_operators {A B E T I : Type*}
     [CommRing A] [CommRing B] [CommRing E] [Algebra A B] [Algebra A E] [Algebra B E]
     [IsScalarTower A B E] [AddCommGroup T] [Module B T] {p : ℕ}
     [IsAdicComplete (Ideal.span {(p : B)}) B] [IsAdicComplete (Ideal.span {(p : E)}) E]
@@ -242,7 +242,7 @@ theorem exists_dividedPowerLine_operators {A B E T I : Type*}
   have hy₀ : y 0 = 1 := by simpa using (hy 0).symm
   choose! η hγu c hη using hγu
   choose w hw using fun n ↦ (by
-    simpa [Algebra.smul_def] using exists_dividedPower_taylor hp_reg hp_dp γ.toRingHom hy
+    simpa [Algebra.smul_def] using hp_reg.exists_dividedPower_taylor hp_dp γ.toRingHom hy
       (γ.commutes t) (by simpa [Algebra.smul_def] using hγv)
       (by simpa [map_pow, map_natCast] using map_dvd (algebraMap A E) hq_dvd) n :
     ∃ w : E, γ (y (n + 1)) = y (n + 1) - algebraMap A E q * v * (y n + (p : E) * w))
@@ -263,7 +263,7 @@ theorem exists_dividedPowerLine_operators {A B E T I : Type*}
     h_ext_E.injective (b.ext fun (a, n) ↦
       shift_apply_basis hb hu₀ hy₀ hγv hγu hη hw hS hW a n),
     h_ext_E.injective (b.ext fun (a, n) ↦
-      homotopy_apply_basis hp_reg hp_dp hb hy hu₀ hη hκ hS hG a n)⟩
+      hp_reg.homotopy_apply_basis hp_dp hb hy hu₀ hη hκ hS hG a n)⟩
 
 /-- **Koszul exactness from shift and homotopy operators.** Given a `B`-linear retraction
 `κ : E →ₗ[B] B` and endomorphisms `S, W, G : Module.End B E` on a derived `r`-complete
@@ -316,11 +316,11 @@ theorem exact_baseChange_of_dividedPowerLine_operators {A B E K : Type*}
   exact ⟨_, sub_eq_zero.mp (by rw [← hx, hG_zero, map_zero])⟩
 
 /-- **Koszul exactness on the divided power line.** Under the hypotheses of
-`exists_dividedPowerLine_operators`, if `v` is a unit of `E` and `K` is an `A`-algebra in which
-`q` is a unit, then the base-changed sequence
+`IsSMulRegular.exists_dividedPowerLine_operators`, if `v` is a unit of `E` and `K` is an
+`A`-algebra in which `q` is a unit, then the base-changed sequence
 `0 → K ⊗[A] B → K ⊗[A] E →^{γ - 1} K ⊗[A] E → 0` is exact: the map `K ⊗[A] B → K ⊗[A] E` is
 injective, its range equals the kernel of `K ⊗[A] γ - 1`, and `K ⊗[A] γ - 1` is surjective. -/
-theorem exact_baseChange_dividedPowerLine {A B E K T I : Type*}
+theorem _root_.IsSMulRegular.exact_baseChange_dividedPowerLine {A B E K T I : Type*}
     [CommRing A] [CommRing B] [CommRing E] [CommRing K]
     [Algebra A B] [Algebra A E] [Algebra B E] [IsScalarTower A B E] [Algebra A K]
     [AddCommGroup T] [Module B T] {p : ℕ}
@@ -341,7 +341,7 @@ theorem exact_baseChange_dividedPowerLine {A B E K T I : Type*}
   have : IsAdicComplete (Ideal.span {(p : B)}) E :=
     (IsAdicComplete.span_algebraMap_iff (S := E) (p : B)).mp
       (by simpa [map_natCast] using ‹IsAdicComplete (Ideal.span {(p : E)}) E›)
-  obtain ⟨κ, S, W, G, hκ, hS, hG⟩ := exists_dividedPowerLine_operators hp_reg hj hb hy hu₀
+  obtain ⟨κ, S, W, G, hκ, hS, hG⟩ := hp_reg.exists_dividedPowerLine_operators hj hb hy hu₀
     hq_dvd γ hγv hγu
   exact exact_baseChange_of_dividedPowerLine_operators IsDerivedComplete.of_isAdicComplete
     hv hq_unit γ κ S W G hκ hS hG
