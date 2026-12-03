@@ -20,9 +20,9 @@ vary with `μ'` and solve for `x` using `l (β - π' y)`:
 * `TauCeti.lintegral_lintegral_sub_comm`: equality of the two iterated lower integrals against
   `l' (β - π x)` / `μ` and `l (β - π' y)` / `μ'` for any measurable `f : X × Y → ℝ≥0∞` (requiring
   no measurability of `π`, `π'` and no s-finiteness of `μ`, `μ'`).
-* `TauCeti.compProd_comap_sub_eq_map_swap`: measure-level equality
+* `Measurable.compProd_comap_sub_eq_map_swap`: measure-level equality
   `μ ⊗ₘ l'.comap (β - π ·) = (μ' ⊗ₘ l.comap (β - π' ·)).map Prod.swap`.
-* `TauCeti.lintegral_prod_add_eq`: for any measurable additive group `G` (not necessarily
+* `Measurable.lintegral_prod_add_eq`: for any measurable additive group `G` (not necessarily
   abelian), the family `β ↦ μ ⊗ₘ l'.comap (β - π ·)` disintegrates `μ.prod μ'` along
   `(x, y) ↦ π' y + π x` against a right-invariant s-finite measure `ν`.
 
@@ -43,14 +43,6 @@ open scoped ENNReal
 
 namespace TauCeti
 
-private theorem measurable_lintegral_kernel_comp
-    {α β γ : Type*} [MeasurableSpace α] [MeasurableSpace β] [MeasurableSpace γ]
-    {κ : Kernel β γ} [IsSFiniteKernel κ] (g : α → β) (hg : Measurable g)
-    {f : α → γ → ℝ≥0∞} (hf : Measurable (Function.uncurry f)) :
-    Measurable fun a ↦ ∫⁻ c, f a c ∂κ (g a) := by
-  simpa only [Kernel.comap_apply] using
-    Measurable.lintegral_kernel_prod_right (κ := κ.comap g hg) hf
-
 /-- Symmetry of fiber-convolution integrals: if s-finite kernels `l` and `l'` disintegrate `μ` and
 `μ'` along `π : X → G` and `π' : Y → G` with respect to a left- and negation-invariant measure `ν`
 on a measurable abelian group `G`, then for every `β : G` and measurable `f : X × Y → ℝ≥0∞`,
@@ -68,10 +60,16 @@ theorem lintegral_lintegral_sub_comm
     (β : G) {f : X × Y → ℝ≥0∞} (hf : Measurable f) :
     ∫⁻ x, ∫⁻ y, f (x, y) ∂l' (β - π x) ∂μ =
       ∫⁻ y, ∫⁻ x, f (x, y) ∂l (β - π' y) ∂μ' := by
-  have hmeas : Measurable fun p : G × X ↦ ∫⁻ y, f (p.2, y) ∂l' (β - p.1) :=
-    measurable_lintegral_kernel_comp (fun p : G × X ↦ β - p.1) (by fun_prop) (by fun_prop)
-  have hmeas' : Measurable fun p : G × Y ↦ ∫⁻ x, f (x, p.2) ∂l (β - p.1) :=
-    measurable_lintegral_kernel_comp (fun p : G × Y ↦ β - p.1) (by fun_prop) (by fun_prop)
+  have hmeas : Measurable fun p : G × X ↦ ∫⁻ y, f (p.2, y) ∂l' (β - p.1) := by
+    have h := Measurable.lintegral_kernel_prod_right
+      (κ := l'.comap (fun p : G × X ↦ β - p.1) (by fun_prop))
+      (f := fun p : G × X ↦ fun y ↦ f (p.2, y)) (by fun_prop)
+    simpa only [Kernel.comap_apply] using h
+  have hmeas' : Measurable fun p : G × Y ↦ ∫⁻ x, f (x, p.2) ∂l (β - p.1) := by
+    have h := Measurable.lintegral_kernel_prod_right
+      (κ := l.comap (fun p : G × Y ↦ β - p.1) (by fun_prop))
+      (f := fun p : G × Y ↦ fun x ↦ f (x, p.2)) (by fun_prop)
+    simpa only [Kernel.comap_apply] using h
   calc
     ∫⁻ x, ∫⁻ y, f (x, y) ∂l' (β - π x) ∂μ
         = ∫⁻ b, ∫⁻ x, ∫⁻ y, f (x, y) ∂l' (β - b) ∂l b ∂ν := hl _ hmeas
@@ -82,9 +80,13 @@ theorem lintegral_lintegral_sub_comm
       lintegral_congr fun b ↦ lintegral_lintegral_swap (by fun_prop)
     _ = ∫⁻ y, ∫⁻ x, f (x, y) ∂l (β - π' y) ∂μ' := (hl' _ hmeas').symm
 
+end TauCeti
+
+namespace Measurable
+
 /-- Measure-level fiber-convolution symmetry: under the hypotheses of
-`lintegral_lintegral_sub_comm` with `[SFinite μ]`, `[SFinite μ']`, and measurable `π`, `π'`, the
-composition-product `μ ⊗ₘ l'.comap (β - π ·)` equals the swap pushforward of
+`TauCeti.lintegral_lintegral_sub_comm` with `[SFinite μ]`, `[SFinite μ']`, and measurable `π`,
+`π'`, the composition-product `μ ⊗ₘ l'.comap (β - π ·)` equals the swap pushforward of
 `μ' ⊗ₘ l.comap (β - π' ·)`. -/
 theorem compProd_comap_sub_eq_map_swap
     {G X Y : Type*} [AddCommGroup G] [MeasurableSpace G] [MeasurableAdd G] [MeasurableNeg G]
@@ -104,7 +106,7 @@ theorem compProd_comap_sub_eq_map_swap
   rw [Measure.lintegral_compProd hf, lintegral_map hf measurable_swap,
     Measure.lintegral_compProd (by fun_prop)]
   simpa only [Kernel.comap_apply, Prod.swap_prod_mk] using
-    lintegral_lintegral_sub_comm hl hl' β hf
+    TauCeti.lintegral_lintegral_sub_comm hl hl' β hf
 
 /-- Disintegration of a product measure along a sum: if an s-finite kernel `l'` disintegrates an
 s-finite measure `μ'` along a `μ'`-a.e. measurable `π' : Y → G` with respect to an s-finite
@@ -122,8 +124,11 @@ theorem lintegral_prod_add_eq
     {F : G × (X × Y) → ℝ≥0∞} (hF : Measurable F) :
     ∫⁻ p, F (π' p.2 + π p.1, p) ∂(μ.prod μ') =
       ∫⁻ β, ∫⁻ p, F (β, p) ∂(μ ⊗ₘ l'.comap (fun x ↦ β - π x) (hπ.const_sub β)) ∂ν := by
-  have hmeas : Measurable fun p : X × G ↦ ∫⁻ y, F (p.2, (p.1, y)) ∂l' (p.2 - π p.1) :=
-    measurable_lintegral_kernel_comp (fun p : X × G ↦ p.2 - π p.1) (by fun_prop) (by fun_prop)
+  have hmeas : Measurable fun p : X × G ↦ ∫⁻ y, F (p.2, (p.1, y)) ∂l' (p.2 - π p.1) := by
+    have h := Measurable.lintegral_kernel_prod_right
+      (κ := l'.comap (fun p : X × G ↦ p.2 - π p.1) (by fun_prop))
+      (f := fun p : X × G ↦ fun y ↦ F (p.2, (p.1, y))) (by fun_prop)
+    simpa only [Kernel.comap_apply] using h
   have hsum : AEMeasurable (fun p : X × Y ↦ F (π' p.2 + π p.1, p)) (μ.prod μ') := by
     have h1 : AEMeasurable (fun p : X × Y ↦ π' p.2) (μ.prod μ') :=
       hπ'.comp_quasiMeasurePreserving Measure.quasiMeasurePreserving_snd
@@ -146,4 +151,4 @@ theorem lintegral_prod_add_eq
         rw [Measure.lintegral_compProd (by fun_prop)]
         simp only [Kernel.comap_apply]
 
-end TauCeti
+end Measurable
