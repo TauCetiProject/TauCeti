@@ -7,8 +7,8 @@ module
 
 public import TauCeti.Analysis.Convex.SimplicialComplex.Glue
 public import Mathlib.Analysis.Convex.Topology
-import Mathlib.Analysis.Normed.Affine.AddTorsorBases
 import Mathlib.Analysis.Convex.Measure
+import TauCeti.Analysis.Convex.Simplex
 public import Mathlib.Geometry.Euclidean.Incenter.Basic
 public import Mathlib.Geometry.Euclidean.Volume.Measure
 public import Mathlib.MeasureTheory.Integral.Lebesgue.Basic
@@ -70,8 +70,7 @@ theorem coe_cellVertices (i : Fin M.numCells) :
 @[simp]
 theorem mem_cellVertices {i : Fin M.numCells} {x : EuclideanSpace ℝ (Fin d)} :
     x ∈ M.cellVertices i ↔ x ∈ range (M.cell i).points := by
-  rw [← M.coe_cellVertices i]
-  rfl
+  rw [← Finset.mem_coe, coe_cellVertices]
 
 @[simp]
 theorem card_cellVertices (i : Fin M.numCells) : (M.cellVertices i).card = d + 1 := by
@@ -142,14 +141,8 @@ theorem closure_domainOpens :
   refine subset_antisymm (M.isClosed_domain.closure_subset_iff.mpr interior_subset) ?_
   intro x hx
   obtain ⟨i, hi⟩ := M.mem_domain.mp hx
-  have hc : Convex ℝ (M.cell i).closedInterior := by
-    rw [← Affine.Simplex.convexHull_eq_closedInterior]
-    exact convex_convexHull ℝ _
-  have hn : (interior (M.cell i).closedInterior).Nonempty := by
-    rw [← Affine.Simplex.convexHull_eq_closedInterior,
-      interior_convexHull_nonempty_iff_affineSpan_eq_top]
-    exact (M.cell i).affineSpan_eq_top finrank_euclideanSpace_fin
-  have he := hc.closure_interior_eq_closure_of_nonempty_interior hn
+  have he := (M.cell i).convex_closedInterior.closure_interior_eq_closure_of_nonempty_interior
+    ((M.cell i).interior_closedInterior_nonempty finrank_euclideanSpace_fin)
   rw [(M.cell i).isClosed_closedInterior.closure_eq] at he
   exact closure_mono (interior_mono (M.closedInterior_subset_domain i)) (he.symm ▸ hi)
 
@@ -287,24 +280,9 @@ variable {d : ℕ} [NeZero d] (M : SimplicialMesh d)
 /-- Distinct closed cells overlap only on a null set for Lebesgue measure. -/
 theorem pairwise_aedisjoint_closedInterior :
     Pairwise fun i j => AEDisjoint (volume : Measure (EuclideanSpace ℝ (Fin d)))
-      (M.cell i).closedInterior (M.cell j).closedInterior := by
-  intro i j hij
-  have hnull (k : Fin M.numCells) :
-      volume ((M.cell k).closedInterior \ (M.cell k).interior) = 0 := by
-    rw [Affine.Simplex.closedInterior_sdiff_interior]
-    apply measure_iUnion_null
-    intro l
-    exact measure_mono_null ((M.cell k).faceOpposite l).closedInterior_subset_affineSpan
-      (Measure.addHaar_affineSubspace _ _ (fun htop =>
-        (M.cell k).points_notMem_affineSpan_faceOpposite l (by
-          rw [htop]
-          exact AffineSubspace.mem_top ℝ _ _)))
-  have hae (k : Fin M.numCells) :
-      (M.cell k).interior =ᵐ[(volume : Measure (EuclideanSpace ℝ (Fin d)))]
-        (M.cell k).closedInterior := by
-    rw [ae_eq_set]
-    exact ⟨by simp [sdiff_eq_empty.mpr (M.cell k).interior_subset_closedInterior], hnull k⟩
-  exact (M.disjoint_interior hij).aedisjoint.congr (hae i).symm (hae j).symm
+      (M.cell i).closedInterior (M.cell j).closedInterior :=
+  fun i j hij => (M.disjoint_interior hij).aedisjoint.congr
+    (M.cell i).interior_ae_eq_closedInterior.symm (M.cell j).interior_ae_eq_closedInterior.symm
 
 /-- Lebesgue measure on the mesh region is the sum of the restricted cell measures. -/
 theorem restrict_domain :
@@ -328,8 +306,7 @@ theorem restrict_domainOpens :
     refine mem_iUnion.mpr ⟨i, subset_closure hi, ?_⟩
     exact fun h => hx.2 (interior_mono (M.closedInterior_subset_domain i) h)
   refine measure_mono_null hsub (measure_iUnion_null fun i => ?_)
-  rw [← Affine.Simplex.convexHull_eq_closedInterior]
-  exact (convex_convexHull ℝ _).addHaar_frontier volume
+  exact (M.cell i).convex_closedInterior.addHaar_frontier volume
 
 /-- Integrating a nonnegative function on the mesh region amounts to summing its integrals
 on the closed cells, with shared faces counted only up to null sets. -/
