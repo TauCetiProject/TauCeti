@@ -84,9 +84,6 @@ variable {E H M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDim
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless] [TopologicalSpace M]
   [ChartedSpace H M] [IsManifold I ∞ M] [T2Space M] [NormedAddCommGroup F] [NormedSpace ℝ F]
 
-private theorem fract_mem_Icc (t : ℝ) : Int.fract t ∈ Icc (0 : ℝ) 1 :=
-  ⟨Int.fract_nonneg t, (Int.fract_lt_one t).le⟩
-
 /-! ### Straight cylinders through a Euclidean space -/
 
 section Segment
@@ -317,9 +314,9 @@ private theorem eventually_forall_mem_and_dist_lt {E' : Type*} [NormedAddCommGro
   filter_upwards [hγ, hW, hclose] with i hi hiW hiδ
   refine ⟨hi, fun t ↦ ?_, fun t ↦ ?_⟩
   · rw [← hi.2.apply_fract t]
-    exact hiW _ (fract_mem_Icc t)
+    exact hiW _ (unitInterval.fract_mem t)
   · rw [← hi.2.apply_fract t, ← hxp.apply_fract t]
-    exact hiδ _ (fract_mem_Icc t)
+    exact hiδ _ (unitInterval.fract_mem t)
 
 /-! ### Cylinders between nearby loops -/
 
@@ -341,7 +338,7 @@ theorem exists_isLoopCylinder_tendsto_rectangleIntegral {φ : RoughForm I M F 2}
       Tendsto (fun i ↦ rectangleIntegral φ (w i) (0, 0) (1, 1)) l (𝓝 0) := by
   -- A Euclidean retraction near the image `K` of `x`.
   have hKc : IsCompact (x '' Icc 0 1) := isCompact_Icc.image hx.continuous
-  have hxK (t : ℝ) : x t ∈ x '' Icc 0 1 := ⟨_, fract_mem_Icc t, hxp.apply_fract t⟩
+  have hxK (t : ℝ) : x t ∈ x '' Icc 0 1 := ⟨_, unitInterval.fract_mem t, hxp.apply_fract t⟩
   obtain ⟨n, Φ, R, W, V, hWo, hKW, hΦ, hVo, hΦV, hR, hRΦ⟩ :=
     exists_euclidean_retraction_of_isCompact (I := I) hKc ⟨_, hxK 0⟩
   obtain ⟨δ, hδ, hδV⟩ := (hKc.image hΦ.continuous).exists_thickening_subset_open hVo
