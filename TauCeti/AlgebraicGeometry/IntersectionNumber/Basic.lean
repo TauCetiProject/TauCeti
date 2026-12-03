@@ -454,21 +454,20 @@ theorem intersectionNumber_mul_of_topologicalKrullDim_le_one (hC : topologicalKr
 changes sign under inversion. -/
 theorem intersectionNumber_inv_of_topologicalKrullDim_le_one (hC : topologicalKrullDim C ≤ 1)
     (a : LineBundleClass X) : intersectionNumber k ι a⁻¹ = -intersectionNumber k ι a := by
-  have h := intersectionNumber_mul_of_topologicalKrullDim_le_one k ι hC a⁻¹ a
-  rw [inv_mul_cancel, intersectionNumber_one] at h
-  omega
+  have : RelativeDimensionLE 1 (C ↘ Spec (.of k)) := (relativeDimensionLE_iff_of_field _).mpr hC
+  have := Scheme.Modules.finiteDimensional_cohomology_trivial_of_topologicalKrullDim_le_one k
+    (X := C) hC
+  exact intersectionNumber_inv_of_isIntegral k ι a
 
 /-- The intersection number of a power of a class with an integral scheme proper over `k` of
 dimension at most one is the corresponding multiple. -/
 theorem intersectionNumber_pow_of_topologicalKrullDim_le_one (hC : topologicalKrullDim C ≤ 1)
     (a : LineBundleClass X) (n : ℕ) :
     intersectionNumber k ι (a ^ n) = n * intersectionNumber k ι a := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    rw [pow_succ, intersectionNumber_mul_of_topologicalKrullDim_le_one k ι hC, ih]
-    push_cast
-    ring
+  have : RelativeDimensionLE 1 (C ↘ Spec (.of k)) := (relativeDimensionLE_iff_of_field _).mpr hC
+  have := Scheme.Modules.finiteDimensional_cohomology_trivial_of_topologicalKrullDim_le_one k
+    (X := C) hC
+  exact intersectionNumber_pow_of_isIntegral k ι a n
 
 end ProperCurve
 
