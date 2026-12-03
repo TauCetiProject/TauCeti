@@ -264,7 +264,8 @@ theorem ext_of_isSeparated_of_jointly_injective (f : X ⟶ Y) [IsSeparated f]
   subst hI
   have hmk : CommRingCat.ofHom (Ideal.Quotient.mk (⊥ : Ideal R)) =
       (RingEquiv.quotientBot R).toCommRingCatIso.inv := by
-    ext; rfl
+    ext r
+    simp [RingEquiv.quotientBot_symm_mk]
   have : IsIso (equalizer.ι u v) := by rw [he, hmk]; infer_instance
   rw [← cancel_epi (equalizer.ι u v), equalizer.condition]
 
