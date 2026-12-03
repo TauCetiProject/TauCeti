@@ -53,8 +53,8 @@ theorem tendsto_log_add_one_div_atTop :
   refine h.congr fun y ↦ ?_
   simp
 
-/-- `log x · log (1 - x) → 0` as `x → 0+`: near `0` the second factor is at most `2 x` in
-absolute value, and `x log x → 0`. -/
+/-- `log x · log (1 - x) → 0` as `x → 0+`. This fixes the constant in Euler's reflection formula
+for the dilogarithm. -/
 theorem tendsto_log_mul_log_one_sub_nhdsGT_zero :
     Tendsto (fun x : ℝ ↦ log x * log (1 - x)) (𝓝[>] 0) (𝓝 0) := by
   have h := ((tendsto_log_mul_rpow_nhdsGT_zero zero_lt_one).const_mul 2).abs

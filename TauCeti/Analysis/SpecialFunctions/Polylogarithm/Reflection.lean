@@ -89,7 +89,7 @@ functions are principal and analytic. -/
 private lemma polylog_reflection_of_mem {z : ℂ} (hz : z.im ≠ 0 ∨ z.re ∈ Ioo (0 : ℝ) 1) :
     polylog 2 z + polylog 2 (1 - z) =
       (Real.pi : ℂ) ^ 2 / 6 - Complex.log z * Complex.log (1 - z) := by
-  have hc : ((1 / 2 : ℝ) : ℂ).im ≠ 0 ∨ ((1 / 2 : ℝ) : ℂ).re ∈ Ioo (0 : ℝ) 1 :=
+  have hc_mem : ((1 / 2 : ℝ) : ℂ).im ≠ 0 ∨ ((1 / 2 : ℝ) : ℂ).re ∈ Ioo (0 : ℝ) 1 :=
     Or.inr (by rw [Complex.ofReal_re]; norm_num)
   have hVs := (convex_Ioo (0 : ℝ) 1).starConvex_setOf_im_ne_zero_or_re_mem (c := 1 / 2)
     (by norm_num)
@@ -104,9 +104,9 @@ private lemma polylog_reflection_of_mem {z : ℂ} (hz : z.im ≠ 0 ∨ z.re ∈ 
   have hconst : ∀ w : ℂ, w.im ≠ 0 ∨ w.re ∈ Ioo (0 : ℝ) 1 →
       reflectionDefect w = reflectionDefect ((1 / 2 : ℝ) : ℂ) := fun w hw ↦
     (TauCeti.isOpen_setOf_im_ne_zero_or_re_mem isOpen_Ioo).is_const_of_deriv_eq_zero
-      (hVs.isPathConnected hc).isConnected.isPreconnected
+      (hVs.isPathConnected hc_mem).isConnected.isPreconnected
       (fun u hu ↦ (hD u hu).differentiableAt.differentiableWithinAt)
-      (fun u hu ↦ (hD u hu).deriv) hw hc
+      (fun u hu ↦ (hD u hu).deriv) hw hc_mem
   -- The constant is the limit of the defect as `x → 0+` through `(0, 1)`.
   have hlim : Tendsto (fun x : ℝ ↦ reflectionDefect x) (𝓝[>] 0) (𝓝 ((Real.pi : ℂ) ^ 2 / 6)) := by
     have h0 : Tendsto (fun x : ℝ ↦ polylog 2 x) (𝓝[>] 0) (𝓝 0) := by
@@ -127,11 +127,11 @@ private lemma polylog_reflection_of_mem {z : ℂ} (hz : z.im ≠ 0 ∨ z.re ∈ 
       rw [Function.comp_apply, Complex.ofReal_mul, Complex.ofReal_log hx.1.le,
         Complex.ofReal_log (by linarith [hx.2]), Complex.ofReal_sub, Complex.ofReal_one]
     simpa [reflectionDefect] using (h0.add h1).add h2
-  have hc : reflectionDefect ((1 / 2 : ℝ) : ℂ) = (Real.pi : ℂ) ^ 2 / 6 := by
+  have hc_val : reflectionDefect ((1 / 2 : ℝ) : ℂ) = (Real.pi : ℂ) ^ 2 / 6 := by
     refine tendsto_nhds_unique (tendsto_const_nhds.congr' ?_) hlim
     filter_upwards [Ioo_mem_nhdsGT (by norm_num : (0 : ℝ) < 1)] with x hx
     exact (hconst x (Or.inr (by simpa using hx))).symm
-  have h := (hconst z hz).trans hc
+  have h := (hconst z hz).trans hc_val
   simp only [reflectionDefect] at h
   linear_combination h
 
@@ -147,7 +147,7 @@ private lemma polylog_reflection_of_neg {x : ℝ} (hx : x < 0) :
   -- Each of the four terms is continuous within the upper half-plane at `x`.
   have hL : ContinuousWithinAt (polylog 2) S x :=
     (continuousAt_polylog (Or.inl (by exact_mod_cast (by linarith : x ≠ 1)))
-      (Or.inr (Or.inr (by simp; linarith)))).continuousWithinAt
+      (Or.inr (Or.inr (by simpa using hx.le.trans zero_le_one)))).continuousWithinAt
   have hR : ContinuousWithinAt (fun w ↦ polylog 2 (1 - w)) S x :=
     (continuousWithinAt_polylog_im_nonpos 2 (Or.inr le_rfl)).comp
       (by fun_prop : Continuous fun w : ℂ ↦ 1 - w).continuousWithinAt
@@ -194,21 +194,17 @@ theorem polylog_reflection (z : ℂ) :
   rw [Complex.ofReal_sub, Complex.ofReal_one, sub_sub_cancel, ← hz] at h'
   linear_combination h'
 
-/-- **The dilogarithm at `1/2`.** `Li₂(1/2) = π² / 12 - (log 2)² / 2`, from Euler's reflection
-formula at `z = 1/2`. -/
+/-- **The dilogarithm at `1/2`.** `Li₂(1/2) = π² / 12 - (log 2)² / 2`. -/
 theorem polylog_two_half :
     polylog 2 (1 / 2) = (Real.pi : ℂ) ^ 2 / 12 - (Real.log 2 : ℂ) ^ 2 / 2 := by
   have h := polylog_reflection (1 / 2)
   have hlog : Complex.log (1 / 2) = -(Real.log 2 : ℂ) := by
-    rw [← Complex.ofReal_neg, ← Real.log_inv, ← one_div,
-      Complex.ofReal_log (by norm_num : (0 : ℝ) ≤ 1 / 2)]
-    norm_num
+    simpa using (Complex.ofReal_log (by norm_num : (0 : ℝ) ≤ 1 / 2)).symm
   rw [show (1 : ℂ) - 1 / 2 = 1 / 2 by norm_num, hlog] at h
   linear_combination h / 2
 
 /-- **The dilogarithm at `2`.** The total value `Li₂(2)`, the limit from the lower half-plane, is
-`π² / 4 - π i log 2`; this follows from Euler's reflection formula at `z = -1` and
-`Li₂(-1) = -π² / 12`. -/
+`π² / 4 - π i log 2`. -/
 theorem polylog_two_two :
     polylog 2 2 = (Real.pi : ℂ) ^ 2 / 4 - Real.pi * Complex.I * (Real.log 2 : ℂ) := by
   have h := polylog_reflection (-1)
