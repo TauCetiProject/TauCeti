@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Parameters
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
+import TauCeti.Analysis.SpecialFunctions.Pow.Real
 
 /-!
 # Size of the logarithmic window for the level prime
@@ -27,6 +28,21 @@ public section
 namespace TauCeti.OneSidedBound.Parameters
 
 open Filter Real
+
+/-- If `q₂(s) ≤ x^(33 q₀ d)` and `66 q₀ d ≤ (ε/6) A`, then the squared level is at most
+`W^A` for the logarithmic window width `W = x^(ε/6)` at cutoff `x ≥ 1`. -/
+theorem q₂_sq_le_window_pow (P : Parameters) {ε : ℝ} {A x s : ℕ}
+    (hx : 1 ≤ x) (hA : (66 : ℝ) * P.q₀ * P.d ≤ (ε / 6) * A)
+    (hq : P.q₂ s ≤ x ^ (33 * (P.q₀ * P.d))) :
+    (P.q₂ s : ℝ) ^ 2 ≤ ((x : ℝ) ^ (ε / 6)) ^ A := by
+  have hx₁ : 1 ≤ (x : ℝ) := by exact_mod_cast hx
+  have hq' : (P.q₂ s : ℝ) ≤ (x : ℝ) ^ (33 * (P.q₀ * P.d) : ℕ) := by exact_mod_cast hq
+  calc
+    (P.q₂ s : ℝ) ^ 2 ≤ ((x : ℝ) ^ (33 * (P.q₀ * P.d) : ℕ)) ^ 2 := by gcongr
+    _ = (x : ℝ) ^ ((33 * (P.q₀ * P.d)) * 2 : ℕ) := (pow_mul _ _ _).symm
+    _ ≤ ((x : ℝ) ^ (ε / 6)) ^ A := Real.pow_le_rpow_pow_of_le_mul hx₁ (by
+      push_cast
+      nlinarith only [hA])
 
 /-- Choose a natural exponent parameter `A` with `66 q₀ d ≤ (ε/6) A` and put `W = x^(ε/6)`.
 For all sufficiently large integers `x`, suppose the lift count satisfies `1 ≤ m ≤ 2√x` and
@@ -78,16 +94,6 @@ theorem eventually_level_prime_window_bounds (P : Parameters) {ε : ℝ} {A : �
         exact mul_le_mul_of_nonneg_right hW (by positivity) |>.trans_eq (mul_comm _ _)
   · rw [le_sqrt (zero_le_one.trans hW₁) hL₁]
     exact (pow_le_pow_right₀ hW₁ (by decide : 2 ≤ 6)).trans hL
-  · have hq' : (P.q₂ s : ℝ) ≤ (x : ℝ) ^ (33 * (P.q₀ * P.d) : ℕ) := by exact_mod_cast hq
-    calc
-      (P.q₂ s : ℝ) ^ 2 ≤ ((x : ℝ) ^ (33 * (P.q₀ * P.d) : ℕ)) ^ 2 := by gcongr
-      _ = (x : ℝ) ^ ((66 : ℝ) * P.q₀ * P.d) := by
-        rw [← pow_mul, ← Real.rpow_natCast]
-        push_cast
-        ring_nf
-      _ ≤ W ^ A := by
-        rw [hWA]
-        exact rpow_le_rpow_of_exponent_le hx₁ hA
-      _ ≤ W ^ (A + 7) := pow_le_pow_right₀ hW₁ (Nat.le_add_right _ _)
+  · exact (P.q₂_sq_le_window_pow hx hA hq).trans (pow_le_pow_right₀ hW₁ (Nat.le_add_right _ _))
 
 end TauCeti.OneSidedBound.Parameters
