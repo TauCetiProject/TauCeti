@@ -36,13 +36,13 @@ moment map of the unitary action on `CPⁿ` for `-2π ω_FS`
   `μ^⊥(L)` is the stabilizer of `L`.
 * **The Grassmannian.** A line `L` is a point `Π_L` of the Grassmannian `G(ℂⁿ⁺¹, 1)` in
   projection form, and this identifies `CPⁿ` with `G(ℂⁿ⁺¹, 1)`
-  (`TauCeti.ComplexProjectiveSpace.grassmannianHomeomorph`), unitarily equivariantly. Composing with
+  (`TauCeti.ComplexProjectiveSpace.homeomorphGrassmannian`), unitarily equivariantly. Composing with
   the passage `P ↦ 1 - P` to orthogonal complements (`Euclidean.grassmannianOrthogonalHomeomorph`)
   identifies `CPⁿ` with the Grassmannian `G(ℂⁿ⁺¹, n)` of hyperplanes, and under this
   identification `μ^⊥` is the inclusion moment map `W ↦ ⟨Π_W, ·⟩` of the orbit of rank-`n`
   projectors (`Euclidean.grassmannian.unitaryCovector`):
   `μ^⊥(L) = ⟨Π_(L^⊥), ·⟩`
-  (`unitaryCovector_grassmannianOrthogonalHomeomorph_grassmannianHomeomorph`, in the namespace
+  (`unitaryCovector_grassmannianOrthogonalHomeomorph_homeomorphGrassmannian`, in the namespace
   `TauCeti.ComplexProjectiveSpace`).
 * **The symplectic form.** Since `μ` is a moment map for `-2π ω_FS`, its negative shifted by the
   invariant covector `⟨1, ·⟩` is a moment map for `+2π ω_FS`. Read on the Lie algebra of the Lie
@@ -65,7 +65,7 @@ covectors differ by the invariant `⟨1, ·⟩` and a sign.
 
 * `TauCeti.ComplexProjectiveSpace.range_unitaryOrthogonalMomentMap`: the image of `μ^⊥` is the
   coadjoint orbit of `⟨diag(0, 1, …, 1), ·⟩`.
-* `unitaryCovector_grassmannianOrthogonalHomeomorph_grassmannianHomeomorph`: `μ^⊥(L)` is the
+* `unitaryCovector_grassmannianOrthogonalHomeomorph_homeomorphGrassmannian`: `μ^⊥(L)` is the
   covector of the hyperplane `L^⊥`.
 * `TauCeti.ComplexProjectiveSpace.isEquivariantMomentMap_unitaryGroupOrthogonalMomentMap`: `μ^⊥` is
   a coadjoint-equivariant moment map of the Lie group `U(n + 1)` for `+2π ω_FS`.
@@ -100,7 +100,7 @@ variable {n : ℕ}
 variable (n) in
 /-- The **orthogonal moment map** on `CPⁿ`: the line `L` goes to `⟨1, ·⟩ - ⟨Π_L, ·⟩` on
 `𝔲(n + 1)`. It is the covector `⟨Π_(L^⊥), ·⟩ = -i tr(Π_(L^⊥) ·)` of the orthogonal hyperplane
-`L^⊥`, by `unitaryCovector_grassmannianOrthogonalHomeomorph_grassmannianHomeomorph`. -/
+`L^⊥`, by `unitaryCovector_grassmannianOrthogonalHomeomorph_homeomorphGrassmannian`. -/
 def unitaryOrthogonalMomentMap (x : ComplexProjectiveSpace n) :
     Dual ℝ (unitaryLieAlgebra (Fin (n + 1))) :=
   unitaryTorusDualInclusion (Fin (n + 1)) 1 - unitaryMomentMap n x
@@ -170,24 +170,24 @@ theorem stabilizer_unitaryCoadjointRepresentation_unitaryOrthogonalMomentMap
 /-- **The moment map is the inclusion moment map of the line orbit**: the moment covector
 `μ(L) = ⟨Π_L, ·⟩` of a line is the covector of the point `Π_L` of `G(ℂⁿ⁺¹, 1)`. -/
 @[simp]
-theorem unitaryCovector_grassmannianHomeomorph (x : ComplexProjectiveSpace n) :
-    Euclidean.grassmannian.unitaryCovector (grassmannianHomeomorph n x) = unitaryMomentMap n x := by
+theorem unitaryCovector_homeomorphGrassmannian (x : ComplexProjectiveSpace n) :
+    Euclidean.grassmannian.unitaryCovector (homeomorphGrassmannian n x) = unitaryMomentMap n x := by
   rw [Euclidean.grassmannian.unitaryCovector_def, unitaryMomentMap_def]
   congr 1
-  exact Subtype.ext <| by simp only [coe_grassmannianHomeomorph, StarAlgEquiv.symm_apply_apply]
+  exact Subtype.ext <| by simp only [coe_homeomorphGrassmannian, StarAlgEquiv.symm_apply_apply]
 
 /-- **The orthogonal moment covector of `L` is the covector of the hyperplane `L^⊥`**: passing
 from the point `Π_L` of `G(ℂⁿ⁺¹, 1)` to the orthogonal complement `Π_(L^⊥) = 1 - Π_L` in
 `G(ℂⁿ⁺¹, n)`, the inclusion moment map of the orbit of rank-`n` projectors gives
 `⟨Π_(L^⊥), ·⟩ = μ^⊥(L)`. So `L ↦ L^⊥`, a homeomorphism `CPⁿ ≃ₜ G(ℂⁿ⁺¹, n)`, intertwines `μ^⊥`
 with the inclusion moment map of the Grassmannian of hyperplanes. -/
-theorem unitaryCovector_grassmannianOrthogonalHomeomorph_grassmannianHomeomorph
+theorem unitaryCovector_grassmannianOrthogonalHomeomorph_homeomorphGrassmannian
     (h : 1 + n = finrank ℂ (EuclideanSpace ℂ (Fin (n + 1)))) (x : ComplexProjectiveSpace n) :
     Euclidean.grassmannian.unitaryCovector
-        (Euclidean.grassmannianOrthogonalHomeomorph h (grassmannianHomeomorph n x)) =
+        (Euclidean.grassmannianOrthogonalHomeomorph h (homeomorphGrassmannian n x)) =
       unitaryOrthogonalMomentMap n x := by
   rw [Euclidean.grassmannian.unitaryCovector_grassmannianOrthogonalHomeomorph,
-    unitaryCovector_grassmannianHomeomorph, unitaryOrthogonalMomentMap_def]
+    unitaryCovector_homeomorphGrassmannian, unitaryOrthogonalMomentMap_def]
 
 /-! ### The action of the Lie group `U(n + 1)` -/
 
@@ -233,15 +233,9 @@ theorem isEquivariantMomentMap_unitaryGroupOrthogonalMomentMap :
     ((2 * Real.pi) • fubiniStudyForm n).IsEquivariantMomentMap
       (unitaryGroupOrthogonalMomentMap n) := by
   -- The covector `⟨1, ·⟩`, read on the Lie algebra of the Lie group, is coadjoint invariant.
-  have hν (g : unitaryGroup (Fin (n + 1)) ℂ) :
-      coadjointRepresentation ℝ (Unitary.model (Matrix (Fin (n + 1)) (Fin (n + 1)) ℂ))
-          (unitaryGroup (Fin (n + 1)) ℂ) g
-          ((unitaryTorusDualInclusion (Fin (n + 1)) 1).comp
-            (LinearMap.ofClass (unitaryLieAlgebraEquiv (Fin (n + 1))))) =
-        (unitaryTorusDualInclusion (Fin (n + 1)) 1).comp
-          (LinearMap.ofClass (unitaryLieAlgebraEquiv (Fin (n + 1)))) :=
-    mem_stabilizer_coadjointRepresentation_unitaryTorusDualInclusion_comp_iff.2
-      fun _ _ h ↦ absurd rfl h
+  have hν (g : unitaryGroup (Fin (n + 1)) ℂ) :=
+    mem_stabilizer_coadjointRepresentation_unitaryTorusDualInclusion_comp_iff (s := 1) (U := g) |>.2
+      (by simp)
   convert (isEquivariantMomentMap_unitaryGroupMomentMap (n := n)).neg.add_const hν using 1
   · module
   · ext x ξ

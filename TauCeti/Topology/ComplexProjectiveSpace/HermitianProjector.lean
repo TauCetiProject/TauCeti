@@ -22,15 +22,15 @@ Hermitian matrix, by transporting `Projectivization.hermitianProjector` along
 
 Read as an operator of `ℂⁿ⁺¹ = EuclideanSpace ℂ (Fin (n + 1))`, the projector `Π_L` is a point of
 the Grassmannian `G(ℂⁿ⁺¹, 1)` in projection form (`Euclidean.grassmannian`). The homeomorphism
-`TauCeti.ComplexProjectiveSpace.grassmannianHomeomorph : CPⁿ ≃ₜ G(ℂⁿ⁺¹, 1)` is the composite of
+`TauCeti.ComplexProjectiveSpace.homeomorphGrassmannian : CPⁿ ≃ₜ G(ℂⁿ⁺¹, 1)` is the composite of
 `TauCeti.ComplexProjectiveSpace.homeomorphFiniteGrassmannian` with
 `Euclidean.grassmannian.finiteGrassmannianHomeomorph`, and it sends `L` to `Π_L`
-(`TauCeti.ComplexProjectiveSpace.coe_grassmannianHomeomorph`).
+(`TauCeti.ComplexProjectiveSpace.coe_homeomorphGrassmannian`).
 
 ## Main definitions
 
 * `TauCeti.ComplexProjectiveSpace.hermitianProjector`: the orthogonal projector `Π_L` of a line.
-* `TauCeti.ComplexProjectiveSpace.grassmannianHomeomorph`: `CPⁿ` as the Grassmannian of lines in
+* `TauCeti.ComplexProjectiveSpace.homeomorphGrassmannian`: `CPⁿ` as the Grassmannian of lines in
   projection form.
 
 ## Main results
@@ -41,9 +41,9 @@ the Grassmannian `G(ℂⁿ⁺¹, 1)` in projection form (`Euclidean.grassmannian
   `Π_[y] = y y*`.
 * `TauCeti.ComplexProjectiveSpace.coe_hermitianProjector_smul`: the projector is unitarily
   equivariant, `Π_(A L) = A Π_L A*`.
-* `TauCeti.ComplexProjectiveSpace.coe_grassmannianHomeomorph`: the point of `G(ℂⁿ⁺¹, 1)` of a line
+* `TauCeti.ComplexProjectiveSpace.coe_homeomorphGrassmannian`: the point of `G(ℂⁿ⁺¹, 1)` of a line
   `L` is the operator of `Π_L`.
-* `TauCeti.ComplexProjectiveSpace.grassmannianHomeomorph_smul`: the identification with
+* `TauCeti.ComplexProjectiveSpace.homeomorphGrassmannian_smul`: the identification with
   `G(ℂⁿ⁺¹, 1)` is unitarily equivariant.
 -/
 
@@ -111,18 +111,18 @@ projection onto it, a point of `G(ℂⁿ⁺¹, 1)` (`Euclidean.grassmannian`). T
 the identification `TauCeti.ComplexProjectiveSpace.homeomorphFiniteGrassmannian` of `CPⁿ` with
 the rank-one finite Grassmannian and of `Euclidean.grassmannian.finiteGrassmannianHomeomorph`. Its
 value at `L` is the operator of the projector `Π_L`
-(`TauCeti.ComplexProjectiveSpace.coe_grassmannianHomeomorph`). -/
-def grassmannianHomeomorph :
+(`TauCeti.ComplexProjectiveSpace.coe_homeomorphGrassmannian`). -/
+def homeomorphGrassmannian :
     ComplexProjectiveSpace n ≃ₜ Euclidean.grassmannian ℂ (EuclideanSpace ℂ (Fin (n + 1))) 1 :=
   (homeomorphFiniteGrassmannian n).trans
     (Euclidean.grassmannian.finiteGrassmannianHomeomorph 1
       (LinearIsometryEquiv.refl ℂ (EuclideanSpace ℂ (Fin (n + 1)))))
 
-/-- **The point of `G(ℂⁿ⁺¹, 1)` of a line is its projector**: `grassmannianHomeomorph n L` is the
+/-- **The point of `G(ℂⁿ⁺¹, 1)` of a line is its projector**: `homeomorphGrassmannian n L` is the
 operator of `ℂⁿ⁺¹` with matrix `Π_L`. -/
 @[simp]
-theorem coe_grassmannianHomeomorph (x : ComplexProjectiveSpace n) :
-    (grassmannianHomeomorph n x :
+theorem coe_homeomorphGrassmannian (x : ComplexProjectiveSpace n) :
+    (homeomorphGrassmannian n x :
         EuclideanSpace ℂ (Fin (n + 1)) →L[ℂ] EuclideanSpace ℂ (Fin (n + 1))) =
       toEuclideanCLM (n := Fin (n + 1)) (𝕜 := ℂ)
         (hermitianProjector n x : Matrix (Fin (n + 1)) (Fin (n + 1)) ℂ) := by
@@ -143,24 +143,19 @@ theorem coe_grassmannianHomeomorph (x : ComplexProjectiveSpace n) :
       rw [InnerProductSpace.symm_toEuclideanLin_rankOne, rankOneHermitianProjector_def,
         EuclideanSpace.star_dotProduct_self_eq_norm_sq, hy]
       simp
-    have hrefl : (LinearIsometryEquiv.refl ℂ (EuclideanSpace ℂ (Fin (n + 1)))).symm y = y :=
-      LinearIsometryEquiv.symm_apply_eq _ |>.2 (by rw [LinearIsometryEquiv.coe_refl, id])
     ext1 v
-    rw [grassmannianHomeomorph, Homeomorph.trans_apply,
-      Euclidean.grassmannian.coe_finiteGrassmannianHomeomorph_apply, hS,
-      coe_hermitianProjector_mk, hP, toEuclideanCLM_apply, LinearEquiv.apply_symm_apply]
-    simp [Submodule.starProjection_singleton, hy, hrefl]
+    simp [homeomorphGrassmannian, hS, hP, Submodule.starProjection_singleton, hy,
+      ← LinearIsometryEquiv.coe_symm_toLinearEquiv]
 
 /-- **The identification with the Grassmannian of lines is unitarily equivariant**: a unitary
 matrix `A` acts on `G(ℂⁿ⁺¹, 1)` by conjugation with its unitary operator of `ℂⁿ⁺¹`. -/
 @[simp]
-theorem grassmannianHomeomorph_smul (A : unitaryGroup (Fin (n + 1)) ℂ)
+theorem homeomorphGrassmannian_smul (A : unitaryGroup (Fin (n + 1)) ℂ)
     (x : ComplexProjectiveSpace n) :
-    grassmannianHomeomorph n (A • x) =
-      matrixUnitaryContinuousMulEquivEuclidean (Fin (n + 1)) ℂ A • grassmannianHomeomorph n x :=
+    homeomorphGrassmannian n (A • x) =
+      matrixUnitaryContinuousMulEquivEuclidean (Fin (n + 1)) ℂ A • homeomorphGrassmannian n x :=
   Subtype.ext <| by
-    rw [Euclidean.grassmannian.coe_smul, coe_grassmannianHomeomorph, coe_grassmannianHomeomorph,
-      coe_hermitianProjector_smul, coe_matrixUnitaryContinuousMulEquivEuclidean, map_mul, map_mul,
-      map_star]
+    simp [Euclidean.grassmannian.coe_smul, coe_hermitianProjector_smul,
+      coe_matrixUnitaryContinuousMulEquivEuclidean, map_star]
 
 end TauCeti.ComplexProjectiveSpace
