@@ -158,9 +158,10 @@ theorem unitSquareClass_of_not_isUnit {x : M} (hx : ¬IsUnit x) : unitSquareClas
   MulChar.map_nonunit (MulChar.ofUnitHom (of Mˣ).toHomUnits) hx
 
 /-- The augmentation sends the square class of a unit to `1`. -/
-theorem counitAlgHom_unitSquareClass {x : M} (hx : IsUnit x) :
-    Bialgebra.counitAlgHom ℤ (ElementaryTwoQuotientGroupRing Mˣ) (unitSquareClass M x) = 1 := by
-  rw [unitSquareClass_of_isUnit hx, Bialgebra.counitAlgHom_apply, counit_of]
+@[simp]
+theorem counit_unitSquareClass {x : M} (hx : IsUnit x) :
+    Coalgebra.counit (R := ℤ) (unitSquareClass M x) = 1 := by
+  rw [unitSquareClass_of_isUnit hx, counit_of]
 
 /-- A monoid homomorphism maps the square class of a unit to the square class of its image. -/
 theorem map_unitSquareClass {F : Type*} [FunLike F M N] [MonoidHomClass F M N] (f : F) {x : M}

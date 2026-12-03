@@ -378,9 +378,9 @@ private theorem augmentation_fiveTerm_coeff {x y : A} (h : IsFiveTermAdmissible 
     Bialgebra.counitAlgHom ℤ _ (unitSquareClass A x) = 1 ∧
       Bialgebra.counitAlgHom ℤ _ (unitSquareClass A (x⁻¹ʳ - 1)) = 1 ∧
       Bialgebra.counitAlgHom ℤ _ (unitSquareClass A (1 - x)) = 1 :=
-  ⟨counitAlgHom_unitSquareClass (mem_exceptionalUnits.1 h.left_mem).1,
-    counitAlgHom_unitSquareClass (isUnit_ringInverse_sub_one h.left_mem),
-    counitAlgHom_unitSquareClass (mem_exceptionalUnits.1 h.left_mem).2⟩
+  ⟨counit_unitSquareClass (mem_exceptionalUnits.1 h.left_mem).1,
+    counit_unitSquareClass (isUnit_ringInverse_sub_one h.left_mem),
+    counit_unitSquareClass (mem_exceptionalUnits.1 h.left_mem).2⟩
 
 variable (A) in
 /-- The *forgetful map* `RP(A) → P(A)`, `[x] ↦ [x]`, semilinear over the augmentation: it forgets
@@ -432,10 +432,14 @@ theorem augmentationSubmodule_le_ker_forget :
   intro r hr z _
   rw [LinearMap.mem_ker, LinearMap.map_smulₛₗ, RingHom.coe_coe, RingHom.mem_ker.1 hr, zero_smul]
 
-private theorem mkQ_smul (c : ElementaryTwoQuotientGroupRing Aˣ) (z : refinedPreBloch A) :
-    (augmentationSubmodule A).mkQ (c • z) =
-      Bialgebra.counitAlgHom ℤ _ c • (augmentationSubmodule A).mkQ z := by
-  rw [← map_zsmul, ← Int.cast_smul_eq_zsmul (ElementaryTwoQuotientGroupRing Aˣ), ← sub_eq_zero,
+/-- On the coinvariants of the refined pre-Bloch module, scalar multiplication by a coefficient
+acts as multiplication by its integer augmentation. -/
+theorem mk_smul_augmentationSubmodule (c : ElementaryTwoQuotientGroupRing Aˣ)
+    (z : refinedPreBloch A) :
+    (Submodule.Quotient.mk (c • z) : refinedPreBloch A ⧸ augmentationSubmodule A) =
+      Bialgebra.counitAlgHom ℤ _ c • Submodule.Quotient.mk z := by
+  rw [← Submodule.mkQ_apply, ← Submodule.mkQ_apply, ← map_zsmul,
+    ← Int.cast_smul_eq_zsmul (ElementaryTwoQuotientGroupRing Aˣ), ← sub_eq_zero,
     ← map_sub, ← sub_smul, Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero]
   exact smul_mem_augmentationSubmodule (by rw [map_sub, map_intCast, Int.cast_id, sub_self]) z
 
@@ -448,7 +452,8 @@ private noncomputable def ofCoinvariants :
     fun x y h => by
       have := congrArg (augmentationSubmodule A).mkQ (refinedPreBlochSymbol_fiveTerm h)
       obtain ⟨h₁, h₂, h₃⟩ := augmentation_fiveTerm_coeff h
-      simpa only [map_add, map_sub, mkQ_smul, h₁, h₂, h₃, one_smul, map_zero] using this
+      simpa only [map_add, map_sub, Submodule.mkQ_apply, mk_smul_augmentationSubmodule,
+        h₁, h₂, h₃, one_smul, map_zero] using this
 
 private theorem ofCoinvariants_preBlochSymbol (x : A) :
     ofCoinvariants (preBlochSymbol x) = (augmentationSubmodule A).mkQ (refinedPreBlochSymbol x) :=
@@ -460,7 +465,9 @@ private theorem ofCoinvariants_forget (z : refinedPreBloch A) :
   | zero => simp only [map_zero]
   | symbol x _ => rw [forget_refinedPreBlochSymbol, ofCoinvariants_preBlochSymbol]
   | add z w hz hw => rw [map_add, map_add, hz, hw, map_add]
-  | smul r z hz => rw [LinearMap.map_smulₛₗ, map_zsmul, hz, mkQ_smul, RingHom.coe_coe]
+  | smul r z hz =>
+    rw [LinearMap.map_smulₛₗ, map_zsmul, hz]
+    simp only [Submodule.mkQ_apply, mk_smul_augmentationSubmodule, RingHom.coe_coe]
 
 variable (A) in
 /-- The forgetful map identifies the coinvariants `RP(A)/I_A·RP(A)` of the refined pre-Bloch module
@@ -569,7 +576,8 @@ theorem refinedBoundary1_mem_augmentationIdeal_sq (z : refinedPreBloch A) :
   | symbol x hx =>
     have hI {w : A} (hw : IsUnit w) : unitSquareClass A w - 1 ∈
         RingHom.ker (Bialgebra.counitAlgHom ℤ (ElementaryTwoQuotientGroupRing Aˣ)) := by
-      rw [RingHom.mem_ker, map_sub, counitAlgHom_unitSquareClass hw, map_one, sub_self]
+      rw [RingHom.mem_ker, map_sub, Bialgebra.counitAlgHom_apply, counit_unitSquareClass hw,
+        map_one, sub_self]
     rw [refinedBoundary1_refinedPreBlochSymbol hx, pow_two]
     exact Ideal.mul_mem_mul (hI (mem_exceptionalUnits.1 hx).2) (hI (mem_exceptionalUnits.1 hx).1)
   | add z w hz hw => rw [map_add]; exact add_mem hz hw
