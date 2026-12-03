@@ -209,27 +209,38 @@ private theorem heatKernel_div_four_mul_pi_sq {t : ℝ} (ht : 0 < t) (x : E) :
   · field_simp
 
 omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
+/-- For `t > 0` the integrand of the Bessel kernel is
+`π ^ (n/2) e^{-t} t ^ ((δ - n)/2 - 1) e^{-π² ‖x‖² / t}`. -/
+private theorem integrand_eq {δ t : ℝ} (ht : 0 < t) (x : E) :
+    integrand δ (t, x) = π ^ ((Module.finrank ℝ E : ℝ) / 2) *
+      (exp (-t) * t ^ ((δ - Module.finrank ℝ E) / 2 - 1)) * exp (-((π * ‖x‖) ^ 2 / t)) := by
+  simp only [integrand]
+  rw [heatKernel_div_four_mul_pi_sq ht, neg_div, div_rpow ht.le pi_pos.le, rpow_neg pi_pos.le,
+    div_inv_eq_mul, show (δ - Module.finrank ℝ E) / 2 - 1 =
+      (δ / 2 - 1) + -((Module.finrank ℝ E : ℝ) / 2) by ring, rpow_add ht]
+  ring
+
+omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
 /-- Dropping the factor `e^{-t} ≤ 1`, the integrand of the Bessel kernel is at most
 `π ^ (n/2) t ^ (-((n - δ)/2 + 1)) e^{-π² ‖x‖² / t}`. -/
 private theorem integrand_le {δ : ℝ} {t : ℝ} (ht : 0 < t) (x : E) :
     integrand δ (t, x) ≤ π ^ ((Module.finrank ℝ E : ℝ) / 2) *
       (t ^ (-((Module.finrank ℝ E - δ) / 2 + 1)) * exp (-((π * ‖x‖) ^ 2 / t))) := by
+  rw [integrand_eq ht]
   set n : ℝ := (Module.finrank ℝ E : ℝ)
-  have e : t ^ (δ / 2 - 1) * t ^ (-(n / 2)) = t ^ (-((n - δ) / 2 + 1)) := by
-    rw [← rpow_add ht]
-    ring_nf
-  simp only [integrand]
-  rw [heatKernel_div_four_mul_pi_sq ht, neg_div, div_rpow ht.le pi_pos.le, rpow_neg pi_pos.le,
-    div_inv_eq_mul, ← e]
-  calc t ^ (δ / 2 - 1) * exp (-t) * (t ^ (-(n / 2)) * π ^ (n / 2) *
-        exp (-((π * ‖x‖) ^ 2 / t)))
-      = exp (-t) * (π ^ (n / 2) * (t ^ (δ / 2 - 1) * t ^ (-(n / 2)) *
-          exp (-((π * ‖x‖) ^ 2 / t)))) := by ring
-    _ ≤ 1 * (π ^ (n / 2) * (t ^ (δ / 2 - 1) * t ^ (-(n / 2)) *
-          exp (-((π * ‖x‖) ^ 2 / t)))) := by
-        gcongr
-        exact exp_le_one_iff.2 (by linarith)
-    _ = _ := one_mul _
+  rw [show -((n - δ) / 2 + 1) = (δ - n) / 2 - 1 by ring]
+  calc π ^ (n / 2) * (exp (-t) * t ^ ((δ - n) / 2 - 1)) * exp (-((π * ‖x‖) ^ 2 / t))
+      = exp (-t) * (π ^ (n / 2) * (t ^ ((δ - n) / 2 - 1) * exp (-((π * ‖x‖) ^ 2 / t)))) := by
+        ring
+    _ ≤ _ := mul_le_of_le_one_left (by positivity) (exp_le_one_iff.2 (by linarith))
+
+omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
+/-- For each `t`, the integrand of the Bessel kernel is continuous in `x`. -/
+private theorem continuous_integrand_right (δ t : ℝ) :
+    Continuous fun x : E ↦ integrand δ (t, x) := by
+  unfold integrand
+  simp_rw [heatKernel_apply]
+  fun_prop
 
 omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
 /-- **The Bessel kernel is dominated by the Riesz kernel.** For `0 < δ < n`, where `n` is the
@@ -276,33 +287,24 @@ omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
 dimension of `E`, the Bessel kernel `G_δ` is a continuous function on `E`. -/
 theorem continuous_besselKernel {δ : ℝ} (hδ : (Module.finrank ℝ E : ℝ) < δ) :
     Continuous (besselKernel δ : E → ℝ) := by
+  borelize E
   set n : ℝ := (Module.finrank ℝ E : ℝ)
-  have hmeas : ∀ x : E, Measurable fun t ↦ integrand δ (t, x) := fun x ↦ by
-    unfold integrand
-    simp_rw [heatKernel_apply]
-    fun_prop
+  have hmeas : ∀ x : E, Measurable fun t ↦ integrand δ (t, x) := fun x ↦
+    (measurable_integrand δ).comp (measurable_id.prodMk measurable_const)
   -- Since `K_t(x) ≤ K_t(0)`, the integrand at the origin dominates; it is
   -- `π ^ (n/2) e^{-t} t ^ ((δ - n)/2 - 1)`, the integrand of `Γ((δ - n)/2)`.
   have hbound : IntegrableOn (fun t ↦ integrand δ (t, (0 : E))) (Ioi 0) := by
     have hΓ : IntegrableOn (fun t ↦ π ^ (n / 2) * (exp (-t) * t ^ ((δ - n) / 2 - 1))) (Ioi 0) :=
       (GammaIntegral_convergent (show 0 < (δ - n) / 2 by linarith)).const_mul _
-    refine hΓ.congr_fun (fun t (ht : 0 < t) ↦ ?_) measurableSet_Ioi
-    simp only [integrand, heatKernel_div_four_mul_pi_sq ht, norm_zero, mul_zero, ne_eq,
-      OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, zero_div, neg_zero, exp_zero, mul_one]
-    rw [div_rpow ht.le pi_pos.le, neg_div, rpow_neg pi_pos.le, div_inv_eq_mul,
-      show (δ - n) / 2 - 1 = (δ / 2 - 1) + -(n / 2) by ring, rpow_add ht]
-    ring
+    exact hΓ.congr_fun (fun t (ht : 0 < t) ↦ by simp [integrand_eq ht, n]) measurableSet_Ioi
   have hcont : Continuous fun x : E ↦ ∫ t in Ioi (0 : ℝ), integrand δ (t, x) := by
     refine continuous_of_dominated (fun x ↦ (hmeas x).aestronglyMeasurable) (fun x ↦ ?_)
-      hbound (.of_forall fun t ↦ ?_)
-    · filter_upwards [ae_restrict_mem measurableSet_Ioi] with t (ht : 0 < t)
-      rw [norm_of_nonneg (integrand_nonneg ht x)]
-      simp only [integrand]
-      gcongr
-      exact heatKernel_le_heatKernel_of_norm_le (by positivity) (by simp)
-    · unfold integrand
-      simp_rw [heatKernel_apply]
-      fun_prop
+      hbound (.of_forall (continuous_integrand_right δ))
+    filter_upwards [ae_restrict_mem measurableSet_Ioi] with t (ht : 0 < t)
+    rw [norm_of_nonneg (integrand_nonneg ht x)]
+    simp only [integrand]
+    gcongr
+    exact heatKernel_le_heatKernel_of_norm_le (by positivity) (by simp)
   exact (continuous_const.mul hcont).congr fun x ↦ (besselKernel_eq_integral_integrand δ x).symm
 
 /-! ### The Bessel kernel of order two on the line -/
