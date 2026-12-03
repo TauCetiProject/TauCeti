@@ -149,6 +149,14 @@ theorem quasiSeparatedSpace : QuasiSeparatedSpace I.subscheme := by
   obtain ⟨κ, _, e, -⟩ := hE.exists_iso
   exact quasiSeparatedSpace_of_quasiSeparated (e.inv ≫ (projectiveLine κ ↘ Spec (.of κ)))
 
+/-- An exceptional curve of the first kind is Noetherian, as the projective line over a field
+is. -/
+theorem isNoetherian_subscheme : IsNoetherian I.subscheme := by
+  have := hE.compactSpace
+  obtain ⟨κ, _, e, -⟩ := hE.exists_iso
+  have := LocallyOfFiniteType.isLocallyNoetherian (e.inv ≫ (projectiveLine κ ↘ Spec (.of κ)))
+  exact ⟨⟩
+
 /-- An exceptional curve of the first kind is integral, as the projective line is. -/
 theorem isIntegral_subscheme : IsIntegral I.subscheme := by
   obtain ⟨κ, _, e, -⟩ := hE.exists_iso

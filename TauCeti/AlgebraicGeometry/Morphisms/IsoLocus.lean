@@ -33,6 +33,8 @@ isomorphism over none of its open neighbourhoods.
   iso locus, that is, over the complement of its centre.
 * `AlgebraicGeometry.Scheme.Hom.mem_isoLocus_iff`, `AlgebraicGeometry.Scheme.Hom.mem_centre_iff`:
   the pointwise descriptions of the two loci.
+* `AlgebraicGeometry.Scheme.Hom.injOn_preimage_isoLocus`: `f` is injective on the preimage of
+  its iso locus.
 * `AlgebraicGeometry.Scheme.Hom.isClosed_centre`: the centre is closed.
 * `AlgebraicGeometry.Scheme.Hom.centre_eq_empty_iff`: the centre is empty exactly when `f` is an
   isomorphism.
@@ -123,6 +125,15 @@ theorem disjoint_centre_iff (f : X ⟶ Y) {U : Y.Opens} :
     Disjoint (U : Set Y) f.centre ↔ IsIso (f ∣_ U) := by
   rw [centre_def, Set.disjoint_compl_right_iff_subset, ← le_isoLocus_iff]
   rfl
+
+/-- A morphism is injective on the preimage of its iso locus. -/
+theorem injOn_preimage_isoLocus (f : X ⟶ Y) : Set.InjOn f (f ⁻¹' (f.isoLocus : Set Y)) := by
+  intro x hx y hy hxy
+  let a : (f ⁻¹ᵁ f.isoLocus).toScheme := ⟨x, f.mem_preimage.mpr hx⟩
+  let b : (f ⁻¹ᵁ f.isoLocus).toScheme := ⟨y, f.mem_preimage.mpr hy⟩
+  have hab : (f ∣_ f.isoLocus) a = (f ∣_ f.isoLocus) b := Subtype.ext <|
+    (morphismRestrict_base_coe f _ a).trans (hxy.trans (morphismRestrict_base_coe f _ b).symm)
+  exact congrArg Subtype.val ((f ∣_ f.isoLocus).isOpenEmbedding.injective hab)
 
 /-- The centre of `f` is empty exactly when `f` is an isomorphism. -/
 @[simp]
