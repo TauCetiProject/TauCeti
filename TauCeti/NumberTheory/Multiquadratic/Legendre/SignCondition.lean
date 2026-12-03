@@ -149,7 +149,7 @@ private theorem exists_indepSet_max [Finite ι] (d : ι → ℤ) :
 
 /-- If the `d i` for `i ∈ B` are square-class independent and every other `d i` times a subproduct
 over `B` is a square, the rank of the span of all square classes is the size of `B`. -/
-private theorem finrank_span_squareClass_eq_card [Finite ι] (d : ι → ℤ) (hd : ∀ i, d i ≠ 0)
+private theorem finrank_span_squareClass_eq_card (d : ι → ℤ) (hd : ∀ i, d i ≠ 0)
     {B : Finset ι} (hindep : ∀ S : Finset B, S.Nonempty → ¬ IsSquare (∏ i ∈ S, (d i : ℚ)))
     {T : ι → Finset ι} (hTB : ∀ i ∉ B, T i ⊆ B)
     (hT : ∀ i ∉ B, IsSquare ((d i : ℚ) * ∏ j ∈ T i, (d j : ℚ))) :
