@@ -56,6 +56,11 @@ zero map induces zero.
   `TensorPower.mapSymmetricTensors_id`, `TensorPower.mapSymmetricTensors_comp` and
   `TensorPower.mapSymmetricTensors_smul`.
 
+* `TensorPower.completedSymmetricTensors R M`: the product of `TensorPower.symmetricTensors R M n`
+  over all degrees, with projection `TensorPower.evalCompletedSymmetricTensors` and finite
+  restriction `TensorPower.truncateCompletedSymmetricTensors`. This is a degree completion, not
+  an identification with an adic completion.
+
 ## References
 
 * [N. Roby, *Lois polynômes et lois formelles en théorie des modules* (1963), III §5][Roby-1963]
@@ -75,6 +80,46 @@ variable (R M) in
 the factors. -/
 def symmetricTensors (n : ℕ) : Submodule R (⨂[R]^n M) :=
   ⨅ σ : Equiv.Perm (Fin n), (reindex R (fun _ ↦ M) σ).toLinearMap.fixedSubmodule
+
+variable (R M) in
+/-- The degree completion of symmetric tensors, the product of the invariant modules
+`symmetricTensors R M n` over all degrees `n`. -/
+abbrev completedSymmetricTensors := ∀ n : ℕ, symmetricTensors R M n
+
+/-- The `R`-linear projection from `completedSymmetricTensors R M` to its degree `n` coefficient. -/
+def evalCompletedSymmetricTensors (n : ℕ) :
+    completedSymmetricTensors R M →ₗ[R] symmetricTensors R M n :=
+  LinearMap.proj n
+
+/-- Evaluation of a completed symmetric tensor returns its degree `n` coefficient. -/
+@[simp]
+theorem evalCompletedSymmetricTensors_apply (n : ℕ) (x : completedSymmetricTensors R M) :
+    evalCompletedSymmetricTensors n x = x n := by
+  exact LinearMap.proj_apply n x
+
+/-- The `R`-linear restriction of `completedSymmetricTensors R M` to degrees `0` through `N`. -/
+def truncateCompletedSymmetricTensors (N : ℕ) :
+    completedSymmetricTensors R M →ₗ[R] (∀ j : Fin (N + 1), symmetricTensors R M j.val) :=
+  LinearMap.pi fun j ↦ evalCompletedSymmetricTensors j.val
+
+/-- The coefficient at `j` in the finite truncation is the original coefficient at degree
+`j.val`. -/
+@[simp]
+theorem truncateCompletedSymmetricTensors_apply {N : ℕ} (x : completedSymmetricTensors R M)
+    (j : Fin (N + 1)) : truncateCompletedSymmetricTensors N x j = x j.val := by
+  calc
+    _ = evalCompletedSymmetricTensors j.val x :=
+      LinearMap.pi_apply (fun i : Fin (N + 1) ↦ evalCompletedSymmetricTensors i.val) x j
+    _ = _ := evalCompletedSymmetricTensors_apply j.val x
+
+/-- Two elements of `completedSymmetricTensors R M` agree if all their degree evaluations agree. -/
+@[ext]
+theorem completedSymmetricTensors_ext {x y : completedSymmetricTensors R M}
+    (h : ∀ n, evalCompletedSymmetricTensors n x = evalCompletedSymmetricTensors n y) :
+    x = y := by
+  have hCoeff (n : ℕ) : x n = y n := by
+    simpa only [evalCompletedSymmetricTensors_apply] using h n
+  exact funext hCoeff
 
 variable {n : ℕ}
 
