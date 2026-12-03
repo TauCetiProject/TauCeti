@@ -16,6 +16,11 @@ matrix obtained by keeping just the entries that shift degree by `d`. If two sub
 are stable under projection onto the individual grades, each degree component of a matrix
 carrying one to the other also carries one to the other. The submodules can be over a smaller
 coefficient ring than the matrix entries, as in applications to integral lattices.
+
+The degree-component preservation argument follows `New.Grading.mulVec_mem_of_homogeneous`
+in `New/UpperBound/Seesaw/Frequency.lean` of [lsernau/grh-lean][short-proof].
+
+[short-proof]: https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/New/UpperBound/Seesaw/Frequency.lean
 -/
 
 public section

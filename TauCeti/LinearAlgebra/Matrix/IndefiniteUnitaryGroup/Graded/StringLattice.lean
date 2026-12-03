@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Graded.Basic
-import TauCeti.LinearAlgebra.Matrix.DegreeComponent
+public import TauCeti.LinearAlgebra.Matrix.DegreeComponent
 
 /-!
 # The string map on graded lattices
@@ -31,19 +31,10 @@ namespace TauCeti
 
 variable {X X' A : Type*} [Ring A] [Fintype X] {s : ℕ}
 
-/-- The string map ignores the definite summand, vanishes there in the target, and takes its
-coordinate at `b` from `b.castSucc` in the source string. -/
-theorem stringMap_mulVec (N c : A) (v : X ⊕ Fin (s + 1) → A) :
-    stringMap X X' s N c *ᵥ v =
-      Sum.elim (0 : X' → A) (fun b : Fin s ↦ stringMapCoeff s N c b * v (.inr b.castSucc)) := by
-  ext (x | b)
-  · simp [mulVec_apply_eq_sum]
-  · simp [mulVec_apply_eq_sum, Fintype.sum_sum_type, Finset.sum_ite_eq', ite_mul]
-
 /-- Suppose `M` sends `L` into `L'`, both submodules are stable under projection to each
 grade, and `M` agrees in degree `-1` with `a` times the string map. Then the scaled string
 map sends the string projection of `L` into the string intersection of `L'`. -/
-theorem mapsTo_smul_stringMap_of_degree_congruence {R : Type*} [Semiring R] [Module R A]
+theorem mapsTo_smul_stringMap_of_degreeComponent_eq {R : Type*} [Semiring R] [Module R A]
     {N c a : A} {L : Submodule R (X ⊕ Fin (s + 1) → A)}
     {L' : Submodule R (X' ⊕ Fin s → A)} {M : Matrix (X' ⊕ Fin s) (X ⊕ Fin (s + 1)) A}
     (hM : MapsTo (M *ᵥ ·) L L')
@@ -51,17 +42,11 @@ theorem mapsTo_smul_stringMap_of_degree_congruence {R : Type*} [Semiring R] [Mod
       (gradedGrade X (s + 1) ⁻¹' {p}).indicator v) L L)
     (hL' : ∀ p : ℤ, MapsTo (fun v : X' ⊕ Fin s → A ↦
       (gradedGrade X' s ⁻¹' {p}).indicator v) L' L')
-    (hagree : ∀ i j, gradedGrade X' s i = gradedGrade X (s + 1) j - 1 →
-      M i j = (a • stringMap X X' s N c) i j) :
+    (hcomp : M.degreeComponent (gradedGrade X (s + 1)) (gradedGrade X' s) (-1) =
+      a • stringMap X X' s N c) :
     MapsTo (fun v : Fin (s + 1) → A ↦ (a • stringMap X X' s N c) *ᵥ Sum.elim 0 v)
       ((fun v : X ⊕ Fin (s + 1) → A ↦ v ∘ Sum.inr) '' (L : Set _))
       ((L' : Set _) ∩ {v | ∀ i, v (.inl i) = 0}) := by
-  have hcomp : M.degreeComponent (gradedGrade X (s + 1)) (gradedGrade X' s) (-1) =
-      a • stringMap X X' s N c := by
-    apply Matrix.degreeComponent_eq_iff.mpr
-    simp only [← sub_eq_add_neg]
-    exact ⟨hagree, fun i j h ↦ by
-      simp [stringMap_apply_eq_zero_of_ne N c h]⟩
   have hmap := M.mapsTo_degreeComponent_mulVec hM hL hL' (-1)
   rw [hcomp] at hmap
   rintro _ ⟨v, hv, rfl⟩
