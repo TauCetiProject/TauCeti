@@ -33,11 +33,7 @@ theorem ringHom_ext_of {f g : SkewMonoidAlgebra k G →+* R}
   intro a b
   have hs : single a b = single 1 b * single a (1 : k) := by
     simp [single_mul_single]
-  -- The additive projections have the same evaluation function as the ring homomorphisms.
-  calc
-    f (single a b) = f (single 1 b) * f (single a 1) := by rw [hs, map_mul]
-    _ = g (single 1 b) * g (single a 1) := congrArg₂ (· * ·) (h₁ b) (h_of a)
-    _ = g (single a b) := by rw [← map_mul, ← hs]
+  simp only [AddMonoidHom.coe_ofClass, hs, map_mul, h₁, h_of]
 
 /-- `SkewMonoidAlgebra.liftNCRingHom f g h` sends `single a b` to `f b * g a`. -/
 @[simp]
