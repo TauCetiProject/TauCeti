@@ -13,6 +13,7 @@ import Mathlib.Analysis.InnerProductSpace.PiL2
 import TauCeti.Analysis.Distribution.SchwartzSpace.Basic
 import TauCeti.Analysis.Distribution.TemperateGrowth
 import TauCeti.Analysis.Fourier.ChangeOfVariables
+import TauCeti.Analysis.Fourier.Continuous
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Peetre
 
 /-!
@@ -675,8 +676,7 @@ theorem iteratedFDeriv_fourier_zero_apply (K : 𝓢(E, ℂ)) (n : ℕ) (m : Fin 
         simpa [mul_assoc] using
           VectorFourier.norm_fourierPowSMulRight_le (innerSL ℝ) (K : E → ℂ) v n)
   rw [Real.iteratedFDeriv_fourier (N := n) (fun k _ ↦ K.integrable_pow_mul volume k)
-    K.continuous.aestronglyMeasurable le_rfl, Real.fourier_eq]
-  simp only [inner_zero_right, neg_zero, AddChar.map_zero_eq_one, one_smul]
+    K.continuous.aestronglyMeasurable le_rfl, Real.fourier_apply_zero]
   rw [ContinuousMultilinearMap.integral_apply hint, ← integral_const_mul]
   refine integral_congr_ae (Filter.Eventually.of_forall fun y ↦ ?_)
   simp only [VectorFourier.fourierPowSMulRight_apply, smul_eq_mul, Complex.real_smul,
