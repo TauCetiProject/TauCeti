@@ -217,14 +217,16 @@ theorem continuous_of_linearMap {M : Type*} [AddCommMonoid M] [Module K⸨X⸩ M
   ((equivLaurentSeries K).continuous.fun_smul continuous_const).congr fun ω ↦ by
     simpa only [map_smul] using congrArg ℓ (equivLaurentSeries_smul_D_single_one K ω)
 
-variable {M : Type*} [AddCommGroup M] [Module K⸨X⸩ M] [Module K M]
-  [IsScalarTower K K⸨X⸩ M] [TopologicalSpace M] [ContinuousSMul K⸨X⸩ M]
-
 /-- Every derivation factoring through `d` is continuous when scalar multiplication on its
 target is continuous. -/
-theorem continuous_compDer (ℓ : ContinuousKaehlerDifferential K →ₗ[K⸨X⸩] M) :
+theorem continuous_compDer {M : Type*} [AddCommMonoid M] [Module K⸨X⸩ M] [Module K M]
+    [IsScalarTower K K⸨X⸩ M] [TopologicalSpace M] [ContinuousSMul K⸨X⸩ M]
+    (ℓ : ContinuousKaehlerDifferential K →ₗ[K⸨X⸩] M) :
     Continuous (ℓ.compDer (D K)) :=
   (continuous_of_linearMap ℓ).comp (continuous_D K)
+
+variable {M : Type*} [AddCommGroup M] [Module K⸨X⸩ M] [Module K M]
+  [IsScalarTower K K⸨X⸩ M] [TopologicalSpace M] [ContinuousSMul K⸨X⸩ M]
 
 section Hausdorff
 
@@ -297,7 +299,10 @@ variable [ContinuousAdd M] (K M)
 
 /-- When `M` also has continuous addition, the universal property
 `linearMapEquivContinuousDerivation` is a `K⸨X⸩`-linear equivalence onto the submodule of
-continuous derivations. -/
+continuous derivations. It is the continuous analogue of Mathlib's
+`KaehlerDifferential.linearMapEquivDerivation`, and the Laurent series counterpart of
+`TauCeti.Huber.ContinuousKaehlerDifferential.continuousLinearMapEquivDerivation` for Huber
+rings. -/
 noncomputable def linearMapLinearEquivContinuousDerivation :
     (ContinuousKaehlerDifferential K →ₗ[K⸨X⸩] M) ≃ₗ[K⸨X⸩]
       continuousDerivationSubmodule K K⸨X⸩ M where
