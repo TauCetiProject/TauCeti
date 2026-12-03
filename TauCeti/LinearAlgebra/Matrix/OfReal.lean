@@ -36,6 +36,8 @@ transforms by the same congruence. For a symmetric complex matrix `Ω`, the imag
 * `Matrix.map_ofReal_mul`, `Matrix.map_ofReal_mulVec`, `Matrix.map_ofReal_one`,
   `Matrix.trace_map_ofReal`: the entrywise coercion is multiplicative, commutes with `mulVec`,
   preserves the identity and commutes with the trace.
+* `Matrix.mulVec_re`, `Matrix.mulVec_im`: a real matrix acts on the real and imaginary parts of a
+  complex vector separately.
 * `Matrix.isUnit_map_ofReal_iff`: a real matrix is invertible exactly when it is invertible as a
   complex matrix.
 * `Matrix.det_map_ofReal`: the determinant of a real matrix is unchanged as a complex matrix.
@@ -109,6 +111,20 @@ theorem map_ofReal_mul [Fintype m] (X : Matrix l m ℝ) (Y : Matrix m n ℝ) :
 theorem map_ofReal_mulVec [Fintype n] (X : Matrix m n ℝ) (z : n → ℝ) :
     X.map ((↑) : ℝ → ℂ) *ᵥ (fun i ↦ (z i : ℂ)) = fun i ↦ ((X *ᵥ z) i : ℂ) :=
   funext fun i ↦ (RingHom.map_mulVec Complex.ofRealHom X z i).symm
+
+/-- A real matrix sends the real parts of a complex vector `z` to the real parts of its image
+`X z`, with `X` viewed as a complex matrix. -/
+theorem mulVec_re [Fintype n] (X : Matrix m n ℝ) (z : n → ℂ) :
+    X *ᵥ (fun j ↦ (z j).re) = fun i ↦ ((X.map ((↑) : ℝ → ℂ) *ᵥ z) i).re := by
+  ext i
+  simp [mulVec, dotProduct, Complex.re_sum]
+
+/-- A real matrix sends the imaginary parts of a complex vector `z` to the imaginary parts of its
+image `X z`, with `X` viewed as a complex matrix. -/
+theorem mulVec_im [Fintype n] (X : Matrix m n ℝ) (z : n → ℂ) :
+    X *ᵥ (fun j ↦ (z j).im) = fun i ↦ ((X.map ((↑) : ℝ → ℂ) *ᵥ z) i).im := by
+  ext i
+  simp [mulVec, dotProduct, Complex.im_sum]
 
 /-- The entrywise coercion of the real identity matrix is the complex identity matrix. -/
 theorem map_ofReal_one [DecidableEq n] : (1 : Matrix n n ℝ).map ((↑) : ℝ → ℂ) = 1 :=
