@@ -38,8 +38,8 @@ these embeddings, and is the domain-independent
 * `TauCeti.Wkp.contDiffOn_of_value_ae_eq_of_isLipschitzDomainWith_image`: hence every
   representative of `u ∈ W^{j+1,p}(Ω)` that is continuous on `Ω` is `Cʲ` there.
 * `TauCeti.Wkp.contDiffOn_of_forall_exists_value_ae_eq`: the interior form, on balls, for a
-  continuous function that lies in `W^{j+1,p}` near each point of a set, with no condition on the
-  set.
+  continuous function that lies in `W^{j+1,p}` near each point of an open set, with no regularity
+  of its boundary.
 
 ## References
 

@@ -245,6 +245,25 @@ private theorem exists_wkp_finrank_of_wkpLoc [Fact (1 ≤ (finrank ℝ F : ℝ�
     (iteratedGradient_ae_eq_of_value_ae_eq 1 hw).trans (iteratedGradient_restrictL_ae hVΩ 1 u),
     hG.trans (iteratedGradient_restrictL_ae hVΩ 0 _)⟩
 
+/-- Negation preserves solutions: if `w ∈ W^{2,r}(V)` solves `tr (A ∘ D²w) + ⟪b, ∇w⟫ + c w = 0`
+almost everywhere on `V`, then so does `-w`. The uniqueness theorems with a drift apply the weak
+maximum principle to `-w` in this form. -/
+private theorem ae_traceCLM_comp_iteratedGradient_add_inner_add_mul_neg_eq_zero {V : Opens F}
+    {r : ℝ≥0∞} [Fact (1 ≤ r)] {w : Wkp (volume : Measure F) V r 2} {A : F → F →L[ℝ] F}
+    {b : F → F} {c : F → ℝ}
+    (h : ∀ᵐ y ∂volume.restrict (V : Set F), traceCLM ℝ F (A y ∘L iteratedGradient 1 w y) +
+      ⟪b y, iteratedGradient 0 (lowerOrder 1 w) y⟫_ℝ + c y * value 2 w y = 0) :
+    ∀ᵐ y ∂volume.restrict (V : Set F), traceCLM ℝ F (A y ∘L iteratedGradient 1 (-w) y) +
+      ⟪b y, iteratedGradient 0 (lowerOrder 1 (-w)) y⟫_ℝ + c y * value 2 (-w) y = 0 := by
+  have hG : ⇑(iteratedGradient 0 (lowerOrder 1 (-w))) =ᵐ[volume.restrict (V : Set F)]
+      -⇑(iteratedGradient 0 (lowerOrder 1 w)) := by
+    rw [← lowerOrderL_apply, map_neg, lowerOrderL_apply]
+    exact iteratedGradient_neg_ae 0 _
+  filter_upwards [h, value_neg_ae 2 w, iteratedGradient_neg_ae 1 w, hG] with y hy hnv hnD hnG
+  simp only [hnD, hnv, hnG, Pi.neg_apply]
+  rw [ContinuousLinearMap.comp_neg, map_neg, inner_neg_right]
+  linarith
+
 /-- The weak maximum principle step of the uniqueness theorems without drift: let `Ω ⊆ F` be a
 bounded open set of dimension `n > 0` and let `q ≥ n`. If `u ∈ W^{2,p}(Ω)` solves
 `tr (A ∘ D²u) + c u = 0` almost everywhere on `Ω`, lies in `W^{2,q}` near every compact subset of
@@ -412,24 +431,17 @@ theorem eq_zero_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_zero (hp_
   have hG : ⇑(iteratedGradient 0 (lowerOrder 1 v)) =ᵐ[volume.restrict (Omega : Set F)]
       ⇑(iteratedGradient 0 (lowerOrder 1 u)) :=
     iteratedGradient_ae_eq_of_value_ae_eq 0 (by simpa only [value_succ] using hv)
-  have hGneg : ⇑(iteratedGradient 0 (lowerOrder 1 (-v))) =ᵐ[volume.restrict (Omega : Set F)]
-      -⇑(iteratedGradient 0 (lowerOrder 1 v)) := by
-    rw [← lowerOrderL_apply, map_neg, lowerOrderL_apply]
-    exact iteratedGradient_neg_ae 0 _
+  have hL : ∀ᵐ y ∂volume.restrict (Omega : Set F), traceCLM ℝ F (A y ∘L iteratedGradient 1 v y) +
+      ⟪b y, iteratedGradient 0 (lowerOrder 1 v) y⟫_ℝ + c y * value 2 v y = 0 := by
+    filter_upwards [heq, hD, hv, hG] with y hy hDy hvy hGy
+    rw [hDy, hvy, hGy, hy]
   refine ⟨fun x hx => ?_, fun x hx => ?_⟩
   · exact PDE.le_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_nonneg_le_frontier hb rfl v
-      hcont (hv.trans huū) hdiff hA hbA hc
-      (by
-        filter_upwards [heq, hD, hv, hG] with y hy hDy hvy hGy
-        rw [hDy, hvy, hGy, hy]) le_rfl (fun z hz => (hfr hz).le) hx
+      hcont (hv.trans huū) hdiff hA hbA hc (hL.mono fun y hy => hy.ge) le_rfl
+      (fun z hz => (hfr hz).le) hx
   · exact PDE.le_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_nonneg_le_frontier (ū := -ū) hb
       rfl (-v) hcont.neg ((value_neg_ae 2 v).trans (hv.trans huū).neg) hdiff.neg hA hbA hc
-      (by
-        filter_upwards [heq, hD, hv, hG, value_neg_ae 2 v, iteratedGradient_neg_ae 1 v,
-          hGneg] with y hy hDy hvy hGy hnv hnD hnG
-        simp only [hnD, hnv, hnG, Pi.neg_apply, hDy, hvy, hGy]
-        rw [ContinuousLinearMap.comp_neg, map_neg, inner_neg_right]
-        linarith)
+      ((ae_traceCLM_comp_iteratedGradient_add_inner_add_mul_neg_eq_zero hL).mono fun y hy => hy.ge)
       le_rfl (fun z hz => by simp [hfr hz]) hx
 
 /-- **Uniqueness for the Dirichlet problem with a drift and strong solutions in `W^{2,q}_loc`,
@@ -495,16 +507,8 @@ theorem eq_zero_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_zero_of_w
       (ū := -ū) hb rfl hcont.neg hdiff.neg (fun K hK hKc => ?_) hA hbA hc le_rfl
       (fun z hz => by simp [hfr hz]) hx
     obtain ⟨V, w, hKV, hw, hL⟩ := hloc' K hK hKc
-    have hGneg : ⇑(iteratedGradient 0 (lowerOrder 1 (-w))) =ᵐ[volume.restrict (V : Set F)]
-        -⇑(iteratedGradient 0 (lowerOrder 1 w)) := by
-      rw [← lowerOrderL_apply, map_neg, lowerOrderL_apply]
-      exact iteratedGradient_neg_ae 0 _
-    refine ⟨V, -w, hKV, (value_neg_ae 2 w).trans hw.neg, ?_⟩
-    filter_upwards [hL, value_neg_ae 2 w, iteratedGradient_neg_ae 1 w, hGneg]
-      with y hy hnv hnD hnG
-    simp only [hnD, hnv, hnG, Pi.neg_apply]
-    rw [ContinuousLinearMap.comp_neg, map_neg, inner_neg_right]
-    linarith
+    exact ⟨V, -w, hKV, (value_neg_ae 2 w).trans hw.neg,
+      (ae_traceCLM_comp_iteratedGradient_add_inner_add_mul_neg_eq_zero hL).mono fun y hy => hy.ge⟩
 
 /-- **Uniqueness for the Dirichlet problem with measurable coefficients.** Let `Ω` be a bounded open
 set in a real inner product space `F` of dimension `n + 1` that is a Lipschitz domain modelled on a

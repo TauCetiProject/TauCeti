@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.PDE.Regularity.Hessian.Dirichlet.Basic
 public import TauCeti.Analysis.PDE.Regularity.Hessian.VanishingMeanOscillation.Regularity
 import TauCeti.Analysis.Sobolev.LipschitzDomain.Wkp.Embedding
-import TauCeti.Data.ENNReal.Inv
 
 /-!
 # Uniqueness for the `W^{2,p}` Dirichlet problem with coefficients of vanishing mean oscillation
@@ -37,9 +36,11 @@ same range `n < 2p`. For `p > n` this needs no regularity of `A`
 By Morrey's embedding `u` has a representative continuous on `closure Ω` and zero on `∂Ω`, and the
 weak maximum principle needs `u ∈ W^{2,n}` only near each compact subset of `Ω`
 (`TauCeti.eq_zero_of_traceCLM_comp_iteratedGradient_add_mul_eq_zero_of_wkpLoc`). The Sobolev
-embedding `W^{2,p}(Ω) → W^{1,2p}(Ω)` on the Lipschitz domain `Ω` puts the value of `u` and its weak
-gradient in `L^q(Ω)` for `q = max n 2 ≤ 2p`, and so `c u` as well. The interior `W^{2,q}`
-regularity for coefficients of vanishing mean oscillation (in the `TauCeti.PDE` namespace,
+embedding `W^{2,p}(Ω) → W^{1,2p}(Ω)` on the Lipschitz domain `Ω` (in the `TauCeti.Wkp`
+namespace, `memLp_value_and_memLp_gradient_firstOrder_succ_mul_of_isLipschitzDomainWith`) puts the
+value of `u` and its weak gradient in `L^q(Ω)` for `q = max n 2 ≤ 2p`, and so `c u` as well. The
+interior `W^{2,q}` regularity for coefficients of vanishing mean oscillation (in the
+`TauCeti.PDE` namespace,
 `exists_wkp_value_ae_eq_of_traceCLM_comp_iteratedGradient_eq_of_memVMO_of_closure_subset`),
 applied to `tr (A ∘ D²u) = -c u`, then places `u` in `W^{2,q}` near each compact subset of `Ω`.
 
@@ -71,27 +72,6 @@ open Wkp
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
-/-- The Sobolev embedding `W^{2,p}(Ω) → W^{1,2p}(Ω)` on a bounded Lipschitz domain `Ω ⊆ ℝ × E` of
-dimension `n < 2p`: the value and the weak gradient of `u ∈ W^{2,p}(Ω)` lie in `L^{2p}(Ω)`. This is
-the integrability of the lower-order terms of the equation with which interior regularity starts. -/
-private theorem memLp_two_mul_value_and_gradient (hp_top : p ≠ ⊤)
-    (hpn : (finrank ℝ (WithLp 2 (ℝ × E)) : ℝ≥0∞) < 2 * p) {Omega : Opens (WithLp 2 (ℝ × E))}
-    {L : ℝ≥0} (hΩ : (Omega : Set (WithLp 2 (ℝ × E))).IsLipschitzDomainWith L)
-    (hb : Bornology.IsBounded (Omega : Set (WithLp 2 (ℝ × E))))
-    (u : Wkp (volume : Measure (WithLp 2 (ℝ × E))) Omega p 2) :
-    MemLp (value 2 u) (2 * p) (volume.restrict (Omega : Set (WithLp 2 (ℝ × E)))) ∧
-      MemLp (iteratedGradient 0 (lowerOrder 1 u)) (2 * p)
-        (volume.restrict (Omega : Set (WithLp 2 (ℝ × E)))) := by
-  rw [← gradient_firstOrder_one]
-  lift p to ℝ≥0 using hp_top
-  have h2 : ((1 + 1 : ℕ) : ℝ≥0) = 2 := by norm_num
-  obtain ⟨hq₁, hq₂⟩ := ENNReal.inv_le_inv_mul_add_and_inv_mul_le_inv
-    (n := finrank ℝ (WithLp 2 (ℝ × E))) (j := 1) (p := p) (by rw [h2]; exact_mod_cast hpn.le)
-  have hq : ((((1 + 1 : ℕ) : ℝ≥0) * p : ℝ≥0) : ℝ≥0∞) = 2 * p := by
-    rw [h2, ENNReal.coe_mul, ENNReal.coe_ofNat]
-  exact hq ▸ memLp_value_and_memLp_gradient_firstOrder_of_isLipschitzDomainWith 1
-    ENNReal.coe_ne_top hq₁ hq₂ hΩ hb u
-
 /-- **Uniqueness for the Dirichlet problem with coefficients of vanishing mean oscillation.** Let
 `Ω ⊆ ℝ × E` be a bounded Lipschitz domain of dimension `n`, and let `1 < p < ∞` with `n < 2p`. Let
 `A` have vanishing mean oscillation, with `λ ‖ξ‖² ≤ ⟪A(x) ξ, ξ⟫` and `‖A(x)‖ ≤ Λ` for all `x` and
@@ -121,8 +101,13 @@ theorem eq_zero_of_traceCLM_comp_iteratedGradient_add_mul_eq_zero_of_memVMO (hp 
   have : IsFiniteMeasure (volume.restrict (Omega : Set (WithLp 2 (ℝ × E)))) :=
     isFiniteMeasure_restrict.2 hb.measure_lt_top.ne
   -- The value and the weak gradient of `u` lie in `L^{2p}(Ω)`, and so in `L^q(Ω)`.
-  obtain ⟨huq, hgq⟩ := (memLp_two_mul_value_and_gradient hp_top hpn hΩ hb u).imp
-    (·.mono_exponent hq2p) (·.mono_exponent hq2p)
+  have h2 : ((1 : ℕ) + 1 : ℝ≥0∞) * p = 2 * p := by norm_num
+  obtain ⟨huq, hgq⟩ := memLp_value_and_memLp_gradient_firstOrder_succ_mul_of_isLipschitzDomainWith 1
+    hp_top (h2 ▸ hpn.le) hΩ hb u
+  rw [h2] at huq
+  rw [h2, gradient_firstOrder_one] at hgq
+  replace huq := huq.mono_exponent hq2p
+  replace hgq := hgq.mono_exponent hq2p
   -- The datum `-c u` of `tr (A ∘ D²u) = -c u` lies in `L^q(Ω)`.
   have hf : MemLp (fun x => -(c x * value 2 u x)) q
       (volume.restrict (Omega : Set (WithLp 2 (ℝ × E)))) :=
@@ -175,7 +160,11 @@ theorem eq_zero_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_zero_of_m
   have : Fact (1 ≤ 2 * p) := ⟨h2p.le⟩
   have : IsFiniteMeasure (volume.restrict (Omega : Set (WithLp 2 (ℝ × E)))) :=
     isFiniteMeasure_restrict.2 hb.measure_lt_top.ne
-  obtain ⟨huq, hgq⟩ := memLp_two_mul_value_and_gradient hp_top hpn hΩ hb u
+  have h2 : ((1 : ℕ) + 1 : ℝ≥0∞) * p = 2 * p := by norm_num
+  obtain ⟨huq, hgq⟩ := memLp_value_and_memLp_gradient_firstOrder_succ_mul_of_isLipschitzDomainWith 1
+    hp_top (h2 ▸ hpn.le) hΩ hb u
+  rw [h2] at huq
+  rw [h2, gradient_firstOrder_one] at hgq
   -- The datum `-(⟪b, ∇u⟫ + c u)` of `tr (A ∘ D²u) = -(⟪b, ∇u⟫ + c u)` lies in `L^{2p}(Ω)`.
   have hf : MemLp (fun x => -(⟪b x, iteratedGradient 0 (lowerOrder 1 u) x⟫_ℝ + c x * value 2 u x))
       (2 * p) (volume.restrict (Omega : Set (WithLp 2 (ℝ × E)))) := by
