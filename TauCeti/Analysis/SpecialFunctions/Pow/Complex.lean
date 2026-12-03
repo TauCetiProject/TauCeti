@@ -58,6 +58,8 @@ integrals such as Carlson's elliptic integrals along `(0, ∞)`.
 
 ## Main results
 
+* `Multiset.prod_map_cpow_sub` -- a product of `w ^ (x - c)` over a multiset `a` equals
+  `w ^ (a.sum - a.card * c)` for `w ≠ 0`.
 * `TauCeti.div_ofReal_cpow` -- a principal power splits across division by a nonnegative real.
 * `TauCeti.ofReal_prod_cpow` -- a principal power splits across a finite product of nonnegative
   reals.

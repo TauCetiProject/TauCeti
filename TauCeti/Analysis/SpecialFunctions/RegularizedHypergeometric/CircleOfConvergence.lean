@@ -44,8 +44,6 @@ the circle, are not treated here.
 
 ## Main results
 
-* `Complex.tendsto_inv_Gamma_add_natCast_mul_factorial_mul_cpow`: `n! n^(y − 1) / Γ(y + n) → 1`
-  for every complex `y`.
 * `Complex.tendsto_regularizedHGFunCoeff_div_natCast_cpow`, `Complex.isBigO_regularizedHGFunCoeff`,
   `Complex.isTheta_regularizedHGFunCoeff`, `Complex.isBigO_regularizedHGFunCoeff_add_one_sub`: the
   size of the coefficients and of their differences.
@@ -64,7 +62,8 @@ the circle, are not treated here.
 The proofs are adapted from the lean-DLMF project (<https://github.com/bjbraams/lean-DLMF>), file
 `DLMF/GeneralizedHypergeometric/Convergence.lean` (`generalizedHypergeometric_unit_absolute_iff`,
 `generalizedHypergeometric_unit_diverges`, `tendsto_generalizedHypergeometricCoeff_mul_cpow`),
-following the case `|a| = 2` on main (`TauCeti.Analysis.SpecialFunctions.Hypergeometric`).
+following the case `|a| = 2` in
+`TauCeti.Analysis.SpecialFunctions.Hypergeometric.CircleOfConvergence`.
 -/
 
 public section
