@@ -139,10 +139,10 @@ theorem inCoordinates_twistTensorEquiv {x₀ x : ℙ 𝕜 (Fin (n + 1) → 𝕜)
         x₀ x x₀ x (twistTensorEquiv a b x).toContinuousLinearMap =
       ((ProjectiveTensor.lid 𝕜 𝕜 : ProjectiveTensor 𝕜 𝕜 𝕜 ≃ₗᵢ[𝕜] 𝕜) :
         ProjectiveTensor 𝕜 𝕜 𝕜 →L[𝕜] 𝕜) := by
-  have hx₁ : x ∈ (trivializationAt 𝕜 (twistCore (𝕜 := 𝕜) (n := n) a).Fiber x₀).baseSet := by
-    simpa only [twistCore_trivializationAt_baseSet, twistCore_indexAt] using hx
-  have hx₂ : x ∈ (trivializationAt 𝕜 (twistCore (𝕜 := 𝕜) (n := n) b).Fiber x₀).baseSet := by
-    simpa only [twistCore_trivializationAt_baseSet, twistCore_indexAt] using hx
+  have hx₁ : x ∈ (trivializationAt 𝕜 (twistCore (𝕜 := 𝕜) (n := n) a).Fiber x₀).baseSet :=
+    (twistCore_trivializationAt_baseSet_eq (a + b) a x₀).subset hx
+  have hx₂ : x ∈ (trivializationAt 𝕜 (twistCore (𝕜 := 𝕜) (n := n) b).Fiber x₀).baseSet :=
+    (twistCore_trivializationAt_baseSet_eq (a + b) b x₀).subset hx
   have hx₁₂ : x ∈ (trivializationAt (ProjectiveTensor 𝕜 𝕜 𝕜)
       (fun y ↦ (twistCore (𝕜 := 𝕜) (n := n) a).Fiber y ⊗[𝕜] (twistCore b).Fiber y) x₀).baseSet := by
     rw [tensorProduct_trivializationAt_baseSet]
@@ -253,16 +253,17 @@ theorem trivializationAt_twistDualEquiv {x₀ x : ℙ 𝕜 (Fin (n + 1) → 𝕜
       (trivializationAt (𝕜 →L[𝕜] 𝕜)
         (fun y ↦ (twistCore k).Fiber y →L[𝕜] Trivial (ℙ 𝕜 (Fin (n + 1) → 𝕜)) 𝕜 y) x₀
           ⟨x, φ⟩).2 1 := by
-  have hxk : x ∈ (trivializationAt 𝕜 (twistCore (𝕜 := 𝕜) (n := n) k).Fiber x₀).baseSet := by
-    simpa only [twistCore_trivializationAt_baseSet, twistCore_indexAt] using hx
+  have hxk : x ∈ (trivializationAt 𝕜 (twistCore (𝕜 := 𝕜) (n := n) k).Fiber x₀).baseSet :=
+    (twistCore_trivializationAt_baseSet_eq (-k) k x₀).subset hx
   simp only [twistCore_trivializationAt_apply_snd, twistDualEquiv_apply]
   rw [hom_trivializationAt, Trivialization.continuousLinearMap_apply,
     ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply,
     Trivialization.continuousLinearMapAt_apply_of_mem (R := 𝕜) (e := _) (mem_univ x)]
+  -- The preferred charts of `𝒪(-k)` and `𝒪(k)` agree, so this is `twistTransition_neg_swap`.
   have h : twistTransition (-k) ((twistCore (-k)).indexAt x) ((twistCore (-k)).indexAt x₀) x =
       twistTransition k ((twistCore (𝕜 := 𝕜) (n := n) k).indexAt x₀)
         ((twistCore (𝕜 := 𝕜) (n := n) k).indexAt x) x := by
-    simp only [twistCore_indexAt, twistTransition_def, zpow_neg, ← inv_zpow, inv_div]
+    simp only [twistCore_indexAt, twistTransition_neg_swap]
   -- The trivialization of the trivial bundle is the identity on fibres, and the coordinate change
   -- of `𝒪(k)` is multiplication by its transition function, so both sides agree by linearity of
   -- `φ`. The fibres of `𝒪(k)` and of the trivial bundle are `𝕜` by definition; rewriting under `φ`
@@ -281,8 +282,8 @@ theorem inCoordinates_twistDualEquiv {x₀ x : ℙ 𝕜 (Fin (n + 1) → 𝕜)}
         (twistCore (-k)).Fiber x₀ x x₀ x (twistDualEquiv k x).toContinuousLinearMap =
       ((ContinuousLinearMap.toSpanSingletonLIE 𝕜 𝕜).symm.toContinuousLinearEquiv :
         (𝕜 →L[𝕜] 𝕜) →L[𝕜] 𝕜) := by
-  have hxk : x ∈ (trivializationAt 𝕜 (twistCore (𝕜 := 𝕜) (n := n) k).Fiber x₀).baseSet := by
-    simpa only [twistCore_trivializationAt_baseSet, twistCore_indexAt] using hx
+  have hxk : x ∈ (trivializationAt 𝕜 (twistCore (𝕜 := 𝕜) (n := n) k).Fiber x₀).baseSet :=
+    (twistCore_trivializationAt_baseSet_eq (-k) k x₀).subset hx
   have hxd : x ∈ (trivializationAt (𝕜 →L[𝕜] 𝕜)
       (fun y ↦ (twistCore (𝕜 := 𝕜) (n := n) k).Fiber y →L[𝕜]
         Trivial (ℙ 𝕜 (Fin (n + 1) → 𝕜)) 𝕜 y) x₀).baseSet := by
