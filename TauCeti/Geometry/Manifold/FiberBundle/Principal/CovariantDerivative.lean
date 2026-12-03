@@ -55,6 +55,8 @@ with the Atiyah–Bott form gives the moment map equation of the gauge action.
 * `TauCeti.PrincipalBundle.IsConnectionForm.isAdTensorialForm_gaugeCovariantDeriv`,
   `TauCeti.PrincipalBundle.IsConnectionForm.isAdTensorialForm_gaugeCovariantExtDeriv`: the
   covariant derivatives of tensorial zero- and one-forms are tensorial.
+* `TauCeti.PrincipalBundle.adCurvature_mpullback_gaugeMap`: the curvature of `Φ_u^* A` is
+  `Φ_u^* F_A`.
 * `TauCeti.PrincipalBundle.adCurvature_add_smul`: the curvature along a line of connections,
   `F_(A + t b) = F_A + t d_A b + (t² / 2) [b ∧ b]`.
 * `TauCeti.PrincipalBundle.adPairing_adCovariantExtDeriv`: the covariant Leibniz rule
@@ -252,6 +254,14 @@ theorem coe_adCurvature (hA : IsConnectionForm A) :
     (adCurvature hβ hA : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 2) =
       gaugeCurvature β A :=
   (rfl)
+
+/-- **The curvature under the gauge action**: the curvature of `Φ_u^* A` is `Φ_u^* F_A`. -/
+@[simp]
+theorem adCurvature_mpullback_gaugeMap (hA : IsConnectionForm A) (u : gaugeGroup G P IB IG) :
+    adCurvature hβ (hA.mpullback_gaugeMap u.property) = gaugePullback u (adCurvature hβ hA) :=
+  Subtype.ext <| by
+    rw [coe_adCurvature, coe_gaugePullback, coe_adCurvature]
+    exact (mpullback_gaugeCurvature β _ _ A).symm
 
 /-- The **covariant exterior derivative** `b ↦ d_A b` of a connection form `A` on tensorial
 one-forms. -/

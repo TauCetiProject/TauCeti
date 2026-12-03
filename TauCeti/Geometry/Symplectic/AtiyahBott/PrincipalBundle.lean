@@ -182,13 +182,8 @@ theorem atiyahBottMoment_gaugePullback (hA : IsConnectionForm A) (u : gaugeGroup
     (ξ : adTensorialForms G P IB IG 0) :
     atiyahBottMoment hκ o hβ (hA.mpullback_gaugeMap u.property) (gaugePullback u ξ) =
       atiyahBottMoment hκ o hβ hA ξ := by
-  have hF : adCurvature hβ (hA.mpullback_gaugeMap u.property) =
-      gaugePullback u (adCurvature hβ hA) :=
-    Subtype.ext <| by
-      rw [coe_adCurvature, coe_gaugePullback, coe_adCurvature]
-      exact (mpullback_gaugeCurvature β _ _ A).symm
-  rw [atiyahBottMoment, atiyahBottMoment, LinearMap.comp_apply, LinearMap.comp_apply, hF,
-    adPairing_gaugePullback]
+  rw [atiyahBottMoment, atiyahBottMoment, LinearMap.comp_apply, LinearMap.comp_apply,
+    adCurvature_mpullback_gaugeMap, adPairing_gaugePullback]
 
 /-- **The curvature moment map vanishes at flat connections.** -/
 theorem atiyahBottMoment_eq_zero_of_gaugeCurvature_eq_zero (hA : IsConnectionForm A)

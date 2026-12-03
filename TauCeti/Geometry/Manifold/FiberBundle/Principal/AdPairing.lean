@@ -186,13 +186,18 @@ variable {hκ : ∀ (g : G) (u v : EG), κ (Lie.adjointContinuousLinearMap (I :=
       (Lie.adjointContinuousLinearMap (I := IG) g v) = κ u v}
   {η : adTensorialForms G P IB IG k} {η' : adTensorialForms G P IB IG l}
 
+/-- The bundled pairing evaluates to the descended form `adPairingForm`. -/
+private theorem adPairing_apply : adPairing κ hκ η η' = adPairingForm hκ η η' :=
+  LinearMap.mk₂_apply ..
+
 /-- **The characterization of the pairing**: `κ(η ∧ η')_B` is the unique form on the base whose
 pullback along the bundle projection is `κ(η ∧ η')`. -/
 theorem eq_adPairing_iff {β : SmoothForm IB B ℝ (k + l)} :
     β = adPairing κ hκ η η' ↔
       SmoothForm.mpullback (proj G P) (ManifoldTotalSpace.contMDiff_proj ∞ G P IB IG) β =
-        SmoothForm.wedgeWith κ (η : SmoothForm _ _ EG k) η' :=
-  eq_adPairingForm_iff (hκ := hκ)
+        SmoothForm.wedgeWith κ (η : SmoothForm _ _ EG k) η' := by
+  rw [adPairing_apply]
+  exact eq_adPairingForm_iff
 
 /-- The pullback of the pairing `κ(η ∧ η')_B` along the bundle projection is `κ(η ∧ η')`. -/
 @[simp]
@@ -206,8 +211,9 @@ theorem mpullback_proj_adPairing :
 theorem adPairing_apply_mfderiv (x : ManifoldTotalSpace G P)
     (v : Fin (k + l) → TangentSpace (IB.prod IG) x) :
     (adPairing κ hκ η η').val (proj G P x) (fun i ↦ mfderiv (IB.prod IG) IB (proj G P) x (v i)) =
-      (SmoothForm.wedgeWith κ (η : SmoothForm _ _ EG k) η').val x v :=
-  SmoothForm.descendedForm_apply_mfderiv x v
+      (SmoothForm.wedgeWith κ (η : SmoothForm _ _ EG k) η').val x v := by
+  rw [adPairing_apply, adPairingForm]
+  exact SmoothForm.descendedForm_apply_mfderiv x v
 
 /-- For a symmetric `κ`, the pairing of two tensorial one-forms is antisymmetric. -/
 theorem adPairing_swap (hκs : ∀ u v, κ u v = κ v u) (η η' : adTensorialForms G P IB IG 1) :
