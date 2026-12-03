@@ -41,59 +41,6 @@ variable {D : Type u₁} [Category.{v₁} D] [Preadditive D]
   {C : Type u₂} [Category.{v₂} C] [Preadditive C]
   {E : Type u₃} [Category.{v₃} E] [Preadditive E]
 
-/-- The right slices `M(d, -)` of a `(D, C)`-bimodule `M`, as a functor in the left
-variable `d`, obtained by currying the underlying two-variable functor. -/
--- Expose the construction so the component formulas have the original source and target.
-@[expose]
-def rightSlices (M : Bimod.{w} D C) : Dᵒᵖ ⥤ ModCat.{w} Cᵒᵖ :=
-  ((LinearTensor.curryLeft D Cᵒᵖ AddCommGrpCat).obj M).obj
-
-/-- The value of the right slices functor at `d` is the right slice of `M` at `d`. -/
-@[simp]
-theorem rightSlices_obj (M : Bimod.{w} D C) (d : Dᵒᵖ) :
-    (rightSlices M).obj d = M.sliceRight d.unop := (rfl)
-
-/-- A morphism of `D` acts on the right slices through the first variable of `M`. -/
-@[simp]
-theorem rightSlices_map_hom_app (M : Bimod.{w} D C) {d d' : Dᵒᵖ} (f : d ⟶ d') (c : Cᵒᵖᵒᵖ) :
-    ((rightSlices M).map f).hom.app c = M.obj.map (LinearTensor.tmul f.unop (𝟙 c.unop)).op :=
-  (rfl)
-
-instance (M : Bimod.{w} D C) : (rightSlices M).Additive :=
-  inferInstanceAs ((LinearTensor.curryLeft D Cᵒᵖ AddCommGrpCat).obj M).obj.Additive
-
-/-- The left slices `N(-, e)` of a `(C, E)`-bimodule `N`, as a functor in the right
-variable `e`, obtained by flipping the underlying two-variable functor. -/
--- Expose the construction so the component formulas have the original source and target.
-@[expose]
-def leftSlices (N : Bimod.{w} C E) : Eᵒᵖᵒᵖ ⥤ ModCat.{w} C :=
-  let curried := ((LinearTensor.curryLeft C Eᵒᵖ AddCommGrpCat).obj N).obj
-  ObjectProperty.lift _ (curried ⋙ (additiveFunctor _ _).ι).flip
-    (fun e ↦ (N.sliceLeft e.unop.unop).property)
-
-@[simp]
-theorem leftSlices_obj (N : Bimod.{w} C E) (e : E) :
-    (leftSlices N).obj (op (op e)) = N.sliceLeft e := (rfl)
-
-/-- A morphism of `E` acts on the left slices through the second variable of `N`. -/
-@[simp]
-theorem leftSlices_map_hom_app (N : Bimod.{w} C E) {e e' : Eᵒᵖᵒᵖ} (g : e ⟶ e') (c : Cᵒᵖ) :
-    ((leftSlices N).map g).hom.app c = N.obj.map (LinearTensor.tmul (𝟙 c.unop) g.unop).op :=
-  (rfl)
-
-/-- At `c`, a morphism of `E` acts on the left slices as on the right slice of `N` at `c`. -/
-theorem leftSlices_map_hom_app_eq_sliceRight_obj_map (N : Bimod.{w} C E) {e e' : Eᵒᵖᵒᵖ}
-    (g : e ⟶ e') (c : Cᵒᵖ) :
-    ((leftSlices N).map g).hom.app c = (N.sliceRight c.unop).obj.map g :=
-  (rfl)
-
-instance (N : Bimod.{w} C E) : (leftSlices N).Additive where
-  map_add {_ _ f g} := by
-    apply ObjectProperty.hom_ext
-    apply NatTrans.ext
-    funext c
-    exact (((LinearTensor.curryLeft C Eᵒᵖ AddCommGrpCat).obj N).obj.obj c).obj.map_add
-
 section Tensor
 
 variable [EssentiallySmall.{w} C]
