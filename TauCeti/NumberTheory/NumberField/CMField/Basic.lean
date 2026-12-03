@@ -56,6 +56,8 @@ Hilbert's Theorem 90, and then `x / bⁿ` is fixed by complex conjugation.
   integers is an involution.
 * `NumberField.IsCMField.complexConj_smul_algebraMap_ringOfIntegers`: complex conjugations of CM
   fields are compatible along the map of rings of integers.
+* `NumberField.IsCMField.map_ringOfIntegersComplexConj_eq_smul`: mapping an ideal of `𝓞 K` by
+  `ringOfIntegersComplexConj K` agrees with the Galois action `complexConj K • I`.
 * `NumberField.IsCMField.complexConj_algebraMap_mem_one`: complex conjugation maps `𝓞 K` into
   itself, as a membership in the submodule `1` of `K`.
 * `NumberField.IsCMField.div_complexConj_mul_complexConj_div_complexConj_eq_one`: for a unit `x`,
@@ -275,6 +277,15 @@ theorem complexConj_smul_algebraMap_ringOfIntegers (L : Type*) [Field L] [Number
   apply FaithfulSMul.algebraMap_injective (𝓞 L) L
   simp only [algebraMap_smul_eq_apply, ← IsScalarTower.algebraMap_apply (𝓞 K) (𝓞 L) L,
     IsScalarTower.algebraMap_apply (𝓞 K) K L, complexConj_algebraMap]
+
+open scoped Pointwise in
+/-- Mapping an ideal of `𝓞 K` by `ringOfIntegersComplexConj K` agrees with the Galois action
+of `complexConj K`. -/
+theorem map_ringOfIntegersComplexConj_eq_smul (I : Ideal (𝓞 K)) :
+    I.map (ringOfIntegersComplexConj K) = complexConj K • I := by
+  rw [Ideal.pointwise_smul_def]
+  exact congrArg (fun f : 𝓞 K →+* 𝓞 K ↦ I.map f)
+    (RingHom.ext fun _ ↦ RingOfIntegers.ext rfl)
 
 /-- Complex conjugation maps the integers of a CM number field to integers: the conjugate of an
 element of `𝓞 K` lies in the submodule `1 = 𝓞 K` of `K`. -/

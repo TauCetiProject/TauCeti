@@ -5,10 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Ideal.Norm.AbsNorm
+public import Mathlib.RingTheory.Ideal.Over
 public import TauCeti.NumberTheory.NumberField.CMField.Basic
 public import TauCeti.NumberTheory.NumberField.FinitePlace.Transport
-public import Mathlib.RingTheory.Ideal.Norm.AbsNorm
 import Mathlib.RingTheory.DedekindDomain.Factorization
+import TauCeti.NumberTheory.NumberField.CMField.Inertia
+import TauCeti.NumberTheory.NumberField.Ideal.DegreeOne
 
 /-!
 # The conjugate of a finite place of a CM field
@@ -43,10 +46,16 @@ places `w` with `conj w ≠ w` lie above the places of the maximal real subfield
   place with this property.
 * `IsDedekindDomain.HeightOneSpectrum.conjPlace_conjPlace`: conjugation of finite places is an
   involution.
-* `NumberField.IsCMField.map_ringOfIntegersComplexConj_eq_smul`: mapping an ideal of `𝓞 E` by
-  `ringOfIntegersComplexConj E` agrees with the Galois action `complexConj E • I`.
 * `IsDedekindDomain.HeightOneSpectrum.asIdeal_conjPlace`: the prime ideal of `conj w` is
   `complexConj E • w.asIdeal`.
+* `IsDedekindDomain.HeightOneSpectrum.eq_or_eq_conjPlace_of_liesOver_under_maximalRealSubfield`:
+  for any CM field `K`, every prime of `𝓞 K` above `u ∩ 𝓞 K⁺` is `u` or `conj u`.
+* `IsDedekindDomain.HeightOneSpectrum.eq_or_eq_conjPlace_of_finrank_eq_two`: when `[K : ℚ] = 2`,
+  every prime of `𝓞 K` above `u ∩ ℤ` is `u` or `conj u`.
+* `IsDedekindDomain.HeightOneSpectrum.liesOver_conjPlace_of_liesOver`: complex conjugation of
+  finite places commutes with `LiesOver` in extensions `K ⊆ E` of CM fields.
+* `IsDedekindDomain.HeightOneSpectrum.conjPlace_ne_of_liesOver`: a finite place of `E` lying over
+  a split finite place of a CM subfield `K` is split.
 
 ## Provenance
 
@@ -57,6 +66,12 @@ and `TauCeti.NumberField.IsCMField.finite_prime_absNorm_and_conjPlace_eq` (from
 `grh/src/Lib/General/NumberTheory/FrobeniusOrbits.lean` of `lsernau/grh-lean`
 (https://github.com/lsernau/grh-lean, commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
 Apache 2.0, Copyright 2026 Anthropic, PBC).
+
+`IsDedekindDomain.HeightOneSpectrum.liesOver_conjPlace_of_liesOver` and
+`IsDedekindDomain.HeightOneSpectrum.conjPlace_ne_of_liesOver` are adapted and generalized from
+`New.GaloisRep.IsSplitPrimeToDisc.isSplit_of_below` in `src/Lib/GaloisRep/Main/QuadraticStep.lean`
+of `lsernau/grh-lean` (https://github.com/lsernau/grh-lean, commit
+`647eeedb4f0aad9f7b0068b7d46818b5e505f4fe`, Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/
 
 public section
@@ -92,14 +107,6 @@ theorem eq_conjPlace_iff {w w' : HeightOneSpectrum (𝓞 E)} :
 theorem conjPlace_conjPlace (w : HeightOneSpectrum (𝓞 E)) : w.conjPlace.conjPlace = w :=
   (eq_conjPlace_iff.2 fun x ↦ by
     rw [← valuation_conjPlace w (complexConj E x), complexConj_apply_apply]).symm
-
-/-- Mapping an ideal of `𝓞 E` by `ringOfIntegersComplexConj E` agrees with the Galois action
-of `complexConj E`. -/
-theorem _root_.NumberField.IsCMField.map_ringOfIntegersComplexConj_eq_smul (I : Ideal (𝓞 E)) :
-    I.map (ringOfIntegersComplexConj E) = complexConj E • I := by
-  rw [Ideal.pointwise_smul_def]
-  exact congrArg (fun f : 𝓞 E →+* 𝓞 E ↦ I.map f)
-    (RingHom.ext fun _ ↦ RingOfIntegers.ext rfl)
 
 /-- The prime ideal of `conj w` is `complexConj E • w.asIdeal`. -/
 theorem asIdeal_conjPlace (w : HeightOneSpectrum (𝓞 E)) :
@@ -172,6 +179,62 @@ theorem conjPlace_ne_of_prime_absNorm (w : HeightOneSpectrum (𝓞 E)) {i β : �
   have hone : (1 : 𝓞 E) = 2 * β - (β - ringOfIntegersComplexConj E β) := by
     linear_combination -hβ
   exact w.isPrime.one_notMem (hone ▸ w.asIdeal.sub_mem (w.asIdeal.mul_mem_right β h2) (hsub β))
+
+/-- **Primes above `u ∩ 𝓞 K⁺` in a CM field.** For any CM field `K` and finite place `u` of `K`,
+every prime ideal `Q` of `𝓞 K` lying over `u.asIdeal.under (𝓞 (maximalRealSubfield K))` is
+`u.asIdeal` or `u.conjPlace.asIdeal`. -/
+theorem eq_or_eq_conjPlace_of_liesOver_under_maximalRealSubfield
+    {K : Type*} [Field K] [NumberField K] [IsCMField K]
+    (u : HeightOneSpectrum (𝓞 K)) {Q : Ideal (𝓞 K)} [Q.IsPrime]
+    [Q.LiesOver (u.asIdeal.under (𝓞 (maximalRealSubfield K)))] :
+    Q = u.asIdeal ∨ Q = u.conjPlace.asIdeal := by
+  have : u.asIdeal.LiesOver (u.asIdeal.under (𝓞 (maximalRealSubfield K))) := ⟨rfl⟩
+  obtain ⟨σ, hσ⟩ := Ideal.exists_smul_eq_of_isGaloisGroup
+    (u.asIdeal.under (𝓞 (maximalRealSubfield K))) u.asIdeal Q (K ≃ₐ[maximalRealSubfield K] K)
+  rcases eq_one_or_eq_complexConj σ with rfl | rfl
+  · exact Or.inl (by simpa using hσ.symm)
+  · exact Or.inr (by rw [asIdeal_conjPlace, hσ])
+
+/-- **Primes above `u ∩ ℤ` in an imaginary quadratic field.** If `K` is a CM field with
+`[K : ℚ] = 2`, every prime ideal `Q` of `𝓞 K` lying over `u ∩ ℤ` is `u.asIdeal` or
+`u.conjPlace.asIdeal`. -/
+theorem eq_or_eq_conjPlace_of_finrank_eq_two
+    {K : Type*} [Field K] [NumberField K] [IsCMField K] (hK : Module.finrank ℚ K = 2)
+    (u : HeightOneSpectrum (𝓞 K)) {Q : Ideal (𝓞 K)} [Q.IsPrime]
+    [Q.LiesOver (u.asIdeal.under ℤ)] :
+    Q = u.asIdeal ∨ Q = u.conjPlace.asIdeal := by
+  have : Q.LiesOver (u.asIdeal.under (𝓞 (maximalRealSubfield K))) :=
+    ⟨(Ideal.comap_injective_of_surjective (algebraMap ℤ (𝓞 (maximalRealSubfield K)))
+      (RingOfIntegers.bijective_algebraMap_int_of_finrank_eq_one
+        (finrank_maximalRealSubfield_eq_one_of_finrank_eq_two hK)).surjective <|
+        (Ideal.under_under Q).trans <|
+          (Ideal.over_def Q (u.asIdeal.under ℤ)).symm.trans
+            (Ideal.under_under u.asIdeal).symm).symm⟩
+  exact eq_or_eq_conjPlace_of_liesOver_under_maximalRealSubfield u
+
+section Extension
+
+variable {K : Type*} [Field K] [NumberField K] [IsCMField K] [Algebra K E]
+
+/-- **Complex conjugation of finite places respects `LiesOver`.** For CM fields `K ⊆ E`, if `v`
+lies over `u`, then `conj v` lies over `conj u`. -/
+instance liesOver_conjPlace_of_liesOver {v : HeightOneSpectrum (𝓞 E)}
+    {u : HeightOneSpectrum (𝓞 K)} [v.asIdeal.LiesOver u.asIdeal] :
+    v.conjPlace.asIdeal.LiesOver u.conjPlace.asIdeal := by
+  rw [Ideal.liesOver_iff, asIdeal_conjPlace v, asIdeal_conjPlace u, under_complexConj_smul,
+    ← Ideal.over_def v.asIdeal u.asIdeal]
+
+/-- **Splitting lifts from a CM subfield.** For CM fields `K ⊆ E`, any finite place `v` of `E`
+lying over a split finite place `u` of `K` (`conj u ≠ u`) is itself split (`conj v ≠ v`). -/
+theorem conjPlace_ne_of_liesOver {v : HeightOneSpectrum (𝓞 E)}
+    {u : HeightOneSpectrum (𝓞 K)} [v.asIdeal.LiesOver u.asIdeal]
+    (hu : u.conjPlace ≠ u) : v.conjPlace ≠ v := by
+  intro h
+  exact hu (HeightOneSpectrum.ext <| by
+    rw [Ideal.over_def v.conjPlace.asIdeal u.conjPlace.asIdeal, h,
+      ← Ideal.over_def v.asIdeal u.asIdeal])
+
+end Extension
 
 end IsDedekindDomain.HeightOneSpectrum
 
