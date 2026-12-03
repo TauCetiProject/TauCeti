@@ -103,9 +103,7 @@ theorem struveL_def (ν z : ℂ) :
 series are `1 / (Γ(k + b₁) Γ(k + b₂))`. -/
 private theorem regularizedHGFunCoeff_one_pair (b₁ b₂ : ℂ) (k : ℕ) :
     regularizedHGFunCoeff {1} {b₁, b₂} k = (Gamma (k + b₁) * Gamma (k + b₂))⁻¹ := by
-  rw [regularizedHGFunCoeff_one, Multiset.insert_eq_cons, Multiset.map_cons,
-    Multiset.map_singleton, Multiset.prod_cons, Multiset.prod_singleton, add_comm b₁,
-    add_comm b₂]
+  simp [add_comm]
 
 /-- The common series of `𝐇_ν` (`c = -1`) and `𝐋_ν` (`c = 1`). -/
 private theorem hasSum_cpow_mul_regularizedHGFun (ν c : ℂ) {z : ℂ} (hz : z ≠ 0) :
