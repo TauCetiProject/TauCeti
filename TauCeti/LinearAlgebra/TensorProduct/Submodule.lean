@@ -10,9 +10,6 @@ public import Mathlib.Algebra.Algebra.Operations
 public import Mathlib.RingTheory.Ideal.Operations
 public import Mathlib.LinearAlgebra.TensorProduct.Finiteness
 public import Mathlib.LinearAlgebra.TensorProduct.RightExactness
-public import Mathlib.LinearAlgebra.Dimension.Constructions
-import Mathlib.LinearAlgebra.Basis.VectorSpace
-import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 
 /-!
 # Scalar extension of images and powers of submodules
@@ -41,8 +38,6 @@ The product of tensor products of submodules is the tensor product of their prod
 `f : A →ₐ[R] B` the `B`-span of the image of `span A s` under `f ⊗ id` equals the `B`-span of the
 image of `s` (`Submodule.span_rTensor_image_span`). In particular, if a family `X` spans `M` over
 `R`, then the tensors `1 ⊗ X i` span `A ⊗[R] M` over `A` (`TauCeti.span_one_tmul_eq_top`).
-Extension of scalars from a field preserves the dimension of a subspace
-(`Submodule.finrank_baseChange`).
 -/
 
 public section
@@ -115,20 +110,6 @@ end Congruence
 -- Extension of scalars commuting with `Submodule.map` is now Mathlib's `Submodule.baseChange_map`;
 -- TauCeti keeps it a simp lemma, as its own copy was.
 attribute [simp] baseChange_map
-
-section Field
-
-variable {K A V : Type*} [Field K] [Ring A] [StrongRankCondition A] [Algebra K A]
-  [AddCommGroup V] [Module K V]
-
-/-- Extension of scalars from a field preserves the `finrank` of a subspace. -/
-@[simp]
-theorem finrank_baseChange (p : Submodule K V) :
-    Module.finrank A (p.baseChange A) = Module.finrank K p := by
-  rw [baseChange, LinearMap.finrank_range_of_inj
-    ((LinearMap.baseChange_injective_iff K p).mpr p.injective_subtype), Module.finrank_baseChange]
-
-end Field
 
 section ScalarMap
 
