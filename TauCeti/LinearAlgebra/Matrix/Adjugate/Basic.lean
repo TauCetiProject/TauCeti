@@ -51,6 +51,15 @@ type, a diagonal entry `adj A i i` is the principal minor of `A` away from `i`
 `0`, column `j` of the adjugate is constant
 (`Matrix.adjugate_apply_eq_adjugate_apply_self_of_sum_eq_zero`); this is how the adjugate of a
 Laplacian is computed from its principal minors.
+
+When `Q.det` is a non-zero-divisor, `Q * L = X` has a solution `L : Matrix d n R` if and only if
+`Q.det` divides every entry of `Q.adjugate * X`
+(`Matrix.exists_mul_eq_iff_forall_det_dvd_adjugate_mul`), and in particular whenever every left
+relation `l ᵥ* Q = Q.det • g` forces `Q.det` to divide `l ⬝ᵥ X.col j`
+(`Matrix.exists_mul_eq_of_forall_vecMul_eq_smul_dvd`). These two divisibility criteria are adapted
+from `grh-lean` (https://github.com/lsernau/grh-lean at commit
+`72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC), file
+`src/Lib/PadicHodge/Kisin/PeriodMatrixFrame.lean` (`exists_mul_eq_of_mul_eq_smul`).
 -/
 
 public section
@@ -234,6 +243,39 @@ theorem adjugate_apply_eq_adjugate_apply_self_of_sum_eq_zero {n : Type*} [Fintyp
     simpa [mulVec_mulVec, adjugate_mul, smul_mulVec, mulVec_single] using
       congr_fun (congr_arg (B.adjugate *ᵥ ·) hB) j
   rw [adjugate_apply, hdet, adjugate_apply, updateRow_idem, ← adjugate_apply]
+
+/-- Over a commutative ring `R`, if `Q.det` is a non-zero-divisor, then `Q * L = X` for some
+`L : Matrix d n R` if and only if `Q.det` divides every entry of `Q.adjugate * X`. -/
+theorem exists_mul_eq_iff_forall_det_dvd_adjugate_mul {d n : Type*} [Fintype d] [DecidableEq d]
+    {Q : Matrix d d R} {X : Matrix d n R} (hQ : Q.det ∈ nonZeroDivisors R) :
+    (∃ L : Matrix d n R, Q * L = X) ↔ ∀ (i : d) (j : n), Q.det ∣ (Q.adjugate * X) i j := by
+  refine ⟨?_, fun h ↦ ?_⟩
+  · rintro ⟨L, rfl⟩ i j
+    rw [← Matrix.mul_assoc, adjugate_mul, Matrix.smul_mul, Matrix.one_mul, Matrix.smul_apply,
+      smul_eq_mul]
+    exact dvd_mul_right _ _
+  · choose L hL using h
+    have hadj : Q.adjugate * X = Q.det • of L :=
+      Matrix.ext fun i j ↦ by rw [Matrix.smul_apply, of_apply, smul_eq_mul, hL]
+    have hmul : Q.det • (Q * of L) = Q.det • X := by
+      rw [← Matrix.mul_smul, ← hadj, ← Matrix.mul_assoc, mul_adjugate, Matrix.smul_mul,
+        Matrix.one_mul]
+    refine ⟨of L, Matrix.ext fun i j ↦ ?_⟩
+    have hij : Q.det * (Q * of L) i j = Q.det * X i j := by
+      simpa only [Matrix.smul_apply, smul_eq_mul] using
+        congrArg (fun M : Matrix d n R ↦ M i j) hmul
+    exact (mul_cancel_left_mem_nonZeroDivisors hQ).mp hij
+
+/-- If `Q.det` is a non-zero-divisor and every left relation `l ᵥ* Q = Q.det • g` forces `Q.det`
+to divide `l ⬝ᵥ fun k ↦ X k j`, then `Q * L = X` for some matrix `L : Matrix d n R`. -/
+theorem exists_mul_eq_of_forall_vecMul_eq_smul_dvd {d n : Type*} [Fintype d] [DecidableEq d]
+    {Q : Matrix d d R} {X : Matrix d n R} (hQ : Q.det ∈ nonZeroDivisors R)
+    (hdvd : ∀ (l g : d → R), l ᵥ* Q = Q.det • g → ∀ j : n, Q.det ∣ l ⬝ᵥ fun k ↦ X k j) :
+    ∃ L : Matrix d n R, Q * L = X :=
+  (exists_mul_eq_iff_forall_det_dvd_adjugate_mul hQ).mpr fun i j ↦
+    hdvd (Q.adjugate i) ((1 : Matrix d d R) i)
+      (funext fun k ↦ by
+        rw [← Matrix.mul_apply_eq_vecMul, adjugate_mul, Matrix.smul_apply, Pi.smul_apply]) j
 
 end Matrix
 
