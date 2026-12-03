@@ -92,6 +92,8 @@ complex reads modulo two.
 * `TauCeti.NovikovSeries.single_mul_algebraMap_shiftToKer`: a homogeneous series is recovered
   from its image under `shiftToKer`.
 * `TauCeti.NovikovSeries.parityMatrix_mul_self_eq_zero`: the parity matrix squares to zero.
+* `TauCeti.NovikovSeries.intCast_deg_eq_add_one_of_parityMatrix_ne_zero_of_dvd`: the parity matrix
+  raises degrees by one modulo every common divisor of the indices.
 * `TauCeti.NovikovSeries.intCast_deg_eq_add_one_of_parityMatrix_ne_zero`: for even indices the
   parity matrix changes the parity of degrees.
 * `TauCeti.NovikovSeries.parityMatrix_diagonal_mul_mul_diagonal`,
@@ -327,16 +329,25 @@ theorem exists_eq_of_parityMatrix_ne_zero (hD : ∀ i k, D i k ∈ gradeBy R N �
   obtain ⟨s, hs⟩ := support_nonempty_iff.2 hDik
   exact ⟨s, Set.mem_singleton_iff.1 (mem_gradeBy_iff.1 (hD i k) hs)⟩
 
+/-- **The parity matrix raises degrees by one modulo the indices.** If `n` divides every index, a
+nonzero entry of the parity matrix joins a generator of degree `d` to one of degree `d + 1` modulo
+`n`. -/
+theorem intCast_deg_eq_add_one_of_parityMatrix_ne_zero_of_dvd {n : ℕ} (hn : ∀ h, (n : ℤ) ∣ ψ h)
+    (hD : ∀ i k, D i k ∈ gradeBy R N ψ (deg i + 1 - deg k)) (i k : ι)
+    (h : parityMatrix ψ g deg D i k ≠ 0) : ((deg k : ℤ) : ZMod n) = deg i + 1 := by
+  obtain ⟨s, hs⟩ := exists_eq_of_parityMatrix_ne_zero hD h
+  have h0 : ((deg i + 1 - deg k : ℤ) : ZMod n) = 0 :=
+    (ZMod.intCast_zmod_eq_zero_iff_dvd _ n).2 (hs ▸ hn s)
+  push_cast at h0
+  exact (sub_eq_zero.1 h0).symm
+
 /-- **The parity matrix changes parity.** If every index is even, a nonzero entry of the parity
 matrix joins generators whose degrees have opposite parities. -/
 theorem intCast_deg_eq_add_one_of_parityMatrix_ne_zero (hψ : ∀ h, Even (ψ h))
     (hD : ∀ i k, D i k ∈ gradeBy R N ψ (deg i + 1 - deg k)) (i k : ι)
-    (h : parityMatrix ψ g deg D i k ≠ 0) : ((deg k : ℤ) : ZMod 2) = deg i + 1 := by
-  obtain ⟨s, hs⟩ := exists_eq_of_parityMatrix_ne_zero hD h
-  have h2 : ((deg i + 1 - deg k : ℤ) : ZMod 2) = 0 :=
-    (ZMod.intCast_eq_zero_iff_even).2 (hs ▸ hψ s)
-  push_cast at h2
-  exact (sub_eq_zero.1 h2).symm
+    (h : parityMatrix ψ g deg D i k ≠ 0) : ((deg k : ℤ) : ZMod 2) = deg i + 1 :=
+  intCast_deg_eq_add_one_of_parityMatrix_ne_zero_of_dvd
+    (fun h ↦ by exact_mod_cast even_iff_two_dvd.1 (hψ h)) hD i k h
 
 /-- When `ψ = 0`, a nonzero entry of the parity matrix raises the integer degree by one: the
 parity matrix satisfies the degree condition of an integer-graded differential. -/

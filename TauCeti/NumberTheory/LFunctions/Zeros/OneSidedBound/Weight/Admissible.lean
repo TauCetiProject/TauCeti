@@ -35,7 +35,7 @@ theorem shiftedWeight_mem_Icc (D : AdmissibleData P vacuumBound x) (κ : ℕ) {i
     (hi : i ≤ 4 * 2 ^ D.e) :
     κ + (i + 1) * ((3 : ℕ) ^ D.e') ^ 8 ∈ Icc κ (κ + x ^ 42) := by
   exact OneSidedBound.shiftedWeight_mem_Icc D.three_pow_eight_le_cutoff
-    D.chainLength_sq_le D.rank_mem.2 hi
+    D.chainLength_sq_mem.2 D.rank_mem.2 hi
 
 /-- At or above the smaller cutoff weight, shifts through `4m` add at most `1/x` to the
 logarithm of the weight. In particular this holds for either branch of the cutoff weight. -/
@@ -54,6 +54,6 @@ theorem shiftedWeight_le_two_mul (D : AdmissibleData P vacuumBound x) {κ i : �
     (hκ : κ ≤ D.b) (hi : i ≤ 4 * 2 ^ D.e) :
     κ + (i + 1) * ((3 : ℕ) ^ D.e') ^ 8 ≤ 2 * D.b := by
   exact OneSidedBound.shiftedWeight_le_two_mul D.three_pow_eight_le_cutoff
-    D.chainLength_sq_le D.rank_mem.2 hi hκ (D.pow_x_le_b (by decide))
+    D.chainLength_sq_mem.2 D.rank_mem.2 hi hκ (D.pow_x_le_b (by decide))
 
 end TauCeti.OneSidedBound.AdmissibleData
