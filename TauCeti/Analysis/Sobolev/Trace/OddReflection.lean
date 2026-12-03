@@ -12,6 +12,7 @@ public import TauCeti.Analysis.Sobolev.Wkp.LinearIsometry
 public import TauCeti.Analysis.Sobolev.Wkp.Restriction
 import Mathlib.Analysis.InnerProductSpace.Dual
 import TauCeti.Analysis.Sobolev.W1p.Extension
+import TauCeti.Analysis.Sobolev.Wkp.ChangeOfVariables
 import TauCeti.Analysis.Sobolev.Wkp.Interpolation
 import TauCeti.Analysis.Sobolev.WeakDeriv.Symmetry
 import TauCeti.MeasureTheory.Function.Lp.Norm
@@ -67,6 +68,11 @@ hyperplane, using the symmetry of the weak Hessian of `u`
   in `W^{2,p}(H)` with first-order part in `W^{1,p}_0(H)` lies in `W^{2,p}(ℝ × E)`.
 * `TauCeti.Wkp.exists_value_ae_eq_sub_comp_hyperplaneReflection`: the same across an arbitrary
   hyperplane of a finite-dimensional real inner product space.
+* `TauCeti.Wkp.restrictSubCompHyperplaneReflectionL`: the bounded odd-part operator
+  `w ↦ (w - w ∘ ρ)|_H` from `W^{k,p}` of the whole space to `W^{k,p}(H)`, with its value
+  `TauCeti.Wkp.value_restrictSubCompHyperplaneReflectionL_ae`. Every `u ∈ W^{2,p}(H)` vanishing on
+  the boundary hyperplane is in its range
+  (`TauCeti.Wkp.exists_restrictSubCompHyperplaneReflectionL_eq`).
 * `TauCeti.Wkp.exists_restrictL_eq_and_norm_value_le_and_norm_iteratedGradient_le`: the odd
   reflection restricts to `u` on the half-space, and its value and weak Hessian have at most twice
   the `Lᵖ` norms of those of `u`.
@@ -662,6 +668,60 @@ theorem Wkp.exists_value_ae_eq_sub_comp_hyperplaneReflection {ν : F} (hν : ν 
     simp only [sub_apply, ContinuousLinearMap.comp_apply,
       ContinuousLinearEquiv.coe_coe, LinearIsometryEquiv.coe_toContinuousLinearEquiv, hR,
       LinearIsometryEquiv.symm_apply_apply, ← map_sub]
+
+omit [FiniteDimensional ℝ F] [MeasurableSpace F] [BorelSpace F] in
+/-- The reflection in a hyperplane is a change of variables of every order on the whole space. -/
+private theorem isChangeOfVariables_hyperplaneReflection (k : ℕ) (ν : F) (c : ℝ) :
+    Wkp.IsChangeOfVariables k ⊤ ⊤ (hyperplaneReflection ν c ∘ id) 1 1 :=
+  (Wkp.IsChangeOfVariables.id k ⊤).affineIsometryEquiv_comp _ fun _ _ => trivial
+
+/-- **The odd part across a hyperplane**, restricted to a half-space: the bounded operator
+`w ↦ (w - w ∘ ρ)|_H` from `W^{k,p}` of the whole space to `W^{k,p}(H)`, where `ρ` is the
+reflection in the hyperplane `{x | ⟪x, ν⟫ = c}`. Its value is
+`TauCeti.Wkp.value_restrictSubCompHyperplaneReflectionL_ae`. -/
+def Wkp.restrictSubCompHyperplaneReflectionL (k : ℕ) (ν : F) (c : ℝ) (H : Opens F) :
+    Wkp (volume : Measure F) ⊤ p k →L[ℝ] Wkp (volume : Measure F) H p k :=
+  (Wkp.restrictL (le_top : H ≤ ⊤) k).comp
+    (ContinuousLinearMap.id ℝ _ - Wkp.compL (isChangeOfVariables_hyperplaneReflection k ν c))
+
+/-- The value of `Wkp.restrictSubCompHyperplaneReflectionL k ν c H w` is `w - w ∘ ρ` on `H`. -/
+theorem Wkp.value_restrictSubCompHyperplaneReflectionL_ae (k : ℕ) (ν : F) (c : ℝ) (H : Opens F)
+    (w : Wkp (volume : Measure F) ⊤ p k) :
+    (Wkp.value k (Wkp.restrictSubCompHyperplaneReflectionL k ν c H w) : F → ℝ)
+      =ᵐ[volume.restrict H]
+        fun x => Wkp.value k w x - Wkp.value k w (hyperplaneReflection ν c x) := by
+  have hΦ := isChangeOfVariables_hyperplaneReflection k ν c
+  have hs := Wkp.value_sub_ae k w (Wkp.compL (mu := volume) (p := p) hΦ w)
+  have hc := Wkp.value_compL_ae (mu := volume) (p := p) hΦ w
+  rw [Measure.ae_restrict_coe_opens_top] at hs hc
+  filter_upwards [Wkp.value_restrictL_ae (le_top : H ≤ ⊤) k (w - Wkp.compL (p := p) hΦ w),
+    ae_restrict_of_ae hs, ae_restrict_of_ae hc] with x h1 h2 h3
+  simp only [Wkp.restrictSubCompHyperplaneReflectionL, ContinuousLinearMap.comp_apply, sub_apply,
+    ContinuousLinearMap.id_apply, h1, h2, Pi.sub_apply, h3, Function.comp_id]
+
+/-- Every `u ∈ W^{2,p}(H)` vanishing on the boundary of `H = {x | c < ⟪x, ν⟫}`, `ν ≠ 0`, is the
+odd part `(w - w ∘ ρ)|_H` of a whole-space function `w`, namely half of its odd reflection
+(`TauCeti.Wkp.exists_value_ae_eq_sub_comp_hyperplaneReflection`). -/
+theorem Wkp.exists_restrictSubCompHyperplaneReflectionL_eq {ν : F} (hν : ν ≠ 0) {c : ℝ}
+    {H : Opens F} (hH : ∀ x, x ∈ H ↔ c < ⟪x, ν⟫_ℝ) (u : Wkp (volume : Measure F) H p 2)
+    (hu : Wkp.firstOrder 1 u ∈ w1p0Submodule volume H p) :
+    ∃ w, Wkp.restrictSubCompHyperplaneReflectionL 2 ν c H w = u := by
+  set ρ := hyperplaneReflection ν c
+  have hρm : MeasurePreserving ρ volume volume := measurePreserving_hyperplaneReflection volume ν c
+  obtain ⟨w, hwv, -⟩ := Wkp.exists_value_ae_eq_sub_comp_hyperplaneReflection hν hH u hu
+  refine ⟨(1 / 2 : ℝ) • w, Wkp.ext 2 (Lp.ext ?_)⟩
+  have hm := Wkp.value_smul_ae 2 (1 / 2 : ℝ) w
+  rw [Measure.ae_restrict_coe_opens_top] at hm
+  filter_upwards [Wkp.value_restrictSubCompHyperplaneReflectionL_ae 2 ν c H ((1 / 2 : ℝ) • w),
+    ae_restrict_of_ae hm, ae_restrict_of_ae (hρm.quasiMeasurePreserving.ae_eq_comp hm),
+    ae_restrict_of_ae hwv, ae_restrict_of_ae (hρm.quasiMeasurePreserving.ae_eq_comp hwv),
+    ae_restrict_mem H.isOpen.measurableSet] with x h1 h2 h3 h4 h5 hx
+  have hρx : ρ x ∉ (H : Set F) := fun h =>
+    lt_asymm ((hH _).1 h) ((inner_hyperplaneReflection_lt_iff hν c).2 ((hH x).1 hx))
+  simp only [Function.comp_apply] at h3 h5
+  rw [h1, h2, h3]
+  simp [h4, h5, ρ, hyperplaneReflection_hyperplaneReflection, hx, hρx]
+  ring
 
 omit [Fact (1 ≤ p)] in
 /-- An `Lᵖ` class on the whole space, represented by `f'`, whose `eLpNorm` is at most twice that of
