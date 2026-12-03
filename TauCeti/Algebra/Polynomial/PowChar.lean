@@ -35,6 +35,11 @@ modulo `p`.
   raised to the power `1 + p + ⋯ + p ^ (k - 1)`.
 * `TauCeti.sum_pow_mul_C_add_C_mul_X_pow`: `∑_{i < p} gᵢ ^ p (a + b X ^ p) ^ i` written in the
   monomials `a ^ m b ^ j` with `m, j < p`.
+
+## References
+
+* [J. Silverman, *The Arithmetic of Elliptic Curves*][silverman2009], proof of V.4.1(a), for
+  `Polynomial.coeff_pow_pow_sub_one_div_two`.
 -/
 
 public section
@@ -97,7 +102,8 @@ most `4` in exponential characteristic `p`, and `A_k` the coefficient of `X ^ (p
 `g ^ ((p ^ k - 1) / 2)`. Then `A_k = A_1 ^ (1 + p + ⋯ + p ^ (k - 1))`; over a finite field with
 `p ^ k` elements this is the norm of `A_1`, so `A_k` vanishes exactly when `A_1` does for
 `k ≥ 1`. For the cubic `g` of an elliptic curve `y² = g(x)`, `A_1` is its Hasse invariant up to a
-unit. -/
+unit. The proof is the induction `A_{k+1} = A_k A_1 ^ (p ^ k)` from Silverman's proof of
+V.4.1(a). -/
 theorem coeff_pow_pow_sub_one_div_two {g : R[X]} (hg : g.natDegree ≤ 4) (hp : Odd p) (k : ℕ) :
     (g ^ ((p ^ k - 1) / 2)).coeff (p ^ k - 1) =
       (g ^ ((p - 1) / 2)).coeff (p - 1) ^ ∑ i ∈ range k, p ^ i := by
