@@ -14,12 +14,14 @@ public import TauCeti.CategoryTheory.Sites.Descent.Action.Quotient.Basic
 Let a group object `G` act on `X` in a cartesian monoidal category with a topology `J`, and let
 `π : X ⟶ [X/G]` be the projection to the quotient. The isomorphisms between the points of two
 maps `x, y : T ⟶ X` in `[X/G]` are the sections `g` of `G` with `g • x = y`
-(`ModObj.actionQuotient.isoEquiv`). Hence an object of the fibre over `T` of the 2-fibre product
-`X ×_{[X/G]} X`, a triple of `x`, `y` and an isomorphism `π x ≅ π y`, is a pair `(g, x)` of
-sections of `G` and of `X` (`ModObj.actionQuotient.twoFiberProductObjEquiv`), and the fibre is the
-discrete category on these pairs (`ModObj.actionQuotient.twoFiberProductFiberEquivalence`). This is
-the fibre over `T` of the 2-cartesian square identifying `G × X` with `X ×_{[X/G]} X` (Stacks,
-Lemma 78.22.2 (04M9), for the groupoid of the action). For `X` the terminal object it says that
+(`ModObj.actionQuotient.isoEquiv`); inverses have inverse labels (`homEquiv_inv`), and
+`ModObj.actionQuotient.smulIso` is the isomorphism `point x ≅ point (g • x)` labelled by `g`.
+Hence an object of the fibre over `T` of the 2-fibre product `X ×_{[X/G]} X`, a triple of `x`,
+`y` and an isomorphism `π x ≅ π y`, is a pair `(g, x)` of sections of `G` and of `X`
+(`ModObj.actionQuotient.twoFiberProductObjEquiv`), and the fibre is the discrete category on
+these pairs (`ModObj.actionQuotient.twoFiberProductFiberEquivalence`). This is the fibre over `T`
+of the 2-cartesian square identifying `G × X` with `X ×_{[X/G]} X` (Stacks, Lemma 78.22.2
+(04M9), for the groupoid of the action). For `X` the terminal object it says that
 `pt ×_{BG} pt` has fibre the discrete category on the sections of `G`
 (`ModObj.actionQuotient.twoFiberProductFiberEquivalenceOfUnique`).
 
@@ -60,6 +62,27 @@ theorem isoEquiv_apply (x y : T ⟶ X) (e : point J (G := G) x ≅ point J y) :
 theorem isoEquiv_symm_apply_hom (x y : T ⟶ X) (g : {g : T ⟶ G // g • x = y}) :
     ((isoEquiv J x y).symm g).hom = (homEquiv J x y).symm g :=
   (rfl)
+
+/-- The inverse of an isomorphism between embedded points is labelled by the inverse label. -/
+@[simp]
+theorem homEquiv_inv {x y : T ⟶ X} (e : point J (G := G) x ≅ point J y) :
+    (homEquiv J y x e.inv).val = (homEquiv J x y e.hom).val⁻¹ := by
+  have h := homEquiv_comp J x y x e.hom e.inv
+  rw [e.hom_inv_id, homEquiv_id] at h
+  exact eq_inv_of_mul_eq_one_left h.symm
+
+/-- The isomorphism `point x ≅ point (g • x)` labelled by `g`. -/
+def smulIso (g : T ⟶ G) (x : T ⟶ X) : point J (G := G) x ≅ point J (g • x) :=
+  (isoEquiv J x (g • x)).symm ⟨g, rfl⟩
+
+@[simp]
+theorem homEquiv_smulIso_hom (g : T ⟶ G) (x : T ⟶ X) :
+    (homEquiv J x (g • x) (smulIso J g x).hom).val = g := by
+  rw [← isoEquiv_apply, smulIso, Equiv.apply_symm_apply]
+
+theorem homEquiv_smulIso_inv (g : T ⟶ G) (x : T ⟶ X) :
+    (homEquiv J (g • x) x (smulIso J g x).inv).val = g⁻¹ := by
+  simp
 
 /-- The objects of the fibre over `T` of the discrete stack of `X` are the maps `T ⟶ X`. -/
 abbrev discreteObjEquiv (T : C) :
