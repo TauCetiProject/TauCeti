@@ -9,6 +9,7 @@ public import TauCeti.Analysis.InnerProductSpace.AlgebraicCurvature.Basic
 public import TauCeti.Analysis.Normed.Module.Complexification
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Basic
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Compact
+import TauCeti.Data.Fin.VecNotation
 import TauCeti.Topology.MetricSpace.Lipschitz.Basic
 
 /-!
@@ -17,7 +18,10 @@ import TauCeti.Topology.MetricSpace.Lipschitz.Basic
 For `r : FourTensor V`, its complex-multilinear extension `r.complexify` to
 `TauCeti.Complexification V` satisfies `r_ℂ(f₀ + i m f₁, f₂ + i l f₃, conj _, conj _) =
 pic2Expression r f l m` for algebraic curvature tensors (and `isotropicExpression r f` at
-`l = m = 1`). Nonnegativity on orthonormal four-frames (and `l, m ∈ [-1, 1]`) defines the closed
+`l = m = 1`). For a bivector-symmetric `r`, `r_ℂ(ζ, η, conj ζ, conj η)` only depends on the complex
+plane spanned by `ζ` and `η`, up to the factor `|a d - b c|²` of a change of basis, and
+`pic2Expression r f l m` is the isotropic expression of the rescaled tuple `(f₀, m f₁, f₂, l f₃)`.
+Nonnegativity on orthonormal four-frames (and `l, m ∈ [-1, 1]`) defines the closed
 convex `O(V)`-invariant cones `IsPICFourFrame` and `IsPIC2FourFrame` (matching geometric `PIC2`
 in finite dimension `≥ 4`, and vacuous when no orthonormal four-frame exists). In finite
 dimensions, `interior {q | IsPIC2FourFrame q.1}` is characterized by strict positivity of
@@ -27,7 +31,10 @@ dimensions, `interior {q | IsPIC2FourFrame q.1}` is characterized by strict posi
 
 * `complexify`, `eq_complexify_iff`, `complexify_apply_four`, `pic2Expression`,
   `isotropicExpression`, `pic2Min`, `IsPICFourFrame`, `IsPIC2FourFrame`, `lipschitzWith_pic2Min`,
-  `IsAlgebraicCurvature.complexify_apply_conj`, `mem_interior_isPIC2FourFrame_iff_forall_pos`,
+  `IsAlgebraicCurvature.complexify_apply_conj`,
+  `IsBivectorSymmetric.complexify_smul_add_smul_conj`,
+  `IsAlgebraicCurvature.isotropicExpression_smul_add_smul`,
+  `pic2Expression_eq_isotropicExpression`, `mem_interior_isPIC2FourFrame_iff_forall_pos`,
   `mem_interior_isPIC2FourFrame_iff_exists_pos_le`, `mem_interior_isPIC2FourFrame_iff_pic2Min_pos`,
   `isotropicExpression_kulkarniNomizu_innerₗ`.
 
@@ -274,6 +281,107 @@ theorem IsAlgebraicCurvature.complexify_apply_conj_one {r : FourTensor V}
     r.complexify ![⟨f 0, f 1⟩, ⟨f 2, f 3⟩, Complexification.conj V ⟨f 0, f 1⟩,
       Complexification.conj V ⟨f 2, f 3⟩] = (isotropicExpression r f : ℂ) := by
   simpa only [one_smul, isotropicExpression_def] using hr.complexify_apply_conj f 1 1
+
+/-! ### Change of basis in the complexified expression -/
+
+private theorem complexify_update_smul_add_smul (r : FourTensor V)
+    (m : Fin 4 → Complexification V) (i : Fin 4) (a b : ℂ) (x y : Complexification V) :
+    r.complexify (Function.update m i (a • x + b • y)) =
+      a * r.complexify (Function.update m i x) + b * r.complexify (Function.update m i y) := by
+  rw [r.complexify.map_update_add, r.complexify.map_update_smul, r.complexify.map_update_smul,
+    smul_eq_mul, smul_eq_mul]
+
+private theorem complexify_swap_first {r : FourTensor V}
+    (h : ∀ u v z w, r ![u, v, z, w] = -r ![v, u, z, w]) (p q s t : Complexification V) :
+    r.complexify ![p, q, s, t] = -r.complexify ![q, p, s, t] := by
+  have hσ (a b c d : Complexification V) :
+      (fun i ↦ ![a, b, c, d] (Equiv.swap (0 : Fin 4) 1 i)) = ![b, a, c, d] := by
+    funext i; fin_cases i <;> rfl
+  have key : -r.complexify.domDomCongr (Equiv.swap (0 : Fin 4) 1) = r.complexify :=
+    (eq_complexify_iff r _).2 fun u v z w ↦ by simp [hσ, h u v z w]
+  conv_lhs => rw [← key]
+  simp [hσ]
+
+private theorem complexify_swap_last {r : FourTensor V}
+    (h : ∀ u v z w, r ![u, v, z, w] = -r ![u, v, w, z]) (p q s t : Complexification V) :
+    r.complexify ![p, q, s, t] = -r.complexify ![p, q, t, s] := by
+  have hσ (a b c d : Complexification V) :
+      (fun i ↦ ![a, b, c, d] (Equiv.swap (2 : Fin 4) 3 i)) = ![a, b, d, c] := by
+    funext i; fin_cases i <;> rfl
+  have key : -r.complexify.domDomCongr (Equiv.swap (2 : Fin 4) 3) = r.complexify :=
+    (eq_complexify_iff r _).2 fun u v z w ↦ by simp [hσ, h u v z w]
+  conv_lhs => rw [← key]
+  simp [hσ]
+
+/-- **Complex sectional curvature of a plane.** For a bivector-symmetric four-tensor `r`, the value
+`r_ℂ(ζ, η, conj ζ, conj η)` changes under a change of basis `(ζ, η) ↦ (a ζ + b η, c ζ + d η)` of
+the complex plane they span by the factor `|a d - b c|²`. -/
+theorem IsBivectorSymmetric.complexify_smul_add_smul_conj {r : FourTensor V}
+    (hr : IsBivectorSymmetric r) (a b c d : ℂ) (z w : Complexification V) :
+    r.complexify ![a • z + b • w, c • z + d • w, Complexification.conj V (a • z + b • w),
+        Complexification.conj V (c • z + d • w)] =
+      (Complex.normSq (a * d - b * c) : ℂ) *
+        r.complexify ![z, w, Complexification.conj V z, Complexification.conj V w] := by
+  -- In each pair of slots `r_ℂ` is alternating, so it only sees the determinant of the
+  -- change of basis.
+  have hfirst (a b c d : ℂ) (z w s t : Complexification V) :
+      r.complexify ![a • z + b • w, c • z + d • w, s, t] =
+        (a * d - b * c) * r.complexify ![z, w, s, t] := by
+    have h₀ := complexify_update_smul_add_smul r ![z, c • z + d • w, s, t] 0 a b z w
+    have h₁ := complexify_update_smul_add_smul r ![z, z, s, t] 1 c d z w
+    have h₂ := complexify_update_smul_add_smul r ![w, z, s, t] 1 c d z w
+    simp only [Matrix.update_vec4_zero, Matrix.update_vec4_one] at h₀ h₁ h₂
+    have hzz := complexify_swap_first hr.antisymm_first z z s t
+    have hww := complexify_swap_first hr.antisymm_first w w s t
+    have hwz := complexify_swap_first hr.antisymm_first w z s t
+    rw [h₀, h₁, h₂]
+    linear_combination (a * c / 2) * hzz + (b * d / 2) * hww + b * c * hwz
+  have hlast (a b c d : ℂ) (p q z w : Complexification V) :
+      r.complexify ![p, q, a • z + b • w, c • z + d • w] =
+        (a * d - b * c) * r.complexify ![p, q, z, w] := by
+    have h₀ := complexify_update_smul_add_smul r ![p, q, z, c • z + d • w] 2 a b z w
+    have h₁ := complexify_update_smul_add_smul r ![p, q, z, z] 3 c d z w
+    have h₂ := complexify_update_smul_add_smul r ![p, q, w, z] 3 c d z w
+    simp only [Matrix.update_vec4_two, Matrix.update_vec4_three] at h₀ h₁ h₂
+    have hzz := complexify_swap_last hr.antisymm_last p q z z
+    have hww := complexify_swap_last hr.antisymm_last p q w w
+    have hwz := complexify_swap_last hr.antisymm_last p q w z
+    rw [h₀, h₁, h₂]
+    linear_combination (a * c / 2) * hzz + (b * d / 2) * hww + b * c * hwz
+  simp only [map_add, map_smulₛₗ]
+  rw [hfirst, hlast, ← Complex.mul_conj]
+  simp only [map_sub, map_mul]
+  ring
+
+/-- The two-parameter expression `pic2Expression r f l m` is the isotropic expression of the
+rescaled frame `(f₀, m f₁, f₂, l f₃)`. -/
+theorem pic2Expression_eq_isotropicExpression (r : FourTensor V) (f : Fin 4 → V) (l m : ℝ) :
+    pic2Expression r f l m = isotropicExpression r ![f 0, m • f 1, f 2, l • f 3] := by
+  simp only [isotropicExpression_apply, pic2Expression_def, Matrix.cons_val, apply_smul_first,
+    apply_smul_second, apply_smul_third, apply_smul_fourth]
+  ring
+
+/-- For an algebraic curvature tensor, `r_ℂ(ζ, η, conj ζ, conj η)` is the isotropic expression of
+the real and imaginary parts of `ζ` and `η`. -/
+private theorem IsAlgebraicCurvature.complexify_conj_eq {r : FourTensor V}
+    (hr : IsAlgebraicCurvature r) (z w : Complexification V) :
+    r.complexify ![z, w, Complexification.conj V z, Complexification.conj V w] =
+      (isotropicExpression r ![z.re, z.im, w.re, w.im] : ℂ) :=
+  -- `⟨z.re, z.im⟩ = z` and `⟨w.re, w.im⟩ = w` by structure eta.
+  hr.complexify_apply_conj_one ![z.re, z.im, w.re, w.im]
+
+/-- **Complex sectional curvature only depends on the plane.** For an algebraic curvature tensor
+`r` and complex vectors `ζ = x + i y`, `η = u + i v`, the isotropic expression of `(x, y, u, v)` is
+`r_ℂ(ζ, η, conj ζ, conj η)`; under the change of basis `(ζ, η) ↦ (a ζ + b η, c ζ + d η)` it is
+multiplied by `|a d - b c|²`. -/
+theorem IsAlgebraicCurvature.isotropicExpression_smul_add_smul {r : FourTensor V}
+    (hr : IsAlgebraicCurvature r) (a b c d : ℂ) (z w : Complexification V) :
+    isotropicExpression r ![(a • z + b • w).re, (a • z + b • w).im, (c • z + d • w).re,
+        (c • z + d • w).im] =
+      Complex.normSq (a * d - b * c) * isotropicExpression r ![z.re, z.im, w.re, w.im] := by
+  apply Complex.ofReal_injective
+  rw [Complex.ofReal_mul, ← hr.complexify_conj_eq, ← hr.complexify_conj_eq,
+    hr.isBivectorSymmetric.complexify_smul_add_smul_conj]
 
 end NormedSpace
 
