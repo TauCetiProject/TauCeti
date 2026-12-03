@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Calibrated.SpecialLagrangian
 public import TauCeti.Geometry.Manifold.Complex.AlmostComplexStructure
 public import TauCeti.Geometry.Manifold.DifferentialForm.MapCoeff
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Basic
+public import TauCeti.Topology.Algebra.Module.Alternating.AlmostComplexType
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Complex
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Unitary
 import TauCeti.Geometry.Manifold.DifferentialForm.Closed.Basic
@@ -19,12 +20,14 @@ import TauCeti.Geometry.Manifold.DifferentialForm.Closed.Basic
 
 Let `M` be a manifold with a smooth Riemannian metric `g` and a smooth almost complex structure
 `J` preserving `g`, for instance a Kähler manifold. A *normalized holomorphic volume form* is a
-smooth closed complex-valued `n`-form `Ω` which is complex-linear in each argument,
-`Ω_x(…, J v, …) = i Ω_x(…, v, …)`, and has modulus one on every unitary frame `u` of a tangent
-space: `u` is `g`-orthonormal and `g(J uᵢ, uⱼ) = 0` for all `i` and `j`
-(`TauCeti.IsNormalizedHolomorphicVolumeForm`). On flat `ℂⁿ` this is `dz₁ ∧ ⋯ ∧ dzₙ`. On a
-complex manifold a closed form of type `(n, 0)` is holomorphic, and when `n` is the complex
-dimension the modulus condition is the pointwise form of the normalization
+smooth closed complex-valued `n`-form `Ω` of type `(n, 0)` for `J` at every point, that is
+complex-linear in each argument, `Ω_x(…, J v, …) = i Ω_x(…, v, …)`, which has modulus one on every
+unitary frame `u` of a tangent space: `u` is `g`-orthonormal and `g(J uᵢ, uⱼ) = 0` for all `i` and
+`j` (`TauCeti.IsNormalizedHolomorphicVolumeForm`). The predicate is meant for `n` the complex
+dimension; for larger `n` there are no unitary `n`-frames and the zero form qualifies. On flat
+`ℂⁿ` this is `dz₁ ∧ ⋯ ∧ dzₙ`. On a complex manifold a closed form of type `(n, 0)` is
+holomorphic, and when `n` is the complex dimension the modulus condition is the pointwise form of
+the normalization
 `ωⁿ / n! = (-1)^(n(n-1)/2) (i/2)ⁿ Ω ∧ conj Ω` for the Kähler form `ω` of `g`.
 
 The *special Lagrangian form* of phase `θ` is the real `n`-form `Re (e^(-iθ) Ω)`
@@ -78,8 +81,7 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topological
 
 /-- The special Lagrangian form `Re (e^(-iθ) Ω)` of phase `θ` of a complex-valued form `Ω`. -/
 def specialLagrangianForm (Ω : RoughForm I M ℂ n) (θ : ℝ) : RoughForm I M ℝ n :=
-  RoughForm.mapCoeff
-    (Complex.reCLM.comp (ContinuousLinearMap.mul ℝ ℂ (Complex.exp (-(θ : ℂ) * Complex.I)))) Ω
+  RoughForm.mapCoeff (phaseRe θ) Ω
 
 /-- Pointwise formula for `specialLagrangianForm`: `φ_θ(v) = Re (e^(-iθ) Ω(v))`. -/
 @[simp]
@@ -94,13 +96,8 @@ theorem specialLagrangianForm_add_pi (Ω : RoughForm I M ℂ n) (θ : ℝ) :
     specialLagrangianForm Ω (θ + Real.pi) = -specialLagrangianForm Ω θ := by
   funext x
   ext v
-  have h : Complex.exp (-((θ + Real.pi : ℝ) : ℂ) * Complex.I) =
-      -Complex.exp (-(θ : ℂ) * Complex.I) := by
-    rw [Complex.ofReal_add, neg_add, add_mul, Complex.exp_add, neg_mul (Real.pi : ℂ),
-      Complex.exp_neg, Complex.exp_pi_mul_I]
-    simp
-  rw [Pi.neg_apply, neg_apply, specialLagrangianForm_apply,
-    specialLagrangianForm_apply, h, neg_mul, Complex.neg_re]
+  simp only [Pi.neg_apply, neg_apply, specialLagrangianForm, RoughForm.mapCoeff_apply,
+    phaseRe_add_pi]
 
 /-- Shifting the phase by `π / 2` turns the real part into the imaginary part:
 `Re (e^(-i(θ + π/2)) Ω) = Im (e^(-iθ) Ω)`. -/
@@ -108,29 +105,26 @@ theorem specialLagrangianForm_add_pi_div_two_apply (Ω : RoughForm I M ℂ n) (�
     (v : Fin n → TangentSpace I x) :
     specialLagrangianForm Ω (θ + Real.pi / 2) x v =
       (Complex.exp (-(θ : ℂ) * Complex.I) * Ω x v).im := by
-  have h : Complex.exp (-((θ + Real.pi / 2 : ℝ) : ℂ) * Complex.I) =
-      -Complex.I * Complex.exp (-(θ : ℂ) * Complex.I) := by
-    rw [Complex.ofReal_add, neg_add, add_mul, Complex.exp_add, mul_comm]
-    congr 1
-    rw [neg_mul, Complex.exp_neg, Complex.ofReal_div, Complex.ofReal_ofNat,
-      Complex.exp_pi_div_two_mul_I, Complex.inv_I]
-  rw [specialLagrangianForm_apply, h, mul_assoc]
-  simp
+  rw [specialLagrangianForm, RoughForm.mapCoeff_apply, phaseRe_add_pi_div_two_apply]
 
 /-! ### Normalized holomorphic volume forms -/
 
 variable [IsManifold I ∞ M]
 
 /-- A normalized holomorphic volume form for the smooth Riemannian metric `g` and the smooth
-almost complex structure `J`: a smooth closed complex-valued `n`-form `Ω`, complex-linear in each
-argument (`Ω_x(…, J v, …) = i Ω_x(…, v, …)`), with `‖Ω_x u‖ = 1` for every unitary frame `u`,
-that is every `g_x`-orthonormal frame with `g_x(J uᵢ, uⱼ) = 0` for all `i` and `j`. -/
+almost complex structure `J`: a smooth closed complex-valued `n`-form `Ω` of type `(n, 0)` for `J`
+at every point, that is complex-linear in each argument (`Ω_x(…, J v, …) = i Ω_x(…, v, …)`), with
+`‖Ω_x u‖ = 1` for every unitary frame `u`, that is every `g_x`-orthonormal frame with
+`g_x(J uᵢ, uⱼ) = 0` for all `i` and `j`.
+
+It is intended for `n` the complex dimension, where it is a volume form. Nothing ties `n` to the
+dimension: for larger `n` there are no unitary `n`-frames and a form of type `(n, 0)` vanishes, so
+`Ω = 0` qualifies. -/
 def IsNormalizedHolomorphicVolumeForm
     (g : ContMDiffRiemannianMetric I ∞ E (fun x : M ↦ TangentSpace I x))
     (J : SmoothAlmostComplexStructure I M) (Ω : RoughForm I M ℂ n) : Prop :=
   IsSmoothForm I ∞ Ω ∧ mextDeriv Ω = 0 ∧
-    (∀ x (v : Fin n → TangentSpace I x) (i : Fin n),
-      Ω x (Function.update v i (J x (v i))) = Complex.I • Ω x v) ∧
+    (∀ x, (Ω x).IsOfType (J.toEndomorphism x) n 0) ∧
     ∀ x (u : Fin n → TangentSpace I x),
       (∀ i j, g.inner x (u i) (u j) = if i = j then 1 else 0) →
       (∀ i j, g.inner x (J x (u i)) (u j) = 0) → ‖Ω x u‖ = 1
@@ -141,8 +135,7 @@ theorem isNormalizedHolomorphicVolumeForm_iff
     (J : SmoothAlmostComplexStructure I M) (Ω : RoughForm I M ℂ n) :
     IsNormalizedHolomorphicVolumeForm g J Ω ↔
       IsSmoothForm I ∞ Ω ∧ mextDeriv Ω = 0 ∧
-        (∀ x (v : Fin n → TangentSpace I x) (i : Fin n),
-          Ω x (Function.update v i (J x (v i))) = Complex.I • Ω x v) ∧
+        (∀ x, (Ω x).IsOfType (J.toEndomorphism x) n 0) ∧
         ∀ x (u : Fin n → TangentSpace I x),
           (∀ i j, g.inner x (u i) (u j) = if i = j then 1 else 0) →
           (∀ i j, g.inner x (J x (u i)) (u j) = 0) → ‖Ω x u‖ = 1 :=
@@ -161,11 +154,16 @@ theorem isSmoothForm (hΩ : IsNormalizedHolomorphicVolumeForm g J Ω) : IsSmooth
 theorem mextDeriv_eq_zero (hΩ : IsNormalizedHolomorphicVolumeForm g J Ω) : mextDeriv Ω = 0 :=
   hΩ.2.1
 
+/-- A normalized holomorphic volume form has type `(n, 0)` at every point. -/
+theorem isOfType (hΩ : IsNormalizedHolomorphicVolumeForm g J Ω) (x : M) :
+    (Ω x).IsOfType (J.toEndomorphism x) n 0 :=
+  hΩ.2.2.1 x
+
 /-- A normalized holomorphic volume form is complex-linear in each argument. -/
 theorem apply_update_eq_I_smul (hΩ : IsNormalizedHolomorphicVolumeForm g J Ω) (x : M)
     (v : Fin n → TangentSpace I x) (i : Fin n) :
     Ω x (Function.update v i (J x (v i))) = Complex.I • Ω x v :=
-  hΩ.2.2.1 x v i
+  (hΩ.isOfType x).apply_update_eq_I_smul (J.apply_apply x) v i
 
 /-- A normalized holomorphic volume form has modulus one on unitary frames. -/
 theorem norm_apply_eq_one (hΩ : IsNormalizedHolomorphicVolumeForm g J Ω) (x : M)
@@ -212,11 +210,8 @@ theorem isCalibration_specialLagrangianForm
       hΩ.mextDeriv_eq_zero, RoughForm.mapCoeff_zero]
   · let : RiemannianBundle (fun y : M ↦ TangentSpace I y) := ⟨g.toRiemannianMetric⟩
     refine (specialLagrangianForm Ω θ x).opNorm_le_bound zero_le_one fun v ↦ ?_
-    rw [Real.norm_eq_abs, specialLagrangianForm_apply, one_mul]
-    calc |(Complex.exp (-(θ : ℂ) * Complex.I) * Ω x v).re|
-        ≤ ‖Complex.exp (-(θ : ℂ) * Complex.I) * Ω x v‖ := Complex.abs_re_le_norm _
-      _ = ‖Ω x v‖ := by
-        rw [norm_mul, ← Complex.ofReal_neg, Complex.norm_exp_ofReal_mul_I, one_mul]
+    rw [Real.norm_eq_abs, one_mul, specialLagrangianForm, RoughForm.mapCoeff_apply]
+    calc |phaseRe θ (Ω x v)| ≤ ‖Ω x v‖ := abs_phaseRe_apply_le_norm θ (Ω x v)
       _ ≤ ‖Ω x‖ * ∏ i, ‖v i‖ := (Ω x).le_opNorm v
       _ ≤ ∏ i, ‖v i‖ := mul_le_of_le_one_left (by positivity) (hΩ.opNorm_le_one hJ x)
 
@@ -238,18 +233,21 @@ theorem isNormalizedHolomorphicVolumeForm_standardComplexVolume
         (EuclideanSpace ℂ (Fin n)))
       (SmoothForm.const (standardComplexVolume n)).val := by
   refine ⟨(SmoothForm.const _).isSmoothForm,
-    (SmoothForm.isClosed_def _).1 (SmoothForm.isClosed_const _), fun x v i ↦ ?_,
+    (SmoothForm.isClosed_def _).1 (SmoothForm.isClosed_const _), fun x ↦ ?_,
     fun x u hu huJ ↦ ?_⟩
-  · erw [SmoothAlmostComplexStructure.ofComplexManifold_apply]
+  · rw [SmoothAlmostComplexStructure.toEndomorphism_ofComplexManifold]
+    refine ContinuousAlternatingMap.isOfType_of_apply_update_eq_I_smul fun v i ↦ ?_
     simp only [SmoothForm.const_apply, NormedSpace.fromTangentSpace_apply (𝕜 := ℝ), smul_eq_mul]
     exact (standardComplexVolume_update_smul n v i Complex.I (v i)).trans
       (congrArg (fun w ↦ Complex.I * standardComplexVolume n w) (Function.update_eq_self i v))
   · let u' : Fin n → EuclideanSpace ℂ (Fin n) := u
     have hu' : Orthonormal ℝ u' := orthonormal_iff_ite.2 fun i j ↦ (hg x _ _).symm.trans (hu i j)
     have huc : Orthonormal ℂ u' := hu'.complex_iff_forall_real_inner_I_smul_eq_zero.2 fun i j ↦ by
+      -- State the lemma at the model space `ℂⁿ`, so that `I • u i` is a scalar multiple there.
       have h := huJ i j
-      erw [SmoothAlmostComplexStructure.ofComplexManifold_apply, hg] at h
-      exact h
+      rw [SmoothAlmostComplexStructure.ofComplexManifold_apply (E := EuclideanSpace ℂ (Fin n)) x
+        (u i)] at h
+      exact (hg x _ _).symm.trans h
     simpa [SmoothForm.const_apply, NormedSpace.fromTangentSpace_apply (𝕜 := ℝ)] using
       (norm_standardComplexVolume_apply_eq_one_iff_orthonormal_complex n
         fun i ↦ (hu'.1 i).le).2 huc

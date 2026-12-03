@@ -11,6 +11,7 @@ import TauCeti.Analysis.InnerProductSpace.Orthonormal.Complex
 import TauCeti.Geometry.Symplectic.Complex.InnerProductSpace
 import TauCeti.Geometry.Symplectic.Complex.OrthonormalBasis
 import TauCeti.LinearAlgebra.Alternating.RestrictScalars
+import TauCeti.Topology.Algebra.Module.Alternating.AlmostComplexType
 
 /-!
 # The comass of complex-linear forms on unitary frames
@@ -36,8 +37,8 @@ on unitary frames have comass at most one.
 
 ## Main results
 
-* `ContinuousAlternatingMap.opNorm_le_iff_le_unitary`: the comass of a complex-linear form is the
-  supremum of its norms on unitary frames.
+* `ContinuousAlternatingMap.opNorm_le_iff_le_unitary`: a nonnegative `C` bounds the comass of a
+  complex-linear form exactly when it bounds the norms of its values on unitary frames.
 
 ## References
 
@@ -64,19 +65,18 @@ private theorem opNorm_le_of_le_unitary [FiniteDimensional ℝ V]
     (h : ∀ u : Fin n → V, Orthonormal ℝ u → (∀ i j, ⟪J (u i), u j⟫ = 0) → ‖Ω u‖ ≤ C) :
     ‖Ω‖ ≤ C := by
   obtain ⟨m, Φ, hΦ⟩ := J.exists_linearIsometryEquiv_euclideanSpace (J.norm_apply hJ)
-  -- Transported to `ℂᵐ`, the form is complex-linear in each argument.
+  -- Transported to `ℂᵐ`, the form has type `(n, 0)`, so it is complex-linear in each argument.
   let Ψ : EuclideanSpace ℂ (Fin m) [⋀^Fin n]→L[ℝ] F :=
     Ω.compContinuousLinearMap Φ.toContinuousLinearEquiv.toContinuousLinearMap
+  have hΨI : Ψ.IsOfType (Complex.I • ContinuousLinearMap.id ℝ _) n 0 :=
+    isOfType_of_apply_update_eq_I_smul fun x i ↦ by
+      have h := hΩ (Φ ∘ x) i
+      simp only [Function.comp_apply, ← hΦ] at h
+      simpa [Ψ, Function.comp_update] using h
   have hΨ (x : Fin n → EuclideanSpace ℂ (Fin m)) (i : Fin n) (c : ℂ)
       (y : EuclideanSpace ℂ (Fin m)) :
       Ψ (Function.update x i (c • y)) = c • Ψ (Function.update x i y) := by
-    have hI : Ψ (Function.update x i (Complex.I • y)) = Complex.I • Ψ (Function.update x i y) := by
-      have h := hΩ (Φ ∘ Function.update x i y) i
-      simp only [Function.comp_update, Function.update_self, Function.update_idem,
-        ← hΦ] at h
-      simpa [Ψ, Function.comp_update] using h
-    rw [← Complex.re_smul_add_im_smul c y, Ψ.map_update_add, Ψ.map_update_smul,
-      Ψ.map_update_smul, hI, Complex.re_smul_add_im_smul]
+    simpa using hΨI.map_update_smul (Function.update x i y) i c
   let Ψc : EuclideanSpace ℂ (Fin m) [⋀^Fin n]→L[ℂ] F :=
     { Ψ.toAlternatingMap.ofRestrictScalars ℂ hΨ with
       cont := by

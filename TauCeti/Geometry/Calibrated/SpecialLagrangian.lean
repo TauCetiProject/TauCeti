@@ -60,6 +60,9 @@ Gram–Schmidt reduction on its real span yields the coordinate-free calibrated-
 * `TauCeti.standardComplexVolume`: the complex volume form `Ω` on `EuclideanSpace ℂ (Fin n)` as an
   `ℝ`-continuous alternating `n`-form with values in `ℂ`.
 * `TauCeti.norm_standardComplexVolume`: `‖standardComplexVolume n‖ = 1` for every `n`.
+* `TauCeti.phaseRe`: the real part of the phase rotation `z ↦ Re (e^(-iθ) z)`, with its phase
+  shifts `TauCeti.phaseRe_add_pi`, `TauCeti.phaseRe_add_pi_div_two_apply` and the bound
+  `TauCeti.abs_phaseRe_apply_le_norm`.
 * `TauCeti.standardSpecialLagrangianForm`: the phase-`θ` special Lagrangian calibration form
   `φ_θ v = Re(e^(-iθ) Ω v)` on `EuclideanSpace ℂ (Fin n)`.
 * `TauCeti.norm_standardSpecialLagrangianForm`: `‖standardSpecialLagrangianForm n θ‖ = 1` for
@@ -221,13 +224,73 @@ theorem norm_standardComplexVolume_apply_le_norm_ιMulti (n : ℕ)
     ‖standardComplexVolume n v‖ ≤ ‖exteriorPower.ιMulti ℝ n v‖ := by
   simpa using (standardComplexVolume n).le_opNorm_mul_norm_ιMulti v
 
+/-! ### Phase rotation -/
+
+/-- The real part of the phase rotation by `e^(-iθ)`, `z ↦ Re (e^(-iθ) z)`, as a real-linear map
+`ℂ →L[ℝ] ℝ`. Applied to the values of a complex-valued form it gives the special Lagrangian form of
+phase `θ`. -/
+def phaseRe (θ : ℝ) : ℂ →L[ℝ] ℝ :=
+  Complex.reCLM.comp (ContinuousLinearMap.mul ℝ ℂ (Complex.exp (-(θ : ℂ) * Complex.I)))
+
+/-- Pointwise formula for `phaseRe`: `phaseRe θ z = Re (e^(-iθ) z)`. -/
+@[simp]
+theorem phaseRe_apply (θ : ℝ) (z : ℂ) :
+    phaseRe θ z = (Complex.exp (-(θ : ℂ) * Complex.I) * z).re := by
+  simp [phaseRe]
+
+/-- Trigonometric expansion `Re (e^(-iθ) z) = cos θ Re z + sin θ Im z`. -/
+theorem phaseRe_apply_eq_cos_mul_re_add_sin_mul_im (θ : ℝ) (z : ℂ) :
+    phaseRe θ z = Real.cos θ * z.re + Real.sin θ * z.im := by
+  have hre : (Complex.exp (-(θ : ℂ) * Complex.I)).re = Real.cos θ := by
+    simpa using Complex.exp_ofReal_mul_I_re (-θ)
+  have him : (Complex.exp (-(θ : ℂ) * Complex.I)).im = -Real.sin θ := by
+    simpa using Complex.exp_ofReal_mul_I_im (-θ)
+  rw [phaseRe_apply, Complex.mul_re, hre, him]
+  ring
+
+/-- Shifting the phase by `π` negates `phaseRe`. -/
+@[simp]
+theorem phaseRe_add_pi (θ : ℝ) : phaseRe (θ + Real.pi) = -phaseRe θ :=
+  ContinuousLinearMap.ext fun z ↦ by
+    simp only [neg_apply, phaseRe_apply_eq_cos_mul_re_add_sin_mul_im,
+      Real.cos_add_pi, Real.sin_add_pi]
+    ring
+
+/-- `phaseRe θ` is `2π`-periodic in the phase `θ`. -/
+@[simp]
+theorem phaseRe_add_two_pi (θ : ℝ) : phaseRe (θ + 2 * Real.pi) = phaseRe θ :=
+  ContinuousLinearMap.ext fun z ↦ by
+    simp only [phaseRe_apply_eq_cos_mul_re_add_sin_mul_im, Real.cos_add_two_pi,
+      Real.sin_add_two_pi]
+
+/-- Shifting the phase by `π / 2` gives the imaginary part: `phaseRe (θ + π / 2) z =
+Im (e^(-iθ) z)`. -/
+theorem phaseRe_add_pi_div_two_apply (θ : ℝ) (z : ℂ) :
+    phaseRe (θ + Real.pi / 2) z = (Complex.exp (-(θ : ℂ) * Complex.I) * z).im := by
+  have hre : (Complex.exp (-(θ : ℂ) * Complex.I)).re = Real.cos θ := by
+    simpa using Complex.exp_ofReal_mul_I_re (-θ)
+  have him : (Complex.exp (-(θ : ℂ) * Complex.I)).im = -Real.sin θ := by
+    simpa using Complex.exp_ofReal_mul_I_im (-θ)
+  rw [phaseRe_apply_eq_cos_mul_re_add_sin_mul_im, Complex.mul_im, hre, him,
+    Real.cos_add_pi_div_two, Real.sin_add_pi_div_two]
+  ring
+
+/-- Taking the real part of a phase rotation does not increase the modulus:
+`|phaseRe θ z| ≤ ‖z‖`. -/
+theorem abs_phaseRe_apply_le_norm (θ : ℝ) (z : ℂ) : |phaseRe θ z| ≤ ‖z‖ := by
+  have hnorm : ‖Complex.exp (-(θ : ℂ) * Complex.I)‖ = 1 := by
+    simpa using Complex.norm_exp_ofReal_mul_I (-θ)
+  rw [phaseRe_apply]
+  calc |(Complex.exp (-(θ : ℂ) * Complex.I) * z).re|
+      ≤ ‖Complex.exp (-(θ : ℂ) * Complex.I) * z‖ := Complex.abs_re_le_norm _
+    _ = ‖z‖ := by rw [norm_mul, hnorm, one_mul]
+
 /-! ### The standard special Lagrangian calibration form -/
 
 /-- The special Lagrangian form of phase `θ` on `ℂⁿ`: `φ_θ v = Re (e^(−iθ) Ω v)`. -/
 def standardSpecialLagrangianForm (n : ℕ) (θ : ℝ) :
     EuclideanSpace ℂ (Fin n) [⋀^Fin n]→L[ℝ] ℝ :=
-  (Complex.reCLM.comp (ContinuousLinearMap.mul ℝ ℂ (Complex.exp (-(θ : ℂ) * Complex.I))))
-    |>.compContinuousAlternatingMap (standardComplexVolume n)
+  (phaseRe θ).compContinuousAlternatingMap (standardComplexVolume n)
 
 /-- Pointwise formula for `standardSpecialLagrangianForm`: `φ_θ v = Re(e^(-iθ) Ω v)`. -/
 theorem standardSpecialLagrangianForm_apply (n : ℕ) (θ : ℝ)
@@ -241,13 +304,8 @@ theorem standardSpecialLagrangianForm_apply_eq_cos_mul_re_add_sin_mul_im (n : �
     (v : Fin n → EuclideanSpace ℂ (Fin n)) :
     standardSpecialLagrangianForm n θ v =
       Real.cos θ * (standardComplexVolume n v).re +
-        Real.sin θ * (standardComplexVolume n v).im := by
-  have hre : (Complex.exp (-(θ : ℂ) * Complex.I)).re = Real.cos θ := by
-    simpa using Complex.exp_ofReal_mul_I_re (-θ)
-  have him : (Complex.exp (-(θ : ℂ) * Complex.I)).im = -Real.sin θ := by
-    simpa using Complex.exp_ofReal_mul_I_im (-θ)
-  rw [standardSpecialLagrangianForm_apply, Complex.mul_re, hre, him]
-  ring
+        Real.sin θ * (standardComplexVolume n v).im :=
+  phaseRe_apply_eq_cos_mul_re_add_sin_mul_im θ _
 
 /-- At phase `0`, `standardSpecialLagrangianForm n 0` is `Re Ω`. -/
 @[simp]
@@ -261,31 +319,20 @@ theorem standardSpecialLagrangianForm_zero_right_apply (n : ℕ)
 theorem standardSpecialLagrangianForm_add_pi (n : ℕ) (θ : ℝ) :
     standardSpecialLagrangianForm n (θ + Real.pi) = -standardSpecialLagrangianForm n θ := by
   ext v
-  simp only [_root_.neg_apply,
-    standardSpecialLagrangianForm_apply_eq_cos_mul_re_add_sin_mul_im,
-    Real.cos_add_pi, Real.sin_add_pi]
-  ring
+  exact DFunLike.congr_fun (phaseRe_add_pi θ) (standardComplexVolume n v)
 
 /-- `standardSpecialLagrangianForm n θ` is `2π`-periodic in the phase `θ`. -/
 @[simp]
 theorem standardSpecialLagrangianForm_add_two_pi (n : ℕ) (θ : ℝ) :
     standardSpecialLagrangianForm n (θ + 2 * Real.pi) = standardSpecialLagrangianForm n θ := by
-  ext v
-  simp [standardSpecialLagrangianForm_apply_eq_cos_mul_re_add_sin_mul_im,
-    Real.cos_add_two_pi, Real.sin_add_two_pi]
+  rw [standardSpecialLagrangianForm, phaseRe_add_two_pi, standardSpecialLagrangianForm]
 
 /-- Shifting the phase by `π / 2` gives the imaginary part `Im(e^(-iθ) Ω v)`. -/
 theorem standardSpecialLagrangianForm_add_pi_div_two_apply (n : ℕ) (θ : ℝ)
     (v : Fin n → EuclideanSpace ℂ (Fin n)) :
     standardSpecialLagrangianForm n (θ + Real.pi / 2) v =
-      (Complex.exp (-(θ : ℂ) * Complex.I) * standardComplexVolume n v).im := by
-  have hre : (Complex.exp (-(θ : ℂ) * Complex.I)).re = Real.cos θ := by
-    simpa using Complex.exp_ofReal_mul_I_re (-θ)
-  have him : (Complex.exp (-(θ : ℂ) * Complex.I)).im = -Real.sin θ := by
-    simpa using Complex.exp_ofReal_mul_I_im (-θ)
-  rw [standardSpecialLagrangianForm_apply_eq_cos_mul_re_add_sin_mul_im,
-    Complex.mul_im, hre, him, Real.cos_add_pi_div_two, Real.sin_add_pi_div_two]
-  ring
+      (Complex.exp (-(θ : ℂ) * Complex.I) * standardComplexVolume n v).im :=
+  phaseRe_add_pi_div_two_apply θ _
 
 /-- At phase `π / 2`, `standardSpecialLagrangianForm n (π / 2)` is `Im Ω`. -/
 @[simp]
@@ -338,15 +385,8 @@ theorem standardSpecialLagrangianForm_comp_linearMap_of_det_eq_one (n : ℕ) (θ
 /-- Pointwise bound `|φ_θ v| ≤ ‖Ω v‖`. -/
 theorem abs_standardSpecialLagrangianForm_apply_le_norm_standardComplexVolume (n : ℕ) (θ : ℝ)
     (v : Fin n → EuclideanSpace ℂ (Fin n)) :
-    |standardSpecialLagrangianForm n θ v| ≤ ‖standardComplexVolume n v‖ := by
-  have hnorm : ‖Complex.exp (-(θ : ℂ) * Complex.I)‖ = 1 := by
-    simpa using Complex.norm_exp_ofReal_mul_I (-θ)
-  rw [standardSpecialLagrangianForm_apply]
-  calc
-    |(Complex.exp (-(θ : ℂ) * Complex.I) * standardComplexVolume n v).re|
-      ≤ ‖Complex.exp (-(θ : ℂ) * Complex.I) * standardComplexVolume n v‖ :=
-        Complex.abs_re_le_norm _
-    _ = ‖standardComplexVolume n v‖ := by rw [norm_mul, hnorm, one_mul]
+    |standardSpecialLagrangianForm n θ v| ≤ ‖standardComplexVolume n v‖ :=
+  abs_phaseRe_apply_le_norm θ _
 
 /-- **Linear calibration bound** for `standardSpecialLagrangianForm` against the real wedge volume:
 `|φ_θ v| ≤ ‖v₁ ∧ ⋯ ∧ vₙ‖`. -/
