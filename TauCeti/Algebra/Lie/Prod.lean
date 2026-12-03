@@ -329,6 +329,9 @@ theorem prod_surjective_iff {R D L₁ L₂ : Type*} [CommRing R] [LieRing D] [Li
       at hmap
     have hker := congrArg (Submodule.comap g.toLinearMap) hmap
     rw [Submodule.comap_map_eq, Submodule.comap_top] at hker
+    have hprod := LinearMap.coe_prod f.toLinearMap g.toLinearMap
+    simp only [LieHom.coe_toLinearMap] at hprod
+    rw [LieHom.coe_prod, ← hprod]
     apply (LinearMap.range_eq_top (f := f.toLinearMap.prod g.toLinearMap)).mp
     rw [LinearMap.range_prod_eq hker, LinearMap.range_eq_top.mpr hf, LinearMap.range_eq_top.mpr hg,
       Submodule.prod_top]

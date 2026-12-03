@@ -61,17 +61,11 @@ theorem eq_top_or_exists_surjective_lieHom_graph (S : LieSubalgebra R (L₁ × L
     exact Or.inr ⟨f, h₂surj.comp e.symm.surjective,
       (S.eq_graph_iff f).mpr ⟨p₁, fun x ↦ (hcoord x).symm⟩⟩
   · left
-    have hprod : S.incl.toLinearMap = fst.toLinearMap.prod snd.toLinearMap := by
-      apply LinearMap.ext
-      intro x
-      exact Prod.ext (hfst x).symm (hsnd x).symm
-    apply LieSubalgebra.toSubmodule_injective
-    calc
-      S.toSubmodule = LinearMap.range S.incl.toLinearMap := by
-        rw [← LieHom.range_toSubmodule, S.incl_range]
-      _ = ⊤ := hprod ▸ LinearMap.range_eq_top.mpr
-        ((fst.prod_surjective_iff snd).mpr ⟨h₁surj, h₂surj, hfull⟩)
-      _ = _ := LieSubalgebra.top_toSubmodule.symm
+    have hsurj := (fst.prod_surjective_iff snd).mpr ⟨h₁surj, h₂surj, hfull⟩
+    refine eq_top_iff.mpr fun z _ ↦ ?_
+    obtain ⟨x, hx⟩ := hsurj z
+    have he : x.val = z := by simpa only [LieHom.prod_apply, hfst, hsnd] using hx
+    exact he ▸ x.property
 
 /-- **Two-factor Goursat dichotomy**. If each factor has only trivial Lie ideals, every
 Lie subalgebra surjecting onto both factors is the full product or the graph of a Lie
