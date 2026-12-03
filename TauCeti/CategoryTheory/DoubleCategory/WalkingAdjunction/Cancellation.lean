@@ -6,11 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.DoubleCategory.WalkingAdjunction.Duality
+public import TauCeti.CategoryTheory.Bicategory.Adjunction.Precomp
 public import TauCeti.CategoryTheory.Bicategory.Adjunction.Postcomp
 public import Mathlib.CategoryTheory.Adjunction.FullyFaithful
 
 /-!
-# Cancelling final arrows in the mixed walking-adjunction hom-categories
+# Cancelling whiskering in the mixed walking-adjunction hom-categories
 
 Postcomposition with `g` is faithful on the mixed hom-category from `plus` to
 `minus`. Thus equations between mixed cells can be checked after appending `g`,
@@ -29,6 +30,12 @@ other mixed hom-category: postcomposition with `f` is faithful from `minus` to
 category at its source by appending the other generating arrow. These two
 cancellation results detect the cell equations in comparisons with the bottom-
 and top-preserving simplex models, respectively.
+
+Prepending `f` detects equality of cells from `minus` to `plus`, and prepending
+`g` detects equality of cells from `plus` to `minus`. Every mixed path starting
+at `minus` begins with `g`, while every mixed path starting at `plus` begins
+with `f`. The precomposition adjunction therefore has componentwise split
+counit and unit, respectively, giving faithfulness of these functors.
 
 ## References
 
@@ -81,5 +88,37 @@ instance : (postcomp minus f).Faithful where
         exact hdual)
     apply (dualHom minus plus).map_injective
     simp only [dualHom_map, hcell]
+
+/-- The counit of the precomposition adjunction splits on every path from
+`minus` to `plus`, since each such path starts with `g`. -/
+instance (p : minus ⟶ plus) :
+    IsSplitEpi ((adjunction.precomp plus).counit.app p) := by
+  -- Here g is the singleton path Path.nil.cons Arrow.g, and 1-cell composition
+  -- is Path.comp, so the factorization replaces p by g ≫ q in the triangle identity.
+  obtain ⟨q, rfl⟩ := WalkingAdjunctionQuiver.Arrow.exists_comp_eq .g p
+  exact IsSplitEpi.mk' {
+    section_ := (precomp plus g).map ((adjunction.precomp plus).unit.app q)
+    id := (adjunction.precomp plus).left_triangle_components q }
+
+/-- Prepending `f` detects equality of cells from `minus` to `plus`.
+Use `Functor.map_injective` to cancel this left whiskering. -/
+instance : (precomp plus f).Faithful :=
+  (adjunction.precomp plus).faithful_R_of_epi_counit_app
+
+/-- The unit of the precomposition adjunction splits on every path from
+`plus` to `minus`, since each such path starts with `f`. -/
+instance (p : plus ⟶ minus) :
+    IsSplitMono ((adjunction.precomp minus).unit.app p) := by
+  -- Here f is the singleton path Path.nil.cons Arrow.f, and 1-cell composition
+  -- is Path.comp, so the factorization replaces p by f ≫ q in the triangle identity.
+  obtain ⟨q, rfl⟩ := WalkingAdjunctionQuiver.Arrow.exists_comp_eq .f p
+  exact IsSplitMono.mk' {
+    retraction := (precomp minus f).map ((adjunction.precomp minus).counit.app q)
+    id := (adjunction.precomp minus).right_triangle_components q }
+
+/-- Prepending `g` detects equality of cells from `plus` to `minus`.
+Use `Functor.map_injective` to cancel this left whiskering. -/
+instance : (precomp minus g).Faithful :=
+  (adjunction.precomp minus).faithful_L_of_mono_unit_app
 
 end TauCeti.WalkingAdjunction
