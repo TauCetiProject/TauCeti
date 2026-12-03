@@ -177,21 +177,17 @@ theorem quantizeFrequencyCLM_compSubConstCLM (u : 𝓢(E, V)) (a : E) :
       Circle.smul_def, Circle.smul_def, ContinuousLinearMap.map_smul]
   · simp [quantizeFrequencyCLM_of_not_hasTemperateGrowth hb]
 
-/-- A frequency multiplier `b(D)` vanishes exactly when its coefficient `b` does: testing on a
-Schwartz function whose Fourier transform is a bump times `v` near the frequency `ζ / 2π` recovers
-`b(ζ) v`. -/
+/-- For a coefficient `b` of temperate growth, the frequency multiplier `b(D)` vanishes exactly
+when `b` does. -/
 theorem quantizeFrequencyCLM_eq_zero_iff [CompleteSpace V] (hb : b.HasTemperateGrowth) :
     quantizeFrequencyCLM b = 0 ↔ b = 0 := by
   refine ⟨fun h ↦ ?_, ?_⟩
   · ext ζ v
     obtain ⟨c, rfl⟩ : ∃ c, ζ = (2 * π) • c :=
       ⟨(2 * π)⁻¹ • ζ, (smul_inv_smul₀ (by positivity : (2 * π) ≠ 0) ζ).symm⟩
-    -- A Schwartz function equal to `v` at the frequency `c`: a bump times `v`.
-    let ρ : ContDiffBump c := ⟨1, 2, one_pos, one_lt_two⟩
-    let ψ : 𝓢(E, V) := (ρ.hasCompactSupport.smul_right (f' := fun _ ↦ v)).toSchwartzMap
-      (ρ.contDiff.smul contDiff_const)
-    have hψ : ψ c = v := by
-      simp [ψ, ρ.one_of_mem_closedBall (Metric.mem_closedBall_self zero_le_one)]
+    -- Testing on a Schwartz function whose Fourier transform equals `v` at the frequency `c`
+    -- recovers `b(2π c) v`.
+    obtain ⟨ψ, hψ⟩ := SchwartzMap.exists_apply_eq c v
     have h0 : 𝓕 (quantizeFrequencyCLM b (𝓕⁻ ψ)) c = 0 := by simp [h]
     rwa [fourier_quantizeFrequencyCLM_apply hb, fourier_fourierInv_eq, hψ] at h0
   · rintro rfl

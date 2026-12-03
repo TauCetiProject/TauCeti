@@ -278,21 +278,17 @@ theorem isUniform_ofSchwartzFrequency (m : ℝ) (f : 𝓢(CoordinateSpace n, V �
   unfold ofSchwartzFrequency
   exact isUniform_ofFrequency _ _
 
-/-- A Schwartz frequency coefficient is smoothing in the original native symbol sense. -/
-theorem isSmoothing_ofSchwartzFrequency (m : ℝ) (f : 𝓢(CoordinateSpace n, V →L[ℂ] W)) :
-    (ofSchwartzFrequency m f).IsSmoothing := by
-  apply isSmoothing_iff.2
-  intro r
-  refine ⟨ofSchwartzFrequency r f, ?_⟩
-  funext ⟨x, ξ⟩
-  simp only [coefficient_ofSchwartzFrequency]
-
 /-- A Schwartz frequency coefficient gives a uniformly smoothing symbol: a uniform symbol of every
 real order with the same coefficient. -/
 theorem isUniformlySmoothing_ofSchwartzFrequency (m : ℝ) (f : 𝓢(CoordinateSpace n, V →L[ℂ] W)) :
     (ofSchwartzFrequency m f).IsUniformlySmoothing :=
   isUniformlySmoothing_iff.2 fun r ↦ ⟨ofSchwartzFrequency r f, isUniform_ofSchwartzFrequency r f,
     funext fun ⟨_, _⟩ ↦ by simp only [coefficient_ofSchwartzFrequency]⟩
+
+/-- A Schwartz frequency coefficient is smoothing in the original native symbol sense. -/
+theorem isSmoothing_ofSchwartzFrequency (m : ℝ) (f : 𝓢(CoordinateSpace n, V →L[ℂ] W)) :
+    (ofSchwartzFrequency m f).IsSmoothing :=
+  (isUniformlySmoothing_ofSchwartzFrequency m f).isSmoothing
 
 end SchwartzFrequency
 

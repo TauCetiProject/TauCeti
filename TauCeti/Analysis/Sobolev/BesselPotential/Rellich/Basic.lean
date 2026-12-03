@@ -41,8 +41,8 @@ Without such a localization the inclusion `H^{s,p} ⊆ H^{r,p}` is not compact, 
 `H^{r,p}` norms, but they tend to `0` as tempered distributions, so no subsequence converges in
 `H^{r,p}`. The same argument shows that no nonzero operator commuting with translations is compact
 from `H^{s,p}` to `H^{r,q}`, whatever the orders and exponents
-(`BesselPotentialSpace.not_isCompactOperator_of_comp_eq`): Fourier multipliers, for instance
-convolutions with Schwartz kernels, are never compact on the whole space.
+(`BesselPotentialSpace.not_isCompactOperator_of_comp_eq`): nonzero Fourier multipliers, for
+instance convolutions with nonzero Schwartz kernels, are never compact on the whole space.
 
 Combined with Ehrling's lemma, Rellich's theorem gives **Ehrling's inequality for a common compact
 support**: for `t ≤ r < s` and every `ε > 0` there is `C` with
@@ -447,10 +447,7 @@ variable {G G' : Type*} [NormedAddCommGroup G] [NormedSpace ℂ G] [CompleteSpac
 /-- **Translation-invariant operators on the whole space are not compact.** Let `A` be a nonzero
 continuous linear map of Schwartz spaces commuting with the translations `u ↦ u (· - a)`, and let
 `T : H^{s,p}(E, G) → H^{r,q}(E, G')` extend it, for any real orders `s`, `r` and exponents
-`1 ≤ p, q ≤ ∞`. If `E` is nonzero, `T` is not a compact operator: for a Schwartz function `u` with
-`A u ≠ 0`, the translates of `u` by `k v`, `k ∈ ℕ`, form a bounded sequence in `H^{s,p}` whose
-images, the translates of `A u`, all have the same nonzero `H^{r,q}` norm but tend to `0` as
-tempered distributions, so that no subsequence of the images converges. -/
+`1 ≤ p, q ≤ ∞`. If `E` is nonzero, `T` is not a compact operator. -/
 theorem not_isCompactOperator_of_comp_eq [Nontrivial E] {A : 𝓢(E, G) →L[ℂ] 𝓢(E, G')}
     (hA : A ≠ 0)
     (hτ : ∀ (a : E) (u : 𝓢(E, G)), A (u.compSubConstCLM ℂ a) = (A u).compSubConstCLM ℂ a)
@@ -459,6 +456,9 @@ theorem not_isCompactOperator_of_comp_eq [Nontrivial E] {A : 𝓢(E, G) →L[ℂ
       SchwartzMap.toBesselPotentialSpaceCLM r q ∘L A) :
     ¬IsCompactOperator T := by
   intro hK
+  -- For a Schwartz function `u` with `A u ≠ 0`, the translates of `u` by `k v`, `k ∈ ℕ`, form a
+  -- bounded sequence whose images, the translates of `A u`, all have the same nonzero norm but
+  -- tend to `0` as tempered distributions, so no subsequence of the images converges.
   obtain ⟨u, hu⟩ : ∃ u, A u ≠ 0 := by
     by_contra! h
     exact hA (ContinuousLinearMap.ext h)
@@ -507,14 +507,11 @@ theorem not_isCompactOperator_inclusion [Nontrivial E] [Nontrivial G] (h : r ≤
     ¬IsCompactOperator (inclusion h : H^{s, p}(E, G) →L[ℂ] H^{r, p}(E, G)) := by
   refine not_isCompactOperator_of_comp_eq (A := ContinuousLinearMap.id ℂ 𝓢(E, G)) ?_
     (fun _ _ ↦ rfl) (by ext1 u; simp)
-  -- A nonzero Schwartz function: a bump function times a nonzero vector.
+  -- A Schwartz function with a nonzero value `w` at the origin.
   obtain ⟨w, hw⟩ := exists_ne (0 : G)
-  let b : ContDiffBump (0 : E) := ⟨1, 2, one_pos, one_lt_two⟩
-  let u : 𝓢(E, G) := (b.hasCompactSupport.smul_right (f' := fun _ ↦ w)).toSchwartzMap
-    (b.contDiff.smul contDiff_const)
+  obtain ⟨u, hu⟩ := SchwartzMap.exists_apply_eq (0 : E) w
   intro h0
-  have h00 := congrArg (fun A : 𝓢(E, G) →L[ℂ] 𝓢(E, G) ↦ A u 0) h0
-  simp [u, b.one_of_mem_closedBall (by simp : (0 : E) ∈ Metric.closedBall 0 1), hw] at h00
+  exact hw (by simpa [hu] using congrArg (fun A : 𝓢(E, G) →L[ℂ] 𝓢(E, G) ↦ A u 0) h0)
 
 end NotCompact
 

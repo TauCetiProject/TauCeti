@@ -30,9 +30,10 @@ convolution with a Schwartz function (`TauCeti.quantizeFrequencyCLM_smul_id` and
 `SchwartzMap.fourierMultiplierCLM_eq_convolution`), so its kernel is smooth. Still none of these
 operators is compact
 (`TauCeti.Symbol.exists_comp_eq_quantizeUniformCLM_ofSchwartzFrequency_and_not_isCompactOperator`).
-A smoothing operator is compact between Sobolev spaces only after a localization: with compact
-spatial support it is (`TauCeti.Symbol.IsSmoothing.exists_isCompactOperator_quantizeSobolev`). So
-on a noncompact base a smooth kernel does not by itself give a compact operator.
+Compact spatial support is one localization that makes a smoothing operator compact between
+Sobolev spaces (`TauCeti.Symbol.IsSmoothing.exists_isCompactOperator_quantizeSobolev`). Without
+some decay in the spatial variable, as for these translation-invariant examples, compactness
+fails: on a noncompact base a smooth kernel does not by itself give a compact operator.
 
 ## Main results
 
