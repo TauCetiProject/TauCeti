@@ -61,7 +61,7 @@ private theorem idx_ofIdx (i : ℕ) (hi : i < n) : idx (ofIdx i hi) = i := by
 private theorem eq_ofIdx_iff {j : LineQuiver n} {i : ℕ} (hi : i < n) :
     j = ofIdx i hi ↔ idx j = i := by
   rw [ofIdx, ← Equiv.symm_apply_eq, Fin.ext_iff]
-  rfl
+  simp only [idx]
 
 /-- The Tits form of the linearly oriented `Aₙ` quiver is positive definite. -/
 theorem titsForm_posDef (n : ℕ) : (titsForm (LineQuiver n)).PosDef := by
@@ -74,6 +74,8 @@ theorem titsForm_posDef (n : ℕ) : (titsForm (LineQuiver n)).PosDef := by
   simp only [DynkinType.rank_A, DynkinType.cartanMatrix_A, DynkinType.diagramGraph_cartanMatrix_A]
   exact (OrientedQuiver.underlyingGraphIso _ _).symm
 
+-- In the two arrow sums, apply the public order and arrow-count lemmas, then fold `idx`
+-- so that `omega` sees the same natural-number expressions as `idx_lt` and `idx_ofIdx`.
 /-- The arrows out of a vertex `v` of `[a,b]` reach `[a,b]` once if `v < b`, and never if
 `v = b`. -/
 private theorem sum_card_hom_from_mul_indicator {a b v : LineQuiver n} (hav : a ≤ v) (hvb : v ≤ b) :
