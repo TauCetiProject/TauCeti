@@ -103,6 +103,28 @@ section Representable
 
 variable {A : CommAlgCat.{u} R}
 
+/-- A map `α : C ⟶ A[1/f]` whose values come from `A`, for `A ⟶ A[1/f]` injective, factors
+through `A ⟶ A[1/f]`. -/
+theorem exists_comp_principalLocalizationMap_eq {f : A}
+    (hinj : Function.Injective (algebraMap A (Localization.Away f))) {C : CommAlgCat.{u} R}
+    (α : C ⟶ of R (Localization.Away f))
+    (hα : ∀ c, ∃ a : A, algebraMap A (Localization.Away f) a = α c) :
+    ∃ γ : C ⟶ A, γ ≫ principalLocalizationMap A f = α := by
+  let ι := (principalLocalizationMap A f).hom
+  have hιapp (a : A) : ι a = algebraMap A (Localization.Away f) a :=
+    principalLocalizationMap_apply A f a
+  have hι : Function.Injective ι := fun a b hab ↦ hinj (by rwa [hιapp, hιapp] at hab)
+  have hrange (c : C) : α.hom c ∈ ι.range := by
+    obtain ⟨a, ha⟩ := hα c
+    exact ⟨a, show ι a = _ by rw [hιapp, ha]⟩
+  refine ⟨ofHom ((AlgEquiv.ofInjective ι hι).symm.toAlgHom.comp
+    (α.hom.codRestrict ι.range hrange)), ?_⟩
+  ext c
+  have := AlgEquiv.ofInjective_apply ι hι ((AlgEquiv.ofInjective ι hι).symm ⟨α.hom c, hrange c⟩)
+  rw [AlgEquiv.apply_symm_apply] at this
+  rw [CommAlgCat.hom_comp, AlgHom.comp_apply]
+  exact this.symm
+
 /-- If `A` glues along the cover of `D(f, g)` by `D(f)` and `D(g)`, so that elements of `A[1/f]`
 and of `A[1/g]` agreeing in `A[1/(f g)]` come from `A`, and `A ⟶ A[1/f]` is injective, then
 `D(f, g)` is representable only if `(f, g)` is the unit ideal.
@@ -142,24 +164,12 @@ theorem eq_top_of_isRepresentable_openSubfunctor_pair {f g : A}
   have hαβ : α ≫ awayToAwayRight f g = β ≫ awayToAwayLeft g f := uniq _ _ (by
     rw [← Category.assoc, hα, ← Category.assoc, hβ, principalLocalizationMap_awayToAwayRight,
       principalLocalizationMap_awayToAwayLeft])
-  let ι := (principalLocalizationMap A f).hom
-  have hιapp (a : A) : ι a = algebraMap A (Localization.Away f) a :=
-    principalLocalizationMap_apply A f a
-  have hι : Function.Injective ι := fun a b hab ↦ hinj (by rwa [hιapp, hιapp] at hab)
-  have hrange (c : Y.unop) : α.hom c ∈ ι.range := by
-    obtain ⟨a, ha⟩ := hglue (α.hom c) (β.hom c) (ConcreteCategory.congr_hom hαβ c)
-    exact ⟨a, show ι a = _ by rw [hιapp, ha]⟩
-  let γ : Y.unop ⟶ A :=
-    ofHom ((AlgEquiv.ofInjective ι hι).symm.toAlgHom.comp (α.hom.codRestrict ι.range hrange))
-  have hγ : γ ≫ principalLocalizationMap A f = α := by
-    ext c
-    have := AlgEquiv.ofInjective_apply ι hι ((AlgEquiv.ofInjective ι hι).symm ⟨α.hom c, hrange c⟩)
-    rw [AlgEquiv.apply_symm_apply] at this
-    rw [CommAlgCat.hom_comp, AlgHom.comp_apply]
-    exact this.symm
+  obtain ⟨γ, hγ⟩ := exists_comp_principalLocalizationMap_eq hinj α fun c ↦
+    hglue (α c) (β c) (ConcreteCategory.congr_hom hαβ c)
   have hid : ψ₀ ≫ γ = 𝟙 A := by
     ext a
-    apply hι
+    apply hinj
+    rw [← principalLocalizationMap_apply, ← principalLocalizationMap_apply]
     exact ConcreteCategory.congr_hom
       (show ψ₀ ≫ γ ≫ principalLocalizationMap A f = 𝟙 A ≫ principalLocalizationMap A f by
         rw [hγ, hα, Category.id_comp]) a
