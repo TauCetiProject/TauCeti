@@ -9,6 +9,7 @@ public import Mathlib.RepresentationTheory.Homological.GroupCohomology.LowDegree
 public import Mathlib.RepresentationTheory.Homological.GroupCohomology.Functoriality
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.LowDegree
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.ExplicitFunctoriality
+import TauCeti.Algebra.Group.Submonoid.Operations
 import TauCeti.RepresentationTheory.Homological.GroupCohomology.Functoriality
 
 /-!
@@ -336,6 +337,27 @@ theorem explicitH1AddEquivGroupCohomology_mk (z : Z1 G M) (c : cocycles₁ B)
   -- The equivalence is `QuotientAddGroup.liftEquiv` of the transport of cocycles.
   congrArg (H1π B) (Subtype.ext (funext fun h ↦ (hc h).symm))
 
+/-- The explicit-to-abstract comparison in degree one commutes with restriction to corresponding
+subgroups along the group isomorphism. -/
+theorem explicitH1AddEquivGroupCohomology_explicitRes1
+    (T : Subgroup G) (S : Subgroup H) (φS : T ≃* S)
+    (hφS : ∀ t : T, (φS t : H) = φ t) (x : H1 G M) :
+    explicitH1AddEquivGroupCohomology (B := Rep.res S.subtype B) φS ψ
+        (fun t m ↦ (hψ t m).trans (by simp [hφS]))
+        (explicitRes1 G M T x) =
+      groupCohomology.map S.subtype (𝟙 (Rep.res S.subtype B)) 1
+        (explicitH1AddEquivGroupCohomology φ ψ hψ x) := by
+  induction x using QuotientAddGroup.induction_on with
+  | H z =>
+    let c : cocycles₁ B := ⟨transport₁ φ ψ z,
+      (transport₁_mem_cocycles₁_iff φ ψ hψ z).2 (mem_Z1_iff.1 z.property).2⟩
+    rw [explicitRes1_mk, explicitH1AddEquivGroupCohomology_mk φ ψ hψ z c (fun _ ↦ rfl),
+      H1π_comp_map_apply]
+    apply explicitH1AddEquivGroupCohomology_mk
+    intro s
+    rw [TauCeti.groupCohomology.mapCocycles₁_apply]
+    simp [cocyclesMap1_apply, c, transport₁, φ.coe_symm_apply_of_coe_apply hφS]
+
 end CompatiblePairDegree1
 
 section CompatiblePairDegree2
@@ -436,11 +458,8 @@ theorem explicitH2AddEquivGroupCohomology_explicitRes2
     rw [hmap]
     apply explicitH2AddEquivGroupCohomology_mk
     intro s
-    have hs (s : S) : (φS.symm s : G) = φ.symm s := by
-      apply φ.injective
-      simpa using (hφS (φS.symm s)).symm
     rw [TauCeti.groupCohomology.mapCocycles₂_apply]
-    simp [cocyclesMap2_apply, c, hs]
+    simp [cocyclesMap2_apply, c, φ.coe_symm_apply_of_coe_apply hφS]
 
 end CompatiblePairDegree2
 

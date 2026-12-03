@@ -109,7 +109,7 @@ theorem graphClass_comp_of_conj (U V : OpenSubgroup G) (hU : U.toSubgroup.index 
     graphClass V hV (α.comp κ) (hα.comp κ.continuous) = graphClass U hU α hα := by
   -- Conjugation `x ↦ g⁻¹ x g` is inner, so it acts trivially on `H²(G, 𝔽₂)`; by naturality the
   -- graph class of `α` is therefore that of its pullback to `U.comap c`, which is `V`.
-  let c : G →ₜ* G := ContinuousMonoidHom.toContinuousMonoidHom (ContinuousAut.conj g⁻¹)
+  let c : G →ₜ* G := ContinuousMonoidHom.ofClass (ContinuousAut.conj g⁻¹)
   have hc (x : G) : (c : G →* G) x = g⁻¹ * x * g := by simp [c]
   have hcid : trivialF2Map c 2 = 𝟙 _ := by
     rw [trivialF2Map_eq_of_conj (ContinuousMonoidHom.id G) c g⁻¹ (fun x => (hc x).trans (by simp)),

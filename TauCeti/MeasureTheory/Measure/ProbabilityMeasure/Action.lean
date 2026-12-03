@@ -24,7 +24,8 @@ homeomorphism of `ProbabilityMeasure X` (Mathlib's `Homeomorph.smul`). For examp
 acting on a subshift by shifts acts on its probability measures; invariant measures are the fixed
 points of this action (`MeasureTheory.ProbabilityMeasure.smulInvariantMeasure_iff_forall_smul_eq`),
 so they form a weakly closed set
-(`MeasureTheory.ProbabilityMeasure.isClosed_setOf_smulInvariantMeasure`).
+(`MeasureTheory.ProbabilityMeasure.isClosed_setOf_smulInvariantMeasure`). Each declaration has an
+additive twin for the push-forward action `g +ᵥ μ` of an additive action.
 
 ## Main declarations
 
@@ -55,21 +56,28 @@ section SMul
 variable [SMul M X]
 
 /-- The action on probability measures by push-forward along `x ↦ g • x`. -/
+@[to_additive /-- The additive action on probability measures by push-forward along
+`x ↦ g +ᵥ x`. -/]
 instance instSMulPushforward : SMul M (ProbabilityMeasure X) where
   smul g μ := μ.map (g • ·)
 
 /-- The underlying measure of `g • μ` is the push-forward of `μ` along `x ↦ g • x`. -/
-@[simp]
+@[to_additive (attr := simp) /-- The underlying measure of `g +ᵥ μ` is the push-forward of `μ`
+along `x ↦ g +ᵥ x`. -/]
 theorem toMeasure_smul (g : M) (μ : ProbabilityMeasure X) :
     ((g • μ : ProbabilityMeasure X) : Measure X) = (μ : Measure X).map (g • ·) :=
   (rfl)
 
 /-- The action on probability measures is push-forward along `x ↦ g • x`. -/
+@[to_additive /-- The additive action on probability measures is push-forward along
+`x ↦ g +ᵥ x`. -/]
 theorem smul_eq_map (g : M) (μ : ProbabilityMeasure X) : g • μ = μ.map (g • ·) :=
   (rfl)
 
 /-- The push-forward action is continuous in the measure for the weak topology, when each
 `x ↦ g • x` is continuous and `X` carries its Borel σ-algebra. -/
+@[to_additive /-- The push-forward additive action is continuous in the measure for the weak
+topology, when each `x ↦ g +ᵥ x` is continuous and `X` carries its Borel σ-algebra. -/]
 instance instContinuousConstSMulPushforward [TopologicalSpace X] [BorelSpace X]
     [ContinuousConstSMul M X] : ContinuousConstSMul M (ProbabilityMeasure X) where
   continuous_const_smul g := continuous_map (continuous_const_smul g)
@@ -77,25 +85,30 @@ instance instContinuousConstSMulPushforward [TopologicalSpace X] [BorelSpace X]
 variable [MeasurableConstSMul M X]
 
 /-- The mass of a measurable set under `g • μ` is the mass of its preimage under `x ↦ g • x`. -/
-@[simp]
+@[to_additive (attr := simp) /-- The mass of a measurable set under `g +ᵥ μ` is the mass of its
+preimage under `x ↦ g +ᵥ x`. -/]
 theorem smul_apply (g : M) (μ : ProbabilityMeasure X) {s : Set X} (hs : MeasurableSet s) :
     (g • μ) s = μ ((g • ·) ⁻¹' s) :=
   map_apply μ (measurable_const_smul g).aemeasurable hs
 
 /-- **The action is affine.** Acting on a convex combination of probability measures gives the
 convex combination of the translates. -/
-@[simp]
+@[to_additive (attr := simp) /-- **The additive action is affine.** Acting on a convex combination
+of probability measures gives the convex combination of the translates. -/]
 theorem smul_convexComb (g : M) {a b : ℝ≥0∞} (hab : a + b = 1) (P Q : ProbabilityMeasure X) :
     g • convexComb hab P Q = convexComb hab (g • P) (g • Q) :=
   map_convexComb (measurable_const_smul g) hab P Q
 
 /-- The action moves point masses along the action on `X`. -/
-@[simp]
+@[to_additive (attr := simp) /-- The additive action moves point masses along the additive action
+on `X`. -/]
 theorem smul_diracProba (g : M) (x : X) : g • diracProba x = diracProba (g • x) :=
   map_diracProba (measurable_const_smul g) x
 
 /-- A probability measure is invariant under the action on `X` iff it is a fixed point of the
 push-forward action. -/
+@[to_additive /-- A probability measure is invariant under the additive action on `X` iff it is
+a fixed point of the push-forward additive action. -/]
 theorem smulInvariantMeasure_iff_forall_smul_eq (μ : ProbabilityMeasure X) :
     SMulInvariantMeasure M X μ ↔ ∀ g : M, g • μ = μ := by
   refine ⟨fun _ g => toMeasure_injective (measurePreserving_smul g (μ : Measure X)).map_eq,
@@ -105,6 +118,9 @@ theorem smulInvariantMeasure_iff_forall_smul_eq (μ : ProbabilityMeasure X) :
 /-- **The invariant probability measures are weakly closed**, for an action by continuous maps on
 a Borel space whose closed sets have continuous outer approximations, such as a pseudo-metrisable
 space. -/
+@[to_additive /-- **The invariant probability measures are weakly closed**, for an additive
+action by continuous maps on a Borel space whose closed sets have continuous outer
+approximations, such as a pseudo-metrisable space. -/]
 theorem isClosed_setOf_smulInvariantMeasure [TopologicalSpace X] [BorelSpace X]
     [HasOuterApproxClosed X] [ContinuousConstSMul M X] :
     IsClosed {μ : ProbabilityMeasure X | SMulInvariantMeasure M X μ} := by
@@ -115,6 +131,8 @@ end SMul
 
 /-- **The push-forward action.** A monoid acting on `X` by measurable maps acts on the
 probability measures on `X` by push-forward. -/
+@[to_additive /-- **The push-forward additive action.** An additive monoid acting additively on
+`X` by measurable maps acts additively on the probability measures on `X` by push-forward. -/]
 instance instMulActionPushforward [Monoid M] [MulAction M X] [MeasurableConstSMul M X] :
     MulAction M (ProbabilityMeasure X) where
   one_smul μ := toMeasure_injective <| by
@@ -127,6 +145,8 @@ instance instMulActionPushforward [Monoid M] [MulAction M X] [MeasurableConstSMu
 
 /-- For a group action, the mass of a measurable set under `g • μ` is the mass of its translate
 by `g⁻¹`. -/
+@[to_additive /-- For an additive group action, the mass of a measurable set under `g +ᵥ μ` is the
+mass of its translate by `-g`. -/]
 theorem smul_apply_eq_inv_smul [Group M] [MulAction M X] [MeasurableConstSMul M X] (g : M)
     (μ : ProbabilityMeasure X) {s : Set X} (hs : MeasurableSet s) :
     (g • μ) s = μ (g⁻¹ • s) := by

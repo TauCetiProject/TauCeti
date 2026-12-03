@@ -15,7 +15,7 @@ import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.RamificationBudget
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.TowerDegreeBounds
 import TauCeti.NumberTheory.ModularForms.ThetaLift.ChosenGroupOrder
 import TauCeti.NumberTheory.NumberField.Ideal.LogNorm
-import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Denominator
+import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Basic
 import TauCeti.RingTheory.DedekindDomain.Ideal.Basic
 
 /-!
@@ -74,6 +74,12 @@ def auxiliaryPrimePlaces : Finset (HeightOneSpectrum (𝓞 E)) := by
   simp only [auxiliaryPrimePlaces, Set.Finite.mem_toFinset, Set.mem_ofPred_eq,
     span_singleton_le_iff_mem]
 
+/-- The rational auxiliary modulus belongs to the prime ideal at every chosen auxiliary place. -/
+theorem natCast_mem_of_mem_auxiliaryPrimePlaces {w : HeightOneSpectrum (𝓞 E)}
+    (hw : w ∈ D.auxiliaryPrimePlaces) : ((D.p₀ * D.p₁ : ℕ) : 𝓞 E) ∈ w.asIdeal := by
+  rw [← D.auxiliaryFactor_mul]
+  exact w.asIdeal.mul_mem_left _ (D.mem_auxiliaryPrimePlaces_iff.mp hw)
+
 /-- The primes of the rational auxiliary modulus are exactly the chosen auxiliary primes
 and their conjugates. This identifies the places needed to localize at the auxiliary level. -/
 theorem mem_conjClosure_auxiliaryPrimePlaces_iff {w : HeightOneSpectrum (𝓞 E)} :
@@ -86,15 +92,10 @@ theorem mem_conjClosure_auxiliaryPrimePlaces_iff {w : HeightOneSpectrum (𝓞 E)
     simp [z, RingOfIntegers.coe_eq_algebraMap,
       ← IsScalarTower.algebraMap_apply (𝓞 P.baseField) (𝓞 E) E,
       IsScalarTower.algebraMap_apply (𝓞 P.baseField) P.baseField E]
-  have hval : z ∈ w.conjPlace.asIdeal ↔ ringOfIntegersComplexConj E z ∈ w.asIdeal := by
-    rw [← w.conjPlace.valuation_lt_one_iff_mem (K := E),
-      ← w.valuation_lt_one_iff_mem (K := E)]
-    simp only [← RingOfIntegers.coe_eq_algebraMap, coe_ringOfIntegersComplexConj]
-    rw [← w.valuation_complexConj (z : E), AlgEquiv.coe_toRingEquiv]
   rw [← D.auxiliaryFactor_mul, Ideal.IsPrime.mul_mem_iff_mem_or_mem w.isPrime, or_comm]
   simp only [conjClosure, Set.mem_union, Set.mem_preimage, Finset.mem_coe,
     D.mem_auxiliaryPrimePlaces_iff]
-  exact or_congr_right (hval.trans (by rw [hconj]))
+  exact or_congr_right ((w.mem_asIdeal_conjPlace_iff z).trans (by rw [hconj]))
 
 /-- The diagonal reciprocal of the auxiliary level is integral outside `S` precisely when
 `S` contains the chosen places and their conjugates. In particular one can work with just
@@ -124,8 +125,8 @@ private theorem prod_natCard_auxiliaryResidue_le :
   have hdvd : ∀ J ∈ S.map e, J ∣ I := by
     intro J hJ
     obtain ⟨w, hw, rfl⟩ := Finset.mem_map.mp hJ
-    rw [Ideal.dvd_iff_le, span_singleton_le_iff_mem, ← D.auxiliaryFactor_mul]
-    exact w.asIdeal.mul_mem_left _ (D.mem_auxiliaryPrimePlaces_iff.mp hw)
+    rw [Ideal.dvd_iff_le, span_singleton_le_iff_mem]
+    exact D.natCast_mem_of_mem_auxiliaryPrimePlaces hw
   calc
     _ = ∏ J ∈ S.map e, absNorm J := by
       simp only [Finset.prod_map, ← absNorm_eq_natCard, e, Function.Embedding.coeFn_mk]

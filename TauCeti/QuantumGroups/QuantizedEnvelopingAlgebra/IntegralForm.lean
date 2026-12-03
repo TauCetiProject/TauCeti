@@ -178,17 +178,6 @@ theorem algebraMap_smul_mem_integralForm (a : ℤ[T;T⁻¹])
   rw [algebraMap_smul]
   exact Subalgebra.smul_mem _ hx a
 
-theorem zpow_smul_mem_integralForm (n : ℤ)
-    {x : QuantizedEnvelopingAlgebra D (laurentParameter K)} (hx : x ∈ integralForm D K) :
-    laurentParameter K ^ n • x ∈ integralForm D K := by
-  simpa using algebraMap_smul_mem_integralForm (T n) hx
-
-theorem pow_zpow_smul_mem_integralForm (d : ℕ) (n : ℤ)
-    {x : QuantizedEnvelopingAlgebra D (laurentParameter K)} (hx : x ∈ integralForm D K) :
-    (laurentParameter K ^ d) ^ n • x ∈ integralForm D K := by
-  rw [← zpow_natCast, ← zpow_mul]
-  exact zpow_smul_mem_integralForm _ hx
-
 /-- `Eᵢ` lies in `U_A` when `vᵢ ≠ vᵢ⁻¹`. -/
 theorem e_mem_integralForm {i : ι}
     (hi : laurentParameter K ^ D.symmetrizer i - (laurentParameter K ^ D.symmetrizer i)⁻¹ ≠ 0) :
@@ -220,8 +209,8 @@ theorem toralBinomial_simpleTorus_mem_integralForm (i : ι) (c m : ℕ) :
       | zero => simp
       | succ t =>
         rw [Nat.cast_succ, toralBinomial_add_one D _ (H t (by omega))]
-        exact add_mem (pow_zpow_smul_mem_integralForm _ _ (ih _ H))
-          (pow_zpow_smul_mem_integralForm _ _
+        exact add_mem (laurentParameter_pow_zpow_smul_mem _ _ (ih _ H))
+          (laurentParameter_pow_zpow_smul_mem _ _
             (mul_mem (k_mem_integralForm _) (ih _ fun s hs => H s (by omega))))
   · simp only [not_forall, not_not, exists_prop] at H
     obtain ⟨s, hs, h⟩ := H
