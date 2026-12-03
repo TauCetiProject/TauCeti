@@ -47,8 +47,8 @@ variable {V : Type*} [Fintype V] [DecidableEq V] {G : SimpleGraph V} {u v : V}
 
 namespace Walk
 
-/-- **Rotation of a Hamiltonian path.** If `p = x₀ ⋯ xₗ` is a Hamiltonian path in a graph on at
-least three vertices, `x₀` is adjacent to `xᵢ₊₁` and `xᵢ` is adjacent to `xₗ`, then the graph is
+/-- **Rotation of a Hamiltonian path.** If `p = x₀ ⋯ xₗ` is a Hamiltonian path in a graph on
+at least three vertices, `x₀` is adjacent to `xᵢ₊₁` and `xᵢ` is adjacent to `xₗ`, then the graph is
 Hamiltonian: `xᵢ₊₁ ⋯ xₗ xᵢ ⋯ x₀` is a Hamiltonian path whose ends are adjacent. The adjacency of
 `xᵢ` and `xₗ` forces `i < l`. -/
 theorem IsHamiltonian.isHamiltonian_of_adj_getVert {p : G.Walk u v} (hp : p.IsHamiltonian)

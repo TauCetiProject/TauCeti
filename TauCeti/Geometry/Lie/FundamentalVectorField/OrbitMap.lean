@@ -54,6 +54,8 @@ an immersion, respectively a submersion.
   `𝔤_x = 0`.
 * `TauCeti.surjective_mfderiv_smul_const_iff`: it is surjective exactly when the orbit tangent
   space at `x` is all of `T_x M`.
+* `TauCeti.finrank_range_mfderiv_smul_const_eq_zero_of_forall_smul_eq`: the orbit map of a point
+  fixed by the whole group has rank `0`.
 * `TauCeti.mfderiv_fundamentalVectorField_eq_zero`,
   `TauCeti.orbitTangent_fundamental_le_ker_mfderiv`, and
   `TauCeti.ker_mfderiv_eq_orbitTangent_fundamental`: fundamental vector fields are vertical along
@@ -102,6 +104,16 @@ theorem mfderiv_smul_const_apply (g : G) (x : M) (v : TangentSpace I g) :
   exact mfderiv_comp_apply_of_eq g
     (ContMDiffSMul.mdifferentiableAt_smul_const one_ne_zero (g • x) 1)
     (mdifferentiableAt_mul_right (a := g⁻¹)) (mul_inv_cancel g) v
+
+omit [ContMDiffMul I 1 G] [ContMDiffSMul I I' 1 G M] in
+/-- **The orbit map of a fixed point has rank zero.** If every element of the group fixes `x`,
+the orbit map `h ↦ h • x` is constant, so its differential vanishes at every point `g`. -/
+theorem finrank_range_mfderiv_smul_const_eq_zero_of_forall_smul_eq {x : M}
+    (hx : ∀ g : G, g • x = x) (g : G) :
+    Module.finrank 𝕜 (LinearMap.range (mfderiv I I' (fun h : G ↦ h • x) g).toLinearMap) = 0 := by
+  have h0 : mfderiv I I' (fun h : G ↦ h • x) g = 0 :=
+    ((hasMFDerivAt_const x g).congr_of_eventuallyEq (Eventually.of_forall hx)).mfderiv
+  rw [h0, ContinuousLinearMap.toLinearMap_zero, LinearMap.range_zero, finrank_bot]
 
 omit [ContMDiffMul I 1 G] [ContMDiffSMul I I' 1 G M] in
 /-- **Fundamental vector fields are vertical along orbit-invariant maps.** If `p : M → Q` is
