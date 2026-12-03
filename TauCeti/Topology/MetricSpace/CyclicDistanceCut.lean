@@ -14,7 +14,6 @@ public import Mathlib.Topology.MetricSpace.Pseudo.Lemmas
 public import TauCeti.Topology.ContinuousMap.RestrictPreimage
 
 import TauCeti.Data.Fin.Basic
-import TauCeti.Topology.Homotopy.FiberHomotopyEquiv.Basic
 import TauCeti.Topology.Constructions.Pi
 
 /-!
@@ -69,7 +68,8 @@ The sampling of compact families of free Moore loops into these cuts is in
   several times.
 * `TauCeti.basedCyclicDistanceCut δ x`: the tuples of the cut with first vertex `x`, and
   `TauCeti.basedCyclicDistanceCutRestrict`, the restriction to them of a map of cuts keeping the
-  first vertex, such as `TauCeti.basedCyclicDistanceCutRepeatFirstIterate`.
+  first vertex, such as `TauCeti.basedCyclicDistanceCutRepeatFirstIterate`, with
+  `TauCeti.basedCyclicDistanceCutRestrictHomotopy` for homotopies keeping the first vertex.
 * `TauCeti.cyclicDistanceCutFunctor`: the sequence of cuts for growing cut-offs.
 * `TauCeti.basedCyclicDistanceCutFunctor`: the sequence of based cuts at `x`.
 
@@ -426,6 +426,33 @@ theorem coe_basedCyclicDistanceCutRestrict_apply {m : ℕ} {δ : Fin (n + 1) →
     (basedCyclicDistanceCutRestrict f hf x q : cyclicDistanceCut (X := X) δ') = f q :=
   coe_restrictPreimageMap {x} _ q
 
+/-- **Homotopies keeping the first vertex restrict to based distance cuts.** A homotopy between
+two maps of distance cuts keeping the first vertex, through maps keeping the first vertex, as a
+homotopy between their restrictions to the based distance cuts at `x`. -/
+def basedCyclicDistanceCutRestrictHomotopy {m : ℕ} {δ : Fin (n + 1) → ℝ}
+    {δ' : Fin (m + 1) → ℝ} {f g : C(cyclicDistanceCut (X := X) δ, cyclicDistanceCut (X := X) δ')}
+    {hf : ∀ q, (f q : Fin (m + 1) → X) 0 = q.val 0}
+    {hg : ∀ q, (g q : Fin (m + 1) → X) 0 = q.val 0} (H : f.Homotopy g)
+    (hH : ∀ p, (H p : Fin (m + 1) → X) 0 = p.2.val 0) (x : X) :
+    (basedCyclicDistanceCutRestrict f hf x).Homotopy (basedCyclicDistanceCutRestrict g hg x) where
+  toFun p := ⟨H (p.1, p.2.val), (hH (p.1, p.2.val)).trans p.2.property⟩
+  continuous_toFun := by fun_prop
+  map_zero_left q := Subtype.ext ((H.apply_zero q.val).trans
+    (coe_basedCyclicDistanceCutRestrict_apply f hf x q).symm)
+  map_one_left q := Subtype.ext ((H.apply_one q.val).trans
+    (coe_basedCyclicDistanceCutRestrict_apply g hg x q).symm)
+
+@[simp]
+theorem coe_basedCyclicDistanceCutRestrictHomotopy_apply {m : ℕ} {δ : Fin (n + 1) → ℝ}
+    {δ' : Fin (m + 1) → ℝ} {f g : C(cyclicDistanceCut (X := X) δ, cyclicDistanceCut (X := X) δ')}
+    {hf : ∀ q, (f q : Fin (m + 1) → X) 0 = q.val 0}
+    {hg : ∀ q, (g q : Fin (m + 1) → X) 0 = q.val 0} (H : f.Homotopy g)
+    (hH : ∀ p, (H p : Fin (m + 1) → X) 0 = p.2.val 0) (x : X)
+    (p : unitInterval × basedCyclicDistanceCut (X := X) δ x) :
+    (basedCyclicDistanceCutRestrictHomotopy (hf := hf) (hg := hg) H hH x p :
+      cyclicDistanceCut (X := X) δ') = H (p.1, p.2.val) :=
+  (rfl)
+
 /-- **Homotopies keeping the first vertex restrict to based distance cuts.** If two maps of
 distance cuts keeping the first vertex are homotopic through maps keeping the first vertex, their
 restrictions to the based distance cuts at `x` are homotopic. -/
@@ -435,11 +462,7 @@ theorem homotopic_basedCyclicDistanceCutRestrict {m : ℕ} {δ : Fin (n + 1) →
     {hg : ∀ q, (g q : Fin (m + 1) → X) 0 = q.val 0} (H : f.Homotopy g)
     (hH : ∀ p, (H p : Fin (m + 1) → X) 0 = p.2.val 0) (x : X) :
     (basedCyclicDistanceCutRestrict f hf x).Homotopic (basedCyclicDistanceCutRestrict g hg x) :=
-  ContinuousMap.homotopic_of_fiber _ _
-    (H.toContinuousMap.comp ⟨fun z ↦ (z.2, z.1.val), by fun_prop⟩)
-    (fun q ↦ (H.apply_zero q.val).trans (coe_basedCyclicDistanceCutRestrict_apply f hf x q).symm)
-    (fun q ↦ (H.apply_one q.val).trans (coe_basedCyclicDistanceCutRestrict_apply g hg x q).symm)
-    fun q s ↦ (hH (s, q.val)).trans q.property
+  ⟨basedCyclicDistanceCutRestrictHomotopy H hH x⟩
 
 /-- **Repeating the first vertex several times maps based distance cuts into each other**: it
 keeps the first vertex. This is the restriction of
@@ -505,6 +528,17 @@ theorem sum_cutoff_le_mul_cutoff (h0 : 0 ≤ δ 0 0) (hδ : ∀ n i j, δ n i �
         Finset.sum_le_sum fun i _ ↦ cutoff_le_of_forall_le_succ_of_lt hδ h i j
     _ = ((n + 1 : ℕ) : ℝ) * δ m j := by simp
     _ ≤ ((m + 1 : ℕ) : ℝ) * δ m j := mul_le_mul_of_nonneg_right (by exact_mod_cast (by omega)) hj
+
+/-- For cut-offs which grow from each stage to the next, the sum of the cut-offs of the tuples of
+the stage `n` with their first vertex repeated `k > 0` more times is at most `n + k + 1` times every
+cut-off of the stage `n + k`. This is the condition under which the vertices of these tuples slide
+along their broken geodesics within the cut of the stage `n + k`. -/
+theorem sum_cutoff_sub_le_mul_cutoff (hδ : ∀ n i j, δ n i ≤ δ (n + 1) j) {n k : ℕ} (hk : 0 < k)
+    (j : Fin (n + k + 0 + 1)) :
+    ∑ l : Fin (n + k + 1), δ n ⟨l - k, by omega⟩ ≤ ((n + k + 0 + 1 : ℕ) : ℝ) * δ (n + k) j :=
+  calc ∑ l : Fin (n + k + 1), δ n ⟨l - k, by omega⟩ ≤ ∑ _l : Fin (n + k + 1), δ (n + k) j :=
+        Finset.sum_le_sum fun _ _ ↦ cutoff_le_of_forall_le_succ_of_lt hδ (by omega) _ _
+    _ = _ := by rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
 
 variable (X)
 
