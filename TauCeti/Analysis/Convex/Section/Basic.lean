@@ -9,6 +9,8 @@ public import Mathlib.Analysis.Convex.Function
 public import Mathlib.Topology.Algebra.Monoid.Defs
 public import Mathlib.Topology.Order.OrderClosed
 import Mathlib.Tactic.Abel
+import Mathlib.Tactic.NoncommRing
+import TauCeti.Topology.Order.OrderClosed
 
 /-!
 # Sections of convex functions
@@ -29,13 +31,14 @@ normalization identity. A supporting slope is required for the nonpositive-heigh
 statement, but not for convexity or the normalization identities.
 
 Each statement assumes only the structure on the scalars `𝕜` that it uses. Most hold over a
-partially ordered ring; the emptiness criterion, openness and the frontier identity need a
-linear order, and the two statements that divide by a height or a chord length need a division
-ring or a field. The topological statements ask only for an order-closed topology on `𝕜`, with
-no continuity of its addition. In the Monge–Ampère application `𝕜 = ℝ`. The function takes
-values in `𝕜` on its specified domain; no extension outside the domain is used. For an
-extended-real convex potential one can take its real representative on the interior of its
-effective domain.
+partially ordered ring; the emptiness criterion, openness, the closure bound and the frontier
+identity need a linear order, and the two statements that divide by a height or a chord length
+need a division ring or a field. Openness, the closure bound and the frontier identity ask only
+for an order-closed topology on `𝕜`, with no continuity of its addition; the continuity statement
+on the closure of a section assumes `ContinuousAdd 𝕜`. In the Monge–Ampère application `𝕜 = ℝ`.
+The function takes values in `𝕜` on its specified domain; no extension outside the domain is
+used. For an extended-real convex potential one can take its real representative on the
+interior of its effective domain.
 
 ## References
 
@@ -134,11 +137,18 @@ section OrderedRing
 variable {𝕜 E : Type*} [Ring 𝕜] [PartialOrder 𝕜] [IsOrderedAddMonoid 𝕜]
   [AddCommGroup E] [Module 𝕜 E] {Ω : Set E} {u : E → 𝕜} {x y : E} {ℓ : E →ₗ[𝕜] 𝕜} {h : 𝕜}
 
+omit [PartialOrder 𝕜] [IsOrderedAddMonoid 𝕜] in
+/-- The plane bounding a section, with the slope evaluated at the point. -/
+private theorem plane_eq_add (u : E → 𝕜) (ℓ : E →ₗ[𝕜] 𝕜) (x y : E) (h : 𝕜) :
+    u x + ℓ (y - x) + h = ℓ y + (u x - ℓ x + h) := by
+  rw [map_sub]
+  abel
+
 omit [IsOrderedAddMonoid 𝕜] in
 /-- The defining bound of a section, with the slope evaluated at the point. -/
 private theorem mem_convexSection_iff_lt_add :
     y ∈ convexSection Ω u x ℓ h ↔ y ∈ Ω ∧ u y < ℓ y + (u x - ℓ x + h) := by
-  rw [mem_convexSection_iff, map_sub, show u x + (ℓ y - ℓ x) + h = ℓ y + (u x - ℓ x + h) by abel]
+  rw [mem_convexSection_iff, plane_eq_add]
 
 /-- A section is the strict sublevel set of the potential minus the slope on its domain. -/
 theorem convexSection_eq_sep_sub :
@@ -207,8 +217,8 @@ theorem smul_sub_add_mem_convexSection (hu : ConvexOn 𝕜 Ω u) (hx : x ∈ Ω)
       gcongr
       exact hy.2
     _ = u x + ℓ (t • (y - x) + x - x) + t * h := by
-      rw [add_sub_cancel_right, map_smul, smul_eq_mul, sub_mul, one_mul, mul_add, mul_add]
-      abel
+      rw [add_sub_cancel_right, map_smul, smul_eq_mul]
+      noncomm_ring
 
 end OrderedRing
 
@@ -225,22 +235,7 @@ theorem convexSection_eq_empty_iff (hx : x ∈ Ω)
 
 section Topology
 
-variable [TopologicalSpace 𝕜] [OrderClosedTopology 𝕜]
-
-/-- In a linearly ordered additive group with an order-closed topology, `a < b + d` is an open
-condition on `(a, b)`, even when translation by `d` is not continuous. -/
-private theorem isOpen_lt_add_const (d : 𝕜) : IsOpen {p : 𝕜 × 𝕜 | p.1 < p.2 + d} := by
-  refine isOpen_iff_mem_nhds.2 fun p hp ↦ ?_
-  by_cases hm : ∃ m, p.1 < m ∧ m < p.2 + d
-  · obtain ⟨m, hm₁, hm₂⟩ := hm
-    filter_upwards [prod_mem_nhds (Iio_mem_nhds hm₁) (Ioi_mem_nhds (sub_lt_iff_lt_add.2 hm₂))]
-      with q ⟨hq₁, hq₂⟩
-    exact lt_trans hq₁ (sub_lt_iff_lt_add.1 hq₂)
-  · filter_upwards [prod_mem_nhds (Iio_mem_nhds hp) (Ioi_mem_nhds (sub_lt_iff_lt_add.2 hp))]
-      with q ⟨hq₁, hq₂⟩
-    exact (not_lt.1 fun h ↦ hm ⟨q.1, h, hq₁⟩).trans_lt (sub_lt_iff_lt_add.1 hq₂)
-
-variable [TopologicalSpace E]
+variable [TopologicalSpace 𝕜] [OrderClosedTopology 𝕜] [TopologicalSpace E]
 
 /-- Sections of a continuous potential on an open domain are open when the slope is
 continuous. Convexity is not needed for this assertion. -/
@@ -257,16 +252,11 @@ height. Continuity is needed only on the domain, which need not be closed. -/
 theorem closure_convexSection_inter_subset (hu : ContinuousOn u Ω) (hℓ : Continuous ℓ) :
     closure (convexSection Ω u x ℓ h) ∩ Ω ⊆ {y ∈ Ω | u y ≤ u x + ℓ (y - x) + h} := by
   rintro y ⟨hy, hyΩ⟩
-  have hC : IsClosed {p : 𝕜 × 𝕜 | p.1 ≤ p.2 + (u x - ℓ x + h)} := by
-    simpa only [compl_ofPred, preimage_ofPred_eq, Prod.fst_swap, Prod.snd_swap, not_lt,
-      add_neg_le_iff_le_add] using
-      ((isOpen_lt_add_const (-(u x - ℓ x + h))).preimage continuous_swap).isClosed_compl
-  have hle := hC.closure_subset
+  refine ⟨hyΩ, ?_⟩
+  rw [plane_eq_add]
+  exact (isClosed_le_add_const _).closure_subset
     ((((hu.prodMk hℓ.continuousOn) y hyΩ).mono convexSection_subset).mem_closure hy
       fun _ hz ↦ (mem_convexSection_iff_lt_add.1 hz).2.le)
-  refine ⟨hyΩ, ?_⟩
-  rw [map_sub, show u x + (ℓ y - ℓ x) + h = ℓ y + (u x - ℓ x + h) by abel]
-  exact hle
 
 /-- On an open domain of a continuous potential, at a frontier point of a section that lies in
 the domain, the potential equals the plane through `(x, u x)` with slope `ℓ`, raised by the
@@ -298,13 +288,13 @@ theorem convexSection_normalize (A : F →ₗ[𝕜] E) (hh : 0 < h) :
   ext z
   simp only [mem_convexSection_iff, mem_preimage, map_zero, add_zero, sub_self,
     zero_div, LinearMap.zero_apply, zero_add, add_sub_cancel_left]
-  rw [div_lt_iff₀ hh, one_mul, sub_sub, sub_lt_iff_lt_add, add_comm h]
+  rw [div_lt_iff₀ hh, one_mul, sub_sub, sub_lt_iff_lt_add']
 
 end DivisionRing
 
 section Field
 
-variable {𝕜 E : Type*} [Field 𝕜] [PartialOrder 𝕜] [IsOrderedAddMonoid 𝕜] [MulPosReflectLT 𝕜]
+variable {𝕜 E : Type*} [Field 𝕜] [PartialOrder 𝕜] [IsOrderedAddMonoid 𝕜] [PosMulReflectLT 𝕜]
   [AddCommGroup E] [Module 𝕜 E] {Ω : Set E} {u : E → 𝕜} {x y : E} {ℓ : E →ₗ[𝕜] 𝕜} {h k : 𝕜}
 
 /-- **Engulfing along a chord.** Let `m` be a supporting slope at `y`, and let `y` lie above the
@@ -328,7 +318,7 @@ theorem mem_convexSection_of_add_smul_sub_mem {m : E →ₗ[𝕜] 𝕜} {z : E} 
           abel
       _ ≤ u y + (t * ℓ (y - z) + k) := by gcongr
   have key : m (y - z) - ℓ (y - z) < k / t := by
-    rw [lt_div_iff₀ ht, sub_mul, sub_lt_iff_lt_add', mul_comm, mul_comm (ℓ (y - z))]
+    rw [lt_div_iff₀' ht, mul_sub, sub_lt_iff_lt_add']
     exact lt_of_add_lt_add_left hchord
   refine ⟨hz.1, ?_⟩
   calc u z < u x + ℓ (z - x) + h := hz.2
