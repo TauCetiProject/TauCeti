@@ -12,6 +12,7 @@ public import Mathlib.CategoryTheory.Abelian.FunctorCategory
 public import Mathlib.LinearAlgebra.TensorProduct.Map
 import Mathlib.Algebra.Homology.DerivedCategory.Ext.ExactSequences
 import Mathlib.LinearAlgebra.TensorProduct.RightExactness
+import TauCeti.Algebra.Homology.Ext.Basic
 import TauCeti.Algebra.Homology.ShortComplex.FunctorCategory
 
 /-!
@@ -173,10 +174,12 @@ lemma tensorPush_bijective_of_bijective (K : C ⥤ AddCommGrpCat.{w}) (Φ : C �
     (n : ℕ) (f : M →ₗ[S] M') (hf : ∀ c : C, Function.Bijective (f.rTensor (Φ.obj c))) :
     Function.Bijective (tensorPush K Φ n f) := by
   have := isIso_tensorCoeffMap_of_bijective Φ f hf
-  refine Function.bijective_iff_has_inverse.mpr
-    ⟨fun y ↦ y.comp (Ext.mk₀ (CategoryTheory.inv (tensorCoeffMap Φ f))) (add_zero n), fun x ↦ ?_,
-      fun y ↦ ?_⟩ <;>
-    simp [tensorPush_apply, Ext.comp_assoc _ _ _ (add_zero n) (zero_add 0) (add_zero n)]
+  have h : ⇑(tensorPush K Φ n f) =
+      ⇑(TauCeti.extAddEquivOfIso (Iso.refl K) (asIso (tensorCoeffMap Φ f)) n) := by
+    ext x
+    simp [tensorPush_apply]
+  rw [h]
+  exact (TauCeti.extAddEquivOfIso (Iso.refl K) (asIso (tensorCoeffMap Φ f)) n).bijective
 
 /-- If `M → M' → M'' → 0` is exact via `f` and `g`, `f ⊗ id` is injective on `M ⊗[S] Φ(c)` for
 every object `c`, and `Extᵐ(K, M'' ⊗ Φ)` is subsingleton whenever `m + 1 = n`, then
@@ -187,16 +190,12 @@ lemma tensorPush_injective_of_exact (K : C ⥤ AddCommGrpCat.{w}) (Φ : C ⥤ Mo
     (h_vanish : ∀ m, m + 1 = n → Subsingleton (Ext.{t} K (tensorCoeff Φ M'') m)) :
     Function.Injective (tensorPush K Φ n f) := by
   have hS := shortExact_tensorCoeffMap Φ h_exact h_surj h_inj
-  refine (injective_iff_map_eq_zero _).mpr fun x hx ↦ ?_
   cases n with
   | zero =>
     have := hS.mono_f
-    refine Ext.addEquiv₀.injective ((cancel_mono (tensorCoeffMap Φ f)).mp ?_)
-    rw [map_zero, Limits.zero_comp]
-    exact Ext.addEquiv₀.symm.injective (by
-      rw [Ext.addEquiv₀_symm_apply, ← Ext.mk₀_comp_mk₀, Ext.mk₀_addEquiv₀_apply, map_zero]
-      exact hx)
+    exact Ext.postcomp_mk₀_injective_of_mono K (tensorCoeffMap Φ f)
   | succ m =>
+    refine (injective_iff_map_eq_zero _).mpr fun x hx ↦ ?_
     obtain ⟨z, rfl⟩ := Ext.covariant_sequence_exact₁ K hS x hx rfl
     have := h_vanish m rfl
     rw [Subsingleton.elim z 0, Ext.zero_comp]
