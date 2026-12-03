@@ -5,11 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.Data.Fin.Basic
+import TauCeti.Logic.Equiv.Basic
 import Mathlib.Data.Finite.Perm
 import Mathlib.GroupTheory.Perm.Cycle.Type
 public import TauCeti.GroupTheory.Coxeter.Artin
 public import TauCeti.GroupTheory.Coxeter.Matrix
 public import TauCeti.GroupTheory.Perm.Basic
+import TauCeti.GroupTheory.Perm.Fin
 import TauCeti.GroupTheory.QuotientGroup.KerEquiv
 
 /-!
@@ -352,10 +355,7 @@ theorem revPerm_mul_transposition (i : Fin (n - 1)) :
 @[simp]
 theorem revPerm_mul_transposition_mul_revPerm (i : Fin (n - 1)) :
     Fin.revPerm * transposition i * Fin.revPerm = transposition i.rev := by
-  have hself : (Fin.revPerm : Equiv.Perm (Fin n)) * Fin.revPerm = 1 := by
-    ext x
-    simp
-  rw [revPerm_mul_transposition, mul_assoc, hself, mul_one]
+  rw [revPerm_mul_transposition, mul_assoc, Fin.revPerm_mul_self, mul_one]
 
 /-- Distinct braid indices have distinct adjacent transpositions. -/
 theorem transposition_injective : Function.Injective (transposition (n := n)) := by
@@ -369,10 +369,11 @@ theorem transposition_injective : Function.Injective (transposition (n := n)) :=
 two strands it swaps. -/
 theorem eq_strand_of_transposition_lt {i : Fin (n - 1)} {x y : Fin n} (hxy : x < y)
     (h : transposition i y < transposition i x) : x = strand i ∧ y = strandSucc i := by
-  rw [Fin.lt_def] at hxy h
-  simp only [val_transposition_apply] at h
-  simp only [Fin.ext_iff, val_strand, val_strandSucc]
-  split_ifs at h <;> omega
+  by_contra hne
+  have hcov : strand i ⋖ strandSucc i :=
+    Fin.covBy_of_val_add_one_eq (by simp)
+  rw [transposition_eq_swap] at h
+  exact (Equiv.swap_apply_lt_swap_apply hcov hxy hne).not_gt h
 
 /-- The transposition underlying an elementary braid is Mathlib's adjacent-swap generator. -/
 theorem transposition_eq_swap_castSucc_succ {m : ℕ} (i : Fin m) :

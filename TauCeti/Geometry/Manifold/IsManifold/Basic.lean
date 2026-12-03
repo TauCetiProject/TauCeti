@@ -28,8 +28,8 @@ by `tangentSpaceCast`.
   is a `C^(minSmoothness 𝕜 n)` manifold (opt-in local instance).
 * `TauCeti.isManifold_natCast_zero`: every charted space is a `C⁰` manifold for the order `0`
   written as the cast of the natural number `0`.
-* `TauCeti.finrank_tangentSpace`: the tangent space at any point has the dimension of the model
-  vector space.
+* `TauCeti.finrank_tangentSpace`, `TauCeti.fact_finrank_tangentSpace`: the tangent space at any
+  point has the dimension of the model vector space.
 * `TauCeti.heq_tangentSpaceCast`: over equal base points, `tangentSpaceCast` is heterogeneously
   the identity.
 * `TauCeti.tangentSpaceCast_self`: identifying a tangent space with itself is the identity.
@@ -94,6 +94,11 @@ instance isManifold_natCast_zero (I : ModelWithCorners 𝕜 E H) (M : Type*) [To
 @[simp]
 theorem finrank_tangentSpace (x : M) : Module.finrank 𝕜 (TangentSpace I x) = Module.finrank 𝕜 E :=
   (tangentSpaceCastModel I x).toLinearEquiv.finrank_eq
+
+/-- The dimension `m` of the model space, as a `Fact`, is the dimension of every tangent space. -/
+theorem fact_finrank_tangentSpace {m : ℕ} [Fact (Module.finrank 𝕜 E = m)] (x : M) :
+    Fact (Module.finrank 𝕜 (TangentSpace I x) = m) :=
+  ⟨(finrank_tangentSpace x).trans Fact.out⟩
 
 /-- Over equal base points, `tangentSpaceCast` is heterogeneously the identity. This identifies
 tangent vectors over base points that agree only propositionally, for instance when comparing

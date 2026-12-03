@@ -81,14 +81,18 @@ theorem totalRemainder_eq_primeRemainder (P : Parameters) {s N : ℕ}
   simpa only [totalRemainder_def, placePrimeSum_def, hweight, ZMod.card_units_eq_totient,
     ← hre, ← hre₁] using h
 
-/-- An upper bound on the scaled total remainder gives a bound at the short cutoff.
+/-- Given the two-cutoff decomposition of the total remainder, an upper bound on the
+scaled total remainder gives a bound at the short cutoff.
 The cardinality inequality is the only sparsity input: it pays for the ratio of the
 base-class-one labels to the exceptional labels. -/
 theorem primeRemainder_le_of_totalRemainder_bound (P : Parameters) {s N : ℕ}
     {B : Finset (ZMod (P.q₁ s))ˣ} {a x x₁ m L : ℝ}
-    (hB : ∀ τ ∈ B, ZMod.unitsMap (P.q₀_dvd_q₁ s) τ = -1)
-    (ha : 0 < a) (hx : 0 < x) (hx₁ : 0 < x₁) (hN : ⌊max x x₁⌋₊ ≤ N) (hm : 0 < m)
+    (ha : 0 < a) (hm : 0 < m)
     (hsize : ((univ.filter fun τ ↦ ZMod.unitsMap (P.q₀_dvd_q₁ s) τ = 1).card : ℝ) ≤ B.card * L)
+    (hdecomp : P.totalRemainder s B N a x x₁ =
+      a * ((B.card : ℝ) * (primeRemainder P.d P.q₀ x - primeRemainder P.d P.q₀ x₁) +
+        ((univ.filter fun τ ↦ ZMod.unitsMap (P.q₀_dvd_q₁ s) τ = 1).card : ℝ) *
+          primeRemainder P.d 1 x₁))
     (hmain : m * P.totalRemainder s B N a x x₁ ≤ (Fintype.card (ZMod (P.q₁ s))ˣ : ℝ) * a * L ^ 5) :
     primeRemainder P.d P.q₀ x ≤ (P.q₀.totient : ℝ) * L ^ 6 / m +
       |primeRemainder P.d P.q₀ x₁| + L * |primeRemainder P.d 1 x₁| := by
@@ -111,6 +115,6 @@ theorem primeRemainder_le_of_totalRemainder_bound (P : Parameters) {s N : ℕ}
   rw [hcard'] at hmain
   exact primeRemainder_le_of_two_cutoff_identity ha hm (Nat.cast_nonneg A.card) hBpos
     (Nat.cast_nonneg P.q₀.totient) hsize
-    (P.totalRemainder_eq_primeRemainder hB ha.le hx hx₁ hN) hmain
+    hdecomp hmain
 
 end TauCeti.OneSidedBound.Parameters

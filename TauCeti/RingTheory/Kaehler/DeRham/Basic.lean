@@ -56,6 +56,8 @@ arbitrary `R`-algebra homomorphisms, acting on `1`-forms through
   `extDeriv_mul_of_mem_grading`: the graded Leibniz rule for `extDeriv R S`.
 * `TauCeti.KaehlerDeRham.extDeriv_extDeriv`, `extDeriv_comp_extDeriv`: `extDeriv R S` squares to
   zero.
+* `TauCeti.KaehlerDeRham.extDeriv_units_inv_smul_ι_D`: the logarithmic differential `u⁻¹ du` of a
+  unit is closed.
 * `TauCeti.KaehlerDeRham.isDGAlgebra`: `ExteriorAlgebra S Ω[S⁄R]` is a differential graded
   `R`-algebra under `grading R S` and `extDeriv R S`.
 * `TauCeti.KaehlerDeRham.extDeriv_unique`, `extDeriv_unique_of_isDGAlgebra`: uniqueness of the
@@ -317,6 +319,12 @@ theorem extDeriv_smul (s : S) (x : ExteriorAlgebra S Ω[S⁄R]) :
     extDeriv R S (s • x) =
       ExteriorAlgebra.ι S (KaehlerDifferential.D R S s) * x + s • extDeriv R S x := by
   simp [extDeriv]
+
+/-- The logarithmic differential `u⁻¹ du` of a unit `u` is closed: its exterior derivative is
+`du⁻¹ ∧ du = -u⁻² du ∧ du = 0`. -/
+theorem extDeriv_units_inv_smul_ι_D (u : Sˣ) :
+    extDeriv R S ((↑u⁻¹ : S) • ExteriorAlgebra.ι S (KaehlerDifferential.D R S u)) = 0 := by
+  simp [extDeriv_smul, (KaehlerDifferential.D R S).leibniz_of_mul_eq_one u.inv_mul]
 
 /-- The graded Leibniz rule for a left factor in the `n`-th exterior power `⋀[S]^n Ω[S⁄R]`. -/
 theorem extDeriv_mul_of_mem_exteriorPower {n : ℕ} {x : ExteriorAlgebra S Ω[S⁄R]}

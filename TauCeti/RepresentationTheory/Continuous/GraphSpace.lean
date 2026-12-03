@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Normed.Operator.LinearPMap.CommonDomain.GraphSpace
 public import TauCeti.Analysis.Normed.Operator.LinearPMap.GraphSpace
 public import TauCeti.RepresentationTheory.Continuous.StronglyContinuous
 public import TauCeti.RepresentationTheory.Continuous.Unitary.HilbertSum
 public import TauCeti.RepresentationTheory.Continuous.WithLpProd
+public import TauCeti.Topology.Algebra.Module.LinearPMap.Resolvent.Intertwining
 
 /-!
 # The graph space of an equivariant closed operator
@@ -27,6 +29,11 @@ operator `f`, as the bounded map `f.graphSnd` on its graph space, becomes an int
 (`LinearPMap.graphSndIntertwiningMap`), whose kernel representation is the restriction of `π` to
 the kernel of `f` (`LinearPMap.kerRepresentationGraphSndEquiv`).
 
+The closure of an equivariant operator is equivariant (`LinearPMap.IsEquivariant.closure`), since
+each `π g × ρ g` is continuous. So an operator is equivariant as soon as its restriction to a core
+is (`LinearPMap.IsEquivariant.of_hasCore`): for an elliptic operator between bundles, it is
+enough to check equivariance on smooth sections.
+
 This turns an equivariant closed operator, such as an invariant elliptic operator between
 `L²`-sections with its Sobolev domain, into an intertwining map between strongly continuous unitary
 representations on fixed Hilbert spaces; when `f` is closed and `E`, `F` are Hilbert spaces, the
@@ -36,18 +43,39 @@ defined. The same representations serve every bounded equivariant operator on th
 such as an equivariant approximation of `f` in the norm of bounded operators from the graph space
 to `F`.
 
+For a Banach space `D` and an injective `ι : D →L E`, closed equivariant operators `ι x ↦ A x` and
+`ι x ↦ A' x` with the same domain `range ι` have equivalent graph space representations, through
+`(ι x, A x) ↦ (ι x, A' x)` (`ContinuousLinearMap.domainOperatorGraphSpaceRepresentationEquiv`).
+Read through it, the second operator on the graph space of the first is `A'` composed with a fixed
+isomorphism onto `D`. So the graph space of one realization of an elliptic operator serves all
+operators with the same Sobolev domain.
+
+An operator `A` on `E` is equivariant for `π` exactly when every `π g` intertwines `A` with itself
+(`LinearPMap.Intertwines`), and then, at every resolvent point `z`, the resolvent `(z - A)⁻¹`
+commutes with every `π g`; conversely, commuting with the resolvent at a single resolvent point
+already makes `A` equivariant. The eigenspaces of an equivariant operator are invariant.
+
 The representation of `G` on the `L²` product `WithLp 2 (E × F)` used here is the direct sum
 `ContRepresentation.withLpProd`.
 
 ## Main declarations
 
 * `LinearPMap.IsEquivariant`: the operator `f` commutes with `π` and `ρ`.
+* `LinearPMap.IsEquivariant.closure`, `LinearPMap.IsEquivariant.of_hasCore`: closures of
+  equivariant operators, and operators with an equivariant core, are equivariant.
+* `LinearPMap.isEquivariant_iff_forall_intertwines`,
+  `LinearPMap.isEquivariant_iff_forall_commute_resolvent`: an operator on `E` is equivariant for
+  `π` exactly when every `π g` intertwines it with itself, or equivalently commutes with its
+  resolvent at one resolvent point.
 * `LinearPMap.graphSpaceRepresentation`: the representation on the graph space of an equivariant
   operator.
 * `LinearPMap.graphFstIntertwiningMap`, `LinearPMap.graphSndIntertwiningMap`: the inclusion into
   `E` and the operator `f`, as intertwining maps into `π` and `ρ`.
 * `LinearPMap.kerRepresentationGraphSndEquiv`: the kernel representation of
   `LinearPMap.graphSndIntertwiningMap` is the restriction of `π` to the kernel of `f`.
+* `ContinuousLinearMap.domainOperatorGraphSpaceRepresentationEquiv`: equivariant closed operators
+  `ι x ↦ A x` and `ι x ↦ A' x` with the same domain `range ι` have equivalent graph space
+  representations.
 
 ## References
 
@@ -114,7 +142,64 @@ theorem IsEquivariant.apply_mem_ker (hf : f.IsEquivariant π ρ) (g : G) {x : E}
   rw [hf.map_apply, hy]
   exact _root_.map_zero (ρ g)
 
+/-- **Eigenspaces of an equivariant operator are invariant.** If `A x = c • x`, then
+`A (π g x) = c • π g x`. -/
+theorem IsEquivariant.map_apply_of_apply_eq_smul {A : E →ₗ.[R] E} (hA : A.IsEquivariant π π)
+    (g : G) {x : A.domain} {c : R} (hx : A x = c • (x : E)) :
+    A ⟨π g x, hA.apply_mem_domain g x⟩ = c • π g x := by
+  rw [hA.map_apply, hx]
+  exact (π g).map_smul c x
+
+/-- An operator `A` on `E` is equivariant for `π` exactly when every `π g` intertwines `A` with
+itself (`LinearPMap.Intertwines`). -/
+theorem isEquivariant_iff_forall_intertwines {A : E →ₗ.[R] E} :
+    A.IsEquivariant π π ↔ ∀ g, A.Intertwines A (π g) := by
+  simp only [isEquivariant_iff, intertwines_iff_forall_mem_graph, Prod.forall]
+
+/-- **Equivariance through one resolvent.** At a resolvent point `z` of `A`, the operator `A` is
+equivariant for `π` exactly when its resolvent `(z - A)⁻¹` commutes with every `π g`. -/
+theorem isEquivariant_iff_forall_commute_resolvent {A : E →ₗ.[R] E} {z : R}
+    (hz : z ∈ A.resolventSet) : A.IsEquivariant π π ↔ ∀ g, Commute (A.resolvent z) (π g) := by
+  simp only [isEquivariant_iff_forall_intertwines, intertwines_iff_comp_resolvent_eq hz hz,
+    commute_iff_eq, ContinuousLinearMap.mul_def]
+  exact forall_congr' fun _ ↦ eq_comm
+
+/-- **The resolvents of an equivariant operator are equivariant.** -/
+theorem IsEquivariant.commute_resolvent {A : E →ₗ.[R] E} (hA : A.IsEquivariant π π) {z : R}
+    (hz : z ∈ A.resolventSet) (g : G) : Commute (A.resolvent z) (π g) :=
+  (isEquivariant_iff_forall_commute_resolvent hz).1 hA g
+
 end IsEquivariant
+
+section Closure
+
+variable {R G E F : Type*} [CommRing R] [TopologicalSpace R] [Monoid G] [AddCommGroup E]
+  [TopologicalSpace E] [IsTopologicalAddGroup E] [Module R E] [ContinuousSMul R E]
+  [AddCommGroup F] [TopologicalSpace F] [IsTopologicalAddGroup F] [Module R F]
+  [ContinuousSMul R F] {f : E →ₗ.[R] F} {π : ContRepresentation R G E}
+  {ρ : ContRepresentation R G F}
+
+/-- **The closure of an equivariant operator is equivariant.** Every `π g × ρ g` is continuous and
+maps the graph of `f` into itself, hence also its closure, which is the graph of the closure of
+`f` when `f` is closable. -/
+theorem IsEquivariant.closure (hf : f.IsEquivariant π ρ) : f.closure.IsEquivariant π ρ := by
+  by_cases hc : f.IsClosable
+  · intro g x y hxy
+    rw [← hc.graph_closure_eq_closure_graph, ← SetLike.mem_coe,
+      Submodule.topologicalClosure_coe] at hxy ⊢
+    exact map_mem_closure (f := fun p : E × F ↦ (π g p.1, ρ g p.2))
+      (((π g).continuous.comp continuous_fst).prodMk ((ρ g).continuous.comp continuous_snd)) hxy
+      fun p hp ↦ hf g p.1 p.2 hp
+  · rwa [closure_def' hc]
+
+/-- **Operators with an equivariant core are equivariant.** If an operator `f` is the closure of
+its restriction to a submodule `S` (`LinearPMap.HasCore`), and that restriction commutes with `π`
+and `ρ`, then so does `f`. -/
+theorem IsEquivariant.of_hasCore {S : Submodule R E} (hS : f.HasCore S)
+    (hfS : (f.domRestrict S).IsEquivariant π ρ) : f.IsEquivariant π ρ :=
+  hS.closure_eq ▸ hfS.closure
+
+end Closure
 
 /-! ### The graph space of an equivariant operator -/
 
@@ -221,3 +306,86 @@ theorem coe_kerRepresentationGraphSndEquiv_apply
   simp [kerRepresentationGraphSndEquiv]
 
 end LinearPMap
+
+/-! ### Equivariant operators on a common domain -/
+
+namespace ContinuousLinearMap
+
+open LinearPMap
+
+variable {𝕜 G D H K : Type*} [NontriviallyNormedField 𝕜] [Monoid G] [NormedAddCommGroup D]
+  [NormedSpace 𝕜 D] [CompleteSpace D] [NormedAddCommGroup H] [NormedSpace 𝕜 H] [CompleteSpace H]
+  [NormedAddCommGroup K] [NormedSpace 𝕜 K] [CompleteSpace K] {π : ContRepresentation 𝕜 G H}
+  {ρ : ContRepresentation 𝕜 G K} {ι : D →L[𝕜] H} {hι : Function.Injective ι} {A A' : D →L[𝕜] K}
+  (hcl : (ι.toLinearMap.domainOperator A.toLinearMap hι).IsClosed)
+  (hcl' : (ι.toLinearMap.domainOperator A'.toLinearMap hι).IsClosed)
+  (hf : (ι.toLinearMap.domainOperator A.toLinearMap hι).IsEquivariant π ρ)
+  (hf' : (ι.toLinearMap.domainOperator A'.toLinearMap hι).IsEquivariant π ρ)
+
+/-- **Equivariant closed operators on a common domain have equivalent graph spaces.** Let `A` and
+`A'` be operators on a Banach space `D` whose partial operators `ι x ↦ A x` and `ι x ↦ A' x`, with
+the common domain `range ι`, are closed and commute with `π` and `ρ`. Then
+`(ι x, A x) ↦ (ι x, A' x)` is an equivalence between the representations on their graph spaces:
+both graph norms are equivalent to the norm of `D`
+(`ContinuousLinearMap.domainOperatorGraphSpaceEquiv`). So the graph space of `A`, with its
+representation, serves as a fixed Hilbert space for every such `A'`. -/
+noncomputable def domainOperatorGraphSpaceRepresentationEquiv :
+    ((ι.toLinearMap.domainOperator A.toLinearMap hι).graphSpaceRepresentation π ρ hf).Equiv
+      ((ι.toLinearMap.domainOperator A'.toLinearMap hι).graphSpaceRepresentation π ρ hf') :=
+  .mk ((domainOperatorGraphSpaceEquiv hcl).symm.trans (domainOperatorGraphSpaceEquiv hcl'))
+    fun g ↦ by
+      ext1 z
+      refine graphFst_injective _ ?_
+      simp [graphFst_apply]
+
+/-- The equivalence `ContinuousLinearMap.domainOperatorGraphSpaceRepresentationEquiv` sends
+`(ι x, A x)` to `(ι x, A' x)`. -/
+@[simp]
+theorem coe_domainOperatorGraphSpaceRepresentationEquiv_apply (x : D) :
+    (domainOperatorGraphSpaceRepresentationEquiv hcl hcl' hf hf'
+        (domainOperatorGraphSpaceEquiv hcl x) : WithLp 2 (H × K)) =
+      WithLp.toLp 2 (ι x, A' x) := by
+  simp [domainOperatorGraphSpaceRepresentationEquiv]
+
+/-- Read on the graph space of `A` through
+`ContinuousLinearMap.domainOperatorGraphSpaceRepresentationEquiv`, the operator `A'` is `A'`
+composed with the inverse of `x ↦ (ι x, A x)`. -/
+@[simp]
+theorem graphSnd_comp_domainOperatorGraphSpaceRepresentationEquiv :
+    (ι.toLinearMap.domainOperator A'.toLinearMap hι).graphSnd ∘L
+        ContIntertwiningMap.toContinuousLinearMap
+          (domainOperatorGraphSpaceRepresentationEquiv hcl hcl' hf hf').toContIntertwiningMap =
+      A' ∘L ((domainOperatorGraphSpaceEquiv hcl).symm : _ →L[𝕜] D) := by
+  ext z
+  obtain ⟨x, rfl⟩ := (domainOperatorGraphSpaceEquiv hcl).surjective z
+  simp [domainOperatorGraphSpaceRepresentationEquiv,
+    ContRepresentation.Equiv.toContinuousLinearEquiv_mk']
+
+/-- The equivalence `ContinuousLinearMap.domainOperatorGraphSpaceRepresentationEquiv` keeps the
+first coordinate: read through it, the inclusion of the graph space of `A'` into `H` is that of
+the graph space of `A`. -/
+@[simp]
+theorem graphFst_comp_domainOperatorGraphSpaceRepresentationEquiv :
+    (ι.toLinearMap.domainOperator A'.toLinearMap hι).graphFst ∘L
+        ContIntertwiningMap.toContinuousLinearMap
+          (domainOperatorGraphSpaceRepresentationEquiv hcl hcl' hf hf').toContIntertwiningMap =
+      (ι.toLinearMap.domainOperator A.toLinearMap hι).graphFst := by
+  ext z
+  obtain ⟨x, rfl⟩ := (domainOperatorGraphSpaceEquiv hcl).surjective z
+  simp [domainOperatorGraphSpaceRepresentationEquiv,
+    ContRepresentation.Equiv.toContinuousLinearEquiv_mk']
+
+/-- `ContinuousLinearMap.graphSnd_comp_domainOperatorGraphSpaceRepresentationEquiv` for the
+intertwining map `LinearPMap.graphSndIntertwiningMap`: on the graph space of `A`, the operator `A'`
+read through `ContinuousLinearMap.domainOperatorGraphSpaceRepresentationEquiv` is `A'` composed
+with the inverse of `x ↦ (ι x, A x)`. -/
+theorem
+    toContinuousLinearMap_graphSndIntertwiningMap_comp_domainOperatorGraphSpaceRepresentationEquiv :
+    ((graphSndIntertwiningMap hf').comp
+        (domainOperatorGraphSpaceRepresentationEquiv hcl hcl' hf hf').toContIntertwiningMap
+      ).toContinuousLinearMap =
+      A' ∘L ((domainOperatorGraphSpaceEquiv hcl).symm : _ →L[𝕜] D) := by
+  rw [ContIntertwiningMap.toContinuousLinearMap_comp, toContinuousLinearMap_graphSndIntertwiningMap]
+  exact graphSnd_comp_domainOperatorGraphSpaceRepresentationEquiv hcl hcl' hf hf'
+
+end ContinuousLinearMap

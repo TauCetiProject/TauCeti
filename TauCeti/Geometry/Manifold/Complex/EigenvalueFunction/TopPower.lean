@@ -71,7 +71,7 @@ theorem Compatible.wedgePow_eq_prod_relEigenvalueFunction_smul
   have hB : ⇑B = v := coe_basisOfLinearIndependentOfCardEqFinrank' v hli hcard
   apply B.topFormEquiv.injective
   rw [Module.Basis.topFormEquiv_apply, Module.Basis.topFormEquiv_apply, hB,
-    ContinuousAlternatingMap.smul_apply, smul_eq_mul, hvol]
+    _root_.smul_apply, smul_eq_mul, hvol]
   have hαdiag (i j : Fin n) :
       twoFormHermitianForm E α x (b i) (b j) = if i = j then (μ i : ℂ) else 0 := by
     have h := (hb i j).2

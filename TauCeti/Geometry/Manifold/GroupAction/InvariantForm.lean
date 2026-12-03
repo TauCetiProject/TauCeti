@@ -39,6 +39,8 @@ primitive `λ` of a symplectic form `ω = -dλ` into the moment map identity
   inverse of `g` vanishes at `g • x` whenever it vanishes at `x`.
 * `TauCeti.SmoothForm.eval₂_mfderiv_smul_of_mpullback_smul_eq`: pointwise form of the invariance
   of a two-form under the action.
+* `TauCeti.SmoothForm.mpullback_smul_mpullback_of_map_smul`: an equivariant smooth map pulls an
+  invariant form back to an invariant form.
 
 ## References
 
@@ -84,6 +86,25 @@ theorem RoughForm.apply_smul_eq_zero_of_mpullback_inv_smul_eq {k : ℕ} {γ : Ro
     {g : G} (hγ : mpullback I I (g⁻¹ • ·) γ = γ) {x : M} (hx : γ x = 0) : γ (g • x) = 0 := by
   rw [← hγ]
   exact mpullback_apply_eq_zero (by rwa [inv_smul_smul])
+
+variable {E' H' N : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H']
+  {I' : ModelWithCorners ℝ E' H'} [TopologicalSpace N] [ChartedSpace H' N] [IsManifold I' 1 N]
+  [MulAction G N] [ContMDiffConstSMul I' ∞ G N]
+
+/-- **Pulling back an invariant form along an equivariant map.** If a smooth map `f : M → N`
+commutes with the action of `g`, it pulls a form on `N` invariant under `g` back to a form on `M`
+invariant under `g`. -/
+theorem SmoothForm.mpullback_smul_mpullback_of_map_smul {k : ℕ} {f : M → N}
+    (hf : ContMDiff I I' ∞ f) {g : G} (hfg : ∀ x, f (g • x) = g • f x)
+    {σ : SmoothForm I' N F k}
+    (hσ : TauCeti.mpullback (F := F) (k := k) I' I' (g • ·) σ.val = σ.val) :
+    TauCeti.mpullback (F := F) (k := k) I I (g • ·) (SmoothForm.mpullback f hf σ).val =
+      (SmoothForm.mpullback f hf σ).val := by
+  have hd : MDifferentiable I I' f := hf.mdifferentiable (by simp)
+  have hdM := ContMDiffConstSMul.mdifferentiable_const_smul (I := I) (M := M) (n := ∞) (by simp) g
+  have hdN := ContMDiffConstSMul.mdifferentiable_const_smul (I := I') (M := N) (n := ∞) (by simp) g
+  rw [SmoothForm.coe_mpullback, ← TauCeti.mpullback_comp hdM hd,
+    show f ∘ (g • ·) = (g • ·) ∘ f from funext hfg, TauCeti.mpullback_comp hd hdN, hσ]
 
 end Pointwise
 

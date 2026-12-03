@@ -36,6 +36,9 @@ scalar form Mathlib gives having no other square roots of `1` to offer.
 
 The general positive-size center is identified with the corresponding roots-of-unity group by
 specializing Mathlib's finite-index-type equivalence to `Fin n`.
+In size two, `zero_zero_smul_eq_of_div_mem_center` shows that rescaling a matrix by its
+top-left entry is invariant under central scalars, and `mem_center_of_zero_zero_smul_eq_one`
+detects central matrices when that rescaling gives the identity.
 
 For any finite index type `ι`, the kernel of reduction `SL(ι, ℤ) → SL(ι, ℤ/Nℤ)`, the principal
 congruence subgroup of level `N`, is described entrywise: it consists of the matrices congruent
@@ -71,9 +74,18 @@ proof is independent of the source's.
 * `Matrix.SpecialLinearGroup.mem_ker_map_quotientMk_iff`,
   `Matrix.SpecialLinearGroup.ker_map_quotientMk_mono`: the same entrywise description modulo an
   ideal `I`, and monotonicity of these kernels in `I`.
+  `Matrix.SpecialLinearGroup.apply_mem_of_mem_ker_map_quotientMk` and
+  `Matrix.SpecialLinearGroup.apply_self_sub_one_mem_of_mem_ker_map_quotientMk` read off the
+  off-diagonal and diagonal entries.
 * `Matrix.SpecialLinearGroup.toGL_mem_ker_map_iff`, `Matrix.SpecialLinearGroup.kerMapToGL`:
   `toGL` identifies the kernel of base change on `SL(ι, -)` with its preimage of the kernel of
   base change on `GL ι`, and restricts to a homomorphism between these kernels.
+* `Matrix.SpecialLinearGroup.ker_map_quotientMk_bot` and
+  `Matrix.SpecialLinearGroup.ker_map_quotientMk_top`: the kernels at the zero and unit ideals are
+  trivial and full, respectively.
+* `RingEquiv.map_specialLinearGroup_ker_map_quotientMk`: a ring isomorphism carries the kernel
+  at `I` to the kernel at `I.map e`. The induced isomorphism on special linear groups over the
+  quotient rings is `Matrix.SpecialLinearGroup.mapEquiv` of Mathlib's `Ideal.quotientEquiv`.
 * `Matrix.SpecialLinearGroup.map_injective` and `Matrix.SpecialLinearGroup.mem_range_map_iff`:
   along an injective ring hom, base change is injective and its range is described entrywise.
 * `Matrix.SpecialLinearGroup.map_neg`, `Matrix.SpecialLinearGroup.map_neg_one`, and
@@ -133,8 +145,13 @@ proof is independent of the source's.
 * `Matrix.SpecialLinearGroup.finite_center`: the centre of `SL(n, R)` is finite when `R` has no
   zero divisors.
 * `Matrix.SpecialLinearGroup.card_center_le_two`: the centre of `SL₂` has order at most two.
+* `Matrix.SpecialLinearGroup.card_center_eq_two` and
+  `Matrix.SpecialLinearGroup.card_center_eq_two_of_neZero`: it has order exactly two when
+  `-I ≠ I`, equivalently when `(2 : R) ≠ 0`.
 * `Matrix.SpecialLinearGroup.center_le_iff_neg_one_mem`: a subgroup of `SL₂` contains the centre
   exactly when it contains `-I`.
+* `Matrix.SpecialLinearGroup.center_le_range_map_intCast`: the centre of `SL₂(R)` lies in the
+  image of `SL₂(ℤ)`.
 * `Matrix.SpecialLinearGroup.index_eq_two_mul_index_withCenter_of_neg_one_notMem` and
   `Matrix.SpecialLinearGroup.relIndex_withCenter_eq_two_of_neg_one_notMem`: when `-I ∉ Γ`,
   `[SL₂(R) : Γ] = 2 · [SL₂(R) : ±Γ]`.
@@ -463,6 +480,32 @@ theorem toGL_neg {n R : Type*} [Fintype n] [DecidableEq n] [CommRing R]
 
 variable {R : Type*} [CommRing R]
 
+/-- The top-left-entry rescaling is invariant under changing a lift by a central element. -/
+theorem zero_zero_smul_eq_of_div_mem_center {g g' : SL(2, R)}
+    (h : g / g' ∈ Subgroup.center SL(2, R)) :
+    g 0 0 • (g : Matrix (Fin 2) (Fin 2) R) =
+      g' 0 0 • (g' : Matrix (Fin 2) (Fin 2) R) := by
+  obtain ⟨t, ht, htmat⟩ := Matrix.SpecialLinearGroup.mem_center_iff.mp h
+  have hgmat : (g : Matrix (Fin 2) (Fin 2) R) = t • (g' : Matrix (Fin 2) (Fin 2) R) := by
+    have h := congrArg (fun b : SL(2, R) => (b : Matrix (Fin 2) (Fin 2) R))
+      (div_mul_cancel g g')
+    rw [coe_mul, ← htmat, Matrix.scalar_apply, ← Matrix.smul_eq_diagonal_mul] at h
+    exact h.symm
+  have ht2 : t ^ 2 = 1 := by simpa only [Fintype.card_fin, pow_two] using ht
+  ext i j
+  simp only [hgmat, Matrix.smul_apply, smul_eq_mul]
+  linear_combination ((g' 0 0 : R) * (g' i j : R)) * ht2
+
+/-- A special linear matrix whose top-left entry rescales it to the identity is central. -/
+theorem mem_center_of_zero_zero_smul_eq_one {g : SL(2, R)}
+    (h : g 0 0 • (g : Matrix (Fin 2) (Fin 2) R) = 1) : g ∈ Subgroup.center SL(2, R) := by
+  have h00 := congrArg (fun A : Matrix (Fin 2) (Fin 2) R => A 0 0) h
+  simp only [Matrix.smul_apply, smul_eq_mul, Matrix.one_apply_eq] at h00
+  refine Matrix.SpecialLinearGroup.mem_center_iff.mpr
+    ⟨g 0 0, by simpa only [Fintype.card_fin, pow_two] using h00, ?_⟩
+  rw [Matrix.scalar_apply, ← Matrix.smul_one_eq_diagonal, ← h]
+  simp only [smul_smul, h00, one_smul]
+
 /-- **The centre of `SL₂` is `{±I}`** over any commutative ring without zero divisors.
 
 `Matrix.SpecialLinearGroup.mem_center_iff` puts a central element in scalar form `r • I` with
@@ -574,6 +617,12 @@ theorem card_center_eq_two [NoZeroDivisors R]
   rw [h, Nat.card_coe_set_eq]
   exact Set.ncard_pair (Ne.symm hne)
 
+/-- **The centre of `SL₂` has exactly two elements** when `(2 : R) ≠ 0`, the typeclass form of
+`card_center_eq_two`'s hypothesis `-I ≠ I`. -/
+theorem card_center_eq_two_of_neZero [NoZeroDivisors R] [NeZero (2 : R)] :
+    Nat.card (Subgroup.center (SpecialLinearGroup (Fin 2) R)) = 2 :=
+  card_center_eq_two neg_one_ne_one_of_neZero_two
+
 -- the count is between one and two, and the name says both halves: the identity is always
 -- there, and the inclusion of `Γ ⊓ {±I}` into `{±I}` caps it by `card_center_le_two`
 private theorem card_center_subgroupOf_pos_and_le_two [NoZeroDivisors R]
@@ -653,6 +702,12 @@ theorem center_le_iff_neg_one_mem [NoZeroDivisors R]
   rcases mem_center_iff_eq_one_or_eq_neg_one.mp hg with rfl | rfl
   · exact Γ.one_mem
   · exact h
+
+/-- The centre `{±I}` of `SL₂(R)` lies in the image of `SL₂(ℤ)`, for `R` without zero divisors. -/
+theorem center_le_range_map_intCast [NoZeroDivisors R] :
+    Subgroup.center (SpecialLinearGroup (Fin 2) R) ≤
+      (map (Int.castRingHom R) : SL(2, ℤ) →* SpecialLinearGroup (Fin 2) R).range :=
+  center_le_iff_neg_one_mem.mpr ⟨-1, by simp⟩
 
 /-- **The `±Γ` factor of two, index form**: when `-I ∉ Γ`, the index of `Γ` in `SL₂(R)` is
 twice the index of `±Γ`, the centre being `{±I}` by `mem_center_iff_eq_one_or_eq_neg_one`.
@@ -823,10 +878,59 @@ theorem mem_ker_map_quotientMk_iff {ι : Type*} [Fintype ι] [DecidableEq ι] {A
       ∀ i j, (γ : Matrix ι ι A) i j - (1 : Matrix ι ι A) i j ∈ I := by
   rw [mem_ker_map_iff, Ideal.mk_ker]
 
+/-- An off-diagonal entry of a matrix of `SL(ι, A)` in the kernel of reduction modulo `I` lies
+in `I`. -/
+theorem apply_mem_of_mem_ker_map_quotientMk {ι : Type*} [Fintype ι] [DecidableEq ι] {A : Type*}
+    [CommRing A] {I : Ideal A} {g : SpecialLinearGroup ι A}
+    (hg : g ∈ (map (Ideal.Quotient.mk I)).ker) {i j : ι} (hij : i ≠ j) : g i j ∈ I := by
+  simpa [Matrix.one_apply_ne hij] using mem_ker_map_quotientMk_iff.1 hg i j
+
+/-- A diagonal entry of a matrix of `SL(ι, A)` in the kernel of reduction modulo `I` is congruent
+to `1` modulo `I`. -/
+theorem apply_self_sub_one_mem_of_mem_ker_map_quotientMk {ι : Type*} [Fintype ι] [DecidableEq ι]
+    {A : Type*} [CommRing A] {I : Ideal A} {g : SpecialLinearGroup ι A}
+    (hg : g ∈ (map (Ideal.Quotient.mk I)).ker) (i : ι) : g i i - 1 ∈ I := by
+  simpa using mem_ker_map_quotientMk_iff.1 hg i i
+
 /-- Principal congruence subgroups decrease with the level: `I ≤ J` gives `Γ(I) ≤ Γ(J)`. -/
 theorem ker_map_quotientMk_mono {ι : Type*} [Fintype ι] [DecidableEq ι] {A : Type*}
     [CommRing A] {I J : Ideal A} (h : I ≤ J) :
     (map (n := ι) (Ideal.Quotient.mk I)).ker ≤ (map (Ideal.Quotient.mk J)).ker :=
   ker_map_mono (by rwa [Ideal.mk_ker, Ideal.mk_ker])
+
+section Congruence
+
+variable {n R : Type*} [Fintype n] [DecidableEq n] [CommRing R]
+
+/-- Reduction of special linear matrices modulo the zero ideal has trivial kernel. -/
+@[simp] theorem ker_map_quotientMk_bot :
+    (map (n := n) (Ideal.Quotient.mk (⊥ : Ideal R))).ker = ⊥ :=
+  MonoidHom.ker_eq_bot _ (map_injective
+    ((Ideal.Quotient.mk_bijective_iff_eq_bot (⊥ : Ideal R)).2 rfl).1)
+
+/-- Every special linear matrix reduces to the identity modulo the unit ideal. -/
+@[simp] theorem ker_map_quotientMk_top :
+    (map (n := n) (Ideal.Quotient.mk (⊤ : Ideal R))).ker = ⊤ := by
+  ext A
+  simp only [mem_ker_map_quotientMk_iff, Submodule.mem_top, implies_true, Subgroup.mem_top]
+
+/-- A ring isomorphism `e` carries the kernel of special linear reduction modulo `I` to the
+kernel of reduction modulo `I.map e`. -/
+@[simp] theorem _root_.RingEquiv.map_specialLinearGroup_ker_map_quotientMk {S : Type*} [CommRing S]
+    (e : R ≃+* S) (I : Ideal R) :
+    ((map (n := n) (Ideal.Quotient.mk I)).ker).map (map (e : R →+* S)) =
+      (map (n := n) (Ideal.Quotient.mk (I.map e))).ker := by
+  let q := Ideal.quotientEquiv I (I.map e) e rfl
+  have hq : (q.symm : _ →+* _).comp (Ideal.Quotient.mk (I.map e)) =
+      (Ideal.Quotient.mk I).comp (e.symm : S →+* R) := by
+    exact Ideal.quotientMap_comp_mk (Ideal.map_comap_of_equiv e).le
+  have hcomm :
+      (map (n := n) (Ideal.Quotient.mk I)).comp (mapEquiv n e).symm =
+        ((mapEquiv n q).symm : _ →* _).comp (map (n := n) (Ideal.Quotient.mk (I.map e))) := by
+    simp only [symm_mapEquiv, toMonoidHom_mapEquiv, map_comp_map, hq]
+  simpa only [MonoidHom.ker_comp_mulEquiv, MulEquiv.symm_symm, toMonoidHom_mapEquiv,
+    MonoidHom.ker_mulEquiv_comp] using congrArg MonoidHom.ker hcomm
+
+end Congruence
 
 end Matrix.SpecialLinearGroup

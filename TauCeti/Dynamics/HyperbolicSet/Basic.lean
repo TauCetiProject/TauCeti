@@ -116,9 +116,36 @@ def IsAnosov [IsManifold I 1 M] (f : M ≃ₘ^1⟮I, I⟯ M) : Prop :=
 
 variable {I}
 
+omit [RiemannianBundle (fun x : M ↦ TangentSpace I x)] in
+/-- A family of subspaces of the tangent spaces at the points of a set `Λ` takes equal values at
+equal base points. -/
+theorem tangentSubspace_congr {Λ : Set M} (P : ∀ x : Λ, Submodule ℝ (TangentSpace I (x : M)))
+    {x y : Λ} (h : (x : M) = y) : P x = P y := by
+  obtain rfl : x = y := Subtype.ext h
+  rfl
+
 namespace HyperbolicSplitting
 
 variable {f : M ≃ₘ^1⟮I, I⟯ M} {Λ Λ' : Set M}
+
+/-- The hyperbolicity bound `C λⁿ K` tends to zero as `n → ∞`. -/
+theorem tendsto_C_mul_rate_pow_mul (S : HyperbolicSplitting I f Λ) (K : ℝ) :
+    Tendsto (fun n : ℕ ↦ S.C * S.rate ^ n * K) atTop (𝓝 0) := by
+  simpa only [mul_zero, zero_mul] using
+    ((tendsto_pow_atTop_nhds_zero_of_lt_one S.rate_pos.le S.rate_lt_one).const_mul S.C).mul_const K
+
+/-- For `K ≥ 0`, the hyperbolicity bound `C λⁿ K` is at most `C K`. -/
+theorem C_mul_rate_pow_mul_le (S : HyperbolicSplitting I f Λ) (n : ℕ) {K : ℝ} (hK : 0 ≤ K) :
+    S.C * S.rate ^ n * K ≤ S.C * K :=
+  mul_le_mul_of_nonneg_right
+    (mul_le_of_le_one_right S.C_pos.le (pow_le_one₀ S.rate_pos.le S.rate_lt_one.le)) hK
+
+/-- For `K ≥ 0`, the hyperbolicity bound `C λⁿ K` is monotone in the constant and the rate. -/
+theorem C_mul_rate_pow_mul_le_of_le (S : HyperbolicSplitting I f Λ) {C r : ℝ} (hC : S.C ≤ C)
+    (hr : S.rate ≤ r) (n : ℕ) {K : ℝ} (hK : 0 ≤ K) :
+    S.C * S.rate ^ n * K ≤ C * r ^ n * K :=
+  mul_le_mul_of_nonneg_right (mul_le_mul hC (pow_le_pow_left₀ S.rate_pos.le hr n)
+    (pow_nonneg S.rate_pos.le n) (S.C_pos.le.trans hC)) hK
 
 /-- The restriction of a hyperbolic splitting over `Λ` to a subset `Λ'` mapped into itself by
 `f`, with the same subspaces and constants. -/
@@ -138,6 +165,16 @@ def mono (S : HyperbolicSplitting I f Λ) (h : Λ' ⊆ Λ) (hf : MapsTo f Λ' Λ
   map_unstable x := S.map_unstable (inclusion h x)
   norm_stable_le x := S.norm_stable_le (inclusion h x)
   norm_unstable_le x := S.norm_unstable_le (inclusion h x)
+
+/-- Stable subspaces of a hyperbolic splitting at equal base points agree. -/
+theorem stable_congr (S : HyperbolicSplitting I f Λ) {x y : Λ} (h : (x : M) = y) :
+    S.stable x = S.stable y :=
+  tangentSubspace_congr S.stable h
+
+/-- Unstable subspaces of a hyperbolic splitting at equal base points agree. -/
+theorem unstable_congr (S : HyperbolicSplitting I f Λ) {x y : Λ} (h : (x : M) = y) :
+    S.unstable x = S.unstable y :=
+  tangentSubspace_congr S.unstable h
 
 variable (I f) in
 /-- The trivial hyperbolic splitting over the empty set, with zero subspaces, `C = 1` and
@@ -182,6 +219,10 @@ theorem IsHyperbolicSet.isCompact (h : IsHyperbolicSet I f Λ) : IsCompact Λ :=
 
 theorem IsHyperbolicSet.image_eq (h : IsHyperbolicSet I f Λ) : ⇑f '' Λ = Λ :=
   h.2.2.1
+
+/-- A hyperbolic set is mapped into itself by `f⁻¹`. -/
+theorem IsHyperbolicSet.mapsTo_symm (h : IsHyperbolicSet I f Λ) : MapsTo f.symm Λ Λ :=
+  (f.image_eq_preimage_symm Λ ▸ h.image_eq).ge
 
 theorem IsHyperbolicSet.nonempty_hyperbolicSplitting (h : IsHyperbolicSet I f Λ) :
     Nonempty (HyperbolicSplitting I f Λ) :=
@@ -238,10 +279,8 @@ theorem isHyperbolicSet_refl_iff [Nontrivial E]
         ‖mfderiv I I (⇑(Diffeomorph.refl I M 1))^[n] x v‖ ≤ S.C * S.rate ^ n * ‖v‖) → p = ⊥ := by
     intro p hp
     refine (Submodule.eq_bot_iff p).2 fun v hv ↦ norm_eq_zero.1 ?_
-    have hlim : Tendsto (fun n : ℕ ↦ S.C * S.rate ^ n * ‖v‖) atTop (𝓝 0) := by
-      simpa using ((tendsto_pow_atTop_nhds_zero_of_lt_one S.rate_pos.le S.rate_lt_one).const_mul
-        S.C).mul_const ‖v‖
-    refine le_antisymm (ge_of_tendsto' hlim fun n ↦ ?_) (norm_nonneg v)
+    refine le_antisymm (ge_of_tendsto' (S.tendsto_C_mul_rate_pow_mul ‖v‖) fun n ↦ ?_)
+      (norm_nonneg v)
     have hid : (⇑(Diffeomorph.refl I M 1))^[n] = id := by rw [Diffeomorph.coe_refl, iterate_id]
     have := hp n v hv
     rwa [hid, mfderiv_id, ContinuousLinearMap.id_apply] at this

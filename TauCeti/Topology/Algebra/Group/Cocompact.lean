@@ -43,6 +43,8 @@ Lie group with semisimple Lie algebra has finite fundamental group.
 
 ## Main results
 
+* `QuotientGroup.isProperMap_mk_of_isCompact`: the projection `G → G ⧸ N` is proper when `N` is
+  compact.
 * `Subgroup.finite_preimage_coe_of_isCompact`: a discrete subgroup meets every compact set in a
   finite set.
 * `Subgroup.compactSpace_of_compactSpace_subgroup`: if `Γ` and `G ⧸ Γ` are compact, `G` is
@@ -68,6 +70,20 @@ open Filter Function Set Topology
 
 open scoped Pointwise
 
+namespace QuotientGroup
+
+/-- **The projection onto the quotient by a compact subgroup is proper.** It is closed, and its
+fibres are the cosets `g N`, which are compact. -/
+@[to_additive /-- The projection onto the quotient by a compact additive subgroup is proper. -/]
+theorem isProperMap_mk_of_isCompact {G : Type*} [Group G] [TopologicalSpace G]
+    [IsTopologicalGroup G] {N : Subgroup G} (hN : IsCompact (N : Set G)) :
+    IsProperMap ((↑) : G → G ⧸ N) :=
+  isProperMap_iff_isClosedMap_and_compact_fibers.mpr ⟨continuous_mk, isClosedMap_coe hN,
+    mk_surjective.forall.mpr fun g ↦ by
+      simpa [← image_singleton, preimage_image_mk_eq_mul] using isCompact_singleton.mul hN⟩
+
+end QuotientGroup
+
 namespace Subgroup
 
 /-- A discrete subgroup meets every compact set in a finite set. -/
@@ -86,11 +102,7 @@ theorem compactSpace_of_compactSpace_subgroup {G : Type*} [Group G] [Topological
     [IsTopologicalGroup G] (Γ : Subgroup G) [CompactSpace Γ] [CompactSpace (G ⧸ Γ)] :
     CompactSpace G := by
   have hΓ : IsCompact (Γ : Set G) := isCompact_iff_compactSpace.mpr ‹_›
-  have hp : IsProperMap ((↑) : G → G ⧸ Γ) :=
-    isProperMap_iff_isClosedMap_and_compact_fibers.mpr ⟨QuotientGroup.continuous_mk,
-      QuotientGroup.isClosedMap_coe hΓ, QuotientGroup.mk_surjective.forall.mpr fun g ↦ by
-        simpa [← image_singleton, QuotientGroup.preimage_image_mk_eq_mul] using
-          isCompact_singleton.mul hΓ⟩
+  have hp := QuotientGroup.isProperMap_mk_of_isCompact hΓ
   exact ⟨by simpa using hp.isCompact_preimage isCompact_univ⟩
 
 variable {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]

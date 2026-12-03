@@ -64,6 +64,14 @@ chart-reading norms (`TauCeti.sectionChartSobolevExtension`).
   reading of `H^s(M; E)` in a chart and a frame (`TauCeti.sectionChartSobolevReading`, defined
   with the Sobolev estimates for pseudodifferential operators since it needs the estimate for the
   identity), this compares an operator between sections with its matrix entries in charts.
+* **Reconstruction.** For cutoffs `χᵢ` in the charts `eᵢ`, the sum of the pullbacks
+  `(wᵢₖ)ᵢₖ ↦ ∑ᵢₖ ((χᵢ wᵢₖ) ∘ eᵢ) ρᵢ tᵢ⁻¹ b_k` along the cut-off frame sections is a map
+  `⨁ᵢₖ H^s(ℝⁿ) → H^s(M; E)` (`TauCeti.sectionChartSobolevReconstruction`) commuting with the
+  inclusions (`TauCeti.sectionChartSobolevInclusion_sectionChartSobolevReconstruction`). For
+  a chart partition, `χᵢ = 1` on the support of `ψᵢ` and `ρᵢ = 1` on `eᵢ⁻¹(supp ψᵢ)`, it is a left
+  inverse of the inclusion `H^s(M; E) ⊆ ⨁ᵢₖ H^s(ℝⁿ)`
+  (`TauCeti.sectionChartSobolevReconstruction_coe`), so `H^s(M; E)` is a retract of
+  `⨁ᵢₖ H^s(ℝⁿ)`, with the same retraction for every order.
 * **Extension of operators.** A linear map `P` from the smooth sections of `E` to those of a second
   bundle `F` extends to a continuous linear map `H^s(M; E) → H^q(M; F)` when it satisfies an a
   priori estimate `‖P u‖_{H^q} ≤ C ‖u‖_{H^s}` in the chart-reading norms
@@ -85,6 +93,8 @@ estimate.
 * `TauCeti.sectionChartSobolevInclusion`: the inclusion `H^s(M; E) ⊆ H^r(M; E)` for `r ≤ s`.
 * `TauCeti.sectionChartSobolevPullback`: the pullback `H^s(ℝⁿ) → H^s(M; E)` through a cutoff in a
   chart, along a smooth section.
+* `TauCeti.sectionChartSobolevReconstruction`: the reconstruction `⨁ᵢₖ H^s(ℝⁿ) → H^s(M; E)` from
+  cutoffs in the charts.
 * `TauCeti.sectionChartSobolevExtension`: the continuous extension `H^s(M; E) → H^q(M; F)` of an
   operator on smooth sections satisfying an a priori estimate.
 
@@ -98,6 +108,8 @@ estimate.
   `H^s(M; E) ⊆ H^r(M; E)` is compact for `r < s`.
 * `TauCeti.exists_norm_sectionChartReading_complexCutoffPullback_smul_le`: the chart readings of
   `((θ u) ∘ c) σ` are bounded by the `H^s` norm of the Schwartz function `u`.
+* `TauCeti.sectionChartSobolevReconstruction_coe`: the reconstruction is a left inverse of the
+  inclusion `H^s(M; E) ⊆ ⨁ᵢₖ H^s(ℝⁿ)`.
 
 ## References
 
@@ -229,6 +241,17 @@ theorem sectionChartSobolevInclusion_comp_sectionChartSobolevInclusion {q : ℝ}
       sectionChartSobolevInclusion he ψ t ρ hρ b (h₂.trans h₁) :=
   LinearMap.rangeClosure_ext _ fun u ↦ by simp
 
+/-- The inclusions `H^s(M; E) ⊆ H^r(M; E) ⊆ H^q(M; E)`, applied in turn to `x`, give the inclusion
+`H^s(M; E) ⊆ H^q(M; E)` applied to `x`. -/
+@[simp]
+theorem sectionChartSobolevInclusion_sectionChartSobolevInclusion_apply {q : ℝ} (h₁ : r ≤ s)
+    (h₂ : q ≤ r) (x : sectionChartSobolevSpace he ψ t ρ hρ b s) :
+    sectionChartSobolevInclusion he ψ t ρ hρ b h₂
+        (sectionChartSobolevInclusion he ψ t ρ hρ b h₁ x) =
+      sectionChartSobolevInclusion he ψ t ρ hρ b (h₂.trans h₁) x := by
+  rw [← ContinuousLinearMap.comp_apply,
+    sectionChartSobolevInclusion_comp_sectionChartSobolevInclusion]
+
 /-! ### The Rellich theorem -/
 
 /-- **The Rellich theorem.** For real orders `r < s`, the inclusion `H^s(M; E) ⊆ H^r(M; E)` is a
@@ -343,7 +366,106 @@ theorem sectionChartSobolevPullback_toBesselPotentialSpaceCLM (s : ℝ)
   rw [LinearMap.coe_mk, AddHom.coe_mk, LinearMap.norm_toRangeClosure]
   exact hC v
 
+/-- The pullback from a chart along a section commutes with the inclusions: for `r ≤ s`, pulling
+back `v ∈ H^s(ℝⁿ)` into `H^s(M; E)` and including the result in `H^r(M; E)` is pulling back `v`,
+included in `H^r(ℝⁿ)`, into `H^r(M; E)`. -/
+@[simp]
+theorem sectionChartSobolevInclusion_sectionChartSobolevPullback {r s : ℝ} (h : r ≤ s)
+    (v : H^{s}(CoordinateSpace n)) :
+    sectionChartSobolevInclusion he ψ t ρ hρ b h
+        (sectionChartSobolevPullback he ψ t ρ hρ b hc θ σ s v) =
+      sectionChartSobolevPullback he ψ t ρ hρ b hc θ σ r (BesselPotentialSpace.inclusion h v) := by
+  refine (SchwartzMap.denseRange_toBesselPotentialSpaceCLM (p := 2) s
+    ENNReal.ofNat_ne_top).induction_on v (isClosed_eq (by fun_prop) (by fun_prop)) fun u ↦ ?_
+  simp
+
 end Chart
+
+/-! ### Reconstruction from the chart readings -/
+
+section Reconstruction
+
+variable [T2Space M] (χ : ∀ i, 𝓓(⟨(e i).target, (e i).open_target⟩, ℝ))
+
+/-- The **reconstruction** `⨁ᵢₖ H^s(ℝⁿ) → H^s(M; E)` through cutoffs `χᵢ` in the charts `eᵢ`: the
+sum of the pullbacks `wᵢₖ ↦ ((χᵢ wᵢₖ) ∘ eᵢ) ρᵢ tᵢ⁻¹ b_k` of the components along the cut-off frame
+sections of the trivializations `tᵢ` (`TauCeti.sectionChartSobolevPullback`,
+`Bundle.Trivialization.cutoffFrameSection`). When the readings `ψᵢ ∘ eᵢ` add up to `1`, `χᵢ = 1`
+on the support of `ψᵢ` and `ρᵢ = 1` on `eᵢ⁻¹(supp ψᵢ)`, it is a left inverse of the inclusion
+`H^s(M; E) ⊆ ⨁ᵢₖ H^s(ℝⁿ)` (`TauCeti.sectionChartSobolevReconstruction_coe`). -/
+def sectionChartSobolevReconstruction (s : ℝ) :
+    (PiLp 2 fun _ : ι × κ ↦ H^{s}(CoordinateSpace n)) →L[ℂ]
+      sectionChartSobolevSpace he ψ t ρ hρ b s :=
+  ∑ ik : ι × κ, sectionChartSobolevPullback he ψ t ρ hρ b (he ik.1) (χ ik.1)
+      ((t ik.1).cutoffFrameSection (ρ ik.1) (hρ ik.1) (b ik.2)) s ∘L
+    PiLp.proj 2 (fun _ : ι × κ ↦ H^{s}(CoordinateSpace n)) ik
+
+theorem sectionChartSobolevReconstruction_apply (s : ℝ)
+    (w : PiLp 2 fun _ : ι × κ ↦ H^{s}(CoordinateSpace n)) :
+    sectionChartSobolevReconstruction he ψ t ρ hρ b χ s w =
+      ∑ ik : ι × κ, sectionChartSobolevPullback he ψ t ρ hρ b (he ik.1) (χ ik.1)
+        ((t ik.1).cutoffFrameSection (ρ ik.1) (hρ ik.1) (b ik.2)) s (w ik) := by
+  simp [sectionChartSobolevReconstruction]
+
+/-- The reconstructions of different orders commute with the inclusions: for `r ≤ s`, including
+the reconstruction of `w ∈ ⨁ᵢₖ H^s(ℝⁿ)` in `H^r(M; E)` is reconstructing `w`, included in
+`⨁ᵢₖ H^r(ℝⁿ)`. -/
+@[simp]
+theorem sectionChartSobolevInclusion_sectionChartSobolevReconstruction {r s : ℝ} (h : r ≤ s)
+    (w : PiLp 2 fun _ : ι × κ ↦ H^{s}(CoordinateSpace n)) :
+    sectionChartSobolevInclusion he ψ t ρ hρ b h
+        (sectionChartSobolevReconstruction he ψ t ρ hρ b χ s w) =
+      sectionChartSobolevReconstruction he ψ t ρ hρ b χ r
+        (PiLp.piMap 2 (fun _ ↦ BesselPotentialSpace.inclusion h) w) := by
+  simp [sectionChartSobolevReconstruction_apply]
+
+/-- For a chart partition, cutoffs `χᵢ = 1` on the supports of the `ψᵢ` and `ρᵢ = 1` on
+`eᵢ⁻¹(supp ψᵢ)`, the reconstruction of the chart readings `(ψᵢ · (ρᵢ b_k*(tᵢ u) ∘ eᵢ⁻¹))ᵢₖ` of a
+smooth section `u` is `u`: the pieces `(ψᵢ ∘ eᵢ) ρᵢ b_k*(tᵢ u) ρᵢ tᵢ⁻¹ b_k` add up over `k` to
+`(ψᵢ ∘ eᵢ) u`, and these add up to `u`. -/
+theorem sectionChartSobolevReconstruction_sectionChartReading
+    (hψ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (ψ i) 1 x = 1)
+    (hρψ : ∀ i, ∀ y ∈ tsupport (ψ i), ρ i ((e i).symm y) = 1)
+    (hχ : ∀ i, ∀ y ∈ tsupport (ψ i), χ i y = 1) (s : ℝ)
+    (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) :
+    sectionChartSobolevReconstruction he ψ t ρ hρ b χ s (sectionChartReading he ψ t ρ hρ b s u) =
+      toSectionChartSobolevSpace he ψ t ρ hρ b s u := by
+  simp only [sectionChartSobolevReconstruction_apply, sectionChartReading_apply,
+    sectionChartSobolevPullback_toBesselPotentialSpaceCLM, ← map_sum, Fintype.sum_prod_type]
+  congr 1
+  -- `ρᵢ = 1` wherever `Ψᵢ = ψᵢ ∘ eᵢ` does not vanish.
+  have hΨρ (i : ι) (x : M) (hx : (e i).cutoffPullback (he i) (ψ i) 1 x ≠ 0) : ρ i x = 1 := by
+    obtain ⟨y, hy, rfl⟩ :=
+      (e i).tsupport_cutoffPullback_subset (he i) (ψ i) 1 (subset_tsupport _ hx)
+    exact hρψ i y hy
+  calc _ = ∑ i, ContMDiffMap.ofReal ((e i).cutoffPullback (he i) (ψ i) 1) • u := by
+        refine Finset.sum_congr rfl fun i _ ↦ ?_
+        rw [(t i).smul_eq_sum_cutoffFrameCoeff_smul_cutoffFrameSection (ρ i) (hρ i) _ (hΨρ i) b u]
+        exact Finset.sum_congr rfl fun k _ ↦ by
+          rw [mulLeft_ofReal_cutoffPullback_one_eq_complexCutoffPullback (he i) (hχ i)]
+    _ = u := by
+        rw [← Finset.sum_smul]
+        ext x
+        rw [ContMDiffSection.smul_apply_of_normedAlgebra]
+        simp [← Complex.ofReal_sum, hψ x]
+
+/-- **The reconstruction is a retraction.** For a chart partition, cutoffs `χᵢ = 1` on the supports
+of the `ψᵢ` and `ρᵢ = 1` on `eᵢ⁻¹(supp ψᵢ)`, the reconstruction `⨁ᵢₖ H^s(ℝⁿ) → H^s(M; E)` is a left
+inverse of the inclusion `H^s(M; E) ⊆ ⨁ᵢₖ H^s(ℝⁿ)`. Such cutoffs exist
+(`TestFunction.exists_forall_eq_one_of_mem_tsupport`). -/
+@[simp]
+theorem sectionChartSobolevReconstruction_coe
+    (hψ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (ψ i) 1 x = 1)
+    (hρψ : ∀ i, ∀ y ∈ tsupport (ψ i), ρ i ((e i).symm y) = 1)
+    (hχ : ∀ i, ∀ y ∈ tsupport (ψ i), χ i y = 1) {s : ℝ}
+    (x : sectionChartSobolevSpace he ψ t ρ hρ b s) :
+    sectionChartSobolevReconstruction he ψ t ρ hρ b χ s x = x := by
+  refine (LinearMap.denseRange_toRangeClosure _).induction_on x
+    (isClosed_eq (by fun_prop) continuous_id) fun u ↦ ?_
+  rw [LinearMap.coe_toRangeClosure,
+    sectionChartSobolevReconstruction_sectionChartReading he ψ t ρ hρ b χ hψ hρψ hχ]
+
+end Reconstruction
 
 /-! ### Extending operators by continuity -/
 

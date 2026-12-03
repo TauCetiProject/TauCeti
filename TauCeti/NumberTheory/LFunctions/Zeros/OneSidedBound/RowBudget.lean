@@ -51,6 +51,10 @@ theorem chainLength_le_cutoff (D : AdmissibleData P vacuumBound x) : (2 : ℕ) ^
     nlinarith only [mul_le_mul_of_nonneg_right h₄ (Nat.cast_nonneg x)])
   exact_mod_cast h
 
+/-- The dyadic chain length is at most the target rank. -/
+theorem chainLength_le_rank (D : AdmissibleData P vacuumBound x) : (2 : ℕ) ^ D.e ≤ 3 ^ D.e' :=
+  D.chainLength_le_cutoff.trans ((Nat.le_self_pow (by decide) x).trans D.rank_mem.1)
+
 /-- The uniform row allowance, the square of the half-gap, costs at most `b` in total
 at any stage up to and including the last stage of the definite chain. -/
 theorem definiteRank_mul_halfGap_sq_le (D : AdmissibleData P vacuumBound x) {j : ℕ}
@@ -82,9 +86,7 @@ theorem definiteRank_mul_halfGap_sq_le (D : AdmissibleData P vacuumBound x) {j :
   calc
     _ ≤ x ^ 7 * (x ^ 41) ^ 2 := Nat.mul_le_mul hn (Nat.pow_le_pow_left hg 2)
     _ = x ^ 89 := by rw [← pow_mul, ← pow_add]
-    _ ≤ x ^ (10 ^ 6) := pow_le_pow_right₀ (by omega) (by decide)
-    _ ≤ D.x₁ := D.pow_x_le_x₁
-    _ ≤ D.b := D.x_le_x₁_and_x₁_le_b.2
+    _ ≤ D.b := D.pow_x_le_b (by decide)
 
 /-- On admissible data the base row length plus its allowance bounds the actual length
 and is at most twice the long order `x * b`. The first row has base length `x * b` at
@@ -114,8 +116,7 @@ theorem rowLen_liftDiagram_le_row_budget (D : AdmissibleData P vacuumBound x)
       _ ≤ r := D.rank_mem.1
       _ ≤ g := Nat.le_self_pow (by decide) r
   let n := k + j * (5 * r + 1)
-  have hxr : x ≤ r := (Nat.le_self_pow (by decide) x).trans D.rank_mem.1
-  have hm := D.chainLength_le_cutoff
+  have hm : 2 ^ D.e ≤ r := D.chainLength_le_rank
   have hk : 0 < k := by dsimp only [k]; omega
   have hn : 0 < n := hk.trans_le (Nat.le_add_right _ _)
   have hgb : g ^ 2 ≤ D.b := (Nat.le_mul_of_pos_left _ hn).trans

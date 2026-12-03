@@ -83,7 +83,7 @@ theorem homeomorphFiniteGrassmannian_symm_mk (x : sphere (0 : EuclideanSpace ℂ
 `ℕ →₀ ℂ` through the coordinate inclusion. -/
 def toInfiniteGrassmannian : C(ComplexProjectiveSpace n, infiniteGrassmannian ℂ 1) :=
   finiteGrassmannian.toInfiniteContinuousMap.comp
-    (homeomorphFiniteGrassmannian n : C(ComplexProjectiveSpace n, finiteGrassmannian ℂ 1 (n + 1)))
+    (homeomorphFiniteGrassmannian n).toContinuousMap
 
 /-- The stage `CPⁿ → CP∞` is the comparison with `Gr₁(ℂⁿ⁺¹)` followed by the stage inclusion. -/
 theorem toInfiniteGrassmannian_apply (p : ComplexProjectiveSpace n) :

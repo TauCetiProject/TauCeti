@@ -104,8 +104,7 @@ theorem lintegral_integerWalk_hittingAfter_eq_top
     (hX : HasLaw X (markovChainLaw (Measure.dirac x) (integerWalk p)) P) :
     (∫⁻ ω, ENat.toENNReal (hittingAfter (fun n ω => X ω n) {x} 1 ω) ∂P) = ∞ := by
   have hτ : Measurable (hittingAfter (fun n (ω : ℕ → ℤ) => ω n) {x} 1) :=
-    (Filtration.adapted_piLE.isStoppingTime_hittingAfter
-      (f := Filtration.piLE (X := fun _ : ℕ => ℤ)) (measurableSet_singleton x)).measurable'
+    measurable_hittingAfter_coord (measurableSet_singleton x) 1
   have hm := (measurable_of_countable (fun t : WithTop ℕ => ENat.toENNReal t)).comp hτ
   exact (hX.lintegral_comp hm.aemeasurable).trans
     (by simpa only [Kernel.meanReturnTime_def, Function.comp_apply] using
