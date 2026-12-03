@@ -29,10 +29,8 @@ open scoped Manifold
 namespace TauCeti.Examples
 
 /-- The orbit of a vector under a rotation of the plane has constant norm. -/
-theorem norm_iterate_rotation (a : Circle) (n : ℕ) (v : ℂ) : ‖(⇑(rotation a))^[n] v‖ = ‖v‖ := by
-  induction n with
-  | zero => rfl
-  | succ n ih => rw [iterate_succ_apply', LinearIsometryEquiv.norm_map, ih]
+theorem norm_iterate_rotation (a : Circle) (n : ℕ) (v : ℂ) : ‖(⇑(rotation a))^[n] v‖ = ‖v‖ :=
+  congr_fun (iterate_invariant (g := norm) (funext (rotation a).norm_map) n) v
 
 /-- **Check.** Under a rotation of the plane, the norms `‖Rⁿ v‖` tend to zero only for `v = 0`,
 although they are bounded for every `v`. -/

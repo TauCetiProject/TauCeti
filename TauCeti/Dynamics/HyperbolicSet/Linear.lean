@@ -147,11 +147,8 @@ theorem not_isHyperbolicSet_toContDiffDiffeomorph_of_norm_map [Nontrivial F] (A 
     ¬ IsHyperbolicSet 𝓘(ℝ, F) (A.toContDiffDiffeomorph 1) Λ := by
   obtain ⟨v, hv⟩ := exists_ne (0 : F)
   have hA' (w : F) : ‖A.symm w‖ = ‖w‖ := by rw [← hA, apply_symm_apply]
-  have hiter {g : F → F} (hg : ∀ w, ‖g w‖ = ‖w‖) (n : ℕ) : ‖g^[n] v‖ = ‖v‖ := by
-    induction n with
-    | zero => rfl
-    | succ n ih => rw [iterate_succ_apply', hg, ih]
   exact A.not_isHyperbolicSet_toContDiffDiffeomorph_of_forall_norm_iterate_le hΛ hv
-    (fun n ↦ (hiter hA n).le) (fun n ↦ (hiter hA' n).le)
+    (fun n ↦ (congr_fun (iterate_invariant (g := norm) (funext hA) n) v).le)
+    (fun n ↦ (congr_fun (iterate_invariant (g := norm) (funext hA') n) v).le)
 
 end ContinuousLinearEquiv
