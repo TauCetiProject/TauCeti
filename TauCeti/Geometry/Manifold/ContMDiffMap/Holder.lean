@@ -67,6 +67,9 @@ protected theorem contMDiff (f : C^{k, α}⟮I, M; J, N⟯) : ContMDiff I J k f 
 protected theorem continuous (f : C^{k, α}⟮I, M; J, N⟯) : Continuous f :=
   f.contMDiff.continuous
 
+instance instContinuousMapClass : ContinuousMapClass C^{k, α}⟮I, M; J, N⟯ M N where
+  map_continuous f := f.continuous
+
 /-- The coercion of a map built from a function is that function. -/
 @[simp] theorem coe_mk (f : M → N) (hf : ContMDiffHolder I J k α f) :
     ⇑(⟨f, hf⟩ : C^{k, α}⟮I, M; J, N⟯) = f :=
@@ -108,6 +111,11 @@ protected def id (hα : α ≤ 1) : C^{k, α}⟮I, M; I, M⟯ :=
 
 /-- The identity `C^{k,α}` map is the identity map. -/
 @[simp] theorem coe_id (hα : α ≤ 1) : ⇑(ContMDiffHolderMap.id I M k hα) = id :=
+  rfl
+
+/-- The underlying `C^k` map of the identity is the identity `C^k` map. -/
+@[simp] theorem toContMDiffMap_id (hα : α ≤ 1) :
+    (ContMDiffHolderMap.id I M k hα).toContMDiffMap = ContMDiffMap.id :=
   rfl
 
 /-- The composite of two `C^{k,α}` maps, for `1 ≤ k` and `α ≤ 1`. -/
