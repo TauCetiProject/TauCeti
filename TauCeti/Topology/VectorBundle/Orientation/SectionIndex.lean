@@ -257,9 +257,8 @@ theorem evalFundamentalClass_eulerClass_eq_sum_sectionIndex [CompactSpace M]
   have h₂ : ((TopCat.of M).singularKronecker ℤ (n + 1)
         (P.singularCohomologyπ R ℤ R (n + 1) α)).hom (oM.fundamentalClass hE) =
       (P.singularKronecker ℤ (n + 1) α).hom (oM.fundamentalClassOn hE hZ.isCompact) :=
-    (ConcreteCategory.congr_hom (TopPair.singularKronecker_singularCohomologyπ P ℤ (n + 1) α)
-      _).trans ((ConcreteCategory.comp_apply _ _ _).trans (congrArg _
-        (oM.singularHomologyπ_fundamentalClass hE hZ.isCompact)))
+    (TopPair.singularKronecker_singularCohomologyπ_apply P ℤ (n + 1) α _).trans (congrArg _
+      (oM.singularHomologyπ_fundamentalClass hE hZ.isCompact))
   rw [HomologicalOrientation.evalFundamentalClass_apply,
     HomologicalOrientation.mapFundamentalClass_id, h₁, h₂]
   -- Each zero `z` is the only zero in its open neighbourhood `(Z ∖ {z})ᶜ`, and the fundamental

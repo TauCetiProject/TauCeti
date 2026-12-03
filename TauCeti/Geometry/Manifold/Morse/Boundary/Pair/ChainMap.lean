@@ -142,45 +142,32 @@ private theorem sourceBrokenRecords_eq_image (hc₀ : c₀ < f₀ p)
       (fun x : criticalPoints 𝓘(ℝ, E) f₀ × M × M ↦
         (hX₀.levelPoint c₀ x.2.1, x.2.2, hX₁.lowerLevelPoint c₁ x.2.2)) ''
         hX₀.morseSourceBrokenPairSet hX₁ p r := by
+  have h := hX₀.bijOn_levelPoint_morseTrajectorySlice_source
+    (fun a ↦ manifoldMorseIndex 𝓘(ℝ, E) f₀ a = manifoldMorseIndex 𝓘(ℝ, E) f₁ r)
+    (fun a y ↦ y ∈ hX₀.flow.unstableSet a ∩ hX₁.flow.stableSet r) hc₀ hgap₀
   ext w
   constructor
-  · rintro ⟨a, hpa, har, hw₁, hw₁c, hy, hw₃⟩
-    have ha := mem_criticalPoints_iff_mfderiv_eq_zero.2 (hX₀.mfderiv_eq_zero_of_mem_stableSet hw₁.2)
-    obtain ⟨hpa', hac⟩ := hX₀.ne_and_apply_lt_of_manifoldMorseIndex_eq_add_one hgap₀ hpa hw₁
-    -- `w.1` is the level point of a point of the middle-level slice.
-    obtain ⟨z, hz, hzw⟩ := (hX₀.bijOn_levelPoint_midpoint hpa' hac hc₀).surjOn ⟨hw₁, hw₁c⟩
-    exact ⟨(⟨a, ha⟩, z, w.2.1), (hX₀.mem_morseSourceBrokenPairSet hX₁).2
-      ⟨hpa, har, (hX₀.mem_morseTrajectorySlice).2 ⟨hz.1.1, hz.1.2, hz.2⟩, hy⟩,
-      Prod.ext hzw (Prod.ext rfl hw₃.symm)⟩
-  · rintro ⟨⟨a, z, y⟩, hx, rfl⟩
-    obtain ⟨hpa, har, hz, hy⟩ := (hX₀.mem_morseSourceBrokenPairSet hX₁).1 hx
-    dsimp only at hpa har hz hy
-    rw [mem_morseTrajectorySlice] at hz
-    obtain ⟨hpa', hac⟩ := hX₀.ne_and_apply_lt_of_manifoldMorseIndex_eq_add_one hgap₀
-      hpa ⟨hz.1, hz.2.1⟩
-    obtain ⟨hmem, hc⟩ := hX₀.mapsTo_levelPoint hpa' hac hc₀ ⟨hz.1, hz.2.1⟩
-    exact ⟨a, hpa, har, hmem, hc, hy, rfl⟩
+  · rintro ⟨a, hpa, hQ, hu, huc, hy, hw⟩
+    obtain ⟨x, hx, hxw⟩ : (w.1, w.2.1) ∈ _ '' _ := h.surjOn ⟨a, hpa, hQ, hu, huc, hy⟩
+    obtain ⟨h₁, h₂⟩ := Prod.mk.inj hxw
+    refine ⟨x, (hX₀.mem_morseSourceBrokenPairSet hX₁).2 hx, ?_⟩
+    exact Prod.ext h₁ (Prod.ext h₂ ((congrArg (hX₁.lowerLevelPoint c₁) h₂).trans hw.symm))
+  · rintro ⟨x, hx, rfl⟩
+    obtain ⟨a, hpa, hQ, hu, huc, hy⟩ :=
+      h.mapsTo ((hX₀.mem_morseSourceBrokenPairSet hX₁).1 hx)
+    exact ⟨a, hpa, hQ, hu, huc, hy, rfl⟩
 
 /-- Distinct configurations broken at the source have distinct records. -/
 private theorem injOn_sourceBrokenRecords (hc₀ : c₀ < f₀ p)
     (hgap₀ : ∀ x ∈ criticalPoints 𝓘(ℝ, E) f₀, f₀ x < f₀ p → f₀ x < c₀) :
     InjOn (fun x : criticalPoints 𝓘(ℝ, E) f₀ × M × M ↦
         (hX₀.levelPoint c₀ x.2.1, x.2.2, hX₁.lowerLevelPoint c₁ x.2.2))
-      (hX₀.morseSourceBrokenPairSet hX₁ p r) := by
-  rintro ⟨a, z, y⟩ hx ⟨a', z', y'⟩ hx' heq
-  obtain ⟨hpa, -, hz, -⟩ := (hX₀.mem_morseSourceBrokenPairSet hX₁).1 hx
-  obtain ⟨hpa₂, -, hz', -⟩ := (hX₀.mem_morseSourceBrokenPairSet hX₁).1 hx'
-  dsimp only at hpa hz hpa₂ hz'
-  simp only [Prod.mk.injEq] at heq
-  obtain ⟨heq, rfl, -⟩ := heq
-  rw [mem_morseTrajectorySlice] at hz hz'
-  obtain ⟨hpa', hac⟩ := hX₀.ne_and_apply_lt_of_manifoldMorseIndex_eq_add_one hgap₀
-    hpa ⟨hz.1, hz.2.1⟩
-  obtain ⟨hpa₂', hac'⟩ := hX₀.ne_and_apply_lt_of_manifoldMorseIndex_eq_add_one hgap₀
-    hpa₂ ⟨hz'.1, hz'.2.1⟩
-  obtain ⟨-, ha, rfl⟩ := hX₀.eq_of_levelPoint_eq_of_mem_midpoint hpa' hac hc₀ hpa₂' hac' hc₀
-    ⟨⟨hz.1, hz.2.1⟩, hz.2.2⟩ ⟨⟨hz'.1, hz'.2.1⟩, hz'.2.2⟩ heq
-  rw [Subtype.ext ha]
+      (hX₀.morseSourceBrokenPairSet hX₁ p r) :=
+  fun _ hx _ hx' heq ↦ (hX₀.bijOn_levelPoint_morseTrajectorySlice_source
+    (fun a ↦ manifoldMorseIndex 𝓘(ℝ, E) f₀ a = manifoldMorseIndex 𝓘(ℝ, E) f₁ r)
+    (fun a y ↦ y ∈ hX₀.flow.unstableSet a ∩ hX₁.flow.stableSet r) hc₀ hgap₀).injOn
+      ((hX₀.mem_morseSourceBrokenPairSet hX₁).1 hx) ((hX₀.mem_morseSourceBrokenPairSet hX₁).1 hx')
+      (congrArg (fun w : M × M × M ↦ (w.1, w.2.1)) heq)
 
 /-- The records of the configurations broken at the target are the images of the configurations
 of `morseTargetBrokenPairSet`, moving the point of the trajectory to `r` to the level `c₁`. -/
@@ -190,46 +177,32 @@ private theorem targetBrokenRecords_eq_image (hc₁ : f₁ r < c₁)
       (fun x : criticalPoints 𝓘(ℝ, E) f₁ × M × M ↦
         (hX₀.upperLevelPoint c₀ x.2.1, x.2.1, hX₁.levelPoint c₁ x.2.2)) ''
         hX₀.morseTargetBrokenPairSet hX₁ p r := by
+  have h := hX₁.bijOn_levelPoint_morseTrajectorySlice_target
+    (fun b ↦ manifoldMorseIndex 𝓘(ℝ, E) f₀ p = manifoldMorseIndex 𝓘(ℝ, E) f₁ b)
+    (fun b y ↦ y ∈ hX₀.flow.unstableSet p ∩ hX₁.flow.stableSet b) hc₁ hgap₁
   ext w
   constructor
-  · rintro ⟨b, hpb, hbr, hy, hw₁, hw₃, hw₃c⟩
-    have hb := mem_criticalPoints_iff_mfderiv_eq_zero.2
-      (hX₁.mfderiv_eq_zero_of_mem_unstableSet hw₃.1)
-    obtain ⟨hbr', hcb⟩ := hX₁.ne_and_lt_apply_of_manifoldMorseIndex_eq_add_one hgap₁ hbr hw₃
-    -- `w.2.2` is the level point of a point of the middle-level slice.
-    obtain ⟨z, hz, hzw⟩ := (hX₁.bijOn_levelPoint_midpoint hbr' hc₁ hcb).surjOn ⟨hw₃, hw₃c⟩
-    exact ⟨(⟨b, hb⟩, w.2.1, z), (hX₀.mem_morseTargetBrokenPairSet hX₁).2
-      ⟨hpb, hbr, hy, (hX₁.mem_morseTrajectorySlice).2 ⟨hz.1.1, hz.1.2, hz.2⟩⟩,
-      Prod.ext hw₁.symm (Prod.ext rfl hzw)⟩
-  · rintro ⟨⟨b, y, z⟩, hx, rfl⟩
-    obtain ⟨hpb, hbr, hy, hz⟩ := (hX₀.mem_morseTargetBrokenPairSet hX₁).1 hx
-    dsimp only at hpb hbr hy hz
-    rw [mem_morseTrajectorySlice] at hz
-    obtain ⟨hbr', hcb⟩ := hX₁.ne_and_lt_apply_of_manifoldMorseIndex_eq_add_one hgap₁
-      hbr ⟨hz.1, hz.2.1⟩
-    obtain ⟨hmem, hc⟩ := hX₁.mapsTo_levelPoint hbr' hc₁ hcb ⟨hz.1, hz.2.1⟩
-    exact ⟨b, hpb, hbr, hy, rfl, hmem, hc⟩
+  · rintro ⟨b, hQ, hbq, hy, hw, hu, huc⟩
+    obtain ⟨x, hx, hxw⟩ : (w.2.1, w.2.2) ∈ _ '' _ := h.surjOn ⟨b, hQ, hbq, hy, hu, huc⟩
+    obtain ⟨h₁, h₂⟩ := Prod.mk.inj hxw
+    refine ⟨x, (hX₀.mem_morseTargetBrokenPairSet hX₁).2 hx, ?_⟩
+    exact Prod.ext ((congrArg (hX₀.upperLevelPoint c₀) h₁).trans hw.symm) (Prod.ext h₁ h₂)
+  · rintro ⟨x, hx, rfl⟩
+    obtain ⟨b, hQ, hbq, hy, hu, huc⟩ :=
+      h.mapsTo ((hX₀.mem_morseTargetBrokenPairSet hX₁).1 hx)
+    exact ⟨b, hQ, hbq, hy, rfl, hu, huc⟩
 
 /-- Distinct configurations broken at the target have distinct records. -/
 private theorem injOn_targetBrokenRecords (hc₁ : f₁ r < c₁)
     (hgap₁ : ∀ x ∈ criticalPoints 𝓘(ℝ, E) f₁, f₁ r < f₁ x → c₁ < f₁ x) :
     InjOn (fun x : criticalPoints 𝓘(ℝ, E) f₁ × M × M ↦
         (hX₀.upperLevelPoint c₀ x.2.1, x.2.1, hX₁.levelPoint c₁ x.2.2))
-      (hX₀.morseTargetBrokenPairSet hX₁ p r) := by
-  rintro ⟨b, y, z⟩ hx ⟨b', y', z'⟩ hx' heq
-  obtain ⟨-, hbr, -, hz⟩ := (hX₀.mem_morseTargetBrokenPairSet hX₁).1 hx
-  obtain ⟨-, hbr₂, -, hz'⟩ := (hX₀.mem_morseTargetBrokenPairSet hX₁).1 hx'
-  dsimp only at hbr hz hbr₂ hz'
-  simp only [Prod.mk.injEq] at heq
-  obtain ⟨-, rfl, heq⟩ := heq
-  rw [mem_morseTrajectorySlice] at hz hz'
-  obtain ⟨hbr', hcb⟩ := hX₁.ne_and_lt_apply_of_manifoldMorseIndex_eq_add_one hgap₁
-    hbr ⟨hz.1, hz.2.1⟩
-  obtain ⟨hbr₂', hcb'⟩ := hX₁.ne_and_lt_apply_of_manifoldMorseIndex_eq_add_one hgap₁
-    hbr₂ ⟨hz'.1, hz'.2.1⟩
-  obtain ⟨hb, -, rfl⟩ := hX₁.eq_of_levelPoint_eq_of_mem_midpoint hbr' hc₁ hcb hbr₂' hc₁ hcb'
-    ⟨⟨hz.1, hz.2.1⟩, hz.2.2⟩ ⟨⟨hz'.1, hz'.2.1⟩, hz'.2.2⟩ heq
-  rw [Subtype.ext hb]
+      (hX₀.morseTargetBrokenPairSet hX₁ p r) :=
+  fun _ hx _ hx' heq ↦ (hX₁.bijOn_levelPoint_morseTrajectorySlice_target
+    (fun b ↦ manifoldMorseIndex 𝓘(ℝ, E) f₀ p = manifoldMorseIndex 𝓘(ℝ, E) f₁ b)
+    (fun b y ↦ y ∈ hX₀.flow.unstableSet p ∩ hX₁.flow.stableSet b) hc₁ hgap₁).injOn
+      ((hX₀.mem_morseTargetBrokenPairSet hX₁).1 hx) ((hX₀.mem_morseTargetBrokenPairSet hX₁).1 hx')
+      (congrArg (fun w : M × M × M ↦ (w.2.1, w.2.2)) heq)
 
 /-- **Reversing the pair reverses the records.** Reading triples backwards carries the records of
 the reversed pair `(-X₁, -X₀)`, on the levels `-c₁` and `-c₀`, to those of `(X₀, X₁)`. -/
@@ -333,7 +306,7 @@ private theorem exists_nhds_homeomorph_of_mem_pairRecords {q : M × M × M}
   exact exists_nhds_homeomorph_of_leftInvOn (F := L) (by omega)
     (((hX₀.continuousOn_upperLevelPoint hc₀).mono inter_subset_left).prodMk
       (continuousOn_id.prodMk ((hX₁.continuousOn_lowerLevelPoint hf₁ hc₁).mono inter_subset_right)))
-    (continuous_fst.comp continuous_snd).continuousOn (fun _ _ ↦ rfl)
+    (continuous_fst.comp continuous_snd).continuousOn (fun _ _ ↦ rfl) subset_closure
     (isLocallyClosed_iff_isOpen_coborder.2 (h.finite_closure_diff_pairRecords h₀ h₁ hf₀ hf₁ hind
       hc₀ hgap₀ hc₁ hgap₁).isClosed.isOpen_compl).isOpen_preimage_val_closure
     hq (mem_image_of_mem _ hx₀)

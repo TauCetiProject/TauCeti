@@ -7,7 +7,9 @@ module
 
 public import Mathlib.NumberTheory.LSeries.Dirichlet
 public import TauCeti.NumberTheory.ArithmeticDirichletSeries.Perron.Formula
+import Mathlib.Algebra.Order.Floor.Semifield
 import TauCeti.Analysis.SpecialFunctions.Log.Bounds
+import TauCeti.NumberTheory.ArithmeticDirichletSeries.Perron.Endpoint
 import TauCeti.NumberTheory.Harmonic.Bounds
 import TauCeti.NumberTheory.LSeries.Continuity
 import TauCeti.NumberTheory.LSeries.RiemannZeta.LogDeriv.NearOne
@@ -21,7 +23,7 @@ the sum over `[k/2, k]`, with weight `1/2` at `n = k/2` (when `k` is even) and a
 weight `1` strictly inside, on the line `c = 1 + 1/log k` incurs an error of order
 `k log² k / T + log k`. The two endpoints use the same line of integration, so their kernels can
 be subtracted before shifting the contour. The `log k` term covers the half weights at the
-endpoints.
+endpoints. Converting to the sharp sum over `(k/2, k]` costs at most another `log k`.
 
 The split into indices near and far from a cutoff is the finite Perron argument of
 Davenport, *Multiplicative Number Theory*, Chapter 17.
@@ -264,5 +266,49 @@ theorem exists_norm_truncatedPerron_LSeries_halfInterval_sub_le :
     abel
   · dsimp only [A]
     ring
+
+/-- The truncated Perron integral on `c = 1 + 1/log k` differs from the sharp sum on
+`(k/2, k]` by at most `C * k * (log k)^2 / T + 2 * log k`. The constant is uniform
+for coefficients bounded in norm by von Mangoldt at positive indices. -/
+theorem exists_norm_truncatedPerron_LSeries_halfInterval_sub_sum_Ioc_le :
+    ∃ C > (0 : ℝ), ∀ {k : ℕ}, 4 ≤ k → ∀ {T : ℝ}, 0 < T →
+      ∀ {f : ℕ → ℂ}, (∀ n, 0 < n → ‖f n‖ ≤ Λ n) →
+      let c := 1 + (Real.log k)⁻¹
+      ‖(((2 * π : ℝ) : ℂ)⁻¹ * ∫ t in -T..T, LSeries f ((c : ℂ) + t * I) *
+          (perronIntegrand k c t - perronIntegrand ((k : ℝ) / 2) c t)) -
+          ∑ n ∈ Ioc (k / 2) k, f n‖ ≤ C * k * (Real.log k) ^ 2 / T + 2 * Real.log k := by
+  obtain ⟨C, hC, htrunc⟩ := exists_norm_truncatedPerron_LSeries_halfInterval_sub_le
+  refine ⟨C, hC, ?_⟩
+  intro k hk T hT f hf c
+  let g := Function.update f 0 0
+  have hfg {n : ℕ} (hn : n ≠ 0) : g n = f n := by simp [g, hn]
+  have hg (n : ℕ) : ‖g n‖ ≤ Λ n := by
+    obtain rfl | hn := Nat.eq_zero_or_pos n
+    · simp [g]
+    · rw [hfg hn.ne']
+      exact hf n hn
+  have hk₁ : (1 : ℝ) < k := by exact_mod_cast (show 1 < k by omega)
+  -- The lower half weight is present only when the real cutoff `k / 2` is an integer.
+  have hstep := tsum_mul_sub_perronStep_div g (a := (k : ℝ) / 2) (b := k)
+    (by positivity) (by linarith)
+  have hlo : ⌊(k : ℝ) / 2⌋₊ = k / 2 := Nat.floor_div_eq_div k 2
+  rw [hlo, Nat.floor_natCast, ite_eq_left rfl] at hstep
+  have hcoeff {n : ℕ} (hn₀ : 0 < n) (hn : n ≤ k) : ‖g n / 2‖ ≤ Real.log k / 2 := by
+    rw [norm_div, norm_ofNat]
+    exact div_le_div_of_nonneg_right ((hg n).trans (vonMangoldt_le_log.trans
+      (Real.log_le_log (Nat.cast_pos.mpr hn₀) (Nat.cast_le.mpr hn)))) (by norm_num)
+  have hlower : ‖(if (k : ℝ) / 2 = ((k / 2 : ℕ) : ℝ) then g (k / 2) / 2 else 0)‖ ≤
+      Real.log k / 2 := by
+    split_ifs
+    · exact hcoeff (by omega) (Nat.div_le_self ..)
+    · simpa using div_nonneg (Real.log_pos hk₁).le (by norm_num : (0 : ℝ) ≤ 2)
+  have hcorr : ‖(∑' n : ℕ, g n * (perronStep ((k : ℝ) / n) - perronStep ((k : ℝ) / 2 / n))) -
+      ∑ n ∈ Ioc (k / 2) k, g n‖ ≤ Real.log k := by
+    rw [hstep, sub_right_comm, add_sub_cancel_left]
+    exact (norm_sub_le _ _).trans (by linarith [hlower, hcoeff (n := k) (by omega) le_rfl])
+  have hsum : ∑ n ∈ Ioc (k / 2) k, g n = ∑ n ∈ Ioc (k / 2) k, f n := by
+    exact sum_congr rfl fun n hn ↦ hfg (((Nat.zero_le _).trans_lt (mem_Ioc.mp hn).1).ne')
+  simpa only [sub_add_sub_cancel, add_assoc, two_mul, LSeries_congr hfg, hsum] using
+    (norm_add_le_of_le (htrunc hk hT hg) hcorr)
 
 end TauCeti

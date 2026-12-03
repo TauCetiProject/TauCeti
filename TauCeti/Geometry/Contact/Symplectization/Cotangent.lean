@@ -314,7 +314,7 @@ theorem disjoint_range_symplectizationToCotangent_neg {α : SmoothForm I M ℝ 1
   obtain ⟨v, hv⟩ := RoughForm.exists_apply_ne_zero (hα z.proj)
   have h : (c + d) * α.val z.proj ![v] = 0 := by
     have h := (hzc v).symm.trans (hzd v)
-    simp only [NegMemClass.coe_neg, Pi.neg_apply, ContinuousAlternatingMap.coe_neg] at h
+    simp only [NegMemClass.coe_neg, Pi.neg_apply, FunLike.coe_neg] at h
     linear_combination h
   exact (mul_ne_zero (add_pos hc hd).ne' hv) h
 
@@ -374,7 +374,7 @@ private theorem cotangent_symplectizationToCotangent_snd_apply
   have h : α'.val (F p.2) ![w] = f p.2 * α.val p.2 ![u] := by
     rw [← hvec]
     have h' := congrArg (fun A ↦ A ![u]) (hα p.2)
-    simp only [SmoothForm.mpullback_apply, ContinuousAlternatingMap.smul_apply, smul_eq_mul] at h'
+    simp only [SmoothForm.mpullback_apply, _root_.smul_apply, smul_eq_mul] at h'
     exact h'
   rw [h]
   refine (congrArg (f p.2 * ·) ((cotangent_snd_apply F _ w).trans

@@ -9,6 +9,7 @@ public import TauCeti.RingTheory.DiscreteValuationRing.Basic
 public import TauCeti.RingTheory.FormalGroup.LubinTate.Interpolation
 public import TauCeti.RingTheory.FormalGroup.LubinTate.Polynomial
 public import TauCeti.RingTheory.FormalGroup.Module.Basic
+public import TauCeti.RingTheory.FormalGroup.Module.Height.Basic
 import TauCeti.RingTheory.MvPowerSeries.Equiv
 import TauCeti.RingTheory.PowerSeries.Basic
 import TauCeti.RingTheory.PowerSeries.Substitution
@@ -50,6 +51,8 @@ interpolate the sum of the three variables.
 ## Main results
 
 * `TauCeti.exists_formalModule_of_isLubinTateSeries`: the Lubin–Tate theorem.
+* `TauCeti.IsLubinTateSeries.formalModule_height_eq_one`: the `FormalModule.height` of
+  the Lubin–Tate module, computed on its special fibre, is one.
 * `TauCeti.IsLubinTateSeries.eq_formalModuleHom`: every homomorphism of formal modules
   `F_g → F_f` is `[a]_(f, g)` for its linear coefficient `a`.
 * `TauCeti.IsLubinTateSeries.formalModuleHom_comp_formalModuleHom` and
@@ -290,6 +293,19 @@ theorem map_residue_formalModule_act_uniformizer_pow (m : ℕ) :
     have hs : PowerSeries.HasSubst ((PowerSeries.X : PowerSeries (ResidueField O)) ^
         Nat.card (ResidueField O)) := .X_pow hf.exponent_ne_zero
     rw [PowerSeries.subst_pow hs, PowerSeries.subst_X hs, ← pow_mul, pow_succ']
+
+/-- The formal module of a Lubin–Tate series `f` for a uniformizer `π` has `O`-height one:
+on the special fibre its `π`-action is `X ^ q`, where `q` is the residue cardinality. -/
+theorem formalModule_height_eq_one : (hf.formalModule hπ).height = 1 := by
+  have hreduce : ((hf.formalModule hπ).specialFiber.act π).toPowerSeries =
+      PowerSeries.X ^ Nat.card (ResidueField O) := by
+    simpa only [FormalModule.specialFiber_act, FormalGroupHom.map_toPowerSeries,
+      pow_one] using hf.map_residue_formalModule_act_uniformizer_pow hπ 1
+  have horder : ((hf.formalModule hπ).specialFiber.act π).toPowerSeries.order =
+      (Nat.card (ResidueField O) ^ 1 : ℕ) := by
+    rw [hreduce, PowerSeries.order_X_pow, pow_one]
+  simpa only [Nat.cast_one] using
+    ((hf.formalModule hπ).height_eq_natCast_iff hπ (h := 1)).2 horder
 
 /-! ### Coordinate independence -/
 

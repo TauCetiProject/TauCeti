@@ -48,9 +48,12 @@ hypotheses of the general theorems are needed.
   (`TauCeti.campanatoSeminormPow_abs_rpow_Ioo_eq_top`), the space the two-dimensional value
   `n = 2` of the dimension would give. The second fact is read off from the characterization
   itself: membership in `𝓛^{2,2+2α}` would make `|x|^α` Hölder of exponent `α + 1/2`.
-* **The endpoint `λ = n`.** On a space of dimension `n` with an additive Haar measure, `log ‖x‖`
-  lies in the Campanato space `𝓛^{1,n}(Ω)` of every set `Ω`
-  (`TauCeti.campanatoSeminormPow_log_norm_ne_top`), because `𝓛^{1,n}` contains the functions of
+* **The endpoint `λ = n`.** On a space of dimension `n` with an additive Haar measure, the
+  function `log ‖x‖` has the same rescaled mean oscillation
+  `r^(-n) ∫_{closedBall 0 r} |u - u_{0,r}|` on every ball centred at the origin
+  (`TauCeti.ofReal_rpow_neg_mul_setLIntegral_log_norm_sub_eq`), and it lies in the Campanato space
+  `𝓛^{1,n}(Ω)` of every set `Ω` (`TauCeti.campanatoSeminormPow_log_norm_ne_top`, with the explicit
+  bound `TauCeti.campanatoSeminormPow_log_norm_le`), because `𝓛^{1,n}` contains the functions of
   bounded mean oscillation. Yet on no neighbourhood of the origin does it agree almost everywhere
   with a Hölder function (`TauCeti.not_exists_holderOnWith_ae_eq_log_norm`), since it is
   unbounded there, and on the whole space it lies in no `𝓛^{1,n+α}` with `α > 0`
@@ -304,6 +307,43 @@ space `𝓛^{1,n}(Ω)` of every set `Ω`, since it has bounded mean oscillation.
 theorem campanatoSeminormPow_log_norm_ne_top (Ω : Set E) :
     campanatoSeminormPow μ Ω 1 (Module.finrank ℝ E) (fun x : E ↦ Real.log ‖x‖) ≠ ⊤ :=
   memBMO_log_norm.campanatoSeminormPow_ne_top Ω
+
+/-- **The logarithm lies in `𝓛^{1,n}`.** On a finite-dimensional real normed space of dimension
+`n` with an additive Haar measure `μ`, the Campanato seminorm of `log ‖x‖` with exponents `p = 1`
+and `λ = n` is at most `4 · 3ⁿ μ(B(0, 1))` on every set. -/
+theorem campanatoSeminormPow_log_norm_le (Ω : Set E) :
+    campanatoSeminormPow μ Ω 1 (Module.finrank ℝ E) (fun x ↦ Real.log ‖x‖) ≤
+      4 * 3 ^ Module.finrank ℝ E * μ (ball 0 1) := by
+  calc campanatoSeminormPow μ Ω 1 (Module.finrank ℝ E) (fun x ↦ Real.log ‖x‖)
+      ≤ 2 ^ (1 : ℝ) *
+          campanatoSeminormPow μ univ 1 (Module.finrank ℝ E) (fun x ↦ Real.log ‖x‖) :=
+        campanatoSeminormPow_le_two_rpow_mul_of_subset le_rfl (subset_univ Ω)
+    _ = 2 * (μ (ball 0 1) * bmoSeminorm (fun x : E ↦ Real.log ‖x‖) μ) := by
+        rw [ENNReal.rpow_one, campanatoSeminormPow_univ_one_finrank_eq_mul_bmoSeminorm]
+    _ ≤ 2 * (μ (ball 0 1) * (2 * 3 ^ Module.finrank ℝ E)) := by
+        gcongr
+        exact bmoSeminorm_log_norm_le
+    _ = 4 * 3 ^ Module.finrank ℝ E * μ (ball 0 1) := by ring
+
+/-- **The rescaled mean oscillation of the logarithm does not depend on the radius.** On a
+finite-dimensional real normed space of dimension `n` with an additive Haar measure `μ`, the
+quantity `r^(-n) ∫_{closedBall 0 r} |log ‖y‖ - (log ‖·‖)_{0,r}|` of the Campanato seminorm with
+exponents `p = 1` and `λ = n` takes the same value for every radius `r > 0`. So it does not decay
+as `r → 0`, unlike for the exponents `λ > n` of the Hölder functions. -/
+theorem ofReal_rpow_neg_mul_setLIntegral_log_norm_sub_eq {r : ℝ} (hr : 0 < r) :
+    ENNReal.ofReal (r ^ (-(Module.finrank ℝ E : ℝ))) * ∫⁻ y in closedBall (0 : E) r,
+        ‖Real.log ‖y‖ - ⨍ z in closedBall (0 : E) r, Real.log ‖z‖ ∂μ‖ₑ ∂μ =
+      ∫⁻ y in closedBall (0 : E) 1,
+        ‖Real.log ‖y‖ - ⨍ z in closedBall (0 : E) 1, Real.log ‖z‖ ∂μ‖ₑ ∂μ := by
+  rcases subsingleton_or_nontrivial E with hE | hE
+  · have h0 (y : E) : Real.log ‖y‖ = 0 := by
+      rw [Subsingleton.elim y 0, norm_zero, Real.log_zero]
+    simp [h0]
+  have h1 := ofReal_rpow_neg_mul_setLIntegral_closedBall_eq_mul_setLAverage_ball (μ := μ)
+    (fun y : E ↦ Real.log ‖y‖) 0 one_pos
+  rw [Real.one_rpow, ENNReal.ofReal_one, one_mul] at h1
+  rw [h1, ofReal_rpow_neg_mul_setLIntegral_closedBall_eq_mul_setLAverage_ball _ 0 hr,
+    setLAverage_enorm_log_norm_sub_setAverage_ball_zero_eq hr]
 
 omit [FiniteDimensional ℝ E] [BorelSpace E] [μ.IsAddHaarMeasure] in
 /-- On a nontrivial real normed space, for a measure that is positive on nonempty open sets,

@@ -66,7 +66,7 @@ theorem latticeOfMatrix_eq_span :
   rw [latticeOfMatrix, range_mulVecLin, Submodule.map_span, ← Set.range_comp]
   congr 2
   ext j
-  rw [Function.comp_apply, LinearEquiv.coe_coe, equivFun_symm_apply]
+  rw [Function.comp_apply, LinearEquiv.coe_toLinearMap, equivFun_symm_apply]
   simp
 
 variable (ω) in

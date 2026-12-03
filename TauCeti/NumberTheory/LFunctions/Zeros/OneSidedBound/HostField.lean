@@ -16,6 +16,7 @@ import TauCeti.NumberTheory.Cyclotomic.Irreducible
 import TauCeti.NumberTheory.Multiquadratic.Cyclotomic.FundamentalDiscriminant
 import TauCeti.NumberTheory.Multiquadratic.Prime.Discriminant.Field
 import TauCeti.NumberTheory.NumberField.Cyclotomic.Finrank
+import TauCeti.NumberTheory.NumberField.Cyclotomic.InfinitePlace.PrimitiveRoot
 import TauCeti.NumberTheory.NumberField.Quadratic.InfinitePlace
 import Mathlib.RingTheory.RootsOfUnity.Complex
 
@@ -30,6 +31,8 @@ order `q₁(s) * d`, so it is abelian over `ℚ` as well as over the quadratic b
 This is the field construction in `New.Parameters.E` and `New.Parameters.toCycloField` of
 lsernau/grh-lean (`New/Reduction/Data/FieldsAndPlaces.lean`, commit `72fead1`); the inclusion
 uses `TauCeti.Multiquadratic.mem_of_sq_eq_of_isFundamentalDiscr` for the quadratic generator.
+The infinite-place parity bound follows `New.Data.f_even` in
+`New/Reduction/Data/Sizes.lean` of the same source.
 -/
 
 public section
@@ -60,6 +63,21 @@ def baseRoot : P.baseField := ⟨_, mem_adjoin_simple_self ℚ _⟩
 @[simp] theorem baseRoot_sq : P.baseRoot ^ 2 = -(P.d : P.baseField) := by
   apply (algebraMap P.baseField ℂ).injective
   simp [sq]
+
+/-- The square of the complex image of `P.baseRoot` is `-P.d`. -/
+theorem coe_baseRoot_sq : (P.baseRoot : ℂ) ^ 2 = -(P.d : ℂ) := by
+  rw [P.coe_baseRoot, sq, QuadraticAlgebra.sqrtRadicand_mul_self]
+  simp
+
+/-- The complex image of `P.baseRoot` is nonzero. -/
+theorem coe_baseRoot_ne_zero : (P.baseRoot : ℂ) ≠ 0 := by
+  rw [P.coe_baseRoot, ne_eq, QuadraticAlgebra.sqrtRadicand_eq_zero_iff]
+  exact neg_ne_zero.mpr (Nat.cast_ne_zero.mpr P.prime_d.ne_zero)
+
+-- Not `@[simp]` because `coe_baseRoot` is `@[simp]`.
+/-- Complex conjugation negates the complex image of `P.baseRoot`. -/
+theorem conj_baseRoot : starRingEnd ℂ (P.baseRoot : ℂ) = -(P.baseRoot : ℂ) := by
+  rw [P.coe_baseRoot, QuadraticAlgebra.conj_sqrtRadicand (neg_nonpos.mpr (Nat.cast_nonneg _))]
 
 /-- The imaginary quadratic base has degree two over `ℚ`. -/
 theorem finrank_baseField : Module.finrank ℚ P.baseField = 2 := by
@@ -110,6 +128,15 @@ theorem isPrimitiveRoot_hostRoot (s : ℕ) : IsPrimitiveRoot (P.hostRoot s) (P.q
   (IsPrimitiveRoot.map_iff_of_injective (algebraMap (P.hostField s) ℂ).injective).mp <| by
     simpa only [IntermediateField.algebraMap_apply, coe_hostRoot] using
       isPrimitiveRoot_exp (P.q₁ s) (NeZero.ne _)
+
+/-- The complex image of `P.hostRoot s` is a primitive `P.q₁ s`-th root of unity. -/
+theorem isPrimitiveRoot_coe_hostRoot (s : ℕ) : IsPrimitiveRoot (P.hostRoot s : ℂ) (P.q₁ s) :=
+  (P.isPrimitiveRoot_hostRoot s).map_of_injective (algebraMap (P.hostField s) ℂ).injective
+
+-- Not `@[simp]` because `coe_hostRoot` is `@[simp]`.
+/-- Complex conjugation inverts the complex image of `P.hostRoot s`. -/
+theorem conj_hostRoot (s : ℕ) : starRingEnd ℂ (P.hostRoot s : ℂ) = (P.hostRoot s : ℂ)⁻¹ :=
+  (Complex.inv_eq_conj ((P.isPrimitiveRoot_coe_hostRoot s).norm'_eq_one (P.q₁_pos s).ne')).symm
 
 /-- The host is a cyclotomic extension of the quadratic base. -/
 instance instIsCyclotomicExtensionHostField (s : ℕ) :
@@ -193,5 +220,19 @@ instance instIsAbelianGaloisHostFieldRat (s : ℕ) : IsAbelianGalois ℚ (P.host
 /-- The host is abelian Galois over its imaginary quadratic base. -/
 instance instIsAbelianGaloisHostField (s : ℕ) : IsAbelianGalois P.baseField (P.hostField s) :=
   IsCyclotomicExtension.isAbelianGalois {P.q₁ s} P.baseField (P.hostField s)
+
+/-- Every number field containing a primitive root of the host order has an even number
+of infinite places, independently of the choice of the base quadratic field. -/
+theorem even_card_infinitePlace (P : Parameters) {s : ℕ} {E : Type*} [Field E] [NumberField E]
+    {ζ : E} (hζ : IsPrimitiveRoot ζ (P.q₁ s)) :
+    Even (Fintype.card (NumberField.InfinitePlace E)) := by
+  have hdvd : 8 ∣ P.q₁ s := (by decide : 8 ∣ 5040).trans (P.five_thousand_forty_dvd_q₁ s)
+  have h₈ := hζ.pow (P.q₁_pos s) (Nat.div_mul_cancel hdvd).symm
+  rw [h₈.card_infinitePlace_eq_totient_div_two_mul_finrank (by decide)]
+  have hφ : Nat.totient 8 = 4 := by
+    simpa using Nat.totient_prime_pow_succ Nat.prime_two 2
+  rw [hφ]
+  exact even_two_mul _
+
 
 end TauCeti.OneSidedBound.Parameters
