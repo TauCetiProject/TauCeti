@@ -6,17 +6,20 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.FieldTheory.Normal.Basic
-public import Mathlib.NumberTheory.NumberField.InfinitePlace.Embeddings
 public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 import Mathlib.RingTheory.Polynomial.Dickson
 import TauCeti.Algebra.Field.Basic
+import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
+import TauCeti.FieldTheory.IntermediateField.ScalarTower
 
 /-!
 # The quadratic character of `k(x) / k(x + x⁻¹)`
 
 Let `Ω / k` be a field extension and `x ∈ Ω`. Every automorphism `g` of `Ω` fixing
 `L = k(x + x⁻¹)` sends `x` to a root of `X² - (x + x⁻¹) X + 1`, that is to `x` or to `x⁻¹`.
-Recording which one gives a character `δ : Aut(Ω / L) → {±1}` with `g x = x ^ δ(g)`.
+Recording which one gives a character `δ : Aut(Ω / L) → {±1}` with `g x = x ^ δ(g)`. If `x`
+generates `Ω` over `k`, then `Ω` has degree at most `2` over `L`, with equality exactly when
+`x ∉ L`.
 
 For a primitive `n`-th root of unity `ζ`, this is the quadratic character of the real cyclotomic
 data `(k(μₙ), k(ζ + ζ⁻¹), δ)` of `(k, n)`:
@@ -28,12 +31,11 @@ data `(k(μₙ), k(ζ + ζ⁻¹), δ)` of `(k, n)`:
   same sign `δ(g)`.
 * The kernel of `δ` is the group of automorphisms fixing `k(ζ)`, and for a normal extension `Ω / k`
   the character `δ` is trivial exactly when `ζ ∈ k(ζ + ζ⁻¹)`, that is when `k(ζ) = k(ζ + ζ⁻¹)`.
-* For `n > 2`, `δ` takes the value `-1` at every automorphism of `Ω / k(ζ + ζ⁻¹)` that is complex
-  conjugation for some complex embedding of `Ω`.
 
 Over a totally real base `k`, `k(ζ + ζ⁻¹)` is the maximal real subfield of the CM field `k(μₙ)`
 (`IsPrimitiveRoot.toSubfield_adjoin_add_inv_eq_maximalRealSubfield`), and `δ` is the character of
-this CM extension.
+this CM extension: for `n > 2` it takes the value `-1` at complex conjugations
+(`IsPrimitiveRoot.addInvCharacter_eq_neg_one_of_isConj`).
 
 ## Main definitions
 
@@ -41,6 +43,12 @@ this CM extension.
 
 ## Main results
 
+* `TauCeti.IntermediateField.exists_monic_natDegree_le_two_aeval_eq_zero`: `x` and `x⁻¹` are roots
+  of the monic quadratic `X² - (x + x⁻¹) X + 1` over `k(x + x⁻¹)`.
+* `TauCeti.IntermediateField.finrank_adjoin_add_inv_le_two`: if `x` generates `Ω` over `k`, then
+  `Ω` has degree at most `2` over `k(x + x⁻¹)`.
+* `TauCeti.IntermediateField.finrank_adjoin_add_inv_eq_two_iff`: if `x` generates `Ω` over `k`,
+  then `Ω` is quadratic over `k(x + x⁻¹)` exactly when `x ∉ k(x + x⁻¹)`.
 * `TauCeti.IntermediateField.pow_add_inv_pow_mem_adjoin_add_inv`: `x ^ m + (x ^ m)⁻¹ ∈ k(x + x⁻¹)`.
 * `IsPrimitiveRoot.adjoin_add_inv_eq`: `k(ζ + ζ⁻¹)` is the same for all primitive `n`-th roots of
   unity `ζ`.
@@ -51,7 +59,6 @@ this CM extension.
   fixes `k(x)` pointwise.
 * `TauCeti.IntermediateField.addInvCharacter_eq_one_iff`: for `Ω / k` normal, `δ` is trivial exactly
   when `x ∈ k(x + x⁻¹)`.
-* `IsPrimitiveRoot.addInvCharacter_eq_neg_one_of_isConj`: `δ(c) = -1` at a complex conjugation `c`.
 
 ## References
 
@@ -66,6 +73,57 @@ open IntermediateField Polynomial
 namespace TauCeti.IntermediateField
 
 variable (k : Type*) {Ω : Type*} [Field k] [Field Ω] [Algebra k Ω]
+
+/-- For `x ≠ 0`, both `x` and `x⁻¹` are roots of the monic quadratic `X ^ 2 - (x + x⁻¹) X + 1`
+over `k(x + x⁻¹)`. -/
+theorem exists_monic_natDegree_le_two_aeval_eq_zero {x : Ω} (hx : x ≠ 0) :
+    ∃ p : k⟮x + x⁻¹⟯[X], p.Monic ∧ p.natDegree ≤ 2 ∧ aeval x p = 0 ∧ aeval x⁻¹ p = 0 := by
+  refine ⟨X ^ 2 - C ⟨x + x⁻¹, mem_adjoin_simple_self k _⟩ * X + 1, by monicity!,
+    by compute_degree, ?_, ?_⟩ <;>
+  · simp only [map_add, map_sub, map_mul, map_pow, aeval_X, aeval_C, map_one,
+      IntermediateField.algebraMap_apply]
+    field_simp
+    ring
+
+variable {k} in
+/-- If `x` generates `Ω` over `k`, then `Ω` has degree at most `2` over `k(x + x⁻¹)`: for `x ≠ 0`,
+`x` is a root of `X ^ 2 - (x + x⁻¹) X + 1`, and it generates `Ω` over the larger field
+`k(x + x⁻¹)` as well. -/
+theorem finrank_adjoin_add_inv_le_two {x : Ω} (hx : k⟮x⟯ = ⊤) :
+    Module.finrank k⟮x + x⁻¹⟯ Ω ≤ 2 := by
+  set F := k⟮x + x⁻¹⟯
+  have htop : F⟮x⟯ = ⊤ := adjoin_eq_top_of_adjoin_eq_top k hx
+  rcases eq_or_ne x 0 with rfl | hx0
+  · exact (finrank_eq_one_of_adjoin_eq_top_of_mem_bot htop (zero_mem _)).trans_le one_le_two
+  obtain ⟨p, hmonic, hdeg, hroot, -⟩ := exists_monic_natDegree_le_two_aeval_eq_zero k hx0
+  rw [← finrank_top', ← htop, adjoin.finrank ⟨_, hmonic, hroot⟩]
+  exact (natDegree_le_of_dvd (minpoly.dvd F x hroot) hmonic.ne_zero).trans hdeg
+
+variable {k} in
+/-- If `x` generates `Ω` over `k`, then `Ω` is quadratic over `k(x + x⁻¹)` exactly when `x` does
+not lie in `k(x + x⁻¹)`; otherwise `Ω = k(x + x⁻¹)`. -/
+theorem finrank_adjoin_add_inv_eq_two_iff {x : Ω} (hx : k⟮x⟯ = ⊤) :
+    Module.finrank k⟮x + x⁻¹⟯ Ω = 2 ↔ x ∉ k⟮x + x⁻¹⟯ := by
+  set F := k⟮x + x⁻¹⟯
+  have htop : F⟮x⟯ = ⊤ := adjoin_eq_top_of_adjoin_eq_top k hx
+  refine ⟨fun h2 hmem ↦ ?_, fun hnot ↦ ?_⟩
+  · have := finrank_eq_one_of_adjoin_eq_top_of_mem_bot htop
+      (IntermediateField.mem_bot_iff_mem.2 hmem)
+    omega
+  have hx0 : x ≠ 0 := by
+    rintro rfl
+    exact hnot (zero_mem _)
+  obtain ⟨p, hmonic, -, hroot, -⟩ := exists_monic_natDegree_le_two_aeval_eq_zero k hx0
+  have hint : IsIntegral F x := ⟨p, hmonic, hroot⟩
+  have hpos : 0 < Module.finrank F Ω := by
+    rw [← finrank_top', ← htop, adjoin.finrank hint]
+    exact minpoly.natDegree_pos hint
+  have hne : Module.finrank F Ω ≠ 1 := fun h1 ↦ hnot <| by
+    refine IntermediateField.mem_bot_iff_mem.1 ?_
+    rw [bot_eq_top_iff_finrank_eq_one.2 h1]
+    exact mem_top
+  have hle : Module.finrank F Ω ≤ 2 := finrank_adjoin_add_inv_le_two hx
+  omega
 
 /-- **Dickson's identity in `k(x + x⁻¹)`.** For every `m`, the element `x ^ m + (x ^ m)⁻¹` lies in
 `k(x + x⁻¹)`: it is the value at `x + x⁻¹` of the Dickson polynomial `D_m(X, 1)`. -/
@@ -120,6 +178,7 @@ theorem addInvCharacter_apply_eq_one_iff : addInvCharacter k x g = 1 ↔ g x = x
   simp only [addInvCharacter, MonoidHom.coe_mk, OneHom.coe_mk]
   split_ifs with h <;> simp [h, ← Units.val_inj]
 
+@[simp]
 theorem addInvCharacter_apply_eq_neg_one_iff : addInvCharacter k x g = -1 ↔ g x ≠ x :=
   Int.units_ne_iff_eq_neg.symm.trans (addInvCharacter_apply_eq_one_iff g).not
 
@@ -161,18 +220,12 @@ theorem addInvCharacter_eq_one_iff [Normal k Ω] :
     rintro rfl
     exact hx (zero_mem L)
   -- `x` and `x⁻¹` are roots of `p = X² - (x + x⁻¹) X + 1` over `L`.
-  obtain ⟨p, hp, hpdeg, hroot⟩ : ∃ p : L[X], p.Monic ∧ p.natDegree ≤ 2 ∧
-      ∀ {y : Ω}, y = x ∨ y = x⁻¹ → aeval y p = 0 := by
-    refine ⟨X ^ 2 - C ⟨x + x⁻¹, mem_adjoin_simple_self k _⟩ * X + 1, by monicity!,
-      by compute_degree, fun hy ↦ ?_⟩
-    simp only [map_add, map_sub, map_mul, map_pow, aeval_X, aeval_C, map_one,
-      IntermediateField.algebraMap_apply]
-    rcases hy with rfl | rfl <;> field_simp <;> ring
-  have hint : IsIntegral L x := ⟨p, hp, hroot (.inl rfl)⟩
+  obtain ⟨p, hp, hpdeg, hroot, hroot'⟩ := exists_monic_natDegree_le_two_aeval_eq_zero k hx0
+  have hint : IsIntegral L x := ⟨p, hp, hroot⟩
   -- Since `x ∉ L`, the minimal polynomial of `x` over `L` has degree `2`, so it is `p`.
   have hmin : p = minpoly L x := by
     refine eq_of_monic_of_dvd_of_natDegree_le (minpoly.monic hint) hp
-      (minpoly.dvd L x (hroot (.inl rfl))) ?_
+      (minpoly.dvd L x hroot) ?_
     have h1 : (minpoly L x).natDegree ≠ 1 := fun h1 ↦ hx <| by
       obtain ⟨y, hy⟩ := minpoly.natDegree_eq_one_iff.1 h1
       rw [← hy]
@@ -181,16 +234,15 @@ theorem addInvCharacter_eq_one_iff [Normal k Ω] :
     omega
   have hconj : minpoly L x = minpoly L x⁻¹ :=
     minpoly.eq_of_irreducible_of_monic (minpoly.irreducible hint)
-      (hmin ▸ hroot (.inr rfl)) (minpoly.monic hint)
+      (hmin ▸ hroot') (minpoly.monic hint)
   obtain ⟨g, hg⟩ := (Normal.minpoly_eq_iff_mem_orbit Ω).1 hconj.symm
-  have hgx : g x = x⁻¹ := hg
-  have hxx : x⁻¹ = x := hgx.symm.trans ((addInvCharacter_apply_eq_one_iff g).1 (h ▸ rfl))
-  have hxx' : x * x = 1 := by
-    nth_rw 1 [← hxx]
-    exact inv_mul_cancel₀ hx0
-  rcases mul_self_eq_one_iff.1 hxx' with rfl | rfl
-  · exact hx (one_mem L)
+  have hgx : g x = x⁻¹ := by simpa only [AlgEquiv.smul_def] using hg
+  have hxx : x⁻¹ = x :=
+    hgx.symm.trans ((addInvCharacter_apply_eq_one_iff g).1 (DFunLike.congr_fun h g))
+  rcases inv_eq_self₀.1 hxx with rfl | rfl | rfl
   · exact hx (neg_mem (one_mem L))
+  · exact hx0 rfl
+  · exact hx (one_mem L)
 
 end TauCeti.IntermediateField
 
@@ -221,25 +273,5 @@ theorem apply_eq_zpow_addInvCharacter [NeZero n] (hζ : IsPrimitiveRoot ζ n)
   obtain ⟨i, -, rfl⟩ := hζ.eq_pow_of_pow_eq_one hξ
   rw [map_pow, TauCeti.IntermediateField.apply_eq_zpow_addInvCharacter g, ← zpow_natCast,
     ← zpow_natCast, ← zpow_mul, ← zpow_mul, mul_comm]
-
-/-- **`δ` is `-1` at complex conjugation.** For `n > 2`, an automorphism of `Ω` fixing
-`k(ζ + ζ⁻¹)` that is complex conjugation for a complex embedding `φ` of `Ω` has character `-1`:
-it sends `ζ` to the complex conjugate `ζ⁻¹ ≠ ζ`. -/
-theorem addInvCharacter_eq_neg_one_of_isConj (hn : 2 < n) (hζ : IsPrimitiveRoot ζ n)
-    {φ : Ω →+* ℂ} {σ : Ω ≃ₐ[k⟮ζ + ζ⁻¹⟯] Ω} (hσ : NumberField.ComplexEmbedding.IsConj φ σ) :
-    addInvCharacter k ζ σ = -1 := by
-  rw [addInvCharacter_apply_eq_neg_one_iff]
-  have hσζ : σ ζ = ζ⁻¹ := φ.injective <| by
-    have hφ : φ ζ ^ n = 1 := by rw [← map_pow, hζ.pow_eq_one, map_one]
-    rw [hσ.eq, map_inv₀, Complex.inv_eq_conj (Complex.norm_eq_one_of_pow_eq_one hφ (by omega)),
-      Complex.star_def]
-  rw [hσζ]
-  intro h
-  have h2 : ζ ^ 2 = 1 := by
-    rw [sq]
-    nth_rw 1 [← h]
-    exact inv_mul_cancel₀ (hζ.ne_zero (by omega))
-  have := Nat.le_of_dvd two_pos (hζ.dvd_of_pow_eq_one 2 h2)
-  omega
 
 end IsPrimitiveRoot
