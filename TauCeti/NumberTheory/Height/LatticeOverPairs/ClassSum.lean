@@ -105,15 +105,8 @@ noncomputable def ofClassSum : TwistedLattice
 theorem ofClassSum_lift_injective_iff (t : T) :
     Function.Injective ((ofClassSum e lift allowed c hc hfree Q hpos hinner hQ).lift t) ↔
       Function.Injective (lift t) := by
-  constructor
-  · intro hinj v w hvw
-    apply hinj
-    ext q
-    simp only [ofClassSum_lift_apply, hvw]
-  · intro hinj v w hvw
-    apply hinj
-    refine (ρ t).levelForms_ext (c t) (hc t) fun q ↦ ?_
-    simpa only [ofClassSum_lift_apply] using congrArg (fun z ↦ z q) hvw
+  simp only [ofClassSum, ofIntegralGram_lift, LinearMap.coe_comp, LinearEquiv.coe_coe,
+    EquivLike.comp_injective]
 
 /-- The archimedean coordinates are the coefficient coordinates of the distinguished tuple. -/
 @[simp] theorem ofClassSum_coord_apply
@@ -123,7 +116,7 @@ theorem ofClassSum_lift_injective_iff (t : T) :
   simp [ofClassSum, classSumCoord_apply]
 
 /-- The archimedean Gram matrix repeats the distinguished coefficient matrix along the diagonal. -/
-theorem ofClassSum_gram [DecidableEq (DoubleCoset.Quotient (Γ : Set G) (J 1))] :
+@[simp] theorem ofClassSum_gram [DecidableEq (DoubleCoset.Quotient (Γ : Set G) (J 1))] :
     (ofClassSum e lift allowed c hc hfree Q hpos hinner hQ).gram =
       (1 : Matrix (DoubleCoset.Quotient (Γ : Set G) (J 1)) _ ℚ) ⊗ₖ Q 1 := by
   rw [ofClassSum, ofIntegralGram_gram]
@@ -153,6 +146,7 @@ theorem normSqAt_ofClassSum (σ : ℂ ≃+* ℂ) (v : V) :
     Complex.re_sum]
   refine Finset.sum_congr rfl fun q _ ↦ ?_
   simp only [Pi.star_apply, ofClassSum_coord_apply, ofClassSum_lift_apply]
+  -- Pointwise star on a function is definitionally the function of starred values.
   rfl
 
 /-- For a unitary coefficient action the pairing of the lifted tuples is the canonical
