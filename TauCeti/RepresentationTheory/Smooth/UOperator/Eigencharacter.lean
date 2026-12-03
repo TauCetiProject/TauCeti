@@ -16,12 +16,13 @@ import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Exists
 Let `ρ` be a smooth representation of a topological group `G` on a vector space `V` over an
 algebraically closed field `K`, let `C ≤ G` be a compact subgroup of invertible pro-order, and let
 `T : Submonoid G` be a submonoid whose pairs split `C` so that `t ↦ U_t` defines a monoid
-homomorphism `ρ.uOperatorHom C hC T hT : T →* Module.End K V^C`. Given a subrepresentation `W` with
-finite-dimensional `C`-invariants `W ∩ V^C` and a nonzero `x ∈ W ∩ V^C` with prescribed
-`U_{u i}`-eigenvalues `τ i`, simultaneous diagonalization extracts a joint `U_T`-eigencharacter
-`χ : T →* K` and nonzero eigenvector `y ∈ W ∩ V^C` with `χ (u i) = τ i`. When `T` is parametrized
-by a commutative monoid `M` localized away from `s : M` into a commutative group `H` and `U_{φ s}`
-has trivial kernel on `W ∩ V^C`, `χ` lifts to a unit-valued character `ξ : H →* Kˣ`.
+homomorphism `ρ.uOperatorHom C hC T hT : T →* Module.End K V^C`. When the operators `U_t`
+(`t ∈ T`) commute pairwise, given a subrepresentation `W` with finite-dimensional `C`-invariants
+`W ∩ V^C` and a nonzero `x ∈ W ∩ V^C` with prescribed `U_{u i}`-eigenvalues `τ i`, existence of a
+common eigenvector extracts a joint `U_T`-eigencharacter `χ : T →* K` and nonzero eigenvector
+`y ∈ W ∩ V^C` with `χ (u i) = τ i`. When `T` is parametrized by a commutative monoid `M`
+localized away from `s : M` into a commutative group `H` and `U_{φ s}` has trivial kernel on
+`W ∩ V^C`, `χ` lifts to a unit-valued character `ξ : H →* Kˣ`.
 
 ## Main results
 
@@ -83,15 +84,11 @@ theorem exists_eigencharacter_uOperator_of_mem_subrepresentation
     ⟨⟨⟨⟨x, hxC⟩, hxM⟩, 0, fun h ↦ hx_ne (congrArg (fun z : M ↦ (z.val : V)) h)⟩⟩
   have hM_maps (t : T) : Set.MapsTo (ρ.uOperatorHom C hC T hT t) M M := by
     rintro v ⟨hvS, hvE⟩
-    refine ⟨by simpa [uOperatorHom_apply] using
+    exact ⟨by simpa [uOperatorHom_apply] using
         ρ.invariantsUOperator_apply_mem_submoduleOf C hC W t hvS,
-      (Submodule.mem_iInf _).mpr fun i ↦ Module.End.mem_eigenspace_iff.mpr ?_⟩
-    have hvi : ρ.uOperatorHom C hC T hT (u i) v = τ i • v :=
-      Module.End.mem_eigenspace_iff.mp ((Submodule.mem_iInf _).mp hvE i)
-    calc ρ.uOperatorHom C hC T hT (u i) (ρ.uOperatorHom C hC T hT t v)
-        = ρ.uOperatorHom C hC T hT t (ρ.uOperatorHom C hC T hT (u i) v) :=
-          LinearMap.congr_fun (hcomm (u i) t).eq v
-      _ = τ i • ρ.uOperatorHom C hC T hT t v := by rw [hvi, map_smul]
+      (Submodule.mem_iInf _).mpr fun i ↦
+        Module.End.mapsTo_genEigenspace_of_comm (hcomm (u i) t) (τ i) 1
+          ((Submodule.mem_iInf _).mp hvE i)⟩
   let f : T → Module.End K M := fun t ↦ (ρ.uOperatorHom C hC T hT t).restrict (hM_maps t)
   have hf_comm : Pairwise fun t t' : T ↦ Commute (f t) (f t') :=
     fun t t' _ ↦ LinearMap.restrict_commute (hcomm t t') (hM_maps t) (hM_maps t')
