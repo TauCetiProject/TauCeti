@@ -21,8 +21,7 @@ eventually along `l`, and perfectness of each factor `B i` passes directly to th
 without requiring an exponential characteristic hypothesis.
 
 When `l` is nontrivial (`l.NeBot`), any element of a `(∀ i, B i)`-module killed after base change
-to the localization is annihilated by a tuple `s` taking the value `1` at some coordinate `i`,
-yielding a factorization of the `i`-th projection through multiplication by `s`.
+to the localization is annihilated by a tuple `s` taking the value `1` at some coordinate `i`.
 
 ## Main definitions and results
 
@@ -39,8 +38,6 @@ yielding a factorization of the `i`-th projection through multiplication by `s`.
 * `IsLocalization.eventuallyOne_exists_eval_eq_one_of_one_tmul_eq_zero`: for `[l.NeBot]`,
   `1 ⊗ₜ m = 0` in `L ⊗[∀ i, B i] M` yields `s ∈ Submonoid.eventuallyOne l B` and `i : ι` with
   `s i = 1` and `s • m = 0`.
-* `LinearMap.proj_comp_mulLeft_of_apply_eq_one`,
-  `AlgHom.toLinearMap_eq_proj_comp_mulLeft_comp_pi`: coordinatewise factorization when `s i = 1`.
 
 ## Provenance
 
@@ -190,28 +187,3 @@ theorem eventuallyOne_perfectRing {ι : Type*} (l : Filter ι) (B : ι → Type*
   eventuallyOne_perfectRing_of_eventually l B L p (Eventually.of_forall fun _ ↦ inferInstance)
 
 end IsLocalization
-
-section Projection
-
-variable {ι S₀ : Type*} [CommSemiring S₀] {B : ι → Type*}
-  [∀ i, CommSemiring (B i)] [∀ i, Algebra S₀ (B i)]
-
-/-- If `s : ∀ i, B i` equals `1` at coordinate `i`, then composing the `i`-th coordinate projection
-with left multiplication by `s` recovers the `i`-th coordinate projection. -/
-theorem LinearMap.proj_comp_mulLeft_of_apply_eq_one {s : ∀ i, B i} {i : ι} (hs : s i = 1) :
-    (LinearMap.proj i : (∀ j, B j) →ₗ[S₀] B i) ∘ₗ LinearMap.mulLeft S₀ s = LinearMap.proj i := by
-  ext x
-  simp [hs]
-
-/-- If `s : ∀ i, B i` equals `1` at coordinate `i`, then for any family of `S₀`-algebra maps
-`ψ : ∀ j, A →ₐ[S₀] B j`, the underlying linear map of `ψ i` factors through left multiplication by
-`s` on the product `AlgHom.pi ψ`. -/
-theorem AlgHom.toLinearMap_eq_proj_comp_mulLeft_comp_pi {A : Type*} [Semiring A] [Algebra S₀ A]
-    (ψ : ∀ j, A →ₐ[S₀] B j) {s : ∀ j, B j} {i : ι} (hs : s i = 1) :
-    (ψ i).toLinearMap =
-      (LinearMap.proj i : (∀ j, B j) →ₗ[S₀] B i) ∘ₗ LinearMap.mulLeft S₀ s ∘ₗ
-        (AlgHom.pi ψ).toLinearMap := by
-  ext x
-  simp [hs]
-
-end Projection
