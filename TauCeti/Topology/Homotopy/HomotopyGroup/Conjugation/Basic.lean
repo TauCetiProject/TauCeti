@@ -13,6 +13,7 @@ import TauCeti.AlgebraicTopology.FundamentalGroup.Basic
 import TauCeti.AlgebraicTopology.FundamentalGroup.BasepointChange
 import TauCeti.AlgebraicTopology.FundamentalGroupoid.SimplyConnected
 import TauCeti.Topology.Homotopy.Path
+import TauCeti.Topology.Homotopy.Trans
 import TauCeti.Topology.Path.Extend.Basic
 import TauCeti.Topology.Path.Map
 import TauCeti.Topology.Path.Segment
@@ -1040,36 +1041,6 @@ theorem basepointPath_trans :
   ext s
   simp only [basepointPath_apply, HomotopyWith.trans_apply, Path.trans_apply]
 
-private theorem trans_apply_projIcc_half (v t : I) :
-    F.trans G (Set.projIcc 0 1 zero_le_one ((v : ℝ) / 2), t) = F (v, t) := by
-  have hv : (v : ℝ) / 2 ∈ Set.Icc (0 : ℝ) 1 :=
-    ⟨by linarith [unitInterval.nonneg v], by linarith [unitInterval.le_one v]⟩
-  rw [Set.projIcc_of_mem _ hv, HomotopyWith.trans_apply]
-  split_ifs with h
-  · congr 2
-    ext
-    simp only
-    ring
-  · exact absurd (by simp only; linarith [unitInterval.le_one v]) h
-
-private theorem trans_apply_projIcc_one_add_half (v t : I) :
-    F.trans G (Set.projIcc 0 1 zero_le_one ((1 + (v : ℝ)) / 2), t) = G (v, t) := by
-  have hv : (1 + (v : ℝ)) / 2 ∈ Set.Icc (0 : ℝ) 1 :=
-    ⟨by linarith [unitInterval.nonneg v], by linarith [unitInterval.le_one v]⟩
-  rw [Set.projIcc_of_mem _ hv, HomotopyWith.trans_apply]
-  split_ifs with h
-  · -- only `v = 0` lies at the junction, where both homotopies are at `γ₁`
-    have hv0 : v = 0 := by ext; simp only [Set.Icc.coe_zero]; linarith [unitInterval.nonneg v]
-    subst hv0
-    rw [G.apply_zero, ← F.apply_one]
-    congr 2
-    ext
-    simp
-  · congr 2
-    ext
-    simp only
-    ring
-
 /-- The square of `F.trans G`, as a map on `I × I`. -/
 private abbrev transSquare : C(I × I, X) :=
   (F.trans G).toContinuousMap
@@ -1121,43 +1092,57 @@ private theorem planeMap_comp_segment_tail_left (a : I) :
       (F.basepointPath.subpath a 1).cast rfl F.basepointPath.target.symm := by
   refine funext fun u => ?_
   rw [Function.comp_apply, planeMap_segment_horizontal, Path.cast_coe, Path.coe_subpath,
-    Function.comp_apply, basepointPath_apply, ← trans_apply_projIcc_half F G]
-  congr 3
-  simp only [Set.Icc.coe_convexComb, Set.Icc.coe_one]
-  ring
+    Function.comp_apply, basepointPath_apply]
+  refine Homotopy.trans_apply_of_eq_two_mul F.toHomotopy G.toHomotopy _ ?_ 0
+  rw [Set.projIcc_of_mem]
+  · simp only [Set.Icc.coe_convexComb, Set.Icc.coe_one]
+    ring
+  · constructor <;> nlinarith [unitInterval.nonneg a, unitInterval.le_one a,
+      unitInterval.nonneg u, unitInterval.le_one u]
 
 private theorem planeMap_comp_segment_loop_left (a : I) :
     Path.planeMap (transSquare F G) ∘ Path.segment (((a : ℝ) / 2, 0) : ℝ × ℝ) ((a : ℝ) / 2, 1) =
       F.loopAt a := by
   refine funext fun u => ?_
-  rw [Function.comp_apply, planeMap_segment_vertical, loopAt_apply, trans_apply_projIcc_half]
+  rw [Function.comp_apply, planeMap_segment_vertical, loopAt_apply]
+  refine Homotopy.trans_apply_of_eq_two_mul F.toHomotopy G.toHomotopy _ ?_ u
+  rw [Set.projIcc_of_mem]
+  · ring
+  · constructor <;> linarith [unitInterval.nonneg a, unitInterval.le_one a]
 
 private theorem planeMap_comp_segment_tail_right (a : I) :
     Path.planeMap (transSquare F G) ∘ Path.segment (((1 + (a : ℝ)) / 2, 0) : ℝ × ℝ) (1, 0) =
       (G.basepointPath.subpath a 1).cast rfl G.basepointPath.target.symm := by
   refine funext fun u => ?_
   rw [Function.comp_apply, planeMap_segment_horizontal, Path.cast_coe, Path.coe_subpath,
-    Function.comp_apply, basepointPath_apply, ← trans_apply_projIcc_one_add_half F G]
-  congr 3
-  simp only [Set.Icc.coe_convexComb, Set.Icc.coe_one]
-  ring
+    Function.comp_apply, basepointPath_apply]
+  refine Homotopy.trans_apply_of_eq_two_mul_sub_one F.toHomotopy G.toHomotopy _ ?_ 0
+  rw [Set.projIcc_of_mem]
+  · simp only [Set.Icc.coe_convexComb, Set.Icc.coe_one]
+    ring
+  · constructor <;> nlinarith [unitInterval.nonneg a, unitInterval.le_one a,
+      unitInterval.nonneg u, unitInterval.le_one u]
 
 private theorem planeMap_comp_segment_loop_right (a : I) :
     Path.planeMap (transSquare F G) ∘
         Path.segment (((1 + (a : ℝ)) / 2, 0) : ℝ × ℝ) ((1 + (a : ℝ)) / 2, 1) =
       G.loopAt a := by
   refine funext fun u => ?_
-  rw [Function.comp_apply, planeMap_segment_vertical, loopAt_apply,
-    trans_apply_projIcc_one_add_half]
+  rw [Function.comp_apply, planeMap_segment_vertical, loopAt_apply]
+  refine Homotopy.trans_apply_of_eq_two_mul_sub_one F.toHomotopy G.toHomotopy _ ?_ u
+  rw [Set.projIcc_of_mem]
+  · ring
+  · constructor <;> linarith [unitInterval.nonneg a, unitInterval.le_one a]
 
 private theorem planeMap_comp_segment_seam_right :
     Path.planeMap (transSquare F G) ∘ Path.segment ((1 / 2, 0) : ℝ × ℝ) (1, 0) =
       G.basepointPath := by
   refine funext fun u => ?_
-  rw [Function.comp_apply, planeMap_segment_horizontal, basepointPath_apply,
-    ← trans_apply_projIcc_one_add_half F G]
-  congr 3
-  ring
+  rw [Function.comp_apply, planeMap_segment_horizontal, basepointPath_apply]
+  refine Homotopy.trans_apply_of_eq_two_mul_sub_one F.toHomotopy G.toHomotopy _ ?_ 0
+  rw [Set.projIcc_of_mem]
+  · ring
+  · constructor <;> linarith [unitInterval.nonneg u, unitInterval.le_one u]
 
 private theorem planeMap_comp_segment_seam :
     Path.planeMap (transSquare F G) ∘ Path.segment ((0, 0) : ℝ × ℝ) (1, 0) =
@@ -1175,9 +1160,12 @@ private theorem planeMap_comp_segment_loop_zero :
 private theorem planeMap_comp_segment_loop_half :
     Path.planeMap (transSquare F G) ∘ Path.segment ((1 / 2, 0) : ℝ × ℝ) (1 / 2, 1) = γ₁ := by
   refine funext fun u => ?_
-  rw [Function.comp_apply, planeMap_segment_vertical,
-    show (1 / 2 : ℝ) = ((1 : I) : ℝ) / 2 by simp, trans_apply_projIcc_half]
-  exact F.apply_one u
+  rw [Function.comp_apply, planeMap_segment_vertical]
+  refine (Homotopy.trans_apply_of_eq_two_mul F.toHomotopy G.toHomotopy 1 ?_ u).trans
+    (F.apply_one u)
+  rw [Set.projIcc_of_mem]
+  · norm_num
+  · norm_num
 
 /-! The lifts of the five paths of loops compared in `conjLoopHom_trans`. -/
 
