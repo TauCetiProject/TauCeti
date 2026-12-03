@@ -25,9 +25,12 @@ namespace TauCeti.FiniteLocallyFreeCommAffineGroupSchemeCat
 
 universe u
 
+-- The statement of `cotangentSpaceFunctor_map_hom_cotangentMap` needs the body visible
+-- to identify the object carriers with the coordinate cotangent spaces without transport.
 /-- The contravariant conormal functor over `Spec R`. On objects it takes the cotangent space
 at the counit of `coordinateHopfAlgebra`; on morphisms it takes the linear map induced by
 the pullback of coordinate Hopf algebras. -/
+@[expose]
 noncomputable def cotangentSpaceFunctor (R : Type u) [CommRing R] :
     (FiniteLocallyFreeCommAffineGroupSchemeCat (CommRingCat.of R))ᵒᵖ ⥤ ModuleCat.{u} R :=
   let coordinates :=
@@ -47,7 +50,6 @@ noncomputable def cotangentSpaceFunctor (R : Type u) [CommRing R] :
         Bialgebra.cotangentSpaceMap_comp, ModuleCat.ofHom_comp] }
 
 /-- The conormal module of `G` is the cotangent space of its `coordinateHopfAlgebra`. -/
-@[simp]
 lemma cotangentSpaceFunctor_obj {R : Type u} [CommRing R]
     (G : (FiniteLocallyFreeCommAffineGroupSchemeCat (CommRingCat.of R))ᵒᵖ) :
     (cotangentSpaceFunctor R).obj G =
@@ -55,7 +57,6 @@ lemma cotangentSpaceFunctor_obj {R : Type u} [CommRing R]
 
 /-- Under the object identifications `cotangentSpaceFunctor_obj`, the conormal map is
 `Bialgebra.cotangentSpaceMap` of the pullback of coordinate Hopf algebras. -/
-@[simp]
 lemma cotangentSpaceFunctor_map {R : Type u} [CommRing R]
     {G H : (FiniteLocallyFreeCommAffineGroupSchemeCat (CommRingCat.of R))ᵒᵖ} (f : G ⟶ H) :
     (cotangentSpaceFunctor R).map f =
@@ -65,5 +66,20 @@ lemma cotangentSpaceFunctor_map {R : Type u} [CommRing R]
             finiteLocallyFreeBicommutativeHopfAlgCatOpEquivFiniteLocallyFreeCommAffineGroupSchemeCat
               R).rightOp.inverse.map f))) ≫
         eqToHom (cotangentSpaceFunctor_obj H).symm := (rfl)
+
+/-- The conormal map sends the cotangent class of a coordinate to the cotangent class of
+its pullback. The `simp↓` rule fires before simplification expands the coordinate Hopf
+algebra of the source. -/
+@[simp↓]
+lemma cotangentSpaceFunctor_map_hom_cotangentMap {R : Type u} [CommRing R]
+    {G H : (FiniteLocallyFreeCommAffineGroupSchemeCat (CommRingCat.of R))ᵒᵖ} (f : G ⟶ H)
+    (a : coordinateHopfAlgebra R G.unop) :
+    ((cotangentSpaceFunctor R).map f).hom
+        (Bialgebra.cotangentMap R (coordinateHopfAlgebra R G.unop) a) =
+      Bialgebra.cotangentMap R (coordinateHopfAlgebra R H.unop)
+        (FiniteLocallyFreeBicommutativeHopfAlgCat.toBialgHom ((
+          finiteLocallyFreeBicommutativeHopfAlgCatOpEquivFiniteLocallyFreeCommAffineGroupSchemeCat
+            R).rightOp.inverse.map f) a) :=
+  Bialgebra.cotangentSpaceMap_cotangentMap _ a
 
 end TauCeti.FiniteLocallyFreeCommAffineGroupSchemeCat
