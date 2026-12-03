@@ -358,11 +358,9 @@ noncomputable def weightSpaceQuotient (ρ : Representation k G V) {H : Subgroup 
         ((1 : (⊥ : Subgroup Q) →* k).comp (red.subgroupComap ⊥)) ≃ₗ[k]
       weightSpace (ρ.comp (red.ker.map H.subtype).subtype) 1 :=
     LinearEquiv.ofEq _ _ <| by
-      ext w
-      simp only [mem_weightSpace, MonoidHom.comp_apply, MonoidHom.one_apply, one_smul,
-        Subgroup.coe_subtype, Subtype.forall, Subgroup.mem_comap, Subgroup.mem_bot,
-        Subgroup.mem_map, MonoidHom.mem_ker, forall_exists_index, and_imp]
-      exact ⟨fun h _ a ha hr ha' ↦ ha' ▸ h a ha hr, fun h a ha hr ↦ h a a ha hr rfl⟩
+      rw [MonoidHom.one_comp, MonoidHom.comap_bot, ← weightSpace_comp_toSubmonoid_subtype_one,
+        ← weightSpace_comp_toSubmonoid_subtype_one]
+      exact (ρ.weightSpace_comp_map_subtype_one H.subtype red.ker.toSubmonoid).symm
   let ρ' := Representation.weightSpaceLift (ρ.comp H.subtype) red (1 : (⊥ : Subgroup Q) →* k)
     (MonoidHom.id Q) hred fun _ h ↦ ⟨1, by simp [Subgroup.mem_bot.mp h.property], rfl⟩
   (e.conjAlgEquiv k).toMonoidHom.comp ρ'

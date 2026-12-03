@@ -119,7 +119,6 @@ theorem heckeOperator_extend_apply_mem_weightSpace (ρ : Representation A G W) {
     ρ.heckeOperator (red.ker.map H.subtype) (Function.extend H.subtype (a.coeff ∘ red) 0) v ∈
       weightSpace (ρ.comp (red.ker.map H.subtype).subtype) 1 := by
   classical
-  set N : Subgroup G := red.ker.map H.subtype
   set s : Finset Q := a.coeff.support.filter fun q ↦ ∃ h : H, red h = q
   let r : Q → H := fun q ↦ if hq : ∃ h : H, red h = q then hq.choose else 1
   have hr : ∀ q ∈ s, red (r q) = q := fun q hq ↦ by
@@ -129,12 +128,14 @@ theorem heckeOperator_extend_apply_mem_weightSpace (ρ : Representation A G W) {
   rw [ρ.heckeOperator_extend_apply_eq_sum red a.coeff hv hr
     (fun h hh ↦ Finset.mem_filter.mpr ⟨Finsupp.mem_support_iff.mpr hh, ⟨h, rfl⟩⟩)]
   refine Submodule.sum_mem _ fun q _ ↦ Submodule.smul_mem _ _ ?_
-  rw [mem_weightSpace_comp_subgroup_subtype_one_iff]
-  rintro _ ⟨k, hk, rfl⟩
-  have hfix : ρ ((r q : G)⁻¹ * k * r q) v = v :=
-    (mem_weightSpace_comp_subgroup_subtype_one_iff.mp hv) _
-      ⟨(r q)⁻¹ * k * r q, by simp [MonoidHom.mem_ker, MonoidHom.mem_ker.mp hk], rfl⟩
-  have hmul : H.subtype k * r q = r q * ((r q : G)⁻¹ * k * r q) := by simp [mul_assoc]
-  rw [← mul_apply_eq_comp, ← map_mul, hmul, map_mul, mul_apply_eq_comp, hfix]
+  have heq : weightSpace (ρ.comp (red.ker.map H.subtype).subtype) 1 =
+      weightSpace ((ρ.comp H.subtype).comp ((⊥ : Subgroup Q).comap red).subtype)
+        ((1 : (⊥ : Subgroup Q) →* A).comp (red.subgroupComap ⊥)) := by
+    rw [MonoidHom.one_comp, MonoidHom.comap_bot, ← weightSpace_comp_toSubmonoid_subtype_one,
+      ← weightSpace_comp_toSubmonoid_subtype_one]
+    exact ρ.weightSpace_comp_map_subtype_one H.subtype red.ker.toSubmonoid
+  rw [heq] at hv ⊢
+  exact apply_mem_weightSpace_comp_subgroupComap (ρ.comp H.subtype) red (1 : (⊥ : Subgroup Q) →* A)
+    (g := r q) (fun h ↦ ⟨1, by simp [Subgroup.mem_bot.mp h.property], rfl⟩) hv
 
 end Representation
