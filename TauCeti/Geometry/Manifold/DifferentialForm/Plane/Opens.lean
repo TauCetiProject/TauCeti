@@ -422,6 +422,21 @@ theorem planarTwoFormCoeff_apply_eq_zero_iff {U : Opens ℂ} {F : Type*}
     simp
   · simp only [planarTwoFormCoeff_apply, h, FunLike.coe_zero, Pi.zero_apply]
 
+/-- A planar two-form evaluates on a pair of vectors `(v, w)` of `ℂ` as its `dx ∧ dy` coefficient
+times the determinant `v.re * w.im - w.re * v.im`. -/
+theorem roughForm_two_apply_eq_smul_planarTwoFormCoeff {U : Opens ℂ} {F : Type*}
+    [NormedAddCommGroup F] [NormedSpace ℝ F] (η : RoughForm 𝓘(ℝ, ℂ) U F 2) (z : U)
+    (v w : ℂ) :
+    η z ![v, w] = (v.re * w.im - w.re * v.im) • planarTwoFormCoeff η z := by
+  conv_lhs => rw [roughForm_two_eq_wedgeWith_complexDx_wedge_complexDy η]
+  rw [RoughForm.wedgeWith_ofFunction_mpullback_apply]
+  simp only [Manifold.tangentSpaceOpenEquiv_apply, Fin.cast_eq_self,
+    ContinuousLinearMap.flip_apply, ContinuousLinearMap.lsmul_apply]
+  -- The area form at `z` is the planar determinant; the canonical identifications of the tangent
+  -- spaces of `U` and `ℂ` with `ℂ` are identities.
+  exact congrArg (· • planarTwoFormCoeff η z)
+    (SmoothForm.complexDx_wedge_complexDy_apply (z : ℂ) v w)
+
 /-- Evaluating `(h dz ∧ dbar z)` at the positive coordinate frame gives `-2i • h`. -/
 @[simp]
 theorem planarTwoFormCoeff_wedgeWith_complexDz_wedgeWith_complexDzBar {U : Opens ℂ} {W : Type*}
