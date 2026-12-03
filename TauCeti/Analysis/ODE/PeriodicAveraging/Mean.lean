@@ -1,0 +1,90 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.MeasureTheory.Integral.IntervalAverage
+
+/-!
+# The mean over a period
+
+`PeriodicAveraging.mean` specializes Mathlib's normalized interval average to the interval
+from zero to a period. It is the time-average used to form the averaged vector field of a
+periodic ODE `x′ = ε f(t, x)`. `PeriodicAveraging.mean_eq_smul_integral` gives the Bochner integral
+formula, and the evaluation and linearity lemmas describe how the mean acts on functions.
+-/
+
+public section
+
+open MeasureTheory
+
+namespace TauCeti.PeriodicAveraging
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+
+/-- The mean of `f` over one period `P`, taken as the normalized average from `0` to `P`.
+The definition does not require `f` to be periodic. -/
+noncomputable def mean (P : ℝ) (f : ℝ → E) : E :=
+  ⨍ t in (0 : ℝ)..P, f t
+
+/-- The period mean is the normalized interval average from zero to the period. -/
+theorem mean_def (P : ℝ) (f : ℝ → E) : mean P f = ⨍ t in (0 : ℝ)..P, f t := by
+  rfl
+
+/-- The mean over `P` is the oriented Bochner interval integral scaled by `P⁻¹`. -/
+theorem mean_eq_smul_integral (P : ℝ) (f : ℝ → E) : mean P f = P⁻¹ • ∫ t in 0..P, f t := by
+  rw [mean_def, interval_average_eq, sub_zero]
+
+/-- The mean of the zero function is zero. -/
+@[simp]
+theorem mean_zero (P : ℝ) : mean P (0 : ℝ → E) = 0 := by
+  rw [mean_eq_smul_integral]
+  simp
+
+/-- The mean over a zero-length period is zero. -/
+@[simp]
+theorem mean_period_zero (f : ℝ → E) : mean 0 f = 0 := by
+  rw [mean_eq_smul_integral]
+  simp
+
+/-- The mean is additive for functions integrable on the period interval. -/
+theorem mean_add {P : ℝ} {f g : ℝ → E}
+    (hf : IntervalIntegrable f volume 0 P) (hg : IntervalIntegrable g volume 0 P) :
+    mean P (f + g) = mean P f + mean P g := by
+  simp only [mean_eq_smul_integral, Pi.add_apply, intervalIntegral.integral_add hf hg, smul_add]
+
+/-- The mean preserves differences of functions integrable on the period interval. -/
+theorem mean_sub {P : ℝ} {f g : ℝ → E}
+    (hf : IntervalIntegrable f volume 0 P) (hg : IntervalIntegrable g volume 0 P) :
+    mean P (f - g) = mean P f - mean P g := by
+  simp only [mean_eq_smul_integral, Pi.sub_apply, intervalIntegral.integral_sub hf hg, smul_sub]
+
+/-- Negation commutes with the mean. -/
+@[simp]
+theorem mean_neg (P : ℝ) (f : ℝ → E) : mean P (-f) = -mean P f := by
+  simp only [mean_eq_smul_integral, Pi.neg_apply, intervalIntegral.integral_neg, smul_neg]
+
+/-- Real scalar multiplication commutes with the mean. -/
+@[simp]
+theorem mean_smul (P : ℝ) (c : ℝ) (f : ℝ → E) : mean P (c • f) = c • mean P f := by
+  simp only [mean_eq_smul_integral, Pi.smul_apply, intervalIntegral.integral_smul]
+  exact smul_comm _ _ _
+
+/-- The period mean commutes with a continuous real-linear map between Banach spaces when
+the function is integrable on the period interval. -/
+theorem _root_.ContinuousLinearMap.mean_comp {F : Type*}
+    [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace E] [CompleteSpace F]
+    (L : E →L[ℝ] F) {P : ℝ} {f : ℝ → E} (hf : IntervalIntegrable f volume 0 P) :
+    mean P (fun t => L (f t)) = L (mean P f) := by
+  simp only [mean_eq_smul_integral, L.intervalIntegral_comp_comm hf, map_smul]
+
+/-- The mean of a constant `c` over a nonzero period in a real Banach space is `c`. -/
+@[simp]
+theorem mean_const [CompleteSpace E] {P : ℝ} (hP : P ≠ 0) (c : E) : mean P (fun _ => c) = c := by
+  have hconst : (∫ _ in 0..P, c) = P • c := by
+    rw [intervalIntegral.integral_const, sub_zero]
+  rw [mean_eq_smul_integral, hconst, smul_smul, inv_mul_cancel₀ hP, one_smul]
+
+end TauCeti.PeriodicAveraging
