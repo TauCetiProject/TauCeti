@@ -25,7 +25,8 @@ relative gerbes.
 
 ## Main declarations
 
-* `TauCeti.Stack.quotient.map J F`: the strong transformation `[X/R] ⟶ [X'/R']`.
+* `TauCeti.Stack.quotient.map J F`: the strong transformation `[X/R] ⟶ [X'/R']`, compatible with
+  identities and composites (`TauCeti.Stack.quotient.mapId`, `TauCeti.Stack.quotient.mapComp`).
 * `TauCeti.Stack.quotient.isLocallyEssSurj_map`: it is locally essentially surjective if `X ⟶ X'` is
   locally surjective.
 * `TauCeti.Stack.quotient.isRelativeGerbe_toPseudofunctorMap`: being a relative gerbe descends from
@@ -59,6 +60,24 @@ variable {G G' : GroupoidObject.{w} C} [(toPseudofunctor.{max (w + 1) u v} G).Is
 /-- The strong transformation `[X/R] ⟶ [X'/R']` induced by a morphism of groupoid objects. -/
 def map : quotient J G ⟶ quotient J G' :=
   stackificationMap.{w} J F.toPseudofunctorMap
+
+/-- The strong transformation `[X/R] ⟶ [X'/R']` is the stackification of the strong transformation
+between the prestacks. -/
+lemma map_def : map J F = stackificationMap.{w} J F.toPseudofunctorMap :=
+  (rfl)
+
+variable (G) in
+/-- The strong transformation between quotient stacks induced by the identity is the identity. -/
+def mapId : map J (Hom.id G) ≅ 𝟙 (quotient J G) :=
+  (stackificationMapFunctor.{w} J _ _).mapIso (Hom.toPseudofunctorMapId G) ≪≫
+    stackificationMapId.{w} J _
+
+/-- The strong transformation between quotient stacks induced by a composite is the composite of the
+induced strong transformations. -/
+def mapComp {G'' : GroupoidObject.{w} C} [(toPseudofunctor.{max (w + 1) u v} G'').IsPrestack J]
+    (F' : Hom G' G'') : map J (F.comp F') ≅ map J F ≫ map J F' :=
+  (stackificationMapFunctor.{w} J _ _).mapIso (F.toPseudofunctorMapComp F') ≪≫
+    stackificationMapComp.{w} J F.toPseudofunctorMap F'.toPseudofunctorMap
 
 /-- The strong transformation between the quotient stacks extends the one between the prestacks. -/
 def unitCompMapIso : unit J G ≫ map J F ≅ F.toPseudofunctorMap ≫ unit J G' :=

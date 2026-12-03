@@ -22,7 +22,9 @@ section locally along `φ`.
 
 * `TauCeti.Stack.classifying J G`: the classifying stack `BG`.
 * `TauCeti.Stack.classifying.isRelativeGerbe_terminal_lift`: `BG ⟶ pt` is a relative gerbe.
-* `TauCeti.Stack.classifying.map J φ`: the morphism `BH ⟶ BG` induced by `φ : H ⟶ G`.
+* `TauCeti.Stack.classifying.map J φ`: the morphism `BH ⟶ BG` induced by `φ : H ⟶ G`, compatible
+  with identities and composites (`TauCeti.Stack.classifying.mapId`,
+  `TauCeti.Stack.classifying.mapComp`).
 * `TauCeti.Stack.classifying.isLocallyEssSurj_map`: it is locally essentially surjective.
 * `TauCeti.Stack.classifying.isLocallySurjective_of_isRelativeGerbe_map`: if it is a relative
   gerbe, then `φ` is locally surjective.
@@ -70,6 +72,17 @@ instance isRelativeGerbe_terminal_lift (G : Sheaf J GrpCat.{w}) :
 groups. -/
 abbrev map (φ : H ⟶ G) : classifying J H ⟶ classifying J G :=
   quotient.map J (pointHom φ)
+
+variable (G) in
+/-- The morphism of classifying stacks induced by the identity is the identity. -/
+def mapId : map J (𝟙 G) ≅ 𝟙 (classifying J G) :=
+  eqToIso (congrArg (quotient.map J) (pointHom_id G)) ≪≫ quotient.mapId J _
+
+/-- The morphism of classifying stacks induced by a composite is the composite of the induced
+morphisms. -/
+def mapComp {K : Sheaf J GrpCat.{w}} (φ : H ⟶ G) (ψ : G ⟶ K) :
+    map J (φ ≫ ψ) ≅ map J φ ≫ map J ψ :=
+  eqToIso (congrArg (quotient.map J) (pointHom_comp φ ψ)) ≪≫ quotient.mapComp J _ _
 
 /-- The morphism `BH ⟶ BG` induced by a morphism of sheaves of groups is locally essentially
 surjective. -/

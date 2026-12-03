@@ -8,7 +8,6 @@ module
 public import TauCeti.CategoryTheory.Sites.Descent.GroupoidObject.Cocone.Equivalence
 public import TauCeti.CategoryTheory.Sites.Descent.GroupoidObject.TwoFiberProduct
 public import TauCeti.CategoryTheory.Sites.Descent.Stackification.Equivalence
-public import TauCeti.CategoryTheory.Sites.Descent.Stackification.Universal
 
 /-!
 # The quotient stack of a groupoid object

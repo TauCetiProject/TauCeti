@@ -18,8 +18,11 @@ identities. It induces a strong transformation between the pseudofunctors `U ↦
 
 ## Main declarations
 
-* `TauCeti.CategoryTheory.GroupoidObject.Hom`: morphisms of groupoid objects.
-* `TauCeti.CategoryTheory.GroupoidObject.Hom.toPseudofunctorMap`: the induced strong transformation.
+* `TauCeti.CategoryTheory.GroupoidObject.Hom`: morphisms of groupoid objects, with identities
+  `Hom.id` and composites `Hom.comp`.
+* `TauCeti.CategoryTheory.GroupoidObject.Hom.toPseudofunctorMap`: the induced strong transformation,
+  compatible with identities and composites (`Hom.toPseudofunctorMapId`,
+  `Hom.toPseudofunctorMapComp`).
 * `TauCeti.CategoryTheory.GroupoidObject.Hom.isLocallyEssSurj_toPseudofunctorMap`: it is locally
   essentially surjective if `X ⟶ X'` is locally surjective.
 * `TauCeti.CategoryTheory.GroupoidObject.Hom.exists_covering_homR_eq`: if it is a relative gerbe,
@@ -63,7 +66,7 @@ structure Hom where
 
 namespace Hom
 
-variable {G G'} (F : Hom G G')
+variable {G G'} {G'' : GroupoidObject.{w} C} (F : Hom G G')
 
 /-- A morphism of groupoid objects is compatible with identities. -/
 @[simp]
@@ -104,6 +107,59 @@ lemma toPseudofunctorMap_naturality_hom_app_arr {a b : LocallyDiscrete Cᵒᵖ} 
     (((toPseudofunctorMap F).naturality f).hom.toNatTrans.app x).arr =
       G'.e.app b.as (F.homX.app b.as (((toPseudofunctor.{w'} G).map f).toFunctor.obj x).as) :=
   strongTransMk_naturality_hom_toNatTrans_app_arr _ _ _ _ _ f x
+
+variable (G) in
+/-- The identity morphism of a groupoid object. -/
+@[expose, simps]
+def id : Hom G G where
+  homX := 𝟙 _
+  homR := 𝟙 _
+  s_homR _ _ := rfl
+  t_homR _ _ := rfl
+  homR_c _ _ _ _ := rfl
+
+/-- The composite of two morphisms of groupoid objects. -/
+@[expose, simps]
+def comp (F' : Hom G' G'') : Hom G G'' where
+  homX := F.homX ≫ F'.homX
+  homR := F.homR ≫ F'.homR
+  s_homR _ r := (F'.s_homR _).trans (congrArg (F'.homX.app _) (F.s_homR r))
+  t_homR _ r := (F'.t_homR _).trans (congrArg (F'.homX.app _) (F.t_homR r))
+  homR_c _ r r' h := (congrArg (F'.homR.app _) (F.homR_c r r' h)).trans (F'.homR_c _ _ _)
+
+variable (G) in
+/-- The strong transformation induced by the identity morphism is the identity. -/
+def toPseudofunctorMapId :
+    (Hom.id G).toPseudofunctorMap.{w'} ≅ 𝟙 (toPseudofunctor.{w'} G) := by
+  refine StrongTrans.isoMk (fun _ ↦ Cat.Hom.isoMk (NatIso.ofComponents (fun _ ↦ Iso.refl _)
+    fun _ ↦ (Category.comp_id _).trans (Category.id_comp _).symm))
+    (fun f ↦ Cat.whiskerLeft_comp_eq_comp_whiskerRight _ _ _ _ fun x ↦ Fiber.hom_ext <|
+      (toPseudofunctor_comp_arr_of_left _ rfl).trans <| Eq.trans ?_
+        (toPseudofunctor_comp_arr_of_right _ (toPseudofunctor_map_map_arr_of_eq _ rfl)).symm)
+  rw [toPseudofunctorMap_naturality_hom_app_arr]
+  simp
+
+/-- The strong transformation induced by a composite is the composite of the induced strong
+transformations. -/
+def toPseudofunctorMapComp (F' : Hom G' G'') :
+    (F.comp F').toPseudofunctorMap.{w'} ≅
+      F.toPseudofunctorMap.{w'} ≫ F'.toPseudofunctorMap.{w'} := by
+  refine StrongTrans.isoMk (fun _ ↦ Cat.Hom.isoMk (NatIso.ofComponents (fun _ ↦ Iso.refl _)
+    fun _ ↦ (Category.comp_id _).trans (Category.id_comp _).symm))
+    (fun f ↦ Cat.whiskerLeft_comp_eq_comp_whiskerRight _ _ _ _ fun x ↦ Fiber.hom_ext <|
+      (toPseudofunctor_comp_arr_of_left _ rfl).trans <| Eq.trans ?_
+        (toPseudofunctor_comp_arr_of_right _ (toPseudofunctor_map_map_arr_of_eq _ rfl)).symm)
+  have h {c : LocallyDiscrete Cᵒᵖ} {y y' : (toPseudofunctor.{w'} G').obj c} (φ : y ⟶ y') :
+      ((F'.toPseudofunctorMap.{w'}.app c).toFunctor.map φ).arr = F'.homR.app c.as φ.arr :=
+    rfl
+  rw [toPseudofunctorMap_naturality_hom_app_arr, StrongTrans.comp_naturality_hom_app]
+  refine (toPseudofunctor_comp_arr_of_left _ ((h _).trans ((congrArg _
+    (toPseudofunctorMap_naturality_hom_app_arr F f x)).trans (F'.homR_e _)))).trans ?_
+  rw [toPseudofunctorMap_naturality_hom_app_arr]
+  exact congrArg (fun y ↦ G''.e.app _ (F'.homX.app _ y)) <|
+    (toPseudofunctor_map_obj_as f _).trans <|
+      (NatTrans.naturality_apply F.homX f.as x.as).symm.trans
+        (congrArg _ (toPseudofunctor_map_obj_as f x).symm)
 
 /-- If `X ⟶ X'` is locally surjective, then the induced strong transformation is locally essentially
 surjective. -/
@@ -165,5 +221,16 @@ on the point to the action groupoid of `G` on the point, given by `φ` on arrows
   s_homR _ _ := rfl
   t_homR _ _ := rfl
   homR_c U r r' _ := Prod.ext (map_mul (φ.hom.app U).hom r'.1 r.1) rfl
+
+/-- The identity of a sheaf of groups induces the identity of its action groupoid on the point. -/
+lemma pointHom_id (G : Sheaf J GrpCat.{w}) :
+    pointHom (𝟙 G) = GroupoidObject.Hom.id (point G).actionGroupoid :=
+  rfl
+
+/-- The morphism of action groupoids on the point induced by a composite is the composite of the
+induced morphisms. -/
+lemma pointHom_comp {H G K : Sheaf J GrpCat.{w}} (φ : H ⟶ G) (ψ : G ⟶ K) :
+    pointHom (φ ≫ ψ) = (pointHom φ).comp (pointHom ψ) :=
+  rfl
 
 end CategoryTheory.Sheaf.MulActionSheaf
