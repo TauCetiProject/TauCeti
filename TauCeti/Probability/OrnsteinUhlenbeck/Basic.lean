@@ -7,9 +7,8 @@ module
 
 public import TauCeti.Probability.DenoisingDiffusion.NoiseKernel
 public import TauCeti.Probability.Kernel.Invariance
-import Mathlib.Analysis.Normed.Module.Ball.Homeomorph
-import Mathlib.MeasureTheory.Constructions.BorelSpace.Metrizable
 import Mathlib.Probability.Kernel.Composition.IntegralCompProd
+import TauCeti.Probability.Distributions.Gaussian.MixedMoments
 
 /-!
 # The Ornstein–Uhlenbeck kernels and semigroup
@@ -91,25 +90,24 @@ instance (t : ℝ) : IsMarkovKernel (ouKernel (ι := ι) t) := by
   rw [ouKernel_eq_noiseKernel]
   infer_instance
 
+/-- The signal scale `√(e^(-2t))` of the Ornstein–Uhlenbeck kernel is `e^(-t)`. -/
+private theorem sqrt_exp_neg_two_mul (t : ℝ) : √(Real.exp (-2 * t)) = Real.exp (-t) := by
+  rw [← Real.exp_half]
+  ring_nf
+
 /-- The Ornstein–Uhlenbeck kernel at `x` is the standard Gaussian law pushed forward by
 `z ↦ e^(-t) • x + √(1 - e^(-2t)) • z`. -/
 theorem ouKernel_apply_eq_map (t : ℝ) (x : EuclideanSpace ℝ ι) :
     ouKernel t x = (stdGaussian (EuclideanSpace ℝ ι)).map
       (fun z ↦ Real.exp (-t) • x + √(1 - Real.exp (-2 * t)) • z) := by
-  have h : √(Real.exp (-2 * t)) = Real.exp (-t) := by
-    rw [← Real.exp_half]
-    ring_nf
-  rw [ouKernel_eq_noiseKernel, noiseKernel_apply_eq_map, h]
+  rw [ouKernel_eq_noiseKernel, noiseKernel_apply_eq_map, sqrt_exp_neg_two_mul]
 
 /-- The Ornstein–Uhlenbeck kernel at `x` is the Gaussian law with mean `e^(-t) • x` and covariance
 `(1 - e^(-2t)) • 1`. For `t < 0` both sides are the point mass at `e^(-t) • x`. -/
 theorem ouKernel_apply [DecidableEq ι] (t : ℝ) (x : EuclideanSpace ℝ ι) :
     ouKernel t x =
       multivariateGaussian (Real.exp (-t) • x) ((1 - Real.exp (-2 * t)) • 1) := by
-  have h : √(Real.exp (-2 * t)) = Real.exp (-t) := by
-    rw [← Real.exp_half]
-    ring_nf
-  rw [ouKernel_eq_noiseKernel, noiseKernel_apply, h]
+  rw [ouKernel_eq_noiseKernel, noiseKernel_apply, sqrt_exp_neg_two_mul]
 
 /-- For `t ≤ 0` there is no noise, and the Ornstein–Uhlenbeck kernel at `x` is the point mass at
 `e^(-t) • x`. -/
@@ -248,12 +246,10 @@ theorem memLp_ouSemigroup {t : ℝ} (ht : 0 ≤ t) {f : EuclideanSpace ℝ ι �
 `e^(-t)`, at every real time `t`. -/
 theorem ouSemigroup_inner (t : ℝ) (v x : EuclideanSpace ℝ ι) :
     ouSemigroup t (fun y ↦ ⟪v, y⟫) x = Real.exp (-t) * ⟪v, x⟫ := by
-  have hint : Integrable (fun z ↦ ⟪v, z⟫) (stdGaussian (EuclideanSpace ℝ ι)) := by
-    simpa using IsGaussian.integrable_dual (stdGaussian (EuclideanSpace ℝ ι)) (innerSL ℝ v)
-  have hmean : ∫ z, ⟪v, z⟫ ∂stdGaussian (EuclideanSpace ℝ ι) = 0 := by
-    simpa using integral_strongDual_stdGaussian (E := EuclideanSpace ℝ ι) (innerSL ℝ v)
+  have hint := (memLp_inner_stdGaussian v 1 ENNReal.one_ne_top).integrable le_rfl
   simp_rw [ouSemigroup_eq_integral_stdGaussian, inner_add_right, inner_smul_right]
-  rw [integral_add (integrable_const _) (hint.const_mul _), integral_const_mul (r := √_), hmean]
+  rw [integral_add (integrable_const _) (hint.const_mul _), integral_const_mul (r := √_),
+    integral_inner_stdGaussian]
   simp
 
 /-- The square of a linear function under the Ornstein–Uhlenbeck semigroup: for `t ≥ 0`,
@@ -262,23 +258,12 @@ law stays `‖v‖²`. -/
 theorem ouSemigroup_inner_sq {t : ℝ} (ht : 0 ≤ t) (v x : EuclideanSpace ℝ ι) :
     ouSemigroup t (fun y ↦ ⟪v, y⟫ ^ 2) x =
       Real.exp (-2 * t) * ⟪v, x⟫ ^ 2 + (1 - Real.exp (-2 * t)) * ‖v‖ ^ 2 := by
-  have hint : Integrable (fun z ↦ ⟪v, z⟫) (stdGaussian (EuclideanSpace ℝ ι)) := by
-    simpa using IsGaussian.integrable_dual (stdGaussian (EuclideanSpace ℝ ι)) (innerSL ℝ v)
-  have hint₂ : Integrable (fun z ↦ ⟪v, z⟫ ^ 2) (stdGaussian (EuclideanSpace ℝ ι)) :=
-    (IsGaussian.memLp_dual (stdGaussian (EuclideanSpace ℝ ι)) (innerSL ℝ v) 2
-      ENNReal.ofNat_ne_top).integrable_sq
-  have hmean : ∫ z, ⟪v, z⟫ ∂stdGaussian (EuclideanSpace ℝ ι) = 0 := by
-    simpa using integral_strongDual_stdGaussian (E := EuclideanSpace ℝ ι) (innerSL ℝ v)
-  -- The second moment of `⟪v, ·⟫` is its variance `‖v‖²`, the mean being `0`.
-  have hsq : ∫ z, ⟪v, z⟫ ^ 2 ∂stdGaussian (EuclideanSpace ℝ ι) = ‖v‖ ^ 2 := by
-    have h := variance_dual_stdGaussian (E := EuclideanSpace ℝ ι) (innerSL ℝ v)
-    rw [variance_of_integral_eq_zero (by fun_prop) (by simpa using hmean)] at h
-    simpa using h
+  have hint := (memLp_inner_stdGaussian v 1 ENNReal.one_ne_top).integrable le_rfl
+  have hint₂ := (memLp_inner_stdGaussian v 2 ENNReal.ofNat_ne_top).integrable_sq
   have hσ : √(1 - Real.exp (-2 * t)) ^ 2 = 1 - Real.exp (-2 * t) :=
     Real.sq_sqrt (sub_nonneg.2 (Real.exp_le_one_iff.2 (by linarith)))
   have hρ : Real.exp (-t) ^ 2 = Real.exp (-2 * t) := by
-    rw [sq, ← Real.exp_add]
-    ring_nf
+    rw [← sqrt_exp_neg_two_mul, Real.sq_sqrt (Real.exp_pos _).le]
   set σ := √(1 - Real.exp (-2 * t))
   have hexp : (fun z ↦ ⟪v, Real.exp (-t) • x + σ • z⟫ ^ 2) = fun z ↦
       (Real.exp (-t) * ⟪v, x⟫) ^ 2 + 2 * Real.exp (-t) * ⟪v, x⟫ * σ * ⟪v, z⟫ +
@@ -291,7 +276,7 @@ theorem ouSemigroup_inner_sq {t : ℝ} (ht : 0 ≤ t) (v x : EuclideanSpace ℝ 
     (integrable_const _).add (hint.const_mul _)
   rw [ouSemigroup_eq_integral_stdGaussian, hexp, integral_add hlin (hint₂.const_mul _),
     integral_add (integrable_const _) (hint.const_mul _), integral_const_mul,
-    integral_const_mul, hmean, hsq, hσ]
+    integral_const_mul, integral_inner_stdGaussian, integral_sq_inner_stdGaussian, hσ]
   simp [mul_pow, hρ]
 
 end TauCeti.Probability

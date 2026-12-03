@@ -156,10 +156,10 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {κ : Kernel α 
 /-- Averaging an a.e. strongly measurable function against a kernel gives an a.e. strongly
 measurable function, for an invariant measure of the kernel. -/
 theorem Invariant.aestronglyMeasurable_integral (h : κ.Invariant μ)
-    (hf : AEStronglyMeasurable f μ) : AEStronglyMeasurable (fun x ↦ ∫ y, f y ∂κ x) μ :=
-  ⟨fun x ↦ ∫ y, hf.mk f y ∂κ x, hf.stronglyMeasurable_mk.integral_kernel, by
-    filter_upwards [Measure.ae_ae_of_ae_comp (κ := κ) (by rw [h.def]; exact hf.ae_eq_mk)]
-      with _ hx using integral_congr_ae hx⟩
+    (hf : AEStronglyMeasurable f μ) : AEStronglyMeasurable (fun x ↦ ∫ y, f y ∂κ x) μ := by
+  have hf' : AEStronglyMeasurable f ((κ ∘ₖ Kernel.const Unit μ) ()) := by
+    rwa [← Measure.comp_eq_comp_const_apply, h.def]
+  simpa only [Kernel.const_apply] using hf'.integral_kernel_comp
 
 /-- Averaging against a kernel preserves the integral with respect to an invariant measure. -/
 theorem Invariant.integral_integral (h : κ.Invariant μ) (hf : Integrable f μ) :
@@ -183,9 +183,9 @@ theorem Invariant.eLpNorm_integral_le_eLpNorm [IsMarkovKernel κ] (h : κ.Invari
     (eNorm_integral_le_lintegral_eNorm _).trans
       (lintegral_eNorm_le_eLpNorm_one.trans (eLpNorm_le_eLpNorm_of_exponent_le hp))
   have hfx : ∀ᵐ x ∂μ, AEStronglyMeasurable f (κ x) := by
-    filter_upwards [Measure.ae_ae_of_ae_comp (κ := κ) (by rw [h.def]; exact hf.ae_eq_mk)]
-      with x hx
-    exact ⟨hf.mk f, hf.stronglyMeasurable_mk, hx⟩
+    have hf' : AEStronglyMeasurable f ((κ ∘ₖ Kernel.const Unit μ) ()) := by
+      rwa [← Measure.comp_eq_comp_const_apply, h.def]
+    simpa only [Kernel.const_apply] using hf'.comp
   have hPf := h.aestronglyMeasurable_integral hf
   have hp0 : p ≠ 0 := (zero_lt_one.trans_le hp).ne'
   rcases eq_or_ne p ∞ with rfl | hptop
