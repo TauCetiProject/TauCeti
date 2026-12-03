@@ -7,8 +7,6 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Regularity
 public import TauCeti.Geometry.Symplectic.Floer.Rescaling.Concentration
-import TauCeti.MeasureTheory.Integral.EnergyConcentration
-import TauCeti.Topology.MetricSpace.SeparatedBalls
 
 /-!
 # A bubble at every bubbling point of families of Floer pairs of pants in a closed manifold
@@ -41,12 +39,12 @@ smooth plane `w : ℝ × ℝ → M`, holomorphic for the structure `J_{p₀}(z, 
 parameter and the bubbling point, whose area `∫ ω(∂ₛw, ∂ₜw)` lies between a quantum
 `κ(p₀, z) > 0`, fixed with the data before the sequence, and the mass `m z`.
 
-The quanta and the bubbles come from the bubble at an energy concentration point of a family,
-applied on a compact neighbourhood of `(p₀, z)` in `W` on which the structures are uniformly tame
-and the Hamiltonian vector fields bounded
-(`exists_pos_closedBall_prod_subset_forall_exists_rescale_of_concentration_parametric`, in the
-same namespace); the quantum at `(p, z)` depends only on the frozen structure `J_p(z, ·)`. The
-upper bound by the mass is `TauCeti.le_ofReal_of_tendsto_setIntegral_ball`.
+The quanta, the bubbles and the upper bound by the mass come from the bubbles at the bubbling
+points of a family on an open domain
+(`exists_forall_pos_forall_exists_rescale_lintegral_eval₂_le_of_concentration_parametric`, in the
+same namespace), which applies the bubble at an energy concentration point on a compact
+neighbourhood of `(p₀, z)` in `W` on which the structures are uniformly tame and the Hamiltonian
+vector fields bounded; the quantum at `(p, z)` depends only on the frozen structure `J_p(z, ·)`.
 
 The bubbles are planes. Extending them to spheres of `M` needs the removal of their singularity
 at infinity for manifold targets, which is not proved here, and neither is the breaking of Floer
@@ -203,7 +201,6 @@ theorem exists_pos_forall_exists_rescale_lintegral_eval₂_le_subseq_off_finset_
           ∫⁻ y, ENNReal.ofReal (SmoothBundleForm.eval₂ ω (w y)
             (mfderiv 𝓘(ℝ, ℝ × ℝ) I w y stdComplexLineReal)
             (mfderiv 𝓘(ℝ, ℝ × ℝ) I w y stdComplexLineImag)) ≤ ENNReal.ofReal (m z) := by
-  classical
   set S := thricePuncturedSphereReal
   have hS : IsOpen S := isOpen_thricePuncturedSphereReal
   have : T2Space M := .of_injective_continuous he_inj he.continuous
@@ -216,49 +213,19 @@ theorem exists_pos_forall_exists_rescale_lintegral_eval₂_le_subseq_off_finset_
       (fun D hD hDS ↦ (hB _ (hC.prod hD) ((prod_mono subset_rfl hDS).trans hCW)).imp
         fun _ h p hp z hz ↦ h (p, z) ⟨hp, hz⟩)
       ha hKH hKH' hH hHs hJe hJe' he he_inj
-  -- The radii and quanta at the points of `C × S`, on neighbourhoods inside `W ∩ (P × S)`, where
-  -- the Floer equation holds.
-  have hsub (α : M) := prod_mono (inter_subset_left (s := W) (t := univ ×ˢ S)) (subset_refl
-    (extChartAt I α).target)
-  have hloc (q : P × (ℝ × ℝ)) (hq : q.1 ∈ C ∧ q.2 ∈ S) :=
-    hω.exists_pos_closedBall_prod_subset_forall_exists_rescale_of_concentration_parametric
-      (J := J) (Ks := fun p z x ↦ K p (equivRealProdCLM.symm z) x 1)
-      (Kt := fun p z x ↦ K p (equivRealProdCLM.symm z) x Complex.I)
-      (hW.inter (isOpen_univ.prod hS)) (fun α ↦ ((hJ α).of_le one_le_two).mono (hsub α))
-      (fun α ↦ ((hXs α).of_le one_le_two).mono (hsub α))
-      (fun α ↦ ((hXt α).of_le one_le_two).mono (hsub α)) (fun q hq ↦ hJt q hq.1)
-      (fun D hD hDW ↦ hJc D hD (hDW.trans inter_subset_left))
-      (fun D hD hDW ↦ hB D hD (hDW.trans inter_subset_left)) he he_inj
-      (p₀ := q.1) (z₀ := q.2) ⟨hCW hq, mem_univ _, hq.2⟩ (hJ₀ q.1 hq.1 q.2 hq.2).choose_spec
-  choose r hr hrW κ hκ hbub using hloc
-  refine ⟨δ, hδ, fun q ↦ if h : q.1 ∈ C ∧ q.2 ∈ S then κ q h else 1,
-    fun p hp z hz ↦ by simpa [hp, hz] using hκ (p, z) ⟨hp, hz⟩,
-    fun p u E hpC hu hfl hint hE ↦ ?_⟩
+  -- The quanta at the points of `C × S`, and a bubble at every bubbling point.
+  obtain ⟨κ, hκ, hbub⟩ :=
+    hω.exists_forall_pos_forall_exists_rescale_lintegral_eval₂_le_of_concentration_parametric
+      (Ks := fun p z x ↦ K p (equivRealProdCLM.symm z) x 1)
+      (Kt := fun p z x ↦ K p (equivRealProdCLM.symm z) x Complex.I) hW hS hCW
+      (fun α ↦ (hJ α).of_le one_le_two) (fun α ↦ (hXs α).of_le one_le_two)
+      (fun α ↦ (hXt α).of_le one_le_two) hJt hJc hB he he_inj hJ₀
+  refine ⟨δ, hδ, κ, hκ, fun p u E hpC hu hfl hint hE ↦ ?_⟩
   obtain ⟨φ, hφ, p₀, hp₀, hpφ, Z, v, m, hZ, hcard, hconc, hbd, hv, hconv, hpt, hdconv, hvfl,
     hint_v, hδm, hm, hmE⟩ := hacc hpC hu hfl hint hE
-  refine ⟨φ, hφ, p₀, hp₀, hpφ, Z, v, m, hZ, hcard, hconc, hbd, hv, hconv, hpt, hdconv, hvfl,
-    hint_v, hδm, hm, hmE, fun z hz ↦ ?_⟩
-  have hq : (p₀, z).1 ∈ C ∧ (p₀, z).2 ∈ S := ⟨hp₀, hZ hz⟩
-  have hballS : ball z (r (p₀, z) hq) ⊆ S := fun y hy ↦
-    (hrW _ hq (mk_mem_prod (mem_closedBall_self (hr _ hq).le) (ball_subset_closedBall hy))).2.2
-  have hρ0 (n : ℕ) : ∀ y ∈ S, 0 ≤ ω.floerEnergyDensity
-      (fun z x ↦ K (p n) (equivRealProdCLM.symm z) x 1)
-      (fun z x ↦ K (p n) (equivRealProdCLM.symm z) x Complex.I) (u n) y := fun y hy ↦
-    floerEnergyDensity_nonneg hω (hJt (p n, y) (hCW ⟨hpC n, hy⟩) _) (hfl n y hy)
-  -- Energy at least `δ` concentrates at `z` within the disc of radius `r (p₀, z)`, so `z` carries
-  -- a bubble for the structure frozen at `(p₀, z)`.
-  obtain ⟨ψ, c', ε, w, hψ, hε, hc', hε0, hwconv, hw, hhol, hκw, hwle⟩ :=
-    hbub (p₀, z) hq (p := fun n ↦ p (φ n)) (u := fun n ↦ u (φ n)) hpφ hδ
-      (fun n ↦ (hu (φ n)).mono hballS) (fun n y hy ↦ hfl (φ n) y (hballS hy))
-      (forall_eventually_le_setIntegral_ball_inter_of_subset isOpen_ball
-        (mem_ball_self (hr _ hq)) hballS (fun n ↦ hint (φ n)) (fun n ↦ hρ0 (φ n)) (hconc z hz))
-  refine ⟨ψ, c', ε, w, hψ, hε, hc', hε0, hwconv, hw, hhol,
-    by simpa [hq.1, hq.2] using hκw, ?_⟩
-  -- The area of the bubble is at most the mass lost at `z`.
-  obtain ⟨r₀, hr₀, -, hr₀S⟩ :=
-    exists_pos_ball_subset_and_ball_sdiff_singleton_subset_sdiff hS Z.finite_toSet (hZ hz)
-  exact le_ofReal_of_tendsto_setIntegral_ball hS (hZ hz) hr₀ (hint_v.mono_set hr₀S)
-    (fun n ↦ hint _) (fun n ↦ hρ0 _) ((hm z hz).mono fun ρ h ↦ h.comp hψ.tendsto_atTop) hwle
+  exact ⟨φ, hφ, p₀, hp₀, hpφ, Z, v, m, hZ, hcard, hconc, hbd, hv, hconv, hpt, hdconv, hvfl,
+    hint_v, hδm, hm, hmE, fun z hz ↦ hbub (fun n ↦ hpC (φ n)) hp₀ hpφ (hZ hz) Z.finite_toSet hδ
+      (fun n ↦ hu (φ n)) (fun n ↦ hfl (φ n)) (fun n ↦ hint (φ n)) (hconc z hz) hint_v (hm z hz)⟩
 
 /-- **Gromov–Floer compactness for families of Floer pairs of pants cylindrical in the fixed end
 charts, with a bubble at every bubbling point.** The case of an output end that is not recentred

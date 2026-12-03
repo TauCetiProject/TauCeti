@@ -48,6 +48,8 @@ and an isomorphism onto `C₂` is unique, since it must send every non-identity 
   character.
 * `MulEquiv.apply_eq_ofAdd_one_of_ne_one`: an isomorphism onto `C₂` sends every non-identity
   element to `σ`, so there is at most one such isomorphism.
+* `TauCeti.one_ne_ofAdd_one`, `TauCeti.ofAdd_one_mul_ofAdd_one`: the generator `σ` is not the
+  identity and squares to the identity.
 * `TauCeti.sum_cyclicTwo`: a sum over `C₂` is the sum of the values at `1` and at `σ`.
 -/
 
@@ -152,6 +154,13 @@ instance : Subsingleton (H ≃* Multiplicative (ZMod 2)) where
 end MulEquiv
 
 namespace TauCeti
+
+/-- The generator `σ = Multiplicative.ofAdd 1` of `C₂` is not the identity. -/
+theorem one_ne_ofAdd_one : (1 : Multiplicative (ZMod 2)) ≠ Multiplicative.ofAdd 1 := by decide
+
+/-- The generator `σ = Multiplicative.ofAdd 1` of `C₂` squares to `1`. -/
+theorem ofAdd_one_mul_ofAdd_one :
+    (Multiplicative.ofAdd (1 : ZMod 2)) * Multiplicative.ofAdd 1 = 1 := by decide
 
 /-- A sum over `C₂` is the sum of the values at `1` and at the generator. -/
 theorem sum_cyclicTwo {M : Type*} [AddCommMonoid M] (f : Multiplicative (ZMod 2) → M) :
