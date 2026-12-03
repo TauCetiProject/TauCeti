@@ -41,6 +41,10 @@ theorem sixty_four_le_log_b : 64 ≤ log (D.b : ℝ) :=
   ((le_max_left _ _).trans (P.max_le_constantBound vacuumBound)).trans
     (P.constantBound_le_log vacuumBound D.constant_le)
 
+/-- The logarithm of the large scale is at most the short cutoff. -/
+theorem log_b_le_cutoff : log (D.b : ℝ) ≤ x :=
+  (le_self_pow₀ (by linarith [D.sixty_four_le_log_b]) (by decide : 100 ≠ 0)).trans D.log_b_pow_le
+
 /-- The level prime is at least `b ^ m`, where `m = 2 ^ e` is the chain length. -/
 theorem pow_chainLength_le_level : D.b ^ (2 ^ D.e : ℕ) ≤ D.N := by
   have hb : 0 < (D.b : ℝ) := Nat.cast_pos.mpr D.b_pos
