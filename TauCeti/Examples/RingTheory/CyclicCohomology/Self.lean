@@ -48,11 +48,23 @@ noncomputable def homologyZeroIso : (chainComplex R R).homology 0 ≅ ModuleCat.
     chainComplexXIso R R 0 ≪≫ (zeroEquiv R R).toModuleIso
 
 /-- `homologyZeroIso` sends the class of a degree-zero cycle to its image under `zeroEquiv`. -/
-@[reassoc (attr := simp)]
+@[reassoc (attr := simp), elementwise (attr := simp)]
 theorem homologyπ_homologyZeroIso_hom :
     (chainComplex R R).homologyπ 0 ≫ (homologyZeroIso R).hom =
       (chainComplex R R).iCycles 0 ≫ (chainComplexXIso R R 0).hom ≫
-        (zeroEquiv R R).toModuleIso.hom := by
+        ModuleCat.ofHom (zeroEquiv R R).toLinearMap := by
   simp [homologyZeroIso]
+
+/-- `homologyZeroIso` sends `r` back to the class of the degree-zero chain `r`. -/
+@[simp]
+theorem homologyZeroIso_inv_apply (r : R) :
+    (homologyZeroIso R).inv r = (chainComplex R R).homologyπ 0
+      (((chainComplex R R).iCyclesIso 0 0 (by simp) ((chainComplex R R).shape _ _ (by simp))).inv
+        ((chainComplexXIso R R 0).inv (tensor R R 0 fun _ ↦ r))) := by
+  apply (ModuleCat.mono_iff_injective (homologyZeroIso R).hom).1 inferInstance
+  rw [Iso.inv_hom_id_apply, homologyπ_homologyZeroIso_hom_apply,
+    ← HomologicalComplex.iCyclesIso_hom _ 0 0 (by simp) ((chainComplex R R).shape _ _ (by simp)),
+    Iso.inv_hom_id_apply]
+  simp
 
 end TauCeti.Examples.HochschildSelf
