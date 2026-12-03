@@ -337,7 +337,7 @@ theorem _root_.Set.Finite.mdifferentiable_of_continuous_of_compl {s : Set X}
 `g` is holomorphic near `f x` and injective on a neighbourhood of `f x`, `g ∘ f` is holomorphic near
 `x`, and `f` is continuous at `x`, then `f` is holomorphic at `x`.
 
-Compared with `ContMDiffWithinAt.of_comp_isLocalDiffeomorph`, the hypothesis on `g` is
+Compared with `IsLocalDiffeomorphAt.comp_contMDiffWithinAt_iff`, the hypothesis on `g` is
 local injectivity rather than a local diffeomorphism: on complex curves the analytic inverse
 function theorem, Mathlib's `AnalyticAt.analyticAt_localInverse`, supplies the local inverse. -/
 theorem mdifferentiableAt_of_comp_of_injOn {Z : Type*} [TopologicalSpace Z] [ChartedSpace ℂ Z]
