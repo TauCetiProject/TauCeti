@@ -291,7 +291,7 @@ theorem exists_eq_fourier_mul_exp [Fact (0 < T)] (f : C(AddCircle T, ℂ))
   let eg : C(AddCircle T, ℂ) := ⟨fun x => Complex.exp (g x), by fun_prop⟩
   have heg : ∀ x, eg x ≠ 0 := fun _ => Complex.exp_ne_zero _
   have hfeq (x : AddCircle T) : f x = (AddCircle.fourier (T := T) d * eg) x := by
-    rw [ContinuousMap.mul_apply]
+    rw [mul_apply]
     exact hfg x
   have hd_eq : f.windingNumber hf = d := by
     rw [windingNumber_congr (g := AddCircle.fourier (T := T) d * eg) hf
@@ -541,7 +541,7 @@ private theorem exists_norm_sub_lt_windingNumber_ne_of_eq_fourier_mul_eval [Fact
             r).prod) := by
       rw [(IsAlgClosed.splits P).eval_eq_prod_roots, ← Multiset.cons_erase hz₀_mem,
         Multiset.map_cons, Multiset.prod_cons]
-    simp only [rootPushFamily, ContinuousMap.mul_apply, ContinuousMap.sub_apply,
+    simp only [rootPushFamily, mul_apply, sub_apply,
       ContinuousMap.const_apply, mul_zero, add_zero, Complex.ofReal_one, one_mul,
       pushedRootsProd_apply, pushUnitCircleRoot, sub_zero, ite_self, hP x, hsplit]
     ring

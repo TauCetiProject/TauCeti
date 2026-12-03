@@ -143,12 +143,13 @@ theorem oddSupport_eq_empty_iff_mk_mem_selmerGroup (u : Kˣ) :
       (QuotientGroup.mk u : Kˣ ⧸ (powMonoidHom 2 : Kˣ →* Kˣ).range) ∈
         selmerGroup (R := R) (K := K) (S := ∅) (n := 2) := by
   refine Set.eq_empty_iff_forall_notMem.trans ⟨fun h v _ ↦ ?_, fun h v hv ↦ ?_⟩
-  · rw [HeightOneSpectrum.valuationOfNeZeroMod_mk_eq_one_iff, Nat.cast_ofNat, ← even_iff_two_dvd,
+  · rw [HeightOneSpectrum.valuationOfNeZeroMod_mk_eq_one_iff,
+      ← HeightOneSpectrum.toAdd_valuationOfNeZero_eq_log, Nat.cast_ofNat, ← even_iff_two_dvd,
       ← Int.not_odd_iff_even]
     exact h v
   · have := h v (Set.notMem_empty v)
-    rw [HeightOneSpectrum.valuationOfNeZeroMod_mk_eq_one_iff, Nat.cast_ofNat,
-      ← even_iff_two_dvd] at this
+    rw [HeightOneSpectrum.valuationOfNeZeroMod_mk_eq_one_iff,
+      ← HeightOneSpectrum.toAdd_valuationOfNeZero_eq_log, Nat.cast_ofNat, ← even_iff_two_dvd] at this
     exact Int.not_odd_iff_even.mpr this hv
 
 /-- **The fibres of the odd support are the cosets of `K(∅, 2)`**: two units have the same odd

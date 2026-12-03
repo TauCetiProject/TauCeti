@@ -142,7 +142,7 @@ It is the composition law `LinearMap.detLineCompEquiv` for `f = fst ∘ (f.prod 
 identification `LinearMap.detLineFstEquiv` of the determinant line of the projection
 `fst : N × V → N` with `det V` (`LinearMap.detLineEquivProd_def`). -/
 def detLineEquivProd : f.detLine ≃ₗ[K] (f.prod g).detLine ⊗[K] TauCeti.detLine K V :=
-  -- `fst ∘ₗ f.prod g` is `f` by definition: `LinearMap.fst_prod` is proved by `rfl`.
+  -- `fst ∘ₗ f.prod g` is `f` by definition: `LinearMap.fst_comp_prod` is proved by `rfl`.
   (f.prod g).detLineCompEquiv (fst K N V) ≪≫ₗ
     TensorProduct.congr (LinearEquiv.refl K _) (detLineFstEquiv K N V)
 
@@ -253,7 +253,7 @@ theorem coe_detLineEquivOfBijectiveProd_tmul (h : Function.Bijective (f.prod g))
       φ (exteriorPower.ιMulti K _ e) • ExteriorAlgebra.ιMulti K _ (g.domRestrict (ker f) ∘ u) :=
   have := finite_ker_of_injective_prod h.1
   have := subsingleton_quotient_range_of_surjective_prod h.2
-  -- `fst ∘ₗ f.prod g` is `f` by definition (`LinearMap.fst_prod` is proved by `rfl`), and
+  -- `fst ∘ₗ f.prod g` is `f` by definition (`LinearMap.fst_comp_prod` is proved by `rfl`), and
   -- `((f.prod g) x).2` is `g x`.
   coe_lid_detLineCompEquiv_fst_tmul (f.prod g) h u φ e
 

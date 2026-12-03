@@ -101,7 +101,7 @@ private theorem fderiv_clm_inverse_precomp {H : P → V →L[𝕜] W} {x : P}
   ext v
   simp only [inverseDerivativeLeft, inverseDerivativeRight,
     ContinuousLinearMap.precompL_apply, ContinuousLinearMap.precompR_apply,
-    ContinuousLinearMap.bilinearRestrictScalars_apply_apply,
+    ContinuousLinearMap.bilinearRestrictScalars_apply, ContinuousLinearMap.coe_restrictScalars',
     ContinuousLinearMap.compL_apply, ContinuousLinearMap.comp_apply,
     neg_apply, ContinuousLinearMap.flip_apply]
 

@@ -230,7 +230,7 @@ theorem mem_ball_chartCkSeminorm_iff (x : M)
         ‖chartIteratedFDeriv g x m ((Nat.cast_le.mpr hm).trans hk) z -
           chartIteratedFDeriv f x m ((Nat.cast_le.mpr hm).trans hk) z‖ < r := by
   rw [Seminorm.mem_ball, chartCkSeminorm_lt_iff x K k hk (g - f) hr]
-  simp only [chartIteratedFDeriv_sub, ContinuousMap.sub_apply]
+  simp only [chartIteratedFDeriv_sub, sub_apply]
 
 /-- A ball of a compact coordinate derivative seminorm is weak Whitney open. -/
 theorem isOpen_ball_chartDerivativeSeminorm (x : M)

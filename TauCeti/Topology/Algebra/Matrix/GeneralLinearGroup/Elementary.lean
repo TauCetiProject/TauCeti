@@ -118,7 +118,7 @@ theorem evalGL_transvectionUnit_apply {i j : n} (hij : i ≠ j) (a : C(X, R)) (x
     evalGL (transvectionUnit hij a : GL n C(X, R)) x = transvectionUnit hij (a x) := by
   ext k l
   rw [coe_evalGL_apply]
-  simp only [coe_transvectionUnit_eq_one_add_single, Matrix.add_apply, ContinuousMap.add_apply,
+  simp only [coe_transvectionUnit_eq_one_add_single, Matrix.add_apply, add_apply,
     Matrix.one_apply, Matrix.single_apply]
   split_ifs <;> simp
 

@@ -535,7 +535,8 @@ private theorem exists_bound_inverse (a : Symbol n V W m)
       exact h.trans (mul_le_mul_of_nonneg_right (le_max_right _ _) hw0.le)
   let e : Symbol n W W 0 := const (.id ℂ W)
   simpa only [e, coefficient_const, ContinuousLinearMap.flip_apply,
-    ContinuousLinearMap.bilinearRestrictScalars_apply_apply, ContinuousLinearMap.compL_apply,
+    ContinuousLinearMap.bilinearRestrictScalars_apply, ContinuousLinearMap.coe_restrictScalars',
+    ContinuousLinearMap.compL_apply,
     ContinuousLinearMap.comp_id, zero_add] using
     exists_bound_bilinear_inverse (compR W W V).flip a e.contDiff_coefficient
       isClosed_univ (fun p hp => absurd (mem_univ p) hp) (fun p _ => hinv p)

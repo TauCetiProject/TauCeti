@@ -410,7 +410,8 @@ private theorem compIntegrand_eq_bilinear (p : CoordinateSpace n × CoordinateSp
       (ContinuousLinearMap.compL ℂ V W U).bilinearRestrictScalars ℝ
         (a.coefficient (p.1, p.2 + (2 * π) • η)) (𝓕 (fun y ↦ b.coefficient (y, p.2)) η) := by
   simp only [compIntegrand, sharpIntegrand_apply,
-    ContinuousLinearMap.bilinearRestrictScalars_apply_apply, ContinuousLinearMap.compL_apply]
+    ContinuousLinearMap.bilinearRestrictScalars_apply, ContinuousLinearMap.coe_restrictScalars',
+    ContinuousLinearMap.compL_apply]
 
 /-- **Decay of the composition integrand, with explicit constants.** If `‖a(x, ζ)‖ ≤ A ⟨ζ⟩ ^ m'`
 at `ζ = ξ + y` and `‖b̂(η, ξ)‖ ≤ B ⟨ξ⟩ ^ m ⟨η⟩ ^ (-(r + |m'|))`, then for a frequency shift `y` with
@@ -664,7 +665,7 @@ private theorem coordinateDeriv_fst_compIntegrand (hb : b.HasCompactSpatialSuppo
   simp only [compIntegrand, sharpIntegrand_apply, add_apply, smul_apply,
     ContinuousLinearMap.comp_apply, ContinuousLinearMap.smulRight_apply, Function.comp_apply,
     innerSL_apply_apply, Ψ, Φ, ContinuousLinearMap.flip_apply,
-    ContinuousLinearMap.bilinearRestrictScalars_apply_apply,
+    ContinuousLinearMap.bilinearRestrictScalars_apply, ContinuousLinearMap.coe_restrictScalars',
     ContinuousLinearMap.compL_apply, fderiv_coefficient_single, hb.fourier_spatialDeriv_slice,
     ContinuousLinearMap.comp_smul, ContinuousLinearMap.toSpanSingleton_apply]
   congr 1
@@ -708,7 +709,8 @@ private theorem coordinateDeriv_snd_compIntegrand (hb : b.HasCompactSpatialSuppo
     add_zero, ContinuousLinearMap.precompR_apply,
     ContinuousLinearMap.precompL_apply, ContinuousLinearMap.compL_apply,
     ContinuousLinearMap.comp_apply, ContinuousLinearMap.id_apply, hAj, hBj, Φ,
-    ContinuousLinearMap.bilinearRestrictScalars_apply_apply, compIntegrand, sharpIntegrand_apply]
+    ContinuousLinearMap.bilinearRestrictScalars_apply, ContinuousLinearMap.coe_restrictScalars',
+    compIntegrand, sharpIntegrand_apply]
   rw [smul_add, add_comm]
 
 private theorem differentiableAt_compIntegrand (hb : b.HasCompactSpatialSupport)

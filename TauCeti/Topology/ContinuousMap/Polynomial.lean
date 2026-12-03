@@ -39,8 +39,8 @@ theorem toContinuousMap_smul_one_eq_aeval {A R : Type*} [CommSemiring A] [Topolo
     P.toContinuousMap • (1 : C(A, R)) = aeval (ContinuousMap.id A • 1 : C(A, R)) P := by
   ext x
   have h := aeval_algHom_apply ((Pi.evalAlgHom A (fun _ : A => R) x).comp
-    (ContinuousMap.coeFnAlgHom A)) (ContinuousMap.id A • 1) P
-  simp only [AlgHom.comp_apply, ContinuousMap.coeFnAlgHom_apply, Pi.evalAlgHom_apply] at h
+    (FunLike.coeAlgHom A C(A, R))) (ContinuousMap.id A • 1) P
+  simp only [AlgHom.comp_apply, FunLike.coeAlgHom_apply, Pi.evalAlgHom_apply] at h
   rw [← h]
   simp [← Algebra.algebraMap_eq_smul_one, aeval_algebraMap_apply_eq_algebraMap_eval]
 

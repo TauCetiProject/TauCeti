@@ -149,7 +149,7 @@ private theorem localZetaIntegral_mul_fourier_eq (hψ : Continuous ψ) (h1 : ψ 
   have hu' : ((normalizedAbsoluteValue K (u : K) : ℝ) : ℂ) ≠ 0 := by exact_mod_cast hu.ne'
   have hω : (ω u : ℂ) ≠ 0 := (ω u).ne_zero
   simp only [Units.val_mul, map_mul, NNRat.cast_mul, Complex.ofReal_mul,
-    ContinuousMonoidHom.inv_apply, Units.val_inv_eq_inv_val]
+    inv_apply, Units.val_inv_eq_inv_val]
   rw [Complex.ofReal_mul_cpow hu.le]
   have hpow : ((normalizedAbsoluteValue K (u : K) : ℝ) : ℂ) ^ s *
       ((normalizedAbsoluteValue K (u : K) : ℝ) : ℂ) ^ (1 - s) =
@@ -343,7 +343,7 @@ theorem gammaFactor_of_unramified (hψ : Continuous ψ) (h1 : ψ ≠ 1)
     localZetaIntegral_unitsHaar_indicator_integer_of_unramified hω' hϖ
       (one_sub_re_add_characterExponent_inv_pos hs₁),
     localZetaIntegral_unitsHaar_indicator_integer_of_unramified hω hϖ hs₀,
-    ContinuousMonoidHom.inv_apply, Units.val_inv_eq_inv_val] at hFE
+    inv_apply, Units.val_inv_eq_inv_val] at hFE
   rw [hFE, mul_left_comm, mul_inv_cancel₀ hX, mul_one]
 
 end TauCeti.TateZeta

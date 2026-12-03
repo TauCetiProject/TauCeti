@@ -53,7 +53,7 @@ at some time strictly before that horizon. This characterization needs no contin
 theorem spotExitTime_lt_iff {n : ℕ} {T : ℝ≥0} :
     spotExitTime S n ω < (T : ℝ≥0∞) ↔
       ∃ t ∈ Ico (0 : ℝ≥0) T, S t ω ≤ (n + 1 : ℝ)⁻¹ ∨ (n + 1 : ℝ) ≤ S t ω := by
-  rw [spotExitTime_def, ← ENNReal.some_eq_coe' T, hittingAfter_lt_iff (i := T)]
+  rw [spotExitTime_def, ← ENNReal.withTopSome_eq_ofNNReal T, hittingAfter_lt_iff (i := T)]
   simp only [mem_compl_iff, mem_Ioo, not_and_or, not_lt]
 
 /-- There is no exit exactly when the whole path stays in the open spot domain. -/

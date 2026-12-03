@@ -113,7 +113,8 @@ lemma mk_mem_selmerGroup_iff_mem_unitsNDivisible (u : Kˣ) :
   have lhs : (QuotientGroup.mk u : Kˣ ⧸ (powMonoidHom n : Kˣ →* Kˣ).range) ∈
         selmerGroup (R := R) (K := K) (S := S) (n := n) ↔
       ∀ v ∉ S, (n : ℤ) ∣ Multiplicative.toAdd ((v : HeightOneSpectrum R).valuationOfNeZero u) :=
-    forall₂_congr fun v _ ↦ valuationOfNeZeroMod_mk_eq_one_iff v n u
+    forall₂_congr fun v _ ↦ by
+      rw [valuationOfNeZeroMod_mk_eq_one_iff, toAdd_valuationOfNeZero_eq_log]
   have rhs : u ∈ unitsNDivisible (S.integer K) K n ↔
       ∀ w : HeightOneSpectrum (S.integer K),
         (n : ℤ) ∣ Multiplicative.toAdd (w.valuationOfNeZero u) := by
@@ -142,7 +143,7 @@ namespace selmerGroup
 trivial valuation, so in particular a valuation divisible by `n`. -/
 noncomputable def fromSUnit : S.unit K →* selmerGroup (K := K) (S := S) (n := n) where
   toFun x := ⟨QuotientGroup.mk (x : Kˣ), fun v hv ↦ by
-    rw [valuationOfNeZeroMod_mk_eq_one_iff]
+    rw [valuationOfNeZeroMod_mk_eq_one_iff, ← toAdd_valuationOfNeZero_eq_log]
     simp [(valuationOfNeZero_eq_one_iff v (x : Kˣ)).mpr (x.property v hv)]⟩
   map_one' := rfl
   map_mul' _ _ := rfl

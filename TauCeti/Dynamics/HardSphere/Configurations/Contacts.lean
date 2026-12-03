@@ -65,7 +65,7 @@ theorem contactPairs_comp (ε : ℝ) (Z : Fin N → X × V) (e : Equiv.Perm (Fin
     contactPairs ε (Z ∘ e) = Sym2.map (e.symm : Fin N → Fin N) '' contactPairs ε Z := by
   ext q
   induction q using Sym2.ind with
-  | h i j =>
+  | mk i j =>
     have hinj : Function.Injective (Sym2.map (e.symm : Fin N → Fin N)) :=
       Sym2.map.injective e.symm.injective
     have he : Sym2.map (e.symm : Fin N → Fin N) s(e i, e j) = s(i, j) := by simp
@@ -81,7 +81,7 @@ theorem contactPairs_translate {Y : Type*} [SeminormedAddCommGroup Y]
     contactPairs ε (fun i ↦ (a + (Z i).1, (Z i).2)) = contactPairs ε Z := by
   ext q
   induction q using Sym2.ind with
-  | h i j => simp only [mk_mem_contactPairs, dist_eq_norm, add_sub_add_left_eq_sub]
+  | mk i j => simp only [mk_mem_contactPairs, dist_eq_norm, add_sub_add_left_eq_sub]
 
 /-- A configuration with no contacts has a contact matching. -/
 theorem isContactMatching_of_contactPairs_eq_empty {ε : ℝ} {Z : Fin N → X × V}

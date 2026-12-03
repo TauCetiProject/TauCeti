@@ -277,7 +277,7 @@ theorem conductorExponent_inv (χ : HeckeCharacter K) (v : HeightOneSpectrum (�
 theorem conductorExponent_mul_le (χ ψ : HeckeCharacter K) (v : HeightOneSpectrum (𝓞 K)) :
     (χ * ψ).conductorExponent v ≤ max (χ.conductorExponent v) (ψ.conductorExponent v) := by
   refine (conductorExponent_le_iff _ v _).mpr fun u hu ↦ ?_
-  rw [finiteComponent_mul, ContinuousMonoidHom.mul_apply,
+  rw [finiteComponent_mul, mul_apply,
     χ.finiteComponent_eq_one_of_mem_unitFiltration
       (TauCeti.unitFiltration_antitone (le_max_left _ _) hu),
     ψ.finiteComponent_eq_one_of_mem_unitFiltration

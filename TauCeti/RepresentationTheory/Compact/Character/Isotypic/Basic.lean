@@ -115,7 +115,7 @@ theorem isotypicKernel_apply (sigma : ContRepresentation k G W) (hsigma : Contin
     (g : G) :
     isotypicKernel sigma hsigma g =
       (Module.finrank k W : k) * star (character sigma hsigma g) := by
-  simp only [isotypicKernel, ContinuousMap.smul_apply, ContinuousMap.star_apply, smul_eq_mul]
+  simp only [isotypicKernel, smul_apply, ContinuousMap.star_apply, smul_eq_mul]
 
 -- Not `@[simp]`: `isotypicKernel_apply` above already rewrites the left-hand side to
 -- `↑(Module.finrank k W) * star (character sigma hsigma (h * g * h⁻¹))`, and the character is then

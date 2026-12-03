@@ -186,7 +186,9 @@ lemma mem_selmerGroupFactor_unit_iff (p : W.f.Factors) (u : (𝕃 p)ˣ) :
   -- through `mem_selmerGroupAbove_iff` rather than by unfolding: `selmerGroupAbove` is not
   -- `@[expose]`, so only its characterising lemma is available here.
   rw [selmerGroupFactor, mem_selmerGroupAbove_iff]
-  exact forall₂_congr fun w _ ↦ HeightOneSpectrum.valuationOfNeZeroMod_mk_eq_one_iff w 2 u
+  exact forall₂_congr fun w _ ↦ by
+    rw [HeightOneSpectrum.valuationOfNeZeroMod_mk_eq_one_iff,
+      HeightOneSpectrum.toAdd_valuationOfNeZero_eq_log]
 
 /-- The class of `-1` lies in `A(S,2)` for every `S`: its image in each field factor is a square
 root of unity, so has valuation zero at every prime. -/

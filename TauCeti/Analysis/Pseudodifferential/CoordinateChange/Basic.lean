@@ -254,7 +254,8 @@ private theorem contDiff_coefficient_slice_apply (c : Amplitude n V W m)
     ℝ).isBoundedBilinearMap.contDiff.comp
       ((c.contDiff_coefficient.comp (by fun_prop : ContDiff ℝ ∞
         fun y : CoordinateSpace n ↦ (x, y, ξ))).prodMk (u.smooth ⊤))
-  simpa only [Function.comp_def, ContinuousLinearMap.bilinearRestrictScalars_apply_apply,
+  simpa only [Function.comp_def, ContinuousLinearMap.bilinearRestrictScalars_apply,
+      ContinuousLinearMap.coe_restrictScalars',
     ContinuousLinearMap.id_apply] using h
 
 omit [CompleteSpace V] [CompleteSpace W] in
@@ -280,7 +281,8 @@ private theorem exists_norm_iteratedFDeriv_smul_apply_le {c : Amplitude n V W m}
     c.contDiff_coefficient.comp (by fun_prop)
   have hP : (fun y ↦ c.coefficient (x, y, ξ) (u y)) =
       fun y ↦ P (c.coefficient (x, y, ξ)) (u y) := funext fun y ↦ by
-    simp only [P, ContinuousLinearMap.bilinearRestrictScalars_apply_apply,
+    simp only [P, ContinuousLinearMap.bilinearRestrictScalars_apply,
+        ContinuousLinearMap.coe_restrictScalars',
       ContinuousLinearMap.id_apply]
   have hg := contDiff_coefficient_slice_apply c x ξ u
   -- The derivatives of `y ↦ c(x, y, ξ) (u y)`.

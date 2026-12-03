@@ -337,7 +337,7 @@ theorem adjoint_mem_compactOperator_iff {T : AdjointableMap A E F} :
 theorem eq_zero_of_rankOne_self_apply_eq_zero {x : E} (h : rankOne A x x x = 0) : x = 0 := by
   refine (CStarModule.inner_self (A := A)).mp (mul_star_self_eq_zero.mp ?_)
   have hinner : inner A x (rankOne A x x x) = 0 := by rw [h, CStarModule.inner_zero_right]
-  rw [rankOne_apply, CStarModule.inner_op_smul_right] at hinner
+  rw [rankOne_apply, CStarModule.inner_smul_right] at hinner
   rw [CStarModule.isSelfAdjoint_inner_self.star_eq]
   exact hinner
 

@@ -56,7 +56,7 @@ namespace TauCeti
 theorem id_mul_mahler (n : ℕ) :
     ContinuousMap.id ℤ_[p] * mahler n = (n + 1) • mahler (n + 1) + n • mahler n := by
   refine ContinuousMap.ext fun x => ?_
-  simp only [ContinuousMap.mul_apply, ContinuousMap.add_apply, ContinuousMap.smul_apply,
+  simp only [mul_apply, add_apply, smul_apply,
     ContinuousMap.id_apply, mahler_apply]
   rw [Ring.add_one_nsmul_choose_add_one x n, nsmul_eq_mul]
   ring
@@ -66,7 +66,7 @@ theorem id_mul_mahler (n : ℕ) :
 theorem factorial_smul_mahler (n : ℕ) :
     n.factorial • mahler n = (descPochhammer ℤ_[p] n).toContinuousMap := by
   refine ContinuousMap.ext fun x => ?_
-  rw [ContinuousMap.smul_apply, mahler_apply, ← Ring.descPochhammer_eq_factorial_smul_choose]
+  rw [smul_apply, mahler_apply, ← Ring.descPochhammer_eq_factorial_smul_choose]
   simp [← Polynomial.aeval_eq_smeval, Polynomial.aeval_def, Polynomial.eval₂_eq_eval_map,
     descPochhammer_map]
 

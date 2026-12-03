@@ -104,8 +104,8 @@ def _root_.SchwartzMap.periodicKernel (σ : 𝓢(EuclideanSpace ℝ d, ℂ)) : C
 theorem _root_.SchwartzMap.periodicKernel_apply (σ : 𝓢(EuclideanSpace ℝ d, ℂ))
     (z : UnitAddTorus d) :
     σ.periodicKernel z = ∑' n : d → ℤ, σ (latticePoint n) * mFourier n z := by
-  rw [SchwartzMap.periodicKernel, ← ContinuousMap.tsum_apply (summable_smul_mFourier σ)]
-  simp only [ContinuousMap.smul_apply, smul_eq_mul]
+  rw [SchwartzMap.periodicKernel, tsum_apply (summable_smul_mFourier σ)]
+  simp only [smul_apply, smul_eq_mul]
 
 /-- The Fourier coefficients of the periodic kernel are the values `σ(n)` of the symbol at the
 integer points. -/
@@ -226,7 +226,7 @@ private theorem fourierMultiplier_ae_eq_convolution (hm : ∀ n, m n = σ (latti
   rw [hL2]
   refine (ContinuousMap.coeFn_toLp volume _).trans (Filter.Eventually.of_forall fun x ↦ ?_)
   rw [periodicKernel_convolution_apply σ ((Lp.memLp f).integrable one_le_two),
-    ← ContinuousMap.tsum_apply hc]
+    tsum_apply hc]
   simp [c, hm]
 
 /-! ### The `Lᵖ` bound -/

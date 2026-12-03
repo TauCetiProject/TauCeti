@@ -226,14 +226,14 @@ noncomputable def eval : AnalyticStage p h E →L[S] C(ℤ_[p], E) :=
     { toFun c := (discSeries c).comp (PadicInt.discHomeomorph p h).symm.toContinuousMap
       map_add' c d := by
         ext x
-        simp only [ContinuousMap.comp_apply, ContinuousMap.add_apply,
+        simp only [ContinuousMap.comp_apply, add_apply,
           FunLike.coe_add, Pi.add_apply, smul_add,
           (hasSum_discSeries_apply _ _).tsum_eq.symm]
         exact (hasSum_discSeries_apply c _).summable.tsum_add
           (hasSum_discSeries_apply d _).summable
       map_smul' s c := by
         ext x
-        simp only [ContinuousMap.comp_apply, ContinuousMap.smul_apply, RingHom.id_apply,
+        simp only [ContinuousMap.comp_apply, smul_apply, RingHom.id_apply,
           FunLike.coe_smul, Pi.smul_apply,
           (hasSum_discSeries_apply _ _).tsum_eq.symm, smul_comm _ s]
         exact (hasSum_discSeries_apply c _).summable.tsum_const_smul s }
@@ -341,7 +341,7 @@ private theorem tsum_pow_smul_apply_add_eq_zero (hpE : IsSMulRegular E (p : ℤ_
   refine ((hpE.pow m).pow n).right_eq_zero_of_smul ?_
   rw [← hx, ← hs.tsum_const_smul]
   have hzero : ∑' k, x ^ k • c (a, k) = 0 := by
-    rw [← eval_natCast_val_add_mul S, hc, ContinuousMap.zero_apply]
+    rw [← eval_natCast_val_add_mul S, hc, zero_apply]
   have hprefix : ∑ k ∈ Finset.range n, x ^ k • c (a, k) = 0 :=
     Finset.sum_eq_zero fun k hk ↦ by rw [hn k (Finset.mem_range.mp hk), smul_zero]
   have htail := (summable_smul_apply c a fun k ↦ x ^ k).sum_add_tsum_nat_add n

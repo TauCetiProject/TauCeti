@@ -167,7 +167,7 @@ theorem inf'_abs_le_bestApproxError (f : C(Icc a b, ℝ)) {p : ℝ[X]}
     have := mul_pos (hpos i.castSucc) (hpos i.succ)
     nlinarith [hsign i]
   have hdeg := (q - p).le_natDegree_of_eval_mul_eval_neg
-    (Subtype.strictMono_coe _ |>.comp hx) halt
+    (Subtype.val_strictMono _ |>.comp hx) halt
   have := natDegree_sub_le q p
   omega
 

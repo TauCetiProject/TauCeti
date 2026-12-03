@@ -388,7 +388,8 @@ theorem hasFDerivAt_smulCoord_expGauge_prod_zero (y : Fin 4 → H^{(k : ℝ)}(�
       sub_zero, sub_apply, add_apply, neg_add_rev, ContinuousLinearMap.zero_comp,
       ContinuousLinearMap.comp_zero, ContinuousLinearMap.comp_add, ContinuousLinearMap.comp_apply,
       ContinuousLinearMap.coe_fst', ContinuousLinearMap.coe_snd', ContinuousLinearMap.proj_apply,
-      ContinuousLinearMap.precompL_apply, ContinuousLinearMap.bilinearRestrictScalars_apply_apply,
+      ContinuousLinearMap.precompL_apply, ContinuousLinearMap.bilinearRestrictScalars_apply,
+      ContinuousLinearMap.coe_restrictScalars',
       Submodule.coe_subtypeL, Submodule.subtype_apply, gaugeDirectionCoord_apply hk,
       Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
     abel

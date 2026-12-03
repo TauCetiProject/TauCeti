@@ -280,7 +280,7 @@ def periodLatticeEquivCocharacter : periodLattice I G ≃+ Additive (Circle →�
   right_inv ψ := Additive.toMul.injective (circleLift_unique _ _ fun t ↦ by
     rw [oneParameterSubgroup_apply, apply_circleExp_eq_lieExp_lieCoweight (I := I)]).symm
   map_add' X Y := Additive.toMul.injective <| ext_circleExp fun t ↦ by
-    simp only [toMul_add, toMul_ofMul, ContinuousMonoidHom.mul_apply,
+    simp only [toMul_add, toMul_ofMul, mul_apply,
       periodLatticeCocharacter_circleExp, AddSubgroup.coe_add, smul_add, lieExp_add]
 
 /-- The cocharacter of an element `X` of the period lattice sends `Circle.exp t` to `exp (t X)`. -/

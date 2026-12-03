@@ -159,13 +159,13 @@ structure IsHomotopyKSheaf : Prop where
   quasiIso_mayerVietorisDesc {K₁ K₂ K₃ K₄ : Compacts X} (h : Lattice.BicartSq K₁ K₂ K₃ K₄) :
     QuasiIso (F.mayerVietorisDesc h)
   exists_isColimit_quasiIso_desc (K : Compacts X) :
-    ∃ (c : Cocone ((Set.mono_coe K.compactNhds).functor.op ⋙ F)) (hc : IsColimit c),
+    ∃ (c : Cocone ((Set.subtypeVal_monotone K.compactNhds).functor.op ⋙ F)) (hc : IsColimit c),
       QuasiIso (hc.desc (F.coconeOfCompacts K))
 
 /-- In a homotopy K-sheaf, the map to `F(K)` from any colimit of the `F(K')` over the compact
 neighbourhoods `K'` of `K` is a quasi-isomorphism. -/
 theorem IsHomotopyKSheaf.quasiIso_desc (hF : F.IsHomotopyKSheaf) (K : Compacts X)
-    {c : Cocone ((Set.mono_coe K.compactNhds).functor.op ⋙ F)} (hc : IsColimit c) :
+    {c : Cocone ((Set.subtypeVal_monotone K.compactNhds).functor.op ⋙ F)} (hc : IsColimit c) :
     QuasiIso (hc.desc (F.coconeOfCompacts K)) := by
   obtain ⟨c', hc', _⟩ := hF.exists_isColimit_quasiIso_desc K
   rw [← hc.coconePointUniqueUpToIso_hom_desc hc']
@@ -185,7 +185,7 @@ theorem IsHomotopyKSheaf.of_iso {F G : KPresheaf (CochainComplex C ℤ) X} (e : 
   exists_isColimit_quasiIso_desc K := by
     obtain ⟨c, hc, _⟩ := hF.exists_isColimit_quasiIso_desc K
     -- transport the colimit cocone of `F` along `e`
-    let α := Functor.isoWhiskerLeft (Set.mono_coe K.compactNhds).functor.op e
+    let α := Functor.isoWhiskerLeft (Set.subtypeVal_monotone K.compactNhds).functor.op e
     let hc' := (IsColimit.precomposeInvEquiv α c).symm hc
     refine ⟨(Cocone.precompose α.inv).obj c, hc', ?_⟩
     have : hc'.desc (G.coconeOfCompacts K) = hc.desc (F.coconeOfCompacts K) ≫ e.hom.app (op K) :=
@@ -303,7 +303,7 @@ variable [HasFilteredColimitsOfSize.{w, w} C] [AB5OfSize.{w, w} C] [WeaklyLocall
 `K` is a quasi-isomorphism, then the cohomology of `F(K)` in each degree is the colimit of the
 cohomology of the `F(K')`, since cohomology commutes with filtered colimits. -/
 theorem nonempty_isColimit_coconeOfCompacts_homology (K : Compacts X)
-    {c : Cocone ((Set.mono_coe K.compactNhds).functor.op ⋙ F)} (hc : IsColimit c)
+    {c : Cocone ((Set.subtypeVal_monotone K.compactNhds).functor.op ⋙ F)} (hc : IsColimit c)
     [QuasiIso (hc.desc (F.coconeOfCompacts K))] (n : ℤ) :
     Nonempty (IsColimit (coconeOfCompacts (F ⋙ homologyFunctor C (ComplexShape.up ℤ) n) K)) := by
   -- the compact neighbourhoods of `K` form a nonempty cofiltered family

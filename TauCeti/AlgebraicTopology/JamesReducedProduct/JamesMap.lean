@@ -205,7 +205,7 @@ theorem jamesMap_homotopic (u' : C(X, ℝ≥0)) (hu' : ∀ x, u' x = 0 ↔ x = x
   have hH : ∀ (t : I) (f : JamesReducedProduct X x₀ →* MooreLoopSpace (ReducedSuspension X x₀)
       basepoint), (∀ x, f (letter x) = meridianOfLength x (v (x, t))) →
       ∀ w, lift G hG w t = f w := fun t f hf w ↦ by
-    have h : ((Pi.evalMonoidHom _ t).comp ContinuousMap.coeFnMonoidHom).comp
+    have h : ((Pi.evalMonoidHom _ t).comp (FunLike.coeMonoidHom _ _ _)).comp
         (lift G hG).toMonoidHom = f :=
       monoidHom_ext fun x _ ↦ by simp [G, hf x]
     exact DFunLike.congr_fun h w

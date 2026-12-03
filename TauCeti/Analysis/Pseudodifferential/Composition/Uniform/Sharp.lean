@@ -56,8 +56,8 @@ public section
 noncomputable section
 
 open MeasureTheory Real FourierTransform
-open ContinuousLinearMap (compL bilinearRestrictScalars_apply_apply compL_apply comp_apply
-  opNorm_comp_le le_opNorm integral_apply)
+open ContinuousLinearMap (compL bilinearRestrictScalars_apply coe_restrictScalars' compL_apply
+  comp_apply opNorm_comp_le le_opNorm integral_apply)
 open scoped ContDiff RealInnerProductSpace SchwartzMap Topology
 
 namespace TauCeti
@@ -169,7 +169,7 @@ private theorem uniformCompIntegrand_eq_bilinear (a : Symbol n W U m') (b : Symb
     uniformCompIntegrand a b p η = (compL ℂ V W U).bilinearRestrictScalars ℝ
       (((oneSubFrequencyLaplacian (m := m'))^[n + 1] a).coefficient (p.1, p.2 + (2 * π) • η))
       (𝓕 (weightedSlice b p.1 p.2) η) := by
-  simp only [uniformCompIntegrand, bilinearRestrictScalars_apply_apply, compL_apply]
+  simp only [uniformCompIntegrand, bilinearRestrictScalars_apply, coe_restrictScalars', compL_apply]
 
 private lemma coordinateDeriv_fst_uniformCompIntegrand (hb : b.IsUniform) (j : Fin n)
     (x ξ η : CoordinateSpace n) :
