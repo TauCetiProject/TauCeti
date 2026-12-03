@@ -15,11 +15,11 @@ import Mathlib.Algebra.Order.Floor.Extended
 
 Facts relating `ℕ∞`-valued packing and external covering numbers to finite separated sets and
 finite covers, and a criterion for sequences controlled by finite covers to tend to zero.
+The internal covering number is subadditive under union.
 
 ## Main results
 
 * `Metric.coveringNumber_union_le`: the covering number is subadditive under union.
-
 * `Metric.externalCoveringNumber_ne_top_iff`: finiteness of the external covering number
   is equivalent to existence of a finite cover.
 * `TauCeti.packingNumber_le_of_forall_finset_card_le`: a finite bound on the sizes of the finite

@@ -239,7 +239,8 @@ theorem upperBoxDim_mono (hAB : A ⊆ B) : upperBoxDim A ≤ upperBoxDim B := by
 /-- The upper box-counting dimension of `A ∪ B` is the maximum of the upper box-counting
 dimensions of `A` and `B`. -/
 @[simp]
-theorem upperBoxDim_union : upperBoxDim (A ∪ B) = max (upperBoxDim A) (upperBoxDim B) := by
+theorem upperBoxDim_union (A B : Set X) :
+    upperBoxDim (A ∪ B) = max (upperBoxDim A) (upperBoxDim B) := by
   refine le_antisymm (upperBoxDim_le_iff.2 fun d hd => ?_) ?_
   · obtain ⟨d₀, hdim, hd₀d⟩ := ENNReal.lt_iff_exists_nnreal_btwn.1 hd
     have hA : upperBoxDim A < d₀ := (le_max_left _ _).trans_lt hdim
