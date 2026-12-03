@@ -35,6 +35,10 @@ complement-distance statements amenable to separation by `(w - ζ)⁻¹` with `�
   `infEDist x (frontier s) = infEDist x sᶜ`.
 * `TauCeti.infDist_frontier_eq_infDist_compl`: for `x ∈ closure s`,
   `infDist x (frontier s) = infDist x sᶜ`.
+* `TauCeti.exists_ball_subset_inter_ball_of_mem`: if every ball of radius `ρ ≤ R` centred on
+  `frontier s` contains a ball of radius `c ρ` in `s`, with `c ≤ 1`, then every ball of radius
+  `r ≤ 2 R` centred in `s` contains a ball of radius `c r / 2` in `s`. This carries an interior
+  corkscrew condition from the frontier of a domain to all of its points.
 -/
 
 public section
@@ -73,5 +77,28 @@ theorem infEDist_frontier_eq_infEDist_compl (hx : x ∈ closure s) :
 theorem infDist_frontier_eq_infDist_compl (hx : x ∈ closure s) :
     infDist x (frontier s) = infDist x sᶜ := by
   rw [infDist, infDist, infEDist_frontier_eq_infEDist_compl hx]
+
+/-- **Corkscrew balls away from the frontier.** Let `s` be a set in a real seminormed space such
+that every ball `B(y, ρ)` centred on its frontier, with `0 < ρ ≤ R`, contains a ball of radius
+`c ρ` lying in `s`, where `c ≤ 1`. Then every ball `B(x, r)` centred in `s`, with
+`0 < r ≤ 2 R`, contains a ball of radius `c r / 2` lying in `s`. -/
+theorem exists_ball_subset_inter_ball_of_mem {c R : ℝ} (hc : c ≤ 1)
+    (hs : ∀ y ∈ frontier s, ∀ ρ, 0 < ρ → ρ ≤ R → ∃ w, ball w (c * ρ) ⊆ ball y ρ ∩ s)
+    (hx : x ∈ s) {r : ℝ} (hr : 0 < r) (hrR : r ≤ 2 * R) :
+    ∃ w, ball w (c / 2 * r) ⊆ ball x r ∩ s := by
+  by_cases hsub : ball x (r / 2) ⊆ s
+  · -- The ball `B(x, r / 2)` lies in `s`.
+    have hball : ball x (c / 2 * r) ⊆ ball x (r / 2) := ball_subset_ball (by nlinarith)
+    exact ⟨x, fun v hv => ⟨ball_subset_ball (by linarith) (hball hv), hsub (hball hv)⟩⟩
+  · -- A frontier point `y` within `r / 2` of `x`, and the ball at `y` of scale `r / 2`.
+    obtain ⟨y, hyx, hy⟩ := (convex_ball x (r / 2)).isPreconnected.inter_frontier_nonempty
+      ⟨x, mem_ball_self (half_pos hr), hx⟩ (not_subset.1 hsub)
+    obtain ⟨w, hw⟩ := hs y hy (r / 2) (half_pos hr) (by linarith)
+    refine ⟨w, fun v hv => ?_⟩
+    rw [show c / 2 * r = c * (r / 2) by ring] at hv
+    obtain ⟨hvy, hvs⟩ := hw hv
+    refine ⟨?_, hvs⟩
+    rw [mem_ball] at hvy hyx ⊢
+    linarith [dist_triangle v y x]
 
 end TauCeti
