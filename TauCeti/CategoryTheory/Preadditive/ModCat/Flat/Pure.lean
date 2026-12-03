@@ -93,7 +93,7 @@ theorem of_comp {N : ModCat.{v} C} {q : M ⟶ N} (h : IsPureEpi (p ≫ q)) : IsP
 
 /-- A morphism `φ` from a finitely presented module that vanishes on a morphism `t` from a
 finitely generated module lifts along a pure epimorphism to a morphism that still vanishes on
-`t`: lift the induced morphism out of the finitely presented cokernel of `t`. -/
+`t`. -/
 theorem exists_lift_of_comp_eq_zero (hp : IsPureEpi p) {X Y : ModCat.{v} C}
     (hX : IsFinitelyGeneratedFunctor X.obj) (hY : IsFinitelyPresentedFunctor Y.obj) (t : X ⟶ Y)
     (φ : Y ⟶ M) (h : t ≫ φ = 0) : ∃ ψ : Y ⟶ L, ψ ≫ p = φ ∧ t ≫ ψ = 0 := by

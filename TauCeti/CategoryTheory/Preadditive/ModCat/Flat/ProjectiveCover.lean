@@ -68,7 +68,7 @@ theorem IsPureEpi.isIso_of_isEssentialEpi {P M : ModCat.{v} C} [Projective P] {q
   exact isIso_of_mono_of_epi q
 
 /-- Every projective cover of a flat module over an essentially small preadditive category
-is an isomorphism, since epimorphisms onto flat modules are pure. -/
+is an isomorphism. -/
 theorem Flat.isIso_of_isEssentialEpi {P F : ModCat.{v} C} [Projective P] [F.Flat]
     {q : P ⟶ F} (hq : IsEssentialEpi q) : IsIso q :=
   have := hq.epi
