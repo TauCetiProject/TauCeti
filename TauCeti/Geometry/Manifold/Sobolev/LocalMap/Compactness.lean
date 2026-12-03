@@ -65,14 +65,11 @@ theorem equicontinuousOn_sourceChart_of_hasWeakMFDerivOnGroupoid
       p (volume.restrict Ω) ≤ B) :
     EquicontinuousOn (fun i ↦ u i ∘ q.symm) Ω := by
   obtain ⟨d, f, hf, hfi, -⟩ := hK.exists_contMDiff_injOn_injective_mfderiv_euclidean (I := I)
-  -- The standard Riemannian metric of the model space is smooth, hence continuous.
-  have : IsContinuousRiemannianBundle (EuclideanSpace ℝ (Fin d))
-      (fun x : EuclideanSpace ℝ (Fin d) ↦ TangentSpace 𝓘(ℝ, EuclideanSpace ℝ (Fin d)) x) :=
-    have : IsContMDiffRiemannianBundle 𝓘(ℝ, EuclideanSpace ℝ (Fin d)) ω (EuclideanSpace ℝ (Fin d))
-        (fun x : EuclideanSpace ℝ (Fin d) ↦ TangentSpace 𝓘(ℝ, EuclideanSpace ℝ (Fin d)) x) :=
-      ⟨⟨_, (riemannianMetricVectorSpace _).contMDiff, fun _ _ _ ↦ rfl⟩⟩
-    IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle
-      (IB := 𝓘(ℝ, EuclideanSpace ℝ (Fin d))) (n := ω)
+  -- The standard Riemannian metric of the model space is smooth
+  -- (`IsContMDiffRiemannianBundle.vectorSpace`), hence continuous.
+  have := IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle
+    (IB := 𝓘(ℝ, EuclideanSpace ℝ (Fin d))) (n := ω) (F := EuclideanSpace ℝ (Fin d))
+    (V := fun x : EuclideanSpace ℝ (Fin d) ↦ TangentSpace 𝓘(ℝ, EuclideanSpace ℝ (Fin d)) x)
   obtain ⟨C, hC0, hC'⟩ := hK.exists_pos_bound_norm_mfderiv (J := 𝓘(ℝ, EuclideanSpace ℝ (Fin d)))
     fun x _ ↦ (hf.of_le (by simp)).contMDiffAt
   lift C to ℝ≥0 using hC0.le
