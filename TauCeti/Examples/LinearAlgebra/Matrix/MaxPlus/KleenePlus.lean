@@ -32,22 +32,22 @@ theorem swap_apply (i j : Fin 2) : swap i j = if i = j then ⊥ else 0 :=
   (rfl)
 
 /-- Two steps of the swap give the max-plus identity. -/
-theorem swap_square : mpMul swap swap = mpOne := by
+theorem mpMul_swap_swap : mpMul swap swap = mpOne := by
   ext i j
   fin_cases i <;> fin_cases j <;>
     norm_num [mpMul_apply, swap_apply, mpOne_apply, Finset.univ_fin2]
 
 /-- The swap powers alternate between the max-plus identity and the swap. -/
-theorem swap_powers (k : ℕ) : mpPow swap k = if Even k then mpOne else swap := by
+theorem mpPow_swap (k : ℕ) : mpPow swap k = if Even k then mpOne else swap := by
   induction k with
   | zero => simp
   | succ k ih =>
     rw [mpPow_succ, ih]
-    by_cases hk : Even k <;> simp [hk, Nat.even_add_one, swap_square]
+    by_cases hk : Even k <;> simp [hk, Nat.even_add_one, mpMul_swap_swap]
 
 /-- Every positive-length closed walk in the swap has nonpositive weight. -/
-theorem swap_closed_walks_nonpos (k : ℕ) (i : Fin 2) : mpPow swap (k + 1) i i ≤ 0 := by
-  rw [swap_powers]
+theorem mpPow_swap_apply_self_nonpos (k : ℕ) (i : Fin 2) : mpPow swap (k + 1) i i ≤ 0 := by
+  rw [mpPow_swap]
   split_ifs <;> simp [swap_apply]
 
 /-- The Kleene plus of the swap has every entry equal to zero. -/
@@ -56,11 +56,11 @@ theorem kleenePlus_swap (i j : Fin 2) : kleenePlus swap i j = 0 := by
   have hI : Icc 1 (Fintype.card (Fin 2)) = {1, 2} := by decide
   rw [kleenePlus_apply, hI]
   fin_cases i <;> fin_cases j <;>
-    norm_num [swap_powers, mpOne_apply, swap_apply]
+    norm_num [mpPow_swap, mpOne_apply, swap_apply]
 
 /-- Every individual swap power has an entry `⊥`, despite its everywhere-finite Kleene plus. -/
 theorem exists_mpPow_swap_eq_bot (k : ℕ) : ∃ i j, mpPow swap k i j = ⊥ := by
-  rw [swap_powers]
+  rw [mpPow_swap]
   split_ifs
   · exact ⟨0, 1, by simp⟩
   · exact ⟨0, 0, by simp⟩
