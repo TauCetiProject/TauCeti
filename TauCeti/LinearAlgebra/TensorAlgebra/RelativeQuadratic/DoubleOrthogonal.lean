@@ -18,6 +18,12 @@ Apply evaluation on the original balanced tensor square to the right orthogonal 
 space. The resulting left annihilator recovers the original relations when the dual factors
 represent every right-linear functional and the right dual of the relation quotient separates
 points. The latter holds for a projective quotient, in particular over a semisimple right base.
+
+## Source
+
+Adapted from the unpublished `DGAInfinity-11.1-remaining-milestones` formalisation
+by The Tau Ceti contributors, stage 05 (`05-mixed-double-orthogonality.patch`,
+Git tree `7ccad13929f67629b4b46b1d4aab9584addd5a91`).
 -/
 
 public section

@@ -13,6 +13,12 @@ public import TauCeti.LinearAlgebra.TensorAlgebra.RelativeQuadratic.Basic
 An equivariant linear map carrying degree-two relations to relations induces a map of
 quadratic algebras under the base. An invertible change of generators identifying the
 two relation spaces induces an algebra equivalence.
+
+## Source
+
+Adapted from the unpublished `DGAInfinity-11.1-remaining-milestones` formalisation
+by The Tau Ceti contributors, stage 06 (`06-direct-left-quadratic-dual.patch`,
+Git tree `d66d6bb4e5d6d32f0975552067654e80128a4989`).
 -/
 
 public section

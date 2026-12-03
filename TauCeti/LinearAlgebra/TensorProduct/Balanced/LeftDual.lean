@@ -17,6 +17,13 @@ is an equivalence if the second original factor is finite projective on the left
 
 Mixed bidual evaluation on both factors of a balanced tensor identifies this left pairing
 with the original right pairing, with the two arguments interchanged.
+
+## Source
+
+The left pairing and mixed tensor comparison are adapted from the unpublished
+`DGAInfinity-11.1-remaining-milestones` formalisation by The Tau Ceti contributors,
+stage 06 (`06-direct-left-quadratic-dual.patch`, Git tree
+`d66d6bb4e5d6d32f0975552067654e80128a4989`).
 -/
 
 public section
