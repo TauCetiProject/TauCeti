@@ -260,6 +260,15 @@ instance (n : ℕ) : IsIso (τ n) :=
   ⟨⟨⟨⟨fun x ↦ x + 1, fun x ↦ add_right_comm x _ 1⟩, fun _ _ h ↦ by simpa using h⟩,
     by ext x; exact sub_add_cancel x 1, by ext x; exact add_sub_cancel_right x 1⟩⟩
 
+/-- The inverse of the cyclic operator is `x ↦ x + 1`. -/
+@[simp]
+lemma inv_τ_apply (n : ℕ) (x : ℤ) : inv (τ n) x = x + 1 := by
+  let σ : mk n ⟶ mk n :=
+    ⟨⟨fun x ↦ x + 1, fun x ↦ add_right_comm x _ 1⟩, fun _ _ h ↦ by simpa using h⟩
+  have : inv (τ n) = σ := IsIso.inv_eq_of_hom_inv_id (by ext x; exact sub_add_cancel x 1)
+  rw [this]
+  rfl
+
 /-- The `k`-th power of `τ_n` in the monoid `End [n]` is `x ↦ x - k`. -/
 @[simp]
 lemma τ_pow_apply (n k : ℕ) (x : ℤ) :
@@ -417,17 +426,10 @@ lemma δ_zero_comp_τ (n : ℕ) :
 @[simp]
 lemma τ_pow_asHom (n k : ℕ) :
     ((End.of (τ n)) ^ k).asHom =
-      ParacyclicCategory.toCyclic.map ((End.of (ParacyclicCategory.τ n)) ^ k).asHom := by
-  -- Both sides are morphisms of `[n]`, written `mk n` on the left and
-  -- `toCyclic.obj (ParacyclicCategory.mk n)` on the right; these agree by definition, which the
-  -- closing `exact` and `rfl` use.
-  induction k with
-  | zero =>
-    simp only [pow_zero, End.one_asHom]
-    exact (ParacyclicCategory.toCyclic.map_id _).symm
-  | succ k ih =>
-    simp only [pow_succ, End.mul_asHom, ih, Functor.map_comp, ParacyclicCategory.toCyclic_map_τ]
-    rfl
+      ParacyclicCategory.toCyclic.map ((End.of (ParacyclicCategory.τ n)) ^ k).asHom :=
+  -- `toCyclic.mapEnd` is a monoid hom sending `End.of (ParacyclicCategory.τ n)` to `End.of (τ n)`.
+  congrArg End.asHom (map_pow (ParacyclicCategory.toCyclic.mapEnd (ParacyclicCategory.mk n))
+    (End.of (ParacyclicCategory.τ n)) k).symm
 
 /-- `τ_n ^ k` is the identity of `[n]` in `Λ` exactly when `n + 1` divides `k`. -/
 lemma τ_pow_eq_one_iff (n k : ℕ) : (End.of (τ n)) ^ k = 1 ↔ n + 1 ∣ k := by
