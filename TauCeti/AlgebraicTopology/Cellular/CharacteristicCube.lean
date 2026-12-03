@@ -107,7 +107,7 @@ theorem exists_isCubicalRepresentative_characteristicCube (n : ℕ) (j : cell C 
 variable {C} in
 /-- Read on the Euclidean disk pair, the map of pairs `(Iⁿ, ∂Iⁿ) ⟶ (Xⁿ, Xⁿ⁻¹)` of the
 characteristic cube of the cell `j` is the characteristic map of `j`. -/
-private lemma diskBoundaryPairToCube_comp_cubeBoundaryPairHom (n : ℕ) (j : cell C n) :
+lemma diskBoundaryPairToCube_comp_cubeBoundaryPairHom (n : ℕ) (j : cell C n) :
     diskBoundaryPairToCube.{w} n ≫
         cubeBoundaryPairHom (characteristicCube C n j) (mapsTo_characteristicCube_boundary n j) =
       characteristicCellPairMap C j := by
