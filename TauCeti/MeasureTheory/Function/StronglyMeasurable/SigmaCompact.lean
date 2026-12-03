@@ -34,6 +34,8 @@ not σ-compact, can therefore take place inside a σ-compact set, where Fubini's
   strongly measurable function vanishes almost everywhere outside a σ-compact set.
 * `MeasureTheory.exists_isSigmaCompact_forall_ae_eq_zero`: countably many such functions vanish
   almost everywhere outside a single σ-compact set.
+* `Continuous.stronglyMeasurable_of_sigmaCompactSpace`: a continuous function on a σ-compact space
+  with pseudometrizable values is strongly measurable, its range being σ-compact and so separable.
 -/
 
 public section
@@ -74,3 +76,16 @@ theorem exists_isSigmaCompact_forall_ae_eq_zero {ι : Type*} [Countable ι] {f :
     ae_restrict_of_ae_restrict_of_subset (compl_subset_compl.2 (subset_iUnion t i)) (hft i)⟩
 
 end MeasureTheory
+
+/-- **Continuous functions on σ-compact spaces are strongly measurable.** A continuous function from
+a σ-compact space to a pseudometrizable space has σ-compact, hence separable, range, so it is
+strongly measurable without any second countability assumption. -/
+theorem Continuous.stronglyMeasurable_of_sigmaCompactSpace {α β : Type*} [TopologicalSpace α]
+    [SigmaCompactSpace α] [MeasurableSpace α] [OpensMeasurableSpace α] [TopologicalSpace β]
+    [TopologicalSpace.PseudoMetrizableSpace β] {f : α → β} (hf : Continuous f) :
+    MeasureTheory.StronglyMeasurable f := by
+  borelize β
+  refine stronglyMeasurable_iff_measurable_separable.2 ⟨hf.measurable, ?_⟩
+  obtain ⟨K, hK, hcover⟩ := isSigmaCompact_range hf
+  rw [← hcover]
+  exact TopologicalSpace.IsSeparable.iUnion fun k ↦ (hK k).isSeparable

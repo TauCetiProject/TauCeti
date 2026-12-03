@@ -26,7 +26,11 @@ member of the family is at most `C ≥ 0`, the integral has that seminorm at mos
 `μ.real Set.univ * C` (`TauCeti.Symbol.seminorm_integral_le`), as does any symbol whose
 coefficient is that pointwise integral (`TauCeti.Symbol.seminorm_le_of_coefficient_eq_integral`).
 For a probability measure, this is an average with seminorm at most `C`
-(`TauCeti.Symbol.seminorm_integral_le_of_probability`).
+(`TauCeti.Symbol.seminorm_integral_le_of_probability`). If every member vanishes at the positions
+outside one compact set, the integral has compact spatial support
+(`TauCeti.Symbol.hasCompactSpatialSupport_integral`). Under the same hypotheses on the jets and the
+estimates, the family is continuous into the symbols of every order `m' > m`
+(`TauCeti.Symbol.continuous_inclusion_of_continuous_jets`).
 
 Integration takes place in the coefficient operator space `V →L[ℂ] W`, with no
 finite-dimensionality assumption on `V` or `W`. The parameter space needs only a topology.
@@ -191,6 +195,13 @@ def integral : Symbol n V W m where
 theorem coefficient_integral (p : CoordinateSpace n × CoordinateSpace n) :
     (integral μ a hjets hbound).coefficient p = ∫ y, (a y).coefficient p ∂μ :=
   (rfl)
+
+/-- If all the members of a compact family vanish at the positions outside a compact set `K`, so
+does their integral, which therefore has compact spatial support. -/
+theorem hasCompactSpatialSupport_integral {K : Set (CoordinateSpace n)} (hK : IsCompact K)
+    (haK : ∀ y, ∀ x ∉ K, ∀ ξ, (a y).coefficient (x, ξ) = 0) :
+    (integral μ a hjets hbound).HasCompactSpatialSupport :=
+  hasCompactSpatialSupport_iff.2 ⟨K, hK, fun x hx ξ ↦ by simp [haK _ x hx]⟩
 
 /-- A parameter-uniform seminorm bound `C ≥ 0` becomes `μ.real univ * C` after integration. -/
 theorem seminorm_integral_le (K : TopologicalSpace.Compacts (CoordinateSpace n))
@@ -397,6 +408,36 @@ theorem integral_dirac (y₀ : Y) (a : Y → Symbol n V W m)
 end CompleteCoefficients
 
 end IntegralAlgebra
+
+section Continuity
+
+variable {Y : Type*} [TopologicalSpace Y] {n : ℕ} {V W : Type*} [NormedAddCommGroup V]
+  [NormedSpace ℂ V] [NormedAddCommGroup W] [NormedSpace ℂ W] {m m' : ℝ} (a : Y → Symbol n V W m)
+  (hjets : ∀ k : ℕ, Continuous
+    (fun p : Y × (CoordinateSpace n × CoordinateSpace n) ↦
+      iteratedFDeriv ℝ k (a p.1).coefficient p.2))
+  (hbound : ∀ K : Set (CoordinateSpace n), IsCompact K → ∀ α β : List (Fin n),
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ y : Y, ∀ x ∈ K, ∀ ξ,
+      ‖mixedDeriv α β (a y).coefficient x ξ‖ ≤
+        C * (1 + ‖ξ‖ ^ 2) ^ ((m - β.length) / 2))
+
+include hjets hbound in
+/-- **Continuity into a larger symbol class.** A family `y ↦ a y` of symbols of order `m` satisfying
+the hypotheses of `TauCeti.Symbol.integral`, namely jets jointly continuous in `y` and the
+position-frequency variables and estimates on each compact set of positions with constants
+independent of `y`, is continuous into the symbols of every order `m' > m`. -/
+theorem continuous_inclusion_of_continuous_jets (h : m < m') :
+    Continuous fun y ↦ inclusion h.le (a y) := by
+  refine continuousOn_univ.1 (continuousOn_inclusion_of_continuousOn_mixedDeriv h
+    (fun α β ↦ Continuous.continuousOn ?_) fun _ _ K hK α β ↦ ?_)
+  · exact ((ContinuousMultilinearMap.apply ℝ _ _ fun i ↦
+      (mixedDirections α β).get i).continuous.comp (hjets _)).congr fun q ↦
+        (mixedDeriv_eq_iteratedFDeriv α β ((a q.1).contDiff_coefficient.of_le (by simp))
+          q.2.1 q.2.2).symm
+  · obtain ⟨C, -, hC⟩ := hbound K hK α β
+    exact ⟨C, Filter.Eventually.of_forall fun y ↦ hC y⟩
+
+end Continuity
 
 end TauCeti.Symbol
 

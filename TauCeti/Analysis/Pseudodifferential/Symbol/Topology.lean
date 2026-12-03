@@ -10,6 +10,7 @@ public import Mathlib.Topology.Algebra.UniformFilterBasis
 public import Mathlib.Topology.Sets.Compacts
 public import TauCeti.Analysis.Normed.Module.Seminorm.WeightedSup
 public import TauCeti.Analysis.Pseudodifferential.Symbol.Map
+import Mathlib.Topology.UniformSpace.HeineCantor
 
 /-!
 # The topology of the symbol classes `S^m_{1,0}`
@@ -61,7 +62,13 @@ The main results are:
   with one factor fixed it is a continuous linear map (`TauCeti.Symbol.compLeftCLM`,
   `TauCeti.Symbol.compRightCLM`);
 * `TauCeti.Symbol.continuous_smulLeft`: multiplication by a smooth function of the position, the
-  composition with a fixed symbol of order `0`, is continuous.
+  composition with a fixed symbol of order `0`, is continuous;
+* `TauCeti.Symbol.continuousOn_inclusion_of_continuousOn_mixedDeriv`: a family of symbols of
+  order `m` with jointly continuous mixed derivatives and locally parameter-uniform estimates is
+  continuous into the symbols of every order `m' > m`. It applies
+  `TauCeti.Symbol.tendsto_inclusion_of_eventually_bound`, since at bounded frequencies the
+  derivatives are uniformly continuous in the parameter.
+  `TauCeti.ParameterSymbol.continuousOn_inclusion_toSymbol` is an instance of this criterion.
 
 On a nonempty compact set, the constant symbol `T` has seminorm `‖T‖` without derivatives; with
 any derivative its seminorms vanish (`TauCeti.Symbol.seminorm_const_nil_nil`,
@@ -642,6 +649,64 @@ theorem _root_.Continuous.symbol_comp {X : Type*} [TopologicalSpace X] {b : X �
   continuous_comp.comp (hb.prodMk ha)
 
 end Comp
+
+/-! ### Continuity of families in a larger symbol class -/
+
+section FamilyContinuity
+
+open Filter Topology Set
+
+variable {Y : Type*} [TopologicalSpace Y]
+
+/-- **Bounded frequencies.** If the derivatives `∂ₓ^α ∂_ξ^β (a y)(x, ξ)` are jointly continuous on
+`S × ℝⁿ × ℝⁿ`, then near `y₀ ∈ S` within `S` the derivatives of `a y` and `a y₀` differ by less than
+`ε ⟨ξ⟩ ^ (2 r)` at the positions of a compact set and the frequencies of a ball, by uniform
+continuity on a compact set. -/
+private theorem eventually_norm_sub_mixedDeriv_lt_of_norm_le {a : Y → Symbol n V W m}
+    {S : Set Y} {α β : List (Fin n)}
+    (hcont : ContinuousOn (fun q : Y × (CoordinateSpace n × CoordinateSpace n) ↦
+      mixedDeriv α β (a q.1).coefficient q.2.1 q.2.2) (S ×ˢ univ))
+    {y₀ : Y} (hy₀ : y₀ ∈ S) {K : Set (CoordinateSpace n)} (hK : IsCompact K) {ε : ℝ}
+    (hε : 0 < ε) (r R : ℝ) :
+    ∀ᶠ y in 𝓝[S] y₀, ∀ x ∈ K, ∀ ξ : CoordinateSpace n, ‖ξ‖ ≤ R →
+      ‖mixedDeriv α β (a y).coefficient x ξ - mixedDeriv α β (a y₀).coefficient x ξ‖ <
+        ε * (1 + ‖ξ‖ ^ 2) ^ r := by
+  -- The derivatives divided by `⟨ξ⟩ ^ (2 r)` are jointly continuous.
+  set G : Y → CoordinateSpace n × CoordinateSpace n → V →L[ℂ] W := fun y q ↦
+    ((1 + ‖q.2‖ ^ 2) ^ r)⁻¹ • mixedDeriv α β (a y).coefficient q.1 q.2
+  have hG : ContinuousOn (Function.uncurry G) (S ×ˢ (K ×ˢ Metric.closedBall 0 R)) :=
+    (((Continuous.rpow_const (by fun_prop) fun _ ↦ Or.inl (by positivity)).inv₀
+      fun _ ↦ by positivity).continuousOn.smul hcont).mono (prod_mono le_rfl (subset_univ _))
+  obtain ⟨v, hv, hvG⟩ := (hK.prod (isCompact_closedBall 0 R)).mem_uniformity_of_prod hG hy₀
+    (Metric.dist_mem_uniformity hε)
+  filter_upwards [hv] with y hyv x hx ξ hξ
+  have hw : 0 < (1 + ‖ξ‖ ^ 2) ^ r := by positivity
+  have h' := hvG y hyv (x, ξ) ⟨hx, mem_closedBall_zero_iff.2 hξ⟩
+  rw [Set.mem_ofPred_eq, dist_eq_norm] at h'
+  have h'' : ((1 + ‖ξ‖ ^ 2) ^ r)⁻¹ *
+      ‖mixedDeriv α β (a y).coefficient x ξ - mixedDeriv α β (a y₀).coefficient x ξ‖ < ε := by
+    simpa only [G, ← smul_sub, norm_smul, Real.norm_of_nonneg (inv_nonneg.2 hw.le)] using h'
+  rwa [inv_mul_lt_iff₀ hw, mul_comm] at h''
+
+/-- **Continuity into a larger symbol class.** Let `y ↦ a y` be a family of symbols of order `m`
+whose mixed derivatives `∂ₓ^α ∂_ξ^β (a y)(x, ξ)` are jointly continuous on `S × ℝⁿ × ℝⁿ`, and whose
+estimates on each compact set of positions hold, near each point of `S` within `S`, with a constant
+independent of the parameter. Then for `m < m'` the family is continuous on `S` into the symbols of
+order `m'`. -/
+theorem continuousOn_inclusion_of_continuousOn_mixedDeriv {a : Y → Symbol n V W m} {S : Set Y}
+    (h : m < m')
+    (hcont : ∀ α β : List (Fin n), ContinuousOn
+      (fun q : Y × (CoordinateSpace n × CoordinateSpace n) ↦
+        mixedDeriv α β (a q.1).coefficient q.2.1 q.2.2) (S ×ˢ univ))
+    (hbound : ∀ y₀ ∈ S, ∀ K : Set (CoordinateSpace n), IsCompact K → ∀ α β : List (Fin n),
+      ∃ C : ℝ, ∀ᶠ y in 𝓝[S] y₀, ∀ x ∈ K, ∀ ξ,
+        ‖mixedDeriv α β (a y).coefficient x ξ‖ ≤ C * (1 + ‖ξ‖ ^ 2) ^ ((m - β.length) / 2)) :
+    ContinuousOn (fun y ↦ inclusion h.le (a y)) S := fun y₀ hy₀ ↦
+  tendsto_inclusion_of_eventually_bound h (fun K α β ↦ hbound y₀ hy₀ K K.isCompact α β)
+    fun K α β ρ _ hε ↦ (eventually_norm_sub_mixedDeriv_lt_of_norm_le (hcont α β) hy₀ K.isCompact
+      hε ((m' - β.length) / 2) ρ).mono fun _ hy x hx ξ hξ ↦ (hy x hx ξ hξ).le
+
+end FamilyContinuity
 
 section SmulLeft
 

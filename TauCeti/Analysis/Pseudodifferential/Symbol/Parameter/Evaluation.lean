@@ -39,8 +39,10 @@ The symbols `a(z)` depend continuously on `z ∈ Λ` as soon as they are viewed 
 larger order `m' > m` (`TauCeti.ParameterSymbol.continuousOn_inclusion_toSymbol`): at high
 frequencies the difference `a(z) - a(z₀)` is small relative to `⟨ξ⟩ ^ m'` because it has order `m`,
 uniformly for `z` near `z₀`, and at bounded frequencies the coefficient is uniformly continuous.
-Combined with the continuity of quantization in the symbol, this makes `z ↦ Op(a(z))` continuous in
-operator norm, as needed to integrate the operators along a contour.
+This is the general criterion `TauCeti.Symbol.continuousOn_inclusion_of_continuousOn_mixedDeriv`
+applied to the estimates near each `z₀`. Combined with the continuity of quantization in the
+symbol, this makes `z ↦ Op(a(z))` continuous in operator norm, as needed to integrate the operators
+along a contour.
 
 ## Main declarations
 
@@ -314,77 +316,36 @@ private theorem continuousOn_mixedDeriv_coefficient (a : ParameterSymbol n Λ V 
   exact ((ContinuousMultilinearMap.apply ℝ _ _ _).continuous.comp
     (ContinuousMultilinearMap.compContinuousLinearMapL _).continuous).continuousAt.comp hc
 
-/-- **Uniform bounds.** Near a spectral parameter `z₀ ∈ Λ`, the derivatives
-`∂ₓ^α ∂_ξ^β a((x, ξ), z)` at the positions of a compact set are bounded by a multiple of
-`⟨ξ⟩ ^ (m - |β|)`, uniformly in `z`. -/
-private theorem exists_eventually_norm_mixedDeriv_le (a : ParameterSymbol n Λ V W m)
+/-- Near a spectral parameter `z₀ ∈ Λ`, the derivatives `∂ₓ^α ∂_ξ^β a((x, ξ), z)` at the positions
+of a compact set are bounded by a multiple of `⟨ξ⟩ ^ (m - |β|)`, with a constant independent of
+`z`. -/
+private theorem exists_eventually_norm_mixedDeriv_toSymbol_le (a : ParameterSymbol n Λ V W m)
     {K : Set (CoordinateSpace n)} (hK : IsCompact K) (α β : List (Fin n)) {z₀ : ℂ}
     (hz₀ : z₀ ∈ Λ) :
-    ∃ C : ℝ, ∀ᶠ z in 𝓝 z₀, ∀ x ∈ K, ∀ ξ : CoordinateSpace n,
-      ‖mixedDeriv α β (fun q => a.coefficient (q, z)) x ξ‖ ≤
+    ∃ C : ℝ, ∀ᶠ z in 𝓝[Λ] z₀, ∀ x ∈ K, ∀ ξ : CoordinateSpace n,
+      ‖mixedDeriv α β (a.toSymbol z).coefficient x ξ‖ ≤
         C * (1 + ‖ξ‖ ^ 2) ^ ((m - β.length) / 2) := by
-  set μ := m - β.length
   obtain ⟨r, hr, hball⟩ := Metric.isOpen_iff.1 Λ.isOpen z₀ hz₀
   obtain ⟨D, hD0, hD⟩ := a.exists_norm_mixedDeriv_coefficient_le hK α β
-  set E := (3 * (1 + (‖z₀‖ + r))) ^ (|μ| / 2)
-  refine ⟨D * E, ?_⟩
-  filter_upwards [Metric.ball_mem_nhds z₀ hr] with z hz x hx ξ
+  refine ⟨D * (3 * (1 + (‖z₀‖ + r))) ^ (|m - β.length| / 2), ?_⟩
+  filter_upwards [mem_nhdsWithin_of_mem_nhds (Metric.ball_mem_nhds z₀ hr)] with z hz x hx ξ
   have hz' : ‖z‖ ≤ ‖z₀‖ + r := by
     have := norm_le_norm_add_norm_sub' z z₀
     rw [← dist_eq_norm] at this
     linarith [Metric.mem_ball.1 hz]
   refine (hD x hx ξ z (hball hz)).trans ?_
   rw [mul_assoc]
-  exact mul_le_mul_of_nonneg_left ((parameterWeight_rpow_le_mul_one_add_norm_sq_rpow ξ z μ).trans
+  exact mul_le_mul_of_nonneg_left ((parameterWeight_rpow_le_mul_one_add_norm_sq_rpow ξ z _).trans
     (mul_le_mul_of_nonneg_right (Real.rpow_le_rpow (by positivity) (by linarith)
       (by positivity)) (by positivity))) hD0
-
-/-- **Bounded frequencies.** Near a spectral parameter `z₀ ∈ Λ`, the derivatives
-`∂ₓ^α ∂_ξ^β a((x, ξ), z)` and `∂ₓ^α ∂_ξ^β a((x, ξ), z₀)` differ by less than `ε ⟨ξ⟩ ^ r` at the
-positions of a compact set and the frequencies of a ball, by uniform continuity on a compact set. -/
-private theorem eventually_norm_sub_mixedDeriv_lt_of_norm_le (a : ParameterSymbol n Λ V W m)
-    {K : Set (CoordinateSpace n)} (hK : IsCompact K) (α β : List (Fin n)) {z₀ : ℂ}
-    (hz₀ : z₀ ∈ Λ) {ε : ℝ} (hε : 0 < ε) (r R : ℝ) :
-    ∀ᶠ z in 𝓝 z₀, ∀ x ∈ K, ∀ ξ : CoordinateSpace n, ‖ξ‖ ≤ R →
-      ‖mixedDeriv α β (fun q => a.coefficient (q, z)) x ξ -
-          mixedDeriv α β (fun q => a.coefficient (q, z₀)) x ξ‖ < ε * (1 + ‖ξ‖ ^ 2) ^ r := by
-  -- The derivatives divided by `⟨ξ⟩ ^ (2 r)` are jointly continuous.
-  set G : ℂ → CoordinateSpace n × CoordinateSpace n → V →L[ℂ] W :=
-    fun z q => ((1 + ‖q.2‖ ^ 2) ^ r)⁻¹ • mixedDeriv α β (fun q => a.coefficient (q, z)) q.1 q.2
-  have hG : ContinuousOn (Function.uncurry G) ((Λ : Set ℂ) ×ˢ (K ×ˢ Metric.closedBall 0 R)) := by
-    have hw : ContinuousOn (fun p : ℂ × (CoordinateSpace n × CoordinateSpace n) =>
-        ((1 + ‖p.2.2‖ ^ 2) ^ r)⁻¹) univ :=
-      ((Continuous.rpow_const (by fun_prop) fun _ => Or.inl (by positivity)).continuousOn).inv₀
-        fun _ _ => (by positivity)
-    exact (hw.mono (subset_univ _)).smul ((a.continuousOn_mixedDeriv_coefficient α β).mono
-      (prod_mono le_rfl (subset_univ _)))
-  obtain ⟨v, hv, hvG⟩ := (hK.prod (isCompact_closedBall 0 R)).mem_uniformity_of_prod hG hz₀
-    (Metric.dist_mem_uniformity hε)
-  rw [Λ.isOpen.nhdsWithin_eq hz₀] at hv
-  filter_upwards [hv] with z hzv x hx ξ hξ
-  have hw : 0 < (1 + ‖ξ‖ ^ 2) ^ r := by positivity
-  have h' := hvG z hzv (x, ξ) ⟨hx, mem_closedBall_zero_iff.2 hξ⟩
-  rw [Set.mem_ofPred_eq, dist_eq_norm] at h'
-  have h'' : ((1 + ‖ξ‖ ^ 2) ^ r)⁻¹ * ‖mixedDeriv α β (fun q => a.coefficient (q, z)) x ξ -
-      mixedDeriv α β (fun q => a.coefficient (q, z₀)) x ξ‖ < ε := by
-    simpa only [G, ← smul_sub, norm_smul, Real.norm_of_nonneg (inv_nonneg.2 hw.le)] using h'
-  rwa [inv_mul_lt_iff₀ hw, mul_comm] at h''
 
 /-- **Continuity in the spectral parameter.** For `m < m'`, the symbols `a(z)` of a
 parameter-dependent symbol of order `m` at the spectral parameters `z ∈ Λ`, viewed as symbols of
 order `m'`, depend continuously on `z` in the topology of `S^{m'}`. -/
 theorem continuousOn_inclusion_toSymbol (a : ParameterSymbol n Λ V W m) (h : m < m') :
-    ContinuousOn (fun z => Symbol.inclusion h.le (a.toSymbol z)) Λ := by
-  refine fun z₀ hz₀ => ContinuousAt.continuousWithinAt ?_
-  have hc (w : ℂ) : (a.toSymbol w).coefficient = fun q => a.coefficient (q, w) :=
-    funext fun q => by simp
-  refine Symbol.tendsto_inclusion_of_eventually_bound h (fun K α β => ?_)
-    fun K α β ρ ε hε => ?_
-  · simp only [hc]
-    exact a.exists_eventually_norm_mixedDeriv_le K.isCompact α β hz₀
-  · filter_upwards [a.eventually_norm_sub_mixedDeriv_lt_of_norm_le K.isCompact α β hz₀ hε
-      ((m' - β.length) / 2) ρ] with z hz x hx ξ hξ
-    simpa only [hc] using (hz x hx ξ hξ).le
+    ContinuousOn (fun z => Symbol.inclusion h.le (a.toSymbol z)) Λ :=
+  Symbol.continuousOn_inclusion_of_continuousOn_mixedDeriv h a.continuousOn_mixedDeriv_coefficient
+    fun _ hz₀ _ hK α β => a.exists_eventually_norm_mixedDeriv_toSymbol_le hK α β hz₀
 
 end ParameterSymbol
 
