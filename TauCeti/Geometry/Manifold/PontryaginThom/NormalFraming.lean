@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Manifold.TubularNeighborhood.Riemannian.Coordinat
 public import TauCeti.Geometry.Manifold.VectorBundle.Trivialization
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Prod.Basic
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.RadialContraction
+import TauCeti.Geometry.Manifold.MFDeriv.Prod
 import TauCeti.Geometry.Manifold.SmoothEmbedding.NormalSpace.Riemannian
 import TauCeti.Geometry.Manifold.VectorBundle.ZeroSection
 
@@ -25,7 +26,7 @@ differential of `τ` along the fibre `V` at a core point `(x, 0)`, read modulo t
 
 into the intrinsic normal space of `f` (`Manifold.IsImmersion.NormalSpace`), the **normal framing
 induced by `τ`** (`Manifold.IsImmersion.tubeNormalMap`). When `τ` is a local diffeomorphism along
-the core it is injective (`Manifold.IsImmersion.injective_tubeNormalMap`), so in the expected
+the core it is injective (`Manifold.IsImmersion.tubeNormalMap_injective`), so in the expected
 codimension it identifies `V` with the normal space: `τ` frames the normal bundle of `f`.
 
 The collapse of a tube depends, up to homotopy, only on the transition fibre derivative
@@ -48,7 +49,7 @@ identifies that derivative with the change of normal framing:
   generally it suffices that the two normal framings differ by a family of linear automorphisms
   homotopic to the identity
   (`TauCeti.IsFramedTube.pontryaginThomCollapseMap_homotopicRel_of_tubeNormalMap`);
-* every smooth framing `φ : ν ≅ M × P` of the normal bundle of a smooth embedding of a compact
+* every smooth framing `φ : ν ≅ S × P` of the normal bundle of a smooth embedding of a compact
   manifold is induced by a smooth tube, inside any prescribed neighbourhood of the image
   (`TauCeti.SmoothEmbedding.exists_isFramedTube_tubeNormalMap_eq`): the normal exponential of an
   auxiliary Riemannian metric, which along the zero section sends a normal vector to its
@@ -104,34 +105,23 @@ variable {E H S F G M V : Type*}
 the core point `(x, 0)`: the differential of `τ` on the fibre direction `V`, followed by the
 projection of `T_{f x} M` onto the normal space `T_{f x} M ⧸ df(T_x S)`
 (`Manifold.IsImmersion.NormalSpace`). For a tube that is a local diffeomorphism along the core it
-is a linear isomorphism of `V` onto the normal space
-(`Manifold.IsImmersion.injective_tubeNormalMap`), so it reads the tube as a framing of the normal
-bundle of `f`. -/
+is injective (`Manifold.IsImmersion.tubeNormalMap_injective`), hence in the expected codimension
+an isomorphism of `V` onto the normal space, so it reads the tube as a framing of the normal bundle
+of `f`. -/
 noncomputable def tubeNormalMap (hf : IsImmersion I J m f) (hm : m ≠ 0) (τ : S × V → M)
     (x : S) : V →L[ℝ] hf.NormalSpace x hm :=
   (hf.normalClassL x hm : F →L[ℝ] hf.NormalSpace x hm) ∘L
     (mfderiv (I.prod 𝓘(ℝ, V)) J τ (x, 0) : E × V →L[ℝ] F) ∘L ContinuousLinearMap.inr ℝ E V
 
 /-- The induced normal framing sends `v` to the normal class of `dτ_(x,0) (0, v)`. -/
+@[simp]
 theorem tubeNormalMap_apply (hf : IsImmersion I J m f) (hm : m ≠ 0) (τ : S × V → M) (x : S)
     (v : V) :
     hf.tubeNormalMap hm τ x v =
       hf.normalClass x hm (mfderiv (I.prod 𝓘(ℝ, V)) J τ (x, 0) (0, v)) := by
   simp only [tubeNormalMap, ContinuousLinearMap.coe_comp, comp_apply, normalClassL_apply]
-  rfl
-
-/-- Along the slice `S × {y₀}`, a map `τ : S × N' → M` restricting to `f` near `x` has
-differential `df` on the base direction: `dτ_(x,y₀) (u, 0) = df_x u`. -/
-theorem _root_.MDifferentiableAt.mfderiv_apply_inl_eq_of_eventuallyEq {E' H' N' : Type*}
-    [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'}
-    [TopologicalSpace N'] [ChartedSpace H' N'] {τ : S × N' → M} {x : S} {y₀ : N'}
-    (hτ : MDifferentiableAt (I.prod I') J τ (x, y₀)) (hcore : (fun y ↦ τ (y, y₀)) =ᶠ[𝓝 x] f)
-    (u : TangentSpace I x) :
-    mfderiv (I.prod I') J τ (x, y₀) (u, 0) = mfderiv I J f x u := by
-  have hz : HasMFDerivAt I (I.prod I') (fun y ↦ (y, y₀)) x (ContinuousLinearMap.inl ℝ E E') :=
-    (hasMFDerivAt_id x).prodMk (hasMFDerivAt_const y₀ x)
-  have h := ((hτ.hasMFDerivAt.comp x hz).congr_of_eventuallyEq_abuse hcore.symm).mfderiv
-  rw [h]
+  -- `inr v` is `(0, v)` by definition; `inr_apply` cannot rewrite it here, as `inr` lands in the
+  -- model space `E × V` while `dτ` is applied in the definitionally equal tangent space.
   rfl
 
 /-- **The induced normal framings of two tubes differ by their transition fibre derivative.** Let
@@ -165,6 +155,8 @@ theorem tubeNormalMap_comp_transitionFDeriv (hf : IsImmersion I J m f) (hm : m �
   rw [hsplit]
   -- The two representatives differ by `df w.1`, which is tangent to `f`.
   refine (hf.normalClass_eq_iff x hm _ _).2 ⟨-w.1, ?_⟩
+  -- The witness of `normalClass_eq_iff` is a tangent vector of `f`; its image under `df` and the
+  -- difference of representatives are read in the model space `F` underlying `T_{f x} M`.
   change df (-w.1) = d₀ (0, w.2) - (df w.1 + d₀ (0, w.2))
   rw [map_neg]
   abel
@@ -172,7 +164,7 @@ theorem tubeNormalMap_comp_transitionFDeriv (hf : IsImmersion I J m f) (hm : m �
 /-- **The normal framing induced by a tube is injective** at a core point `(x, 0)` where the tube
 restricts to `f` nearby and has invertible differential: a fibre vector whose image is tangent to
 `f` is zero. -/
-theorem injective_tubeNormalMap (hf : IsImmersion I J m f) (hm : m ≠ 0) {τ : S × V → M} {x : S}
+theorem tubeNormalMap_injective (hf : IsImmersion I J m f) (hm : m ≠ 0) {τ : S × V → M} {x : S}
     (hτ : MDifferentiableAt (I.prod 𝓘(ℝ, V)) J τ (x, 0))
     (hinv : (mfderiv (I.prod 𝓘(ℝ, V)) J τ (x, 0)).IsInvertible)
     (hcore : (fun y ↦ τ (y, 0)) =ᶠ[𝓝 x] f) :
@@ -202,7 +194,7 @@ theorem transitionFDeriv_eq_iff_tubeNormalMap_eq_comp (hf : IsImmersion I J m f)
       hf.tubeNormalMap hm τ₁ x = hf.tubeNormalMap hm τ₀ x ∘L A := by
   rw [← tubeNormalMap_comp_transitionFDeriv hf hm τ₁ hτ₀ hinv hcore]
   refine ⟨fun h ↦ h ▸ rfl, fun h ↦ ContinuousLinearMap.ext fun v ↦ ?_⟩
-  exact injective_tubeNormalMap hf hm hτ₀ hinv hcore (DFunLike.congr_fun h v)
+  exact tubeNormalMap_injective hf hm hτ₀ hinv hcore (DFunLike.congr_fun h v)
 
 /-- **Reparametrizing the fibre of a tube.** If `ρ : V → V` fixes `0` with derivative `A` there,
 the tube `τ ∘ (id × ρ)`, which sends `(x, v)` to `τ (x, ρ v)`, induces the normal framing of `τ`
@@ -219,7 +211,8 @@ theorem tubeNormalMap_comp_prodMap (hf : IsImmersion I J m f) (hm : m ≠ 0) {τ
     (congrArg (Prod.mk x) hρ0) (0, v)
   rw [hd.mfderiv] at h
   rw [ContinuousLinearMap.comp_apply, tubeNormalMap_apply, tubeNormalMap_apply, h]
-  -- The differential of `id × ρ` sends `(0, v)` to `(0, A v)`.
+  -- The differential `fst.prod (A ∘L snd)` of `id × ρ` sends `(0, v)` to `(0, A v)` by definition,
+  -- through the identification of the tangent space with the model space `E × V`.
   rfl
 
 end Manifold.IsImmersion
@@ -308,7 +301,7 @@ private theorem tubeNormalMap_normalExp_comp [RiemannianBundle (fun y : N ↦ Ta
   have : IsManifold I (1 + 1) M := .of_le (n := ∞) (by norm_cast)
   have hσ0 : σ (x, 0) = zeroSection P (fun x ↦ f.isImmersion.NormalSpace x hn) x := by
     rw [hσL, map_zero]
-    rfl
+    simp [zeroSection]
   have hΨd : MDifferentiableAt (I.prod 𝓘(ℝ, P)) J Ψ
       (zeroSection P (fun x ↦ f.isImmersion.NormalSpace x hn) x) :=
     (Ψ.isLocalDiffeomorphAt _ _ _ hzero).mdifferentiableAt (by simp)
@@ -376,7 +369,7 @@ private theorem exists_isFramedTube_tubeNormalMap_eq_of_riemannian [Nonempty M] 
     exact (φ.mk_symm (hbase x) u).symm
   have hΦ0 (x : M) : Φ.symm (x, 0) = zeroSection P (fun x ↦ f.isImmersion.NormalSpace x hn) x := by
     rw [hΦ, ← φ.symmₗ_apply (R := ℝ) (hbase x), map_zero]
-    rfl
+    simp [zeroSection]
   -- By compactness of `M`, the preimage of the source of `Ψ` contains `M × B(0, r)` for a
   -- Euclidean ball `B(0, r)`, which the radial contraction `ρ` maps `P` onto.
   have hx0 (x : M) : Φ.symm (x, 0) ∈ Ψ.source := (hΦ0 x).symm ▸ hzero x
@@ -406,7 +399,7 @@ private theorem exists_isFramedTube_tubeNormalMap_eq_of_riemannian [Nonempty M] 
   refine ⟨_, ⟨.of_continuous_injective_isOpenMap hτ.contMDiff.continuous hinj hτ.isOpenMap,
     fun x ↦ ?_⟩, hτ, range_subset_iff.2 fun p ↦ hΨO (Ψ.map_source (hsrc p)), fun x v ↦ ?_⟩
   · -- On the core, `τ (x, 0) = Ψ (0_x)`, the normal exponential of the zero vector.
-    change Ψ (Φ.symm (x, ρ 0)) = f x
+    simp only [Function.comp_apply, Prod.map_apply, _root_.id]
     rw [hρ0, hΦ0]
     exact (congrFun hΨ _).trans (f.normalExp_zeroSection hn x)
   -- The radial contraction has derivative the identity at `0`, so `τ` induces the normal framing
