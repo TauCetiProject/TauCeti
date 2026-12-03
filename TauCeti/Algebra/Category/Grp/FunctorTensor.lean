@@ -239,15 +239,16 @@ lemma objectwiseTensor.shortExact_map_obj {S : ShortComplex (C ⥤ AddCommGrpCat
     (hS : S.ShortExact) [S.X₃.HasFlatValues] (K : C ⥤ AddCommGrpCat.{w}) :
     (S.map ((objectwiseTensor C).obj K)).ShortExact := by
   have hSc (c : C) := hS.map_of_exact ((evaluation C AddCommGrpCat.{w}).obj c)
+  have hsurj (c : C) : Function.Surjective (S.g.app c) :=
+    (AddCommGrpCat.epi_iff_surjective _).mp (hSc c).epi_g
+  have hex (c : C) : Function.Exact (S.f.app c) (S.g.app c) :=
+    (ShortComplex.ab_exact_iff_function_exact _).mp (hSc c).exact
   refine ShortComplex.shortExact_of_forall_function_exact (fun c ↦ ?_)
-    (fun c ↦ lTensor_exact (K.obj c) ((ShortComplex.ab_exact_iff_function_exact _).mp (hSc c).exact)
-      ((AddCommGrpCat.epi_iff_surjective _).mp (hSc c).epi_g))
-    (fun c ↦ LinearMap.lTensor_surjective (K.obj c)
-      ((AddCommGrpCat.epi_iff_surjective _).mp (hSc c).epi_g))
+    (fun c ↦ lTensor_exact (K.obj c) (hex c) (hsurj c))
+    (fun c ↦ LinearMap.lTensor_surjective (K.obj c) (hsurj c))
   have := Functor.HasFlatValues.flat (F := S.X₃) c
   exact LinearMap.lTensor_injective_of_exact_of_flat (S.g.app c).hom.toIntLinearMap
-    ((AddCommGrpCat.epi_iff_surjective _).mp (hSc c).epi_g) (S.f.app c).hom.toIntLinearMap
-    ((AddCommGrpCat.mono_iff_injective _).mp (hSc c).mono_f)
-    ((ShortComplex.ab_exact_iff_function_exact _).mp (hSc c).exact) (K.obj c)
+    (hsurj c) (S.f.app c).hom.toIntLinearMap
+    ((AddCommGrpCat.mono_iff_injective _).mp (hSc c).mono_f) (hex c) (K.obj c)
 
 end CategoryTheory

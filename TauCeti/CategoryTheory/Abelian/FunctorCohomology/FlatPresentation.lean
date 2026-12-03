@@ -48,13 +48,17 @@ lemma exists_flat_projective_shortExact {C : Type u} [Category.{v} C]
     { homEquiv := Equiv.ulift.symm
       homEquiv_comp _ _ := rfl }
   let P : C ⥤ AddCommGrpCat.{max u v w} := ∐ fun i : ι ↦ R i ⋙ AddCommGrpCat.free
-  -- The free functor preserves coproducts, identifying `P` with a free abelian functor.
+  -- The whiskered free functor preserves colimits, so `sigmaComparison F R` is an isomorphism,
+  -- transporting flatness from the free abelian functor `F.obj (∐ R)` to `P`.
   let F := (Functor.whiskeringRight C (Type (max u v w)) AddCommGrpCat.{max u v w}).obj
     AddCommGrpCat.free
   have := (Adjunction.whiskerRight C AddCommGrpCat.adj).leftAdjoint_preservesColimits
   have hfree_flat : (F.obj (∐ R)).HasFlatValues := ⟨fun c ↦
     Module.Flat.of_linearEquiv (FreeAddCommGroup.equivFinsupp ((∐ R).obj c)).toIntLinearEquiv⟩
-  have hP_flat : P.HasFlatValues := Functor.HasFlatValues.of_mono (sigmaComparison F R)
+  have hP_flat : P.HasFlatValues := by
+    have hcomp_flat : (∐ fun i ↦ F.obj (R i)).HasFlatValues :=
+      Functor.HasFlatValues.of_mono (asIso (sigmaComparison F R)).hom
+    simpa only [F, Functor.whiskeringRight_obj_obj] using hcomp_flat
   -- Assemble the surjection `p : P ⟶ M` from the additive Yoneda maps on each summand.
   let p : P ⟶ M := Sigma.desc fun i ↦ ((e i).freeHomAddEquiv M).symm i.snd
   have (c : C) : Epi (p.app c) := (AddCommGrpCat.epi_iff_surjective _).mpr fun x ↦ by

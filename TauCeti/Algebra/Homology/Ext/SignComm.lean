@@ -164,7 +164,7 @@ theorem TotalExt.comp_degreeTwo_comm [EnoughInjectives 𝒜]
       (hS₁ Z).extClass.comp ((hS₂ Z).extClass.comp (Ext.mk₀ (u.app Z)) (add_zero 1)) rfl
     TotalExt.comp (TotalExt.map F₄ y) (DirectSum.of _ 2 (ξ Y)) =
       TotalExt.comp (DirectSum.of _ 2 (ξ X)) (TotalExt.map G y) := by
-  dsimp only
+  intro ξ
   induction y using DirectSum.induction_on with
   | zero => simp only [map_zero, AddMonoidHom.zero_apply]
   | add y₁ y₂ hy₁ hy₂ => simp only [map_add, AddMonoidHom.add_apply, hy₁, hy₂]
@@ -172,8 +172,7 @@ theorem TotalExt.comp_degreeTwo_comm [EnoughInjectives 𝒜]
     let y' := DirectSum.of (Ext X Y) a y
     let e₁ (Z : 𝒜) := DirectSum.of (Ext.{w'} (F₄.obj Z) (F₂.obj Z)) 1 (hS₁ Z).extClass
     let e₂ (Z : 𝒜) := DirectSum.of (Ext.{w'} (F₂.obj Z) (F₀.obj Z)) 1 (hS₂ Z).extClass
-    have hsplit (Z : 𝒜) : DirectSum.of (Ext (F₄.obj Z) (G.obj Z)) 2 (((hS₁ Z).extClass.comp
-        ((hS₂ Z).extClass.comp (Ext.mk₀ (u.app Z)) (add_zero 1)) rfl)) =
+    have hsplit (Z : 𝒜) : DirectSum.of (Ext (F₄.obj Z) (G.obj Z)) 2 (ξ Z) =
         TotalExt.comp (e₁ Z) (TotalExt.comp (e₂ Z) (TotalExt.mk₀ (u.app Z))) := by
       rw [TotalExt.comp_of_of (Y := F₀.obj Z) _ _ (add_zero 1),
         TotalExt.comp_of_of (Y := F₂.obj Z) _ _ rfl]
@@ -181,9 +180,7 @@ theorem TotalExt.comp_degreeTwo_comm [EnoughInjectives 𝒜]
     have h2 := TotalExt.extClass_sign_comm_of_enoughInjectives (ShortComplex.mk f₂ g₂ hfg₂) hS₂ y
     dsimp only [ShortComplex.map_X₁, ShortComplex.map_X₃, evaluation_obj_obj] at h1 h2
     calc
-      TotalExt.comp (TotalExt.map F₄ y')
-          (DirectSum.of (Ext (F₄.obj Y) (G.obj Y)) 2 (((hS₁ Y).extClass.comp
-            ((hS₂ Y).extClass.comp (Ext.mk₀ (u.app Y)) (add_zero 1)) rfl)))
+      TotalExt.comp (TotalExt.map F₄ y') (DirectSum.of (Ext (F₄.obj Y) (G.obj Y)) 2 (ξ Y))
         = TotalExt.comp (TotalExt.comp (TotalExt.map F₄ y') (e₁ Y))
             (TotalExt.comp (e₂ Y) (TotalExt.mk₀ (u.app Y))) := by
           simp only [hsplit Y, TotalExt.comp_assoc]
@@ -199,8 +196,7 @@ theorem TotalExt.comp_degreeTwo_comm [EnoughInjectives 𝒜]
             (TotalExt.comp (e₂ X)
               (TotalExt.comp (TotalExt.mk₀ (u.app X)) (TotalExt.map G y'))) := by
           rw [TotalExt.comp_map_mk₀ (τ := u)]; simp [smul_smul, ← mul_pow]
-      _ = TotalExt.comp (DirectSum.of (Ext (F₄.obj X) (G.obj X)) 2 (((hS₁ X).extClass.comp
-            ((hS₂ X).extClass.comp (Ext.mk₀ (u.app X)) (add_zero 1)) rfl)))
+      _ = TotalExt.comp (DirectSum.of (Ext (F₄.obj X) (G.obj X)) 2 (ξ X))
             (TotalExt.map G y') := by
           simp only [hsplit X, TotalExt.comp_assoc]
 
