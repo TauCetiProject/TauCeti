@@ -27,14 +27,14 @@ componentwise. The same holds in any ring for `x` and `y` commuting with `e`.
 If `e` and `e + y` are both idempotents of a (not necessarily unital or associative) ring, expanding
 `(e + y)² = e + y` gives `e y + y e + y y = y`.
 
+If `P` is idempotent and `P R = R P = 0`, the summands of `c P + R` do not interact, so
+`(c P + R) ^ (k + 1) = c ^ (k + 1) P + R ^ (k + 1)`.
+
 For an idempotent `p` of any ring, `2 p - 1` squares to `1`. For a star projection this is the
 self-adjoint unitary `IsStarProjection.two_mul_sub_one_mem_unitary`. Conversely, for any element
 `u` with `u * u = 1`, `1 + u` squares to `(1 + u) + (1 + u)`, and when `v` anticommutes with `u`
 (`u * v + v * u = 0`), the sandwich `(1 + u) * (1 + v) * (1 + u)` also reduces to
 `(1 + u) + (1 + u)`.
-
-If `P` is idempotent and `P R = R P = 0`, the summands of `c P + R` do not interact, so
-`(c P + R) ^ (k + 1) = c ^ (k + 1) P + R ^ (k + 1)`.
 
 The cubic analogue: for `u ^ 3 = 1`, `1 + u + u ^ 2` squares to `3 * (1 + u + u ^ 2)`, and when
 `v` commutes with `u` up to a scalar `c` with `1 + c + c ^ 2 = 0` (a primitive cube root of unity,
