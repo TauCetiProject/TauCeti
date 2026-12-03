@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Microlocality
-public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Parametrix
+public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.MicrolocalEllipticRegularity
 
 /-!
 # Elliptic operators between bundles shift Sobolev wave front sets exactly
@@ -34,17 +33,11 @@ No a priori regularity of `T` is assumed.
 
 ## The argument
 
-On a σ-compact manifold `P` has a parametrix `Q : Γ(F) → Γ(E)` of order `-m`, with `P ∘ Q - 1` of
-every order `-N`
-(`IsSectionClassicalElliptic.exists_comp_sub_id_mem_sectionClassicalPseudodifferentialOperators`).
-Transposing `P ∘ Q = 1 + (P ∘ Q - 1)` gives
-
-`T = (T ∘ P) ∘ Q - T ∘ (P ∘ Q - 1)`.
-
-If `T ∘ P` is microlocally `H^{s - m}` at `ξ`, then `(T ∘ P) ∘ Q` is microlocally `H^s` there, since
-`Q` has order `-m`. Near the base point `x` of `ξ`, `T` has a finite Sobolev order: it is `H^r`
-near `x` for some `r` (`TauCeti.BundleTest.exists_forall_isLocallySobolevAt`). Choosing `N ≥ s - r`,
-the transpose `T ∘ (P ∘ Q - 1)` is microlocally `H^{r + N}`, hence `H^s`, at `ξ`.
+An elliptic operator has empty characteristic set
+(`TauCeti.sectionClassicalCharacteristicSet_eq_empty_iff`), so microlocal elliptic regularity is the
+case of microlocal Sobolev regularity off the characteristic set
+(`TauCeti.BundleTest.IsMicrolocallySobolevAt.of_sectionPseudodifferentialDualCLM_of_notMem`) in
+which no covector is excluded.
 
 ## References
 
@@ -93,21 +86,10 @@ theorem isMicrolocallySobolevAt_of_sectionPseudodifferentialDualCLM
     {ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ} (hξ : ξ ≠ 0)
     (h : IsMicrolocallySobolevAt (s - m) (sectionPseudodifferentialDualCLM P hP T) x ξ) :
     IsMicrolocallySobolevAt s T x ξ := by
-  obtain ⟨Q, hQ, hQN⟩ := hPe.exists_comp_sub_id_mem_sectionClassicalPseudodifferentialOperators hP
-  -- `T` has a finite Sobolev order `r` near `x`.
-  obtain ⟨r, hr⟩ := exists_forall_isLocallySobolevAt T (isCompact_singleton (x := x))
-  have hR := (hQN ⌈s - r⌉₊).1
-  -- Transposing `P ∘ Q = 1 + (P ∘ Q - 1)`.
-  rw [eq_sectionPseudodifferentialDualCLM_comp_sub hP hQ hR T, sub_eq_add_neg,
-    ← neg_one_smul ℝ (sectionPseudodifferentialDualCLM _ hR T)]
-  refine .add ?_ (IsMicrolocallySobolevAt.smul ?_ _)
-  · -- `Q` has order `-m`, so `(T ∘ P) ∘ Q` gains back the `m` orders.
-    simpa using h.sectionPseudodifferentialDualCLM hQ hξ
-  · -- `P ∘ Q - 1` has order `-⌈s - r⌉₊`, so `T ∘ (P ∘ Q - 1)` is `H^s` at `ξ`.
-    refine (((hr x (mem_singleton x)).isMicrolocallySobolevAt ξ).sectionPseudodifferentialDualCLM hR
-      hξ).mono ?_
-    have := Nat.le_ceil (s - r)
-    linarith
+  -- `P` is elliptic, so no covector is characteristic.
+  have hC := sectionClassicalCharacteristicSet_eq_empty_iff.2 hPe
+  simpa using IsMicrolocallySobolevAt.of_sectionPseudodifferentialDualCLM_of_notMem hP hξ
+    (by simp [hC]) (by simp [hC]) h
 
 /-- **Elliptic operators between bundles shift microlocal Sobolev regularity exactly.** On a
 σ-compact manifold, for an elliptic classical pseudodifferential operator `P : Γ(E) → Γ(F)` of order

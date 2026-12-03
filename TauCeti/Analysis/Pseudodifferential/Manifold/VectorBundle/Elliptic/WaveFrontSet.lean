@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Microlocality
-public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Parametrix
+public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.MicrolocalEllipticRegularity
 
 /-!
 # Elliptic operators between bundles preserve wave front sets
@@ -31,12 +30,11 @@ an elliptic one does not shrink them either (Hörmander III, §18.1):
 In particular every distributional solution of the transposed equation `T ∘ P = 0` is smooth: its
 singular support is that of `0`, which is empty.
 
-The proof is the parametrix argument. On a σ-compact manifold `P` has a parametrix `Q` of order
-`-m` for which `P ∘ Q - 1` has order `-∞`
-(`IsSectionClassicalElliptic.exists_comp_sub_id_mem_sectionSmoothingPseudodifferentialOperators`).
-Then `T = (T ∘ P) ∘ Q - T ∘ (P ∘ Q - 1)`, where `Q` does not enlarge wave front sets and the
-transpose by an operator of order `-∞` is smooth
-(`TauCeti.BundleTest.IsMicrolocallySmoothAt.of_sectionPseudodifferentialDualCLM`).
+An elliptic operator has empty characteristic set
+(`TauCeti.sectionClassicalCharacteristicSet_eq_empty_iff`), so these are the case of microlocal
+elliptic regularity off the characteristic set
+(`TauCeti.BundleTest.IsMicrolocallySmoothAt.of_sectionPseudodifferentialDualCLM_of_notMem`) in
+which no covector is excluded.
 
 ## References
 
@@ -83,10 +81,10 @@ theorem IsSectionClassicalElliptic.isMicrolocallySmoothAt_sectionPseudodifferent
     {ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ} (hξ : ξ ≠ 0) :
     IsMicrolocallySmoothAt (sectionPseudodifferentialDualCLM P hP T) x ξ ↔
       IsMicrolocallySmoothAt T x ξ := by
-  obtain ⟨Q, hQ, hPQ, -⟩ :=
-    hPe.exists_comp_sub_id_mem_sectionSmoothingPseudodifferentialOperators hP
-  exact ⟨IsMicrolocallySmoothAt.of_sectionPseudodifferentialDualCLM hP hQ hPQ hξ,
-    fun h ↦ h.sectionPseudodifferentialDualCLM hP hξ⟩
+  -- `P` is elliptic, so no covector is characteristic.
+  have hC := sectionClassicalCharacteristicSet_eq_empty_iff.2 hPe
+  exact ⟨IsMicrolocallySmoothAt.of_sectionPseudodifferentialDualCLM_of_notMem hP hξ
+    (by simp [hC]) (by simp [hC]), fun h ↦ h.sectionPseudodifferentialDualCLM hP hξ⟩
 
 /-- **Elliptic operators between bundles preserve wave front sets.** On a σ-compact manifold, the
 transpose `T ∘ P` of a functional `T` on the bundle tests of `F` by an elliptic classical

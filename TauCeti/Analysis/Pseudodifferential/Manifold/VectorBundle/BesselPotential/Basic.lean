@@ -53,7 +53,11 @@ each point (`TauCeti.BundleTest.exists_forall_isLocallyMemSobolevAt`), the secon
 regular as needed there, and:
 
 * `TauCeti.IsSectionClassicalElliptic.isLocallyMemSobolevAt_of_sectionPseudodifferentialDualCLM`:
-  if `T ∘ P` is `H^{s - m,p}` near a point, then `T` is `H^{s,p}` near that point;
+  if `T ∘ P` is `H^{s - m,p}` near a point, then `T` is `H^{s,p}` near that point.
+
+On a compact manifold, where square chart partitions exist (a finite family of compactly supported
+cutoffs whose squares sum to `1` forces the manifold to be compact), this gives:
+
 * `TauCeti.SquareChartPartition.memBesselPotential_sectionPseudodifferentialDualCLM_iff`: `T` is
   `H^{s,p}` with respect to `A` exactly when `T ∘ P` is `H^{s - m,p}` with respect to `B`.
 
@@ -311,11 +315,16 @@ end Congr
 
 end Mapping
 
-/-- **`H^{s,p}` elliptic regularity between bundles.** On a σ-compact manifold, let `A` and `B` be
+/-- **`H^{s,p}` elliptic regularity between bundles.** On a compact manifold, let `A` and `B` be
 square chart partitions of `F` and `E`, let `P : Γ(E) → Γ(F)` be an elliptic classical
 pseudodifferential operator of order `m`, and let `1 < p < ∞`. A functional `T` on the bundle tests
 of `F` is `H^{s,p}` with respect to `A` exactly when its transpose `T ∘ P` is `H^{s - m,p}` with
-respect to `B`. -/
+respect to `B`.
+
+Only σ-compactness of `M` is assumed, as for the local statement
+(`IsSectionClassicalElliptic.isLocallyMemSobolevAt_sectionPseudodifferentialDualCLM_iff`), but a
+square chart partition has finitely many compactly supported cutoffs whose squares sum to `1`, so it
+exists only when `M` is compact. -/
 theorem memBesselPotential_sectionPseudodifferentialDualCLM_iff [SigmaCompactSpace M]
     (hP : P ∈ sectionClassicalPseudodifferentialOperators m) (hPe : IsSectionClassicalElliptic m P)
     (hp : 1 < p) (hp_top : p ≠ (∞ : ℝ≥0∞))
