@@ -13,7 +13,9 @@ import TauCeti.NumberTheory.LSeries.RiemannZeta.ZeroSum
 # The Riemann zeta Perron contour at a safe height
 
 Move the left edge to minus infinity at fixed height. The trivial zero residues sum to the
-logarithmic correction, and the two horizontal edges account for the entire contour error.
+logarithmic correction, and the two horizontal edges account for the entire contour error
+at the safe height `H`. Moving the nontrivial-zero sum back to the requested cutoff `T`
+adds an error bounded by a constant times `x * log (T + 2) / T`.
 This estimates the integral side of the truncated explicit formula without any assumption
 on the distance of the argument from prime powers. See Davenport, *Multiplicative Number
 Theory*, 3rd ed., §17.
@@ -28,7 +30,7 @@ namespace TauCeti
 
 open LFunctions
 
-private theorem exists_norm_zeta_perron_sub_residue_main_term_at_safe_height_le :
+private theorem exists_norm_integral_riemannZeta_perron_div_sub_residue_at_safe_height_le :
     ∃ C > (0 : ℝ), ∀ T ≥ (2 : ℝ), ∃ H ∈ Icc T (T + 1), ∀ {x c : ℝ}, 1 < x → 1 < c →
       ‖(∫ t in (-H)..H, riemannZetaPerronIntegrand x (c + t * I)) / (2 * π : ℂ) -
           ((x : ℂ) - (Real.log (2 * π) : ℂ) -
@@ -88,9 +90,10 @@ private theorem exists_norm_zeta_perron_sub_residue_main_term_at_safe_height_le 
 
 /-- The contour estimate for the truncated explicit formula for `ζ`. One height
 `H ∈ [T,T+1]` works for every argument `x > 1` and abscissa `c > 1`. The integral uses
-height `H`, but the residue sum includes exactly the zeros with `|Im ρ| ≤ T`, counted with
-multiplicity. In particular, the stated cutoff `T ≥ 2` need not avoid zero ordinates. -/
-theorem exists_norm_zeta_perron_sub_residue_main_term_le :
+height `H`, but the zero sum includes exactly the nontrivial zeros with `|Im ρ| ≤ T`, counted
+with multiplicity. The trivial zeros contribute the term `-(1/2) log (1 - x⁻²)` to the main
+term. In particular, the stated cutoff `T ≥ 2` need not avoid zero ordinates. -/
+theorem exists_norm_integral_riemannZeta_perron_div_sub_residue_le :
     ∃ C > (0 : ℝ), ∀ T ≥ (2 : ℝ), ∃ H ∈ Icc T (T + 1), ∀ {x c : ℝ}, 1 < x → 1 < c →
       ‖(∫ t in (-H)..H, riemannZetaPerronIntegrand x (c + t * I)) / (2 * π : ℂ) -
           ((x : ℂ) - (Real.log (2 * π) : ℂ) -
@@ -98,7 +101,7 @@ theorem exists_norm_zeta_perron_sub_residue_main_term_le :
             (1 / 2 : ℂ) * (Real.log (1 - x⁻¹ ^ 2) : ℂ))‖ ≤
         C * Real.log (T + 2) / T *
           (Real.log (T + 2) * (x ^ c * ((Real.log x)⁻¹ + (Real.log x)⁻¹ ^ 2)) + x) := by
-  obtain ⟨A, hA, hs⟩ := exists_norm_zeta_perron_sub_residue_main_term_at_safe_height_le
+  obtain ⟨A, hA, hs⟩ := exists_norm_integral_riemannZeta_perron_div_sub_residue_at_safe_height_le
   obtain ⟨B, -, hz⟩ := exists_norm_finsum_zetaZeroMult_mul_cpow_div_sub_le
   refine ⟨max A B, hA.trans_le (le_max_left ..), fun T hT ↦ ?_⟩
   obtain ⟨H, hH, hshift⟩ := hs T hT
@@ -117,15 +120,14 @@ theorem exists_norm_zeta_perron_sub_residue_main_term_le :
     _ = A * (Real.log (T + 2) / T *
           (Real.log (T + 2) * (x ^ c * ((Real.log x)⁻¹ + (Real.log x)⁻¹ ^ 2)))) +
           B * (Real.log (T + 2) / T * x) := by ring
-    _ ≤ _ := by
+    _ ≤ max A B * (Real.log (T + 2) / T *
+          (Real.log (T + 2) * (x ^ c * ((Real.log x)⁻¹ + (Real.log x)⁻¹ ^ 2)))) +
+          max A B * (Real.log (T + 2) / T * x) := by
       have hlog : 0 ≤ Real.log (T + 2) := Real.log_nonneg (by linarith)
-      have hT₀ : 0 ≤ T := by linarith
-      have hdiv : 0 ≤ Real.log (T + 2) / T := div_nonneg hlog hT₀
-      have hx₀ : 0 ≤ x := zero_le_one.trans hx.le
       have hlx := (Real.log_pos hx).le
-      refine (add_le_add (mul_le_mul_of_nonneg_right (le_max_left A B)
-        (mul_nonneg hdiv (mul_nonneg hlog (by positivity))))
-        (mul_le_mul_of_nonneg_right (le_max_right A B)
-          (mul_nonneg hdiv hx₀))).trans_eq (by ring)
+      gcongr
+      · exact le_max_left ..
+      · exact le_max_right ..
+    _ = _ := by ring
 
 end TauCeti
