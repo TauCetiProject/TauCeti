@@ -76,6 +76,8 @@ bounds `‖γ t - p‖` by a multiple of `sqrt (g t)`, which decays like `exp (-
   the limit, the Hessian operator along the trajectory converges exponentially to its limit.
 * The corresponding `atBot` theorems give backward-time energy, position, gradient, velocity and
   Hessian decay by reversing time and negating the function.
+* `ContDiffAt.exists_norm_hessianOperator_sub_le_of_norm_sub_le`: for `f` of class `C³` at `p`, a
+  bound on the distance from a curve to `p` gives one, with a larger constant, on the Hessian.
 
 ## References
 
@@ -229,7 +231,7 @@ private theorem exists_time_of_tendsto
 /-- **A bound on the distance to `p` gives one on the Hessian.** For `f` of class `C³` at `p`, the
 Hessian operator is Lipschitz near `p`, so a bound `‖γ t - p‖ ≤ C * e t` along a curve converging
 to `p` carries over, with a larger constant, to `Hess f (γ t) - Hess f (p)`. -/
-private theorem exists_norm_hessianOperator_sub_le_of_norm_sub_le {l : Filter ℝ} {C : ℝ}
+theorem _root_.ContDiffAt.exists_norm_hessianOperator_sub_le_of_norm_sub_le {l : Filter ℝ} {C : ℝ}
     {e : ℝ → ℝ} (hf : ContDiffAt ℝ 3 f p) (hconv : Tendsto γ l (𝓝 p))
     (h : ∀ᶠ t in l, ‖γ t - p‖ ≤ C * e t) :
     ∃ K > 0, ∀ᶠ t in l, ‖hessianOperator f (γ t) - hessianOperator f p‖ ≤ K * (C * e t) := by
@@ -412,7 +414,7 @@ theorem exists_norm_hessianOperator_sub_le_mul_exp_atTop
       ‖hessianOperator f (γ t) - hessianOperator f p‖ ≤ C * Real.exp (-(μ * t)) := by
   obtain ⟨μ, hμ, C, hC, hpos⟩ :=
     exists_norm_sub_le_mul_exp_atTop hγ (hf.of_le (by norm_num)) hloj hconv
-  obtain ⟨K, hK, hbound⟩ := exists_norm_hessianOperator_sub_le_of_norm_sub_le hf hconv hpos
+  obtain ⟨K, hK, hbound⟩ := hf.exists_norm_hessianOperator_sub_le_of_norm_sub_le hconv hpos
   refine ⟨μ, hμ, K * C, by positivity, ?_⟩
   simpa only [mul_assoc] using hbound
 
@@ -426,7 +428,7 @@ theorem exists_norm_hessianOperator_sub_le_mul_exp_atBot
       ‖hessianOperator f (γ t) - hessianOperator f p‖ ≤ C * Real.exp (μ * t) := by
   obtain ⟨μ, hμ, C, hC, hpos⟩ :=
     exists_norm_sub_le_mul_exp_atBot hγ (hf.of_le (by norm_num)) hloj hconv
-  obtain ⟨K, hK, hbound⟩ := exists_norm_hessianOperator_sub_le_of_norm_sub_le hf hconv hpos
+  obtain ⟨K, hK, hbound⟩ := hf.exists_norm_hessianOperator_sub_le_of_norm_sub_le hconv hpos
   refine ⟨μ, hμ, K * C, by positivity, ?_⟩
   simpa only [mul_assoc] using hbound
 
