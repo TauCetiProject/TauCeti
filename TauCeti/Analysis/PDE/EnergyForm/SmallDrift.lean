@@ -18,6 +18,8 @@ Facts about the energy form `TauCeti.PDE.energyFormH1` of
   side of an equation.
 * `TauCeti.PDE.energyFormH1_add_const_left_eq_add_setIntegral`: consequently, on a domain of
   finite measure, `a_{b,c}(u + δ, v) = a_{b,c}(u, v) + ∫_Ω c δ v` for every constant `δ`.
+* `TauCeti.PDE.energyFormH1_add_const_left_eq_of_ae_mul_eq`: the shift can instead be absorbed
+  into the mass coefficient, `a_{b,c'}(u + δ, v) = a_{b,c}(u, v)` when `c' (u + δ) = c u`.
 * `TauCeti.PDE.UniformlyEllipticOn.mul_norm_gradient_sq_le_energyFormH1_self_of_small_drift`:
   Gårding's inequality absorbs a drift that is small against the gradient,
   `2β ‖u‖_{L²} ≤ λ ‖∇u‖_{L²}`, giving `(λ/4) ‖∇u‖²_{L²} ≤ a(u, u)`. On `H¹₀` of a ball of radius
@@ -91,6 +93,24 @@ theorem energyFormH1_add_const_left_eq_add_setIntegral [IsFiniteMeasure (mu.rest
     ring
   · filter_upwards [W1p.value_const_ae (mu := mu) (Omega := Omega) (p := 2) δ] with x hx
     rw [hx]
+
+/-- **Absorbing a constant shift into the mass coefficient.** On a domain of finite measure, if
+the mass coefficients `c` and `c'` satisfy `c' (u + δ) = c u` almost everywhere on `Ω`, then the
+energy forms agree:
+
+`a_{b,c'}(u + δ, v) = a_{b,c}(u, v)`.
+
+So if `u` solves `-∂ᵢ(aⁱʲ ∂ⱼu) + bⁱ ∂ᵢu + c u = 0` weakly, then `u + δ` solves the equation with
+the mass coefficient `c'`, for instance `c' = c u / (u + δ)` where `u + δ` does not vanish. -/
+theorem energyFormH1_add_const_left_eq_of_ae_mul_eq [IsFiniteMeasure (mu.restrict Omega)]
+    {c' : EuclideanSpace ℝ ι → ℝ} (u v : W1p mu Omega 2) {δ : ℝ}
+    (h : ∀ᵐ x ∂mu.restrict Omega, c' x * (W1p.value u x + δ) = c x * W1p.value u x) :
+    energyFormH1 a b c' (u + W1p.const δ) v = energyFormH1 a b c u v := by
+  rw [energyFormH1_def, energyFormH1_def]
+  refine integral_congr_ae ?_
+  filter_upwards [W1p.value_add_const_ae u δ, h] with x hx hc
+  simp only [energyIntegrand_apply, jetField_apply, W1p.gradient_add_const, massForm_apply, hx,
+    hc]
 
 namespace UniformlyEllipticOn
 
