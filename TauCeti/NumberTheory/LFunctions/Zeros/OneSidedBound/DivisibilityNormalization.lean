@@ -157,12 +157,9 @@ theorem log_inverseGainFactor_le_of_le_allowedLoss (loss : Nat.Primes → ℝ)
       -(∑ p ∈ smallNonsplitPrimes P.d D.x₁, D.primeGain p * log (p : ℕ)) +
         (Fintype.card (ZMod (P.q₁ (22 * D.e)))ˣ : ℝ) * ((x : ℝ) * D.b) *
           log (D.b : ℝ) ^ 3 + D.b := by
-  have hmR := pow_le_pow_left₀ (by positivity) D.length_mem.2 2
-  rw [mul_pow, sq_sqrt (Nat.cast_nonneg x)] at hmR
-  have hm : ((2 : ℕ) ^ D.e) ^ 2 ≤ 4 * x := by exact_mod_cast hmR
   have hg := OneSidedBound.log_inverseGainFactor_le_of_le_allowedLoss P.d ⟨D.N, D.prime_N⟩
-    D.primeGain loss D.sixty_four_le_log_b D.log_x₁_pow_le hm (by simpa using D.log_levelPrime_le)
-    hloss
+    D.primeGain loss D.sixty_four_le_log_b D.log_x₁_pow_le D.chainLength_sq_mem.2
+    (by simpa using D.log_levelPrime_le) hloss
   rw [D.inverseGainFactor_def]
   have hsum : (∑ p ∈ insert (⟨D.N, D.prime_N⟩ : Nat.Primes) (smallNonsplitPrimes P.d D.x₁),
       D.primeGain p * log (p : ℕ)) =

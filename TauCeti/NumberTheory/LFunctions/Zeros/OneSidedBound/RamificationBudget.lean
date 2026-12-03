@@ -36,11 +36,6 @@ namespace TauCeti.OneSidedBound.AdmissibleData
 
 variable {P : Parameters} {vacuumBound : ℝ≥0} {x : ℕ} (D : AdmissibleData P vacuumBound x)
 
-/-- The scale of admissible data has logarithm at least `64`. -/
-theorem sixty_four_le_log_b : 64 ≤ log (D.b : ℝ) :=
-  ((le_max_left _ _).trans (P.max_le_constantBound vacuumBound)).trans
-    (P.constantBound_le_log vacuumBound D.constant_le)
-
 /-- The level prime is at least `b ^ m`, where `m = 2 ^ e` is the chain length. -/
 theorem pow_chainLength_le_level : D.b ^ (2 ^ D.e : ℕ) ≤ D.N := by
   have hb : 0 < (D.b : ℝ) := Nat.cast_pos.mpr D.b_pos
@@ -116,10 +111,7 @@ theorem pow_101_le_level : D.b ^ 101 ≤ D.N := by
     _ ≤ log (D.b : ℝ) ^ (100 : ℕ) :=
       pow_le_pow_right₀ (by linarith [D.sixty_four_le_log_b]) (by decide)
     _ ≤ x := D.log_b_pow_le
-  have hsq := pow_le_pow_left₀ (sqrt_nonneg (x : ℝ)) D.length_mem.1 2
-  rw [sq_sqrt (Nat.cast_nonneg x)] at hsq
-  have hsq' : x ≤ (2 ^ D.e : ℕ) ^ 2 := by exact_mod_cast hsq
-  have hm := ten_thousand_le_chainLength (by exact_mod_cast hx₀) hsq'
+  have hm := ten_thousand_le_chainLength (by exact_mod_cast hx₀) D.chainLength_sq_mem.1
   exact (pow_le_pow_right₀ D.b_pos (by omega : 101 ≤ (2 : ℕ) ^ D.e)).trans
     D.pow_chainLength_le_level
 
