@@ -61,6 +61,18 @@ instance : minusSimplex.Full :=
 theorem minusSimplex_obj (X : AugmentedSimplexCategoryᵒᵖ) :
     minusSimplex.obj X = swapPath (plusSimplex.obj X.unop) := (rfl)
 
+/-- The forward comparison component is the transport along the object formula. -/
+@[simp]
+theorem minusSimplexIso_hom_app (X : AugmentedSimplexCategoryᵒᵖ) :
+    minusSimplexIso.hom.app X =
+      eqToHom (by simp [Functor.comp_obj, minusSimplex_obj]) := (rfl)
+
+/-- The inverse comparison component is the reverse transport along the object formula. -/
+@[simp]
+theorem minusSimplexIso_inv_app (X : AugmentedSimplexCategoryᵒᵖ) :
+    minusSimplexIso.inv.app X =
+      eqToHom (by simp [Functor.comp_obj, minusSimplex_obj]) := (rfl)
+
 /-- A negative realized cell is the reversed positive realized cell. -/
 theorem minusSimplex_map {X Y : AugmentedSimplexCategoryᵒᵖ} (α : X ⟶ Y) :
     minusSimplex.map α = eqToHom (minusSimplex_obj X) ≫
