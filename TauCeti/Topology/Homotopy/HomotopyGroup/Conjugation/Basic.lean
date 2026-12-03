@@ -97,6 +97,11 @@ concatenated path `F.basepointPath.trans p`.
 * `Path.map_comp_conjLoopContraction`: conjugation intertwines the action of loops of loops
   with conjugation transport, in the fundamental groupoid of `Ω X y`.
 * `Path.loopSpaceTransport_refl`: conjugation by a constant path acts trivially.
+* `Path.conjLoop_continuous_family`, `Path.conjLoopContraction_continuous_family`,
+  `Path.map_conjLoop_continuous_family`,
+  `ContinuousMap.HomotopyWith.basepointPath_continuous_family`,
+  `ContinuousMap.HomotopyWith.conjLoopPath_continuous_family`: the conjugation constructions are
+  continuous along continuous families of paths and of free homotopies of loops.
 * `HomotopyGroup.fundamentalGroupLoopSpaceMulEquiv_loopSpaceTransport`: conjugation transport is
   base-point change of `π₂` along `p`.
 * `Path.mk_conjLoopReflPath_comp_map`: the reparametrization by the constant path is natural.
@@ -135,6 +140,14 @@ def conjLoop (p : Path x y) : C(Ω X x, Ω X y) where
 theorem conjLoop_apply (p : Path x y) (ℓ : Ω X x) : p.conjLoop ℓ = p.symm.trans (ℓ.trans p) :=
   (rfl)
 
+/-- **Conjugation of loops in families.** For continuous families of paths `p i` from `a i` to
+`b i` and of loops `ℓ i` at `a i`, the conjugated loops `(p i).conjLoop (ℓ i)` form a continuous
+family of loops. -/
+theorem conjLoop_continuous_family {ι : Type*} [TopologicalSpace ι] {a b : ι → X}
+    (p : ∀ i, Path (a i) (b i)) (hp : Continuous ↿p) (ℓ : ∀ i, Ω X (a i)) (hℓ : Continuous ↿ℓ) :
+    Continuous ↿fun i => (p i).conjLoop (ℓ i) :=
+  trans_continuous_family _ (symm_continuous_family _ hp) _ (trans_continuous_family _ hℓ _ hp)
+
 /-- The tail `p.subpath a 1` of `p` from time `a`, as a path ending at `y`. -/
 private def tail (p : Path x y) (a : I) : Path (p a) y :=
   (p.subpath a 1).cast rfl p.target.symm
@@ -150,8 +163,7 @@ private def conjLoopFamily (p : Path x y) (ℓ : ∀ a, Ω X (p a)) (hℓ : Cont
   continuous_toFun := by
     have ht : Continuous ↿p.tail := p.subpath_continuous_family.comp
       (continuous_fst.prodMk (continuous_const.prodMk continuous_snd))
-    exact continuous_uncurry_iff.1 <| trans_continuous_family _
-      (symm_continuous_family _ ht) _ (trans_continuous_family _ hℓ _ ht)
+    exact continuous_uncurry_iff.1 (conjLoop_continuous_family p.tail ht ℓ hℓ)
 
 /-- **The contraction of the conjugated constant loop**: the path of loops at `y` whose value at
 `a` is `q_a⁻¹ ⬝ (refl ⬝ q_a)` for the tail `q_a` of `p` from time `a`. It starts at
@@ -319,25 +331,36 @@ private theorem conjDoubleLoop_congr {b b' : X} (q : Path x b) (q' : Path x b')
 
 section Family
 
-variable {ι : Type*} [TopologicalSpace ι] {b : ι → X} (q : ∀ i, Path x (b i))
+variable {ι : Type*} [TopologicalSpace ι]
 
-private theorem continuous_conjLoopContraction_family (hq : Continuous ↿q) :
-    Continuous fun w : (ι × I) × I => (q w.1.1).conjLoopContraction w.1.2 w.2 := by
-  have ht : Continuous ↿fun v : ι × I => (q v.1).tail v.2 :=
-    hq.comp (continuous_fst.fst.prodMk (Set.Icc.continuous_convexComb_prod.comp
-      (continuous_fst.snd.prodMk (continuous_const.prodMk continuous_snd))))
-  exact trans_continuous_family _ (symm_continuous_family _ ht) _
-    (trans_continuous_family (fun v : ι × I => refl (q v.1 v.2))
-      (hq.comp continuous_fst) _ ht)
+/-- The tails of a continuous family of paths, from a moving time to the end, form a continuous
+family of paths. -/
+private theorem tail_continuous_family {a b : ι → X} (q : ∀ i, Path (a i) (b i))
+    (hq : Continuous ↿q) : Continuous ↿fun v : ι × I => (q v.1).tail v.2 :=
+  hq.comp (continuous_fst.fst.prodMk (Set.Icc.continuous_convexComb_prod.comp
+    (continuous_fst.snd.prodMk (continuous_const.prodMk continuous_snd))))
 
-private theorem continuous_conjLoop_family (hq : Continuous ↿q) (α : Ω (Ω X x) (refl x)) :
-    Continuous fun w : (ι × I) × I => (q w.1.1).conjLoop (α w.1.2) w.2 := by
-  have hα : Continuous fun w : (ι × I) × I => α w.1.2 w.2 :=
-    (continuous_uncurry_iff.2 α.continuous).comp (continuous_fst.snd.prodMk continuous_snd)
-  have hq' : Continuous ↿fun v : ι × I => q v.1 :=
-    hq.comp (continuous_fst.fst.prodMk continuous_snd)
-  exact trans_continuous_family _ (symm_continuous_family _ hq') _
-    (trans_continuous_family (fun v : ι × I => α v.2) hα _ hq')
+/-- **The contractions of the conjugated constant loops in families.** For a continuous family of
+paths `q i`, the contractions `(q i).conjLoopContraction` depend continuously on the member and
+both of their variables. -/
+theorem conjLoopContraction_continuous_family {a b : ι → X} (q : ∀ i, Path (a i) (b i))
+    (hq : Continuous ↿q) :
+    Continuous fun w : (ι × I) × I => (q w.1.1).conjLoopContraction w.1.2 w.2 :=
+  conjLoop_continuous_family _ (tail_continuous_family q hq) (fun v => refl (q v.1 v.2))
+    (hq.comp continuous_fst)
+
+/-- **Conjugation of paths of loops in families.** For continuous families of paths `p i` from
+`a i` to `y` and of paths of loops `d i` at `a i`, the paths of loops `d i` conjugated by `p i`
+form a continuous family of paths of loops at `y`. -/
+theorem map_conjLoop_continuous_family {a : ι → X} {γ δ : ∀ i, Ω X (a i)}
+    (p : ∀ i, Path (a i) y) (hp : Continuous ↿p) (d : ∀ i, Path (γ i) (δ i))
+    (hd : Continuous fun w : ι × I × I => d w.1 w.2.1 w.2.2) :
+    Continuous ↿fun i => (d i).map (p i).conjLoop.continuous :=
+  continuous_uncurry_iff.1 (conjLoop_continuous_family (fun v : ι × I => p v.1)
+    (hp.comp (continuous_fst.fst.prodMk continuous_snd)) (fun v => d v.1 v.2)
+    (hd.comp (continuous_fst.fst.prodMk (continuous_fst.snd.prodMk continuous_snd))))
+
+variable {b : ι → X} (q : ∀ i, Path x (b i))
 
 private theorem continuous_conjDoubleLoop_family (hq : Continuous ↿q)
     (α : Ω (Ω X x) (refl x)) :
@@ -348,9 +371,11 @@ private theorem continuous_conjDoubleLoop_family (hq : Continuous ↿q)
   let P := fun i => ((q i).conjLoopContraction).map hc
   let A := fun i => (α.map (q i).conjLoop.continuous).map hc
   have hP : Continuous ↿P := ContinuousMap.continuous_of_continuous_uncurry _
-    (continuous_conjLoopContraction_family q hq)
+    (conjLoopContraction_continuous_family q hq)
   have hA : Continuous ↿A := ContinuousMap.continuous_of_continuous_uncurry _
-    (continuous_conjLoop_family q hq α)
+    (conjLoop_continuous_family (fun v : ι × I => q v.1)
+      (hq.comp (continuous_fst.fst.prodMk continuous_snd)) (fun v => α v.2)
+      ((continuous_uncurry_iff.2 α.continuous).comp (continuous_fst.snd.prodMk continuous_snd)))
   have hΦ : Continuous ↿fun i => ((q i).conjDoubleLoop α).map hc := by
     have h : (fun i => ((q i).conjDoubleLoop α).map hc) =
         fun i => (P i).symm.trans ((A i).trans (P i)) := by
@@ -498,6 +523,31 @@ theorem conjLoopHom_def :
         inv (FundamentalGroupoid.fromPath
           (Path.Homotopic.Quotient.mk (Path.conjLoopReflPath γ₁))) :=
   (rfl)
+
+section Family
+
+variable {ι : Type*} [TopologicalSpace ι]
+
+/-- **The seams of a continuous family of free homotopies of loops** form a continuous family of
+paths. -/
+theorem basepointPath_continuous_family {a b : ι → X} {γ₀ : ∀ i, Ω X (a i)} {γ₁ : ∀ i, Ω X (b i)}
+    (F : ∀ i, HomotopyWith (γ₀ i : C(I, X)) (γ₁ i) fun g => g 0 = g 1)
+    (hF : Continuous fun w : ι × I × I => F w.1 w.2) :
+    Continuous ↿fun i => (F i).basepointPath :=
+  hF.comp (continuous_fst.prodMk (continuous_snd.prodMk continuous_const))
+
+/-- **The conjugated paths of loops of a continuous family of free homotopies of loops**, ending
+at one loop `γ₁`, form a continuous family of paths in the loop space of the end. -/
+theorem conjLoopPath_continuous_family {a : ι → X} {γ₀ : ∀ i, Ω X (a i)}
+    (F : ∀ i, HomotopyWith (γ₀ i : C(I, X)) γ₁ fun g => g 0 = g 1)
+    (hF : Continuous fun w : ι × I × I => F w.1 w.2) :
+    Continuous ↿fun i => (F i).conjLoopPath :=
+  Path.continuous_uncurry_iff.1 (Path.conjLoop_continuous_family _
+    (Path.tail_continuous_family _ (basepointPath_continuous_family F hF))
+    (fun v : ι × I => (F v.1).loopAt v.2)
+    (hF.comp (continuous_fst.fst.prodMk (continuous_fst.snd.prodMk continuous_snd))))
+
+end Family
 
 section Based
 
