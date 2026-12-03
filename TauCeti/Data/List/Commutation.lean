@@ -37,6 +37,7 @@ Following Lyndon and Schützenberger, call a word *primitive* if it is not a pow
 
 * Every nonempty word is a nonzero power of a primitive word
   (`List.exists_eq_flatten_replicate_forall_ne_flatten_replicate`).
+* Two primitive words that commute are equal (`List.eq_of_append_comm`).
 * If `a` and `b` are primitive and powers of `a` and of `b` have a common prefix of length
   `|a| + |b|`, then `a = b` (`List.eq_of_prefix_flatten_replicate`).
 * Primitive words with a common nonzero power are equal (`List.eq_of_flatten_replicate_eq`).
@@ -150,16 +151,13 @@ theorem exists_eq_flatten_replicate_forall_ne_flatten_replicate {w : List α} (h
       exact ⟨r, l * k, Nat.mul_ne_zero (by lia) hk, flatten_replicate_flatten_replicate r l k, hr⟩
     · exact ⟨w, 1, Nat.one_ne_zero, by simp, fun u l hl hu ↦ h ⟨u, l, hl, hu⟩⟩
 
-/-- **Lyndon–Schützenberger, Lemma 5.** If the words `a` and `b` are primitive, that is, neither
-is a power `uˡ` with `l ≥ 2`, and a power of `a` and a power of `b` have a common prefix of length
-at least `|a| + |b|`, then `a = b`. -/
-theorem eq_of_prefix_flatten_replicate {a b x : List α} {m n : ℕ}
+/-- Two primitive words that commute are equal. Here a word is primitive when it is not
+a concatenation of at least two copies of another word. -/
+theorem eq_of_append_comm {a b : List α}
     (ha : ∀ u : List α, ∀ l : ℕ, 2 ≤ l → a ≠ (replicate l u).flatten)
     (hb : ∀ u : List α, ∀ l : ℕ, 2 ≤ l → b ≠ (replicate l u).flatten)
-    (h₁ : x <+: (replicate m a).flatten) (h₂ : x <+: (replicate n b).flatten)
-    (hx : a.length + b.length ≤ x.length) : a = b := by
-  obtain ⟨w, i, j, rfl, rfl⟩ :=
-    exists_eq_flatten_replicate_of_append_comm (append_comm_of_prefix_flatten_replicate h₁ h₂ hx)
+    (h : a ++ b = b ++ a) : a = b := by
+  obtain ⟨w, i, j, rfl, rfl⟩ := exists_eq_flatten_replicate_of_append_comm h
   -- A primitive power `wᵏ` has `k = 1`, since `[] = []²` is not primitive.
   have key (k : ℕ) (hk : ∀ u l, 2 ≤ l → (replicate k w).flatten ≠ (replicate l u).flatten) :
       k = 1 := by
@@ -168,6 +166,16 @@ theorem eq_of_prefix_flatten_replicate {a b x : List α} {m n : ℕ}
     · rfl
     · exact absurd rfl (hk w (k + 2) (by lia))
   rw [key i ha, key j hb]
+
+/-- **Lyndon–Schützenberger, Lemma 5.** If the words `a` and `b` are primitive, that is, neither
+is a power `uˡ` with `l ≥ 2`, and a power of `a` and a power of `b` have a common prefix of length
+at least `|a| + |b|`, then `a = b`. -/
+theorem eq_of_prefix_flatten_replicate {a b x : List α} {m n : ℕ}
+    (ha : ∀ u : List α, ∀ l : ℕ, 2 ≤ l → a ≠ (replicate l u).flatten)
+    (hb : ∀ u : List α, ∀ l : ℕ, 2 ≤ l → b ≠ (replicate l u).flatten)
+    (h₁ : x <+: (replicate m a).flatten) (h₂ : x <+: (replicate n b).flatten)
+    (hx : a.length + b.length ≤ x.length) : a = b :=
+  eq_of_append_comm ha hb (append_comm_of_prefix_flatten_replicate h₁ h₂ hx)
 
 /-- A word that is not a power `uⁿ` of a word `u` with `n ≥ 2` is nonempty, since `[] = []²`. -/
 theorem ne_nil_of_not_exists_eq_flatten_replicate {l : List α}
@@ -180,20 +188,8 @@ when it is not a concatenation of at least two copies of another word. -/
 theorem eq_of_flatten_replicate_eq {a b : List α} {m n : ℕ}
     (ha : ∀ u : List α, ∀ l : ℕ, 2 ≤ l → a ≠ (replicate l u).flatten)
     (hb : ∀ u : List α, ∀ l : ℕ, 2 ≤ l → b ≠ (replicate l u).flatten)
-    (hm : m ≠ 0) (h : (replicate m a).flatten = (replicate n b).flatten) : a = b := by
-  have ha₀ : 0 < a.length := length_pos_iff.mpr <|
-    ne_nil_of_not_exists_eq_flatten_replicate fun ⟨u, l, hl, hu⟩ ↦ ha u l hl hu
-  have hlen : m * a.length = n * b.length := by simpa using congrArg length h
-  have hn : 0 < n := Nat.pos_of_mul_pos_right
-    (hlen ▸ Nat.mul_pos (Nat.pos_of_ne_zero hm) ha₀)
-  refine eq_of_prefix_flatten_replicate ha hb
-    (x := (replicate (m + m) a).flatten) (m := m + m) (n := n + n) prefix_rfl ?_ ?_
-  · simp only [replicate_add, flatten_append, h]
-    exact prefix_rfl
-  · have := Nat.le_mul_of_pos_left a.length (Nat.pos_of_ne_zero hm)
-    have := Nat.le_mul_of_pos_left b.length hn
-    simpa [Nat.add_mul] using (by omega :
-      a.length + b.length ≤ m * a.length + m * a.length)
+    (hm : m ≠ 0) (h : (replicate m a).flatten = (replicate n b).flatten) : a = b :=
+  eq_of_append_comm ha hb (append_comm_of_flatten_replicate_eq hm h)
 
 /-- Every nonempty word has a unique decomposition into a primitive word and a nonzero
 number of copies of it. Both the primitive root and the exponent are unique. -/
