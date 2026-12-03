@@ -27,9 +27,9 @@ has trivial kernel on `W ∩ V^C`, `χ` lifts to a unit-valued character `ξ : H
 
 * `Representation.exists_eigencharacter_uOperator_of_mem_subrepresentation`: extracts a joint
   `U_T`-eigencharacter `χ : T →* K` and nonzero `y ∈ W ∩ V^C` with `χ (u i) = τ i`.
-* `Representation.exists_units_eigencharacter_uOperator_of_injective`: lifts the eigencharacter to
-  `ξ : H →* Kˣ` along an `AwayMap s H` when `U_{φ s}` has trivial kernel on `W ∩ V^C`.
-* `Representation.exists_units_eigencharacter_uOperator_of_apply_eq_smul`: specialization when
+* `Representation.exists_unitHom_jointEigenvector_uOperator_of_injective`: lifts the eigencharacter
+  to `ξ : H →* Kˣ` along an `AwayMap s H` when `U_{φ s}` has trivial kernel on `W ∩ V^C`.
+* `Representation.exists_unitHom_jointEigenvector_uOperator_of_apply_eq_smul`: specialization when
   `φ (u i)` acts directly on `x` by `ρ (φ (u i)) x = τ i • x`.
 
 ## Provenance
@@ -121,7 +121,7 @@ Given a commutative monoid `M` mapping into `G` via `φ : M →* G` whose pairs 
 `s : M` such that `U_{φ s}` has trivial kernel on `W ∩ V^C`, and a localization `F : AwayMap s H`
 into a commutative group `H`, the joint `U`-eigencharacter extends to a unit-valued character
 `ξ : H →* Kˣ`. -/
-theorem exists_units_eigencharacter_uOperator_of_injective
+theorem exists_unitHom_jointEigenvector_uOperator_of_injective
     {M H : Type*} [CommMonoid M] [CommGroup H]
     (φ : M →* G)
     (hφ : ∀ m m' : M, ∀ c ∈ C,
@@ -164,9 +164,9 @@ theorem exists_units_eigencharacter_uOperator_of_injective
       Submonoid.LocalizationMap.AwayMap.lift_eq s F hχs (u i)
     simpa [hlift, χM, u'] using hy_τ i
 
-/-- Specialization of `exists_units_eigencharacter_uOperator_of_injective` when each `φ (u i)`
+/-- Specialization of `exists_unitHom_jointEigenvector_uOperator_of_injective` when each `φ (u i)`
 acts on `x` directly by `ρ (φ (u i)) x = τ i • x`. -/
-theorem exists_units_eigencharacter_uOperator_of_apply_eq_smul
+theorem exists_unitHom_jointEigenvector_uOperator_of_apply_eq_smul
     {M H : Type*} [CommMonoid M] [CommGroup H]
     (φ : M →* G)
     (hφ : ∀ m m' : M, ∀ c ∈ C,
@@ -181,7 +181,7 @@ theorem exists_units_eigencharacter_uOperator_of_apply_eq_smul
     ∃ (ξ : H →* Kˣ) (y : V), y ∈ W ∧ y ∈ invariants (ρ.comp C.subtype) ∧ y ≠ 0 ∧
       (∀ m : M, ρ.uOperator C hC (φ m) y = (ξ (F m) : K) • y) ∧
       ∀ i : ι, (ξ (F (u i)) : K) = τ i :=
-  ρ.exists_units_eigencharacter_uOperator_of_injective C hC φ hφ s F W hs u τ hxW hxC hx_ne
+  ρ.exists_unitHom_jointEigenvector_uOperator_of_injective C hC φ hφ s F W hs u τ hxW hxC hx_ne
     fun i ↦ by rw [uOperator_apply, hτ i, map_smul, smoothAverage_apply_of_mem_invariants _ hC hxC]
 
 end Eigencharacter
