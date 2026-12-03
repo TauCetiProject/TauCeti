@@ -10,10 +10,12 @@ public import Mathlib.Algebra.Algebra.Subalgebra.Basic
 public import Mathlib.LinearAlgebra.Basis.Defs
 public import Mathlib.RingTheory.Ideal.Operations
 
+import TauCeti.RingTheory.Ideal.Maps
 import TauCeti.RingTheory.Regular.Pair
 import Mathlib.Algebra.Ring.Regular
 import Mathlib.Tactic.Nontriviality
 import Mathlib.Algebra.Ring.GeomSum
+import Mathlib.LinearAlgebra.SModEq.Pow
 import Mathlib.LinearAlgebra.Finsupp.Span
 import Mathlib.LinearAlgebra.Pi
 import Mathlib.Tactic.LinearCombination
@@ -99,8 +101,8 @@ of an ideal on a module, complementing `Mathlib/RingTheory/Ideal/Operations.lean
   `I ⊔ J` are controlled by the corresponding power of the left ideal `J`.
 * `Ideal.span_pair_pow_eq_span_singleton`: if `z (1 - t) = x ^ n` with `t ∈ (x, z)` and
   the left ideals `(x, z)` and `(z)` are two-sided, then `(x, z) ^ n = (z)`.
-* `Ideal.pow_pow_sub_pow_pow_mem_pow_succ`: if `n ∈ I` and `a ≡ b` modulo `I` for commuting `a`
-  and `b`, then `a ^ n ^ k ≡ b ^ n ^ k` modulo `I ^ (k + 1)`.
+* `Ideal.pow_pow_sub_pow_pow_mem_pow_succ`: if `(n : R) ∈ I` for a natural number `n` and
+  `a ≡ b` modulo `I` for commuting `a` and `b`, then `a ^ n ^ k ≡ b ^ n ^ k` modulo `I ^ (k + 1)`.
 * `Ideal.isTwoSided_span_of_subset_center`: a left ideal spanned by central elements is two-sided.
 * `Ideal.coe_span_subset_of_forall_mul_mem`: a left ideal lies in an additive submonoid containing
   every left multiple of its generators.
@@ -749,33 +751,23 @@ theorem Ideal.span_pair_pow_eq_span_singleton {R : Type*} [Ring R] {x z t : R} {
     exact add_mem (Ideal.mul_mem_right _ _ (Ideal.pow_mem_pow hxm n))
       (Ideal.mul_mem_left _ _ (Ideal.pow_mem_pow ht n))
 
-/-- If `n` lies in a left ideal `I` and `a ≡ b` modulo `I` for commuting `a` and `b`, then
-`a ^ n ^ k ≡ b ^ n ^ k` modulo `I ^ (k + 1)`. This is the ideal form of `dvd_sub_pow_of_dvd_sub`,
-which is the case `I = (n)` of a commutative ring. -/
+/-- If the natural number `n` has its image `(n : R)` in a left ideal `I` and `a ≡ b` modulo `I`
+for commuting `a` and `b`, then `a ^ n ^ k ≡ b ^ n ^ k` modulo `I ^ (k + 1)`. Over a commutative
+ring this is `SModEq.pow_pow_add_one`; its case `I = (n)` is `dvd_sub_pow_of_dvd_sub`. -/
 theorem Ideal.pow_pow_sub_pow_pow_mem_pow_succ {R : Type*} [Ring R] {I : Ideal R} {n : ℕ}
     (hn : (n : R) ∈ I) {a b : R} (hab : Commute a b) (h : a - b ∈ I) (k : ℕ) :
     a ^ n ^ k - b ^ n ^ k ∈ I ^ (k + 1) := by
-  induction k with
-  | zero => simpa [Submodule.pow_one] using h
-  | succ k ih =>
-    have hxy : Commute (a ^ n ^ k) (b ^ n ^ k) := hab.pow_pow _ _
-    rw [pow_succ n k, pow_mul, pow_mul, ← hxy.mul_geom_sum₂, Submodule.pow_succ]
-    refine Ideal.mul_mem_mul ih ?_
-    generalize a ^ n ^ k = x at ih hxy ⊢
-    generalize b ^ n ^ k = y at ih hxy ⊢
-    have hpow (i : ℕ) : x ^ i - y ^ i ∈ I := by
-      rw [← hxy.geom_sum₂_mul]
-      exact I.mul_mem_left _ (Ideal.pow_le_self k.succ_ne_zero ih)
-    -- Modulo `I`, each term `x ^ i * y ^ (n - 1 - i)` is `y ^ i * y ^ (n - 1 - i)`, so the sum
-    -- is `n * y ^ (n - 1)`, which lies in `I` with `n`.
-    have hsum : ∑ i ∈ Finset.range n, x ^ i * y ^ (n - 1 - i) -
-        ∑ i ∈ Finset.range n, y ^ i * y ^ (n - 1 - i) ∈ I := by
-      rw [← Finset.sum_sub_distrib]
-      refine I.sum_mem fun i _ ↦ ?_
-      rw [← sub_mul, ((hxy.pow_pow i _).sub_left ((Commute.refl y).pow_pow i _)).eq]
-      exact I.mul_mem_left _ (hpow i)
-    rw [geom_sum₂_self, (Nat.cast_commute n _).eq] at hsum
-    simpa only [sub_add_cancel] using add_mem hsum (I.mul_mem_left (y ^ (n - 1)) hn)
+  -- `a` and `b` generate a commutative subring `S`, where this is `SModEq.pow_pow_add_one` for
+  -- the ideal `I ∩ S` of `S`; its powers lie in those of `I`.
+  let S := Subring.closure {a, b}
+  have hS : IsMulCommutative S :=
+    Subring.isMulCommutative_closure (Set.pairwise_pair.mpr fun _ ↦ ⟨hab, hab.symm⟩)
+  let _ : CommRing S := { S.toRing with mul_comm := hS.is_comm.comm }
+  let a' : S := ⟨a, Subring.subset_closure (by simp)⟩
+  let b' : S := ⟨b, Subring.subset_closure (by simp)⟩
+  have h' : a' ≡ b' [SMOD I.comap S.subtype] := SModEq.sub_mem.mpr h
+  simpa [a', b'] using Ideal.map_mem_pow_of_le_comap S.subtype le_rfl
+    (SModEq.sub_mem.mp (h'.pow_pow_add_one (p := n) (by simpa using hn) k))
 
 /-- **A pair whose square is principal.** In a commutative semiring, if `x ^ 2 = z m` with `z`
 and `m` coprime, then `(z, x) ^ 2 = (z)`. For a squarefree integer `d = p m` with `p` prime,
