@@ -56,7 +56,8 @@ theorem inner_apply_eq_of_reproducing_kernel
     exact hv₀ (hv.symm.trans (integral_of_not_completeSpace h))
   have hiu := Integrable.of_integral_ne_zero (hu.trans_ne hu₀)
   have hiv := Integrable.of_integral_ne_zero (hv.trans_ne hv₀)
-  have he := ρ.integrable_kernel_of_integral_smul_eq_self hv₀ hρ hv
+  have he := TauCeti.integrable_kernel_of_integral_smul_eq_self
+    (fun x ↦ (ρ x).toLinearIsometry) hv₀ hρ hv
   let F : G → ℂ := fun z ↦ ⟪u, ρ z v⟫_ℂ
   have hone (w : H) : ρ 1 w = w := by simp
   -- Fixedness gives an averaging identity on each side of the coefficient.
@@ -72,6 +73,7 @@ theorem inner_apply_eq_of_reproducing_kernel
         (innerSLFlip ℂ (ρ z v)).integral_comp_commSL (by simp) hiu
     rw [← hinner, ← integral_inv_eq_self (fun x ↦ ⟪e x • ρ x u, ρ z v⟫_ℂ) μ]
     refine integral_congr_ae (hstar.mono fun x hx ↦ ?_)
+    -- Expose the two integrands after inversion to use conjugation and unitarity.
     change e x * F (x * z) = ⟪e x⁻¹ • ρ x⁻¹ u, ρ z v⟫_ℂ
     rw [inner_smul_left, hx, starRingEnd_self_apply, (ρ x⁻¹).inner_map_eq_flip,
       ← LinearIsometryEquiv.inv_def, ← map_inv, inv_inv]
