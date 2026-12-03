@@ -201,6 +201,16 @@ theorem lift_symm_apply (g : ColimitPerfection A p hA →+* M) :
     (lift hA).symm g = g.comp (of A p hA) :=
   (rfl)
 
+/-- Ring maps from the colimit perfection to a perfect ring agree once they agree on `A`. -/
+@[ext]
+theorem hom_ext {g₁ g₂ : ColimitPerfection A p hA →+* M}
+    (h : g₁.comp (of A p hA) = g₂.comp (of A p hA)) : g₁ = g₂ :=
+  (lift hA).symm.injective h
+
+@[simp]
+theorem lift_comp_of_self (g : ColimitPerfection A p hA →+* M) : lift hA (g.comp (of A p hA)) = g :=
+  (lift hA).apply_symm_apply g
+
 @[simp]
 theorem lift_comp_of (g : A →+* M) : (lift hA g).comp (of A p hA) = g :=
   (lift hA).symm_apply_apply g
@@ -352,8 +362,7 @@ def ringEquivPerfectClosure : ColimitPerfection A p hA ≃+* PerfectClosure A p 
     ((IsPRadical.bijective_comp (PerfectClosure.of A p) p hA).1 <| by
       dsimp only
       rw [RingHom.comp_assoc, he, lift_comp_of, RingHom.id_comp])
-    ((lift hA).symm.injective <| by
-      rw [lift_symm_apply, lift_symm_apply, RingHom.comp_assoc, lift_comp_of, he, RingHom.id_comp])
+    (hom_ext <| by rw [RingHom.comp_assoc, lift_comp_of, he, RingHom.id_comp])
 
 @[simp]
 theorem ringEquivPerfectClosure_of (x : A) :
