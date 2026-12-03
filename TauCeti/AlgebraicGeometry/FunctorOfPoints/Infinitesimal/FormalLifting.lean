@@ -422,9 +422,8 @@ private lemma liftingMap_of_isNilpotent (P : ∀ {X Y : Type u}, (X → Y) → P
     intro S _ I J hIJ hI hJ _
     -- `hI : Q I` unfolds to the statement for the instance in context.
     have hI : P (liftingMap α (CommAlgCat.of R S) I) := hI
-    have hJ : P (liftingMap α (CommAlgCat.of R (S ⧸ I)) (J.map (Ideal.Quotient.mkₐ R I))) := by
-      rw [← Ideal.map_coe, ← AlgHom.toRingHom_eq_coe, Ideal.Quotient.mkₐ_toRingHom]
-      exact hJ
+    -- `J.map (Ideal.Quotient.mkₐ R I)` is definitionally `J.map (Ideal.Quotient.mk I)`.
+    have hJ : P (liftingMap α (CommAlgCat.of R (S ⧸ I)) (J.map (Ideal.Quotient.mkₐ R I))) := hJ
     rw [liftingMap_eq_liftingMapAlong, ← quotientMk_comp_quotientMk_comp_hom hIJ]
     exact hcomp _ _ hI (hcomp _ _ hJ (hiso _))
   have key : Q I := Ideal.IsNilpotent.induction_on I hI h₁ h₂
