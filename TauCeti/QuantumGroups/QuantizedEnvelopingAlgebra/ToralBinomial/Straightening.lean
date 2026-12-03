@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.ToralBinomial
+public import TauCeti.Algebra.MonoidAlgebra.LaurentEval
+public import Mathlib.Data.ZMod.Defs
 
 /-!
 # Integral straightening of toral binomial polynomials
@@ -34,6 +36,8 @@ binomials of Lusztig's integral form.
 * `toralBinomialPolynomial_mul_mem_toralBinomialSpan`: integral straightening, and
   `T_neg_one_mem_toralBinomialSpan`, `toralBinomialPolynomial_mem_toralBinomialSpan'`: `T⁻¹` and
   every `[T; c' choose n]` lie in `toralBinomialSpan K c`.
+* `TauCeti.one_notMem_span_T_zpow_mul_toralBinomialPolynomial`: with `ε = ±1` in place of
+  `ε ∈ {0, 1}` the family no longer spans over the one-dimensional torus.
 
 ## References
 
@@ -158,6 +162,38 @@ theorem toralBinomialSpan_le_of_forall {c : ℤ} {S : Submodule ℤ[T;T⁻¹] K[
     (h : ∀ n, toralBinomialPolynomial (laurentParameter K) c n ∈ S) : toralBinomialSpan K c ≤ S :=
   Submodule.span_le.mpr <| Set.union_subset (Set.range_subset_iff.mpr h)
     (Set.range_subset_iff.mpr fun n => hS _ (h n))
+
+section SignedFamily
+
+/-- `1` is not in the `ℤ[v, v⁻¹]`-span of the `T^(±1) [T; 0 choose n]`: with `ε = ±1` in place of
+`ε ∈ {0, 1}`, the family `T^ε [T; 0 choose n]` does not span over the one-dimensional torus. -/
+theorem one_notMem_span_T_zpow_mul_toralBinomialPolynomial :
+    (1 : K[T;T⁻¹]) ∉ Submodule.span ℤ[T;T⁻¹]
+      (Set.range (fun n => T 1 * toralBinomialPolynomial (laurentParameter K) 0 n) ∪
+        Set.range fun n => T (-1) * toralBinomialPolynomial (laurentParameter K) 0 n) := by
+  -- Evaluate at the generator `t = t⁻¹` of `K[ℤ/2]`: every `[t; 0 choose n]` with `n > 0`
+  -- vanishes, so the span lands in `K t`, which does not contain `1`.
+  have hP (n : ℕ) : groupAlgebraEval K (1 : ZMod 2)
+      (toralBinomialPolynomial (laurentParameter K) 0 (n + 1)) = 0 := by
+    have h : (-1 : ZMod 2) = 1 := by decide
+    rw [toralBinomialPolynomial_eq_C_mul_prod, prod_range_succ' (fun s : ℕ =>
+      C (laurentParameter K ^ ((0 : ℤ) - s)) * T 1 -
+        C (laurentParameter K ^ ((s : ℤ) - 0)) * T (-1))]
+    simp [h]
+  have hgen (k : ℤ) (hk : k = 1 ∨ k = -1) (n : ℕ) : (groupAlgebraEval K (1 : ZMod 2)
+      (T k * toralBinomialPolynomial (laurentParameter K) 0 n)).coeff 0 = 0 := by
+    cases n with
+    | zero => rcases hk with rfl | rfl <;> simp
+    | succ n => rw [map_mul, hP, mul_zero]; simp
+  intro h1
+  have h := Submodule.span_induction
+    (p := fun x _ => (groupAlgebraEval K (1 : ZMod 2) x).coeff 0 = 0)
+    (by rintro _ (⟨n, rfl⟩ | ⟨n, rfl⟩); exacts [hgen 1 (.inl rfl) n, hgen (-1) (.inr rfl) n])
+    (by simp) (fun x y _ _ hx hy => by simp [hx, hy])
+    (fun a x _ hx => by rw [AlgHom.map_smul_of_tower]; simp [hx]) h1
+  simp at h
+
+end SignedFamily
 
 variable (hv : IsGenericQuantumParameter (laurentParameter K))
 include hv

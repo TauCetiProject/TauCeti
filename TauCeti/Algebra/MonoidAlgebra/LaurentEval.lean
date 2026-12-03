@@ -7,20 +7,20 @@ module
 
 public import TauCeti.Algebra.Polynomial.Laurent.Basic
 public import Mathlib.Algebra.MonoidAlgebra.Basic
-public import Mathlib.LinearAlgebra.Basis.Defs
+public import TauCeti.Algebra.MonoidAlgebra.CharEval.Basic
 
 /-!
 # Laurent evaluation into group algebras
 
 For a commutative semiring `R` and an additive commutative group `Y`, every `y ∈ Y` gives a unit
-`e_y` of the group algebra `R[Y]`, and so an evaluation `R[T;T⁻¹] → R[Y]` at `T = e_y`. A `ℤ`-basis
-`b` of `Y` and units `t_j` of `R` give the character `R[Y] → R`, `e_(b_j) ↦ t_j`.
+`e_y` of the group algebra `R[Y]`, and so an evaluation `R[T;T⁻¹] → R[Y]` at `T = e_y`. Composed
+with the basis character `Module.Basis.addMonoidAlgebraLift b t`, evaluation at `e_(b_j)` becomes
+evaluation at the unit `t_j` (`Module.Basis.addMonoidAlgebraLift_groupAlgebraEval`).
 
 ## Main definitions
 
 * `TauCeti.groupAlgebraUnit R y`: the unit `e_y` of `R[Y]`.
 * `TauCeti.groupAlgebraEval R y`: evaluation `R[T;T⁻¹] → R[Y]` at `T = e_y`.
-* `Module.Basis.addMonoidAlgebraLift b t`: the algebra map `R[Y] → R` sending `e_(b_j)` to `t_j`.
 -/
 
 public section
@@ -79,22 +79,6 @@ end TauCeti
 namespace Module.Basis
 
 variable {R : Type*} [CommSemiring R] {Y : Type*} [AddCommGroup Y] {κ : Type*}
-
-/-- The algebra map `R[Y] → R` sending `e_(b_j)` to the unit `t_j`, for a `ℤ`-basis `b` of `Y`:
-it sends `e_y` to the value at `y` of the extension `b.constr ℤ t` of `t` along `b`. -/
-noncomputable def addMonoidAlgebraLift (b : Module.Basis κ ℤ Y) (t : κ → Rˣ) :
-    AddMonoidAlgebra R Y →ₐ[R] R :=
-  AddMonoidAlgebra.lift R R Y <| (Units.coeHom R).comp
-    (AddMonoidHom.toMultiplicativeLeft (b.constr ℤ fun j => Additive.ofMul (t j)).toAddMonoidHom)
-
-@[simp] theorem addMonoidAlgebraLift_single (b : Module.Basis κ ℤ Y) (t : κ → Rˣ) (y : Y) :
-    b.addMonoidAlgebraLift t (AddMonoidAlgebra.single y 1) =
-      ((Additive.toMul (b.constr ℤ (fun j => Additive.ofMul (t j)) y) : Rˣ) : R) := by
-  simp [addMonoidAlgebraLift]
-
-theorem addMonoidAlgebraLift_single_basis (b : Module.Basis κ ℤ Y) (t : κ → Rˣ) (j : κ) :
-    b.addMonoidAlgebraLift t (AddMonoidAlgebra.single (b j) 1) = t j := by
-  rw [addMonoidAlgebraLift_single, Module.Basis.constr_basis, toMul_ofMul]
 
 @[simp] theorem addMonoidAlgebraLift_groupAlgebraEval (b : Module.Basis κ ℤ Y) (t : κ → Rˣ)
     (j : κ) (p : R[T;T⁻¹]) :
