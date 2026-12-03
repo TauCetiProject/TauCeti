@@ -29,7 +29,10 @@ viscosity `μ` on the coordinate space `ι → ℝ`, this file defines
 The velocity gradient, the stress and the row divergence are additive at points of
 differentiability (`TauCeti.Stokes.velocityGradient_add`, `TauCeti.Stokes.stress_add`,
 `TauCeti.Stokes.stressDivergence_add` and their `_sub` forms) and commute with scaling everywhere
-(their `_const_smul` forms).
+(their `_const_smul` forms). In turn, `TauCeti.Stokes.IsStokesSolutionAt.add` adds solutions
+when the velocities are differentiable near the point and the stress entries are differentiable
+at the point. `TauCeti.Stokes.IsStokesSolutionAt.const_smul` scales solutions without extra
+regularity. Both results combine the body forces along with the velocities and pressures.
 
 The main results are the pointwise identities behind the work–dissipation identity and the
 Lorentz reciprocal theorem (Kim–Karrila, *Microhydrodynamics*, §2.2–2.3). For the work flux
@@ -245,6 +248,42 @@ structure IsStokesSolutionAt (μ : ℝ) (u : (ι → ℝ) → ι → ℝ) (p : (
   stressDivergence_add_eq_zero : stressDivergence (stress μ u p) x + f x = 0
   /-- The incompressibility condition `div u = 0` at `x`. -/
   trace_velocityGradient_eq_zero : (velocityGradient u x).trace = 0
+
+/-- Two pointwise Stokes solutions at the same viscosity can be added if their velocities
+are differentiable near `x` and their stress entries are differentiable at `x`. -/
+theorem IsStokesSolutionAt.add {μ : ℝ} {u v f g : (ι → ℝ) → ι → ℝ}
+    {p q : (ι → ℝ) → ℝ} {x : ι → ℝ}
+    (h : IsStokesSolutionAt μ u p f x) (h' : IsStokesSolutionAt μ v q g x)
+    (hu : ∀ᶠ y in 𝓝 x, DifferentiableAt ℝ u y)
+    (hv : ∀ᶠ y in 𝓝 x, DifferentiableAt ℝ v y)
+    (hσ : ∀ i j, DifferentiableAt ℝ (fun y => stress μ u p y i j) x)
+    (hτ : ∀ i j, DifferentiableAt ℝ (fun y => stress μ v q y i j) x) :
+    IsStokesSolutionAt μ (u + v) (p + q) (f + g) x := by
+  have hstress : stress μ (u + v) (p + q) =ᶠ[𝓝 x] stress μ u p + stress μ v q :=
+    (hu.and hv).mono fun y hy => stress_add μ p q hy.1 hy.2
+  have hdiv : stressDivergence (stress μ (u + v) (p + q)) x =
+      stressDivergence (stress μ u p) x + stressDivergence (stress μ v q) x :=
+    hstress.stressDivergence_eq.trans (stressDivergence_add hσ hτ)
+  constructor
+  · rw [hdiv, Pi.add_apply, add_add_add_comm]
+    simp only [h.stressDivergence_add_eq_zero, h'.stressDivergence_add_eq_zero, add_zero]
+  · simp only [velocityGradient_add hu.self_of_nhds hv.self_of_nhds, Matrix.trace_add,
+      h.trace_velocityGradient_eq_zero, h'.trace_velocityGradient_eq_zero, add_zero]
+
+/-- Scaling velocity, pressure and body force by a real constant preserves
+`IsStokesSolutionAt` at fixed viscosity, without additional regularity. -/
+theorem IsStokesSolutionAt.const_smul {μ : ℝ} {u f : (ι → ℝ) → ι → ℝ}
+    {p : (ι → ℝ) → ℝ} {x : ι → ℝ} (h : IsStokesSolutionAt μ u p f x) (c : ℝ) :
+    IsStokesSolutionAt μ (c • u) (c • p) (c • f) x := by
+  have hstress : stress μ (c • u) (c • p) = c • stress μ u p :=
+    funext (stress_const_smul μ c u p)
+  have hdiv : stressDivergence (stress μ (c • u) (c • p)) x =
+      c • stressDivergence (stress μ u p) x := by
+    rw [hstress, stressDivergence_const_smul]
+  constructor
+  · simp only [hdiv, Pi.smul_apply, ← smul_add, h.stressDivergence_add_eq_zero, smul_zero]
+  · simp only [velocityGradient_const_smul, Matrix.trace_smul, h.trace_velocityGradient_eq_zero,
+      smul_zero]
 
 /-! ### Regularity of the stress and the work flux -/
 
