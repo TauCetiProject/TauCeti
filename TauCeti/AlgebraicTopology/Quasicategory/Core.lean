@@ -356,6 +356,11 @@ lemma range_le_core_iff (f : Y ⟶ X) :
   rw [le_core_iff]
   exact ⟨fun h y ↦ h _ ⟨y, rfl⟩, by rintro h _ ⟨y, rfl⟩; exact h y⟩
 
+/-- A map out of `Δ[1]` factors through the core exactly when its edge is an equivalence. -/
+lemma range_le_core_iff_isEquivalence_yonedaEquiv (f : Δ[1] ⟶ X) :
+    Subcomplex.range f ≤ X.core ↔ (mk' (yonedaEquiv f)).IsEquivalence := by
+  rw [Subcomplex.range_eq_ofSimplex, Subcomplex.ofSimplex_le_iff, ← edge_mem_core_iff, mk'_edge]
+
 /-- Maps of simplicial sets send cores into cores. -/
 lemma image_core_le (f : X ⟶ Y) : X.core.image f ≤ Y.core := by
   rw [le_core_iff]
