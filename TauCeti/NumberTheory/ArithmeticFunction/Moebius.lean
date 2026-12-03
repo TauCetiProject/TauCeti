@@ -103,7 +103,8 @@ the product over the primes `p` of `n` of `1 - f(p) = (1 - 1 / p)⁻¹`, which i
 * `ArithmeticFunction.coe_zeta_mul_dilateSq_moebius_apply`: the convolution form
   `(ζ * μ_□)(n) = μ(n)²`, with `μ_□` the dilation `ArithmeticFunction.dilateSq` of `μ` by squares.
 * `Nat.div_totient_eq_sum_divisors_moebius_sq_div_totient`:
-  `n / φ(n) = ∑_{d ∈ n.divisors} μ(d)² / φ(d)` for every `n`, in a field of characteristic zero.
+  `n / φ(n) = ∑_{d ∈ n.divisors} μ(d)² / φ(d)` for every `n`, in a division ring of
+  characteristic zero.
 * `Nat.Coprime.moebius_sq_div_totient_mul`: `μ(n)² / φ(n)` is multiplicative on coprime
   arguments.
 
@@ -486,28 +487,34 @@ private theorem isMultiplicative_moebiusDivTotient [Field K] :
   isMultiplicative_moebius.intCast.pdiv (isMultiplicative_jordanTotient 1).intCast
 
 /-- **The totient quotient as a sum over squarefree divisors.** For every natural number `n`,
-`n / φ(n) = ∑_{d ∈ n.divisors} μ(d)² / φ(d)` in a field of characteristic zero. At `n = 0` both
-sides are `0`: the finite set `Nat.divisors 0` is empty, and division by `φ(0) = 0` gives `0`. -/
-theorem _root_.Nat.div_totient_eq_sum_divisors_moebius_sq_div_totient [Field K] [CharZero K]
-    (n : ℕ) : (n : K) / n.totient = ∑ d ∈ n.divisors, (μ d : K) ^ 2 / d.totient := by
+`n / φ(n) = ∑_{d ∈ n.divisors} μ(d)² / φ(d)` in a division ring of characteristic zero. At `n = 0`
+both sides are `0`: the finite set `Nat.divisors 0` is empty, and division by `φ(0) = 0` gives
+`0`. -/
+theorem _root_.Nat.div_totient_eq_sum_divisors_moebius_sq_div_totient [DivisionRing K]
+    [CharZero K] (n : ℕ) :
+    (n : K) / n.totient = ∑ d ∈ n.divisors, (μ d : K) ^ 2 / d.totient := by
+  -- Both sides are casts of rationals, so it suffices to prove the identity in `ℚ`.
+  suffices h : (n : ℚ) / n.totient = ∑ d ∈ n.divisors, (μ d : ℚ) ^ 2 / d.totient by
+    simpa only [Rat.cast_div, Rat.cast_sum, Rat.cast_pow, Rat.cast_natCast, Rat.cast_intCast]
+      using congrArg (Rat.cast : ℚ → K) h
   rcases eq_or_ne n 0 with rfl | hn
   · simp
-  rw [← TauCeti.Nat.prod_inv_one_sub_inv_eq_div_totient hn]
+  rw [← TauCeti.Nat.prod_inv_one_sub_inv_eq_div_totient (Nat.cast_ne_zero.2 hn)]
   -- With `f = μ / φ`, each Euler factor `(1 - 1 / p)⁻¹` is `1 - f(p)`, and the product of the
   -- `1 - f(p)` over the primes of `n` expands as `∑_{d ∣ n} μ(d) f(d)`.
-  calc ∏ p ∈ n.primeFactors, (1 - (p : K)⁻¹)⁻¹
-      = ∏ p ∈ n.primeFactors, (1 - moebiusDivTotient K p) := prod_congr rfl fun p hp ↦ by
+  calc ∏ p ∈ n.primeFactors, (1 - (p : ℚ)⁻¹)⁻¹
+      = ∏ p ∈ n.primeFactors, (1 - moebiusDivTotient ℚ p) := prod_congr rfl fun p hp ↦ by
         have hpp := prime_of_mem_primeFactors hp
-        have hp0 : (p : K) ≠ 0 := Nat.cast_ne_zero.2 hpp.ne_zero
-        have hp1 : (p : K) - 1 ≠ 0 := sub_ne_zero.2 (Nat.cast_ne_one.2 hpp.one_lt.ne')
+        have hp0 : (p : ℚ) ≠ 0 := Nat.cast_ne_zero.2 hpp.ne_zero
+        have hp1 : (p : ℚ) - 1 ≠ 0 := sub_ne_zero.2 (Nat.cast_ne_one.2 hpp.one_lt.ne')
         rw [moebiusDivTotient_apply, moebius_apply_prime hpp, Nat.totient_prime hpp,
           Nat.cast_pred hpp.pos]
         push_cast
         field_simp
         ring
-    _ = ∑ d ∈ n.divisors, (μ d : K) * moebiusDivTotient K d :=
+    _ = ∑ d ∈ n.divisors, (μ d : ℚ) * moebiusDivTotient ℚ d :=
         isMultiplicative_moebiusDivTotient.prodPrimeFactors_one_sub _ hn
-    _ = ∑ d ∈ n.divisors, (μ d : K) ^ 2 / d.totient := sum_congr rfl fun d _ ↦ by
+    _ = ∑ d ∈ n.divisors, (μ d : ℚ) ^ 2 / d.totient := sum_congr rfl fun d _ ↦ by
         rw [moebiusDivTotient_apply, mul_div_assoc', sq]
 
 end Totient

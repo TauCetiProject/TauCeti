@@ -15,8 +15,9 @@ import TauCeti.Topology.ApproximateUnit
 /-!
 # Bounded approximate identities on essential modules
 
-Let `A` be a possibly nonunital normed algebra acting on a seminormed space `E` on the left through
-a bounded bilinear map `L : A →L[𝕜] E →L[𝕜] E` with `L (a * b) x = L a (L b x)`, or on the right
+Let `A` be a seminormed space with a multiplication (typically a possibly nonunital normed algebra)
+acting on a seminormed space `E` on the left through a bounded bilinear map
+`L : A →L[𝕜] E →L[𝕜] E` with `L (a * b) x = L a (L b x)`, or on the right
 through `R : A →L[𝕜] E →L[𝕜] E` with `R (a * b) x = R b (R a x)`. A left approximate identity of
 `A` is a filter `l` on `A` with `e * a → a` along `l` for every `a`, and a right approximate
 identity satisfies `a * e → a`; it is bounded by `C` when `‖e‖ ≤ C` eventually along `l`.
@@ -27,16 +28,18 @@ two-sided essential submodule is the closed linear span
 `ContinuousLinearMap.essentialBimoduleSubmodule L R = closure (span (A · E · A))`.
 This file proves:
 
-* invariance of `M.essentialSubmodule` under any commuting bounded action, symmetry of
+* invariance of `M.essentialSubmodule` under any bounded operator commuting with `M`, symmetry of
   `essentialBimoduleSubmodule` under commuting actions, invariance under both `L` and `R`, and
-  preservation under precomposition with surjective maps;
+  preservation under precomposition with maps of dense range;
 * that an eventually norm-bounded filter converging to the identity on generators `M a w`
   converges to the identity on `M.essentialSubmodule`, and that pointwise convergence along a proper
-  filter implies membership in `M.essentialSubmodule` (and essentiality of a restricted action);
+  filter implies membership in `M.essentialSubmodule` (and essentiality of a restricted action),
+  and that an invariant submodule on which the restricted action is essential lies in
+  `M.essentialSubmodule`;
 * that a bounded one-sided approximate identity converges to the identity pointwise on the
   corresponding essential submodule, that for a proper filter the essential submodule consists
-  exactly of the points where it does, and that restricting an action to an invariant submodule
-  inside its essential submodule produces an essential restricted action;
+  exactly of the points where it does, and that the restriction of an action to an invariant
+  submodule is essential exactly when that submodule lies in its essential submodule;
 * that in the presence of a bounded left or right approximate identity,
   `essentialBimoduleSubmodule L R` equals `L.essentialSubmodule ⊓ R.essentialSubmodule`.
 
@@ -54,7 +57,7 @@ This file proves:
   `essentialSubmodule` and `essentialBimoduleSubmodule`.
 * `ContinuousLinearMap.apply_mem_essentialSubmodule` and
   `ContinuousLinearMap.apply_mem_essentialSubmodule_of_comm`: invariance of `M.essentialSubmodule`
-  under `M` and under any commuting bounded bilinear action.
+  under `M` and under any bounded operator commuting with `M`.
 * `ContinuousLinearMap.essentialBimoduleSubmodule_eq_top_iff`: characterization of when
   `essentialBimoduleSubmodule L R = ⊤` for commuting actions.
 * `ContinuousLinearMap.apply_left_apply_right_mem_essentialBimoduleSubmodule`,
@@ -64,18 +67,22 @@ This file proves:
   `ContinuousLinearMap.apply_right_mem_essentialBimoduleSubmodule_of_mem_left`: generator
   membership, invariance, and one-sided-to-two-sided entry.
 * `ContinuousLinearMap.tendsto_apply_of_mem_essentialSubmodule_of_tendsto_apply`,
-  `ContinuousLinearMap.mem_essentialSubmodule_of_tendsto_apply`, and
-  `ContinuousLinearMap.essentialSubmodule_restrictAction_eq_top_of_tendsto`: generator-to-closure
-  convergence, limit-to-membership, and restriction essentiality without multiplication on `A`.
+  `ContinuousLinearMap.mem_essentialSubmodule_of_tendsto_apply`,
+  `ContinuousLinearMap.essentialSubmodule_restrictAction_eq_top_of_tendsto`, and
+  `ContinuousLinearMap.le_essentialSubmodule_of_restrictAction_eq_top`: generator-to-closure
+  convergence, limit-to-membership, restriction essentiality, and the bound
+  `p ≤ M.essentialSubmodule` for an essential restriction to `p`, all without multiplication on
+  `A`.
 * `ContinuousLinearMap.tendsto_apply_of_mem_essentialSubmodule` and
   `ContinuousLinearMap.tendsto_apply_iff_mem_essentialSubmodule`: convergence and characterization
   on the left essential submodule.
 * `ContinuousLinearMap.tendsto_apply_of_mem_essentialSubmodule_right` and
   `ContinuousLinearMap.tendsto_apply_iff_mem_essentialSubmodule_right`: convergence and
   characterization on the right essential submodule.
-* `ContinuousLinearMap.essentialSubmodule_restrictAction_eq_top` and
-  `ContinuousLinearMap.essentialSubmodule_restrictAction_eq_top_right`: restricted actions on
-  invariant submodules of the essential part are essential.
+* `ContinuousLinearMap.essentialSubmodule_restrictAction_eq_top_iff` and
+  `ContinuousLinearMap.essentialSubmodule_restrictAction_eq_top_iff_right`: the restriction of an
+  action to an invariant submodule is essential exactly when the submodule lies in the essential
+  part.
 * `ContinuousLinearMap.essentialBimoduleSubmodule_eq_inf_of_tendsto_mul_left` and
   `ContinuousLinearMap.essentialBimoduleSubmodule_eq_inf_of_tendsto_mul_right`: with a bounded
   right or left approximate identity,
@@ -128,17 +135,16 @@ theorem essentialSubmodule_le_iff {M : A →L[𝕜] E →L[𝕜] E} {p : Submodu
     rw [essentialSubmodule_eq_topologicalClosure_span]
     exact topologicalClosure_minimal _ (span_le.2 (by rintro _ ⟨⟨a, x⟩, rfl⟩; exact h a x)) hp⟩
 
-/-- If two bounded bilinear actions `M` and `N` commute (`M a (N b x) = N b (M a x)`), then `N b`
-leaves `M.essentialSubmodule` invariant. -/
-theorem apply_mem_essentialSubmodule_of_comm {M N : A →L[𝕜] E →L[𝕜] E}
-    (hMN : ∀ a b x, M a (N b x) = N b (M a x)) (b : A) {x : E}
-    (hx : x ∈ M.essentialSubmodule) :
-    N b x ∈ M.essentialSubmodule :=
-  (essentialSubmodule_le_iff (p := M.essentialSubmodule.comap (N b).toLinearMap)
-    ((isClosed_essentialSubmodule M).preimage (N b).continuous)).2
+/-- A bounded operator `T` commuting with the action `M` (`M a (T x) = T (M a x)`) leaves
+`M.essentialSubmodule` invariant. -/
+theorem apply_mem_essentialSubmodule_of_comm {M : A →L[𝕜] E →L[𝕜] E} {T : E →L[𝕜] E}
+    (hMT : ∀ a x, M a (T x) = T (M a x)) {x : E} (hx : x ∈ M.essentialSubmodule) :
+    T x ∈ M.essentialSubmodule :=
+  (essentialSubmodule_le_iff (p := M.essentialSubmodule.comap T.toLinearMap)
+    ((isClosed_essentialSubmodule M).preimage T.continuous)).2
     (fun a y ↦ by
-      rw [Submodule.mem_comap, ContinuousLinearMap.coe_coe, ← hMN]
-      exact apply_mem_essentialSubmodule M a (N b y))
+      rw [Submodule.mem_comap, ContinuousLinearMap.coe_coe, ← hMT]
+      exact apply_mem_essentialSubmodule M a (T y))
     hx
 
 /-- The two-sided essential submodule of a bounded bimodule `(L, R)`, defined as the closed linear
@@ -190,33 +196,38 @@ theorem essentialBimoduleSubmodule_comm {L R : A →L[𝕜] E →L[𝕜] E}
         rw [← hLR]
         exact apply_left_apply_right_mem_essentialBimoduleSubmodule L R b a x
 
-/-- Precomposing an action with a surjective bounded linear map preserves its essential
+/-- Precomposing an action with a bounded linear map with dense range preserves its essential
 submodule. -/
-theorem essentialSubmodule_comp_of_surjective {B : Type*} [SeminormedAddCommGroup B]
-    [NormedSpace 𝕜 B] (M : A →L[𝕜] E →L[𝕜] E) {f : B →L[𝕜] A} (hf : Function.Surjective f) :
+theorem essentialSubmodule_comp_of_denseRange {B : Type*} [SeminormedAddCommGroup B]
+    [NormedSpace 𝕜 B] (M : A →L[𝕜] E →L[𝕜] E) {f : B →L[𝕜] A} (hf : DenseRange f) :
     (M.comp f).essentialSubmodule = M.essentialSubmodule := by
-  have hset : Set.range (fun p : B × E ↦ (M.comp f) p.1 p.2) =
-      Set.range fun p : A × E ↦ M p.1 p.2 :=
-    (hf.prodMap Function.surjective_id).range_comp (fun p : A × E ↦ M p.1 p.2)
-  simp only [essentialSubmodule_eq_topologicalClosure_span, hset]
+  refine le_antisymm ((essentialSubmodule_le_iff (isClosed_essentialSubmodule M)).2
+    fun b x ↦ apply_mem_essentialSubmodule M (f b) x) ?_
+  refine (essentialSubmodule_le_iff (isClosed_essentialSubmodule _)).2 fun a x ↦ ?_
+  exact hf.induction_on a ((isClosed_essentialSubmodule _).preimage (by fun_prop))
+    fun b ↦ apply_mem_essentialSubmodule (M.comp f) b x
 
-/-- Precomposing two actions with a surjective bounded linear map preserves their two-sided
+/-- Precomposing two actions with a bounded linear map with dense range preserves their two-sided
 essential submodule. -/
-theorem essentialBimoduleSubmodule_comp_of_surjective {B : Type*} [SeminormedAddCommGroup B]
-    [NormedSpace 𝕜 B] (L R : A →L[𝕜] E →L[𝕜] E) {f : B →L[𝕜] A} (hf : Function.Surjective f) :
+theorem essentialBimoduleSubmodule_comp_of_denseRange {B : Type*} [SeminormedAddCommGroup B]
+    [NormedSpace 𝕜 B] (L R : A →L[𝕜] E →L[𝕜] E) {f : B →L[𝕜] A} (hf : DenseRange f) :
     essentialBimoduleSubmodule (L.comp f) (R.comp f) = essentialBimoduleSubmodule L R := by
-  have hset : Set.range (fun p : B × B × E ↦ (L.comp f) p.1 ((R.comp f) p.2.1 p.2.2)) =
-      Set.range fun p : A × A × E ↦ L p.1 (R p.2.1 p.2.2) :=
-    (hf.prodMap (hf.prodMap Function.surjective_id)).range_comp
-      (fun p : A × A × E ↦ L p.1 (R p.2.1 p.2.2))
-  simp only [essentialBimoduleSubmodule_eq_topologicalClosure_span, hset]
+  refine le_antisymm ((essentialBimoduleSubmodule_le_iff
+    (isClosed_essentialBimoduleSubmodule L R)).2 fun a b x ↦
+      apply_left_apply_right_mem_essentialBimoduleSubmodule L R (f a) (f b) x) ?_
+  refine (essentialBimoduleSubmodule_le_iff
+    (isClosed_essentialBimoduleSubmodule _ _)).2 fun a b x ↦ ?_
+  exact hf.induction_on₂ (p := fun a b ↦ L a (R b x) ∈ essentialBimoduleSubmodule (L.comp f) _)
+    ((isClosed_essentialBimoduleSubmodule _ _).preimage (by fun_prop))
+    (fun a b ↦ apply_left_apply_right_mem_essentialBimoduleSubmodule (L.comp f) (R.comp f) a b x)
+    a b
 
 /-- Precomposing an action with `MulOpposite.unop` preserves its essential submodule. -/
 @[simp]
 theorem essentialSubmodule_compUnop (M : A →L[𝕜] E →L[𝕜] E) :
     M.compUnop.essentialSubmodule = M.essentialSubmodule := by
   rw [compUnop_eq_comp]
-  exact essentialSubmodule_comp_of_surjective M MulOpposite.unop_surjective
+  exact essentialSubmodule_comp_of_denseRange M MulOpposite.unop_surjective.denseRange
 
 /-- Precomposing two actions with `MulOpposite.unop` preserves their two-sided essential
 submodule. -/
@@ -224,7 +235,7 @@ submodule. -/
 theorem essentialBimoduleSubmodule_compUnop (L R : A →L[𝕜] E →L[𝕜] E) :
     essentialBimoduleSubmodule L.compUnop R.compUnop = essentialBimoduleSubmodule L R := by
   rw [L.compUnop_eq_comp, R.compUnop_eq_comp]
-  exact essentialBimoduleSubmodule_comp_of_surjective L R MulOpposite.unop_surjective
+  exact essentialBimoduleSubmodule_comp_of_denseRange L R MulOpposite.unop_surjective.denseRange
 
 /-- The two-sided essential submodule is contained in the left essential submodule. -/
 theorem essentialBimoduleSubmodule_le_left (L R : A →L[𝕜] E →L[𝕜] E) :
@@ -457,12 +468,25 @@ theorem essentialSubmodule_restrictAction_eq_top_of_tendsto (M : A →L[𝕜] E 
     tendsto_subtype_rng.2 <| (htendsto x x.property).congr fun e ↦
       (coe_restrictAction_apply M p hMp e x).symm
 
-end EssentialSubmodule
+/-- The essential submodule of the restriction of `M` to an `M`-invariant submodule `p` maps into
+`M.essentialSubmodule` under the subtype inclusion. -/
+theorem map_subtype_essentialSubmodule_restrictAction_le (M : A →L[𝕜] E →L[𝕜] E)
+    (p : Submodule 𝕜 E) (hMp : ∀ a x, x ∈ p → M a x ∈ p) :
+    (M.restrictAction p hMp).essentialSubmodule.map p.subtype ≤ M.essentialSubmodule :=
+  map_le_iff_le_comap.2 <| (essentialSubmodule_le_iff
+    ((isClosed_essentialSubmodule M).preimage continuous_subtypeVal)).2 fun a y ↦ by simp
+
+/-- If the restriction of `M` to an `M`-invariant submodule `p` is essential, then
+`p ≤ M.essentialSubmodule`. -/
+theorem le_essentialSubmodule_of_restrictAction_eq_top (M : A →L[𝕜] E →L[𝕜] E)
+    (p : Submodule 𝕜 E) (hMp : ∀ a x, x ∈ p → M a x ∈ p)
+    (h : (M.restrictAction p hMp).essentialSubmodule = ⊤) :
+    p ≤ M.essentialSubmodule :=
+  fun x hx ↦ map_subtype_essentialSubmodule_restrictAction_le M p hMp ⟨⟨x, hx⟩, by simp [h], rfl⟩
 
 section ApproximateIdentity
 
-variable {𝕜 A E : Type*} [NontriviallyNormedField 𝕜] [NonUnitalSeminormedRing A]
-  [NormedSpace 𝕜 A] [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
+variable [Mul A]
 
 /-- A bounded left approximate identity of `A` converges to the identity at every point of
 `L.essentialSubmodule`. -/
@@ -503,29 +527,29 @@ theorem tendsto_apply_iff_mem_essentialSubmodule_right (R : A →L[𝕜] E →L[
   ⟨mem_essentialSubmodule_of_tendsto_apply R,
     tendsto_apply_of_mem_essentialSubmodule_right R hR hC hl⟩
 
-/-- Restricting a left action `L` to an `L`-invariant submodule `p ≤ L.essentialSubmodule` yields
-an essential left action when `A` has a bounded left approximate identity. -/
-theorem essentialSubmodule_restrictAction_eq_top (L : A →L[𝕜] E →L[𝕜] E)
+/-- When `A` has a bounded left approximate identity, the restriction of a left action `L` to an
+`L`-invariant submodule `p` is essential if and only if `p ≤ L.essentialSubmodule`. -/
+theorem essentialSubmodule_restrictAction_eq_top_iff (L : A →L[𝕜] E →L[𝕜] E)
     (hL : ∀ a b z, L (a * b) z = L a (L b z)) {l : Filter A} [l.NeBot] {C : ℝ}
     (hC : ∀ᶠ e in l, ‖e‖ ≤ C) (hl : ∀ a, Tendsto (· * a) l (𝓝 a))
-    (p : Submodule 𝕜 E) (hp : p ≤ L.essentialSubmodule)
-    (hLp : ∀ a x, x ∈ p → L a x ∈ p) :
-    (L.restrictAction p hLp).essentialSubmodule = ⊤ :=
-  essentialSubmodule_restrictAction_eq_top_of_tendsto L p hLp fun _ hx ↦
-    tendsto_apply_of_mem_essentialSubmodule L hL hC hl (hp hx)
+    (p : Submodule 𝕜 E) (hLp : ∀ a x, x ∈ p → L a x ∈ p) :
+    (L.restrictAction p hLp).essentialSubmodule = ⊤ ↔ p ≤ L.essentialSubmodule :=
+  ⟨le_essentialSubmodule_of_restrictAction_eq_top L p hLp,
+    fun hp ↦ essentialSubmodule_restrictAction_eq_top_of_tendsto L p hLp fun _ hx ↦
+      tendsto_apply_of_mem_essentialSubmodule L hL hC hl (hp hx)⟩
 
-/-- Restricting a right action `R` to an `R`-invariant submodule `p ≤ R.essentialSubmodule` yields
-an essential right action when `A` has a bounded right approximate identity. -/
-theorem essentialSubmodule_restrictAction_eq_top_right (R : A →L[𝕜] E →L[𝕜] E)
+/-- When `A` has a bounded right approximate identity, the restriction of a right action `R` to an
+`R`-invariant submodule `p` is essential if and only if `p ≤ R.essentialSubmodule`. -/
+theorem essentialSubmodule_restrictAction_eq_top_iff_right (R : A →L[𝕜] E →L[𝕜] E)
     (hR : ∀ a b z, R (a * b) z = R b (R a z)) {l : Filter A} [l.NeBot] {C : ℝ}
     (hC : ∀ᶠ e in l, ‖e‖ ≤ C) (hl : ∀ a, Tendsto (a * ·) l (𝓝 a))
-    (p : Submodule 𝕜 E) (hp : p ≤ R.essentialSubmodule)
-    (hRp : ∀ a x, x ∈ p → R a x ∈ p) :
-    (R.restrictAction p hRp).essentialSubmodule = ⊤ :=
-  essentialSubmodule_restrictAction_eq_top_of_tendsto R p hRp fun _ hx ↦
-    tendsto_apply_of_mem_essentialSubmodule_right R hR hC hl (hp hx)
+    (p : Submodule 𝕜 E) (hRp : ∀ a x, x ∈ p → R a x ∈ p) :
+    (R.restrictAction p hRp).essentialSubmodule = ⊤ ↔ p ≤ R.essentialSubmodule :=
+  ⟨le_essentialSubmodule_of_restrictAction_eq_top R p hRp,
+    fun hp ↦ essentialSubmodule_restrictAction_eq_top_of_tendsto R p hRp fun _ hx ↦
+      tendsto_apply_of_mem_essentialSubmodule_right R hR hC hl (hp hx)⟩
 
-/-- In a bounded bimodule over a normed algebra with a bounded right approximate identity, the
+/-- In a bounded bimodule over `A` with a bounded right approximate identity, the
 two-sided essential submodule `essentialBimoduleSubmodule L R` equals the intersection
 `L.essentialSubmodule ⊓ R.essentialSubmodule`. -/
 theorem essentialBimoduleSubmodule_eq_inf_of_tendsto_mul_left
@@ -540,7 +564,7 @@ theorem essentialBimoduleSubmodule_eq_inf_of_tendsto_mul_left
       (tendsto_apply_of_mem_essentialSubmodule_right R hR hC hl hx.2)
       (.of_forall fun e ↦ apply_right_mem_essentialBimoduleSubmodule_of_mem_left hLR e hx.1)
 
-/-- In a bounded bimodule over a normed algebra with a bounded left approximate identity, the
+/-- In a bounded bimodule over `A` with a bounded left approximate identity, the
 two-sided essential submodule `essentialBimoduleSubmodule L R` equals the intersection
 `L.essentialSubmodule ⊓ R.essentialSubmodule`. -/
 theorem essentialBimoduleSubmodule_eq_inf_of_tendsto_mul_right
@@ -557,10 +581,13 @@ theorem essentialBimoduleSubmodule_eq_inf_of_tendsto_mul_right
     simp only [Rop, Lop, compUnop_apply]
     exact (hLR b.unop a.unop x).symm
   have h := essentialBimoduleSubmodule_eq_inf_of_tendsto_mul_left (l := l.map MulOpposite.op)
-    hLop hRLop (Filter.eventually_map.2 hC) (TauCeti.tendsto_mul_left_map_op hl)
+    hLop hRLop (Filter.eventually_map.2 hC)
+    (fun a ↦ TauCeti.tendsto_mul_left_map_op_iff.2 (hl a.unop))
   rwa [essentialBimoduleSubmodule_compUnop, ← essentialBimoduleSubmodule_comm hLR,
     essentialSubmodule_compUnop, essentialSubmodule_compUnop, inf_comm] at h
 
 end ApproximateIdentity
+
+end EssentialSubmodule
 
 end ContinuousLinearMap

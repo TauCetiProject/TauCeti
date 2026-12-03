@@ -14,6 +14,7 @@ import Mathlib.Analysis.LocallyConvex.SeparatingDual
 import Mathlib.LinearAlgebra.Dimension.OrzechProperty
 import Mathlib.LinearAlgebra.Dual.Lemmas
 import Mathlib.RingTheory.FiniteType
+import Mathlib.Algebra.Module.LinearMap.DivisionRing
 
 /-!
 # Delzant polytopes

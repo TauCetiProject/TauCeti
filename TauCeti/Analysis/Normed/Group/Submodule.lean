@@ -8,7 +8,10 @@ module
 public import Mathlib.Analysis.Normed.Group.Submodule
 
 /-!
-# Negation and subtraction in closed submodules of seminormed groups
+# Submodules of seminormed groups
+
+A function on the ambient unit sphere restricts to the unit sphere of a submodule by
+evaluating it at the corresponding ambient unit vectors.
 
 Mathlib's group structure on a closed submodule of a seminormed group comes from
 `ClosedSubmodule.seminormedAddCommGroup`, since `ClosedSubmodule` is only an
@@ -17,6 +20,23 @@ value of a negation and a difference.
 -/
 
 public section
+
+namespace Submodule
+
+variable {𝕜 E α : Type*} [Ring 𝕜] [SeminormedAddCommGroup E] [Module 𝕜 E]
+
+/-- Restrict a function on the ambient unit sphere to the unit sphere of a submodule. -/
+def restrictUnitSphere (K : Submodule 𝕜 E) (f : {x : E // ‖x‖ = 1} → α)
+    (v : {x : K // ‖x‖ = 1}) : α :=
+  f ⟨(v.val : E), (Submodule.norm_coe v.val).trans v.property⟩
+
+/-- Evaluate a restricted unit-sphere function at the corresponding ambient unit vector. -/
+@[simp] theorem restrictUnitSphere_apply (K : Submodule 𝕜 E) (f : {x : E // ‖x‖ = 1} → α)
+    (v : {x : K // ‖x‖ = 1}) :
+    K.restrictUnitSphere f v = f ⟨(v.val : E), (Submodule.norm_coe v.val).trans v.property⟩ :=
+  (rfl)
+
+end Submodule
 
 namespace ClosedSubmodule
 

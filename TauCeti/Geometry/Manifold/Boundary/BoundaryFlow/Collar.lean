@@ -169,9 +169,10 @@ private noncomputable def collarMap (p : ℝ × (𝓡∂ (n + 1)).boundary M) :
     (𝓡∂ (n + 1)).interior M :=
   hV.backwardFlowInterior p.2 p.1
 
-/-- The forward flow-out of the boundary is a local diffeomorphism at every point of the zero
-slice. -/
-private theorem isLocalDiffeomorphAt_flowOut_zero (a : (𝓡∂ (n + 1)).boundary M) :
+/-- **The forward flow-out of the boundary is a local diffeomorphism along the boundary.** The map
+`(s, u) ↦ forwardIntegralCurve (-V) s u` from `∂M × [0, ∞)` to `M` is a local diffeomorphism at
+every point `(a, 0)` of the zero slice. -/
+theorem isLocalDiffeomorphAt_flowOut_zero (a : (𝓡∂ (n + 1)).boundary M) :
     IsLocalDiffeomorphAt ((𝓡 n).prod (𝓡∂ 1)) (𝓡∂ (n + 1)) ∞
       (fun p : (𝓡∂ (n + 1)).boundary M × EuclideanHalfSpace 1 ↦
         forwardIntegralCurve (-V) p.1 (p.2.val 0)) (a, 0) :=

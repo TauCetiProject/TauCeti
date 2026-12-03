@@ -8,7 +8,10 @@ module
 public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
 public import Mathlib.Algebra.Ring.Parity
 public import Mathlib.Data.Fintype.Prod
+public import Mathlib.GroupTheory.Perm.Basic
+public import Mathlib.Order.Cover
 import Mathlib.Algebra.BigOperators.Fin
+import Mathlib.Data.Fintype.Order
 
 /-!
 # Inversions of a map on a finite set
@@ -59,6 +62,9 @@ composition (`Finset.neg_one_pow_card_inversions_comp`).
 * `Finset.card_univ_inversions_rev`: the reversal of `Fin n` has `n.choose 2` inversions.
 * `Finset.neg_one_pow_card_univ_inversions_comp_rev`: reversing an injective tuple of length `n`
   multiplies its inversion sign by `(-1) ^ n.choose 2`.
+* `Equiv.Perm.eq_one_of_monotone`: a monotone permutation of a finite linear order is the identity.
+* `exists_covBy_inversion_of_not_monotone`: a non-monotone map on a finite linear order has an
+  adjacent inversion `i ⋖ j` with `f j < f i`.
 -/
 
 public section
@@ -145,6 +151,24 @@ theorem card_inversions_comp_swap_lt {f : α → β} {s : Finset α} {i j : α}
     (card_erase_lt_of_mem h)
   · grind [mem_inversions]
   · grind [mem_inversions]
+
+/-- A monotone permutation of a finite linear order is the identity. -/
+theorem _root_.Equiv.Perm.eq_one_of_monotone [Finite α] {π : Equiv.Perm α} (h : Monotone π) :
+    π = 1 := by
+  have := Fintype.ofFinite α
+  exact DFunLike.ext _ _ fun i ↦ DFunLike.congr_fun
+    (Subsingleton.elim (OrderIso.ofRelIsoLT ⟨π, (h.strictMono_of_injective π.injective).lt_iff_lt⟩)
+      (OrderIso.refl α)) i
+
+/-- A non-monotone map from a finite linear order to a linear order has an adjacent inversion
+`i ⋖ j` with `f j < f i`. -/
+theorem _root_.exists_covBy_inversion_of_not_monotone [Finite α] {f : α → β}
+    (h : ¬ Monotone f) : ∃ i j : α, i ⋖ j ∧ f j < f i := by
+  have := Fintype.ofFinite α
+  let : LocallyFiniteOrder α := Fintype.toLocallyFiniteOrder
+  by_contra hall
+  push Not at hall
+  exact h ((monotone_iff_forall_covBy f).mpr hall)
 
 /-- Adjoining a new element `a` to `s` adds the inversions `(b, a)` with `b < a` and the
 inversions `(a, b)` with `a < b`. -/

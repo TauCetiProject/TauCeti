@@ -7,18 +7,31 @@ module
 
 public import Mathlib.Data.ZMod.Basic
 public import Mathlib.RingTheory.Polynomial.Resultant.Basic
+public import Mathlib.RingTheory.Polynomial.UniversalFactorizationRing
 public import TauCeti.RingTheory.Polynomial.Monic.OfCoeff.Basic
 import TauCeti.RingTheory.Polynomial.Resultant.Discriminant
+import TauCeti.RingTheory.Polynomial.Resultant.FreeMonic
 
 /-!
-# Discriminants of monic polynomials with congruent coefficients
+# Discriminants of monic polynomials with prescribed coefficients
 
 The discriminant of a monic polynomial commutes with base change
-(`Polynomial.Monic.discr_map`). Reducing modulo `m`, the discriminant of the monic integer
-polynomial `TauCeti.Polynomial.monicOfCoeff c` therefore depends only on the residues of the
-coefficients `c` modulo `m`.
+(`Polynomial.Monic.discr_map`). Two consequences for the monic polynomial
+`TauCeti.Polynomial.monicOfCoeff c` with lower coefficients `c` are recorded here.
+
+* `monicOfCoeff c` is the specialization at `c` of Mathlib's free monic polynomial
+  `Polynomial.freeMonic`, whose lower coefficients are the variables, so its discriminant is the
+  value at `c` of the discriminant of `Polynomial.freeMonic`: a polynomial function of `c`, and
+  over a normed field an analytic one.
+* Reducing modulo `m`, the discriminant of the monic integer polynomial `monicOfCoeff c` depends
+  only on the residues of the coefficients `c` modulo `m`.
 
 ## Main results
+
+* `TauCeti.Polynomial.map_eval_freeMonic`: the free monic polynomial specializes to
+  `monicOfCoeff c` at `c`.
+* `TauCeti.Polynomial.eval_discr_freeMonic`: the discriminant of `monicOfCoeff c` is the value at
+  `c` of the discriminant of the free monic polynomial.
 
 * `TauCeti.Polynomial.discr_monicOfCoeff_modEq`: integral coefficient tuples that are congruent
   modulo `m` give monic polynomials with congruent discriminants.
@@ -34,6 +47,23 @@ open Polynomial
 namespace TauCeti.Polynomial
 
 variable {n : ℕ}
+
+/-- The free monic polynomial `Polynomial.freeMonic R n` specializes, at a coefficient tuple `c`,
+to the monic polynomial `monicOfCoeff c` whose lower coefficients are `c`. -/
+@[simp]
+theorem map_eval_freeMonic {R : Type*} [CommRing R] (c : Fin n → R) :
+    (freeMonic R n).map (MvPolynomial.eval c) = monicOfCoeff c := by
+  nontriviality R
+  have h := map_aeval_coeff_freeMonic (R := R) (monic_monicOfCoeff c) (natDegree_monicOfCoeff c)
+  simp only [coeff_monicOfCoeff, AlgHom.toRingHom_eq_coe] at h
+  rwa [MvPolynomial.coe_aeval_eq_eval] at h
+
+/-- **The discriminant is a polynomial function of the coefficients.** The discriminant of the
+monic polynomial `monicOfCoeff c` with lower coefficients `c` is the value at `c` of the
+discriminant of the free monic polynomial `Polynomial.freeMonic R n`. -/
+theorem eval_discr_freeMonic {R : Type*} [CommRing R] (c : Fin n → R) :
+    MvPolynomial.eval c (freeMonic R n).discr = (monicOfCoeff c).discr := by
+  rw [← (monic_freeMonic R n).discr_map, map_eval_freeMonic]
 
 /-- Integral coefficient tuples that are congruent modulo `m` give monic polynomials whose
 discriminants are congruent modulo `m`. -/

@@ -83,6 +83,11 @@ def circleRotation (θ : Multiplicative (AddCircle (2 * π))) :
     (EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) →L[ℝ] EuclideanSpace ℝ ι × EuclideanSpace ℝ ι :=
   torusRotation fun _ : ι ↦ -θ.toAdd
 
+/-- The rotation by `θ` is the rotation torus at the constant angle `-θ`. -/
+theorem circleRotation_eq_torusRotation (θ : Multiplicative (AddCircle (2 * π))) :
+    circleRotation (ι := ι) θ = torusRotation fun _ ↦ -θ.toAdd :=
+  (rfl)
+
 /-- On a real representative `t` of the angle, `circleRotation` is the weight-model rotation by
 `t` in every coordinate. -/
 theorem circleRotation_ofAdd_coe (t : ℝ) :

@@ -13,6 +13,7 @@ public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CompletedIdeal
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CosetExpansion
 public import TauCeti.Topology.Algebra.Group.CharacterAnnihilator
 public import TauCeti.Topology.LocallyConstant.CompactSupport
+import TauCeti.Analysis.Fourier.Dilation
 
 /-!
 # Fourier analysis on the finite adeles of a number field
@@ -22,7 +23,7 @@ standard character of `𝔸_f` (`finiteAdeleAddChar`) and `μ_f` the Haar measur
 (`finiteAdeleHaar`). This file develops the Fourier transform
 `𝓕_f g (y) = ∫ ψ_f (-x y) g (x) dμ_f (x)` (`finiteAdeleFourier`) on the space `C_c^∞(𝔸_f)` of
 locally constant compactly supported functions, the finite part of the adelic Schwartz–Bruhat
-space of `TauCeti.NumberTheory.NumberField.Global.Adeles.Fourier.SchwartzBruhat`.
+space of `TauCeti.NumberTheory.NumberField.Global.Adeles.Fourier.SchwartzBruhat.Basic`.
 
 The lattices are the adelic ideals `I Ô = finiteAdelicIdeal I` of the nonzero fractional ideals
 `I`; when a finite idele `t` represents `I`, `I Ô = t Ô`. For any Dedekind domain they form a
@@ -52,6 +53,8 @@ that `𝓕_f` maps `C_c^∞(𝔸_f)` to itself and give Fourier inversion
 
 * `TauCeti.GlobalNumberFields.characterAnnihilator_finiteAdelicIdeal`: the annihilator of `I Ô` is
   `𝔇⁻¹ I⁻¹ Ô`.
+* `TauCeti.GlobalNumberFields.finiteAdeleFourier_indicator_sub`: the transform of the indicator
+  of a coset `a + I Ô` is `ψ_f (-a ·) μ_f(I Ô) 1_{𝔇⁻¹ I⁻¹ Ô}`.
 * `TauCeti.GlobalNumberFields.isLocallyConstant_finiteAdeleFourier`,
   `TauCeti.GlobalNumberFields.hasCompactSupport_finiteAdeleFourier`: `𝓕_f` preserves
   `C_c^∞(𝔸_f)`.
@@ -161,6 +164,22 @@ theorem finiteAdeleFourier_smul (c : ℂ) (g : 𝔸f → ℂ) :
 theorem finiteAdeleFourier_zero : finiteAdeleFourier K 0 = 0 := by
   simpa using finiteAdeleFourier_smul (K := K) 0 0
 
+/-- **The finite transform of a coset indicator.** For a nonzero fractional ideal `I`,
+`𝓕_f 1_{a + I Ô} (y) = ψ_f (-a y) μ_f(I Ô) 1_{𝔇⁻¹ I⁻¹ Ô} (y)`. -/
+theorem finiteAdeleFourier_indicator_sub (I : (FractionalIdeal (𝓞 K)⁰ K)ˣ) (a y : 𝔸f) :
+    finiteAdeleFourier K (fun x ↦ (finiteAdelicIdeal I : Set 𝔸f).indicator 1 (x - a)) y =
+      finiteAdeleAddChar K (-(a * y)) •
+        (finiteAdelicIdeal (𝔇⁻¹ * I⁻¹) : Set 𝔸f).indicator
+          (fun _ ↦ (((finiteAdeleHaar K).real (finiteAdelicIdeal I) : ℝ) : ℂ)) y := by
+  have h := congrFun (VectorFourier.fourierIntegral_indicator_addSubgroup_comp_sub_right
+    (finiteAdeleAddChar K) (finiteAdeleHaar K) (LinearMap.mul 𝔸f 𝔸f)
+    (U := (finiteAdelicIdeal I).toAddSubgroup) (isOpen_finiteAdelicIdeal I).measurableSet
+    (1 : ℂ) a) y
+  rw [characterAnnihilator_finiteAdelicIdeal] at h
+  simp only [Submodule.coe_toAddSubgroup, LinearMap.mul_apply', Complex.real_smul, mul_one] at h
+  rw [finiteAdeleFourier, Pi.one_def]
+  exact h
+
 /-- **Local constancy of the finite adelic transform.** The transform of a compactly supported
 function is locally constant: the support lies in a compact adelic ideal `t Ô`, whose annihilator
 is an open subgroup of periods of the transform. -/
@@ -234,16 +253,11 @@ theorem finiteAdeleFourier_finiteAdeleFourier_of_forall_add_eq {g : 𝔸f → �
     (isOpen_finiteAdelicIdeal _).measurableSet hA
     (characterAnnihilator_characterAnnihilator_finiteAdelicIdeal _).le
     (real_mul_real_characterAnnihilator hd t) hg (fun u hu y ↦ hper u hu y) x
-  have hν (h : 𝔸f → ℂ) : VectorFourier.fourierIntegral (finiteAdeleAddChar K)
-      (c⁻¹ • finiteAdeleHaar K) (LinearMap.mul 𝔸f 𝔸f).flip h =
-        (c⁻¹ : NNReal) • finiteAdeleFourier K h := by
-    ext y
-    simp [VectorFourier.fourierIntegral, finiteAdeleFourier, integral_smul_nnreal_measure]
-  rw [hν, Pi.smul_apply] at key
+  rw [VectorFourier.fourierIntegral_smul_nnreal_measure, LinearMap.flip_mul, Pi.smul_apply] at key
   have hreal : |(discr K : ℝ)| = c := by
     rw [← finiteAdeleHaar_real_finiteAdelicIdeal_dual_one, measureReal_def, ← hd,
       finiteAdeleHaar_finiteAdelicIdeal, ENNReal.coe_toReal]
-  rw [hreal, ← key, NNReal.smul_def, smul_smul, NNReal.coe_inv,
+  rw [hreal, ← key, smul_smul, NNReal.coe_inv,
     mul_inv_cancel₀ (NNReal.coe_ne_zero.mpr hc), one_smul]
   -- `key` is stated for `VectorFourier.fourierIntegral`, which `finiteAdeleFourier` unfolds to.
   simp only [finiteAdeleFourier]

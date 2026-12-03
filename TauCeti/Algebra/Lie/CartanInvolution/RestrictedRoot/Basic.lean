@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.CartanInvolution.Decomposition
+public import TauCeti.Algebra.Lie.MaximalCommuting
 public import TauCeti.Algebra.Lie.Weights.Eigenvector
 public import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
@@ -13,6 +14,7 @@ public import Mathlib.Order.CompactlyGenerated.Basic
 public import Mathlib.RingTheory.Noetherian.Basic
 public import Mathlib.RingTheory.Finiteness.Nilpotent
 import TauCeti.Algebra.Lie.Basic
+import TauCeti.Algebra.Module.Submodule.AddSubMem
 
 /-!
 # Restricted root spaces and maximal abelian subspaces of `𝔭`
@@ -145,8 +147,9 @@ theorem le_restrictedRootSpace_zero (h𝔞 : ∀ x ∈ 𝔞, ∀ y ∈ 𝔞, ⁅
 theorem lie_mem_restrictedRootSpace (hx : x ∈ 𝔞.restrictedRootSpace μ)
     (hy : y ∈ 𝔞.restrictedRootSpace ν) : ⁅x, y⁆ ∈ 𝔞.restrictedRootSpace (μ + ν) := by
   rw [restrictedRootSpace_eq_iInf] at hx hy ⊢
+  rw [ad_eq_toEnd] at hy ⊢
   simp only [LinearMap.add_apply]
-  exact TauCeti.lie_mem_iInf_eigenspace_ad (H := ((↑) : 𝔞 → L)) hx hy
+  exact TauCeti.lie_mem_iInf_eigenspace_toEnd_add (H := ((↑) : 𝔞 → L)) hx hy
 
 /-- The powers of `ad x` for `x ∈ 𝔤_μ` carry `𝔤_ν` into `𝔤_{ν + kμ}`. Analogue of Mathlib's
 `LieAlgebra.toEnd_pow_apply_mem` for root spaces of a Cartan subalgebra. -/
@@ -295,51 +298,35 @@ theorem twistedKillingForm_eq_zero_of_mem_restrictedRootSpace [NoZeroDivisors R]
 
 variable (θ) in
 /-- A maximal abelian subspace of `𝔭`: a submodule `𝔞` of the `-1`-eigenspace `𝔭` of `θ` on
-which the bracket vanishes, maximal under inclusion among such submodules. -/
+which the bracket vanishes, maximal under inclusion among such submodules
+(`Submodule.IsMaximalAbelianIn` for `S = 𝔭`). -/
 def IsMaximalAbelianInP (𝔞 : Submodule R L) : Prop :=
-  Maximal (fun 𝔟 : Submodule R L ↦ 𝔟 ≤ θ.cartanP ∧ ∀ x ∈ 𝔟, ∀ y ∈ 𝔟, ⁅x, y⁆ = 0) 𝔞
+  𝔞.IsMaximalAbelianIn θ.cartanP
 
-/-- `IsMaximalAbelianInP` is maximality among abelian submodules of `𝔭`. -/
-theorem isMaximalAbelianInP_iff_maximal :
-    θ.IsMaximalAbelianInP 𝔞 ↔
-      Maximal (fun 𝔟 : Submodule R L ↦ 𝔟 ≤ θ.cartanP ∧ ∀ x ∈ 𝔟, ∀ y ∈ 𝔟, ⁅x, y⁆ = 0) 𝔞 :=
-  Iff.rfl
-
-theorem isMaximalAbelianInP_iff :
-    θ.IsMaximalAbelianInP 𝔞 ↔ (𝔞 ≤ θ.cartanP ∧ ∀ x ∈ 𝔞, ∀ y ∈ 𝔞, ⁅x, y⁆ = 0) ∧
-      ∀ ⦃𝔟 : Submodule R L⦄, (𝔟 ≤ θ.cartanP ∧ ∀ x ∈ 𝔟, ∀ y ∈ 𝔟, ⁅x, y⁆ = 0) → 𝔞 ≤ 𝔟 → 𝔟 ≤ 𝔞 :=
+/-- `IsMaximalAbelianInP` is `Submodule.IsMaximalAbelianIn` for `S = 𝔭`. -/
+theorem isMaximalAbelianInP_iff_isMaximalAbelianIn :
+    θ.IsMaximalAbelianInP 𝔞 ↔ 𝔞.IsMaximalAbelianIn θ.cartanP :=
   Iff.rfl
 
 namespace IsMaximalAbelianInP
 
 theorem le_cartanP (h𝔞 : θ.IsMaximalAbelianInP 𝔞) : 𝔞 ≤ θ.cartanP :=
-  (isMaximalAbelianInP_iff_maximal.mp h𝔞).prop.1
+  (isMaximalAbelianInP_iff_isMaximalAbelianIn.mp h𝔞).le
 
 theorem lie_eq_zero (h𝔞 : θ.IsMaximalAbelianInP 𝔞) (hx : x ∈ 𝔞) (hy : y ∈ 𝔞) : ⁅x, y⁆ = 0 :=
-  (isMaximalAbelianInP_iff_maximal.mp h𝔞).prop.2 x hx y hy
+  (isMaximalAbelianInP_iff_isMaximalAbelianIn.mp h𝔞).lie_eq_zero hx hy
 
 /-- A maximal abelian subspace `𝔞` of `𝔭` lies in its centralizer `𝔤_0`. -/
 theorem le_restrictedRootSpace_zero (h𝔞 : θ.IsMaximalAbelianInP 𝔞) :
     𝔞 ≤ 𝔞.restrictedRootSpace 0 :=
-  Submodule.le_restrictedRootSpace_zero (isMaximalAbelianInP_iff_maximal.mp h𝔞).prop.2
+  Submodule.le_restrictedRootSpace_zero fun _ hx _ hy ↦ h𝔞.lie_eq_zero hx hy
 
 /-- A maximal abelian subspace `𝔞` of `𝔭` is its own centralizer in `𝔭`: `𝔤_0 ∩ 𝔭 = 𝔞`. -/
 theorem restrictedRootSpace_zero_inf_cartanP (h𝔞 : θ.IsMaximalAbelianInP 𝔞) :
     𝔞.restrictedRootSpace 0 ⊓ θ.cartanP = 𝔞 := by
   refine le_antisymm (fun x ⟨hx0, hxp⟩ ↦ ?_) (le_inf h𝔞.le_restrictedRootSpace_zero h𝔞.le_cartanP)
-  have hx0 := mem_restrictedRootSpace_zero.mp hx0
-  -- `𝔞 + R x` is abelian and contained in `𝔭`, so it equals `𝔞` by maximality.
-  have hab : ∀ a ∈ 𝔞 ⊔ span R {x}, ∀ b ∈ 𝔞 ⊔ span R {x}, ⁅a, b⁆ = 0 := by
-    intro a' ha' b' hb'
-    obtain ⟨a, ha, z, hr, rfl⟩ := mem_sup.mp ha'
-    obtain ⟨b, hb, w, hs, rfl⟩ := mem_sup.mp hb'
-    obtain ⟨r, rfl⟩ := mem_span_singleton.mp hr
-    obtain ⟨s, rfl⟩ := mem_span_singleton.mp hs
-    simp only [add_lie, lie_add, smul_lie, lie_smul, h𝔞.lie_eq_zero ha hb, lie_self,
-      hx0 ⟨a, ha⟩, hx0 ⟨b, hb⟩, ← lie_skew x b, neg_zero, smul_zero, add_zero]
-  exact (isMaximalAbelianInP_iff_maximal.mp h𝔞).le_of_ge
-    ⟨sup_le h𝔞.le_cartanP ((span_singleton_le_iff_mem _ _).mpr hxp), hab⟩ le_sup_left
-    (mem_sup_right (mem_span_singleton_self x))
+  exact (isMaximalAbelianInP_iff_isMaximalAbelianIn.mp h𝔞).mem_of_forall_lie_eq_zero hxp
+    fun t ht ↦ mem_restrictedRootSpace_zero.mp hx0 ⟨t, ht⟩
 
 /-- The centralizer `𝔤_0` of a maximal abelian subspace `𝔞` of `𝔭` is the sum of `𝔞` and
 `𝔪 = 𝔤_0 ∩ 𝔨`, for an involution when `2` is a unit. This states only the sum; that it is
@@ -351,20 +338,13 @@ theorem restrictedRootSpace_zero_eq_sup (h2 : IsUnit (2 : R)) (hθ : Function.In
     𝔞.restrictedRootSpace 0 =
       𝔞.restrictedRootSpace 0 ⊓ θ.toLieHom.fixedSubalgebra.toSubmodule ⊔ 𝔞 := by
   refine le_antisymm (fun x hx ↦ ?_) (sup_le inf_le_left h𝔞.le_restrictedRootSpace_zero)
-  obtain ⟨u, hu⟩ := h2
   have hθx : θ x ∈ 𝔞.restrictedRootSpace 0 := by
     simpa using apply_mem_restrictedRootSpace_neg h𝔞.le_cartanP hx
-  -- Split `x = u⁻¹ (x + θ x) + u⁻¹ (x - θ x)` into its `𝔨`- and `𝔭`-components.
-  have hsplit : x = (↑u⁻¹ : R) • (x + θ x) + (↑u⁻¹ : R) • (x - θ x) := by
-    rw [← smul_add, add_add_sub_cancel, ← two_smul R x, ← hu, smul_smul, Units.inv_mul, one_smul]
-  rw [hsplit]
-  refine add_mem (mem_sup_left (mem_inf.mpr ⟨smul_mem _ _ (add_mem hx hθx), ?_⟩))
-    (mem_sup_right ?_)
-  · rw [LieSubalgebra.mem_toSubmodule, LieHom.mem_fixedSubalgebra, coe_toLieHom, map_smul,
-      map_add, hθ x, add_comm]
-  · rw [← h𝔞.restrictedRootSpace_zero_inf_cartanP]
-    refine ⟨smul_mem _ _ (sub_mem hx hθx), smul_mem _ _ (mem_cartanP.mpr ?_)⟩
-    rw [map_sub, hθ x, neg_sub]
+  -- `x + θ x` is the `𝔨`-component and `x - θ x` the `𝔭`-component of `2 x`.
+  refine Submodule.mem_of_add_mem_of_sub_mem h2
+    (mem_sup_left ⟨add_mem hx hθx, add_apply_mem_fixedSubalgebra hθ x⟩) (mem_sup_right ?_)
+  rw [← h𝔞.restrictedRootSpace_zero_inf_cartanP]
+  exact ⟨sub_mem hx hθx, sub_apply_mem_cartanP hθ x⟩
 
 /-- **`𝔤_0 = 𝔞` exactly when `𝔪 = 0`**: the centralizer of a maximal abelian subspace `𝔞` of
 `𝔭` is `𝔞` itself exactly when `𝔪 = 𝔤_0 ∩ 𝔨` vanishes. -/
@@ -389,17 +369,17 @@ theorem map (h𝔞 : θ.IsMaximalAbelianInP 𝔞) (e : L ≃ₗ⁅R⁆ L') :
   set f := e.toLinearEquiv
   have hmap (𝔟 : Submodule R L') : (𝔟.map (f.symm : L' →ₗ[R] L)).map (f : L →ₗ[R] L') = 𝔟 :=
     (map_symm_eq_iff f).mp rfl
-  refine isMaximalAbelianInP_iff.mpr ⟨⟨?_, ?_⟩, fun 𝔟 h𝔟 hle ↦ ?_⟩
+  refine isMaximalAbelianInP_iff_isMaximalAbelianIn.mpr <| .mk ?_ ?_ fun 𝔟 h𝔟p h𝔟ab hle ↦ ?_
   · rw [cartanP_conj]
     exact map_mono h𝔞.le_cartanP
   · rintro _ ⟨x, hx, rfl⟩ _ ⟨y, hy, rfl⟩
     simp [f, ← LieEquiv.map_lie, h𝔞.lie_eq_zero hx hy]
   · -- Pull `𝔟` back along `e`, where maximality of `𝔞` applies.
-    obtain ⟨h𝔟p, h𝔟ab⟩ := h𝔟
     rw [← hmap 𝔟] at hle h𝔟p h𝔟ab ⊢
     rw [map_le_map_iff_of_injective f.injective] at hle
     rw [cartanP_conj, map_le_map_iff_of_injective f.injective] at h𝔟p
-    refine map_mono ((isMaximalAbelianInP_iff.mp h𝔞).2 ⟨h𝔟p, fun x hx y hy ↦ ?_⟩ hle)
+    refine map_mono ((isMaximalAbelianInP_iff_isMaximalAbelianIn.mp h𝔞).le_of_ge h𝔟p
+      (fun x hx y hy ↦ ?_) hle)
     have := h𝔟ab (f x) (mem_map_of_mem hx) (f y) (mem_map_of_mem hy)
     simpa [f, ← LieEquiv.map_lie] using this
 
@@ -421,8 +401,8 @@ private theorem le_ker_ad_inf_cartanP (h𝔟 : 𝔟 ≤ θ.cartanP) (hab : ∀ x
 theorem isMaximalAbelianInP_of_ker_ad_inf_cartanP_le (h𝔞 : 𝔞 ≤ θ.cartanP)
     (hab : ∀ x ∈ 𝔞, ∀ y ∈ 𝔞, ⁅x, y⁆ = 0) (hH𝔞 : H ∈ 𝔞)
     (hH : LinearMap.ker (ad R L H) ⊓ θ.cartanP ≤ 𝔞) : θ.IsMaximalAbelianInP 𝔞 :=
-  isMaximalAbelianInP_iff.mpr ⟨⟨h𝔞, hab⟩, fun _ h𝔟 h𝔞𝔟 ↦
-    (le_ker_ad_inf_cartanP h𝔟.1 h𝔟.2 (h𝔞𝔟 hH𝔞)).trans hH⟩
+  isMaximalAbelianInP_iff_isMaximalAbelianIn.mpr <| .mk h𝔞 hab
+    fun _ h𝔟 h𝔟ab h𝔞𝔟 ↦ (le_ker_ad_inf_cartanP h𝔟 h𝔟ab (h𝔞𝔟 hH𝔞)).trans hH
 
 /-- **Uniqueness of the maximal abelian subspace through `H`.** If a maximal abelian subspace `𝔞`
 of `𝔭` contains the centralizer `Z_𝔭(H)`, then every maximal abelian subspace of `𝔭` containing
@@ -432,8 +412,9 @@ theorem IsMaximalAbelianInP.eq_of_ker_ad_inf_cartanP_le (h𝔞 : θ.IsMaximalAbe
     (hH : LinearMap.ker (ad R L H) ⊓ θ.cartanP ≤ 𝔞) : 𝔟 = 𝔞 := by
   have h𝔟𝔞 : 𝔟 ≤ 𝔞 :=
     (le_ker_ad_inf_cartanP h𝔟.le_cartanP (fun _ hx _ hy ↦ h𝔟.lie_eq_zero hx hy) hH𝔟).trans hH
-  exact le_antisymm h𝔟𝔞 ((isMaximalAbelianInP_iff.mp h𝔟).2
-    ⟨h𝔞.le_cartanP, fun _ hx _ hy ↦ h𝔞.lie_eq_zero hx hy⟩ h𝔟𝔞)
+  exact le_antisymm h𝔟𝔞
+    ((isMaximalAbelianInP_iff_isMaximalAbelianIn.mp h𝔟).le_of_ge h𝔞.le_cartanP
+      (fun _ hx _ hy ↦ h𝔞.lie_eq_zero hx hy) h𝔟𝔞)
 
 variable {L' : Type*} [LieRing L'] [LieAlgebra R L'] in
 /-- **Conjugating maximal abelian subspaces through a regular element.** Let `𝔞` be a maximal
@@ -454,22 +435,15 @@ end Centralizer
 /-- The zero subspace is maximal abelian in `𝔭` exactly when `𝔭 = 0`. -/
 theorem isMaximalAbelianInP_bot_iff : θ.IsMaximalAbelianInP ⊥ ↔ θ.cartanP = ⊥ := by
   refine ⟨fun h ↦ by simpa using h.restrictedRootSpace_zero_inf_cartanP, fun h ↦ ?_⟩
-  exact isMaximalAbelianInP_iff.mpr ⟨⟨bot_le, by simp⟩, fun _ h𝔟 _ ↦ h ▸ h𝔟.1⟩
+  exact isMaximalAbelianInP_iff_isMaximalAbelianIn.mpr <| .mk bot_le (by simp)
+    fun _ h𝔟 _ _ ↦ h ▸ h𝔟
 
 variable (θ) in
 /-- Every abelian subspace of `𝔭` lies in a maximal one, by Zorn's lemma. -/
 theorem exists_isMaximalAbelianInP_ge {𝔟 : Submodule R L} (h𝔟 : 𝔟 ≤ θ.cartanP)
-    (hab : ∀ x ∈ 𝔟, ∀ y ∈ 𝔟, ⁅x, y⁆ = 0) : ∃ 𝔞, 𝔟 ≤ 𝔞 ∧ θ.IsMaximalAbelianInP 𝔞 := by
-  refine (zorn_le_nonempty₀ {𝔠 | 𝔠 ≤ θ.cartanP ∧ ∀ x ∈ 𝔠, ∀ y ∈ 𝔠, ⁅x, y⁆ = 0}
-    (fun c hc hchain 𝔠 h𝔠 ↦ ⟨sSup c, ⟨sSup_le fun 𝔡 h𝔡 ↦ (hc h𝔡).1, fun x hx y hy ↦ ?_⟩,
-      fun _ ↦ le_sSup⟩) 𝔟 ⟨h𝔟, hab⟩).imp
-    fun _ h ↦ ⟨h.1, isMaximalAbelianInP_iff_maximal.mpr h.2⟩
-  -- The union of a chain of abelian subspaces is abelian: `x` and `y` lie in a common member.
-  have hdir := hchain.directedOn
-  obtain ⟨𝔡, h𝔡, hx⟩ := (mem_sSup_of_directed ⟨𝔠, h𝔠⟩ hdir).mp hx
-  obtain ⟨𝔢, h𝔢, hy⟩ := (mem_sSup_of_directed ⟨𝔠, h𝔠⟩ hdir).mp hy
-  obtain ⟨𝔣, h𝔣, h𝔡𝔣, h𝔢𝔣⟩ := hdir 𝔡 h𝔡 𝔢 h𝔢
-  exact (hc h𝔣).2 x (h𝔡𝔣 hx) y (h𝔢𝔣 hy)
+    (hab : ∀ x ∈ 𝔟, ∀ y ∈ 𝔟, ⁅x, y⁆ = 0) : ∃ 𝔞, 𝔟 ≤ 𝔞 ∧ θ.IsMaximalAbelianInP 𝔞 :=
+  (exists_isMaximalAbelianIn_ge h𝔟 hab).imp
+    fun _ h ↦ ⟨h.1, isMaximalAbelianInP_iff_isMaximalAbelianIn.mpr h.2⟩
 
 /-- Every element of `𝔭` lies in a maximal abelian subspace of `𝔭`. -/
 theorem exists_isMaximalAbelianInP_mem (hx : x ∈ θ.cartanP) :

@@ -151,9 +151,8 @@ theorem zetaEntireCompletion_ne_zero_of_one_le_re {s : ℂ} (hs : 1 ≤ s.re) :
     rintro rfl
     norm_num at hs
   rw [zetaEntireCompletion_eq_mul hs0 hs1]
-  refine mul_ne_zero (mul_ne_zero hs0 (sub_ne_zero.mpr hs1)) fun hΛ ↦ ?_
-  apply riemannZeta_ne_zero_of_one_le_re hs
-  rw [riemannZeta_def_of_ne_zero hs0, hΛ, zero_div]
+  exact mul_ne_zero (mul_ne_zero hs0 (sub_ne_zero.mpr hs1))
+    (completedRiemannZeta_ne_zero_of_one_le_re hs)
 
 /-- `zetaEntireCompletion` has no zeros on `Re s ≤ 0`. -/
 theorem zetaEntireCompletion_ne_zero_of_re_nonpos {s : ℂ} (hs : s.re ≤ 0) :
@@ -179,12 +178,8 @@ analytic orders vanish). -/
 theorem analyticOrderAt_zetaEntireCompletion_eq_riemannZeta {s : ℂ} (hs : 0 < s.re) :
     analyticOrderAt zetaEntireCompletion s = analyticOrderAt riemannZeta s := by
   rcases eq_or_ne s 1 with rfl | hs1
-  · have hnot : ¬ AnalyticAt ℂ riemannZeta 1 := by
-      rw [← DirichletCharacter.LFunction_modOne_eq (χ := (1 : DirichletCharacter ℂ 1))]
-      exact (DirichletCharacter.analyticAt_LFunction_iff (1 : DirichletCharacter ℂ 1) 1).not.mpr
-        (by simp)
-    rw [(differentiable_zetaEntireCompletion.analyticAt 1).analyticOrderAt_eq_zero.mpr (by simp),
-      analyticOrderAt_of_not_analyticAt hnot]
+  · rw [(differentiable_zetaEntireCompletion.analyticAt 1).analyticOrderAt_eq_zero.mpr (by simp),
+      analyticOrderAt_of_not_analyticAt not_analyticAt_riemannZeta_one]
   · have hs0 : s ≠ 0 := by rintro rfl; simp at hs
     have hc : AnalyticAt ℂ (fun z : ℂ ↦ z * (z - 1)) s :=
       analyticAt_id.mul (analyticAt_id.sub analyticAt_const)

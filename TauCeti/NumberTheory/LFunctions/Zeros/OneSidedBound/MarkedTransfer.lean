@@ -7,8 +7,8 @@ module
 
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.AdmissibleData
 public import TauCeti.NumberTheory.ThetaLift.LiftDiagram
-import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.GenusBudget
-import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.RamificationBudget
+import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Host
+import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.RankBounds
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.RowBudget
 import TauCeti.NumberTheory.ModularForms.ThetaLift.MarkedBudget
 
@@ -34,18 +34,18 @@ namespace TauCeti.OneSidedBound.AdmissibleData
 variable {P : Parameters} {v : ℝ≥0} {x : ℕ}
 
 private theorem liftDiagram_lowColumns_le (D : AdmissibleData P v x) {j aτ κ : ℕ}
-    (hj : j < 2 ^ D.e) :
+    (hj : j ≤ 2 ^ D.e) :
     let r := 3 ^ D.e'
     let k := r + 1 - 2 ^ D.e
     (ThetaLift.liftDiagram k (5 * r + 1) j aτ κ (r ^ 8)).rowLen 1 ≤ κ + x ^ 60 := by
   intro r k
-  have hx : 2 ≤ x := (Nat.pow_le_pow_right (by decide) D.e_pos).trans D.chainLength_le_cutoff
-  have hx₂ : 3 ≤ x ^ 2 := (by decide : 3 ≤ 2 ^ 2).trans (Nat.pow_le_pow_left hx 2)
+  have hx : 3 ≤ x := (by decide : 3 ≤ 3 ^ 8).trans D.three_pow_eight_le_cutoff
+  have hx₂ : 3 ≤ x ^ 2 := hx.trans (Nat.le_self_pow (by decide) x)
   have hr : r ≤ x ^ 7 := calc
     _ ≤ 3 * x ^ 5 := D.rank_mem.2
     _ ≤ x ^ 7 := (Nat.mul_le_mul_right (x ^ 5) hx₂).trans_eq (pow_add x 2 5).symm
   have hc : 2 * j + 3 ≤ x ^ 3 := calc
-    _ ≤ 3 * x := by have := hj.trans_le D.chainLength_le_cutoff; omega
+    _ ≤ 3 * x := by have := hj.trans D.chainLength_le_cutoff; omega
     _ ≤ x ^ 3 := (Nat.mul_le_mul_right x hx₂).trans_eq (pow_succ x 2).symm
   have hslack : (2 * j + 3) * r ^ 8 ≤ x ^ 60 := calc
     _ ≤ x ^ 3 * (x ^ 7) ^ 8 := Nat.mul_le_mul hc (Nat.pow_le_pow_left hr 8)
@@ -68,7 +68,7 @@ Frobenius orbit description of marked induced primes; no separate rank, weight, 
 estimates are required. -/
 theorem card_mul_transferExponent_add_sum_lowColumns_le
     (D : AdmissibleData P v x) {ι : Type*} {p j : ℕ}
-    (hpx : p ≤ D.x₁) (hj : j < 2 ^ D.e)
+    (hpx : p ≤ D.x₁) (hj : j ≤ 2 ^ D.e)
     {g : (ZMod (P.q₁ (22 * D.e)))ˣ}
     {w : (ZMod (P.q₁ (22 * D.e)))ˣ → ι} {Λ : Finset ι}
     (hg : Odd (orderOf (ZMod.unitsMap (P.q₀_dvd_q₁ (22 * D.e)) g)))
@@ -90,12 +90,12 @@ theorem card_mul_transferExponent_add_sum_lowColumns_le
       (f : ℝ) * a * log (D.b : ℝ) ^ 2 / (m * p) +
         (S.filter (fun σ ↦ cls σ = 1)).card * ((a : ℝ) / D.x₁) := by
   intro m r k n f a _ S cls
-  let : Fact (2 < P.q₀) := ⟨(by decide : 2 < 18480).trans_le P.le_q₀⟩
+  let : Fact (2 < P.q₀) := ⟨(by decide : 2 < 1680).trans_le P.le_q₀⟩
   have hneg : (-1 : (ZMod P.q₀)ˣ) ≠ 1 := fun h ↦ ZMod.neg_one_ne_one (congrArg Units.val h)
   have hm : (m : ℝ) ≤ x := by exact_mod_cast D.chainLength_le_cutoff
   have hn : (n : ℝ) ≤ (x : ℝ) ^ 7 := by
-    exact (by exact_mod_cast Nat.le_mul_of_pos_left n (by decide : 0 < 2) :
-      (n : ℝ) ≤ ((2 * n : ℕ) : ℝ)).trans D.twice_last_definite_rank_le
+    have hx : 20 ≤ x := (by decide : 20 ≤ 3 ^ 8).trans D.three_pow_eight_le_cutoff
+    exact_mod_cast (definiteRank_le_pow_seven (m := m) hx D.chainLength_le_cutoff D.rank_mem.2)
   have hf := D.host_place_count_le
   rw [Fintype.card_congr (P.hostPlaceEquiv (22 * D.e))] at hf
   have hX : (x : ℝ) ^ 61 ≤ D.x₁ := by
