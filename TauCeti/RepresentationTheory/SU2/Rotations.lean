@@ -9,6 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import Mathlib.LinearAlgebra.UnitaryGroup
 public import Mathlib.Logic.Equiv.Fin.Rotate
 import Mathlib.Data.Matrix.Reflection
+import TauCeti.LinearAlgebra.Matrix.SpecialOrthogonalGroup.Basic
 import TauCeti.RepresentationTheory.SU2.RotationTorus
 
 /-!
@@ -55,8 +56,7 @@ into `rotationY θ`. -/
 theorem rotationZ_submatrix_finRotate (θ : ℝ) :
     (rotationZ θ).submatrix (finRotate 3) (finRotate 3) = rotationY θ := by
   ext i j
-  simp only [submatrix_apply, rotationZ_apply, rotationY_apply]
-  fin_cases i <;> fin_cases j <;> rfl
+  fin_cases i <;> fin_cases j <;> simp [finRotate_apply]
 
 /-- Composing rotations about the third axis adds their angles. -/
 theorem rotationZ_mul (a b : ℝ) : rotationZ a * rotationZ b = rotationZ (a + b) := by
@@ -82,8 +82,7 @@ theorem rotationY_zero : rotationY 0 = 1 := by
 @[simp]
 theorem rotationZ_transpose (θ : ℝ) : (rotationZ θ)ᵀ = rotationZ (-θ) := by
   ext i j
-  simp only [transpose_apply, rotationZ_apply, Real.cos_neg, Real.sin_neg, neg_neg]
-  fin_cases i <;> fin_cases j <;> rfl
+  fin_cases i <;> fin_cases j <;> simp
 
 /-- Transposing `rotationY θ` reverses its angle. -/
 @[simp]
@@ -108,12 +107,8 @@ theorem rotationZ_mem_specialOrthogonalGroup (θ : ℝ) :
 @[simp]
 theorem rotationY_mem_specialOrthogonalGroup (θ : ℝ) :
     rotationY θ ∈ specialOrthogonalGroup (Fin 3) ℝ := by
-  have hZ : rotationZ θ * (rotationZ θ)ᵀ = 1 ∧ (rotationZ θ).det = 1 := by
-    simpa only [mem_specialOrthogonalGroup_iff, mem_orthogonalGroup_iff] using
-      rotationZ_mem_specialOrthogonalGroup θ
-  rw [← rotationZ_submatrix_finRotate, mem_specialOrthogonalGroup_iff, mem_orthogonalGroup_iff]
-  exact ⟨by rw [transpose_submatrix, submatrix_mul_equiv, hZ.1, submatrix_one_equiv],
-    (det_submatrix_equiv_self (finRotate 3) _).trans hZ.2⟩
+  simpa only [← rotationZ_submatrix_finRotate, SpecialOrthogonalGroup.submatrix_equiv_mem_iff]
+    using rotationZ_mem_specialOrthogonalGroup θ
 
 /-- The first column of a positive quarter turn about the third axis is `e₂`. -/
 @[simp]
