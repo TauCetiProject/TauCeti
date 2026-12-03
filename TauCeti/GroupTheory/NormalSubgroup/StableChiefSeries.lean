@@ -8,6 +8,7 @@ module
 public import Mathlib.GroupTheory.Commutator.Basic
 public import Mathlib.GroupTheory.QuotientGroup.Basic
 public import Mathlib.Order.JordanHolder
+public import TauCeti.GroupTheory.Commutator
 public import TauCeti.GroupTheory.NormalSubgroup.Lattice
 
 /-!
@@ -26,13 +27,16 @@ series says that two `Γ`-chief series with the same ends have the same factors 
 `Γ`-equivariant isomorphism and reordering. When `Γ` acts trivially, the `Γ`-stable normal
 subgroups are all the normal subgroups, and this is the Jordan–Hölder theorem for the chief series
 of `TauCeti.ChiefSeries`. For nilpotent groups, in particular finite `p`-groups, `Γ`-chief series
-are the maximal central `Γ`-series and their factors are central and elementary abelian; see
+are the maximal central `Γ`-series, see `TauCeti.GroupTheory.Nilpotent.StableChiefSeries`; for
+`p`-groups their factors are moreover elementary abelian, see
 `TauCeti.GroupTheory.PGroup.StableChiefSeries`.
 
 ## Main definitions
 
 * `TauCeti.StableNormalSubgroup Γ G`: the complete modular lattice of `Γ`-stable normal subgroups.
 * `TauCeti.StableNormalSubgroup.Factor M N`: the factor `N ⧸ M`, with its induced `Γ`-action.
+* `TauCeti.StableNormalSubgroup.torsionBy x y hc n`: when `y ⧸ x` is central, the elements of `y`
+  whose `n`-th power lies in `x`, as a `Γ`-stable normal subgroup.
 * `TauCeti.StableNormalSubgroup.FactorIso p q`: the factors of the pairs `p` and `q` are
   isomorphic as groups with `Γ`-action.
 * `TauCeti.StableChiefSeries Γ G`: `Γ`-chief series of `G`.
@@ -122,6 +126,33 @@ theorem commutator_top_mem_stableNormalSubgroups (N : StableNormalSubgroup Γ G)
     exact commutator_mem_commutator (N.smul_mem γ ha) (mem_top _)
   exact fun a ha ↦ this ha
 
+/-- The elements of `y` whose `n`-th power lies in `x`, for `Γ`-stable normal subgroups `x` and `y`
+with `⁅y, ⊤⁆ ≤ x`, that is, with `y ⧸ x` central in `G ⧸ x`. Centrality makes this the preimage
+in `y` of the `n`-torsion of the abelian group `y ⧸ x`, so it is a `Γ`-stable normal subgroup. -/
+def torsionBy (x y : StableNormalSubgroup Γ G) (hc : ⁅(y : Subgroup G), ⊤⁆ ≤ (x : Subgroup G))
+    (n : ℕ) : StableNormalSubgroup Γ G :=
+  ⟨{ carrier := {b | b ∈ (y : Subgroup G) ∧ b ^ n ∈ (x : Subgroup G)}
+     mul_mem' := fun {b c} hb hc' ↦ ⟨mul_mem hb.1 hc'.1, by
+       have hbc : Commute (b : G ⧸ (x : Subgroup G)) c :=
+         QuotientGroup.commute_mk_iff.mpr (hc (commutator_mem_commutator hb.1 (mem_top c)))
+       have hbn : (b : G ⧸ (x : Subgroup G)) ^ n = 1 := by
+         rw [← QuotientGroup.mk_pow, QuotientGroup.eq_one_iff]; exact hb.2
+       have hcn : (c : G ⧸ (x : Subgroup G)) ^ n = 1 := by
+         rw [← QuotientGroup.mk_pow, QuotientGroup.eq_one_iff]; exact hc'.2
+       rw [← QuotientGroup.eq_one_iff]
+       simp [hbc.mul_pow, hbn, hcn]⟩
+     one_mem' := ⟨one_mem _, by simp⟩
+     inv_mem' := fun {b} hb ↦ ⟨inv_mem hb.1, by simpa [inv_pow] using inv_mem hb.2⟩ },
+    ⟨fun b hb g ↦ ⟨(inferInstance : (y : Subgroup G).Normal).conj_mem b hb.1 g, by
+      simpa [conj_pow] using (inferInstance : (x : Subgroup G).Normal).conj_mem _ hb.2 g⟩⟩,
+    fun γ b hb ↦ ⟨y.smul_mem γ hb.1, by simpa [smul_pow'] using x.smul_mem γ hb.2⟩⟩
+
+@[simp]
+theorem mem_torsionBy {x y : StableNormalSubgroup Γ G}
+    {hc : ⁅(y : Subgroup G), ⊤⁆ ≤ (x : Subgroup G)} {n : ℕ} {b : G} :
+    b ∈ (x.torsionBy y hc n : Subgroup G) ↔ b ∈ (y : Subgroup G) ∧ b ^ n ∈ (x : Subgroup G) :=
+  Iff.rfl
+
 /-- `Γ` acts on each `Γ`-stable normal subgroup by restriction. -/
 instance (N : StableNormalSubgroup Γ G) : MulDistribMulAction Γ (N : Subgroup G) where
   smul γ x := ⟨γ • (x : G), N.smul_mem γ x.property⟩
@@ -197,23 +228,19 @@ end FactorIso
 /-- The **second isomorphism theorem** for `Γ`-stable normal subgroups: the factors `(x ⊔ y) ⧸ x`
 and `y ⧸ (x ⊓ y)` are isomorphic as groups with `Γ`-action. -/
 theorem factorIso_sup_left (x y : StableNormalSubgroup Γ G) : FactorIso (x, x ⊔ y) (x ⊓ y, y) := by
-  -- The natural map `y → (x ⊔ y) ⧸ x` is surjective, with kernel `x ⊓ y`.
-  let φ : (y : Subgroup G) →* x.Factor (x ⊔ y) :=
-    (QuotientGroup.mk' _).comp (inclusion (le_sup_right : (y : Subgroup G) ≤ x ⊔ y))
-  have hφ : Function.Surjective φ := by
-    refine fun q ↦ QuotientGroup.induction_on q fun z ↦ ?_
-    obtain ⟨a, ha, b, hb, hab⟩ := mem_sup_of_normal_left.mp z.property
-    refine ⟨⟨b, hb⟩, (QuotientGroup.eq (s := (x : Subgroup G).subgroupOf _)).mpr ?_⟩
-    rw [mem_subgroupOf, coe_mul, coe_inv, ← hab]
-    simpa [mul_assoc] using (inferInstance : (x : Subgroup G).Normal).conj_mem' a ha b
-  have hker : ((x ⊓ y : StableNormalSubgroup Γ G) : Subgroup G).subgroupOf y = φ.ker := by
-    ext b
-    simp [φ, mem_subgroupOf]
-  let e : (x ⊓ y).Factor y ≃* x.Factor (x ⊔ y) :=
-    (QuotientGroup.quotientMulEquivOfEq hker).trans
-      (QuotientGroup.quotientKerEquivOfSurjective φ hφ)
+  rw [sup_comm]
+  let e : (x ⊓ y).Factor y ≃* x.Factor (y ⊔ x) :=
+    (QuotientGroup.quotientMulEquivOfEq (by rw [coe_inf, inf_subgroupOf_right])).trans
+      (QuotientGroup.quotientInfEquivProdNormalQuotient (y : Subgroup G) x)
+  -- Mathlib's second isomorphism theorem is built from `QuotientGroup.kerLift` of the natural map
+  -- `y → (y ⊔ x) ⧸ x`, so it sends the class of `b ∈ y` to the class of `b`; Mathlib states no
+  -- lemma for this, so it is recorded here by unfolding.
+  have he (b : (y : Subgroup G)) :
+      e b = (inclusion (le_sup_left : (y : Subgroup G) ≤ y ⊔ x) b : x.Factor (y ⊔ x)) :=
+    rfl
   refine FactorIso.symm ⟨e, fun γ a ↦ QuotientGroup.induction_on a fun b ↦ ?_⟩
-  rfl
+  rw [smul_mk, he, he, smul_mk]
+  exact congrArg QuotientGroup.mk (Subtype.ext rfl)
 
 /-- Intervals that are isomorphic in the sense of the Jordan–Hölder lattice of `Γ`-stable normal
 subgroups have factors that are isomorphic as groups with `Γ`-action. -/
@@ -246,6 +273,12 @@ theorem coe_mapEquiv (e : G ≃* G') (he : ∀ (γ : Γ) (x : G), e (γ • x) =
     (mapEquiv e he N : Subgroup G') = (N : Subgroup G).map (e : G →* G') :=
   (rfl)
 
+@[simp]
+theorem coe_mapEquiv_symm (e : G ≃* G') (he : ∀ (γ : Γ) (x : G), e (γ • x) = γ • e x)
+    (N : StableNormalSubgroup Γ G') :
+    ((mapEquiv e he).symm N : Subgroup G) = (N : Subgroup G').comap (e : G →* G') :=
+  (rfl)
+
 /-- A `Γ`-equivariant group isomorphism `e : G ≃* G'` induces a `Γ`-equivariant isomorphism from
 the factor `N ⧸ M` onto the factor `e(N) ⧸ e(M)`. -/
 theorem factorIso_mapEquiv (e : G ≃* G') (he : ∀ (γ : Γ) (x : G), e (γ • x) = γ • e x)
@@ -256,9 +289,15 @@ theorem factorIso_mapEquiv (e : G ≃* G') (he : ∀ (γ : Γ) (x : G), e (γ �
     ext ⟨z, hz⟩
     obtain ⟨x, hx, rfl⟩ := hz
     simpa [mem_subgroupOf, Subtype.ext_iff] using fun _ ↦ hx
-  refine ⟨QuotientGroup.congr _ _ (e.subgroupMap _) hmap, fun γ a ↦
-    QuotientGroup.induction_on a fun x ↦ ?_⟩
-  exact congrArg QuotientGroup.mk (Subtype.ext (he γ x))
+  let f : p.1.Factor p.2 ≃* (mapEquiv e he p.1).Factor (mapEquiv e he p.2) :=
+    QuotientGroup.congr _ _ (e.subgroupMap _) hmap
+  have hf (x : (p.2 : Subgroup G)) : f x =
+      ((⟨e x, x, x.property, rfl⟩ : (mapEquiv e he p.2 : Subgroup G')) :
+        (mapEquiv e he p.1).Factor (mapEquiv e he p.2)) :=
+    QuotientGroup.congr_mk _ _ _ _ _
+  refine ⟨f, fun γ a ↦ QuotientGroup.induction_on a fun x ↦ ?_⟩
+  rw [smul_mk, hf, hf, smul_mk]
+  exact congrArg QuotientGroup.mk (Subtype.ext ((congrArg e (coe_smul p.2 γ x)).trans (he γ x)))
 
 end Map
 

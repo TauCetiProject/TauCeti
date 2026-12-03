@@ -99,10 +99,11 @@ theorem commutator_normalClosure_singleton_le {N : Subgroup G} [N.Normal] {x : G
     ((hcentral _ (hmem z) x).symm.mul_right (Commute.refl _))
 
 /-- **In a nilpotent group, a subgroup generated modulo `N` by its commutators lies in `N`.**  If
-`H ≤ ⁅H, ⊤⁆ ⊔ N` for a normal subgroup `N`, then iterating the inclusion puts `H` inside
-`lowerCentralSeries ⊤ n ⊔ N` for every `n`, and the lower central series reaches `⊥`. -/
+`H ≤ ⁅H, ⊤⁆ ⊔ N` for a normal subgroup `N`, then `H ≤ N`. -/
 theorem le_of_le_commutator_sup [Group.IsNilpotent G] {H N : Subgroup G} [N.Normal]
     (h : H ≤ ⁅H, ⊤⁆ ⊔ N) : H ≤ N := by
+  -- Iterating the inclusion puts `H` inside `lowerCentralSeries ⊤ n ⊔ N` for every `n`, and the
+  -- lower central series reaches `⊥`.
   have key (n : ℕ) : H ≤ (⊤ : Subgroup G).lowerCentralSeries n ⊔ N := by
     induction n with
     | zero => simp [Subgroup.lowerCentralSeries_zero]
