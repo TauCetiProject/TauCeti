@@ -8,7 +8,6 @@ module
 public import Mathlib.Geometry.Manifold.VectorBundle.Hom
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Endomorphism
 public import TauCeti.Topology.VectorBundle.Complex.Cayley
-import TauCeti.Analysis.Calculus.ContinuousLinearMapInverse
 import TauCeti.Geometry.Symplectic.Cayley.Bundle.Smooth
 
 /-!
@@ -169,12 +168,8 @@ theorem continuous_cayleyPath_family_frameTopology (hcover : ∀ b, ∃ i, b ∈
       (continuous_snd.comp continuous_snd)))
   have hden : ContinuousOn (fun q : ℝ × (F →L[ℝ] F) × (F →L[ℝ] F) ↦
       1 - q.1 • cayleyFormula q.2.1 q.2.2) O₁ := fun q hq ↦ by
-    have hAC : ContDiffAt ℝ 1 (fun q : ℝ × (F →L[ℝ] F) × (F →L[ℝ] F) ↦ q.2.1 * q.2.2) q :=
-      (contDiffAt_fst.comp _ contDiffAt_snd).mul (contDiffAt_snd.comp _ contDiffAt_snd)
-    have hC : ContDiffAt ℝ 1 (fun q : ℝ × (F →L[ℝ] F) × (F →L[ℝ] F) ↦
-        cayleyFormula q.2.1 q.2.2) q := by
-      simp only [cayleyFormula_def]
-      exact ((contDiffAt_const.add hAC).mul ((contDiffAt_const.sub hAC).inverse hq)).neg
+    have hC : ContDiffAt ℝ 0 (fun q : ℝ × (F →L[ℝ] F) × (F →L[ℝ] F) ↦
+        cayleyFormula q.2.1 q.2.2) q := (contDiffAt_cayleyFormula hq).comp q contDiffAt_snd
     exact (contDiffAt_const.sub (contDiffAt_fst.smul hC)).continuousAt.continuousWithinAt
   refine ContMDiffSection.continuous_frameTopology_of_apply_eq_hom_param e U hU hcover
     (g := fun q ↦ cayleyPathFormula q.1 q.2.1 q.2.2)
