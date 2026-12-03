@@ -48,6 +48,11 @@ section Preorder
 variable {α β : Type*} [MeasurableSpace α] [Preorder α]
   [MeasurableSpace β] [Preorder β] {μ ν ρ : Measure α}
 
+/-- Stochastic comparison orders the masses of every measurable upper set. -/
+theorem StochasticLE.measure_le (h : StochasticLE μ ν) {s : Set α}
+    (hs : MeasurableSet s) (hu : IsUpperSet s) : μ s ≤ ν s :=
+  h s hs hu
+
 /-- Stochastic comparison is reflexive. -/
 @[simp, refl]
 theorem stochasticLE_refl (μ : Measure α) : StochasticLE μ μ :=
@@ -66,7 +71,7 @@ theorem StochasticLE.map (h : StochasticLE μ ν) {f : α → β} (hf : Measurab
   simpa only [Measure.map_apply hf hs] using h _ (hf hs) (hu.preimage hmono)
 
 /-- An almost surely ordered coupling implies stochastic comparison of its marginals. -/
-theorem IsCoupling.stochasticLE {π : Measure (α × α)} (hπ : IsCoupling π μ ν)
+theorem IsCoupling.stochasticLE_of_ae_fst_le_snd {π : Measure (α × α)} (hπ : IsCoupling π μ ν)
     (h : ∀ᵐ z ∂π, z.1 ≤ z.2) : StochasticLE μ ν := by
   intro s hs hu
   rw [← hπ.measure_prod_univ hs, ← hπ.measure_univ_prod hs]
@@ -88,12 +93,12 @@ theorem stochasticLE_iff_cdf_le (μ ν : Measure ℝ) [IsProbabilityMeasure μ]
   · intro h x
     have htail := ENNReal.toReal_mono (measure_ne_top ν _)
       (h (Ioi x) measurableSet_Ioi (IsUpperSet.Ioi x))
-    rw [← Measure.real, ← Measure.real, Measure.measureReal_Ioi_eq_one_sub_cdf,
+    rw [← measureReal_def, ← measureReal_def, Measure.measureReal_Ioi_eq_one_sub_cdf,
       Measure.measureReal_Ioi_eq_one_sub_cdf] at htail
     exact (sub_le_sub_iff_left (1 : ℝ)).mp htail
   · intro h
     obtain ⟨π, hπ, hle⟩ := (Measure.exists_isCoupling_ae_fst_le_snd_iff_cdf_le μ ν).2 h
-    exact hπ.stochasticLE hle
+    exact hπ.stochasticLE_of_ae_fst_le_snd hle
 
 /-- Stochastic comparison is antisymmetric for real probability laws. -/
 theorem StochasticLE.antisymm (hμν : StochasticLE μ ν) (hνμ : StochasticLE ν μ) : μ = ν :=
@@ -112,10 +117,6 @@ integrable under both laws. -/
 theorem StochasticLE.integral_le (h : StochasticLE μ ν) {f : α → ℝ} (hmono : Monotone f)
     (hf : Measurable f) (hμ : Integrable f μ) (hν : Integrable f ν) :
     ∫ x, f x ∂μ ≤ ∫ x, f x ∂ν := by
-  let _ : IsProbabilityMeasure (μ.map f) :=
-    (Measure.isProbabilityMeasure_map_iff hf.aemeasurable).2 inferInstance
-  let _ : IsProbabilityMeasure (ν.map f) :=
-    (Measure.isProbabilityMeasure_map_iff hf.aemeasurable).2 inferInstance
   have hcdf := (stochasticLE_iff_cdf_le (μ.map f) (ν.map f)).1 (h.map hf hmono)
   have hμmap : Integrable (fun x : ℝ ↦ x) (μ.map f) :=
     (integrable_map_measure measurable_id.aestronglyMeasurable hf.aemeasurable).2 hμ
