@@ -107,12 +107,7 @@ private theorem comap_eq_of_intCenter_eq {A A' : ValuationSubring L}
     (h : intCenter A = intCenter A') :
     A.comap (algebraMap ℚ L) = A'.comap (algebraMap ℚ L) := by
   have hc (B : ValuationSubring L) : (B.comap (algebraMap ℚ L)).IsCenteredAt (intCenter B) :=
-    ⟨fun n ↦ by
-      rw [mem_comap, ← IsScalarTower.algebraMap_apply]
-      exact (B.valuation_le_one_iff _).mp (valuation_intCast_le_one B n),
-    fun n ↦ by
-      rw [mem_nonunits_comap, ← IsScalarTower.algebraMap_apply, Valuation.mem_centerIdeal,
-        mem_nonunits_iff]⟩
+    (B.isCenteredAt_centerIdeal (valuation_intCast_le_one B)).comap
   have := isPrime_intCenter A
   exact (hc A).eq (h ▸ hc A')
 
