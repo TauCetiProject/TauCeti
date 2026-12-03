@@ -31,6 +31,8 @@ For `n > 0`, every natural number `j` is the quotient `i / n` of exactly the `n`
 `i ↦ i / n` has `n` times as many elements as `S`. This is the counting fact behind sequences that
 repeat each term `n` times, such as the singular values of a block sum of `n` copies of one map.
 
+The range of a family has at most as many elements as its index type (`Set.encard_range_le`).
+
 Adding a fresh element to a set removes one element from its complement
 (`Set.encard_compl_insert_add_one`). A set of naturals containing `0` has one more element, in
 `ℕ∞`, than the set of indices whose successor lies in it (`Set.encard_preimage_succ_add_one`).
@@ -38,7 +40,9 @@ Adding a fresh element to a set removes one element from its complement
 The points of the range of an injective map `φ` into a sigma type that lie in the fibre over `i`
 are counted by the arguments that `φ` maps into that fibre (`Set.ncard_preimage_sigmaMk_range`),
 and the fibre of `Sigma.fst` over `x` has `encard` equal to `ENat.card (Y x)`
-(`Set.encard_setOf_sigma_fst_eq`).
+(`Set.encard_setOf_sigma_fst_eq`). For a map injective on `s`, the fibre of `s` over `y` has
+one element when `y` is a value of the map on `s` and none otherwise
+(`Set.InjOn.encard_inter_preimage_singleton`).
 
 A property read off the same function on both copies of `ι` in `ι ⊕ ι` holds on twice as many
 indices as on `ι` (`Set.ncard_setOf_sumElim`). A property of the first coordinate of `α × β` holds
@@ -126,6 +130,10 @@ theorem encard_image_eq_encard_image_of_eq_iff {ι α β : Type*} {f : ι → α
   rintro _ ⟨i, -, rfl⟩ _ ⟨j, -, rfl⟩ hij
   rw [hfg.extend_apply, hfg.extend_apply] at hij
   exact (h i j).mpr hij
+
+/-- The range of a family has at most as many elements as its index type. -/
+theorem encard_range_le {ι α : Type*} (f : ι → α) : (range f).encard ≤ ENat.card ι := by
+  simpa [image_univ] using encard_image_le f univ
 
 /-- Adding a fresh element to a set removes one element from its complement. -/
 theorem encard_compl_insert_add_one {α : Type*} {s : Set α} {x : α} (hx : x ∉ s) :
@@ -512,6 +520,14 @@ theorem encard_setOf_sigma_fst_eq {α : Type*} (Y : α → Type*) (x : α) :
     {p : Σ y : α, Y y | p.1 = x}.encard = ENat.card (Y x) := by
   rw [← preimage_singleton Sigma.fst x, ← range_sigmaMk,
     sigma_mk_injective.encard_range]
+
+/-- For a map injective on `s`, the fibre of `s` over `y` has one element if `y` is a value of the
+map on `s` and none otherwise. -/
+@[simp]
+theorem InjOn.encard_inter_preimage_singleton {α β : Type*} {f : α → β} {s : Set α}
+    (hf : InjOn f s) (y : β) : (s ∩ f ⁻¹' {y}).encard = (f '' s).indicator 1 y := by
+  rw [← (hf.mono inter_subset_left).encard_image, image_inter_preimage]
+  by_cases hy : y ∈ f '' s <;> simp [hy]
 
 /-- The cardinality of the preimage of a finite set `S` with finite fibres is the sum of the
 cardinalities of the fibres over `S`. -/

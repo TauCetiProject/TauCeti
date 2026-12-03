@@ -14,6 +14,7 @@ import TauCeti.Analysis.Sobolev.WeakDeriv.Local
 import TauCeti.Geometry.Manifold.Complex.Analytic
 import TauCeti.Geometry.Manifold.ContMDiff.RestrictScalars
 import TauCeti.Geometry.Manifold.ExtChartAt
+import TauCeti.Geometry.Manifold.Measure.Atlas
 import TauCeti.Geometry.Manifold.Measure.Differentiable
 
 /-!
@@ -303,62 +304,27 @@ theorem HasWeakMFDerivOnGroupoid.congr_deriv_of_isNullSet [IsManifold J 1 X]
     HasWeakMFDerivOnGroupoid G J I u du' s := by
   refine ⟨h.1, fun φ hφ ψ hψ ↦ (h.2 φ hφ ψ hψ).congr_ae_deriv ?_⟩
   rw [EventuallyEq, Opens.coe_interior, ae_restrict_iff' isOpen_interior.measurableSet]
-  filter_upwards [compl_mem_ae_iff.2
-    (hnull.measure_inter_preimage_extend_symm_eq_zero (hG hφ) volume)] with z hz hzV
+  filter_upwards [Manifold.ae_extend_of_ae hnull.compl_mem_ae (hG hφ) volume] with z hz hzV
   exact chartTangentHom_congr
-    (not_not.1 fun hne ↦ hz ⟨(interior_subset hzV).1, (interior_subset hzV).2.1, hne⟩)
-
-private theorem measure_image_interior_ne_eq_zero [IsManifold J 1 X] [HasGroupoid X G]
-    [IsManifold I ∞ M] (hs : IsOpen s) (h₁ : HasWeakMFDerivOnGroupoid G J I u du s)
-    (h₂ : HasWeakMFDerivOnGroupoid G J I u du' s) (x₀ : X) (y₀ : M)
-    (μ : Measure ℂ) [μ.IsAddHaarMeasure] :
-    μ (extChartAt J x₀ '' {x | x ∈ s ∧ du x ≠ du' x ∧ x ∈ (extChartAt J x₀).source ∧
-      u x ∈ (chartAt H y₀).source ∧ J.IsInteriorPoint x}) = 0 := by
-  have hx₀ := StructureGroupoid.chart_mem_maximalAtlas G x₀
-  have : IsManifold I 1 M := IsManifold.of_le (n := ∞) (by simp)
-  rcases eventually_iff_exists_mem.1 ((ae_restrict_iff' isOpen_interior.measurableSet).1
-    ((h₁.hasWeakFDerivOn_chart hx₀ (IsManifold.chart_mem_maximalAtlas y₀)).ae_eq
-      (h₂.hasWeakFDerivOn_chart hx₀ (IsManifold.chart_mem_maximalAtlas y₀)))) with
-    ⟨S, hSae, hSeq⟩
-  refine Measure.absolutelyContinuous_isAddHaarMeasure μ volume
-    (measure_mono_null (t := Sᶜ) ?_ (mem_ae_iff.1 hSae))
-  rintro _ ⟨x, ⟨hxs, hxne, hxsrc, hy, hxint⟩, rfl⟩ hzS
-  have hxsrc' : x ∈ (chartAt H' x₀).source := by simpa only [extChartAt_source] using hxsrc
-  exact hxne ((chartTangentHom_chartAt_eq_iff hxsrc' hy).1 (hSeq (extChartAt J x₀ x) hzS
-    ((chartAt H' x₀).mem_interior_extend_target_inter_preimage
-      (ModelWithCorners.extChartAt_target_mem_nhds_of_isInteriorPoint one_ne_zero x₀ hxsrc hxint)
-      (by rw [extChartAt, (chartAt H' x₀).extend_left_inv hxsrc']
-          exact (h₁.1.isOpen_inter_preimage hs (chartAt H y₀).open_source).mem_nhds ⟨hxs, hy⟩))))
+    (not_not.1 fun hne ↦ hz (interior_subset hzV).1 ⟨(interior_subset hzV).2.1, hne⟩)
 
 /-- **Almost-everywhere uniqueness of the weak differential** on an open set `s`. -/
 theorem HasWeakMFDerivOnGroupoid.isNullSet_ne [IsManifold J 1 X] [HasGroupoid X G]
     [IsManifold I ∞ M] (hs : IsOpen s) (h₁ : HasWeakMFDerivOnGroupoid G J I u du s)
     (h₂ : HasWeakMFDerivOnGroupoid G J I u du' s) : IsNullSet J {x ∈ s | du x ≠ du' x} := by
-  rw [isNullSet_iff]; intro x₀ μ _
-  -- Cover `W ⊆ ℂ` (second-countable) by countably many target-chart pullbacks, then split `∂J`.
-  set W := interior ((extChartAt J x₀).target ∩ (extChartAt J x₀).symm ⁻¹' s)
-  let U : M → Set ℂ := fun y₀ ↦ W ∩ (u ∘ (extChartAt J x₀).symm) ⁻¹' (chartAt H y₀).source
-  obtain ⟨T, hTcnt, hTcov⟩ := isOpen_iUnion_countable U fun y₀ ↦
-    (h₁.1.comp ((continuousOn_extChartAt_symm x₀).mono (interior_subset.trans inter_subset_left))
-      fun _ hz ↦ (interior_subset hz).2).isOpen_inter_preimage
-        isOpen_interior (chartAt H y₀).open_source
-  refine measure_mono_null ?_
-    (measure_union_null ((isNullSet_boundary (I := J)).chartwise x₀ μ)
-      ((measure_biUnion_null_iff hTcnt).2
-        fun y₀ _ ↦ measure_image_interior_ne_eq_zero hs h₁ h₂ x₀ y₀ μ))
-  rintro _ ⟨x, ⟨⟨hxs, hxne⟩, hxsrc⟩, rfl⟩
-  have hxsrc' : x ∈ (chartAt H' x₀).source := by simpa only [extChartAt_source] using hxsrc
-  -- Interior points lie in the countable target-chart cover; non-interior points lie in `∂J`.
-  by_cases hbd : J.IsInteriorPoint x
-  · have hzW : extChartAt J x₀ x ∈ W := (chartAt H' x₀).mem_interior_extend_target_inter_preimage
-      (ModelWithCorners.extChartAt_target_mem_nhds_of_isInteriorPoint one_ne_zero x₀ hxsrc hbd)
-      (by rw [extChartAt, (chartAt H' x₀).extend_left_inv hxsrc']; exact hs.mem_nhds hxs)
-    have hzU : extChartAt J x₀ x ∈ ⋃ y₀ ∈ T, U y₀ :=
-      hTcov ▸ mem_iUnion.2 ⟨_, hzW, mem_chart_source H _⟩
-    rcases mem_iUnion₂.1 hzU with ⟨y₀, hy₀T, _, hy₀⟩
-    rw [mem_preimage, Function.comp_apply, (extChartAt J x₀).left_inv hxsrc] at hy₀
-    exact Or.inr (mem_iUnion₂.2 ⟨y₀, hy₀T, x, ⟨hxs, hxne, hxsrc, hy₀, hbd⟩, rfl⟩)
-  · exact Or.inl ⟨x, ⟨(J.isBoundaryPoint_iff_not_isInteriorPoint x).2 hbd, hxsrc⟩, rfl⟩
+  have : IsManifold I 1 M := IsManifold.of_le (n := ∞) (by simp)
+  refine isNullSet_of_forall_ae_extChartAt_symm_notMem (H' := H) (fun _ hx ↦ hx.1) hs h₁.1
+    volume fun a b ↦ ?_
+  have ha := StructureGroupoid.chart_mem_maximalAtlas G a
+  have hb : chartAt H b ∈ IsManifold.maximalAtlas I ∞ M := IsManifold.chart_mem_maximalAtlas b
+  have heq := (h₁.hasWeakFDerivOn_chart ha hb).ae_eq (h₂.hasWeakFDerivOn_chart ha hb)
+  rw [Opens.coe_interior] at heq
+  filter_upwards [heq, ae_restrict_mem isOpen_interior.measurableSet] with z hz hzV hzA
+  have hzV' := interior_subset hzV
+  have hxsrc : (extChartAt J a).symm z ∈ (chartAt H' a).source := by
+    simpa only [extChartAt_source] using (extChartAt J a).map_target hzV'.1
+  refine hzA.2 ((chartTangentHom_chartAt_eq_iff hxsrc hzV'.2.2).1 ?_)
+  rwa [(extChartAt J a).right_inv hzV'.1]
 
 /-- On open `s` where `u` is `C^n` (`1 ≤ n`), any weak differential agrees a.e. with `mfderiv`. -/
 theorem HasWeakMFDerivOnGroupoid.isNullSet_ne_mfderiv [IsManifold J 1 X] [HasGroupoid X G]

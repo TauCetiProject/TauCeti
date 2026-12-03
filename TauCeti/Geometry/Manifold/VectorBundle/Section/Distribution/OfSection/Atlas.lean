@@ -32,7 +32,10 @@ from `A` and a partition of unity, with cutoffs `χᵢ` and test localizations `
 supported in chart `i` reading almost everywhere as `χᵢ c⁻¹ ∑ⱼ Re gⱼ eⱼ` there, for `Lᵖ`
 functions `gⱼ`, the predual basis `eⱼ` of the model fibre and the factor `c` between the Haar
 measure of the fixed basis of `E` and `volume`, pairs `φ` as `∑ⱼ Re gⱼ(φᵢⱼ)`
-(`TauCeti.FiniteBundleAtlas.ofSection_apply_eq_sum_re_testLocalization`).
+(`TauCeti.FiniteBundleAtlas.ofSection_apply_eq_sum_re_testLocalization`). The section
+`x ↦ ρᵢ(x)^{1/2} • A.chartSection i G x` built from the partition of unity `ρ` reads as `χᵢ • G` on
+the image of chart `i` (`TauCeti.FiniteBundleAtlas.coord_sqrtNormalized_smul_chartSection`), so it
+is such a section when `G` is `c⁻¹ ∑ⱼ Re gⱼ eⱼ`.
 -/
 
 public section
@@ -114,6 +117,21 @@ theorem testLocalization_eq_zero_of_notMem_image (i : Fin A.n)
     (hy : y ∉ A.image i) : (𝒫).testLocalization i j φ y = 0 :=
   (𝒫).testLocalization_apply_eq_zero i j φ fun hyc ↦
     A.dualDensitySquareChartPartition_cutoff_symm_eq_zero ρ hρ i hyc hy
+
+omit [MeasurableSpace E] [BorelSpace E] [T2Space M] [SigmaCompactSpace M]
+  [FiniteDimensional ℝ F] [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, E)] in
+/-- On the image of chart `i`, the section `x ↦ ρᵢ(x)^{1/2} • A.chartSection i G x`, supported in
+chart `i`, reads as `χᵢ • G`, for the chart cutoff `χᵢ` of
+`A.dualDensitySquareChartPartition ρ hρ`. -/
+theorem coord_sqrtNormalized_smul_chartSection {i : Fin A.n} (G : E → F) {y : E}
+    (hy : y ∈ A.image i) :
+    A.coord i (fun x ↦ ρ.sqrtNormalized i x • A.chartSection i G x) y =
+      ((𝒫).chartCutoff i y).re • G y := by
+  have hyc : y ∈ ((𝒫).chartData i).chart.target := by
+    simpa using A.image_subset_dualDensityCenterChart_target i hy
+  rw [A.coord_fun_smul i _ _ hy, coord_chartSection _ hy, (𝒫).chartCutoff_apply_of_mem hyc,
+    dualDensitySquareChartPartition_cutoff, dualDensitySquareChartPartition_chartData_chart,
+    A.dualDensityCenterChart_symm_apply i (by simpa using hyc), Complex.ofReal_re]
 
 omit [T2Space M] [SigmaCompactSpace M] in
 /-- The real part of the pairing of an `Lᵖ` function `g` with a localization of a test along

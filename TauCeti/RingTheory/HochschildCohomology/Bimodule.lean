@@ -10,7 +10,11 @@ public import TauCeti.AlgebraicTopology.SimplexCategory.GeneratorsRelations
 public import TauCeti.AlgebraicTopology.AlternatingCofaceMapComplex
 public import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
 public import Mathlib.Algebra.Homology.ShortComplex.HomologicalComplex
+public import Mathlib.Algebra.Central.Defs
+public import Mathlib.Algebra.Lie.OfAssociative
+public import Mathlib.LinearAlgebra.Dimension.Finrank
 import TauCeti.Algebra.Homology.ModuleCat.Basic
+import TauCeti.Algebra.Subalgebra.Center
 
 /-!
 # Hochschild cohomology with coefficients in a bimodule
@@ -59,6 +63,8 @@ coboundaries the inner derivations `a ↦ a m - m a`.
 * `TauCeti.hochschildBimoduleCohomology.mk`: the class of a Hochschild cocycle.
 * `TauCeti.hochschildBimoduleCohomology.desc`: the linear map out of Hochschild cohomology induced
   by a linear map on cocycles vanishing on coboundaries.
+* `TauCeti.hochschildBimoduleCohomology.zeroEquiv`: `HH⁰(A, M)` is the module of degree-zero
+  cocycles.
 
 ## Main results
 
@@ -74,6 +80,12 @@ coboundaries the inner derivations `a ↦ a m - m a`.
   coboundaries.
 * `TauCeti.mem_hochschildBimoduleCocycles_zero_iff`: the degree-zero cocycles are the central
   elements.
+* `TauCeti.map_hochschildBimoduleCocycles_zero_self`: with coefficients in `A`, the degree-zero
+  cocycles are the centre of `A`, so they are one-dimensional for a central algebra with faithful
+  scalars (`TauCeti.finrank_hochschildBimoduleCocycles_zero_self_of_isCentral`).
+* `TauCeti.hochschildBimoduleCoboundary_zero_comp_constLinearEquivOfIsEmpty`: with coefficients in
+  `A`, the degree-zero coboundary is `m ↦ (a ↦ a m - m a)`, that is `-ad`, so its range is the
+  module of inner derivations (`TauCeti.range_hochschildBimoduleCoboundary_zero_self`).
 * `TauCeti.mem_hochschildBimoduleCocycles_one_iff`: the degree-one cocycles are the derivations.
 * `TauCeti.mem_hochschildBimoduleCocycles_two_iff`: the degree-two cocycle identity, explicitly.
 * `TauCeti.mem_hochschildBimoduleCoboundaries_one_iff`,
@@ -212,6 +224,62 @@ theorem mem_hochschildBimoduleCoboundaries_one_iff
     simpa only [ha] using (hm (a 0)).symm
 
 end Cocycles
+
+section Center
+
+variable (R A : Type*) [CommSemiring R] [Ring A] [Algebra R A]
+
+/-- With coefficients in `A` itself, the values of the degree-zero Hochschild cocycles are the
+centre of `A`. -/
+theorem map_hochschildBimoduleCocycles_zero_self :
+    (hochschildBimoduleCocycles R A A 0).map (MultilinearMap.constLinearEquivOfIsEmpty R
+      (RingHom.id R) (fun _ : Fin 0 ↦ A) A).symm.toLinearMap =
+      Subalgebra.toSubmodule (Subalgebra.center R A) := by
+  ext m
+  rw [Submodule.mem_map_equiv, mem_hochschildBimoduleCocycles_zero_iff,
+    Subalgebra.mem_toSubmodule, Subalgebra.mem_center_iff]
+  simp [eq_comm]
+
+/-- The degree-zero Hochschild cocycles of a central algebra with faithful scalars, with
+coefficients in itself, are one-dimensional: they are its centre. -/
+theorem finrank_hochschildBimoduleCocycles_zero_self_of_isCentral [FaithfulSMul R A]
+    [Algebra.IsCentral R A] : Module.finrank R (hochschildBimoduleCocycles R A A 0) = 1 := by
+  rw [← LinearEquiv.finrank_map_eq (MultilinearMap.constLinearEquivOfIsEmpty R (RingHom.id R)
+    (fun _ : Fin 0 ↦ A) A).symm, map_hochschildBimoduleCocycles_zero_self]
+  exact finrank_center_of_isCentral R A
+
+end Center
+
+section Inner
+
+variable (R A : Type*) [CommRing R] [Ring A] [Algebra R A]
+
+attribute [local instance 100] LieRing.ofAssociativeRing
+
+/-- With coefficients in `A` itself, the degree-zero Hochschild coboundary sends `m` to the inner
+derivation `a ↦ a m - m a`, that is to `-ad m`. -/
+theorem hochschildBimoduleCoboundary_zero_comp_constLinearEquivOfIsEmpty :
+    hochschildBimoduleCoboundary R A A 0 ∘ₗ (MultilinearMap.constLinearEquivOfIsEmpty R
+      (RingHom.id R) (fun _ : Fin 0 ↦ A) A).toLinearMap =
+      (MultilinearMap.ofSubsingletonₗ R (RingHom.id R) A A (0 : Fin 1)).toLinearMap ∘ₗ
+        (-(LieAlgebra.ad R A).toLinearMap) := by
+  refine LinearMap.ext fun m ↦ MultilinearMap.ext fun a ↦ ?_
+  rw [LinearMap.comp_apply, LinearEquiv.coe_coe, MultilinearMap.constLinearEquivOfIsEmpty_apply,
+    hochschildBimoduleCoboundary_constOfIsEmpty]
+  simp [Ring.lie_def]
+
+/-- With coefficients in `A` itself, the degree-one Hochschild coboundaries are the inner
+derivations: the range of the degree-zero coboundary is the image of `range (ad)`. -/
+theorem range_hochschildBimoduleCoboundary_zero_self :
+    LinearMap.range (hochschildBimoduleCoboundary R A A 0) =
+      (LinearMap.range (LieAlgebra.ad R A).toLinearMap).map
+        (MultilinearMap.ofSubsingletonₗ R (RingHom.id R) A A (0 : Fin 1)).toLinearMap := by
+  rw [← LinearMap.range_comp_of_range_eq_top _ (MultilinearMap.constLinearEquivOfIsEmpty R
+      (RingHom.id R) (fun _ : Fin 0 ↦ A) A).range,
+    hochschildBimoduleCoboundary_zero_comp_constLinearEquivOfIsEmpty, LinearMap.range_comp,
+    LinearMap.range_neg]
+
+end Inner
 
 section Cosimplicial
 
@@ -514,6 +582,24 @@ theorem mk_zero_injective : Function.Injective (mk R A M 0) := fun ψ φ h ↦ S
   sub_eq_zero.mp (by
     simpa only [hochschildBimoduleCoboundaries_zero, Submodule.mem_bot] using
       (mk_eq_mk_iff R A M 0 ψ φ).1 h)
+
+variable (R A M) in
+/-- Degree-zero Hochschild cohomology is the module of degree-zero cocycles, the centre of `M`:
+there are no degree-zero coboundaries. -/
+def zeroEquiv : hochschildBimoduleCocycles R A M 0 ≃ₗ[R] hochschildBimoduleCohomology R A M 0 :=
+  LinearEquiv.ofBijective (mk R A M 0) ⟨mk_zero_injective R A M, mk_surjective R A M 0⟩
+
+/-- The identification of degree-zero cohomology with the cocycles is the class map. -/
+@[simp]
+theorem zeroEquiv_apply (ψ : hochschildBimoduleCocycles R A M 0) :
+    zeroEquiv R A M ψ = mk R A M 0 ψ :=
+  (rfl)
+
+/-- The inverse of `zeroEquiv` recovers a degree-zero cocycle from its class. -/
+@[simp]
+theorem zeroEquiv_symm_mk (ψ : hochschildBimoduleCocycles R A M 0) :
+    (zeroEquiv R A M).symm (mk R A M 0 ψ) = ψ :=
+  (zeroEquiv R A M).symm_apply_apply ψ
 
 end hochschildBimoduleCohomology
 

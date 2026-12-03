@@ -96,8 +96,6 @@ structural step used when a Cartan--Dieudonne argument enlarges a fixed subspace
   self-pairing splits off.
 * `LinearMap.BilinForm.eq_of_apply_eq_of_forall_ker_orthogonal`: for an anisotropic form, a vector
   of a submodule orthogonal to the kernel of a linear map on it is determined by its image.
-* `LinearMap.BilinForm.IsAlt.sup_span_singleton_le_orthogonal`: adjoining an orthogonal vector
-  to an isotropic submodule preserves isotropy for an alternating form.
 * `LinearMap.BilinForm.IsAlt.linearIndependent_pair_of_mem_nonZeroDivisors`: two vectors whose
   value under an alternating form is a non-zero-divisor are linearly independent.
 * `LinearMap.BilinForm.IsAlt.isCompl_span_pair_orthogonal_of_dvd`: a pair `e, f` whose value
@@ -464,14 +462,6 @@ theorem eq_of_apply_eq_of_forall_ker_orthogonal {B : LinearMap.BilinForm R M}
   have hdd : B (c - c' : W) ((c : M) - c') = 0 := by rw [map_sub, hc _ hd, hc' _ hd, sub_zero]
   rw [← Submodule.coe_sub, ← LinearMap.BilinMap.toQuadraticMap_apply] at hdd
   exact sub_eq_zero.mp (Submodule.coe_eq_zero.mp (hB _ hdd))
-
-/-- Adjoining an orthogonal vector to an isotropic submodule preserves isotropy for an
-alternating form. No nondegeneracy or characteristic assumption is needed. This is the case of
-scalar values of `LinearMap.IsAlt.sup_span_singleton_le_orthogonalBilin`. -/
-theorem IsAlt.sup_span_singleton_le_orthogonal {B : LinearMap.BilinForm R M} (hB : B.IsAlt)
-    {W : Submodule R M} (hW : W ≤ B.orthogonal W) {v : M} (hv : v ∈ B.orthogonal W) :
-    W ⊔ R ∙ v ≤ B.orthogonal (W ⊔ R ∙ v) := by
-  simpa only [orthogonal] using LinearMap.IsAlt.sup_span_singleton_le_orthogonalBilin hB hW hv
 
 /-- For a reflexive form, the polar of the associated quadratic map vanishes between a submodule
 `W` and its orthogonal complement. -/

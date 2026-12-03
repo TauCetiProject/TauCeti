@@ -18,7 +18,6 @@ public import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Representation.TensorProduct
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.FromMatrix
 public import TauCeti.Algebra.Lie.DirectSum
-import TauCeti.Algebra.Coalgebra.Subcomodule.PointSeparation
 import TauCeti.Algebra.Lie.UniversalEnveloping.Basic
 import TauCeti.RingTheory.FiniteType.Tensor.PointSeparation
 
@@ -295,12 +294,10 @@ theorem mem_invtSubmodule_iff_forall_mem_invtSubmodule_differential (hρ : IsRat
     rw [Representation.mem_invtSubmodule]
     constructor
     · intro h
-      refine ⟨Subcomodule.ofEndOfPointStable (K := ℂ) U fun f m hm ↦ ?_,
-        Subcomodule.ofEndOfPointStable_toSubmodule _ _⟩
-      rw [Comodule.endOfPoint_tmul, one_smul,
-        Comodule.endOfPoint_one_tmul_eq_one_tmul_basePointsRepresentation (g := toConv f),
-        hρ.basePointsRepresentation_comodule_eq_pointsMulEquiv]
-      exact Submodule.tmul_mem_baseChange_of_mem 1 (h _ hm)
+      refine ⟨Subcomodule.ofBasePointsStable U fun f m hm ↦ ?_,
+        Subcomodule.ofBasePointsStable_toSubmodule _ _⟩
+      rw [hρ.basePointsRepresentation_comodule_eq_pointsMulEquiv]
+      exact h _ hm
     · rintro ⟨N, rfl⟩ g w hw
       have hN := Comodule.basePointsRepresentation_mem N (generalLinearToPoint n g) hw
       rwa [basePointsRepresentation_comodule] at hN

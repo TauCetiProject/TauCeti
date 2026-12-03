@@ -17,6 +17,7 @@ import TauCeti.Geometry.Manifold.ContMDiff.Log
 import TauCeti.Geometry.Contact.ClosedOrbit.Rescale
 import TauCeti.Geometry.Contact.Pullback
 import TauCeti.Geometry.Contact.Transition
+import TauCeti.Geometry.Symplectic.Hamiltonian.Reeb.ClosedCharacteristic
 
 /-!
 # Graphs over the boundary of a Liouville domain
@@ -412,40 +413,27 @@ theorem exists_isMIntegralCurve_reebVectorField_of_hasContractibleClosedCharacte
     injective_mfderiv_liouvilleGraph hZ1 hc (hιd s) (hfd s) (hf₀ s).ne' (hιs s)
       (h.isTransverseAlong hZ hιd hιW)
   have hji : Injective j := h.injective_liouvilleGraph hZ hc hιi hιW
-  -- The graph carries the contact form `j^* α`, and its negative `j^* (-α)`, with `d(-α) = -ω`.
+  -- The graph carries the contact form `j^* α`.
   have hα : (SmoothForm.mpullback j hj α).IsContactForm :=
     (h.isRestrictedContactType_liouvilleGraph hZ hc hιd hιs hιW hfd fun s ↦ (hf₀ s).ne')
       |>.isContactType.isContactForm_mpullback h.isNondegenerate hj hjs hdim
-  have hαneg : (SmoothForm.mpullback j hj (-α)).IsContactForm :=
-    (SmoothForm.isContactForm_mpullback_neg_iff hj α).2 hα
-  have hdθ (s : S) : mextDeriv (-α).val (j s) = -ω.val (j s) := by
-    rw [NegMemClass.coe_neg, mextDeriv_neg, h.mextDeriv_eq, Pi.neg_apply]
   have hKj (s : S) : (mfderiv J I j s).range = (mvfderiv I K (j s)).ker := by
     have hjK : ∀ s, K (j s) = c := fun s ↦ (hlevel.symm ▸ mem_range_self s : j s ∈ {x | K x = c})
     rw [ker_mvfderiv]
     exact (hreg.isRegularPoint (hjK s)).range_mfderiv_eq_ker_mfderiv
       (Filter.Eventually.of_forall hjK) (hjs s) (by simpa using hdim)
-  -- The closed characteristic is a closed Reeb orbit of `j^* (-α)` run at another speed.
-  obtain ⟨T, δ, hT, hδ, hper, -, hδK, g, hg, hgδ⟩ :=
-    SmoothTwoForm.hasContractibleClosedCharacteristic_iff.1 hV
-  have hδj (t : ℝ) : δ t ∈ range j := hlevel ▸ hδK t
-  obtain ⟨γ, hγ, ⟨τ, hτ, hγτ⟩, ψ, -, hδeq⟩ :=
-    h.isNondegenerate.exists_isMIntegralCurve_reebVectorField_comp_eq hj hji hαneg hK hdθ hKj hδ
-      (hδj 0) hT.ne' hper
-  -- Reversing time turns it into a closed Reeb orbit of `j^* α`.
-  refine ⟨γ ∘ (· * -1), ?_, ⟨τ / -1, by simpa using hτ, hγτ.mul_const' (-1)⟩, T,
-    ψ.trans (Homeomorph.neg ℝ), hT, ?_⟩
-  · refine (isMIntegralCurve_congr_vectorField fun t ↦ ?_).1 (hγ.comp_mul (-1))
-    rw [Pi.smul_apply, map_neg, hα.reebVectorField_neg, neg_one_smul, neg_neg]
+  -- The closed characteristic is a closed Reeb orbit of `j^* α` run backwards at another speed.
+  obtain ⟨γ, hγ, hper, T, ψ, hT, g, hg, hgγ⟩ :=
+    h.isNondegenerate.exists_isMIntegralCurve_reebVectorField_of_hasContractibleClosedCharacteristic
+      hj hji hα (fun s ↦ congrFun h.mextDeriv_eq _) hK hKj (fun x hx ↦ hlevel ▸ hx) hV
+  refine ⟨γ, hγ, hper, T, ψ, hT, ?_⟩
   -- The loop of the closed characteristic lies on the graph, through a loop `ℓ` of `S`, and the
   -- radial homotopy joins it to the loop `ι ∘ ℓ`.
   obtain ⟨ℓ, hℓ, hιℓ⟩ := exists_nullhomotopic_of_forall_mem_range_liouvilleGraph h hZ hc
     hι.continuous hιi hιW hf.continuous hf₀ g hg fun x ↦ by
       obtain ⟨t, rfl⟩ := QuotientAddGroup.mk_surjective x
-      exact hgδ t ▸ hδj t
-  refine ⟨_, hιℓ, fun t ↦ congrArg ι (hji ((hℓ t).trans ?_))⟩
-  rw [hgδ, hδeq]
-  simp
+      exact hgγ t ▸ mem_range_self _
+  exact ⟨_, hιℓ, fun t ↦ congrArg ι (hji ((hℓ t).trans (hgγ t)))⟩
 
 /-- **Closed Reeb orbits of every contact form defining the contact structure of the boundary.**
 Let `ι` be a smooth injective immersion of a compact manifold `S`, of one dimension less than `M`,

@@ -343,6 +343,17 @@ theorem IsMicrolocallySmoothAt.sum [I.Boundaryless] {ι : Type*} (s : Finset ι)
   Finset.sum_induction _ (fun S ↦ IsMicrolocallySmoothAt S x ξ) (fun _ _ ↦ .add)
     (isMicrolocallySmoothAt_zero x ξ) h
 
+/-- On a manifold without boundary, the wave front set of a finite sum lies in the union of the
+wave front sets of its terms. -/
+theorem waveFrontSet_sum_subset [I.Boundaryless] {ι : Type*} (s : Finset ι)
+    (T : ι → BundleTest I F V →L_c[ℝ] ℝ) :
+    waveFrontSet I (∑ i ∈ s, T i) ⊆ ⋃ i ∈ s, waveFrontSet I (T i) := by
+  intro p hp
+  obtain ⟨hne, hns⟩ := mem_waveFrontSet_iff.1 hp
+  by_contra hcon
+  refine hns (IsMicrolocallySmoothAt.sum s fun i hi ↦ by_contra fun h ↦ hcon ?_)
+  exact mem_iUnion₂.2 ⟨i, hi, mem_waveFrontSet_iff.2 ⟨hne, h⟩⟩
+
 /-- The wave front set of a sum lies in the union of the wave front sets. -/
 theorem waveFrontSet_add_subset (S T : BundleTest I F V →L_c[ℝ] ℝ) :
     waveFrontSet I (S + T) ⊆ waveFrontSet I S ∪ waveFrontSet I T :=

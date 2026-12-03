@@ -32,6 +32,11 @@ sphere or a disc: the free homotopy classes `[T, 𝓛M]` are the colimit of the 
   distance cut `𝓛ᵏM`, after repeating their first vertices
   (`TauCeti.Manifold.exists_cyclicDistanceCutFunctor_map_comp_homotopic`).
 
+For maps out of a point these read on path components: every free loop is joined to a broken
+geodesic (`TauCeti.Manifold.exists_joined_cyclicDistanceCutBrokenGeodesic`), and tuples whose
+broken geodesics are joined are joined in a later distance cut
+(`TauCeti.Manifold.exists_joined_cyclicDistanceCutFunctor_map`).
+
 So the spheres of `𝓛M`, and the homotopies between them, are all seen up to free homotopy by the
 finite-dimensional approximations. This is the homotopical half of Abouzaid's comparison of the
 broken-geodesic approximation with the free loop space. The homotopies are free, so the
@@ -50,6 +55,8 @@ cuts in place of the `𝓛ⁿM`, and homotopies within `S` (in the namespace `Ta
   of a compact space into the free loop space are broken geodesics up to homotopy.
 * `TauCeti.Manifold.exists_cyclicDistanceCutFunctor_map_comp_homotopic`: maps into a distance cut
   whose broken geodesics are homotopic are homotopic in a later distance cut.
+* `TauCeti.Manifold.exists_joined_cyclicDistanceCutBrokenGeodesic`,
+  `TauCeti.Manifold.exists_joined_cyclicDistanceCutFunctor_map`: the same on path components.
 * `exists_restrictPreimage_cyclicDistanceCutBrokenGeodesic_comp_homotopic_of_compactSpace`,
   `TauCeti.Manifold.exists_preimageFunctor_map_comp_homotopic`: the same within a union of path
   components of the free loop space, the first also in the namespace `TauCeti.Manifold`.
@@ -114,6 +121,41 @@ theorem exists_cyclicDistanceCutFunctor_map_comp_homotopic (hpos : 0 < δ 0 0)
   rw [← cyclicDistanceCutCocone_ι_app_hom hr hlt hpos.le hδ n] at h
   exact exists_map_homOfLE_comp_homotopic_map_homOfLE_comp (fun _ _ _ _ hL hKL ↦
     exists_comp_cyclicDistanceCutCocone_ι_app_homotopic_map hr hpos hlt hδ hL hKL) h
+
+/-- **Every free loop is joined to a broken geodesic.** Let the cut-offs `δ n i < r` grow from each
+stage to the next and start positive. Every free loop `γ` is joined in the free loop space to the
+broken geodesic `geoⁿ(q)` through a tuple `q` of some distance cut `𝓛ⁿM`: this is
+`TauCeti.Manifold.exists_cyclicDistanceCutBrokenGeodesic_comp_homotopic_of_compactSpace` for maps
+out of a point. -/
+theorem exists_joined_cyclicDistanceCutBrokenGeodesic (hpos : 0 < δ 0 0)
+    (hlt : ∀ n i, δ n i < r) (hδ : ∀ n i j, δ n i ≤ δ (n + 1) j) (γ : MooreFreeLoopSpace M) :
+    ∃ (n : ℕ) (q : cyclicDistanceCut (X := M) (δ n)),
+      Joined (cyclicDistanceCutBrokenGeodesic hr (hlt n) q) γ := by
+  obtain ⟨n, ψ, hψ⟩ := exists_cyclicDistanceCutBrokenGeodesic_comp_homotopic_of_compactSpace hr
+    hpos hlt hδ (ContinuousMap.const Unit γ)
+  rw [show ψ = ContinuousMap.const Unit (ψ ()) from ContinuousMap.ext fun _ ↦ rfl,
+    ContinuousMap.comp_const, ContinuousMap.homotopic_const_iff] at hψ
+  exact ⟨n, ψ (), hψ⟩
+
+/-- **Tuples whose broken geodesics are joined are joined in a later distance cut.** Let the
+cut-offs `δ n i < r` grow from each stage to the next and start positive. If two tuples `q` and
+`q'` of the distance cut `𝓛ⁿM` have broken geodesics joined in the free loop space, then for some
+`k ≥ n` their images under the map `𝓛ⁿM → 𝓛ᵏM` of the sequence of distance cuts are joined in
+`𝓛ᵏM`: this is `TauCeti.Manifold.exists_cyclicDistanceCutFunctor_map_comp_homotopic` for maps out
+of a point. -/
+theorem exists_joined_cyclicDistanceCutFunctor_map (hpos : 0 < δ 0 0)
+    (hlt : ∀ n i, δ n i < r) (hδ : ∀ n i j, δ n i ≤ δ (n + 1) j) {n : ℕ}
+    {q q' : cyclicDistanceCut (X := M) (δ n)}
+    (h : Joined (cyclicDistanceCutBrokenGeodesic hr (hlt n) q)
+      (cyclicDistanceCutBrokenGeodesic hr (hlt n) q')) :
+    ∃ (k : ℕ) (hnk : n ≤ k),
+      Joined (((cyclicDistanceCutFunctor M hpos.le hδ).map (homOfLE hnk)).hom q)
+        (((cyclicDistanceCutFunctor M hpos.le hδ).map (homOfLE hnk)).hom q') := by
+  obtain ⟨k, hnk, hh⟩ := exists_cyclicDistanceCutFunctor_map_comp_homotopic hr hpos hlt hδ
+    (ψ₀ := ContinuousMap.const Unit q) (ψ₁ := ContinuousMap.const Unit q') (by
+      rwa [ContinuousMap.comp_const, ContinuousMap.comp_const, ContinuousMap.homotopic_const_iff])
+  rw [ContinuousMap.comp_const, ContinuousMap.comp_const, ContinuousMap.homotopic_const_iff] at hh
+  exact ⟨k, hnk, hh⟩
 
 section Component
 
