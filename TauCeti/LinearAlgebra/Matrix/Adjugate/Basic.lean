@@ -41,7 +41,9 @@ Cramer's rule expresses the determinant of `A` with one row or one column replac
 adjugate. Summing over the replaced row, or over the replaced column, gives in both cases
 `trace (adj A * B)` (`Matrix.sum_det_updateRow_eq_trace_adjugate_mul` and
 `Matrix.sum_det_updateCol_eq_trace_adjugate_mul`): Jacobi's formula for the derivative of `det` at
-`A` in the direction `B`, read row by row or column by column.
+`A` in the direction `B`, read row by row or column by column. Applied to a single column relation
+`W *ᵥ a = c • v`, Cramer's rule yields `W.det * a i = c * (W.updateCol i v).det`
+(`Matrix.det_mul_apply_eq_mul_det_updateCol_of_mulVec_eq_smul`).
 
 For a matrix indexed by `Fin (n + 1)`, the corner entry of the adjugate is the leading principal
 minor of order `n` (`Matrix.adjugate_last_last_eq_det_submatrix_castSucc`). Over any finite index
@@ -182,6 +184,16 @@ theorem sum_det_updateCol_eq_trace_adjugate_mul {n : Type*} [Fintype n] [Decidab
     (A B : Matrix n n R) : ∑ j, (A.updateCol j fun i ↦ B i j).det = (adjugate A * B).trace := by
   simp only [← cramer_apply, cramer_eq_adjugate_mulVec, trace, diag_apply, Matrix.mul_apply, mulVec,
     dotProduct]
+
+/-- Cramer's rule for one column: if `W *ᵥ a = c • v`, then replacing column `i` of `W` by `v`
+yields a matrix whose determinant times `c` equals `W.det * a i`. -/
+theorem det_mul_apply_eq_mul_det_updateCol_of_mulVec_eq_smul {ι : Type*} [Fintype ι] [DecidableEq ι]
+    {W : Matrix ι ι R} {a v : ι → R} {c : R} {i : ι} (h : W *ᵥ a = c • v) :
+    W.det * a i = c * (W.updateCol i v).det := by
+  calc W.det * a i = (W * (1 : Matrix ι ι R).updateCol i a).det := by
+        rw [Matrix.det_mul, ← Matrix.cramer_apply]; simp
+    _ = c * (W.updateCol i v).det := by
+        rw [Matrix.mul_updateCol, Matrix.mul_one, h, Matrix.det_updateCol_smul]
 
 /-- The corner entry of the adjugate of a matrix indexed by `Fin (n + 1)` is its leading principal
 minor of order `n`. -/
