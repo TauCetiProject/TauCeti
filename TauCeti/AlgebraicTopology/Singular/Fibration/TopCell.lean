@@ -323,8 +323,8 @@ variable [T2Space B] (n : ℕ) (j : cell C n)
 
 private lemma mem_preimage_skeletonLT_succ (x : (cellDiskPullbackPair p C n j).fst) :
     x.val.2 ∈ p ⁻¹' (skeletonLT C ((n + 1 : ℕ) : ℕ∞) : Set B) := by
-  rw [mem_preimage, apply_cellDiskPullback]
-  exact map_mem_skeletonLT_succ j (norm_down_cellDiskPullback_le_one n j x)
+  rw [mem_preimage, ← x.property]
+  exact cellULiftMap_mem_skeletonLT_succ j x.val.1
 
 /-- A point of `Pⱼ` off the fibre over the centre of the disk lies off the fibre of `p` over the
 centre of the cell. -/

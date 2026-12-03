@@ -38,9 +38,9 @@ fibre-class map over `C`.
 
 Since the fibre-class maps also commute with the differentials
 (`TauCeti.TopCat.singularHomologyδ_comp_serreFiberClassMap`), they form an isomorphism from the
-row `q = 0` of the first page to the cellular chain complex of `C` with coefficients in `H₀(F)`.
-Its homology is the identification `E²_{n,0} ≅ Hₙ(B; H₀(F))` of the row `q = 0` of the second page,
-which is not formalized here.
+row `q = 0` of the first page to the cellular chain complex of `(C, D)` with coefficients in
+`H₀(F)`. Its homology is the identification `E²_{n,0} ≅ Hₙ(C, D; H₀(F))` of the row `q = 0` of the
+second page, which is not formalized here.
 
 ## Main results
 
@@ -60,7 +60,6 @@ public section
 noncomputable section
 
 open CategoryTheory Limits Metric Module Set Topology Topology.RelCWComplex
-open Homeomorph (uliftClosedBall coe_uliftClosedBall_apply)
 
 universe u
 
@@ -68,67 +67,11 @@ namespace TauCeti.TopCat
 
 variable {E B : _root_.TopCat.{u}} {p : E ⟶ B} [T2Space B] {C D : Set B} [RelCWComplex C D]
 
-/-- The closed unit ball of the sup norm on `ℝⁿ`, lifted to the universe `u`, relative to its
-boundary sphere: the base of the pullback `(Pⱼ, ∂Pⱼ)` of a fibration along the characteristic map
-of an `n`-cell. -/
-private abbrev cellBallPair (n : ℕ) : TopPair.{u} :=
-  TopPair.ofSubset ((𝟙 (_root_.TopCat.of (closedBall (0 : ULift.{u} (Fin n → ℝ)) 1))) ⁻¹'
-    {x | (x : ULift.{u} (Fin n → ℝ)) ∈ sphere (0 : ULift.{u} (Fin n → ℝ)) 1})
-
-/-- The characteristic map of an `n`-cell on the lifted closed ball lands in `Xⁿ`. -/
-private lemma cellULiftMap_mem_skeletonLT_succ {n : ℕ} (j : cell C n)
-    (x : closedBall (0 : ULift.{u} (Fin n → ℝ)) 1) :
-    cellULiftMap C n j x ∈ skeletonLT C ((n + 1 : ℕ) : ℕ∞) := by
-  rw [cellULiftMap_apply]
-  exact map_mem_skeletonLT_succ j
-    (by rw [ULift.norm_down]; exact mem_closedBall_zero_iff.1 x.property)
-
-/-- The characteristic map of an `n`-cell on the lifted closed ball sends the boundary sphere to
-`Xⁿ⁻¹`. -/
-private lemma cellULiftMap_mem_skeletonLT {n : ℕ} (j : cell C n)
-    {x : closedBall (0 : ULift.{u} (Fin n → ℝ)) 1}
-    (hx : (x : ULift.{u} (Fin n → ℝ)) ∈ sphere (0 : ULift.{u} (Fin n → ℝ)) 1) :
-    cellULiftMap C n j x ∈ skeletonLT C (n : ℕ∞) := by
-  rw [cellULiftMap_apply]
-  exact map_mem_skeletonLT_of_norm_eq_one j
-    (by rw [ULift.norm_down]; exact mem_sphere_zero_iff_norm.1 hx)
-
-variable (C) in
-/-- The characteristic map of the `n`-cell `j` on the lifted closed ball, as a map of pairs
-`(Dⁿ, Sⁿ⁻¹) ⟶ (Xⁿ, Xⁿ⁻¹)`. -/
-private def cellBallPairMap (n : ℕ) (j : cell C n) : cellBallPair.{u} n ⟶ skeletonPair C n :=
-  TopPair.ofHom
-    (_root_.TopCat.ofHom ⟨fun x ↦ ⟨cellULiftMap C n j x, cellULiftMap_mem_skeletonLT_succ j x⟩,
-      (cellULiftMap C n j).hom.continuous.subtype_mk _⟩)
-    (_root_.TopCat.ofHom
-      ⟨fun x ↦ ⟨cellULiftMap C n j x.val, cellULiftMap_mem_skeletonLT j x.property⟩,
-      ((cellULiftMap C n j).hom.continuous.comp continuous_subtypeVal).subtype_mk _⟩)
-    rfl
-
-/-- The lifted closed ball is the closed ball of the sup norm on `ℝⁿ` relative to its boundary
-sphere. -/
-private def cellBallPairIsoSupBall (n : ℕ) : cellBallPair.{u} n ≅ supBallPair.{u} n :=
-  TopPair.ofSubsetIso
-    ((uliftClosedBall (0 : ULift.{u} (Fin n → ℝ)) 1).trans Homeomorph.ulift.symm)
-    fun x ↦ by
-      rw [mem_preimage, ConcreteCategory.id_apply, mem_ofPred_eq, mem_sphere_zero_iff_norm,
-        ← ULift.norm_down, ← coe_uliftClosedBall_apply]
-      rfl
-
-/-- The identification of the lifted closed ball with the closed ball of the sup norm keeps the
-point of `ℝⁿ`. -/
-private lemma cellBallPairIsoSupBall_hom_fst_apply_down (n : ℕ) (x : (cellBallPair.{u} n).fst) :
-    ((TopPair.Hom.fst (cellBallPairIsoSupBall n).hom x).down : Fin n → ℝ) = x.val.down := by
-  rw [cellBallPairIsoSupBall, TopPair.ofSubsetIso_hom]
-  -- The ambient map of `TopPair.ofSubsetMap` is the given homeomorphism, read through the lift.
-  exact (congrArg (fun z : ULift.{u} (closedBall (0 : Fin n → ℝ) 1) ↦ (z.down : Fin n → ℝ))
-    (TopPair.ofSubsetMap_fst_apply _ _ x)).trans (coe_uliftClosedBall_apply 0 1 x)
-
 /-- The characteristic map of `j` on the lifted closed ball is the characteristic map of `j` on
 the Euclidean disk, read through the identification of the two disks. -/
-private lemma cellBallPairMap_fst (n : ℕ) (j : cell C n) :
-    TopPair.Hom.fst (cellBallPairMap C n j) =
-      TopPair.Hom.fst (((cellBallPairIsoSupBall n).hom ≫ (diskBoundaryPairIsoSupBall n).inv) ≫
+private lemma cellULiftPairMap_fst (n : ℕ) (j : cell C n) :
+    TopPair.Hom.fst (cellULiftPairMap C n j) =
+      TopPair.Hom.fst (((uliftSupBallPairIsoSupBall n).hom ≫ (diskBoundaryPairIsoSupBall n).inv) ≫
         characteristicCellPairMap C j) := by
   ext x
   apply Subtype.ext
@@ -138,7 +81,7 @@ private lemma cellBallPairMap_fst (n : ℕ) (j : cell C n) :
     (coe_characteristicCellPairMap_fst_apply_eq_map_diskHomeomorphClosedBall C j _).symm
   rw [diskBoundaryPairIsoSupBall_inv_fst_apply, Homeomorph.apply_symm_apply]
   exact (cellULiftMap_apply n j x).trans
-    (congrArg (map n j) (cellBallPairIsoSupBall_hom_fst_apply_down n x).symm)
+    (congrArg (map n j) (uliftSupBallPairIsoSupBall_hom_fst_apply_down x).symm)
 
 /-! ### The fibre-class map on the summand of a cell -/
 
@@ -160,12 +103,12 @@ characteristic map, read on the skeletal pair. -/
 private def cellBallFiberSystemMap (n : ℕ) (j : cell C n) :
     serreFiberLocalSystem (mem_serreFibrations_pullbackFst hp (cellULiftMap C n j))
         (ModuleCat.of R R) 0 ⟶
-      (LocalCoefficientSystem.pullback (TopPair.Hom.fst (cellBallPairMap C n j)).hom).obj
+      (LocalCoefficientSystem.pullback (TopPair.Hom.fst (cellULiftPairMap C n j)).hom).obj
         (skeletonSystem C (serreFiberLocalSystemOn C R hp 0) (n + 1)) :=
   (cellULiftMap_commSq p n j).serreFiberLocalSystemMap
       (mem_serreFibrations_pullbackFst hp (cellULiftMap C n j)) hp (ModuleCat.of R R) 0 ≫
     ((LocalCoefficientSystem.pullbackCompIso (Y := skeletonObj C (n + 1))
-      (TopPair.Hom.fst (cellBallPairMap C n j)).hom
+      (TopPair.Hom.fst (cellULiftPairMap C n j)).hom
       ((⟨Subtype.val, continuous_subtypeVal⟩ : C(_root_.TopCat.of C, B)).comp
         (ContinuousMap.inclusion (skeletonLT C ((n + 1 : ℕ) : ℕ∞)).subset_complex))).app _).hom ≫
     (LocalCoefficientSystem.pullback _).map
@@ -179,24 +122,33 @@ variable (p) in
 /-- The projection `(Pⱼ, ∂Pⱼ) ⟶ (Dⁿ, Sⁿ⁻¹)` of the pullback of `p` along the characteristic map of
 the `n`-cell `j` to the disk. -/
 private abbrev cellDiskPullbackPairProj (n : ℕ) (j : cell C n) :
-    cellDiskPullbackPair p C n j ⟶ cellBallPair.{u} n :=
+    cellDiskPullbackPair p C n j ⟶ uliftSupBallPair.{u} n :=
   TopPair.ofSubsetMap (_root_.TopCat.pullbackFst (cellULiftMap C n j) p)
     ((_root_.TopCat.pullbackFst (cellULiftMap C n j) p).mapsTo_preimage_of_comp_eq
       (Category.comp_id _) _)
+
+/-- A point `x = (y, e)` of `Pⱼ` lies over `χⱼ y`: the image in `B` of its projection to
+`p⁻¹(Xⁿ)` is the image of its projection to the disk under the characteristic map of `j`. -/
+private lemma apply_cellDiskPullbackPairMap_fst (n : ℕ) (j : cell C n)
+    (x : (cellDiskPullbackPair p C n j).fst) :
+    p (ConcreteCategory.hom (Y := _root_.TopCat.of
+      (p ⁻¹' (skeletonLT C ((n + 1 : ℕ) : ℕ∞) : Set B)))
+      (TopPair.Hom.fst (cellDiskPullbackPairMap p C n j)) x).val =
+      cellULiftMap C n j (TopPair.Hom.fst (cellDiskPullbackPairProj p n j) x) :=
+  (congrArg p (coe_cellDiskPullbackPairMap_fst_apply n j x)).trans <| x.property.symm.trans
+    (congrArg (cellULiftMap C n j)
+      (TopPair.ofSubsetMap_fst_apply (_root_.TopCat.pullbackFst (cellULiftMap C n j) p) _ x).symm)
 
 /-- Projecting `(Pⱼ, ∂Pⱼ)` to `(p⁻¹(Xⁿ), p⁻¹(Xⁿ⁻¹))` and then to the skeletal pair is projecting
 it to the disk and then applying the characteristic map of `j`. -/
 private lemma cellDiskPullbackPairMap_comp_preimageSkeletonPairProj_fst (n : ℕ) (j : cell C n) :
     TopPair.Hom.fst (cellDiskPullbackPairMap p C n j ≫ preimageSkeletonPairProj p C n) =
-      TopPair.Hom.fst (cellDiskPullbackPairProj p n j ≫ cellBallPairMap C n j) := by
+      TopPair.Hom.fst (cellDiskPullbackPairProj p n j ≫ cellULiftPairMap C n j) := by
   ext x
   apply Subtype.ext
   rw [TopPair.Hom.fst_comp, TopPair.Hom.fst_comp, ConcreteCategory.comp_apply,
     ConcreteCategory.comp_apply]
-  -- Both sides are the image in `B` of the point `x = (y, e)` of the pullback: `p e = χⱼ y`.
-  exact (congrArg p (coe_cellDiskPullbackPairMap_fst_apply n j x)).trans <| x.property.symm.trans
-    (congrArg (cellULiftMap C n j)
-      (TopPair.ofSubsetMap_fst_apply (_root_.TopCat.pullbackFst (cellULiftMap C n j) p) _ x).symm)
+  exact apply_cellDiskPullbackPairMap_fst n j x
 
 omit [T2Space B] in
 include hp in
@@ -224,6 +176,9 @@ private lemma cellBallFiberSystemMap_app (n : ℕ) (j : cell C n)
         (mem_serreFibrations_pullbackFst hp (cellULiftMap C n j)) hp (ModuleCat.of R R) 0).app
         b := by
   simp only [cellBallFiberSystemMap]
+  -- `erw` throughout: the skeletal system lives on `skeletonObj C (n + 1)`, which is the ambient
+  -- space of the skeletal pair only after unfolding, so the goal is not type-correct at the
+  -- transparency of `rw`, and `rw` already fails at the first `NatTrans.comp_app`.
   erw [NatTrans.comp_app, NatTrans.comp_app, LocalCoefficientSystem.pullback_map_app,
     LocalCoefficientSystem.pullbackCompIso_hom_app_app,
     LocalCoefficientSystem.pullbackCompIso_hom_app_app]
@@ -241,8 +196,8 @@ private lemma singularHomologyMap_cellDiskPullbackPairMap_comp_serreFiberClassMa
         (ModuleCat.of R R) n ≫ serreFiberClassMap p hp R C n =
       serreDiskFiberClassMap (mem_serreFibrations_pullbackFst hp (cellULiftMap C n j))
           (ModuleCat.of R R) n ≫
-        (cellBallPair.{u} n).twistedHomologyCoefficientMap (cellBallFiberSystemMap hp R n j) n ≫
-        TopPair.twistedHomologyMap (cellBallPairMap C n j)
+        (uliftSupBallPair.{u} n).twistedHomologyCoefficientMap (cellBallFiberSystemMap hp R n j) n ≫
+        TopPair.twistedHomologyMap (cellULiftPairMap C n j)
           (skeletonSystem C (serreFiberLocalSystemOn C R hp 0) (n + 1)) n := by
   rw [serreFiberClassMap_def, serreDiskFiberClassMap_def]
   -- The skeletal system lives on `skeletonObj C (n + 1)`, the ambient space of the skeletal pair
@@ -253,6 +208,9 @@ private lemma singularHomologyMap_cellDiskPullbackPairMap_comp_serreFiberClassMa
     Eq.trans ?_ ((TopPair.sectionHomologyMap_comp_twistedHomologyCoefficientMap_assoc _ _ _ _ n
       _).trans (TopPair.sectionHomologyMap_comp_twistedHomologyMap _ _ _ _ n)).symm
   refine congrArg (TopPair.sectionHomologyMap _ _ · n) (NatTrans.ext (funext fun x ↦ ?_))
+  -- `erw` throughout, for the same reason as in `cellBallFiberSystemMap_app`: the composites pass
+  -- through the skeletal system on `skeletonObj C (n + 1)`, and `rw` fails at the third
+  -- `NatTrans.comp_app`, the first step that meets it.
   erw [NatTrans.comp_app, NatTrans.comp_app, NatTrans.comp_app, TopPair.pullbackSection_app,
     eqToHom_app, TopPair.fstPullbackCompIso_inv_app, serreSkeletonFiberClassSection_app,
     serreFiberClassSection_app, LocalCoefficientSystem.pullback_map_app, cellBallFiberSystemMap_app,
@@ -261,10 +219,7 @@ private lemma singularHomologyMap_cellDiskPullbackPairMap_comp_serreFiberClassMa
   -- of the class of `x` in its fibre of `Pⱼ ⟶ Dⁿ` under the identification of the two fibres.
   refine (singularHomology₀Section_comp_serreFiberLocalSystemObjIso_inv_comp_eqToHom hp R ?_ _
     ((cellULiftMap_commSq p n j).fiberMap _ ⟨x.as, ?_⟩) ?_ _).trans ?_
-  · exact (congrArg p (coe_cellDiskPullbackPairMap_fst_apply n j x.as)).trans <|
-      x.as.property.symm.trans (congrArg (cellULiftMap C n j)
-        (TopPair.ofSubsetMap_fst_apply (_root_.TopCat.pullbackFst (cellULiftMap C n j) p) _
-          x.as).symm)
+  · exact apply_cellDiskPullbackPairMap_fst n j x.as
   · exact (TopPair.ofSubsetMap_fst_apply (_root_.TopCat.pullbackFst (cellULiftMap C n j) p) _
       x.as).symm
   · exact (coe_cellDiskPullbackPairMap_fst_apply n j x.as).trans
@@ -292,19 +247,20 @@ private lemma isIso_cellBallFiberSystemMap (n : ℕ) (j : cell C n) :
 /-- The map induced by the characteristic map of `j` on the lifted closed ball is an isomorphism
 followed by the map induced by the characteristic map of `j` on the Euclidean disk. -/
 private lemma exists_isIso_twistedHomologyMap_cellBallPairMap_eq (n : ℕ) (j : cell C n) :
-    ∃ g : (cellBallPair.{u} n).twistedHomology
-          ((LocalCoefficientSystem.pullback (TopPair.Hom.fst (cellBallPairMap C n j)).hom).obj
+    ∃ g : (uliftSupBallPair.{u} n).twistedHomology
+          ((LocalCoefficientSystem.pullback (TopPair.Hom.fst (cellULiftPairMap C n j)).hom).obj
             (skeletonSystem C (serreFiberLocalSystemOn C R hp 0) (n + 1))) n ⟶
         (diskBoundaryPair.{u} n).twistedHomology
           ((LocalCoefficientSystem.pullback
             (TopPair.Hom.fst (characteristicCellPairMap C j)).hom).obj
             (skeletonSystem C (serreFiberLocalSystemOn C R hp 0) (n + 1))) n,
-      IsIso g ∧ TopPair.twistedHomologyMap (cellBallPairMap C n j)
+      IsIso g ∧ TopPair.twistedHomologyMap (cellULiftPairMap C n j)
           (skeletonSystem C (serreFiberLocalSystemOn C R hp 0) (n + 1)) n =
         g ≫ TopPair.twistedHomologyMap (characteristicCellPairMap C j)
           (skeletonSystem C (serreFiberLocalSystemOn C R hp 0) (n + 1)) n := by
   have h := (TopPair.twistedHomologyMap_congr
-    (skeletonSystem C (serreFiberLocalSystemOn C R hp 0) (n + 1)) (cellBallPairMap_fst n j) n).trans
+    (skeletonSystem C (serreFiberLocalSystemOn C R hp 0) (n + 1)) (cellULiftPairMap_fst n j)
+    n).trans
     (congrArg (_ ≫ ·) (TopPair.twistedHomologyMap_comp _ (characteristicCellPairMap C j) _ n))
   exact ⟨_, inferInstance, h.trans ((congrArg (_ ≫ ·) (Category.assoc _ _ _).symm).trans
     (Category.assoc _ _ _).symm)⟩
@@ -331,14 +287,14 @@ theorem isIso_serreFiberClassMap (n : ℕ) : IsIso (serreFiberClassMap p hp R C 
   -- the cellular chain group along the characteristic map of the cell.
   let e (j : cell C n) := serreDiskFiberClassMap
       (mem_serreFibrations_pullbackFst hp (cellULiftMap C n j)) (ModuleCat.of R R) n ≫
-    (cellBallPair.{u} n).twistedHomologyCoefficientMap (cellBallFiberSystemMap hp R n j) n ≫ g j
+    (uliftSupBallPair.{u} n).twistedHomologyCoefficientMap (cellBallFiberSystemMap hp R n j) n ≫ g j
   have he_iso (j : cell C n) : IsIso (e j) := by
     have := isIso_cellBallFiberSystemMap hp R n j
     -- The intermediate objects agree only up to unfolding the pullbacks, so the composite instance
     -- is supplied.
     exact @IsIso.comp_isIso _ _ _ _ _ _ _ (hdisk j)
       (@IsIso.comp_isIso _ _ _ _ _ _ _ (@TopPair.isIso_twistedHomologyCoefficientMap _ _
-        (cellBallPair.{u} n) _ _ (cellBallFiberSystemMap hp R n j) this n) (hg j))
+        (uliftSupBallPair.{u} n) _ _ (cellBallFiberSystemMap hp R n j) this n) (hg j))
   have he (j : cell C n) :
       (cellDiskPullbackPair p C n j).singularHomologyMap (cellDiskPullbackPairMap p C n j)
           (ModuleCat.of R R) n ≫ serreFiberClassMap p hp R C n =
