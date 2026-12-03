@@ -314,7 +314,7 @@ theorem twoFormEquiv_apply (s : SpinCStructure F E 4) {x : X} (p : s.P x)
   congr 1
   apply (toExteriorPower (hQ := hQ) (b := b)).injective
   rw [toExteriorPower_smul, LinearIsometryEquiv.apply_symm_apply,
-    LinearIsometryEquiv.apply_symm_apply, ← LinearEquiv.coe_coe,
+    LinearIsometryEquiv.apply_symm_apply, ← LinearEquiv.coe_toLinearMap,
     LinearEquiv.exteriorPower_toLinearMap, map_vectorFrame_eq_comp hQ s p₀ g,
     LinearMap.comp_apply]
 

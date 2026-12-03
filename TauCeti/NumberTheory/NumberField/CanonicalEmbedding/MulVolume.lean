@@ -116,8 +116,9 @@ theorem abs_det_changeOfVariables {ι : Type*} [Fintype ι] [DecidableEq ι]
       |(Algebra.norm ℚ (Matrix.of b).det : ℝ)| := by
   have hA : (Matrix.of fun j i ↦ mixedEmbedding K (b i j)) =
       ((Matrix.of b).map (mixedEmbedding K)).transpose := rfl
-  rw [LinearMap.det_restrictScalars, LinearMap.det_toLin', hA, Matrix.det_transpose,
-    ← RingHom.mapMatrix_apply, ← RingHom.map_det, abs_algebraNorm, norm_eq_norm]
+  rw [LinearMap.det_restrictScalars, Matrix.toLin'_apply', Matrix.det_mulVecLin, hA,
+    Matrix.det_transpose, ← RingHom.mapMatrix_apply, ← RingHom.map_det, abs_algebraNorm,
+    norm_eq_norm]
   simp
 
 end NumberField.mixedEmbedding

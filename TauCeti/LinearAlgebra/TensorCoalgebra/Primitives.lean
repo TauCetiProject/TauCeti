@@ -69,7 +69,7 @@ noncomputable def ofLetter : M →ₗ[R] ReducedTensorWords R M :=
 /-- A single letter is the pure tensor word of length one on that letter. -/
 theorem ofLetter_eq_of_tprod (a : M) :
     ofLetter R M a = of R M 1 (PiTensorProduct.tprod R fun _ ↦ a) := by
-  rw [ofLetter, LinearMap.comp_apply, LinearEquiv.coe_coe, TensorPower.oneEquiv_symm_apply]
+  rw [ofLetter, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, TensorPower.oneEquiv_symm_apply]
   rfl
 
 /-- A pure tensor word of length one equals the single letter at index `0`. -/
@@ -82,7 +82,7 @@ theorem of_one_tprod {hn : 0 < 1} (x : Fin 1 → M) :
 identification. -/
 theorem component_ofLetter (a : M) :
     component R M 1 (ofLetter R M a) = (TensorPower.oneEquiv R M).symm a := by
-  rw [ofLetter, LinearMap.comp_apply, component_of, LinearEquiv.coe_coe]
+  rw [ofLetter, LinearMap.comp_apply, component_of, LinearEquiv.coe_toLinearMap]
 
 /-- Every component of a single letter away from length one vanishes. -/
 @[simp]
@@ -99,7 +99,7 @@ theorem letter_apply (x : ReducedTensorWords R M) :
 /-- Reading off the letter of a single letter returns it. -/
 @[simp]
 theorem letter_ofLetter (a : M) : letter R M (ofLetter R M a) = a := by
-  rw [letter_apply, ofLetter, LinearMap.comp_apply, component_of, LinearEquiv.coe_coe,
+  rw [letter_apply, ofLetter, LinearMap.comp_apply, component_of, LinearEquiv.coe_toLinearMap,
     LinearEquiv.apply_symm_apply]
 
 /-- A single letter has no nontrivial cut. -/
@@ -378,7 +378,7 @@ theorem letter_comp_map (g : M →ₗ[R] N) :
       g ∘ₗ (TensorPower.oneEquiv R M).toLinearMap := by
     refine PiTensorProduct.ext (MultilinearMap.ext fun y ↦ ?_)
     simp only [LinearMap.compMultilinearMap_apply, LinearMap.coe_comp, Function.comp_apply,
-      LinearEquiv.coe_coe, PiTensorProduct.map_tprod, TauCeti.TensorPower.oneEquiv_tprod]
+      LinearEquiv.coe_toLinearMap, PiTensorProduct.map_tprod, TauCeti.TensorPower.oneEquiv_tprod]
   exact LinearMap.congr_fun h _
 
 end Map
