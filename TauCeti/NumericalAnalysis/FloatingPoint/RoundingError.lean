@@ -33,18 +33,19 @@ junk value `0`).
 
 * `TauCeti.hasRelativeError_prod_zpow`: `∏ (1 + δᵢ) ^ ρᵢ = 1 + θ` with `|θ| ≤ γ_n` for
   `|δᵢ| ≤ u`, `ρᵢ = ±1` and `n u < 1`.
-* `TauCeti.hasRelativeError_mul_of_roundingGamma`: `(1 + θ_k)(1 + θ_j) = 1 + θ_{k+j}`.
+* `TauCeti.hasRelativeError_mul_of_roundingGamma`: for `|θ₁| ≤ γ_k`, `|θ₂| ≤ γ_j` and
+  `(k + j) u < 1`, `(1 + θ₁)(1 + θ₂) = 1 + θ` with `|θ| ≤ γ_{k+j}`.
 * `TauCeti.hasRelativeError_div_of_roundingGamma`: `(1 + θ_k) / (1 + θ_j)` is `1 + θ_{k+j}` for
   `j ≤ k` and `1 + θ_{k+2j}` for `j > k`.
 * `TauCeti.roundingGamma_rules`: monotonicity, `γ_k γ_j ≤ γ_{min(k,j)}`, `i γ_k ≤ γ_{ik}`,
-  `γ_k + u ≤ γ_{k+1}` and `γ_j + γ_k + γ_j γ_k ≤ γ_{j+k}`, each under the conditions on `u` that
-  keep the indices below the pole.
+  `γ_k + u ≤ γ_{k+1}` and `γ_j + γ_k + γ_j γ_k ≤ γ_{j+k}`, for `0 ≤ u` and indices below
+  the pole; the product bound requires `max(k, j) u ≤ 1/2`.
 * `TauCeti.hasRelativeError_prod_of_mul_le`: `∏ (1 + δᵢ) = 1 + η` with `|η| ≤ 1.01 n u` when
   `n u ≤ 0.01`.
 
 ## References
 
-* N. J. Higham, *Accuracy and Stability of Numerical Algorithms*, 2nd ed., SIAM, 2002,
+* N. J. Higham, *Accuracy and Stability of Numerical Algorithms*, 1st ed., SIAM, 1996,
   Lemma 3.1, p. 69, and Lemmas 3.3 and 3.4, p. 74.
 * J.-M. Muller et al., *Handbook of Floating-Point Arithmetic*, 2nd ed., Birkhäuser, 2018,
   Definition 5.1 and (5.3), p. 166.
@@ -72,17 +73,35 @@ namespace TauCeti
 theorem hasRelativeError_iff {u x y : ℝ} :
     HasRelativeError u x y ↔ ∃ δ : ℝ, |δ| ≤ u ∧ y = x * (1 + δ) := Iff.rfl
 
-/-- A relative error of `1` is a perturbation `y = 1 + θ` with `|θ| ≤ u`. -/
-theorem hasRelativeError_one_left_iff {u y : ℝ} : HasRelativeError u 1 y ↔ |y - 1| ≤ u :=
-  ⟨fun ⟨δ, hδ, hy⟩ ↦ by rwa [hy, one_mul, add_sub_cancel_left],
-    fun h ↦ ⟨y - 1, h, by ring⟩⟩
-
 /-- A relative error bound gives the absolute error bound `|y - x| ≤ u |x|`. -/
 theorem HasRelativeError.abs_sub_le {u x y : ℝ} (h : HasRelativeError u x y) :
     |y - x| ≤ u * |x| := by
   obtain ⟨δ, hδ, rfl⟩ := h
   rw [show x * (1 + δ) - x = x * δ by ring, abs_mul, mul_comm u]
   exact mul_le_mul_of_nonneg_left hδ (abs_nonneg x)
+
+/-- For a nonzero exact value, the relative-error model is equivalent to an absolute-error bound. -/
+theorem hasRelativeError_iff_abs_sub_le {u x y : ℝ} (hx : x ≠ 0) :
+    HasRelativeError u x y ↔ |y - x| ≤ u * |x| := by
+  refine ⟨HasRelativeError.abs_sub_le, fun h ↦ ?_⟩
+  refine ⟨(y - x) / x, ?_, ?_⟩
+  · rwa [abs_div, div_le_iff₀ (abs_pos.2 hx)]
+  · field_simp
+    ring
+
+/-- A relative error bound `u` about the exact value `1` means `|y - 1| ≤ u`. -/
+theorem hasRelativeError_one_left_iff {u y : ℝ} : HasRelativeError u 1 y ↔ |y - 1| ≤ u := by
+  simpa using (hasRelativeError_iff_abs_sub_le (u := u) (y := y) one_ne_zero)
+
+/-- An exact result satisfies every nonnegative relative-error bound. -/
+@[simp]
+theorem hasRelativeError_self {u x : ℝ} (hu : 0 ≤ u) : HasRelativeError u x x :=
+  ⟨0, by simpa using hu, by simp⟩
+
+/-- A relative-error bound is nonnegative. -/
+theorem HasRelativeError.nonneg {u x y : ℝ} (h : HasRelativeError u x y) : 0 ≤ u := by
+  obtain ⟨δ, hδ, _⟩ := h
+  exact (abs_nonneg δ).trans hδ
 
 /-- A relative error bound can be enlarged. -/
 theorem HasRelativeError.mono {u v x y : ℝ} (h : HasRelativeError u x y) (huv : u ≤ v) :
@@ -103,7 +122,7 @@ theorem roundingGamma_def (u : ℝ) (n : ℕ) : roundingGamma u n = n * u / (1 -
 theorem roundingGamma_zero (u : ℝ) : roundingGamma u 0 = 0 := by
   simp [roundingGamma_def]
 
-/-- `γ_n ≥ 0` below the pole. -/
+/-- `γ_n ≥ 0` for `0 ≤ u` and `n u < 1`. -/
 theorem roundingGamma_nonneg {u : ℝ} {n : ℕ} (hu : 0 ≤ u) (hn : (n : ℝ) * u < 1) :
     0 ≤ roundingGamma u n :=
   div_nonneg (by positivity) (sub_nonneg.2 hn.le)
@@ -120,7 +139,7 @@ private theorem one_sub_natCast_mul_pos {u : ℝ} {j k : ℕ} (hjk : j ≤ k) (h
   · nlinarith [mul_le_mul_of_nonneg_right (Nat.cast_le.2 hjk : (j : ℝ) ≤ k) hu]
   · nlinarith [(Nat.cast_nonneg j : (0 : ℝ) ≤ j)]
 
-/-- **Monotonicity**: `γ_j ≤ γ_k` for `j ≤ k` and `k u < 1`. -/
+/-- **Monotonicity**: `γ_j ≤ γ_k` for `0 ≤ u`, `j ≤ k` and `k u < 1`. -/
 theorem roundingGamma_mono {u : ℝ} {j k : ℕ} (hu : 0 ≤ u) (hjk : j ≤ k)
     (hk : (k : ℝ) * u < 1) : roundingGamma u j ≤ roundingGamma u k := by
   have hle : (j : ℝ) * u ≤ k * u := mul_le_mul_of_nonneg_right (Nat.cast_le.2 hjk) hu
@@ -168,7 +187,7 @@ theorem roundingGamma_le_one {u : ℝ} {k : ℕ} (hk : (k : ℝ) * u ≤ 1 / 2) 
   rw [roundingGamma_def, div_le_one (by linarith)]
   linarith
 
-/-- `γ_k γ_j ≤ γ_{min(k,j)}` when `max(k, j) u ≤ 1/2`. -/
+/-- `γ_k γ_j ≤ γ_{min(k,j)}` when `0 ≤ u` and `max(k, j) u ≤ 1/2`. -/
 theorem roundingGamma_mul_roundingGamma_le {u : ℝ} {j k : ℕ} (hu : 0 ≤ u)
     (h : ((max j k : ℕ) : ℝ) * u ≤ 1 / 2) :
     roundingGamma u k * roundingGamma u j ≤ roundingGamma u (min k j) := by
@@ -225,7 +244,8 @@ theorem abs_mul_sub_one_le {a b p q : ℝ} (ha : |a - 1| ≤ p) (hb : |b - 1| �
   exact add_le_add ((abs_add_le _ _).trans (add_le_add ha hb))
     (mul_le_mul ha hb (abs_nonneg _) ((abs_nonneg _).trans ha))
 
-/-- **Product rule**: `(1 + θ_k)(1 + θ_j) = 1 + θ_{k+j}`. -/
+/-- **Product rule**: for `|θ₁| ≤ γ_k`, `|θ₂| ≤ γ_j` and `(k + j) u < 1`,
+`(1 + θ₁)(1 + θ₂) = 1 + θ` with `|θ| ≤ γ_{k+j}`. -/
 theorem hasRelativeError_mul_of_roundingGamma {u θ₁ θ₂ : ℝ} {k j : ℕ}
     (h : ((k + j : ℕ) : ℝ) * u < 1) (h₁ : |θ₁| ≤ roundingGamma u k)
     (h₂ : |θ₂| ≤ roundingGamma u j) :
@@ -241,8 +261,13 @@ theorem abs_zpow_one_add_sub_one_le {u δ : ℝ} (h : u < 1) (hδ : |δ| ≤ u) 
   rcases hρ with rfl | rfl
   · simpa using hδ.trans (le_roundingGamma_one h)
   · have hd : 0 < 1 + δ := by linarith [(abs_le.1 hδ).1]
-    rw [zpow_neg_one, ← one_div, div_sub_one hd.ne', show 1 - (1 + δ) = -δ by ring, abs_div,
-      abs_neg, abs_of_pos hd, roundingGamma_def, Nat.cast_one, one_mul]
+    simp only [zpow_neg_one, roundingGamma_def, Nat.cast_one, one_mul]
+    have heq : |(1 + δ)⁻¹ - 1| = |δ| / (1 + δ) := by
+      have hid : (1 + δ)⁻¹ - 1 = -δ / (1 + δ) := by
+        field_simp
+        ring
+      simp [hid, abs_div, abs_of_pos hd]
+    rw [heq]
     exact (div_le_div_of_nonneg_right hδ hd.le).trans
       (div_le_div_of_nonneg_left hu (sub_pos.2 h) (by linarith [(abs_le.1 hδ).1]))
 
@@ -252,7 +277,7 @@ theorem hasRelativeError_prod_zpow {u : ℝ} {n : ℕ} (hn : (n : ℝ) * u < 1)
     {δ : Fin n → ℝ} (hδ : ∀ j, |δ j| ≤ u) {ρ : Fin n → ℤ} (hρ : ∀ j, ρ j = 1 ∨ ρ j = -1) :
     HasRelativeError (roundingGamma u n) 1 (∏ j, (1 + δ j) ^ ρ j) := by
   induction n with
-  | zero => simp [hasRelativeError_one_left_iff]
+  | zero => simp
   | succ n ih =>
     have hu : 0 ≤ u := (abs_nonneg _).trans (hδ 0)
     have hn' : ((n + 1 : ℕ) : ℝ) * u < 1 := by exact_mod_cast hn
@@ -291,8 +316,10 @@ theorem hasRelativeError_div_of_roundingGamma {u θ₁ θ₂ : ℝ} {k j : ℕ}
     obtain rfl := hθ h₁
     obtain rfl := hθ h₂
     simp only [roundingGamma_zero, abs_nonpos_iff] at h₁ h₂
-    simp [h₁, h₂, hasRelativeError_one_left_iff]
+    simp [h₁, h₂]
   -- With `a = k u` and `b = j u`, `(γ_k + γ_j) / (1 - γ_j) = (a + b - 2ab) / ((1 - a)(1 - 2b))`.
+  -- The left branch of `hb` uses `b² ≤ ab` (from `j ≤ k`) to bound by `γ_{k+j}`.
+  -- The right branch sets `m = k + 2j`, whose larger index absorbs the remaining `b²` term.
   have key (m : ℕ) (hm : ((k + j : ℕ) : ℝ) * u ≤ (m : ℝ) * u) (hjm : ((2 * j : ℕ) : ℝ) * u ≤ m * u)
       (hmu : (m : ℝ) * u < 1) (hb : (j : ℝ) * u * ((j : ℝ) * u) ≤ k * u * (j * u) ∨
         (k + 2 * j : ℕ) = m) :
@@ -310,11 +337,8 @@ theorem hasRelativeError_div_of_roundingGamma {u θ₁ θ₂ : ℝ} {k j : ℕ}
     refine (abs_one_add_div_one_add_sub_one_le h₁ h₂ hγj).trans ?_
     have heq : (roundingGamma u k + roundingGamma u j) / (1 - roundingGamma u j) =
         (k * u + j * u - 2 * (k * u) * (j * u)) / ((1 - k * u) * (1 - 2 * (j * u))) := by
-      have hne : (1 : ℝ) - j * u ≠ 0 := hb1'.ne'
-      have hne' : (1 : ℝ) - k * u ≠ 0 := ha1.ne'
-      rw [div_eq_div_iff (by linarith) (mul_pos ha1 hb1).ne', roundingGamma_def,
-        roundingGamma_def, div_add_div _ _ hne' hne, one_sub_div hne]
-      field_simp
+      simp only [roundingGamma_def]
+      field_simp (disch := nlinarith)
       ring
     rw [heq, roundingGamma_def, div_le_div_iff₀ (mul_pos ha1 hb1) hm1]
     rcases hb with hb | hb
@@ -336,7 +360,7 @@ theorem hasRelativeError_prod_of_mul_le {u : ℝ} {n : ℕ} (hn : (n : ℝ) * u 
     {δ : Fin n → ℝ} (hδ : ∀ j, |δ j| ≤ u) :
     HasRelativeError (1.01 * n * u) 1 (∏ j, (1 + δ j)) := by
   rcases Nat.eq_zero_or_pos n with rfl | hn0
-  · simp [hasRelativeError_one_left_iff]
+  · simp
   have hu : 0 ≤ u := (abs_nonneg _).trans (hδ ⟨0, hn0⟩)
   have hnu : 0 ≤ (n : ℝ) * u := by positivity
   rw [hasRelativeError_one_left_iff]
