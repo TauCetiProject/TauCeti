@@ -12,9 +12,9 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Bl
 # Determinant-product characters on block upper-triangular subgroups
 
 For a ranking `b : m → α` of a finite index set `m` by a finite linear order `α`, a commutative
-ring `R`, and a family `χ : α → R →* A` into a commutative monoid `A`, the parabolic subgroup
+ring `R`, and a family `χ : α → Rˣ →* A` into a commutative monoid `A`, the parabolic subgroup
 `TauCeti.blockTriangularGroup R b` carries the determinant-product character
-`g ↦ ∏ a : α, χ a (diagBlock b a g).val.det` (`TauCeti.BlockTriangularGroup.detProdChar`).
+`g ↦ ∏ a : α, χ a (diagBlock b a g).det` (`TauCeti.BlockTriangularGroup.detProdChar`).
 
 Evaluating `detProdChar b χ` on upper-triangular, upper-unitriangular, diagonal, and
 block-preserving permutation matrices provides the algebraic input for reducing parabolic-character
@@ -27,13 +27,14 @@ vector transforming by `detProdChar b χ` is fixed by the unipotent part, transf
 * `TauCeti.permutationGL_mem_leviSubgroup`: block-preserving permutation matrices lie in
   `leviSubgroup b R`.
 * `TauCeti.BlockTriangularGroup.detProdChar`: the determinant-product character on
-  `blockTriangularGroup R b` attached to `χ : α → R →* A`.
+  `blockTriangularGroup R b` attached to `χ : α → Rˣ →* A`.
 * `TauCeti.BlockTriangularGroup.detProdChar_of_mem_upperTriangularGroup`: for monotone `b`,
-  `detProdChar b χ` evaluates on `upperTriangularGroup m R` to `∏ i, χ (b i) (g.val i i)`.
+  `detProdChar b χ` evaluates on `upperTriangularGroup m R` to
+  `∏ i, χ (b i) (UpperTriangularGroup.diag ⟨g, hg⟩ i)`.
 * `TauCeti.BlockTriangularGroup.detProdChar_eq_one_of_mem_upperUnitriangularGroup`: for monotone
   `b`, `detProdChar b χ` is trivial on `upperUnitriangularGroup m R`.
 * `TauCeti.BlockTriangularGroup.detProdChar_diagGL`: on `diagGL t`, `detProdChar b χ` evaluates to
-  `∏ i, χ (b i) (t i : R)`.
+  `∏ i, χ (b i) (t i)`.
 * `TauCeti.BlockTriangularGroup.detProdChar_permutationGL`: on a block-preserving permutation
   matrix `permutationGL σ`, `detProdChar b χ` evaluates to the product of `χ a` at the signs of
   the restricted permutations on the fibres `{i // b i = a}`.
@@ -68,62 +69,75 @@ namespace BlockTriangularGroup
 
 variable [Fintype α] [LinearOrder α] {A : Type*} [CommMonoid A]
 
-/-- The determinant-product character on `blockTriangularGroup R b` attached to `χ : α → R →* A`,
-sending `g` to `∏ a, χ a (diagBlock b a g).val.det`. -/
-def detProdChar [DecidableEq m] (b : m → α) (χ : α → R →* A) :
+/-- The determinant-product character on `blockTriangularGroup R b` attached to `χ : α → Rˣ →* A`,
+sending `g` to `∏ a, χ a (diagBlock b a g).det`. -/
+def detProdChar [DecidableEq m] (b : m → α) (χ : α → Rˣ →* A) :
     blockTriangularGroup R b →* A :=
-  ∏ a, (χ a).comp ((Units.coeHom R).comp (GeneralLinearGroup.det.comp (diagBlock b a)))
+  ∏ a, (χ a).comp (GeneralLinearGroup.det.comp (diagBlock b a))
 
 /-- Unfolding lemma for `detProdChar`. -/
-theorem detProdChar_apply [DecidableEq m] (b : m → α) (χ : α → R →* A)
+theorem detProdChar_apply [DecidableEq m] (b : m → α) (χ : α → Rˣ →* A)
     (g : blockTriangularGroup R b) :
-    detProdChar b χ g = ∏ a : α, χ a (diagBlock b a g).val.det := by
+    detProdChar b χ g = ∏ a : α, χ a (diagBlock b a g).det := by
   simp [detProdChar, MonoidHom.finsetProd_apply]
 
 /-- For monotone `b`, `detProdChar b χ` restricts on `upperTriangularGroup m R` to the product of
-`χ (b i)` at the diagonal entries `g i i`. -/
+`χ (b i)` at the diagonal unit entries `UpperTriangularGroup.diag ⟨g, hg⟩ i`. -/
 theorem detProdChar_of_mem_upperTriangularGroup [LinearOrder m] {b : m → α} (hb : Monotone b)
-    (χ : α → R →* A) {g : GL m R} (hg : g ∈ upperTriangularGroup m R) :
+    (χ : α → Rˣ →* A) {g : GL m R} (hg : g ∈ upperTriangularGroup m R) :
     detProdChar b χ ⟨g, upperTriangularGroup_le_blockTriangularGroup hb hg⟩ =
-      ∏ i : m, χ (b i) (g.val i i) := by
+      ∏ i : m, χ (b i) (UpperTriangularGroup.diag ⟨g, hg⟩ i) := by
   rw [detProdChar_apply, ← Fintype.prod_fiberwise b]
   refine Finset.prod_congr rfl fun a _ ↦ ?_
   have htri : (g.val.toSquareBlock b a).IsUpperTriangular :=
     (UpperTriangularGroup.mem_iff.mp hg).submatrix
-  rw [coe_diagBlock, Matrix.det_of_isUpperTriangular htri, map_prod]
-  exact Finset.prod_congr rfl fun i _ ↦ by rw [i.property]; simp
+  have hdet : (diagBlock b a ⟨g, upperTriangularGroup_le_blockTriangularGroup hb hg⟩).det =
+      ∏ i : {i // b i = a}, UpperTriangularGroup.diag ⟨g, hg⟩ i.val := by
+    ext
+    simp [coe_diagBlock, Matrix.det_of_isUpperTriangular htri, UpperTriangularGroup.diag_apply_val]
+  rw [hdet, map_prod]
+  exact Finset.prod_congr rfl fun i _ ↦ by rw [i.property]
 
 /-- For monotone `b`, `detProdChar b χ` is trivial on `upperUnitriangularGroup m R`. -/
 theorem detProdChar_eq_one_of_mem_upperUnitriangularGroup [LinearOrder m] {b : m → α}
-    (hb : Monotone b) (χ : α → R →* A) {g : GL m R} (hg : g ∈ upperUnitriangularGroup m R) :
+    (hb : Monotone b) (χ : α → Rˣ →* A) {g : GL m R} (hg : g ∈ upperUnitriangularGroup m R) :
     detProdChar b χ ⟨g, upperTriangularGroup_le_blockTriangularGroup hb
       (UpperTriangularGroup.upperUnitriangularGroup_le_upperTriangularGroup hg)⟩ = 1 := by
   rw [detProdChar_of_mem_upperTriangularGroup hb χ
     (UpperTriangularGroup.upperUnitriangularGroup_le_upperTriangularGroup hg)]
-  exact Finset.prod_eq_one fun i _ ↦ by rw [UpperUnitriangularGroup.apply_diag ⟨g, hg⟩ i, map_one]
+  have hdiag : UpperTriangularGroup.diag
+      ⟨g, UpperTriangularGroup.upperUnitriangularGroup_le_upperTriangularGroup hg⟩ = 1 :=
+    UpperTriangularGroup.diag_eq_one_iff.mpr hg
+  simp [hdiag]
 
 /-- On `diagGL t`, `detProdChar b χ` evaluates to `∏ i, χ (b i) (t i)`. -/
 @[simp]
-theorem detProdChar_diagGL [DecidableEq m] (b : m → α) (χ : α → R →* A) (t : m → Rˣ) :
+theorem detProdChar_diagGL [DecidableEq m] (b : m → α) (χ : α → Rˣ →* A) (t : m → Rˣ) :
     detProdChar b χ ⟨diagGL t, leviSubgroup_le_blockTriangularGroup (diagGL_mem_leviSubgroup b t)⟩ =
-      ∏ i : m, χ (b i) (t i : R) := by
+      ∏ i : m, χ (b i) (t i) := by
   rw [detProdChar_apply, ← Fintype.prod_fiberwise b]
   refine Finset.prod_congr rfl fun a _ ↦ ?_
   have hblock : ((diagGL t : GL m R) : Matrix m m R).toSquareBlock b a =
       Matrix.diagonal fun i : {i // b i = a} ↦ (t i.val : R) := by
     ext i j; simp [Matrix.diagonal_apply, Subtype.ext_iff]
-  rw [coe_diagBlock, hblock, Matrix.det_diagonal, map_prod]
+  have hdet : (diagBlock b a ⟨diagGL t,
+      leviSubgroup_le_blockTriangularGroup (diagGL_mem_leviSubgroup b t)⟩).det =
+      ∏ i : {i // b i = a}, t i.val := by
+    ext
+    rw [GeneralLinearGroup.val_det_apply, coe_diagBlock, hblock, Matrix.det_diagonal]
+    simp
+  rw [hdet, map_prod]
   exact Finset.prod_congr rfl fun i _ ↦ by rw [i.property]
 
 /-- On a block-preserving permutation matrix `permutationGL σ`, `detProdChar b χ` evaluates to the
 product of `χ a` at the signs of the restricted permutations on the fibres `{i // b i = a}`. -/
 @[simp]
-theorem detProdChar_permutationGL [DecidableEq m] {b : m → α} (χ : α → R →* A) {σ : Equiv.Perm m}
+theorem detProdChar_permutationGL [DecidableEq m] {b : m → α} (χ : α → Rˣ →* A) {σ : Equiv.Perm m}
     (hσ : ∀ i, b (σ i) = b i) :
     detProdChar b χ
       ⟨permutationGL σ, leviSubgroup_le_blockTriangularGroup (permutationGL_mem_leviSubgroup hσ)⟩ =
-      ∏ a : α, χ a (((σ.subtypePerm (p := fun i ↦ b i = a)
-        fun i ↦ by rw [hσ i]).sign : ℤ) : R) := by
+      ∏ a : α, χ a (Units.map (Int.castRingHom R).toMonoidHom
+        (σ.subtypePerm (p := fun i ↦ b i = a) fun i ↦ by rw [hσ i]).sign) := by
   rw [detProdChar_apply]
   refine Finset.prod_congr rfl fun a _ ↦ ?_
   let τ : Equiv.Perm {i // b i = a} := σ.subtypePerm fun i ↦ by rw [hσ i]
@@ -131,7 +145,14 @@ theorem detProdChar_permutationGL [DecidableEq m] {b : m → α} (χ : α → R 
       τ⁻¹.permMatrix R := by
     ext i j
     simp [Equiv.Perm.permMatrix, PEquiv.toMatrix_apply, τ, Subtype.ext_iff]
-  rw [coe_diagBlock, hblock, Matrix.det_permutation, map_inv, Int.units_inv_eq_self]
+  have hdet : (diagBlock b a ⟨permutationGL σ,
+      leviSubgroup_le_blockTriangularGroup (permutationGL_mem_leviSubgroup hσ)⟩).det =
+      Units.map (Int.castRingHom R).toMonoidHom τ.sign := by
+    ext
+    rw [GeneralLinearGroup.val_det_apply, coe_diagBlock, hblock, Matrix.det_permutation,
+      map_inv, Int.units_inv_eq_self]
+    simp
+  rw [hdet]
 
 end BlockTriangularGroup
 
