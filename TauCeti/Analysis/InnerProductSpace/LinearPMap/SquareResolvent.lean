@@ -107,9 +107,16 @@ private theorem norm_applyResolvent_sq_le (y : H) :
   rw [@norm_sq_eq_re_inner 𝕜]
   calc RCLike.re ⟪applyResolvent hQ hz y, applyResolvent hQ hz y⟫_𝕜
       = RCLike.re ⟪Q.resolvent (t ^ 2) y, t ^ 2 • Q.resolvent (t ^ 2) y - y⟫_𝕜 := by
-        rw [← h]
-        rfl
+        rw [← h, ← applyResolvent_apply hQ hz y]
     _ ≤ _ := re_inner_le_norm _ _
+
+include hA hAQ in
+/-- The interpolation inequality in square-root form:
+`‖A v‖ ≤ √(‖v‖ ‖t ^ 2 • v - y‖)` for `v = R(t ^ 2, A²) y`. -/
+private theorem norm_applyResolvent_le_sqrt (y : H) :
+    ‖applyResolvent hQ hz y‖ ≤
+      √(‖Q.resolvent (t ^ 2) y‖ * ‖t ^ 2 • Q.resolvent (t ^ 2) y - y‖) :=
+  (Real.le_sqrt (norm_nonneg _) (by positivity)).2 (norm_applyResolvent_sq_le hA hQ hAQ hz y)
 
 include hA hAQ in
 /-- The bound `‖A (R(t ^ 2, A²) y)‖ ≤ C ‖y‖`. -/
@@ -121,8 +128,7 @@ private theorem exists_norm_applyResolvent_le :
   have hR' : ‖t ^ 2 • R y - y‖ ≤ ‖t ^ 2 • R - 1‖ * ‖y‖ := by
     simpa using (t ^ 2 • R - 1).le_opNorm y
   rw [← Real.sqrt_sq (norm_nonneg y), ← Real.sqrt_mul (by positivity)]
-  refine (Real.le_sqrt (norm_nonneg _) (by positivity)).2 <|
-    (norm_applyResolvent_sq_le hA hQ hAQ hz y).trans ?_
+  refine (norm_applyResolvent_le_sqrt hA hQ hAQ hz y).trans (Real.sqrt_le_sqrt ?_)
   calc ‖R y‖ * ‖t ^ 2 • R y - y‖ ≤ (‖R‖ * ‖y‖) * (‖t ^ 2 • R - 1‖ * ‖y‖) := by gcongr
     _ = ‖R‖ * ‖t ^ 2 • R - 1‖ * ‖y‖ ^ 2 := by ring
 
@@ -212,12 +218,9 @@ private theorem isCompactOperator_resolvent [CompleteSpace H] (hQc : Q.HasCompac
   have hK : IsCompactOperator (applyResolvent hQ hz) := by
     refine hRc.of_norm_le_mul_rpow_mul_rpow (T₀ := (R : H →ₗ[𝕜] H)) (t ^ 2 • R - 1)
       (C := 1) (θ := 1 / 2) (by norm_num) (by norm_num) fun y ↦ ?_
-    rw [one_mul, show (1 : ℝ) - 1 / 2 = 1 / 2 by norm_num, ← Real.sqrt_eq_rpow,
-      ← Real.sqrt_eq_rpow, ← Real.sqrt_mul (norm_nonneg _), ContinuousLinearMap.coe_coe]
-    simp only [FunLike.coe_sub, FunLike.coe_smul, Pi.sub_apply, Pi.smul_apply,
-      one_apply_eq_self]
-    exact (Real.le_sqrt (norm_nonneg _) (by positivity)).2
-      (norm_applyResolvent_sq_le hA hQ hAQ hz y)
+    have h := norm_applyResolvent_le_sqrt hA hQ hAQ hz y
+    rw [Real.sqrt_eq_rpow, Real.mul_rpow (norm_nonneg _) (norm_nonneg _)] at h
+    norm_num [R, h]
   rw [resolvent_eq_of_isResolventAt (isResolventAt hA hQ hAQ hz), FunLike.coe_add,
     FunLike.coe_smul]
   exact (hRc.smul t).add hK
