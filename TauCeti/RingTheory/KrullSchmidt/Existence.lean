@@ -34,8 +34,9 @@ summands, in particular to submodules of Artinian modules.
   over proper direct summands, giving a finite independent set of indecomposables spanning the
   given submodule. `Submodule.exists_finset_isIndecomposableModule_supIndep_sup_eq` applies it to
   submodules of Artinian modules.
-* `Submodule.acc_isProperDirectSummand_of_isNoetherian`: every submodule of a Noetherian module
-  is accessible under passage to proper direct summands.
+* `Submodule.acc_isProperDirectSummand_of_isArtinian` and
+  `Submodule.acc_isProperDirectSummand_of_isNoetherian`: every submodule of an Artinian or
+  Noetherian module is accessible under passage to proper direct summands.
 * `TauCeti.exists_isInternal_isIndecomposableModule_of_acc` packages the decomposition of the
   top submodule as `DirectSum.IsInternal`. Its Artinian and Noetherian applications are
   `TauCeti.exists_isInternal_isIndecomposableModule` and
@@ -109,6 +110,11 @@ theorem exists_lt_lt_of_not_isIndecomposableModule (hP : P ≠ ⊥)
 abbrev _root_.Submodule.IsProperDirectSummand (N P : Submodule A M) : Prop :=
   N < P ∧ ∃ Q, Disjoint N Q ∧ N ⊔ Q = P
 
+/-- Every submodule of an Artinian module is accessible under passage to proper direct summands. -/
+theorem _root_.Submodule.acc_isProperDirectSummand_of_isArtinian [IsArtinian A M]
+    (P : Submodule A M) : Acc Submodule.IsProperDirectSummand P :=
+  (wellFounded_lt.mono fun _ _ h ↦ h.1).apply P
+
 end Semiring
 
 /-! ### Existence of the decomposition -/
@@ -167,9 +173,9 @@ For the module itself, see `TauCeti.exists_isInternal_isIndecomposableModule`. -
 theorem _root_.Submodule.exists_finset_isIndecomposableModule_supIndep_sup_eq [IsArtinian A M]
     (P : Submodule A M) :
     ∃ s : Finset (Submodule A M), (∀ N ∈ s, IsIndecomposableModule A N) ∧
-      s.SupIndep id ∧ s.sup id = P := by
-  apply P.exists_finset_isIndecomposableModule_supIndep_sup_eq_of_acc
-  exact (wellFounded_lt.mono fun _ _ h ↦ h.1).apply P
+      s.SupIndep id ∧ s.sup id = P :=
+  P.exists_finset_isIndecomposableModule_supIndep_sup_eq_of_acc
+    P.acc_isProperDirectSummand_of_isArtinian
 
 /-- A module whose top submodule is accessible under passage to proper direct summands is the
 internal direct sum of finitely many indecomposable submodules. -/
@@ -186,7 +192,8 @@ of a finite set of indecomposable submodules. -/
 theorem exists_isInternal_isIndecomposableModule [IsArtinian A M] :
     ∃ s : Finset (Submodule A M), (∀ N ∈ s, IsIndecomposableModule A N) ∧
       DirectSum.IsInternal fun N : s ↦ (N : Submodule A M) :=
-  exists_isInternal_isIndecomposableModule_of_acc ((wellFounded_lt.mono fun _ _ h ↦ h.1).apply ⊤)
+  exists_isInternal_isIndecomposableModule_of_acc
+    (Submodule.acc_isProperDirectSummand_of_isArtinian ⊤)
 
 /-- A Noetherian module is the internal direct sum of a finite set of indecomposable
 submodules. -/
