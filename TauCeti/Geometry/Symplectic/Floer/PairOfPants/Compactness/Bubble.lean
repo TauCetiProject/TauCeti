@@ -54,9 +54,13 @@ mass lost there (`exists_pos_forall_exists_rescale_lintegral_eval₂_le_of_subse
 the same namespace). It serves the pieces of the long-neck ends, on which only a truncation is
 fixed.
 
-The bubbles are planes. Extending them to spheres of `M` needs the removal of their singularity
-at infinity for manifold targets, which is not proved here, and neither is the breaking of Floer
-cylinders off the ends.
+The bubbles are planes. They extend to spheres of `M` by the removal of their singularity at
+infinity (in the namespace `TauCeti.SmoothTwoForm`,
+`IsNondegenerate.exists_tendsto_cocompact_and_contMDiffOn_update_comp_inv`, in
+`TauCeti.Geometry.Symplectic.Floer.Compactness.Infinity`) under three conditions: `M` is closed,
+the frozen structure is tamed by `ω` at every point of `M`, and it is uniformly tame with respect
+to an injective differentiable map `e` on all of `M`. The breaking of Floer cylinders off the ends
+is not proved here.
 
 ## References
 

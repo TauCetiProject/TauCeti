@@ -813,6 +813,19 @@ theorem baseSet_trivializationAt (i : M) :
   (rfl)
 
 variable {I F} in
+/-- Read in the preferred trivialization of `J¹V` at `x`, a first jet over `x` itself is its own
+coordinate pair: the first-jet coordinate change from the chart at `x` to itself is the
+identity. -/
+@[simp]
+theorem continuousLinearMapAt_trivializationAt_self (x : M) (J : FirstJetBundle I F V x) :
+    (trivializationAt (F × (E →L[𝕜] F)) (FirstJetBundle I F V) x).continuousLinearMapAt 𝕜 x J =
+      J := by
+  rw [VectorBundleCore.trivializationAt_continuousLinearMapAt (firstJetBundleCore I F V)
+      (by simpa using mem_baseSet_self (H := H) F V x),
+    firstJetBundleCore_indexAt, firstJetBundleCore_coordChange]
+  exact coordChange_self_apply (mem_baseSet_self (H := H) F V x) J
+
+variable {I F} in
 /-- The chart of the total space of `J¹V` at `j₀` reads a first jet `z` through its base point in
 the chart of `M` at the base point `b₀` of `j₀` and its coordinates in the trivialization of
 `J¹V` at `b₀`. Unlike `Bundle.extChartAt_apply_of_mem_baseSet`, no base-set hypothesis is needed. -/

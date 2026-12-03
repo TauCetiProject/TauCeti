@@ -42,9 +42,13 @@ and points containing `C × S₀`, and not only on `C × S₀`; this holds for t
 `TauCeti.SmoothTwoForm.Compatible.cappingAlmostComplex` of the family, which are tame for every
 neck length.
 
-The bubbles are planes. Extending them to spheres of `M` needs the removal of their singularity
-at infinity for manifold targets, which is not proved here, and neither are the Floer cylinders
-breaking off along the two ends or the long-neck end `L → ∞`.
+The bubbles are planes. They extend to spheres of `M` by the removal of their singularity at
+infinity (in the namespace `TauCeti.SmoothTwoForm`,
+`IsNondegenerate.exists_tendsto_cocompact_and_contMDiffOn_update_comp_inv`, in
+`TauCeti.Geometry.Symplectic.Floer.Compactness.Infinity`) under three conditions: `M` is closed,
+the frozen structure is tamed by `ω` at every point of `M`, and it is uniformly tame with respect
+to an injective differentiable map `e` on all of `M`. The Floer cylinders breaking
+off along the two ends and the long-neck end `L → ∞` are not treated here.
 
 ## References
 

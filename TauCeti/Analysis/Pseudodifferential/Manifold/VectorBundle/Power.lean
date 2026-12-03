@@ -9,7 +9,7 @@ public import TauCeti.Analysis.InnerProductSpace.LinearPMap.Power
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.L2
 import TauCeti.Analysis.Normed.Interpolation.ComplexMethod.FractionalPower
 import TauCeti.Analysis.Normed.Operator.Banach
-import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.ComplexInterpolation
+import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.ComplexInterpolation.Basic
 
 /-!
 # Sobolev domains of the powers of an elliptic operator on a vector bundle

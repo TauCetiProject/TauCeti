@@ -50,12 +50,12 @@ def Iso.toLanguageEquiv (e : G ≃g H) :
     map_rel' := fun
       | .adj, _ => e.map_rel_iff }
 
-/-- In the structure of a simple graph, the adjacency symbol holds of a pair exactly when its
-entries are adjacent. -/
+/-- In the structure of a simple graph, the adjacency symbol holds of a pair `xs` exactly when its
+entries `xs 0` and `xs 1` are adjacent. -/
 @[simp]
-theorem relMap_adj (G : SimpleGraph V) (x y : V) :
+theorem relMap_adj (G : SimpleGraph V) (xs : Fin 2 → V) :
     letI := G.structure
-    RelMap Language.adj ![x, y] ↔ G.Adj x y :=
+    RelMap Language.adj xs ↔ G.Adj (xs 0) (xs 1) :=
   Iff.rfl
 
 /-- The isomorphism of structures induced by a graph isomorphism acts as the graph isomorphism. -/
