@@ -131,13 +131,13 @@ theorem pathTreeRoot_fst (G : SimpleGraph V) (u : V) : (G.pathTreeRoot u).1 = u 
 theorem length_pathTreeRoot (G : SimpleGraph V) (u : V) :
     (G.pathTreeRoot u).2.val.length = 0 := (rfl)
 
-/-- A path-tree vertex is the root exactly when its path has length zero. -/
+/-- A path-tree vertex is the root exactly when its path is empty. -/
 @[simp]
 theorem eq_pathTreeRoot_iff {p : Σ v, G.Path u v} :
-    p = G.pathTreeRoot u ↔ p.2.val.length = 0 := by
+    p = G.pathTreeRoot u ↔ p.2.val.Nil := by
   constructor
   · rintro rfl
-    exact length_pathTreeRoot G u
+    exact Walk.nil_nil
   · intro h
     obtain ⟨v, p, hp⟩ := p
     cases p with
