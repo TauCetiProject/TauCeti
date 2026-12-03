@@ -633,7 +633,7 @@ theorem inner_smul_riemannianVolumeForm_eq_wedge_hodgeStar (o : Manifold.Orienta
   funext x
   ext v
   rw [cast_apply, coe_wedge_apply, coe_hodgeStar, RoughForm.wedge_hodgeStar_apply,
-    ContinuousAlternatingMap.smul_apply, smul_eq_mul]
+    _root_.smul_apply, smul_eq_mul]
   simp only [Function.comp_def, finCongr_apply, Fin.cast_cast, Fin.cast_eq_self]
 
 /-- The top form `⟨α, β⟩ vol` of two smooth forms is smooth. -/
@@ -721,7 +721,7 @@ theorem hodgeStar_wedge_zero_right (o : Manifold.Orientation I M (Fin m))
   let _ := o.fact_finrank_tangentSpace x
   ext v
   rw [wedge_apply_zero_right, coe_hodgeStar, RoughForm.hodgeStar_apply,
-    wedge_zero_right_apply_eq_smul, map_smul, ContinuousAlternatingMap.smul_apply, smul_eq_mul,
+    wedge_zero_right_apply_eq_smul, map_smul, _root_.smul_apply, smul_eq_mul,
     mul_comm, coe_hodgeStar, RoughForm.hodgeStar_apply]
 
 end SmoothForm

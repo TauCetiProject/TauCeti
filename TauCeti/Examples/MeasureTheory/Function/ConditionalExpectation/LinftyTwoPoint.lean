@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.MeasureTheory.Function.ConditionalExpectation.Linfty
+public import TauCeti.MeasureTheory.Function.ConditionalExpectation.Linfty.Basic
 import Mathlib.MeasureTheory.Integral.Bochner.Basic
 
 /-!

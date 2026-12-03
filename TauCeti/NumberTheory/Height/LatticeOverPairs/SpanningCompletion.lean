@@ -57,9 +57,8 @@ theorem CovolumeLE.add_two_mul_index_nonneg_of_span {T C V n : Type*} [One T] [F
   obtain ⟨b, hb, hA, _⟩ := hy.exists_basis_completion_of_covolumeLE hspan
     (fun v ↦ L.coord (L.lift 1 v)) L.posDef_gram.posSemidef (hcoord ▸ L.covolumeLE_iff.mp hc)
     (fun v hv σ ↦ by
-      let w := σ ∘ L.coord (L.lift 1 v)
-      rw [← Complex.re_eq_norm.mpr (L.posDef_gram.posSemidef.dotProduct_mulVec_nonneg w)]
-      exact (L.normSqAt_def σ v) ▸ hshort v hv σ)
+      rw [L.norm_dotProduct_liftCoord]
+      exact hshort v hv σ)
   have hby : b ∘ Sum.inl = y := funext hb
   have h := CovolumeLE.add_two_mul_index_nonneg (b := b) (by rwa [hby]) (by rwa [hby]) t ht γ
     href hinj (fun ι j ↦ hconj ι _ (hA j)) (fun ι j ↦ hint ι _ (hA j))

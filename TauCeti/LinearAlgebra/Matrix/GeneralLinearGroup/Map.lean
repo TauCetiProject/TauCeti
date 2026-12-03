@@ -28,9 +28,11 @@ all of which a construction transporting a group of matrices along a change of s
   injective on general linear groups.
 * `Matrix.GeneralLinearGroup.mem_range_map_iff_of_injective`: along an injective ring hom `f`, an
   invertible matrix comes from the source exactly when its entries and those of its inverse lie in
-  the range of `f`; `Matrix.GeneralLinearGroup.mem_range_map_subtype_iff` is the case of the
-  inclusion of a subring, and `Matrix.GeneralLinearGroup.map_mem_range_map_subtype_iff` compares
-  the subrings on the two sides of a ring hom.
+  the range of `f`; `Matrix.GeneralLinearGroup.mem_range_map_iff` drops the inverse and injectivity
+  hypotheses when the source is a field, `Matrix.GeneralLinearGroup.mem_range_map_subtype_iff` is
+  the case of the inclusion of a subring, and
+  `Matrix.GeneralLinearGroup.map_mem_range_map_subtype_iff` compares the subrings on the two sides
+  of a ring hom.
 * `Matrix.GeneralLinearGroup.map_neg`: change of scalars commutes with negation.
 * `Matrix.GeneralLinearGroup.coe_map_inv_mulVec_map_mulVec`: after change of scalars, `g⁻¹`
   undoes `g` on vectors.
@@ -96,6 +98,24 @@ theorem mem_range_map_iff_of_injective {f : R →+* S} (hf : Function.Injective 
     · simp only [Matrix.map_mul, hM', hN', Matrix.map_one _ (map_zero f) (map_one f),
         Units.inv_mul]
 
+/-- **Which invertible matrices come from a field `K`** along a ring hom `f : K →+* S`: those whose
+entries all lie in the range of `f`. Unlike `mem_range_map_iff_of_injective`, no condition on the
+inverse or injectivity of `f` is needed because a nonzero determinant in a field is a unit. -/
+theorem mem_range_map_iff {K : Type*} [Field K] {f : K →+* S} {g : GL n S} :
+    g ∈ (Matrix.GeneralLinearGroup.map (n := n) f).range ↔
+      ∀ i j, (g : Matrix n n S) i j ∈ f.range := by
+  refine ⟨?_, fun hg ↦ ?_⟩
+  · rintro ⟨h, rfl⟩ i j
+    exact ⟨(h : Matrix n n K) i j, by rw [Matrix.GeneralLinearGroup.map_apply]⟩
+  · rcases subsingleton_or_nontrivial S with _ | _
+    · exact ⟨1, Subsingleton.elim _ _⟩
+    choose M hM using hg
+    have hM_map : (Matrix.of M).map f = (g : Matrix n n S) := Matrix.ext hM
+    exact ⟨GeneralLinearGroup.mk'' (Matrix.of M) (isUnit_iff_ne_zero.mpr fun h0 ↦
+      ((Matrix.isUnit_iff_isUnit_det _).mp g.isUnit).ne_zero
+        (by rw [← hM_map, ← RingHom.mapMatrix_apply, ← RingHom.map_det, h0, map_zero])),
+      Units.ext hM_map⟩
+
 /-- **Which invertible matrices come from a subring** `s`: those whose entries, and whose
 inverse's entries, all lie in `s`. -/
 theorem mem_range_map_subtype_iff (s : Subring S) {g : GL n S} :
@@ -121,6 +141,15 @@ protected theorem map_neg (f : R →+* S) (g : GL n R) :
   ext i j
   simp [Matrix.GeneralLinearGroup.map_apply]
 
+/-- A general linear matrix maps to the identity exactly when every entry of its difference
+from the identity belongs to the kernel of the scalar map. -/
+theorem mem_ker_map_iff (f : R →+* S) {g : GL n R} :
+    g ∈ (map f).ker ↔ ∀ i j, ((g : Matrix n n R) - 1) i j ∈ RingHom.ker f := by
+  rw [MonoidHom.mem_ker, GeneralLinearGroup.ext_iff]
+  refine forall₂_congr fun i j ↦ ?_
+  simp only [Matrix.sub_apply, RingHom.sub_mem_ker_iff, GeneralLinearGroup.map_apply,
+    GeneralLinearGroup.coe_one, Matrix.one_apply, apply_ite f, map_one, map_zero]
+
 /-- After change of scalars along `f`, multiplying a vector by `g` and then by `g⁻¹` returns it;
 this is Mathlib's `coe_map_inv_mul_map` for vectors. Not a simp lemma: `simp` already proves it
 with `Matrix.mulVec_mulVec` and `coe_map_inv_mul_map`. -/
@@ -133,10 +162,7 @@ consists of the matrices congruent to the identity matrix entrywise modulo `I`. 
 theorem mem_ker_map_quotientMk_iff (I : Ideal R) {g : GL n R} :
     g ∈ (Matrix.GeneralLinearGroup.map (n := n) (Ideal.Quotient.mk I)).ker ↔
       ∀ i j, (g : Matrix n n R) i j - (1 : Matrix n n R) i j ∈ I := by
-  rw [MonoidHom.mem_ker, Matrix.GeneralLinearGroup.ext_iff]
-  refine forall₂_congr fun i j ↦ ?_
-  rw [Matrix.GeneralLinearGroup.map_apply, Matrix.GeneralLinearGroup.coe_one, ← Ideal.Quotient.eq,
-    Matrix.one_apply, Matrix.one_apply, apply_ite (Ideal.Quotient.mk I), map_one, map_zero]
+  simp only [mem_ker_map_iff, Ideal.mk_ker, Matrix.sub_apply]
 
 /-- **Principal congruence levels decrease with the ideal**: `I ≤ J` gives
 `ker(GL n R → GL n (R ⧸ I)) ≤ ker(GL n R → GL n (R ⧸ J))`. -/

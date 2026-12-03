@@ -108,7 +108,7 @@ in the coordinates of `TauCeti.unknotSolidTorus`. The straight circles of direct
 `TauCeti.DehnFilling.unknotDiagramTorusMap_straightCircleHom`). -/
 def unknotDiagramTorusMap : C(UnitAddTorus (Fin 2), Y) :=
   F.unknotBoundaryTorusMap.comp
-    (ContinuousMap.prodSwap.comp (circleProdHomeomorphUnitAddTorus.symm : C(_, Circle × Circle)))
+    (ContinuousMap.prodSwap.comp circleProdHomeomorphUnitAddTorus.symm.toContinuousMap)
 
 @[simp]
 theorem unknotDiagramTorusMap_apply (x : UnitAddTorus (Fin 2)) :
