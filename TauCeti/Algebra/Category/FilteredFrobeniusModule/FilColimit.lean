@@ -148,6 +148,7 @@ theorem iSup_range_filColimitMk : ⨆ i, LinearMap.range (M.filColimitMk i) = �
     DFinsupp.iSup_range_lsingle, Submodule.map_top, Submodule.range_mkQ]
 
 /-- **Semilinear maps out of `M~` are determined on each degree.** -/
+@[ext (high + 1)] -- Above `Submodule.linearMap_qext`, so `ext` reduces to the degrees `Fil^i M`
 theorem filColimit_hom_ext {R : Type*} [Ring R] {τ : W →+* R} {P : Type*} [AddCommGroup P]
     [Module R P] ⦃f g : M.FilColimit →ₛₗ[τ] P⦄
     (h : ∀ i, f ∘ₛₗ M.filColimitMk i = g ∘ₛₗ M.filColimitMk i) : f = g := by
@@ -183,6 +184,7 @@ theorem filColimitLift_filColimitMk (g : ∀ i, M.fil i →ₛₗ[τ] P)
     M.filColimitLift g hg (M.filColimitMk i x) = g i x := by
   rw [filColimitMk_apply, filColimitLift, Submodule.liftQ_apply, DFinsupp.lsumₛₗ_single]
 
+@[simp]
 theorem filColimitLift_comp_filColimitMk (g : ∀ i, M.fil i →ₛₗ[τ] P)
     (hg : ∀ i (x : M) (hx : x ∈ M.fil (i + 1)),
       g i ⟨x, M.fil_antitone (lt_add_one i).le hx⟩ =
@@ -215,6 +217,7 @@ theorem totalPhi_filColimitMk (hϖ : σ ϖ = ϖ) (i : ℤ) (x : M.fil i) :
     M.totalPhi hϖ (M.filColimitMk i x) = M.phi i x :=
   filColimitLift_filColimitMk _ _ i x
 
+@[simp]
 theorem totalPhi_comp_filColimitMk (hϖ : σ ϖ = ϖ) (i : ℤ) :
     M.totalPhi hϖ ∘ₛₗ M.filColimitMk i = M.phi i :=
   LinearMap.ext (totalPhi_filColimitMk hϖ i)
@@ -254,18 +257,21 @@ theorem filColimitMap_filColimitMk (f : M ⟶ N) (i : ℤ) (x : M.fil i) :
   rw [filColimitMap, filColimitLift_filColimitMk, LinearMap.comp_apply, LinearMap.restrict_apply]
 
 @[simp]
-theorem filColimitMap_id : filColimitMap (𝟙 M) = LinearMap.id :=
-  filColimit_hom_ext fun i => LinearMap.ext fun x => by simp
+theorem filColimitMap_id : filColimitMap (𝟙 M) = LinearMap.id := by
+  ext
+  simp
 
 theorem filColimitMap_comp (f : M ⟶ N) (g : N ⟶ P) :
-    filColimitMap (f ≫ g) = filColimitMap g ∘ₗ filColimitMap f :=
-  filColimit_hom_ext fun i => LinearMap.ext fun x => by simp
+    filColimitMap (f ≫ g) = filColimitMap g ∘ₗ filColimitMap f := by
+  ext
+  simp
 
 /-- **Naturality of the total divided Frobenius map**: `φ_N ∘ f~ = f ∘ φ_M`. -/
 theorem totalPhi_filColimitMap (hϖ : σ ϖ = ϖ) (f : M ⟶ N) (z : M.FilColimit) :
     N.totalPhi hϖ (filColimitMap f z) = f.hom (M.totalPhi hϖ z) := by
-  have : N.totalPhi hϖ ∘ₛₗ filColimitMap f = f.hom ∘ₛₗ M.totalPhi hϖ :=
-    filColimit_hom_ext fun i => LinearMap.ext fun x => by simp [f.hom_phi]
+  have : N.totalPhi hϖ ∘ₛₗ filColimitMap f = f.hom ∘ₛₗ M.totalPhi hϖ := by
+    ext
+    simp [f.hom_phi]
   exact LinearMap.congr_fun this z
 
 end Map
