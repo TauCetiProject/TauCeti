@@ -134,8 +134,11 @@ private theorem LinearMap.trace_eq_mul_finrank_range_of_isPrincipalIdealRing {f 
   have : Module.Free R (_root_.LinearMap.range f) :=
     .of_basis (Submodule.basisOfPid (Module.Free.chooseBasis R M) _).2
   have h := trace_mul_eq_mul_trace_restrict_range hf (f := 1) fun _ hx ↦ hx
-  rwa [mul_one, show (1 : Module.End R M).restrict _ = 1 from rfl,
-    _root_.LinearMap.trace_one] at h
+  -- the identity of `M` restricts to the identity of `range f`
+  have hone : (1 : Module.End R M).restrict (p := _root_.LinearMap.range f) (fun _ hx ↦ hx) = 1 :=
+    LinearMap.ext fun x ↦ Subtype.ext <| by
+      rw [LinearMap.coe_restrict_apply, one_apply_eq_self, one_apply_eq_self]
+  rwa [mul_one, hone, _root_.LinearMap.trace_one] at h
 
 end PrincipalIdealDomain
 
