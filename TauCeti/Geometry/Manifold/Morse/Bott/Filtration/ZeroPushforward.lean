@@ -13,7 +13,7 @@ public import TauCeti.Geometry.Manifold.Morse.Bott.Filtration
 If every trajectory correspondence of Bott data vanishes, the Bott differential is the internal
 boundary `(-1)^λ_C ∂` of each component
 (`TauCeti.BottChainData.differential_apply_of_forall_pushforward_eq_zero`), and the boundary `∂`
-itself when every negative-normal rank `λ_C` is even
+itself on each component `C` whose negative-normal rank `λ_C` is even
 (`TauCeti.BottChainData.differential_apply_of_forall_pushforward_eq_zero_of_even`). The homology of
 the Bott complex is then the direct sum of the homologies of the components, shifted by their
 negative-normal ranks:
@@ -41,8 +41,6 @@ components is the Bott complex itself (`TauCeti.BottChainData.isIso_chainComplex
 
 ## Main results
 
-* `TauCeti.BottChainData.isIso_chainComplexOnι_of_forall`: the Bott complex of a set containing
-  every component is the Bott complex.
 * `TauCeti.BottChainData.homologyIsoBiproductOfForallPushforwardEqZero`: if every pushforward
   vanishes, the homology of the Bott complex in total degree `n` is `⨁_C H_(n - λ_C)(C)`.
 
@@ -66,34 +64,6 @@ variable {S : ∀ C, ℤ → Submodule R (M C)}
   (hpushforward : ∀ C D j, ∀ x ∈ S C j,
     B.pushforward C D x ∈ S D (j + bottDegreeShift B.rank C D))
 
-section All
-
-variable (p : ι → Prop) [DecidablePred p]
-  (hp : ∀ C E D, p C → p D → ¬p E → B.pushforward E D ∘ₗ B.pushforward C E = 0)
-  (hall : ∀ C, p C)
-
-include hall in
-/-- If `p` holds for every component, the Bott complex of `p` has the total-degree pieces of the
-Bott complex. -/
-theorem restrict_totalDegree_eq_totalDegree_of_forall (k : ℤ) :
-    (B.restrict p hp).totalDegree (restrictGrading p S) k = B.totalDegree S k := by
-  ext x
-  simp only [mem_totalDegree_iff, restrict_rank]
-  exact forall_congr' fun C ↦ by rw [restrictGrading_of_pos S (hall C)]
-
-/-- **The Bott complex of all components is the Bott complex**: if `p` holds for every
-component, the inclusion of the Bott complex of `p` is an isomorphism. -/
-theorem isIso_chainComplexOnι_of_forall :
-    IsIso (B.chainComplexOnι p hp hboundary hpushforward fun _ D _ hD ↦ absurd (hall D) hD) := by
-  have : Epi (B.chainComplexOnι p hp hboundary hpushforward fun _ D _ hD ↦ absurd (hall D) hD) :=
-    epi_of_epi_f _ fun k ↦ (ModuleCat.epi_iff_surjective _).2 fun x ↦
-      ⟨⟨x.val, (B.restrict_totalDegree_eq_totalDegree_of_forall p hp hall k).ge x.property⟩,
-        -- the inclusion of submodules keeps the underlying chain
-        (B.chainComplexOnι_f_apply p hp hboundary hpushforward _ k _).trans rfl⟩
-  exact isIso_of_mono_of_epi _
-
-end All
-
 variable [DecidableEq ι] (h : ∀ C D, B.pushforward C D = 0)
 
 /-- **The homology of the Bott complex when every correspondence vanishes.** If every pushforward
@@ -108,9 +78,9 @@ noncomputable def homologyIsoBiproductOfForallPushforwardEqZero (n : ℤ) :
         ((B.componentChains hboundary C).homology (n - B.rank C)) :=
   -- All components have the same value `0`, so the whole Bott complex is a band with a single
   -- value, and the splitting of such a band into its components applies.
-  have := B.isIso_chainComplexOnι_of_forall hboundary hpushforward (fun _ ↦ (0 : ℝ) ∈ univ)
+  have := B.isIso_chainComplexOnι_of_forall (fun _ ↦ (0 : ℝ) ∈ univ)
     (B.pushforward_comp_pushforward_eq_zero_of_ordConnected (fun _ ↦ 0) (fun E F _ ↦ h E F) univ)
-    fun _ ↦ mem_univ _
+    hboundary hpushforward fun _ ↦ mem_univ _
   (homologyFunctor _ _ n).mapIso (asIso (B.chainComplexOnι _ _ hboundary hpushforward
       fun _ _ _ hD ↦ absurd (mem_univ _) hD)).symm ≪≫
     B.homologyComplexOnIsoBiproduct (fun _ ↦ 0) (fun E F _ ↦ h E F) hboundary hpushforward univ
@@ -128,9 +98,9 @@ all components, followed by the splitting of that band
 (`TauCeti.BottChainData.componentComplexHomologyIso`) and the reindexing of the components. -/
 theorem homologyIsoBiproductOfForallPushforwardEqZero_def (n : ℤ) :
     B.homologyIsoBiproductOfForallPushforwardEqZero hboundary hpushforward h n =
-      haveI := B.isIso_chainComplexOnι_of_forall hboundary hpushforward (fun _ ↦ (0 : ℝ) ∈ univ)
+      haveI := B.isIso_chainComplexOnι_of_forall (fun _ ↦ (0 : ℝ) ∈ univ)
         (B.pushforward_comp_pushforward_eq_zero_of_ordConnected (fun _ ↦ 0) (fun E F _ ↦ h E F)
-          univ) fun _ ↦ mem_univ _
+          univ) hboundary hpushforward fun _ ↦ mem_univ _
       (homologyFunctor _ _ n).mapIso (asIso (B.chainComplexOnι _ _ hboundary hpushforward
           fun _ _ _ hD ↦ absurd (mem_univ _) hD)).symm ≪≫
         B.homologyComplexOnIsoBiproduct (fun _ ↦ 0) (fun E F _ ↦ h E F) hboundary hpushforward univ
