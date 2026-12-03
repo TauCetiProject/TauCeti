@@ -29,13 +29,14 @@ reduction work, for every coadjoint-equivariant map, with no smooth or symplecti
 
 * **`Y` is `T`-invariant.** The torus fixes every covector `B p`, `p ∈ t`
   (`TauCeti.Lie.le_stabilizer_coadjointRepresentation_of_mem_lieSubalgebraOfSubgroup`), so
-  `μ (g • y) = μ y` for `g ∈ T` whenever `μ y ∈ B(t)` (`apply_smul_eq_of_mem_torus`). For a
-  regular `p`, in particular for `p ∈ C°`, the coadjoint stabilizer of `B p` is exactly `T`
+  `μ (g • y) = μ y` for `g ∈ T` whenever `μ y ∈ B(t)`
+  (`TauCeti.Lie.apply_smul_eq_of_mem_torus`). For a regular `p`, in particular for `p ∈ C°`, the
+  coadjoint stabilizer of `B p` is exactly `T`
   (`TauCeti.IsRootPlaneDecomposition.stabilizer_coadjointRepresentation_apply_eq_iff`).
 * **The stabilizer comparison.** If `μ y = B p` and `μ (g • y) = B q` for points `p` and `q` of
   the closed chamber, then `q = p` and `g` fixes `B p` (`eq_of_apply_smul_eq_of_mem_closedChamber`,
   `mem_stabilizer_of_apply_smul_eq_of_mem_closedChamber`). For `y ∈ Y`, that is for `p ∈ C°`, this
-  says `g ∈ T` (`mem_torus_of_apply_smul_eq_of_mem_closedChamber`):
+  says `g ∈ T` (`mem_torus_of_mem_openChamber_of_apply_smul_eq`):
   the elements of `G` carrying a point of `Y` into `Y` are exactly those of `T`
   (`exists_mem_openChamber_apply_smul_eq_iff`). So two points `g • y` and `h • y'` with
   `y, y' ∈ Y` agree only when `h⁻¹ g ∈ T` (`inv_mul_mem_torus_of_smul_eq_smul`): the map
@@ -54,13 +55,14 @@ Kirillov form of a regular covector is nondegenerate on the root planes
 
 ## Main results
 
-All in the namespace `TauCeti.IsRootPlaneDecomposition`.
+* `TauCeti.Lie.apply_smul_eq_of_mem_torus`: the torus preserves the values of `μ` in `B(t)`.
 
-* `apply_smul_eq_of_mem_torus`: the torus preserves the values of `μ` in `B(t)`.
+The remaining results are in the namespace `TauCeti.IsRootPlaneDecomposition`.
+
 * `eq_of_apply_smul_eq_of_mem_closedChamber`,
   `mem_stabilizer_of_apply_smul_eq_of_mem_closedChamber`: the stabilizer comparison over the closed
   chamber.
-* `mem_torus_of_apply_smul_eq_of_mem_closedChamber`, `exists_mem_openChamber_apply_smul_eq_iff`:
+* `mem_torus_of_mem_openChamber_of_apply_smul_eq`, `exists_mem_openChamber_apply_smul_eq_iff`:
   the stabilizer comparison for the principal cross-section.
 * `inv_mul_mem_torus_of_smul_eq_smul`: injectivity of `G ×_T Y → M`.
 * `chamberMap_eq_of_apply_eq`, `chamberMap_mem_openChamber_iff`,
@@ -92,6 +94,29 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
   {T : Subgroup G} [IsMulCommutative T] {B : LinearMap.BilinForm ℝ (GroupLieAlgebra I G)}
   {t : Submodule ℝ (GroupLieAlgebra I G)} {M : Type*}
 
+namespace TauCeti.Lie
+
+omit [CompactSpace G] [ConnectedSpace G] in
+/-- **The cross-section is torus invariant.** If `μ y = B p` for some `p ∈ t`, then every element
+of the torus fixes the value of `μ`: `μ (g • y) = μ y` for `g ∈ T`. -/
+theorem apply_smul_eq_of_mem_torus [MulAction G M] {μ : M → Dual ℝ (GroupLieAlgebra I G)}
+    (hB : Representation.IsInvariantForm (adjointRepresentation ℝ I G) B)
+    (ht : t = (lieSubalgebraOfSubgroup (I := I) T).toSubmodule.map
+      (leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
+        BoundarylessManifold.isInteriorPoint).toLinearEquiv.toLinearMap)
+    (hμ : ∀ (g : G) (x : M), μ (g • x) = coadjointRepresentation ℝ I G g (μ x))
+    {g : G} (hg : g ∈ T) {y : M} {p : t} (hy : μ y = B p) :
+    μ (g • y) = μ y := by
+  -- `p` is the image of an element of the Lie algebra of `T`, whose covector `T` fixes.
+  have hp : (p : GroupLieAlgebra I G) ∈ (lieSubalgebraOfSubgroup (I := I) T).toSubmodule.map
+      (leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
+        BoundarylessManifold.isInteriorPoint).toLinearEquiv.toLinearMap := ht ▸ p.property
+  obtain ⟨Z, hZ, hZp⟩ := Submodule.mem_map.mp hp
+  rw [hμ, hy, ← hZp]
+  exact le_stabilizer_coadjointRepresentation_of_mem_lieSubalgebraOfSubgroup hB hZ hg
+
+end TauCeti.Lie
+
 namespace TauCeti.IsRootPlaneDecomposition
 
 open Lie
@@ -112,20 +137,6 @@ section Action
 
 variable [MulAction G M]
   (hμ : ∀ (g : G) (x : M), μ (g • x) = coadjointRepresentation ℝ I G g (μ x))
-
-omit [CompactSpace G] [ConnectedSpace G] in
-include ht hB hμ in
-/-- **The cross-section is torus invariant.** If `μ y = B p` for some `p ∈ t`, then every element
-of the torus fixes the value of `μ`: `μ (g • y) = μ y` for `g ∈ T`. -/
-theorem apply_smul_eq_of_mem_torus {g : G} (hg : g ∈ T) {y : M} {p : t} (hy : μ y = B p) :
-    μ (g • y) = μ y := by
-  -- `p` is the image of an element of the Lie algebra of `T`, whose covector `T` fixes.
-  have hp : (p : GroupLieAlgebra I G) ∈ (lieSubalgebraOfSubgroup (I := I) T).toSubmodule.map
-      (leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
-        BoundarylessManifold.isInteriorPoint).toLinearEquiv.toLinearMap := ht ▸ p.property
-  obtain ⟨Z, hZ, hZp⟩ := Submodule.mem_map.mp hp
-  rw [hμ, hy, ← hZp]
-  exact le_stabilizer_coadjointRepresentation_of_mem_lieSubalgebraOfSubgroup hB hZ hg
 
 include hD hT hB hsep hF ht hX hμ in
 /-- **Elements of `G` preserve chamber representatives.** If `μ y = B p` and `μ (g • y) = B q`
@@ -151,7 +162,7 @@ include hD hT hB hsep hF ht hX hμ in
 of the open Weyl chamber of `X`, and `μ (g • y) = B q` for a point `q` of the closed chamber,
 then `g` lies in the maximal torus `T`: since `p` is regular, `T` is the coadjoint stabilizer of
 `B p` (`TauCeti.IsRootPlaneDecomposition.stabilizer_coadjointRepresentation_apply_eq_iff`). -/
-theorem mem_torus_of_apply_smul_eq_of_mem_closedChamber {g : G} {y : M} {p q : t}
+theorem mem_torus_of_mem_openChamber_of_apply_smul_eq {g : G} {y : M} {p q : t}
     (hp : p ∈ openChamber α X) (hq : q ∈ closedChamber α X) (hy : μ y = B p)
     (hgy : μ (g • y) = B q) : g ∈ T := by
   have hp' := apply_ne_zero_of_mem_openChamber hp
@@ -171,7 +182,7 @@ of the open chamber exactly when `g ∈ T`. -/
 theorem exists_mem_openChamber_apply_smul_eq_iff {g : G} {y : M} {p : t}
     (hp : p ∈ openChamber α X) (hy : μ y = B p) :
     (∃ q ∈ openChamber α X, μ (g • y) = B q) ↔ g ∈ T :=
-  ⟨fun ⟨_, hq, hgy⟩ ↦ hD.mem_torus_of_apply_smul_eq_of_mem_closedChamber hT hB hsep hF ht hX hμ
+  ⟨fun ⟨_, hq, hgy⟩ ↦ hD.mem_torus_of_mem_openChamber_of_apply_smul_eq hT hB hsep hF ht hX hμ
       hp (openChamber_subset_closedChamber hq) hy hgy,
     fun hg ↦ ⟨p, hp, (apply_smul_eq_of_mem_torus hB ht hμ hg hy).trans hy⟩⟩
 
@@ -182,7 +193,7 @@ of `X`, then `h⁻¹ g ∈ T`. -/
 theorem inv_mul_mem_torus_of_smul_eq_smul {g h : G} {y y' : M} {p p' : t}
     (hp : p ∈ openChamber α X) (hp' : p' ∈ openChamber α X) (hy : μ y = B p) (hy' : μ y' = B p')
     (hgh : g • y = h • y') : h⁻¹ * g ∈ T := by
-  refine hD.mem_torus_of_apply_smul_eq_of_mem_closedChamber hT hB hsep hF ht hX hμ hp
+  refine hD.mem_torus_of_mem_openChamber_of_apply_smul_eq hT hB hsep hF ht hX hμ hp
     (openChamber_subset_closedChamber hp') hy ?_
   rw [mul_smul, hgh, inv_smul_smul, hy']
 

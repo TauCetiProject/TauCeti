@@ -369,7 +369,8 @@ theorem stabilizer_adjointRepresentation_eq_iff [CompactSpace G] [ConnectedSpace
     rw [map_zero]
     exact hsep _ fun y ↦ by simpa [B'] using hx (e.symm y)
   set X' := e.symm.toLinearEquiv.submoduleMap t X
-  have hX' : (X' : LeftInvariantDerivation I G) = e.symm X := rfl
+  have hX' : (X' : LeftInvariantDerivation I G) = e.symm X :=
+    LinearEquiv.submoduleMap_apply _ _ _
   have key := hD'.stabilizer_continuousAdjointRepresentation_eq_iff hT ht' (hB.compl₁₂ e.toLieHom)
     hsep' (fun i h ↦ hα i ?_) (fun i ↦ by simpa using hV i) X'
   · -- The evaluation map produced by the stabilizer comparison is `e`, up to the proof that `1` is

@@ -254,7 +254,8 @@ protected theorem map {L' : Type*} [LieRing L'] [LieAlgebra R L']
       (fun i ↦ α i ∘ₗ (e.toLinearEquiv.submoduleMap t).symm.toLinearMap)
       (fun i ↦ (E i).map e.toLinearEquiv.toLinearMap)
       (fun i ↦ (e.toLinearEquiv.submoduleMap (E i)).conj (J i)) where
-  isRootPlane i := (hD.isRootPlane i).map e hB _ (fun _ ↦ rfl) _ fun _ ↦ rfl
+  isRootPlane i := (hD.isRootPlane i).map e hB _ (LinearEquiv.submoduleMap_apply _ _) _
+    (LinearEquiv.submoduleMap_apply _ _)
   le_orthogonal {i j} hij := by
     rintro _ ⟨w, hw, rfl⟩ _ ⟨v, hv, rfl⟩
     exact (hB v w).trans (hD.apply_eq_zero hij hv hw)
