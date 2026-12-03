@@ -14,6 +14,7 @@ public import Mathlib.Algebra.Module.Projective
 public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.LinearAlgebra.TensorProduct.Lift
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
+public import Mathlib.RingTheory.Nilpotent.Defs
 public import Mathlib.RingTheory.TensorProduct.Finite
 public import Mathlib.RingTheory.IsTensorProduct
 public import Mathlib.RingTheory.QuotSMulTop
@@ -99,12 +100,28 @@ relations, for instance the rationalisation of a module over an integral group r
   `N ⊗[R] I M` in `N ⊗[R] M` lies in `J (N ⊗[R] M)` when `I S ≤ J`.
 * `Submodule.baseChange_eq_top_iff_subsingleton`: the extension of scalars of `p ≤ M` to `A` is
   all of `A ⊗[R] M` exactly when `A ⊗[R] (M ⧸ p) = 0`.
+* `Submodule.bijective_rTensor_mkQ`: if `p.subtype.rTensor N = 0`, then `p.mkQ.rTensor N` is
+  bijective.
+* `Ideal.rTensor_subtype_eq_zero_of_dvd` and `Ideal.rTensor_subtype_eq_zero_of_isRadical`:
+  criteria for `(I.restrictScalars S).subtype.rTensor M = 0` when `t : S` annihilates `M` and
+  either `algebraMap S A t` divides every element of `I` or `algebraMap S A t` is radical in `A`
+  and `(Ideal.span {t}).radical • ⊤ = ⊤` on `M`.
 * `QuotSMulTop.baseChange_mkQ_bijective`: if `r` maps to `0` in `A`, the base change of
   `M → M ⧸ rM` to `A` is bijective.
 * `QuotSMulTop.finite_baseChange`: if `r` maps to `0` in `A` and `M ⧸ rM` is finitely generated,
   then so is `A ⊗[R] M`.
 * `TauCeti.finite_baseChange_of_finite_quotSMulTop`: in characteristic `ℓ`, `k ⊗_ℤ V` is finitely
   generated over `k` when `V ⧸ ℓV` is finite.
+
+## References
+
+* [ShortProof]: `grh-lean`,
+  https://github.com/lsernau/grh-lean/tree/72fead102f663d5c7a407964a13dc0cf9d977207,
+  file `src/Lib/PadicComparison/Descent/AlmostDescent.lean`
+  (`New.Variety.rTensor_ideal_subtype_eq_zero`, `New.Variety.tensorPush_quotient_ne_zero`);
+  Apache 2.0, Copyright 2026 Anthropic, PBC. Source of the generalized ideal-vanishing and
+  quotient-bijectivity criteria `Submodule.bijective_rTensor_mkQ`,
+  `Ideal.rTensor_subtype_eq_zero_of_dvd`, and `Ideal.rTensor_subtype_eq_zero_of_isRadical`.
 -/
 
 public section
@@ -816,3 +833,63 @@ theorem quotient_iff :
     simp [ts, t, e]
 
 end IsBaseChange
+
+namespace Submodule
+
+variable {R M N : Type*} [CommRing R] [AddCommGroup M] [Module R M]
+  [AddCommGroup N] [Module R N]
+
+/-- If the inclusion `p → M` vanishes after tensoring with `N` over `R`, then the quotient map
+`M → M ⧸ p` induces a bijection `M ⊗[R] N → (M ⧸ p) ⊗[R] N`. -/
+theorem bijective_rTensor_mkQ {p : Submodule R M}
+    (h_zero : p.subtype.rTensor N = 0) :
+    Function.Bijective (p.mkQ.rTensor N) := by
+  refine ⟨LinearMap.ker_eq_bot.mp ?_, LinearMap.rTensor_surjective N (Submodule.mkQ_surjective _)⟩
+  rw [rTensor_mkQ, h_zero, LinearMap.range_zero]
+
+end Submodule
+
+namespace Ideal
+
+open TensorProduct
+
+variable {S : Type*} [CommRing S] {A : Type*} [CommRing A] [Algebra S A]
+  {M : Type*} [AddCommGroup M] [Module S M]
+
+/-- If `t : S` annihilates `M` and `algebraMap S A t` divides every element of an ideal
+`I : Ideal A`, then the inclusion `I → A` vanishes after tensoring with `M` over `S`. -/
+theorem rTensor_subtype_eq_zero_of_dvd {t : S} (I : Ideal A)
+    (htM : ∀ z : M, t • z = 0) (hI : ∀ y ∈ I, algebraMap S A t ∣ y) :
+    (I.restrictScalars S).subtype.rTensor M = 0 := by
+  refine TensorProduct.ext' fun ⟨y, hy⟩ z ↦ ?_
+  obtain ⟨y', hy'⟩ := hI y hy
+  simp only [LinearMap.rTensor_tmul, Submodule.coe_subtype, LinearMap.zero_apply]
+  calc
+    y ⊗ₜ[S] z = (t • y') ⊗ₜ[S] z := by rw [hy', Algebra.smul_def]
+    _ = y' ⊗ₜ[S] (t • z) := smul_tmul t y' z
+    _ = 0 := by rw [htM z, tmul_zero]
+
+/-- If `t : S` annihilates `M`, `(Ideal.span {t}).radical • ⊤ = ⊤` on `M`, and
+`algebraMap S A t` is radical in `A`, then for every ideal `I : Ideal A` the inclusion `I → A`
+vanishes after tensoring with `M` over `S`. -/
+theorem rTensor_subtype_eq_zero_of_isRadical {t : S} (I : Ideal A)
+    (htM : ∀ z : M, t • z = 0) (hM : (Ideal.span {t}).radical • (⊤ : Submodule S M) = ⊤)
+    (htA : _root_.IsRadical (algebraMap S A t)) :
+    (I.restrictScalars S).subtype.rTensor M = 0 := by
+  refine TensorProduct.ext' fun ⟨y, _⟩ z ↦ ?_
+  simp only [LinearMap.rTensor_tmul, Submodule.coe_subtype, LinearMap.zero_apply]
+  have hz : z ∈ (Ideal.span {t}).radical • (⊤ : Submodule S M) := hM.symm ▸ Submodule.mem_top
+  refine Submodule.smul_induction_on hz (fun s hs z' _ ↦ ?_) fun _ _ h₁ h₂ ↦ by
+    rw [tmul_add, h₁, h₂, add_zero]
+  obtain ⟨n, hn⟩ := hs
+  have hdvd : algebraMap S A t ∣ algebraMap S A s := htA n (algebraMap S A s) <| by
+    rw [← map_pow]
+    exact map_dvd (algebraMap S A) (Ideal.mem_span_singleton.mp hn)
+  obtain ⟨y', hy'⟩ := hdvd.mul_right y
+  calc
+    y ⊗ₜ[S] (s • z') = (algebraMap S A s * y) ⊗ₜ[S] z' := by rw [← smul_tmul, Algebra.smul_def]
+    _ = (t • y') ⊗ₜ[S] z' := by rw [hy', Algebra.smul_def]
+    _ = y' ⊗ₜ[S] (t • z') := smul_tmul t y' z'
+    _ = 0 := by rw [htM z', tmul_zero]
+
+end Ideal
