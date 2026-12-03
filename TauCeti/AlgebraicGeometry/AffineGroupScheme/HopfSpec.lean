@@ -221,16 +221,24 @@ lemma hopfSpec_obj_one_left (H : CommHopfAlgCat.{u} R) :
         exact heq_of_eq (AlgebraicGeometry.one_spec_asOver_spec_left
           (R := CommRingCat.of R) (A := CommRingCat.of H)))
 
+/-- The underlying map of the zero homomorphism between Hopf spectra factors through the
+terminal object by the unit of the target. -/
+@[simp] lemma hopfSpec_zero_hom_hom {R : Type u} [CommRing R]
+    {A D : _root_.CommHopfAlgCat.{u} R} :
+    (0 : (hopfSpec (CommRingCat.of R)).obj (op D) ⟶
+      (hopfSpec (CommRingCat.of R)).obj (op A)).hom.hom =
+      CartesianMonoidalCategory.toUnit
+        ((hopfSpec (CommRingCat.of R)).obj (op D)).X ≫
+          MonObj.one (X := ((hopfSpec (CommRingCat.of R)).obj (op A)).X) := by
+  simp only [Grp.zero_hom, CategoryTheory.Mon.zero_hom]
+
 /-- The Hopf spectrum of a counit followed by a unit is the trivial homomorphism. -/
 theorem hopfSpec_map_counit_unit {R : Type u} [CommRing R] {A D : _root_.CommHopfAlgCat.{u} R} :
     (hopfSpec (CommRingCat.of R)).map (_root_.CommHopfAlgCat.ofHom
       ((Bialgebra.unitBialgHom R D).comp (Bialgebra.counitBialgHom R A))).op = 0 := by
   apply Grp.hom_ext
   ext
-  let F := hopfSpec (CommRingCat.of R)
-  have hz : (0 : F.obj (op D) ⟶ F.obj (op A)).hom.hom =
-      CartesianMonoidalCategory.toUnit (F.obj (op D)).X ≫ MonObj.one (X := (F.obj (op A)).X) := rfl
-  rw [hz]
+  rw [hopfSpec_zero_hom_hom]
   simp only [Over.comp_left, Over.toUnit_left, hopfSpec_obj_one_left]
   rw [hopfSpec_obj_X_hom, Category.assoc, ← Spec.map_comp_assoc]
   apply (conj_eqToHom_iff_heq _ _ (hopfSpec_obj_X_left R D) (hopfSpec_obj_X_left R A)).2
