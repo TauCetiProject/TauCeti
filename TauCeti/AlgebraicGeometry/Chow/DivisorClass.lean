@@ -68,20 +68,6 @@ section Dimension
 variable [IrreducibleSpace X] {n : ℕ}
 
 include κ in
-/-- On an irreducible scheme of dimension `n` locally of finite type over a field, every point
-has finite codimension `c` and finite closure dimension `d` with `c + d = n`. -/
-private lemma exists_coheight_height (hn : topologicalKrullDim X = n) (x : X) :
-    ∃ c d : ℕ, coheight x = c ∧ height x = d ∧ c + d = n := by
-  have h' := coheight_add_height_eq_topologicalKrullDim κ x
-  rw [hn] at h'
-  have h : coheight x + height x = n := by exact_mod_cast h'
-  have hc : coheight x ≠ ⊤ := fun hc ↦ by simp [hc] at h
-  have hd : height x ≠ ⊤ := fun hd ↦ by simp [hd] at h
-  lift coheight x to ℕ using hc with c hc
-  lift height x to ℕ using hd with d hd
-  exact ⟨c, d, rfl, rfl, by exact_mod_cast h⟩
-
-include κ in
 /-- On an irreducible scheme of dimension `n` locally of finite type over a field, the points of
 codimension one are exactly the points of dimension `n - 1`. -/
 lemma coheight_eq_one_iff_mem_pointsOfDimension (hn : topologicalKrullDim X = n) {x : X} :
