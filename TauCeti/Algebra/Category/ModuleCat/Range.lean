@@ -5,23 +5,31 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Category.ModuleCat.Basic
+public import Mathlib.Algebra.Category.ModuleCat.Abelian
 
 /-!
-# Ranges of morphisms of modules followed by an isomorphism
+# Ranges of morphisms of modules followed by an isomorphism or an injection
 
 Following a morphism of modules `f : L ⟶ M` by an isomorphism `e : M ≅ N` transports its range
 along `e`: an element `x` of `N` lies in the range of `f ≫ e.hom` exactly when `e.inv x` lies in
 the range of `f` (`ModuleCat.mem_range_comp_iso_hom`).
+
+Following it by an injective morphism `g : M ⟶ N` identifies `M` with the range `S` of `g` and the
+range of `f` with the range `T` of `f ≫ g`, so the cokernel of `f` is the quotient of `S` by `T`,
+seen inside `S` (`ModuleCat.cokernelIsoQuotientOfInjective`). This computes a graded piece
+`F_{p+1} / F_p` of a filtration given by subobjects of a module `N` as a quotient of submodules of
+`N`.
 -/
 
 public section
 
-open CategoryTheory
+open CategoryTheory Limits
+
+universe u v
 
 namespace ModuleCat
 
-variable {R : Type*} [Ring R] {L M N : ModuleCat R}
+variable {R : Type u} [Ring R] {L M N : ModuleCat.{v} R}
 
 /-- An element `x` lies in the range of a morphism followed by an isomorphism `e` exactly when
 `e.inv x` lies in the range of the morphism. -/
@@ -29,5 +37,22 @@ theorem mem_range_comp_iso_hom (f : L ⟶ M) (e : M ≅ N) (x : N) :
     x ∈ LinearMap.range (f ≫ e.hom).hom ↔ e.inv.hom x ∈ LinearMap.range f.hom := by
   rw [hom_comp, LinearMap.range_comp]
   exact Submodule.mem_map_equiv (p := LinearMap.range f.hom) (e := e.toLinearEquiv)
+
+/-- **The cokernel of a morphism into a module embedded in another.** If `g : M ⟶ N` is injective,
+the cokernel of `f : L ⟶ M` is the quotient of the range `S` of `g` by the range `T` of `f ≫ g`,
+seen inside `S`: `g` identifies `M` with `S`, carrying the range of `f` onto `T`. The ranges are
+given as `S` and `T` together with equations, for flexibility. -/
+noncomputable def cokernelIsoQuotientOfInjective (f : L ⟶ M) (g : M ⟶ N)
+    (hg : Function.Injective g.hom) {S T : Submodule R N} (hS : LinearMap.range g.hom = S)
+    (hT : LinearMap.range (f ≫ g).hom = T) :
+    cokernel f ≅ ModuleCat.of R (S ⧸ T.comap S.subtype) := by
+  subst hS hT
+  exact cokernelIsoRangeQuotient f ≪≫
+    (Submodule.Quotient.equiv _ _ (LinearEquiv.ofInjective g.hom hg) (by
+      ext ⟨y, hy⟩
+      simp only [Submodule.mem_map_equiv, Submodule.mem_comap, Submodule.coe_subtype,
+        LinearMap.mem_range, hom_comp, LinearMap.coe_comp, Function.comp_apply]
+      refine exists_congr fun x ↦ ?_
+      rw [LinearEquiv.eq_symm_apply, ← Subtype.coe_inj, LinearEquiv.ofInjective_apply])).toModuleIso
 
 end ModuleCat
