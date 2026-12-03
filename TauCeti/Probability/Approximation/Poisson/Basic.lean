@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.Distributions.Bernoulli
-public import Mathlib.Probability.Distributions.Poisson.Basic
+public import TauCeti.Probability.Distributions.Poisson.Basic
 public import TauCeti.MeasureTheory.OptimalTransport.Coupling
 
 /-!
@@ -15,7 +15,10 @@ public import TauCeti.MeasureTheory.OptimalTransport.Coupling
 The measure `bernoulliPoissonCoupling` transfers mass from the zero atom of
 `ProbabilityTheory.poissonMeasure` to `(0, 0)` and pairs the remaining Poisson mass with `1`.
 The theorem `isCoupling_bernoulliPoissonCoupling` identifies its marginals, and
-`measure_ne_bernoulliPoissonCoupling` computes the mass of the unequal pairs.
+`bernoulliPoissonCoupling_setOf_ne` computes the mass of the unequal pairs. This mass,
+`p * (1 - exp (-p)) ≤ p ^ 2`, bounds the total variation distance between the two laws,
+giving the one-summand step of Le Cam's inequality. The subtraction is justified by
+`smul_dirac_zero_le_poissonMeasure`.
 -/
 
 public section
@@ -23,34 +26,22 @@ public section
 open MeasureTheory Measure ProbabilityTheory Set
 open scoped ENNReal unitInterval
 
-namespace NNReal
-
-/-- A point mass of size `max (1 - r) 0` at zero is dominated by the Poisson law of rate `r`. -/
-theorem smul_dirac_zero_le_poissonMeasure (r : NNReal) :
-    ENNReal.ofReal (1 - (r : ℝ)) • dirac 0 ≤ poissonMeasure r := by
-  calc
-    _ ≤ (Po(r) {0}) • dirac 0 := by
-      have hexp : 1 - (r : ℝ) ≤ Real.exp (-(r : ℝ)) := by
-        linarith only [Real.add_one_le_exp (-(r : ℝ))]
-      apply Measure.le_iff'.2
-      intro s
-      norm_num only [smul_apply, smul_eq_mul, poissonMeasure_singleton, pow_zero,
-        mul_one, Nat.factorial_zero, div_one]
-      gcongr
-    _ = (poissonMeasure r).restrict {0} := by
-      rw [Measure.restrict_singleton]
-    _ ≤ _ := Measure.restrict_le_self
-
-end NNReal
-
 namespace TauCeti.Probability
+
+/-- At Bernoulli parameter `p`, the Poisson law has at least the mass `1 - p` at zero
+needed to fill the zero atom of the Bernoulli law. -/
+theorem toNNReal_symm_smul_dirac_zero_le_poissonMeasure (p : I) :
+    unitInterval.toNNReal (σ p) • dirac 0 ≤ poissonMeasure (unitInterval.toNNReal p) := by
+  rw [ENNReal.smul_def, ← ENNReal.ofReal_coe_nnreal, unitInterval.coe_toNNReal,
+    unitInterval.coe_symm_eq, ← unitInterval.coe_toNNReal p]
+  exact smul_dirac_zero_le_poissonMeasure _
 
 /-- The coupling moves mass `1 - p` from the Poisson zero atom to `(0, 0)` and sends
 the remaining mass at each `k` to `(1, k)`. -/
 noncomputable def bernoulliPoissonCoupling (p : I) : Measure (ℕ × ℕ) :=
-  ENNReal.ofReal (1 - (p : ℝ)) • dirac (0, 0) +
+  unitInterval.toNNReal (σ p) • dirac (0, 0) +
     (poissonMeasure (unitInterval.toNNReal p) -
-      ENNReal.ofReal (1 - (p : ℝ)) • dirac 0).map (fun k ↦ (1, k))
+      unitInterval.toNNReal (σ p) • dirac 0).map (fun k ↦ (1, k))
 
 /-- To evaluate `bernoulliPoissonCoupling p`, add the atom at `(0, 0)` to the Poisson mass
 in the row with first coordinate `1`, after removing the transferred mass at `(1, 0)`. -/
@@ -60,16 +51,12 @@ in the row with first coordinate `1`, after removing the transferred mass at `(1
         ((poissonMeasure (unitInterval.toNNReal p)) (Prod.mk 1 ⁻¹' s) -
           s.indicator (fun _ ↦ ENNReal.ofReal (1 - (p : ℝ))) (1, 0)) := by
   classical
-  have hle : ENNReal.ofReal (1 - (p : ℝ)) • dirac 0 ≤
-      poissonMeasure (unitInterval.toNNReal p) :=
-    (unitInterval.toNNReal p).smul_dirac_zero_le_poissonMeasure
-  have : IsFiniteMeasure (ENNReal.ofReal (1 - (p : ℝ)) • dirac (0 : ℕ)) :=
-    (dirac (0 : ℕ)).smul_finite ENNReal.ofReal_ne_top
   rw [bernoulliPoissonCoupling, add_apply,
     Measure.map_apply Measurable.of_discrete MeasurableSet.of_discrete,
-    Measure.sub_apply MeasurableSet.of_discrete hle]
-  simp only [smul_apply, smul_eq_mul, Measure.dirac_apply, indicator_apply, mem_preimage,
-    Pi.one_apply]
+    Measure.sub_apply MeasurableSet.of_discrete (toNNReal_symm_smul_dirac_zero_le_poissonMeasure p)]
+  simp only [coe_nnreal_smul_apply, ← ENNReal.ofReal_coe_nnreal,
+    unitInterval.coe_toNNReal, unitInterval.coe_symm_eq, Measure.dirac_apply, indicator_apply,
+    mem_preimage, Pi.one_apply]
   split_ifs <;> simp only [mul_zero, mul_one]
 
 /-- The marginals of `bernoulliPoissonCoupling p` are the Bernoulli law on `{0, 1}`
@@ -77,47 +64,34 @@ with success probability `p` and the Poisson law with rate `p`, respectively. -/
 theorem isCoupling_bernoulliPoissonCoupling (p : I) :
     IsCoupling (bernoulliPoissonCoupling p) (bernoulliMeasure (1 : ℕ) 0 p)
       (poissonMeasure (unitInterval.toNNReal p)) := by
-  have : IsFiniteMeasure (ENNReal.ofReal (1 - (p : ℝ)) • dirac (0 : ℕ)) :=
-    (dirac (0 : ℕ)).smul_finite ENNReal.ofReal_ne_top
-  have hle : ENNReal.ofReal (1 - (p : ℝ)) • dirac 0 ≤ Po(unitInterval.toNNReal p) :=
-    (unitInterval.toNNReal p).smul_dirac_zero_le_poissonMeasure
-  have hzero : ENNReal.ofReal (1 - (p : ℝ)) = ↑(unitInterval.toNNReal (σ p)) := by
-    rw [← ENNReal.ofReal_coe_nnreal, unitInterval.coe_toNNReal, unitInterval.coe_symm_eq]
-  have hconst : Measurable (fun _ : ℕ ↦ (1 : ℕ)) := measurable_const
-  have hid : Measurable (fun k : ℕ ↦ k) := measurable_id
-  have hdirac : (ENNReal.ofReal (1 - (p : ℝ)) • dirac (0, 0) : Measure (ℕ × ℕ)).fst =
-      ENNReal.ofReal (1 - (p : ℝ)) • dirac 0 := by
-    rw [Measure.fst, Measure.map_smul _ measurable_fst.aemeasurable, Measure.map_dirac]
-  constructor
-  · have hmass : (poissonMeasure (unitInterval.toNNReal p) -
-        ENNReal.ofReal (1 - (p : ℝ)) • dirac 0 : Measure ℕ) univ =
-        (unitInterval.toNNReal p : ℝ≥0∞) := by
-      have hone : (unitInterval.toNNReal p : ℝ≥0∞) + (unitInterval.toNNReal (σ p) : ℝ≥0∞) = 1 := by
-        rw [← ENNReal.coe_add, unitInterval.toNNReal_add_toNNReal_symm, ENNReal.coe_one]
-      rw [Measure.sub_apply MeasurableSet.univ hle]
-      simp only [measure_univ, smul_apply, smul_eq_mul, mul_one, hzero]
-      rw [← hone, ENNReal.add_sub_cancel_right ENNReal.coe_ne_top]
-    have hfirst : (bernoulliPoissonCoupling p).fst =
-        (ENNReal.ofReal (1 - (p : ℝ)) • dirac 0) +
-          ((poissonMeasure (unitInterval.toNNReal p) -
-            ENNReal.ofReal (1 - (p : ℝ)) • dirac 0 : Measure ℕ).map (fun _ ↦ (1 : ℕ))) := by
-      rw [bernoulliPoissonCoupling, Measure.fst_add, fst_map_prodMk hconst hid,
-        Measure.map_const, hdirac]
-    rw [hfirst, Measure.map_const, hmass]
-    rw [bernoulliMeasure_def, add_comm, hzero]
-    rfl
-  · have hsecond : (bernoulliPoissonCoupling p).snd =
-        ENNReal.ofReal (1 - (p : ℝ)) • dirac 0 +
-          (poissonMeasure (unitInterval.toNNReal p) -
-            ENNReal.ofReal (1 - (p : ℝ)) • dirac 0 : Measure ℕ) := by
-      rw [bernoulliPoissonCoupling, Measure.snd_add, snd_map_prodMk hconst hid, Measure.map_id']
-      rw [Measure.snd, Measure.map_smul _ measurable_snd.aemeasurable, Measure.map_dirac, add_comm]
-    rw [hsecond, add_comm]
+  let ν := poissonMeasure (unitInterval.toNNReal p) - unitInterval.toNNReal (σ p) • dirac 0
+  have hle := toNNReal_symm_smul_dirac_zero_le_poissonMeasure p
+  have hone : (unitInterval.toNNReal p : ℝ≥0∞) + (unitInterval.toNNReal (σ p) : ℝ≥0∞) = 1 := by
+    rw [← ENNReal.coe_add, unitInterval.toNNReal_add_toNNReal_symm, ENNReal.coe_one]
+  have hmass : ν univ = (unitInterval.toNNReal p : ℝ≥0∞) := by
+    rw [Measure.sub_apply MeasurableSet.univ hle]
+    simp only [measure_univ, coe_nnreal_smul_apply, mul_one]
+    rw [← hone, ENNReal.add_sub_cancel_right ENNReal.coe_ne_top]
+  have hrow : IsCoupling (ν.map fun k ↦ (1, k)) (ν univ • dirac 1) ν :=
+    isCoupling_map_prodMk_of_aemeasurable aemeasurable_const aemeasurable_id
+      (Measure.map_const _ _) Measure.map_id
+  have hfirst : unitInterval.toNNReal (σ p) • dirac 0 + ν univ • dirac 1 =
+      bernoulliMeasure (1 : ℕ) 0 p := by
+    rw [hmass, bernoulliMeasure_def, add_comm, ENNReal.smul_def (unitInterval.toNNReal p)]
+  have hsecond : unitInterval.toNNReal (σ p) • dirac 0 + ν =
+      poissonMeasure (unitInterval.toNNReal p) := by
+    rw [add_comm]
     exact Measure.sub_add_cancel_of_le hle
+  rw [← hfirst, ← hsecond]
+  exact ((isCoupling_dirac_dirac (0 : ℕ) (0 : ℕ)).smul (unitInterval.toNNReal (σ p))).add hrow
+
+/-- The Bernoulli–Poisson coupling is a probability measure by its Poisson marginal. -/
+instance (p : I) : IsProbabilityMeasure (bernoulliPoissonCoupling p) :=
+  (isCoupling_bernoulliPoissonCoupling p).isProbabilityMeasure_of_right
 
 /-- The mass that `bernoulliPoissonCoupling` assigns to pairs with unequal
 coordinates is `p * (1 - Real.exp (-p))`. -/
-theorem measure_ne_bernoulliPoissonCoupling (p : I) :
+theorem bernoulliPoissonCoupling_setOf_ne (p : I) :
     bernoulliPoissonCoupling p {z | z.1 ≠ z.2} =
       ENNReal.ofReal ((p : ℝ) * (1 - Real.exp (-(p : ℝ)))) := by
   have hpre : Prod.mk (1 : ℕ) ⁻¹' {z : ℕ × ℕ | z.1 ≠ z.2} = ({1} : Set ℕ)ᶜ := by
