@@ -18,6 +18,7 @@ import TauCeti.LinearAlgebra.Determinant.Prod
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Periodic
 import TauCeti.MeasureTheory.Measure.Subtype
 import TauCeti.Topology.Algebra.Module.Determinant
+import TauCeti.Topology.Order.OrderClosed
 
 /-!
 # The billiard map preserves area, and Poincaré recurrence for billiards
@@ -136,8 +137,7 @@ private theorem measurable_chordEnd : Measurable χ.chordEnd := by
   exact measurable_snd.prodMk (Measurable.inner ((measurable_deriv χ).comp measurable_snd) hu)
 
 private theorem isOpen_window : IsOpen χ.window :=
-  (isOpen_lt continuous_fst continuous_snd).inter
-    (isOpen_lt continuous_snd (continuous_fst.add continuous_const))
+  isOpen_setOf_mem_Ioo_add χ.period
 
 private theorem chordStart_mem_strip (p : ℝ × ℝ) : χ.chordStart p ∈ univ ×ˢ Ioo (-1 : ℝ) 1 :=
   ⟨mem_univ _, χ.inner_deriv_chordDir_mem_Ioo p.1 p.2⟩

@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Finsupp.LinearCombination
 public import Mathlib.Topology.Algebra.Module.FiniteDimension
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Section
 import TauCeti.Analysis.Calculus.ContDiff.Differentiable
+import TauCeti.Analysis.Calculus.FDeriv.ParametricSum
 import TauCeti.Analysis.Calculus.MeanValue
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Coprod
 import TauCeti.Topology.UniformSpace.Equicontinuity
@@ -479,18 +480,8 @@ theorem hasStrictFDerivAt_parametricFloerSection {x₀ : X} {l₀ : ι → ℝ}
       ((S' + ∑ i, l₀ i • T i).coprod
         (Fintype.linearCombination ℝ
           fun i ↦ ω.floerVariationTerm e (δK i) w x₀).toContinuousLinearMap) (x₀, l₀) := by
-  have hfst : HasStrictFDerivAt (Prod.fst : X × (ι → ℝ) → X)
-      (ContinuousLinearMap.fst ℝ X (ι → ℝ)) (x₀, l₀) := hasStrictFDerivAt_fst
-  have hl (i : ι) : HasStrictFDerivAt (fun y : X × (ι → ℝ) ↦ y.2 i)
-      ((ContinuousLinearMap.proj i).comp (ContinuousLinearMap.snd ℝ X (ι → ℝ))) (x₀, l₀) :=
-    ((ContinuousLinearMap.proj i).comp (ContinuousLinearMap.snd ℝ X (ι → ℝ))).hasStrictFDerivAt
-  have h := (hS.comp (x₀, l₀) hfst).add
-    (HasStrictFDerivAt.fun_sum (u := Finset.univ) fun i _ ↦
-      (hl i).fun_smul ((hN i).comp (x₀, l₀) hfst))
   rw [parametricFloerSection_def]
-  convert h using 1
-  refine ContinuousLinearMap.ext fun ⟨h, m⟩ ↦ ?_
-  simp [Fintype.linearCombination_apply, Finset.sum_add_distrib, add_assoc]
+  exact hS.add_sum_smul_snd l₀ hN
 
 /-- **The derivative of the parametric Floer section at the parameter `0`.** If the Floer section
 is strictly differentiable at `x₀` with derivative `S'` and each variation term `Nᵢ` is strictly
@@ -516,9 +507,7 @@ theorem contDiff_parametricFloerSection {n : WithTop ℕ∞}
     (hN : ∀ i, ContDiff ℝ n (ω.floerVariationTerm e (δK i) w)) :
     ContDiff ℝ n (ω.parametricFloerSection e J Ks Kt δK w) := by
   rw [parametricFloerSection_def]
-  exact (hS.comp contDiff_fst).add (ContDiff.sum fun i _ ↦
-    ((ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : ι ↦ ℝ) i).comp
-      (ContinuousLinearMap.snd ℝ X (ι → ℝ))).contDiff.fun_smul ((hN i).comp contDiff_fst))
+  exact hS.add_sum_smul_snd hN
 
 end Parametric
 
