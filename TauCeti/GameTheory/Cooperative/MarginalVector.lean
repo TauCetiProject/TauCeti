@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.Data.Fintype.Perm
+public import TauCeti.Data.Fintype.EquivFin
 import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 import Mathlib.Order.Interval.Finset.Fin
 import Mathlib.Tactic.Ring
@@ -48,29 +49,6 @@ open Finset
 open scoped Nat
 
 variable {ι : Type*} [Fintype ι]
-
-namespace Equiv
-
-/-- The players that precede `i` in the order `σ`, that is, the players placed before `i`. -/
-def predecessors (σ : ι ≃ Fin (Fintype.card ι)) (i : ι) : Finset ι :=
-  {j | σ j < σ i}
-
-@[simp]
-theorem mem_predecessors {σ : ι ≃ Fin (Fintype.card ι)} {i j : ι} :
-    j ∈ σ.predecessors i ↔ σ j < σ i := by
-  simp [predecessors]
-
-theorem notMem_predecessors_self (σ : ι ≃ Fin (Fintype.card ι)) (i : ι) :
-    i ∉ σ.predecessors i := by
-  simp
-
-/-- A player has as many predecessors as its position. -/
-@[simp]
-theorem card_predecessors (σ : ι ≃ Fin (Fintype.card ι)) (i : ι) :
-    #(σ.predecessors i) = σ i := by
-  rw [card_equiv σ (t := Iio (σ i)) (by simp), Fin.card_Iio]
-
-end Equiv
 
 namespace TauCeti
 
@@ -153,10 +131,8 @@ theorem sum_filter_val_lt_marginalVector (v : Finset ι → ℝ) (σ : ι ≃ Fi
         have hij : i = j ↔ (σ i : ℕ) = k := by rw [← hσj, Fin.val_inj, σ.injective.eq_iff]
         simp only [mem_filter, mem_univ, true_and, mem_insert, hij]
         omega
-      have hpred : σ.predecessors j = ({i | (σ i : ℕ) < k} : Finset ι) := by
-        ext i
-        simp only [Equiv.mem_predecessors, mem_filter, mem_univ, true_and, Fin.lt_def, hσj]
-      rw [hP, sum_insert (by simp [hσj]), ih, marginalVector_apply, hpred]
+      rw [hP, sum_insert (by simp [hσj]), ih, marginalVector_apply,
+        σ.predecessors_eq_filter_val_lt, hσj]
       ring
     · have hP : ({i | (σ i : ℕ) < k + 1} : Finset ι) = ({i | (σ i : ℕ) < k} : Finset ι) := by
         ext i
@@ -170,10 +146,7 @@ coalition minus the worth of the empty coalition. -/
 theorem sum_predecessors_marginalVector (v : Finset ι → ℝ) (σ : ι ≃ Fin (Fintype.card ι))
     (i : ι) :
     ∑ j ∈ σ.predecessors i, marginalVector v σ j = v (σ.predecessors i) - v ∅ := by
-  have h : σ.predecessors i = ({j | (σ j : ℕ) < σ i} : Finset ι) := by
-    ext j
-    simp only [Equiv.mem_predecessors, mem_filter, mem_univ, true_and, Fin.lt_def]
-  rw [h, sum_filter_val_lt_marginalVector]
+  rw [σ.predecessors_eq_filter_val_lt, sum_filter_val_lt_marginalVector]
 
 /-- **Efficiency of marginal vectors.** A marginal vector distributes the worth of the grand
 coalition minus the worth of the empty coalition. -/
@@ -186,28 +159,33 @@ theorem sum_marginalVector (v : Finset ι → ℝ) (σ : ι ≃ Fin (Fintype.car
 
 /-! ### Counting orders -/
 
-/-- Labelling the players of `S` by `lt`, the player `i ∉ S` by `eq` and the others by `gt`
-gives fibers of sizes `|S|`, `1` and `n - 1 - |S|`. -/
-private theorem card_filter_ite_eq {i : ι} {S : Finset ι} (hi : i ∉ S) (c : Ordering) :
-    #{j | (if j ∈ S then .lt else if j = i then .eq else .gt) = c} =
+/-- The label of the player `j` relative to the player `i` and the coalition `S`: `lt` on `S`,
+`eq` at `i` and `gt` elsewhere. -/
+private def blockLabel (i : ι) (S : Finset ι) (j : ι) : Ordering :=
+  if j ∈ S then .lt else if j = i then .eq else .gt
+
+/-- For `i ∉ S`, the fibers of `blockLabel i S` over `lt`, `eq` and `gt` have sizes `|S|`, `1`
+and `n - 1 - |S|`. -/
+private theorem card_filter_blockLabel_eq {i : ι} {S : Finset ι} (hi : i ∉ S) (c : Ordering) :
+    #{j | blockLabel i S j = c} =
       match c with
       | .lt => #S
       | .eq => 1
       | .gt => Fintype.card ι - 1 - #S := by
   cases c
-  · have h : ({j | (if j ∈ S then .lt else if j = i then .eq else .gt) = Ordering.lt} :
-        Finset ι) = S := by
+  · have h : ({j | blockLabel i S j = Ordering.lt} : Finset ι) = S := by
       ext j
+      rw [mem_filter_univ, blockLabel]
       by_cases hj : j ∈ S <;> by_cases hji : j = i <;> simp [hj, hji]
     rw [h]
-  · have h : ({j | (if j ∈ S then .lt else if j = i then .eq else .gt) = Ordering.eq} :
-        Finset ι) = {i} := by
+  · have h : ({j | blockLabel i S j = Ordering.eq} : Finset ι) = {i} := by
       ext j
+      rw [mem_filter_univ, blockLabel]
       by_cases hj : j ∈ S <;> by_cases hji : j = i <;> simp_all
     rw [h, card_singleton]
-  · have h : ({j | (if j ∈ S then .lt else if j = i then .eq else .gt) = Ordering.gt} :
-        Finset ι) = (insert i S)ᶜ := by
+  · have h : ({j | blockLabel i S j = Ordering.gt} : Finset ι) = (insert i S)ᶜ := by
       ext j
+      rw [mem_filter_univ, blockLabel]
       by_cases hj : j ∈ S <;> by_cases hji : j = i <;> simp_all
     rw [h, card_compl, card_insert_of_notMem hi]
     dsimp only
@@ -218,12 +196,12 @@ private theorem card_filter_ite_eq {i : ι} {S : Finset ι} (hi : i ∉ S) (c : 
 private theorem predecessors_eq_iff_compare {i : ι} {S : Finset ι} (hi : i ∉ S)
     (σ : ι ≃ Fin (Fintype.card ι)) {s : Fin (Fintype.card ι)} (hs : (s : ℕ) = #S) :
     σ.predecessors i = S ↔
-      ∀ j, compare (σ j) s = if j ∈ S then .lt else if j = i then .eq else .gt := by
+      ∀ j, compare (σ j) s = blockLabel i S j := by
   constructor
   · intro h j
     have hσi : σ i = s := Fin.ext (by rw [hs, ← Equiv.card_predecessors, h])
     have hmem : j ∈ S ↔ σ j < σ i := by rw [← h, Equiv.mem_predecessors]
-    rw [← hσi]
+    rw [← hσi, blockLabel]
     rcases lt_trichotomy (σ j) (σ i) with hlt | heq | hgt
     · simp [hmem.mpr hlt, compare_lt_iff_lt, hlt]
     · simp [σ.injective heq, hi]
@@ -231,9 +209,9 @@ private theorem predecessors_eq_iff_compare {i : ι} {S : Finset ι} (hi : i ∉
       have hji : j ≠ i := fun e ↦ by simp [e] at hgt
       simp [hj, hji, compare_gt_iff_gt, hgt]
   · intro h
-    have hσi : σ i = s := by simpa [hi] using h i
+    have hσi : σ i = s := by simpa [blockLabel, hi] using h i
     ext j
-    rw [Equiv.mem_predecessors, hσi, ← compare_lt_iff_lt, h j]
+    rw [Equiv.mem_predecessors, hσi, ← compare_lt_iff_lt, h j, blockLabel]
     by_cases hj : j ∈ S <;> by_cases hji : j = i <;> simp [hj, hji]
 
 /-- For `i ∉ S`, the number of orders in which the predecessors of `i` are exactly `S` is
@@ -249,14 +227,14 @@ theorem card_filter_predecessors_eq {i : ι} {S : Finset ι} (hi : i ∉ S) :
   -- Label the players by their block and the positions by their comparison with `s`: the
   -- orders in question are the bijections respecting these labels, whose blocks have the same
   -- sizes on both sides.
-  let f : ι → Ordering := fun j ↦ if j ∈ S then .lt else if j = i then .eq else .gt
-  have hL (c : Ordering) : (univ.val.map f).count c = match c with
+  have hL (c : Ordering) : (univ.val.map (blockLabel i S)).count c = match c with
       | .lt => #S
       | .eq => 1
       | .gt => Fintype.card ι - 1 - #S := by
     rw [← Function.occCount_eq_count_map_univ, Function.occCount_eq_card_filter,
-      card_filter_ite_eq hi]
-  have hg : univ.val.map (compare · s) = univ.val.map f := Multiset.ext.mpr fun c ↦ by
+      card_filter_blockLabel_eq hi]
+  have hg : univ.val.map (compare · s) = univ.val.map (blockLabel i S) := by
+    refine Multiset.ext.mpr fun c ↦ ?_
     rw [hL, ← Function.occCount_eq_count_map_univ, Function.occCount_eq_card_filter]
     cases c
     · rw [show ({k | compare k s = .lt} : Finset _) = Iio s by ext; simp [compare_lt_iff_lt],
