@@ -142,12 +142,12 @@ theorem rank_reindex_companion_map_sub_le_one {S : Type*} [CommRing S]
   | succ n =>
     apply Matrix.rank_sub_le_one_of_col_eq _ _ (Fin.last n)
     intro j hj
-    have hj' : (j : ℕ) + 1 ≠ n + 1 := by
-      intro he
-      apply hj
-      exact Fin.ext ((Nat.add_right_cancel he).trans (Fin.val_last n).symm)
+    have hj' : (j : ℕ) + 1 ≠ n + 1 := fun he ↦ hj (Fin.ext (by
+      simp only [Fin.val_last]
+      omega))
     funext i
-    exact congrArg f (congrFun (col_reindex_companion_eq_of_ne hp hq hj') i)
+    simpa only [Matrix.col_apply, Matrix.map_apply] using
+      congrArg f (congrFun (col_reindex_companion_eq_of_ne hp hq hj') i)
 
 end Ring
 
@@ -258,7 +258,9 @@ theorem reindex_companion_mul_inv_companion_sub_one_apply_eq_zero_of_ne_zero
       simp [companion_apply, hkj, hl', j.isLt.ne]
   calc
     D i j = (D * p.companion) i k := hentry.symm
-    _ = 0 := by rw [hmul, Matrix.sub_apply, sub_eq_zero]; exact congrFun hcol i
+    _ = 0 := by
+      rw [hmul, Matrix.sub_apply, sub_eq_zero]
+      simpa only [Matrix.col_apply] using congrFun hcol i
 
 /-- For distinct monic polynomials `p` and `q` of equal degree over a domain, if `p` has unit
 constant coefficient, the product of the companion of `q` with the inverse companion of `p`,
