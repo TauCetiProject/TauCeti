@@ -12,6 +12,7 @@ public import Mathlib.RingTheory.WittVector.Complete
 import Mathlib.RingTheory.Ideal.Quotient.Operations
 import TauCeti.Algebra.MonoidAlgebra.Basic
 import TauCeti.RingTheory.AdicCompletion.Bijective
+import TauCeti.RingTheory.QuotSMulTop
 import TauCeti.RingTheory.TensorProduct.Quotient
 
 /-!
@@ -33,7 +34,7 @@ crystalline comparison for étale algebras over monoid algebras (e.g. `O_C[G]`).
 
 ## Main results
 
-* `TauCeti.WittVector.bijective_adicCompletion_map_of_constantCoeff_comp`: an `R`-algebra map
+* `AlgHom.bijective_adicCompletion_map_of_constantCoeff_comp`: an `R`-algebra map
   `k : T →ₐ[R] W(B)` into the Witt vectors of a perfect ring `B` of characteristic `p` is bijective
   on `p`-adic completions whenever `constantCoeff ∘ k` is surjective with kernel `(p)`.
 * `TauCeti.WittVector.exists_algHom_bijective_adicCompletion_of_formallySmooth`: lifts a surjective
@@ -42,13 +43,13 @@ crystalline comparison for étale algebras over monoid algebras (e.g. `O_C[G]`).
 * `TauCeti.WittVector.ker_mapRingHom_constantCoeff`: for a perfect ring `A` of characteristic `p`,
   the kernel of `AddMonoidAlgebra.mapRingHom G WittVector.constantCoeff : W(A)[G] →+* A[G]` is
   `(p)`.
-* `TauCeti.WittVector.addMonoidAlgebraToWittVector`,
-  `TauCeti.WittVector.addMonoidAlgebraToWittVector_single`,
-  `TauCeti.WittVector.addMonoidAlgebraToWittVector_single_zero`,
-  `TauCeti.WittVector.addMonoidAlgebraToWittVector_single_one`,
-  `TauCeti.WittVector.constantCoeff_addMonoidAlgebraToWittVector`: the canonical ring homomorphism
+* `RingHom.addMonoidAlgebraToWittVector`,
+  `RingHom.addMonoidAlgebraToWittVector_single`,
+  `RingHom.addMonoidAlgebraToWittVector_single_zero`,
+  `RingHom.addMonoidAlgebraToWittVector_single_one`,
+  `RingHom.addMonoidAlgebraToWittVector_coeff_zero`: the canonical ring homomorphism
   `W(A)[G] →+* W(B)` attached to `A[G] →+* B` via Teichmüller lifts, its `@[simp]` evaluation
-  lemmas on `AddMonoidAlgebra.single`, and its compatibility with `WittVector.constantCoeff`.
+  lemmas on `AddMonoidAlgebra.single`, and its zeroth Witt coordinate (`WittVector.constantCoeff`).
 * `TauCeti.WittVector.exists_algHom_addMonoidAlgebra_bijective_adicCompletion`: lifts a formally
   smooth `W(A)[G]`-algebra `T` with perfect reduction `B = A[G] ⊗_{W(A)[G]} T` to a
   `W(A)`-algebra map `k : T →ₐ[W(A)] W(B)` lifting `t ↦ 1 ⊗ₜ t` and bijective on `p`-adic
@@ -66,8 +67,9 @@ public section
 
 open Ideal TensorProduct WittVector
 
-namespace TauCeti.WittVector
+namespace AlgHom
 
+open scoped Pointwise in
 /-- If `k : T →ₐ[R] W(B)` into the Witt vectors of a perfect ring `B` of characteristic `p` has
 `constantCoeff ∘ k` surjective with kernel `(p)`, then `k` induces a bijection on `p`-adic
 completions. -/
@@ -91,33 +93,28 @@ theorem bijective_adicCompletion_map_of_constantCoeff_comp {p : ℕ} [Fact p.Pri
       rw [← h_ker_witt, RingHom.mem_ker, map_sub, sub_eq_zero]
       exact ht
     simpa [Ideal.smul_top_eq_map, Ideal.map_span] using hmem
-  · induction n with
-    | zero =>
-      intro t _
-      rw [pow_zero, Ideal.one_eq_top, Ideal.smul_top_eq_map, Ideal.map_top]
-      exact Submodule.mem_top
-    | succ n ih =>
+  · have hreg : IsSMulRegular (WittVector p B) (p : R) := by
+      intro x y hxy
+      dsimp only at hxy
+      have hmul : (x - y) * (p : WittVector p B) = 0 := by
+        rw [sub_mul, mul_comm x, mul_comm y, ← map_natCast (algebraMap R (WittVector p B)),
+          ← Algebra.smul_def, ← Algebra.smul_def, hxy, sub_self]
+      exact sub_eq_zero.mp (WittVector.eq_zero_of_p_mul_eq_zero _ hmul)
+    have h1 : (((p : R) • ⊤ : Submodule R (WittVector p B)).comap k.toLinearMap) ≤ (p : R) • ⊤ := by
       intro t ht
-      have ht_dvd : (p : WittVector p B) ^ (n + 1) ∣ k t := by
-        simpa [Ideal.smul_top_eq_map, Ideal.map_pow, Ideal.map_span, Ideal.span_singleton_pow,
-          Ideal.mem_span_singleton] using ht
-      have hp_dvd : (p : WittVector p B) ∣ k t := (dvd_pow_self _ (Nat.succ_ne_zero n)).trans ht_dvd
-      have ht_mem : t ∈ Ideal.span {(p : T)} := by
+      have hkt : k t ∈ Ideal.span {(p : WittVector p B)} := by
+        simpa [Submodule.mem_comap, ← Submodule.ideal_span_singleton_smul, Ideal.smul_top_eq_map,
+          Ideal.map_span] using ht
+      have ht' : t ∈ Ideal.span {(p : T)} := by
         rw [← h_ker, RingHom.mem_ker, RingHom.comp_apply]
-        exact RingHom.mem_ker.mp (h_ker_witt ▸ Ideal.mem_span_singleton.mpr hp_dvd)
-      obtain ⟨t', rfl⟩ := Ideal.mem_span_singleton.mp ht_mem
-      obtain ⟨z, hz⟩ := ht_dvd
-      have hkt' : k t' = (p : WittVector p B) ^ n * z := by
-        have hmul : (k t' - (p : WittVector p B) ^ n * z) * (p : WittVector p B) = 0 := by
-          rw [sub_mul, ← map_natCast k p, ← map_mul, mul_comm t', hz, map_natCast, pow_succ']
-          ring
-        exact sub_eq_zero.mp (WittVector.eq_zero_of_p_mul_eq_zero _ hmul)
-      have ht'_mem : t' ∈ (Ideal.span {(p : R)} ^ n • ⊤ : Submodule R T) := ih <| by
-        simpa [Submodule.mem_comap, Ideal.smul_top_eq_map, Ideal.map_pow, Ideal.map_span,
-          Ideal.span_singleton_pow, Ideal.mem_span_singleton] using Dvd.intro z hkt'.symm
-      rw [pow_succ', mul_smul]
-      simpa [Algebra.smul_def] using
-        Submodule.smul_mem_smul (Ideal.mem_span_singleton_self (p : R)) ht'_mem
+        exact RingHom.mem_ker.mp (h_ker_witt ▸ hkt)
+      simpa [← Submodule.ideal_span_singleton_smul, Ideal.smul_top_eq_map, Ideal.map_span] using ht'
+    simpa only [Ideal.span_singleton_pow, Submodule.ideal_span_singleton_smul] using
+      hreg.comap_pow_smul_top_le h1 n
+
+end AlgHom
+
+namespace TauCeti.WittVector
 
 /-- A surjective `W`-algebra map `q : T →ₐ[W] B` with kernel `(p)` from a formally smooth
 `W`-algebra `T` to a perfect ring `B` of characteristic `p` lifts to a `W`-algebra map
@@ -148,7 +145,7 @@ theorem exists_algHom_bijective_adicCompletion_of_formallySmooth {p : ℕ} [Fact
     e.eq_symm_apply.mp (AlgHom.congr_fun hk t)
   have h_comp : WittVector.constantCoeff.comp k.toRingHom = q.toRingHom :=
     RingHom.ext hk_coeff
-  exact ⟨k, hk_coeff, bijective_adicCompletion_map_of_constantCoeff_comp k
+  exact ⟨k, hk_coeff, k.bijective_adicCompletion_map_of_constantCoeff_comp
     (h_comp ▸ hq_surj) (h_comp ▸ hq_ker)⟩
 
 /-- For a perfect ring `A` of characteristic `p`, the kernel of the coefficientwise reduction
@@ -160,11 +157,15 @@ theorem ker_mapRingHom_constantCoeff {p : ℕ} [Fact p.Prime]
   rw [AddMonoidAlgebra.ker_mapRingHom, WittVector.ker_constantCoeff, Ideal.map_span,
     Set.image_singleton, map_natCast]
 
+end TauCeti.WittVector
+
+namespace RingHom
+
 /-- The canonical ring homomorphism `W(A)[G] →+* W(B)` attached to a ring homomorphism
 `f : A[G] →+* B`, sending `a` to `W(f ∘ single 0) a` and `g ∈ G` to the Teichmüller lift
 `[f (single g 1)]`. -/
 noncomputable def addMonoidAlgebraToWittVector {p : ℕ} [Fact p.Prime] {A G B : Type*}
-    [CommRing A] [AddCommMonoid G] [CommRing B] (f : AddMonoidAlgebra A G →+* B) :
+    [CommRing A] [AddMonoid G] [CommRing B] (f : AddMonoidAlgebra A G →+* B) :
     AddMonoidAlgebra (WittVector p A) G →+* WittVector p B :=
   AddMonoidAlgebra.liftNCRingHom
     (WittVector.map (f.comp AddMonoidAlgebra.singleZeroRingHom))
@@ -174,9 +175,9 @@ noncomputable def addMonoidAlgebraToWittVector {p : ℕ} [Fact p.Prime] {A G B :
 /-- Evaluation of `addMonoidAlgebraToWittVector f` on a monomial `single g a`. -/
 @[simp]
 theorem addMonoidAlgebraToWittVector_single {p : ℕ} [Fact p.Prime] {A G B : Type*}
-    [CommRing A] [AddCommMonoid G] [CommRing B] (f : AddMonoidAlgebra A G →+* B)
+    [CommRing A] [AddMonoid G] [CommRing B] (f : AddMonoidAlgebra A G →+* B)
     (g : G) (a : WittVector p A) :
-    addMonoidAlgebraToWittVector f (AddMonoidAlgebra.single g a) =
+    f.addMonoidAlgebraToWittVector (AddMonoidAlgebra.single g a) =
       WittVector.map (f.comp AddMonoidAlgebra.singleZeroRingHom) a *
         WittVector.teichmuller p (f (AddMonoidAlgebra.single g 1)) := by
   simp [addMonoidAlgebraToWittVector, AddMonoidAlgebra.liftNCRingHom_single,
@@ -185,28 +186,29 @@ theorem addMonoidAlgebraToWittVector_single {p : ℕ} [Fact p.Prime] {A G B : Ty
 /-- Evaluation of `addMonoidAlgebraToWittVector f` on a constant term `single 0 a`. -/
 @[simp high]
 theorem addMonoidAlgebraToWittVector_single_zero {p : ℕ} [Fact p.Prime] {A G B : Type*}
-    [CommRing A] [AddCommMonoid G] [CommRing B] (f : AddMonoidAlgebra A G →+* B)
+    [CommRing A] [AddMonoid G] [CommRing B] (f : AddMonoidAlgebra A G →+* B)
     (a : WittVector p A) :
-    addMonoidAlgebraToWittVector f (AddMonoidAlgebra.single (0 : G) a) =
+    f.addMonoidAlgebraToWittVector (AddMonoidAlgebra.single (0 : G) a) =
       WittVector.map (f.comp AddMonoidAlgebra.singleZeroRingHom) a := by
   rw [addMonoidAlgebraToWittVector_single, ← AddMonoidAlgebra.one_def, map_one, map_one, mul_one]
 
 /-- Evaluation of `addMonoidAlgebraToWittVector f` on a monoid element `single g 1`. -/
 @[simp high]
 theorem addMonoidAlgebraToWittVector_single_one {p : ℕ} [Fact p.Prime] {A G B : Type*}
-    [CommRing A] [AddCommMonoid G] [CommRing B] (f : AddMonoidAlgebra A G →+* B) (g : G) :
-    addMonoidAlgebraToWittVector f (AddMonoidAlgebra.single g 1) =
+    [CommRing A] [AddMonoid G] [CommRing B] (f : AddMonoidAlgebra A G →+* B) (g : G) :
+    f.addMonoidAlgebraToWittVector (AddMonoidAlgebra.single g 1) =
       WittVector.teichmuller p (f (AddMonoidAlgebra.single g 1)) := by
   rw [addMonoidAlgebraToWittVector_single, map_one, one_mul]
 
-/-- Composing `addMonoidAlgebraToWittVector f` with `WittVector.constantCoeff` agrees with reducing
-coefficients via `constantCoeff` and then applying `f`. -/
-theorem constantCoeff_addMonoidAlgebraToWittVector {p : ℕ} [Fact p.Prime] {A G B : Type*}
-    [CommRing A] [AddCommMonoid G] [CommRing B] (f : AddMonoidAlgebra A G →+* B)
+/-- The zeroth Witt coordinate of `addMonoidAlgebraToWittVector f w` agrees with reducing
+coefficients via `WittVector.constantCoeff` and then applying `f`. -/
+@[simp]
+theorem addMonoidAlgebraToWittVector_coeff_zero {p : ℕ} [Fact p.Prime] {A G B : Type*}
+    [CommRing A] [AddMonoid G] [CommRing B] (f : AddMonoidAlgebra A G →+* B)
     (w : AddMonoidAlgebra (WittVector p A) G) :
-    WittVector.constantCoeff (addMonoidAlgebraToWittVector f w) =
+    (f.addMonoidAlgebraToWittVector w).coeff 0 =
       f (AddMonoidAlgebra.mapRingHom G WittVector.constantCoeff w) := by
-  have h_eq : WittVector.constantCoeff.comp (addMonoidAlgebraToWittVector f) =
+  have h_eq : WittVector.constantCoeff.comp f.addMonoidAlgebraToWittVector =
       f.comp (AddMonoidAlgebra.mapRingHom G (WittVector.constantCoeff (p := p))) := by
     apply AddMonoidAlgebra.ringHom_ext'
     · ext a
@@ -214,6 +216,10 @@ theorem constantCoeff_addMonoidAlgebraToWittVector {p : ℕ} [Fact p.Prime] {A G
     · ext g
       simp [AddMonoidAlgebra.of_apply]
   exact RingHom.congr_fun h_eq w
+
+end RingHom
+
+namespace TauCeti.WittVector
 
 /-- Let `A` be a perfect ring of characteristic `p`, `G` an additive commutative monoid, and `T` a
 formally smooth `W(A)[G]`-algebra whose reduction `B = A[G] ⊗_{W(A)[G]} T` is perfect of
@@ -246,12 +252,11 @@ theorem exists_algHom_addMonoidAlgebra_bijective_adicCompletion {p : ℕ} [Fact 
   let W := AddMonoidAlgebra (WittVector p A) G
   let B := AddMonoidAlgebra A G ⊗[W] T
   let _ : Algebra W (WittVector p B) :=
-    (addMonoidAlgebraToWittVector (Algebra.TensorProduct.includeLeftRingHom
-      (R := W) (A := AddMonoidAlgebra A G) (B := T))).toAlgebra
+    (Algebra.TensorProduct.includeLeftRingHom
+      (R := W) (A := AddMonoidAlgebra A G) (B := T)).addMonoidAlgebraToWittVector.toAlgebra
   have h_comm : ∀ w : W, WittVector.constantCoeff (algebraMap W (WittVector p B) w) =
       algebraMap W B w := fun w ↦ by
-    rw [RingHom.algebraMap_toAlgebra, constantCoeff_addMonoidAlgebraToWittVector, ← hAG,
-      Algebra.TensorProduct.includeLeftRingHom_apply, Algebra.TensorProduct.algebraMap_apply]
+    simp [W, B, RingHom.algebraMap_toAlgebra, ← hAG, Algebra.TensorProduct.algebraMap_apply]
   have h_surj_AG : Function.Surjective (algebraMap W (AddMonoidAlgebra A G)) := by
     rw [hAG]
     exact AddMonoidAlgebra.mapRingHom_surjective (WittVector.constantCoeff_surjective p)
@@ -278,7 +283,7 @@ theorem exists_algHom_addMonoidAlgebra_bijective_adicCompletion {p : ℕ} [Fact 
       (Algebra.TensorProduct.includeRight (R := W) (A := AddMonoidAlgebra A G)
         (B := T)).toRingHom :=
     RingHom.ext hk_coeff
-  exact ⟨k', hk_coeff, bijective_adicCompletion_map_of_constantCoeff_comp k'
+  exact ⟨k', hk_coeff, k'.bijective_adicCompletion_map_of_constantCoeff_comp
     (h_comp ▸ hq_surj) (h_comp ▸ hq_ker)⟩
 
 end TauCeti.WittVector
