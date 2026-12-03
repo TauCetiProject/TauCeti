@@ -128,20 +128,6 @@ private theorem seamedPathOfMap_apply {γ γ₀ : SeamedPath ψ} (F : ℝ × ℝ
     (seamedPathOfMap F hF hseam h₀ h₁ s).val t = F (s, t) :=
   SeamedPath.continuousFamily_apply _ _ _ s t
 
-/-- Two paths of seamed paths are homotopic when a jointly continuous family `K (a, s)` of seamed
-paths joins them, with ends `γ` and `γ₀` for every `a`. -/
-private theorem homotopic_of_seamed_square {γ γ₀ : SeamedPath ψ} {p q : Path γ γ₀}
-    (K : (I × I) × I → M) (hK : Continuous K) (hseam : ∀ x, K (x, 1) = ψ (K (x, 0)))
-    (hp : ∀ s t, K ((0, s), t) = (p s).val t) (hq : ∀ s t, K ((1, s), t) = (q s).val t)
-    (h₀ : ∀ a t, K ((a, 0), t) = γ.val t) (h₁ : ∀ a t, K ((a, 1), t) = γ₀.val t) :
-    p.Homotopic q :=
-  Path.homotopic_of_continuous_square (SeamedPath.continuousFamily K hK hseam)
-    (SeamedPath.continuousFamily K hK hseam).continuous
-    (fun s ↦ SeamedPath.ext fun t ↦ by simpa using hp s t)
-    (fun s ↦ SeamedPath.ext fun t ↦ by simpa using hq s t)
-    (fun a ↦ SeamedPath.ext fun t ↦ by simpa using h₀ a t)
-    (fun a ↦ SeamedPath.ext fun t ↦ by simpa using h₁ a t)
-
 end Family
 
 /-! ### A model of the path of seamed paths which is smooth near the seam -/
@@ -243,7 +229,6 @@ private theorem seamMid_one_left {a : I} (t : ℝ) :
   rw [seamMid_eq_of_projIcc (δ := γ₀) (by rw [h1]; exact P.target)
     (fun b ↦ by rw [h1, H.target]), hγ₀, coe_collaredSmoothTransitionUnit_eq]
 
-omit hγ in
 /-- The middle part is jointly continuous in the shrinking parameter, `v` and `t`. -/
 private theorem continuous_seamMid (hc : ∀ s, c s = (P s).val 0) :
     Continuous fun q : I × ℝ × ℝ ↦ seamMid P H q.1 q.2.1 q.2.2 := by
@@ -387,8 +372,8 @@ private theorem homotopic_seamModel_zero (hc : ∀ s, c s = (P s).val 0)
       (hσ.comp continuous_fst)))).prodMk
       (continuous_collaredSmoothTransitionLineMapUnit.comp
         ((hρ.comp continuous_fst).prodMk continuous_snd)))
-  refine homotopic_of_seamed_square K hK (fun x ↦ ?_) (fun s t ↦ ?_) (fun s t ↦ ?_)
-    (fun a t ↦ ?_) (fun a t ↦ ?_)
+  refine SeamedPath.homotopic_of_continuous_square K hK (fun x ↦ ?_) (fun s t ↦ ?_)
+    (fun s t ↦ ?_) (fun a t ↦ ?_) (fun a t ↦ ?_)
   · simp only [K, collaredSmoothTransitionLineMapUnit_one_right,
       collaredSmoothTransitionLineMapUnit_zero_right, SeamedPath.apply_one]
   · have h₁ : σ' (0, s) = s := by simp [σ']
@@ -416,13 +401,12 @@ private theorem homotopic_seamModel_zero (hc : ∀ s, c s = (P s).val 0)
     have h₀ : projIcc (0 : ℝ) 1 zero_le_one (σ' (a, 1)) = 1 := projIcc_of_right_le _ h₁
     simp only [K, h₂, collaredSmoothTransitionLineMapUnit_zero_left, h₀, P.target]
 
-include hgψ hg₀ψ hγ hγ₀ in
+include hg hg₀ hgψ hg₀ψ hγ hγ₀ in
 /-- Shrinking the tracks of `H` is a homotopy of the model through paths of seamed paths. -/
 private theorem homotopic_seamModel (hc : ∀ s, c s = (P s).val 0) {p q : Path γ γ₀}
     (hp : ∀ s t : I, (p s).val t = seamModel P g g₀ H 0 (s, t))
-    (hq : ∀ s t : I, (q s).val t = seamModel P g g₀ H 1 (s, t)) (hg : Continuous g)
-    (hg₀ : Continuous g₀) : p.Homotopic q :=
-  homotopic_of_seamed_square
+    (hq : ∀ s t : I, (q s).val t = seamModel P g g₀ H 1 (s, t)) : p.Homotopic q :=
+  SeamedPath.homotopic_of_continuous_square
     (fun x : (I × I) × I ↦ seamModel P g g₀ H x.1.1 ((x.1.2 : ℝ), (x.2 : ℝ)))
     ((continuous_seamModel hg hg₀ hγ hγ₀ hc).comp ((continuous_fst.comp continuous_fst).prodMk
       ((continuous_subtypeVal.comp (continuous_snd.comp continuous_fst)).prodMk
@@ -430,6 +414,11 @@ private theorem homotopic_seamModel (hc : ∀ s, c s = (P s).val 0) {p q : Path 
     (fun x ↦ by simpa using seamModel_seam hgψ hg₀ψ x.1 x.2) (fun s t ↦ (hp s t).symm)
     (fun s t ↦ (hq s t).symm) (fun a t ↦ by simpa using (seamModel_zero a t).trans (hγ t).symm)
     (fun a t ↦ by simpa using (seamModel_one a t).trans (hγ₀ t).symm)
+
+/-- A path extended to the line reads the path at the projection onto `[0, 1]`. -/
+private theorem pathExtend_eq_apply_projIcc {x y : M} (δ : Path x y) (v : ℝ) :
+    δ.extend v = δ (projIcc 0 1 zero_le_one v) :=
+  IccExtend_apply zero_le_one δ v
 
 include hγ hγ₀ in
 /-- Near the seam `t = 0` of the strip `1/4 < s < 3/4`, the model with full tracks is the smooth
@@ -442,8 +431,7 @@ private theorem seamModel_one_eq_extend {z : ℝ × ℝ} (hz₁ : 1 / 4 < z.1) (
       ← Icc.coe_zero, ← hγ]
   rcases le_or_gt z.1 (2 / 3) with hs' | hs'
   · rw [seamModel_of_mem hs hs', seamMid_of_le (by linarith), one_mul, seamCut_of_le ht,
-      H.apply_one]
-    rfl
+      H.apply_one, Path.coe_toContinuousMap, pathExtend_eq_apply_projIcc]
   · rw [seamModel_of_gt hs', seamRamp_of_ge (by linarith), collaredSmoothTransitionLineMap_one_left,
       collaredSmoothTransition_eq_zero_of_le (by linarith), c'.extend_of_one_le (by linarith),
       ← Icc.coe_zero, ← hγ₀]
@@ -459,13 +447,12 @@ private theorem seamModel_one_eq_extend' {z : ℝ × ℝ} (hz₁ : 1 / 4 < z.1) 
       ← zero_add (1 : ℝ), hgψ, ← Icc.coe_zero, ← hγ]
   rcases le_or_gt z.1 (2 / 3) with hs' | hs'
   · rw [seamModel_of_mem hs hs', seamMid_of_ge (by linarith), one_mul,
-      seamCut_of_le (by linarith), H.apply_one]
-    rfl
+      seamCut_of_le (by linarith), H.apply_one, Path.coe_toContinuousMap,
+      pathExtend_eq_apply_projIcc]
   · rw [seamModel_of_gt hs', seamRamp_of_ge (by linarith), collaredSmoothTransitionLineMap_one_left,
       collaredSmoothTransition_eq_one_of_ge (by linarith), c'.extend_of_one_le (by linarith),
       ← zero_add (1 : ℝ), hg₀ψ, ← Icc.coe_zero, ← hγ₀]
 
-omit hγ hγ₀ in
 /-- The model takes its values in the images of `g`, `g₀`, the homotopy `H`, its image under `ψ`,
 and the path `P`, once `t` is confined to `[-1/4, 5/4]`. -/
 private theorem seamModel_mem {a : I} {z : ℝ × ℝ} (ht : z.2 ∈ Icc (-1 / 4 : ℝ) (5 / 4)) :
@@ -650,7 +637,8 @@ private theorem homotopic_of_seamSmoothing (hgψ : ∀ t, g (t + 1) = ψ (g t))
     (hKS : ∀ a, ∀ z ∈ seamFixedSet, K (a, z) = seamModel P g g₀ H 1 z) {p q : Path γ γ₀}
     (hp : ∀ s t : I, (p s).val t = seamModel P g g₀ H 1 (s, t))
     (hq : ∀ s t : I, (q s).val t = K (1, (s, t))) : p.Homotopic q := by
-  refine homotopic_of_seamed_square (fun x : (I × I) × I ↦ K (x.1.1, ((x.1.2 : ℝ), (x.2 : ℝ))))
+  refine SeamedPath.homotopic_of_continuous_square
+    (fun x : (I × I) × I ↦ K (x.1.1, ((x.1.2 : ℝ), (x.2 : ℝ))))
     (hK.comp ((continuous_fst.comp continuous_fst).prodMk
       ((continuous_subtypeVal.comp (continuous_snd.comp continuous_fst)).prodMk
         (continuous_subtypeVal.comp continuous_snd)))) (fun x ↦ ?_)
@@ -758,8 +746,9 @@ theorem exists_contMDiff_seamed_homotopic (hψ : ContMDiff J J n ψ)
   have h₀ : P.Homotopic P₀ :=
     homotopic_seamModel_zero hγ hγ₀ hc fun s t ↦ seamedPathOfMap_apply _ _ _ _ _ s t
   have h₁ : P₀.Homotopic P₁ :=
-    homotopic_seamModel hgψ hg₀ψ hγ hγ₀ hc (fun s t ↦ seamedPathOfMap_apply _ _ _ _ _ s t)
-      (fun s t ↦ seamedPathOfMap_apply _ _ _ _ _ s t) hg.continuous hg₀.continuous
+    homotopic_seamModel hg.continuous hg₀.continuous hgψ hg₀ψ hγ hγ₀ hc
+      (fun s t ↦ seamedPathOfMap_apply _ _ _ _ _ s t)
+      (fun s t ↦ seamedPathOfMap_apply _ _ _ _ _ s t)
   have h₂ : P₁.Homotopic P' :=
     homotopic_of_seamSmoothing hgψ hg₀ψ hγ hγ₀ hK hK₀ hKS
       (fun s t ↦ seamedPathOfMap_apply _ _ _ _ _ s t)
