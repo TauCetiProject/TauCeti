@@ -19,7 +19,8 @@ The category morphism type `A ⟶ B` is the type required by the Jacobian's univ
 factorization from the Jacobian to another abelian variety must preserve the group law, rather than
 being only a morphism of the underlying schemes. The characteristic lemmas expose preservation of
 the unit, multiplication, and inverse, as well as the forgetful functors to schemes over `Spec K`
-and to schemes.
+and to schemes. The pullback `Hom.stalkMapZeroPoint` at the identity also respects evaluation
+along the zero section and the identification of the residue field with `K`.
 
 No external mathematics is vendored; the implementation reuses Mathlib's `CommGrp` category and
 its `IsMonHom` API for group objects in a cartesian monoidal category.
@@ -165,6 +166,93 @@ lemma Hom.toSchemeHom_id (A : AbelianVariety K) :
 lemma Hom.toSchemeHom_comp {A B C : AbelianVariety K} (f : A ⟶ B) (g : B ⟶ C) :
     Hom.toSchemeHom (f ≫ g) = Hom.toSchemeHom f ≫ Hom.toSchemeHom g :=
   congrArg Over.Hom.left (Hom.toOverHom_comp f g)
+
+/-- A homomorphism of abelian varieties sends the identity point to the identity point. -/
+@[simp]
+lemma Hom.toSchemeHom_zeroPoint {A B : AbelianVariety K} (f : A ⟶ B) :
+    (Hom.toSchemeHom f) A.zeroPoint = B.zeroPoint := by
+  have h : A.zeroSection ≫ (Hom.toSchemeHom f) = B.zeroSection :=
+    congrArg Over.Hom.left (Hom.one_hom f)
+  rw [A.zeroPoint_def, B.zeroPoint_def, ← h]
+  exact (Scheme.Hom.comp_apply A.zeroSection (Hom.toSchemeHom f)
+    (IsLocalRing.closedPoint K)).symm
+
+/-- Pull back germs at the identity along an abelian variety homomorphism `f`. -/
+noncomputable def Hom.stalkMapZeroPoint {A B : AbelianVariety K} (f : A ⟶ B) :
+    B.toScheme.presheaf.stalk B.zeroPoint ⟶ A.toScheme.presheaf.stalk A.zeroPoint :=
+  (B.toScheme.presheaf.stalkCongr (.of_eq (Hom.toSchemeHom_zeroPoint f).symm)).hom ≫
+    (Hom.toSchemeHom f).stalkMap A.zeroPoint
+
+/-- `stalkMapZeroPoint` is the pullback on stalks after identifying the image of the identity.
+This is not a simp rule, so that the identity and composition rules can simplify pullbacks
+without exposing the point transport. -/
+lemma Hom.stalkMapZeroPoint_eq_stalkCongr_comp {A B : AbelianVariety K} (f : A ⟶ B) :
+    Hom.stalkMapZeroPoint f =
+      (B.toScheme.presheaf.stalkCongr (.of_eq (Hom.toSchemeHom_zeroPoint f).symm)).hom ≫
+        (Hom.toSchemeHom f).stalkMap A.zeroPoint := by
+  rw [Hom.stalkMapZeroPoint]
+
+/-- Pullback at the identity is a local ring homomorphism. -/
+instance Hom.isLocalHom_stalkMapZeroPoint {A B : AbelianVariety K} (f : A ⟶ B) :
+    IsLocalHom (Hom.stalkMapZeroPoint f).hom := by
+  rw [Hom.stalkMapZeroPoint_eq_stalkCongr_comp]
+  infer_instance
+
+/-- Pullback along the identity leaves germs at the identity unchanged. -/
+@[simp]
+lemma Hom.stalkMapZeroPoint_id (A : AbelianVariety K) : Hom.stalkMapZeroPoint (𝟙 A) = 𝟙 _ := by
+  rw [Hom.stalkMapZeroPoint_eq_stalkCongr_comp,
+    Scheme.Hom.stalkMap_congr_hom _ _ (Hom.toSchemeHom_id A),
+    Scheme.Hom.stalkMap_id]
+  simp only [TopCat.Presheaf.stalkCongr_hom]
+  refine (TopCat.Presheaf.stalkSpecializes_comp_assoc _ _ _ _).trans ?_
+  exact (congrArg (fun k ↦ k ≫ 𝟙 _) (TopCat.Presheaf.stalkSpecializes_refl _ _)).trans
+    (Category.id_comp _)
+
+/-- Pullback on the stalks at the identity reverses composition. -/
+@[simp]
+lemma Hom.stalkMapZeroPoint_comp {A B C : AbelianVariety K} (f : A ⟶ B) (g : B ⟶ C) :
+    Hom.stalkMapZeroPoint (f ≫ g) = Hom.stalkMapZeroPoint g ≫ (Hom.stalkMapZeroPoint f) := by
+  simp only [Hom.stalkMapZeroPoint_eq_stalkCongr_comp]
+  rw [Scheme.Hom.stalkMap_congr_hom _ _ (Hom.toSchemeHom_comp f g), Scheme.Hom.stalkMap_comp]
+  simp only [TopCat.Presheaf.stalkCongr_hom, Category.assoc]
+  rw [← Scheme.Hom.stalkSpecializes_stalkMap_assoc (Hom.toSchemeHom g) _ _
+    (Hom.toSchemeHom_zeroPoint f).ge]
+  exact (TopCat.Presheaf.stalkSpecializes_comp_assoc _ _ _ _).trans
+    (TopCat.Presheaf.stalkSpecializes_comp_assoc _ _ _ _).symm
+
+/-- `stalkMapZeroPoint f` followed by evaluation along the source zero section is evaluation
+along the target zero section, with the stalks identified by `zeroPoint_def`. -/
+lemma Hom.stalkMapZeroPoint_stalkClosedPointTo {A B : AbelianVariety K} (f : A ⟶ B) :
+    Hom.stalkMapZeroPoint f ≫
+        (A.toScheme.presheaf.stalkCongr (.of_eq A.zeroPoint_def)).hom ≫
+        Scheme.stalkClosedPointTo A.zeroSection =
+      (B.toScheme.presheaf.stalkCongr (.of_eq B.zeroPoint_def)).hom ≫
+        Scheme.stalkClosedPointTo B.zeroSection := by
+  have h : B.zeroSection = A.zeroSection ≫ (Hom.toSchemeHom f) :=
+    (congrArg Over.Hom.left (Hom.one_hom f)).symm
+  simp only [Hom.stalkMapZeroPoint_eq_stalkCongr_comp, Scheme.stalkClosedPointTo]
+  let p : Spec (CommRingCat.of K) := IsLocalRing.closedPoint (CommRingCat.of K)
+  rw [Scheme.Hom.stalkMap_congr_hom _ _ h p, Scheme.Hom.stalkMap_comp]
+  simp only [Category.assoc]
+  rw [Scheme.Hom.stalkMap_congr_assoc _ _ rfl A.zeroPoint (A.zeroSection p) A.zeroPoint_def]
+  simp only [TopCat.Presheaf.stalkCongr_hom]
+  exact (TopCat.Presheaf.stalkSpecializes_comp_assoc _ _ _ _).trans
+    (TopCat.Presheaf.stalkSpecializes_comp_assoc _ _ _ _).symm
+
+/-- Under `zeroResidueFieldRingEquiv`, the residue field map induced by `stalkMapZeroPoint f`
+is the identity on the ground field `K`. This rule simplifies the composite before
+`zeroResidueFieldRingEquiv_apply` expands the evaluation map. -/
+@[simp↓]
+lemma Hom.zeroResidueFieldRingEquiv_map {A B : AbelianVariety K} (f : A ⟶ B)
+    (r : IsLocalRing.ResidueField (B.toScheme.presheaf.stalk B.zeroPoint)) :
+    A.zeroResidueFieldRingEquiv (IsLocalRing.ResidueField.map (Hom.stalkMapZeroPoint f).hom r) =
+      B.zeroResidueFieldRingEquiv r := by
+  obtain ⟨x, rfl⟩ := IsLocalRing.residue_surjective r
+  rw [IsLocalRing.ResidueField.map_residue]
+  rw [zeroResidueFieldRingEquiv_residue, zeroResidueFieldRingEquiv_residue]
+  simpa only [ConcreteCategory.comp_apply] using
+    congrArg (fun (F : _ ⟶ CommRingCat.of K) ↦ F x) (Hom.stalkMapZeroPoint_stalkClosedPointTo f)
 
 /-- The underlying scheme morphism of an abelian-variety homomorphism commutes with the structure
 morphisms to `Spec K`. -/
