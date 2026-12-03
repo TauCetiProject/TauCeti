@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Toric.Delzant.Equiv
-public import TauCeti.Geometry.Toric.Delzant.Labeled
+public import TauCeti.Geometry.Toric.Delzant.Labeled.Basic
 
 /-!
 # Equivalent labeled polytopes
@@ -87,15 +87,12 @@ theorem labeledActiveLattice_comp {e : ι' → ι} (he : Function.Surjective e)
 /-- Relabelling the facets along a bijection preserves rational simplicity. -/
 theorem IsRationalSimple.comp_equiv (hΔ : IsRationalSimple i u c) (e : ι' ≃ ι) :
     IsRationalSimple i (u ∘ e) (c ∘ e) := by
-  have hP : facetPolyhedron i (u ∘ e) (c ∘ e) = facetPolyhedron i u c :=
-    facetPolyhedron_comp e.surjective
-  refine ⟨by rw [hP]; exact hΔ.isBounded, fun x hx ↦ ?_, fun j ↦ ?_, fun j ↦ hΔ.isPrimitive (e j)⟩
-  · rw [hP] at hx
-    rw [activeSet_facetPairing_comp, ncard_preimage_of_injective_subset_range e.injective
-      (by simp), hΔ.ncard_activeSet x hx]
-  · obtain ⟨x, hx, hxj⟩ := hΔ.irredundant (e j)
-    refine ⟨x, by rwa [hP], ?_⟩
-    rw [activeSet_facetPairing_comp, hxj, ← image_singleton, e.preimage_image]
+  refine ⟨isBounded_facetPolyhedron_comp e.surjective hΔ.isBounded, fun x hx ↦ ?_,
+    fun j ↦ exists_activeSet_facetPairing_comp_eq_singleton e.injective (hΔ.irredundant (e j)),
+    fun j ↦ hΔ.isPrimitive (e j)⟩
+  rw [facetPolyhedron_comp e.surjective] at hx
+  rw [activeSet_facetPairing_comp, ncard_preimage_of_injective_subset_range e.injective
+    (by simp), hΔ.ncard_activeSet x hx]
 
 /-- Relabelling the facets along a bijection does not change whether the presentation is rational
 simple. -/
@@ -123,16 +120,11 @@ theorem labeledActiveLattice_add (x : StrongDual ℝ V) :
 /-- Translating a rational simple presentation by `y` gives a rational simple presentation. -/
 theorem IsRationalSimple.add (hΔ : IsRationalSimple i u c) :
     IsRationalSimple i u (fun j ↦ c j + y (i (u j))) := by
-  refine ⟨?_, fun x hx ↦ ?_, fun j ↦ ?_, hΔ.isPrimitive⟩
-  · rw [facetPolyhedron_add]
-    exact hΔ.isBounded.vadd y
-  · rw [← add_neg_cancel_left y x] at hx ⊢
-    rw [activeSet_add]
-    exact hΔ.ncard_activeSet _ ((add_mem_extremePoints_facetPolyhedron_iff y _).1 hx)
-  · obtain ⟨x, hx, hxj⟩ := hΔ.irredundant j
-    refine ⟨y + x, ?_, by rw [activeSet_add, hxj]⟩
-    rw [facetPolyhedron_add]
-    exact vadd_mem_vadd_set hx
+  refine ⟨isBounded_facetPolyhedron_add y hΔ.isBounded, fun x hx ↦ ?_,
+    fun j ↦ exists_activeSet_facetPairing_add_eq_singleton y (hΔ.irredundant j), hΔ.isPrimitive⟩
+  rw [← add_neg_cancel_left y x] at hx ⊢
+  rw [activeSet_add]
+  exact hΔ.ncard_activeSet _ ((add_mem_extremePoints_facetPolyhedron_iff y _).1 hx)
 
 /-- Translating a facet presentation does not change whether it is rational simple. -/
 @[simp]

@@ -41,6 +41,9 @@ changes of coordinates.
 
 * `TauCeti.Toric.facetPolyhedron_comp`, `TauCeti.Toric.isDelzant_comp_equiv_iff`: relabelling
   the facets.
+* `TauCeti.Toric.isBounded_facetPolyhedron_comp`,
+  `TauCeti.Toric.exists_activeSet_facetPairing_comp_eq_singleton`: boundedness and irredundancy
+  of the constraints survive relabelling.
 * `TauCeti.Toric.comp_mem_facetPolyhedron_iff`, `TauCeti.Toric.isSmoothVertex_comp_iff`,
   `TauCeti.Toric.isDelzant_congr`: transport along an isomorphism of lattices.
 * `TauCeti.Toric.isBounded_facetPolyhedron_comp_left`,
@@ -103,17 +106,31 @@ theorem isSmoothVertex_comp_equiv_iff (e : ι' ≃ ι) {x : StrongDual ℝ V} :
   · rintro ⟨b, hb⟩
     exact ⟨b.reindex σ.symm, fun j ↦ by simp [σ, hb]⟩
 
+/-- Listing the facets along a surjection `e` keeps a bounded polyhedron bounded. -/
+theorem isBounded_facetPolyhedron_comp {e : ι' → ι} (he : Function.Surjective e)
+    (h : Bornology.IsBounded (facetPolyhedron i u c)) :
+    Bornology.IsBounded (facetPolyhedron i (u ∘ e) (c ∘ e)) := by
+  rwa [facetPolyhedron_comp he]
+
+/-- Listing the facets along an injection `e`: if the constraint `e j` is the only active one at
+some point of the polyhedron, then `j` is the only active one at that point of the polyhedron of
+the relabelled constraints. -/
+theorem exists_activeSet_facetPairing_comp_eq_singleton {e : ι' → ι}
+    (he : Function.Injective e) {j : ι'}
+    (h : ∃ x ∈ facetPolyhedron i u c, activeSet (facetPairing i u) c x = {e j}) :
+    ∃ x ∈ facetPolyhedron i (u ∘ e) (c ∘ e),
+      activeSet (facetPairing i (u ∘ e)) (c ∘ e) x = {j} := by
+  obtain ⟨x, hx, hxj⟩ := h
+  refine ⟨x, mem_facetPolyhedron.2 fun k ↦ mem_facetPolyhedron.1 hx (e k), ?_⟩
+  rw [activeSet_facetPairing_comp, hxj, ← image_singleton, he.preimage_image]
+
 /-- Relabelling the facets along a bijection preserves the Delzant property. -/
 theorem IsDelzant.comp_equiv (hΔ : IsDelzant i u c) (e : ι' ≃ ι) :
     IsDelzant i (u ∘ e) (c ∘ e) := by
-  have hP : facetPolyhedron i (u ∘ e) (c ∘ e) = facetPolyhedron i u c :=
-    facetPolyhedron_comp e.surjective
-  refine ⟨by rw [hP]; exact hΔ.isBounded, fun x hx ↦ ?_, fun j ↦ ?_⟩
-  · rw [hP] at hx
-    exact (isSmoothVertex_comp_equiv_iff e).2 (hΔ.isSmoothVertex x hx)
-  obtain ⟨x, hx, hxj⟩ := hΔ.irredundant (e j)
-  refine ⟨x, by rwa [hP], ?_⟩
-  rw [activeSet_facetPairing_comp, hxj, ← image_singleton, e.preimage_image]
+  refine ⟨isBounded_facetPolyhedron_comp e.surjective hΔ.isBounded, fun x hx ↦ ?_,
+    fun j ↦ exists_activeSet_facetPairing_comp_eq_singleton e.injective (hΔ.irredundant (e j))⟩
+  rw [facetPolyhedron_comp e.surjective] at hx
+  exact (isSmoothVertex_comp_equiv_iff e).2 (hΔ.isSmoothVertex x hx)
 
 /-- Relabelling the facets along a bijection does not change whether the presentation is
 Delzant. -/
