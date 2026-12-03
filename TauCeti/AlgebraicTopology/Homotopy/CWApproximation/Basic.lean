@@ -355,8 +355,7 @@ variable {X}
 /-- **CW approximation of a pair** (Hatcher, Example 4.14). Let `i : A ⟶ X` be a map of
 path-connected spaces, for instance the inclusion of a path-connected subspace. There are a CW
 complex `C`, a relative CW complex `j : C ⟶ W` and weak homotopy equivalences `g : C ⟶ A` and
-`h : W ⟶ X` with `j ≫ h = g ≫ i`. Here `g` is the CW approximation `TauCeti.cwApproximationMap`
-of `A`, and `j` and `h` are the relative CW approximation of `g ≫ i`. -/
+`h : W ⟶ X` with `j ≫ h = g ≫ i`. -/
 theorem exists_relativeCWComplex_cwApproximation_pair {A : TopCat.{u}} (i : A ⟶ X)
     [PathConnectedSpace A] [PathConnectedSpace X] :
     ∃ (C W : TopCat.{u}) (_ : TopCat.CWComplex C) (j : C ⟶ W) (_ : TopCat.RelativeCWComplex j)
