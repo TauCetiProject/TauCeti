@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Topology.Homotopy.TopCat.ToSSet
 public import TauCeti.AlgebraicTopology.SimplicialSet.ProdStdSimplex.One
-public import TauCeti.AlgebraicTopology.SimplicialSet.TopAdj
+public import TauCeti.AlgebraicTopology.SimplicialSet.Realization.Basic
 public import TauCeti.AlgebraicTopology.SimplicialSet.TrivialFibration
 public import TauCeti.AlgebraicTopology.SimplicialSet.WeakEquivalence
 
@@ -72,7 +72,7 @@ coupling of `s` with the distribution `(1 - t, t)` on `Fin 2`, which is natural 
 public section
 
 open CategoryTheory MonoidalCategory Opposite Convexity Simplicial MorphismProperty
-  HomotopicalAlgebra
+  HomotopicalAlgebra CartesianMonoidalCategory
 
 open TauCeti (prefixSum)
 
@@ -216,6 +216,19 @@ private noncomputable def prismMeasure (s : StdSimplex ℝ (Fin (p + 1))) (t : I
 private lemma prismMeasure_weights (s : StdSimplex ℝ (Fin (p + 1))) (t : I)
     (x : Fin (p + 1) × Fin 2) : (prismMeasure s t).weights x = prismWeights s t x := rfl
 
+private lemma map_fst_prismMeasure (s : StdSimplex ℝ (Fin (p + 1))) (t : I) :
+    (prismMeasure s t).map Prod.fst = s := by
+  classical
+  ext i
+  simp only [StdSimplex.weights_map_apply, Fintype.sum_prod_type,
+    Finset.sum_filter, prismMeasure_weights, Fin.sum_univ_two]
+  rw [Finset.sum_add_distrib]
+  simp only [Finset.sum_ite_eq', Finset.mem_univ, ite_true, prismWeights, clamp_zero, clamp_one]
+  have h := TauCeti.prefixSum_succ i.isLt (x := s.weights)
+  simp only [Fin.eta] at h
+  linarith [min_add_max (prefixSum (i.val + 1) s.weights) (1 - t),
+    min_add_max (prefixSum i.val s.weights) (1 - t)]
+
 /-- The `k`th closed piece of the prism `Δᵖ × I`, the realization of the `k`th nondegenerate
 `(p + 1)`-simplex of `Δ[p] ⊗ Δ[1]`. -/
 private def piece (k : Fin (p + 1)) : Set (StdSimplex ℝ (Fin (p + 1)) × I) :=
@@ -337,6 +350,19 @@ private lemma prism_eq {s : StdSimplex ℝ (Fin (p + 1))} {t : I} {n : ℕ}
     (h : StdSimplex.map (prodStdSimplex.objEquiv x) w = prismMeasure s t) :
     prism p (s, t) = toTopObjMk x w :=
   prismFun_eq x w h
+
+/-- Projecting a triangulated prism onto its simplex recovers the simplex coordinate. -/
+@[simp]
+lemma toTop_fst_prism (s : StdSimplex ℝ (Fin (p + 1))) (t : I) :
+    toTop.map (fst Δ[p] Δ[1]) (prism.{u} p (s, t)) =
+      (SimplexCategory.toTopHomeo ⦋p⦌).symm s := by
+  obtain ⟨k, hk⟩ := exists_mem_piece (s, t)
+  rw [prism_eq _ _ (map_pieceWeights.{u} k (s, t) hk), toTop_map_toTopObjMk]
+  apply (SimplexCategory.toTopHomeo ⦋p⦌).injective
+  rw [stdSimplex.toTopHomeo_toTopObjMk, Homeomorph.apply_symm_apply]
+  have h := congrArg (StdSimplex.map (R := ℝ) Prod.fst) (map_pieceWeights.{u} k (s, t) hk)
+  rw [StdSimplex.map_map, map_fst_prismMeasure] at h
+  exact h
 
 /-- The vertex coordinates of the prism are natural in the simplex. -/
 private lemma map_prismMeasure {m n : ℕ} (f : Fin (m + 1) →o Fin (n + 1))
@@ -518,6 +544,24 @@ lemma toTopCylinder_toTopObjMk {n : ℕ} (x : X _⦋n⦌) (w : StdSimplex ℝ (F
   have h := apply_toTopObjMk ((sSetTopAdj.homEquiv _ _).symm (cylinderPaths X)) x w
   rw [Equiv.apply_symm_apply] at h
   exact DFunLike.congr_fun h t
+
+/-- The triangulation of realized cylinders commutes with simplicial maps. -/
+lemma toTopCylinder_naturality (f : X ⟶ Y) (z : |X|) (t : I) :
+    toTop.map (f ▷ Δ[1]) (toTopCylinder X (z, t)) =
+      toTopCylinder Y (toTop.map f z, t) := by
+  obtain ⟨n, x, w, rfl⟩ := exists_toTopObjMk z
+  rw [toTop_map_toTopObjMk, toTopCylinder_toTopObjMk, toTopCylinder_toTopObjMk,
+    ← ConcreteCategory.comp_apply, ← Functor.map_comp, ← comp_whiskerRight,
+    yonedaEquiv_symm_comp]
+
+/-- The realization of the cylinder projection forgets the time coordinate. -/
+@[simp]
+lemma toTop_fst_toTopCylinder (z : |X|) (t : I) :
+    toTop.map (fst X Δ[1]) (toTopCylinder X (z, t)) = z := by
+  obtain ⟨n, x, w, rfl⟩ := exists_toTopObjMk z
+  rw [toTopCylinder_toTopObjMk, ← ConcreteCategory.comp_apply, ← Functor.map_comp,
+    whiskerRight_fst, Functor.map_comp, ConcreteCategory.comp_apply,
+    prodStdSimplex₁.toTop_fst_prism, toTop_map_yonedaEquiv_symm_toTopHomeo_symm]
 
 /-- Over a vertex `v` of `X`, the triangulation of the realized cylinder traces the vertical edge
 `{v} × Δ[1]`: at time `t` it is the point of `SSet.verticalEdge v` with barycentric coordinates
