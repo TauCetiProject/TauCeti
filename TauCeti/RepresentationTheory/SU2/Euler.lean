@@ -81,6 +81,7 @@ theorem eulerMiddle_zero : eulerMiddle 0 = 1 := by
   simp
 
 /-- The middle factors form a one-parameter subgroup. -/
+@[simp]
 theorem eulerMiddle_add (β β' : ℝ) : eulerMiddle (β + β') = eulerMiddle β * eulerMiddle β' := by
   apply Subtype.ext
   rw [Submonoid.coe_mul, coe_eulerMiddle, coe_eulerMiddle, coe_eulerMiddle, Matrix.mul_fin_two,
@@ -91,6 +92,7 @@ theorem eulerMiddle_add (β β' : ℝ) : eulerMiddle (β + β') = eulerMiddle β
   fin_cases i <;> fin_cases j <;> simp <;> ring
 
 /-- The middle factor at `-β` is the inverse of the middle factor at `β`. -/
+@[simp]
 theorem eulerMiddle_neg (β : ℝ) : eulerMiddle (-β) = (eulerMiddle β)⁻¹ :=
   eq_inv_of_mul_eq_one_left (by rw [← eulerMiddle_add, neg_add_cancel, eulerMiddle_zero])
 
