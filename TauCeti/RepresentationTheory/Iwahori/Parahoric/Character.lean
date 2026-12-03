@@ -77,7 +77,9 @@ theorem apply_iwahori_of_parahoric_detProd (ρ : Representation A (GL m R) V) {b
     (g : iwahori m R) :
     ρ g.val y = (∏ i : m, χ (b i) (iwahoriQuotientEquiv m R
       (g : iwahori m R ⧸ (iwahoriOne m R).subgroupOf (iwahori m R)) i)) • y := by
-  have hg_ut := generalLinearGroupMap_residue_mem_upperTriangularGroup_of_mem_iwahori g.property
+  have hg_ut : GeneralLinearGroup.map (residue R) g.val ∈
+      upperTriangularGroup m (ResidueField R) :=
+    map_mem_upperTriangularGroup_iff.mpr g.property
   rw [hy g.val (upperTriangularGroup_le_blockTriangularGroup hb hg_ut),
     BlockTriangularGroup.detProdChar_of_mem_upperTriangularGroup hb χ hg_ut]
   congr 1
