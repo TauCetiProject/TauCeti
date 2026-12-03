@@ -14,6 +14,7 @@ import TauCeti.Analysis.Sobolev.FiniteMeasure
 import TauCeti.Analysis.Sobolev.LipschitzDomain.GraphPatch
 import TauCeti.Analysis.Sobolev.LipschitzDomain.Trace.Exponent
 import TauCeti.Analysis.Sobolev.TestFunctionLp.Basic
+import TauCeti.Analysis.Sobolev.W1p.ConnectedComponents
 import TauCeti.Data.ENNReal.Holder
 
 /-!
@@ -49,9 +50,9 @@ with `F ∈ Lᵖ(Ω; ℝ^{n+1})`, which need not be square integrable.
   `TauCeti.PDE` namespace).
 * **Well-posedness.** Two solutions in the second class with the same datum `F` are equal
   (`TauCeti.PDE.eq_of_forall_energyFormIntegral_eq_divergence_of_contDiff_graph`): their
-  difference solves the problem with datum `0`, so its gradient vanishes by the estimate, and it
-  vanishes by the Poincaré inequality. So for every `F ∈ Lᵖ(Ω; ℝ^{n+1})` the problem has exactly
-  one solution in the second class
+  difference solves the problem with datum `0`, so its gradient vanishes by the estimate, and an
+  element of `W^{1,p}_0(Ω)` with vanishing gradient is zero. So for every `F ∈ Lᵖ(Ω; ℝ^{n+1})` the
+  problem has exactly one solution in the second class
   (`existsUnique_forall_energyFormIntegral_eq_divergence_of_contDiff_graph`, in the
   `TauCeti.PDE` namespace).
 
@@ -330,9 +331,10 @@ theorem eq_of_forall_energyFormIntegral_eq_divergence_of_contDiff_graph
       hu₁ v, hu₂ v, sub_self]
     simp
   rw [eLpNorm_zero, mul_zero, nonpos_iff_eq_zero] at h0
-  -- The Poincaré inequality on `W^{1,p}_0(Ω)` then gives `u₁ - u₂ = 0`.
-  exact sub_eq_zero.1 (W1p0.eq_zero_of_eLpNorm_gradient_eq_zero
-    (ne_top_of_le_ne_top ENNReal.ofNat_ne_top hp2) hΩ.measure_lt_top.ne h0)
+  -- An element of `W^{1,p}_0(Ω)` with zero gradient vanishes, so `u₁ - u₂ = 0`.
+  exact sub_eq_zero.1 (W1p0.eq_zero_of_gradient_eq_zero
+    (ne_top_of_le_ne_top ENNReal.ofNat_ne_top hp2)
+    (Lp.eq_zero_iff_ae_eq_zero.2 ((eLpNorm_eq_zero_iff (zero_lt_one.trans hp).ne').1 h0)))
 
 /-- **Well-posedness of the Dirichlet problem on a bounded `C¹` domain with `Lᵖ` divergence data,
 `1 < p ≤ 2`.** Let `1 < p ≤ 2` with conjugate exponent `q`, and let `Ω ⊆ ℝ^{n+1}` be a bounded

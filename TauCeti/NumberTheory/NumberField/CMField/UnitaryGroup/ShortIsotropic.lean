@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.FirstMinimum
 import Mathlib.Analysis.Normed.Ring.Int
 import TauCeti.Algebra.Order.BigOperators.Fin
+import TauCeti.LinearAlgebra.SesquilinearForm.Rank
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.PointLattice
 import TauCeti.NumberTheory.NumberField.Global.Adeles.Discrete
 
@@ -102,8 +103,11 @@ theorem span_range_eq_orthogonalBilin_of_short {a c : Type*} [Fintype a] [Fintyp
     exact V.star_dotProduct_gram_mulVec_eq_zero_of_vectorLength_mul_lt_one
       (hxL i) (hyL j) (hlen i j)
   apply Submodule.eq_of_le_of_finrank_le hle
-  rw [V.finrank_orthogonalBilin_gramForm, finrank_span_eq_card hx, finrank_span_eq_card hy]
-  simp [← hcard]
+  have hdim := (Submodule.span E (Set.range x)).finrank_add_finrank_orthogonalBilin
+    V.nondegenerate_gramForm.1
+  rw [finrank_span_eq_card hx, Module.finrank_fintype_fun_eq_card, ← hcard] at hdim
+  rw [finrank_span_eq_card hy]
+  omega
 
 /-- The two short prefixes span a nonzero isotropic subspace and its orthogonal complement. -/
 private theorem exists_short_isotropic_prefix {n : ℕ} (b : Module.Basis (Fin (n + 2)) E (ι → E))

@@ -9,9 +9,6 @@ public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import Mathlib.LinearAlgebra.SesquilinearForm.Orthogonal
 public import TauCeti.LinearAlgebra.SesquilinearForm.Dual.Submodule
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Basic
-import Mathlib.LinearAlgebra.BilinearForm.Orthogonal
-import Mathlib.LinearAlgebra.Matrix.BilinearForm
-import TauCeti.LinearAlgebra.Basis.Semilinear
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 
@@ -196,25 +193,6 @@ theorem nondegenerate_gramForm : V.gramForm.Nondegenerate := by
     simpa using h
   refine ⟨hleft, fun y hy ↦ hleft y fun x ↦ ?_⟩
   exact V.isRefl_gramForm x y (hy x)
-
-/-- The orthogonal complement for the rational Gram pairing has complementary dimension. -/
-theorem finrank_orthogonalBilin_gramForm (A : Submodule E (ι → E)) :
-    Module.finrank E (A.orthogonalBilin V.gramForm) = Fintype.card ι - Module.finrank E A := by
-  let e : (ι → E) ≃ₗ⋆[E] (ι → E) := starLinearEquiv E
-  have heq : A.orthogonalBilin V.gramForm = V.gram.toBilin'.orthogonal (A.map e.toLinearMap) := by
-    ext z
-    rw [Submodule.mem_orthogonalBilin, LinearMap.BilinForm.mem_orthogonal_iff]
-    simp only [Matrix.toBilin'_apply', gramForm_apply]
-    constructor
-    · rintro h _ ⟨x, hx, rfl⟩
-      exact h x hx
-    · intro h x hx
-      exact h (e x) (Submodule.mem_map_of_mem hx)
-  have hdim := (Submodule.equivMapOfInjective e.toLinearMap e.injective A).finrank_eqₛₗ
-  have hnd : V.gram.toBilin'.Nondegenerate :=
-    LinearMap.BilinForm.nondegenerate_toBilin'_iff_det_ne_zero.mpr
-      ((V.gram.isUnit_iff_isUnit_det.mp V.isUnit_gram).ne_zero)
-  rw [heq, LinearMap.BilinForm.finrank_orthogonal hnd, ← hdim, Module.finrank_fintype_fun_eq_card]
 
 /-- The Hermitian dual over the ring of integers of an `𝓞 E`-submodule `L` of `E^n`, with respect
 to the Gram pairing: the vectors whose pairings with all of `L` are integral. -/

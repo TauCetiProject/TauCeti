@@ -11,18 +11,20 @@ public import TauCeti.AlgebraicGeometry.Cohomology.ProjectiveLine.Basic
 public import TauCeti.AlgebraicGeometry.Cohomology.ProjectiveSpace.HigherCohomology
 public import TauCeti.AlgebraicGeometry.Cohomology.ProjectiveSpace.TwistingSheaf
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.TensorProduct
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.TwistingSheaf.Basic
 
 /-!
-# The Picard group of the projective line over a field
+# Line bundles on the projective line
+
+Over any nontrivial commutative ring the twists `𝒪(m)` are pairwise non-isomorphic.
+The proof reduces a putative isomorphism to the residue field of a maximal ideal.
 
 Degree identifies `Pic(ℙ¹_k)` with `ℤ`, and its inverse sends `n` to the class of `𝒪(n)`.
 Consequently every line bundle on `ℙ¹_k` is isomorphic to exactly one twisting sheaf.
 In particular, a rational point defines the class of `𝒪(1)`, not the trivial class, and
 the abstract degree-zero Picard group is trivial.
 
-These are statements about isomorphism classes of line bundles on `ℙ¹_k`, not a
-representability assertion for the relative Picard functor on arbitrary test schemes.
-The ground field is arbitrary, including imperfect fields.
+The Picard group computation applies over arbitrary fields, including imperfect fields.
 
 ## References
 
@@ -39,6 +41,24 @@ namespace TauCeti.AlgebraicGeometry.projectiveLine
 universe u
 
 noncomputable section
+
+section TwistingClass
+
+variable (R : Type u) [CommRing R]
+
+local notation "ℒ" m => (ObjectProperty.FullSubcategory.mk
+  (Proj.twistingSheaf (SymmetricAlgebra.homogeneousSubmodule R (Fin 2 → R)) m) inferInstance :
+    InvertibleSheaf (projectiveLine R))
+
+/-- In the Picard group of the projective line, the class of `𝒪(m)` is the `m`th power
+of the class of `𝒪(1)`. -/
+theorem lineBundleClass_twistingSheaf_eq_zpow (m : ℤ) :
+    LineBundleClass.mk (ℒ m) = LineBundleClass.mk (ℒ 1) ^ m :=
+  Proj.lineBundleClass_twistingSheaf_eq_zpow
+    (fun i : ULift.{u} (Fin 2) ↦ coord R i.down) (fun i ↦ coord_mem R i.down)
+    (by simpa only [iSup_ulift] using iSup_basicOpen_coord_eq_top R) m
+
+end TwistingClass
 
 variable (k : Type u) [Field k]
 
@@ -81,10 +101,7 @@ private theorem eulerDegree_twistingSheaf_one : InvertibleSheaf.eulerDegree k (�
 /-- Every twisting sheaf `𝒪(n)` on the projective line has degree `n`, for `n : ℤ`. -/
 @[simp]
 theorem eulerDegree_twistingSheaf (n : ℤ) : InvertibleSheaf.eulerDegree k (ℒ n) = n := by
-  have hclass := Proj.lineBundleClass_twistingSheaf_eq_zpow
-    (fun i : ULift.{u} (Fin 2) ↦ coord k i.down) (fun i ↦ coord_mem k i.down)
-    (by simpa only [iSup_ulift] using iSup_basicOpen_coord_eq_top k) n
-  rw [← LineBundleClass.eulerDegree_mk, hclass,
+  rw [← LineBundleClass.eulerDegree_mk, lineBundleClass_twistingSheaf_eq_zpow k n,
     LineBundleClass.eulerDegree_zpow k,
     LineBundleClass.eulerDegree_mk, eulerDegree_twistingSheaf_one, mul_one]
 
@@ -138,6 +155,38 @@ theorem toLineBundleClass_ofPoint_eq_twistingSheaf_one
 theorem picZero_eq_bot : LineBundleClass.picZero k (projectiveLine k) = ⊥ :=
   LineBundleClass.picZero_eq_bot_of_genus_eq_zero
     (bijective_baseRingToGlobalSections k).surjective (genus_eq_zero k)
+
+section Coefficients
+
+open Scheme.Modules
+
+variable (R : Type u) [CommRing R]
+
+local notation "O" m => Proj.twistingSheaf (SymmetricAlgebra.homogeneousSubmodule R (Fin 2 → R)) m
+
+/-- Over a nontrivial ring, the twists `𝒪(m)` and `𝒪(d)` are isomorphic exactly when
+`m = d`. -/
+@[simp]
+theorem nonempty_iso_twistingSheaf_iff_eq [Nontrivial R] (m d : ℤ) :
+    Nonempty ((O m) ≅ (O d)) ↔ m = d := by
+  refine ⟨fun h ↦ ?_, ?_⟩
+  · obtain ⟨I, hI⟩ := Ideal.exists_maximal R
+    let k := R ⧸ I
+    let _ : Field k := Ideal.Quotient.field I
+    obtain ⟨e⟩ := h
+    let em := pullbackBaseChangeProjectionTwistingSheafIso R k m
+    let ed := pullbackBaseChangeProjectionTwistingSheafIso R k d
+    let e' := em.symm ≪≫
+      (pullback (baseChangeProjection R k)).mapIso e ≪≫
+      ed
+    let M : InvertibleSheaf (projectiveLine k) :=
+      ⟨Proj.twistingSheaf (SymmetricAlgebra.homogeneousSubmodule k (Fin 2 → k)) m, inferInstance⟩
+    have he := (nonempty_iso_twistingSheaf_iff k M d).mp ⟨e'⟩
+    exact (eulerDegree_twistingSheaf k m).symm.trans he
+  · rintro rfl
+    exact ⟨Iso.refl _⟩
+
+end Coefficients
 
 end
 
