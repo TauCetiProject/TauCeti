@@ -41,6 +41,52 @@ open Finset
 
 namespace SimpleGraph
 
+/-- Counting incidences between edges and `k`-element subsets of `s`: each edge spanned by
+`s` lies in `(#s - 2).choose (k - 2)` such subsets when `2 ≤ k`. -/
+theorem sum_powersetCard_ncard_edgeSet_inter_sym2 {V : Type*} (G : SimpleGraph V) (s : Finset V)
+    {k : ℕ} (hk : 2 ≤ k) :
+    ∑ t ∈ s.powersetCard k, (G.edgeSet ∩ (t : Set V).sym2).ncard =
+      (#s - 2).choose (k - 2) * (G.edgeSet ∩ (s : Set V).sym2).ncard := by
+  classical
+  let edges (t : Finset V) := t.sym2.filter (· ∈ G.edgeSet)
+  have hcard (t : Finset V) : (G.edgeSet ∩ (t : Set V).sym2).ncard = #(edges t) := by
+    have hcoe : (G.edgeSet ∩ (t : Set V).sym2) = (edges t : Set (Sym2 V)) := by
+      ext e
+      simp only [edges, mem_coe, mem_filter, Set.mem_inter_iff, ← coe_sym2, and_comm]
+    rw [hcoe, Set.ncard_coe_finset]
+  have hAbove (t : Finset V) (ht : t ∈ s.powersetCard k) :
+      (edges s).bipartiteAbove (fun t e => e ∈ t.sym2) t = edges t := by
+    have hts : t.sym2 ⊆ s.sym2 := sym2_mono (mem_powersetCard.mp ht).1
+    ext e
+    simp only [mem_bipartiteAbove, edges, mem_filter]
+    exact ⟨fun ⟨⟨_, he⟩, ht⟩ => ⟨ht, he⟩, fun ⟨ht, he⟩ => ⟨⟨hts ht, he⟩, ht⟩⟩
+  have hBelow (e : Sym2 V) (he : e ∈ edges s) :
+      #((s.powersetCard k).bipartiteBelow (fun t e => e ∈ t.sym2) e) =
+        (#s - 2).choose (k - 2) := by
+    obtain ⟨hes, heG⟩ := mem_filter.mp he
+    have he2 : #e.toFinset = 2 :=
+      Sym2.card_toFinset_of_not_isDiag e (G.not_isDiag_of_mem_edgeSet heG)
+    have hmem {t : Finset V} : e ∈ t.sym2 ↔ e.toFinset ⊆ t := by
+      simp only [mem_sym2_iff, subset_iff, Sym2.mem_toFinset]
+    have hsub : (s.powersetCard k).bipartiteBelow (fun t e => e ∈ t.sym2) e =
+        (s.powersetCard k).filter (e.toFinset ⊆ ·) := by
+      ext t
+      simp only [mem_bipartiteBelow, mem_filter, hmem]
+    have heSub : e.toFinset ⊆ s := hmem.mp hes
+    have hek : #e.toFinset ≤ k := by simpa only [he2] using hk
+    rw [hsub, card_filter_powersetCard_subset _ _ _ heSub hek, he2]
+  simp only [hcard]
+  calc
+    (∑ t ∈ s.powersetCard k, #(edges t)) =
+        ∑ t ∈ s.powersetCard k, #((edges s).bipartiteAbove (fun t e => e ∈ t.sym2) t) :=
+      sum_congr rfl fun t ht => congrArg card (hAbove t ht).symm
+    _ = ∑ e ∈ edges s, #((s.powersetCard k).bipartiteBelow (fun t e => e ∈ t.sym2) e) := by
+      exact sum_card_bipartiteAbove_eq_sum_card_bipartiteBelow
+        (s := s.powersetCard k) (t := edges s) (fun t e => e ∈ t.sym2)
+    _ = ∑ _ ∈ edges s, (#s - 2).choose (k - 2) := sum_congr rfl hBelow
+    _ = #(edges s) * (#s - 2).choose (k - 2) := sum_const _
+    _ = (#s - 2).choose (k - 2) * #(edges s) := Nat.mul_comm _ _
+
 section DecidableEq
 
 variable {V : Type*} [DecidableEq V]
@@ -82,19 +128,16 @@ variable (G) in
 theorem sum_powersetCard_three_card_edgeFinset_inter_sym2 :
     ∑ t ∈ univ.powersetCard 3, #(G.edgeFinset ∩ t.sym2) =
       (Fintype.card V - 2) * #G.edgeFinset := by
-  have h := sum_card_bipartiteAbove_eq_sum_card_bipartiteBelow
-    (s := univ.powersetCard 3) (t := G.edgeFinset) (r := fun t e => e ∈ t.sym2)
-  simp only [bipartiteAbove, bipartiteBelow, filter_mem_eq_inter] at h
-  rw [h, mul_comm, ← smul_eq_mul, ← sum_const]
-  refine sum_congr rfl fun e he => ?_
-  have he2 : #e.toFinset = 2 :=
-    Sym2.card_toFinset_of_not_isDiag e (G.not_isDiag_of_mem_edgeSet (mem_edgeFinset.mp he))
-  have hsub : {t ∈ (univ : Finset V).powersetCard 3 | e ∈ t.sym2} =
-      {t ∈ (univ : Finset V).powersetCard 3 | e.toFinset ⊆ t} := by
-    ext t
-    simp [mem_sym2_iff, subset_iff]
-  rw [hsub, card_filter_powersetCard_subset _ _ _ (subset_univ _) (by omega), he2, card_univ]
-  simp
+  have hcard (t : Finset V) : (G.edgeSet ∩ (t : Set V).sym2).ncard =
+      #(G.edgeFinset ∩ t.sym2) := by
+    rw [← coe_edgeFinset, ← coe_sym2, ← coe_inter, Set.ncard_coe_finset]
+  calc
+    _ = ∑ t ∈ (univ : Finset V).powersetCard 3, (G.edgeSet ∩ (t : Set V).sym2).ncard :=
+      sum_congr rfl fun t _ => (hcard t).symm
+    _ = _ := by
+      rw [G.sum_powersetCard_ncard_edgeSet_inter_sym2 _ (by decide), card_univ, coe_univ,
+        Set.sym2_univ, Set.inter_univ, ← coe_edgeFinset, Set.ncard_coe_finset]
+      simp
 
 end EdgeSet
 
