@@ -24,7 +24,7 @@ For a square-zero extension `0 → M → E → B → 0` of commutative `A`-algeb
 * `TauCeti.SquareZeroExtension.oneAdd`, `val_oneAdd_neg`, `oneAdd_add`, `oneAddMulHom`,
   `oneAddMulHom_ofAdd`, `oneAddHom`: the map `m ↦ 1 + E.ι m` into `E.Ringˣ` (with inverse
   `1 - E.ι m`) and its group-law lemmas.
-* `TauCeti.SquareZeroExtension.isLocalHom_π`, `isUnit_iff_isUnit_π`, `unitsMap_eq_one_iff`,
+* `TauCeti.SquareZeroExtension.isLocalHom_π`, `unitsMap_eq_one_iff`,
   `exact_oneAddHom_unitsMap`, `oneAdd_injective`, `oneAddHom_injective`, `unitsMap_surjective`:
   exactness of `0 → M → Eˣ → Bˣ → 1`.
 * `TauCeti.SquareZeroExtension.Splitting.unitsHom`, `Splitting.unitsHom_injective`,
@@ -121,10 +121,6 @@ instance isLocalHom_π : IsLocalHom E.π := by
         obtain ⟨m, rfl⟩ := (E.exact x).mp hx
         exact ⟨2, by rw [pow_two, E.ι_mul_ι]⟩
   exact ⟨fun x hx ↦ h.map_nonunit x (by simpa using hx)⟩
-
-/-- An element of `E.Ring` is a unit iff its image under `E.π` is a unit in `B`. -/
-theorem isUnit_iff_isUnit_π (x : E.Ring) : IsUnit x ↔ IsUnit (E.π x) :=
-  (isUnit_map_iff E.π x).symm
 
 /-- The projection `E.Ringˣ →* Bˣ` is surjective. -/
 theorem unitsMap_surjective :
