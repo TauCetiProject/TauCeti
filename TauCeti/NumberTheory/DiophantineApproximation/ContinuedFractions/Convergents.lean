@@ -202,6 +202,11 @@ theorem convDen_succ_lt_convDen_add_two (h : ¬(of ξ).TerminatedAt (n + 1)) :
   rw [convDen_add_two ha]
   nlinarith [convDen_pos ξ n]
 
+/-- The denominators of the convergents are monotone, including after termination. -/
+theorem monotone_convDen (ξ : ℝ) : Monotone ξ.convDen := by
+  intro i j hij
+  simpa only [convDen_def] using monotone_den_convergent ξ hij
+
 /-- The denominators of the convergents of an irrational number strictly increase from index `1`
 on. -/
 theorem strictMono_convDen_succ (hξ : Irrational ξ) : StrictMono fun n ↦ ξ.convDen (n + 1) :=
