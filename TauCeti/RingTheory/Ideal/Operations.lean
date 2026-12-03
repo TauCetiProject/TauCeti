@@ -9,6 +9,8 @@ public import TauCeti.Algebra.Ring.Subgroup
 public import Mathlib.Algebra.Algebra.Subalgebra.Basic
 public import Mathlib.Data.Nat.Factorial.Basic
 public import Mathlib.LinearAlgebra.Basis.Defs
+public import Mathlib.LinearAlgebra.FreeModule.Basic
+public import Mathlib.RingTheory.Finiteness.Defs
 public import Mathlib.RingTheory.Ideal.Operations
 
 import TauCeti.RingTheory.Ideal.Maps
@@ -17,7 +19,9 @@ import Mathlib.Algebra.Ring.Regular
 import Mathlib.Tactic.Nontriviality
 import Mathlib.Algebra.Ring.GeomSum
 import Mathlib.LinearAlgebra.SModEq.Pow
+import Mathlib.LinearAlgebra.Basis.Prod
 import Mathlib.LinearAlgebra.Finsupp.Span
+import Mathlib.RingTheory.Finiteness.Prod
 import Mathlib.LinearAlgebra.Pi
 import Mathlib.Tactic.LinearCombination
 
@@ -39,6 +43,8 @@ of an ideal on a module, complementing `Mathlib/RingTheory/Ideal/Operations.lean
   whole of the target of any surjective linear map out of it, for instance of every factor of a
   product.
 * `Ideal.smul_top_eq_comap_mul`: the action on an ideal identifies its product submodule.
+* `Submodule.exists_finite_free_of_mem_ideal_smul_top`: an element of an ideal multiple lifts
+  to the same ideal multiple in a finite free module.
 * `Ideal.image_fintypeLinearCombination_pi`: linear combinations with coefficients in an ideal
   give precisely the ideal multiple of the span.
 * `Ideal.pow_card_mul_prod_induction`: a property of pairs of an ideal and an element, stable
@@ -441,6 +447,28 @@ theorem mem_span_singleton_smul_top_iff {r : R} {x : M} :
   simp
 
 end Submodule
+
+universe u
+
+/-- An element of `I • ⊤` is the image of an element of `I • ⊤` in a finite free module. -/
+theorem Submodule.exists_finite_free_of_mem_ideal_smul_top
+    {R : Type u} {M : Type*} [Ring R] [AddCommMonoid M] [Module R M]
+    {I : Ideal R} {x : M} (hx : x ∈ I • (⊤ : Submodule R M)) :
+    ∃ (F : Type u) (_ : AddCommGroup F) (_ : Module R F) (_ : Module.Free R F)
+      (_ : Module.Finite R F) (g : F →ₗ[R] M) (b : F), b ∈ I • (⊤ : Submodule R F) ∧ g b = x := by
+  refine Submodule.smul_induction_on hx (fun a ha y _ ↦ ?_) (fun y z hy hz ↦ ?_)
+  · refine ⟨R, inferInstance, inferInstance, ?_, ?_, LinearMap.id.smulRight y, a, ?_, rfl⟩ <;>
+      try infer_instance
+    simpa only [smul_eq_mul, mul_one] using
+      (Submodule.smul_mem_smul ha (Submodule.mem_top (x := (1 : R))))
+  · obtain ⟨F, _, _, _, _, g, b, hb, rfl⟩ := hy
+    obtain ⟨G, _, _, _, _, h, c, hc, rfl⟩ := hz
+    refine ⟨F × G, inferInstance, inferInstance, ?_, ?_, g.coprod h, (b, c), ?_, rfl⟩ <;>
+      try infer_instance
+    have hl := Submodule.smul_top_le_comap_smul_top I (LinearMap.inl R F G) hb
+    have hr := Submodule.smul_top_le_comap_smul_top I (LinearMap.inr R F G) hc
+    simpa only [LinearMap.inl_apply, LinearMap.inr_apply, Prod.mk_add_mk, add_zero, zero_add]
+      using (I • (⊤ : Submodule R (F × G))).add_mem hl hr
 
 namespace Submodule
 
