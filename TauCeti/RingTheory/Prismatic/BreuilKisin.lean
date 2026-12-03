@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.Polynomial.Eisenstein.Basic
 public import Mathlib.RingTheory.WittVector.DiscreteValuationRing
 public import TauCeti.RingTheory.DeltaRing.PowerSeries
 public import TauCeti.RingTheory.DeltaRing.WittVector
+public import TauCeti.RingTheory.WittVector.Units
 
 /-!
 # The Breuil–Kisin `δ`-ring and its distinguished Eisenstein polynomials
@@ -142,12 +143,6 @@ private theorem exists_isUnit_eq_mul_of_mem {c : WittVector p k}
     rw [Ideal.span_singleton_pow, Ideal.mem_span_singleton]
     exact Dvd.dvd.mul_right (pow_dvd_pow _ (by omega)) _
 
-/-- In `W(k)` for a perfect field `k`, `p` lies in the Jacobson radical. -/
-private theorem natCast_mem_jacobson_wittVector :
-    (p : WittVector p k) ∈ Ring.jacobson (WittVector p k) := by
-  rw [IsLocalRing.ringJacobson_eq_maximalIdeal]
-  exact (IsLocalRing.mem_maximalIdeal _).2 (WittVector.irreducible p).not_isUnit
-
 /-- **Eisenstein polynomials are distinguished.** For a perfect field `k` of characteristic `p`,
 an Eisenstein polynomial `E ∈ W(k)[u]` at `(p)` of positive degree is distinguished in the
 Breuil–Kisin `δ`-ring `W(k)⟦u⟧`: its constant coefficient is `p` times a unit. -/
@@ -156,7 +151,7 @@ theorem isDistinguished_coe_of_isEisensteinAt {E : Polynomial (WittVector p k)}
     IsDistinguished p (E : (WittVector p k)⟦X⟧) := by
   obtain ⟨u, hu, hcu⟩ := exists_isUnit_eq_mul_of_mem (hE.mem hE₀) hE.notMem
   exact isDistinguished_of_constantCoeff_eq_mul isRegular_natCast_wittVector
-    natCast_mem_jacobson_wittVector hu (by rw [Polynomial.constantCoeff_coe, hcu])
+    WittVector.p_mem_jacobson hu (by rw [Polynomial.constantCoeff_coe, hcu])
 
 /-- For an Eisenstein polynomial `E` of positive degree over `W(k)`, `p ∈ (E, φ(E))` in the
 Breuil–Kisin `δ`-ring `W(k)⟦u⟧`: the condition `p ∈ I + φ(I) A` for `I = (E)`. -/

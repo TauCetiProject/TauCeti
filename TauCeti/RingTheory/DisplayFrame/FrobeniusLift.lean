@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.MvPowerSeries.NoZeroDivisors
 public import TauCeti.LinearAlgebra.Span.Basic
 public import TauCeti.RingTheory.DeltaRing.PowerSeries
 public import TauCeti.RingTheory.DisplayFrame.Basic
@@ -242,8 +241,7 @@ noncomputable def powerSeries (hpA : IsRegular (p : A)) (hjac : (p : A) ∈ Ring
     (σ : A →+* A) (hσ : DeltaRing.IsFrobeniusLift p σ) :
     DisplayFrame p (Ideal.span {(p : A⟦X⟧)}) :=
   ofFrobeniusLift
-    (isRegular_iff_mem_nonZeroDivisors.mpr <| MvPowerSeries.mem_nonZeroDivisors_of_constantCoeff <|
-      by rwa [map_natCast, ← isRegular_iff_mem_nonZeroDivisors])
+    (DeltaRing.isRegular_natCast_powerSeries hpA)
     (by rwa [← map_natCast (PowerSeries.C (R := A)), PowerSeries.C_mem_jacobson_iff])
     ((PowerSeries.map σ).comp (PowerSeries.expand p hp.out.ne_zero : A⟦X⟧ →ₐ[A] A⟦X⟧))
     hσ.powerSeries

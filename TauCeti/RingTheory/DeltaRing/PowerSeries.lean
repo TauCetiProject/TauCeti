@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.CharP.Quotient
+public import Mathlib.RingTheory.MvPowerSeries.NoZeroDivisors
 public import Mathlib.RingTheory.PowerSeries.Expand
 public import Mathlib.RingTheory.PowerSeries.Inverse
 public import TauCeti.RingTheory.DeltaRing.Basic
@@ -100,14 +101,9 @@ theorem IsFrobeniusLift.powerSeries {σ : A →+* A} (hσ : IsFrobeniusLift p σ
 
 omit hp in
 /-- If `p` is a nonzerodivisor on `A`, it is a nonzerodivisor on `A⟦X⟧`. -/
-theorem isRegular_natCast_powerSeries (hA : IsRegular (p : A)) : IsRegular (p : A⟦X⟧) := by
-  rw [← isLeftRegular_iff_isRegular]
-  intro f g hfg
-  ext n
-  apply hA.left
-  have h := congrArg (PowerSeries.coeff n) hfg
-  simp only [← map_natCast (PowerSeries.C (R := A)) p, PowerSeries.coeff_C_mul] at h
-  exact h
+theorem isRegular_natCast_powerSeries (hA : IsRegular (p : A)) : IsRegular (p : A⟦X⟧) :=
+  isRegular_iff_mem_nonZeroDivisors.mpr <| MvPowerSeries.mem_nonZeroDivisors_of_constantCoeff <|
+    by rwa [map_natCast, ← isRegular_iff_mem_nonZeroDivisors]
 
 variable [DeltaRing p A]
 
