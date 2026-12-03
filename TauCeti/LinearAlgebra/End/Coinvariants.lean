@@ -18,9 +18,13 @@ import TauCeti.RingTheory.LocalRing.Module
 
 `HasRankOneCoinvariants` means that the quotient by the image of the endomorphism minus
 the identity is linearly equivalent to the coefficient ring. `hasRankOneCoinvariants_congr_iff`
-transports it along intertwining equivalences. The criterion
-`hasRankOneCoinvariants_of_sq_eq_zero_of_isUnimodular` uses Mathlib’s unimodular basis completion;
-`hasRankOneCoinvariants_of_unipotent` uses `TauCeti.RingTheory.LocalRing.Module` for the local case.
+shows that this property is invariant under an intertwining linear equivalence.
+On a free rank-two module,
+`hasRankOneCoinvariants_of_sq_eq_zero_of_isUnimodular` gives rank-one coinvariants when
+`u - 1` is square-zero and its image contains a unimodular vector. Over a local ring,
+`hasRankOneCoinvariants_of_primitive_unipotent` expresses primitivity as the image not being
+contained in the maximal ideal times the module. These criteria apply, for example, to the
+coinvariants of a primitive unipotent monodromy operator on a rank-two lattice.
 -/
 
 public section
@@ -105,7 +109,7 @@ theorem hasRankOneCoinvariants_of_sq_eq_zero_of_isUnimodular [Free O T]
 /-- Over a commutative local ring, a free rank-two module has free rank-one coinvariants
 for `u` if `u - 1` is square-zero and its range is not contained in the maximal ideal
 times the module. -/
-theorem hasRankOneCoinvariants_of_unipotent [IsLocalRing O] [Free O T]
+theorem hasRankOneCoinvariants_of_primitive_unipotent [IsLocalRing O] [Free O T]
     {u : End O T} (hrank : finrank O T = 2) (hsq : (u - 1) ^ 2 = 0)
     (hprim : ¬ LinearMap.range (u - 1) ≤ IsLocalRing.maximalIdeal O • (⊤ : Submodule O T)) :
     HasRankOneCoinvariants u := by
