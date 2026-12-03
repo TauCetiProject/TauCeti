@@ -41,6 +41,7 @@ open _root_.AugmentedSimplexCategory TauCeti.SimplexCategory
 theorem adjoinBot_obj_bijective : Function.Bijective adjoinBot.obj := by
   constructor
   · intro X Y h
+    simp only [adjoinBot_obj] at h
     have hcard : X.card = Y.card := congrArg (fun Z : BotPreserving ↦ Z.obj.len) h
     rw [← ofCard_card X, ← ofCard_card Y, hcard]
   · rintro ⟨⟨n⟩⟩
@@ -63,13 +64,16 @@ theorem botKleisliIso_functor_obj (X : Kleisli adjoinBotAdjunction.toMonad) :
 theorem botKleisliIso_functor_map_succ {X Y : Kleisli adjoinBotAdjunction.toMonad}
     (α : X ⟶ Y) (i : Fin X.of.card) :
     (botKleisliIso.functor.map α).hom.toOrderHom i.succ = toOrderHom α.of i := by
+  -- Normalize the forward functor's dependent vertex types before using its map formula.
+  dsimp only [botKleisliIso, Adjunction.kleisliIso, Functor.asIsomorphism]
+  rw [Adjunction.kleisliComparison_map]
   exact adjoinBotAdjunction_homEquiv_symm_apply_succ X.of (adjoinBot.obj Y.of) α.of i
 
 /-- The inverse at `[n]` is the augmented ordinal with `n` elements. -/
 @[simp]
 theorem botKleisliIso_inverse_obj_mk (n : ℕ) :
     botKleisliIso.inverse.obj (BotPreserving.mk n) = Kleisli.mk _ (ofCard n) := by
-  have h := (Functor.congr_obj botKleisliIso.unit_eq (Kleisli.mk _ (ofCard n))).symm
-  simpa only [Functor.comp_obj, Functor.id_obj, botKleisliIso_functor_obj, card_ofCard] using h
+  simpa only [botKleisliIso, adjoinBot_obj, card_ofCard] using
+    adjoinBotAdjunction.kleisliIso_inverse_obj_obj adjoinBot_obj_bijective (ofCard n)
 
 end TauCeti.AugmentedSimplexCategory

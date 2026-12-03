@@ -37,18 +37,25 @@ namespace TauCeti.WalkingAdjunction
 
 open CategoryTheory Bicategory
 
+/-- Appending `f` is a bijection from positive endopaths to mixed paths. -/
+theorem postcomp_f_obj_bijective : Function.Bijective (postcomp plus f).obj := by
+  constructor
+  · exact Quiver.Path.comp_injective_left f
+  · intro p
+    refine ⟨WalkingAdjunctionQuiver.plusLoop (p.length / 2), ?_⟩
+    -- The named boundaries are the generating quiver objects; composition is
+    -- path concatenation, and f is the singleton of Arrow.f.
+    have hp : WalkingAdjunctionQuiver.normalPath .plus .minus (p.length / 2) = p :=
+      p.walkingAdjunction_normalPath_length_div_two
+    rw [WalkingAdjunctionQuiver.normalPath_plus_minus] at hp
+    exact (Quiver.Path.comp_toPath_eq_cons (V := WalkingAdjunctionQuiver.Obj)
+      (WalkingAdjunctionQuiver.plusLoop (p.length / 2)) WalkingAdjunctionQuiver.Arrow.f).trans hp
+
 /-- The hom-category counit splits at every mixed path, since that path ends in
 the left adjoint `f`. -/
 instance (p : plus ⟶ minus) :
     IsSplitEpi ((adjunction.postcomp plus).counit.app p) := by
-  obtain ⟨q, rfl⟩ : ∃ q : plus ⟶ plus, q ≫ f = p := by
-    refine ⟨WalkingAdjunctionQuiver.plusLoop (p.length / 2), ?_⟩
-    -- The alternating normal form is a path ending in Arrow.f; composition
-    -- with the singleton f computes to that same final path constructor.
-    change (WalkingAdjunctionQuiver.plusLoop (p.length / 2)).cons
-      WalkingAdjunctionQuiver.Arrow.f = p
-    simpa only [plus, minus, WalkingAdjunctionQuiver.normalPath_plus_minus] using
-      p.walkingAdjunction_normalPath_length_div_two
+  obtain ⟨q, rfl⟩ := postcomp_f_obj_bijective.surjective p
   exact IsSplitEpi.mk' {
     section_ := (postcomp plus f).map ((adjunction.postcomp plus).unit.app q)
     id := (adjunction.postcomp plus).left_triangle_components q }

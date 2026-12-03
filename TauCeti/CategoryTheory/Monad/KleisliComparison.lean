@@ -41,13 +41,12 @@ def kleisliComparison : Kleisli adj.toMonad ⥤ D where
   map {X Y} f := (adj.homEquiv X.of (L.obj Y.of)).symm f.of
   map_id X := adj.homEquiv_symm_unit X.of
   map_comp {X Y Z} f g := by
-    -- Expose Kleisli composition and the induced multiplication while retaining
-    -- the named monad in the dependent types of X, Y and Z.
-    change (adj.homEquiv X.of (L.obj Z.of)).symm
-      (f.of ≫ R.map (L.map g.of) ≫ R.map (adj.counit.app (L.obj Z.of))) = _
-    -- Extended rewriting identifies the induced monad's object map with R.obj ∘ L.obj.
-    erw [← R.map_comp, adj.homEquiv_naturality_right_symm]
-    rfl
+    simp only [Kleisli.category_comp_of]
+    -- Normalize the induced functor in dependent hom types before rewriting its maps.
+    dsimp only [toMonad, Functor.comp_map, Functor.comp_obj]
+    simp only [Functor.whiskerRight_app, Functor.whiskerLeft_app]
+    rw [← R.map_comp, adj.homEquiv_naturality_right_symm,
+      adj.homEquiv_counit, adj.homEquiv_counit]
 
 @[simp]
 theorem kleisliComparison_obj (X : Kleisli adj.toMonad) :
@@ -65,7 +64,9 @@ theorem toKleisli_comp_kleisliComparison :
   refine Functor.hext (fun _ ↦ rfl) ?_
   intro X Y f
   apply heq_of_eq
-  -- Expose the free Kleisli map while keeping the transpose's endpoints in D.
+  simp only [Functor.comp_map, kleisliComparison_map, Kleisli.Adjunction.toKleisli_map_of,
+    Kleisli.Adjunction.toKleisli_obj_of, toMonad_η]
+  -- Re-elaborate the transpose to normalize the unit's dependent target after rewriting.
   change (adj.homEquiv X (L.obj Y)).symm (f ≫ adj.unit.app Y) = L.map f
   rw [adj.homEquiv_naturality_left_symm, adj.homEquiv_symm_unit, Category.comp_id]
 
@@ -76,12 +77,11 @@ theorem kleisliComparison_comp_right :
   refine Functor.hext (fun _ ↦ rfl) ?_
   intro X Y f
   apply heq_of_eq
-  -- The Kleisli right adjoint uses the multiplication R.map of the counit.
-  change R.map ((adj.homEquiv X.of (L.obj Y.of)).symm f.of) =
-    R.map (L.map f.of) ≫ R.map (adj.counit.app (L.obj Y.of))
-  -- The source of f.of contains the induced monad wrapper.
-  erw [adj.homEquiv_counit, R.map_comp]
-  rfl
+  simp only [Functor.comp_map, kleisliComparison_map, Kleisli.Adjunction.fromKleisli_map]
+  -- Normalize the induced functor in dependent hom types before rewriting its maps.
+  dsimp only [toMonad, Functor.comp_map, Functor.comp_obj]
+  simp only [Functor.whiskerRight_app, Functor.whiskerLeft_app, adj.homEquiv_counit]
+  exact R.map_comp _ _
 
 /-- Every map between images of the left adjoint is a Kleisli map. -/
 instance : adj.kleisliComparison.Full where
@@ -124,5 +124,30 @@ noncomputable def kleisliIso (h : Function.Bijective L.obj) :
 @[simp]
 theorem kleisliIso_functor (h : Function.Bijective L.obj) :
     (adj.kleisliIso h).functor = adj.kleisliComparison := (rfl)
+
+/-- The inverse comparison recovers the object that a left adjoint was applied to. -/
+@[simp]
+theorem kleisliIso_inverse_obj_obj (h : Function.Bijective L.obj) (X : C) :
+    (adj.kleisliIso h).inverse.obj (L.obj X) = Kleisli.mk _ X := by
+  simpa only [Functor.comp_obj, Functor.id_obj, kleisliIso_functor,
+    kleisliComparison_obj, Kleisli.of_mk] using
+    (Functor.congr_obj (adj.kleisliIso h).unit_eq (Kleisli.mk _ X)).symm
+
+/-- On images of the left adjoint, the inverse comparison is adjunction transposition,
+with equality transports identifying the recovered objects. -/
+@[simp]
+theorem kleisliIso_inverse_map (h : Function.Bijective L.obj) {X Y : C}
+    (g : L.obj X ⟶ L.obj Y) :
+    (adj.kleisliIso h).inverse.map g =
+      eqToHom (adj.kleisliIso_inverse_obj_obj h X) ≫
+        (⟨adj.homEquiv X (L.obj Y) g⟩ : Kleisli.mk _ X ⟶ Kleisli.mk _ Y) ≫
+        eqToHom (adj.kleisliIso_inverse_obj_obj h Y).symm := by
+  -- Congruence of the strict inverse law supplies exactly the endpoint transports.
+  convert! Functor.congr_hom (adj.kleisliIso h).unit_eq.symm
+    (⟨adj.homEquiv X (L.obj Y) g⟩ : Kleisli.mk _ X ⟶ Kleisli.mk _ Y) using 1
+  simp only [Functor.comp_map]
+  congr 1
+  simp only [kleisliIso, Functor.asIsomorphism, kleisliComparison_map, Kleisli.of_mk,
+    Equiv.symm_apply_apply]
 
 end CategoryTheory.Adjunction

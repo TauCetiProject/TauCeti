@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.DoubleCategory.WalkingAdjunction.Basic
-public import TauCeti.CategoryTheory.Bicategory.Adjunction.Postcomp
+public import TauCeti.CategoryTheory.DoubleCategory.WalkingAdjunction.Cancellation
 public import TauCeti.CategoryTheory.Monad.KleisliComparison
 
 /-!
@@ -33,18 +32,6 @@ namespace TauCeti.WalkingAdjunction
 
 open CategoryTheory Bicategory
 
-/-- Appending `f` is a bijection from positive endopaths to mixed paths. -/
-theorem postcomp_f_obj_bijective : Function.Bijective (postcomp plus f).obj := by
-  constructor
-  · exact Quiver.Path.comp_injective_left f
-  · intro p
-    refine ⟨WalkingAdjunctionQuiver.plusLoop (p.length / 2), ?_⟩
-    -- Concatenating the singleton f is exactly the final path constructor.
-    change (WalkingAdjunctionQuiver.plusLoop (p.length / 2)).cons
-      WalkingAdjunctionQuiver.Arrow.f = p
-    simpa only [plus, minus, WalkingAdjunctionQuiver.normalPath_plus_minus] using
-      p.walkingAdjunction_normalPath_length_div_two
-
 /-- The mixed hom-category is the Kleisli category of appending an adjoint pair.
 Both inverse laws are equalities of functors, including on nonidentity cells.
 The object map is exposed to retain the path boundaries in the cell formula. -/
@@ -63,18 +50,19 @@ theorem mixedKleisliIso_functor_map
     {p q : Kleisli (adjunction.postcomp plus).toMonad} (α : p ⟶ q) :
     mixedKleisliIso.functor.map α = (adjunction.homEquiv₂).symm α.of := by
   apply eq_of_heq
-  -- Functor equality changes the dependent cell boundaries; retain them with HEq.
-  refine (congr_arg_heq (fun F : Kleisli (adjunction.postcomp plus).toMonad ⥤
-    (plus ⟶ minus) ↦ F.map α) mixedKleisliIso_functor).trans ?_
+  refine (Functor.hcongr_hom mixedKleisliIso_functor α).trans ?_
   rw [CategoryTheory.Adjunction.kleisliComparison_map,
     Bicategory.Adjunction.postcomp_homEquiv]
+  -- Both sides are now the same transpose; HEq retains the forward functor's
+  -- definitionally equal object boundaries without transporting the cell.
   rfl
 
 /-- The inverse removes the unique final `f` from a mixed path. -/
 @[simp]
 theorem mixedKleisliIso_inverse_obj_comp_f (p : plus ⟶ plus) :
     mixedKleisliIso.inverse.obj (p ≫ f) = Kleisli.mk _ p := by
-  exact (Functor.congr_obj mixedKleisliIso.unit_eq (Kleisli.mk _ p)).symm
+  simpa only [mixedKleisliIso, Bicategory.postcomp_obj] using
+    (adjunction.postcomp plus).kleisliIso_inverse_obj_obj postcomp_f_obj_bijective p
 
 /-- In particular the generating left adjoint corresponds to the empty positive path. -/
 @[simp]
