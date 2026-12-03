@@ -157,11 +157,9 @@ sheafy on each window (`isSheafy_spaYPreAdicSpace_restrict`), and hence a sheaf
 (`isSheaf_spaYPresheaf_of_isSheafy_restrict`). -/
 theorem isSheaf_spaYPresheaf (hv : v.Integers R) (hϖ : ϖ ≠ 0) (hϖ' : v (algebraMap R K ϖ) < 1) :
     (spaYPresheaf P ϖ).IsSheaf := by
-  have hϖ₀ : 0 < v (algebraMap R K ϖ) :=
-    pos_iff_ne_zero.mpr ((map_ne_zero v).mpr ((map_ne_zero_iff _ hv.hom_inj).mpr hϖ))
   -- the radius of `κ = q` is `v(ϖ) ^ (1 / q)`, which lies in `(0, 1)` for `q ≠ 0`
   have hρ {q : ℚ≥0} (hq : q ≠ 0) : v (algebraMap R K ϖ) ^ ((q : ℝ)⁻¹) ∈ Set.Ioo 0 1 :=
-    NNReal.rpow_inv_nnratCast_mem_Ioo ⟨hϖ₀, hϖ'⟩ hq
+    NNReal.rpow_inv_nnratCast_mem_Ioo ⟨hv.valuation_pos_iff_ne_zero.mpr hϖ, hϖ'⟩ hq
   have hp : (p : ℚ≥0) ≠ 0 := Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero
   refine isSheaf_spaYPresheaf_of_isSheafy_restrict P hI fun n ↦ ?_
   have hq : (p : ℚ≥0) ^ (-(n : ℤ)) ≠ 0 := zpow_ne_zero _ hp

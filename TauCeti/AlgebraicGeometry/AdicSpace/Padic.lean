@@ -5,10 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.Affinoid.GlobalSections
+public import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.Affinoid.Comap
 public import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.Adic
 public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.StructurePresheaf.StronglyNoetherian
-public import TauCeti.NumberTheory.Padics.FractionField
 public import TauCeti.RingTheory.Huber.Padic.Field
 public import TauCeti.RingTheory.Huber.Restricted.Noetherian
 
@@ -41,6 +40,8 @@ morphism `X → Spa(ℤ_p, ℤ_p)` factors through `Spa(ℚ_p, ℤ_p)` as soon a
 ## Main results
 
 * `TauCeti.PreAdicSpace.isAdic_spaPadic`: `Spa(ℚ_p, ℤ_p)` is an adic space.
+* `TauCeti.PreAdicSpace.presentationLimitHomRingHom_spaPadicToSpaPadicInt`: the global-sections
+  map of `Spa(ℚ_p, ℤ_p) → Spa(ℤ_p, ℤ_p)` is the inclusion `ℤ_p → ℚ_p`.
 * `TauCeti.PreAdicSpace.subsingleton_hom_spaPadic`,
   `TauCeti.PreAdicSpace.subsingleton_hom_spaPadicInt`: a sheafy pre-adic space has at most one
   morphism to `Spa(ℚ_p, ℤ_p)`, and at most one to `Spa(ℤ_p, ℤ_p)`.
@@ -114,18 +115,25 @@ noncomputable def spaPadicToSpaPadicInt : spaPadic p ⟶ spaPadicInt p :=
     (PairOfDefinition.le_powerBoundedSubring _) Padic.pairOfDefinition.le_powerBoundedSubring
     (isSheaf_presentationLimitPresheaf_padic p)
 
+/-- **The global-sections map of `Spa(ℚ_p, ℤ_p) → Spa(ℤ_p, ℤ_p)`** is the inclusion
+`ℤ_p → ℚ_p`. -/
+@[simp]
+theorem presentationLimitHomRingHom_spaPadicToSpaPadicInt :
+    presentationLimitHomRingHom _ _ _ _ _ _ _ _ (spaPadicToSpaPadicInt p) =
+      algebraMap ℤ_[p] ℚ_[p] :=
+  presentationLimitHomRingHom_presentationLimitPreAdicSpaceComap ..
+
 variable {p} {X : PreAdicSpace.{0}}
 
 /-- **Morphisms to `Spa(ℚ_p, ℤ_p)` are unique**: a sheafy pre-adic space `X` has at most one
 morphism to `Spa(ℚ_p, ℤ_p)`. Its global-sections map `ℚ_p → 𝒪_X(X)` determines it and is a
 continuous ring homomorphism into a Hausdorff ring, so it is determined on the dense subfield
-`ℚ`. -/
+`ℚ`, where every ring homomorphism agrees. -/
 theorem subsingleton_hom_spaPadic (hX : isSheafy X) : Subsingleton (X ⟶ spaPadic p) :=
-  ⟨fun f g ↦ presentationLimitAppTop_injective _ _ _ _ hX <| by
-    have := (TopCommRingCat.isCompleteSeparated_iff _).mp
-      (X.toPresheafedSpace.presheaf.obj (Opposite.op ⊤)).property |>.t2Space
-    exact Padic.ringHom_ext_of_continuous (continuous_presentationLimitAppTop _ _ _ _ f)
-      (continuous_presentationLimitAppTop _ _ _ _ g)⟩
+  ⟨fun f g ↦ presentationLimitPreAdicSpace_hom_ext_of_denseRange _ _ _ _
+    (Padic.denseRange_ratCast p) hX <| RingHom.congr_fun <|
+      RingHom.ext_rat ((presentationLimitAppTop _ _ _ _ f).comp (Rat.castHom ℚ_[p]))
+        ((presentationLimitAppTop _ _ _ _ g).comp (Rat.castHom ℚ_[p]))⟩
 
 /-- **Morphisms to `Spa(ℤ_p, ℤ_p)` are unique**: a sheafy pre-adic space `X` has at most one
 morphism to `Spa(ℤ_p, ℤ_p)`, since `ℤ` is dense in `ℤ_p`. -/

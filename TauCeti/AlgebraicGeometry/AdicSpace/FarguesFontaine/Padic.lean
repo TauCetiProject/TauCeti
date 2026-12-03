@@ -47,6 +47,8 @@ Consequently every morphism from `𝒴` or `𝒳` to `Spa(ℤ_p, ℤ_p)` factors
 
 ## Main results
 
+* `TauCeti.FarguesFontaine.presentationLimitHomRingHom_intervalRingToSpaPadic`: the morphism of an
+  interval chart is induced by the structure map `ℚ_p → B^I` on global sections.
 * `TauCeti.FarguesFontaine.nonempty_hom_spaYPreAdicSpace_restrict_spaPadic`: an open of `𝒴` inside
   a window lies over `Spa(ℚ_p, ℤ_p)`.
 * `TauCeti.FarguesFontaine.eq_spaYToSpaPadic`, `TauCeti.FarguesFontaine.eq_spaXToSpaPadic`: the
@@ -110,6 +112,16 @@ noncomputable def intervalRingToSpaPadic (hρ : ρ₁ ≤ ρ₂)
     (isSheaf_presentationLimitPresheaf_of_isStronglyNoetherian P' P'.le_powerBoundedSubring
       fun _ ha ↦ mem_powerBoundedSubring.mp ha)
 
+omit [TopologicalSpace (WittVector p O)] [IsTopologicalRing (WittVector p O)] in
+/-- **The global-sections map of `Spa(B^I, B^{I,+}) → Spa(ℚ_p, ℤ_p)`** is the structure map
+`ℚ_p → B^I`. -/
+@[simp]
+theorem presentationLimitHomRingHom_intervalRingToSpaPadic (hρ : ρ₁ ≤ ρ₂)
+    (P' : PairOfDefinition (IntervalRing p hv hϖ hϖ' hρ₁ hρ₂)) :
+    presentationLimitHomRingHom _ _ _ _ _ _ _ _ (intervalRingToSpaPadic hv hϖ hϖ' hρ₁ hρ₂ hρ P') =
+      algebraMap ℚ_[p] (IntervalRing p hv hϖ hϖ' hρ₁ hρ₂) :=
+  presentationLimitHomRingHom_presentationLimitPreAdicSpaceComap ..
+
 end IntervalRing
 
 /-! ### Windows of `𝒴` over `Spa(ℚ_p, ℤ_p)` -/
@@ -124,12 +136,10 @@ theorem nonempty_hom_spaYPreAdicSpace_restrict_spaPadic {q q' : ℚ≥0} (hq : q
     {U : TopCat.{0}} {f : U ⟶ (spaYPreAdicSpace P hI).toTopCat} (hf : IsOpenEmbedding f)
     (hfW : ∀ x, IsRadiusLowerBound p ϖ q (f x).val ∧ IsRadiusUpperBound p ϖ q' (f x).val) :
     Nonempty ((spaYPreAdicSpace P hI).restrict hf ⟶ PreAdicSpace.spaPadic p) := by
-  have hϖ₀ : 0 < v (algebraMap O K ϖ) :=
-    pos_iff_ne_zero.mpr ((map_ne_zero _).mpr ((map_ne_zero_iff _ hv.hom_inj).mpr hϖ))
   have hq' : q' ≠ 0 := ((pos_iff_ne_zero.mpr hq).trans_le hqq').ne'
   -- the radius `v(ϖ) ^ (1 / r)` of the interval matching the radius bound `r`
   have hρ {r : ℚ≥0} (hr : r ≠ 0) : v (algebraMap O K ϖ) ^ ((r : ℝ)⁻¹) ∈ Set.Ioo 0 1 :=
-    NNReal.rpow_inv_nnratCast_mem_Ioo ⟨hϖ₀, hϖ'⟩ hr
+    NNReal.rpow_inv_nnratCast_mem_Ioo ⟨hv.valuation_pos_iff_ne_zero.mpr hϖ, hϖ'⟩ hr
   have h₁₂ := NNReal.rpow_inv_nnratCast_le_rpow_inv_nnratCast hϖ'.le hq hqq'
   have := isLocalization_away_windowDenominator (p := p) (ϖ := ϖ) (q' := q')
     (IntervalLocalization p hv hϖ hϖ' (hρ hq) (hρ hq')) hq
