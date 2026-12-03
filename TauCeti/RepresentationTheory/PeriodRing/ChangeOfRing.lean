@@ -7,7 +7,7 @@ module
 
 public import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 public import TauCeti.RepresentationTheory.PeriodRing.Admissible
-import Mathlib.LinearAlgebra.TensorProduct.Tower
+import TauCeti.LinearAlgebra.TensorProduct.Tower
 
 /-!
 # Functoriality of period invariants and admissibility under change of period ring
@@ -31,15 +31,6 @@ representations. For compatible scalar rings `E → E' → B'` and `E → B`,
 public section
 open TensorProduct
 open scoped TensorProduct
-
-/-- For an `F`-algebra homomorphism `φ : B →ₐ[F] B'`, `φ ⊗ id` is `φ`-semilinear over `B`. -/
-@[simp]
-theorem AlgHom.rTensor_smul {F B B' V : Type*} [CommSemiring F] [Semiring B] [Algebra F B]
-    [Semiring B'] [Algebra F B'] [AddCommMonoid V] [Module F V]
-    (φ : B →ₐ[F] B') (b : B) (x : B ⊗[F] V) :
-    φ.toLinearMap.rTensor V (b • x) = φ b • φ.toLinearMap.rTensor V x :=
-  TensorProduct.inductionOn x (fun _ _ ↦ by simp [smul_tmul'])
-    fun _ _ hx hy ↦ by simp [smul_add, hx, hy]
 
 namespace Representation
 
@@ -116,7 +107,8 @@ def periodInvariantsMapBaseChange (hφE : ∀ e : E, φ (algebraMap E B e) = alg
       map_add' := fun _ _ ↦ Subtype.ext (map_add _ _ _)
       map_smul' := fun e x ↦ Subtype.ext <| by
         simp only [Submodule.coe_smul_of_tower, RingHom.id_apply]
-        rw [← algebraMap_smul B e, ← algebraMap_smul B' e, AlgHom.rTensor_smul, hφE] }
+        rw [← algebraMap_smul B e, ← algebraMap_smul B' e,
+          AlgHom.rTensor_toLinearMap_apply_smul, hφE] }
 
 variable {E E'} in
 /-- Action of `periodInvariantsMapBaseChange` on pure tensors. -/
@@ -148,19 +140,12 @@ theorem periodInvariantsMapBaseChange_injective [CommRing E'] [Algebra E E'] [Al
       (AlgebraTensorModule.cancelBaseChange E B B' B' _).symm.trans <|
         ((LinearEquiv.ofBijective _ hbij).baseChange B B' _ _).trans
           (AlgebraTensorModule.cancelBaseChange F B B' B' V)
-  have hcancel (c : B') (y : B ⊗[F] V) :
-      AlgebraTensorModule.cancelBaseChange F B B' B' V (c ⊗ₜ[B] y) =
-        c • φ.toLinearMap.rTensor V y :=
-    TensorProduct.inductionOn y (fun b v ↦ by
-      simp only [AlgebraTensorModule.cancelBaseChange_tmul, LinearMap.rTensor_tmul,
-        AlgHom.toLinearMap_apply, Algebra.smul_def, smul_tmul']
-      exact congrArg (· ⊗ₜ[F] v) (mul_comm (φ b) c))
-      fun _ _ hy₁ hy₂ ↦ by simp [tmul_add, smul_add, hy₁, hy₂]
   have hcomp : ((ρ.periodComparison B' E').comp ((periodInvariantsMapBaseChange ρ φ hφ E E'
       hφE).baseChange B')).restrictScalars E' = e.toLinearMap.restrictScalars E' := by
     refine TensorProduct.ext' fun b' w ↦ TensorProduct.inductionOn w (fun e' x ↦ ?_)
       fun _ _ hw₁ hw₂ ↦ by rw [tmul_add, map_add, map_add, hw₁, hw₂]
-    simpa [e, hcancel, smul_assoc] using smul_comm b' e' (φ.toLinearMap.rTensor V x.val)
+    have hφ_eq : IsScalarTower.toAlgHom F B B' = φ := AlgHom.ext fun _ ↦ rfl
+    simp [e, AlgebraTensorModule.cancelBaseChange_tmul_eq_smul_rTensor, hφ_eq]
   exact fun z₁ z₂ h ↦ e.injective <|
     (congrArg (· z₁) hcomp).symm.trans (h.trans (congrArg (· z₂) hcomp))
 
