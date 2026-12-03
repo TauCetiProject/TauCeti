@@ -24,6 +24,7 @@ import Mathlib.LinearAlgebra.Finsupp.Span
 import Mathlib.RingTheory.Finiteness.Prod
 import Mathlib.LinearAlgebra.Pi
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Data.Fin.Tuple.Basic
 
 /-!
 # Complements on ideal multiplication and the ideal action
@@ -233,10 +234,7 @@ theorem smul_top_eq_top_of_isIdempotentElem {I : Ideal R} (hI : IsIdempotentElem
 /-- The two entries of a pair generate the unit ideal exactly when they are coprime. -/
 theorem span_range_fin_two_eq_top_iff (v : Fin 2 → R) :
     span (Set.range v) = ⊤ ↔ IsCoprime (v 0) (v 1) := by
-  have hv : Set.range v = {v 0, v 1} := by
-    ext x
-    simp [Fin.exists_fin_two, eq_comm]
-  rw [hv, span_insert, sup_eq_top_iff_isCoprime]
+  rw [Fin.range_fin_two, span_insert, sup_eq_top_iff_isCoprime]
 
 /-- The elements of `(u, v)²` are the binary quadratic forms `a u² + b u v + c v²`. -/
 theorem mem_span_pair_sq {u v f : R} :
@@ -248,10 +246,7 @@ theorem mem_span_pair_sq {u v f : R} :
 `a v₀² + b v₀ v₁ + c v₁²`. -/
 theorem mem_span_range_fin_two_sq_iff (v : Fin 2 → R) {x : R} :
     x ∈ span (Set.range v) ^ 2 ↔ ∃ a b c : R, x = a * v 0 ^ 2 + b * v 0 * v 1 + c * v 1 ^ 2 := by
-  have hv : Set.range v = {v 0, v 1} := by
-    ext x
-    simp [Fin.exists_fin_two, eq_comm]
-  rw [hv, mem_span_pair_sq]
+  rw [Fin.range_fin_two, mem_span_pair_sq]
   simp only [eq_comm]
 
 /-- On the ring itself, membership in `(π)^n • ⊤` is divisibility by `π ^ n`. -/
