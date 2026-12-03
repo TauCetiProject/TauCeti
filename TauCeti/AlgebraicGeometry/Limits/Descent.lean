@@ -182,7 +182,7 @@ private lemma hasFiniteStageModel_of_compatible_charts {c : Cone D} {X : Scheme.
       rw [Scheme.Hom.opensRange_comp_of_isIso, Scheme.Opens.opensRange_ι, N.preimage])
   let a := pushout.map (X.homOfLE (inf_le_left : U ⊓ V ≤ U))
     (X.homOfLE (inf_le_right : U ⊓ V ≤ V)) M.openSubset.ι
-    (e.hom ≫ N.openSubset.ι) M.comparison N.comparison M.overlapMap hf.symm hg.symm
+    (e.hom ≫ N.openSubset.ι) M.comparison N.comparison M.overlapMap hf hg
   have hsquare : IsPullback a (pushoutOpensDesc U V ≫ f) p (c.π.app i) := by
     apply Scheme.Hom.isPullback_pushout_map_desc_of_isPullback M.openSubset.ι
       (e.hom ≫ N.openSubset.ι) (X.homOfLE (inf_le_left : U ⊓ V ≤ U))

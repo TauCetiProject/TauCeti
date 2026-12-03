@@ -217,7 +217,7 @@ noncomputable def evenAlgEquivSplitCenterCorners {R : Type u} {M : Type v} [Comm
       ((re x).1.val, (re x).2.val) =
         (splitCenterIdempotent Q e 0 * x * splitCenterIdempotent Q e 0,
           splitCenterIdempotent Q e 1 * x * splitCenterIdempotent Q e 1) := rfl
-  refine { re with commutes' := ?_ }
+  refine .ofCommutes re ?_
   intro r
   apply Prod.ext <;> apply Subtype.ext
   · calc

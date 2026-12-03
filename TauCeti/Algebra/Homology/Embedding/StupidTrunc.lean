@@ -77,7 +77,9 @@ sequential colimit of bounded complexes.
 * `CategoryTheory.Functor.stupidTruncShortComplex G n`: the short complex
   `σ^{≥ n + 1} G ⟶ G ⟶ σ^{≤ n} G` of a diagram `G` of cochain complexes.
 * `CochainComplex.stupidTruncGESequence K`: the sequence of brutal truncations `σ^{≥ -m} K`,
-  realized as the kernels of the projections `K ⟶ σ^{≤ -m-1} K`.
+  realized as the kernels of the projections `K ⟶ σ^{≤ -m-1} K`, and
+  `CochainComplex.stupidTruncGESequenceMap φ`, the morphism of these sequences induced by a
+  morphism of complexes `φ`.
 * `CochainComplex.isColimitStupidTruncGESequenceCocone K`: `K` is the colimit of this sequence.
 -/
 
@@ -373,6 +375,40 @@ noncomputable abbrev stupidTruncGESequenceCocone : Cocone K.stupidTruncGESequenc
 lemma stupidTruncGESequenceCocone_ι_app (m : ℕ) :
     K.stupidTruncGESequenceCocone.ι.app m =
       kernel.ι (K.πStupidTrunc (ComplexShape.embeddingUpIntLE (-(m : ℤ) - 1))) := (rfl)
+
+variable {K} in
+/-- The morphism of sequences of brutal truncations `σ^{≥ -m} K ⟶ σ^{≥ -m} L` induced by a
+morphism `φ : K ⟶ L` of cochain complexes: in degrees `≥ -m` it is `φ`. -/
+noncomputable def stupidTruncGESequenceMap {L : CochainComplex C ℤ} (φ : K ⟶ L) :
+    K.stupidTruncGESequence ⟶ L.stupidTruncGESequence where
+  app m := kernel.map _ _ φ (stupidTruncMap φ _) (πStupidTrunc_naturality φ _)
+  naturality m m' f := by
+    rw [← cancel_mono (kernel.ι _)]
+    simp
+
+variable {K} in
+/-- The morphism of sequences of brutal truncations induced by `φ` is compatible with the
+inclusions into `K` and `L`. -/
+@[reassoc (attr := simp)]
+lemma stupidTruncGESequenceMap_app_comp_ι {L : CochainComplex C ℤ} (φ : K ⟶ L) (m : ℕ) :
+    (stupidTruncGESequenceMap φ).app m ≫
+        kernel.ι (L.πStupidTrunc (ComplexShape.embeddingUpIntLE (-(m : ℤ) - 1))) =
+      kernel.ι (K.πStupidTrunc (ComplexShape.embeddingUpIntLE (-(m : ℤ) - 1))) ≫ φ :=
+  kernel.lift_ι _ _ _
+
+@[simp]
+lemma stupidTruncGESequenceMap_id : stupidTruncGESequenceMap (𝟙 K) = 𝟙 _ := by
+  ext m : 2
+  rw [← cancel_mono (kernel.ι _)]
+  simp
+
+variable {K} in
+@[simp]
+lemma stupidTruncGESequenceMap_comp {L M : CochainComplex C ℤ} (φ : K ⟶ L) (ψ : L ⟶ M) :
+    stupidTruncGESequenceMap (φ ≫ ψ) = stupidTruncGESequenceMap φ ≫ stupidTruncGESequenceMap ψ := by
+  ext m : 2
+  rw [← cancel_mono (kernel.ι _)]
+  simp
 
 /-- A cochain complex is the colimit of its brutal truncations `σ^{≥ -m} K`: in degree `i` the
 inclusions are isomorphisms as soon as `-m ≤ i`. -/

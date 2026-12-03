@@ -110,7 +110,7 @@ theorem setOf_discreteState_zero (k : ℕ) :
       rintro j _ ⟨v, rfl⟩
       refine ⟨Pi.single (k - 1 - j) v, ?_⟩
       rw [discreteState_zero_initial, sum_eq_single (j : ℕ)]
-      · simp
+      · simp [-Matrix.mulVecLin_pow, Matrix.mulVec_mulVec]
       · intro i hi hij
         rw [Pi.single_eq_of_ne (by have := mem_range.1 hi; omega), mulVec_zero]
       · exact fun h => absurd (mem_range.2 j.isLt) h
