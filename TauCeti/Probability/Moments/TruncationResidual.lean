@@ -8,7 +8,7 @@ module
 public import TauCeti.Probability.Moments.CenteredTruncation
 import Mathlib.MeasureTheory.Function.LpSpace.InfiniteSum
 import TauCeti.Analysis.SpecificLimits.NormalizedSum
-import TauCeti.Probability.Moments.TailSum
+import TauCeti.Probability.Moments.Tail.Sum
 
 /-!
 # Partial sums of truncation residuals
