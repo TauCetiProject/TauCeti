@@ -5,26 +5,18 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.Sites.ContinuousMapGroup
-public import TauCeti.AlgebraicGeometry.Sites.Fppf.Covering
+public import TauCeti.AlgebraicGeometry.Stack.Classifying
 public import TauCeti.AlgebraicGeometry.Stack.Stackification
-public import TauCeti.CategoryTheory.Sites.Descent.GroupoidObject.Quotient.Classifying
-public import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 
 /-!
 # `BH ⟶ BG` is not a relative gerbe for a proper subgroup `H` of `G`
 
-For a topological group `G` and a scheme `S`, the continuous maps `T ↦ C(T, G)` form a sheaf of
-groups on the big fppf site of `S`; for a discrete group `G` it is the constant group with value
-`G`. A continuous homomorphism `φ : H →ₜ* G` induces a morphism `BH ⟶ BG` of the classifying
-stacks, which is locally essentially surjective. If it is a relative gerbe and `S` is nonempty,
-then `φ` is surjective (`surjective_of_isRelativeGerbe_map`): a constant section of `G` lifts to
-`H` over some nonempty scheme.
-
-In particular, over an algebraically closed field and for a proper subgroup `H` of a finite
-group `G`, the morphism `BH ⟶ BG` of classifying stacks of constant groups is locally essentially
-surjective but not a relative gerbe. So local liftability of isomorphisms, the second condition in
-the definition of a relative gerbe, does not follow from the first.
+Over an algebraically closed field and for a proper subgroup `H` of a finite group `G`, the morphism
+`BH ⟶ BG` of classifying stacks of constant groups is locally essentially surjective but not a
+relative gerbe. So local liftability of isomorphisms, the second condition in the definition of a
+relative gerbe, does not follow from the first. The general statement, for topological groups over a
+nonempty scheme, is
+`AlgebraicGeometry.Scheme.not_isRelativeGerbe_classifying_map_subgroupSubtype`.
 
 ## References
 
@@ -42,38 +34,7 @@ universe u
 
 namespace TauCeti.ClassifyingSubgroupExample
 
-variable (S : Scheme.{u}) {H G : Type u} [TopologicalSpace H] [Group H] [IsTopologicalGroup H]
-  [TopologicalSpace G] [Group G] [IsTopologicalGroup G]
-
-/-- If the morphism `BH ⟶ BG` induced by a continuous homomorphism `φ : H →ₜ* G` of topological
-groups on the big fppf site of a nonempty scheme is a relative gerbe, then `φ` is surjective. -/
-theorem surjective_of_isRelativeGerbe_map [Nonempty S] (φ : H →ₜ* G)
-    [(Stack.classifying.map _ (Scheme.continuousMapGroupMap S φ)).IsRelativeGerbe
-      (Scheme.fppfTopology.over S)] : Function.Surjective φ := by
-  intro g
-  have hφ := Stack.classifying.isLocallySurjective_of_isRelativeGerbe_map _
-    (Scheme.continuousMapGroupMap S φ)
-  have hR := hφ.imageSieve_mem (U := Over.mk (𝟙 S)) (ContinuousMap.const S g)
-  -- Some nonempty member `f : T ⟶ S` of a covering family lies in the sieve of local lifts.
-  rw [GrothendieckTopology.mem_over_iff] at hR
-  have : Scheme.fppfPrecoverage.HasIsos := ⟨fun f _ ↦ f.singleton_mem_fppfPrecoverage⟩
-  rw [Precoverage.mem_toGrothendieck_iff_of_isStableUnderComposition] at hR
-  obtain ⟨R, ⟨hsurj, -⟩, hRS⟩ := hR
-  obtain ⟨_, _, hf, y, -⟩ := hsurj (Classical.arbitrary S)
-  cases hf with
-  | @of T f hf =>
-  obtain ⟨t, ht⟩ := (Sieve.overEquiv_iff _ f).1 (hRS T f hf)
-  let t' : C(T, H) := t
-  exact ⟨t' y, congrArg (fun a : C(T, G) ↦ a y) ht⟩
-
-/-- **`BH ⟶ BG` is not a relative gerbe for a proper subgroup `H` of `G`**, over any nonempty
-scheme. -/
-theorem not_isRelativeGerbe_map_subtype [Nonempty S] {H : Subgroup G} (hH : H ≠ ⊤) :
-    ¬ (Stack.classifying.map _
-      (Scheme.continuousMapGroupMap S (subgroupSubtype H))).IsRelativeGerbe
-      (Scheme.fppfTopology.over S) :=
-  fun _ ↦ hH <| H.range_subtype.symm.trans <| MonoidHom.range_eq_top.2 <|
-    surjective_of_isRelativeGerbe_map S (subgroupSubtype H)
+variable (S : Scheme.{u}) {G : Type u} [TopologicalSpace G] [Group G] [IsTopologicalGroup G]
 
 /-- Over an algebraically closed field, for a proper subgroup `H` of a finite group `G`, the
 morphism `BH ⟶ BG` of classifying stacks of constant groups is locally essentially surjective and
@@ -88,7 +49,7 @@ example (k : Type u) [Field k] [IsAlgClosed k] [Finite G] [DiscreteTopology G] (
         (Scheme.continuousMapGroupMap (Spec (.of k))
           (subgroupSubtype H))).IsRelativeGerbe
           (Scheme.fppfTopology.over _) :=
-  ⟨inferInstance, not_isRelativeGerbe_map_subtype _ hH⟩
+  ⟨inferInstance, Scheme.not_isRelativeGerbe_classifying_map_subgroupSubtype _ hH⟩
 
 /-- The classifying stack of the sheaf `C(-, G)` is a stack on the big fppf site and a gerbe
 over it. For discrete `G`, this is the classifying stack of the constant group sheaf. -/

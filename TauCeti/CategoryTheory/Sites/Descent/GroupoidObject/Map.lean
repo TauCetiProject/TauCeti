@@ -10,7 +10,7 @@ public import TauCeti.CategoryTheory.Sites.Descent.Discrete
 public import TauCeti.CategoryTheory.Sites.Descent.GroupoidObject
 
 /-!
-# Strong transformations to the prestack of a groupoid object
+# Strong transformations to the pseudofunctor of a groupoid object
 
 Let `G = (X, R, s, t, e, c, i)` be a groupoid object in presheaves of sets on a category `C`, and
 let `GroupoidObject.toPseudofunctor G` be the pseudofunctor `U ↦ (X(U), R(U))` of its groupoids of

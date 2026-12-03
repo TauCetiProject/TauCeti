@@ -23,7 +23,8 @@ equivalent along `φ` have equivalent stackifications. This is how a local isomo
 of groupoids, such as a quasi-isomorphism of complexes of sheaves in Deligne's `h¹/h⁰`
 construction, gives an equivalence of the associated stacks.
 
-If moreover `G` is a stack, then `φ` exhibits it as the stackification of `F`: the extension
+If `G` is a stack and the stackification of `F` along `w`-small covering families is a stack, then
+such a `φ` exhibits `G` as the stackification of `F`: the extension
 `TauCeti.Stack.stackificationLift J φ` of `φ` to the stackification is an equivalence on every fibre
 (`TauCeti.Stack.isEquivalence_stackificationLift_app`).
 
@@ -118,7 +119,8 @@ theorem isEquivalence_stackificationMap_app [(stackification.{w} J F).IsStack J]
 /-- **A stack with a fully faithful, locally essentially surjective transformation from a prestack
 is its stackification.** If the components of a strong transformation `ψ : F ⟶ G` from a prestack
 to a stack are fully faithful and `ψ` is locally essentially surjective, then the components of
-its extension `stackificationLift ψ` to the stackification are equivalences of categories. -/
+its extension `stackificationLift ψ` to the stackification are equivalences of categories, provided
+the stackification of `F` along `w`-small covering families is itself a stack. -/
 theorem isEquivalence_stackificationLift_app
     {F G : LocallyDiscrete Cᵒᵖ ⥤ᵖ Cat.{max w v', max (w + 1) u v v' u'}} [F.IsPrestack J]
     [G.IsStack J] [(stackification.{w} J F).IsStack J] (ψ : F ⟶ G)

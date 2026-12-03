@@ -11,9 +11,12 @@ public import TauCeti.CategoryTheory.Sites.Descent.GroupoidObject.Cocone
 # Strong transformations from a groupoid object are cocones
 
 Let `G = (X, R, s, t, e, c, i)` be a groupoid object in presheaves of sets on a category `C`. The
-pseudofunctor `U ↦ (X(U), R(U))` is the 2-coequaliser of `s t : R ⟶ X` among pseudofunctors: for
-every pseudofunctor `H`, restriction along `X ⟶ (X, R)` is an equivalence from the category of
-strong transformations to `H` to the category of cocones under `G` with values in `H`.
+pseudofunctor `U ↦ (X(U), R(U))` is the bicategorical colimit of the groupoid diagram `G` among
+pseudofunctors: for every pseudofunctor `H`, restriction along `X ⟶ (X, R)` is an equivalence from
+the category of strong transformations to `H` to the category of cocones under `G` with values in
+`H`. The invertible modification `h ∘ s ≅ h ∘ t` of a cocone is required to be compatible with the
+composition of arrows, so this is not the universal property of the parallel pair `s t : R ⟶ X`
+alone.
 
 ## Main declarations
 
@@ -208,8 +211,9 @@ def ofStrongTransToStrongTransIso : ofStrongTrans c.toStrongTrans ≅ c :=
 
 end
 
-/-- **The pseudofunctor of `G` is the 2-coequaliser of `s t : R ⟶ X` among pseudofunctors**: strong
-transformations from it are the same as cocones. -/
+/-- **The pseudofunctor of `G` is the bicategorical colimit of the groupoid diagram `G` among
+pseudofunctors**: strong transformations from it are the same as cocones under `G`, whose invertible
+modification `h ∘ s ≅ h ∘ t` is compatible with the composition of arrows. -/
 instance isEquivalence_ofStrongTransFunctor : (ofStrongTransFunctor.{w'} G H).IsEquivalence where
   faithful := (fullyFaithfulOfStrongTransFunctor G H).faithful
   full := (fullyFaithfulOfStrongTransFunctor G H).full

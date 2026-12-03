@@ -24,13 +24,12 @@ To keep the computations in the fibres of `H`, a strong transformation `h : P �
 pseudofunctor is described by its values `objApp h x` at the sections `x` of `P`, the
 identifications `objAppMap h p` of its values at equal sections and its comparisons `objAppIso h f
 x` with restriction, and a modification `β : h ∘ s ⟶ h ∘ t` by its components `cellApp β r` at the
-sections `r` of `R`.
+sections `r` of `R`. These operations are defined for arbitrary parallel morphisms of presheaves in
+`TauCeti.CategoryTheory.Sites.Descent.Discrete.StrongTrans`.
 
 ## Main declarations
 
 * `TauCeti.CategoryTheory.GroupoidObject.Cocone G H`: cocones under `G` with values in `H`.
-* `TauCeti.CategoryTheory.GroupoidObject.isoOfCells`: build an invertible modification
-  `h ∘ s ≅ h ∘ t` from isomorphisms at the sections of `R`.
 * `TauCeti.CategoryTheory.GroupoidObject.arrowIso G`: the tautological invertible modification
   between the two composites `R ⟶ X ⟶ (X, R)`.
 * `TauCeti.CategoryTheory.GroupoidObject.Cocone.toStrongTrans`: the strong transformation given by a
@@ -55,118 +54,6 @@ namespace TauCeti.CategoryTheory.GroupoidObject
 
 variable {C : Type u} [Category.{v} C] {G : GroupoidObject.{w} C}
   {H : LocallyDiscrete Cᵒᵖ ⥤ᵖ Cat.{w, max w w'}}
-
-section Arrow
-
-variable {h : ofPresheaf.{w'} G.X ⟶ H}
-  (β : ofPresheafMap.{w'} G.s ≫ h ⟶ ofPresheafMap.{w'} G.t ≫ h) {a b : LocallyDiscrete Cᵒᵖ}
-
-/-- The component of a modification `β : h ∘ s ⟶ h ∘ t` at a section `r` of the presheaf of
-arrows, a morphism from `h (s r)` to `h (t r)`. -/
--- The body is exposed so that `cellApp` can be compared with the components of explicit
--- modifications.
-@[expose] def cellApp (r : G.R.obj a.as) :
-    objApp h (G.s.app a.as r) ⟶ objApp h (G.t.app a.as r) :=
-  (β.as.app a).toNatTrans.app ((ofPresheaf.objEquiv a.as).symm r)
-
-/-- The morphism from `h x` to `h y` attached by a modification `β : h ∘ s ⟶ h ∘ t` to an arrow
-`r` from `x` to `y`. -/
-def arrowApp (r : G.R.obj a.as) {x y : G.X.obj a.as} (hs : G.s.app a.as r = x)
-    (ht : G.t.app a.as r = y) : objApp h x ⟶ objApp h y :=
-  objAppMap h hs.symm ≫ cellApp β r ≫ objAppMap h ht
-
-/-- The definition of `arrowApp`, whose body is not exposed. -/
-lemma arrowApp_eq (r : G.R.obj a.as) {x y : G.X.obj a.as} (hs : G.s.app a.as r = x)
-    (ht : G.t.app a.as r = y) :
-    arrowApp β r hs ht = objAppMap h hs.symm ≫ cellApp β r ≫ objAppMap h ht :=
-  (rfl)
-
-/-- Between the source and the target of `r` themselves, `arrowApp` is the component at `r`. -/
-@[simp]
-lemma arrowApp_rfl (r : G.R.obj a.as) : arrowApp β r rfl rfl = cellApp β r := by
-  simp [arrowApp]
-
-/-- Equal arrows have equal images. -/
-lemma arrowApp_congr {r r' : G.R.obj a.as} (hr : r = r') {x y : G.X.obj a.as}
-    (hs : G.s.app a.as r = x) (ht : G.t.app a.as r = y) :
-    arrowApp β r hs ht = arrowApp β r' (hr ▸ hs) (hr ▸ ht) := by
-  subst hr
-  rfl
-
-/-- Identifications of the target are absorbed by `arrowApp`. -/
-@[reassoc (attr := simp)]
-lemma arrowApp_comp_objAppMap (r : G.R.obj a.as) {x y z : G.X.obj a.as}
-    (hs : G.s.app a.as r = x) (ht : G.t.app a.as r = y) (p : y = z) :
-    arrowApp β r hs ht ≫ objAppMap h p = arrowApp β r hs (ht.trans p) := by
-  simp [arrowApp]
-
-/-- Identifications of the source are absorbed by `arrowApp`. -/
-@[reassoc (attr := simp)]
-lemma objAppMap_comp_arrowApp (r : G.R.obj a.as) {x y z : G.X.obj a.as}
-    (hs : G.s.app a.as r = x) (ht : G.t.app a.as r = y) (p : z = x) :
-    objAppMap h p ≫ arrowApp β r hs ht = arrowApp β r (hs.trans p.symm) ht := by
-  simp [arrowApp]
-
-/-- The components of a modification are compatible with restriction. -/
-lemma cellApp_map (f : a ⟶ b) (r : G.R.obj a.as) :
-    cellApp β (a := b) (G.R.map f.as r) ≫ objAppMap h (NatTrans.naturality_apply G.t f.as r) ≫
-        (objAppIso h f (G.t.app a.as r)).hom =
-      objAppMap h (NatTrans.naturality_apply G.s f.as r) ≫
-        (objAppIso h f (G.s.app a.as r)).hom ≫ (H.map f).toFunctor.map (cellApp β r) := by
-  have hm := StrongTrans.app_comp_naturalityObjIso_hom β f ((ofPresheaf.objEquiv a.as).symm r)
-  have key (q : G.R ⟶ G.X) := objAppIso_ofPresheafMap_comp_hom h q f r
-  rw [StrongTrans.naturalityObjIso_hom, StrongTrans.naturalityObjIso_hom] at hm
-  exact (congrArg (_ ≫ ·) (key G.t)).symm.trans <| hm.trans <|
-    (congrArg (· ≫ _) (key G.s)).trans (Category.assoc _ _ _)
-
-/-- The morphisms `arrowApp` are compatible with restriction. -/
-lemma arrowApp_map (f : a ⟶ b) (r : G.R.obj a.as) {x y : G.X.obj a.as}
-    (hs : G.s.app a.as r = x) (ht : G.t.app a.as r = y)
-    (hs' : G.s.app b.as (G.R.map f.as r) = G.X.map f.as x)
-    (ht' : G.t.app b.as (G.R.map f.as r) = G.X.map f.as y) :
-    arrowApp β (a := b) (G.R.map f.as r) hs' ht' ≫ (objAppIso h f y).hom =
-      (objAppIso h f x).hom ≫ (H.map f).toFunctor.map (arrowApp β r hs ht) := by
-  subst hs ht
-  simp [arrowApp, cellApp_map β f r]
-
-/-- Build an invertible modification `h ∘ s ≅ h ∘ t` from isomorphisms `h (s r) ≅ h (t r)` at the
-sections `r` of the presheaf of arrows that are compatible with restriction. -/
-def isoOfCells (h : ofPresheaf.{w'} G.X ⟶ H)
-    (cell : ∀ ⦃a : LocallyDiscrete Cᵒᵖ⦄ (r : G.R.obj a.as),
-      objApp h (G.s.app a.as r) ≅ objApp h (G.t.app a.as r))
-    (hcell : ∀ ⦃a b : LocallyDiscrete Cᵒᵖ⦄ (f : a ⟶ b) (r : G.R.obj a.as),
-      (cell (a := b) (G.R.map f.as r)).hom ≫
-          objAppMap h (NatTrans.naturality_apply G.t f.as r) ≫
-            (objAppIso h f (G.t.app a.as r)).hom =
-        objAppMap h (NatTrans.naturality_apply G.s f.as r) ≫
-          (objAppIso h f (G.s.app a.as r)).hom ≫ (H.map f).toFunctor.map (cell r).hom) :
-    ofPresheafMap.{w'} G.s ≫ h ≅ ofPresheafMap.{w'} G.t ≫ h :=
-  have key {a : LocallyDiscrete Cᵒᵖ} {r r' : G.R.obj a.as} (p : r = r') :
-      objAppMap h (congrArg (G.s.app a.as) p) ≫ (cell r').hom =
-        (cell r).hom ≫ objAppMap h (congrArg (G.t.app a.as) p) := by
-    subst p
-    simp
-  StrongTrans.isoMk (fun a ↦ Cat.Hom.isoMk (NatIso.ofComponents
-      (fun r ↦ cell (ofPresheaf.objEquiv a.as r)) (fun {_ _} φ ↦
-        (congrArg (· ≫ _) (map_eq_objAppMap h _)).trans <|
-          (key (ofPresheaf.eq_of_hom (X := a.as) φ)).trans
-            (congrArg (_ ≫ ·) (map_eq_objAppMap h _)).symm)))
-    (fun f ↦ Cat.whiskerLeft_comp_eq_comp_whiskerRight _ _ _ _ fun r ↦
-      (congrArg (_ ≫ ·)
-        (objAppIso_ofPresheafMap_comp_hom h G.t f (ofPresheaf.objEquiv _ r))).trans <|
-        (hcell f (ofPresheaf.objEquiv _ r)).trans <| (Category.assoc _ _ _).symm.trans <|
-          (congrArg (· ≫ _)
-            (objAppIso_ofPresheafMap_comp_hom h G.s f (ofPresheaf.objEquiv _ r))).symm)
-
-/-- The components of `isoOfCells` are the given isomorphisms. -/
-@[simp]
-lemma cellApp_isoOfCells_hom (h : ofPresheaf.{w'} G.X ⟶ H)
-    (cell : ∀ ⦃a : LocallyDiscrete Cᵒᵖ⦄ (r : G.R.obj a.as),
-      objApp h (G.s.app a.as r) ≅ objApp h (G.t.app a.as r))
-    (hcell) (r : G.R.obj a.as) : cellApp (isoOfCells h cell hcell).hom r = (cell r).hom :=
-  (rfl)
-
-end Arrow
 
 section Cocone
 
@@ -207,8 +94,8 @@ lemma arrowApp_c {r r' r'' : G.R.obj a.as} {x y z : G.X.obj a.as}
       arrowApp c.iso.hom r hs ht ≫ arrowApp c.iso.hom r' hs' ht' := by
   subst hc hs ht ht'
   have := c.cellApp_c r r' hs'.symm
-  rw [arrowApp] at this
-  simp [arrowApp, this]
+  rw [arrowApp_eq] at this
+  simp [arrowApp_eq, this]
 
 instance isIso_cellApp (r : G.R.obj a.as) : IsIso (cellApp c.iso.hom r) :=
   have : IsIso (c.iso.hom.as.app a) := by
@@ -218,7 +105,7 @@ instance isIso_cellApp (r : G.R.obj a.as) : IsIso (cellApp c.iso.hom r) :=
 
 instance isIso_arrowApp (r : G.R.obj a.as) {x y : G.X.obj a.as} (hs : G.s.app a.as r = x)
     (ht : G.t.app a.as r = y) : IsIso (arrowApp c.iso.hom r hs ht) := by
-  rw [arrowApp]
+  rw [arrowApp_eq]
   infer_instance
 
 /-- Identity arrows are mapped to the identifications of `c.hom` at equal sections. -/
@@ -252,11 +139,7 @@ lemma map_map (f : a ⟶ b) {x y : (toPseudofunctor.{w'} G).obj a} (φ : x ⟶ y
         objAppMap c.hom (toPseudofunctor_map_obj_as f y) ≫ (objAppIso c.hom f y.as).hom =
       (objAppMap c.hom (toPseudofunctor_map_obj_as f x) ≫ (objAppIso c.hom f x.as).hom) ≫
         (H.map f).toFunctor.map (c.map φ) := by
-  have hs : G.s.app b.as (G.R.map f.as φ.arr) = G.X.map f.as x.as := by
-    rw [NatTrans.naturality_apply, φ.s_arr]
-  have ht : G.t.app b.as (G.R.map f.as φ.arr) = G.X.map f.as y.as := by
-    rw [NatTrans.naturality_apply, φ.t_arr]
-  rw [map_def, map_def, Category.assoc, ← arrowApp_map c.iso.hom f φ.arr φ.s_arr φ.t_arr hs ht,
+  rw [map_def, map_def, Category.assoc, ← arrowApp_map c.iso.hom f φ.arr φ.s_arr φ.t_arr,
     arrowApp_comp_objAppMap_assoc, objAppMap_comp_arrowApp_assoc]
   exact congrArg (· ≫ _) (arrowApp_congr c.iso.hom (toPseudofunctor_map_map_arr f φ) _ _)
 
@@ -425,7 +308,7 @@ the objects and its values on arrows. -/
     refine ((ψ.app a).toFunctor.map_comp _ _).trans ?_
     refine congrArg₂ (· ≫ ·) (cellApp_whiskerArrowIso_hom ψ r).symm
       ((arrowApp_whiskerArrowIso_hom ψ φ').symm.trans ?_)
-    simp [arrowApp, φ']
+    simp [arrowApp_eq, φ']
 
 end Cocone
 

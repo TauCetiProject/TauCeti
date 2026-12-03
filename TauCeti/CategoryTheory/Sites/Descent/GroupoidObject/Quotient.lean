@@ -19,11 +19,11 @@ for instance because `R` is a sheaf (`GroupoidObject.isPrestack_toPseudofunctor`
 stack `[X/R]` is the stackification of this prestack (Stacks, Definition 78.20.1 (044Q)).
 
 The projection `π : X ⟶ [X/R]` is locally essentially surjective, and `R` is the 2-fibre product
-`X ×_[X/R] X`. The quotient stack is the 2-coequaliser of `s t : R ⟶ X` among stacks: a strong
-transformation from the prestack of `G` to a stack `H` factors through `[X/R]`, uniquely up to a
-unique invertible modification, and strong transformations `[X/R] ⟶ H` are the same as cocones under
-`G`, that is, strong transformations `h : X ⟶ H` with an invertible modification `h ∘ s ≅ h ∘ t`
-compatible with the composition of arrows.
+`X ×_[X/R] X`. The quotient stack is the bicategorical colimit of the groupoid diagram `G` among
+stacks: a strong transformation from the prestack of `G` to a stack `H` factors through `[X/R]`,
+uniquely up to a unique invertible modification, and strong transformations `[X/R] ⟶ H` are the same
+as cocones under `G`, that is, strong transformations `h : X ⟶ H` with an invertible modification
+`h ∘ s ≅ h ∘ t` compatible with the composition of arrows.
 
 ## Universe levels
 
@@ -46,7 +46,7 @@ of the statements below needs this, except for `isEquivalence_desc_app`.
   `TauCeti.Stack.quotient.existsUnique_desc`: the factorisation of a strong transformation from the
   prestack of `G` to a stack, and its uniqueness.
 * `TauCeti.Stack.quotient.isEquivalence_desc_app`: the factorisation is an equivalence if the given
-  strong transformation is fully faithful and locally essentially surjective.
+  strong transformation is fully faithful and locally essentially surjective and `[X/R]` is a stack.
 * `TauCeti.Stack.quotient.coconeEquivalence J G H`: strong transformations `[X/R] ⟶ H` are the same
   as cocones under `G` with values in the stack `H`.
 
@@ -166,7 +166,8 @@ theorem existsUnique_desc (ψ : toPseudofunctor.{max (w + 1) u v} G ⟶ H) (φ :
     exact (Iso.eq_comp_inv _).2 (congrArg Iso.hom hm)
 
 /-- If `ψ` is a fully faithful and locally essentially surjective strong transformation from the
-prestack of `G` to a stack, then `desc J ψ` is an equivalence on fibres. -/
+prestack of `G` to a stack, and `[X/R]` is itself a stack, then `desc J ψ` is an equivalence on
+fibres. -/
 theorem isEquivalence_desc_app [(quotient J G).IsStack J]
     (ψ : toPseudofunctor.{max (w + 1) u v} G ⟶ H) [ψ.IsLocallyEssSurj J]
     (hψ : ∀ U : C, (ψ.app (.mk (op U))).toFunctor.FullyFaithful) (U : C) :
@@ -180,9 +181,10 @@ def πCompDescIso (c : Cocone.{max (w + 1) u v} G H) : π J G ≫ desc J c.toStr
     c.ofObjectsCompToStrongTransIso
 
 variable (G H) in
-/-- **The quotient stack is the 2-coequaliser of `s t : R ⟶ X`**: for a stack `H`, the category of
-strong transformations `[X/R] ⟶ H` is equivalent to the category of cocones under `G` with values
-in `H` (Stacks, Lemma 78.23.2 (044U)). -/
+/-- **The universal property of the quotient stack**: for a stack `H`, the category of strong
+transformations `[X/R] ⟶ H` is equivalent to the category of cocones under the groupoid object `G`
+with values in `H`, that is, strong transformations `h : X ⟶ H` with an invertible modification
+`h ∘ s ≅ h ∘ t` compatible with the composition of arrows (Stacks, Lemma 78.23.2 (044U)). -/
 @[stacks 044U]
 def coconeEquivalence : (quotient J G ⟶ H) ≌ Cocone.{max (w + 1) u v} G H :=
   (stackificationUniversal.{w, w, w} J (toPseudofunctor.{max (w + 1) u v} G) H).trans

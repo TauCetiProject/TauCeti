@@ -17,7 +17,7 @@ public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.GrpObj
 Let `G` be a group object of a category `C` with finite products and pullbacks, acting on an object
 `X`, and let `J` be a subcanonical topology for which `T ↦ (Hom(T, X), Hom(T, G) × Hom(T, X))` is a
 prestack. The quotient `CategoryTheory.ModObj.actionQuotient G X J` is defined from the action
-itself, with the projection `actionQuotient.π` and the description `actionQuotient.homEquiv` of the
+itself, with the projection `actionQuotient.π` and the description `actionQuotient.πHomEquiv` of the
 morphisms between the images of points of `X`. This file identifies it with the quotient stack
 `TauCeti.Stack.quotient` of the action groupoid of the sheaf of groups represented by `G` acting on
 the sheaf represented by `X`.
@@ -28,9 +28,6 @@ image of `g • x` corresponding to `g`.
 
 ## Main declarations
 
-* `CategoryTheory.ModObj.actionQuotient.πHomEquiv`: the morphisms between the images of two points
-  `x y : T ⟶ X` in `[X/G]` are the `g : T ⟶ G` with `g • x = y`, compatibly with composition and
-  restriction.
 * `TauCeti.Stack.quotient.yonedaActionGroupoid J G X`: the action groupoid of the represented
   sheaves.
 * `TauCeti.Stack.quotient.equivalenceActionQuotient J G X`: the equivalence between its quotient
@@ -54,75 +51,6 @@ open Pseudofunctor.StrongTrans
 open scoped Pseudofunctor.StrongTrans
 open scoped MonObj
 open TauCeti.CategoryTheory TauCeti.CategoryTheory.GroupoidObject ModObj
-
-namespace CategoryTheory.ModObj.actionQuotient
-
-variable {C : Type u} [Category.{v} C] [CartesianMonoidalCategory C] [HasPullbacks C]
-  {G X : C} [GrpObj G] [ModObj G X] (J : GrothendieckTopology C)
-  [(actionCategory G X).IsPrestack J] {T V : C}
-
-/-- The image of a point `x : T ⟶ X` in `[X/G]`. -/
-abbrev πObj (x : T ⟶ X) : (actionQuotient G X J).obj (.mk (op T)) :=
-  ((π J (G := G)).app (.mk (op T))).toFunctor.obj
-    ((ofPresheaf.objEquiv.{max (v + 1) u} (P := yoneda.obj X) (op T)).symm x)
-
-/-- The morphisms between the images of two points `x y : T ⟶ X` in `[X/G]` are the points `g` of
-`G` with `g • x = y`. -/
-def πHomEquiv (x y : T ⟶ X) :
-    (πObj J (G := G) x ⟶ πObj J y) ≃ {g : T ⟶ G // g • x = y} :=
-  ((πAppIso J x).homCongr (πAppIso J y)).trans (homEquiv J x y)
-
-/-- On isomorphisms, `πHomEquiv` is `πIsoEquiv`. -/
-lemma πHomEquiv_hom (x y : T ⟶ X) (e : πObj J (G := G) x ≅ πObj J y) :
-    πHomEquiv J x y e.hom = πIsoEquiv J x y e :=
-  (πIsoEquiv_apply J x y e).symm
-
-/-- Composition corresponds to multiplication in the opposite order. -/
-@[simp]
-lemma πHomEquiv_comp {x y z : T ⟶ X} (φ : πObj J (G := G) x ⟶ πObj J y)
-    (ψ : πObj J (G := G) y ⟶ πObj J z) :
-    (πHomEquiv J x z (φ ≫ ψ)).val = (πHomEquiv J y z ψ).val * (πHomEquiv J x y φ).val := by
-  simp only [πHomEquiv, Equiv.trans_apply, Iso.homCongr_apply, ← homEquiv_comp,
-    Category.assoc, Iso.hom_inv_id_assoc]
-
-/-- Identities correspond to the unit. -/
-@[simp]
-lemma πHomEquiv_id (x : T ⟶ X) : (πHomEquiv J x x (𝟙 (πObj J (G := G) x))).val = 1 := by
-  simp only [πHomEquiv, Equiv.trans_apply, Iso.homCongr_apply, Category.id_comp, Iso.inv_hom_id,
-    homEquiv_id]
-
-/-- Restriction of morphisms along `f : V ⟶ T` corresponds to composition with `f`. -/
-lemma πHomEquiv_map (f : V ⟶ T) {x y : T ⟶ X} (φ : πObj J (G := G) x ⟶ πObj J y)
-    (φ' : πObj J (G := G) (f ≫ x) ⟶ πObj J (f ≫ y))
-    (h : φ' ≫ (objAppIso (π J (G := G)) f.op.toLoc y).hom =
-      (objAppIso (π J (G := G)) f.op.toLoc x).hom ≫
-        ((actionQuotient G X J).map f.op.toLoc).toFunctor.map φ) :
-    (πHomEquiv J (f ≫ x) (f ≫ y) φ').val = f ≫ (πHomEquiv J x y φ).val := by
-  let o : TwoFiberProductFiber J (G := G) (X := X) T :=
-    ⟨(discreteObjEquiv T).symm x, (discreteObjEquiv T).symm y, asIso φ⟩
-  have hl := twoFiberProductLabel_map J f o
-  rw [twoFiberProductLabel_apply, twoFiberProductLabel_apply] at hl
-  refine (Eq.trans (congrArg Subtype.val ?_) hl).trans ?_
-  · refine Eq.trans ?_ (πHomEquiv_hom J (f ≫ x) (f ≫ y) _)
-    refine congrArg _ (((Iso.eq_comp_inv _).2 h).trans ((Category.assoc _ _ _).trans ?_))
-    exact (TauCeti.Stack.twoFiberProduct.mapIso_hom _ _ f.op o).symm
-  · exact congrArg (f ≫ ·) (congrArg Subtype.val (πHomEquiv_hom J x y (asIso φ))).symm
-
-/-- The lemma `πHomEquiv_map` for points that are equal to the restrictions of `x` and `y`. -/
-lemma πHomEquiv_map_of_eq (f : V ⟶ T) {x y : T ⟶ X} {x' y' : V ⟶ X} (hx : x' = f ≫ x)
-    (hy : y' = f ≫ y) (φ : πObj J (G := G) x ⟶ πObj J y) (φ' : πObj J (G := G) x' ⟶ πObj J y')
-    (h : φ' ≫ objAppMap (π J (G := G)) (a := .mk (op V)) hy ≫
-        (objAppIso (π J (G := G)) f.op.toLoc y).hom =
-      objAppMap (π J (G := G)) (a := .mk (op V)) hx ≫
-        (objAppIso (π J (G := G)) f.op.toLoc x).hom ≫
-          ((actionQuotient G X J).map f.op.toLoc).toFunctor.map φ) :
-    (πHomEquiv J x' y' φ').val = f ≫ (πHomEquiv J x y φ).val := by
-  subst hx hy
-  rw [objAppMap_rfl, objAppMap_rfl] at h
-  exact πHomEquiv_map J f φ φ' (((congrArg (φ' ≫ ·) (Category.id_comp _)).symm.trans h).trans
-    (Category.id_comp _))
-
-end CategoryTheory.ModObj.actionQuotient
 
 namespace TauCeti.Stack.quotient
 
