@@ -23,7 +23,9 @@ signature theory of paths of continuous bilinear forms at their crossings applie
 matrices. In particular, along a path of real symmetric matrices whose crossings, the parameters
 where the matrix is singular, are regular, the change of the signature is the sum of the
 signatures of the crossing forms, counted twice at the interior crossings and once at the
-endpoints (`Matrix.signature_sub_signature_eq_crossingForm_add_two_mul_finsum`).
+endpoints (`Matrix.signature_sub_signature_eq_crossingForm_add_two_mul_finsum`). Regular
+crossings are isolated, also at the endpoints of an interval
+(`Matrix.eventually_det_ne_zero_of_crossingForm_nondegenerate`).
 
 ## Main definitions
 
@@ -42,6 +44,8 @@ endpoints (`Matrix.signature_sub_signature_eq_crossingForm_add_two_mul_finsum`).
 * `Matrix.sigPos_sub_sigNeg_crossingForm_zero` and `Matrix.nondegenerate_crossingForm_zero`: where
   `A` vanishes, the crossing form is the form of `A'`, with the signature of `A'`, and it is
   nondegenerate when `A'` is symmetric and invertible.
+* `Matrix.eventually_det_ne_zero_of_crossingForm_nondegenerate`: near a regular crossing in
+  `[a, b]`, the path is invertible at the other parameters of `[a, b]`.
 
 ## References
 
@@ -163,5 +167,54 @@ theorem nondegenerate_crossingForm_zero {A' : Matrix n n ℝ} (hA' : A'.IsSymm) 
     LinearMap.BilinForm.nondegenerate_toQuadraticMap_iff
       (isSymm_toBilinForm_toContinuousLinearMap₂' hA')]
   exact (nondegenerate_toBilinForm_toContinuousLinearMap₂'_iff_det_ne_zero A').2 hdet
+
+
+open Filter Set Topology in
+/-- **Regular crossings are isolated.** Let `A` be a path of real matrices, symmetric near `t₀`
+within `[a, b]`, whose entries have derivatives given by `A'` at `t₀` within `[a, b]`, and whose
+crossing form at `t₀` is nondegenerate. Then `A t` is invertible for every `t ≠ t₀` of `[a, b]`
+close to `t₀`. Endpoint crossings are allowed. -/
+theorem eventually_det_ne_zero_of_crossingForm_nondegenerate {A : ℝ → Matrix n n ℝ}
+    {A' : Matrix n n ℝ} {a b t₀ : ℝ} (hsymm : ∀ᶠ t in 𝓝[Icc a b] t₀, (A t).IsSymm)
+    (hd : ∀ i j, HasDerivWithinAt (fun r ↦ A r i j) (A' i j) (Icc a b) t₀)
+    (hreg : (crossingForm (A t₀) A').Nondegenerate) :
+    ∀ᶠ t in 𝓝[≠] t₀, t ∈ Icc a b → (A t).det ≠ 0 := by
+  by_cases ht₀ : t₀ ∉ Icc a b
+  · -- Away from the closed interval there is nothing to prove.
+    filter_upwards [nhdsWithin_le_nhds (isClosed_Icc.isOpen_compl.mem_nhds ht₀)] with t ht ht'
+    exact absurd ht' ht
+  rw [not_not] at ht₀
+  have hs₀ : (A t₀).IsSymm := hsymm.self_of_nhdsWithin ht₀
+  have hΓ := (crossingFormIsometryEquiv hs₀ A').nondegenerate_iff.2 hreg
+  have hsymmV : ∀ᶠ t in 𝓝[Icc a b] t₀, (A t).toContinuousLinearMap₂'.toBilinForm.IsSymm :=
+    hsymm.mono fun t ht ↦ isSymm_toBilinForm_toContinuousLinearMap₂' ht
+  rw [← nhdsLT_sup_nhdsGT, eventually_sup]
+  constructor
+  · rcases ht₀.1.eq_or_lt with h | h
+    · -- At the left endpoint no parameter of `[a, b]` lies to the left.
+      exact eventually_nhdsWithin_of_forall fun t ht hab ↦ absurd (h ▸ hab.1) (not_le.2 ht)
+    · have hmem : Icc a b ∈ 𝓝[≤] t₀ :=
+        mem_of_superset (Ioc_mem_nhdsLE h) (Ioc_subset_Icc_self.trans (Icc_subset_Icc le_rfl ht₀.2))
+      have hVl := hasDerivWithinAt_toContinuousLinearMap₂' fun i j ↦
+        (hd i j).mono_of_mem_nhdsWithin hmem
+      have hsl : ∀ᶠ t in 𝓝[<] t₀, (A t).toContinuousLinearMap₂'.toBilinForm.IsSymm :=
+        hsymmV.filter_mono (nhdsWithin_le_of_mem (nhdsWithin_mono _ Iio_subset_Iic_self hmem))
+      filter_upwards
+        [ContinuousLinearMap.eventually_nhdsLT_nondegenerate_of_crossingForm_nondegenerate hsl
+          (isSymm_toBilinForm_toContinuousLinearMap₂' hs₀) hVl hΓ] with t ht _
+      exact (nondegenerate_toBilinForm_toContinuousLinearMap₂'_iff_det_ne_zero _).1 ht
+  · rcases ht₀.2.eq_or_lt with h | h
+    · -- At the right endpoint no parameter of `[a, b]` lies to the right.
+      exact eventually_nhdsWithin_of_forall fun t ht hab ↦ absurd (h ▸ hab.2) (not_le.2 ht)
+    · have hmem : Icc a b ∈ 𝓝[≥] t₀ :=
+        mem_of_superset (Ico_mem_nhdsGE h) (Ico_subset_Icc_self.trans (Icc_subset_Icc ht₀.1 le_rfl))
+      have hVr := hasDerivWithinAt_toContinuousLinearMap₂' fun i j ↦
+        (hd i j).mono_of_mem_nhdsWithin hmem
+      have hsr : ∀ᶠ t in 𝓝[>] t₀, (A t).toContinuousLinearMap₂'.toBilinForm.IsSymm :=
+        hsymmV.filter_mono (nhdsWithin_le_of_mem (nhdsWithin_mono _ Ioi_subset_Ici_self hmem))
+      filter_upwards
+        [ContinuousLinearMap.eventually_nhdsGT_nondegenerate_of_crossingForm_nondegenerate hsr
+          (isSymm_toBilinForm_toContinuousLinearMap₂' hs₀) hVr hΓ] with t ht _
+      exact (nondegenerate_toBilinForm_toContinuousLinearMap₂'_iff_det_ne_zero _).1 ht
 
 end Matrix
