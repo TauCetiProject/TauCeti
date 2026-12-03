@@ -34,7 +34,7 @@ public section
 
 noncomputable section
 
-open MeasureTheory Lp
+open MeasureTheory Lp Function
 open scoped ENNReal
 
 namespace TauCeti.Examples.LinftyPartition
