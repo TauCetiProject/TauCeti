@@ -55,12 +55,6 @@ lemma BFamily_succ (a : ℕ) :
 lemma BFamily_of_ne (a b : ℕ) (h : a + 1 ≠ b) : BFamily R A a b = 0 := by
   simp [BFamily, h]
 
-lemma chainComplex_d_succ (a : ℕ) :
-    (chainComplex R A).d (a + 1) a =
-      (chainComplexXIso R A (a + 1)).hom ≫ ModuleCat.ofHom (b R A a) ≫
-        (chainComplexXIso R A a).inv := by
-  rw [← chainComplex_d_assoc, Iso.hom_inv_id, Category.comp_id]
-
 lemma BFamily_BFamily (a b c : ℕ) : BFamily R A a b ≫ BFamily R A b c = 0 := by
   by_cases h₁ : a + 1 = b
   · subst h₁
@@ -77,14 +71,16 @@ Connes' operator `B`, extended by zero into negative degrees. -/
 noncomputable def mixedComplex : MixedComplex (ModuleCat.{_} R) :=
   MixedComplex.ofNat (chainComplex R A) (BFamily R A) (BFamily_of_ne R A) (BFamily_BFamily R A)
     (fun a ↦ by
-      simp only [chainComplex_d_succ, BFamily_succ, Category.assoc, Iso.inv_hom_id_assoc]
+      have hd (n : ℕ) := (Iso.eq_comp_inv _).mpr (chainComplex_d R A n)
+      simp only [hd, BFamily_succ, Category.assoc, Iso.inv_hom_id_assoc]
       rw [← Category.assoc (ModuleCat.ofHom (b R A a)),
         ← Category.assoc (ModuleCat.ofHom (B R A (a + 1))), ← ModuleCat.ofHom_comp,
         ← ModuleCat.ofHom_comp, ← Preadditive.comp_add, ← Preadditive.add_comp,
         ← ModuleCat.ofHom_add, add_comm (B R A a ∘ₗ b R A a), b_B_add_B_b]
       simp)
     (by
-      simp only [chainComplex_d_succ, BFamily_succ, Category.assoc, Iso.inv_hom_id_assoc]
+      have hd (n : ℕ) := (Iso.eq_comp_inv _).mpr (chainComplex_d R A n)
+      simp only [hd, BFamily_succ, Category.assoc, Iso.inv_hom_id_assoc]
       rw [← Category.assoc (ModuleCat.ofHom (B R A 0)), ← ModuleCat.ofHom_comp, b_B_zero]
       simp)
 

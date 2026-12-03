@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Homology.Embedding.Extend
+public import TauCeti.Algebra.Homology.Embedding.DownNatDownInt
 public import TauCeti.Algebra.Homology.MixedComplex.Basic
 import Mathlib.Tactic.Ring
 
@@ -16,15 +16,13 @@ A mixed complex graded by the natural numbers, such as the normalized Hochschild
 algebra with Connes' operator, is a chain complex `K` indexed by `ℕ` with maps
 `B a b : K_a ⟶ K_b`, zero unless `b = a + 1`, such that `B ∘ B = 0`, `b B + B b = 0` in positive
 degrees and `b B = 0` from degree `0` to degree `0`. Extending `K` by zero into negative degrees
-(`HomologicalComplex.extend` along `TauCeti.ComplexShape.embeddingDownNatDownInt`, the inclusion
+(`HomologicalComplex.extend` along `ComplexShape.embeddingDownNatDownInt`, the inclusion
 `ℕ → ℤ`) and `B` by zero gives a mixed complex graded by `ℤ`, `TauCeti.MixedComplex.ofNat`.
 In degree `0` the relation `b B + B b = 0` becomes `b B = 0`, because the outgoing `b` lands in
 the zero object in degree `-1`.
 
 ## Main definitions
 
-* `TauCeti.ComplexShape.embeddingDownNatDownInt`: the embedding of `ComplexShape.down ℕ` into
-  `ComplexShape.down ℤ` given by `n ↦ n`.
 * `TauCeti.MixedComplex.ofNat`: the extension by zero of an `ℕ`-graded mixed complex.
 -/
 
@@ -33,12 +31,6 @@ the zero object in degree `-1`.
 open CategoryTheory Limits
 
 namespace TauCeti
-
-/-- The embedding of complex shapes `down ℕ → down ℤ` sending `n` to `n`. -/
-@[simps!]
-def ComplexShape.embeddingDownNatDownInt :
-    (ComplexShape.down ℕ).Embedding (ComplexShape.down ℤ) :=
-  .mk' _ _ (fun n ↦ (n : ℤ)) (fun _ _ h ↦ by simpa using h) (by intro i j; simp; omega)
 
 namespace MixedComplex
 
@@ -103,9 +95,6 @@ lemma extendB_of_neg_left (i j : ℤ) (hi : i < 0) : extendB K BK i j = 0 :=
 lemma extendB_of_neg_right (i j : ℤ) (hj : j < 0) : extendB K BK i j = 0 :=
   B_none_right K BK _ _ (r_of_neg j hj)
 
-lemma isZero_extend_X_of_neg (i : ℤ) (hi : i < 0) : IsZero ((K.extend e).X i) :=
-  K.isZero_extend_X' e i (r_of_neg i hi)
-
 end ofNatAux
 
 open HomologicalComplex ofNatAux in
@@ -146,13 +135,14 @@ noncomputable def ofNat (K : ChainComplex C ℕ) (BK : ∀ a b : ℕ, K.X a ⟶ 
     simp
   d_B_add_B_d i := by
     rcases lt_or_ge i 0 with hi | hi
-    · rw [(isZero_extend_X_of_neg K i hi).eq_of_src ((K.extend e).d i (i - 1)) 0,
+    · rw [(K.isZero_extend_embeddingDownNatDownInt_X hi).eq_of_src
+        ((K.extend e).d i (i - 1)) 0,
         extendB_of_neg_left K BK i _ hi, zero_comp, zero_comp, add_zero]
     obtain ⟨n, rfl⟩ := Int.eq_ofNat_of_zero_le hi
     rw [extendB_eq K BK (i := n) (j := n + 1) (a := n) (b := n + 1) (by simp) (by simp),
       K.extend_d_eq e (i' := (n : ℤ) + 1) (j' := n) (i := n + 1) (j := n) (by simp) (by simp)]
     rcases n with _ | m
-    · rw [(isZero_extend_X_of_neg K _ (by simp)).eq_of_tgt ((K.extend e).d _ _) 0]
+    · rw [(K.isZero_extend_embeddingDownNatDownInt_X (by simp)).eq_of_tgt ((K.extend e).d _ _) 0]
       simp [reassoc_of% BK_d_zero]
     · rw [extendB_eq K BK (i := ((m + 1 : ℕ) : ℤ) - 1) (j := ((m + 1 : ℕ) : ℤ)) (a := m)
           (b := m + 1) (by simp) (by simp),
