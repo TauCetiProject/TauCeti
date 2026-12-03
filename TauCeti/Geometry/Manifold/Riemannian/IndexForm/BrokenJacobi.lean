@@ -12,6 +12,7 @@ public import TauCeti.LinearAlgebra.BilinearForm.NegativeIndex
 import TauCeti.Geometry.Manifold.Riemannian.Jacobi.Smoothness
 import Mathlib.LinearAlgebra.Projection
 import TauCeti.Data.Fin.Basic
+import TauCeti.Order.Interval.Set.RealGrid
 import TauCeti.Order.Interval.Set.Subdivision
 
 /-!
@@ -138,33 +139,13 @@ theorem exists_isNonconjugateSubdivision_mesh_lt (hγ : IsGeodesicCurveOn I γ (
     ∃ (k : ℕ) (τ : Fin (k + 2) → ℝ), IsNonconjugateSubdivision I γ a b τ ∧
       ∀ i : Fin (k + 1), τ i.succ - τ i.castSucc < δ := by
   obtain ⟨δ', hδ', hconj⟩ := exists_pos_forall_not_isConjugateOn hγ isPreconnected_Icc subset_rfl
-  -- The uniform subdivision with `k + 1` pieces of length `h = (b - a) / (k + 1) < min δ δ'`.
-  obtain ⟨k, hk⟩ := exists_nat_gt ((b - a) / min δ δ')
-  have hk' : (0 : ℝ) < k + 1 := by positivity
-  set h := (b - a) / (k + 1) with h_def
-  have hh : 0 < h := div_pos (sub_pos.2 hab) hk'
-  have hhδ : h < min δ δ' := by
-    rw [h_def, div_lt_iff₀ hk', mul_comm, ← div_lt_iff₀ (lt_min hδ hδ')]
-    linarith
-  let τ : Fin (k + 2) → ℝ := fun j ↦ a + j * h
-  have hτ : StrictMono τ := fun i j hij ↦ by
-    have : (i : ℝ) < j := by exact_mod_cast hij
-    simp only [τ]
-    gcongr
-  have hτa : τ 0 = a := by simp [τ]
-  have hτb : τ (Fin.last (k + 1)) = b := by
-    simp only [τ, Fin.val_last, Nat.cast_add, Nat.cast_one, h_def]
-    field_simp
-    ring
-  have hstep (i : Fin (k + 1)) : τ i.succ - τ i.castSucc = h := by
-    simp only [τ, Fin.val_succ, Fin.val_castSucc, Nat.cast_add, Nat.cast_one]
-    ring
+  obtain ⟨k, τ, hτ, hτa, hτb, hstep⟩ :=
+    Real.exists_strictMono_subdivision_mesh_lt hab (lt_min hδ hδ')
   have hmem := hτ.monotone.mem_Icc_of_map_zero_of_map_last hτa hτb
-  refine ⟨k, τ, ⟨hτ, hτa, hτb, fun i ↦ hconj _ (hmem _) _ (hmem _) ?_⟩, fun i ↦ ?_⟩
-  · rw [hstep, abs_of_pos hh]
-    exact hhδ.trans_le (min_le_right δ δ')
-  · rw [hstep]
-    exact hhδ.trans_le (min_le_left δ δ')
+  refine ⟨k, τ, ⟨hτ, hτa, hτb, fun i ↦ hconj _ (hmem _) _ (hmem _) ?_⟩, fun i ↦
+    (hstep i).trans_le (min_le_left δ δ')⟩
+  rw [abs_of_pos (sub_pos.2 (hτ Fin.castSucc_lt_succ))]
+  exact (hstep i).trans_le (min_le_right δ δ')
 
 variable [I.Boundaryless] (hγ : IsGeodesicCurveOn I γ (Icc a b))
   (hτ : IsNonconjugateSubdivision I γ a b τ)
