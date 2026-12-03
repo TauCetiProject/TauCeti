@@ -43,6 +43,8 @@ quadratic forms and of the vanishing loci of Brauer classes at real closures.
   not a sum of squares.
 * `TauCeti.OrderingSpace.isLocallyConstant_sign`: the sign of a fixed element is locally
   constant on the space of orderings.
+* `TauCeti.OrderingSpace.isStrictOrderedRing_linearOrder`: the cone order of an ordering makes
+  `F` a strictly ordered field.
 * `TauCeti.OrderingSpace.strictMono_comap`: restriction is compatible with the cone orders.
 * `TauCeti.OrderingSpace.instCompactSpace` and `TauCeti.OrderingSpace.instTotallySeparatedSpace`:
   the space of orderings is compact and totally separated, hence Hausdorff and totally
@@ -97,32 +99,9 @@ theorem mem_or_neg_mem (a : F) : a ∈ P.cone ∨ -a ∈ P.cone :=
 theorem eq_zero_of_mem_of_neg_mem (ha : a ∈ P.cone) (ha' : -a ∈ P.cone) : a = 0 :=
   P.isPreordering.isPointed.eq_zero_of_mem_of_neg_mem ha ha'
 
-/-- A nonzero element is negative at an ordering exactly when it is not positive. -/
-theorem neg_mem_iff_notMem (ha : a ≠ 0) : -a ∈ P.cone ↔ a ∉ P.cone :=
-  ⟨fun h h' ↦ ha (P.eq_zero_of_mem_of_neg_mem h' h), (P.mem_or_neg_mem a).resolve_left⟩
-
-/-- The inverse of an element has the same sign as the element. -/
-@[simp] theorem inv_mem_iff : a⁻¹ ∈ P.cone ↔ a ∈ P.cone :=
-  ⟨fun h ↦ inv_inv a ▸ P.isPreordering.inv_mem h, P.isPreordering.inv_mem⟩
-
-/-- A product of nonzero elements is positive exactly when its factors have the same sign. -/
-theorem mul_mem_iff (ha : a ≠ 0) (hb : b ≠ 0) :
-    a * b ∈ P.cone ↔ (a ∈ P.cone ↔ b ∈ P.cone) := by
-  have hab : a * b ≠ 0 := mul_ne_zero ha hb
-  rcases P.mem_or_neg_mem a with ha' | ha' <;> rcases P.mem_or_neg_mem b with hb' | hb'
-  · simp [ha', hb', P.cone.mul_mem ha' hb']
-  · have : -(a * b) ∈ P.cone := by simpa using P.cone.mul_mem ha' hb'
-    simp [ha', (P.neg_mem_iff_notMem hb).mp hb', (P.neg_mem_iff_notMem hab).mp this]
-  · have : -(a * b) ∈ P.cone := by simpa using P.cone.mul_mem ha' hb'
-    simp [hb', (P.neg_mem_iff_notMem ha).mp ha', (P.neg_mem_iff_notMem hab).mp this]
-  · have : a * b ∈ P.cone := by simpa using P.cone.mul_mem ha' hb'
-    simp [this, (P.neg_mem_iff_notMem ha).mp ha', (P.neg_mem_iff_notMem hb).mp hb']
-
 /-- An ordering whose cone is contained in that of another ordering is equal to it. -/
-theorem eq_of_cone_le {P Q : OrderingSpace F} (h : P.cone ≤ Q.cone) : P = Q := by
-  have hmax := AddSubmonoid.IsSpanning.maximal_isPointed P.isPreordering.isPointed
-    P.isOrdering.isSpanning
-  exact OrderingSpace.ext (le_antisymm h (hmax.2 Q.isPreordering.isPointed h))
+theorem eq_of_cone_le {P Q : OrderingSpace F} (h : P.cone ≤ Q.cone) : P = Q :=
+  OrderingSpace.ext (P.isOrdering.eq_of_le Q.isPreordering.isPointed h)
 
 /-- Two distinct orderings are separated by an element nonnegative at the first only. -/
 theorem exists_mem_notMem_of_ne {P Q : OrderingSpace F} (h : P ≠ Q) :
@@ -160,7 +139,7 @@ theorem harrisonSet_eq_univ_of_isSumSq {a : F} (ha : IsSumSq a) : harrisonSet a 
 
 /-- For `a ≠ 0` the complement of `H(a)` is `H(-a)`. -/
 theorem compl_harrisonSet {a : F} (ha : a ≠ 0) : (harrisonSet a)ᶜ = harrisonSet (-a) :=
-  ext fun P ↦ (P.neg_mem_iff_notMem ha).symm
+  ext fun P ↦ (P.isOrdering.neg_mem_iff_notMem ha).symm
 
 /-- Every ordering lies in `H(a)` or in `H(-a)`. -/
 @[simp] theorem harrisonSet_union_harrisonSet_neg (a : F) :
@@ -169,7 +148,7 @@ theorem compl_harrisonSet {a : F} (ha : a ≠ 0) : (harrisonSet a)ᶜ = harrison
 
 /-- An element and its inverse have the same Harrison set. -/
 @[simp] theorem harrisonSet_inv (a : F) : harrisonSet a⁻¹ = harrisonSet a :=
-  ext fun P ↦ P.inv_mem_iff
+  ext fun P ↦ P.isPreordering.inv_mem_iff
 
 /-- Positive cones are closed under addition. -/
 theorem harrisonSet_inter_subset_add (a b : F) :
@@ -269,7 +248,7 @@ noncomputable def sign (P : OrderingSpace F) : Fˣ →* ℤˣ where
   toFun a := if (a : F) ∈ P.cone then 1 else -1
   map_one' := by simp [P.cone.one_mem]
   map_mul' a b := by
-    rw [Units.val_mul, P.mul_mem_iff a.ne_zero b.ne_zero]
+    rw [Units.val_mul, P.isOrdering.mul_mem_iff a.ne_zero b.ne_zero]
     by_cases ha : (a : F) ∈ P.cone <;> by_cases hb : (b : F) ∈ P.cone <;> simp [ha, hb]
 
 variable (P : OrderingSpace F) {a : Fˣ}
@@ -286,7 +265,7 @@ theorem sign_eq_neg_one_iff : P.sign a = -1 ↔ (a : F) ∉ P.cone := by
 theorem sign_of_mem (ha : (a : F) ∈ P.cone) : P.sign a = 1 := (P.sign_eq_one_iff).mpr ha
 
 theorem sign_of_neg_mem (ha : -(a : F) ∈ P.cone) : P.sign a = -1 :=
-  (P.sign_eq_neg_one_iff).mpr ((P.neg_mem_iff_notMem a.ne_zero).mp ha)
+  (P.sign_eq_neg_one_iff).mpr ((P.isOrdering.neg_mem_iff_notMem a.ne_zero).mp ha)
 
 @[simp] theorem sign_neg (a : Fˣ) : P.sign (-a) = -P.sign a := by
   rcases P.mem_or_neg_mem (a : F) with ha | ha
@@ -339,6 +318,8 @@ theorem linearOrder_nonneg_iff {a : F} :
     0 ≤ a ↔ a ∈ P.cone := by
   rw [linearOrder_le_iff, sub_zero]
 
+/-- The cone order of an ordering makes `F` a strictly ordered ring, hence a linearly ordered
+field. -/
 theorem isStrictOrderedRing_linearOrder :
     letI := P.linearOrder
     IsStrictOrderedRing F :=
@@ -400,13 +381,16 @@ private def ultrafilterCone (U : Ultrafilter (OrderingSpace F)) : Subsemiring F 
   mul_mem' {a b} ha hb := U.toFilter.mem_of_superset (Filter.inter_mem ha hb)
     (harrisonSet_inter_subset_mul a b)
 
+private theorem mem_ultrafilterCone {U : Ultrafilter (OrderingSpace F)} {a : F} :
+    a ∈ ultrafilterCone U ↔ harrisonSet a ∈ U := Iff.rfl
+
 private theorem isOrdering_ultrafilterCone (U : Ultrafilter (OrderingSpace F)) :
     (ultrafilterCone U).IsOrdering := by
-  have hs : (ultrafilterCone U).IsSpanning := Subsemiring.isSpanning_def.mpr fun a ↦
-    Ultrafilter.union_mem_iff.mp <|
+  have hs : (ultrafilterCone U).IsSpanning := Subsemiring.isSpanning_def.mpr fun a ↦ by
+    simpa only [mem_ultrafilterCone] using Ultrafilter.union_mem_iff.mp <|
       Ultrafilter.mem_coe.mp (Filter.univ_mem' fun P ↦ P.mem_or_neg_mem a)
-  have hne : ultrafilterCone U ≠ ⊤ := fun h ↦ U.empty_notMem <| by
-    simpa [ultrafilterCone] using (h ▸ Subsemiring.mem_top (-1 : F) : -1 ∈ ultrafilterCone U)
+  have hne : ultrafilterCone U ≠ ⊤ := fun h ↦ U.empty_notMem <|
+    harrisonSet_neg_one (F := F) ▸ mem_ultrafilterCone.mp (h ▸ Subsemiring.mem_top (-1 : F))
   exact (Subsemiring.IsPreordering.of_isSpanning hs hne).isOrdering_of_isSpanning hs
 
 /-- The space of orderings is compact: an ultrafilter converges to the ordering formed by the
@@ -417,7 +401,7 @@ instance instCompactSpace : CompactSpace (OrderingSpace F) := by
   rw [TopologicalSpace.nhds_generateFrom]
   refine le_iInf₂ fun s ⟨hs, hrange⟩ ↦ ?_
   obtain ⟨a, rfl⟩ := hrange
-  exact Filter.le_principal_iff.mpr hs
+  exact Filter.le_principal_iff.mpr (mem_ultrafilterCone.mp hs)
 
 /-- Distinct orderings are separated by a Harrison set, which is clopen. -/
 instance instTotallySeparatedSpace : TotallySeparatedSpace (OrderingSpace F) := by
