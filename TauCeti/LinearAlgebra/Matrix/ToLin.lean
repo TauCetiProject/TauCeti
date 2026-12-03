@@ -56,6 +56,8 @@ computation every matrix model of a Lie algebra performs on its root vectors.
   term by the block-diagonal sum of the idempotent matrices of its outer terms.
 * `LinearMap.apply_eq_sum_apply_single_one_mul`: over a possibly noncommutative semiring, maps of
   free right modules of coordinate vectors are matrices acting on column vectors.
+* `LinearMap.sum_apply_single_one_mul_apply`: its companion over a commutative semiring, for
+  `R`-linear maps of coordinate vectors.
 * `LinearMap.toMatrix_mulVec_eq_repr`: the coordinate vector of `φ (∑ j, x j • v j)` is the
   matrix of `φ` applied to `x`.
 * `LinearMap.sum_toMatrix_mulVec_smul`: the vector whose coordinates are the matrix of `φ` applied
@@ -72,8 +74,6 @@ computation every matrix model of a Lie algebra performs on its root vectors.
 * `LinearEquiv.map_toMatrix_mul_map_toMatrix_symm`: even after applying a ring homomorphism to
   their entries, the matrix of a linear equivalence is a left inverse of the matrix of its inverse;
   applying the lemma to `T.symm` gives the product in the other order.
-* `LinearEquiv.sum_symm_apply_single_one_mul_apply`: over a commutative semiring, the coordinates
-  of `x` are the matrix of `e.symm` applied to `e x`.
 * `Matrix.linearIndependent_row_one`: over any semiring, the rows of an identity matrix are
   linearly independent.
 * `Matrix.mulVecBilin_mul` and `IsIdempotentElem.mulVecBilin`: over a possibly noncommutative
@@ -261,6 +261,15 @@ namespace LinearMap
 
 open Matrix
 
+/-- **A linear map of coordinate vectors is a matrix.** Over a commutative semiring, a linear
+map `f` of coordinate vectors is left multiplication of column vectors by the matrix with entries
+`f (Pi.single j 1) i`. This is the `R`-linear companion of
+`LinearMap.apply_eq_sum_apply_single_one_mul`. -/
+theorem sum_apply_single_one_mul_apply {R ι κ : Type*} [CommSemiring R] [Fintype κ]
+    [DecidableEq κ] (f : (κ → R) →ₗ[R] ι → R) (x : κ → R) (i : ι) :
+    ∑ j, f (Pi.single j 1) i * x j = f x i := by
+  simpa only [mulVec, dotProduct, toMatrix'_apply] using congrFun (toMatrix'_mulVec f x) i
+
 /-- **Coordinates through the coefficient matrix.** The coordinate vector of
 `φ (∑ j, x j • v j)` in the basis `b` is the coefficient matrix `LinearMap.toMatrix v b φ` applied
 to `x`. -/
@@ -354,16 +363,6 @@ theorem map_toMatrix_mul_map_toMatrix_symm {R S V M ι κ : Type*} [CommSemiring
       (LinearMap.toMatrix b v T.symm.toLinearMap).map f = 1 := by
   rw [← Matrix.map_mul, ← LinearMap.toMatrix_comp, comp_symm, LinearMap.toMatrix_id,
     Matrix.map_one _ (map_zero f) (map_one f)]
-
-/-- **Coordinates through the inverse matrix.** For a linear equivalence `e` of coordinate vectors
-over a commutative semiring, each coordinate of `x` is recovered from `e x` by the matrix of
-`e.symm`, whose entries are `e.symm (Pi.single j 1) i`. -/
-theorem sum_symm_apply_single_one_mul_apply {R ι κ : Type*} [CommSemiring R] [Fintype κ]
-    [DecidableEq κ] (e : (ι → R) ≃ₗ[R] (κ → R)) (x : ι → R) (i : ι) :
-    ∑ j, e.symm (Pi.single j 1) i * e x j = x i := by
-  have h := congrFun (e.symm_apply_apply x) i
-  rw [← coe_toLinearMap, ← LinearMap.toMatrix'_mulVec] at h
-  simpa only [Matrix.mulVec, dotProduct, LinearMap.toMatrix'_apply, coe_toLinearMap] using h
 
 end LinearEquiv
 

@@ -120,7 +120,8 @@ private theorem exists_forall_mem_fractionalIdeal [Finite ι]
   refine ht (mem_iUnion.2 ⟨i, ⟨(p, fun j ↦ (T p.1 (p.2 + fun i ↦ algebraMap K 𝔸[K] (γ i)) j).2),
     ⟨hp, fun j _ ↦ hγ j⟩, ?_⟩⟩)
   simp only [F, ← AdeleRing.snd_mul, ← AdeleRing.snd_sum]
-  rw [LinearEquiv.sum_symm_apply_single_one_mul_apply, Pi.add_apply, AdeleRing.snd_add,
+  rw [← LinearEquiv.coe_toLinearMap, LinearMap.sum_apply_single_one_mul_apply,
+    LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply, Pi.add_apply, AdeleRing.snd_add,
     AdeleRing.algebraMap_snd_def, add_sub_cancel_left]
 
 open scoped Classical in
@@ -148,7 +149,8 @@ private theorem exists_one_add_norm_le (T : X → (ι → 𝔸[K]) ≃ₗ[𝔸[K
   set z := T p.1 (p.2 + fun i ↦ algebraMap K 𝔸[K] (γ i))
   set w : ι → mixedSpace K := fun j ↦ eMixed (z j).1
   have h : ∑ j, (T p.1).symm (Pi.single j 1) i * z j = (p.2 + fun i ↦ algebraMap K 𝔸[K] (γ i)) i :=
-    (T p.1).sum_symm_apply_single_one_mul_apply _ i
+    by rw [← LinearEquiv.coe_toLinearMap, LinearMap.sum_apply_single_one_mul_apply,
+      LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply]
   clear_value z
   -- Infinite part of `x + γ = T⁻¹ z`: `σ γᵢ + xᵢ,∞ = ∑ⱼ R (mᵢⱼ) wⱼ`.
   have hσ : mixedEmbedding K (γ i) = ∑ j, R ((T p.1).symm (Pi.single j 1) i).1 * w j -
