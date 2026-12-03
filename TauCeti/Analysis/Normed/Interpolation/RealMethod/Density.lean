@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Normed.Interpolation.Exponent
+import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
 
 /-!
@@ -242,11 +243,6 @@ theorem tendsto_kMethodENorm_of_kFunctional_le {ι : Type*} {l : Filter ι}
     simpa only [mul_zero, Pi.zero_apply] using (hlim t ht).const_mul (t ^ (-θ))
 
 /-! ### The limits at `0` and `∞` on the intersection -/
-
-/-- For `α > 0`, `s ^ α → 0` as `s → 0⁺`. -/
-private theorem tendsto_rpow_nhdsGT_zero {α : ℝ} (hα : 0 < α) :
-    Tendsto (fun s : ℝ => s ^ α) (𝓝[>] 0) (𝓝 0) :=
-  (tendsto_id.mono_left nhdsWithin_le_nhds).rpow_const_nhds_zero hα
 
 /-- For `x ∈ X₀ ∩ X₁` and `θ < 1`, `t ^ (-θ) K(t, x) → 0` as `t → 0`. -/
 private theorem tendsto_rpow_neg_mul_kFunctional_interFst_nhdsGT_zero (hθ : θ < 1)
