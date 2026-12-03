@@ -17,8 +17,8 @@ import TauCeti.Analysis.PDE.Incompressible.HelmholtzWeyl
 
 Let `μ` be an additive Haar measure on a finite-dimensional real inner product space `E` of
 dimension `d`, let `φ : E → ℝ` be a compactly supported `C¹` function and `e ∈ E`. The field
-`φ e` has compact support, but its Leray projection `ℙ(φ e)` does not. Its Helmholtz–Weyl
-decomposition is explicit:
+`φ e` has compact support, but in dimension `d ≥ 2`, when `∫ φ ≠ 0` and `e ≠ 0`, its Leray
+projection `ℙ(φ e)` does not. Its Helmholtz–Weyl decomposition is explicit:
 
 `ℙ(φ e) = φ e - ∂_e (φ ⋆ G)`,
 
@@ -27,7 +27,8 @@ where `G x = x / (d μ(B(0, 1)) ‖x‖ᵈ)` is the divergence kernel (`TauCeti.
 derivative of `φ ⋆ G` is symmetric, and it is square integrable; and `φ e - ∂_e (φ ⋆ G)` is
 solenoidal, because both terms have divergence `∂_e φ`.
 
-Off the support of `φ` this is `ℙ(φ e) = -∂_e (φ ⋆ G)`, and the far field of the potential
+Off twice a ball containing the support of `φ` this is `ℙ(φ e) = -∂_e (φ ⋆ G)`
+(`TauCeti.coeFn_lerayProjection_smul_const_of_two_mul_lt_norm`), and the far field of the potential
 `φ ⋆ G` (`TauCeti.norm_fderiv_convolution_divergenceKernel_sub_le`) gives
 
 `ℙ(φ e)(x) = -(∫ φ) DG(x) e + O(‖x‖ ^ (-d - 1))` as `‖x‖ → ∞`
@@ -35,11 +36,13 @@ Off the support of `φ` this is `ℙ(φ e) = -∂_e (φ ⋆ G)`, and the far fie
 (`TauCeti.norm_lerayProjection_smul_const_add_le`). The leading term is the field of a dipole,
 homogeneous of degree `-d`, and in dimension `d ≥ 2` it is at least
 `(d μ(B(0, 1)))⁻¹ |∫ φ| ‖e‖ ‖x‖ ^ (-d)`
-(`TauCeti.mul_norm_le_norm_fderiv_divergenceKernel_apply`). So `ℙ(φ e)` decays exactly like
-`‖x‖ ^ (-d)` when `∫ φ ≠ 0` and `e ≠ 0`: it is `O(‖x‖ ^ (-d))`
-(`TauCeti.norm_lerayProjection_smul_const_le`), and at least half the leading term for large `‖x‖`
-(`TauCeti.exists_mul_le_norm_lerayProjection_smul_const`). Since `‖x‖ ^ (-d)` is not integrable
-at infinity, this slow decay is what prevents the Leray projection from preserving integrability.
+(`TauCeti.mul_norm_le_norm_fderiv_divergenceKernel_apply`). In every dimension `ℙ(φ e)` is
+`O(‖x‖ ^ (-d))` (`TauCeti.norm_lerayProjection_smul_const_le`), and in dimension `d ≥ 2`, for
+large `‖x‖`, it is at least half the above lower bound on the norm of the leading term
+(`TauCeti.exists_mul_le_norm_lerayProjection_smul_const`). So, in dimension `d ≥ 2`, `ℙ(φ e)`
+decays exactly like `‖x‖ ^ (-d)` when `∫ φ ≠ 0` and `e ≠ 0`. In that case, since `‖x‖ ^ (-d)` is
+not integrable at infinity, `ℙ(φ e)` is not integrable although `φ e` is: this slow decay is what
+prevents the Leray projection from preserving integrability.
 
 ## References
 
@@ -76,7 +79,7 @@ theorem coeFn_lerayProjection_smul_const (hφ : ContDiff ℝ 1 φ) (hφc : HasCo
   set g : E → E := fun x ↦ fderiv ℝ W x e
   have hg : MemLp g 2 μ :=
     (ContinuousLinearMap.apply ℝ E e).comp_memLp'
-      (memLp_two_fderiv_convolution_divergenceKernel hφ hφc)
+      (memLp_fderiv_convolution_divergenceKernel (by norm_num) hφ hφc)
   set v : Lp E 2 μ := u - hg.toLp g
   have hv : v =ᵐ[μ] fun x ↦ φ x • e - g x := by
     filter_upwards [Lp.coeFn_sub u (hg.toLp g), hu, hg.coeFn_toLp] with x h₁ h₂ h₃
@@ -118,6 +121,21 @@ theorem coeFn_lerayProjection_smul_const (hφ : ContDiff ℝ 1 φ) (hφc : HasCo
   rw [(lerayProjection_eq_iff_exists_hasWeakFDerivOn hsol).2 ⟨_, hq⟩]
   exact hv
 
+/-- **The Leray projection of `φ e` off the support of `φ`.** Let `φ` be a `C¹` function
+vanishing outside the closed ball of radius `R` about the origin, and `e` a vector. For almost every
+`x` with `‖x‖ > 2 R`, the Leray projection of `φ e` is `ℙ(φ e)(x) = -∂_e (φ ⋆ G)(x)`, where `G` is
+the divergence kernel. -/
+theorem coeFn_lerayProjection_smul_const_of_two_mul_lt_norm (hφ : ContDiff ℝ 1 φ) {R : ℝ}
+    (hR : tsupport φ ⊆ closedBall 0 R) (e : E) {u : Lp E 2 μ} (hu : u =ᵐ[μ] fun x ↦ φ x • e) :
+    ∀ᵐ x ∂μ, 2 * R < ‖x‖ → lerayProjection μ u x =
+      -fderiv ℝ (φ ⋆[ContinuousLinearMap.lsmul ℝ ℝ, μ] divergenceKernel μ) x e := by
+  have hφc : HasCompactSupport φ :=
+    (isCompact_closedBall (0 : E) R).of_isClosed_subset (isClosed_tsupport φ) hR
+  filter_upwards [coeFn_lerayProjection_smul_const hφ hφc e hu] with x hx hxR
+  have hφx : φ x = 0 := image_eq_zero_of_notMem_tsupport fun h ↦ by
+    linarith [mem_closedBall_zero_iff.1 (hR h), norm_nonneg x]
+  rw [hx, hφx, zero_smul, zero_sub]
+
 /-- **The far field of the Leray projection of `φ e`.** Let `φ` be a `C¹` function vanishing
 outside the closed ball of radius `R` about the origin, and `e` a vector. For almost every `x` with
 `‖x‖ > 2 R`, the Leray projection of `φ e` is the dipole field `-(∫ φ) DG(x) e`, where `G` is the
@@ -132,15 +150,11 @@ theorem norm_lerayProjection_smul_const_add_le (hφ : ContDiff ℝ 1 φ) {R : �
         ((finrank ℝ E : ℝ) * μ.real (ball (0 : E) 1))⁻¹ *
           (((finrank ℝ E : ℝ) + 2) ^ 2 * 2 ^ ((finrank ℝ E : ℝ) + 2)) * R *
             (∫ y, ‖φ y‖ ∂μ) * ‖e‖ * ‖x‖ ^ (-(finrank ℝ E : ℝ) - 1) := by
-  have hφc : HasCompactSupport φ :=
-    (isCompact_closedBall (0 : E) R).of_isClosed_subset (isClosed_tsupport φ) hR
-  filter_upwards [coeFn_lerayProjection_smul_const hφ hφc e hu] with x hx hxR
-  have hφx : φ x = 0 := image_eq_zero_of_notMem_tsupport fun h ↦ by
-    linarith [mem_closedBall_zero_iff.1 (hR h), norm_nonneg x]
+  filter_upwards [coeFn_lerayProjection_smul_const_of_two_mul_lt_norm hφ hR e hu] with x hx hxR
   set L := fderiv ℝ (φ ⋆[ContinuousLinearMap.lsmul ℝ ℝ, μ] divergenceKernel μ) x -
     (∫ y, φ y ∂μ) • fderiv ℝ (divergenceKernel μ) x
   have hL : lerayProjection μ u x + (∫ y, φ y ∂μ) • fderiv ℝ (divergenceKernel μ) x e = -L e := by
-    rw [hx, hφx, zero_smul, zero_sub]
+    rw [hx hxR]
     simp only [L, sub_apply, smul_apply]
     abel
   rw [hL, norm_neg]
@@ -160,26 +174,22 @@ theorem norm_lerayProjection_smul_const_le (hφ : ContDiff ℝ 1 φ) {R : ℝ}
       ‖lerayProjection μ u x‖ ≤
         ((finrank ℝ E : ℝ) * μ.real (ball (0 : E) 1))⁻¹ * (1 + finrank ℝ E) *
           2 ^ (finrank ℝ E : ℝ) * (∫ y, ‖φ y‖ ∂μ) * ‖e‖ * ‖x‖ ^ (-(finrank ℝ E : ℝ)) := by
-  have hφc : HasCompactSupport φ :=
-    (isCompact_closedBall (0 : E) R).of_isClosed_subset (isClosed_tsupport φ) hR
-  filter_upwards [coeFn_lerayProjection_smul_const hφ hφc e hu] with x hx hxR
-  have hφx : φ x = 0 := image_eq_zero_of_notMem_tsupport fun h ↦ by
-    linarith [mem_closedBall_zero_iff.1 (hR h), norm_nonneg x]
-  rw [hx, hφx, zero_smul, zero_sub, norm_neg]
+  filter_upwards [coeFn_lerayProjection_smul_const_of_two_mul_lt_norm hφ hR e hu] with x hx hxR
+  rw [hx hxR, norm_neg]
   refine (ContinuousLinearMap.le_opNorm _ e).trans ?_
   rw [mul_right_comm _ ‖e‖]
   gcongr
   exact norm_fderiv_convolution_divergenceKernel_le hφ.continuous hR hxR
 
-/-- **The Leray projection of `φ e` decays no faster than `‖x‖ ^ (-d)`.** In dimension at least
-two, for a compactly supported `C¹` function `φ` and a vector `e`, the Leray projection of `φ e`
-is at least half its leading term far away: for some radius `R'` and almost every `x` with
-`‖x‖ ≥ R'`,
+/-- **A lower bound for the Leray projection of `φ e` far away.** In dimension at least two, for a
+compactly supported `C¹` function `φ` and a vector `e`, the Leray projection of `φ e` is far away
+at least half the lower bound `(d μ(B(0, 1)))⁻¹ |∫ φ| ‖e‖ ‖x‖ ^ (-d)` on the norm of its leading
+term `-(∫ φ) DG(x) e`: for some radius `R'` and almost every `x` with `‖x‖ ≥ R'`,
 
 `(d μ(B(0, 1)))⁻¹ |∫ φ| ‖e‖ ‖x‖ ^ (-d) / 2 ≤ ‖ℙ(φ e)(x)‖`.
 
-The left-hand side is positive when `∫ φ ≠ 0` and `e ≠ 0`. In dimension one the Leray projection
-vanishes. -/
+The left-hand side is positive when `∫ φ ≠ 0` and `e ≠ 0`, and then `ℙ(φ e)` decays no faster
+than `‖x‖ ^ (-d)`. In dimension one the Leray projection vanishes. -/
 theorem exists_mul_le_norm_lerayProjection_smul_const (hd : 2 ≤ finrank ℝ E)
     (hφ : ContDiff ℝ 1 φ) (hφc : HasCompactSupport φ) (e : E) {u : Lp E 2 μ}
     (hu : u =ᵐ[μ] fun x ↦ φ x • e) :
