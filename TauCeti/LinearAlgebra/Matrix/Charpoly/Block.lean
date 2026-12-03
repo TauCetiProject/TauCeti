@@ -101,12 +101,9 @@ theorem exists_ne_zero_of_irreducible_charpoly {A : Matrix n n R} (hA : Irreduci
     h_zero j i (not_not.mp hj) hi
   have h_not_unit (q : n → Prop) [DecidablePred q] (hq : ∃ x : n, q x) :
       ¬ IsUnit (A.toBlock q q).charpoly := by
-    rintro ⟨u, hu⟩
-    have hmul : (A.toBlock q q).charpoly * (↑u⁻¹ : R[X]) = 1 := by
-      rw [← hu, Units.mul_inv]
-    have hne : (↑u⁻¹ : R[X]) ≠ 0 := right_ne_zero_of_mul_eq_one hmul
-    have hdeg := (Matrix.charpoly_monic (A.toBlock q q)).natDegree_mul' hne
-    rw [hmul, natDegree_one, Matrix.charpoly_natDegree_eq_dim] at hdeg
+    intro h
+    have h1 := congrArg natDegree ((charpoly_monic _).isUnit_iff.mp h)
+    rw [charpoly_natDegree_eq_dim, natDegree_one] at h1
     have hpos : 0 < Fintype.card {x : n // q x} :=
       Fintype.card_pos_iff.mpr ⟨⟨hq.choose, hq.choose_spec⟩⟩
     omega
