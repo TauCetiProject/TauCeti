@@ -20,9 +20,9 @@ is the identity on `δ = 0` and the deck translation on `δ = π`, and its exit 
 table of class `C¹`.
 
 The normalisation `s < s₁ < s + ℓ` of the lift is the one for which the boundary maps are the
-identity and the deck translation. The lift `τ_ℓ⁻¹ ∘ F'` is also a twist lift
-(`TauCeti.ConvexTable.isTwistLift_closedBilliardLift_trans_stripDeck`), with boundary maps the
-inverse deck translation and the identity.
+identity and the deck translation. The lift `τ_ℓ⁻¹ ∘ F'` is also a twist lift, with boundary maps
+the inverse deck translation and the identity: it is
+`T.isTwistLift_closedBilliardLift.trans_stripDeck (-1)` (`TauCeti.IsTwistLift.trans_stripDeck`).
 
 ## References
 
@@ -53,12 +53,6 @@ theorem isTwistLift_closedBilliardLift : IsTwistLift ℓ T.closedBilliardLift wh
     obtain rfl : δ = ⟨Real.pi, Real.pi_pos.le, le_rfl⟩ := Subtype.ext hp
     simp
   strictMono_fst_apply := T.strictMono_closedBilliardLift_fst
-
-/-- Composing the extended billiard lift with a deck translation `τ_ℓ^m` gives a twist lift; for
-`m = -1` its boundary maps are `τ_ℓ⁻¹` on `δ = 0` and the identity on `δ = π`. -/
-theorem isTwistLift_closedBilliardLift_trans_stripDeck (m : ℤ) :
-    IsTwistLift ℓ (T.closedBilliardLift.trans (stripDeck ℓ m (Icc 0 Real.pi))) :=
-  T.isTwistLift_closedBilliardLift.trans_stripDeck m
 
 end ConvexTable
 

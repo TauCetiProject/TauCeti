@@ -12,13 +12,14 @@ import Mathlib.Analysis.SpecialFunctions.Trigonometric.InverseDeriv
 /-!
 # The billiard map is a twist map: checks
 
-Checks for `TauCeti.ConvexTable.isTwistLift_closedBilliardLift` on the circle of radius `R`,
-whose exit parameter is `s₁ = s + 2Rδ` (`TauCeti.ConvexTable.exitParam_circle`):
+Checks for `TauCeti.ConvexTable.isTwistLift_closedBilliardLift`:
 
-* in the coordinate `y = -cos δ` the twist is `∂s₁/∂y = 2R / sin δ > 0`, and in the coordinate
-  `v = cos δ` of the strictly convex billiard table it is `∂s₁/∂v = -2R / sin δ < 0`, a negative
-  twist;
-* the lift `τ_ℓ⁻¹ ∘ F'` is the translation `(s, 0) ↦ (s - ℓ, 0)` on `δ = 0` and the identity on
+* on the circle of radius `R`, whose exit parameter is `s₁ = s + 2Rδ`
+  (`TauCeti.ConvexTable.exitParam_circle`), in the coordinate `y = -cos δ` the twist is
+  `∂s₁/∂y = 2R / sin δ > 0`, and in the coordinate `v = cos δ` of the strictly convex billiard
+  table it is `∂s₁/∂v = -2R / sin δ < 0`, a negative twist;
+* for every convex table, composing `F'` with a deck translation `τ_ℓ^m` gives a twist lift, and
+  the lift `τ_ℓ⁻¹ ∘ F'` is the translation `(s, 0) ↦ (s - ℓ, 0)` on `δ = 0` and the identity on
   `δ = π`.
 -/
 
@@ -53,11 +54,9 @@ example (s : ℝ) {δ : ℝ} (hδ : δ ∈ Ioo 0 Real.pi) :
   have hev : (fun y => (circle R).exitParam s (Real.arccos (-y))) =
       fun y => s + 2 * R * Real.arccos (-y) :=
     funext fun y => exitParam_arccos_circle R s (-y)
-  have hsq : √(1 - Real.cos δ ^ 2) = Real.sin δ := by
-    rw [← Real.sin_arccos, Real.arccos_cos hδ.1.le hδ.2.le]
   rw [hev]
   refine hd.congr_deriv ?_
-  rw [hsq]
+  rw [← Real.sin_eq_sqrt_one_sub_cos_sq hδ.1.le hδ.2.le]
   field_simp
 
 /-- On the circle, `∂s₁/∂v = -2R / sin δ` at `v = cos δ`: in the coordinate `v` the twist is
@@ -71,14 +70,16 @@ example (s : ℝ) {δ : ℝ} (hδ : δ ∈ Ioo 0 Real.pi) :
     funext (exitParam_arccos_circle R s)
   have hd := ((Real.hasDerivAt_arccos (x := Real.cos δ) hc.1.ne' hc.2.ne).const_mul
     (2 * R)).const_add s
-  have hsq : √(1 - Real.cos δ ^ 2) = Real.sin δ := by
-    rw [← Real.sin_arccos, Real.arccos_cos hδ.1.le hδ.2.le]
   rw [hev]
   refine hd.congr_deriv ?_
-  rw [hsq]
+  rw [← Real.sin_eq_sqrt_one_sub_cos_sq hδ.1.le hδ.2.le]
   ring
 
 variable {k : ℕ∞} {ℓ : ℝ} [Fact (0 < ℓ)] (T : ConvexTable k ℓ)
+
+/-- Composing the extended billiard lift with a deck translation `τ_ℓ^m` gives a twist lift. -/
+example (m : ℤ) : IsTwistLift ℓ (T.closedBilliardLift.trans (stripDeck ℓ m (Icc 0 Real.pi))) :=
+  T.isTwistLift_closedBilliardLift.trans_stripDeck m
 
 /-- The lift `τ_ℓ⁻¹ ∘ F'` translates the line `δ = 0` by `-ℓ`. -/
 example (s : ℝ) :
