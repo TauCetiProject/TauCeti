@@ -15,7 +15,7 @@ import TauCeti.RepresentationTheory.AsAlgebraHom
 Let `ρ` be a representation of a group `G` on an `A`-module `W`, let `H ≤ G` be a subgroup, and
 let `red : H →* Q` be a group homomorphism with kernel `N = red.ker.map H.subtype ≤ G`.
 
-When `red` is surjective, `ρ|_H` descends via `Representation.weightSpaceLift` to a representation
+When `red` is surjective, `ρ|_H` descends to the quotient representation
 `ρ.weightSpaceQuotient red hred` of `Q` on `W^N = Representation.weightSpace (ρ.comp N.subtype) 1`.
 Extending `f : Q → A` along `red` by zero outside `H` gives `Function.extend H.subtype (f ∘ red) 0`.
 Its Hecke operator at level `N` acts on `W^N` as a sum over lifts of the support of `f`
@@ -44,43 +44,6 @@ public section
 namespace Representation
 
 variable {A G Q W : Type*} [CommSemiring A] [Group G] [Group Q] [AddCommMonoid W] [Module A W]
-
-/-- The quotient representation of `Q` on the invariants of `red.ker.map H.subtype`, induced by a
-surjective homomorphism `red : H →* Q` from a subgroup `H ≤ G`. -/
-noncomputable def weightSpaceQuotient (ρ : Representation A G W) {H : Subgroup G}
-    (red : H →* Q) (hred : Function.Surjective red) :
-    Representation A Q (weightSpace (ρ.comp (red.ker.map H.subtype).subtype) 1) :=
-  let e :
-      weightSpace ((ρ.comp H.subtype).comp ((⊥ : Subgroup Q).comap red).subtype)
-        ((1 : (⊥ : Subgroup Q) →* A).comp (red.subgroupComap ⊥)) ≃ₗ[A]
-      weightSpace (ρ.comp (red.ker.map H.subtype).subtype) 1 :=
-    LinearEquiv.ofEq _ _ <| by
-      ext w
-      simp only [mem_weightSpace, MonoidHom.comp_apply, MonoidHom.one_apply, one_smul,
-        Subgroup.coe_subtype, Subtype.forall, Subgroup.mem_comap, Subgroup.mem_bot,
-        Subgroup.mem_map, MonoidHom.mem_ker, forall_exists_index, and_imp]
-      exact ⟨fun h _ a ha hr ha' ↦ ha' ▸ h a ha hr, fun h a ha hr ↦ h a a ha hr rfl⟩
-  let ρ' := Representation.weightSpaceLift (ρ.comp H.subtype) red (1 : (⊥ : Subgroup Q) →* A)
-    (MonoidHom.id Q) hred fun _ h ↦ ⟨1, by simp [Subgroup.mem_bot.mp h.property], rfl⟩
-  { toFun q := (e : _ →ₗ[A] _).comp ((ρ' q).comp (e.symm : _ →ₗ[A] _))
-    map_one' := LinearMap.ext fun v ↦ by
-      simp only [LinearMap.comp_apply, map_one, one_apply_eq_self, LinearEquiv.coe_toLinearMap,
-        LinearEquiv.apply_symm_apply]
-    map_mul' q₁ q₂ := LinearMap.ext fun v ↦ by
-      simp only [LinearMap.comp_apply, map_mul, mul_apply_eq_comp, LinearEquiv.coe_toLinearMap,
-        LinearEquiv.symm_apply_apply] }
-
-/-- Evaluating `ρ.weightSpaceQuotient red hred` at `q : Q` agrees with applying `ρ` to any lift
-`h : H` of `q`. -/
-theorem weightSpaceQuotient_apply (ρ : Representation A G W) {H : Subgroup G}
-    (red : H →* Q) (hred : Function.Surjective red) (q : Q)
-    (v : weightSpace (ρ.comp (red.ker.map H.subtype).subtype) 1) {h : H} (hh : red h = q) :
-    (ρ.weightSpaceQuotient red hred q v : W) = ρ h v := by
-  simp only [weightSpaceQuotient, MonoidHom.coe_mk, OneHom.coe_mk, LinearMap.comp_apply,
-    LinearEquiv.coe_toLinearMap, LinearEquiv.ofEq_symm, LinearEquiv.coe_ofEq_apply]
-  exact (Representation.weightSpaceLift_apply (ρ.comp H.subtype) red (1 : (⊥ : Subgroup Q) →* A)
-      (MonoidHom.id Q) hred (fun _ k ↦ ⟨1, by simp [Subgroup.mem_bot.mp k.property], rfl⟩) q _ hh)
-    |>.trans (congrArg (ρ h) (LinearEquiv.coe_ofEq_apply _ v))
 
 /-- On invariants of `N = red.ker.map H.subtype`, the Hecke operator of the inflated function
 `Function.extend H.subtype (f ∘ red) 0` is the finite sum `∑ q ∈ s, f q • ρ (r q) v` over lifts

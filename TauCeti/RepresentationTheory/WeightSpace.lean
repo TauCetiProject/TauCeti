@@ -44,6 +44,8 @@ provided each element of its image lifts through `red`. The resulting representa
 
 * `Representation.weightSpace ρ c`: the vectors on which `G` acts through `c`.
 * `Representation.weightSpaceLift`: the action by lifts on the pulled-back weight space.
+* `Representation.weightSpaceQuotient`: the quotient representation on kernel invariants induced
+  by a surjective homomorphism from a subgroup.
 
 ## Main results
 
@@ -341,5 +343,39 @@ theorem weightSpaceLift_apply (s : S)
     ((map_chooseLift red φ hlift s).trans hg.symm)
 
 end Reduction
+
+section Quotient
+
+variable {k G Q V : Type*} [CommSemiring k] [Group G] [Group Q] [AddCommMonoid V] [Module k V]
+
+/-- The quotient representation of `Q` on the invariants of `red.ker.map H.subtype`, induced by a
+surjective homomorphism `red : H →* Q` from a subgroup `H ≤ G`. -/
+noncomputable def weightSpaceQuotient (ρ : Representation k G V) {H : Subgroup G}
+    (red : H →* Q) (hred : Function.Surjective red) :
+    Representation k Q (weightSpace (ρ.comp (red.ker.map H.subtype).subtype) 1) :=
+  let e :
+      weightSpace ((ρ.comp H.subtype).comp ((⊥ : Subgroup Q).comap red).subtype)
+        ((1 : (⊥ : Subgroup Q) →* k).comp (red.subgroupComap ⊥)) ≃ₗ[k]
+      weightSpace (ρ.comp (red.ker.map H.subtype).subtype) 1 :=
+    LinearEquiv.ofEq _ _ <| by
+      ext w
+      simp only [mem_weightSpace, MonoidHom.comp_apply, MonoidHom.one_apply, one_smul,
+        Subgroup.coe_subtype, Subtype.forall, Subgroup.mem_comap, Subgroup.mem_bot,
+        Subgroup.mem_map, MonoidHom.mem_ker, forall_exists_index, and_imp]
+      exact ⟨fun h _ a ha hr ha' ↦ ha' ▸ h a ha hr, fun h a ha hr ↦ h a a ha hr rfl⟩
+  let ρ' := Representation.weightSpaceLift (ρ.comp H.subtype) red (1 : (⊥ : Subgroup Q) →* k)
+    (MonoidHom.id Q) hred fun _ h ↦ ⟨1, by simp [Subgroup.mem_bot.mp h.property], rfl⟩
+  (e.conjAlgEquiv k).toMonoidHom.comp ρ'
+
+/-- Evaluating `ρ.weightSpaceQuotient red hred` at `q : Q` agrees with applying `ρ` to any lift
+`h : H` of `q`. -/
+theorem weightSpaceQuotient_apply (ρ : Representation k G V) {H : Subgroup G}
+    (red : H →* Q) (hred : Function.Surjective red) (q : Q)
+    (v : weightSpace (ρ.comp (red.ker.map H.subtype).subtype) 1) {h : H} (hh : red h = q) :
+    (ρ.weightSpaceQuotient red hred q v : V) = ρ h v :=
+  Representation.weightSpaceLift_apply (ρ.comp H.subtype) red (1 : (⊥ : Subgroup Q) →* k)
+    (MonoidHom.id Q) hred (fun _ k ↦ ⟨1, by simp [Subgroup.mem_bot.mp k.property], rfl⟩) q _ hh
+
+end Quotient
 
 end Representation
