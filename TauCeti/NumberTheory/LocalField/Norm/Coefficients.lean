@@ -16,7 +16,8 @@ Let `O` be a finite free `ℤ_[p]`-algebra, such as the integers of an unramifie
 coefficients in `O` are `O ⊗[ℤ_[p]] U¹(L)`, and for a tower `K 0 → K 1 → ⋯` the norm-compatible
 families with coefficients in `O` are `O ⊗[ℤ_[p]] lim U¹(K n)`. Both carry the contraction
 topology (`TauCeti.contractionTopology`), which is the product topology in any `ℤ_[p]`-basis of
-`O`; so they are compact Hausdorff topological `O`-modules.
+`O`; so they are compact Hausdorff topological groups on which multiplication by each element
+of `O` is continuous.
 
 Extending coefficients commutes with the inverse limit, topologically: the elements of
 `O ⊗[ℤ_[p]] lim U¹(K n)` are exactly the families `(u n)` with `u n ∈ O ⊗[ℤ_[p]] U¹(K n)` whose
@@ -161,51 +162,34 @@ theorem baseChange_principalUnitNormLinear_tensorProj_succ (n : ℕ)
 
 section Comparison
 
+attribute [local instance] principalUnitNormTowerStageTopology contractionTopology
+
+/-- The projection with coefficients is the stage map of the norm tower tensored with `O`. -/
+private theorem tensorProj_eq_lTensor (n : ℕ) (x : O ⊗[ℤ_[p]] principalUnitNormLimit K p) :
+    tensorProj K p O n x =
+      ((principalUnitNormTower K p).limWithTopologyπ n).toLinearMap.lTensor O x := by
+  rw [coe_tensorProj, proj_eq_limWithTopologyπ]
+  -- The sides now differ only in the instances on the stage, spelled once through
+  -- `Additive (unitFiltration (K n) 1)` and once through the bundled `ModuleCat` stage.
+  rfl
+
 variable [Module.Free ℤ_[p] O] [Module.Finite ℤ_[p] O]
-
-/-- The stages of the norm tower carry the topologies of the principal-unit groups, as in the
-construction of `principalUnitNormLimit`. -/
-@[instance_reducible]
-private def stageTopology : ∀ n, TopologicalSpace ((principalUnitNormTower K p).obj (op n)) :=
-  fun n ↦ inferInstanceAs (TopologicalSpace (Additive (unitFiltration (K n) 1)))
-
-attribute [local instance] stageTopology contractionTopology
-
-/-- The comparison of `O ⊗ lim U¹(K n)` with the limit of the stages `O ⊗ U¹(K n)`. -/
-private def comparison :
-    O ⊗[ℤ_[p]] principalUnitNormLimit K p ≃L[ℤ_[p]]
-      ((principalUnitNormTower K p).lTensor O).limWithTopology :=
-  (principalUnitNormTower K p).lTensorLimWithTopologyEquiv O
-
-private theorem limWithTopologyπ_comparison (x : O ⊗[ℤ_[p]] principalUnitNormLimit K p)
-    (n : ℕ) :
-    ((principalUnitNormTower K p).lTensor O).limWithTopologyπ n (comparison K p O x) =
-      tensorProj K p O n x := by
-  rw [coe_tensorProj]
-  refine (congrArg _ ((principalUnitNormTower K p).lTensorLimWithTopologyEquiv_apply O x)).trans
-    (((principalUnitNormTower K p).limWithTopologyπ_lTensorLimWithTopology O n x).trans ?_)
-  exact congrArg (fun f : principalUnitNormLimit K p →L[ℤ_[p]] Additive (unitFiltration (K n) 1) ↦
-    f.toLinearMap.lTensor O x) (proj_eq_limWithTopologyπ K p n).symm
 
 /-- **Families with coefficients are determined by their coordinates.** Two norm-compatible
 families with coefficients in a finite free `ℤ_[p]`-algebra `O` are equal when all their
 projections agree. -/
 theorem tensor_ext {x y : O ⊗[ℤ_[p]] principalUnitNormLimit K p}
     (h : ∀ n, tensorProj K p O n x = tensorProj K p O n y) : x = y :=
-  (comparison K p O).injective <| ModuleTower.limWithTopology_ext _ fun n ↦ by
-    rw [limWithTopologyπ_comparison, limWithTopologyπ_comparison, h]
+  (principalUnitNormTower K p).lTensor_limWithTopology_ext O fun n ↦ by
+    rw [← tensorProj_eq_lTensor, ← tensorProj_eq_lTensor, h]
 
 /-- A map into the norm-compatible families with coefficients in a finite free `ℤ_[p]`-algebra
 is continuous exactly when each of its projections is continuous. -/
 theorem continuous_tensor_iff {X : Type*} [TopologicalSpace X]
     {f : X → O ⊗[ℤ_[p]] principalUnitNormLimit K p} :
     Continuous f ↔ ∀ n, Continuous fun x ↦ tensorProj K p O n (f x) := by
-  refine ⟨fun hf n ↦ (tensorProj K p O n).continuous.comp hf, fun hf ↦ ?_⟩
-  have hc : Continuous fun x ↦ comparison K p O (f x) :=
-    ((principalUnitNormTower K p).lTensor O).continuous_limWithTopology_iff.mpr fun n ↦
-      (hf n).congr fun x ↦ (limWithTopologyπ_comparison K p O (f x) n).symm
-  exact ((comparison K p O).symm.continuous.comp hc).congr fun x ↦
-    (comparison K p O).symm_apply_apply (f x)
+  simp only [tensorProj_eq_lTensor]
+  exact (principalUnitNormTower K p).continuous_lTensor_limWithTopology_iff O
 
 /-- **Norm-compatible families with coefficients.** A family of principal units with
 coefficients in a finite free `ℤ_[p]`-algebra `O`, compatible under the norms tensored with `O`,
@@ -214,12 +198,11 @@ def tensorOfFamily (u : ∀ n, O ⊗[ℤ_[p]] Additive (unitFiltration (K n) 1))
     (hu : ∀ n, (principalUnitNormLinear (K n) (K (n + 1)) p).toLinearMap.baseChange O (u (n + 1)) =
       u n) :
     O ⊗[ℤ_[p]] principalUnitNormLimit K p :=
-  (comparison K p O).symm <| ((principalUnitNormTower K p).lTensor O).limWithTopologyOfFamily u
-    fun n ↦ by
-      have h := hu n
-      rw [LinearMap.baseChange_eq_lTensor] at h
-      rw [ModuleTower.lTensor_transition, principalUnitNormTower_transition]
-      exact h
+  (principalUnitNormTower K p).lTensorLimWithTopologyOfFamily O u fun n ↦ by
+    have h := hu n
+    rw [LinearMap.baseChange_eq_lTensor] at h
+    rw [principalUnitNormTower_transition]
+    exact h
 
 /-- The element built from a norm-compatible family with coefficients has that family as its
 coordinates. -/
@@ -228,8 +211,8 @@ theorem tensorProj_tensorOfFamily (u : ∀ n, O ⊗[ℤ_[p]] Additive (unitFiltr
     (hu : ∀ n, (principalUnitNormLinear (K n) (K (n + 1)) p).toLinearMap.baseChange O (u (n + 1)) =
       u n) (n : ℕ) :
     tensorProj K p O n (tensorOfFamily K p O u hu) = u n := by
-  rw [tensorOfFamily, ← limWithTopologyπ_comparison, ContinuousLinearEquiv.apply_symm_apply]
-  exact ((principalUnitNormTower K p).lTensor O).limWithTopologyπ_limWithTopologyOfFamily u _ n
+  rw [tensorProj_eq_lTensor, tensorOfFamily]
+  exact (principalUnitNormTower K p).lTensor_limWithTopologyπ_lTensorLimWithTopologyOfFamily O u _ n
 
 /-- **Uniqueness of norm-compatible families with coefficients.** Every element of
 `O ⊗[ℤ_[p]] lim U¹(K n)` is the element built from its own coordinates. -/

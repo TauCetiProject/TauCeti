@@ -30,6 +30,15 @@ with the same topology.
 * `TauCeti.ModuleTower.lTensorLimWithTopology`: the comparison map on product-subspace limits.
 * `TauCeti.ModuleTower.lTensorLimWithTopologyEquiv`: for finite free coefficients, the comparison
   as a continuous linear equivalence.
+* `TauCeti.ModuleTower.lTensorLimWithTopologyOfFamily`: for finite free coefficients, the element
+  of `M ⊗[R] lim F` with prescribed compatible images in the stages `M ⊗[R] F_n`.
+
+## Main results
+
+* `TauCeti.ModuleTower.lTensor_limWithTopology_ext`: for finite free coefficients, elements of
+  `M ⊗[R] lim F` are determined by their images in the stages.
+* `TauCeti.ModuleTower.continuous_lTensor_limWithTopology_iff`: for finite free coefficients, a
+  map into `M ⊗[R] lim F` is continuous exactly when its images in the stages are.
 -/
 
 public section
@@ -76,8 +85,16 @@ theorem lTensorLimWithTopology_eq :
     ext y
     simp [limπ_apply, limWithTopologyπ_apply]
   rw [limWithTopologyπ_lTensorLimWithTopology, ← h, LinearMap.lTensor_comp, LinearMap.comp_apply,
-    ← limπ_lTensorLim, limWithTopologyπ_apply, limπ_apply]
-  rfl
+    ← LinearEquiv.coe_lTensor, LinearEquiv.coe_toLinearMap, limWithTopologyπ_apply,
+    Function.comp_apply, Function.comp_apply, LinearEquiv.coe_ofEq_apply, coe_lTensorLim_apply]
+
+/-- The images of an element of `M ⊗[R] lim F` in the stages are compatible under the
+transitions tensored with `M`. -/
+@[simp]
+theorem lTensor_transition_lTensor_limWithTopologyπ_succ (n : ℕ) (x : M ⊗[R] F.limWithTopology) :
+    (F.transition n).lTensor M ((F.limWithTopologyπ (n + 1)).toLinearMap.lTensor M x) =
+      (F.limWithTopologyπ n).toLinearMap.lTensor M x := by
+  rw [← LinearMap.comp_apply, ← LinearMap.lTensor_comp, transition_comp_limWithTopologyπ]
 
 variable [Module.Free R M] [Module.Finite R M]
 
@@ -98,6 +115,7 @@ def lTensorLimWithTopologyEquiv :
     (F.lTensorLimWithTopology_bijective M)
   continuous_toFun := (F.lTensorLimWithTopology M).continuous
   continuous_invFun := by
+    -- `e.symm` is the inverse function of the equivalence being built.
     let e := LinearEquiv.ofBijective (F.lTensorLimWithTopology M).toLinearMap
       (F.lTensorLimWithTopology_bijective M)
     refine continuous_contractionTopology_iff.mpr fun φ ↦ ?_
@@ -108,9 +126,10 @@ def lTensorLimWithTopologyEquiv :
           TensorProduct.lid R (F.obj (op n))
             (φ.rTensor (F.obj (op n)) ((F.lTensor M).limWithTopologyπ n y)) := by
       rw [← ContinuousLinearMap.coe_coe, ← LinearMap.lid_lTensor_apply,
-        LinearMap.lTensor_rTensor_comm, ← limWithTopologyπ_lTensorLimWithTopology]
-      congr
-      exact e.apply_symm_apply y
+        LinearMap.lTensor_rTensor_comm, ← limWithTopologyπ_lTensorLimWithTopology,
+        ← ContinuousLinearMap.coe_coe (F.lTensorLimWithTopology M),
+        ← LinearEquiv.ofBijective_apply (hf := F.lTensorLimWithTopology_bijective M),
+        LinearEquiv.apply_symm_apply]
     exact ((continuous_contraction φ).comp ((F.lTensor M).limWithTopologyπ n).continuous).congr
       fun y ↦ (h y).symm
 
@@ -128,5 +147,51 @@ theorem lTensor_limWithTopologyπ_lTensorLimWithTopologyEquiv_symm (n : ℕ)
       (F.lTensor M).limWithTopologyπ n y := by
   rw [← limWithTopologyπ_lTensorLimWithTopology, ← lTensorLimWithTopologyEquiv_apply,
     ContinuousLinearEquiv.apply_symm_apply]
+
+/-- For finite free coefficients, two elements of `M ⊗[R] lim F` are equal when their images in
+every stage `M ⊗[R] F_n` agree. -/
+theorem lTensor_limWithTopology_ext {x y : M ⊗[R] F.limWithTopology}
+    (h : ∀ n, (F.limWithTopologyπ n).toLinearMap.lTensor M x =
+      (F.limWithTopologyπ n).toLinearMap.lTensor M y) : x = y :=
+  (F.lTensorLimWithTopologyEquiv M).injective <| (F.lTensor M).limWithTopology_ext fun n ↦
+    (F.limWithTopologyπ_lTensorLimWithTopology M n x).trans
+      ((h n).trans (F.limWithTopologyπ_lTensorLimWithTopology M n y).symm)
+
+/-- For finite free coefficients, a map into `M ⊗[R] lim F` is continuous exactly when its image
+in every stage `M ⊗[R] F_n` is continuous. -/
+theorem continuous_lTensor_limWithTopology_iff {X : Type*} [TopologicalSpace X]
+    {f : X → M ⊗[R] F.limWithTopology} :
+    Continuous f ↔ ∀ n, Continuous fun x ↦ (F.limWithTopologyπ n).toLinearMap.lTensor M (f x) := by
+  refine ⟨fun hf n ↦
+    (continuous_lTensor_contractionTopology (F.limWithTopologyπ n).continuous).comp hf, fun hf ↦ ?_⟩
+  have hc : Continuous fun x ↦ F.lTensorLimWithTopologyEquiv M (f x) :=
+    (F.lTensor M).continuous_limWithTopology_iff.mpr fun n ↦
+      (hf n).congr fun x ↦ (F.limWithTopologyπ_lTensorLimWithTopology M n (f x)).symm
+  exact ((F.lTensorLimWithTopologyEquiv M).symm.continuous.comp hc).congr fun x ↦
+    (F.lTensorLimWithTopologyEquiv M).symm_apply_apply (f x)
+
+/-- For finite free coefficients, a family of elements of the stages `M ⊗[R] F_n`, compatible
+under the transitions tensored with `M`, gives an element of `M ⊗[R] lim F`. -/
+def lTensorLimWithTopologyOfFamily (u : ∀ n, M ⊗[R] F.obj (op n))
+    (hu : ∀ n, (F.transition n).lTensor M (u (n + 1)) = u n) : M ⊗[R] F.limWithTopology :=
+  (F.lTensorLimWithTopologyEquiv M).symm <|
+    (F.lTensor M).limWithTopologyOfFamily u fun n ↦ by rw [lTensor_transition, hu]
+
+/-- The element built from a compatible family has that family as its images in the stages. -/
+@[simp]
+theorem lTensor_limWithTopologyπ_lTensorLimWithTopologyOfFamily (u : ∀ n, M ⊗[R] F.obj (op n))
+    (hu : ∀ n, (F.transition n).lTensor M (u (n + 1)) = u n) (n : ℕ) :
+    (F.limWithTopologyπ n).toLinearMap.lTensor M (F.lTensorLimWithTopologyOfFamily M u hu) =
+      u n := by
+  rw [lTensorLimWithTopologyOfFamily, lTensor_limWithTopologyπ_lTensorLimWithTopologyEquiv_symm,
+    limWithTopologyπ_limWithTopologyOfFamily]
+
+/-- Every element of `M ⊗[R] lim F` is the element built from its images in the stages. -/
+@[simp]
+theorem lTensorLimWithTopologyOfFamily_lTensor_limWithTopologyπ (x : M ⊗[R] F.limWithTopology) :
+    F.lTensorLimWithTopologyOfFamily M (fun n ↦ (F.limWithTopologyπ n).toLinearMap.lTensor M x)
+      (fun n ↦ F.lTensor_transition_lTensor_limWithTopologyπ_succ M n x) = x :=
+  F.lTensor_limWithTopology_ext M fun n ↦
+    F.lTensor_limWithTopologyπ_lTensorLimWithTopologyOfFamily M _ _ n
 
 end TauCeti.ModuleTower

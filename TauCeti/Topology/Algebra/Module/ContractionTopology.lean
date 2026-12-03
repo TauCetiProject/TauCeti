@@ -121,7 +121,7 @@ theorem continuous_lTensor_contractionTopology {N : Type*} [AddCommMonoid N] [Mo
 
 /-- Multiplication by an element of a coefficient algebra `O` is continuous for the contraction
 topology. -/
-theorem continuousConstSMul_left_contractionTopology {O : Type*} [CommSemiring O] [Algebra R O] :
+theorem continuousConstSMul_left_contractionTopology {O : Type*} [Semiring O] [Algebra R O] :
     ContinuousConstSMul O (O ⊗[R] M) where
   continuous_const_smul a := continuous_contractionTopology_iff.mpr fun φ ↦ by
     have h (x : O ⊗[R] M) :

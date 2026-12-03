@@ -53,9 +53,16 @@ theorem principalUnitNormTower_transition (n : ℕ) :
   rw [ModuleTower.transition_def, Functor.ofOpSequence_map_homOfLE_succ]
   exact ModuleCat.hom_ofHom _
 
-/-- Each bundled stage carries the topology of its principal-unit subgroup. -/
-local instance : ∀ n, TopologicalSpace ((principalUnitNormTower K p).obj (op n)) :=
+/-- Each bundled stage carries the topology of its principal-unit subgroup. This is the stage
+topology from which `principalUnitNormLimit` gets its topology; it is not a global instance, so
+install it as a local instance to apply the `ModuleTower.limWithTopology` API to the norm
+tower. -/
+@[expose, instance_reducible]
+def principalUnitNormTowerStageTopology :
+    ∀ n, TopologicalSpace ((principalUnitNormTower K p).obj (op n)) :=
   fun n ↦ inferInstanceAs (TopologicalSpace (Additive (unitFiltration (K n) 1)))
+
+attribute [local instance] principalUnitNormTowerStageTopology
 
 local instance : ∀ n, T2Space ((principalUnitNormTower K p).obj (op n)) :=
   fun n ↦ inferInstanceAs (T2Space (Additive (unitFiltration (K n) 1)))
