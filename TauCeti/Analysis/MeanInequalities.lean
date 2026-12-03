@@ -85,6 +85,8 @@ inequality of arithmetic and geometric means.
   in a bound `M ≤ A + B M^θ N^(1 - θ)`.
 * `Real.mul_rpow_mul_rpow_le_half_add`: Young's inequality
   `K X^θ F^(1 - θ) ≤ F / 2 + (2 K)^(1/θ) X`, which absorbs half of `F`.
+* `Real.mul_le_mul_rpow_add_div_mul_rpow`: Young's inequality with a parameter,
+  `a b ≤ ε a ^ p + (p ε) ^ (1 - q) / q * b ^ q` for conjugate exponents `p` and `q`.
 * `ENNReal.geom_mean_le_arith_mean2_weighted_ofReal`: two-point weighted AM-GM in `ℝ≥0∞` with
   the real weights `1 - θ` and `θ`.
 * `ENNReal.Lp_add_le_tsum`: Minkowski's inequality for unconditional sums in `ℝ≥0∞`.
@@ -321,6 +323,24 @@ theorem mul_rpow_mul_rpow_le_half_add {K X F θ : ℝ} (hK : 0 ≤ K) (hX : 0 �
         · exact mul_le_of_le_one_left hp₁ hθ1
         · exact mul_le_of_le_one_left hp₂ (by linarith)
     _ = _ := by ring
+
+/-- **Young's inequality with a parameter.** For conjugate exponents `p` and `q`, every `ε > 0`
+and `a, b ≥ 0`, `a b ≤ ε a ^ p + (p ε) ^ (1 - q) / q * b ^ q`. At `ε = 1 / p` this is Young's
+inequality `Real.young_inequality_of_nonneg`. -/
+theorem mul_le_mul_rpow_add_div_mul_rpow {a b p q ε : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b)
+    (hpq : p.HolderConjugate q) (hε : 0 < ε) :
+    a * b ≤ ε * a ^ p + (p * ε) ^ (1 - q) / q * b ^ q := by
+  have hpε : 0 < p * ε := mul_pos hpq.pos hε
+  set c := (p * ε) ^ p⁻¹
+  have hc : 0 < c := by positivity
+  calc a * b = (c * a) * (b / c) := by field_simp
+    _ ≤ (c * a) ^ p / p + (b / c) ^ q / q :=
+        young_inequality_of_nonneg (by positivity) (by positivity) hpq
+    _ = _ := by
+        rw [mul_rpow hc.le ha, div_rpow hb hc.le, ← rpow_mul hpε.le, ← rpow_mul hpε.le,
+          inv_mul_cancel₀ hpq.ne_zero, rpow_one, inv_mul_eq_div, hpq.symm.div_conj_eq_sub_one,
+          ← neg_sub, rpow_neg hpε.le]
+        field_simp [hpq.ne_zero, hpq.symm.ne_zero]
 
 end Real
 
