@@ -123,7 +123,8 @@ theorem eta_div_two {τ : ℂ} (hτ : 0 < τ.im) :
     congr 1
     ring
   rw [eta_eq_exp_mul_tprod, eta_eq_exp_mul_tprod, hs, he,
-    tprod_one_sub_pow_eq_tprod_one_sub_pow_odd_mul (UpperHalfPlane.norm_exp_pi_I_lt_one hτ),
+    tprod_one_sub_pow_eq_tprod_one_sub_pow_odd_mul
+      (UpperHalfPlane.norm_exp_pi_I_mul_lt_one_iff.mpr hτ),
     ← UpperHalfPlane.exp_two_pi_I_eq_exp_pi_I_sq]
   ring
 
@@ -142,7 +143,7 @@ theorem eta_add_one_div_two {τ : ℂ} (hτ : 0 < τ.im) :
     ring
   have hs' : ‖-cexp (π * I * τ)‖ < 1 := by
     rw [norm_neg]
-    exact UpperHalfPlane.norm_exp_pi_I_lt_one hτ
+    exact UpperHalfPlane.norm_exp_pi_I_mul_lt_one_iff.mpr hτ
   rw [eta_eq_exp_mul_tprod, eta_eq_exp_mul_tprod, hs, he,
     tprod_one_sub_pow_eq_tprod_one_sub_pow_odd_mul hs', neg_sq,
     ← UpperHalfPlane.exp_two_pi_I_eq_exp_pi_I_sq]
