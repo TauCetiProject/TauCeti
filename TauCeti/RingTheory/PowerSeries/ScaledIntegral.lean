@@ -75,6 +75,8 @@ algebraization theorems of Calegari, Dimitrov and Tang.
   with linear coefficient `1` is integral.
 * `TauCeti.TangentIntegralSeries.subst`, `TauCeti.TangentIntegralSeries.of_subst_eq_X`: the
   tangent lattice at scale `M` is closed under composition and compositional inversion.
+* `TauCeti.TangentIntegralSeries.substInvOfIsUnit`: the compositional inverse of a series in the
+  tangent lattice at scale `M` lies in the same tangent lattice.
 * `TauCeti.TangentIntegralSeries.subst_mem_scaledIntegralSeries_iff`: for `χ` in the tangent
   lattice at scale `M`, `f (χ)` lies in the integral lattice at scale `M` iff `f` does.
 * `TauCeti.TangentIntegralSeries.mem_scaledIntegralSeries_of_integralSeries_subst`: if moreover
@@ -378,14 +380,20 @@ theorem TangentIntegralSeries.of_subst_eq_X (hχ : TangentIntegralSeries A M χ)
   set φ := M⁻¹ • rescale M χ
   have hφ₀ : constantCoeff φ = 0 := by
     simp [φ, show constantCoeff χ = 0 by rwa [← coeff_zero_eq_constantCoeff_apply]]
-  have hφ₁ : coeff 1 φ = 1 := by
-    rw [coeff_smul, coeff_rescale, hχ₁, pow_one, mul_one, smul_eq_mul, inv_mul_cancel₀ hM]
+  have hφ₁ : coeff 1 φ = 1 := by simp [φ, hχ₁, hM]
   have hsubst : φ.subst (M⁻¹ • rescale M τ) = X := by
-    rw [← inv_smul_rescale_subst hτ, h, rescale_X, smul_eq_C_mul, ← mul_assoc, ← map_mul,
-      inv_mul_cancel₀ hM, map_one, one_mul]
+    rw [← inv_smul_rescale_subst hτ, h]
+    simp [← smul_eq_C_mul, hM]
   rw [eq_substInvOfIsUnit_of_subst_eq_X φ hφ₀ (hφ₁ ▸ isUnit_one)
     ((HasSubst.of_constantCoeff_zero' hτ).smul_rescale M⁻¹ M) hsubst]
   exact hχA.substInvOfIsUnit hφ₁
+
+/-- The compositional inverse of a series in the tangent lattice at scale `M` lies in the same
+tangent lattice. -/
+theorem TangentIntegralSeries.substInvOfIsUnit (hχ : TangentIntegralSeries A M χ) :
+    TangentIntegralSeries A M (χ.substInvOfIsUnit (hχ.coeff_one ▸ isUnit_one)) :=
+  hχ.of_subst_eq_X (constantCoeff_substInvOfIsUnit χ _) (subst_substInvOfIsUnit_right χ
+    (by rw [← coeff_zero_eq_constantCoeff_apply, hχ.coeff_zero]) _)
 
 /-- A series in the tangent lattice at scale `M` maps the integral lattice at scale `M` into
 itself under substitution: `f (χ) (M X) = f (M X) (M⁻¹ χ (M X))`. -/
@@ -407,9 +415,7 @@ theorem TangentIntegralSeries.subst_mem_scaledIntegralSeries_iff
   refine ⟨fun h ↦ ?_, hχ.subst_mem_scaledIntegralSeries⟩
   have hχ₀ : constantCoeff χ = 0 := by rw [← coeff_zero_eq_constantCoeff_apply, hχ.coeff_zero]
   have hχu : IsUnit (coeff 1 χ) := hχ.coeff_one ▸ isUnit_one
-  have hτ := hχ.of_subst_eq_X (constantCoeff_substInvOfIsUnit χ hχu)
-    (subst_substInvOfIsUnit_right χ hχ₀ hχu)
-  have := hτ.subst_mem_scaledIntegralSeries h
+  have := hχ.substInvOfIsUnit.subst_mem_scaledIntegralSeries h
   rwa [subst_comp_subst_apply (.of_constantCoeff_zero' hχ₀) (HasSubst.substInvOfIsUnit χ hχu),
     subst_substInvOfIsUnit_right χ hχ₀ hχu, X_subst] at this
 
@@ -461,11 +467,8 @@ private theorem mem_scaledIntegralSeries_sq_of_integralSeries_pow {s : K⟦X⟧}
   rw [hn₀, mem_scaledIntegralSeries_iff]
   obtain ⟨a, ha_def⟩ : ∃ a, rescale (n₀ ^ 2) s = a := ⟨_, rfl⟩
   obtain ⟨Y, hY_def⟩ : ∃ Y, C n₀⁻¹ * (a - 1) = Y := ⟨_, rfl⟩
-  have ha : a = C n₀ * Y + 1 := by
-    rw [← hY_def, ← mul_assoc, ← map_mul, mul_inv_cancel₀ hn₀0, map_one, one_mul, sub_add_cancel]
-  have hY₀ : constantCoeff Y = 0 := by
-    rw [← hY_def, map_mul, map_sub, map_one, ← ha_def, constantCoeff_rescale, hs, sub_self,
-      mul_zero]
+  have ha : a = C n₀ * Y + 1 := by simp [← hY_def, ← mul_assoc, ← map_mul, hn₀0]
+  have hY₀ : constantCoeff Y = 0 := by simp [← hY_def, ← ha_def, hs]
   -- `Y + ∑ᵢ Nⁱ (N choose (i + 2)) Y^(i + 2) = N⁻² (sᴺ (N² X) - 1)` is integral
   have hsum : ∀ n, coeff n (Y + ∑ i ∈ Finset.range L,
       C (n₀ ^ i * ((L + 1).choose (i + 2) : K)) * Y ^ (i + 2)) ∈ (algebraMap A K).range := by
@@ -473,7 +476,8 @@ private theorem mem_scaledIntegralSeries_sq_of_integralSeries_pow {s : K⟦X⟧}
     have hexp := C_mul_add_one_pow Y L
     rw [hn₀, ← ha] at hexp
     have hinv : C (n₀ ^ 2)⁻¹ * C (n₀ ^ 2) = (1 : K⟦X⟧) := by
-      rw [← map_mul, inv_mul_cancel₀ (pow_ne_zero 2 hn₀0), map_one]
+      rw [← map_mul]
+      simp [hn₀0]
     rw [show Y + _ = C (n₀ ^ 2)⁻¹ * (a ^ (L + 1) - 1) by
       linear_combination -(C (n₀ ^ 2)⁻¹ * hexp) - (Y + ∑ i ∈ Finset.range L,
         C (n₀ ^ i * ((L + 1).choose (i + 2) : K)) * Y ^ (i + 2)) * hinv]

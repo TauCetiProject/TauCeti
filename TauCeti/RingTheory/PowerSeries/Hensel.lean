@@ -492,7 +492,7 @@ theorem exists_smul_pow_eq {D : K⟦X⟧} (hN : (D.order.toNat : K) ≠ 0) :
   have hc : c ≠ 0 := constantCoeff_divXPowOrder_eq_zero_iff.not.mpr hD
   obtain ⟨v, hv, hv₀⟩ := exists_pow_eq_of_constantCoeff_eq_pow hN one_ne_zero
     (u := c⁻¹ • D.divXPowOrder)
-    (by rw [smul_eq_C_mul, map_mul, constantCoeff_C, inv_mul_cancel₀ hc, one_pow])
+    (by simpa using inv_mul_cancel₀ hc)
   refine ⟨X * v, by simp, by simp [hv₀], ?_⟩
   rw [mul_pow, hv, mul_smul_comm, smul_inv_smul₀ hc, X_pow_order_mul_divXPowOrder]
 

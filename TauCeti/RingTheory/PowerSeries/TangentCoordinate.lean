@@ -129,7 +129,7 @@ theorem exists_tangentIntegralSeries_of_integralSeries_subst {P : ℚ⟦X⟧}
   have hωalg : IsAlgebraic ℚ⟮X⟯ (ω : ℚ⸨X⸩) := by
     refine IsAlgebraic.of_pow (Nat.pos_of_ne_zero hN) ?_
     have h : ω ^ N = C c⁻¹ * D := by
-      rw [← hωN, smul_eq_C_mul, ← mul_assoc, ← map_mul, inv_mul_cancel₀ hc, map_one, one_mul]
+      simp [← hωN, smul_eq_C_mul, ← mul_assoc, ← map_mul, hc]
     rw [← coe_pow, h, coe_mul, coe_sub]
     exact (hCalg _).mul (hP.sub (hCalg _))
   obtain ⟨M₁, hM₁, hωM⟩ := exists_pos_nat_mem_scaledIntegralSeries_rat hωalg ⟨0, by simp [hω₀]⟩
@@ -138,8 +138,7 @@ theorem exists_tangentIntegralSeries_of_integralSeries_subst {P : ℚ⟦X⟧}
     exact tangentIntegralSeries_sq_of_mem_scaledIntegralSeries hωM ⟨M₁, by simp⟩
       (by rwa [coeff_zero_eq_constantCoeff_apply]) hω₁
   have hωu : IsUnit (coeff 1 ω) := hω₁ ▸ isUnit_one
-  have hωinv := hωT.of_subst_eq_X (constantCoeff_substInvOfIsUnit ω hωu)
-    (subst_substInvOfIsUnit_right ω hω₀ hωu)
+  have hωinv := hωT.substInvOfIsUnit
   refine ⟨M₁ ^ 2 * c.num.natAbs * N ^ 2, Nat.pos_of_ne_zero (by simp [hM₁.ne', hc, hN]),
     fun χ hχ₀ hχ₁ hPχ ↦ ?_⟩
   have hχ₀' : constantCoeff χ = 0 := by rwa [← coeff_zero_eq_constantCoeff_apply]
