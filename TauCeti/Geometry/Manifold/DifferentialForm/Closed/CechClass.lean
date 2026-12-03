@@ -36,9 +36,16 @@ of `B`, the colimit over all open covers, does not depend on the cover either.
   class of `η` (`TauCeti.primitiveCechClass_eq_of_sub_mem_exactForms`), and is natural in `Λ`:
   for `Λ ≤ Λ'` the map induced by `Z¹/Λ → Z¹/Λ'` sends `[η]_Λ` to `[η]_Λ'`
   (`TauCeti.cechCohomology_map_primitiveCechClass`).
+* **The map on de Rham cohomology.** Since `[η]_Λ` only depends on the de Rham class of `η` and is
+  additive, it defines an additive map `H²_dR(B) → H¹(B; Z¹/Λ)`
+  (`TauCeti.primitiveCechClassHom Λ`), natural in `Λ`
+  (`TauCeti.cechCohomology_map_primitiveCechClassHom`).
 * **Injectivity of the Čech–de Rham map.** With `Λ = 0`, `Z¹/0` is the sheaf `Z¹` of closed
   one-forms, and `[η]_0 ∈ H¹(B; Z¹)` vanishes exactly when `η` is exact
-  (`TauCeti.primitiveCechClass_bot_eq_zero_iff`): `H²_dR(B) → H¹(B; Z¹)` is injective.
+  (`TauCeti.primitiveCechClass_bot_eq_zero_iff`): `H²_dR(B) → H¹(B; Z¹)` is injective
+  (`TauCeti.primitiveCechClassHom_bot_injective`). It is also surjective, so an isomorphism, on a
+  σ-compact manifold (`TauCeti.deRhamCohomologyTwoEquivCech`, in
+  `TauCeti.Geometry.Manifold.DifferentialForm.Closed.CechDeRham`).
 
 For the pullback of the symplectic form along a section of a regular Lagrangian torus fibration,
 with its period lattice, `[η]_Λ` is Duistermaat's Lagrangian class of the fibration, now as an
@@ -47,6 +54,7 @@ element of `H¹(B; Z¹/Λ)`.
 ## Main definitions
 
 * `TauCeti.primitiveCechClass Λ η hη`: the class of a closed two-form `η` in `H¹(B; Z¹/Λ)`.
+* `TauCeti.primitiveCechClassHom Λ`: the induced additive map `H²_dR(B) → H¹(B; Z¹/Λ)`.
 
 ## Main results
 
@@ -56,6 +64,8 @@ element of `H¹(B; Z¹/Λ)`.
   on a given cover has zero class in the Čech cohomology of that cover.
 * `TauCeti.primitiveCechClass_bot_eq_zero_iff`: with values in `Z¹`, the class vanishes exactly
   for exact forms.
+* `TauCeti.cechCohomology_map_primitiveCechClassHom`: the map modulo `Λ'` is the map modulo `Λ`
+  followed by the map induced by `Z¹/Λ → Z¹/Λ'`, for `Λ ≤ Λ'`.
 
 ## References
 
@@ -288,5 +298,79 @@ theorem primitiveCechClass_bot_eq_zero_iff (hη : η.IsClosed) :
   exact toHomology_primitiveCocycle_bot_eq_zero_iff J hU.exists_mem hα
 
 end Class
+
+/-! ### The class map on de Rham cohomology -/
+
+section DeRham
+
+variable [FiniteDimensional ℝ F] [T2Space B]
+
+/-- Closed two-forms with the same de Rham class have the same class modulo `Λ`. -/
+private theorem primitiveCechClass_eq_of_mk_eq {φ ψ : closedForms J B 2}
+    (h : deRhamCohomology.mk J 2 φ = deRhamCohomology.mk J 2 ψ) :
+    primitiveCechClass Λ φ.val (SmoothForm.mem_closedForms_iff_isClosed.1 φ.property) =
+      primitiveCechClass Λ ψ.val (SmoothForm.mem_closedForms_iff_isClosed.1 ψ.property) := by
+  refine primitiveCechClass_eq_of_sub_mem_exactForms Λ _ _ ?_
+  rwa [← sub_eq_zero, ← map_sub, deRhamCohomology.mk_eq_zero_iff, Submodule.coe_sub] at h
+
+/-- **The class map on de Rham cohomology** `H²_dR(B) → H¹(B; Z¹/Λ)`: the class of a closed
+two-form `η` goes to the class `[η]_Λ` of its primitive cocycle
+(`TauCeti.primitiveCechClassHom_mk`). For `Λ = 0` it is an isomorphism onto `H¹(B; Z¹)` on a
+σ-compact manifold (`TauCeti.deRhamCohomologyTwoEquivCech`), and for every `Λ` it is that
+isomorphism followed by the map induced by `Z¹ → Z¹/Λ`
+(`TauCeti.cechCohomology_map_primitiveCechClassHom`). -/
+def primitiveCechClassHom :
+    deRhamCohomology J B 2 →+
+      (Topology.cechCohomology (TopCat.of B) (ModuleCat.{max u v} ℤ) 1).obj
+        (closedFormModPresheaf J Λ) :=
+  -- evaluated on representatives: the additive structure of the submodule `closedForms` does not
+  -- unify with the one `AddMonoidHom.liftOfSurjective` expects, as `closedForms` is not exposed
+  AddMonoidHom.mk' (fun c ↦ primitiveCechClass Λ
+      (Function.surjInv (deRhamCohomology.mk_surjective J 2) c).val
+      (SmoothForm.mem_closedForms_iff_isClosed.1
+        (Function.surjInv (deRhamCohomology.mk_surjective J 2) c).property))
+    fun c d ↦ by
+      have hsurj := deRhamCohomology.mk_surjective J (M := B) 2
+      have hsum := map_add (deRhamCohomology.mk J (M := B) 2) (Function.surjInv hsurj c)
+        (Function.surjInv hsurj d)
+      rw [Function.surjInv_eq hsurj, Function.surjInv_eq hsurj,
+        ← Function.surjInv_eq hsurj (c + d)] at hsum
+      rw [primitiveCechClass_eq_of_mk_eq Λ hsum.symm, ← primitiveCechClass_add]
+      -- the coercion of a sum of closed forms is the sum of the coercions
+      congr 1
+
+/-- The class map sends the de Rham class of a closed two-form `η` to `[η]_Λ`. -/
+@[simp]
+theorem primitiveCechClassHom_mk (φ : closedForms J B 2) :
+    primitiveCechClassHom Λ (deRhamCohomology.mk J 2 φ) =
+      primitiveCechClass Λ φ.val (SmoothForm.mem_closedForms_iff_isClosed.1 φ.property) := by
+  rw [primitiveCechClassHom, AddMonoidHom.mk'_apply]
+  exact primitiveCechClass_eq_of_mk_eq Λ
+    (Function.surjInv_eq (deRhamCohomology.mk_surjective J 2) (deRhamCohomology.mk J 2 φ))
+
+/-- **The class map is natural in the subgroups.** For `Λ ≤ Λ'`, the map
+`H¹(B; Z¹/Λ) → H¹(B; Z¹/Λ')` induced by `Z¹/Λ → Z¹/Λ'` sends the image of a de Rham class modulo
+`Λ` to its image modulo `Λ'`. For `Λ = 0`: the class map modulo `Λ'` factors through `H¹(B; Z¹)`. -/
+theorem cechCohomology_map_primitiveCechClassHom
+    {Λ' : (b : B) → AddSubgroup (TangentSpace J b →L[ℝ] ℝ)} (hΛ : ∀ b, Λ b ≤ Λ' b)
+    (c : deRhamCohomology J B 2) :
+    (Topology.cechCohomology (TopCat.of B) (ModuleCat.{max u v} ℤ) 1).map
+        (closedFormModPresheafMap J hΛ) (primitiveCechClassHom Λ c) =
+      primitiveCechClassHom Λ' c := by
+  obtain ⟨φ, rfl⟩ := deRhamCohomology.mk_surjective J 2 c
+  rw [primitiveCechClassHom_mk, primitiveCechClassHom_mk,
+    cechCohomology_map_primitiveCechClass Λ hΛ]
+
+variable (J) in
+/-- **The Čech–de Rham map is injective in degree two**: a de Rham class of degree two whose class
+in `H¹(B; Z¹)` vanishes is zero. -/
+theorem primitiveCechClassHom_bot_injective :
+    Function.Injective (primitiveCechClassHom (J := J) (B := B) fun _ ↦ ⊥) := by
+  refine (injective_iff_map_eq_zero _).2 fun c hc ↦ ?_
+  obtain ⟨φ, rfl⟩ := deRhamCohomology.mk_surjective J 2 c
+  rw [primitiveCechClassHom_mk, primitiveCechClass_bot_eq_zero_iff] at hc
+  rwa [deRhamCohomology.mk_eq_zero_iff]
+
+end DeRham
 
 end TauCeti
