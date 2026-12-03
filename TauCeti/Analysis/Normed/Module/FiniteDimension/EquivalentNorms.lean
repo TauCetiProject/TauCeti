@@ -19,9 +19,9 @@ linear map `L : X → Z` into a seminormed space that vanishes on the vectors of
 bounded on `S` for that seminorm: `‖L w‖ ≤ C ‖D w‖` for `w ∈ S`
 (`LinearMap.exists_norm_le_mul_norm_of_inf_ker_le`). When `D` is injective on `S`, `‖D ·‖` is a
 norm and the kernel condition is automatic: a finite-dimensional space of smooth functions is
-bounded in any one Sobolev norm by any other. When `D` is a higher derivative, the statement is
-an inverse inequality: on a finite-dimensional space of polynomials, a lower derivative bounds a
-higher one.
+bounded in any one Sobolev norm by any other. When `D` is a lower-order derivative and `L` a
+higher-order one, the statement is an inverse inequality: on a finite-dimensional space of
+polynomials, a lower derivative bounds a higher one.
 
 ## Main results
 
