@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.KnotTheory.Foam.WebWithBoundary.Basic
+public import TauCeti.Logic.Equiv.Sum
+public import TauCeti.Logic.Equiv.Trace
 
 /-!
 # Placing labelled webs side by side and stacking them
@@ -47,14 +49,6 @@ variable [Add Λ] {s t r s' t' : WebBoundary Λ}
 
 section Tensor
 
-/-- Interleave four pairs of summands, by three four-way commutations. -/
-private abbrev sumInterleave (α₁ α₂ β₁ β₂ γ₁ γ₂ δ₁ δ₂ : Type*) :
-    (α₁ ⊕ α₂) ⊕ (β₁ ⊕ β₂) ⊕ (γ₁ ⊕ γ₂) ⊕ (δ₁ ⊕ δ₂) ≃
-      (α₁ ⊕ β₁ ⊕ γ₁ ⊕ δ₁) ⊕ (α₂ ⊕ β₂ ⊕ γ₂ ⊕ δ₂) :=
-  (Equiv.sumCongr (Equiv.refl _) ((Equiv.sumCongr (Equiv.refl _)
-    (Equiv.sumSumSumComm _ _ _ _)).trans (Equiv.sumSumSumComm _ _ _ _))).trans
-    (Equiv.sumSumSumComm _ _ _ _)
-
 variable (f : WebWithBoundary Λ s t) (g : WebWithBoundary Λ s' t')
 
 /-- The sources of a side-by-side placement are those of its two factors. -/
@@ -63,7 +57,7 @@ def tensorTailEquiv :
         Port (t ++ t') false ≃ f.Tail ⊕ g.Tail :=
   (Equiv.sumCongr (Equiv.refl _) (Equiv.sumCongr (Equiv.sumProdDistrib _ _ _)
     (Equiv.sumCongr (portAppendEquiv s s' true) (portAppendEquiv t t' false)))).trans
-    (sumInterleave _ _ _ _ _ _ _ _)
+    (Equiv.sumInterleave _ _ _ _ _ _ _ _)
 
 /-- The targets of a side-by-side placement are those of its two factors. -/
 def tensorHeadEquiv :
@@ -71,55 +65,55 @@ def tensorHeadEquiv :
         Port (t ++ t') true ≃ f.Head ⊕ g.Head :=
   (Equiv.sumCongr (Equiv.sumProdDistrib _ _ _) (Equiv.sumCongr (Equiv.refl _)
     (Equiv.sumCongr (portAppendEquiv s s' false) (portAppendEquiv t t' true)))).trans
-    (sumInterleave _ _ _ _ _ _ _ _)
+    (Equiv.sumInterleave _ _ _ _ _ _ _ _)
 
 /-- A source port from the left factor stays in that factor under tensoring. -/
 @[simp] theorem tensorTailEquiv_source_inl (p : Port s true) :
     tensorTailEquiv f g (.inr (.inr (.inl ((portAppendEquiv s s' true).symm
       (.inl p))))) = .inl (.inr (.inr (.inl p))) := by
-  simp [tensorTailEquiv, sumInterleave]
+  simp [tensorTailEquiv]
 
 /-- A source port from the right factor stays in that factor under tensoring. -/
 @[simp] theorem tensorTailEquiv_source_inr (p : Port s' true) :
     tensorTailEquiv f g (.inr (.inr (.inl ((portAppendEquiv s s' true).symm
       (.inr p))))) = .inr (.inr (.inr (.inl p))) := by
-  simp [tensorTailEquiv, sumInterleave]
+  simp [tensorTailEquiv]
 
 /-- A target port from the left factor stays in that factor under tensoring. -/
 @[simp] theorem tensorTailEquiv_target_inl (p : Port t false) :
     tensorTailEquiv f g (.inr (.inr (.inr ((portAppendEquiv t t' false).symm
       (.inl p))))) = .inl (.inr (.inr (.inr p))) := by
-  simp [tensorTailEquiv, sumInterleave]
+  simp [tensorTailEquiv]
 
 /-- A target port from the right factor stays in that factor under tensoring. -/
 @[simp] theorem tensorTailEquiv_target_inr (p : Port t' false) :
     tensorTailEquiv f g (.inr (.inr (.inr ((portAppendEquiv t t' false).symm
       (.inr p))))) = .inr (.inr (.inr (.inr p))) := by
-  simp [tensorTailEquiv, sumInterleave]
+  simp [tensorTailEquiv]
 
 /-- A source port from the left factor stays in that factor under tensoring. -/
 @[simp] theorem tensorHeadEquiv_source_inl (p : Port s false) :
     tensorHeadEquiv f g (.inr (.inr (.inl ((portAppendEquiv s s' false).symm
       (.inl p))))) = .inl (.inr (.inr (.inl p))) := by
-  simp [tensorHeadEquiv, sumInterleave]
+  simp [tensorHeadEquiv]
 
 /-- A source port from the right factor stays in that factor under tensoring. -/
 @[simp] theorem tensorHeadEquiv_source_inr (p : Port s' false) :
     tensorHeadEquiv f g (.inr (.inr (.inl ((portAppendEquiv s s' false).symm
       (.inr p))))) = .inr (.inr (.inr (.inl p))) := by
-  simp [tensorHeadEquiv, sumInterleave]
+  simp [tensorHeadEquiv]
 
 /-- A target port from the left factor stays in that factor under tensoring. -/
 @[simp] theorem tensorHeadEquiv_target_inl (p : Port t true) :
     tensorHeadEquiv f g (.inr (.inr (.inr ((portAppendEquiv t t' true).symm
       (.inl p))))) = .inl (.inr (.inr (.inr p))) := by
-  simp [tensorHeadEquiv, sumInterleave]
+  simp [tensorHeadEquiv]
 
 /-- A target port from the right factor stays in that factor under tensoring. -/
 @[simp] theorem tensorHeadEquiv_target_inr (p : Port t' true) :
     tensorHeadEquiv f g (.inr (.inr (.inr ((portAppendEquiv t t' true).symm
       (.inr p))))) = .inr (.inr (.inr (.inr p))) := by
-  simp [tensorHeadEquiv, sumInterleave]
+  simp [tensorHeadEquiv]
 
 private theorem tensorLabel_tensorNext_symm
     (h : (f.Merge ⊕ g.Merge) × Fin 2 ⊕ (f.Split ⊕ g.Split) ⊕ Port (s ++ s') false ⊕
@@ -140,12 +134,12 @@ private theorem tensorLabel_tensorNext_symm
   circleLabel := Sum.elim f.circleLabel g.circleLabel
   merge_add := by
     rintro (v | v) <;> rw [tensorLabel_tensorNext_symm, tensorLabel_tensorNext_symm]
-    · exact f.headLabel_add_headLabel v
-    · exact g.headLabel_add_headLabel v
+    · simpa [tensorTailEquiv, tensorHeadEquiv] using f.headLabel_add_headLabel v
+    · simpa [tensorTailEquiv, tensorHeadEquiv] using g.headLabel_add_headLabel v
   split_add := by
     rintro (v | v) <;> rw [tensorLabel_tensorNext_symm]
-    · exact f.label_add_label v
-    · exact g.label_add_label v
+    · simpa [tensorTailEquiv, tensorHeadEquiv] using f.label_add_label v
+    · simpa [tensorTailEquiv, tensorHeadEquiv] using g.label_add_label v
   label_source_up p := by
     obtain ⟨q, rfl⟩ := (portAppendEquiv s s' true).symm.surjective p
     rcases q with q | q

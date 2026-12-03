@@ -7,7 +7,6 @@ module
 
 public import TauCeti.KnotTheory.Foam.ClosedWeb.Labeled
 public import TauCeti.KnotTheory.Foam.WebBoundary
-public import TauCeti.Logic.Equiv.Trace
 import Mathlib.Tactic.FinCases
 
 /-!

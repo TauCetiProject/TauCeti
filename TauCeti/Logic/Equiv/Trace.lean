@@ -108,7 +108,7 @@ private theorem iterate_traceStep_ne_of_forall {a : A} {f : ℕ → U}
   | succ i ih =>
     intro h
     apply ih
-    rw [show i + 1 + d + 1 = i + d + 1 + 1 by omega] at h
+    rw [Nat.add_right_comm i 1 d] at h
     have h₁ := (hsucc i).trans ((congrArg Sum.inr h).trans (hsucc (i + d + 1)).symm)
     exact Sum.inr_injective (φ.injective h₁)
 
@@ -202,6 +202,12 @@ theorem apply_inl_trace {Λ : Type*} (l : A ⊕ U → Λ) (l' : B ⊕ U → Λ)
 
 /-- The points of `U` on closed loops of `φ`: those to which the walk returns. -/
 def traceLoop : Set U := {u | ∃ n, 0 < n ∧ φ.traceStep^[n] (Sum.inr u) = Sum.inr u}
+
+omit [Finite U] in
+/-- A point lies on a closed loop exactly when a positive number of steps returns to it. -/
+@[simp] theorem mem_traceLoop_iff {u : U} :
+    u ∈ φ.traceLoop ↔ ∃ n, 0 < n ∧ φ.traceStep^[n] (Sum.inr u) = Sum.inr u :=
+  Iff.rfl
 
 omit [Finite U] in
 /-- A point on a closed loop is sent by `φ` to another point on a closed loop. -/
