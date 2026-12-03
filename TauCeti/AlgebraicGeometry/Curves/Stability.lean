@@ -43,8 +43,13 @@ its vertices need not be the geometric ones.
 Both curve predicates are invariant under isomorphism over `K` and under extension of
 algebraically closed fields: the dual graph does not change
 (`AlgebraicGeometry.Scheme.dualGraphIsoOfIso` and `CategoryTheory.IsPullback.dualGraphIso`), and
-neither does the dimension of `H¹(X, 𝒪_X)`. Hence the family predicates are stable under base
-change, invariant under isomorphism, and descend along surjective base change. Over an
+neither does the dimension of `H¹(X, 𝒪_X)`. The family results use only these two invariance
+properties, and are proved once for any curve predicate that has them. Hence the family predicates
+are stable under base change, invariant under isomorphism, and descend along surjective base
+change. Descent follows the lifting argument of
+`TauCeti.AlgebraicGeometry.PrestableMap.IsStableMap.of_pullback`, through the shared lemma
+`AlgebraicGeometry.Scheme.Hom.exists_comp_eq_specMap_comp_of_surjective`: a geometric point of the
+base lifts along a surjective morphism after an extension of algebraically closed fields. Over an
 algebraically closed field `K`, a prestable curve is a semistable or stable family over `Spec K`
 exactly when it is a semistable or stable curve. A smooth curve has no nodes, so it has neither
 rational tails nor bridges: a smooth prestable family is semistable or stable exactly when its
@@ -67,6 +72,8 @@ here.
 
 ## Main results
 
+* `TauCeti.AlgebraicGeometry.isPullback_fiber`: the fibre of a prestable family along a morphism
+  is the pullback of the family.
 * `AlgebraicGeometry.Scheme.isSemistableCurve_iff_of_iso`,
   `AlgebraicGeometry.Scheme.isStableCurve_iff_of_iso`,
   `AlgebraicGeometry.Scheme.isSemistableCurve_iff_of_isPullback` and
@@ -217,22 +224,13 @@ section Smooth
 variable {X : Scheme.{u}} {K : Type u} [Field K] [IsAlgClosed K] [X.Over (Spec (.of K))]
   [PrestableFamily (X ↘ Spec (.of K))]
 
-/-- A smooth curve has no rational tails and no rational bridges: its dual graph has no edges, so
-every vertex has valence zero. -/
-private theorem valence_dualGraph_eq_zero_of_smoothLocus_eq_top
-    (hs : (X ↘ Spec (.of K)).smoothLocus = ⊤)
-    (v : (X.dualGraph (K := K) (ι := Empty) Empty.elim).Vertex) :
-    (X.dualGraph (K := K) (ι := Empty) Empty.elim).valence v = 0 :=
-  have := X.isEmpty_dualGraph_edge_of_smoothLocus_eq_top Empty.elim hs
-  (X.dualGraph (K := K) (ι := Empty) Empty.elim).valence_eq_zero_iff.2 fun e ↦ isEmptyElim e
-
 /-- **A smooth curve is semistable exactly when its genus is at least one**: it has no rational
 tails. -/
 theorem isSemistableCurve_iff_of_smoothLocus_eq_top (hs : (X ↘ Spec (.of K)).smoothLocus = ⊤) :
     X.IsSemistableCurve K ↔
       1 ≤ Module.finrank K (Cohomology (InvertibleSheaf.trivial X).obj 1) := by
   refine (isSemistableCurve_iff X K).trans (and_iff_left fun v hv ↦ ?_)
-  have := valence_dualGraph_eq_zero_of_smoothLocus_eq_top hs v
+  have := X.valence_dualGraph_eq_zero_of_smoothLocus_eq_top Empty.elim hs v
   rw [DualGraph.isRationalTail_iff] at hv
   omega
 
@@ -242,7 +240,7 @@ theorem isStableCurve_iff_of_smoothLocus_eq_top (hs : (X ↘ Spec (.of K)).smoot
     X.IsStableCurve K ↔
       2 ≤ Module.finrank K (Cohomology (InvertibleSheaf.trivial X).obj 1) := by
   refine (isStableCurve_iff X K).trans (and_iff_left fun v ↦ ?_)
-  have := valence_dualGraph_eq_zero_of_smoothLocus_eq_top hs v
+  have := X.valence_dualGraph_eq_zero_of_smoothLocus_eq_top Empty.elim hs v
   rw [DualGraph.isRationalTail_iff, DualGraph.isRationalBridge_iff]
   omega
 
@@ -290,6 +288,120 @@ theorem stableFamily_iff (f : X ⟶ S) [PrestableFamily f] :
 instance StableFamily.semistableFamily (f : X ⟶ S) [StableFamily f] : SemistableFamily f :=
   ⟨fun Ω _ _ x ↦ (StableFamily.isStableCurve_fiber Ω x).isSemistableCurve⟩
 
+/-- The fibre of a prestable family `f` along `x : T ⟶ S` is the pullback of `f` along `x`, with
+the first projection to `X` and its structure morphism to `T`. -/
+theorem isPullback_fiber (f : X ⟶ S) [PrestableFamily f] (x : T ⟶ S) :
+    IsPullback (P := ((PointedPrestableFamily.ofPrestableFamily f).pullback x).total)
+      (Limits.pullback.fst f x)
+      (((PointedPrestableFamily.ofPrestableFamily f).pullback x).total ↘ T) f x :=
+  -- The total space of the fibre is `Limits.pullback f x` and its structure morphism is the
+  -- second projection (`PointedPrestableFamily.pullback_total`,
+  -- `PointedPrestableFamily.pullback_toBase` and
+  -- `PointedPrestableFamily.ofPrestableFamily_toBase`).
+  IsPullback.of_hasPullback f x
+
+/-! ### Predicates on geometric fibres
+
+The family results below use only two properties of the curve predicates: invariance under
+isomorphism over `K` and under extension of algebraically closed fields. They are proved once here,
+for any predicate `C` on prestable curves with these properties, and applied to
+`AlgebraicGeometry.Scheme.IsSemistableCurve` and `AlgebraicGeometry.Scheme.IsStableCurve` below. -/
+
+section FiberPredicate
+
+variable (C : ∀ (X : Scheme.{u}) (K : Type u) [Field K] [IsAlgClosed K] [X.Over (Spec (.of K))]
+    [PrestableFamily (X ↘ Spec (.of K))], Prop)
+  (hiso : ∀ {X : Scheme.{u}} {K : Type u} [Field K] [IsAlgClosed K] [X.Over (Spec (.of K))]
+    [PrestableFamily (X ↘ Spec (.of K))] {Y : Scheme.{u}} [Y.Over (Spec (.of K))]
+    [PrestableFamily (Y ↘ Spec (.of K))] (e : X ≅ Y),
+    e.hom ≫ Y ↘ Spec (.of K) = X ↘ Spec (.of K) → (C X K ↔ C Y K))
+  (hext : ∀ {K L : Type u} [Field K] [IsAlgClosed K] [Field L] [IsAlgClosed L] [Algebra K L]
+    {X Y : Scheme.{u}} [X.Over (Spec (.of K))] [Y.Over (Spec (.of L))]
+    [PrestableFamily (X ↘ Spec (.of K))] [PrestableFamily (Y ↘ Spec (.of L))] {g : Y ⟶ X},
+    IsPullback g (Y ↘ Spec (.of L)) (X ↘ Spec (.of K))
+      (Spec.map (CommRingCat.ofHom (algebraMap K L))) → (C Y L ↔ C X K))
+
+include hiso in
+/-- A predicate invariant under isomorphism holds for the fibre of a prestable family at a
+geometric point exactly when it holds for any pullback of the family along the point. -/
+private theorem fiber_iff_of_isPullback {f : X ⟶ S} [PrestableFamily f] {Ω : Type u} [Field Ω]
+    [IsAlgClosed Ω] {x : Spec (.of Ω) ⟶ S} {Y : Scheme.{u}} [Y.Over (Spec (.of Ω))]
+    [PrestableFamily (Y ↘ Spec (.of Ω))] {g : Y ⟶ X} (H : IsPullback g (Y ↘ Spec (.of Ω)) f x) :
+    C ((PointedPrestableFamily.ofPrestableFamily f).pullback x).total Ω ↔ C Y Ω :=
+  (hiso (H.isoIsPullback _ _ (isPullback_fiber f x))
+    (H.isoIsPullback_hom_snd _ _ (isPullback_fiber f x))).symm
+
+include hiso in
+/-- A predicate invariant under isomorphism that holds on the geometric fibres of a prestable
+family holds on the geometric fibres of its base change: the fibre of `snd` at `y` is the fibre of
+`f` at `y ≫ g`. -/
+private theorem fiber_of_isPullback {fst : P ⟶ X} {snd : P ⟶ T} {f : X ⟶ S} {g : T ⟶ S}
+    [PrestableFamily f] [PrestableFamily snd] (h : IsPullback fst snd f g)
+    (hf : ∀ (Ω : Type u) [Field Ω] [IsAlgClosed Ω] (x : Spec (.of Ω) ⟶ S),
+      C ((PointedPrestableFamily.ofPrestableFamily f).pullback x).total Ω)
+    (Ω : Type u) [Field Ω] [IsAlgClosed Ω] (y : Spec (.of Ω) ⟶ T) :
+    C ((PointedPrestableFamily.ofPrestableFamily snd).pullback y).total Ω :=
+  (fiber_iff_of_isPullback C hiso ((isPullback_fiber snd y).paste_horiz h)).1 (hf Ω _)
+
+include hext in
+/-- A predicate invariant under extension of algebraically closed fields descends from the
+geometric fibres of the base change of a prestable family along a surjective `g` to the geometric
+fibres of the family. A geometric point `x` of `S` lifts to a geometric point `y` of `T` after an
+extension `Ω ⟶ Ω'` (`AlgebraicGeometry.Scheme.Hom.exists_comp_eq_specMap_comp_of_surjective`),
+and the fibre of `snd` at `y` is the extension to `Ω'` of the fibre of `f` at `x`. -/
+private theorem fiber_of_isPullback_of_surjective {fst : P ⟶ X} {snd : P ⟶ T} {f : X ⟶ S}
+    {g : T ⟶ S} [PrestableFamily f] [PrestableFamily snd] (h : IsPullback fst snd f g)
+    [Surjective g]
+    (hs : ∀ (Ω : Type u) [Field Ω] [IsAlgClosed Ω] (y : Spec (.of Ω) ⟶ T),
+      C ((PointedPrestableFamily.ofPrestableFamily snd).pullback y).total Ω)
+    (Ω : Type u) [Field Ω] [IsAlgClosed Ω] (x : Spec (.of Ω) ⟶ S) :
+    C ((PointedPrestableFamily.ofPrestableFamily f).pullback x).total Ω := by
+  obtain ⟨Ω', _, _, _, y, hy⟩ := g.exists_comp_eq_specMap_comp_of_surjective x
+  -- The fibre of `snd` at `y` maps to the fibre of `f` at `x`; the outer square over `y ≫ g` and
+  -- the square of the fibre at `x` are pullbacks, hence so is the square between the fibres.
+  have outer := (isPullback_fiber snd y).paste_horiz h
+  rw [hy] at outer
+  have hx := isPullback_fiber f x
+  let b := hx.lift (Limits.pullback.fst snd y ≫ fst)
+    ((((PointedPrestableFamily.ofPrestableFamily snd).pullback y).total ↘ Spec (.of Ω')) ≫
+      Spec.map (CommRingCat.ofHom (algebraMap Ω Ω')))
+    (outer.w.trans (Category.assoc _ _ _).symm)
+  have hb : b ≫ Limits.pullback.fst f x = Limits.pullback.fst snd y ≫ fst := hx.lift_fst _ _ _
+  exact (hext (IsPullback.of_right (hb ▸ outer) (hx.lift_snd _ _ _) hx)).1 (hs Ω' y)
+
+/-- Every geometric point of `Spec K` is the scalar extension to an extension field `Ω`: the fibre
+of `X` at it is a pullback of `X` along `Spec Ω ⟶ Spec K`. -/
+private theorem exists_isPullback_fiber (X : Scheme.{u}) (K : Type u) [Field K]
+    [X.Over (Spec (.of K))] [PrestableFamily (X ↘ Spec (.of K))] (Ω : Type u) [Field Ω]
+    (x : Spec (.of Ω) ⟶ Spec (.of K)) :
+    ∃ _ : Algebra K Ω,
+      IsPullback
+        (P := ((PointedPrestableFamily.ofPrestableFamily (X ↘ Spec (.of K))).pullback x).total)
+        (Limits.pullback.fst (X ↘ Spec (.of K)) x)
+        (((PointedPrestableFamily.ofPrestableFamily (X ↘ Spec (.of K))).pullback x).total ↘
+          Spec (.of Ω))
+        (X ↘ Spec (.of K)) (Spec.map (CommRingCat.ofHom (algebraMap K Ω))) := by
+  obtain ⟨φ, rfl⟩ : ∃ φ, Spec.map φ = x := ⟨Spec.preimage x, Spec.map_preimage x⟩
+  -- For the algebra structure `φ.hom.toAlgebra`, `algebraMap K Ω` is `φ.hom` by definition, so
+  -- the fibre square of `Spec.map φ` is the required square.
+  exact ⟨φ.hom.toAlgebra, isPullback_fiber _ _⟩
+
+include hiso hext in
+/-- Over an algebraically closed field `K`, a predicate invariant under isomorphism and under
+extension of algebraically closed fields holds on the geometric fibres of a prestable curve `X`
+exactly when it holds for `X`. -/
+private theorem forall_fiber_iff (X : Scheme.{u}) (K : Type u) [Field K] [IsAlgClosed K]
+    [X.Over (Spec (.of K))] [PrestableFamily (X ↘ Spec (.of K))] :
+    (∀ (Ω : Type u) [Field Ω] [IsAlgClosed Ω] (x : Spec (.of Ω) ⟶ Spec (.of K)),
+      C ((PointedPrestableFamily.ofPrestableFamily (X ↘ Spec (.of K))).pullback x).total Ω) ↔
+      C X K := by
+  refine ⟨fun h ↦ (fiber_iff_of_isPullback C hiso (IsPullback.id_horiz _)).1 (h K (𝟙 _)),
+    fun h Ω _ _ x ↦ ?_⟩
+  obtain ⟨_, H⟩ := exists_isPullback_fiber X K Ω x
+  exact (hext H).2 h
+
+end FiberPredicate
+
 section Fiber
 
 variable {f : X ⟶ S} [PrestableFamily f] {Ω : Type u} [Field Ω] [IsAlgClosed Ω]
@@ -301,18 +413,14 @@ of the family along the point is. -/
 theorem isSemistableCurve_fiber_iff_of_isPullback (H : IsPullback g (Y ↘ Spec (.of Ω)) f x) :
     ((PointedPrestableFamily.ofPrestableFamily f).pullback x).total.IsSemistableCurve Ω ↔
       Y.IsSemistableCurve Ω :=
-  (Scheme.isSemistableCurve_iff_of_iso (K := Ω)
-    (Y := ((PointedPrestableFamily.ofPrestableFamily f).pullback x).total) H.isoPullback
-    H.isoPullback_hom_snd).symm
+  fiber_iff_of_isPullback _ Scheme.isSemistableCurve_iff_of_iso H
 
 /-- The fibre of a prestable family at a geometric point is stable exactly when any pullback of
 the family along the point is. -/
 theorem isStableCurve_fiber_iff_of_isPullback (H : IsPullback g (Y ↘ Spec (.of Ω)) f x) :
     ((PointedPrestableFamily.ofPrestableFamily f).pullback x).total.IsStableCurve Ω ↔
       Y.IsStableCurve Ω :=
-  (Scheme.isStableCurve_iff_of_iso (K := Ω)
-    (Y := ((PointedPrestableFamily.ofPrestableFamily f).pullback x).total) H.isoPullback
-    H.isoPullback_hom_snd).symm
+  fiber_iff_of_isPullback _ Scheme.isStableCurve_iff_of_iso H
 
 end Fiber
 
@@ -326,18 +434,15 @@ variable {fst : P ⟶ X} {snd : P ⟶ T} {f : X ⟶ S} {g : T ⟶ S}
 theorem SemistableFamily.of_isPullback (h : IsPullback fst snd f g) [SemistableFamily f] :
     SemistableFamily snd := by
   have := PrestableFamily.of_isPullback h
-  -- The fibre of `snd` at `y` is the fibre of `f` at `y ≫ g`.
-  exact ⟨fun Ω _ _ y ↦ (isSemistableCurve_fiber_iff_of_isPullback
-    ((IsPullback.of_hasPullback snd y).paste_horiz h)).1
-      (SemistableFamily.isSemistableCurve_fiber Ω _)⟩
+  exact ⟨fiber_of_isPullback _ Scheme.isSemistableCurve_iff_of_iso h
+    SemistableFamily.isSemistableCurve_fiber⟩
 
 /-- **Stable families are stable under base change.** -/
 theorem StableFamily.of_isPullback (h : IsPullback fst snd f g) [StableFamily f] :
     StableFamily snd := by
   have := PrestableFamily.of_isPullback h
-  -- The fibre of `snd` at `y` is the fibre of `f` at `y ≫ g`.
-  exact ⟨fun Ω _ _ y ↦ (isStableCurve_fiber_iff_of_isPullback
-    ((IsPullback.of_hasPullback snd y).paste_horiz h)).1 (StableFamily.isStableCurve_fiber Ω _)⟩
+  exact ⟨fiber_of_isPullback _ Scheme.isStableCurve_iff_of_iso h
+    StableFamily.isStableCurve_fiber⟩
 
 /-- Semistable families are stable under base change. -/
 instance SemistableFamily.isStableUnderBaseChange :
@@ -389,56 +494,19 @@ section Descent
 
 variable {fst : P ⟶ X} {snd : P ⟶ T} {f : X ⟶ S} {g : T ⟶ S}
 
-/-- A geometric point `x : Spec Ω ⟶ S` lifts along a surjective `g : T ⟶ S` after an extension
-`Ω ⟶ Ω'` of algebraically closed fields: the fibre of `f` at `x`, extended to `Ω'`, is a pullback
-of the fibre of the base change `snd` of `f` along `g` at a geometric point `y` of `T`. Here `Ω'` is
-the algebraic closure of the residue field of a point of `Spec Ω ×_S T`. -/
-private theorem exists_isPullback_fiber_of_surjective [PrestableFamily f] [PrestableFamily snd]
-    (h : IsPullback fst snd f g) [Surjective g] (Ω : Type u) [Field Ω] (x : Spec (.of Ω) ⟶ S) :
-    ∃ (Ω' : Type u) (_ : Field Ω') (_ : IsAlgClosed Ω') (_ : Algebra Ω Ω')
-      (y : Spec (.of Ω') ⟶ T)
-      (b : ((PointedPrestableFamily.ofPrestableFamily snd).pullback y).total ⟶
-        ((PointedPrestableFamily.ofPrestableFamily f).pullback x).total),
-      IsPullback b (Limits.pullback.snd snd y) (Limits.pullback.snd f x)
-        (Spec.map (CommRingCat.ofHom (algebraMap Ω Ω'))) := by
-  obtain ⟨z, -⟩ := (Limits.pullback.fst x g).surjective default
-  let Ω' := AlgebraicClosure ((Limits.pullback x g).residueField z)
-  let e : Spec (.of Ω') ⟶ Limits.pullback x g := (Limits.pullback x g).fromSpecAlgebraicClosure z
-  let : Algebra Ω Ω' := (Spec.preimage (e ≫ Limits.pullback.fst x g)).hom.toAlgebra
-  let a := Spec.map (CommRingCat.ofHom (algebraMap Ω Ω'))
-  let y := e ≫ Limits.pullback.snd x g
-  have hcomm : y ≫ g = a ≫ x := by
-    rw [show a = e ≫ Limits.pullback.fst x g from Spec.map_preimage _, Category.assoc,
-      Category.assoc, Limits.pullback.condition]
-  -- The fibre of `snd` at `y` maps to the fibre of `f` at `x`; the outer square over `a ≫ x` and
-  -- the square of the fibre at `x` are pullbacks, hence so is the square between the fibres.
-  have outer := (IsPullback.of_hasPullback snd y).paste_horiz h
-  rw [hcomm] at outer
-  have hx := IsPullback.of_hasPullback f x
-  let b : ((PointedPrestableFamily.ofPrestableFamily snd).pullback y).total ⟶
-      ((PointedPrestableFamily.ofPrestableFamily f).pullback x).total :=
-    hx.lift (Limits.pullback.fst snd y ≫ fst) (Limits.pullback.snd snd y ≫ a)
-      (outer.w.trans (Category.assoc _ _ _).symm)
-  have hb : b ≫ Limits.pullback.fst f x = Limits.pullback.fst snd y ≫ fst := hx.lift_fst _ _ _
-  exact ⟨Ω', inferInstance, inferInstance, inferInstance, y, b,
-    IsPullback.of_right (hb ▸ outer) (hx.lift_snd _ _ _) hx⟩
-
 /-- **Semistability descends along surjective base change.** If the base change `snd` of a
 prestable family `f` along a surjective morphism `g` is a semistable family, so is `f`. -/
 theorem SemistableFamily.of_isPullback_of_surjective [PrestableFamily f]
-    (h : IsPullback fst snd f g) [Surjective g] [SemistableFamily snd] : SemistableFamily f := by
-  refine ⟨fun Ω _ _ x ↦ ?_⟩
-  obtain ⟨Ω', _, _, _, y, b, H⟩ := exists_isPullback_fiber_of_surjective h Ω x
-  exact (Scheme.isSemistableCurve_iff_of_isPullback H).1
-    (SemistableFamily.isSemistableCurve_fiber Ω' y)
+    (h : IsPullback fst snd f g) [Surjective g] [SemistableFamily snd] : SemistableFamily f :=
+  ⟨fiber_of_isPullback_of_surjective _ Scheme.isSemistableCurve_iff_of_isPullback h
+    SemistableFamily.isSemistableCurve_fiber⟩
 
 /-- **Stability descends along surjective base change.** If the base change `snd` of a prestable
 family `f` along a surjective morphism `g` is a stable family, so is `f`. -/
 theorem StableFamily.of_isPullback_of_surjective [PrestableFamily f]
-    (h : IsPullback fst snd f g) [Surjective g] [StableFamily snd] : StableFamily f := by
-  refine ⟨fun Ω _ _ x ↦ ?_⟩
-  obtain ⟨Ω', _, _, _, y, b, H⟩ := exists_isPullback_fiber_of_surjective h Ω x
-  exact (Scheme.isStableCurve_iff_of_isPullback H).1 (StableFamily.isStableCurve_fiber Ω' y)
+    (h : IsPullback fst snd f g) [Surjective g] [StableFamily snd] : StableFamily f :=
+  ⟨fiber_of_isPullback_of_surjective _ Scheme.isStableCurve_iff_of_isPullback h
+    StableFamily.isStableCurve_fiber⟩
 
 /-- A prestable family is semistable exactly when its base change along a surjective morphism
 is. -/
@@ -460,39 +528,17 @@ section Field
 variable (X) (K : Type u) [Field K] [IsAlgClosed K] [X.Over (Spec (.of K))]
   [PrestableFamily (X ↘ Spec (.of K))]
 
-omit [IsAlgClosed K] in
-/-- Every geometric point of `Spec K` is the scalar extension to an extension field `Ω`: the fibre
-of `X` at it is a pullback of `X` along `Spec Ω ⟶ Spec K`. -/
-private theorem exists_isPullback_fiber (Ω : Type u) [Field Ω] (x : Spec (.of Ω) ⟶ Spec (.of K)) :
-    ∃ _ : Algebra K Ω,
-      IsPullback
-        (Limits.pullback.fst (X ↘ Spec (.of K)) x :
-          ((PointedPrestableFamily.ofPrestableFamily (X ↘ Spec (.of K))).pullback x).total ⟶ X)
-        (((PointedPrestableFamily.ofPrestableFamily (X ↘ Spec (.of K))).pullback x).total ↘
-          Spec (.of Ω))
-        (X ↘ Spec (.of K)) (Spec.map (CommRingCat.ofHom (algebraMap K Ω))) := by
-  obtain ⟨φ, rfl⟩ : ∃ φ, Spec.map φ = x := ⟨Spec.preimage x, Spec.map_preimage x⟩
-  -- For the algebra structure `φ.hom.toAlgebra`, `algebraMap K Ω` is `φ.hom` by definition, so
-  -- the fibre square of `Spec.map φ` is the required square.
-  exact ⟨φ.hom.toAlgebra, IsPullback.of_hasPullback _ _⟩
-
 /-- **Over an algebraically closed field, a semistable family is a semistable curve.** -/
 theorem semistableFamily_iff_isSemistableCurve :
-    SemistableFamily (X ↘ Spec (.of K)) ↔ X.IsSemistableCurve K := by
-  refine ⟨fun h ↦ (isSemistableCurve_fiber_iff_of_isPullback (IsPullback.id_horiz _)).1
-    (h.isSemistableCurve_fiber K (𝟙 _)), fun h ↦ ⟨fun Ω _ _ x ↦ ?_⟩⟩
-  obtain ⟨_, H⟩ := exists_isPullback_fiber X K Ω x
-  exact (Scheme.isSemistableCurve_iff_of_isPullback
-    (Y := ((PointedPrestableFamily.ofPrestableFamily (X ↘ Spec (.of K))).pullback x).total) H).2 h
+    SemistableFamily (X ↘ Spec (.of K)) ↔ X.IsSemistableCurve K :=
+  (semistableFamily_iff _).trans <| forall_fiber_iff _ Scheme.isSemistableCurve_iff_of_iso
+    Scheme.isSemistableCurve_iff_of_isPullback X K
 
 /-- **Over an algebraically closed field, a stable family is a stable curve.** -/
 theorem stableFamily_iff_isStableCurve :
-    StableFamily (X ↘ Spec (.of K)) ↔ X.IsStableCurve K := by
-  refine ⟨fun h ↦ (isStableCurve_fiber_iff_of_isPullback (IsPullback.id_horiz _)).1
-    (h.isStableCurve_fiber K (𝟙 _)), fun h ↦ ⟨fun Ω _ _ x ↦ ?_⟩⟩
-  obtain ⟨_, H⟩ := exists_isPullback_fiber X K Ω x
-  exact (Scheme.isStableCurve_iff_of_isPullback
-    (Y := ((PointedPrestableFamily.ofPrestableFamily (X ↘ Spec (.of K))).pullback x).total) H).2 h
+    StableFamily (X ↘ Spec (.of K)) ↔ X.IsStableCurve K :=
+  (stableFamily_iff _).trans <| forall_fiber_iff _ Scheme.isStableCurve_iff_of_iso
+    Scheme.isStableCurve_iff_of_isPullback X K
 
 end Field
 
@@ -506,9 +552,9 @@ variable (f : X ⟶ S) [PrestableFamily f] [Smooth f]
 private theorem smoothLocus_fiber_eq_top (Ω : Type u) [Field Ω] (x : Spec (.of Ω) ⟶ S) :
     (((PointedPrestableFamily.ofPrestableFamily f).pullback x).total ↘ Spec (.of Ω)).smoothLocus =
       ⊤ :=
-  have : Smooth (Limits.pullback.snd f x) :=
-    MorphismProperty.of_isPullback (P := @Smooth) (.of_hasPullback f x) inferInstance
-  Scheme.Hom.smoothLocus_eq_top (Limits.pullback.snd f x)
+  have : Smooth (((PointedPrestableFamily.ofPrestableFamily f).pullback x).total ↘ Spec (.of Ω)) :=
+    MorphismProperty.of_isPullback (P := @Smooth) (isPullback_fiber f x) inferInstance
+  Scheme.Hom.smoothLocus_eq_top _
 
 /-- **A smooth prestable family is semistable exactly when its geometric fibres have arithmetic
 genus at least one.** -/
