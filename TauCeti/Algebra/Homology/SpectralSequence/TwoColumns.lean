@@ -58,18 +58,15 @@ variable {C : Type*} [Category* C] [Abelian C]
 
 include V hE hn
 
-/-- The graded piece `gr^p H^n` of a converging two-column spectral sequence is the object
-`E_2^{p,n-p}` of the page `2`. -/
-noncomputable def grIsoPageTwoXOfTwoColumns (p : ℤ) :
+/-- `WeakConvergence.grIsoPageXOfStabilisesAt` at the position `(p, n - p)`, where the
+spectral sequence degenerates by `degeneratesAt_two_of_twoColumns`. -/
+private noncomputable def grIsoPageTwoXOfTwoColumns (p : ℤ) :
     (FilteredObject.gr p).obj (H n) ≅ (E.page 2 le_rfl).X (p, n - p) :=
-  have hdeg : (TauCeti.BidegreeAssignment.cohomological 2).deg (p, n - p) ∈ I := by
-    simpa only [TauCeti.BidegreeAssignment.cohomological_deg, add_sub_cancel] using hn
-  letI := V.hasLimitPageAt (p, n - p) hdeg
   (FilteredObject.gr p).mapIso (eqToIso (by
       simp only [TauCeti.BidegreeAssignment.cohomological_deg, add_sub_cancel])) ≪≫
-    (V.comparison (p, n - p) hdeg).symm ≪≫
-    E.limitPageIsoPageX (p, n - p) 2 le_rfl
-      ((E.degeneratesAt_two_of_twoColumns p₀ hE).stabilisesAt _)
+    V.grIsoPageXOfStabilisesAt (p, n - p)
+      (by simpa only [TauCeti.BidegreeAssignment.cohomological_deg, add_sub_cancel] using hn)
+      2 le_rfl ((E.degeneratesAt_two_of_twoColumns p₀ hE).stabilisesAt _)
 
 /-- In a converging two-column spectral sequence, the graded pieces `gr^p H^n` vanish outside
 `p ∈ {p₀, p₀ + 1}`. -/
