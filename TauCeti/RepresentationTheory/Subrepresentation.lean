@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Order.Filter.AtTopBot.Defs
 public import Mathlib.RepresentationTheory.Irreducible
 public import Mathlib.RepresentationTheory.Submodule
 public import Mathlib.RingTheory.SimpleModule.Basic
@@ -107,7 +106,6 @@ algebra keeps the invariant submodules too
 * `Representation.toSubmodule_cyclicSubrepresentation`
 * `Representation.mem_cyclicSubrepresentation_iff`
 * `Representation.mem_of_mem_cyclicSubrepresentation`
-* `Representation.eventually_map_apply_pow_eq_zero_of_mem_cyclicSubrepresentation`
 * `Subrepresentation.mem_toSubmodule`
 * `Subrepresentation.toSubmodule_bot`
 * `Subrepresentation.toSubmodule_top`
@@ -149,15 +147,6 @@ algebra keeps the invariant submodules too
 * `Subrepresentation.isIntertwiningMap_projectionOnto`
 * `Subrepresentation.apply_eq_self_of_disjoint`
 * `Subrepresentation.instSemilatticeSupFG`
-
-## Provenance
-
-* `Representation.eventually_map_apply_pow_eq_zero_of_mem_cyclicSubrepresentation` is adapted from
-  `src/Lib/LocalGL/Iwahori/SortedExponents.lean`
-  (`New.IsExponent.eventually_apply_diagGL_pow_eq_zero`) in grh-lean
-  (https://github.com/lsernau/grh-lean at commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
-  Apache 2.0, Copyright 2026 Anthropic, PBC), generalized from `GL_N(F)` at pro-`p` Iwahori level
-  to arbitrary representations and contracting decompositions.
 -/
 
 public section
@@ -711,44 +700,6 @@ theorem mem_of_mem_cyclicSubrepresentation {p : Submodule A W} {v w : W}
   Submodule.span_le.mpr (Set.range_subset_iff.mpr h) (mem_cyclicSubrepresentation_iff.mp hw)
 
 end Cyclic
-
-/-- For a `C`-invariant linear map `ℓ : V →ₗ[A] W` and `C`-fixed `x ∈ V`, if every `g ∈ G`
-decomposes as `g = u * t * w * k` (`w ∈ P`, `k ∈ C`, eventually `s ^ n * u * (s ^ n)⁻¹ ∈ C` and
-`s ^ n * t ∈ T`) and `ℓ (ρ (t' * w) x) = 0` for all `t' ∈ T`, `w ∈ P`, then for every `z` in
-`ρ.cyclicSubrepresentation x`, `ℓ (ρ (s ^ n) z) = 0` for all sufficiently large `n`
-(depending on `z`). -/
-theorem eventually_map_apply_pow_eq_zero_of_mem_cyclicSubrepresentation
-    {A G V W : Type*} [CommSemiring A] [Group G] [AddCommMonoid V] [Module A V]
-    [AddCommMonoid W] [Module A W]
-    {ρ : Representation A G V} {C : Subgroup G} {T : Submonoid G} {P : Set G}
-    {ℓ : V →ₗ[A] W} (hℓ : ∀ c ∈ C, ∀ v : V, ℓ (ρ c v) = ℓ v)
-    {x : V} (hx : ∀ k ∈ C, ρ k x = x) {s : G}
-    (hdecomp : ∀ g : G, ∃ u t : G, ∃ w ∈ P, ∃ k ∈ C, g = u * t * w * k ∧
-      (∀ᶠ n : ℕ in Filter.atTop, s ^ n * u * (s ^ n)⁻¹ ∈ C) ∧
-      (∀ᶠ n : ℕ in Filter.atTop, s ^ n * t ∈ T))
-    (hvan : ∀ t ∈ T, ∀ w ∈ P, ℓ (ρ (t * w) x) = 0)
-    {z : V} (hz : z ∈ ρ.cyclicSubrepresentation x) :
-    ∀ᶠ n : ℕ in Filter.atTop, ℓ (ρ (s ^ n) z) = 0 := by
-  rw [mem_cyclicSubrepresentation_iff] at hz
-  induction hz using Submodule.span_induction with
-  | zero => simp
-  | add z₁ z₂ _ _ h₁ h₂ =>
-    filter_upwards [h₁, h₂] with n h₁n h₂n
-    rw [map_add, map_add, h₁n, h₂n, add_zero]
-  | smul a z _ h =>
-    filter_upwards [h] with n hn
-    rw [map_smul, map_smul, hn, smul_zero]
-  | mem _ hz_mem =>
-    obtain ⟨g, rfl⟩ := hz_mem
-    obtain ⟨u, t, w, hw, k, hk, rfl, hu, ht⟩ := hdecomp g
-    filter_upwards [hu, ht] with n hun htn
-    set c := s ^ n * u * (s ^ n)⁻¹
-    set tw := (s ^ n * t) * w
-    have hmul : s ^ n * (u * t * w * k) = c * (tw * k) := by
-      simp only [c, tw, mul_assoc, inv_mul_cancel_left]
-    have htw : ℓ (ρ tw x) = 0 := hvan _ htn w hw
-    rw [← mul_apply_eq_comp, ← map_mul, hmul]
-    simp [hx k hk, hℓ c hun, htw]
 
 end Representation
 
