@@ -166,18 +166,6 @@ theorem norm_roughLaplacian_add_smul_add_smul_le_of_diracOperator_eq_zero
   rw [eq_neg_of_add_eq_zero_left h, norm_neg]
   exact norm_add_symm_cliffordRestriction_le o hQ hρ κ hχ₀ hR η
 
-omit [FiniteDimensional ℂ W] [TopologicalSpace M] [T2Space M] [FiniteDimensional ℝ F]
-  [ContMDiffVectorBundle ∞ F V I] in
-/-- A field `J` that real isometries onto Hermitian spaces carry to multiplication by `i` is
-skew-adjoint. -/
-private theorem inner_apply_eq_neg_inner_apply_of_isometry
-    (κ : Π x : M, V x ≃ₗᵢ[ℝ] W) (hκJ : ∀ x s, κ x (J x s) = Complex.I • κ x s) (x : M)
-    (u w : V x) : ⟪J x u, w⟫ = -⟪u, J x w⟫ := by
-  let : InnerProductSpace ℝ W := InnerProductSpace.rclikeToReal ℂ W
-  rw [← (κ x).inner_map_map, ← (κ x).inner_map_map, hκJ, hκJ, real_inner_eq_re_inner ℂ,
-    real_inner_eq_re_inner ℂ, inner_smul_left, inner_smul_right]
-  simp
-
 /-! ### The coarse bounds on a closed manifold -/
 
 section Global
@@ -235,10 +223,8 @@ private theorem forall_norm_roughLaplacian_add_smul_add_smul_le :
         (r / 4 * (‖σ y‖ ^ 2 - 1)) • σ y + (r / 2) • (σ y - P y (σ y))‖ ≤
       (K + √2 / 2 * Kη) * ‖σ y‖ := by
   intro y
-  have hJ (v : TangentSpace I y) : cov (fun z ↦ J z (σ z)) y v = J y (cov σ y v) := by
-    rw [covariantDerivative_clm_apply cov cov ((hJs y).mdifferentiableAt (by simp))
-      ((hσ y).mdifferentiableAt (by simp)), hJp]
-    simp
+  have hJ := covariantDerivative_clm_apply_of_hom_eq_zero cov cov
+    ((hJs y).mdifferentiableAt (by simp)) ((hσ y).mdifferentiableAt (by simp)) (hJp y)
   refine (norm_roughLaplacian_add_smul_add_smul_le_of_diracOperator_eq_zero o hQ hkl hρ h₂ cov θ
     hJs hσ (hcl y) (fun hv hs ↦ hcd hv hs y) (hJc y) hJ (leviCivitaConnection I M)
     (isMetricCompatible_leviCivitaConnection I)
@@ -275,7 +261,8 @@ private theorem projected_inequalities {C : ℝ}
   set LC := leviCivitaConnection I M
   -- The twisted connection is metric, and it differentiates `P` as the reference connection does.
   have hcov' : cov'.IsMetricCompatible :=
-    hcov.addOneForm_smulRightOneForm θ (inner_apply_eq_neg_inner_apply_of_isometry κ hκJ)
+    hcov.addOneForm_smulRightOneForm θ fun y ↦
+      inner_apply_eq_neg_inner_apply_of_isometry (κ y) (hκJ y)
   have hP₁' (y : M) : ‖cov'.hom cov' P y‖ ≤ c₁ := by
     rw [hom_addOneForm_smulRightOneForm cov θ J ((hP y).mdifferentiableAt (by simp)) (hPJ y)]
     exact hP₁ y

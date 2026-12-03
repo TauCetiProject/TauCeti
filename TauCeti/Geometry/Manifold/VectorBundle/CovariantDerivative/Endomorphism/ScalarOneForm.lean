@@ -96,16 +96,13 @@ theorem hom_apply_comp_comm {A J : Π x : M, V x →L[ℝ] V x} {x : M}
   have hsx : s x = u := extend_apply_self ..
   have hJs := hJ.clm_bundle_apply hs
   have hAs := hA.clm_bundle_apply hs
-  -- `J` is parallel at `x`, so `∇_v (J t) = J ∇_v t` for the sections `t = s` and `t = A s`.
-  have hpar {t : Π y : M, V y} (ht : MDiffAt (T% t) x) :
-      cov (fun y ↦ J y (t y)) x v = J x (cov t x v) := by
-    rw [covariantDerivative_clm_apply cov cov hJ ht, hJp]
-    simp
-  -- Differentiate `A (J s) = J (A s)` by the Leibniz rule.
+  -- Differentiate `A (J s) = J (A s)` by the Leibniz rule; `J` is parallel at `x`.
   have hfun : (fun y ↦ A y (J y (s y))) = fun y ↦ J y (A y (s y)) :=
     funext fun y ↦ DFunLike.congr_fun (hAJ y) (s y)
   have h := congrArg (fun f ↦ cov f x v) hfun
-  rw [covariantDerivative_clm_apply cov cov hA hJs, hpar hs, hpar hAs,
+  rw [covariantDerivative_clm_apply cov cov hA hJs,
+    covariantDerivative_clm_apply_of_hom_eq_zero cov cov hJ hs hJp,
+    covariantDerivative_clm_apply_of_hom_eq_zero cov cov hJ hAs hJp,
     covariantDerivative_clm_apply cov cov hA hs, map_add] at h
   have hx := DFunLike.congr_fun (hAJ x) (cov s x v)
   simp only [ContinuousLinearMap.comp_apply] at hx ⊢
