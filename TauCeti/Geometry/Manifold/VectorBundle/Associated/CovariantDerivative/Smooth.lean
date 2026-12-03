@@ -109,10 +109,8 @@ theorem covariantDerivative_apply_eq_symmL
     x₀).contMDiffAt ((trivializationAt G P x₀).open_baseSet.mem_nhds hy)).mdifferentiableAt
     (by simp)
   rw [PrincipalBundle.preferredSection_def] at hs
-  have hσu : ∀ᶠ z in 𝓝 y, σ z = mk G ((trivializationAt G P x₀).symm z 1) (e ⟨z, σ z⟩).2 := by
-    filter_upwards [(trivializationAt G P x₀).open_baseSet.mem_nhds hy] with z hz
-    exact (mk_symm_one_trivializationAt_snd hz (σ z)).symm
-  rw [covariantDerivative_apply_of_eventuallyEq_mk hA hs hu hσu, mk_eq_symmL (𝕜 := ℝ) hy,
+  rw [covariantDerivative_apply_of_eventuallyEq_mk hA hs hu
+      (eventually_eq_mk_symm_one_trivializationAt_snd hy σ), mk_eq_symmL (𝕜 := ℝ) hy,
     (trivializationAt G P x₀).apply_mk_symm hy, one_smul, PrincipalBundle.preferredSection_def]
 
 omit [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P] in

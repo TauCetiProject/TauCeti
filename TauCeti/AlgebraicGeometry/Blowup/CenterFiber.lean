@@ -8,7 +8,7 @@ module
 public import Mathlib.RingTheory.RegularLocalRing.Defs
 public import TauCeti.AlgebraicGeometry.Blowup.IdealSheaf
 public import TauCeti.AlgebraicGeometry.IdealSheaf.OfIdealTop
-public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.Basic
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ReesAlgebra
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.Basic
 public import TauCeti.RingTheory.ReesAlgebra.AssociatedGraded

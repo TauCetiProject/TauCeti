@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Module.ZMod.Injective
 public import TauCeti.FieldTheory.GaloisCohomology.DiscreteGalRep
-public import TauCeti.FieldTheory.GaloisCohomology.Kummer
+public import TauCeti.FieldTheory.GaloisCohomology.Kummer.Basic
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.TrivialFp
 public import TauCeti.RingTheory.RootsOfUnity.ZMod
 

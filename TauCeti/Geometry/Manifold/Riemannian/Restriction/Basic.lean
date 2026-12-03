@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Riemannian.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.Distance
 public import TauCeti.Geometry.Manifold.Riemannian.Pullback.Basic
-public import TauCeti.Geometry.Manifold.VectorBundle.Tangent.ProdIcc
+public import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Prod.Icc
 
 /-!
 # Restrictions of Riemannian metrics

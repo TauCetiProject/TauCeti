@@ -68,24 +68,22 @@ theorem logLevelMin_mem_Icc {m : ℕ} {w M D L : ℝ} (hm : 2 ≤ m) (hL : log (
   · nlinarith [mul_le_mul_of_nonneg_left hw.2 (Nat.cast_nonneg m),
       mul_le_mul_of_nonneg_left hhi hm₀]
 
-/-- Choose a level prime from the available logarithmic windows of width `W`. If the lower
-endpoint lies in the covered range and `W ≤ √L`, this gives a prime in the desired window of
-width `√L`. The modulus is divisible by `4`, so the prime is an integral relative norm in the
-CM field with the prescribed root of unity. -/
+/-- Choose a level prime from the available logarithmic windows of width `W` at a lower
+endpoint `U` in the covered range. The modulus is divisible by `4`, so the prime is an
+integral relative norm in the CM field with the prescribed root of unity. -/
 theorem exists_prime_log_mem_Icc_mul_complexConj_eq
     {E : Type*} [Field E] [CharZero E] [Algebra.IsIntegral ℚ E] [IsCMField E]
     {ζ : E} {n q : ℕ} (hζ : IsPrimitiveRoot ζ n) (hn : 0 < n) (hn₄ : 4 ∣ n) (hq₄ : 4 ∣ q)
-    {m : ℕ} {w M D L W B : ℝ} (hU : logLevelMin m w M D L ∈ Icc W B) (hwidth : W ≤ √L)
-    (hwindow : ∀ U ∈ Icc W B,
-      ∃ p : ℕ, p.Prime ∧ p ≡ 1 [MOD q] ∧ log (p : ℝ) ∈ Icc U (U + W)) :
-    ∃ p : ℕ, p.Prime ∧ p ≡ 1 [MOD q] ∧
-      log (p : ℝ) ∈ Icc (logLevelMin m w M D L) (logLevelMin m w M D L + √L) ∧
+    {U W B : ℝ} (hU : U ∈ Icc W B)
+    (hwindow : ∀ u ∈ Icc W B,
+      ∃ p : ℕ, p.Prime ∧ p ≡ 1 [MOD q] ∧ log (p : ℝ) ∈ Icc u (u + W)) :
+    ∃ p : ℕ, p.Prime ∧ p ≡ 1 [MOD q] ∧ log (p : ℝ) ∈ Icc U (U + W) ∧
       ∃ z : 𝓞 E, z * ringOfIntegersComplexConj E z = p := by
   obtain ⟨p, hp, hpq, hpU⟩ := hwindow _ hU
   have hp₄ : p % 4 = 1 := hpq.of_dvd hq₄
   obtain ⟨a, ha⟩ := hn₄
   have hfour : IsPrimitiveRoot (ζ ^ a) 4 := hζ.pow hn (by simpa [Nat.mul_comm] using ha)
   obtain ⟨z, hz⟩ := hp.exists_mul_ringOfIntegersComplexConj_eq (by omega : p % 4 ≠ 3) hfour
-  exact ⟨p, hp, hpq, ⟨hpU.1, hpU.2.trans (add_le_add_right hwidth _)⟩, z, hz⟩
+  exact ⟨p, hp, hpq, hpU, z, hz⟩
 
 end TauCeti.ThetaLift

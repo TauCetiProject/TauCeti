@@ -27,6 +27,20 @@ namespace TauCeti.OneSidedBound
 
 open Filter Real
 
+/-- If `q ≤ x^k` and `2k ≤ (ε/6) A`, then `q²` is at most `W^A` for the logarithmic window
+width `W = x^(ε/6)` at cutoff `x ≥ 1`. -/
+theorem sq_le_window_pow {ε : ℝ} {A k x q : ℕ} (hx : 1 ≤ x)
+    (hA : 2 * (k : ℝ) ≤ (ε / 6) * A) (hq : q ≤ x ^ k) :
+    (q : ℝ) ^ 2 ≤ ((x : ℝ) ^ (ε / 6)) ^ A := by
+  have hx₁ : 1 ≤ (x : ℝ) := by exact_mod_cast hx
+  have hq' : (q : ℝ) ≤ (x : ℝ) ^ k := by exact_mod_cast hq
+  calc
+    (q : ℝ) ^ 2 ≤ ((x : ℝ) ^ k) ^ 2 := by gcongr
+    _ = (x : ℝ) ^ (k * 2) := (pow_mul _ _ _).symm
+    _ ≤ ((x : ℝ) ^ (ε / 6)) ^ A := pow_le_rpow_pow_of_le_mul hx₁ (by
+      push_cast
+      linarith)
+
 /-- At sufficiently large integer cutoffs `x`, put `W = x^(ε/6)`. If `q ≤ x^k`, the lift
 count `m` is at most `2√x`, and `x^ε ≤ L ≤ √x`, a fixed power of `W` bounds both the
 progression modulus `q²` and the level-window endpoint cap `24 * m * L`. The width satisfies
@@ -55,14 +69,8 @@ theorem eventually_level_prime_window_bounds (k : ℕ) {ε : ℝ} (hε : 0 < ε)
       norm_num
     exact hwidth.trans_le hlo
   have hW₂ : W ^ 2 ≤ W ^ 6 := pow_le_pow_right₀ hW (by decide)
-  have hq' : (q : ℝ) ≤ (x : ℝ) ^ k := by exact_mod_cast hq
   refine ⟨hxε.trans hlo, hW₆, le_sqrt_of_sq_le (hW₂.trans hW₆), ?_, ?_⟩
-  · calc
-      (q : ℝ) ^ 2 ≤ ((x : ℝ) ^ k) ^ 2 := by gcongr
-      _ = (x : ℝ) ^ (k * 2) := (pow_mul _ _ _).symm
-      _ ≤ W ^ A := pow_le_rpow_pow_of_le_mul hx₁ (by
-        push_cast
-        linarith [(le_max_left _ _).trans hA'])
+  · exact sq_le_window_pow (by omega) ((le_max_left _ _).trans hA') hq
   · have hL : L ≤ √(x : ℝ) := le_sqrt_of_sq_le hhi
     have hL₀ : 0 ≤ L := (rpow_nonneg hx₀ ε).trans hlo
     calc

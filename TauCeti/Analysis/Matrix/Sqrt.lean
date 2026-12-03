@@ -10,6 +10,7 @@ import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.ConjS
 import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.Isometric
 import Mathlib.Topology.Instances.Matrix
 import TauCeti.Analysis.Matrix.L2OpNorm
+import TauCeti.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Sqrt.Basic
 public import Mathlib.LinearAlgebra.Matrix.SchurComplement
 public import TauCeti.Analysis.Matrix.EuclideanLin
 
@@ -50,6 +51,8 @@ commutative ring in `TauCeti/LinearAlgebra/Matrix/InvSub.lean`.
 * `Matrix.PosSemidef.range_toEuclideanLin_sqrt` — its Euclidean linear map has the same range;
 * `Matrix.sqrt_diagonal_ofReal` — the square root of a diagonal matrix with nonnegative real
   entries is computed entry by entry, with the real form `Matrix.sqrt_diagonal`;
+* `Matrix.inv_sqrt_smul_one` — the inverse square root of a scalar matrix `c • 1` is
+  `(√c)⁻¹ • 1`;
 * `Matrix.inner_toEuclideanCLM_sqrt_toEuclideanLin` — the quadratic form of `Θ` at
   `CFC.sqrt S x` is the quadratic form of the sandwich at `x`;
 * `Matrix.PosSemidef.inv_sqrt_mul_inv_sqrt` — the inverse square root squares to the inverse;
@@ -133,6 +136,26 @@ entry. -/
 theorem sqrt_diagonal [DecidableEq ι] {d : ι → ℝ} (hd : 0 ≤ d) :
     CFC.sqrt (diagonal d) = diagonal fun i ↦ √(d i) := by
   simpa using sqrt_diagonal_ofReal (𝕜 := ℝ) hd
+
+/-- The inverse square root of a scalar matrix `c • 1` with real `c` is `(√c)⁻¹ • 1`. Here `⁻¹` is
+Lean's totalized matrix inverse; for `c ≤ 0` both sides are `0`. -/
+theorem inv_sqrt_smul_one [DecidableEq ι] (c : ℝ) :
+    (CFC.sqrt (c • (1 : Matrix ι ι 𝕜)))⁻¹ = (√c)⁻¹ • 1 := by
+  rcases le_or_gt c 0 with hc | hc
+  · rw [Real.sqrt_eq_zero'.2 hc, _root_.inv_zero, zero_smul]
+    rcases hc.eq_or_lt with rfl | hc
+    · simp
+    rcases isEmpty_or_nonempty ι with hι | ⟨⟨i⟩⟩
+    · exact Subsingleton.elim _ _
+    have hnn : ¬0 ≤ c • (1 : Matrix ι ι 𝕜) := fun h ↦ by
+      have := (Matrix.nonneg_iff_posSemidef.1 h).diag_nonneg (i := i)
+      rw [Matrix.smul_apply, one_apply_eq, RCLike.real_smul_eq_coe_mul, mul_one,
+        RCLike.ofReal_nonneg] at this
+      exact hc.not_ge this
+    rw [CFC.sqrt_of_not_nonneg hnn, inv_zero]
+  · rw [CFC.sqrt_smul hc.le, CFC.sqrt_one]
+    refine inv_eq_left_inv ?_
+    rw [smul_mul_smul, Matrix.one_mul, inv_mul_cancel₀ (Real.sqrt_pos.2 hc).ne', one_smul]
 
 open scoped Classical in
 /-- The Euclidean linear maps of a positive-semidefinite matrix and its square root have the same
