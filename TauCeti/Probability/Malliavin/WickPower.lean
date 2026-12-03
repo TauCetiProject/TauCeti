@@ -11,11 +11,11 @@ public import TauCeti.RingTheory.Polynomial.Hermite.Heat
 /-!
 # Wick powers of an isonormal process
 
-At nonzero norm, `IsIsonormal.wickPower` evaluates the variance-parameterized Hermite
+At nonzero norm, `wickPower` evaluates the variance-parameterized Hermite
 polynomial `hermiteHeat` at a coordinate of the process.
-`IsIsonormal.wickPower_eq_mul_hermite` gives the rescaled Hermite formula at every index.
-`IsIsonormal.wickPower_zero` and `IsIsonormal.wickPower_one` give the first two orders,
-and `IsIsonormal.wickPower_of_norm_eq_zero` gives the pointwise value at zero norm.
+`wickPower_eq_mul_hermite` gives the rescaled Hermite formula at every index.
+`wickPower_zero` and `wickPower_one` give the first two orders,
+and `wickPower_of_norm_eq_zero` gives the pointwise value at zero norm.
 -/
 
 public section
@@ -24,7 +24,7 @@ noncomputable section
 
 open MeasureTheory ProbabilityTheory
 
-namespace TauCeti.IsIsonormal
+namespace TauCeti
 
 variable {Ω H : Type*}
 
@@ -41,6 +41,7 @@ theorem wickPower_eq_eval_hermiteHeat [Norm H] (W : H → Ω → ℝ) (n : ℕ) 
   ite_eq_right hh
 
 /-- At zero norm the Wick power is pointwise the constant `0 ^ n`. -/
+@[simp]
 theorem wickPower_of_norm_eq_zero [Norm H] (W : H → Ω → ℝ) (n : ℕ) {h : H}
     (hh : ‖h‖ = 0) : wickPower W n h = fun _ ↦ (0 : ℝ) ^ n := by
   funext ω
@@ -75,4 +76,4 @@ theorem wickPower_eq_mul_hermite [Norm H] (W : H → Ω → ℝ) (n : ℕ) (h : 
   · have hscale : ‖h‖ * (W h ω / ‖h‖) = W h ω := mul_div_cancel₀ _ hh
     rw [wickPower_eq_eval_hermiteHeat W n hh, ← hscale, eval_hermiteHeat_sq_mul, hscale]
 
-end TauCeti.IsIsonormal
+end TauCeti
