@@ -9,8 +9,6 @@ public import Mathlib.CategoryTheory.Limits.IsLimit
 public import TauCeti.RingTheory.IntegralClosure.AbsolutelyIntegrallyClosed.Splitting
 
 import Mathlib.Algebra.Category.Ring.FilteredColimits
-import Mathlib.Algebra.Ring.Subring.Basic
-import Mathlib.CategoryTheory.Limits.Types.Filtered
 import TauCeti.RingTheory.Ideal.Maps
 import TauCeti.RingTheory.Subring.Basic
 
