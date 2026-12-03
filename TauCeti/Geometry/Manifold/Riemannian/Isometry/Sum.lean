@@ -81,7 +81,7 @@ theorem isLocalRiemannianIsometry_sumInr :
   inner_mfderiv y v w := by
     rw [mfderiv_sumInr (M := M) (q' := y), RiemannianMetric.inner_riemannianBundle (Sum.inr y),
       riemannianBundle_g_inner_sum_inr, RiemannianMetric.inner_riemannianBundle y]
-    -- The differential of the inclusion is the identity of the model space `E`. `mfderiv_sumInl`
+    -- The differential of the inclusion is the identity of the model space `E`. `mfderiv_sumInr`
     -- gives it as the identity of a tangent space of `M ⊕ M'` applied to tangent vectors of `M'`,
     -- a goal that is not type-correct at reducible transparency, so no `id_apply` rewrite fires.
     rfl
