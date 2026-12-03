@@ -634,7 +634,7 @@ open Filter
 open scoped ENNReal Topology
 
 variable {α β E F : Type*} {mα : MeasurableSpace α} {mβ : MeasurableSpace β} {μ : Measure α}
-  {ν : Measure β} [NormedAddCommGroup E] [SeminormedAddGroup F] {p q r : ℝ≥0∞}
+  {ν : Measure β} [SeminormedAddCommGroup E] [SeminormedAddGroup F] {p q r : ℝ≥0∞}
 
 /-- A bound `‖S g‖_q ≤ C ‖g‖_p` on simple functions `g ∈ Lʳ`, `r < ∞`, passes to every `f ∈ Lʳ`,
 for any exponents `p` and `q` and any constant `C`, for a map `S` that is continuous from `Lʳ` in
@@ -662,10 +662,15 @@ theorem eLpNorm_le_of_forall_simpleFunc {f : α → E} (hf : MemLp f r μ) (hr :
     · -- For `p = 0` every `‖gₙ‖_p` vanishes.
       refine ⟨g, hg, hgf, ?_⟩
       simp [eLpNorm_exponent_zero, SimpleFunc.aestronglyMeasurable, hf.aestronglyMeasurable]
-    · -- For `p ≠ 0` the function `f` vanishes almost everywhere; take `gₙ = 0`.
-      have hf0 : f =ᵐ[μ] 0 := (eLpNorm_eq_zero_iff hp0).1 h0
-      refine ⟨fun _ ↦ 0, fun _ ↦ by simp, ?_, by simp [h0]⟩
-      simp [eLpNorm_congr_ae hf0.neg]
+    · -- For `p ≠ 0` the norm of `f` vanishes almost everywhere; take `gₙ = 0`.
+      have hfm := hf.aestronglyMeasurable
+      have hf0 : (fun x ↦ ‖f x‖ₑ) =ᵐ[μ] 0 :=
+        (eLpNorm_eq_zero_iff hp0).1 ((eLpNorm_eNorm f hfm).trans h0)
+      have hfr : eLpNorm (⇑(0 : SimpleFunc α E) - f) r μ = 0 :=
+        (eLpNorm_congr_eNorm_ae ((SimpleFunc.aestronglyMeasurable 0).sub hfm)
+          (aestronglyMeasurable_zero (β := E)) (hf0.mono fun x hx ↦ by simpa using hx)).trans
+          eLpNorm_zero
+      exact ⟨fun _ ↦ 0, fun _ ↦ by simp, tendsto_const_nhds.congr fun _ ↦ hfr.symm, by simp [h0]⟩
   -- The bounds `C ‖gₙ‖_p` are eventually finite, so the `S gₙ` have finite `L^q` norm and are
   -- a.e. strongly measurable from some index `N` on.
   obtain ⟨N, hN⟩ := eventually_atTop.1 (hmul.eventually (gt_mem_nhds h.lt_top))
