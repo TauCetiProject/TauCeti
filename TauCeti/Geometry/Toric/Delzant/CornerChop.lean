@@ -213,7 +213,7 @@ section Coordinates
 variable {v : StrongDual ℝ V} {w : ι → StrongDual ℝ V}
 
 /-- The facets in `s`, active at `v`, pass through `v`. -/
-private theorem apply_eq_of_coe_eq_activeSet
+theorem apply_eq_of_coe_eq_activeSet
     (hs : (s : Set ι) = activeSet (facetPairing i u) c v) : ∀ j ∈ s, v (i (u j)) = c j :=
   fun j hj ↦ by rwa [← Finset.mem_coe, hs, mem_activeSet, facetPairing_apply] at hj
 
@@ -224,7 +224,7 @@ private theorem card_eq_finrank_of_isSmoothVertex (hv : IsSmoothVertex i u c v)
 
 /-- If all the coordinates `⟨x, u j⟩ - c j`, `j ∈ s`, but the `j₀`-th vanish, their sum is the
 `j₀`-th. -/
-private theorem sum_sub_eq_of_forall_ne {j₀ : ι} (hj₀ : j₀ ∈ s)
+theorem sum_sub_eq_of_forall_ne {j₀ : ι} (hj₀ : j₀ ∈ s)
     (h : ∀ j ∈ s, j ≠ j₀ → x (i (u j)) = c j) :
     ∑ j ∈ s, (x (i (u j)) - c j) = x (i (u j₀)) - c j₀ :=
   Finset.sum_eq_single_of_mem j₀ hj₀ fun k hk hkj ↦ by rw [h k hk hkj, sub_self]
@@ -392,6 +392,28 @@ theorem activeSet_cornerChop_of_none_notMem
   | none => simpa using hnone
   | some j => simp
 
+/-- At a point on the new facet of a small corner chop, the old facets through it pass through the
+chopped vertex, and some facet through the chopped vertex misses it. -/
+theorem forall_mem_and_exists_notMem_of_none_mem (hε0 : 0 < ε)
+    (hε : ∀ x : StrongDual ℝ V, (∀ j ∈ s, c j ≤ x (i (u j))) → ∑ j ∈ s, (x (i (u j)) - c j) ≤ ε →
+      ∀ k ∉ s, c k < x (i (u k)))
+    (hx : x ∈ facetPolyhedron i (cornerChopNormal u s) (cornerChopSupport c s ε))
+    (hnone : none ∈
+      activeSet (facetPairing i (cornerChopNormal u s)) (cornerChopSupport c s ε) x) :
+    (∀ j, some j ∈
+        activeSet (facetPairing i (cornerChopNormal u s)) (cornerChopSupport c s ε) x → j ∈ s) ∧
+      ∃ j ∈ s, some j ∉
+        activeSet (facetPairing i (cornerChopNormal u s)) (cornerChopSupport c s ε) x := by
+  have hxP := mem_facetPolyhedron.1 (facetPolyhedron_cornerChop_subset hx)
+  have hsum := none_mem_activeSet_cornerChop_iff.1 hnone
+  simp only [some_mem_activeSet_cornerChop_iff]
+  simp only [mem_activeSet, facetPairing_apply]
+  refine ⟨fun j hj ↦ by_contra fun hjs ↦ (hε x (fun k _ ↦ hxP k) hsum.le j hjs).ne' hj, ?_⟩
+  -- The coordinates relative to the chopped vertex sum to `ε > 0`, so one of them is nonzero.
+  by_contra! h
+  rw [Finset.sum_eq_zero fun j hj ↦ by rw [h j hj, sub_self]] at hsum
+  exact hε0.ne hsum
+
 variable [Finite ι] {v : StrongDual ℝ V} {w : ι → StrongDual ℝ V}
 
 /-- A vertex of the chopped polytope off the new facet is a vertex of the original polytope. -/
@@ -437,17 +459,13 @@ private theorem exists_activeSet_cornerChop_eq_image
       (fun j ↦ if j = j₀ then none else some j) '' s := by
   classical
   obtain ⟨hxP, hker⟩ := mem_extremePoints_facetPolyhedron_iff.1 hx'
-  have hxΔ := mem_facetPolyhedron.1 (facetPolyhedron_cornerChop_subset hxP)
-  -- Off `s`, the constraints are inactive near the corner.
-  have hslack {k} (hk : k ∉ s) : c k < x (i (u k)) := hε x (fun j _ ↦ hxΔ j) hnone.le k hk
-  -- Some coordinate is nonzero, since they sum to `ε > 0`.
-  obtain ⟨j₀, hj₀, hj₀ne⟩ : ∃ j₀ ∈ s, x (i (u j₀)) ≠ c j₀ := by
-    by_contra! h
-    rw [Finset.sum_eq_zero fun j hj ↦ by rw [h j hj, sub_self]] at hnone
-    exact hε0.ne hnone
+  -- Some coordinate `j₀` in `s` is nonzero, since they sum to `ε > 0`.
+  obtain ⟨hmem, j₀, hj₀, hj₀ne⟩ := forall_mem_and_exists_notMem_of_none_mem hε0 hε hxP
+    (none_mem_activeSet_cornerChop_iff.2 hnone)
+  simp only [mem_activeSet, facetPairing_apply] at hmem hj₀ne
   -- The active old constraints lie in `s`, other than `j₀`.
   have hact {k} (hk : x (i (u k)) = c k) : k ∈ s ∧ k ≠ j₀ :=
-    ⟨by_contra fun hks ↦ (hslack hks).ne' hk, fun h ↦ hj₀ne (h ▸ hk)⟩
+    ⟨hmem k hk, fun h ↦ hj₀ne (h ▸ hk)⟩
   -- Two nonzero coordinates would give the nonzero functional `w j₀ - w j₁` vanishing on all
   -- active normals.
   have huniq {j₁} (hj₁ : j₁ ∈ s) (hne : j₁ ≠ j₀) : x (i (u j₁)) = c j₁ := by

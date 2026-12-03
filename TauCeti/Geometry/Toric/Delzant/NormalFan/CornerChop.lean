@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Toric.Algebraic.Fan.StarSubdivision
 public import TauCeti.Geometry.Toric.Delzant.CornerChop
-public import TauCeti.Geometry.Toric.Delzant.NormalFan
+public import TauCeti.Geometry.Toric.Delzant.NormalFan.Basic
 
 /-!
 # The normal fan of a corner chop
@@ -30,18 +30,20 @@ and replaces the cones containing it by the cones spanned by `u_σ = ∑ j ∈ s
 generators of `σ_v`, omitting at least one of the latter
 (`TauCeti.Toric.Fan.mem_starSubdivisionAlong_cones`). The proof matches these descriptions.
 
-* **The rays of `σ_v`.** The rays of the normal cone at `v` are indexed by the facets through `v`,
-  and the primitive generator of the ray of a facet `j` is its normal `u j`. So the ray generators
-  of the star subdivision of `σ_v` along all its rays are the normals of the chopped polytope at
-  the facets in `s` and at the new facet, and its cones are spanned by the normals indexed by the
-  sets that omit some facet in `s` and contain no old facet outside `s`.
+* **The rays of `σ_v`.** The rays of the normal cone at `v` are indexed by the facets through `v`
+  (`TauCeti.Toric.IsDelzant.toricRayEquivActiveSet`), and the primitive generator of the ray of a
+  facet `j` is its normal `u j` (`TauCeti.Toric.IsDelzant.primitiveGenerator_normalCone`). So the
+  ray generators of the star subdivision of `σ_v` along all its rays are the normals of the chopped
+  polytope at the facets in `s` and at the new facet, and its cones are spanned by the normals
+  indexed by the sets that omit some facet in `s` and contain no old facet outside `s`.
 * **Points off the new facet.** Such a point of the chopped polytope lies on the same old facets
   as before (`TauCeti.Toric.normalCone_cornerChop_of_none_notMem`). Its normal cone is a cone of the
   normal fan of `Δ`, which does not contain `σ_v`: only `v` lies on all the facets through `v`
   (`TauCeti.Toric.IsSmoothVertex.eq_of_forall_apply_eq`), and `v` was cut off.
 * **Points on the new facet.** Such a point has nonnegative coordinates `⟨x, u j⟩ - c j`,
   `j ∈ s`, summing to `ε`. Since `ε` is small, no other old facet passes through it, and some
-  coordinate is nonzero. So its normal cone is a cone of the star subdivision of `σ_v`.
+  coordinate is nonzero (`TauCeti.Toric.forall_mem_and_exists_notMem_of_none_mem`). So its normal
+  cone is a cone of the star subdivision of `σ_v`.
 * **Every cone is attained.** Conversely, every set of facets of the chopped polytope of the two
   shapes above is the set of facets through some point of it. Each set lies among the facets
   through a vertex of the chopped polytope: either an old vertex other than `v`, or the new vertex
@@ -51,11 +53,14 @@ generators of `σ_v`, omitting at least one of the latter
   exactly those facets.
 
 The hypotheses on `ε` are those under which `TauCeti.Toric.IsDelzant.isDelzant_cornerChop` makes
-the chop Delzant; every sufficiently small depth satisfies them
+the chop Delzant, and the theorem assumes that the chop is Delzant. In rank at least two, every
+sufficiently small depth satisfies all of them
 (`TauCeti.Toric.IsDelzant.eventually_normalFan_cornerChop`). For the corner `0` of the standard
-simplex of size `a`, the moment polytope of `ℂPⁿ`, every depth `0 < ε < a` qualifies: the normal
-fan of the moment polytope of `ℂPⁿ` blown up at a point is the star subdivision of the normal fan
-of the simplex along its cone at `0` (`TauCeti.Toric.normalFan_simplex_cornerChop`).
+simplex of size `a`, the moment polytope of `ℂPⁿ`, every depth `0 < ε < a` meets the smallness
+condition, and the chop is Delzant for `n ≥ 2` (`TauCeti.Toric.isDelzant_simplex_cornerChop`):
+whenever the chop is Delzant, the normal fan of the moment polytope of `ℂPⁿ` blown up at a point is
+the star subdivision of the normal fan of the simplex along its cone at `0`
+(`TauCeti.Toric.normalFan_simplex_cornerChop`).
 
 ## Main results
 
@@ -63,10 +68,10 @@ of the simplex along its cone at `0` (`TauCeti.Toric.normalFan_simplex_cornerCho
   normal cones of the original presentation.
 * `TauCeti.Toric.IsDelzant.normalFan_cornerChop`: the normal fan of a corner chop is the star
   subdivision of the normal fan along the normal cone at the chopped vertex.
-* `TauCeti.Toric.IsDelzant.eventually_normalFan_cornerChop`: the same for every sufficiently small
-  depth.
+* `TauCeti.Toric.IsDelzant.eventually_normalFan_cornerChop`: in rank at least two, the same for
+  every sufficiently small depth.
 * `TauCeti.Toric.normalFan_simplex_cornerChop`: the normal fan of the moment polytope of `ℂPⁿ`
-  blown up at a point.
+  blown up at a point, when the chop is Delzant.
 
 ## References
 
@@ -99,28 +104,7 @@ theorem normalCone_cornerChop_of_none_notMem
   simp only [normalCone_def, activeSet_cornerChop_of_none_notMem hnone, image_image,
     cornerChopNormal_some]
 
-/-! ### The rays of the normal cone at a vertex -/
-
-/-- The rays of the normal cone at a point of a Delzant polytope are indexed by the facets through
-the point. -/
-private def normalConeRayEquiv (hi : IsIntegralLattice i) (hΔ : IsDelzant i u c)
-    (hv : v ∈ facetPolyhedron i u c) :
-    ToricRay (normalCone i u c v) ≃ activeSet (facetPairing i u) c v :=
-  toricRayEquivOfLinearIndependent (fun j : activeSet (facetPairing i u) c v ↦ i (u j))
-    (hΔ.linearIndepOn_real_activeSet hi hv) (by rw [normalCone_def, image_eq_range])
-
-/-- The primitive generator of the ray of the normal cone indexed by a facet is the normal of that
-facet. -/
-private theorem primitiveGenerator_normalCone (hi : IsIntegralLattice i)
-    (hΔ : IsDelzant i u c) (hv : v ∈ facetPolyhedron i u c)
-    (hσ : IsToricCone i (normalCone i u c v)) (ρ : ToricRay (normalCone i u c v)) :
-    primitiveGenerator hi hσ ρ = u (normalConeRayEquiv hi hΔ hv ρ) := by
-  have := hi.finiteDimensional
-  refine (IsPrimitiveGenerator.eq_primitiveGenerator ?_ hi hσ).symm
-  -- `normalConeRayEquiv` is by definition the ray equivalence of the active normals.
-  exact isPrimitiveGenerator_iff.2
-    ⟨(apply_mem_iff_toricRayEquivOfLinearIndependent
-      (fun j : activeSet (facetPairing i u) c v ↦ i (u j)) _ _ ρ _).2 rfl, hΔ.isPrimitive _⟩
+/-! ### The star subdivision of the normal cone at a vertex -/
 
 /-- The ray generators of the star subdivision of the normal cone at `v` along all its rays are the
 normals of the polytope chopped at `v`: the normal `u j` of a facet `j` through `v` at its ray, and
@@ -132,18 +116,15 @@ private theorem starSubdivisionGenerator_normalCone (hi : IsIntegralLattice i)
     (hσσ : (normalCone i u c v).IsFaceOf (normalCone i u c v)) (hfg : (normalCone i u c v).FG)
     (k : Option (ToricRay (normalCone i u c v))) :
     starSubdivisionGenerator hi (ToricRay.faceFinset hσσ hfg) hσ k =
-      cornerChopNormal u s (k.map fun ρ ↦ (normalConeRayEquiv hi hΔ hv ρ : ι)) := by
+      cornerChopNormal u s (k.map fun ρ ↦ (hΔ.toricRayEquivActiveSet hi hv ρ : ι)) := by
   cases k with
-  | some ρ => simp [primitiveGenerator_normalCone hi hΔ hv]
+  | some ρ => simp [hΔ.primitiveGenerator_normalCone hi hv]
   | none =>
-    set e := normalConeRayEquiv hi hΔ hv
-    have hmem (j : ι) (hj : j ∈ s) : j ∈ activeSet (facetPairing i u) c v := by
-      rw [← hs]
-      exact hj
+    set e := hΔ.toricRayEquivActiveSet hi hv
     simp only [starSubdivisionGenerator_none, Option.map_none, cornerChopNormal_none]
-    refine Finset.sum_bij' (fun ρ _ ↦ (e ρ : ι)) (fun j hj ↦ e.symm ⟨j, hmem j hj⟩)
+    refine Finset.sum_bij' (fun ρ _ ↦ (e ρ : ι)) (fun j hj ↦ e.symm ⟨j, hs ▸ hj⟩)
       (fun ρ _ ↦ ?_) (fun j _ ↦ ?_) (fun ρ _ ↦ by simp) (fun j _ ↦ by simp)
-      (fun ρ _ ↦ primitiveGenerator_normalCone hi hΔ hv hσ ρ)
+      (fun ρ _ ↦ hΔ.primitiveGenerator_normalCone hi hv hσ ρ)
     · rw [← Finset.mem_coe, hs]
       exact (e ρ).property
     · rw [ToricRay.mem_faceFinset]
@@ -162,15 +143,12 @@ private theorem mem_starSubdivision_normalCone_cones_iff (hi : IsIntegralLattice
     C ∈ (Fan.starSubdivision hi (ToricRay.faceFinset hσσ hfg) hσ).cones ↔
       ∃ T : Set (Option ι), (∀ j, some j ∈ T → j ∈ s) ∧ (∃ j ∈ s, some j ∉ T) ∧
         PointedCone.hull ℝ ((fun o ↦ i (cornerChopNormal u s o)) '' T) = C := by
-  set e := normalConeRayEquiv hi hΔ hv
+  set e := hΔ.toricRayEquivActiveSet hi hv
   set φ : Option (ToricRay (normalCone i u c v)) → Option ι := Option.map fun ρ ↦ (e ρ : ι)
   have hφ : Function.Injective φ := Option.map_injective (Subtype.val_injective.comp e.injective)
   have hes (ρ : ToricRay (normalCone i u c v)) : (e ρ : ι) ∈ s := by
     rw [← Finset.mem_coe, hs]
     exact (e ρ).property
-  have hmem (j : ι) (hj : j ∈ s) : j ∈ activeSet (facetPairing i u) c v := by
-    rw [← hs]
-    exact hj
   have hcone (S : Set (Option (ToricRay (normalCone i u c v)))) :
       starSubdivisionCone hi (ToricRay.faceFinset hσσ hfg) hσ.toIsToricCone S =
         PointedCone.hull ℝ ((fun o ↦ i (cornerChopNormal u s o)) '' (φ '' S)) := by
@@ -188,13 +166,13 @@ private theorem mem_starSubdivision_normalCone_cones_iff (hi : IsIntegralLattice
       obtain rfl : k = some ρ₀ := hφ (hkρ₀.trans (Option.map_some ..).symm)
       exact hρ₀ hk
   · rintro ⟨T, hTs, ⟨j₀, hj₀, hj₀T⟩, rfl⟩
-    refine ⟨φ ⁻¹' T, ⟨e.symm ⟨j₀, hmem j₀ hj₀⟩, ?_, by simpa [φ] using hj₀T⟩, ?_⟩
+    refine ⟨φ ⁻¹' T, ⟨e.symm ⟨j₀, hs ▸ hj₀⟩, ?_, by simpa [φ] using hj₀T⟩, ?_⟩
     · rw [ToricRay.mem_faceFinset]
       exact (e.symm _).val.isFaceOf.le
     rw [hcone, image_preimage_eq_of_subset]
     rintro (_ | j) hj
     · exact ⟨none, rfl⟩
-    · exact ⟨some (e.symm ⟨j, hmem j (hTs j hj)⟩), by simp [φ]⟩
+    · exact ⟨some (e.symm ⟨j, hs ▸ hTs j hj⟩), by simp [φ]⟩
 
 /-! ### The normal fan of a corner chop -/
 
@@ -211,11 +189,7 @@ private theorem exists_insert_none_image_some_subset_activeSet [Finite ι]
         activeSet (facetPairing i (cornerChopNormal u s)) (cornerChopSupport c s ε) z := by
   classical
   obtain ⟨w, hw, -⟩ := hv.exists_coord hi hs
-  have hvs (j : ι) (hj : j ∈ s) : v (i (u j)) = c j := by
-    have hj' : j ∈ activeSet (facetPairing i u) c v := by
-      rw [← hs]
-      exact hj
-    rwa [mem_activeSet, facetPairing_apply] at hj'
+  have hvs := apply_eq_of_coe_eq_activeSet hs
   -- The point `v + ε w j₀` has the coordinate `ε` at `j₀` and `0` at the other facets in `s`.
   have hz (k : ι) (hk : k ∈ s) :
       (v + ε • w j₀) (i (u k)) = c k + if j₀ = k then ε else 0 := by
@@ -228,33 +202,10 @@ private theorem exists_insert_none_image_some_subset_activeSet [Finite ι]
     ((hv.mem_extremePoints_facetPolyhedron_cornerChop_iff hi hs hε0 hε).2
       (Or.inr ⟨j₀, hj₀, hzj₀, hzj⟩)), ?_⟩
   rintro _ (rfl | ⟨j, ⟨hj, hjj₀⟩, rfl⟩)
-  · rw [none_mem_activeSet_cornerChop_iff,
-      Finset.sum_eq_single_of_mem j₀ hj₀ fun k hk hkj₀ ↦ by rw [hzj k hk hkj₀, sub_self], hzj₀,
+  · rw [none_mem_activeSet_cornerChop_iff, sum_sub_eq_of_forall_ne hj₀ hzj, hzj₀,
       add_sub_cancel_left]
   · rw [some_mem_activeSet_cornerChop_iff, mem_activeSet, facetPairing_apply]
     exact hzj j hj (by simpa using hjj₀)
-
-/-- At a point on the new facet of a small corner chop, the old facets through it pass through the
-chopped vertex, and some facet through the chopped vertex misses it. -/
-private theorem forall_mem_and_exists_notMem_of_none_mem (hε0 : 0 < ε)
-    (hε : ∀ x : StrongDual ℝ V, (∀ j ∈ s, c j ≤ x (i (u j))) → ∑ j ∈ s, (x (i (u j)) - c j) ≤ ε →
-      ∀ k ∉ s, c k < x (i (u k)))
-    (hx : x ∈ facetPolyhedron i (cornerChopNormal u s) (cornerChopSupport c s ε))
-    (hnone : none ∈
-      activeSet (facetPairing i (cornerChopNormal u s)) (cornerChopSupport c s ε) x) :
-    (∀ j, some j ∈
-        activeSet (facetPairing i (cornerChopNormal u s)) (cornerChopSupport c s ε) x → j ∈ s) ∧
-      ∃ j ∈ s, some j ∉
-        activeSet (facetPairing i (cornerChopNormal u s)) (cornerChopSupport c s ε) x := by
-  have hxP := mem_facetPolyhedron.1 (facetPolyhedron_cornerChop_subset hx)
-  have hsum := none_mem_activeSet_cornerChop_iff.1 hnone
-  simp only [some_mem_activeSet_cornerChop_iff]
-  simp only [mem_activeSet, facetPairing_apply]
-  refine ⟨fun j hj ↦ by_contra fun hjs ↦ (hε x (fun k _ ↦ hxP k) hsum.le j hjs).ne' hj, ?_⟩
-  -- The coordinates relative to the chopped vertex sum to `ε > 0`, so one of them is nonzero.
-  by_contra! h
-  rw [Finset.sum_eq_zero fun j hj ↦ by rw [h j hj, sub_self]] at hsum
-  exact hε0.ne hsum
 
 /-- Every normal cone of `Δ` not containing the normal cone at the chopped vertex `v` is a normal
 cone of the chopped polytope. -/
@@ -347,7 +298,7 @@ theorem IsDelzant.normalFan_cornerChop [Finite ι] (hi : IsIntegralLattice i)
       normalCone i u c v ≤ normalCone i u c y ↔ y = v := by
     rw [hΔ.normalCone_le_normalCone_iff hi hvP hy]
     refine ⟨fun h ↦ hsv.eq_of_forall_apply_eq hi hs fun j hj ↦ ?_, fun h ↦ h ▸ subset_rfl⟩
-    have hj' : j ∈ activeSet (facetPairing i u) c y := h (by rw [← hs]; exact hj)
+    have hj' : j ∈ activeSet (facetPairing i u) c y := h (hs ▸ hj)
     rwa [mem_activeSet, facetPairing_apply] at hj'
   ext C
   rw [hΔ'.mem_normalFan_cones_iff hi, Fan.mem_starSubdivisionAlong_cones]
