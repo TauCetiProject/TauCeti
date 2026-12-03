@@ -1,0 +1,192 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.LinearAlgebra.Matrix.MaxPlus.CycleMean
+public import TauCeti.LinearAlgebra.Matrix.MaxPlus.Walk
+public import TauCeti.Combinatorics.Network.Cycle.Weights
+public import Mathlib.Algebra.Order.Field.Basic
+import Mathlib.Data.List.FinRange
+import Mathlib.Data.Set.Finite.Lemmas
+import Mathlib.Data.Set.Finite.Range
+import Mathlib.Basic.Finite.Sigma
+import Mathlib.Tactic.Linarith
+
+/-!
+# The maximum cycle mean
+
+Every finite-weight closed walk has mean at most that of a cycle without repeated vertices.
+Thus, for a matrix on a finite index type, a nonempty set of cycle means has a greatest element,
+attained on a cycle of length at most the number of indices. No irreducibility is needed.
+
+The extraction argument subtracts the original mean from each arc, extracts a nonnegative
+simple cycle, and translates back. Finiteness is required only when taking the maximum,
+not when extracting the simple cycle.
+-/
+
+public section
+
+namespace Matrix
+
+variable {n R : Type*}
+
+section Extraction
+
+variable [AddCommMonoid R] [LinearOrder R] [IsOrderedAddMonoid R]
+
+/-- If a closed walk has nonnegative weight, so does a cycle without repeated vertices.
+This includes matrices with entries `⊥`. -/
+theorem exists_injective_cycleWeight_nonneg (A : Matrix n n (WithBot R)) {k : ℕ}
+    (c : Fin (k + 1) → n) (hc : 0 ≤ A.cycleWeight c) :
+    ∃ (l : ℕ) (d : Fin (l + 1) → n), Function.Injective d ∧ 0 ≤ A.cycleWeight d := by
+  let : Quiver n := ⟨fun _ _ ↦ Unit⟩
+  obtain ⟨i, j, p, hfirst, hlast, hl, hw⟩ :=
+    A.exists_path_length_eq_addWeight_eq_walkWeight (Fin.snoc c (c 0))
+      (fun _ ↦ ⟨Unit.unit⟩)
+  simp only [Fin.snoc_apply_zero (α := fun _ ↦ n), Fin.snoc_last] at hfirst hlast
+  subst i j
+  have hp : 0 < p.length := by rw [hl]; exact Nat.succ_pos _
+  have hwp : 0 ≤ p.addWeight (fun {i j} _ ↦ A i j) := by
+    rw [hw, ← cycleWeight_eq_walkWeight]
+    exact hc
+  obtain ⟨b, e, q, a, hq, hweight⟩ :=
+    TauCeti.ArrowWalk.exists_isPath_cons_walkWeight_nonneg (Q := fun _ _ : n ↦ Unit)
+      (R := WithBot R)
+      (fun {i j} _ ↦ A i j) p hp hwp
+  obtain ⟨d, hd0, hdlast, hdvertices, hdweight⟩ := A.exists_walkWeight_eq_addWeight q
+  refine ⟨q.length, d, ?_, ?_⟩
+  · apply List.nodup_ofFn.mp
+    rw [hdvertices]
+    exact (TauCeti.ArrowWalk.isPath_def q).mp hq
+  · simpa only [cycleWeight_eq_walkWeight, walkWeight_snoc, hdweight, hd0, hdlast,
+      TauCeti.walkWeight, Quiver.Path.addWeight_cons] using hweight
+
+end Extraction
+
+variable [Field R] [LinearOrder R] [IsStrictOrderedRing R]
+
+/-- Every cycle mean is at most the mean of a cycle without repeated vertices.
+The index type need not be finite. -/
+theorem exists_injective_cycleMean_ge (A : Matrix n n (WithBot R)) {μ : R}
+    (hμ : μ ∈ A.cycleMeans) :
+    ∃ (ν : R) (l : ℕ) (d : Fin (l + 1) → n),
+      Function.Injective d ∧ A.cycleWeight d = ↑((l + 1) • ν) ∧ μ ≤ ν := by
+  obtain ⟨k, c, hc⟩ := (A.mem_cycleMeans_iff μ).mp hμ
+  let B := A.map (· + ((-μ : R) : WithBot R))
+  have hzero : B.cycleWeight c = 0 := by
+    rw [cycleWeight_map_add, hc, ← WithBot.coe_nsmul, ← WithBot.coe_add]
+    simp
+  obtain ⟨l, d, hinj, hd⟩ := B.exists_injective_cycleWeight_nonneg c (hzero ▸ le_rfl)
+  have hfinite : A.cycleWeight d ≠ ⊥ := by
+    intro he
+    simp only [B, cycleWeight_map_add, he, WithBot.bot_add] at hd
+    exact not_le_of_gt (WithBot.bot_lt_coe (0 : R)) hd
+  obtain ⟨v, hv⟩ := WithBot.ne_bot_iff_exists.mp hfinite
+  have hreal : 0 ≤ v + (l + 1) • (-μ) := by
+    rw [cycleWeight_map_add, ← hv, ← WithBot.coe_nsmul, ← WithBot.coe_add] at hd
+    exact WithBot.coe_le_coe.mp hd
+  have hpos : (0 : R) < l + 1 := by exact_mod_cast Nat.succ_pos l
+  refine ⟨v / (l + 1), l, d, hinj, ?_, ?_⟩
+  · rw [← hv, nsmul_eq_mul, Nat.cast_add, Nat.cast_one, mul_div_cancel₀ _ hpos.ne']
+  · apply (le_div_iff₀ hpos).mpr
+    simp only [nsmul_eq_mul, Nat.cast_add, Nat.cast_one, mul_neg] at hreal
+    linarith
+
+omit [LinearOrder R] [IsStrictOrderedRing R] in
+/-- The means of closed walks with a fixed bound on their lengths form a finite set. -/
+theorem finite_cycleMeans_bounded [CharZero R] [Finite n] (A : Matrix n n (WithBot R)) (N : ℕ) :
+    {μ : R | ∃ k < N, ∃ c : Fin (k + 1) → n,
+      A.cycleWeight c = ↑((k + 1) • μ)}.Finite := by
+  let f (t : Σ k : Fin N, Fin (k.val + 1) → n) : R :=
+    (A.cycleWeight t.2).unbotD 0 / (t.1.val + 1)
+  refine (Set.finite_range f).subset ?_
+  rintro μ ⟨k, hk, c, hc⟩
+  refine ⟨⟨⟨k, hk⟩, c⟩, ?_⟩
+  have hne : (k + 1 : R) ≠ 0 := by exact_mod_cast Nat.succ_ne_zero k
+  dsimp only [f]
+  rw [hc, WithBot.unbotD_coe, nsmul_eq_mul, Nat.cast_add, Nat.cast_one]
+  exact mul_div_cancel_left₀ μ hne
+
+/-- A nonempty set of cycle means has a greatest element, attained on a cycle without
+repeated vertices and of length at most the number of indices. -/
+theorem exists_isGreatest_cycleMeans [Fintype n] (A : Matrix n n (WithBot R))
+    (hA : A.cycleMeans.Nonempty) :
+    ∃ μ : R, IsGreatest A.cycleMeans μ ∧
+      ∃ (k : ℕ) (c : Fin (k + 1) → n), k + 1 ≤ Fintype.card n ∧
+        Function.Injective c ∧ A.cycleWeight c = ↑((k + 1) • μ) := by
+  let S : Set R := {μ | ∃ (k : ℕ) (c : Fin (k + 1) → n), k < Fintype.card n ∧
+    Function.Injective c ∧ A.cycleWeight c = ↑((k + 1) • μ)}
+  have hfinite : S.Finite := (A.finite_cycleMeans_bounded (Fintype.card n)).subset
+    fun _ ⟨k, c, hk, _, hc⟩ ↦ ⟨k, hk, c, hc⟩
+  have hdom (μ : R) (hμ : μ ∈ A.cycleMeans) : ∃ ν ∈ S, μ ≤ ν := by
+    obtain ⟨ν, k, c, hinj, hc, hle⟩ := A.exists_injective_cycleMean_ge hμ
+    have hcard : k + 1 ≤ Fintype.card n := by
+      simpa only [Fintype.card_fin] using Fintype.card_le_of_injective c hinj
+    exact ⟨ν, ⟨k, c, by omega, hinj, hc⟩, hle⟩
+  obtain ⟨μ₀, hμ₀⟩ := hA
+  obtain ⟨ν₀, hν₀, -⟩ := hdom μ₀ hμ₀
+  obtain ⟨μ, hμ, hmax⟩ := S.exists_max_image id hfinite ⟨ν₀, hν₀⟩
+  obtain ⟨k, c, hk, hinj, hc⟩ := hμ
+  refine ⟨μ, ⟨(A.mem_cycleMeans_iff μ).mpr ⟨k, c, hc⟩, ?_⟩,
+    k, c, by omega, hinj, hc⟩
+  intro ν hν
+  obtain ⟨ν', hν', hle⟩ := hdom ν hν
+  exact hle.trans (hmax ν' hν')
+
+/-- Upper bounds on cycle means are exactly the bounds on closed-walk weights obtained by
+multiplying by the walk length. This formulation also handles walks of weight `⊥`. -/
+theorem mem_upperBounds_cycleMeans_iff (A : Matrix n n (WithBot R)) (μ : R) :
+    μ ∈ upperBounds A.cycleMeans ↔
+      ∀ (k : ℕ) (c : Fin (k + 1) → n), A.cycleWeight c ≤ ↑((k + 1) • μ) := by
+  constructor
+  · intro h k c
+    by_cases hbot : A.cycleWeight c = ⊥
+    · simp [hbot]
+    obtain ⟨v, hv⟩ := WithBot.ne_bot_iff_exists.mp hbot
+    have hpos : (0 : R) < k + 1 := by exact_mod_cast Nat.succ_pos k
+    have hc : A.cycleWeight c = ↑((k + 1) • (v / (k + 1))) := by
+      rw [← hv, nsmul_eq_mul, Nat.cast_add, Nat.cast_one, mul_div_cancel₀ _ hpos.ne']
+    rw [hc]
+    exact WithBot.coe_le_coe.mpr (nsmul_le_nsmul_right
+      (h ((A.mem_cycleMeans_iff _).mpr ⟨k, c, hc⟩)) _)
+  · intro h ν hν
+    obtain ⟨k, c, hc⟩ := (A.mem_cycleMeans_iff ν).mp hν
+    have hle := h k c
+    rw [hc, WithBot.coe_le_coe] at hle
+    exact (nsmul_le_nsmul_iff_right (Nat.succ_ne_zero k)).mp hle
+
+/-- Every diagonal entry of a positive max-plus power is bounded by its length times any
+upper bound on cycle means. -/
+theorem mpPow_apply_self_le_nsmul [Fintype n] [DecidableEq n]
+    (A : Matrix n n (WithBot R)) {μ : R} (hμ : μ ∈ upperBounds A.cycleMeans)
+    (k : ℕ) (i : n) : A.mpPow (k + 1) i i ≤ ↑((k + 1) • μ) := by
+  rw [mpPow_apply]
+  apply Finset.sup_le
+  intro w hw
+  obtain ⟨-, hfirst, hlast⟩ := Finset.mem_filter.mp hw
+  rw [← A.cycleWeight_init w (hlast.trans hfirst.symm)]
+  exact (A.mem_upperBounds_cycleMeans_iff μ).mp hμ k _
+
+/-- The maximum cycle mean is attained by a diagonal entry of a positive max-plus power
+whose exponent is at most the number of indices. Together with `mpPow_apply_self_le_nsmul`,
+this identifies it as the largest normalized diagonal entry of those powers. -/
+theorem exists_mpPow_apply_self_eq_of_isGreatest_cycleMeans [Fintype n] [DecidableEq n]
+    (A : Matrix n n (WithBot R)) {μ : R} (hμ : IsGreatest A.cycleMeans μ) :
+    ∃ (k : ℕ) (i : n), k + 1 ≤ Fintype.card n ∧
+      A.mpPow (k + 1) i i = ↑((k + 1) • μ) := by
+  obtain ⟨ν, k, c, hinj, hc, hle⟩ := A.exists_injective_cycleMean_ge hμ.1
+  have hν : ν ∈ A.cycleMeans := (A.mem_cycleMeans_iff ν).mpr ⟨k, c, hc⟩
+  obtain rfl : ν = μ := le_antisymm (hμ.2 hν) hle
+  have hcard : k + 1 ≤ Fintype.card n := by
+    simpa only [Fintype.card_fin] using Fintype.card_le_of_injective c hinj
+  refine ⟨k, c 0, hcard, le_antisymm (A.mpPow_apply_self_le_nsmul hμ.2 k (c 0)) ?_⟩
+  rw [mpPow_apply]
+  apply Finset.le_sup_of_le (b := Fin.snoc c (c 0)) (by
+    simp only [Finset.mem_filter, Finset.mem_univ, Fin.snoc_apply_zero (α := fun _ ↦ n),
+      Fin.snoc_last, and_self])
+  exact hc ▸ (A.cycleWeight_eq_walkWeight c).le
+
+end Matrix
