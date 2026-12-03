@@ -59,10 +59,10 @@ the target of `c.extend I`, and its inverse is `C^n` on the target of `c.extendT
   point `x` contains the source of a chart of the maximal atlas at `x`, the preferred chart at `x`
   restricted to `U`; translating it gives a chart of the maximal atlas centred at `x`, with
   `e x = 0` (`OpenPartialHomeomorph.exists_mem_maximalAtlas_apply_eq_zero`).
-* `ContinuousLinearEquiv.liftCodTransition`, `ContinuousLinearEquiv.contMDiffOn_liftCodTransition`,
-  and `ContinuousLinearEquiv.liftCodTransition_mem_maximalAtlas`: lifting a partial homeomorphism
-  of `E''` along `L : E ≃L[𝕜] E'' × F` by the identity on `F`, and preserving maximal-atlas
-  membership.
+* `Homeomorph.liftCodTransition`, `Homeomorph.contMDiffOn_liftCodTransition`, and
+  `Homeomorph.liftCodTransition_mem_maximalAtlas`: lifting a partial homeomorphism of `Y` along a
+  homeomorphism `L : X ≃ₜ Y × Z` by the identity on `Z`, and preserving `C^n` regularity and
+  maximal-atlas membership when `L` and `L.symm` are `C^n` on the relevant sets.
 -/
 
 public section
@@ -162,39 +162,38 @@ end CompSymm
 
 end TauCeti
 
-namespace ContinuousLinearEquiv
+namespace Homeomorph
 
-variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
-  {E E'' F : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
-  [NormedAddCommGroup E''] [NormedSpace 𝕜 E'']
-  [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+section LiftCodTransition
 
-/-- Lift a partial homeomorphism `σ` of `E''` along `L : E ≃L[𝕜] E'' × F` by acting as the
-identity on `F`. -/
-def liftCodTransition (L : E ≃L[𝕜] E'' × F) (σ : OpenPartialHomeomorph E'' E'') :
-    OpenPartialHomeomorph E E :=
-  (L.toHomeomorph.transOpenPartialHomeomorph
-    (σ.prod (OpenPartialHomeomorph.refl F))).transHomeomorph L.symm.toHomeomorph
+variable {X Y Z : Type*} [TopologicalSpace X] [TopologicalSpace Y] [TopologicalSpace Z]
+
+/-- Lift a partial homeomorphism `σ` of `Y` along a homeomorphism `L : X ≃ₜ Y × Z` by acting as
+the identity on `Z`. -/
+def liftCodTransition (L : X ≃ₜ Y × Z) (σ : OpenPartialHomeomorph Y Y) :
+    OpenPartialHomeomorph X X :=
+  (L.transOpenPartialHomeomorph
+    (σ.prod (OpenPartialHomeomorph.refl Z))).transHomeomorph L.symm
 
 /-- A point `u` lies in `(L.liftCodTransition σ).source` if and only if `(L u).1` lies in
 `σ.source`. -/
 @[simp]
-theorem mem_liftCodTransition_source_iff (L : E ≃L[𝕜] E'' × F)
-    (σ : OpenPartialHomeomorph E'' E'') (u : E) :
+theorem mem_liftCodTransition_source_iff (L : X ≃ₜ Y × Z)
+    (σ : OpenPartialHomeomorph Y Y) (u : X) :
     u ∈ (L.liftCodTransition σ).source ↔ (L u).1 ∈ σ.source := by
   simp [liftCodTransition]
 
 /-- A point `u` lies in `(L.liftCodTransition σ).target` if and only if `(L u).1` lies in
 `σ.target`. -/
 @[simp]
-theorem mem_liftCodTransition_target_iff (L : E ≃L[𝕜] E'' × F)
-    (σ : OpenPartialHomeomorph E'' E'') (u : E) :
+theorem mem_liftCodTransition_target_iff (L : X ≃ₜ Y × Z)
+    (σ : OpenPartialHomeomorph Y Y) (u : X) :
     u ∈ (L.liftCodTransition σ).target ↔ (L u).1 ∈ σ.target := by
   simp [liftCodTransition]
 
 /-- The inverse of `L.liftCodTransition σ` is `L.liftCodTransition σ.symm`. -/
 @[simp]
-theorem liftCodTransition_symm (L : E ≃L[𝕜] E'' × F) (σ : OpenPartialHomeomorph E'' E'') :
+theorem liftCodTransition_symm (L : X ≃ₜ Y × Z) (σ : OpenPartialHomeomorph Y Y) :
     (L.liftCodTransition σ).symm = L.liftCodTransition σ.symm := by
   refine OpenPartialHomeomorph.ext _ _ (fun _ ↦ by simp [liftCodTransition])
     (fun _ ↦ by simp [liftCodTransition]) ?_
@@ -203,42 +202,60 @@ theorem liftCodTransition_symm (L : E ≃L[𝕜] E'' × F) (σ : OpenPartialHome
 
 /-- Application formula for `L.liftCodTransition` in terms of `L`, `σ`, and `L.symm`. -/
 @[simp]
-theorem liftCodTransition_apply (L : E ≃L[𝕜] E'' × F) (σ : OpenPartialHomeomorph E'' E'')
-    (u : E) :
+theorem liftCodTransition_apply (L : X ≃ₜ Y × Z) (σ : OpenPartialHomeomorph Y Y) (u : X) :
     L.liftCodTransition σ u = L.symm (σ (L u).1, (L u).2) := by
   simp [liftCodTransition]
 
 /-- Applying `L` to `L.liftCodTransition σ u` gives `σ (L u).1` in the first component. -/
-theorem liftCodTransition_apply_fst (L : E ≃L[𝕜] E'' × F) (σ : OpenPartialHomeomorph E'' E'')
-    (u : E) :
+theorem liftCodTransition_apply_fst (L : X ≃ₜ Y × Z) (σ : OpenPartialHomeomorph Y Y) (u : X) :
     (L (L.liftCodTransition σ u)).1 = σ (L u).1 := by
   simp
 
-/-- Lifting a partial homeomorphism `σ` that is `C^n` on its source along `L : E ≃L[𝕜] E'' × F`
-gives a partial homeomorphism that is `C^n` on its source. -/
-theorem contMDiffOn_liftCodTransition (L : E ≃L[𝕜] E'' × F) {n : ℕ∞ω}
+end LiftCodTransition
+
+section LiftCodTransitionSmooth
+
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+  {E E'' F : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  [NormedAddCommGroup E''] [NormedSpace 𝕜 E'']
+  [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+
+/-- Lifting a partial homeomorphism `σ` that is `C^n` on its source along a homeomorphism
+`L : E ≃ₜ E'' × F` gives a partial homeomorphism that is `C^n` on its source, provided `L` is
+`C^n` on that source and `L.symm` is `C^n` on `σ.target ×ˢ Set.univ`. -/
+theorem contMDiffOn_liftCodTransition (L : E ≃ₜ E'' × F) {n : ℕ∞ω}
     {σ : OpenPartialHomeomorph E'' E''}
-    (hσ : ContMDiffOn 𝓘(𝕜, E'') 𝓘(𝕜, E'') n σ σ.source) :
+    (hσ : ContMDiffOn 𝓘(𝕜, E'') 𝓘(𝕜, E'') n σ σ.source)
+    (hL : ContDiffOn 𝕜 n L (L.liftCodTransition σ).source)
+    (hL' : ContDiffOn 𝕜 n L.symm (σ.target ×ˢ (_root_.Set.univ : Set F))) :
     ContMDiffOn 𝓘(𝕜, E) 𝓘(𝕜, E) n (L.liftCodTransition σ)
       (L.liftCodTransition σ).source :=
-  L.symm.contDiff.contMDiff.comp_contMDiffOn <|
-    ((hσ.comp ((ContinuousLinearMap.fst 𝕜 E'' F).contMDiff.contMDiffOn
-        (s := (σ.prod (OpenPartialHomeomorph.refl F)).source))
-      fun _ hp ↦ hp.1).prodMk_space
-      (ContinuousLinearMap.snd 𝕜 E'' F).contMDiff.contMDiffOn).comp
-      L.contDiff.contMDiff.contMDiffOn fun _ hu ↦ hu
+  (hL'.comp
+    (((hσ.contDiffOn.comp (contDiff_fst.contDiffOn (s := σ.source ×ˢ _root_.Set.univ))
+        fun _ hp ↦ hp.1).prodMk contDiff_snd.contDiffOn).comp hL fun _ hu ↦ hu)
+    fun _ hu ↦ ⟨σ.map_source hu.1, trivial⟩).contMDiffOn
 
-/-- Lifting a chart `σ` of the maximal `C^n` atlas of `E''` along `L : E ≃L[𝕜] E'' × F` gives a
-chart of the maximal `C^n` atlas of `E`. -/
-theorem liftCodTransition_mem_maximalAtlas (L : E ≃L[𝕜] E'' × F) {n : ℕ∞ω}
-    {σ : OpenPartialHomeomorph E'' E''} (hσ : σ ∈ IsManifold.maximalAtlas 𝓘(𝕜, E'') n E'') :
+/-- Lifting a chart `σ` of the maximal `C^n` atlas of `E''` along a homeomorphism
+`L : E ≃ₜ E'' × F` gives a chart of the maximal `C^n` atlas of `E`, provided `L` is `C^n` on
+the union of the source and target and `L.symm` is `C^n` on `(σ.source ∪ σ.target) ×ˢ Set.univ`. -/
+theorem liftCodTransition_mem_maximalAtlas (L : E ≃ₜ E'' × F) {n : ℕ∞ω}
+    {σ : OpenPartialHomeomorph E'' E''} (hσ : σ ∈ IsManifold.maximalAtlas 𝓘(𝕜, E'') n E'')
+    (hL : ContDiffOn 𝕜 n L ((L.liftCodTransition σ).source ∪ (L.liftCodTransition σ).target))
+    (hL' : ContDiffOn 𝕜 n L.symm ((σ.source ∪ σ.target) ×ˢ (_root_.Set.univ : Set F))) :
     L.liftCodTransition σ ∈ IsManifold.maximalAtlas 𝓘(𝕜, E) n E :=
   (L.liftCodTransition σ).mem_maximalAtlas_of_contMDiffOn
-    (L.contMDiffOn_liftCodTransition (contMDiffOn_of_mem_maximalAtlas hσ))
+    (L.contMDiffOn_liftCodTransition (contMDiffOn_of_mem_maximalAtlas hσ)
+      (hL.mono Set.subset_union_left)
+      (hL'.mono (Set.prod_mono Set.subset_union_right Set.Subset.rfl)))
     ((L.liftCodTransition_symm σ).symm ▸
-      L.contMDiffOn_liftCodTransition (contMDiffOn_symm_of_mem_maximalAtlas hσ))
+      L.contMDiffOn_liftCodTransition (contMDiffOn_symm_of_mem_maximalAtlas hσ)
+        (by simpa only [← liftCodTransition_symm, OpenPartialHomeomorph.symm_source] using
+          hL.mono Set.subset_union_right)
+        (hL'.mono (Set.prod_mono Set.subset_union_left Set.Subset.rfl)))
 
-end ContinuousLinearEquiv
+end LiftCodTransitionSmooth
+
+end Homeomorph
 
 namespace OpenPartialHomeomorph
 
