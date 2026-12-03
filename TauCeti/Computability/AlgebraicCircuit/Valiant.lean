@@ -34,7 +34,7 @@ a sum of substitutions into one polynomial, unrelated to Mathlib's `Finset.subse
 * `TauCeti.PolyFamily`: families of polynomials indexed by `ℕ`.
 * `TauCeti.VP`, `TauCeti.VNP`: Valiant's classes.
 * `TauCeti.mem_VP_of_projection`: `VP` is closed under projections with polynomially bounded
-  indices and variable counts, using `Computes.aeval` and `MvPolynomial.totalDegree_aeval_le`.
+  indices and variable counts.
 * `TauCeti.VP_subset_VNP`: every family in `VP R` is in `VNP R`.
 
 ## References
