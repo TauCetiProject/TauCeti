@@ -64,6 +64,15 @@ theorem det_ne_zero_iff_forall_singularValues_ne_zero (A : Matrix ι ι 𝕜) :
   rw [← norm_ne_zero_iff, A.norm_det_eq_prod_singularValues]
   simp [Finset.prod_ne_zero_iff]
 
+/-- The least singular value of a `1 × 1` matrix is the norm of its entry. -/
+@[simp]
+theorem singularValues_toEuclideanLin_zero_fin_one (A : Matrix (Fin 1) (Fin 1) 𝕜) :
+    (toEuclideanLin A).singularValues 0 = ‖A 0 0‖ := by
+  have hx : ‖EuclideanSpace.single (0 : Fin 1) (1 : 𝕜)‖ = 1 := by simp
+  rw [LinearMap.singularValues_eq_single_of_finrank_eq_one _ (by simp) hx,
+    Finsupp.single_eq_same]
+  simp [EuclideanSpace.norm_eq]
+
 /-- Left multiplication by a unitary matrix preserves every singular value. -/
 theorem singularValues_toEuclideanLin_unitary_mul
     (A : Matrix ι κ 𝕜) (U : unitaryGroup ι 𝕜) :
