@@ -20,9 +20,9 @@ theorem for the norm square `f = ‖μ‖² = ⟨μ, K μ⟩` (`TauCeti.momentNo
 only finitely many values on the critical set of `f`
 (`TauCeti.SmoothTwoForm.IsMomentMap.finite_image_criticalPoints_momentNormSq`), so `f` has finitely
 many critical values
-(`TauCeti.SmoothTwoForm.IsMomentMap.finite_image_momentNormSq_criticalPoints`). These values
-`β = μ(x)` index the critical sets `C_β = μ⁻¹(β) ∩ Crit(f)` and the strata of the norm-square
-stratification.
+(`TauCeti.SmoothTwoForm.IsMomentMap.finite_image_momentNormSq_criticalPoints`). The values
+`λ = μ(x) ∈ 𝔤*` of `μ` at critical points `x` index the critical sets
+`C_λ = μ⁻¹(λ) ∩ Crit(f)` and the strata of the norm-square stratification.
 
 ## Isotropy algebras near a point
 
@@ -34,12 +34,12 @@ with coordinates `z ∈ ℂⁿ` and weights `βₖ`, in which `μ = μ(x) + μ_�
 
 ## Finiteness
 
-Now let `y` near `x` be critical for `f`. Since `σ` is nondegenerate, `β_y = K μ(y)` lies in `𝔤_y`
+Now let `y` near `x` be critical for `f`. Since `σ` is nondegenerate, `K μ(y) ∈ 𝔤` lies in `𝔤_y`
 (`TauCeti.SmoothTwoForm.IsMomentMap.mem_criticalPoints_momentNormSq_iff`), and so in `𝔤_x`. For
 `η ∈ 𝔤_y ⊆ 𝔤_x` the component `μ^η = μ^η(x) + μ_β^η` is critical at `y`, which in the weight
 model says `βₖ(η) = 0` for every coordinate `k` with `zₖ ≠ 0` (`TauCeti.weightGenerator`). Writing
 `S` for the set of these coordinates and `L_S ⊆ 𝔤_x` for the common kernel of the `βₖ`, `k ∈ S`,
-this gives `β_y ∈ L_S`, and `μ_β^η(z) = 0` for `η ∈ L_S`, so `μ(y) = μ(x)` on `L_S`. A covector
+this gives `K μ(y) ∈ L_S`, and `μ_β^η(z) = 0` for `η ∈ L_S`, so `μ(y) = μ(x)` on `L_S`. A covector
 `ν` with `K ν ∈ L_S` is determined by its restriction to `L_S`: if `ν` and `ν'` are two such, with
 equal restrictions, then `d = ν - ν'` has `⟨d, K d⟩ = 0`. So `μ(y)` is determined by the set `S`
 of coordinates, which takes finitely many values. This gives finiteness of `μ(Crit f)` near each
@@ -59,8 +59,8 @@ All declarations are in the namespace `TauCeti.SmoothTwoForm.IsMomentMap`.
 ## References
 
 * F. C. Kirwan, *Cohomology of Quotients in Symplectic and Algebraic Geometry*, Mathematical
-  Notes 31, Princeton University Press, 1984, Sections 3 and 4 (the critical sets `C_β`, indexed
-  by finitely many `β`).
+  Notes 31, Princeton University Press, 1984, Sections 3 and 4 (the critical sets, written `C_β`
+  there and `C_λ` here, indexed by finitely many values).
 * E. Lerman, *Gradient flow of the norm squared of a moment map*, L'Enseignement
   Mathématique 51 (2005), 117–127.
 -/
