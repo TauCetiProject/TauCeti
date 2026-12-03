@@ -71,6 +71,45 @@ open Finset Function
 
 variable {σ k : Type*} [CommRing k] [DecidableEq σ]
 
+omit [DecidableEq σ] in
+/-- Under `SymmetricAlgebra.equivMvPolynomial`, the difference of the basis vectors `i`, `j`
+of `σ →₀ k` becomes `X i - X j`. -/
+private theorem equivMvPolynomial_ι_single_sub_single (i j : σ) :
+    SymmetricAlgebra.equivMvPolynomial (Finsupp.basisSingleOne (R := k) (ι := σ))
+        (SymmetricAlgebra.ι k (σ →₀ k) (Finsupp.single i 1 - Finsupp.single j 1)) =
+      X i - X j := by
+  have hι := SymmetricAlgebra.equivMvPolynomial_ι_apply (Finsupp.basisSingleOne (R := k) (ι := σ))
+  simp only [Finsupp.coe_basisSingleOne] at hι
+  simp [hι]
+
+omit [DecidableEq σ] in
+/-- For `i ≠ j`, the difference of the basis vectors `i`, `j` of `σ →₀ k` is a nonzerodivisor in
+its symmetric algebra, since it corresponds to `X i - X j`. -/
+private theorem isLeftRegular_ι_single_sub_single {i j : σ} (h : i ≠ j) :
+    IsLeftRegular (SymmetricAlgebra.ι k (σ →₀ k) (Finsupp.single i 1 - Finsupp.single j 1)) :=
+  fun p q hpq ↦ (SymmetricAlgebra.equivMvPolynomial Finsupp.basisSingleOne).injective <|
+    (TauCeti.isRegular_X_sub_X (R := k) h).left <| by
+      simpa only [map_mul, equivMvPolynomial_ι_single_sub_single] using
+        congrArg (SymmetricAlgebra.equivMvPolynomial Finsupp.basisSingleOne) hpq
+
+/-- Exchanging the coordinates `i`, `j` of `m : σ →₀ k` changes it by a multiple of
+`single i 1 - single j 1`. -/
+private theorem sub_mapDomain_swap_mem_span (i j : σ) (m : σ →₀ k) :
+    m - Finsupp.lmapDomain k k (Equiv.swap i j) m ∈
+      k ∙ (Finsupp.single i 1 - Finsupp.single j 1) := by
+  refine Submodule.mem_span_singleton.2 ⟨m i - m j, ?_⟩
+  ext l
+  by_cases hli : l = i
+  · subst hli
+    by_cases hlj : l = j
+    · subst hlj
+      simp
+    · simp [Finsupp.mapDomain_equiv_apply, Ne.symm hlj]
+  by_cases hlj : l = j
+  · subst hlj
+    simp [Finsupp.mapDomain_equiv_apply, hli]
+  · simp [Finsupp.mapDomain_equiv_apply, Equiv.swap_apply_of_ne_of_ne, hli, hlj]
+
 /-- The **Demazure operator** `∂ᵢⱼ f = (f - sᵢⱼ f) / (X i - X j)` on `MvPolynomial σ k`, where
 `sᵢⱼ` exchanges the variables `X i` and `X j`; the quotient is exact. It is the divided difference
 `SymmetricAlgebra.dividedDifference` on the symmetric algebra of `σ →₀ k`, for the transposition
@@ -82,25 +121,8 @@ noncomputable def demazure (i j : σ) : MvPolynomial σ k →ₗ[k] MvPolynomial
     (SymmetricAlgebra.equivMvPolynomial
         (Finsupp.basisSingleOne (R := k) (ι := σ))).toLinearEquiv.conj
       (SymmetricAlgebra.dividedDifference (Finsupp.lmapDomain k k (Equiv.swap i j))
-        (Finsupp.single i 1 - Finsupp.single j 1)
-        (fun m ↦ Submodule.mem_span_singleton.2 ⟨m i - m j, by
-          ext l
-          by_cases hli : l = i
-          · subst hli
-            simp [Finsupp.mapDomain_equiv_apply, Ne.symm h]
-          by_cases hlj : l = j
-          · subst hlj
-            simp [Finsupp.mapDomain_equiv_apply, hli]
-          · simp [Finsupp.mapDomain_equiv_apply, Equiv.swap_apply_of_ne_of_ne, hli, hlj]⟩)
-        (show IsLeftRegular (SymmetricAlgebra.ι k (σ →₀ k)
-            (Finsupp.single i 1 - Finsupp.single j 1)) from fun p q hpq ↦
-          (SymmetricAlgebra.equivMvPolynomial Finsupp.basisSingleOne).injective <|
-            (TauCeti.isRegular_X_sub_X (R := k) h).left <| by
-              have hι := SymmetricAlgebra.equivMvPolynomial_ι_apply
-                (Finsupp.basisSingleOne (R := k) (ι := σ))
-              simp only [Finsupp.coe_basisSingleOne] at hι
-              simpa [hι] using
-                congrArg (SymmetricAlgebra.equivMvPolynomial Finsupp.basisSingleOne) hpq))
+        (Finsupp.single i 1 - Finsupp.single j 1) (sub_mapDomain_swap_mem_span i j)
+        (isLeftRegular_ι_single_sub_single h))
 
 variable {i j : σ} {f g : MvPolynomial σ k}
 
@@ -123,12 +145,10 @@ theorem X_sub_X_mul_demazure (i j : σ) (f : MvPolynomial σ k) :
       e.symm.toAlgHom) = rename (Equiv.swap i j) := by
     refine algHom_ext fun l ↦ ?_
     simp [e, hι, Finsupp.mapDomain_single]
-  have hX : X i - X j = e (SymmetricAlgebra.ι k (σ →₀ k)
-      (Finsupp.single i 1 - Finsupp.single j 1)) := by
-    simp [e, hι]
   simp only [demazure, h, ↓reduceDIte, LinearEquiv.conj_apply_apply,
     AlgEquiv.coe_symm_toLinearEquiv, AlgEquiv.toLinearEquiv_apply]
-  rw [hX, ← map_mul, SymmetricAlgebra.ι_mul_dividedDifference, map_sub, e.apply_symm_apply]
+  rw [← equivMvPolynomial_ι_single_sub_single, ← map_mul, SymmetricAlgebra.ι_mul_dividedDifference,
+    map_sub, e.apply_symm_apply]
   exact congrArg (f - ·) (AlgHom.congr_fun hσ f)
 
 /-- For `i ≠ j`, the Demazure operator `∂ᵢⱼ f` is the unique `g` with
@@ -241,6 +261,7 @@ theorem demazure_X_right (h : i ≠ j) : demazure i j (X j : MvPolynomial σ k) 
   rw [demazure_eq_iff h, mul_neg_one, rename_X, Equiv.swap_apply_right, neg_sub]
 
 /-- The Demazure operator `∂ᵢⱼ` kills the variables other than `X i`, `X j`. -/
+@[simp]
 theorem demazure_X_of_ne {t : σ} (hti : t ≠ i) (htj : t ≠ j) :
     demazure i j (X t : MvPolynomial σ k) = 0 :=
   demazure_of_rename_eq (by rw [rename_X, Equiv.swap_apply_of_ne_of_ne hti htj])
@@ -290,10 +311,12 @@ theorem commute_demazure {a b : σ} (hia : i ≠ a) (hib : i ≠ b) (hja : j ≠
   have h₆ := X_sub_X_mul_demazure a b (rename (Equiv.swap i j) f)
   have hcomm : rename (Equiv.swap i j) (rename (Equiv.swap a b) f) =
       rename (Equiv.swap a b) (rename (Equiv.swap i j) f) := by
-    rw [rename_rename, rename_rename]
-    refine congrArg (rename · f) (funext fun t ↦ ?_)
-    simp only [comp_apply, Equiv.swap_apply_def]
-    split_ifs <;> simp_all
+    -- The exchange `sᵢⱼ` conjugates `s_ab` to itself.
+    have hσ : Equiv.swap i j * Equiv.swap a b = Equiv.swap a b * Equiv.swap i j := by
+      rw [← mul_inv_eq_iff_eq_mul, ← Equiv.swap_apply_apply,
+        Equiv.swap_apply_of_ne_of_ne hia.symm hja.symm,
+        Equiv.swap_apply_of_ne_of_ne hib.symm hjb.symm]
+    simp only [rename_rename, ← Equiv.Perm.coe_mul, hσ]
   rw [rename_swap_demazure_of_ne hia.symm hja.symm hib.symm hjb.symm] at h₁
   rw [rename_swap_demazure_of_ne hia hib hja hjb] at h₂
   -- Cancelling a regular element leaves the goal as a beta-redex.
@@ -348,10 +371,12 @@ theorem demazure_braid (i j l : σ) :
   simp only [LinearMap.neg_apply, map_neg, Equiv.swap_comm l j, Equiv.swap_comm j i] at hR
   have hbraid : rename (Equiv.swap i j) (rename (Equiv.swap j l) (rename (Equiv.swap i j) f)) =
       rename (Equiv.swap j l) (rename (Equiv.swap i j) (rename (Equiv.swap j l) f)) := by
-    simp only [rename_rename]
-    refine congrArg (rename · f) (funext fun t ↦ ?_)
-    simp only [comp_apply, Equiv.swap_apply_def]
-    split_ifs <;> simp_all
+    -- Both products of three exchanges are the exchange `sᵢₗ`.
+    have hσ : Equiv.swap i j * Equiv.swap j l * Equiv.swap i j =
+        Equiv.swap j l * Equiv.swap i j * Equiv.swap j l := by
+      rw [Equiv.swap_mul_swap_mul_swap hij hil, Equiv.swap_comm i j, Equiv.swap_comm j l,
+        Equiv.swap_mul_swap_mul_swap hjl.symm hil.symm, Equiv.swap_comm]
+    simp only [rename_rename, ← Equiv.Perm.coe_mul, ← mul_assoc, hσ]
   -- Cancelling a regular element leaves the goal as a beta-redex.
   beta_reduce
   linear_combination hL - hR - hbraid
