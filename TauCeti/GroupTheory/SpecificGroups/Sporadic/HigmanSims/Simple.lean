@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.GroupTheory.GroupAction.RegularNormal
+public import TauCeti.GroupTheory.GroupAction.Regular.Normal
 public import TauCeti.GroupTheory.GroupAction.Simple.Suborbit
 public import TauCeti.GroupTheory.SpecificGroups.Sporadic.HigmanSims.Order
 public import TauCeti.GroupTheory.SpecificGroups.Sporadic.HigmanSims.Perfect

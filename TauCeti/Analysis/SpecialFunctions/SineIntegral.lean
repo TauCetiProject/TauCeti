@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Group.EvenFunction
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Sinc
+public import Mathlib.Basic.Real.Sign
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
@@ -37,6 +38,7 @@ bounded by its value `Si π` at `π`, which gives the global maximum.
 
 * `Real.sineIntegral`: the sine integral `Si x = ∫_0^x sinc t dt`.
 * `Real.integral_sin_div_eq_sub`: `∫_a^b sin t / t dt = Si b - Si a`.
+* `Real.tendsto_sineIntegral_mul_atTop`: `Si (T * u) → (π / 2) * sign u` as `T → ∞`.
 * `Real.abs_sineIntegral_le`: `|Si x| ≤ Si π`.
 * `Real.abs_sineIntegral_sub_le`: `|Si R - Si x| ≤ 2 / x` for `0 < x ≤ R`.
 * `Real.abs_pi_div_two_sub_sineIntegral_le`: `|π / 2 - Si x| ≤ 2 / x` for `x > 0`.
@@ -111,6 +113,16 @@ theorem sineIntegral_eq_integral_sin_div (x : ℝ) :
 theorem tendsto_sineIntegral_atBot : Tendsto sineIntegral atBot (𝓝 (-(π / 2))) := by
   have h : Tendsto sineIntegral atTop (𝓝 (π / 2)) := TauCeti.Contour.tendsto_integral_sinc_atTop
   simpa [Function.comp_def] using (h.comp tendsto_neg_atBot_atTop).neg
+
+/-- As `T → ∞`, the sine integral of `T * u` tends to `π / 2` times the sign of `u`. -/
+theorem tendsto_sineIntegral_mul_atTop (u : ℝ) :
+    Tendsto (fun T ↦ sineIntegral (T * u)) atTop (𝓝 (π / 2 * sign u)) := by
+  rcases lt_trichotomy u 0 with hu | rfl | hu
+  · rw [sign_of_neg hu, mul_neg_one]
+    exact tendsto_sineIntegral_atBot.comp (tendsto_id.atTop_mul_const_of_neg hu)
+  · simp
+  · rw [sign_of_pos hu, mul_one]
+    exact TauCeti.Contour.tendsto_integral_sinc_atTop.comp (tendsto_id.atTop_mul_const hu)
 
 /-! ### The comparison functions on `(0, ∞)` -/
 

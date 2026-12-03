@@ -31,8 +31,9 @@ This file develops the power series, full-period circle integrals and polar plan
   `∫_{-π}^{π} e^{i z cos θ} e^{i n θ} dθ = 2 π i^n J_n(z)` for every `z ∈ ℂ` and `n ∈ ℤ`
   (`Complex.integral_exp_I_mul_cos_mul_exp`) and its `[0, 2π]` form
   (`Complex.integral_zero_two_pi_exp_I_mul_cos_mul_exp`), proved via the shared Fourier-series
-  evaluation `Complex.hasSum_pow_div_factorial_integral_exp_mul_cos_mul_cexp`. At order zero these
-  give Bessel's integral for `J₀`: `∫_{-π}^{π} e^{i a cos θ} dθ = 2 π J_0(a)`
+  evaluation `Complex.hasSum_pow_div_factorial_integral_exp_mul_cos_mul_cexp`, and the phase form
+  `∫₀^{2π} e^{i(nθ − z sin θ)} dθ = 2π J_n(z)` (`Complex.integral_exp_mul_sub_mul_sin_mul_I`).
+  At order zero these give Bessel's integral for `J₀`: `∫_{-π}^{π} e^{i a cos θ} dθ = 2 π J_0(a)`
   (`Complex.integral_exp_mul_cos_mul_I`) and `J_0(a) = (2π)⁻¹ ∫_0^{2π} e^{i a cos θ} dθ`
   (`Complex.besselJ_zero_left_eq_integral`), DLMF 10.9.1 at `n = 0`. The right side is the
   average of the plane wave `e^{i a cos φ}` over all directions.
@@ -46,7 +47,8 @@ This file develops the power series, full-period circle integrals and polar plan
 ## Main results
 
 * `Complex.hasSum_besselJ`, `Complex.hasSum_besselJ_natCast`, `Complex.hasSum_besselJ_zero_left`
-* `Complex.integral_exp_I_mul_cos_mul_exp`, `Complex.integral_zero_two_pi_exp_I_mul_cos_mul_exp`
+* `Complex.integral_exp_I_mul_cos_mul_exp`, `Complex.integral_zero_two_pi_exp_I_mul_cos_mul_exp`,
+  `Complex.integral_exp_mul_sub_mul_sin_mul_I`
 * `Complex.integral_exp_mul_cos_mul_I`, `Complex.besselJ_zero_left_eq_integral`
 * `Complex.integral_exp_re_mul_mul_I_mul_eq_integral_besselJ`
 
@@ -164,6 +166,43 @@ theorem integral_zero_two_pi_exp_I_mul_cos_mul_exp (z : ℂ) (n : ℤ) :
   have hshift := hper.intervalIntegral_add_eq 0 (-π)
   rw [zero_add, hpi, integral_exp_I_mul_cos_mul_exp] at hshift
   exact hshift
+
+/-- **Bessel's integral in phase form.** For every integer order `n` and complex argument `z`,
+`∫₀^{2π} e^{i(nθ − z sin θ)} dθ = 2π J_n(z)`. It follows from
+`∫_{−π}^{π} e^{iz cos θ} e^{inθ} dθ = 2π iⁿ J_n(z)` by the shift `θ ↦ θ + π/2`. -/
+theorem integral_exp_mul_sub_mul_sin_mul_I (n : ℤ) (z : ℂ) :
+    ∫ θ in (0 : ℝ)..2 * π, exp ((n * θ - z * Real.sin θ) * I) = 2 * π * besselJ n z := by
+  have hper : Function.Periodic (fun θ : ℝ => exp ((n * θ - z * Real.sin θ) * I)) (2 * π) :=
+    fun θ => by
+      have h : ((n : ℂ) * ((θ + 2 * π : ℝ) : ℂ) - z * Real.sin (θ + 2 * π)) * I =
+          (n * θ - z * Real.sin θ) * I + n * (2 * π * I) := by
+        rw [Real.sin_add_two_pi]
+        push_cast
+        ring
+      simp only [h, exp_add, exp_int_mul_two_pi_mul_I, mul_one]
+  -- At `θ + π/2` the Hansen–Bessel integrand is `iⁿ` times the phase integrand at `θ`.
+  have hshift (θ : ℝ) : exp (I * z * Real.cos (θ + π / 2)) * exp (n * ((θ + π / 2 : ℝ)) * I) =
+      I ^ n * exp ((n * θ - z * Real.sin θ) * I) := by
+    have hI : exp (n * ((π / 2 : ℝ) : ℂ) * I) = I ^ n := by
+      rw [mul_assoc, exp_intCast_mul, ofReal_div, ofReal_ofNat, exp_pi_div_two_mul_I]
+    rw [Real.cos_add_pi_div_two, ← hI, ← exp_add, ← exp_add]
+    congr 1
+    push_cast
+    ring
+  -- The shift by `π/2` maps `[−3π/2, π/2]` onto `[−π, π]`.
+  have hlo : -(3 * π / 2) + π / 2 = -π := by ring
+  have hhi : π / 2 + π / 2 = π := by ring
+  have h := intervalIntegral.integral_comp_add_right
+    (fun θ : ℝ => exp (I * z * Real.cos θ) * exp (n * θ * I)) (π / 2) (a := -(3 * π / 2))
+    (b := π / 2)
+  rw [hlo, hhi, integral_exp_I_mul_cos_mul_exp] at h
+  simp only [hshift, intervalIntegral.integral_const_mul] at h
+  -- By periodicity, the integral over `[0, 2π]` equals the one over `[−3π/2, π/2]`.
+  have hend : -(3 * π / 2) + 2 * π = π / 2 := by ring
+  have hp := hper.intervalIntegral_add_eq 0 (-(3 * π / 2))
+  rw [zero_add, hend] at hp
+  rw [hp]
+  exact mul_left_cancel₀ (zpow_ne_zero n I_ne_zero) (by rw [h]; ring)
 
 /-- **Bessel's integral for `J₀`, symmetric form.** For every complex `a`,
 `∫_{-π}^{π} e^{i a cos θ} dθ = 2π J₀(a)`. -/

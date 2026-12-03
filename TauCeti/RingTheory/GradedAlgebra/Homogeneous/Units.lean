@@ -40,6 +40,7 @@ grading graded-isomorphic to a shift has such a generator.
 * `Units.val_inv_mem_graded`: the inverse of a homogeneous unit of degree `d` is homogeneous of
   degree `-d`, and `Units.val_mul_mul_inv_mem_graded`: in a ring graded by an additive commutative
   group, conjugation by a homogeneous unit preserves every graded piece.
+* `Units.val_map_algebraMap_mem_graded`: the image of a unit of the ground ring has degree zero.
 * `TauCeti.mem_homogeneousUnitDegrees_iff`: a degree lies in `homogeneousUnitDegrees 𝒜` if and
   only if it is the degree of a homogeneous unit.
 * `TauCeti.mul_mem_iff_of_isUnit_mem` and `TauCeti.eq_map_mulLeft_of_isUnit_mem`: a compatible
@@ -78,6 +79,19 @@ theorem Units.val_inv_mem_graded (u : Aˣ) {d : ι} (hu : (u : A) ∈ 𝒜 d) :
     (by rw [Units.inv_mul]; exact SetLike.one_mem_graded 𝒜) (by rw [Units.inv_mul, one_mul])
 
 end Inverse
+
+section AlgebraMap
+
+variable {ι R A : Type*} [Zero ι] [CommSemiring R] [Semiring A] [Algebra R A]
+  (𝒜 : ι → Submodule R A) [SetLike.GradedOne 𝒜]
+
+/-- The image of a unit of the ground ring is a unit of degree zero. -/
+theorem Units.val_map_algebraMap_mem_graded (r : Rˣ) :
+    ((Units.map (algebraMap R A).toMonoidHom r : Aˣ) : A) ∈ 𝒜 0 := by
+  rw [Units.coe_map]
+  exact SetLike.algebraMap_mem_graded 𝒜 (r : R)
+
+end AlgebraMap
 
 section Conjugation
 
