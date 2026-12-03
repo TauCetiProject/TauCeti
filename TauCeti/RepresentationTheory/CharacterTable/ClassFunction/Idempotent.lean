@@ -44,8 +44,8 @@ yields a family of pairwise orthogonal central idempotents.
   `TauCeti.Representation.classFunctionIdempotent_zero`,
   `TauCeti.Representation.classFunctionIdempotentCenter_zero`: centrality, coefficient, sum, and
   zero formulas.
-* `TauCeti.Representation.classFunctionIdempotent_ofCharacter`,
-  `TauCeti.Representation.classFunctionIdempotentCenter_ofCharacter`: agreement with
+* `Representation.classFunctionIdempotent_ofCharacter`,
+  `Representation.classFunctionIdempotentCenter_ofCharacter`: agreement with
   `TauCeti.Representation.primitiveCentralIdempotent` on representation characters.
 * `TauCeti.Representation.classFunctionIdempotent_coeff_of_mem_virtualCharacters`: over `ℂ`, the
   coefficients of a virtual character's element are `(f 1 / |G|) * star (f g)`.
@@ -137,21 +137,21 @@ theorem classFunctionIdempotentCenter_zero :
 
 /-- On the character of a representation `ρ`, `classFunctionIdempotent` agrees with
 `TauCeti.Representation.primitiveCentralIdempotent ρ`. -/
-theorem classFunctionIdempotent_ofCharacter {V : Type w} [AddCommGroup V] [Module k V]
-    (ρ : Representation k G V) :
+theorem _root_.Representation.classFunctionIdempotent_ofCharacter {V : Type w} [AddCommGroup V]
+    [Module k V] (ρ : Representation k G V) :
     classFunctionIdempotent (ClassFunction.ofCharacter ρ) = primitiveCentralIdempotent ρ := by
   ext g
   simp [ClassFunction.ofCharacter_apply]
 
 /-- On the character of a representation `ρ`, `classFunctionIdempotentCenter` agrees with
 `TauCeti.Representation.primitiveCentralIdempotentCenter ρ`. -/
-theorem classFunctionIdempotentCenter_ofCharacter {V : Type w} [AddCommGroup V] [Module k V]
-    (ρ : Representation k G V) :
+theorem _root_.Representation.classFunctionIdempotentCenter_ofCharacter {V : Type w}
+    [AddCommGroup V] [Module k V] (ρ : Representation k G V) :
     classFunctionIdempotentCenter (ClassFunction.ofCharacter ρ) =
       primitiveCentralIdempotentCenter ρ := by
   apply Subtype.ext
   rw [classFunctionIdempotentCenter_coe, primitiveCentralIdempotentCenter_coe]
-  exact classFunctionIdempotent_ofCharacter ρ
+  exact ρ.classFunctionIdempotent_ofCharacter
 
 end Basic
 
@@ -188,7 +188,8 @@ theorem classFunctionIdempotent_mul_classFunctionIdempotent {f₁ f₂ : ClassFu
     Subtype.ext (funext fun g ↦ by rw [ClassFunction.ofCharacter_apply, ← hρ₁])
   have hf₂_eq : f₂ = ClassFunction.ofCharacter ρ₂ :=
     Subtype.ext (funext fun g ↦ by rw [ClassFunction.ofCharacter_apply, ← hρ₂])
-  rw [hf₁_eq, hf₂_eq, classFunctionIdempotent_ofCharacter, classFunctionIdempotent_ofCharacter,
+  rw [hf₁_eq, hf₂_eq, ρ₁.classFunctionIdempotent_ofCharacter,
+    ρ₂.classFunctionIdempotent_ofCharacter,
     primitiveCentralIdempotent_mul_primitiveCentralIdempotent]
   by_cases h : Nonempty (ρ₁.Equiv ρ₂)
   · have heq : ClassFunction.ofCharacter ρ₁ = ClassFunction.ofCharacter ρ₂ :=
@@ -198,12 +199,9 @@ theorem classFunctionIdempotent_mul_classFunctionIdempotent {f₁ f₂ : ClassFu
     rw [ite_eq_left h, ite_eq_left heq, primitiveCentralIdempotent_eq_of_nonempty_equiv ρ₁ ρ₂ h]
   · rw [ite_eq_right h, ite_eq_right]
     intro heq
-    have hmul : primitiveCentralIdempotent ρ₁ * primitiveCentralIdempotent ρ₂ = 0 := by
-      rw [primitiveCentralIdempotent_mul_primitiveCentralIdempotent, ite_eq_right h]
-    have he₁₂ : primitiveCentralIdempotent ρ₁ = primitiveCentralIdempotent ρ₂ := by
-      rw [← classFunctionIdempotent_ofCharacter, ← classFunctionIdempotent_ofCharacter, heq]
-    rw [← he₁₂, (isIdempotentElem_primitiveCentralIdempotent ρ₁).eq] at hmul
-    exact primitiveCentralIdempotent_ne_zero ρ₁ hmul
+    exact h (_root_.Representation.nonempty_equiv_of_character_eq_of_isIrreducible ρ₂ ρ₁
+      (funext fun g ↦ by
+        rw [← ClassFunction.ofCharacter_apply, ← ClassFunction.ofCharacter_apply, heq]))
 
 /-- The element attached to an irreducible character is idempotent. -/
 theorem isIdempotentElem_classFunctionIdempotent {f : ClassFunction k G}
@@ -219,7 +217,7 @@ theorem classFunctionIdempotent_ne_zero {f : ClassFunction k G}
   obtain ⟨n, ρ, _, hρ⟩ := mem_irreducibleCharacters_iff.mp hf
   have hf_eq : f = ClassFunction.ofCharacter ρ :=
     Subtype.ext (funext fun g ↦ by rw [ClassFunction.ofCharacter_apply, ← hρ])
-  rw [hf_eq, classFunctionIdempotent_ofCharacter]
+  rw [hf_eq, ρ.classFunctionIdempotent_ofCharacter]
   exact primitiveCentralIdempotent_ne_zero ρ
 
 /-- Any family of class functions whose nonzero entries are pairwise distinct irreducible

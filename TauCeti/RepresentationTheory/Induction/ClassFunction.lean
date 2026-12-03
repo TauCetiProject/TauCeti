@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.CharacterTable.ClassFunction
+public import TauCeti.RepresentationTheory.CharacterTable.ClassFunction.Basic
 -- The translation action `g • (x : G ⧸ S)` occurs in the statements about which summands vanish.
 public import Mathlib.GroupTheory.GroupAction.Quotient
 -- `Subgroup.mk_mulEquiv_out_bijective` gives the finite index in the statement of
