@@ -29,10 +29,11 @@ that grading.
   Lipshitz, Ozsváth and Thurston's Lemma 10.20: for a compatible chord sequence
   `ρ = (ρ₁, …, ρₖ)`, the gradings of the reversed chords `-ρᵢ` in `A(-Z)` multiply with `R(g'(B))`
   to `gr'(-ρ₁) ⋯ gr'(-ρₖ) R(g'(B)) = (∑ᵢ (2 ι(ρᵢ) + 1) - ind(B, ρ), 0)`, that is to
-  `λ^(-ind(B, ρ))` when each `ρᵢ` is a single chord. So a coefficient `a(-ρ) ⊗ y` of the structure
-  map at `x`, counted by curves of index one, has the degree `λ⁻¹` the grading requires. The
-  boundary of `gr'(-ρᵢ)` cancels that of `R(gr'(ρᵢ))`: this is why `R` keeps the boundary, unlike
-  the rotation of diagrams `TauCeti.StrandGradingGroup.rev`.
+  `λ^(-ind(B, ρ))` when each `ρᵢ` is a single chord. This identity in the grading group is the
+  index input for the grading law `gr(a) gr(y) = λ⁻¹ gr(x)` of the structure map `δ¹` of the type
+  `D` structure, which is not formalized here. The boundary of `gr'(-ρᵢ)` cancels that of
+  `R(gr'(ρᵢ))`: this is why `R` keeps the boundary, unlike the rotation of diagrams
+  `TauCeti.StrandGradingGroup.rev`.
 * **Refined gradings.** With grading refinement data `ψ` for `Z`, the type `D` structure is graded
   by the reverse refinement data `ψ_{-Z}(s) = R(ψ(sᶜ))⁻¹` for `-Z`, with base set `s₀ᶜ`
   (`TauCeti.MatchedGradingRefinement.shift_compl_rev`, the data `ψ.rev.compl`), which sit at the
@@ -188,8 +189,9 @@ theorem prod_grading_rev_mul_typeDDomainGrading (x y : H.Generator) {B : Region 
 
 /-- **The type `D` grading through single chords** (Lipshitz, Ozsváth and Thurston,
 Lemma 10.20). If moreover each `ρᵢ` has grading of Maslov component `-1/2`, as a single Reeb chord
-does, and `ind(B, ρ) = k`, then `gr'(-ρ₁) ⋯ gr'(-ρₖ) R(g'(B)) = λ^(-k)`. So a curve of index one
-contributes a coefficient of degree `λ⁻¹` to the structure map of the type `D` structure. -/
+does, and `ind(B, ρ) = k`, then `gr'(-ρ₁) ⋯ gr'(-ρₖ) R(g'(B)) = λ^(-k)`. For `k = 1` this is the
+index input for the grading law `gr(a) gr(y) = λ⁻¹ gr(x)` of the structure map `δ¹` of the type `D`
+structure, which is not formalized here. -/
 theorem prod_grading_rev_mul_typeDDomainGrading_eq_lambda_zpow (x y : H.Generator)
     {B : Region → ℤ} {ρ : List (StrandDiagram (Fin n))}
     (hρ : H.borderClass B = (ρ.map StrandDiagram.boundary).sum)
@@ -348,12 +350,9 @@ theorem IsDomainBetween.refinedTypeDPeriodicGradings_eq (hD : H.IsDomainBetween 
     H.refinedTypeDPeriodicGradings ψ χ y =
       MulAut.conj (H.refinedTypeDDomainGrading ψ χ x y D) •
         H.refinedTypeDPeriodicGradings ψ χ x := by
-  ext a
-  rw [mem_conj_smul, mem_refinedTypeDPeriodicGradings_iff_revChain_symm_mem,
-    mem_refinedTypeDPeriodicGradings_iff_revChain_symm_mem, hD.refinedPeriodicGradings_eq,
-    mem_conj_smul, refinedTypeDDomainGrading_def]
-  simp only [op_mul, op_inv, op_unop, map_mul, map_inv, MulEquiv.symm_apply_apply, mul_assoc,
-    inv_inv]
+  rw [refinedTypeDPeriodicGradings, hD.refinedPeriodicGradings_eq, unop_map_revChain_conj_smul,
+    map_inv (revChain n), unop_inv, inv_inv, refinedTypeDDomainGrading_def,
+    refinedTypeDPeriodicGradings]
 
 variable (ψ) in
 /-- **Changing the grading refinement data conjugates the refined type `D` periodic gradings**:
@@ -362,12 +361,8 @@ theorem refinedTypeDPeriodicGradings_eq_smul_refinedTypeDPeriodicGradings (x : H
     H.refinedTypeDPeriodicGradings ψ' χ x =
       MulAut.conj (revChain n (ψ'.shift (H.occupied x) * (ψ.shift (H.occupied x))⁻¹)).unop⁻¹ •
         H.refinedTypeDPeriodicGradings ψ χ x := by
-  ext a
-  rw [mem_conj_smul, mem_refinedTypeDPeriodicGradings_iff_revChain_symm_mem,
-    mem_refinedTypeDPeriodicGradings_iff_revChain_symm_mem,
-    refinedPeriodicGradings_eq_smul_refinedPeriodicGradings ψ, mem_conj_smul]
-  simp only [op_mul, op_inv, op_unop, map_mul, map_inv, MulEquiv.symm_apply_apply, mul_assoc,
-    inv_inv]
+  rw [refinedTypeDPeriodicGradings, refinedPeriodicGradings_eq_smul_refinedPeriodicGradings ψ,
+    unop_map_revChain_conj_smul, refinedTypeDPeriodicGradings]
 
 /-- **The refined type `D` relative grading is well defined.** Two domains from `x` to `y` with
 the same basepoint multiplicity have refined type `D` gradings in the same left coset of

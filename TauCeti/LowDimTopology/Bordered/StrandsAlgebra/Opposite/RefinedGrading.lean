@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Group.Subgroup.Map
 public import TauCeti.LowDimTopology.Bordered.StrandsAlgebra.Opposite.Basic
 public import TauCeti.LowDimTopology.Bordered.StrandsAlgebra.RefinedGrading
+import TauCeti.Algebra.Group.Subgroup.Pointwise
 
 /-!
 # The refined grading under orientation reversal
@@ -15,9 +16,11 @@ public import TauCeti.LowDimTopology.Bordered.StrandsAlgebra.RefinedGrading
 The algebra of the reversed pointed matched circle is the opposite algebra, `A(-Z) ≅ A(Z)ᵒᵖ`
 (`TauCeti.StrandsAlgebra.matchedRevAlgEquiv`), and on the unrefined grading group the reversal is
 the anti-isomorphism `R : G'(n) ≃ G'(n)ᵒᵖ` that keeps the Maslov component and negates the
-boundary (`TauCeti.StrandGradingGroup.rev`). This file carries the reversal over to the
-**refined** grading of Lipshitz, Ozsváth and Thurston, with values in the group `G(Z)`, which is
-the grading compatible with gluing bordered Heegaard diagrams. It is the grading-level input for
+boundary (`TauCeti.StrandGradingGroup.rev`). The reversal `R_ch` keeping the boundary of a class as
+a `0`-chain (`TauCeti.StrandGradingGroup.revChain`), which grades type `D` structures, differs from
+`R` by negating the boundary. This file carries `R` over to the **refined** grading of
+Lipshitz, Ozsváth and Thurston, with values in the group `G(Z)`, which is the grading compatible
+with gluing bordered Heegaard diagrams. It is the grading-level input for
 passing between right modules over `A(Z)` and left modules over `A(-Z)`, as in the pairing of type
 `A` and type `D` invariants.
 
@@ -60,11 +63,13 @@ Reversing twice gives back the original data up to the identification `α ≃o �
 
 * `TauCeti.StrandGradingGroup.unop_revChain_mem_matchedSubgroup_iff`,
   `TauCeti.StrandGradingGroup.unop_revChain_mem_gPrime_inf_matchedSubgroup_iff`: the reversal
-  keeping classes as chains also carries `matchedSubgroup M` onto `matchedSubgroup (M ∘ Fin.rev)`,
-  and so `G(Z)` onto `G(-Z)`.
+  `R_ch` keeping classes as chains also carries `matchedSubgroup M` onto
+  `matchedSubgroup (M ∘ Fin.rev)`, and so `G(Z)` onto `G(-Z)`.
+* `TauCeti.StrandGradingGroup.unop_map_revChain_conj_smul`: `R_ch` turns conjugation by `a` into
+  conjugation by `R_ch(a)⁻¹`.
 * `TauCeti.MatchedGradingRefinement.shift_compl_rev`: the data `ψ.rev.compl` are the reverse
-  `s ↦ R(ψ(sᶜ))⁻¹` of grading refinement data of Lipshitz, Ozsváth and Thurston, for this
-  reversal `R`, used for the type `D` structures over `A(-Z)`.
+  `s ↦ R_ch(ψ(sᶜ))⁻¹` of grading refinement data of Lipshitz, Ozsváth and Thurston, used for the
+  type `D` structures over `A(-Z)`.
 * `TauCeti.MatchedGradingRefinement.grading_map`,
   `TauCeti.MatchedGradingRefinement.grading_reverse`,
   `TauCeti.MatchedGradingRefinement.grading_rev`: the refined gradings of relabelled and rotated
@@ -78,8 +83,9 @@ Reversing twice gives back the original data up to the identification `α ≃o �
 
 * R. Lipshitz, P. Ozsváth and D. Thurston, *Bordered Heegaard Floer homology*, Mem. Amer. Math.
   Soc. **254** (2018), no. 1216, [arXiv:0810.0687](https://arxiv.org/abs/0810.0687), §3.2 (the
-  orientation reversal `-Z`), §3.3.2 (the group `G(Z)` and the grading refinement data (3.44)) and
-  §10.4 (the anti-homomorphism of grading groups induced by orientation reversal).
+  orientation reversal `-Z`), §3.3.2 (the group `G(Z)` and the grading refinement data (3.44)),
+  §10.4 (the anti-homomorphism of grading groups induced by orientation reversal) and §10.5 (the
+  reverse of grading refinement data).
 -/
 
 public section
@@ -87,6 +93,8 @@ public section
 noncomputable section
 
 open Finset OrderDual MulOpposite
+
+open scoped Pointwise
 
 namespace TauCeti
 
@@ -164,6 +172,19 @@ theorem unop_revChain_mem_gPrime_inf_matchedSubgroup_iff {n : ℕ} {M : Fin n �
       g ∈ gPrime ⊓ matchedSubgroup M := by
   rw [Subgroup.mem_inf, Subgroup.mem_inf, unop_revChain_mem_gPrime_iff,
     unop_revChain_mem_matchedSubgroup_iff]
+
+/-- The reversal keeping classes as chains turns conjugation by `a` into conjugation by
+`R_ch(a)⁻¹`: the image of `aKa⁻¹` is `R_ch(a)⁻¹ R_ch(K) R_ch(a)`, since `R_ch` reverses
+products. -/
+theorem unop_map_revChain_conj_smul {n : ℕ} (a : StrandGradingGroup (Fin n))
+    (K : Subgroup (StrandGradingGroup (Fin n))) :
+    ((MulAut.conj a • K).map (revChain n).toMonoidHom).unop =
+      MulAut.conj (revChain n a).unop⁻¹ • (K.map (revChain n).toMonoidHom).unop := by
+  ext b
+  rw [mem_conj_smul, Subgroup.mem_unop, Subgroup.mem_unop, Subgroup.mem_map_equiv,
+    Subgroup.mem_map_equiv, mem_conj_smul]
+  simp only [inv_inv, op_mul, op_inv, op_unop, map_mul, map_inv, MulEquiv.symm_apply_apply,
+    mul_assoc]
 
 /-! ### The groups `G(Z)` under relabelling and reversal -/
 
@@ -337,8 +358,8 @@ theorem shift_rev {n : ℕ} {M : Fin n → β} (ψ : MatchedGradingRefinement M 
   rw [rev, shift_map, shift_reverse, map_inv, unop_rev_apply]
 
 /-- **The reverse of grading refinement data** (Lipshitz, Ozsváth and Thurston, §10.5): the
-refinement data `ψ_{-Z}(s) = R(ψ(sᶜ))⁻¹` for the reversed matched circle, with base set `s₀ᶜ`,
-where `R` is the reversal keeping classes as chains. They are the data `ψ.rev.compl`, used to
+refinement data `ψ_{-Z}(s) = R_ch(ψ(sᶜ))⁻¹` for the reversed matched circle, with base set `s₀ᶜ`,
+where `R_ch` is the reversal keeping classes as chains. They are the data `ψ.rev.compl`, used to
 grade the type `D` structures over `A(-Z)` compatibly with the type `A` modules over `A(Z)`. -/
 theorem shift_compl_rev [Fintype β] {n : ℕ} {M : Fin n → β} (ψ : MatchedGradingRefinement M s₀)
     (s : Finset β) :
