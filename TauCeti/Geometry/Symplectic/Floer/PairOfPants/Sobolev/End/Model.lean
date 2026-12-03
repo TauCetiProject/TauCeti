@@ -22,14 +22,14 @@ perturbation of period-one Hamiltonians `H_q` and structures `J(φ'_q(s, t), ·)
 `φ'_q` is the positive end chart. Its linearized operator `D_u` acts on `W^{1,2}_0(S, V)` through
 the coefficient field `M` on the conformal jets `(√ρ ξ, ∂s ξ, ∂t ξ)` of the cylindrical weight `ρ`
 (`TauCeti.SymplecticForm.floerConformalJetCoeff`). Transferring sections of the cylinder to `S`
-along `φ'_q` with a cutoff `β` (`TauCeti.Floer.endTransfer`) turns `D_u` into the first-order
-operator on the strip whose coefficient field at `ζ` is `M(φ'_q(ζ))` composed with the jet
-coefficient of the transfer `TauCeti.Floer.endTransferCoeff q β ζ`
-(`TauCeti.Floer.jetOperator_endTransfer`). This file identifies that coefficient field on the end
-and shows that it converges to that of a model operator: the stationary cylinder operator at the
-asymptotic orbit followed by a pointwise rotation. It then shows that this end model is translation
-invariant and, at a nondegenerate orbit, invertible on `W^{1,2}`. This is what the ends contribute
-to a parametrix of `D_u` spliced from inverses of its end models.
+along `φ'_q` with a cutoff `β` (`TauCeti.ConformalBandChart.transfer`) turns `D_u` into the
+first-order operator on the strip whose coefficient field at `ζ` is `M(φ'_q(ζ))` composed with the
+jet coefficient of the transfer `(TauCeti.Floer.positiveEndBandChart q).transferCoeff ρ β ζ`
+(`TauCeti.ConformalBandChart.jetOperator_transfer`). This file identifies that coefficient field on
+the end and shows that it converges to that of a model operator: the stationary cylinder operator at
+the asymptotic orbit followed by a pointwise rotation. It then shows that this end model is
+translation invariant and, at a nondegenerate orbit, invertible on `W^{1,2}`. This is what the ends
+contribute to a parametrix of `D_u` spliced from inverses of its end models.
 
 * **The operator along the end chart.** Where `β = 1` and `dβ = 0`, at a point `ζ = (s, t)` with
   `s ≥ 2`, the coefficient field on the strip is
@@ -39,7 +39,7 @@ to a parametrix of `D_u` spliced from inverses of its end models.
   datum `H'_q(t) dt` with the structures `J(φ'_q(·), ·)`, `(a, b) = dφ'_q (1, 0)` and
   `r = 2π |φ'_q(ζ) - c_q|` is the conformal scale of the chart. Since `φ'_q` is holomorphic,
   `D_end (ξ ∘ φ'_q) = (a - b J) (D_u ξ) ∘ φ'_q`, and `(a - b J)⁻¹ = (a + b J) / r²`; the factor `r`
-  of the `L²` isometry `TauCeti.Floer.positiveEndChartLp` leaves `(a + b J) / r`, a rotation by the
+  of the `L²` isometry `TauCeti.ConformalBandChart.lp` leaves `(a + b J) / r`, a rotation by the
   structure `J`.
 * **The end model.** For loops `J_t` and `S_t`, the end model `TauCeti.Floer.endModelCoeff` is the
   coefficient field `r⁻¹ (a + b J_t) ∘ M(t)` of the stationary cylinder operator
@@ -162,7 +162,8 @@ omit [FiniteDimensional ℝ V] in
 differ by at most the difference of their weighted conformal scales `r √ρ` plus twice the
 difference of the unit tangents of the chart. -/
 theorem norm_endTransferCoeff_one_sub_le (q : Puncture) (ζ ζ' : ℝ × ℝ) :
-    ‖endTransferCoeff (V := V) q (fun _ ↦ 1) ζ - endTransferCoeff q (fun _ ↦ 1) ζ'‖ ≤
+    ‖(positiveEndBandChart q).transferCoeff (V := V) cylindricalWeight (fun _ ↦ 1) ζ -
+        (positiveEndBandChart q).transferCoeff cylindricalWeight (fun _ ↦ 1) ζ'‖ ≤
       |positiveEndChartScale q ζ * √(cylindricalWeight (positiveEndChart q ζ)) -
           positiveEndChartScale q ζ' * √(cylindricalWeight (positiveEndChart q ζ'))| +
         2 * ‖endUnitTangent q ζ - endUnitTangent q ζ'‖ := by
@@ -175,8 +176,8 @@ theorem norm_endTransferCoeff_one_sub_le (q : Puncture) (ζ ζ' : ℝ × ℝ) :
   have hv1 : ‖v.1‖ ≤ ‖v‖ := norm_fst_le v
   have hv2 : ‖v.2.1‖ ≤ ‖v‖ := (norm_fst_le v.2).trans (norm_snd_le v)
   have hv3 : ‖v.2.2‖ ≤ ‖v‖ := (norm_snd_le v.2).trans (norm_snd_le v)
-  simp only [sub_apply, endTransferCoeff_apply, fderiv_const_apply, zero_apply, mul_zero,
-    zero_smul, zero_add, mul_one, one_mul]
+  simp only [sub_apply, ConformalBandChart.transferCoeff_apply, fderiv_const_apply, zero_apply,
+    mul_zero, zero_smul, zero_add, mul_one, one_mul]
   have hu (ζ : ℝ × ℝ) : endUnitTangent q ζ =
       ((fderiv ℝ (positiveEndChart q) ζ (1, 0)).1 / positiveEndChartScale q ζ,
         (fderiv ℝ (positiveEndChart q) ζ (1, 0)).2 / positiveEndChartScale q ζ) := by
@@ -439,7 +440,8 @@ theorem floerConformalJetCoeff_positiveEndChart_comp_endTransferCoeff (ω : Symp
         (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
         (fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x 1)
         (fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x Complex.I) u
-        (positiveEndChart q ζ)).comp (endTransferCoeff q β ζ) =
+        (positiveEndChart q ζ)).comp
+            ((positiveEndBandChart q).transferCoeff cylindricalWeight β ζ) =
       ((positiveEndChartScale q ζ)⁻¹ •
           ((fderiv ℝ (positiveEndChart q) ζ (1, 0)).1 • ContinuousLinearMap.id ℝ V +
             (fderiv ℝ (positiveEndChart q) ζ (1, 0)).2 • (J (positiveEndChart q ζ)
@@ -452,8 +454,9 @@ theorem floerConformalJetCoeff_positiveEndChart_comp_endTransferCoeff (ω : Symp
   -- The Jacobian of the chart is `a² + b² = r²`.
   have hdet := sq_positiveEndChartScale_eq_sq_add_sq q ζ
   refine ContinuousLinearMap.ext fun v ↦ ?_
-  simp only [ContinuousLinearMap.comp_apply, floerConformalJetCoeff_apply, endTransferCoeff_apply,
-    floerJetCoeff_apply, Function.comp_apply, smul_apply, add_apply,
+  simp only [ContinuousLinearMap.comp_apply, floerConformalJetCoeff_apply,
+    ConformalBandChart.transferCoeff_apply, floerJetCoeff_apply, Function.comp_apply, smul_apply,
+    add_apply,
     ContinuousLinearMap.id_apply, hβ, hdβ, zero_apply, mul_zero, zero_smul, zero_add, one_mul,
     ω.floerLinearizationCoeff_comp_positiveEndChart_apply hH hHs hζ hu hfl v.1, map_smul,
     LinearMap.coe_toContinuousLinearMap', smul_smul]
@@ -500,7 +503,8 @@ theorem norm_floerConformalJetCoeff_comp_endTransferCoeff_sub_le (ω : Symplecti
     (x : ℝ → V) (S : ℝ → V →L[ℝ] V) :
     ‖(ω.floerConformalJetCoeff cylindricalWeight
           (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u
-          (positiveEndChart q ζ)).comp (endTransferCoeff q β ζ) -
+          (positiveEndChart q ζ)).comp
+              ((positiveEndBandChart q).transferCoeff cylindricalWeight β ζ) -
         endModelCoeff q (fun t ↦ Jq t (x t)) S ζ‖ ≤
       (1 + ‖(Jq ζ.2 (u (positiveEndChart q ζ))).toLinearMap.toContinuousLinearMap‖) *
           ‖ω.floerJetCoeff (fun w y ↦ (Jq w.2 y).toLinearMap.toContinuousLinearMap)
@@ -596,7 +600,8 @@ theorem eventually_forall_norm_floerConformalJetCoeff_comp_endTransferCoeff_sub_
     ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1,
       ‖(ω.floerConformalJetCoeff cylindricalWeight
           (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u
-          (positiveEndChart q (s, t))).comp (endTransferCoeff q β (s, t)) -
+          (positiveEndChart q (s, t))).comp
+              ((positiveEndBandChart q).transferCoeff cylindricalWeight β (s, t)) -
         endModelCoeff q (fun t ↦ Jq t (x t))
           (fun t ↦ fderiv ℝ (ω.hamiltonianVectorField (positiveEndHamiltonian H q t)) (x t))
           (s, t)‖ < ε := by

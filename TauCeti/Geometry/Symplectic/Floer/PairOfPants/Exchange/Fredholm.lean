@@ -166,8 +166,10 @@ chart with the cutoff `1` has norm at most `4π + 2`. -/
 private theorem norm_endTransferCoeff_inf_one_le {V : Type*} [NormedAddCommGroup V]
     [NormedSpace ℝ V] {ζ : ℝ × ℝ}
     (h4 : weightNormSq (Complex.equivRealProdCLM.symm (positiveEndChart inf ζ)) ≤ 4) :
-    ‖endTransferCoeff (V := V) inf (fun _ ↦ 1) ζ‖ ≤ 4 * π + 2 := by
-  have h := norm_endTransferCoeff_le (V := V) inf (fun _ ↦ 1) ζ
+    ‖(positiveEndBandChart inf).transferCoeff (V := V) cylindricalWeight (fun _ ↦ 1) ζ‖ ≤
+      4 * π + 2 := by
+  have h := (positiveEndBandChart inf).norm_transferCoeff_le (V := V) cylindricalWeight
+    (fun _ ↦ 1) ζ
   simp only [abs_one, mul_one, fderiv_const_apply, norm_zero, mul_zero, add_zero,
     positiveEndChartScale_inf_mul_sqrt_cylindricalWeight] at h
   have hs : √(weightNormSq (Complex.equivRealProdCLM.symm (positiveEndChart inf ζ))) ≤ 2 := by
@@ -185,7 +187,8 @@ private theorem norm_endTransferCoeff_inf_one_sub_le_of_eq_add {V : Type*} [Norm
     (hZ : Complex.equivRealProdCLM.symm (positiveEndChart inf ζ) = Z)
     (h1 : |√(weightNormSq Z) - √(weightNormSq (Z - c))| < η)
     (he : ‖endUnitTangent inf ζ - endUnitTangent inf ζ'‖ < η) :
-    ‖endTransferCoeff (V := V) inf (fun _ ↦ 1) ζ - endTransferCoeff inf (fun _ ↦ 1) ζ'‖ ≤
+    ‖(positiveEndBandChart inf).transferCoeff (V := V) cylindricalWeight (fun _ ↦ 1) ζ -
+        (positiveEndBandChart inf).transferCoeff cylindricalWeight (fun _ ↦ 1) ζ'‖ ≤
       2 * π * η + 2 * η := by
   subst hZ
   refine (norm_endTransferCoeff_one_sub_le inf ζ ζ').trans ?_
@@ -251,13 +254,15 @@ private theorem norm_floerConformalJetCoeff_comp_endTransferCoeff_sub_le_of_eq_a
     (hg : ‖G ζ' - G ζ‖ < η)
     (h5 : ‖(ω.floerConformalJetCoeff cylindricalWeight (fun z ↦ J (z + (c, 0)))
         (fun z ↦ Ks (z + (c, 0))) (fun z ↦ Kt (z + (c, 0))) (fun z ↦ u (z + (c, 0)))
-        (positiveEndChart inf ζ')).comp (endTransferCoeff inf (fun _ ↦ 1) ζ') - G ζ'‖ ≤ ε / 4) :
+        (positiveEndChart inf ζ')).comp
+            ((positiveEndBandChart inf).transferCoeff cylindricalWeight (fun _ ↦ 1) ζ') - G ζ'‖ ≤
+          ε / 4) :
     ‖(ω.floerConformalJetCoeff cylindricalWeight J Ks Kt u (positiveEndChart inf ζ)).comp
-        (endTransferCoeff inf (fun _ ↦ 1) ζ) - G ζ‖ ≤ ε := by
+        ((positiveEndBandChart inf).transferCoeff cylindricalWeight (fun _ ↦ 1) ζ) - G ζ‖ ≤ ε := by
   set M := ω.floerConformalJetCoeff cylindricalWeight J Ks Kt u
   set M' := ω.floerConformalJetCoeff cylindricalWeight (fun z ↦ J (z + (c, 0)))
     (fun z ↦ Ks (z + (c, 0))) (fun z ↦ Kt (z + (c, 0))) (fun z ↦ u (z + (c, 0)))
-  set T := fun ζ ↦ endTransferCoeff (V := V) inf (fun _ ↦ 1) ζ
+  set T := fun ζ ↦ (positiveEndBandChart inf).transferCoeff (V := V) cylindricalWeight (fun _ ↦ 1) ζ
   subst hZ
   have hW := equivRealProdCLM_symm_positiveEndChart_inf_eq_sub hζζ'
   have hZ0 : 0 < ‖Complex.equivRealProdCLM.symm (positiveEndChart inf ζ)‖ := by
@@ -325,7 +330,8 @@ private theorem eventually_forall_norm_floerConformalJetCoeff_comp_add_comp_endT
       ‖(ω.floerConformalJetCoeff cylindricalWeight
           (fun z y ↦ (J (z + (c, 0)) y).toLinearMap.toContinuousLinearMap)
           (fun z ↦ Ks (z + (c, 0))) (fun z ↦ Kt (z + (c, 0))) (fun z ↦ u (z + (c, 0)))
-          (positiveEndChart inf (s, t))).comp (endTransferCoeff inf (fun _ ↦ 1) (s, t)) -
+          (positiveEndChart inf (s, t))).comp
+              ((positiveEndBandChart inf).transferCoeff cylindricalWeight (fun _ ↦ 1) (s, t)) -
         endModelCoeff inf (fun t ↦ Je t (x t))
           (fun t ↦ fderiv ℝ (ω.hamiltonianVectorField (positiveEndHamiltonian H inf t)) (x t))
           (s, t)‖ < ε :=
@@ -385,7 +391,8 @@ theorem exists_ae_norm_floerConformalJetCoeff_comp_endTransferCoeff_sub_le_of_re
     ∃ T₀ : ℝ, ∀ᵐ ζ ∂stripMeasure, T₀ < ζ.1 →
       ‖(ω.floerConformalJetCoeff cylindricalWeight
           (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u
-          (positiveEndChart inf ζ)).comp (endTransferCoeff inf (fun _ ↦ 1) ζ) -
+          (positiveEndChart inf ζ)).comp
+              ((positiveEndBandChart inf).transferCoeff cylindricalWeight (fun _ ↦ 1) ζ) -
         endModelCoeff inf (fun t ↦ Je t (x t))
           (fun t ↦ fderiv ℝ (ω.hamiltonianVectorField (positiveEndHamiltonian H inf t)) (x t))
           ζ‖ ≤ ε := by
@@ -394,7 +401,7 @@ theorem exists_ae_norm_floerConformalJetCoeff_comp_endTransferCoeff_sub_le_of_re
     fun t ↦ fderiv ℝ (ω.hamiltonianVectorField (positiveEndHamiltonian H inf t)) (x t) with hS_def
   -- The coefficient field is essentially bounded along the end chart, by `B ≥ 1`.
   have hMb := ae_le_lpNorm_exponent_top
-    (hM.comp_quasiMeasurePreserving_top (quasiMeasurePreserving_positiveEndChart inf))
+    (hM.comp_quasiMeasurePreserving_top (positiveEndBandChart inf).quasiMeasurePreserving_chart)
   set B := lpNorm (ω.floerConformalJetCoeff cylindricalWeight
     (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u ∘ positiveEndChart inf) ∞
       stripMeasure + 1
