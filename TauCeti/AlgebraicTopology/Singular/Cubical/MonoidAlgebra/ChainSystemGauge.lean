@@ -118,7 +118,7 @@ theorem twistingCocycle_gauge (S : TwistingChainSystem ind ι R) (u : P → Rˣ)
         (fun x ↦ Units.map (algebraMap R (normalizedCubicalChainAlgebra G R)).toMonoidHom (u x))
         (fun x ↦ by
           rw [Units.coe_map]
-          exact algebraMap_mem_cubicalChainGrading_zero (u x : R))
+          exact SetLike.algebraMap_mem_graded (R := normalizedCubicalChainAlgebra G R) _ (u x : R))
         (fun x ↦ by
           rw [Units.coe_map]
           exact (cubicalChain_isDGAlgebra G R).map_algebraMap (u x : R)) :=

@@ -104,7 +104,7 @@ noncomputable def dgMorseComplexIsoOfGauge
     (fun x ↦ Units.map (algebraMap R (loopChainAlgebra Y y₀ R)).toMonoidHom (u x))
     (fun x ↦ by
       rw [Units.coe_map]
-      exact algebraMap_mem_cubicalChainGrading_zero (u x : R))
+      exact SetLike.algebraMap_mem_graded (R := loopChainAlgebra Y y₀ R) _ (u x : R))
     (fun x ↦ by
       rw [Units.coe_map]
       exact (loopChain_isDGAlgebra Y y₀ R).map_algebraMap (u x : R))
@@ -122,7 +122,7 @@ theorem dgMorseComplexIsoOfGauge_hom
         (fun x ↦ Units.map (algebraMap R (loopChainAlgebra Y y₀ R)).toMonoidHom (u x))
         (fun x ↦ by
           rw [Units.coe_map]
-          exact algebraMap_mem_cubicalChainGrading_zero (u x : R))
+          exact SetLike.algebraMap_mem_graded (R := loopChainAlgebra Y y₀ R) _ (u x : R))
         (fun x ↦ by
           rw [Units.coe_map]
           exact (loopChain_isDGAlgebra Y y₀ R).map_algebraMap (u x : R))
