@@ -117,7 +117,7 @@ def pointsEquiv (S : CommAlgCat.{w} R) :
   toMatrix_matrixLinearEquivOfBasis (b.baseChange S) _
 
 /-- The ambient matrix of the point corresponding to a Lie automorphism is its basis matrix. -/
-@[simp] theorem coe_pointsEquiv_symm (S : CommAlgCat.{w} R)
+@[simp↓] theorem coe_pointsEquiv_symm (S : CommAlgCat.{w} R)
     (e : (S ⊗[R] L) ≃ₗ⁅S⁆ (S ⊗[R] L)) :
     (GeneralLinear.hopfIdealPointsSubgroupMulEquiv n _ S ((pointsEquiv b S).symm e)).val.val =
       LinearMap.toMatrix (b.baseChange S) (b.baseChange S) e.toLinearEquiv.toLinearMap := by
