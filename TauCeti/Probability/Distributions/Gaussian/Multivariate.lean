@@ -101,6 +101,11 @@ instance {T : Type*} [DecidableEq T] (m : T → ℝ) (C : T → T → ℝ) (I : 
   unfold gaussianProjectiveFamily
   infer_instance
 
+instance {T : Type*} [DecidableEq T] (m : T → ℝ) (C : T → T → ℝ) (I : Finset T) :
+    IsGaussian (gaussianProjectiveFamily m C I) := by
+  rw [gaussianProjectiveFamily_def]
+  exact isGaussian_map_equiv (EuclideanSpace.equiv I ℝ)
+
 /-- The finite-dimensional Gaussian laws from a positive-semidefinite covariance kernel are
 consistent under restriction to smaller finite index sets. -/
 theorem isProjectiveMeasureFamily_gaussianProjectiveFamily {T : Type*} [DecidableEq T]

@@ -10,13 +10,13 @@ public import Mathlib.MeasureTheory.Measure.NullMeasurable
 public import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Def
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 public import Mathlib.Probability.Independence.Basic
+public import TauCeti.Probability.Distributions.Gaussian.Multivariate
 
 import Mathlib.Probability.Distributions.Gaussian.Fernique
 import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
 import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Independence
 import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
 import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Independence
-import TauCeti.Probability.Distributions.Gaussian.Multivariate
 import TauCeti.Probability.HasLaw
 
 /-!
@@ -142,11 +142,12 @@ projective limit of the multivariate Gaussian laws whose means and covariance ma
 of the process. -/
 theorem isProjectiveLimit_map_multivariateGaussian [DecidableEq T] {Z : T → Ω → ℝ}
     (hZm : AEMeasurable (fun ω t ↦ Z t ω) P) (hZ : IsGaussianProcess Z P) :
-    IsProjectiveLimit (P.map fun ω t ↦ Z t ω) fun I : Finset T ↦
-      (multivariateGaussian (WithLp.toLp 2 fun i : I ↦ P[Z i])
-        (Matrix.of fun i j : I ↦ cov[Z i, Z j; P])).map (EuclideanSpace.equiv I ℝ) := by
+    IsProjectiveLimit (P.map fun ω t ↦ Z t ω)
+      (TauCeti.Probability.gaussianProjectiveFamily (fun t ↦ P[Z t])
+        (fun s t ↦ cov[Z s, Z t; P])) := by
   intro I
-  beta_reduce
+  rw [TauCeti.Probability.gaussianProjectiveFamily_def]
+  conv_rhs => simp only [Finset.restrict_def, Matrix.submatrix, Matrix.of_apply]
   have hR : AEMeasurable (fun ω ↦ WithLp.toLp 2 fun i : I ↦ Z i ω) P :=
     (EuclideanSpace.equiv I ℝ).symm.continuous.measurable.comp_aemeasurable
       (hZ.hasGaussianLaw I).aemeasurable

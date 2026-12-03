@@ -9,7 +9,6 @@ public import Mathlib.MeasureTheory.Constructions.Projective
 public import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Def
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 public import Mathlib.Probability.Moments.Covariance
-public import TauCeti.Probability.RandomField.Basic
 import Mathlib.MeasureTheory.Constructions.KolmogorovExtension
 import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
 import Mathlib.Probability.Moments.Variance
@@ -29,9 +28,6 @@ with an almost everywhere measurable path map is determined by its mean and cova
 
 ## Main results
 
-* `ProbabilityTheory.IsGaussianProcess.isProjectiveLimit_map_multivariateGaussian`: the law on
-  `T → ℝ` of a real Gaussian process with an almost everywhere measurable path map is the
-  projective limit of the multivariate Gaussian laws with its means and covariances.
 * `TauCeti.exists_isGaussianProcess_coord`: for every `m : T → ℝ` and positive semidefinite
   `C : T → T → ℝ` there is a probability measure on `T → ℝ` under which the coordinate process
   is Gaussian with mean `m` and covariance `C`.
@@ -88,8 +84,7 @@ theorem exists_isGaussianProcess_coord (m : T → ℝ) (C : T → T → ℝ)
   refine ⟨P, inferInstance, ⟨fun I ↦ ⟨I.measurable_restrict.aemeasurable, ?_⟩⟩, fun t ↦ ?_,
     fun s t ↦ ?_⟩
   · rw [hP I]
-    simp only [family, TauCeti.Probability.gaussianProjectiveFamily_def]
-    exact isGaussian_map_equiv (EuclideanSpace.equiv I ℝ)
+    infer_instance
   · let i : ({t} : Finset T) := ⟨t, Finset.mem_singleton_self t⟩
     have heval := (measurePreserving_eval_multivariateGaussian (hS {t}) (i := i)).comp (hEucl {t})
     rw [(⟨heval.measurable.aemeasurable, heval.map_eq⟩ : HasLaw (fun ω : T → ℝ ↦ ω t) _ P)
