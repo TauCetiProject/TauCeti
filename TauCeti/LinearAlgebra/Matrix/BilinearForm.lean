@@ -9,7 +9,6 @@ public import Mathlib.Algebra.DirectSum.Module
 public import Mathlib.Data.Matrix.Block
 public import Mathlib.LinearAlgebra.BilinearForm.IsometryEquiv
 public import Mathlib.LinearAlgebra.Matrix.BilinearForm
-public import Mathlib.LinearAlgebra.QuadraticForm.Basic
 import Mathlib.LinearAlgebra.Determinant
 import Mathlib.Tactic.LinearCombination
 import TauCeti.LinearAlgebra.BilinearForm.Dual.Basis
@@ -91,8 +90,6 @@ by a Gram matrix.
   is nondegenerate exactly when the determinant of its Gram matrix is nonzero.
 * `LinearMap.BilinForm.apply_inv_toMatrix'_mulVec`: pairing with the inverse Gram matrix applied
   to `y` is the dot product with `y`.
-* `QuadraticMap.map_add_inv_toMatrix'_mulVec`: completing the square,
-  `Q (x + A⁻¹ y) = Q x + x ⬝ᵥ y + Q (A⁻¹ y)` for `A` the Gram matrix of the polar form of `Q`.
 * `LinearMap.BilinForm.toMatrix_collectedBasis`: the Gram matrix of a form in a basis collected
   from a pairwise orthogonal internal direct sum is block diagonal, with the Gram matrices of the
   summands as blocks.
@@ -377,16 +374,6 @@ theorem apply_inv_toMatrix'_mulVec {R n : Type*} [CommRing R] [Fintype n] [Decid
     B x ((toMatrix' B)⁻¹ *ᵥ y) = x ⬝ᵥ y := by
   simpa [mulVec_mulVec, mul_nonsing_inv _ hB] using
     Matrix.toBilin'_apply' (toMatrix' B) x ((toMatrix' B)⁻¹ *ᵥ y)
-
-/-- **Completing the square.** If the Gram matrix `A` of the polar form of a quadratic map `Q` on
-`n → R` has unit determinant, then `Q (x + A⁻¹ y) = Q x + x ⬝ᵥ y + Q (A⁻¹ y)`. -/
-theorem _root_.QuadraticMap.map_add_inv_toMatrix'_mulVec {R n : Type*} [CommRing R] [Fintype n]
-    [DecidableEq n] {Q : QuadraticMap R (n → R) R}
-    (hQ : IsUnit (toMatrix' (QuadraticMap.polarBilin Q)).det) (x y : n → R) :
-    Q (x + (toMatrix' (QuadraticMap.polarBilin Q))⁻¹ *ᵥ y) =
-      Q x + x ⬝ᵥ y + Q ((toMatrix' (QuadraticMap.polarBilin Q))⁻¹ *ᵥ y) := by
-  rw [QuadraticMap.map_add Q, ← QuadraticMap.polarBilin_apply_apply, apply_inv_toMatrix'_mulVec hQ]
-  ring
 
 section CollectedBasis
 

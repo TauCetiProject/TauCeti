@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.LocalField.AddChar.Fourier
 public import TauCeti.NumberTheory.LocalField.AddChar.WeilIndex
 import TauCeti.LinearAlgebra.Matrix.BilinearForm
 import TauCeti.LinearAlgebra.Matrix.Dual
+import TauCeti.LinearAlgebra.QuadraticForm.Matrix
 import TauCeti.NumberTheory.LocalField.Topology
 import TauCeti.Topology.Algebra.AddChar
 import TauCeti.Topology.Algebra.QuadraticForm.Continuity
@@ -31,7 +32,7 @@ that is, for every Schwartz–Bruhat function `f` with transform `f^ (x) = ∫ �
 (`AddChar.integral_mul_fourierIntegral_eq_weilIndex_mul`). Here `f^` is Mathlib's
 `VectorFourier.fourierIntegral` for the character `ψ⁻¹` and the dot product, whose kernel
 `ψ⁻¹ (-(y · x))` is `ψ (x · y)` (`VectorFourier.fourierIntegral_inv_dotProductBilin` in
-`TauCeti/NumberTheory/LocalField/AddChar/CoordinateSpace.lean`).
+`TauCeti/Analysis/Fourier/CharacterAnnihilator.lean`).
 
 The proof completes the square. The transform `f^` has compact support
 (`VectorFourier.hasCompactSupport_fourierIntegral_of_isLocallyConstant`), so the left side is an
