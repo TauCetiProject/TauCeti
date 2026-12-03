@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Normed.Operator.Compact.Basic
 public import Mathlib.Analysis.Normed.Operator.Compact.FredholmAlternative
 public import Mathlib.Analysis.Complex.Basic
+import Mathlib.Analysis.Normed.Operator.Banach
 import Mathlib.Data.Set.Countable
 import TauCeti.Analysis.Normed.Operator.Compact.RieszTheory
 import TauCeti.LinearAlgebra.Eigenspace.KernelChain
@@ -25,7 +26,8 @@ eigenvectors `v n` with distinct eigenvalues `μ n`, the kernels of the operator
 `IsCompactOperator.exists_succ_eq_of_ascending_chain` rules out when the `μ n` are bounded away
 from zero. On a complete ambient space, the Fredholm alternative then shows that the spectrum is
 countable and can accumulate only at zero, still without completeness of `𝕜`. In particular,
-each nonzero point `μ` forms a clopen part `{μ}` of the spectrum.
+each nonzero point `μ` forms a clopen part `{μ}` of the spectrum. The same alternative makes
+`1 - K` invertible as soon as it is injective (`IsCompactOperator.isUnit_one_sub_iff_injective`).
 
 ## References
 
@@ -104,6 +106,19 @@ theorem countable_spectrum (hK : IsCompactOperator K) : (spectrum 𝕜 K).Counta
   by_cases hzero : μ = 0
   · exact Or.inl hzero
   · exact Or.inr ((hK.hasEigenvalue_iff_mem_spectrum hzero).mpr hμ)
+
+/-- For a compact operator `K` on a Banach space over a nontrivially normed field, `1 - K` is
+invertible as soon as it is injective (Kress, *Linear Integral Equations*, Theorem 3.4). -/
+theorem isUnit_one_sub_iff_injective (hK : IsCompactOperator K) :
+    IsUnit (1 - K) ↔ Function.Injective (1 - K : E →L[𝕜] E) := by
+  refine ⟨fun h ↦ (ContinuousLinearMap.isUnit_iff_bijective.1 h).1, fun h ↦ ?_⟩
+  have hnot : ¬ Module.End.HasEigenvalue (K : Module.End 𝕜 E) 1 := fun he ↦ by
+    obtain ⟨x, hx⟩ := he.exists_hasEigenvector
+    refine hx.2 (h ?_)
+    have hKx : K x = x := by simpa using Module.End.mem_eigenspace_iff.1 hx.1
+    rw [map_zero, sub_apply, one_apply_eq_self, hKx, sub_self]
+  simpa [spectrum.mem_resolventSet_iff] using
+    (hK.hasEigenvalue_or_mem_resolventSet one_ne_zero).resolve_left hnot
 
 open Filter Topology in
 /-- Zero is the only possible accumulation point of the spectrum of a compact operator on a Banach
