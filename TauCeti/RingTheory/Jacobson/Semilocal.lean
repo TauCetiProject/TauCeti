@@ -105,10 +105,11 @@ theorem jacobson_le_iff_isMaximal_of_isPrime (R : Type u) [CommRing R] [IsSemilo
   refine ⟨?_, fun h ↦ haveI := h; Ring.jacobson_le_of_isMaximal P⟩
   intro h
   let q := Ideal.Quotient.mk (Ring.jacobson R)
-  have hprime : (P.map q).IsPrime := Ideal.isPrime_map_quotientMk_of_isPrime h
+  have : (P.map q).IsPrime := Ideal.isPrime_map_quotientMk_of_isPrime h
+  -- The radical quotient is semisimple by `IsSemilocalRing.isSemisimpleRing`, hence Artinian.
   have hmaximal : (P.map q).IsMaximal := IsArtinianRing.isMaximal_of_isPrime _
   rw [← Ideal.comap_map_mk h]
-  exact Ideal.comap_isMaximal_of_surjective q Ideal.Quotient.mk_surjective
+  exact Ideal.comap_isMaximal_of_surjective q Ideal.Quotient.mk_surjective (H := hmaximal)
 
 /-- **A commutative ring is semilocal exactly when it has finitely many maximal ideals** (Lam,
 Proposition (20.2)), matching the convention `Finite (MaximalSpectrum R)` of commutative algebra
