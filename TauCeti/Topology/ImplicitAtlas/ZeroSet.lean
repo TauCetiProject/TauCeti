@@ -14,7 +14,7 @@ import Mathlib.Analysis.Calculus.ContDiff.RCLike
 import Mathlib.Analysis.Calculus.FDeriv.Comp
 import Mathlib.Analysis.Calculus.FDeriv.Linear
 import TauCeti.Analysis.Normed.Operator.Surjective
-import TauCeti.RepresentationTheory.Pi.External
+import TauCeti.Topology.Algebra.Module.ExtendByZero
 
 /-!
 # The zero-set atlas of a smooth map
@@ -59,8 +59,8 @@ zero the atlas is regular without thickening.
 
 Only a trivial bundle over an open subset of a vector space is treated here, without boundary.
 The zero-set atlas of a section of a vector bundle over a manifold, with or without boundary, its
-smooth enhancement and the comparison of its virtual class with the Euler class, which are the
-other parts of the roadmap item, are not constructed here.
+smooth enhancement and the comparison of its virtual class with the Euler class are not
+constructed here.
 
 ## References
 
@@ -84,6 +84,7 @@ Definition 5.3.1): for every index `α`, an open set `V_α ⊆ V` (`domain α`) 
 `λ_α : V → (E_α →L F)` of linear maps (`map α`) which is `C¹` on `V_α`. As for the total
 functions of `PartialEquiv` and `ContDiffOn`, only the values of `λ_α` on `V_α` enter the
 thickenings, their regular loci and the atlas. -/
+@[ext]
 structure ThickeningData where
   /-- The open set `V_α` over which the datum `α` thickens. -/
   domain : A → Set V
@@ -124,6 +125,7 @@ theorem mem_thickeningDomain {I : Finset A} {p : V × ((α : I) → E α)} :
 variable {D U s} in
 /-- A point lies in the thickening when it lies in its domain and the thickened section vanishes
 there. -/
+@[simp]
 theorem mem_thickening {I : Finset A} {p : V × ((α : I) → E α)} :
     p ∈ D.thickening U s I ↔ p ∈ D.thickeningDomain U I ∧ D.thickenedSection s I p = 0 :=
   Iff.rfl
@@ -225,70 +227,38 @@ theorem mem_regLocus_empty_iff (hU : IsOpen U) (hs : ContDiffOn ℝ 1 s U)
     Prod.ext rfl (funext fun α ↦ (Finset.notMem_empty _ α.property).elim)
   have hb : (x.val.1, 0) ∈ D.thickeningDomain U ∅ := hx ▸ x.property.1
   rw [mem_regLocus, hx, surjective_fderiv_thickenedSection_zero_iff hU hs hb]
-  simp only [Finset.univ_eq_empty, Finset.sum_empty, add_zero, exists_const]
-  rfl
+  simp only [Finset.univ_eq_empty, Finset.sum_empty, add_zero, exists_const, Surjective]
 
 /-! ### Extension by zero -/
 
-open scoped Classical in
-/-- The extension by zero `E_I → E_J` along `I ⊆ J`: the linear map
-`Representation.externalPiExtend` for the trivial actions, which is continuous. -/
-private noncomputable def extendZero {I J : Finset A} (h : I ⊆ J) :
-    ((α : I) → E α) →L[ℝ] ((α : J) → E α) where
-  toLinearMap :=
-    (Representation.externalPiExtend (fun α : A ↦ (1 : Representation ℝ Unit (E α))) h).toLinearMap
-  cont := continuous_pi fun α ↦ by
-    by_cases hα : α.val ∈ I
-    · simpa [hα] using continuous_apply (⟨α.val, hα⟩ : I)
-    · simpa [hα] using continuous_const
-
-private theorem extendZero_apply_of_mem {I J : Finset A} (h : I ⊆ J) (e : (α : I) → E α)
-    {α : J} (hα : α.val ∈ I) : extendZero h e α = e ⟨α.val, hα⟩ := by
-  simp [extendZero, hα]
-
-private theorem extendZero_apply_of_notMem {I J : Finset A} (h : I ⊆ J) (e : (α : I) → E α)
-    {α : J} (hα : α.val ∉ I) : extendZero h e α = 0 := by
-  simp [extendZero, hα]
-
-private theorem restrict₂_extendZero {I J : Finset A} (h : I ⊆ J) (e : (α : I) → E α) :
-    Finset.restrict₂ (π := E) h (extendZero h e) = e :=
-  funext fun α ↦ extendZero_apply_of_mem h e α.property
-
-private theorem extendZero_restrict₂ {I J : Finset A} (h : I ⊆ J) {e : (α : J) → E α}
-    (he : ∀ α : J, α.val ∉ I → e α = 0) : extendZero h (Finset.restrict₂ (π := E) h e) = e := by
-  funext α
-  by_cases hα : α.val ∈ I
-  · rw [extendZero_apply_of_mem h _ hα]
-    rfl
-  · rw [extendZero_apply_of_notMem h _ hα, he α hα]
-
 variable (D s) in
 /-- Extending the obstruction coordinates by zero does not change the thickened section. -/
-private theorem thickenedSection_extendZero {I J : Finset A} (h : I ⊆ J) (b : V)
-    (e : (α : I) → E α) :
-    D.thickenedSection s J (b, extendZero h e) = D.thickenedSection s I (b, e) := by
+private theorem thickenedSection_extendByZero₂ [DecidableEq A] {I J : Finset A} (h : I ⊆ J)
+    (b : V) (e : (α : I) → E α) :
+    D.thickenedSection s J (b, Finset.extendByZero₂ J e) = D.thickenedSection s I (b, e) := by
   simp only [thickenedSection]
   congr 1
   refine (Fintype.sum_of_injective (fun α : I ↦ (⟨α.val, h α.property⟩ : J))
     (fun α β hαβ ↦ Subtype.ext (congrArg Subtype.val hαβ :)) _ _ (fun α hα ↦ ?_)
     (fun α ↦ ?_)).symm
   · have hαI : α.val ∉ I := fun hαI ↦ hα ⟨⟨α.val, hαI⟩, rfl⟩
-    simp [extendZero_apply_of_notMem h e hαI]
-  · simp [extendZero_apply_of_mem h e (α := ⟨α.val, h α.property⟩) α.property]
+    simp [Finset.extendByZero₂_of_notMem e α hαI]
+  · simp
 
 /-- Forgetting the coordinates `e_(J \ I)` of a point of `X_J` at which they vanish gives a
 point of `X_I`. -/
 theorem restrict₂_mem_thickening {I J : Finset A} (h : I ⊆ J) {p : V × ((α : J) → E α)}
     (hp : p ∈ D.thickening U s J) (hz : ∀ α : J, α.val ∉ I → p.2 α = 0) :
     (p.1, Finset.restrict₂ (π := E) h p.2) ∈ D.thickening U s I := by
+  classical
   refine ⟨⟨hp.1.1, fun α ↦ hp.1.2 ⟨α.val, h α.property⟩⟩, ?_⟩
-  rw [← thickenedSection_extendZero D s h, extendZero_restrict₂ h hz]
+  rw [← thickenedSection_extendByZero₂ D s h, Finset.extendByZero₂_restrict₂ h hz]
   exact hp.2
 
-private theorem extendZero_mem_thickening {I J : Finset A} (h : I ⊆ J)
+private theorem extendByZero₂_mem_thickening [DecidableEq A] {I J : Finset A} (h : I ⊆ J)
     {q : V × ((α : I) → E α)} (hq : q ∈ D.thickening U s I) (hJ : ∀ α : J, q.1 ∈ D.domain α) :
-    (q.1, extendZero h q.2) ∈ D.thickening U s J :=
-  ⟨⟨hq.1.1, hJ⟩, (thickenedSection_extendZero D s h q.1 q.2).trans hq.2⟩
+    (q.1, Finset.extendByZero₂ J q.2) ∈ D.thickening U s J :=
+  ⟨⟨hq.1.1, hJ⟩, (thickenedSection_extendByZero₂ D s h q.1 q.2).trans hq.2⟩
 
 /-! ### The footprint maps -/
 
@@ -321,13 +291,14 @@ theorem continuous_footprintMap {I J : Finset A} (h : I ⊆ J) :
 `⋂_(α ∈ J) V_α`. -/
 theorem range_footprintMap {I J : Finset A} (h : I ⊆ J) :
     range (D.footprintMap U s h) = {y | ∀ α : J, y.val.1 ∈ D.domain α} := by
+  classical
   ext y
   refine ⟨?_, fun hy ↦ ?_⟩
   · rintro ⟨x, rfl⟩ α
     exact x.val.property.1.2 α
-  · refine ⟨⟨⟨_, extendZero_mem_thickening h y.property hy⟩,
-      mem_kuranishiZeroSet.2 fun α hα ↦ extendZero_apply_of_notMem h _ hα⟩, ?_⟩
-    exact Subtype.ext (Prod.ext rfl (restrict₂_extendZero h _))
+  · refine ⟨⟨⟨_, extendByZero₂_mem_thickening h y.property hy⟩,
+      mem_kuranishiZeroSet.2 fun α hα ↦ Finset.extendByZero₂_of_notMem _ α hα⟩, ?_⟩
+    exact Subtype.ext (Prod.ext rfl (Finset.restrict₂_extendByZero₂ h _))
 
 /-- The image `U_IJ` of the footprint map is open. -/
 theorem isOpen_range_footprintMap {I J : Finset A} (h : I ⊆ J) :
@@ -361,45 +332,50 @@ theorem footprintMap_mem_range_iff {I J K : Finset A} (hIJ : I ⊆ J) (hJK : J �
 /-- The footprint map `ψ_IJ` is injective: the coordinates it forgets vanish on `Z_IJ`. -/
 theorem footprintMap_injective {I J : Finset A} (h : I ⊆ J) :
     Injective (D.footprintMap U s h) := by
+  classical
   intro x y hxy
   have h₁ := congrArg (fun z : D.thickening U s I ↦ z.val.1) hxy
-  have h₂ := congrArg (fun z : D.thickening U s I ↦ extendZero h z.val.2) hxy
+  have h₂ := congrArg (fun z : D.thickening U s I ↦ Finset.extendByZero₂ J z.val.2) hxy
   simp only [coe_footprintMap] at h₁ h₂
-  rw [extendZero_restrict₂ (e := x.val.val.2) h fun α hα ↦ mem_kuranishiZeroSet.1 x.property α hα,
-    extendZero_restrict₂ (e := y.val.val.2) h fun α hα ↦
+  rw [Finset.extendByZero₂_restrict₂ (f := x.val.val.2) h fun α hα ↦
+      mem_kuranishiZeroSet.1 x.property α hα,
+    Finset.extendByZero₂_restrict₂ (f := y.val.val.2) h fun α hα ↦
       mem_kuranishiZeroSet.1 y.property α hα] at h₂
   exact Subtype.ext (Subtype.ext (Prod.ext h₁ h₂))
 
 /-- The inverse of the footprint map on its image, extending by zero. -/
-private noncomputable def footprintMapInv {I J : Finset A} (h : I ⊆ J)
+private def footprintMapInv [DecidableEq A] {I J : Finset A} (h : I ⊆ J)
     (y : range (D.footprintMap U s h)) : kuranishiZeroSet (D.kuranishi U s) I J :=
-  ⟨⟨(y.val.val.1, extendZero h y.val.val.2), extendZero_mem_thickening h y.val.property
-      ((range_footprintMap h).subset y.property)⟩,
-    mem_kuranishiZeroSet.2 fun _ hα ↦ extendZero_apply_of_notMem h _ hα⟩
+  ⟨⟨(y.val.val.1, Finset.extendByZero₂ J y.val.val.2), extendByZero₂_mem_thickening h
+      y.val.property ((range_footprintMap h).subset y.property)⟩,
+    mem_kuranishiZeroSet.2 fun α hα ↦ Finset.extendByZero₂_of_notMem _ α hα⟩
 
 /-- The footprint map is a quotient map onto its image: extension by zero is a continuous
 inverse. -/
 theorem isQuotientMap_footprintMap {I J : Finset A} (h : I ⊆ J) :
-    IsQuotientMap (rangeFactorization (D.footprintMap U s h)) :=
-  IsQuotientMap.of_inverse (f := footprintMapInv h)
+    IsQuotientMap (rangeFactorization (D.footprintMap U s h)) := by
+  classical
+  exact IsQuotientMap.of_inverse (f := footprintMapInv h)
     ((((continuous_subtypeVal.comp continuous_subtypeVal).fst.prodMk
-      ((extendZero h).continuous.comp
+      ((Finset.continuous_extendByZero₂ J).comp
         (continuous_subtypeVal.comp continuous_subtypeVal).snd)).subtype_mk _).subtype_mk _)
     (continuous_footprintMap h).rangeFactorization
-    fun _ ↦ Subtype.ext (Subtype.ext (Prod.ext rfl (restrict₂_extendZero h _)))
+    fun _ ↦ Subtype.ext (Subtype.ext (Prod.ext rfl (Finset.restrict₂_extendByZero₂ h _)))
 
 /-- At a point of `Z_IJ`, the derivative of `s_I` at its footprint is the derivative of `s_J`
 restricted to `V × E_I` along the extension by zero. -/
-private theorem fderiv_footprintMap_eq_comp (hU : IsOpen U) (hs : ContDiffOn ℝ 1 s U)
-    {I J : Finset A} (h : I ⊆ J) (x : kuranishiZeroSet (D.kuranishi U s) I J) :
+private theorem fderiv_footprintMap_eq_comp [DecidableEq A] (hU : IsOpen U)
+    (hs : ContDiffOn ℝ 1 s U) {I J : Finset A} (h : I ⊆ J)
+    (x : kuranishiZeroSet (D.kuranishi U s) I J) :
     fderiv ℝ (D.thickenedSection s I) (D.footprintMap U s h x).val =
       (fderiv ℝ (D.thickenedSection s J) x.val.val).comp
-        ((ContinuousLinearMap.id ℝ V).prodMap (extendZero (E := E) h)) := by
-  set ι := (ContinuousLinearMap.id ℝ V).prodMap (extendZero (E := E) h)
+        ((ContinuousLinearMap.id ℝ V).prodMap (Finset.extendByZero₂L ℝ (M := E) (s := I) J)) := by
+  set ι := (ContinuousLinearMap.id ℝ V).prodMap (Finset.extendByZero₂L ℝ (M := E) (s := I) J)
   have hcomp : D.thickenedSection s J ∘ ι = D.thickenedSection s I :=
-    funext fun q ↦ thickenedSection_extendZero D s h q.1 q.2
+    funext fun ⟨b, e⟩ ↦ by simpa [ι] using thickenedSection_extendByZero₂ D s h b e
   have hpx : ι (D.footprintMap U s h x).val = x.val.val := Prod.ext rfl
-    (extendZero_restrict₂ (e := x.val.val.2) h fun α hα ↦ mem_kuranishiZeroSet.1 x.property α hα)
+    ((Finset.extendByZero₂L_apply ℝ J _).trans (Finset.extendByZero₂_restrict₂ h fun α hα ↦
+      mem_kuranishiZeroSet.1 x.property α hα))
   have hd := (contDiffAt_thickenedSection hU hs x.val.property.1).differentiableAt one_ne_zero
   rw [← hpx] at hd
   rw [← hcomp, fderiv_comp _ hd ι.differentiableAt, ι.fderiv, hpx]
@@ -409,6 +385,7 @@ derivative of `s_J` at it restricts to that of `s_I` on `V × E_I`. -/
 theorem mem_regLocus_of_footprintMap_mem (hU : IsOpen U) (hs : ContDiffOn ℝ 1 s U)
     {I J : Finset A} (h : I ⊆ J) (x : kuranishiZeroSet (D.kuranishi U s) I J)
     (hx : D.footprintMap U s h x ∈ D.regLocus U s I) : x.val ∈ D.regLocus U s J := by
+  classical
   intro f
   obtain ⟨u, hu⟩ := hx f
   rw [fderiv_footprintMap_eq_comp hU hs h x] at hu
@@ -418,22 +395,11 @@ theorem mem_regLocus_of_footprintMap_mem (hU : IsOpen U) (hs : ContDiffOn ℝ 1 
 
 variable [DecidableEq A]
 
-/-- The extra obstruction `E_J → E_(J \ I)`, the coordinates indexed by `J \ I`. -/
-private noncomputable def sdiffProj (I J : Finset A) :
+/-- The extra obstruction `E_J → E_(J \ I)`, the coordinates indexed by `J \ I`: Mathlib's
+`Pi.compRightL` along the inclusion, the bundled `Finset.restrict₂ Finset.sdiff_subset`. -/
+private abbrev sdiffProj (I J : Finset A) :
     ((α : J) → E α) →L[ℝ] ((α : ↥(J \ I)) → E α) :=
-  ContinuousLinearMap.pi fun α ↦ ContinuousLinearMap.proj (R := ℝ) (φ := fun β : J ↦ E β)
-    ⟨α.val, (Finset.mem_sdiff.1 α.property).1⟩
-
-private theorem sdiffProj_extendZero {I J : Finset A} (h : I ⊆ J) (e : (α : I) → E α) :
-    sdiffProj I J (extendZero h e) = 0 :=
-  funext fun α ↦ extendZero_apply_of_notMem h e (Finset.mem_sdiff.1 α.property).2
-
-private theorem sdiffProj_surjective (I J : Finset A) : Surjective (sdiffProj (E := E) I J) := by
-  classical
-  intro ε
-  refine ⟨fun α ↦ if hα : α.val ∈ I then 0 else ε ⟨α.val, Finset.mem_sdiff.2 ⟨α.property, hα⟩⟩,
-    funext fun α ↦ ?_⟩
-  simp [sdiffProj, (Finset.mem_sdiff.1 α.property).2]
+  Pi.compRightL ℝ (fun β : J ↦ E β) fun α : ↥(J \ I) ↦ ⟨α.val, Finset.sdiff_subset α.property⟩
 
 /-- At a point of `Z_IJ` over the regular locus of `X_I`, the derivative of the thickened section
 `s_J` together with the extra obstruction `E_J → E_(J \ I)` is surjective. -/
@@ -443,16 +409,23 @@ private theorem surjective_fderiv_prod_sdiffProj (hU : IsOpen U) (hs : ContDiffO
     Surjective ((fderiv ℝ (D.thickenedSection s J) x.val.val).prod
       ((sdiffProj I J).comp (ContinuousLinearMap.snd ℝ V ((α : J) → E α)))) := by
   set L := fderiv ℝ (D.thickenedSection s J) x.val.val
-  set ι := (ContinuousLinearMap.id ℝ V).prodMap (extendZero (E := E) h)
+  set ι := (ContinuousLinearMap.id ℝ V).prodMap (Finset.extendByZero₂L ℝ (M := E) (s := I) J)
   have hLι := fderiv_footprintMap_eq_comp hU hs h x
   rintro ⟨f, ε⟩
-  obtain ⟨w, hw⟩ := sdiffProj_surjective I J ε
-  obtain ⟨u, hu⟩ := hx (f - L (0, w))
+  -- The extension of `ε` by zero is a preimage under the extra obstruction.
+  have hw : sdiffProj I J (Finset.extendByZero₂ J ε) = ε :=
+    Finset.restrict₂_extendByZero₂ Finset.sdiff_subset ε
+  -- The extension by zero of `E_I` is killed by the extra obstruction.
+  have hι : ∀ u, sdiffProj (E := E) I J (ι u).2 = 0 := fun u ↦
+    funext fun α ↦ by simp [ι, (Finset.mem_sdiff.1 α.property).2]
+  obtain ⟨u, hu⟩ := hx (f - L (0, Finset.extendByZero₂ J ε))
   rw [hLι] at hu
-  refine ⟨(0, w) + ι u, Prod.ext ?_ ?_⟩
-  · change L ((0, w) + ι u) = f
-    rw [map_add, ← ContinuousLinearMap.comp_apply L ι u, hu, add_sub_cancel]
-  · simp [ι, hw, sdiffProj_extendZero h]
+  refine ⟨(0, Finset.extendByZero₂ J ε) + ι u, Prod.ext ?_ ?_⟩
+  · rw [ContinuousLinearMap.prod_apply, map_add, ← ContinuousLinearMap.comp_apply L ι u, hu,
+      add_sub_cancel]
+  · simp only [ContinuousLinearMap.prod_apply, ContinuousLinearMap.comp_apply,
+      ContinuousLinearMap.coe_snd', Prod.snd_add]
+    rw [map_add, hι, add_zero, hw]
 
 /-- The dimension count of the local product model: the kernel of the derivative of `s_J`
 together with the extra obstruction has dimension `dim V - dim F + dim E_I`. -/
@@ -462,13 +435,12 @@ private theorem finrank_ker_eq [FiniteDimensional ℝ V] [FiniteDimensional ℝ 
     (finrank ℝ G.ker : ℤ) =
       ((finrank ℝ V : ℤ) - finrank ℝ F) + ∑ α ∈ I, (finrank ℝ (E α) : ℤ) := by
   have hrn := LinearMap.finrank_range_add_finrank_ker G.toLinearMap
-  rw [LinearMap.range_eq_top.2 hG, finrank_top, finrank_prod, finrank_prod,
-    finrank_pi_fintype, finrank_pi_fintype,
-    Finset.sum_coe_sort J (fun α ↦ finrank ℝ (E α)),
-    Finset.sum_coe_sort (J \ I) (fun α ↦ finrank ℝ (E α)), ← Finset.sum_sdiff h] at hrn
-  have hcast : ((∑ α ∈ I, finrank ℝ (E α) : ℕ) : ℤ) = ∑ α ∈ I, (finrank ℝ (E α) : ℤ) := by
-    push_cast
-    rfl
+  rw [LinearMap.range_eq_top.2 hG, finrank_top] at hrn
+  simp only [finrank_prod, finrank_pi_fintype, Finset.sum_coe_sort J (fun α ↦ finrank ℝ (E α)),
+    Finset.sum_coe_sort (J \ I) (fun α ↦ finrank ℝ (E α))] at hrn
+  have hsdiff := Finset.sum_sdiff h (f := fun α ↦ finrank ℝ (E α))
+  have hcast : ((∑ α ∈ I, finrank ℝ (E α) : ℕ) : ℤ) = ∑ α ∈ I, (finrank ℝ (E α) : ℤ) :=
+    Nat.cast_sum I _
   omega
 
 /-- **The local product model of the zero-set atlas.** Near a point of `Z_IJ` lying over the
@@ -495,12 +467,15 @@ theorem exists_openPartialHomeomorph_zeroSet [FiniteDimensional ℝ V] [FiniteDi
     ContinuousLinearEquiv.ofFinrankEq (by simp [n])
   set φ := hG.implicitToOpenPartialHomeomorph _ G' (LinearMap.range_eq_top.2 hsurj)
   set ψ := φ.restrOpen (D.thickeningDomain U J) (isOpen_thickeningDomain hU J)
+  have hleft : LeftInvOn (fun q : (F × ((α : ↥(J \ I)) → E α)) × G'.ker ↦ (κ q.2, q.1.2))
+      (fun z ↦ ((0, z.2), κ.symm z.1)) ((fun z ↦ ((0, z.2), κ.symm z.1)) ⁻¹' ψ.target) :=
+    fun z _ ↦ by simp
   have hψ : ∀ q, (ψ q).1 = (D.thickenedSection s J q, P q) := fun q ↦
     hG.implicitToOpenPartialHomeomorph_fst (LinearMap.range_eq_top.2 hsurj) q
   refine ⟨n, finrank_ker_eq h G' hsurj,
     ψ.subtypeCoord (D.thickening U s J) ⟨x.val⟩ (fun z ↦ ((0, z.2), κ.symm z.1))
       (fun q ↦ (κ q.2, q.1.2)) (fun {z} hz ↦ ?_) (fun {q} _ hqs ↦ ?_)
-      (show LeftInvOn _ _ _ from fun z _ ↦ by simp)
+      hleft
       (by fun_prop) (Continuous.continuousOn (by fun_prop)), ?_, fun y _ ↦ ?_⟩
   · have hm := ψ.map_target hz
     rw [OpenPartialHomeomorph.restrOpen_source, mem_inter_iff] at hm
@@ -616,15 +591,27 @@ def standard (U : Set V) (hU : IsOpen U) : ThickeningData V F (fun _ : Unit ↦ 
   map _ _ := ContinuousLinearMap.id ℝ F
   contDiffOn_map _ := contDiffOn_const
 
+/-- Every datum of the standard thickening is defined over `U`. -/
+@[simp]
+theorem standard_domain (U : Set V) (hU : IsOpen U) (α : Unit) :
+    (standard V F U hU).domain α = U :=
+  (rfl)
+
+/-- Every map of the standard thickening is the identity of `F`. -/
+@[simp]
+theorem standard_map (U : Set V) (hU : IsOpen U) (α : Unit) (b : V) :
+    (standard V F U hU).map α b = ContinuousLinearMap.id ℝ F :=
+  (rfl)
+
 /-- The regular footprints of the standard thickening cover the zero set: at every zero `b`,
 the obstruction `e ∈ F` alone already spans `F`. -/
 theorem standard_cover (hU : IsOpen U) (hs : ContDiffOn ℝ 1 s U) :
     ∀ b ∈ U, s b = 0 → ∃ I : Finset Unit, (∀ α ∈ I, b ∈ (standard V F U hU).domain α) ∧
       Surjective (fderiv ℝ ((standard V F U hU).thickenedSection s I) (b, 0)) := by
   intro b hb _
-  refine ⟨Finset.univ, fun _ _ ↦ hb, ?_⟩
+  refine ⟨Finset.univ, fun _ _ ↦ by simpa using hb, ?_⟩
   rw [surjective_fderiv_thickenedSection_zero_iff hU hs ⟨hb, fun _ ↦ hb⟩]
-  exact fun f ↦ ⟨0, fun _ ↦ f, by simp [standard]⟩
+  exact fun f ↦ ⟨0, fun _ ↦ f, by simp⟩
 
 /-- **Every `C¹` map has a zero-set atlas**: the zero-set atlas of the standard thickening, of
 virtual dimension `dim V - dim F`, on the zero set of a `C¹` map `s : V → F` on an open set `U`. -/
