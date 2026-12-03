@@ -32,6 +32,8 @@ coherently along `ω₁`.
   its cofinality has a cofinal fibre.
 * `TauCeti.exists_isCofinal_fiber_Iio_omega_one`: a map from `Set.Iio ω₁` to a countable type has a
   cofinal fibre.
+* `TauCeti.forall_lt_omega_one_of_unbounded_of_antitone`: a predicate that is antitone on
+  `Set.Iio ω₁` and holds on a cofinal subset holds on all of `Set.Iio ω₁`.
 
 ## References
 
@@ -91,5 +93,15 @@ some `α < ω₁` with `f α = d`. -/
 theorem exists_isCofinal_fiber_Iio_omega_one {D : Type v} [Countable D]
     (f : Iio (ω₁ : Ordinal.{u}) → D) : ∃ d, IsCofinal (f ⁻¹' {d}) :=
   exists_isCofinal_fiber f <| by simp
+
+/-- An antitone predicate on the countable ordinals holds everywhere if it holds on a cofinal
+subset of `Set.Iio ω₁`. -/
+theorem forall_lt_omega_one_of_unbounded_of_antitone
+    {s : Set (Iio (ω₁ : Ordinal.{u}))} {p : Iio (ω₁ : Ordinal.{u}) → Prop}
+    (hs : IsCofinal s) (hp : Antitone p) (h : ∀ a ∈ s, p a) : ∀ a, p a := by
+  intro a
+  obtain ⟨b, hb, hab⟩ := hs a
+  have hpb : p b := h b hb
+  exact hp hab hpb
 
 end TauCeti
