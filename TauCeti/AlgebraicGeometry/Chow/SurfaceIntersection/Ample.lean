@@ -6,17 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Chow.SurfaceIntersection.Bilinear
-public import TauCeti.AlgebraicGeometry.CartierDivisor.Excision
 public import TauCeti.AlgebraicGeometry.LineBundle.Ample
 import TauCeti.AlgebraicGeometry.CartierDivisor.Effective.Ample
-import TauCeti.AlgebraicGeometry.CartierDivisor.Effectivity
+import TauCeti.AlgebraicGeometry.Chow.DivisorClass
 import TauCeti.AlgebraicGeometry.Chow.SurfaceIntersection.Restriction
+import TauCeti.AlgebraicGeometry.Chow.TopDimension
 import TauCeti.AlgebraicGeometry.Curves.Degree.Ample
-import TauCeti.AlgebraicGeometry.IdealSheaf.VanishingIdeal
-import TauCeti.AlgebraicGeometry.Scheme.KrullDimension
-import TauCeti.AlgebraicGeometry.Scheme.LocalDimension
-import TauCeti.AlgebraicGeometry.Scheme.Normal
-import TauCeti.Topology.KrullDimension.Basic
 
 /-!
 # Ample classes meet curves positively on surfaces
@@ -46,6 +41,9 @@ pass between the ample and the `H² > 0` forms of the Hodge index theorem.
 
 * [The Stacks Project, Lemma 33.45.9, Tag 0BEV](https://stacks.math.columbia.edu/tag/0BEV).
 * R. Hartshorne, *Algebraic Geometry*, Chapter V, Section 1, Theorem 1.10.
+* The prime-divisor, effective Weil divisor, and ample-pair positivity arguments follow
+  [QPainleve's Chow/Ample.lean](https://github.com/q-painleve-lean/QPainleve/blob/fbf24d0498f093cb364f38006b99a5182db89c71/QPainleve/AlgebraicGeometry/Chow/Ample.lean)
+  (Apache 2.0).
 -/
 
 public section
@@ -80,51 +78,30 @@ variable [IsIntegral X] [∀ x : X, UniqueFactorizationMonoid (X.presheaf.stalk 
 /-- **An ample class meets every prime divisor positively.** On an integral projective surface
 over `k` with factorial local rings, the class of the reduced closure of a codimension-one point
 `p` has positive intersection with every ample class. -/
-theorem classIntersectionNumber_primeDivisorClass_pos_of_isAmple [IsLocallyNoetherian X]
+theorem classIntersectionNumber_primeDivisorClass_pos_of_isAmple
     (hX : topologicalKrullDim X = 2) (p : CodimensionOnePoint X) {a : LineBundleClass X}
     (ha : a.IsAmple) :
+    let : IsLocallyNoetherian X := LocallyOfFiniteType.isLocallyNoetherian (X ↘ Spec (.of k))
     0 < classIntersectionNumber k X (LineBundleClass.primeDivisorClass p) a := by
-  let I := vanishingIdeal (⟨closure {(p : X)}, isClosed_closure⟩ : Closeds X)
-  -- By the dimension formula `coheight p + height p = dim X`, the closure of `p` is a curve.
-  have hheight : Order.height (p : X) = 1 := by
-    have h := coheight_add_height_eq_topologicalKrullDim k (p : X)
-    rw [p.property, hX] at h
-    apply ENat.add_right_injective_of_ne_top (n := 1) (by simp)
-    exact WithBot.coe_injective (by
-      simpa only [WithBot.coe_add, WithBot.coe_one] using h.trans
-        (by decide : (2 : WithBot ℕ∞) = 1 + 1))
-  have hdim : topologicalKrullDim I.subscheme = 1 := by
-    rw [← topologicalKrullDim_range_of_isPreimmersion I.subschemeι, range_subschemeι,
-      coe_support_vanishingIdeal, Closeds.coe_mk, ← height_eq_topologicalKrullDim_closure_singleton,
-      hheight]
-    rfl
+  intro _
+  have hp : (p : X) ∈ pointsOfDimension X 1 :=
+    (coheight_eq_one_iff_mem_pointsOfDimension k (n := 2) (by exact_mod_cast hX)).mp p.property
   rw [LineBundleClass.primeDivisorClass_def]
   exact classIntersectionNumber_inv_mk_toInvertibleSheaf_pos_of_isAmple k
-    (isEffectiveCartier_vanishingIdeal_closure_singleton p.property) hdim ha
+    (isEffectiveCartier_vanishingIdeal_closure_singleton p.property)
+    (topologicalKrullDim_subscheme_vanishingIdeal_closure_of_mem_pointsOfDimension hp) ha
 
 /-- **An ample class meets every nonzero effective Weil divisor positively** on an integral
 projective surface over `k` with factorial local rings. -/
-theorem classIntersectionNumber_weilToLineBundleClassHom_pos_of_isAmple [IsNoetherian X]
+theorem classIntersectionNumber_weilToLineBundleClassHom_pos_of_isAmple
     (hX : topologicalKrullDim X = 2) {D : SchemeWeilDivisor X} (hD : 0 ≤ D) (hD₀ : D ≠ 0)
     {a : LineBundleClass X} (ha : a.IsAmple) :
+    let : IsNoetherian X := isNoetherian_of_finiteType (X ↘ Spec (.of k))
     0 < classIntersectionNumber k X
       (Scheme.CartierDivisor.weilToLineBundleClassHom X D).toMul a := by
+  intro _
   -- Expand `D` into prime divisors with nonnegative coefficients, not all zero.
-  let f := (classIntersectionForm k hX.le).flip (Additive.ofMul a)
-  have hsum : classIntersectionNumber k X
-      (Scheme.CartierDivisor.weilToLineBundleClassHom X D).toMul a =
-        D.sum fun p n ↦
-          n * classIntersectionNumber k X (LineBundleClass.primeDivisorClass p) a := by
-    calc
-      _ = f (Scheme.CartierDivisor.weilToLineBundleClassHom X (D.sum Finsupp.single)) := by
-        simp only [Finsupp.sum_single, LinearMap.BilinForm.flip_apply, classIntersectionForm_apply,
-          toMul_ofMul, f]
-      _ = _ := by
-        rw [map_finsuppSum, map_finsuppSum]
-        simp only [Scheme.CartierDivisor.weilToLineBundleClassHom_single, map_smul,
-          LinearMap.BilinForm.flip_apply, classIntersectionForm_apply, toMul_ofMul,
-          Int.zsmul_eq_mul, LineBundleClass.primeDivisorClass_def, f]
-  rw [hsum, Finsupp.sum]
+  rw [classIntersectionNumber_weilToLineBundleClassHom_left k hX.le, Finsupp.sum]
   refine Finset.sum_pos (fun p hp ↦ ?_) (Finsupp.support_nonempty_iff.mpr hD₀)
   exact mul_pos ((hD p).lt_of_ne (Finsupp.mem_support_iff.mp hp).symm)
     (classIntersectionNumber_primeDivisorClass_pos_of_isAmple k hX p ha)
@@ -140,16 +117,14 @@ theorem classIntersectionNumber_pos_of_isAmple (hX : topologicalKrullDim X = 2)
   -- Some power `a ^ n` is the class of a nonzero effective divisor, which meets `b` positively.
   obtain ⟨n, -, D, hD, hD₀, hDa⟩ :=
     ha.exists_isEffective_toLineBundleClass_eq_pow (X ↘ Spec (.of k))
-  have hpos := classIntersectionNumber_weilToLineBundleClassHom_pos_of_isAmple k hX
-    ((Scheme.CartierDivisor.isEffective_iff_toWeilDivisor_nonneg D).mp hD)
-    (Scheme.CartierDivisor.toWeilDivisor_eq_zero_iff.not.mpr hD₀) hb
+  have hpos : 0 < classIntersectionNumber k X
+      (Scheme.CartierDivisor.weilToLineBundleClassHom X D.toWeilDivisor).toMul b :=
+    classIntersectionNumber_weilToLineBundleClassHom_pos_of_isAmple k hX
+      ((Scheme.CartierDivisor.isEffective_iff_toWeilDivisor_nonneg D).mp hD)
+      (Scheme.CartierDivisor.toWeilDivisor_eq_zero_iff.not.mpr hD₀) hb
   -- By bilinearity, `a ^ n · b = n (a · b)`.
-  have hpow := LinearMap.map_smul₂ (classIntersectionForm k hX.le) (n : ℤ) (Additive.ofMul a)
-    (Additive.ofMul b)
-  rw [classIntersectionForm_apply, classIntersectionForm_apply, toMul_zsmul, toMul_ofMul,
-    toMul_ofMul, smul_eq_mul, zpow_natCast] at hpow
   rw [Scheme.CartierDivisor.weilToLineBundleClassHom_toWeilDivisor, toMul_ofMul, hDa,
-    hpow] at hpos
+    ← zpow_natCast, classIntersectionNumber_zpow_left k hX.le] at hpos
   exact pos_of_mul_pos_right hpos (Int.natCast_nonneg n)
 
 end TauCeti.AlgebraicGeometry.Chow

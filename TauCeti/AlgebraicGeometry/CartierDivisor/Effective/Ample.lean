@@ -8,8 +8,6 @@ module
 public import TauCeti.AlgebraicGeometry.CartierDivisor.IdealSheaf
 public import TauCeti.AlgebraicGeometry.LineBundle.Ample
 public import Mathlib.AlgebraicGeometry.Morphisms.UniversallyClosed
-import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.ZeroLocus
-import TauCeti.AlgebraicGeometry.LineBundle.NonvanishingLocus
 import TauCeti.AlgebraicGeometry.Morphisms.Proper
 
 /-!
@@ -35,6 +33,9 @@ for instance on surfaces.
 
 * [The Stacks Project, Lemma 33.44.14, Tag 0B5X](https://stacks.math.columbia.edu/tag/0B5X),
   whose proof uses the same affine nonvanishing locus argument on a proper curve.
+* The effective representative construction follows `exists_effectiveCartier_pow_ne_top` in
+  [QPainleve's LineBundle/Ample.lean](https://github.com/q-painleve-lean/QPainleve/blob/fbf24d0498f093cb364f38006b99a5182db89c71/QPainleve/AlgebraicGeometry/LineBundle/Ample.lean)
+  (Apache 2.0).
 -/
 
 public section
