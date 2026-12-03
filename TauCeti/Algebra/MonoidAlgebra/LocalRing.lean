@@ -9,7 +9,6 @@ public import Mathlib.GroupTheory.PGroup
 public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 public import Mathlib.RingTheory.Nakayama
 public import Mathlib.RingTheory.FiniteType
-public import Mathlib.RingTheory.SimpleModule.Basic
 public import TauCeti.Algebra.MonoidAlgebra.Basic
 public import TauCeti.Algebra.MonoidAlgebra.Augmentation.Basic
 import Mathlib.Algebra.CharP.Lemmas
@@ -17,9 +16,9 @@ import TauCeti.Algebra.CharP.LocalRing
 import Mathlib.RingTheory.Ideal.GoingUp
 import TauCeti.Algebra.MonoidAlgebra.Exactness
 import Mathlib.RepresentationTheory.Invariants
+import Mathlib.RingTheory.SimpleModule.Basic
 import TauCeti.RepresentationTheory.OfModule
 import TauCeti.RepresentationTheory.PGroupInvariants
-import TauCeti.RingTheory.SimpleModule.Basic
 
 /-!
 # Monoid algebras over a local ring
@@ -44,11 +43,6 @@ from `k[G]` to `R[G]`. Conversely, if `R[G]` is local for a finite group `G`, th
 `p`-group: an element of prime order `q ≠ p` would give, `q` being a unit of `R`, the average of
 the cyclic subgroup it generates, which is neither a unit nor one minus a unit.
 
-Over a division ring `k`, whenever the augmentation `k[G] → k` is a local homomorphism (for
-instance for a finite `p`-group `G` and `k` of characteristic `p`), every maximal left ideal of
-`k[G]` lies in the augmentation ideal and so equals it: the trivial module `k[G] ⧸ ker ε` is the
-only simple `k[G]`-module up to isomorphism.
-
 ## Main results
 
 * `TauCeti.MonoidAlgebra.bijective_of_forall_exists_mapRingHom_residue_eq`: an `R[G]`-linear
@@ -62,10 +56,6 @@ only simple `k[G]`-module up to isomorphism.
   necessarily commutative, the augmentation `R[G] → R` is a local homomorphism.
 * `TauCeti.MonoidAlgebra.isLocalRing_iff_isPGroup`: for a finite group `G`, the group algebra
   `R[G]` is local if and only if `G` is a `p`-group.
-* `TauCeti.MonoidAlgebra.isSimpleModule_quotient_ker_augmentation`: over a division ring the
-  trivial module `k[G] ⧸ ker ε` is simple.
-* `TauCeti.MonoidAlgebra.nonempty_linearEquiv_quotient_ker_augmentation`: if the augmentation is a
-  local homomorphism, every simple `k[G]`-module is isomorphic to the trivial module.
 -/
 
 public section
@@ -314,29 +304,5 @@ theorem isLocalRing_iff_isPGroup (hp : ¬IsUnit (p : R)) :
     (augmentation R G).domain_isLocalRing⟩
 
 end FinitePGroup
-
-section Simple
-
-variable {k : Type*} [DivisionRing k] {G : Type*} [Monoid G]
-
-variable (k G) in
-/-- **The trivial module is simple.** Over a division ring `k`, the trivial `k[G]`-module
-`k[G] ⧸ ker ε`, the quotient by the augmentation ideal, is simple. -/
-theorem isSimpleModule_quotient_ker_augmentation :
-    IsSimpleModule (MonoidAlgebra k G) (MonoidAlgebra k G ⧸ RingHom.ker (augmentation k G)) :=
-  (augmentation k G).isSimpleModule_quotient_ker (augmentation_surjective k G)
-
-/-- **The trivial module is the only simple module when the augmentation is local.** Over a
-division ring `k`, if the augmentation `k[G] → k` is a local homomorphism (for instance for a
-finite `p`-group `G` and `k` of characteristic `p`, by `isLocalHom_augmentation_of_isPGroup`), then
-every simple `k[G]`-module is isomorphic to the trivial module `k[G] ⧸ ker ε`. -/
-theorem nonempty_linearEquiv_quotient_ker_augmentation [IsLocalHom (augmentation k G)]
-    (M : Type*) [AddCommGroup M] [Module (MonoidAlgebra k G) M]
-    [IsSimpleModule (MonoidAlgebra k G) M] :
-    Nonempty (M ≃ₗ[MonoidAlgebra k G] MonoidAlgebra k G ⧸ RingHom.ker (augmentation k G)) :=
-  (augmentation k G).nonempty_linearEquiv_quotient_ker_of_isLocalHom
-    (augmentation_surjective k G) M
-
-end Simple
 
 end TauCeti.MonoidAlgebra

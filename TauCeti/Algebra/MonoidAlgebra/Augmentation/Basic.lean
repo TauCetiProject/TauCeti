@@ -31,8 +31,6 @@ in `TauCeti.Algebra.MonoidAlgebra.Exactness`.
 * `MonoidAlgebra.augmentation_smul`: the augmentation is `R`-linear.
 * `MonoidAlgebra.augmentationLinearMap_surjective` and `MonoidAlgebra.augmentation_surjective`:
   surjectivity over any semiring.
-* `MonoidAlgebra.isMaximal_ker_augmentation`: over a division ring the augmentation ideal is
-  maximal.
 * `MonoidAlgebra.ker_augmentationLinearMap`: the linear kernel is the augmentation ideal.
 * `MonoidAlgebra.augmentation_eq_sum_coeff` and
   `MonoidAlgebra.augmentation_eq_sum_coeff_of_fintype`: support-sum and finite-monoid
@@ -142,11 +140,6 @@ theorem augmentationLinearMap_surjective :
 /-- Over any semiring, the coefficient-sum augmentation is surjective. -/
 theorem augmentation_surjective : Function.Surjective (augmentation R K) :=
   fun r ↦ ⟨single 1 r, augmentation_single R 1 r⟩
-
-/-- Over a division ring, the augmentation ideal is a maximal ideal. -/
-theorem isMaximal_ker_augmentation (k : Type*) [DivisionRing k] (G : Type*) [Monoid G] :
-    (RingHom.ker (augmentation k G)).IsMaximal :=
-  RingHom.ker_isMaximal_of_surjective _ (augmentation_surjective k G)
 
 /-- The kernel of the linear augmentation is the augmentation ideal, with scalars restricted. -/
 theorem ker_augmentationLinearMap :

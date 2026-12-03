@@ -86,12 +86,13 @@ theorem _root_.RingHom.isSimpleModule_quotient_ker {K : Type*} [DivisionRing K] 
 
 /-- **Simple modules over a ring with a local map onto a division ring.** If `f : R →+* K` is a
 surjective local homomorphism onto a division ring, every simple `R`-module is isomorphic to
-`R ⧸ ker f`: an element of a maximal left ideal with nonzero image would be a unit, so every
-maximal left ideal lies in, and hence equals, `ker f`. -/
+`R ⧸ ker f`. -/
 theorem _root_.RingHom.nonempty_linearEquiv_quotient_ker_of_isLocalHom {K : Type*}
     [DivisionRing K] (f : R →+* K) [IsLocalHom f] (hf : Function.Surjective f) (M : Type*)
     [AddCommGroup M] [Module R M] [IsSimpleModule R M] :
     Nonempty (M ≃ₗ[R] R ⧸ RingHom.ker f) := by
+  -- An element of a maximal left ideal with nonzero image would be a unit, so every maximal left
+  -- ideal lies in, and hence equals, `ker f`.
   obtain ⟨I, hI, ⟨e⟩⟩ := isSimpleModule_iff_quot_maximal.1 ‹_›
   have hle : I ≤ RingHom.ker f := fun x hx ↦ by
     by_contra h

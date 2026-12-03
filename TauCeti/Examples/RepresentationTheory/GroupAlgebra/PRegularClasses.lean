@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.MonoidAlgebra.Augmentation.Basic
 public import TauCeti.RepresentationTheory.GroupAlgebra.PRegularClasses
 import TauCeti.Algebra.MonoidAlgebra.LocalRing
+import TauCeti.RingTheory.SimpleModule.Basic
 import Mathlib.Algebra.MonoidAlgebra.Module
 import Mathlib.Data.ZMod.Basic
 import Mathlib.LinearAlgebra.Dimension.Constructions
@@ -35,7 +36,7 @@ public section
 
 namespace TauCeti.PRegularClassesExamples
 
-open Module
+open _root_.Module
 
 variable (p : ℕ) [hp : Fact p.Prime] (k : Type*) [Field k] [CharP k p]
 
@@ -94,12 +95,12 @@ omit [CharP k p] in
 /-- **The trivial `k[C_p]`-module is simple.** -/
 theorem isSimpleModule_trivialQuotient :
     IsSimpleModule (MonoidAlgebra k (Multiplicative (ZMod p))) (trivialQuotient p k) :=
-  TauCeti.MonoidAlgebra.isSimpleModule_quotient_ker_augmentation k _
+  RingHom.isSimpleModule_quotient_ker _
+    (MonoidAlgebra.augmentation_surjective k (Multiplicative (ZMod p)))
 
 /-- **`k[C_p]` has a single simple module**, matching its single `p`-regular class
 (`card_pRegularConjClasses_multiplicative_zmod`): over a field of characteristic `p`, every simple
-`k[C_p]`-module is isomorphic to the trivial module, since the augmentation of `k[C_p]` is a local
-homomorphism. -/
+`k[C_p]`-module is isomorphic to the trivial module. -/
 theorem nonempty_linearEquiv_trivialQuotient (M : Type*) [AddCommGroup M]
     [Module (MonoidAlgebra k (Multiplicative (ZMod p))) M]
     [IsSimpleModule (MonoidAlgebra k (Multiplicative (ZMod p))) M] :
@@ -107,6 +108,7 @@ theorem nonempty_linearEquiv_trivialQuotient (M : Type*) [AddCommGroup M]
   have : NeZero p := ⟨hp.out.ne_zero⟩
   have hpG : IsPGroup p (Multiplicative (ZMod p)) := IsPGroup.of_card (n := 1) (by simp)
   have := TauCeti.MonoidAlgebra.isLocalHom_augmentation_of_isPGroup (R := k) (by simp) hpG
-  exact TauCeti.MonoidAlgebra.nonempty_linearEquiv_quotient_ker_augmentation M
+  exact RingHom.nonempty_linearEquiv_quotient_ker_of_isLocalHom _
+    (MonoidAlgebra.augmentation_surjective k (Multiplicative (ZMod p))) M
 
 end TauCeti.PRegularClassesExamples
