@@ -11,10 +11,11 @@ import TauCeti.Analysis.Holder.Translation
 /-!
 # Fixed-time slices of bounded Hölder functions
 
-For a bounded `C^{k,α}` function on a product of normed spaces,
-`TauCeti.CkHolderSpace.restrictTimeSliceL` holds the second coordinate fixed.
-The construction uses `translateLIE` and `compLinearL`, and
-`TauCeti.CkHolderSpace.norm_restrictTimeSliceL_le_one` shows it has operator norm at most one.
+This file defines the fixed-time spatial trace of a bounded `C^{k,α}` function on a
+product of normed spaces. The pointwise rule evaluates the function at `(x, t)`, and its
+iterated derivatives are obtained by restricting each derivative slot to the spatial
+direction. The trace is a contraction, so estimates on a space-time function give
+corresponding estimates on each time slice.
 -/
 
 public section
