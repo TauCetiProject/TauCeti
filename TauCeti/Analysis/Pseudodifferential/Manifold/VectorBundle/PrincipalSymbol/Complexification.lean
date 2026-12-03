@@ -107,9 +107,8 @@ theorem realPart_neg_I_pow_smul_sectionClassicalPrincipalSymbol_complexifyLinear
         ((-Complex.I) ^ k • sectionClassicalPrincipalSymbol k (complexifyLinearMap D) x ξ v) =
       sectionPrincipalSymbol I₀ BoundarylessManifold.isInteriorPoint ⟨D, hD⟩ ξ
         (realPart (V x) v) := by
-  rw [sectionClassicalPrincipalSymbol_complexifyLinearMap hD x hξ, LinearMap.smul_apply,
-    smul_smul, ← mul_pow, neg_mul, Complex.I_mul_I, neg_neg, one_pow, one_smul]
-  simp
+  rw [sectionClassicalPrincipalSymbol_complexifyLinearMap hD x hξ]
+  simp [smul_smul, ← mul_pow]
 
 /-- After removing the angular-frequency factor `i ^ k`, the imaginary part of the principal
 symbol of the complexification is the geometric symbol applied to the imaginary part of the
@@ -121,9 +120,8 @@ theorem imaginaryPart_neg_I_pow_smul_sectionClassicalPrincipalSymbol_complexifyL
         ((-Complex.I) ^ k • sectionClassicalPrincipalSymbol k (complexifyLinearMap D) x ξ v) =
       sectionPrincipalSymbol I₀ BoundarylessManifold.isInteriorPoint ⟨D, hD⟩ ξ
         (imaginaryPart (V x) v) := by
-  rw [sectionClassicalPrincipalSymbol_complexifyLinearMap hD x hξ, LinearMap.smul_apply,
-    smul_smul, ← mul_pow, neg_mul, Complex.I_mul_I, neg_neg, one_pow, one_smul]
-  simp
+  rw [sectionClassicalPrincipalSymbol_complexifyLinearMap hD x hξ]
+  simp [smul_smul, ← mul_pow]
 
 /-- **Elliptic complexified operators.** The complexification of a real differential operator
 `D` of order at most `k` is elliptic of order `k` at `x` exactly when `D` is elliptic at `x` in
@@ -183,8 +181,10 @@ theorem IsSectionLaplaceType.sectionClassicalPrincipalSymbol_complexifyLinearMap
   rw [Nat.cast_ofNat] at hsymb
   rw [hsymb, hD.sectionPrincipalSymbol_eq, LinearMap.baseChange_smul, LinearMap.baseChange_id]
   refine LinearMap.ext fun v ↦ ?_
-  rw [LinearMap.smul_apply, LinearMap.smul_apply, LinearMap.smul_apply, Complex.I_sq, neg_smul,
-    one_smul, neg_smul, neg_neg, ← algebraMap_smul ℂ (c * ‖ξ‖ ^ 2), Complex.coe_algebraMap]
+  -- With `r = c * ‖ξ‖ ^ 2`, the goal is `I ^ 2 • (-r) • v = (r : ℂ) • v`, mixing real and complex
+  -- scalars.
+  simp only [LinearMap.smul_apply, LinearMap.id_apply, Complex.I_sq]
+  module
 
 /-- **Complexified operators of Laplace type are elliptic.** The complexification of a real
 operator of Laplace type is an elliptic classical pseudodifferential operator of order `2`. -/
