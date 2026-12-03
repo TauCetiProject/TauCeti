@@ -156,8 +156,11 @@ private theorem lastPath_branchingFactor_le (D : AdmissibleData P vacuumBound x)
       gcongr; nlinarith
     _ ≤ _ := mul_le_mul_of_nonneg_right (pow_le_pow_right₀ hx₁ (by decide)) (by positivity)
 
-/-- Combine the residue-ring multiplicity, the branching factor, and the bounds for the
-`2m` lifts and `2m + 1` class counts in the trivial-twist last-path expansion. -/
+/-- In the trivial-twist last-path expansion, let `m = 2 ^ D.e` be the number of lifts
+on either half of the path and `n` a bound on the linear size of an edge matrix, at most
+twice the final definite rank by `hn`. The residue-ring multiplicity times the branching
+factor times `exp ((4 * m + 1) * A)` is at most `exp (x^200 * b²)`, where `A = x^99 * b²`
+and the exponential factor accounts for `2m` lifts and `2m + 1` class counts. -/
 theorem lastPathArchimedeanFactor_le (D : AdmissibleData P vacuumBound x) {n : ℕ}
     (hn : let r := (3 : ℕ) ^ D.e'
           let m := (2 : ℕ) ^ D.e
@@ -188,10 +191,13 @@ theorem lastPathArchimedeanFactor_le (D : AdmissibleData P vacuumBound x) {n : �
         _ ≤ (x : ℝ) ^ 101 * A := mul_le_mul_of_nonneg_right h (by positivity)
         _ = _ := by rw [← mul_assoc, ← pow_add]
 
-/-- Bound the norm of the sum of the (possibly conjugated) summands of a trivial-twist
-last-path period. The cardinality bound charges the `2m + 1` class counts and the residue-ring
-multiplicity; the per-term bound charges the branching pairing and the `2m` lift operators.
-The square roots are the initial bounds on the norms of the two inputs. -/
+/-- For a finite family `a` of complex numbers, suppose its cardinality is bounded by the
+residue-ring multiplicity `Q ^ (n * m² + n² * (2 * m))` times `exp ((2 * m + 1) * A)`,
+and each term's norm by `((H ^ H) ^ 3) * exp (2 * m * A) * √B₀ * √B₁`. Then the norm
+of the sum is at most `exp (x^200 * b²) * √B₀ * √B₁`, where `A = x^99 * b²`.
+This is intended for the expanded trivial-twist last-path period: `m = 2 ^ D.e` is the
+number of lifts on either half of the path, and `n` bounds the linear size of an edge
+matrix, at most twice the final definite rank by `hn`. -/
 theorem norm_sum_le_of_lastPath_bounds (D : AdmissibleData P vacuumBound x) {n : ℕ}
     (hn : let r := (3 : ℕ) ^ D.e'
           let m := (2 : ℕ) ^ D.e
