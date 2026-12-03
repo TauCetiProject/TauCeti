@@ -109,6 +109,11 @@ theorem IsHorospherical.mono {B H K : HopfIdeal k G}
   let ⟨g, hg⟩ := hH
   ⟨g, hKH.trans hg⟩
 
+/-- A containment witnessed by one rational point proves horosphericity. -/
+theorem IsHorospherical.of_le_conjugate {B H : HopfIdeal k G} {g : WithConv (G →ₐ[k] k)}
+    (h : H ≤ B.unipotentRadical.conjugate g) : IsHorospherical G B H :=
+  ⟨g, h⟩
+
 /-- A standard horospherical subgroup is horospherical. -/
 theorem IsStandardHorospherical.isHorospherical {B H : HopfIdeal k G}
     (hH : IsStandardHorospherical G B H) : IsHorospherical G B H :=
@@ -133,14 +138,13 @@ theorem isStandardHorospherical_conjugate_iff_le (B H : HopfIdeal k G)
 /-- Horosphericity is invariant under conjugating the subgroup by a rational point. -/
 @[simp]
 theorem isHorospherical_conjugate_iff (B H : HopfIdeal k G) (g : WithConv (G →ₐ[k] k)) :
-    IsHorospherical G B (H.conjugate g) ↔ IsHorospherical G B H := by
-  constructor
-  · rintro ⟨h, hh⟩
-    refine ⟨g⁻¹ * h, ?_⟩
-    rw [conjugate_mul, ← conjugate_le_conjugate_iff _ _ g, conjugate_conjugate_inv]
-    exact hh
-  · rintro ⟨h, hh⟩
-    exact ⟨g * h, by rw [conjugate_mul]; exact conjugate_mono g hh⟩
+    IsHorospherical G B (H.conjugate g) ↔ IsHorospherical G B H :=
+  exists_le_conjugate_conjugate_iff H B.unipotentRadical g
+
+/-- Conjugating a horospherical subgroup by a rational point preserves horosphericity. -/
+theorem IsHorospherical.conjugate {B H : HopfIdeal k G} (hH : IsHorospherical G B H)
+    (g : WithConv (G →ₐ[k] k)) : IsHorospherical G B (H.conjugate g) :=
+  exists_le_conjugate_conjugate hH g
 
 /-- Horosphericity with respect to `B` is invariant under conjugating `B` by a rational point. -/
 @[simp]
