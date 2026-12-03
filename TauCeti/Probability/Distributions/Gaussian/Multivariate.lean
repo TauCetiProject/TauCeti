@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Constructions.Projective
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 public import TauCeti.Probability.Moments.Covariance
 
@@ -22,6 +23,12 @@ Gaussian, and records the centred multivariate Gaussian as the image of the stan
 under the square root of its matrix parameter. It also records measurability of Gaussian laws
 with covariance scaled by a precision parameter, covariance under matrix-valued
 linear maps and characterizes independence of complementary coordinate blocks.
+
+`gaussianProjectiveFamily` extends the Gaussian projective family used in Mathlib's Brownian
+motion construction to arbitrary mean functions and positive-semidefinite covariance kernels.
+Its projectivity argument is adapted from `MSSS/RandomFields/Basic.lean` in
+`https://github.com/bjbraams/lean-MSSS`. This family supplies finite-dimensional laws for
+Kolmogorov extension.
 
 ## Main results
 
@@ -73,6 +80,49 @@ open scoped MatrixOrder Matrix.Norms.L2Operator RealInnerProductSpace
 namespace TauCeti.Probability
 
 variable {ι : Type*}
+
+/-- The finite-dimensional Gaussian laws with mean `m` and covariance parameter `C`, on ordinary
+function spaces so that they can be used in Kolmogorov extension. -/
+def gaussianProjectiveFamily {T : Type*} [DecidableEq T] (m : T → ℝ) (C : T → T → ℝ)
+    (I : Finset T) : Measure (I → ℝ) :=
+  (multivariateGaussian (WithLp.toLp 2 (I.restrict m))
+    ((Matrix.of C).submatrix Subtype.val Subtype.val)).map (EuclideanSpace.equiv I ℝ)
+
+/-- The Gaussian family at a finite index set is the pushforward of the corresponding
+multivariate Gaussian by the coordinate equivalence. -/
+theorem gaussianProjectiveFamily_def {T : Type*} [DecidableEq T] (m : T → ℝ)
+    (C : T → T → ℝ) (I : Finset T) :
+    gaussianProjectiveFamily m C I =
+      (multivariateGaussian (WithLp.toLp 2 (I.restrict m))
+        ((Matrix.of C).submatrix Subtype.val Subtype.val)).map (EuclideanSpace.equiv I ℝ) := (rfl)
+
+instance {T : Type*} [DecidableEq T] (m : T → ℝ) (C : T → T → ℝ) (I : Finset T) :
+    IsProbabilityMeasure (gaussianProjectiveFamily m C I) := by
+  unfold gaussianProjectiveFamily
+  infer_instance
+
+/-- The finite-dimensional Gaussian laws from a positive-semidefinite covariance kernel are
+consistent under restriction to smaller finite index sets. -/
+theorem isProjectiveMeasureFamily_gaussianProjectiveFamily {T : Type*} [DecidableEq T]
+    (m : T → ℝ) {C : T → T → ℝ} (hC : (Matrix.of C).PosSemidef) :
+    IsProjectiveMeasureFamily (α := fun _ : T ↦ ℝ) (gaussianProjectiveFamily m C) := by
+  intro I J hJI
+  have hrestrict := measurePreserving_restrict₂_multivariateGaussian
+    (μ := WithLp.toLp 2 (I.restrict m)) (hC.submatrix (fun i : I ↦ i.val)) hJI
+  -- Restricting before or after removing the Euclidean-space wrapper gives the same coordinates.
+  have hcomp : Finset.restrict₂ (π := fun _ : T ↦ ℝ) hJI ∘ EuclideanSpace.equiv I ℝ =
+      EuclideanSpace.equiv J ℝ ∘ EuclideanSpace.restrict₂ hJI := rfl
+  have hI : Measurable (EuclideanSpace.equiv I ℝ) :=
+    (EuclideanSpace.equiv I ℝ).continuous.measurable
+  have hJ : Measurable (EuclideanSpace.equiv J ℝ) :=
+    (EuclideanSpace.equiv J ℝ).continuous.measurable
+  have hmeas : Measurable (Finset.restrict₂ (π := fun _ : T ↦ ℝ) hJI) :=
+    Finset.measurable_restrict₂ hJI
+  simp only [gaussianProjectiveFamily_def]
+  rw [Measure.map_map hmeas hI, hcomp, ← Measure.map_map hJ hrestrict.measurable,
+    hrestrict.map_eq]
+  -- Restricting the mean and taking a submatrix simply restrict m and C to J.
+  rfl
 
 /-- The covariance matrix of a positive-semidefinite multivariate Gaussian is its covariance
 parameter. -/
