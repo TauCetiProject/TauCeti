@@ -33,8 +33,14 @@ two-sided orbit rules out hyperbolicity
 (`ContinuousLinearEquiv.not_isHyperbolicSet_toContDiffDiffeomorph_of_forall_norm_iterate_le`), so
 a linear isometry of a nonzero space has no nonempty hyperbolic set
 (`ContinuousLinearEquiv.not_isHyperbolicSet_toContDiffDiffeomorph_of_norm_map`); this covers the
-non-real eigenvalues of modulus `1` of isometries, such as those of rotations. Non-real
-eigenvalues of modulus `1` of other maps and the spectral form of the criterion are not covered
+non-real eigenvalues of modulus `1` of isometries, such as those of rotations. For an arbitrary
+`A`, an eigenvalue `e^{iθ}` of the complexification with eigenvector `u + i v` is a pair `u`, `v`,
+not both zero, on which `A` acts by the rotation by `θ`:
+`A u = cos θ • u - sin θ • v` and `A v = sin θ • u + cos θ • v`. The orbits of `u` and `v` then
+stay in the plane they span with norm at most `‖u‖ + ‖v‖`, so no nonempty set is hyperbolic
+(`ContinuousLinearEquiv.not_isHyperbolicSet_toContDiffDiffeomorph_of_apply_eq_rotation`); this
+is the necessity half of the criterion for every eigenvalue of modulus `1`, real (`θ = 0` or `π`)
+or not. The converse, that a spectrum off the unit circle gives the splitting, is not covered
 here. The diagonal maps `diag(2, 1/2)` and `diag(2, 1)` of `ℝ²` are worked out in
 `TauCeti/Examples/Dynamics/HyperbolicSet/Linear.lean`, the rotations of the plane in
 `TauCeti/Examples/Dynamics/HyperbolicSet/Rotation.lean`.
@@ -150,5 +156,62 @@ theorem not_isHyperbolicSet_toContDiffDiffeomorph_of_norm_map [Nontrivial F] (A 
   exact A.not_isHyperbolicSet_toContDiffDiffeomorph_of_forall_norm_iterate_le hΛ hv
     (fun n ↦ (congr_fun (iterate_invariant (g := norm) (funext hA) n) v).le)
     (fun n ↦ (congr_fun (iterate_invariant (g := norm) (funext hA') n) v).le)
+
+/-- The iterates of a linear map acting on `u`, `v` by the rotation by `θ`. -/
+private theorem iterate_apply_eq_rotation (L : F →ₗ[ℝ] F) {u v : F} {θ : ℝ}
+    (hu : L u = Real.cos θ • u - Real.sin θ • v) (hv : L v = Real.sin θ • u + Real.cos θ • v)
+    (n : ℕ) :
+    (⇑L)^[n] u = Real.cos (n * θ) • u - Real.sin (n * θ) • v ∧
+      (⇑L)^[n] v = Real.sin (n * θ) • u + Real.cos (n * θ) • v := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [iterate_succ_apply', iterate_succ_apply', ih.1, ih.2, _root_.map_sub, _root_.map_add]
+    simp only [_root_.map_smul, hu, hv]
+    simp only [Nat.cast_succ, add_mul, one_mul, Real.cos_add, Real.sin_add]
+    constructor <;> module
+
+/-- Under a rotation by `θ` of `u`, `v`, the iterates of `u` and `v` have norm at most
+`‖u‖ + ‖v‖`. -/
+private theorem norm_iterate_le_of_apply_eq_rotation (L : F →ₗ[ℝ] F) {u v : F} {θ : ℝ}
+    (hu : L u = Real.cos θ • u - Real.sin θ • v) (hv : L v = Real.sin θ • u + Real.cos θ • v)
+    (n : ℕ) : ‖(⇑L)^[n] u‖ ≤ ‖u‖ + ‖v‖ ∧ ‖(⇑L)^[n] v‖ ≤ ‖u‖ + ‖v‖ := by
+  obtain ⟨h₁, h₂⟩ := iterate_apply_eq_rotation L hu hv n
+  have hc := Real.abs_cos_le_one (n * θ)
+  have hs := Real.abs_sin_le_one (n * θ)
+  have hu0 := norm_nonneg u
+  have hv0 := norm_nonneg v
+  rw [h₁, h₂]
+  constructor
+  · refine (norm_sub_le _ _).trans ?_
+    rw [norm_smul, norm_smul, Real.norm_eq_abs, Real.norm_eq_abs]
+    gcongr <;> nlinarith
+  · refine (norm_add_le _ _).trans ?_
+    rw [norm_smul, norm_smul, Real.norm_eq_abs, Real.norm_eq_abs]
+    gcongr <;> nlinarith
+
+/-- **An eigenvalue of modulus `1` prevents hyperbolicity.** If `A` acts on vectors `u`, `v`, not
+both zero, by the rotation by `θ` (`A u = cos θ • u - sin θ • v`, `A v = sin θ • u + cos θ • v`,
+that is, `A (u + i v) = e^{iθ} (u + i v)` on the complexification), then no nonempty set is a
+hyperbolic set of `A`: the orbits of `u` and `v` under `A` and `A⁻¹`, which rotates by `-θ`, are
+bounded by `‖u‖ + ‖v‖`. -/
+theorem not_isHyperbolicSet_toContDiffDiffeomorph_of_apply_eq_rotation (A : F ≃L[ℝ] F)
+    {Λ : Set F} (hΛ : Λ.Nonempty) {u v : F} (huv : u ≠ 0 ∨ v ≠ 0) {θ : ℝ}
+    (hu : A u = Real.cos θ • u - Real.sin θ • v) (hv : A v = Real.sin θ • u + Real.cos θ • v) :
+    ¬ IsHyperbolicSet 𝓘(ℝ, F) (A.toContDiffDiffeomorph 1) Λ := by
+  -- `A⁻¹` rotates `u`, `v` by `-θ`.
+  have hu' : A.symm u = Real.cos (-θ) • u - Real.sin (-θ) • v := by
+    rw [A.symm_apply_eq, Real.cos_neg, Real.sin_neg, map_sub, map_smul, map_smul, hu, hv]
+    linear_combination (norm := module) (Real.cos_sq_add_sin_sq θ).symm • u
+  have hv' : A.symm v = Real.sin (-θ) • u + Real.cos (-θ) • v := by
+    rw [A.symm_apply_eq, Real.cos_neg, Real.sin_neg, map_add, map_smul, map_smul, hu, hv]
+    linear_combination (norm := module) (Real.cos_sq_add_sin_sq θ).symm • v
+  have hf := norm_iterate_le_of_apply_eq_rotation (A : F →ₗ[ℝ] F) hu hv
+  have hb := norm_iterate_le_of_apply_eq_rotation (A.symm : F →ₗ[ℝ] F) hu' hv'
+  rcases huv with h | h
+  · exact A.not_isHyperbolicSet_toContDiffDiffeomorph_of_forall_norm_iterate_le hΛ h
+      (fun n ↦ (hf n).1) (fun n ↦ (hb n).1)
+  · exact A.not_isHyperbolicSet_toContDiffDiffeomorph_of_forall_norm_iterate_le hΛ h
+      (fun n ↦ (hf n).2) (fun n ↦ (hb n).2)
 
 end ContinuousLinearEquiv
