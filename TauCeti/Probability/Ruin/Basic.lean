@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Probability.Process.HittingTime
+public import Mathlib.Probability.Martingale.BorelCantelli
 public import Mathlib.Basic.ENNReal.Real
 
 /-!
@@ -14,7 +14,8 @@ public import Mathlib.Basic.ENNReal.Real
 For real increments `Y i`, the walk at time `n` is `∑ i ∈ Finset.range n, Y i`.
 Ruin from capital `u` means that this sum strictly exceeds `u` at some time, including time
 zero. We define its probability `ruinProb` and its first occurrence `ruinTime`, using Mathlib's
-extended hitting time. In particular the time is `⊤` when ruin never occurs.
+strict level-crossing time `MeasureTheory.leastGT`. In particular the time is `⊤` when ruin
+never occurs.
 
 The ruin probability is nonincreasing in the capital and is the strict tail of the supremum
 of the walk. The time of ruin is a stopping time for the natural filtration of the partial
@@ -45,10 +46,10 @@ variable {Ω : Type*} (Y : ℕ → Ω → ℝ) (u : ℝ)
 /-- The first time the partial sums of `Y` strictly exceed the initial capital `u`, or `⊤`
 if this never happens. The walk starts at zero, so negative capital gives ruin at time zero. -/
 def ruinTime : Ω → WithTop ℕ :=
-  hittingAfter (fun n ω ↦ ∑ i ∈ Finset.range n, Y i ω) (Ioi u) 0
+  leastGT (fun n ω ↦ ∑ i ∈ Finset.range n, Y i ω) u
 
 lemma ruinTime_def : ruinTime Y u =
-    hittingAfter (fun n ω ↦ ∑ i ∈ Finset.range n, Y i ω) (Ioi u) 0 := (rfl)
+    leastGT (fun n ω ↦ ∑ i ∈ Finset.range n, Y i ω) u := (rfl)
 
 variable {Y u} {ω : Ω} {n : ℕ}
 
@@ -56,7 +57,7 @@ variable {Y u} {ω : Ω} {n : ℕ}
 @[simp]
 theorem ruinTime_eq_top_iff : ruinTime Y u ω = ⊤ ↔
     ∀ n, ∑ i ∈ Finset.range n, Y i ω ≤ u := by
-  simp [ruinTime_def, hittingAfter_eq_top_iff]
+  simp [ruinTime_def, leastGT, hittingAfter_eq_top_iff]
 
 /-- The time of ruin is finite exactly on the strict ruin event. -/
 theorem ruinTime_ne_top_iff : ruinTime Y u ω ≠ ⊤ ↔
@@ -67,8 +68,11 @@ theorem ruinTime_ne_top_iff : ruinTime Y u ω ≠ ⊤ ↔
 the capital. -/
 theorem ruinTime_le_iff : ruinTime Y u ω ≤ n ↔
     ∃ k ≤ n, u < ∑ i ∈ Finset.range k, Y i ω := by
-  simpa [ruinTime_def] using (hittingAfter_le_iff (u := fun n ω ↦
-    ∑ i ∈ Finset.range n, Y i ω) (s := Ioi u) (n := 0) (i := n) (ω := ω))
+  have h := leastGT_lt_iff (f := fun n ω ↦ ∑ i ∈ Finset.range n, Y i ω)
+    (r := u) (t := n + 1) (ω := ω)
+  rw [WithTop.lt_iff_exists_coe] at h
+  simpa only [WithTop.coe_lt_coe, Nat.lt_succ_iff, ← WithTop.le_coe_iff,
+    ← ruinTime_def, Nat.cast_withTop] using h
 
 /-- Ruin occurs at time zero exactly when the initial capital is negative. -/
 @[simp]
@@ -78,7 +82,7 @@ theorem ruinTime_eq_zero_iff : ruinTime Y u ω = 0 ↔ u < 0 := by
 /-- Increasing the initial capital can only delay ruin. -/
 theorem monotone_ruinTime (Y : ℕ → Ω → ℝ) : Monotone (ruinTime Y) := by
   intro u v huv ω
-  exact hittingAfter_anti _ _ (Ioi_subset_Ioi huv) ω
+  exact hittingAfter_anti (fun n ω ↦ ∑ i ∈ Finset.range n, Y i ω) 0 (Ioi_subset_Ioi huv) ω
 
 /-- Before the time of ruin every partial sum is at most the initial capital. -/
 theorem sum_le_of_lt_ruinTime (hn : (n : WithTop ℕ) < ruinTime Y u ω) :
@@ -159,7 +163,6 @@ At time `n`, this filtration observes only increments with index less than `n`. 
 theorem isStoppingTime_ruinTime (Y : ℕ → Ω → ℝ) (hY : ∀ i, Measurable (Y i)) (u : ℝ) :
     IsStoppingTime (Filtration.natural (fun n ω ↦ ∑ i ∈ Finset.range n, Y i ω)
       (fun n ↦ (Finset.measurable_sum _ fun i _ ↦ hY i).stronglyMeasurable)) (ruinTime Y u) := by
-  exact (Filtration.stronglyAdapted_natural _).adapted.isStoppingTime_hittingAfter
-    measurableSet_Ioi
+  exact (Filtration.stronglyAdapted_natural _).isStoppingTime_leastGT u
 
 end TauCeti.Probability
