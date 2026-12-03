@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Algebra.Category.ModuleCat.Projective.Dimension
 public import TauCeti.Algebra.Module.PseudoCoherent.TwoOutOfThree
+import TauCeti.Algebra.Exact.Basic
+import TauCeti.Algebra.Module.Equiv.Basic
 
 /-!
 # Modules of finite projective dimension
@@ -94,12 +96,6 @@ variable {R : Type u} {M : Type v} {N : Type w} [Ring R] [AddCommGroup M] [Modul
 
 namespace IsFPD
 
-/-- Finite projective dimension is invariant under linear equivalence. -/
-theorem of_equiv (e : M ≃ₗ[R] N) (h : IsFPD R M m) : IsFPD R N m := by
-  obtain ⟨n, d, ε, hε, h₀, hd, hM, hk⟩ := h
-  exact ⟨n, d, e.toLinearMap ∘ₗ ε, e.surjective.comp hε, e.postcomp_exact_iff_exact.mpr h₀, hd,
-    fun hm ↦ have := hM hm; .of_equiv' e, hk⟩
-
 omit [Module R N] in
 attribute [local instance] RingHomInvPair.of_ringEquiv RingHomInvPair.of_ringEquiv_symm in
 /-- **Finite projective dimension transports along ring isomorphisms.** If `σ : R ≃+* S` and
@@ -109,23 +105,20 @@ theorem of_ringEquiv {S : Type*} [Ring S] [Module S N] (σ : R ≃+* S)
   obtain ⟨n, d, ε, hε, h₀, hd, hM, hk⟩ := h
   -- Apply `σ` coordinatewise to the terms of the resolution.
   let c (k : ℕ) : (Fin k → R) ≃ₛₗ[(σ : R →+* S)] (Fin k → S) :=
-    { AddEquiv.piCongrRight fun _ ↦ σ.toAddEquiv with map_smul' := fun r x ↦ by ext; simp }
+    LinearEquiv.piCongrRightₛₗ fun _ ↦ σ.toSemilinearEquiv
   let d' (i : ℕ) := (c (n i)).toLinearMap ∘ₛₗ d i ∘ₛₗ (c (n (i + 1))).symm.toLinearMap
-  let ε' := e.toLinearMap ∘ₛₗ ε ∘ₛₗ (c (n 0)).symm.toLinearMap
-  have hd' (i : ℕ) : (d' i).toAddMonoidHom.comp (c (n (i + 1))).toAddEquiv =
-      AddMonoidHom.comp (c (n i)).toAddEquiv (d i).toAddMonoidHom := by
-    ext; simp [d']
-  have hε' : ε'.toAddMonoidHom.comp (c (n 0)).toAddEquiv =
-      AddMonoidHom.comp e.toAddEquiv ε.toAddMonoidHom := by
-    ext; simp [ε']
   have hrange (i : ℕ) : (range (d i)).map (c (n i)).toLinearMap = range (d' i) := by
     rw [range_comp, range_comp, LinearEquiv.range, ← range_eq_map]
-  refine ⟨n, d', ε', ?_, ?_, fun i ↦ ?_, fun hm ↦ have := hM hm; .of_equiv e, fun k hk' ↦ ?_⟩
-  · simpa [ε'] using e.surjective.comp (hε.comp (c (n 0)).symm.surjective)
-  · exact Function.Exact.of_ladder_addEquiv_of_exact _ _ _ (hd' 0) hε' h₀
-  · exact Function.Exact.of_ladder_addEquiv_of_exact _ _ _ (hd' (i + 1)) (hd' i) (hd i)
+  refine ⟨n, d', e.toLinearMap ∘ₛₗ ε ∘ₛₗ (c (n 0)).symm.toLinearMap, ?_,
+    h₀.conj_semilinearEquiv _ _ _, fun i ↦ (hd i).conj_semilinearEquiv _ _ _,
+    fun hm ↦ have := hM hm; .of_equiv e, fun k hk' ↦ ?_⟩
+  · simpa using e.surjective.comp (hε.comp (c (n 0)).symm.surjective)
   · have := hk k hk'
     exact .of_equiv ((c (n k)).ofSubmodules _ _ (hrange k))
+
+/-- Finite projective dimension is invariant under linear equivalence. -/
+theorem of_equiv (e : M ≃ₗ[R] N) (h : IsFPD R M m) : IsFPD R N m :=
+  of_ringEquiv (.refl R) e h
 
 /-- **A module of finite projective dimension is pseudocoherent.** -/
 theorem isPseudoCoherentOver (h : IsFPD R M m) : Huber.IsPseudoCoherentOver R M ⊤ := by

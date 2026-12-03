@@ -7,10 +7,10 @@ module
 
 public import Mathlib.RepresentationTheory.Basic
 public import TauCeti.Algebra.Module.FiniteFreeResolution.Basic
-import Mathlib.RepresentationTheory.Invariants
-import TauCeti.RepresentationTheory.Homological.Augmentation.Basic
 import TauCeti.Algebra.MonoidAlgebra.Eigenvector
 import TauCeti.Algebra.MonoidAlgebra.Exactness
+import TauCeti.RepresentationTheory.GroupAlgebra.Average
+import TauCeti.RepresentationTheory.Homological.Augmentation.Basic
 
 /-!
 # The finiteness types `FP_n`, `FP` and `FL` of a group
@@ -57,7 +57,7 @@ invertible.
   `TauCeti.IsOfTypeFL.of_mulEquiv`: the types are invariant under isomorphisms of groups.
 * `TauCeti.isOfTypeFL_of_subsingleton`, `TauCeti.isOfTypeFL_of_subsingleton_ring`,
   `TauCeti.isOfTypeFL_of_forall_mem_zpowers`: the trivial group, every group over the zero ring,
-  and an infinite cyclic group are of type `FL`; in particular `ℤ` is
+  and an infinite cyclic group are of type `FL`; in particular `ℤ` is, over every ring `R : Type`
   (`TauCeti.isOfTypeFL_multiplicative_int`).
 * `TauCeti.isOfTypeFPn_top_of_finite`: a finite group is of type `FP_∞` over a noetherian ring.
 * `TauCeti.isOfTypeFP_of_invertible`: a finite group whose order is invertible in `R` is of type
@@ -171,36 +171,20 @@ section MulEquiv
 
 variable {H : Type u} [Group H]
 
-attribute [local instance] RingHomInvPair.of_ringEquiv RingHomInvPair.of_ringEquiv_symm in
-/-- An isomorphism of groups `G ≃* H` identifies the trivial modules over the group rings: the
-identity of `R` is semilinear over the induced isomorphism `R[G] ≃+* R[H]`, since both group rings
-act through their augmentations. -/
-private noncomputable def trivialAsModuleSemilinearEquiv (e : G ≃* H) :
-    (Representation.trivial R G R).asModule ≃ₛₗ[
-      (MonoidAlgebra.mapDomainRingEquiv R e : MonoidAlgebra R G →+* MonoidAlgebra R H)]
-      (Representation.trivial R H R).asModule :=
-  { (Representation.trivial R G R).asModuleEquiv.toAddEquiv.trans
-      (Representation.trivial R H R).asModuleEquiv.symm.toAddEquiv with
-    map_smul' := fun x v ↦ by
-      rw [Representation.trivial_asModule_smul, Representation.trivial_asModule_smul,
-        RingHom.coe_coe, MonoidAlgebra.augmentation_mapDomainRingEquiv]
-      exact ((Representation.trivial R G R).asModuleEquiv.trans
-        (Representation.trivial R H R).asModuleEquiv.symm).map_smul _ v }
-
 /-- **Type `FP_n` is invariant under isomorphisms of groups.** -/
 theorem IsOfTypeFPn.of_mulEquiv (e : G ≃* H) (h : IsOfTypeFPn R G n) : IsOfTypeFPn R H n :=
-  Huber.IsPseudoCoherentOver.of_ringEquiv _ (trivialAsModuleSemilinearEquiv e) h
+  Huber.IsPseudoCoherentOver.of_ringEquiv _ (Representation.trivialAsModuleSemilinearEquiv R R e) h
 
 /-- **Type `FP` is invariant under isomorphisms of groups.** -/
 theorem IsOfTypeFP.of_mulEquiv (e : G ≃* H) (h : IsOfTypeFP R G) : IsOfTypeFP R H :=
   have ⟨m, hm⟩ := h
-  ⟨m, hm.of_ringEquiv _ (trivialAsModuleSemilinearEquiv e)⟩
+  ⟨m, hm.of_ringEquiv _ (Representation.trivialAsModuleSemilinearEquiv R R e)⟩
 
 /-- **Type `FL` is invariant under isomorphisms of groups.** -/
 theorem IsOfTypeFL.of_mulEquiv (e : G ≃* H) (h : IsOfTypeFL R G) : IsOfTypeFL R H :=
   have ⟨m, hm⟩ := (Module.hasFiniteFreeResolution_iff).mp h
   (Module.hasFiniteFreeResolution_iff).mpr
-    ⟨m, hm.of_ringEquiv _ (trivialAsModuleSemilinearEquiv e)⟩
+    ⟨m, hm.of_ringEquiv _ (Representation.trivialAsModuleSemilinearEquiv R R e)⟩
 
 end MulEquiv
 
@@ -210,44 +194,20 @@ section Examples
 
 variable (R G)
 
-/-- The augmentation `R[G] → R` as a map of `R[G]`-modules onto the trivial module,
-`x ↦ x • 1`. -/
-private noncomputable def augmentationToTrivial :
-    MonoidAlgebra R G →ₗ[MonoidAlgebra R G] (Representation.trivial R G R).asModule :=
-  toSpanSingleton _ _ ((Representation.trivial R G R).asModuleEquiv.symm 1)
-
-private theorem augmentationToTrivial_apply (x : MonoidAlgebra R G) :
-    (Representation.trivial R G R).asModuleEquiv (augmentationToTrivial R G x) =
-      MonoidAlgebra.augmentation R G x := by
-  rw [augmentationToTrivial, toSpanSingleton_apply, Representation.trivial_asModule_smul,
-    map_smul, LinearEquiv.apply_symm_apply, smul_eq_mul, mul_one]
-
-private theorem augmentationToTrivial_surjective :
-    Function.Surjective (augmentationToTrivial R G) := fun v ↦
-  ⟨MonoidAlgebra.single 1 ((Representation.trivial R G R).asModuleEquiv v),
-    (Representation.trivial R G R).asModuleEquiv.injective (by
-      rw [augmentationToTrivial_apply, MonoidAlgebra.augmentation_single])⟩
-
-private theorem ker_augmentationToTrivial :
-    ker (augmentationToTrivial R G) = RingHom.ker (MonoidAlgebra.augmentation R G) := by
-  ext x
-  rw [mem_ker, RingHom.mem_ker, ← (Representation.trivial R G R).asModuleEquiv.map_eq_zero_iff,
-    augmentationToTrivial_apply]
-
 /-- **The trivial group is of type `FL`**: the trivial module is the group ring itself. -/
 theorem isOfTypeFL_of_subsingleton [Subsingleton G] : IsOfTypeFL R G := by
-  have hker : ker (augmentationToTrivial R G) = ⊥ := by
-    rw [ker_augmentationToTrivial,
+  have hker : ker (Representation.augmentationToTrivial R G) = ⊥ := by
+    rw [Representation.ker_augmentationToTrivial,
       TauCeti.MonoidAlgebra.ker_augmentation_eq_span_single_sub_one R (g := 1)
         (Subsingleton.elim _ _), ← MonoidAlgebra.one_def, sub_self, Ideal.span_singleton_eq_bot]
-  let e := LinearEquiv.ofBijective (augmentationToTrivial R G)
-    ⟨ker_eq_bot.mp hker, augmentationToTrivial_surjective R G⟩
+  let e := LinearEquiv.ofBijective (Representation.augmentationToTrivial R G)
+    ⟨ker_eq_bot.mp hker, Representation.augmentationToTrivial_surjective R G⟩
   exact (Module.hasFiniteFreeResolution_iff).mpr
     ⟨0, Module.hasFiniteFreeResolutionLE_zero.of_equiv e⟩
 
 /-- **Over the zero ring every group is of type `FL`**: the trivial module is zero. -/
 theorem isOfTypeFL_of_subsingleton_ring [Subsingleton R] : IsOfTypeFL R G :=
-  have : Subsingleton (Representation.trivial R G R).asModule := inferInstanceAs (Subsingleton R)
+  have := (Representation.trivial R G R).asModuleEquiv.toEquiv.subsingleton
   have : Module.Finite (MonoidAlgebra R G) (Representation.trivial R G R).asModule :=
     Huber.IsPseudoCoherentOver.zero_iff.mp (isOfTypeFPn_zero R G)
   (Module.hasFiniteFreeResolution_iff).mpr ⟨0, Module.hasFiniteFreeResolutionLE_zero⟩
@@ -263,17 +223,19 @@ theorem isOfTypeFL_of_forall_mem_zpowers {g : G} (hg : ∀ x, x ∈ Subgroup.zpo
   let μ := toSpanSingleton (MonoidAlgebra R G) (MonoidAlgebra R G) (MonoidAlgebra.single g 1 - 1)
   have hμ : Function.Injective μ :=
     (TauCeti.isRegular_single_sub_one_of_not_isOfFinOrder (R := R) hg').right
-  have hrange : range μ = ker (augmentationToTrivial R G) := by
-    rw [ker_augmentationToTrivial, TauCeti.MonoidAlgebra.ker_augmentation_eq_span_single_sub_one R
-      ((Subgroup.eq_top_iff' _).2 hg), range_toSpanSingleton]
+  have hrange : range μ = ker (Representation.augmentationToTrivial R G) := by
+    rw [Representation.ker_augmentationToTrivial,
+      TauCeti.MonoidAlgebra.ker_augmentation_eq_span_single_sub_one R
+        ((Subgroup.eq_top_iff' _).2 hg), range_toSpanSingleton]
   have hK : Module.HasFiniteFreeResolutionLE (MonoidAlgebra R G) 0
-      (ker (augmentationToTrivial R G)) :=
+      (ker (Representation.augmentationToTrivial R G)) :=
     Module.hasFiniteFreeResolutionLE_zero.of_equiv
       ((LinearEquiv.ofInjective μ hμ).trans (.ofEq _ _ hrange))
   exact (Module.hasFiniteFreeResolution_iff).mpr
-    ⟨1, .succ_of_surjective (augmentationToTrivial_surjective R G) hK⟩
+    ⟨1, .succ_of_surjective (Representation.augmentationToTrivial_surjective R G) hK⟩
 
-/-- **The integers are of type `FL` over every ring**, generated by `1` of infinite order. -/
+/-- **The integers are of type `FL` over every ring `R : Type`**, generated by `1` of infinite
+order. -/
 theorem isOfTypeFL_multiplicative_int (R : Type) [CommRing R] : IsOfTypeFL R (Multiplicative ℤ) :=
   isOfTypeFL_of_forall_mem_zpowers (g := Multiplicative.ofAdd 1)
     (fun x ↦ ⟨x.toAdd, by simp [← ofAdd_zsmul]⟩)
@@ -293,29 +255,17 @@ theorem isOfTypeFP_of_invertible [Fintype G] [Invertible (Fintype.card G : R)] :
     IsOfTypeFP R G := by
   let e := (Representation.trivial R G R).asModuleEquiv
   -- `R[G]` acts on `average` through the augmentation, as it does on the trivial module.
-  have hmul (x : MonoidAlgebra R G) : x * GroupAlgebra.average R G =
-      MonoidAlgebra.augmentation R G x • GroupAlgebra.average R G := by
-    induction x using MonoidAlgebra.induction_linear with
-    | zero => simp
-    | add x y hx hy => rw [add_mul, hx, hy, map_add, add_smul]
-    | single g r => rw [← mul_one r, ← MonoidAlgebra.smul_single', smul_mul_assoc,
-        GroupAlgebra.mul_average_left, MonoidAlgebra.augmentation_smul,
-        MonoidAlgebra.augmentation_single, mul_one]
-  have haug : MonoidAlgebra.augmentation R G (GroupAlgebra.average R G) = 1 := by
-    simp [GroupAlgebra.average, MonoidAlgebra.of_apply]
   let s : (Representation.trivial R G R).asModule →ₗ[MonoidAlgebra R G] MonoidAlgebra R G :=
     { toFun := fun v ↦ e v • GroupAlgebra.average R G
       map_add' := fun v w ↦ by rw [map_add, add_smul]
       map_smul' := fun x v ↦ by
-        rw [Representation.trivial_asModule_smul, map_smul, smul_eq_mul, RingHom.id_apply,
-          smul_eq_mul, mul_smul_comm, hmul, smul_smul, mul_comm] }
-  have hs : augmentationToTrivial R G ∘ₗ s = .id := by
+        simp [Representation.trivial_asModule_smul, GroupAlgebra.mul_average, smul_smul,
+          mul_comm] }
+  have hs : Representation.augmentationToTrivial R G ∘ₗ s = .id := by
     ext v
-    refine e.injective ?_
-    rw [comp_apply, augmentationToTrivial_apply, id_apply, coe_mk, AddHom.coe_mk,
-      MonoidAlgebra.augmentation_smul, haug, mul_one]
+    exact e.injective (by simp [s, e])
   have : Module.Projective (MonoidAlgebra R G) (Representation.trivial R G R).asModule :=
-    .of_split s (augmentationToTrivial R G) hs
+    .of_split s (Representation.augmentationToTrivial R G) hs
   have := Huber.IsPseudoCoherentOver.zero_iff.mp (isOfTypeFPn_zero R G)
   exact ⟨0, .of_projective⟩
 

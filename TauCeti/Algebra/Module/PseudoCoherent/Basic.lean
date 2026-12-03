@@ -15,6 +15,8 @@ import Mathlib.LinearAlgebra.Basis.Prod
 import Mathlib.LinearAlgebra.Projection
 import Mathlib.RingTheory.Finiteness.Prod
 import Mathlib.RingTheory.Finiteness.Projective
+import TauCeti.Algebra.Exact.Basic
+import TauCeti.Algebra.Module.Equiv.Basic
 import TauCeti.LinearAlgebra.Prod
 
 /-!
@@ -120,13 +122,6 @@ theorem mono {m' : ℕ∞} (h : IsPseudoCoherentOver R M m) (hm : m' ≤ m) :
   obtain ⟨n, d, ε, hε, h₀, hd⟩ := h
   exact ⟨n, d, ε, hε, fun h₁ ↦ h₀ (h₁.trans hm), fun i hi ↦ hd i (hi.trans hm)⟩
 
-/-- Pseudocoherence is invariant under linear equivalence. -/
-theorem of_equiv (e : M ≃ₗ[R] N) (h : IsPseudoCoherentOver R M m) :
-    IsPseudoCoherentOver R N m := by
-  obtain ⟨n, d, ε, hε, h₀, hd⟩ := h
-  exact ⟨n, d, e.toLinearMap ∘ₗ ε, e.surjective.comp hε,
-    fun h₁ ↦ e.postcomp_exact_iff_exact.mpr (h₀ h₁), hd⟩
-
 omit [Module R N] in
 attribute [local instance] RingHomInvPair.of_ringEquiv RingHomInvPair.of_ringEquiv_symm in
 /-- **Pseudocoherence transports along ring isomorphisms.** If `σ : R ≃+* S` and `e : M → N` is a
@@ -137,19 +132,16 @@ theorem of_ringEquiv {S : Type*} [Ring S] [Module S N] (σ : R ≃+* S)
   obtain ⟨n, d, ε, hε, h₀, hd⟩ := h
   -- Apply `σ` coordinatewise to the terms of the resolution.
   let c (k : ℕ) : (Fin k → R) ≃ₛₗ[(σ : R →+* S)] (Fin k → S) :=
-    { AddEquiv.piCongrRight fun _ ↦ σ.toAddEquiv with map_smul' := fun r x ↦ by ext; simp }
-  let d' (i : ℕ) := (c (n i)).toLinearMap ∘ₛₗ d i ∘ₛₗ (c (n (i + 1))).symm.toLinearMap
-  let ε' := e.toLinearMap ∘ₛₗ ε ∘ₛₗ (c (n 0)).symm.toLinearMap
-  have hd' (i : ℕ) : (d' i).toAddMonoidHom.comp (c (n (i + 1))).toAddEquiv =
-      AddMonoidHom.comp (c (n i)).toAddEquiv (d i).toAddMonoidHom := by
-    ext; simp [d']
-  have hε' : ε'.toAddMonoidHom.comp (c (n 0)).toAddEquiv =
-      AddMonoidHom.comp e.toAddEquiv ε.toAddMonoidHom := by
-    ext; simp [ε']
-  refine ⟨n, d', ε', ?_, fun h₁ ↦ ?_, fun i hi ↦ ?_⟩
-  · simpa [ε'] using e.surjective.comp (hε.comp (c (n 0)).symm.surjective)
-  · exact Function.Exact.of_ladder_addEquiv_of_exact _ _ _ (hd' 0) hε' (h₀ h₁)
-  · exact Function.Exact.of_ladder_addEquiv_of_exact _ _ _ (hd' (i + 1)) (hd' i) (hd i hi)
+    LinearEquiv.piCongrRightₛₗ fun _ ↦ σ.toSemilinearEquiv
+  refine ⟨n, fun i ↦ (c (n i)).toLinearMap ∘ₛₗ d i ∘ₛₗ (c (n (i + 1))).symm.toLinearMap,
+    e.toLinearMap ∘ₛₗ ε ∘ₛₗ (c (n 0)).symm.toLinearMap, ?_,
+    fun h₁ ↦ (h₀ h₁).conj_semilinearEquiv _ _ _, fun i hi ↦ (hd i hi).conj_semilinearEquiv _ _ _⟩
+  simpa using e.surjective.comp (hε.comp (c (n 0)).symm.surjective)
+
+/-- Pseudocoherence is invariant under linear equivalence. -/
+theorem of_equiv (e : M ≃ₗ[R] N) (h : IsPseudoCoherentOver R M m) :
+    IsPseudoCoherentOver R N m :=
+  of_ringEquiv (.refl R) e h
 
 /-- A pseudocoherent module, in any degree, is finitely generated. -/
 theorem finite (h : IsPseudoCoherentOver R M m) : Module.Finite R M := by
