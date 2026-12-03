@@ -27,10 +27,6 @@ In finite element analysis these facts say that a simplicial cell is star-shaped
 its inscribed ball, and that the ratio of the diameter of a cell to the diameter of its inscribed
 ball, its shape parameter, is at least one.
 
-The proof reads the barycentric coordinates of a point of the affine span off its signed
-distances to the facets (`Affine.Simplex.signedInfDist_affineCombination`): a signed distance
-changes by at most the distance moved, and it equals the inradius at the incenter.
-
 ## References
 
 * A. Ern and J.-L. Guermond, *Finite Elements I: Approximation and Interpolation*, Springer,
@@ -48,10 +44,11 @@ variable {V P : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [MetricS
   [NormedAddTorsor V P] {n : ℕ} [NeZero n] (s : Simplex ℝ P n)
 
 /-- A point at distance less than the inradius from the incenter has positive signed distance to
-the affine span of every facet: the signed distance equals the inradius at the incenter and
-changes by at most the distance moved. -/
+the affine span of every facet. -/
 theorem signedInfDist_pos_of_mem_ball {p : P} (hp : p ∈ ball s.incenter s.inradius)
     (i : Fin (n + 1)) : 0 < s.signedInfDist i p := by
+  -- The signed distance changes by at most the distance moved, and
+  -- `signedInfDist_incenter` gives its value at the incenter.
   have hle (v : V) (q : P) : signedDist v q s.incenter - dist s.incenter p ≤ signedDist v q p := by
     have htri := signedDist_triangle_left v q p s.incenter
     have habs := (abs_le.mp (abs_signedDist_le_dist v s.incenter p)).1
@@ -107,16 +104,15 @@ theorem two_mul_inradius_le_diam_closedInterior : 2 * s.inradius ≤ diam s.clos
       (a / ‖v‖) • v +ᵥ c ∈ s.closedInterior := by
     refine s.interior_subset_closedInterior
       (s.ball_incenter_inradius_inter_affineSpan_subset_interior ⟨?_, ?_⟩)
-    · rw [mem_ball, dist_vadd_left, norm_smul, norm_div, norm_norm, div_mul_cancel₀ _ hv,
-        Real.norm_eq_abs, ha]
-      exact htr
+    · change dist ((a / ‖v‖) • v +ᵥ c) c < s.inradius
+      simpa [dist_vadd_left, norm_smul, norm_div, hv, ha] using htr
     · exact AffineSubspace.vadd_mem_of_mem_direction
         (Submodule.smul_mem _ _ hvdir) s.incenter_mem_affineSpan_range
   have ht0 : 0 < t := lt_of_le_of_lt (le_max_right _ _) ht
   have hdist : dist ((t / ‖v‖) • v +ᵥ c) ((-t / ‖v‖) • v +ᵥ c) = 2 * t := by
-    rw [dist_vadd_cancel_right, dist_eq_norm, ← sub_smul, norm_smul, Real.norm_eq_abs, ← sub_div,
-      sub_neg_eq_add, ← two_mul, abs_div, abs_norm, div_mul_cancel₀ _ hv,
-      abs_of_pos (by positivity)]
+    rw [dist_vadd_cancel_right, dist_eq_norm, ← sub_smul, ← sub_div,
+      show t - -t = 2 * t by ring]
+    simp [norm_smul, norm_div, hv, abs_of_pos ht0]
   have hle := dist_le_diam_of_mem hbdd (hmem t (abs_of_pos ht0))
     (hmem (-t) (by rw [abs_neg, abs_of_pos ht0]))
   linarith [le_max_left (d / 2) 0]

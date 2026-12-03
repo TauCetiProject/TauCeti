@@ -25,7 +25,7 @@ quantities attached to a single cell in finite element analysis:
 * `Affine.Simplex.cellInball K`, the diameter `ρ_K = 2 r_K` of the inscribed ball, with
   `0 < ρ_K ≤ h_K` (`Affine.Simplex.cellInball_pos`, `Affine.Simplex.cellInball_le_cellDiam`).
 * `Affine.Simplex.cellOpen K`, the open cell: the topological interior of the closed cell, as an
-  open set. For a cell spanning the space it is the open simplex
+  open set. For a cell of positive dimension spanning the space it is the open simplex
   (`Affine.Simplex.coe_cellOpen_eq_interior`).
 
 A cell spanning the space contains its inscribed ball and is star-shaped with respect to every
@@ -75,8 +75,8 @@ theorem cellMap_apply (x : EuclideanSpace ℝ (Fin n)) :
     K.cellMap x = (∑ i, x i • (K.points i.succ -ᵥ K.points 0)) +ᵥ K.points 0 :=
   (rfl)
 
-/-- The linear part of the cell map, the Jacobian of the cell, sends the `i`-th unit vector to
-the edge vector `vᵢ₊₁ - v₀`. -/
+/-- The linear part of the cell map, the Jacobian of the cell, sends `x` to
+`∑ᵢ xᵢ (vᵢ₊₁ - v₀)`. -/
 @[simp]
 theorem cellMap_linear_apply (x : EuclideanSpace ℝ (Fin n)) :
     K.cellMap.linear x = ∑ i, x i • (K.points i.succ -ᵥ K.points 0) := by

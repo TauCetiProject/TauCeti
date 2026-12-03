@@ -20,12 +20,13 @@ The three sides of a triangle bound all the distances between its vertices: if t
 (`Affine.Triangle.dist_points_le`). Bounds of this form, quantified over all pairs of vertices,
 measure the size of a triangle without singling out a side.
 
-A simplex whose vertices span a real normed affine space is a full-dimensional body, and its
-topological interior is the open simplex: a point of the closed simplex is an interior point iff
-all its barycentric coordinates are positive (`Affine.Simplex.interior_closedInterior`). The
-barycentric coordinates are those of the affine basis formed by the vertices, and the statement
-is the torsor form of Mathlib's `AffineBasis.interior_convexHull`. It identifies the open cells of
-a simplicial mesh, defined topologically, with Mathlib's barycentric `Affine.Simplex.interior`.
+A simplex of positive dimension whose vertices span a real normed affine space is a
+full-dimensional body, and its topological interior is the open simplex: a point of the closed
+simplex is an interior point iff all its barycentric coordinates are positive
+(`Affine.Simplex.interior_closedInterior`). The barycentric coordinates are those of the affine
+basis formed by the vertices, and the statement is the torsor form of Mathlib's
+`AffineBasis.interior_convexHull`. It identifies the open cells of a simplicial mesh, defined
+topologically, with Mathlib's barycentric `Affine.Simplex.interior`.
 
 ## Main results
 
