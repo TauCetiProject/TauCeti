@@ -89,6 +89,11 @@ theorem areaMeasure_def :
     areaMeasure U ρ = (volume.restrict U).withDensity fun z ↦ ENNReal.ofReal (ρ z) :=
   (rfl)
 
+/-- A conformal weight is almost everywhere measurable for its area measure. -/
+theorem IsWeight.aemeasurable (hρ : IsWeight U ρ) : AEMeasurable ρ (areaMeasure U ρ) :=
+  (hρ.continuousOn.aemeasurable hρ.isOpen.measurableSet).mono_ac
+    (withDensity_absolutelyContinuous _ _)
+
 /-- The **orthonormal jet** `(ξ, ρ^(-1/2) ∂s ξ, ρ^(-1/2) ∂t ξ)` of a map `ξ : ℝ × ℝ → V`: its value
 and the components of its differential in the orthonormal frame `ρ^(-1/2) ∂s, ρ^(-1/2) ∂t` of the
 metric `ρ (ds² + dt²)`. -/
