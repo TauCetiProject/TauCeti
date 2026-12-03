@@ -42,6 +42,8 @@ The file also records the coefficient below the leading one of `Φ_{p ^ (m + 1)}
 
 ## Main results
 
+* `Polynomial.aeval_sub_one_cyclotomic_prime_pow_comp_X_add_one_eq_zero_iff`: a primitive
+  `p ^ r`-th root `ζ` makes `ξ_k(ζ - 1)` vanish exactly when `k = r`.
 * `Polynomial.nextCoeff_cyclotomic_prime_pow`: the coefficient below the leading one of
   `Φ_{p ^ (m + 1)}` is `1` for `m = 0` and `0` otherwise.
 * `Polynomial.prod_range_cyclotomic_prime_pow_comp_X_add_one`: `ω_n = ∏_{m ≤ n} ξ_m`.
@@ -69,6 +71,26 @@ public section
 namespace Polynomial
 
 open Finset
+
+section Roots
+
+variable {p : ℕ} {O L : Type*} [CommRing O] [CommRing L] [IsDomain L] [Algebra O L]
+  [NeZero (p : L)] {ζ : L} {r : ℕ}
+
+/-- If `ζ` is a primitive `p ^ r`-th root of unity in a domain where `p ≠ 0`, then `ζ - 1` is a
+root of `Φ_{p ^ k}(1 + X)` exactly when `k = r`. -/
+theorem aeval_sub_one_cyclotomic_prime_pow_comp_X_add_one_eq_zero_iff (hp : p ≠ 1)
+    (hζ : IsPrimitiveRoot ζ (p ^ r)) (k : ℕ) :
+    aeval (ζ - 1) ((cyclotomic (p ^ k) O).comp (X + 1)) = 0 ↔ k = r := by
+  have : NeZero ((p ^ k : ℕ) : L) := ⟨by simpa using pow_ne_zero k (NeZero.ne (p : L))⟩
+  rw [aeval_comp, map_add, aeval_X, map_one, sub_add_cancel, aeval_def, eval₂_eq_eval_map,
+    map_cyclotomic, ← IsRoot.def, isRoot_cyclotomic_iff]
+  refine ⟨fun h ↦ Nat.pow_right_injective ?_ (h.unique hζ), fun h ↦ h ▸ hζ⟩
+  have := NeZero.ne (p : L)
+  have : p ≠ 0 := by rintro rfl; simp_all
+  omega
+
+end Roots
 
 variable {R : Type*} [CommRing R] (p : ℕ) [hp : Fact p.Prime]
 

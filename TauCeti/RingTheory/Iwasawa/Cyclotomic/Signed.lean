@@ -5,11 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.Iwasawa.GrowthFormula
 public import TauCeti.RingTheory.Iwasawa.LevelCoordinate
+public import TauCeti.RingTheory.Polynomial.Cyclotomic.PrimePow
 
+import Mathlib.Algebra.BigOperators.Intervals
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Basic
-import TauCeti.RingTheory.Polynomial.Cyclotomic.PrimePow
+import TauCeti.RingTheory.Polynomial.Distinguished
 
 /-!
 # Signed control elements of the Iwasawa algebra
@@ -38,9 +39,8 @@ odd, and `χ(ω_n⁻)` vanishes exactly when `r = 0` or `r` is odd, that is when
 So `ω_n^s` vanishes exactly on the characters through level `n` whose conductor exponent has the
 parity opposite to `s`. The same statement is given for a character of `ℤ/pⁿ` applied through the
 level coordinate `O⟦X⟧ → O[ℤ/pⁿ]` (`TauCeti.Iwasawa.lift_levelCoordinate_omegaPlus_eq_zero_iff`,
-`TauCeti.Iwasawa.lift_levelCoordinate_omegaMinus_eq_zero_iff`). Indexing by the parity of the
-order `r` rather than of the conductor exponent would put the characters of order `p` on the
-wrong side.
+`TauCeti.Iwasawa.lift_levelCoordinate_omegaMinus_eq_zero_iff`). The trivial character has
+even order exponent `r = 0`, yet lies in the zero set of `ω_n⁻`.
 
 Over a `ℚ`-algebra the two elements are coprime (`TauCeti.Iwasawa.isCoprime_omegaPlus_omegaMinus`).
 Integrally they need not be: for `n = 2` both lie in the ideal `(p, X)`, since every `ξ_k` is
@@ -108,17 +108,13 @@ theorem omegaMinus_zero : omegaMinus p O 0 = X := by
 `Φ_{p ^ (n + 1)}(1 + X)`. -/
 theorem omegaPlus_succ_of_even {n : ℕ} (hn : Even (n + 1)) :
     omegaPlus p O (n + 1) = omegaPlus p O n * (cyclotomic (p ^ (n + 1)) O).comp (X + 1) := by
-  rw [omegaPlus_def, omegaPlus_def, ← Finset.insert_Icc_right_eq_Icc_add_one (by omega),
-    Finset.filter_insert]
-  simp only [hn, ↓reduceIte]
-  rw [Finset.prod_insert (by simp), mul_comm]
+  simp [omegaPlus_def, Finset.prod_filter, Finset.prod_Icc_succ_top, hn]
 
 /-- Passing to an odd level leaves `ω_n⁺` unchanged. -/
 theorem omegaPlus_succ_of_odd {n : ℕ} (hn : Odd (n + 1)) :
     omegaPlus p O (n + 1) = omegaPlus p O n := by
-  rw [omegaPlus_def, omegaPlus_def, ← Finset.insert_Icc_right_eq_Icc_add_one (by omega),
-    Finset.filter_insert]
-  simp [Nat.not_even_iff_odd.2 hn]
+  simp [omegaPlus_def, Finset.prod_filter, Finset.prod_Icc_succ_top,
+    Nat.not_even_iff_odd.2 hn]
 
 /-- At level one there are no characters of odd conductor exponent: `ω_1⁺ = 1`. -/
 @[simp]
@@ -128,18 +124,13 @@ theorem omegaPlus_one : omegaPlus p O 1 = 1 := by
 /-- Passing to an odd level `n + 1` multiplies `ω_n⁻` by the new factor `Φ_{p ^ (n + 1)}(1 + X)`. -/
 theorem omegaMinus_succ_of_odd {n : ℕ} (hn : Odd (n + 1)) :
     omegaMinus p O (n + 1) = omegaMinus p O n * (cyclotomic (p ^ (n + 1)) O).comp (X + 1) := by
-  rw [omegaMinus_def, omegaMinus_def, ← Finset.insert_Icc_right_eq_Icc_add_one (by omega),
-    Finset.filter_insert]
-  simp only [hn, ↓reduceIte]
-  rw [Finset.prod_insert (by simp)]
-  ring
+  simp [omegaMinus_def, Finset.prod_filter, Finset.prod_Icc_succ_top, hn, mul_assoc]
 
 /-- Passing to an even level leaves `ω_n⁻` unchanged. -/
 theorem omegaMinus_succ_of_even {n : ℕ} (hn : Even (n + 1)) :
     omegaMinus p O (n + 1) = omegaMinus p O n := by
-  rw [omegaMinus_def, omegaMinus_def, ← Finset.insert_Icc_right_eq_Icc_add_one (by omega),
-    Finset.filter_insert]
-  simp [Nat.not_odd_iff_even.2 hn]
+  simp [omegaMinus_def, Finset.prod_filter, Finset.prod_Icc_succ_top,
+    Nat.not_odd_iff_even.2 hn]
 
 /-- `ω_n⁺` is monic. -/
 theorem monic_omegaPlus (n : ℕ) : (omegaPlus p O n).Monic :=
@@ -180,8 +171,8 @@ theorem omegaPlus_mul_omegaMinus (n : ℕ) :
     Finset.prod_eq_prod_Ico_succ_bot (by omega), Finset.Ico_add_one_right_eq_Icc,
     ← Finset.prod_filter_mul_prod_filter_not (Finset.Icc 1 n) Even, omegaPlus_def,
     omegaMinus_def]
-  simp only [Nat.not_even_iff_odd, pow_zero, cyclotomic_one, sub_comp, X_comp, one_comp,
-    add_sub_cancel_right]
+  simp only [Nat.not_even_iff_odd]
+  simp
   ring
 
 /-- The degrees of `ω_n⁺` and `ω_n⁻` add up to `pⁿ`. -/
@@ -235,19 +226,6 @@ section Roots
 variable {p : ℕ} {O L : Type*} [CommRing O] [CommRing L] [IsDomain L] [Algebra O L]
   [NeZero (p : L)] {ζ : L} {r : ℕ}
 
-/-- If `ζ` is a primitive `p ^ r`-th root of unity in a domain where `p ≠ 0`, then `ζ - 1` is a
-root of `Φ_{p ^ k}(1 + X)` exactly when `k = r`. -/
-private theorem aeval_sub_one_cyclotomic_comp_eq_zero_iff (hp : p ≠ 1)
-    (hζ : IsPrimitiveRoot ζ (p ^ r)) (k : ℕ) :
-    aeval (ζ - 1) ((cyclotomic (p ^ k) O).comp (X + 1)) = 0 ↔ k = r := by
-  have : NeZero ((p ^ k : ℕ) : L) := ⟨by simpa using pow_ne_zero k (NeZero.ne (p : L))⟩
-  rw [aeval_comp, map_add, aeval_X, map_one, sub_add_cancel, aeval_def, eval₂_eq_eval_map,
-    map_cyclotomic, ← IsRoot.def, isRoot_cyclotomic_iff]
-  refine ⟨fun h ↦ Nat.pow_right_injective ?_ (h.unique hζ), fun h ↦ h ▸ hζ⟩
-  have := NeZero.ne (p : L)
-  have : p ≠ 0 := by rintro rfl; simp_all
-  omega
-
 /-- **Zero set of `ω_n⁺`.** Let `ζ` be a primitive `p ^ r`-th root of unity, `r ≤ n`, in a domain
 in which `p ≠ 0`, the value at a generator `γ` of a character `χ` of exact order `p ^ r`. Then
 `χ(ω_n⁺) = ω_n⁺(ζ - 1)` vanishes exactly when `r` is even and positive, that is, when the
@@ -255,7 +233,7 @@ conductor exponent `c(χ) = r + 1` is odd. -/
 theorem aeval_omegaPlus_eq_zero_iff (hp : p ≠ 1) (hζ : IsPrimitiveRoot ζ (p ^ r)) {n : ℕ}
     (hr : r ≤ n) : aeval (ζ - 1) (omegaPlus p O n) = 0 ↔ r ≠ 0 ∧ Even r := by
   simp only [omegaPlus_def, map_prod, Finset.prod_eq_zero_iff, Finset.mem_filter,
-    Finset.mem_Icc, aeval_sub_one_cyclotomic_comp_eq_zero_iff hp hζ]
+    Finset.mem_Icc, aeval_sub_one_cyclotomic_prime_pow_comp_X_add_one_eq_zero_iff hp hζ]
   grind
 
 /-- **Zero set of `ω_n⁻`.** Let `ζ` be a primitive `p ^ r`-th root of unity, `r ≤ n`, in a domain
@@ -264,25 +242,17 @@ in which `p ≠ 0`, the value at a generator `γ` of a character `χ` of exact o
 exponent `c(χ)` (`0` for `r = 0`, `r + 1` otherwise) is even. -/
 theorem aeval_omegaMinus_eq_zero_iff (hp : p ≠ 1) (hζ : IsPrimitiveRoot ζ (p ^ r)) {n : ℕ}
     (hr : r ≤ n) : aeval (ζ - 1) (omegaMinus p O n) = 0 ↔ r = 0 ∨ Odd r := by
-  have h0 := aeval_sub_one_cyclotomic_comp_eq_zero_iff (O := O) hp hζ 0
-  simp only [pow_zero, cyclotomic_one, sub_comp, X_comp, one_comp, add_sub_cancel_right,
-    aeval_X] at h0
+  have h0 : ζ - 1 = 0 ↔ r = 0 := by
+    simpa [eq_comm] using
+      aeval_sub_one_cyclotomic_prime_pow_comp_X_add_one_eq_zero_iff (O := O) hp hζ 0
   simp only [omegaMinus_def, map_mul, aeval_X, mul_eq_zero, h0, map_prod,
     Finset.prod_eq_zero_iff, Finset.mem_filter, Finset.mem_Icc,
-    aeval_sub_one_cyclotomic_comp_eq_zero_iff hp hζ]
+    aeval_sub_one_cyclotomic_prime_pow_comp_X_add_one_eq_zero_iff hp hζ]
   grind
 
 end Roots
 
 section Character
-
-/-- A character of `ℤ/pⁿ` whose value at `1` is a primitive `p ^ r`-th root of unity has
-`r ≤ n`. -/
-private theorem le_of_isPrimitiveRoot_apply_ofAdd_one {p n r : ℕ} [Fact p.Prime] {L : Type*}
-    [CommMonoid L] {χ : Multiplicative (ZMod (p ^ n)) →* L}
-    (hχ : IsPrimitiveRoot (χ (Multiplicative.ofAdd 1)) (p ^ r)) : r ≤ n := by
-  refine (Nat.pow_dvd_pow_iff_le_right (Fact.out : p.Prime).one_lt).1 (hχ.dvd_of_pow_eq_one _ ?_)
-  rw [← map_pow, ← ofAdd_nsmul, nsmul_one, ZMod.natCast_self, ofAdd_zero, map_one]
 
 variable {p : ℕ} [Fact p.Prime] {O L : Type*} [CommRing O] [IsLocalRing O]
   [IsAdicComplete (IsLocalRing.maximalIdeal O) O] (hp : (p : O) ∈ IsLocalRing.maximalIdeal O)
@@ -297,8 +267,11 @@ theorem lift_levelCoordinate_omegaPlus_eq_zero_iff
     (hχ : IsPrimitiveRoot (χ (Multiplicative.ofAdd 1)) (p ^ r)) :
     MonoidAlgebra.lift O L _ χ (levelCoordinate hp n (omegaPlus p O n : PowerSeries O)) = 0 ↔
       r ≠ 0 ∧ Even r := by
+  have hr : r ≤ n := by
+    rw [← Nat.pow_dvd_pow_iff_le_right (Fact.out : p.Prime).one_lt]
+    simpa [← hχ.eq_orderOf] using orderOf_map_dvd χ (Multiplicative.ofAdd 1)
   rw [lift_levelCoordinate_coe, aeval_omegaPlus_eq_zero_iff (Fact.out : p.Prime).ne_one hχ
-    (le_of_isPrimitiveRoot_apply_ofAdd_one hχ)]
+    hr]
 
 /-- **Characters killing `ω_n⁻`.** Let `χ` be a character of `Γ / Γ_n ≅ ℤ/pⁿ` with values in a
 domain in which `p ≠ 0`, of exact order `p ^ r`, that is, with `χ(1)` a primitive `p ^ r`-th root
@@ -308,8 +281,11 @@ theorem lift_levelCoordinate_omegaMinus_eq_zero_iff
     (hχ : IsPrimitiveRoot (χ (Multiplicative.ofAdd 1)) (p ^ r)) :
     MonoidAlgebra.lift O L _ χ (levelCoordinate hp n (omegaMinus p O n : PowerSeries O)) = 0 ↔
       r = 0 ∨ Odd r := by
+  have hr : r ≤ n := by
+    rw [← Nat.pow_dvd_pow_iff_le_right (Fact.out : p.Prime).one_lt]
+    simpa [← hχ.eq_orderOf] using orderOf_map_dvd χ (Multiplicative.ofAdd 1)
   rw [lift_levelCoordinate_coe, aeval_omegaMinus_eq_zero_iff (Fact.out : p.Prime).ne_one hχ
-    (le_of_isPrimitiveRoot_apply_ofAdd_one hχ)]
+    hr]
 
 end Character
 
