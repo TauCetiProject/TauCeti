@@ -312,6 +312,7 @@ theorem Finsupp.apply_linearCombinationₛₗ {ι R S M N : Type*} [Semiring R] 
 
 /-- A linear combination with coefficients in `R` is the linear combination over an `R`-algebra
 `A` with the coefficients moved along `algebraMap R A`. -/
+@[simp]
 theorem Finsupp.linearCombination_mapRange_algebraMap {α R A M : Type*} [CommSemiring R]
     [Semiring A] [Algebra R A] [AddCommMonoid M] [Module A M] [Module R M] [IsScalarTower R A M]
     (v : α → M) (θ : α →₀ R) :

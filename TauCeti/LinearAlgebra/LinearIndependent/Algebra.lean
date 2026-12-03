@@ -53,6 +53,6 @@ theorem of_smul_of_algebraMap_mem_span {R S A M : Type*} [Semiring R] [CommSemir
   intro f g hfg
   refine mapRange_injective _ (map_zero _) (FaithfulSMul.algebraMap_injective S A)
     (hinj (hrange f) (hrange g) ?_)
-  simpa [linearCombination_mapRange_algebraMap] using hfg
+  simpa using hfg
 
 end LinearIndependent
