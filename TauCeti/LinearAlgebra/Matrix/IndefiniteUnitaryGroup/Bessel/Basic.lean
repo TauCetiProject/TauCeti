@@ -370,26 +370,38 @@ theorem splitGram_mul_apply_middle (M : Matrix (SplitIndex ϱ μ) (SplitIndex ϱ
     (splitGram ϱ T * M) (.inr (.inl i)) k = ∑ j, T i j * M (.inr (.inl j)) k := by
   simp [Matrix.mul_apply, Fintype.sum_sum_type]
 
+end SplitGramRows
+
+/-! ### Entries of vectors under the split form -/
+
+section SplitGramVec
+
+variable {R : Type*} [NonAssocSemiring R] {ϱ : ℕ} {μ : Type*} [Fintype μ] (T : Matrix μ μ R)
+
 /-- The entry `e_a` of `J w` is the entry `e*_a` of `w`, for the Gram matrix `J` of the split
 form. -/
+@[simp]
 theorem splitGram_mulVec_apply_inl (w : SplitIndex ϱ μ → R) (a : Fin ϱ) :
     (splitGram ϱ T *ᵥ w) (.inl a) = w (.inr (.inr a)) := by
   simp [mulVec, dotProduct, Fintype.sum_sum_type, Matrix.one_apply]
 
 /-- The entry `e*_a` of `J w` is the entry `e_a` of `w`, for the Gram matrix `J` of the split
 form. -/
+@[simp]
 theorem splitGram_mulVec_apply_eStar (w : SplitIndex ϱ μ → R) (a : Fin ϱ) :
     (splitGram ϱ T *ᵥ w) (.inr (.inr a)) = w (.inl a) := by
   simp [mulVec, dotProduct, Fintype.sum_sum_type, Matrix.one_apply]
 
 /-- The entry `e_a` of `x J` is the entry `e*_a` of `x`, for the Gram matrix `J` of the split
 form. -/
+@[simp]
 theorem vecMul_splitGram_apply_inl (x : SplitIndex ϱ μ → R) (a : Fin ϱ) :
     (x ᵥ* splitGram ϱ T) (.inl a) = x (.inr (.inr a)) := by
   simp [vecMul, dotProduct, Fintype.sum_sum_type, Matrix.one_apply]
 
 /-- The entry `e*_a` of `x J` is the entry `e_a` of `x`, for the Gram matrix `J` of the split
 form. -/
+@[simp]
 theorem vecMul_splitGram_apply_eStar (x : SplitIndex ϱ μ → R) (a : Fin ϱ) :
     (x ᵥ* splitGram ϱ T) (.inr (.inr a)) = x (.inl a) := by
   simp [vecMul, dotProduct, Fintype.sum_sum_type, Matrix.one_apply]
@@ -408,19 +420,19 @@ theorem star_single_eStar_dotProduct_splitGram_mulVec (a : Fin ϱ) (w : SplitInd
     star (Pi.single (.inr (.inr a)) 1 : SplitIndex ϱ μ → R) ⬝ᵥ splitGram ϱ T *ᵥ w = w (.inl a) := by
   rw [Pi.star_single, star_one, single_one_dotProduct, splitGram_mulVec_apply_eStar]
 
-end SplitGramRows
+end SplitGramVec
 
 /-! ### Orthogonality of the floors -/
 
 section FloorOrthogonality
 
-variable {R : Type*} [CommRing R] {ϱ : ℕ} {κ : Type*} [Fintype κ]
-  (T : Matrix (κ ⊕ Unit) (κ ⊕ Unit) R) {a : ℕ}
+variable {R : Type*} {ϱ : ℕ} {κ : Type*} [Fintype κ] {a : ℕ}
 
 /-- If `x` vanishes on the floors at most `a < ϱ`, then so does `x J`, for the Gram matrix `J` of
 the split form: the split form pairs each `e_b` only with `e*_b`, of the same floor, and the middle
 block only with itself. -/
-theorem vecMul_splitGram_apply_eq_zero_of_besselFloor_le (ha : a < ϱ) {x : BesselIndex ϱ κ → R}
+theorem vecMul_splitGram_apply_eq_zero_of_besselFloor_le [NonAssocSemiring R]
+    (T : Matrix (κ ⊕ Unit) (κ ⊕ Unit) R) (ha : a < ϱ) {x : BesselIndex ϱ κ → R}
     (hx : ∀ i, besselFloor i ≤ a → x i = 0) {j : BesselIndex ϱ κ} (hj : besselFloor j ≤ a) :
     (x ᵥ* splitGram ϱ T) j = 0 := by
   rcases j with b | (i | ⟨⟩) | b
@@ -431,11 +443,10 @@ theorem vecMul_splitGram_apply_eq_zero_of_besselFloor_le (ha : a < ϱ) {x : Bess
   · rw [vecMul_splitGram_apply_eStar]
     exact hx _ (by simpa using hj)
 
-variable [StarRing R]
-
 /-- **The floors are orthogonal.** For `a < ϱ`, the split form vanishes on a vector `v` supported
 on the floors above `a` and a vector `w` supported on the floors at most `a`. -/
-theorem star_dotProduct_splitGram_mulVec_eq_zero_of_besselFloor (ha : a < ϱ)
+theorem star_dotProduct_splitGram_mulVec_eq_zero_of_besselFloor [Semiring R] [StarRing R]
+    (T : Matrix (κ ⊕ Unit) (κ ⊕ Unit) R) (ha : a < ϱ)
     {v w : BesselIndex ϱ κ → R} (hv : ∀ i, besselFloor i ≤ a → v i = 0)
     (hw : ∀ i, a < besselFloor i → w i = 0) : star v ⬝ᵥ splitGram ϱ T *ᵥ w = 0 := by
   rw [dotProduct_mulVec]
