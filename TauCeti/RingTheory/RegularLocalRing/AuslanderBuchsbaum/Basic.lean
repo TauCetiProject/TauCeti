@@ -76,7 +76,7 @@ theorem projectiveDimension_lt_ringKrullDim_iff_forall_finite_eq_bot [IsRegularL
     projectiveDimension (ModuleCat.of R M) < ringKrullDim R ↔
       ∀ N : Submodule R M, Finite N → N = ⊥ := by
   rw [ModuleCat.projectiveDimension_lt_ringKrullDim_iff_depth_ne_zero, ne_eq,
-    depth_eq_zero_iff_maximalIdeal_mem_associatedPrimes]
+    depth_eq_zero_iff_maximalIdeal_mem_associatedPrimes (IsNoetherian.noetherian _)]
   constructor
   · intro h N hN
     by_contra hbot
