@@ -18,8 +18,7 @@ interpolation theorem (Bergh–Löfström, Theorem 4.4.1) says that a bounded bi
 `‖T x y‖_{Z₀} ≤ M₀ ‖x‖_{X₀} ‖y‖_{Y₀}`, `‖T x y‖_{Z₁} ≤ M₁ ‖x‖_{X₁} ‖y‖_{Y₁}`
 
 extends to a bounded bilinear map `[X₀, X₁]_θ × [Y₀, Y₁]_θ → [Z₀, Z₁]_θ` of norm at most
-`M₀ ^ (1 - θ) * M₁ ^ θ`
-(`TauCeti.CompatibleCouple.ComplexMethodSpace.exists_bilin_of_forall_inter`).
+`M₀ ^ (1 - θ) * M₁ ^ θ`. The extension is `TauCeti.CompatibleCouple.ComplexMethodSpace.bilin θ T`.
 
 The typical application is to pointwise products. Pointwise multiplication is bounded
 `H^{k,p} × H^{k,p} → H^{k,p}` on the Bessel-potential spaces of integer order `k` with `k p > n`;
@@ -29,8 +28,12 @@ in between.
 
 ## Main results
 
-* `TauCeti.CompatibleCouple.ComplexMethodSpace.exists_bilin_of_forall_inter`: **Calderón's bilinear
-  interpolation theorem.**
+* `TauCeti.CompatibleCouple.ComplexMethodSpace.bilin`: the bilinear map of complex interpolation
+  spaces induced by a bilinear map of the intersections.
+* `TauCeti.CompatibleCouple.ComplexMethodSpace.bilin_ofInter_ofInter`: it extends the bilinear map
+  of the intersections.
+* `TauCeti.CompatibleCouple.ComplexMethodSpace.opNorm_bilin_le`: **Calderón's bilinear
+  interpolation theorem**, the norm bound `M₀ ^ (1 - θ) * M₁ ^ θ`.
 
 ## The argument
 
@@ -200,44 +203,101 @@ private theorem norm_ofInter_apply_le {θ : ℝ} (hθ : θ ∈ Icc 0 1)
 
 variable [CompleteSpace Z₀] [CompleteSpace Z₁]
 
+omit [CompleteSpace X₀] [CompleteSpace X₁] [CompleteSpace Y₀] [CompleteSpace Y₁] in
+/-- For fixed `x ∈ X₀ ∩ X₁`, the extension of `y ↦ T x y` from `Y₀ ∩ Y₁` to `[Y₀, Y₁]_θ`. -/
+private def bilinRight (θ : ℝ) (T : C.inter →L[ℂ] D.inter →L[ℂ] E.inter) (x : C.inter) :
+    D.ComplexMethodSpace θ →L[ℂ] E.ComplexMethodSpace θ :=
+  (ofInter θ ∘L T x).toLinearMap.extendOfNorm (ofInter θ).toLinearMap
+
+omit [CompleteSpace X₀] [CompleteSpace X₁] in
+private theorem bilinRight_ofInter {θ : ℝ} {T : C.inter →L[ℂ] D.inter →L[ℂ] E.inter} {K : ℝ}
+    (hK : ∀ x y, ‖ofInter θ (T x y)‖ ≤ K * ‖ofInter θ x‖ * ‖ofInter θ y‖) (x : C.inter)
+    (y : D.inter) : bilinRight θ T x (ofInter θ y) = ofInter θ (T x y) :=
+  LinearMap.extendOfNorm_eq (denseRange_ofInter (C := D) θ) ⟨_, hK x⟩ y
+
+omit [CompleteSpace X₀] [CompleteSpace X₁] in
+/-- Under a bound `‖T x y‖_θ ≤ K ‖x‖_θ ‖y‖_θ` on the intersections, `x ↦ bilinRight θ T x` is
+linear. -/
+private def bilinLeft {θ : ℝ} (T : C.inter →L[ℂ] D.inter →L[ℂ] E.inter)
+    (hT : ∃ K, ∀ x y, ‖ofInter θ (T x y)‖ ≤ K * ‖ofInter θ x‖ * ‖ofInter θ y‖) :
+    C.inter →ₗ[ℂ] D.ComplexMethodSpace θ →L[ℂ] E.ComplexMethodSpace θ where
+  toFun := bilinRight θ T
+  map_add' x x' := ext_ofInter fun y ↦ by
+    simp only [add_apply, bilinRight_ofInter hT.choose_spec, map_add]
+  map_smul' c x := ext_ofInter fun y ↦ by
+    simp only [smul_apply, bilinRight_ofInter hT.choose_spec, map_smul, RingHom.id_apply]
+
+omit [CompleteSpace X₀] [CompleteSpace X₁] in
+open scoped Classical in
+/-- **The bilinear map of complex interpolation spaces induced by a bilinear map of the
+intersections.** For a bilinear map `T : (X₀ ∩ X₁) × (Y₀ ∩ Y₁) → Z₀ ∩ Z₁`, this is the bounded
+bilinear map `[X₀, X₁]_θ × [Y₀, Y₁]_θ → [Z₀, Z₁]_θ` extending `T` from the dense intersections,
+one variable at a time. When `T` has the endpoint bounds
+`‖T x y‖_{Z₀} ≤ M₀ ‖x‖_{X₀} ‖y‖_{Y₀}` and `‖T x y‖_{Z₁} ≤ M₁ ‖x‖_{X₁} ‖y‖_{Y₁}` and `0 ≤ θ ≤ 1`, it
+agrees with `T` on the intersections (`ComplexMethodSpace.bilin_ofInter_ofInter`) and has norm at
+most `M₀ ^ (1 - θ) * M₁ ^ θ` (`ComplexMethodSpace.opNorm_bilin_le`). If `T` is not bounded for the
+`θ` norms of the intersections, it is `0`. -/
+def bilin (θ : ℝ) (T : C.inter →L[ℂ] D.inter →L[ℂ] E.inter) :
+    C.ComplexMethodSpace θ →L[ℂ] D.ComplexMethodSpace θ →L[ℂ] E.ComplexMethodSpace θ :=
+  if hT : ∃ K, ∀ x y, ‖ofInter θ (T x y)‖ ≤ K * ‖ofInter θ x‖ * ‖ofInter θ y‖ then
+    (bilinLeft T hT).extendOfNorm (ofInter θ).toLinearMap
+  else 0
+
+/-- Under a bound `‖T x y‖_θ ≤ K ‖x‖_θ ‖y‖_θ` on the intersections with `K ≥ 0`, `bilin θ T`
+extends `T` and has norm at most `K`. -/
+private theorem bilin_ofInter_ofInter_and_opNorm_le {θ : ℝ}
+    {T : C.inter →L[ℂ] D.inter →L[ℂ] E.inter} {K : ℝ} (hK₀ : 0 ≤ K)
+    (hK : ∀ x y, ‖ofInter θ (T x y)‖ ≤ K * ‖ofInter θ x‖ * ‖ofInter θ y‖) :
+    (∀ x y, bilin θ T (ofInter θ x) (ofInter θ y) = ofInter θ (T x y)) ∧ ‖bilin θ T‖ ≤ K := by
+  have hn (x : C.inter) : ‖bilinLeft T ⟨K, hK⟩ x‖ ≤ K * ‖ofInter θ x‖ :=
+    LinearMap.opNorm_extendOfNorm_le (denseRange_ofInter (C := D) θ)
+      (mul_nonneg hK₀ (norm_nonneg _)) (hK x)
+  have hb : bilin θ T = (bilinLeft T ⟨K, hK⟩).extendOfNorm (ofInter θ).toLinearMap :=
+    dite_eq_left_of_eq_true (eq_true ⟨K, hK⟩)
+  rw [hb]
+  refine ⟨fun x y ↦ ?_, ?_⟩
+  · have hx : (bilinLeft T ⟨K, hK⟩).extendOfNorm (ofInter θ).toLinearMap (ofInter θ x) =
+        bilinRight θ T x :=
+      LinearMap.extendOfNorm_eq (denseRange_ofInter (C := C) θ) ⟨K, hn⟩ x
+    rw [hx, bilinRight_ofInter hK]
+  · exact LinearMap.opNorm_extendOfNorm_le (denseRange_ofInter (C := C) θ) hK₀ hn
+
+/-- The estimate `‖T x y‖_θ ≤ M₀ ^ (1 - θ) * M₁ ^ θ * ‖x‖_θ * ‖y‖_θ` on the intersections, in the
+form used by `ComplexMethodSpace.bilin`. -/
+private theorem bilin_bound {θ : ℝ} (hθ : θ ∈ Icc 0 1) {T : C.inter →L[ℂ] D.inter →L[ℂ] E.inter}
+    {M₀ M₁ : ℝ} (hM₀ : 0 ≤ M₀) (hM₁ : 0 ≤ M₁)
+    (h₀ : ∀ x y, ‖E.interFst (T x y)‖ ≤ M₀ * (‖C.interFst x‖ * ‖D.interFst y‖))
+    (h₁ : ∀ x y, ‖E.interSnd (T x y)‖ ≤ M₁ * (‖C.interSnd x‖ * ‖D.interSnd y‖)) :
+    (∀ x y, bilin θ T (ofInter θ x) (ofInter θ y) = ofInter θ (T x y)) ∧
+      ‖bilin θ T‖ ≤ M₀ ^ (1 - θ) * M₁ ^ θ :=
+  bilin_ofInter_ofInter_and_opNorm_le (by positivity) fun x y ↦ by
+    rw [mul_assoc]; exact norm_ofInter_apply_le hθ T hM₀ hM₁ h₀ h₁ x y
+
+/-- For `0 ≤ θ ≤ 1` and a bilinear map `T` of the intersections with the endpoint bounds
+`‖T x y‖_{Z₀} ≤ M₀ ‖x‖_{X₀} ‖y‖_{Y₀}` and `‖T x y‖_{Z₁} ≤ M₁ ‖x‖_{X₁} ‖y‖_{Y₁}`, the induced
+bilinear map `bilin θ T` extends `T`. -/
+theorem bilin_ofInter_ofInter {θ : ℝ} (hθ : θ ∈ Icc 0 1)
+    {T : C.inter →L[ℂ] D.inter →L[ℂ] E.inter} {M₀ M₁ : ℝ} (hM₀ : 0 ≤ M₀) (hM₁ : 0 ≤ M₁)
+    (h₀ : ∀ x y, ‖E.interFst (T x y)‖ ≤ M₀ * (‖C.interFst x‖ * ‖D.interFst y‖))
+    (h₁ : ∀ x y, ‖E.interSnd (T x y)‖ ≤ M₁ * (‖C.interSnd x‖ * ‖D.interSnd y‖))
+    (x : C.inter) (y : D.inter) :
+    bilin θ T (ofInter θ x) (ofInter θ y) = ofInter θ (T x y) :=
+  (bilin_bound hθ hM₀ hM₁ h₀ h₁).1 x y
+
 /-- **Calderón's bilinear interpolation theorem** (Bergh–Löfström, Theorem 4.4.1). Let
 `(X₀, X₁)`, `(Y₀, Y₁)` and `(Z₀, Z₁)` be Banach couples and `0 ≤ θ ≤ 1`. Let
 `T : (X₀ ∩ X₁) × (Y₀ ∩ Y₁) → Z₀ ∩ Z₁` be a bounded bilinear map with
 
 `‖T x y‖_{Z₀} ≤ M₀ ‖x‖_{X₀} ‖y‖_{Y₀}` and `‖T x y‖_{Z₁} ≤ M₁ ‖x‖_{X₁} ‖y‖_{Y₁}`.
 
-Then `T` extends to a bounded bilinear map `[X₀, X₁]_θ × [Y₀, Y₁]_θ → [Z₀, Z₁]_θ` of norm at most
-`M₀ ^ (1 - θ) * M₁ ^ θ`. -/
-theorem exists_bilin_of_forall_inter {θ : ℝ} (hθ : θ ∈ Icc 0 1)
-    (T : C.inter →L[ℂ] D.inter →L[ℂ] E.inter) {M₀ M₁ : ℝ} (hM₀ : 0 ≤ M₀) (hM₁ : 0 ≤ M₁)
+Then its extension `bilin θ T : [X₀, X₁]_θ × [Y₀, Y₁]_θ → [Z₀, Z₁]_θ`
+(`ComplexMethodSpace.bilin_ofInter_ofInter`) has norm at most `M₀ ^ (1 - θ) * M₁ ^ θ`. -/
+theorem opNorm_bilin_le {θ : ℝ} (hθ : θ ∈ Icc 0 1)
+    {T : C.inter →L[ℂ] D.inter →L[ℂ] E.inter} {M₀ M₁ : ℝ} (hM₀ : 0 ≤ M₀) (hM₁ : 0 ≤ M₁)
     (h₀ : ∀ x y, ‖E.interFst (T x y)‖ ≤ M₀ * (‖C.interFst x‖ * ‖D.interFst y‖))
     (h₁ : ∀ x y, ‖E.interSnd (T x y)‖ ≤ M₁ * (‖C.interSnd x‖ * ‖D.interSnd y‖)) :
-    ∃ T' : C.ComplexMethodSpace θ →L[ℂ] D.ComplexMethodSpace θ →L[ℂ] E.ComplexMethodSpace θ,
-      ‖T'‖ ≤ M₀ ^ (1 - θ) * M₁ ^ θ ∧
-        ∀ x y, T' (ofInter θ x) (ofInter θ y) = ofInter θ (T x y) := by
-  set K := M₀ ^ (1 - θ) * M₁ ^ θ
-  have hK : 0 ≤ K := by positivity
-  have hb (x : C.inter) (y : D.inter) :
-      ‖(ofInter θ ∘L T x) y‖ ≤ K * ‖ofInter θ x‖ * ‖ofInter θ y‖ := by
-    rw [mul_assoc]; exact norm_ofInter_apply_le hθ T hM₀ hM₁ h₀ h₁ x y
-  -- for fixed `x`, extend `y ↦ T x y` from the dense subspace `Y₀ ∩ Y₁` of `[Y₀, Y₁]_θ`
-  set A : C.inter → D.ComplexMethodSpace θ →L[ℂ] E.ComplexMethodSpace θ := fun x ↦
-    (ofInter θ ∘L T x).toLinearMap.extendOfNorm (ofInter θ).toLinearMap
-  have hA (x : C.inter) (y : D.inter) : A x (ofInter θ y) = ofInter θ (T x y) :=
-    LinearMap.extendOfNorm_eq (denseRange_ofInter (C := D) θ) ⟨_, hb x⟩ y
-  have hAn (x : C.inter) : ‖A x‖ ≤ K * ‖ofInter θ x‖ :=
-    LinearMap.opNorm_extendOfNorm_le (denseRange_ofInter (C := D) θ) (by positivity) (hb x)
-  -- then extend `x ↦ A x` from the dense subspace `X₀ ∩ X₁` of `[X₀, X₁]_θ`
-  set A' : C.inter →ₗ[ℂ] D.ComplexMethodSpace θ →L[ℂ] E.ComplexMethodSpace θ :=
-    { toFun := A
-      map_add' x x' := ext_ofInter (C := D) fun y ↦ by simp only [add_apply, hA, map_add]
-      map_smul' c x := ext_ofInter (C := D) fun y ↦ by
-        simp only [smul_apply, hA, map_smul, RingHom.id_apply] }
-  refine ⟨A'.extendOfNorm (ofInter θ).toLinearMap,
-    LinearMap.opNorm_extendOfNorm_le (denseRange_ofInter (C := C) θ) hK hAn, fun x y ↦ ?_⟩
-  have hA' : A'.extendOfNorm (ofInter θ).toLinearMap (ofInter θ x) = A x :=
-    LinearMap.extendOfNorm_eq (denseRange_ofInter (C := C) θ) ⟨K, hAn⟩ x
-  rw [hA', hA]
+    ‖bilin θ T‖ ≤ M₀ ^ (1 - θ) * M₁ ^ θ :=
+  (bilin_bound hθ hM₀ hM₁ h₀ h₁).2
 
 end ComplexMethodSpace
 
