@@ -1,0 +1,447 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.MeasureTheory.Function.L2Space
+public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
+import Mathlib.MeasureTheory.Integral.MeanInequalities
+import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Peetre
+import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
+import TauCeti.MeasureTheory.Group.Prod
+import TauCeti.MeasureTheory.Measure.WithDensity
+
+/-!
+# Fourier restriction norm spaces
+
+Let `(Ξ, m)` be a measure space of frequencies, `h : Ξ → ℝ` a dispersion relation and
+`w : Ξ → ℝ` a weight. For real `b`, Bourgain's **Fourier restriction norm space** `X^{w,b}_h` is
+the space of classes of functions `F` of `(τ, ξ) ∈ ℝ × Ξ` with
+
+`‖F‖² = ∫∫ w(ξ)² ⟨τ - h(ξ)⟩^{2b} ‖F(τ, ξ)‖² dτ dm(ξ) < ∞`,
+
+where `⟨σ⟩ = (1 + σ²)^{1/2}`. The number `τ - h(ξ)` is the *modulation* of `(τ, ξ)`: it measures
+the distance from the graph `τ = h(ξ)`, on which the space-time Fourier transforms of the free
+solutions of the equation with dispersion relation `h` live. For `Ξ = ℝ`, `w = ⟨ξ⟩^s` and the Airy
+relation `h(ξ) = 4π²ξ³` these are the spaces `X^{s,b}` in which the Korteweg–de Vries equation is
+solved for data of low regularity; for the frequencies `λ⁻¹ℤ` of a circle of length `λ`, with
+counting measure of mass `1/λ` at each point, they give the periodic spaces.
+
+Here `F` is the space-time transform, so `X^{w,b}_h` is the weighted space
+`L²(ℝ × Ξ, w(ξ)² ⟨τ - h(ξ)⟩^{2b} dτ dm(ξ))`. We define it as the `Lp` space of
+`(volume.prod m).withDensity` of this weight. With values in a Hilbert space it is a Hilbert
+space, by Mathlib's `MeasureTheory.L2.innerProductSpace`.
+
+## Main definitions
+
+* `TauCeti.fourierRestrictionWeight h w b`: the weight `w(ξ)² (1 + (τ - h(ξ))²)^b`.
+* `TauCeti.fourierRestrictionMeasure m h w b`: the product measure `dτ dm` with this density.
+* `TauCeti.FourierRestrictionSpace E m h w b`: the space `X^{w,b}_h` of `E`-valued classes.
+* `TauCeti.FourierRestrictionSpace.shearEquiv`: for two dispersion relations `h₁` and `h₂`, the
+  isometry `X^{w,b}_{h₂} ≃ₗᵢ X^{w,b}_{h₁}` given by `F ↦ F(τ + h₂(ξ) - h₁(ξ), ξ)`.
+
+## Main statements
+
+* `TauCeti.eLpNorm_fourierRestrictionMeasure_sq`: the square of the norm is
+  `∫∫ w(ξ)² ⟨τ - h(ξ)⟩^{2b} ‖F‖² dτ dm`.
+* `TauCeti.fourierRestrictionMeasure_one_zero`: for `w = 1` and `b = 0` the measure is `dτ dm`,
+  whatever `h` is, so `X^{1,0}_h = L²(ℝ × Ξ)`.
+* `TauCeti.absolutelyContinuous_fourierRestrictionMeasure`: if `w ≠ 0` almost everywhere, the
+  measure has the same null sets as `dτ dm`, so the elements of `X^{w,b}_h` are classes of
+  functions modulo `dτ dm`.
+* `TauCeti.fourierRestrictionMeasure_mono`, `TauCeti.eLpNorm_fourierRestrictionMeasure_mono`: the
+  norm increases with `|w|` and with `b`, so `X^{w,b}_h` decreases as `|w|` or `b` increases.
+* `TauCeti.eLpNorm_fourierRestrictionMeasure_le_rpow_mul_rpow`: **interpolation**, if
+  `|w| = |w₀|^{1-θ} |w₁|^θ` and `b = (1 - θ) b₀ + θ b₁` with `0 ≤ θ ≤ 1`, then
+  `‖F‖_{X^{w,b}} ≤ ‖F‖_{X^{w₀,b₀}}^{1-θ} ‖F‖_{X^{w₁,b₁}}^θ`.
+* `TauCeti.measurePreserving_fourierRestrictionMeasure_shear`: the shear
+  `(τ, ξ) ↦ (τ + h₂(ξ) - h₁(ξ), ξ)` carries the measure of `h₁` to that of `h₂`. In particular
+  `F ↦ F(τ + h(ξ), ξ)` is an isometry of `X^{w,b}_h` onto `X^{w,b}_0`.
+* `TauCeti.measurePreserving_fourierRestrictionMeasure_neg`,
+  `TauCeti.eLpNorm_fourierRestrictionMeasure_star_comp_neg`: complex conjugation of functions of
+  `(t, x)`, which is `F ↦ conj F(-τ, -ξ)`, is an isometry from `X^{w,b}_h` to `X^{w',b}_{h*}`, where
+  `h*(ξ) = -h(-ξ)` and `w'(ξ) = w(-ξ)`.
+* `TauCeti.eLpNorm_fourierRestrictionMeasure_comp_sub_le`: translating `F` in `τ` by `τ₀`, which
+  is multiplication of the function of time by `e^{2πitτ₀}`, has norm at most
+  `2^{|b|/2} ⟨τ₀⟩^{|b|}` on `X^{w,b}_h`, by Peetre's inequality.
+
+## References
+
+* J. Bourgain, *Fourier transform restriction phenomena for certain lattice subsets and
+  applications to nonlinear evolution equations*, Geom. Funct. Anal. 3 (1993), 107–156 and
+  209–262.
+* C. E. Kenig, G. Ponce, L. Vega, *A bilinear estimate with applications to the KdV equation*,
+  J. Amer. Math. Soc. 9 (1996), 573–603, Definition 1.1.
+* T. Tao, *Nonlinear Dispersive Equations: Local and Global Analysis*, CBMS Regional Conference
+  Series in Mathematics 106, AMS, 2006, Definition 2.7, Lemma 2.8 and the remarks after them.
+* J. Ginibre, *Le problème de Cauchy pour des EDP semi-linéaires périodiques en variables
+  d'espace (d'après Bourgain)*, Séminaire Bourbaki 796, Astérisque 237 (1996), (3.7)–(3.9).
+-/
+
+public section
+
+noncomputable section
+
+open MeasureTheory
+open scoped ENNReal
+
+namespace TauCeti
+
+variable {Ξ : Type*}
+
+/-! ### The weight -/
+
+/-- The weight `w(ξ)² ⟨τ - h(ξ)⟩^{2b} = w(ξ)² (1 + (τ - h(ξ))²)^b` of the Fourier restriction norm
+at the point `p = (τ, ξ)`. -/
+def fourierRestrictionWeight (h w : Ξ → ℝ) (b : ℝ) (p : ℝ × Ξ) : ℝ :=
+  w p.2 ^ 2 * (1 + (p.1 - h p.2) ^ 2) ^ b
+
+@[simp]
+theorem fourierRestrictionWeight_apply (h w : Ξ → ℝ) (b τ : ℝ) (ξ : Ξ) :
+    fourierRestrictionWeight h w b (τ, ξ) = w ξ ^ 2 * (1 + (τ - h ξ) ^ 2) ^ b :=
+  (rfl)
+
+theorem fourierRestrictionWeight_nonneg (h w : Ξ → ℝ) (b : ℝ) (p : ℝ × Ξ) :
+    0 ≤ fourierRestrictionWeight h w b p :=
+  mul_nonneg (sq_nonneg _) (Real.rpow_nonneg (by positivity) _)
+
+theorem fourierRestrictionWeight_pos {h w : Ξ → ℝ} (b : ℝ) {p : ℝ × Ξ} (hw : w p.2 ≠ 0) :
+    0 < fourierRestrictionWeight h w b p :=
+  mul_pos (pow_pos (abs_pos.2 hw) 2 |>.trans_eq (sq_abs _))
+    (Real.rpow_pos_of_pos (by positivity) _)
+
+/-- The weight only sees the modulation `τ - h(ξ)`: shifting `τ` by `c(ξ)` is the same as shifting
+the dispersion relation by `c`. -/
+theorem fourierRestrictionWeight_add_fst (h c w : Ξ → ℝ) (b τ : ℝ) (ξ : Ξ) :
+    fourierRestrictionWeight (fun ξ => h ξ + c ξ) w b (τ + c ξ, ξ) =
+      fourierRestrictionWeight h w b (τ, ξ) := by
+  simp only [fourierRestrictionWeight_apply, add_sub_add_right_eq_sub]
+
+/-- The weight increases with `|w|` and with `b`. -/
+theorem fourierRestrictionWeight_mono {h w w' : Ξ → ℝ} {b b' : ℝ} (hw : ∀ ξ, |w ξ| ≤ |w' ξ|)
+    (hb : b ≤ b') (p : ℝ × Ξ) :
+    fourierRestrictionWeight h w b p ≤ fourierRestrictionWeight h w' b' p :=
+  mul_le_mul (sq_le_sq.2 (hw p.2)) (Real.rpow_le_rpow_of_exponent_le (by nlinarith) hb)
+    (Real.rpow_nonneg (by positivity) _) (sq_nonneg _)
+
+/-- The weight is log-convex in `(|w|, b)`: if `|w| = |w₀|^{1-θ} |w₁|^θ` and
+`b = (1 - θ) b₀ + θ b₁`, then the weight of `(w, b)` is the product of the powers `1 - θ` and `θ`
+of the weights of `(w₀, b₀)` and `(w₁, b₁)`. -/
+theorem fourierRestrictionWeight_eq_rpow_mul_rpow {h w w₀ w₁ : Ξ → ℝ} {b b₀ b₁ θ : ℝ}
+    (hw : ∀ ξ, |w ξ| = |w₀ ξ| ^ (1 - θ) * |w₁ ξ| ^ θ)
+    (hb : b = (1 - θ) * b₀ + θ * b₁) (p : ℝ × Ξ) :
+    fourierRestrictionWeight h w b p =
+      fourierRestrictionWeight h w₀ b₀ p ^ (1 - θ) * fourierRestrictionWeight h w₁ b₁ p ^ θ := by
+  obtain ⟨τ, ξ⟩ := p
+  set a : ℝ := 1 + (τ - h ξ) ^ 2
+  have ha : 0 < a := by positivity
+  -- Write each square `v ^ 2` as `|v| ^ (2 : ℝ)`, and collect the powers of `|w₀|`, `|w₁|`, `a`.
+  have hsq (v : ℝ) : v ^ 2 = |v| ^ (2 : ℝ) := by rw [Real.rpow_two, sq_abs]
+  simp only [fourierRestrictionWeight_apply]
+  rw [hsq (w ξ), hsq (w₀ ξ), hsq (w₁ ξ), hw ξ, hb,
+    Real.mul_rpow (by positivity) (by positivity),
+    Real.mul_rpow (by positivity) (by positivity), Real.mul_rpow (by positivity) (by positivity),
+    ← Real.rpow_mul (abs_nonneg _), ← Real.rpow_mul (abs_nonneg _),
+    ← Real.rpow_mul (abs_nonneg _), ← Real.rpow_mul (abs_nonneg _),
+    ← Real.rpow_mul ha.le, ← Real.rpow_mul ha.le, Real.rpow_add ha]
+  ring_nf
+
+/-- The weight at `(τ + τ₀, ξ)` is at most `2^{|b|} ⟨τ₀⟩^{2|b|}` times the weight at `(τ, ξ)`, by
+Peetre's inequality. -/
+theorem fourierRestrictionWeight_add_le (h w : Ξ → ℝ) (b τ₀ τ : ℝ) (ξ : Ξ) :
+    fourierRestrictionWeight h w b (τ + τ₀, ξ) ≤
+      2 ^ |b| * (1 + τ₀ ^ 2) ^ |b| * fourierRestrictionWeight h w b (τ, ξ) := by
+  have hP := one_add_norm_add_sq_rpow_le_mul (2 * b) (τ - h ξ) τ₀
+  simp only [Real.norm_eq_abs, sq_abs, abs_mul, abs_two] at hP
+  rw [show 2 * b / 2 = b by ring, show 2 * |b| / 2 = |b| by ring] at hP
+  rw [fourierRestrictionWeight_apply, fourierRestrictionWeight_apply, add_sub_right_comm]
+  calc w ξ ^ 2 * (1 + (τ - h ξ + τ₀) ^ 2) ^ b
+      ≤ w ξ ^ 2 * (2 ^ |b| * (1 + (τ - h ξ) ^ 2) ^ b * (1 + τ₀ ^ 2) ^ |b|) :=
+        mul_le_mul_of_nonneg_left hP (sq_nonneg _)
+    _ = _ := by ring
+
+/-! ### The measure -/
+
+variable [MeasurableSpace Ξ]
+
+@[fun_prop]
+theorem measurable_fourierRestrictionWeight {h w : Ξ → ℝ} (hh : Measurable h) (hw : Measurable w)
+    (b : ℝ) : Measurable (fourierRestrictionWeight h w b) := by
+  unfold fourierRestrictionWeight
+  fun_prop
+
+/-- The measure `w(ξ)² ⟨τ - h(ξ)⟩^{2b} dτ dm(ξ)` on `ℝ × Ξ`, whose `L²` space is the Fourier
+restriction norm space `X^{w,b}_h`. -/
+def fourierRestrictionMeasure (m : Measure Ξ) (h w : Ξ → ℝ) (b : ℝ) : Measure (ℝ × Ξ) :=
+  (volume.prod m).withDensity fun p => ENNReal.ofReal (fourierRestrictionWeight h w b p)
+
+theorem fourierRestrictionMeasure_def (m : Measure Ξ) (h w : Ξ → ℝ) (b : ℝ) :
+    fourierRestrictionMeasure m h w b =
+      (volume.prod m).withDensity fun p => ENNReal.ofReal (fourierRestrictionWeight h w b p) :=
+  (rfl)
+
+instance (m : Measure Ξ) [SFinite m] (h w : Ξ → ℝ) (b : ℝ) :
+    SFinite (fourierRestrictionMeasure m h w b) := by
+  rw [fourierRestrictionMeasure_def]
+  infer_instance
+
+instance (m : Measure Ξ) [SigmaFinite m] (h w : Ξ → ℝ) (b : ℝ) :
+    SigmaFinite (fourierRestrictionMeasure m h w b) := by
+  rw [fourierRestrictionMeasure_def]
+  infer_instance
+
+/-- For the weight `w = 1` and `b = 0` the measure is `dτ dm`, whatever the dispersion relation
+is: `X^{1,0}_h` is `L²(ℝ × Ξ)`. -/
+@[simp]
+theorem fourierRestrictionMeasure_one_zero (m : Measure Ξ) (h : Ξ → ℝ) :
+    fourierRestrictionMeasure m h 1 0 = volume.prod m := by
+  simp [fourierRestrictionMeasure_def, fourierRestrictionWeight]
+
+/-- The Fourier restriction measure is absolutely continuous with respect to `dτ dm`. -/
+theorem fourierRestrictionMeasure_absolutelyContinuous (m : Measure Ξ) (h w : Ξ → ℝ) (b : ℝ) :
+    fourierRestrictionMeasure m h w b ≪ volume.prod m :=
+  withDensity_absolutelyContinuous _ _
+
+/-- If the weight `w` vanishes only on an `m`-null set, then `dτ dm` is absolutely continuous with
+respect to the Fourier restriction measure. So the two measures have the same null sets, and the
+elements of `X^{w,b}_h` are classes of functions modulo `dτ dm`. -/
+theorem absolutelyContinuous_fourierRestrictionMeasure {m : Measure Ξ} {h w : Ξ → ℝ}
+    (hh : Measurable h) (hw : Measurable w) (hw0 : ∀ᵐ ξ ∂m, w ξ ≠ 0) (b : ℝ) :
+    volume.prod m ≪ fourierRestrictionMeasure m h w b := by
+  refine absolutelyContinuous_withDensity_ofReal
+    (measurable_fourierRestrictionWeight hh hw b).aemeasurable ?_
+  have hsnd : ∀ᵐ p ∂(volume.prod m), w p.2 ≠ 0 :=
+    (Measure.quasiMeasurePreserving_snd (μ := (volume : Measure ℝ))).ae hw0
+  filter_upwards [hsnd] with p hp
+  exact fourierRestrictionWeight_pos b hp
+
+/-! ### The norm -/
+
+/-- The `L²` norm for the Fourier restriction measure: its square is
+`∫∫ w(ξ)² ⟨τ - h(ξ)⟩^{2b} ‖F(τ, ξ)‖² dτ dm(ξ)`. -/
+theorem eLpNorm_fourierRestrictionMeasure_sq {E : Type*} [NormedAddCommGroup E] {m : Measure Ξ}
+    {h w : Ξ → ℝ} (hh : Measurable h) (hw : Measurable w) (b : ℝ) {F : ℝ × Ξ → E}
+    (hF : AEStronglyMeasurable F (volume.prod m)) :
+    eLpNorm F 2 (fourierRestrictionMeasure m h w b) ^ 2 =
+      ∫⁻ p, ENNReal.ofReal (fourierRestrictionWeight h w b p) * ‖F p‖ₑ ^ 2 ∂(volume.prod m) := by
+  have h2 := eLpNorm_nnreal_pow_eq_lintegral (p := 2) two_ne_zero
+    (hF.mono_ac (fourierRestrictionMeasure_absolutelyContinuous m h w b))
+  simp only [NNReal.coe_ofNat, ENNReal.coe_ofNat, ENNReal.rpow_two] at h2
+  rw [h2, fourierRestrictionMeasure_def, lintegral_withDensity_eq_lintegral_mul_non_measurable₀ _
+    (measurable_fourierRestrictionWeight hh hw b).ennreal_ofReal.aemeasurable
+    (.of_forall fun _ => ENNReal.ofReal_lt_top)]
+  rfl
+
+/-! ### Monotonicity in the weight and in `b` -/
+
+/-- The Fourier restriction measure increases with `|w|` and with `b`. So `X^{w',b'}_h` is
+contained in `X^{w,b}_h` for `|w| ≤ |w'|` and `b ≤ b'`, with norm at most one: see Mathlib's
+`MeasureTheory.Lp.LpToLpOfMeasureLeSMul`. -/
+theorem fourierRestrictionMeasure_mono (m : Measure Ξ) (h : Ξ → ℝ) {w w' : Ξ → ℝ} {b b' : ℝ}
+    (hw : ∀ ξ, |w ξ| ≤ |w' ξ|) (hb : b ≤ b') :
+    fourierRestrictionMeasure m h w b ≤ fourierRestrictionMeasure m h w' b' :=
+  withDensity_mono <| .of_forall fun p =>
+    ENNReal.ofReal_le_ofReal (fourierRestrictionWeight_mono hw hb p)
+
+/-- The Fourier restriction norm increases with `|w|` and with `b`. -/
+theorem eLpNorm_fourierRestrictionMeasure_mono {E : Type*} [NormedAddCommGroup E]
+    (m : Measure Ξ) (h : Ξ → ℝ) {w w' : Ξ → ℝ} {b b' : ℝ} (hw : ∀ ξ, |w ξ| ≤ |w' ξ|)
+    (hb : b ≤ b') (F : ℝ × Ξ → E) :
+    eLpNorm F 2 (fourierRestrictionMeasure m h w b) ≤
+      eLpNorm F 2 (fourierRestrictionMeasure m h w' b') :=
+  eLpNorm_mono_measure F (fourierRestrictionMeasure_mono m h hw hb)
+
+/-! ### Interpolation -/
+
+/-- **Interpolation of Fourier restriction norms.** If `|w| = |w₀|^{1-θ} |w₁|^θ` and
+`b = (1 - θ) b₀ + θ b₁` with `0 ≤ θ ≤ 1`, then
+`‖F‖_{X^{w,b}} ≤ ‖F‖_{X^{w₀,b₀}}^{1-θ} ‖F‖_{X^{w₁,b₁}}^θ`. This is Hölder's inequality for the
+exponents `1/(1 - θ)` and `1/θ`. -/
+theorem eLpNorm_fourierRestrictionMeasure_le_rpow_mul_rpow {E : Type*} [NormedAddCommGroup E]
+    {m : Measure Ξ} {h w w₀ w₁ : Ξ → ℝ} {b b₀ b₁ θ : ℝ} (hh : Measurable h)
+    (hw₀ : Measurable w₀) (hw₁ : Measurable w₁) (hθ₀ : 0 ≤ θ) (hθ₁ : θ ≤ 1)
+    (hw : ∀ ξ, |w ξ| = |w₀ ξ| ^ (1 - θ) * |w₁ ξ| ^ θ) (hb : b = (1 - θ) * b₀ + θ * b₁)
+    {F : ℝ × Ξ → E} (hF : AEStronglyMeasurable F (volume.prod m)) :
+    eLpNorm F 2 (fourierRestrictionMeasure m h w b) ≤
+      eLpNorm F 2 (fourierRestrictionMeasure m h w₀ b₀) ^ (1 - θ) *
+        eLpNorm F 2 (fourierRestrictionMeasure m h w₁ b₁) ^ θ := by
+  have hθ : 0 ≤ 1 - θ := sub_nonneg.2 hθ₁
+  -- The measure of `w` only depends on `|w|`, which is measurable.
+  set v : Ξ → ℝ := fun ξ => |w₀ ξ| ^ (1 - θ) * |w₁ ξ| ^ θ
+  have hv : Measurable v := by fun_prop
+  have hwv : fourierRestrictionWeight h w b = fourierRestrictionWeight h v b := by
+    funext p
+    simp only [fourierRestrictionWeight, ← sq_abs (w p.2), hw, v]
+  have hμ : fourierRestrictionMeasure m h w b = fourierRestrictionMeasure m h v b := by
+    rw [fourierRestrictionMeasure_def, fourierRestrictionMeasure_def, hwv]
+  rw [hμ, ← ENNReal.pow_le_pow_left_iff two_ne_zero, mul_pow, ← ENNReal.pow_rpow_comm,
+    ← ENNReal.pow_rpow_comm,
+    eLpNorm_fourierRestrictionMeasure_sq hh hv b hF,
+    eLpNorm_fourierRestrictionMeasure_sq hh hw₀ b₀ hF,
+    eLpNorm_fourierRestrictionMeasure_sq hh hw₁ b₁ hF]
+  refine le_of_eq_of_le (lintegral_congr fun p => ?_) (ENNReal.lintegral_mul_norm_pow_le
+    (by fun_prop) (by fun_prop) hθ hθ₀ (sub_add_cancel 1 θ))
+  have hv' : ∀ ξ, |v ξ| = |w₀ ξ| ^ (1 - θ) * |w₁ ξ| ^ θ := fun ξ =>
+    abs_of_nonneg (by positivity)
+  rw [fourierRestrictionWeight_eq_rpow_mul_rpow hv' hb,
+    ENNReal.ofReal_mul (by have := fourierRestrictionWeight_nonneg h w₀ b₀ p; positivity),
+    ← ENNReal.ofReal_rpow_of_nonneg (fourierRestrictionWeight_nonneg _ _ _ _) hθ,
+    ← ENNReal.ofReal_rpow_of_nonneg (fourierRestrictionWeight_nonneg _ _ _ _) hθ₀,
+    ENNReal.mul_rpow_of_nonneg _ _ hθ, ENNReal.mul_rpow_of_nonneg _ _ hθ₀]
+  calc _ = ENNReal.ofReal (fourierRestrictionWeight h w₀ b₀ p) ^ (1 - θ) *
+        ENNReal.ofReal (fourierRestrictionWeight h w₁ b₁ p) ^ θ *
+          ((‖F p‖ₑ ^ 2) ^ (1 - θ) * (‖F p‖ₑ ^ 2) ^ θ) := by
+        rw [← ENNReal.rpow_add_of_nonneg _ _ hθ hθ₀, sub_add_cancel, ENNReal.rpow_one]
+    _ = _ := by ring
+
+/-! ### Shears: changing the dispersion relation -/
+
+/-- **Changing the dispersion relation.** The shear `(τ, ξ) ↦ (τ + h₂(ξ) - h₁(ξ), ξ)` carries the
+Fourier restriction measure of `h₁` to that of `h₂`, since it carries the modulation
+`τ - h₁(ξ)` to `τ - h₂(ξ)`. -/
+theorem measurePreserving_fourierRestrictionMeasure_shear {m : Measure Ξ} [SFinite m]
+    {h₁ h₂ w : Ξ → ℝ} (hh₁ : Measurable h₁) (hh₂ : Measurable h₂) (hw : Measurable w) (b : ℝ) :
+    MeasurePreserving (fun p : ℝ × Ξ => (p.1 + (h₂ p.2 - h₁ p.2), p.2))
+      (fourierRestrictionMeasure m h₁ w b) (fourierRestrictionMeasure m h₂ w b) := by
+  have hweight : (fun p => ENNReal.ofReal (fourierRestrictionWeight h₂ w b p)) ∘
+      (fun p : ℝ × Ξ => (p.1 + (h₂ p.2 - h₁ p.2), p.2)) =
+        fun p => ENNReal.ofReal (fourierRestrictionWeight h₁ w b p) := by
+    funext ⟨τ, ξ⟩
+    have := fourierRestrictionWeight_add_fst h₁ (fun ξ => h₂ ξ - h₁ ξ) w b τ ξ
+    simp only [add_sub_cancel] at this
+    simp [this]
+  rw [fourierRestrictionMeasure_def, fourierRestrictionMeasure_def, ← hweight]
+  exact (measurePreserving_shear_add_right volume m (hh₂.sub hh₁)).withDensity_comp
+    (measurable_fourierRestrictionWeight hh₂ hw b).ennreal_ofReal.aemeasurable
+
+/-- The Fourier restriction norm space `X^{w,b}_h`: the `L²` space of `E`-valued functions of
+`(τ, ξ) ∈ ℝ × Ξ` for the measure `w(ξ)² ⟨τ - h(ξ)⟩^{2b} dτ dm(ξ)`. For a Hilbert space `E` it is a
+Hilbert space. -/
+abbrev FourierRestrictionSpace (E : Type*) [NormedAddCommGroup E] (m : Measure Ξ) (h w : Ξ → ℝ)
+    (b : ℝ) : Type _ :=
+  Lp E 2 (fourierRestrictionMeasure m h w b)
+
+namespace FourierRestrictionSpace
+
+variable (𝕜 : Type*) {E : Type*} [NormedRing 𝕜] [NormedAddCommGroup E] [Module 𝕜 E]
+  [IsBoundedSMul 𝕜 E] {m : Measure Ξ} [SFinite m] {h₁ h₂ w : Ξ → ℝ} {b : ℝ}
+
+/-- Shearing from `h₁` to `h₂` and back is the identity. -/
+private theorem shear_shear (hh₁ : Measurable h₁) (hh₂ : Measurable h₂) (hw : Measurable w)
+    (F : FourierRestrictionSpace E m h₂ w b) :
+    Lp.compMeasurePreserving _ (measurePreserving_fourierRestrictionMeasure_shear hh₂ hh₁ hw b)
+      (Lp.compMeasurePreserving _ (measurePreserving_fourierRestrictionMeasure_shear hh₁ hh₂ hw b)
+        F) = F := by
+  -- The composite of the two shears is the identity map, up to the proof of measure preservation.
+  have key : ∀ (f : ℝ × Ξ → ℝ × Ξ) (hf : MeasurePreserving f (fourierRestrictionMeasure m h₂ w b)
+      (fourierRestrictionMeasure m h₂ w b)), f = id → Lp.compMeasurePreserving f hf F = F := by
+    rintro f hf rfl
+    exact Lp.compMeasurePreserving_id_apply F
+  refine (Lp.compMeasurePreserving_comp_apply F _ _).symm.trans (key _ _ ?_)
+  funext ⟨τ, ξ⟩
+  simp only [Function.comp_apply, id_eq, Prod.mk.injEq, and_true]
+  ring
+
+/-- **Changing the dispersion relation.** For two dispersion relations `h₁` and `h₂`, the map
+`F ↦ ((τ, ξ) ↦ F(τ + h₂(ξ) - h₁(ξ), ξ))` is a linear isometry of `X^{w,b}_{h₂}` onto
+`X^{w,b}_{h₁}`. For `h₁ = 0` it identifies `X^{w,b}_h` with `X^{w,b}_0`, the space in which the
+modulation is the time frequency itself. -/
+def shearEquiv (hh₁ : Measurable h₁) (hh₂ : Measurable h₂) (hw : Measurable w) :
+    FourierRestrictionSpace E m h₂ w b ≃ₗᵢ[𝕜] FourierRestrictionSpace E m h₁ w b where
+  toLinearMap := Lp.compMeasurePreservingₗ 𝕜 _
+    (measurePreserving_fourierRestrictionMeasure_shear hh₁ hh₂ hw b)
+  invFun := Lp.compMeasurePreserving _
+    (measurePreserving_fourierRestrictionMeasure_shear hh₂ hh₁ hw b)
+  left_inv := shear_shear hh₁ hh₂ hw
+  right_inv := shear_shear hh₂ hh₁ hw
+  norm_map' F := Lp.norm_compMeasurePreserving F _
+
+variable {𝕜}
+
+/-- The shear isometry is precomposition with `(τ, ξ) ↦ (τ + h₂(ξ) - h₁(ξ), ξ)`. -/
+theorem coeFn_shearEquiv (hh₁ : Measurable h₁) (hh₂ : Measurable h₂) (hw : Measurable w)
+    (F : FourierRestrictionSpace E m h₂ w b) :
+    shearEquiv 𝕜 hh₁ hh₂ hw F =ᵐ[fourierRestrictionMeasure m h₁ w b]
+      fun p => F (p.1 + (h₂ p.2 - h₁ p.2), p.2) :=
+  Lp.coeFn_compMeasurePreserving F _
+
+/-- The inverse of the shear isometry is the shear in the other direction. -/
+@[simp]
+theorem shearEquiv_symm (hh₁ : Measurable h₁) (hh₂ : Measurable h₂) (hw : Measurable w) :
+    (shearEquiv (E := E) (m := m) (b := b) 𝕜 hh₁ hh₂ hw).symm = shearEquiv 𝕜 hh₂ hh₁ hw :=
+  (rfl)
+
+end FourierRestrictionSpace
+
+/-! ### Reflection and complex conjugation -/
+
+/-- **Reflection.** The map `(τ, ξ) ↦ (-τ, -ξ)` carries the Fourier restriction measure of the
+dispersion relation `ξ ↦ -h(-ξ)` and the weight `ξ ↦ w(-ξ)` to that of `h` and `w`. -/
+theorem measurePreserving_fourierRestrictionMeasure_neg [InvolutiveNeg Ξ] [MeasurableNeg Ξ]
+    {m : Measure Ξ} [SFinite m] [m.IsNegInvariant] {h w : Ξ → ℝ} (hh : Measurable h)
+    (hw : Measurable w) (b : ℝ) :
+    MeasurePreserving (fun p : ℝ × Ξ => (-p.1, -p.2))
+      (fourierRestrictionMeasure m (fun ξ => -h (-ξ)) (fun ξ => w (-ξ)) b)
+      (fourierRestrictionMeasure m h w b) := by
+  have hweight : (fun p => ENNReal.ofReal (fourierRestrictionWeight h w b p)) ∘
+      (fun p : ℝ × Ξ => (-p.1, -p.2)) =
+        fun p => ENNReal.ofReal
+          (fourierRestrictionWeight (fun ξ => -h (-ξ)) (fun ξ => w (-ξ)) b p) := by
+    funext ⟨τ, ξ⟩
+    simp only [Function.comp_apply, fourierRestrictionWeight_apply]
+    ring_nf
+  rw [fourierRestrictionMeasure_def, fourierRestrictionMeasure_def, ← hweight]
+  exact ((Measure.measurePreserving_neg volume).prod
+    (Measure.measurePreserving_neg m)).withDensity_comp
+      (measurable_fourierRestrictionWeight hh hw b).ennreal_ofReal.aemeasurable
+
+/-- **Complex conjugation.** The map `F ↦ ((τ, ξ) ↦ conj F(-τ, -ξ))` is an isometry from
+`X^{w,b}_h` to `X^{w',b}_{h*}`, where `h*(ξ) = -h(-ξ)` and `w'(ξ) = w(-ξ)`. On the space-time side
+it is complex conjugation of functions. For an odd dispersion relation such as the Airy relation
+`h(ξ) = 4π²ξ³`, `h* = h`, and for an even weight such as `⟨ξ⟩^s`, `w' = w`. -/
+theorem eLpNorm_fourierRestrictionMeasure_star_comp_neg [InvolutiveNeg Ξ] [MeasurableNeg Ξ]
+    {E : Type*} [NormedAddCommGroup E] [StarAddMonoid E] [NormedStarGroup E] {m : Measure Ξ}
+    [SFinite m] [m.IsNegInvariant] {h w : Ξ → ℝ} (hh : Measurable h) (hw : Measurable w) (b : ℝ)
+    {F : ℝ × Ξ → E} (hF : AEStronglyMeasurable F (fourierRestrictionMeasure m h w b)) :
+    eLpNorm (fun p => star (F (-p.1, -p.2))) 2
+        (fourierRestrictionMeasure m (fun ξ => -h (-ξ)) (fun ξ => w (-ξ)) b) =
+      eLpNorm F 2 (fourierRestrictionMeasure m h w b) := by
+  -- The function is `star (F ∘ φ)` for the reflection `φ`, by definition of `star` on functions.
+  calc _ = eLpNorm (star (F ∘ fun p : ℝ × Ξ => (-p.1, -p.2))) 2
+        (fourierRestrictionMeasure m (fun ξ => -h (-ξ)) (fun ξ => w (-ξ)) b) := rfl
+    _ = _ := by
+      rw [eLpNorm_star,
+        eLpNorm_comp_measurePreserving hF (measurePreserving_fourierRestrictionMeasure_neg hh hw b)]
+
+/-! ### Translation in the time frequency -/
+
+/-- **Translation in the time frequency.** Translating `F` in `τ` by `τ₀`, which is multiplication
+of the function of time by `e^{2πitτ₀}`, has norm at most `2^{|b|/2} ⟨τ₀⟩^{|b|}` on `X^{w,b}_h`. -/
+theorem eLpNorm_fourierRestrictionMeasure_comp_sub_le {E : Type*} [NormedAddCommGroup E]
+    {m : Measure Ξ} [SFinite m] {h w : Ξ → ℝ} (hh : Measurable h) (hw : Measurable w) (b τ₀ : ℝ)
+    {F : ℝ × Ξ → E} (hF : AEStronglyMeasurable F (volume.prod m)) :
+    eLpNorm (fun p => F (p.1 - τ₀, p.2)) 2 (fourierRestrictionMeasure m h w b) ≤
+      ENNReal.ofReal (2 ^ (|b| / 2) * (1 + τ₀ ^ 2) ^ (|b| / 2)) *
+        eLpNorm F 2 (fourierRestrictionMeasure m h w b) := by
+  have hT := measurePreserving_shear_add_right volume m (g := fun _ : Ξ => τ₀) measurable_const
+  have hTe : MeasurableEmbedding fun p : ℝ × Ξ => (p.1 + τ₀, p.2) :=
+    (MeasurableEquiv.prodCongr (MeasurableEquiv.addRight τ₀) (MeasurableEquiv.refl Ξ))
+      |>.measurableEmbedding
+  have hFτ : AEStronglyMeasurable (fun p : ℝ × Ξ => F (p.1 - τ₀, p.2)) (volume.prod m) := by
+    have hS := measurePreserving_shear_add_right volume m (g := fun _ : Ξ => -τ₀) measurable_const
+    simpa [Function.comp_def, sub_eq_add_neg] using hF.comp_measurePreserving hS
+  rw [← ENNReal.pow_le_pow_left_iff two_ne_zero, mul_pow,
+    eLpNorm_fourierRestrictionMeasure_sq hh hw b hFτ,
+    eLpNorm_fourierRestrictionMeasure_sq hh hw b hF, ← ENNReal.ofReal_pow (by positivity), mul_pow,
+    ← Real.rpow_natCast, ← Real.rpow_natCast, ← Real.rpow_mul (by norm_num),
+    ← Real.rpow_mul (by positivity), show |b| / 2 * ((2 : ℕ) : ℝ) = |b| by push_cast; ring,
+    ← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top, ← hT.lintegral_comp_emb hTe]
+  refine lintegral_mono fun ⟨τ, ξ⟩ => ?_
+  simp only [add_sub_cancel_right]
+  rw [← mul_assoc, ← ENNReal.ofReal_mul (by positivity)]
+  gcongr
+  exact fourierRestrictionWeight_add_le h w b τ₀ τ ξ
+
+end TauCeti

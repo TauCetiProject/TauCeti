@@ -16,7 +16,8 @@ import TauCeti.MeasureTheory.Group.ModularCharacter
 
 On a product `G × H` of right invariant s-finite measures, a skew translation
 `(x, y) ↦ (x * a, y * g x)` with measurable `g` preserves the product measure, since it translates
-the base and each fibre.
+the base and each fibre. Over an arbitrary s-finite base, the shear `(x, ξ) ↦ (x * g ξ, ξ)`
+preserves the product measure for the same reason.
 
 On a locally compact Hausdorff group `G` that is not assumed second countable, `borel (G × G)` can
 be strictly larger than the product σ-algebra `borel G × borel G`, so `G` need not satisfy
@@ -42,6 +43,9 @@ product measures without `MeasurableMul₂ G`.
 * `TauCeti.measurePreserving_skew_mul_right`: for right invariant s-finite measures,
   `(x, y) ↦ (x * a, y * g x)` preserves the product measure for measurable `g`; its additive form
   is `TauCeti.measurePreserving_skew_add_right`.
+* `TauCeti.measurePreserving_shear_mul_right`: for a right invariant s-finite measure on `G` and an
+  s-finite measure on `X`, `(x, ξ) ↦ (x * g ξ, ξ)` preserves the product measure for measurable
+  `g`; its additive form is `TauCeti.measurePreserving_shear_add_right`.
 * `MeasureTheory.AEStronglyMeasurable.comp_inv_mul_prod`,
   `MeasureTheory.AEStronglyMeasurable.comp_inv_mul_swap_prod`,
   `MeasureTheory.AEStronglyMeasurable.comp_mul_prod`, and
@@ -145,5 +149,20 @@ theorem measurePreserving_skew_mul_right {G H : Type*} [MeasurableSpace G] [Mul 
   (measurePreserving_mul_right μ a).skew_product (g := fun x y ↦ y * g x)
     (measurable_snd.mul (hg.comp measurable_fst))
     (Filter.Eventually.of_forall fun x ↦ (measurePreserving_mul_right ν (g x)).map_eq)
+
+/-- On a product of a right invariant s-finite measure on `G` with an s-finite measure on `X`, the
+shear `(x, ξ) ↦ (x * g ξ, ξ)` preserves the product measure for every measurable `g`: it translates
+each fibre over `ξ`. -/
+@[to_additive /-- On a product of a right invariant s-finite measure on `G` with an s-finite
+measure on `X`, the shear `(x, ξ) ↦ (x + g ξ, ξ)` preserves the product measure for every
+measurable `g`: it translates each fibre over `ξ`. -/]
+theorem measurePreserving_shear_mul_right {G X : Type*} [MeasurableSpace G] [Mul G]
+    [MeasurableMul₂ G] [MeasurableSpace X] (μ : Measure G) (m : Measure X) [SFinite μ]
+    [SFinite m] [μ.IsMulRightInvariant] {g : X → G} (hg : Measurable g) :
+    MeasurePreserving (fun p : G × X ↦ (p.1 * g p.2, p.2)) (μ.prod m) (μ.prod m) :=
+  (Measure.measurePreserving_swap.comp ((MeasurePreserving.id m).skew_product
+    (g := fun ξ x ↦ x * g ξ) (measurable_snd.mul (hg.comp measurable_fst))
+    (Filter.Eventually.of_forall fun ξ ↦ (measurePreserving_mul_right μ (g ξ)).map_eq))).comp
+    Measure.measurePreserving_swap
 
 end TauCeti
