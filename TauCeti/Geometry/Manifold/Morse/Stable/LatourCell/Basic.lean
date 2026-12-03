@@ -40,7 +40,11 @@ and `w₂` below it, with the same end `y`. As for the concatenation of trajecto
   through the two chains of critical points put end to end;
 * if some level lies strictly between `f q` and `f p`, a concatenation is not the record of an
   unbroken half-trajectory, a point of the unstable manifold of `p`
-  (`TauCeti.IsAdaptedPseudoGradient.concatUnstableRecords_notMem_morseUnstableRecords`);
+  (`TauCeti.IsAdaptedPseudoGradient.concatUnstableRecords_notMem_morseUnstableRecords`), since an
+  unbroken half-trajectory leaving a point above `q` and ending below `q` meets no broken
+  trajectory ending at `q`
+  (`apply_ne_of_mem_morseBrokenTrajectoryRecords_of_mem_morseUnstableRecords` in
+  `IsAdaptedPseudoGradient`);
 * every broken half-trajectory leaving `p` is unbroken or the concatenation at its first breaking
   point `q` of an unbroken trajectory from `p` to `q` and a broken half-trajectory leaving `q`
   (`TauCeti.IsAdaptedPseudoGradient.morseBrokenUnstableRecords_eq_union`).
@@ -56,7 +60,8 @@ between the critical values, the boundary of the cell of `x` is exactly the unio
 (`TauCeti.IsAdaptedPseudoGradient.morseLatourCellBoundary_eq_iUnion_range`). These are the spaces
 `U x`, the maps `κ x y` and the associativity hypothesis of a cell chain system
 (`TauCeti.CellChainSystem`), and the decomposition of the boundary of `U x` into the faces
-`L(x, y) × U y` along which its gluing condition is checked.
+`L(x, y) × U y` along which its gluing condition is checked. How these faces fit together is
+`TauCeti.Geometry.Manifold.Morse.Stable.LatourCell.Face`.
 
 ## Main definitions
 
@@ -75,6 +80,9 @@ between the critical values, the boundary of the cell of `x` is exactly the unio
 * `TauCeti.concatUnstableRecords_assoc`: concatenation is associative.
 * `TauCeti.IsAdaptedPseudoGradient.concatUnstableRecords_mem`: the concatenation of a broken
   trajectory with a broken half-trajectory is a broken half-trajectory.
+* `apply_ne_of_mem_morseBrokenTrajectoryRecords_of_mem_morseUnstableRecords` in
+  `TauCeti.IsAdaptedPseudoGradient`: an unbroken half-trajectory leaving a higher point misses a
+  broken trajectory.
 * `TauCeti.IsAdaptedPseudoGradient.concatUnstableRecords_notMem_morseUnstableRecords`: it is not
   unbroken.
 * `TauCeti.IsAdaptedPseudoGradient.morseBrokenUnstableRecords_eq_union`: a broken half-trajectory
@@ -225,6 +233,41 @@ theorem concatUnstableRecords_mem
     · exact ⟨hf, .inr ⟨t, ht⟩⟩
 
 variable {hX} in
+/-- **An unbroken half-trajectory leaving a higher point misses a broken trajectory.** Let `w`
+record a broken trajectory from `p` to `q`, and `(y, w')` the half-trajectory ending at a point `y`
+of the unstable manifold of `r`, with `f y ≤ f q < f r`. Then no point of `w` is a point of `w'`:
+such a point would lie on the backward orbit of `y` and in the stable set of a point of the chain,
+at or above `f q`, so the forward orbit of `y` would stay at or above `f y`, and `y` would be the
+critical point `r`. -/
+theorem apply_ne_of_mem_morseBrokenTrajectoryRecords_of_mem_morseUnstableRecords
+    {κ κ' : Type*} {r : M} {d : κ → ℝ} {d' : κ' → ℝ} {w : κ → M} {w' : κ' → M}
+    (hw : w ∈ hX.morseBrokenTrajectoryRecords p q d) (hyw : (y, w') ∈ hX.morseUnstableRecords r d')
+    (hyq : f y ≤ f q) (hqr : f q < f r) (i : κ) (i' : κ') : w i ≠ w' i' := by
+  intro h
+  obtain ⟨hyr, hw'⟩ := hX.mem_morseUnstableRecords.1 hyw
+  have hwi' : w' i' = hX.upperLevelPoint (d' i') y := hw' i'
+  -- The common point lies on a component of the broken trajectory, from `x j` to `x (j + 1)`, and
+  -- on the backward orbit of `y`.
+  obtain ⟨k, x, z, -, hxk, -, -, hz, hrec⟩ := hX.mem_morseBrokenTrajectoryRecords.1 hw
+  obtain ⟨-, j, t, ht⟩ := hrec i
+  obtain ⟨s, hs⟩ := hX.exists_flow_upperLevelPoint_eq (d' i') y
+  have hys : y ∈ hX.flow.stableSet (x j.succ) := by
+    rw [← hs, Flow.apply_mem_stableSet_iff, ← hwi', ← h, ← ht, Flow.apply_mem_stableSet_iff]
+    exact (hz j).2
+  -- So the forward orbit of `y` stays at or above `f (x (j + 1)) ≥ f q ≥ f y`: `f` is constant
+  -- along it, and `y` is a critical point of `W^u(r)`, that is `r`, whose value is above `f q`.
+  have hqx : f q ≤ f (x j.succ) := hxk ▸ hX.antitone_apply_of_chain hz (Fin.le_last _)
+  have h₁ : f (x j.succ) ≤ f (hX.flow 1 y) :=
+    Flow.le_of_mem_stableSet_of_antitone ((Flow.apply_mem_stableSet_iff _ 1).2 hys)
+      hX.mdifferentiable.continuous.continuousAt (hX.antitone_flow _)
+  by_cases hyc : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f y = 0
+  · obtain rfl := hX.eq_of_mem_unstableSet_of_mfderiv_eq_zero hyc hyr
+    exact absurd (hyq.trans_lt hqr) (lt_irrefl _)
+  · have h₂ := hX.strictAnti_flow_of_mfderiv_ne_zero hyc zero_lt_one
+    simp only [Flow.map_zero_apply] at h₂
+    exact absurd (hyq.trans (hqx.trans h₁)) (not_le.2 h₂)
+
+variable {hX} in
 /-- **Concatenations are not unbroken.** If some level of `c` lies strictly between `f q` and
 `f p`, the concatenation of a broken trajectory from `p` to `q` with a broken half-trajectory
 leaving `q` is not the record of a point of the unstable manifold of `p`. -/
@@ -235,32 +278,11 @@ theorem concatUnstableRecords_notMem_morseUnstableRecords {i₀ : ι}
     (y, concatUnstableRecords c hq w₁ w₂) ∉
       hX.morseUnstableRecords p ((c ⁻¹' Iio (f p)).domRestrict c) := by
   intro hmem
-  obtain ⟨hyp, hw⟩ := hX.mem_morseUnstableRecords.1 hmem
-  have hyq : f y ≤ f q := hX.value_fst_le_of_mem_morseBrokenUnstableRecords hw₂
-  -- On the level `c i₀`, the point of the record lies on a component of the broken trajectory,
-  -- from `x₁ j` to `x₁ (j + 1)`, and on the backward orbit of `y`.
-  have h₀ : concatUnstableRecords c hq w₁ w₂ ⟨i₀, hi₀.2⟩ = hX.upperLevelPoint (c i₀) y :=
-    hw ⟨i₀, hi₀.2⟩
-  rw [concatUnstableRecords_of_lt hq w₁ w₂ hi₀.1] at h₀
-  obtain ⟨k₁, x₁, z₁, -, hxk₁, -, -, hz₁, hrec₁⟩ := hX.mem_morseBrokenTrajectoryRecords.1 hw₁
-  obtain ⟨-, j, t, ht⟩ := hrec₁ ⟨i₀, hi₀⟩
-  obtain ⟨s, hs⟩ := hX.exists_flow_upperLevelPoint_eq (c i₀) y
-  have hys : y ∈ hX.flow.stableSet (x₁ j.succ) := by
-    rw [← hs, Flow.apply_mem_stableSet_iff, ← h₀, ← ht, Flow.apply_mem_stableSet_iff]
-    exact (hz₁ j).2
-  -- So the forward orbit of `y` stays at or above `f (x₁ (j + 1)) ≥ f q ≥ f y`: `f` is constant
-  -- along it, and `y` is a critical point of `W^u(p)`, that is `p`, whose value is above `c i₀`.
-  have hqx : f q ≤ f (x₁ j.succ) := hxk₁ ▸ hX.antitone_apply_of_chain hz₁ (Fin.le_last _)
-  have h₁ : f (x₁ j.succ) ≤ f (hX.flow 1 y) :=
-    Flow.le_of_mem_stableSet_of_antitone ((Flow.apply_mem_stableSet_iff _ 1).2 hys)
-      hX.mdifferentiable.continuous.continuousAt (hX.antitone_flow _)
-  by_cases hyc : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f y = 0
-  · have := hX.eq_of_mem_unstableSet_of_mfderiv_eq_zero hyc hyp
-    subst this
-    exact absurd (hyq.trans_lt (hi₀.1.trans hi₀.2)) (lt_irrefl _)
-  · have h₂ := hX.strictAnti_flow_of_mfderiv_ne_zero hyc zero_lt_one
-    simp only [Flow.map_zero_apply] at h₂
-    exact absurd (hyq.trans (hqx.trans h₁)) (not_le.2 h₂)
+  -- On the level `c i₀`, the concatenation is the point of the broken trajectory.
+  refine apply_ne_of_mem_morseBrokenTrajectoryRecords_of_mem_morseUnstableRecords hw₁ hmem
+    (hX.value_fst_le_of_mem_morseBrokenUnstableRecords hw₂) (hi₀.1.trans hi₀.2) ⟨i₀, hi₀⟩
+    ⟨i₀, hi₀.2⟩ ?_
+  rw [concatUnstableRecords_of_lt hq w₁ w₂ hi₀.1]
 
 end Concat
 
@@ -434,6 +456,13 @@ theorem mem_morseLatourCellBoundary {x : M} {yw : hX.morseLatourCell c x} :
     yw ∈ hX.morseLatourCellBoundary c x ↔ (yw : M × (c ⁻¹' Iio (f x) → M)) ∉
       hX.morseUnstableRecords x ((c ⁻¹' Iio (f x)).domRestrict c) :=
   Iff.rfl
+
+/-- A point of a Latour cell lies outside the boundary exactly when it records an unbroken
+half-trajectory. -/
+theorem notMem_morseLatourCellBoundary {x : M} {yw : hX.morseLatourCell c x} :
+    yw ∉ hX.morseLatourCellBoundary c x ↔ (yw : M × (c ⁻¹' Iio (f x) → M)) ∈
+      hX.morseUnstableRecords x ((c ⁻¹' Iio (f x)).domRestrict c) :=
+  not_not
 
 end Cells
 
