@@ -14,7 +14,7 @@ public import Mathlib.RingTheory.LocalRing.ResidueField.Defs
 public import Mathlib.RingTheory.Valuation.ValuationSubring
 -- Non-public: proof-only imports for quotient ideal arithmetic, residue fields, block charpolys,
 -- residual irreducible charpolys, diagonal unipotent factorizations, congruence kernels,
--- transvections, and valuation-subring Smith normal form.
+-- transvections, matrix ideal-entry closure, and valuation-subring Smith normal form.
 import Mathlib.RingTheory.Ideal.Quotient.Operations
 import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 import Mathlib.Tactic.NoncommRing
@@ -23,6 +23,7 @@ import TauCeti.LinearAlgebra.Matrix.Charpoly.ResidueField
 import TauCeti.LinearAlgebra.Matrix.Diagonal.Factorization
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transvection
+import TauCeti.LinearAlgebra.Matrix.IdealEntries
 import TauCeti.LinearAlgebra.Matrix.SmithNormalForm.ValuationPair
 
 /-!
@@ -97,10 +98,9 @@ def congruenceTraceHom (I : Ideal R) (b : Matrix n n R) (u : R ⧸ I ^ 2 →+ M)
         simp only [Subgroup.coe_mul, Units.val_mul]
         noncomm_ring
       have h_quad : (b * ((x.val.val - 1) * (y.val.val - 1))).trace ∈ I ^ 2 := by
-        refine Ideal.sum_mem _ fun i _ ↦ Ideal.sum_mem _ fun j _ ↦ Ideal.mul_mem_left _ _ ?_
-        refine Ideal.sum_mem _ fun k _ ↦ ?_
+        refine Ideal.sum_mem _ fun i _ ↦ ?_
         rw [sq]
-        exact Ideal.mul_mem_mul (hx j k) (hy k i)
+        exact Matrix.mul_apply_mem_left (Matrix.mul_apply_mem_mul hx hy) b i i
       have h_zero : Ideal.Quotient.mk (I ^ 2)
           (b * ((x.val.val - 1) * (y.val.val - 1))).trace = 0 :=
         Ideal.Quotient.eq_zero_iff_mem.mpr h_quad
@@ -119,8 +119,8 @@ theorem congruenceTraceHom_eq_one_of_mem_ker_sq (I : Ideal R) (b : Matrix n n R)
     (hg : g.val ∈ (GeneralLinearGroup.map (n := n) (Ideal.Quotient.mk (I ^ 2))).ker) :
     congruenceTraceHom I b u g = 1 := by
   have hmem : (b * (g.val.val - 1)).trace ∈ I ^ 2 :=
-    Ideal.sum_mem _ fun i _ ↦ Ideal.sum_mem _ fun j _ ↦
-      Ideal.mul_mem_left _ _ ((mem_ker_map_quotientMk_iff (I ^ 2)).mp hg j i)
+    Ideal.sum_mem _ fun i _ ↦
+      Matrix.mul_apply_mem_left ((mem_ker_map_quotientMk_iff (I ^ 2)).mp hg) b i i
   rw [congruenceTraceHom_apply, Ideal.Quotient.eq_zero_iff_mem.mpr hmem, map_zero, ofAdd_zero]
 
 end Matrix.GeneralLinearGroup
@@ -171,8 +171,13 @@ theorem exists_congruence_unipotent_trace_eq {K n : Type*} [Field K] [Fintype n]
       congrArg Units.val (map_inv (GeneralLinearGroup.map O.subtype) k)
     simp only [map_sub, map_one, map_mul, RingHom.mapMatrix_apply, Matrix.map_single, hk_inv] at h
     exact (eq_add_of_sub_eq' h).trans hY
-  · rw [hg_sub, ← mul_assoc, ← mul_assoc, Matrix.trace_mul_cycle, ← mul_assoc,
-      Matrix.trace_mul_single, ← hu]
+  · have htr : (b * (g.val - 1)).trace = (k⁻¹.val * b * k.val) j i * c := by
+      calc (b * (g.val - 1)).trace
+          = ((b * k.val * Matrix.single i j c) * k⁻¹.val).trace := by rw [hg_sub]; simp [mul_assoc]
+        _ = (k⁻¹.val * (b * k.val * Matrix.single i j c)).trace := Matrix.trace_mul_comm _ _
+        _ = ((k⁻¹.val * b * k.val) * Matrix.single i j c).trace := by simp [mul_assoc]
+        _ = (k⁻¹.val * b * k.val) j i * c := Matrix.trace_mul_single ..
+    rw [htr, ← hu]
     simp [c]
 
 /-- Over a valuation subring `O` of a field `K` with finite residue field, any `a ∈ I` and additive

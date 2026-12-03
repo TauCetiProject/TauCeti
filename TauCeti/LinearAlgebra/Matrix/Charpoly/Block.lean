@@ -7,8 +7,8 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 
-import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 import TauCeti.LinearAlgebra.Matrix.Block
+import TauCeti.LinearAlgebra.Matrix.Charpoly.Basic
 
 /-!
 # The characteristic polynomial of a block-diagonal matrix
@@ -99,17 +99,13 @@ theorem exists_ne_zero_of_irreducible_charpoly {A : Matrix n n R} (hA : Irreduci
   by_contra! h_zero
   have h_factor := twoBlockTriangular_charpoly A (¬ p ·) fun j hj i hi ↦
     h_zero j i (not_not.mp hj) hi
-  have h_not_unit (q : n → Prop) [DecidablePred q] (hq : ∃ x : n, q x) :
-      ¬ IsUnit (A.toBlock q q).charpoly := by
-    intro h
-    have h1 := congrArg natDegree ((charpoly_monic _).isUnit_iff.mp h)
-    rw [charpoly_natDegree_eq_dim, natDegree_one] at h1
-    have hpos : 0 < Fintype.card {x : n // q x} :=
-      Fintype.card_pos_iff.mpr ⟨⟨hq.choose, hq.choose_spec⟩⟩
-    omega
+  obtain ⟨j, hj⟩ := h₁
+  obtain ⟨i, hi⟩ := h₂
   rcases hA.isUnit_or_isUnit h_factor with h_unit | h_unit
-  · exact h_not_unit (¬ p ·) h₂ h_unit
-  · exact h_not_unit (¬ ¬ p ·) (let ⟨j, hj⟩ := h₁; ⟨j, not_not.mpr hj⟩) h_unit
+  · have : Nonempty {x : n // ¬ p x} := ⟨⟨i, hi⟩⟩
+    exact not_isUnit_charpoly _ h_unit
+  · have : Nonempty {x : n // ¬ ¬ p x} := ⟨⟨j, not_not.mpr hj⟩⟩
+    exact not_isUnit_charpoly _ h_unit
 
 end ColumnBlock
 
