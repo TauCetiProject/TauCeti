@@ -53,6 +53,8 @@ changes the system matrix to `σ.mapMatrix G * A * G⁻¹`. Its determinant is m
   `v` is `u₀ v₁ - u₁ v₀`.
 * `Matrix.mulVec_area_fin_two`: a `2 × 2` matrix scales the area form `x₀ y₁ - x₁ y₀` by its
   determinant.
+* `Matrix.det_of_cons_one_eq_zero_of_sum_mul_eq_one`: the rows `(1, x j)` of points on a common
+  affine hyperplane `∑ i, a i * x i = 1` have zero determinant.
 * `Matrix.det_eq_det_of_col_zero_eq_one`: a square matrix whose first column is constant `1` has
   the determinant of its consecutive row differences on the remaining columns.
 * `Matrix.det_of_sum_rows`: the determinant of a matrix whose rows are sums over finite sets is the
@@ -147,6 +149,20 @@ theorem mulVec_area_fin_two (g : Matrix (Fin 2) (Fin 2) R) (x y : Fin 2 → R) :
     (g *ᵥ x) 0 * (g *ᵥ y) 1 - (g *ᵥ x) 1 * (g *ᵥ y) 0 = g.det * (x 0 * y 1 - x 1 * y 0) := by
   simp only [mulVec, dotProduct, Fin.sum_univ_two, det_fin_two]
   ring
+
+/-- If the rows `x j` all satisfy the affine equation `∑ i, a i * x j i = 1`, the square matrix
+with rows `(1, x j)` has zero determinant: its first column is a linear combination of the
+others. -/
+theorem det_of_cons_one_eq_zero_of_sum_mul_eq_one (a : Fin n → R) (x : Fin (n + 1) → Fin n → R)
+    (hx : ∀ j, ∑ i, a i * x j i = 1) :
+    (of fun j ↦ Fin.cons (α := fun _ ↦ R) 1 (x j)).det = 0 := by
+  set A : Matrix (Fin (n + 1)) (Fin (n + 1)) R := of fun j ↦ Fin.cons 1 (x j)
+  let c : Fin (n + 1) → R := Fin.cons 0 a
+  have hcol : (fun j ↦ ∑ i, c i • A j i) = fun j ↦ A j 0 := by
+    funext j
+    simpa [A, c, Fin.sum_univ_succ, smul_eq_mul] using hx j
+  simpa only [hcol, updateCol_eq_self, c, Fin.cons_zero, zero_smul] using
+    det_updateCol_sum A 0 c
 
 /-- **Expanding along a constant column `1`.** If the first column of a square matrix `N` is
 constant equal to `1`, then `det N` is the determinant of the matrix of consecutive row
