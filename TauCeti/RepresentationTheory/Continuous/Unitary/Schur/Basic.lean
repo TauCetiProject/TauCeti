@@ -32,7 +32,8 @@ spanned by `1`.
 ## Main statements
 
 * `ContRepresentation.IsTopologicallyIrreducible.eq_zero_or_eq_one_of_isIdempotentElem`: an
-  idempotent operator commuting with an irreducible representation is `0` or `1`.
+  idempotent operator commuting with an irreducible representation on any `T₁` topological module
+  is `0` or `1`.
 * `ContRepresentation.IsTopologicallyIrreducible.exists_eq_smul_one`: **Schur's lemma**, an
   operator commuting with an irreducible unitary representation is a scalar.
 -/
@@ -43,16 +44,17 @@ namespace ContRepresentation
 
 namespace IsTopologicallyIrreducible
 
-variable {G H : Type*} [Group G] [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
-  {π : ContRepresentation ℂ G H}
+section Idempotent
 
-omit [CompleteSpace H] in
+variable {R G V : Type*} [Ring R] [Monoid G] [AddCommGroup V] [TopologicalSpace V]
+  [IsTopologicalAddGroup V] [Module R V] [T1Space V] {π : ContRepresentation R G V}
+
 /-- An idempotent operator commuting with a topologically irreducible representation is `0` or
 `1`: its range is a closed invariant subspace. -/
 theorem eq_zero_or_eq_one_of_isIdempotentElem (hirr : π.IsTopologicallyIrreducible)
-    {p : H →L[ℂ] H} (hp : IsIdempotentElem p) (hcomm : ∀ g, π g * p = p * π g) :
+    {p : V →L[R] V} (hp : IsIdempotentElem p) (hcomm : ∀ g, π g * p = p * π g) :
     p = 0 ∨ p = 1 := by
-  have hinv (g : G) (v : H) (hv : v ∈ p.range) : π g v ∈ p.range := by
+  have hinv (g : G) (v : V) (hv : v ∈ p.range) : π g v ∈ p.range := by
     obtain ⟨w, rfl⟩ := hv
     refine ⟨π g w, ?_⟩
     have := DFunLike.congr_fun (hcomm g) w
@@ -70,6 +72,11 @@ theorem eq_zero_or_eq_one_of_isIdempotentElem (hirr : π.IsTopologicallyIrreduci
     obtain ⟨w, hw⟩ : v ∈ p.range := h ▸ Submodule.mem_top
     rw [one_apply_eq_self, ← hw]
     exact DFunLike.congr_fun hp.eq w
+
+end Idempotent
+
+variable {G H : Type*} [Group G] [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
+  {π : ContRepresentation ℂ G H}
 
 /-- **Schur's lemma** for unitary representations on Hilbert spaces: a bounded operator commuting
 with every operator of a topologically irreducible unitary representation is a scalar multiple of

@@ -14,6 +14,7 @@ import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 import Mathlib.MeasureTheory.Group.Integral
 import Mathlib.MeasureTheory.Group.LIntegral
 import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
+import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 import TauCeti.RepresentationTheory.Continuous.Unitary.Schur.Basic
 
 /-!
@@ -91,18 +92,6 @@ section RCLike
 variable {𝕜 G V : Type*} [RCLike 𝕜] [Group G] [TopologicalSpace G] [MeasurableSpace G]
   [NormedAddCommGroup V] [InnerProductSpace 𝕜 V] {π : ContRepresentation 𝕜 G V} {μ : Measure G}
 
-/-- For a strongly continuous representation, a matrix coefficient lies in `L²(μ)` exactly when
-the integral of its square norm is finite. -/
-theorem memLp_inner_two_iff [OpensMeasurableSpace G] (hπ : ∀ v, Continuous fun g ↦ π g v)
-    (v w : V) :
-    MemLp (fun g ↦ ⟪π g v, w⟫_𝕜) 2 μ ↔ ∫⁻ g, ‖⟪π g v, w⟫_𝕜‖ₑ ^ 2 ∂μ < ∞ := by
-  have hm : AEStronglyMeasurable (fun g ↦ ⟪π g v, w⟫_𝕜) μ :=
-    ((hπ v).inner continuous_const).aestronglyMeasurable
-  have key := eLpNorm_lt_top_iff_lintegral_rpow_eNorm_lt_top (μ := μ) two_ne_zero
-    ENNReal.ofNat_ne_top hm
-  simp only [ENNReal.toReal_ofNat, ENNReal.rpow_two] at key
-  exact ⟨fun h ↦ key.1 h.eLpNorm_lt_top, fun h ↦ memLp_iff.2 (key.2 h)⟩
-
 namespace IsUnitary
 
 omit [TopologicalSpace G] in
@@ -164,7 +153,8 @@ theorem mem_squareIntegrableVectors {v : V} :
 theorem mem_squareIntegrableVectors_iff_lintegral_lt_top [OpensMeasurableSpace G]
     (hπ : ∀ v, Continuous fun g ↦ π g v) {v : V} :
     v ∈ π.squareIntegrableVectors μ ↔ ∀ w, ∫⁻ g, ‖⟪π g v, w⟫_𝕜‖ₑ ^ 2 ∂μ < ∞ :=
-  forall_congr' fun w ↦ memLp_inner_two_iff hπ v w
+  forall_congr' fun _ ↦
+    ((hπ v).inner continuous_const).aestronglyMeasurable.memLp_two_iff_lintegral_enorm_sq_lt_top
 
 /-- The **coefficient map** `w ↦ ⟪π(·) v, w⟫` of a square-integrable vector `v`, into `L²(μ)`. -/
 noncomputable def coeffLp {v : V} (hv : v ∈ π.squareIntegrableVectors μ) :
@@ -190,6 +180,17 @@ theorem coeFn_coeffLp {v : V} (hv : v ∈ π.squareIntegrableVectors μ) (w : V)
   MemLp.coeFn_toLp (hv w)
 
 omit [TopologicalSpace G] in
+/-- The `L²` inner product of the coefficient classes of two square-integrable vectors is the
+integral of the product of the conjugate of the first coefficient with the second. -/
+theorem inner_coeffLp_coeffLp_eq_integral {v₁ v₂ : V} (hv₁ : v₁ ∈ π.squareIntegrableVectors μ)
+    (hv₂ : v₂ ∈ π.squareIntegrableVectors μ) (w₁ w₂ : V) :
+    ⟪coeffLp hv₁ w₁, coeffLp hv₂ w₂⟫_𝕜 = ∫ g, conj ⟪π g v₁, w₁⟫_𝕜 * ⟪π g v₂, w₂⟫_𝕜 ∂μ := by
+  rw [L2.inner_def]
+  refine integral_congr_ae ?_
+  filter_upwards [coeFn_coeffLp hv₁ w₁, coeFn_coeffLp hv₂ w₂] with g h₁ h₂
+  rw [h₁, h₂, RCLike.inner_apply']
+
+omit [TopologicalSpace G] in
 /-- The coefficient map of a square-integrable vector is continuous, by the closed graph theorem:
 an `L²`-convergent sequence converges almost everywhere along a subsequence. -/
 theorem continuous_coeffLp [CompleteSpace V] {v : V}
@@ -212,13 +213,8 @@ it preserves the inner products of translates. -/
 theorem inner_coeffLp_map [MeasurableMul G] [μ.IsMulLeftInvariant] (hu : π.IsUnitary)
     {v : V} (hv : v ∈ π.squareIntegrableVectors μ) (h : G) (a b : V) :
     ⟪coeffLp hv (π h a), coeffLp hv (π h b)⟫_𝕜 = ⟪coeffLp hv a, coeffLp hv b⟫_𝕜 := by
-  have hinner (a b : V) :
-      ⟪coeffLp hv a, coeffLp hv b⟫_𝕜 = ∫ g, ⟪⟪π g v, a⟫_𝕜, ⟪π g v, b⟫_𝕜⟫_𝕜 ∂μ := by
-    rw [L2.inner_def]
-    refine integral_congr_ae ?_
-    filter_upwards [coeFn_coeffLp hv a, coeFn_coeffLp hv b] with g ha hb
-    rw [ha, hb]
-  rw [hinner, hinner, ← integral_mul_left_eq_self (fun g ↦ ⟪⟪π g v, a⟫_𝕜, ⟪π g v, b⟫_𝕜⟫_𝕜) h⁻¹]
+  rw [inner_coeffLp_coeffLp_eq_integral, inner_coeffLp_coeffLp_eq_integral,
+    ← integral_mul_left_eq_self (fun g ↦ conj ⟪π g v, a⟫_𝕜 * ⟪π g v, b⟫_𝕜) h⁻¹]
   refine integral_congr_ae (.of_forall fun g ↦ ?_)
   simp only [hu.inner_map_right, map_mul, mul_apply_eq_comp]
 

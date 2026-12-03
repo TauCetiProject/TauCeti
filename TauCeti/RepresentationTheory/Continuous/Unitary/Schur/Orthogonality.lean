@@ -118,9 +118,8 @@ theorem norm_matrixCoeffLp (v w : V) : ‖h.matrixCoeffLp hπ v w‖ = ‖v‖ *
 conjugate of the first coefficient with the second. -/
 theorem inner_matrixCoeffLp_matrixCoeffLp_eq_integral (v₁ v₂ w₁ w₂ : V) :
     ⟪h.matrixCoeffLp hπ v₁ w₁, h.matrixCoeffLp hπ v₂ w₂⟫_𝕜 =
-      ∫ g, conj ⟪π g v₁, w₁⟫_𝕜 * ⟪π g v₂, w₂⟫_𝕜 ∂μ := by
-  rw [matrixCoeffLp_apply, L2.toLp_inner_of_ae_eq _ (h.coeFn_matrixCoeffLp hπ v₂ w₂)]
-  simp only [RCLike.inner_apply']
+      ∫ g, conj ⟪π g v₁, w₁⟫_𝕜 * ⟪π g v₂, w₂⟫_𝕜 ∂μ :=
+  inner_coeffLp_coeffLp_eq_integral _ _ w₁ w₂
 
 /-- **Schur orthogonality in the second vectors**, `L²` form:
 `⟪⟪π(·) v, w₁⟫, ⟪π(·) v, w₂⟫⟫ = (‖v‖² / d) ⟪w₁, w₂⟫`. -/
