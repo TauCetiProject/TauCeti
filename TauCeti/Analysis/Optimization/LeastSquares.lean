@@ -8,6 +8,8 @@ module
 public import Mathlib.Analysis.Calculus.Gradient.Basic
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
 import Mathlib.Analysis.InnerProductSpace.Calculus
+import Mathlib.Analysis.InnerProductSpace.PiL2
+import TauCeti.Analysis.InnerProductSpace.PenalizedLeastSquares
 
 /-!
 # The least-squares objective
@@ -79,20 +81,35 @@ theorem isMinOn_mul_sum_sub_inner_sq_add_mul_norm_sq (s : Finset ι) (φ : ι �
     {c lam : ℝ} (hc : 0 ≤ c) (hlam : 0 ≤ lam) {f : H}
     (hf : lam • f = c • ∑ i ∈ s, (v i - ⟪f, φ i⟫_ℝ) • φ i) :
     IsMinOn (fun f' : H ↦ c * ∑ i ∈ s, (v i - ⟪f', φ i⟫_ℝ) ^ 2 + lam * ‖f'‖ ^ 2) Set.univ f := by
-  refine isMinOn_iff.2 fun f' _ ↦ ?_
-  obtain ⟨h, rfl⟩ : ∃ h, f' = f + h := ⟨f' - f, by abel⟩
-  -- The cross term vanishes by the first-order condition.
-  have hcross : c * ∑ i ∈ s, (v i - ⟪f, φ i⟫_ℝ) * ⟪h, φ i⟫_ℝ = lam * ⟪f, h⟫_ℝ := by
-    have := congrArg (fun g ↦ ⟪g, h⟫_ℝ) hf
-    simp only [real_inner_smul_left, sum_inner] at this
-    rw [this]
-    exact congrArg _ (sum_congr rfl fun i _ ↦ by rw [real_inner_comm (φ i) h])
-  have hsq : ∑ i ∈ s, (v i - ⟪f + h, φ i⟫_ℝ) ^ 2 = ∑ i ∈ s, (v i - ⟪f, φ i⟫_ℝ) ^ 2 -
-      2 * ∑ i ∈ s, (v i - ⟪f, φ i⟫_ℝ) * ⟪h, φ i⟫_ℝ + ∑ i ∈ s, ⟪h, φ i⟫_ℝ ^ 2 := by
-    simp only [inner_add_left, mul_sum, ← sum_sub_distrib, ← sum_add_distrib]
-    exact sum_congr rfl fun i _ ↦ by ring
-  have hnonneg : 0 ≤ ∑ i ∈ s, ⟪h, φ i⟫_ℝ ^ 2 := sum_nonneg fun i _ ↦ sq_nonneg _
-  rw [hsq, norm_add_sq_real]
-  nlinarith [mul_nonneg hc hnonneg, mul_nonneg hlam (sq_nonneg ‖h‖)]
+  let A : H →ₗ[ℝ] EuclideanSpace ℝ s :=
+    { toFun := fun z ↦ WithLp.toLp 2 (fun i ↦ ⟪z, φ i⟫_ℝ)
+      map_add' := by intros; ext; simp [inner_add_left]
+      map_smul' := by intros; ext; simp [real_inner_smul_left] }
+  let y : EuclideanSpace ℝ s := WithLp.toLp 2 (fun i ↦ v i)
+  have hmin : IsMinOn (fun z ↦ (2 * c) * ‖y - A z‖ ^ 2 / 2 + lam * ‖z‖ ^ 2)
+      Set.univ f := by
+    apply TauCeti.isMinOn_of_forall_mul_inner_le (by positivity)
+    intro b
+    -- Pair the first-order condition with the displacement.
+    have hcross : c * ∑ i ∈ s, (v i - ⟪f, φ i⟫_ℝ) * ⟪b - f, φ i⟫_ℝ =
+        lam * ⟪f, b - f⟫_ℝ := by
+      have := congrArg (fun g ↦ ⟪g, b - f⟫_ℝ) hf
+      simp only [real_inner_smul_left, sum_inner] at this
+      rw [this]
+      exact congrArg _ (sum_congr rfl fun i _ ↦ by rw [real_inner_comm (φ i) (b - f)])
+    have hpair : (2 * c) * ⟪y - A f, A (b - f)⟫_ℝ = 2 * lam * ⟪f, b - f⟫_ℝ := by
+      simp [PiLp.inner_apply, A, y, mul_comm,
+        sum_attach s (fun i ↦ (v i - ⟪f, φ i⟫_ℝ) * ⟪b - f, φ i⟫_ℝ)]
+      linear_combination 2 * hcross
+    rw [hpair, inner_sub_right, real_inner_self_eq_norm_sq]
+    have hnorm := norm_sub_sq_real b f
+    rw [real_inner_comm f b] at hnorm
+    nlinarith [mul_nonneg hlam (sq_nonneg ‖b - f‖)]
+  have hobj (z : H) : (2 * c) * ‖y - A z‖ ^ 2 / 2 =
+      c * ∑ i ∈ s, (v i - ⟪z, φ i⟫_ℝ) ^ 2 := by
+    simp [EuclideanSpace.real_norm_sq_eq, A, y,
+      sum_attach s (fun i ↦ (v i - ⟪z, φ i⟫_ℝ) ^ 2)]
+    ring
+  simpa only [hobj] using hmin
 
 end Finset
