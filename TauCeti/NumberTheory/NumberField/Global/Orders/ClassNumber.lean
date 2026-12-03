@@ -66,6 +66,8 @@ the injective map induced by `O ⊆ 𝓞 K`, and the units of `O` inside `(𝓞 
   residue in `(O ⧸ 𝔣)ˣ` exactly when it is a unit of `O`.
 * `TauCeti.GlobalNumberFields.NumberFieldOrder.card_pic_mul_index_mul_card_units`: the class
   number formula for orders.
+* `TauCeti.GlobalNumberFields.NumberFieldOrder.index_range_unitsMap_ne_zero`: the units of an
+  order have finite index in the units of `𝓞 K`.
 
 ## References
 
@@ -439,6 +441,16 @@ theorem card_pic_mul_index_mul_card_units :
   rw [hpic, hker, hunits, ← card_orderResidueUnits, ← H.index_mul_card,
     ← Subgroup.relIndex_mul_index (le_sup_left : H ≤ H ⊔ U)]
   ring
+
+/-- **The units of an order have finite index** in the units of `𝓞 K`: by the class number
+formula for orders, `[(𝓞 K)ˣ : Oˣ]` divides `h_K · #(𝓞 K ⧸ 𝔣)ˣ`, which is nonzero. -/
+theorem index_range_unitsMap_ne_zero :
+    (Units.map (O.toRingOfIntegers.val : O.toRingOfIntegers →* 𝓞 K)).range.index ≠ 0 := by
+  have : Finite (𝓞 K ⧸ O.conductor) := Ideal.finiteQuotientOfFreeOfNeBot _ O.conductor_ne_bot
+  intro h0
+  have h := O.card_pic_mul_index_mul_card_units
+  rw [h0, mul_zero, zero_mul] at h
+  exact (Nat.mul_pos Nat.card_pos Nat.card_pos).ne' h.symm
 
 end NumberFieldOrder
 

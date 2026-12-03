@@ -39,7 +39,8 @@ size `f ^ n`. Hence `[𝓞 K : ℤ + f 𝓞 K] = f ^ (n - 1)`, the discriminant 
 * `TauCeti.GlobalNumberFields.NumberFieldOrder.discr_intAddMulOrder`: the discriminant of
   `ℤ + f 𝓞 K` is `f ^ (2 (n - 1)) disc K`.
 * `TauCeti.GlobalNumberFields.NumberFieldOrder.intAddMulOrder_le_intAddMulOrder_iff`: for
-  `n ≥ 2`, `ℤ + f 𝓞 K ⊆ ℤ + g 𝓞 K` exactly when `g ∣ f`.
+  `n ≥ 2`, `ℤ + f 𝓞 K ⊆ ℤ + g 𝓞 K` exactly when `g ∣ f`; the inclusion for `g ∣ f` holds in every
+  degree (`TauCeti.GlobalNumberFields.NumberFieldOrder.intAddMulOrder_le_intAddMulOrder_of_dvd`).
 * `TauCeti.GlobalNumberFields.NumberFieldOrder.intAddMulOrder_inj`: for `n ≥ 2`, the orders
   `ℤ + f 𝓞 K` are pairwise distinct.
 * `TauCeti.GlobalNumberFields.NumberFieldOrder.map_mem_intAddMulOrder_iff`: an isomorphism of
@@ -203,6 +204,13 @@ theorem index_range_unitsMap_intAddMulOrder_one :
   exact ⟨⟨⟨ε, hmem _⟩, ⟨_, hmem _⟩, Subtype.ext ε.mul_inv, Subtype.ext ε.inv_mul⟩,
     Units.ext rfl⟩
 
+/-- If `g ∣ f`, then `ℤ + f 𝓞 K ⊆ ℤ + g 𝓞 K`. -/
+theorem intAddMulOrder_le_intAddMulOrder_of_dvd {f g : ℕ} [NeZero f] [NeZero g] (h : g ∣ f) :
+    (intAddMulOrder K f).toSubalgebra ≤ (intAddMulOrder K g).toSubalgebra := by
+  obtain ⟨k, rfl⟩ := h
+  rintro _ ⟨a, y, rfl⟩
+  exact ⟨a, k * y, by push_cast; ring⟩
+
 variable {K}
 
 /-- **Inclusions between the orders `ℤ + f 𝓞 K`.** In degree at least two,
@@ -210,12 +218,9 @@ variable {K}
 theorem intAddMulOrder_le_intAddMulOrder_iff (hK : 1 < Module.finrank ℚ K) {f g : ℕ}
     [NeZero f] [NeZero g] :
     (intAddMulOrder K f).toSubalgebra ≤ (intAddMulOrder K g).toSubalgebra ↔ g ∣ f := by
-  constructor
-  · intro h
-    have hdvd := index_dvd_index_of_le h
-    rwa [index_intAddMulOrder, index_intAddMulOrder, Nat.pow_dvd_pow_iff (by omega)] at hdvd
-  · rintro ⟨k, rfl⟩ _ ⟨a, y, rfl⟩
-    exact ⟨a, k * y, by push_cast; ring⟩
+  refine ⟨fun h ↦ ?_, intAddMulOrder_le_intAddMulOrder_of_dvd K⟩
+  have hdvd := index_dvd_index_of_le h
+  rwa [index_intAddMulOrder, index_intAddMulOrder, Nat.pow_dvd_pow_iff (by omega)] at hdvd
 
 /-- **The orders `ℤ + f 𝓞 K` are pairwise distinct** in degree at least two. -/
 theorem intAddMulOrder_inj (hK : 1 < Module.finrank ℚ K) {f g : ℕ} [NeZero f] [NeZero g] :
