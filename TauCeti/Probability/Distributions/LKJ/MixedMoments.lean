@@ -12,7 +12,7 @@ public import TauCeti.Analysis.Matrix.PartialCorrelation.Polynomial
 public import Mathlib.Probability.Distributions.Beta
 import TauCeti.Algebra.BigOperators.Pi
 import TauCeti.Analysis.Matrix.PosSemidef.Basic
-import TauCeti.LinearAlgebra.Matrix.Diagonal
+import TauCeti.LinearAlgebra.Matrix.Diagonal.Basic
 import TauCeti.Probability.Distributions.Beta.Polynomial
 import TauCeti.Probability.Distributions.LKJ.Cholesky.Moments
 import TauCeti.Probability.Distributions.LKJ.Marginal

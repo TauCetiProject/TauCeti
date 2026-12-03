@@ -17,7 +17,7 @@ public import Mathlib.GroupTheory.NoncommCoprod
 public import Mathlib.LinearAlgebra.Matrix.ElementaryRowOperations
 -- Non-public: the diagonal-matrix-unit product law is used only in a proof below.
 import TauCeti.GroupTheory.Commutator
-import TauCeti.LinearAlgebra.Matrix.Diagonal
+import TauCeti.LinearAlgebra.Matrix.Diagonal.Basic
 import TauCeti.LinearAlgebra.Matrix.Transvection.Basic
 
 /-!

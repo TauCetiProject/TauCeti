@@ -8,7 +8,7 @@ module
 public import TauCeti.FieldTheory.IsAlgClosed.Automorphism
 public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.FunctionField.QExpansion
 import TauCeti.Analysis.SpecialFunctions.Complex.CircleAddChar
-import TauCeti.LinearAlgebra.Matrix.Diagonal
+import TauCeti.LinearAlgebra.Matrix.Diagonal.Basic
 import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.FunctionField.Degree
 
 /-!

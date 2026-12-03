@@ -11,7 +11,7 @@ public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import TauCeti.Algebra.Lie.EigenbasisScale
 import Mathlib.Analysis.SpecialFunctions.Exponential
-import TauCeti.LinearAlgebra.Matrix.Diagonal
+import TauCeti.LinearAlgebra.Matrix.Diagonal.Basic
 
 /-!
 # The eigenbasis scaling `sqrtAbsLieEquiv` is inner

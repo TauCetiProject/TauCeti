@@ -10,7 +10,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Normalize
 -- used for the normalizer of the positive diagonal subgroup needs, in proofs only.
 import Mathlib.Algebra.CharZero.Infinite
 import TauCeti.Algebra.GroupWithZero.Units.Basic
-import TauCeti.LinearAlgebra.Matrix.Diagonal
+import TauCeti.LinearAlgebra.Matrix.Diagonal.Basic
 
 /-!
 # The positive diagonal subgroup of the general linear group

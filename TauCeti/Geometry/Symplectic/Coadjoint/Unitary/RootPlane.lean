@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.Lie.Coadjoint.Height
 public import TauCeti.Algebra.Lie.Unitary.Killing
 public import TauCeti.Geometry.Symplectic.Coadjoint.Unitary
-import TauCeti.LinearAlgebra.Matrix.Diagonal
+import TauCeti.LinearAlgebra.Matrix.Diagonal.Basic
 
 /-!
 # The root-plane decomposition of `𝔲(n)` and the Morse indices of heights

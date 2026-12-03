@@ -14,7 +14,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Tangent.CounitPoints
 -- The diagonal torus supplies the points whose adjoint action is diagonalized.
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.DiagonalTorus.Basic
 -- Non-public: the diagonal-matrix-unit product law is used only in a proof below.
-import TauCeti.LinearAlgebra.Matrix.Diagonal
+import TauCeti.LinearAlgebra.Matrix.Diagonal.Basic
 
 /-!
 # The adjoint representation of the general linear group is matrix conjugation

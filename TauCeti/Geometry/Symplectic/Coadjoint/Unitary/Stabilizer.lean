@@ -11,7 +11,7 @@ public import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.Basic
 import TauCeti.Analysis.CStarAlgebra.Basic
 import TauCeti.Analysis.Matrix.UnitaryGroup.Basic
 import TauCeti.Geometry.Lie.Adjoint.Representation.Coadjoint.Stabilizer
-import TauCeti.LinearAlgebra.Matrix.Diagonal
+import TauCeti.LinearAlgebra.Matrix.Diagonal.Basic
 
 /-!
 # The coadjoint stabilizers of the Lie group `U(n)` at diagonal covectors

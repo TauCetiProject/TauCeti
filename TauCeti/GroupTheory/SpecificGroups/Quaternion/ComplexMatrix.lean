@@ -9,7 +9,7 @@ public import Mathlib.RepresentationTheory.Character
 public import TauCeti.Algebra.Quaternion.ComplexMatrix
 public import TauCeti.GroupTheory.SpecificGroups.Quaternion.Basic
 public import TauCeti.GroupTheory.SpecificGroups.Quaternion.Hamilton
-public import TauCeti.LinearAlgebra.Matrix.Diagonal
+public import TauCeti.LinearAlgebra.Matrix.Diagonal.Basic
 public import TauCeti.RepresentationTheory.ScalarCommutator
 public import TauCeti.RepresentationTheory.SU2.BinaryDihedral
 
