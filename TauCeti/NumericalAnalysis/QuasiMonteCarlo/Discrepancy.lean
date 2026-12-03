@@ -13,6 +13,8 @@ public import Mathlib.Data.Fintype.Card
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Algebra.Order.BigOperators.GroupWithZero.Finset
 import Mathlib.Data.Fintype.Fin
+import Mathlib.Topology.UnitInterval
+import TauCeti.Data.Finset.Card
 
 /-!
 # Local and star discrepancy
@@ -51,31 +53,18 @@ theorem localDiscrepancy_eq_card_div_sub_prod (P : Fin n → Fin s → ℝ) (x :
       ((Finset.univ.filter fun i ↦ P i ∈ Set.Icc 0 x).card : ℝ) / n - ∏ j, x j :=
   (rfl)
 
-/-- The normalized count of indices in `Set.Icc 0 x` lies in the unit interval. -/
-theorem localDiscrepancy_count_div_mem_Icc (P : Fin n → Fin s → ℝ) (x : Fin s → ℝ) :
-    ((Finset.univ.filter fun i ↦ P i ∈ Set.Icc 0 x).card : ℝ) / n ∈ Set.Icc 0 1 := by
-  classical
-  constructor
-  · exact div_nonneg (Nat.cast_nonneg _) (Nat.cast_nonneg _)
-  · apply div_le_one_of_le₀
-    · exact Nat.cast_le.mpr ((Finset.card_filter_le _ _).trans_eq (Fintype.card_fin n))
-    · exact Nat.cast_nonneg _
-
-/-- The coordinate product lies in the unit interval for a corner in the closed unit cube. -/
-theorem prod_mem_Icc_of_mem_Icc {x : Fin s → ℝ} (hx : x ∈ Set.Icc 0 1) :
-    ∏ j, x j ∈ Set.Icc 0 1 := by
-  constructor
-  · exact Finset.prod_nonneg fun j _ ↦ hx.1 j
-  · exact Finset.prod_le_one₀ (fun j _ ↦ hx.1 j) (fun j _ ↦ hx.2 j)
-
 /-- The absolute value of `localDiscrepancy P x` is at most `1` for every corner `x` in
  the closed unit cube, including for the empty sample. -/
 theorem localDiscrepancy_abs_le_one (P : Fin n → Fin s → ℝ)
     {x : Fin s → ℝ} (hx : x ∈ Set.Icc 0 1) : |localDiscrepancy P x| ≤ 1 := by
   rw [localDiscrepancy_eq_card_div_sub_prod]
-  have hcount := localDiscrepancy_count_div_mem_Icc P x
-  have hvol := prod_mem_Icc_of_mem_Icc hx
-  exact abs_le.mpr ⟨by linarith [hcount.1, hvol.2], by linarith [hcount.2, hvol.1]⟩
+  classical
+  have hcount : ((Finset.univ.filter fun i ↦ P i ∈ Set.Icc 0 x).card : ℝ) / n ∈ Set.Icc 0 1 := by
+    simpa only [Fintype.card_fin] using
+      (Finset.univ.filter fun i ↦ P i ∈ Set.Icc 0 x).card_div_fintype_card_mem_Icc (K := ℝ)
+  have hvol : ∏ j, x j ∈ Set.Icc (0 : ℝ) 1 :=
+    unitInterval.prod_mem fun j _ ↦ ⟨hx.1 j, hx.2 j⟩
+  exact abs_sub_le_of_nonneg_of_le hcount.1 hcount.2 hvol.1 hvol.2
 
 /-- The supremum in `ℝ≥0∞` of the absolute local discrepancy of `P` over corners in the
 closed unit cube. See Dick–Kuo–Sloan, *High-dimensional integration: the quasi-Monte Carlo

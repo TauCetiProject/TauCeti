@@ -5,12 +5,19 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Field.Defs
+public import Mathlib.Algebra.Order.Ring.Defs
 public import Mathlib.Data.Fintype.Card
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Data.Finset.Basic
+import Mathlib.Data.Finset.Density
+import Mathlib.Data.Rat.Cast.Order
 
 /-!
 # Cardinality bounds for finsets
+
+* `Finset.card_div_fintype_card_mem_Icc`: the normalized cardinality of a finset is in
+  the unit interval, by the density bounds in `Mathlib.Data.Finset.Density`.
 
 * `Finset.two_le_card_filter_eq_of_no_singleton_fiber_on` and
   `TauCeti.two_le_card_filter_eq_of_no_singleton_fiber`: if every element of a finset (or finite
@@ -37,6 +44,14 @@ import Mathlib.Data.Finset.Basic
 public section
 
 namespace Finset
+
+/-- The cardinality of a finset divided by the size of its ambient finite type lies in
+`Set.Icc 0 1`, including when the type is empty. -/
+theorem card_div_fintype_card_mem_Icc {α K : Type*} [Fintype α]
+    [Semifield K] [LinearOrder K] [IsStrictOrderedRing K] (s : Finset α) :
+    (s.card : K) / Fintype.card α ∈ Set.Icc 0 1 := by
+  rw [← nnratCast_dens]
+  exact ⟨NNRat.cast_nonneg _, NNRat.cast_le_one.mpr s.dens_le_one⟩
 
 /-- If every element of `s` shares its value under `f` with another element of `s`, then
 every fiber of `f` on `s` over `s.image f` has at least two elements. -/
