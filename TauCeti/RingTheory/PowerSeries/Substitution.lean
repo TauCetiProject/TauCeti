@@ -657,8 +657,7 @@ theorem coeff_subst_update_add_X_pow_mul [DecidableEq σ] (G : MvPowerSeries σ 
       if n = m then
         algebraMap R S (MvPowerSeries.coeff (Finsupp.single s 1) G) * constantCoeff r
       else 0 := by
-  have he : (m : ℕ∞) ≤ (X ^ m * r : S⟦X⟧).order :=
-    nat_le_order _ _ fun i hi ↦ by simp [coeff_X_pow_mul', show ¬m ≤ i by omega]
+  have he : (m : ℕ∞) ≤ (X ^ m * r : S⟦X⟧).order := by simp
   rw [order_eq_order] at he
   have h := MvPowerSeries.coeff_of_lt_order (d := Finsupp.single () n)
     ((show ((Finsupp.single () n).degree : ℕ∞) < ((m + 1 : ℕ) : ℕ∞) by

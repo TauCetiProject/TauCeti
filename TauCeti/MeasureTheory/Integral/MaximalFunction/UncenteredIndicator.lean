@@ -9,7 +9,7 @@ public import TauCeti.MeasureTheory.Integral.MaximalFunction.Indicator
 public import TauCeti.MeasureTheory.Integral.UncenteredMaximalFunction
 -- The following are imported privately: they supply `TauCeti.setLAverage_enorm_indicator_one`,
 -- `MeasureTheory.Measure.addHaar_real_ball_div_addHaar_real_ball`,
--- `TauCeti.volume_Icc_inter_ball_le`, `Metric.measureReal_ball_pos` and
+-- `TauCeti.volume_Icc_inter_ball`, `Metric.measureReal_ball_pos` and
 -- `MeasureTheory.measure_inter_div_le_one`, used only inside proofs.
 import TauCeti.MeasureTheory.Integral.Average.Indicator
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
@@ -70,7 +70,8 @@ private theorem setLAverage_ball_indicator_Icc_le (hab : a < b) (hx : b ≤ x) {
   rw [mem_ball, Real.dist_eq, abs_lt] at hxr
   refine ENNReal.div_le_of_le_mul ?_
   rw [← ENNReal.ofReal_mul (by positivity)]
-  refine volume_Icc_inter_ball_le.trans (ENNReal.ofReal_le_ofReal ?_)
+  refine volume_Icc_inter_ball.trans_le
+    (ENNReal.ofReal_le_ofReal ((sub_le_sub_right (min_le_left _ _) _).trans ?_))
   rw [div_mul_eq_mul_div, le_div_iff₀ hxa]
   rcases le_total (y - r) a with h | h
   · rw [max_eq_left h]
