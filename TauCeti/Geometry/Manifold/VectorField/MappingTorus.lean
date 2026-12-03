@@ -43,7 +43,8 @@ form: `ι_T σ_v = 0` for every form `σ` on `M` preserved by `φ`.
 
 * `TauCeti.SmoothMappingTorus.timeVectorField_mk`: at `[t, x]`, `T` is the image of the unit
   vector `(1, 0)` of `ℝ × M` under the differential of `(t, x) ↦ [t, x]`.
-* `TauCeti.SmoothMappingTorus.contMDiff_timeVectorField`: `T` is a smooth vector field.
+* `TauCeti.SmoothMappingTorus.contMDiff_timeVectorField`: `T` is a `C^n` vector field for every
+  `n ≤ ∞`.
 * `TauCeti.SmoothMappingTorus.isMIntegralCurve_flow`: the orbits of the suspension flow are
   integral curves of `T`.
 * `TauCeti.SmoothMappingTorus.timeForm_timeVectorField`,
@@ -141,11 +142,13 @@ theorem isMIntegralCurve_flow (y : SmoothMappingTorus φ) :
   rw [uncurry_apply_pair, hT]
   exact hasMFDerivAt_flow_mk φ t x s
 
-/-- The field `T` is a smooth section of the tangent bundle of the mapping torus. -/
-theorem contMDiff_timeVectorField :
-    ContMDiff (𝓘(ℝ).prod I) (𝓘(ℝ).prod I).tangent ∞
+/-- The field `T` is a `C^n` section of the tangent bundle of the mapping torus, for every
+`n ≤ ∞`. -/
+theorem contMDiff_timeVectorField {n : ℕ∞ω} [ENat.LEInfty n] :
+    ContMDiff (𝓘(ℝ).prod I) (𝓘(ℝ).prod I).tangent n
       (fun y ↦
         (⟨y, timeVectorField φ y⟩ : TangentBundle (𝓘(ℝ).prod I) (SmoothMappingTorus φ))) := by
+  refine ContMDiff.of_le ?_ ENat.LEInfty.out
   -- This argument follows the proof of `TauCeti.contMDiff_vectorBundleEulerField` in
   -- `TauCeti/Geometry/Manifold/VectorBundle/Euler.lean`, with the suspension flow in place of the
   -- fibre dilation.

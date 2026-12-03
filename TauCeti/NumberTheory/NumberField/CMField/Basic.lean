@@ -48,7 +48,8 @@ Hilbert's Theorem 90, and then `x / bⁿ` is fixed by complex conjugation.
 * `NumberField.IsCMField.star_apply_mul_apply_eq_apply_iff`: `star x * x = a` holds in `K` if and
   only if it holds under one complex embedding.
 * `NumberField.IsCMField.star_eq_complexConj`: the star structure of a CM field is its complex
-  conjugation, and `NumberField.IsCMField.complexConj_trans_complexConj`: it is an involution.
+  conjugation, `TauCeti.NumberField.IsCMField.exists_star_ne_self`: it is not the identity, and
+  `NumberField.IsCMField.complexConj_trans_complexConj`: it is an involution.
 * `NumberField.IsCMField.complexConj_algebraMap`: complex conjugations of CM fields are compatible
   along field extensions.
 * `NumberField.IsCMField.ringOfIntegersComplexConj_apply_apply`: complex conjugation of the ring of
@@ -69,6 +70,8 @@ Hilbert's Theorem 90, and then `x / bⁿ` is fixed by complex conjugation.
   is a totally real unit times an `n`-th power if and only if `x / conj x` is an `n`-th power.
 * `NumberField.IsCMField.exists_ringOfIntegersComplexConj_ne`: complex conjugation moves some
   integer of a CM number field.
+* `NumberField.IsCMField.finrank_maximalRealSubfield_eq_one_of_finrank_eq_two`: the maximal real
+  subfield of a degree-`2` CM field has degree `1` over `ℚ`.
 
 ## References
 
@@ -120,6 +123,11 @@ conjugation. -/
 @[simp]
 theorem star_eq_complexConj (x : K) : star x = complexConj K x :=
   (rfl)
+
+/-- Complex conjugation on a CM field is not the identity. -/
+theorem _root_.TauCeti.NumberField.IsCMField.exists_star_ne_self : ∃ z : K, star z ≠ z := by
+  by_contra! h
+  exact complexConj_ne_one K (AlgEquiv.ext fun z ↦ (star_eq_complexConj z).symm.trans (h z))
 
 variable {K} in
 /-- Elements `x` and `a` of a CM field satisfy `star x * x = a` exactly when, under one complex
@@ -275,5 +283,13 @@ theorem complexConj_algebraMap_mem_one (x : 𝓞 K) :
   refine Submodule.mem_one.mpr ⟨ringOfIntegersComplexConj K x, ?_⟩
   rw [← RingOfIntegers.coe_eq_algebraMap, ← RingOfIntegers.coe_eq_algebraMap,
     coe_ringOfIntegersComplexConj]
+
+/-- For a CM field `K` of degree `2` over `ℚ` (an imaginary quadratic field), its maximal real
+subfield has degree `1` over `ℚ`. -/
+theorem finrank_maximalRealSubfield_eq_one_of_finrank_eq_two (hK : Module.finrank ℚ K = 2) :
+    Module.finrank ℚ (maximalRealSubfield K) = 1 := by
+  have h := Module.finrank_mul_finrank ℚ (maximalRealSubfield K) K
+  rw [Algebra.IsQuadraticExtension.finrank_eq_two (maximalRealSubfield K) K, hK] at h
+  omega
 
 end NumberField.IsCMField

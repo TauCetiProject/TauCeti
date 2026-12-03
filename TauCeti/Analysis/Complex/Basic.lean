@@ -63,14 +63,16 @@ axis.
 If `c * a = conj c * b` for every complex `c`, then `a = b = 0`
 (`Complex.eq_zero_of_forall_mul_eq_conj_mul`).
 
-The real part of `exp (θ * I) ^ j` is `cos (j θ)` (`Complex.re_exp_ofReal_mul_I_pow`), the real
-part of de Moivre's formula.
+The real and imaginary parts of `exp (θ * I) ^ j` are `cos (j θ)` and `sin (j θ)`
+(`Complex.re_exp_ofReal_mul_I_pow`, `Complex.im_exp_ofReal_mul_I_pow`): de Moivre's formula.
 
 Inversion preserves both the open and closed right half-planes: `z⁻¹` has positive
 (respectively nonnegative) real part exactly when `z` does (`Complex.inv_re_pos`,
-`Complex.inv_re_nonneg`). Under a reflection symmetry `f (a - z) = c * conj (f (conj z))`, a
-one-sided upper bound `Re ρ ≤ B` on all zeros of `f` confines every zero to the bounded vertical
-strip `|Re ρ| ≤ max B |Re a - B|` (`TauCeti.abs_re_le_max_of_re_le_of_sub_conj`).
+`Complex.inv_re_nonneg`). An upper bound for `|z.re|` gives an upper bound for `|z⁻¹.re|`
+after dividing by `‖z‖ ^ 2` (`Complex.abs_inv_re_le_div_norm_sq`). Under a reflection symmetry
+`f (a - z) = c * conj (f (conj z))`, a one-sided upper bound `Re ρ ≤ B` on all zeros of `f`
+confines every zero to the vertical strip `|Re ρ| ≤ max B |Re a - B|`
+(`TauCeti.abs_re_le_max_of_re_le_of_sub_conj`).
 
 The map `y ↦ r² / y` (inversion in the circle of radius `r` followed by conjugation) satisfies
 `‖conj x - r² / y‖ ≤ 3 ‖x - y‖` for `‖x‖ ≤ r ≤ ‖y‖` (`Complex.norm_conj_sub_sq_div_le`).
@@ -191,6 +193,12 @@ theorem Complex.inv_re_nonneg {z : ℂ} : 0 ≤ z⁻¹.re ↔ 0 ≤ z.re := by
     · simp
     · simp [inv_re, hz]
   simpa only [le_iff_eq_or_lt, eq_comm (a := (0 : ℝ))] using or_congr hzero Complex.inv_re_pos
+
+/-- Inversion divides an upper bound on the absolute real part by the square of the norm. -/
+theorem Complex.abs_inv_re_le_div_norm_sq {z : ℂ} {B : ℝ} (h : |z.re| ≤ B) :
+    |z⁻¹.re| ≤ B / ‖z‖ ^ 2 := by
+  rw [Complex.inv_re, abs_div, abs_of_nonneg (Complex.normSq_nonneg z), Complex.normSq_eq_norm_sq]
+  exact div_le_div_of_nonneg_right h (sq_nonneg ‖z‖)
 
 /-- The scalar Cayley expression has unit norm at real `r`, including when `z = r`
 under the totalized inverse convention. -/
@@ -434,6 +442,12 @@ theorem div_im_eq_im_mul_conj_div_normSq (z w : ℂ) :
 @[simp]
 theorem re_exp_ofReal_mul_I_pow (θ : ℝ) (j : ℕ) : (exp (θ * I) ^ j).re = Real.cos (j * θ) := by
   rw [← exp_natCast_mul, ← mul_assoc, ← ofReal_natCast, ← ofReal_mul, exp_ofReal_mul_I_re]
+
+/-- The imaginary part of `exp (θ * I) ^ j` is `sin (j θ)`: the imaginary part of de Moivre's
+formula. -/
+@[simp]
+theorem im_exp_ofReal_mul_I_pow (θ : ℝ) (j : ℕ) : (exp (θ * I) ^ j).im = Real.sin (j * θ) := by
+  rw [← exp_natCast_mul, ← mul_assoc, ← ofReal_natCast, ← ofReal_mul, exp_ofReal_mul_I_im]
 
 /-- Complex conjugation, as a continuous real-linear equivalence, is its own inverse. -/
 @[simp]
@@ -718,7 +732,7 @@ theorem re_mem_Icc_of_norm_sub_le (w : ℂ) {c : ℂ} {ρ : ℝ} (h : ‖w - c�
   -- the real part is `1`-Lipschitz, so it maps `closedBall c ρ` into `closedBall c.re ρ`
   rw [← Real.closedBall_eq_Icc]
   simpa only [RCLike.re_to_complex, NNReal.coe_one, one_mul] using
-    (RCLike.lipschitzWith_re (K := ℂ)).mapsTo_closedBall c ρ
+    (RCLike.lipschitzWith_one_re (K := ℂ)).mapsTo_closedBall c ρ
       (by rwa [Metric.mem_closedBall, dist_eq])
 
 /-- A point `w` with `normSq (w - c) ≤ ρ ^ 2`, for `0 ≤ ρ`, has real part in

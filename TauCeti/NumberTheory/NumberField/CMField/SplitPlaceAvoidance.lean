@@ -9,7 +9,7 @@ public import Mathlib.RingTheory.Ideal.Over
 public import TauCeti.NumberTheory.NumberField.CMField.FinitePlace
 import TauCeti.NumberTheory.NumberField.CMField.Basic
 import TauCeti.NumberTheory.NumberField.CMField.Inertia
-import TauCeti.NumberTheory.NumberField.RingOfIntegers.Basic
+import TauCeti.NumberTheory.NumberField.Ideal.DegreeOne
 
 /-!
 # Conjugation of finite places over CM subfields and split-place avoidance
@@ -66,16 +66,6 @@ theorem eq_or_eq_conjPlace_of_liesOver_under_maximalRealSubfield
   · exact Or.inl (by simpa using hσ.symm)
   · exact Or.inr (by rw [asIdeal_conjPlace, hσ])
 
-/-- In a number field of degree `1` over `ℚ`, `algebraMap ℤ (𝓞 F)` is surjective. -/
-private theorem surjective_algebraMap_int_of_finrank_eq_one
-    {F : Type*} [Field F] [NumberField F] (hF : Module.finrank ℚ F = 1) :
-    Function.Surjective (algebraMap ℤ (𝓞 F)) := fun x ↦ by
-  have hsurj : Function.Surjective (algebraMap ℚ F) :=
-    (LinearMap.injective_iff_surjective_of_finrank_eq_finrank
-      (f := Algebra.linearMap ℚ F) (by rw [Module.finrank_self, hF])).mp
-      (algebraMap ℚ F).injective
-  simpa using NumberField.RingOfIntegers.exists_intCast_eq_of_coe_mem_range (hsurj x)
-
 /-- **Primes above `u ∩ ℤ` in an imaginary quadratic field.** If `K` is a CM field with
 `[K : ℚ] = 2`, every prime ideal `Q` of `𝓞 K` lying over `u ∩ ℤ` is `u.asIdeal` or
 `u.conjPlace.asIdeal`. -/
@@ -83,13 +73,10 @@ theorem eq_or_eq_conjPlace_of_finrank_eq_two (hK : Module.finrank ℚ K = 2)
     (u : HeightOneSpectrum (𝓞 K)) {Q : Ideal (𝓞 K)} [Q.IsPrime]
     [Q.LiesOver (u.asIdeal.under ℤ)] :
     Q = u.asIdeal ∨ Q = u.conjPlace.asIdeal := by
-  have hKplus : Module.finrank ℚ (maximalRealSubfield K) = 1 := by
-    have hmul := Module.finrank_mul_finrank ℚ (maximalRealSubfield K) K
-    rw [Algebra.IsQuadraticExtension.finrank_eq_two (maximalRealSubfield K) K, hK] at hmul
-    omega
   have : Q.LiesOver (u.asIdeal.under (𝓞 (maximalRealSubfield K))) :=
     ⟨(Ideal.comap_injective_of_surjective (algebraMap ℤ (𝓞 (maximalRealSubfield K)))
-      (surjective_algebraMap_int_of_finrank_eq_one hKplus) <|
+      (RingOfIntegers.bijective_algebraMap_int_of_finrank_eq_one
+        (finrank_maximalRealSubfield_eq_one_of_finrank_eq_two hK)).surjective <|
         (Ideal.under_under Q).trans <|
           (Ideal.over_def Q (u.asIdeal.under ℤ)).symm.trans
             (Ideal.under_under u.asIdeal).symm).symm⟩

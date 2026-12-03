@@ -640,7 +640,7 @@ theorem curveVelocity_comp_add_right (γ : 𝕜 → M) (t c : 𝕜) :
   have hshift := mt mdifferentiableAt_comp_add_right_iff.mp hγ
   rw [curveVelocity_apply, curveVelocity_apply, mfderiv_zero_of_not_mdifferentiableAt hshift,
     mfderiv_zero_of_not_mdifferentiableAt hγ]
-  exact (zero_apply _).trans (zero_apply _).symm
+  rfl
 
 variable (I) in
 /-- Dividing the parameter by `c` scales the velocity by `c⁻¹`, also at nondifferentiable
