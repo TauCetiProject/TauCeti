@@ -9,7 +9,6 @@ public import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Basic
 import TauCeti.Analysis.Sobolev.Wkp.BilinOfAeMul
 import TauCeti.Analysis.Sobolev.Leibniz
 import TauCeti.Analysis.Sobolev.W1p.Convex
-import TauCeti.MeasureTheory.Function.Lp.Norm
 
 /-!
 # Multiplication in `W^{k,∞}(Ω)`
@@ -141,8 +140,7 @@ norm of `mulTopL k`, with `‖u w‖ ≤ C ‖u‖ ‖w‖` (`ContinuousLinearMa
 `mulTopL k u w` is the pointwise product of the values of `u` and `w`
 (`TauCeti.Wkp.value_mulTopL_ae`), and this determines it (`TauCeti.Wkp.eq_mulTopL_iff`). -/
 def mulTopL (k : ℕ) : Wkp mu Omega ∞ k →L[ℝ] Wkp mu Omega ∞ k →L[ℝ] Wkp mu Omega ∞ k :=
-  bilinOfAeMul k (exists_value_ae_eq_mul_top (p := ∞) k) fun u =>
-    ⟨‖value k u‖, Lp.ae_norm_le_norm_top (value k u)⟩
+  bilinOfAeMul k (exists_value_ae_eq_mul_top (p := ∞) k)
 
 /-- The value of the product `mulTopL k u w` is the pointwise product of the values. -/
 theorem value_mulTopL_ae (k : ℕ) (u w : Wkp mu Omega ∞ k) :
