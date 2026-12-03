@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.OperatorIdeal.Family.Schatten
 public import Mathlib.Analysis.Normed.Operator.Compact.Basic
 import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.Compact
+import Mathlib.Analysis.PSeries
 
 /-!
 # The Schatten scale with the compact endpoint
@@ -220,6 +221,30 @@ theorem mem_finiteSubmodule_schattenOperatorGauge_iff (hp' : p ≠ ∞) (X : E �
       Summable fun n ↦ X.singularValue n ^ p.toReal := by
   rw [schattenOperatorGauge_of_ne_top p E F hp']
   exact OperatorIdealFamily.mem_finiteSubmodule_schatten_iff _ _ X
+
+/-- Pointwise polynomial decay of singular values implies membership in every larger finite
+Schatten class. -/
+theorem mem_finiteSubmodule_schattenOperatorGauge_of_singularValue_le
+    {X : E →L[𝕜] F} {p : ℝ} {q : ℝ≥0∞} [Fact (1 ≤ q)] (hp : 0 < p)
+    (hq : q ≠ ∞) (hpq : ENNReal.ofReal p < q) {C : ℝ}
+    (hC : ∀ n : ℕ, (X.singularValue n : ℝ) ≤ C / ((n : ℝ) + 1) ^ (1 / p)) :
+    X ∈ (schattenOperatorGauge q E F).finiteSubmodule := by
+  apply (mem_finiteSubmodule_schattenOperatorGauge_iff q hq X).2
+  apply NNReal.summable_coe.1
+  simp only [NNReal.coe_rpow]
+  have hpq' : p < q.toReal := ENNReal.toReal_ofReal hp.le ▸ ENNReal.toReal_strict_mono hq hpq
+  have hseries : Summable (fun n : ℕ ↦ 1 / |(n : ℝ) + 1| ^ (q.toReal / p)) :=
+    (Real.summable_one_div_nat_add_rpow 1 (q.toReal / p)).2 ((one_lt_div hp).2 hpq')
+  refine (hseries.mul_left (max C 0 ^ q.toReal)).of_nonneg_of_le (fun _ ↦ by positivity) fun n ↦ ?_
+  have hn : 0 < (n : ℝ) + 1 := by positivity
+  have hweight : 0 < ((n : ℝ) + 1) ^ (1 / p) := Real.rpow_pos_of_pos hn _
+  calc
+    (X.singularValue n : ℝ) ^ q.toReal ≤ (max C 0 / ((n : ℝ) + 1) ^ (1 / p)) ^ q.toReal :=
+      Real.rpow_le_rpow (by positivity)
+        ((hC n).trans (div_le_div_of_nonneg_right (le_max_left _ _) hweight.le)) (by positivity)
+    _ = max C 0 ^ q.toReal * (1 / |(n : ℝ) + 1| ^ (q.toReal / p)) := by
+      simp only [← div_eq_mul_one_div, Real.div_rpow (le_max_right _ _) hweight.le,
+        ← Real.rpow_mul hn.le, one_div_mul_eq_div, abs_of_pos hn]
 
 /-- For a finite exponent, an operator of finite extended Schatten gauge has `p`-summable
 approximation numbers. -/
