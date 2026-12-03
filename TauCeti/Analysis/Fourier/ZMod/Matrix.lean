@@ -81,6 +81,23 @@ theorem dftMatrix_conjTranspose_mul : (dftMatrix N)ᴴ * dftMatrix N = (N : ℂ)
       rw [hsum]
       simp only [Matrix.smul_apply, Matrix.one_apply, smul_eq_mul, mul_ite, mul_one, mul_zero]
 
+/-- The Fourier matrix `dftMatrix N` is symmetric. -/
+@[simp] theorem transpose_dftMatrix : (dftMatrix N)ᵀ = dftMatrix N := by
+  ext i j
+  simp only [transpose_apply, dftMatrix_apply, mul_comm i j]
+
+/-- The rows of `dftMatrix N` are orthogonal with squared norm `N`. -/
+theorem dftMatrix_mul_conjTranspose : dftMatrix N * (dftMatrix N)ᴴ = (N : ℂ) • 1 := by
+  simpa only [transpose_mul, ← conjTranspose_transpose_eq_transpose_conjTranspose,
+    transpose_dftMatrix, transpose_smul, transpose_one] using
+    congrArg Matrix.transpose (dftMatrix_conjTranspose_mul (N := N))
+
+/-- The inverse of `dftMatrix N` is its conjugate transpose divided by `N`. -/
+theorem inv_dftMatrix : (dftMatrix N)⁻¹ = (N : ℂ)⁻¹ • (dftMatrix N)ᴴ := by
+  apply Matrix.inv_eq_left_inv
+  rw [smul_mul_assoc, dftMatrix_conjTranspose_mul, smul_smul, inv_mul_cancel₀ (NeZero.ne _),
+    one_smul]
+
 /-- The Fourier matrix is symmetric, both adjoint products are `N • 1`, its inverse is
 `(N : ℂ)⁻¹` times its adjoint, and dividing by `Real.sqrt N` gives a unitary matrix.
 See Plonka, Potts, Steidl and Tasche, *Numerical Fourier Analysis*, §3.2. -/
@@ -90,27 +107,15 @@ theorem dftMatrix_unitary :
       dftMatrix N * (dftMatrix N)ᴴ = (N : ℂ) • 1 ∧
       (dftMatrix N)⁻¹ = (N : ℂ)⁻¹ • (dftMatrix N)ᴴ ∧
       ((Real.sqrt N : ℂ)⁻¹ • dftMatrix N) ∈ Matrix.unitaryGroup (ZMod N) ℂ := by
-  have htranspose : (dftMatrix N)ᵀ = dftMatrix N := by
-    ext i j
-    simp only [transpose_apply, dftMatrix_apply, mul_comm i j]
-  have hleft : (dftMatrix N)ᴴ * dftMatrix N = (N : ℂ) • 1 :=
-    dftMatrix_conjTranspose_mul
-  have hright : dftMatrix N * (dftMatrix N)ᴴ = (N : ℂ) • 1 := by
-    simpa only [transpose_mul, ← conjTranspose_transpose_eq_transpose_conjTranspose,
-      htranspose, transpose_smul, transpose_one] using congrArg Matrix.transpose hleft
-  have hN : (N : ℂ) ≠ 0 := NeZero.ne _
-  have hinv : (dftMatrix N)⁻¹ = (N : ℂ)⁻¹ • (dftMatrix N)ᴴ := by
-    apply Matrix.inv_eq_left_inv
-    rw [smul_mul_assoc, hleft, smul_smul, inv_mul_cancel₀ hN, one_smul]
-  refine ⟨htranspose, hleft, hright, hinv, Matrix.mem_unitaryGroup_iff'.mpr ?_⟩
+  refine ⟨transpose_dftMatrix, dftMatrix_conjTranspose_mul, dftMatrix_mul_conjTranspose,
+    inv_dftMatrix, Matrix.mem_unitaryGroup_iff'.mpr ?_⟩
+  have hsquare : (Real.sqrt N : ℂ) * (Real.sqrt N : ℂ) = (N : ℂ) := by
+    exact_mod_cast Real.mul_self_sqrt (Nat.cast_nonneg N)
   have hscale : ((Real.sqrt N : ℂ)⁻¹ * (Real.sqrt N : ℂ)⁻¹) * (N : ℂ) = 1 := by
-    rw [← mul_inv, ← Complex.ofReal_mul, Real.mul_self_sqrt (Nat.cast_nonneg N),
-      Complex.ofReal_natCast, inv_mul_cancel₀ hN]
-  -- Conjugation fixes the real normalization factor.
-  rw [Matrix.star_eq_conjTranspose, conjTranspose_smul, star_inv₀, Complex.star_def,
-    Complex.conj_ofReal]
-  -- Pull the two factors out of the product and cancel the dimension.
-  rw [smul_mul_assoc, mul_smul_comm, hleft, ← mul_smul, ← mul_smul, hscale, one_smul]
+    simp [← mul_inv, hsquare, NeZero.ne (N : ℂ)]
+  simp only [Matrix.star_eq_conjTranspose, conjTranspose_smul, star_inv₀, Complex.star_def,
+    Complex.conj_ofReal, smul_mul_smul_comm, dftMatrix_conjTranspose_mul, smul_smul,
+    hscale, one_smul]
 
 /-- The Fourier matrix intertwines the circulant with first column `v` and the diagonal
 matrix with entries `ZMod.dft v`. -/
