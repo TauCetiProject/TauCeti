@@ -186,7 +186,7 @@ that makes a nonlinear coefficient `x ↦ J(u(x))` Lipschitz in the map `u` for 
 
 The Hölder counterpart for a common increment is
 `Convex.norm_image_sub_sub_sub_le_of_holderOnWith`: the bound is
-`K * dist x y ^ α * ‖v‖` on an open convex set.
+`K * dist x y ^ α * ‖v‖` on a convex set.
 
 ## The descent lemma
 
@@ -1032,10 +1032,10 @@ theorem Convex.norm_image_sub_sub_sub_le_of_norm_fderiv_le (hs : Convex ℝ s)
     _ ≤ _ := (norm_add_le _ _).trans (add_le_add hfirst hsecond)
 
 open scoped NNReal in
-/-- On an open convex set, a Hölder bound on the derivative controls the second difference
+/-- On a convex set, a Hölder bound on the derivative controls the second difference
 obtained by translating two base points by the same vector. -/
 theorem Convex.norm_image_sub_sub_sub_le_of_holderOnWith {U : Set E}
-    (hconv : Convex ℝ U) (hU : IsOpen U) {f : E → G} (hf : DifferentiableOn ℝ f U)
+    (hconv : Convex ℝ U) {f : E → G} (hf : ∀ z ∈ U, DifferentiableAt ℝ f z)
     {K α : ℝ≥0} (hDf : HolderOnWith K α (fderiv ℝ f) U) {x y v : E}
     (hx : x ∈ U) (hy : y ∈ U) (hxv : x + v ∈ U) (hyv : y + v ∈ U) :
     ‖(f (x + v) - f (y + v)) - (f x - f y)‖ ≤
@@ -1049,10 +1049,8 @@ theorem Convex.norm_image_sub_sub_sub_le_of_holderOnWith {U : Set E}
   have hder (z : E) (hz : z ∈ segment ℝ 0 v) :
       HasFDerivWithinAt (fun w ↦ f (x + w) - f (y + w))
         (fderiv ℝ f (x + z) - fderiv ℝ f (y + z)) (segment ℝ 0 v) z := by
-    have hfx := (hf _ (hmem z hz).1).differentiableAt
-      (hU.mem_nhds (hmem z hz).1)
-    have hfy := (hf _ (hmem z hz).2).differentiableAt
-      (hU.mem_nhds (hmem z hz).2)
+    have hfx := hf _ (hmem z hz).1
+    have hfy := hf _ (hmem z hz).2
     exact ((hasFDerivAt_comp_add_left x).2 hfx.hasFDerivAt |>.sub
       ((hasFDerivAt_comp_add_left y).2 hfy.hasFDerivAt)).hasFDerivWithinAt
   have hb (z : E) (hz : z ∈ segment ℝ 0 v) :

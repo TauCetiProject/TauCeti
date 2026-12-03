@@ -5,9 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Calculus.ContDiff.Comp
 public import Mathlib.Analysis.Calculus.ContDiff.Operations
-public import Mathlib.Analysis.Calculus.LineDeriv.Basic
 public import Mathlib.Topology.UniformSpace.LocallyUniformConvergence
 public import TauCeti.Analysis.Calculus.MeanValue
 public import TauCeti.Analysis.Normed.Module.Basic
@@ -16,10 +14,11 @@ public import TauCeti.Topology.MetricSpace.Holder
 /-!
 # Directional difference quotients
 
-On a convex open domain, a uniform bound on the derivative bounds every directional difference
+On a convex domain, a uniform bound on the derivative bounds every directional difference
 quotient whose endpoints remain in the domain. Hölder continuity of the derivative gives a
 Hölder bound for those quotients with constant independent of the step, including a zero step.
 
+The algebraic and differentiation formulas hold over any nontrivially normed field.
 Difference quotients commute with derivatives of order `m` when the map is `C^m` at both
 endpoints. For a continuously differentiable map on an open domain in any real normed space,
 they converge locally uniformly to the actual directional derivative. The proof uses local
@@ -40,69 +39,71 @@ open scoped ContDiff NNReal Topology
 
 namespace TauCeti
 
-variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-  [NormedAddCommGroup F] [NormedSpace ℝ F]
+section General
+
+variable {𝕜 E F : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  [NormedAddCommGroup F] [NormedSpace 𝕜 F]
 
 /-- The difference quotient of a map in a fixed direction. -/
-def differenceQuotient (f : E → F) (e : E) (t : ℝ) (x : E) : F :=
+def differenceQuotient (f : E → F) (e : E) (t : 𝕜) (x : E) : F :=
   t⁻¹ • (f (x + t • e) - f x)
 
 /-- The difference quotient is the normalized translated increment. -/
-theorem differenceQuotient_apply (f : E → F) (e : E) (t : ℝ) (x : E) :
+theorem differenceQuotient_apply (f : E → F) (e : E) (t : 𝕜) (x : E) :
     differenceQuotient f e t x = t⁻¹ • (f (x + t • e) - f x) := by rfl
 
 /-- The difference quotient as a scalar multiple of the translated difference of functions. -/
-theorem differenceQuotient_eq_smul_sub (f : E → F) (e : E) (t : ℝ) :
+theorem differenceQuotient_eq_smul_sub (f : E → F) (e : E) (t : 𝕜) :
     differenceQuotient f e t = t⁻¹ • ((fun y ↦ f (y + t • e)) - f) := by
   rfl
 
 /-- The difference quotient at step zero is the zero function. -/
 @[simp] theorem differenceQuotient_zero_step (f : E → F) (e : E) :
-    differenceQuotient f e 0 = 0 := by
+    differenceQuotient f e (0 : 𝕜) = 0 := by
   ext x
   simp [differenceQuotient_apply]
 
 /-- Difference quotients preserve addition of maps. -/
-@[simp] theorem differenceQuotient_add (f g : E → F) (e : E) (t : ℝ) :
+@[simp] theorem differenceQuotient_add (f g : E → F) (e : E) (t : 𝕜) :
     differenceQuotient (f + g) e t = differenceQuotient f e t + differenceQuotient g e t := by
   ext x
   simp only [differenceQuotient_apply, Pi.add_apply]
   module
 
 /-- Difference quotients preserve subtraction of maps. -/
-@[simp] theorem differenceQuotient_sub (f g : E → F) (e : E) (t : ℝ) :
+@[simp] theorem differenceQuotient_sub (f g : E → F) (e : E) (t : 𝕜) :
     differenceQuotient (f - g) e t = differenceQuotient f e t - differenceQuotient g e t := by
   ext x
   simp only [differenceQuotient_apply, Pi.sub_apply]
   module
 
-/-- Difference quotients commute with multiplication by a constant real scalar. -/
-@[simp] theorem differenceQuotient_const_smul (c : ℝ) (f : E → F) (e : E) (t : ℝ) :
+/-- Difference quotients commute with multiplication by a constant scalar. -/
+@[simp] theorem differenceQuotient_const_smul (c : 𝕜) (f : E → F) (e : E) (t : 𝕜) :
     differenceQuotient (c • f) e t = c • differenceQuotient f e t := by
   ext x
   simp only [differenceQuotient_apply, Pi.smul_apply, smul_sub, smul_comm t⁻¹ c]
 
 /-- Difference quotients preserve negation of maps. -/
-@[simp] theorem differenceQuotient_neg (f : E → F) (e : E) (t : ℝ) :
+@[simp] theorem differenceQuotient_neg (f : E → F) (e : E) (t : 𝕜) :
     differenceQuotient (-f) e t = -differenceQuotient f e t := by
   ext x
   simp only [differenceQuotient_apply, Pi.neg_apply]
   module
 
 /-- The difference quotient of a constant map is zero. -/
-@[simp] theorem differenceQuotient_const (c : F) (e : E) (t : ℝ) :
+@[simp] theorem differenceQuotient_const (c : F) (e : E) (t : 𝕜) :
     differenceQuotient (fun _ ↦ c) e t = 0 := by
   ext x
   simp [differenceQuotient_apply]
 
 /-- The difference quotient in the zero direction is zero. -/
-@[simp] theorem differenceQuotient_zero_dir (f : E → F) (t : ℝ) :
+@[simp] theorem differenceQuotient_zero_dir (f : E → F) (t : 𝕜) :
     differenceQuotient f 0 t = 0 := by
   ext x
   simp [differenceQuotient_apply]
 
 /-- The product rule for the difference quotient of a scalar function times a map. -/
-theorem differenceQuotient_smul (φ : E → ℝ) (f : E → F) (e : E) (t : ℝ) (x : E) :
+theorem differenceQuotient_smul (φ : E → 𝕜) (f : E → F) (e : E) (t : 𝕜) (x : E) :
     differenceQuotient (φ • f) e t x =
       φ (x + t • e) • differenceQuotient f e t x + differenceQuotient φ e t x • f x := by
   simp only [differenceQuotient_apply, Pi.smul_apply', smul_eq_mul]
@@ -111,16 +112,43 @@ theorem differenceQuotient_smul (φ : E → ℝ) (f : E → F) (e : E) (t : ℝ)
 /-- Difference quotients preserve `C^k` regularity, for any `k : ℕ∞ω`, where the translated
 domain stays inside the original domain. -/
 theorem contDiffOn_differenceQuotient {f : E → F} {U S : Set E} {k : ℕ∞ω}
-    (hf : ContDiffOn ℝ k f U) {e : E} {t : ℝ} (hS : S ⊆ U)
+    (hf : ContDiffOn 𝕜 k f U) {e : E} {t : 𝕜} (hS : S ⊆ U)
     (hshift : MapsTo (fun x ↦ x + t • e) S U) :
-    ContDiffOn ℝ k (differenceQuotient f e t) S := by
-  have htrans : ContDiffOn ℝ k (fun x ↦ f (x + t • e)) S :=
+    ContDiffOn 𝕜 k (differenceQuotient f e t) S := by
+  have htrans : ContDiffOn 𝕜 k (fun x ↦ f (x + t • e)) S :=
     hf.comp (contDiffOn_id.add contDiffOn_const) hshift
   exact (htrans.sub (hf.mono hS)).const_smul t⁻¹
 
+/-- The derivative of a difference quotient is the quotient of the derivative field. -/
+theorem fderiv_differenceQuotient {f : E → F} {e x : E} {t : 𝕜}
+    (hf : DifferentiableAt 𝕜 f x) (hshift : DifferentiableAt 𝕜 f (x + t • e)) :
+    fderiv 𝕜 (differenceQuotient f e t) x =
+      t⁻¹ • (fderiv 𝕜 f (x + t • e) - fderiv 𝕜 f x) := by
+  rw [differenceQuotient_eq_smul_sub]
+  rw [fderiv_const_smul (((differentiableAt_comp_add_right _).2 hshift).sub hf),
+    fderiv_sub ((differentiableAt_comp_add_right _).2 hshift) hf,
+    fderiv_comp_add_right]
+
+/-- If `f` is `C^m` at `x` and `x + t • e`, the `m`-th derivative of the difference quotient
+at `x` is the difference quotient of the `m`-th derivative. -/
+theorem iteratedFDeriv_differenceQuotient {f : E → F} {e x : E} {t : 𝕜} (m : ℕ)
+    (hf : ContDiffAt 𝕜 m f x) (hshift : ContDiffAt 𝕜 m f (x + t • e)) :
+    iteratedFDeriv 𝕜 m (differenceQuotient f e t) x =
+      t⁻¹ • (iteratedFDeriv 𝕜 m f (x + t • e) - iteratedFDeriv 𝕜 m f x) := by
+  have htrans : ContDiffAt 𝕜 m (fun y ↦ f (y + t • e)) x :=
+    hshift.comp x (contDiffAt_id.add contDiffAt_const)
+  unfold differenceQuotient
+  rw [iteratedFDeriv_const_smul_apply' (htrans.sub hf),
+    fun_iteratedFDeriv_sub_apply htrans hf, iteratedFDeriv_comp_add_right]
+
+end General
+
+variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  [NormedAddCommGroup F] [NormedSpace ℝ F]
+
 /-- A derivative bound controls directional difference quotients between points of a convex set. -/
-theorem norm_differenceQuotient_le {U : Set E} (hU : IsOpen U) (hconv : Convex ℝ U)
-    {f : E → F} (hf : DifferentiableOn ℝ f U) {M : ℝ}
+theorem norm_differenceQuotient_le {U : Set E} (hconv : Convex ℝ U)
+    {f : E → F} (hf : ∀ z ∈ U, DifferentiableAt ℝ f z) {M : ℝ}
     (hDf : ∀ z ∈ U, ‖fderiv ℝ f z‖ ≤ M) {e x : E} {t : ℝ}
     (hx : x ∈ U) (hshift : x + t • e ∈ U) :
     ‖differenceQuotient f e t x‖ ≤ M * ‖e‖ := by
@@ -128,16 +156,14 @@ theorem norm_differenceQuotient_le {U : Set E} (hU : IsOpen U) (hconv : Convex �
   · have hM : 0 ≤ M := (norm_nonneg _).trans (hDf x hx)
     simp only [ht, differenceQuotient_zero_step, Pi.zero_apply, norm_zero]
     exact mul_nonneg hM (norm_nonneg _)
-  · have hbound := hconv.norm_image_sub_le_of_norm_fderiv_le
-      (fun z hz ↦ (hf z hz).differentiableAt (hU.mem_nhds hz))
-      hDf hx hshift
+  · have hbound := hconv.norm_image_sub_le_of_norm_fderiv_le hf hDf hx hshift
     rw [add_sub_cancel_left] at hbound
     rw [differenceQuotient_apply]
     exact norm_inv_smul_le_of_le_mul_norm_smul ht hbound
 
 /-- Hölder continuity of the derivative passes uniformly to directional difference quotients. -/
-theorem holderOnWith_differenceQuotient {U S : Set E} (hU : IsOpen U)
-    (hconv : Convex ℝ U) {f : E → F} (hf : DifferentiableOn ℝ f U)
+theorem holderOnWith_differenceQuotient {U S : Set E}
+    (hconv : Convex ℝ U) {f : E → F} (hf : ∀ z ∈ U, DifferentiableAt ℝ f z)
     {K α : ℝ≥0} (hDf : HolderOnWith K α (fderiv ℝ f) U) {e : E} {t : ℝ}
     (hS : S ⊆ U) (hshift : ∀ x ∈ S, x + t • e ∈ U) :
     HolderOnWith (K * ‖e‖₊) α (differenceQuotient f e t) S := by
@@ -146,7 +172,7 @@ theorem holderOnWith_differenceQuotient {U S : Set E} (hU : IsOpen U)
     intro x _ y _
     simp
   · refine HolderOnWith.of_dist_le fun x hx y hy ↦ ?_
-    have h := hconv.norm_image_sub_sub_sub_le_of_holderOnWith hU hf hDf
+    have h := hconv.norm_image_sub_sub_sub_le_of_holderOnWith hf hDf
       (hS hx) (hS hy) (hshift x hx) (hshift y hy)
     have heq : differenceQuotient f e t x - differenceQuotient f e t y =
         t⁻¹ • ((f (x + t • e) - f (y + t • e)) - (f x - f y)) := by
@@ -156,28 +182,6 @@ theorem holderOnWith_differenceQuotient {U S : Set E} (hU : IsOpen U)
     have hbound := norm_inv_smul_le_of_le_mul_norm_smul ht h
     rw [NNReal.coe_mul, coe_nnNorm, mul_right_comm]
     exact hbound
-
-/-- The derivative of a difference quotient is the quotient of the derivative field. -/
-theorem fderiv_differenceQuotient {f : E → F} {e x : E} {t : ℝ}
-    (hf : DifferentiableAt ℝ f x) (hshift : DifferentiableAt ℝ f (x + t • e)) :
-    fderiv ℝ (differenceQuotient f e t) x =
-      t⁻¹ • (fderiv ℝ f (x + t • e) - fderiv ℝ f x) := by
-  rw [differenceQuotient_eq_smul_sub]
-  rw [fderiv_const_smul (((differentiableAt_comp_add_right _).2 hshift).sub hf),
-    fderiv_sub ((differentiableAt_comp_add_right _).2 hshift) hf,
-    fderiv_comp_add_right]
-
-/-- If `f` is `C^m` at `x` and `x + t • e`, the `m`-th derivative of the difference quotient
-at `x` is the difference quotient of the `m`-th derivative. -/
-theorem iteratedFDeriv_differenceQuotient {f : E → F} {e x : E} {t : ℝ} (m : ℕ)
-    (hf : ContDiffAt ℝ m f x) (hshift : ContDiffAt ℝ m f (x + t • e)) :
-    iteratedFDeriv ℝ m (differenceQuotient f e t) x =
-      t⁻¹ • (iteratedFDeriv ℝ m f (x + t • e) - iteratedFDeriv ℝ m f x) := by
-  have htrans : ContDiffAt ℝ m (fun y ↦ f (y + t • e)) x :=
-    hshift.comp x (contDiffAt_id.add contDiffAt_const)
-  unfold differenceQuotient
-  rw [iteratedFDeriv_const_smul_apply' (htrans.sub hf),
-    fun_iteratedFDeriv_sub_apply htrans hf, iteratedFDeriv_comp_add_right]
 
 private theorem norm_differenceQuotient_sub_le {f : E → F} {e x : E} {t c : ℝ}
     (ht : t ≠ 0)
