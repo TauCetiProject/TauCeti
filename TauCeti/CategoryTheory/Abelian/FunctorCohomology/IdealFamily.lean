@@ -30,10 +30,12 @@ for every `f : a ⟶ b`.
 * `CategoryTheory.IdealFamily.exists_notMem_eq_top`: if `¬I.ideal c ≤ m`, some `a ∉ m` forces
   `I.ideal d = ⊤` along every morphism `f : c ⟶ d` inverting `a`.
 * `CategoryTheory.IdealFamily.zerosKer` (`mem_zerosKer_iff`), `zerosCoeff`, `toZerosCoeff`
-  (`toZerosCoeff_app_eq_zero_iff`, `toZerosCoeff_app_surjective`), `bijective_toZerosCoeff`, and
-  `subsingleton_zerosCoeff_of_eq_top`: the quotient `I.zerosCoeff G` of `G : C ⥤ AddCommGrpCat`
-  by sections killed on the locus `I = ⊥`, bijective where `I.ideal d = ⊥` and subsingleton where
-  `I.ideal c = ⊤` when `G` vanishes on zero rings.
+  (`toZerosCoeff_app_eq_zero_iff`, `toZerosCoeff_app_eq_iff`, `toZerosCoeff_app_surjective`,
+  `epi_toZerosCoeff`, `toZerosCoeff_app_bijective`), `zerosCoeffDesc`
+  (`toZerosCoeff_comp_zerosCoeffDesc`), and `subsingleton_zerosCoeff_of_eq_top`: the quotient
+  `I.zerosCoeff G` of `G : C ⥤ AddCommGrpCat` by sections killed on the locus `I = ⊥`, its
+  universal property, bijectivity where `I.ideal d = ⊥`, and vanishing where `I.ideal c = ⊤` when
+  `G` vanishes on zero rings.
 
 ## References
 
@@ -57,11 +59,14 @@ variable {C : Type u} [Category.{v} C]
 
 /-- A *family of ideals* for `ι : C ⥤ CommRingCat`: an ideal `ideal c` of `ι.obj c` at each
 object `c : C` such that `(ideal a).map (ι.map f).hom = ideal b` for every `f : a ⟶ b`. -/
+@[ext]
 structure IdealFamily (ι : C ⥤ CommRingCat.{w'}) where
   /-- The ideal `ideal c` of the ring `ι.obj c`. -/
   ideal (c : C) : Ideal (ι.obj c)
   /-- For every morphism `f : a ⟶ b`, the image of `ideal a` generates `ideal b`. -/
   map_eq {a b : C} (f : a ⟶ b) : (ideal a).map (ι.map f).hom = ideal b
+
+attribute [simp] IdealFamily.map_eq
 
 /-- For an ideal `I` of `ι.obj c`, the subfunctor of `coyoneda.obj (Opposite.op c)` of morphisms
 `f : c ⟶ d` whose ring map sends `I` to `⊥`. -/
@@ -69,9 +74,7 @@ def killingMaps (ι : C ⥤ CommRingCat.{w'}) {c : C} (I : Ideal (ι.obj c)) :
     Subfunctor (coyoneda.obj (Opposite.op c)) where
   obj d := {f : c ⟶ d | I.map (ι.map f).hom = ⊥}
   map {d d'} g := fun f hf ↦ by
-    simp only [Set.mem_preimage, Set.mem_ofPred_eq] at hf ⊢
-    have hcomp : ((coyoneda.obj (Opposite.op c)).map g) f = f ≫ g := rfl
-    rw [hcomp, Functor.map_comp, CommRingCat.hom_comp, ← Ideal.map_map, hf, Ideal.map_bot]
+    simp_all [← Ideal.map_map]
 
 /-- A morphism `f : c ⟶ d` lies in `killingMaps ι I` iff `ι.map f` sends `I` to `⊥`. -/
 @[simp]
@@ -162,32 +165,72 @@ lemma mem_zerosKer_iff (G : C ⥤ AddCommGrpCat.{w}) {c : C} (x : G.obj c) :
 def zerosCoeff (G : C ⥤ AddCommGrpCat.{w}) : C ⥤ AddCommGrpCat.{w} where
   obj c := AddCommGrpCat.of (G.obj c ⧸ I.zerosKer G c)
   map {a b} f := AddCommGrpCat.ofHom
-    (QuotientAddGroup.map (I.zerosKer G a) (I.zerosKer G b) (G.map f).hom fun x hx d g hd ↦ by
-      rw [← Functor.map_comp_apply]; exact hx d (f ≫ g) hd)
+    (QuotientAddGroup.map (I.zerosKer G a) (I.zerosKer G b) (G.map f).hom (by
+      intro x hx
+      rw [AddSubgroup.mem_comap, I.mem_zerosKer_iff]
+      intro d g hd
+      rw [← Functor.map_comp_apply]
+      exact (I.mem_zerosKer_iff G x).mp hx d (f ≫ g) hd))
   map_id _ := by ext x; simp
   map_comp _ _ := by
     ext x
-    simp only [AddCommGrpCat.hom_comp, AddCommGrpCat.hom_ofHom, AddMonoidHom.comp_apply,
-      Functor.map_comp, QuotientAddGroup.mk'_apply]
-    rfl
+    simp
 
 /-- The canonical quotient morphism `G ⟶ I.zerosCoeff G`. -/
 def toZerosCoeff (G : C ⥤ AddCommGrpCat.{w}) : G ⟶ I.zerosCoeff G where
   app c := AddCommGrpCat.ofHom (QuotientAddGroup.mk' (I.zerosKer G c))
-  naturality {_ _} _ := by ext x; rfl
+  naturality {_ _} _ := by
+    dsimp only [zerosCoeff]
+    ext x
+    simp
 
 /-- `(I.toZerosCoeff G).app c x = 0` iff `x` dies along every `f : c ⟶ d` with `I.ideal d = ⊥`. -/
 lemma toZerosCoeff_app_eq_zero_iff (G : C ⥤ AddCommGrpCat.{w}) {c : C} (x : G.obj c) :
     (I.toZerosCoeff G).app c x = 0 ↔ ∀ (d : C) (f : c ⟶ d), I.ideal d = ⊥ → G.map f x = 0 :=
   QuotientAddGroup.eq_zero_iff x
 
+/-- Two sections of `G.obj c` have the same image under `(I.toZerosCoeff G).app c` iff their
+difference lies in `I.zerosKer G c`. -/
+lemma toZerosCoeff_app_eq_iff (G : C ⥤ AddCommGrpCat.{w}) {c : C} (x y : G.obj c) :
+    (I.toZerosCoeff G).app c x = (I.toZerosCoeff G).app c y ↔ x - y ∈ I.zerosKer G c := by
+  rw [← sub_eq_zero, ← map_sub]
+  exact QuotientAddGroup.eq_zero_iff (x - y)
+
 /-- Each component of `I.toZerosCoeff G` is surjective. -/
 lemma toZerosCoeff_app_surjective (G : C ⥤ AddCommGrpCat.{w}) (c : C) :
     Function.Surjective ((I.toZerosCoeff G).app c) :=
   QuotientAddGroup.mk_surjective
 
+/-- The canonical quotient natural transformation `I.toZerosCoeff G` is an epimorphism. -/
+instance epi_toZerosCoeff (G : C ⥤ AddCommGrpCat.{w}) : Epi (I.toZerosCoeff G) where
+  left_cancellation {H} f g hfg := by
+    ext c y
+    obtain ⟨x, rfl⟩ := I.toZerosCoeff_app_surjective G c y
+    exact ConcreteCategory.congr_hom (NatTrans.congr_app hfg c) x
+
+/-- Universal property of `I.zerosCoeff G`: a natural transformation `α : G ⟶ H` vanishing on
+`I.zerosKer G` descends to a natural transformation `I.zerosCoeff G ⟶ H`. -/
+def zerosCoeffDesc {G H : C ⥤ AddCommGrpCat.{w}} (α : G ⟶ H)
+    (h : ∀ c x, x ∈ I.zerosKer G c → α.app c x = 0) : I.zerosCoeff G ⟶ H where
+  app c := AddCommGrpCat.ofHom
+    (QuotientAddGroup.lift (I.zerosKer G c) (α.app c).hom fun x hx ↦
+      AddMonoidHom.mem_ker.mpr (h c x hx))
+  naturality {a b} f := by
+    dsimp only [zerosCoeff]
+    ext x
+    simp
+
+/-- Composing `I.toZerosCoeff G` with `I.zerosCoeffDesc α h` recovers `α`. -/
+@[simp]
+lemma toZerosCoeff_comp_zerosCoeffDesc {G H : C ⥤ AddCommGrpCat.{w}} (α : G ⟶ H)
+    (h : ∀ c x, x ∈ I.zerosKer G c → α.app c x = 0) :
+    I.toZerosCoeff G ≫ I.zerosCoeffDesc α h = α := by
+  ext c x
+  dsimp only [NatTrans.comp_app, toZerosCoeff, zerosCoeffDesc, zerosCoeff]
+  simp
+
 /-- At an object `d` with `I.ideal d = ⊥`, `(I.toZerosCoeff G).app d` is bijective. -/
-lemma bijective_toZerosCoeff (G : C ⥤ AddCommGrpCat.{w}) {d : C} (h_bot : I.ideal d = ⊥) :
+lemma toZerosCoeff_app_bijective (G : C ⥤ AddCommGrpCat.{w}) {d : C} (h_bot : I.ideal d = ⊥) :
     Function.Bijective ((I.toZerosCoeff G).app d) := by
   refine ⟨(injective_iff_map_eq_zero _).mpr fun x hx ↦ ?_, I.toZerosCoeff_app_surjective G d⟩
   simpa using (I.toZerosCoeff_app_eq_zero_iff G x).mp hx d (𝟙 d) h_bot
@@ -201,10 +244,11 @@ lemma subsingleton_zerosCoeff_of_eq_top {G : C ⥤ AddCommGrpCat.{w}}
     obtain ⟨x, rfl⟩ := I.toZerosCoeff_app_surjective G c y
     refine (I.toZerosCoeff_app_eq_zero_iff G x).mpr fun d f hd ↦ ?_
     have h_top_d : I.ideal d = ⊤ := by rw [← I.map_eq f, h_top, Ideal.map_top]
+    have h1 : (1 : ι.obj d) ∈ (⊥ : Ideal (ι.obj d)) := by rw [← hd, h_top_d]; trivial
     have h_sub : Subsingleton (ι.obj d) :=
-      subsingleton_of_zero_eq_one (Ideal.mem_bot.mp (hd ▸ h_top_d ▸ Submodule.mem_top)).symm
+      subsingleton_of_zero_eq_one (Ideal.mem_bot.mp h1).symm
     exact (hG d h_sub).elim _ _
-  exact ⟨fun a b ↦ (hzero a).trans (hzero b).symm⟩
+  exact subsingleton_of_forall_eq 0 hzero
 
 end IdealFamily
 
