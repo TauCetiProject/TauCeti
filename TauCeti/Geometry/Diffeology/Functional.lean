@@ -17,11 +17,12 @@ For diffeological spaces `X` and `Y`, the bundled smooth maps `TauCeti.Diffeolog
 carry a canonical *functional diffeology*: a parametrization `p : 𝔼ⁿ → DSmoothMap X Y` is a plot
 if and only if its uncurried evaluation `(u, x) ↦ p u x` is smooth on `𝔼ⁿ × X`. With this
 diffeology, evaluation `DSmoothMap X Y × X → Y` is smooth, currying identifies smooth maps
-`Z × X → Y` with smooth maps `Z → DSmoothMap X Y` (`DSmoothMap.dSmooth_iff`), and composition
-`DSmoothMap Y Z × DSmoothMap X Y → DSmoothMap X Z` is smooth (`DSmoothMap.dSmooth_comp`). These
-are the inputs for the Cartesian closed structure on the category of diffeological spaces in
-`TauCeti.Geometry.Diffeology.Category`, which provides products, currying, evaluation, pre- and
-postcomposition and the internal currying isomorphism as categorical constructions.
+`Z × X → Y` with smooth maps `Z → DSmoothMap X Y` (`DSmoothMap.dSmooth_iff`), currying is a
+diffeological diffeomorphism `DSmoothMap (Z × X) Y ≃ DSmoothMap Z (DSmoothMap X Y)`
+(`DSmoothMap.curryEquiv`), and composition `DSmoothMap Y Z × DSmoothMap X Y → DSmoothMap X Z` is
+smooth (`DSmoothMap.dSmooth_comp`), so pre- and postcomposition are smooth
+(`DSmoothMap.precomp`, `DSmoothMap.postcomp`). These are the inputs for the Cartesian closed
+structure on the category of diffeological spaces in `TauCeti.Geometry.Diffeology.Category`.
 Diffeomorphic domains and codomains give diffeomorphic mapping spaces
 (`DSmoothEquiv.arrowCongr`), and on a type with smooth multiplication the left and right
 translation families `G → DSmoothMap G G` are smooth (`DSmoothMap.dSmooth_mulLeft`,
@@ -49,7 +50,11 @@ On the topological side:
   `DSmoothMap X Y`.
 * `TauCeti.Diffeology.DSmoothMap.dSmooth_eval`, `Diffeology.DSmooth.eval`: smoothness of the
   evaluation map `DSmoothMap X Y × X → Y`.
-* `TauCeti.Diffeology.DSmoothMap.dSmooth_iff`: the exponential law for diffeological spaces.
+* `TauCeti.Diffeology.DSmoothMap.dSmooth_iff`, `TauCeti.Diffeology.DSmoothMap.curry`,
+  `TauCeti.Diffeology.DSmoothMap.uncurry`, `TauCeti.Diffeology.DSmoothMap.curryEquiv`: the
+  exponential law for diffeological spaces.
+* `TauCeti.Diffeology.DSmoothMap.postcomp`, `TauCeti.Diffeology.DSmoothMap.precomp`: smooth
+  post- and precomposition.
 * `TauCeti.Diffeology.DSmoothMap.dSmooth_comp`: smoothness of composition.
 * `TauCeti.Diffeology.DSmoothEquiv.toDSmoothMap`, `TauCeti.Diffeology.DSmoothEquiv.ofDSmoothMap`,
   `TauCeti.Diffeology.DSmoothEquiv.arrowCongr`: diffeomorphisms as bundled smooth maps and the
@@ -395,7 +400,7 @@ theorem ofDSmoothMap_symm (f : DSmoothMap X Y) (g : DSmoothMap Y X)
 
 end DSmoothEquiv
 
-/-! ### Smooth evaluation, the exponential law, and composition -/
+/-! ### Smooth evaluation, currying, and composition -/
 
 section ExponentialLaw
 
@@ -471,6 +476,149 @@ theorem dSmooth_evalAt (x : X) :
 protected theorem _root_.Diffeology.DSmooth.eval_const {f : Z → DSmoothMap X Y}
     (hf : _root_.Diffeology.DSmooth f) (x : X) : _root_.Diffeology.DSmooth (f · x) :=
   (dSmooth_evalAt x).comp hf
+
+/-- Curry a bundled smooth map `Z × X → Y` into a bundled smooth map `Z → DSmoothMap X Y`. -/
+def curry (f : DSmoothMap (Z × X) Y) : DSmoothMap Z (DSmoothMap X Y) :=
+  ⟨fun z ↦ ⟨fun x ↦ f (z, x),
+      f.dSmooth.comp ((_root_.Diffeology.dSmooth_const (y := z)).prodMk
+        _root_.Diffeology.dSmooth_id)⟩,
+    DSmoothMap.dSmooth_iff.mpr f.dSmooth⟩
+
+/-- Evaluating `f.curry` at `z` and `x` returns `f (z, x)`. -/
+@[simp]
+theorem curry_apply (f : DSmoothMap (Z × X) Y) (z : Z) (x : X) : f.curry z x = f (z, x) :=
+  (rfl)
+
+/-- Uncurry a bundled smooth map `Z → DSmoothMap X Y` into a bundled smooth map `Z × X → Y`. -/
+def uncurry (g : DSmoothMap Z (DSmoothMap X Y)) : DSmoothMap (Z × X) Y :=
+  ⟨fun zx ↦ g zx.1 zx.2, DSmoothMap.dSmooth_iff.mp g.dSmooth⟩
+
+/-- Coercing `g.uncurry` gives `fun zx ↦ g zx.1 zx.2`. -/
+@[simp]
+theorem coe_uncurry (g : DSmoothMap Z (DSmoothMap X Y)) :
+    ⇑g.uncurry = fun zx ↦ g zx.1 zx.2 :=
+  (rfl)
+
+/-- Evaluating `g.uncurry` at `zx` returns `g zx.1 zx.2`. -/
+@[simp]
+theorem uncurry_apply (g : DSmoothMap Z (DSmoothMap X Y)) (zx : Z × X) :
+    g.uncurry zx = g zx.1 zx.2 :=
+  (rfl)
+
+/-- Uncurrying `f.curry` recovers `f`. -/
+@[simp]
+theorem uncurry_curry (f : DSmoothMap (Z × X) Y) : f.curry.uncurry = f := by
+  ext ⟨z, x⟩
+  rfl
+
+/-- Currying `g.uncurry` recovers `g`. -/
+@[simp]
+theorem curry_uncurry (g : DSmoothMap Z (DSmoothMap X Y)) : g.uncurry.curry = g := by
+  ext z x
+  rfl
+
+/-- Currying is diffeologically smooth between the functional diffeologies. -/
+@[fun_prop]
+theorem dSmooth_curry :
+    _root_.Diffeology.DSmooth (curry : DSmoothMap (Z × X) Y → DSmoothMap Z (DSmoothMap X Y)) :=
+  DSmoothMap.dSmooth_iff.mpr <| DSmoothMap.dSmooth_iff.mpr <|
+    (dSmooth_fst.comp dSmooth_fst).eval ((dSmooth_snd.comp dSmooth_fst).prodMk dSmooth_snd)
+
+/-- Uncurrying is diffeologically smooth between the functional diffeologies. -/
+@[fun_prop]
+theorem dSmooth_uncurry :
+    _root_.Diffeology.DSmooth (uncurry : DSmoothMap Z (DSmoothMap X Y) → DSmoothMap (Z × X) Y) :=
+  DSmoothMap.dSmooth_iff.mpr <|
+    (dSmooth_fst.eval (dSmooth_fst.comp dSmooth_snd)).eval (dSmooth_snd.comp dSmooth_snd)
+
+/-- Currying is an induction (hence a diffeological isomorphism) between `DSmoothMap (Z × X) Y`
+and `DSmoothMap Z (DSmoothMap X Y)`. -/
+theorem isInduction_curry :
+    IsInduction (curry : DSmoothMap (Z × X) Y → DSmoothMap Z (DSmoothMap X Y)) :=
+  (LeftInverse.isInduction uncurry_curry) dSmooth_curry dSmooth_uncurry
+
+/-- Uncurrying is an induction (hence a diffeological isomorphism) between
+`DSmoothMap Z (DSmoothMap X Y)` and `DSmoothMap (Z × X) Y`. -/
+theorem isInduction_uncurry :
+    IsInduction (uncurry : DSmoothMap Z (DSmoothMap X Y) → DSmoothMap (Z × X) Y) :=
+  (LeftInverse.isInduction curry_uncurry) dSmooth_uncurry dSmooth_curry
+
+/-- **Exponential law for diffeological spaces.** Currying and uncurrying form a diffeological
+diffeomorphism `DSmoothMap (Z × X) Y ≃ DSmoothMap Z (DSmoothMap X Y)`. -/
+def curryEquiv : DSmoothEquiv (DSmoothMap (Z × X) Y) (DSmoothMap Z (DSmoothMap X Y)) :=
+  DSmoothEquiv.ofDSmoothMap ⟨curry, dSmooth_curry⟩ ⟨uncurry, dSmooth_uncurry⟩
+    (ext uncurry_curry) (ext curry_uncurry)
+
+/-- Applying `DSmoothMap.curryEquiv` applies `DSmoothMap.curry`. -/
+@[simp]
+theorem curryEquiv_apply (f : DSmoothMap (Z × X) Y) : curryEquiv f = f.curry :=
+  (rfl)
+
+/-- Applying `DSmoothMap.curryEquiv.symm` applies `DSmoothMap.uncurry`. -/
+@[simp]
+theorem curryEquiv_symm_apply (g : DSmoothMap Z (DSmoothMap X Y)) :
+    curryEquiv.symm g = g.uncurry := by
+  simp [curryEquiv]
+
+/-- Postcomposition with `g : DSmoothMap Y Z` as a bundled smooth map
+`DSmoothMap X Y → DSmoothMap X Z`. -/
+def postcomp (g : DSmoothMap Y Z) : DSmoothMap (DSmoothMap X Y) (DSmoothMap X Z) :=
+  ⟨g.comp, dSmooth_comp.comp ((_root_.Diffeology.dSmooth_const (y := g)).prodMk
+    _root_.Diffeology.dSmooth_id)⟩
+
+/-- Coercing `DSmoothMap.postcomp g` gives `g.comp`. -/
+@[simp]
+theorem coe_postcomp (g : DSmoothMap Y Z) :
+    ⇑(postcomp g : DSmoothMap (DSmoothMap X Y) (DSmoothMap X Z)) = g.comp :=
+  (rfl)
+
+/-- Evaluating `DSmoothMap.postcomp g` at `f` returns `g.comp f`. -/
+@[simp]
+theorem postcomp_apply (g : DSmoothMap Y Z) (f : DSmoothMap X Y) : postcomp g f = g.comp f :=
+  (rfl)
+
+/-- Precomposition with `f : DSmoothMap X Y` as a bundled smooth map
+`DSmoothMap Y Z → DSmoothMap X Z`. -/
+def precomp (f : DSmoothMap X Y) : DSmoothMap (DSmoothMap Y Z) (DSmoothMap X Z) :=
+  ⟨fun g ↦ g.comp f, dSmooth_comp.comp (_root_.Diffeology.dSmooth_id.prodMk
+    (_root_.Diffeology.dSmooth_const (y := f)))⟩
+
+/-- Coercing `DSmoothMap.precomp f` gives `fun g ↦ g.comp f`. -/
+@[simp]
+theorem coe_precomp (f : DSmoothMap X Y) :
+    ⇑(precomp f : DSmoothMap (DSmoothMap Y Z) (DSmoothMap X Z)) = fun g ↦ g.comp f :=
+  (rfl)
+
+/-- Evaluating `DSmoothMap.precomp f` at `g` returns `g.comp f`. -/
+@[simp]
+theorem precomp_apply (f : DSmoothMap X Y) (g : DSmoothMap Y Z) : precomp f g = g.comp f :=
+  (rfl)
+
+/-- Postcomposition with the identity is the identity. -/
+@[simp]
+theorem postcomp_id :
+    (postcomp DSmoothMap.id : DSmoothMap (DSmoothMap X Y) (DSmoothMap X Y)) = DSmoothMap.id :=
+  ext id_comp
+
+/-- Postcomposition is functorial. -/
+@[simp]
+theorem postcomp_comp (h : DSmoothMap Z W) (g : DSmoothMap Y Z) :
+    (postcomp h).comp (postcomp g : DSmoothMap (DSmoothMap X Y) (DSmoothMap X Z)) =
+      postcomp (h.comp g) :=
+  (rfl)
+
+/-- Precomposition with the identity is the identity. -/
+@[simp]
+theorem precomp_id :
+    (precomp DSmoothMap.id : DSmoothMap (DSmoothMap X Y) (DSmoothMap X Y)) = DSmoothMap.id :=
+  ext comp_id
+
+/-- Precomposition is contravariantly functorial. -/
+@[simp]
+theorem precomp_comp (g : DSmoothMap Y W) (f : DSmoothMap X Y) :
+    (precomp f).comp (precomp g : DSmoothMap (DSmoothMap W Z) (DSmoothMap Y Z)) =
+      precomp (g.comp f) :=
+  (rfl)
 
 /-- Sending `y : Y` to the constant map `const y : DSmoothMap X Y` is smooth. -/
 @[fun_prop]
@@ -651,12 +799,8 @@ variable {X₁ X₂ Y₁ Y₂ : Type*} [DiffeologicalSpace X₁] [DiffeologicalS
 def arrowCongr (e₁ : DSmoothEquiv X₁ X₂) (e₂ : DSmoothEquiv Y₁ Y₂) :
     DSmoothEquiv (DSmoothMap X₁ Y₁) (DSmoothMap X₂ Y₂) :=
   ofDSmoothMap
-    ⟨fun f ↦ e₂.toDSmoothMap.comp (f.comp e₁.symm.toDSmoothMap),
-      (_root_.Diffeology.dSmooth_const (y := e₂.toDSmoothMap)).comp_dSmoothMap
-        (_root_.Diffeology.dSmooth_id.comp_dSmoothMap _root_.Diffeology.dSmooth_const)⟩
-    ⟨fun f ↦ e₂.symm.toDSmoothMap.comp (f.comp e₁.toDSmoothMap),
-      (_root_.Diffeology.dSmooth_const (y := e₂.symm.toDSmoothMap)).comp_dSmoothMap
-        (_root_.Diffeology.dSmooth_id.comp_dSmoothMap _root_.Diffeology.dSmooth_const)⟩
+    ((DSmoothMap.postcomp e₂.toDSmoothMap).comp (DSmoothMap.precomp e₁.symm.toDSmoothMap))
+    ((DSmoothMap.postcomp e₂.symm.toDSmoothMap).comp (DSmoothMap.precomp e₁.toDSmoothMap))
     (DSmoothMap.ext fun _ ↦ DSmoothMap.ext fun _ ↦ by simp)
     (DSmoothMap.ext fun _ ↦ DSmoothMap.ext fun _ ↦ by simp)
 

@@ -21,14 +21,14 @@ import Mathlib.CategoryTheory.Elementwise
 space are its chosen finite products, and the functional diffeology on `DSmoothMap X Y` is its
 internal hom, so `DiffCat` is Cartesian closed.
 
-The categorical structure replaces bundled operations on smooth maps: the projections and
-pairing of products are `CartesianMonoidalCategory.fst`, `CartesianMonoidalCategory.snd` and
-`CartesianMonoidalCategory.lift`; currying and uncurrying are `MonoidalClosed.curry` and
-`MonoidalClosed.uncurry`; evaluation is `ihom.ev`; postcomposition is `(ihom X).map`,
-precomposition is `MonoidalClosed.pre`, and composition of mapping spaces is
-`MonoidalClosed.comp`. Currying as an isomorphism of mapping spaces is
-`MonoidalClosed.ihomCurryIso`, whose underlying diffeomorphism is obtained with
-`CategoryTheory.Iso.toDSmoothEquiv`.
+The categorical structure replaces the bundled product and evaluation operations on smooth
+maps: the projections and pairing of products are `CartesianMonoidalCategory.fst`,
+`CartesianMonoidalCategory.snd` and `CartesianMonoidalCategory.lift`, evaluation is `ihom.ev`, and
+composition of mapping spaces is `MonoidalClosed.comp`. The closed structure is built on the
+universe-polymorphic operations of `TauCeti.Geometry.Diffeology.Functional`: currying
+(`MonoidalClosed.curry`) is `TauCeti.Diffeology.DSmoothMap.curry` after swapping the factors, the
+internal hom acts on morphisms by `TauCeti.Diffeology.DSmoothMap.postcomp`, and
+`MonoidalClosed.pre` is `TauCeti.Diffeology.DSmoothMap.precomp`.
 
 Finite-dimensional boundaryless smooth manifolds modelled on `E`, with their manifold
 diffeologies, form a full subcategory: the functor `TauCeti.DiffCat.ofMfld E` from Mathlib's
@@ -50,7 +50,7 @@ diffeologies, form a full subcategory: the functor `TauCeti.DiffCat.ofMfld E` fr
 * `TauCeti.DiffCat.lift_hom_apply`, `TauCeti.DiffCat.tensorHom_hom_apply`,
   `TauCeti.DiffCat.curry_hom_apply_apply`, `TauCeti.DiffCat.uncurry_hom_apply`,
   `TauCeti.DiffCat.ihom_ev_app_hom_apply`, `TauCeti.DiffCat.ihom_coev_app_hom_apply_apply`,
-  `TauCeti.DiffCat.ihom_map_hom_apply`, `TauCeti.DiffCat.pre_app_hom_apply`: the categorical
+  `TauCeti.DiffCat.ihom_map_hom`, `TauCeti.DiffCat.pre_app_hom`: the categorical
   operations evaluated on points.
 * `TauCeti.DiffCat.ofMfld` and `TauCeti.DiffCat.fullyFaithfulOfMfld`: the fully faithful
   embedding of finite-dimensional boundaryless manifolds.
@@ -314,33 +314,30 @@ postcomposition. -/
 @[simps]
 abbrev ihomFunctor (X : DiffCat.{u}) : DiffCat.{u} ⥤ DiffCat.{u} where
   obj Y := of (DSmoothMap X Y)
-  map g := ofHom ⟨g.hom.comp, (dSmooth_const (y := g.hom)).comp_dSmoothMap dSmooth_id⟩
-  map_id _ := by ext; simp
-  map_comp _ _ := by ext; simp
+  map g := ofHom (DSmoothMap.postcomp g.hom)
+  map_id _ := hom_ext DSmoothMap.postcomp_id
+  map_comp _ _ := hom_ext (DSmoothMap.postcomp_comp _ _).symm
 
-/-- Currying `X ⊗ Y ⟶ Z` into `Y ⟶ X ⟹ Z`: the exponential law
-`TauCeti.Diffeology.DSmoothMap.dSmooth_iff`. -/
+/-- Currying `X ⊗ Y ⟶ Z` into `Y ⟶ X ⟹ Z`: `TauCeti.Diffeology.DSmoothMap.curry` after
+swapping the factors, since `MonoidalClosed` curries out the right factor of `X ⊗ Y`. -/
 @[expose]
 def curryHomEquiv (X Y Z : DiffCat.{u}) : (X ⊗ Y ⟶ Z) ≃ (Y ⟶ of (DSmoothMap X Z)) where
-  toFun f := ofHom ⟨fun y ↦ ⟨fun x ↦ f.hom (x, y), f.hom.dSmooth.comp
-      (dSmooth_id.prodMk (dSmooth_const (y := y)))⟩,
-    DSmoothMap.dSmooth_iff.mpr (f.hom.dSmooth.comp dSmooth_swap)⟩
-  invFun g := ofHom ⟨fun p ↦ g.hom p.2 p.1,
-    (DSmoothMap.dSmooth_iff.mp g.hom.dSmooth).comp dSmooth_swap⟩
-  left_inv _ := by ext; rfl
-  right_inv _ := by ext; rfl
+  toFun f := ofHom (DSmoothMap.curry ⟨fun p ↦ f.hom (p.2, p.1), f.hom.dSmooth.comp dSmooth_swap⟩)
+  invFun g := ofHom ⟨fun p ↦ g.hom.uncurry (p.2, p.1), g.hom.uncurry.dSmooth.comp dSmooth_swap⟩
+  left_inv _ := by ext; simp; rfl
+  right_inv _ := by ext; simp
 
 /-- The curried family evaluates the uncurried map. -/
 @[simp]
 theorem curryHomEquiv_apply_hom_apply_apply (f : X ⊗ Y ⟶ Z) (y : Y) (x : X) :
-    (curryHomEquiv X Y Z f).hom y x = f.hom (x, y) :=
-  rfl
+    (curryHomEquiv X Y Z f).hom y x = f.hom (x, y) := by
+  simp [curryHomEquiv]
 
 /-- The uncurried map evaluates the curried family. -/
 @[simp]
 theorem curryHomEquiv_symm_apply_hom_apply (g : Y ⟶ of (DSmoothMap X Z)) (x : X) (y : Y) :
-    ((curryHomEquiv X Y Z).symm g).hom (x, y) = g.hom y x :=
-  rfl
+    ((curryHomEquiv X Y Z).symm g).hom (x, y) = g.hom y x := by
+  simp [curryHomEquiv]
 
 /-- The currying bijection is natural, so it presents the adjunction `tensorLeft X ⊣ X ⟹ -`. -/
 @[expose]
@@ -356,7 +353,8 @@ def curryCoreHomEquiv (X : DiffCat.{u}) :
           (congrArg _ (whiskerLeft_hom_apply f (x, y))).symm
       homEquiv_naturality_right := fun f g ↦ by
         ext y x
-        simp only [ConcreteCategory.comp_apply, hom_ofHom, DSmoothMap.coe_mk, DSmoothMap.comp_apply]
+        simp only [ConcreteCategory.comp_apply, hom_ofHom, DSmoothMap.postcomp_apply,
+          DSmoothMap.comp_apply]
         exact (curryHomEquiv_apply_hom_apply_apply (f ≫ g) y x).trans
           ((ConcreteCategory.comp_apply f g (x, y)).trans
             (congrArg _ (curryHomEquiv_apply_hom_apply_apply f y x).symm))
@@ -393,11 +391,11 @@ theorem uncurry_hom_apply (g : Y ⟶ (ihom X).obj Z) (x : X) (y : Y) :
   (congrArg (fun h ↦ h.hom (x, y)) (uncurry_eq_curryHomEquiv_symm g)).trans
     (curryHomEquiv_symm_apply_hom_apply g x y)
 
-/-- Postcomposition `(ihom X).map g` composes with `g`. -/
+/-- The internal hom acts on morphisms by `TauCeti.Diffeology.DSmoothMap.postcomp`. -/
 @[simp]
-theorem ihom_map_hom_apply (g : Y ⟶ Z) (f : DSmoothMap X Y) :
-    Hom.hom (X := of (DSmoothMap X Y)) (Y := of (DSmoothMap X Z)) ((ihom X).map g) f =
-      g.hom.comp f :=
+theorem ihom_map_hom (g : Y ⟶ Z) :
+    Hom.hom (X := of (DSmoothMap X Y)) (Y := of (DSmoothMap X Z)) ((ihom X).map g) =
+      DSmoothMap.postcomp g.hom :=
   -- `ihom X` is `ihomFunctor X` by the definition of `instMonoidalClosed`.
   rfl
 
@@ -418,16 +416,20 @@ theorem ihom_coev_app_hom_apply_apply (y : Y) (x : X) :
   rw [← curry_id_eq_coev, curry_hom_apply_apply]
   exact ConcreteCategory.id_apply _
 
-/-- Precomposition `MonoidalClosed.pre f` composes with `f`. -/
+/-- Mathlib's precomposition `MonoidalClosed.pre f` is
+`TauCeti.Diffeology.DSmoothMap.precomp`. -/
 @[simp]
-theorem pre_app_hom_apply (f : W ⟶ X) (g : DSmoothMap X Y) :
-    Hom.hom (X := of (DSmoothMap X Y)) (Y := of (DSmoothMap W Y)) ((pre f).app Y) g =
-      g.comp f.hom :=
-  DSmoothMap.ext fun w ↦ (uncurry_hom_apply ((pre f).app Y) w g).symm.trans <|
+theorem pre_app_hom (f : W ⟶ X) :
+    Hom.hom (X := of (DSmoothMap X Y)) (Y := of (DSmoothMap W Y)) ((pre f).app Y) =
+      DSmoothMap.precomp f.hom :=
+  DSmoothMap.ext fun g ↦ DSmoothMap.ext fun w ↦
+    (uncurry_hom_apply ((pre f).app Y) w g).symm.trans <|
     (ConcreteCategory.congr_hom (uncurry_pre f Y) (w, g)).trans <|
       (ConcreteCategory.comp_apply (f ▷ (ihom X).obj Y) ((ihom.ev X).app Y) (w, g)).trans <|
         (congrArg _ (whiskerRight_hom_apply (Z := (ihom X).obj Y) f (w, g))).trans <|
-          (ihom_ev_app_hom_apply (f.hom w) g).trans (DSmoothMap.comp_apply g f.hom w).symm
+          (ihom_ev_app_hom_apply (f.hom w) g).trans <|
+            (DSmoothMap.comp_apply g f.hom w).symm.trans
+              (congrArg (fun φ : DSmoothMap W Y ↦ φ w) (DSmoothMap.precomp_apply f.hom g).symm)
 
 /-! ### Manifolds -/
 
