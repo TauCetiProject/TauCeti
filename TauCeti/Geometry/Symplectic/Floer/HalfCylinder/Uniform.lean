@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.LowEnergyNeck.Manifold
+import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 
 /-!
 # Floer half-cylinders of small energy, uniformly
@@ -388,10 +389,7 @@ theorem tendstoUniformlyOn_Ici_of_floer
   have hloop : ∀ᶠ s in atTop,
       TendstoUniformlyOn (fun k t ↦ e (u k (s, t))) (fun t ↦ e (v (s, t))) atTop (Icc 0 1) :=
     (eventually_gt_atTop R₀).mono fun s hs ↦
-      (((tendstoLocallyUniformlyOn_iff_tendstoUniformlyOn_of_compact
-        ((isCompact_singleton (x := s)).prod isCompact_Icc)).1
-        (hloc.mono (prod_mono (singleton_subset_iff.2 hs) (subset_univ _)))).comp
-          fun t ↦ (s, t)).mono fun t ht ↦ ⟨rfl, ht⟩
+      hloc.tendstoUniformlyOn_slice_right isCompact_Icc fun t _ ↦ ⟨hs, mem_univ t⟩
   refine Metric.tendstoUniformlyOn_iff.2 fun ε hε ↦ ?_
   -- Far out along the end the `u_k` are close to `x`, and so is `v`.
   obtain ⟨R₁, hR₁⟩ := exists_eventually_forall_dist_lt_of_floer_atTop hω hH hHper hJ hX he
@@ -459,10 +457,7 @@ theorem tendstoUniformlyOn_Iic_of_floer
   have hloop : ∀ᶠ s in atBot,
       TendstoUniformlyOn (fun k t ↦ e (u k (s, t))) (fun t ↦ e (v (s, t))) atTop (Icc 0 1) :=
     (eventually_lt_atBot R₀).mono fun s hs ↦
-      (((tendstoLocallyUniformlyOn_iff_tendstoUniformlyOn_of_compact
-        ((isCompact_singleton (x := s)).prod isCompact_Icc)).1
-        (hloc.mono (prod_mono (singleton_subset_iff.2 hs) (subset_univ _)))).comp
-          fun t ↦ (s, t)).mono fun t ht ↦ ⟨rfl, ht⟩
+      hloc.tendstoUniformlyOn_slice_right isCompact_Icc fun t _ ↦ ⟨hs, mem_univ t⟩
   refine Metric.tendstoUniformlyOn_iff.2 fun ε hε ↦ ?_
   -- Far out along the end the `u_k` are close to `x`, and so is `v`.
   obtain ⟨R₁, hR₁⟩ := exists_eventually_forall_dist_lt_of_floer_atBot hω hH hHper hJ hX he
