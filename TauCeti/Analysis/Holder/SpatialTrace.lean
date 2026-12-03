@@ -13,7 +13,7 @@ public import TauCeti.Analysis.Holder.Translation
 
 For any order `k`, the spatial slice `x ↦ f (t, x)` of a bounded `C^{k,α}` map is
 bounded `C^{k,α}`, with each derivative restricted to the spatial directions. The operator
-`TauCeti.CkHolderSpace.spatialTrace` has norm at most one. This gives fixed-time spatial
+`TauCeti.CkHolderSpace.spatialTraceL` has norm at most one. This gives fixed-time spatial
 data for space-time functions with bounded `C^{k,α}` regularity. It combines
 `TauCeti.CkHolderSpace.translateLIE` with `TauCeti.CkHolderSpace.compLinearL`.
 -/
@@ -32,46 +32,46 @@ variable {k : ℕ} {α : ℝ≥0} {T E F : Type*}
 
 /-- Restriction to time `t` as a bounded linear operator on bounded `C^{k,α}` maps: the spatial
 slice `x ↦ f (t, x)` of `f`. -/
-def spatialTrace (t : T) : CkHolderSpace k α (T × E) F →L[ℝ] CkHolderSpace k α E F :=
+def spatialTraceL (t : T) : CkHolderSpace k α (T × E) F →L[ℝ] CkHolderSpace k α E F :=
   (compLinearL (ContinuousLinearMap.inr ℝ T E)).comp
     (translateLIE k α F (t, (0 : E))).toLinearIsometry.toContinuousLinearMap
 
 /-- Translate by `(t, 0)` and pull back along the spatial inclusion to obtain the slice. -/
-theorem spatialTrace_eq (f : CkHolderSpace k α (T × E) F) (t : T) :
-    spatialTrace t f =
+theorem spatialTraceL_eq (f : CkHolderSpace k α (T × E) F) (t : T) :
+    spatialTraceL t f =
       compLinearL (ContinuousLinearMap.inr ℝ T E) (translateLIE k α F (t, (0 : E)) f) := by
-  rw [spatialTrace, ContinuousLinearMap.comp_apply,
+  rw [spatialTraceL, ContinuousLinearMap.comp_apply,
     LinearIsometry.coe_toContinuousLinearMap, LinearIsometryEquiv.coe_toLinearIsometry]
 
 /-- Evaluating the trace at `x` amounts to evaluating the original map at `(t, x)`. -/
 @[simp]
-theorem spatialTrace_apply (f : CkHolderSpace k α (T × E) F) (t : T) (x : E) :
-    spatialTrace t f x = f (t, x) := by
-  simp only [spatialTrace_eq, compLinearL_apply, translateLIE_apply,
+theorem spatialTraceL_apply (f : CkHolderSpace k α (T × E) F) (t : T) (x : E) :
+    spatialTraceL t f x = f (t, x) := by
+  simp only [spatialTraceL_eq, compLinearL_apply, translateLIE_apply,
     ContinuousLinearMap.inr_apply, Prod.mk_add_mk, zero_add, add_zero]
 
 /-- Each recorded derivative of the slice is the corresponding derivative of `f` at
 `(t, x)` applied only to spatial directions. -/
 @[simp]
-theorem iteratedFDeriv_spatialTrace (f : CkHolderSpace k α (T × E) F) (t : T)
+theorem iteratedFDeriv_spatialTraceL (f : CkHolderSpace k α (T × E) F) (t : T)
     (i : Fin (k + 1)) (x : E) :
-    (spatialTrace t f).iteratedFDeriv i x =
+    (spatialTraceL t f).iteratedFDeriv i x =
       (f.iteratedFDeriv i (t, x)).compContinuousLinearMap
         (fun _ ↦ ContinuousLinearMap.inr ℝ T E) := by
-  simp only [spatialTrace_eq, iteratedFDeriv_compLinearL, iteratedFDeriv_translateLIE,
+  simp only [spatialTraceL_eq, iteratedFDeriv_compLinearL, iteratedFDeriv_translateLIE,
     ContinuousLinearMap.inr_apply, Prod.mk_add_mk, zero_add, add_zero]
 
 /-- The trace at any fixed time does not increase the bounded `C^{k,α}` norm. -/
-theorem norm_spatialTrace_le (f : CkHolderSpace k α (T × E) F) (t : T) :
-    ‖spatialTrace t f‖ ≤ ‖f‖ := by
-  rw [spatialTrace_eq]
+theorem norm_spatialTraceL_le (f : CkHolderSpace k α (T × E) F) (t : T) :
+    ‖spatialTraceL t f‖ ≤ ‖f‖ := by
+  rw [spatialTraceL_eq]
   exact (norm_compLinearL_apply_le_of_norm_le_one (ContinuousLinearMap.norm_inr_le_one ℝ T E)
     _).trans_eq ((translateLIE k α F (t, (0 : E))).norm_map f)
 
 /-- The spatial trace operator at each fixed time has norm at most one. -/
-theorem norm_spatialTrace_le_one (t : T) :
-    ‖spatialTrace (k := k) (α := α) (E := E) (F := F) t‖ ≤ 1 :=
+theorem norm_spatialTraceL_le_one (t : T) :
+    ‖spatialTraceL (k := k) (α := α) (E := E) (F := F) t‖ ≤ 1 :=
   ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun f ↦
-    (norm_spatialTrace_le f t).trans_eq (one_mul _).symm
+    (norm_spatialTraceL_le f t).trans_eq (one_mul _).symm
 
 end TauCeti.CkHolderSpace

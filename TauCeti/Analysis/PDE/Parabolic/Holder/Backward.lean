@@ -35,7 +35,7 @@ terminal-value problem.
 * `TauCeti.ParabolicC2HolderSpace.parabolicOperatorL_timeReverseLIE`: `P_R v = -(P_back u) ∘ R`.
 * `TauCeti.ParabolicC2HolderSpace.backwardParabolicOperatorL_eq_iff`:
   `P_back u = g ↔ P_R v = -g ∘ R`.
-* `TauCeti.ParabolicC2HolderSpace.bijective_backwardParabolicOperatorL_prod_spatialTrace_iff`: the
+* `TauCeti.ParabolicC2HolderSpace.bijective_backwardParabolicOperatorL_prod_spatialTraceL_iff`: the
   terminal-data map is bijective iff the reversed initial-data map is.
 * `TauCeti.ParabolicC2HolderSpace.hasDerivAt_timeSlice_const_sub`: a time slice read backward
   from the terminal time has the negated time derivative as its ordinary derivative.
@@ -170,9 +170,9 @@ theorem backwardParabolicOperatorL_eq_iff (u : ParabolicC2HolderSpace α E F hab
 on `E × [a, b]` is bijective if and only if the initial-data map `v ↦ (P_R v, v(·, T - b))` of
 the forward problem on `E × [T - b, T - a]` with the reversed coefficients `A ∘ R`, `B ∘ R`,
 `C ∘ R` is bijective. -/
-theorem bijective_backwardParabolicOperatorL_prod_spatialTrace_iff :
+theorem bijective_backwardParabolicOperatorL_prod_spatialTraceL_iff :
     Function.Bijective ((backwardParabolicOperatorL (ht := hab) hα A B C).prod
-        (spatialTrace ⟨b, right_mem_Icc.2 hab.le⟩)) ↔
+        (spatialTraceL ⟨b, right_mem_Icc.2 hab.le⟩)) ↔
       Function.Bijective (initialDataL (ht := ha ▸ hb ▸ sub_lt_sub_left hab T) hα
         (HolderSpace.compLipschitzL _ (slabTimeReverse T ha hb).isometry.lipschitzWith A)
         (HolderSpace.compLipschitzL _ (slabTimeReverse T ha hb).isometry.lipschitzWith B)
@@ -194,12 +194,12 @@ theorem bijective_backwardParabolicOperatorL_prod_spatialTrace_iff :
         (HolderSpace.compLipschitzL _ R.isometry.lipschitzWith C)) ∘
         timeReverseLIE T ha hb =
       Φ ∘ (backwardParabolicOperatorL (ht := hab) hα A B C).prod
-        (spatialTrace ⟨b, right_mem_Icc.2 hab.le⟩) := by
+        (spatialTraceL ⟨b, right_mem_Icc.2 hab.le⟩) := by
     funext u
     apply Prod.ext <;>
       simp only [Function.comp_apply, ContinuousLinearMap.prod_apply, initialDataL_fst,
         initialDataL_snd, hΦ, parabolicOperatorL_timeReverseLIE,
-        spatialTrace_timeReverseLIE_left, R]
+        spatialTraceL_timeReverseLIE_left, R]
   rw [← Function.Bijective.of_comp_iff' hΦb, ← hcomp,
     Function.Bijective.of_comp_iff _ (timeReverseLIE T ha hb).bijective]
 

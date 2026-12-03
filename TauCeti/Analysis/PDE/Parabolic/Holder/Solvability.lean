@@ -19,7 +19,7 @@ have coefficients `aⁱʲ`, `bⁱ`, `c` in the bounded parabolic Hölder space `
 `0 < α < 1`, and let `a` be uniformly elliptic: `λ ‖ξ‖² ≤ ξᵀ a(p) ξ` at every point `p`, with
 `0 < λ`. The Cauchy problem `P u = f`, `u(·, 0) = g` has exactly one solution in
 `C_b^{2+α,1+α/2}`
-(`TauCeti.ParabolicC2HolderSpace.bijective_euclideanParabolicOperatorL_prod_spatialTrace`).
+(`TauCeti.ParabolicC2HolderSpace.bijective_euclideanParabolicOperatorL_prod_spatialTraceL`).
 This file packages the initial-data map `u ↦ (P u, u(·, 0))` as an isomorphism of Banach spaces
 `C_b^{2+α,1+α/2} ≃ C_b^{α,α/2} × C_b^{2,α}`. Its inverse, the solution operator, is bounded
 uniformly over coefficients with a fixed ellipticity constant and a fixed bound on their Hölder
@@ -53,7 +53,7 @@ All declarations are in the `TauCeti.ParabolicC2HolderSpace` namespace.
 * `euclideanInitialDataCLE`: the initial-data isomorphism `u ↦ (P u, u(·, 0))`, with
   `euclideanInitialDataCLE_apply`, and the equation and initial condition for its inverse,
   `euclideanParabolicOperatorL_euclideanInitialDataCLE_symm_apply`,
-  `spatialTrace_euclideanInitialDataCLE_symm_apply` and
+  `spatialTraceL_euclideanInitialDataCLE_symm_apply` and
   `euclideanInitialDataCLE_symm_apply_slabMk_zero`.
 * `exists_norm_euclideanInitialDataCLE_symm_le`: the uniform bound on the solution operators.
 * `exists_norm_euclideanInitialDataCLE_symm_sub_le`: their Lipschitz dependence on the
@@ -61,7 +61,7 @@ All declarations are in the `TauCeti.ParabolicC2HolderSpace` namespace.
 * `euclideanTerminalDataCLE`: the terminal-data isomorphism `u ↦ (P_back u, u(·, T))`, with
   `euclideanTerminalDataCLE_apply` and the equation and terminal condition for its inverse,
   `euclideanBackwardParabolicOperatorL_euclideanTerminalDataCLE_symm_apply`,
-  `spatialTrace_euclideanTerminalDataCLE_symm_apply` and
+  `spatialTraceL_euclideanTerminalDataCLE_symm_apply` and
   `euclideanTerminalDataCLE_symm_apply_slabMk_right`.
 * `timeReverseLIE_euclideanTerminalDataCLE_symm_apply`: the time reversal of the solution of the
   terminal-value problem solves the reversed Cauchy problem, and
@@ -106,7 +106,7 @@ private theorem exists_norm_le_mul_norm_prod (hα₀ : 0 < α) (hα₁ : α < 1)
         (∀ i j, ‖a i j‖ ≤ K) → (∀ i, ‖b i‖ ≤ K) → ‖c‖ ≤ K →
         ∀ u : ParabolicC2HolderSpace α (EuclideanSpace ℝ ι) ℝ hT,
           ‖u‖ ≤ C * ‖(euclideanParabolicOperatorL hα₁.le a b c u,
-            spatialTrace ⟨0, left_mem_Icc.2 hT.le⟩ u)‖ := by
+            spatialTraceL ⟨0, left_mem_Icc.2 hT.le⟩ u)‖ := by
   obtain ⟨C, hC, hest⟩ := exists_norm_le_euclideanParabolicOperatorL (ι := ι) hα₀ hα₁
     (Lam := ∑ _i : ι, ∑ _j : ι, (K : ℝ)) hlam K T₀
   refine ⟨2 * C, by positivity, fun T hT hTT₀ a b c ha hak hbk hck u ↦ ?_⟩
@@ -114,9 +114,9 @@ private theorem exists_norm_le_mul_norm_prod (hα₀ : 0 < α) (hα₁ : α < 1)
   have hup := toQuadraticForm'_le_of_norm_coeff_le hak
   have h := hest T hT hTT₀ a b c ha hup hak hbk hck u
   have h₁ := norm_fst_le (euclideanParabolicOperatorL hα₁.le a b c u,
-    spatialTrace ⟨0, left_mem_Icc.2 hT.le⟩ u)
+    spatialTraceL ⟨0, left_mem_Icc.2 hT.le⟩ u)
   have h₂ := norm_snd_le (euclideanParabolicOperatorL hα₁.le a b c u,
-    spatialTrace ⟨0, left_mem_Icc.2 hT.le⟩ u)
+    spatialTraceL ⟨0, left_mem_Icc.2 hT.le⟩ u)
   nlinarith
 
 /-- **The initial-data isomorphism.** For `0 < α < 1` and coefficients `aⁱʲ`, `bⁱ`, `c` in
@@ -134,7 +134,7 @@ def euclideanInitialDataCLE (hα₀ : 0 < α) (hα₁ : α < 1) (hT : (0 : ℝ) 
       HolderSpace α (slab (E := EuclideanSpace ℝ ι) 0 T) ℝ ×
         CkHolderSpace 2 α (EuclideanSpace ℝ ι) ℝ :=
   have hbij := ha.elim fun _ h ↦
-    bijective_euclideanParabolicOperatorL_prod_spatialTrace hα₀ hα₁ hT b c h.1 h.2
+    bijective_euclideanParabolicOperatorL_prod_spatialTraceL hα₀ hα₁ hT b c h.1 h.2
   ContinuousLinearEquiv.ofBijective _ (LinearMap.ker_eq_bot.2 hbij.1)
     (LinearMap.range_eq_top.2 hbij.2)
 
@@ -151,7 +151,7 @@ variable {hα₀ : 0 < α} {hα₁ : α < 1} {hT : (0 : ℝ) < T}
 @[simp]
 theorem euclideanInitialDataCLE_apply (u : ParabolicC2HolderSpace α (EuclideanSpace ℝ ι) ℝ hT) :
     euclideanInitialDataCLE hα₀ hα₁ hT a b c ha u =
-      (euclideanParabolicOperatorL hα₁.le a b c u, spatialTrace ⟨0, left_mem_Icc.2 hT.le⟩ u) := by
+      (euclideanParabolicOperatorL hα₁.le a b c u, spatialTraceL ⟨0, left_mem_Icc.2 hT.le⟩ u) := by
   simp [euclideanInitialDataCLE]
 
 /-- The solution of the Cauchy problem with forcing `f` and initial datum `g` has forcing `f`. -/
@@ -168,10 +168,10 @@ theorem euclideanParabolicOperatorL_euclideanInitialDataCLE_symm_apply
 /-- The solution of the Cauchy problem with forcing `f` and initial datum `g` has initial
 trace `g`. -/
 @[simp]
-theorem spatialTrace_euclideanInitialDataCLE_symm_apply
+theorem spatialTraceL_euclideanInitialDataCLE_symm_apply
     (d : HolderSpace α (slab (E := EuclideanSpace ℝ ι) 0 T) ℝ ×
       CkHolderSpace 2 α (EuclideanSpace ℝ ι) ℝ) :
-    spatialTrace ⟨0, left_mem_Icc.2 hT.le⟩
+    spatialTraceL ⟨0, left_mem_Icc.2 hT.le⟩
       ((euclideanInitialDataCLE hα₀ hα₁ hT a b c ha).symm d) = d.2 := by
   have h := (euclideanInitialDataCLE hα₀ hα₁ hT a b c ha).apply_symm_apply d
   rw [euclideanInitialDataCLE_apply] at h
@@ -184,7 +184,7 @@ theorem euclideanInitialDataCLE_symm_apply_slabMk_zero
       CkHolderSpace 2 α (EuclideanSpace ℝ ι) ℝ) (x : EuclideanSpace ℝ ι) :
     (euclideanInitialDataCLE hα₀ hα₁ hT a b c ha).symm d (slabMk x ⟨0, left_mem_Icc.2 hT.le⟩) =
       d.2 x := by
-  rw [← spatialTrace_apply, spatialTrace_euclideanInitialDataCLE_symm_apply]
+  rw [← spatialTraceL_apply, spatialTraceL_euclideanInitialDataCLE_symm_apply]
 
 end InitialDataCLE
 
@@ -273,7 +273,7 @@ def euclideanTerminalDataCLE (hα₀ : 0 < α) (hα₁ : α < 1) (hT : (0 : ℝ)
       HolderSpace α (slab (E := EuclideanSpace ℝ ι) 0 T) ℝ ×
         CkHolderSpace 2 α (EuclideanSpace ℝ ι) ℝ :=
   have hbij := ha.elim fun _ h ↦
-    bijective_euclideanBackwardParabolicOperatorL_prod_spatialTrace hα₀ hα₁ hT b c h.1 h.2
+    bijective_euclideanBackwardParabolicOperatorL_prod_spatialTraceL hα₀ hα₁ hT b c h.1 h.2
   ContinuousLinearEquiv.ofBijective _ (LinearMap.ker_eq_bot.2 hbij.1)
     (LinearMap.range_eq_top.2 hbij.2)
 
@@ -292,7 +292,7 @@ theorem euclideanTerminalDataCLE_apply
     (u : ParabolicC2HolderSpace α (EuclideanSpace ℝ ι) ℝ hT) :
     euclideanTerminalDataCLE hα₀ hα₁ hT a b c ha u =
       (euclideanBackwardParabolicOperatorL hα₁.le a b c u,
-        spatialTrace ⟨T, right_mem_Icc.2 hT.le⟩ u) := by
+        spatialTraceL ⟨T, right_mem_Icc.2 hT.le⟩ u) := by
   simp [euclideanTerminalDataCLE]
 
 /-- The solution of the terminal-value problem with forcing `f` and terminal datum `g` has
@@ -310,10 +310,10 @@ theorem euclideanBackwardParabolicOperatorL_euclideanTerminalDataCLE_symm_apply
 /-- The solution of the terminal-value problem with forcing `f` and terminal datum `g` has
 terminal trace `g`. -/
 @[simp]
-theorem spatialTrace_euclideanTerminalDataCLE_symm_apply
+theorem spatialTraceL_euclideanTerminalDataCLE_symm_apply
     (d : HolderSpace α (slab (E := EuclideanSpace ℝ ι) 0 T) ℝ ×
       CkHolderSpace 2 α (EuclideanSpace ℝ ι) ℝ) :
-    spatialTrace ⟨T, right_mem_Icc.2 hT.le⟩
+    spatialTraceL ⟨T, right_mem_Icc.2 hT.le⟩
       ((euclideanTerminalDataCLE hα₀ hα₁ hT a b c ha).symm d) = d.2 := by
   have h := (euclideanTerminalDataCLE hα₀ hα₁ hT a b c ha).apply_symm_apply d
   rw [euclideanTerminalDataCLE_apply] at h
@@ -327,7 +327,7 @@ theorem euclideanTerminalDataCLE_symm_apply_slabMk_right
       CkHolderSpace 2 α (EuclideanSpace ℝ ι) ℝ) (x : EuclideanSpace ℝ ι) :
     (euclideanTerminalDataCLE hα₀ hα₁ hT a b c ha).symm d (slabMk x ⟨T, right_mem_Icc.2 hT.le⟩) =
       d.2 x := by
-  rw [← spatialTrace_apply, spatialTrace_euclideanTerminalDataCLE_symm_apply]
+  rw [← spatialTraceL_apply, spatialTraceL_euclideanTerminalDataCLE_symm_apply]
 
 /-- **The terminal-value problem is a reversed Cauchy problem.** With `R (x, s) = (x, T - s)`, the
 time reversal `u ∘ R` of the solution `u` of `P_back u = f`, `u(·, T) = g` is the solution of the
@@ -350,9 +350,9 @@ theorem timeReverseLIE_euclideanTerminalDataCLE_symm_apply
         (-HolderSpace.compLipschitzL _ (slabTimeReverse (T : ℝ) (sub_self (T : ℝ)).symm
           (sub_zero (T : ℝ)).symm).isometry.lipschitzWith d.1, d.2) := by
   rw [ContinuousLinearEquiv.eq_symm_apply, euclideanInitialDataCLE_apply,
-    euclideanParabolicOperatorL_timeReverseLIE, spatialTrace_timeReverseLIE_left,
+    euclideanParabolicOperatorL_timeReverseLIE, spatialTraceL_timeReverseLIE_left,
     euclideanBackwardParabolicOperatorL_euclideanTerminalDataCLE_symm_apply,
-    spatialTrace_euclideanTerminalDataCLE_symm_apply]
+    spatialTraceL_euclideanTerminalDataCLE_symm_apply]
 
 /-- **The terminal-value solution operator is a reversed Cauchy solution operator.** As continuous
 linear maps, time reversal `u ↦ u ∘ R` after the solution operator of the terminal-value problem

@@ -19,7 +19,7 @@ import Mathlib.Tactic.Linarith
 # Spatial traces of bounded parabolic Hölder maps
 
 Every time slice of a bounded order-two parabolic Hölder map belongs to the spatial space
-`C_b^{2,α}`. The restriction operator `ParabolicC2HolderSpace.spatialTrace` has norm at most
+`C_b^{2,α}`. The restriction operator `ParabolicC2HolderSpace.spatialTraceL` has norm at most
 one, uniformly over the closed time slab. In particular it supplies both the initial and the
 terminal trace, including the endpoints without any extension in time. Under the time reversal
 `R (x, s) = (x, T - s)`, the trace of `u ∘ R` at `t` is the trace of `u` at `T - t`; in particular
@@ -31,29 +31,29 @@ agrees with the curried Hessian norm in the parabolic space.
 
 The same holds one order lower: every time slice of a bounded order-one parabolic Hölder map
 (`ParabolicC1HolderSpace`) belongs to `C_b^{1,α}`, the trace operator
-`ParabolicC1HolderSpace.spatialTrace` has norm at most one at every time of the closed slab, and
+`ParabolicC1HolderSpace.spatialTraceL` has norm at most one at every time of the closed slab, and
 time reversal exchanges the initial and terminal traces.
 
 At every order `k`, every time slice of a bounded parabolic Hölder map of order `k`
 (`ParabolicCkHolderSpace`) belongs to `C_b^{k,α}`: the slice is `k` times continuously
 differentiable, its spatial derivatives through order `k` are the fields `D_x^m u` on that slice,
 and the `k`-th one is `α`-Hölder since the parabolic distance restricts to the spatial distance at
-a fixed time. The trace operator `ParabolicCkHolderSpace.spatialTrace` again has norm at most one
+a fixed time. The trace operator `ParabolicCkHolderSpace.spatialTraceL` again has norm at most one
 at every time of the closed slab. These are the initial and terminal trace maps of the parabolic
 Cauchy problem at every derivative order.
 
 ## Main declarations
 
-* `TauCeti.ParabolicC2HolderSpace.spatialTrace`: the trace `C_b^{2+α,1+α/2} → C_b^{2,α}` at a
+* `TauCeti.ParabolicC2HolderSpace.spatialTraceL`: the trace `C_b^{2+α,1+α/2} → C_b^{2,α}` at a
   time of the slab, of norm at most one.
-* `TauCeti.ParabolicC1HolderSpace.spatialTrace`: the trace `C_{par,b}^{1+α} → C_b^{1,α}` at a
+* `TauCeti.ParabolicC1HolderSpace.spatialTraceL`: the trace `C_{par,b}^{1+α} → C_b^{1,α}` at a
   time of the slab, of norm at most one.
-* `TauCeti.ParabolicCkHolderSpace.spatialTrace`: the trace `C_{par,b}^{k+α} → C_b^{k,α}` at a
+* `TauCeti.ParabolicCkHolderSpace.spatialTraceL`: the trace `C_{par,b}^{k+α} → C_b^{k,α}` at a
   time of the slab, of norm at most one, with the spatial derivatives of the trace given by
-  `TauCeti.ParabolicCkHolderSpace.iteratedFDeriv_spatialTrace`.
-* `TauCeti.ParabolicC2HolderSpace.spatialTrace_timeReverseLIE`,
-  `TauCeti.ParabolicC1HolderSpace.spatialTrace_timeReverseLIE` and
-  `TauCeti.ParabolicCkHolderSpace.spatialTrace_timeReverseLIE`: the traces of a time reversal.
+  `TauCeti.ParabolicCkHolderSpace.iteratedFDeriv_spatialTraceL`.
+* `TauCeti.ParabolicC2HolderSpace.spatialTraceL_timeReverseLIE`,
+  `TauCeti.ParabolicC1HolderSpace.spatialTraceL_timeReverseLIE` and
+  `TauCeti.ParabolicCkHolderSpace.spatialTraceL_timeReverseLIE`: the traces of a time reversal.
 
 ## References
 
@@ -164,10 +164,10 @@ private theorem bounded_iteratedFDeriv_spatialSlice
 
 private theorem norm_iteratedFDeriv_le_of_coe_eq
     (f : ParabolicC2HolderSpace α E F hab) (t : Icc a b) {g : CkHolderSpace 2 α E F}
-    (hg : ⇑g = fun x ↦ f (slabMk x t)) (i : Fin 3) {C : ℝ} (hC : 0 ≤ C)
+    (hg : ⇑g = fun x ↦ f (slabMk x t)) (i : Fin 3) {C : ℝ}
     (h : ∀ x, ‖iteratedFDeriv ℝ (i : ℕ) (fun y ↦ f (slabMk y t)) x‖ ≤ C) :
     ‖g.iteratedFDeriv i‖ ≤ C := by
-  apply (BoundedContinuousFunction.norm_le hC).2
+  apply (BoundedContinuousFunction.norm_le ((norm_nonneg _).trans (h 0))).2
   intro x
   rw [← CkHolderSpace.iteratedFDeriv_eq, hg]
   exact h x
@@ -175,12 +175,11 @@ private theorem norm_iteratedFDeriv_le_of_coe_eq
 /-- A spatial map that agrees with a time slice of `f` has norm at most `‖f‖`. -/
 private theorem norm_le_of_coe_eq (f : ParabolicC2HolderSpace α E F hab) (t : Icc a b)
     {g : CkHolderSpace 2 α E F} (hg : ⇑g = fun x ↦ f (slabMk x t)) : ‖g‖ ≤ ‖f‖ := by
-  have h0 := norm_iteratedFDeriv_le_of_coe_eq f t hg 0 (norm_nonneg (valueL f))
+  have h0 := norm_iteratedFDeriv_le_of_coe_eq f t hg 0
     (norm_iteratedFDeriv_zero_spatialSlice_le f t)
-  have h1 := norm_iteratedFDeriv_le_of_coe_eq f t hg 1 (norm_nonneg (spatialFDerivL f))
+  have h1 := norm_iteratedFDeriv_le_of_coe_eq f t hg 1
     (norm_iteratedFDeriv_one_spatialSlice_le f t)
   have h2 := norm_iteratedFDeriv_le_of_coe_eq f t hg 2
-    (norm_nonneg (spatialSecondFDerivL f).toBoundedContinuousFunction)
     (norm_iteratedFDeriv_two_spatialSlice_le f t)
   have hh := (f.holderWith_iteratedFDeriv_two_spatialSlice t).nnholderNorm_le
   have hh' : (nnHolderNorm α (iteratedFDeriv ℝ 2 (fun x ↦ f (slabMk x t))) : ℝ) ≤
@@ -194,8 +193,8 @@ private theorem norm_le_of_coe_eq (f : ParabolicC2HolderSpace α E F hab) (t : I
 /-- Restriction of a bounded order-two parabolic Hölder map to a time `t` of the closed slab,
 as a bounded linear map into the spatial sum-norm `C_b^{2,α}` space. Taking `t = a` or `t = b`
 gives the initial or terminal trace, with operator norm at most one
-(`norm_spatialTrace_le_one`). -/
-def spatialTrace (t : Icc a b) :
+(`norm_spatialTraceL_le_one`). -/
+def spatialTraceL (t : Icc a b) :
     ParabolicC2HolderSpace α E F hab →L[ℝ] CkHolderSpace 2 α E F :=
   LinearMap.mkContinuous
     { toFun f := CkHolderSpace.ofContDiff (fun x ↦ f (slabMk x t)) (f.contDiff_spatialSlice t)
@@ -210,60 +209,59 @@ def spatialTrace (t : Icc a b) :
     1 (fun f ↦ by simpa using norm_le_of_coe_eq f t (CkHolderSpace.coe_ofContDiff _ _ _ _))
 
 /-- The underlying function of a spatial trace is restriction to its time slice. -/
-theorem coe_spatialTrace (f : ParabolicC2HolderSpace α E F hab) (t : Icc a b) :
-    ⇑(spatialTrace t f) = fun x ↦ f (slabMk x t) :=
+theorem coe_spatialTraceL (f : ParabolicC2HolderSpace α E F hab) (t : Icc a b) :
+    ⇑(spatialTraceL t f) = fun x ↦ f (slabMk x t) :=
   CkHolderSpace.coe_ofContDiff _ _ _ _
 
 @[simp]
-theorem spatialTrace_apply (f : ParabolicC2HolderSpace α E F hab) (t : Icc a b) (x : E) :
-    spatialTrace t f x = f (slabMk x t) := by
-  rw [coe_spatialTrace]
+theorem spatialTraceL_apply (f : ParabolicC2HolderSpace α E F hab) (t : Icc a b) (x : E) :
+    spatialTraceL t f x = f (slabMk x t) := by
+  rw [coe_spatialTraceL]
 
 /-- The first derivative of the trace is the spatial gradient on the same slice. -/
 @[simp]
-theorem fderiv_spatialTrace (f : ParabolicC2HolderSpace α E F hab) (t : Icc a b) (x : E) :
-    _root_.fderiv ℝ (spatialTrace t f) x = spatialFDerivL f (slabMk x t) := by
-  rw [coe_spatialTrace, f.fderiv_eq]
+theorem fderiv_spatialTraceL (f : ParabolicC2HolderSpace α E F hab) (t : Icc a b) (x : E) :
+    _root_.fderiv ℝ (spatialTraceL t f) x = spatialFDerivL f (slabMk x t) := by
+  rw [coe_spatialTraceL, f.fderiv_eq]
 
 /-- The second iterated derivative of the trace is the parabolic spatial Hessian. -/
 @[simp]
-theorem iteratedFDeriv_two_spatialTrace_apply (f : ParabolicC2HolderSpace α E F hab)
+theorem iteratedFDeriv_two_spatialTraceL_apply (f : ParabolicC2HolderSpace α E F hab)
     (t : Icc a b) (x : E) (v : Fin 2 → E) :
-    iteratedFDeriv ℝ 2 (spatialTrace t f) x v =
+    iteratedFDeriv ℝ 2 (spatialTraceL t f) x v =
       spatialSecondFDerivL f (slabMk x t) (v 0) (v 1) := by
-  rw [coe_spatialTrace, f.iteratedFDeriv_two_apply]
+  rw [coe_spatialTraceL, f.iteratedFDeriv_two_apply]
 
 /-- The supremum norm of the trace's order-zero field is bounded by the slab value norm. -/
-theorem norm_iteratedFDeriv_zero_spatialTrace_le
+theorem norm_iteratedFDeriv_zero_spatialTraceL_le
     (f : ParabolicC2HolderSpace α E F hab) (t : Icc a b) :
-    ‖(spatialTrace t f).iteratedFDeriv 0‖ ≤ ‖valueL f‖ :=
-  norm_iteratedFDeriv_le_of_coe_eq f t (f.coe_spatialTrace t) 0 (norm_nonneg (valueL f))
+    ‖(spatialTraceL t f).iteratedFDeriv 0‖ ≤ ‖valueL f‖ :=
+  norm_iteratedFDeriv_le_of_coe_eq f t (f.coe_spatialTraceL t) 0
     (norm_iteratedFDeriv_zero_spatialSlice_le f t)
 
 /-- The supremum norm of the trace's first derivative is bounded by the slab gradient norm. -/
-theorem norm_iteratedFDeriv_one_spatialTrace_le
+theorem norm_iteratedFDeriv_one_spatialTraceL_le
     (f : ParabolicC2HolderSpace α E F hab) (t : Icc a b) :
-    ‖(spatialTrace t f).iteratedFDeriv 1‖ ≤ ‖spatialFDerivL f‖ :=
-  norm_iteratedFDeriv_le_of_coe_eq f t (f.coe_spatialTrace t) 1
-    (norm_nonneg (spatialFDerivL f)) (norm_iteratedFDeriv_one_spatialSlice_le f t)
+    ‖(spatialTraceL t f).iteratedFDeriv 1‖ ≤ ‖spatialFDerivL f‖ :=
+  norm_iteratedFDeriv_le_of_coe_eq f t (f.coe_spatialTraceL t) 1
+    (norm_iteratedFDeriv_one_spatialSlice_le f t)
 
 /-- The supremum norm of the trace's second derivative is bounded by the slab Hessian norm. -/
-theorem norm_iteratedFDeriv_two_spatialTrace_le
+theorem norm_iteratedFDeriv_two_spatialTraceL_le
     (f : ParabolicC2HolderSpace α E F hab) (t : Icc a b) :
-    ‖(spatialTrace t f).iteratedFDeriv 2‖ ≤
+    ‖(spatialTraceL t f).iteratedFDeriv 2‖ ≤
       ‖(spatialSecondFDerivL f).toBoundedContinuousFunction‖ :=
-  norm_iteratedFDeriv_le_of_coe_eq f t (f.coe_spatialTrace t) 2
-    (norm_nonneg (spatialSecondFDerivL f).toBoundedContinuousFunction)
+  norm_iteratedFDeriv_le_of_coe_eq f t (f.coe_spatialTraceL t) 2
     (norm_iteratedFDeriv_two_spatialSlice_le f t)
 
 /-- Spatial restriction is a contraction for the sum-norm spatial space, uniformly in time. -/
-theorem norm_spatialTrace_le (f : ParabolicC2HolderSpace α E F hab) (t : Icc a b) :
-    ‖spatialTrace t f‖ ≤ ‖f‖ :=
-  norm_le_of_coe_eq f t (f.coe_spatialTrace t)
+theorem norm_spatialTraceL_le (f : ParabolicC2HolderSpace α E F hab) (t : Icc a b) :
+    ‖spatialTraceL t f‖ ≤ ‖f‖ :=
+  norm_le_of_coe_eq f t (f.coe_spatialTraceL t)
 
 /-- All time-slice traces, including both endpoint traces, have operator norm at most one. -/
-theorem norm_spatialTrace_le_one (t : Icc a b) :
-    ‖spatialTrace (α := α) (E := E) (F := F) (hab := hab) t‖ ≤ 1 :=
+theorem norm_spatialTraceL_le_one (t : Icc a b) :
+    ‖spatialTraceL (α := α) (E := E) (F := F) (hab := hab) t‖ ≤ 1 :=
   LinearMap.mkContinuous_norm_le _ zero_le_one _
 
 /-! ### Traces of a time reversal -/
@@ -275,18 +273,18 @@ variable {a' b' T : ℝ} {ha : a' = T - b} {hb : b' = T - a}
 /-- The spatial trace of the time reversal `u ∘ R` at time `t` is the spatial trace of `u` at
 time `T - t`. -/
 @[simp]
-theorem spatialTrace_timeReverseLIE (f : ParabolicC2HolderSpace α E F hab) (t : Icc a' b') :
-    spatialTrace t (timeReverseLIE T ha hb f) = spatialTrace (iccTimeReverse T ha hb t) f := by
+theorem spatialTraceL_timeReverseLIE (f : ParabolicC2HolderSpace α E F hab) (t : Icc a' b') :
+    spatialTraceL t (timeReverseLIE T ha hb f) = spatialTraceL (iccTimeReverse T ha hb t) f := by
   ext x
   simp
 
 /-- The initial trace of the time reversal `u ∘ R`, at `T - b`, is the terminal trace of `u`
 at `b`. -/
-theorem spatialTrace_timeReverseLIE_left (f : ParabolicC2HolderSpace α E F hab) :
-    spatialTrace ⟨a', left_mem_Icc.2 (ha ▸ hb ▸ sub_lt_sub_left hab T).le⟩
+theorem spatialTraceL_timeReverseLIE_left (f : ParabolicC2HolderSpace α E F hab) :
+    spatialTraceL ⟨a', left_mem_Icc.2 (ha ▸ hb ▸ sub_lt_sub_left hab T).le⟩
         (timeReverseLIE T ha hb f) =
-      spatialTrace ⟨b, right_mem_Icc.2 hab.le⟩ f := by
-  rw [spatialTrace_timeReverseLIE]
+      spatialTraceL ⟨b, right_mem_Icc.2 hab.le⟩ f := by
+  rw [spatialTraceL_timeReverseLIE]
   congr 2
   ext
   simp [ha]
@@ -380,8 +378,8 @@ private theorem norm_le_of_coe_eq (f : ParabolicC1HolderSpace α E F a b) (t : I
 /-- Restriction of a bounded order-one parabolic Hölder map to a time `t` of the closed slab, as
 a bounded linear map into the spatial sum-norm `C_b^{1,α}` space. Taking `t = a` or `t = b`
 gives the initial or terminal trace, with operator norm at most one
-(`norm_spatialTrace_le_one`). -/
-def spatialTrace (t : Icc a b) :
+(`norm_spatialTraceL_le_one`). -/
+def spatialTraceL (t : Icc a b) :
     ParabolicC1HolderSpace α E F a b →L[ℝ] CkHolderSpace 1 α E F :=
   LinearMap.mkContinuous
     { toFun f := CkHolderSpace.ofContDiff (fun x ↦ f (slabMk x t))
@@ -396,29 +394,29 @@ def spatialTrace (t : Icc a b) :
     1 (fun f ↦ by simpa using norm_le_of_coe_eq f t (CkHolderSpace.coe_ofContDiff _ _ _ _))
 
 /-- The underlying function of a spatial trace is restriction to its time slice. -/
-theorem coe_spatialTrace (f : ParabolicC1HolderSpace α E F a b) (t : Icc a b) :
-    ⇑(spatialTrace t f) = fun x ↦ f (slabMk x t) :=
+theorem coe_spatialTraceL (f : ParabolicC1HolderSpace α E F a b) (t : Icc a b) :
+    ⇑(spatialTraceL t f) = fun x ↦ f (slabMk x t) :=
   CkHolderSpace.coe_ofContDiff _ _ _ _
 
 @[simp]
-theorem spatialTrace_apply (f : ParabolicC1HolderSpace α E F a b) (t : Icc a b) (x : E) :
-    spatialTrace t f x = f (slabMk x t) :=
-  congrFun (f.coe_spatialTrace t) x
+theorem spatialTraceL_apply (f : ParabolicC1HolderSpace α E F a b) (t : Icc a b) (x : E) :
+    spatialTraceL t f x = f (slabMk x t) :=
+  congrFun (f.coe_spatialTraceL t) x
 
 /-- The derivative of the trace is the spatial gradient on the same slice. -/
 @[simp]
-theorem fderiv_spatialTrace (f : ParabolicC1HolderSpace α E F a b) (t : Icc a b) (x : E) :
-    _root_.fderiv ℝ (spatialTrace t f) x = spatialFDerivL f (slabMk x t) := by
-  rw [coe_spatialTrace, f.fderiv_eq]
+theorem fderiv_spatialTraceL (f : ParabolicC1HolderSpace α E F a b) (t : Icc a b) (x : E) :
+    _root_.fderiv ℝ (spatialTraceL t f) x = spatialFDerivL f (slabMk x t) := by
+  rw [coe_spatialTraceL, f.fderiv_eq]
 
 /-- Spatial restriction is a contraction for the sum-norm spatial space, uniformly in time. -/
-theorem norm_spatialTrace_le (f : ParabolicC1HolderSpace α E F a b) (t : Icc a b) :
-    ‖spatialTrace t f‖ ≤ ‖f‖ :=
-  norm_le_of_coe_eq f t (f.coe_spatialTrace t)
+theorem norm_spatialTraceL_le (f : ParabolicC1HolderSpace α E F a b) (t : Icc a b) :
+    ‖spatialTraceL t f‖ ≤ ‖f‖ :=
+  norm_le_of_coe_eq f t (f.coe_spatialTraceL t)
 
 /-- All time-slice traces, including both endpoint traces, have operator norm at most one. -/
-theorem norm_spatialTrace_le_one (t : Icc a b) :
-    ‖spatialTrace (α := α) (E := E) (F := F) t‖ ≤ 1 :=
+theorem norm_spatialTraceL_le_one (t : Icc a b) :
+    ‖spatialTraceL (α := α) (E := E) (F := F) t‖ ≤ 1 :=
   LinearMap.mkContinuous_norm_le _ zero_le_one _
 
 section TimeReversal
@@ -428,18 +426,18 @@ variable {a' b' T : ℝ} {ha : a' = T - b} {hb : b' = T - a}
 /-- The spatial trace of the time reversal `u ∘ R` at time `t` is the spatial trace of `u` at
 time `T - t`. -/
 @[simp]
-theorem spatialTrace_timeReverseLIE (f : ParabolicC1HolderSpace α E F a b) (t : Icc a' b') :
-    spatialTrace t (timeReverseLIE T ha hb f) = spatialTrace (iccTimeReverse T ha hb t) f := by
+theorem spatialTraceL_timeReverseLIE (f : ParabolicC1HolderSpace α E F a b) (t : Icc a' b') :
+    spatialTraceL t (timeReverseLIE T ha hb f) = spatialTraceL (iccTimeReverse T ha hb t) f := by
   ext x
   simp
 
 /-- The initial trace of the time reversal `u ∘ R`, at `T - b`, is the terminal trace of `u`
 at `b`. -/
-theorem spatialTrace_timeReverseLIE_left (hab : a ≤ b) (f : ParabolicC1HolderSpace α E F a b) :
-    spatialTrace ⟨a', left_mem_Icc.2 (ha ▸ hb ▸ sub_le_sub_left hab T)⟩
+theorem spatialTraceL_timeReverseLIE_left (hab : a ≤ b) (f : ParabolicC1HolderSpace α E F a b) :
+    spatialTraceL ⟨a', left_mem_Icc.2 (ha ▸ hb ▸ sub_le_sub_left hab T)⟩
         (timeReverseLIE T ha hb f) =
-      spatialTrace ⟨b, right_mem_Icc.2 hab⟩ f := by
-  rw [spatialTrace_timeReverseLIE]
+      spatialTraceL ⟨b, right_mem_Icc.2 hab⟩ f := by
+  rw [spatialTraceL_timeReverseLIE]
   congr 2
   ext
   simp [ha]
@@ -524,8 +522,8 @@ private theorem norm_le_of_coe_eq (f : ParabolicCkHolderSpace k α E F hab) (t :
 /-- Restriction of a bounded parabolic Hölder map of order `k` to a time `t` of the closed slab,
 as a bounded linear map into the spatial sum-norm space `C_b^{k,α}`. Taking `t = a` or `t = b`
 gives the initial or terminal trace, with operator norm at most one
-(`norm_spatialTrace_le_one`). -/
-def spatialTrace (t : Icc a b) :
+(`norm_spatialTraceL_le_one`). -/
+def spatialTraceL (t : Icc a b) :
     ParabolicCkHolderSpace k α E F hab →L[ℝ] CkHolderSpace k α E F :=
   LinearMap.mkContinuous
     { toFun f := CkHolderSpace.ofContDiff (fun x ↦ f (slabMk x t)) (f.contDiff_spatialSlice t)
@@ -542,31 +540,31 @@ def spatialTrace (t : Icc a b) :
     1 (fun f ↦ by simpa using norm_le_of_coe_eq f t (CkHolderSpace.coe_ofContDiff _ _ _ _))
 
 /-- The underlying function of a spatial trace is restriction to its time slice. -/
-theorem coe_spatialTrace (f : ParabolicCkHolderSpace k α E F hab) (t : Icc a b) :
-    ⇑(spatialTrace t f) = fun x ↦ f (slabMk x t) :=
+theorem coe_spatialTraceL (f : ParabolicCkHolderSpace k α E F hab) (t : Icc a b) :
+    ⇑(spatialTraceL t f) = fun x ↦ f (slabMk x t) :=
   CkHolderSpace.coe_ofContDiff _ _ _ _
 
 @[simp]
-theorem spatialTrace_apply (f : ParabolicCkHolderSpace k α E F hab) (t : Icc a b) (x : E) :
-    spatialTrace t f x = f (slabMk x t) :=
-  congrFun (f.coe_spatialTrace t) x
+theorem spatialTraceL_apply (f : ParabolicCkHolderSpace k α E F hab) (t : Icc a b) (x : E) :
+    spatialTraceL t f x = f (slabMk x t) :=
+  congrFun (f.coe_spatialTraceL t) x
 
 /-- The spatial derivatives of the trace, through order `k`, are the fields `D_x^m u` on the same
 slice. -/
 @[simp]
-theorem iteratedFDeriv_spatialTrace (f : ParabolicCkHolderSpace k α E F hab) (t : Icc a b)
+theorem iteratedFDeriv_spatialTraceL (f : ParabolicCkHolderSpace k α E F hab) (t : Icc a b)
     {m : ℕ} (hm : m ≤ k) (x : E) :
-    iteratedFDeriv ℝ m (spatialTrace t f) x = mixedDerivL 0 m f (slabMk x t) := by
-  rw [coe_spatialTrace, mixedDerivL_zero_slabMk f hm]
+    iteratedFDeriv ℝ m (spatialTraceL t f) x = mixedDerivL 0 m f (slabMk x t) := by
+  rw [coe_spatialTraceL, mixedDerivL_zero_slabMk f hm]
 
 /-- Spatial restriction is a contraction for the sum-norm spatial space, uniformly in time. -/
-theorem norm_spatialTrace_le (f : ParabolicCkHolderSpace k α E F hab) (t : Icc a b) :
-    ‖spatialTrace t f‖ ≤ ‖f‖ :=
-  norm_le_of_coe_eq f t (f.coe_spatialTrace t)
+theorem norm_spatialTraceL_le (f : ParabolicCkHolderSpace k α E F hab) (t : Icc a b) :
+    ‖spatialTraceL t f‖ ≤ ‖f‖ :=
+  norm_le_of_coe_eq f t (f.coe_spatialTraceL t)
 
 /-- All time-slice traces, including both endpoint traces, have operator norm at most one. -/
-theorem norm_spatialTrace_le_one (t : Icc a b) :
-    ‖spatialTrace (k := k) (α := α) (E := E) (F := F) (hab := hab) t‖ ≤ 1 :=
+theorem norm_spatialTraceL_le_one (t : Icc a b) :
+    ‖spatialTraceL (k := k) (α := α) (E := E) (F := F) (hab := hab) t‖ ≤ 1 :=
   LinearMap.mkContinuous_norm_le _ zero_le_one _
 
 /-! ### Traces of a time reversal -/
@@ -578,18 +576,18 @@ variable {a' b' T : ℝ} {ha : a' = T - b} {hb : b' = T - a}
 /-- The spatial trace of the time reversal `u ∘ R` at time `t` is the spatial trace of `u` at
 time `T - t`. -/
 @[simp]
-theorem spatialTrace_timeReverseLIE (f : ParabolicCkHolderSpace k α E F hab) (t : Icc a' b') :
-    spatialTrace t (timeReverseLIE T ha hb f) = spatialTrace (iccTimeReverse T ha hb t) f := by
+theorem spatialTraceL_timeReverseLIE (f : ParabolicCkHolderSpace k α E F hab) (t : Icc a' b') :
+    spatialTraceL t (timeReverseLIE T ha hb f) = spatialTraceL (iccTimeReverse T ha hb t) f := by
   ext x
   simp
 
 /-- The initial trace of the time reversal `u ∘ R`, at `T - b`, is the terminal trace of `u`
 at `b`. -/
-theorem spatialTrace_timeReverseLIE_left (f : ParabolicCkHolderSpace k α E F hab) :
-    spatialTrace ⟨a', left_mem_Icc.2 (ha ▸ hb ▸ sub_lt_sub_left hab T).le⟩
+theorem spatialTraceL_timeReverseLIE_left (f : ParabolicCkHolderSpace k α E F hab) :
+    spatialTraceL ⟨a', left_mem_Icc.2 (ha ▸ hb ▸ sub_lt_sub_left hab T).le⟩
         (timeReverseLIE T ha hb f) =
-      spatialTrace ⟨b, right_mem_Icc.2 hab.le⟩ f := by
-  rw [spatialTrace_timeReverseLIE]
+      spatialTraceL ⟨b, right_mem_Icc.2 hab.le⟩ f := by
+  rw [spatialTraceL_timeReverseLIE]
   congr 2
   ext
   simp [ha]

@@ -27,11 +27,11 @@ problem with variable Hölder coefficients from `ℝ¹` to the line:
 * if `lam ≤ a` with `0 < lam`, the initial-data map `u ↦ (P u, u(·, 0))` on `ℝ × [0, T]` is an
   isomorphism of Banach spaces from `C_b^{2+α,1+α/2}` onto `C_b^{α,α/2} × C_b^{2,α}`
   (`ParabolicC2HolderSpace.realInitialDataCLE`,
-  `ParabolicC2HolderSpace.isInvertible_parabolicOperatorL_prod_spatialTrace_real`);
+  `ParabolicC2HolderSpace.isInvertible_parabolicOperatorL_prod_spatialTraceL_real`);
 * by time reversal, so is the terminal-data map `u ↦ (P_back u, u(·, t₁))` of the backward
   operator `P_back u = ∂ₜu + A·D_x²u + B·D_xu + C·u` on every slab `ℝ × [t₀, t₁]`
   (`ParabolicC2HolderSpace.realTerminalDataCLE`,
-  `ParabolicC2HolderSpace.isInvertible_backwardParabolicOperatorL_prod_spatialTrace_real`);
+  `ParabolicC2HolderSpace.isInvertible_backwardParabolicOperatorL_prod_spatialTraceL_real`);
 * for `0 < lam ≤ a`, `‖A‖, ‖B‖, ‖C‖ ≤ K`, and horizon/duration at most `T₀`, both solution
   operators are uniformly bounded in operator norm and Lipschitz in `(A, B, C)`
   (`ParabolicC2HolderSpace.exists_norm_realInitialDataCLE_symm_le`,
@@ -203,7 +203,7 @@ variable {hα₀ : 0 < α} {hα₁ : α < 1} {hT : (0 : ℝ) < T}
 @[simp] theorem realInitialDataCLE_apply (u : ParabolicC2HolderSpace α ℝ ℝ hT) :
     realInitialDataCLE hα₀ hα₁ hT A B C hA u =
       (parabolicOperatorL hα₁.le A B C u,
-        spatialTrace ⟨0, left_mem_Icc.2 hT.le⟩ u) := by
+        spatialTraceL ⟨0, left_mem_Icc.2 hT.le⟩ u) := by
   apply (dataCoordBridgeLIE 0 T).toContinuousLinearEquiv.injective
   rw [realInitialDataCLE, ContinuousLinearEquiv.trans_apply, ContinuousLinearEquiv.trans_apply,
     ContinuousLinearEquiv.apply_symm_apply]
@@ -213,7 +213,7 @@ variable {hα₀ : 0 < α} {hα₁ : α < 1} {hT : (0 : ℝ) < T}
       ext x; rfl
     simpa [dataCoordBridgeLIE, hcoord] using
       euclideanParabolicOperatorL_compSpatialL_coord hα₁.le A B C u
-  · simp [dataCoordBridgeLIE, spatialTrace_compSpatialL]
+  · simp [dataCoordBridgeLIE, spatialTraceL_compSpatialL]
 
 /-- The inverse of `realInitialDataCLE` satisfies the forward PDE with forcing `d.1`. -/
 @[simp] theorem parabolicOperatorL_realInitialDataCLE_symm_apply
@@ -224,9 +224,9 @@ variable {hα₀ : 0 < α} {hα₁ : α < 1} {hT : (0 : ℝ) < T}
     ((realInitialDataCLE hα₀ hα₁ hT A B C hA).apply_symm_apply d)
 
 /-- The inverse of `realInitialDataCLE` has initial trace `d.2`. -/
-@[simp] theorem spatialTrace_realInitialDataCLE_symm_apply
+@[simp] theorem spatialTraceL_realInitialDataCLE_symm_apply
     (d : HolderSpace α (slab (E := ℝ) 0 T) ℝ × CkHolderSpace 2 α ℝ ℝ) :
-    spatialTrace ⟨0, left_mem_Icc.2 hT.le⟩
+    spatialTraceL ⟨0, left_mem_Icc.2 hT.le⟩
       ((realInitialDataCLE hα₀ hα₁ hT A B C hA).symm d) = d.2 :=
   congrArg Prod.snd <| (realInitialDataCLE_apply _).symm.trans
     ((realInitialDataCLE hα₀ hα₁ hT A B C hA).apply_symm_apply d)
@@ -238,14 +238,14 @@ coefficient fields `A`, `B`, `C` in `C_b^{α,α/2}(ℝ × [0, T])` whose second-
 parabolic, `lam ≤ A p (h, k ↦ h k)` with `0 < lam`, the initial-data map
 `u ↦ (∂ₜu - A·D_x²u - B·D_xu - C·u, u(·, 0))` is an isomorphism of Banach spaces from
 `C_b^{2+α,1+α/2}` onto `C_b^{α,α/2} × C_b^{2,α}`. -/
-theorem isInvertible_parabolicOperatorL_prod_spatialTrace_real (hα₀ : 0 < α) (hα₁ : α < 1)
+theorem isInvertible_parabolicOperatorL_prod_spatialTraceL_real (hα₀ : 0 < α) (hα₁ : α < 1)
     {T : ℝ≥0} (hT : (0 : ℝ) < T)
     {A : HolderSpace α (slab (E := ℝ) 0 T) ((ℝ →L[ℝ] ℝ →L[ℝ] ℝ) →L[ℝ] ℝ)}
     (B : HolderSpace α (slab (E := ℝ) 0 T) ((ℝ →L[ℝ] ℝ) →L[ℝ] ℝ))
     (C : HolderSpace α (slab (E := ℝ) 0 T) (ℝ →L[ℝ] ℝ)) {lam : ℝ} (hlam : 0 < lam)
     (hA : ∀ p, lam ≤ A p (ContinuousLinearMap.mul ℝ ℝ)) :
     ((parabolicOperatorL hα₁.le A B C).prod
-      (spatialTrace (F := ℝ) (hab := hT) ⟨0, left_mem_Icc.2 hT.le⟩)).IsInvertible :=
+      (spatialTraceL (F := ℝ) (hab := hT) ⟨0, left_mem_Icc.2 hT.le⟩)).IsInvertible :=
   ⟨realInitialDataCLE hα₀ hα₁ hT A B C ⟨lam, hlam, hA⟩,
     ContinuousLinearMap.ext fun u ↦ by simp⟩
 
@@ -400,7 +400,7 @@ variable {hα₀ : 0 < α} {hα₁ : α < 1} {ht : t₀ < t₁}
 @[simp] theorem realTerminalDataCLE_apply (u : ParabolicC2HolderSpace α ℝ ℝ ht) :
     realTerminalDataCLE hα₀ hα₁ ht A B C hA u =
       (backwardParabolicOperatorL hα₁.le A B C u,
-        spatialTrace ⟨t₁, right_mem_Icc.2 ht.le⟩ u) := by
+        spatialTraceL ⟨t₁, right_mem_Icc.2 ht.le⟩ u) := by
   apply (terminalDataBridgeLIE ht).toContinuousLinearEquiv.injective
   rw [realTerminalDataCLE, ContinuousLinearEquiv.trans_apply, ContinuousLinearEquiv.trans_apply,
     ContinuousLinearEquiv.apply_symm_apply]
@@ -412,7 +412,7 @@ variable {hα₀ : 0 < α} {hα₁ : α < 1} {ht : t₀ < t₁}
       parabolicOperatorL_timeReverseLIE (T := t₁) (ha := (sub_self t₁).symm)
         (hb := coe_slabDuration ht) hα₁.le u
   · simpa only using
-      spatialTrace_timeReverseLIE_left (T := t₁) (ha := (sub_self t₁).symm)
+      spatialTraceL_timeReverseLIE_left (T := t₁) (ha := (sub_self t₁).symm)
         (hb := coe_slabDuration ht) u
 
 /-- The underlying continuous linear map of `realTerminalDataCLE` is the product of the backward
@@ -420,7 +420,7 @@ parabolic operator on the line and the terminal spatial trace. -/
 theorem realTerminalDataCLE_toContinuousLinearMap :
     (realTerminalDataCLE hα₀ hα₁ ht A B C hA).toContinuousLinearMap =
       (backwardParabolicOperatorL (ht := ht) hα₁.le A B C).prod
-        (spatialTrace (F := ℝ) ⟨t₁, right_mem_Icc.2 ht.le⟩) :=
+        (spatialTraceL (F := ℝ) ⟨t₁, right_mem_Icc.2 ht.le⟩) :=
   ContinuousLinearMap.ext fun u ↦ by simp
 
 /-- The inverse of `realTerminalDataCLE` satisfies the backward PDE with forcing `d.1`. -/
@@ -432,9 +432,9 @@ theorem realTerminalDataCLE_toContinuousLinearMap :
     ((realTerminalDataCLE hα₀ hα₁ ht A B C hA).apply_symm_apply d)
 
 /-- The inverse of `realTerminalDataCLE` has terminal trace `d.2`. -/
-@[simp] theorem spatialTrace_realTerminalDataCLE_symm_apply
+@[simp] theorem spatialTraceL_realTerminalDataCLE_symm_apply
     (d : HolderSpace α (slab (E := ℝ) t₀ t₁) ℝ × CkHolderSpace 2 α ℝ ℝ) :
-    spatialTrace ⟨t₁, right_mem_Icc.2 ht.le⟩
+    spatialTraceL ⟨t₁, right_mem_Icc.2 ht.le⟩
       ((realTerminalDataCLE hα₀ hα₁ ht A B C hA).symm d) = d.2 :=
   congrArg Prod.snd <| (realTerminalDataCLE_apply _).symm.trans
     ((realTerminalDataCLE hα₀ hα₁ ht A B C hA).apply_symm_apply d)
@@ -444,7 +444,7 @@ theorem realTerminalDataCLE_toContinuousLinearMap :
     (d : HolderSpace α (slab (E := ℝ) t₀ t₁) ℝ × CkHolderSpace 2 α ℝ ℝ) (x : ℝ) :
     (realTerminalDataCLE hα₀ hα₁ ht A B C hA).symm d
       (slabMk x ⟨t₁, right_mem_Icc.2 ht.le⟩) = d.2 x := by
-  rw [← spatialTrace_apply, spatialTrace_realTerminalDataCLE_symm_apply]
+  rw [← spatialTraceL_apply, spatialTraceL_realTerminalDataCLE_symm_apply]
 
 end TerminalDataEval
 
@@ -453,14 +453,14 @@ end TerminalDataEval
 `lam ≤ A p (h, k ↦ h k)` and `0 < lam`, the terminal-data map
 `u ↦ (∂ₜu + A·D_x²u + B·D_xu + C·u, u(·, t₁))` is an isomorphism of Banach spaces from
 `C_b^{2+α,1+α/2}` onto `C_b^{α,α/2} × C_b^{2,α}`. -/
-theorem isInvertible_backwardParabolicOperatorL_prod_spatialTrace_real (hα₀ : 0 < α)
+theorem isInvertible_backwardParabolicOperatorL_prod_spatialTraceL_real (hα₀ : 0 < α)
     (hα₁ : α < 1) {t₀ t₁ : ℝ} (ht : t₀ < t₁)
     {A : HolderSpace α (slab (E := ℝ) t₀ t₁) ((ℝ →L[ℝ] ℝ →L[ℝ] ℝ) →L[ℝ] ℝ)}
     (B : HolderSpace α (slab (E := ℝ) t₀ t₁) ((ℝ →L[ℝ] ℝ) →L[ℝ] ℝ))
     (C : HolderSpace α (slab (E := ℝ) t₀ t₁) (ℝ →L[ℝ] ℝ)) {lam : ℝ} (hlam : 0 < lam)
     (hA : ∀ p, lam ≤ A p (ContinuousLinearMap.mul ℝ ℝ)) :
     ((backwardParabolicOperatorL (ht := ht) hα₁.le A B C).prod
-      (spatialTrace (F := ℝ) ⟨t₁, right_mem_Icc.2 ht.le⟩)).IsInvertible :=
+      (spatialTraceL (F := ℝ) ⟨t₁, right_mem_Icc.2 ht.le⟩)).IsInvertible :=
   ⟨realTerminalDataCLE hα₀ hα₁ ht A B C ⟨lam, hlam, hA⟩,
     realTerminalDataCLE_toContinuousLinearMap⟩
 

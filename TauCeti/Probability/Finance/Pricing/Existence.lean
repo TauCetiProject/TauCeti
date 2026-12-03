@@ -18,9 +18,9 @@ the short rate. If `a` and `r` are bounded parabolic Hölder fields on `ℝ × [
 `0 < α < 1`, and `a` is bounded below by a positive constant, then the terminal-value problem for
 the weighted log-spot pricing operator `P` is well posed in `C_b^{2+α,1+α/2}`: the terminal-data map
 `v ↦ (P v, v(·, t₁))` is an isomorphism of Banach spaces onto `C_b^{α,α/2} × C_b^{2,α}`
-(`TauCeti.Finance.isInvertible_weightedLogSpotPricingOperatorL_prod_spatialTrace`). Uniqueness
+(`TauCeti.Finance.isInvertible_weightedLogSpotPricingOperatorL_prod_spatialTraceL`). Uniqueness
 holds even without ellipticity
-(`TauCeti.Finance.injective_weightedLogSpotPricingOperatorL_prod_spatialTrace`); the point here is
+(`TauCeti.Finance.injective_weightedLogSpotPricingOperatorL_prod_spatialTraceL`); the point here is
 existence, together with the boundedness of the solution operator.
 
 In spot coordinates, this constructs the classical price of a payoff `h` with
@@ -41,7 +41,7 @@ growth together with its dollar delta, `|C| + |s C_s| ≤ A (1 + s)`
 principle in spot coordinates.
 
 The proof transports the variable-coefficient Cauchy problem
-(`TauCeti.ParabolicC2HolderSpace.isInvertible_backwardParabolicOperatorL_prod_spatialTrace_real`)
+(`TauCeti.ParabolicC2HolderSpace.isInvertible_backwardParabolicOperatorL_prod_spatialTraceL_real`)
 to the conjugated coefficients of the weighted operator. Only the lower bound on `a` is a
 hypothesis: the conjugated first- and zeroth-order coefficients are bounded Hölder fields by
 construction, whatever the sign of `r`.
@@ -120,7 +120,7 @@ variable {hα₀ : 0 < α} {hα₁ : α < 1} {a r : HolderSpace α (slab (E := �
 @[simp] theorem weightedLogSpotTerminalDataCLE_apply (u : ParabolicC2HolderSpace α ℝ ℝ ht) :
     weightedLogSpotTerminalDataCLE hα₀ hα₁ ht a r ha u =
       (weightedLogSpotPricingOperatorL hα₁.le a r u,
-        spatialTrace ⟨t₁, right_mem_Icc.2 ht.le⟩ u) := by
+        spatialTraceL ⟨t₁, right_mem_Icc.2 ht.le⟩ u) := by
   rw [weightedLogSpotTerminalDataCLE, realTerminalDataCLE_apply,
     ← weightedLogSpotPricingOperatorL_def]
 
@@ -131,24 +131,24 @@ variable {hα₀ : 0 < α} {hα₁ : α < 1} {a r : HolderSpace α (slab (E := �
   rw [weightedLogSpotTerminalDataCLE, weightedLogSpotPricingOperatorL_def,
     backwardParabolicOperatorL_realTerminalDataCLE_symm_apply]
 
-@[simp] theorem spatialTrace_weightedLogSpotTerminalDataCLE_symm_apply
+@[simp] theorem spatialTraceL_weightedLogSpotTerminalDataCLE_symm_apply
     (d : HolderSpace α (slab (E := ℝ) t₀ t₁) ℝ × CkHolderSpace 2 α ℝ ℝ) :
-    spatialTrace ⟨t₁, right_mem_Icc.2 ht.le⟩
+    spatialTraceL ⟨t₁, right_mem_Icc.2 ht.le⟩
       ((weightedLogSpotTerminalDataCLE hα₀ hα₁ ht a r ha).symm d) = d.2 :=
-  spatialTrace_realTerminalDataCLE_symm_apply d
+  spatialTraceL_realTerminalDataCLE_symm_apply d
 
 @[simp] theorem weightedLogSpotTerminalDataCLE_symm_apply_slabMk_right
     (d : HolderSpace α (slab (E := ℝ) t₀ t₁) ℝ × CkHolderSpace 2 α ℝ ℝ) (x : ℝ) :
     (weightedLogSpotTerminalDataCLE hα₀ hα₁ ht a r ha).symm d
       (slabMk x ⟨t₁, right_mem_Icc.2 ht.le⟩) = d.2 x := by
-  rw [← spatialTrace_apply, spatialTrace_weightedLogSpotTerminalDataCLE_symm_apply]
+  rw [← spatialTraceL_apply, spatialTraceL_weightedLogSpotTerminalDataCLE_symm_apply]
 
 /-- The underlying continuous linear map of `weightedLogSpotTerminalDataCLE` is the product of
 `weightedLogSpotPricingOperatorL` and the terminal spatial trace. -/
 theorem weightedLogSpotTerminalDataCLE_toContinuousLinearMap :
     (weightedLogSpotTerminalDataCLE hα₀ hα₁ ht a r ha).toContinuousLinearMap =
       (weightedLogSpotPricingOperatorL (ht := ht) hα₁.le a r).prod
-        (spatialTrace ⟨t₁, right_mem_Icc.2 ht.le⟩) :=
+        (spatialTraceL ⟨t₁, right_mem_Icc.2 ht.le⟩) :=
   ContinuousLinearMap.ext fun u ↦ by simp
 
 /-- **Pointwise exponential bound for the weighted log-spot solution operator.** If `r ≥ -γ` with
@@ -265,12 +265,12 @@ end TerminalDataCLE
 `a ≥ lam > 0` and a rate `r` in `C_b^{α,α/2}(ℝ × [t₀, t₁])`, the terminal-data map
 `v ↦ (P v, v(·, t₁))` of the weighted log-spot pricing operator `P` is an isomorphism of Banach
 spaces from `C_b^{2+α,1+α/2}` onto `C_b^{α,α/2} × C_b^{2,α}`. -/
-theorem isInvertible_weightedLogSpotPricingOperatorL_prod_spatialTrace (hα₀ : 0 < α)
+theorem isInvertible_weightedLogSpotPricingOperatorL_prod_spatialTraceL (hα₀ : 0 < α)
     (hα₁ : α < 1) {a : HolderSpace α (slab (E := ℝ) t₀ t₁) ℝ}
     (r : HolderSpace α (slab (E := ℝ) t₀ t₁) ℝ) {lam : ℝ} (hlam : 0 < lam)
     (ha : ∀ p, lam ≤ a p) :
     ((weightedLogSpotPricingOperatorL (ht := ht) hα₁.le a r).prod
-      (spatialTrace ⟨t₁, right_mem_Icc.2 ht.le⟩)).IsInvertible :=
+      (spatialTraceL ⟨t₁, right_mem_Icc.2 ht.le⟩)).IsInvertible :=
   ⟨weightedLogSpotTerminalDataCLE hα₀ hα₁ ht a r ⟨lam, hlam, ha⟩,
     weightedLogSpotTerminalDataCLE_toContinuousLinearMap⟩
 
@@ -294,7 +294,7 @@ theorem existsUnique_pde_weightedLogSpotPrice_eq_zero (hα₀ : 0 < α) (hα₁ 
       ∀ s, 0 < s → weightedLogSpotPrice v s t₁ = h s := by
   -- The two conditions say exactly that the terminal-data map sends `v` to `(0, g)`.
   refine (existsUnique_congr fun v ↦ ?_).2
-    ((isInvertible_weightedLogSpotPricingOperatorL_prod_spatialTrace (ht := ht) hα₀ hα₁ r hlam
+    ((isInvertible_weightedLogSpotPricingOperatorL_prod_spatialTraceL (ht := ht) hα₀ hα₁ r hlam
       ha).bijective.existsUnique (0, g))
   rw [ContinuousLinearMap.prod_apply, Prod.mk.injEq]
   refine and_congr ⟨fun hv ↦ ?_, fun hv s hs t ↦ ?_⟩ ⟨fun hv ↦ ?_, fun hv s hs ↦ ?_⟩
@@ -311,8 +311,8 @@ theorem existsUnique_pde_weightedLogSpotPrice_eq_zero (hα₀ : 0 < α) (hα₁ 
     have hy := (weightedLogSpotPrice_of_mem v (exp y) ⟨t₁, right_mem_Icc.2 ht.le⟩).symm.trans
       (hv (exp y) (exp_pos y))
     rw [log_exp] at hy
-    rw [spatialTrace_apply, hg, ← hy, mul_div_cancel_left₀ _ (by positivity)]
-  · exact weightedLogSpotPrice_terminal v (fun y ↦ by rw [← spatialTrace_apply, hv, hg]) hs
+    rw [spatialTraceL_apply, hg, ← hy, mul_div_cancel_left₀ _ (by positivity)]
+  · exact weightedLogSpotPrice_terminal v (fun y ↦ by rw [← spatialTraceL_apply, hv, hg]) hs
 
 /-! ### The homogeneous terminal-value solution operator -/
 
@@ -344,11 +344,11 @@ theorem weightedLogSpotTerminalSolutionL_apply (g : CkHolderSpace 2 α ℝ ℝ) 
   rw [weightedLogSpotTerminalSolutionL_apply,
     weightedLogSpotPricingOperatorL_weightedLogSpotTerminalDataCLE_symm_apply]
 
-@[simp] theorem spatialTrace_weightedLogSpotTerminalSolutionL (g : CkHolderSpace 2 α ℝ ℝ) :
-    spatialTrace ⟨t₁, right_mem_Icc.2 ht.le⟩
+@[simp] theorem spatialTraceL_weightedLogSpotTerminalSolutionL (g : CkHolderSpace 2 α ℝ ℝ) :
+    spatialTraceL ⟨t₁, right_mem_Icc.2 ht.le⟩
       (weightedLogSpotTerminalSolutionL hα₀ hα₁ ht a r ha g) = g := by
   rw [weightedLogSpotTerminalSolutionL_apply,
-    spatialTrace_weightedLogSpotTerminalDataCLE_symm_apply]
+    spatialTraceL_weightedLogSpotTerminalDataCLE_symm_apply]
 
 @[simp] theorem weightedLogSpotTerminalSolutionL_slabMk_right (g : CkHolderSpace 2 α ℝ ℝ) (x : ℝ) :
     weightedLogSpotTerminalSolutionL hα₀ hα₁ ht a r ha g

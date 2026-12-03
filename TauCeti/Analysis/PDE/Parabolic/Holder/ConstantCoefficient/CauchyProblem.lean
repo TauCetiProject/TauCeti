@@ -41,7 +41,7 @@ Uniqueness is that of the homogeneous problem.
 
 * `TauCeti.ParabolicC2HolderSpace.exists_solutionOperator_euclideanParabolicOperatorL_const_prod`:
   the bounded solution operator `(f, g) ↦ u`, uniform over the ellipticity class.
-* `TauCeti.ParabolicC2HolderSpace.bijective_euclideanParabolicOperatorL_const_prod_spatialTrace`:
+* `TauCeti.ParabolicC2HolderSpace.bijective_euclideanParabolicOperatorL_const_prod_spatialTraceL`:
   `u ↦ (P_A u, u(·, 0))` is bijective.
 * `TauCeti.ParabolicC2HolderSpace.exists_norm_le_euclideanParabolicOperatorL_const`: the a priori
   estimate.
@@ -74,9 +74,9 @@ private def transportedDuhamelL (hα₀ : 0 < α) (hα₁ : α < 1) (hT : (0 : �
       (HolderSpace.compLipschitzL _
         (lipschitzWith_slabSpaceMap e.toContinuousLinearMap.lipschitzWith)))
 
-private theorem spatialTrace_transportedDuhamelL (hα₀ : 0 < α) (hα₁ : α < 1)
+private theorem spatialTraceL_transportedDuhamelL (hα₀ : 0 < α) (hα₁ : α < 1)
     (hT : (0 : ℝ) < T) (e : EuclideanSpace ℝ ι ≃L[ℝ] EuclideanSpace ℝ ι) (f) :
-    spatialTrace ⟨0, left_mem_Icc.2 hT.le⟩ (transportedDuhamelL hα₀ hα₁ hT e f) = 0 := by
+    spatialTraceL ⟨0, left_mem_Icc.2 hT.le⟩ (transportedDuhamelL hα₀ hα₁ hT e f) = 0 := by
   simp [transportedDuhamelL]
 
 private theorem operator_transportedDuhamelL [DecidableEq ι] (hα₀ : 0 < α) (hα₁ : α < 1)
@@ -144,7 +144,7 @@ theorem exists_solutionOperator_euclideanParabolicOperatorL_const_prod [Decidabl
           ParabolicC2HolderSpace α (EuclideanSpace ℝ ι) ℝ hT,
         ‖L‖ ≤ C * (1 + T) ∧ ∀ f g u,
           (euclideanParabolicOperatorL hα₁.le (fun i j ↦ HolderSpace.const (A i j)) 0 0 u = f ∧
-            spatialTrace ⟨0, left_mem_Icc.2 hT.le⟩ u = g) ↔ u = L (f, g) := by
+            spatialTraceL ⟨0, left_mem_Icc.2 hT.le⟩ u = g) ↔ u = L (f, g) := by
   -- `L (f, g) = D f + L₀ g`, where `L₀` solves the homogeneous problem and `D` is the Duhamel
   -- potential transported by the coordinate change `e` reducing `P_A` to the heat operator.
   obtain ⟨C₀, hC₀, hhom⟩ :=
@@ -168,7 +168,7 @@ theorem exists_solutionOperator_euclideanParabolicOperatorL_const_prod [Decidabl
   set P := euclideanParabolicOperatorL hα₁.le (fun i j ↦ HolderSpace.const (A i j)) 0 0
   set t₀ : Icc (0 : ℝ) T := ⟨0, left_mem_Icc.2 hT.le⟩
   have hPD : ∀ f, P (D f) = f := operator_transportedDuhamelL hα₀ hα₁ hT e A he
-  have htrD : ∀ f, spatialTrace t₀ (D f) = 0 := spatialTrace_transportedDuhamelL hα₀ hα₁ hT e
+  have htrD : ∀ f, spatialTraceL t₀ (D f) = 0 := spatialTraceL_transportedDuhamelL hα₀ hα₁ hT e
   refine ⟨D.coprod L₀, ?_, fun f g u ↦ ?_⟩
   · have hT1 : (1 : ℝ) ≤ 1 + T := le_add_of_nonneg_right T.coe_nonneg
     have hD : ‖D‖ ≤ K ^ 2 * K ^ (α : ℝ) * CD * K ^ (α : ℝ) * (1 + T) := by
@@ -197,13 +197,13 @@ theorem exists_solutionOperator_euclideanParabolicOperatorL_const_prod [Decidabl
 with `lam ‖ξ‖² ≤ ξᵀ A ξ`, `0 < lam`, and a horizon `T > 0`, the map
 `u ↦ (∂ₜu - ∑ᵢⱼ Aᵢⱼ ∂ᵢ∂ⱼu, u(·, 0))` from `C_b^{2+α,1+α/2}(ℝⁿ × [0, T])` to
 `C_b^{α,α/2}(ℝⁿ × [0, T]) × C_b^{2,α}(ℝⁿ)` is bijective. -/
-theorem bijective_euclideanParabolicOperatorL_const_prod_spatialTrace [DecidableEq ι]
+theorem bijective_euclideanParabolicOperatorL_const_prod_spatialTraceL [DecidableEq ι]
     (hα₀ : 0 < α) (hα₁ : α < 1) {A : Matrix ι ι ℝ} {lam : ℝ} (hlam : 0 < lam)
     (hA : ∀ ξ : EuclideanSpace ℝ ι, lam * ‖ξ‖ ^ 2 ≤ A.toQuadraticForm' ξ)
     (hT : (0 : ℝ) < T) :
     Function.Bijective
       ((euclideanParabolicOperatorL hα₁.le (fun i j ↦ HolderSpace.const (A i j)) 0 0).prod
-        (spatialTrace (F := ℝ) (hab := hT) ⟨0, left_mem_Icc.2 hT.le⟩)) := by
+        (spatialTraceL (F := ℝ) (hab := hT) ⟨0, left_mem_Icc.2 hT.le⟩)) := by
   -- Every fixed matrix satisfies an upper ellipticity bound, so the uniform theorem applies.
   obtain ⟨_, _, hC⟩ :=
     exists_solutionOperator_euclideanParabolicOperatorL_const_prod (ι := ι) hα₀ hα₁
@@ -229,7 +229,7 @@ theorem exists_norm_le_euclideanParabolicOperatorL_const [DecidableEq ι]
       ∀ (T : ℝ≥0) (hT : (0 : ℝ) < T) (u : ParabolicC2HolderSpace α (EuclideanSpace ℝ ι) ℝ hT),
         ‖u‖ ≤ C * (1 + T) *
           (‖euclideanParabolicOperatorL hα₁.le (fun i j ↦ HolderSpace.const (A i j)) 0 0 u‖ +
-            ‖spatialTrace ⟨0, left_mem_Icc.2 hT.le⟩ u‖) := by
+            ‖spatialTraceL ⟨0, left_mem_Icc.2 hT.le⟩ u‖) := by
   obtain ⟨C, hC₀, hC⟩ :=
     exists_solutionOperator_euclideanParabolicOperatorL_const_prod (ι := ι) hα₀ hα₁
       (Lam := Lam) hlam
@@ -238,7 +238,7 @@ theorem exists_norm_le_euclideanParabolicOperatorL_const [DecidableEq ι]
   have hu := (hLu _ _ u).1 ⟨rfl, rfl⟩
   have h := L.le_opNorm
     (euclideanParabolicOperatorL hα₁.le (fun i j ↦ HolderSpace.const (A i j)) 0 0 u,
-      spatialTrace ⟨0, left_mem_Icc.2 hT.le⟩ u)
+      spatialTraceL ⟨0, left_mem_Icc.2 hT.le⟩ u)
   rw [← hu, Prod.norm_mk] at h
   refine h.trans (mul_le_mul hL (max_le_add_of_nonneg (norm_nonneg _) (norm_nonneg _))
     (le_max_of_le_left (norm_nonneg _)) (by positivity))

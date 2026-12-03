@@ -55,7 +55,7 @@ def initialDataL (hα : α ≤ 1)
     (C : HolderSpace α (slab (E := E) t₀ t₁) (F →L[ℝ] F)) :
     ParabolicC2HolderSpace α E F ht →L[ℝ]
       HolderSpace α (slab (E := E) t₀ t₁) F × CkHolderSpace 2 α E F :=
-  (parabolicOperatorL hα A B C).prod (spatialTrace ⟨t₀, left_mem_Icc.2 ht.le⟩)
+  (parabolicOperatorL hα A B C).prod (spatialTraceL ⟨t₀, left_mem_Icc.2 ht.le⟩)
 
 variable (hα : α ≤ 1)
   {A A' : HolderSpace α (slab (E := E) t₀ t₁) ((E →L[ℝ] E →L[ℝ] F) →L[ℝ] F)}
@@ -65,12 +65,12 @@ variable (hα : α ≤ 1)
 /-- The data operator pairs the parabolic operator with the initial trace operator. -/
 theorem initialDataL_def :
     initialDataL (ht := ht) hα A B C =
-      (parabolicOperatorL hα A B C).prod (spatialTrace ⟨t₀, left_mem_Icc.2 ht.le⟩) := (rfl)
+      (parabolicOperatorL hα A B C).prod (spatialTraceL ⟨t₀, left_mem_Icc.2 ht.le⟩) := (rfl)
 
 /-- The data of a function consist of its forcing and its initial spatial trace. -/
 theorem initialDataL_apply (u : ParabolicC2HolderSpace α E F ht) :
     initialDataL hα A B C u =
-      (parabolicOperatorL hα A B C u, spatialTrace ⟨t₀, left_mem_Icc.2 ht.le⟩ u) := by
+      (parabolicOperatorL hα A B C u, spatialTraceL ⟨t₀, left_mem_Icc.2 ht.le⟩ u) := by
   simp [initialDataL_def]
 
 /-- The first data component is the parabolic operator. -/
@@ -81,7 +81,7 @@ theorem initialDataL_fst (u : ParabolicC2HolderSpace α E F ht) :
 /-- The second data component is the initial spatial trace. -/
 @[simp]
 theorem initialDataL_snd (u : ParabolicC2HolderSpace α E F ht) :
-    (initialDataL hα A B C u).2 = spatialTrace ⟨t₀, left_mem_Icc.2 ht.le⟩ u := by
+    (initialDataL hα A B C u).2 = spatialTraceL ⟨t₀, left_mem_Icc.2 ht.le⟩ u := by
   simp [initialDataL]
 
 /-- The data operator has the same coefficient bound as its parabolic component. -/
@@ -89,7 +89,7 @@ theorem norm_initialDataL_le :
     ‖initialDataL (ht := ht) hα A B C‖ ≤ 1 + ‖A‖ + 24 * (‖B‖ + ‖C‖) := by
   rw [initialDataL_def, ContinuousLinearMap.opNorm_prod, Prod.norm_def]
   exact max_le (norm_parabolicOperatorL_le hα)
-    ((norm_spatialTrace_le_one _).trans (by
+    ((norm_spatialTraceL_le_one _).trans (by
       linarith [norm_nonneg A, norm_nonneg B, norm_nonneg C]))
 
 /-- Initial traces cancel in the difference of two data operators. -/
