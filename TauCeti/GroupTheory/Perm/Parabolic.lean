@@ -67,6 +67,9 @@ points `w · μ` on a coadjoint orbit of `U(n)` through a point `μ` on a wall o
 * `TauCeti.isMinimalCosetRep_blockParabolicSet_iff` and
   `TauCeti.eq_of_isMinimalCosetRep_blockParabolicSet`: minimal coset representatives are the
   `(k, l)`-shuffles, determined by the image of the first `k` letters.
+* `TauCeti.blockParabolicSet_eq_levelParabolicSet`: `TauCeti.blockParabolicSet k l` is the set of
+  level indices of the indicator `i ↦ k ≤ i` of the second block, so the shuffle criterion is a
+  case of `TauCeti.isMinimalCosetRep_levelParabolicSet_iff`.
 * `TauCeti.parabolic_levelParabolicSet_eq_fiberSubgroup`: for monotone `f`, the standard parabolic
   subgroup of `TauCeti.levelParabolicSet f` is the stabilizer `TauCeti.fiberSubgroup f`.
 * `TauCeti.isMinimalCosetRep_levelParabolicSet_iff`: its minimal coset representatives are the
@@ -238,45 +241,6 @@ theorem permCoxeterSystem_parabolic_blockParabolicSet (k l : ℕ) :
         ← Equiv.Perm.finSumPerm_inr_eq_parabolicHom]
       exact ⟨τ, by simp⟩
 
-/-- **Minimal coset representatives of `S_k × S_l` in `S_(k+l)` are the `(k, l)`-shuffles.** A
-permutation `d` has minimal Coxeter length in `d · (S_k × S_l)` exactly when `d` is strictly
-increasing on the first `k` letters and strictly increasing on the last `l` letters. -/
-theorem isMinimalCosetRep_blockParabolicSet_iff {d : Equiv.Perm (Fin (k + l))} :
-    (permCoxeterSystem (k + l)).IsMinimalCosetRep (blockParabolicSet k l) d ↔
-      StrictMono (fun i : Fin k ↦ d (Fin.castAdd l i)) ∧
-        StrictMono (fun j : Fin l ↦ d (Fin.natAdd k j)) := by
-  rw [(permCoxeterSystem (k + l)).isMinimalCosetRep_iff]
-  simp only [mem_blockParabolicSet, isRightDescent_permCoxeterSystem_iff, not_lt]
-  refine ⟨fun h ↦ ⟨?_, ?_⟩, fun ⟨h₁, h₂⟩ i hi ↦ ?_⟩
-  · rcases k with _ | k
-    · exact Subsingleton.strictMono _
-    · refine Fin.strictMono_iff_lt_succ.mpr fun i ↦ ?_
-      let γ : Fin (k + 1 + l - 1) := ⟨i, by omega⟩
-      have h₁ : Fin.castAdd l i.castSucc = strand γ := Fin.ext (by simp [γ])
-      have h₂ : Fin.castAdd l i.succ = strandSucc γ := Fin.ext (by simp [γ])
-      rw [h₁, h₂]
-      exact lt_of_le_of_ne (h γ (Or.inl (by simp [γ])))
-        (d.injective.ne (strand_ne_strandSucc γ))
-  · rcases l with _ | l
-    · exact Subsingleton.strictMono _
-    · refine Fin.strictMono_iff_lt_succ.mpr fun j ↦ ?_
-      let γ : Fin (k + (l + 1) - 1) := ⟨k + j, by omega⟩
-      have h₁ : Fin.natAdd k j.castSucc = strand γ := Fin.ext (by simp [γ])
-      have h₂ : Fin.natAdd k j.succ = strandSucc γ := Fin.ext (by simp [γ, Nat.add_assoc])
-      rw [h₁, h₂]
-      exact lt_of_le_of_ne (h γ (Or.inr (by simp [γ]))) (d.injective.ne (strand_ne_strandSucc γ))
-  · rcases hi with hlt | hge
-    · have hs₁ : strand i = Fin.castAdd l ⟨i, by omega⟩ := Fin.ext (by simp)
-      have hs₂ : strandSucc i = Fin.castAdd l ⟨(i : ℕ) + 1, hlt⟩ := Fin.ext (by simp)
-      rw [hs₁, hs₂]
-      exact (h₁ (Fin.lt_def.mpr (Nat.lt_succ_self _))).le
-    · have hs₁ : strand i = Fin.natAdd k ⟨(i : ℕ) - k, by omega⟩ :=
-        Fin.ext (by simp [Nat.add_sub_of_le hge])
-      have hs₂ : strandSucc i = Fin.natAdd k ⟨(i : ℕ) - k + 1, by omega⟩ :=
-        Fin.ext (by simp; omega)
-      rw [hs₁, hs₂]
-      exact (h₂ (Fin.lt_def.mpr (Nat.lt_succ_self _))).le
-
 /-- **A `(k, l)`-shuffle is uniquely determined by the image of the first `k` letters.** Two
 minimal coset representatives of `S_k × S_l` whose inverses send the same positions into
 `{0, …, k - 1}` are equal. -/
@@ -431,5 +395,33 @@ theorem card_filter_lt_and_lt_add_permCoxeterSystem_length [DecidableLT α] (hf 
     fun ⟨h₁, h₂⟩ ↦ ⟨h₁, lt_of_le_of_ne (not_lt.mp h₂) (w.injective.ne (hf.reflect_lt h₁).ne')⟩⟩
 
 end Level
+
+/-- The two-block index set is the set of level indices of the monotone indicator of the second
+block, `i ↦ k ≤ i`. -/
+theorem blockParabolicSet_eq_levelParabolicSet (k l : ℕ) :
+    blockParabolicSet k l = levelParabolicSet (fun i : Fin (k + l) ↦ k ≤ (i : ℕ)) :=
+  Set.ext fun i ↦ by
+    simp only [mem_blockParabolicSet, mem_levelParabolicSet, val_strand, val_strandSucc,
+      eq_iff_iff]
+    omega
+
+/-- **Minimal coset representatives of `S_k × S_l` in `S_(k+l)` are the `(k, l)`-shuffles.** A
+permutation `d` has minimal Coxeter length in `d · (S_k × S_l)` exactly when `d` is strictly
+increasing on the first `k` letters and strictly increasing on the last `l` letters. -/
+theorem isMinimalCosetRep_blockParabolicSet_iff {d : Equiv.Perm (Fin (k + l))} :
+    (permCoxeterSystem (k + l)).IsMinimalCosetRep (blockParabolicSet k l) d ↔
+      StrictMono (fun i : Fin k ↦ d (Fin.castAdd l i)) ∧
+        StrictMono (fun j : Fin l ↦ d (Fin.natAdd k j)) := by
+  rw [blockParabolicSet_eq_levelParabolicSet,
+    isMinimalCosetRep_levelParabolicSet_iff fun a b h ↦ (Fin.le_def.mp h).trans']
+  refine ⟨fun h ↦ ⟨fun i j hij ↦ h (Fin.strictMono_castAdd l hij)
+    (by simp only [Fin.val_castAdd, eq_iff_iff]; omega),
+    fun i j hij ↦ h (Fin.strictMono_natAdd k hij) (by simp)⟩, fun ⟨h₁, h₂⟩ a b hab hab' ↦ ?_⟩
+  induction a using Fin.addCases <;> induction b using Fin.addCases <;>
+    simp only [Fin.val_castAdd, Fin.val_natAdd, eq_iff_iff] at hab'
+  · exact h₁ ((Fin.strictMono_castAdd l).lt_iff_lt.mp hab)
+  · omega
+  · omega
+  · exact h₂ ((Fin.strictMono_natAdd k).lt_iff_lt.mp hab)
 
 end TauCeti

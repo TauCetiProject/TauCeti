@@ -342,6 +342,14 @@ private theorem card_filter_mul_pos_comp_inv (s x : ι → ℝ) (w : Equiv.Perm 
   · rw [Finset.mem_filter] at hp ⊢
     simpa using hp.2.2
 
+/-- A minimal coset representative for the level indices of `μ` is one for those of the
+order dual `OrderDual.toDual ∘ μ`, whose level sets are the same. -/
+private theorem isMinimalCosetRep_levelParabolicSet_toDual {n : ℕ} {μ : Fin n → ℝ}
+    {w : Equiv.Perm (Fin n)}
+    (hw : (permCoxeterSystem n).IsMinimalCosetRep (levelParabolicSet μ) w) :
+    (permCoxeterSystem n).IsMinimalCosetRep (levelParabolicSet (⇑OrderDual.toDual ∘ μ)) w := by
+  rwa [levelParabolicSet_comp OrderDual.toDual.injective]
+
 /-- **The length formula for the Morse indices of a positive regular height on a coadjoint orbit
 of `U(n)`.** Let `μ` be antitone, so that `i diag(μ)` lies in the closed positive Weyl chamber,
 possibly on a wall, and let `x` be strictly antitone, so that `X = i diag(x)` lies in the open
@@ -359,10 +367,8 @@ theorem sigNeg_toQuadraticMap_heightHessian_unitaryTorusLieMap_comp_inv_add_two_
       finrank ℝ (unitaryLieAlgebra (Fin n) ⧸
         (lieAnnihilator ℝ (unitaryLieAlgebra (Fin n))
           (unitaryTorusDualInclusion (Fin n) μ)).toSubmodule) := by
-  have hw' : (permCoxeterSystem n).IsMinimalCosetRep (levelParabolicSet (⇑OrderDual.toDual ∘ μ))
-      w := by
-    rwa [levelParabolicSet_comp OrderDual.toDual.injective]
-  have h := card_filter_lt_and_lt_add_permCoxeterSystem_length hμ.dual_right hw'
+  have h := card_filter_lt_and_lt_add_permCoxeterSystem_length hμ.dual_right
+    (isMinimalCosetRep_levelParabolicSet_toDual hw)
   simp only [Function.comp_apply, OrderDual.toDual_lt_toDual] at h
   -- Since `x` is strictly antitone, `w a < w b` makes `x (w a) - x (w b)` positive.
   have hA : #{p : Fin n × Fin n | w p.1 < w p.2 ∧ 0 < (μ p.1 - μ p.2) * (x (w p.1) - x (w p.2))} =
@@ -386,25 +392,16 @@ theorem sigNeg_toQuadraticMap_heightHessian_unitaryTorusLieMap_comp_inv_of_stric
     sigNeg ((unitaryLieAlgebra (Fin n)).reTraceForm.heightHessian
         (unitaryTorusLieMap (Fin n) (μ ∘ ⇑w⁻¹)) (unitaryTorusLieMap (Fin n) x)).toQuadraticMap =
       2 * (permCoxeterSystem n).length w := by
-  have hw' : (permCoxeterSystem n).IsMinimalCosetRep (levelParabolicSet (⇑OrderDual.toDual ∘ μ))
-      w := by
-    rwa [levelParabolicSet_comp OrderDual.toDual.injective]
-  rw [permCoxeterSystem_length_eq_card_of_isMinimalCosetRep_levelParabolicSet hμ.dual_right hw',
-    sigNeg_toQuadraticMap_heightHessian_unitaryTorusLieMap, card_filter_mul_pos_comp_inv]
   -- Since `x` is strictly monotone, `w a < w b` makes `x (w a) - x (w b)` negative; the pairs
   -- counted are the transposes of the inversions of `w`.
-  refine congrArg (2 * ·) (Finset.card_nbij' Prod.swap Prod.swap (fun p hp ↦ ?_) (fun p hp ↦ ?_)
-    (fun p _ ↦ rfl) (fun p _ ↦ rfl))
-  · simp only [Finset.coe_filter, Finset.mem_univ, true_and, Set.mem_ofPred_eq, Prod.fst_swap,
-      Prod.snd_swap, Function.comp_apply, OrderDual.toDual_lt_toDual] at hp ⊢
-    rw [← neg_mul_neg, neg_sub, neg_sub, mul_pos_iff_of_pos_right (sub_pos.mpr (hx hp.1)),
-      sub_pos] at hp
-    exact ⟨hp.2, hp.1⟩
-  · simp only [Finset.coe_filter, Finset.mem_univ, true_and, Set.mem_ofPred_eq, Prod.fst_swap,
-      Prod.snd_swap, Function.comp_apply, OrderDual.toDual_lt_toDual] at hp ⊢
-    rw [← neg_mul_neg, neg_sub, neg_sub, mul_pos_iff_of_pos_right (sub_pos.mpr (hx hp.2)),
-      sub_pos]
-    exact ⟨hp.2, hp.1⟩
+  have hB : #{p : Fin n × Fin n | w p.1 < w p.2 ∧ 0 < (μ p.1 - μ p.2) * (x (w p.1) - x (w p.2))} =
+      #{p : Fin n × Fin n | w p.1 < w p.2 ∧ μ p.1 < μ p.2} :=
+    congrArg Finset.card (Finset.filter_congr fun p _ ↦ and_congr_right fun h ↦ by
+      rw [← neg_mul_neg, neg_sub, neg_sub, mul_pos_iff_of_pos_right (sub_pos.mpr (hx h)), sub_pos])
+  rw [permCoxeterSystem_length_eq_card_of_isMinimalCosetRep_levelParabolicSet hμ.dual_right
+      (isMinimalCosetRep_levelParabolicSet_toDual hw),
+    sigNeg_toQuadraticMap_heightHessian_unitaryTorusLieMap, card_filter_mul_pos_comp_inv, hB]
+  exact congrArg (2 * ·) (Finset.card_equiv (Equiv.prodComm _ _) fun p ↦ by simp [and_comm])
 
 end LinearOrder
 
