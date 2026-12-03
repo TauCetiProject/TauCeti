@@ -97,6 +97,13 @@ noncomputable def indexClassicalEntry (q : ℤ) (x : {x : P // ind x = q + 1})
   shiftedModuleComplexActHomology hM (m.m_mem_zero_of_subtype x y)
     (m.d_m_eq_zero_of_subtype hm x y) q (k - (q + 1)) (k - q) (by ring)
 
+theorem indexClassicalEntry_def (q : ℤ) (x : {x : P // ind x = q + 1})
+    (y : {y : P // ind y = q}) :
+    indexClassicalEntry hM hm k q x y =
+      shiftedModuleComplexActHomology hM (m.m_mem_zero_of_subtype x y)
+        (m.d_m_eq_zero_of_subtype hm x y) q (k - (q + 1)) (k - q) (by ring) :=
+  (rfl)
+
 /-- **The entries of the classical differential, on classes**: the entry between generators `x` of
 index `q + 1` and `y` of index `q` sends the class of a cycle `α` of `ℳ` to the class of
 `op (m x y) • ε α`, with `ε` the Koszul sign. -/
