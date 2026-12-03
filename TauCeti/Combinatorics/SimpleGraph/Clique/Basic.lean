@@ -59,6 +59,12 @@ open scoped Finset
 
 variable {V W : Type*} {G : SimpleGraph V} {G' : SimpleGraph W}
 
+/-- The intersection of a clique and an independent set contains at most one vertex. -/
+theorem IsClique.inter_isIndepSet_subsingleton {s t : Set V} (hs : G.IsClique s)
+    (ht : G.IsIndepSet t) : (s ∩ t).Subsingleton := by
+  exact inter_subsingleton_of_isChain_of_isAntichain
+    (G.isClique_iff_isChain_adj.mp hs) (G.isIndepSet_iff_isAntichain_adj.mp ht)
+
 /-- A set is independent in `SimpleGraph.fromRel r` exactly when no distinct
 ordered pair of its vertices satisfies `r`. -/
 theorem isIndepSet_fromRel_iff (r : V → V → Prop) (S : Set V) :
